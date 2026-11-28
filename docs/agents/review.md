@@ -59,7 +59,7 @@ merge の決まりは `docs/agents/git.md` にあり、開発者を待たない�
 - site
   - 公開のページを書く・直すとき: `docs/agents/privacy.md`
 - 道具
-  - `@nu-tori.app` を差出人にして送る道具を足すとき: `docs/agents/tooling.md` の「`nu-tori.app` からメールを送る」（SPF・DKIM と、確かめる Issue）
+  - `@nu-tori.app` を差出人にして送る道具を足すとき: `docs/agents/email-sending.md`（SPF・DKIM と、確かめる Issue）
 - 依存
   - 版を上げるとき: `docs/agents/dependencies.md`
 - 文書
@@ -302,11 +302,11 @@ API の境目にかかる変更は、次のどれかを変える差分にする�
 
 ## merge のあとに気づくもの
 
-- `deploy.yml`: 開発用に出した Worker の `/health` と、開発用の環境で主な流れを通す `main-flow-on-development`。`main-flow-on-development` が main で落ちたら Issue が立つ（`docs/agents/tooling.md` の「CI」）
-- `ios-ui-test.yml`: main への push で UI テストの全件を回し、落ちたテストごとに Issue が立つ（`docs/agents/tooling.md` の「CI」）
-- 本番の Sentry の課題が Issue になる（`docs/agents/tooling.md` の「本番の知らせを Issue にする」）
+- `deploy.yml`: 開発用に出した Worker の `/health` と、開発用の環境で主な流れを通す `main-flow-on-development`。`main-flow-on-development` が main で落ちたら Issue が立つ（`docs/agents/ci.md`）
+- `ios-ui-test.yml`: main への push で UI テストの全件を回し、落ちたテストごとに Issue が立つ（`docs/agents/ci.md`）
+- 本番の Sentry の課題が Issue になる（`docs/agents/production-alerts.md`）
 - 実機の確認: ヘルスケア・カメラ・通知・写真の読み込みに触れた PR は、merge のあとに人が確かめる（`docs/agents/ios-release.md` の「実機の確認」）
-- 週1回の地図の見回り: 検証スキルの地図を、定期のタスクが見直す（`docs/agents/tooling.md` の「検証スキルの地図の見回り」）
+- 週1回の地図の見回り: 検証スキルの地図を、定期のタスク「検証スキルの地図の見直し（server・ios）」（`trig_016f9v8n4RY8tAvnDHdjqYdj`、毎週水曜 5:00〈日本時間〉）が見直す。手順はタスクの指示にある
 - TestFlight の版: 開発者が毎日使う。エージェントが merge したフェーズ2の PR は `agent-merged` のラベルで一覧にでき、App Store に出す前にその一覧を開発者に見せる（`docs/agents/ios-release.md` の「出すビルドを確かめる」）。サーバーは merge のたびに本番へ出るので、TestFlight の版で気づいたときにはお客さんにも出ている
 
 ## 知られている漏れ

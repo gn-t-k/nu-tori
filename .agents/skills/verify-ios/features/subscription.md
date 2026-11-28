@@ -26,5 +26,5 @@ Preconditions:
 
 ## Gotchas
 
-- UI テストと手で開く場面では、StoreKit の `SubscriptionStoreView` を出さず、月額を買うボタン（`paywall-purchase`）だけの買うところを出す。`SubscriptionStoreView` での本物の購入と、取引に購入者のトークンが付くかは、実機のデバッグビルド（開発用のサーバー）と Sandbox のテスト用アカウントで買い、開発用のサーバーのログの `POST /v1/subscription-transactions` の `hasAppAccountToken` で見る（`docs/agents/tooling.md` の「Cloudflare を読む」）
+- UI テストと手で開く場面では、StoreKit の `SubscriptionStoreView` を出さず、月額を買うボタン（`paywall-purchase`）だけの買うところを出す。`SubscriptionStoreView` での本物の購入と、取引に購入者のトークンが付くかは、実機のデバッグビルド（開発用のサーバー）と Sandbox のテスト用アカウントで買い、開発用のサーバーのログの `POST /v1/subscription-transactions` の `hasAppAccountToken` で見る（`docs/agents/read-cloudflare.md`）
 - Sandbox の App Store の通知は本番のサーバーに届く。開発用のサーバーが出したトークンの購入は、本番ではどのアカウントにも結びつかない（本番のサーバーの通知のログの `notificationResult` が `unrouted` になる）ので、通知だけで結びつくことは実機では見られない

@@ -780,7 +780,7 @@ build_ios_for_testing() {
         build-for-testing
 }
 
-# いつ回すかは docs/agents/tooling.md の CI の節
+# いつ回すかは docs/agents/ci.md
 check_ios_ui_test() {
     check_ios_app
 
