@@ -62,7 +62,7 @@ flowchart LR
 
 ### 出すビルドを確かめる
 
-審査に出すたびに、主な流れを実機で通し直さない（アカウントを作り直すことを含む）。主な流れは機能ごとに UI テストとサーバーのテストで確かめ、Apple の部品（ヘルスケア、カメラ、通知、StoreKit、Sign in with Apple）とのつなぎ目は、下の「実機の確認」の時機の実機のチケットで確かめてある。審査に出す前に、エージェントが次を確かめ、出すビルドの番号と結果を出す作業の Issue に書く。
+審査に出すたびに、主な流れを実機で通し直さない（アカウントを作り直すことを含む）。主な流れは機能ごとに UI テストとサーバーのテストで確かめ、Apple の部品とのつなぎ目は、下の「実機の確認」で確かめてある。審査に出す前に、エージェントが次を確かめ、出すビルドの番号と結果を出す作業の Issue に書く。
 
 - 出すビルドのコミットの `ios/NuTori/Trial/` に、`TrialBuild.swift` のほかのファイル（試作）が残っていない。コミットは、Xcode Cloud の回（`docs/agents/tooling.md` の「App Store Connect を読む」）のうち、`/v1/ciBuildRuns/<id>/builds` の `version` が出すビルドの番号と同じ回の `sourceCommit.commitSha` で引き、`git ls-tree --name-only <コミット> ios/NuTori/Trial/` で見る（`docs/agents/decisions.md` の「アプリの見た目と動きを実機で比べる試作」）
 - 出すビルドが TestFlight の内部テストに配られている（`docs/agents/tooling.md` の「App Store Connect を読む」の、TestFlight に配られたか）
@@ -120,18 +120,18 @@ Apple の部品（ヘルスケア、カメラ、通知、写真の読み込み�
 ### 自動で回す
 
 - 入口は `NU_TORI_TEST_DEVICE=<テスト用の iPhone の UDID> scripts/check ios-device-test`。テスト用の iPhone を Mac にケーブルでつなぎ、ロックを外して回す。回すのは `ios/NuToriUITests/*OnDeviceUITests.swift` で、ふつうの `scripts/check ios-ui-test` からは除く
-- 起動の値 `UI_TEST_DEVICE_BOUNDARIES=live` で、サインインと API は差し替えたまま、ヘルスケア・通知・StoreKit を本番の部品にする（`UITestLaunch` の `deviceBoundaries`）
-- テスト用の iPhone は、健康データも写真も無い端末にする（#1157。用意は #1170）。開発者の iPhone では回さず、`NU_TORI_TEST_DEVICE` にその UDID を渡さない。テストが端末のヘルスケアを読み書きし、画面とログに写るため（ADR-0010）
-- 今ある項目: ヘルスケアの許可のシートで許可し、入力欄から記録した体重が、ヘルスケアアプリに nu-tori の記録として出る（`RecordWeightToHealthOnDeviceUITests`）。シミュレーターの本物のヘルスケアでは通り、テスト用の iPhone ではまだ回していない（#1171）
-- 許可のシートは別のプロセス（`com.apple.HealthPrivacyService`）にあり、`UIA.Health.` で始まる識別子で押せる。ヘルスケアアプリ（`com.apple.Health`）も同じ識別子で読める。課金の購入のシートは承認を横のボタンで行い、XCUITest からは押せない（`docs/research/device-ui-test-purchase.md`）
+- 起動の値 `UI_TEST_DEVICE_BOUNDARIES=live` で、サインインと API は差し替えたまま、ヘルスケア・通知・StoreKit を本番の部品にする（`UITestLaunch` の `deviceBoundaries`）。写真を選ぶ画面は、`UI_TEST_PICKED_PHOTOS` を渡さなければ、この値に関わらず標準の画面が出る
+- テスト用の iPhone は、健康データも写真も無い端末にする（#1157）。用意できるまで（#1170）は、この入口は回せない。開発者の iPhone では回さず、`NU_TORI_TEST_DEVICE` にその UDID を渡さない。テストが端末のヘルスケアを読み書きし、画面とログに写るため（ADR-0010）
+- 今ある項目: ヘルスケアの許可のシートで許可し、入力欄から記録した体重が、ヘルスケアアプリに nu-tori の記録として出る（`RecordWeightToHealthOnDeviceUITests`）
+- 許可のシートは別のプロセス（`com.apple.HealthPrivacyService`）にあり、`UIA.Health.` で始まる識別子で押せる。ヘルスケアアプリ（`com.apple.Health`）も同じ識別子で読める
 
 ### 人が確かめる
 
 - ヘルスケアは、「[ヘルスケアの読み書きの対応表](https://github.com/gn-t-k/nu-tori/issues/27)」の追記の「実機で確かめるまで見込みのもの」に加えて、他のアプリの当日の体重で通知が取り消されることを確かめる。nu-tori を閉じてヘルスケアアプリで体重を手入力すると、その日の体重の通知が取り消され、開くと体重のボタンが目立たない。MacroFactor で入れても同じになる
 - 「実機で確かめるまで見込みのもの」と上の項目のうち、自動の道に移せる見込みのものと、移せないもの。移したら上の「今ある項目」に足し、ここから消す
-  - 移せる見込み: 組で書いた栄養と、組を置き換え・消したときの中のサンプル（ヘルスケアアプリの栄養の画面で読む）。同期 ID で書き直しても二重にならないこと（ヘルスケアアプリの記録の一覧の数で読む）。あとから読み取りを許可したとき・期間を広げたときに過去分が返ること（許可を消して、許可のシートの期間のページで選び直す）。他のアプリの体重で通知が取り消されること（ヘルスケアアプリの「データを追加」で入れる。iOS の版で画面が変わると壊れやすい）
+  - 移せる見込み: 組で書いた栄養と、組の中のサンプルが統計に一度だけ入ること、組を置き換え・消したときの中のサンプル（ヘルスケアアプリの栄養の画面で読む）。同期 ID で書き直しても二重にならないこと（ヘルスケアアプリの記録の一覧の数で読む）。ヘルスケアアプリで消したものが戻らないこと（ヘルスケアアプリの一覧で消してから nu-tori を開き直す。消す操作は壊れやすい）。あとから読み取りを許可したとき・期間を広げたときに過去分が返ること（許可を消して、許可のシートの期間のページで選び直す）。他のアプリの体重で通知が取り消されること（ヘルスケアアプリの「データを追加」で入れる。iOS の版で画面が変わると壊れやすい）
   - 移せない: MacroFactor で入れたときと、MacroFactor に届くか（ほかの会社のアプリで、アカウントが要る）。nu-tori が書いた体重を他のアプリが書き戻さないこと（ほかのアプリが要る）。ヘルスケアのサンプルの UUID が端末をまたいで同じこと（端末が2台要る）。期間を狭めたとき（設定アプリの操作）
-- 課金は、人が確かめる（`docs/research/device-ui-test-purchase.md`）
+- 課金は、人が確かめる。購入のシートの承認は横のボタンで、XCUITest から押せないため（`docs/research/device-ui-test-purchase.md`）
 - 栄養は、ヘルスケアアプリに nu-tori の食品の組として入っていれば合格にする。MacroFactor・FoodNoms が取り込むかは確かめない。どちらも取り込み方がアプリ側の決まりに左右される（MacroFactor は日の合計を Nutrition のページにだけ出し、その日に MacroFactor で記録があると取り込まない。`docs/research/healthkit-foodnoms-macrofactor.md`）
 
 ## クラッシュを調べる

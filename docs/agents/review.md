@@ -305,7 +305,7 @@ API の境目にかかる変更は、次のどれかを変える差分にする�
 - `deploy.yml`: 開発用に出した Worker の `/health` と、開発用の環境で主な流れを通す `main-flow-on-development`。`main-flow-on-development` が main で落ちたら Issue が立つ（`docs/agents/tooling.md` の「CI」）
 - `ios-ui-test.yml`: main への push で UI テストの全件を回し、落ちたテストごとに Issue が立つ（`docs/agents/tooling.md` の「CI」）
 - 本番の Sentry の課題が Issue になる（`docs/agents/tooling.md` の「本番の知らせを Issue にする」）
-- 実機の確認: ヘルスケア・カメラ・通知・写真の読み込みに触れた PR は、merge のあとに人が確かめる（`docs/agents/ios-release.md` の「実機の確認」）
+- 実機の確認: ヘルスケア・カメラ・通知・写真の読み込みに触れた PR は、merge のあとに実機で確かめる（自動で回す項目と人が確かめる項目は `docs/agents/ios-release.md` の「実機の確認」）
 - 週1回の地図の見回り: 検証スキルの地図を、定期のタスクが見直す（`docs/agents/tooling.md` の「検証スキルの地図の見回り」）
 - TestFlight の版: 開発者が毎日使う。エージェントが merge したフェーズ2の PR は `agent-merged` のラベルで一覧にでき、App Store に出す前にその一覧を開発者に見せる（`docs/agents/ios-release.md` の「出すビルドを確かめる」）。サーバーは merge のたびに本番へ出るので、TestFlight の版で気づいたときにはお客さんにも出ている
 

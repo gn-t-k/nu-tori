@@ -211,34 +211,23 @@
                 ))
         }
 
-        /// 端末の境目の部品。本物にするときは `AppRuntime.live()` と同じ部品を使う
-        private func deviceParts(clock: DeviceClock) -> (
-            healthStore: any HealthStore,
-            startBackgroundDelivery: @Sendable (@escaping @Sendable () async -> Void) async -> Void,
-            reminderCenter: any MissedWeightRecordReminderCenter,
-            subscriptionStore: any SubscriptionStore
-        ) {
+        /// 端末の境目の部品。本物にするときは、本番と同じ `AppRuntime.DeviceParts.live()` を使う
+        private func deviceParts(clock: DeviceClock) -> AppRuntime.DeviceParts {
             switch deviceBoundaries {
             case .substituted:
-                return (
-                    UITestHealthStore(
+                AppRuntime.DeviceParts(
+                    healthStore: UITestHealthStore(
                         authorization: healthAuthorization,
                         latestKilograms: healthLatestKilograms,
                         writeAuthorized: healthWriteAuthorized,
                         clock: clock
                     ),
-                    { _ in },
-                    UITestReminderCenter(),
-                    subscriptionStore
+                    startBackgroundDelivery: { _ in },
+                    reminderCenter: UITestReminderCenter(),
+                    subscriptionStore: subscriptionStore
                 )
             case .live:
-                let healthStore = HealthKitHealthStore()
-                return (
-                    healthStore,
-                    { onWake in await healthStore.startDeliveringUpdates(onWake: onWake) },
-                    UserNotificationReminderCenter(),
-                    StoreKitSubscriptionStore()
-                )
+                .live()
             }
         }
 

@@ -71,8 +71,28 @@ import SwiftData
         let subscriptionStore: any SubscriptionStore
     }
 
+    /// 端末の境目の部品。端末の境目を本物にした UI テスト（`UITestLaunch` の `deviceBoundaries`）も、本番と同じこれを使う
+    struct DeviceParts {
+        let healthStore: any HealthStore
+        let startBackgroundDelivery: @Sendable (@escaping @Sendable () async -> Void) async -> Void
+        let reminderCenter: any MissedWeightRecordReminderCenter
+        let subscriptionStore: any SubscriptionStore
+
+        static func live() -> DeviceParts {
+            let healthStore = HealthKitHealthStore()
+            return DeviceParts(
+                healthStore: healthStore,
+                startBackgroundDelivery: { onWake in
+                    await healthStore.startDeliveringUpdates(onWake: onWake)
+                },
+                reminderCenter: UserNotificationReminderCenter(),
+                subscriptionStore: StoreKitSubscriptionStore()
+            )
+        }
+    }
+
     private static func live() throws -> AppRuntime {
-        let healthStore = HealthKitHealthStore()
+        let device = DeviceParts.live()
         let photoUploader = BackgroundMealPhotoUploader()
         // Sendable のクロージャからは MainActor の値を読めないので、先に取り出す
         let environment = APIEnvironment.forThisBuild
@@ -85,10 +105,8 @@ import SwiftData
                 appLockoutStore: UserDefaultsAppLockoutStore(defaults: .standard),
                 keychain: KeychainSessionKeychain(),
                 deviceStore: UserDefaultsSignInDeviceStore(defaults: .standard),
-                healthStore: healthStore,
-                startBackgroundDelivery: { onWake in
-                    await healthStore.startDeliveringUpdates(onWake: onWake)
-                },
+                healthStore: device.healthStore,
+                startBackgroundDelivery: device.startBackgroundDelivery,
                 appleCredentials: AppleIDCredentialChecker(),
                 observation: ObservationSessions.live(),
                 // 元の写真と送る縮小版はバックアップの対象に、取りに行った縮小版はシステムが空けてよい場所に置く
@@ -100,9 +118,9 @@ import SwiftData
                 ),
                 mealPhotoUploader: photoUploader,
                 finishedMealPhotoUploads: photoUploader.finishedUploads,
-                reminderCenter: UserNotificationReminderCenter(),
+                reminderCenter: device.reminderCenter,
                 clock: .live,
-                subscriptionStore: StoreKitSubscriptionStore()
+                subscriptionStore: device.subscriptionStore
             ))
     }
 

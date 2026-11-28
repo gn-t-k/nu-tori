@@ -127,7 +127,7 @@ $S/launch-local-server.sh "$run" "$server" deadline
 
 - クラウドのセッション（Linux）ではシミュレーターが無い。UI テストは `ios/AGENTS.md` の「確かめる」のとおり、CI の `ios-ui-test.yml` を手で回せる（全件の回）。その回が通れば、UI テストのある入口の証拠にしてよい（ランの URL と、成果物 `ios-ui-test-report` の画面）。UI テストの無い入口（手で動かす入口）がかかるなら、draft PR で止まり、Mac のセッションに渡す
 - クラウドのセッションでは、上の「手元のサーバーにつないで動かす」も回せない。API の境目にかかる変更は `docs/agents/review.md` の「端末とサーバーをつなぐ確かめ」の3のとおり draft PR で止まり、Mac のセッションで確かめる
-- Sign in with Apple、本物のヘルスケア、カメラ、写真を選ぶ標準の画面、通知、App Store の購入は、起動の値で差し替えるので、本物の振る舞いは実機の TestFlight の版で確かめる（`docs/agents/ios-release.md`）
+- Sign in with Apple、本物のヘルスケア、カメラ、写真を選ぶ標準の画面、通知、App Store の購入は、起動の値で差し替えるので、本物の振る舞いは `docs/agents/ios-release.md` の「実機の確認」で確かめる
 - 送り待ちの置き場の移行は、前の版が書いたファイルが要る。`docs/agents/ios-mac.md` の「置き場の移行を実機で確かめる」を開発者に頼む
 
 ## 片付け

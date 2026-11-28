@@ -5,6 +5,9 @@ import XCTest
 @MainActor
 final class RecordWeightToHealthOnDeviceUITests: XCTestCase {
     private var app = XCUIApplication()
+    /// アプリの時計を止める時刻。ヘルスケアに書く体重の時刻になる。
+    /// ヘルスケアの記録は回すたびに残るので、決めた時刻で止めず、回した時刻にして、この回の記録を値と時刻で見分ける
+    private let frozenAt = Date()
 
     override func setUp() async throws {
         try await super.setUp()
@@ -13,7 +16,7 @@ final class RecordWeightToHealthOnDeviceUITests: XCTestCase {
         XCUIApplication().resetAuthorizationStatus(for: .health)
         app = .launched(
             account: "signed-in", api: "online", healthLatestKilograms: nil, timeZone: nil,
-            liveDeviceBoundaries: true)
+            liveDeviceBoundaries: true, frozenAt: frozenAt)
     }
 
     func test_許可のシートで許可して記録した体重がヘルスケアアプリにnu_toriの記録として出ること() {
@@ -24,17 +27,18 @@ final class RecordWeightToHealthOnDeviceUITests: XCTestCase {
         let field = app.otherElements["weight-entry-sheet"].textFields["体重の値"]
         XCTAssertTrue(field.waitForExistence(timeout: 10))
         XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5))
-        // 回すたびにヘルスケアに同じ時刻（UI_TEST_NOW）の記録が増えるので、回ごとに違う値にして、この回の記録を見分ける
-        let kilograms = Self.kilogramsForThisRun()
-        type(kilograms)
+        let kilograms = Self.kilograms(at: frozenAt)
+        typeKilograms(kilograms)
         app.weightEntryRecordButton.tap()
         XCTAssertTrue(app.staticText(containing: "\(kilograms) kg").waitForExistence(timeout: 5))
         attachScreenshot(of: app, named: "記録した体重")
 
         let health = openWeightRecordsInHealthApp()
+        // 行の label は「65.3, 10月5日 6:30, nu-tori」の形。12時間制の端末では時刻の前に「午前」が付くので、時刻の前は見ない
         let row = health.cells.matching(
             NSPredicate(
-                format: "label BEGINSWITH %@ AND label ENDSWITH %@", "\(kilograms),", ", nu-tori")
+                format: "label BEGINSWITH %@ AND label CONTAINS %@ AND label ENDSWITH %@",
+                "\(kilograms),", "\(Self.hourAndMinute(of: frozenAt)),", ", nu-tori")
         ).firstMatch
         XCTAssertTrue(row.waitForExistence(timeout: 10))
         attachScreenshot(of: health, named: "ヘルスケアアプリの体重の記録")
@@ -52,21 +56,24 @@ final class RecordWeightToHealthOnDeviceUITests: XCTestCase {
             sheet.tables.firstMatch.swipeUp()
         }
         allow.tap()
+        // 期間のページは出るまで数秒かかることがあるので、体重のシートが開くか、期間のページが出るかを待つ
         let allData = sheet.staticTexts["すべての記録済みデータと今後のデータ"]
-        if allData.waitForExistence(timeout: 3) {
+        let field = app.otherElements["weight-entry-sheet"].textFields["体重の値"]
+        XCTAssertTrue(waitUntil(timeout: 10) { allData.exists || field.exists })
+        if allData.exists {
             allData.tap()
             sheet.buttons["許可"].tap()
         }
     }
 
-    /// ヘルスケアアプリの、体重のすべての記録の一覧を開く。初めて開いたときの案内は、テスト用の iPhone を用意するときに済ませておく
+    /// ヘルスケアアプリの、体重のすべての記録の一覧を開く
     private func openWeightRecordsInHealthApp() -> XCUIApplication {
         let health = XCUIApplication(bundleIdentifier: "com.apple.Health")
         health.launch()
-        // 開き直しても前の画面を覚えているので、概要のタブを押して一番上へ戻る（選ばれているタブを押すと戻る）
         let summary = health.buttons["UIA.Health.Tab.Summary"]
-        XCTAssertTrue(
-            summary.waitForExistence(timeout: 10), "ヘルスケアアプリの初めての案内が出ていれば、手で済ませる")
+        XCTAssertTrue(summary.waitForExistence(timeout: 10))
+        finishOnboardingIfShown(in: health)
+        // 開き直しても前の画面を覚えているので、概要のタブを押して一番上へ戻る（選ばれているタブを押すと戻る）
         summary.tap()
         let showAll = health.cells["UIA.Health.ShowAllHealthData"]
         if !showAll.waitForExistence(timeout: 2) {
@@ -82,17 +89,43 @@ final class RecordWeightToHealthOnDeviceUITests: XCTestCase {
         return health
     }
 
-    /// 60.1〜79.9 kg のうち、回した時刻の分で決まる値（「65.3」の形）。
+    /// ヘルスケアアプリを初めて開いたときの案内（ようこそ・プライバシー・身体の情報・通知）を、何も入れずに進める。
+    /// 通知の許可のダイアログは、XCUITest の既定の割り込みの処理が押す
+    private func finishOnboardingIfShown(in health: XCUIApplication) {
+        for _ in 0..<8 {
+            let next = health.buttons.matching(
+                NSPredicate(
+                    format:
+                        "identifier BEGINSWITH 'UIA.Health.BuddyOnboarding' AND identifier ENDSWITH 'ContinueButton'"
+                )
+            ).firstMatch
+            // 身体の情報のページだけは、続けるのボタンに識別子が無い
+            let userInfoNext =
+                health.navigationBars["WDBuddyFlowUserInfoView"].exists
+                ? health.buttons["次へ"] : nil
+            guard let button = next.exists ? next : userInfoNext else { return }
+            button.tap()
+            sleep(2)
+        }
+    }
+
+    /// 60.1〜79.9 kg のうち、時刻の分で決まる値（「65.3」の形）。同じ分に2回は回さないので、時刻と合わせて回ごとに違う記録になる。
     /// ヘルスケアアプリは 70.0 を「70」と書くので、小数の1桁目が 0 の値は使わない
-    private static func kilogramsForThisRun() -> String {
-        let minutes = Int(Date().timeIntervalSince1970 / 60)
+    private static func kilograms(at date: Date) -> String {
+        let minutes = Int(date.timeIntervalSince1970 / 60)
         var tenths = 601 + minutes % 199
         if tenths % 10 == 0 { tenths += 1 }
         return "\(tenths / 10).\(tenths % 10)"
     }
 
+    /// ヘルスケアアプリの行の時刻の書き方（「6:30」）
+    private static func hourAndMinute(of date: Date) -> String {
+        let components = Calendar.current.dateComponents([.hour, .minute], from: date)
+        return String(format: "%d:%02d", components.hour ?? 0, components.minute ?? 0)
+    }
+
     /// 小数点のキーは、地域の設定で「.」か「,」になる
-    private func type(_ kilograms: String) {
+    private func typeKilograms(_ kilograms: String) {
         for character in kilograms {
             if character == "." {
                 let decimal = app.keys["."]
