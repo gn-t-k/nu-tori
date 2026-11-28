@@ -40,13 +40,13 @@ const main = async () => {
 const API = "https://api.ads.apple.com";
 const TOKEN_URL = "https://appleid.apple.com/auth/oauth2/token";
 
-// 読む口だけを並べる。/query で終わる POST でも、前置きを並べたものだけを通し、のちに /query で終わる書き込みが足されても通らないようにする
 const ID = "[\\w-]+";
 // 自分と組織を読む口は、広告アカウントを決める前に呼ぶので、X-AP-Context を付けない
-const ACCOUNT_FREE_ROUTES = [/^\/v1\/me$/, /^\/v1\/acls$/, new RegExp(`^/v1/orgs/${ID}$`)];
+const ROUTES_WITHOUT_AD_ACCOUNT = [/^\/v1\/me$/, /^\/v1\/acls$/, new RegExp(`^/v1/orgs/${ID}$`)];
+// 読む口だけを並べる。/query で終わる POST でも、前置きを並べたものだけを通し、のちに /query で終わる書き込みが足されても通らないようにする
 const READ_ROUTES = {
   GET: [
-    ...ACCOUNT_FREE_ROUTES,
+    ...ROUTES_WITHOUT_AD_ACCOUNT,
     new RegExp(`^/v1/ad-accounts/${ID}$`),
     new RegExp(`^/v1/campaigns/${ID}$`),
   ],
@@ -65,7 +65,7 @@ const assertReadRoute = (method, pathname) => {
   }
 };
 
-const needsAdAccount = (pathname) => !ACCOUNT_FREE_ROUTES.some((route) => route.test(pathname));
+const needsAdAccount = (pathname) => !ROUTES_WITHOUT_AD_ACCOUNT.some((route) => route.test(pathname));
 
 // 鍵の要求を API のホストの外へ出さない
 const toApiUrl = (value) => {
@@ -75,12 +75,8 @@ const toApiUrl = (value) => {
 };
 
 const parseQuery = (body) => {
-  let query;
-  try {
-    query = JSON.parse(body);
-  } catch {
-    throw new ExpectedFailure("問い合わせが JSON でない");
-  }
+  const query = parseJson(body);
+  if (query === undefined) throw new ExpectedFailure("問い合わせが JSON でない");
   if (typeof query !== "object" || query === null || Array.isArray(query)) {
     throw new ExpectedFailure("問い合わせは JSON のオブジェクトにする");
   }
