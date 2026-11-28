@@ -2,7 +2,7 @@
 
 App Store の掲載情報が指す欄は、`GLOSSARY.md` の「掲載情報」にある。
 
-- 判断には根拠を添える。根拠は、出典つきの調査（`docs/research/`）か、計測の数字（App Store Connect のキャンペーンごとの数、Apple Ads のキーワードの人気度と推奨キーワードと広告の数、Cloudflare Web Analytics、PostHog）。計測の数字の置き場は、App Store Connect と Apple Ads と Cloudflare Web Analytics は `docs/agents/tooling.md` の「流入の数を読む」、PostHog は同じ文書の「PostHog を読む」。数字はその節の決まりのとおり公開のリポジトリに書かない。Apple Ads のキーワードの人気度を根拠にした掲載情報と LP の判断の理由も、公開のリポジトリに置かず gn-t-k/nu-tori-ops に置く。掲載情報の値そのものは下の「掲載情報の置き場と変える手順」の正本のまま。ops の読み書きと、公開側への書き方は `docs/agents/ops.md`
+- 判断には根拠を添える。根拠は、出典つきの調査（`docs/research/`）か、計測の数字（App Store Connect のキャンペーンごとの数、Apple Ads のキーワードの人気度と推奨キーワードと広告の数、Cloudflare Web Analytics、PostHog）。計測の数字の置き場は、App Store Connect と Apple Ads と Cloudflare Web Analytics は `docs/agents/tooling.md` の「流入の数を読む」、PostHog は同じ文書の「PostHog を読む」。公開のリポジトリに何を書いてよいかは、それぞれの節の決まりのとおり。Apple Ads のキーワードの人気度を根拠にした掲載情報と LP の判断の理由も、公開のリポジトリに置かず gn-t-k/nu-tori-ops に置く。掲載情報の値そのものは下の「掲載情報の置き場と変える手順」の正本のまま。ops の読み書きと、公開側への書き方は `docs/agents/ops.md`
 - 根拠が開発者の実感や一般論だけのときは「推測」と書き、確かめる段取り（外部テスターへの聞き取り、LP の A/B、プロダクトページの最適化）を添える
 - 競合のレビューを引くときは、書いた人の名前を書かず、短い抜粋だけにする
 
