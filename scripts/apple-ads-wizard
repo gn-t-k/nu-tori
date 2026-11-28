@@ -210,6 +210,7 @@ KEY_FILE="${TMPDIR:-/tmp}/nu-tori-apple-ads-private-key.pem"
 ADS_CLIENT_ID=""
 ADS_TEAM_ID=""
 ADS_KEY_ID=""
+PAYMENT_NOTE=""
 
 # ask_value [ask|ask_secret] VAR "問い" は、空でない値を受け取るまで聞き直す。値の要る段で、空のまま次へ進まないため
 ask_value() {
@@ -238,17 +239,27 @@ base64_one_line() {
   base64 < "$1" | tr -d '\n'
 }
 
-# check_acls は、受け取った鍵で scripts/apple-ads get /v1/acls を呼び、読める広告アカウントと役割を出す
+# ask_ads_key_ids は、公開鍵を上げると出る3つの ID を聞く。4の段と、5の段で写し違いを直すときに使う
+ask_ads_key_ids() {
+  ask_value ask ADS_CLIENT_ID "clientId（SEARCHADS. で始まる）:"
+  ask_value ask ADS_TEAM_ID "teamId（SEARCHADS. で始まる）:"
+  ask_value ask ADS_KEY_ID "keyId:"
+}
+
+# check_acls は、広告アカウントが0件のときと、役割 API Account Read Only が無いときも失敗を返す。クラウドに置く前に、読むだけの役割で通ることまで見るため
 # 鍵はこのプロセスの環境変数にだけ渡し、ファイルにも .env にも残さない
 check_acls() {
-  local out
+  local out err_file
+  err_file="$(mktemp)"
   if ! out="$(NU_TORI_APPLE_ADS_CLIENT_ID="$ADS_CLIENT_ID" NU_TORI_APPLE_ADS_TEAM_ID="$ADS_TEAM_ID" \
     NU_TORI_APPLE_ADS_KEY_ID="$ADS_KEY_ID" NU_TORI_APPLE_ADS_PRIVATE_KEY="$(base64_one_line "$KEY_FILE")" \
-    "${REPO_ROOT}/scripts/apple-ads" get /v1/acls 2>&1)"; then
+    "${REPO_ROOT}/scripts/apple-ads" get /v1/acls 2>"$err_file")"; then
     warn "呼べなかった:"
-    printf '%s\n' "$out" | sed 's/^/    /'
+    sed 's/^/    /' "$err_file"
+    rm -f "$err_file"
     return 1
   fi
+  rm -f "$err_file"
   # shellcheck disable=SC2016 # node に渡す JavaScript で、$ はシェルの展開ではない
   printf '%s' "$out" | node -e '
     const acls = JSON.parse(require("node:fs").readFileSync(0, "utf8")).result?.acls ?? [];
@@ -306,32 +317,35 @@ else
   (umask 077 && openssl ecparam -genkey -name prime256v1 -noout -out "$KEY_FILE")
   step "秘密鍵を作った: ${KEY_FILE}（この端末の一時ファイル。最後の段で消す）"
 fi
-copy_to_clipboard "$(openssl ec -in "$KEY_FILE" -pubout 2>/dev/null)" "公開鍵（BEGIN と END の行ごと）"
+public_key="$(openssl ec -in "$KEY_FILE" -pubout 2>/dev/null)" && [[ -n "$public_key" ]] \
+  || { warn "秘密鍵から公開鍵を取り出せない: ${KEY_FILE}。消して回し直すと作り直す"; exit 1; }
+copy_to_clipboard "$public_key" "公開鍵（BEGIN と END の行ごと）"
 step "API 用の Apple Account で入ったウィンドウで、Account Settings → API を開く"
 step "Public Key の欄に貼って Save（前に上げてあれば Edit で貼り替える）"
 step "出た clientId・teamId・keyId を、次の問いに1つずつ写す"
-ask_value ask ADS_CLIENT_ID "clientId（SEARCHADS. で始まる）:"
-ask_value ask ADS_TEAM_ID "teamId（SEARCHADS. で始まる）:"
-ask_value ask ADS_KEY_ID "keyId:"
-if command -v pbcopy >/dev/null 2>&1; then printf '' | pbcopy; fi
+ask_ads_key_ids
 
 # ── 5 ───────────────────────────────────────────────────────────────────
 stage "この Mac から scripts/apple-ads get /v1/acls を呼んで確かめる"
 say "クラウドに置く前に、鍵が通り、読むだけの役割の広告アカウントが返ることを見る。"
 while ! check_acls; do
   note "  ・401 や invalid_client なら、clientId・teamId・keyId の写し違いか、公開鍵の貼り違い"
-  note "  ・広告アカウントが0件なら、Admin の画面で広告アカウントを作ってから呼び直す"
+  note "  ・広告アカウントが0件なら、ここで止めて、出たものをエージェントに伝える（広告アカウントがいつできるかは文書に無い）"
   note "  ・役割が違えば、2の段の User Management で API Account Read Only に直す"
   if ! confirm "直したら呼び直す？（N で止める。秘密鍵は残すので、回し直すと4の段で使える）"; then
     exit 1
   fi
   if confirm "clientId・teamId・keyId を入れ直す？"; then
-    ask_value ask ADS_CLIENT_ID "clientId:"
-    ask_value ask ADS_TEAM_ID "teamId:"
-    ask_value ask ADS_KEY_ID "keyId:"
+    ask_ads_key_ids
   fi
 done
-pause "広告アカウントと API Account Read Only が出た。Enter で次へ"
+# 支払いの無いアカウントで鍵を作れ、広告アカウントがあるかは文書に無いので、通ったときの答えを Issue に残してもらう（docs/research/apple-ads-agent-access.md の問い7）
+if confirm "支払いの方法を設定しないまま、ここまで通った？"; then
+  PAYMENT_NOTE="支払いの方法を設定しないまま、鍵を作れて広告アカウントも返った"
+else
+  PAYMENT_NOTE="支払いの方法を設定してから通った"
+fi
+pause "Enter で次へ"
 
 # ── 6 ───────────────────────────────────────────────────────────────────
 stage "クラウドの環境 nu-tori-discovery に4つの値とネットの許可を足す"
@@ -364,7 +378,8 @@ if confirm "秘密鍵（${KEY_FILE}）を消す？ 環境に貼ったあとは�
 else
   SKIPPED+=("秘密鍵を消す: ${KEY_FILE}")
 fi
-step "環境 nu-tori-discovery で新しいセッションを始め、「scripts/apple-ads get /v1/acls で読めるか確かめて、#1154 を閉じて」と頼む"
+step "環境 nu-tori-discovery で新しいセッションを始め、次のように頼む"
+note "  「scripts/apple-ads get /v1/acls で読めるか確かめて、#1154 を閉じて。${PAYMENT_NOTE}ことを解決コメントに書いて」"
 SKIPPED+=("環境 nu-tori-discovery のセッションで、scripts/apple-ads get /v1/acls を確かめてもらう")
 pause "Enter で終わる"
 
