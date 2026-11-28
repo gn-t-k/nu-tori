@@ -4,11 +4,11 @@
 
 告知と、アカウントを止めた印は、仕様「告知と利用の停止」（「[一般公開の準備の決定の索引と、仕様への申し送り](https://github.com/gn-t-k/nu-tori/issues/599)」の仕様の行）で作り、まだ無い。入るまでの手順は、それぞれの節に書く。
 
-リポジトリは公開している（ADR-0010）。起きたことを Issue・PR・コメントに書くときも、アカウント ID、漏れた中身、ユーザーの記録は書かない（`docs/agents/tooling.md` の Sentry・Cloudflare・PostHog を読む節の決まりと同じ）。
+リポジトリは公開している（ADR-0010）。起きたことを Issue・PR・コメントに書くときも、アカウント ID、漏れた中身、ユーザーの記録は書かない（`docs/agents/read-sentry.md`・`docs/agents/read-cloudflare.md`・`docs/agents/read-posthog.md` の決まりと同じ）。
 
 ## 気づく
 
-- 例外: 本番の知らせ（`docs/agents/tooling.md` の「本番の知らせを Issue にする」）
+- 例外: 本番の知らせ（`docs/agents/production-alerts.md`）
 - Worker が丸ごと落ちたとき: Sentry の Uptime のモニター（Developer の枠に1つある）が、本番の `https://api.nu-tori.app/health` を呼び、落ちたら Sentry のメールで知らせる。`/health` は D1 を読めなければ 503 を返す（`server/AGENTS.md` の「デプロイ」）
 - 推定の提供元: Anthropic の status のページ（status.anthropic.com）
 - 鍵の漏れ: リポジトリの secret scanning と push protection を有効にしている（2026-10-20 に確かめた）。GitHub のメールで知らせが届く
@@ -59,7 +59,7 @@
 
 ### Anthropic の知らせが来たとき
 
-1. 本番の PostHog で、使っている人の数と1人あたりの推定と返事の回数を見る（`docs/agents/tooling.md` の PostHog を読む節）
+1. 本番の PostHog で、使っている人の数と1人あたりの推定と返事の回数を見る（`docs/agents/read-posthog.md`）
 2. 人数のわりに回数が多い、または一部のアカウントに偏っていれば、不具合か使われ方を疑う。不具合なら「障害」、利用規約に反する使い方なら「アカウントを手で止める」に進む
 3. 見込みどおりに人が増えていて、次の知らせか上限に月内に届きそうなら、上限を上げる。止め金の額は開発者が1か月で失ってよい額なので、上げる額は開発者が決める。知らせも、約何人分かで読める額に並べ直す
 
@@ -89,9 +89,9 @@
 | `E2E_SIGN_IN_SECRET` | 開発用の Worker と、GitHub の Environment `development` | 自分で作る 32 文字以上の乱数 | 開発用の環境に誰でもアカウントを作れる（本番には置かない） | 2か所を同じ値に替える。食い違うと `main-flow-on-development` が 401 で落ちる |
 | `DEPENDENCY_APP_PRIVATE_KEY` | GitHub の Environment `dependency-updates` | このリポジトリ用の GitHub App の設定 | リポジトリに書ける | 新しい秘密鍵を作って置いてから、古い秘密鍵を消す |
 | `NU_TORI_SENTRY_READ_TOKEN` | GitHub の Environment `production-alerts` と、エージェントの環境 | Sentry の個人のトークン | 本番の例外を読める | 作り直して両方に置く |
-| `NU_TORI_SENTRY_RESOLVE_TOKEN` | GitHub の Environment `production-alerts` だけ | Sentry の個人のトークン | 本番の例外を読め、課題を解決・アーカイブ・統合できる（課題を消すのは `event:admin` が要るのでできない） | 同じスコープ（`docs/agents/tooling.md` の「本番の知らせを Issue にする」）で作り直して置く。入れ替えたら Sentry の課題の履歴で、漏れていたあいだに状態を変えられた課題が無いか見る |
+| `NU_TORI_SENTRY_RESOLVE_TOKEN` | GitHub の Environment `production-alerts` だけ | Sentry の個人のトークン | 本番の例外を読め、課題を解決・アーカイブ・統合できる（課題を消すのは `event:admin` が要るのでできない） | 同じスコープ（`docs/agents/production-alerts.md`）で作り直して置く。入れ替えたら Sentry の課題の履歴で、漏れていたあいだに状態を変えられた課題が無いか見る |
 | `SENTRY_AUTH_TOKEN` | Xcode Cloud のワークフローの Environment | Sentry の組織のトークン | dSYM を上げられる | 作り直して置く |
-| エージェントが読む値（`NU_TORI_ASC_*`、`NU_TORI_CLOUDFLARE_READ_TOKEN`、`NU_TORI_CLOUDFLARE_EVALS_*`、`NU_TORI_POSTHOG_READ_KEY`、`NU_TORI_ANTHROPIC_API_KEY`） | `docs/agents/tooling.md` の、それぞれを読む節と「LLM の評価の鍵」 | App Store Connect、Cloudflare、PostHog、Anthropic の Console | TestFlight のフィードバック、本番のログ、利用の数、評価の写真を読める。App Store Connect の鍵はフィードバックを消せ、評価の写真の鍵は評価の写真と正解の JSON を消せる。評価の鍵は開発用のワークスペースの費用を使われる | 作り直して、同じ節の置き場に置く |
+| エージェントが読む値（`NU_TORI_ASC_*`、`NU_TORI_CLOUDFLARE_READ_TOKEN`、`NU_TORI_CLOUDFLARE_EVALS_*`、`NU_TORI_POSTHOG_READ_KEY`、`NU_TORI_ANTHROPIC_API_KEY`） | `docs/agents/read-*.md` の、それぞれを読む文書と `docs/agents/server-llm.md` の「鍵と提供元」 | App Store Connect、Cloudflare、PostHog、Anthropic の Console | TestFlight のフィードバック、本番のログ、利用の数、評価の写真を読める。App Store Connect の鍵はフィードバックを消せ、評価の写真の鍵は評価の写真と正解の JSON を消せる。評価の鍵は開発用のワークスペースの費用を使われる | 作り直して、置き場の列の文書・節にある置き場に置く |
 | Sentry の DSN（`SENTRY_DSN` と iOS）、PostHog のプロジェクトの token（`POSTHOG_PROJECT_TOKEN` と iOS） | Worker と `ios/NuTori/Observability/ObservabilityKeys.swift` | Sentry と PostHog のプロジェクトの設定 | 小さい。アプリに入れて配る値で、偽の出来事を送られるだけ | 偽の出来事で困ったときだけ替える。iOS は新しいビルドが要り、古いビルドは古い値に送り続ける |
 
 App Store Server API の鍵（課金で足す）のように新しい秘密の値を足したら、この表に行を足す。

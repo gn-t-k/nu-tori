@@ -57,7 +57,7 @@ jobs:
     secrets: inherit
 
   # 開発用の環境へ出した Worker に、本物の API を通して主な流れ（サインイン、体重、写真の食事、推定、アカウントの削除、無料体験の終わったアカウントの推定の保留）を確かめる。
-  # 必須のチェックにせず、本番のデプロイも待たせない。main で落ちたら track-main-failure が Issue を立てる（docs/agents/tooling.md の「CI」）
+  # 必須のチェックにせず、本番のデプロイも待たせない。main で落ちたら track-main-failure が Issue を立てる（docs/agents/ci.md）
   main-flow-on-development:
     needs: development
     runs-on: ubuntu-latest
