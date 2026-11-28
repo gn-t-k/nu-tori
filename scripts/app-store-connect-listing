@@ -1,0 +1,227 @@
+#!/usr/bin/env node
+// site/ の掲載情報（正本）を App Store Connect に写す道。写すのはここ1か所だけで、App Store Connect で直接書き換えない（docs/agents/marketing.md「掲載情報の置き場と変える手順」）
+// - diff: 正本と App Store Connect の違う欄を JSON で出す。GET だけなので、読むだけの鍵（NU_TORI_ASC、役割 Developer）で読む
+// - apply --promotional-text: 公開中の版のプロモーション用テキストだけを書く（版の外でいつでも変えられる）
+// - apply --text: 編集できる版と App 情報に、文言の欄を書く
+// apply は役割 Marketing の鍵（NU_TORI_ASC_LISTING）を使う。審査に出す・公開するはこの鍵ではできず、送れる口もこのファイルの LISTING_WRITES の2つに絞る（#1165）
+// 拡張子の無いファイルは Node が CommonJS として読むので、import と top-level await を使わない
+"use strict";
+
+const { execFileSync } = require("node:child_process");
+const { join } = require("node:path");
+const { loadKey, readApiPage, signShortLivedJwt, toApiUrl } = require("./app-store-connect");
+const { ExpectedFailure } = require("./expected-failure.js");
+
+const APP_ID = "6816842705";
+const LOCALE = "ja";
+
+// 版の状態のうち、プロモーション用テキスト以外の文言を変えられるもの（docs/research/app-store-connect-listing-write.md の問い2）
+const EDITABLE_VERSION_STATES = [
+  "PREPARE_FOR_SUBMISSION",
+  "REJECTED",
+  "METADATA_REJECTED",
+  "DEVELOPER_REJECTED",
+  "INVALID_BINARY",
+];
+// App 情報の状態の値には METADATA_REJECTED と INVALID_BINARY が無い
+const EDITABLE_APP_INFO_STATES = ["PREPARE_FOR_SUBMISSION", "REJECTED", "DEVELOPER_REJECTED"];
+const LIVE_STATE = "READY_FOR_DISTRIBUTION";
+
+// 正本の欄を、App Store Connect のどの資源のどの属性に写すか
+const LISTING_FIELDS = [
+  { attribute: "name", resource: "appInfoLocalizations", pick: (listing) => listing.name },
+  { attribute: "subtitle", resource: "appInfoLocalizations", pick: (listing) => listing.subtitle.text },
+  { attribute: "privacyPolicyUrl", resource: "appInfoLocalizations", pick: (listing) => listing.urls.privacyPolicy },
+  {
+    attribute: "promotionalText",
+    resource: "appStoreVersionLocalizations",
+    pick: (listing) => listing.promotionalText.text,
+  },
+  { attribute: "description", resource: "appStoreVersionLocalizations", pick: (listing) => listing.description.text },
+  { attribute: "keywords", resource: "appStoreVersionLocalizations", pick: (listing) => listing.keywords },
+  { attribute: "supportUrl", resource: "appStoreVersionLocalizations", pick: (listing) => listing.urls.support },
+  { attribute: "marketingUrl", resource: "appStoreVersionLocalizations", pick: (listing) => listing.urls.marketing },
+];
+
+// 役割 Marketing でも、版を作る・ビルドを含まない提出を審査に出すなどはできてしまうので、送ってよい口をメソッドとパスの組で列挙し、ほかは鍵を付ける前に断る
+// 言語の行を足す POST は、日本語だけの今は要らないので入れない
+const LISTING_WRITES = [
+  { method: "PATCH", path: /^\/v1\/appStoreVersionLocalizations\/[A-Za-z0-9-]+$/ },
+  { method: "PATCH", path: /^\/v1\/appInfoLocalizations\/[A-Za-z0-9-]+$/ },
+];
+
+const assertListingWrite = ({ method, path }) => {
+  const url = toApiUrl(path);
+  const allowed = LISTING_WRITES.some((write) => write.method === method && write.path.test(url.pathname));
+  if (!allowed || url.search !== "") {
+    throw new ExpectedFailure(`掲載情報の文言を書く口のほかは送らない: ${method} ${path}`);
+  }
+  return url;
+};
+
+// 版と App 情報の一覧から、写す相手を選ぶ。公開を終えた古い版も READY_FOR_DISTRIBUTION のまま返る（2026-11-28 に観察）ので、版は作った日の新しいものから選ぶ
+// App 情報は作った日を持たず、公開中のものと次の版の分の多くても2行と読む
+const selectTargets = ({ versions, appInfos }) => {
+  const newestFirst = versions.toSorted((a, b) => Date.parse(b.createdDate) - Date.parse(a.createdDate));
+  const find = (rows, states) => {
+    const row = rows.find((candidate) => states.includes(candidate.state));
+    return row === undefined ? null : { id: row.id, state: row.state };
+  };
+  return {
+    appStoreVersionLocalizations: {
+      live: find(newestFirst, [LIVE_STATE]),
+      editable: find(newestFirst, EDITABLE_VERSION_STATES),
+    },
+    appInfoLocalizations: {
+      live: find(appInfos, [LIVE_STATE]),
+      editable: find(appInfos, EDITABLE_APP_INFO_STATES),
+    },
+  };
+};
+
+// 選んだ相手ごとに、正本と違う欄を挙げる。相手に日本語の行が無ければ、全部の欄を違うとして挙げる
+// targets の各相手は、selectTargets の結果に、日本語の行（localization: { id, attributes } か null）を足したもの
+const diffListing = (listing, targets) =>
+  LISTING_FIELDS.flatMap(({ attribute, resource, pick }) =>
+    ["live", "editable"].flatMap((where) => {
+      const target = targets[resource][where];
+      if (target === null) return [];
+      const desired = pick(listing);
+      const current = target.localization?.attributes[attribute] ?? null;
+      if (current === desired) return [];
+      return [{ field: attribute, where, state: target.state, resource, current, desired }];
+    }),
+  );
+
+// diff の行から、送る PATCH を組む。範囲（promotional-text か text）の外の欄と相手は送らない
+const planListingWrites = (listing, targets, scope) => {
+  const inScope = (row) =>
+    scope === "promotional-text"
+      ? row.where === "live" && row.field === "promotionalText"
+      : row.where === "editable";
+  if (scope === "promotional-text" && targets.appStoreVersionLocalizations.live === null) {
+    throw new ExpectedFailure("公開中の版が無い。プロモーション用テキストは、版が公開されてから写す");
+  }
+  if (scope === "text") {
+    for (const [resource, label] of [
+      ["appStoreVersionLocalizations", "版"],
+      ["appInfoLocalizations", "App 情報"],
+    ]) {
+      if (targets[resource].editable === null) {
+        throw new ExpectedFailure(`編集できる${label}が無い。新しい版を作ってから写す（審査中・公開待ちのあいだは写せない）`);
+      }
+    }
+  }
+  const rows = diffListing(listing, targets).filter(inScope);
+  const writes = new Map();
+  for (const row of rows) {
+    const localization = targets[row.resource][row.where].localization;
+    if (localization === null) {
+      throw new ExpectedFailure(`日本語の行が無い（${row.resource}）。言語の行を作る口は持たないので、App Store Connect で日本語を足してから写す`);
+    }
+    const path = `/v1/${row.resource}/${localization.id}`;
+    const write = writes.get(path) ?? {
+      method: "PATCH",
+      path,
+      body: { data: { type: row.resource, id: localization.id, attributes: {} } },
+    };
+    write.body.data.attributes[row.field] = row.desired;
+    writes.set(path, write);
+  }
+  return [...writes.values()];
+};
+
+// 掲載情報のモジュールを、wizard と同じ入口で読む。仮の文が残っていれば止まる
+const readListing = (repoRoot) => {
+  const site = join(repoRoot, "site");
+  const run = (subcommand) =>
+    execFileSync("node", ["src/app-store-connect-listing-command.ts", subcommand], { cwd: site, encoding: "utf8" });
+  try {
+    run("drafts");
+  } catch (error) {
+    if (error.status === 1) throw new ExpectedFailure(`仮の文の欄が残っている: ${error.stdout.trim().replaceAll("\n", " ")}`);
+    throw error;
+  }
+  return JSON.parse(run("json"));
+};
+
+// 正本は main なので、書く前に、作業ツリーが origin/main のままかを確かめる
+const assertOnMain = (repoRoot) => {
+  const git = (...args) => execFileSync("git", args, { cwd: repoRoot, encoding: "utf8" }).trim();
+  git("fetch", "--quiet", "origin", "main");
+  if (git("rev-parse", "HEAD") !== git("rev-parse", "origin/main")) {
+    throw new ExpectedFailure("今の HEAD が origin/main と違う。main に入った掲載情報だけを写す");
+  }
+  if (git("status", "--porcelain", "--untracked-files=no", "--", "site") !== "") {
+    throw new ExpectedFailure("site/ に作業中の変更がある。main のままの値を写すため、片づけてから回す");
+  }
+};
+
+const readTargets = async (key) => {
+  const rows = (page, stateAttribute) =>
+    page.data.map((row) => ({ id: row.id, state: row.attributes[stateAttribute], createdDate: row.attributes.createdDate }));
+  const versions = await readApiPage(`/v1/apps/${APP_ID}/appStoreVersions?filter[platform]=IOS&limit=10`, key);
+  const appInfos = await readApiPage(`/v1/apps/${APP_ID}/appInfos`, key);
+  const targets = selectTargets({
+    versions: rows(versions, "appVersionState"),
+    appInfos: rows(appInfos, "state"),
+  });
+  const owners = { appStoreVersionLocalizations: "appStoreVersions", appInfoLocalizations: "appInfos" };
+  for (const [resource, byWhere] of Object.entries(targets)) {
+    for (const target of Object.values(byWhere)) {
+      if (target === null) continue;
+      const page = await readApiPage(`/v1/${owners[resource]}/${target.id}/${resource}?filter[locale]=${LOCALE}`, key);
+      const row = page.data[0];
+      target.localization = row === undefined ? null : { id: row.id, attributes: row.attributes };
+    }
+  }
+  return targets;
+};
+
+const sendListingWrite = async (write, key) => {
+  const url = assertListingWrite(write);
+  const response = await fetch(url, {
+    method: write.method,
+    headers: { Authorization: `Bearer ${signShortLivedJwt(key)}`, "Content-Type": "application/json" },
+    body: JSON.stringify(write.body),
+  });
+  if (!response.ok) throw new ExpectedFailure(`${response.status} ${await response.text()}`);
+};
+
+const USAGE =
+  "使い方: scripts/app-store-connect-listing diff（正本と違う欄を出す。読むだけの鍵）\n" +
+  "       scripts/app-store-connect-listing apply --promotional-text（公開中の版のプロモーション用テキストだけを写す）\n" +
+  "       scripts/app-store-connect-listing apply --text（編集できる版と App 情報に文言を写す）";
+
+const main = async () => {
+  const [command, ...flags] = process.argv.slice(2);
+  const repoRoot = join(__dirname, "..");
+  if (command === "diff" && flags.length === 0) {
+    const listing = readListing(repoRoot);
+    const targets = await readTargets(loadKey("NU_TORI_ASC"));
+    console.log(JSON.stringify(diffListing(listing, targets), null, 2));
+    return;
+  }
+  const scope = { "--promotional-text": "promotional-text", "--text": "text" }[flags[0]];
+  if (command !== "apply" || scope === undefined || flags.length !== 1) throw new ExpectedFailure(USAGE);
+  assertOnMain(repoRoot);
+  const listing = readListing(repoRoot);
+  const key = loadKey("NU_TORI_ASC_LISTING");
+  const writes = planListingWrites(listing, await readTargets(key), scope);
+  for (const write of writes) {
+    await sendListingWrite(write, key);
+    console.log(`${write.method} ${write.path}: ${Object.keys(write.body.data.attributes).join(", ")}`);
+  }
+  if (writes.length === 0) console.log("違う欄は無い。何も送っていない");
+};
+
+module.exports = { assertListingWrite, selectTargets, diffListing, planListingWrites };
+
+// テストが require したときは、組む道だけを貸し、コマンドとしては動かない
+if (require.main === module) {
+  // process.exit は、パイプに書きかけの stderr を切ることがあるので、終了コードだけを決めて抜ける
+  main().catch((error) => {
+    console.error(error instanceof ExpectedFailure ? error.message : error);
+    process.exitCode = 1;
+  });
+}
