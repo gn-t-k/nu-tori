@@ -1,6 +1,5 @@
 #!/usr/bin/env node
 // site/ の掲載情報（正本）の文言を App Store Connect に写す道。App Store Connect で直接書き換えない（docs/agents/marketing.md「掲載情報の置き場と変える手順」）
-// 鍵で書き込みを確かめたら、この道を手順に組み込み、scripts/app-store-connect-listing-wizard はスクリーンショットと審査へのメモの手の段だけに縮める（#1165）
 // - diff: 正本と App Store Connect の違う欄を JSON で出す。GET だけなので、読むだけの鍵（NU_TORI_ASC、役割 Developer）で読む
 // - apply --promotional-text: 公開中の版のプロモーション用テキストだけを書く（版の外でいつでも変えられる）
 // - apply --text: 編集できる版と App 情報に、文言の欄を書く
@@ -22,12 +21,12 @@ const main = async () => {
     console.log(JSON.stringify(diffListing(listing, targets), null, 2));
     return;
   }
-  const scope = APPLY_SCOPES[flags[0]];
-  if (command !== "apply" || scope === undefined || flags.length !== 1) throw new ExpectedFailure(USAGE);
+  const plan = APPLY_PLANS.get(flags[0]);
+  if (command !== "apply" || plan === undefined || flags.length !== 1) throw new ExpectedFailure(USAGE);
   assertOnMain(repoRoot);
   const listing = readListing(repoRoot);
   const key = loadKey("NU_TORI_ASC_LISTING");
-  const writes = scope.plan(listing, await readTargets(key));
+  const writes = plan(listing, await readTargets(key));
   for (const write of writes) {
     await sendListingWrite(write, key);
     console.log(`${write.method} ${write.path}: ${Object.keys(write.body.data.attributes).join(", ")}`);
@@ -36,8 +35,8 @@ const main = async () => {
     console.log("違う欄は無い。何も送っていない");
     return;
   }
-  // 送った欄が App Store Connect でそのまま読めるかを読み返す
-  const left = scope.plan(listing, await readTargets(key));
+  // PATCH が 200 で返っても、App Store Connect が値を整え直したり、役割で黙って捨てたりしていないかは、読まないと分からない
+  const left = plan(listing, await readTargets(key));
   if (left.length > 0) {
     throw new ExpectedFailure(`送ったのに違うまま残った欄がある: ${JSON.stringify(left.map((write) => write.body.data))}`);
   }
@@ -71,10 +70,10 @@ const planTextWrites = (listing, targets) => {
   );
 };
 
-const APPLY_SCOPES = {
-  "--promotional-text": { plan: planPromotionalTextWrites },
-  "--text": { plan: planTextWrites },
-};
+const APPLY_PLANS = new Map([
+  ["--promotional-text", planPromotionalTextWrites],
+  ["--text", planTextWrites],
+]);
 
 const USAGE =
   "使い方: scripts/app-store-connect-listing diff（正本と違う欄を出す。読むだけの鍵）\n" +
@@ -216,9 +215,10 @@ const readTargets = async (key) => {
     })),
     appInfos: appInfos.data.map((row) => ({ id: row.id, state: row.attributes.state })),
   });
-  const withLocalization = async (owner, resource, target) => {
+  const owners = { appStoreVersionLocalizations: "appStoreVersions", appInfoLocalizations: "appInfos" };
+  const withLocalization = async (resource, target) => {
     if (target === null) return null;
-    const page = await readApiPage(`/v1/${owner}/${target.id}/${resource}?filter[locale]=${LOCALE}`, key);
+    const page = await readApiPage(`/v1/${owners[resource]}/${target.id}/${resource}?filter[locale]=${LOCALE}`, key);
     const row = page.data[0];
     return { ...target, localization: row === undefined ? null : { id: row.id, attributes: row.attributes } };
   };
@@ -226,12 +226,12 @@ const readTargets = async (key) => {
   const appInfo = selected.appInfoLocalizations;
   return {
     appStoreVersionLocalizations: {
-      live: await withLocalization("appStoreVersions", "appStoreVersionLocalizations", version.live),
-      editable: await withLocalization("appStoreVersions", "appStoreVersionLocalizations", version.editable),
+      live: await withLocalization("appStoreVersionLocalizations", version.live),
+      editable: await withLocalization("appStoreVersionLocalizations", version.editable),
     },
     appInfoLocalizations: {
-      live: await withLocalization("appInfos", "appInfoLocalizations", appInfo.live),
-      editable: await withLocalization("appInfos", "appInfoLocalizations", appInfo.editable),
+      live: await withLocalization("appInfoLocalizations", appInfo.live),
+      editable: await withLocalization("appInfoLocalizations", appInfo.editable),
     },
   };
 };
