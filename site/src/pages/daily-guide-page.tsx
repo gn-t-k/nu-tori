@@ -94,6 +94,16 @@ const DailyGuideContent = () => (
       とします。ただ、この本当の値は、Aさん本人にも nu-tori にも分かりません。nu-tori
       に分かるのは、Aさんが食べた量と、体重の動きだけです。
     </p>
+    {/* 式の当たり方は出典の Frankenfield 2005、係数の幅は FAO/WHO/UNU 2004 の表 5.3 */}
+    <p>
+      身長や体重から出す式は、粗い見積もりです。安静にしているときに使うカロリーの式は、比べられた式の中でいちばん当たる
+      Mifflin-St Jeor
+      の式でも、人によっては実測から1割以上外れます。そこに掛けるふだんの動きの多さの係数も、座りがちか軽い活動の暮らしだけで
+      1.40〜1.69 と幅があり、Aさんなら約{" "}
+      {kcal(Math.round(((1.69 - 1.4) * initial.restingKcal) / 100) * 100)} kcal
+      の幅になります。だから nu-tori
+      は、最初の推定をそのまま使い続けず、あなたが食べた量と体重の動きに合わせて直していきます。
+    </p>
     <p>
       1週目（{monthDay(exampleReview.weekFirstDay)}〜{dayOfMonth(exampleReview.weekLastDay)}
       日）に、Aさんが食べた量の平均は {kcal(exampleReview.averageEnergyIntakeKcal)} kcal
@@ -348,6 +358,12 @@ const DailyGuideContent = () => (
         equation for resting energy expenditure in healthy individuals. Am J Clin Nutr.
         1990;51(2):241-247.{" "}
         <a href="https://doi.org/10.1093/ajcn/51.2.241">doi:10.1093/ajcn/51.2.241</a>
+      </li>
+      <li>
+        その式が個人にどれだけ当たるか: Frankenfield D, Roth-Yousey L, Compher C. Comparison of
+        predictive equations for resting metabolic rate in healthy nonobese and obese adults: a
+        systematic review. J Am Diet Assoc. 2005;105(5):775-789.{" "}
+        <a href="https://doi.org/10.1016/j.jada.2005.02.005">doi:10.1016/j.jada.2005.02.005</a>
       </li>
       <li>
         ふだんの動きの多さの係数（1.4・1.55・1.7）: FAO/WHO/UNU. Human energy requirements. FAO Food
