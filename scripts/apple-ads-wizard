@@ -239,7 +239,7 @@ base64_one_line() {
   base64 < "$1" | tr -d '\n'
 }
 
-# ask_ads_key_ids は、公開鍵を上げると出る3つの ID を聞く。4の段と、5の段で写し違いを直すときに使う
+# ask_ads_key_ids は、公開鍵を上げると出る3つの ID を聞く
 ask_ads_key_ids() {
   ask_value ask ADS_CLIENT_ID "clientId（SEARCHADS. で始まる）:"
   ask_value ask ADS_TEAM_ID "teamId（SEARCHADS. で始まる）:"
