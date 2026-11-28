@@ -340,11 +340,15 @@ while ! check_acls; do
   fi
 done
 # 支払いの無いアカウントで鍵を作れ、広告アカウントがあるかは文書に無いので、通ったときの答えを Issue に残してもらう（docs/research/apple-ads-agent-access.md の問い7）
-if confirm "支払いの方法を設定しないまま、ここまで通った？"; then
-  PAYMENT_NOTE="支払いの方法を設定しないまま、鍵を作れて広告アカウントも返った"
-else
-  PAYMENT_NOTE="支払いの方法を設定してから通った"
-fi
+# Enter だけで「設定してから」と記録しないよう、y か n を受けるまで聞き直す
+while [[ -z "$PAYMENT_NOTE" ]]; do
+  printf '  %s? 支払いの方法を設定しないまま、ここまで通った？ [y/n] %s' "$YELLOW" "$RESET"
+  read -r reply || exit 1
+  case "$reply" in
+    [Yy]*) PAYMENT_NOTE="支払いの方法を設定しないまま、鍵を作れて広告アカウントも返った" ;;
+    [Nn]*) PAYMENT_NOTE="支払いの方法を設定してから通った" ;;
+  esac
+done
 pause "Enter で次へ"
 
 # ── 6 ───────────────────────────────────────────────────────────────────
@@ -378,9 +382,11 @@ if confirm "秘密鍵（${KEY_FILE}）を消す？ 環境に貼ったあとは�
 else
   SKIPPED+=("秘密鍵を消す: ${KEY_FILE}")
 fi
+request="scripts/apple-ads get /v1/acls で読めるか確かめて、#1154 を閉じて。${PAYMENT_NOTE}ことを解決コメントに書いて"
 step "環境 nu-tori-discovery で新しいセッションを始め、次のように頼む"
-note "  「scripts/apple-ads get /v1/acls で読めるか確かめて、#1154 を閉じて。${PAYMENT_NOTE}ことを解決コメントに書いて」"
-SKIPPED+=("環境 nu-tori-discovery のセッションで、scripts/apple-ads get /v1/acls を確かめてもらう")
+note "  「${request}」"
+# finish が画面を消すので、終わりの一覧にも頼みの文を残す
+SKIPPED+=("環境 nu-tori-discovery の新しいセッションで頼む: 「${request}」")
 pause "Enter で終わる"
 
 finish
