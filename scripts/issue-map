@@ -77,11 +77,11 @@ const slim = (raw) => {
     labels: raw.labels.map((label) => label.name),
     milestone: raw.milestone?.title ?? null,
     closed: raw.closed_at ?? null,
-    // main に入ったか。PR は merge されたもの、Issue は「対応しない」でなく閉じたもの
-    landed: pr ? Boolean(raw.pull_request.merged_at) : raw.state === "closed" && raw.state_reason !== "not_planned",
+    // main に入ったか。PR は merge されたもの、Issue は済んで閉じたもの（閉じた理由の欄が無い古い Issue も入れる）
+    landed: pr ? Boolean(raw.pull_request.merged_at) : raw.state === "closed" && ["completed", null].includes(raw.state_reason ?? null),
     pr,
-    draft: raw.draft ?? false,
-    closes: pr ? closingIssues(raw.body ?? "") : [],
+    // 下書きかと、閉じる Issue は、PR だけが持つ
+    ...(pr ? { draft: raw.draft ?? false, closes: closingIssues(raw.body ?? "") } : {}),
     subsTotal: raw.sub_issues_summary?.total ?? 0,
     subsDone: raw.sub_issues_summary?.completed ?? 0,
     blocked: (raw.issue_dependencies_summary?.blocked_by ?? 0) > 0,

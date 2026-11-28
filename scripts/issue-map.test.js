@@ -34,8 +34,6 @@ describe("Issue と PR からページが使う欄を抜くこと", () => {
         closed: null,
         landed: false,
         pr: false,
-        draft: false,
-        closes: [],
         subsTotal: 0,
         subsDone: 0,
         blocked: false,
@@ -98,6 +96,16 @@ describe("Issue と PR からページが使う欄を抜くこと", () => {
   describe("対応しないと決めて閉じた Issue のとき", () => {
     beforeEach(() => {
       raw = rawWith({ state: "closed", state_reason: "not_planned", closed_at: "2026-11-28T04:59:21Z" });
+    });
+
+    it("main に入っていないとすること", () => {
+      assert.equal(slim(raw).landed, false);
+    });
+  });
+
+  describe("重複として閉じた Issue のとき", () => {
+    beforeEach(() => {
+      raw = rawWith({ state: "closed", state_reason: "duplicate", closed_at: "2026-11-28T04:59:21Z" });
     });
 
     it("main に入っていないとすること", () => {
