@@ -22,6 +22,8 @@ export const dailyGuidePage: SitePage = {
 
 const { kcal, kg, monthDay, dayOfMonth } = formatExampleValue;
 const toRoundedPercent = (ratio: number) => Math.round(ratio * 100);
+// FAO/WHO/UNU 2004 の表 5.3 の「座りがちか軽い活動」の係数の幅。Aさんの係数（person.activityFactor）とは別の値
+const sedentaryOrLightActivityFactorRange = { lowest: 1.4, highest: 1.69 };
 const {
   person,
   initial,
@@ -98,10 +100,18 @@ const DailyGuideContent = () => (
     <p>
       身長や体重から出す式は、粗い見積もりです。安静にしているときに使うカロリーの式は、比べられた式の中でいちばん当たる
       Mifflin-St Jeor
-      の式でも、人によっては実測から1割以上外れます。そこに掛けるふだんの動きの多さの係数も、座りがちか軽い活動の暮らしだけで
-      1.40〜1.69 と幅があり、Aさんなら約{" "}
-      {kcal(Math.round(((1.69 - 1.4) * initial.restingKcal) / 100) * 100)} kcal
-      の幅になります。だから nu-tori
+      の式でも、人によっては実測から1割以上外れます。そこに掛けるふだんの動きの多さの係数も、座りがちか軽い活動の暮らしだけで{" "}
+      {sedentaryOrLightActivityFactorRange.lowest.toFixed(2)}〜
+      {sedentaryOrLightActivityFactorRange.highest.toFixed(2)} と幅があり、Aさんなら約{" "}
+      {kcal(
+        Math.round(
+          ((sedentaryOrLightActivityFactorRange.highest -
+            sedentaryOrLightActivityFactorRange.lowest) *
+            initial.restingKcal) /
+            100,
+        ) * 100,
+      )}{" "}
+      kcal の幅になります。だから nu-tori
       は、最初の推定をそのまま使い続けず、あなたが食べた量と体重の動きに合わせて直していきます。
     </p>
     <p>
