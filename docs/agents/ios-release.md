@@ -62,7 +62,7 @@ flowchart LR
 
 ### 出すビルドを確かめる
 
-審査に出すたびに、主な流れを実機で通し直さない（アカウントを作り直すことを含む）。主な流れは機能ごとに UI テストとサーバーのテストで確かめ、Apple の部品とのつなぎ目は、下の「実機の確認」で確かめてある。審査に出す前に、エージェントが次を確かめ、出すビルドの番号と結果を出す作業の Issue に書く。
+審査に出すたびに、主な流れを実機で通し直さない（アカウントを作り直すことを含む）。主な流れは機能ごとに UI テストとサーバーのテストで確かめ、Apple の部品とのつなぎ目は、下の「実機の確認」で確かめてある（Sign in with Apple は、サインインの入口を変えたときに TestFlight の版で確かめる。`verify-ios` の `features/account.md`）。審査に出す前に、エージェントが次を確かめ、出すビルドの番号と結果を出す作業の Issue に書く。
 
 - 出すビルドのコミットの `ios/NuTori/Trial/` に、`TrialBuild.swift` のほかのファイル（試作）が残っていない。コミットは、Xcode Cloud の回（`docs/agents/tooling.md` の「App Store Connect を読む」）のうち、`/v1/ciBuildRuns/<id>/builds` の `version` が出すビルドの番号と同じ回の `sourceCommit.commitSha` で引き、`git ls-tree --name-only <コミット> ios/NuTori/Trial/` で見る（`docs/agents/decisions.md` の「アプリの見た目と動きを実機で比べる試作」）
 - 出すビルドが TestFlight の内部テストに配られている（`docs/agents/tooling.md` の「App Store Connect を読む」の、TestFlight に配られたか）

@@ -16,22 +16,22 @@ enum UITestNow: String {
 
     /// 決めた時刻でなく、渡した時刻で止めるときの `UI_TEST_NOW` の値。端末の今のタイムゾーンの時計の時刻にする（TZ を渡さない UI テスト向け）
     static func launchValue(of date: Date) -> String {
-        let formatter = DateFormatter()
-        formatter.calendar = Calendar(identifier: .gregorian)
-        formatter.locale = Locale(identifier: "en_US_POSIX")
-        formatter.timeZone = .current
-        formatter.dateFormat = "yyyy-MM-dd'T'HH:mm"
-        return formatter.string(from: date)
+        launchValueFormatter(in: .current).string(from: date)
     }
 
     /// 止めた時刻を、そのタイムゾーンの時刻として読む。テストの側で、アプリと同じ「今日」を数えるため。
     /// アプリの側の `DeviceClock.frozen(atLaunchValue:in:elapsed:)` と同じ形で読む
     func date(in timeZone: TimeZone) throws -> Date {
+        try XCTUnwrap(Self.launchValueFormatter(in: timeZone).date(from: rawValue))
+    }
+
+    /// `UI_TEST_NOW` の値の形（そのタイムゾーンの時計の時刻）
+    private static func launchValueFormatter(in timeZone: TimeZone) -> DateFormatter {
         let formatter = DateFormatter()
         formatter.calendar = Calendar(identifier: .gregorian)
         formatter.locale = Locale(identifier: "en_US_POSIX")
         formatter.timeZone = timeZone
         formatter.dateFormat = "yyyy-MM-dd'T'HH:mm"
-        return try XCTUnwrap(formatter.date(from: rawValue))
+        return formatter
     }
 }

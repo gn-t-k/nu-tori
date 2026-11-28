@@ -34,11 +34,11 @@ final class RecordWeightToHealthOnDeviceUITests: XCTestCase {
         attachScreenshot(of: app, named: "記録した体重")
 
         let health = openWeightRecordsInHealthApp()
-        // 行の label は「65.3, 10月5日 6:30, nu-tori」の形。12時間制の端末では時刻の前に「午前」が付くので、時刻の前は見ない
+        // 行の label は「65.3, 10月5日 6:30, nu-tori」の形。値と分で、この回の記録を見分ける
         let row = health.cells.matching(
             NSPredicate(
                 format: "label BEGINSWITH %@ AND label CONTAINS %@ AND label ENDSWITH %@",
-                "\(kilograms),", "\(Self.hourAndMinute(of: frozenAt)),", ", nu-tori")
+                "\(kilograms),", "\(Self.minute(of: frozenAt)),", ", nu-tori")
         ).firstMatch
         XCTAssertTrue(row.waitForExistence(timeout: 10))
         attachScreenshot(of: health, named: "ヘルスケアアプリの体重の記録")
@@ -92,6 +92,7 @@ final class RecordWeightToHealthOnDeviceUITests: XCTestCase {
     /// ヘルスケアアプリを初めて開いたときの案内（ようこそ・プライバシー・身体の情報・通知）を、何も入れずに進める。
     /// 通知の許可のダイアログは、XCUITest の既定の割り込みの処理が押す
     private func finishOnboardingIfShown(in health: XCUIApplication) {
+        // 案内は4ページ。iOS の版でページが増えても抜けられるよう、少し多めに回す
         for _ in 0..<8 {
             let next = health.buttons.matching(
                 NSPredicate(
@@ -103,13 +104,17 @@ final class RecordWeightToHealthOnDeviceUITests: XCTestCase {
             let userInfoNext =
                 health.navigationBars["WDBuddyFlowUserInfoView"].exists
                 ? health.buttons["次へ"] : nil
-            guard let button = next.exists ? next : userInfoNext else { return }
+            guard let found = next.exists ? next : userInfoNext else { return }
+            // 次のページの続けるボタンも同じ述語に合うので、押したボタンは識別子か文言で引き直して、消えるのを待つ
+            let button =
+                found.identifier.isEmpty
+                ? health.buttons[found.label] : health.buttons[found.identifier]
             button.tap()
-            sleep(2)
+            XCTAssertTrue(button.waitForNonExistence(timeout: 10))
         }
     }
 
-    /// 60.1〜79.9 kg のうち、時刻の分で決まる値（「65.3」の形）。同じ分に2回は回さないので、時刻と合わせて回ごとに違う記録になる。
+    /// 60.1〜79.9 kg のうち、時刻の分で決まる値（「65.3」の形）。値は 199 分、行の分は 60 分で巡るので、同じ組に戻るのは約8日ごと。
     /// ヘルスケアアプリは 70.0 を「70」と書くので、小数の1桁目が 0 の値は使わない
     private static func kilograms(at date: Date) -> String {
         let minutes = Int(date.timeIntervalSince1970 / 60)
@@ -118,10 +123,9 @@ final class RecordWeightToHealthOnDeviceUITests: XCTestCase {
         return "\(tenths / 10).\(tenths % 10)"
     }
 
-    /// ヘルスケアアプリの行の時刻の書き方（「6:30」）
-    private static func hourAndMinute(of date: Date) -> String {
-        let components = Calendar.current.dateComponents([.hour, .minute], from: date)
-        return String(format: "%d:%02d", components.hour ?? 0, components.minute ?? 0)
+    /// ヘルスケアアプリの行の時刻の、分のところ（6:30 なら「:30」）。時は 12 時間制の端末で書き方が変わるので見ない
+    private static func minute(of date: Date) -> String {
+        String(format: ":%02d", Calendar.current.component(.minute, from: date))
     }
 
     /// 小数点のキーは、地域の設定で「.」か「,」になる
