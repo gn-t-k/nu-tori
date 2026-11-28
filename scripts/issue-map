@@ -16,13 +16,16 @@ const RECENT_DAYS = 14;
 
 const usage = [
   "使い方:",
-  "  scripts/issue-map issues  開いている Issue と、その親子・依存・版・開いている PR を JSON で出す",
+  "  scripts/issue-map issues  開いている Issue と PR と、その親子・依存・版を JSON で出す",
   `  scripts/issue-map ledger  集客の仮説の台帳（${LEDGER_REPOSITORY} の Issue）を JSON で出す。そのリポジトリを読めるセッションでだけ通る`,
 ].join("\n");
 
 const main = () => {
   const [command, ...rest] = process.argv.slice(2);
-  const read = { issues: readIssues, ledger: readLedger }[command];
+  const read = new Map([
+    ["issues", readIssues],
+    ["ledger", readLedger],
+  ]).get(command);
   if (!read || rest.length > 0) throw new ExpectedFailure(usage);
   console.log(JSON.stringify(read(new Date())));
 };
@@ -34,9 +37,10 @@ const readIssues = (now) => {
     return issues.get(raw.number);
   };
 
+  // Issue の口は PR も返す。開いている PR は、着手中の印と、Issue に結びつかない PR の一覧に使う
   list(`repos/${REPOSITORY}/issues?state=open&per_page=100`).forEach(keep);
-  // 版に入っているものは、閉じたものも読む（版の帯の「main に入った」に出す）
-  const milestones = list(`repos/${REPOSITORY}/milestones?state=all&per_page=100`);
+  // 開いている版に入っているものは、閉じたものも読む（版の帯の「main に入った」に出す）。閉じた版はページに出さないので読まない
+  const milestones = list(`repos/${REPOSITORY}/milestones?state=open&per_page=100`);
   for (const milestone of milestones) {
     list(`repos/${REPOSITORY}/issues?state=all&milestone=${milestone.number}&per_page=100`).forEach(keep);
   }
@@ -56,35 +60,33 @@ const readIssues = (now) => {
   }
 
   return {
-    fetched: now.toISOString(),
-    milestones: milestones.map(({ title, state, description }) => ({ title, state, description: description ?? "" })),
-    prs: readOpenPulls(),
+    at: now.toISOString(),
+    recentDays: RECENT_DAYS,
+    milestones: milestones.map(({ title, description }) => ({ title, description: description ?? "" })),
     issues: [...issues.values()].map(({ blocked, ...issue }) => issue).sort((a, b) => a.n - b.n),
   };
 };
 
-// ページが使う欄だけを残す。本文は読まない
-const slim = (raw) => ({
-  n: raw.number,
-  title: raw.title,
-  state: raw.state,
-  labels: raw.labels.map((label) => label.name),
-  milestone: raw.milestone?.title ?? null,
-  closed: raw.closed_at ?? null,
-  pr: "pull_request" in raw,
-  subsTotal: raw.sub_issues_summary?.total ?? 0,
-  subsDone: raw.sub_issues_summary?.completed ?? 0,
-  blocked: (raw.issue_dependencies_summary?.blocked_by ?? 0) > 0,
-});
-
-// 開いている PR と、その PR が閉じる Issue
-const readOpenPulls = () =>
-  list(`repos/${REPOSITORY}/pulls?state=open&per_page=100`).map((pull) => ({
-    n: pull.number,
-    title: pull.title,
-    draft: pull.draft,
-    closes: closingIssues(pull.body ?? ""),
-  }));
+// ページが使う欄だけを残す。本文は、PR が閉じる Issue を読むのにだけ使う
+const slim = (raw) => {
+  const pr = "pull_request" in raw;
+  return {
+    n: raw.number,
+    title: raw.title,
+    state: raw.state,
+    labels: raw.labels.map((label) => label.name),
+    milestone: raw.milestone?.title ?? null,
+    closed: raw.closed_at ?? null,
+    // main に入ったか。PR は merge されたもの、Issue は「対応しない」でなく閉じたもの
+    landed: pr ? Boolean(raw.pull_request.merged_at) : raw.state === "closed" && raw.state_reason !== "not_planned",
+    pr,
+    draft: raw.draft ?? false,
+    closes: pr ? closingIssues(raw.body ?? "") : [],
+    subsTotal: raw.sub_issues_summary?.total ?? 0,
+    subsDone: raw.sub_issues_summary?.completed ?? 0,
+    blocked: (raw.issue_dependencies_summary?.blocked_by ?? 0) > 0,
+  };
+};
 
 // PR が閉じる Issue は REST の欄に無く、GraphQL はクラウドのセッションから呼べないので、本文の「Closes #123」の形から読む
 const closingIssues = (body) => {

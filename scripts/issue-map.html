@@ -39,6 +39,7 @@ p { margin: 0; }
 .bar i { display: block; height: 100%; }
 .sq { display: inline-flex; gap: 2px; flex-wrap: wrap; vertical-align: middle; }
 .sq i { width: 9px; height: 9px; border-radius: 2px; display: block; }
+.sq i.on { outline: 2px solid var(--ink); outline-offset: 1px; margin: 0 2px; }
 .legend { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12px; color: var(--sub); }
 
 .versions { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 12px; }
@@ -89,26 +90,46 @@ const STATE_ORDER = Object.keys(STATES);
 const store = { issues: null, sessions: null, ledger: null, order: null };
 let db = null;
 let currentTab = TABS.some(tab => tab.id === location.hash.slice(1)) ? location.hash.slice(1) : 'feature';
+// 「次に作る順」に出している候補の番号。描くたびに入れ替え、順を動かすときに読む
+let candidateNumbers = [];
 
 // db の値はマークアップとして扱わない。HTML に入れる前に必ずここを通す
 const esc = value => String(value).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const at = iso => new Date(iso).toLocaleString('ja-JP', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' });
 const monthDay = date => `${Number(date.slice(5, 7))}/${Number(date.slice(8, 10))}`;
 const daysUntil = date => Math.round((new Date(`${date}T00:00:00`) - new Date().setHours(0, 0, 0, 0)) / 86400000);
+// 測っている仮説の、結果を読む日が来たか
+const isDue = item => item.state === 'measuring' && Boolean(item.readOn) && daysUntil(item.readOn) <= 0;
 
 function render() {
   const data = store.issues;
   document.getElementById('asof').textContent = data
-    ? `Issue は ${at(data.fetched)} 時点${store.sessions ? `、セッションは ${at(store.sessions.at)} 時点` : ''}`
+    ? `Issue は ${at(data.at)} 時点${store.sessions ? `、セッションは ${at(store.sessions.at)} 時点` : ''}`
     : 'まだデータがありません。Claude のセッションに「見取り図を更新して」と頼むと、ここに Issue が並びます';
   if (!data) return;
+  // 描き直すと要素が作り直されるので、フォーカスと、開いていた折りたたみを戻す
+  const focused = focusSelector(document.activeElement);
+  const opened = [...document.querySelectorAll('details[open][data-keep]')].map(details => details.dataset.keep);
+  document.getElementById('app').innerHTML = pageHtml(data);
+  for (const details of document.querySelectorAll('details[data-keep]')) details.open = opened.includes(details.dataset.keep);
+  if (!focused) return;
+  const target = document.querySelector(focused);
+  // 端に着いて押せなくなった ↑↓ の代わりに、同じ行の押せるほうへ
+  (target?.disabled ? target.parentElement.querySelector('button:not(:disabled)') : target)?.focus();
+}
 
+const focusSelector = element => element?.dataset?.tab ? `[data-tab="${element.dataset.tab}"]`
+  : element?.dataset?.move ? `[data-move="${Number(element.dataset.move)}"][data-n="${Number(element.dataset.n)}"]` : null;
+
+function pageHtml(data) {
   const all = data.issues, byNumber = new Map(all.map(i => [i.n, i]));
   const has = (i, label) => i.labels.includes(label);
   const ancestors = function* (i) { for (let x = i; x; x = byNumber.get(x.parent)) yield x; };
   const kind = i => { for (const x of ancestors(i)) { const label = KIND_LABELS.find(l => has(x, l)); if (label) return label; } return null; };
   const version = i => { for (const x of ancestors(i)) if (x.milestone) return x.milestone; return null; };
   const state = i => i.state === 'closed' ? 'done'
+    // 開いている PR は、誰かが進めているものとして出す
+    : i.pr ? 'agent'
     : has(i, 'waiting') ? 'wait'
     : (i.blockedBy ?? []).length ? 'blocked'
     : ['ready-for-human', 'wayfinder:grilling', 'wayfinder:prototype'].some(l => has(i, l)) ? 'human'
@@ -120,23 +141,33 @@ function render() {
   const open = issues.filter(i => i.state === 'open');
   const tops = open.filter(i => !i.parent).sort(byState);
   const kids = parent => issues.filter(i => i.parent === parent.n);
+  const family = i => [i, ...kids(i).flatMap(family)];
+  const openPulls = all.filter(i => i.pr && i.state === 'open');
   const active = store.sessions?.active ?? [];
-  const pullsFor = i => data.prs.filter(pull => pull.closes.includes(i.n));
-  const isLive = i => active.includes(i.n) || pullsFor(i).length > 0;
+  // 着手中は、その Issue か子孫の番号で始まる名前のセッションが動いているか、それらを閉じる PR が開いているとき
+  const liveSessions = i => family(i).filter(x => active.includes(x.n));
+  const livePulls = i => { const numbers = family(i).map(x => x.n); return openPulls.filter(pull => pull.closes.some(n => numbers.includes(n))); };
+  const isLive = i => liveSessions(i).length > 0 || livePulls(i).length > 0;
   // 機能のうち、もう動き出しているもの。残りが「次に作る順」の候補になる
   const started = i => Boolean(version(i)) || i.subsTotal > 0 || isLive(i);
   // まだ始めていない機能の候補は、順で表すので「あなたの番」に数えない
   const needsYou = i => state(i) === 'human' && (kind(i) !== 'enhancement' || Boolean(i.parent) || started(i) || Boolean(humanVerb(i)));
   const inTab = (tab, i) => tab.kinds.includes(kind(i));
 
+  const numbered = (word, list) => [word, ...list.map(i => '#' + Number(i.n))].join(' ');
   const link = i => `<a href="${REPOSITORY}/${i.pr ? 'pull' : 'issues'}/${Number(i.n)}" target="_blank" rel="noopener"><span class="num">#${Number(i.n)}</span> <span class="${i.state === 'closed' ? 'done-t' : ''}">${esc(i.title)}</span></a>`;
   const dot = s => `<span class="dot s-${s}" title="${STATES[s]}"></span>`;
-  const row = (i, extra = '') => `<div class="row">${dot(state(i))}<span class="t">${link(i)}</span>${extra}</div>`;
+  const row = (i, extra = '') => `<div class="row">${dot(state(i))}<span class="t">${link(i)}</span>${i.pr ? '<span class="tag">PR</span>' : ''}${extra}</div>`;
   const blockedNote = i => (i.blockedBy ?? []).length ? `← ${i.blockedBy.map(n => '#' + Number(n)).join(' ')}` : '';
-  const squares = parent => `<span class="sq">${kids(parent).sort((a, b) => byState(b, a)).map(k => `<i class="s-${state(k)}" title="#${Number(k.n)} ${esc(k.title)}"></i>`).join('')}</span>`;
+  const squares = parent => `<span class="sq">${kids(parent).sort((a, b) => byState(b, a)).map(k => `<i class="s-${state(k)}${isLive(k) ? ' on' : ''}" title="#${Number(k.n)} ${esc(k.title)}"></i>`).join('')}</span>`;
   const progress = parent => { const ks = kids(parent); return `<div class="bar">${['done', 'agent', 'human', 'blocked', 'wait', 'triage'].map(s => `<i class="s-${s}" style="width:${100 * ks.filter(k => state(k) === s).length / ks.length}%"></i>`).join('')}</div>`; };
-  const live = i => active.includes(i.n) ? '<span class="live">着手中（セッション）</span>'
-    : pullsFor(i).length ? `<span class="live">着手中（PR ${pullsFor(i).map(pull => '#' + Number(pull.n)).join(' ')}）</span>` : '';
+  const live = i => {
+    const sessions = liveSessions(i), pulls = livePulls(i);
+    if (!sessions.length && !pulls.length) return '';
+    // 自分の番号のセッションは番号を省き、子のセッションは番号を出す
+    const parts = [sessions.length ? numbered('セッション', sessions.filter(x => x !== i)) : '', pulls.length ? numbered('PR', pulls) : ''];
+    return `<span class="live">着手中（${parts.filter(Boolean).join('、')}）</span>`;
+  };
   const card = (i, lead = '', tail = '') => `<div class="card" style="border-left-color:var(--${state(i)})">${lead}<div class="body"><span class="t">${link(i)}</span>
     ${live(i)} <span class="note">${STATES[state(i)]}${humanVerb(i) ? `（${humanVerb(i)}）` : ''} ${blockedNote(i)}</span>
     ${version(i) ? `<span class="tag ver">${esc(version(i))}</span>` : ''}
@@ -144,17 +175,20 @@ function render() {
   const grouped = list => STATE_ORDER.map(s => [s, list.filter(i => state(i) === s)]).filter(([, group]) => group.length)
     .map(([s, group]) => `<h3>${STATES[s]}（${group.length}）</h3>${group.map(i => card(i)).join('')}`).join('') || '<p class="note">開いている Issue はありません</p>';
 
-  const versionBox = milestone => {
-    const merged = all.filter(i => version(i) === milestone.title && i.state === 'closed');
-    const planned = all.filter(i => i.milestone === milestone.title && i.state === 'open');
-    const plannedRow = i => row(i) + (i.subsTotal ? `${progress(i)}<p class="note">子 ${Number(i.subsDone)}/${Number(i.subsTotal)} 済み。今進められる ${kids(i).filter(k => state(k) === 'agent').length}、待ち ${kids(i).filter(k => ['blocked', 'wait'].includes(state(k))).length}</p>` : '');
+  // 並べた Issue を閉じる PR は、同じ変更を2回出さないよう除く
+  const withoutLinkedPulls = list => list.filter(i => !(i.pr && i.closes.some(n => list.some(x => !x.pr && x.n === n))));
+  const versionBox = (milestone, index) => {
+    const planned = withoutLinkedPulls(all.filter(i => i.milestone === milestone.title && i.state === 'open'));
+    const landed = withoutLinkedPulls(all.filter(i => version(i) === milestone.title && i.landed));
+    const plannedRow = i => row(i, live(i)) + (i.subsTotal ? `${progress(i)}<p class="note">子 ${Number(i.subsDone)}/${Number(i.subsTotal)} 済み。今進められる ${kids(i).filter(k => state(k) === 'agent').length}、待ち ${kids(i).filter(k => ['blocked', 'wait'].includes(state(k))).length}</p>` : '');
     return `<div class="box"><div class="name">${esc(milestone.title)}</div><p class="note">${esc(milestone.description)}</p>
       <h3>入る予定（${planned.length}）</h3>${planned.map(plannedRow).join('') || '<p class="note">まだ無い</p>'}
-      <details style="margin-top:8px"><summary>main に入った（${merged.length}）</summary>${merged.map(i => `<div class="row">${dot('done')}<span class="t">${link(i)}</span></div>`).join('')}</details></div>`;
+      <details data-keep="version-${index}" style="margin-top:8px"><summary>main に入った（${landed.length}）</summary>${landed.map(i => row(i)).join('')}</details></div>`;
   };
 
   const featureTab = list => {
     const doing = list.filter(started), candidates = orderedCandidates(list.filter(i => !started(i)));
+    candidateNumbers = candidates.map(i => i.n);
     const move = (i, index) => `<div class="move">
       <button type="button" data-move="-1" data-n="${Number(i.n)}" aria-label="#${Number(i.n)} を上へ" ${index === 0 ? 'disabled' : ''}>↑</button>
       <button type="button" data-move="1" data-n="${Number(i.n)}" aria-label="#${Number(i.n)} を下へ" ${index === candidates.length - 1 ? 'disabled' : ''}>↓</button></div>`;
@@ -168,7 +202,7 @@ function render() {
     const of = s => items.filter(item => item.state === s);
     const itemLink = item => `<a href="${OPS_REPOSITORY}/issues/${Number(item.n)}" target="_blank" rel="noopener">${esc(item.title)}</a>`;
     const readOn = item => { if (!item.readOn) return '<span class="note">読む日が未定</span>'; const days = daysUntil(item.readOn);
-      return days <= 0 ? `<span class="due">読む日 ${monthDay(item.readOn)}（${days === 0 ? '今日' : `${-days} 日過ぎた`}）</span>` : `<span class="note">読む日 ${monthDay(item.readOn)}（あと ${days} 日）</span>`; };
+      return isDue(item) ? `<span class="due">読む日 ${monthDay(item.readOn)}（${days === 0 ? '今日' : `${-days} 日過ぎた`}）</span>` : `<span class="note">読む日 ${monthDay(item.readOn)}（あと ${days} 日）</span>`; };
     const measuring = of('measuring').sort((a, b) => (a.readOn ?? '9').localeCompare(b.readOn ?? '9')).map(item => `<div class="card" style="border-left-color:var(--wait)"><div class="body"><span class="t">${itemLink(item)}</span>
       ${item.changed ? `<span class="note">変えた日 ${monthDay(item.changed)}</span>` : ''} ${readOn(item)}
       ${item.watch ? `<div class="note">見るもの: ${esc(item.watch)}</div>` : ''}
@@ -176,32 +210,32 @@ function render() {
     const answered = of('answered').map(item => `<div class="row">${dot('done')}<span class="t">${itemLink(item)}${item.result ? `<br><span class="note">${esc(item.result)}${item.next ? `　次: ${esc(item.next)}` : ''}</span>` : ''}</span></div>`);
     const none = text => `<p class="note">${text}</p>`;
     return `<h2>仮説の台帳</h2>
-      ${items.length ? '' : none('台帳はまだ空です。nu-tori-ops に仮説の Issue を立てると、ここに出ます。')}
+      ${none(store.ledger ? `台帳は ${at(store.ledger.at)} 時点` : '台帳はまだ読んでいません。nu-tori-ops に仮説の Issue を立てると、次に読み直したときにここに出ます。')}
       <h3>いま測っている（${measuring.length}）</h3>${measuring.join('') || none('測っているものはありません')}
       <h3>やりたい（${of('want').length}）</h3>${of('want').map(item => `<div class="row">${dot('triage')}<span class="t">${itemLink(item)}</span></div>`).join('') || none('書き留めたものはありません')}
       <h3>答えが出た（${answered.length}）</h3>${answered.join('') || none('まだありません')}
       <h2 style="margin-top:16px">公開の側の作業（${list.length}）</h2>${grouped(list)}`;
   };
 
-  const overdue = (store.ledger?.items ?? []).filter(item => item.state === 'measuring' && item.readOn && daysUntil(item.readOn) <= 0).length;
-  const counts = tab => open.filter(i => inTab(tab, i) && needsYou(i)).length + (tab.id === 'growth' ? overdue : 0);
+  const dueCount = (store.ledger?.items ?? []).filter(isDue).length;
+  const counts = tab => open.filter(i => inTab(tab, i) && needsYou(i)).length + (tab.id === 'growth' ? dueCount : 0);
   const shown = TABS.filter(tab => tab.id !== 'untyped' || tops.some(i => inTab(tab, i)));
   const tab = shown.find(t => t.id === currentTab) ?? shown[0];
   const list = tops.filter(i => inTab(tab, i));
-  const loosePulls = data.prs.filter(pull => !pull.closes.length);
+  const loosePulls = openPulls.filter(pull => !pull.closes.length);
   const recent = issues.filter(i => i.state === 'closed' && !i.parent && !i.milestone).sort((a, b) => b.closed.localeCompare(a.closed));
   const kindName = i => TABS.find(t => inTab(t, i)).name;
 
-  document.getElementById('app').innerHTML = `
+  return `
     <section><h2>いま向かっている版</h2>
-      <div class="versions">${data.milestones.filter(m => m.state === 'open').map(versionBox).join('') || '<p class="note">開いている版はありません</p>'}</div></section>
+      <div class="versions">${data.milestones.map(versionBox).join('') || '<p class="note">開いている版はありません</p>'}</div></section>
     <section style="margin-top:14px">
       <div class="tabs" role="tablist">${shown.map(t => `<button type="button" role="tab" id="tab-${t.id}" data-tab="${t.id}" aria-selected="${t === tab}">${t.name}${counts(t) ? `<span class="count" title="あなたの番">${counts(t)}</span>` : ''}</button>`).join('')}</div>
       <div class="box" role="tabpanel" aria-labelledby="tab-${tab.id}" style="margin-top:10px">
         ${tab.id === 'feature' ? featureTab(list) : tab.id === 'growth' ? growthTab(list) : grouped(list)}</div>
-      <div class="legend" style="margin-top:8px"><span>タブの数字は、あなたの番の数</span>${STATE_ORDER.map(s => `<span>${dot(s)}${STATES[s]}</span>`).join('')}<span>四角は子の Issue</span></div></section>
-    <details class="box" style="margin-top:14px"><summary>Issue に結びついていない開いている PR（${loosePulls.length}）</summary>${loosePulls.map(pull => `<div class="row"><span class="t"><a href="${REPOSITORY}/pull/${Number(pull.n)}" target="_blank" rel="noopener"><span class="num">#${Number(pull.n)}</span> ${esc(pull.title)}</a></span>${pull.draft ? '<span class="tag">下書き</span>' : ''}</div>`).join('')}</details>
-    <details class="box" style="margin-top:10px"><summary>この2週間に閉じた親の Issue（${recent.length}）</summary>${recent.map(i => row(i, `<span class="tag">${kindName(i)}</span><span class="note">${monthDay(i.closed)}</span>`)).join('')}</details>`;
+      <div class="legend" style="margin-top:8px"><span>タブの数字は、あなたの番の数</span>${STATE_ORDER.map(s => `<span>${dot(s)}${STATES[s]}</span>`).join('')}<span>四角は子の Issue。枠つきは着手中</span></div></section>
+    <details class="box" data-keep="pulls" style="margin-top:14px"><summary>Issue に結びついていない開いている PR（${loosePulls.length}）</summary>${loosePulls.map(pull => row(pull, pull.draft ? '<span class="tag">下書き</span>' : '')).join('')}</details>
+    <details class="box" data-keep="recent" style="margin-top:10px"><summary>この ${Number(data.recentDays)} 日に閉じた親の Issue（${recent.length}）</summary>${recent.map(i => row(i, `<span class="tag">${kindName(i)}</span><span class="note">${monthDay(i.closed)}</span>`)).join('')}</details>`;
 }
 
 // 順に入っている番号を先に、入っていないもの（新しく立った候補）を番号順で後ろに並べる
@@ -218,17 +252,14 @@ function showProblem(text) {
 }
 
 async function moveCandidate(n, step) {
-  // 画面に出ている順を読み、動かしたあとの全部の順を書く。順に無かった候補も、ここで順に入る
-  const numbers = [...document.querySelectorAll('[data-move="1"]')].map(button => Number(button.dataset.n));
+  // 動かしたあとの全部の順を書く。順に無かった候補も、ここで順に入る
+  const numbers = [...candidateNumbers];
   const from = numbers.indexOf(n), to = from + step;
   if (from === -1 || to < 0 || to >= numbers.length) return;
   [numbers[from], numbers[to]] = [numbers[to], numbers[from]];
   const before = store.order;
   store.order = { numbers, at: new Date().toISOString() };
   render();
-  // 描き直すとボタンが作り直されるので、押したボタンにフォーカスを戻す（端に着いて押せなくなったら、逆向きのボタンへ）
-  const pressed = document.querySelector(`[data-move="${step}"][data-n="${n}"]`);
-  (pressed.disabled ? document.querySelector(`[data-move="${-step}"][data-n="${n}"]`) : pressed).focus();
   try {
     await db.doc(DOCS.order).set(store.order);
     showProblem('');
@@ -244,12 +275,13 @@ document.getElementById('app').addEventListener('click', event => {
   if (tab) {
     currentTab = tab.dataset.tab;
     render();
-    document.getElementById(`tab-${currentTab}`)?.focus();
     return;
   }
   const move = event.target.closest('[data-move]');
   if (move && !move.disabled) moveCandidate(Number(move.dataset.n), Number(move.dataset.move));
 });
+
+const sameOrder = (a, b) => JSON.stringify(a?.numbers ?? null) === JSON.stringify(b?.numbers ?? null);
 
 async function start() {
   db = await window.claude?.use('db') ?? null;
@@ -262,13 +294,19 @@ async function start() {
   const timer = setTimeout(() => showProblem('読み込みに時間がかかっています。開き直してください'), 10000);
   for (const [key, path] of Object.entries(DOCS)) {
     db.doc(path).onSnapshot(snapshot => {
-      store[key] = snapshot.exists ? snapshot.data() : null;
+      const next = snapshot.exists ? snapshot.data() : null;
+      // このページが書いた順が戻ってきただけなら、描き直さない
+      const echoed = key === 'order' && !waiting.has(key) && sameOrder(store.order, next);
+      store[key] = next;
       waiting.delete(key);
-      if (waiting.size > 0) return;
+      if (waiting.size > 0 || echoed) return;
       clearTimeout(timer);
       showProblem('');
       render();
-    }, () => showProblem('データを読めませんでした。開き直してください'));
+    }, () => {
+      clearTimeout(timer);
+      showProblem('データを読めませんでした。開き直してください');
+    });
   }
 }
 start();
