@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 // `ios/` を変えた PR が main に入ったとき、そのときのアプリの版のマイルストーン（iOS <版>）を PR に付ける。.github/workflows/version-milestone.yml が呼ぶ
 // 版を付ける時機の決まりは docs/agents/issue-tracker.md の「版のマイルストーン」
-// 付ける先は、回したときでなく、PR が main に入ったときの版と時刻から決める。あとから回しても、途中で止まった回のあとでも、同じ形に落ち着く
+// 付ける版は、PR が入ったコミットの版と、入った時刻から決める。main の今の版は、次の版に置いたものをまだ移せるかを見るのにだけ使う。
+// あとから回して入った版を決められないときは、付けずに落ち、手で付けてもらう
 // 拡張子の無いファイルは Node が CommonJS として読むので、import と top-level await を使わない
 "use strict";
 
@@ -32,7 +33,7 @@ const main = () => {
     console.log(`何もしない: #${number}（${skipped}）`);
     return;
   }
-  // この PR が入ったコミットの版と、main の今の版
+  // 版は入ったコミットから読み、あとから回しても変わらないようにする
   const version = versionAt(pull.merge_commit_sha);
   const action = plan({ version, mergedAt: pull.merged_at, mainVersion: versionAt("main"), milestones: listMilestones() });
   const title = milestoneTitle(version);
@@ -40,7 +41,7 @@ const main = () => {
     case "currentVersion": {
       console.log(`#${number} に ${title} を付ける。${PENDING_TITLE} にあるものも移す`);
       if (dryRun) return;
-      const target = ensureOpenMilestone(title);
+      const target = ensureOpenMilestone(title).number;
       setMilestone(number, target);
       movePending(target);
       return;
@@ -48,7 +49,7 @@ const main = () => {
     case "pending": {
       console.log(`#${number} を ${PENDING_TITLE} に置く（${title} を審査に出したあとに入った）`);
       if (dryRun) return;
-      setMilestone(number, ensureOpenMilestone(PENDING_TITLE));
+      setMilestone(number, ensureOpenMilestone(PENDING_TITLE).number);
       return;
     }
     case "pastVersion": {
@@ -125,7 +126,7 @@ const ensureOpenMilestone = (title) => {
     console.log(`開く: ${title}`);
     github(["--method", "PATCH", `repos/${repository}/milestones/${milestone.number}`], { state: "open" });
   }
-  return milestone.number;
+  return milestone;
 };
 
 const setMilestone = (number, milestone) => {

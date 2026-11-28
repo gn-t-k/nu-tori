@@ -80,7 +80,7 @@ iOS の版に何が入るかは、マイルストーンで束ねる。版に入�
 
 次に出す版のマイルストーンは、main の `MARKETING_VERSION` の番号のもの。それが閉じていれば `iOS 次の版`。
 
-付けるのは `gh api repos/gn-t-k/nu-tori/issues/<番号> -X PATCH -F milestone=<マイルストーンの番号>`。番号は `gh api 'repos/gn-t-k/nu-tori/milestones?state=all'` で引き、仕様に付ける版のマイルストーンが無ければ `gh api repos/gn-t-k/nu-tori/milestones -f title='iOS <版の番号>'` で作る。
+付けるのは `gh api repos/gn-t-k/nu-tori/issues/<番号> -X PATCH -F milestone=<マイルストーンの番号>`。番号は `gh api 'repos/gn-t-k/nu-tori/milestones?state=all'` で引き、付ける先のマイルストーンが無ければ `gh api repos/gn-t-k/nu-tori/milestones -f title='<題>'` で作る（題は、版なら `iOS <版の番号>`、置き場なら `iOS 次の版`）。
 
 **Why:** 版に何が入ったかを、審査に出すときに `ios/` を変えた PR から後で組み立てていた。大きいものの `ios/` の変更が先に main に入ると、main から先の版を出せなくなる（#1145）
 
