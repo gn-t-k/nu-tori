@@ -36,6 +36,13 @@ const {
   plateauAfterOneYear,
   plateauAfterTwoYears,
 } = dailyGuideExample;
+// 係数の幅による、Aさんの推定消費カロリーの開き。「約」で示す概算なので 100 kcal 単位に丸める
+const activityFactorRangeKcalSpread =
+  Math.round(
+    ((sedentaryOrLightActivityFactorRange.highest - sedentaryOrLightActivityFactorRange.lowest) *
+      initial.restingKcal) /
+      100,
+  ) * 100;
 
 const DailyGuideContent = () => (
   <>
@@ -103,15 +110,7 @@ const DailyGuideContent = () => (
       の式でも、人によっては実測から1割以上外れます。そこに掛けるふだんの動きの多さの係数も、座りがちか軽い活動の暮らしだけで{" "}
       {sedentaryOrLightActivityFactorRange.lowest.toFixed(2)}〜
       {sedentaryOrLightActivityFactorRange.highest.toFixed(2)} と幅があり、Aさんなら約{" "}
-      {kcal(
-        Math.round(
-          ((sedentaryOrLightActivityFactorRange.highest -
-            sedentaryOrLightActivityFactorRange.lowest) *
-            initial.restingKcal) /
-            100,
-        ) * 100,
-      )}{" "}
-      kcal の幅になります。だから nu-tori
+      {kcal(activityFactorRangeKcalSpread)} kcal の幅になります。だから nu-tori
       は、最初の推定をそのまま使い続けず、あなたが食べた量と体重の動きに合わせて直していきます。
     </p>
     <p>
