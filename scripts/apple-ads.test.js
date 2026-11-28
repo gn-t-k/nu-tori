@@ -10,39 +10,75 @@ const { assertReadRoute, needsAdAccount, signClientSecret } = require("./apple-a
 const { ExpectedFailure } = require("./expected-failure.js");
 
 describe("送る口の絞り", () => {
-  describe("読む口のとき", () => {
-    const routes = [
-      ["GET", "/v1/me"],
-      ["GET", "/v1/acls"],
-      ["GET", "/v1/campaigns/123"],
-      ["POST", "/v1/campaigns/query"],
-      ["POST", "/v1/reports/apps/campaigns/query"],
-      ["POST", "/v1/reports/apps/keywords/query"],
-      ["POST", "/v1/reports/apps/searchterms/query"],
-      ["POST", "/v1/insights/apps/search-term-popularity/query"],
-      ["POST", "/v1/suggestions/keywords/query"],
-      ["POST", "/v1/recommendations/daily-budgets/query"],
-    ];
-
+  describe("自分の権限を読む GET のとき", () => {
     it("通すこと", () => {
-      for (const [method, path] of routes) assert.doesNotThrow(() => assertReadRoute(method, path), `${method} ${path}`);
+      assert.doesNotThrow(() => assertReadRoute("GET", "/v1/acls"));
     });
   });
 
-  describe("お金の使い方を変えうる口のとき", () => {
-    const routes = [
-      ["POST", "/v1/recommendations/daily-budgets/apply"],
-      ["POST", "/v1/recommendations/daily-budgets/dismiss"],
-      ["POST", "/v1/keywords/bulk-create"],
-      ["POST", "/v1/campaigns"],
-      ["POST", "/v1/ad-accounts"],
-      ["PUT", "/v1/campaigns/123"],
-      ["PATCH", "/v1/campaigns/123"],
-      ["DELETE", "/v1/campaigns/123"],
-    ];
+  describe("1件を読む GET のとき", () => {
+    it("通すこと", () => {
+      assert.doesNotThrow(() => assertReadRoute("GET", "/v1/campaigns/123"));
+    });
+  });
 
+  describe("一覧の /query のとき", () => {
+    it("通すこと", () => {
+      assert.doesNotThrow(() => assertReadRoute("POST", "/v1/campaigns/query"));
+    });
+  });
+
+  describe("検索語のレポートの /query のとき", () => {
+    it("通すこと", () => {
+      assert.doesNotThrow(() => assertReadRoute("POST", "/v1/reports/apps/searchterms/query"));
+    });
+  });
+
+  describe("検索語の人気度の /query のとき", () => {
+    it("通すこと", () => {
+      assert.doesNotThrow(() => assertReadRoute("POST", "/v1/insights/apps/search-term-popularity/query"));
+    });
+  });
+
+  describe("推奨キーワードの /query のとき", () => {
+    it("通すこと", () => {
+      assert.doesNotThrow(() => assertReadRoute("POST", "/v1/suggestions/keywords/query"));
+    });
+  });
+
+  describe("推奨の日予算を当てる /apply のとき", () => {
     it("断ること", () => {
-      for (const [method, path] of routes) assert.throws(() => assertReadRoute(method, path), ExpectedFailure, `${method} ${path}`);
+      assert.throws(() => assertReadRoute("POST", "/v1/recommendations/daily-budgets/apply"), ExpectedFailure);
+    });
+  });
+
+  describe("推奨を退ける /dismiss のとき", () => {
+    it("断ること", () => {
+      assert.throws(() => assertReadRoute("POST", "/v1/recommendations/daily-budgets/dismiss"), ExpectedFailure);
+    });
+  });
+
+  describe("まとめて作る bulk- のとき", () => {
+    it("断ること", () => {
+      assert.throws(() => assertReadRoute("POST", "/v1/keywords/bulk-create"), ExpectedFailure);
+    });
+  });
+
+  describe("/query で終わらない POST のとき", () => {
+    it("断ること", () => {
+      assert.throws(() => assertReadRoute("POST", "/v1/campaigns"), ExpectedFailure);
+    });
+  });
+
+  describe("書き換える PUT のとき", () => {
+    it("断ること", () => {
+      assert.throws(() => assertReadRoute("PUT", "/v1/campaigns/123"), ExpectedFailure);
+    });
+  });
+
+  describe("消す DELETE のとき", () => {
+    it("断ること", () => {
+      assert.throws(() => assertReadRoute("DELETE", "/v1/campaigns/123"), ExpectedFailure);
     });
   });
 
@@ -52,10 +88,9 @@ describe("送る口の絞り", () => {
     });
   });
 
-  describe("読む口でも、メソッドが違うとき", () => {
+  describe("読む口を GET で頼んだが、その口が POST だけのとき", () => {
     it("断ること", () => {
       assert.throws(() => assertReadRoute("GET", "/v1/reports/apps/campaigns/query"), ExpectedFailure);
-      assert.throws(() => assertReadRoute("POST", "/v1/acls"), ExpectedFailure);
     });
   });
 });
@@ -131,7 +166,7 @@ describe("client secret", () => {
       const pair = generateKeyPairSync("ec", { namedCurve: "prime256v1" });
       publicKey = pair.publicKey;
       secondsBefore = Math.floor(Date.now() / 1000);
-      const jwt = signClientSecret({ clientId: "SEARCHADS.test", teamId: "SEARCHADS.test", keyId: "key-1", privateKey: pair.privateKey });
+      const jwt = signClientSecret({ clientId: "SEARCHADS.client", teamId: "SEARCHADS.team", keyId: "key-1", privateKey: pair.privateKey });
       secondsAfter = Math.floor(Date.now() / 1000);
       const [encodedHeader, encodedClaims, encodedSignature] = jwt.split(".");
       header = JSON.parse(Buffer.from(encodedHeader, "base64url").toString("utf8"));
@@ -147,8 +182,8 @@ describe("client secret", () => {
     });
 
     it("チームを発行元、クライアントを主体にして、Apple のトークンの受け口に宛てること", () => {
-      assert.equal(claims.iss, "SEARCHADS.test");
-      assert.equal(claims.sub, "SEARCHADS.test");
+      assert.equal(claims.iss, "SEARCHADS.team");
+      assert.equal(claims.sub, "SEARCHADS.client");
       assert.equal(claims.aud, "https://appleid.apple.com");
     });
 

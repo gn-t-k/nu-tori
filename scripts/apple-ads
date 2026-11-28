@@ -26,11 +26,12 @@ const main = async () => {
   assertReadRoute(method, url.pathname);
   const payload = method === "POST" ? parseQuery(body) : undefined;
   const accessToken = await exchangeForAccessToken(loadKey());
-  const headers = { Authorization: `Bearer ${accessToken}` };
+  const headers = {};
   if (needsAdAccount(url.pathname)) headers["X-AP-Context"] = `adAccountId=${await findAdAccountId(accessToken)}`;
+  if (payload !== undefined) headers["Content-Type"] = "application/json";
   const result = await callApi(url, accessToken, {
     method,
-    headers: payload === undefined ? headers : { ...headers, "Content-Type": "application/json" },
+    headers,
     body: payload === undefined ? undefined : JSON.stringify(payload),
   });
   console.log(JSON.stringify(result, null, 2));
@@ -41,11 +42,11 @@ const TOKEN_URL = "https://appleid.apple.com/auth/oauth2/token";
 
 // 読む口だけを並べる。/query で終わる POST でも、前置きを並べたものだけを通し、のちに /query で終わる書き込みが足されても通らないようにする
 const ID = "[\\w-]+";
+// 自分と組織を読む口は、広告アカウントを決める前に呼ぶので、X-AP-Context を付けない
+const ACCOUNT_FREE_ROUTES = [/^\/v1\/me$/, /^\/v1\/acls$/, new RegExp(`^/v1/orgs/${ID}$`)];
 const READ_ROUTES = {
   GET: [
-    /^\/v1\/me$/,
-    /^\/v1\/acls$/,
-    new RegExp(`^/v1/orgs/${ID}$`),
+    ...ACCOUNT_FREE_ROUTES,
     new RegExp(`^/v1/ad-accounts/${ID}$`),
     new RegExp(`^/v1/campaigns/${ID}$`),
   ],
@@ -64,8 +65,7 @@ const assertReadRoute = (method, pathname) => {
   }
 };
 
-// 自分と組織を読む口は、広告アカウントを決める前に呼ぶので、X-AP-Context を付けない
-const needsAdAccount = (pathname) => !/^\/v1\/(me|acls|orgs\/[\w-]+)$/.test(pathname);
+const needsAdAccount = (pathname) => !ACCOUNT_FREE_ROUTES.some((route) => route.test(pathname));
 
 // 鍵の要求を API のホストの外へ出さない
 const toApiUrl = (value) => {
@@ -144,7 +144,9 @@ const exchangeForAccessToken = async (key) => {
   });
   const text = await response.text();
   if (!response.ok) throw new ExpectedFailure(`アクセストークンに換えられなかった: ${response.status} ${text}`);
-  return JSON.parse(text).access_token;
+  const accessToken = parseJson(text)?.access_token;
+  if (typeof accessToken !== "string") throw new ExpectedFailure(`アクセストークンが応答に無い: ${text}`);
+  return accessToken;
 };
 
 // 広告アカウントは /v1/acls から引く。秘密ではないが、鍵の持ち主が見られるものから決め、置き場を1つ減らす
@@ -158,14 +160,24 @@ const findAdAccountId = async (accessToken) => {
 };
 
 const callApi = async (url, accessToken, { method, headers, body }) => {
-  const response = await fetch(url, { method, headers: headers ?? { Authorization: `Bearer ${accessToken}` }, body });
+  const response = await fetch(url, { method, headers: { ...headers, Authorization: `Bearer ${accessToken}` }, body });
   const text = await response.text();
   if (response.status === 429) {
     // 待って送り直すより、呼んだ側が間をおいて呼び直すほうが、決まった数の無い制限を越え続けない
     throw new ExpectedFailure(`429 レート制限: ${response.headers.get("retry-after") ?? "?"} 秒おいて呼び直す`);
   }
   if (!response.ok) throw new ExpectedFailure(`${response.status} ${text}`);
-  return JSON.parse(text);
+  const result = parseJson(text);
+  if (result === undefined) throw new ExpectedFailure(`応答が JSON でない: ${text}`);
+  return result;
+};
+
+const parseJson = (text) => {
+  try {
+    return JSON.parse(text);
+  } catch {
+    return undefined;
+  }
 };
 
 module.exports = { assertReadRoute, needsAdAccount, signClientSecret };
