@@ -172,10 +172,10 @@ flowchart LR
   - 鍵: `NU_TORI_ASC_SALES_KEY_ID`・`NU_TORI_ASC_SALES_ISSUER_ID`・`NU_TORI_ASC_SALES_PRIVATE_KEY`（チームのキーで役割 Sales and Reports。`.p8` を base64 の1行に）。この役割は販売レポート（お金の数字）も読めるので、スクリプトは Analytics Reports の口のほかへは送らない
 - Cloudflare: `scripts/cloudflare web-analytics [何日前から]`（既定 7、93 まで）。`nu-tori.app` のボットでない読み込みを、日・ページのパス・参照元のホストとパスごとに、ページビュー（`count`）と、ほかのサイトか直接来た訪問（`sum.visits`）で返す。クエリ文字列（UTM）は取れない。データセットは Beta なので、名前や次元が変わったら問い合わせを直す
   - 鍵: `NU_TORI_CLOUDFLARE_ANALYTICS_READ_TOKEN`（アカウントのトークンで `Account Analytics Read` だけ）。アカウントの ID はトークンから引く。Workers Logs を読めるサーバーの `NU_TORI_CLOUDFLARE_READ_TOKEN` は、この環境に置かない
-- Apple Ads: キーワードの人気度（1〜5）、推奨キーワード、広告の表示・タップ・インストール・費用は、`scripts/apple-ads` で読む（Apple Ads Platform API）。開発者に Apple Ads の画面を開いてもらうのは、スクリプトが鍵の無いこと以外の理由で止まったときにする
-  - `scripts/apple-ads get /v1/acls`（読める広告アカウントと役割。権限の確かめに使う）、`scripts/apple-ads query '<パス>' '<JSON>'`（人気度は `/v1/insights/apps/search-term-popularity/query`、推奨キーワードは `/v1/suggestions/keywords/query`、レポートは `/v1/reports/apps/{campaigns|adgroups|keywords|searchterms}/query`。JSON の形は Apple の文書のその口のページ）
+- Apple Ads: キーワードの人気度（1〜5）、推奨キーワード、広告の表示・タップ・インストール・費用は、`scripts/apple-ads` で読む（Apple Ads Platform API）。費用は金額なので、置き場は「お金の数字を読む」の決まりにする。開発者に Apple Ads の画面を開いてもらうのは、スクリプトが鍵の無いこと以外の理由で止まったときにする
+  - `scripts/apple-ads get /v1/acls`（読める広告アカウントと役割。権限の確かめに使う）、`scripts/apple-ads query '<パス>' '<JSON>'`（人気度は `/v1/insights/apps/search-term-popularity/query`、推奨キーワードは `/v1/suggestions/keywords/query`、レポートは `/v1/reports/apps/{campaigns|adgroups|keywords|searchterms}/query`。JSON の形は https://developer.apple.com/documentation/apple-ads-platform-api からたどるその口のページ）
   - 読む口だけを送る。予算・入札・停止・推奨の適用は、開発者が画面で決める
-  - 鍵: `NU_TORI_APPLE_ADS_CLIENT_ID`・`NU_TORI_APPLE_ADS_TEAM_ID`・`NU_TORI_APPLE_ADS_KEY_ID`・`NU_TORI_APPLE_ADS_PRIVATE_KEY`（ES256 の秘密鍵の PEM を base64 の1行に）。API ユーザーの役割は API Account Read Only。`Not authenticated` で止まったら、開発者に #1154 の手順を頼む
+  - 鍵: `NU_TORI_APPLE_ADS_CLIENT_ID`・`NU_TORI_APPLE_ADS_TEAM_ID`・`NU_TORI_APPLE_ADS_KEY_ID`・`NU_TORI_APPLE_ADS_PRIVATE_KEY`（ES256 の秘密鍵の PEM を base64 の1行に）。API ユーザーの役割は API Account Read Only。環境 `nu-tori-discovery` で `Not authenticated` で止まったら、開発者に #1154 の手順を頼む
 
 ## 本番の知らせを Issue にする
 
