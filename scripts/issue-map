@@ -1,0 +1,149 @@
+#!/usr/bin/env node
+// 見取り図のページ（scripts/issue-map.html）に出すデータを GitHub から読み、JSON で出す。ページへは、呼んだセッションが ArtifactData で書く（docs/agents/tooling.md の「見取り図」）
+// 拡張子の無いファイルは Node が CommonJS として読むので、import と top-level await を使わない
+"use strict";
+
+const { execFileSync } = require("node:child_process");
+const { ExpectedFailure } = require("./expected-failure.js");
+
+const REPOSITORY = "gn-t-k/nu-tori";
+// 集客の仮説の台帳を置く、非公開のリポジトリ。台帳の Issue の書き方の正本は、そのリポジトリの docs/hypotheses.md
+const LEDGER_REPOSITORY = "gn-t-k/nu-tori-ops";
+const LEDGER_LABEL = "hypothesis";
+const MEASURING_LABEL = "measuring";
+// 閉じた親の Issue を、ページの「最近閉じた」に出す日数
+const RECENT_DAYS = 14;
+
+const usage = [
+  "使い方:",
+  "  scripts/issue-map issues  開いている Issue と、その親子・依存・版・開いている PR を JSON で出す",
+  `  scripts/issue-map ledger  集客の仮説の台帳（${LEDGER_REPOSITORY} の Issue）を JSON で出す。そのリポジトリを読めるセッションでだけ通る`,
+].join("\n");
+
+const main = () => {
+  const [command, ...rest] = process.argv.slice(2);
+  const read = { issues: readIssues, ledger: readLedger }[command];
+  if (!read || rest.length > 0) throw new ExpectedFailure(usage);
+  console.log(JSON.stringify(read(new Date())));
+};
+
+const readIssues = (now) => {
+  const issues = new Map();
+  const keep = (raw) => {
+    if (!issues.has(raw.number)) issues.set(raw.number, slim(raw));
+    return issues.get(raw.number);
+  };
+
+  list(`repos/${REPOSITORY}/issues?state=open&per_page=100`).forEach(keep);
+  // 版に入っているものは、閉じたものも読む（版の帯の「main に入った」に出す）
+  const milestones = list(`repos/${REPOSITORY}/milestones?state=all&per_page=100`);
+  for (const milestone of milestones) {
+    list(`repos/${REPOSITORY}/issues?state=all&milestone=${milestone.number}&per_page=100`).forEach(keep);
+  }
+  const since = new Date(now.getTime() - RECENT_DAYS * 24 * 60 * 60 * 1000).toISOString();
+  list(`repos/${REPOSITORY}/issues?state=closed&since=${since}&per_page=100`)
+    // since は更新の時刻で絞るので、閉じた時刻で絞り直す
+    .filter((raw) => !raw.pull_request && raw.closed_at >= since)
+    .forEach(keep);
+
+  for (const parent of [...issues.values()].filter((issue) => issue.subsTotal > 0 && !issue.pr)) {
+    for (const raw of list(`repos/${REPOSITORY}/issues/${parent.n}/sub_issues?per_page=100`)) keep(raw).parent = parent.n;
+  }
+  for (const issue of [...issues.values()].filter((issue) => issue.blocked && issue.state === "open")) {
+    issue.blockedBy = list(`repos/${REPOSITORY}/issues/${issue.n}/dependencies/blocked_by?per_page=100`)
+      .filter((blocker) => blocker.state === "open")
+      .map((blocker) => blocker.number);
+  }
+
+  return {
+    fetched: now.toISOString(),
+    milestones: milestones.map(({ title, state, description }) => ({ title, state, description: description ?? "" })),
+    prs: readOpenPulls(),
+    issues: [...issues.values()].map(({ blocked, ...issue }) => issue).sort((a, b) => a.n - b.n),
+  };
+};
+
+// ページが使う欄だけを残す。本文は読まない
+const slim = (raw) => ({
+  n: raw.number,
+  title: raw.title,
+  state: raw.state,
+  labels: raw.labels.map((label) => label.name),
+  milestone: raw.milestone?.title ?? null,
+  closed: raw.closed_at ?? null,
+  pr: "pull_request" in raw,
+  subsTotal: raw.sub_issues_summary?.total ?? 0,
+  subsDone: raw.sub_issues_summary?.completed ?? 0,
+  blocked: (raw.issue_dependencies_summary?.blocked_by ?? 0) > 0,
+});
+
+// 開いている PR と、その PR が閉じる Issue
+const readOpenPulls = () =>
+  list(`repos/${REPOSITORY}/pulls?state=open&per_page=100`).map((pull) => ({
+    n: pull.number,
+    title: pull.title,
+    draft: pull.draft,
+    closes: closingIssues(pull.body ?? ""),
+  }));
+
+// PR が閉じる Issue は REST の欄に無く、GraphQL はクラウドのセッションから呼べないので、本文の「Closes #123」の形から読む
+const closingIssues = (body) => {
+  const numbers = [...body.matchAll(/\b(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?):?\s+#(\d+)/gi)].map((match) => Number(match[1]));
+  return [...new Set(numbers)];
+};
+
+const readLedger = (now) => ({
+  at: now.toISOString(),
+  items: list(`repos/${LEDGER_REPOSITORY}/issues?state=all&labels=${LEDGER_LABEL}&per_page=100`)
+    .filter((raw) => !raw.pull_request)
+    .map(ledgerItem),
+});
+
+// 台帳の1件。本文の「- 読む日: 2026-12-22」の形の行から、ページが出す欄を読む。行が無い欄は null
+const ledgerItem = (raw) => {
+  const field = (name) => (raw.body ?? "").match(new RegExp(`^[-*]?\\s*${name}[:：][ \\t]*(\\S.*)$`, "m"))?.[1].trim() ?? null;
+  const date = (name) => field(name)?.match(/^\d{4}-\d{2}-\d{2}/)?.[0] ?? null;
+  const measuring = raw.labels.some((label) => label.name === MEASURING_LABEL);
+  return {
+    n: raw.number,
+    title: raw.title,
+    state: raw.state === "closed" ? "answered" : measuring ? "measuring" : "want",
+    changed: date("変えた日"),
+    readOn: date("読む日"),
+    watch: field("見るもの"),
+    work: [...(field("公開の作業") ?? "").matchAll(/#(\d+)/g)].map((match) => Number(match[1])),
+    result: field("結果"),
+    next: field("次"),
+  };
+};
+
+const list = (path) => parseJson(github(["--paginate", "--slurp", path])).flat();
+
+// 読んだ出力の断片が SyntaxError の文として出ないよう、文だけで失敗する
+const parseJson = (text) => {
+  try {
+    return JSON.parse(text);
+  } catch {
+    throw new ExpectedFailure("gh api の出力が JSON でない");
+  }
+};
+
+const github = (args) => {
+  try {
+    return execFileSync("gh", ["api", ...args], { encoding: "utf8", maxBuffer: 64 * 1024 * 1024, stdio: ["ignore", "pipe", "inherit"] });
+  } catch (error) {
+    throw new ExpectedFailure(`gh api ${args[args.length - 1].slice(0, 80)} が ${error.status ?? error.code} で失敗した`);
+  }
+};
+
+module.exports = { slim, closingIssues, ledgerItem };
+
+// テストが require したときは、コマンドとしては動かない
+if (require.main === module) {
+  try {
+    main();
+  } catch (error) {
+    console.error(error instanceof ExpectedFailure ? error.message : error);
+    process.exitCode = 1;
+  }
+}
