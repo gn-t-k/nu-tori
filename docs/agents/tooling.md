@@ -193,9 +193,9 @@ flowchart LR
 
 ## 流入の数を読む
 
-見つけてもらう役（#738）が読む、検索・App Store・LP の流入の数。3つの鍵は、クラウドの環境 `nu-tori-discovery` にだけ置く。`nu-tori`・`nu-tori-finance`・Mac には置かないので、ほかの場所で呼ぶと `Not authenticated` で止まる。流入のあと入れた人が使い始めたかは、同じ環境で「PostHog を読む」のとおりに読む。鍵を作り直すとき、申し込みが止まったときは、開発者に `scripts/discovery-analytics-wizard` を Mac で回すよう頼む。調べた経緯は `docs/research/search-console-agent-access.md`・`docs/research/app-store-connect-analytics.md`・`docs/research/cloudflare-web-analytics.md`。
+見つけてもらう役（#738）が読む、検索・App Store・LP の流入の数と、Apple Ads の数。鍵は、クラウドの環境 `nu-tori-discovery` にだけ置く。`nu-tori`・`nu-tori-finance`・Mac には置かないので、ほかの場所で呼ぶと `Not authenticated` で止まる。流入のあと入れた人が使い始めたかは、同じ環境で「PostHog を読む」のとおりに読む。Search Console・App Store Connect・Cloudflare の鍵を作り直すとき、申し込みが止まったときは、開発者に `scripts/discovery-analytics-wizard` を Mac で回すよう頼む。調べた経緯は `docs/research/search-console-agent-access.md`・`docs/research/app-store-connect-analytics.md`・`docs/research/cloudflare-web-analytics.md`・`docs/research/apple-ads-agent-access.md`。
 
-- **数字は公開のリポジトリに書かない**。読んだ件数・率・順位・検索語は、ファイル・Issue・PR・コミット・コメントに書かず、週の報告は `nu-tori-ops` に置く。リポジトリに書くのは、読めたか、何行返ったか、断られた理由まで
+- **数字は公開のリポジトリに書かない**。読んだ件数・率・順位・検索語・キーワードの人気度は、ファイル・Issue・PR・コミット・コメントに書かず、週の報告は `nu-tori-ops` に置く。リポジトリに書くのは、読めたか、何行返ったか、断られた理由まで
 - 数の増減を読んで判断する前に、pstack の `principle-explain-the-number` を読む
 - Search Console: `scripts/search-console sites`（サービスアカウントが見られるプロパティ。権限の確かめに使う）、`scripts/search-console query '<JSON>'`（`sc-domain:nu-tori.app` の Search Analytics。JSON は `startDate`・`endDate`・`dimensions`・`rowLimit` などの本文のまま）。数は2〜3日遅れ、`"dataState":"all"` で固まる前の日も入る。検索語は、少ない件数の語が人を指しうるので、報告にも件数の多い語と集計までを書く
   - 鍵: `NU_TORI_GSC_SERVICE_ACCOUNT_KEY`（サービスアカウントの JSON 鍵を base64 の1行にしたもの）。サービスアカウントは Search Console の `nu-tori.app` に Permission `Restricted` で足してあり、スクリプトは `webmasters.readonly` だけを求める
@@ -210,6 +210,10 @@ flowchart LR
   - 鍵: `NU_TORI_ASC_SALES_KEY_ID`・`NU_TORI_ASC_SALES_ISSUER_ID`・`NU_TORI_ASC_SALES_PRIVATE_KEY`（チームのキーで役割 Sales and Reports。`.p8` を base64 の1行に）。この役割は販売レポート（お金の数字）も読めるので、スクリプトは Analytics Reports の口のほかへは送らない
 - Cloudflare: `scripts/cloudflare web-analytics [何日前から]`（既定 7、93 まで）。`nu-tori.app` のボットでない読み込みを、日・ページのパス・参照元のホストとパスごとに、ページビュー（`count`）と、ほかのサイトか直接来た訪問（`sum.visits`）で返す。クエリ文字列（UTM）は取れない。データセットは Beta なので、名前や次元が変わったら問い合わせを直す
   - 鍵: `NU_TORI_CLOUDFLARE_ANALYTICS_READ_TOKEN`（アカウントのトークンで `Account Analytics Read` だけ）。アカウントの ID はトークンから引く。Workers Logs を読めるサーバーの `NU_TORI_CLOUDFLARE_READ_TOKEN` は、この環境に置かない
+- Apple Ads: キーワードの人気度（1〜5）、推奨キーワード、広告の表示・タップ・インストール・費用は、`scripts/apple-ads` で読む（Apple Ads Platform API）。費用（金額）は、読んだセッションの中で使うだけにし、ops の週の報告にもダッシュボードにも書かない。開発者に Apple Ads の画面を開いてもらうのは、スクリプトが鍵の無いこと以外の理由で止まったときにする
+  - `scripts/apple-ads get /v1/acls`（読める広告アカウントと役割。権限の確かめに使う）、`scripts/apple-ads query '<パス>' '<JSON>'`（人気度は `/v1/insights/apps/search-term-popularity/query`、推奨キーワードは `/v1/suggestions/keywords/query`、レポートは `/v1/reports/apps/{campaigns|adgroups|keywords|searchterms}/query`。JSON の形は https://developer.apple.com/documentation/apple-ads-platform-api からたどるその口のページ）
+  - 読む口だけを送る。予算・入札・停止・推奨の適用は、開発者が画面で決める
+  - 鍵: `NU_TORI_APPLE_ADS_CLIENT_ID`・`NU_TORI_APPLE_ADS_TEAM_ID`・`NU_TORI_APPLE_ADS_KEY_ID`・`NU_TORI_APPLE_ADS_PRIVATE_KEY`（ES256 の秘密鍵の PEM を base64 の1行に）。API ユーザーの役割は API Account Read Only。環境 `nu-tori-discovery` で `Not authenticated` で止まったら、開発者に #1154 の手順を頼む
 
 ## 本番の知らせを Issue にする
 

@@ -1,0 +1,188 @@
+#!/usr/bin/env node
+// エージェントと人が Apple Ads Platform API を読むだけで呼ぶ。鍵の読み方と、client secret をアクセストークンに換える道を、ここ1か所に置く
+// Platform API は一覧もレポートも POST の /query で読むので、「GET だけ」では止められない。送ってよい（メソッド, パス）を READ_ROUTES に並べ、ほかは鍵を読む前に断る
+// 予算・入札・停止・推奨の適用（/apply）など、お金の使い方を変える口は並べない。変えるのは開発者が画面で決める
+// 調べた経緯は docs/research/apple-ads-agent-access.md
+// 拡張子の無いファイルは Node が CommonJS として読むので、import と top-level await を使わない
+"use strict";
+
+const { createPrivateKey, sign } = require("node:crypto");
+const { ExpectedFailure } = require("./expected-failure.js");
+
+const main = async () => {
+  const [command, path, body, ...rest] = process.argv.slice(2);
+  const usage =
+    "使い方: scripts/apple-ads get '/v1/acls'（GET。/v1/me・/v1/acls・/v1/orgs/<id>・/v1/ad-accounts/<id>・/v1/campaigns/<id>）\n" +
+    "       scripts/apple-ads query '/v1/reports/apps/campaigns/query' '<JSON>'（POST の /query。本文は検索の条件で、Apple Ads の側は何も変わらない）\n" +
+    "         例: scripts/apple-ads query '/v1/insights/apps/search-term-popularity/query' '<JSON>'";
+  const valid =
+    rest.length === 0 &&
+    ((command === "get" && path !== undefined && body === undefined) ||
+      (command === "query" && path !== undefined && body !== undefined));
+  if (!valid) throw new ExpectedFailure(usage);
+  const method = command === "get" ? "GET" : "POST";
+  const url = toApiUrl(path);
+  // 鍵が無いときも、送らない口は Not authenticated より先に断る
+  assertReadRoute(method, url.pathname);
+  const payload = method === "POST" ? parseQuery(body) : undefined;
+  const accessToken = await exchangeForAccessToken(loadKey());
+  const headers = {};
+  if (needsAdAccount(url.pathname)) headers["X-AP-Context"] = `adAccountId=${await findAdAccountId(accessToken)}`;
+  if (payload !== undefined) headers["Content-Type"] = "application/json";
+  const result = await callApi(url, accessToken, {
+    method,
+    headers,
+    body: payload === undefined ? undefined : JSON.stringify(payload),
+  });
+  console.log(JSON.stringify(result, null, 2));
+};
+
+const API = "https://api.ads.apple.com";
+const TOKEN_URL = "https://appleid.apple.com/auth/oauth2/token";
+
+const ID = "[\\w-]+";
+// 自分と組織を読む口は、広告アカウントを決める前に呼ぶので、X-AP-Context を付けない
+const ROUTES_WITHOUT_AD_ACCOUNT = [/^\/v1\/me$/, /^\/v1\/acls$/, new RegExp(`^/v1/orgs/${ID}$`)];
+// 読む口だけを並べる。/query で終わる POST でも、前置きを並べたものだけを通し、のちに /query で終わる書き込みが足されても通らないようにする
+const READ_ROUTES = {
+  GET: [
+    ...ROUTES_WITHOUT_AD_ACCOUNT,
+    new RegExp(`^/v1/ad-accounts/${ID}$`),
+    new RegExp(`^/v1/campaigns/${ID}$`),
+  ],
+  POST: [
+    /^\/v1\/(campaigns|adgroups|keywords|negative-keywords|ads)\/query$/,
+    /^\/v1\/reports\/apps\/(campaigns|adgroups|ads|keywords|searchterms)\/query$/,
+    /^\/v1\/insights\/apps\/(impression-share|search-term-popularity)\/query$/,
+    /^\/v1\/suggestions\/(keywords|phrases|categories|target-cpas)\/query$/,
+    /^\/v1\/recommendations\/(daily-budgets|target-cpas)\/query$/,
+  ],
+};
+
+const assertReadRoute = (method, pathname) => {
+  if (!(READ_ROUTES[method] ?? []).some((route) => route.test(pathname))) {
+    throw new ExpectedFailure(`読む口でないので送らない: ${method} ${pathname}`);
+  }
+};
+
+const needsAdAccount = (pathname) => !ROUTES_WITHOUT_AD_ACCOUNT.some((route) => route.test(pathname));
+
+// 鍵の要求を API のホストの外へ出さない
+const toApiUrl = (value) => {
+  const url = new URL(value, API);
+  if (url.origin !== API) throw new ExpectedFailure(`${new URL(API).host} の外へは送らない: ${url.origin}`);
+  return url;
+};
+
+const parseQuery = (body) => {
+  const query = parseJson(body);
+  if (query === undefined) throw new ExpectedFailure("問い合わせが JSON でない");
+  if (typeof query !== "object" || query === null || Array.isArray(query)) {
+    throw new ExpectedFailure("問い合わせは JSON のオブジェクトにする");
+  }
+  return query;
+};
+
+// 鍵は Apple Ads の Account Settings > API に公開鍵を上げたときに出る3つの ID と、手元で作った ES256 の秘密鍵
+const KEY_ENV = {
+  clientId: "NU_TORI_APPLE_ADS_CLIENT_ID",
+  teamId: "NU_TORI_APPLE_ADS_TEAM_ID",
+  keyId: "NU_TORI_APPLE_ADS_KEY_ID",
+  privateKey: "NU_TORI_APPLE_ADS_PRIVATE_KEY",
+};
+
+const loadKey = () => {
+  const missing = Object.values(KEY_ENV).filter((name) => !process.env[name]);
+  if (missing.length > 0) throw new ExpectedFailure(`Not authenticated: ${missing.join("・")} が無い`);
+  const inline = process.env[KEY_ENV.privateKey];
+  // クラウドの秘密の値は改行を持てないことがあるので、base64 の1行を正にし、\n を書いた PEM も受ける
+  const pem = inline.includes("BEGIN") ? inline.replaceAll("\\n", "\n") : Buffer.from(inline, "base64").toString("utf8");
+  let privateKey;
+  try {
+    privateKey = createPrivateKey(pem);
+  } catch {
+    throw new ExpectedFailure(`${KEY_ENV.privateKey} が PEM の秘密鍵（か、それを base64 にしたもの）でない`);
+  }
+  return {
+    clientId: process.env[KEY_ENV.clientId],
+    teamId: process.env[KEY_ENV.teamId],
+    keyId: process.env[KEY_ENV.keyId],
+    privateKey,
+  };
+};
+
+// Apple は client secret の exp を発行から 180 日未満と決めている。呼ぶたびに作るので、短くして漏れたときの寿命を縮める
+const signClientSecret = ({ clientId, teamId, keyId, privateKey }) => {
+  const now = Math.floor(Date.now() / 1000);
+  const encode = (value) => Buffer.from(JSON.stringify(value)).toString("base64url");
+  const unsigned = `${encode({ alg: "ES256", kid: keyId, typ: "JWT" })}.${encode({
+    iss: teamId,
+    sub: clientId,
+    aud: "https://appleid.apple.com",
+    iat: now,
+    exp: now + 300,
+  })}`;
+  const signature = sign("sha256", Buffer.from(unsigned), { key: privateKey, dsaEncoding: "ieee-p1363" });
+  return `${unsigned}.${signature.toString("base64url")}`;
+};
+
+// アクセストークン（1時間）はファイルに残さず、呼ぶたびに換える。呼ぶ回数が少ないので、1往復増えるだけで済む
+const exchangeForAccessToken = async (key) => {
+  const response = await fetch(TOKEN_URL, {
+    method: "POST",
+    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams({
+      grant_type: "client_credentials",
+      client_id: key.clientId,
+      client_secret: signClientSecret(key),
+      scope: "searchadsorg",
+    }),
+  });
+  const text = await response.text();
+  if (!response.ok) throw new ExpectedFailure(`アクセストークンに換えられなかった: ${response.status} ${text}`);
+  const accessToken = parseJson(text)?.access_token;
+  if (typeof accessToken !== "string") throw new ExpectedFailure(`アクセストークンが応答に無い: ${text}`);
+  return accessToken;
+};
+
+// 広告アカウントは /v1/acls から引く。秘密ではないが、鍵の持ち主が見られるものから決め、置き場を1つ減らす
+const findAdAccountId = async (accessToken) => {
+  const { result } = await callApi(toApiUrl("/v1/acls"), accessToken, { method: "GET" });
+  const ids = [...new Set((result?.acls ?? []).map((acl) => acl.adAccount?.id).filter(Boolean))];
+  if (ids.length !== 1) {
+    throw new ExpectedFailure(`広告アカウントを1つに決められない: /v1/acls に ${ids.length} 件。0 件なら Apple Ads で広告アカウントがまだ無い`);
+  }
+  return ids[0];
+};
+
+const callApi = async (url, accessToken, { method, headers, body }) => {
+  const response = await fetch(url, { method, headers: { ...headers, Authorization: `Bearer ${accessToken}` }, body });
+  const text = await response.text();
+  if (response.status === 429) {
+    // 待って送り直すより、呼んだ側が間をおいて呼び直すほうが、決まった数の無い制限を越え続けない
+    throw new ExpectedFailure(`429 レート制限: ${response.headers.get("retry-after") ?? "?"} 秒おいて呼び直す`);
+  }
+  if (!response.ok) throw new ExpectedFailure(`${response.status} ${text}`);
+  const result = parseJson(text);
+  if (result === undefined) throw new ExpectedFailure(`応答が JSON でない: ${text}`);
+  return result;
+};
+
+const parseJson = (text) => {
+  try {
+    return JSON.parse(text);
+  } catch {
+    return undefined;
+  }
+};
+
+module.exports = { assertReadRoute, needsAdAccount, signClientSecret };
+
+// テストが require したときは、口の絞りと署名の道だけを貸し、コマンドとしては動かない
+if (require.main === module) {
+  // process.exit は、パイプに書きかけの stderr を切ることがあるので、終了コードだけを決めて抜ける
+  main().catch((error) => {
+    console.error(error instanceof ExpectedFailure ? error.message : error);
+    process.exitCode = 1;
+  });
+}
