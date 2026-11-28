@@ -1,6 +1,6 @@
 # App Store Connect を読む
 
-Xcode Cloud のビルドの成否は、GitHub の check run（app は `xcode-cloud`）で見る: `gh api repos/gn-t-k/nu-tori/commits/<sha>/check-runs`。失敗の中身、TestFlight のビルドの状態、TestFlight のフィードバックとクラッシュのログは、`scripts/app-store-connect get '<パス>'` で読む。GET だけを送り、鍵の読み方と JWT の作り方は、このスクリプトの1か所に書く。`--finance` を付けると役割 Finance の鍵（下の「お金の数字を読む」）で、販売レポートと財務レポートの口だけを呼ぶ。`--analytics` と `segment` は役割 Sales and Reports の鍵（`docs/agents/read-discovery.md`）で、Analytics Reports の口だけを呼ぶ。MCP の設定には置かない。調べた経緯は `docs/research/app-store-connect-agent-access.md`。
+Xcode Cloud のビルドの成否は、GitHub の check run（app は `xcode-cloud`）で見る: `gh api repos/gn-t-k/nu-tori/commits/<sha>/check-runs`。失敗の中身、TestFlight のビルドの状態、TestFlight のフィードバックとクラッシュのログは、`scripts/app-store-connect get '<パス>'` で読む。GET だけを送り、鍵の読み方と JWT の作り方は、このスクリプトの1か所に書く。`--finance` を付けると役割 Finance の鍵（`docs/agents/read-finance.md`）で、販売レポートと財務レポートの口だけを呼ぶ。`--analytics` と `segment` は役割 Sales and Reports の鍵（`docs/agents/read-discovery.md`）で、Analytics Reports の口だけを呼ぶ。MCP の設定には置かない。調べた経緯は `docs/research/app-store-connect-agent-access.md`。
 
 App Store Connect の画面は英語で出るので、文書・Issue・開発者への案内では、画面の名前（メニュー、欄、ボタン、選択肢）を英語のまま書く。説明が要るときは、英語の名前に日本語を添える。日本語に訳すと、開発者が英語に戻してページ内を検索する手間がかかる（#718）。
 

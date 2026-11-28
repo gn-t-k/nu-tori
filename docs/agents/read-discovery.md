@@ -1,6 +1,6 @@
 # 流入の数を読む
 
-見つけてもらう役（#738）が読む、検索・App Store・LP の流入の数と、Apple Ads の数。鍵は、クラウドの環境 `nu-tori-discovery` にだけ置く。`nu-tori`・`nu-tori-finance`・Mac には置かないので、ほかの場所で呼ぶと `Not authenticated` で止まる。流入のあと入れた人が使い始めたかは、同じ環境で`docs/agents/read-posthog.md`のとおりに読む。Search Console・App Store Connect・Cloudflare の鍵を作り直すとき、申し込みが止まったときは、開発者に `scripts/discovery-analytics-wizard` を Mac で回すよう頼む。調べた経緯は `docs/research/search-console-agent-access.md`・`docs/research/app-store-connect-analytics.md`・`docs/research/cloudflare-web-analytics.md`・`docs/research/apple-ads-agent-access.md`。
+見つけてもらう役（#738）が読む、検索・App Store・LP の流入の数と、Apple Ads の数。鍵は、クラウドの環境 `nu-tori-discovery` にだけ置く。`nu-tori`・`nu-tori-finance`・Mac には置かないので、ほかの場所で呼ぶと `Not authenticated` で止まる。流入のあと入れた人が使い始めたかは、同じ環境で `docs/agents/read-posthog.md` のとおりに読む。Search Console・App Store Connect・Cloudflare の鍵を作り直すとき、申し込みが止まったときは、開発者に `scripts/discovery-analytics-wizard` を Mac で回すよう頼む。調べた経緯は `docs/research/search-console-agent-access.md`・`docs/research/app-store-connect-analytics.md`・`docs/research/cloudflare-web-analytics.md`・`docs/research/apple-ads-agent-access.md`。
 
 - **数字は公開のリポジトリに書かない**。読んだ件数・率・順位・検索語・キーワードの人気度は、ファイル・Issue・PR・コミット・コメントに書かず、週の報告は `nu-tori-ops` に置く。リポジトリに書くのは、読めたか、何行返ったか、断られた理由まで
 - 数の増減を読んで判断する前に、pstack の `principle-explain-the-number` を読む

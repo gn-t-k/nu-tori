@@ -5,7 +5,7 @@
 - 読む
   - ログ: `scripts/cloudflare logs <development|production> [何分前から] [parameters に足す JSON]`。例 `scripts/cloudflare logs production 60 '{"needle":{"value":"alarm"}}'`。JSON の `view`（既定 `events`、ほかに `calculations`・`invocations`）、`limit`、`filters`、`calculations`、`groupBys` は Workers Observability の問い合わせの形のまま渡す。保持は 7 日
   - 指標: `scripts/cloudflare metrics <development|production> [何時間前から]`。時刻と呼び出しの状態ごとの、要求・誤り・CPU 時間と壁時計の時間（単位はマイクロ秒）
-  - LP の訪問: `scripts/cloudflare web-analytics [何日前から]`。読み方と鍵は`docs/agents/read-discovery.md`
+  - LP の訪問: `scripts/cloudflare web-analytics [何日前から]`。読み方と鍵は `docs/agents/read-discovery.md`
   - DMARC: `scripts/cloudflare dmarc [何日前から]`（既定 7）。`nu-tori.app` に届いた DMARC の報告の、日（報告を受け取った日で、メールを送った日の翌日ごろ）・送り元の組織（`sourceOrgName`）・報告した組織（`orgName`）・処置（`disposition`）ごとの、通数と SPF・DKIM・DMARC に通った数。GraphQL の zone の `dmarcReportsSourcesAdaptiveGroups` を読む
   - 評価の写真: `scripts/cloudflare evals list [キーの頭]`（キー・バイト数・更新の時刻の JSON）、`scripts/cloudflare evals get <キー> <書き出すパス>`。書くのは `evals put <キー> <上げるファイル>` と `evals delete <キー>`。R2 のバケット `nu-tori-evals` に、評価のケースの写真と正解の JSON を置く（#519）。アプリの写真のバケットとは分け、写真は開発者が撮った市販品だけにする。キーは英数字と `._-/` だけにし、ケースごとに `nutrition-label/<番号>-<名前>/photo-1.jpg`（2枚目は `photo-2.jpg`）と、隣に `expected.json` を置く。開発者は撮った写真を R2 の画面の Objects → Upload で `inbox/` に上げ、どれがどのケースかをエージェントに伝えるだけにする。エージェントが写真の表示を読んで `expected.json` を書き（kcal が 4×P＋9×F＋4×C とおおよそ合うかで読み違いを確かめる）、ケースのフォルダに置いて `inbox/` から消す
 - 指標を読んで、速くなった・悪くなったと判断する前に、pstack の `principle-explain-the-number` を読む
