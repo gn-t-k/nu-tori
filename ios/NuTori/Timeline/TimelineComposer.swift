@@ -363,7 +363,7 @@ private struct CircleButtonLabel<Icon: View>: View {
     }
 }
 
-/// 入力欄の中の動き（丸と「送る」の出入り、書く欄の幅、プリセットの行の出入り）。1日に何度も触るので、気づかない程度の短さにそろえる（DESIGN.md の Motion）
+/// 入力欄の中の動き（丸と「送る」の出入り、書く欄の幅、プリセットの行の出入り）。DESIGN.md の Motion の「出入り」の既定より短くする。1日に何度も触るので、気づかない程度にそろえる
 private let composerMotion: Animation = .smooth(duration: 0.2)
 
 /// 「体重」の丸と「送る」の出入りと、書く欄の幅の替わり目。
