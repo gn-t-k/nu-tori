@@ -20,7 +20,7 @@ struct DailyGuideCitationScreen: View {
             }
             Section("nu-tori が決めたもの") {
                 Text(
-                    "次の決まりは、資料に拠らず nu-tori が決めています。毎週の見直しで1日の目安を変える幅、推定消費カロリーを直す割合、毎朝の体重のならし方、逆算と見直しに要る記録の日数、体重を保つ目標で保つ幅と戻す速さです。"
+                    "次の決まりは、資料に拠らず nu-tori が決めています。毎週の見直しで1日の目安を変える幅、推定消費カロリーを直す割合、推定消費カロリーを1回に動かす幅、記録が抜けているとみなして見直しを見送る下限、毎朝の体重のならし方、逆算と見直しに要る記録の日数、体重を保つ目標で保つ幅と戻す速さです。"
                 )
             }
             Section {
@@ -43,6 +43,11 @@ struct DailyGuideCitationScreen: View {
                     use: "安静にしているときに使うカロリーの式（Mifflin-St Jeor の式）",
                     source: "Mifflin MD, St Jeor ST, et al. Am J Clin Nutr. 1990;51(2):241-247",
                     url: URL(string: "https://doi.org/10.1093/ajcn/51.2.241")!),
+                Citation(
+                    use: "その式が個人にどれだけ当たるか",
+                    source:
+                        "Frankenfield D, Roth-Yousey L, Compher C. J Am Diet Assoc. 2005;105(5):775-789",
+                    url: URL(string: "https://doi.org/10.1016/j.jada.2005.02.005")!),
                 Citation(
                     use: "ふだんの動きの多さに合わせて掛ける係数。この資料の身体活動レベルの幅から選んでいます",
                     source: "FAO/WHO/UNU. Human energy requirements. 2004（表 5.3）",
