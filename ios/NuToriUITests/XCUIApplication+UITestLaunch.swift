@@ -16,7 +16,8 @@ extension XCUIApplication {
         timeZone: String?,
         textSize: UITestTextSize? = nil,
         japaneseLocale: Bool = false,
-        listingReplyLineCount: Int? = nil
+        listingReplyLineCount: Int? = nil,
+        liveDeviceBoundaries: Bool = false
     ) -> XCUIApplication {
         let app = XCUIApplication()
         app.launchEnvironment["UI_TEST_ACCOUNT"] = account
@@ -56,6 +57,10 @@ extension XCUIApplication {
         // 場面の記録を、前に開いたときに取り終えてキャッシュに持っている状態で始める
         if cacheHoldsRecords {
             app.launchEnvironment["UI_TEST_CACHE_HOLDS_RECORDS"] = "1"
+        }
+        // ヘルスケア・通知・StoreKit を本番の部品にする。テスト用の iPhone でだけ回す（OnDeviceUITests）
+        if liveDeviceBoundaries {
+            app.launchEnvironment["UI_TEST_DEVICE_BOUNDARIES"] = "live"
         }
         if let timeZone {
             app.launchEnvironment["TZ"] = timeZone

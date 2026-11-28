@@ -25,8 +25,18 @@
         /// 見本の人（`listingSampleScenario(_:)`）の昨日の夜の返事の行の数（`ListingSample.feedback(on:lineCount:)`）。撮る UI テストの場面（`ListingScene`）が渡す
         let listingReplyLineCount: Int
         /// 偽の同期サーバーの代わりにつなぐ、手元で立てたサーバー。nil なら偽の同期サーバーにつなぐ。
-        /// 替わるのは API だけで、ヘルスケア・写真・StoreKit・Apple の資格の確かめは偽物のまま。UI テストは渡さず、`verify-ios` で手で開くときだけ渡す
+        /// 替わるのは API だけで、写真と Apple の資格の確かめは偽物のまま（ヘルスケア・通知・StoreKit は `deviceBoundaries` のとおり）。UI テストは渡さず、`verify-ios` で手で開くときだけ渡す
         let localServer: LocalServer?
+        /// 端末の境目（ヘルスケア・通知・StoreKit）を本物にするか。サインインと API は差し替えたまま
+        let deviceBoundaries: DeviceBoundaries
+
+        enum DeviceBoundaries {
+            /// 偽物に差し替える。シミュレーターで回すふだんの UI テスト
+            case substituted
+            /// 本番の部品を使う。テスト用の iPhone でだけ回す UI テスト（`docs/agents/ios-release.md` の「実機の確認」）。
+            /// 端末のヘルスケアを読み書きし、通知を置き、サンドボックスの App Store につなぐので、開発者の iPhone では回さない
+            case live
+        }
 
         /// 手元で立てたサーバー（`wrangler dev`）と、その確かめのサインインの口（`/v1/e2e/sessions`）で作ったセッション
         struct LocalServer {
@@ -78,7 +88,9 @@
                 cacheHoldsRecords: environment["UI_TEST_CACHE_HOLDS_RECORDS"] != nil,
                 listingReplyLineCount: environment["UI_TEST_LISTING_REPLY_LINE_COUNT"].flatMap(
                     Int.init) ?? 0,
-                localServer: LocalServer(environment: environment)
+                localServer: LocalServer(environment: environment),
+                deviceBoundaries: environment["UI_TEST_DEVICE_BOUNDARIES"] == "live"
+                    ? .live : .substituted
             )
         }
 
@@ -153,6 +165,7 @@
             let server = FakeSyncServer(scenario)
             // 始めに置く記録は起動したときの時刻で決め、アプリには進む時計を1つだけ渡す
             let clock = dayPassesOnReturn ? self.clock.advancingDayOnReturn() : self.clock
+            let device = deviceParts(clock: clock)
             return AppRuntime.assemble(
                 AppRuntime.Parts(
                     store: store,
@@ -178,13 +191,8 @@
                     keychain: InMemorySessionKeychain(
                         token: account.hasSession ? seededSession.token : nil),
                     deviceStore: UserDefaultsSignInDeviceStore(defaults: seededIsolatedDefaults()),
-                    healthStore: UITestHealthStore(
-                        authorization: healthAuthorization,
-                        latestKilograms: healthLatestKilograms,
-                        writeAuthorized: healthWriteAuthorized,
-                        clock: clock
-                    ),
-                    startBackgroundDelivery: { _ in },
+                    healthStore: device.healthStore,
+                    startBackgroundDelivery: device.startBackgroundDelivery,
                     appleCredentials: AuthorizedAppleCredentialChecker(),
                     observation: ObservationSessions(
                         analytics: PlaceholderAnalyticsSession(),
@@ -197,10 +205,41 @@
                     ),
                     mealPhotoUploader: photoUploader,
                     finishedMealPhotoUploads: photoUploader.finishedUploads,
-                    reminderCenter: UITestReminderCenter(),
+                    reminderCenter: device.reminderCenter,
                     clock: clock,
-                    subscriptionStore: subscriptionStore
+                    subscriptionStore: device.subscriptionStore
                 ))
+        }
+
+        /// 端末の境目の部品。本物にするときは `AppRuntime.live()` と同じ部品を使う
+        private func deviceParts(clock: DeviceClock) -> (
+            healthStore: any HealthStore,
+            startBackgroundDelivery: @Sendable (@escaping @Sendable () async -> Void) async -> Void,
+            reminderCenter: any MissedWeightRecordReminderCenter,
+            subscriptionStore: any SubscriptionStore
+        ) {
+            switch deviceBoundaries {
+            case .substituted:
+                return (
+                    UITestHealthStore(
+                        authorization: healthAuthorization,
+                        latestKilograms: healthLatestKilograms,
+                        writeAuthorized: healthWriteAuthorized,
+                        clock: clock
+                    ),
+                    { _ in },
+                    UITestReminderCenter(),
+                    subscriptionStore
+                )
+            case .live:
+                let healthStore = HealthKitHealthStore()
+                return (
+                    healthStore,
+                    { onWake in await healthStore.startDeliveringUpdates(onWake: onWake) },
+                    UserNotificationReminderCenter(),
+                    StoreKitSubscriptionStore()
+                )
+            }
         }
 
         /// StoreKit の口の偽物。アプリと課金画面の買うボタン（`PaywallStorefront.fixed`）が同じ結果を返すよう、場面から決める

@@ -113,10 +113,25 @@ The free trial is available only once per Apple Account, so the new account star
 
 ## 実機の確認
 
-エージェントには実機を操作する道が無いので、人が確かめる。
+Apple の部品（ヘルスケア、カメラ、通知、写真の読み込み、StoreKit）とのつなぎ目は、実機で確かめる。項目ごとに、テスト用の iPhone の UI テストで自動で回すものと、人が確かめるものに分ける。
 
-- 確かめるのは、ヘルスケア、カメラ、通知、写真の読み込みに触れた PR をマージしたあとと、外部テストに出す前。確かめる項目は、実機のチケット（`docs/agents/issue-tracker.md` の「iOS のチケットの分け方」）に、どこを押して何が見えれば合格かの形で並べる。チケットの無い PR では、PR の本文に「実機の確認が要る」と書いて並べる
+- 確かめるのは、ヘルスケア、カメラ、通知、写真の読み込みに触れた PR をマージしたあとと、外部テストに出す前。人が確かめる項目は、実機のチケット（`docs/agents/issue-tracker.md` の「iOS のチケットの分け方」）に、どこを押して何が見えれば合格かの形で並べる。チケットの無い PR では、PR の本文に「実機の確認が要る」と書いて並べる
+
+### 自動で回す
+
+- 入口は `NU_TORI_TEST_DEVICE=<テスト用の iPhone の UDID> scripts/check ios-device-test`。テスト用の iPhone を Mac にケーブルでつなぎ、ロックを外して回す。回すのは `ios/NuToriUITests/*OnDeviceUITests.swift` で、ふつうの `scripts/check ios-ui-test` からは除く
+- 起動の値 `UI_TEST_DEVICE_BOUNDARIES=live` で、サインインと API は差し替えたまま、ヘルスケア・通知・StoreKit を本番の部品にする（`UITestLaunch` の `deviceBoundaries`）
+- テスト用の iPhone は、健康データも写真も無い端末にする（#1157。用意は #1170）。開発者の iPhone では回さず、`NU_TORI_TEST_DEVICE` にその UDID を渡さない。テストが端末のヘルスケアを読み書きし、画面とログに写るため（ADR-0010）
+- 今ある項目: ヘルスケアの許可のシートで許可し、入力欄から記録した体重が、ヘルスケアアプリに nu-tori の記録として出る（`RecordWeightToHealthOnDeviceUITests`）。シミュレーターの本物のヘルスケアでは通り、テスト用の iPhone ではまだ回していない（#1171）
+- 許可のシートは別のプロセス（`com.apple.HealthPrivacyService`）にあり、`UIA.Health.` で始まる識別子で押せる。ヘルスケアアプリ（`com.apple.Health`）も同じ識別子で読める。課金の購入のシートは承認を横のボタンで行い、XCUITest からは押せない（`docs/research/device-ui-test-purchase.md`）
+
+### 人が確かめる
+
 - ヘルスケアは、「[ヘルスケアの読み書きの対応表](https://github.com/gn-t-k/nu-tori/issues/27)」の追記の「実機で確かめるまで見込みのもの」に加えて、他のアプリの当日の体重で通知が取り消されることを確かめる。nu-tori を閉じてヘルスケアアプリで体重を手入力すると、その日の体重の通知が取り消され、開くと体重のボタンが目立たない。MacroFactor で入れても同じになる
+- 「実機で確かめるまで見込みのもの」と上の項目のうち、自動の道に移せる見込みのものと、移せないもの。移したら上の「今ある項目」に足し、ここから消す
+  - 移せる見込み: 組で書いた栄養と、組を置き換え・消したときの中のサンプル（ヘルスケアアプリの栄養の画面で読む）。同期 ID で書き直しても二重にならないこと（ヘルスケアアプリの記録の一覧の数で読む）。あとから読み取りを許可したとき・期間を広げたときに過去分が返ること（許可を消して、許可のシートの期間のページで選び直す）。他のアプリの体重で通知が取り消されること（ヘルスケアアプリの「データを追加」で入れる。iOS の版で画面が変わると壊れやすい）
+  - 移せない: MacroFactor で入れたときと、MacroFactor に届くか（ほかの会社のアプリで、アカウントが要る）。nu-tori が書いた体重を他のアプリが書き戻さないこと（ほかのアプリが要る）。ヘルスケアのサンプルの UUID が端末をまたいで同じこと（端末が2台要る）。期間を狭めたとき（設定アプリの操作）
+- 課金は、人が確かめる（`docs/research/device-ui-test-purchase.md`）
 - 栄養は、ヘルスケアアプリに nu-tori の食品の組として入っていれば合格にする。MacroFactor・FoodNoms が取り込むかは確かめない。どちらも取り込み方がアプリ側の決まりに左右される（MacroFactor は日の合計を Nutrition のページにだけ出し、その日に MacroFactor で記録があると取り込まない。`docs/research/healthkit-foodnoms-macrofactor.md`）
 
 ## クラッシュを調べる
