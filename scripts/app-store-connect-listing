@@ -1,9 +1,10 @@
 #!/usr/bin/env node
-// site/ の掲載情報（正本）を App Store Connect に写す道。写すのはここ1か所だけで、App Store Connect で直接書き換えない（docs/agents/marketing.md「掲載情報の置き場と変える手順」）
+// site/ の掲載情報（正本）の文言を App Store Connect に写す道。App Store Connect で直接書き換えない（docs/agents/marketing.md「掲載情報の置き場と変える手順」）
+// 鍵で書き込みを確かめたら、この道を手順に組み込み、scripts/app-store-connect-listing-wizard はスクリーンショットと審査へのメモの手の段だけに縮める（#1165）
 // - diff: 正本と App Store Connect の違う欄を JSON で出す。GET だけなので、読むだけの鍵（NU_TORI_ASC、役割 Developer）で読む
 // - apply --promotional-text: 公開中の版のプロモーション用テキストだけを書く（版の外でいつでも変えられる）
 // - apply --text: 編集できる版と App 情報に、文言の欄を書く
-// apply は役割 Marketing の鍵（NU_TORI_ASC_LISTING）を使う。審査に出す・公開するはこの鍵ではできず、送れる口もこのファイルの LISTING_WRITES の2つに絞る（#1165）
+// apply は役割 Marketing の鍵（NU_TORI_ASC_LISTING）を使う。審査に出す・公開するはこの鍵ではできず、送れる口もこのファイルの LISTING_WRITES の2つに絞る
 // 拡張子の無いファイルは Node が CommonJS として読むので、import と top-level await を使わない
 "use strict";
 
@@ -12,36 +13,73 @@ const { join } = require("node:path");
 const { loadKey, readApiPage, signShortLivedJwt, toApiUrl } = require("./app-store-connect");
 const { ExpectedFailure } = require("./expected-failure.js");
 
-const APP_ID = "6816842705";
-const LOCALE = "ja";
+const main = async () => {
+  const [command, ...flags] = process.argv.slice(2);
+  const repoRoot = join(__dirname, "..");
+  if (command === "diff" && flags.length === 0) {
+    const listing = readListing(repoRoot);
+    const targets = await readTargets(loadKey("NU_TORI_ASC"));
+    console.log(JSON.stringify(diffListing(listing, targets), null, 2));
+    return;
+  }
+  const scope = APPLY_SCOPES[flags[0]];
+  if (command !== "apply" || scope === undefined || flags.length !== 1) throw new ExpectedFailure(USAGE);
+  assertOnMain(repoRoot);
+  const listing = readListing(repoRoot);
+  const key = loadKey("NU_TORI_ASC_LISTING");
+  const writes = scope.plan(listing, await readTargets(key));
+  for (const write of writes) {
+    await sendListingWrite(write, key);
+    console.log(`${write.method} ${write.path}: ${Object.keys(write.body.data.attributes).join(", ")}`);
+  }
+  if (writes.length === 0) {
+    console.log("違う欄は無い。何も送っていない");
+    return;
+  }
+  // 送った欄が App Store Connect でそのまま読めるかを読み返す
+  const left = scope.plan(listing, await readTargets(key));
+  if (left.length > 0) {
+    throw new ExpectedFailure(`送ったのに違うまま残った欄がある: ${JSON.stringify(left.map((write) => write.body.data))}`);
+  }
+  console.log("読み返した。違う欄は残っていない");
+};
 
-// 版の状態のうち、プロモーション用テキスト以外の文言を変えられるもの（docs/research/app-store-connect-listing-write.md の問い2）
-const EDITABLE_VERSION_STATES = [
-  "PREPARE_FOR_SUBMISSION",
-  "REJECTED",
-  "METADATA_REJECTED",
-  "DEVELOPER_REJECTED",
-  "INVALID_BINARY",
-];
-// App 情報の状態の値には METADATA_REJECTED と INVALID_BINARY が無い
-const EDITABLE_APP_INFO_STATES = ["PREPARE_FOR_SUBMISSION", "REJECTED", "DEVELOPER_REJECTED"];
-const LIVE_STATE = "READY_FOR_DISTRIBUTION";
+// 公開中の版に、プロモーション用テキストだけを写す
+const planPromotionalTextWrites = (listing, targets) => {
+  if (targets.appStoreVersionLocalizations.live === null) {
+    throw new ExpectedFailure("公開中の版が無い。プロモーション用テキストは、版が公開されてから写す");
+  }
+  const rows = diffListing(listing, targets).filter(
+    (row) => row.where === "live" && row.field === "promotionalText",
+  );
+  return toListingWrites(rows, targets);
+};
 
-// 正本の欄を、App Store Connect のどの資源のどの属性に写すか
-const LISTING_FIELDS = [
-  { attribute: "name", resource: "appInfoLocalizations", pick: (listing) => listing.name },
-  { attribute: "subtitle", resource: "appInfoLocalizations", pick: (listing) => listing.subtitle.text },
-  { attribute: "privacyPolicyUrl", resource: "appInfoLocalizations", pick: (listing) => listing.urls.privacyPolicy },
-  {
-    attribute: "promotionalText",
-    resource: "appStoreVersionLocalizations",
-    pick: (listing) => listing.promotionalText.text,
-  },
-  { attribute: "description", resource: "appStoreVersionLocalizations", pick: (listing) => listing.description.text },
-  { attribute: "keywords", resource: "appStoreVersionLocalizations", pick: (listing) => listing.keywords },
-  { attribute: "supportUrl", resource: "appStoreVersionLocalizations", pick: (listing) => listing.urls.support },
-  { attribute: "marketingUrl", resource: "appStoreVersionLocalizations", pick: (listing) => listing.urls.marketing },
-];
+// 編集できる版と App 情報に、文言の欄を全部写す
+const planTextWrites = (listing, targets) => {
+  for (const [resource, label] of [
+    ["appStoreVersionLocalizations", "版"],
+    ["appInfoLocalizations", "App 情報"],
+  ]) {
+    if (targets[resource].editable === null) {
+      throw new ExpectedFailure(`編集できる${label}が無い。新しい版を作ってから写す（審査中・公開待ちのあいだは写せない）`);
+    }
+  }
+  return toListingWrites(
+    diffListing(listing, targets).filter((row) => row.where === "editable"),
+    targets,
+  );
+};
+
+const APPLY_SCOPES = {
+  "--promotional-text": { plan: planPromotionalTextWrites },
+  "--text": { plan: planTextWrites },
+};
+
+const USAGE =
+  "使い方: scripts/app-store-connect-listing diff（正本と違う欄を出す。読むだけの鍵）\n" +
+  "       scripts/app-store-connect-listing apply --promotional-text（公開中の版のプロモーション用テキストだけを写す）\n" +
+  "       scripts/app-store-connect-listing apply --text（編集できる版と App 情報に文言を写す）";
 
 // 役割 Marketing でも、版を作る・ビルドを含まない提出を審査に出すなどはできてしまうので、送ってよい口をメソッドとパスの組で列挙し、ほかは鍵を付ける前に断る
 // 言語の行を足す POST は、日本語だけの今は要らないので入れない
@@ -79,8 +117,19 @@ const selectTargets = ({ versions, appInfos }) => {
   };
 };
 
-// 選んだ相手ごとに、正本と違う欄を挙げる。相手に日本語の行が無ければ、全部の欄を違うとして挙げる
-// targets の各相手は、selectTargets の結果に、日本語の行（localization: { id, attributes } か null）を足したもの
+// 版の状態のうち、プロモーション用テキスト以外の文言を変えられるもの（docs/research/app-store-connect-listing-write.md の問い2）
+const EDITABLE_VERSION_STATES = [
+  "PREPARE_FOR_SUBMISSION",
+  "REJECTED",
+  "METADATA_REJECTED",
+  "DEVELOPER_REJECTED",
+  "INVALID_BINARY",
+];
+// App 情報の状態の値には METADATA_REJECTED と INVALID_BINARY が無い
+const EDITABLE_APP_INFO_STATES = ["PREPARE_FOR_SUBMISSION", "REJECTED", "DEVELOPER_REJECTED"];
+const LIVE_STATE = "READY_FOR_DISTRIBUTION";
+
+// 選んだ相手ごとに、正本と違う欄を挙げる。相手に日本語の行（localization）が無ければ、全部の欄を違うとして挙げる
 const diffListing = (listing, targets) =>
   LISTING_FIELDS.flatMap(({ attribute, resource, pick }) =>
     ["live", "editable"].flatMap((where) => {
@@ -93,26 +142,24 @@ const diffListing = (listing, targets) =>
     }),
   );
 
-// diff の行から、送る PATCH を組む。範囲（promotional-text か text）の外の欄と相手は送らない
-const planListingWrites = (listing, targets, scope) => {
-  const inScope = (row) =>
-    scope === "promotional-text"
-      ? row.where === "live" && row.field === "promotionalText"
-      : row.where === "editable";
-  if (scope === "promotional-text" && targets.appStoreVersionLocalizations.live === null) {
-    throw new ExpectedFailure("公開中の版が無い。プロモーション用テキストは、版が公開されてから写す");
-  }
-  if (scope === "text") {
-    for (const [resource, label] of [
-      ["appStoreVersionLocalizations", "版"],
-      ["appInfoLocalizations", "App 情報"],
-    ]) {
-      if (targets[resource].editable === null) {
-        throw new ExpectedFailure(`編集できる${label}が無い。新しい版を作ってから写す（審査中・公開待ちのあいだは写せない）`);
-      }
-    }
-  }
-  const rows = diffListing(listing, targets).filter(inScope);
+// 正本の欄を、App Store Connect のどの資源のどの属性に写すか
+const LISTING_FIELDS = [
+  { attribute: "name", resource: "appInfoLocalizations", pick: (listing) => listing.name },
+  { attribute: "subtitle", resource: "appInfoLocalizations", pick: (listing) => listing.subtitle.text },
+  { attribute: "privacyPolicyUrl", resource: "appInfoLocalizations", pick: (listing) => listing.urls.privacyPolicy },
+  {
+    attribute: "promotionalText",
+    resource: "appStoreVersionLocalizations",
+    pick: (listing) => listing.promotionalText.text,
+  },
+  { attribute: "description", resource: "appStoreVersionLocalizations", pick: (listing) => listing.description.text },
+  { attribute: "keywords", resource: "appStoreVersionLocalizations", pick: (listing) => listing.keywords },
+  { attribute: "supportUrl", resource: "appStoreVersionLocalizations", pick: (listing) => listing.urls.support },
+  { attribute: "marketingUrl", resource: "appStoreVersionLocalizations", pick: (listing) => listing.urls.marketing },
+];
+
+// diff の行を、言語の行ごとに1つの PATCH にまとめる
+const toListingWrites = (rows, targets) => {
   const writes = new Map();
   for (const row of rows) {
     const localization = targets[row.resource][row.where].localization;
@@ -157,26 +204,40 @@ const assertOnMain = (repoRoot) => {
   }
 };
 
+// 写す相手を選び、それぞれに日本語の行（{ id, attributes } か null）を付けて返す
 const readTargets = async (key) => {
-  const rows = (page, stateAttribute) =>
-    page.data.map((row) => ({ id: row.id, state: row.attributes[stateAttribute], createdDate: row.attributes.createdDate }));
   const versions = await readApiPage(`/v1/apps/${APP_ID}/appStoreVersions?filter[platform]=IOS&limit=10`, key);
   const appInfos = await readApiPage(`/v1/apps/${APP_ID}/appInfos`, key);
-  const targets = selectTargets({
-    versions: rows(versions, "appVersionState"),
-    appInfos: rows(appInfos, "state"),
+  const selected = selectTargets({
+    versions: versions.data.map((row) => ({
+      id: row.id,
+      state: row.attributes.appVersionState,
+      createdDate: row.attributes.createdDate,
+    })),
+    appInfos: appInfos.data.map((row) => ({ id: row.id, state: row.attributes.state })),
   });
-  const owners = { appStoreVersionLocalizations: "appStoreVersions", appInfoLocalizations: "appInfos" };
-  for (const [resource, byWhere] of Object.entries(targets)) {
-    for (const target of Object.values(byWhere)) {
-      if (target === null) continue;
-      const page = await readApiPage(`/v1/${owners[resource]}/${target.id}/${resource}?filter[locale]=${LOCALE}`, key);
-      const row = page.data[0];
-      target.localization = row === undefined ? null : { id: row.id, attributes: row.attributes };
-    }
-  }
-  return targets;
+  const withLocalization = async (owner, resource, target) => {
+    if (target === null) return null;
+    const page = await readApiPage(`/v1/${owner}/${target.id}/${resource}?filter[locale]=${LOCALE}`, key);
+    const row = page.data[0];
+    return { ...target, localization: row === undefined ? null : { id: row.id, attributes: row.attributes } };
+  };
+  const version = selected.appStoreVersionLocalizations;
+  const appInfo = selected.appInfoLocalizations;
+  return {
+    appStoreVersionLocalizations: {
+      live: await withLocalization("appStoreVersions", "appStoreVersionLocalizations", version.live),
+      editable: await withLocalization("appStoreVersions", "appStoreVersionLocalizations", version.editable),
+    },
+    appInfoLocalizations: {
+      live: await withLocalization("appInfos", "appInfoLocalizations", appInfo.live),
+      editable: await withLocalization("appInfos", "appInfoLocalizations", appInfo.editable),
+    },
+  };
 };
+
+const APP_ID = "6816842705";
+const LOCALE = "ja";
 
 const sendListingWrite = async (write, key) => {
   const url = assertListingWrite(write);
@@ -188,34 +249,7 @@ const sendListingWrite = async (write, key) => {
   if (!response.ok) throw new ExpectedFailure(`${response.status} ${await response.text()}`);
 };
 
-const USAGE =
-  "使い方: scripts/app-store-connect-listing diff（正本と違う欄を出す。読むだけの鍵）\n" +
-  "       scripts/app-store-connect-listing apply --promotional-text（公開中の版のプロモーション用テキストだけを写す）\n" +
-  "       scripts/app-store-connect-listing apply --text（編集できる版と App 情報に文言を写す）";
-
-const main = async () => {
-  const [command, ...flags] = process.argv.slice(2);
-  const repoRoot = join(__dirname, "..");
-  if (command === "diff" && flags.length === 0) {
-    const listing = readListing(repoRoot);
-    const targets = await readTargets(loadKey("NU_TORI_ASC"));
-    console.log(JSON.stringify(diffListing(listing, targets), null, 2));
-    return;
-  }
-  const scope = { "--promotional-text": "promotional-text", "--text": "text" }[flags[0]];
-  if (command !== "apply" || scope === undefined || flags.length !== 1) throw new ExpectedFailure(USAGE);
-  assertOnMain(repoRoot);
-  const listing = readListing(repoRoot);
-  const key = loadKey("NU_TORI_ASC_LISTING");
-  const writes = planListingWrites(listing, await readTargets(key), scope);
-  for (const write of writes) {
-    await sendListingWrite(write, key);
-    console.log(`${write.method} ${write.path}: ${Object.keys(write.body.data.attributes).join(", ")}`);
-  }
-  if (writes.length === 0) console.log("違う欄は無い。何も送っていない");
-};
-
-module.exports = { assertListingWrite, selectTargets, diffListing, planListingWrites };
+module.exports = { assertListingWrite, selectTargets, diffListing, planPromotionalTextWrites, planTextWrites };
 
 // テストが require したときは、組む道だけを貸し、コマンドとしては動かない
 if (require.main === module) {

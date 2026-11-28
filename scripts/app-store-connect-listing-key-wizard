@@ -334,7 +334,7 @@ fi
 block=""
 note "Cursor の Cloud Agents でも写すなら、Secrets に同じ3つを置き、NU_TORI_ASC_LISTING_PRIVATE_KEY を Runtime Secret にする"
 step "エージェントに「#1165 の鍵を置いた。書けるか確かめて」と伝える"
-SKIPPED+=("エージェントに、新しい鍵で文言を写せるか（とスクリーンショットの口を試すこと）を頼む")
+SKIPPED+=("エージェントに、新しい鍵で文言を写せるかを確かめるよう頼む")
 pause "Enter で終わる"
 
 finish

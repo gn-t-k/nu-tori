@@ -97,13 +97,13 @@ App Store Connect の画面は英語で出るので、文書・Issue・開発者
 
 ## App Store Connect に掲載情報を写す
 
-`site/` の掲載情報（正本）を App Store Connect に写すのは `scripts/app-store-connect-listing` だけにする。送れる口は、版の言語の行（`appStoreVersionLocalizations`）と App 情報の言語の行（`appInfoLocalizations`）の PATCH の2つで、審査に出す・公開する・版を作るは送らない。調べた経緯は `docs/research/app-store-connect-listing-write.md`、決めたことは #1165。
+`site/` の掲載情報（正本）のうち文言の欄（下の `apply --text` の欄）は、`scripts/app-store-connect-listing` で App Store Connect に写す。送れる口は、版の言語の行（`appStoreVersionLocalizations`）と App 情報の言語の行（`appInfoLocalizations`）の PATCH の2つで、審査に出す・公開する・版を作るは送らない。調べた経緯は `docs/research/app-store-connect-listing-write.md`、決めたことは #1165。いつ写すかは `docs/agents/marketing.md` の「掲載情報の置き場と変える手順」に従い、この道を手順に組み込んで wizard を手の段（スクリーンショットと審査へのメモ）だけに縮めるのは、鍵で書き込みを確かめてから #1165 で行う。
 
 - `diff`: 正本と、公開中の版（`live`）・編集できる版（`editable`）の違う欄を JSON で出す。GET だけなので、上の「App Store Connect を読む」の読むだけの鍵で動く。`[]` なら違う欄は無い
 - `apply --promotional-text`: 公開中の版に、プロモーション用テキストだけを写す。版の外でいつでも変えられる
-- `apply --text`: 編集できる版（`PREPARE_FOR_SUBMISSION`・`REJECTED`・`METADATA_REJECTED`・`DEVELOPER_REJECTED`・`INVALID_BINARY`）と App 情報に、名前・サブタイトル・プライバシーポリシーの URL・プロモーション用テキスト・説明文・キーワード・サポートとマーケティングの URL を写す。審査中・公開待ちのあいだは止まる
-- `apply` は、作業ツリーが `origin/main` のままで、仮の文の欄が無いときだけ進み、違う欄だけを送る。日本語の行が無ければ止まる（行を作る口は持たない）
-- 鍵は、チームのキーで役割 Marketing（`NU_TORI_ASC_LISTING_KEY_ID`・`NU_TORI_ASC_LISTING_ISSUER_ID`・`NU_TORI_ASC_LISTING_PRIVATE_KEY`）。Marketing は版を審査に出せず、公開もできないが、版を作る・ビルドを含まない提出を審査に出す・App 内課金を作るなどはできるので、スクリプトを通さずに API を呼ばない。置き場は読むだけの鍵と同じで、Mac は `.p8` を `~/.appstoreconnect/private_keys/` に置く
+- `apply --text`: 編集できる版と App 情報（どちらも、編集できる状態の一覧はスクリプト）に、名前・サブタイトル・プライバシーポリシーの URL・プロモーション用テキスト・説明文・キーワード・サポートとマーケティングの URL を写す。審査中・公開待ちのあいだは止まる
+- `diff` と `apply` は、仮の文の欄が残っていると止まる。`apply` はさらに、作業ツリーが `origin/main` のままのときだけ進み、違う欄だけを送り、送ったあとに読み返して違う欄が残っていないかを見る。日本語の行が無ければ止まる（行を作る口は持たない）
+- 鍵は、チームのキーで役割 Marketing（`NU_TORI_ASC_LISTING_KEY_ID`・`NU_TORI_ASC_LISTING_ISSUER_ID`・`NU_TORI_ASC_LISTING_PRIVATE_KEY`）。Marketing は版を審査に出せず、公開もできないが、版を作る・ビルドを含まない提出を審査に出す・App 内課金を作るなどはできるので、スクリプトを通さずに API を呼ばない。置き場は、Mac は `.p8` を `~/.appstoreconnect/private_keys/` に置いてシェルの設定に Key ID と Issuer ID、Claude Code on the web は環境 `nu-tori`、Cursor の Cloud Agents は Secrets（`NU_TORI_ASC_LISTING_PRIVATE_KEY` は Runtime Secret）。GitHub には置かない
 - 鍵の無い場所で `apply` を呼ぶと `Not authenticated` で止まる。そのときは開発者に、Mac で `scripts/app-store-connect-listing-key-wizard` を回すよう頼む
 
 ## Cloudflare を読む

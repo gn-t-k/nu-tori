@@ -9,7 +9,7 @@ import { canonicalPathOf, type SitePage } from "./site-page";
 import { siteOrigin } from "./site-origin";
 import { sitePages } from "./site-pages";
 
-// App Store Connect に開発者が wizard で入れる掲載情報の正本（仕様 #853「掲載情報のモジュール」）。
+// App Store Connect に入れる掲載情報の正本（仕様 #853「掲載情報のモジュール」。入れ方は docs/agents/marketing.md「掲載情報の置き場と変える手順」）。
 // アプリの ID と提供者のトークン（app-store-listing.ts）と違い、ページには出さない。テストと合成のコマンドと wizard と scripts/app-store-connect-listing が読む（site/AGENTS.md「掲載情報を直す」）
 // サブタイトル・プロモーション用テキスト・説明文の線は #816 の解決コメントが正本で、#862 で本番の文にした（スクリーンショットの見出しは app-store-screenshots.ts）
 

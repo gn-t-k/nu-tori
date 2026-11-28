@@ -3,7 +3,13 @@
 
 const assert = require("node:assert/strict");
 const { describe, it, before } = require("node:test");
-const { assertListingWrite, selectTargets, planListingWrites } = require("./app-store-connect-listing");
+const {
+  assertListingWrite,
+  selectTargets,
+  diffListing,
+  planPromotionalTextWrites,
+  planTextWrites,
+} = require("./app-store-connect-listing");
 const { ExpectedFailure } = require("./expected-failure.js");
 
 const listing = {
@@ -209,8 +215,64 @@ describe("写す相手を選ぶ", () => {
       });
     });
 
-    it("編集できる相手を選ばないこと", () => {
+    it("編集できる版を選ばないこと", () => {
       assert.equal(targets.appStoreVersionLocalizations.editable, null);
+    });
+
+    it("編集できる App 情報を選ばないこと", () => {
+      assert.equal(targets.appInfoLocalizations.editable, null);
+    });
+  });
+});
+
+describe("正本と違う欄を挙げる", () => {
+  describe("公開中の版に日本語の行が無いとき", () => {
+    let rows;
+    before(() => {
+      rows = diffListing(listing, {
+        appStoreVersionLocalizations: { live: target("v1", "READY_FOR_DISTRIBUTION", null), editable: null },
+        appInfoLocalizations: { live: null, editable: null },
+      });
+    });
+
+    it("版の欄を全部、今の値を null として挙げること", () => {
+      assert.deepEqual(
+        rows.map(({ field, where, current }) => ({ field, where, current })),
+        ["promotionalText", "description", "keywords", "supportUrl", "marketingUrl"].map((field) => ({
+          field,
+          where: "live",
+          current: null,
+        })),
+      );
+    });
+  });
+
+  describe("編集できる版のキーワードだけが違うとき", () => {
+    let rows;
+    before(() => {
+      rows = diffListing(listing, {
+        appStoreVersionLocalizations: {
+          live: null,
+          editable: target("v2", "PREPARE_FOR_SUBMISSION", {
+            id: "vl2",
+            attributes: { ...sameVersionAttributes(), keywords: "a" },
+          }),
+        },
+        appInfoLocalizations: { live: null, editable: null },
+      });
+    });
+
+    it("その欄だけを、相手の状態と今の値と正本の値とともに挙げること", () => {
+      assert.deepEqual(rows, [
+        {
+          field: "keywords",
+          where: "editable",
+          state: "PREPARE_FOR_SUBMISSION",
+          resource: "appStoreVersionLocalizations",
+          current: "a",
+          desired: "a,b",
+        },
+      ]);
     });
   });
 });
@@ -220,7 +282,7 @@ describe("送る PATCH を組む", () => {
     describe("編集できる版の説明文と、App 情報のサブタイトルが違うとき", () => {
       let writes;
       before(() => {
-        writes = planListingWrites(
+        writes = planTextWrites(
           listing,
           {
             appStoreVersionLocalizations: {
@@ -238,7 +300,6 @@ describe("送る PATCH を組む", () => {
               }),
             },
           },
-          "text",
         );
       });
 
@@ -263,7 +324,7 @@ describe("送る PATCH を組む", () => {
     describe("公開中の版だけが正本と違うとき", () => {
       let writes;
       before(() => {
-        writes = planListingWrites(
+        writes = planTextWrites(
           listing,
           {
             appStoreVersionLocalizations: {
@@ -278,7 +339,6 @@ describe("送る PATCH を組む", () => {
               editable: target("i2", "PREPARE_FOR_SUBMISSION", { id: "il2", attributes: sameAppInfoAttributes() }),
             },
           },
-          "text",
         );
       });
 
@@ -303,7 +363,7 @@ describe("送る PATCH を組む", () => {
       });
 
       it("止まること", () => {
-        assert.throws(() => planListingWrites(listing, targets, "text"), ExpectedFailure);
+        assert.throws(() => planTextWrites(listing, targets), ExpectedFailure);
       });
     });
 
@@ -323,7 +383,7 @@ describe("送る PATCH を組む", () => {
       });
 
       it("止まること", () => {
-        assert.throws(() => planListingWrites(listing, targets, "text"), ExpectedFailure);
+        assert.throws(() => planTextWrites(listing, targets), ExpectedFailure);
       });
     });
   });
@@ -332,7 +392,7 @@ describe("送る PATCH を組む", () => {
     describe("公開中の版のプロモーション用テキストと説明文が違うとき", () => {
       let writes;
       before(() => {
-        writes = planListingWrites(
+        writes = planPromotionalTextWrites(
           listing,
           {
             appStoreVersionLocalizations: {
@@ -344,7 +404,6 @@ describe("送る PATCH を組む", () => {
             },
             appInfoLocalizations: { live: null, editable: null },
           },
-          "promotional-text",
         );
       });
 
@@ -378,7 +437,7 @@ describe("送る PATCH を組む", () => {
       });
 
       it("止まること", () => {
-        assert.throws(() => planListingWrites(listing, targets, "promotional-text"), ExpectedFailure);
+        assert.throws(() => planPromotionalTextWrites(listing, targets), ExpectedFailure);
       });
     });
   });
