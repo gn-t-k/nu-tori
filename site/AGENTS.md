@@ -44,13 +44,13 @@
 
 ## 掲載情報を直す
 
-掲載情報（欄は `GLOSSARY.md`）のうちスクリーンショットのほかの欄と、あわせて App Store Connect に入れる審査へのメモ・URL・著作権の欄の形・カテゴリは `src/app-store-connect-listing.ts` の1か所に、スクリーンショット5枚の見出しと載せる生の画面は `src/app-store-screenshots.ts` に置く。どちらもページには出さず、テストと合成のコマンドと wizard と `scripts/app-store-connect-listing` が読む。アプリの ID と提供者のトークン（`src/app-store-listing.ts`）はバッジが使う別のもの。変える順は `docs/agents/marketing.md` の「掲載情報の置き場と変える手順」。
+掲載情報（欄は `GLOSSARY.md`）のうちスクリーンショットのほかの欄と、あわせて App Store Connect に入れる審査へのメモ・URL・著作権の欄の形・カテゴリは `src/app-store-connect-listing.ts` の1か所に、スクリーンショット5枚の見出しと載せる生の画面は `src/app-store-screenshots.ts` に置く。どちらもページには出さず、テストと合成のコマンドと `scripts/app-store-connect-listing` が読む。アプリの ID と提供者のトークン（`src/app-store-listing.ts`）はバッジが使う別のもの。変える順は `docs/agents/marketing.md` の「掲載情報の置き場と変える手順」。
 
-- 文言の欄（サブタイトル、プロモーション用テキスト、説明文、見出し）は `ListingCopy`（`src/listing-copy.ts`）で書き、仮の文は `status: "draft"`、決めた文は `"final"` にする。仮の文が残るあいだ、wizard は App Store Connect に入れる段を始めない（写すスクリプトの止まり方は `docs/agents/tooling.md` の「App Store Connect に掲載情報を写す」）
+- 文言の欄（サブタイトル、プロモーション用テキスト、説明文、見出し）は `ListingCopy`（`src/listing-copy.ts`）で書き、仮の文は `status: "draft"`、決めた文は `"final"` にする。仮の文が残るあいだは App Store Connect に写さない（写すスクリプトの止まり方は `docs/agents/tooling.md` の「App Store Connect に掲載情報を写す」）
 - 説明文の URL は、ページの一覧から作る（`publicPageUrl`）。URL を手で書かない
 - 欄を足したら、`AppStoreConnectListing` の型に足し、上限や決まりがあれば `src/listing-rule-violations.ts` に1つ足して、外れたときに挙がるテストを `src/listing-rule-violations.test.ts` に足す。文言の欄なら `draftListingFields` にも足す
 - スクリーンショットの見出しは `src/app-store-screenshots.ts` に書く。色を変える要の語は、見出しの文に印を入れず `emphasis` の欄に、見出しの文にそのまま含まれる一続きの文字で書く（含まれなければ `listingRuleViolations` が挙げる）。合成のコマンドが Node のまま読むので、このファイルはほかのモジュールを import しない（`import type` はよい）。生の画面を足したら、`RawScreenName` にも足す
-- wizard（`scripts/app-store-connect-listing-wizard`）と、App Store Connect に写す `scripts/app-store-connect-listing` は `node src/app-store-connect-listing-command.ts drafts`（仮の文の欄を挙げ、残っていれば 1 で終わる）と `json`（掲載情報の JSON）で読む。ページの `.tsx` を読むので、Vite の `runnerImport` で読み込む
+- App Store Connect に写す `scripts/app-store-connect-listing` は `node src/app-store-connect-listing-command.ts drafts`（仮の文の欄を挙げ、残っていれば 1 で終わる）と `json`（掲載情報の JSON）で読む。ページの `.tsx` を読むので、Vite の `runnerImport` で読み込む
 
 ## 合成する
 

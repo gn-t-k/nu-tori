@@ -1,14 +1,16 @@
-// scripts/app-store-connect-listing の、送ってよい口の絞りと、正本と違う欄だけを送る組み方を確かめる
+// scripts/app-store-connect-listing の、送ってよい口の絞りと、正本と違うものだけを送る組み方を確かめる
 "use strict";
 
 const assert = require("node:assert/strict");
 const { describe, it, before } = require("node:test");
 const {
   assertListingWrite,
+  assertUploadUrl,
   selectTargets,
   diffListing,
   planPromotionalTextWrites,
   planTextWrites,
+  planScreenshotChanges,
 } = require("./app-store-connect-listing");
 const { ExpectedFailure } = require("./expected-failure.js");
 
@@ -18,6 +20,7 @@ const listing = {
   promotionalText: { status: "final", text: "promotional" },
   description: { status: "final", text: "description" },
   keywords: "a,b",
+  reviewNotes: "notes",
   urls: {
     support: "https://nu-tori.app/support",
     marketing: "https://nu-tori.app",
@@ -26,7 +29,7 @@ const listing = {
   },
 };
 
-// 正本と同じ値を持つ日本語の行
+// 正本と同じ値を持つ行
 const sameVersionAttributes = () => ({
   promotionalText: "promotional",
   description: "description",
@@ -40,8 +43,28 @@ const sameAppInfoAttributes = () => ({
   subtitle: "subtitle",
   privacyPolicyUrl: "https://nu-tori.app/privacy",
 });
+const sameReviewDetailAttributes = () => ({ notes: "notes", demoAccountRequired: false });
 
-const target = (id, state, localization) => ({ id, state, localization });
+// 版の相手。言語の行と審査の詳細の行の属性を渡す（null なら行が無い）
+const versionTarget = (id, state, { localization, reviewDetail }) => ({
+  id,
+  state,
+  rows: {
+    appStoreVersionLocalizations: localization === null ? null : { id: `${id}-l`, attributes: localization },
+    appStoreReviewDetails: reviewDetail === null ? null : { id: `${id}-r`, attributes: reviewDetail },
+  },
+  screenshots: [],
+});
+const appInfoTarget = (id, state, attributes) => ({
+  id,
+  state,
+  rows: { appInfoLocalizations: attributes === null ? null : { id: `${id}-l`, attributes } },
+});
+const sameVersion = (id, state) =>
+  versionTarget(id, state, { localization: sameVersionAttributes(), reviewDetail: sameReviewDetailAttributes() });
+
+const screenshot = (name) => ({ name, referenceName: `nu-tori-${name}-hash` });
+const placement = (id, name) => ({ id, referenceName: `nu-tori-${name}-hash` });
 
 describe("送ってよい口", () => {
   describe("通す口", () => {
@@ -60,6 +83,50 @@ describe("送ってよい口", () => {
       let write;
       before(() => {
         write = { method: "PATCH", path: "/v1/appInfoLocalizations/abc-123" };
+      });
+
+      it("通すこと", () => {
+        assert.doesNotThrow(() => assertListingWrite(write));
+      });
+    });
+
+    describe("審査の詳細の PATCH のとき", () => {
+      let write;
+      before(() => {
+        write = { method: "PATCH", path: "/v1/appStoreReviewDetails/abc-123" };
+      });
+
+      it("通すこと", () => {
+        assert.doesNotThrow(() => assertListingWrite(write));
+      });
+    });
+
+    describe("画像の予約のとき", () => {
+      let write;
+      before(() => {
+        write = { method: "POST", path: "/v1/appAssetLibraryImages" };
+      });
+
+      it("通すこと", () => {
+        assert.doesNotThrow(() => assertListingWrite(write));
+      });
+    });
+
+    describe("置き場を外すとき", () => {
+      let write;
+      before(() => {
+        write = { method: "DELETE", path: "/v1/appAssetLibraryPlacements/abc-123" };
+      });
+
+      it("通すこと", () => {
+        assert.doesNotThrow(() => assertListingWrite(write));
+      });
+    });
+
+    describe("置き場を並べるとき", () => {
+      let write;
+      before(() => {
+        write = { method: "POST", path: "/v1/appAssetLibraryPlacementOrderingRequests" };
       });
 
       it("通すこと", () => {
@@ -124,6 +191,17 @@ describe("送ってよい口", () => {
       });
     });
 
+    describe("ライブラリの画像を消すとき", () => {
+      let write;
+      before(() => {
+        write = { method: "DELETE", path: "/v1/appAssetLibraryImages/abc-123" };
+      });
+
+      it("断ること", () => {
+        assert.throws(() => assertListingWrite(write), ExpectedFailure);
+      });
+    });
+
     describe("言語の行の ID のあとにパスが続くとき", () => {
       let write;
       before(() => {
@@ -155,6 +233,41 @@ describe("送ってよい口", () => {
       it("断ること", () => {
         assert.throws(() => assertListingWrite(write), ExpectedFailure);
       });
+    });
+  });
+});
+
+describe("画像の上げ先", () => {
+  describe("Apple の上げ先のとき", () => {
+    let url;
+    before(() => {
+      url = "https://store-030.blobstore.apple.com/upload/abc?Expires=1";
+    });
+
+    it("通すこと", () => {
+      assert.doesNotThrow(() => assertUploadUrl(url));
+    });
+  });
+
+  describe("Apple の外のホストのとき", () => {
+    let url;
+    before(() => {
+      url = "https://apple.com.example.com/upload";
+    });
+
+    it("断ること", () => {
+      assert.throws(() => assertUploadUrl(url), ExpectedFailure);
+    });
+  });
+
+  describe("https でないとき", () => {
+    let url;
+    before(() => {
+      url = "http://store-030.blobstore.apple.com/upload";
+    });
+
+    it("断ること", () => {
+      assert.throws(() => assertUploadUrl(url), ExpectedFailure);
     });
   });
 });
@@ -226,11 +339,14 @@ describe("写す相手を選ぶ", () => {
 });
 
 describe("正本と違う欄を挙げる", () => {
-  describe("公開中の版に日本語の行が無いとき", () => {
+  describe("公開中の版に日本語の行と審査の詳細が無いとき", () => {
     let rows;
     before(() => {
       rows = diffListing(listing, {
-        appStoreVersionLocalizations: { live: target("v1", "READY_FOR_DISTRIBUTION", null), editable: null },
+        appStoreVersionLocalizations: {
+          live: versionTarget("v1", "READY_FOR_DISTRIBUTION", { localization: null, reviewDetail: null }),
+          editable: null,
+        },
         appInfoLocalizations: { live: null, editable: null },
       });
     });
@@ -238,7 +354,7 @@ describe("正本と違う欄を挙げる", () => {
     it("版の欄を全部、今の値を null として挙げること", () => {
       assert.deepEqual(
         rows.map(({ field, where, current }) => ({ field, where, current })),
-        ["promotionalText", "description", "keywords", "supportUrl", "marketingUrl"].map((field) => ({
+        ["promotionalText", "description", "keywords", "supportUrl", "marketingUrl", "notes"].map((field) => ({
           field,
           where: "live",
           current: null,
@@ -253,9 +369,9 @@ describe("正本と違う欄を挙げる", () => {
       rows = diffListing(listing, {
         appStoreVersionLocalizations: {
           live: null,
-          editable: target("v2", "PREPARE_FOR_SUBMISSION", {
-            id: "vl2",
-            attributes: { ...sameVersionAttributes(), keywords: "a" },
+          editable: versionTarget("v2", "PREPARE_FOR_SUBMISSION", {
+            localization: { ...sameVersionAttributes(), keywords: "a" },
+            reviewDetail: sameReviewDetailAttributes(),
           }),
         },
         appInfoLocalizations: { live: null, editable: null },
@@ -269,6 +385,7 @@ describe("正本と違う欄を挙げる", () => {
           where: "editable",
           state: "PREPARE_FOR_SUBMISSION",
           resource: "appStoreVersionLocalizations",
+          owner: "appStoreVersionLocalizations",
           current: "a",
           desired: "a,b",
         },
@@ -279,43 +396,42 @@ describe("正本と違う欄を挙げる", () => {
 
 describe("送る PATCH を組む", () => {
   describe("文言を写すとき", () => {
-    describe("編集できる版の説明文と、App 情報のサブタイトルが違うとき", () => {
+    describe("編集できる版の説明文と審査へのメモ、App 情報のサブタイトルが違うとき", () => {
       let writes;
       before(() => {
-        writes = planTextWrites(
-          listing,
-          {
-            appStoreVersionLocalizations: {
-              live: null,
-              editable: target("v2", "PREPARE_FOR_SUBMISSION", {
-                id: "vl2",
-                attributes: { ...sameVersionAttributes(), description: "old" },
-              }),
-            },
-            appInfoLocalizations: {
-              live: null,
-              editable: target("i2", "PREPARE_FOR_SUBMISSION", {
-                id: "il2",
-                attributes: { ...sameAppInfoAttributes(), subtitle: "old" },
-              }),
-            },
+        writes = planTextWrites(listing, {
+          appStoreVersionLocalizations: {
+            live: null,
+            editable: versionTarget("v2", "PREPARE_FOR_SUBMISSION", {
+              localization: { ...sameVersionAttributes(), description: "old" },
+              reviewDetail: { ...sameReviewDetailAttributes(), notes: "old" },
+            }),
           },
-        );
+          appInfoLocalizations: {
+            live: null,
+            editable: appInfoTarget("i2", "PREPARE_FOR_SUBMISSION", { ...sameAppInfoAttributes(), subtitle: "old" }),
+          },
+        });
       });
 
-      it("違う欄だけを、言語の行ごとに1つの PATCH にすること", () => {
+      it("違う欄だけを、書く行ごとに1つの PATCH にすること", () => {
         assert.deepEqual(writes, [
           {
             method: "PATCH",
-            path: "/v1/appInfoLocalizations/il2",
-            body: { data: { type: "appInfoLocalizations", id: "il2", attributes: { subtitle: "subtitle" } } },
+            path: "/v1/appInfoLocalizations/i2-l",
+            body: { data: { type: "appInfoLocalizations", id: "i2-l", attributes: { subtitle: "subtitle" } } },
           },
           {
             method: "PATCH",
-            path: "/v1/appStoreVersionLocalizations/vl2",
+            path: "/v1/appStoreVersionLocalizations/v2-l",
             body: {
-              data: { type: "appStoreVersionLocalizations", id: "vl2", attributes: { description: "description" } },
+              data: { type: "appStoreVersionLocalizations", id: "v2-l", attributes: { description: "description" } },
             },
+          },
+          {
+            method: "PATCH",
+            path: "/v1/appStoreReviewDetails/v2-r",
+            body: { data: { type: "appStoreReviewDetails", id: "v2-r", attributes: { notes: "notes" } } },
           },
         ]);
       });
@@ -324,22 +440,19 @@ describe("送る PATCH を組む", () => {
     describe("公開中の版だけが正本と違うとき", () => {
       let writes;
       before(() => {
-        writes = planTextWrites(
-          listing,
-          {
-            appStoreVersionLocalizations: {
-              live: target("v1", "READY_FOR_DISTRIBUTION", {
-                id: "vl1",
-                attributes: { ...sameVersionAttributes(), description: "old" },
-              }),
-              editable: target("v2", "PREPARE_FOR_SUBMISSION", { id: "vl2", attributes: sameVersionAttributes() }),
-            },
-            appInfoLocalizations: {
-              live: null,
-              editable: target("i2", "PREPARE_FOR_SUBMISSION", { id: "il2", attributes: sameAppInfoAttributes() }),
-            },
+        writes = planTextWrites(listing, {
+          appStoreVersionLocalizations: {
+            live: versionTarget("v1", "READY_FOR_DISTRIBUTION", {
+              localization: { ...sameVersionAttributes(), description: "old" },
+              reviewDetail: { ...sameReviewDetailAttributes(), notes: "old" },
+            }),
+            editable: sameVersion("v2", "PREPARE_FOR_SUBMISSION"),
           },
-        );
+          appInfoLocalizations: {
+            live: null,
+            editable: appInfoTarget("i2", "PREPARE_FOR_SUBMISSION", sameAppInfoAttributes()),
+          },
+        });
       });
 
       it("何も送らないこと", () => {
@@ -351,13 +464,10 @@ describe("送る PATCH を組む", () => {
       let targets;
       before(() => {
         targets = {
-          appStoreVersionLocalizations: {
-            live: target("v1", "READY_FOR_DISTRIBUTION", { id: "vl1", attributes: sameVersionAttributes() }),
-            editable: null,
-          },
+          appStoreVersionLocalizations: { live: sameVersion("v1", "READY_FOR_DISTRIBUTION"), editable: null },
           appInfoLocalizations: {
             live: null,
-            editable: target("i2", "PREPARE_FOR_SUBMISSION", { id: "il2", attributes: sameAppInfoAttributes() }),
+            editable: appInfoTarget("i2", "PREPARE_FOR_SUBMISSION", sameAppInfoAttributes()),
           },
         };
       });
@@ -373,11 +483,14 @@ describe("送る PATCH を組む", () => {
         targets = {
           appStoreVersionLocalizations: {
             live: null,
-            editable: target("v2", "PREPARE_FOR_SUBMISSION", null),
+            editable: versionTarget("v2", "PREPARE_FOR_SUBMISSION", {
+              localization: null,
+              reviewDetail: sameReviewDetailAttributes(),
+            }),
           },
           appInfoLocalizations: {
             live: null,
-            editable: target("i2", "PREPARE_FOR_SUBMISSION", { id: "il2", attributes: sameAppInfoAttributes() }),
+            editable: appInfoTarget("i2", "PREPARE_FOR_SUBMISSION", sameAppInfoAttributes()),
           },
         };
       });
@@ -392,30 +505,27 @@ describe("送る PATCH を組む", () => {
     describe("公開中の版のプロモーション用テキストと説明文が違うとき", () => {
       let writes;
       before(() => {
-        writes = planPromotionalTextWrites(
-          listing,
-          {
-            appStoreVersionLocalizations: {
-              live: target("v1", "READY_FOR_DISTRIBUTION", {
-                id: "vl1",
-                attributes: { ...sameVersionAttributes(), promotionalText: "old", description: "old" },
-              }),
-              editable: null,
-            },
-            appInfoLocalizations: { live: null, editable: null },
+        writes = planPromotionalTextWrites(listing, {
+          appStoreVersionLocalizations: {
+            live: versionTarget("v1", "READY_FOR_DISTRIBUTION", {
+              localization: { ...sameVersionAttributes(), promotionalText: "old", description: "old" },
+              reviewDetail: { ...sameReviewDetailAttributes(), notes: "old" },
+            }),
+            editable: null,
           },
-        );
+          appInfoLocalizations: { live: null, editable: null },
+        });
       });
 
       it("公開中の版に、プロモーション用テキストだけを送ること", () => {
         assert.deepEqual(writes, [
           {
             method: "PATCH",
-            path: "/v1/appStoreVersionLocalizations/vl1",
+            path: "/v1/appStoreVersionLocalizations/v1-l",
             body: {
               data: {
                 type: "appStoreVersionLocalizations",
-                id: "vl1",
+                id: "v1-l",
                 attributes: { promotionalText: "promotional" },
               },
             },
@@ -428,10 +538,7 @@ describe("送る PATCH を組む", () => {
       let targets;
       before(() => {
         targets = {
-          appStoreVersionLocalizations: {
-            live: null,
-            editable: target("v2", "PREPARE_FOR_SUBMISSION", { id: "vl2", attributes: sameVersionAttributes() }),
-          },
+          appStoreVersionLocalizations: { live: null, editable: sameVersion("v2", "PREPARE_FOR_SUBMISSION") },
           appInfoLocalizations: { live: null, editable: null },
         };
       });
@@ -439,6 +546,69 @@ describe("送る PATCH を組む", () => {
       it("止まること", () => {
         assert.throws(() => planPromotionalTextWrites(listing, targets), ExpectedFailure);
       });
+    });
+  });
+});
+
+describe("スクリーンショットの足し外しを決める", () => {
+  describe("正本と同じ画像が同じ順に置いてあるとき", () => {
+    let changes;
+    before(() => {
+      changes = planScreenshotChanges(
+        [screenshot("01"), screenshot("02")],
+        [placement("p1", "01"), placement("p2", "02")],
+      );
+    });
+
+    it("何もしないこと", () => {
+      assert.equal(changes, null);
+    });
+  });
+
+  describe("同じ画像が違う順に置いてあるとき", () => {
+    let changes;
+    before(() => {
+      changes = planScreenshotChanges(
+        [screenshot("01"), screenshot("02")],
+        [placement("p2", "02"), placement("p1", "01")],
+      );
+    });
+
+    it("足し外しをせず、並べ直すだけにすること", () => {
+      assert.deepEqual(changes, {
+        create: [],
+        remove: [],
+        orderedReferenceNames: ["nu-tori-01-hash", "nu-tori-02-hash"],
+      });
+    });
+  });
+
+  describe("1枚の中身が変わり、正本に無い画像が置いてあるとき", () => {
+    let changes;
+    before(() => {
+      changes = planScreenshotChanges(
+        [screenshot("01"), { name: "02", referenceName: "nu-tori-02-new" }],
+        [placement("p1", "01"), placement("p2", "02"), { id: "p9", referenceName: "05.png (13)" }],
+      );
+    });
+
+    it("変わった画像を足し、正本に無いものを外すこと", () => {
+      assert.deepEqual(changes, {
+        create: [{ name: "02", referenceName: "nu-tori-02-new" }],
+        remove: ["p2", "p9"],
+        orderedReferenceNames: ["nu-tori-01-hash", "nu-tori-02-new"],
+      });
+    });
+  });
+
+  describe("同じ画像が2回置いてあるとき", () => {
+    let changes;
+    before(() => {
+      changes = planScreenshotChanges([screenshot("01")], [placement("p1", "01"), placement("p2", "01")]);
+    });
+
+    it("後ろのほうを外すこと", () => {
+      assert.deepEqual(changes.remove, ["p2"]);
     });
   });
 });
