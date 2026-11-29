@@ -89,18 +89,58 @@ extension TimelineViewportTests {
             }
 
             @Test("一番下へ動かし直すこと")
-            mutating func scrollsToEnd() {
+            func scrollsToEnd() {
                 #expect(viewport.visibleHeightChanged() == [.scroll(to: .end, animated: false)])
             }
         }
 
         @Suite("遡っているときに、見える高さが変わったとき（#1143）")
         struct VisibleHeightChangingWhileScrolledAway {
-            var viewport = TimelineViewportTests.scrolledAway()
+            let viewport = TimelineViewportTests.scrolledAway()
 
             @Test("読んでいる所から動かさないこと")
-            mutating func doesNotScroll() {
+            func doesNotScroll() {
                 #expect(viewport.visibleHeightChanged() == [])
+            }
+        }
+
+        @Suite("選んだ所へ着くあいだに、見える高さが変わったとき（#1143）")
+        struct VisibleHeightChangingWhileLanding {
+            @Test("知らせのカードへ動いているあいだは、一番下へ引き戻さないこと")
+            func doesNotScrollWhileLandingOnItem() {
+                var viewport = TimelineViewportTests.opened()
+                viewport.landingRequested(.item("notice-1"), in: [])
+                _ = viewport.scrollPhaseChanged(from: .idle, to: .animating, in: [])
+
+                #expect(viewport.visibleHeightChanged() == [])
+            }
+
+            @Test("日のまとめで選んだ日へ動かしたあと、止まったと届く前も、一番下へ引き戻さないこと")
+            func doesNotScrollAfterDayChosen() throws {
+                let days = try ListedDays.days(recordCounts: [1, 0])
+                var viewport = TimelineViewportTests.opened()
+                viewport.dayChosen(TimelineViewportTests.yesterday, in: days)
+
+                #expect(viewport.visibleHeightChanged() == [])
+            }
+
+            @Test("着いて止まった所が一番下なら、また一番下に保つこと")
+            func scrollsAgainAfterLandingAtEnd() {
+                var viewport = TimelineViewportTests.opened()
+                viewport.landingRequested(.item("notice-1"), in: [])
+                _ = viewport.scrollPhaseChanged(from: .idle, to: .animating, in: [])
+                _ = viewport.scrollPhaseChanged(from: .animating, to: .idle, in: [])
+
+                #expect(viewport.visibleHeightChanged() == [.scroll(to: .end, animated: false)])
+            }
+
+            @Test("着く途中で項目を足して一番下へ連れていったら、また一番下に保つこと")
+            func scrollsAgainAfterReturningToEnd() {
+                var viewport = TimelineViewportTests.opened()
+                viewport.landingRequested(.item("notice-1"), in: [])
+                viewport.landingRequested(.end, in: [])
+
+                #expect(viewport.visibleHeightChanged() == [.scroll(to: .end, animated: false)])
             }
         }
     }

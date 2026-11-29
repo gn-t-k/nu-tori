@@ -69,6 +69,7 @@ public struct TimelineViewport: Equatable, Sendable {
             return [.dismissKeyboard]
         case .idle:
             followsEnd = endPosition.isAtEnd
+            landingOnChosenPlace = false
             // 下端ちょうどにいないと、中身が伸びても追えないので、使う人が入力欄の下に隠れた所で止めたら下端へ動かす（#469）。
             // アプリが動かして止まったとき（知らせのカードへ着いた、ここで下端へ動かした）は、着いた所に置く
             let releasedByUser = oldPhase == .interacting || oldPhase == .decelerating
@@ -96,10 +97,11 @@ public struct TimelineViewport: Equatable, Sendable {
         startPosition = position
     }
 
-    /// 見える高さが変わった（入力欄の行やキーボードが出入りした）。追っているあいだは、一番下へ動かし直す。
+    /// 見える高さが変わった（入力欄の行やキーボードが出入りした）。
     /// 画面の下端に合わせる位置（`followsSizeChanges`）は、高さが動きながら変わると保たれず、下端が入力欄の下に隠れたまま残る（#1143）
+    /// 選んだ所へ着くあいだは、着く前の追う状態が残っていても動かさない
     public func visibleHeightChanged() -> [Instruction] {
-        followsEnd ? [.scroll(to: .end, animated: false)] : []
+        followsEnd && !landingOnChosenPlace ? [.scroll(to: .end, animated: false)] : []
     }
 
     public mutating func growingReplyChanged(isGrowing: Bool) {
@@ -144,6 +146,7 @@ public struct TimelineViewport: Equatable, Sendable {
             return
         }
         list(landing, in: days)
+        landingOnChosenPlace = true
         waitingInstructions.append(.scroll(to: .day(landing), animated: false))
     }
 
@@ -154,9 +157,11 @@ public struct TimelineViewport: Equatable, Sendable {
             if let day = days.first(where: { $0.items.contains { $0.id == itemId } }) {
                 list(day.day, in: days)
             }
+            landingOnChosenPlace = true
             waitingInstructions.append(.scroll(to: .item(itemId), animated: true))
         case .end:
             landingDay = nil
+            landingOnChosenPlace = false
             waitingInstructions.append(.scroll(to: .end, animated: false))
         }
     }
@@ -176,6 +181,7 @@ public struct TimelineViewport: Equatable, Sendable {
         -> [Instruction]
     {
         let reveal = Instruction.scroll(to: .goalSetupNoticeBottom(itemId), animated: true)
+        landingOnChosenPlace = true
         guard let day = days.first(where: { $0.items.contains { $0.id == itemId } }),
             !listedDays(of: days).contains(where: { $0.day == day.day })
         else { return [reveal] }
@@ -260,6 +266,7 @@ public struct TimelineViewport: Equatable, Sendable {
     private mutating func returnToEnd() {
         followsEnd = true
         landingDay = nil
+        landingOnChosenPlace = false
         // 足した項目は、並んでからでないと着けない
         waitingInstructions.append(.scroll(to: .end, animated: false))
     }
@@ -273,6 +280,8 @@ public struct TimelineViewport: Equatable, Sendable {
     private var oldestListedDay: CalendarDay?
     /// 一番下から着く先の日。一番下が画面の外に出るか、指で触れるか、一番下へ連れていくまで持つ
     private var landingDay: CalendarDay?
+    /// 選んだ所（日・知らせのカード・目標の設定のカード）へ着くと決めてから、止まるか一番下へ連れていくまで
+    private var landingOnChosenPlace = false
     private var startPosition = StartPosition.belowStart
     /// 追うか。立てる場面と下ろす場面は、型のコメントの「追う」と「戻す」
     private var followsEnd = true
