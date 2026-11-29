@@ -72,11 +72,11 @@ const planTextWrites = (listing, targets) => {
   );
 };
 
-const assertEditable = (targets, resources) => {
+const assertEditable = (targets, owners) => {
   const labels = { appStoreVersions: "版", appInfos: "App 情報" };
-  for (const resource of resources) {
-    if (targets[resource].editable === null) {
-      throw new ExpectedFailure(`編集できる${labels[resource]}が無い。新しい版を作ってから写す（審査中・公開待ちのあいだは写せない）`);
+  for (const owner of owners) {
+    if (targets[owner].editable === null) {
+      throw new ExpectedFailure(`編集できる${labels[owner]}が無い。新しい版を作ってから写す（審査中・公開待ちのあいだは写せない）`);
     }
   }
 };
