@@ -77,5 +77,31 @@ extension TimelineViewportTests {
                 #expect(viewport.followsSizeChanges)
             }
         }
+
+        @Suite("一番下を追っているときに、入力欄のプリセットの行が動きながら出て、見える高さが縮んだとき（#1143）")
+        struct VisibleHeightShrinkingWhileFollowing {
+            var viewport: TimelineViewport
+
+            init() {
+                viewport = TimelineViewportTests.opened()
+                // 縮んだぶん、下端が入力欄の下に隠れた
+                viewport.endPositionChanged(to: .underComposer)
+            }
+
+            @Test("一番下へ動かし直すこと")
+            mutating func scrollsToEnd() {
+                #expect(viewport.visibleHeightChanged() == [.scroll(to: .end, animated: false)])
+            }
+        }
+
+        @Suite("遡っているときに、見える高さが変わったとき（#1143）")
+        struct VisibleHeightChangingWhileScrolledAway {
+            var viewport = TimelineViewportTests.scrolledAway()
+
+            @Test("読んでいる所から動かさないこと")
+            mutating func doesNotScroll() {
+                #expect(viewport.visibleHeightChanged() == [])
+            }
+        }
     }
 }
