@@ -290,11 +290,11 @@ describe("写す相手を選ぶ", () => {
 
     it("公開中のものと編集できるものを分けて選ぶこと", () => {
       assert.deepEqual(targets, {
-        appStoreVersionLocalizations: {
+        appStoreVersions: {
           live: { id: "v1", state: "READY_FOR_DISTRIBUTION" },
           editable: { id: "v2", state: "PREPARE_FOR_SUBMISSION" },
         },
-        appInfoLocalizations: {
+        appInfos: {
           live: { id: "i1", state: "READY_FOR_DISTRIBUTION" },
           editable: { id: "i2", state: "PREPARE_FOR_SUBMISSION" },
         },
@@ -315,7 +315,7 @@ describe("写す相手を選ぶ", () => {
     });
 
     it("作った日の新しい版を公開中の版に選ぶこと", () => {
-      assert.equal(targets.appStoreVersionLocalizations.live.id, "v2");
+      assert.equal(targets.appStoreVersions.live.id, "v2");
     });
   });
 
@@ -329,11 +329,11 @@ describe("写す相手を選ぶ", () => {
     });
 
     it("編集できる版を選ばないこと", () => {
-      assert.equal(targets.appStoreVersionLocalizations.editable, null);
+      assert.equal(targets.appStoreVersions.editable, null);
     });
 
     it("編集できる App 情報を選ばないこと", () => {
-      assert.equal(targets.appInfoLocalizations.editable, null);
+      assert.equal(targets.appInfos.editable, null);
     });
   });
 });
@@ -343,11 +343,11 @@ describe("正本と違う欄を挙げる", () => {
     let rows;
     before(() => {
       rows = diffListing(listing, {
-        appStoreVersionLocalizations: {
+        appStoreVersions: {
           live: versionTarget("v1", "READY_FOR_DISTRIBUTION", { localization: null, reviewDetail: null }),
           editable: null,
         },
-        appInfoLocalizations: { live: null, editable: null },
+        appInfos: { live: null, editable: null },
       });
     });
 
@@ -367,14 +367,14 @@ describe("正本と違う欄を挙げる", () => {
     let rows;
     before(() => {
       rows = diffListing(listing, {
-        appStoreVersionLocalizations: {
+        appStoreVersions: {
           live: null,
           editable: versionTarget("v2", "PREPARE_FOR_SUBMISSION", {
             localization: { ...sameVersionAttributes(), keywords: "a" },
             reviewDetail: sameReviewDetailAttributes(),
           }),
         },
-        appInfoLocalizations: { live: null, editable: null },
+        appInfos: { live: null, editable: null },
       });
     });
 
@@ -385,7 +385,7 @@ describe("正本と違う欄を挙げる", () => {
           where: "editable",
           state: "PREPARE_FOR_SUBMISSION",
           resource: "appStoreVersionLocalizations",
-          owner: "appStoreVersionLocalizations",
+          owner: "appStoreVersions",
           current: "a",
           desired: "a,b",
         },
@@ -400,14 +400,14 @@ describe("送る PATCH を組む", () => {
       let writes;
       before(() => {
         writes = planTextWrites(listing, {
-          appStoreVersionLocalizations: {
+          appStoreVersions: {
             live: null,
             editable: versionTarget("v2", "PREPARE_FOR_SUBMISSION", {
               localization: { ...sameVersionAttributes(), description: "old" },
               reviewDetail: { ...sameReviewDetailAttributes(), notes: "old" },
             }),
           },
-          appInfoLocalizations: {
+          appInfos: {
             live: null,
             editable: appInfoTarget("i2", "PREPARE_FOR_SUBMISSION", { ...sameAppInfoAttributes(), subtitle: "old" }),
           },
@@ -441,14 +441,14 @@ describe("送る PATCH を組む", () => {
       let writes;
       before(() => {
         writes = planTextWrites(listing, {
-          appStoreVersionLocalizations: {
+          appStoreVersions: {
             live: versionTarget("v1", "READY_FOR_DISTRIBUTION", {
               localization: { ...sameVersionAttributes(), description: "old" },
               reviewDetail: { ...sameReviewDetailAttributes(), notes: "old" },
             }),
             editable: sameVersion("v2", "PREPARE_FOR_SUBMISSION"),
           },
-          appInfoLocalizations: {
+          appInfos: {
             live: null,
             editable: appInfoTarget("i2", "PREPARE_FOR_SUBMISSION", sameAppInfoAttributes()),
           },
@@ -464,8 +464,8 @@ describe("送る PATCH を組む", () => {
       let targets;
       before(() => {
         targets = {
-          appStoreVersionLocalizations: { live: sameVersion("v1", "READY_FOR_DISTRIBUTION"), editable: null },
-          appInfoLocalizations: {
+          appStoreVersions: { live: sameVersion("v1", "READY_FOR_DISTRIBUTION"), editable: null },
+          appInfos: {
             live: null,
             editable: appInfoTarget("i2", "PREPARE_FOR_SUBMISSION", sameAppInfoAttributes()),
           },
@@ -481,14 +481,14 @@ describe("送る PATCH を組む", () => {
       let targets;
       before(() => {
         targets = {
-          appStoreVersionLocalizations: {
+          appStoreVersions: {
             live: null,
             editable: versionTarget("v2", "PREPARE_FOR_SUBMISSION", {
               localization: null,
               reviewDetail: sameReviewDetailAttributes(),
             }),
           },
-          appInfoLocalizations: {
+          appInfos: {
             live: null,
             editable: appInfoTarget("i2", "PREPARE_FOR_SUBMISSION", sameAppInfoAttributes()),
           },
@@ -506,14 +506,14 @@ describe("送る PATCH を組む", () => {
       let writes;
       before(() => {
         writes = planPromotionalTextWrites(listing, {
-          appStoreVersionLocalizations: {
+          appStoreVersions: {
             live: versionTarget("v1", "READY_FOR_DISTRIBUTION", {
               localization: { ...sameVersionAttributes(), promotionalText: "old", description: "old" },
               reviewDetail: { ...sameReviewDetailAttributes(), notes: "old" },
             }),
             editable: null,
           },
-          appInfoLocalizations: { live: null, editable: null },
+          appInfos: { live: null, editable: null },
         });
       });
 
@@ -538,8 +538,8 @@ describe("送る PATCH を組む", () => {
       let targets;
       before(() => {
         targets = {
-          appStoreVersionLocalizations: { live: null, editable: sameVersion("v2", "PREPARE_FOR_SUBMISSION") },
-          appInfoLocalizations: { live: null, editable: null },
+          appStoreVersions: { live: null, editable: sameVersion("v2", "PREPARE_FOR_SUBMISSION") },
+          appInfos: { live: null, editable: null },
         };
       });
 

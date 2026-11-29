@@ -23,7 +23,7 @@
 
 ### medium の大きさで上げる
 
-App Store Connect の版のページの iPhone の欄は「iPhone with Dynamic Island (medium display)」の1つだけで、1179×2556 と 1206×2622（と横向き）しか受け付けない（2026-11-04 に画面で確かめた。6.9 インチの欄は無かった）。上げるのは、合成のコマンドが掲載用の画像を 1206×2622 に縮めて書き出す `site/src/app-store-screenshot-images/medium/01〜05.png` で、この順に上げる。撮り直しと合成の作り直しはしない（縦横の比が 6.9 インチとほぼ同じで、縮めた高さの差は2ピクセルに満たない。`site/AGENTS.md` の「合成する」）。確かめる前の経緯は #867 の解決コメントの3
+App Store Connect の版のページの iPhone の欄は「iPhone with Dynamic Island (medium display)」の1つだけで、1179×2556 と 1206×2622（と横向き）しか受け付けない（2026-11-04 に画面で確かめた。6.9 インチの欄は無かった）。上げるのは、合成のコマンドが掲載用の画像を 1206×2622 に縮めて書き出す `site/src/app-store-screenshot-images/medium/` の画像で、`scripts/app-store-connect-listing apply --screenshots` が正本の順で置く（`docs/agents/tooling.md` の「App Store Connect に掲載情報を写す」）。撮り直しと合成の作り直しはしない（縦横の比が 6.9 インチとほぼ同じで、縮めた高さの差は2ピクセルに満たない。`site/AGENTS.md` の「合成する」）。確かめる前の経緯は #867 の解決コメントの3
 
 ## App Store に出す
 

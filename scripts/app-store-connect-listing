@@ -54,7 +54,7 @@ const applyFieldWrites = (plan) => async ({ listing, key }) => {
 
 // 公開中の版に、プロモーション用テキストだけを写す
 const planPromotionalTextWrites = (listing, targets) => {
-  if (targets.appStoreVersionLocalizations.live === null) {
+  if (targets.appStoreVersions.live === null) {
     throw new ExpectedFailure("公開中の版が無い。プロモーション用テキストは、版が公開されてから写す");
   }
   const rows = diffListing(listing, targets).filter(
@@ -65,7 +65,7 @@ const planPromotionalTextWrites = (listing, targets) => {
 
 // 編集できる版と App 情報に、文言の欄と審査へのメモを全部写す
 const planTextWrites = (listing, targets) => {
-  assertEditable(targets, ["appStoreVersionLocalizations", "appInfoLocalizations"]);
+  assertEditable(targets, ["appStoreVersions", "appInfos"]);
   return toListingWrites(
     diffListing(listing, targets).filter((row) => row.where === "editable"),
     targets,
@@ -73,7 +73,7 @@ const planTextWrites = (listing, targets) => {
 };
 
 const assertEditable = (targets, resources) => {
-  const labels = { appStoreVersionLocalizations: "版", appInfoLocalizations: "App 情報" };
+  const labels = { appStoreVersions: "版", appInfos: "App 情報" };
   for (const resource of resources) {
     if (targets[resource].editable === null) {
       throw new ExpectedFailure(`編集できる${labels[resource]}が無い。新しい版を作ってから写す（審査中・公開待ちのあいだは写せない）`);
@@ -85,10 +85,10 @@ const assertEditable = (targets, resources) => {
 const applyScreenshots = async ({ listing, repoRoot, key }) => {
   const desired = readDesiredScreenshots(listing, repoRoot);
   const targets = await readTargets(key);
-  assertEditable(targets, ["appStoreVersionLocalizations"]);
-  const localizationId = targets.appStoreVersionLocalizations.editable.localization?.id;
+  assertEditable(targets, ["appStoreVersions"]);
+  const localizationId = targets.appStoreVersions.editable.rows.appStoreVersionLocalizations?.id;
   if (localizationId === undefined) throw new ExpectedFailure("編集できる版に日本語の行が無い");
-  const changes = planScreenshotChanges(desired, targets.appStoreVersionLocalizations.editable.screenshots);
+  const changes = planScreenshotChanges(desired, targets.appStoreVersions.editable.screenshots);
   if (changes === null) {
     console.log("スクリーンショットは正本と同じ。何も送っていない");
     return;
@@ -119,9 +119,11 @@ const applyScreenshots = async ({ listing, repoRoot, key }) => {
     console.log(`外した: ${placementId}`);
   }
   const placed = await readPlacements(localizationId, key);
-  const orderedIds = changes.orderedReferenceNames.map(
-    (referenceName) => placed.find((placement) => placement.referenceName === referenceName).id,
-  );
+  const orderedIds = changes.orderedReferenceNames.map((referenceName) => {
+    const found = placed.find((placement) => placement.referenceName === referenceName);
+    if (found === undefined) throw new ExpectedFailure(`置いたはずの ${referenceName} が読み返しに無い`);
+    return found.id;
+  });
   await sendListingWrite(
     {
       method: "POST",
@@ -249,7 +251,7 @@ const planScreenshotChanges = (desired, current) => {
 
 const diffScreenshots = (desired, targets) =>
   ["live", "editable"].flatMap((where) => {
-    const target = targets.appStoreVersionLocalizations[where];
+    const target = targets.appStoreVersions[where];
     if (target === null || planScreenshotChanges(desired, target.screenshots) === null) return [];
     return [
       {
@@ -319,11 +321,11 @@ const selectTargets = ({ versions, appInfos }) => {
     return row === undefined ? null : { id: row.id, state: row.state };
   };
   return {
-    appStoreVersionLocalizations: {
+    appStoreVersions: {
       live: find(newestFirst, [LIVE_STATE]),
       editable: find(newestFirst, EDITABLE_VERSION_STATES),
     },
-    appInfoLocalizations: {
+    appInfos: {
       live: find(appInfos, [LIVE_STATE]),
       editable: find(appInfos, EDITABLE_APP_INFO_STATES),
     },
@@ -344,8 +346,9 @@ const LIVE_STATE = "READY_FOR_DISTRIBUTION";
 
 // 選んだ相手ごとに、正本と違う欄を挙げる。相手に書く行（row）が無ければ、全部の欄を違うとして挙げる
 const diffListing = (listing, targets) =>
-  LISTING_FIELDS.flatMap(({ attribute, resource, owner, pick }) =>
+  LISTING_FIELDS.flatMap(({ attribute, resource, pick }) =>
     ["live", "editable"].flatMap((where) => {
+      const owner = OWNERS[resource];
       const target = targets[owner][where];
       if (target === null) return [];
       const desired = pick(listing);
@@ -355,59 +358,58 @@ const diffListing = (listing, targets) =>
     }),
   );
 
-// 正本の欄を、App Store Connect のどの資源のどの属性に写すか。owner は、その資源を持つ相手（版か App 情報）
+// 正本の欄を、App Store Connect のどの資源のどの属性に写すか
 const LISTING_FIELDS = [
-  { attribute: "name", resource: "appInfoLocalizations", owner: "appInfoLocalizations", pick: (listing) => listing.name },
+  { attribute: "name", resource: "appInfoLocalizations", pick: (listing) => listing.name },
   {
     attribute: "subtitle",
     resource: "appInfoLocalizations",
-    owner: "appInfoLocalizations",
     pick: (listing) => listing.subtitle.text,
   },
   {
     attribute: "privacyPolicyUrl",
     resource: "appInfoLocalizations",
-    owner: "appInfoLocalizations",
     pick: (listing) => listing.urls.privacyPolicy,
   },
   {
     attribute: "promotionalText",
     resource: "appStoreVersionLocalizations",
-    owner: "appStoreVersionLocalizations",
     pick: (listing) => listing.promotionalText.text,
   },
   {
     attribute: "description",
     resource: "appStoreVersionLocalizations",
-    owner: "appStoreVersionLocalizations",
     pick: (listing) => listing.description.text,
   },
   {
     attribute: "keywords",
     resource: "appStoreVersionLocalizations",
-    owner: "appStoreVersionLocalizations",
     pick: (listing) => listing.keywords,
   },
   {
     attribute: "supportUrl",
     resource: "appStoreVersionLocalizations",
-    owner: "appStoreVersionLocalizations",
     pick: (listing) => listing.urls.support,
   },
   {
     attribute: "marketingUrl",
     resource: "appStoreVersionLocalizations",
-    owner: "appStoreVersionLocalizations",
     pick: (listing) => listing.urls.marketing,
   },
   // 審査へのメモは言語の行でなく版に1つある。公開中の版でも変えられたが（2026-11-29）、次の審査に向けたものなので編集できる版にだけ写す
   {
     attribute: "notes",
     resource: "appStoreReviewDetails",
-    owner: "appStoreVersionLocalizations",
     pick: (listing) => listing.reviewNotes,
   },
 ];
+
+// 書く行の資源を、それを持つ相手（版か App 情報）に引く
+const OWNERS = {
+  appStoreVersionLocalizations: "appStoreVersions",
+  appStoreReviewDetails: "appStoreVersions",
+  appInfoLocalizations: "appInfos",
+};
 
 // diff の行を、書く行ごとに1つの PATCH にまとめる
 const toListingWrites = (rows, targets) => {
@@ -489,14 +491,14 @@ const readTargets = async (key) => {
     );
     return { ...target, rows: { appInfoLocalizations: localization } };
   };
-  const version = selected.appStoreVersionLocalizations;
-  const appInfo = selected.appInfoLocalizations;
+  const version = selected.appStoreVersions;
+  const appInfo = selected.appInfos;
   return {
-    appStoreVersionLocalizations: {
+    appStoreVersions: {
       live: await withVersionRows(version.live),
       editable: await withVersionRows(version.editable),
     },
-    appInfoLocalizations: {
+    appInfos: {
       live: await withAppInfoRows(appInfo.live),
       editable: await withAppInfoRows(appInfo.editable),
     },
