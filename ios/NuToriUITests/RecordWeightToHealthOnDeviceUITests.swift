@@ -15,8 +15,8 @@ final class RecordWeightToHealthOnDeviceUITests: XCTestCase {
         // 毎回、まだ許可を求めていない状態から始める
         XCUIApplication().resetAuthorizationStatus(for: .health)
         app = .launched(
-            account: "signed-in", api: "online", healthLatestKilograms: nil, timeZone: nil,
-            liveDeviceBoundaries: true, frozenAt: frozenAt)
+            account: "signed-in", api: "online", healthLatestKilograms: nil, now: .at(frozenAt),
+            timeZone: nil, liveDeviceBoundaries: true)
     }
 
     func test_許可のシートで許可して記録した体重がヘルスケアアプリにnu_toriの記録として出ること() {
@@ -55,11 +55,15 @@ final class RecordWeightToHealthOnDeviceUITests: XCTestCase {
         for _ in 0..<3 where !allow.exists {
             sheet.tables.firstMatch.swipeUp()
         }
-        allow.tap()
-        // 期間のページは出るまで数秒かかることがあるので、体重のシートが開くか、期間のページが出るかを待つ
+        // 期間のページは出るまで数秒かかることがあるので、体重のシートが開くか、期間のページが出るかを待つ。
+        // 一覧を送った勢いが残っているうちに押すと効かないことがあるので、許可のボタンが残っていれば押し直す
         let allData = sheet.staticTexts["すべての記録済みデータと今後のデータ"]
         let field = app.otherElements["weight-entry-sheet"].textFields["体重の値"]
-        XCTAssertTrue(waitUntil(timeout: 10) { allData.exists || field.exists })
+        for _ in 0..<3 where allow.exists && !allData.exists && !field.exists {
+            allow.tap()
+            _ = waitUntil(timeout: 5) { allData.exists || field.exists }
+        }
+        XCTAssertTrue(allData.exists || field.exists)
         if allData.exists {
             allData.tap()
             sheet.buttons["許可"].tap()
@@ -90,7 +94,6 @@ final class RecordWeightToHealthOnDeviceUITests: XCTestCase {
     }
 
     /// ヘルスケアアプリを初めて開いたときの案内（ようこそ・プライバシー・身体の情報・通知）を、何も入れずに進める。
-    /// 通知の許可のダイアログは、XCUITest の既定の割り込みの処理が押す
     private func finishOnboardingIfShown(in health: XCUIApplication) {
         // 案内は4ページ。iOS の版でページが増えても抜けられるよう、少し多めに回す
         for _ in 0..<8 {
@@ -110,6 +113,12 @@ final class RecordWeightToHealthOnDeviceUITests: XCTestCase {
                 found.identifier.isEmpty
                 ? health.buttons[found.label] : health.buttons[found.identifier]
             button.tap()
+            // 通知のページの続けるは、通知の許可のダイアログを出す。待つだけでは XCUITest の既定の割り込みの処理が働かないので、押して閉じる
+            let alert = XCUIApplication(bundleIdentifier: "com.apple.springboard").alerts.firstMatch
+            XCTAssertTrue(waitUntil(timeout: 10) { !button.exists || alert.exists })
+            if alert.exists {
+                alert.buttons.element(boundBy: 0).tap()
+            }
             XCTAssertTrue(button.waitForNonExistence(timeout: 10))
         }
     }

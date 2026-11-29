@@ -17,8 +17,7 @@ extension XCUIApplication {
         textSize: UITestTextSize? = nil,
         japaneseLocale: Bool = false,
         listingReplyLineCount: Int? = nil,
-        liveDeviceBoundaries: Bool = false,
-        frozenAt: Date? = nil
+        liveDeviceBoundaries: Bool = false
     ) -> XCUIApplication {
         let app = XCUIApplication()
         app.launchEnvironment["UI_TEST_ACCOUNT"] = account
@@ -49,9 +48,8 @@ extension XCUIApplication {
         if let lockoutDefaults {
             app.launchEnvironment["UI_TEST_LOCKOUT_DEFAULTS"] = lockoutDefaults
         }
-        // アプリの時計をこの時刻（TZ のタイムゾーンの時計の時刻）で止める。frozenAt を渡したら、now の代わりにその時刻で止める
-        app.launchEnvironment["UI_TEST_NOW"] =
-            frozenAt.map(UITestNow.launchValue(of:)) ?? now.rawValue
+        // アプリの時計をこの時刻（TZ のタイムゾーンの時計の時刻）で止める
+        app.launchEnvironment["UI_TEST_NOW"] = now.launchValue
         // ホームへ出てから開き直すたびに、アプリの時計を1日進める
         if dayPassesOnReturn {
             app.launchEnvironment["UI_TEST_DAY_PASSES_ON_RETURN"] = "1"

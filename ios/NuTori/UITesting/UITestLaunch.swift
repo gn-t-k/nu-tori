@@ -165,7 +165,6 @@
             let server = FakeSyncServer(scenario)
             // 始めに置く記録は起動したときの時刻で決め、アプリには進む時計を1つだけ渡す
             let clock = dayPassesOnReturn ? self.clock.advancingDayOnReturn() : self.clock
-            let device = deviceParts(clock: clock)
             return AppRuntime.assemble(
                 AppRuntime.Parts(
                     store: store,
@@ -191,8 +190,7 @@
                     keychain: InMemorySessionKeychain(
                         token: account.hasSession ? seededSession.token : nil),
                     deviceStore: UserDefaultsSignInDeviceStore(defaults: seededIsolatedDefaults()),
-                    healthStore: device.healthStore,
-                    startBackgroundDelivery: device.startBackgroundDelivery,
+                    device: deviceParts(clock: clock),
                     appleCredentials: AuthorizedAppleCredentialChecker(),
                     observation: ObservationSessions(
                         analytics: PlaceholderAnalyticsSession(),
@@ -205,9 +203,7 @@
                     ),
                     mealPhotoUploader: photoUploader,
                     finishedMealPhotoUploads: photoUploader.finishedUploads,
-                    reminderCenter: device.reminderCenter,
-                    clock: clock,
-                    subscriptionStore: device.subscriptionStore
+                    clock: clock
                 ))
         }
 
