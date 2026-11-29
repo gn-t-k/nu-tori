@@ -28,6 +28,23 @@ pstack は Claude Code のプラグイン `pstack@cursor-plugins` で入れ、�
 
 worktree やセッションを並べるときは、pstack の `principle-separate-before-serializing-shared-state` を読む。#613 では、並べた実装役が同じ DerivedData を取り合い、`database is locked` で落ちた
 
+### モデル
+
+サブエージェントは、作業の種類で決まるモデルで立てる。どのモデルが何に強いかと値段は、Anthropic の文書を正とする（2026-11-29 に読んだものは `docs/research/subagent-model-selection.md`）。ここには、このリポジトリの立て方への当てはめだけを置き、版の番号は書かない。
+
+| 作業の種類 | モデル | 決める場所 |
+| --- | --- | --- |
+| 好みのレビュー | `opus` | 定義の `model` |
+| ポリシーの照合、文書の照合 | `sonnet` | 定義の `model` |
+| 決まった手順の実装、決まった観点で照らすだけの作業 | `sonnet` | 立てるときに `model` を渡す |
+| ほか（仕様の照合、設計の照合、`/implement-spec` の実装役、調べもの、敵役の試しなど） | `opus` | `.claude/settings.json` の `env` の `CLAUDE_CODE_SUBAGENT_MODEL` |
+| 開発者が Fable を名指した作業 | `fable` | 立てるときに `model` を渡す |
+
+- `.claude/settings.json` の `env` を読まないセッション（クラウドのプロジェクトのスレッド、リポジトリが複数のクラウドのセッション）では、表の `opus` の行も立てるときに `model` を渡す
+- fork はいつも親と同じモデルで走り、設定でも `model` でも変わらない。親が Fable なら、fork せずに頼みごとを書き、表のモデルで立てる
+
+**Why:** 2026-11-28 に、Fable のセッションが #1148 の照合と fork の7体を親と同じ Fable で立て、利用枠を使い切って追加のクレジットに入った。Anthropic の文書は、サブエージェントにしても賢い答えは得られないとし、Fable を Opus の effort を上げても足りない長く難しい作業に勧める。Fable は Opus の倍の値段で、プランによっては追加のクレジットに請求される。立てる側がどのモデルを選ぶかの基準は Anthropic の文書に無いので、ここに書き、決まって立てるものは定義と設定で決める（#1151）。文書の照合は判断が混じるが、まず Sonnet で回し、見落としが出たら Opus に上げる。
+
 ## 子のセッションを読む
 
 立てた子のセッション（`create_session`）の様子は、小さいほうから読む。`list_events` は `kinds` で絞ってもイベントの本文が大きく、出力の上限（約10万文字）を超えて読み直すことになった（#910 の親のセッションと振り返りのセッション。#933）
