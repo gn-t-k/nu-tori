@@ -28,6 +28,22 @@ pstack は Claude Code のプラグイン `pstack@cursor-plugins` で入れ、�
 
 worktree やセッションを並べるときは、pstack の `principle-separate-before-serializing-shared-state` を読む。#613 では、並べた実装役が同じ DerivedData を取り合い、`database is locked` で落ちた
 
+### モデル
+
+Claude Code でサブエージェントを立てるときは、作業の種類で決まるモデルで立てる。どのモデルが何に強いかと値段は、Anthropic の文書を正とする（2026-11-29 に読んだものは `docs/research/subagent-model-selection.md`）。ここには、このリポジトリの立て方への当てはめだけを置き、版の番号は書かない。Codex と Cursor のセッションで立てるときのモデルは決めていない。
+
+| 作業の種類 | モデル | 決める場所 |
+| --- | --- | --- |
+| 照合のレビュー役（上の3つ） | 各定義の `model` が正 | 定義の `model` |
+| 手順と判断の基準を頼みごとに書き切れる作業（直す箇所と直し方が決まった編集、決まった語の洗い出しなど） | `sonnet` | 立てるときに `model` を渡す |
+| ほか。判断が要るもの（仕様の照合、設計の照合、`/implement-spec` の実装役、調べもの、敵役の試しなど） | `opus` | 立てるときに `model` を渡す |
+| 開発者が Fable を名指した作業 | `fable` | 立てるときに `model` を渡す |
+
+- 定義に `model` が無いサブエージェント（`general-purpose`、組み込みの Plan と Explore を含む）は、どのセッションでも、表のモデルを立てるときに渡す。`.claude/settings.json` の `env` の `CLAUDE_CODE_SUBAGENT_MODEL`（`opus`）は渡し忘れの受け皿で、Mac の手元のセッションでは効いたが、別のセッションから立てたクラウドのセッションでは効かなかった（#1175）
+- fork はいつも親と同じモデルで走り、設定でも `model` でも変わらない。親が Fable なら、fork せずに頼みごとを書き、表のモデルで立てる
+
+**Why:** 2026-11-28 に、Fable のセッションが #1148 の照合と fork の7体を親と同じ Fable で立て、利用枠を使い切って追加のクレジットに入った。立てる側がどのモデルを選ぶかの基準は Anthropic の文書に無いので、ここに書き、決まって立てるものは定義で決める。Fable を名指しのときだけにした理由は、調べたファイルの「開発者の今のやり方との照らし合わせ」にある（#1151）。文書の照合は判断が混じるが、まず Sonnet で回し、見落としが出たら Opus に上げる。
+
 ## 子のセッションを読む
 
 立てた子のセッション（`create_session`）の様子は、小さいほうから読む。`list_events` は `kinds` で絞ってもイベントの本文が大きく、出力の上限（約10万文字）を超えて読み直すことになった（#910 の親のセッションと振り返りのセッション。#933）
@@ -164,6 +180,44 @@ flowchart LR
 - Anthropic の利用額は API で読めない（個人の組織で Admin API が使えない、#759）。開発者が Console の `nu-tori-production` の額を伝えたら、その月の行の `anthropic_usd` と `anthropic_from` を書く。CAC の時間（その月に人を得るのに使った時間）を伝えたら、`acquisition_hours` と `acquisition_hours_from` を書く。予算・年額のもの（Apple Developer の年会費、ドメイン）・始めた月・為替は `settings` の行の `value` と `from` を書き換える。ページに入力欄は作らない
 - ダッシュボードの数字を書き換えるとき（どのセッションからでもよい）: ArtifactData で `datasets/months` か `datasets/settings` を読み、`source.url` の JSON を Artifact の read で取り、直した JSON をアップロードして（Artifact の publish に `url`・`file_path`・`asset: true`）、データセットの `source.url` と `updated` を書き換え、古い JSON を消す。ページ（`files/index.html`）を変えたら、`data/users/me` の `check` を読んで確かめる
 
+## 見取り図
+
+進み具合・版に入るもの・次に作る機能の順を、開発者がひと目で見るページ。非公開の Artifact「nu-tori 見取り図」（https://claude.ai/artifact/Kwk9snWsgaPHP2X81NCpzt ）に置く。何を出すかを決めた経緯は #1145。
+
+```mermaid
+flowchart LR
+  I["scripts/issue-map issues<br/>nu-tori の Issue と PR"] --> SI["snapshot/issues"]
+  S["list_sessions<br/>終わっていないセッション"] --> SS["snapshot/sessions"]
+  L["scripts/issue-map ledger<br/>nu-tori-ops の仮説の Issue"] --> SL["snapshot/ledger"]
+  D["開発者がページの ↑↓ を押す"] --> O["order/features"]
+  SI & SS & SL & O --> P["ページ（scripts/issue-map.html）"]
+```
+
+- **正本は Issue のまま**。ページは GitHub を直接読めないので、ページのデータ（Artifact の db）に、セッションが読んだ時点の写しを書く。ページの HTML にはデータを埋め込まない
+- **次に作る機能の順は、`order/features` の `numbers` にある**。開発者がページで入れ替え、ページが書く。次に作る機能を知りたいときは、ArtifactData の get で読む。順に無い候補は、ページでは番号順で後ろに並ぶ
+- **台帳の中身（仮説の題・結果・数字）は、`snapshot/ledger` にだけ写す**。nu-tori の Issue・PR・コミットには書かない（決まりは `docs/agents/ops.md`）
+- セッションの一覧には、ほかのリポジトリや個人的な題のセッションが混ざる。ページに書くのは Issue の番号だけにする
+
+### 更新する
+
+毎朝、定期のタスクが更新する。開発者に「見取り図を更新して」と言われたときは、同じ手順をそのセッションで行う。
+
+1. Issue: `scripts/issue-map issues > <スクラッチパッド>/issues.json`
+2. セッション: `list_sessions` で、`status_bucket` が `SESSION_STATUS_BUCKET_WORKING`・`SESSION_STATUS_BUCKET_BLOCKED`・`SESSION_STATUS_BUCKET_REVIEW_READY` のセッション（終わっていないセッション）を読み、名前が `#<番号>` で始まるものの番号を集める。`has_more` のあいだは次のページも読み、終わっていないセッションが1つも無いページが出たらやめる。`{"at": "<今の ISO 時刻>", "active": [<番号>, ...]}` を `sessions.json` に書く。`list_sessions` が無いセッション（定期のタスクが立てるセッション）は `sessions.json` を作らず、次の手順で `issues` だけを書く（`snapshot/sessions` は前の写しのまま残り、ページはその時刻を出す）。ページの終わっていないセッションの印は、開発者に言われて更新したときにだけ新しくなる
+3. 台帳: Mac のセッションと、nu-tori-ops を source にしたセッション（`docs/agents/ops.md`）は、`scripts/issue-map ledger > <スクラッチパッド>/ledger.json`。読めないセッションは `ledger.json` を作らず、次の手順で `issues` と `sessions` だけを書く（`snapshot/ledger` は前の写しのまま残る）
+4. ArtifactData の list で `snapshot` の文書の `version` を読み（`out_dir` を渡して中身を会話に出さない）、batch で、上で作った JSON の文書だけを `set` する（`collection` は `snapshot`、`doc_id` は `issues`・`sessions`・`ledger`、`file_path` に上の JSON、`if_version` に読んだ `version`。まだ無い文書には `if_version` を付けない）
+
+定期のタスクは2つで、どちらも毎回新しいセッションで動く。
+
+- 「nu-tori 見取り図: Issue とセッションを更新する」（`trig_011D5pwqPZy4VZnAKuzzfw1F`、環境 `nu-tori`、毎朝 5:43）。手順の 1・4
+- 「nu-tori 見取り図: 集客の台帳を更新する」（`trig_015v4nKPHSL2YHQtBKcQwDKY`、環境 `nu-tori-discovery`、毎朝 5:47）。週の報告のタスクと同じく、nu-tori-ops を source にしたセッションで動く。スクリプトは公開の nu-tori にあるので、`git clone` で取り、その `scripts/issue-map ledger` を回して、手順の 3・4 を行う
+
+**Why:** nu-tori のセッションは nu-tori-ops を読めず、nu-tori-ops を source にしたセッションは nu-tori の Issue を読めない（`docs/agents/ops.md`）ので、読める側がそれぞれ自分の文書だけを書く。GraphQL はクラウドのセッションから呼べないので、`scripts/issue-map` は REST だけで読む。
+
+### ページを直す
+
+`scripts/issue-map.html` を直したら、Artifact の publish に、上の URL を `url` に、ファイルを `file_path` に渡して載せ直す。`capabilities` は渡さない（渡さなければ、今の `db` と `user` を引き継ぐ）。データの形（`scripts/issue-map` の出力）を変えたら、ページと同じ PR で直し、載せ直したあとに上の手順で更新する。
+
 ## 流入の数を読む
 
 見つけてもらう役（#738）が読む、検索・App Store・LP の流入の数と、Apple Ads の数。鍵は、クラウドの環境 `nu-tori-discovery` にだけ置く。`nu-tori`・`nu-tori-finance`・Mac には置かないので、ほかの場所で呼ぶと `Not authenticated` で止まる。流入のあと入れた人が使い始めたかは、同じ環境で「PostHog を読む」のとおりに読む。Search Console・App Store Connect・Cloudflare の鍵を作り直すとき、申し込みが止まったときは、開発者に `scripts/discovery-analytics-wizard` を Mac で回すよう頼む。調べた経緯は `docs/research/search-console-agent-access.md`・`docs/research/app-store-connect-analytics.md`・`docs/research/cloudflare-web-analytics.md`・`docs/research/apple-ads-agent-access.md`。
@@ -190,7 +244,7 @@ flowchart LR
 
 ## 本番の知らせを Issue にする
 
-`.github/workflows/production-alerts.yml` が毎時 17 分に `scripts/production-alerts sentry` を回し、本番（`environment:production`）の Sentry の、新しい・急に増えた・再発した課題を、`needs-triage` の Issue にしてロックする。エージェントは `/triage` で拾い、中身は `scripts/sentry` で読む。調べた経緯は `docs/research/alerts-to-issues.md`。
+`.github/workflows/production-alerts.yml` が毎時 17 分に `scripts/production-alerts sentry` を回し、本番（`environment:production`）の Sentry の、新しい・急に増えた・再発した課題を、`needs-triage` と `bug` の Issue にしてロックする。エージェントは `/triage` で拾い、中身は `scripts/sentry` で読む。調べた経緯は `docs/research/alerts-to-issues.md`。
 
 - Issue の題は `Sentry <短い ID>: <例外の型> in <関数>`。本文に載せるのは、短い ID・状態・型・関数・版・OS・件数と利用者の数・最初と最後の発生・Sentry の URL だけで、スクリプトはこれらの欄だけを Sentry から取る。例外のメッセージ（Sentry の課題の題）は取らない
 - 本文の印 `<!-- sentry-issue: <短い ID> -->` で同じ課題の Issue を探し、`<!-- sentry-state: <状態> -->` で最後に知らせた状態を覚える。状態が変わったら、開いた Issue にはコメントを足し、閉じた Issue しか無ければ前の Issue を指して新しく作る。状態が同じなら何もしないので、Issue を閉じたあとに直す前の版から起き続けても立て直さない。ワークフローが作った開いた Issue のロックが抜けていたら、次の回でロックする。印は、ワークフローと、リポジトリの持ち主・メンバー・コラボレーターが書いたものだけを信じる
@@ -234,7 +288,7 @@ flowchart LR
 - GitHub Actions の秘密の値は、main からだけ使える Environment に置く（ADR-0010）
 - ジョブと、そこから呼ぶスクリプトを足す・直すときは、pstack の `principle-make-operations-idempotent` を読む
 - 依存の PR をマージし、落ちた PR の Issue を扱う `dependency-pr.yml` と、Swift Package を上げる `update-swift-packages.yml` は、`GITHUB_TOKEN` でなく、このリポジトリ用の GitHub App のトークン（`actions/create-github-app-token`）で GitHub を操作する。`GITHUB_TOKEN` で出した PR やマージは、ほかのワークフロー（check、deploy、`ios-ui-test.yml`）を起動しないため。App の Client ID は変数 `DEPENDENCY_APP_CLIENT_ID`、秘密鍵は秘密の値 `DEPENDENCY_APP_PRIVATE_KEY` として、main からだけ使える Environment `dependency-updates` に置く。依存の PR の扱い方は `docs/agents/dependencies.md`
-- 開発用の環境で主な流れを確かめるジョブ（`deploy.yml` の `main-flow-on-development`）は、開発用の Worker のデプロイのあとに、`server/e2e/cli/run-main-flow.ts` が本物の API を通す。必須のチェックにせず、本番のデプロイは待たない。main で落ちたら、ワークフローが `needs-triage` の Issue を立て、緑に戻ったら閉じる。使う秘密の値 `E2E_SIGN_IN_SECRET` は、開発用の Environment の GitHub Actions の秘密の値と、開発用の Worker の秘密の値（`wrangler secret put E2E_SIGN_IN_SECRET`）に、同じ値を置く。本番の Environment にも本番の Worker にも置かない（守り方は `docs/agents/server-e2e.md`）
+- 開発用の環境で主な流れを確かめるジョブ（`deploy.yml` の `main-flow-on-development`）は、開発用の Worker のデプロイのあとに、`server/e2e/cli/run-main-flow.ts` が本物の API を通す。必須のチェックにせず、本番のデプロイは待たない。main で落ちたら、ワークフローが `needs-triage` と `bug` の Issue を立て、緑に戻ったら閉じる。使う秘密の値 `E2E_SIGN_IN_SECRET` は、開発用の Environment の GitHub Actions の秘密の値と、開発用の Worker の秘密の値（`wrangler secret put E2E_SIGN_IN_SECRET`）に、同じ値を置く。本番の Environment にも本番の Worker にも置かない（守り方は `docs/agents/server-e2e.md`）
 - iOS のアプリは、PR ではビルド（UI テストのビルドを含む）までを確かめ、UI テストは main への push と、手で始めたときだけ回す。PR は Mac の結果で merge する（手順は `ios/AGENTS.md` の「確かめる」）。main で落ちたら、ワークフローが落ちたテストごとに Issue を立て（題と本文に、テストの名前と失敗の要約を書く。テストの前に止まった回は、ワークフローの名前の Issue を1つ）、緑に戻ったら閉じる。その Issue は次の PR より先に直す。見本の場面の生の画面を撮る回（`scripts/check ios-screenshots`）は、同じ `ios-ui-test.yml` を `target` の入力で手で始めたときだけ回り、Issue を立てない（回し方は `docs/agents/ios-release.md` の「スクリーンショット」）
 
   **Why:** PR の回は merge の判断に使われず、落ちるのも PR のせいでない揺れだった。CI でしか出ない落ち方（競り合い、Mac と CI の Xcode の版のずれ）は、main の回で気づける。手で始める回は、Mac が閉じている日の PR が UI テストの結果無しで merge されないために残す（経緯は [#478](https://github.com/gn-t-k/nu-tori/issues/478) の解決コメント）

@@ -77,5 +77,99 @@ extension TimelineViewportTests {
                 #expect(viewport.followsSizeChanges)
             }
         }
+
+        @Suite("一番下を追っているときに、入力欄のプリセットの行が動きながら出て、見える高さが縮んだとき（#1143）")
+        struct VisibleHeightShrinkingWhileFollowing {
+            var viewport: TimelineViewport
+
+            init() {
+                viewport = TimelineViewportTests.opened()
+                // 縮んだぶん、下端が入力欄の下に隠れた
+                viewport.endPositionChanged(to: .underComposer)
+            }
+
+            @Test("一番下へ動かし直すこと")
+            func scrollsToEnd() {
+                #expect(viewport.visibleHeightChanged() == [.scroll(to: .end, animated: false)])
+            }
+        }
+
+        @Suite("遡っているときに、見える高さが変わったとき（#1143）")
+        struct VisibleHeightChangingWhileScrolledAway {
+            let viewport = TimelineViewportTests.scrolledAway()
+
+            @Test("読んでいる所から動かさないこと")
+            func doesNotScroll() {
+                #expect(viewport.visibleHeightChanged() == [])
+            }
+        }
+
+        @Suite("選んだ所へ着くあいだに、見える高さが変わったとき（#1143）")
+        struct VisibleHeightChangingWhileLanding {
+            @Suite("知らせのカードへ動いているとき")
+            struct LandingOnItem {
+                var viewport: TimelineViewport
+
+                init() {
+                    viewport = TimelineViewportTests.opened()
+                    viewport.landingRequested(.item("notice-1"), in: [])
+                    _ = viewport.scrollPhaseChanged(from: .idle, to: .animating, in: [])
+                }
+
+                @Test("一番下へ引き戻さないこと")
+                func doesNotScroll() {
+                    #expect(viewport.visibleHeightChanged() == [])
+                }
+            }
+
+            @Suite("日のまとめで選んだ日へ動かし、止まったと届く前のとき")
+            struct DayChosen {
+                var viewport: TimelineViewport
+
+                init() throws {
+                    let days = try ListedDays.days(recordCounts: [1, 0])
+                    viewport = TimelineViewportTests.opened()
+                    viewport.dayChosen(TimelineViewportTests.yesterday, in: days)
+                }
+
+                @Test("一番下へ引き戻さないこと")
+                func doesNotScroll() {
+                    #expect(viewport.visibleHeightChanged() == [])
+                }
+            }
+
+            @Suite("着いて止まった所が一番下のとき")
+            struct LandedAtEnd {
+                var viewport: TimelineViewport
+
+                init() {
+                    viewport = TimelineViewportTests.opened()
+                    viewport.landingRequested(.item("notice-1"), in: [])
+                    _ = viewport.scrollPhaseChanged(from: .idle, to: .animating, in: [])
+                    _ = viewport.scrollPhaseChanged(from: .animating, to: .idle, in: [])
+                }
+
+                @Test("また一番下に保つこと")
+                func scrollsToEnd() {
+                    #expect(viewport.visibleHeightChanged() == [.scroll(to: .end, animated: false)])
+                }
+            }
+
+            @Suite("着く途中で、一番下へ連れていったとき")
+            struct ReturnedToEnd {
+                var viewport: TimelineViewport
+
+                init() {
+                    viewport = TimelineViewportTests.opened()
+                    viewport.landingRequested(.item("notice-1"), in: [])
+                    viewport.landingRequested(.end, in: [])
+                }
+
+                @Test("また一番下に保つこと")
+                func scrollsToEnd() {
+                    #expect(viewport.visibleHeightChanged() == [.scroll(to: .end, animated: false)])
+                }
+            }
+        }
     }
 }

@@ -60,10 +60,11 @@ struct RootView: View {
         return .picker
     }
 
-    /// UI テストは、本物の StoreKit で買う `SubscriptionStoreView` を出さず、StoreKit の口の偽物で月額を買う
+    /// UI テストは、本物の StoreKit で買う `SubscriptionStoreView` を出さず、StoreKit の口の偽物で月額を買う。端末の境目を本物にした UI テストは、本物を出す
     private var paywallStorefront: PaywallStorefront {
         #if DEBUG
-            if let store = UITestLaunch.current?.subscriptionStore {
+            if let launch = UITestLaunch.current, launch.deviceBoundaries == .substituted {
+                let store = launch.subscriptionStore
                 return .fixed(purchase: { store.purchaseMonthly(appAccountToken: $0) })
             }
         #endif
