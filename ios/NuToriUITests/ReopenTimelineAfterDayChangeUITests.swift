@@ -58,12 +58,6 @@ final class ReopenTimelineAfterDayChangeUITests: XCTestCase {
         XCTAssertTrue(waitUntilHittable(cards.element(boundBy: count - 1)))
     }
 
-    private func waitUntil(_ condition: @escaping @MainActor () -> Bool) -> Bool {
-        let expectation = XCTNSPredicateExpectation(
-            predicate: NSPredicate { _, _ in MainActor.assumeIsolated(condition) }, object: nil)
-        return XCTWaiter().wait(for: [expectation], timeout: 10) == .completed
-    }
-
     /// 開き直すと、題が次の日になる。入力欄の形が変わる（今日の体重が未記録になる）ので、変わり終えるのを題で待つ
     private func reopenOnNextDay(titled title: String) {
         XCUIDevice.shared.press(.home)

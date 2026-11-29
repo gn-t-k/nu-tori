@@ -169,11 +169,49 @@ flowchart LR
 - Anthropic の利用額は API で読めない（個人の組織で Admin API が使えない、#759）。開発者が Console の `nu-tori-production` の額を伝えたら、その月の行の `anthropic_usd` と `anthropic_from` を書く。CAC の時間（その月に人を得るのに使った時間）を伝えたら、`acquisition_hours` と `acquisition_hours_from` を書く。予算・年額のもの（Apple Developer の年会費、ドメイン）・始めた月・為替は `settings` の行の `value` と `from` を書き換える。ページに入力欄は作らない
 - ダッシュボードの数字を書き換えるとき（どのセッションからでもよい）: ArtifactData で `datasets/months` か `datasets/settings` を読み、`source.url` の JSON を Artifact の read で取り、直した JSON をアップロードして（Artifact の publish に `url`・`file_path`・`asset: true`）、データセットの `source.url` と `updated` を書き換え、古い JSON を消す。ページ（`files/index.html`）を変えたら、`data/users/me` の `check` を読んで確かめる
 
+## 見取り図
+
+進み具合・版に入るもの・次に作る機能の順を、開発者がひと目で見るページ。非公開の Artifact「nu-tori 見取り図」（https://claude.ai/artifact/Kwk9snWsgaPHP2X81NCpzt ）に置く。何を出すかを決めた経緯は #1145。
+
+```mermaid
+flowchart LR
+  I["scripts/issue-map issues<br/>nu-tori の Issue と PR"] --> SI["snapshot/issues"]
+  S["list_sessions<br/>終わっていないセッション"] --> SS["snapshot/sessions"]
+  L["scripts/issue-map ledger<br/>nu-tori-ops の仮説の Issue"] --> SL["snapshot/ledger"]
+  D["開発者がページの ↑↓ を押す"] --> O["order/features"]
+  SI & SS & SL & O --> P["ページ（scripts/issue-map.html）"]
+```
+
+- **正本は Issue のまま**。ページは GitHub を直接読めないので、ページのデータ（Artifact の db）に、セッションが読んだ時点の写しを書く。ページの HTML にはデータを埋め込まない
+- **次に作る機能の順は、`order/features` の `numbers` にある**。開発者がページで入れ替え、ページが書く。次に作る機能を知りたいときは、ArtifactData の get で読む。順に無い候補は、ページでは番号順で後ろに並ぶ
+- **台帳の中身（仮説の題・結果・数字）は、`snapshot/ledger` にだけ写す**。nu-tori の Issue・PR・コミットには書かない（決まりは `docs/agents/ops.md`）
+- セッションの一覧には、ほかのリポジトリや個人的な題のセッションが混ざる。ページに書くのは Issue の番号だけにする
+
+### 更新する
+
+毎朝、定期のタスクが更新する。開発者に「見取り図を更新して」と言われたときは、同じ手順をそのセッションで行う。
+
+1. Issue: `scripts/issue-map issues > <スクラッチパッド>/issues.json`
+2. セッション: `list_sessions` で、`status_bucket` が `SESSION_STATUS_BUCKET_WORKING`・`SESSION_STATUS_BUCKET_BLOCKED`・`SESSION_STATUS_BUCKET_REVIEW_READY` のセッション（終わっていないセッション）を読み、名前が `#<番号>` で始まるものの番号を集める。`has_more` のあいだは次のページも読み、終わっていないセッションが1つも無いページが出たらやめる。`{"at": "<今の ISO 時刻>", "active": [<番号>, ...]}` を `sessions.json` に書く
+3. 台帳: Mac のセッションと、nu-tori-ops を source にしたセッション（`docs/agents/ops.md`）は、`scripts/issue-map ledger > <スクラッチパッド>/ledger.json`。読めないセッションは `ledger.json` を作らず、次の手順で `issues` と `sessions` だけを書く（`snapshot/ledger` は前の写しのまま残る）
+4. ArtifactData の list で `snapshot` の文書の `version` を読み（`out_dir` を渡して中身を会話に出さない）、batch で、上で作った JSON の文書だけを `set` する（`collection` は `snapshot`、`doc_id` は `issues`・`sessions`・`ledger`、`file_path` に上の JSON、`if_version` に読んだ `version`。まだ無い文書には `if_version` を付けない）
+
+定期のタスクは2つで、どちらも毎回新しいセッションで動く。
+
+- 「nu-tori 見取り図: Issue とセッションを更新する」（`trig_011D5pwqPZy4VZnAKuzzfw1F`、環境 `nu-tori`、毎朝 5:43）。手順の 1・2・4
+- 「nu-tori 見取り図: 集客の台帳を更新する」（`trig_015v4nKPHSL2YHQtBKcQwDKY`、環境 `nu-tori-discovery`、毎朝 5:47）。週の報告のタスクと同じく、nu-tori-ops を source にしたセッションで動く。スクリプトは公開の nu-tori にあるので、`git clone` で取り、その `scripts/issue-map ledger` を回して、手順の 3・4 を行う
+
+**Why:** nu-tori のセッションは nu-tori-ops を読めず、nu-tori-ops を source にしたセッションは nu-tori の Issue を読めない（`docs/agents/ops.md`）ので、読める側がそれぞれ自分の文書だけを書く。GraphQL はクラウドのセッションから呼べないので、`scripts/issue-map` は REST だけで読む。
+
+### ページを直す
+
+`scripts/issue-map.html` を直したら、Artifact の publish に、上の URL を `url` に、ファイルを `file_path` に渡して載せ直す。`capabilities` は渡さない（渡さなければ、今の `db` と `user` を引き継ぐ）。データの形（`scripts/issue-map` の出力）を変えたら、ページと同じ PR で直し、載せ直したあとに上の手順で更新する。
+
 ## 流入の数を読む
 
-見つけてもらう役（#738）が読む、検索・App Store・LP の流入の数。3つの鍵は、クラウドの環境 `nu-tori-discovery` にだけ置く。`nu-tori`・`nu-tori-finance`・Mac には置かないので、ほかの場所で呼ぶと `Not authenticated` で止まる。流入のあと入れた人が使い始めたかは、同じ環境で「PostHog を読む」のとおりに読む。鍵を作り直すとき、申し込みが止まったときは、開発者に `scripts/discovery-analytics-wizard` を Mac で回すよう頼む。調べた経緯は `docs/research/search-console-agent-access.md`・`docs/research/app-store-connect-analytics.md`・`docs/research/cloudflare-web-analytics.md`。
+見つけてもらう役（#738）が読む、検索・App Store・LP の流入の数と、Apple Ads の数。鍵は、クラウドの環境 `nu-tori-discovery` にだけ置く。`nu-tori`・`nu-tori-finance`・Mac には置かないので、ほかの場所で呼ぶと `Not authenticated` で止まる。流入のあと入れた人が使い始めたかは、同じ環境で「PostHog を読む」のとおりに読む。Search Console・App Store Connect・Cloudflare の鍵を作り直すとき、申し込みが止まったときは、開発者に `scripts/discovery-analytics-wizard` を Mac で回すよう頼む。調べた経緯は `docs/research/search-console-agent-access.md`・`docs/research/app-store-connect-analytics.md`・`docs/research/cloudflare-web-analytics.md`・`docs/research/apple-ads-agent-access.md`。
 
-- **数字は公開のリポジトリに書かない**。読んだ件数・率・順位・検索語は、ファイル・Issue・PR・コミット・コメントに書かず、週の報告は `nu-tori-ops` に置く。リポジトリに書くのは、読めたか、何行返ったか、断られた理由まで
+- **数字は公開のリポジトリに書かない**。読んだ件数・率・順位・検索語・キーワードの人気度は、ファイル・Issue・PR・コミット・コメントに書かず、週の報告は `nu-tori-ops` に置く。リポジトリに書くのは、読めたか、何行返ったか、断られた理由まで
 - 数の増減を読んで判断する前に、pstack の `principle-explain-the-number` を読む
 - Search Console: `scripts/search-console sites`（サービスアカウントが見られるプロパティ。権限の確かめに使う）、`scripts/search-console query '<JSON>'`（`sc-domain:nu-tori.app` の Search Analytics。JSON は `startDate`・`endDate`・`dimensions`・`rowLimit` などの本文のまま）。数は2〜3日遅れ、`"dataState":"all"` で固まる前の日も入る。検索語は、少ない件数の語が人を指しうるので、報告にも件数の多い語と集計までを書く
   - 鍵: `NU_TORI_GSC_SERVICE_ACCOUNT_KEY`（サービスアカウントの JSON 鍵を base64 の1行にしたもの）。サービスアカウントは Search Console の `nu-tori.app` に Permission `Restricted` で足してあり、スクリプトは `webmasters.readonly` だけを求める
@@ -188,6 +226,10 @@ flowchart LR
   - 鍵: `NU_TORI_ASC_SALES_KEY_ID`・`NU_TORI_ASC_SALES_ISSUER_ID`・`NU_TORI_ASC_SALES_PRIVATE_KEY`（チームのキーで役割 Sales and Reports。`.p8` を base64 の1行に）。この役割は販売レポート（お金の数字）も読めるので、スクリプトは Analytics Reports の口のほかへは送らない
 - Cloudflare: `scripts/cloudflare web-analytics [何日前から]`（既定 7、93 まで）。`nu-tori.app` のボットでない読み込みを、日・ページのパス・参照元のホストとパスごとに、ページビュー（`count`）と、ほかのサイトか直接来た訪問（`sum.visits`）で返す。クエリ文字列（UTM）は取れない。データセットは Beta なので、名前や次元が変わったら問い合わせを直す
   - 鍵: `NU_TORI_CLOUDFLARE_ANALYTICS_READ_TOKEN`（アカウントのトークンで `Account Analytics Read` だけ）。アカウントの ID はトークンから引く。Workers Logs を読めるサーバーの `NU_TORI_CLOUDFLARE_READ_TOKEN` は、この環境に置かない
+- Apple Ads: キーワードの人気度（1〜5）、推奨キーワード、広告の表示・タップ・インストール・費用は、`scripts/apple-ads` で読む（Apple Ads Platform API）。費用（金額）は、読んだセッションの中で使うだけにし、ops の週の報告にもダッシュボードにも書かない。開発者に Apple Ads の画面を開いてもらうのは、スクリプトが鍵の無いこと以外の理由で止まったときにする
+  - `scripts/apple-ads get /v1/acls`（読める広告アカウントと役割。権限の確かめに使う）、`scripts/apple-ads query '<パス>' '<JSON>'`（人気度は `/v1/insights/apps/search-term-popularity/query`、推奨キーワードは `/v1/suggestions/keywords/query`、レポートは `/v1/reports/apps/{campaigns|adgroups|keywords|searchterms}/query`。JSON の形は https://developer.apple.com/documentation/apple-ads-platform-api からたどるその口のページ）
+  - 読む口だけを送る。予算・入札・停止・推奨の適用は、開発者が画面で決める
+  - 鍵: `NU_TORI_APPLE_ADS_CLIENT_ID`・`NU_TORI_APPLE_ADS_TEAM_ID`・`NU_TORI_APPLE_ADS_KEY_ID`・`NU_TORI_APPLE_ADS_PRIVATE_KEY`（ES256 の秘密鍵の PEM を base64 の1行に）。API ユーザーの役割は API Account Read Only。環境 `nu-tori-discovery` で `Not authenticated` で止まったら、開発者に #1154 の手順を頼む
 
 ## 本番の知らせを Issue にする
 

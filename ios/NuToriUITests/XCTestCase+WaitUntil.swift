@@ -11,6 +11,15 @@ extension XCTestCase {
         return XCTWaiter().wait(for: [expectation], timeout: timeout) == .completed
     }
 
+    /// 条件が成り立つまで待つ。要素1つの述語で書けない条件（2つの要素のどちらかが出る、など）に使う
+    @MainActor func waitUntil(
+        timeout: TimeInterval = 10, _ condition: @escaping @MainActor () -> Bool
+    ) -> Bool {
+        let expectation = XCTNSPredicateExpectation(
+            predicate: NSPredicate { _, _ in MainActor.assumeIsolated(condition) }, object: nil)
+        return XCTWaiter().wait(for: [expectation], timeout: timeout) == .completed
+    }
+
     /// 要素が画面の中に入って押せるようになるまで待つ
     @MainActor func waitUntilHittable(_ element: XCUIElement) -> Bool {
         let expectation = XCTNSPredicateExpectation(
