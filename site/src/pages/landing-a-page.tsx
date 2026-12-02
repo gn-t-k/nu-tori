@@ -57,7 +57,9 @@ export const landingAPage = createLandingVariantPage({
             </p>
             <div class="lp-actions">
               <AppStoreBadge href={appStoreUrl} />
-              <p class="lp-secondary">30日間、支払いの登録なしで、すべての機能を使えます。</p>
+              <p class="lp-secondary">
+                30日間、支払いの登録なしで、すべての機能を使えます。終わっても自動で課金されません。
+              </p>
             </div>
             <ol class="lp-steps">
               <li>
@@ -230,6 +232,7 @@ export const landingAPage = createLandingVariantPage({
               <p>
                 アカウントを作ってから30日、支払いの登録なしで、すべての機能を使えます。終わっても、自動でサブスクリプションにはなりません。続けたいときにだけ、月額か年額を選びます。
               </p>
+              <p>アプリの中に広告は出ません。</p>
             </div>
             <dl class="lp-prices">
               <div>
