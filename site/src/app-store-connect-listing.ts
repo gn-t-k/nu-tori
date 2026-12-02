@@ -32,8 +32,8 @@ export const appStoreConnectListing: AppStoreConnectListing = (() => {
   return {
     // 名前は検索の順位に効く。最初の提出のあとは新しい版でしか直せない（#597 の3）
     name: "nu-tori：写真で食事記録とカロリー計算",
-    // LP の見出しの線のまま、名前と重なる「食事」を落として縮めた（#816 の1）
-    subtitle: { status: "final", text: "続けるほど、あなたにちょうどいい量が分かる" },
+    // 「ちょうどいい量」を「ここまでは食べていい」の線で言い直し、検索の語の「体重管理」を入れた（#1189）
+    subtitle: { status: "final", text: "「ここまで食べていい」が分かる体重管理" },
     // 2つの操作と、何を元に・何を・どれだけの頻度で計算し直すか（#816 の2）
     promotionalText: {
       status: "final",
@@ -70,8 +70,8 @@ export const appStoreConnectListing: AppStoreConnectListing = (() => {
         `プライバシーポリシー: ${urls.privacyPolicy}`,
       ].join("\n"),
     },
-    // 名前・サブタイトル・カテゴリの語は入れない。サブタイトルを書き直したら、そこに入った語を抜く（#597 の5）。#816 のサブタイトルで抜く語は無い
-    keywords: "ダイエット,食事管理,体重管理,体重記録,栄養,PFC,にゅーとり,減量,増量",
+    // 名前・サブタイトル・カテゴリの語は入れない。サブタイトルを書き直したら、そこに入った語を抜く（#597 の5）。#1189 のサブタイトルに入った「体重管理」を抜いた
+    keywords: "ダイエット,食事管理,体重記録,栄養,PFC,にゅーとり,減量,増量",
     screenshots: appStoreScreenshots,
     // 審査の人とのやりとりは英語なので、英語で書く。会社の名前は審査へのメモには書いてよいが、掲載情報には書かない（仕様 #853「審査に出す」）
     reviewNotes: [

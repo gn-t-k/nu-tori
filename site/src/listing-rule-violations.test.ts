@@ -81,7 +81,8 @@ describe("掲載情報の決まり", () => {
       beforeEach(() => {
         listing = {
           ...appStoreConnectListing,
-          keywords: `${appStoreConnectListing.keywords},${"x".repeat(5)}`,
+          // 今の欄の長さに関わらず、ちょうど101バイトにする
+          keywords: `${appStoreConnectListing.keywords},${"x".repeat(100 - new TextEncoder().encode(appStoreConnectListing.keywords).length)}`,
         };
       });
 
