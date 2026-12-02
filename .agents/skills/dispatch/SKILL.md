@@ -37,7 +37,7 @@ PR と Issue が名指し合っているもの（依存の PR の落ちた Issue
    - `.agents/skills/steward/SKILL.md` の「UI テストの結果」がそろっていない → steward の形のプロンプトで「Mac に渡す」
    - PR の本文の `## merge の条件` のフェーズが `フェーズ1` か `フェーズ2` で、`.agents/skills/steward/SKILL.md` の「merge の条件の節」がそろっていない → その PR の先頭のブランチで「立ち上げる」。プロンプトは `PR #<番号> を引き継ぎ、docs/agents/review.md の「<フェーズ>」の条件をそろえて merge する`（Issue に結びつく PR でも、プロンプトはこの1行にする）。フェーズ2の PR で、欠けているのが `verify-ios` の結果のとき（`docs/agents/review.md` の「フェーズ2」の条件 7）は、同じプロンプトで「Mac に渡す」。steward のその節が開発者の判断を待つとする PR は、立ち上げずに「止まっている」にする
    - 残り → 「merge できる」として報告する
-4. **人の作業**：`ready-for-human`・`needs-info`・`wontfix` のどれかが付いた Issue と、状態のラベル（`docs/agents/triage-labels.md` の「状態」）も `wayfinder:*` のラベルも付いていない Issue
+4. **人の作業**：`ready-for-human`・`wontfix` のどちらかが付いた Issue と、状態のラベル（`docs/agents/triage-labels.md` の「状態」）も `wayfinder:*` のラベルも付いていない Issue
 5. **Mac に渡す**：`mac` ラベルがある、または立ち上げるセッション自身がシミュレーター・Xcode で作業する（本文の受け入れ条件が Mac で回すことを求めているなど）。`/triage` のように決めるだけのセッションは、題材が iOS の画面でもクラウドで立ち上げる
 6. **立ち上げる**：残りの `ready-for-agent`、`needs-triage`、マップの子（`wayfinder:*`）
 

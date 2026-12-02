@@ -2,70 +2,141 @@
 <title>nu-tori 見取り図</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
-/* 上に版の帯、その下に種類のタブ。選んだ種類の中身が、画面の幅を全部使う */
+/* 上に版の帯、その下に種類のタブ。文字を減らし、状態は GitHub のラベルと同じ色の印の色と形で出す。言葉は title（ホバー）と、下の凡例に置く */
 :root {
-  --bg: #f6f5f1; --card: #fff; --ink: #1f2328; --sub: #6b7280; --line: #e2e0d8; --on-color: #fff;
-  --human: #d1422f; --triage: #c98a00; --agent: #2f8f4e; --wait: #5b7fa6; --blocked: #9aa0a6; --done: #b9b4c7;
+  --bg: #f3f4f2; --raised: #fff; --sunk: #e9eae6; --ink: #1d2125; --sub: #6f7479; --faint: #a3a8ad; --line: #dfe1dc; --on-color: #fff; --on-triage: #1f2328;
+  --error: #cf222e; --human: #1d76db; --focus: #bf3989; --triage: #fbca04; --agent: #0e8a16; --wait: #6e7781; --blocked: #8c959f; --done: #8250df;
+  --shadow: 0 1px 2px rgb(30 35 40 / .08), 0 4px 14px rgb(30 35 40 / .08);
 }
 @media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) { --bg: #17181a; --card: #222427; --ink: #e8e6e1; --sub: #9aa0a6; --line: #34373b; --done: #5c586b; color-scheme: dark; }
+  :root:not([data-theme="light"]) { --bg: #141618; --raised: #24272b; --sunk: #1b1d20; --ink: #e9e8e4; --sub: #9ca2a8; --faint: #666c72; --line: #31353a; --done: #a371f7; --error: #f85149;
+    --shadow: 0 0 0 1px #34383d, 0 6px 16px rgb(0 0 0 / .35); color-scheme: dark; }
 }
-:root[data-theme="dark"] { --bg: #17181a; --card: #222427; --ink: #e8e6e1; --sub: #9aa0a6; --line: #34373b; --done: #5c586b; color-scheme: dark; }
+:root[data-theme="dark"] { --bg: #141618; --raised: #24272b; --sunk: #1b1d20; --ink: #e9e8e4; --sub: #9ca2a8; --faint: #666c72; --line: #31353a; --done: #a371f7; --error: #f85149;
+  --shadow: 0 0 0 1px #34383d, 0 6px 16px rgb(0 0 0 / .35); color-scheme: dark; }
 * { box-sizing: border-box; }
+[hidden] { display: none !important; }
 body { margin: 0; padding-block: 16px 48px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
   background: var(--bg); color: var(--ink); font: 14px/1.5 -apple-system, "Hiragino Sans", system-ui, sans-serif; }
-.page { max-width: 960px; margin: 0 auto; display: grid; gap: 14px; }
+.page { max-width: 960px; margin: 0 auto; }
+.page, .stack { display: grid; gap: 18px; }
 a { color: inherit; text-decoration: none; }
-a:hover { text-decoration: underline; }
-h1 { font-size: 18px; margin: 0; }
-h2 { font-size: 14px; margin: 0 0 8px; }
-h3 { font-size: 12px; margin: 12px 0 4px; color: var(--sub); font-weight: 600; }
-p { margin: 0; }
-.note { font-size: 12px; color: var(--sub); }
-.problem { color: var(--human); }
-.num { color: var(--sub); font-variant-numeric: tabular-nums; font-size: 12px; }
-.box { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 12px; min-width: 0; }
-.dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 5px; flex: none; }
-.s-human { background: var(--human); } .s-triage { background: var(--triage); } .s-agent { background: var(--agent); }
-.s-wait { background: var(--wait); } .s-blocked { background: var(--blocked); } .s-done { background: var(--done); }
-.row { display: flex; align-items: baseline; gap: 6px; padding: 3px 0; }
-.row .t { flex: 1; min-width: 0; overflow-wrap: anywhere; }
-.done-t { color: var(--sub); text-decoration: line-through; }
-.tag { font-size: 11px; padding: 0 6px; border: 1px solid var(--line); border-radius: 999px; color: var(--sub); white-space: nowrap; }
-.tag.ver { border-color: var(--wait); color: var(--wait); }
-.live { font-size: 11px; padding: 0 6px; border-radius: 999px; background: var(--agent); color: var(--on-color); white-space: nowrap; }
-.due { font-size: 11px; padding: 0 6px; border-radius: 999px; background: var(--human); color: var(--on-color); white-space: nowrap; }
-.bar { height: 8px; border-radius: 4px; background: var(--line); overflow: hidden; display: flex; margin: 6px 0; }
+a:hover .tt { text-decoration: underline; }
+button { font: inherit; color: inherit; }
+button:focus-visible, a:focus-visible, summary:focus-visible { outline: 2px solid var(--wait); outline-offset: 2px; border-radius: 4px; }
+svg.i { width: 14px; height: 14px; flex: none; vertical-align: -2px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.num { color: var(--faint); font-variant-numeric: tabular-nums; font-size: 12px; margin-right: 4px; }
+.problem { color: var(--error); font-size: 12px; margin: 0; }
+
+header { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+h1 { font-size: 17px; margin: 0; letter-spacing: .01em; }
+.asof { font-size: 12px; color: var(--faint); display: inline-flex; gap: 4px; align-items: center; font-variant-numeric: tabular-nums; }
+
+/* 状態の印。色に加えて形も変え、色だけに頼らない */
+.mk { width: 10px; height: 10px; border-radius: 50%; flex: none; display: inline-block; position: relative; }
+.mk.human { background: var(--human); }
+.mk.agent { background: var(--agent); }
+.mk.triage { border: 2.5px solid var(--triage); }
+.mk.wait { border: 2px dashed var(--wait); }
+.mk.blocked { background: var(--blocked); border-radius: 2px; transform: scale(.8); }
+.mk.done { background: var(--done); }
+.mk.live::after { content: ""; position: absolute; inset: -5px; border-radius: 50%; border: 2px solid var(--ink); animation: pulse 1.8s ease-out infinite; }
+@keyframes pulse { from { opacity: .9; transform: scale(.6); } to { opacity: 0; transform: scale(1.4); } }
+@media (prefers-reduced-motion: reduce) { .mk.live::after { animation: none; opacity: .8; } }
+
+/* 版の帯。中身の無い版は細く畳む */
+.versions { display: flex; flex-wrap: wrap; gap: 12px; align-items: stretch; }
+.ver { background: var(--raised); box-shadow: var(--shadow); border-radius: 12px; padding: 12px 14px; display: grid; gap: 8px; flex: 1 1 320px; min-width: 0; }
+.ver.empty { align-content: start; }
+.ver .head { display: flex; align-items: baseline; gap: 10px; }
+.ver .name { font-weight: 700; font-size: 16px; font-variant-numeric: tabular-nums; }
+.ver .name small { font-weight: 500; color: var(--faint); font-size: 12px; margin-right: 2px; }
+.ver .card { background: transparent; box-shadow: none; padding: 4px 12px; }
+.landed-row { display: flex; align-items: center; gap: 8px; padding: 2px 12px; font-size: 13px; color: var(--faint); min-width: 0; }
+.landed-row svg.i { color: var(--done); }
+.landed-row a { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bar { height: 6px; border-radius: 3px; background: var(--sunk); overflow: hidden; display: flex; }
 .bar i { display: block; height: 100%; }
-.sq { display: inline-flex; gap: 2px; flex-wrap: wrap; vertical-align: middle; }
-.sq i { width: 9px; height: 9px; border-radius: 2px; display: block; }
-.sq i.on { outline: 2px solid var(--ink); outline-offset: 1px; margin: 0 2px; }
-.legend { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12px; color: var(--sub); }
+.bar .human { background: var(--human); } .bar .agent { background: var(--agent); } .bar .triage { background: var(--triage); }
+.bar .wait { background: var(--wait); } .bar .blocked { background: var(--blocked); } .bar .done { background: var(--done); }
 
-.versions { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 12px; }
-.versions .name { font-weight: 700; font-size: 15px; }
+/* タブ */
+.tabs { display: flex; gap: 2px; padding: 3px; background: var(--sunk); border-radius: 10px; overflow-x: auto; scrollbar-width: none; }
+.tabs button { flex: 1 0 auto; background: transparent; border: 0; border-radius: 8px; padding: 7px 12px; cursor: pointer; color: var(--sub); white-space: nowrap; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+.tabs button[aria-selected="true"] { background: var(--raised); color: var(--ink); font-weight: 600; box-shadow: var(--shadow); }
+.count { min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: var(--focus); color: var(--on-color); font-size: 11px; font-weight: 700; line-height: 18px; text-align: center; font-variant-numeric: tabular-nums; }
 
-.tabs { display: flex; flex-wrap: wrap; gap: 6px; }
-.tabs button { font: inherit; color: var(--sub); background: transparent; border: 1px solid var(--line); border-radius: 999px; padding: 6px 14px; cursor: pointer; }
-.tabs button[aria-selected="true"] { background: var(--ink); border-color: var(--ink); color: var(--bg); font-weight: 600; }
-.tabs .count { display: inline-block; min-width: 18px; margin-left: 4px; padding: 0 5px; border-radius: 999px; background: var(--human); color: var(--on-color); font-size: 11px; font-weight: 600; text-align: center; font-variant-numeric: tabular-nums; }
-button:focus-visible, a:focus-visible, summary:focus-visible { outline: 2px solid var(--wait); outline-offset: 2px; }
+/* 行。あなたの番だけが浮き、ほかは地に沈む */
+.list { display: grid; gap: 6px; }
+.card { display: flex; gap: 10px; align-items: flex-start; padding: 9px 12px; border-radius: 10px; min-width: 0; background: var(--raised); box-shadow: 0 0 0 1px var(--line); }
+.card.done { color: var(--faint); }
+.card > .mk { margin-top: 6px; }
+.card .body { flex: 1; min-width: 0; display: grid; gap: 4px; }
 
-.card { display: flex; gap: 8px; align-items: flex-start; border-left: 4px solid var(--line); padding: 6px 8px; margin: 6px 0; background: var(--bg); border-radius: 6px; }
-.card .body { flex: 1; min-width: 0; overflow-wrap: anywhere; }
-.card .t { display: block; }
-.card .ord { width: 18px; color: var(--sub); font-variant-numeric: tabular-nums; text-align: right; flex: none; }
+.sub { display: flex; align-items: center; gap: 8px; font-size: 13px; padding: 5px 8px; margin-top: 2px; border-radius: 6px; min-width: 0; color: var(--ink); background: color-mix(in srgb, var(--focus) 10%, transparent); }
+.card.you { background: color-mix(in srgb, var(--focus) 8%, var(--raised)); }
+.sub a { min-width: 0; overflow-wrap: anywhere; }
+.card .tt { overflow-wrap: anywhere; }
+.meta { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; font-size: 12px; color: var(--sub); }
+.meta:empty { display: none; }
+.chip { display: inline-flex; align-items: center; gap: 3px; font-size: 11px; color: var(--sub); font-variant-numeric: tabular-nums; }
+.sq { display: inline-flex; gap: 2px; flex-wrap: wrap; }
+.sq i { width: 8px; height: 8px; border-radius: 2px; display: block; }
+.sq .human { background: var(--human); } .sq .agent { background: var(--agent); } .sq .triage { background: var(--triage); }
+.sq .wait { background: var(--wait); } .sq .blocked { background: var(--blocked); } .sq .done { background: var(--done); }
+.sq i.on { box-shadow: 0 0 0 2px var(--bg), 0 0 0 3.5px var(--ink); }
+
+/* 機能のタブ。進めているものは上の浅い溝に、順は大きな数字で */
+.doing { display: grid; gap: 6px; }
+.queue { display: grid; gap: 6px; }
+.sec { font-size: 12px; font-weight: 600; color: var(--sub); margin: 0 2px 6px; }
+.doing + .sec { margin-top: 22px; }
+.ord { width: 22px; text-align: right; font-size: 18px; font-weight: 300; color: var(--faint); font-variant-numeric: tabular-nums; flex: none; line-height: 1; }
 .move { display: flex; gap: 4px; flex: none; }
-.move button { width: 32px; height: 32px; font-size: 14px; color: var(--ink); background: var(--card); border: 1px solid var(--line); border-radius: 6px; cursor: pointer; }
-.move button:disabled { opacity: .35; cursor: default; }
-details summary { cursor: pointer; color: var(--sub); font-size: 12px; }
+.move button { width: 28px; height: 28px; background: var(--raised); border: 1px solid var(--line); border-radius: 7px; cursor: pointer; display: grid; place-items: center; color: var(--sub); }
+.move button:hover:not(:disabled) { color: var(--ink); border-color: var(--sub); }
+.move button:disabled { visibility: hidden; }
+.gap { height: 10px; }
+
+/* 集客: 台帳を3つの列で、左から右へ流す */
+.lanes { display: grid; grid-template-columns: 1fr 1.4fr 1fr; gap: 10px; }
+@media (max-width: 640px) { .lanes { grid-template-columns: 1fr; } }
+.lane { background: var(--sunk); border-radius: 12px; padding: 8px; display: grid; gap: 6px; align-content: start; min-width: 0; }
+.lane > .lh { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--sub); padding: 2px 4px; }
+.lane > .lh b { font-weight: 600; color: var(--ink); }
+.lane .empty { height: 24px; border: 1px dashed var(--line); border-radius: 8px; }
+.hyp { background: var(--raised); border-radius: 10px; padding: 9px 11px; display: grid; gap: 6px; box-shadow: 0 0 0 1px var(--line); min-width: 0; }
+.hyp.due { background: color-mix(in srgb, var(--focus) 8%, var(--raised)); }
+.hyp .tt { overflow-wrap: anywhere; }
+.clock { display: grid; grid-template-columns: auto 1fr auto; gap: 6px; align-items: center; font-size: 11px; color: var(--faint); font-variant-numeric: tabular-nums; }
+.clock .bar i { background: var(--wait); }
+.hyp.due .clock { color: var(--focus); }
+.hyp.due .clock .bar i { background: var(--focus); }
+.hyp.answer { box-shadow: none; background: transparent; }
+.hyp.answer .res { font-size: 12px; color: var(--sub); }
+
+/* 下の畳み。数だけを出す */
+.foot { display: flex; flex-wrap: wrap; gap: 8px; }
+.foot details { flex: 0 0 auto; }
+.foot details[open] { flex-basis: 100%; order: 1; }
+.foot summary { list-style: none; display: inline-flex; align-items: center; gap: 6px; cursor: pointer; font-size: 12px; color: var(--sub); padding: 5px 10px; border-radius: 8px; background: var(--sunk); font-variant-numeric: tabular-nums; }
+.foot summary::-webkit-details-marker { display: none; }
+.foot .list { margin-top: 8px; }
+.legend { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 210px), 1fr)); gap: 10px 20px; font-size: 12px; color: var(--sub); padding: 14px 4px 0; border-top: 1px solid var(--line); }
+.legend > span { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.legend .eg { flex: none; width: 46px; display: inline-flex; justify-content: center; align-items: center; }
+.legend .eg .bar { width: 34px; }
+.legend .eg-sub { width: 14px; height: 14px; margin-left: 4px; border-radius: 4px; background: color-mix(in srgb, var(--focus) 18%, transparent); }
+
+.ghl { font-size: 11px; font-weight: 600; padding: 1px 8px; border-radius: 999px; white-space: nowrap; }
+
 </style>
 
 <div class="page">
   <header>
     <h1>nu-tori 見取り図</h1>
-    <p class="note" id="asof">読み込んでいます</p>
-    <p class="note problem" id="problem" hidden></p>
+    <span class="asof" id="asof"></span>
+    <p class="problem" id="problem" hidden></p>
   </header>
   <div id="app"></div>
 </div>
@@ -84,8 +155,25 @@ const TABS = [
   { id: 'untyped', name: '種類なし', kinds: [null] },
 ];
 const KIND_LABELS = TABS.flatMap(tab => tab.kinds).filter(Boolean);
-const STATES = { human: 'あなたの番', triage: '振り分け待ち', agent: 'エージェントが進められる', wait: '日付や外の出来事を待つ', blocked: '前の Issue が終わるのを待つ', done: '済み' };
+// 状態は Issue のラベルと関係から導く。ラベルから導くもの（ready-for-human・ready-for-agent・needs-triage・waiting）はラベルの名前、
+// 依存の関係（blocked by）と開閉（closed）は GitHub の画面での呼び名
+const STATES = { human: 'ready-for-human', agent: 'ready-for-agent', triage: 'needs-triage', wait: 'waiting', blocked: 'blocked by', done: 'closed' };
+
 const STATE_ORDER = Object.keys(STATES);
+const ICON = {
+  clock: '<path d="M12 7v5l3 2"/><circle cx="12" cy="12" r="9"/>',
+  after: '<path d="M14 6l-6 6 6 6"/><path d="M20 12H8"/>',
+  up: '<path d="M12 19V5M6 11l6-6 6 6"/>', down: '<path d="M12 5v14M6 13l6 6 6-6"/>',
+  check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
+  pr: '<circle cx="6" cy="6" r="2.2"/><circle cx="6" cy="18" r="2.2"/><circle cx="18" cy="18" r="2.2"/><path d="M6 8.2v7.6M18 15.8V10a3 3 0 0 0-3-3h-4"/><path d="M13 4.5L10.5 7 13 9.5"/>',
+  closed: '<circle cx="12" cy="12" r="9"/><path d="M8.5 12.5l2.5 2.5 4.5-5"/>',
+  eye: '<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
+  idea: '<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.4 1 1.1 1 1.9V16h5v-.2c0-.8.4-1.5 1-1.9A6 6 0 0 0 12 3z"/>',
+  flask: '<path d="M9 3h6M10 3v6l-5.5 9.5A1.7 1.7 0 0 0 6 21h12a1.7 1.7 0 0 0 1.5-2.5L14 9V3"/>',
+  flag: '<path d="M5 21V4M5 4h11l-2 4 2 4H5"/>',
+  link: '<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>',
+};
+const icon = name => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${ICON[name]}</svg>`;
 
 const store = { issues: null, sessions: null, ledger: null, order: null };
 let db = null;
@@ -103,10 +191,10 @@ const isDue = item => item.state === 'measuring' && Boolean(item.readOn) && days
 
 function render() {
   const data = store.issues;
-  document.getElementById('asof').textContent = data
-    ? `Issue は ${at(data.at)} 時点${store.sessions ? `、セッションは ${at(store.sessions.at)} 時点` : ''}`
-    : 'まだデータがありません。Claude のセッションに「見取り図を更新して」と頼むと、ここに Issue が並びます';
-  if (!data) return;
+  const asof = document.getElementById('asof');
+  if (!data) { asof.textContent = 'まだデータがありません。Claude に「見取り図を更新して」と頼んでください'; return; }
+  asof.innerHTML = `${icon('clock')}${at(data.at)}`;
+  asof.title = `Issue は ${at(data.at)} 時点${store.sessions ? `、セッションは ${at(store.sessions.at)} 時点` : ''}`;
   // 描き直すと要素が作り直されるので、フォーカスと、開いていた折りたたみを戻す
   const focused = focusSelector(document.activeElement);
   const opened = [...document.querySelectorAll('details[open][data-keep]')].map(details => details.dataset.keep);
@@ -130,14 +218,14 @@ function pageHtml(data) {
   const ancestors = function* (i) { for (let x = i; x; x = byNumber.get(x.parent)) yield x; };
   const kind = i => { for (const x of ancestors(i)) { const label = KIND_LABELS.find(l => has(x, l)); if (label) return label; } return null; };
   const version = i => { for (const x of ancestors(i)) if (x.milestone) return x.milestone; return null; };
+  // wayfinder:* は読まない。いま開いた Issue に wayfinder:* は無く、wayfinder を働き方から外すのは #1177
   const state = i => i.state === 'closed' ? 'done'
     // 開いている PR は、誰かが進めているものとして出す
     : i.pr ? 'agent'
     : has(i, 'waiting') ? 'wait'
     : (i.blockedBy ?? []).length ? 'blocked'
-    : ['ready-for-human', 'wayfinder:grilling', 'wayfinder:prototype'].some(l => has(i, l)) ? 'human'
+    : has(i, 'ready-for-human') ? 'human'
     : has(i, 'ready-for-agent') ? 'agent' : 'triage';
-  const humanVerb = i => has(i, 'wayfinder:grilling') ? '決める' : has(i, 'wayfinder:prototype') ? '見比べる' : null;
   const byState = (a, b) => STATE_ORDER.indexOf(state(a)) - STATE_ORDER.indexOf(state(b)) || a.n - b.n;
 
   const issues = all.filter(i => !i.pr);
@@ -153,70 +241,76 @@ function pageHtml(data) {
   const isLive = i => liveSessions(i).length > 0 || livePulls(i).length > 0;
   // 機能のうち、もう動き出しているもの。残りが「次に作る順」の候補になる
   const started = i => Boolean(version(i)) || i.subsTotal > 0 || isLive(i);
-  // まだ始めていない機能の候補は、順で表すので「あなたの番」に数えない
-  const needsYou = i => state(i) === 'human' && (kind(i) !== 'enhancement' || Boolean(i.parent) || started(i) || Boolean(humanVerb(i)));
+  // 機能と集客は、まだ始めていない候補（次に作る順・やりたい）を数えない
+  const needsYou = i => state(i) === 'human' && (!['enhancement', 'growth'].includes(kind(i)) || Boolean(i.parent) || started(i));
   const inTab = (tab, i) => tab.kinds.includes(kind(i));
 
-  const numbered = (word, list) => [word, ...list.map(i => '#' + Number(i.n))].join(' ');
-  const link = i => `<a href="${REPOSITORY}/${i.pr ? 'pull' : 'issues'}/${Number(i.n)}" target="_blank" rel="noopener"><span class="num">#${Number(i.n)}</span> <span class="${i.state === 'closed' ? 'done-t' : ''}">${esc(i.title)}</span></a>`;
-  const dot = s => `<span class="dot s-${s}" title="${STATES[s]}"></span>`;
-  const row = (i, extra = '') => `<div class="row">${dot(state(i))}<span class="t">${link(i)}</span>${i.pr ? '<span class="tag">PR</span>' : ''}${extra}</div>`;
-  const blockedNote = i => (i.blockedBy ?? []).length ? `← ${i.blockedBy.map(n => '#' + Number(n)).join(' ')}` : '';
-  const squares = parent => `<span class="sq">${kids(parent).sort((a, b) => byState(b, a)).map(k => `<i class="s-${state(k)}${isLive(k) ? ' on' : ''}" title="#${Number(k.n)} ${esc(k.title)}"></i>`).join('')}</span>`;
-  const progress = parent => { const ks = kids(parent); return `<div class="bar">${['done', 'agent', 'human', 'blocked', 'wait', 'triage'].map(s => `<i class="s-${s}" style="width:${100 * ks.filter(k => state(k) === s).length / ks.length}%"></i>`).join('')}</div>`; };
-  const live = i => {
+  const href = i => `${REPOSITORY}/${i.pr ? 'pull' : 'issues'}/${Number(i.n)}`;
+  const link = i => `<a href="${href(i)}" target="_blank" rel="noopener"><span class="num">${Number(i.n)}</span><span class="tt">${esc(i.title)}</span></a>`;
+  const liveTitle = i => {
     const sessions = liveSessions(i), pulls = livePulls(i);
-    if (!sessions.length && !pulls.length) return '';
-    // 自分の番号のセッションは番号を省き、子のセッションは番号を出す
-    const parts = [sessions.length ? numbered('セッション', sessions.filter(x => x !== i)) : '', pulls.length ? numbered('PR', pulls) : ''];
-    return `<span class="live">着手中（${parts.filter(Boolean).join('、')}）</span>`;
+    return ['着手中', sessions.length ? `セッション ${sessions.map(x => '#' + Number(x.n)).join(' ')}` : '', pulls.length ? `PR ${pulls.map(x => '#' + Number(x.n)).join(' ')}` : ''].filter(Boolean).join('、');
   };
-  const card = (i, lead = '', tail = '') => `<div class="card" style="border-left-color:var(--${state(i)})">${lead}<div class="body"><span class="t">${link(i)}</span>
-    ${live(i)} <span class="note">${STATES[state(i)]}${humanVerb(i) ? `（${humanVerb(i)}）` : ''} ${blockedNote(i)}</span>
-    ${version(i) ? `<span class="tag ver">${esc(version(i))}</span>` : ''}
-    ${i.subsTotal ? `<div>${squares(i)} <span class="note">${Number(i.subsDone)}/${Number(i.subsTotal)}</span></div>` : ''}</div>${tail}</div>`;
-  const grouped = list => STATE_ORDER.map(s => [s, list.filter(i => state(i) === s)]).filter(([, group]) => group.length)
-    .map(([s, group]) => `<h3>${STATES[s]}（${group.length}）</h3>${group.map(i => card(i)).join('')}`).join('') || '<p class="note">開いている Issue はありません</p>';
+  const mark = i => { const s = state(i), live = isLive(i);
+    return `<span class="mk ${s}${live ? ' live' : ''}" title="${STATES[s]}${live ? `／${esc(liveTitle(i))}` : ''}"></span>`; };
+  const squares = parent => `<span class="sq" title="子 ${Number(parent.subsDone)}/${Number(parent.subsTotal)} 済み">${kids(parent).sort((a, b) => byState(b, a)).map(k => `<i class="${state(k)}${isLive(k) ? ' on' : ''}" title="#${Number(k.n)} ${esc(k.title)}（${STATES[state(k)]}）"></i>`).join('')}</span>`;
+  const meta = i => [
+    (i.blockedBy ?? []).length ? `<span class="chip" title="この Issue が終わるのを待つ">${icon('after')}${i.blockedBy.map(n => Number(n)).join(' ')}</span>` : '',
+    i.subsTotal ? squares(i) : '',
+  ].join('');
+  // タブの数に入る子は、親の行の下に出す
+  const yourKids = parent => kids(parent).flatMap(k => [k, ...yourKids(k)]).filter(k => k.state === 'open' && needsYou(k));
+  const subRow = k => `<div class="sub">${mark(k)}${link(k)}</div>`;
+  const card = (i, lead = '', tail = '') => `<div class="card ${state(i)}${needsYou(i) ? ' you' : ''}">${lead}${mark(i)}<div class="body">${link(i)}<div class="meta">${meta(i)}</div>${yourKids(i).map(subRow).join('')}</div>${tail}</div>`;
+  const plain = i => `<div class="card ${state(i)}">${mark(i)}<div class="body">${link(i)}</div></div>`;
+  const grouped = list => {
+    const parts = STATE_ORDER.map(s => list.filter(i => state(i) === s)).filter(group => group.length);
+    return parts.map(group => `<div class="list">${group.map(i => card(i)).join('')}</div>`).join('<div class="gap"></div>') || '<div class="lane"><div class="empty"></div></div>';
+  };
 
   // 並べた Issue を閉じる PR は、同じ変更を2回出さないよう除く
   const withoutLinkedPulls = list => list.filter(i => !(i.pr && i.closes.some(n => list.some(x => !x.pr && x.n === n))));
+  const progress = parent => { const ks = kids(parent);
+    return `<div class="bar" title="子 ${Number(parent.subsDone)}/${Number(parent.subsTotal)} 済み">${['done', 'agent', 'human', 'triage', 'wait', 'blocked'].map(s => `<i class="${s}" style="width:${100 * ks.filter(k => state(k) === s).length / ks.length}%"></i>`).join('')}</div>`; };
   const versionBox = milestone => {
     const planned = withoutLinkedPulls(all.filter(i => i.milestone === milestone.title && i.state === 'open'));
     const landed = withoutLinkedPulls(all.filter(i => version(i) === milestone.title && i.landed));
-    const plannedRow = i => row(i, live(i)) + (i.subsTotal ? `${progress(i)}<p class="note">子 ${Number(i.subsDone)}/${Number(i.subsTotal)} 済み。今進められる ${kids(i).filter(k => state(k) === 'agent').length}、待ち ${kids(i).filter(k => ['blocked', 'wait'].includes(state(k))).length}</p>` : '');
-    return `<div class="box"><div class="name">${esc(milestone.title)}</div><p class="note">${esc(milestone.description)}</p>
-      <h3>入る予定（${planned.length}）</h3>${planned.map(plannedRow).join('') || '<p class="note">まだ無い</p>'}
-      <details data-keep="version-${esc(milestone.title)}" style="margin-top:8px"><summary>main に入った（${landed.length}）</summary>${landed.map(i => row(i)).join('')}</details></div>`;
+    const [prefix, number] = milestone.title.match(/^(\D*)(.*)$/).slice(1);
+    return `<div class="ver${planned.length ? '' : ' empty'}"><div class="head"><span class="name" title="${esc(milestone.description)}"><small>${esc(prefix.trim())}</small>${esc(number)}</span>
+</div>
+      ${planned.map(i => card(i)).join('')}
+      ${landed.map(i => `<div class="landed-row" title="main に入った">${icon('check')}<a href="${href(i)}" target="_blank" rel="noopener" title="${esc(i.title)}"><span class="num">${Number(i.n)}</span><span class="tt">${esc(i.title)}</span></a></div>`).join('')}</div>`;
   };
 
   const featureTab = (list, candidates) => {
     const doing = list.filter(started);
     const move = (i, index) => `<div class="move">
-      <button type="button" data-move="-1" data-n="${Number(i.n)}" aria-label="#${Number(i.n)} を上へ" ${index === 0 ? 'disabled' : ''}>↑</button>
-      <button type="button" data-move="1" data-n="${Number(i.n)}" aria-label="#${Number(i.n)} を下へ" ${index === candidates.length - 1 ? 'disabled' : ''}>↓</button></div>`;
-    return `<h2>進めている（${doing.length}）</h2>${doing.map(i => card(i)).join('') || '<p class="note">いま進めている機能はありません</p>'}
-      <h2 style="margin-top:16px">次に作る順（${candidates.length}）</h2><p class="note">↑↓ で入れ替えると、その場で残ります。</p>
-      ${candidates.map((i, index) => card(i, `<span class="ord">${index + 1}</span>`, move(i, index))).join('')}`;
+      <button type="button" data-move="-1" data-n="${Number(i.n)}" aria-label="#${Number(i.n)} を上へ" ${index === 0 ? 'disabled' : ''}>${icon('up')}</button>
+      <button type="button" data-move="1" data-n="${Number(i.n)}" aria-label="#${Number(i.n)} を下へ" ${index === candidates.length - 1 ? 'disabled' : ''}>${icon('down')}</button></div>`;
+    return `<div class="sec">進行中</div><div class="doing">${doing.map(i => card(i)).join('')}</div>
+      <div class="sec">次に作る順</div><div class="queue" title="↑↓ で入れ替える">${candidates.map((i, index) => card(i, '', move(i, index))).join('')}</div>`;
   };
 
   const growthTab = list => {
     const items = store.ledger?.items ?? [];
     const of = s => items.filter(item => item.state === s);
-    const itemLink = item => `<a href="${OPS_REPOSITORY}/issues/${Number(item.n)}" target="_blank" rel="noopener">${esc(item.title)}</a>`;
-    const readOn = item => { if (!item.readOn) return '<span class="note">読む日が未定</span>'; const days = daysUntil(item.readOn);
-      return isDue(item) ? `<span class="due">読む日 ${monthDay(item.readOn)}（${days === 0 ? '今日' : `${-days} 日過ぎた`}）</span>` : `<span class="note">読む日 ${monthDay(item.readOn)}（あと ${days} 日）</span>`; };
-    const measuring = of('measuring').sort((a, b) => (a.readOn ?? '9').localeCompare(b.readOn ?? '9')).map(item => `<div class="card" style="border-left-color:var(--wait)"><div class="body"><span class="t">${itemLink(item)}</span>
-      ${item.changed ? `<span class="note">変えた日 ${monthDay(item.changed)}</span>` : ''} ${readOn(item)}
-      ${item.watch ? `<div class="note">見るもの: ${esc(item.watch)}</div>` : ''}
-      ${(item.work ?? []).length ? `<div class="note">公開の作業: ${item.work.map(n => `<a href="${REPOSITORY}/issues/${Number(n)}" target="_blank" rel="noopener">#${Number(n)}</a>`).join(' ')}</div>` : ''}</div></div>`);
-    const answered = of('answered').map(item => `<div class="row">${dot('done')}<span class="t">${itemLink(item)}${item.result ? `<br><span class="note">${esc(item.result)}${item.next ? `　次: ${esc(item.next)}` : ''}</span>` : ''}</span></div>`);
-    const note = text => `<p class="note">${text}</p>`;
-    return `<h2>仮説の台帳</h2>
-      ${note(store.ledger ? `台帳は ${at(store.ledger.at)} 時点` : '台帳はまだ読んでいません。nu-tori-ops に仮説の Issue を立てると、次に読み直したときにここに出ます。')}
-      <h3>いま測っている（${measuring.length}）</h3>${measuring.join('') || note('測っているものはありません')}
-      <h3>やりたい（${of('want').length}）</h3>${of('want').map(item => `<div class="row">${dot('triage')}<span class="t">${itemLink(item)}</span></div>`).join('') || note('書き留めたものはありません')}
-      <h3>答えが出た（${answered.length}）</h3>${answered.join('') || note('まだありません')}
-      <h2 style="margin-top:16px">公開の側の作業（${list.length}）</h2>${grouped(list)}`;
+    const itemLink = item => `<a href="${OPS_REPOSITORY}/issues/${Number(item.n)}" target="_blank" rel="noopener"><span class="tt">${esc(item.title)}</span></a>`;
+    const clock = item => {
+      if (!item.readOn) return '';
+      const start = item.changed ? new Date(`${item.changed}T00:00:00`) : null, end = new Date(`${item.readOn}T00:00:00`);
+      const ratio = start ? Math.min(1, Math.max(0, (Date.now() - start) / (end - start))) : 0;
+      const days = daysUntil(item.readOn);
+      return `<div class="clock" title="変えた日 ${item.changed ? monthDay(item.changed) : '未記入'} → 読む日 ${monthDay(item.readOn)}（${days > 0 ? `あと ${days} 日` : days === 0 ? '今日' : `${-days} 日過ぎた`}）">
+        <span>${item.changed ? monthDay(item.changed) : ''}</span><div class="bar"><i style="width:${100 * ratio}%"></i></div><span>${monthDay(item.readOn)}</span></div>`;
+    };
+    const measuring = of('measuring').sort((a, b) => (a.readOn ?? '9').localeCompare(b.readOn ?? '9')).map(item => `<div class="hyp${isDue(item) ? ' due' : ''}">${itemLink(item)}${clock(item)}
+      <div class="meta">${item.watch ? `<span class="chip" title="見るもの">${icon('eye')}${esc(item.watch)}</span>` : ''}${(item.work ?? []).map(n => `<a class="chip" href="${REPOSITORY}/issues/${Number(n)}" target="_blank" rel="noopener" title="公開の作業">${icon('link')}${Number(n)}</a>`).join('')}</div></div>`);
+    // やりたいことは、台帳の仮説と、まだ始めていない growth の Issue を1つの列に並べる。置き場が違っても、見る側では分けない
+    const doing = list.filter(started);
+    const want = [...of('want').map(item => `<div class="hyp">${itemLink(item)}</div>`), ...list.filter(i => !started(i)).map(i => card(i))];
+    const answered = of('answered').map(item => `<div class="hyp answer">${itemLink(item)}${item.result ? `<div class="res">${esc(item.result)}${item.next ? ` → ${esc(item.next)}` : ''}</div>` : ''}</div>`);
+    const lane = (name, word, cards) => `<div class="lane"><div class="lh">${icon(name)}<b>${word}</b>${cards.length}</div>${cards.join('') || '<div class="empty"></div>'}</div>`;
+    return `${doing.length ? `<div class="sec">進行中</div><div class="doing" style="margin-bottom:22px">${doing.map(i => card(i)).join('')}</div>` : ''}<div class="lanes" title="${store.ledger ? `台帳は ${at(store.ledger.at)} 時点` : '台帳はまだ読んでいません'}">${lane('idea', 'やりたい', want)}${lane('flask', '測っている', measuring)}${lane('flag', '答えが出た', answered)}</div>`;
   };
 
   const dueCount = (store.ledger?.items ?? []).filter(isDue).length;
@@ -227,18 +321,34 @@ function pageHtml(data) {
   const candidates = tab.id === 'feature' ? orderedCandidates(list.filter(i => !started(i))) : [];
   const loosePulls = openPulls.filter(pull => !pull.closes.length);
   const recent = issues.filter(i => i.state === 'closed' && !i.parent && !i.milestone).sort((a, b) => b.closed.localeCompare(a.closed));
-  const kindName = i => TABS.find(t => inTab(t, i)).name;
 
+
+  const eg = (sample, word) => `<span><span class="eg">${sample}</span>${word}</span>`;
+  const chip = (name, s, text = 'on-color') => `<span class="ghl" style="background:var(--${s});color:var(--${text})">${name}</span>`;
+  const legend = `<section class="legend" aria-label="印の見方">
+    ${eg('<span class="mk human"></span>', chip('ready-for-human', 'human'))}
+    ${eg('<span class="mk agent"></span>', chip('ready-for-agent', 'agent'))}
+    ${eg('<span class="mk triage"></span>', chip('needs-triage', 'triage', 'on-triage'))}
+    ${eg('<span class="mk wait"></span>', chip('waiting', 'wait'))}
+    ${eg('<span class="mk blocked"></span>', 'blocked by（← はその Issue）')}
+    ${eg('<span class="mk done"></span>', 'closed')}
+    ${eg('<span class="count">1</span><span class="eg-sub"></span>', '桃色の数: 桃色の地の行の数（いま手を付けてほしいもの。読む日が来た仮説も入る）')}
+    ${eg('<span class="mk agent live"></span>', '脈打つ輪: 着手中（セッションか PR が動いている）')}
+    ${eg('<span class="sq"><i class="done"></i><i class="agent"></i><i class="human on"></i></span>', '四角: 子の Issue（枠つきは着手中）')}
+    ${eg(`<span style="color:var(--done)">${icon('check')}</span>`, '✓ の薄い行: main に入った')}
+    ${eg('<span class="bar"><i style="width:60%;background:var(--wait)"></i></span>', '棒: 変えた日から読む日まで')}
+  </section>`;
   const html = `
-    <section><h2>いま向かっている版</h2>
-      <div class="versions">${data.milestones.map(versionBox).join('') || '<p class="note">開いている版はありません</p>'}</div></section>
-    <section style="margin-top:14px">
+    <div class="stack">
+    <section class="versions">${data.milestones.map(versionBox).join('')}</section>
+    <section style="display:grid;gap:12px">
       <div class="tabs" role="tablist">${shown.map(t => `<button type="button" role="tab" id="tab-${t.id}" data-tab="${t.id}" aria-selected="${t === tab}">${t.name}${counts(t) ? `<span class="count" title="あなたの番">${counts(t)}</span>` : ''}</button>`).join('')}</div>
-      <div class="box" role="tabpanel" aria-labelledby="tab-${tab.id}" style="margin-top:10px">
-        ${tab.id === 'feature' ? featureTab(list, candidates) : tab.id === 'growth' ? growthTab(list) : grouped(list)}</div>
-      <div class="legend" style="margin-top:8px"><span>タブの数字は、あなたの番の数</span>${STATE_ORDER.map(s => `<span>${dot(s)}${STATES[s]}</span>`).join('')}<span>四角は子の Issue。枠つきは着手中</span></div></section>
-    <details class="box" data-keep="pulls" style="margin-top:14px"><summary>Issue に結びついていない開いている PR（${loosePulls.length}）</summary>${loosePulls.map(pull => row(pull, pull.draft ? '<span class="tag">下書き</span>' : '')).join('')}</details>
-    <details class="box" data-keep="recent" style="margin-top:10px"><summary>この ${Number(data.recentDays)} 日に閉じた親の Issue（${recent.length}）</summary>${recent.map(i => row(i, `<span class="tag">${kindName(i)}</span><span class="note">${monthDay(i.closed)}</span>`)).join('')}</details>`;
+      <div role="tabpanel" aria-labelledby="tab-${tab.id}">${tab.id === 'feature' ? featureTab(list, candidates) : tab.id === 'growth' ? growthTab(list) : grouped(list)}</div>
+    </section>
+    <section class="foot">
+      <details data-keep="pulls"><summary title="Issue に結びついていない開いている PR">${icon('pr')}${loosePulls.length}</summary><div class="list">${loosePulls.map(plain).join('')}</div></details>
+      <details data-keep="recent"><summary title="この ${Number(data.recentDays)} 日に閉じた親の Issue">${icon('closed')}${recent.length}</summary><div class="list">${recent.map(plain).join('')}</div></details>
+    </section>${legend}</div>`;
   return { html, candidateNumbers: candidates.map(i => i.n) };
 }
 
@@ -276,11 +386,7 @@ async function moveCandidate(n, step) {
 
 document.getElementById('app').addEventListener('click', event => {
   const tab = event.target.closest('[data-tab]');
-  if (tab) {
-    currentTab = tab.dataset.tab;
-    render();
-    return;
-  }
+  if (tab) { currentTab = tab.dataset.tab; render(); return; }
   const move = event.target.closest('[data-move]');
   if (move && !move.disabled) moveCandidate(Number(move.dataset.n), Number(move.dataset.move));
 });
@@ -289,11 +395,7 @@ const sameOrder = (a, b) => JSON.stringify(a?.numbers ?? null) === JSON.stringif
 
 async function start() {
   db = await window.claude?.use('db') ?? null;
-  if (!db) {
-    document.getElementById('asof').textContent = '';
-    showProblem('データを読めません。Claude にサインインして、Artifact として開いてください');
-    return;
-  }
+  if (!db) { showProblem('データを読めません。Claude にサインインして、Artifact として開いてください'); return; }
   const waiting = new Set(Object.keys(DOCS));
   const timer = setTimeout(() => showProblem('読み込みに時間がかかっています。開き直してください'), 10000);
   for (const [key, path] of Object.entries(DOCS)) {
@@ -307,10 +409,7 @@ async function start() {
       clearTimeout(timer);
       showProblem('');
       render();
-    }, () => {
-      clearTimeout(timer);
-      showProblem('データを読めませんでした。開き直してください');
-    });
+    }, () => { clearTimeout(timer); showProblem('データを読めませんでした。開き直してください'); });
   }
 }
 start();
