@@ -8,7 +8,7 @@ Issueはこのリポジトリ（gn-t-k/nu-tori）のGitHub Issuesで管理する
 
 ### triageラベル
 
-状態の5ラベル（`needs-triage`、`needs-info`、`ready-for-agent`、`ready-for-human`、`wontfix`）と、種類のラベルを使う。詳細は `docs/agents/triage-labels.md` を参照。
+状態の4ラベル（`needs-triage`、`ready-for-agent`、`ready-for-human`、`wontfix`）と、種類のラベルを使う。詳細は `docs/agents/triage-labels.md` を参照。
 
 ### ドメインドキュメント
 

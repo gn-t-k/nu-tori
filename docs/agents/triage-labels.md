@@ -11,10 +11,12 @@
 | mattpocock/skills でのラベル | このリポジトリでのラベル | 意味                                         |
 | ---------------------------- | ------------------------ | -------------------------------------------- |
 | `needs-triage`               | `needs-triage`           | メンテナによる判断待ち                       |
-| `needs-info`                 | `needs-info`             | 報告者からの追加情報待ち                     |
+| `needs-info`                 | `ready-for-human`        | 人が答えるか動くのを待つ（下の注）           |
 | `ready-for-agent`            | `ready-for-agent`        | 仕様が固まり、エージェントに任せられる       |
 | `ready-for-human`            | `ready-for-human`        | 人間が実装する必要がある                     |
 | `wontfix`                    | `wontfix`                | 対応しない                                   |
+
+`needs-info` のラベルは使わない。報告してくる人がいないので、答えを待つ相手はいつも開発者で、`ready-for-human` と分けて見る意味が無い（#1145）。
 
 `waiting` は状態の役割ではなく、状態のラベルに重ねて付ける。付ける場面は `docs/agents/issue-tracker.md` の「作業を先送りする」。
 
