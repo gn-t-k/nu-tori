@@ -60,7 +60,7 @@ export const landingAPage = createLandingVariantPage({
               <AppStoreBadge href={appStoreUrl} />
               <p class="lp-secondary">
                 {breakAtPhrases(
-                  "30日間、|支払いの|登録なしで、|すべての|機能を|使えます。|終わっても|自動で|課金されません。",
+                  "30日間|無料、|広告無し、|支払い方法の|登録無しで|すべての|機能を|使えます。|勝手に|課金されません。",
                 )}
               </p>
             </div>
