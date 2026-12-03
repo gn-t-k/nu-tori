@@ -42,7 +42,7 @@ export const landingAPage = createLandingVariantPage({
       <div class="lp">
         <section class="lp-band lp-hero">
           <div class="lp-wrap">
-            {/* 「」の中は途中で折り返さない。折り返すのは「」のあとだけ */}
+            {/* 「」の中は1つの言葉として読ませたいので、途中で折り返さない（大きさは site.css の .lp-hero h1 の @media） */}
             <h1>
               <span class="lp-nowrap">「今日はここまで食べていい」</span>
               <wbr />
