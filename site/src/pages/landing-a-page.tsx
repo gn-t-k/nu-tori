@@ -43,17 +43,15 @@ export const landingAPage = createLandingVariantPage({
         <section class="lp-band lp-hero">
           <div class="lp-wrap">
             <h1>
-              続けるほど、
+              「今日はここまで
               <wbr />
-              あなたにちょうどいい
+              食べていい」が
               <wbr />
-              食事の量が
-              <wbr />
-              分かります。
+              わかります。
             </h1>
             <p class="lp-lead">
-              あなたに合った1日の摂取カロリーを毎週計算し直す iPhone
-              アプリです。することは、体重を量ることと食べる前に写真を1枚撮ることだけです。
+              あなたの食事と体重にあわせて、食べていい量を毎週調整する iPhone
+              アプリです。毎朝の体重測定と食事の写真撮影をするだけで大丈夫です。
             </p>
             <div class="lp-actions">
               <AppStoreBadge href={appStoreUrl} />
