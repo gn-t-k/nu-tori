@@ -417,13 +417,17 @@ body:has(.lp) .site-footer {
   background: var(--surface);
 }
 
+.lp {
+  /* 語がちぎれると読みにくいので、LP の文は語の途中で折り返さない（折り返す所は、文に入れた <wbr> と句読点と空白のあと）。入りきらないときだけ、どこでも折り返す */
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+
 .lp h1,
 .lp h2,
 .lp .lp-lead,
 .lp-actions .lp-secondary {
-  /* 見出しといちばん上の文は、語がちぎれると読みにくいので、語の途中で折り返さない（折り返す所は、文に入れた <wbr> と句読点と空白のあと）。入りきらないときだけ、どこでも折り返す */
-  word-break: keep-all;
-  overflow-wrap: anywhere;
+  /* 見出しといちばん上の文は短いので、行の長さをそろえる */
   text-wrap: balance;
 }
 
@@ -639,8 +643,6 @@ body:has(.lp) .site-footer {
 .lp .lp-day-sum {
   margin-top: 24px;
   font-weight: 600;
-  word-break: keep-all;
-  overflow-wrap: anywhere;
 }
 
 /* 料金は線で区切った表にする。札や台にすると、アプリの画面の見本と同じ見た目になるため */
