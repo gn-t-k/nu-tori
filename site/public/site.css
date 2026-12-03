@@ -421,7 +421,7 @@ body:has(.lp) .site-footer {
 .lp h2,
 .lp .lp-lead,
 .lp-actions .lp-secondary {
-  /* 見出しといちばん上の文は、語がちぎれると読みにくいので、語の途中で折り返さない（折り返す所は文に入れた <wbr>）。入りきらないときだけ、どこでも折り返す */
+  /* 見出しといちばん上の文は、語がちぎれると読みにくいので、語の途中で折り返さない（折り返す所は、文に入れた <wbr> と句読点と空白のあと）。入りきらないときだけ、どこでも折り返す */
   word-break: keep-all;
   overflow-wrap: anywhere;
   text-wrap: balance;
