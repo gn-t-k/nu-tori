@@ -679,6 +679,27 @@ body:has(.lp) .site-footer {
   font-size: 13px;
 }
 
+/* よくある質問も、料金と同じく線で区切る */
+.lp-questions {
+  margin: 0;
+  max-width: 720px;
+  border-top: 1px solid var(--separator);
+}
+
+.lp-questions div {
+  padding: 16px 4px;
+  border-bottom: 1px solid var(--separator);
+}
+
+.lp-questions dt {
+  font-weight: 600;
+}
+
+.lp-questions dd {
+  margin: 4px 0 0;
+  color: var(--lp-secondary);
+}
+
 .lp .lp-closing {
   margin-top: 48px;
   margin-bottom: 0;

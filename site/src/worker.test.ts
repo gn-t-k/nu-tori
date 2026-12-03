@@ -517,13 +517,16 @@ describe("nu-tori.app の配信", () => {
         expect(variantABody.split(campaignLinkOfVariantA).length - 1).toBe(2);
       });
 
+      const jsonLdsOfVariantA = (type: string) =>
+        [...variantABody.matchAll(/<script type="application\/ld\+json">(.*?)<\/script>/gs)]
+          .map(([, json]) => {
+            if (json === undefined) throw new Error();
+            return JSON.parse(json);
+          })
+          .filter((jsonLd) => jsonLd["@type"] === type);
+
       test("版 a が、特定商取引法に基づく表記と同じ価格の SoftwareApplication の構造化データを1つ持ち、評価を持たないこと", () => {
-        const jsonLds = [
-          ...variantABody.matchAll(/<script type="application\/ld\+json">(.*?)<\/script>/gs),
-        ].map(([, json]) => {
-          if (json === undefined) throw new Error();
-          return JSON.parse(json);
-        });
+        const jsonLds = jsonLdsOfVariantA("SoftwareApplication");
         expect(jsonLds).toHaveLength(1);
         expect(jsonLds[0]).toMatchObject({
           "@type": "SoftwareApplication",
@@ -535,6 +538,20 @@ describe("nu-tori.app の配信", () => {
           ],
         });
         expect(jsonLds[0]).not.toHaveProperty("aggregateRating");
+      });
+
+      test("版 a の FAQPage の構造化データの問いと答えが、どれもページに見えている文であること", () => {
+        const jsonLds = jsonLdsOfVariantA("FAQPage");
+        expect(jsonLds).toHaveLength(1);
+        const questions: { name: string; acceptedAnswer: { text: string } }[] =
+          jsonLds[0].mainEntity;
+        expect(questions.length).toBeGreaterThan(0);
+        // 見えている文は、折り返す所の <wbr/> が挟まっている
+        const visibleText = variantABody.replaceAll("<wbr/>", "");
+        const invisibleTexts = questions
+          .flatMap(({ name, acceptedAnswer }) => [name, acceptedAnswer.text])
+          .filter((text) => !visibleText.includes(`>${text}<`));
+        expect(invisibleTexts).toEqual([]);
       });
 
       test("版 a が、合成のコマンドが書き出した手順の絵3枚を、書き出した幅と高さで持つこと", () => {
