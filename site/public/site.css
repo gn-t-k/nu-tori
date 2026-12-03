@@ -468,6 +468,14 @@ body:has(.lp) .site-footer {
   margin-top: 16px;
 }
 
+/* いちばん上の文は、言葉の途中で折り返さない。折り返すのは、文に入れた <wbr> と句読点と空白のあとだけ。行の長さはそろえて、最後の行に1語だけ残さない */
+.lp .lp-lead,
+.lp-actions .lp-secondary {
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+
 .lp-actions p {
   margin: 0;
   font-size: 15px;

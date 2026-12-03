@@ -49,13 +49,50 @@ export const landingAPage = createLandingVariantPage({
               <span class="lp-nowrap">がわかります。</span>
             </h1>
             <p class="lp-lead">
-              あなたの食事と体重にあわせて、食べていい量を毎週調整する iPhone
-              アプリです。毎朝の体重測定と食事の写真撮影をするだけで大丈夫です。
+              あなたの
+              <wbr />
+              食事と
+              <wbr />
+              体重に
+              <wbr />
+              あわせて、
+              <wbr />
+              食べていい量を
+              <wbr />
+              毎週
+              <wbr />
+              調整する iPhone&nbsp;アプリです。毎朝の
+              <wbr />
+              体重測定と
+              <wbr />
+              食事の
+              <wbr />
+              写真撮影を
+              <wbr />
+              するだけで
+              <wbr />
+              大丈夫です。
             </p>
             <div class="lp-actions">
               <AppStoreBadge href={appStoreUrl} />
               <p class="lp-secondary">
-                30日間、支払いの登録なしで、すべての機能を使えます。終わっても自動で課金されません。
+                30日間、
+                <wbr />
+                支払いの
+                <wbr />
+                登録なしで、
+                <wbr />
+                すべての
+                <wbr />
+                機能を
+                <wbr />
+                使えます。
+                <wbr />
+                終わっても
+                <wbr />
+                自動で
+                <wbr />
+                課金されません。
               </p>
             </div>
             <ol class="lp-steps">
