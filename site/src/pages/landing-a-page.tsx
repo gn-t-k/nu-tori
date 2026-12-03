@@ -9,7 +9,7 @@ import { AppMealCard } from "./landing-a/app-meal-card";
 import { examplePhotoMeals } from "./landing-a/example-photo-meals";
 import { exampleTextMeals } from "./landing-a/example-text-meals";
 import { AppComposer } from "./landing-a/app-composer";
-import { FrequentQuestionList } from "./landing-a/frequent-question-list";
+import { FrequentQuestionsList } from "./landing-a/frequent-questions-list";
 import { FrequentQuestionsJsonLd } from "./landing-a/frequent-questions-json-ld";
 import { LunchDay } from "./landing-a/lunch-day";
 import { MealPhotoPicker } from "./landing-a/meal-photo-picker";
@@ -271,7 +271,7 @@ export const landingAPage = createLandingVariantPage({
         <section class="lp-band">
           <div class="lp-wrap">
             <h2>よくある質問</h2>
-            <FrequentQuestionList />
+            <FrequentQuestionsList />
           </div>
           {/* バッジは1ページに1つなので、最後は文のリンクにする（#594 の13） */}
           <p class="lp-wrap lp-closing">
