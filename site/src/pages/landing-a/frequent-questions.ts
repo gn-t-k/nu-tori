@@ -1,11 +1,9 @@
 import { formatYen } from "../../format-yen";
 import { subscriptionPrices } from "../../subscription-prices";
-import { breakAtPhrases, removePhraseMarks } from "./break-at-phrases";
-import { JsonScript } from "./json-script";
 
 // 検索と AI は問いと答えの形の文を拾いやすいので、ほかの節に書いた事実を問いの形でも置く（#1193）。
 // 答えは利用規約・特商法の表記・LP のほかの節と同じ事実だけを書き、料金は特定商取引法に基づく表記と同じ subscriptionPrices から読む
-const frequentQuestions = [
+export const frequentQuestions = [
   {
     question: "広告は|出ますか？",
     answer: "出ません。|アプリの|中に|広告は|ありません。",
@@ -29,30 +27,3 @@ const frequentQuestions = [
       "毎週、|その週に|食べた量と|体重の|動きから|消費カロリーを|推定し直して、|目標に|あわせて|次の週の|量を|決め直します。",
   },
 ];
-
-export const FrequentQuestions = () => (
-  <dl class="lp-questions">
-    {frequentQuestions.map(({ question, answer }) => (
-      <div>
-        <dt>{breakAtPhrases(question)}</dt>
-        <dd>{breakAtPhrases(answer)}</dd>
-      </div>
-    ))}
-  </dl>
-);
-
-// 見えている問いと答えと同じ文を、FAQPage の構造化データにする
-export const FrequentQuestionsJsonLd = () => (
-  <JsonScript
-    type="application/ld+json"
-    value={{
-      "@context": "https://schema.org",
-      "@type": "FAQPage",
-      mainEntity: frequentQuestions.map(({ question, answer }) => ({
-        "@type": "Question",
-        name: removePhraseMarks(question),
-        acceptedAnswer: { "@type": "Answer", text: removePhraseMarks(answer) },
-      })),
-    }}
-  />
-);

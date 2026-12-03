@@ -645,18 +645,21 @@ body:has(.lp) .site-footer {
   font-weight: 600;
 }
 
-/* 料金は線で区切った表にする。札や台にすると、アプリの画面の見本と同じ見た目になるため */
-.lp-prices {
+/* 料金とよくある質問は、線で区切った表にする。札や台にすると、アプリの画面の見本と同じ見た目になるため */
+.lp-ruled-list {
   margin: 0;
   border-top: 1px solid var(--separator);
+}
+
+.lp-ruled-list > div {
+  padding: 16px 4px;
+  border-bottom: 1px solid var(--separator);
 }
 
 .lp-prices div {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
-  padding: 16px 4px;
-  border-bottom: 1px solid var(--separator);
 }
 
 .lp-prices dt {
@@ -679,16 +682,8 @@ body:has(.lp) .site-footer {
   font-size: 13px;
 }
 
-/* よくある質問も、料金と同じく線で区切る */
 .lp-questions {
-  margin: 0;
   max-width: 720px;
-  border-top: 1px solid var(--separator);
-}
-
-.lp-questions div {
-  padding: 16px 4px;
-  border-bottom: 1px solid var(--separator);
 }
 
 .lp-questions dt {
