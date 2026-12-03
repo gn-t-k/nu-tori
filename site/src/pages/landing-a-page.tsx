@@ -42,12 +42,11 @@ export const landingAPage = createLandingVariantPage({
       <div class="lp">
         <section class="lp-band lp-hero">
           <div class="lp-wrap">
+            {/* 「」の中は途中で折り返さない。折り返すのは「」のあとだけ */}
             <h1>
-              「今日はここまで
+              <span class="lp-nowrap">「今日はここまで食べていい」</span>
               <wbr />
-              食べていい」が
-              <wbr />
-              わかります。
+              <span class="lp-nowrap">がわかります。</span>
             </h1>
             <p class="lp-lead">
               あなたの食事と体重にあわせて、食べていい量を毎週調整する iPhone

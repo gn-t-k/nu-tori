@@ -2,5 +2,5 @@
 export const landingPageHead = {
   title: "nu-tori",
   description:
-    "体重と食事の写真から、あなたにちょうどいい食事の量を毎週計算し直す iPhone のアプリです。",
+    "「今日はここまで食べていい」がわかる iPhone のアプリです。あなたの食事と体重にあわせて、食べていい量を毎週調整します。",
 };
