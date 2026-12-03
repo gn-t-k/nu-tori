@@ -418,8 +418,10 @@ body:has(.lp) .site-footer {
 }
 
 .lp h1,
-.lp h2 {
-  /* 日本語の見出しを語の途中で折り返さない。入りきらないときだけ、どこでも折り返す */
+.lp h2,
+.lp .lp-lead,
+.lp-actions .lp-secondary {
+  /* 見出しといちばん上の文は、語がちぎれると読みにくいので、語の途中で折り返さない（折り返す所は文に入れた <wbr>）。入りきらないときだけ、どこでも折り返す */
   word-break: keep-all;
   overflow-wrap: anywhere;
   text-wrap: balance;
@@ -466,14 +468,6 @@ body:has(.lp) .site-footer {
 
 .lp-actions {
   margin-top: 16px;
-}
-
-/* いちばん上の文は、言葉の途中で折り返さない。折り返すのは、文に入れた <wbr> と句読点と空白のあとだけ。行の長さはそろえて、最後の行に1語だけ残さない */
-.lp .lp-lead,
-.lp-actions .lp-secondary {
-  word-break: keep-all;
-  overflow-wrap: anywhere;
-  text-wrap: balance;
 }
 
 .lp-actions p {

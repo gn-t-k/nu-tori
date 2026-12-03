@@ -48,6 +48,7 @@ export const landingAPage = createLandingVariantPage({
               <wbr />
               <span class="lp-nowrap">がわかります。</span>
             </h1>
+            {/* この文と下の lp-secondary の文は、site.css の keep-all で <wbr /> の所でしか折り返さない。文を直したら語の境目ごとに <wbr /> を入れ、「iPhone アプリ」は1語にするため &nbsp; でつなぐ */}
             <p class="lp-lead">
               あなたの
               <wbr />
