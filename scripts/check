@@ -31,7 +31,7 @@ main() {
                 repeat="$2"
                 shift
                 ;;
-            ios | ios-app | ios-ui-test | ios-device-test | ios-screenshots | server | site | scripts) targets="$targets $1" ;;
+            ios | ios-app | ios-ui-test | ios-device-test | ios-screenshots | ios-preview-video | server | site | scripts) targets="$targets $1" ;;
             *) usage_error ;;
         esac
         shift
@@ -39,8 +39,8 @@ main() {
     if [ -n "${only_testing[*]-}$repeat" ] && [[ "$targets " != *" ios-ui-test "* ]]; then
         usage_error
     fi
-    # ios-app と ios-ui-test と ios-device-test と ios-screenshots は整形と Lint を回さないので、--lint と組み合わせない
-    if $lint_only && [[ "$targets " == *" ios-app "* || "$targets " == *" ios-ui-test "* || "$targets " == *" ios-device-test "* || "$targets " == *" ios-screenshots "* ]]; then
+    # ios-app と ios-ui-test と ios-device-test と ios-screenshots と ios-preview-video は整形と Lint を回さないので、--lint と組み合わせない
+    if $lint_only && [[ "$targets " == *" ios-app "* || "$targets " == *" ios-ui-test "* || "$targets " == *" ios-device-test "* || "$targets " == *" ios-screenshots "* || "$targets " == *" ios-preview-video "* ]]; then
         usage_error
     fi
 
@@ -63,6 +63,7 @@ check_target() {
         ios-ui-test) check_ios_ui_test ;;
         ios-device-test) check_ios_device_test ;;
         ios-screenshots) check_ios_screenshots ;;
+        ios-preview-video) check_ios_preview_video ;;
         server) if $lint_only; then lint_server; else check_server; fi ;;
         site) if $lint_only; then lint_site; else check_site; fi ;;
         # Lint と1秒かからないテストと文書の重なりだけなので、--lint でも同じものを回す
@@ -811,6 +812,7 @@ check_ios_ui_test() {
         -resultBundlePath "$results" \
         -collect-test-diagnostics never \
         -skip-testing:"NuToriUITests/$listing_screenshots_test" \
+        -skip-testing:"NuToriUITests/$listing_preview_video_test" \
         ${skip_on_device[@]+"${skip_on_device[@]}"} \
         ${only_testing[@]+"${only_testing[@]}"} \
         ${repeat_options[@]+"${repeat_options[@]}"} \
@@ -891,11 +893,10 @@ prepare_ui_test_keyboard() {
     warm_up_keyboard_daemon
 }
 
-# 掲載情報、LP の手順の絵、考え方のページに使う生の画面を、見本の場面ごとに撮り、ios/.build/listing-screens/<場面>.png に書き出す。
-# ふつうの UI テストの回に入れないのは、撮るのは画面を変えたあとに手で始めるもので、毎回の UI テストの時間を延ばさないため。場面の一覧は ios/NuToriUITests/ListingScene.swift
-check_ios_screenshots() {
+# 見本の場面を撮る・録画するシミュレーターを作り、ui_test_simulator に入れる。アプリと UI テストのビルドも済ませる
+prepare_listing_simulator() {
     if ! command -v xcodebuild > /dev/null; then
-        echo "ios-screenshots は macOS でだけ動く" >&2
+        echo "$1 は macOS でだけ動く" >&2
         return 1
     fi
     step "アプリと UI テストのビルド"
@@ -924,6 +925,12 @@ check_ios_screenshots() {
         --dataNetwork wifi --wifiMode active --wifiBars 3 \
         --cellularMode active --cellularBars 4 --operatorName "" \
         --batteryState discharging --batteryLevel 100
+}
+
+# 掲載情報、LP の手順の絵、考え方のページに使う生の画面を、見本の場面ごとに撮り、ios/.build/listing-screens/<場面>.png に書き出す。
+# ふつうの UI テストの回に入れないのは、撮るのは画面を変えたあとに手で始めるもので、毎回の UI テストの時間を延ばさないため。場面の一覧は ios/NuToriUITests/ListingScene.swift
+check_ios_screenshots() {
+    prepare_listing_simulator ios-screenshots
 
     step "見本の場面を撮る"
     local results="$ios/.build/ListingScreenshots.xcresult" screens="$ios/.build/listing-screens" status=0
@@ -961,6 +968,47 @@ check_ios_screenshots() {
     done < <(jq -r '.[].attachments[] | select(.exportedFileName | endswith(".png"))
         | [(.suggestedHumanReadableName | sub("_[0-9]+_[0-9A-F-]+\\.png$"; "")), .exportedFileName] | @tsv' \
         "$attachments/manifest.json")
+    return "$status"
+}
+
+# LP の動画に使う録画を、見本の場面を順に操作する UI テストを回しながら撮り、ios/.build/listing-video/preview-raw.mp4 に書き出す。
+# 機種と状態の表示は ios-screenshots と同じ。アプリが開く前とテストの前後も写るので、使う所は録画を見て切り出す
+check_ios_preview_video() {
+    prepare_listing_simulator ios-preview-video
+
+    step "見本の場面を操作しながら録画する"
+    local results="$ios/.build/ListingPreviewVideo.xcresult" videos="$ios/.build/listing-video" status=0 recorder waited=0
+    rm -rf "$results" "$videos"
+    mkdir -p "$videos"
+    xcrun simctl io "$ui_test_simulator" recordVideo --codec h264 --force "$videos/preview-raw.mp4" &
+    recorder=$!
+    xcodebuild \
+        -project "$ios/NuTori.xcodeproj" \
+        -scheme NuTori \
+        -destination "id=$ui_test_simulator" \
+        -derivedDataPath "$derived_data" \
+        -resultBundlePath "$results" \
+        -collect-test-diagnostics never \
+        -only-testing:"NuToriUITests/$listing_preview_video_test" \
+        test-without-building || status=$?
+    # 録画は割り込みの合図で止めると、ファイルを閉じてから終わる。終わらなければ、ジョブを止めないよう打ち切る
+    kill -INT "$recorder"
+    while kill -0 "$recorder" 2> /dev/null; do
+        waited=$((waited + 1))
+        if [ "$waited" -ge 60 ]; then
+            echo "録画が止まらないので打ち切る" >&2
+            kill "$recorder"
+            status=1
+            break
+        fi
+        sleep 0.5
+    done
+    wait "$recorder" || true
+    if [ ! -s "$videos/preview-raw.mp4" ]; then
+        echo "録画のファイルが無い" >&2
+        return 1
+    fi
+    echo "  $videos/preview-raw.mp4"
     return "$status"
 }
 
@@ -1201,7 +1249,7 @@ check_scripts() {
 
 print_usage() {
     cat << 'USAGE'
-使い方: scripts/check [ios | ios-app | ios-ui-test | ios-device-test | ios-screenshots | server | site | scripts] [--fix]
+使い方: scripts/check [ios | ios-app | ios-ui-test | ios-device-test | ios-screenshots | ios-preview-video | server | site | scripts] [--fix]
        scripts/check [ios | server | site | scripts] --lint [--fix]
        scripts/check ios-ui-test [--only <クラス>[/<メソッド>]]... [--repeat <回数>]
        scripts/check --pick-targets < <変わったファイルの一覧>
@@ -1210,11 +1258,13 @@ print_usage() {
                文書（*.md）だけなら、エージェントが読む文書のときの scripts のほかは何も回さない。比べる先が取れなければすべて。全部を回すときは ios server site scripts と並べる
   ios          整形、Lint、サーバーを正本にする定数の値、shared/ の JSON を両側が読むか、型検査の厳しさの設定と最低対応版のそろい、API のクライアントと両方に置く決めごとの書き出しが最新か、ロジックのパッケージのテスト。macOS では続けて ios-app も
   ios-app      ロジックのパッケージのテストと、アプリと UI テストのビルド（macOS だけ）
-  ios-ui-test  ios-app に続けて、UI テスト（macOS だけ）。見本の場面を撮るテストと、実機でだけ回すテストは除く
+  ios-ui-test  ios-app に続けて、UI テスト（macOS だけ）。見本の場面を撮るテストと録画するテストと、実機でだけ回すテストは除く
   ios-device-test  端末の境目を本物にした UI テスト（ios/NuToriUITests/*OnDeviceUITests.swift）を、NU_TORI_TEST_DEVICE の UDID の
                テスト用の iPhone で回す（macOS だけ）。引数なしでは回さない。回し方は docs/agents/ios-release.md の「実機の確認」
   ios-screenshots  アプリのビルドに続けて、見本の場面の生の画面を撮り、ios/.build/listing-screens/<場面>.png に書き出す（macOS だけ）。
                引数なしでは回さない。回し方は docs/agents/ios-release.md の「スクリーンショット」
+  ios-preview-video  アプリのビルドに続けて、見本の場面を順に操作する UI テストを回しながらシミュレーターの画面を録画し、
+               ios/.build/listing-video/preview-raw.mp4 に書き出す（macOS だけ）。引数なしでは回さない。回し方は同じ文書の「動画」
   server       整形、Lint、サーバーを正本にする定数の値、shared/ の JSON を両側が読むか、型検査、OpenAPI の文書と byethrow の instruction の写しが最新か、テスト
   site         公開のページ（nu-tori.app）の整形、Lint、型検査、書き出しと、書き出したページを載せた Worker のテストと、合成のコマンドのテスト
   scripts      scripts/ と .claude/hooks/ と検証スキルの道具と ios/ci_scripts/ のシェルの Lint（ShellCheck）と、
@@ -1555,6 +1605,8 @@ actionlint=""
 ui_test_simulator=""
 # 見本の場面を撮る UI テストのクラス。ふつうの UI テストの回から除き、ios-screenshots でだけ回す
 listing_screenshots_test=ListingScreenshots
+# LP の動画のために見本の場面を操作する UI テストのクラス。ふつうの UI テストの回から除き、ios-preview-video でだけ回す
+listing_preview_video_test=ListingPreviewVideo
 # 見本の場面を撮る機種。合成の枠（Apple の端末の枠）と同じ機種にする。替えるときは枠も替える
 screenshot_device_type=com.apple.CoreSimulator.SimDeviceType.iPhone-18-Pro-Max
 current_step=""

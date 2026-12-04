@@ -100,7 +100,7 @@ nu-tori の iPhone アプリ（SwiftUI、ADR-0004）。
 
 ## 見本の場面
 
-生の画面は、UI テストの起動の差し替えに足した見本の場面で撮る（使い道と撮り方は `docs/agents/ios-release.md` の「スクリーンショット」）。
+生の画面と LP の動画の録画は、UI テストの起動の差し替えに足した見本の場面で撮る（使い道と撮り方は `docs/agents/ios-release.md` の「スクリーンショット」）。
 
 - 見本の場面と撮る生の画面の対応は `NuToriUITests/ListingScene.swift` の1か所に置く。場面の足し方と名前の約束は先頭のコメントに、場面ごとのアプリの時計と昨日の夜の返事の行の数は `launch()` と `replyLineCount` のコメントに従う
 - 記録は偽の同期サーバーの場面（`UITestLaunch.API` の `listingSample` など）に置き、アプリのコードに撮るためだけの道を足さない

@@ -1,6 +1,6 @@
 import XCTest
 
-/// 見本の場面と、撮る生の画面の対応。掲載情報、LP の手順の絵、考え方のページの生の画面は、ここに並べた場面だけを撮る（`ListingScreenshots`）。
+/// 見本の場面と、撮る生の画面の対応。掲載情報、LP の手順の絵、考え方のページの生の画面は、ここに並べた場面だけを撮る（`ListingScreenshots`）。LP の動画の録画（`ListingPreviewVideo`）も、ここの場面を開いて操作する。
 ///
 /// 名前（rawValue）は site の `RawScreenName`（`site/src/app-store-screenshots.ts`）との約束で、生の画面のファイル名（`step-weigh.png`）になる。
 /// 場面を足すときは case を足し、`launch()` と `prepare(_:)` に書く。見本の記録は作り物だけにし、値は LP の見本とそろえる（`ios/AGENTS.md` の「見本の場面」）
@@ -159,7 +159,7 @@ enum ListingScene: String, CaseIterable {
     }
 
     /// 今朝 7:00 の体重（daily-guide-example.json の 2026-01-21 の weightKg）が出て、読み込み中でない
-    @MainActor private static func waitForTodaysWeight(_ app: XCUIApplication) -> Bool {
+    @MainActor static func waitForTodaysWeight(_ app: XCUIApplication) -> Bool {
         app.staticText(containing: "77.8 kg").waitForExistence(timeout: 10)
             && !app.staticTexts["記録を読み込んでいます…"].exists
     }
@@ -330,7 +330,7 @@ enum ListingScene: String, CaseIterable {
     }
 
     /// 今日 9:41 に選んだ写真の食事のカード。昨日までの書いた食事のカード（7:30・12:30・19:00 に送った）と、送った時刻で見分ける
-    @MainActor private static func todaysPhotoMealCard(_ app: XCUIApplication) -> XCUIElement {
+    @MainActor static func todaysPhotoMealCard(_ app: XCUIApplication) -> XCUIElement {
         app.buttons.matching(
             NSPredicate(format: "identifier == %@ AND value CONTAINS %@", "meal-card", "9:41")
         ).firstMatch
