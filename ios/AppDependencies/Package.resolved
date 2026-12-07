@@ -1,5 +1,5 @@
 {
-  "originHash" : "65ccdb51cb2c7d627eac448f08646eaaa77d8a8a4d2e40dc769077b146fa1086",
+  "originHash" : "d9a17d9df5b42a638bb95857602bcc3455ee01340a0005f8419fbe7b0934c374",
   "pins" : [
     {
       "identity" : "posthog-ios",
@@ -15,8 +15,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/getsentry/sentry-cocoa.git",
       "state" : {
-        "revision" : "733cff2106f706dd2df19b1cc4937ed554f8fe71",
-        "version" : "9.36.0"
+        "revision" : "344d969872e431ccb9c5b4fc1d02fe6933436e9f",
+        "version" : "9.36.1"
       }
     }
   ],
