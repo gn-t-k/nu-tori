@@ -21,6 +21,14 @@
   撮るワークフローは `ios-ui-test.yml` の `target` の入力で、ブランチの上で回せる（既定のブランチに無いワークフローは手で始められないため、ファイルを分けない）。成果物 `listing-raw-screens` は7日で消える
 - 生の画面はリポジトリに置かない。合成の結果だけを置く
 
+### 動画
+
+LP の動画に使う録画は、撮る入口 `scripts/check ios-preview-video` で撮る。
+
+- 機種と状態の表示は `ios-screenshots` と同じ。シミュレーターの画面を録画しながら、見本の場面を順に操作する UI テストの `ListingPreviewVideo` だけを回し、`ios/.build/listing-video/preview-raw.mp4` に書き出す。ふつうの UI テストの回は `ListingPreviewVideo` を除く
+- クラウドのセッションは、上のスクリーンショットと同じ道で `-f target=ios-preview-video` を渡して回し、成果物 `listing-preview-video`（7日で消える）を落とす
+- 録画には、アプリが開く前とテストの前後も写る。使う所は録画を見て切り出す。録画はリポジトリに置かない
+
 ### medium の大きさで上げる
 
 App Store Connect の版のページの iPhone の欄は「iPhone with Dynamic Island (medium display)」の1つだけで、1179×2556 と 1206×2622（と横向き）しか受け付けない（2026-11-04 に画面で確かめた。6.9 インチの欄は無かった）。上げるのは、合成のコマンドが掲載用の画像を 1206×2622 に縮めて書き出す `site/src/app-store-screenshot-images/medium/01〜05.png` で、この順に上げる。撮り直しと合成の作り直しはしない（縦横の比が 6.9 インチとほぼ同じで、縮めた高さの差は2ピクセルに満たない。`site/AGENTS.md` の「合成する」）。確かめる前の経緯は #867 の解決コメントの3

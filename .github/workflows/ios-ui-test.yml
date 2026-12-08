@@ -12,15 +12,15 @@ on:
       - "scripts/check"
       - ".github/workflows/ios-ui-test.yml"
       - "!ios/**/*.md"
-  # 見本の場面の生の画面を撮る回（ios-screenshots）も、別のファイルにせずここで手で始める。
+  # 見本の場面の生の画面を撮る回（ios-screenshots）と録画する回（ios-preview-video）も、別のファイルにせずここで手で始める。
   # 既定のブランチに無いワークフローは手で始められないので、別のファイルにすると、main に入るまでブランチの上で回せない。
   # このファイルは main にあるので、`gh workflow run ios-ui-test.yml --ref <ブランチ> -f target=ios-screenshots` で、ブランチの上のこのファイルが回る（docs/agents/ios-release.md）
   workflow_dispatch:
     inputs:
       target:
-        description: 回すもの（ios-ui-test は UI テスト、ios-screenshots は見本の場面の生の画面を撮る）
+        description: 回すもの（ios-ui-test は UI テスト、ios-screenshots は見本の場面の生の画面を撮る、ios-preview-video は見本の場面を録画する）
         type: choice
-        options: [ios-ui-test, ios-screenshots]
+        options: [ios-ui-test, ios-screenshots, ios-preview-video]
         default: ios-ui-test
 
 concurrency:
@@ -37,7 +37,7 @@ defaults:
 jobs:
   ios-ui-test:
     # main への push では inputs が空なので、UI テストを回す
-    if: inputs.target != 'ios-screenshots'
+    if: inputs.target != 'ios-screenshots' && inputs.target != 'ios-preview-video'
     runs-on: xcode-27
     # 通った回は長くて 50 分。止まった回で、待つセッションが時間切れになった（#745）
     timeout-minutes: 100
@@ -96,6 +96,23 @@ jobs:
         with:
           name: listing-raw-screens
           path: ios/.build/listing-screens
+          if-no-files-found: error
+          retention-days: 7
+
+  # LP の動画に使う録画。生の画面と同じく、リポジトリに置かず成果物に上げる
+  ios-preview-video:
+    if: inputs.target == 'ios-preview-video'
+    runs-on: xcode-27
+    # ビルドと、1つの流れを録画するだけなので、30 分ほどの見込み。止まった回を既定の 6 時間残さない
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: scripts/check ios-preview-video
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: success() || failure()
+        with:
+          name: listing-preview-video
+          path: ios/.build/listing-video
           if-no-files-found: error
           retention-days: 7
 
