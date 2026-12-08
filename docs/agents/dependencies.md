@@ -1,6 +1,6 @@
 # 依存と道具の版を上げる
 
-依存の PR（依存の版だけを上げる PR）は、毎週月曜の 9:00（日本時間）に来て、patch/minor は check が通るとワークフローがマージする。人とエージェントが手を動かすのは、major、落ちた PR の Issue、壊れたときの戻し方、手で上げ続けるもの（下の「手で上げ続けるもの」）だけ。
+依存の PR（依存の版だけを上げる PR）は、毎週月曜の 9:00（日本時間）に来て、patch/minor は check が通るとワークフローがマージする。人とエージェントが手を動かすのは、major と patch/minor と決められない PR、落ちた PR の Issue、壊れたときの戻し方、手で上げ続けるもの（下の「手で上げ続けるもの」）だけ。
 
 ```mermaid
 flowchart TD
@@ -9,7 +9,7 @@ flowchart TD
   S -->|新しい major| MI[major の Issue<br>needs-triage]
   PR --> C[check<br>ios-app を含む全部]
   C -->|通った・patch/minor| MG[dependency-pr.yml がマージ]
-  C -->|通った・major| H[人がマージ]
+  C -->|通った・major か決められない| H[人がマージ]
   C -->|落ちた| I[落ちた PR の Issue<br>ready-for-agent]
   I --> FIX[PR のブランチで直す] --> C
 ```

@@ -69,7 +69,7 @@ merge の決まりは `docs/agents/git.md` にあり、開発者を待たない�
 
 開発者を待たずに merge する変更。
 
-- 依存の PR（Dependabot と `update-swift-packages.yml` が出す、依存の版だけを上げる PR）: patch と minor は、`check.yml` のジョブが全部通ると（必須でない `ios-app` を含む）`dependency-pr.yml` がマージし、壊れたら知らせで気づいて戻す。major は人が変更履歴を読んでマージする。照合と確かめはかけず、SDK の更新にもポリシーの照合はかけない。条件と戻し方は `docs/agents/dependencies.md`
+- 依存の PR（Dependabot と `update-swift-packages.yml` が出す、依存の版だけを上げる PR）: patch と minor は、`check.yml` のジョブが全部通ると（必須でない `ios-app` を含む）`dependency-pr.yml` がマージし、壊れたら知らせで気づいて戻す。major と、patch/minor と決められない PR は人が変更履歴を読んでマージする。照合と確かめはかけず、SDK の更新にもポリシーの照合はかけない。条件と戻し方は `docs/agents/dependencies.md`
 - 調べもののチケットの PR（`docs/research/`）: CI が通ったらエージェントが merge する（`docs/agents/issue-tracker.md` の「調べもののチケットを終える」）
 - 振る舞いを変えない PR のうち、パスで決まるもの: 下の「フェーズ1」
 - 振る舞いを変えないプロダクトのコードの PR（リファクタ）: 下の「フェーズ2」
