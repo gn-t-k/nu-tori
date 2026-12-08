@@ -1,6 +1,7 @@
 import type { SitePage } from "../site-page";
 import { dailyGuideExample } from "../daily-guide-example/daily-guide-example";
 import { formatExampleValue } from "../daily-guide-example/format-example-value";
+// 図は考え方のページのそばから読む。出し方のページは、考え方のページへ転送するときに消す（#1117）
 import { PlateauFigure } from "../learn/articles/adaptation/plateau-figure";
 import { ReviewEquation } from "../learn/articles/estimate/review-equation";
 import { ReviewFigure } from "../learn/articles/estimate/review-figure";

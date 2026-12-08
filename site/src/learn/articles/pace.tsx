@@ -2,9 +2,6 @@ import { dailyGuideExample } from "../../daily-guide-example/daily-guide-example
 import { formatExampleValue } from "../../daily-guide-example/format-example-value";
 import type { LearnArticle } from "../learn-article";
 
-const { kcal, kg } = formatExampleValue;
-const { person, initial } = dailyGuideExample;
-
 // 「nu-tori では」の決まりの文は、書いたときのサーバーのドメイン層のコードに合わせた（server/src/goal/domain/weekly-pace-rates.ts、server/src/daily-guide/domain/compute-required-pace.ts、server/src/daily-guide/domain/compute-daily-guide-energy/compute-daily-guide-energy.ts、server/src/daily-guide/domain/round-to-fifty-kcal.ts、server/src/daily-guide/domain/minimum-daily-guide-energy-kcal.ts、shared/ の maintenanceBandKg）。サーバーで値や決まりを変えたら、同じ PR でここを直す。
 // 対象はダイエットしたい人に絞ったので（#1110）、増量の速さの上限は本文に書かない。出典の並びには、アプリの出典の画面とそろえるため残す
 export const pace: LearnArticle = {
@@ -74,24 +71,28 @@ export const pace: LearnArticle = {
           </p>
         </>
       ),
-      NuTori: () => (
-        <>
-          <p>
-            nu-tori は、期限の日までに目標体重へ届くには、体重の傾向を1日に何 kg
-            ずつ減らせばよいかを出し、それに 7,700 kcal
-            を掛けます。あなたの推定消費カロリーからこの分を引き、50 kcal
-            単位に丸めたものが1日の摂取カロリーの目安です。
-          </p>
-          <p>
-            たとえば、体重 {kg(initial.startingWeightTrendKg, 1)} kg のAさんが {person.goalWeeks}
-            週で {kg(person.targetWeightKg, 1)} kg まで減らす目標を立てたとします。1日あたり約{" "}
-            {initial.requiredPaceKgPerDay.toFixed(3)} kg、カロリーにすると約{" "}
-            {kcal(initial.requiredPaceKcalPerDay)} kcal です。Aさんの推定消費カロリー{" "}
-            {kcal(initial.kcal)} kcal からこれを引いて丸め、最初の1日の目安は{" "}
-            {kcal(initial.guideKcal)} kcal になりました。
-          </p>
-        </>
-      ),
+      NuTori: () => {
+        const { kcal, kg } = formatExampleValue;
+        const { person, initial } = dailyGuideExample;
+        return (
+          <>
+            <p>
+              nu-tori は、期限の日までに目標体重へ届くには、体重の傾向を1日に何 kg
+              ずつ減らせばよいかを出し、それに 7,700 kcal
+              を掛けます。あなたの推定消費カロリーからこの分を引き、50 kcal
+              単位に丸めたものが1日の摂取カロリーの目安です。
+            </p>
+            <p>
+              たとえば、体重 {kg(initial.startingWeightTrendKg, 1)} kg のAさんが {person.goalWeeks}
+              週で {kg(person.targetWeightKg, 1)} kg まで減らす目標を立てたとします。1日あたり約{" "}
+              {initial.requiredPaceKgPerDay.toFixed(3)} kg、カロリーにすると約{" "}
+              {kcal(initial.requiredPaceKcalPerDay)} kcal です。Aさんの推定消費カロリー{" "}
+              {kcal(initial.kcal)} kcal からこれを引いて丸め、最初の1日の目安は{" "}
+              {kcal(initial.guideKcal)} kcal になりました。
+            </p>
+          </>
+        );
+      },
     },
     {
       heading: "食べる量は減らしすぎない",

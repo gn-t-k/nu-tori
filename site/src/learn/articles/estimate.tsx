@@ -5,20 +5,6 @@ import type { LearnArticle } from "../learn-article";
 import { ReviewEquation } from "./estimate/review-equation";
 import { ReviewFigure } from "./estimate/review-figure";
 
-const { kcal, kg, monthDay, dayOfMonth } = formatExampleValue;
-const toRoundedPercent = (ratio: number) => Math.round(ratio * 100);
-const { person, initial, reviews, exampleReview, lastReview, firstDay } = dailyGuideExample;
-
-// FAO/WHO/UNU 2004 の表 5.3 の「座りがちか軽い活動」の係数の幅。Aさんの係数（person.activityFactor）とは別の値
-const sedentaryOrLightActivityFactorRange = { lowest: 1.4, highest: 1.69 };
-// 係数の幅による、Aさんの推定消費カロリーの開き。「約」で示す概算なので 100 kcal 単位に丸める
-const activityFactorRangeKcalSpread =
-  Math.round(
-    ((sedentaryOrLightActivityFactorRange.highest - sedentaryOrLightActivityFactorRange.lowest) *
-      initial.restingKcal) /
-      100,
-  ) * 100;
-
 // 「nu-tori では」の決まりの文は、書いたときのサーバーのドメイン層のコードに合わせた（server/src/expenditure-estimate/domain/compute-initial-expenditure-estimate/、server/src/expenditure-estimate/domain/exclude-partially-recorded-days/、server/src/weekly-review/domain/compute-reviewed-expenditure/compute-reviewed-expenditure.ts、server/src/weekly-review/domain/judge-review-week/judge-review-week.ts、server/src/daily-guide/domain/maximum-weekly-change-kcal.ts）。サーバーで値や決まりを変えたら、同じ PR でここを直す
 export const estimate: LearnArticle = {
   slug: "estimate",
@@ -64,25 +50,37 @@ export const estimate: LearnArticle = {
     },
     {
       heading: "式で出した消費カロリーは数百kcalずれることがある",
-      Research: () => (
-        <>
-          <p>
-            安静にしているときに消費するカロリーを身長・体重・年齢・性別から出す式はいくつもあり、比べられた中でいちばん当たるのは
-            Mifflin-St Jeor の式です。それでも、人によっては実測から1割以上外れます。
-          </p>
-          <p>
-            ふだんの暮らしの消費カロリーを直に測るには、特別な水を飲んで1〜3週間尿を調べる、研究のための検査が要ります。自分で手軽に測る方法はありません。式で推定した値を、別の手がかりで確かめていくことになります。
-          </p>
-          <p>
-            1日の消費カロリーは、その値に、ふだんの動きの多さに合わせた係数を掛けて出します。この係数も、座りがちか軽い活動の暮らしだけで{" "}
-            {sedentaryOrLightActivityFactorRange.lowest.toFixed(2)}〜
-            {sedentaryOrLightActivityFactorRange.highest.toFixed(2)}{" "}
-            と幅があります。安静にしているときに {kcal(initial.restingKcal)} kcal
-            消費する人なら、係数の選び方だけで約 {kcal(activityFactorRangeKcalSpread)} kcal
-            変わります。
-          </p>
-        </>
-      ),
+      Research: () => {
+        // FAO/WHO/UNU 2004 の表 5.3 の「座りがちか軽い活動」の係数の幅。Aさんの係数（person.activityFactor）とは別の値
+        const sedentaryOrLightActivityFactorRange = { lowest: 1.4, highest: 1.69 };
+        // 係数の幅による推定消費カロリーの開き。「約」で示す概算なので 100 kcal 単位に丸める
+        const activityFactorRangeKcalSpread =
+          Math.round(
+            ((sedentaryOrLightActivityFactorRange.highest -
+              sedentaryOrLightActivityFactorRange.lowest) *
+              initial.restingKcal) /
+              100,
+          ) * 100;
+        return (
+          <>
+            <p>
+              安静にしているときに消費するカロリーを身長・体重・年齢・性別から出す式はいくつもあり、比べられた中でいちばん当たるのは
+              Mifflin-St Jeor の式です。それでも、人によっては実測から1割以上外れます。
+            </p>
+            <p>
+              ふだんの暮らしの消費カロリーを直に測るには、特別な水を飲んで1〜3週間尿を調べる、研究のための検査が要ります。自分で手軽に測る方法はありません。式で推定した値を、別の手がかりで確かめていくことになります。
+            </p>
+            <p>
+              1日の消費カロリーは、その値に、ふだんの動きの多さに合わせた係数を掛けて出します。この係数も、座りがちか軽い活動の暮らしだけで{" "}
+              {sedentaryOrLightActivityFactorRange.lowest.toFixed(2)}〜
+              {sedentaryOrLightActivityFactorRange.highest.toFixed(2)}{" "}
+              と幅があります。安静にしているときに {kcal(initial.restingKcal)} kcal
+              消費する人なら、係数の選び方だけで約 {kcal(activityFactorRangeKcalSpread)} kcal
+              変わります。
+            </p>
+          </>
+        );
+      },
       NuTori: () => (
         <>
           <p>
@@ -206,7 +204,7 @@ export const estimate: LearnArticle = {
           </ul>
           <p>
             推定が確かでないほど、比べ方のぶれが小さいほど、大きく動かします。Aさんは最初の推定を式で出し、食事を毎週7日とも記録したので、動かす割合は1週目から順に{" "}
-            {reviews.map(({ gain }) => `${toRoundedPercent(gain)}%`).join("、")}{" "}
+            {reviews.map(({ gain }) => `${Math.round(gain * 100)}%`).join("、")}{" "}
             と小さくなりました。
           </p>
           <p>
@@ -320,3 +318,6 @@ export const estimate: LearnArticle = {
     "逆算と見直しに要る記録の日数（14 日・4 日など）",
   ],
 };
+
+const { kcal, kg, monthDay, dayOfMonth } = formatExampleValue;
+const { person, initial, reviews, exampleReview, lastReview, firstDay } = dailyGuideExample;

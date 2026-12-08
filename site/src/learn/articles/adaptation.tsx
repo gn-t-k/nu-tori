@@ -3,17 +3,6 @@ import { formatExampleValue } from "../../daily-guide-example/format-example-val
 import type { LearnArticle } from "../learn-article";
 import { PlateauFigure } from "./adaptation/plateau-figure";
 
-const { kcal, kg } = formatExampleValue;
-const {
-  person,
-  firstDay,
-  lastDay,
-  lastReview,
-  plateauStart,
-  plateauAfterOneYear,
-  plateauAfterTwoYears,
-} = dailyGuideExample;
-
 // 「nu-tori では」の決まりの文は、書いたときのサーバーのドメイン層のコードに合わせた（server/src/weekly-review/domain/compute-reviewed-expenditure/compute-reviewed-expenditure.ts、server/src/daily-guide/domain/maximum-weekly-change-kcal.ts、server/src/daily-guide/domain/minimum-daily-guide-energy-kcal.ts）。サーバーで値や決まりを変えたら、同じ PR でここを直す
 export const adaptation: LearnArticle = {
   slug: "adaptation",
@@ -37,28 +26,40 @@ export const adaptation: LearnArticle = {
   claims: [
     {
       heading: "体重が減ると消費カロリーも減る",
-      Research: () => (
-        <>
-          <p>
-            体が軽くなるほど、体を保ち、動かすのに要るカロリーは減ります。そのため、同じ量を食べ続けると、体重はある体重で止まるまで、だんだんゆっくり減るようになります。大人の体重の変化を計算した研究では、食べる量を1日に約
-            24 kcal 変えると、最終的に体重が約 1 kg
-            変わり、その半分に届くまでに約1年、ほぼすべてに届くまでに約3年かかると見積もられています。
-          </p>
-          <p>
-            Aさんの例で見てみましょう。Aさんの体が本当に消費するカロリーは、4週間で体重が減るにつれて、
-            {kcal(firstDay.trueExpenditureKcal)} kcal から {kcal(lastDay.trueExpenditureKcal)} kcal
-            に減りました。もしAさんが、4週目の1日の目安 {kcal(lastReview.guideKcal)} kcal
-            を変えずに食べ続けると、体重は1年目に{" "}
-            {kg(plateauStart.trueWeightKg - plateauAfterOneYear.trueWeightKg, 1)} kg
-            減りますが、2年目には{" "}
-            {kg(plateauAfterOneYear.trueWeightKg - plateauAfterTwoYears.trueWeightKg, 1)} kg
-            しか減りません。
-          </p>
-          <PlateauFigure
-            caption={`Aさんが ${kcal(lastReview.guideKcal)} kcal を2年食べ続けたときの体重です。体重が 1 kg 減ると、Aさんの体が1日に消費するカロリーが ${person.trueExpenditureKcalPerKg} kcal 減ると仮定しました。`}
-          />
-        </>
-      ),
+      Research: () => {
+        const { kcal, kg } = formatExampleValue;
+        const {
+          person,
+          firstDay,
+          lastDay,
+          lastReview,
+          plateauStart,
+          plateauAfterOneYear,
+          plateauAfterTwoYears,
+        } = dailyGuideExample;
+        return (
+          <>
+            <p>
+              体が軽くなるほど、体を保ち、動かすのに要るカロリーは減ります。そのため、同じ量を食べ続けると、体重はある体重で止まるまで、だんだんゆっくり減るようになります。大人の体重の変化を計算した研究では、食べる量を1日に約
+              24 kcal 変えると、最終的に体重が約 1 kg
+              変わり、その半分に届くまでに約1年、ほぼすべてに届くまでに約3年かかると見積もられています。
+            </p>
+            <p>
+              Aさんの例で見てみましょう。Aさんの体が本当に消費するカロリーは、4週間で体重が減るにつれて、
+              {kcal(firstDay.trueExpenditureKcal)} kcal から {kcal(lastDay.trueExpenditureKcal)}{" "}
+              kcal に減りました。もしAさんが、4週目の1日の目安 {kcal(lastReview.guideKcal)} kcal
+              を変えずに食べ続けると、体重は1年目に{" "}
+              {kg(plateauStart.trueWeightKg - plateauAfterOneYear.trueWeightKg, 1)} kg
+              減りますが、2年目には{" "}
+              {kg(plateauAfterOneYear.trueWeightKg - plateauAfterTwoYears.trueWeightKg, 1)} kg
+              しか減りません。
+            </p>
+            <PlateauFigure
+              caption={`Aさんが ${kcal(lastReview.guideKcal)} kcal を2年食べ続けたときの体重です。体重が 1 kg 減ると、Aさんの体が1日に消費するカロリーが ${person.trueExpenditureKcalPerKg} kcal 減ると仮定しました。`}
+            />
+          </>
+        );
+      },
       NuTori: () => (
         <>
           <p>
