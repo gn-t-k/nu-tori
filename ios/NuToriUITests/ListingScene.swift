@@ -19,7 +19,7 @@ enum ListingScene: String, CaseIterable {
     case dish = "dish"
     /// 週の見直しと目標の経過。目標の画面（体重の傾向、見直しで変わった1日の目安、週の振り返りへの1行）
     case weeklyReview = "weekly-review"
-    /// 今日の日のまとめ。1日の丸に今日食べた kcal と1日の目安の残り（掲載用の1枚目）
+    /// 今日の日のまとめ。撮って送ったカレーライスの kcal と1日の目安の残り（掲載用の1枚目）
     case todaySummary = "today-summary"
     /// 目標を立てる流れで、減量の目標案（ゆるめ・標準・ハード）が届いたところ。タイムラインの目標を立てる知らせのカードを広げた中（考え方のページの `pace`）
     case goalProposals = "goal-proposals"
@@ -44,7 +44,7 @@ enum ListingScene: String, CaseIterable {
         case .stepWeigh:
             // 今朝の体重がまだ無く、体重の知らせの時刻（8:00）を過ぎた朝
             open(api: "listing-sample-before-weighing")
-        case .weeklyReview, .todaySummary, .daySummary, .weekFood, .weightTrend, .dailyGuide:
+        case .weeklyReview, .daySummary, .weekFood, .weightTrend, .dailyGuide:
             open(api: "listing-sample")
         case .goalProposals:
             // 見本の人が目標を立てた月曜の朝。目標はまだ無い
@@ -55,7 +55,7 @@ enum ListingScene: String, CaseIterable {
             // 写真は LP の見本と同じ Wikimedia Commons の CC0（Ocdp）のおにぎりで、nu-tori の利用者の食事ではない。
             // 出どころは site/src/pages/landing-a/example-photo-meals.ts。リポジトリに2つ置かないよう、LP の写真をそのまま読む
             open(api: "listing-sample", photo: "onigiri")
-        case .photoEstimated, .dish, .photoMeal:
+        case .photoEstimated, .dish, .photoMeal, .todaySummary:
             // 写真は LP の「撮るだけ」の節と昼ごはんの日の見本のカレーライス（出どころは stepPhoto と同じ）。推定の結果も LP の見本と同じ料理・材料・量
             open(api: "listing-sample-photo-estimated", photo: "curry")
         case .textMeal:
@@ -103,6 +103,8 @@ enum ListingScene: String, CaseIterable {
         case .goalProposals:
             return Self.openGoalProposals(app)
         case .todaySummary:
+            // 今日は記録が無いと日のまとめに食べた量が出ないので、昼のカレーライスを撮って送ってから開く（LP の動画と同じ流れ）
+            guard Self.pickPhoto(app, until: "カレーライス") else { return false }
             return Self.openSummary(app, ring: "ring-2026-01-21")
         case .daySummary:
             return Self.openSummary(app, ring: "ring-2026-01-20")
