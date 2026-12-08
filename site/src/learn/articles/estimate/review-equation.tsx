@@ -1,5 +1,5 @@
-import { dailyGuideExample } from "./daily-guide-example";
-import { formatExampleValue } from "./format-example-value";
+import { dailyGuideExample } from "../../../daily-guide-example/daily-guide-example";
+import { formatExampleValue } from "../../../daily-guide-example/format-example-value";
 
 const { kcal, kg } = formatExampleValue;
 

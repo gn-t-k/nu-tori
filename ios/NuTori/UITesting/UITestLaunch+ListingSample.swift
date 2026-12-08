@@ -7,7 +7,7 @@
         /// 掲載情報と LP の手順の絵を撮る見本の場面（UI テストの `ListingScene`）の記録。作り物で、開発者の健康データは使わない（ADR-0010）。
         ///
         /// 見本の人は、出し方のページの「Aさんの例」とそろえる。
-        /// 体重・体重の傾向・推定消費カロリー・1日の目安・見直しの値は `site/src/pages/daily-guide/daily-guide-example.json`（`server/scripts/print-daily-guide-example.ts` がサーバーのドメイン層の関数で書き出す）の `initial`・`days`・`reviews` から写し、P・F・C はサーバーの `computeMacronutrientGuides`（目標体重 74.4 kg）で出した値にする。
+        /// 体重・体重の傾向・推定消費カロリー・1日の目安・見直しの値は `site/src/daily-guide-example/daily-guide-example.json`（`server/scripts/print-daily-guide-example.ts` がサーバーのドメイン層の関数で書き出す）の `initial`・`days`・`reviews` から写し、P・F・C はサーバーの `computeMacronutrientGuides`（目標体重 74.4 kg）で出した値にする。
         /// 例の筋が変わって JSON を書き出し直したら、ここも写し直す。
         ///
         /// 1月5日（月）に、体重の傾向 78.4 kg から 12 週で 74.4 kg へ減らす目標を立て、毎週月曜の 0:05 に見直した。

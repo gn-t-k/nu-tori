@@ -16,8 +16,8 @@ import { MealPhotoPicker } from "./landing-a/meal-photo-picker";
 import { breakAtPhrases, removePhraseMarks } from "./landing-a/break-at-phrases";
 import { SoftwareApplicationJsonLd } from "./landing-a/software-application-json-ld";
 import stepShots from "./landing-a/step-shots.json";
-import { dailyGuideExample } from "./daily-guide/daily-guide-example";
-import { WeeksFigure } from "./daily-guide/weeks-figure";
+import { dailyGuideExample } from "../daily-guide-example/daily-guide-example";
+import { WeeksFigure } from "../daily-guide-example/weeks-figure";
 
 // LP の版 a。並びと見た目は #594 の解決コメントの1〜11（https://github.com/gn-t-k/nu-tori/issues/594#issuecomment-6306406922）と、その試作の版8。
 // 文は PR #809 で開発者と節ごとに決めた本番の文言で、掲載情報をこの文に合わせるのは #816。

@@ -1,11 +1,11 @@
 import type { SitePage } from "../site-page";
-import { dailyGuideExample } from "./daily-guide/daily-guide-example";
-import { formatExampleValue } from "./daily-guide/format-example-value";
-import { PlateauFigure } from "./daily-guide/plateau-figure";
-import { ReviewEquation } from "./daily-guide/review-equation";
-import { ReviewFigure } from "./daily-guide/review-figure";
-import { TrendFigure } from "./daily-guide/trend-figure";
-import { WeeksFigure } from "./daily-guide/weeks-figure";
+import { dailyGuideExample } from "../daily-guide-example/daily-guide-example";
+import { formatExampleValue } from "../daily-guide-example/format-example-value";
+import { PlateauFigure } from "../learn/articles/adaptation/plateau-figure";
+import { ReviewEquation } from "../learn/articles/estimate/review-equation";
+import { ReviewFigure } from "../learn/articles/estimate/review-figure";
+import { TrendFigure } from "../learn/articles/weight-trend/trend-figure";
+import { WeeksFigure } from "../daily-guide-example/weeks-figure";
 
 // 目標の設定と目標の画面のリンク（#641）が開く先。最初の読み手は、栄養の知識が無く数秒しか読まない人（docs/ui-design/0001-first-release/00-persona-model.md の Tさん）なので、答えを先に置く
 // 決まりの文は、書いたときのサーバーのドメイン層のコードに合わせた（場所は節ごとのコメント）。サーバーで値や決まりを変えたら、同じ PR でここを直す
