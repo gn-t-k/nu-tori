@@ -71,6 +71,9 @@ export const estimate: LearnArticle = {
             Mifflin-St Jeor の式です。それでも、人によっては実測から1割以上外れます。
           </p>
           <p>
+            ふだんの暮らしの消費カロリーを直に測るには、特別な水を飲んで1〜3週間尿を調べる、研究のための検査が要ります。自分で手軽に測る方法はありません。式で推定した値を、別の手がかりで確かめていくことになります。
+          </p>
+          <p>
             1日の消費カロリーは、その値に、ふだんの動きの多さに合わせた係数を掛けて出します。この係数も、座りがちか軽い活動の暮らしだけで{" "}
             {sedentaryOrLightActivityFactorRange.lowest.toFixed(2)}〜
             {sedentaryOrLightActivityFactorRange.highest.toFixed(2)}{" "}
@@ -132,7 +135,7 @@ export const estimate: LearnArticle = {
           <p>
             使い始める前の記録が足りるとき、nu-tori
             は最初の推定消費カロリーを式ではなく逆算で出します。今日を除く直前 28
-            日に食べた量の1日の平均から、体重の傾向が変わった分を差し引きます。食べた量には、使い始めた日からは
+            日に食べた量の1日の平均から、体重が変わった分を差し引きます。体重が変わった分は、毎日の体重に引いた直線の傾きから出します。食べた量には、使い始めた日からは
             nu-tori の食事の記録を、その前はヘルスケアの摂取エネルギーを使います。食べた量のある日が
             14 日以上あり、体重を記録した日が 4 日以上で、最初の日から最後の日まで 14
             日以上あることが条件です。
@@ -257,6 +260,13 @@ export const estimate: LearnArticle = {
         "Frankenfield D, Roth-Yousey L, Compher C. Comparison of predictive equations for resting metabolic rate in healthy nonobese and obese adults: a systematic review. J Am Diet Assoc. 2005;105(5):775-789.",
       url: "https://doi.org/10.1016/j.jada.2005.02.005",
       linkLabel: "doi:10.1016/j.jada.2005.02.005",
+    },
+    {
+      claim: "ふだんの暮らしの消費カロリーを直に測る方法（二重標識水法）",
+      citation:
+        "Westerterp KR. Doubly labelled water assessment of energy expenditure: principle, practice, and promise. Eur J Appl Physiol. 2017;117(7):1277-1285.",
+      url: "https://doi.org/10.1007/s00421-017-3641-x",
+      linkLabel: "doi:10.1007/s00421-017-3641-x",
     },
     {
       claim: "ふだんの動きの多さの係数（1.4・1.55・1.7）",

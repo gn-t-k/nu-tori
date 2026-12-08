@@ -6,7 +6,7 @@ const { kcal, kg } = formatExampleValue;
 const { person, initial } = dailyGuideExample;
 
 // 「nu-tori では」の決まりの文は、書いたときのサーバーのドメイン層のコードに合わせた（server/src/goal/domain/weekly-pace-rates.ts、server/src/daily-guide/domain/compute-required-pace.ts、server/src/daily-guide/domain/compute-daily-guide-energy/compute-daily-guide-energy.ts、server/src/daily-guide/domain/round-to-fifty-kcal.ts、server/src/daily-guide/domain/minimum-daily-guide-energy-kcal.ts、shared/ の maintenanceBandKg）。サーバーで値や決まりを変えたら、同じ PR でここを直す。
-// 対象はダイエットしたい人に絞ったので（#1110）、増量の速さの上限は書かない
+// 対象はダイエットしたい人に絞ったので（#1110）、増量の速さの上限は本文に書かない。出典の並びには、アプリの出典の画面とそろえるため残す
 export const pace: LearnArticle = {
   slug: "pace",
   question: "1ヶ月で何キロ減らすのがいい？",
@@ -114,7 +114,7 @@ export const pace: LearnArticle = {
       ),
     },
     {
-      heading: "目標体重に届いたら幅をもって保つ",
+      heading: "体重を保つ目標は幅をもって保つ",
       Research: () => (
         <>
           <p>
@@ -148,6 +148,13 @@ export const pace: LearnArticle = {
         "Helms ER, Aragon AA, Fitschen PJ. Evidence-based recommendations for natural bodybuilding contest preparation: nutrition and supplementation. J Int Soc Sports Nutr. 2014;11:20（1週間に 0.5〜1%）。",
       url: "https://doi.org/10.1186/1550-2783-11-20",
       linkLabel: "doi:10.1186/1550-2783-11-20",
+    },
+    {
+      claim: "体重を増やす目標での速さの上限（1週間に体重の 0.5%）",
+      citation:
+        "Iraki J, Fitschen P, Espinar S, Helms E. Nutrition recommendations for bodybuilders in the off-season: a narrative review. Sports. 2019;7(7):154（初めての人と中くらいの人に、1週間に 0.25〜0.5%）。",
+      url: "https://doi.org/10.3390/sports7070154",
+      linkLabel: "doi:10.3390/sports7070154",
     },
     {
       claim: "体重 1 kg の増減を約 7,700 kcal とみなすこと",
