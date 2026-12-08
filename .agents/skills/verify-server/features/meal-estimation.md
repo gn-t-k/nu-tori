@@ -1,6 +1,6 @@
 # 食事の記録と推定
 
-ユーザーが食事を撮る、撮っておいた写真を選ぶ、文章で書いて送ると、サーバーで推定が進み、料理と材料が届く。推定の状態は、写真を待っている、推定中を経て、推定できた・推定できなかったなどになる。無料体験の終わったアカウントでは、推定を始めずサブスクリプションを待っているになる。食べた時刻、料理の名前と量、材料の量を直せ、料理を足す・消す、食事を消すができる。
+ユーザーが食事を撮る、撮っておいた写真を選ぶ、文章で書いて送ると、サーバーで推定が進み、料理と材料が届く。推定の状態は、写真を待っている、推定中を経て、推定できた・推定できなかったなどになる。無料体験の終わったアカウントでは、推定を始めずサブスクリプションを待っているになる。食べた時刻、料理の名前と量、材料の量を直せる。料理を足す・消す、食事を消すこともできる。
 
 ## Sub-features
 
@@ -23,9 +23,9 @@
 - アプリで食事を撮る。端末は `create_meal`（`entryMethod` `captured`）を送り、続けて `PUT /v1/meal-photos/{photoId}` で写真の控えを送る
 - 入力欄の「写真」から撮っておいた写真を選ぶ。`entryMethod` が `picked` の `create_meal` と写真の控え
 - 入力欄に食事を書いて送る。端末は `create_sent_text` を送り、読み分けで食事になると文章の食事ができる（送った文章は [送った文章と返事](./reply.md)）
-- 食事の画面で時刻を直す（`update_meal`）、「料理を足す」（`create_dish`）、料理を消す（`delete_dish`）。料理の画面で量を直す（`update_dish` に `quantity` を添える）、材料の量を直す（`update_ingredient`）
+- 食事の画面で時刻を直す（`update_meal`）、「料理を足す」（`create_dish`）、料理を消す（`delete_dish`）。料理の画面で名前を直す（`update_dish`）、量を直す（`update_dish` に `quantity` を添える）、材料の量を直す（`update_ingredient`）
 - 写真を持たない端末で食事を見る。端末は `GET /v1/meal-photos/{photoId}` を呼ぶ
-- 料理の名前を直す（`update_dish`）、食事を消す（`delete_meal`）
+- 食事を消す（`delete_meal`）
 - 市販品と栄養成分表示を撮る（1枚に並べる、または同じ食事の別の写真）。送るものは撮った食事と同じ
 
 ## Driving it with verify-server
@@ -46,7 +46,7 @@ Preconditions:
 - **上限より長い名前に直す。** 推定できた料理の ID を `d`、`long=$(printf 'あ%.0s' $(seq 101))` として、`$D push "$run" meal "[{\"type\":\"update_dish\",\"dishId\":\"$d\",\"name\":\"$long\"}]"` を送る。`rejected` で理由が `out_of_range`、取りに行っても `$d` の名前は変わらない
 - **料理の名前を直す。** `$D push "$run" meal "[{\"type\":\"update_dish\",\"dishId\":\"$d\",\"name\":\"親子丼（大盛り）\"}]"` を送る。`applied` で、取りに行くと `$d` の最後の `dish` の名前が変わっている
 - **食べた時刻を直す。** `t=$(( $(date +%s) - 3600 ))000` として、`$D push "$run" meal "[{\"type\":\"update_meal\",\"mealId\":\"$m\",\"eatenAt\":$t}]"` を送る。`applied` で、取りに行くと `$m` の最後の `meal` の `eatenAt` が `$t`
-- **料理の量を直す。** 名前を直していない推定できた料理の ID を `q` とし、`ings=$($D pull "$run" meal | jq -c --arg q "$q" '[.[] | select(.kind=="ingredient" and .record.dishId==$q) | .record | {ingredientId:.id, quantity:(.quantity*2)}]')` で材料の量を倍にした組を作る。`$D push "$run" meal "[{\"type\":\"update_dish\",\"dishId\":\"$q\",\"name\":\"<今の名前>\",\"quantity\":{\"value\":2,\"proportionedIngredients\":$ings}}]"` を送る。`applied` で、取りに行くと `$q` の最後の `dish` の `quantity` が `2`、`quantitySource` が `corrected` で、`$q` の `dish_estimation_status` は届かない
+- **料理の量を直す。** 名前を直していない推定できた料理の ID を `q` とし、`ings=$($D pull "$run" meal | jq -c --arg q "$q" '[.[] | select(.kind=="ingredient" and .record.dishId==$q) | .record | {ingredientId:.id, quantity:(.quantity*2)}]')` で材料の量を倍にした組を作る。`$D push "$run" meal "[{\"type\":\"update_dish\",\"dishId\":\"$q\",\"name\":\"<今の名前>\",\"quantity\":{\"value\":2,\"proportionedIngredients\":$ings}}]"` を送る。`applied` で、取りに行くと `$q` の最後の `dish` の `quantity` が `2`、`quantitySource` が `corrected` で、`$q` の `dish_estimation_status` は届かない。材料の `nutrients` は基準の g あたりの値なので変わらない（合計の数え方は `docs/agents/shared-rules.md` の「栄養の合計」）
 - **材料の量を直す。** `$q` の材料の ID を `i` として、`$D push "$run" meal "[{\"type\":\"update_ingredient\",\"ingredientId\":\"$i\",\"quantity\":200}]"` を送る。`applied` で、取りに行くと `$i` の最後の `ingredient` の `quantity` が `200`、`quantitySource` が `corrected`
 - **料理を足す。** `n=$($D uuid)` として、`$D push "$run" meal "[{\"type\":\"create_dish\",\"dishId\":\"$n\",\"mealId\":\"$m\",\"name\":\"味噌汁\",\"positionInMeal\":10}]"` を送る。`applied` で、`$n` の `dish_estimation_status` が `estimating` を経て `estimated` になり、`$n` の `dish` に `quantity` と `unit` が付き、`dishId` が `$n` の `ingredient` が届く
 - **料理を消す。** `$D push "$run" meal "[{\"type\":\"delete_dish\",\"dishId\":\"$n\"}]"` を送る。`applied` で、取りに行くと `$n` の変更が `dish_deletion` と `dish_estimation_status_deletion` になり、その材料の変更が `ingredient_deletion` になる
@@ -63,6 +63,5 @@ Preconditions:
 - `429` は、アカウントごとの回数の歯止め（1分に 120 回）でも返る。「食事より先に届く写真の数の上限」の項目は、新しいアカウントで1回だけ通し、やり直すときは別の名前でサインインし直す。101 回目より前に `429` が出たら、回数の歯止めと読む
 - 推定は Durable Object のアラームで進むので、送った直後の取りに行く要求にはまだ出ない。固定の時間でなく、状態が変わるまで読む
 - 栄養成分表示の項目は、本物のモデルの読み取りに頼るので、1回の外れで壊れたと読まない。読み取りの揺れは `server/evals/nutrition-label/` の評価で見る
-- 材料の `nutrients` は基準の g あたりの値なので、量を直しても変わらない。量を直したかは `quantity` と `quantitySource` で見る（合計の数え方は `docs/agents/shared-rules.md` の「栄養の合計」）
-- 料理の名前を直すのは推定できた料理だけ。鍵の無い回では料理ができない。この入口と「上限より長い名前に直す」に触れた変更で鍵が読めなければ、`SKILL.md` の「確かめられないとき」のとおり止まる
+- 料理の名前と量・材料の量を直すのは推定できた料理だけで、足した料理が推定されるのも鍵が要る。鍵の無い回では料理ができない。これらの入口と「上限より長い名前に直す」に触れた変更で鍵が読めなければ、`SKILL.md` の「確かめられないとき」のとおり止まる
 - 「上限より長い名前に直す」は「料理の名前を直す」より先に送る。名前を直して推定し直しを始めた料理（材料がすべて栄養成分表示の料理は始めない）は、推定し直しが終わるまで `awaiting_estimation` で断られ、`out_of_range` まで届かない
