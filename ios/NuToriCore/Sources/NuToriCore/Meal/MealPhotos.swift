@@ -183,7 +183,7 @@ public actor MealPhotos: BackgroundTransferStore {
         case .responded:
             await errorReporting.report(.photoUpload, cause: nil)
         case .failed(let error):
-            if error.isCancelledTransfer {
+            if error.isCancelled {
                 return
             }
             await errorReporting.report(error, as: .photoUpload)

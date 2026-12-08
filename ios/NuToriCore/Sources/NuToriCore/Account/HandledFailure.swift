@@ -42,10 +42,10 @@ public enum HandledFailure: Sendable, Equatable, CaseIterable {
         }
     }
 
-    /// 取り消し（タスクの取り消しと通信の取り消し）、つながらない・時間切れ、締め出し（426）、ロック中のヘルスケア（想定した結果）は送らない
+    /// 取り消し（タスクの取り消しと通信の取り消し）、つながらない・時間切れ、締め出し（426）、ロック中のヘルスケア、ヘルスケアの許可が無い・まだ聞いていない（想定した結果）は送らない
     public static func reported(_ error: any Error, as area: HandledFailure) -> HandledFailure? {
-        if error is CancellationError || error.isCancelledTransfer || error.isUnreachableOrTimedOut
-            || error.isAppBuildUnsupported || error.isHealthDataLocked
+        if error.isCancelled || error.isUnreachableOrTimedOut || error.isAppBuildUnsupported || error.isHealthDataLocked
+            || error.isHealthAuthorizationMissing
         {
             return nil
         }
@@ -54,11 +54,14 @@ public enum HandledFailure: Sendable, Equatable, CaseIterable {
 }
 
 extension Error {
-    /// 取り消した通信。アプリが取り消したときと、App スイッチャーで閉じたときや裏にいるあいだにシステムが取り消したとき
-    var isCancelledTransfer: Bool {
+    /// タスクの取り消しと、取り消した通信（アプリが取り消したときと、App スイッチャーで閉じたときや裏にいるあいだにシステムが取り消したとき）。
+    /// 生成したクライアントは、通信の途中のタスクの取り消しも ClientError に包むので、包まれた原因も見る
+    var isCancelled: Bool {
         switch self {
+        case is CancellationError:
+            return true
         case let error as ClientError:
-            return error.underlyingError.isCancelledTransfer
+            return error.underlyingError.isCancelled
         case let error as URLError:
             return error.code == .cancelled
         // swiftlint:disable:next no_default_in_switch - エラーは型が開いていて、見分けないものが来る
@@ -73,6 +76,12 @@ extension Error {
     var isHealthDataLocked: Bool {
         let error = self as NSError
         return error.domain == "com.apple.healthkit" && error.code == 6
+    }
+
+    /// ヘルスケアの許可を利用者が断った（`HKError.errorAuthorizationDenied`、4）か、まだ聞いていない（`HKError.errorAuthorizationNotDetermined`、5）
+    var isHealthAuthorizationMissing: Bool {
+        let error = self as NSError
+        return error.domain == "com.apple.healthkit" && (error.code == 4 || error.code == 5)
     }
 
     var isUnreachableOrTimedOut: Bool {
