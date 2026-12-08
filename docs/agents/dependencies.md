@@ -24,7 +24,7 @@ flowchart TD
   - check のワークフローが全部通った（必須でない `ios-app` を含む）
   - patch/minor。Dependabot の PR は、Dependabot のコミットメッセージにある update-type の最大のもの。間接の依存のセキュリティの更新は update-type を書かないので、依存が1つなら、メッセージの上げる前と後の版の差で決める（0.x の minor は major とみなす）。決められなければマージしない。Swift の PR は patch/minor しか入れないので、読まずにマージする
   - 先頭のコミットが、check が走ったときから変わっていない
-- major の PR と、update-type が読めない PR は、人が変更履歴を読んでマージする
+- major の PR と、patch/minor と決められない PR は、人が変更履歴を読んでマージする
 - 人が足したコミットや `@dependabot` のコマンドがあっても、条件を満たせばマージする。直した PR がそのまま入る
 
 **Why:** GitHub の auto-merge は使わない。auto-merge は必須のチェックしか待たず、必須の `ios` は Linux で動くので posthog-ios と sentry-cocoa をビルドしない。アプリのビルド（`ios-app`）は必須でないので、auto-merge では、アプリのビルドを壊す更新もマージされる。`ios-app` が必須のチェックになったら（`docs/agents/tooling.md` の「CI」）、auto-merge に戻せる

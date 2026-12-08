@@ -155,7 +155,7 @@ jobs:
       NUMBER: ${{ needs.identify-pr.outputs.number }}
       PR_URL: ${{ github.server_url }}/${{ github.repository }}/pull/${{ needs.identify-pr.outputs.number }}
       RUN_URL: ${{ github.event.workflow_run.html_url }}
-      # PR の題は Dependabot が上げる版に合わせて書き換えるので、探すときは PR の番号を含むこの部分だけで探す。close-failure-issue と同じ形。
+      # PR の題は Dependabot が上げる版に合わせて書き換えるので、探すときは PR の番号を含むこの部分だけで探す。close-failure-issues が題から PR の番号を読むので、形を変えるときはその正規表現も直す。
       # 引用符で囲まないと、YAML が「 #」から後ろをコメントとして切り、「依存の PR」だけになる
       TITLE_KEY: '依存の PR #${{ needs.identify-pr.outputs.number }} の check が落ちている'
     steps:
@@ -257,14 +257,16 @@ jobs:
         env:
           GH_TOKEN: ${{ steps.app-token.outputs.token }}
         run: |
-          # track-failure が付ける題（「依存の PR #<番号> の check が落ちている」）から PR の番号を取る。jq の \(…) はシェルに展開させない
+          # track-failure が付ける題（TITLE_KEY の「依存の PR #<番号> の check が落ちている」）から PR の番号を取る。形を変えるときは TITLE_KEY も直す。jq の \(…) はシェルに展開させない
           # shellcheck disable=SC2016
           issues="$(gh api --paginate "repos/$GITHUB_REPOSITORY/issues?state=open&per_page=100" \
             --jq '.[] | select(.pull_request == null) | (.title | capture("依存の PR #(?<pr>[0-9]+) の check が落ちている")) as $m
               | select($m != null) | "\(.number) \($m.pr)"')"
           while read -r issue pr; do
             if [ -z "$issue" ]; then continue; fi
-            read -r state merged url <<< "$(gh api "repos/$GITHUB_REPOSITORY/pulls/$pr" --jq '"\(.state) \(.merged) \(.html_url)"')"
+            # 一度受けてから読む。ヒアストリングの中で gh api が落ちても read は 0 を返し、空の state で Issue を閉じてしまうため
+            pr_fields="$(gh api "repos/$GITHUB_REPOSITORY/pulls/$pr" --jq '"\(.state) \(.merged) \(.html_url)"')"
+            read -r state merged url <<< "$pr_fields"
             if [ "$state" = open ]; then continue; fi
             if [ "$merged" = true ]; then
               body="PR がマージされた: $url"
