@@ -1,6 +1,6 @@
 # 依存と道具の版を上げる
 
-依存の PR（依存の版だけを上げる PR）は、毎週月曜の 9:00（日本時間）に来て、patch/minor は check が通るとワークフローがマージする。人とエージェントが手を動かすのは、major、落ちた PR の Issue、壊れたときの戻し方、手で上げ続けるもの（下の「手で上げ続けるもの」）だけ。
+依存の PR（依存の版だけを上げる PR）は、毎週月曜の 9:00（日本時間）に来て、patch/minor は check が通るとワークフローがマージする。人とエージェントが手を動かすのは、major と patch/minor と決められない PR、落ちた PR の Issue、壊れたときの戻し方、手で上げ続けるもの（下の「手で上げ続けるもの」）だけ。
 
 ```mermaid
 flowchart TD
@@ -9,7 +9,7 @@ flowchart TD
   S -->|新しい major| MI[major の Issue<br>needs-triage]
   PR --> C[check<br>ios-app を含む全部]
   C -->|通った・patch/minor| MG[dependency-pr.yml がマージ]
-  C -->|通った・major| H[人がマージ]
+  C -->|通った・major か決められない| H[人がマージ]
   C -->|落ちた| I[落ちた PR の Issue<br>ready-for-agent]
   I --> FIX[PR のブランチで直す] --> C
 ```
@@ -22,16 +22,16 @@ flowchart TD
 - `dependency-pr.yml` は、check のワークフローが依存の PR のために走り終わったときに動き、次をすべて満たす PR を、App のトークンで merge コミットにしてマージする
   - 作者が Dependabot か、このリポジトリの GitHub App で、ブランチがこのリポジトリにある
   - check のワークフローが全部通った（必須でない `ios-app` を含む）
-  - patch/minor。Dependabot の PR は、Dependabot のコミットメッセージにある update-type の最大のもの。update-type が読めなければマージしない。Swift の PR は patch/minor しか入れないので、読まずにマージする
+  - patch/minor。Dependabot の PR は、Dependabot のコミットメッセージにある update-type の最大のもの。間接の依存のセキュリティの更新は update-type を書かないので、依存が1つなら、メッセージの上げる前と後の版の差で決める（0.x の minor は major とみなす）。決められなければマージしない。Swift の PR は patch/minor しか入れないので、読まずにマージする
   - 先頭のコミットが、check が走ったときから変わっていない
-- major の PR と、update-type が読めない PR は、人が変更履歴を読んでマージする
+- major の PR と、patch/minor と決められない PR は、人が変更履歴を読んでマージする
 - 人が足したコミットや `@dependabot` のコマンドがあっても、条件を満たせばマージする。直した PR がそのまま入る
 
 **Why:** GitHub の auto-merge は使わない。auto-merge は必須のチェックしか待たず、必須の `ios` は Linux で動くので posthog-ios と sentry-cocoa をビルドしない。アプリのビルド（`ios-app`）は必須でないので、auto-merge では、アプリのビルドを壊す更新もマージされる。`ios-app` が必須のチェックになったら（`docs/agents/tooling.md` の「CI」）、auto-merge に戻せる
 
 ## 落ちた PR の Issue
 
-依存の PR の check が落ちると（時間切れや起動の失敗も含む。取り消されたときは除く）、`dependency-pr.yml` が PR ごとに Issue を1つ立てる（ラベルは `ready-for-agent` と `dependencies`）。題は `依存の PR #<番号> の check が落ちている（<PR の題>）` で、セキュリティの更新なら先頭に `[セキュリティ]` が付く。`[セキュリティ]` の Issue は、ほかより先に拾う。同じ PR がまた落ちると、開いている Issue に落ちた回のリンクがコメントで足される。PR がマージされるか閉じられると、Issue は閉じる。
+依存の PR の check が落ちると（時間切れや起動の失敗も含む。取り消されたときは除く）、`dependency-pr.yml` が PR ごとに Issue を1つ立てる（ラベルは `ready-for-agent` と `dependencies`）。題は `依存の PR #<番号> の check が落ちている（<PR の題>）` で、セキュリティの更新なら先頭に `[セキュリティ]` が付く。`[セキュリティ]` の Issue は、ほかより先に拾う。同じ PR がまた落ちると、開いている Issue に落ちた回のリンクがコメントで足される。PR がマージされるか閉じられると、`dependency-pr.yml` が毎日（9:00、日本時間）見て回って Issue を閉じる。ワークフローがマージした PR の Issue は、マージした回に閉じる。
 
 - Issue の本文の PR と落ちた回から読み始める。直すのは、PR のブランチで始めたセッションにする（`docs/agents/git.md`）
 - 直したコミットを足して check が通れば、patch/minor ならワークフローがマージする。major は落ちたときも Issue が立つが、直したあとのマージは人がする
