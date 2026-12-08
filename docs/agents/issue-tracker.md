@@ -8,6 +8,7 @@
 
 - **Issueを作る**：本文をファイルに書き、`jq -n --rawfile b <ファイル> '{title:"...", body:$b, labels:["..."]}' | gh api repos/gn-t-k/nu-tori/issues -X POST --input -`。親の無い Issue には、種類のラベルも付ける（`docs/agents/triage-labels.md` の「種類」）
 - **Issueを親のサブ Issue にする**：`gh api repos/gn-t-k/nu-tori/issues/<親>/sub_issues -X POST -F sub_issue_id=<子の DB ID>`。DB ID は `gh api repos/gn-t-k/nu-tori/issues/<子> --jq .id` で取る（`#番号` や `node_id` ではない）。サブ Issue が使えない場合は、子の本文の先頭に `Part of #<親>` と書く
+- **ブロック関係を張る**：GitHubのネイティブなIssue依存関係を使う（UIでも見える）。`gh api --method POST repos/gn-t-k/nu-tori/issues/<ブロックされる Issue>/dependencies/blocked_by -F issue_id=<ブロック元の DB ID>`。DB ID は上のサブ Issue と同じく取る。GitHubは `issue_dependencies_summary.blocked_by`（未解決のブロック元の数。これが実際の関門）を返す。依存関係が使えない場合は、ブロックされる Issue の本文の先頭に `Blocked by: #<n>, #<n>` と書く。ブロック元がすべてクローズされたらブロック解除とみなす
 - **本文の長さ**：Issue の本文とコメントは 65,536 文字まで（バイトではなく文字）。仕様のような長い本文は、投稿の前に `python3 -c 'import sys; print(len(open(sys.argv[1], encoding="utf-8").read()))' <ファイル>` で数え、6 万文字を超えたら、ほかの節と重なる図や付録をコメントに分ける
 - **Issueを読む**：`gh api repos/gn-t-k/nu-tori/issues/<番号>`（ラベルは `.labels[].name`）と、コメントは `gh api repos/gn-t-k/nu-tori/issues/<番号>/comments`
 - **Issueを言葉で探す**：`mcp__github__search_issues`（PR は `mcp__github__search_pull_requests`）に、検索の条件 `repo:gn-t-k/nu-tori` を付けて呼ぶ。`gh search`・`gh issue list --search`・`gh api search/*` は、クラウドのセッションで 403 になる（#572）
@@ -36,17 +37,6 @@ GitHub Issueを作る。
 
 上の「Issueを読む」の2つを実行する。
 
-## wayfinderの操作
-
-`/wayfinder` が使う。**マップ**は1つのIssueで、その**子**Issueがチケットになる。
-
-- **マップ**：`wayfinder:map` ラベルを付けた1つのIssue。本文にメモ／これまでの決定事項／未解明事項を持つ。上の「Issueを作る」で `labels:["wayfinder:map", "<種類>"]`。種類は `docs/agents/triage-labels.md` の「種類」から選ぶ（`/wayfinder` のスキルは、マップに付くのは `wayfinder:` のラベルだけと言うが、種類は付ける）。
-- **子チケット**：GitHubのサブIssueとしてマップに紐づけたIssue（上の「Issueを親のサブ Issue にする」で登録）。サブIssueが使えない場合は、マップ本文のタスクリストに子を追加し、子の本文の先頭に `Part of #<マップ>` と書く。ラベルは `wayfinder:<種類>`（`research`／`prototype`／`grilling`／`task`）。着手したら担当者を作業中の開発者にする。
-- **ブロック関係**：GitHubの**ネイティブなIssue依存関係**を使う（UIでも見える正式な表現）。`gh api --method POST repos/<owner>/<repo>/issues/<子>/dependencies/blocked_by -F issue_id=<ブロック元のDB ID>` で依存を追加する。`<ブロック元のDB ID>` はブロック元Issueの数値の**データベースID**（`gh api repos/<owner>/<repo>/issues/<n> --jq .id` で取得。`#番号` や `node_id` ではない）。GitHubは `issue_dependencies_summary.blocked_by`（未解決のブロック元の数。これが実際の関門）を返す。依存関係が使えない場合は、子の本文の先頭に `Blocked by: #<n>, #<n>` と書く。ブロック元がすべてクローズされたらブロック解除とみなす。
-- **着手可能なチケットの探し方**：マップの未クローズの子を一覧し（`gh api repos/gn-t-k/nu-tori/issues/<マップ>/sub_issues` のうち `state` が `open` のもの、またはタスクリストの子）、未解決のブロック元があるもの（`issue_dependencies_summary.blocked_by > 0`、または `Blocked by` 行に未クローズのIssueがあるもの）と担当者がいるものを除く。残ったうちマップ上で最初のものを選ぶ。
-- **着手宣言**：`gh api repos/gn-t-k/nu-tori/issues/<n>/assignees -X POST -f 'assignees[]=<自分の GitHub のユーザー名>'`。セッションで最初に行う書き込みにする。
-- **解決**：上の「Issueにコメントする」で回答を書き、続けて「クローズする」。最後にマップの「これまでの決定事項」に要点とリンクを追記する。
-
 ## 調べもののチケットを終える
 
 `/research` は調べたことをファイルに書くところで止まるので、そのあとを次の順で続ける。チケットを閉じたら終わり。
@@ -55,11 +45,11 @@ GitHub Issueを作る。
 2. CI が通ったら merge する
 3. チケットに解決コメントを書く。結論と問いごとの答えを書き、調べたファイルは main のリンク（`https://github.com/gn-t-k/nu-tori/blob/main/docs/research/<題>.md`）で指す
 4. チケットの本文が、調べたことを使う Issue（親の Issue や、決定を待つ Issue）を名指していたら、その Issue に、解決コメントを指す1行のコメントを足す
-5. チケットを閉じる。マップの子なら、上の「wayfinderの操作」の「解決」のとおりマップの索引にも足す
+5. チケットを閉じる
 
 ## 作業を先送りする
 
-今はできず、何かが起きてから行う作業（「App Store に出たら人気度を見る」など）は、解決コメントや本文の1行で済ませず、その作業の Issue を作る。起きるのを待つ出来事の Issue をブロック元にして依存を張り（上の「wayfinderの操作」の「ブロック関係」）、人が行う作業なら `ready-for-human`、エージェントが行う作業なら `ready-for-agent` を付ける。先送りを決めた解決コメントからは、作った Issue を指す。
+今はできず、何かが起きてから行う作業（「App Store に出たら人気度を見る」など）は、解決コメントや本文の1行で済ませず、その作業の Issue を作る。起きるのを待つ出来事の Issue をブロック元にして依存を張り（上の「運用ルール」の「ブロック関係を張る」）、人が行う作業なら `ready-for-human`、エージェントが行う作業なら `ready-for-agent` を付ける。先送りを決めた解決コメントからは、作った Issue を指す。
 
 待つ相手を Issue にできないもの（日付、審査の結果、外の出来事）を待っていて、今は誰もすることがない Issue には、状態のラベルに重ねて `waiting` を付け、何をいつまで待つかを本文に書く。待っていたことが起きたかは、`/dispatch` が Issue を振り分けるたびに本文から読み、起きていれば `waiting` を外す（`.agents/skills/dispatch/SKILL.md` の「3. 振り分ける」の「止まっている」）。待つ相手が Issue なら、`waiting` を付けずにブロック元にする。
 
