@@ -34,6 +34,6 @@ Preconditions:
 
 ## Gotchas
 
-- 写真を選ぶ標準の画面とカメラは差し替えている（`UI_TEST_PICKED_PHOTOS`）。写真の読み込みやカメラに触れた PR は、`docs/agents/ios-release.md` のとおり実機で確かめる
+- 差し替えているのは写真を選ぶ標準の画面だけ（`UI_TEST_PICKED_PHOTOS`）。カメラは差し替えておらず、シミュレーターには無いので、入力欄の「撮る」（`composer-capture`）から撮った食事の流れは場面でも通せない。写真の読み込みやカメラに触れた PR は、`docs/agents/ios-release.md` のとおり実機で確かめる
 - 推定の中身（料理と栄養）は偽の同期サーバーの決めた値。サーバーの推定は `verify-server` の [食事の記録と推定](../../verify-server/features/meal-estimation.md) で確かめる
 - 推定は、推定中を返した取得の次の取得で届くので、手で動かすときは `wait_for_ui` で `meal-card` を 30 秒ほど待つ（料理の名前はカードの読み上げと文字の2つに出て、`textContains` では1つに決まらず落ちる）
