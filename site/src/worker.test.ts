@@ -11,7 +11,6 @@ import { subscriptionPrices } from "./subscription-prices";
 import { fetchSite } from "./testing/fetch-site";
 import { fetchSiteWithoutLandingVariants } from "./testing/fetch-site-without-landing-variants";
 import { fetchSiteWithLandingVariants } from "./testing/fetch-site-with-landing-variants";
-import { fetchSiteWithLearnPagesListed } from "./testing/fetch-site-with-learn-pages-listed";
 
 describe("nu-tori.app の配信", () => {
   describe("プライバシーポリシー", () => {
@@ -137,7 +136,6 @@ describe("nu-tori.app の配信", () => {
     });
   });
 
-  // 並びが6本にそろうまでは隠す（#1111）。隠すのを外した形は、テストの書き出しで確かめる（vitest.config.ts）
   describe("考え方のページ", () => {
     let articlePaths: string[];
     beforeEach(() => {
@@ -234,45 +232,15 @@ describe("nu-tori.app の配信", () => {
       });
     });
 
-    describe("隠しているとき（本番の並びが6本に足りない）", () => {
-      test("外枠の足に、一覧へのリンクも1問ずつのページも無いこと", async () => {
-        const body = await (await fetchSite("/privacy")).text();
-        expect(
-          ["/learn", ...articlePaths].filter((path) => body.includes(`href="${path}"`)),
-        ).toEqual([]);
-      });
-
-      test("sitemap.xml に考え方のページが無いこと", async () => {
-        expect(await (await fetchSite("/sitemap.xml")).text()).not.toContain("/learn");
-      });
-
-      test("一覧と各ページが noindex で、正規の URL を持たないこと", async () => {
-        const paths = ["/learn", ...articlePaths];
-        const results = await Promise.all(
-          paths.map(async (path) => {
-            const body = await (await fetchSite(path)).text();
-            return {
-              path,
-              noindex: body.includes('<meta name="robots" content="noindex"/>'),
-              hasCanonical: body.includes('rel="canonical"'),
-            };
-          }),
-        );
-        expect(results).toEqual(
-          paths.map((path) => ({ path, noindex: true, hasCanonical: false })),
-        );
-      });
-    });
-
-    describe("隠すのを外したとき", () => {
+    describe("検索と外枠の足", () => {
       test("外枠の足から一覧へリンクし、1問ずつのページは並ばないこと", async () => {
-        const body = await (await fetchSiteWithLearnPagesListed("/privacy")).text();
+        const body = await (await fetchSite("/privacy")).text();
         expect(body).toContain('<a href="/learn">');
         expect(articlePaths.filter((path) => body.includes(`href="${path}"`))).toEqual([]);
       });
 
       test("sitemap.xml に一覧と各ページの正規の URL が並ぶこと", async () => {
-        const sitemap = await (await fetchSiteWithLearnPagesListed("/sitemap.xml")).text();
+        const sitemap = await (await fetchSite("/sitemap.xml")).text();
         expect(
           ["/learn", ...articlePaths].filter(
             (path) => !sitemap.includes(`<loc>https://nu-tori.app${path}</loc>`),
@@ -284,7 +252,7 @@ describe("nu-tori.app の配信", () => {
         const paths = ["/learn", ...articlePaths];
         const results = await Promise.all(
           paths.map(async (path) => {
-            const body = await (await fetchSiteWithLearnPagesListed(path)).text();
+            const body = await (await fetchSite(path)).text();
             return {
               path,
               hasOwnCanonical: body.includes(

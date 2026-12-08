@@ -2,25 +2,22 @@ import { medicalDisclaimer } from "../medical-disclaimer";
 import type { SitePage } from "../site-page";
 import type { LearnArticle, LearnClaim, LearnSource } from "./learn-article";
 
-// 並び（出会う順）から、一覧と1問ずつのページを作る。
-// listed が false のあいだは、どのページも検索に載せず（noindex、sitemap.xml に載らない）、外枠の足にも出さない
-export const createLearnPages = (
-  articles: readonly LearnArticle[],
-  { listed }: { listed: boolean },
-): readonly SitePage[] => [
+// 並び（出会う順）から、一覧と1問ずつのページを作る。一覧は外枠の足に出し、1問ずつのページは検索に載せるが足には出さない
+export const createLearnPages = (articles: readonly LearnArticle[]): readonly SitePage[] => [
   {
     outputPath: indexPath,
     title: `${indexLabel} | nu-tori`,
     description:
       "「何を食べればいい？」「プロテインを飲めばいいの？」に自分で答えられるようになる、ダイエットの基本。科学的な根拠にもとづく説明と、nu-tori があなたのダイエットをどう助けるかをまとめました。",
-    ...(listed ? { kind: "public", footerLabel: indexLabel } : { kind: "unindexed" }),
+    kind: "public",
+    footerLabel: indexLabel,
     Content: () => <LearnIndex articles={articles} />,
   },
   ...articles.map((article, index): SitePage => ({
     outputPath: articlePath(article),
     title: `${article.question} | nu-tori`,
     description: article.description,
-    ...(listed ? { kind: "indexed" } : { kind: "unindexed" }),
+    kind: "indexed",
     Content: () => <LearnArticlePage article={article} next={articles[index + 1]} />,
   })),
 ];
