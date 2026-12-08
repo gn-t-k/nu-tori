@@ -44,8 +44,8 @@ public enum HandledFailure: Sendable, Equatable, CaseIterable {
 
     /// 取り消し（タスクの取り消しと通信の取り消し）、つながらない・時間切れ、締め出し（426）、ロック中のヘルスケア、ヘルスケアの許可を断っている（想定した結果）は送らない
     public static func reported(_ error: any Error, as area: HandledFailure) -> HandledFailure? {
-        if error.isCancelled || error.isUnreachableOrTimedOut || error.isAppBuildUnsupported || error.isHealthDataLocked
-            || error.isHealthAuthorizationDenied
+        if error.isCancelled || error.isUnreachableOrTimedOut || error.isAppBuildUnsupported
+            || error.isHealthDataLocked || error.isHealthAuthorizationDenied
         {
             return nil
         }
