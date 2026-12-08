@@ -165,9 +165,9 @@ struct HandledFailureTests {
             error = NSError(domain: "com.apple.healthkit", code: 5)
         }
 
-        @Test("送らないこと")
-        func skips() {
-            #expect(HandledFailure.reported(error, as: .healthRead) == nil)
+        @Test("読み取りの場所を送ること")
+        func reportsHealthRead() {
+            #expect(HandledFailure.reported(error, as: .healthRead) == .healthRead)
         }
     }
 
