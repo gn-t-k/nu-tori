@@ -1,14 +1,14 @@
 import type { ListingCopy } from "./listing-copy.ts";
 
-// 掲載用のスクリーンショット5枚の見出しと、載せる生の画面。合成のコマンドが Node のまま読むので、ほかのモジュールを import しない（型は消えるのでよい）。
-// 並びと載せる生の画面と見出しの線は #867 の解決コメントの2で、#862 で本番の文にした
+// 掲載用のスクリーンショット6枚の見出しと、載せる生の画面。合成のコマンドが Node のまま読むので、ほかのモジュールを import しない（型は消えるのでよい）。
+// 並びと載せる生の画面と見出しは、開発者が #1189 で選んだ（もとの線は #867 の解決コメントの2）
 export const appStoreScreenshots: readonly AppStoreScreenshot[] = [
   {
     name: "01",
-    // 何が手に入るか。サブタイトルの線から「あなたに」を落とした。画面は「1日の目安が変わりました」の知らせ
-    headline: { status: "final", text: "続けるほど、ちょうどいい量が分かる" },
-    emphasis: "ちょうどいい量",
-    screen: "step-guide",
+    // 検索の結果に見える1枚目で、サブタイトルの「ここまで食べていい」を画面で見せる。画面は今日の日のまとめ
+    headline: { status: "final", text: "今日あとどれだけ食べていいか分かる" },
+    emphasis: "あとどれだけ",
+    screen: "today-summary",
   },
   {
     name: "02",
@@ -19,17 +19,17 @@ export const appStoreScreenshots: readonly AppStoreScreenshot[] = [
   },
   {
     name: "03",
+    // 開発者の案「体重に合わせて、食べていい量が毎週変わる」は2行に収まらないので、語を残して並べ替えた。画面は「1日の目安が変わりました」の知らせ
+    headline: { status: "final", text: "食べていい量が、体重で毎週変わる" },
+    emphasis: "食べていい量",
+    screen: "step-guide",
+  },
+  {
+    name: "04",
     // 2枚目と「〜て送るだけ」でそろえ、要の語も「撮って送る」と対にする
     headline: { status: "final", text: "撮り忘れたら、書いて送るだけ" },
     emphasis: "書いて送る",
     screen: "text-meal",
-  },
-  {
-    name: "04",
-    // 画面に出ている材料ごとのグラム数と主な栄養の並びをそのまま言う
-    headline: { status: "final", text: "材料ごとの量から、栄養を計算" },
-    emphasis: "材料ごとの量",
-    screen: "dish",
   },
   {
     name: "05",
@@ -37,6 +37,13 @@ export const appStoreScreenshots: readonly AppStoreScreenshot[] = [
     headline: { status: "final", text: "このままで目標に届くかが見える" },
     emphasis: "目標に届くか",
     screen: "weekly-review",
+  },
+  {
+    name: "06",
+    // 画面に出ている材料ごとのグラム数と主な栄養の並びをそのまま言う
+    headline: { status: "final", text: "材料ごとの量から、栄養を計算" },
+    emphasis: "材料ごとの量",
+    screen: "dish",
   },
 ];
 
@@ -61,6 +68,7 @@ type RawScreenName =
   | "text-meal"
   | "dish"
   | "weekly-review"
+  | "today-summary"
   | "goal-proposals"
   | "day-summary"
   | "week-food"

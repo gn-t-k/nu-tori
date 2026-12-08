@@ -14,7 +14,7 @@ const landingStepScreens = ["step-weigh", "step-photo", "step-guide"] as const;
 
 // 生の画面のフォルダ（<名前>.png）を受け、Apple の端末の枠に入れた画像を書き出す。
 // - LP の手順の絵: publicDirectory/landing-a/steps/<名前>.webp と、その幅・高さを stepShotsPath の JSON に
-// - 掲載用のスクリーンショット: listingDirectory/<01〜05>.png に。listingDirectory が undefined なら書き出さず、その生の画面も求めない
+// - 掲載用のスクリーンショット: listingDirectory/<01〜06>.png に。listingDirectory が undefined なら書き出さず、その生の画面も求めない
 export const composeScreenshots = async ({
   rawDirectory,
   bezelPath,

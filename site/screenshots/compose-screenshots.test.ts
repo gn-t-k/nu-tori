@@ -140,7 +140,7 @@ describe("合成のコマンド", () => {
   });
 
   describe("掲載用のスクリーンショット", () => {
-    describe("生の画面が7つそろっているとき", () => {
+    describe("生の画面が8つそろっているとき", () => {
       let listingDirectory: string;
 
       beforeEach(async () => {
@@ -156,14 +156,21 @@ describe("合成のコマンド", () => {
         });
       });
 
-      test("01 から 05 の5枚を書き出すこと", async () => {
+      test("01 から 06 の6枚を書き出すこと", async () => {
         const files = await readdir(listingDirectory);
-        expect(files.toSorted()).toEqual(["01.png", "02.png", "03.png", "04.png", "05.png"]);
+        expect(files.toSorted()).toEqual([
+          "01.png",
+          "02.png",
+          "03.png",
+          "04.png",
+          "05.png",
+          "06.png",
+        ]);
       });
 
       // App Store の iPhone の 6.9 インチの大きさで、アルファのチャンネルを持たない PNG
       test("1320×2868 の透過なしで書き出すこと", async () => {
-        for (const name of ["01", "02", "03", "04", "05"]) {
+        for (const name of ["01", "02", "03", "04", "05", "06"]) {
           const size = await readPngSize(path.join(listingDirectory, `${name}.png`));
           expect(size).toEqual({ width: 1320, height: 2868, hasAlpha: false });
         }
@@ -195,7 +202,7 @@ describe("合成のコマンド", () => {
   });
 });
 
-// 撮る UI テストとの約束の、生の画面の名前の全部（LP の3つと、掲載用だけに使う4つ）
+// 撮る UI テストとの約束の、生の画面の名前の全部（LP の3つと、掲載用だけに使う5つ）
 const allRawScreens = [
   "step-weigh",
   "step-photo",
@@ -204,4 +211,5 @@ const allRawScreens = [
   "text-meal",
   "dish",
   "weekly-review",
+  "today-summary",
 ];

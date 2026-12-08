@@ -19,6 +19,8 @@ enum ListingScene: String, CaseIterable {
     case dish = "dish"
     /// 週の見直しと目標の経過。目標の画面（体重の傾向、見直しで変わった1日の目安、週の振り返りへの1行）
     case weeklyReview = "weekly-review"
+    /// 今日の日のまとめ。1日の丸に今日食べた kcal と1日の目安の残り（掲載用の1枚目）
+    case todaySummary = "today-summary"
     /// 目標を立てる流れで、減量の目標案（ゆるめ・標準・ハード）が届いたところ。タイムラインの目標を立てる知らせのカードを広げた中（考え方のページの `pace`）
     case goalProposals = "goal-proposals"
     /// 昨日の日のまとめ。1日の丸に食べた kcal と1日の目安の残り、P・F・C を目安と比べるバー（考え方のページの `pfc`）
@@ -42,7 +44,7 @@ enum ListingScene: String, CaseIterable {
         case .stepWeigh:
             // 今朝の体重がまだ無く、体重の知らせの時刻（8:00）を過ぎた朝
             open(api: "listing-sample-before-weighing")
-        case .weeklyReview, .daySummary, .weekFood, .weightTrend, .dailyGuide:
+        case .weeklyReview, .todaySummary, .daySummary, .weekFood, .weightTrend, .dailyGuide:
             open(api: "listing-sample")
         case .goalProposals:
             // 見本の人が目標を立てた月曜の朝。目標はまだ無い
@@ -100,8 +102,10 @@ enum ListingScene: String, CaseIterable {
             return ready
         case .goalProposals:
             return Self.openGoalProposals(app)
+        case .todaySummary:
+            return Self.openSummary(app, ring: "ring-2026-01-21")
         case .daySummary:
-            return Self.openYesterdaysSummary(app)
+            return Self.openSummary(app, ring: "ring-2026-01-20")
         case .weekFood:
             return Self.openLastWeeksFood(app)
         case .weightTrend:
@@ -137,8 +141,8 @@ enum ListingScene: String, CaseIterable {
         case .textMeal: 8
         case .stepWeigh, .photoEstimated: 5
         case .stepPhoto, .stepGuide: 2
-        case .dish, .weeklyReview, .goalProposals, .daySummary, .weekFood, .weightTrend,
-            .dailyGuide, .photoMeal:
+        case .dish, .weeklyReview, .todaySummary, .goalProposals, .daySummary, .weekFood,
+            .weightTrend, .dailyGuide, .photoMeal:
             0
         }
     }
@@ -205,10 +209,10 @@ enum ListingScene: String, CaseIterable {
         return standard.isHittable && app.buttons["goal-setup-proposal-start"].isHittable
     }
 
-    /// 1日の丸の帯で昨日（1月20日）の丸を押し、日のまとめを開く。昨日は3食を書いて送った日で、1日の目安（1,750 kcal）と比べる
-    @MainActor private static func openYesterdaysSummary(_ app: XCUIApplication) -> Bool {
+    /// 1日の丸の帯で丸を押し、日のまとめを開く。今日（1月21日）も昨日（1月20日）も、1日の目安（1,750 kcal）と比べる。昨日は3食を書いて送った日
+    @MainActor private static func openSummary(_ app: XCUIApplication, ring id: String) -> Bool {
         guard waitForTodaysWeight(app) else { return false }
-        let ring = app.buttons["ring-2026-01-20"]
+        let ring = app.buttons[id]
         guard ring.waitForExistence(timeout: 5) else { return false }
         ring.tap()
         guard app.otherElements["day-summary"].waitForExistence(timeout: 5) else { return false }
@@ -223,7 +227,7 @@ enum ListingScene: String, CaseIterable {
 
     /// 昨日の日のまとめの「週の振り返り」から今週を開き、‹ で先週（7日とも3食を送った週）へ送って、「食べた量」のまとまりを画面の上に寄せる
     @MainActor private static func openLastWeeksFood(_ app: XCUIApplication) -> Bool {
-        guard openYesterdaysSummary(app) else { return false }
+        guard openSummary(app, ring: "ring-2026-01-20") else { return false }
         let weekRow = app.buttons["day-summary-weekly-review"]
         guard weekRow.waitForExistence(timeout: 5) else { return false }
         weekRow.tap()
