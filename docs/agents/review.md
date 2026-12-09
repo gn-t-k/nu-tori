@@ -59,7 +59,7 @@ merge の決まりは `docs/agents/git.md` にあり、開発者を待たない�
 - site
   - 公開のページを書く・直すとき: `docs/agents/privacy.md`
 - 道具
-  - `@nu-tori.app` を差出人にして送る道具を足すとき: `docs/agents/tooling.md` の「`nu-tori.app` からメールを送る」（SPF・DKIM と、確かめる Issue）
+  - `@nu-tori.app` を差出人にして送る道具を足すとき: `docs/agents/email-sending.md`（SPF・DKIM と、確かめる Issue）
 - 依存
   - 版を上げるとき: `docs/agents/dependencies.md`
 - 文書
@@ -232,7 +232,7 @@ PR を出す前と、PR に push する前に、上の表でブランチの変�
 
 - いつ: 実装をコミットしたあと、照合の1周目の前に1回。push のたびにも、直したあとにも回し直さない。`/implement-spec` では、draft を ready にする前に統合の差分に1回。敵役が文脈の上限で止まったら、かかるチケットごとに回し直す（#999 では、数百ファイルの統合の PR をコミットに絞って回した）
 - 範囲: `origin/<マージ先のブランチ>...HEAD`。チケットごとに回すときは、そのチケットを取り込む前の統合ブランチの先から取り込んだあとの先まで（`<前>..<後>`）で、下の取り出す端は `<後>` にする
-- 敵役: 2体。モデルは `docs/agents/tooling.md` の「モデル」のとおりに立て、effort は渡さない。`interrogate` が選ぶモデルには従わない
+- 敵役: 2体。モデルは `docs/agents/agent-orchestration.md` の「モデル」のとおりに立て、effort は渡さない。`interrogate` が選ぶモデルには従わない
 - 置き場: 敵役ごとに worktree を分け、範囲の新しい端（HEAD のコミット）を detached で取り出し、依存を入れて（`server/` で `pnpm install`）から渡す
 - 意図: `in-your-own-words` で、Issue の受け入れ条件、コミットのメッセージ、PR の本文の案から言い直して渡す。敵役には Issue と PR と、取り出したコミットより後の履歴（ほかのブランチを含む）を読ませない。意図を親の言い直しの1つにそろえ、ほかで書かれた穴や直しを手がかりにさせないため
 - 指摘の確かめ: 敵役が示したコマンドを、実装役が自分の作業ツリーで走らせ直す。出力が壊れを示し、それが意図を破るものを残し、ほかは捨てる。残したものは直すか、直さない理由を書く
@@ -302,11 +302,11 @@ API の境目にかかる変更は、次のどれかを変える差分にする�
 
 ## merge のあとに気づくもの
 
-- `deploy.yml`: 開発用に出した Worker の `/health` と、開発用の環境で主な流れを通す `main-flow-on-development`。`main-flow-on-development` が main で落ちたら Issue が立つ（`docs/agents/tooling.md` の「CI」）
-- `ios-ui-test.yml`: main への push で UI テストの全件を回し、落ちたテストごとに Issue が立つ（`docs/agents/tooling.md` の「CI」）
-- 本番の Sentry の課題が Issue になる（`docs/agents/tooling.md` の「本番の知らせを Issue にする」）
+- `deploy.yml`: 開発用に出した Worker の `/health` と、開発用の環境で主な流れを通す `main-flow-on-development`。`main-flow-on-development` が main で落ちたら Issue が立つ（`docs/agents/ci.md`）
+- `ios-ui-test.yml`: main への push で UI テストの全件を回し、落ちたテストごとに Issue が立つ（`docs/agents/ci.md`）
+- 本番の Sentry の課題が Issue になる（`docs/agents/production-alerts.md`）
 - 実機の確認: ヘルスケア・カメラ・通知・写真の読み込みに触れた PR は、merge のあとに実機で確かめる（自動で回す項目と人が確かめる項目は `docs/agents/ios-release.md` の「実機の確認」）
-- 週1回の地図の見回り: 検証スキルの地図を、定期のタスクが見直す（`docs/agents/tooling.md` の「検証スキルの地図の見回り」）
+- 週1回の地図の見回り: 検証スキルの地図を、定期のタスク「検証スキルの地図の見直し（server・ios）」（`trig_016f9v8n4RY8tAvnDHdjqYdj`、毎週水曜 5:00〈日本時間〉）が見直す。手順はタスクの指示にある
 - TestFlight の版: 開発者が毎日使う。エージェントが merge したフェーズ2の PR は `agent-merged` のラベルで一覧にでき、App Store に出す前にその一覧を開発者に見せる（`docs/agents/ios-release.md` の「出すビルドを確かめる」）。サーバーは merge のたびに本番へ出るので、TestFlight の版で気づいたときにはお客さんにも出ている
 
 ## 知られている漏れ

@@ -23,11 +23,11 @@
 
 ### medium の大きさで上げる
 
-App Store Connect の版のページの iPhone の欄は「iPhone with Dynamic Island (medium display)」の1つだけで、1179×2556 と 1206×2622（と横向き）しか受け付けない（2026-11-04 に画面で確かめた。6.9 インチの欄は無かった）。上げるのは、合成のコマンドが掲載用の画像を 1206×2622 に縮めて書き出す `site/src/app-store-screenshot-images/medium/` の画像で、`scripts/app-store-connect-listing apply --screenshots` が正本の順で置く（`docs/agents/tooling.md` の「App Store Connect に掲載情報を写す」）。撮り直しと合成の作り直しはしない（縦横の比が 6.9 インチとほぼ同じで、縮めた高さの差は2ピクセルに満たない。`site/AGENTS.md` の「合成する」）。確かめる前の経緯は #867 の解決コメントの3
+App Store Connect の版のページの iPhone の欄は「iPhone with Dynamic Island (medium display)」の1つだけで、1179×2556 と 1206×2622（と横向き）しか受け付けない（2026-11-04 に画面で確かめた。6.9 インチの欄は無かった）。上げるのは、合成のコマンドが掲載用の画像を 1206×2622 に縮めて書き出す `site/src/app-store-screenshot-images/medium/` の画像で、`scripts/app-store-connect-listing apply --screenshots` が正本の順で置く（`docs/agents/app-store-listing-sync.md`）。撮り直しと合成の作り直しはしない（縦横の比が 6.9 インチとほぼ同じで、縮めた高さの差は2ピクセルに満たない。`site/AGENTS.md` の「合成する」）。確かめる前の経緯は #867 の解決コメントの3
 
 ## App Store に出す
 
-App Store Connect の画面の名前は英語のまま書く（`docs/agents/tooling.md` の「App Store Connect を読む」）。
+App Store Connect の画面の名前は英語のまま書く（`docs/agents/read-app-store-connect.md`）。
 
 審査に出すのは、アプリの版と、最初のサブスクリプション2つ（月額・年額）とそのサブスクリプショングループを一緒に。最初のサブスクリプションとそのグループは、アプリの版と一緒にしか出せない。決めた経緯は「[仕様: App Store の掲載と提出](https://github.com/gn-t-k/nu-tori/issues/853)」の「審査に出す」。
 
@@ -43,7 +43,7 @@ flowchart LR
 
 ### 掲載情報と設定を入れる
 
-掲載情報（文言・審査へのメモ・スクリーンショット）はエージェントが写す（`docs/agents/tooling.md` の「App Store Connect に掲載情報を写す」）。版を作ることと、一度入れれば変わらない設定は開発者が入れる。
+掲載情報（文言・審査へのメモ・スクリーンショット）はエージェントが写す（`docs/agents/app-store-listing-sync.md`）。版を作ることと、一度入れれば変わらない設定は開発者が入れる。
 
 - 最初の提出（#863）は、掲載情報と、一度入れれば変わらない設定（App Information の Category・Content Rights・Age Rating、App Privacy、Pricing and Availability、Copyright、App Review Information、App Store Version Release）を、1回だけ回す wizard で入れる。main には置かず、PR #893 のコミット `d5c0222` に残してある。main の最新の作業ツリーで `git show d5c0222:scripts/app-store-connect-first-submission-wizard > /tmp/first-submission-wizard && bash /tmp/first-submission-wizard` と回す。入れる前に、本番の値（最低バージョン、LLM の費用の上限、App Store のサーバー通知の URL）が決めたとおりかを確かめ、外れていれば止まる
 - 1回だけの wizard に写した答えの出どころは、App Privacy が「[App Privacy の回答の表を作る](https://github.com/gn-t-k/nu-tori/issues/861#issuecomment-6548836403)」の解決コメントの表、Age Rating が「[App Store の掲載情報を決める](https://github.com/gn-t-k/nu-tori/issues/597#issuecomment-6406051504)」の解決コメントの 12（Health or Wellness Topics だけが当たり、9+ になる）。あとで答えを変えるときは、wizard でなく出どころを読んで App Store Connect を直す
@@ -65,8 +65,8 @@ flowchart LR
 
 審査に出すたびに、主な流れを実機で通し直さない（アカウントを作り直すことを含む）。主な流れは機能ごとに UI テストとサーバーのテストで確かめ、Apple の部品とのつなぎ目は、下の「実機の確認」で確かめてある（Sign in with Apple は、サインインの入口を変えたときに TestFlight の版で確かめる。`verify-ios` の `features/account.md`）。審査に出す前に、エージェントが次を確かめ、出すビルドの番号と結果を出す作業の Issue に書く。
 
-- 出すビルドのコミットの `ios/NuTori/Trial/` に、`TrialBuild.swift` のほかのファイル（試作）が残っていない。コミットは、Xcode Cloud の回（`docs/agents/tooling.md` の「App Store Connect を読む」）のうち、`/v1/ciBuildRuns/<id>/builds` の `version` が出すビルドの番号と同じ回の `sourceCommit.commitSha` で引き、`git ls-tree --name-only <コミット> ios/NuTori/Trial/` で見る（`docs/agents/decisions.md` の「アプリの見た目と動きを実機で比べる試作」）
-- 出すビルドが TestFlight の内部テストに配られている（`docs/agents/tooling.md` の「App Store Connect を読む」の、TestFlight に配られたか）
+- 出すビルドのコミットの `ios/NuTori/Trial/` に、`TrialBuild.swift` のほかのファイル（試作）が残っていない。コミットは、Xcode Cloud の回（`docs/agents/read-app-store-connect.md`）のうち、`/v1/ciBuildRuns/<id>/builds` の `version` が出すビルドの番号と同じ回の `sourceCommit.commitSha` で引き、`git ls-tree --name-only <コミット> ios/NuTori/Trial/` で見る（`docs/agents/decisions.md` の「アプリの見た目と動きを実機で比べる試作」）
+- 出すビルドが TestFlight の内部テストに配られている（`docs/agents/read-app-store-connect.md` の、TestFlight に配られたか）
 - main の `deploy.yml` の最後の回が success で、出すビルドの番号が main の `server/wrangler.jsonc` の本番の `MINIMUM_APP_BUILD` 以上
 - `/v1/apps/<app>` の `subscriptionStatusUrl` と `subscriptionStatusUrlForSandbox` が、本番の routes（`server/wrangler.jsonc`）と通知の経路（`server/src/http/app-store-server-notification-routes/`）から組んだ URL を指し、`subscriptionStatusUrlVersion` と `subscriptionStatusUrlVersionForSandbox` が `V2`
 - ページの一覧（`site/src/site-pages.ts`）の `kind` が `public` のページと `/` が、本番で 200 を返す
@@ -140,7 +140,7 @@ Apple の部品（ヘルスケア、カメラ、通知、写真の読み込み�
 
 クラッシュの知らせ（TestFlight の「クラッシュしました」、Sentry の新しいエラー、問い合わせ）を受けたら、次の順にクラッシュログを探す。
 
-1. Sentry: `scripts/sentry` で課題を探し、スタック・版・OS・件数を読む（使い方は `docs/agents/tooling.md` の「Sentry を読む」）。クラッシュは、落ちた次にアプリを開いたときに送られる
+1. Sentry: `scripts/sentry` で課題を探し、スタック・版・OS・件数を読む（使い方は `docs/agents/read-sentry.md`）。クラッシュは、落ちた次にアプリを開いたときに送られる
 2. 開発者の iPhone が Mac につながっているとき: 端末のクラッシュログを直接取る。Sentry に届く前でも読める
 
    ```bash
@@ -168,7 +168,7 @@ Apple の部品（ヘルスケア、カメラ、通知、写真の読み込み�
 
 ### 最低バージョンを上げる手順
 
-- 上げるのは、上げた先の版を配り終えてから。App Store なら公開したあと、TestFlight なら使えるようになったあと。配り終えたかは `scripts/app-store-connect` で TestFlight のビルドの状態を読んで確かめる（`docs/agents/tooling.md` の「App Store Connect を読む」）。App Store に公開したかは App Store Connect を手で見て確かめる
+- 上げるのは、上げた先の版を配り終えてから。App Store なら公開したあと、TestFlight なら使えるようになったあと。配り終えたかは `scripts/app-store-connect` で TestFlight のビルドの状態を読んで確かめる（`docs/agents/read-app-store-connect.md`）。App Store に公開したかは App Store Connect を手で見て確かめる
 - 上げる値は、締め出したい版の次の、配り終えた版のビルド番号
 - `MINIMUM_APP_BUILD` を直す PR を出し、マージしてデプロイすると効く。PR の本文に、なぜ上げるか（線引きのどれに当たるか）を書く
 - 下げれば締め出しは解ける。締め出された端末は、次に開いたときか前に出たときの同期の要求で解ける

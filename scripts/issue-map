@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// 見取り図のページ（scripts/issue-map.html）に出すデータを GitHub から読み、JSON で出す。ページへは、呼んだセッションが ArtifactData で書く（docs/agents/tooling.md の「見取り図」）
+// 見取り図のページ（scripts/issue-map.html）に出すデータを GitHub から読み、JSON で出す。ページへは、呼んだセッションが ArtifactData で書く（docs/agents/issue-map.md）
 // 拡張子の無いファイルは Node が CommonJS として読むので、import と top-level await を使わない
 "use strict";
 

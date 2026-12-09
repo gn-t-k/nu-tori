@@ -2,7 +2,7 @@
 
 App Store の掲載情報が指す欄は、`GLOSSARY.md` の「掲載情報」にある。
 
-- 判断には根拠を添える。根拠は、出典つきの調査（`docs/research/`）か、計測の数字（App Store Connect のキャンペーンごとの数、Apple Ads のキーワードの人気度と推奨キーワードと広告の数、Cloudflare Web Analytics、PostHog）。計測の数字の置き場は、App Store Connect と Apple Ads と Cloudflare Web Analytics は `docs/agents/tooling.md` の「流入の数を読む」、PostHog は同じ文書の「PostHog を読む」。公開のリポジトリに何を書いてよいかは、それぞれの節の決まりのとおり。Apple Ads のキーワードの人気度を根拠にした掲載情報と LP の判断の理由も、公開のリポジトリに置かず gn-t-k/nu-tori-ops に置く。掲載情報の値そのものは下の「掲載情報の置き場と変える手順」の正本のまま。ops の読み書きと、公開側への書き方は `docs/agents/ops.md`
+- 判断には根拠を添える。根拠は、出典つきの調査（`docs/research/`）か、計測の数字（App Store Connect のキャンペーンごとの数、Apple Ads のキーワードの人気度と推奨キーワードと広告の数、Cloudflare Web Analytics、PostHog）。計測の数字の置き場は、App Store Connect と Apple Ads と Cloudflare Web Analytics は `docs/agents/read-discovery.md`、PostHog は `docs/agents/read-posthog.md`。公開のリポジトリに何を書いてよいかは、それぞれの文書の決まりのとおり。Apple Ads のキーワードの人気度を根拠にした掲載情報と LP の判断の理由も、公開のリポジトリに置かず gn-t-k/nu-tori-ops に置く。掲載情報の値そのものは下の「掲載情報の置き場と変える手順」の正本のまま。ops の読み書きと、公開側への書き方は `docs/agents/ops.md`
 - 根拠が開発者の実感や一般論だけのときは「推測」と書き、確かめる段取り（外部テスターへの聞き取り、LP の A/B、プロダクトページの最適化）を添える
 - 競合のレビューを引くときは、書いた人の名前を書かず、短い抜粋だけにする
 
@@ -16,7 +16,7 @@ App Store の掲載情報が指す欄は、`GLOSSARY.md` の「掲載情報」�
 - 変えるときは次の順にする
   1. モジュールを直す PR を出す。字数・キーワードの重なり・金額・説明文に要るもの（利用規約とプライバシーポリシーの URL、医療の一文）は `scripts/check site` のテストが確かめる
   2. スクリーンショットの見出しか、載せる生の画面が変わったら、撮り直して合成し直し、画像を同じ PR か続く PR でコミットする（`site/AGENTS.md` の「合成する」）
-  3. main に入ったら、エージェントが `scripts/app-store-connect-listing` で App Store Connect に写す（コマンドは `docs/agents/tooling.md` の「App Store Connect に掲載情報を写す」、次の版に入れる流れは `docs/agents/ios-release.md` の「App Store に出す」）
+  3. main に入ったら、エージェントが `scripts/app-store-connect-listing` で App Store Connect に写す（コマンドは `docs/agents/app-store-listing-sync.md`、次の版に入れる流れは `docs/agents/ios-release.md` の「App Store に出す」）
 - プロモーション用テキストだけは、新しい版を出さずに変えられる（`apply --promotional-text`）。そのときも 1 の PR を先に出し、3 で写す。ほかの欄は次の版に写し、その版を審査に出すときに入る。名前は最初の提出のあとは新しい版でしか直せない
 
 ## アプリを入れていない人の語で書く

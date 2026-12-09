@@ -18,7 +18,7 @@ defaults:
     shell: bash
 
 jobs:
-  # 必須のチェックを保留のまま残さないよう、ワークフローの paths ではなくジョブの条件で飛ばす（docs/agents/tooling.md）
+  # 必須のチェックを保留のまま残さないよう、ワークフローの paths ではなくジョブの条件で飛ばす（docs/agents/ci.md）
   changes:
     runs-on: ubuntu-latest
     # 通った回は 1 分かからない。止まった回を既定の 6 時間残さない
