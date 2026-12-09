@@ -1,6 +1,5 @@
 public import Foundation
 
-/// 知らせを作る書き込みで送る値。答えは別の書き込み（`SyncWrite.respondNotice`）で送る
 public struct NewNotice: Sendable, Equatable {
     public let id: UUID
     public let noticeType: SyncedNotice.NoticeType

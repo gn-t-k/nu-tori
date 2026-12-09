@@ -3,17 +3,10 @@ import NuToriAPI
 public import NuToriCore
 import Synchronization
 
-/// メモリの送り待ちの箱。送り待ちの箱の約束（保存の順、通し番号、全消去）を、保存の記録で確かめるために使う。
-/// 保存の順は本物の箱と同じ `SyncBoxSaveOrder` が決める。キャッシュは `Cache` を渡し、種類が当てる。保存のたびに `saves` へ足す。
-/// 失敗を渡すと、読み書きの失敗を確かめられる
 public final class SyncBoxMock<Cache: Sendable>: SyncBox {
-    /// 1回の保存
     public enum Save: Sendable, Equatable {
-        /// 送り待ちの置き場への保存（ヘルスケアの同期の進み具合を書く保存も含む）
         case pending(added: Int, removed: Int)
-        /// 送り待ちの置き場を空にする保存
         case pendingCleared(count: Int)
-        /// キャッシュの置き場への保存。`afterSequence` はこの保存で書いた通し番号
         case cache(changes: Int, afterSequence: Int?)
         case cacheCleared
     }
@@ -21,9 +14,6 @@ public final class SyncBoxMock<Cache: Sendable>: SyncBox {
     public let cache: Cache
     public let recordKinds: [any SyncedRecordKind]
 
-    /// - Parameters:
-    ///   - failure: 渡すと、読みも書きも、この失敗で投げる
-    ///   - writeFailure: 渡すと、書きだけ、この失敗で投げる
     public init(
         kinds: RecordKindRegistry<Cache>,
         cache: Cache,
@@ -44,23 +34,16 @@ public final class SyncBoxMock<Cache: Sendable>: SyncBox {
 
     public var saves: [Save] { storage.withLock { $0.saves } }
     public var state: SyncState? { storage.withLock { $0.state } }
-    /// 送り待ちを足した順。`pendingEntries()` は古い順
     public var entries: [PendingEntry] { storage.withLock { $0.entries } }
-    /// 送り待ちに足したものを、足した順にすべて。送り終えて送り待ちから消しても残る。
-    /// 書いてすぐ裏で同期する編集は、同期が先に終わると送り待ちが空になるので、書いたかはこちらで確かめる
     public var enqueuedEntries: [PendingEntry] { storage.withLock { $0.enqueuedEntries } }
-    /// 種類に当てるよう渡された変更
     public var appliedKindChanges: [KindChanges] { storage.withLock { $0.appliedKindChanges } }
-    /// 同期の状態を書くよう渡された結果ごとの状態
     public var appliedSyncStates: [SyncState] { storage.withLock { $0.appliedSyncStates } }
     public var eraseAllCount: Int { storage.withLock { $0.eraseAllCount } }
     public var healthState: HealthSyncState { storage.withLock { $0.healthState } }
-    /// ヘルスケアに書いた料理の ID ごとの、書いた版
     public var healthDishWrites: [UUID: Int] { storage.withLock { $0.healthDishWrites } }
 
     public func pendingEntries() async throws -> [PendingEntry] {
         try failIfNeeded()
-        // 古い順。同じ時刻は足した順
         return storage.withLock { storage in
             storage.entries.enumerated().sorted {
                 ($0.element.enqueuedAt, $0.offset) < ($1.element.enqueuedAt, $1.offset)
@@ -80,7 +63,6 @@ public final class SyncBoxMock<Cache: Sendable>: SyncBox {
             if let syncState = result.syncState {
                 storage.appliedSyncStates.append(syncState)
             }
-            // 知らない種類の手前までを、当てるよう渡された変更として残す
             storage.appliedKindChanges.append(
                 contentsOf: result.kindChanges.prefix { kinds.kind(named: $0.kind) != nil })
             try SyncBoxSaveOrder.apply(

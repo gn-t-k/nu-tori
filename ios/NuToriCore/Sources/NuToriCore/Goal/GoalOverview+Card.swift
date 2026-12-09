@@ -1,16 +1,10 @@
 extension GoalOverview {
-    /// 今の目標のカード。目標の状態ごとに、上の行・大きな1行・下の行・ボタンを分ける。減量・増量の進行中は、目標そのもの（期限の日と目標体重）だけを書く
     public struct Card: Hashable, Sendable {
-        /// 上の行。「減量 9月1日〜11月30日」「維持 9月1日から・期限なし」
         public let summary: String
-        /// 大きな1行
         public let title: String
-        /// 下の行。減量・増量の進行中と、維持で体重の傾向がまだ無いときは nil
         public let detail: String?
-        /// 期限が来たあとに達成したときだけ足す1行
         public let lateAchievement: String?
         public let action: Action
-        /// 切り替える流れを広げているあいだ、カードの下に添える文。「今の目標（減量・11月30日までに 70.0 kg）は、新しい目標が決まるまで続きます。」
         public let continuingNote: String
 
         public init(
@@ -25,7 +19,6 @@ extension GoalOverview {
             self.continuingNote = continuingNote
         }
 
-        /// 目標がなければ nil
         init?(status: GoalStatus, today: CalendarDay, records: GoalRecords) {
             switch status {
             case .noGoal:
@@ -62,7 +55,6 @@ extension GoalOverview {
                     continuingNote: Self.continuingNote(goal))
                 return
             }
-            // あと何 kg・あと何日・ペースは、体重の傾向のカードに置く（`WeightChart.Progress`）
             self.init(
                 summary: Self.summary(of: goal),
                 title:
@@ -92,7 +84,6 @@ extension GoalOverview {
 
         private init(deadlineReached goal: Goal, records: GoalRecords) {
             let result = DeadlineResult(goal: goal, records: records)
-            // 期限の日より後の最初の月曜に、期限後の維持に移る
             let maintenanceDay = goal.direction.weightChange.map(\.deadlineDay.firstMondayAfter)
             let title = result.map {
                 "\(WeightAmountText.kilograms($0.deadlineWeightTrendKilograms)) で期限を迎えました"
@@ -109,7 +100,6 @@ extension GoalOverview {
                 action: .chooseNextGoal, continuingNote: Self.continuingNote(goal))
         }
 
-        /// 「減量 9月1日〜11月30日」「維持 9月1日から・期限なし」
         private static func summary(of goal: Goal) -> String {
             let name = GoalText.directionName(goal.direction)
             guard let weightChange = goal.direction.weightChange else {
@@ -118,7 +108,6 @@ extension GoalOverview {
             return "\(name) \(GoalText.dayRange(goal.startedDay, weightChange.deadlineDay))"
         }
 
-        /// 「今の目標（減量・11月30日までに 70.0 kg）は、新しい目標が決まるまで続きます。」維持は「維持・72.0 kg を保つ」
         private static func continuingNote(_ goal: Goal) -> String {
             let name = GoalText.directionName(goal.direction)
             let target = WeightAmountText.kilograms(goal.targetWeightKilograms)
@@ -131,12 +120,10 @@ extension GoalOverview {
             return "今の目標（\(current)）は、新しい目標が決まるまで続きます。"
         }
 
-        /// 「72.0 kg を保つ」
         private static func keepingTitle(_ goal: Goal) -> String {
             "\(WeightAmountText.kilograms(goal.targetWeightKilograms)) を保つ"
         }
 
-        /// 「傾向 72.3 kg・保てています」。体重の傾向がまだ無ければ nil
         private static func bandDetail(goal: Goal, today: CalendarDay, records: GoalRecords)
             -> String?
         {
@@ -151,11 +138,8 @@ extension GoalOverview {
         }
 
         public enum Action: Hashable, Sendable {
-            /// 右上の「目標を切り替える」
             case switchGoal
-            /// 塗った「次の目標を選ぶ」
             case chooseNextGoal
-            /// 塗った「次の目標を立てる」
             case setNextGoal
         }
     }

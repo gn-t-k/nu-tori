@@ -53,8 +53,6 @@ public actor HealthSyncEngine {
             cachedRecords: cachedRecords
         )
         try await writingCache {
-            // 読み取りを待つあいだに、書けなかった手の記録が出て印が下ろされていることがあるので、書く直前の印を使う。
-            // 読み直しから書くまでの短い隙間は残る。塞ぐには置き場に印を変えずにアンカーだけ書く口が要る
             let hasWrittenCachedManualRecords = try await store.healthSyncState()
                 .hasWrittenCachedManualRecords
             try await store.apply(
@@ -71,7 +69,6 @@ public actor HealthSyncEngine {
         }
     }
 
-    /// 記録を作った・直したとき、取りに行って版が上がった手の記録が届いたときに、その場で書く
     public func exportWeightRecord(_ record: WeightRecord) async throws {
         guard record.isManual else { return }
         guard try await healthStore.isWeightWriteAuthorized() else {
@@ -105,8 +102,6 @@ public actor HealthSyncEngine {
         }
     }
 
-    /// この端末で初めて食事を記録したあと、水分を除いた栄養の書き込みの許可を求める。
-    /// 求めたら、許可の画面が閉じたあとに、キャッシュにある料理をまとめて書く。求め済みなら何もしない
     public func requestNutritionAuthorizationAfterMealRecorded() async throws {
         guard try await healthStore.nutritionAuthorizationRequestStatus() == .notYetRequested
         else {
@@ -116,9 +111,6 @@ public actor HealthSyncEngine {
         try await exportNutrition()
     }
 
-    /// 書き込みを許可された種類があるとき、量と今の材料があり推定し直しを待っていない料理で、まだ書いていない（書いた版より新しい）ものを書き、食事や料理や材料が無くなった料理を消す。書いた料理は、許可された種類が増えても書き直さない。
-    /// 食事がまだ無い料理と、推定し直しを待つ料理は、そろうまで待つ。
-    /// ヘルスケアに書く・消すことの失敗は、残りの料理を試してから、1回だけ Sentry に送り、最初の失敗を投げる
     public func exportNutrition() async throws {
         let authorized = try await healthStore.writeAuthorizedNutrients()
         guard !authorized.isEmpty else { return }
@@ -137,7 +129,6 @@ public actor HealthSyncEngine {
         }
         for toWrite in changes.dishesToWrite {
             let contents = toWrite.contents
-            // 書く値が1つも無い料理は書かない
             guard
                 let write = HealthNutritionWrite(
                     dish: contents, of: toWrite.meal, authorized: authorized)
@@ -193,7 +184,6 @@ public actor HealthSyncEngine {
         }
     }
 
-    /// iPhone の設定で書き込みをオフにしたあいだの手の記録は、オンに戻したあとのまとめ書きでしか書かれないため
     private func unmarkCachedManualRecordsAsWritten() async throws {
         let state = try await store.healthSyncState()
         guard state.hasWrittenCachedManualRecords else { return }

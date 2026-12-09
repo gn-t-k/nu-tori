@@ -4,10 +4,6 @@ struct HealthImportPlan: Equatable {
     let newRecords: [WeightRecord]
     let deletedRecordIds: [UUID]
 
-    /// - Parameters:
-    ///   - deviceTimeZone: サンプルに時間帯のメタデータが無いときの、取り込んだときの端末のタイムゾーン
-    ///   - readBoundary: 読み取りの期間の境界（iOS 27 のみ）
-    ///   - cachedRecords: `affectedRecordIds(in:)` の ID のうち、キャッシュにある記録
     init(
         changes: HealthChanges,
         ownBundleId: String,
@@ -49,7 +45,6 @@ struct HealthImportPlan: Equatable {
                 continue
             }
             let recordId = ImportedWeightRecordId.make(healthKitSampleId: weight.sampleId)
-            // 機種変更のあとの読み直しで、サーバーから取った直した値を上書きしない
             guard cachedRecords[recordId] == nil, seenRecordIds.insert(recordId).inserted else {
                 continue
             }

@@ -5,16 +5,11 @@ public import NuToriCore
 public import OpenAPIRuntime
 import Synchronization
 
-/// API のトランスポートの差し替え。送った要求を記録する
-///
-/// 作り方は、答え方ごとに `ok`（どの要求にも同じ答え）、`sync`（同期の書き込みと取得）、`account`（サインインと削除）、`mealPhotos`（縮小版を取りに行く）、`goalSetup`（目標の設定の要求に、テストが決めた答えを返す）、`termsAgreement`（規約の同意が要るかと同意）、`subscription`（購入者のトークンと取引の知らせ）、`error`（投げる）の8つ
 public final class ClientTransportMock: ClientTransport, @unchecked Sendable {
-    /// 目標の設定の要求は、答えを待つあいだに次の要求が重なるので、鍵で守る
     public var requests: [(request: HTTPRequest, body: String?)] {
         recorded.withLock { $0 }
     }
 
-    /// 送り待ちを送った要求の本文。知らない種類の書き込みがあれば投げる
     public var pushBodies: [SentSyncWrites] {
         get throws {
             try requests.filter { $0.request.path == "/v1/sync/writes" }.map {
@@ -23,7 +18,6 @@ public final class ClientTransportMock: ClientTransport, @unchecked Sendable {
         }
     }
 
-    /// 変更の取得の要求のクエリ
     public var pullQueries: [[String: String]] {
         get throws {
             try requests.filter { $0.request.path?.hasPrefix("/v1/sync/changes") == true }.map {
@@ -42,7 +36,6 @@ public final class ClientTransportMock: ClientTransport, @unchecked Sendable {
     public static let emptyPage =
         #"{"changes":[],"hasMore":false,"nextAfterSequence":0,"startedOn":null}"#
 
-    /// どの要求にも同じ状態コードと本文で答える
     public static func ok(status: HTTPResponse.Status = .ok, json: String? = nil)
         -> ClientTransportMock
     {
@@ -52,29 +45,18 @@ public final class ClientTransportMock: ClientTransport, @unchecked Sendable {
         }
     }
 
-    /// 受け付けなかった書き込みに添える、サーバーの今の値の JSON（サーバーの API の `current`）
     public enum Current: Sendable {
         case absent
-        /// 体重記録の削除の印
         case deleted(recordId: UUID)
-        /// 体重記録の今の値
         case weightRecord(WeightRecord)
-        /// 食事の削除の印
         case deletedMeal(mealId: UUID)
-        /// 答えていない知らせの今の値
         case unansweredNotice(Notice)
-        /// 食事の今の値
         case meal(SyncedMeal)
-        /// 料理の今の値
         case dish(SyncedDish)
-        /// 材料の今の値
         case ingredient(SyncedIngredient)
-        /// 料理の削除の印
         case deletedDish(dishId: UUID)
-        /// 材料の削除の印（推定し直しで置き換わった材料も、削除の印で返る）
         case deletedIngredient(ingredientId: UUID)
 
-        /// 偽の同期サーバーと同じ道で、線上の形にする
         var syncWriteCurrent: SyncWriteResult.Current {
             switch self {
             case .absent: .absent
@@ -99,8 +81,6 @@ public final class ClientTransportMock: ClientTransport, @unchecked Sendable {
         }
     }
 
-    /// 書き込みには受け付けたか断ったかを送った順に返し、取得には `pullPages` を1ページずつ返す（`pullStatus` が 200 でなければ、本文の無いその状態コード）。
-    /// 断った書き込みには、`currents` にあれば、サーバーの今の値を添える。断った理由は、`rejectionReasons` に無ければ `out_of_range`
     public static func sync(
         pushStatus: HTTPResponse.Status = .ok,
         rejectedWriteIndexes: Set<Int> = [],
@@ -146,7 +126,6 @@ public final class ClientTransportMock: ClientTransport, @unchecked Sendable {
         }
     }
 
-    /// 縮小版を取りに行く要求に、`photos` にある写真は JPEG で、無い写真は 404 で答える
     public static func mealPhotos(_ photos: [UUID: Data]) -> ClientTransportMock {
         ClientTransportMock { request, _ in
             let path = request.path ?? ""
@@ -163,7 +142,6 @@ public final class ClientTransportMock: ClientTransport, @unchecked Sendable {
         }
     }
 
-    /// 見守る要求に、`data` を1つずつ持つ出来事を流して閉じる SSE で答える
     public static func replyStream(data: [String]) -> ClientTransportMock {
         ClientTransportMock { _, _ in
             var response = HTTPResponse(status: .ok)
@@ -172,7 +150,6 @@ public final class ClientTransportMock: ClientTransport, @unchecked Sendable {
         }
     }
 
-    /// 見守る要求に、`data` の JSON を流し続け、`data` が終わったら閉じる SSE で答える。テストが流すたびに届く
     public static func replyStream(data: AsyncStream<String>) -> ClientTransportMock {
         ClientTransportMock { _, _ in
             var response = HTTPResponse(status: .ok)
@@ -185,9 +162,6 @@ public final class ClientTransportMock: ClientTransport, @unchecked Sendable {
         }
     }
 
-    /// 目標の設定の要求（`/v1/goal-setup/...`）に、`respond` が返す状態コードと本文の JSON で答える。
-    /// `respond` は経路の最後の部分（`preview`・`proposals`・`custom-target-weight`・`decisions`）と送った本文を受け取る。
-    /// 待たせてから答えれば、答えが届く順を入れ替えられる。投げれば、つながらなかったことにする
     public static func goalSetup(
         respond:
             @escaping @Sendable (_ endpoint: String, _ body: String) async throws -> (
@@ -202,8 +176,6 @@ public final class ClientTransportMock: ClientTransport, @unchecked Sendable {
         }
     }
 
-    /// 規約の同意が要るかを問う要求に `agreementRequired` と `termsVersion` で、同意する要求に `agreeStatus` で答える。
-    /// `reachable` が false を返すあいだは、電波が無いときのエラーを投げる
     public static func termsAgreement(
         agreementRequired: Bool,
         termsVersion: String,
@@ -228,8 +200,6 @@ public final class ClientTransportMock: ClientTransport, @unchecked Sendable {
         }
     }
 
-    /// 購入者のトークンを求める要求に `appAccountToken` で、取引を知らせる要求に `report` が返す状態コードと本文の JSON で答える。
-    /// `report` は送った本文を受け取る。投げれば、つながらなかったことにする
     public static func subscription(
         appAccountToken: String = "6f1c2a3b-4d5e-4f60-8a7b-9c0d1e2f3a4b",
         report:

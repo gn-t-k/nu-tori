@@ -1,8 +1,6 @@
 public import NuToriCore
 
-/// 体重記録とアカウントの設定を持つ、メモリの置き場（同期の働きの単体テスト用）
 extension SyncBoxMock where Cache == RecordCacheMock {
-    /// 体重記録とアカウントの設定を持つ、成功する置き場。`recordKinds` は、テスト用の種類を足す
     public static func ok(
         records: [WeightRecord] = [],
         accountSettings: AccountSettings? = nil,
@@ -25,7 +23,6 @@ extension SyncBoxMock where Cache == RecordCacheMock {
             state: state, healthState: healthState)
     }
 
-    /// 失敗する置き場。`writesOnly` なら、書くときだけ失敗する
     public static func error(
         _ error: any Error,
         records: [WeightRecord] = [],

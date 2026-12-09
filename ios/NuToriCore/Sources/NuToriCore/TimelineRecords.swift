@@ -1,9 +1,7 @@
 public import Foundation
 
-/// タイムラインに並べる食事のカードと会話の元を、キャッシュの種類ごとの記録から組む。
-/// 種類をまたぐ届く順は約束されない（`docs/agents/sync.md` の「種類をまたぐ届く順」）ので、親より先に届いた子と状態も受け取り、親が届くまで並べない
+// 種類をまたぐ届く順は約束されない（`docs/agents/sync.md` の「種類をまたぐ届く順」）ので、親が届くまで並べない
 public struct TimelineRecords: Sendable {
-    /// 状態は、同じ親のものが重なっていたら、あとのものを取る（`statusesByParentId()`）
     public init(
         meals: [Meal],
         mealEstimationStatuses: [MealEstimationStatusSyncing.Status],
@@ -24,10 +22,7 @@ public struct TimelineRecords: Sendable {
         self.replies = replies
     }
 
-    /// 食事ごとのカード。並びは `meals` の順。
-    /// `recordedOnThisDevice` はこの端末で記録した（元の写真を持っている）食事、`unsentDishIds` はまだ送れていない料理
     public func mealCards(recordedOnThisDevice: Set<UUID>, unsentDishIds: Set<UUID>) -> [MealCard] {
-        // 食事ごとに全部を舐めないよう、親ごとにまとめてから渡す
         let dishesByMeal = Dictionary(grouping: dishes, by: \.mealId)
         let ingredientsByDish = Dictionary(grouping: ingredients, by: \.dishId)
         return meals.map { meal in
@@ -44,7 +39,6 @@ public struct TimelineRecords: Sendable {
         }
     }
 
-    /// 送った文章が届くまで、状態と返事は並ばない（`Timeline.Conversation`）
     public func conversation(streams: [UUID: ReplyStream]) -> Timeline.Conversation {
         Timeline.Conversation(
             sentTexts: sentTexts, statuses: sentTextStatuses, replies: replies, streams: streams)

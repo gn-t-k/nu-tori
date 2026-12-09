@@ -1,16 +1,11 @@
 public import Foundation
 
-/// 体重記録とアカウントの設定の送り待ちの JSON の形（送り待ちの置き場の版 1 と同じ形）。
-/// 版 1 は種類の名前を持たず、2つの種類が1つの形を分け合っていたので、今も `WeightRecordWrite` と `AccountSettingsWrite` がこの形を共有する。
-/// 直す書き込みは、以前は直す前の値（`previous`）も JSON に持っていた。今は持たないが、残った送り待ちの JSON にある
-/// `previous` は、デコードのときに読み飛ばす（Codable は知らないキーを無視する）ので、置き場の版を上げずに読める
 public enum PendingWriteContent: Codable {
     case create(Record)
     case correct(record: Record)
     case sourceDeleted(recordId: UUID)
     case updateAccountSettings(id: UUID, sendsUsageData: Bool)
 
-    /// 版 1 の中身（種類の名前を持たない）から、種類の名前を読む。読めなければ nil
     public static func kindName(ofVersion1Content content: Data) -> RecordKindName? {
         try? JSONDecoder().decode(PendingWriteContent.self, from: content).kindName
     }

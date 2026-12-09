@@ -1,12 +1,8 @@
 public import Foundation
 
-/// 目標の達成・期限・期限後の維持の知らせ。同期で届いた目標の記録から描き、答えを持たない（帯の下の1行に出さない）。
-/// 達成と期限は、1つの目標に判定した時刻と確定した時刻の早いほう1つだけを出す
 public struct GoalNotice: Hashable, Sendable {
-    /// 知らせの目標。期限後の維持の知らせなら、維持の目標
     public let goal: Goal
     public let kind: Kind
-    /// 知らせの目標が今の目標でなくなったときの終わり方。今の目標なら nil で、ボタンを押せる
     public let unavailability: Goal.EndReason?
 
     public init(goal: Goal, kind: Kind, unavailability: Goal.EndReason?) {
@@ -18,10 +14,8 @@ public struct GoalNotice: Hashable, Sendable {
     public enum Kind: Hashable, Sendable {
         case achieved(Goal.Achievement)
         case deadlineReached(Goal.DeadlineConfirmation)
-        /// `previous` は期限を迎えた前の目標
         case movedToMaintenance(previous: Goal)
 
-        /// タイムラインの項目の ID に入れる
         var idPrefix: String {
             switch self {
             case .achieved: "achieved"
@@ -31,7 +25,6 @@ public struct GoalNotice: Hashable, Sendable {
         }
     }
 
-    /// 達成は判定した時刻、期限は確定した時刻、期限後の維持は維持の目標を決めた時刻
     public var issuedAt: Date {
         switch kind {
         case .achieved(let achievement): achievement.judgedAt
@@ -40,7 +33,6 @@ public struct GoalNotice: Hashable, Sendable {
         }
     }
 
-    /// 置く日を決めるタイムゾーン
     public var timeZone: TimeZone {
         switch kind {
         case .achieved(let achievement): achievement.timeZone
@@ -70,7 +62,6 @@ public struct GoalNotice: Hashable, Sendable {
                 : "期限の\(deadlineText(of: goal))に、体重の傾向が \(target) に届きました。"
         case .deadlineReached(let confirmation):
             let result = DeadlineResult(goal: goal, confirmation: confirmation)
-            // 期限の日より後の最初の月曜に、期限後の維持に移る
             let monday = goal.direction.weightChange.map(\.deadlineDay.firstMondayAfter)
             return (result.map { "\($0.text) でした。" } ?? "")
                 + (monday.map {
@@ -82,7 +73,6 @@ public struct GoalNotice: Hashable, Sendable {
         }
     }
 
-    /// 押すと、立て直す流れを開く
     public var actionTitle: String {
         switch kind {
         case .achieved, .deadlineReached: "次の目標を選ぶ"
@@ -90,7 +80,6 @@ public struct GoalNotice: Hashable, Sendable {
         }
     }
 
-    /// ボタンから立て直す流れを開いたところ（`goal_setup_opened`）
     public var setupEntry: GoalSetupObservation.Entry {
         switch kind {
         case .achieved, .deadlineReached: .chooseNextGoal
@@ -98,7 +87,6 @@ public struct GoalNotice: Hashable, Sendable {
         }
     }
 
-    /// ボタンを押せないときに、すぐ下に添える理由
     public var unavailableText: String? {
         unavailability.map {
             switch $0 {
@@ -108,17 +96,12 @@ public struct GoalNotice: Hashable, Sendable {
         }
     }
 
-    /// 目標の記録から出す知らせ。古い目標から順に
-    /// - Parameters:
-    ///   - goals: 閉じた目標も含む
-    ///   - currentGoalId: 今の目標（`CurrentGoal`）の ID。無ければ nil
     static func notices(goals: [Goal], currentGoalId: UUID?) -> [GoalNotice] {
         goals.flatMap { goal -> [GoalNotice] in
             let unavailability = goal.id == currentGoalId ? nil : goal.closure?.endReason
             var kinds: [Kind] = []
             switch (goal.achievement, goal.deadlineConfirmation) {
             case (let achievement?, let confirmation?):
-                // 同じ時刻なら、同じ要求で達成を判定してから期限の日を確定したので、達成にする（`GoalStatus` と同じ）
                 kinds.append(
                     achievement.judgedAt <= confirmation.confirmedAt
                         ? .achieved(achievement) : .deadlineReached(confirmation))

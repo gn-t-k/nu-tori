@@ -1,6 +1,5 @@
 public import Foundation
 
-/// PostHog に送る端末の出来事。記録の中身と体重の値は持たない
 public enum ClientUsageEvent: Sendable, Equatable {
     case weightRecorded(
         method: WeightInputMethod,
@@ -13,128 +12,78 @@ public enum ClientUsageEvent: Sendable, Equatable {
     case usageDataTurnedOff
     case initialPullDuration(Duration)
     case screen(Screen)
-    /// 1回の撮る・選ぶで記録した食事。選んだ写真は、近い時刻ごとに複数の食事にまとまることがある
     case mealRecorded(entry: MealDraft.Entry, photoCount: Int, mealCount: Int)
-    /// 標準のカメラを開いて、撮らずに閉じた
     case cameraCancelled
-    /// カメラを許可していない人が「撮る」を押し、入力欄の上に知らせを出した
     case cameraPermissionNoticeShown
-    /// 食事の画面で食事を消した。消したときの推定の状態と、送ってから消すまでの時間
     case mealDeleted(status: MealEstimationStatus, sinceRecorded: Duration)
-    /// 食事の画面で時刻を直した。回数だけを数え、時刻は載せない
     case mealTimeCorrected
-    /// 料理の画面で料理の名前・量か材料の量を直した。回数だけを数え、名前と量は載せない
     case dishCorrected
-    /// 食事の画面の「料理を足す」で料理を足した。回数だけを数え、名前は載せない
     case dishAdded
-    /// 料理を消した（食事の画面で左へ送った、料理の画面の「この料理を削除」）。最後の1品で食事ごと消したときは数えない
     case dishDeleted
-    /// 帯の下の、答えていない知らせの1行を押した
     case unansweredNoticeLineTapped
-    /// 記録忘れの通知を押して開いた。着いたときに、その日の体重の知らせがあったか
     case missedWeightReminderOpened(hadNotice: Bool)
-    /// この端末で初めて体重を記録したあとに、通知の許可を求めた
     case notificationPermissionRequested(granted: Bool)
-    /// アカウントの画面の通知の行から、iPhone の設定を開いた
     case notificationSettingsOpened
-    /// 入力欄から文章を送った。本文は載せない。`preset` は押したプリセット（使っていなければ nil）、`length` は前後の空白を除いた字数
     case textSent(preset: TextPreset?, editedPreset: Bool, length: Int)
-    /// 入力欄の上のプリセットを押した
     case presetTapped(TextPreset)
-    /// 文章の食事のカードの「会話として送り直す」を押した。その場で消えた食事の数
     case resentAsConversation(deletedMealCount: Int)
-    /// 作れなかった・回数切れの1行の「送り直す」を押した。押したときの1行の理由
     case replyRegenerateTapped(ReplyRegenerateReason)
-    /// 返事の最初の文字を出した。応答を待ち始めてから出るまでの時間と、見守る要求で届いた（つながっていた）か
     case replyFirstTextShown(sinceSent: Duration, watched: Bool)
-    /// 返事の下の、指し示す食事の行を押した
     case replyMealOpened
-    /// 目標の設定を開いた・閉じた・決めた・案を1つも出せなかった。体重・目標体重・kcal と身体データは載せない
     case goalSetup(GoalSetupObservation)
-    /// 週の振り返りを開いた。‹ › で週を送ったときも送る。`weeksAgo` は今日を含む週から何週前の週か
     case weeklyReviewOpened(entry: WeeklyReviewEntry, weeksAgo: Int)
-    /// 目標の画面を開いた
     case goalScreenOpened(entry: GoalScreenEntry, status: GoalScreenStatus)
-    /// 開いたときに、規約への同意のシートを出した
     case termsAgreementSheetShown
-    /// 同意のシートの「同意して続ける」で、同意を受け付けられた
     case termsAgreed
-    /// アカウントの画面の「サインアウト」で、サインアウトした
     case signedOut
-    /// サブスクリプション中に「アカウントを削除」を押し、退会の案内のシートを出した
     case accountDeletionGuideOpened
-    /// 退会の案内のシートの「サブスクリプションを解約」で、解約の画面を開いた
     case manageSubscriptionsOpened
-    /// 課金画面を開いた。開いたところと、開いたときのサブスクリプションの状態
     case paywallOpened(entry: PaywallEntry, standing: SubscriptionStanding)
-    /// 課金画面を閉じた。閉じるまでの StoreKit の購入の結果
     case paywallClosed(PaywallResult)
 
-    /// `now` は消した時刻。端末の時計が送った時刻より前なら、0 秒にする。
-    /// 推定の状態がまだ届いていない食事は、サーバーで予定がまだ無いので、写真を待っているとして送る
     public static func mealDeleted(_ card: MealCard, at now: Date) -> ClientUsageEvent {
         .mealDeleted(
             status: card.status ?? .awaitingPhotos,
             sinceRecorded: .seconds(max(now.timeIntervalSince(card.meal.sentAt), 0)))
     }
 
-    /// 「送り直す」を添えた1行の理由
     public enum ReplyRegenerateReason: Sendable, Equatable {
         case failed(SentTextStatus.FailureReason)
         case halted
     }
 
-    /// 課金画面を開いたところ
     public enum PaywallEntry: Sendable, Equatable, Hashable {
-        /// アカウントの画面の「サブスクリプション」の行
         case accountRow
-        /// 無料体験の知らせのカードの「サブスクリプションを見る」
         case noticeCard
-        /// サブスクリプション切れの入力欄の上のチップ
         case composerChip
-        /// 食事の画面の、サブスクリプションを待っている推定の行の「サブスクリプションを見る」
         case awaitingMeal
     }
 
-    /// 課金画面を閉じるまでの StoreKit の購入の結果
     public enum PaywallResult: Sendable, Equatable {
         case purchased
-        /// 買う画面を閉じた。購入ボタンを押さずに課金画面を閉じたときも含む
         case cancelled
-        /// 承認を待っている
         case pending
     }
 
-    /// 週の振り返りを開いたところ
     public enum WeeklyReviewEntry: Sendable, Equatable, Hashable {
-        /// タイムラインの振り返りのカード
         case weeklyReviewCard
-        /// 目標の画面の週の振り返りへの1行
         case goalScreen
-        /// 日のまとめの週の振り返りの行
         case daySummary
     }
 
-    /// 目標の画面を開いたところ
     public enum GoalScreenEntry: Sendable, Equatable, Hashable {
-        /// タイムラインの左上の入口
         case goalLink
-        /// 1日の目安の変更の知らせの「目標 ›」
         case dailyGuideChangeNotice
-        /// 日のまとめの目標の行
         case daySummary
-        /// 体重の画面の「目標 ›」
         case weightScreen
     }
 
-    /// 目標の画面を開いたときの目標の状態。目標の値は持たない
     public enum GoalScreenStatus: Sendable, Equatable {
         case inProgress
         case achievedBeforeDeadline
         case deadlineReached
         case maintainingAfterDeadline
 
-        /// 目標がなければ nil（目標の画面は開かない）
         public init?(_ status: GoalStatus) {
             switch status {
             case .noGoal: return nil
@@ -149,11 +98,9 @@ public enum ClientUsageEvent: Sendable, Equatable {
     public enum WeightInputMethod: Sendable, Equatable {
         case stepper
         case keyboard
-        /// 体重の知らせの中で記録した
         case notice
     }
 
-    /// 体重の画面で確定したときの場所
     public enum WeightCorrectionPlace: Sendable, Equatable {
         case daySummary
         case otherRecords
@@ -483,7 +430,6 @@ extension ClientUsageEvent.PaywallResult {
 }
 
 extension SubscriptionStanding {
-    /// 日付と日数は送らない
     fileprivate var token: String {
         switch self {
         case .testUser: "test_user"
