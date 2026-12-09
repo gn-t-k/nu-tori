@@ -7,6 +7,7 @@
 const { execFileSync, spawnSync } = require("node:child_process");
 const { readFileSync } = require("node:fs");
 const { join } = require("node:path");
+const { isMarketingVersionOnlyDiff, PROJECT_PATH } = require("./check-app-version");
 
 const root = join(__dirname, "..");
 
@@ -25,11 +26,21 @@ const main = () => {
     for (const { name, paths } of PHASE2_GATES) console.log(`- ${name}（フェーズ2だけ）: ${formatPaths(paths)}`);
     return 0;
   }
-  if (args[0] === "--stdin") return report(parseNameStatus(readFileSync(0, "utf8")));
+  if (args[0] === "--stdin") return report(classifyAll(parseNameStatus(readFileSync(0, "utf8"))));
+  const range = `origin/${args[0] ?? "main"}...HEAD`;
   // 移したファイルは、移す前のパスでもゲートに当たるかを見るので、消したと足したの2つで出す
-  const diff = execFileSync("git", ["diff", "--name-status", "--no-renames", `origin/${args[0] ?? "main"}...HEAD`], { encoding: "utf8" });
-  return report(parseNameStatus(diff));
+  const changes = parseNameStatus(execFileSync("git", ["diff", "--name-status", "--no-renames", range], { encoding: "utf8" }));
+  // 毎週のリリースが版の番号を上げる PR を開くので、開発者が毎週 merge しなくて済むようにする。番号そのものは CI の ios-version が確かめる
+  // 中身を読まないと分からないので、差分を読める git の道でだけ当て、--stdin では待つのままにする
+  if (isMarketingVersionBump(changes, range)) return report([{ ...changes[0], tier: TIER.phase1, reason: "版の番号だけ" }]);
+  return report(classifyAll(changes));
 };
+
+const isMarketingVersionBump = (changes, range) =>
+  changes.length === 1 &&
+  changes[0].status === "M" &&
+  changes[0].path === PROJECT_PATH &&
+  isMarketingVersionOnlyDiff(execFileSync("git", ["diff", "-U0", range, "--", PROJECT_PATH], { encoding: "utf8" }));
 
 const parseNameStatus = (text) =>
   text
@@ -40,9 +51,12 @@ const parseNameStatus = (text) =>
       return { status: status[0], path };
     });
 
-const report = (changes) => {
+const classifyAll = (changes) => {
   const agentDocuments = pickAgentDocuments(changes.map(({ path }) => path));
-  const classified = changes.map((change) => ({ ...change, ...classify(change, agentDocuments) }));
+  return changes.map((change) => ({ ...change, ...classify(change, agentDocuments) }));
+};
+
+const report = (classified) => {
   const verdict = verdictOf(classified);
   console.log(verdict);
   if (verdict === TIER.research) {

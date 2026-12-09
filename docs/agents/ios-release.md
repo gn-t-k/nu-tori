@@ -29,25 +29,33 @@ App Store Connect の版のページの iPhone の欄は「iPhone with Dynamic I
 
 App Store Connect の画面の名前は英語のまま書く（`docs/agents/read-app-store-connect.md`）。
 
-審査に出すのは、アプリの版と、最初のサブスクリプション2つ（月額・年額）とそのサブスクリプショングループを一緒に。最初のサブスクリプションとそのグループは、アプリの版と一緒にしか出せない。決めた経緯は「[仕様: App Store の掲載と提出](https://github.com/gn-t-k/nu-tori/issues/853)」の「審査に出す」。
+版は毎週水曜に、その時点の main に入っているアプリをそのまま出す。どの機能をどの版に入れるかは決めず、途中の機能は隠したまま main に入れる（`docs/agents/issue-tracker.md` の「何本もの PR にまたがる機能」）。前に出した版のあとにアプリに入る変更が無い週と、前の版が審査中の週は出さない。整えるのは予定のタスクが回す `weekly-release` のスキルで、開発者は Draft Submission の「Submit for Review」を押すだけにする。
 
 ```mermaid
 flowchart LR
-  V["開発者が App Store Connect で次の版を作る"] --> W["エージェントが scripts/app-store-connect-listing で<br/>掲載情報を写し、読み返す"]
-  W --> R["エージェントが読むだけの鍵で、設定を読み返す"]
-  R --> B["エージェントが出すビルドを確かめる"]
-  B --> S["版・サブスクリプション2つ・グループを<br/>1つの Draft Submission に入れて審査に出す"]
-  S -->|通った| P["開発者が時機を選んで手で公開する"]
+  W["水曜: エージェントが weekly-release で<br/>版を Draft Submission まで整える"] --> S["開発者が Submit for Review を押す"]
+  S -->|通った| P["自動で公開し、7日かけて段階的リリース"]
   S -->|却下・指摘| I["指摘の文と返事を ready-for-human の Issue に残す"]
 ```
 
+**Why:** どの版に何を入れるかを考える余裕が無く、できたものから出したい。審査があり全自動にはできないので、毎週決まった日に main をそのまま出し、開発者の手を Submit の1回にした（2026-12-09 に開発者が決めた）
+
+最初の提出（1.0）は、アプリの版と、最初のサブスクリプション2つ（月額・年額）とそのサブスクリプショングループを一緒に出した。最初のサブスクリプションとそのグループは、アプリの版と一緒にしか出せないため（「[仕様: App Store の掲載と提出](https://github.com/gn-t-k/nu-tori/issues/853)」の「審査に出す」）。
+
+### 鍵
+
+版を整えるのは、チームのキーで役割 App Manager の鍵（`NU_TORI_ASC_RELEASE_KEY_ID`・`NU_TORI_ASC_RELEASE_ISSUER_ID`・`NU_TORI_ASC_RELEASE_PRIVATE_KEY`）で、`scripts/app-store-connect-release prepare` だけが使う。開発者が Mac で `scripts/app-store-connect-release-key-wizard` を回して作り、Mac と環境 `nu-tori` に置く。GitHub には置かない。
+
+- App Manager にするのは、版にビルドを選ぶ、リリースの方法を選ぶ、版を Draft Submission に入れるのが、Account Holder・Admin・App Manager にしかできないため（`docs/research/app-store-connect-listing-write.md`）。Marketing の鍵では、開発者が毎週4つの操作を手でやることになる
+- App Manager は審査に出す・公開する・価格を変えるもできる。鍵の側では絞れないので、送れる口をスクリプトの `RELEASE_WRITES` に絞り、審査に出す（`PATCH /v1/reviewSubmissions/<id>`）と公開する（`POST /v1/appStoreVersionReleaseRequests`）は入れない。スクリプトを通さずに、この鍵で API を呼ばない
+
 ### 掲載情報と設定を入れる
 
-掲載情報（文言・審査へのメモ・スクリーンショット）はエージェントが写す（`docs/agents/app-store-listing-sync.md`）。版を作ることと、一度入れれば変わらない設定は開発者が入れる。
+掲載情報（文言・審査へのメモ・スクリーンショット）はエージェントが写す（`docs/agents/app-store-listing-sync.md`）。版は `weekly-release` が作り、一度入れれば変わらない設定は開発者が入れる。
 
 - 最初の提出（#863）は、掲載情報と、一度入れれば変わらない設定（App Information の Category・Content Rights・Age Rating、App Privacy、Pricing and Availability、Copyright、App Review Information、App Store Version Release）を、1回だけ回す wizard で入れる。main には置かず、PR #893 のコミット `d5c0222` に残してある。main の最新の作業ツリーで `git show d5c0222:scripts/app-store-connect-first-submission-wizard > /tmp/first-submission-wizard && bash /tmp/first-submission-wizard` と回す。入れる前に、本番の値（最低バージョン、LLM の費用の上限、App Store のサーバー通知の URL）が決めたとおりかを確かめ、外れていれば止まる
 - 1回だけの wizard に写した答えの出どころは、App Privacy が「[App Privacy の回答の表を作る](https://github.com/gn-t-k/nu-tori/issues/861#issuecomment-6548836403)」の解決コメントの表、Age Rating が「[App Store の掲載情報を決める](https://github.com/gn-t-k/nu-tori/issues/597#issuecomment-6406051504)」の解決コメントの 12（Health or Wellness Topics だけが当たり、9+ になる）。あとで答えを変えるときは、wizard でなく出どころを読んで App Store Connect を直す
-- 次の版を出すときは、開発者が App Store Connect で版を作ったあと、エージェントが `scripts/app-store-connect-listing apply --text` と `apply --screenshots` で掲載情報を写す（正本と同じ欄は送らないので、掲載情報を変えていない版でも回してよい）。設定には触らない
+- 次の版を出すときは、`weekly-release` が版を作ったあと、`scripts/app-store-connect-listing apply --text` と `apply --screenshots` で掲載情報を写す（正本と同じ欄は送らないので、掲載情報を変えていない版でも回してよい）。一度入れれば変わらない設定には触らない
 - 「App Review Information」の「Sign-in required」を外すのは、この欄がデモアカウントを渡すためのものだから。nu-tori は Sign in with Apple だけで、デモアカウントを渡さない（#597 の解決コメントの 13）。審査の人は自分の Apple アカウントでサインインし、その道は App Review Information の「Notes」（掲載情報のモジュールの `reviewNotes`。`apply --text` が写す）に書く
 - Content Rights で、第三者のコンテンツを含み、使う権利があると答えるのは、日本食品標準成分表の値を見せるから。その利用に許諾は要らない（`docs/research/launch-legal-checks.md` の問い3）。画面の選択肢の英語の文言は記録していないので、次に開いたときにここへ書き足す
 - 著作権の欄の氏名と、App Review の連絡先は、リポジトリにも Issue・PR にも書かない
@@ -57,7 +65,7 @@ flowchart LR
 掲載情報は、`scripts/app-store-connect-listing diff` に、編集できる版（`editable`）の行が出ないことで見る。ほかの欄は、エージェントが `scripts/app-store-connect get '<パス>'` で読み、`site/` で `node src/app-store-connect-listing-command.ts json` が出す値と突き合わせる（`<app>` は `6816842705`）。
 
 - App 情報: `/v1/apps/<app>/appInfos` のうち状態が `PREPARE_FOR_SUBMISSION` のものの ID で、`/v1/appInfos/<id>/primaryCategory`（`HEALTH_AND_FITNESS`）、`/v1/appInfos/<id>/ageRatingDeclaration`（`healthOrWellnessTopics` だけが当たり、ほかは無し）と、`appInfos` の `appStoreAgeRating`
-- 版: `/v1/apps/<app>/appStoreVersions` のうち状態が `PREPARE_FOR_SUBMISSION` のものの ID で、その版の `copyright`（「2026 」で始まるかだけを見る）と `releaseType`（`MANUAL`）、`/v1/appStoreVersions/<id>/appStoreReviewDetail`（`demoAccountRequired` が `false`）
+- 版: `/v1/apps/<app>/appStoreVersions` のうち状態が `PREPARE_FOR_SUBMISSION` のものの ID で、その版の `copyright`（「2026 」で始まるかだけを見る）と `releaseType`（`AFTER_APPROVAL`）、`/v1/appStoreVersions/<id>/appStoreVersionPhasedRelease`（ある）、`/v1/appStoreVersions/<id>/appStoreReviewDetail`（`demoAccountRequired` が `false`）
 - 鍵で読めないもの: 価格と配信状況（`appAvailabilityV2` と `appPriceSchedule` は、役割 Developer の鍵では 403。2026-11-03 に確かめた）と、App のプライバシー（読む API が無い）。開発者に画面で見てもらう
 - 公開の Issue に書くのは、欄ごとの一致・不一致まで。著作権の氏名と連絡先は書かない。App のプライバシーの回答の表は、入れたチケットの解決コメントに残す（`docs/agents/privacy.md`）
 
@@ -80,17 +88,17 @@ flowchart LR
 
 ### 審査に出す
 
-審査に出すものは、1つの Draft Submission（下書きの提出。画面の右下の「Draft Submissions」から開く）に集めてから、まとめて出す。版のページに、サブスクリプションを選ぶ欄は無い（2026-11-04 に画面で確かめた）。
+審査に出すものは、1つの Draft Submission（下書きの提出。画面の右下の「Draft Submissions」から開く）に集めてから、まとめて出す。毎週の版は `scripts/app-store-connect-release prepare` が版を Draft Submission に入れ、開発者は 4 だけを押す。1〜2 は、サブスクリプションの商品かグループを新しく足したときだけ要る。版のページに、サブスクリプションを選ぶ欄は無い（2026-11-04 に画面で確かめた）。
 
 1. 月額（`app.nu_tori.subscription.monthly`）と年額（`app.nu_tori.subscription.yearly`）の商品のページ（Monetization → Subscriptions → グループ「nu-tori」→ 商品）の「Review Information」の「Screenshot」に、課金画面の画像を上げて「Save」を押し、「Add for Review」で Draft Submission に入れる。画像は、版のスクリーンショットと同じく medium の大きさ（1206×2622 など）でないと受け付けない。テストユーザーのアカウントは課金画面を開けないので、開発用のサーバーにつないだデバッグビルドで撮る（#718）
 2. Subscriptions のページで「Edit」を押し、グループ「nu-tori」を選んで「Add for Review」で同じ Draft Submission に入れる（Apple の「[Submit an In-App Purchase](https://developer.apple.com/help/app-store-connect/manage-submissions-to-app-review/submit-an-in-app-purchase/)」）。グループが入っていないと、Draft Submission に「Your auto-renewable subscription must be submitted with its subscription group」と出て出せない
-3. 版のページで「Build」に上の「出すビルドを確かめる」で確かめたビルドを付け、「Add for Review」で同じ Draft Submission に入れる
+3. 版のページで「Build」に上の「出すビルドを確かめる」で確かめたビルドを付け、「Add for Review」で同じ Draft Submission に入れる（毎週は `prepare` がやる。`prepare` の `手でやること` に出たときだけ手でやる）
 4. Draft Submission で、版・サブスクリプション・グループがそろっていることを見て「Submit for Review」を押す
 
 - 4 の前後で、そろったかをエージェントが読む: `/v1/reviewSubmissions?filter[app]=<app>` で提出の ID と状態を取り、`/v1/reviewSubmissions/<id>/items` で中身の数と状態を読む。そろうと、中身が4つ（版1・サブスクリプション2・グループ1）で、どれも `READY_FOR_REVIEW` になる（2026-11-04 に確かめた）。中身のどれが何かは、この鍵では読めない
-- 審査に出したら、エージェントが、出した版のマイルストーン（`iOS <版の番号>`。`docs/agents/issue-tracker.md` の「版のマイルストーン」）を閉じる: `gh api repos/gn-t-k/nu-tori/milestones/<マイルストーンの番号> -X PATCH -f state=closed`。閉じた時刻を出した時刻として読むので、そのあとに main に入った PR は、出した版に付かなくなる（そのあいだの置き場は同じ節）。却下されてビルドを出し直すときは、マイルストーンを開き直し、出し直したら閉じる
-- リリースは「Manually release this version」。審査が通ったら、開発者が LP を出す PR と時機をそろえて、手で公開する
-- 版が審査に通ったら、そのあと初めて `ios/` を変える PR で版の番号（`ios/NuTori.xcodeproj/project.pbxproj` の `MARKETING_VERSION`。3つのターゲットのすべての構成）を上げる。通った版の番号のままのビルドは、App Store Connect が ITMS-90186（その版の列は閉じた）と ITMS-90062（`CFBundleShortVersionString` が通った版より大きくない）で断り、TestFlight にも届かない（ビルド 138。1.0 が通ったあと）。番号は、直しだけなら3つ目、機能を足したら2つ目を上げる。上げ忘れは、PR の CI の `ios-version`（`scripts/check-app-version`）が落ちて知らせる
+- 却下されてビルドを出し直すときは、却下された版のマイルストーンの PR を新しい番号のマイルストーンへ移す
+- リリースは「Automatically release this version」と段階的リリース（Phased Release for Automatic Updates。7日かけて自動アップデートの対象を広げる）。審査が通ると、開発者の手を待たずに公開される。版と時機をそろえたい LP の PR は、公開を見てから merge する。困ったことが起きたら、App Store Connect で段階的リリースを止められる（Pause Phased Release）
+- 版を整えたら、`weekly-release` が版の番号（`ios/NuTori.xcodeproj/project.pbxproj` の `MARKETING_VERSION`。3つのターゲットのすべての構成）を2つ目で上げる PR を出し、merge する（`scripts/app-store-connect-release bump`。merge の条件は `docs/agents/review.md` の「フェーズ1」）。毎週の版は中身によらず2つ目を上げ、3つ目は使わない。通った版の番号のままのビルドは、App Store Connect が ITMS-90186（その版の列は閉じた）と ITMS-90062（`CFBundleShortVersionString` が通った版より大きくない）で断り、TestFlight にも届かない（ビルド 138。1.0 が通ったあと）。上げ忘れは、PR の CI の `ios-version`（`scripts/check-app-version`）が落ちて知らせる
 - 審査で却下・指摘されたら、指摘の文と返事を `ready-for-human` の Issue に残す。掲載情報かアプリを直すなら、その Issue からチケットを切る
 
 ### 審査の人への返事の下書き
