@@ -3,23 +3,15 @@ import SwiftUI
 
 struct DaySummarySheet: View {
     let timeline: Timeline
-    /// 速さの出す条件（記録のある日の数）を数えるための、キャッシュの体重記録（送り待ちを含む）
     let weightRecords: [WeightRecord]
     let weightTrend: WeightTrend?
-    /// 目標の行と週の振り返りの行を、見ている日を含む目標で組むもとの記録
     let goalRecords: GoalRecords
     let today: CalendarDay
-    /// 目標が無いときの「目標を立てる」。シートを閉じ、タイムラインの知らせのカードまで送って広げる。目標があれば nil
     let startGoalSetup: (() -> Void)?
-    /// 週の振り返りの行に書く週（「9月21日〜27日（途中）」）。その週を含む目標が無ければ nil で、行を出さない
     let weekRecapTitle: (CalendarDay) -> String?
-    /// シートを閉じ、その日の体重の画面をタイムラインの上に押して進む
     let openWeightScreen: (CalendarDay) -> Void
-    /// シートを閉じ、タイムラインの上に押して進む
     let openGoalScreen: () -> Void
-    /// 見ている日を含む週を開く。シートを閉じ、タイムラインの上に押して進む
     let openWeeklyReview: (CalendarDay) -> Void
-    /// シートを閉じ、タイムラインの一番下に目標の設定のカードを出して広げる
     let openNextGoal: (DaySummaryGoal.NextGoal) -> Void
     let onSeeOnTimeline: (CalendarDay) -> Void
 
@@ -45,7 +37,6 @@ struct DaySummarySheet: View {
                     {
                         goalRows(goal)
                     }
-                    // 目標が無いことを文で書かず、立てる入口を置く
                     if let startGoalSetup {
                         Button("目標を立てる", action: startGoalSetup)
                             .accessibilityIdentifier("day-summary-start-goal-setup")
@@ -102,11 +93,9 @@ struct DaySummarySheet: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var shownDay: CalendarDay
-    /// 丸の中の kcal の大きさに合わせて、丸と輪の太さも大きくする
     @ScaledMetric(relativeTo: .title2) private var ringDiameter: CGFloat = 128
     @ScaledMetric(relativeTo: .title2) private var ringLineWidth: CGFloat = 14
 
-    /// 「体重　72.4 kg ›」。記録の無い日も、その日の体重の画面へ潜れる
     private func weightRow(_ weight: RepresentativeWeight?) -> some View {
         Button {
             openWeightScreen(shownDay)
@@ -135,7 +124,6 @@ struct DaySummarySheet: View {
         .accessibilityIdentifier("day-summary-weight")
     }
 
-    /// 体重と同じまとまりに、目標の行（下に小さな文）、達成・期限・期限後の維持の紫の行、週の振り返りの行を足す
     @ViewBuilder private func goalRows(_ goal: DaySummaryGoal) -> some View {
         Button(action: openGoalScreen) {
             disclosureRow(title: "目標", detail: goal.detail)
@@ -159,7 +147,6 @@ struct DaySummarySheet: View {
         }
     }
 
-    /// 名前の下に小さな文を書き、右端に「›」を置く行
     private func disclosureRow(title: String, detail: String?) -> some View {
         disclosureRow {
             VStack(alignment: .leading, spacing: 2) {
@@ -177,7 +164,6 @@ struct DaySummarySheet: View {
         }
     }
 
-    /// 中身の右端に「›」を置く、押して潜る行
     private func disclosureRow(@ViewBuilder content: () -> some View) -> some View {
         HStack(spacing: 12) {
             content()
@@ -221,9 +207,6 @@ struct DaySummarySheet: View {
         }
     }
 
-    /// 1日の目安と比べる日は、丸は一周を目安にして食べた分だけ進み、丸の中に残り（超えた日は超過）、丸の下に「食べた量 / 目安」を書き、P・F・C の行に「食べた量 / 目安」と右端を目安にしたバーを置く。
-    /// 比べない日（目標を立てる前の日）は、丸は P・F・C の割合で一周し、丸の中に食べた kcal、P・F・C に食べた量だけを書く。
-    /// 大きな文字では、丸を文字に合わせて広げ、丸の下に値を並べる
     private func foodSection(_ day: Timeline.Day) -> some View {
         let food = day.food
         let dailyGuide = day.dailyGuide
@@ -244,7 +227,6 @@ struct DaySummarySheet: View {
                 eatenCenter(eatenKilocalories)
             }
         }
-        // 名前と値の途中で改行させないため、1行でも横に収まらなければ3行とも値を名前の下に置く。行ごとに決めると、値の位置が行によってずれる
         let facts = ViewThatFits(in: .horizontal) {
             pfcFacts(figures: food.figures, dailyGuide: dailyGuide, layout: .valueBesideName)
             pfcFacts(figures: food.figures, dailyGuide: dailyGuide, layout: .valueBelowName)
@@ -281,7 +263,6 @@ struct DaySummarySheet: View {
         }
     }
 
-    /// 比べない日の丸の中。食べた kcal で、推定が済んだ食事の kcal が無ければ「—」
     private func eatenCenter(_ kilocalories: NutrientAmount) -> some View {
         VStack(spacing: 0) {
             ringCenterNumber(NutritionText.number(kilocalories, of: .energyKcal))
@@ -289,7 +270,6 @@ struct DaySummarySheet: View {
         }
     }
 
-    /// 1日の目安と比べる日の丸の中。上から「あと / 1,199 / kcal」、超えた日は「超過 / 120 / kcal」
     private func remainderCenter(_ againstGuide: EatenAgainstGuide) -> some View {
         let remainder = againstGuide.remainder
         return VStack(spacing: 0) {
@@ -330,8 +310,6 @@ struct DaySummarySheet: View {
         }
     }
 
-    /// 目安と比べる日は「33 / 90 g」とバーを置き、「あと N g」は書かない（3行並ぶとうるさいため）。
-    /// 目安を超えた行は、バーを右端まで満たし、数を太字にする（色では分けない）
     @ViewBuilder
     private func pfcFact(
         _ pfc: PFC, figures: DayFood.Figures?, dailyGuide: DailyGuide?, layout: PFCFactLayout
@@ -374,7 +352,6 @@ struct DaySummarySheet: View {
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    /// 右端を目安にした細いバー。超えた分は描かない（数の太字で示す）
     private func guideBar(_ againstGuide: EatenAgainstGuide, color: Color) -> some View {
         Capsule()
             .fill(Color(.systemGray5))
@@ -389,7 +366,6 @@ struct DaySummarySheet: View {
             .accessibilityHidden(true)
     }
 
-    // 見ている日は並べる範囲の中だけ動き、days はその範囲のすべての日を持つ
     private var shown: Timeline.Day {
         let index = timeline.dayRange.lowerBound.distance(to: shownDay)
         return timeline.days[index]

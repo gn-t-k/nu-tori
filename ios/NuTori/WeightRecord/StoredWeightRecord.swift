@@ -1,7 +1,6 @@
 import Foundation
 import NuToriCore
 
-/// 送り待ちに、記録の写しを JSON で持たせる。キャッシュの行を消しても、戻す値が残る
 nonisolated struct StoredWeightRecord: Codable {
     let id: UUID
     let kilograms: Double

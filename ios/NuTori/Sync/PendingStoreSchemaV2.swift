@@ -1,9 +1,7 @@
 import Foundation
 import SwiftData
 
-/// 送り待ちの置き場の、この版のモデルの写し（ADR-0022）。今の型を指さない。
-/// 送り待ちを「種類の名前＋中身」で持つ。種類を足しても、この形は変えない。
-/// 形を変えるときは、この版を固めたまま `PendingStoreSchemaV3` を足し、`PendingStoreMigrationPlan` に段を足す
+// SwiftData の移行の版の写しなので、形を変えるときはこの版を固めたまま次の版を足す（ADR-0022）
 nonisolated enum PendingStoreSchemaV2: VersionedSchema {
     static var versionIdentifier: Schema.Version { Schema.Version(2, 0, 0) }
 
@@ -15,9 +13,7 @@ nonisolated enum PendingStoreSchemaV2: VersionedSchema {
     nonisolated final class PendingWriteRow {
         @Attribute(.unique) var writeId: UUID
         var enqueuedAt: Date
-        /// 記録の種類の名前。版 1 から移すときは、中身から読んで書く
         var kind: String = ""
-        /// 種類が決める書き込みの中身。記録の行を消しても、送る値が残る。版 1 の `operationJSON`
         @Attribute(originalName: "operationJSON") var content: Data
 
         init(writeId: UUID, enqueuedAt: Date, kind: String, content: Data) {

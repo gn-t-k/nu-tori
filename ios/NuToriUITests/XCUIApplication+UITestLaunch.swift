@@ -28,7 +28,6 @@ extension XCUIApplication {
             app.launchEnvironment["UI_TEST_HEALTH_LATEST_KG"] = healthLatestKilograms
         }
         app.launchEnvironment["UI_TEST_HEALTH_WRITE"] = healthWrite
-        // 入力欄の「写真」で、選ぶ画面を開かずに、この枚数かこのファイルの写真を選んだことにし、読み終えるまでにこの秒数をかける
         if let pickedPhotos {
             switch pickedPhotos.source {
             case .solidColors(let count):
@@ -39,26 +38,20 @@ extension XCUIApplication {
             app.launchEnvironment["UI_TEST_PICKED_PHOTOS_LOADING_SECONDS"] = String(
                 pickedPhotos.loadingSeconds)
         }
-        // 見本の人の昨日の夜の返事の行の数（`ListingScene`）
         if let listingReplyLineCount {
             app.launchEnvironment["UI_TEST_LISTING_REPLY_LINE_COUNT"] = String(
                 listingReplyLineCount)
         }
-        // 同じ名前を渡して開き直すと、前に開いたときの締め出しを覚えている
         if let lockoutDefaults {
             app.launchEnvironment["UI_TEST_LOCKOUT_DEFAULTS"] = lockoutDefaults
         }
-        // アプリの時計をこの時刻（TZ のタイムゾーンの時計の時刻）で止める
         app.launchEnvironment["UI_TEST_NOW"] = now.launchValue
-        // ホームへ出てから開き直すたびに、アプリの時計を1日進める
         if dayPassesOnReturn {
             app.launchEnvironment["UI_TEST_DAY_PASSES_ON_RETURN"] = "1"
         }
-        // 場面の記録を、前に開いたときに取り終えてキャッシュに持っている状態で始める
         if cacheHoldsRecords {
             app.launchEnvironment["UI_TEST_CACHE_HOLDS_RECORDS"] = "1"
         }
-        // ヘルスケア・通知・StoreKit を本番の部品にする。テスト用の iPhone でだけ回す（OnDeviceUITests）
         if liveDeviceBoundaries {
             app.launchEnvironment["UI_TEST_DEVICE_BOUNDARIES"] = "live"
         }
@@ -68,7 +61,6 @@ extension XCUIApplication {
         if let textSize {
             app.launchArguments += ["-UIPreferredContentSizeCategoryName", textSize.rawValue]
         }
-        // 英語のランナー（CI）でも、日本の利用者と同じ日付と数の書き方にする
         if japaneseLocale {
             app.launchArguments += ["-AppleLanguages", "(ja)", "-AppleLocale", "ja_JP"]
         }
@@ -76,7 +68,6 @@ extension XCUIApplication {
         return app
     }
 
-    /// サインイン済みで開いて 426 を受け取り、締め出されたことを lockoutDefaults に覚えさせてから閉じる
     @MainActor static func rememberLockout(in lockoutDefaults: String) {
         let app = launched(
             account: "signed-in", api: "app-build-unsupported", healthLatestKilograms: nil,
@@ -85,21 +76,18 @@ extension XCUIApplication {
         app.terminate()
     }
 
-    /// containing は静的なテキストごとに子孫まで問い合わせ、画面の要素が多いと探す途中で時間切れになるので、ラベルだけを見る
+    // containing は静的なテキストごとに子孫まで問い合わせ、画面の要素が多いと探す途中で時間切れになるので、ラベルだけを見る
     @MainActor func staticText(containing text: String) -> XCUIElement {
         staticTexts.matching(NSPredicate(format: "label CONTAINS %@", text)).firstMatch
     }
 
-    /// 識別子が同じ要素（吹き出し、返事など）のうち、ラベルにこの文を含むもの
     @MainActor func element(_ identifier: String, containing text: String) -> XCUIElement {
         descendants(matching: .any).matching(identifier: identifier)
             .matching(NSPredicate(format: "label CONTAINS %@", text)).firstMatch
     }
 
-    /// 昨日の値から 0.2 kg 下げて記録する。初期値が 72.6 kg のとき、72.4 kg になる
     @MainActor func recordWeightTwoTenthsLower() {
         buttons["composer-weight"].tap()
-        // タイムラインの体重の知らせにも同じステッパーと「記録」があるので、シートの中を探す
         let decrease = otherElements["weight-entry-sheet"].buttons["0.1 kg 減らす"]
         XCTAssertTrue(decrease.waitForExistence(timeout: 5))
         decrease.tap()
@@ -107,26 +95,22 @@ extension XCUIApplication {
         weightEntryRecordButton.tap()
     }
 
-    /// 体重のシートの「記録」。タイムラインの体重の知らせの「記録」とは別に探す
     @MainActor var weightEntryRecordButton: XCUIElement {
         navigationBars["体重"].buttons["記録"]
     }
 
-    /// 体重のシートの「前回 … kg」の行
     @MainActor var weightEntryPreviousLine: XCUIElement {
         otherElements["weight-entry-sheet"].staticTexts.matching(
             NSPredicate(format: "label BEGINSWITH %@", "前回")
         ).firstMatch
     }
 
-    /// 体重のシートが large まで広がるのを待つ
     @MainActor func waitUntilWeightEntrySheetIsExpanded() -> Bool {
         waitUntil {
             self.navigationBars["体重"].frame.minY < self.windows.firstMatch.frame.height * 0.2
         }
     }
 
-    /// 体重のシートが中身の高さに落ち着くのを待つ。前回の行の下の空きが少なすぎれば中身がシートの下で切れていて、多すぎれば空きが残っている
     @MainActor func waitUntilWeightEntrySheetFitsContent() -> Bool {
         waitUntil {
             let spaceBelow =
@@ -135,7 +119,6 @@ extension XCUIApplication {
         }
     }
 
-    /// 体重のシートがキーボードのすぐ上に落ち着くのを待つ。シートのいちばん下のものとキーボードのあいだが、負なら隠れていて、多すぎれば空きが残っている
     @MainActor func waitUntilWeightEntrySheetSitsOnKeyboard(below lastElement: XCUIElement) -> Bool
     {
         waitUntil {
@@ -144,7 +127,6 @@ extension XCUIApplication {
         }
     }
 
-    /// 体重のシートのナビゲーションバーをつかんで、画面の高さのこの割合の位置まで動かす
     @MainActor func dragWeightEntryNavigationBar(toY: CGFloat) {
         navigationBars["体重"].coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.2))
             .press(
@@ -159,7 +141,7 @@ extension XCUIApplication {
         return XCTWaiter().wait(for: [expectation], timeout: 5) == .completed
     }
 
-    /// 小数点のキーは、地域の設定で「.」か「,」になる
+    // 小数点のキーは、地域の設定で「.」か「,」になる
     @MainActor func typeSeventyKilograms() {
         keys["7"].tap()
         keys["0"].tap()

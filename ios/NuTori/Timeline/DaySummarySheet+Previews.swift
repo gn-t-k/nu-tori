@@ -20,37 +20,21 @@
     }
 
     extension DaySummarySheet {
-        /// 体重は、使い始める前のヘルスケアの記録が5日ある。記録のある日が7日にそろう weighedOnce の日から、体重の傾向の速さを出す。それより前の日（firstDay、unrecorded）には出さない
         fileprivate enum Sample: CaseIterable {
-            /// 体重を1回量った日。傾向の速さを出す
             case weighedOnce
-            /// 体重を3回量った日
             case weighedSeveralTimes
-            /// 記録の無い日
             case unrecorded
-            /// 使い始めた日。前の日へは送れない
             case firstDay
-            /// 推定できた食事の日。P は「不明」の材料が混じるので「以上」
             case foodEstimated
-            /// 推定できた食事と、推定中の食事が1つある日
             case foodPartlyPending
-            /// 食事がどれも推定が済んでいない日
             case foodAllPending
-            /// 料理なしと推定できなかった食事だけの日
             case foodUnavailable
-            /// 料理なしの食事と、翌日に推定の食事だけの日
             case foodUnavailableWithPending
-            /// kcal はあるが P・F・C がすべて 0 の日。空の輪の中に kcal を書く
             case foodWithoutMacros
-            /// 昨日から減量の目標を立てている今日。丸は1日の目安のうち食べた分だけ進み、P・F・C は「食べた量 / 目安」、体重の下に目標の行「あと N kg・あと N 日・まだ言い切れません」と週の振り返りの行「（途中）」
             case goalLosing
-            /// 昨日から維持の目標を立てている今日。体重の下に「65.0 kg を保つ・保てています」
             case goalMaintaining
-            /// 減量の目標を立てた昨日。3回食べて1日の目安を超え、丸の起点に印が付く。目標の行はその日の形で書く
             case goalExceeded
-            /// 昨日立てた減量の目標を、今日達成した。目標の行「72.1 kg を達成しました」と紫の行「次の目標を選ぶ」
             case goalAchieved
-            /// 目標が無く、目標を立てる知らせのカードがタイムラインにある今日。体重の下に「目標を立てる」
             case goalSetupAvailable
 
             var timeline: Timeline {
@@ -108,7 +92,6 @@
                     timeZone: losingGoal.timeZone),
                 deadlineConfirmation: nil, closure: nil)
 
-            /// 昨日から目標を立てている。昨日は3回、今日は1回食べた
             private static func goalTimeline(_ goal: Goal) -> Timeline {
                 let yesterday = CalendarDay.sampleToday.advanced(by: -1)
                 return Timeline(
@@ -128,7 +111,6 @@
                     today: .sampleToday)
             }
 
-            /// 目標を立てる前の日々
             private static let beforeGoalTimeline = Timeline(
                 input: Timeline.Input(
                     goalRecords: GoalRecords(
@@ -181,7 +163,6 @@
                         at: 6, 50, from: .sampleScaleApp)
                 }
 
-            /// 最初の記録の日（使い始める 12 日前）から、最後の記録の日（今日）まで
             static let weightTrend = WeightTrend.sample(
                 from: startedDay.advanced(by: -12), through: .sampleToday, startingAt: 73.4,
                 perDay: -0.04)

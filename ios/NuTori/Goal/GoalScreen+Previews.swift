@@ -15,11 +15,8 @@
 
     extension GoalScreen {
         fileprivate enum Sample: CaseIterable {
-            /// 1週目を見直したところ。今の1日の目安のカードに棒だけを出す
             case inProgressBars
-            /// 3週を見直し、1週を見送った。棒の下にグラフを描き、見送りの印を付ける
             case inProgressDrawn
-            /// 期限より前に達成した。棒とグラフは出さない
             case achieved
 
             var overview: GoalOverview? {

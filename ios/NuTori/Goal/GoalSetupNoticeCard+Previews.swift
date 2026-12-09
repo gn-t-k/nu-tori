@@ -17,13 +17,9 @@
 
     extension GoalSetupNoticeCard {
         fileprivate enum Sample: CaseIterable {
-            /// 広げる前の、答えていない知らせ。「目標を立てる」
             case unanswered
-            /// 途中まで進めて閉じたあと。「続ける」
             case paused
-            /// 広げている。中のページごとの形は `GoalSetupFlowCard` のプレビューで見る
             case expanded
-            /// 目標が決まったあと。「目標を決めました」の形
             case decided
 
             var currentGoal: CurrentGoal? {

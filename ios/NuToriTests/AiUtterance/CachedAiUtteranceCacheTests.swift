@@ -5,10 +5,8 @@ import Testing
 
 @testable import NuTori
 
-/// 返事の行は、どの値でも読める（読めない行を持たない）
 @Suite("返事のキャッシュの行")
 struct CachedAiUtteranceCacheTests {
-    /// 食事を指し示す返事と、指し示さない返事を保存してあるキャッシュ。置き場は、キャッシュを使うあいだ持っておく
     @MainActor static func filledCache() throws -> (
         store: SwiftDataSyncStore, cache: SwiftDataKeyedRecordCache<CachedAiUtterance>,
         pointing: AiUtterance, plain: AiUtterance
@@ -16,7 +14,6 @@ struct CachedAiUtteranceCacheTests {
         let store = try SwiftDataSyncStore(inMemory: true)
         let cache = SwiftDataKeyedRecordCache<CachedAiUtterance>(
             context: store.container.mainContext)
-        // 食事の並びは ID の順と逆にして、並び順を保つことを確かめる
         let pointing = AiUtterance(
             id: UUID(), body: "たんぱく質が多かったのは、この2つの食事です。", sentTextId: UUID(),
             mealIds: [
