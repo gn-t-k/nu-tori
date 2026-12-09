@@ -28,9 +28,9 @@ extension WeekRecap {
                 let because: String
                 switch reason {
                 case .withinFirstWeek:
-                    because = "使い始めて7日たっていないので、1日の目安は変えていません。"
+                    because = "使い始めて7日たっていない"
                 case .noWeight:
-                    because = "この週は体重の記録が無かったので、1日の目安は変えていません。"
+                    because = "この週は体重の記録が無かった"
                 case .fewMealRecords:
                     // サーバーは部分的な記録の日を数えないので、数えた日がサーバーより多いことがある。
                     // 見送りの決まりに当たる数のときだけ日数を書く
@@ -38,12 +38,11 @@ extension WeekRecap {
                         in: monday...monday.advanced(by: 6), meals: meals)
                     because =
                         count < WeeklyReview.minimumMealDayCount
-                        ? "この週は食事の記録が \(count) 日だったので、1日の目安は変えていません。"
-                        : "この週は食事の記録が少なかったので、1日の目安は変えていません。"
+                        ? "この週は食事の記録が \(count) 日だった" : "この週は食事の記録が少なかった"
                 }
                 self.init(
                     energyKilocalories: guideOfWeek.energyKilocalories, changeKilocalories: nil,
-                    sentence: because)
+                    sentence: "\(because)ので、1日の目安は変えていません。")
             case .reviewed(_, let guideId, let mainReason):
                 guard let guide = records.dailyGuides.first(where: { $0.id == guideId }),
                     let goal = records.goals.first(where: { $0.id == guide.goalId }),
