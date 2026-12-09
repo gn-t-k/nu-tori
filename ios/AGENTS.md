@@ -4,22 +4,17 @@ nu-tori の iPhone アプリ（SwiftUI、ADR-0004）。
 
 ## 構成
 
-- 画面を持たないロジックは、ローカルの Swift パッケージ `NuToriCore/` に置き、SwiftUI・UIKit・HealthKit・SwiftData を import しない。下の「端末で行うもの」の計算と判定と、送り待ちの判断がここに入る。Linux のエージェントと CI でも型検査とテストを回すため
-- アプリの流れ（`RootModel`。開く・サインインする・サインアウトするで画面を替える、記録忘れの通知から開いた着き先、受け付けなかった1行、規約への同意のシート）と、目標の設定の流れを持つもの（`GoalSetupSession`）は、NuToriCore に `@Observable` のまま置き、Core のテストで確かめる。画面からの記録の編集の受け方と足し方は `docs/agents/sync.md` の「送って取りに行く段取り」
-- タイムラインの画面が描く値（`TimelineSnapshot`。潜った画面と日のまとめに渡す値も含む）と、画面の移り方（`TimelineNavigation`。開いているシートと潜った画面の並びを、出来事を受けて替える reducer）は、NuToriCore に置き、Core のテストで確かめる。`TimelineScreenContainer` は `@Query` の行を記録にして `TimelineSnapshot` に渡すだけにし、画面の中で記録を組まない。潜る行き先は `TimelineNavigation.Route` の case に足し、行き先の画面は `TimelineScreen` の `destination(_:)` に足す
+- 画面を持たないロジックは、ローカルの Swift パッケージ `NuToriCore/` に置く。下の「端末で行うもの」の計算と判定と、送り待ちの判断がここに入る
+- アプリの流れ（`RootModel`）と、目標の設定の流れを持つもの（`GoalSetupSession`）は、NuToriCore に `@Observable` のまま置き、Core のテストで確かめる。画面からの記録の編集の受け方と足し方は `docs/agents/sync.md` の「送って取りに行く段取り」
+- タイムラインの画面が描く値（`TimelineSnapshot`。潜った画面と日のまとめに渡す値も含む）と、画面の移り方（`TimelineNavigation`。開いているシートと潜った画面の並びを、出来事を受けて替える reducer）は、NuToriCore に置き、Core のテストで確かめる。`TimelineScreenContainer` は `@Query` の行を記録にして `TimelineSnapshot` に渡すだけにし、画面の中で記録を組まない
 - アプリのターゲットだけが使う依存の版の正本は、ターゲットを持たないパッケージ `AppDependencies/` に置き、`NuToriCore/` の依存にしない。理由は `AppDependencies/Package.swift` の先頭、上げ方は `docs/agents/dependencies.md`
-- 記録の種類（今は体重記録、アカウントの設定、食事、推定の状態、料理、料理ごとの推定の状態、材料、知らせ、いつもの時刻、体重の傾向、送った文章、送った文章の状態、返事、目標、1日の目安、推定消費カロリー、週の見直し、サブスクリプションの状態）ごとに、フォルダを切る。`NuToriCore/Sources/NuToriCore/`・`NuToriCore/Sources/NuToriAPI/`・`NuTori/`（アプリのターゲット）のそれぞれに `WeightRecord/`、`AccountSettings/` を置き、その種類だけにかかる型・判断・SwiftData のモデル・画面を入れる。テストのターゲットも同じフォルダ名でそろえる。同期の共通のもの（同期の働き、同期の置き場の型、送り待ち）は `Sync/`、タイムラインは `Timeline/` に残す。機能を第一の軸にする切り方を採らなかった理由は「[コードの置き方を、機能ごとに縦に切るかを決める](https://github.com/gn-t-k/nu-tori/issues/153)」の解決コメント
-- 端末の SwiftData は2つの置き場に分ける（[ADR-0022](../docs/adr/0022-device-cache-and-pending-writes-in-separate-stores.md)）。`SwiftDataSyncStore` が両方を持つ
-  - キャッシュ（`CacheStore`）: 記録（知らせ、いつもの時刻、体重の傾向、送った文章の状態、返事、目標、1日の目安、推定消費カロリー、週の見直し、サブスクリプションの状態を含む）、アカウントの設定、同期の状態（通し番号など）、ヘルスケアに書いた料理の控え（`CachedHealthDishWrite`。書いた料理を書き直さず、消えた料理をヘルスケアから消すため）。サーバーの写しなので移行を持たず、形が合わず開けないときは置き場ごと消して全部取り直す（取り終えるまでタイムラインは初回の取得と同じ読み込み中）。モデルは `CacheStoreSchema` に並べる
-  - 送り待ち（`PendingStore`）: 送り待ちとヘルスケアの同期の進み具合。`PendingStoreMigrationPlan` の版つきのスキーマで移行し、版ごとのモデルの写し（`PendingStoreSchemaV1`・`PendingStoreSchemaV2` の中）を固める。形を変えるときは、写しを固めたまま次の版を足し、`docs/agents/ios-mac.md` の「置き場の移行を実機で確かめる」を開発者に頼む。送り待ちは「種類の名前＋中身」（`PendingEntry`）で持つので、種類を足しても形は変わらない
-  - 送り待ちの箱（`SyncBox`）、記録の種類（NuToriCore の `CacheApplying`。キャッシュへの当て方の `apply`・`erase` を、種類ごとに1回だけ持つ）、登録簿（並びは NuToriCore の `RecordKindRegistry.init(ports:)` に、種類ごとに `PortedRecordKind` の1行。アプリは `AppRecordKinds.registry` で SwiftData の口を渡す）が同期の入口。種類はキャッシュの口（`KeyedRecordCache`・`SingleRecordCache`）に当て、アプリは SwiftData の adapter（`SwiftDataKeyedRecordCache`・`SwiftDataSingleRecordCache`・`SwiftDataWeightTrendCache`）を口の取り出し方（`AppRecordKinds.Ports`）で渡す。アプリのターゲットが種類ごとに持つのは、SwiftData の行と、行と記録の対応（`Cached…+Cache.swift`）だけ。それぞれの役割と種類の足し方は `docs/agents/sync.md`。メモリの箱は `NuToriTestSupport` の `SyncBoxMock`（キャッシュが `RecordCacheMock` のものを、テストが `SyncBoxMock.ok(...)`・`.error(...)` で作る）。`RecordCacheMock` は、種類ごとに NuToriCore のメモリの adapter（`MemoryKeyedRecordCache`・`MemorySingleRecordCache`）を持ち、同じ当て方が当たる
-  - 種類の名前: NuToriCore の `RecordKindName`（enum。rawValue は送り待ちに保存するハイフンの書き方。`weight-record`、`account-settings`、`meal`、`meal-estimation-status`、`dish`、`dish-estimation-status`、`ingredient`、`notice`、`usual-weighing-time`、`weight-trend`、`sent-text`、`sent-text-status`、`subscription-status`、`ai-utterance`、`goal`、`daily-guide`、`expenditure-estimate`、`weekly-review`）で、送り待ち・変更・登録簿・読める種類を渡す。足すときは case を足す。SwiftData のモデルは文字列のまま持ち、読み書きの口で `RecordKindName` に変える（読めない名前の送り待ちは開くときに捨てて `storeRecovery` に残す）。サーバーの列挙（`server/openapi.json` の `RecordKindName`。snake_case）との対応は `RecordKindName.serverName` の switch だけに書き、`ServerRecordKindNames.names` と突き合わせる（`AppRecordKindsTests`）。保存した名前（rawValue）を変えると、送り待ちの置き場の移行が要る
-  - 保存の順: 記録を作る・直すときは、送り待ちを先に保存し、キャッシュをそのあとに保存する。ヘルスケアの同期の進み具合は、送り待ちと同じ保存で書く。全消去は、送り待ちを1つの保存で空にしてから、キャッシュを空にする。送り待ちとキャッシュに書く道は箱の `apply` の1本で、ヘルスケアの取り込みと UI テストの準備もそこを通す。順と分け方は NuToriCore の `SyncBoxSaveOrder` に1回だけ書き、箱（`SwiftDataSyncStore`・`SyncBoxMock`）は置き場の操作だけを渡す
-  - 置き場を分ける前の1つの置き場（`RecordStore`）は、更新して最初に開いたときに、送り待ちとヘルスケアの同期の進み具合を送り待ちの置き場へ移して消す（`LegacyRecordStore`）。開けない形のときは送り待ちを捨て、`HandledFailure.storeRecovery` として Sentry に送る
+- 記録の種類ごとに、フォルダを切る。`NuToriCore/Sources/NuToriCore/`・`NuToriCore/Sources/NuToriAPI/`・`NuTori/`（アプリのターゲット）のそれぞれに `WeightRecord/`、`AccountSettings/` を置き、その種類だけにかかる型・判断・SwiftData のモデル・画面を入れる。テストのターゲットも同じフォルダ名でそろえる。同期の共通のもの（同期の働き、同期の置き場の型、送り待ち）は `Sync/`、タイムラインは `Timeline/` に残す。機能を第一の軸にする切り方を採らなかった理由は「[コードの置き方を、機能ごとに縦に切るかを決める](https://github.com/gn-t-k/nu-tori/issues/153)」の解決コメント
+- 端末の SwiftData は2つの置き場に分ける（[ADR-0022](../docs/adr/0022-device-cache-and-pending-writes-in-separate-stores.md)）。`SwiftDataSyncStore` が両方を持つ。同期の入口（箱・記録の種類・登録簿）の役割と種類の足し方は `docs/agents/sync.md`
+  - キャッシュ（`CacheStore`）: サーバーの写しなので移行を持たず、形が合わず開けないときは置き場ごと消して全部取り直す
+  - 送り待ち（`PendingStore`）: `PendingStoreMigrationPlan` の版つきのスキーマで移行する。形を変えるときは、版ごとのモデルの写しを固めたまま次の版を足し、`docs/agents/ios-mac.md` の「置き場の移行を実機で確かめる」を開発者に頼む。送り待ちは「種類の名前＋中身」（`PendingEntry`）で持つので、種類を足しても形は変わらない。種類の名前（NuToriCore の `RecordKindName` の rawValue）を変えると移行が要る
+  - 送り待ちとキャッシュに書く道は箱の `apply` の1本で、ヘルスケアの取り込みと UI テストの準備もそこを通す
 - 食事の写真のファイル（`MealPhotos`。置き場は `AppRuntime` が渡す）: 元の写真と送る縮小版は Application Support（バックアップの対象）に、この端末に元の写真が無い食事（ほかの端末で記録した、機種変更のあと）のために取りに行った縮小版は Caches に置く。取りに行った縮小版は、食事かアカウントを消すまで持ち、それより前にシステムが空けたら、次に見るときに取りに行き直す
-- ファイルを足すとき、`project.pbxproj` は直さない（フォルダの同期で拾われる）
 - `ios` の下を探すときは、Grep の道具か `git grep` を使う。`NuToriCore/.build` などのビルドの置き場が数 GB ある。ビルドの置き場は worktree ごとにできるので、worktree を並べて作業するときは、使い終えたものから消す
-- Bundle ID は変えない。App Store Connect に上げたあとは変えられず、サーバーの Sign in with Apple の `aud` もこの値を見る
 
 ## 端末で行うもの
 
@@ -46,7 +41,6 @@ nu-tori の iPhone アプリ（SwiftUI、ADR-0004）。
 ## 対応する iOS
 
 - 今の最低対応版の理由は「[iOS の最低対応版を 26 に下げる](https://github.com/gn-t-k/nu-tori/issues/86)」の解決コメント
-- SwiftData の保存は、メインのコンテキストでだけ行う。バックグラウンドの ModelActor で保存すると、iOS 26 では `@Query` がデッドロックすることがある。保存しない読み方は、読むたびにメインの外で作って捨てる読み取り用のコンテキストで行い、ModelActor に載せない。メインで読むとディスクを待つあいだ画面が止まり（#1027）、ModelActor に載せると同じデッドロックの条件を満たしうるため
 - iOS 27 からの API（`ResultsObserver`、`HistoryObserver` など）の代わりに書いたところには、置き換え先の API をコメントで残す（`docs/agents/coding-style.md` の「コードを説明する情報」）。最低対応版を上げたときに探して置き換えるため
 
 ## 身体データ
@@ -56,7 +50,7 @@ nu-tori の iPhone アプリ（SwiftUI、ADR-0004）。
 
 ## ヘルスケアの読み方
 
-初めて目標を立てるときの許可と読み取りの入口は、NuToriCore の `GoalSetupHealthReader` の1つ。HealthKit に触れるのは `HealthStore` の実装（`HealthKitHealthStore`）だけで、選ぶ・除く・不明にする判断は `GoalSetupHealthReader` に置き、`HealthStoreMock` で確かめる。
+初めて目標を立てるときの許可と読み取りの入口は、NuToriCore の `GoalSetupHealthReader` の1つ。
 
 - 許可: 向きを選んだ直後に、身長・生年月日・性別・歩数・摂取エネルギーの読み取りを求める。体重（読む・書く）と体脂肪率（読む）も同じ要求に入れる（ヘルスケアは、まだ求めていない種類だけを画面に出す）。まだ求めていない種類があるかは `hasUnrequestedAuthorization()` で聞く。許可を求める文（`project.pbxproj` の `INFOPLIST_KEY_NSHealth…UsageDescription`）は、「[仕様: 土台と体重](https://github.com/gn-t-k/nu-tori/issues/103)」の本文が正本
 - 初期値の窓: 端末の今のタイムゾーンでの、今日を除く直前の 28 日
@@ -67,8 +61,7 @@ nu-tori の iPhone アプリ（SwiftUI、ADR-0004）。
 
 ## API
 
-- クライアントは、`server/openapi.json` から swift-openapi-generator で生成し、`NuToriCore/Sources/NuToriAPI/Generated/` にコミットする。`server/openapi.json` が変わったら `scripts/check ios --fix` で生成し直す（`scripts/check ios` が最新かを確かめる）。生成器は `OpenAPIGenerator/` のパッケージで動かし、アプリのビルドには入れない。設定は `OpenAPIGenerator/openapi-generator-config.yaml`
-- 生成したコードは `internal` にし、アプリには `NuToriAPIClient` だけを見せる。経路を足したら、`NuToriAPIClient` にメソッドを足し、応答をアプリで扱う形（文書にある状態コードごとの enum）にして返す
+- `server/openapi.json` から生成したクライアントは `internal` で、アプリには `NuToriAPIClient` だけを見せる。経路を足したら、`NuToriAPIClient` にメソッドを足し、応答をアプリで扱う形（文書にある状態コードごとの enum）にして返す
 - ビルド番号のヘッダー（`X-App-Build`、値は `CFBundleVersion`）と 426 は、生成したクライアントのミドルウェア（`AppBuildMiddleware`）で扱い、OpenAPI の各操作と経路ごとの enum には載せない。どの操作でも、426 なら応答の解釈より前に `AppBuildUnsupportedError` を投げ（生成したクライアントが `ClientError` に包むので、`isAppBuildUnsupported` で見分ける）、受け付けたかどうかを `AppBuildGate`（ビルド番号と知らせる先の組）の `reportVerdict` で `AppLockout` に知らせる。426 は想定した結果なので Sentry に送らず（`HandledFailure.reported`）、同期では送り待ちを残して `appBuildUnsupported` で止める。生成したクライアントを通さない要求（写真の縮小版を送る要求）にも、同じヘッダーを付け、応答を受け取ったら同じく知らせる（`MealPhotos.finishUpload`）。仕様の正本は [#223](https://github.com/gn-t-k/nu-tori/issues/223)
 
 ## 作業の分け方
@@ -80,8 +73,6 @@ nu-tori の iPhone アプリ（SwiftUI、ADR-0004）。
 `scripts/check` を通したうえで、変えたものを `verify-ios` スキルで動かして確かめる。Mac で作業するときは `docs/agents/ios-mac.md` を読む。
 
 - 書いたら、まず `scripts/check ios --lint --fix` で整形と Lint だけを回す（数秒〜20秒ほど。全部は4〜5分）。Swift の決まりのうち機械で見分けられるもの（`.swiftlint.yml` の `custom_rules`）はここで落ちるので、通してから全部を回す
-- Linux で `swift` が無いときは、`scripts/install-swift` で入れる
-- Linux では、アプリのビルドを CI の `ios-app` に任せる
 - UI テストは、PR では CI で回さない。UI テストか画面の経路を変える PR は、PR の先頭のコミットで UI テストの全件を回し、そのコミットと結果を PR の本文の `## 確かめ` に書いてから merge する。Mac のセッションでは自分で `scripts/check ios-ui-test` を回す
   - その PR で merge の条件になる UI テストの証拠は、この全件の回1つにする。`verify-ios` の UI テストのある入口も、この回の該当テストを指す
   - 全件の回がかからない PR（`NuToriCore` のロジックだけを変えた PR など）では、`verify-ios` が該当テストだけを回す
@@ -102,8 +93,7 @@ nu-tori の iPhone アプリ（SwiftUI、ADR-0004）。
 
 生の画面は、UI テストの起動の差し替えに足した見本の場面で撮る（使い道と撮り方は `docs/agents/ios-release.md` の「スクリーンショット」）。
 
-- 見本の場面と撮る生の画面の対応は `NuToriUITests/ListingScene.swift` の1か所に置き、`ListingScreenshots` はそこに並べた場面だけを撮る。場面を足すときは case を足し、`launch()` と `prepare(_:)` に書く
-- 場面の名前（rawValue）は site の `RawScreenName`（`site/src/app-store-screenshots.ts`）との約束で、生の画面のファイル名（`step-weigh.png`）になる
+- 見本の場面は `NuToriUITests/ListingScene.swift` に並べる
 - 載せる先: `stepWeigh`・`stepPhoto`・`stepGuide` は LP の手順1〜3。ほかの場面は考え方のページ（#1118）に載せ、どの記事に載せるかは記事を書くときに決める
 - アプリの時計は撮る画面の状態の表示（9:41）とそろえ、タイムゾーンは日本に固める。`stepGuide` だけは、知らせを置く見直しの月曜の、体重を量る 7:00 より前の 6:30 にする（水曜だと知らせが上へ流れ、9:41 だと今朝の体重が知らせの下に写る）。`goalProposals` は目標を立てる前を撮るので、見本の人が目標を立てた月曜（1月5日）の 9:41 にする
 - 昨日の夜の返事の行の数（`replyLineCount`）は、タイムラインの上の端で吹き出しやカードが半分切れないよう、場面ごとに iPhone 18 Pro Max のシミュレーターで撮り比べて選ぶ（#858）。`textMeal` はどの数でも少し切れるので、見出しが読める数にする。テストでは確かめないので、画面が変わって切れたら選び直す

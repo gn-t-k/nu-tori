@@ -3,9 +3,8 @@
 - 変えた機能を動かして確かめるのは、`verify-ios` スキル（`.agents/skills/verify-ios/`）。ビルドやテストが行き先のシミュレーターを見つけられずに失敗したら、開発者に `xcodebuild -downloadPlatform iOS`（数 GB）を頼む。computer use は、これらで確かめられないときにだけ使う
 - UI を変えたら、状態ごとのプレビューを、ライトのほか、ダークと最大の文字（AX5）でも描いて確かめる。`scripts/preview-sheet` で並べて描く（下の「プレビューを並べて確かめる」）
 - Mac のシェルは zsh で、合うファイルの無いグロブは「no matches found」で止まる。`grep --include='*.swift'` のように、グロブは引用符で囲む
-- ディスクが溜まったら、`scripts/clean-builds` を回す。引数なしで、元の worktree が無い DerivedData と MobileBuildMCP の置き場、済んだ worktree を並べ、`--delete` で前の2つを消す。済んだ worktree は消さないので、並んだものを見て消すかを決める。`scripts/check` と MobileBuildMCP のビルドは worktree の中の `ios/.build/DerivedData` に置き、worktree と一緒に消えるので、並ぶ DerivedData は Xcode の道具（下の「Xcode の道具」）が作ったもの
+- ディスクが溜まったら、`scripts/clean-builds` を回す（使い方は `--help`）。済んだ worktree は消さないので、並んだものを見て消すかを決める
 - `scripts/check` と MobileBuildMCP は同じ DerivedData を使うので、同じ worktree で同時に回すと、あとから始めたほうが `build.db: database is locked` で落ちる。終わってからやり直す
-- `ios` の中を探すときは、`rg` か Grep の道具を使う。どちらも `.gitignore` で Swift のビルド生成物（`.build/`）を飛ばし、`.gitignore` を読まないときもリポジトリ直下の `.ignore` で飛ばす。`grep -r` は生成物まで読み、120 秒を超えた
 - 整形の正は、`ios/.swift-version` の版の Linux の swift-format にする。Xcode に同梱の版と違うことがあるので、macOS では整形を確かめない
 
 ## プレビューを並べて確かめる
@@ -45,7 +44,6 @@ Xcode は開いたときに、`project.pbxproj` を自分の書き方に直す�
 `scripts/check ios-ui-test` は、回すたびにシミュレータの複製（`nu-tori ui-test <pid>`）を作り、終わったら消す。ほかのワークツリーや本体のチェックアウトで同時に回しても、別の端末で動くのでぶつからない。
 
 - 複製の元（`nu-tori ui-test-base`）は、初めて回したときに作られて残る（数百 MB）。UI テストを回すたびに落とされるので、Xcode・Simulator.app・MobileBuildMCP で選ばない。要らなくなったら、UI テストが回っていないときに `xcrun simctl delete <UDID>` で消す。次に回したときに作り直される
-- kill -9 などで止めると、複製が残る。次に回したときに、名前の pid のプロセスが居なければ消える
 - 落ちた UI テストを追うときは、`scripts/check ios-ui-test --only <クラス>[/<メソッド>] --repeat <回数>` で、そのテストだけを落ちるまでくり返す
 - MobileBuildMCP と Xcode は、今までどおり共有の iPhone を使う。`scripts/check` とはぶつからないが、MobileBuildMCP や Xcode どうしでは同じ端末を取り合う
 
