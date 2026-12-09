@@ -28,9 +28,9 @@ extension WeekRecap {
                 let because: String
                 switch reason {
                 case .withinFirstWeek:
-                    because = "使い始めて7日たっていないためです。"
+                    because = "使い始めて7日たっていない"
                 case .noWeight:
-                    because = "体重の記録が無かったためです。"
+                    because = "この週は体重の記録が無かった"
                 case .fewMealRecords:
                     // サーバーは部分的な記録の日を数えないので、数えた日がサーバーより多いことがある。
                     // 見送りの決まりに当たる数のときだけ日数を書く
@@ -38,11 +38,11 @@ extension WeekRecap {
                         in: monday...monday.advanced(by: 6), meals: meals)
                     because =
                         count < WeeklyReview.minimumMealDayCount
-                        ? "食事の記録が \(count) 日だったためです。" : "食事の記録が少なかったためです。"
+                        ? "この週は食事の記録が \(count) 日だった" : "この週は食事の記録が少なかった"
                 }
                 self.init(
                     energyKilocalories: guideOfWeek.energyKilocalories, changeKilocalories: nil,
-                    sentence: because)
+                    sentence: "\(because)ので、1日の目安は変えていません。")
             case .reviewed(_, let guideId, let mainReason):
                 guard let guide = records.dailyGuides.first(where: { $0.id == guideId }),
                     let goal = records.goals.first(where: { $0.id == guide.goalId }),
@@ -73,7 +73,7 @@ extension WeekRecap {
             switch hit {
             case .weeklyChange:
                 return
-                    "1日の目安を1週間に変えるのは \(NutritionText.kilocalories(DailyGuide.weeklyChangeLimitKilocalories)) までにしています。"
+                    "1日の目安を1週間に変える幅は \(NutritionText.kilocalories(DailyGuide.weeklyChangeLimitKilocalories)) までです。"
             case .requiredPace:
                 let verb =
                     switch direction {
@@ -82,7 +82,7 @@ extension WeekRecap {
                     case .maintain: "戻す"
                     }
                 return
-                    "1週間に\(verb)のは、体重の \(DailyGuide.requiredPaceLimitPercent(direction))% までにしています。"
+                    "1週間に\(verb)量は、体重の \(DailyGuide.requiredPaceLimitPercent(direction))% までにしています。"
             case .minimumEnergy:
                 return
                     "1日の目安は \(NutritionText.kilocalories(DailyGuide.minimumEnergyKilocalories)) より下げません。"
