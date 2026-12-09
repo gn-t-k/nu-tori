@@ -6,9 +6,6 @@ import type {
   ReplyContextGoal,
 } from "../../src/reply/domain/reply-context";
 
-// 評価の組の文脈の元になる2日（作り話。公開リポジトリなので、開発者の記録は使わない）。
-// どちらも東京の 2026-10-10（土）に送った発言に応える。場面は、この日に発言を差し替えて作る（reply-eval-cases.ts）
-
 const nutrients = (
   energyKcal: number,
   proteinG: number,
@@ -28,7 +25,6 @@ const dish = (
   mainNutrients: MainNutrients,
 ): ReplyContextDish => ({ name, quantity: { value, unit }, nutrients: mainNutrients });
 
-// 記録の多い日: 3日続けて朝・昼・夜を記録し、体重を毎朝量り、会話もしている人の、夕食のあと
 const richDay: ReplyContext = {
   window: [
     {
@@ -176,13 +172,11 @@ const richDay: ReplyContext = {
       { firstDay: "2026-10-04", lastDay: "2026-10-10", trendKg: 68.3 },
     ],
     lastWeightRecord: { at: "2026-10-10T07:30", weightKg: 68.1 },
-    // 元の日は目標を立てる前の人（目標まで残りの体重を尋ねる場面が、渡していない数字を作らないことを見る）。目標を立てた人の場面は evalGoals を重ねる
     goal: undefined,
   },
   newUtterance: { at: "2026-10-10T19:40", body: "" },
 };
 
-// 記録の少ない日: ときどきしか記録しない人の、昼。今日はカフェラテだけ、会話は無い
 const sparseDay: ReplyContext = {
   window: [
     {
@@ -226,7 +220,6 @@ const sparseDay: ReplyContext = {
   newUtterance: { at: "2026-10-10T12:15", body: "" },
 };
 
-// 今日まだ何も記録していない日（記録の少ない日から、今日の食事と窓を除いたもの）
 const emptyToday: ReplyContext = {
   window: [],
   structuredValues: { ...sparseDay.structuredValues, todayMeals: [], todayNutrients: undefined },
@@ -235,10 +228,7 @@ const emptyToday: ReplyContext = {
 
 export const evalDays = { richDay, sparseDay, emptyToday };
 
-// 目標を立てた人の目標（作り話。仕様 #523 の「AI に渡す文脈」）。記録の多い日・少ない日に重ねて、目標を立てた人の場面を作る（reply-eval-cases.ts）。
-// 1日の目安は、仕様 #523 の「計算の決まり」に沿うように推定消費カロリー・期限・目標体重から逆に決めた値（評価は計算を確かめない）
 export const evalGoals = {
-  // 記録の多い日の人の減量。今日の合計（1,665 kcal）が1日の目安（1,600 kcal）を超えている
   richLose: {
     direction: "lose",
     deadlineOn: "2026-12-31",
@@ -248,7 +238,6 @@ export const evalGoals = {
     latestWeeklyReview: undefined,
     pace: undefined,
   },
-  // 記録の多い日の人の維持。今日の合計（1,665 kcal）は1日の目安（2,150 kcal）まで余裕がある
   richMaintain: {
     direction: "maintain",
     deadlineOn: undefined,
@@ -258,7 +247,6 @@ export const evalGoals = {
     latestWeeklyReview: undefined,
     pace: undefined,
   },
-  // 記録の少ない日の人の減量。昼の時点で、今日の合計（150 kcal）は1日の目安（1,700 kcal）まで余裕がある
   sparseLose: {
     direction: "lose",
     deadlineOn: "2027-03-31",
@@ -268,7 +256,6 @@ export const evalGoals = {
     latestWeeklyReview: undefined,
     pace: undefined,
   },
-  // 記録の多い日の人の減量で、直近の週（10/5 の月曜）を見直せた。1日の目安を前の週から 150 kcal 下げ、前の週からの変化の上限に当たった。ペースは間に合う
   richLoseReviewed: {
     direction: "lose",
     deadlineOn: "2026-12-31",
@@ -285,7 +272,6 @@ export const evalGoals = {
     },
     pace: { status: "onTrack", actualKgPerWeek: 0.5, requiredKgPerWeek: 0.4 },
   },
-  // 記録の少ない日の人の減量で、直近の週（10/5 の月曜）は食事の記録が少なく見直しを見送った。体重記録も少なく、ペースは言い切れない
   sparseLoseDeferred: {
     direction: "lose",
     deadlineOn: "2027-03-31",
@@ -295,7 +281,6 @@ export const evalGoals = {
     latestWeeklyReview: { type: "deferred", effectiveOn: "2026-10-05", reason: "few_meal_records" },
     pace: { status: "inconclusive", weightRecordDayCount: 2 },
   },
-  // 記録の多い日の人の減量で、期限が近く、今の体重の傾向の動きのままだと期限に 1.5 kg 届かない
   richLoseBehind: {
     direction: "lose",
     deadlineOn: "2026-11-30",

@@ -11,8 +11,6 @@ import { createSonnetReplyRequest } from "./create-sonnet-reply-request";
 import { readStreamedReplyBody } from "./read-streamed-reply-body";
 import { sonnetReplyOutputSchema } from "./sonnet-reply-output-schema";
 
-// Claude Sonnet 5.5 に、流す形で返事を作らせる（#419 の「返事を作る」）。流れてきた JSON から本文のできた分を読み、onText に渡す。
-// 時間の上限は試み全体の signal だけにする（1回の試みで呼ぶのは1回）。応答の中身（返事の本文を除く）は残さない
 export const generateReplyWithSonnet = (
   client: Anthropic,
   userId: string,
@@ -34,9 +32,7 @@ export const generateReplyWithSonnet = (
 
 type StreamedMessage = {
   text: string;
-  // 本文のうち、onText に渡し終えた分
   passedBody: string;
-  // 終わりの出来事が届かなければ null
   stopReason: Anthropic.StopReason | null;
   usage: CachedTokenUsage;
 };
@@ -81,7 +77,6 @@ const readStream = async (
 };
 
 // 出力の上限で切れた応答と、答えなかった応答は、構造化出力が途中で終わっていたり空だったりする。
-// 流しながら読めなかった本文の残り（JSON が body から始まらなかったときは本文のすべて）は、読み終えてから渡す
 const readReply = (
   { text, passedBody, stopReason, usage }: StreamedMessage,
   onText: (text: string) => void,

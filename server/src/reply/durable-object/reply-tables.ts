@@ -2,7 +2,6 @@ import { index, integer, sqliteTable, text } from "drizzle-orm/sqlite-core";
 import type { RecordId } from "../../domain/record-id";
 import { sentTextTables } from "../../sent-text/durable-object/sent-text-tables";
 
-// 返事の依頼。数える日は、依頼を作った時点のユーザーの最新のタイムゾーンでの日
 const replyRequests = sqliteTable(
   "reply_requests",
   {
@@ -19,7 +18,6 @@ const replyRequests = sqliteTable(
   ],
 );
 
-// 依頼のきっかけ: 会話と読み分けた
 const classificationReplyRequests = sqliteTable("classification_reply_requests", {
   replyRequestId: text("reply_request_id")
     .$type<RecordId>()
@@ -27,7 +25,6 @@ const classificationReplyRequests = sqliteTable("classification_reply_requests",
     .references(() => replyRequests.id),
 });
 
-// 依頼のきっかけ: 送り直した
 const resendReplyRequests = sqliteTable("resend_reply_requests", {
   replyRequestId: text("reply_request_id")
     .$type<RecordId>()
@@ -39,7 +36,6 @@ const resendReplyRequests = sqliteTable("resend_reply_requests", {
     .references(() => sentTextTables.sentTextResends.syncWriteReceiptId),
 });
 
-// 依頼のきっかけ: 会話として送り直した
 const conversationResendReplyRequests = sqliteTable("conversation_resend_reply_requests", {
   replyRequestId: text("reply_request_id")
     .$type<RecordId>()
@@ -51,7 +47,6 @@ const conversationResendReplyRequests = sqliteTable("conversation_resend_reply_r
     .references(() => sentTextTables.sentTextConversationResends.syncWriteReceiptId),
 });
 
-// 回数切れ（提供元を呼ぶ前に依頼を止めた）
 const replyRequestHalts = sqliteTable("reply_request_halts", {
   replyRequestId: text("reply_request_id")
     .$type<RecordId>()
@@ -60,7 +55,6 @@ const replyRequestHalts = sqliteTable("reply_request_halts", {
   haltedAt: integer("halted_at", { mode: "timestamp_ms" }).notNull(),
 });
 
-// サブスクリプション切れの止め（#647）。回数切れの止め（reply_request_halts）と並ぶ別の表で、買っても再開しない
 const replyRequestSubscriptionHalts = sqliteTable("reply_request_subscription_halts", {
   replyRequestId: text("reply_request_id")
     .$type<RecordId>()
@@ -69,7 +63,6 @@ const replyRequestSubscriptionHalts = sqliteTable("reply_request_subscription_ha
   haltedAt: integer("halted_at", { mode: "timestamp_ms" }).notNull(),
 });
 
-// 返事の生成。1日の回数はこれを数える。ID は返事（ai_utterances）の ID を兼ねる
 const replyGenerations = sqliteTable("reply_generations", {
   id: text("id").$type<RecordId>().primaryKey(),
   replyRequestId: text("reply_request_id")
@@ -118,7 +111,6 @@ const replyGenerationAttemptErrors = sqliteTable("reply_generation_attempt_error
   errorType: text("error_type").notNull(),
 });
 
-// 作れなかった。理由は列に持たず、最後の試みの結果が bad_request なら 400、ほかはやり直しを使い切った
 const replyGenerationAbandonments = sqliteTable("reply_generation_abandonments", {
   replyGenerationId: text("reply_generation_id")
     .$type<RecordId>()
@@ -127,8 +119,6 @@ const replyGenerationAbandonments = sqliteTable("reply_generation_abandonments",
   abandonedAt: integer("abandoned_at", { mode: "timestamp_ms" }).notNull(),
 });
 
-// 返事の流れの出来事の表（依頼・きっかけ・回数切れ・サブスクリプション切れ・生成・試み・結果・作れなかった）。INSERT だけで持つ。
-// 宣言は durable-object-migrations/ の SQL に合わせる
 export const replyTables = {
   replyRequests,
   classificationReplyRequests,

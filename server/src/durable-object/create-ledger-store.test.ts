@@ -13,7 +13,6 @@ const settings1 = generateRecordId();
 
 type Seed = (factory: ReturnType<typeof durableObjectFactory>) => Promise<void>;
 
-// 行は factory で作り、置き場の読み取りを実物の Durable Object の中で確かめる
 const withStore = <T>(seed: Seed, read: (store: LedgerStore<RecordType>) => T): Promise<T> =>
   runInDurableObject(env.ACCOUNT.get(env.ACCOUNT.newUniqueId()), async (_, state) => {
     await seed(durableObjectFactory(drizzle(state.storage, { schema: durableObjectTables })));

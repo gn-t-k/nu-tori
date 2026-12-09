@@ -6,7 +6,6 @@ describe("Durable Object の移行", () => {
   let account: DurableObjectStub;
   beforeEach(async () => {
     account = env.ACCOUNT.get(env.ACCOUNT.newUniqueId());
-    // 起動のときに本物の移行が当たっているので、何も当てていない状態に戻す
     await runInDurableObject(account, (_, state) => state.storage.deleteAll());
   });
 
@@ -115,9 +114,7 @@ describe("Durable Object の移行", () => {
       const tables = await runInDurableObject(account, (_, state) => {
         try {
           applyDurableObjectMigrations(state.storage, migrations);
-        } catch {
-          // 当たった表を下で確かめる
-        }
+        } catch {}
         return state.storage.sql
           .exec("SELECT name FROM sqlite_master WHERE name IN ('meals', 'weights')")
           .toArray();
@@ -149,9 +146,7 @@ describe("Durable Object の移行", () => {
       const result = await runInDurableObject(account, (_, state) => {
         try {
           applyDurableObjectMigrations(state.storage, migrations);
-        } catch {
-          // 当たった版を下で確かめる
-        }
+        } catch {}
         return {
           versions: state.storage.sql
             .exec("SELECT version FROM durable_object_migrations")

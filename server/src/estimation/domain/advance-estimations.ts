@@ -8,9 +8,6 @@ import type { EstimationProvider } from "./estimation-provider";
 import { recordEstimationAttemptOutcome } from "./record-estimation-attempt-outcome";
 import { runEstimationAttempt } from "./run-estimation-attempt";
 
-// アラームの推定の入口。予定から推定を始め、時刻が来た試みを書いてから、提供元を並べて呼び、結果を書く。
-// armAlarm は試みを書いたあと、呼ぶ前に呼ぶ。呼び出し中に止まっても、次に試みる時刻にアラームが動くため。
-// 止まった試み（R2・成分表の段）は投げずに返し、ほかの試みの結果を書き終えてから呼び出し側が投げる
 export const advanceEstimations = async (
   writeRecordChanges: RecordChangeWriter,
   stores: Parameters<typeof beginEstimationAttempts>[1] &
@@ -23,9 +20,7 @@ export const advanceEstimations = async (
   now: Date,
 ): Promise<{
   usageEvents: UsageEvent[];
-  // アラームの呼び出しごとのログに出す、試みごとの結果と失敗した段
   attempts: AttemptReport[];
-  // Sentry に包まずに送る、提供元の応答のエラー（提供元のエラーと 400）
   providerErrors: unknown[];
   stoppedError: unknown;
 }> => {
@@ -75,7 +70,6 @@ type AttemptReport =
       failedStage: "identify_dishes" | "match_ingredients";
       errorType: string;
     }
-  // 途中で止まった試みは結果が無い
   | { result: undefined; failedStage: string | undefined };
 
 const toProviderErrors = (outcome: EstimationAttemptOutcome): unknown[] =>

@@ -20,7 +20,6 @@ import { mockCreateConversationProviderOk } from "../../reply/durable-object/cre
 import { createSentTextWrite } from "./testing/create-sent-text-write";
 import { resendSentTextAsConversationWrite } from "./testing/resend-sent-text-as-conversation-write";
 
-// 東京の 2026-10-10（土）08:30
 const saturdayMorningInTokyo = Date.UTC(2026, 9, 9, 23, 30);
 
 const dish = (name: string, ingredientName: string): IdentifiedDishes["dishes"][number] => ({
@@ -53,7 +52,6 @@ describe("会話として送り直す", () => {
     mockAppleKeysEndpointOk();
     mockExchangeAppleAuthorizationCodeOk();
     ({ accountId, sessionToken } = await signInTestAccount(generateRecordId()));
-    // 張ったアラームがひとりでに動かないよう、時計を先に進めておく
     useFakeClock(Date.now() + 86_400_000);
     pullChangesAfter = async (afterSequence) =>
       (await pullSyncChanges(sessionToken, { afterSequence })).json<PullResult>();
@@ -289,7 +287,6 @@ describe("会話として送り直す", () => {
       }).toEqual({
         meals: [],
         dishes: [],
-        // 推定を捨てたアラームで、送り直しの依頼の返事も作る
         status: [{ sentTextId, classification: "conversation", replyStatus: "replied" }],
       });
     });

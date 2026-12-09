@@ -31,14 +31,10 @@ import { createRecordKindStores } from "./create-record-kind-stores";
 import { createLedgerStore } from "./create-ledger-store";
 import { durableObjectMigrations } from "./durable-object-migrations";
 
-// アカウント ID は引数で受けず、受け口が idFromName で付けた名前から得る（identifyAccount）。
-// 要求ごとの処理はアカウントの口（accountRequests）が持ち、ここではストアを組んで渡し、要求のあとにアラームを張り直し、出来事を利用状況の設定で絞って送る
 export const AccountDurableObject = instrumentDurableObjectWithSentry(
   createSentryOptions,
   class extends DurableObject<Env> {
-    // 見守る要求と、試みが流している途中の文。実体のメモリにだけ持ち、受け口の要求とアラームが同じものを使う
     private readonly replyWatchers = createReplyWatchers();
-    // 送り終えていない利用状況の出来事の送信。記録を消す呼び出しが、返る前に待つ
     private readonly pendingUsageEventSends = new Set<Promise<void>>();
 
     constructor(ctx: DurableObjectState, env: Env) {
@@ -88,7 +84,6 @@ export const AccountDurableObject = instrumentDurableObjectWithSentry(
       );
     }
 
-    // 失敗は受け口に返す。受け口は、数の上限なら 429、受け取れなかったなら 500 にし、要求ごとのログに失敗した段を出す
     async receiveMealPhoto(request: { photoId: RecordId; photo: ArrayBuffer }) {
       const accountId = this.identifyAccount();
       const records = await this.createRecordKindStores(accountId);
@@ -133,7 +128,6 @@ export const AccountDurableObject = instrumentDurableObjectWithSentry(
       );
     }
 
-    // 送った文章の見守る要求。文章が無ければ undefined
     async watchReply(sentTextId: RecordId): Promise<ReadableStream<Uint8Array> | undefined> {
       const accountId = this.identifyAccount();
       const records = await this.createRecordKindStores(accountId);
@@ -149,8 +143,6 @@ export const AccountDurableObject = instrumentDurableObjectWithSentry(
       );
     }
 
-    // 目標の設定の、その場で答える要求。どの要求も、要求に載った身体データと摂取エネルギーを残さない。
-    // 時刻は受け口が渡す（確かめのジョブが、開発用の環境で過去の時刻に差し替えるため。resolve-requested-at.ts）
     async previewGoalSetup(
       request: Parameters<typeof accountRequests.previewGoalSetup>[1],
       now: Date,
@@ -187,7 +179,6 @@ export const AccountDurableObject = instrumentDurableObjectWithSentry(
       );
     }
 
-    // 目標を決める。決めたら、目標・1日の目安・推定消費カロリーの記録を、応答と同期の両方に出す
     async decideGoal(request: Parameters<typeof accountRequests.decideGoal>[1], now: Date) {
       const accountId = this.identifyAccount();
       const stores = await this.createRecordStores(accountId);
@@ -222,7 +213,6 @@ export const AccountDurableObject = instrumentDurableObjectWithSentry(
       );
     }
 
-    // 端末からの取引の知らせ。案内は受け口が D1 で決めてから呼ぶ
     async reportSubscriptionTransaction(
       report: Parameters<typeof accountRequests.reportSubscriptionTransaction>[1],
     ) {
@@ -242,7 +232,6 @@ export const AccountDurableObject = instrumentDurableObjectWithSentry(
       );
     }
 
-    // App Store のサーバー通知。案内は受け口が D1 で決めてから呼ぶ
     async receiveAppStoreServerNotification(
       notification: Parameters<typeof accountRequests.receiveAppStoreServerNotification>[1],
     ) {
@@ -264,7 +253,6 @@ export const AccountDurableObject = instrumentDurableObjectWithSentry(
 
     async deleteRecords(): Promise<void> {
       const accountId = this.identifyAccount();
-      // 消したあとは表も無く、張り直す仕事も無い。アラームは、下の eraseRecords が表と一緒に外す
       await this.armAlarmAndSendUsageEvents(
         accountId,
         await accountRequests.deleteRecords({
@@ -275,11 +263,9 @@ export const AccountDurableObject = instrumentDurableObjectWithSentry(
         }),
         async () => {},
       );
-      // アカウントの削除は、これが返ったあとに PostHog に人の削除を頼む。それより前に届かせるため、送りかけの出来事を送り終えてから返す
       await Promise.all(this.pendingUsageEventSends);
     }
 
-    // 受け口の要求ごとのログと同じ形で、呼び出しごとにログを出す
     override async alarm(): Promise<void> {
       const accountId = this.identifyAccount();
       const startedAt = Date.now();
@@ -318,8 +304,6 @@ export const AccountDurableObject = instrumentDurableObjectWithSentry(
       }
     }
 
-    // 受け口は名前（アカウント ID）でこの Durable Object を引く。アカウント ID を引数で受けると、引いた名前と違う ID を渡したとき、記録はこの人の DB に入るのに、写真はほかの人の置き場に読み書きされうる（#1077）。
-    // Sentry の user の ID もここで付ける
     private identifyAccount(): string {
       const accountId = this.ctx.id.name;
       if (accountId === undefined) {
@@ -343,7 +327,6 @@ export const AccountDurableObject = instrumentDurableObjectWithSentry(
       };
     }
 
-    // サブスクリプションの状態の元のうち、Durable Object の外にあるもの（D1 と環境変数）を読んでから組む
     private async createRecordKindStores(accountId: string) {
       return createRecordKindStores(
         this.ctx.storage,
@@ -351,7 +334,6 @@ export const AccountDurableObject = instrumentDurableObjectWithSentry(
       );
     }
 
-    // 要求ごとのログに足す値も、結果と一緒に受け口へ返す
     private async respondWithRequestLog<Result>(
       accountId: string,
       records: RecordKindStores,
@@ -363,8 +345,6 @@ export const AccountDurableObject = instrumentDurableObjectWithSentry(
       };
     }
 
-    // 受け口の要求のあと、記録を変えたかによらず、仕事の並びから次の時刻を出し直して張る（無ければ外す）。
-    // 要求ごとに張るかを選ぶと、時刻を動かす記録を書いた要求で張り忘れる（#778）
     private respondRearmingAlarm<Result>(
       accountId: string,
       records: RecordKindStores,
@@ -380,9 +360,6 @@ export const AccountDurableObject = instrumentDurableObjectWithSentry(
       });
     }
 
-    // 出来事はどの入口のものもここを通ってアカウントから出るので、送るかどうか（利用状況の設定）はここで1度だけ決める。
-    // 設定は、口が答えを出し終えた直後（同じ要求で切り替えた書き込みを当てたあと）に、何も待たずに読む。
-    // 送り終えるのを待たずに応答を返し（送信は waitUntil で続ける）、PostHog が遅くても応答を遅らせない
     private async armAlarmAndSendUsageEvents<Result>(
       accountId: string,
       { result, usageEvents }: AccountResponse<Result>,

@@ -1,7 +1,6 @@
 import { beforeEach, describe, expect, test } from "vitest";
 import cases from "./cases.json";
 
-// 読み分けの評価の組（仕様 #419 の「読み分け」）。promptfoo の tests の形で、正解を開発者が確かめる。
 describe("読み分けの評価の組", () => {
   describe("組の全体", () => {
     test("決めた数だけあること", () => {
@@ -129,7 +128,6 @@ describe("読み分けの評価の組", () => {
       });
     });
 
-    // #1129。食べ物の名前や「記録」を含んでも、食べたものを伝えていないので会話
     describe("アプリの使い方を尋ねるもの", () => {
       let boundaryCases: typeof cases;
       beforeEach(() => {

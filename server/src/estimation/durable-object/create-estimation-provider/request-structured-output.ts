@@ -10,16 +10,13 @@ import { LlmCallInvalidResponseError } from "../../../domain/llm-call-invalid-re
 import type { LlmCallTimedOutError } from "../../../domain/llm-call-timed-out-error";
 import type { TokenUsage } from "../../../domain/token-usage";
 
-// 推定の2つの呼び出し（①②）に共通の頼み方。モデルを決め、思考を切り、構造化出力で答えさせ、時間の上限をかける。提供元の失敗は catchAnthropicFailure が LLM の呼び出しの失敗に写す。応答の中身（モデルの答えのテキスト）は残さず、読めた形と使ったトークンだけを返す
 export const requestStructuredOutput = <TSchema extends z.ZodType>(
   client: Anthropic,
   call: {
     system: string;
     content: Anthropic.ContentBlockParam[];
     schema: TSchema;
-    // 提供元に渡す、アカウント ID を元に戻せない形に変えた値
     userId: string;
-    // この呼び出し1回の時間の上限（ミリ秒）。試み全体の上限は signal で渡る
     timeLimitMs: number;
   },
   signal: AbortSignal,
@@ -31,7 +28,6 @@ export const requestStructuredOutput = <TSchema extends z.ZodType>(
     catchAnthropicFailure(
       client.messages.create(
         {
-          // 仕様（#188）の指定。差し替えるときはここだけを直す
           model: "claude-sonnet-5",
           max_tokens: 8192,
           // 思考は明示して切る（Sonnet 5 は省くと適応的な思考が動く）

@@ -7,7 +7,6 @@ import { writeIdSchema } from "../../http/sync-routes/write-id-schema";
 import type { Meal } from "../domain/meal";
 import { timestampSchema } from "../../http/sync-routes/timestamp-schema";
 
-// 取りに行く変更の record の形。応答の SyncChange は種類によらず record を任意のオブジェクトで持つので、応答のスキーマからは指さない
 const mealRecordSchema = z
   .object({
     id: z.string(),
@@ -58,7 +57,6 @@ const deleteMealWriteSchema = z
   })
   .openapi("DeleteMealWrite");
 
-// 直すのは撮った時刻だけ。サーバーでは時刻を確かめない（#332 の「受け付ける値」）
 const updateMealWriteSchema = z
   .object({
     id: writeIdSchema,
@@ -68,7 +66,6 @@ const updateMealWriteSchema = z
   })
   .openapi("UpdateMealWrite");
 
-// 食事の書き込みのスキーマ。型を保つため as const で並べる
 const mealWriteSchemas = [
   createMealWriteSchema,
   deleteMealWriteSchema,

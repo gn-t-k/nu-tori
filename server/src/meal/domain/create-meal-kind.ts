@@ -23,7 +23,6 @@ import type { MealStore } from "./meal-store";
 import { planMealDeletion } from "./plan-meal-deletion";
 import { type MealWrite, mealWriteTypes } from "./meal-write";
 
-// receivedAt は要求を受け取った時刻。写真がそろった食事の推定の予定の時刻と、数える日に使う
 export const createMealKind = (
   stores: MealKindStores,
   receivedAt: Date,
@@ -45,10 +44,8 @@ export const createMealKind = (
   readCurrent: (recordId) => readStoredRecord(stores.meal, recordId),
 });
 
-// 食事の書き込みが、食事のほかに変える記録の種類
 type AddedRecordType = "meal_estimation_status" | "dish" | "ingredient" | "dish_estimation_status";
 
-// 食事の書き込みが読み書きする置き場
 type MealKindStores = {
   meal: MealStore;
   mealPhoto: MealPhotoStore;
@@ -73,7 +70,6 @@ const decideCreate = (
   if (store.hasDeletion(newMeal.id)) {
     return discarded(store, newMeal, { result: "ignored_tombstone" });
   }
-  // 写真はいまの食事のものなので、写真の削除の印を書かない
   if (store.find(newMeal.id) !== undefined) {
     return { result: "ignored_duplicate", writeKind: "create", recordId: newMeal.id };
   }
@@ -108,7 +104,6 @@ const decideCreate = (
       redeliveredChanges: [],
     });
   }
-  // 写真の宣言の一意の違反で要求ごと戻ると、送り直し続けるので、書く前に確かめる
   if (store.findUsedPhotoIds(photoIds).length > 0) {
     return discarded(store, newMeal, {
       result: "rejected",
@@ -132,7 +127,6 @@ const decideCreate = (
         mealCountOfDay: countMealsOnEatenDay(store, meal) + 1,
       },
     ],
-    // 推定の状態の変更は、食事ができたことに付いて addedChanges で足す。写真がそろって予定に入れたときに推定の書き込みの口が足す変更は、同じ記録なので帳簿が1つにまとめる
     commit: (_receiptId, addChange) => {
       store.insert(meal);
       stores.writeEstimationEvents(addChange, (writes) =>
@@ -142,7 +136,6 @@ const decideCreate = (
   };
 };
 
-// 食べた日の、いまある食事の数。消した食事は行が無いので数えない
 const countMealsOnEatenDay = (store: MealStore, meal: Meal): number => {
   const eatenDay = computeCalendarDay(meal.eatenAt, meal.eatenAtUtcOffsetSeconds);
   const dayLengthMs = 86_400_000;
@@ -159,7 +152,6 @@ const countMealsOnEatenDay = (store: MealStore, meal: Meal): number => {
     ).length;
 };
 
-// 食事を書かずに終わる。写真の削除の印は、先に届いた写真を消し残しにし、あとから届く写真を置かせないために、まだ宣言にも印にも無い ID にだけ書く
 const discarded = (
   store: MealStore,
   newMeal: NewMeal,
@@ -181,7 +173,6 @@ const discarded = (
   };
 };
 
-// 食事を消し、食事の削除の印を meal_deletions に残す。消し方は planMealDeletion
 const decideDelete = (
   stores: MealKindStores,
   mealId: RecordId,
@@ -192,7 +183,6 @@ const decideDelete = (
     return { result: "ignored_tombstone", writeKind: "delete", recordId: mealId };
   }
   const { addedChanges, usageEvents, commit } = planMealDeletion(stores, mealId, receivedAt);
-  // 食事がまだ届いていなくても印を残し、同じ要求やあとから届く作る書き込みで生き返らせない
   return {
     result: "applied",
     writeKind: "delete",
@@ -207,8 +197,6 @@ const decideDelete = (
   };
 };
 
-// 撮った時刻を直す。時刻を確かめない（#188 の作る書き込みと同じ）。時刻の修正はその食事の料理すべての版を上げるので、料理の変更も足す。
-// 修正の行の順は変更の並びの通し番号で決まるので、修正を書くときは必ず applied で返し、食事の変更を並びに載せる
 const decideUpdate = (
   stores: MealKindStores,
   mealId: RecordId,

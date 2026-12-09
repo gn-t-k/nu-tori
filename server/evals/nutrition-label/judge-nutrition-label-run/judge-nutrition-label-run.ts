@@ -9,8 +9,6 @@ import {
   type NutritionLabelCase,
 } from "../nutrition-label-case";
 
-// ① の1回分の答えを、本番の推定の試みと同じ検証と、栄養の合計の数え方（ドメインの正本）に通してから、正解と比べる。
-// 式を評価に写さないため、表示の材料の栄養も、記録する材料の形にしてから合計の数え方で出す
 export const judgeNutritionLabelRun = (
   answer: IdentifiedDishes,
   { target, expected }: NutritionLabelCase,
@@ -29,7 +27,6 @@ export const judgeNutritionLabelRun = (
       if (answer.dishes.length !== expectedDishes.length) {
         return failed(`料理が ${answer.dishes.length} 個（正解 ${expectedDishes.length} 個）`);
       }
-      // 順は問わないので、正解の料理ごとに、まだ当てていない答えの料理から通るものを探す
       const remaining = [...answer.dishes];
       for (const expectedDish of expectedDishes) {
         const found = remaining.findIndex(
@@ -37,7 +34,6 @@ export const judgeNutritionLabelRun = (
         );
         const [firstRemaining] = remaining;
         if (found === -1) {
-          // 落ちた理由は、残った答えの料理の先頭と比べたものを出す（料理の数は同じなので、残りは空でない）
           return firstRemaining === undefined
             ? failed("比べる料理が無い")
             : judgeDish(firstRemaining, expectedDish);
@@ -104,8 +100,6 @@ const judgeDish = (dish: AnswerDish, expectedDish: ExpectedDish): RunVerdict => 
   return passed;
 };
 
-// 丸めの差（量の掛け割り）を見込む。表示の一番小さい桁に合わせ、kcal・P・F・C は 1、食塩相当量は 0.1 まで。
-// 食塩相当量は 2〜6 g と小さく、1 まで許すと「2.4」を「1.4」と読むような読み違いが通るため
 const allowedDifferences: Readonly<Record<(typeof comparedNutrients)[number], number>> = {
   energy_kcal: 1,
   protein_g: 1,

@@ -5,8 +5,6 @@ import { generateRecordId } from "../../domain/record-id";
 import type { SentText } from "../../sent-text/domain/sent-text";
 import type { ReplyRequest } from "./reply-request";
 
-// 送った文章への返事の依頼を作る。
-// 数える日は、依頼を作った時刻の、ユーザーの最新のタイムゾーン（読めなければ文章を送ったときのもの）での日
 export const createReplyRequest = (
   sentText: Pick<SentText, "id" | "timeZone">,
   requestedAt: Date,

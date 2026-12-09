@@ -1,8 +1,5 @@
 import { z } from "zod";
 
-// promptfoo の結果（-o の JSON）から、場面ごとの回の合否・返事の本文・落ちた守ることと判定の理由を読む。
-// --repeat で何回か回した結果は、場面ごとに回の並びにまとめる。
-// 返事を作れなかった回は、落ちた回として提供元のエラーの1行目（スタックを除く）を理由にする（回し直すかは読む人が決める）
 export const readReplyResults = (
   results: unknown,
 ): {

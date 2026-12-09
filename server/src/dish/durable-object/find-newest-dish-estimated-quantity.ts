@@ -8,7 +8,6 @@ import { newestDishEstimationFirst } from "./newest-dish-estimation-first";
 const { dishEstimatedQuantities } = dishTables;
 const { estimations, estimationCompletions, estimationAbandonments } = estimationTables;
 
-// 量を持ついちばん新しい当てた推定の量と単位
 export const findNewestDishEstimatedQuantity = (
   db: DrizzleSqliteDODatabase,
   dishId: RecordId,
