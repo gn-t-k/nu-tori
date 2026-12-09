@@ -5,7 +5,6 @@ import Testing
 
 @Suite("送った文章の同期の形")
 struct SentTextSyncingTests {
-    /// 送り直す2つの書き込みは、サーバーの API に形が入るまで送らない（同期の働きから断られない）ので、種類の扱いを直に確かめる
     @Suite("受け付けなかった送り直す書き込みを扱うとき")
     struct Rejecting {
         @Suite("サーバーに文章があるとき")

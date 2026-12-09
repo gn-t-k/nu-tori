@@ -205,7 +205,6 @@ extension SyncEngineTests {
 }
 
 extension Notice {
-    /// 2026-09-22 7:15（東京）に出した、その日の体重の記録忘れの知らせ
     fileprivate static func fixture() throws -> Notice {
         Notice(
             id: try #require(UUID(uuidString: "00000000-0000-5000-8000-0000000000a1")),
@@ -218,7 +217,6 @@ extension Notice {
 }
 
 extension NewNotice {
-    /// `Notice.fixture()` を、作る書き込みで送るときの中身
     fileprivate static func fixture(id: UUID) throws -> NewNotice {
         NewNotice(
             id: id,
@@ -230,7 +228,6 @@ extension NewNotice {
 }
 
 extension SyncedNotice.Response {
-    /// `respond(to:)` で答えたときに、答える書き込みで送る中身
     fileprivate static func respondedNow() throws -> SyncedNotice.Response {
         SyncedNotice.Response(
             respondedAt: SyncEngine.fixtureNow,
@@ -239,7 +236,6 @@ extension SyncedNotice.Response {
 }
 
 extension SyncBoxMock where Cache == RecordCacheMock {
-    /// 知らせを出した形にする。出すかの判断は、記録忘れの見張りのテストで確かめる
     fileprivate func issue(_ notice: Notice) async throws {
         try await apply(
             NoticeSyncing().issuing(
@@ -247,7 +243,6 @@ extension SyncBoxMock where Cache == RecordCacheMock {
                 enqueuing: Pending(enqueuedAt: SyncEngine.fixtureNow, write: .create(notice))))
     }
 
-    /// 知らせに、今（東京）答えた形にする
     fileprivate func respond(to notice: Notice) async throws {
         let response = Notice.Response(
             respondedAt: SyncEngine.fixtureNow,

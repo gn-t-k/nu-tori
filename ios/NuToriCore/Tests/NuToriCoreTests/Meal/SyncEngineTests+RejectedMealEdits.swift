@@ -5,7 +5,6 @@ import NuToriTestSupport
 import Testing
 
 extension SyncEngineTests {
-    /// 推定できた食事（9月22日 12:10 に撮った）の親子丼 1 杯（ご飯 200 g・鶏もも肉 80 g）を直す書き込みを、サーバーが受け付けなかったとき
     @Suite("直す書き込みを受け付けなかった1行")
     struct RejectedMealEdits {
         typealias Writes = DishWrites
@@ -21,7 +20,6 @@ extension SyncEngineTests {
                     rejectionReasons: [0: reason]))
         }
 
-        /// 同期のあとのキャッシュの食事のカード。食事が消えていれば nil
         static func card(of store: SyncBoxMock<RecordCacheMock>) -> MealCard? {
             store.cache.meals[Writes.mealId].map { meal in
                 MealCard(

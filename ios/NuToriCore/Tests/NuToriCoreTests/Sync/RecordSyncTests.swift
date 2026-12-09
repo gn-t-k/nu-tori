@@ -4,7 +4,6 @@ import NuToriCore
 import NuToriTestSupport
 import Testing
 
-/// 偽の同期サーバーは見守る要求につながない（404 を返す）ので、見守る要求はつないですぐ閉じる
 @Suite("送り待ちを送って取りに行く段取り")
 struct RecordSyncTests {
     @Suite("文章を送ったあと")
@@ -108,7 +107,6 @@ struct RecordSyncTests {
     @Suite("同期が動いているあいだに、もう一度同期を呼んだとき")
     struct SyncWhileInFlight {
         let device: RecordSyncDevice
-        /// 取得が届いたところで止まっている、1つめの同期
         let first: Task<SyncResult?, any Error>
         let secondStarted: Tally
 
@@ -132,7 +130,6 @@ struct RecordSyncTests {
                 return try await recordSync.sync()
             }
             await secondStarted.reaches(1)
-            // 2つめが段取りに入ってから、取得を通す。段取りの中を1往復して、2つめを先に入らせる
             _ = await device.recordSync.hasNotice(id: UUID())
             device.server.releasePulls()
             let results = [try await first.value, try await second.value]
@@ -149,7 +146,6 @@ struct RecordSyncTests {
                 await recordSync.followEstimationAfterSending()
             }
             await secondStarted.reaches(1)
-            // 2つめが段取りに入ってから、取得を通す。段取りの中を1往復して、2つめを先に入らせる
             _ = await device.recordSync.hasNotice(id: UUID())
             device.server.releasePulls()
             _ = try await first.value
@@ -171,10 +167,8 @@ struct RecordSyncTests {
                 server: .passing(
                     .init(records: [], startedOn: RecordSyncDevice.startedOn), clock: clock),
                 goals: [try .maintaining()])
-            // 見張りは、同期で次の時刻を決める
             _ = try await device.recordSync.sync()
             device.recordSync.startWaitingForNoticeTime()
-            // 待つ側が来るまで待つ。時計は進めない
             await clock.advance(by: .zero)
             try #require(clock.sleeperCount == 1)
         }

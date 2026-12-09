@@ -3,7 +3,6 @@ import NuToriAPI
 import NuToriCore
 import Synchronization
 
-/// 目標の設定の流れが同期の段取りに頼むことの差し替え。頼まれた順に控える
 final class GoalSetupRecordsMock: GoalSetupRecords, Sendable {
     enum Call: Equatable {
         case sendWeightRecords
@@ -16,7 +15,6 @@ final class GoalSetupRecordsMock: GoalSetupRecords, Sendable {
         state.withLock { $0.calls }
     }
 
-    /// 体重記録を送り切れるか。テストの途中で電波が戻ったことにするときに替える
     var sendsWeightRecords: Bool {
         get { state.withLock { $0.sendsWeightRecords } }
         set { state.withLock { $0.sendsWeightRecords = newValue } }
@@ -26,7 +24,6 @@ final class GoalSetupRecordsMock: GoalSetupRecords, Sendable {
         GoalSetupRecordsMock(sendsWeightRecords: sendsWeightRecords, applyGoalDecisionError: nil)
     }
 
-    /// 応答の記録をキャッシュに当てるときに `applyGoalDecisionError` を投げる
     static func error(_ applyGoalDecisionError: any Error) -> GoalSetupRecordsMock {
         GoalSetupRecordsMock(
             sendsWeightRecords: true, applyGoalDecisionError: applyGoalDecisionError)
@@ -54,7 +51,6 @@ final class GoalSetupRecordsMock: GoalSetupRecords, Sendable {
         }
     }
 
-    /// キャッシュに保存できなかったことにする失敗
     struct CacheSaveFailure: Error {}
 
     func respondToGoalSetupNotice() async {

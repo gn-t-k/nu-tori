@@ -4,7 +4,6 @@ import NuToriCore
 import NuToriTestSupport
 import Testing
 
-// 保存の順そのものは SyncBoxSaveOrderTests で確かめ、ここはメモリの置き場の操作を確かめる
 @Suite("メモリの送り待ちの箱")
 struct SyncBoxMockTests {
     typealias Box = SyncBoxMock<RecordCacheMock>

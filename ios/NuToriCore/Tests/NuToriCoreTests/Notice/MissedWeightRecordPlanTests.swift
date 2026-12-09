@@ -2,15 +2,12 @@ import Foundation
 import NuToriCore
 import Testing
 
-/// 東京の 2026年9月。いつもの時刻が 7:15 なら、通知の時刻は 8:15
 @Suite("記録忘れの計画")
 struct MissedWeightRecordPlanTests {
-    /// 2026年9月のその日の、記録忘れの知らせと通知の ID
     static func id(_ day: Int) -> UUID {
         Notice.id(of: .missedWeightRecord(targetDay: CalendarDay(year: 2026, month: 9, day: day)))
     }
 
-    /// 2026年9月のその日の8:15に出した、記録忘れの知らせ
     static func notice(on day: Int, respondedAt: String?) throws -> Notice {
         let tokyo = try #require(TimeZone(identifier: "Asia/Tokyo"))
         return Notice(
@@ -29,7 +26,6 @@ struct MissedWeightRecordPlanTests {
         let plan: MissedWeightRecordPlan
 
         init() throws {
-            // 昨日の分も、記録も知らせも無い
             plan = MissedWeightRecordPlan(
                 weightRecords: [],
                 notices: [],
@@ -294,7 +290,6 @@ struct MissedWeightRecordPlanTests {
         let plan: MissedWeightRecordPlan
 
         init() throws {
-            // ホノルルでは 9/21 5:30
             plan = MissedWeightRecordPlan(
                 weightRecords: [
                     try .manual(60.0, at: "2026-09-22T00:10:00+09:00", in: "Asia/Tokyo")

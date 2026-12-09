@@ -1,6 +1,5 @@
 import Synchronization
 
-/// 起きた回数。決めた回数に届くまで待てる
 final class Tally: Sendable {
     var count: Int {
         state.withLock { $0.count }

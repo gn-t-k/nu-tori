@@ -95,8 +95,6 @@ struct SentSyncWritesTests {
     }
 }
 
-/// 書き込みの case の名前。種類の適合（`wire(of:)`・`sentWrite`）は自分の case を `if case` で取り出すので、足し忘れをコンパイルが止めない。
-/// `SyncWrite` に case を足すと下の switch がコンパイルを止め、ここに名前を足すと、送る書き込みにその case を足すまでテストが落ちる
 private enum SyncWriteCase: CaseIterable {
     case createWeightRecord
     case updateWeightRecord

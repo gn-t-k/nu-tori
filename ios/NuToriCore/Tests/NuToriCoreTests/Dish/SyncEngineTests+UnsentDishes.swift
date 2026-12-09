@@ -119,7 +119,6 @@ extension SyncEngineTests {
                 _ = try await engine.sync()
             }
 
-            // 料理ごとの推定の状態が届くまでは、前の状態のまま待っていない料理に見せない（#332 の「まだ送れていない」）
             @Test("名前を直した料理を、まだ送れていない料理のままにすること")
             func keepsRenamedDishUnsent() async throws {
                 #expect(try await engine.pendingAppearance().unsentDishIds == [DishWrites.dishId])

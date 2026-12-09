@@ -41,7 +41,6 @@ try renderPaceRules(
 )
 .write(to: output.appending(path: "PaceRules.swift"), atomically: true, encoding: .utf8)
 
-/// 下限は minimum（含む）か exclusiveMinimum（含まない）のどちらか。上限は maximum（含む）で、無ければ上限なし
 private struct Bounds: Decodable {
     let lowerBound: LowerBound
     let maximum: Double?
@@ -62,7 +61,6 @@ private struct Bounds: Decodable {
         case (nil, nil): lowerBound = .unbounded
         case (let minimum?, nil): lowerBound = .inclusive(minimum)
         case (nil, let exclusiveMinimum?): lowerBound = .exclusive(exclusiveMinimum)
-        // 両方を書くと、サーバーは両方を当て、端末は片方しか当てず、判定が食い違う
         case (.some, .some):
             throw DecodingError.dataCorruptedError(
                 forKey: .exclusiveMinimum, in: container,
@@ -189,7 +187,6 @@ private func renderPaceRules(_ rules: PaceRules) -> String {
     """
 }
 
-/// 名前（単位を含む snake_case）を、先頭を小文字にした camelCase の case 名にする（`vitamin_b12_ug` → `vitaminB12Ug`）
 private func caseName(of name: String) -> String {
     name.split(separator: "_").enumerated().map { index, word in
         index == 0 ? String(word) : word.prefix(1).uppercased() + word.dropFirst()

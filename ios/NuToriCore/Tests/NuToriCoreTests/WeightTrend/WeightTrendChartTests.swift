@@ -6,7 +6,6 @@ import Testing
 struct WeightTrendChartTests {
     static let today = CalendarDay(year: 2026, month: 9, day: 24)
 
-    /// 東京の朝7時の手の記録を、並べた日ごとに1つ作る
     static func morningRecords(_ days: [String]) throws -> [WeightRecord] {
         try days.map { try .manual(72.0, at: "\($0)T07:00:00+09:00", in: "Asia/Tokyo") }
     }
@@ -28,7 +27,6 @@ struct WeightTrendChartTests {
 
     @Suite("目標体重の線")
     struct TargetWeight {
-        /// 9月18日〜24日の7日、どれも 72.0 kg。縦軸は 71〜73 kg
         static func chart(goal: Goal?) throws -> WeightTrendChart {
             WeightTrendChartTests.chart(
                 weightRecords: try WeightTrendChartTests.morningRecords([
@@ -42,7 +40,6 @@ struct WeightTrendChartTests {
                 goal: goal)
         }
 
-        /// `Goal.losing()` の目標体重を替えたもの
         static func losing(to kilograms: Double) throws -> Goal {
             let losing = try Goal.losing()
             return Goal(
@@ -130,7 +127,6 @@ struct WeightTrendChartTests {
         let chart: WeightTrendChart
 
         init() throws {
-            // 傾向は 09-22 で終わり、09-24 の記録はまだサーバーに届いていない
             chart = WeightTrendChartTests.chart(
                 weightRecords: try WeightTrendChartTests.morningRecords([
                     "2026-09-16", "2026-09-17", "2026-09-18", "2026-09-19", "2026-09-20",
@@ -243,7 +239,6 @@ struct WeightTrendChartTests {
         let chart: WeightTrendChart
 
         init() throws {
-            // 08-20 は4週の外、09-15 は使い始める前
             chart = WeightTrendChartTests.chart(
                 weightRecords: try WeightTrendChartTests.morningRecords([
                     "2026-08-20", "2026-09-15", "2026-09-20", "2026-09-21", "2026-09-22",

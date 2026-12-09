@@ -6,8 +6,6 @@ import NuToriTestSupport
 import OpenAPIRuntime
 import Testing
 
-/// 初回の取得を終えてサインインし、利用状況を送るをオンにした端末の、アプリの流れ。
-/// 偽の同期サーバーにつなぎ、今は日本時間の 2026-09-22 07:00（記録忘れの通知の時刻より前）。時計はテストが進める
 @MainActor
 struct RootModelDevice {
     nonisolated static let tokyo = TimeZone(identifier: "Asia/Tokyo")!
@@ -18,12 +16,8 @@ struct RootModelDevice {
     let log: CallLog
     let reflector: RecordSyncReflector
     let model: RootModel
-    /// 目標の設定の流れを作った回数
     let madeGoalSetupFlows: Tally
 
-    /// - Parameters:
-    ///   - seed: 開く前にキャッシュに置く記録。目標は、知らせを出させないよう維持の目標を1つ置いてある
-    ///   - termsAgreementRequired: 開いたときに、規約への同意が要るとサーバーが答えるか
     init(
         scenario: FakeSyncServer.Scenario = .init(records: [], startedOn: "2026-09-22"),
         termsAgreementRequired: Bool = false,
@@ -141,7 +135,6 @@ struct RootModelDevice {
         )
     }
 
-    /// 同期の段取りが、書き込みを受け付けなかったと知らせる
     func reject(_ record: RejectedWrite.Record) async {
         await reflector.writesRejected([
             RejectedWrite(writeId: UUID(), reason: .outOfRange, record: record)
@@ -149,7 +142,6 @@ struct RootModelDevice {
     }
 }
 
-/// 規約への同意の要求には差し替えが、ほかの要求には偽の同期サーバーが答える
 private struct RootModelServer: ClientTransport {
     let sync: FakeSyncServerProbe
     let terms: ClientTransportMock

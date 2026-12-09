@@ -1,7 +1,6 @@
 import NuToriCore
 
 extension GoalRecords {
-    /// 渡さなかった記録は空のもの
     static func fixture(
         goals: [Goal] = [], dailyGuides: [DailyGuide] = [],
         expenditureEstimates: [ExpenditureEstimate] = [], weeklyReviews: [WeeklyReview] = [],

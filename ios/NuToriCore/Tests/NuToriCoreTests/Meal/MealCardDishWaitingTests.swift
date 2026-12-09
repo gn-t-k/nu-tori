@@ -8,7 +8,6 @@ struct MealCardDishWaitingTests {
     static let curryId = UUID(uuidString: "00000000-0000-4000-8000-0000000000d1")!
     static let soupId = UUID(uuidString: "00000000-0000-4000-8000-0000000000d2")!
 
-    /// カレー 1 皿（推定したまま。材料 1 つで 600 kcal・P 20 g・F 25 g・C 80 g）と、味噌汁 1 杯（材料 1 つで 40 kcal・P 3 g・F 1 g・C 5 g）の食事
     static func card(
         status: MealEstimationStatus? = .estimated,
         recordedOnThisDevice: Bool = true,
@@ -363,7 +362,6 @@ struct MealCardDishWaitingTests {
         }
     }
 
-    /// 推定を待っている食事には料理を足せないので、料理があるのは、写真の推定が作った料理が食事の推定の状態より先に届いた一瞬だけ
     @Suite("推定中の食事に、写真の推定が作った料理が食事の推定の状態より先に届いたとき")
     struct DishesArrivedBeforeStatus {
         let card: MealCard
@@ -457,7 +455,6 @@ struct MealCardDishWaitingTests {
 
     }
 
-    /// 料理が1つも無いあいだは、#188 のまま状態ごとの1行を置く
     @Suite("料理が1つも無い食事")
     struct WithoutDishes {
         static func cardWithoutDishes(_ status: MealEstimationStatus) throws -> MealCard {
@@ -587,7 +584,6 @@ struct MealCardDishWaitingTests {
 }
 
 extension MealNutrition {
-    /// 分かる料理と材料から出した合計。出せない・料理なしなら nil
     fileprivate var estimatedTotals: NutrientTotals? {
         switch self {
         case .estimated(let totals): totals

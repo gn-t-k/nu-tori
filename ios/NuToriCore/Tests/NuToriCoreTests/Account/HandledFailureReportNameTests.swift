@@ -9,14 +9,12 @@ struct HandledFailureReportNameTests {
         #expect(failure.reportName == Self.reportedName(of: failure))
     }
 
-    /// 期待する名前を書くときに、ほかの種類と同じ名前を書いても上のテストは通るので、別に確かめる
     @Test("種類ごとに名前が違うこと")
     func namesAreDistinct() {
         let names = HandledFailure.allCases.map(\.reportName)
         #expect(Set(names).count == names.count)
     }
 
-    /// Sentry の課題の題と過去の報告との突き合わせに使ってきた名前。変えると別の課題に割れる
     private static func reportedName(of failure: HandledFailure) -> String {
         switch failure {
         case .sync: "sync"
