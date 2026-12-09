@@ -82,7 +82,7 @@
 ## 置き場の約束
 
 - 端末の置き場（保存の順、送り待ちの箱の入口、種類の名前）は `ios/AGENTS.md` の「構成」、サーバーの帳簿（控えを書く順、冪等、取りに行く変更の 500 件の区切り）は `docs/agents/server-sync-ledger.md` にある
-- 送り待ちの中身は、置き場の版ごとの固めた写し（`PendingStoreSchemaV1`・`V2`）には触れず、種類の側の JSON（`PendingWriteContent`）で持つ
+- 送り待ちの中身は、置き場の版ごとの固めた写し（`PendingStoreSchemaV1`・`V2`）には触れず、種類の側の JSON（`PendingWriteBody` の `Stored`）で持つ
   - 中身のキーを消すときは、残った送り待ちの JSON にそのキーがあっても読み飛ばせる形にして、置き場の版を上げずに済ませる（Codable は知らないキーを読み飛ばす）
   - キーを足すときは、無くても読める形（省略できる値）にする
   - 残った送り待ちが読めることを、古い形の JSON を使うテストで確かめる（`PendingWriteEntryTests`）
