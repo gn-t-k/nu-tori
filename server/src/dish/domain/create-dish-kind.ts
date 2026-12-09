@@ -137,7 +137,6 @@ const decideDelete = (
   };
 };
 
-// 材料がすべて栄養成分表示の料理は名前だけを変える。推定し直すと、表示の値が ① の読み直しで推定の値に置き換わりうるため
 const decideUpdate = (
   stores: DishKindStores,
   { dishId, name, quantity }: Extract<DishWrite, { type: "update_dish" }>,
@@ -244,8 +243,7 @@ const scheduleReestimation = (
   );
 };
 
-// 端末と同じ数になるよう、前後の空白を除いたコードポイントで数える（docs/agents/shared-rules.md）
-// 対になっていないサロゲートは、保存すると別の字に置き換わって数が変わるので受け付けない
+// 端末と同じ数え方（docs/agents/shared-rules.md）。対になっていないサロゲートは保存で別の字に置き換わるので受け付けない
 const isAcceptableName = (name: string): boolean =>
   name.isWellFormed() &&
   [name.trim(), name].every((counted) =>

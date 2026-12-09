@@ -33,7 +33,7 @@ export const classifySentTexts = async (
 ): Promise<{
   usageEvents: UsageEvent[];
   classifications: ClassificationReport[];
-  // 本番のクレジットが尽きるとすべての文章が会話になるので、急増で気づく（#419 の「観測」）
+  // 提供元の応答のエラーは表とログに書かず Sentry に包まずに送るだけ（応答の本文に記録の中身が入りうる。ADR-0017）。クレジットが尽きると急増で気づく（#419 の「観測」）
   providerErrors: unknown[];
 }> => {
   const usageEvents: UsageEvent[] = [];

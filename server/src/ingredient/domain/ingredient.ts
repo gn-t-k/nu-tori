@@ -13,7 +13,6 @@ export type Ingredient = {
   edibleGramsPerUnit: number;
   positionInDish: number;
   nutrientSource: IngredientNutrientSource;
-  // 基準は、成分表と AI の推定が可食部 100 g、栄養成分表示が表示の単位
   nutrients: Readonly<Partial<Record<NutrientName, number>>>;
 };
 

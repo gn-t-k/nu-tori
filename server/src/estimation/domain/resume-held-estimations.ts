@@ -8,7 +8,6 @@ import { readSubscriptionStatus } from "../../subscription-status/domain/read-su
 import type { EstimationTarget } from "./estimation-target";
 import type { EstimationWrites } from "./estimation-writes";
 
-// 保留した推定を再開する（#647 の「推定と返事」の「再開」）
 export const resumeHeldEstimations = (
   stores: Pick<
     RecordKindStores,
