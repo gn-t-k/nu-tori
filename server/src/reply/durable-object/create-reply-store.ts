@@ -33,7 +33,7 @@ const sentTextColumns = {
   timeZone: sentTexts.sentTimeZone,
 };
 
-const toRequestedAt = (requestedAt: Date | null): Date => {
+const requireRequestedAt = (requestedAt: Date | null): Date => {
   if (requestedAt === null) {
     throw new Error("返事の依頼に、きっかけの時刻が無い");
   }
@@ -102,7 +102,7 @@ export const createReplyStore = (db: DrizzleSqliteDODatabase): ReplyStore => {
           requestId,
           countedOn,
           sentText,
-          requestedAt: toRequestedAt(requestedAt),
+          requestedAt: requireRequestedAt(requestedAt),
         })),
     countGenerationsCountedOn: (countedOn) =>
       db
@@ -138,7 +138,7 @@ export const createReplyStore = (db: DrizzleSqliteDODatabase): ReplyStore => {
         .map(({ generationId, sentText, requestedAt }) => ({
           generationId,
           sentText,
-          requestedAt: toRequestedAt(requestedAt),
+          requestedAt: requireRequestedAt(requestedAt),
           attempts: findAttempts(generationId),
         })),
     findContinuingGenerationId: (sentTextId) =>
