@@ -4,7 +4,6 @@ import { z } from "zod";
 import { AppStoreSignatureUnverifiedError } from "./app-store-signature-unverified-error";
 import { BasicConstraintsExtension, X509Certificate } from "./peculiar-x509";
 
-// App Store の署名つきの値（JWS）を、ヘッダの x5c の鎖が差し込んだ根までつながると確かめてから、schema で読む。
 // 確かめ方は Apple の app-store-server-library（オンラインの確かめをしない形）にそろえる。
 // 有効期限は値の signedDate の時点で見る。前に署名された取引を、署名した証明書が切れたあとに受けても読めるようにするため
 export const verifyAppStoreJws = <Output>(

@@ -4,7 +4,6 @@ import type { HttpRecordKind } from "../../http/sync-routes/http-record-kind";
 import { writeIdSchema } from "../../http/sync-routes/write-id-schema";
 import type { AccountSettings } from "../domain/account-settings";
 
-// 取りに行く変更の record の形。応答の SyncChange は種類によらず record を任意のオブジェクトで持つので、応答のスキーマからは指さない
 const accountSettingsRecordSchema = z
   .object({ id: z.string(), sendsUsageData: z.boolean() })
   .openapi({
@@ -25,7 +24,6 @@ const updateAccountSettingsWriteSchema = z
   })
   .openapi("UpdateAccountSettingsWrite");
 
-// アカウントの設定の書き込みのスキーマ。型を保つため as const で並べる
 const accountSettingsWriteSchemas = [updateAccountSettingsWriteSchema] as const;
 
 export const accountSettingsHttpKind: HttpRecordKind<

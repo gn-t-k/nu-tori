@@ -1,7 +1,7 @@
 import { signAppStoreJws } from "./sign-app-store-jws";
 import type { TestSigner } from "./sign-app-store-jws";
 
-// App Store が送る更新の情報（JWSRenewalInfoDecodedPayload）の形。読まない項目も、届く形をまねて載せる
+// App Store の JWSRenewalInfoDecodedPayload の形
 export type AppStoreRenewalInfoPayload = {
   originalTransactionId: string;
   autoRenewProductId: string;
