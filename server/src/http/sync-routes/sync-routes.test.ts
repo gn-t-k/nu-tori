@@ -489,7 +489,6 @@ describe("同期", () => {
       });
 
       test("残りを返し、続きが無いと添えること", () => {
-        // 最初の 500 件には最初のサインインが足したサブスクリプションの状態が入るので、残りの体重記録3件と、体重の傾向の1件
         expect({ count: second.changes.length, hasMore: second.hasMore }).toEqual({
           count: 4,
           hasMore: false,
@@ -526,7 +525,6 @@ describe("同期", () => {
   describe("使い始めた日がまだ決まっていないとき", () => {
     let pulled: PullResult;
     beforeEach(async () => {
-      // 最初のサインインを書く前と同じにする
       await runInDurableObject(getAccountDurableObject(env, accountId), (_, state) => {
         state.storage.sql.exec("DELETE FROM first_sign_ins");
       });
@@ -735,7 +733,6 @@ const insertRequestLog = (accountId: string, receivedAt: number, id: string) =>
 
 const hour = 60 * 60 * 1000;
 
-// 1つの要求が残した形で、書き込みの控えを count 件置く（ID は seeded-1 から）
 const insertWriteReceipts = async (
   accountId: string,
   seeded: { count: number; receivedAt: number },

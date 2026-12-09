@@ -7,8 +7,6 @@ import { readHaikuClassification } from "../../src/reply/durable-object/create-c
 import { describeLlmCallFailure } from "../describe-llm-call-failure";
 import { missingEvalApiKeyMessage, readEvalApiKey } from "../read-eval-api-key";
 
-// promptfoo の custom provider。Claude Haiku 5.5 を Anthropic の API で呼ぶ。要求の形と応答の読み方はサーバーと同じものを import する。
-// 鍵の置き場は read-eval-api-key.ts
 export default class HaikuProvider implements ApiProvider {
   id = (): string => "claude-haiku-5-5";
 

@@ -11,7 +11,6 @@ import {
 } from "./goal-setup-situation-schema";
 import { weightChangeDirectionSchema } from "./weight-change-direction-schema";
 
-// 目標を決める要求。摂取エネルギーと身体データは、初めての目標のときに、目標案の要求と同じものを添える
 export const goalDecisionRequestSchema = goalSetupSituationSchema.extend({
   requestId: recordIdSchema.meta({
     description:

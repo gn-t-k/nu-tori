@@ -35,7 +35,6 @@ describe("推定の回数の上限", () => {
     mockAppleKeysEndpointOk();
     mockExchangeAppleAuthorizationCodeOk();
     ({ accountId, sessionToken } = await signInTestAccount(generateRecordId()));
-    // 張ったアラームがひとりでに動かないよう、時計を先に進めておく
     clock = useFakeClock(Date.now() + 86_400_000);
     pullChangesAfter = async (afterSequence) =>
       (await (await pullSyncChanges(sessionToken, { afterSequence })).json<PullResult>()).changes;
@@ -137,7 +136,6 @@ describe("推定の回数の上限", () => {
         sequenceBeforeStart = (await (await pullSyncChanges(sessionToken)).json<PullResult>())
           .nextAfterSequence;
         advanceToNextDay();
-        // 止まったアラームは終わらないので待たない
         void runDurableObjectAlarm(getAccountDurableObject(env, accountId));
         await waitForEstimationAttempts(accountId, 1);
       });
@@ -194,7 +192,6 @@ describe("推定の回数の上限", () => {
   });
 });
 
-// テストの同期の要求のタイムゾーンはアジア/東京なので、日の区切りは東京の 0:00
 const nextDayOf = (day: string) =>
   new Date(Date.parse(`${day}T00:00:00Z`) + 86_400_000).toISOString().slice(0, 10);
 

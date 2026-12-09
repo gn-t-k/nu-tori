@@ -4,8 +4,6 @@ import { authenticationTables } from "./authentication-tables";
 
 const { account } = authenticationTables;
 
-// アカウントの Apple の sub（Better Auth の account の accountId）。
-// 確かめのジョブのサインインの口で作ったアカウントは Apple を通さないので無い
 export const findAppleSub = async (
   d1: D1Database,
   accountId: string,

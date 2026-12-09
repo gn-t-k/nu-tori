@@ -1,6 +1,5 @@
 import { index, integer, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
 import type { RecordId } from "../domain/record-id";
-// record_type の列挙は、種類の名前の一覧から引く。列は TEXT で、SQL に値の並びを書いていないので、種類を足しても移行は要らない
 import { recordTypes } from "../domain/record-types";
 
 const syncRequestLogs = sqliteTable(
@@ -107,7 +106,6 @@ const syncWriteRecordChanges = sqliteTable(
   (table) => [uniqueIndex("sync_write_record_changes_receipt").on(table.syncWriteReceiptId)],
 );
 
-// 帳簿の表（要求の控え、書き込みの控え、変更の並び）。宣言は durable-object-migrations/ の SQL に合わせる
 export const syncLedgerTables = {
   syncRequestLogs,
   syncPushLogs,

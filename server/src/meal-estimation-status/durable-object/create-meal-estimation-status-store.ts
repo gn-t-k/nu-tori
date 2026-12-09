@@ -20,7 +20,6 @@ const { estimationCreatedMeals } = sentTextTables;
 export const createMealEstimationStatusStore = (
   db: DrizzleSqliteDODatabase,
 ): MealEstimationStatusStore => ({
-  // 食事の予定には取り消しの行が無いが、料理の予定と同じ出来事の形で読む。
   // 推定が作った2つめ以降の文章の食事は、予定のつなぎを持たず、作った推定の予定から出す（#419 の設計判断 26）
   findSchedulesOfMeal: (mealId) =>
     [

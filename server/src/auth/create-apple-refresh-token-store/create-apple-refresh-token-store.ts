@@ -5,7 +5,6 @@ import { parseVersionedKeys } from "../parse-versioned-keys";
 
 const { appleRefreshTokens } = appleRefreshTokenTables;
 
-// 鍵は APPLE_REFRESH_TOKEN_KEYS に「版:base64 の鍵」をカンマで並べて置き、いちばん大きい版で暗号化する
 export const createAppleRefreshTokenStore = (d1: D1Database, encryptionKeys: string) => {
   const db = drizzle(d1);
   const keys = parseEncryptionKeys(encryptionKeys);
@@ -53,7 +52,6 @@ const parseEncryptionKeys = (encryptionKeys: string) => {
   };
 };
 
-// 暗号文をアカウント ID に結びつけ、ほかの行に移しても復号できないようにする
 const encrypt = async (key: CryptoKey, accountId: string, plaintext: string): Promise<string> => {
   const iv = crypto.getRandomValues(new Uint8Array(ivLength));
   const encrypted = await crypto.subtle.encrypt(

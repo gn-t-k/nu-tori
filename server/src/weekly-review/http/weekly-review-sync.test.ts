@@ -16,8 +16,6 @@ import { signInTestAccount } from "../../http/testing";
 type Factory = ReturnType<typeof durableObjectFactory>;
 type Change = Parameters<RecordChangeWrites["addChange"]>[0];
 
-// 週の見直しはサーバーだけが書く。記録の形を確かめるので、表に行を置き、記録の変化を書く入口で変更を足す。
-// 取りに行く要求は、今日までのまだ見直していない週も見送るので、置いた記録の変更だけを比べる
 describe("週の見直しの同期", () => {
   let seed: (rows: (factory: Factory) => Promise<Change[]>) => Promise<void>;
   let pullChanges: () => Promise<Omit<PullResult["changes"][number], "sequence">[]>;
@@ -109,7 +107,6 @@ describe("週の見直しの同期", () => {
           weeklyReviewId: reviewId,
           deviationDirection: "negative",
         });
-        // 見送った週に期限後の維持へ移ると、前の推定を指す1日の目安が書かれる。これは見直した1日の目安ではない
         await factory.dailyGuides.create({ expenditureEstimateId: estimateId });
         await factory.dailyGuides.create({
           id: reviewedGuideId,

@@ -1,10 +1,8 @@
 import { getTableConfig, type SQLiteTable } from "drizzle-orm/sqlite-core";
 
-// `SELECT name, type, "notnull", pk FROM pragma_table_info(...)` の1行
+// SQLite の pragma_table_info の1行
 export type ActualColumn = { name: string; type: string; notnull: number; pk: number };
 
-// 移行を当てた DB の実際の列と、Drizzle の表の宣言を比べ、ずれの説明を返す（ずれが無ければ空）。
-// Durable Object と D1 の両方の宣言と移行のずれのテストが使う（ADR-0021）
 export const findTableDeclarationMismatches = (
   table: SQLiteTable,
   actualColumns: readonly ActualColumn[],

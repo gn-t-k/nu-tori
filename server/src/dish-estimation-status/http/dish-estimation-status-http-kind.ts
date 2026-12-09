@@ -2,7 +2,6 @@ import { z } from "@hono/zod-openapi";
 import type { HttpRecordKind } from "../../http/sync-routes/http-record-kind";
 import type { DishEstimationStatus } from "../domain/dish-estimation-status";
 
-// 取りに行く変更の record の形。応答の SyncChange は種類によらず record を任意のオブジェクトで持つので、応答のスキーマからは指さない
 const dishEstimationStatusRecordSchema = z
   .object({
     dishId: z.string(),
@@ -22,7 +21,6 @@ export const dishEstimationStatusHttpKind: HttpRecordKind<
   never,
   typeof dishEstimationStatusRecordSchema
 > = {
-  // サーバーだけが書く種類なので、端末からの書き込みは届かない
   writes: undefined,
   recordSchema: dishEstimationStatusRecordSchema,
   toRecord: (value, dishId) => ({ dishId, status: value }),

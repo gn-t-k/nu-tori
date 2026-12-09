@@ -1,4 +1,3 @@
-// 備考の「別名： あ、い」の行を別名の並びにする
 export const readAliases = (remarks: unknown): string[] => {
   if (typeof remarks !== "string") {
     return [];

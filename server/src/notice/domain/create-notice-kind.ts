@@ -15,7 +15,6 @@ import {
 import type { NoticeStore } from "./notice-store";
 import { type NoticeWrite, noticeWriteTypes } from "./notice-write";
 
-// 知らせの種類。端末が作り、答える。直す・消す書き込みと削除の印は無い
 export const createNoticeKind = (
   store: NoticeStore,
 ): RecordKind<"notice", NoticeWrite, Notice> => ({
@@ -53,7 +52,6 @@ const decideCreate = (
   if (subject === undefined) {
     return rejectWrite("create", notice.id, "invalid_target_on");
   }
-  // 2台目の作る書き込みで、1台目で答えた知らせを答えていない形に戻さない
   if (store.find(notice.id) !== undefined) {
     return { result: "ignored_duplicate", writeKind: "create", recordId: notice.id };
   }
@@ -74,8 +72,6 @@ const decideCreate = (
   };
 };
 
-// 種類ごとに持つもの。対象の日付が種類に合わなければ undefined
-// （記録忘れの知らせは暦にある日付を持ち、目標を立てる知らせは持たない）
 const toSubject = (
   noticeType: NoticeType,
   targetOn: string | undefined,
@@ -103,7 +99,6 @@ const decideRespond = (
   if (notice === undefined) {
     return rejectWrite("respond", noticeId, "record_not_found");
   }
-  // 2台の両方で答えたとき、先に受け取ったほうを残す
   if (notice.response !== undefined) {
     return { result: "ignored_duplicate", writeKind: "respond", recordId: noticeId };
   }

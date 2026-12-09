@@ -3,7 +3,6 @@ import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, test } from "vitest";
 import { createAuthenticationOptions } from "./index";
 
-// Better Auth の版を上げて中核の表が変わったら、ここで落ちる（docs/agents/dependencies.md「npm の依存ごとの注意」）
 describe("Better Auth の設定", () => {
   describe("移行を当てた D1 があるとき", () => {
     let migrations: Awaited<ReturnType<typeof getMigrations>>;

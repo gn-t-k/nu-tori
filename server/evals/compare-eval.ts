@@ -10,12 +10,7 @@ import { parseEvalArguments } from "./parse-eval-arguments";
 import { runPromptfoo } from "./run-promptfoo";
 import { serverDirectory } from "./server-directory";
 
-// 同じ評価を、もとの版（ref。main など）と今の作業ツリーで回し、場面ごとの通った回を並べて出す（#565）。
-// 回し方（手で）: server/ で `pnpm run evals:compare reply main --repeat 3`。鍵は run-eval.ts と同じ。結果の JSON は .scratch/compare/ に書く。
-// もとの版は一時のフォルダの worktree に取り出し、評価（evals/）を今の作業ツリーのもので置き換える。
-// もとの版に評価のスクリプトが無くても、同じ場面と合否の決まりで比べられるように。
 // worktree を作業ツリーの中に置かないのは、写した evals/ のテストを Vitest が拾わないようにするため。
-// 依存（node_modules）も今の作業ツリーのものをつなぐ。評価が import する src/ の関数の形がもとの版と違うと動かない
 // トップレベルで呼ぶので、使うより前に置く
 const usage = "tsx evals/compare-eval.ts <classify|reply> <ref> [--repeat N]";
 
@@ -33,7 +28,6 @@ await exitIfEvalKeyFails();
 const baseSha = git(["rev-parse", "--verify", `${ref}^{commit}`]);
 const resultsDirectory = path.join(serverDirectory, ".scratch", "compare");
 await mkdir(resultsDirectory, { recursive: true });
-// 前に止まって消えた worktree の記録を片づけてから取り出す
 git(["worktree", "prune"]);
 const worktree = path.join(await mkdtemp(path.join(tmpdir(), "nu-tori-evals-")), "repository");
 git(["worktree", "add", "--detach", worktree, baseSha]);

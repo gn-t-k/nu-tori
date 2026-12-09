@@ -1,4 +1,3 @@
-// 大変さのひとことに出す、1日の目安と推定消費カロリーの差。少ないときは負。1日の目安と同じ 50 kcal 単位にする
 export const computeDailyGuideDifferenceKcal = ({
   expenditureKcal,
   dailyGuideEnergyKcal,

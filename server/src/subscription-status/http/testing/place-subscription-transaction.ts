@@ -5,7 +5,6 @@ import { durableObjectTables } from "../../../durable-object/durable-object-tabl
 import { getAccountDurableObject } from "../../../durable-object/get-account-durable-object";
 import { durableObjectFactory } from "../../../durable-object/testing/durable-object-factory";
 
-// 取り消されていない月額の取引を1つ置き、サブスクリプションの終わりを expiresAt にする。状態の記録の変更は足さない
 export const placeSubscriptionTransaction = (
   accountId: string,
   { expiresAt }: { expiresAt: Date },

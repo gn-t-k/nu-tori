@@ -30,7 +30,6 @@ describe("送り直す", () => {
     mockAppleKeysEndpointOk();
     mockExchangeAppleAuthorizationCodeOk();
     ({ accountId, sessionToken } = await signInTestAccount(generateRecordId()));
-    // 張ったアラームがひとりでに動かないよう、時計を先に進めておく。時刻は UTC の 03:00（東京の 12:00）にする
     const tomorrow = new Date(Date.now() + 86_400_000);
     clock = useFakeClock(
       Date.UTC(tomorrow.getUTCFullYear(), tomorrow.getUTCMonth(), tomorrow.getUTCDate() + 1, 3),
@@ -233,7 +232,6 @@ describe("送り直す", () => {
           result: "rejected",
           rejectionReason: "reply_not_failed",
           currentKind: "sent_text",
-          // 控えの kind で、送り直す書き込みと見分けられる
           receipts: [{ kind: "resend", result: "rejected" }],
         });
       });
@@ -258,7 +256,6 @@ describe("送り直す", () => {
           result: "rejected",
           rejectionReason: "reply_not_failed",
           currentKind: "sent_text",
-          // 控えの kind で、送り直す書き込みと見分けられる
           receipts: [{ kind: "resend", result: "rejected" }],
         });
       });

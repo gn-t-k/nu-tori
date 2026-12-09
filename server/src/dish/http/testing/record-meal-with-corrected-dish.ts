@@ -12,9 +12,6 @@ import { updateMealWrite } from "../../../meal/http/testing/update-meal-write";
 import { correctDishByWrites } from "./correct-dish-by-writes";
 import { reestimateRenamedDish } from "./reestimate-renamed-dish";
 
-// 写真1枚の食事を推定し、時刻を2回直し、1つめの料理の名前と量と材料を直して、推定し直しで材料を置き換える。2つめの料理は直さない。
-// 「消したら中身が残らない」の前提に使う。
-// 推定の提供元の差し替えと時計は、呼ぶ側が先に用意する
 export const recordMealWithCorrectedDish = async (accountId: string, sessionToken: string) => {
   const mealId = await recordPhotographedMeal(sessionToken);
   await runEstimationAlarm(accountId);
@@ -45,7 +42,6 @@ export const recordMealWithCorrectedDish = async (accountId: string, sessionToke
     mealId,
     dishId,
     untouchedDishId,
-    // 直した料理の、前の推定の材料と、置き換えた材料
     ingredientIds: [...previousIngredientIds, ...replacingIngredientIds],
     untouchedIngredientIds: ingredientIdsOf(untouchedDishId),
   };

@@ -1,5 +1,3 @@
-// 秘密の値に「版:base64 の鍵」をカンマで並べて置いた鍵を、版から鍵の中身への表にする。
-// 鍵を替えるときは末尾に新しい版を足し、いちばん大きい版を今の版にする
 export const parseVersionedKeys = (
   secretName: string,
   keys: string,

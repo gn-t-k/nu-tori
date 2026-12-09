@@ -14,9 +14,6 @@ import { createScenario, scenarioNames } from "../create-scenario";
 import { generateRecordId } from "../../src/domain/record-id";
 import { syncWriteSchema } from "../../src/http/sync-routes/sync-write-schema";
 
-// 手元で確かめる道具（.agents/skills/verify-server の device.sh）が、端末の代わりに要求を送る CLI。
-// scenario は、時の経過で起きる知らせを待たずにアプリで見るための場面のアカウントを作る（.agents/skills/verify-ios の「時の経過で起きる知らせを確かめる」）。
-// 回のフォルダ（start.sh が作る）の run.env から Worker の URL と秘密の値と端末の ID を読み、セッションを sessions/<名前>.json に残し、送った要求と応答を evidence/requests.log に足す
 const usage = `使い方:
   drive-device.ts uuid
   drive-device.ts sign-in <回のフォルダ> <名前> [--as-of <ISO 8601>]
@@ -56,8 +53,6 @@ const runSignIn = async (args: string[]): Promise<number> => {
   return 0;
 };
 
-// 時の経過で起きる知らせの場面のアカウントを作り、セッションを sessions/<名前>.json に残す。
-// アプリに渡す起動の値（ios/NuTori/UITesting/UITestLaunch.swift の LocalServer）を、KEY=値 の行で出す
 const runScenario = async (args: string[]): Promise<number> => {
   const [runDir, name, scenario] = requirePositionals(
     parseArgs({ args, allowPositionals: true }).positionals,
@@ -77,7 +72,6 @@ const runScenario = async (args: string[]): Promise<number> => {
   return 0;
 };
 
-// 送る前に、書き込みを受け口と同じスキーマで確かめる。書き込みの id は省けば足す。受け付けられない書き込みがあれば、device-client が投げて 1 で終わる
 const runPush = async (args: string[]): Promise<number> => {
   const [runDir, name, json] = requirePositionals(
     parseArgs({ args, allowPositionals: true }).positionals,
@@ -119,7 +113,6 @@ const runPull = async (args: string[]): Promise<number> => {
   return 0;
 };
 
-// 1回呼び、本文を標準出力（--out ならそのファイル）に、状態コードを標準エラーに出す。--timeout で切ったときも、それまでに届いた分を出して残す（見守る要求のため）
 const runCall = async (args: string[]): Promise<number> => {
   const { values, positionals } = parseArgs({
     args,
@@ -141,7 +134,6 @@ const runCall = async (args: string[]): Promise<number> => {
   const content = await readContent(values);
   const timeout = parseOption("--timeout", z.coerce.number().positive(), values.timeout);
   const asOf = parseOption("--as-of", isoDateTimeSchema, values["as-of"]);
-  // 送る口では残さず、ここで残す。見守る要求は --timeout で切るまで本文が終わらず、送る口で読み切って残すと、切ったときに何も残らないため
   const run = await openRun(runDir, { logResponses: false });
   const signal = timeout === undefined ? undefined : AbortSignal.timeout(timeout * 1000);
   const response = await (
@@ -170,7 +162,6 @@ const runCall = async (args: string[]): Promise<number> => {
   return !timedOut && response.ok ? 0 : 1;
 };
 
-// 本文の指定は、なし・--json・--body-file と --content-type の対のどれか1つにする
 const readContent = async (values: {
   json?: string | undefined;
   "body-file"?: string | undefined;
@@ -191,7 +182,6 @@ const readContent = async (values: {
   });
 };
 
-// 本文を読み切る。中断されたら、それまでに届いた分を返す
 const readBody = async (response: Response): Promise<{ bytes: Uint8Array; timedOut: boolean }> => {
   const chunks: Uint8Array[] = [];
   const reader = response.body?.getReader();
@@ -214,7 +204,6 @@ const readBody = async (response: Response): Promise<{ bytes: Uint8Array; timedO
   }
 };
 
-// run.env を読み、端末のクライアントを組む。logResponses なら、送った要求と応答をすべて証拠に足す
 const openRun = async (runDir: string, { logResponses } = { logResponses: true }) => {
   const env = runEnvSchema.parse(
     Object.fromEntries(
@@ -230,7 +219,6 @@ const openRun = async (runDir: string, { logResponses } = { logResponses: true }
   );
   const log = async (line: string, response: Response, bytes: Uint8Array) => {
     const contentType = response.headers.get("content-type") ?? "";
-    // 写真のような本文は、中身でなく大きさだけを残す
     const shown =
       /json|text|event-stream/.test(contentType) || contentType === ""
         ? Buffer.from(bytes).toString("utf8").slice(0, 4000)
@@ -281,7 +269,6 @@ const sessionPath = (runDir: string, name: string) => join(runDir, "sessions", `
 
 const isoDateTimeSchema = z.iso.datetime({ offset: true });
 
-// オプションの値を確かめて読む。渡されていなければ undefined
 const parseOption = <T extends z.ZodType>(
   name: string,
   schema: T,
@@ -297,7 +284,6 @@ const parseOption = <T extends z.ZodType>(
   return parsed.data;
 };
 
-// 位置の引数を読む。1つ目（回のフォルダ）は絶対パスにする
 const requirePositionals = <T extends z.ZodTuple>(positionals: string[], shape: T): z.infer<T> => {
   const parsed = shape.safeParse(
     positionals.map((value, index) => (index === 0 ? resolve(value) : value)),
@@ -308,7 +294,6 @@ const requirePositionals = <T extends z.ZodTuple>(positionals: string[], shape: 
   return parsed.data;
 };
 
-// 引数が読めないとき。使い方を添えて 2 で終わる
 class UsageError extends ErrorFactory({
   name: "UsageError",
   message: ({ reason }) => reason,

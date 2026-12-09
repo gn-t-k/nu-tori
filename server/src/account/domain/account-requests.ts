@@ -36,11 +36,7 @@ import { reviewUnreviewedWeeks } from "../../weekly-review/domain/review-unrevie
 import type { AccountResponse, LoggedAccountResponse } from "./account-response";
 import type { AccountStores } from "./account-stores";
 
-// アカウントの Durable Object の受け口とアラームの、要求ごとの処理。
-// どれも、結果と、起きた利用状況の出来事を一緒に返す（送るかどうかは Durable Object が送る前に決める）。
-// アラームは、要求のあとに Durable Object がいつも仕事の並びから張り直すので、要求ごとには選ばない
 export const accountRequests = {
-  // サインインのたびに呼ぶ。サインインの画面で見せた規約の版への同意も、ここで残す
   recordFirstSignIn: (
     stores: Pick<AccountStores, "firstSignIn" | "writeRecordChanges" | "termsAgreement">,
     signIn: Parameters<typeof recordFirstSignIn>[2] & { agreedTermsVersion: string | undefined },
@@ -50,8 +46,6 @@ export const accountRequests = {
     return { ...respond(undefined), usageEvents };
   },
 
-  // 書き込みの数の上限に届いていたら、何も当てずに断る。
-  // 送り待ちを送り切った印のある要求だけ、送った記録を当ててから、目標の経過とまだ見直していない週を見る
   pushSyncWrites: (
     stores: Pick<AccountStores, "ledger" | "records" | "writeRecordChanges">,
     request: { clientState: SyncClientState; writes: SyncWrite[]; isFinalBatch: boolean },
@@ -86,7 +80,6 @@ export const accountRequests = {
     } satisfies LoggedAccountResponse<unknown>;
   },
 
-  // 見直しで変えた記録を同じ応答で届けるため、取りに行く前に見る
   pullSyncChanges: (
     stores: Pick<AccountStores, "ledger" | "records" | "writeRecordChanges">,
     request: { clientState: SyncClientState; afterSequence: number },
@@ -108,7 +101,6 @@ export const accountRequests = {
     } satisfies LoggedAccountResponse<unknown>;
   },
 
-  // 受け取れなかったら、失敗した段を出来事に載せる。数の上限で断ったときは載せない
   receiveMealPhoto: async (
     stores: Pick<AccountStores, "writeRecordChanges" | "records" | "mealPhotoArchive">,
     request: { photoId: RecordId; photo: ArrayBuffer },
@@ -139,7 +131,6 @@ export const accountRequests = {
   ): Promise<AccountResponse<ArrayBuffer | undefined>> =>
     respond(await readKeptMealPhoto(stores.records.mealPhoto, stores.mealPhotoArchive, photoId)),
 
-  // 確かめのジョブだけが呼ぶ。記録は変えない
   findLastEstimationAttemptConclusionOfMeal: (
     stores: Pick<AccountStores, "records">,
     mealId: RecordId,
@@ -151,8 +142,6 @@ export const accountRequests = {
   ): AccountResponse<ReadableStream<Uint8Array> | undefined> =>
     respond(stores.openReplyStream(sentTextId)),
 
-  // 目標の設定の、その場で答える要求。どれも、まだ見直していない週を先に見て、その新しい状態から答える。
-  // 下の3つは、見直しのほかは記録を書かない
   previewGoalSetup: (
     stores: Pick<AccountStores, "records" | "writeRecordChanges">,
     request: Parameters<typeof previewGoalSetup>[1],
@@ -171,7 +160,6 @@ export const accountRequests = {
     now: Date,
   ) => answerGoalSetup(stores, request, now, assessCustomTargetWeight),
 
-  // 月曜に立て直すと、その月曜の見直しは前の目標に当たり、新しい目標はそのあとに決める
   decideGoal: (
     stores: Pick<AccountStores, "writeRecordChanges" | "records">,
     request: Parameters<typeof decideGoal>[2],
@@ -192,7 +180,6 @@ export const accountRequests = {
     } satisfies LoggedAccountResponse<unknown>;
   },
 
-  // 規約への同意は同期の外の要求で、同期の記録は変えない
   findTermsAgreementRequirement: (stores: Pick<AccountStores, "termsAgreement">) =>
     respond(findTermsAgreementRequirement(stores.termsAgreement)),
 
@@ -202,7 +189,6 @@ export const accountRequests = {
     now: Date,
   ) => respond(agreeToTerms(stores.termsAgreement, request, now)),
 
-  // 端末からの取引の知らせ
   reportSubscriptionTransaction: (
     stores: Pick<AccountStores, "writeRecordChanges" | "records" | "subscriptionTransaction">,
     report: SubscriptionTransactionReport,
@@ -217,7 +203,6 @@ export const accountRequests = {
     return { result: records, usageEvents };
   },
 
-  // App Store のサーバー通知。案内は受け口が D1 で決めてから呼ぶ
   receiveAppStoreServerNotification: (
     stores: Pick<AccountStores, "writeRecordChanges" | "records" | "subscriptionTransaction">,
     notification: AppStoreServerNotificationReceipt,
@@ -232,15 +217,11 @@ export const accountRequests = {
     return { result, usageEvents };
   },
 
-  deleteRecords: async (
-    stores: Pick<AccountStores, "eraseRecords">,
-  ): Promise<AccountResponse<void>> => {
+  deleteRecords: async (stores: Pick<AccountStores, "eraseRecords">): Promise<void> => {
     await stores.eraseRecords();
-    return respond(undefined);
   },
 
-  // アラーム1回分。result は、Durable Object が張り、Sentry とログに出し、投げるもの。
-  // 張る時刻は、Cloudflare のアラームのやり直しに任せた仕事の時刻を除くので、要求のあとの張り直しと違い、ここで出す
+  // Cloudflare は失敗したアラームをやり直すので、やり直しに任せた仕事を除いた次の時刻をアラームの中で張る
   runAlarm: async (
     stores: Pick<
       AccountStores,
@@ -268,7 +249,6 @@ export const accountRequests = {
   },
 };
 
-// 記録を当てたあと、応える前に、達成と期限の日の結果を判定し、まだ見直していない週を古い順に見直す
 const catchUpGoalProgress = (
   stores: Pick<AccountStores, "records" | "writeRecordChanges">,
   situation: { timeZone: string; now: Date },
@@ -281,7 +261,6 @@ const catchUpGoalProgress = (
   };
 };
 
-// 目標の設定の、見直しのほかは記録を書かずに答える要求。まだ見直していない週を先に見て、その新しい状態から答える
 const answerGoalSetup = <Request extends { timeZone: string }, Result>(
   stores: Pick<AccountStores, "records" | "writeRecordChanges">,
   request: Request,
@@ -296,7 +275,6 @@ const answerGoalSetup = <Request extends { timeZone: string }, Result>(
   };
 };
 
-// 送るものが無い答え
 const respond = <Result>(result: Result): AccountResponse<Result> => ({ result, usageEvents: [] });
 
 const armNextAlarm = async (
