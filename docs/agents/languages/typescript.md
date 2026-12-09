@@ -40,7 +40,7 @@ type CreateState = "empty" | "duplicate" | "creatable";
 - 呼び出し側が失敗の種類によって振る舞いを変えるもの（受け口で状態コードを変える、など）は、`@praha/byethrow` の Result で返す。基盤の障害と設定の誤りは throw し、受け止めずに Sentry に任せる
 - byethrow の使い方は skill の `byethrow` で docs を引く
 - Result は `R.pipe` の中で byethrow の道具（`andThen`・`map`・`mapError`・`orElse`・`andThrough`・`do`／`bind`・`sequence`／`collect` など）でつなぐ。値と失敗を取り出すのは、受け口で応答に直すところだけにする
-- 独自のエラーのクラスを作るのは、呼び出し側かテストが見分けるときだけにし、見分けないものは `new Error(...)` にする
+- エラーのクラスは `@praha/error-factory` の `ErrorFactory` で作る。独自のクラスを作るのは、呼び出し側かテストが見分けるときだけにし、見分けないものは `new Error(...)` にする
 - その関数だけが返す・投げるエラーは、関数と同じファイルの下に置き、関数と一緒に export する。「1つのファイルから1つ」を置き換える。2つ以上の関数が返すようになったら、`{エラー名のケバブケース}.ts` に切り出す
 - 関数の失敗のユニオンには名前を付けず、戻り値の型に直に書く。呼び出し側で型が要るときは `R.InferFailure<typeof 関数>` で取り出す
 
