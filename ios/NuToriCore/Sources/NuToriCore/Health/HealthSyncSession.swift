@@ -33,9 +33,12 @@ public final class HealthSyncSession {
         await startDeliveryIfNeeded()
     }
 
+    // 求めるのに失敗して許可をまだ聞いていなければ読まない（読むとヘルスケアが許可の未決定の失敗を返す）
     public func prepareForFirstWeightEntry() async {
         try? await engine.requestAuthorizationOnFirstWeightEntry()
-        await importAndExportCached()
+        if await isAlreadyRequested() {
+            await importAndExportCached()
+        }
         await startDeliveryIfNeeded()
     }
 

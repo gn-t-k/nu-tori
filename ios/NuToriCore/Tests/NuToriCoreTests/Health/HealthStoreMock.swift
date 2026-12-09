@@ -19,6 +19,8 @@ final class HealthStoreMock: HealthStore, @unchecked Sendable {
 
     struct GoalSetup {
         var requestStatus = HealthAuthorizationRequestStatus.alreadyRequested
+        /// 許可を求めたあと、求め終えた状態になるか。偽なら、求めても状態が変わらない（求めるのに失敗した、など）
+        var completesRequest = false
         var dietaryEnergy: [HealthDailySourceEnergy] = []
         var dietaryEnergyBoundary: Date?
         var dailySteps: [CalendarDay: Int] = [:]
@@ -41,10 +43,12 @@ final class HealthStoreMock: HealthStore, @unchecked Sendable {
         nutritionRequestStatus: HealthAuthorizationRequestStatus = .alreadyRequested,
         authorizedNutrients: Set<HealthNutrient> = Set(HealthNutrient.allCases),
         nutritionFailure: (any Error)? = nil,
-        goalSetup: GoalSetup = GoalSetup()
+        goalSetup: GoalSetup = GoalSetup(),
+        completesRequest: Bool = false
     ) -> HealthStoreMock {
         HealthStoreMock(
             requestStatus: requestStatus,
+            completesRequest: completesRequest,
             isWriteAuthorized: isWriteAuthorized,
             earliestAuthorizedSampleDate: earliestAuthorizedSampleDate,
             changes: changes,
@@ -59,6 +63,7 @@ final class HealthStoreMock: HealthStore, @unchecked Sendable {
     static func error(_ error: any Error) -> HealthStoreMock {
         HealthStoreMock(
             requestStatus: .alreadyRequested,
+            completesRequest: false,
             isWriteAuthorized: true,
             earliestAuthorizedSampleDate: nil,
             changes: .fixture(),
@@ -78,6 +83,7 @@ final class HealthStoreMock: HealthStore, @unchecked Sendable {
     func requestAuthorization() async throws {
         try failIfNeeded()
         authorizationRequests += 1
+        if completesRequest { requestStatus = .alreadyRequested }
     }
 
     func isWeightWriteAuthorized() async throws -> Bool {
@@ -138,6 +144,7 @@ final class HealthStoreMock: HealthStore, @unchecked Sendable {
     func requestGoalSetupAuthorization() async throws {
         try failIfNeeded()
         goalSetupAuthorizationRequests += 1
+        if goalSetup.completesRequest { goalSetup.requestStatus = .alreadyRequested }
     }
 
     func earliestAuthorizedSampleDate(for quantity: HealthDailyQuantity) async throws -> Date? {
@@ -179,18 +186,20 @@ final class HealthStoreMock: HealthStore, @unchecked Sendable {
         return goalSetup.sex
     }
 
-    private let requestStatus: HealthAuthorizationRequestStatus
+    private var requestStatus: HealthAuthorizationRequestStatus
+    private let completesRequest: Bool
     private let isWriteAuthorized: Bool
     private let earliestAuthorizedSampleDateValue: Date?
     private let changes: HealthChanges
     private let nutritionRequestStatus: HealthAuthorizationRequestStatus
     private let authorizedNutrients: Set<HealthNutrient>
     private let nutritionFailure: (any Error)?
-    private let goalSetup: GoalSetup
+    private var goalSetup: GoalSetup
     private let failure: (any Error)?
 
     private init(
         requestStatus: HealthAuthorizationRequestStatus,
+        completesRequest: Bool,
         isWriteAuthorized: Bool,
         earliestAuthorizedSampleDate: Date?,
         changes: HealthChanges,
@@ -201,6 +210,7 @@ final class HealthStoreMock: HealthStore, @unchecked Sendable {
         failure: (any Error)?
     ) {
         self.requestStatus = requestStatus
+        self.completesRequest = completesRequest
         self.isWriteAuthorized = isWriteAuthorized
         earliestAuthorizedSampleDateValue = earliestAuthorizedSampleDate
         self.changes = changes

@@ -32,9 +32,14 @@ extension GoalSetupFlow {
                 return
             }
             if preUseEnergyIntakes == nil, case .first(let firstUseDay, _) = start {
-                let intakes =
-                    (try? await health.intakeEnergyBeforeFirstUse(firstUseDay: firstUseDay)) ?? [:]
-                preUseEnergyIntakes = intakes
+                // 読めなければ、使い始める前の分を使わずに逆算を問う
+                preUseEnergyIntakes =
+                    if await isAuthorizationRequested() {
+                        (try? await health.intakeEnergyBeforeFirstUse(firstUseDay: firstUseDay))
+                            ?? [:]
+                    } else {
+                        [:]
+                    }
             }
         }
         let received: GoalSetupPreview
@@ -55,9 +60,14 @@ extension GoalSetupFlow {
             backCalculation = canBackCalculate ? .possible : .impossible
         }
         if needsMissingValues, missingValues == nil {
+            let unknown = HealthBodyData(
+                heightCentimeters: nil, age: nil, sex: nil, dailySteps: [:])
             let body =
-                (try? await health.bodyData())
-                ?? HealthBodyData(heightCentimeters: nil, age: nil, sex: nil, dailySteps: [:])
+                if await isAuthorizationRequested() {
+                    (try? await health.bodyData()) ?? unknown
+                } else {
+                    unknown
+                }
             guard previewRequest.isLatest(generation) else { return }
             missingValues = GoalSetupMissingValues(
                 health: body, asksCurrentWeight: !hasWeightRecords,
@@ -71,6 +81,12 @@ extension GoalSetupFlow {
             position = .final
         }
         await fetchProposalsIfReady()
+    }
+
+    /// 目標の設定で読む型の許可を求め終えたか。
+    /// 求めるのに失敗して許可をまだ聞いていないときに読むと、ヘルスケアが許可の未決定の失敗を返すので、読む前に見る
+    private func isAuthorizationRequested() async -> Bool {
+        (try? await health.hasUnrequestedAuthorization()) == false
     }
 
     private var hasWeightRecords: Bool {
