@@ -4,6 +4,7 @@
 const assert = require("node:assert/strict");
 const { describe, it, before } = require("node:test");
 const {
+  isShippedFile,
   decideRelease,
   planReleaseSteps,
   assertReleaseWrite,
@@ -390,6 +391,32 @@ describe("新機能の文を読む", () => {
 
     it("止まること", () => {
       assert.throws(() => parseWhatsNew(text), ExpectedFailure);
+    });
+  });
+});
+
+describe("アプリに入るファイルかを決める", () => {
+  describe("アプリの Swift のとき", () => {
+    it("入ること", () => {
+      assert.equal(isShippedFile("ios/NuTori/Timeline/TimelineScreen.swift"), true);
+    });
+  });
+
+  describe("テストのターゲットのとき", () => {
+    it("入らないこと", () => {
+      for (const path of [
+        "ios/NuToriTests/Sync/RecordSyncBackgroundRefreshTests.swift",
+        "ios/NuToriUITests/ListingScreenshots.swift",
+        "ios/NuToriCore/Tests/NuToriCoreTests/TimelineViewportTests+PastBugs.swift",
+      ]) {
+        assert.equal(isShippedFile(path), false, path);
+      }
+    });
+  });
+
+  describe("文書のとき", () => {
+    it("入らないこと", () => {
+      assert.equal(isShippedFile("ios/AGENTS.md"), false);
     });
   });
 });

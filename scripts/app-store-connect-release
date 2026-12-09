@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // 毎週のリリースで、main のビルドを App Store に出す手前まで整える道。開発者は Draft Submission で「Submit for Review」を押すだけにする
 // - plan: 今週出すかを JSON で出す。GET と git だけなので、読むだけの鍵（NU_TORI_ASC、役割 Developer）で読む
-// - prepare: 編集できる版に、ビルド・新機能の文・段階的リリースを入れ、Draft Submission に入れる。役割 Marketing の鍵（NU_TORI_ASC_LISTING）で、送れる口は RELEASE_WRITES に絞る
+// - prepare: 編集できる版に、ビルド・新機能の文・段階的リリースを入れ、Draft Submission に入れる。役割 App Manager の鍵（NU_TORI_ASC_RELEASE）で、送れる口は RELEASE_WRITES に絞る
 // - bump: 作業ツリーの MARKETING_VERSION を次の minor に上げる。出した版の次のビルドを App Store Connect が断らないように（scripts/check-app-version）
 // 審査に出す（reviewSubmissions の PATCH）は、開発者が押すので送らない
 // 拡張子の無いファイルは Node が CommonJS として読むので、import と top-level await を使わない
@@ -31,7 +31,7 @@ const main = async () => {
     const whatsNew = parseWhatsNew(readFileSync(whatsNewFile, "utf8"));
     const mainVersion = readMainVersion(repoRoot);
     assertOnMain(repoRoot);
-    const key = loadKey("NU_TORI_ASC_LISTING");
+    const key = loadKey("NU_TORI_ASC_RELEASE");
     const input = { mainVersion, build: await readReleasableBuild(buildId, mainVersion, key), whatsNew, whatsNewFile };
     console.log(JSON.stringify(await prepareRelease(input, key), null, 2));
     return;
@@ -50,7 +50,7 @@ const main = async () => {
 
 const USAGE =
   "使い方: scripts/app-store-connect-release plan（今週出すかを JSON で出す。読むだけの鍵と origin/main で決める）\n" +
-  "       scripts/app-store-connect-release prepare --build <ビルドの ID> --whats-new <ファイル>（HEAD が origin/main の作業ツリーで、編集できる版にビルド・新機能の文・段階的リリースを入れ、Draft Submission に入れる。役割 Marketing の鍵）\n" +
+  "       scripts/app-store-connect-release prepare --build <ビルドの ID> --whats-new <ファイル>（HEAD が origin/main の作業ツリーで、編集できる版にビルド・新機能の文・段階的リリースを入れ、Draft Submission に入れる。役割 App Manager の鍵）\n" +
   "       scripts/app-store-connect-release bump（作業ツリーの MARKETING_VERSION を次の minor に上げる）";
 
 // plan が出すもの。判断に使う事実（facts）と、表で決めた判断を並べる
@@ -360,8 +360,8 @@ const readPrepareOptions = (args) => {
   return { buildId, whatsNewFile };
 };
 
-// 役割 Marketing でも、版を審査に出す以外の提出などはできてしまうので、送ってよい口をメソッドとパスの組で列挙し、ほかは鍵を付ける前に断る
-// 審査に出す PATCH /v1/reviewSubmissions/{id} は、開発者が押すものなので入れない
+// 役割 App Manager は、審査に出す・公開する・価格を変えるもできてしまう（鍵の側では絞れない）ので、送ってよい口をメソッドとパスの組で列挙し、ほかは鍵を付ける前に断る
+// 審査に出す PATCH /v1/reviewSubmissions/{id} と、公開する POST /v1/appStoreVersionReleaseRequests は、開発者が決めるものなので入れない
 const RELEASE_WRITES = [
   { method: "POST", path: /^\/v1\/appStoreVersions$/ },
   { method: "PATCH", path: /^\/v1\/appStoreVersions\/[A-Za-z0-9-]+$/ },
@@ -379,7 +379,7 @@ const assertReleaseWrite = ({ method, path }) => {
   return url;
 };
 
-// 鍵を付けて書き込みを1つ送る。どれが役割 Marketing で断られるかは文書と役割の表からしか分からないので、403 は止まらずに refused を返す
+// 鍵を付けて書き込みを1つ送る。鍵を作り直して役割が変わったときなどに、どれが断られても残りを進められるよう、403 は止まらずに refused を返す
 const sendReleaseWrite = async (write, key) => {
   const url = assertReleaseWrite(write);
   const response = await fetch(url, {
@@ -525,16 +525,22 @@ const withNewerAppCommit = (repoRoot, candidate) => {
   };
 };
 
-// 2つのコミットのあいだで変わった ios/ のファイル。文書（*.md）と、版の番号だけを変えた project.pbxproj は、出すアプリを変えないので除く
+// 2つのコミットのあいだで変わった ios/ のファイル。文書・テストと、版の番号だけを変えた project.pbxproj は、出すアプリを変えないので除く
 const listAppChanges = (repoRoot, from, to) => {
   for (const commit of [from, to]) ensureCommit(repoRoot, commit);
   return git(repoRoot, "diff", "--name-only", "--no-renames", from, to, "--", "ios/")
     .split("\n")
-    .filter((path) => path !== "" && !path.endsWith(".md"))
+    .filter(isShippedFile)
     .filter(
       (path) => path !== PROJECT_PATH || !isMarketingVersionOnlyDiff(git(repoRoot, "diff", "-U0", from, to, "--", PROJECT_PATH)),
     );
 };
+
+// 文書（*.md）とテストのターゲットは、アプリに入らない。テストだけを足した週に審査へ出さない
+const isShippedFile = (path) =>
+  path !== "" && !path.endsWith(".md") && !TEST_DIRS.some((directory) => path.startsWith(directory));
+
+const TEST_DIRS = ["ios/NuToriTests/", "ios/NuToriUITests/", "ios/NuToriCore/Tests/"];
 
 // クラウドのセッションは浅い clone のことがあり、前に出したビルドのコミットが手元に無いことがある
 const ensureCommit = (repoRoot, commit) => {
@@ -563,7 +569,7 @@ const git = (repoRoot, ...args) => execFileSync("git", args, { cwd: repoRoot, en
 const APP_ID = "6816842705";
 const LOCALE = "ja";
 
-module.exports = { decideRelease, planReleaseSteps, assertReleaseWrite, nextMinorVersion, parseWhatsNew };
+module.exports = { isShippedFile, decideRelease, planReleaseSteps, assertReleaseWrite, nextMinorVersion, parseWhatsNew };
 
 // テストが require したときは、組む道だけを貸し、コマンドとしては動かない
 if (require.main === module) {
