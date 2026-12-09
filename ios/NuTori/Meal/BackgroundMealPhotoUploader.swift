@@ -2,10 +2,8 @@ import Foundation
 import NuToriAPI
 import NuToriCore
 
-/// 写真の縮小版を、バックグラウンドの URLSession で送る。アプリを裏に回しても送り続ける。
 /// App スイッチャーで閉じると送信が取り消されるので、開いたときに `MealPhotos.resendPendingUploads` で送り直す
 nonisolated final class BackgroundMealPhotoUploader: MealPhotoUploader {
-    /// 送り終えた結果。アプリの中で `MealPhotos.finishUpload` に当てる
     let finishedUploads: AsyncStream<(MealPhotoUpload, MealPhotoUploadResult)>
 
     /// 前の起動で送り始めた送信の結果も受け取るため、起動のたびに同じ名前で作る
@@ -49,7 +47,6 @@ nonisolated final class BackgroundMealPhotoUploader: MealPhotoUploader {
 
     private let session: URLSession
 
-    /// 送っている途中の送信と、その写真
     private func tasks() async -> [(task: URLSessionTask, upload: MealPhotoUpload)] {
         await session.allTasks.compactMap { task in
             switch task.state {

@@ -17,6 +17,5 @@ struct GoalSetupMedicalNote: View {
         .dimmedWhileDeciding(isDeciding)
     }
 
-    /// 1日の目安の出典の画面でも同じ文を出す
     static let medicalNote = "医療の助言ではありません。持病のある方は、医師に相談してください。"
 }

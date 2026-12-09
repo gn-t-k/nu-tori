@@ -6,10 +6,8 @@ import SwiftData
 @MainActor final class AppRuntime {
     let container: ModelContainer
     let recordSync: RecordSync
-    /// バックグラウンド更新・回線・時計の変化を、同期の段取りに知らせる
     let syncTriggers: RecordSyncTriggers
     let model: RootModel
-    /// 締め出しの記憶。締め出しの画面はこれを見て、すべての画面の上に出る
     let appLockout: AppLockout
     /// 記録忘れの通知を押したことを受け取る。通知の置き場は受け取り手を強く持たないので、ここで持つ
     let reminderTaps: MissedWeightReminderTapReceiver
@@ -35,18 +33,14 @@ import SwiftData
             #endif
             return try live()
         } catch is SwiftDataSyncStore.NotOpened {
-            // 一時的な失敗ではファイルを残してある。この回は開かず、次に開いたときにやり直す
             return nil
         } catch {
-            // 作り直しても開けないストアでは、記録を見せられない
             fatalError("記録の置き場を作れない")
         }
     }
 
-    /// 本番と UI テストで違う部品。配線は `assemble(_:)` が1つだけ持つ
     struct Parts {
         let store: SwiftDataSyncStore
-        /// ビルド番号とビルドを受け付けたかを知らせる先、セッショントークンを受け取って、API クライアントを作る（API のトランスポートが違う）
         let makeClient:
             @Sendable (
                 _ appBuildGate: AppBuildGate,
@@ -59,20 +53,15 @@ import SwiftData
         let appleCredentials: any AppleCredentialChecker
         let observation: ObservationSessions
         let mealPhotoFolders: MealPhotos.Folders
-        /// 写真の縮小版を送るもの（本番はバックグラウンドの URLSession、UI テストはつながない差し替え）と、その結果
         let mealPhotoUploader: any MealPhotoUploader
         let finishedMealPhotoUploads: AsyncStream<(MealPhotoUpload, MealPhotoUploadResult)>
-        /// 今とタイムゾーン（本番は端末の時計、UI テストは起動の値で止めた時計）
         let clock: DeviceClock
     }
 
-    /// 端末の境目の部品。端末の境目を本物にした UI テスト（`UITestLaunch` の `deviceBoundaries`）も、本番と同じこれを使う
     struct DeviceParts {
         let healthStore: any HealthStore
         let startBackgroundDelivery: @Sendable (@escaping @Sendable () async -> Void) async -> Void
-        /// 記録忘れの通知の置き場（本番は `UNUserNotificationCenter`、UI テストは置かない差し替え）
         let reminderCenter: any MissedWeightRecordReminderCenter
-        /// StoreKit の口（本番は StoreKit 2、UI テストは App Store につながない差し替え）
         let subscriptionStore: any SubscriptionStore
 
         static func live() -> DeviceParts {
@@ -90,7 +79,6 @@ import SwiftData
 
     private static func live() throws -> AppRuntime {
         let photoUploader = BackgroundMealPhotoUploader()
-        // Sendable のクロージャからは MainActor の値を読めないので、先に取り出す
         let environment = APIEnvironment.forThisBuild
         return assemble(
             Parts(
@@ -104,7 +92,6 @@ import SwiftData
                 device: .live(),
                 appleCredentials: AppleIDCredentialChecker(),
                 observation: ObservationSessions.live(),
-                // 元の写真と送る縮小版はバックアップの対象に、取りに行った縮小版はシステムが空けてよい場所に置く
                 mealPhotoFolders: MealPhotos.Folders(
                     originals: .applicationSupportDirectory.appending(
                         path: "meal-photos/originals"),
@@ -176,7 +163,6 @@ import SwiftData
                 store: store, client: client, keychain: keychain, deviceStore: deviceStore,
                 clock: clock, errorReporting: observation.errorReporting,
                 healthEngine: health.engine, mealPhotos: mealPhotos),
-            // 送ってからの経過は、止めた時計（UI テスト）でも進む単調な時計で測る
             clock: RecordSyncClock(
                 now: clock.now, monotonicNow: { .now }, wait: { try await Task.sleep(for: $0) }),
             watchReply: { try await client.watchReply(sentTextId: $0) },

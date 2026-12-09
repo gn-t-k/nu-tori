@@ -91,7 +91,6 @@ struct SwiftDataSyncStoreTests {
             path: "record-store-\(UUID().uuidString)", directoryHint: .isDirectory)
     }
 
-    /// 今の形と合わない SQLite のファイル。`entityName` のモデルが1つだけあり、項目の型が違う
     static func writeIncompatibleStore(entityName: String, at url: URL) throws {
         let model = NSManagedObjectModel()
         let entity = NSEntityDescription()

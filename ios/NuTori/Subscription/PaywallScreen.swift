@@ -3,13 +3,10 @@ import NuToriCore
 import StoreKit
 import SwiftUI
 
-/// 課金画面。StoreKit の `SubscriptionStoreView`（月額と年額）の上に、宣伝の部分とまとめを置く。
-/// 価格・期間・購入・規約のリンクは StoreKit が描き、払う額は購入ボタンに価格と期間を載せる形で `Product.displayPrice` から出す
 struct PaywallScreen: View {
     let content: PaywallContent
     let storefront: PaywallStorefront
     let purchaseToken: PaywallSession.PurchaseToken
-    /// 購入と復元の結果の1行。画面の上に固定して出す
     let message: String?
     let purchaseCompleted: (AppStorePurchaseAttempt) async -> Void
     let purchaseFailed: () -> Void
@@ -19,7 +16,6 @@ struct PaywallScreen: View {
     var body: some View {
         NavigationStack {
             storefrontView
-                // 結果の1行は、どこまで送っていても見えないと、押しても何も起きないように見えるので、上に固定する
                 .safeAreaInset(edge: .top, spacing: 0) {
                     if let message {
                         Text(message)
@@ -30,7 +26,6 @@ struct PaywallScreen: View {
                             .accessibilityIdentifier("paywall-message")
                     }
                 }
-                // 買うところの外に置き、「購入を復元」と「閉じる」はいつも押せるようにする
                 .toolbar {
                     ToolbarItem(placement: .topBarLeading) {
                         Button("購入を復元") {
@@ -52,10 +47,8 @@ struct PaywallScreen: View {
     @State private var isRestoring = false
 
     // `SubscriptionStoreView` は、最初に作ったときの購入の選択肢の閉包を持ち続けることがあり、トークンを受け取る前に作ると、トークンの無い購入になる（#1025）。
-    // 受け取ってから買うところを作る
     @ViewBuilder private var storefrontView: some View {
         switch purchaseToken {
-        // 待っているのは買うところだけなので、宣伝の部分は先に出し、その下で待つ
         case .requesting:
             ScrollView {
                 marketing
@@ -71,8 +64,6 @@ struct PaywallScreen: View {
                     fixedStore(appAccountToken: token, purchase: purchase)
             #endif
             }
-        // 購入者のトークンを渡せないと、買ったサブスクリプションがどのアカウントのものか決まらないので、買うところを出さない。
-        // 買えない理由は上の1行で伝える
         case .unavailable:
             ScrollView { marketing }
         }
@@ -86,7 +77,6 @@ struct PaywallScreen: View {
         .storeButton(.visible, for: .policies)
         .subscriptionStorePolicyDestination(url: PublicPages.terms, for: .termsOfService)
         .subscriptionStorePolicyDestination(url: PublicPages.privacyPolicy, for: .privacyPolicy)
-        // 「購入を復元」と閉じるはツールバーに自前で置く。復元の結果（ほかのアカウントのもの、復元するものが無い）を1行で出すため
         .storeButton(.hidden, for: .restorePurchases, .cancellation)
         .inAppPurchaseOptions { _ in [.appAccountToken(appAccountToken)] }
         .onInAppPurchaseCompletion { _, result in
@@ -100,7 +90,6 @@ struct PaywallScreen: View {
     }
 
     #if DEBUG
-        /// UI テストの買うところ。宣伝の部分の下に、月額を買うボタンだけを置く
         private func fixedStore(
             appAccountToken: UUID,
             purchase: @escaping (_ appAccountToken: UUID) async -> AppStorePurchaseAttempt
@@ -116,7 +105,6 @@ struct PaywallScreen: View {
         }
     #endif
 
-    /// 宣伝の部分。まとめをいちばん下（選ぶところと購入ボタンのすぐ上）に置く
     private var marketing: some View {
         VStack(alignment: .leading, spacing: 24) {
             VStack(alignment: .leading, spacing: 12) {

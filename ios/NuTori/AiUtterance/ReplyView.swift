@@ -3,12 +3,9 @@ import NuToriCore
 import SwiftUI
 import UIKit
 
-/// 返ってきた発言（DESIGN.md の reply-message）。吹き出しにせず、左の地の上に文で置き、下に指し示す食事の行を返った順に並べる。
-/// 見守る要求で伸びている返事は、文字ずつ滑らかに出す。届いた返事に置き換わっても、出し終えるまで続ける
 struct ReplyView: View {
     let reply: TimelineReply
     let openMeal: (MealCard) -> Void
-    /// 行に描く大きさに縮めた写真。この端末に無ければ取りに行く。取れなければ nil
     let loadPhoto: (_ mealId: UUID, _ photoId: UUID) async -> UIImage?
 
     init(
@@ -19,7 +16,6 @@ struct ReplyView: View {
         self.reply = reply
         self.openMeal = openMeal
         self.loadPhoto = loadPhoto
-        // 開いたときにもう届いていた返事は、伸ばさずに全部を出す
         _shownCount = State(initialValue: reply.isGrowing ? 0 : nil)
     }
 
@@ -31,7 +27,6 @@ struct ReplyView: View {
                 }
             } else {
                 replyText
-                    // 行の右の余白や行のあいだを長押ししても、メニューを出す
                     .contentShape(Rectangle())
                     .modifier(
                         MessageTextMenu(
@@ -52,12 +47,9 @@ struct ReplyView: View {
         }
     }
 
-    /// 出した文字の数。nil なら全部を出す
     @State private var shownCount: Int?
-    /// 長押しのメニューで「テキストを選択」を選んでから、選び終えるまで
     @State private var isSelecting = false
 
-    /// 伸びているか、届いた分を出し終えていないあいだ。長押しのメニューは、全部を出してから出す
     private var isRevealing: Bool {
         reply.isGrowing || shownCount.map { $0 < reply.body.count } ?? false
     }
@@ -66,13 +58,11 @@ struct ReplyView: View {
         ReplyTextView(
             text: ReplyText(String(reply.body.prefix(shownCount ?? reply.body.count)))
         )
-        // VoiceOver では、伸びている途中でも届いた分を読む
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(reply.body)
         .accessibilityIdentifier("reply")
     }
 
-    /// 届いた分まで、少しずつ出す数を増やす。遅れているほど1回に多く出し、届く速さに追いつく
     private func reveal() async {
         while let shown = shownCount, shown < reply.body.count {
             do {
@@ -87,7 +77,6 @@ struct ReplyView: View {
     }
 }
 
-/// 返事の本文を、段落・箇条書き・番号つきの箇条書き・太字で描く。会話の文字は Body
 private struct ReplyTextView: View {
     let text: ReplyText
 
@@ -128,8 +117,6 @@ private struct ReplyTextView: View {
     }
 }
 
-/// 返事の下の、指し示す食事の小さな白い行（写真の縮小・名前・時刻・›）。押すと食事の画面へ潜る。
-/// 文章の食事は写真の縮小の場所を出さない
 private struct ReferencedMealRow: View {
     let card: MealCard
     let open: (MealCard) -> Void
@@ -159,7 +146,6 @@ private struct ReferencedMealRow: View {
                     .foregroundStyle(.tertiary)
                     .accessibilityHidden(true)
             }
-            // DESIGN.md の Layout は余白を標準に任せるが、縮小（40）を入れた行を押せる高さ（44）に近づけるため、標準の .padding()（16）より詰める
             .padding(8)
             .frame(minHeight: 44)
             .background(
@@ -171,7 +157,6 @@ private struct ReferencedMealRow: View {
         .accessibilityIdentifier("reply-meal")
     }
 
-    /// 縮小の大きさは文字の大きさに合わせる
     @ScaledMetric private var thumbnailSize: CGFloat = 40
     @State private var image: UIImage?
 

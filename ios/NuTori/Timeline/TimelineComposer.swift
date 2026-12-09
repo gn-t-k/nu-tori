@@ -3,23 +3,15 @@ import NuToriCore
 import SwiftUI
 import UIKit
 
-/// タイムラインの下に固定する入力欄。上の行に左から「撮る」「写真」「体重」と、残りの幅の書く欄（大きな文字では、書く欄を一番下の行に全幅で置く）。
-/// 「体重」は、記録の前後によらず灰色の丸にする。記録を促すのは今日の体重の知らせのカードと通知に任せ、カードの塗った「記録」と並ばないようにする（#872）。
-/// カメラを許可していない人が「撮る」を押したら、そのすぐ上に知らせを出す。
-/// サブスクリプション切れのあいだは、撮る・写真・書く欄と、残った下書きの「送る」を押せなくし、プリセットの代わりに課金画面を開くチップを置く（体重はいつもどおり）
 struct TimelineComposer: View {
-    /// サブスクリプション切れ
     let requiresSubscription: Bool
-    /// 体重のシートを開く前の、ヘルスケアの許可を求めているあいだ
     let preparingWeightEntry: Bool
     let showsCameraNotice: Bool
     let onCapture: () -> Void
     let onPickPhotos: () -> Void
     let onWeight: () -> Void
     let onPresetTapped: (TextPreset) -> Void
-    /// 送れるとき（切れていない、送れる文）だけ呼ぶ。呼んだあと書く欄を空にする
     let onSendText: (TextDraft) -> Void
-    /// サブスクリプション切れのチップ。課金画面を開く
     let onOpenPaywall: () -> Void
 
     init(
@@ -69,7 +61,6 @@ struct TimelineComposer: View {
                         HStack(alignment: .bottom, spacing: 12) {
                             circleButtons
                             field
-                                // 1行のとき、丸のボタンと縦の中心をそろえる（行は下端でそろえ、伸びた欄は上へ広がる）
                                 .padding(.bottom, max(0, (buttonSize - Self.fieldMinHeight) / 2))
                         }
                     }
@@ -92,7 +83,6 @@ struct TimelineComposer: View {
             .padding(.horizontal)
             .padding(.vertical, 8)
             // 抜けるプリセットの行はバーが縮んだあとも元の位置で薄れるので、バーの外（タイムラインの上）に描かないよう切る。
-            // 背景より前で切り、背景は下の安全域まで伸ばす
             .clipped()
             .background(.bar)
         }
@@ -101,17 +91,14 @@ struct TimelineComposer: View {
     @State private var draft: TextDraft
     @FocusState private var fieldFocused: Bool
 
-    /// 書いているあいだ（欄を選んでいるか、文字がある）は、「体重」を隠して書く欄を広げる。「撮る」「写真」は残す
     private var writing: Bool { fieldFocused || !draft.text.isEmpty }
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    /// 「体重」の丸と「送る」の出入り。「視差効果を減らす」では薄れだけにする
     private var buttonTransition: AnyTransition {
         reduceMotion ? .opacity : .opacity.combined(with: .scale(scale: 0.9))
     }
 
-    /// 文字を大きくしたとき、アイコンに合わせて丸も大きくする。3つの丸が画面の幅に収まるところで止める（大きな文字では書く欄を別の行に置く）
     @ScaledMetric private var scaledButtonSize: CGFloat = 44
     private var buttonSize: CGFloat { min(scaledButtonSize, 88) }
     /// アセットの画像は SF Symbols と違って文字の大きさを追わないので、本文の文字に合わせて拡げる。24 は、標準の文字で「撮る」「写真」のアイコンと大きさがそろって見える値
@@ -119,7 +106,6 @@ struct TimelineComposer: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.openURL) private var openURL
 
-    /// 左から「撮る」「写真」「体重」。「体重」は書いていないときだけ
     @ViewBuilder private var circleButtons: some View {
         Button(action: onCapture) {
             circle(systemName: "camera.fill", filled: true)
@@ -147,7 +133,6 @@ struct TimelineComposer: View {
         }
     }
 
-    /// 押すと文面を入れてキーボードを出す。送らない
     private var presets: some View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 12) {
@@ -160,7 +145,6 @@ struct TimelineComposer: View {
                         Text(preset.title)
                             .font(.footnote)
                             .foregroundStyle(.primary)
-                            // DESIGN.md の Layout は余白を標準に任せるが、チップは preset-chip（高さ 32、左右 12）にそろえる。標準の .padding()（16）では高さが 32 を超える
                             .padding(.horizontal, 12)
                             .padding(.vertical, 6)
                             .background(Color(.secondarySystemGroupedBackground), in: Capsule())
@@ -176,19 +160,15 @@ struct TimelineComposer: View {
         .scrollClipDisabled()
     }
 
-    /// プリセットの場所に置くチップ。入力欄の中で、課金画面を開くのはこれだけ
     private var subscriptionChip: some View {
         Button(action: onOpenPaywall) {
             HStack(spacing: 4) {
                 Text(PaywallContent.subscriptionRequired)
-                    // 入力欄は画面の下に高さを詰めて置かれるので、大きな文字では折り返した文が「…」で切れる。切らずに全部を出す
                     .fixedSize(horizontal: false, vertical: true)
                 Image(systemName: "chevron.right")
             }
             .font(.footnote)
-            // DESIGN.md の preset-chip の文字の色（on-surface）に従わない。押すと文面を入れるプリセットと違い、課金画面を開くので、ほかの画面を開く文字のボタンと同じ Primary の文字と › で見分けられるようにする
             .foregroundStyle(Color.accentColor)
-            // DESIGN.md の Layout は余白を標準に任せるが、プリセットと同じ preset-chip（高さ 32、左右 12）にそろえる
             .padding(.horizontal, 12)
             .padding(.vertical, 6)
             .background(Color(.secondarySystemGroupedBackground), in: Capsule())
@@ -202,7 +182,6 @@ struct TimelineComposer: View {
         .accessibilityIdentifier("composer-subscription-chip")
     }
 
-    /// 1行から始まり5行まで伸びる。「送る」は文字を入れたときだけ欄の右端に出し、送れないあいだは押せなくする
     private var field: some View {
         HStack(alignment: .bottom, spacing: 8) {
             TextField(
@@ -213,7 +192,6 @@ struct TimelineComposer: View {
             .font(.body)
             .lineLimit(1...5)
             .focused($fieldFocused)
-            // 1行の欄の高さを composer-field の 36 にする（Body の1行に上下 7 を足す）。標準の余白では 36 にならない
             .padding(.vertical, 7)
             .disabled(requiresSubscription)
             .accessibilityIdentifier("composer-field")
@@ -222,23 +200,19 @@ struct TimelineComposer: View {
                     Image(systemName: "arrow.up")
                         .fontWeight(.semibold)
                 }
-                // 押せないときの見た目をシステムに任せるため、塗ったボタンの標準の形にする
                 .buttonStyle(.borderedProminent)
                 .buttonBorderShape(.circle)
                 .controlSize(.small)
                 .padding(4)
-                // 押せる範囲を 44 に広げる。並べる幅は広げず、書く欄の高さを「送る」を出す前後で変えない
                 .padding(4)
                 .contentShape(Rectangle())
                 .padding(-4)
-                // 書いている途中で日が変わって切れても、下書きは残す。送れるのは切れていないときだけ
                 .disabled(!canSend)
                 .accessibilityLabel("送る")
                 .accessibilityIdentifier("composer-send")
                 .transition(buttonTransition)
             }
         }
-        // 文字を角の丸み（18）の内側に収める。標準の .padding()（16）は角の丸みと合わないので数値で決める
         .padding(.leading, 14)
         .padding(.trailing, draft.text.isEmpty ? 14 : 0)
         .frame(minHeight: Self.fieldMinHeight)
@@ -246,7 +220,6 @@ struct TimelineComposer: View {
         .overlay(fieldShape.stroke(Color(.separator), lineWidth: 0.5))
     }
 
-    /// DESIGN.md の composer-field の高さ。書く欄の1行の高さで、丸のボタンと縦の中心をそろえるのにも使う
     private static let fieldMinHeight: CGFloat = 36
 
     private var fieldShape: RoundedRectangle {
@@ -254,8 +227,6 @@ struct TimelineComposer: View {
     }
 
     /// Anthropic の Usage Policy（消費者向けのチャットボットは、少なくとも各チャットセッションの始めに AI であることを伝える）のための1行で、消したり … で切ったりしない（ADR-0018、#29、#412 の6）。
-    /// 画面に「AI」と出す例外は、ここだけ（DESIGN.md の Don't）。
-    /// ボタンにせず、ふつうの文としてボタンの行のあとに読ませる
     private var aiReplyNote: some View {
         Text("AI が読んで返事をします")
             .font(.caption)
@@ -266,7 +237,6 @@ struct TimelineComposer: View {
             .accessibilityIdentifier("composer-ai-reply-note")
     }
 
-    /// ダイアログにせず、全幅の白いカードで知らせる。記録にも同期にも残さない
     private var cameraNotice: some View {
         VStack(alignment: .trailing, spacing: 12) {
             Text("カメラを許可していないため、撮れません。iPhone の設定で許可すると撮れます。")
@@ -310,8 +280,6 @@ struct TimelineComposer: View {
         Task { updateDraft { $0 = TextDraft.empty } }
     }
 
-    /// プリセットの行が出入りするときは、行を薄れさせ、行のぶんバーを詰める。
-    /// タイムラインの下の余白も同じ動きで変わるよう、行に `.animation` を付けず、替えるところで包む
     private func updateDraft(_ change: (inout TextDraft) -> Void) {
         var next = draft
         change(&next)
@@ -338,9 +306,6 @@ struct TimelineComposer: View {
     }
 }
 
-/// 塗った丸は Primary の地に白、灰色の丸は Fill の地に Primary。
-/// 押せないあいだは、塗った丸も灰色の丸にし、印を押せない文字の色にする。
-/// 地を自前で塗っているので、`.disabled` だけでは押せない見た目にならないため（DESIGN.md の「押せないボタン」）
 private struct CircleButtonLabel<Icon: View>: View {
     let filled: Bool
     let size: CGFloat
@@ -363,11 +328,8 @@ private struct CircleButtonLabel<Icon: View>: View {
     }
 }
 
-/// 入力欄の中の動き（丸と「送る」の出入り、書く欄の幅、プリセットの行の出入り）。DESIGN.md の Motion の「出入り」の既定より短くする。1日に何度も触るので、気づかない程度にそろえる
 private let composerMotion: Animation = .smooth(duration: 0.2)
 
-/// 「体重」の丸と「送る」の出入りと、書く欄の幅の替わり目。
-/// プリセットの行には付けず、丸と書く欄の並びにだけ付ける（行の出入りは `updateDraft`）
 private struct ButtonsMotion: ViewModifier {
     let writing: Bool
     let hasText: Bool

@@ -1,14 +1,11 @@
 import NuToriCore
 import SwiftData
 
-/// 記録の種類の登録簿（アプリ）。並びは NuToriCore の `RecordKindRegistry.init(ports:)` に1回だけ書き、ここでは種類ごとに SwiftData の adapter を渡す。当て方は NuToriCore の種類（`CacheApplying`）が持つ。
-/// 種類を足すときは、`RecordCachePorts` と `Ports` に1つずつ足す。名前は `RecordKindName`。サーバーの種類の名前の列挙（`ServerRecordKindNames`）とそろえる（`AppRecordKindsTests` が見張る）
 nonisolated enum AppRecordKinds {
     static var registry: RecordKindRegistry<ModelContext> {
         RecordKindRegistry(ports: Ports())
     }
 
-    /// SwiftData のキャッシュの口
     nonisolated struct Ports: RecordCachePorts {
         func accountSettings(in context: ModelContext) -> AccountSettingsSyncKind.Cache {
             SwiftDataSingleRecordCache<CachedAccountSettings>(context: context)

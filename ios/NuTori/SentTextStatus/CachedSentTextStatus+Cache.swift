@@ -2,8 +2,6 @@ import Foundation
 import NuToriCore
 import SwiftData
 
-/// キャッシュの送った文章の状態の行の引き方と、記録との行き来。SwiftData の adapter（`SwiftDataKeyedRecordCache`）が使う。
-/// 保存は呼び出し側が行う
 extension CachedSentTextStatus: KeyedCacheRow {
     nonisolated static func id(of record: SentTextStatusSyncing.Status) -> UUID {
         record.sentTextId

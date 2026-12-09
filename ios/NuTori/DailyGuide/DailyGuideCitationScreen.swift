@@ -1,8 +1,6 @@
 import SwiftUI
 
-/// 1日の目安の出典。目標の画面と目標を決めるページの「1日の目安の出典 ›」から潜る。
 /// 審査の 1.4.1（健康の勧めに出典を、アプリの中で見つけやすく）に応えて置いた（#900）。
-/// 値は書かず、何の決まりにどの資料を使ったかだけを並べる。値と計算の決まりは出し方のページ（`site/src/pages/daily-guide-page.tsx`）に書き、出典の並びと「nu-tori が決めたもの」の項目は、そのページの「出典」の節とそろえる
 struct DailyGuideCitationScreen: View {
     var body: some View {
         List {
@@ -32,7 +30,6 @@ struct DailyGuideCitationScreen: View {
         .accessibilityIdentifier("daily-guide-citation-screen")
     }
 
-    /// 入口のリンクと画面の題で同じ文言にする
     static let title = "1日の目安の出典"
 
     private static let topics: [Topic] = [
@@ -107,7 +104,6 @@ struct DailyGuideCitationScreen: View {
     }
 
     private struct Citation: Identifiable {
-        /// 何の決まりにこの資料を使ったか
         let use: String
         let source: String
         let url: URL

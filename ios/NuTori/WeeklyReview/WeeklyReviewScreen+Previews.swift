@@ -12,13 +12,9 @@
 
     extension WeeklyReviewScreen {
         fileprivate enum Sample: CaseIterable {
-            /// 1週目を見直した週。一番下に次の週の1日の目安と、変わった理由
             case reviewedFirstWeek
-            /// 食事の記録が少なくて見送った週。一番下は「そのまま」と見送った理由
             case deferred
-            /// 今週（途中）。一番上は今日で判定し、次の週の1日の目安は出さない
             case inProgress
-            /// 組めない週（目標の記録が消えた）。タイムラインに戻る
             case unavailable
 
             var monday: CalendarDay {

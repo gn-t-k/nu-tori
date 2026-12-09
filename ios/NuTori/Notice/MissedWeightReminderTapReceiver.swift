@@ -1,8 +1,6 @@
 import Foundation
 import UserNotifications
 
-/// 記録忘れの通知を押したことを受け取り、押した通知の ID（その日の体重の知らせの ID）を渡す。
-/// 開いているあいだに届いた通知は出さない。同じ時刻にタイムラインに知らせが出るため
 final class MissedWeightReminderTapReceiver: NSObject, UNUserNotificationCenterDelegate {
     init(onTap: @escaping (UUID) -> Void) {
         self.onTap = onTap

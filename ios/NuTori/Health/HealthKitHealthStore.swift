@@ -135,7 +135,6 @@ nonisolated final class HealthKitHealthStore: HealthStore, @unchecked Sendable {
         try await store.save(food)
     }
 
-    /// 同期 ID の組と、中のサンプルを消す。組を消しても中のサンプルが残るかは、実機で確かめる
     func deleteNutrition(syncId: UUID) async throws {
         guard HKHealthStore.isHealthDataAvailable() else { return }
         let descriptor = HKSampleQueryDescriptor(
@@ -161,7 +160,6 @@ nonisolated final class HealthKitHealthStore: HealthStore, @unchecked Sendable {
         try await store.delete(objects)
     }
 
-    /// 許可を求め終えたあとに呼ぶ。起こされたときは `onWake` が、読み取りと送り待ちの送信を行う
     func startDeliveringUpdates(onWake: @escaping @Sendable () async -> Void) async {
         let shouldStart = deliveryState.withLock { state -> Bool in
             if case .started = state { return false }
@@ -219,7 +217,6 @@ nonisolated final class HealthKitHealthStore: HealthStore, @unchecked Sendable {
         return dates.first { $0.key.identifier == type.identifier }?.value
     }
 
-    /// 食品の組をたどらず、量のサンプルの統計で出どころごとに合計する
     func readDailyDietaryEnergyBySource(days: ClosedRange<CalendarDay>, in timeZone: TimeZone)
         async throws -> [HealthDailySourceEnergy]
     {

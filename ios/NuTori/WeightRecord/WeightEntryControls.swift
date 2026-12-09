@@ -1,13 +1,11 @@
 import NuToriCore
 import SwiftUI
 
-/// 体重のステッパーと値の欄、前回の値と打ち間違いの添え書き。体重のシートと体重の知らせの中で同じものを使う
 struct WeightEntryControls: View {
     let entry: WeightEntry
     @Binding var draft: WeightDraft
     @Binding var observation: WeightEntryObservation
     let typing: FocusState<Bool>.Binding
-    /// 開いたときから、値の欄をキーボードで入れる形にする（前回の値が無い体重のシート）
     let startsTyping: Bool
 
     var body: some View {
@@ -49,18 +47,15 @@ struct WeightEntryControls: View {
     /// 値の欄を入れる欄にしているか。フォーカスは欄が出てから当てる（欄が無いうちに当てると、すぐ外れて欄が出ない）
     @State private var showsField = false
 
-    /// ステッパーが入れた文字列。キーボードの変更通知が、その変更を打鍵と数えないため
     @State private var textFromStep: String?
 
     private var value: some View {
         WeightValueField(
-            // 前回の値が無く、まだ入れていないとき（知らせの中はキーボードを自動で出さない）
             shownText: draft.text.isEmpty ? "–" : draft.text,
             text: $draft.text,
             showsField: $showsField,
             typing: typing,
             fieldLabel: "体重の値",
-            // まだ入れていないときは、見た目の「–」に合わせて値を読まない
             shownLabel: "体重",
             shownValue: draft.kilograms.map(WeightAmountText.kilograms),
             beginTyping: { draft.beginTyping() },

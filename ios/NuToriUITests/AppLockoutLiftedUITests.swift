@@ -9,7 +9,6 @@ final class AppLockoutLiftedUITests: XCTestCase {
         continueAfterFailure = false
         let lockoutDefaults = "app.nu-tori.ui-test.lockout.\(UUID().uuidString)"
         XCUIApplication.rememberLockout(in: lockoutDefaults)
-        // 最低バージョンを下げた日と同じく、開き直すとサーバーが 426 でない応答を返す
         app = .launched(
             account: "signed-in", healthLatestKilograms: nil, lockoutDefaults: lockoutDefaults,
             timeZone: nil)

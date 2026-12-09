@@ -7,7 +7,6 @@ import Testing
 
 @Suite("送った文章のキャッシュの行")
 struct CachedSentTextCacheTests {
-    /// 送った文章を2件保存してあるキャッシュ。置き場は、キャッシュを使うあいだ持っておく
     @MainActor static func filledCache() throws -> (
         store: SwiftDataSyncStore, cache: SwiftDataKeyedRecordCache<CachedSentText>,
         breakfast: SentText, question: SentText

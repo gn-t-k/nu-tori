@@ -2,24 +2,20 @@ import Foundation
 import NuToriCore
 import SwiftData
 
-/// 料理。食事とは別の種類で、食事より先に届くこともあるので、親の食事の ID を値で持つ
 @Model
 nonisolated final class CachedDish {
     @Attribute(.unique) var dishId: UUID
     var mealId: UUID
     var name: String
-    /// 量・単位・量の出どころは、そろって持つか、そろって持たない（足したばかりで量の無い料理）。
     /// SwiftData の @Model は列に enum の associated value や構造体の optional を素直に持てないので、3つの optional に分け、読む口（`dish()`）で組にする
     var quantity: Double?
     var unit: String?
-    /// `estimated`・`corrected`
     var quantitySource: String?
     var positionInMeal: Int
     var version: Int
 
     init(_ dish: Dish) {
         dishId = dish.id
-        // 値は apply が入れる。欄をすべて埋めるまで apply を呼べない（Swift の init の決まり）ので、省けない欄に仮の値を入れる
         mealId = UUID()
         name = ""
         positionInMeal = 0
@@ -27,7 +23,6 @@ nonisolated final class CachedDish {
         apply(dish)
     }
 
-    /// 同じ ID が届き直したときは、その値にそろえる
     func apply(_ dish: Dish) {
         mealId = dish.mealId
         name = dish.name
@@ -38,7 +33,6 @@ nonisolated final class CachedDish {
         version = dish.version
     }
 
-    /// 量と単位と量の出どころのうち、そろわないもの・読めないものがあれば（形が合わない行）、量の無い料理として読む
     func dish() -> Dish {
         Dish(
             id: dishId,

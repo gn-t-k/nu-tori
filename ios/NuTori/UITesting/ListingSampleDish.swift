@@ -2,12 +2,6 @@
     import Foundation
     import NuToriAPI
 
-    /// 見本の人（`UITestLaunch.listingSampleScenario(_:)`）の食事の料理。作り物で、開発者の食事ではない（ADR-0010）。
-    ///
-    /// 料理・材料・量は LP の版 a の見本の食事（`site/src/pages/landing-a/landing-a-examples.json`）と同じにする。
-    /// 栄養の値は、その JSON を書き出す `server/scripts/print-landing-a-examples.ts` が引く成分表の食品番号の値（`server/src/domain/food-composition/food-composition-table.json` の可食部 100 g あたり）。
-    /// 画面に出す kcal と P・F・C の4つだけを写す。割り下だけは、同じスクリプトが AI の推定とした値。
-    /// 料理の量は JSON に無いので、1皿・1杯・1個にする。例の食事が変わって JSON を書き出し直したら、ここも写し直す
     nonisolated struct ListingSampleDish: Sendable {
         let name: String
         let quantityValue: Double
@@ -23,7 +17,6 @@
             let nutrients: [String: Double]
         }
 
-        /// 318 kcal
         static let onigiri = ListingSampleDish(
             name: "おにぎり", quantityValue: 2, quantityUnit: "個",
             ingredients: [
@@ -34,7 +27,6 @@
                     nutrients: nutrients(297, 32, 2.2, 1.7)),
             ])
 
-        /// 568 kcal
         static let oyakodon = ListingSampleDish(
             name: "親子丼", quantityValue: 1, quantityUnit: "杯",
             ingredients: [
@@ -52,7 +44,6 @@
                     source: .estimated, nutrients: nutrients(110, 2, 0, 22)),
             ])
 
-        /// 554 kcal
         static let curry = ListingSampleDish(
             name: "カレーライス", quantityValue: 1, quantityUnit: "皿",
             ingredients: [
@@ -65,7 +56,6 @@
                 composition("福神漬", grams: 10, "06143", nutrients(137, 2.7, 0.1, 29.4)),
             ])
 
-        /// 252 kcal。LP では書いた食事（「朝はお茶漬けを食べた」）の見本
         static let ochazuke = ListingSampleDish(
             name: "お茶漬け", quantityValue: 1, quantityUnit: "杯",
             ingredients: [
@@ -77,25 +67,18 @@
                     nutrients: nutrients(2, 0.2, 0, 0.3)),
             ])
 
-        // ここからは、見本の人の食べた量が日ごとに揺れるように足した料理。LP の見本には無く、量はそれらしい1人前を決めた。
-        // 栄養の値は上と同じ成分表の食品番号の値で、料理を1つの材料で表す
-
-        /// 460.5 kcal
         static let karaage = single(
             "鶏の唐揚げ", quantity: 1, unit: "皿", ingredient: "鶏の唐揚げ", grams: 150,
             foodNumber: "11289", nutrients(307, 20.5, 17.2, 13))
 
-        /// 313.5 kcal
         static let gyoza = single(
             "ぎょうざ", quantity: 6, unit: "個", ingredient: "ぎょうざ", grams: 150,
             foodNumber: "18002", nutrients(209, 5.8, 10, 19.7))
 
-        /// 229 kcal
         static let fries = single(
             "フライドポテト", quantity: 1, unit: "皿", ingredient: "フライドポテト", grams: 100,
             foodNumber: "02020", nutrients(229, 2.3, 10.3, 25))
 
-        /// 273 kcal
         static let beer = ListingSampleDish(
             name: "ビール", quantityValue: 2, quantityUnit: "杯",
             ingredients: [
@@ -105,12 +88,10 @@
                     nutrients: nutrients(39, 0.2, 0, 0))
             ])
 
-        /// 275 kcal
         static let chocolate = single(
             "チョコレート", quantity: 1, unit: "枚", ingredient: "ミルクチョコレート", grams: 50,
             foodNumber: "15116", nutrients(550, 5.8, 32.8, 56.5))
 
-        /// 推定を終えた食事の料理と材料。`position` は食事の中の料理の並び。`id` は、0 に料理の、1 からは材料の並びの ID を返す
         func changes(mealId: UUID, position: Int, id: (Int) -> UUID) -> [SyncChange] {
             let dishId = id(0)
             return [

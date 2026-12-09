@@ -1,9 +1,7 @@
 import AVFoundation
 
-/// このアプリのカメラの許可。アカウントの画面の「食事を撮る」の行に出す
 enum CameraAccess {
     case permitted
-    /// 「許可しない」を選んだ、または機能制限で使えない
     case notPermitted
     case notYetRequested
 

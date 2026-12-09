@@ -2,9 +2,7 @@ import CoreData
 import Foundation
 import SwiftData
 
-/// SwiftData の置き場のファイルを開く・退避する・消す道具
 nonisolated enum StoreFiles {
-    /// 移行できない形のファイルは日時つきの別名に移して、空で作り直す。それ以外の理由で開けないときは、ファイルを残して `NotOpened` を投げる
     static func openArchivingUnmigratable(
         schema: Schema,
         plan: (any SchemaMigrationPlan.Type)?,
@@ -149,7 +147,6 @@ nonisolated enum StoreFiles {
     }
 
     /// `NSError.userInfo` と永続ストアのメタデータは `[String: Any]` で、値の型はキーごとに Foundation が決めている。
-    /// 型付きの取り出し口が無いので、`as?` で確かめて取り出す口をここに閉じ込める
     private static func underlyingError(of error: NSError) -> (any Error)? {
         error.userInfo[NSUnderlyingErrorKey] as? any Error
     }
@@ -159,7 +156,6 @@ nonisolated enum StoreFiles {
     }
 
     private static func archive(at url: URL) throws {
-        // 退避したファイルの名前に付ける印で、記録の日付には使わないので、時計を通さない（置き場を開く前で、時計を受け取れない）
         let stamp = archiveStamp(Date())
         let manager = FileManager.default
         var moved: [(URL, URL)] = []

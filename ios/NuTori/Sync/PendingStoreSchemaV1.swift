@@ -1,8 +1,6 @@
 import Foundation
 import SwiftData
 
-/// 送り待ちの置き場の、この版のモデルの写し（ADR-0022）。今の型を指さない。
-/// 固めた版。直さない（今の版は `PendingStoreSchemaV2`）
 nonisolated enum PendingStoreSchemaV1: VersionedSchema {
     static var versionIdentifier: Schema.Version { Schema.Version(1, 0, 0) }
 
@@ -14,7 +12,6 @@ nonisolated enum PendingStoreSchemaV1: VersionedSchema {
     nonisolated final class PendingWriteRow {
         @Attribute(.unique) var writeId: UUID
         var enqueuedAt: Date
-        /// 書き込みの中身。記録の行を消しても、送る値が残る
         var operationJSON: Data
 
         init(writeId: UUID, enqueuedAt: Date, operationJSON: Data) {

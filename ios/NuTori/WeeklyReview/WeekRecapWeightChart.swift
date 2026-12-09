@@ -2,8 +2,6 @@ import Charts
 import NuToriCore
 import SwiftUI
 
-/// 週の振り返りの体重の段のグラフ。横軸は月〜日、目標の道筋は点線、傾向は Primary の線、記録は灰色の点（DESIGN.md の「グラフ」）。
-/// 線が2本あるときは、線の端に「傾向」「目標」と添える。記録が4日未満の週は傾向の線を引かない
 struct WeekRecapWeightChart: View {
     let recap: WeekRecap
 
@@ -41,7 +39,6 @@ struct WeekRecapWeightChart: View {
             }
         }
         .chartXScale(domain: -0.5...6.5)
-        // 系列が2本あるので、線の端に名前を添える（DESIGN.md の「グラフ」）。印の annotation は、この画面では描かれなかったので、重ねた層に置く
         .chartOverlay { proxy in
             GeometryReader { geometry in
                 if let plotFrame = proxy.plotFrame {
@@ -52,7 +49,6 @@ struct WeekRecapWeightChart: View {
                                 .font(.caption2)
                                 .foregroundStyle(.secondary)
                                 .fixedSize()
-                                // 名前の右端を線の端にそろえ、上にある線は上に、下にある線は下に置く
                                 .frame(width: Self.endLabelWidth, alignment: .trailing)
                                 .position(
                                     x: origin.x + point.x - Self.endLabelWidth / 2,
@@ -79,7 +75,6 @@ struct WeekRecapWeightChart: View {
         }
         .frame(height: 160)
         .padding(.vertical, 8)
-        // 目盛りの文字は xxxLarge で止める。高さを文字に合わせて伸ばすと、曜日が重なって読めないため（WeightTrendChartView と同じ）。値は点の accessibilityValue でも読める
         .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
     }
 
@@ -92,7 +87,6 @@ struct WeekRecapWeightChart: View {
         let isAbove: Bool
     }
 
-    /// 傾向と目標の道筋の線の端。線が2本そろう週だけ
     private var endLabels: [EndLabel] {
         guard let trendEnd = trendDays.last, let goalEnd = goalPathPoints.last else { return [] }
         let trendIsAbove = trendEnd.kilograms >= goalEnd.kilograms
@@ -141,7 +135,6 @@ struct WeekRecapWeightChart: View {
         recap.monday.distance(to: day)
     }
 
-    /// 点と線が収まる範囲。狭すぎると揺れが大きく見えるので 1 kg は取る
     private var yDomain: ClosedRange<Double> {
         let values =
             recordedDays.map(\.kilograms) + trendDays.map(\.kilograms)

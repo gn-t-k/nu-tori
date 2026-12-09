@@ -4,7 +4,6 @@
     import NuToriCore
 
     extension UITestLaunch {
-        /// 偽の同期サーバーの場面。初めに置く記録と方針だけで書く。記録の日付と時刻は、アプリと同じ止めた時計で決める
         func syncScenario() -> FakeSyncServer.Scenario {
             let today = TimelineDayText.startedOn(for: clock.today())
             if account == .signedInFetching {
@@ -31,7 +30,6 @@
                     RecordKindName.weightRecord.serverName: .unreachable
                 ])
             case .previousDayPushRejected:
-                // サーバーにその記録は無い（作る書き込みが受け付けられなかった）
                 return previousDay(writePolicies: [RecordKindName.weightRecord.serverName: .reject])
             case .weightScreen:
                 return .init(
@@ -40,7 +38,6 @@
                     ],
                     startedOn: today)
             case .weightScreenPushRejected:
-                // 直す書き込みを受け付けず、サーバーの今の値（直す前の記録）を添える
                 return .init(
                     records: [
                         todaysManualWeight
@@ -65,19 +62,16 @@
                     records: [], startedOn: today,
                     estimatedDishes: Self.curryWithRetortPouch(mealId:))
             case .conversation:
-                // 読んでいますを、画面の読み取りが遅い CI でも見られるよう、答えるのを5回めの取得まで待つ。5 は、NuToriCore の `RecordSyncTests` の「文章を送ったあと」の `RepliedAtFifthPull` が確かめる取得の並び（送ってすぐ、見守る要求が閉じてすぐ、そのあと3秒おきの [0, 0, 3, 6, 9] 秒）に合わせた数で、答えは送ってから9秒あとに届く。食事と読み分ける文章は、同じ5回めに読み分けが届き、その次の取得（3秒あと）で推定を終える（同じ並びを `ClassifiedAsMealAtThirdPull` が確かめる）。段取りの並びを変えたら、この数も数え直す
                 return .init(
                     records: [], startedOn: today, estimatedDishes: Self.oyakodon(mealId:),
                     answerSentText: Self.answer(sentText:), sentTextAnswerPulls: 5)
             case .goalSetup:
-                // 目標を決めたあとに食事の文章を送ると、日のまとめで1日の目安と比べる形を見られる
                 return .init(
                     records: [todaysManualWeight], startedOn: today,
                     estimatedDishes: Self.oyakodon(mealId:),
                     answerSentText: Self.answer(sentText:),
                     goalSetup: goalSetupAnswers(today: today, expenditureSource: .backCalculated))
             case .goalSetupMissingValues:
-                // 体重の記録が無く逆算できないので、足りない値のページに今の体重の欄も出る
                 return .init(
                     records: [], startedOn: today,
                     goalSetup: goalSetupAnswers(today: today, expenditureSource: .formula))
@@ -104,11 +98,9 @@
             }
         }
 
-        /// 無料体験の最後の日を昨日にし、サブスクリプションは無い。取引を知らせると、今日から30日の月額に結びつく
         private func subscriptionExpired(
             appAccountToken: FakeSyncServer.AppAccountToken
         ) -> FakeSyncServer.Scenario {
-            // 結びついた月額の期限までの長さ。月の長さは問わないので、30日にする
             let monthlyPeriodSeconds: TimeInterval = 30 * 24 * 60 * 60
             let freeTrial = SyncedSubscriptionStatus.FreeTrial.available(
                 lastDay: TimelineDayText.startedOn(for: clock.today().advanced(by: -1)))
@@ -131,7 +123,6 @@
             sourceAppName: "Withings", sourceBundleId: "com.withings.wiScaleNG",
             healthKitSampleId: fixedId("33333333-3333-4333-8333-333333333333"), bodyFat: nil)
 
-        /// 昨日の体重だけを置き、今日は未記録にする
         private func previousDay(
             writePolicies: [String: FakeSyncServer.WritePolicy]
         ) -> FakeSyncServer.Scenario {
@@ -145,8 +136,6 @@
                 writePolicies: writePolicies)
         }
 
-        /// 使い始めた日を3週間前にし、その日に記録を2件置く。帯を週単位で送って、画面の外の日へ移れる。
-        /// 使い始めた次の日を除く間の日にも2件ずつ置き、開いたときに並べる分（`TimelineViewport` の、項目30個）に使い始めた日が入らないようにする
         private func dayRing() -> FakeSyncServer.Scenario {
             let between = (-19 ... -1).enumerated().flatMap { index, dayOffset in
                 [
@@ -172,13 +161,9 @@
                 startedOn: TimelineDayText.startedOn(for: clock.today().advanced(by: -21)))
         }
 
-        /// 逆算できる人の初めての目標の、開始の日の体重の傾向
         nonisolated private static let goalSetupWeightTrendKilograms = 72.0
-        /// 逆算できる人の初めての目標の、推定消費カロリー
         nonisolated private static let goalSetupExpenditureKilocalories = 2250
 
-        /// 初めての目標。開始の日は今日。逆算できない人（`.formula`）は、下見が逆算できないと答える。
-        /// 案の値は期限と身体データによらず同じにする（計算はサーバーのテストで確かめる）
         private func goalSetupAnswers(
             today: String, expenditureSource: GoalProposals.ExpenditureSource
         ) -> FakeSyncServer.GoalSetupAnswers {
@@ -191,7 +176,6 @@
                     Self.goalProposals(plan, today: today, expenditureSource: expenditureSource)
                 },
                 assessCustomTargetWeight: { _, kilograms in
-                    // 体重の傾向から離れるほど、1日の目安を推定消費カロリーから離す
                     let trend = Self.goalSetupWeightTrendKilograms
                     let expenditure = Self.goalSetupExpenditureKilocalories
                     let difference = Int(((trend - kilograms).magnitude * 140 / 50).rounded()) * 50
@@ -259,14 +243,11 @@
                     dailyGuideDifferenceKilocalories: energy - goalSetupExpenditureKilocalories))
         }
 
-        /// P・F・C は kcal によらず同じにする
         nonisolated private static func dailyGuide(_ energy: Int) -> DailyGuidePlan {
             DailyGuidePlan(
                 energyKilocalories: energy, proteinGrams: 115, fatGrams: 50, carbohydrateGrams: 200)
         }
 
-        /// 高さのばらつく日を並べる。おとといは短い返事、昨日は画面の数倍ある返事、今日は体重だけ。
-        /// まだ描いていない日の高さの見積もりが、実際の高さから大きく外れる
         private func unevenDays() -> FakeSyncServer.Scenario {
             let shortTalk = talk(
                 sentTextId: Self.fixedId("cccccccc-cccc-4ccc-8ccc-ccccccccccc1"),
@@ -285,7 +266,6 @@
                 startedOn: TimelineDayText.startedOn(for: clock.today().advanced(by: -2)))
         }
 
-        /// 12:00 に送ったプリセットの文章と、その返事。返事は、同じ段落を replyParagraphs 回くり返す
         private func talk(
             sentTextId: UUID, replyId: UUID, dayOffset: Int, replyParagraphs: Int
         ) -> [SyncChange] {
@@ -308,12 +288,10 @@
             ]
         }
 
-        /// 今日 7:12 に手で記録した 72.4 kg
         private var todaysManualWeight: SyncChange {
             weight(Self.manualId, 72.4, dayOffset: 0, hour: 7, minute: 12, imported: nil)
         }
 
-        /// 明日 8:00 に Withings から取り込んだ 71.8 kg
         private var tomorrowsImportedWeight: SyncChange {
             weight(
                 Self.importedId, 71.8, dayOffset: 1, hour: 8, minute: 0, imported: Self.withings)
@@ -342,7 +320,6 @@
             return date
         }
 
-        /// 親子丼（鶏もも肉 80 g・ご飯 200 g。どちらも成分表）。料理と材料の ID は、推定を終えたときに振る
         nonisolated private static func oyakodon(mealId: UUID) -> [SyncChange] {
             let dishId = UUID()
             return [
@@ -374,8 +351,6 @@
             ]
         }
 
-        /// カレーライス（ご飯 200 g は成分表、レトルトカレー 1袋は栄養成分表示）。表示の値は作り物で、1袋 180 g あたり。
-        /// 料理と材料の ID は、推定を終えたときに振る
         nonisolated private static func curryWithRetortPouch(mealId: UUID) -> [SyncChange] {
             let dishId = UUID()
             return [
@@ -405,7 +380,6 @@
             ]
         }
 
-        /// 送った文章の本文ごとの答え方。プリセットは会話、「昼は親子丼」は食事、「次の食事は？」は1回めは作れない
         nonisolated private static func answer(sentText body: String) -> FakeSyncServer
             .SentTextAnswer?
         {
@@ -422,7 +396,6 @@
             }
         }
 
-        /// 推定し直しで、名前から作る量と材料。カツ丼（豚ロース 100 g・ご飯 200 g）と味噌汁（味噌 18 g）のほかは、材料を推定できない
         nonisolated private static func reestimate(dishId: UUID, name: String)
             -> FakeSyncServer.DishEstimate?
         {
@@ -464,7 +437,6 @@
             }
         }
 
-        /// 成分表の材料。栄養の値は 100 g あたり。ID は推定し直しを終えたときに振る
         nonisolated private static func ingredient(
             dishId: UUID, name: String, grams: Double, position: Int, foodNumber: String,
             nutrients: [String: Double]
@@ -476,9 +448,6 @@
                 nutrients: nutrients)
         }
 
-        /// 先週の月曜に 72.4 kg から 70.1 kg へ減らす目標を立て、今日の 0:05 にその週を見直した。
-        /// 1日の目安は 1,880 kcal から 1,850 kcal に、推定消費カロリーは 2,190 kcal から 2,140 kcal に下がった。
-        /// 立て直すときは、目標の設定の4つの要求に答える
         private func weeklyReview(_ progress: WeeklyReviewProgress) -> FakeSyncServer.Scenario {
             let achieved =
                 switch progress {
@@ -510,7 +479,6 @@
                         timeZone: clock.timeZone())
                     : nil,
                 deadlineConfirmation: nil, closure: nil)
-            // 今日の 7:00 にも量った
             let weights = [0, 2, 4, 6, 7].enumerated().map { index, offset in
                 weight(
                     Self.fixedId(String(format: "64646464-6464-4464-8464-%012d", index)),
@@ -563,11 +531,8 @@
                 goalSetup: goalSetupAnswers(today: day(today), expenditureSource: .backCalculated))
         }
 
-        /// 見直したあとの目標の進み具合
         private enum WeeklyReviewProgress {
-            /// 達成していない
             case reviewed
-            /// 昨日の 21:00 に目標を達成したと判定した
             case achieved
         }
 

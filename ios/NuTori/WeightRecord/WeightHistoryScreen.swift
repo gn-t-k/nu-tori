@@ -1,8 +1,6 @@
 import NuToriCore
 import SwiftUI
 
-/// 「すべての記録」。使い始めた日からの体重を、新しい順に1日1行で並べる。
-/// 行を押すとその日の体重の画面へ潜り、直すのはそこでする
 struct WeightHistoryScreen: View {
     let rows: [RepresentativeWeight]
 

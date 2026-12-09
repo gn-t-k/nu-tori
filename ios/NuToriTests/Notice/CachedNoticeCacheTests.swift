@@ -56,7 +56,6 @@ struct CachedNoticeCacheTests {
         }
     }
 
-    /// 答えていない知らせと、答えた知らせを保存してあるキャッシュ。置き場は、キャッシュを使うあいだ持っておく
     @MainActor static func filledCache() throws -> (
         store: SwiftDataSyncStore, cache: SwiftDataKeyedRecordCache<CachedNotice>,
         unanswered: Notice, answered: Notice

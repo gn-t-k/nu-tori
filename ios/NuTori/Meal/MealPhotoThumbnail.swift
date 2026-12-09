@@ -8,7 +8,6 @@ nonisolated enum MealPhotoThumbnail {
         guard let source = CGImageSourceCreateWithData(original as CFData, nil) else {
             throw UnreadableImageError()
         }
-        // 向きは画素に当てるので、向きの付帯情報が無くても正しく見える
         let thumbnailOptions: [CFString: Any] = [
             kCGImageSourceCreateThumbnailFromImageAlways: true,
             kCGImageSourceCreateThumbnailWithTransform: true,
@@ -27,7 +26,6 @@ nonisolated enum MealPhotoThumbnail {
         else {
             throw UnwritableImageError()
         }
-        // 元の写真の付帯情報（EXIF・位置）を写さず、画素だけを書く
         CGImageDestinationAddImage(
             destination, image,
             [kCGImageDestinationLossyCompressionQuality: 0.8] as CFDictionary)

@@ -3,7 +3,6 @@
     import NuToriCore
 
     extension Notice {
-        /// プレビューの見本の体重の知らせ。日本時間の 8:00 に出し、答えていれば答えた時刻（時と分）を持つ
         static func sampleMissedWeightRecord(
             on day: CalendarDay, respondedAt hourAndMinute: (hour: Int, minute: Int)?
         ) -> Notice {
@@ -28,7 +27,6 @@
             )
         }
 
-        /// プレビューの見本の目標を立てる知らせ。日本時間のその日の 7:00 に出し、答えていれば 7:05 に答えた
         static func sampleGoalSetup(on day: CalendarDay, answered: Bool) -> Notice {
             let timeZone = TimeZone(identifier: "Asia/Tokyo")!
             var calendar = Calendar(identifier: .gregorian)

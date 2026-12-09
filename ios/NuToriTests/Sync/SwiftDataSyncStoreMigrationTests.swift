@@ -134,7 +134,6 @@ struct SwiftDataSyncStoreMigrationTests {
             #expect(store.takeRecoveries().isEmpty)
         }
 
-        /// 最初の置き場を閉じてから、キャッシュのファイルを差し替える
         private static func seedPendingWrite(in directory: URL) async throws {
             let first = try SwiftDataSyncStore(directory: directory)
             try await first.save(
@@ -286,21 +285,18 @@ struct SwiftDataSyncStoreMigrationTests {
                 inputSource: .manual, version: 2))
     )
 
-    /// 以前の版が書いた、直す前の値（`previous`）を持つ中身。今の中身に `previous` を足して作る
     fileprivate static func contentWithPrevious(_ content: Data) throws -> Data {
         var stored = try JSONDecoder().decode(VersionOneCorrectionContent.self, from: content)
         stored.correct.previous = stored.correct.record
         return try JSONEncoder().encode(stored)
     }
 
-    /// 版 1 のスキーマで、送り待ちの置き場のファイルを書く
     @MainActor
     private static func writeVersion1PendingStore(in directory: URL) throws {
         try writeStore(
             version1PendingStoreContainer(in: directory), insertRows: insertVersion1Rows(into:))
     }
 
-    /// 版 1 のスキーマで、中身を読めない送り待ちも入れて、送り待ちの置き場のファイルを書く
     @MainActor
     private static func writeVersion1PendingStoreWithUnreadableRow(in directory: URL) throws {
         try writeStore(version1PendingStoreContainer(in: directory)) { context in
@@ -314,7 +310,6 @@ struct SwiftDataSyncStoreMigrationTests {
         }
     }
 
-    /// 今の版のスキーマで、知らない種類の名前（新しい版が書いたもの）の送り待ちも入れて、送り待ちの置き場のファイルを書く
     @MainActor
     private static func writeCurrentPendingStoreWithUnknownKindName(in directory: URL) throws {
         let folder = directory.appending(path: "PendingStore", directoryHint: .isDirectory)
@@ -370,7 +365,6 @@ struct SwiftDataSyncStoreMigrationTests {
         try writeStore(legacyStoreContainer(at: url), insertRows: insertLegacyRows(into:))
     }
 
-    /// 中身を読めない送り待ちも入れて、今の1つの置き場のファイルを書く
     @MainActor
     private static func writeLegacyStoreWithUnreadableRow(at url: URL) throws {
         try writeStore(legacyStoreContainer(at: url)) { context in
@@ -437,7 +431,6 @@ struct SwiftDataSyncStoreMigrationTests {
     }
 }
 
-/// 版 1 が書いた、手で入れた記録を直す書き込みの JSON の形（固めた写し。今の中身の型は使わない）
 private struct VersionOneCorrectionContent: Codable {
     var correct: Body
 
