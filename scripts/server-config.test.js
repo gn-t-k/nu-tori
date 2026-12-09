@@ -5,7 +5,7 @@ const { spawnSync } = require("node:child_process");
 const { readFileSync } = require("node:fs");
 const { join } = require("node:path");
 const { describe, it } = require("node:test");
-const { checkWrangler, checkPackage, checkOperationIds, checkDurableObjectsWrapped, parseJsonc } = require("./server-config");
+const { checkWrangler, checkPackage, checkOperationIds, checkMigrations, checkDurableObjectsWrapped, parseJsonc } = require("./server-config");
 
 const server = join(__dirname, "../server");
 const realConfig = () => parseJsonc(readFileSync(join(server, "wrangler.jsonc"), "utf8"));
@@ -63,6 +63,21 @@ describe("サーバーの設定の確かめ", () => {
   it("instrumentDurableObjectWithSentry で包んでいない Durable Object のクラスを落とすこと", () => {
     const problems = checkDurableObjectsWrapped(realConfig(), ["export class AccountDurableObject extends DurableObject {}"]);
     assert.match(problems.join(""), /AccountDurableObject を export const AccountDurableObject = instrumentDurableObjectWithSentry/);
+  });
+
+  it("移行の CHECK 制約・アカウントを指す列・created_at を落とし、コメントの中の語は落とさないこと", () => {
+    const problems = checkMigrations(
+      [
+        { path: "do/1.sql", sql: "CREATE TABLE a (id TEXT, kind TEXT CHECK (kind IN ('x')));" },
+        { path: "do/2.sql", sql: "CREATE TABLE b (id TEXT, account_id TEXT, created_at INTEGER);" },
+        { path: "do/3.sql", sql: "-- CHECK ( は使わない。account_id も created_at も無い\nCREATE TABLE c (id TEXT);" },
+      ],
+      [{ path: "d1/1.sql", sql: 'CREATE TABLE "user" ("id" TEXT, "createdAt" DATE);' }],
+    );
+    assert.equal(problems.length, 3);
+    assert.match(problems[0], /^do\/1\.sql: CHECK 制約を使わない/);
+    assert.match(problems[1], /^do\/2\.sql: 記録の表にアカウントを指す列を置かない/);
+    assert.match(problems[2], /^do\/2\.sql: created_at を一律に付けず/);
   });
 
   it("文字列の中の // を残して読むこと", () => {

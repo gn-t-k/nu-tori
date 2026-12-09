@@ -31,6 +31,7 @@ const main = () => {
     ...checkPackage(JSON.parse(read(server, "package.json"))),
     ...checkOperationIds(JSON.parse(read(server, "openapi.json"))),
     ...checkDurableObjectsWrapped(config, sourceFiles(join(server, "src")).map((file) => readFileSync(file, "utf8"))),
+    ...checkMigrations(sqlFiles(server, "durable-object-migrations"), sqlFiles(server, "d1-migrations")),
   ];
   for (const problem of problems) console.error(problem);
   return problems.length === 0 ? 0 : 1;
@@ -108,6 +109,34 @@ const checkDurableObjectsWrapped = (config, sources) =>
         `server/src: Durable Object のクラス ${className} を export const ${className} = instrumentDurableObjectWithSentry(createSentryOptions の設定, クラス) で包む。包まないと、アラームの例外が Sentry に届かない`,
     );
 
+const sqlFiles = (server, dir) =>
+  readdirSync(join(server, dir))
+    .filter((name) => name.endsWith(".sql"))
+    .sort()
+    .map((name) => ({ path: `server/${dir}/${name}`, sql: readFileSync(join(server, dir, name), "utf8") }));
+
+// docs/agents/table-design.md の、記録の DB の前提と表の形の決まり
+const checkMigrations = (durableObjectMigrations, d1Migrations) => {
+  const problems = [];
+  const withoutComments = (sql) => sql.replace(/--.*$/gm, "");
+  for (const { path, sql } of [...durableObjectMigrations, ...d1Migrations]) {
+    if (/\bCHECK\s*\(/i.test(withoutComments(sql))) {
+      problems.push(`${path}: CHECK 制約を使わない。区分と値の範囲はアプリ（ドメイン層と text({ enum })）で確かめる。CHECK は値を足すたびに表を作り直す移行が要る`);
+    }
+  }
+  for (const { path, sql } of durableObjectMigrations) {
+    const body = withoutComments(sql);
+    if (/\baccount_id\b/i.test(body)) {
+      problems.push(`${path}: 記録の表にアカウントを指す列を置かない。記録の DB はアカウントごとに1つ（ADR-0012）で、1人分の記録だけが入る`);
+    }
+    const timestamp = /\b(created|updated)_at\b/i.exec(body);
+    if (timestamp) {
+      problems.push(`${path}: ${timestamp[0]} を一律に付けず、時刻の列はその列が記録する事実の名前（posted_at・read_at など）にする`);
+    }
+  }
+  return problems;
+};
+
 const sourceFiles = (dir) =>
   readdirSync(dir).flatMap((name) => {
     const path = join(dir, name);
@@ -138,6 +167,6 @@ const parseJsonc = (text) => {
   return JSON.parse(out.replace(/,(\s*[}\]])/g, "$1"));
 };
 
-module.exports = { checkWrangler, checkPackage, checkOperationIds, checkDurableObjectsWrapped, parseJsonc };
+module.exports = { checkWrangler, checkPackage, checkOperationIds, checkMigrations, checkDurableObjectsWrapped, parseJsonc };
 
 if (require.main === module) process.exitCode = main();
