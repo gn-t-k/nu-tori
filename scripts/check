@@ -89,7 +89,7 @@ target_files() {
             if [ "$target" = site ]; then paths="$paths|DESIGN\.md\$"; fi
             ;;
         scripts)
-            paths="scripts/|\.claude/hooks/|\.agents/skills/verify-[^/]+/scripts/|\.github/workflows/|\.github/dependabot\.yml\$|\.github/actionlint\.yaml\$|ios/ci_scripts/|skills-lock\.json\$"
+            paths="scripts/|\.claude/hooks/|\.claude/skills/|\.codex/|\.mcp\.json\$|\.cursor/mcp\.json\$|\.agents/skills/verify-[^/]+/scripts/|\.github/workflows/|\.github/dependabot\.yml\$|\.github/actionlint\.yaml\$|ios/ci_scripts/|skills-lock\.json\$"
             ;;
     esac
     { grep -vE '\.md$' <<< "$files" || true; grep -Fx DESIGN.md <<< "$files" || true; } | grep -E "^($paths)" || true
@@ -1097,6 +1097,12 @@ check_scripts() {
 
     step "エージェントが読む文書に、同じ段落か箇条書きの1項目が重なっていないか"
     node "$root/scripts/agent-docs-duplicates" "$root"
+
+    step "skill のリンク、サブエージェントの定義、MCP の設定が、Claude Code・Codex・Cursor でそろっているか"
+    node "$root/scripts/agent-config-sync" "$root"
+
+    step "ウィザードが bash 3.2 で動く書き方で、ShellCheck の除外を置いているか"
+    node "$root/scripts/wizard-lint" "$root"
 }
 
 print_usage() {
@@ -1119,7 +1125,8 @@ print_usage() {
   site         公開のページ（nu-tori.app）の整形、Lint、型検査、書き出しと、書き出したページを載せた Worker のテストと、合成のコマンドのテスト
   scripts      scripts/ と .claude/hooks/ と検証スキルの道具と ios/ci_scripts/ のシェルの Lint（ShellCheck）と、
                ワークフローの Lint（actionlint と、run が pipefail の効く shell で動くか）と、node のスクリプトのテスト（scripts/*.test.js）と、
-               エージェントが読む文書のあいだの同じ段落の重なり（scripts/agent-docs-duplicates）。--fix でも直さない
+               エージェントが読む文書のあいだの同じ段落の重なり（scripts/agent-docs-duplicates）と、
+               エージェントの設定のそろい（scripts/agent-config-sync）と、ウィザードの書き方（scripts/wizard-lint）。--fix でも直さない
   --fix        直せるものを直してから確かめる
   --lint       ios と server と site の整形と Lint だけを回す（scripts は Lint とテストと文書の重なりを回す）。対象を省くと、引数なしと同じ選び方をする
   --only       UI テストを、そのクラスかメソッドだけにする。重ねて指定できる
