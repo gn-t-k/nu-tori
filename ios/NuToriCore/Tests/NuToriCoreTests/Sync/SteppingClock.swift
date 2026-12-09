@@ -24,6 +24,19 @@ final class SteppingClock: Sendable {
     }
 
     func advance(by duration: Duration) async {
+        await waitForSleeper()
+        let due = state.withLock { state in
+            state.now = state.now.advanced(by: duration)
+            let due = state.sleepers.filter { $0.deadline <= state.now }
+            state.sleepers.removeAll { $0.deadline <= state.now }
+            return due
+        }
+        for sleeper in due {
+            sleeper.resume.resume()
+        }
+    }
+
+    func waitForSleeper() async {
         await withCheckedContinuation { arrival in
             let hasSleeper = state.withLock { state in
                 if state.sleepers.isEmpty {
@@ -34,15 +47,6 @@ final class SteppingClock: Sendable {
             if hasSleeper {
                 arrival.resume()
             }
-        }
-        let due = state.withLock { state in
-            state.now = state.now.advanced(by: duration)
-            let due = state.sleepers.filter { $0.deadline <= state.now }
-            state.sleepers.removeAll { $0.deadline <= state.now }
-            return due
-        }
-        for sleeper in due {
-            sleeper.resume.resume()
         }
     }
 

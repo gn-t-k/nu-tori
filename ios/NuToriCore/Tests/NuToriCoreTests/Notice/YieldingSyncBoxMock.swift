@@ -2,6 +2,7 @@ import Foundation
 import NuToriCore
 import NuToriTestSupport
 
+/// 本物の箱は MainActor にあり、読むたびに呼び出し側の actor を離れて割り込まれるので、読む前に譲ってそれを再現する
 final class YieldingSyncBoxMock: SyncBox, RecordCacheReading {
     let box: SyncBoxMock<RecordCacheMock>
 

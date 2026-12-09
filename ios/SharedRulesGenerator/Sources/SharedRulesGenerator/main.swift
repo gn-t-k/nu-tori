@@ -64,7 +64,9 @@ private struct Bounds: Decodable {
         case (.some, .some):
             throw DecodingError.dataCorruptedError(
                 forKey: .exclusiveMinimum, in: container,
-                debugDescription: "minimum と exclusiveMinimum は片方だけ書く")
+                debugDescription:
+                    "minimum と exclusiveMinimum は片方だけ書く（両方を書くと、サーバーは両方を当て、端末は片方しか当てず、判定が食い違う）"
+            )
         }
     }
 

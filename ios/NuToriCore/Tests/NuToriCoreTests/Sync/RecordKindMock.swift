@@ -7,6 +7,8 @@ struct RecordKindMock: RecordKind {
     struct Failure: Error, Equatable {}
     struct UnreadableContent: Error {}
 
+    static let borrowedRealName = RecordKindName.accountSettings
+
     static let change = SyncChange.accountSettings(
         SyncedAccountSettings(
             id: UUID(uuidString: "00000000-0000-4000-8000-0000000000a1")!, sendsUsageData: true))
@@ -27,7 +29,7 @@ struct RecordKindMock: RecordKind {
         PendingEntry(
             writeId: writeId,
             enqueuedAt: SyncEngine.fixtureNow.addingTimeInterval(-ageSeconds),
-            kind: .accountSettings,
+            kind: borrowedRealName,
             content: Data(recordId.uuidString.utf8)
         )
     }
@@ -45,7 +47,7 @@ struct RecordKindMock: RecordKind {
     }
 
     private struct Synced: SyncedRecordKind, RecordKindWrites {
-        let name = RecordKindName.accountSettings
+        let name = RecordKindMock.borrowedRealName
         let failure: Failure?
 
         var writes: (any RecordKindWrites)? { self }

@@ -134,7 +134,7 @@ struct DishEditTests {
             #expect(edited.ingredients.isEmpty)
         }
 
-        @Test("量と比例の材料を省き、名前だけを運ぶ書き込みにすること")
+        @Test("推定し直しで材料が入れ替わったあとに届いても受け付けられるよう、量と比例の材料を省き、名前だけを運ぶ書き込みにすること")
         func carriesNameOnly() throws {
             let edited = try #require(edited)
 

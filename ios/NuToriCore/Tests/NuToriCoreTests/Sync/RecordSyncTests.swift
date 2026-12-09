@@ -130,7 +130,7 @@ struct RecordSyncTests {
                 return try await recordSync.sync()
             }
             await secondStarted.reaches(1)
-            _ = await device.recordSync.hasNotice(id: UUID())
+            await device.letEarlierCallsEnterRecordSync()
             device.server.releasePulls()
             let results = [try await first.value, try await second.value]
 
@@ -146,7 +146,7 @@ struct RecordSyncTests {
                 await recordSync.followEstimationAfterSending()
             }
             await secondStarted.reaches(1)
-            _ = await device.recordSync.hasNotice(id: UUID())
+            await device.letEarlierCallsEnterRecordSync()
             device.server.releasePulls()
             _ = try await first.value
             await second.value
@@ -169,7 +169,7 @@ struct RecordSyncTests {
                 goals: [try .maintaining()])
             _ = try await device.recordSync.sync()
             device.recordSync.startWaitingForNoticeTime()
-            await clock.advance(by: .zero)
+            await clock.waitForSleeper()
             try #require(clock.sleeperCount == 1)
         }
 
@@ -179,5 +179,12 @@ struct RecordSyncTests {
 
             #expect(device.clock.sleeperCount == 0)
         }
+    }
+}
+
+extension RecordSyncDevice {
+    /// actor は届いた順に入れるので、1往復すれば、先に呼ばれた呼び出しは段取りに入っている
+    fileprivate func letEarlierCallsEnterRecordSync() async {
+        _ = await recordSync.hasNotice(id: UUID())
     }
 }
