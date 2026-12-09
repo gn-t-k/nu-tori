@@ -89,7 +89,7 @@ target_files() {
             if [ "$target" = site ]; then paths="$paths|DESIGN\.md\$"; fi
             ;;
         scripts)
-            paths="scripts/|\.claude/hooks/|\.claude/skills/|\.codex/|\.mcp\.json\$|\.cursor/mcp\.json\$|\.agents/skills/verify-[^/]+/scripts/|\.github/workflows/|\.github/dependabot\.yml\$|\.github/actionlint\.yaml\$|ios/ci_scripts/|skills-lock\.json\$"
+            paths="scripts/|\.claude/hooks/|\.claude/skills/|\.claude/settings\.json\$|\.codex/|\.mcp\.json\$|\.cursor/mcp\.json\$|\.agents/skills/verify-[^/]+/scripts/|\.github/workflows/|\.github/dependabot\.yml\$|\.github/actionlint\.yaml\$|ios/ci_scripts/|skills-lock\.json\$"
             ;;
     esac
     { grep -vE '\.md$' <<< "$files" || true; grep -Fx DESIGN.md <<< "$files" || true; } | grep -E "^($paths)" || true
@@ -973,8 +973,11 @@ lint_worker_package() {
 
     step "依存の版を固定し、待ち時間の除外を残していないか"
     check_dependency_versions "$directory"
-    step "server と site で、両方にある依存と Node・pnpm の版がそろっているか"
-    node "$root/scripts/package-versions" "$root"
+    if ! $package_versions_checked; then
+        step "server と site で、両方にある依存と Node・pnpm の版がそろっているか"
+        node "$root/scripts/package-versions" "$root"
+        package_versions_checked=true
+    fi
 
     step "$dependencies_heading"
     (cd "$directory" && pnpm install --frozen-lockfile)
@@ -1468,5 +1471,6 @@ only_testing=()
 repeat=""
 fix=false
 lint_only=false
+package_versions_checked=false
 
 main "$@"
