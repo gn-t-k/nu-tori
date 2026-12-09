@@ -2,7 +2,7 @@
 // 毎週のリリースで、main のビルドを App Store に出す手前まで整える道。開発者は Draft Submission で「Submit for Review」を押すだけにする
 // - plan: 今週出すかを JSON で出す。GET と git だけなので、読むだけの鍵（NU_TORI_ASC、役割 Developer）で読む
 // - prepare: 編集できる版に、ビルド・新機能の文・段階的リリースを入れ、Draft Submission に入れる。役割 App Manager の鍵（NU_TORI_ASC_RELEASE）で、送れる口は RELEASE_WRITES に絞る
-// - bump: 作業ツリーの MARKETING_VERSION を次の minor に上げる。出した版の次のビルドを App Store Connect が断らないように（scripts/check-app-version）
+// - bump: 作業ツリーの MARKETING_VERSION を、直しだけなら3つ目（patch）、機能を足したら2つ目（minor）で上げる。出した版の次のビルドを App Store Connect が断らないように（scripts/check-app-version）
 // 審査に出す（reviewSubmissions の PATCH）は、開発者が押すので送らない
 // 拡張子の無いファイルは Node が CommonJS として読むので、import と top-level await を使わない
 "use strict";
@@ -36,11 +36,11 @@ const main = async () => {
     console.log(JSON.stringify(await prepareRelease(input, key), null, 2));
     return;
   }
-  if (command === "bump" && args.length === 0) {
+  if (command === "bump" && args.length === 1 && ["patch", "minor"].includes(args[0])) {
     const path = join(repoRoot, PROJECT_PATH);
     const project = readFileSync(path, "utf8");
     const current = readMarketingVersion(project);
-    const next = nextMinorVersion(current);
+    const next = nextVersion(current, args[0]);
     writeFileSync(path, project.replaceAll(/MARKETING_VERSION = [^;]+;/g, `MARKETING_VERSION = ${next};`));
     console.log(`${current} → ${next}`);
     return;
@@ -51,7 +51,7 @@ const main = async () => {
 const USAGE =
   "使い方: scripts/app-store-connect-release plan（今週出すかを JSON で出す。読むだけの鍵と origin/main で決める）\n" +
   "       scripts/app-store-connect-release prepare --build <ビルドの ID> --whats-new <ファイル>（HEAD が origin/main の作業ツリーで、編集できる版にビルド・新機能の文・段階的リリースを入れ、Draft Submission に入れる。役割 App Manager の鍵）\n" +
-  "       scripts/app-store-connect-release bump（作業ツリーの MARKETING_VERSION を次の minor に上げる）";
+  "       scripts/app-store-connect-release bump patch|minor（作業ツリーの MARKETING_VERSION を、直しだけなら patch、機能を足したら minor で上げる）";
 
 // plan が出すもの。判断に使う事実（facts）と、表で決めた判断を並べる
 const readReleasePlan = async (repoRoot, key) => {
@@ -161,10 +161,10 @@ const VERSION_STATES = {
 // 表に無い状態（Apple が足した新しい状態も）は、途中とみなして今週は何もしない側に倒す
 const stageOf = (state) => VERSION_STATES[state] ?? { stage: "inFlight", reviewed: true };
 
-// x.y.z を x.(y+1).0 にする。毎週のリリースは機能を足した版として数える
-const nextMinorVersion = (version) => {
-  const [major, minor = "0"] = version.split(".");
-  return `${major}.${Number(minor) + 1}.0`;
+// patch は x.y.z を x.y.(z+1)、minor は x.(y+1).0 にする。欠けた桁は 0 とみなす
+const nextVersion = (version, part) => {
+  const [major, minor = "0", patch = "0"] = version.split(".");
+  return part === "minor" ? `${major}.${Number(minor) + 1}.0` : `${major}.${minor}.${Number(patch) + 1}`;
 };
 
 // prepare の手順。上から1つずつ、今の状態から書き込みを組み（無ければ済み）、送るたびに読み直す
@@ -569,7 +569,7 @@ const git = (repoRoot, ...args) => execFileSync("git", args, { cwd: repoRoot, en
 const APP_ID = "6816842705";
 const LOCALE = "ja";
 
-module.exports = { isShippedFile, decideRelease, planReleaseSteps, assertReleaseWrite, nextMinorVersion, parseWhatsNew };
+module.exports = { isShippedFile, decideRelease, planReleaseSteps, assertReleaseWrite, nextVersion, parseWhatsNew };
 
 // テストが require したときは、組む道だけを貸し、コマンドとしては動かない
 if (require.main === module) {

@@ -44,6 +44,8 @@ scripts/app-store-connect-release plan > /tmp/release-plan.json
 - 使う人に見える変化だけを、使う人の言葉で、短い箇条書きにする。用語は `GLOSSARY.md` に従い、画面の文言と合わせる
 - 中の作り替え・テスト・依存の更新は書かない。見える変化が無い週は「細かな改善と不具合の修正を行いました。」の1行にする
 - 隠したまま入っている途中の機能（`docs/agents/issue-tracker.md` の「何本もの PR にまたがる機能」）は書かない
+
+使う人に見える機能を足した PR があるのに、`mainVersion` の2つ目が `lastSubmitted.versionString` と同じなら、番号の上げ忘れ（`docs/agents/ios-release.md` の「審査に出す」の版の番号）。版を整えずに、`bump minor` で上げる PR を下の「5」の項目2・3と同じ形で出して merge し、「機能を足した版なので番号を上げ直した。ビルドが届いたら続ける」と知らせる。`send_later` で2時間後にこのスキルを頭から回し直す
 - 記録の中身や開発者の健康データは書かない（`AGENTS.md` の「公開リポジトリ」）
 
 ## 4. 版を整える
@@ -63,7 +65,7 @@ scripts/app-store-connect-listing diff
 ## 5. 版のマイルストーンを閉じ、次の版の番号に上げる
 
 1. `iOS <mainVersion>` のマイルストーンを閉じる（`gh api repos/gn-t-k/nu-tori/milestones/<番号> -X PATCH -f state=closed`）。そのあとの PR の置き場は `docs/agents/issue-tracker.md` の「版のマイルストーン」
-2. `claude/bump-version-<次の版>` のブランチで `scripts/app-store-connect-release bump` を回し、コミットして PR を出す（`docs/agents/git.md`）。本文の `## Why` は「<mainVersion> を審査に出す準備をしたので、次のビルドを次の版の番号で組む」
+2. `claude/bump-version-<次の版>` のブランチで `scripts/app-store-connect-release bump patch` を回し、コミットして PR を出す（`docs/agents/git.md`）。本文の `## Why` は「<mainVersion> を審査に出す準備をしたので、次のビルドを次の版の番号で組む」
 3. `docs/agents/review.md` の「フェーズ1」の条件をそろえて merge する
 
 ## 6. 開発者に Submit を頼む

@@ -8,7 +8,7 @@ const {
   decideRelease,
   planReleaseSteps,
   assertReleaseWrite,
-  nextMinorVersion,
+  nextVersion,
   parseWhatsNew,
 } = require("./app-store-connect-release");
 const { ExpectedFailure } = require("./expected-failure.js");
@@ -340,10 +340,32 @@ describe("送ってよい口", () => {
 });
 
 describe("次の版の番号を決める", () => {
-  describe("3つ目の桁があるとき", () => {
+  describe("直しだけのとき", () => {
     let result;
     before(() => {
-      result = nextMinorVersion("1.2.1");
+      result = nextVersion("1.2.1", "patch");
+    });
+
+    it("3つ目を上げること", () => {
+      assert.equal(result, "1.2.2");
+    });
+  });
+
+  describe("直しだけで、桁が2つのとき", () => {
+    let result;
+    before(() => {
+      result = nextVersion("1.0", "patch");
+    });
+
+    it("3つ目を足して上げること", () => {
+      assert.equal(result, "1.0.1");
+    });
+  });
+
+  describe("機能を足して、3つ目の桁があるとき", () => {
+    let result;
+    before(() => {
+      result = nextVersion("1.2.1", "minor");
     });
 
     it("2つ目を上げ、3つ目を 0 にすること", () => {
@@ -351,10 +373,10 @@ describe("次の版の番号を決める", () => {
     });
   });
 
-  describe("2つ目の桁が 9 のとき", () => {
+  describe("機能を足して、2つ目の桁が 9 のとき", () => {
     let result;
     before(() => {
-      result = nextMinorVersion("1.9.3");
+      result = nextVersion("1.9.3", "minor");
     });
 
     it("数として上げること", () => {
@@ -362,10 +384,10 @@ describe("次の版の番号を決める", () => {
     });
   });
 
-  describe("桁が2つのとき", () => {
+  describe("機能を足して、桁が2つのとき", () => {
     let result;
     before(() => {
-      result = nextMinorVersion("1.0");
+      result = nextVersion("1.0", "minor");
     });
 
     it("3つ目を足すこと", () => {
