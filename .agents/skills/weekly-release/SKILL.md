@@ -31,7 +31,9 @@ scripts/app-store-connect-release plan > /tmp/release-plan.json
 - `version-not-bumped`: 先週の版の番号を上げる PR が main に入っていない。下の「5」の項目2で出した PR を探し、merge の条件がそろっていれば merge して、次の水曜を待つ。そろわない理由を1行で知らせる
 - `no-build`: main の最後のアプリの変更に、TestFlight に届いたビルドがまだ無い。Xcode Cloud の check run（`docs/agents/read-app-store-connect.md`）を見て、落ちていればその理由を、動いていれば「ビルド待ち」と知らせて終わる。開発者に頼まれた回なら、ビルドが届くのを待ってから 1 からやり直す
 - `no-changes`: 前に出した版のあとに、アプリに入る変更が無い。「今週は出すものが無い」と1行で知らせて終わる
-- `prepare`: 2 へ進む
+- `prepare`: 番号の上げ忘れ（`docs/agents/ios-release.md` の「審査に出す」の版の番号）かを見る。下の「3」で読む PR に使う人に見える機能を足したものがあり、`mainVersion` の2つ目が `lastSubmitted.versionString` と同じなら上げ忘れ
+  - 上げ忘れのとき: `bump minor` で上げる PR を下の「5」の項目2・3と同じ形で出して merge する。上げ直したのでビルド待ちと知らせ、`send_later` で2時間後にこのスキルを頭から回し直す
+  - そうでないとき: 2 へ進む
 
 ## 2. 出すビルドを確かめる
 
@@ -39,7 +41,7 @@ scripts/app-store-connect-release plan > /tmp/release-plan.json
 
 ## 3. 新機能の文を書く
 
-`iOS <mainVersion>` のマイルストーン（`docs/agents/issue-tracker.md` の「版のマイルストーン」）の、merge 済みの PR を読み、App Store の「What's New in This Version」に載せる文を `/tmp/whats-new.txt` に書く。
+開いている `iOS <版>` のマイルストーンのうち、`mainVersion` 以下の番号のもの（`docs/agents/issue-tracker.md` の「版のマイルストーン」。2つ目を上げ直した週は、上げる前の番号のものにも PR が残る）の、merge 済みの PR を読み、App Store の「What's New in This Version」に載せる文を `/tmp/whats-new.txt` に書く。
 
 - 使う人に見える変化だけを、使う人の言葉で、短い箇条書きにする。用語は `GLOSSARY.md` に従い、画面の文言と合わせる
 - 中の作り替え・テスト・依存の更新は書かない。見える変化が無い週は「細かな改善と不具合の修正を行いました。」の1行にする
@@ -62,8 +64,8 @@ scripts/app-store-connect-listing diff
 
 ## 5. 版のマイルストーンを閉じ、次の版の番号に上げる
 
-1. `iOS <mainVersion>` のマイルストーンを閉じる（`gh api repos/gn-t-k/nu-tori/milestones/<番号> -X PATCH -f state=closed`）。そのあとの PR の置き場は `docs/agents/issue-tracker.md` の「版のマイルストーン」
-2. `claude/bump-version-<次の版>` のブランチで `scripts/app-store-connect-release bump` を回し、コミットして PR を出す（`docs/agents/git.md`）。本文の `## Why` は「<mainVersion> を審査に出す準備をしたので、次のビルドを次の版の番号で組む」
+1. 「3」で読んだマイルストーンを閉じる（`gh api repos/gn-t-k/nu-tori/milestones/<番号> -X PATCH -f state=closed`）。そのあとの PR の置き場は `docs/agents/issue-tracker.md` の「版のマイルストーン」
+2. `claude/bump-version-<次の版>` のブランチで `scripts/app-store-connect-release bump patch` を回し、コミットして PR を出す（`docs/agents/git.md`）。本文の `## Why` は「<mainVersion> を審査に出す準備をしたので、次のビルドを次の版の番号で組む」
 3. `docs/agents/review.md` の「フェーズ1」の条件をそろえて merge する
 
 ## 6. 開発者に Submit を頼む
