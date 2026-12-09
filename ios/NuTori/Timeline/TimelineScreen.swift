@@ -358,6 +358,12 @@ struct TimelineScreen: View {
                 } action: { _, position in
                     viewport.startPositionChanged(to: position)
                 }
+                // 入力欄のプリセットの行は動きながら出入りし、そのあいだ見える高さが少しずつ変わるので、変わるたびに渡す
+                .onScrollGeometryChange(for: CGFloat.self) { geometry in
+                    geometry.containerSize.height
+                } action: { _, _ in
+                    perform(viewport.visibleHeightChanged(), with: proxy)
+                }
                 .onScrollPhaseChange { oldPhase, phase in
                     if phase != .idle {
                         send(.timelineScrolled)

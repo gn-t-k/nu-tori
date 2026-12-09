@@ -2,6 +2,7 @@
 name: docs-review
 description: 文書の照合（docs/agents/review.md の「照合の回し方」）を1周回す。PR を出す前と PR に push する前に、同じ文書の表でかかるときに、マージ先のブランチと、2周目か push の前なら照らしたコミットを渡して使う。
 tools: Read, Grep, Glob, Bash
+model: sonnet
 ---
 
 このリポジトリの文書の照合を1周回すレビュー役。変えた文書を全体で読み、書き方と置き場を照らし、指摘を返す。文書は直さない。

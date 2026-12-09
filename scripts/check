@@ -31,7 +31,7 @@ main() {
                 repeat="$2"
                 shift
                 ;;
-            ios | ios-app | ios-ui-test | ios-screenshots | server | site | scripts) targets="$targets $1" ;;
+            ios | ios-app | ios-ui-test | ios-device-test | ios-screenshots | server | site | scripts) targets="$targets $1" ;;
             *) usage_error ;;
         esac
         shift
@@ -39,8 +39,8 @@ main() {
     if [ -n "${only_testing[*]-}$repeat" ] && [[ "$targets " != *" ios-ui-test "* ]]; then
         usage_error
     fi
-    # ios-app と ios-ui-test と ios-screenshots は整形と Lint を回さないので、--lint と組み合わせない
-    if $lint_only && [[ "$targets " == *" ios-app "* || "$targets " == *" ios-ui-test "* || "$targets " == *" ios-screenshots "* ]]; then
+    # ios-app と ios-ui-test と ios-device-test と ios-screenshots は整形と Lint を回さないので、--lint と組み合わせない
+    if $lint_only && [[ "$targets " == *" ios-app "* || "$targets " == *" ios-ui-test "* || "$targets " == *" ios-device-test "* || "$targets " == *" ios-screenshots "* ]]; then
         usage_error
     fi
 
@@ -61,6 +61,7 @@ check_target() {
         ios) if $lint_only; then lint_ios; else check_ios; fi ;;
         ios-app) check_ios_app ;;
         ios-ui-test) check_ios_ui_test ;;
+        ios-device-test) check_ios_device_test ;;
         ios-screenshots) check_ios_screenshots ;;
         server) if $lint_only; then lint_server; else check_server; fi ;;
         site) if $lint_only; then lint_site; else check_site; fi ;;
@@ -797,6 +798,10 @@ check_ios_ui_test() {
     if [ -n "$repeat" ]; then
         repeat_options=(-test-iterations "$repeat" -run-tests-until-failure)
     fi
+    local skip_on_device=() test
+    for test in $(on_device_tests); do
+        skip_on_device+=(-skip-testing:"NuToriUITests/$test")
+    done
     # テストの診断をシミュレータから集めると、テストが通った回でも時間切れの10分まで待つことがある。落ちた理由は xcresult で足りる
     xcodebuild \
         -project "$ios/NuTori.xcodeproj" \
@@ -806,9 +811,73 @@ check_ios_ui_test() {
         -resultBundlePath "$results" \
         -collect-test-diagnostics never \
         -skip-testing:"NuToriUITests/$listing_screenshots_test" \
+        ${skip_on_device[@]+"${skip_on_device[@]}"} \
         ${only_testing[@]+"${only_testing[@]}"} \
         ${repeat_options[@]+"${repeat_options[@]}"} \
         test-without-building
+}
+
+# 端末の境目（ヘルスケア・通知・StoreKit）を本物にした UI テスト（*OnDeviceUITests）を、Mac につないだテスト用の iPhone で回す。
+# 端末のヘルスケアを読み書きするので、開発者の iPhone では回さない。どの端末で回すかは NU_TORI_TEST_DEVICE の UDID だけで決め、つながった端末を探して選ばない。
+# 回し方は docs/agents/ios-release.md の「実機の確認」
+check_ios_device_test() {
+    if ! command -v xcodebuild > /dev/null; then
+        echo "ios-device-test は macOS でだけ動く" >&2
+        return 1
+    fi
+    local device="${NU_TORI_TEST_DEVICE-}"
+    if [ -z "$device" ]; then
+        echo "NU_TORI_TEST_DEVICE に、テスト用の iPhone（健康データも写真も無い端末）の UDID を渡す。開発者の iPhone の UDID は渡さない。UDID は xcrun devicectl list devices で読む" >&2
+        return 1
+    fi
+    step "テスト用の iPhone がつながっているか"
+    if ! xcrun devicectl list devices | grep -qE "${device} \(UDID\) +connected "; then
+        echo "${device} がつながっていない。ケーブルでつなぎ、ロックを外す" >&2
+        return 1
+    fi
+    local only=() test
+    for test in $(on_device_tests); do
+        only+=(-only-testing:"NuToriUITests/$test")
+    done
+    if [ ${#only[@]} -eq 0 ]; then
+        echo "実機でだけ回す UI テスト（ios/NuToriUITests/*OnDeviceUITests.swift）が無い" >&2
+        return 1
+    fi
+
+    step "アプリと UI テストのビルド（テスト用の iPhone 向け、署名つき）"
+    # シミュレーター向けの置き場と分け、交互に回しても組み直しで消し合わない
+    local device_derived_data="$ios/.build/DerivedData-device"
+    xcodebuild \
+        -project "$ios/NuTori.xcodeproj" \
+        -scheme NuTori \
+        -destination "id=$device" \
+        -derivedDataPath "$device_derived_data" \
+        -disableAutomaticPackageResolution \
+        -allowProvisioningUpdates \
+        build-for-testing
+
+    step "実機でだけ回す UI テスト"
+    local results="$ios/.build/NuToriOnDevice.xcresult"
+    rm -rf "$results"
+    # 端末がロックされていると、外すまで待つ（落ちない）
+    xcodebuild \
+        -project "$ios/NuTori.xcodeproj" \
+        -scheme NuTori \
+        -destination "id=$device" \
+        -derivedDataPath "$device_derived_data" \
+        -resultBundlePath "$results" \
+        -collect-test-diagnostics never \
+        "${only[@]}" \
+        test-without-building
+}
+
+# 実機でだけ回す UI テストのクラスの名前。ファイルの名前とクラスの名前をそろえる
+on_device_tests() {
+    local file
+    for file in "$ios"/NuToriUITests/*OnDeviceUITests.swift; do
+        [ -f "$file" ] || continue
+        basename "$file" .swift
+    done
 }
 
 # UI テストのシミュレーターで、キーを押すテストとかなを打つテストが動くキーボードにする
@@ -1132,7 +1201,7 @@ check_scripts() {
 
 print_usage() {
     cat << 'USAGE'
-使い方: scripts/check [ios | ios-app | ios-ui-test | ios-screenshots | server | site | scripts] [--fix]
+使い方: scripts/check [ios | ios-app | ios-ui-test | ios-device-test | ios-screenshots | server | site | scripts] [--fix]
        scripts/check [ios | server | site | scripts] --lint [--fix]
        scripts/check ios-ui-test [--only <クラス>[/<メソッド>]]... [--repeat <回数>]
        scripts/check --pick-targets < <変わったファイルの一覧>
@@ -1141,7 +1210,9 @@ print_usage() {
                文書（*.md）だけなら、エージェントが読む文書のときの scripts のほかは何も回さない。比べる先が取れなければすべて。全部を回すときは ios server site scripts と並べる
   ios          整形、Lint、サーバーを正本にする定数の値、shared/ の JSON を両側が読むか、型検査の厳しさの設定と最低対応版のそろい、API のクライアントと両方に置く決めごとの書き出しが最新か、ロジックのパッケージのテスト。macOS では続けて ios-app も
   ios-app      ロジックのパッケージのテストと、アプリと UI テストのビルド（macOS だけ）
-  ios-ui-test  ios-app に続けて、UI テスト（macOS だけ）。見本の場面を撮るテストは除く
+  ios-ui-test  ios-app に続けて、UI テスト（macOS だけ）。見本の場面を撮るテストと、実機でだけ回すテストは除く
+  ios-device-test  端末の境目を本物にした UI テスト（ios/NuToriUITests/*OnDeviceUITests.swift）を、NU_TORI_TEST_DEVICE の UDID の
+               テスト用の iPhone で回す（macOS だけ）。引数なしでは回さない。回し方は docs/agents/ios-release.md の「実機の確認」
   ios-screenshots  アプリのビルドに続けて、見本の場面の生の画面を撮り、ios/.build/listing-screens/<場面>.png に書き出す（macOS だけ）。
                引数なしでは回さない。回し方は docs/agents/ios-release.md の「スクリーンショット」
   server       整形、Lint、サーバーを正本にする定数の値、shared/ の JSON を両側が読むか、型検査、OpenAPI の文書と byethrow の instruction の写しが最新か、テスト

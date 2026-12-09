@@ -9,8 +9,8 @@ import { canonicalPathOf, type SitePage } from "./site-page";
 import { siteOrigin } from "./site-origin";
 import { sitePages } from "./site-pages";
 
-// App Store Connect に開発者が wizard で入れる掲載情報の正本（仕様 #853「掲載情報のモジュール」）。
-// アプリの ID と提供者のトークン（app-store-listing.ts）と違い、ページには出さない。テストと合成のコマンドと wizard が読む（site/AGENTS.md「掲載情報を直す」）
+// App Store Connect に入れる掲載情報の正本（仕様 #853「掲載情報のモジュール」。入れ方は docs/agents/marketing.md「掲載情報の置き場と変える手順」）。
+// アプリの ID と提供者のトークン（app-store-listing.ts）と違い、ページには出さない。テストと合成のコマンドと scripts/app-store-connect-listing が読む（site/AGENTS.md「掲載情報を直す」）
 // サブタイトル・プロモーション用テキスト・説明文の線は #816 の解決コメントが正本で、#862 で本番の文にした（スクリーンショットの見出しは app-store-screenshots.ts）
 
 // 公開のページの URL を、ページの一覧から作る。一覧から外したページを指していたら止まる
@@ -34,10 +34,10 @@ export const appStoreConnectListing: AppStoreConnectListing = (() => {
     name: "nu-tori：写真で食事記録とカロリー計算",
     // LP の見出しの線のまま、名前と重なる「食事」を落として縮めた（#816 の1）
     subtitle: { status: "final", text: "続けるほど、あなたにちょうどいい量が分かる" },
-    // 2つの操作と、何を元に・何を・どれだけの頻度で計算し直すか（#816 の2）
+    // 開発者が決めた文をそのまま使う（#1190）
     promotionalText: {
       status: "final",
-      text: "することは、体重を量ることと、食べる前に写真を1枚撮ることだけ。その記録から、あなたに合った1日のカロリーを毎週計算し直します。",
+      text: "「今日はここまで食べていい」がわかります。あなたの食事・体重にあわせて、毎週調整します。毎朝の体重測定と、食事の写真撮影をするだけで大丈夫です。30日間無料で使えて、自動で課金されることはありません。",
     },
     description: {
       status: "final",
@@ -88,7 +88,7 @@ export const appStoreConnectListing: AppStoreConnectListing = (() => {
       "nu-tori is not a medical device and does not give medical advice.",
     ].join("\n"),
     urls,
-    // 氏名はリポジトリに書かず、wizard で開発者がこの後ろに足す（#597 の14）
+    // 氏名はリポジトリに書かず、最初の提出の wizard で開発者がこの後ろに足した（#597 の14）
     copyrightPrefix: "2026 ",
     // LP の構造化データの HealthApplication とそろえる。セカンダリは置かない
     primaryCategory: "ヘルスケア／フィットネス",
@@ -110,7 +110,7 @@ export type AppStoreConnectListing = {
   primaryCategory: string;
 };
 
-// 仮の文が残っている欄の名前。wizard は、これが空になるまで App Store Connect に入れる段を始めない
+// 仮の文が残っている欄の名前。これが空になるまで、scripts/app-store-connect-listing は App Store Connect に写さない
 export const draftListingFields = (listing: AppStoreConnectListing): string[] => {
   const copies: readonly { field: string; copy: ListingCopy }[] = [
     { field: "subtitle", copy: listing.subtitle },

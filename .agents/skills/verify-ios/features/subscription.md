@@ -5,13 +5,15 @@
 ## Sub-features
 
 - `subscription-paywall-waits-for-token` 購入者のトークンを受け取るまでは、宣伝の部分の下に読み込み中を出し、買うところを作らない
-- `subscription-purchase` 買うと課金画面が閉じ、入力欄のカメラと写真が押せるようになる
+- `subscription-purchase` 買うと課金画面が閉じ、入力欄の「撮る」が押せるようになり、チップと切れの知らせが消える
 - `subscription-restore` 「購入を復元」の結果の1行が、開いた直後の位置で見える
 
 ## How to get to it (user POV)
 
 - 無料体験が終わった日のタイムラインで、入力欄の上のチップ（`composer-subscription-chip`）を押す
 - タイムラインの右上のアカウント（`account`）を押し、アカウントの画面の「サブスクリプション」を押す
+- 無料体験の終わりが近い日と最後の日のタイムラインの知らせの「サブスクリプションを見る」（`subscription-notice-open-paywall`）を押す。UI テストは無い
+- 食事の画面の、サブスクリプションを待っている推定の行の「サブスクリプションを見る」（`meal-open-paywall`）を押す。UI テストは無い
 
 ## Driving it with verify-ios
 

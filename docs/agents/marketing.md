@@ -12,12 +12,12 @@ App Store の掲載情報が指す欄は、`GLOSSARY.md` の「掲載情報」�
 
 ## 掲載情報の置き場と変える手順
 
-- 掲載情報の正本は `site/` のモジュールで、置き場と足し方は `site/AGENTS.md` の「掲載情報を直す」にある。App Store Connect の値は、そのモジュールから wizard で入れたものとし、App Store Connect で直接書き換えない
+- 掲載情報の正本は `site/` のモジュールで、置き場と足し方は `site/AGENTS.md` の「掲載情報を直す」にある。App Store Connect の値は、そのモジュールから `scripts/app-store-connect-listing` で写したものとし、App Store Connect で直接書き換えない
 - 変えるときは次の順にする
   1. モジュールを直す PR を出す。字数・キーワードの重なり・金額・説明文に要るもの（利用規約とプライバシーポリシーの URL、医療の一文）は `scripts/check site` のテストが確かめる
   2. スクリーンショットの見出しか、載せる生の画面が変わったら、撮り直して合成し直し、画像を同じ PR か続く PR でコミットする（`site/AGENTS.md` の「合成する」）
-  3. main に入ったら、開発者が Mac で `scripts/app-store-connect-listing-wizard` を回して App Store Connect に入れる（`docs/agents/ios-release.md` の「App Store に出す」）
-- プロモーション用テキストだけは、新しい版を出さずに App Store Connect で変えられる。そのときも 1 の PR を先に出し、3 で入れる。ほかの欄は、次の版を審査に出すときに入る。名前は最初の提出のあとは新しい版でしか直せない
+  3. main に入ったら、エージェントが `scripts/app-store-connect-listing` で App Store Connect に写す（コマンドは `docs/agents/app-store-listing-sync.md`、次の版に入れる流れは `docs/agents/ios-release.md` の「App Store に出す」）
+- プロモーション用テキストだけは、新しい版を出さずに変えられる（`apply --promotional-text`）。そのときも 1 の PR を先に出し、3 で写す。ほかの欄は次の版に写し、その版を審査に出すときに入る。名前は最初の提出のあとは新しい版でしか直せない
 
 ## アプリを入れていない人の語で書く
 

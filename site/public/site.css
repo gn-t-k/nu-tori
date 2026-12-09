@@ -417,11 +417,17 @@ body:has(.lp) .site-footer {
   background: var(--surface);
 }
 
-.lp h1,
-.lp h2 {
-  /* 日本語の見出しを語の途中で折り返さない。入りきらないときだけ、どこでも折り返す */
+.lp {
+  /* 語がちぎれると読みにくいので、LP の文は語の途中で折り返さない（折り返す所は、文に入れた <wbr> と句読点と空白のあと）。入りきらないときだけ、どこでも折り返す */
   word-break: keep-all;
   overflow-wrap: anywhere;
+}
+
+.lp h1,
+.lp h2,
+.lp .lp-lead,
+.lp-actions .lp-secondary {
+  /* 見出しといちばん上の文は短いので、行の長さをそろえる */
   text-wrap: balance;
 }
 
@@ -560,7 +566,7 @@ body:has(.lp) .site-footer {
   font-weight: 600;
 }
 
-/* 数と単位のように、あいだで折り返さない語 */
+/* 数と単位や、見出しの「」の中のように、あいだで折り返さない語 */
 .lp-nowrap {
   white-space: nowrap;
 }
@@ -637,22 +643,23 @@ body:has(.lp) .site-footer {
 .lp .lp-day-sum {
   margin-top: 24px;
   font-weight: 600;
-  word-break: keep-all;
-  overflow-wrap: anywhere;
 }
 
-/* 料金は線で区切った表にする。札や台にすると、アプリの画面の見本と同じ見た目になるため */
-.lp-prices {
+/* 料金とよくある質問は、線で区切った表にする。札や台にすると、アプリの画面の見本と同じ見た目になるため */
+.lp-ruled-list {
   margin: 0;
   border-top: 1px solid var(--separator);
+}
+
+.lp-ruled-list > div {
+  padding: 16px 4px;
+  border-bottom: 1px solid var(--separator);
 }
 
 .lp-prices div {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
-  padding: 16px 4px;
-  border-bottom: 1px solid var(--separator);
 }
 
 .lp-prices dt {
@@ -673,6 +680,19 @@ body:has(.lp) .site-footer {
 
 .lp-prices dd span {
   font-size: 13px;
+}
+
+.lp-questions {
+  max-width: 720px;
+}
+
+.lp-questions dt {
+  font-weight: 600;
+}
+
+.lp-questions dd {
+  margin: 4px 0 0;
+  color: var(--lp-secondary);
 }
 
 .lp .lp-closing {
@@ -975,10 +995,34 @@ body:has(.lp) .site-footer {
   }
 }
 
-/* 携帯の幅では、見出しの1語（「あなたにちょうどいい」）が1行に収まる大きさにする */
-@media (max-width: 480px) {
+/* 見出しの「」の中（14字。書き出して測ると約14.2字分の幅）が1行に収まる大きさにする。境目は「文字の大きさ × 測った幅の字数 + .lp-wrap の左右の余白 32px」より広い幅で、見出しの字か余白を変えたら測り直す */
+@media (max-width: 840px) and (min-width: 761px) {
   .lp-hero h1 {
-    font-size: 30px;
+    font-size: 48px;
+  }
+}
+
+@media (max-width: 600px) {
+  .lp-hero h1 {
+    font-size: 32px;
+  }
+}
+
+@media (max-width: 486px) {
+  .lp-hero h1 {
+    font-size: 25px;
+  }
+}
+
+@media (max-width: 387px) {
+  .lp-hero h1 {
+    font-size: 22px;
+  }
+}
+
+@media (max-width: 350px) {
+  .lp-hero h1 {
+    font-size: 20px;
   }
 }
 .learn-figure {

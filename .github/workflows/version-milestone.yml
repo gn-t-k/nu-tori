@@ -1,0 +1,57 @@
+# ios/ を変えた PR が main に入ったら、そのときのアプリの版のマイルストーン（iOS <版>）を PR に付ける
+# 付ける決まりは docs/agents/issue-tracker.md の「版のマイルストーン」。どのマイルストーンに付けるかは scripts/version-milestone
+name: version-milestone
+
+on:
+  # main に入ったコミットから、入った PR を引く。pull_request_target は公開のリポジトリで既定で止められた（2026-12-02）ので使わない。PR のコードは checkout しない
+  push:
+    branches: [main]
+  # 付かなかった PR に、あとから付ける
+  workflow_dispatch:
+    inputs:
+      number:
+        description: PR の番号
+        required: true
+
+permissions: {}
+
+# shell を指定しない run は bash -e で動き、パイプの前の失敗が消える。bash を指すと -o pipefail が付く（scripts/workflow-pipefail が見る）
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  milestone:
+    runs-on: ubuntu-latest
+    # 通った回は 1 分かからない。止まった回を既定の 6 時間残さない
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      # マイルストーンを作る・開く・閉じる
+      issues: write
+      # PR にマイルストーンを付ける
+      pull-requests: write
+    steps:
+      # スクリプトは main のものを使う。版は、スクリプトが PR の入ったコミットから読む
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: server/.node-version
+      - name: main に入った PR に版を付ける
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NUMBER: ${{ inputs.number }}
+        run: |
+          if [ -n "$NUMBER" ]; then
+            numbers="$NUMBER"
+          else
+            # 入ったコミットに結びつく、main に入った PR。PR を通さない push では空になり、何もしない
+            numbers="$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/pulls" \
+              --jq '.[] | select(.merged_at != null and .base.ref == "main") | .number')"
+          fi
+          for number in $numbers; do
+            scripts/version-milestone "$number"
+          done

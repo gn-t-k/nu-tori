@@ -79,7 +79,7 @@ jobs:
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
         with:
           package_json_file: server/package.json
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: server/.node-version
           cache: pnpm
@@ -132,6 +132,6 @@ jobs:
             'main の main-flow-on-development（開発用の環境で、本物の API を通して主な流れを確かめるジョブ）が落ちた。落ちた段は回のログに出る。' \
             "$RUN_URL" \
             'main で main-flow-on-development が緑に戻ると、ワークフローがこの Issue を閉じる。')"
-          number="$(gh api "repos/$GITHUB_REPOSITORY/issues" -f title="$TITLE" -f body="$body" -f "labels[]=needs-triage" --jq .number)"
+          number="$(gh api "repos/$GITHUB_REPOSITORY/issues" -f title="$TITLE" -f body="$body" -f "labels[]=needs-triage" -f "labels[]=bug" --jq .number)"
           # GITHUB_TOKEN で立てた Issue は lock-conversations.yml を起こさないので、ここでロックする
           gh api --method PUT "repos/$GITHUB_REPOSITORY/issues/$number/lock" > /dev/null

@@ -4,11 +4,11 @@
 
 ### Issue管理
 
-Issueはこのリポジトリ（gn-t-k/nu-tori）のGitHub Issuesで管理する。Issue を作る・読む・探す・閉じるとき、`/research` の調べものを終えるとき、作業を先送りするときは、`docs/agents/issue-tracker.md` を読む。
+Issueはこのリポジトリ（gn-t-k/nu-tori）のGitHub Issuesで管理する。Issue を作る・読む・探す・閉じるとき、`/research` の調べものを終えるとき、作業を先送りするとき、Issue に iOS の版を付けるときは、`docs/agents/issue-tracker.md` を読む。
 
 ### triageラベル
 
-標準の5ラベル（`needs-triage`、`needs-info`、`ready-for-agent`、`ready-for-human`、`wontfix`）を使う。詳細は `docs/agents/triage-labels.md` を参照。
+状態のラベル（`needs-triage`、`ready-for-agent`、`ready-for-human`、`wontfix`）と、種類のラベルを使う。詳細は `docs/agents/triage-labels.md` を参照。
 
 ### ドメインドキュメント
 
@@ -50,7 +50,8 @@ UI を実装・変更するときは、リポジトリ直下の `DESIGN.md`（�
 - アプリは `ios/`、サーバーは `server/`、`nu-tori.app` のページは `site/` に置く（モノレポ）。`ios/`・`server/`・`site/` のファイルを読み書きする前に、そのディレクトリの `AGENTS.md` を読む
 - 確かめる手順の入口は `scripts/check` の1本にする。引数なしでは、まだ push していない変更と作業中の変更が関わる対象を、`ios`・`server`・`site`・`scripts` を渡すと渡した対象の全部を確かめ、`--fix` で直してから確かめる。エージェントも人も CI も同じものを呼ぶ。エージェントは、変えたらコミットの前に `scripts/check --fix` を回し、0 で終わるまで直す。数分かかるときは Bash の `run_in_background` で回し、その終わりの知らせ1つを待って結果を読む（前景の `until`・`sleep` では待たない。止めるときは PID を確かめて `kill <PID>` で止める。コマンドライン全体で探す `pkill -f`・`pgrep -f` は、Claude Code では hook が拒む）。check の終わりの知らせを待つあいだに、クラウドのセッションの Stop hook が未コミット・未 push を言ってきても、コミットせずに「check 待ち」と返して止まる（hook は2回目の Stop では黙る）
 - スキル・サブエージェントの定義、hook・許可のルール・MCP の設定を足す・直すときは、`docs/agents/agent-config.md` を読む
-- worktree でサブエージェントを立てるとき、worktree やセッションを並べるとき、子のセッションの様子を読むときは、`docs/agents/agent-orchestration.md` を読む
+- サブエージェントを立てるとき（worktree で立てるときを含む）、worktree やセッションを並べるとき、子のセッションの様子を読むときは、`docs/agents/agent-orchestration.md` を読む
+- App Store Connect に掲載情報（文言・審査へのメモ・スクリーンショット）を写すときは、`docs/agents/app-store-listing-sync.md` を読む
 - `/wizard` でウィザードを書くときは、`docs/agents/wizard.md` を読む
 - CI の設定を足す・直すとき、main でだけ落ちたときは、`docs/agents/ci.md` を読む
 - 見取り図（進み具合・版・機能の順を見るページ）を更新する・直すとき、次に作る機能の順を読むときは、`docs/agents/issue-map.md` を読む

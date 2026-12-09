@@ -193,9 +193,17 @@ const readApiPage = async (url, key) => {
   return JSON.parse(body);
 };
 
-module.exports = { readFinanceReport, readApiPage, loadKey, assertAnalyticsPath, toSegmentDownloadUrl, signShortLivedJwt };
+module.exports = {
+  readFinanceReport,
+  readApiPage,
+  loadKey,
+  assertAnalyticsPath,
+  toSegmentDownloadUrl,
+  signShortLivedJwt,
+  toApiUrl,
+};
 
-// scripts/finance・scripts/check-app-version・テスト・scripts/discovery-analytics-wizard が require したときは、読む道だけを貸し、コマンドとしては動かない
+// scripts/finance・scripts/check-app-version・テスト・scripts/discovery-analytics-wizard・scripts/app-store-connect-listing が require したときは、読む道だけを貸し、コマンドとしては動かない
 if (require.main === module) {
   // process.exit は、パイプに書きかけの stderr を切ることがあるので、終了コードだけを決めて抜ける
   main().catch((error) => {
