@@ -1,7 +1,5 @@
 import { generateRecordId } from "../../domain/record-id";
 import { computeCalendarDayInTimeZone } from "../../domain/compute-calendar-day-in-time-zone";
-import { findLatestValidTimeZone } from "../../domain/find-latest-valid-time-zone";
-import type { LatestTimeZoneStore } from "../../domain/latest-time-zone-store";
 import type { Meal } from "../../meal/domain/meal";
 import type { MealPhotoStore } from "../../meal/domain/meal-photo-store";
 import type { EstimationScheduleStore } from "./estimation-schedule-store";
@@ -11,11 +9,11 @@ export const scheduleMealEstimation = (
   stores: {
     mealPhoto: MealPhotoStore;
     estimationSchedule: EstimationScheduleStore;
-    latestTimeZone: LatestTimeZoneStore;
   },
   writes: EstimationWrites,
   meal: Pick<Meal, "id" | "sentTimeZone">,
   now: Date,
+  latestTimeZone: string | undefined,
 ): void => {
   if (
     stores.mealPhoto.hasUnreceivedPhotos(meal.id) ||
@@ -27,9 +25,6 @@ export const scheduleMealEstimation = (
     id: generateRecordId(),
     mealId: meal.id,
     dueAt: now,
-    countedOn: computeCalendarDayInTimeZone(
-      now,
-      findLatestValidTimeZone(stores.latestTimeZone) ?? meal.sentTimeZone,
-    ),
+    countedOn: computeCalendarDayInTimeZone(now, latestTimeZone ?? meal.sentTimeZone),
   });
 };

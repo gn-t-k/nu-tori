@@ -1,3 +1,4 @@
+import { findLatestValidTimeZone } from "./find-latest-valid-time-zone";
 import { R } from "@praha/byethrow";
 import { ErrorFactory } from "@praha/error-factory";
 import { scheduleMealEstimation } from "../estimation/domain/schedule-meal-estimation";
@@ -81,7 +82,13 @@ const recordReceipt = (
     const mealId = stores.mealPhoto.findMealIdOfPhoto(photoId);
     const meal = mealId === undefined ? undefined : stores.meal.find(mealId);
     if (meal !== undefined) {
-      scheduleMealEstimation(stores, estimation, meal, receivedAt);
+      scheduleMealEstimation(
+        stores,
+        estimation,
+        meal,
+        receivedAt,
+        findLatestValidTimeZone(stores.latestTimeZone),
+      );
     }
   });
 };
