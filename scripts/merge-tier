@@ -78,6 +78,8 @@ const GATES = [
       "scripts/check-app-version",
       "scripts/check-app-version.test.js",
       "scripts/swift-package-versions",
+      "scripts/disclosed-usage-events",
+      "scripts/disclosed-usage-events.test.js",
       "scripts/agent-config-sync",
       "scripts/agent-config-sync.test.js",
       "scripts/incident-secrets",

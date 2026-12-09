@@ -958,6 +958,9 @@ lint_server() {
     check_server_constant_copies
     node "$root/scripts/terms-version" "$root"
 
+    step "サーバーが送る利用状況の出来事が、プライバシーポリシーの一覧にあるか"
+    node "$root/scripts/disclosed-usage-events" "$root"
+
     step "shared/ の JSON を、端末とサーバーの両方が読んでいるか"
     check_shared_json_readers
 
