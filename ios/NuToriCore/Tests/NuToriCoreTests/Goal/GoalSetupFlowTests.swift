@@ -250,7 +250,7 @@ struct GoalSetupFlowTests {
                     health: .ok(goalSetup: .init(requestStatus: .notYetRequested)))
             }
 
-            @Test("足りない値の初期値に使う歩数・身長・生年月日・性別を読まないこと")
+            @Test("足りない値の初期値に使う歩数を読まないこと")
             func skipsBodyDataRead() async {
                 await harness.flow.chooseDirection(.lose)
 
