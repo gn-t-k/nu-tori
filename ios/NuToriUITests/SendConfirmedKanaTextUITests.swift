@@ -1,8 +1,6 @@
 import XCTest
 
-/// かなのキーボードでひらがなを確定してから送ると、書く欄が空に戻る。
-/// 条件は、サインイン済みで、シミュレータがかなのキーボードを出し（`scripts/check` がそろえる）、書く欄にカーソルがある。
-/// `typeText` はキーボードを通さずに文字を入れるので、キーを押して打つ
+// `typeText` はキーボードを通さずに文字を入れるので、キーを押して打つ
 @MainActor
 final class SendConfirmedKanaTextUITests: XCTestCase {
     private var app = XCUIApplication()
@@ -32,7 +30,6 @@ final class SendConfirmedKanaTextUITests: XCTestCase {
         attachScreenshot(of: app, named: "確定したひらがなを送ったあとの書く欄")
     }
 
-    /// 空にする前に最後の1文字を消す直し方では、1文字の文だけ欄に残る
     func test_1文字のひらがなを確定してから送っても書く欄が空に戻ること() {
         key("は").tap()
         app.keyboards.buttons["Return"].tap()

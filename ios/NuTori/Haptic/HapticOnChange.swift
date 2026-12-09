@@ -1,7 +1,6 @@
 import NuToriCore
 import SwiftUI
 
-/// 値が変わったときに、その「とき」の触覚を鳴らす
 struct HapticOnChange<Trigger: Equatable>: ViewModifier {
     let moment: HapticMoment
     let trigger: Trigger
@@ -16,7 +15,6 @@ struct HapticOnChange<Trigger: Equatable>: ViewModifier {
 }
 
 extension View {
-    /// trigger が変わり、condition が真のときに、その「とき」の触覚を鳴らす
     func haptic<Trigger: Equatable>(
         _ moment: HapticMoment, trigger: Trigger,
         when condition: @escaping (_ old: Trigger, _ new: Trigger) -> Bool

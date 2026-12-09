@@ -10,15 +10,10 @@
 
     extension SubscriptionNoticeCard {
         fileprivate enum Sample: CaseIterable {
-            /// 無料体験のあと3日。「サブスクリプションを見る」がある
             case freeTrialEndsSoon
-            /// 無料体験の最後の日。「サブスクリプションを見る」がある
             case freeTrialLastDay
-            /// 無料体験が終わった。ボタンは無い
             case freeTrialEnded
-            /// サブスクリプションが終わった
             case subscriptionEnded
-            /// 作り直したアカウントで、無料体験が無い
             case noFreeTrial
 
             var notice: SubscriptionNotice {

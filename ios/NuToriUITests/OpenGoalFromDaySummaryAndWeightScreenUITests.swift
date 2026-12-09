@@ -1,10 +1,5 @@
 import XCTest
 
-/// 目標を達成した月曜に、日のまとめの目標の行から目標の画面を開く → 「次の目標を選ぶ」でタイムラインの一番下に目標の設定のカードを広げる。
-/// 体重の画面の「目標 ›」から目標の画面を開き、戻ると体重の画面に戻る。目標の画面の「体重の記録 ›」から体重の画面を開き、戻ると目標の画面に戻る。
-///
-/// 目標の行の小さな文と次の目標の行、「目標 ›」の目標体重は NuToriCore の単体テスト（DaySummaryGoalTests・WeightTrendChartTests）が見る。
-/// ここで見るのは、シートを閉じてから押して進むことと、体重の画面と目標の画面を互いの上に積んだときの行き来
 @MainActor
 final class OpenGoalFromDaySummaryAndWeightScreenUITests: XCTestCase {
     private var app = XCUIApplication()
@@ -42,7 +37,6 @@ final class OpenGoalFromDaySummaryAndWeightScreenUITests: XCTestCase {
     }
 
     func test_体重の画面の目標から目標の画面を開き戻ると体重の画面に戻ること() {
-        // タイムラインは一番下（今日）を見せて開くので、今日 7:00 の体重を押す
         let rows = app.buttons.matching(identifier: "weight-row")
         XCTAssertTrue(rows.firstMatch.waitForExistence(timeout: 5))
         rows.element(boundBy: rows.count - 1).tap()
@@ -70,7 +64,6 @@ final class OpenGoalFromDaySummaryAndWeightScreenUITests: XCTestCase {
 
         weightLink.tap()
         XCTAssertTrue(app.navigationBars["体重"].waitForExistence(timeout: 5))
-        // 今日の体重の画面を開く
         XCTAssertTrue(app.staticText(containing: "10月5日").waitForExistence(timeout: 5))
         let back = app.navigationBars["体重"].buttons["目標"]
         XCTAssertTrue(back.exists)

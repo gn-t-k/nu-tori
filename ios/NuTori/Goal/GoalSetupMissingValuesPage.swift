@@ -2,16 +2,11 @@ import NuToriAPI
 import NuToriCore
 import SwiftUI
 
-/// 足りない値のページ。ヘルスケアから取れなかった値だけを値の欄にする（身長、生まれた年、性別、活動量の3択、体重の記録が無ければ今の体重）。
-/// そろうまで「次へ」を押せない。
-///
-/// 身長・今の体重・生まれた年は、DESIGN.md の値の欄（数の値は数字のキーボードを出す）に従わず、受け付ける値だけを並べたホイールをシートに出して選ばせる。
-/// 打たせると、範囲の外の値で「次へ」が理由なく押せなくなり、テンキーが「次へ」と欄を隠したため（#1087。HIG の Entering data の "offer choices instead of requiring text entry"）
+// DESIGN.md の値の欄（数の値は数字のキーボード）に従わず、身長・今の体重・生まれた年はホイールで選ばせる（#1087）
 struct GoalSetupMissingValuesPage: View {
     let content: GoalSetupFlowContent
     let actions: GoalSetupFlowActions
 
-    /// 出しているホイールのシートと、回しているあいだの位置。回すと選択が変わるので、「完了」まで流れに渡さない
     @State private var openWheel: OpenWheel?
 
     var body: some View {
@@ -36,14 +31,11 @@ struct GoalSetupMissingValuesPage: View {
         }
     }
 
-    /// 出しているホイールのシートと、回しているあいだの位置
     private enum OpenWheel: Identifiable {
         case height(centimeters: Int)
         case birthYear(Int)
-        /// 0.1 kg を1とした値
         case currentWeight(tenths: Int)
 
-        /// 回しても同じシートのまま描き直すよう、どの値のホイールかだけで見分ける
         var id: GoalSetupMissingValues.Field {
             switch self {
             case .height: .height
@@ -150,7 +142,6 @@ struct GoalSetupMissingValuesPage: View {
                         selection: Binding(get: { year }, set: { openWheel = .birthYear($0) }),
                         identifier: "goal-setup-birth-year-wheel"
                     ) {
-                        // 古い年を下、新しい年を上に並べる
                         ForEach(values.selectableBirthYears.reversed(), id: \.self) { year in
                             Text(Self.yearText(year)).tag(year)
                         }
@@ -206,7 +197,6 @@ struct GoalSetupMissingValuesPage: View {
         }
     }
 
-    /// 年は桁区切りを付けない
     private static func yearText(_ year: Int) -> String {
         "\(year)年"
     }

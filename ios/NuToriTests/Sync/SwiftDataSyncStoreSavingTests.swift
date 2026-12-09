@@ -226,7 +226,7 @@ struct SwiftDataSyncStoreSavingTests {
         }
     }
 
-    /// 保存の前に失敗すると、足した行がコンテキストに残る
+    // 保存の前に失敗すると、足した行がコンテキストに残る
     @Suite("同期の状態と、ヘルスケアに書いた料理の控えを、足したまま保存していないとき")
     @MainActor
     struct ErasingUnsaved {

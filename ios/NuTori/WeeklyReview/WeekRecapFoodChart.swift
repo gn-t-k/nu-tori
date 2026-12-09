@@ -2,7 +2,6 @@ import Charts
 import NuToriCore
 import SwiftUI
 
-/// 週の振り返りの食べた量の段のグラフ。日ごとの棒と、1日の目安の点線。記録の無い日は棒を描かず、読み上げだけ「記録なし」にする
 struct WeekRecapFoodChart: View {
     let recap: WeekRecap
 
@@ -55,7 +54,6 @@ struct WeekRecapFoodChart: View {
         .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
     }
 
-    /// その日の食べた量（kcal）。食事が無い日と kcal が出ない日は nil
     private static func kilocalories(_ food: DayFood) -> Double? {
         food.figures?.totals[.energyKcal].value
     }

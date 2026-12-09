@@ -2,7 +2,6 @@ import Foundation
 import NuToriCore
 import SwiftData
 
-/// 食事の推定の状態。食事とは別の種類で、食事より先に届くこともあるので、食事の ID を値で持つ
 @Model
 nonisolated final class CachedMealEstimationStatus {
     @Attribute(.unique) var mealId: UUID
@@ -10,7 +9,6 @@ nonisolated final class CachedMealEstimationStatus {
 
     init(_ record: MealEstimationStatusSyncing.Status) {
         mealId = record.mealId
-        // 値は apply が入れる。欄をすべて埋めるまで apply を呼べない（Swift の init の決まり）ので、省けない欄に仮の値を入れる
         status = ""
         apply(record)
     }

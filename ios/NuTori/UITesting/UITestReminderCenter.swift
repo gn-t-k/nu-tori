@@ -2,7 +2,7 @@
     import Foundation
     import NuToriCore
 
-    /// UI テストは通知を置かない。許可の画面は UI テストで安定して動かせないので、許可しなかったことにして求めない
+    // UI テストは通知を置かない。許可の画面は UI テストで安定して動かせないので、許可しなかったことにして求めない
     nonisolated struct UITestReminderCenter: MissedWeightRecordReminderCenter {
         func permission() async -> NotificationPermission {
             .notPermitted
