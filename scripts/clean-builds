@@ -1,9 +1,6 @@
 #!/usr/bin/env bash
-# 元の worktree が無くなったビルドの置き場を消し、済んだ worktree を消してよい候補として並べる
-# worktree は消さない。claude rc のロックがあるものを消してよいかは、開発者が決める
 set -euo pipefail
 
-# Xcode の DerivedData。NuTori-<ハッシュ>/info.plist の WorkspacePath が元のプロジェクトを指す
 derived_data="$HOME/Library/Developer/Xcode/DerivedData"
 # MobileBuildMCP の置き場。<起動した場所の名前>-<起動した場所のパスの sha256 の先頭12桁> で、中に DerivedData/NuTori-<ハッシュ> を持つ
 mobilebuildmcp_workspaces="$HOME/Library/Developer/MobileBuildMCP/workspaces"
@@ -48,7 +45,6 @@ main() {
         size="$(size_kilobytes "$path")"
         stale_total=$((stale_total + size))
         printf '  %8s  %s（元: %s）\n' "$(format_size "$size")" "$path" "$origin"
-        # 1つ消せなくても、残りを消して合計を出す
         if $delete && ! rm -rf "$path"; then
             echo "  消せなかった: $path" >&2
         fi
@@ -66,7 +62,6 @@ main() {
         done <<< "$unknown"
     fi
 
-    # git status は gitignore したファイルを見ないので、手元にだけ置いたデータがあっても並ぶ
     echo "== 済んだ worktree（消してよい候補。このスクリプトは消さない。gitignore したファイルは見ていない）"
     local finished_total=0 lock_note
     while IFS=$'\t' read -r path lock_note; do
@@ -87,7 +82,6 @@ print_usage() {
 USAGE
 }
 
-# ビルドの置き場を「stale<タブ>パス<タブ>元のパス」か「unknown<タブ>パス」で並べる。元のパスが今もあるものは出さない
 classify_build_places() {
     local root="$1" workspace place origin
     for place in "$derived_data"/NuTori-*; do
@@ -99,7 +93,6 @@ classify_build_places() {
             printf 'unknown\t%s\n' "$workspace"
         elif [ ! -e "$origin" ]; then
             printf 'stale\t%s\t%s\n' "$workspace" "$origin"
-            # 中の DerivedData は置き場ごと消える
             continue
         fi
         for place in "$workspace"/DerivedData/NuTori-*; do
@@ -118,7 +111,6 @@ classify_derived_data() {
     fi
 }
 
-# 置き場の名前のハッシュは元に戻せないので、名前から元の場所の候補を作り、ハッシュが合うものを元のパスとする
 mobilebuildmcp_workspace_origin() {
     local root="$1" place="$2"
     local name="${place##*/}"
@@ -138,15 +130,15 @@ mobilebuildmcp_workspace_origin() {
     return 1
 }
 
-# 本体のチェックアウトを除く worktree のうち、未コミットの変更も main より先のコミットも無いものを「パス<タブ>ロックの有無」で並べる
 finished_worktrees() {
-    local root="$1" line path="" locked=false reason="" bases="" base
+    local root="$1" line path="" locked=false reason="" base
+    local -a bases=()
     for base in main origin/main; do
         if git -C "$root" rev-parse --verify --quiet "$base^{commit}" > /dev/null; then
-            bases="$bases $base"
+            bases+=("$base")
         fi
     done
-    if [ -z "$bases" ]; then
+    if [ ${#bases[@]} -eq 0 ]; then
         echo "main も origin/main も無いので、済んだ worktree を探せない" >&2
         return
     fi
@@ -159,8 +151,7 @@ finished_worktrees() {
                 reason="${line#locked }"
                 ;;
             "")
-                # shellcheck disable=SC2086 # $bases は空白区切りの ref の並びなので、引用符で囲まずに分けて渡す
-                if [ "$path" != "$root" ] && [ -d "$path" ] && is_finished_worktree "$path" $bases; then
+                if [ "$path" != "$root" ] && [ -d "$path" ] && is_finished_worktree "$path" "${bases[@]}"; then
                     printf '%s\t%s\n' "$path" "$(describe_lock "$locked" "$reason")"
                 fi
                 path=""
@@ -170,7 +161,6 @@ finished_worktrees() {
         esac
     done < <(
         git -C "$root" worktree list --porcelain
-        # 空行が1つの worktree の終わりなので、最後の worktree のために空行を足す
         echo
     )
 }
@@ -178,13 +168,11 @@ finished_worktrees() {
 is_finished_worktree() {
     local path="$1" changes ahead
     shift
-    # 中の .git が壊れて git で読めないものは、済んだかが分からないので候補にしない
     changes="$(git -C "$path" status --porcelain 2> /dev/null)" || return 1
     ahead="$(git -C "$path" rev-list --count HEAD --not "$@" 2> /dev/null)" || return 1
     [ -z "$changes" ] && [ "$ahead" -eq 0 ]
 }
 
-# ロックの理由に pid があれば、そのプロセスが今も動いているかを添える
 describe_lock() {
     local locked="$1" reason="$2" pid
     if ! $locked; then

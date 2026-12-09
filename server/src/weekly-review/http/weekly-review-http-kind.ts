@@ -3,8 +3,6 @@ import { dailyGuideMainReasons } from "../../daily-guide/domain/daily-guide";
 import type { HttpRecordKind } from "../../http/sync-routes/http-record-kind";
 import { type WeeklyReview, weeklyReviewDeferralReasons } from "../domain/weekly-review";
 
-// 取りに行く変更の record の形。応答の SyncChange は種類によらず record を任意のオブジェクトで持つので、応答のスキーマからは指さない。
-// ずれの向きは端末が使わないので載せない
 const weeklyReviewRecordSchema = z
   .object({
     id: z.string(),
@@ -54,7 +52,6 @@ export const weeklyReviewHttpKind: HttpRecordKind<
   never,
   typeof weeklyReviewRecordSchema
 > = {
-  // サーバーだけが書く種類なので、端末からの書き込みは届かない
   writes: undefined,
   recordSchema: weeklyReviewRecordSchema,
   toRecord: ({ outcome, ...value }) => ({

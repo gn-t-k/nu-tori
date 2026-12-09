@@ -1,6 +1,5 @@
 import { computeCalendarDayInTimeZone } from "../../../domain/compute-calendar-day-in-time-zone";
 
-// 数える日 countedOn（YYYY-MM-DD）の次の日と、timeZone でのその日の 0:00。timeZone は isTimeZoneName で確かめた IANA 名を渡す
 export const computeNextDayStart = (
   countedOn: string,
   timeZone: string,

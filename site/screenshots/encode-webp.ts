@@ -15,7 +15,6 @@ export const encodeWebp = async (page: Page, png: Buffer): Promise<Buffer> => {
       throw new Error("canvas の 2d が使えない");
     }
     context.drawImage(image, 0, 0);
-    // 劣化のある圧縮で軽くする。同じ入力からは同じバイト列になる
     return canvas.toDataURL("image/webp", 0.9).replace(/^data:image\/webp;base64,/u, "");
   }, pngDataUrl(png));
   return Buffer.from(base64, "base64");

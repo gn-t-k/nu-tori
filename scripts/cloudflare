@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# エージェントと人が Cloudflare の、例外にならない振る舞い（Workers Logs、呼び出しの数・誤り・CPU 時間）と、`nu-tori.app` の DMARC の集計と、LP の訪問の集計（Web Analytics）を読む。評価の写真の置き場（R2 のバケット nu-tori-evals）は読み書きする。環境の対応と呼ぶ先を、ここ1か所に置く
 set -euo pipefail
 
 usage() {
@@ -24,7 +23,6 @@ shift
 case "$command" in
     logs | metrics)
         [ $# -ge 1 ] || usage
-        # 環境に既定を置かない。付け忘れで、開発用と本番を取り違えないため
         case "$1" in
             development) worker="nu-tori-development" ;;
             production) worker="nu-tori-production" ;;
@@ -32,9 +30,7 @@ case "$command" in
         esac
         shift
         ;;
-    # DMARC の報告と LP の訪問はドメインのもので、環境の区別が無い
     dmarc | web-analytics) ;;
-    # 評価の写真はアプリの環境と別のバケットに置くので、環境の区別が無い（#519）
     evals)
         [ $# -ge 1 ] || usage
         evals_action="$1"
@@ -61,17 +57,14 @@ case "$command" in
                 ;;
             *) usage ;;
         esac
-        # キーは英数字と ._-/ だけにする。S3 の署名のためにキーを符号化する手間を省く
         case "${evals_prefix:-}${evals_key:-}" in
             *[!A-Za-z0-9._/-]*) echo "キーは英数字と ._-/ だけにする" >&2; exit 2 ;;
         esac
-        # 下の「何日前から」の確かめに、evals の引数を渡さない
         set --
         ;;
     *) usage ;;
 esac
 
-# 何分前・何時間前・何日前は正の整数だけを受ける。分を省いて JSON を渡すと、JSON が分として読まれるため
 since="${1:-}"
 case "$since" in
     '') ;;
@@ -80,11 +73,6 @@ esac
 # RUM の問い合わせは、1回で 93 日より前を読めない
 if [ "$command" = web-analytics ] && [ "${since:-7}" -gt 93 ]; then usage; fi
 
-# LP の訪問の集計は Account Analytics Read だけのトークンで読む。Workers Logs を読めるトークンを、見つけてもらう役の環境（nu-tori-discovery）に置かないため
-# アカウントの ID は、そのトークンが見る1つのアカウントから引く（scripts/finance と同じ）。置く値を1つにするため
-# デプロイ用の CLOUDFLARE_API_TOKEN（書き込みの権限）は使わない
-# 評価の写真は、バケット nu-tori-evals だけを読み書きできる R2 のトークン（Object Read & Write）の、S3 互換の API の鍵の組で扱う
-# Cloudflare の文書は、そのトークンが REST の API で使えないとしている。Workers Logs を読むトークンには R2 の権限を足さない（アプリの写真のバケットまで読めてしまうため）
 if [ "$command" = evals ]; then
     if [ -z "${NU_TORI_CLOUDFLARE_ACCOUNT_ID:-}" ] || [ -z "${NU_TORI_CLOUDFLARE_EVALS_ACCESS_KEY_ID:-}" ] || [ -z "${NU_TORI_CLOUDFLARE_EVALS_SECRET_ACCESS_KEY:-}" ]; then
         echo "Not authenticated: NU_TORI_CLOUDFLARE_ACCOUNT_ID と NU_TORI_CLOUDFLARE_EVALS_ACCESS_KEY_ID と NU_TORI_CLOUDFLARE_EVALS_SECRET_ACCESS_KEY が要る" >&2
@@ -114,7 +102,6 @@ post_json() {
         -H "Content-Type: application/json" --data @- "$1"
 }
 
-# send_evals URL [curl に足す引数...] は、評価のバケットに S3 の署名つきの要求を送る（既定は GET）
 send_evals() {
     local url="$1"
     shift
@@ -141,7 +128,7 @@ case "$command" in
     logs)
         extra="${2:-}"
         [ -n "$extra" ] || extra='{}'
-        # shellcheck disable=SC2016 # node に渡す JavaScript で、$ はシェルの展開ではない
+        # shellcheck disable=SC2016
         WORKER="$worker" MINUTES="${since:-60}" EXTRA="$extra" node -e '
             const { view = "events", limit = 100, filters = [], ...parameters } = JSON.parse(process.env.EXTRA);
             const now = Date.now();
@@ -158,7 +145,7 @@ case "$command" in
             }));' | post_json "$api/accounts/$NU_TORI_CLOUDFLARE_ACCOUNT_ID/workers/observability/telemetry/query"
         ;;
     metrics)
-        # shellcheck disable=SC2016 # node に渡す JavaScript で、$ はシェルの展開ではない
+        # shellcheck disable=SC2016
         ACCOUNT="$NU_TORI_CLOUDFLARE_ACCOUNT_ID" WORKER="$worker" HOURS="${since:-24}" node -e '
             const end = new Date();
             const start = new Date(end - Number(process.env.HOURS) * 3_600_000);
@@ -176,7 +163,7 @@ case "$command" in
             }));' | post_json "$api/graphql" | fail_on_graphql_errors
         ;;
     dmarc)
-        # shellcheck disable=SC2016 # node に渡す JavaScript で、$ はシェルの展開ではない
+        # shellcheck disable=SC2016
         zone="$(get_json "$api/zones?name=nu-tori.app" | node -e '
             let body = "";
             process.stdin.on("data", (chunk) => (body += chunk)).on("end", () => {
@@ -196,8 +183,7 @@ case "$command" in
                     process.exitCode = 1;
                 }
             });')"
-        # 送り元の IP（sourceIP）と受け取った側のアドレス（envelopeTo）は、公開の Issue・PR に貼らないので問い合わせない
-        # shellcheck disable=SC2016 # node に渡す JavaScript で、$ はシェルの展開ではない
+        # shellcheck disable=SC2016
         ZONE="$zone" DAYS="${since:-7}" node -e '
             const end = new Date();
             const start = new Date(end - Number(process.env.DAYS) * 86_400_000);
@@ -214,7 +200,7 @@ case "$command" in
             }));' | post_json "$api/graphql" | fail_on_graphql_errors
         ;;
     web-analytics)
-        # shellcheck disable=SC2016 # node に渡す JavaScript で、$ はシェルの展開ではない
+        # shellcheck disable=SC2016
         account_id="$(get_json "$api/accounts" | node -e '
             let body = "";
             process.stdin.on("data", (chunk) => (body += chunk)).on("end", () => {
@@ -233,11 +219,8 @@ case "$command" in
                     process.exitCode = 1;
                 }
             });')"
-        # site tag はビーコンの token と別物で、一覧を引くには Account Settings Read が要る。ホストで絞れば site tag を知らなくても取りこぼさない
-        # クエリ文字列（UTM など）は RUM に無いので、どこから来たかは参照元のホストとパスで見る
-        # 上限の行数で返ったときは組み合わせが切れて数が欠けているかもしれないので、問い合わせと確かめで同じ上限を使う
         limit=5000
-        # shellcheck disable=SC2016 # node に渡す JavaScript で、$ はシェルの展開ではない
+        # shellcheck disable=SC2016
         ACCOUNT="$account_id" DAYS="${since:-7}" LIMIT="$limit" node -e '
             const end = new Date();
             const start = new Date(end - Number(process.env.DAYS) * 86_400_000);
@@ -273,7 +256,6 @@ case "$command" in
         evals_bucket="https://$NU_TORI_CLOUDFLARE_ACCOUNT_ID.r2.cloudflarestorage.com/nu-tori-evals"
         case "$evals_action" in
             list)
-                # 1回に 1000 件までしか返らないので、続きの印（NextContinuationToken）をたどり、キー・バイト数・更新の時刻を JSON の配列で出す
                 pages="$(mktemp)"
                 trap 'rm -f "$pages"' EXIT
                 continuation=""
@@ -297,7 +279,7 @@ case "$command" in
                         });')"
                     [ -n "$continuation" ] || break
                 done
-                # shellcheck disable=SC2016 # node に渡す JavaScript で、$ はシェルの展開ではない
+                # shellcheck disable=SC2016
                 node -e '
                     const unescape = (text) => text.replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&");
                     const field = (xml, name) => unescape(xml.match(new RegExp(`<${name}>([^<]*)</${name}>`))?.[1] ?? "");
@@ -307,7 +289,6 @@ case "$command" in
                     console.log(JSON.stringify(objects, null, 2));' "$pages"
                 ;;
             get)
-                # 失敗の本文（XML の誤り）を書き出す先に残さないよう、一時のファイルに受けてから移す
                 body="$(mktemp)"
                 trap 'rm -f "$body"' EXIT
                 if ! send_evals "$evals_bucket/$evals_key" --output "$body"; then
@@ -345,6 +326,5 @@ case "$command" in
                 ;;
         esac
         ;;
-    # 先頭の確かめと一覧がずれたとき、何もせず 0 で抜けないようにする
     *) usage ;;
 esac

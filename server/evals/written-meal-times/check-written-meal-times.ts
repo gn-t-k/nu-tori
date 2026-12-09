@@ -6,13 +6,8 @@ import { identifyWrittenMeals } from "../../src/estimation/durable-object/create
 import { describeLlmCallFailure } from "../describe-llm-call-failure";
 import { missingEvalApiKeyMessage, readEvalApiKey } from "../read-eval-api-key";
 
-// 文章の食事の ① が決める食べた時刻の揺れを、本番と同じ指示とモデル（#188 の推定と同じ）で確かめる（#419 の「時刻の決め方」、#434）。
-// 目安の時刻は指示に書かず LLM に決めさせているので、同じ文章を何回か読ませ、時刻が回ごとにどれだけ違うかを見る。
-// 回し方（手で。CI と scripts/check には入れない）: server/ で `pnpm exec tsx evals/written-meal-times/check-written-meal-times.ts`。
-// 鍵の置き場は read-eval-api-key.ts。文章は作り話だけにする（公開リポジトリ）
 const runs = 5;
 
-// 送った日時は東京の 2026-10-10（土）。夜食は送った時刻より後に決めると送った時刻に直るので、遅い時刻に送る
 const cases = [
   { body: "朝ごはんにトーストとコーヒー", sentAt: "2026-10-10T21:30:00+09:00" },
   { body: "お昼はラーメンでした", sentAt: "2026-10-10T21:30:00+09:00" },

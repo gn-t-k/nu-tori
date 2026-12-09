@@ -4,17 +4,13 @@ import {
   type SubscriptionTransactionFact,
 } from "../subscription-transaction-fact";
 
-// 取り消されていない取引から出すサブスクリプション。表にもキャッシュの列にも持たず、届いた取引の全部から毎回出す
-// （順番が入れ替わって届いた通知でも、同じ答えになるため）
+// App Store の通知は順番が入れ替わって届くので、届いた取引の全部から毎回出す
 export type Subscription =
   | { type: "none" }
   | {
       type: "subscribed";
-      // 期限がいちばん遅い取引の商品
       plan: SubscriptionPlan;
-      // 期限がいちばん遅い取引の期限
       periodEndsAt: Date;
-      // 取り消されていない取引についた請求の猶予の終わりの最大が、期限より遅いときだけ granted
       billingGrace: { type: "none" } | { type: "granted"; endsAt: Date };
     };
 
@@ -49,7 +45,6 @@ export const computeSubscription = (
   };
 };
 
-// 取引を書く口（端末の知らせと App Store のサーバー通知）は知らない商品の取引を書かないので、ここで当たるのは不具合
 const findPlan = (appStoreProductId: string): SubscriptionPlan => {
   const plan = appStoreProductPlans[appStoreProductId];
   if (plan === undefined) {

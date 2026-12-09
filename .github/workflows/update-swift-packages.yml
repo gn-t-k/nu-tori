@@ -1,12 +1,8 @@
-# Dependabot は Swift Package を上げられない（Swift 6.4 のマニフェストを読めず、Xcode のプロジェクトの Package.resolved と生成したクライアントも揃えない）ので、ここで上げる
-# 今の major の中の新しい版は1つの PR に、新しい major は依存ごとの Issue にする。PR と Issue は App のトークンで出す。GITHUB_TOKEN で出した PR には check が走らないため
 name: update-swift-packages
 
 on:
   schedule:
-    # 毎週月曜 9:00（日本時間）。Dependabot と同じ曜日と時刻
     - cron: "0 0 * * 1"
-  # 脆弱性が見つかったときに、月曜を待たずに上げるため。main 以外で始めると、PR と Issue を出さずに prepare の成果物だけを残す
   workflow_dispatch:
 
 concurrency:
@@ -19,13 +15,11 @@ permissions:
 env:
   OUT: .scratch/swift-updates
 
-# shell を指定しない run は bash -e で動き、パイプの前の失敗が消える。bash を指すと -o pipefail が付く（scripts/workflow-pipefail が見る）
 defaults:
   run:
     shell: bash
 
 jobs:
-  # 依存のコード（生成器とテスト）を動かすので、App のトークンを渡さない
   prepare:
     runs-on: ubuntu-latest
     container: swift:6.4.0-noble@sha256:64bab762bc73a3fda6d9ebc559258bd6d7660c10a705bb25ecacad2f99d066f9
@@ -36,7 +30,6 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - run: apt-get update && apt-get install -y --no-install-recommends curl ca-certificates
-      # check.yml の ios が main に残したキャッシュを使う。上げたあとの生成器を、上げる前の鍵で保存しないよう、読むだけにする
       - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ios/OpenAPIGenerator/.build
@@ -66,7 +59,6 @@ jobs:
       (needs.prepare.outputs.updates == 'true' || needs.prepare.outputs.majors == 'true')
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    # App の ID と秘密鍵を、main からだけ使える Environment から読む（ADR-0010）
     environment: dependency-updates
     env:
       BRANCH: update-swift-packages
@@ -96,7 +88,6 @@ jobs:
         run: |
           while IFS=$'\t' read -r name current latest release; do
             export ISSUE_TITLE="Swift Package の $name に新しい major の版 ${latest%%.*} が出た"
-            # パイプで head に渡すと gh api の失敗が消え、同じ題の Issue があっても2つ目を立てるので、受けてから最初の1つを取る
             numbers="$(gh api --paginate "repos/$GITHUB_REPOSITORY/issues?state=all&per_page=100" \
               --jq '.[] | select(.title == env.ISSUE_TITLE and .pull_request == null) | .number')"
             number="${numbers%%$'\n'*}"
@@ -130,13 +121,11 @@ jobs:
 
           $(grep '^- ' "$OUT/pull-request.md")
           MESSAGE
-          # 生成し直しただけの差分は別のコミットにする（docs/agents/dependencies.md）
           if [ -s "$OUT/generated.patch" ]; then
             git apply --index "$OUT/generated.patch"
             git commit -q -m "生成したクライアントを生成し直す"
           fi
 
-          # 前の週の PR が開いていれば、ブランチを今週の内容で上書きして同じ PR を使い続ける。中身が同じなら check を回し直さない
           if git fetch -q --depth 1 origin "$BRANCH" 2> /dev/null && git diff --quiet FETCH_HEAD HEAD; then
             echo "ブランチの中身が今週と同じなので push しない"
           else

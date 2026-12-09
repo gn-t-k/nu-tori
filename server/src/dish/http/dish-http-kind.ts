@@ -6,7 +6,6 @@ import type { HttpRecordKind } from "../../http/sync-routes/http-record-kind";
 import { writeIdSchema } from "../../http/sync-routes/write-id-schema";
 import type { Dish } from "../domain/dish";
 
-// 取りに行く変更の record の形。応答の SyncChange は種類によらず record を任意のオブジェクトで持つので、応答のスキーマからは指さない
 const dishRecordSchema = z
   .object({
     id: z.string(),
@@ -72,7 +71,6 @@ const updateDishWriteSchema = z
   })
   .openapi("UpdateDishWrite");
 
-// 料理の書き込みのスキーマ。型を保つため as const で並べる
 const dishWriteSchemas = [
   deleteDishWriteSchema,
   updateDishWriteSchema,

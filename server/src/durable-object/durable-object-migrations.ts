@@ -14,7 +14,6 @@ import createSentTextClassificationCalls from "../../durable-object-migrations/0
 import createWeightRecordCorrections from "../../durable-object-migrations/0014_create_weight_record_corrections.sql";
 import type { DurableObjectMigration } from "./apply-durable-object-migrations";
 
-// 版の順に並べる。SQL は ../../durable-object-migrations/ に置き、import で読む
 export const durableObjectMigrations: readonly DurableObjectMigration[] = [
   { version: 1, sql: createFirstSignIns },
   { version: 2, sql: createSyncTables },

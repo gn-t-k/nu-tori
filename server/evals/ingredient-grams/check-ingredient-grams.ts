@@ -8,23 +8,14 @@ import { identifyDishes } from "../../src/estimation/durable-object/create-estim
 import { identifyWrittenMeals } from "../../src/estimation/durable-object/create-estimation-provider/identify-written-meals";
 import { missingEvalApiKeyMessage, readEvalApiKey } from "../read-eval-api-key";
 
-// ① が答える材料の g（食べた分の可食部の g）が、ありうる範囲に収まるかを、本番と同じ指示とモデルで確かめる（#517）。
-// 量と1単位あたりの g を別々に答えさせていたとき、重ねて答えて桁が跳ねた（卵 50 g × 50 = 2,500 g）。
-// 同じ食事を何回か読ませ、材料ごとの g と、範囲から外れた数、桁が違う数を出す。
-// 回し方（手で。CI と scripts/check には入れない）: server/ で `pnpm exec tsx evals/ingredient-grams/check-ingredient-grams.ts`。
-// 鍵の置き場は read-eval-api-key.ts。文章は作り話だけにする（公開リポジトリ）。
-// 手元の写真も読ませるときは、JPEG を .scratch/ingredient-grams/（gitignore）に置く。範囲は持たないので、桁だけを見る
 const runs = 5;
 
-// 範囲の外でも、上限の 3 倍までと下限の 3 分の 1 までは見積もりの揺れとみなし、それより外を桁が違うと数える
 const wildFactor = 3;
 
-// 範囲を持たない材料（調味料や、手元の写真の材料）で、桁が違うとみなす g
 const wildGramsWithoutRange = 1000;
 
 type ExpectedIngredient = {
   label: string;
-  // 材料の名前にどれかが入っていれば、この材料とみなす。1つの材料は、並びで最初に当たった1つにだけ数える
   keywords: readonly string[];
   minGrams: number;
   maxGrams: number;
@@ -96,7 +87,6 @@ const writtenCases: readonly { body: string; expected: readonly ExpectedIngredie
     body: "緑茶のペットボトル500mlを1本",
     expected: [{ label: "緑茶 500 ml", keywords: ["茶"], minGrams: 450, maxGrams: 550 }],
   },
-  // kg と L で書いた量。g と ml に直すところで桁を外さないかを見る
   {
     body: "スポーツドリンクを1.5L飲んだ",
     expected: [
@@ -149,7 +139,6 @@ const readWrittenOnce = async (body: string): Promise<ReadIngredients> => {
     "eval",
     toWrittenMealsRequest({
       body,
-      // 東京の 2026-10-10（土）21:30
       sentAt: new Date("2026-10-10T21:30:00+09:00"),
       timeZone: "Asia/Tokyo",
     }),
@@ -196,18 +185,15 @@ const judgeAgainstRange = (grams: number, { minGrams, maxGrams }: ExpectedIngred
   return grams > maxGrams * wildFactor || grams < minGrams / wildFactor ? "wild" : "out_of_range";
 };
 
-// 1回分の答えの見立て。failed は呼び出しが読めなかった回
 type JudgedRun =
   | { type: "failed" }
   | {
       type: "read";
       ingredients: readonly IdentifiedIngredient[];
-      // expected と同じ並び。当たる材料が無ければ unmatched、あれば g の和と見立て
       judgedExpected: readonly (
         | { type: "unmatched" }
         | { type: "matched"; grams: number; verdict: Verdict }
       )[];
-      // 範囲を持たない材料のうち、桁が違うもの
       wildWithoutRange: readonly IdentifiedIngredient[];
     };
 
@@ -279,7 +265,6 @@ const formatGrams = (grams: number): string => String(Math.round(grams * 10) / 1
 const formatIngredient = ({ name, quantity, unit, edibleGrams }: IdentifiedIngredient): string =>
   `${name} ${quantity} ${unit} = ${formatGrams(edibleGrams)} g`;
 
-// 範囲を持つ材料は、材料ごとに1行で、回ごとの g を並べる
 const rows = judgedCases.flatMap(({ title, expected, judgedRuns }) =>
   expected.map((ingredient, index) => {
     const cells = judgedRuns.map((judgedRun) => {
@@ -295,7 +280,6 @@ const rows = judgedCases.flatMap(({ title, expected, judgedRuns }) =>
   }),
 );
 
-// 手元の写真は範囲を持たないので、読んだ材料をそのまま並べる
 const localLines = judgedCases
   .filter(({ isLocalPhoto }) => isLocalPhoto)
   .flatMap(({ title, judgedRuns }) =>

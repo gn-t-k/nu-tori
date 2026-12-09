@@ -15,8 +15,6 @@ import { subscriptionD1Tables } from "../../subscription/d1/subscription-d1-tabl
 
 type Factory = ReturnType<typeof durableObjectFactory>;
 
-// 課金を入れた日は、テストでは vitest.config.ts の値（2026-01-01）。
-// 表に行を置いて取りに行く。状態の変更は、取りに来た要求が、最後に帳簿に載せた状態と比べて足す（#881）
 describe("サブスクリプションの状態の同期", () => {
   let accountId: string;
   let firstSignInId: RecordId;
@@ -28,7 +26,6 @@ describe("サブスクリプションの状態の同期", () => {
     const signedIn = await signInTestAccount(generateRecordId());
     accountId = signedIn.accountId;
     const account = getAccountDurableObject(env, accountId);
-    // サインインした日によらない最後の日にするため、アカウントを作った日を置き直す
     firstSignInId = await runInDurableObject(account, (_, state) => {
       const [row] = state.storage.sql
         .exec<{ id: string }>("UPDATE first_sign_ins SET started_on = '2026-09-01' RETURNING id")
@@ -252,7 +249,6 @@ describe("サブスクリプションの状態の同期", () => {
   });
 });
 
-// App Store の取引を、それを書いた受け取りと一緒に作る。サブスクリプションを渡さなければ新しく作る
 const createTransaction = async (
   factory: Factory,
   transaction: {

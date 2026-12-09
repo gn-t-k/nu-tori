@@ -10,7 +10,9 @@
 条と事項の中身の正本は #593 の解決コメント。ページは `site/src/pages/terms-page.tsx`（`/terms`）と `site/src/pages/legal-page.tsx`（`/legal`）。
 
 - 特商法の表記の住所・電話番号は、`support@nu-tori.app` に請求が来たら、請求から3日以内にメールで返す。値そのものは、リポジトリ・Issue・PR・コメントに書かない
-- 利用規約を改定するときは、ページの改定日と、課金のサーバーが持つ規約の版（同意を残す `terms_agreements` の版）をそろえる。利用者に不利な変更（価格の条件、使える機能を減らす、1日の回数の上限を下げる、など）は、仕様「告知と利用の停止」の同意の取り直しに回す
+- 利用規約を改定するときは、ページの改定日と、課金のサーバーが持つ規約の版（同意を残す `terms_agreements` の版）をそろえる。利用者に不利な変更（価格の条件、使える機能を減らす、1日の回数の上限を下げる、など）は、仕様「告知と利用の停止」の同意の取り直しに回す。不利な変更のときは、`reconsentRequiredFromVersion` も新しい版へ上げる
+  - 版は `server/src/terms-agreement/domain/terms-version.ts` の `termsVersions` の末尾に足し、`currentTermsVersion` を書き換える
+  - iOS の `TermsVersion.shownAtSignIn`（`ios/NuToriCore/Sources/NuToriCore/TermsAgreement/TermsVersion.swift`）も同じ版の文字列にする（合わないと、サインインで新しい版への同意が残らない）
 - 価格を変えるときは、App Store Connect の価格を変えるのと同じ日に、`site/src/subscription-prices.ts`（特商法の表記と LP の料金の節が読む）を直した PR を main に入れる。利用規約は価格を数字で書かないので改定しない
 
 **Why:** 規約の版とページの改定日がずれると、どの版に同意したかを示せない。表記の価格と App Store の請求がずれると、特商法の表示の誤りになる。

@@ -3,8 +3,6 @@ import type { DishStore } from "../../dish/domain/dish-store";
 import type { IngredientStore } from "../../ingredient/domain/ingredient-store";
 import type { DishToReestimate } from "./estimation-provider";
 
-// ① に渡す、推定し直す料理の今の値。試みを書くときに読む（やり直しのたびに、その時点の今の値を渡す）。
-// 推定したままの材料と、比例で変えた材料は渡さない
 export const computeDishToReestimate = (
   stores: { dish: DishStore; ingredient: IngredientStore },
   dishId: RecordId,

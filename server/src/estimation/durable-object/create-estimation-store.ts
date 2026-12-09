@@ -60,28 +60,25 @@ export const createEstimationStore = (db: DrizzleSqliteDODatabase): EstimationSt
         .get()?.total ?? 0,
     findContinuingEstimations: () => {
       const targets = estimationScheduleTargets.subquery(db);
-      return (
-        db
-          .select({ estimationId: estimations.id, mealId: targets.mealId, dishId: targets.dishId })
-          .from(estimations)
-          .innerJoin(targets, eq(targets.estimationScheduleId, estimations.estimationScheduleId))
-          .leftJoin(estimationCompletions, eq(estimationCompletions.estimationId, estimations.id))
-          .leftJoin(estimationAbandonments, eq(estimationAbandonments.estimationId, estimations.id))
-          .where(
-            and(
-              isNull(estimationCompletions.estimationId),
-              isNull(estimationAbandonments.estimationId),
-            ),
-          )
-          // 食事が対象の推定を先にする（食事と料理を別に引いて並べていたときの順）
-          .orderBy(isNotNull(targets.dishId))
-          .all()
-          .map(({ estimationId, mealId, dishId }) => ({
-            estimationId,
-            target: estimationScheduleTargets.toTarget({ mealId, dishId }),
-            attempts: findAttempts(estimationId),
-          }))
-      );
+      return db
+        .select({ estimationId: estimations.id, mealId: targets.mealId, dishId: targets.dishId })
+        .from(estimations)
+        .innerJoin(targets, eq(targets.estimationScheduleId, estimations.estimationScheduleId))
+        .leftJoin(estimationCompletions, eq(estimationCompletions.estimationId, estimations.id))
+        .leftJoin(estimationAbandonments, eq(estimationAbandonments.estimationId, estimations.id))
+        .where(
+          and(
+            isNull(estimationCompletions.estimationId),
+            isNull(estimationAbandonments.estimationId),
+          ),
+        )
+        .orderBy(isNotNull(targets.dishId))
+        .all()
+        .map(({ estimationId, mealId, dishId }) => ({
+          estimationId,
+          target: estimationScheduleTargets.toTarget({ mealId, dishId }),
+          attempts: findAttempts(estimationId),
+        }));
     },
     findTargetOfEstimation: (estimationId) => {
       const targets = estimationScheduleTargets.subquery(db);
@@ -115,7 +112,6 @@ export const createEstimationStore = (db: DrizzleSqliteDODatabase): EstimationSt
   };
 };
 
-// 提供元のエラーと 400 の結果には、同じトランザクションでエラーの種類を書いている
 const toConclusion = (
   result: EstimationAttemptOutcome["result"],
   errorType: string | null,

@@ -9,7 +9,6 @@ export type SitePage = {
   Content: FC;
 } & SitePageKind;
 
-// 検索に載せるページだけが正規の URL を持ち、sitemap.xml に並ぶ
 export const canonicalPathOf = (page: SitePage): string | undefined =>
   match(page)
     .with({ kind: "public" }, ({ outputPath }) => outputPath)
@@ -19,11 +18,7 @@ export const canonicalPathOf = (page: SitePage): string | undefined =>
     .exhaustive();
 
 type SitePageKind =
-  // 公開のページ。書き出す先のパスを正規の URL にして、検索に載せ、外枠の足からリンクする
   | { kind: "public"; footerLabel: string }
-  // 検索に載せるが、外枠の足からはリンクしないページ（考え方のページの1問ずつのページ。足には一覧だけを出す）。書き出す先のパスを正規の URL にする
   | { kind: "indexed" }
-  // / に返すページ（仮のページと LP の版）。振り分けの Worker が /_lp/<名前>/ を読んで / で返すので、正規の URL はどれも / にする
   | { kind: "landing" }
-  // 検索に載せないページ（404 など）。正規の URL を持たない
   | { kind: "unindexed" };

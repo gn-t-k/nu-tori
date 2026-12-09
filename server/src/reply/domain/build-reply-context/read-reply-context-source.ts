@@ -14,9 +14,6 @@ import type { MealEstimationProgress } from "../reply-context";
 import type { ReplyContextSource, ReplyContextSourceMeal } from "./reply-context-source";
 import { replyContextSpan } from "./reply-context-span";
 
-// 返事の文脈を組み立てる元の記録を、置き場から読む。組み立てる関数（assembleReplyContext）が範囲で絞るので、多めに読む。
-// 範囲は、応える文章の sourceDays 日前から（窓と、今日の前の日の始まりの 0:00 を、タイムゾーンによらず含む）。
-// 目標と1日の目安はすべて、推定消費カロリーは今日以前に始まるものを、週の見直しは今日以前に当てた最も新しいものを読む
 export const readReplyContextSource = (
   stores: Pick<
     RecordKindStores,
@@ -60,7 +57,6 @@ export const readReplyContextSource = (
   };
 };
 
-// 今日の前の日と今日の日数に、ずれの分の 1 日を足す（食事の日は食事の時差で、今日は送った文章のタイムゾーンで決めるため）。窓のほうが長ければ窓に合わせる
 const sourceDays = Math.max(
   replyContextSpan.previousDayCount + 2,
   Math.ceil(replyContextSpan.windowHours / 24),
@@ -124,7 +120,6 @@ const toProgress = (status: MealEstimationStatus): MealEstimationProgress =>
     .with("estimated", "no_dishes", () => "settled")
     .exhaustive();
 
-// 範囲の記録と、範囲より前でも最後の体重記録（取り込んだものを含む）
 const readWeightRecords = (
   stores: Pick<RecordKindStores, "weightRecord">,
   from: Date,

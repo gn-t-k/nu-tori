@@ -7,8 +7,6 @@ import { writeIdSchema } from "../../http/sync-routes/write-id-schema";
 import type { Notice } from "../domain/notice";
 import { timestampSchema } from "../../http/sync-routes/timestamp-schema";
 
-// 取りに行く変更（SyncChange）の kind が notice のときの record の形。応答の record は種類によらず
-// 文字列をキーにした値なので、openapi.json には部品として書き出し、端末が値の形を読めるようにする
 const noticeRecordSchema = z.object({
   id: z.string(),
   noticeType: z.string().openapi({
@@ -66,7 +64,6 @@ const respondNoticeWriteSchema = z
   })
   .openapi("RespondNoticeWrite");
 
-// 知らせの書き込みのスキーマ。型を保つため as const で並べる
 const noticeWriteSchemas = [createNoticeWriteSchema, respondNoticeWriteSchema] as const;
 
 export const noticeHttpKind: HttpRecordKind<

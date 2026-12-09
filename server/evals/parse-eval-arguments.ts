@@ -1,8 +1,6 @@
 import { parseArgs } from "node:util";
 import { type EvalSuiteName, evalSuites } from "./eval-suites";
 
-// run-eval.ts と compare-eval.ts の引数を読む。1つ目は評価の組の名前、--repeat N で場面ごとに回す数（既定 1）。
-// 読めなければ使い方を添えて投げる
 export const parseEvalArguments = (
   args: readonly string[],
   usage: string,

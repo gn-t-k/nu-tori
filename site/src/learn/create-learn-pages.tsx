@@ -2,8 +2,6 @@ import { medicalDisclaimer } from "../medical-disclaimer";
 import type { SitePage } from "../site-page";
 import type { LearnArticle, LearnClaim, LearnSource } from "./learn-article";
 
-// 並び（出会う順）から、一覧と1問ずつのページを作る。
-// listed が false のあいだは、どのページも検索に載せず（noindex、sitemap.xml に載らない）、外枠の足にも出さない
 export const createLearnPages = (
   articles: readonly LearnArticle[],
   { listed }: { listed: boolean },
@@ -94,7 +92,6 @@ const LearnIndex = ({ articles }: { articles: readonly LearnArticle[] }) => (
         </li>
       ))}
     </ol>
-    {/* 各ページの出典を並びから集める（手で写さない） */}
     <h2 id="sources">出典</h2>
     <Sources
       sources={uniqueBy(
@@ -146,7 +143,6 @@ const Sources = ({
   </>
 );
 
-// 先に出たものを残す
 const uniqueBy = <T,>(items: readonly T[], keyOf: (item: T) => string): readonly T[] => {
   const seen = new Set<string>();
   return items.filter((item) => {

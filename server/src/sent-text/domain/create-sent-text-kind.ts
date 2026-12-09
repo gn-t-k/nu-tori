@@ -18,7 +18,6 @@ import { computeSentTextReplyStatus } from "../../sent-text-status/domain/comput
 import type { SentText } from "./sent-text";
 import { type SentTextWrite, sentTextWriteTypes } from "./sent-text-write";
 
-// 送った文章の種類。消す操作は無いので、消えない種類。receivedAt は要求を受け取った時刻
 export const createSentTextKind = (
   stores: SentTextKindStores,
   receivedAt: Date,
@@ -45,10 +44,8 @@ export const createSentTextKind = (
   },
 });
 
-// 送った文章の書き込みが、送った文章のほかに変える記録の種類。会話として送り直すと、文章の食事が消える
 type AddedRecordType = "sent_text_status" | "meal" | MealDeletionChangeType;
 
-// 送った文章の書き込みが読み書きする置き場
 type SentTextKindStores = MealDeletionStores &
   Pick<RecordKindStores, "sentText" | "sentTextStatus" | "writeReplyEvents" | "latestTimeZone">;
 
@@ -73,7 +70,6 @@ const decideCreate = (
     result: "applied",
     writeKind: "create",
     recordId: sentText.id,
-    // 読み分けを待っている状態を、送った文章と一緒に届ける
     addedChanges: [{ recordType: "sent_text_status", recordId: sentText.id }],
     usageEvents: [],
     commit: () => {
@@ -82,9 +78,7 @@ const decideCreate = (
   };
 };
 
-// 食事と読み分けた文章を会話にし、その文章から作った食事（料理と材料を含む）をすべて消して、返事の依頼を作る（#419 の「会話として送り直す」）。
-// 食事は食事を消す書き込みと同じく消し、削除の印は conversation_resend_meal_deletions に書く。
-// 推定の行は消さないので、使った推定の回数は戻らない
+// 推定の行は消さないので、使った推定の回数は戻らない（#419 の「会話として送り直す」）
 const decideResendAsConversation = (
   stores: SentTextKindStores,
   sentTextId: RecordId,
@@ -98,7 +92,7 @@ const decideResendAsConversation = (
   if (classification === undefined) {
     return rejectWrite("resend_as_conversation", sentTextId, "not_classified_as_meal");
   }
-  // 2台目の端末から押した・2回目の書き込み。望みはもう叶っているので、行も変更も足さない（設計判断 29）
+  // 2台目の端末から押した・2回目の書き込み。望みはもう叶っているので、行も変更も足さない（#419 の設計判断 29）
   if (classification === "conversation") {
     return { result: "unchanged", writeKind: "resend_as_conversation", recordId: sentTextId };
   }
@@ -117,7 +111,6 @@ const decideResendAsConversation = (
       ]),
     ],
     usageEvents: deletions.flatMap(({ plan }) => plan.usageEvents),
-    // 消した食事の削除の印は、会話として送り直したことの行を指すので、先にその行を書く
     commit: (receiptId, addChange) => {
       stores.sentText.insertConversationResend(receiptId);
       for (const { mealId, plan } of deletions) {
@@ -134,8 +127,7 @@ const decideResendAsConversation = (
   };
 };
 
-// 返事を作れなかった・回数切れの文章に、返事の依頼を作り直す（#419 の「作れなかった・回数切れ」）。
-// 回数は新しい依頼の数える日でまた数えるので、回数切れの文章も翌日に送り直せば通る
+// 回数は新しい依頼の数える日でまた数えるので、回数切れの文章も翌日に送り直せば通る（#419 の「作れなかった・回数切れ」）
 const decideResend = (
   stores: SentTextKindStores,
   sentTextId: RecordId,
@@ -148,38 +140,32 @@ const decideResend = (
   const replyStatus = computeSentTextReplyStatus(
     stores.sentTextStatus.findReplyRequestProgresses(sentTextId),
   );
-  return (
-    match(replyStatus)
-      .returnType<WriteDecision<AddedRecordType>>()
-      // 返事を頼んでいない文章（読み分ける前、食事と読み分けた文章）
-      .with({ type: "none" }, () => rejectWrite("resend", sentTextId, "reply_not_failed"))
-      // 2台目の端末から押した・2回目の書き込み。返事は来るか来ているので、行も変更も足さず、回数を2回使わない（設計判断 29）
-      .with({ type: "awaiting" }, { type: "replied" }, () => ({
-        result: "unchanged",
-        writeKind: "resend",
-        recordId: sentTextId,
-      }))
-      .with({ type: "halted" }, { type: "failed" }, () => ({
-        result: "applied",
-        writeKind: "resend",
-        recordId: sentTextId,
-        addedChanges: [{ recordType: "sent_text_status", recordId: sentTextId }],
-        usageEvents: [],
-        // 依頼のきっかけは送り直したことの行を指すので、先にその行を書く
-        commit: (receiptId, addChange) => {
-          stores.sentText.insertResend(receiptId);
-          writeReplyRequest(stores, addChange, {
-            sentText,
-            receivedAt,
-            trigger: { type: "resend", receiptId },
-          });
-        },
-      }))
-      .exhaustive()
-  );
+  return match(replyStatus)
+    .returnType<WriteDecision<AddedRecordType>>()
+    .with({ type: "none" }, () => rejectWrite("resend", sentTextId, "reply_not_failed"))
+    .with({ type: "awaiting" }, { type: "replied" }, () => ({
+      result: "unchanged",
+      writeKind: "resend",
+      recordId: sentTextId,
+    }))
+    .with({ type: "halted" }, { type: "failed" }, () => ({
+      result: "applied",
+      writeKind: "resend",
+      recordId: sentTextId,
+      addedChanges: [{ recordType: "sent_text_status", recordId: sentTextId }],
+      usageEvents: [],
+      commit: (receiptId, addChange) => {
+        stores.sentText.insertResend(receiptId);
+        writeReplyRequest(stores, addChange, {
+          sentText,
+          receivedAt,
+          trigger: { type: "resend", receiptId },
+        });
+      },
+    }))
+    .exhaustive();
 };
 
-// 送り直しの返事の依頼を書く。数える日は、受け取った時刻の、ユーザーの最新のタイムゾーンでの日（読めなければ文章のタイムゾーン）
 const writeReplyRequest = (
   stores: SentTextKindStores,
   addChange: (change: RecordChangeTarget<AddedRecordType>) => void,
@@ -189,8 +175,6 @@ const writeReplyRequest = (
     trigger,
   }: { sentText: SentText; receivedAt: Date; trigger: ReplyRequest["trigger"] },
 ): void => {
-  // 依頼を書くだけなので、口が足すのは送った文章の状態の変更だけ（返事の変更は足されない）。
-  // 状態の変更は addedChanges にもあり、帳簿が1つにまとめる
   stores.writeReplyEvents(
     (change) => {
       if (change.recordType === "sent_text_status") {

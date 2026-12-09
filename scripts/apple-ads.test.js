@@ -1,4 +1,3 @@
-// scripts/apple-ads が送る口の絞りと、Apple に渡す client secret を、作ったその場の鍵で確かめる
 "use strict";
 
 const assert = require("node:assert/strict");

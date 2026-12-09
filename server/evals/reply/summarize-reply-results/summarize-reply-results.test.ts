@@ -1,7 +1,6 @@
 import { beforeEach, describe, expect, test } from "vitest";
 import { summarizeReplyResults } from "./index";
 
-// promptfoo の結果（-o の JSON）の1行の、読むところだけを持つ形
 const result = (testIdx: number, id: string, success: boolean) => ({
   success,
   testIdx,

@@ -101,11 +101,13 @@ $V/device.sh scenario "$server" deadline goal-deadline-passed   # sign-in の代
 $S/launch-local-server.sh "$run" "$server" deadline
 ```
 
-場面のアカウントは3つ。作り方は `server/e2e/create-scenario.ts` の注にある。
+場面のアカウントは3つで、作り方は `server/e2e/create-scenario.ts` にある。`goal-deadline-passed` と `unreviewed-week` は、確かめの口でサインインし、体重と目標を過去の時刻で送る。`free-trial-expired` は、使い始めを過去にしてサインインするだけで、体重も目標も送らない。目標のある場面は、目標を決めたあとの体重を、目標の計算の元に入らないよう決めてから送る。送る要求は送り切った印を付けないので、その体重は判定を起こさない。
 
 - `goal-deadline-passed`: 期限の知らせと期限後の維持の知らせが届く。間の週の振り返りも並ぶ
+  - サインインは今にする。使い始めを目標より前にすると無料体験が終わり、見直しがサブスクリプション切れで見送られる
 - `unreviewed-week`: 週の振り返りが届く。目安が変われば1日の目安の変更の知らせも届く
 - `free-trial-expired`: サブスクリプション切れの知らせと、課金画面が出る
+  - 無料体験の知らせは端末が届いた状態から出すので、取りに行っても場面は崩れない。それでこの場面だけ、作るときに取りに行って無料体験が終わったかを確かめる
 
 - 期限の確定と週の見直しは、アプリが開いて最初に取りに行く要求（今の時刻）で起きる。先に `device.sh pull` を呼ぶと、そこで起きてしまい、アプリでは届いたあとの状態から始まる
 - 場面のアカウントは Asia/Tokyo の日付で作る。`launch.sh` が `TZ=Asia/Tokyo` で開くので、起動の値で `TZ` を替えない（替えると、知らせの日付がずれる）

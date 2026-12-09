@@ -3,9 +3,6 @@ import { createAuthentication } from "../../auth/create-authentication";
 import { getAccountDurableObject } from "../../durable-object/get-account-durable-object";
 import { requireE2eAccess, resolveRequestedAt } from "../e2e-access";
 
-// 開発用の環境で主な流れを確かめるジョブ（.github/workflows/deploy.yml）のための、Apple を通さないサインインの口。
-// 時刻の差し替え（resolve-requested-at.ts）を送ると、その時刻にサインインしたことにする。確かめのジョブが、無料体験の終わったアカウントを作るため。
-// OpenAPI の文書に載せない（アプリのクライアントに入れない）ので、スキーマ付きの経路にしない
 export const e2eSessionRoutes = new Hono<{ Bindings: Env }>().post(
   "/v1/e2e/sessions",
   requireE2eAccess,
@@ -21,7 +18,6 @@ export const e2eSessionRoutes = new Hono<{ Bindings: Env }>().post(
     await getAccountDurableObject(c.env, user.id).recordFirstSignIn({
       signedInAt: await resolveRequestedAt(c.env, (name) => c.req.header(name)),
       timeZone: undefined,
-      // Apple を通さないので、前に無料体験を使った Apple ID には当たらない
       isFreeTrialUsedByEarlierAccount: false,
       agreedTermsVersion: undefined,
     });

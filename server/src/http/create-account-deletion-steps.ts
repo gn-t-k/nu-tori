@@ -33,7 +33,6 @@ export const createAccountDeletionSteps = (
       captureException(error);
     },
     deleteAnalyticsEvents: async (accountId: string) => {
-      // PostHog には本番だけが送るので、開発用には消すものが無い
       if (env.POSTHOG_PROJECT_ID === undefined || env.POSTHOG_PERSONAL_API_KEY === undefined) {
         return;
       }

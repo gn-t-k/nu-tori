@@ -1,4 +1,3 @@
-// timeZone は isTimeZoneName で確かめた IANA 名を渡す
 export const computeUtcOffsetSeconds = (instant: Date, timeZone: string): number => {
   const parts = findOrCreateFormat(timeZone).formatToParts(instant);
   const valueOfPart = (type: "year" | "month" | "day" | "hour" | "minute" | "second"): number => {

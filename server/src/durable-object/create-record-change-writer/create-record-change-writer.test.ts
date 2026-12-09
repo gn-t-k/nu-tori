@@ -12,14 +12,11 @@ type Run = Parameters<RecordChangeWriter>[0];
 
 type Written = {
   returned: unknown;
-  // run が投げたエラーの文。投げなければ undefined
   error: string | undefined;
-  // 変更の並び。通し番号の順
   changes: unknown[];
   rows: Record<string, unknown[]>;
 };
 
-// 書く前の行を seed で作り、入口で run を書いて、書いたあとの変更の並びと行を返す
 const writeInAccount = (seed: Seed, run: Run): Promise<Written> =>
   runInDurableObject(env.ACCOUNT.get(env.ACCOUNT.newUniqueId()), async (_, state) => {
     await seed(durableObjectFactory(drizzle(state.storage, { schema: durableObjectTables })));

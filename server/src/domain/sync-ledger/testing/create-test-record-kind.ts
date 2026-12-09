@@ -21,12 +21,10 @@ export type TestRecordWrite =
       id: string;
       type: "create_test_record_with_children";
       recordId: RecordId;
-      // 決定で宣言する子と、commit の中で足す子。両方にある子は、変更が重なる
       declaredChildIds: RecordId[];
       addedInCommitChildIds: RecordId[];
     };
 
-// 帳簿のテスト用の種類。100 を超える値は受け付けない。今と同じ値に直す書き込みは何も書かない。消すと子も消す
 export const createTestRecordKind = (
   store: TestRecordStore,
   childStore: TestChildStore,

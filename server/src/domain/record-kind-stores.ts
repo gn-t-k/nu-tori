@@ -25,7 +25,6 @@ import type { RecordChangeTarget } from "./sync-ledger/record-change-target";
 import type { WeeklyReviewStore } from "../weekly-review/domain/weekly-review-store";
 import type { WeightRecordStore } from "../weight-record/domain/weight-record-store";
 
-// 登録簿の種類が使う置き場。種類を足すときは、種類の名前の順に1つずつ足す
 export type RecordKindStores = {
   accountSettings: AccountSettingsStore;
   aiUtterance: AiUtteranceStore;
@@ -44,27 +43,18 @@ export type RecordKindStores = {
   usualWeighingTime: UsualWeighingTimeStore;
   weeklyReview: WeeklyReviewStore;
   weightRecord: WeightRecordStore;
-  // 使い始めた日を読むために、体重記録の種類と応答の startedOn が使う
   firstSignIn: FirstSignInStore;
-  // 日を決めるために、いつもの時刻の学び直しと、推定の数える日・見送りの次の日が使う
   latestTimeZone: LatestTimeZoneStore;
-  // 食事の写真がそろったかを見て、推定の予定に入れるために、食事の種類と写真の要求が使う
   mealPhoto: MealPhotoStore;
   estimationSchedule: EstimationScheduleStore;
-  // 推定と試みを読むために、アラームと食事の削除が使う
   estimation: EstimationStore;
-  // 返事の流れを読むために、アラームと送った文章の状態が使う
   reply: ReplyStore;
-  // 推定の予定と結果を書く口（ドメイン層の writeEstimationEvents に、書く置き場を渡したもの）。種類が、書き込みの決定の commit の中で使う。
-  // 書く置き場はここと記録の変化を書く入口にしか渡さないので、推定の予定と結果はこの口か入口を通してしか書けない
   writeEstimationEvents: <T>(
     addChange: (
       change: RecordChangeTarget<"meal_estimation_status" | "dish_estimation_status">,
     ) => void,
     run: (writes: EstimationWrites) => T,
   ) => T;
-  // 返事の流れの出来事を書く口（ドメイン層の writeReplyEvents に、書く置き場を渡したもの）。種類が、書き込みの決定の commit の中で使う。
-  // 書く置き場はここと記録の変化を書く入口にしか渡さないので、返事の依頼から返事・作れなかったまでは、この口か入口を通してしか書けない
   writeReplyEvents: <T>(
     addChange: (change: RecordChangeTarget<"sent_text_status" | "ai_utterance">) => void,
     run: (writes: ReplyWrites) => T,

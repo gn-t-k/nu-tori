@@ -3,8 +3,6 @@ import { env } from "cloudflare:workers";
 import { generateRecordId } from "../../../domain/record-id";
 import { getAccountDurableObject } from "../../../durable-object/get-account-durable-object";
 
-// 推定の予定を作る経路（写真の受け取り・アラーム）がまだ無いので、出来事の行を直に書く。
-// progress は、その予定がどこまで進んだか
 export const insertEstimationSchedule = (
   accountId: string,
   mealId: string,
@@ -45,7 +43,6 @@ export const insertEstimationSchedule = (
       scheduleId,
       schedule.dueAt,
     );
-    // 始めることと最初の試みは同じトランザクションで書くので、試みの無い推定は無い
     sql.exec(
       "INSERT INTO estimation_attempts (id, estimation_id, attempted_at) VALUES (?, ?, ?)",
       generateRecordId(),

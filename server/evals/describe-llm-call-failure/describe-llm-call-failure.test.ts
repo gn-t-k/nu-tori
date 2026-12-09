@@ -5,7 +5,6 @@ import { LlmCallTimedOutError } from "../../src/domain/llm-call-timed-out-error"
 import { stubAnthropicApi } from "../../src/estimation/durable-object/create-estimation-provider/testing/stub-anthropic-api";
 import { describeLlmCallFailure } from "./index";
 
-// 本物と同じ道（SDK の失敗を catchAnthropicFailure で写す）で、失敗を作る
 const failWith = async (response: Response) => {
   const { client } = stubAnthropicApi(async () => response);
   const called = await catchAnthropicFailure(
