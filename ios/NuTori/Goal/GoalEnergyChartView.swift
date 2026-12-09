@@ -2,8 +2,6 @@ import Charts
 import NuToriCore
 import SwiftUI
 
-/// 今の1日の目安のカードの、PFC より下（#744 の解決コメント）。推定消費カロリーと1日の目安を 0 kcal からの同じ目盛りの2本の棒で並べ、差を斜線で見せる。
-/// 見直した点が3つたまったら、棒の下に、推定消費カロリーの線と1日の目安の階段を重ねたグラフ（仕様の `gchart` B）を描く
 struct GoalEnergyChartView: View {
     let chart: GoalOverview.EnergyChart
 
@@ -21,14 +19,12 @@ struct GoalEnergyChartView: View {
     }
 }
 
-/// 推定消費カロリーは灰色、1日の目安は Primary の棒。差（減量は減らす分、増量は足す分）は、短いほうの棒の先に斜線で置く。
-/// DESIGN.md の「グラフ」は Swift Charts で描くが、この棒は軸も目盛りも持たず、名前と数字を棒の上の行に書くので、自前で描く
+// DESIGN.md の「グラフ」（Swift Charts で描く）に従わず自前で描く。軸も目盛りも持たず、名前と数字を棒の上の行に書くため（#744 の解決コメント）
 private struct GoalEnergyBars: View {
     let bars: GoalOverview.EnergyChart.Bars
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
-            // 「推定」「目安」だけでは何のことかわからないので、名前は用語のまま棒の上に書く
             label("推定消費カロリー", kilocalories: bars.expenditureKilocalories)
             bar(kilocalories: bars.expenditureKilocalories, color: Color(.tertiaryLabel))
                 .padding(.bottom, 6)
@@ -50,7 +46,6 @@ private struct GoalEnergyBars: View {
         .accessibilityIdentifier("goal-energy-bars")
     }
 
-    /// 「推定消費カロリー」「2,160 kcal」。大きな文字で横に収まらなければ、数字を名前の下に置く
     private func label(_ name: String, kilocalories: Int) -> some View {
         ViewThatFits(in: .horizontal) {
             HStack(alignment: .firstTextBaseline) {
@@ -65,7 +60,6 @@ private struct GoalEnergyBars: View {
         }
     }
 
-    /// 0 kcal から `kilocalories` までを塗り、長いほうの棒の先まで届かなければ、残りを斜線にする
     private func bar(kilocalories: Int, color: Color) -> some View {
         GeometryReader { proxy in
             let width = proxy.size.width
@@ -92,7 +86,6 @@ private struct GoalEnergyBars: View {
     }
 }
 
-/// 差の斜線。Primary の細い枠に、薄い Primary の斜めの線
 private struct GoalEnergyHatch: View {
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: 3)
@@ -103,7 +96,6 @@ private struct GoalEnergyHatch: View {
     }
 }
 
-/// 左下から右上へ、`spacing` おきに引く斜めの線
 nonisolated private struct DiagonalStripes: Shape {
     let spacing: CGFloat
 
@@ -163,7 +155,6 @@ private struct GoalEnergyGraph: View {
                     .accessibilityHidden(true)
                 }
                 ForEach(graph.points, id: \.day) { point in
-                    // 階段は読み上げで点ごとに読む（線は accessibilityHidden）
                     PointMark(
                         x: .value("日", offset(of: point.day)),
                         y: .value("kcal", point.dailyGuideKilocalories)
@@ -184,8 +175,7 @@ private struct GoalEnergyGraph: View {
                         .accessibilityLabel("\(TimelineDayText.label(for: day))の週は、1日の目安をそのままにしました")
                 }
                 if let last = graph.points.last {
-                    // DESIGN.md の「グラフ」は線の端に名前を添えるが、端には数字だけを置き、名前はグラフの下の凡例に用語のまま書く。
-                    // 「推定」「目安」と縮めると何のことかわからず、用語のままでは端に収まらないため（#744 の解決コメント）
+                    // DESIGN.md の「グラフ」（線の端に名前）に従わず、端には数字だけを置き、名前は凡例に書く（#744 の解決コメント）
                     PointMark(
                         x: .value("日", offset(of: last.day)),
                         y: .value("kcal", last.expenditureKilocalories)
@@ -221,7 +211,6 @@ private struct GoalEnergyGraph: View {
             .chartYScale(domain: yDomain)
             .chartXSelection(value: $selectedOffset)
             .chartXAxis {
-                // 開始の日が今日（維持を立てた日）なら、終わりの目盛りを重ねない
                 AxisMarks(values: totalDays > 0 ? [0, totalDays] : [0]) { value in
                     AxisValueLabel(anchor: value.index == 0 ? .topLeading : .topTrailing) {
                         if let offset = value.as(Int.self) {
@@ -246,7 +235,7 @@ private struct GoalEnergyGraph: View {
             }
             .frame(height: 180)
             .padding(.vertical, 8)
-            // 目盛りの文字は xxxLarge で止める（体重のグラフと同じ）。値は点の accessibilityValue でも読める
+            // DESIGN.md の Typography（Dynamic Type に従う）に従わず、目盛りの文字は xxxLarge で止める。伸ばすと目盛りが重なって読めないため
             .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
             legend
         }
@@ -254,7 +243,6 @@ private struct GoalEnergyGraph: View {
 
     @State private var selectedOffset: Int?
 
-    /// 「● 推定消費カロリー ┄ 1日の目安」。線の端には数字だけを置くので、名前はここに書く
     private var legend: some View {
         ViewThatFits(in: .horizontal) {
             HStack(spacing: 14) { legendItems }
@@ -288,7 +276,6 @@ private struct GoalEnergyGraph: View {
         let kilocalories: Int
     }
 
-    /// 押した週の値。押していなければ出さない（線の端の名前に、いちばん新しい値がある）
     @ViewBuilder private var selectionLine: some View {
         if let selected = selectedPoint {
             Text(
@@ -301,7 +288,6 @@ private struct GoalEnergyGraph: View {
         }
     }
 
-    /// 押した日に当たっていた点（その日以前で最も新しい当てる始まりの日）
     private var selectedPoint: GoalOverview.EnergyChart.Point? {
         guard let selectedOffset else { return nil }
         return graph.points.last { offset(of: $0.day) <= selectedOffset } ?? graph.points.first
@@ -319,7 +305,6 @@ private struct GoalEnergyGraph: View {
         graph.days.lowerBound.distance(to: graph.days.upperBound)
     }
 
-    /// 階段は、いちばん新しい1日の目安を横軸の終わりまで延ばす
     private var stepPoints: [StepPoint] {
         let points = graph.points.map {
             StepPoint(offset: offset(of: $0.day), kilocalories: $0.dailyGuideKilocalories)
@@ -332,13 +317,11 @@ private struct GoalEnergyGraph: View {
         graph.days.lowerBound.distance(to: day)
     }
 
-    /// 「10月1日」「12月24日」
     private func axisLabel(_ offset: Int) -> String {
         let day = graph.days.lowerBound.advanced(by: offset)
         return "\(day.month)月\(day.day)日"
     }
 
-    /// 2本が収まる範囲。上下に 150 kcal ずつ空ける
     private var yDomain: ClosedRange<Int> {
         let values = graph.points.flatMap {
             [$0.expenditureKilocalories, $0.dailyGuideKilocalories]

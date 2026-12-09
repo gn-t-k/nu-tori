@@ -1,6 +1,5 @@
 import XCTest
 
-/// いちばん大きな文字でも、中身の高さに合わせた体重のシートで中身が切れない
 @MainActor
 final class WeightEntrySheetHeightAtLargestTextUITests: XCTestCase {
     private var app = XCUIApplication()

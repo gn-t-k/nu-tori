@@ -5,10 +5,8 @@ import Testing
 
 @testable import NuTori
 
-/// アカウントの設定の行は、どの値でも読める（読めない行を持たない）
 @Suite("アカウントの設定のキャッシュの行")
 struct CachedAccountSettingsCacheTests {
-    /// 設定を書いて保存してあるキャッシュ。置き場は、キャッシュを使うあいだ持っておく
     @MainActor static func writtenCache() throws -> (
         store: SwiftDataSyncStore, cache: SwiftDataSingleRecordCache<CachedAccountSettings>,
         settings: AccountSettings

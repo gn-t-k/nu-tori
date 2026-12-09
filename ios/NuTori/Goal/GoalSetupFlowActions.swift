@@ -1,7 +1,6 @@
 import NuToriAPI
 import NuToriCore
 
-/// 目標の設定の流れのカードの操作。外側が流れ（`GoalSetupFlow`）の操作をつなぐ。要求を出す操作は待たずに戻る
 struct GoalSetupFlowActions {
     let close: () -> Void
     let chooseDirection: (GoalSetupDirection) -> Void
@@ -44,7 +43,6 @@ extension GoalSetupFlowActions {
 
 #if DEBUG
     extension GoalSetupFlowActions {
-        /// プレビューの見本。どの操作も何もしない
         static var none: GoalSetupFlowActions {
             GoalSetupFlowActions(
                 close: {}, chooseDirection: { _ in }, chooseDeadline: { _ in },

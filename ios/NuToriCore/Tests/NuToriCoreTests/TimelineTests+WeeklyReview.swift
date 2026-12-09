@@ -3,8 +3,6 @@ import NuToriCore
 import Testing
 
 extension TimelineTests {
-    /// 2026-10-01（木）に始めた、12月24日までに 72.4 kg から 68.0 kg へ減らす目標（`Goal.losing()`）の週の見直し。
-    /// 始めの推定消費カロリーは 2,190 kcal、1日の目安は 1,880 kcal
     @Suite("週の見直し")
     struct PlacingWeeklyReview {
         @Suite("1週を見直したとき")
@@ -318,7 +316,6 @@ extension TimelineTests {
         struct ChangeReason {
             static let monday = CalendarDay(year: 2026, month: 10, day: 5)
 
-            /// 10月5日に見直して、推定消費カロリーを `kilocalories`、1日の目安を `guideKilocalories` にした知らせ
             static func notice(
                 scene: WeeklyReviewScene, goals: [Goal]? = nil, guideGoalId: UUID? = nil,
                 kilocalories: Int, guideKilocalories: Int, mainReason: WeeklyReview.MainReason
@@ -483,7 +480,6 @@ extension TimelineTests {
 
         @Suite("振り返りのカードのペースの1行")
         struct PaceLine {
-            /// `goal` の、`monday` に見送った週の振り返りのカード
             static func card(
                 goal: Goal? = nil, deferredOn monday: CalendarDay, reviewedAt: String,
                 weightRecords: [WeightRecord] = [], weightTrend: WeightTrend? = nil
@@ -495,7 +491,6 @@ extension TimelineTests {
                 return try #require(WeeklyReviewScene.card(in: timeline))
             }
 
-            /// 11月8日に達成した `Goal.losing()`
             static func achieved() throws -> Goal {
                 try Goal.losing(
                     achievement: .inTokyo(

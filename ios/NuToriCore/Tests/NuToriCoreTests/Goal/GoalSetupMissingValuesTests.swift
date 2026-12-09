@@ -75,7 +75,6 @@ struct GoalSetupMissingValuesTests {
             let values: GoalSetupMissingValues
 
             init() {
-                // 年齢の上限 120 歳を超えるので、選べる年は 2001年からになる
                 values = GoalSetupMissingValues(
                     health: .init(heightCentimeters: nil, age: nil, sex: nil, dailySteps: [:]),
                     asksCurrentWeight: true, today: CalendarDay(year: 2121, month: 1, day: 1))

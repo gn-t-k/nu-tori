@@ -51,7 +51,6 @@ public actor AccountSession {
         switch result.ending {
         case .stopped(.sessionExpired):
             return try await discardSessionAndAskToSignInAgain()
-        // 締め出されたときは、締め出しの記憶（`AppLockout`）を見て画面が全面を覆う
         case .finished, .stopped(.rateLimited), .stopped(.unavailable), .stopped(.badRequest),
             .stopped(.appBuildUnsupported):
             return try await timelineDestination()
@@ -90,7 +89,6 @@ public actor AccountSession {
 
     public func deleteAccount() async throws -> DeleteAccountOutcome {
         await flushAnalyticsEvents()
-        // 削除のあいだに届いた写真が、消したアカウントの写真の控えとして残らないよう、先に止める。消せなかったら、次に開いたときに送り直す
         await backgroundTransfers.cancelUploads()
         let result: NuToriAPIClient.DeleteAccountResult
         do {
@@ -111,12 +109,9 @@ public actor AccountSession {
         }
     }
 
-    /// 端末の記録は残し、サインインし直しの印の道を通す。違う Apple ID でサインインしたときに、前のアカウントの記録を消せるようにするため
     public func signOut() async throws -> SignInDestination {
-        // 識別を外す前に送り切る
         await analytics.capture(.signedOut)
         await flushAnalyticsEvents()
-        // 鍵を捨てると送れなくなるので、送信だけを取り消す。同じアカウントでサインインし直して開いたときに送り直す
         await backgroundTransfers.cancelUploads()
         return try await discardSessionAndAskToSignInAgain()
     }
@@ -149,7 +144,6 @@ public actor AccountSession {
         await analytics.capture(event)
     }
 
-    /// 始める前に終えていれば、同期が止まっていてもすでに終えたとする
     public static func initialPullNotice(
         completedBefore: Bool,
         completedAfter: Bool,
@@ -169,7 +163,6 @@ public actor AccountSession {
         }
     }
 
-    /// オフの設定が届く前に、オフにしたことだけを1件送る
     public func turnOffUsageData() async {
         await analytics.capture(.usageDataTurnedOff)
         await analytics.reset()
@@ -179,7 +172,6 @@ public actor AccountSession {
         try? await deviceStore.signedInAccount()?.accountId
     }
 
-    /// 取得の途中でも sync は終わる。初めて終えたときだけ、かかった時間を持つ
     public enum InitialPull: Sendable, Equatable {
         case unfinished
         case notYetComplete
@@ -192,21 +184,15 @@ public actor AccountSession {
         case failed(FailureReason)
 
         public enum FailureReason: Sendable, Equatable {
-            /// 電波が無いときと時間切れ
             case unreachable
-            /// Apple の画面の失敗、サーバーが受け付けなかったとき、サーバーの失敗
             case other
         }
     }
 
     public enum DeleteAccountOutcome: Sendable, Equatable {
-        /// 端末から消すものも消した。サインインの画面（説明のひとことの版）に置き換える
         case deleted
-        /// 電波が無いときと時間切れ
         case unreachable
-        /// 回数の歯止め（429）とサーバーの失敗
         case retryLater
-        /// サーバーがセッションを受け付けなかった
         case signInRequired(SignInDestination)
     }
 
@@ -268,7 +254,6 @@ public actor AccountSession {
         return try await signInAgainDestination()
     }
 
-    /// セッションを先に消し、アカウント ID は最後に消す。途中で失敗しても、次のサインインで残りを消せる
     private func eraseAccountData() async throws {
         try await keychain.deleteSessionToken()
         try await backgroundTransfers.cancelAndDeleteAll()

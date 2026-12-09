@@ -5,11 +5,8 @@ import Testing
 extension TimelineViewportTests {
     @Suite("一番下へ戻す")
     struct ReturningToEnd {
-        /// 「写真」で送った食事が、1つずつ、いちばん下に足されていく並び。食事は1分おきに送る
         struct MealAdditions {
-            /// 0 件から `count` 件までの並び
             let days: [[Timeline.Day]]
-            /// 食事を送った時刻。`days[n]` で足されたのは `sentAt[n - 1]` の食事
             let sentAt: [Date]
 
             init(count: Int) throws {
@@ -107,7 +104,6 @@ extension TimelineViewportTests {
             }
         }
 
-        /// 送り直した吹き出しと返事は、元の時刻の位置にあり、いちばん下には足されない
         @Suite("遡っているときに、文章を送り直した・会話として送り直したとき")
         struct TextResent {
             var viewport: TimelineViewport

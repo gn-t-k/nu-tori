@@ -1,14 +1,9 @@
 public import Foundation
 public import NuToriAPI
 
-/// 料理の書き込み。送り待ちの置き場には、料理の種類の名前と、この中身の JSON で入る
 public enum DishWrite: PendingWriteBody {
-    /// 料理を足す。名前だけで作り、量と材料はサーバーの推定し直しで入る
     case create(NewDish)
-    /// 量を直す。名前と量を両方運ぶ
     case update(DishCorrection)
-    /// 名前を直す。送る書き込みは量を直すときと同じ料理を直す書き込みで、名前だけを直すので量と比例の材料を省く。
-    /// 量を直す書き込みと分けて持つのは、送り終えるまで料理をまだ送れていないとして見せるため
     case rename(DishCorrection)
     case delete(dishId: UUID)
 
@@ -20,7 +15,7 @@ public enum DishWrite: PendingWriteBody {
         self = stored.write()
     }
 
-    /// 送り待ちに保存する JSON。キーを足すときは、無くても読める形にする（`docs/agents/sync.md`「置き場の約束」）
+    // キーを足すときは、無くても読める形にする（`docs/agents/sync.md`「置き場の約束」）
     public enum Stored: Codable {
         case create(StoredNewDish)
         case update(StoredCorrection)
@@ -107,5 +102,4 @@ public enum DishWrite: PendingWriteBody {
     }
 }
 
-/// 料理の送り待ち
 public typealias PendingDishWrite = Pending<DishWrite>

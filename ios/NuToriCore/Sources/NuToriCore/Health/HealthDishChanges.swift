@@ -1,11 +1,7 @@
 import Foundation
 
-/// キャッシュの食事・料理・材料と、書いた料理の控えから出した、ヘルスケアに書く料理と消す料理
 struct HealthDishChanges {
-    /// ヘルスケアに書いてあるが、料理か親の食事がキャッシュから無くなったか、推定し直しが通らず材料が無くなった料理の ID（ID の順）
     let writtenDishIdsToDelete: [UUID]
-    /// 量と今の材料があり、推定し直しを待っていない料理で、まだ書いていないか、書いた版より新しいもの（食事の時刻、並び順の順）。
-    /// 食事がまだ届いていない料理は入れない。食事の推定の状態は見ない（推定できなかった食事に足した料理も、通れば書く）
     let dishesToWrite: [DishToWrite]
 
     init(store: any RecordCacheReading & HealthDishWriteStoring) async throws {
@@ -52,7 +48,6 @@ struct HealthDishChanges {
             }
     }
 
-    /// 推定し直しを待つあいだは、前に書いた栄養を残して書き直さない
     private static func awaitsEstimation(_ status: DishEstimationStatus?) -> Bool {
         switch status {
         case .estimating, .deferredToNextDay, .awaitingSubscription: true
@@ -60,7 +55,6 @@ struct HealthDishChanges {
         }
     }
 
-    /// 書く料理と、時刻を取る親の食事
     struct DishToWrite {
         let contents: DishContents
         let meal: Meal

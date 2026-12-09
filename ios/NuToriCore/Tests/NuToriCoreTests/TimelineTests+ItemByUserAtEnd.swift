@@ -38,7 +38,6 @@ extension TimelineTests {
             ).days
         }
 
-        /// 送った文章が、いちばん下に足された前後の並び
         struct SentTextAddition {
             let old: [Timeline.Day]
             let new: [Timeline.Day]
@@ -172,7 +171,6 @@ extension TimelineTests {
                     72.6, at: "2026-09-23T23:59:59+09:00", in: "Asia/Tokyo")
                 old = ItemByUserAtEnd.days()
                 new = ItemByUserAtEnd.days(weightRecords: [lastNight])
-                // 日をまたいだ直後
                 now = lastNight.instant.addingTimeInterval(1)
             }
 
@@ -192,7 +190,6 @@ extension TimelineTests {
                 let tied = try (0..<8).map { _ in
                     try SentText.fixture("散歩した", sentAt: "2026-09-24T08:00:00+09:00")
                 }
-                // 同じ時刻の項目は ID の順に並ぶ
                 let added = try #require(tied.min { $0.id.uuidString < $1.id.uuidString })
                 old = ItemByUserAtEnd.days(sentTexts: tied.filter { $0 != added })
                 new = ItemByUserAtEnd.days(sentTexts: tied)

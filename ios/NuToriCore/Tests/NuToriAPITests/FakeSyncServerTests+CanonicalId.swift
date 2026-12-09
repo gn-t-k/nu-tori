@@ -25,7 +25,6 @@ extension FakeSyncServerTests {
             self.dish = dish
             self.server = server
             self.baseURL = baseURL
-            // 大文字の要求を直に送るのと、取りに行くのを、同じ偽のサーバーに向ける
             client = NuToriAPIClient(
                 serverURL: baseURL,
                 transport: server,

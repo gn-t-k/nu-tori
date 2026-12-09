@@ -2,31 +2,24 @@ import Foundation
 import NuToriCore
 import SwiftData
 
-/// 材料。料理とは別の種類で、料理より先に届くこともあるので、親の料理の ID を値で持つ
 @Model
 nonisolated final class CachedIngredient {
     @Attribute(.unique) var ingredientId: UUID
     var dishId: UUID
     var name: String
     var quantity: Double
-    /// `estimated`・`corrected`
     var quantitySource: String
     var unit: String
     var edibleGramsPerUnit: Double
     var positionInDish: Int
-    /// `nutrition_label`・`food_composition`・`estimated`
     var sourceType: String
-    /// `nutrition_label` のときだけ持つ。表示の単位あたりの可食部の g
     var labelBasisGrams: Double?
-    /// `food_composition` のときだけ持つ。食品番号（5 桁の文字列）
     var foodNumber: String?
-    /// 栄養の項目の名前（サーバーの名前）と値。同じ位置どうしが組。「不明」の項目は持たない
     var nutrientNames: [String]
     var nutrientValues: [Double]
 
     init(_ ingredient: Ingredient) {
         ingredientId = ingredient.id
-        // 値は apply が入れる。欄をすべて埋めるまで apply を呼べない（Swift の init の決まり）ので、省けない欄に仮の値を入れる
         dishId = UUID()
         name = ""
         quantity = 0
@@ -40,7 +33,6 @@ nonisolated final class CachedIngredient {
         apply(ingredient)
     }
 
-    /// 同じ ID が届き直したときは、その値にそろえる
     func apply(_ ingredient: Ingredient) {
         dishId = ingredient.dishId
         name = ingredient.name
@@ -58,7 +50,6 @@ nonisolated final class CachedIngredient {
         nutrientValues = nutrients.values
     }
 
-    /// 栄養か量の出どころを読めないとき（形が合わない行）は nil
     func ingredient() -> Ingredient? {
         guard let source = nutrientSource(),
             let storedQuantitySource = QuantitySource(stored: quantitySource)
@@ -103,7 +94,6 @@ nonisolated final class CachedIngredient {
         }
     }
 
-    /// 名前の順に並べて持つ（同じ値は同じ並びで保存するため）
     private static func stored(_ nutrients: [Nutrient: Double]) -> (
         names: [String], values: [Double]
     ) {

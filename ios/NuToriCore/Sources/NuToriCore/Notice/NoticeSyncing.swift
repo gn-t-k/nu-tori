@@ -1,17 +1,13 @@
 public import Foundation
 public import NuToriAPI
 
-/// 知らせの同期の形。記録の種類の入口のうち、キャッシュの置き方に依らない部分。
-/// 取りに行った変更の見分け方と今の値の読み方、キャッシュへの当て方、送り待ちから送る書き込み（作る・答える）を作る
 public struct NoticeSyncing: CacheApplying, RecordKindWrites {
-    /// 送り待ちの種類の名前。変えると、送り待ちに残った知らせが読めなくなる
     public static let kindName = RecordKindName.notice
 
     public var name: RecordKindName { Self.kindName }
 
     public var writes: (any RecordKindWrites)? { self }
 
-    /// 取りに行った変更のうち、当てる今の値（届いた順）と、キャッシュから外す知らせの ID
     public struct Current: Sendable, Equatable {
         public let notices: [Notice]
         public let removedNoticeIds: [UUID]
@@ -31,13 +27,10 @@ public struct NoticeSyncing: CacheApplying, RecordKindWrites {
         }
     }
 
-    /// 知らせは端末が出すもので使う人が作った記録ではなく、まだ届いていない記録（使う人の作った・直した記録）に入らない
     public func undeliveredRecords(of entry: PendingEntry) -> [UndeliveredRecords.Record] {
         []
     }
 
-    /// 知らせはユーザーが作った記録ではないので、受け付けなかった行は出さない。
-    /// 値は同期の働きがサーバーの今の値で戻す。サーバーに知らせが無いときは、キャッシュから外す
     public func rejection(
         of entry: PendingEntry,
         reason: SyncWriteResult.RejectionReason,
@@ -51,7 +44,6 @@ public struct NoticeSyncing: CacheApplying, RecordKindWrites {
         )
     }
 
-    /// 知らせを出したときの結果。作る書き込みを送り待ちに足し、知らせを、取りに行った変更と同じ形でキャッシュに当てる
     public func issuing(_ notice: Notice, enqueuing write: PendingNoticeWrite) throws
         -> SyncBoxResult
     {
@@ -61,7 +53,6 @@ public struct NoticeSyncing: CacheApplying, RecordKindWrites {
         )
     }
 
-    /// 知らせに答えたときの結果。答える書き込みを送り待ちに足し、答えた形の知らせをキャッシュに当てる
     public func responding(
         to notice: Notice, with response: Notice.Response, enqueuing write: PendingNoticeWrite
     ) throws -> SyncBoxResult {
@@ -71,7 +62,6 @@ public struct NoticeSyncing: CacheApplying, RecordKindWrites {
         )
     }
 
-    /// 今の値を書いてから、外す知らせを消す。キャッシュに無い知らせは読み飛ばす
     public func apply(_ changes: [SyncChange], to cache: any KeyedRecordCache<Notice, UUID>)
         throws
     {
@@ -88,7 +78,6 @@ public struct NoticeSyncing: CacheApplying, RecordKindWrites {
         try cache.removeAll()
     }
 
-    /// 取りに行った変更を、今の値の並びにする。対象の日付が読めない記録忘れの知らせは読み飛ばす
     public func current(from changes: [SyncChange]) -> Current {
         var notices: [Notice] = []
         var removedNoticeIds: [UUID] = []
@@ -104,7 +93,6 @@ public struct NoticeSyncing: CacheApplying, RecordKindWrites {
 }
 
 extension Notice {
-    /// 対象の日付が読めない記録忘れの知らせは nil
     init?(_ notice: SyncedNotice) {
         guard let kind = Kind(notice.noticeType) else { return nil }
         self.init(
@@ -143,7 +131,6 @@ extension SyncedNotice.NoticeType {
 }
 
 extension SyncedNotice {
-    /// 取りに行った変更と同じ形。端末で出した・答えた知らせをキャッシュに当てるのに使う
     public init(_ notice: Notice) {
         self.init(
             id: notice.id,

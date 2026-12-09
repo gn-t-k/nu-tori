@@ -1,9 +1,7 @@
 import Foundation
 import OpenAPIRuntime
 
-/// 目標の設定の、同期の外でその場で答える4つの要求。つながらないときは投げる
 extension NuToriAPIClient {
-    /// 目標の下見。初めての目標では、先に体重記録を同期で送り切ってから呼ぶ
     public func previewGoalSetup(direction: GoalSetupDirection, inputs: GoalSetupInputs)
         async throws -> GoalSetupResult<GoalSetupPreview>
     {
@@ -33,7 +31,6 @@ extension NuToriAPIClient {
         }
     }
 
-    /// 目標案
     public func proposeGoals(_ plan: GoalProposalsPlan, inputs: GoalSetupInputs) async throws
         -> GoalSetupResult<GoalProposals>
     {
@@ -58,7 +55,6 @@ extension NuToriAPIClient {
         }
     }
 
-    /// 自分で決める目標体重
     public func assessCustomTargetWeight(
         direction: GoalProposals.Direction,
         deadlineOn: String,
@@ -88,7 +84,6 @@ extension NuToriAPIClient {
         }
     }
 
-    /// 目標を決める。同じ要求の ID の再送は、サーバーが書かずに初めての答えと同じ形で返す
     public func decideGoal(_ request: GoalDecisionRequest, inputs: GoalSetupInputs) async throws
         -> GoalSetupResult<GoalDecision>
     {
@@ -121,7 +116,6 @@ extension NuToriAPIClient {
 }
 
 extension GoalSetupInputs {
-    /// 日の順に並べる。要求ごとに生成した型が違うので、作り方を受け取る
     fileprivate func wireIntakes<Intake>(_ make: (String, Double) -> Intake) -> [Intake]? {
         preUseEnergyIntakes.map { intakes in
             intakes.sorted { $0.key < $1.key }.map { make($0.key, $0.value) }
@@ -246,7 +240,6 @@ extension GoalProposals {
     }
 }
 
-/// 目標案の応答の、向きによらない計算の元。生成した型は向きごとに別なので、まとめて読むために揃える
 private protocol GoalProposalsBasisWire {
     var startedOn: String { get }
     var expenditureKcal: Int { get }
@@ -255,7 +248,6 @@ private protocol GoalProposalsBasisWire {
     var lastWeightRecordedOn: String { get }
 }
 
-/// 減量・増量の目標案の応答。生成した型は向きごとに別なので、まとめて読むために揃える
 private protocol WeightChangeProposalsWire: GoalProposalsBasisWire {
     var deadlineOn: String { get }
     var proposals: [Components.Schemas.GoalProposal] { get }
@@ -292,7 +284,6 @@ extension GoalProposals.WeightChange {
 }
 
 extension GoalProposals.Direction {
-    /// 生成した型は要求ごとに向きの enum を持つので、減量と増量の値を受け取って選ぶ
     fileprivate func wire<Wire>(lose: Wire, gain: Wire) -> Wire {
         switch self {
         case .lose: lose

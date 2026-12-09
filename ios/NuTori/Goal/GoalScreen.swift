@@ -1,23 +1,15 @@
 import NuToriCore
 import SwiftUI
 
-/// 目標の画面（仕様の「目標の画面」、`gform` A の押して進む画面）。「どういう目標か」「どう進んでいるか」「どう調整しているか」の順に1枚ずつ、今の目標のカード、体重の傾向、今の1日の目安を並べ、その下に週の振り返りへの1行、過去の目標を並べる（#744 の解決コメント）。
-/// 「目標を切り替える」とカードのボタンでは、カードをその場で目標の設定のカードに変える（`gswitch` A）
 struct GoalScreen: View {
-    /// キャッシュの記録から組んだ中身。目標がなければ nil
     let overview: GoalOverview?
     let entry: ClientUsageEvent.GoalScreenEntry
-    /// 目標の設定の流れの形。広げているあいだは、今の目標のカードの代わりに描く
     let goalSetupFlow: GoalSetupNoticeCard.Flow
     let timeZone: () -> TimeZone
-    /// 週の振り返りへの1行に書く週（「9月14日〜20日」）。その週を組めなければ nil
     let recapTitle: (CalendarDay) -> String?
     let capture: (ClientUsageEvent) async -> Void
-    /// 目標の設定の流れを広げる。途中まで進めていれば同じページから
     let openGoalSetup: (GoalSetupObservation.Entry) -> Void
-    /// 週の振り返りを、この画面の上に押して進む
     let openWeeklyReview: (CalendarDay) -> Void
-    /// 体重の傾向のカードの「体重の記録 ›」。今日の体重の画面を、この画面の上に押して進む
     let openWeightScreen: () -> Void
 
     var body: some View {
@@ -25,7 +17,6 @@ struct GoalScreen: View {
             if let overview {
                 content(overview)
             } else {
-                // 目標の記録が消えて組めなくなったら（ほかの端末で消して同期で届いた）、タイムラインに戻る
                 Color(.systemGroupedBackground)
                     .onAppear { dismiss() }
             }
@@ -33,7 +24,6 @@ struct GoalScreen: View {
         .navigationTitle("目標")
         .navigationBarTitleDisplayMode(.inline)
         .background(Color(.systemGroupedBackground))
-        // 週の振り返りから戻ったときは送らない。開いたときの1回だけ
         .task {
             guard !hasCapturedOpening, let overview,
                 let status = ClientUsageEvent.GoalScreenStatus(overview.status)
@@ -51,7 +41,6 @@ struct GoalScreen: View {
 
     private func content(_ overview: GoalOverview) -> some View {
         ScrollView {
-            // DESIGN.md の card-gap（12）。カードの間は VStack の間隔で空ける
             VStack(alignment: .leading, spacing: 12) {
                 currentGoal(overview)
                 if let goal = overview.status.goal {
@@ -82,7 +71,6 @@ struct GoalScreen: View {
         }
     }
 
-    /// 今の目標のカード。目標の設定の流れを広げているあいだは、その場で目標の設定のカードに変え、今の目標が続くことを添える
     @ViewBuilder private func currentGoal(_ overview: GoalOverview) -> some View {
         if case .expanded(let content, let actions) = goalSetupFlow {
             VStack(alignment: .leading, spacing: 8) {
@@ -104,7 +92,6 @@ struct GoalScreen: View {
         }
     }
 
-    /// カードのボタンから開いたところ
     private static func setupEntry(of action: GoalOverview.Card.Action)
         -> GoalSetupObservation.Entry
     {
@@ -115,11 +102,9 @@ struct GoalScreen: View {
         }
     }
 
-    /// 体重の傾向のグラフの上の「あと 2.8 kg」「あと 45 日」とペースの文
     private func weightProgress(_ progress: GoalOverview.WeightChart.Progress) -> some View {
         VStack(alignment: .leading, spacing: 2) {
             if let remainingKilograms = progress.remainingKilograms {
-                // 大きな文字で横に詰めると、日数が途中で折り返すので、横に収まらなければ日数を残りの kg の下に置く
                 ViewThatFits(in: .horizontal) {
                     HStack(alignment: .firstTextBaseline) {
                         remainingKilogramsText(remainingKilograms)
@@ -146,7 +131,6 @@ struct GoalScreen: View {
         .accessibilityIdentifier("goal-weight-progress")
     }
 
-    /// 体重の傾向のカードの下の「体重の記録 ›」。傾向（概要）と体重の画面（詳細）への入口を1枚のカードにまとめる（#771）
     private var weightRecordRow: some View {
         VStack(spacing: 0) {
             Divider()
@@ -161,14 +145,12 @@ struct GoalScreen: View {
         }
     }
 
-    /// 「あと 2.8 kg」
     private func remainingKilogramsText(_ text: String) -> some View {
         Text(text)
             .font(.title2)
             .monospacedDigit()
     }
 
-    /// 「あと 45 日」
     private func remainingDaysText(_ text: String) -> some View {
         Text(text)
             .font(.footnote)
@@ -176,12 +158,10 @@ struct GoalScreen: View {
             .monospacedDigit()
     }
 
-    /// 「今の1日の目安」「9月21日から」、「1,850 kcal」と P・F・C。進行中は、その下に推定消費カロリーとの棒（3点たまったらグラフも）と、出し方のリンク
     private func dailyGuideCard(
         _ dailyGuide: DailyGuide, since: String?, energyChart: GoalOverview.EnergyChart?
     ) -> some View {
         VStack(alignment: .leading, spacing: 6) {
-            // 大きな文字で横に詰めると、日付の途中で折り返すので、横に収まらなければ日付を見出しの下に置く
             ViewThatFits(in: .horizontal) {
                 HStack(alignment: .firstTextBaseline) {
                     dailyGuideHeading
@@ -197,7 +177,6 @@ struct GoalScreen: View {
             Text(NutritionText.kilocalories(dailyGuide.energyKilocalories))
                 .font(.title.weight(.semibold))
                 .monospacedDigit()
-            // 大きな文字では、P・F・C を縦に並べる（変更の知らせと同じ）
             ViewThatFits(in: .horizontal) {
                 HStack(spacing: 14) { pfcGuides(dailyGuide) }
                 VStack(alignment: .leading, spacing: 4) { pfcGuides(dailyGuide) }
@@ -217,7 +196,6 @@ struct GoalScreen: View {
         .background(
             Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 12)
         )
-        // グラフの週を押せて、リンクも押せるので、1つにまとめず中身を並べる
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("goal-daily-guide")
     }
@@ -227,7 +205,6 @@ struct GoalScreen: View {
             .font(.headline)
     }
 
-    /// 「9月21日から」
     @ViewBuilder private func dailyGuideSince(_ since: String?) -> some View {
         if let since {
             Text(since)
@@ -248,13 +225,11 @@ struct GoalScreen: View {
         }
     }
 
-    /// 「週の振り返り 9月14日〜20日 ›」。押すとその週の週の振り返りを開く
     private func weeklyReviewRow(_ title: String, monday: CalendarDay) -> some View {
         Button {
             openWeeklyReview(monday)
         } label: {
             HStack(spacing: 12) {
-                // 大きな文字で横に詰めると、週の日付の途中で折り返すので、横に収まらなければ日付を名前の下に置く
                 ViewThatFits(in: .horizontal) {
                     HStack(spacing: 12) {
                         weeklyReviewName
@@ -290,14 +265,12 @@ struct GoalScreen: View {
             .foregroundStyle(Color.primary)
     }
 
-    /// 「9月14日〜20日」
     private func weeklyReviewTitle(_ title: String) -> some View {
         Text(title)
             .foregroundStyle(Color(.secondaryLabel))
             .monospacedDigit()
     }
 
-    /// 「減量 9月1日〜11月30日」「74.0 → 70.4 kg」。新しい順。潜らない
     private func pastGoals(_ goals: [GoalOverview.PastGoal]) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             Text("過去の目標")
@@ -325,7 +298,6 @@ struct GoalScreen: View {
         }
     }
 
-    /// 「減量 9月1日〜11月30日」「74.0 → 70.4 kg」
     private func pastGoalPeriod(_ past: GoalOverview.PastGoal) -> some View {
         VStack(alignment: .leading, spacing: 2) {
             Text(past.summary)
@@ -339,7 +311,6 @@ struct GoalScreen: View {
 }
 
 extension GoalStatus {
-    /// 今の目標。目標がなければ nil
     fileprivate var goal: Goal? {
         switch self {
         case .noGoal: nil
@@ -350,7 +321,6 @@ extension GoalStatus {
     }
 }
 
-/// 目標の画面の、見出しの付いた白いカード（グラフを載せる）。`footer` は、カードの幅いっぱいの線で区切った下の行
 private struct GoalScreenCard<Content: View, Footer: View>: View {
     let title: String
     @ViewBuilder let content: Content

@@ -1,8 +1,7 @@
 import Foundation
 import SwiftData
 
-/// 置き場を分ける前の、1つの置き場の形（版 2）。送り待ちとヘルスケアの同期の進み具合を読み出すためだけに固める。
-/// 今の型を指さないので、キャッシュのモデルを変えても、ここは変えない
+// 前の置き場を読み出すための版の写しなので、固めたまま直さない（ADR-0022）
 nonisolated enum LegacyRecordStoreSchemaV2: VersionedSchema {
     static var versionIdentifier: Schema.Version { Schema.Version(2, 0, 0) }
 
