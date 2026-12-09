@@ -962,6 +962,8 @@ lint_worker_package() {
 
     step "依存の版を固定し、待ち時間の除外を残していないか"
     check_dependency_versions "$directory"
+    step "server と site で、両方にある依存と Node・pnpm の版がそろっているか"
+    node "$root/scripts/package-versions" "$root"
 
     step "$dependencies_heading"
     (cd "$directory" && pnpm install --frozen-lockfile)
@@ -1091,6 +1093,8 @@ check_scripts() {
     (cd "$root" && "$actionlint" -shellcheck "$shellcheck")
     step "ワークフローの run が pipefail の効く shell で動くか"
     node "$root/scripts/workflow-pipefail" "$root"
+    step "必須のチェックのワークフローを on の paths で飛ばしていないか"
+    node "$root/scripts/required-workflow-paths" "$root"
 
     step "node のスクリプトのテスト"
     (cd "$root" && node --test scripts/*.test.js)
