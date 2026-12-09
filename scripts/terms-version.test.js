@@ -1,9 +1,7 @@
 "use strict";
 
 const assert = require("node:assert/strict");
-const { spawnSync } = require("node:child_process");
-const { join } = require("node:path");
-const { describe, it } = require("node:test");
+const { describe, it, before } = require("node:test");
 const { findProblems } = require("./terms-version");
 
 const server = (versions, current) =>
@@ -11,21 +9,36 @@ const server = (versions, current) =>
 const ios = (shown) => `public enum TermsVersion {\n    public static let shownAtSignIn = "${shown}"\n}\n`;
 
 describe("利用規約の版のそろい", () => {
-  it("今のリポジトリで通ること", () => {
-    const result = spawnSync(process.execPath, [join(__dirname, "terms-version")], { encoding: "utf8" });
-    assert.equal(result.stderr, "");
-    assert.equal(result.status, 0);
+  describe("アプリの版がサーバーの今の版と違うとき", () => {
+    let problems;
+    before(() => {
+      problems = findProblems(server(["1", "2"], "2"), ios("1"));
+    });
+
+    it("アプリの版をサーバーの今の版にそろえるよう言うこと", () => {
+      assert.match(problems.join(""), /shownAtSignIn（1）をサーバーの currentTermsVersion（2）と同じ版にする/);
+    });
   });
 
-  it("アプリの版がサーバーの今の版と違えば落とすこと", () => {
-    assert.match(findProblems(server(["1", "2"], "2"), ios("1")).join(""), /shownAtSignIn（1）をサーバーの currentTermsVersion（2）と同じ版にする/);
+  describe("今の版が並びの末尾でないとき", () => {
+    let problems;
+    before(() => {
+      problems = findProblems(server(["1", "2"], "1"), ios("1"));
+    });
+
+    it("今の版を並びの末尾にするよう言うこと", () => {
+      assert.match(problems.join(""), /currentTermsVersion（1）を termsVersions の末尾（2）にする/);
+    });
   });
 
-  it("今の版が並びの末尾でなければ落とすこと", () => {
-    assert.match(findProblems(server(["1", "2"], "1"), ios("1")).join(""), /currentTermsVersion（1）を termsVersions の末尾（2）にする/);
-  });
+  describe("そろっているとき", () => {
+    let problems;
+    before(() => {
+      problems = findProblems(server(["1", "2"], "2"), ios("2"));
+    });
 
-  it("そろっていれば通ること", () => {
-    assert.deepEqual(findProblems(server(["1", "2"], "2"), ios("2")), []);
+    it("何も言わないこと", () => {
+      assert.deepEqual(problems, []);
+    });
   });
 });

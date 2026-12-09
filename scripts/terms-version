@@ -1,7 +1,6 @@
 #!/usr/bin/env node
 "use strict";
 
-// 利用規約の版が、サーバー（同意を残す版）とアプリ（サインインで見せる版）でそろっているかを確かめる
 const { readFileSync } = require("node:fs");
 const { join } = require("node:path");
 

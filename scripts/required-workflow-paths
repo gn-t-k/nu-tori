@@ -1,12 +1,10 @@
 #!/usr/bin/env node
 "use strict";
 
-// 必須のチェックを出すワークフロー（check.yml）は、on の paths・paths-ignore で飛ばさない。
-// ワークフローごと飛ぶと必須のチェックが保留のまま残るので、変わったファイルで飛ばすのはジョブの条件（changes のジョブ）で行う。
-
 const { existsSync, readFileSync } = require("node:fs");
 const { join } = require("node:path");
 
+// GitHub は on の paths で飛ばしたワークフローの必須のチェックを保留のまま残す
 const REQUIRED_WORKFLOWS = [".github/workflows/check.yml"];
 
 const main = () => {

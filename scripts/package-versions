@@ -1,13 +1,11 @@
 #!/usr/bin/env node
 "use strict";
 
-// server/ と site/ は別のパッケージだが、両方にある依存と Node・pnpm を同じ版にそろえる。
-// @praha/byethrow の一族は、@praha/byethrow-oxlint が peer 依存で @praha/byethrow の版を固定するので、同じ版で上げる。
-
 const { existsSync, readFileSync } = require("node:fs");
 const { join } = require("node:path");
 
 const PACKAGES = ["server", "site"];
+// @praha/byethrow-oxlint は peer 依存で @praha/byethrow の版を固定する
 const SAME_VERSION_FAMILIES = [/^@praha\/byethrow(-.+)?$/u];
 
 const main = () => {
