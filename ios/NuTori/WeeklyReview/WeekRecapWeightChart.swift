@@ -39,6 +39,7 @@ struct WeekRecapWeightChart: View {
             }
         }
         .chartXScale(domain: -0.5...6.5)
+        // Charts の印の annotation はこの画面では描かれないので、線の端の名前は重ねた層に置く
         .chartOverlay { proxy in
             GeometryReader { geometry in
                 if let plotFrame = proxy.plotFrame {

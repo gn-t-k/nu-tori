@@ -2,6 +2,7 @@ import Foundation
 import NuToriCore
 import SwiftData
 
+/// SwiftData の列は値を持つ enum を持てないので、分かれる形を省略できる列で平らに持つ
 @Model
 nonisolated final class CachedSubscriptionStatus {
     @Attribute(.unique) var singletonKey: String

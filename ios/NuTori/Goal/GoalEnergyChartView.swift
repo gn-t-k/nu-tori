@@ -174,6 +174,7 @@ private struct GoalEnergyGraph: View {
                         .accessibilityLabel("\(TimelineDayText.label(for: day))の週は、1日の目安をそのままにしました")
                 }
                 if let last = graph.points.last {
+                    // DESIGN.md の「グラフ」（線の端に名前）に従わず、端には数字だけを置き、名前は凡例に書く（#744 の解決コメント）
                     PointMark(
                         x: .value("日", offset(of: last.day)),
                         y: .value("kcal", last.expenditureKilocalories)

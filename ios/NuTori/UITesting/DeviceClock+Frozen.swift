@@ -5,6 +5,7 @@
     import UIKit
 
     extension DeviceClock {
+        /// 止めると続けて送った文章が同じ時刻になり送った順に並ばないので、経過の 1/1000 だけ進める（#586）
         nonisolated static func frozen(
             atLaunchValue value: String, in timeZone: TimeZone,
             elapsed: @escaping @Sendable () -> TimeInterval

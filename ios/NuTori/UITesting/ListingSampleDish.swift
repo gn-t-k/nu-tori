@@ -2,6 +2,7 @@
     import Foundation
     import NuToriAPI
 
+    /// 栄養の値は成分表（`server/src/domain/food-composition/food-composition-table.json`）の食品番号の可食部 100 g あたりで、料理・材料・量は `site/src/pages/landing-a/landing-a-examples.json` とそろえる
     nonisolated struct ListingSampleDish: Sendable {
         let name: String
         let quantityValue: Double
@@ -67,6 +68,7 @@
                     nutrients: nutrients(2, 0.2, 0, 0.3)),
             ])
 
+        // ここからは LP の見本に無い料理で、栄養の値は上と同じ成分表の食品番号の値
         static let karaage = single(
             "鶏の唐揚げ", quantity: 1, unit: "皿", ingredient: "鶏の唐揚げ", grams: 150,
             foodNumber: "11289", nutrients(307, 20.5, 17.2, 13))

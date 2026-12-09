@@ -422,6 +422,7 @@ struct TimelineScreen: View {
 
     private static let contentId = "timeline-content"
 
+    /// DESIGN.md の Layout（余白は標準に任せる）に従わず、話し手の替わり目と日の区切りを数値の余白で見せる（#449 の解決コメント、#844）
     private static func gap(_ spacing: Timeline.ItemSpacing) -> CGFloat {
         switch spacing {
         case .close: 8
