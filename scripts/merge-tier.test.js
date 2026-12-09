@@ -8,6 +8,7 @@ const { join } = require("node:path");
 const { describe, it, before, beforeEach, after } = require("node:test");
 
 const MERGE_TIER = join(__dirname, "merge-tier");
+const { GATES, PHASE2_GATES } = require("./merge-tier");
 
 const judge = (lines) => {
   const result = spawnSync(process.execPath, [MERGE_TIER, "--stdin"], {
@@ -197,6 +198,13 @@ describe("差分のパスから merge のフェーズを決めること", () => 
         lines.filter((_, index) => index % 2 === 1).filter((line) => !/^ {2}- \S/.test(line)),
         [],
       );
+    });
+
+    it("どのゲートも、空でない入れない理由を持つこと", () => {
+      const withoutReason = [...GATES, ...PHASE2_GATES].filter(
+        ({ reason }) => typeof reason !== "string" || reason.trim() === "",
+      );
+      assert.deepEqual(withoutReason.map(({ name }) => name), []);
     });
   });
 
