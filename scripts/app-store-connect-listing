@@ -81,11 +81,19 @@ const assertEditable = (targets, owners) => {
   }
 };
 
+// Draft Submission に入った版（READY_FOR_REVIEW）は、文言は変えられるがスクリーンショットは変えられない
+const assertScreenshotsEditable = (targets) => {
+  assertEditable(targets, ["appStoreVersions"]);
+  if (targets.appStoreVersions.editable.state === "READY_FOR_REVIEW") {
+    throw new ExpectedFailure("Draft Submission に入った版はスクリーンショットを変えられない。Draft Submission から外してから写す");
+  }
+};
+
 // 編集できる版の日本語の行に、スクリーンショットを正本の順で置く
 const applyScreenshots = async ({ listing, repoRoot, key }) => {
   const desired = readDesiredScreenshots(listing, repoRoot);
   const targets = await readTargets(key);
-  assertEditable(targets, ["appStoreVersions"]);
+  assertScreenshotsEditable(targets);
   const localizationId = targets.appStoreVersions.editable.rows.appStoreVersionLocalizations?.id;
   if (localizationId === undefined) throw new ExpectedFailure("編集できる版に日本語の行が無い");
   const changes = planScreenshotChanges(desired, targets.appStoreVersions.editable.screenshots);
@@ -335,13 +343,14 @@ const selectTargets = ({ versions, appInfos }) => {
 // 版の状態のうち、プロモーション用テキスト以外の文言を変えられるもの（docs/research/app-store-connect-listing-write.md の問い2）
 const EDITABLE_VERSION_STATES = [
   "PREPARE_FOR_SUBMISSION",
+  "READY_FOR_REVIEW",
   "REJECTED",
   "METADATA_REJECTED",
   "DEVELOPER_REJECTED",
   "INVALID_BINARY",
 ];
 // App 情報の状態の値には METADATA_REJECTED と INVALID_BINARY が無い
-const EDITABLE_APP_INFO_STATES = ["PREPARE_FOR_SUBMISSION", "REJECTED", "DEVELOPER_REJECTED"];
+const EDITABLE_APP_INFO_STATES = ["PREPARE_FOR_SUBMISSION", "READY_FOR_REVIEW", "REJECTED", "DEVELOPER_REJECTED"];
 const LIVE_STATE = "READY_FOR_DISTRIBUTION";
 
 // 選んだ相手ごとに、正本と違う欄を挙げる。相手に書く行（row）が無ければ、全部の欄を違うとして挙げる
@@ -542,6 +551,7 @@ module.exports = {
   planPromotionalTextWrites,
   planTextWrites,
   planScreenshotChanges,
+  assertScreenshotsEditable,
 };
 
 // テストが require したときは、組む道だけを貸し、コマンドとしては動かない
