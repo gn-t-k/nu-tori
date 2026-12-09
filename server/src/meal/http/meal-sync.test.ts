@@ -7,7 +7,6 @@ import { withoutSubscriptionStatusChanges } from "../../http/sync-routes/testing
 import { pushSyncWrites, type PushResults } from "../../http/sync-routes/testing/push-sync-writes";
 import { enableUsageEventSending } from "../../http/sync-routes/testing/enable-usage-event-sending";
 import { readRows } from "../../http/sync-routes/testing/read-rows";
-import { countCorrectionsByReceivedOrder } from "../../http/sync-routes/testing/count-corrections-by-received-order";
 import {
   mockPostHogCaptureEndpointOk,
   readPostHogCapturedEvents,
@@ -550,15 +549,6 @@ describe("食事の同期", () => {
         { kind: "meal", recordId: mealId, version: undefined },
         ...dishIds.map((recordId) => ({ kind: "dish", recordId, version: 2 })),
       ]);
-    });
-
-    test("時刻の修正の行の控えに、受け取った順があること", async () => {
-      expect(await countCorrectionsByReceivedOrder(accountId)).toEqual({
-        meal_eaten_at_corrections: { withOrder: 1, withoutOrder: 0 },
-        dish_name_corrections: { withOrder: 0, withoutOrder: 0 },
-        dish_quantity_corrections: { withOrder: 0, withoutOrder: 0 },
-        ingredient_quantity_corrections: { withOrder: 0, withoutOrder: 0 },
-      });
     });
   });
 

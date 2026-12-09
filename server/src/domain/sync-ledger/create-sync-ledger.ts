@@ -13,7 +13,7 @@ import type { RecordKind, WhenGone, WriteDecision } from "./record-kind";
 import type { WriteBase } from "./write-base";
 import type { WriteKind } from "./write-kind";
 
-export type { WriteReceiptId };
+export type { AppliedWriteReceiptId, WriteReceiptId };
 
 export const createSyncLedger = <
   TRecordType extends string,
@@ -67,8 +67,7 @@ export const createSyncLedger = <
           recordId: decision.recordId,
           outcome,
         });
-        const receiptId = WriteReceiptId.issue(write.id);
-        const { changedRecordId, addedChanges } = commitDecision(decision, receiptId);
+        const { changedRecordId, addedChanges } = commitDecision(decision, write.id);
         const changedKeys = new Set<string>();
         if (changedRecordId !== undefined) {
           changedKeys.add(`${owner.name}:${changedRecordId}`);
@@ -90,7 +89,9 @@ export const createSyncLedger = <
             if (follower.follows?.source !== owner.name) {
               continue;
             }
-            for (const recordId of follower.follows.afterSourceApplied(receiptId)) {
+            for (const recordId of follower.follows.afterSourceApplied(
+              WriteReceiptId.issue(write.id),
+            )) {
               store.insertRecordChange({ recordType: follower.name, recordId, writeId: undefined });
             }
           }
@@ -157,22 +158,22 @@ export const createSyncLedger = <
 
   const commitDecision = (
     decision: WriteDecision<TKindName>,
-    receiptId: WriteReceiptId,
+    writeId: string,
   ): { changedRecordId: RecordId | undefined; addedChanges: RecordChangeTarget<TKindName>[] } =>
     match(decision)
       .with({ result: "applied" }, ({ recordId, addedChanges, commit }) => {
         const addedInCommit: RecordChangeTarget<TKindName>[] = [];
-        commit(receiptId, (change) => {
+        commit(AppliedWriteReceiptId.issue(writeId), (change) => {
           addedInCommit.push(change);
         });
         return { changedRecordId: recordId, addedChanges: [...addedChanges, ...addedInCommit] };
       })
       .with({ result: "ignored_tombstone" }, ({ recordId, commit }) => {
-        commit?.(receiptId);
+        commit?.(WriteReceiptId.issue(writeId));
         return { changedRecordId: recordId, addedChanges: [] };
       })
       .with({ result: "rejected" }, ({ redeliveredChanges, commit }) => {
-        commit?.(receiptId);
+        commit?.(WriteReceiptId.issue(writeId));
         return { changedRecordId: undefined, addedChanges: [...redeliveredChanges] };
       })
       .with(
@@ -261,7 +262,7 @@ class WriteReceiptId {
   // 値を ES の private の欄に持たせ、帳簿が作ったものだけを通す
   readonly #value: string;
 
-  private constructor(value: string) {
+  protected constructor(value: string) {
     this.#value = value;
   }
 
@@ -271,6 +272,15 @@ class WriteReceiptId {
 
   static issue(writeId: string): WriteReceiptId {
     return new WriteReceiptId(writeId);
+  }
+}
+
+// 当てた書き込みの控え。変更の並びと結ぶので、受け取った順で並べる修正の行はこれだけを受ける
+class AppliedWriteReceiptId extends WriteReceiptId {
+  readonly applied = true;
+
+  static override issue(writeId: string): AppliedWriteReceiptId {
+    return new AppliedWriteReceiptId(writeId);
   }
 }
 

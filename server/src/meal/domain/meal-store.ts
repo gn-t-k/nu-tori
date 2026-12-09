@@ -1,5 +1,8 @@
 import type { RecordId } from "../../domain/record-id";
-import type { WriteReceiptId } from "../../domain/sync-ledger/create-sync-ledger";
+import type {
+  AppliedWriteReceiptId,
+  WriteReceiptId,
+} from "../../domain/sync-ledger/create-sync-ledger";
 import type { Meal } from "./meal";
 
 export type MealStore = {
@@ -12,7 +15,7 @@ export type MealStore = {
   ) => Pick<Meal, "eatenAt" | "eatenAtUtcOffsetSeconds">[];
   findIdsSentOrEatenSince: (from: Date) => RecordId[];
   insert: (meal: Meal) => void;
-  insertEatenAtCorrection: (receiptId: WriteReceiptId, eatenAt: Date) => void;
+  insertEatenAtCorrection: (receiptId: AppliedWriteReceiptId, eatenAt: Date) => void;
   removeCorrections: (id: RecordId) => void;
   remove: (id: RecordId) => void;
   insertDeletion: (receiptId: WriteReceiptId) => void;

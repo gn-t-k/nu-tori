@@ -6,7 +6,6 @@ import { recordPhotographedMeal } from "../../estimation/http/testing/record-pho
 import { countEstimations } from "../../estimation/http/testing/count-estimations";
 import { runEstimationAlarm } from "../../estimation/http/testing/run-estimation-alarm";
 import { useFakeClock } from "../../estimation/http/testing/use-fake-clock";
-import { countCorrectionsByReceivedOrder } from "../../http/sync-routes/testing/count-corrections-by-received-order";
 import { readRows } from "../../http/sync-routes/testing/read-rows";
 import { requireLastSequence } from "../../http/sync-routes/testing/require-last-sequence";
 import { requireRecordId } from "../../http/sync-routes/testing/require-record-id";
@@ -16,13 +15,11 @@ import { pushSyncWrites, type PushResults } from "../../http/sync-routes/testing
 import { signInTestAccount } from "../../http/testing";
 import { enableUsageEventSending } from "../../http/sync-routes/testing/enable-usage-event-sending";
 import { updateIngredientWrite } from "../../ingredient/http/testing/update-ingredient-write";
-import { updateMealWrite } from "../../meal/http/testing/update-meal-write";
 import {
   mockPostHogCaptureEndpointOk,
   readPostHogCapturedEvents,
 } from "../../observability/testing";
 import { deleteMealWrite } from "../../meal/http/testing/delete-meal-write";
-import { correctDishByWrites } from "./testing/correct-dish-by-writes";
 import { createDishWrite } from "./testing/create-dish-write";
 import { deleteDishWrite } from "./testing/delete-dish-write";
 import { updateDishWrite } from "./testing/update-dish-write";
@@ -517,24 +514,6 @@ describe("料理の同期", () => {
           expect(chicken).toEqual(
             expect.objectContaining({ quantity: 100, quantitySource: "corrected" }),
           );
-        });
-      });
-    });
-
-    describe("時刻と名前と料理の量と材料の量を直す書き込みを当てたとき", () => {
-      beforeEach(async () => {
-        await pushSyncWrites(sessionToken, {
-          writes: [updateMealWrite(mealId, Date.now() - 10 * 60_000)],
-        });
-        await correctDishByWrites(sessionToken, { dishId, ingredientIds: [chickenId, riceId] });
-      });
-
-      test("修正の表のどの行の控えにも、受け取った順（変更の並びとのつなぎ）があること", async () => {
-        expect(await countCorrectionsByReceivedOrder(accountId)).toEqual({
-          meal_eaten_at_corrections: { withOrder: 1, withoutOrder: 0 },
-          dish_name_corrections: { withOrder: 1, withoutOrder: 0 },
-          dish_quantity_corrections: { withOrder: 1, withoutOrder: 0 },
-          ingredient_quantity_corrections: { withOrder: 1, withoutOrder: 0 },
         });
       });
     });

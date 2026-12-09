@@ -1,5 +1,8 @@
 import type { RecordId } from "../../domain/record-id";
-import type { WriteReceiptId } from "../../domain/sync-ledger/create-sync-ledger";
+import type {
+  AppliedWriteReceiptId,
+  WriteReceiptId,
+} from "../../domain/sync-ledger/create-sync-ledger";
 import type { WeightRecord } from "./weight-record";
 
 export type WeightRecordStore = {
@@ -13,9 +16,9 @@ export type WeightRecordStore = {
   hasDeletion: (recordId: RecordId) => boolean;
   hasCorrection: (id: RecordId) => boolean;
   insert: (record: Omit<WeightRecord, "version">) => void;
-  insertWeightCorrection: (receiptId: WriteReceiptId, weightKg: number) => void;
+  insertWeightCorrection: (receiptId: AppliedWriteReceiptId, weightKg: number) => void;
   insertMeasuredAtCorrection: (
-    receiptId: WriteReceiptId,
+    receiptId: AppliedWriteReceiptId,
     measuredAt: Pick<WeightRecord, "measuredAt" | "timeZone">,
   ) => void;
   remove: (id: RecordId) => void;
