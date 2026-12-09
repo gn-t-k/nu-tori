@@ -60,7 +60,7 @@ scripts/app-store-connect-release prepare --build <candidate.id> --whats-new /tm
 
 - `prepare` は、編集できる版を作るか番号を合わせ、ビルド・自動の公開・段階的リリース・新機能の文を入れる。`--add-for-review` を付けた2回目で Draft Submission に入れる（掲載情報を写してから入れる理由は `docs/agents/ios-release.md` の「掲載情報と設定を入れる」）。審査に出す操作は送らない。鍵は役割 App Manager（`docs/agents/ios-release.md` の「鍵」）
 - 出力の `手でやること` が空でなければ、その行を知らせに入れる
-- 掲載情報を写す2つは `docs/agents/app-store-listing-sync.md`。`diff` に `editable` の行が出なければよい
+- 掲載情報を写す2つは `docs/agents/app-store-listing-sync.md`。正本と同じ欄は送らないので、掲載情報を変えていない版でも回す。`diff` に `editable` の行が出なければよい
 - 2回回しても同じ形に収まるので、途中で止まったら頭から回し直してよい
 
 ## 5. 版のマイルストーンを閉じ、次の版の番号に上げる

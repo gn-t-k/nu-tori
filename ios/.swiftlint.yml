@@ -117,3 +117,21 @@ custom_rules:
     excluded: [".*/UUID\\+CanonicalString\\.swift"]
     message: "uuidString は大文字で、サーバーは ID を小文字の正規形の文字列のまま比べる。UUID.canonicalString を使う（#362）"
     severity: error
+  core_without_platform_frameworks:
+    name: "NuToriCore は SwiftUI・UIKit・HealthKit・SwiftData を import しない"
+    regex: "^[ \\t]*(?:@\\w+[ \\t]+)*import[ \\t]+(?:SwiftUI|UIKit|HealthKit|SwiftData)\\b"
+    included: [".*/NuToriCore/(Sources|Tests)/.*"]
+    message: "NuToriCore には画面を持たないロジックだけを置く。Linux のエージェントと CI でも型検査とテストを回すため、Apple の画面・ヘルスケア・SwiftData の枠組みを import しない。画面と SwiftData の行はアプリのターゲット（ios/NuTori/）に置き、Core からは口（protocol）で呼ぶ"
+    severity: error
+  no_model_actor:
+    name: "ModelActor を使わない"
+    regex: "\\bModelActor\\b"
+    excluded_match_kinds: [comment, doccomment, string]
+    message: "SwiftData の保存はメインのコンテキストでだけ行う。iOS 26 では、ModelActor で保存したり ModelActor に仕事を積んだりすると @Query がデッドロックすることがある。保存しない読み方は、読むたびにメインの外で作って捨てる読み取り用の ModelContext で行う（メインで読むとディスクを待つあいだ画面が止まる。#1027）"
+    severity: error
+  healthkit_only_in_health_store:
+    name: "HealthKit に触れるのは HealthKitHealthStore だけ"
+    regex: "^[ \\t]*(?:@\\w+[ \\t]+)*import[ \\t]+HealthKit\\b"
+    excluded: [".*/HealthKitHealthStore\\.swift"]
+    message: "HealthKit を読み書きするのは HealthStore の実装（HealthKitHealthStore）だけにする。選ぶ・除く・不明にする判断は NuToriCore（GoalSetupHealthReader など）に置き、HealthStoreMock で確かめる"
+    severity: error

@@ -16,7 +16,6 @@
 ### ファイルと公開するもの
 
 - 公開するものは、トップレベルの private でない型か関数で数える。`private`・`fileprivate` の型と `#Preview` は数えない
-- 例: `WeightTrend.swift` → `struct WeightTrend`、`TimelineView.swift` → `struct TimelineView`
 - 型にだけ意味を持つ整形・判定は、同じファイルの extension に置く
 
 ### ファイルの中はトップダウン
@@ -77,13 +76,11 @@ enum WeightRecordsState {
 
 ### 道具
 
-- UI テストは XCUITest（XCTestCase）で書く
 - List や ScrollView の中の要素は、画面の外にあると作られず `exists` が false になる。送って画面に出してから確かめる（`XCUIApplication+ScrollUntilExists.swift` の `scrollUntilExists`）
 
 ### Swift Testing の構造
 
 - 「各テストの前の準備」は、条件の `@Suite` の `init()` で行う。Swift Testing は `@Test` ごとに Suite を作り直すので、`init()` が各テストの前に走る
-- パラメータ化テストは `@Test(arguments:)` のこと
 - 前提にする値は `#require` で取り出してから使う
 
 ```swift
@@ -121,7 +118,7 @@ XCTestCase はまとまりを入れ子にできず、クラス名が識別子に
 - 複数のテストターゲットが使う差し替えは、`NuToriCore/Sources/NuToriTestSupport/`（テスト用のターゲット。アプリのターゲットは依存しない）に1つずつ置く。今は API のトランスポートの差し替え（`ClientTransportMock`）、送り待ちの箱の差し替え（`SyncBoxMock`。キャッシュは `RecordCacheMock`。記録の種類の Mock は持たず、NuToriCore の当て方（`CacheApplying`）を、`RecordCacheMock` が種類ごとに持つメモリの adapter に当てる。登録簿は `RecordKindRegistry.ok(extra:)`）。同じ差し替えを、テストターゲットごとに作らない
 - 端末が送り待ちを送った本文は、`NuToriAPI` の `#if DEBUG` の読み口（`SentSyncWrites`）1つで読む。生成した型で読んで `SyncWrite` と `SyncClientState` に戻すので、線上の名前は生成した型だけが持ち、テストには書かない。書き込みの case を足したら、`docs/agents/sync.md` の「記録の種類の足し方」のとおり、種類の適合の `sentWrite` と、`SentSyncWritesTests` の送る書き込みに足す。偽の同期サーバーと `ClientTransportMock.pushBodies` がこれを使い、同期の働きのテストは `SyncWrite` で比べる
 - `NuToriAPI` のエンコードのテストは、読み口を通さず、生成した型（`@testable` で見える）で読んで線上の値（ミリ秒の整数など）を比べる。送ると読むが同じ取り違えをしたとき、往復させると通ってしまうため
-- UI テストのための差し替え（API、サインイン済みの状態など）は、UI テストがアプリと別のプロセスで動くので、テストターゲットではなくアプリのターゲットの `UITesting/` に置き（API は次の項目の例外）、Release のビルドに入れない。UI テストは起動の値（`launchEnvironment`）で切り替える
+- UI テストのための差し替え（API、サインイン済みの状態など）は、UI テストがアプリと別のプロセスで動くので、テストターゲットではなくアプリのターゲットの `UITesting/` に置く（API は次の項目の例外）。UI テストは起動の値（`launchEnvironment`）で切り替える
 - API の差し替えは、メモリ上の偽の同期サーバー（`FakeSyncServer`。呼び出しを記録する差し替えではないので `Mock` を付けない）1つにする。書き込みを生成した型で読むため、`NuToriAPI` の中に `#if DEBUG` で囲んで置き、振る舞いを `NuToriAPITests` で確かめる。場面は「初めに置く記録と方針」のデータ（`UITestLaunch.syncScenario()`）で書き、場面を足すときは偽のサーバーに分岐を足さない
 
 ### ファイルの置き場所

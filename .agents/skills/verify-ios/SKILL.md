@@ -23,7 +23,6 @@ run=$($S/ui-test.sh RecordWeightFromComposerUITests CorrectWeightFromWeightScree
 ```
 
 - `scripts/check ios-ui-test --only <クラス>[/<メソッド>]` を回す。UI テストは回すたびに作る複製のシミュレーター（`docs/agents/ios-mac.md` の「UI テストのシミュレータ」）で動くので、共有の iPhone と取り合わない
-- 新しい回のフォルダ（`.scratch/verify-ios/<時刻>-ui-test/`、gitignore 済み）を作り、最後の行に出す。テストごとの結果を1行ずつ出し、落ちたテストがあれば 1 で終わる
 - 回のフォルダの `evidence/` に、xcresult、`tests.json`（テストごとの結果）、`summary.txt`、`attachments/`（テストが `attachScreenshot` で残した画面と、その名前の `manifest.json`）を写す。ログは `ui-test.log`
 
 ## 手で動かす
@@ -36,7 +35,6 @@ $S/launch.sh "$run" signed-in previous-day            # アカウントと API �
 $S/launch.sh "$run" signed-in meal-estimation UI_TEST_PICKED_PHOTOS=1   # 起動の値を足す
 ```
 
-- `start.sh` は、この回だけのシミュレーター（`nu-tori verify-ios <回の名前>`）を作って起動し、アプリを組んで入れ、最後の行に回のフォルダ（`.scratch/verify-ios/<時刻>-sim/`）を出す。共有の iPhone（MobileBuildMCP と Xcode の既定）と UI テストの複製は使わない
 - 端末は回ごとに別でも、DerivedData と xcresult は worktree の中で共有する。同じ worktree で組むもの（`start.sh`、`ui-test.sh`、`scripts/check ios`）は1つずつ回す
 - `launch.sh` は、アプリを閉じてから、渡した場面で開く。アカウントと API の場面の名前は `UITestLaunch.swift` の `Account` と `API` の rawValue で、場面ごとに偽の同期サーバーが何を返すかは `ios/NuTori/UITesting/UITestLaunch+SyncScenario.swift` にある。時計は既定で `2026-10-05T06:30`（`Asia/Tokyo`）に止まる。起動の値の名前は `ios/NuToriUITests/XCUIApplication+UITestLaunch.swift` の `launched(...)` が並べている
 - 記録はメモリにだけ置くので、開き直すたびに場面の始めに戻る。機能や入口を替えるときは `launch.sh` で開き直す
@@ -64,7 +62,7 @@ $S/doctor.sh "$run"
 ### 証拠を撮る
 
 ```bash
-$S/shot.sh "$run" weight-recorded     # 名前は英数字とハイフン
+$S/shot.sh "$run" weight-recorded
 ```
 
 `"$run/evidence/<番号>-<名前>.png"` に画面を残し、`evidence/actions.log` に、開いた場面と撮った画面を時刻つきで足す。操作の前と後の両方を撮る。
@@ -138,4 +136,4 @@ $S/launch-local-server.sh "$run" "$server" deadline
 $S/stop.sh "$run"
 ```
 
-この回が作ったシミュレーターだけを止めて消す。`evidence/` とログは残す。消すのはいつも `stop.sh "$run"` で、失敗して作り直すときも、そのたびに回す。MobileBuildMCP は、`session_use_defaults_profile` に `global: true` を渡して既定のプロファイルに戻す。UI テストの回（`ui-test.sh`）は端末を残さないので、片付けは要らない。
+消すのはいつも `stop.sh "$run"` で、失敗して作り直すときも、そのたびに回す。MobileBuildMCP は、`session_use_defaults_profile` に `global: true` を渡して既定のプロファイルに戻す。UI テストの回（`ui-test.sh`）は端末を残さないので、片付けは要らない。

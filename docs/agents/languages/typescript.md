@@ -6,7 +6,6 @@
 
 ### 道具
 
-- 型検査は `tsc`（TypeScript 7）、Lint は oxlint（型の情報を使うルールを含む）、整形は oxfmt。どれも `scripts/check` から呼ぶ
 - 好みのうち機械で確かめられるものは、oxlint のルールにして `.oxlintrc.json` で有効にし、この文書には書かない。組み込みのルールに無いものは、oxlint の JS プラグインで独自のルールを書く。理由は、独自のルールならメッセージに書き、組み込みのルールならコミットメッセージに書く
 
 ### ファイルと公開するもの
@@ -34,14 +33,14 @@ type CreateState = "empty" | "duplicate" | "creatable";
 
 ### 関数は処理の流れで分ける
 
-- タグ付きユニオンと失敗を1つの関数で受けるときは、ts-pattern の `match(...)` ですべての場合を書き、`.exhaustive()` で閉じる。場合を足したときの漏れが型エラーになる
+- タグ付きユニオンと失敗は ts-pattern の `match(...)` で分ける（`switch` と `.otherwise()` は Lint が落とす）
 
 ### 失敗の扱い
 
 - 呼び出し側が失敗の種類によって振る舞いを変えるもの（受け口で状態コードを変える、など）は、`@praha/byethrow` の Result で返す。基盤の障害と設定の誤りは throw し、受け止めずに Sentry に任せる
 - byethrow の使い方は skill の `byethrow` で docs を引く
 - Result は `R.pipe` の中で byethrow の道具（`andThen`・`map`・`mapError`・`orElse`・`andThrough`・`do`／`bind`・`sequence`／`collect` など）でつなぐ。値と失敗を取り出すのは、受け口で応答に直すところだけにする
-- エラーのクラスは、Result の失敗にするものも throw するものも `@praha/error-factory` の `ErrorFactory` で作る。独自のクラスを作るのは、呼び出し側かテストが見分けるときだけにし、見分けないものは `new Error(...)` にする
+- エラーのクラスは `@praha/error-factory` の `ErrorFactory` で作る。独自のクラスを作るのは、呼び出し側かテストが見分けるときだけにし、見分けないものは `new Error(...)` にする
 - その関数だけが返す・投げるエラーは、関数と同じファイルの下に置き、関数と一緒に export する。「1つのファイルから1つ」を置き換える。2つ以上の関数が返すようになったら、`{エラー名のケバブケース}.ts` に切り出す
 - 関数の失敗のユニオンには名前を付けず、戻り値の型に直に書く。呼び出し側で型が要るときは `R.InferFailure<typeof 関数>` で取り出す
 
@@ -73,7 +72,6 @@ authentication.api.signInSocial(...).then(
 
 ### 値が無いことを許すのは、必要な事情があるときだけ
 
-- 値が無いことは、`?:`（キーを省略できる）と `T | undefined`（キーは必ずあり、値が空になり得る）で書き分ける。`exactOptionalPropertyTypes` の下では、`?:` のキーに `undefined` を渡せなくなる
 - 常にある枠で、中身が空になり得るものは `caption: string | undefined` にし、キーを省略できる `caption?: string | undefined` にしない
 
 ```ts
@@ -86,21 +84,13 @@ type Options = { formatProgress: (progress: Progress) => string };
 
 ### 依存パッケージ
 
-- パッケージは `pnpm add <パッケージ>@<版>`（開発用なら `pnpm add -D <パッケージ>@<版>`）で足し、`package.json` を直接書き換えない
 - 最新の版は `npm view <パッケージ> version` で確かめる
-- 公開から1日たっていない版は、pnpm の既定の待ち時間（`minimumReleaseAge`）にかかる。その版は待ち、1日たった中で最新の版を入れる
 
 ## テスト
-
-### 道具
-
-- テストは Vitest で書く
-- Result は `@praha/byethrow-testing` の `toBeSuccess`・`toBeFailure` で確かめる（`server/test/extend-result-matchers.ts` で読み込む）
 
 ### テストの構造
 
 - まとまりは `describe`、テストは `test` で書く
-- 「各テストの前の準備」は、その条件の `describe` のすぐ下の `beforeEach` で行う
 - 前提にする値は、無ければ投げて型を絞ってから使う
 
 ```ts
@@ -122,7 +112,6 @@ describe("トークン発行に失敗したとき", () => {
 
 ### 依存の差し替え
 
-- Vitest は `restoreMocks: true` で動かし、spy が次のテストに漏れないようにする。条件を `beforeEach` だけで決める構造は、これを前提にする
 - モジュールから export された関数を差し替えるときは、mock のファイルを作る。テスト対象に渡すコールバックは、その場で `vi.fn()` を書く
 - mock のファイルでは、使う側が読み込む入口（`./index`）を `import * as module` で読み込み、`vi.spyOn(module, "関数名")` で差し替える
 - `mockXxxOk`・`mockXxxError` の `Xxx` は、差し替える関数の名前に対応させる（`createDatabase` → `mockCreateDatabaseOk`）

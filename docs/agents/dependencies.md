@@ -19,11 +19,7 @@ flowchart TD
 - Dependabot（`.github/dependabot.yml`）は npm（`server` と `site`）と GitHub Actions を、`update-swift-packages.yml` は Swift Package を上げる。patch/minor はそれぞれ1つの PR にまとめる。major は、Dependabot は依存ごとの PR、Swift Package は依存ごとの Issue にする
 - Dependabot の security updates は、週1回を待たずに、届いた時点で依存ごとの PR を出す
 - `update-swift-packages.yml` は、main で手で始める（workflow_dispatch）と、月曜を待たずに PR と Issue を出す。脆弱性が見つかったときに使う。main 以外で始めると PR も Issue も出さない
-- `dependency-pr.yml` は、check のワークフローが依存の PR のために走り終わったときに動き、次をすべて満たす PR を、App のトークンで merge コミットにしてマージする
-  - 作者が Dependabot か、このリポジトリの GitHub App で、ブランチがこのリポジトリにある
-  - check のワークフローが全部通った（必須でない `ios-app` を含む）
-  - patch/minor。Dependabot の PR の update-type は、コミットのメッセージから `scripts/dependency-pr update-type` が決め、決められなければ（`unknown`）マージしない。Swift の PR は patch/minor しか入れないので、読まずにマージする
-  - 先頭のコミットが、check が走ったときから変わっていない
+- `dependency-pr.yml` は、check のワークフローが依存の PR のために走り終わったときに動き、patch/minor の PR をマージする。マージする条件はワークフローにある
 - major の PR と、patch/minor と決められない PR は、人が変更履歴を読んでマージする
 - 人が足したコミットや `@dependabot` のコマンドがあっても、条件を満たせばマージする。直した PR がそのまま入る
 
@@ -57,7 +53,7 @@ flowchart TD
 
 上げるときは、変更履歴で API の変わったところを確かめ、手で上げる。
 
-1. `ios/NuToriCore/Package.swift`・`ios/AppDependencies/Package.swift`・`ios/OpenAPIGenerator/Package.swift` のどれかの `exact:` を書き換える。`AppDependencies` の依存（posthog-ios と sentry-cocoa）は、Xcode のプロジェクト（`ios/NuTori.xcodeproj/project.pbxproj`）の参照の `version` も同じ版にする（版の正本は `AppDependencies`。食い違うと `scripts/check ios` が落ちる）
+1. `ios/NuToriCore/Package.swift`・`ios/AppDependencies/Package.swift`・`ios/OpenAPIGenerator/Package.swift` のどれかの `exact:` を書き換える
 2. `swift package update --package-path <パッケージ>` で `Package.resolved` を書き直す。`AppDependencies` を手で書き直したら、取った sentry-cocoa の xcframework を残さないよう `ios/AppDependencies/.build` を消す（`scripts/update-swift-packages` は消す）
 3. `scripts/check ios --fix` で、`NuToriCore` と `AppDependencies` の `Package.resolved` を合わせて Xcode のプロジェクトの `Package.resolved` に写し、生成したクライアントを生成し直す。2つが同じ依存を違う版で持っていると落ちるので、そろえてから回す。生成し直しただけの差分は別のコミットにする
 
@@ -84,7 +80,6 @@ flowchart TD
 
 ### server と site
 
-- `site/` は `server/` と別のパッケージだが、両方の `package.json` にある依存と Node・pnpm は同じ版にそろえ、手で上げるときも両方を一緒に上げる
 - Node（`server/.node-version`・`site/.node-version`）と pnpm（`server/package.json`・`site/package.json` の `packageManager`）
 - pnpm は、Dependabot が対応する版（2026-09-28 時点で v12 まで）にとどめる。対応が広がったら上げる
 - `@cloudflare/vitest-plugin` が対応する Vitest の版にとどめる（2026-09-29 時点で 4.x）。Dependabot は `.github/dependabot.yml` の `ignore` で Vitest のメジャーの版上げを除いているので、対応が広がったら手で上げ、`ignore` を外す
@@ -93,5 +88,5 @@ flowchart TD
 ## npm の依存ごとの注意
 
 - Better Auth は 1.x の中でも中核の表を変えたことがある。`server/src/auth/create-authentication-options/create-authentication-options.test.ts` が、アプリと同じ設定で Better Auth に移行を当てた D1 を見させ、足りない表・列・索引や食い違いがあれば落ちる。落ちたら、変更履歴で表の変更を確かめ、`server/d1-migrations/` に移行を足し、`server/src/auth/authentication-tables.ts` の宣言も合わせる（`server/AGENTS.md` の「DB」）。列の型の違いと、今ある列に付ける索引（列ごとの `index: true`）の抜けは、Better Auth が警告を出すだけなので、テストでは落ちない
-- `@praha/byethrow`・`@praha/byethrow-testing`・`@praha/byethrow-oxlint`・`@praha/byethrow-docs` は同じ版で上げる（`@praha/byethrow-oxlint` が peer 依存で `@praha/byethrow` の版を固定する）。`.agents/skills/byethrow/SKILL.md` は、`@praha/byethrow-docs` の `instruction`（`server/node_modules/@praha/byethrow-docs/dist/esm/cli/commands/init.js`）を手直ししたもので、手直しする前の写しを `.agents/skills/byethrow/upstream-instruction.md` に置く。上げて `instruction` が変わると、`scripts/check server` が差分を出して落ちる。落ちたら、変わった分を SKILL.md に写し、写しを新しくする（コマンドは check が出す）。`--fix` は写しを書き換えない。`init claude` は動かした場所の `.claude/skills/byethrow/SKILL.md` に書き出し、リポジトリ直下ではリンクをたどって手直しした SKILL.md を上書きするので、動かさない
-- `@peculiar/x509` は、読み込む前に `reflect-metadata` の polyfill が要る（中で使う tsyringe が求める）。`server/src/app-store/peculiar-x509.ts` が先に読み込み、ほかからの直の import は oxlint で止めている。上げて tsyringe を使わなくなったら、`reflect-metadata` と、その中継ぎのファイルを外す
+- `@praha/byethrow-docs` の `init claude` は動かした場所の `.claude/skills/byethrow/SKILL.md` に書き出し、リポジトリ直下ではリンクをたどって手直しした SKILL.md を上書きするので、動かさない
+- `@peculiar/x509` は、中で使う tsyringe が `reflect-metadata` の polyfill を求めるので、`server/src/app-store/peculiar-x509.ts` が先に読み込む。上げて tsyringe を使わなくなったら、`reflect-metadata` と、その中継ぎのファイルを外す
