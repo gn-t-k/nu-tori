@@ -1,4 +1,3 @@
-// scripts/app-store-connect-listing の、送ってよい口の絞りと、正本と違うものだけを送る組み方を確かめる
 "use strict";
 
 const assert = require("node:assert/strict");
@@ -29,7 +28,6 @@ const listing = {
   },
 };
 
-// 正本と同じ値を持つ行
 const sameVersionAttributes = () => ({
   promotionalText: "promotional",
   description: "description",
@@ -45,7 +43,6 @@ const sameAppInfoAttributes = () => ({
 });
 const sameReviewDetailAttributes = () => ({ notes: "notes", demoAccountRequired: false });
 
-// 版の相手。言語の行と審査の詳細の行の属性を渡す（null なら行が無い）
 const versionTarget = (id, state, { localization, reviewDetail }) => ({
   id,
   state,

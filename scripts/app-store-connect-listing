@@ -1,11 +1,4 @@
 #!/usr/bin/env node
-// site/ の掲載情報（正本）を App Store Connect に写す道。App Store Connect で直接書き換えない（docs/agents/marketing.md「掲載情報の置き場と変える手順」）
-// - diff: 正本と App Store Connect の違う欄を JSON で出す。GET だけなので、読むだけの鍵（NU_TORI_ASC、役割 Developer）で読む
-// - apply --promotional-text: 公開中の版のプロモーション用テキストだけを書く（版の外でいつでも変えられる）
-// - apply --text: 編集できる版と App 情報に、文言の欄と審査へのメモを書く
-// - apply --screenshots: 編集できる版に、スクリーンショットを上げて置き、正本の順に並べる
-// apply は役割 Marketing の鍵（NU_TORI_ASC_LISTING）を使う。審査に出す・公開するはこの鍵ではできず、送れる口もこのファイルの LISTING_WRITES に絞る
-// 拡張子の無いファイルは Node が CommonJS として読むので、import と top-level await を使わない
 "use strict";
 
 const { execFileSync } = require("node:child_process");
@@ -33,7 +26,6 @@ const main = async () => {
   await apply({ listing, repoRoot, key: loadKey("NU_TORI_ASC_LISTING") });
 };
 
-// 欄の PATCH を送り、読み返して違う欄が残っていないかを見る
 const applyFieldWrites = (plan) => async ({ listing, key }) => {
   const writes = plan(listing, await readTargets(key));
   for (const write of writes) {
@@ -44,7 +36,6 @@ const applyFieldWrites = (plan) => async ({ listing, key }) => {
     console.log("違う欄は無い。何も送っていない");
     return;
   }
-  // PATCH が 200 で返っても、App Store Connect が値を整え直したり、役割で黙って捨てたりしていないかは、読まないと分からない
   const left = plan(listing, await readTargets(key));
   if (left.length > 0) {
     throw new ExpectedFailure(`送ったのに違うまま残った欄がある: ${JSON.stringify(left.map((write) => write.body.data))}`);
@@ -52,7 +43,6 @@ const applyFieldWrites = (plan) => async ({ listing, key }) => {
   console.log("読み返した。違う欄は残っていない");
 };
 
-// 公開中の版に、プロモーション用テキストだけを写す
 const planPromotionalTextWrites = (listing, targets) => {
   if (targets.appStoreVersions.live === null) {
     throw new ExpectedFailure("公開中の版が無い。プロモーション用テキストは、版が公開されてから写す");
@@ -63,7 +53,6 @@ const planPromotionalTextWrites = (listing, targets) => {
   return toListingWrites(rows, targets);
 };
 
-// 編集できる版と App 情報に、文言の欄と審査へのメモを全部写す
 const planTextWrites = (listing, targets) => {
   assertEditable(targets, ["appStoreVersions", "appInfos"]);
   return toListingWrites(
@@ -81,7 +70,6 @@ const assertEditable = (targets, owners) => {
   }
 };
 
-// 編集できる版の日本語の行に、スクリーンショットを正本の順で置く
 const applyScreenshots = async ({ listing, repoRoot, key }) => {
   const desired = readDesiredScreenshots(listing, repoRoot);
   const targets = await readTargets(key);
@@ -146,7 +134,6 @@ const applyScreenshots = async ({ listing, repoRoot, key }) => {
   console.log("読み返した。スクリーンショットは正本の順に並んでいる");
 };
 
-// 正本の名前の画像がライブラリにあれば使い、無ければ予約して上げ、使える状態になるまで待つ
 const findOrUploadImage = async (screenshot, key) => {
   const found = await readApiPage(
     `/v1/appAssetLibraries/${APP_ID}/images?filter[referenceName]=${encodeURIComponent(screenshot.referenceName)}`,
@@ -185,7 +172,6 @@ const findOrUploadImage = async (screenshot, key) => {
     },
     key,
   );
-  // 上げたあと Apple が画像を確かめ終えるまでは置けない。数秒から数十秒かかる
   for (let attempt = 0; attempt < 60; attempt++) {
     const image = await readApiPage(`/v1/appAssetLibraryImages/${imageId}`, key);
     const { state, stateDetails } = image.data.attributes;
@@ -199,7 +185,6 @@ const findOrUploadImage = async (screenshot, key) => {
   throw new ExpectedFailure(`${screenshot.name} が2分たっても使える状態にならない（画像の ID ${imageId}）`);
 };
 
-// 置ける画像の状態。上げ終える前（AWAITING_UPLOAD・UPLOAD_COMPLETE）と、失敗・取り下げ・却下のものは使わない
 const USABLE_IMAGE_STATES = [
   "PREPARE_FOR_SUBMISSION",
   "COMPLETE",
@@ -210,7 +195,6 @@ const USABLE_IMAGE_STATES = [
   "APPROVED",
 ];
 
-// 上げ先は期限つきの URL で、JWT を付けずに送る（Apple の文書のとおり）。鍵の付かない送り先でも、Apple の外へは画像を送らない
 const sendUploadPart = async (operation, bytes) => {
   const url = assertUploadUrl(operation.url);
   const headers = Object.fromEntries(operation.requestHeaders.map(({ name, value }) => [name, value]));
@@ -230,7 +214,6 @@ const assertUploadUrl = (value) => {
   return url;
 };
 
-// 今の置き場と正本を比べ、足す・外す・並べるを決める。同じなら null
 // 同じ画像かは referenceName（名前と中身のハッシュ）で見分ける。App Asset Library の画像はチェックサムを返さないため
 const planScreenshotChanges = (desired, current) => {
   const desiredNames = desired.map((screenshot) => screenshot.referenceName);
@@ -265,7 +248,6 @@ const diffScreenshots = (desired, targets) =>
     ];
   });
 
-// 正本のスクリーンショットを読み、名前と中身のハッシュから referenceName を作る
 const readDesiredScreenshots = (listing, repoRoot) =>
   listing.screenshots.map(({ name }) => {
     const bytes = readFileSync(join(repoRoot, SCREENSHOT_DIR, `${name}.png`));
@@ -273,9 +255,7 @@ const readDesiredScreenshots = (listing, repoRoot) =>
     return { name, fileName: `${name}.png`, bytes, referenceName: `nu-tori-${name}-${hash}` };
   });
 
-// App Store Connect の iPhone の欄が受け付ける medium の大きさ（site/AGENTS.md「合成する」）
 const SCREENSHOT_DIR = "site/src/app-store-screenshot-images/medium";
-// medium の大きさの群。1.2.0 で画面から上げた5枚がこの群に置かれていた（2026-11-29 に観察）
 const SCREENSHOT_PLACEMENT_GROUP = "IPHONE_DYNAMIC_ISLAND_MEDIUM_PROFILE";
 
 const USAGE =
@@ -290,8 +270,6 @@ const APPLY_COMMANDS = new Map([
   ["--screenshots", applyScreenshots],
 ]);
 
-// 役割 Marketing でも、版を作る・ビルドを含まない提出を審査に出すなどはできてしまうので、送ってよい口をメソッドとパスの組で列挙し、ほかは鍵を付ける前に断る
-// 言語の行を足す POST と、ライブラリの画像を消す DELETE は、今は要らないので入れない
 const LISTING_WRITES = [
   { method: "PATCH", path: /^\/v1\/appStoreVersionLocalizations\/[A-Za-z0-9-]+$/ },
   { method: "PATCH", path: /^\/v1\/appInfoLocalizations\/[A-Za-z0-9-]+$/ },
@@ -332,7 +310,6 @@ const selectTargets = ({ versions, appInfos }) => {
   };
 };
 
-// 版の状態のうち、プロモーション用テキスト以外の文言を変えられるもの（docs/research/app-store-connect-listing-write.md の問い2）
 const EDITABLE_VERSION_STATES = [
   "PREPARE_FOR_SUBMISSION",
   "REJECTED",
@@ -344,7 +321,6 @@ const EDITABLE_VERSION_STATES = [
 const EDITABLE_APP_INFO_STATES = ["PREPARE_FOR_SUBMISSION", "REJECTED", "DEVELOPER_REJECTED"];
 const LIVE_STATE = "READY_FOR_DISTRIBUTION";
 
-// 選んだ相手ごとに、正本と違う欄を挙げる。相手に書く行（row）が無ければ、全部の欄を違うとして挙げる
 const diffListing = (listing, targets) =>
   LISTING_FIELDS.flatMap(({ attribute, resource, pick }) =>
     ["live", "editable"].flatMap((where) => {
@@ -358,7 +334,6 @@ const diffListing = (listing, targets) =>
     }),
   );
 
-// 正本の欄を、App Store Connect のどの資源のどの属性に写すか
 const LISTING_FIELDS = [
   { attribute: "name", resource: "appInfoLocalizations", pick: (listing) => listing.name },
   {
@@ -396,7 +371,6 @@ const LISTING_FIELDS = [
     resource: "appStoreVersionLocalizations",
     pick: (listing) => listing.urls.marketing,
   },
-  // 審査へのメモは言語の行でなく版に1つある。公開中の版でも変えられたが（2026-11-29）、次の審査に向けたものなので編集できる版にだけ写す
   {
     attribute: "notes",
     resource: "appStoreReviewDetails",
@@ -404,14 +378,12 @@ const LISTING_FIELDS = [
   },
 ];
 
-// 書く行の資源を、それを持つ相手（版か App 情報）に引く
 const OWNERS = {
   appStoreVersionLocalizations: "appStoreVersions",
   appStoreReviewDetails: "appStoreVersions",
   appInfoLocalizations: "appInfos",
 };
 
-// diff の行を、書く行ごとに1つの PATCH にまとめる
 const toListingWrites = (rows, targets) => {
   const writes = new Map();
   for (const row of rows) {
@@ -431,7 +403,6 @@ const toListingWrites = (rows, targets) => {
   return [...writes.values()];
 };
 
-// 掲載情報のモジュールを、site/ の入口で読む。仮の文が残っていれば止まる
 const readListing = (repoRoot) => {
   const site = join(repoRoot, "site");
   const run = (subcommand) =>
@@ -445,7 +416,6 @@ const readListing = (repoRoot) => {
   return JSON.parse(run("json"));
 };
 
-// 正本は main なので、書く前に、作業ツリーが origin/main のままかを確かめる
 const assertOnMain = (repoRoot) => {
   const git = (...args) => execFileSync("git", args, { cwd: repoRoot, encoding: "utf8" }).trim();
   git("fetch", "--quiet", "origin", "main");
@@ -457,7 +427,6 @@ const assertOnMain = (repoRoot) => {
   }
 };
 
-// 写す相手を選び、それぞれに書く行（rows: 資源ごとに { id, attributes } か null）を付けて返す。版には置いたスクリーンショットの並びも付ける
 const readTargets = async (key) => {
   const versions = await readApiPage(`/v1/apps/${APP_ID}/appStoreVersions?filter[platform]=IOS&limit=10`, key);
   const appInfos = await readApiPage(`/v1/apps/${APP_ID}/appInfos`, key);
@@ -505,7 +474,6 @@ const readTargets = async (key) => {
   };
 };
 
-// 言語の行に置いたスクリーンショットを、並びの順に、置き場の ID と画像の referenceName で返す
 const readPlacements = async (localizationId, key) => {
   const page = await readApiPage(
     `/v1/appStoreVersionLocalizations/${localizationId}/placements?filter[placementType]=APP_SCREENSHOT&filter[placementGroup]=${SCREENSHOT_PLACEMENT_GROUP}&sort=placementGroupPosition&include=image&limit=50`,
@@ -521,7 +489,6 @@ const readPlacements = async (localizationId, key) => {
 const APP_ID = "6816842705";
 const LOCALE = "ja";
 
-// 鍵を付けて書き込みを1つ送り、応答の JSON を返す（DELETE の 204 は null）
 const sendListingWrite = async (write, key) => {
   const url = assertListingWrite(write);
   const response = await fetch(url, {
@@ -544,7 +511,6 @@ module.exports = {
   planScreenshotChanges,
 };
 
-// テストが require したときは、組む道だけを貸し、コマンドとしては動かない
 if (require.main === module) {
   // process.exit は、パイプに書きかけの stderr を切ることがあるので、終了コードだけを決めて抜ける
   main().catch((error) => {
