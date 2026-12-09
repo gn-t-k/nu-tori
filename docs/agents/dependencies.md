@@ -22,7 +22,7 @@ flowchart TD
 - `dependency-pr.yml` は、check のワークフローが依存の PR のために走り終わったときに動き、次をすべて満たす PR を、App のトークンで merge コミットにしてマージする
   - 作者が Dependabot か、このリポジトリの GitHub App で、ブランチがこのリポジトリにある
   - check のワークフローが全部通った（必須でない `ios-app` を含む）
-  - patch/minor。Dependabot の PR は、Dependabot のコミットメッセージにある update-type の最大のもの。間接の依存のセキュリティの更新は update-type を書かないので、依存が1つなら、メッセージの上げる前と後の版の差で決める（0.x の minor は major とみなす）。決められなければマージしない。Swift の PR は patch/minor しか入れないので、読まずにマージする
+  - patch/minor。Dependabot の PR の update-type は、コミットのメッセージから `scripts/dependency-pr update-type` が決め、決められなければ（`unknown`）マージしない。Swift の PR は patch/minor しか入れないので、読まずにマージする
   - 先頭のコミットが、check が走ったときから変わっていない
 - major の PR と、patch/minor と決められない PR は、人が変更履歴を読んでマージする
 - 人が足したコミットや `@dependabot` のコマンドがあっても、条件を満たせばマージする。直した PR がそのまま入る
