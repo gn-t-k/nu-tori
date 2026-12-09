@@ -1,6 +1,6 @@
 import XCTest
 
-/// `typeText` はキーボードを通さずに文字を入れるので、キーを押して打つ
+// `typeText` はキーボードを通さずに文字を入れるので、キーを押して打つ
 @MainActor
 final class SendConfirmedKanaTextUITests: XCTestCase {
     private var app = XCUIApplication()

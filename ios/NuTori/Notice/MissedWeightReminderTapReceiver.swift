@@ -7,13 +7,13 @@ final class MissedWeightReminderTapReceiver: NSObject, UNUserNotificationCenterD
         super.init()
     }
 
-    /// 通知を押してアプリが起動されたときにも受け取れるよう、起動の中で呼ぶ
+    // 通知を押してアプリが起動されたときにも受け取れるよう、起動の中で呼ぶ
     func startReceiving() {
         UNUserNotificationCenter.current().delegate = self
     }
 
-    /// UIKit は完了の閉包の中で画面の控えを撮り直し、メインのスレッドの外で呼ぶと落とす。
-    /// async 版は終わったときにほかのスレッドで完了を呼ぶので、閉包の版にしてメインで呼ぶ
+    // UIKit は完了の閉包の中で画面の控えを撮り直し、メインのスレッドの外で呼ぶと落とす。
+    // async 版は終わったときにほかのスレッドで完了を呼ぶので、閉包の版にしてメインで呼ぶ
     nonisolated func userNotificationCenter(
         _ center: UNUserNotificationCenter,
         didReceive response: UNNotificationResponse,

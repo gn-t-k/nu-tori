@@ -44,7 +44,7 @@ struct WeightEntryControls: View {
         }
     }
 
-    /// 値の欄を入れる欄にしているか。フォーカスは欄が出てから当てる（欄が無いうちに当てると、すぐ外れて欄が出ない）
+    // 値の欄を入れる欄にしているか。フォーカスは欄が出てから当てる（欄が無いうちに当てると、すぐ外れて欄が出ない）
     @State private var showsField = false
 
     @State private var textFromStep: String?

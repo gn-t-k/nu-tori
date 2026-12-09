@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// 審査の 1.4.1（健康の勧めに出典を、アプリの中で見つけやすく）に応えて置いた（#900）。
+// 審査の 1.4.1（健康の勧めに出典を、アプリの中で見つけやすく）に応えて置いた（#900）。
 struct DailyGuideCitationScreen: View {
     var body: some View {
         List {

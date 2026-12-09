@@ -69,6 +69,7 @@ struct WeightTrendChartView: View {
             plot.padding(.horizontal, Self.edgeInset).padding(.bottom, Self.xAxisLabelRowHeight)
         }
         .frame(height: 200)
+        // DESIGN.md の Typography（Dynamic Type に従う）に従わず、目盛りと注釈の文字は xxxLarge で止める。伸ばすと AX 5 で画面の2倍近くの高さになり、横軸の日付が重なるため
         .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
     }
 

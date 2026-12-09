@@ -46,7 +46,7 @@ nonisolated struct UserDefaultsSignInDeviceStore: SignInDeviceStore, @unchecked 
         defaults.removeObject(forKey: Key.deviceId)
     }
 
-    /// アプリを消すと消える場所に置く。キーチェーンは消しても残る。
+    // アプリを消すと消える場所に置く。キーチェーンは消しても残る。
     @MainActor func loadOrCreateDeviceId() -> UUID {
         if let saved = defaults.string(forKey: Key.deviceId), let id = UUID(uuidString: saved) {
             return id

@@ -76,6 +76,7 @@ struct WeekRecapWeightChart: View {
         }
         .frame(height: 160)
         .padding(.vertical, 8)
+        // DESIGN.md の Typography（Dynamic Type に従う）に従わず、目盛りの文字は xxxLarge で止める。伸ばすと曜日が重なって読めないため
         .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
     }
 

@@ -76,7 +76,7 @@ extension XCUIApplication {
         app.terminate()
     }
 
-    /// containing は静的なテキストごとに子孫まで問い合わせ、画面の要素が多いと探す途中で時間切れになるので、ラベルだけを見る
+    // containing は静的なテキストごとに子孫まで問い合わせ、画面の要素が多いと探す途中で時間切れになるので、ラベルだけを見る
     @MainActor func staticText(containing text: String) -> XCUIElement {
         staticTexts.matching(NSPredicate(format: "label CONTAINS %@", text)).firstMatch
     }
@@ -141,7 +141,7 @@ extension XCUIApplication {
         return XCTWaiter().wait(for: [expectation], timeout: 5) == .completed
     }
 
-    /// 小数点のキーは、地域の設定で「.」か「,」になる
+    // 小数点のキーは、地域の設定で「.」か「,」になる
     @MainActor func typeSeventyKilograms() {
         keys["7"].tap()
         keys["0"].tap()

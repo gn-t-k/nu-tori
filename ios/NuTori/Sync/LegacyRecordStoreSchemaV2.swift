@@ -1,7 +1,7 @@
 import Foundation
 import SwiftData
 
-/// 前の置き場を読み出すための版の写しなので、固めたまま直さない（ADR-0022）
+// 前の置き場を読み出すための版の写しなので、固めたまま直さない（ADR-0022）
 nonisolated enum LegacyRecordStoreSchemaV2: VersionedSchema {
     static var versionIdentifier: Schema.Version { Schema.Version(2, 0, 0) }
 

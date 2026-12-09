@@ -7,7 +7,7 @@ nonisolated final class CachedDish {
     @Attribute(.unique) var dishId: UUID
     var mealId: UUID
     var name: String
-    /// SwiftData の @Model は列に enum の associated value や構造体の optional を素直に持てないので、3つの optional に分け、読む口（`dish()`）で組にする
+    // SwiftData の @Model は列に enum の associated value や構造体の optional を素直に持てないので、3つの optional に分け、読む口（`dish()`）で組にする
     var quantity: Double?
     var unit: String?
     var quantitySource: String?

@@ -3,7 +3,7 @@ import UIKit
 final class SelectingTextView: UITextView, UITextViewDelegate {
     var onEnd: () -> Void = {}
 
-    /// UITextView から読み戻した文は、入れた文と属性が変わることがあるので、入れた文を覚えて比べる
+    // UITextView から読み戻した文は、入れた文と属性が変わることがあるので、入れた文を覚えて比べる
     func show(_ text: NSAttributedString) {
         guard text != shownText else { return }
         shownText = text

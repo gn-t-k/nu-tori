@@ -1,10 +1,10 @@
 import XCTest
 
-/// ヘルスケアの許可のシートと、ヘルスケアアプリの文言は、端末の言語が日本語のときのもの
+// ヘルスケアの許可のシートと、ヘルスケアアプリの文言は、端末の言語が日本語のときのもの
 @MainActor
 final class RecordWeightToHealthOnDeviceUITests: XCTestCase {
     private var app = XCUIApplication()
-    /// ヘルスケアの記録は回すたびに残るので、決めた時刻で止めず、回した時刻にして、この回の記録を値と時刻で見分ける
+    // ヘルスケアの記録は回すたびに残るので、決めた時刻で止めず、回した時刻にして、この回の記録を値と時刻で見分ける
     private let frozenAt = Date()
 
     override func setUp() async throws {
@@ -40,7 +40,7 @@ final class RecordWeightToHealthOnDeviceUITests: XCTestCase {
         attachScreenshot(of: health, named: "ヘルスケアアプリの体重の記録")
     }
 
-    /// 許可のシートは別のプロセス（HealthPrivacyService）が出す。iOS 27 では、続けて読み取りの期間を選ぶページが出る
+    // 許可のシートは別のプロセス（HealthPrivacyService）が出す。iOS 27 では、続けて読み取りの期間を選ぶページが出る
     private func allowAllInHealthAuthorizationSheet() {
         let sheet = XCUIApplication(bundleIdentifier: "com.apple.HealthPrivacyService")
         let selectAll = sheet.cells["UIA.Health.AuthSheet.AllCategoryButton"]
@@ -117,7 +117,7 @@ final class RecordWeightToHealthOnDeviceUITests: XCTestCase {
         }
     }
 
-    /// ヘルスケアアプリは 70.0 を「70」と書くので、小数の1桁目が 0 の値は使わない
+    // ヘルスケアアプリは 70.0 を「70」と書くので、小数の1桁目が 0 の値は使わない
     private static func kilograms(at date: Date) -> String {
         let minutes = Int(date.timeIntervalSince1970 / 60)
         var tenths = 601 + minutes % 199
@@ -125,12 +125,12 @@ final class RecordWeightToHealthOnDeviceUITests: XCTestCase {
         return "\(tenths / 10).\(tenths % 10)"
     }
 
-    /// ヘルスケアアプリの行の時刻の、分のところ（6:30 なら「:30」）。時は 12 時間制の端末で書き方が変わるので見ない
+    // ヘルスケアアプリの行の時刻の、分のところ（6:30 なら「:30」）。時は 12 時間制の端末で書き方が変わるので見ない
     private static func minute(of date: Date) -> String {
         String(format: ":%02d", Calendar.current.component(.minute, from: date))
     }
 
-    /// 小数点のキーは、地域の設定で「.」か「,」になる
+    // 小数点のキーは、地域の設定で「.」か「,」になる
     private func typeKilograms(_ kilograms: String) {
         for character in kilograms {
             if character == "." {

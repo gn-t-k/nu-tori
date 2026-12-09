@@ -67,7 +67,7 @@ final class CopyAndSelectUtteranceUITests: XCTestCase {
         attachScreenshot(of: app, named: "全体を選んだ吹き出し")
     }
 
-    /// 吹き出しの長押しは、CI で UI テストの全部を回したときにだけ、まれにメニューが出ない（#750。このテストだけをくり返しても出ない）。理由を読めるよう、通った回でも残す
+    // 吹き出しの長押しは、CI で UI テストの全部を回したときにだけ、まれにメニューが出ない（#750。このテストだけをくり返しても出ない）。理由を読めるよう、通った回でも残す
     private func pressUntilMenuAppears(_ element: XCUIElement) -> Bool {
         for attempt in 1...5 {
             element.press(forDuration: 1)
@@ -116,7 +116,7 @@ final class CopyAndSelectUtteranceUITests: XCTestCase {
         app.element("reply", containing: "今日は朝ごはんから")
     }
 
-    /// 選んだ範囲や書く欄に出る iOS の標準のメニューの項目。名前はシミュレータの言語で変わる
+    // 選んだ範囲や書く欄に出る iOS の標準のメニューの項目。名前はシミュレータの言語で変わる
     private func editMenuItem(_ labels: [String]) -> XCUIElement {
         app.descendants(matching: .any).matching(NSPredicate(format: "label IN %@", labels))
             .matching(

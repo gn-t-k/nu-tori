@@ -3,7 +3,7 @@ import SwiftUI
 struct WeightValueField: View {
     let shownText: String
     @Binding var text: String
-    /// 欄にしているか。フォーカスは欄が出てから当てる（欄が無いうちに当てると、すぐ外れて欄が出ない）
+    // 欄にしているか。フォーカスは欄が出てから当てる（欄が無いうちに当てると、すぐ外れて欄が出ない）
     @Binding var showsField: Bool
     let typing: FocusState<Bool>.Binding
     let fieldLabel: String

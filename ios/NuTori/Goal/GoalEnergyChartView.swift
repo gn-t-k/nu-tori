@@ -19,6 +19,7 @@ struct GoalEnergyChartView: View {
     }
 }
 
+// DESIGN.md の「グラフ」（Swift Charts で描く）に従わず自前で描く。軸も目盛りも持たず、名前と数字を棒の上の行に書くため（#744 の解決コメント）
 private struct GoalEnergyBars: View {
     let bars: GoalOverview.EnergyChart.Bars
 
@@ -234,6 +235,7 @@ private struct GoalEnergyGraph: View {
             }
             .frame(height: 180)
             .padding(.vertical, 8)
+            // DESIGN.md の Typography（Dynamic Type に従う）に従わず、目盛りの文字は xxxLarge で止める。伸ばすと目盛りが重なって読めないため
             .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
             legend
         }

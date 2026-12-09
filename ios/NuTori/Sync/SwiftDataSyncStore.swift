@@ -4,7 +4,7 @@ import NuToriCore
 import SwiftData
 import Synchronization
 
-/// 保存はメインのコンテキストでだけ行う。バックグラウンドの ModelActor で保存すると、iOS 26 では `@Query` がデッドロックすることがある。
+// 保存はメインのコンテキストでだけ行う。バックグラウンドの ModelActor で保存すると、iOS 26 では `@Query` がデッドロックすることがある。
 nonisolated final class SwiftDataSyncStore: SyncBox, RecordCacheReading, HealthSyncStoring,
     HealthDishWriteStoring, HealthAnchorStore, @unchecked Sendable
 {
@@ -160,7 +160,7 @@ nonisolated final class SwiftDataSyncStore: SyncBox, RecordCacheReading, HealthS
         }
     }
 
-    /// `@ModelActor` は使わない。ModelActor に仕事を積みながら裏で保存すると、iOS 26 では `@Query` がデッドロックすることがある。
+    // `@ModelActor` は使わない。ModelActor に仕事を積みながら裏で保存すると、iOS 26 では `@Query` がデッドロックすることがある。
     @concurrent private func reading<T: Sendable>(
         in store: ModelContainer,
         _ body: @Sendable (ModelContext) throws -> T

@@ -2,7 +2,7 @@
     import Foundation
     import NuToriAPI
 
-    /// 栄養の値は成分表（`server/src/domain/food-composition/food-composition-table.json`）の食品番号の可食部 100 g あたりで、料理・材料・量は `site/src/pages/landing-a/landing-a-examples.json` とそろえる
+    // 栄養の値は成分表（`server/src/domain/food-composition/food-composition-table.json`）の食品番号の可食部 100 g あたりで、料理・材料・量は `site/src/pages/landing-a/landing-a-examples.json` とそろえる
     nonisolated struct ListingSampleDish: Sendable {
         let name: String
         let quantityValue: Double

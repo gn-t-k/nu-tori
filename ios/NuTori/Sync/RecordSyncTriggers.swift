@@ -4,7 +4,7 @@ import Network
 import NuToriCore
 
 final class RecordSyncTriggers {
-    /// Info.plist の `BGTaskSchedulerPermittedIdentifiers` と同じ
+    // Info.plist の `BGTaskSchedulerPermittedIdentifiers` と同じ
     static let refreshTaskIdentifier = "app.nu-tori.refresh"
 
     init(recordSync: RecordSync, health: HealthSyncSession) {

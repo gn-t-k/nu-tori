@@ -1,6 +1,6 @@
 import XCTest
 
-/// 食事の画面から戻ると書く欄のキーボードが出直し、システムのキーボードの案内がカードを覆うことがあるので、押す場所ごとにテストを分ける
+// 食事の画面から戻ると書く欄のキーボードが出直し、システムのキーボードの案内がカードを覆うことがあるので、押す場所ごとにテストを分ける
 @MainActor
 final class OpenWrittenMealFromCardUITests: XCTestCase {
     private var app = XCUIApplication()

@@ -1,7 +1,7 @@
 import Foundation
 import SwiftData
 
-/// SwiftData の移行の版の写しなので、形を変えるときはこの版を固めたまま次の版を足す（ADR-0022）
+// SwiftData の移行の版の写しなので、形を変えるときはこの版を固めたまま次の版を足す（ADR-0022）
 nonisolated enum PendingStoreSchemaV2: VersionedSchema {
     static var versionIdentifier: Schema.Version { Schema.Version(2, 0, 0) }
 

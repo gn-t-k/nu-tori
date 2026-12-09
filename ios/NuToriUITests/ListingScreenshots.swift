@@ -21,7 +21,7 @@ final class ListingScreenshots: XCTestCase {
         }
     }
 
-    /// 状態の表示の時刻はここでは見ない。SpringBoard の読み上げの値は `simctl status_bar` の上書きを映さず、画面に 9:41 と出ていても本物の時刻を返す
+    // 状態の表示の時刻はここでは見ない。SpringBoard の読み上げの値は `simctl status_bar` の上書きを映さず、画面に 9:41 と出ていても本物の時刻を返す
     func test_同じ場面を2回開いても_アプリの時計の時刻が見本の時刻のままであること() throws {
         let expected = ClockReading(day: "2026-01-21", sentTime: "9:41")
         var readings: [ClockReading] = []

@@ -270,7 +270,7 @@ struct WeeklyReviewScreen: View {
         }
     }
 
-    /// 「1,890 kcal 73.4 kg」。横に収まらなければ縦に並べる。ボタンの中の階層の色は押せる色に染まるので、文字の色をじかに指す
+    // 「1,890 kcal 73.4 kg」。横に収まらなければ縦に並べる。ボタンの中の階層の色は押せる色に染まるので、文字の色をじかに指す
     private func dayValues(_ day: WeekRecap.Day) -> some View {
         let food = Text(Self.foodText(day.food))
         let weight = Text(day.weightKilograms.map(WeightAmountText.kilograms) ?? "—")

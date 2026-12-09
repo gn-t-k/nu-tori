@@ -146,6 +146,7 @@ private struct ReferencedMealRow: View {
                     .foregroundStyle(.tertiary)
                     .accessibilityHidden(true)
             }
+            // DESIGN.md の Layout（余白は標準に任せる）に従わず、縮小（40）を入れた行を押せる高さ（44）に近づけるため、標準の .padding()（16）より詰める
             .padding(8)
             .frame(minHeight: 44)
             .background(

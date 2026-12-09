@@ -118,7 +118,7 @@ final class EditMealUITests: XCTestCase {
         XCTAssertTrue(waitUntil(time, matches: "label CONTAINS %@", "5:30"))
     }
 
-    /// 確かめを「キャンセル」で閉じる。iOS 26 の確かめは押した場所から浮かぶ欄で出て「キャンセル」のボタンを持たず、欄の外を押すのがキャンセルになる（CI の要素の木では「ポップアップを閉じる」の領域だけがある）。
+    // 確かめを「キャンセル」で閉じる。iOS 26 の確かめは押した場所から浮かぶ欄で出て「キャンセル」のボタンを持たず、欄の外を押すのがキャンセルになる（CI の要素の木では「ポップアップを閉じる」の領域だけがある）。
     private func cancelConfirmation() {
         let cancel = app.buttons["キャンセル"]
         if cancel.exists {

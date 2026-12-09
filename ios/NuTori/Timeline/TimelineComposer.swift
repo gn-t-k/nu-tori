@@ -101,7 +101,7 @@ struct TimelineComposer: View {
 
     @ScaledMetric private var scaledButtonSize: CGFloat = 44
     private var buttonSize: CGFloat { min(scaledButtonSize, 88) }
-    /// アセットの画像は SF Symbols と違って文字の大きさを追わないので、本文の文字に合わせて拡げる。24 は、標準の文字で「撮る」「写真」のアイコンと大きさがそろって見える値
+    // アセットの画像は SF Symbols と違って文字の大きさを追わないので、本文の文字に合わせて拡げる。24 は、標準の文字で「撮る」「写真」のアイコンと大きさがそろって見える値
     @ScaledMetric(relativeTo: .body) private var weightScaleIconSize: CGFloat = 24
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.openURL) private var openURL
@@ -145,6 +145,7 @@ struct TimelineComposer: View {
                         Text(preset.title)
                             .font(.footnote)
                             .foregroundStyle(.primary)
+                            // DESIGN.md の Layout（余白は標準に任せる）に従わず、チップを preset-chip（高さ 32、左右 12）にそろえる。標準の .padding()（16）では高さが 32 を超えるため
                             .padding(.horizontal, 12)
                             .padding(.vertical, 6)
                             .background(Color(.secondarySystemGroupedBackground), in: Capsule())
@@ -168,7 +169,9 @@ struct TimelineComposer: View {
                 Image(systemName: "chevron.right")
             }
             .font(.footnote)
+            // DESIGN.md の preset-chip の文字の色（on-surface）に従わない。プリセットと違って課金画面を開くので、ほかの画面を開く文字のボタンと同じ Primary の文字と › で見分けさせる
             .foregroundStyle(Color.accentColor)
+            // DESIGN.md の Layout（余白は標準に任せる）に従わず、プリセットと同じ preset-chip（高さ 32、左右 12）にそろえる
             .padding(.horizontal, 12)
             .padding(.vertical, 6)
             .background(Color(.secondarySystemGroupedBackground), in: Capsule())
@@ -192,6 +195,7 @@ struct TimelineComposer: View {
             .font(.body)
             .lineLimit(1...5)
             .focused($fieldFocused)
+            // DESIGN.md の Layout（余白は標準に任せる）に従わず、1行の欄の高さを composer-field の 36 にする（Body の1行に上下 7）。標準の余白では 36 にならないため
             .padding(.vertical, 7)
             .disabled(requiresSubscription)
             .accessibilityIdentifier("composer-field")
@@ -213,6 +217,7 @@ struct TimelineComposer: View {
                 .transition(buttonTransition)
             }
         }
+        // DESIGN.md の Layout（余白は標準に任せる）に従わず、文字を角の丸み（18）の内側に収める。標準の .padding()（16）は角の丸みと合わないため
         .padding(.leading, 14)
         .padding(.trailing, draft.text.isEmpty ? 14 : 0)
         .frame(minHeight: Self.fieldMinHeight)
@@ -226,7 +231,7 @@ struct TimelineComposer: View {
         RoundedRectangle(cornerRadius: 18)
     }
 
-    /// Anthropic の Usage Policy（消費者向けのチャットボットは、少なくとも各チャットセッションの始めに AI であることを伝える）のための1行で、消したり … で切ったりしない（ADR-0018、#29、#412 の6）。
+    // Anthropic の Usage Policy（消費者向けのチャットボットは、少なくとも各チャットセッションの始めに AI であることを伝える）のための1行で、消したり … で切ったりしない（ADR-0018、#29、#412 の6）。
     private var aiReplyNote: some View {
         Text("AI が読んで返事をします")
             .font(.caption)
@@ -272,9 +277,9 @@ struct TimelineComposer: View {
         clearField()
     }
 
-    /// 一度に空にしない。日本語のキーボードでひらがなを確定した直後に空にすると、欄に文字が残る（SwiftUI の TextField の不具合、FB16817300）。
-    /// 空でない別の文に置き換えてから次の回で空にすると残らない。空白にするのは、「送る」が押せない文のため。
-    /// 知られた回避策の「最後の1文字を消してから空にする」は、1文字の文でその場で空になり、残る
+    // 一度に空にしない。日本語のキーボードでひらがなを確定した直後に空にすると、欄に文字が残る（SwiftUI の TextField の不具合、FB16817300）。
+    // 空でない別の文に置き換えてから次の回で空にすると残らない。空白にするのは、「送る」が押せない文のため。
+    // 知られた回避策の「最後の1文字を消してから空にする」は、1文字の文でその場で空になり、残る
     private func clearField() {
         draft.text = " "
         Task { updateDraft { $0 = TextDraft.empty } }
@@ -328,6 +333,7 @@ private struct CircleButtonLabel<Icon: View>: View {
     }
 }
 
+// DESIGN.md の Motion の「出入り」の既定（0.35 秒）に従わず短くする。1日に何度も触るので、気づかない程度にそろえる
 private let composerMotion: Animation = .smooth(duration: 0.2)
 
 private struct ButtonsMotion: ViewModifier {

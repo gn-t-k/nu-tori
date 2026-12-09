@@ -159,6 +159,7 @@ struct DishScreen: View {
         return HStack(spacing: 8) {
             if ingredient.nutrientSource.kind == .nutritionLabel {
                 if dynamicTypeSize.isAccessibilitySize {
+                    // DESIGN.md の Layout（間隔は標準に任せる）に従わず数値を渡す。ItemWrappingLayout は既定の間隔を持たないので、食事の画面の料理の行とそろえる
                     ItemWrappingLayout(spacing: 8, lineSpacing: 2) {
                         name
                         badge

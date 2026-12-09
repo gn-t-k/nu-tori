@@ -1,7 +1,7 @@
 import SwiftUI
 import UIKit
 
-/// DESIGN.md の「部品は SwiftUI の標準」に従わない。iOS 26 の SwiftUI の Text は範囲を選べないため（`textSelection(_:)` が範囲を選べるのは iOS 27 から）
+// DESIGN.md の「部品は SwiftUI の標準」に従わない。iOS 26 の SwiftUI の Text は範囲を選べないため（`textSelection(_:)` が範囲を選べるのは iOS 27 から）
 struct SelectableText: UIViewRepresentable {
     let text: NSAttributedString
     let tint: UIColor?

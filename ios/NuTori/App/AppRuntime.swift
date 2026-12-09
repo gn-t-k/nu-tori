@@ -9,7 +9,7 @@ import SwiftData
     let syncTriggers: RecordSyncTriggers
     let model: RootModel
     let appLockout: AppLockout
-    /// 記録忘れの通知を押したことを受け取る。通知の置き場は受け取り手を強く持たないので、ここで持つ
+    // 記録忘れの通知を押したことを受け取る。通知の置き場は受け取り手を強く持たないので、ここで持つ
     let reminderTaps: MissedWeightReminderTapReceiver
 
     init(

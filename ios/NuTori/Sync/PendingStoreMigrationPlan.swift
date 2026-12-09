@@ -2,7 +2,7 @@ import Foundation
 import NuToriCore
 import SwiftData
 
-/// 送り待ちの置き場だけが移行を持つ。キャッシュの置き場は持たない（ADR-0022）
+// 送り待ちの置き場だけが移行を持つ。キャッシュの置き場は持たない（ADR-0022）
 nonisolated enum PendingStoreMigrationPlan: SchemaMigrationPlan {
     static var schemas: [any VersionedSchema.Type] {
         [PendingStoreSchemaV1.self, PendingStoreSchemaV2.self]
@@ -12,7 +12,7 @@ nonisolated enum PendingStoreMigrationPlan: SchemaMigrationPlan {
         [versionOneToTwo]
     }
 
-    /// 種類を名前の型（`RecordKindName`）にせず印の文字列にするのは、SwiftData の移行（`MigrationStage`）の処理がアプリへ結果を返せず、読めなかったことを行に書いて残すしかないため
+    // 種類を名前の型（`RecordKindName`）にせず印の文字列にするのは、SwiftData の移行（`MigrationStage`）の処理がアプリへ結果を返せず、読めなかったことを行に書いて残すしかないため
     static let unreadableKind = ""
 
     @MainActor static func dropUnreadableRows(in context: ModelContext) throws -> Bool {

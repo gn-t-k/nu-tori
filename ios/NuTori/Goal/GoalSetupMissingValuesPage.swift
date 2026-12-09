@@ -2,7 +2,7 @@ import NuToriAPI
 import NuToriCore
 import SwiftUI
 
-/// DESIGN.md の値の欄（数の値は数字のキーボード）に従わず、身長・今の体重・生まれた年はホイールで選ばせる（#1087）
+// DESIGN.md の値の欄（数の値は数字のキーボード）に従わず、身長・今の体重・生まれた年はホイールで選ばせる（#1087）
 struct GoalSetupMissingValuesPage: View {
     let content: GoalSetupFlowContent
     let actions: GoalSetupFlowActions

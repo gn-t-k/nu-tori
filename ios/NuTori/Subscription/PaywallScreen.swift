@@ -126,7 +126,7 @@ struct PaywallScreen: View {
         .padding()
     }
 
-    /// 特商法 12 条の 6 の最終確認画面に当たる見込みのまとめ（#593）
+    // 特商法 12 条の 6 の最終確認画面に当たる見込みのまとめ（#593）
     private var summary: some View {
         VStack(alignment: .leading, spacing: 8) {
             if let paymentStart = content.paymentStart {

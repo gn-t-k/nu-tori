@@ -2,11 +2,11 @@ import Foundation
 import NuToriAPI
 import NuToriCore
 
-/// App スイッチャーで閉じると送信が取り消されるので、開いたときに `MealPhotos.resendPendingUploads` で送り直す
+// App スイッチャーで閉じると送信が取り消されるので、開いたときに `MealPhotos.resendPendingUploads` で送り直す
 nonisolated final class BackgroundMealPhotoUploader: MealPhotoUploader {
     let finishedUploads: AsyncStream<(MealPhotoUpload, MealPhotoUploadResult)>
 
-    /// 前の起動で送り始めた送信の結果も受け取るため、起動のたびに同じ名前で作る
+    // 前の起動で送り始めた送信の結果も受け取るため、起動のたびに同じ名前で作る
     init() {
         let (finishedUploads, continuation) = AsyncStream.makeStream(
             of: (MealPhotoUpload, MealPhotoUploadResult).self)

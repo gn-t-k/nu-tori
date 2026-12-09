@@ -419,7 +419,7 @@ struct SwiftDataSyncStoreMigrationTests {
             ))
     }
 
-    /// コンテキストはコンテナを保たず、コンテナが先に解放されると行を入れたときに落ちるので、保存し終えるまでコンテナを生かす
+    // コンテキストはコンテナを保たず、コンテナが先に解放されると行を入れたときに落ちるので、保存し終えるまでコンテナを生かす
     @MainActor
     private static func writeStore(
         _ container: ModelContainer, insertRows: @MainActor (ModelContext) throws -> Void

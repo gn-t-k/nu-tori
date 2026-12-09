@@ -342,7 +342,7 @@ struct AccountScreen: View {
         }
     }
 
-    /// ダイアログのボタンより先に、閉じた知らせで `.idle` に戻っていることがある
+    // ダイアログのボタンより先に、閉じた知らせで `.idle` に戻っていることがある
     private func signOutAfterConfirming() async {
         switch signOutStep {
         case .idle, .confirming: await signOut()
