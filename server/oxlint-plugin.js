@@ -309,7 +309,7 @@ export default {
             object.property.type === "Identifier" &&
             object.property.name === "sql";
           const isPrepare =
-            callee.property.name === "prepare" && d1BindingNames.has(lastName(object));
+            callee.property.name === "prepare" && d1BindingNames.has(receiverTrailingName(object));
           if (isSqlRaw || isSqlExec || isPrepare) {
             context.report({
               node,
@@ -388,7 +388,7 @@ if (d1BindingNames.size === 0) {
   throw new Error("server/wrangler.jsonc の d1_databases から binding を読めない");
 }
 
-const lastName = (node) =>
+const receiverTrailingName = (node) =>
   node.type === "Identifier"
     ? node.name
     : node.type === "MemberExpression" && node.property.type === "Identifier"
