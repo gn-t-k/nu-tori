@@ -90,14 +90,14 @@ struct SwiftDataSyncStoreSavingTests {
             anchor = HealthAnchor(data: Data([0x01]))
             try await store.apply(
                 SyncBoxResult(healthSyncStateUpdate: .hasWrittenCachedManualRecords(true)))
-            try await store.apply(
-                WeightRecordSyncing().importing(
-                    [], sourceDeletedRecordIds: [], now: { Date(timeIntervalSince1970: 0) },
-                    anchor: anchor))
         }
 
         @Test("アンカーを進め、書き終えた印は変えないこと")
         func advancesAnchorAndKeepsMark() async throws {
+            try await store.apply(
+                WeightRecordSyncing().importing(
+                    [], sourceDeletedRecordIds: [], now: { Date(timeIntervalSince1970: 0) },
+                    anchor: anchor))
             #expect(
                 try await store.healthSyncState()
                     == HealthSyncState(anchor: anchor, hasWrittenCachedManualRecords: true))

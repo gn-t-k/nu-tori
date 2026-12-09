@@ -123,8 +123,8 @@ struct PendingWriteEntryTests {
         let content: Data
         let settingsId: UUID
 
-        init() {
-            settingsId = UUID(uuidString: "00000000-0000-4000-8000-0000000000a1")!
+        init() throws {
+            settingsId = try #require(UUID(uuidString: "00000000-0000-4000-8000-0000000000a1"))
             content = Data(
                 """
                 {"updateAccountSettings":{"id":"\(settingsId.uuidString)","sendsUsageData":false}}
