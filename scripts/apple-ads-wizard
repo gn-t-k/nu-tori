@@ -246,7 +246,7 @@ ask_ads_key_ids() {
   ask_value ask ADS_KEY_ID "keyId:"
 }
 
-# check_acls は、広告アカウントが0件のときと、役割 API Account Read Only が無いときも失敗を返す。クラウドに置く前に、読むだけの役割で通ることまで見るため
+# check_acls は、広告アカウントが0件のときと、役割 API Read Only が無いときも失敗を返す。画面のロール名「APIアカウント読み取り専用」は、API の roles では API Read Only と返る（2026-12-09 に確かめた）。クラウドに置く前に、読むだけの役割で通ることまで見るため
 # 鍵はこのプロセスの環境変数にだけ渡し、ファイルにも .env にも残さない
 check_acls() {
   local out err_file
@@ -268,8 +268,8 @@ check_acls() {
       process.exit(2);
     }
     for (const acl of acls) console.log(`  ${acl.adAccount?.name ?? "?"}（${acl.adAccount?.id ?? "?"}）: ${(acl.roles ?? []).join("・")}`);
-    if (!acls.some((acl) => (acl.roles ?? []).includes("API Account Read Only"))) {
-      console.log("  役割に API Account Read Only が無い");
+    if (!acls.some((acl) => (acl.roles ?? []).includes("API Read Only"))) {
+      console.log("  役割に API Read Only が無い");
       process.exit(3);
     }
   '
@@ -292,13 +292,13 @@ note "支払いの方法は、ここでは足さなくてよい。足さない�
 pause "入れたら Enter"
 
 # ── 2 ───────────────────────────────────────────────────────────────────
-stage "Apple Ads: API 用の Apple Account を API Account Read Only で招く"
+stage "Apple Ads: API 用の Apple Account を「APIアカウント読み取り専用」で招く"
 say "自分（Admin）の役割は変えず、別の Apple Account を招く。役割を API に変えると Admin が外れうるため。"
-note "招く Apple Account は、開発者がメールを受けられ、まだ Apple Ads に入っていないものにする（例: 別のメールアドレスで作った Apple Account）"
-step "右上の自分の名前 → Account Settings → User Management → Invite Users"
+note "招く Apple Account は、開発者がメールを受けられ、まだ Apple Ads に入っていないものにする。+ の入った別名のアドレスでは Apple Account を作れなかったので、+ の無いアドレスにする（例: Google Workspace のエイリアス ads@nu-tori.app）"
+step "右上の自分の名前 → 広告アカウントの「設定」→ ユーザー管理 → 招待"
 step "名・姓・招く Apple Account のメールを入れる"
-step "User Access and Role で API Account Read Only を選ぶ（API Account Manager や Admin にしない）→ Send Invite"
-warn "User Management や API Account Read Only が出なければ、ここで止めて、何が出たかをエージェントに伝える（支払いの無いアカウントで招けるかは文書に無い）"
+step "ユーザーのアクセス権とロールで「APIアカウント読み取り専用」を選ぶ（「読み取り専用アカウント」は API の鍵を作れない。「APIアカウントマネージャー」や「アカウント管理者」にしない）→ 招待の送信"
+warn "ユーザー管理や「APIアカウント読み取り専用」が出なければ、ここで止めて、何が出たかをエージェントに伝える（支払いの無いアカウントで招けるかは文書に無い）"
 pause "送ったら Enter"
 
 # ── 3 ───────────────────────────────────────────────────────────────────
@@ -320,8 +320,8 @@ fi
 public_key="$(openssl ec -in "$KEY_FILE" -pubout 2>/dev/null)" && [[ -n "$public_key" ]] \
   || { warn "秘密鍵から公開鍵を取り出せない: ${KEY_FILE}。消して回し直すと作り直す"; exit 1; }
 copy_to_clipboard "$public_key" "公開鍵（BEGIN と END の行ごと）"
-step "API 用の Apple Account で入ったウィンドウで、Account Settings → API を開く"
-step "Public Key の欄に貼って Save（前に上げてあれば Edit で貼り替える）"
+step "API 用の Apple Account で入ったウィンドウで、右上の自分の名前 → 広告アカウントの「設定」→ API を開く"
+step "「APIクライアントを生成する」→ 公開鍵の欄に貼って「APIクライアントを生成する」（前に上げてあれば貼り替えて保存）"
 step "出た clientId・teamId・keyId を、次の問いに1つずつ写す"
 ask_ads_key_ids
 
@@ -331,7 +331,7 @@ say "クラウドに置く前に、鍵が通り、読むだけの役割の広告
 while ! check_acls; do
   note "  ・401 や invalid_client なら、clientId・teamId・keyId の写し違いか、公開鍵の貼り違い"
   note "  ・広告アカウントが0件なら、ここで止めて、出たものをエージェントに伝える（広告アカウントがいつできるかは文書に無い）"
-  note "  ・役割が違えば、2の段の User Management で API Account Read Only に直す"
+  note "  ・役割が違えば、2の段のユーザー管理で「APIアカウント読み取り専用」に直す"
   if ! confirm "直したら呼び直す？（N で止める。秘密鍵は残すので、回し直すと4の段で使える）"; then
     exit 1
   fi
