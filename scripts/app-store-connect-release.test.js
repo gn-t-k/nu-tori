@@ -166,6 +166,20 @@ describe("今週出すかを決める", () => {
 });
 
 describe("版を整える書き込みを組む", () => {
+  describe("版の番号を直したあと、releaseType がまだ違うとき", () => {
+    let steps;
+    before(() => {
+      const version = preparedVersion({ releaseType: "MANUAL" });
+      steps = planReleaseSteps({ version, submission: preparedSubmission }, input, new Set());
+    });
+
+    it("releaseType の手順で、承認されたら公開する形にすることを送ること", () => {
+      const send = steps.find((step) => step.kind === "send");
+      assert.equal(send.key, "releaseType");
+      assert.deepEqual(send.write.body.data.attributes, { releaseType: "AFTER_APPROVAL" });
+    });
+  });
+
   describe("編集できる版が無いとき", () => {
     let steps;
     before(() => {
@@ -397,26 +411,57 @@ describe("新機能の文を読む", () => {
 
 describe("アプリに入るファイルかを決める", () => {
   describe("アプリの Swift のとき", () => {
+    let path;
+    before(() => {
+      path = "ios/NuTori/Timeline/TimelineScreen.swift";
+    });
+
     it("入ること", () => {
-      assert.equal(isShippedFile("ios/NuTori/Timeline/TimelineScreen.swift"), true);
+      assert.equal(isShippedFile(path), true);
     });
   });
 
-  describe("テストのターゲットのとき", () => {
+  describe("アプリのテストのとき", () => {
+    let path;
+    before(() => {
+      path = "ios/NuToriTests/Sync/RecordSyncBackgroundRefreshTests.swift";
+    });
+
     it("入らないこと", () => {
-      for (const path of [
-        "ios/NuToriTests/Sync/RecordSyncBackgroundRefreshTests.swift",
-        "ios/NuToriUITests/ListingScreenshots.swift",
-        "ios/NuToriCore/Tests/NuToriCoreTests/TimelineViewportTests+PastBugs.swift",
-      ]) {
-        assert.equal(isShippedFile(path), false, path);
-      }
+      assert.equal(isShippedFile(path), false);
+    });
+  });
+
+  describe("UI テストのとき", () => {
+    let path;
+    before(() => {
+      path = "ios/NuToriUITests/ListingScreenshots.swift";
+    });
+
+    it("入らないこと", () => {
+      assert.equal(isShippedFile(path), false);
+    });
+  });
+
+  describe("NuToriCore のテストのとき", () => {
+    let path;
+    before(() => {
+      path = "ios/NuToriCore/Tests/NuToriCoreTests/TimelineViewportTests+PastBugs.swift";
+    });
+
+    it("入らないこと", () => {
+      assert.equal(isShippedFile(path), false);
     });
   });
 
   describe("文書のとき", () => {
+    let path;
+    before(() => {
+      path = "ios/AGENTS.md";
+    });
+
     it("入らないこと", () => {
-      assert.equal(isShippedFile("ios/AGENTS.md"), false);
+      assert.equal(isShippedFile(path), false);
     });
   });
 });

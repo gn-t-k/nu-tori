@@ -28,7 +28,7 @@ scripts/app-store-connect-release plan > /tmp/release-plan.json
 `decision.name` で分ける。`decision.reason` をそのまま知らせに使ってよい。
 
 - `in-review`: 審査中か、審査に出すのを待っている版がある。`READY_FOR_REVIEW`（Draft Submission に入れたが押していない）なら、開発者に Submit をもう一度頼む。ほかは「審査中なので今週は出さない」と1行で知らせて終わる
-- `version-not-bumped`: 先週の版の番号を上げる PR が main に入っていない。下の「5」の PR を探し、merge の条件がそろっていれば merge して、次の水曜を待つ。そろわない理由を1行で知らせる
+- `version-not-bumped`: 先週の版の番号を上げる PR が main に入っていない。下の「5」の項目2で出した PR を探し、merge の条件がそろっていれば merge して、次の水曜を待つ。そろわない理由を1行で知らせる
 - `no-build`: main の最後のアプリの変更に、TestFlight に届いたビルドがまだ無い。Xcode Cloud の check run（`docs/agents/read-app-store-connect.md`）を見て、落ちていればその理由を、動いていれば「ビルド待ち」と知らせて終わる。開発者に頼まれた回なら、ビルドが届くのを待ってから 1 からやり直す
 - `no-changes`: 前に出した版のあとに、アプリに入る変更が無い。「今週は出すものが無い」と1行で知らせて終わる
 - `prepare`: 2 へ進む
@@ -62,7 +62,7 @@ scripts/app-store-connect-listing diff
 
 ## 5. 版のマイルストーンを閉じ、次の版の番号に上げる
 
-1. `iOS <mainVersion>` のマイルストーンを閉じる（`gh api repos/gn-t-k/nu-tori/milestones/<番号> -X PATCH -f state=closed`）。このあとに main に入る `ios/` の PR は `iOS 次の版` に置かれ、2 の PR が入ると次の版のマイルストーンへ移る
+1. `iOS <mainVersion>` のマイルストーンを閉じる（`gh api repos/gn-t-k/nu-tori/milestones/<番号> -X PATCH -f state=closed`）。そのあとの PR の置き場は `docs/agents/issue-tracker.md` の「版のマイルストーン」
 2. `claude/bump-version-<次の版>` のブランチで `scripts/app-store-connect-release bump` を回し、コミットして PR を出す（`docs/agents/git.md`）。本文の `## Why` は「<mainVersion> を審査に出す準備をしたので、次のビルドを次の版の番号で組む」
 3. `scripts/merge-tier` は版の番号だけの差分を `フェーズ1` と返す。`docs/agents/review.md` の「フェーズ1」の条件をそろえて merge する
 
@@ -78,4 +78,4 @@ scripts/app-store-connect-listing diff
 
 ## 審査で却下されたら
 
-指摘の文と返事は `docs/agents/ios-release.md` の「審査に出す」のとおり Issue に残す。直したら、次の水曜を待たずにこのスキルを頭から回してよい。直した main は次の版の番号になっているので、`prepare` が却下された版の番号を main の番号に書き換えてから、新しいビルドを付ける。却下された版のマイルストーンの PR は、新しい番号のマイルストーンへ移す。
+指摘の文と返事は `docs/agents/ios-release.md` の「審査に出す」のとおり Issue に残す。直したら、次の水曜を待たずにこのスキルを頭から回してよい。直した main は次の版の番号になっているので、`prepare` が却下された版の番号を main の番号に書き換えてから、新しいビルドを付ける。マイルストーンの扱いは `docs/agents/ios-release.md` の「審査に出す」。

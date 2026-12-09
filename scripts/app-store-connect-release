@@ -321,9 +321,9 @@ const prepareRelease = async (input, key) => {
       return summarizeRelease(state, input, steps.flatMap((step) => (step.kind === "manual" ? [step.manual] : [])));
     }
     const label = `${next.write.method} ${next.write.path}`;
-    // 2xx が返っても読み返して変わらなければ、同じ書き込みを繰り返してしまうので止める
-    if (sent.has(label)) throw new ExpectedFailure(`送ったのに読み返すと変わっていない: ${label}`);
-    sent.add(label);
+    // 2xx が返っても読み返して変わらなければ、同じ書き込みを繰り返してしまうので止める。版の番号と releaseType は同じ口に送るので、手順で見分ける
+    if (sent.has(next.key)) throw new ExpectedFailure(`送ったのに読み返すと変わっていない: ${next.key}（${label}）`);
+    sent.add(next.key);
     if ((await sendReleaseWrite(next.write, key)) === "refused") {
       refused.add(next.key);
       console.error(`${label}: 403。手でやることに回す`);
@@ -537,10 +537,10 @@ const listAppChanges = (repoRoot, from, to) => {
 };
 
 // 文書（*.md）とテストのターゲットは、アプリに入らない。テストだけを足した週に審査へ出さない
-const isShippedFile = (path) =>
-  path !== "" && !path.endsWith(".md") && !TEST_DIRS.some((directory) => path.startsWith(directory));
-
-const TEST_DIRS = ["ios/NuToriTests/", "ios/NuToriUITests/", "ios/NuToriCore/Tests/"];
+const isShippedFile = (path) => {
+  const testDirs = ["ios/NuToriTests/", "ios/NuToriUITests/", "ios/NuToriCore/Tests/"];
+  return path !== "" && !path.endsWith(".md") && !testDirs.some((directory) => path.startsWith(directory));
+};
 
 // クラウドのセッションは浅い clone のことがあり、前に出したビルドのコミットが手元に無いことがある
 const ensureCommit = (repoRoot, commit) => {

@@ -114,7 +114,7 @@ describe("どのマイルストーンに付けるか", () => {
     });
   });
 
-  describe("入った版を審査に出したあとに入ったとき", () => {
+  describe("入った版の出す準備をしたあとに入ったとき", () => {
     let result;
     before(() => {
       result = plan({
@@ -170,7 +170,7 @@ describe("どのマイルストーンに付けるか", () => {
     });
   });
 
-  describe("審査に出したあとに入った PR を、main の版が進んでから回したとき", () => {
+  describe("出す準備をしたあとに入った PR を、main の版が進んでから回したとき", () => {
     let result;
     before(() => {
       result = plan({

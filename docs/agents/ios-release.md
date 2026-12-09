@@ -33,8 +33,7 @@ App Store Connect の画面の名前は英語のまま書く（`docs/agents/read
 
 ```mermaid
 flowchart LR
-  W["水曜: エージェントが weekly-release で<br/>出すビルドを確かめ、版を作り、ビルド・新機能の文・<br/>段階的リリース・掲載情報を入れ、Draft Submission に入れる"] --> U["エージェントが次の版の番号に上げる PR を merge"]
-  W --> S["開発者が Submit for Review を押す"]
+  W["水曜: エージェントが weekly-release で<br/>版を Draft Submission まで整える"] --> S["開発者が Submit for Review を押す"]
   S -->|通った| P["自動で公開し、7日かけて段階的リリース"]
   S -->|却下・指摘| I["指摘の文と返事を ready-for-human の Issue に残す"]
 ```
@@ -50,7 +49,7 @@ flowchart LR
 
 ### 掲載情報と設定を入れる
 
-掲載情報（文言・審査へのメモ・スクリーンショット）はエージェントが写す（`docs/agents/app-store-listing-sync.md`）。版を作ることと、一度入れれば変わらない設定は開発者が入れる。
+掲載情報（文言・審査へのメモ・スクリーンショット）はエージェントが写す（`docs/agents/app-store-listing-sync.md`）。版は `weekly-release` が作り、一度入れれば変わらない設定は開発者が入れる。
 
 - 最初の提出（#863）は、掲載情報と、一度入れれば変わらない設定（App Information の Category・Content Rights・Age Rating、App Privacy、Pricing and Availability、Copyright、App Review Information、App Store Version Release）を、1回だけ回す wizard で入れる。main には置かず、PR #893 のコミット `d5c0222` に残してある。main の最新の作業ツリーで `git show d5c0222:scripts/app-store-connect-first-submission-wizard > /tmp/first-submission-wizard && bash /tmp/first-submission-wizard` と回す。入れる前に、本番の値（最低バージョン、LLM の費用の上限、App Store のサーバー通知の URL）が決めたとおりかを確かめ、外れていれば止まる
 - 1回だけの wizard に写した答えの出どころは、App Privacy が「[App Privacy の回答の表を作る](https://github.com/gn-t-k/nu-tori/issues/861#issuecomment-6548836403)」の解決コメントの表、Age Rating が「[App Store の掲載情報を決める](https://github.com/gn-t-k/nu-tori/issues/597#issuecomment-6406051504)」の解決コメントの 12（Health or Wellness Topics だけが当たり、9+ になる）。あとで答えを変えるときは、wizard でなく出どころを読んで App Store Connect を直す
@@ -95,12 +94,12 @@ flowchart LR
 4. Draft Submission で、版・サブスクリプション・グループがそろっていることを見て「Submit for Review」を押す
 
 - 4 の前後で、そろったかをエージェントが読む: `/v1/reviewSubmissions?filter[app]=<app>` で提出の ID と状態を取り、`/v1/reviewSubmissions/<id>/items` で中身の数と状態を読む。そろうと、中身が4つ（版1・サブスクリプション2・グループ1）で、どれも `READY_FOR_REVIEW` になる（2026-11-04 に確かめた）。中身のどれが何かは、この鍵では読めない
-- 版を整えたら、`weekly-release` が、出す版のマイルストーン（`iOS <版の番号>`。`docs/agents/issue-tracker.md` の「版のマイルストーン」）を閉じる: `gh api repos/gn-t-k/nu-tori/milestones/<マイルストーンの番号> -X PATCH -f state=closed`。ビルドを選んだ時点で版の中身が決まるので、そのあとに main に入った PR は、出す版に付かなくなる（そのあいだの置き場は同じ節）。却下されてビルドを出し直すときは、却下された版のマイルストーンの PR を新しい番号のマイルストーンへ移す
+- 版を整えたら、`weekly-release` が出す版のマイルストーンを閉じる（閉じる時機と、そのあとの PR の置き場は `docs/agents/issue-tracker.md` の「版のマイルストーン」）。却下されてビルドを出し直すときは、却下された版のマイルストーンの PR を新しい番号のマイルストーンへ移す
 - リリースは「Automatically release this version」と段階的リリース（Phased Release for Automatic Updates。7日かけて自動アップデートの対象を広げる）。審査が通ると、開発者の手を待たずに公開される。版と時機をそろえたい LP の PR は、公開を見てから merge する。困ったことが起きたら、App Store Connect で段階的リリースを止められる（Pause Phased Release）
-
-**Why:** どの版に何を入れるかを考える余裕が無く、できたものから出したい。審査があり全自動にはできないので、毎週決まった日に main をそのまま出し、開発者の手を Submit の1回にした（2026-12-09 に開発者が決めた）
 - 版を整えたら、`weekly-release` が版の番号（`ios/NuTori.xcodeproj/project.pbxproj` の `MARKETING_VERSION`。3つのターゲットのすべての構成）を2つ目で上げる PR を出し、merge する（`scripts/app-store-connect-release bump`。版の番号だけの差分は `scripts/merge-tier` がフェーズ1と返す）。毎週の版は中身によらず2つ目を上げ、3つ目は使わない。通った版の番号のままのビルドは、App Store Connect が ITMS-90186（その版の列は閉じた）と ITMS-90062（`CFBundleShortVersionString` が通った版より大きくない）で断り、TestFlight にも届かない（ビルド 138。1.0 が通ったあと）。上げ忘れは、PR の CI の `ios-version`（`scripts/check-app-version`）が落ちて知らせる
 - 審査で却下・指摘されたら、指摘の文と返事を `ready-for-human` の Issue に残す。掲載情報かアプリを直すなら、その Issue からチケットを切る
+
+**Why:** どの版に何を入れるかを考える余裕が無く、できたものから出したい。審査があり全自動にはできないので、毎週決まった日に main をそのまま出し、開発者の手を Submit の1回にした（2026-12-09 に開発者が決めた）
 
 ### 審査の人への返事の下書き
 
