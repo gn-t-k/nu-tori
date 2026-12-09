@@ -66,25 +66,25 @@ public enum DailyGuideChangeReason: Hashable, Sendable {
     public var text: String {
         switch self {
         case .expenditureChanged(let from, let to):
-            "推定消費カロリーが \(NutritionText.number(.exactly(Double(from)), of: .energyKcal)) から \(NutritionText.kilocalories(to)) に\(to < from ? "下がった" : "上がった")ためです。"
+            "推定消費カロリーが \(NutritionText.number(.exactly(Double(from)), of: .energyKcal)) から \(NutritionText.kilocalories(to)) に\(to < from ? "下がった" : "上がった")ので、1日の目安も合わせて変えました。"
         case .balanceChanged(.lose, true):
-            "期限に間に合うよう、1日の目安を推定消費カロリーよりさらに下げたためです。"
+            "この週は、期限に間に合うペースより減り方が遅かったので、1日の目安と推定消費カロリーの差を広げました。"
         case .balanceChanged(.gain, true):
-            "期限に間に合うよう、1日の目安を推定消費カロリーよりさらに上げたためです。"
+            "この週は、期限に間に合うペースより増え方が遅かったので、1日の目安と推定消費カロリーの差を広げました。"
         case .balanceChanged(.lose, false):
-            "体重が予定より早く減っているので、1日の目安を推定消費カロリーに近づけたためです。"
+            "この週は、期限に間に合うペースより早く減ったので、1日の目安と推定消費カロリーの差を縮めました。"
         case .balanceChanged(.gain, false):
-            "体重が予定より早く増えているので、1日の目安を推定消費カロリーに近づけたためです。"
+            "この週は、期限に間に合うペースより早く増えたので、1日の目安と推定消費カロリーの差を縮めました。"
         case .maintenanceAdjusted(let kilograms, .lowered):
-            "体重の傾向が \(WeightAmountText.kilograms(kilograms)) を上回っているので、1日の目安を推定消費カロリーより下げたためです。"
+            "体重の傾向が目標の \(WeightAmountText.kilograms(kilograms)) を上回っているので、1日の目安を推定消費カロリーより少なめにしました。"
         case .maintenanceAdjusted(let kilograms, .raised):
-            "体重の傾向が \(WeightAmountText.kilograms(kilograms)) を下回っているので、1日の目安を推定消費カロリーより上げたためです。"
+            "体重の傾向が目標の \(WeightAmountText.kilograms(kilograms)) を下回っているので、1日の目安を推定消費カロリーより多めにしました。"
         case .maintenanceAdjusted(let kilograms, .eased):
-            "体重の傾向が \(WeightAmountText.kilograms(kilograms)) に近づいたので、1日の目安を推定消費カロリーに近づけたためです。"
+            "体重の傾向が目標の \(WeightAmountText.kilograms(kilograms)) に近づいたので、1日の目安を推定消費カロリーに近づけました。"
         case .achieved:
-            "目標に届いたので、1日の目安を推定消費カロリーに近づけていくためです。"
+            "目標の体重に届いたので、1日の目安を推定消費カロリーまで少しずつ戻していきます。"
         case .movedToMaintenance:
-            "今の体重を保つ目標に切り替えたためです。"
+            "期限を過ぎたので、今の体重を保つ目標に切り替えました。"
         }
     }
 

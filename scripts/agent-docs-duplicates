@@ -71,7 +71,7 @@ const agentDocuments = (root) => {
     .map((path) => ({ path, text: readFileSync(join(root, path), "utf8") }));
 };
 
-// skills-lock.json で入れたスキルは、更新で上書きされて直せないので見ない（docs/agents/tooling.md の「スキル」）
+// skills-lock.json で入れたスキルは、更新で上書きされて直せないので見ない（docs/agents/agent-config.md の「スキル」）
 const externalSkills = (root) => {
   const lock = join(root, "skills-lock.json");
   if (!isFile(lock)) return new Set();

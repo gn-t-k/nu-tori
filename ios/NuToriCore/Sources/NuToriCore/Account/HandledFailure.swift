@@ -42,10 +42,10 @@ public enum HandledFailure: Sendable, Equatable, CaseIterable {
         }
     }
 
-    /// 取り消し（タスクの取り消しと通信の取り消し）、つながらない・時間切れ、締め出し（426）、ロック中のヘルスケア（想定した結果）は送らない
+    /// 取り消し（タスクの取り消しと通信の取り消し）、つながらない・時間切れ、締め出し（426）、ロック中のヘルスケア、ヘルスケアの許可を断っている（想定した結果）は送らない
     public static func reported(_ error: any Error, as area: HandledFailure) -> HandledFailure? {
-        if error is CancellationError || error.isCancelledTransfer || error.isUnreachableOrTimedOut
-            || error.isAppBuildUnsupported || error.isHealthDataLocked
+        if error.isCancelled || error.isUnreachableOrTimedOut || error.isAppBuildUnsupported
+            || error.isHealthDataLocked || error.isHealthAuthorizationDenied
         {
             return nil
         }
@@ -54,11 +54,14 @@ public enum HandledFailure: Sendable, Equatable, CaseIterable {
 }
 
 extension Error {
-    /// 取り消した通信。アプリが取り消したときと、App スイッチャーで閉じたときや裏にいるあいだにシステムが取り消したとき
-    var isCancelledTransfer: Bool {
+    /// タスクの取り消しと、取り消した通信（アプリが取り消したときと、App スイッチャーで閉じたときや裏にいるあいだにシステムが取り消したとき）。
+    /// 生成したクライアントは、通信の途中のタスクの取り消しも ClientError に包むので、包まれた原因も見る
+    var isCancelled: Bool {
         switch self {
+        case is CancellationError:
+            return true
         case let error as ClientError:
-            return error.underlyingError.isCancelledTransfer
+            return error.underlyingError.isCancelled
         case let error as URLError:
             return error.code == .cancelled
         // swiftlint:disable:next no_default_in_switch - エラーは型が開いていて、見分けないものが来る
@@ -68,11 +71,21 @@ extension Error {
     }
 
     /// 端末のロック中はヘルスケアのデータが暗号化されていて、読み書きが `HKError.errorDatabaseInaccessible` で失敗する。
-    /// バックグラウンド配信でロック中に起こされると起き、アンカーを進めないので、次に起こされたときか開いたときに取り込む。
-    /// NuToriCore は HealthKit を import しないので、ドメインとコードで見分ける
+    /// バックグラウンド配信でロック中に起こされると起き、アンカーを進めないので、次に起こされたときか開いたときに取り込む
     var isHealthDataLocked: Bool {
+        healthKitErrorCode == 6
+    }
+
+    /// ヘルスケアの許可を利用者が断っている（`HKError.errorAuthorizationDenied`）。
+    /// まだ聞いていない（`HKError.errorAuthorizationNotDetermined`、5）は送り続ける。許可を聞く前に読み書きする経路の抜けを見つける手がかりになるため（#1131）
+    var isHealthAuthorizationDenied: Bool {
+        healthKitErrorCode == 4
+    }
+
+    /// NuToriCore は HealthKit を import しないので、ドメインで見分けてコードを返す
+    private var healthKitErrorCode: Int? {
         let error = self as NSError
-        return error.domain == "com.apple.healthkit" && error.code == 6
+        return error.domain == "com.apple.healthkit" ? error.code : nil
     }
 
     var isUnreachableOrTimedOut: Bool {

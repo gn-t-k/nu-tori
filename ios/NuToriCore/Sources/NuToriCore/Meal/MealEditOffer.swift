@@ -84,10 +84,11 @@ public struct MealEditOffer: Hashable, Sendable {
 
         /// 名前と量の下の注記。直せないときは、押せない理由を置く。
         /// 直せるときは、名前の欄を選んでいるあいだだけ、推定し直すものを量を直してあるかで替えて書く。
+        /// 名前を変えても推定し直さない料理（材料がすべて栄養成分表示）は、変えても何も起きないので書かない。
         /// 量を変えたときに材料が同じ割合で変わることは、すぐ下の材料の値が動くのに任せて書かない
         public func footerNote(editingName: Bool) -> String? {
             guard editsNameAndQuantity else { return "推定が終わると直せます。" }
-            guard editingName else { return nil }
+            guard editingName, contents.reestimatesOnRename else { return nil }
             return contents.dish.quantity?.source == .corrected
                 ? "名前を変えると、材料を推定し直します。量はそのままです。"
                 : "名前を変えると、量と材料を推定し直します。"

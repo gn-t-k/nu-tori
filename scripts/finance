@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // 月1回の定期のタスクが、前の月の利用額と App Store の数字を読む。GET だけを送り、呼ぶ口と月の区切り方をここ1か所に置く
-// 出力は金額を含むので、ファイルにもログにも残さず、呼んだセッションの中だけで使う（docs/agents/tooling.md の「お金の数字を読む」）
+// 出力は金額を含むので、ファイルにもログにも残さず、呼んだセッションの中だけで使う（docs/agents/read-finance.md）
 // 拡張子の無いファイルは Node が CommonJS として読むので、import と top-level await を使わない
 "use strict";
 

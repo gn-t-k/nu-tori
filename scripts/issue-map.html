@@ -1,4 +1,4 @@
-<!-- 見取り図のページ。Artifact に載せて開く。データはページの db にあり、ここには埋め込まない（docs/agents/tooling.md の「見取り図」） -->
+<!-- 見取り図のページ。Artifact に載せて開く。データはページの db にあり、ここには埋め込まない（docs/agents/issue-map.md） -->
 <title>nu-tori 見取り図</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
@@ -218,7 +218,6 @@ function pageHtml(data) {
   const ancestors = function* (i) { for (let x = i; x; x = byNumber.get(x.parent)) yield x; };
   const kind = i => { for (const x of ancestors(i)) { const label = KIND_LABELS.find(l => has(x, l)); if (label) return label; } return null; };
   const version = i => { for (const x of ancestors(i)) if (x.milestone) return x.milestone; return null; };
-  // wayfinder:* は読まない。いま開いた Issue に wayfinder:* は無く、wayfinder を働き方から外すのは #1177
   const state = i => i.state === 'closed' ? 'done'
     // 開いている PR は、誰かが進めているものとして出す
     : i.pr ? 'agent'

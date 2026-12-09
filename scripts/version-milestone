@@ -12,7 +12,7 @@ const { readMarketingVersion } = require("./check-app-version");
 
 const repository = process.env.GITHUB_REPOSITORY ?? "gn-t-k/nu-tori";
 const PROJECT = "ios/NuTori.xcodeproj/project.pbxproj";
-// 審査に出した版（閉じたマイルストーン）の番号のまま、出したあとに main に入った PR を、次の版の番号が決まるまで置く
+// 出す準備をした版（閉じたマイルストーン）の番号のまま、そのあとに main に入った PR を、次の版の番号が決まるまで置く
 const PENDING_TITLE = "iOS 次の版";
 const milestoneTitle = (version) => `iOS ${version}`;
 
@@ -47,7 +47,7 @@ const main = () => {
       return;
     }
     case "pending": {
-      console.log(`#${number} を ${PENDING_TITLE} に置く（${title} を審査に出したあとに入った）`);
+      console.log(`#${number} を ${PENDING_TITLE} に置く（${title} の出す準備をしたあとに入った）`);
       if (dryRun) return;
       setMilestone(number, ensureOpenMilestone(PENDING_TITLE).number);
       return;
@@ -60,7 +60,7 @@ const main = () => {
     }
     case "undecided":
       throw new ExpectedFailure(
-        `#${number} は ${title} を審査に出したあとに入り、main の版はもう先へ進んでいる。入った版を決められないので、手で付ける`,
+        `#${number} は ${title} の出す準備をしたあとに入り、main の版はもう先へ進んでいる。入った版を決められないので、手で付ける`,
       );
   }
 };
@@ -80,17 +80,17 @@ const reasonToSkip = (pull, paths) => {
 // ios/ の下の変更。文書（*.md）だけの変更では、出るアプリが変わらないので除く
 const changesApp = (paths) => paths.some((path) => path.startsWith("ios/") && !path.endsWith(".md"));
 
-// PR をどのマイルストーンに付けるか。版のマイルストーンは、審査に出したら閉じる（docs/agents/ios-release.md の「審査に出す」）ので、閉じた時刻を出した時刻として読む
-// - currentVersion: 入った版が main の今の版で、まだ審査に出していない。その版に付け、PENDING_TITLE に置いたものもその版へ移す
-// - pending: 入った版を審査に出したあとに入った。その版には入らないので、次の版の番号が決まるまで PENDING_TITLE に置く
-// - pastVersion: 入った版を審査に出す前か、main の版が先へ進む前に入った PR を、あとから回した。その版に付け、マイルストーンは開かず、PENDING_TITLE も動かさない
-// - undecided: 入った版を審査に出したあとに入り、main の版がもう先へ進んでいる。PENDING_TITLE を移す回は過ぎていて、どの版に入ったかを決められない
+// PR をどのマイルストーンに付けるか。版のマイルストーンは、weekly-release が出すビルドを選んで版を整えたら閉じる（docs/agents/issue-tracker.md の「版のマイルストーン」）ので、閉じた時刻を中身が決まった時刻として読む
+// - currentVersion: 入った版が main の今の版で、まだ出す準備をしていない。その版に付け、PENDING_TITLE に置いたものもその版へ移す
+// - pending: 入った版の出す準備をしたあとに入った。その版には入らないので、次の版の番号が決まるまで PENDING_TITLE に置く
+// - pastVersion: 入った版の出す準備をする前か、main の版が先へ進む前に入った PR を、あとから回した。その版に付け、マイルストーンは開かず、PENDING_TITLE も動かさない
+// - undecided: 入った版の出す準備をしたあとに入り、main の版がもう先へ進んでいる。PENDING_TITLE を移す回は過ぎていて、どの版に入ったかを決められない
 const plan = ({ version, mergedAt, mainVersion, milestones }) => {
   const milestone = milestones.find(({ title }) => title === milestoneTitle(version));
-  const submittedAt = milestone?.state === "closed" ? milestone.closed_at : null;
-  if (submittedAt && Date.parse(mergedAt) < Date.parse(submittedAt)) return { kind: "pastVersion" };
-  if (version !== mainVersion) return { kind: submittedAt ? "undecided" : "pastVersion" };
-  return { kind: submittedAt ? "pending" : "currentVersion" };
+  const preparedAt = milestone?.state === "closed" ? milestone.closed_at : null;
+  if (preparedAt && Date.parse(mergedAt) < Date.parse(preparedAt)) return { kind: "pastVersion" };
+  if (version !== mainVersion) return { kind: preparedAt ? "undecided" : "pastVersion" };
+  return { kind: preparedAt ? "pending" : "currentVersion" };
 };
 
 const listMilestones = () =>

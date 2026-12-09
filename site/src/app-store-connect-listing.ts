@@ -9,8 +9,8 @@ import { canonicalPathOf, type SitePage } from "./site-page";
 import { siteOrigin } from "./site-origin";
 import { sitePages } from "./site-pages";
 
-// App Store Connect に開発者が wizard で入れる掲載情報の正本（仕様 #853「掲載情報のモジュール」）。
-// アプリの ID と提供者のトークン（app-store-listing.ts）と違い、ページには出さない。テストと合成のコマンドと wizard が読む（site/AGENTS.md「掲載情報を直す」）
+// App Store Connect に入れる掲載情報の正本（仕様 #853「掲載情報のモジュール」。入れ方は docs/agents/marketing.md「掲載情報の置き場と変える手順」）。
+// アプリの ID と提供者のトークン（app-store-listing.ts）と違い、ページには出さない。テストと合成のコマンドと scripts/app-store-connect-listing が読む（site/AGENTS.md「掲載情報を直す」）
 // サブタイトル・プロモーション用テキスト・説明文の線は #816 の解決コメントが正本で、#862 で本番の文にした（スクリーンショットの見出しは app-store-screenshots.ts）
 
 // 公開のページの URL を、ページの一覧から作る。一覧から外したページを指していたら止まる
@@ -32,7 +32,7 @@ export const appStoreConnectListing: AppStoreConnectListing = (() => {
   return {
     // 名前は検索の順位に効く。最初の提出のあとは新しい版でしか直せない（#597 の3）
     name: "nu-tori：写真で食事記録とカロリー計算",
-    // 「ここまでは食べていい」が分かることを、検索の多い「体重管理」と一緒に言う。開発者が決めた（#1189）
+    // 「ここまで食べていい」が分かることを「体重管理」と一緒に言う。開発者が決めた（#1189）
     subtitle: { status: "final", text: "「ここまで食べていい」が分かる体重管理" },
     // 開発者が決めた文をそのまま使う（#1190）
     promotionalText: {
@@ -41,7 +41,7 @@ export const appStoreConnectListing: AppStoreConnectListing = (() => {
     },
     description: {
       status: "final",
-      // 段の並びは LP の節の並び（#816 の3）。■の見出しは LP の節の見出しと同じ文にする（#1189）。料金の段の3つの事実と医療の一文とリンクは残す（#597 の11、仕様 #853「文言の扱い」）
+      // 段の並びは LP の節の並び（#816 の3）。LP に同じ節がある■の見出しは、LP の h2 と同じ文にする（#1189）。料金の段の3つの事実と医療の一文とリンクは残す（#597 の11、仕様 #853「文言の扱い」）
       text: [
         "■ 体重は、ヘルスケアから",
         // Appleヘルスケアアプリと連係することを書く（2.5.1）
@@ -88,7 +88,7 @@ export const appStoreConnectListing: AppStoreConnectListing = (() => {
       "nu-tori is not a medical device and does not give medical advice.",
     ].join("\n"),
     urls,
-    // 氏名はリポジトリに書かず、wizard で開発者がこの後ろに足す（#597 の14）
+    // 氏名はリポジトリに書かず、最初の提出の wizard で開発者がこの後ろに足した（#597 の14）
     copyrightPrefix: "2026 ",
     // LP の構造化データの HealthApplication とそろえる。セカンダリは置かない
     primaryCategory: "ヘルスケア／フィットネス",
@@ -110,7 +110,7 @@ export type AppStoreConnectListing = {
   primaryCategory: string;
 };
 
-// 仮の文が残っている欄の名前。wizard は、これが空になるまで App Store Connect に入れる段を始めない
+// 仮の文が残っている欄の名前。これが空になるまで、scripts/app-store-connect-listing は App Store Connect に写さない
 export const draftListingFields = (listing: AppStoreConnectListing): string[] => {
   const copies: readonly { field: string; copy: ListingCopy }[] = [
     { field: "subtitle", copy: listing.subtitle },

@@ -1,4 +1,4 @@
-# PR では回さず、main への push と手で始めたときだけ回す。PR は Mac の結果で merge する（docs/agents/tooling.md）
+# PR では回さず、main への push と手で始めたときだけ回す。PR は Mac の結果で merge する（docs/agents/ci.md）
 name: ios-ui-test
 
 on:
