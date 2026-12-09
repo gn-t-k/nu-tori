@@ -51,6 +51,33 @@ struct GoalSetupFlowTests {
                 #expect(preview["preUseEnergyIntakes"] as? [Any] != nil)
             }
 
+            /// テストのヘルスケアは、許可を求めても求め終えた状態にならない。許可を聞く前に読むと、ヘルスケアが許可の未決定の失敗を返す
+            @Test("許可を求め終えた状態にならないので、使い始める前の摂取エネルギーを読まずに下見を出すこと")
+            func skipsIntakeReadWithoutRequest() async throws {
+                await harness.flow.chooseDirection(.lose)
+
+                #expect(harness.health.dietaryEnergyReadRequests.isEmpty)
+                let preview = try #require(try harness.sentBodies("preview").first)
+                #expect((preview["preUseEnergyIntakes"] as? [Any])?.isEmpty == true)
+            }
+
+            @Test("許可を求め終えた状態になるヘルスケアなら、使い始める前の摂取エネルギーを読むこと")
+            func readsIntakeAfterRequest() async {
+                let harness = GoalSetupFlowHarness(
+                    answers: [
+                        "preview": [
+                            .json(JSON.preview(canBackCalculate: true, canOfferLoseProposals: true))
+                        ]
+                    ],
+                    health: .ok(
+                        goalSetup: .init(requestStatus: .notYetRequested, completesRequest: true)))
+
+                await harness.flow.chooseDirection(.lose)
+
+                #expect(harness.health.goalSetupAuthorizationRequests == 1)
+                #expect(harness.health.dietaryEnergyReadRequests.count == 1)
+            }
+
             @Test("期限の「次へ」で、期限を載せた目標案を受け取って目標案のページを出すこと")
             func showsProposals() async throws {
                 await harness.flow.chooseDirection(.lose)

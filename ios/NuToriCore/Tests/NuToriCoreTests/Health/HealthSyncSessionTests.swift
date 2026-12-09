@@ -65,11 +65,66 @@ struct HealthSyncSessionTests {
     }
 }
 
+@Suite("体重の入力を開く直前の、ヘルスケアの読み取り")
+@MainActor
+struct HealthSyncSessionFirstWeightEntryTests {
+    @Suite("許可を求め終えているとき")
+    @MainActor
+    struct AlreadyRequested {
+        @Test("許可を求めずに、最新の値を読むこと")
+        func reads() async throws {
+            let healthStore = HealthStoreMock.ok(requestStatus: .alreadyRequested)
+            let session = try makeSession(healthStore: healthStore, starts: Tally())
+
+            await session.prepareForFirstWeightEntry()
+
+            #expect(healthStore.authorizationRequests == 0)
+            #expect(healthStore.readRequests.count == 1)
+        }
+    }
+
+    @Suite("まだ求めておらず、求めると求め終えた状態になるとき")
+    @MainActor
+    struct CompletesRequest {
+        @Test("許可を求めてから、最新の値を読むこと")
+        func readsAfterRequest() async throws {
+            let healthStore = HealthStoreMock.ok(
+                requestStatus: .notYetRequested, completesAuthorizationRequest: true)
+            let session = try makeSession(healthStore: healthStore, starts: Tally())
+
+            await session.prepareForFirstWeightEntry()
+
+            #expect(healthStore.authorizationRequests == 1)
+            #expect(healthStore.readRequests.count == 1)
+        }
+    }
+
+    /// 許可を聞く前に読むと、ヘルスケアが許可の未決定の失敗を返す
+    @Suite("まだ求めておらず、求めても求め終えた状態にならないとき")
+    @MainActor
+    struct RequestNotCompleted {
+        @Test("許可を求めるが、値を読まないこと")
+        func doesNotRead() async throws {
+            let healthStore = HealthStoreMock.ok(requestStatus: .notYetRequested)
+            let session = try makeSession(healthStore: healthStore, starts: Tally())
+
+            await session.prepareForFirstWeightEntry()
+
+            #expect(healthStore.authorizationRequests == 1)
+            #expect(healthStore.readRequests.isEmpty)
+        }
+    }
+}
+
 @MainActor
 private func makeSession(
     requestStatus: HealthAuthorizationRequestStatus, starts: Tally
 ) throws -> HealthSyncSession {
-    let healthStore = HealthStoreMock.ok(requestStatus: requestStatus)
+    try makeSession(healthStore: .ok(requestStatus: requestStatus), starts: starts)
+}
+
+@MainActor
+private func makeSession(healthStore: HealthStoreMock, starts: Tally) throws -> HealthSyncSession {
     let session = HealthSyncSession(
         engine: .fixture(healthStore: healthStore, store: try .ok()),
         store: healthStore,

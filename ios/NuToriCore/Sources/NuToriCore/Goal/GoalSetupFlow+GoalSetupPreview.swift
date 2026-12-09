@@ -34,9 +34,13 @@ extension GoalSetupFlow {
                 return
             }
             if preUseEnergyIntakes == nil, case .first(let firstUseDay, _) = start {
-                // 読めなければ、使い始める前の分を使わずに逆算を問う
+                // 読めなければ、使い始める前の分を使わずに逆算を問う。
+                // 求めるのに失敗して許可をまだ聞いていなければ読まない（読むとヘルスケアが許可の未決定の失敗を返す）
                 let intakes =
-                    (try? await health.intakeEnergyBeforeFirstUse(firstUseDay: firstUseDay)) ?? [:]
+                    (try? await health.hasUnrequestedAuthorization()) == false
+                    ? (try? await health.intakeEnergyBeforeFirstUse(firstUseDay: firstUseDay))
+                        ?? [:]
+                    : [:]
                 preUseEnergyIntakes = intakes
             }
         }
