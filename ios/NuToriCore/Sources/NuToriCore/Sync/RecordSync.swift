@@ -34,19 +34,7 @@ public actor RecordSync {
     }
 
     public func sync() async throws -> SyncResult? {
-        if let inFlight {
-            return try await inFlight.value
-        }
-        let task = Task {
-            defer { self.inFlight = nil }
-            return try await self.runSync()
-        }
-        inFlight = task
-        return try await withTaskCancellationHandler {
-            try await task.value
-        } onCancel: {
-            task.cancel()
-        }
+        try await syncRun.join { try await self.runSync() }
     }
 
     public func refreshMissedWeightRecordWatch(after event: MissedWeightRecordWatch.Event) async {
@@ -209,8 +197,8 @@ public actor RecordSync {
     private let importHealthChanges: @Sendable () async -> Void
     private let takeStoreRecoveries: @Sendable () -> [HandledFailure]
     private var initialPullStartedAt: Date?
+    private let syncRun = SharedRun<SyncResult?>()
     private var isSendingIssuedGoalSetupNotice = false
-    private var inFlight: Task<SyncResult?, any Error>?
     private let noticeTimer = Mutex(NoticeTimer.stopped)
     private lazy var replyWatches = ReplyWatches(
         watch: watchReply,
@@ -309,10 +297,7 @@ public actor RecordSync {
     }
 
     private func syncAfterInFlight() async throws -> SyncResult? {
-        if let inFlight {
-            _ = try? await inFlight.value
-        }
-        return try await sync()
+        try await syncRun.startAfterCurrent { try await self.runSync() }
     }
 
     private func runSync() async throws -> SyncResult? {

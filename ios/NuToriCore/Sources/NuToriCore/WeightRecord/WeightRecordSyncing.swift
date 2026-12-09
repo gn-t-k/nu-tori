@@ -73,7 +73,7 @@ public struct WeightRecordSyncing: CacheApplying, RecordKindWrites {
         _ records: [WeightRecord],
         sourceDeletedRecordIds: [UUID],
         now: () -> Date,
-        healthSyncState: HealthSyncState
+        anchor: HealthAnchor
     ) throws -> SyncBoxResult {
         let writes: [WeightRecordWrite] =
             records.map { .createWeightRecord($0) }
@@ -83,7 +83,7 @@ public struct WeightRecordSyncing: CacheApplying, RecordKindWrites {
                 try PendingWeightRecordWrite(enqueuedAt: now(), write: $0).entry()
             },
             changes: records.map { .weightRecord(SyncedWeightRecord($0)) },
-            healthSyncState: healthSyncState
+            healthSyncStateUpdate: .anchor(anchor)
         )
     }
 

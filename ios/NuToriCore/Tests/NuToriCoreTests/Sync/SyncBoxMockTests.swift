@@ -41,21 +41,19 @@ struct SyncBoxMockTests {
     @Suite("ヘルスケアの同期の進み具合を当てるとき")
     struct WritingHealthSyncState {
         let box: Box
-        let state: HealthSyncState
+        let anchor: HealthAnchor
 
         init() {
             box = Box(kinds: RecordKindRegistry([RecordKindMock.ok()]), cache: RecordCacheMock())
-            state = HealthSyncState(
-                anchor: HealthAnchor(data: Data("anchor".utf8)), hasWrittenCachedManualRecords: true
-            )
+            anchor = HealthAnchor(data: Data("anchor".utf8))
         }
 
         @Test("送り待ちと同じ保存で書くこと")
         func savesWithPending() async throws {
-            try await box.apply(SyncBoxResult(healthSyncState: state))
+            try await box.apply(SyncBoxResult(healthSyncStateUpdate: .anchor(anchor)))
 
             #expect(box.saves == [.pending(added: 0, removed: 0)])
-            #expect(box.healthState == state)
+            #expect(box.healthState.anchor == anchor)
         }
     }
 
