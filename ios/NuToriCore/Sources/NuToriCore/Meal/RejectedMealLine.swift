@@ -1,6 +1,6 @@
 public import Foundation
 
-/// 置き方は `docs/agents/sync.md` の「受け付けなかった書き込みに添える今の値」
+// 置き方は `docs/agents/sync.md` の「受け付けなかった書き込みに添える今の値」
 public struct RejectedMealLine: Hashable, Sendable {
     public let meal: Meal
     public let subject: Subject

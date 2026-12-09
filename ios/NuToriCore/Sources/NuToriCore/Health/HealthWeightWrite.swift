@@ -1,6 +1,6 @@
 public import Foundation
 
-/// ヘルスケアに書く、手で記録した体重1件。同じ同期 ID で書くと、版が大きいほうで置き換わる
+// ヘルスケアに書く、手で記録した体重1件。同じ同期 ID で書くと、版が大きいほうで置き換わる
 public struct HealthWeightWrite: Sendable, Equatable {
     public let syncId: UUID
     public let syncVersion: Int

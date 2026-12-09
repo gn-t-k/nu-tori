@@ -207,7 +207,7 @@ public struct Timeline: Sendable {
             self.dailyGuide = dailyGuide
         }
 
-        /// 描かない日も `days` からは外さない（#870）
+        // 描かない日も `days` からは外さない（#870）
         public var showsHeading: Bool {
             isToday || !items.isEmpty
         }
@@ -219,7 +219,7 @@ public struct Timeline: Sendable {
                 })
         }
 
-        /// 日の最初の項目は話し手で決めず日の始まりとして返し（#844）、会話の区切りを持たず隣り合う2つだけで決める（#449 の解決コメント）
+        // 日の最初の項目は話し手で決めず日の始まりとして返し（#844）、会話の区切りを持たず隣り合う2つだけで決める（#449 の解決コメント）
         public func spacing(before item: Item) -> ItemSpacing {
             guard let index = items.firstIndex(of: item), index > 0 else { return .dayStart }
             return items[index - 1].speaker == item.speaker ? .close : .apart

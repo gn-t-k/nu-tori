@@ -1,6 +1,6 @@
 public import Foundation
 
-/// ヘルスケアに書く、料理1つ分の食品の組。同じ同期 ID で書くと、版が大きいほうで置き換わる
+// ヘルスケアに書く、料理1つ分の食品の組。同じ同期 ID で書くと、版が大きいほうで置き換わる
 public struct HealthNutritionWrite: Sendable, Equatable {
     public let syncId: UUID
     public let syncVersion: Int

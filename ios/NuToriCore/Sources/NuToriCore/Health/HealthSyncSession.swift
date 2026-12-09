@@ -54,7 +54,7 @@ public final class HealthSyncSession {
         await importAndExportCached()
     }
 
-    /// 起動したときにも呼ぶ。ヘルスケアが閉じたアプリを起こすときは画面が作られないので、画面を開くのを待たずに見張りを登録する。
+    // 起動したときにも呼ぶ。ヘルスケアが閉じたアプリを起こすときは画面が作られないので、画面を開くのを待たずに見張りを登録する。
     public func startDeliveryIfNeeded() async {
         guard case .bound(let onWake) = delivery, await isAlreadyRequested() else { return }
         delivery = .started

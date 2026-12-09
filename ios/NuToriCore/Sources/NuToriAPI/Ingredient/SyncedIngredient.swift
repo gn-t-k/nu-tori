@@ -38,7 +38,7 @@ public struct SyncedIngredient: Sendable, Equatable {
 
     public enum NutrientSource: Sendable, Equatable {
         case nutritionLabel(basisGrams: Double)
-        /// 成分表の食品番号（5 桁の文字列）
+        // 成分表の食品番号（5 桁の文字列）
         case foodComposition(foodNumber: String)
         case estimated
     }

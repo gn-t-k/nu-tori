@@ -1,4 +1,4 @@
-/// その日の kcal を P×4 : F×9 : C×4 の比で分ける（kcal の数え方は ADR-0016）
+// その日の kcal を P×4 : F×9 : C×4 の比で分ける（kcal の数え方は ADR-0016）
 public struct PFCShares: Hashable, Sendable {
     public let protein: Double
     public let fat: Double

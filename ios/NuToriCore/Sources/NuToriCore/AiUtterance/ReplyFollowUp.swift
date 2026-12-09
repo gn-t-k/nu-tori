@@ -1,6 +1,6 @@
 public import Foundation
 
-/// 送ってから1分まで数秒おきに取りに行き（#26）、見守る要求がつながっている文章のためには取りに行かない（#29）
+// 送ってから1分まで数秒おきに取りに行き（#26）、見守る要求がつながっている文章のためには取りに行かない（#29）
 public struct ReplyFollowUp: Sendable {
     public init(
         sentAt: ContinuousClock.Instant,

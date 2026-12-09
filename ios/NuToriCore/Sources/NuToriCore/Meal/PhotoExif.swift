@@ -2,7 +2,7 @@ public enum PhotoExif: Hashable, Sendable {
     case none
     case takenAt(WallClock, utcOffsetSeconds: Int?)
 
-    /// EXIF の撮影時刻は、タイムゾーンを持たない時計の読み
+    // EXIF の撮影時刻は、タイムゾーンを持たない時計の読み
     public struct WallClock: Hashable, Sendable {
         public let year: Int
         public let month: Int
@@ -23,7 +23,7 @@ public enum PhotoExif: Hashable, Sendable {
 }
 
 extension PhotoExif {
-    /// EXIF の `DateTimeOriginal`（`2026:09:24 19:40:12`）と `OffsetTimeOriginal`（`+09:00`）の文字列から読む。
+    // EXIF の `DateTimeOriginal`（`2026:09:24 19:40:12`）と `OffsetTimeOriginal`（`+09:00`）の文字列から読む。
     public init(dateTimeOriginal: String?, offsetTimeOriginal: String?) {
         guard let dateTimeOriginal, let wallClock = Self.wallClock(from: dateTimeOriginal) else {
             self = .none

@@ -7,7 +7,7 @@ public protocol HealthStore: Sendable {
 
     func isWeightWriteAuthorized() async throws -> Bool
 
-    /// 読み取りの期間の境界。iOS 27 だけが持ち、それより前の版では nil
+    // 読み取りの期間の境界。iOS 27 だけが持ち、それより前の版では nil
     func earliestAuthorizedSampleDate() async throws -> Date?
 
     func readWeightChanges(after anchor: HealthAnchor?, notBefore: Date?) async throws
@@ -29,13 +29,13 @@ public protocol HealthStore: Sendable {
 
     func requestGoalSetupAuthorization() async throws
 
-    /// 読み取りの期間の境界。iOS 27 だけが持ち、それより前の版では nil
+    // 読み取りの期間の境界。iOS 27 だけが持ち、それより前の版では nil
     func earliestAuthorizedSampleDate(for quantity: HealthDailyQuantity) async throws -> Date?
 
     func readDailyDietaryEnergyBySource(days: ClosedRange<CalendarDay>, in timeZone: TimeZone)
         async throws -> [HealthDailySourceEnergy]
 
-    /// 出どころの重なりはヘルスケアがならす
+    // 出どころの重なりはヘルスケアがならす
     func readDailyStepCounts(days: ClosedRange<CalendarDay>, in timeZone: TimeZone)
         async throws -> [CalendarDay: Int]
 

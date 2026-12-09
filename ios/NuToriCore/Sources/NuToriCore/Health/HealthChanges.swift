@@ -45,7 +45,7 @@ public struct HealthChanges: Sendable, Equatable {
 
     public struct BodyFatSample: Sendable, Equatable {
         public let sampleId: UUID
-        /// ヘルスケアの割合（0.25）
+        // ヘルスケアの割合（0.25）
         public let fraction: Double
         public let instant: Date
         public let sourceBundleId: String

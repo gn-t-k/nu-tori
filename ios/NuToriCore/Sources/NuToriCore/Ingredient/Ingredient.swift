@@ -49,11 +49,11 @@ extension Sequence<Ingredient> {
 
 public enum NutrientSource: Hashable, Sendable {
     case nutritionLabel(basisGrams: Double)
-    /// 成分表の食品番号（5 桁の文字列）
+    // 成分表の食品番号（5 桁の文字列）
     case foodComposition(foodNumber: String)
     case estimated
 
-    /// 成分表と推定の値は可食部 100 g あたり
+    // 成分表と推定の値は可食部 100 g あたり
     public var basisGrams: Double {
         switch self {
         case .nutritionLabel(let basisGrams): basisGrams

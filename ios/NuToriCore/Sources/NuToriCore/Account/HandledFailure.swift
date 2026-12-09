@@ -16,7 +16,7 @@ public enum HandledFailure: Sendable, Equatable, CaseIterable {
     case goalSetupRequest
     case appStoreSync
 
-    /// Sentry の課題の題と fingerprint に使い、過去の報告と突き合わせるので変えない
+    // Sentry の課題の題と fingerprint に使い、過去の報告と突き合わせるので変えない
     public var reportName: String {
         switch self {
         case .sync: "sync"
@@ -45,8 +45,8 @@ public enum HandledFailure: Sendable, Equatable, CaseIterable {
 }
 
 extension Error {
-    /// タスクの取り消しと、取り消した通信（アプリが取り消したときと、App スイッチャーで閉じたときや裏にいるあいだにシステムが取り消したとき）。
-    /// 生成したクライアントは、通信の途中のタスクの取り消しも ClientError に包むので、包まれた原因も見る
+    // タスクの取り消しと、取り消した通信（アプリが取り消したときと、App スイッチャーで閉じたときや裏にいるあいだにシステムが取り消したとき）。
+    // 生成したクライアントは、通信の途中のタスクの取り消しも ClientError に包むので、包まれた原因も見る
     var isCancelled: Bool {
         switch self {
         case is CancellationError:
@@ -61,14 +61,14 @@ extension Error {
         }
     }
 
-    /// 端末のロック中はヘルスケアのデータが暗号化されていて、読み書きが `HKError.errorDatabaseInaccessible` で失敗する。
-    /// バックグラウンド配信でロック中に起こされると起き、アンカーを進めないので、次に起こされたときか開いたときに取り込む
+    // 端末のロック中はヘルスケアのデータが暗号化されていて、読み書きが `HKError.errorDatabaseInaccessible` で失敗する。
+    // バックグラウンド配信でロック中に起こされると起き、アンカーを進めないので、次に起こされたときか開いたときに取り込む
     var isHealthDataLocked: Bool {
         healthKitErrorCode == 6
     }
 
-    /// ヘルスケアの許可を利用者が断っている（`HKError.errorAuthorizationDenied`）。
-    /// まだ聞いていない（`HKError.errorAuthorizationNotDetermined`、5）は送り続ける。許可を聞く前に読み書きする経路の抜けを見つける手がかりになるため（#1131）
+    // ヘルスケアの許可を利用者が断っている（`HKError.errorAuthorizationDenied`）。
+    // まだ聞いていない（`HKError.errorAuthorizationNotDetermined`、5）は送り続ける。許可を聞く前に読み書きする経路の抜けを見つける手がかりになるため（#1131）
     var isHealthAuthorizationDenied: Bool {
         healthKitErrorCode == 4
     }

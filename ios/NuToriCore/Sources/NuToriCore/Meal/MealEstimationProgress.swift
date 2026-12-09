@@ -1,6 +1,6 @@
 public import Foundation
 
-/// 待っていた食事の結果が出た瞬間に触覚で知らせる（#325）
+// 待っていた食事の結果が出た瞬間に触覚で知らせる（#325）
 public struct MealEstimationProgress: Equatable, Sendable {
     public init(meals: [MealCard]) {
         waiting = ids(of: meals, where: \.isAwaitingEstimateNow)

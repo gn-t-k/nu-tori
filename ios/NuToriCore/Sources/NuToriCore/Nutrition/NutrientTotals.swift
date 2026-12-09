@@ -1,4 +1,4 @@
-/// kcal は材料の kcal の和で P・F・C から出し直さない（ADR-0016。両側の決めごとは `docs/agents/shared-rules.md` の「栄養の合計」）
+// kcal は材料の kcal の和で P・F・C から出し直さない（ADR-0016。両側の決めごとは `docs/agents/shared-rules.md` の「栄養の合計」）
 public struct NutrientTotals: Hashable, Sendable {
     public init(ingredients: [Ingredient]) {
         entries = Dictionary(

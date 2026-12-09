@@ -1,6 +1,6 @@
 import Foundation
 
-/// サーバーの `computeDailyRepresentativeWeights` と同じ決めごとで、入力と期待値は `shared/daily-representative-weight.test-cases.json`
+// サーバーの `computeDailyRepresentativeWeights` と同じ決めごとで、入力と期待値は `shared/daily-representative-weight.test-cases.json`
 public struct RepresentativeWeight: Hashable, Sendable {
     public let record: WeightRecord
     public let otherRecordCount: Int

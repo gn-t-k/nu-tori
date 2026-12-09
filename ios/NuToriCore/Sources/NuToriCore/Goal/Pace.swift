@@ -1,4 +1,4 @@
-/// 手順と入力と期待値はサーバーの `computePace` と同じ（`docs/agents/shared-rules.md` の「ペース」）
+// 手順と入力と期待値はサーバーの `computePace` と同じ（`docs/agents/shared-rules.md` の「ペース」）
 public enum Pace: Hashable, Sendable {
     case onTrack(actualTenthsOfKilogramPerWeek: Int, requiredTenthsOfKilogramPerWeek: Int)
     case behind(

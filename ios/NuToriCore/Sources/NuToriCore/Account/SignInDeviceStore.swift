@@ -1,5 +1,5 @@
 public protocol SignInDeviceStore: Sendable {
-    /// 入れ直したあとの最初の起動かを見分けるための印。キーチェーンはアプリを消しても残る
+    // 入れ直したあとの最初の起動かを見分けるための印。キーチェーンはアプリを消しても残る
     func hasOpenedBefore() async throws -> Bool
     func markOpened() async throws
 

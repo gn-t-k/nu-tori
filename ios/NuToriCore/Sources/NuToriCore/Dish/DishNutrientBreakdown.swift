@@ -61,7 +61,7 @@ public struct DishNutrientBreakdown: Hashable, Sendable {
         }
     }
 
-    /// #188 の「栄養の項目」の表の「内訳の画面」が「出す」15項目。まとまりと並びは `07-components/meal` の「栄養の内訳」
+    // #188 の「栄養の項目」の表の「内訳の画面」が「出す」15項目。まとまりと並びは `07-components/meal` の「栄養の内訳」
     private static let layout: [(String, [Nutrient])] = [
         (
             "主な栄養",

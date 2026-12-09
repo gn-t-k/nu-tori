@@ -46,7 +46,7 @@ public struct PaywallContent: Equatable, Sendable {
 
     private static let featuresHeadline = "撮るだけで、1日の目安が体に合っていく"
 
-    /// 次の月に同じ日が無ければ、その月の終わりの日にする（App Store の更新日と同じ）
+    // 次の月に同じ日が無ければ、その月の終わりの日にする（App Store の更新日と同じ）
     private static func adding(months: Int, to day: CalendarDay) -> CalendarDay {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = TimeZone(secondsFromGMT: 0)!

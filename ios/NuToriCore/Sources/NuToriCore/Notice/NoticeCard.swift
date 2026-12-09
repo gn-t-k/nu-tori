@@ -16,7 +16,7 @@ public struct NoticeCard: Hashable, Sendable {
             form: targetDay == today ? .awaitingAnswer : .unansweredPastDay(targetDay: targetDay))
     }
 
-    /// 知らせには時刻を付けないので（DESIGN.md の own-record-time）、いつもの時刻は文の中に書く
+    // 知らせには時刻を付けないので（DESIGN.md の own-record-time）、いつもの時刻は文の中に書く
     public var body: String {
         "いつもは \(WeightAmountText.clock(clockTime)) までに記録しています。"
     }

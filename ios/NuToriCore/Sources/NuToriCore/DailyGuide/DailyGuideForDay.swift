@@ -1,4 +1,4 @@
-/// サーバーと同じ手順（`docs/agents/shared-rules.md` の「その日の1日の目安」）
+// サーバーと同じ手順（`docs/agents/shared-rules.md` の「その日の1日の目安」）
 public struct DailyGuideForDay: Hashable, Sendable {
     public let goal: Goal
     public let dailyGuide: DailyGuide?

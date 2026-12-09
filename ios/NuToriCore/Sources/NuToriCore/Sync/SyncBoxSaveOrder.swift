@@ -1,7 +1,7 @@
 public import Foundation
 import NuToriAPI
 
-/// 送り待ちの箱が結果を当てる保存の順（ADR-0022）
+// 送り待ちの箱が結果を当てる保存の順（ADR-0022）
 public enum SyncBoxSaveOrder {
     static let batchSize = 100
 

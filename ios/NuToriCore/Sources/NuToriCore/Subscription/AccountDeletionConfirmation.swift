@@ -1,4 +1,4 @@
-/// 無料体験中だけ、作り直しても無料体験の残りが戻らないことを足す（#974）
+// 無料体験中だけ、作り直しても無料体験の残りが戻らないことを足す（#974）
 public enum AccountDeletionConfirmation {
     public static func message(standing: SubscriptionStanding?) -> String {
         let base = "記録はすぐに消え、元に戻せません。ヘルスケアに書き込んだ体重と栄養は残ります。"

@@ -1,6 +1,6 @@
 public import Foundation
 
-/// 全部の日を LazyVStack で並べると、描いていない日の高さが見積もりになり一番下が真っ白のまま残るので、新しいほうの日だけを並べる
+// 全部の日を LazyVStack で並べると、描いていない日の高さが見積もりになり一番下が真っ白のまま残るので、新しいほうの日だけを並べる
 public struct TimelineViewport: Equatable, Sendable {
     public init() {}
 
@@ -19,7 +19,7 @@ public struct TimelineViewport: Equatable, Sendable {
         followsEnd
     }
 
-    /// 日の位置は遅れて届き、開いた直後に下端へ動いたあとの位置が届かないことがあるので（#442）、一番下にいるかは下端の位置から決める
+    // 日の位置は遅れて届き、開いた直後に下端へ動いたあとの位置が届かないことがあるので（#442）、一番下にいるかは下端の位置から決める
     public func shownDay(newestDay: CalendarDay?) -> CalendarDay? {
         endPosition == .shown ? newestDay : dayInView ?? newestDay
     }
@@ -73,7 +73,7 @@ public struct TimelineViewport: Equatable, Sendable {
         startPosition = position
     }
 
-    /// 画面の下端に合わせる位置は、高さが動きながら変わると保たれず、下端が入力欄の下に隠れたまま残る（#1143）
+    // 画面の下端に合わせる位置は、高さが動きながら変わると保たれず、下端が入力欄の下に隠れたまま残る（#1143）
     public func visibleHeightChanged() -> [Instruction] {
         followsEnd && !landingOnChosenPlace ? [.scroll(to: .end, animated: false)] : []
     }
@@ -201,7 +201,7 @@ public struct TimelineViewport: Equatable, Sendable {
         }
     }
 
-    /// 遡っているときに追うと、そのあと中身が伸びたときに、読んでいる所がずれる（#510）
+    // 遡っているときに追うと、そのあと中身が伸びたときに、読んでいる所がずれる（#510）
     private mutating func followAgainIfAtEnd() {
         if endPosition.isAtEnd {
             followsEnd = true
@@ -236,7 +236,7 @@ extension TimelineViewport {
     }
 
     public enum ScrollTarget: Equatable, Sendable {
-        /// いちばん新しい日の下端（余白の手前）に着くと、そのあと中身が伸びても追えない（#467）
+        // いちばん新しい日の下端（余白の手前）に着くと、そのあと中身が伸びても追えない（#467）
         case end
         case day(CalendarDay)
         case item(Timeline.Item.ID)

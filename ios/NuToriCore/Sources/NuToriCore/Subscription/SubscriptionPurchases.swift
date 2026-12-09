@@ -48,7 +48,7 @@ public actor SubscriptionPurchases {
         }
     }
 
-    /// 突き合わせられなくても、端末にある今使える取引を知らせる。StoreKit は今使える取引を自動で最新に保ち、新しい端末でも最初の起動から読める。TestFlight では、パスワードを入れたあとに `AppStore.sync()` が投げることがある（#829）
+    // 突き合わせられなくても、端末にある今使える取引を知らせる。StoreKit は今使える取引を自動で最新に保ち、新しい端末でも最初の起動から読める。TestFlight では、パスワードを入れたあとに `AppStore.sync()` が投げることがある（#829）
     public func restore() async -> RestoreOutcome {
         var syncFailure: (any Error)?
         switch await store.syncWithAppStore() {
@@ -130,7 +130,7 @@ public actor SubscriptionPurchases {
     private let errorReporting: any ErrorReportingSession
     private let newRequestId: @Sendable () -> UUID
 
-    /// 知らせている途中の取引。`Transaction.updates` と終えていない取引に同じ取引が流れても、1度だけ送る
+    // 知らせている途中の取引。`Transaction.updates` と終えていない取引に同じ取引が流れても、1度だけ送る
     private var inFlight: [UInt64: Task<ReportOutcome, Never>] = [:]
     private var settled: [UInt64: ReportOutcome] = [:]
     private var requestIds: [UInt64: UUID] = [:]
