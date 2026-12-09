@@ -642,21 +642,29 @@ describe("スクリーンショットの足し外しを決める", () => {
 
 describe("スクリーンショットを写す門", () => {
   describe("次の版が Draft Submission に入っているとき", () => {
-    it("写さずに止まること", () => {
-      const targets = selectTargets({
+    let targets;
+    before(() => {
+      targets = selectTargets({
         versions: [{ id: "v2", state: "READY_FOR_REVIEW", createdDate: "2026-12-09T11:49:20-08:00" }],
         appInfos: [{ id: "i2", state: "READY_FOR_REVIEW" }],
       });
+    });
+
+    it("写さずに止まること", () => {
       assert.throws(() => assertScreenshotsEditable(targets), ExpectedFailure);
     });
   });
 
   describe("次の版が提出の準備中のとき", () => {
-    it("止まらないこと", () => {
-      const targets = selectTargets({
+    let targets;
+    before(() => {
+      targets = selectTargets({
         versions: [{ id: "v2", state: "PREPARE_FOR_SUBMISSION", createdDate: "2026-12-09T11:49:20-08:00" }],
         appInfos: [{ id: "i2", state: "PREPARE_FOR_SUBMISSION" }],
       });
+    });
+
+    it("止まらないこと", () => {
       assert.doesNotThrow(() => assertScreenshotsEditable(targets));
     });
   });
