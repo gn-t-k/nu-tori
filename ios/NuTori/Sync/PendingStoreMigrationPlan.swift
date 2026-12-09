@@ -37,7 +37,7 @@ nonisolated enum PendingStoreMigrationPlan: SchemaMigrationPlan {
                     FetchDescriptor<PendingStoreSchemaV2.PendingWriteRow>())
                 for row in rows {
                     row.kind =
-                        PendingWriteContent.kindName(ofVersion1Content: row.content)?.rawValue
+                        PendingStoreVersion1Content.kindName(of: row.content)?.rawValue
                         ?? unreadableKind
                 }
                 try context.save()
