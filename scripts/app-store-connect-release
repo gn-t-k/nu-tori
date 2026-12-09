@@ -303,6 +303,8 @@ const patchVersion = (version, attributes) => ({
 // refused は、403 で断られた手順の key。断られた手順と、それを needs に持つ手順は manual になる
 const planReleaseSteps = (state, input, refused) => {
   const kinds = new Map();
+  // Draft Submission に入れた版（READY_FOR_REVIEW）はスクリーンショットを変えられない（docs/research/app-store-connect-listing-write.md の問い2）
+  // ので、入れるのは掲載情報を写したあとの2回目の prepare で、--add-for-review を付けたときだけにする
   return PREPARE_STEPS.filter((step) => input.addForReview || step.key !== "review").map((step) => {
     const planned = planReleaseStep(step, state, input, refused, step.needs.map((need) => kinds.get(need)));
     kinds.set(step.key, planned.kind);
@@ -319,6 +321,9 @@ const planReleaseStep = (step, state, input, refused, needKinds) => {
   return { kind: "send", write };
 };
 
+// 同じ書き込みの2回目を見分ける目印。版の番号と releaseType は同じ口に送り、提出は1つの手順で口を変えて2回送る（作ってから中身を足す）ので、手順と口の組にする
+const toSentKey = ({ key, write }) => `${key} ${write.method} ${write.path}`;
+
 // 送る手順が無くなるまで、読み直しては1つ送る。終わったら、読み返した状態と手でやることを返す
 const prepareRelease = async (input, key) => {
   const refused = new Set();
@@ -331,9 +336,8 @@ const prepareRelease = async (input, key) => {
       return summarizeRelease(state, input, steps.flatMap((step) => (step.kind === "manual" ? [step.manual] : [])));
     }
     const label = `${next.write.method} ${next.write.path}`;
-    // 2xx が返っても読み返して変わらなければ、同じ書き込みを繰り返してしまうので止める。版の番号と releaseType は同じ口に送るので、手順で見分ける
-    // 1つの手順が口を変えて2回送ることがある（提出を作ってから中身を足す）ので、手順と口の組で見分ける
-    const sentKey = `${next.key} ${label}`;
+    // 2xx が返っても読み返して変わらなければ、同じ書き込みを繰り返してしまうので止める
+    const sentKey = toSentKey(next);
     if (sent.has(sentKey)) throw new ExpectedFailure(`送ったのに読み返すと変わっていない: ${next.key}（${label}）`);
     sent.add(sentKey);
     if ((await sendReleaseWrite(next.write, key)) === "refused") {
@@ -363,8 +367,6 @@ const parseWhatsNew = (text) => {
   return trimmed;
 };
 
-// Draft Submission に入れた版（READY_FOR_REVIEW）はスクリーンショットを変えられない（docs/research/app-store-connect-listing-write.md の問い2）
-// ので、入れるのは掲載情報を写したあとの2回目の prepare で、--add-for-review を付けたときだけにする
 const readPrepareOptions = (args) => {
   const addForReview = args.at(-1) === "--add-for-review";
   const pairs = addForReview ? args.slice(0, -1) : args;
@@ -585,7 +587,7 @@ const git = (repoRoot, ...args) => execFileSync("git", args, { cwd: repoRoot, en
 const APP_ID = "6816842705";
 const LOCALE = "ja";
 
-module.exports = { isShippedFile, decideRelease, planReleaseSteps, assertReleaseWrite, nextPatchVersion, nextMinorVersion, parseWhatsNew };
+module.exports = { isShippedFile, decideRelease, planReleaseSteps, assertReleaseWrite, nextPatchVersion, nextMinorVersion, parseWhatsNew, toSentKey };
 
 // テストが require したときは、組む道だけを貸し、コマンドとしては動かない
 if (require.main === module) {

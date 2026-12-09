@@ -11,6 +11,7 @@ const {
   nextPatchVersion,
   nextMinorVersion,
   parseWhatsNew,
+  toSentKey,
 } = require("./app-store-connect-release");
 const { ExpectedFailure } = require("./expected-failure.js");
 
@@ -502,6 +503,48 @@ describe("アプリに入るファイルかを決める", () => {
 
     it("入らないこと", () => {
       assert.equal(isShippedFile(path), false);
+    });
+  });
+});
+
+describe("同じ書き込みの2回目を見分ける目印を作る", () => {
+  describe("同じ手順で口が違うとき", () => {
+    let keys;
+    before(() => {
+      keys = [
+        { key: "review", write: { method: "POST", path: "/v1/reviewSubmissions" } },
+        { key: "review", write: { method: "POST", path: "/v1/reviewSubmissionItems" } },
+      ].map(toSentKey);
+    });
+
+    it("違う目印になること", () => {
+      assert.notEqual(keys[0], keys[1]);
+    });
+  });
+
+  describe("同じ口で手順が違うとき", () => {
+    let keys;
+    before(() => {
+      keys = [
+        { key: "version", write: { method: "PATCH", path: "/v1/appStoreVersions/v130" } },
+        { key: "releaseType", write: { method: "PATCH", path: "/v1/appStoreVersions/v130" } },
+      ].map(toSentKey);
+    });
+
+    it("違う目印になること", () => {
+      assert.notEqual(keys[0], keys[1]);
+    });
+  });
+
+  describe("同じ手順で同じ口のとき", () => {
+    let keys;
+    before(() => {
+      const step = { key: "build", write: { method: "PATCH", path: "/v1/appStoreVersions/v130/relationships/build" } };
+      keys = [step, step].map(toSentKey);
+    });
+
+    it("同じ目印になること", () => {
+      assert.equal(keys[0], keys[1]);
     });
   });
 });
