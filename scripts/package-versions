@@ -1,0 +1,63 @@
+#!/usr/bin/env node
+"use strict";
+
+// server/ と site/ は別のパッケージだが、両方にある依存と Node・pnpm を同じ版にそろえる。
+// @praha/byethrow の一族は、@praha/byethrow-oxlint が peer 依存で @praha/byethrow の版を固定するので、同じ版で上げる。
+
+const { existsSync, readFileSync } = require("node:fs");
+const { join } = require("node:path");
+
+const PACKAGES = ["server", "site"];
+const SAME_VERSION_FAMILIES = [/^@praha\/byethrow(-.+)?$/u];
+
+const main = () => {
+  const args = process.argv.slice(2);
+  if (args.length > 1) {
+    console.error("使い方: scripts/package-versions [<リポジトリのルート>]");
+    return 2;
+  }
+  const root = args[0] ?? join(__dirname, "..");
+  const problems = findProblems(root);
+  for (const problem of problems) console.error(problem);
+  return problems.length === 0 ? 0 : 1;
+};
+
+const findProblems = (root) => {
+  const [a, b] = PACKAGES.map((name) => readPackage(root, name));
+  const problems = [];
+  const differ = (what, left, right) =>
+    problems.push(`${what}: ${a.name} は ${left ?? "（無い）"}、${b.name} は ${right ?? "（無い）"}。両方を同じ版にそろえて一緒に上げる`);
+  if (a.node !== b.node) differ(".node-version", a.node, b.node);
+  if (a.manifest.packageManager !== b.manifest.packageManager) {
+    differ("package.json の packageManager", a.manifest.packageManager, b.manifest.packageManager);
+  }
+  const left = dependencies(a.manifest);
+  const right = dependencies(b.manifest);
+  for (const [name, version] of Object.entries(left)) {
+    if (name in right && right[name] !== version) differ(`package.json の ${name}`, version, right[name]);
+  }
+  for (const { name, manifest } of [a, b]) {
+    for (const family of SAME_VERSION_FAMILIES) {
+      const members = Object.entries(dependencies(manifest)).filter(([dependency]) => family.test(dependency));
+      if (new Set(members.map(([, version]) => version)).size > 1) {
+        problems.push(
+          `${name}/package.json: ${members.map(([dependency, version]) => `${dependency}@${version}`).join("、")}。同じ一族の依存は同じ版で上げる`,
+        );
+      }
+    }
+  }
+  return problems;
+};
+
+const readPackage = (root, name) => {
+  const nodeVersionPath = join(root, name, ".node-version");
+  return {
+    name,
+    manifest: JSON.parse(readFileSync(join(root, name, "package.json"), "utf8")),
+    node: existsSync(nodeVersionPath) ? readFileSync(nodeVersionPath, "utf8").trim() : undefined,
+  };
+};
+
+const dependencies = (manifest) => ({ ...manifest.dependencies, ...manifest.devDependencies, ...manifest.optionalDependencies });
+
+process.exitCode = main();
