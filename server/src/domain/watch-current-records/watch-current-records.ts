@@ -2,15 +2,11 @@ import type { RecordId } from "../record-id";
 import type { CurrentRecord } from "../sync-ledger/current-record";
 import type { RecordChangeTarget } from "../sync-ledger/record-change-target";
 
-// 見張る種類。今の値を読めればよい
 export type WatchedKind<TName extends string> = {
   name: TName;
   readCurrent(recordId: RecordId): CurrentRecord<unknown>;
 };
 
-// ほかの記録から決まる記録を、書く前と書いたあとで比べて、変わった記録にだけ変更を足す。
-// 書く前に watch で記録を覚え（同じ記録は初めの1回だけ）、書き終えたら addChanges を1回呼ぶ。足す順は、覚えた順。
-// 値は JSON にして比べる。種類が同じ形で値を組むので、欄の順もそろう
 export const watchCurrentRecords = <TName extends string>(
   addChange: (change: RecordChangeTarget<TName>) => void,
 ): {

@@ -2,7 +2,6 @@ import { z } from "@hono/zod-openapi";
 import type { HttpRecordKind } from "../../http/sync-routes/http-record-kind";
 import type { UsualWeighingTime } from "../domain/usual-weighing-time";
 
-// 取りに行く変更の record の形。応答の SyncChange は種類によらず record を任意のオブジェクトで持つので、応答のスキーマからは指さない
 const usualWeighingTimeRecordSchema = z
   .object({
     minuteOfDay: z.number().int().min(0).max(1435).openapi({
@@ -20,7 +19,6 @@ export const usualWeighingTimeHttpKind: HttpRecordKind<
   never,
   typeof usualWeighingTimeRecordSchema
 > = {
-  // サーバーだけが書く種類なので、端末からの書き込みは届かない
   writes: undefined,
   recordSchema: usualWeighingTimeRecordSchema,
   toRecord: (value) => ({ minuteOfDay: value.minuteOfDay }),

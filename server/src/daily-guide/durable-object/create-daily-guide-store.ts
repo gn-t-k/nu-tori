@@ -20,7 +20,6 @@ export const createDailyGuideStore = (db: DrizzleSqliteDODatabase): DailyGuideSt
       .all();
     return {
       ...guide,
-      // 行は並びを持たないので、決まりの並びの順にそろえる
       limitHits: dailyGuideLimitTypes.filter((limitType) =>
         hits.some((hit) => hit.limitType === limitType),
       ),

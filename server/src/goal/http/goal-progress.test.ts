@@ -24,21 +24,17 @@ import {
 import { createWeightRecordWrite } from "../../weight-record/http/testing/create-weight-record-write";
 import { updateWeightRecordWrite } from "../../weight-record/http/testing/update-weight-record-write";
 
-// その日（YYYY-MM-DD）の日本時間の正午
 const computeNoonInTokyo = (calendarDay: string) => Date.parse(`${calendarDay}T03:00:00Z`);
 
-// その日の日本時間の正午に時計を合わせる
 const setClockTo = (calendarDay: string) => {
   vi.setSystemTime(computeNoonInTokyo(calendarDay));
 };
 
-// 達成と期限の日の結果の確定を、受け口から確かめる
 describe("目標の達成と期限の日の結果", () => {
   let accountId: string;
   let sessionToken: string;
   let goalId: RecordId;
   let goalStartedOn: string;
-  // 渡した日ごとに、日本時間の朝 9 時の体重記録を送る
   const sendWeights = async (
     days: readonly string[],
     weightKg: number,
@@ -71,8 +67,6 @@ describe("目標の達成と期限の日の結果", () => {
     ({ accountId, sessionToken } = await signInTestAccount(generateRecordId(), {
       timeZone: "Asia/Tokyo",
     }));
-    // 来週の火曜に、2日後を期限にして 72 kg から 70 kg を目指す減量の目標を立てたことにする。
-    // 実行する曜日によらず、期限の日の翌日（金曜）まで月曜の見直しを挟まない
     goalStartedOn = addDays(
       computeStartOfWeek(computeCalendarDayInTimeZone(new Date(), "Asia/Tokyo")),
       daysPerWeek + 1,
@@ -264,7 +258,6 @@ describe("目標の達成と期限の日の結果", () => {
       });
 
       test("期限の日の体重の傾向と目標体重との差を 0.1 kg 単位で、達成していなかったことと一緒に送ること", () => {
-        // 期限の日の翌日が月曜（目標の開始の日が金曜）なら、週の見直しで期限後の維持に移る出来事も出るので、期限の日の結果だけを見る
         expect(readGoalEvents().filter(({ event }) => event === "goal_deadline_confirmed")).toEqual(
           [
             {
@@ -277,7 +270,6 @@ describe("目標の達成と期限の日の結果", () => {
       });
 
       test("体重の値を含めないこと", () => {
-        // 体重（71.04）、目標体重（70）、開始の日の体重の傾向（72）
         expect(JSON.stringify(readGoalEvents())).not.toMatch(/[:,[]"?(?:71\.04|70|72)"?[,}\]]/u);
       });
     });

@@ -40,18 +40,13 @@ export type WeeklyReviewStores = Pick<
   | "subscriptionStatus"
 >;
 
-// まだ見直していない週を古い順に1週ずつ見て、見送るか、新しい推定と1日の目安をその月曜から当てて書く。
-// 週の区切りと今日は要求のタイムゾーンで決める。見直す月曜を数える日に、その始まりの時刻で比べてサブスクリプション切れなら、ほかの理由より先に見送る
-// （見送った週は見直した週に数えるので、買ったあとにその週は見直さない。#647）。
-// 記録を当てたあと、応える前に呼ぶ。1つの週を記録の変化を書く入口の1つの run にし、変えた記録は同期で届く。
-// 見直した週の数（見送りを含む）と、週ごとの出来事を返す。出来事を送るかどうかは呼ぶ側が決める
+// サブスクリプション切れで見送った週も見直した週に数え、買ったあとに見直さない（#647）
 export const reviewUnreviewedWeeks = (
   writeRecordChanges: RecordChangeWriter,
   stores: WeeklyReviewStores,
   { timeZone, now }: { timeZone: string; now: Date },
 ): { reviewedWeekCount: number; usageEvents: UsageEvent[] } => {
   const reviewedNothing = { reviewedWeekCount: 0, usageEvents: [] };
-  // 同期の要求のタイムゾーンは形しか確かめていないので、読めない要求では日を決めず、次の要求に任せる
   if (!isTimeZoneName(timeZone)) {
     return reviewedNothing;
   }
@@ -74,13 +69,9 @@ export const reviewUnreviewedWeeks = (
     .findEffectiveOnOrBefore(latestEstimate.effectiveOn)
     .find(({ initialSource }) => initialSource !== undefined);
   const initialExpenditureSource = initialEstimate?.initialSource;
-  // 推定の始まりは最初の目標を決めたときに書き、見直しはそのあとにだけあるので、どの見直しも推定の始まりのあと
   const previousReviewCount = stores.weeklyReview.countReviews();
   const dailyWeights = readDailyWeights(stores.weightRecord);
-  // 推定の不確かさをたどり直すのに前に見直せた週の食事を記録した日数も数えるので、最も古い見直しから読む。
-  // 見直していない月曜は最も遅い見直しより後なので、見直しがあれば最も古い見直しが最初の月曜より前になる
   const firstReadMonday = stores.weeklyReview.findReviewHistory().at(0)?.effectiveOn ?? firstMonday;
-  // 最初に読む月曜の前の 28 日より広く読む。食事の日は食事の時差で決まるので、1日の余裕を足す
   const recordedEnergyIntakes = readRecordedEnergyIntakes(
     stores,
     new Date(Date.parse(`${addDays(firstReadMonday, -28)}T00:00:00Z`) - millisecondsPerDay),
@@ -92,7 +83,6 @@ export const reviewUnreviewedWeeks = (
   const usageEvents = mondays.flatMap((reviewedMonday, index): UsageEvent[] => {
     const judgement: ReviewWeekJudgement = isSubscriptionExpired(subscriptionStatus, {
       countedOn: reviewedMonday,
-      // 今で比べると、月曜より後に切れた・買った週を、今の状態で見てしまう
       at: computeNextDayStart(addDays(reviewedMonday, -1), timeZone).startsAt,
     })
       ? { type: "deferred", reason: "subscription_expired" }
@@ -108,7 +98,6 @@ export const reviewUnreviewedWeeks = (
     if (currentGoal === undefined) {
       throw new Error("目標があるのに、今の目標が無い");
     }
-    // 期限のあと次の目標が選ばれないまま、期限の日より後の月曜が来たら、見送る週もその見直しで期限後の維持に移る
     const maintenance = planPostDeadlineMaintenance({
       goal: currentGoal,
       reviewedMonday,
@@ -121,7 +110,6 @@ export const reviewUnreviewedWeeks = (
     if (previousExpenditureKcal === undefined) {
       throw new Error("見直す週に当たっていた推定が無い");
     }
-    // 前の週に書いた推定と1日の目安を読むので、計算も1週ずつ run の中で行う
     const result = writeRecordChanges(({ addChange }): ReviewResult => {
       const computed: ReviewResult =
         judgement.type === "deferred"
@@ -129,7 +117,6 @@ export const reviewUnreviewedWeeks = (
           : computeReviewedOutcome(stores, {
               currentGoal,
               reviewedGoalId,
-              // 見直す月曜の前の日曜の体重の傾向から出す。期限後の維持に移る週は、維持の式で出す
               requiredPaceGoal:
                 postDeadlineMaintenance === undefined
                   ? toRequiredPaceGoalFromDay(currentGoal, {
@@ -205,7 +192,6 @@ export const reviewUnreviewedWeeks = (
   return { reviewedWeekCount: mondays.length, usageEvents };
 };
 
-// 1週の見直しの、書く結果と、見直せた週なら出荷後に推定の更新を調整するのに PostHog に送る値
 type ReviewResult =
   | { outcome: Extract<WeeklyReviewToWrite["outcome"], { type: "deferred" }> }
   | {
@@ -219,10 +205,8 @@ type ReviewResult =
       };
     };
 
-// 推定の始まりから 4 週後と 8 週後の見直しで、推定が初期値からどれだけ動いたかを見る
 const reviewNumbersComparedWithInitial: readonly number[] = [4, 8];
 
-// 見直せた週の、新しい推定と、それを使った1日の目安。1日の目安は、今の目標か、期限後の維持に移る週は維持の目標に書き、前の週からの変化は今の目標の前の週の1日の目安から抑える
 const computeReviewedOutcome = (
   stores: WeeklyReviewStores,
   {
@@ -244,7 +228,6 @@ const computeReviewedOutcome = (
   },
 ): Extract<ReviewResult, { measures: unknown }> => {
   const previousEstimate = stores.expenditureEstimate.findCurrent();
-  // 今の目標を決めるたびに1日の目安を書くので、目標の開始の日から当てる1日の目安がある
   const previousDailyGuide = stores.dailyGuide.findLatestOfGoalBefore(
     currentGoal.id,
     reviewedMonday,
@@ -294,7 +277,6 @@ const computeReviewedOutcome = (
       },
       dailyGuide: { ...dailyGuide, goalId: reviewedGoalId },
     },
-    // 小数は 3 桁に丸めて送る
     measures: {
       deviationKg: roundToThousandths(expenditure.deviationKg),
       gain: roundToThousandths(expenditure.gain),

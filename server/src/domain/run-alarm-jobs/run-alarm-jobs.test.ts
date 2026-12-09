@@ -13,7 +13,6 @@ describe("アラームで動かす仕事の並びを回す", () => {
       const createJob = (name: string, nextAt: Date | undefined): FakeJob => ({
         advance: async () => {
           calls.push(`${name}を始めた`);
-          // 並べて進めていれば、ここで次の仕事が始まる
           await Promise.resolve();
           calls.push(`${name}を終えた`);
           return { result: "advanced", report: name };

@@ -6,10 +6,7 @@ import type { UsageEvent } from "../usage-event";
 import { createSubscriptionExpiredEvent } from "../../subscription-status/domain/create-subscription-expired-event";
 import type { FirstSignInStore } from "./first-sign-in-store";
 
-// 使い始めた日は一度決めたら変えない。タイムゾーンが届かないか読めないときは UTC の日付にする。
-// 前に無料体験を使った Apple ID なら、同じトランザクションで無料体験なしの印も付ける（2回目からのサインインでは付けない）。
-// 印を付けたアカウントは、取引も無料体験も無く今サブスクリプション切れなので、切れた出来事を返す（#647 の「観測」）。
-// 作ったばかりのアカウントはテストユーザーの旗を持てないので、旗は読まない
+// 無料体験なしの印を付けたアカウントは、切れた出来事を返す（#647 の「観測」）
 export const recordFirstSignIn = (
   writeRecordChanges: RecordChangeWriter,
   store: FirstSignInStore,

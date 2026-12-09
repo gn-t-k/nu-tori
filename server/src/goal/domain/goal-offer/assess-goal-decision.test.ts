@@ -8,7 +8,6 @@ import { proposalPaces, type ProposalPace } from "../proposal-pace";
 import type { WeightChangeDirection } from "../weight-change-direction";
 import { assessGoalDecision, computeGoalOffer } from "./index";
 
-// 前提にする成功の値。失敗なら投げる
 const succeeded = <T>(result: R.Result<T, GoalSetupRequestRejectedError>): T => {
   if (R.isFailure(result)) {
     throw new Error("見せる値か判定が、失敗で返った", { cause: result.error });
@@ -16,8 +15,6 @@ const succeeded = <T>(result: R.Result<T, GoalSetupRequestRejectedError>): T => 
   return result.value;
 };
 
-// 1日の目安が下限に当たる人・当たらない人、軽い人・重い人、受け付けるいちばん短い期限・長い期限と、その間の端数の日数。
-// 期限の日は、開始の日から両端を含めて数えた日数で置く
 const createBasisCases = (
   startedOn: string,
 ): { basis: CompleteGoalSetupBasis; direction: WeightChangeDirection; deadlineOn: string }[] =>
@@ -61,7 +58,6 @@ describe("目標を決めるかの判定", () => {
           proposal.status === "offered" ? [{ basis, direction, deadlineOn, ...proposal }] : [],
         );
       });
-      // 下の性質が、出した案の無いまま通らないように
       if (offeredProposals.length === 0) {
         throw new Error("出した案が無い");
       }
@@ -101,7 +97,6 @@ describe("目標を決めるかの判定", () => {
           if (plan.direction === "maintain") {
             throw new Error("減量・増量の見せる値が返らない");
           }
-          // 体重の傾向の前後 25kg を、0.1kg 単位に乗らない刻みで入れる
           return Array.from(
             { length: 200 },
             (_, index) => basis.startingWeightTrend.trendKg - 25 + index * 0.253,
@@ -121,7 +116,6 @@ describe("目標を決めるかの判定", () => {
           });
         },
       );
-      // 下の性質が、受け付けた目標体重の無いまま通らないように
       if (acceptedTargetWeights.length === 0) {
         throw new Error("受け付けた目標体重が無い");
       }
@@ -190,7 +184,6 @@ describe("目標を決めるかの判定", () => {
 
     beforeEach(() => {
       startedOn = "2026-10-27";
-      // 体重の傾向 72.4kg・推定消費カロリー 2,250kcal・84 日の標準の案は 68.1kg・1,850kcal（compute-goal-proposals のテスト）
       basis = {
         startedOn,
         currentGoal: undefined,
