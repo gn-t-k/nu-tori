@@ -17,7 +17,6 @@ struct GoalProgressTests {
     struct Losing {
         @Test("今日の体重の傾向と目標体重の差を 0.1 kg 単位で、今日から期限の日までの日数を両端を含めて出すこと")
         func showsRemainingKilogramsAndDays() throws {
-            // 12月24日までに 68.0 kg
             let progress = GoalProgress(
                 goal: try .losing(), today: GoalProgressTests.today,
                 weightTrend: GoalProgressTests.trend(70.34, on: GoalProgressTests.today))

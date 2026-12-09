@@ -181,7 +181,6 @@ struct WeightRecordSyncingTests {
             (cache, kept, revised, removed) = try Self.appliedCache()
         }
 
-        /// 体重記録を3件当てたキャッシュ
         static func appliedCache() throws -> (
             cache: MemoryKeyedRecordCache<WeightRecord, UUID>, kept: WeightRecord,
             revised: WeightRecord, removed: WeightRecord

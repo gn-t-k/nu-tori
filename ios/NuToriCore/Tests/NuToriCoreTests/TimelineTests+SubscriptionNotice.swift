@@ -12,7 +12,6 @@ extension TimelineTests {
         let record: WeightRecord
         let timeline: Timeline
 
-        /// 最後の日の朝に体重を記録し、無料体験のあと3日と今日までの知らせがある
         init() throws {
             record = try .manual(67.9, at: "2026-11-19T07:00:00+09:00", in: "Asia/Tokyo")
             timeline = Timeline(

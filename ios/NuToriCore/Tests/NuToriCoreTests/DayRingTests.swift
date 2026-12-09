@@ -4,13 +4,11 @@ import Testing
 
 @Suite("1日の丸")
 struct DayRingTests {
-    /// 1日の目安 1,850 kcal
     static let guide = DailyGuide(
         id: UUID(), goalId: UUID(), expenditureEstimateId: UUID(),
         effectiveDay: CalendarDay(year: 2026, month: 10, day: 6), energyKilocalories: 1850,
         proteinGrams: 130, fatGrams: 50, carbohydrateGrams: 220, limitHits: [])
 
-    /// P 10 g・F 10 g・C 17.5 g。P×4 : F×9 : C×4 = 40 : 90 : 70 で、割合は 0.2・0.45・0.35
     static func food(kilocalories: Double) throws -> DayFood {
         DayFood(meals: [
             try .fixture(

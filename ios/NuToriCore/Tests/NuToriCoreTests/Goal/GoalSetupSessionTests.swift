@@ -6,7 +6,6 @@ import Testing
 @MainActor
 @Suite("目標の設定の流れを持つもの")
 struct GoalSetupSessionTests {
-    /// 維持を選ぶと目標案が出て、決められる流れを、開くたびに作る
     static func session(madeFlows: Tally) -> GoalSetupSession {
         GoalSetupSession(
             today: { CalendarDay(year: 2026, month: 1, day: 1) },

@@ -3,7 +3,6 @@ import NuToriCore
 import Testing
 
 extension TimelineSnapshot {
-    /// 東京の 2026-11-02 12:00 の表示の値。渡さなかった記録は空のもので、初回の取得は 2026-10-01 に使い始めて終えている
     static func fixture(
         weightRecords: [WeightRecord] = [], notices: [Notice] = [], goals: [Goal] = [],
         dailyGuides: [DailyGuide] = [], subscriptionStatus: SubscriptionStatus? = nil,

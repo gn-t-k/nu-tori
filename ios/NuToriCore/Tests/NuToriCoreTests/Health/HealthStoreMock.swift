@@ -17,7 +17,6 @@ final class HealthStoreMock: HealthStore, @unchecked Sendable {
         let timeZone: TimeZone
     }
 
-    /// 目標の設定で読むもの
     struct GoalSetup {
         var requestStatus = HealthAuthorizationRequestStatus.alreadyRequested
         var dietaryEnergy: [HealthDailySourceEnergy] = []
