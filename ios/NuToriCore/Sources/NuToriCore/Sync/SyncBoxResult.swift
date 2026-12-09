@@ -6,7 +6,7 @@ public struct SyncBoxResult: Sendable, Equatable {
     public let resolvedWriteIds: [UUID]
     public let kindChanges: [KindChanges]
     public let syncState: SyncState?
-    public let healthSyncState: HealthSyncState?
+    public let healthSyncStateUpdate: HealthSyncStateUpdate?
 
     public init(
         enqueuing: [PendingEntry] = [],
@@ -15,23 +15,23 @@ public struct SyncBoxResult: Sendable, Equatable {
         // swiftlint:disable:next no_nil_default_argument - nil は空の配列と同じく「書かない」を表し、結果はどれも一部の欄だけを持つので無い欄を省いて組む
         syncState: SyncState? = nil,
         // swiftlint:disable:next no_nil_default_argument - nil は空の配列と同じく「書かない」を表し、結果はどれも一部の欄だけを持つので無い欄を省いて組む
-        healthSyncState: HealthSyncState? = nil
+        healthSyncStateUpdate: HealthSyncStateUpdate? = nil
     ) {
         self.enqueuing = enqueuing
         self.resolvedWriteIds = resolvedWriteIds
         self.kindChanges = kindChanges
         self.syncState = syncState
-        self.healthSyncState = healthSyncState
+        self.healthSyncStateUpdate = healthSyncStateUpdate
     }
 
     public init(
         enqueuing: [PendingEntry] = [],
         changes: [SyncChange],
         // swiftlint:disable:next no_nil_default_argument - nil は空の配列と同じく「書かない」を表し、結果はどれも一部の欄だけを持つので無い欄を省いて組む
-        healthSyncState: HealthSyncState? = nil
+        healthSyncStateUpdate: HealthSyncStateUpdate? = nil
     ) {
         self.init(
             enqueuing: enqueuing, kindChanges: KindChanges.grouping(changes),
-            healthSyncState: healthSyncState)
+            healthSyncStateUpdate: healthSyncStateUpdate)
     }
 }

@@ -184,12 +184,12 @@ nonisolated final class SwiftDataSyncStore: SyncBox, RecordCacheReading, HealthS
     ) throws {
         try SyncBoxSaveOrder.apply(
             result, kinds: kinds, cache: stores.cache,
-            savePending: { enqueuing, healthSyncState in
+            savePending: { enqueuing, healthSyncStateUpdate in
                 for entry in enqueuing {
                     stores.pending.insert(PendingWriteRow(entry: entry))
                 }
-                if let healthSyncState {
-                    try write(healthSyncState, in: stores.pending)
+                if let healthSyncStateUpdate {
+                    try write(healthSyncStateUpdate, in: stores.pending)
                 }
                 try stores.pending.save()
             },
@@ -236,12 +236,13 @@ nonisolated final class SwiftDataSyncStore: SyncBox, RecordCacheReading, HealthS
         return try context.fetch(descriptor).first
     }
 
-    @MainActor private static func write(_ state: HealthSyncState, in context: ModelContext) throws
-    {
+    @MainActor private static func write(
+        _ update: HealthSyncStateUpdate, in context: ModelContext
+    ) throws {
         if let existing = try healthSyncStateRow(in: context) {
-            existing.apply(state)
+            existing.apply(update)
         } else {
-            context.insert(HealthSyncStateRow(state))
+            context.insert(HealthSyncStateRow(update.applied(to: .initial)))
         }
     }
 

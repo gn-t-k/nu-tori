@@ -53,17 +53,12 @@ public actor HealthSyncEngine {
             cachedRecords: cachedRecords
         )
         try await writingCache {
-            let hasWrittenCachedManualRecords = try await store.healthSyncState()
-                .hasWrittenCachedManualRecords
             try await store.apply(
                 WeightRecordSyncing().importing(
                     plan.newRecords,
                     sourceDeletedRecordIds: plan.deletedRecordIds,
                     now: now,
-                    healthSyncState: HealthSyncState(
-                        anchor: changes.anchor,
-                        hasWrittenCachedManualRecords: hasWrittenCachedManualRecords
-                    )
+                    anchor: changes.anchor
                 )
             )
         }
@@ -81,8 +76,7 @@ public actor HealthSyncEngine {
     }
 
     public func exportCachedManualRecordsOnNewWriteAuthorization() async throws {
-        let state = try await store.healthSyncState()
-        guard !state.hasWrittenCachedManualRecords,
+        guard try await !store.healthSyncState().hasWrittenCachedManualRecords,
             try await healthStore.isWeightWriteAuthorized()
         else {
             return
@@ -94,11 +88,7 @@ public actor HealthSyncEngine {
         }
         try await writingCache {
             try await store.apply(
-                SyncBoxResult(
-                    healthSyncState: HealthSyncState(
-                        anchor: state.anchor, hasWrittenCachedManualRecords: true)
-                )
-            )
+                SyncBoxResult(healthSyncStateUpdate: .hasWrittenCachedManualRecords(true)))
         }
     }
 
@@ -185,15 +175,10 @@ public actor HealthSyncEngine {
     }
 
     private func unmarkCachedManualRecordsAsWritten() async throws {
-        let state = try await store.healthSyncState()
-        guard state.hasWrittenCachedManualRecords else { return }
+        guard try await store.healthSyncState().hasWrittenCachedManualRecords else { return }
         try await writingCache {
             try await store.apply(
-                SyncBoxResult(
-                    healthSyncState: HealthSyncState(
-                        anchor: state.anchor, hasWrittenCachedManualRecords: false)
-                )
-            )
+                SyncBoxResult(healthSyncStateUpdate: .hasWrittenCachedManualRecords(false)))
         }
     }
 

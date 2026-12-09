@@ -9,13 +9,14 @@ public enum SyncBoxSaveOrder {
         _ result: SyncBoxResult,
         kinds: RecordKindRegistry<Cache>,
         cache: Cache,
-        savePending: (_ enqueuing: [PendingEntry], _ healthSyncState: HealthSyncState?) throws ->
-            Void,
+        savePending: (
+            _ enqueuing: [PendingEntry], _ healthSyncStateUpdate: HealthSyncStateUpdate?
+        ) throws -> Void,
         saveCache: (_ changeCount: Int, _ syncState: SyncState?) throws -> Void,
         removePending: (_ writeIds: Set<UUID>) throws -> Void
     ) throws {
-        if !result.enqueuing.isEmpty || result.healthSyncState != nil {
-            try savePending(result.enqueuing, result.healthSyncState)
+        if !result.enqueuing.isEmpty || result.healthSyncStateUpdate != nil {
+            try savePending(result.enqueuing, result.healthSyncStateUpdate)
         }
         try applyToCache(result, kinds: kinds, cache: cache, saveCache: saveCache)
         if !result.resolvedWriteIds.isEmpty {

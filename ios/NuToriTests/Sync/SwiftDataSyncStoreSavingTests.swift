@@ -42,7 +42,7 @@ struct SwiftDataSyncStoreSavingTests {
     struct ApplyingHealthImport {
         let store: SwiftDataSyncStore
         let record: WeightRecord
-        let state: HealthSyncState
+        let anchor: HealthAnchor
 
         init() throws {
             store = try SwiftDataSyncStore(inMemory: true)
@@ -54,10 +54,7 @@ struct SwiftDataSyncStoreSavingTests {
                 inputSource: .manual,
                 version: 1
             )
-            state = HealthSyncState(
-                anchor: HealthAnchor(data: Data([0x01])),
-                hasWrittenCachedManualRecords: true
-            )
+            anchor = HealthAnchor(data: Data([0x01]))
         }
 
         @Test("まだ書いていなければ、最初の状態であること")
@@ -71,14 +68,39 @@ struct SwiftDataSyncStoreSavingTests {
             try await store.apply(
                 WeightRecordSyncing().importing(
                     [record], sourceDeletedRecordIds: [], now: { record.instant },
-                    healthSyncState: state))
+                    anchor: anchor))
 
             #expect(try await store.weightRecords() == [record])
             #expect(
                 try await store.pendingWeightRecordWritesOldestFirst().map(\.write) == [
                     .createWeightRecord(record)
                 ])
-            #expect(try await store.healthSyncState() == state)
+            #expect(try await store.healthSyncState().anchor == anchor)
+        }
+    }
+
+    @Suite("手で入れた体重をヘルスケアに書き終えた印を立てたあとに、ヘルスケアの取り込みを当てたとき")
+    @MainActor
+    struct ApplyingHealthImportAfterWrittenMark {
+        let store: SwiftDataSyncStore
+        let anchor: HealthAnchor
+
+        init() async throws {
+            store = try SwiftDataSyncStore(inMemory: true)
+            anchor = HealthAnchor(data: Data([0x01]))
+            try await store.apply(
+                SyncBoxResult(healthSyncStateUpdate: .hasWrittenCachedManualRecords(true)))
+            try await store.apply(
+                WeightRecordSyncing().importing(
+                    [], sourceDeletedRecordIds: [], now: { Date(timeIntervalSince1970: 0) },
+                    anchor: anchor))
+        }
+
+        @Test("アンカーを進め、書き終えた印は変えないこと")
+        func advancesAnchorAndKeepsMark() async throws {
+            #expect(
+                try await store.healthSyncState()
+                    == HealthSyncState(anchor: anchor, hasWrittenCachedManualRecords: true))
         }
     }
 
@@ -205,13 +227,9 @@ struct SwiftDataSyncStoreSavingTests {
                 )
             )
             try await store.apply(
-                SyncBoxResult(
-                    healthSyncState: HealthSyncState(
-                        anchor: HealthAnchor(data: Data([0x02])),
-                        hasWrittenCachedManualRecords: true
-                    )
-                )
-            )
+                SyncBoxResult(healthSyncStateUpdate: .anchor(HealthAnchor(data: Data([0x02])))))
+            try await store.apply(
+                SyncBoxResult(healthSyncStateUpdate: .hasWrittenCachedManualRecords(true)))
         }
 
         @Test("記録、アカウントの設定、送り待ち、同期の状態、ヘルスケアの同期の進み具合が空になること")
