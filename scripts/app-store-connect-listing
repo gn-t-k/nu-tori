@@ -1,0 +1,554 @@
+#!/usr/bin/env node
+// site/ の掲載情報（正本）を App Store Connect に写す道。App Store Connect で直接書き換えない（docs/agents/marketing.md「掲載情報の置き場と変える手順」）
+// - diff: 正本と App Store Connect の違う欄を JSON で出す。GET だけなので、読むだけの鍵（NU_TORI_ASC、役割 Developer）で読む
+// - apply --promotional-text: 公開中の版のプロモーション用テキストだけを書く（版の外でいつでも変えられる）
+// - apply --text: 編集できる版と App 情報に、文言の欄と審査へのメモを書く
+// - apply --screenshots: 編集できる版に、スクリーンショットを上げて置き、正本の順に並べる
+// apply は役割 Marketing の鍵（NU_TORI_ASC_LISTING）を使う。審査に出す・公開するはこの鍵ではできず、送れる口もこのファイルの LISTING_WRITES に絞る
+// 拡張子の無いファイルは Node が CommonJS として読むので、import と top-level await を使わない
+"use strict";
+
+const { execFileSync } = require("node:child_process");
+const { createHash } = require("node:crypto");
+const { readFileSync } = require("node:fs");
+const { join } = require("node:path");
+const { setTimeout: sleep } = require("node:timers/promises");
+const { loadKey, readApiPage, signShortLivedJwt, toApiUrl } = require("./app-store-connect");
+const { ExpectedFailure } = require("./expected-failure.js");
+
+const main = async () => {
+  const [command, ...flags] = process.argv.slice(2);
+  const repoRoot = join(__dirname, "..");
+  if (command === "diff" && flags.length === 0) {
+    const listing = readListing(repoRoot);
+    const targets = await readTargets(loadKey("NU_TORI_ASC"));
+    const screenshots = readDesiredScreenshots(listing, repoRoot);
+    console.log(JSON.stringify([...diffListing(listing, targets), ...diffScreenshots(screenshots, targets)], null, 2));
+    return;
+  }
+  const apply = APPLY_COMMANDS.get(flags[0]);
+  if (command !== "apply" || apply === undefined || flags.length !== 1) throw new ExpectedFailure(USAGE);
+  assertOnMain(repoRoot);
+  const listing = readListing(repoRoot);
+  await apply({ listing, repoRoot, key: loadKey("NU_TORI_ASC_LISTING") });
+};
+
+// 欄の PATCH を送り、読み返して違う欄が残っていないかを見る
+const applyFieldWrites = (plan) => async ({ listing, key }) => {
+  const writes = plan(listing, await readTargets(key));
+  for (const write of writes) {
+    await sendListingWrite(write, key);
+    console.log(`${write.method} ${write.path}: ${Object.keys(write.body.data.attributes).join(", ")}`);
+  }
+  if (writes.length === 0) {
+    console.log("違う欄は無い。何も送っていない");
+    return;
+  }
+  // PATCH が 200 で返っても、App Store Connect が値を整え直したり、役割で黙って捨てたりしていないかは、読まないと分からない
+  const left = plan(listing, await readTargets(key));
+  if (left.length > 0) {
+    throw new ExpectedFailure(`送ったのに違うまま残った欄がある: ${JSON.stringify(left.map((write) => write.body.data))}`);
+  }
+  console.log("読み返した。違う欄は残っていない");
+};
+
+// 公開中の版に、プロモーション用テキストだけを写す
+const planPromotionalTextWrites = (listing, targets) => {
+  if (targets.appStoreVersions.live === null) {
+    throw new ExpectedFailure("公開中の版が無い。プロモーション用テキストは、版が公開されてから写す");
+  }
+  const rows = diffListing(listing, targets).filter(
+    (row) => row.where === "live" && row.field === "promotionalText",
+  );
+  return toListingWrites(rows, targets);
+};
+
+// 編集できる版と App 情報に、文言の欄と審査へのメモを全部写す
+const planTextWrites = (listing, targets) => {
+  assertEditable(targets, ["appStoreVersions", "appInfos"]);
+  return toListingWrites(
+    diffListing(listing, targets).filter((row) => row.where === "editable"),
+    targets,
+  );
+};
+
+const assertEditable = (targets, owners) => {
+  const labels = { appStoreVersions: "版", appInfos: "App 情報" };
+  for (const owner of owners) {
+    if (targets[owner].editable === null) {
+      throw new ExpectedFailure(`編集できる${labels[owner]}が無い。新しい版を作ってから写す（審査中・公開待ちのあいだは写せない）`);
+    }
+  }
+};
+
+// 編集できる版の日本語の行に、スクリーンショットを正本の順で置く
+const applyScreenshots = async ({ listing, repoRoot, key }) => {
+  const desired = readDesiredScreenshots(listing, repoRoot);
+  const targets = await readTargets(key);
+  assertEditable(targets, ["appStoreVersions"]);
+  const localizationId = targets.appStoreVersions.editable.rows.appStoreVersionLocalizations?.id;
+  if (localizationId === undefined) throw new ExpectedFailure("編集できる版に日本語の行が無い");
+  const changes = planScreenshotChanges(desired, targets.appStoreVersions.editable.screenshots);
+  if (changes === null) {
+    console.log("スクリーンショットは正本と同じ。何も送っていない");
+    return;
+  }
+  for (const screenshot of changes.create) {
+    const imageId = await findOrUploadImage(screenshot, key);
+    await sendListingWrite(
+      {
+        method: "POST",
+        path: "/v1/appAssetLibraryPlacements",
+        body: {
+          data: {
+            type: "appAssetLibraryPlacements",
+            attributes: { placementType: "APP_SCREENSHOT", placementGroup: SCREENSHOT_PLACEMENT_GROUP },
+            relationships: {
+              image: { data: { type: "appAssetLibraryImages", id: imageId } },
+              appStoreVersionLocalization: { data: { type: "appStoreVersionLocalizations", id: localizationId } },
+            },
+          },
+        },
+      },
+      key,
+    );
+    console.log(`置いた: ${screenshot.name}`);
+  }
+  for (const placementId of changes.remove) {
+    await sendListingWrite({ method: "DELETE", path: `/v1/appAssetLibraryPlacements/${placementId}` }, key);
+    console.log(`外した: ${placementId}`);
+  }
+  const placed = await readPlacements(localizationId, key);
+  const orderedIds = changes.orderedReferenceNames.map((referenceName) => {
+    const found = placed.find((placement) => placement.referenceName === referenceName);
+    if (found === undefined) throw new ExpectedFailure(`置いたはずの ${referenceName} が読み返しに無い`);
+    return found.id;
+  });
+  await sendListingWrite(
+    {
+      method: "POST",
+      path: "/v1/appAssetLibraryPlacementOrderingRequests",
+      body: {
+        data: {
+          type: "appAssetLibraryPlacementOrderingRequests",
+          attributes: { placementGroup: SCREENSHOT_PLACEMENT_GROUP },
+          relationships: {
+            orderedPlacements: { data: orderedIds.map((id) => ({ type: "appAssetLibraryPlacements", id })) },
+            appStoreVersionLocalization: { data: { type: "appStoreVersionLocalizations", id: localizationId } },
+          },
+        },
+      },
+    },
+    key,
+  );
+  const left = planScreenshotChanges(desired, await readPlacements(localizationId, key));
+  if (left !== null) throw new ExpectedFailure(`並べたのに正本と違うまま: ${JSON.stringify(left)}`);
+  console.log("読み返した。スクリーンショットは正本の順に並んでいる");
+};
+
+// 正本の名前の画像がライブラリにあれば使い、無ければ予約して上げ、使える状態になるまで待つ
+const findOrUploadImage = async (screenshot, key) => {
+  const found = await readApiPage(
+    `/v1/appAssetLibraries/${APP_ID}/images?filter[referenceName]=${encodeURIComponent(screenshot.referenceName)}`,
+    key,
+  );
+  const usable = found.data.find((image) => USABLE_IMAGE_STATES.includes(image.attributes.state));
+  if (usable !== undefined) return usable.id;
+  const created = await sendListingWrite(
+    {
+      method: "POST",
+      path: "/v1/appAssetLibraryImages",
+      body: {
+        data: {
+          type: "appAssetLibraryImages",
+          attributes: {
+            fileName: screenshot.fileName,
+            fileSize: screenshot.bytes.length,
+            category: "APP_SCREENSHOTS_AND_PREVIEWS",
+            referenceName: screenshot.referenceName,
+          },
+          relationships: { assetLibrary: { data: { type: "appAssetLibraries", id: APP_ID } } },
+        },
+      },
+    },
+    key,
+  );
+  const imageId = created.data.id;
+  for (const operation of created.data.attributes.uploadOperations) {
+    await sendUploadPart(operation, screenshot.bytes);
+  }
+  await sendListingWrite(
+    {
+      method: "PATCH",
+      path: `/v1/appAssetLibraryImages/${imageId}`,
+      body: { data: { type: "appAssetLibraryImages", id: imageId, attributes: { uploaded: true } } },
+    },
+    key,
+  );
+  // 上げたあと Apple が画像を確かめ終えるまでは置けない。数秒から数十秒かかる
+  for (let attempt = 0; attempt < 60; attempt++) {
+    const image = await readApiPage(`/v1/appAssetLibraryImages/${imageId}`, key);
+    const { state, stateDetails } = image.data.attributes;
+    if (USABLE_IMAGE_STATES.includes(state)) {
+      console.log(`上げた: ${screenshot.name}`);
+      return imageId;
+    }
+    if (state === "FAILED") throw new ExpectedFailure(`${screenshot.name} を Apple が受け付けなかった: ${JSON.stringify(stateDetails)}`);
+    await sleep(2000);
+  }
+  throw new ExpectedFailure(`${screenshot.name} が2分たっても使える状態にならない（画像の ID ${imageId}）`);
+};
+
+// 置ける画像の状態。上げ終える前（AWAITING_UPLOAD・UPLOAD_COMPLETE）と、失敗・取り下げ・却下のものは使わない
+const USABLE_IMAGE_STATES = [
+  "PREPARE_FOR_SUBMISSION",
+  "COMPLETE",
+  "READY_FOR_REVIEW",
+  "WAITING_FOR_REVIEW",
+  "IN_REVIEW",
+  "ACCEPTED",
+  "APPROVED",
+];
+
+// 上げ先は期限つきの URL で、JWT を付けずに送る（Apple の文書のとおり）。鍵の付かない送り先でも、Apple の外へは画像を送らない
+const sendUploadPart = async (operation, bytes) => {
+  const url = assertUploadUrl(operation.url);
+  const headers = Object.fromEntries(operation.requestHeaders.map(({ name, value }) => [name, value]));
+  const response = await fetch(url, {
+    method: operation.method,
+    headers,
+    body: bytes.subarray(operation.offset, operation.offset + operation.length),
+  });
+  if (!response.ok) throw new ExpectedFailure(`画像の上げ先が ${response.status} を返した`);
+};
+
+const assertUploadUrl = (value) => {
+  const url = new URL(value);
+  if (url.protocol !== "https:" || !url.hostname.endsWith(".apple.com")) {
+    throw new ExpectedFailure(`Apple の外へは画像を送らない: ${url.host}`);
+  }
+  return url;
+};
+
+// 今の置き場と正本を比べ、足す・外す・並べるを決める。同じなら null
+// 同じ画像かは referenceName（名前と中身のハッシュ）で見分ける。App Asset Library の画像はチェックサムを返さないため
+const planScreenshotChanges = (desired, current) => {
+  const desiredNames = desired.map((screenshot) => screenshot.referenceName);
+  const kept = [];
+  const remove = [];
+  for (const placement of current) {
+    if (desiredNames.includes(placement.referenceName) && !kept.includes(placement.referenceName)) {
+      kept.push(placement.referenceName);
+    } else {
+      remove.push(placement.id);
+    }
+  }
+  const create = desired.filter((screenshot) => !kept.includes(screenshot.referenceName));
+  const inOrder = current.map((placement) => placement.referenceName).join("\n") === desiredNames.join("\n");
+  if (create.length === 0 && remove.length === 0 && inOrder) return null;
+  return { create, remove, orderedReferenceNames: desiredNames };
+};
+
+const diffScreenshots = (desired, targets) =>
+  ["live", "editable"].flatMap((where) => {
+    const target = targets.appStoreVersions[where];
+    if (target === null || planScreenshotChanges(desired, target.screenshots) === null) return [];
+    return [
+      {
+        field: "screenshots",
+        where,
+        state: target.state,
+        resource: "appAssetLibraryPlacements",
+        current: target.screenshots.map((placement) => placement.referenceName),
+        desired: desired.map((screenshot) => screenshot.referenceName),
+      },
+    ];
+  });
+
+// 正本のスクリーンショットを読み、名前と中身のハッシュから referenceName を作る
+const readDesiredScreenshots = (listing, repoRoot) =>
+  listing.screenshots.map(({ name }) => {
+    const bytes = readFileSync(join(repoRoot, SCREENSHOT_DIR, `${name}.png`));
+    const hash = createHash("sha256").update(bytes).digest("hex").slice(0, 16);
+    return { name, fileName: `${name}.png`, bytes, referenceName: `nu-tori-${name}-${hash}` };
+  });
+
+// App Store Connect の iPhone の欄が受け付ける medium の大きさ（site/AGENTS.md「合成する」）
+const SCREENSHOT_DIR = "site/src/app-store-screenshot-images/medium";
+// medium の大きさの群。1.2.0 で画面から上げた5枚がこの群に置かれていた（2026-11-29 に観察）
+const SCREENSHOT_PLACEMENT_GROUP = "IPHONE_DYNAMIC_ISLAND_MEDIUM_PROFILE";
+
+const USAGE =
+  "使い方: scripts/app-store-connect-listing diff（正本と違う欄を出す。読むだけの鍵）\n" +
+  "       scripts/app-store-connect-listing apply --promotional-text（公開中の版のプロモーション用テキストだけを写す）\n" +
+  "       scripts/app-store-connect-listing apply --text（編集できる版と App 情報に、文言と審査へのメモを写す）\n" +
+  "       scripts/app-store-connect-listing apply --screenshots（編集できる版に、スクリーンショットを正本の順で置く）";
+
+const APPLY_COMMANDS = new Map([
+  ["--promotional-text", applyFieldWrites(planPromotionalTextWrites)],
+  ["--text", applyFieldWrites(planTextWrites)],
+  ["--screenshots", applyScreenshots],
+]);
+
+// 役割 Marketing でも、版を作る・ビルドを含まない提出を審査に出すなどはできてしまうので、送ってよい口をメソッドとパスの組で列挙し、ほかは鍵を付ける前に断る
+// 言語の行を足す POST と、ライブラリの画像を消す DELETE は、今は要らないので入れない
+const LISTING_WRITES = [
+  { method: "PATCH", path: /^\/v1\/appStoreVersionLocalizations\/[A-Za-z0-9-]+$/ },
+  { method: "PATCH", path: /^\/v1\/appInfoLocalizations\/[A-Za-z0-9-]+$/ },
+  { method: "PATCH", path: /^\/v1\/appStoreReviewDetails\/[A-Za-z0-9-]+$/ },
+  { method: "POST", path: /^\/v1\/appAssetLibraryImages$/ },
+  { method: "PATCH", path: /^\/v1\/appAssetLibraryImages\/[A-Za-z0-9-]+$/ },
+  { method: "POST", path: /^\/v1\/appAssetLibraryPlacements$/ },
+  { method: "DELETE", path: /^\/v1\/appAssetLibraryPlacements\/[A-Za-z0-9-]+$/ },
+  { method: "POST", path: /^\/v1\/appAssetLibraryPlacementOrderingRequests$/ },
+];
+
+const assertListingWrite = ({ method, path }) => {
+  const url = toApiUrl(path);
+  const allowed = LISTING_WRITES.some((write) => write.method === method && write.path.test(url.pathname));
+  if (!allowed || url.search !== "") {
+    throw new ExpectedFailure(`掲載情報を書く口のほかは送らない: ${method} ${path}`);
+  }
+  return url;
+};
+
+// 版と App 情報の一覧から、写す相手を選ぶ。公開を終えた古い版も READY_FOR_DISTRIBUTION のまま返る（2026-11-28 に観察）ので、版は作った日の新しいものから選ぶ
+// App 情報は作った日を持たず、公開中のものと次の版の分の多くても2行と読む
+const selectTargets = ({ versions, appInfos }) => {
+  const newestFirst = versions.toSorted((a, b) => Date.parse(b.createdDate) - Date.parse(a.createdDate));
+  const find = (rows, states) => {
+    const row = rows.find((candidate) => states.includes(candidate.state));
+    return row === undefined ? null : { id: row.id, state: row.state };
+  };
+  return {
+    appStoreVersions: {
+      live: find(newestFirst, [LIVE_STATE]),
+      editable: find(newestFirst, EDITABLE_VERSION_STATES),
+    },
+    appInfos: {
+      live: find(appInfos, [LIVE_STATE]),
+      editable: find(appInfos, EDITABLE_APP_INFO_STATES),
+    },
+  };
+};
+
+// 版の状態のうち、プロモーション用テキスト以外の文言を変えられるもの（docs/research/app-store-connect-listing-write.md の問い2）
+const EDITABLE_VERSION_STATES = [
+  "PREPARE_FOR_SUBMISSION",
+  "REJECTED",
+  "METADATA_REJECTED",
+  "DEVELOPER_REJECTED",
+  "INVALID_BINARY",
+];
+// App 情報の状態の値には METADATA_REJECTED と INVALID_BINARY が無い
+const EDITABLE_APP_INFO_STATES = ["PREPARE_FOR_SUBMISSION", "REJECTED", "DEVELOPER_REJECTED"];
+const LIVE_STATE = "READY_FOR_DISTRIBUTION";
+
+// 選んだ相手ごとに、正本と違う欄を挙げる。相手に書く行（row）が無ければ、全部の欄を違うとして挙げる
+const diffListing = (listing, targets) =>
+  LISTING_FIELDS.flatMap(({ attribute, resource, pick }) =>
+    ["live", "editable"].flatMap((where) => {
+      const owner = OWNERS[resource];
+      const target = targets[owner][where];
+      if (target === null) return [];
+      const desired = pick(listing);
+      const current = target.rows[resource]?.attributes[attribute] ?? null;
+      if (current === desired) return [];
+      return [{ field: attribute, where, state: target.state, resource, owner, current, desired }];
+    }),
+  );
+
+// 正本の欄を、App Store Connect のどの資源のどの属性に写すか
+const LISTING_FIELDS = [
+  { attribute: "name", resource: "appInfoLocalizations", pick: (listing) => listing.name },
+  {
+    attribute: "subtitle",
+    resource: "appInfoLocalizations",
+    pick: (listing) => listing.subtitle.text,
+  },
+  {
+    attribute: "privacyPolicyUrl",
+    resource: "appInfoLocalizations",
+    pick: (listing) => listing.urls.privacyPolicy,
+  },
+  {
+    attribute: "promotionalText",
+    resource: "appStoreVersionLocalizations",
+    pick: (listing) => listing.promotionalText.text,
+  },
+  {
+    attribute: "description",
+    resource: "appStoreVersionLocalizations",
+    pick: (listing) => listing.description.text,
+  },
+  {
+    attribute: "keywords",
+    resource: "appStoreVersionLocalizations",
+    pick: (listing) => listing.keywords,
+  },
+  {
+    attribute: "supportUrl",
+    resource: "appStoreVersionLocalizations",
+    pick: (listing) => listing.urls.support,
+  },
+  {
+    attribute: "marketingUrl",
+    resource: "appStoreVersionLocalizations",
+    pick: (listing) => listing.urls.marketing,
+  },
+  // 審査へのメモは言語の行でなく版に1つある。公開中の版でも変えられたが（2026-11-29）、次の審査に向けたものなので編集できる版にだけ写す
+  {
+    attribute: "notes",
+    resource: "appStoreReviewDetails",
+    pick: (listing) => listing.reviewNotes,
+  },
+];
+
+// 書く行の資源を、それを持つ相手（版か App 情報）に引く
+const OWNERS = {
+  appStoreVersionLocalizations: "appStoreVersions",
+  appStoreReviewDetails: "appStoreVersions",
+  appInfoLocalizations: "appInfos",
+};
+
+// diff の行を、書く行ごとに1つの PATCH にまとめる
+const toListingWrites = (rows, targets) => {
+  const writes = new Map();
+  for (const row of rows) {
+    const target = targets[row.owner][row.where].rows[row.resource];
+    if (target === null) {
+      throw new ExpectedFailure(`書く行が無い（${row.resource}）。行を作る口は持たないので、App Store Connect で足してから写す`);
+    }
+    const path = `/v1/${row.resource}/${target.id}`;
+    const write = writes.get(path) ?? {
+      method: "PATCH",
+      path,
+      body: { data: { type: row.resource, id: target.id, attributes: {} } },
+    };
+    write.body.data.attributes[row.field] = row.desired;
+    writes.set(path, write);
+  }
+  return [...writes.values()];
+};
+
+// 掲載情報のモジュールを、site/ の入口で読む。仮の文が残っていれば止まる
+const readListing = (repoRoot) => {
+  const site = join(repoRoot, "site");
+  const run = (subcommand) =>
+    execFileSync("node", ["src/app-store-connect-listing-command.ts", subcommand], { cwd: site, encoding: "utf8" });
+  try {
+    run("drafts");
+  } catch (error) {
+    if (error.status === 1) throw new ExpectedFailure(`仮の文の欄が残っている: ${error.stdout.trim().replaceAll("\n", " ")}`);
+    throw error;
+  }
+  return JSON.parse(run("json"));
+};
+
+// 正本は main なので、書く前に、作業ツリーが origin/main のままかを確かめる
+const assertOnMain = (repoRoot) => {
+  const git = (...args) => execFileSync("git", args, { cwd: repoRoot, encoding: "utf8" }).trim();
+  git("fetch", "--quiet", "origin", "main");
+  if (git("rev-parse", "HEAD") !== git("rev-parse", "origin/main")) {
+    throw new ExpectedFailure("今の HEAD が origin/main と違う。main に入った掲載情報だけを写す");
+  }
+  if (git("status", "--porcelain", "--untracked-files=no", "--", "site") !== "") {
+    throw new ExpectedFailure("site/ に作業中の変更がある。main のままの値を写すため、片づけてから回す");
+  }
+};
+
+// 写す相手を選び、それぞれに書く行（rows: 資源ごとに { id, attributes } か null）を付けて返す。版には置いたスクリーンショットの並びも付ける
+const readTargets = async (key) => {
+  const versions = await readApiPage(`/v1/apps/${APP_ID}/appStoreVersions?filter[platform]=IOS&limit=10`, key);
+  const appInfos = await readApiPage(`/v1/apps/${APP_ID}/appInfos`, key);
+  const selected = selectTargets({
+    versions: versions.data.map((row) => ({
+      id: row.id,
+      state: row.attributes.appVersionState,
+      createdDate: row.attributes.createdDate,
+    })),
+    appInfos: appInfos.data.map((row) => ({ id: row.id, state: row.attributes.state })),
+  });
+  const toRow = (row) => (row === undefined || row === null ? null : { id: row.id, attributes: row.attributes });
+  const withVersionRows = async (target) => {
+    if (target === null) return null;
+    const localization = toRow(
+      (await readApiPage(`/v1/appStoreVersions/${target.id}/appStoreVersionLocalizations?filter[locale]=${LOCALE}`, key))
+        .data[0],
+    );
+    const reviewDetail = toRow((await readApiPage(`/v1/appStoreVersions/${target.id}/appStoreReviewDetail`, key)).data);
+    const screenshots = localization === null ? [] : await readPlacements(localization.id, key);
+    return {
+      ...target,
+      rows: { appStoreVersionLocalizations: localization, appStoreReviewDetails: reviewDetail },
+      screenshots,
+    };
+  };
+  const withAppInfoRows = async (target) => {
+    if (target === null) return null;
+    const localization = toRow(
+      (await readApiPage(`/v1/appInfos/${target.id}/appInfoLocalizations?filter[locale]=${LOCALE}`, key)).data[0],
+    );
+    return { ...target, rows: { appInfoLocalizations: localization } };
+  };
+  const version = selected.appStoreVersions;
+  const appInfo = selected.appInfos;
+  return {
+    appStoreVersions: {
+      live: await withVersionRows(version.live),
+      editable: await withVersionRows(version.editable),
+    },
+    appInfos: {
+      live: await withAppInfoRows(appInfo.live),
+      editable: await withAppInfoRows(appInfo.editable),
+    },
+  };
+};
+
+// 言語の行に置いたスクリーンショットを、並びの順に、置き場の ID と画像の referenceName で返す
+const readPlacements = async (localizationId, key) => {
+  const page = await readApiPage(
+    `/v1/appStoreVersionLocalizations/${localizationId}/placements?filter[placementType]=APP_SCREENSHOT&filter[placementGroup]=${SCREENSHOT_PLACEMENT_GROUP}&sort=placementGroupPosition&include=image&limit=50`,
+    key,
+  );
+  return page.data.map((placement) => {
+    const imageId = placement.relationships.image.data.id;
+    const image = (page.included ?? []).find((row) => row.id === imageId);
+    return { id: placement.id, referenceName: image?.attributes.referenceName ?? null };
+  });
+};
+
+const APP_ID = "6816842705";
+const LOCALE = "ja";
+
+// 鍵を付けて書き込みを1つ送り、応答の JSON を返す（DELETE の 204 は null）
+const sendListingWrite = async (write, key) => {
+  const url = assertListingWrite(write);
+  const response = await fetch(url, {
+    method: write.method,
+    headers: { Authorization: `Bearer ${signShortLivedJwt(key)}`, "Content-Type": "application/json" },
+    body: write.body === undefined ? undefined : JSON.stringify(write.body),
+  });
+  const text = await response.text();
+  if (!response.ok) throw new ExpectedFailure(`${write.method} ${write.path}: ${response.status} ${text}`);
+  return text === "" ? null : JSON.parse(text);
+};
+
+module.exports = {
+  assertListingWrite,
+  assertUploadUrl,
+  selectTargets,
+  diffListing,
+  planPromotionalTextWrites,
+  planTextWrites,
+  planScreenshotChanges,
+};
+
+// テストが require したときは、組む道だけを貸し、コマンドとしては動かない
+if (require.main === module) {
+  // process.exit は、パイプに書きかけの stderr を切ることがあるので、終了コードだけを決めて抜ける
+  main().catch((error) => {
+    console.error(error instanceof ExpectedFailure ? error.message : error);
+    process.exitCode = 1;
+  });
+}

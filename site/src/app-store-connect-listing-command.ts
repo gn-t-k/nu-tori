@@ -1,4 +1,4 @@
-// wizard が掲載情報を読む入口。site/ で `node src/app-store-connect-listing-command.ts <drafts | json>` と回す（site/AGENTS.md「掲載情報を直す」）
+// scripts/app-store-connect-listing が掲載情報を読む入口。site/ で `node src/app-store-connect-listing-command.ts <drafts | json>` と回す（site/AGENTS.md「掲載情報を直す」）
 // - drafts: 仮の文が残っている欄を1行に1つ書き、残っていれば 1 で終わる
 // - json: 掲載情報を JSON で書く
 // 掲載情報は site/ のページの一覧から URL を作り、ページは Node のまま読めない .tsx なので、Vite の runnerImport で読む
