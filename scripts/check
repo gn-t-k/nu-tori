@@ -693,6 +693,9 @@ lint_ios() {
 
     step "最低対応版が、Xcode のプロジェクトと NuToriCore でそろっているか"
     check_ios_deployment_target
+
+    step "Bundle ID・project.pbxproj・見本の場面の名前・verify-ios の地図の約束（scripts/ios-contracts）"
+    node "$root/scripts/ios-contracts" "$root"
 }
 
 check_ios_app() {
