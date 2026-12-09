@@ -41,7 +41,7 @@ scripts/app-store-connect-release plan > /tmp/release-plan.json
 
 ## 3. 新機能の文を書く
 
-開いている `iOS <版>` のマイルストーンのうち、`mainVersion` 以下の番号のもの（`docs/agents/issue-tracker.md` の「版のマイルストーン」。2つ目を上げ直した週は、上げる前の番号のものにも PR が残る）の、merge 済みの PR を読み、App Store の「What's New in This Version」に載せる文を `/tmp/whats-new.txt` に書く。
+前に出したビルドのコミットから出すビルドのコミットまでに入った、アプリを変えた PR（`git log --oneline <lastSubmitted.build.commit>..<candidate.commit> -- ios`）を読み、App Store の「What's New in This Version」に載せる文を `/tmp/whats-new.txt` に書く。
 
 - 使う人に見える変化だけを、使う人の言葉で、短い箇条書きにする。用語は `GLOSSARY.md` に従い、画面の文言と合わせる
 - 中の作り替え・テスト・依存の更新は書かない。見える変化が無い週は「細かな改善と不具合の修正を行いました。」の1行にする
@@ -55,16 +55,17 @@ scripts/app-store-connect-release prepare --build <candidate.id> --whats-new /tm
 scripts/app-store-connect-listing apply --text
 scripts/app-store-connect-listing apply --screenshots
 scripts/app-store-connect-listing diff
+scripts/app-store-connect-release prepare --build <candidate.id> --whats-new /tmp/whats-new.txt --add-for-review
 ```
 
-- `prepare` は、編集できる版を作るか番号を合わせ、ビルド・自動の公開・段階的リリース・新機能の文を入れ、Draft Submission に入れる。審査に出す操作は送らない。鍵は役割 App Manager（`docs/agents/ios-release.md` の「鍵」）
+- `prepare` は、編集できる版を作るか番号を合わせ、ビルド・自動の公開・段階的リリース・新機能の文を入れる。`--add-for-review` を付けた2回目で Draft Submission に入れる。入れた版はスクリーンショットを変えられないので、掲載情報を写してから入れる。審査に出す操作は送らない。鍵は役割 App Manager（`docs/agents/ios-release.md` の「鍵」）
 - 出力の `手でやること` が空でなければ、その行を知らせに入れる
 - 掲載情報を写す2つは `docs/agents/app-store-listing-sync.md`。`diff` に `editable` の行が出なければよい
 - 2回回しても同じ形に収まるので、途中で止まったら頭から回し直してよい
 
 ## 5. 版のマイルストーンを閉じ、次の版の番号に上げる
 
-1. 「3」で読んだマイルストーンを閉じる（`gh api repos/gn-t-k/nu-tori/milestones/<番号> -X PATCH -f state=closed`）。そのあとの PR の置き場は `docs/agents/issue-tracker.md` の「版のマイルストーン」
+1. 開いている `iOS <版>` のマイルストーンのうち、`mainVersion` 以下の番号のものを閉じる（2つ目を上げ直した週は、上げる前の番号のものも開いている。`gh api repos/gn-t-k/nu-tori/milestones/<番号> -X PATCH -f state=closed`）。そのあとの PR の置き場は `docs/agents/issue-tracker.md` の「版のマイルストーン」
 2. `claude/bump-version-<次の版>` のブランチで `scripts/app-store-connect-release bump patch` を回し、コミットして PR を出す（`docs/agents/git.md`）。本文の `## Why` は「<mainVersion> を審査に出す準備をしたので、次のビルドを次の版の番号で組む」
 3. `docs/agents/review.md` の「フェーズ1」の条件をそろえて merge する
 

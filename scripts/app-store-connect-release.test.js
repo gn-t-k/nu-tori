@@ -31,6 +31,7 @@ const input = {
   build: { id: "b190", number: "190" },
   whatsNew: "直しました",
   whatsNewFile: "whats-new.txt",
+  addForReview: true,
 };
 
 // 全部を整え終えた版と提出
@@ -167,6 +168,18 @@ describe("今週出すかを決める", () => {
 });
 
 describe("版を整える書き込みを組む", () => {
+  describe("Draft Submission に入れないとき", () => {
+    let steps;
+    before(() => {
+      const version = preparedVersion({ state: "PREPARE_FOR_SUBMISSION" });
+      steps = planReleaseSteps({ version, submission: null }, { ...input, addForReview: false }, new Set());
+    });
+
+    it("提出を作らず、何も送らないこと", () => {
+      assert.deepEqual(writesOf(steps), []);
+    });
+  });
+
   describe("releaseType が承認後の公開でないとき", () => {
     let steps;
     before(() => {
