@@ -51,31 +51,52 @@ struct GoalSetupFlowTests {
                 #expect(preview["preUseEnergyIntakes"] as? [Any] != nil)
             }
 
-            /// テストのヘルスケアは、許可を求めても求め終えた状態にならない。許可を聞く前に読むと、ヘルスケアが許可の未決定の失敗を返す
-            @Test("許可を求め終えた状態にならないので、使い始める前の摂取エネルギーを読まずに下見を出すこと")
-            func skipsIntakeReadWithoutRequest() async throws {
-                await harness.flow.chooseDirection(.lose)
+            /// 許可を聞く前に読むと、ヘルスケアが許可の未決定の失敗を返す
+            @MainActor
+            @Suite("許可を求めても求め終えた状態にならないとき")
+            struct RequestNotCompleted {
+                let harness: GoalSetupFlowHarness
 
-                #expect(harness.health.dietaryEnergyReadRequests.isEmpty)
-                let preview = try #require(try harness.sentBodies("preview").first)
-                #expect((preview["preUseEnergyIntakes"] as? [Any])?.isEmpty == true)
+                init() {
+                    harness = FirstBackCalculable.harness(proposals: JSON.loseProposals())
+                }
+
+                @Test("使い始める前の摂取エネルギーを読まずに下見を出すこと")
+                func skipsIntakeRead() async throws {
+                    await harness.flow.chooseDirection(.lose)
+
+                    #expect(harness.health.dietaryEnergyReadRequests.isEmpty)
+                    let preview = try #require(try harness.sentBodies("preview").first)
+                    #expect((preview["preUseEnergyIntakes"] as? [Any])?.isEmpty == true)
+                }
             }
 
-            @Test("許可を求め終えた状態になるヘルスケアなら、使い始める前の摂取エネルギーを読むこと")
-            func readsIntakeAfterRequest() async {
-                let harness = GoalSetupFlowHarness(
-                    answers: [
-                        "preview": [
-                            .json(JSON.preview(canBackCalculate: true, canOfferLoseProposals: true))
-                        ]
-                    ],
-                    health: .ok(
-                        goalSetup: .init(requestStatus: .notYetRequested, completesRequest: true)))
+            @MainActor
+            @Suite("許可を求めると求め終えた状態になるとき")
+            struct CompletesRequest {
+                let harness: GoalSetupFlowHarness
 
-                await harness.flow.chooseDirection(.lose)
+                init() {
+                    harness = GoalSetupFlowHarness(
+                        answers: [
+                            "preview": [
+                                .json(
+                                    JSON.preview(
+                                        canBackCalculate: true, canOfferLoseProposals: true))
+                            ]
+                        ],
+                        health: .ok(
+                            goalSetup: .init(
+                                requestStatus: .notYetRequested, completesRequest: true)))
+                }
 
-                #expect(harness.health.goalSetupAuthorizationRequests == 1)
-                #expect(harness.health.dietaryEnergyReadRequests.count == 1)
+                @Test("許可を求めてから、使い始める前の摂取エネルギーを読むこと")
+                func readsIntakeAfterRequest() async {
+                    await harness.flow.chooseDirection(.lose)
+
+                    #expect(harness.health.goalSetupAuthorizationRequests == 1)
+                    #expect(harness.health.dietaryEnergyReadRequests.count == 1)
+                }
             }
 
             @Test("期限の「次へ」で、期限を載せた目標案を受け取って目標案のページを出すこと")
@@ -206,6 +227,35 @@ struct GoalSetupFlowTests {
                 await proceeding.value
 
                 #expect(harness.observations.all.last == .closed(page: .awaitingPreview))
+            }
+        }
+
+        /// 許可を聞く前に読むと、ヘルスケアが許可の未決定の失敗を返す
+        @MainActor
+        @Suite("初めてで逆算できず、許可を求めても求め終えた状態にならないとき")
+        struct FirstNotBackCalculableWithoutRequest {
+            let harness: GoalSetupFlowHarness
+
+            init() {
+                harness = GoalSetupFlowHarness(
+                    start: .first(
+                        firstUseDay: CalendarDay(year: 2025, month: 12, day: 20),
+                        hasWeightRecords: false),
+                    answers: [
+                        "preview": [
+                            .json(
+                                JSON.preview(canBackCalculate: false, canOfferLoseProposals: nil))
+                        ]
+                    ],
+                    health: .ok(goalSetup: .init(requestStatus: .notYetRequested)))
+            }
+
+            @Test("足りない値の初期値に使う歩数・身長・生年月日・性別を読まないこと")
+            func skipsBodyDataRead() async {
+                await harness.flow.chooseDirection(.lose)
+
+                #expect(harness.health.goalSetupAuthorizationRequests == 1)
+                #expect(harness.health.stepCountReadRequests.isEmpty)
             }
         }
 

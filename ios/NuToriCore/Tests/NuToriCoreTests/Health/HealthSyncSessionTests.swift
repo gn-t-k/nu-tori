@@ -71,11 +71,16 @@ struct HealthSyncSessionFirstWeightEntryTests {
     @Suite("許可を求め終えているとき")
     @MainActor
     struct AlreadyRequested {
-        @Test("許可を求めずに、最新の値を読むこと")
-        func reads() async throws {
-            let healthStore = HealthStoreMock.ok(requestStatus: .alreadyRequested)
-            let session = try makeSession(healthStore: healthStore, starts: Tally())
+        let healthStore: HealthStoreMock
+        let session: HealthSyncSession
 
+        init() throws {
+            healthStore = .ok(requestStatus: .alreadyRequested)
+            session = try makeSession(healthStore: healthStore, starts: Tally())
+        }
+
+        @Test("許可を求めずに、最新の値を読むこと")
+        func reads() async {
             await session.prepareForFirstWeightEntry()
 
             #expect(healthStore.authorizationRequests == 0)
@@ -86,12 +91,16 @@ struct HealthSyncSessionFirstWeightEntryTests {
     @Suite("まだ求めておらず、求めると求め終えた状態になるとき")
     @MainActor
     struct CompletesRequest {
-        @Test("許可を求めてから、最新の値を読むこと")
-        func readsAfterRequest() async throws {
-            let healthStore = HealthStoreMock.ok(
-                requestStatus: .notYetRequested, completesAuthorizationRequest: true)
-            let session = try makeSession(healthStore: healthStore, starts: Tally())
+        let healthStore: HealthStoreMock
+        let session: HealthSyncSession
 
+        init() throws {
+            healthStore = .ok(requestStatus: .notYetRequested, completesRequest: true)
+            session = try makeSession(healthStore: healthStore, starts: Tally())
+        }
+
+        @Test("許可を求めてから、最新の値を読むこと")
+        func readsAfterRequest() async {
             await session.prepareForFirstWeightEntry()
 
             #expect(healthStore.authorizationRequests == 1)
@@ -103,11 +112,16 @@ struct HealthSyncSessionFirstWeightEntryTests {
     @Suite("まだ求めておらず、求めても求め終えた状態にならないとき")
     @MainActor
     struct RequestNotCompleted {
-        @Test("許可を求めるが、値を読まないこと")
-        func doesNotRead() async throws {
-            let healthStore = HealthStoreMock.ok(requestStatus: .notYetRequested)
-            let session = try makeSession(healthStore: healthStore, starts: Tally())
+        let healthStore: HealthStoreMock
+        let session: HealthSyncSession
 
+        init() throws {
+            healthStore = .ok(requestStatus: .notYetRequested)
+            session = try makeSession(healthStore: healthStore, starts: Tally())
+        }
+
+        @Test("許可を求めるが、値を読まないこと")
+        func doesNotRead() async {
             await session.prepareForFirstWeightEntry()
 
             #expect(healthStore.authorizationRequests == 1)

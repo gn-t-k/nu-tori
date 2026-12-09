@@ -45,11 +45,11 @@ final class HealthStoreMock: HealthStore, @unchecked Sendable {
         authorizedNutrients: Set<HealthNutrient> = Set(HealthNutrient.allCases),
         nutritionFailure: (any Error)? = nil,
         goalSetup: GoalSetup = GoalSetup(),
-        completesAuthorizationRequest: Bool = false
+        completesRequest: Bool = false
     ) -> HealthStoreMock {
         HealthStoreMock(
             requestStatus: requestStatus,
-            completesAuthorizationRequest: completesAuthorizationRequest,
+            completesRequest: completesRequest,
             isWriteAuthorized: isWriteAuthorized,
             earliestAuthorizedSampleDate: earliestAuthorizedSampleDate,
             changes: changes,
@@ -64,7 +64,7 @@ final class HealthStoreMock: HealthStore, @unchecked Sendable {
     static func error(_ error: any Error) -> HealthStoreMock {
         HealthStoreMock(
             requestStatus: .alreadyRequested,
-            completesAuthorizationRequest: false,
+            completesRequest: false,
             isWriteAuthorized: true,
             earliestAuthorizedSampleDate: nil,
             changes: .fixture(),
@@ -84,7 +84,7 @@ final class HealthStoreMock: HealthStore, @unchecked Sendable {
     func requestAuthorization() async throws {
         try failIfNeeded()
         authorizationRequests += 1
-        if completesAuthorizationRequest { requestStatus = .alreadyRequested }
+        if completesRequest { requestStatus = .alreadyRequested }
     }
 
     func isWeightWriteAuthorized() async throws -> Bool {
@@ -188,7 +188,7 @@ final class HealthStoreMock: HealthStore, @unchecked Sendable {
     }
 
     private var requestStatus: HealthAuthorizationRequestStatus
-    private let completesAuthorizationRequest: Bool
+    private let completesRequest: Bool
     private let isWriteAuthorized: Bool
     private let earliestAuthorizedSampleDateValue: Date?
     private let changes: HealthChanges
@@ -200,7 +200,7 @@ final class HealthStoreMock: HealthStore, @unchecked Sendable {
 
     private init(
         requestStatus: HealthAuthorizationRequestStatus,
-        completesAuthorizationRequest: Bool,
+        completesRequest: Bool,
         isWriteAuthorized: Bool,
         earliestAuthorizedSampleDate: Date?,
         changes: HealthChanges,
@@ -211,7 +211,7 @@ final class HealthStoreMock: HealthStore, @unchecked Sendable {
         failure: (any Error)?
     ) {
         self.requestStatus = requestStatus
-        self.completesAuthorizationRequest = completesAuthorizationRequest
+        self.completesRequest = completesRequest
         self.isWriteAuthorized = isWriteAuthorized
         earliestAuthorizedSampleDateValue = earliestAuthorizedSampleDate
         self.changes = changes
