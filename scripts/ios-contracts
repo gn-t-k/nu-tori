@@ -1,7 +1,6 @@
 #!/usr/bin/env node
 "use strict";
 
-// アプリのプロジェクトと、ほかの置き場との約束を見る。どれも型や SwiftLint では見られない、ファイルをまたぐ約束
 const { readdirSync, readFileSync } = require("node:fs");
 const { join } = require("node:path");
 
@@ -26,7 +25,7 @@ const main = () => {
     ...bundleIdProblems(project, read(WRANGLER)),
     ...projectFileListProblems(project),
     ...screenNameProblems(read(LISTING_SCENE), read(RAW_SCREENS)),
-    ...mapProblems(
+    ...missingUiTestsInVerifyIosMap(
       Object.fromEntries(listFiles(root, MAP, ".md").map((path) => [path, read(path)])),
       listFiles(root, UI_TESTS, ".swift").map(read).join("\n"),
     ),
@@ -83,8 +82,7 @@ const listFiles = (root, dir, extension) =>
     .sort()
     .map((name) => `${dir}/${name}`);
 
-// verify-ios の地図が指す UI テストのクラスとメソッドが、UI テストにあるか
-const mapProblems = (maps, uiTestSource) => {
+const missingUiTestsInVerifyIosMap = (maps, uiTestSource) => {
   const problems = [];
   for (const [path, text] of Object.entries(maps)) {
     const classes = [...text.matchAll(/ui-test\.sh((?:\s+[A-Z]\w*)+)/g)].flatMap((match) => match[1].trim().split(/\s+/));
@@ -101,4 +99,4 @@ const mapProblems = (maps, uiTestSource) => {
 
 if (require.main === module) process.exitCode = main();
 
-module.exports = { bundleIdProblems, projectFileListProblems, screenNameProblems, mapProblems };
+module.exports = { bundleIdProblems, projectFileListProblems, screenNameProblems, missingUiTestsInVerifyIosMap };
