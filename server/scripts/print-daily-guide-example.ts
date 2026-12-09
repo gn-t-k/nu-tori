@@ -13,13 +13,13 @@ import { computeReviewedExpenditure } from "../src/weekly-review/domain/compute-
 import { judgeReviewWeek } from "../src/weekly-review/domain/judge-review-week";
 import { computeWeightTrend } from "../src/weight-trend/domain/compute-weight-trend";
 
-const startedOn = "2026-01-05";
+const startedOnMonday = "2026-01-05";
 const startingWeightKg = 78.4;
 const body = { sex: "male", heightCentimeters: 172, ageYears: 30 } as const;
 const activity = { type: "level", level: "sedentary" } as const;
 const targetWeightKg = 74.4;
 const goalWeeks = 12;
-const deadline = addDays(startedOn, 7 * goalWeeks - 1);
+const deadline = addDays(startedOnMonday, 7 * goalWeeks - 1);
 const weeks = 4;
 
 const trueExpenditureKcalPerKg = 27;
@@ -35,14 +35,14 @@ const intakeNoiseKcal = [120, -80, 200, -150, 60, -250, 100] as const;
 const round = (value: number, digits: number) => Number(value.toFixed(digits));
 
 const priorWeights = Array.from({ length: priorDayCount }, (_, i) => ({
-  calendarDay: addDays(startedOn, i - priorDayCount),
+  calendarDay: addDays(startedOnMonday, i - priorDayCount),
   weightKg: Math.round((startingWeightKg + waterNoiseKg(i - priorDayCount)) * 10) / 10,
 }));
 const startingWeightTrendKg = computeWeightTrend(priorWeights).at(-1)?.trendKg;
 if (startingWeightTrendKg === undefined) throw new Error("使い始める前の体重が無い");
 const initial = computeInitialExpenditureEstimate({
-  today: startedOn,
-  startedUsingOn: startedOn,
+  today: startedOnMonday,
+  startedUsingOn: startedOnMonday,
   deviceEnergyIntakes: [],
   recordedEnergyIntakes: [],
   dailyWeights: priorWeights,
@@ -52,7 +52,7 @@ const initial = computeInitialExpenditureEstimate({
 if (initial.type === "Failure") throw initial.error;
 const activityFactor = computeActivityFactor(activity);
 if (activityFactor === undefined) throw new Error("活動量の係数が出ない");
-const daysFromStartToDeadline = countDaysBetween(startedOn, deadline) + 1;
+const daysFromStartToDeadline = countDaysBetween(startedOnMonday, deadline) + 1;
 const requiredPaceKgPerDay = computeRequiredPace({
   direction: "lose",
   goalStartingWeightTrendKg: startingWeightTrendKg,
@@ -80,17 +80,17 @@ for (let week = 0; week < weeks; week++) {
     const kcal = guideKcal + intakeNoise;
     const trueExpenditureKcal = trueExpenditureAt(trueWeightKg);
     days.push({
-      calendarDay: addDays(startedOn, index),
+      calendarDay: addDays(startedOnMonday, index),
       weightKg: Math.round((trueWeightKg + waterNoiseKg(index)) * 10) / 10,
       kcal,
       trueExpenditureKcal,
     });
     trueWeightKg += (kcal - trueExpenditureKcal) / kilocaloriesPerKilogram;
   }
-  const reviewedMonday = addDays(startedOn, (week + 1) * 7);
+  const reviewedMonday = addDays(startedOnMonday, (week + 1) * 7);
   const judgement = judgeReviewWeek({
     reviewedMonday,
-    startedUsingOn: startedOn,
+    startedUsingOn: startedOnMonday,
     initialExpenditureSource: initial.value.source,
     initialExpenditureKcal: initial.value.kcal,
     dailyWeights: [

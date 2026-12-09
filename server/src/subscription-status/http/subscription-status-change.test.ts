@@ -13,7 +13,6 @@ import { markTestUser } from "./testing/mark-test-user";
 import { placeFreeTrialLastDay } from "./testing/place-free-trial-last-day";
 import { unmarkTestUser } from "./testing/unmark-test-user";
 
-// 状態の変更を足す時機（#881）
 describe("サブスクリプションの状態の変更を足す時機", () => {
   let accountId: string;
   let pull: (afterSequence: number) => Promise<PullResult>;

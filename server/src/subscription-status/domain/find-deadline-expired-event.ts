@@ -4,7 +4,7 @@ import { createSubscriptionExpiredEvent } from "./create-subscription-expired-ev
 import { hasPassedWithinDay } from "./has-passed-within-day";
 import type { SubscriptionStatusFacts } from "./subscription-status-store";
 
-// #647 の「観測」の subscription_expired の (1)。テストユーザーと、取引がすべて Sandbox のアカウントには送らない
+// #647 の「観測」の subscription_expired の (1)
 export const findDeadlineExpiredEvent = (
   facts: SubscriptionStatusFacts,
   timeZone: string,

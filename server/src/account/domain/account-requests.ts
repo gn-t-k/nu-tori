@@ -224,7 +224,7 @@ export const accountRequests = {
     return respond(undefined);
   },
 
-  // 張る時刻は Cloudflare のアラームのやり直しに任せた仕事の時刻を除くので、ここで出す
+  // Cloudflare は失敗したアラームをやり直すので、やり直しに任せた仕事を除いた次の時刻をアラームの中で張る
   runAlarm: async (
     stores: Pick<
       AccountStores,
