@@ -1044,6 +1044,9 @@ lint_site() {
 
     step "ページの文字が DESIGN.md の最小の大きさより小さくないか"
     check_site_font_sizes
+
+    step "ページのソースが CSP と書き出しの決まりに沿うか"
+    node "$root/scripts/site-sources" "$site"
 }
 
 check_site_font_sizes() {
