@@ -1,6 +1,6 @@
 # CI
 
-- main のルールセットでは `check.yml` の `ios-app` 以外のジョブをすべて必須にする。必須にしないワークフロー（デプロイ、`ios-ui-test.yml`）は `paths` で飛ばしてよい
+- main のルールセットでは `check.yml` の `ios-app` 以外のジョブをすべて必須にする。変わったファイルで飛ばすのはジョブの条件で行い、どのパスがどの対象に当たるかの正本は `scripts/check`（`--pick-targets`）にある。必須にしないワークフロー（デプロイ、`ios-ui-test.yml`）は `paths` で飛ばしてよい
 - actionlint は `.github/dependabot.yml` を読まないので、そこを変えても検査にはかからない
 - GitHub Actions の秘密の値は、main からだけ使える Environment に置く（ADR-0010）
 - ジョブと、そこから呼ぶスクリプトを足す・直すときは、pstack の `principle-make-operations-idempotent` を読む

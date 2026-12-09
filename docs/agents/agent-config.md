@@ -1,8 +1,10 @@
 # エージェントの設定
 
+skill の置き場とリンク、サブエージェントの定義、MCP の設定のそろいは、`scripts/check scripts`（`scripts/agent-config-sync`）が見る。
+
 ## スキル
 
-外のリポジトリの skill は `skills-lock.json` で管理し（入れ元は各項目の `source`。`npx skills add <リポジトリ> -s <名前> -a claude-code -a codex` で入れる）、`.claude/hooks/session-start.sh` がクラウドのセッションの開始時に、lock にある skill の更新をまとめて確かめる。更新は、作業ツリーに触れずに別の worktree に当て、作業の PR とは別の PR（ブランチ `claude/update-skills-<日付>`）で取り込む。更新で上書きされるため、lock にある skill は直接編集しない。skill の置き場とリンクは `scripts/check scripts`（`scripts/agent-config-sync`）が見る。
+外のリポジトリの skill は `skills-lock.json` で管理し（入れ元は各項目の `source`。`npx skills add <リポジトリ> -s <名前> -a claude-code -a codex` で入れる）、`.claude/hooks/session-start.sh` がクラウドのセッションの開始時に、lock にある skill の更新をまとめて確かめる。更新は、作業ツリーに触れずに別の worktree に当て、作業の PR とは別の PR（ブランチ `claude/update-skills-<日付>`）で取り込む。更新で上書きされるため、lock にある skill は直接編集しない。
 
 - emilkowalski/skills は、nu-tori の道具（SwiftUI のアプリと Hono の静的なサイト）で使うアニメーションと見た目の skill と、案内役の `ask-emil` を入れた。React・React Native・Sonner 向けの `animate-expo`・`ask-sonner`・`pick-ui-library`・`mobile-native`、Swift の書き方を `CODING_STANDARDS.md` と別に決める `write-swift`、決まりの置き場を `docs/agents/decisions.md` と別に決める `learn-taste` は入れていない。`prototype` は mattpocock/skills の `prototype` と名前がぶつかり、lock は名前で引くので入れられない。`ask-emil` の案内は、入れていない skill も指す。案内が指す `/prototype` は、このリポジトリでは mattpocock/skills のもの
 - mattpocock/skills の `wayfinder` は、働き方から外したので入れていない（#1177）。案内役の `ask-matt` と、雛形の `setup-matt-pocock-skills` は、入れていない `/wayfinder` も指す
@@ -15,7 +17,7 @@ pstack は Claude Code のプラグイン `pstack@cursor-plugins` で入れ、�
 
 ## サブエージェントの定義
 
-決まった頼みで繰り返し立てるサブエージェントは、定義にしてリポジトリに置く。Claude Code の定義と Codex の指す先、レビュー役の道具は `scripts/check scripts`（`scripts/agent-config-sync`）が見る。Cursor は両方を読む。照合のレビュー役（`preferences-review`・`policy-review`・`docs-review`）は、Bash を git の差分を読むために残す
+決まった頼みで繰り返し立てるサブエージェントは、定義にしてリポジトリに置く。Cursor は Claude Code と Codex の定義の両方を読む。照合のレビュー役（`preferences-review`・`policy-review`・`docs-review`）は、Bash を git の差分を読むために残す
 
 ## hook
 
@@ -36,5 +38,5 @@ pstack は Claude Code のプラグイン `pstack@cursor-plugins` で入れ、�
 
 ## MCP
 
-- 3つの設定（`.mcp.json`・`.codex/config.toml`・`.cursor/mcp.json`）のそろいと、起動スクリプトを通すことは `scripts/check scripts`（`scripts/agent-config-sync`）が見る。Xcode の MCP（`xcrun mcpbridge`）は MobileBuildMCP（`scripts/mobilebuildmcp`）の中継で呼ぶ
+- Xcode の MCP（`xcrun mcpbridge`）は MobileBuildMCP（`scripts/mobilebuildmcp`）の中継で呼ぶ
 - Codex はプロジェクトを信頼したとき、Cursor は Customize でサーバーを一度オンにしたときに読む
