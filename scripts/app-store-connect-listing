@@ -81,10 +81,9 @@ const assertEditable = (targets, owners) => {
   }
 };
 
-// Draft Submission に入った版（READY_FOR_REVIEW）は、文言は変えられるがスクリーンショットは変えられない
 const assertScreenshotsEditable = (targets) => {
   assertEditable(targets, ["appStoreVersions"]);
-  if (targets.appStoreVersions.editable.state === "READY_FOR_REVIEW") {
+  if (!SCREENSHOT_EDITABLE_VERSION_STATES.includes(targets.appStoreVersions.editable.state)) {
     throw new ExpectedFailure("Draft Submission に入った版はスクリーンショットを変えられない。Draft Submission から外してから写す");
   }
 };
@@ -349,6 +348,8 @@ const EDITABLE_VERSION_STATES = [
   "DEVELOPER_REJECTED",
   "INVALID_BINARY",
 ];
+// 版の状態のうち、スクリーンショットを変えられるもの。READY_FOR_REVIEW（Draft Submission に入った版）は文言だけ変えられる（同じ問い2）
+const SCREENSHOT_EDITABLE_VERSION_STATES = EDITABLE_VERSION_STATES.filter((state) => state !== "READY_FOR_REVIEW");
 // App 情報の状態の値には METADATA_REJECTED と INVALID_BINARY が無い
 const EDITABLE_APP_INFO_STATES = ["PREPARE_FOR_SUBMISSION", "READY_FOR_REVIEW", "REJECTED", "DEVELOPER_REJECTED"];
 const LIVE_STATE = "READY_FOR_DISTRIBUTION";

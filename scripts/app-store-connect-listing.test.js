@@ -327,10 +327,6 @@ describe("写す相手を選ぶ", () => {
         ],
       );
     });
-
-    it("スクリーンショットは写さずに止まること", () => {
-      assert.throws(() => assertScreenshotsEditable(targets), ExpectedFailure);
-    });
   });
 
   describe("公開を終えた古い版が先に並ぶとき", () => {
@@ -640,6 +636,28 @@ describe("スクリーンショットの足し外しを決める", () => {
 
     it("後ろのほうを外すこと", () => {
       assert.deepEqual(changes.remove, ["p2"]);
+    });
+  });
+});
+
+describe("スクリーンショットを写す門", () => {
+  describe("次の版が Draft Submission に入っているとき", () => {
+    it("写さずに止まること", () => {
+      const targets = selectTargets({
+        versions: [{ id: "v2", state: "READY_FOR_REVIEW", createdDate: "2026-12-09T11:49:20-08:00" }],
+        appInfos: [{ id: "i2", state: "READY_FOR_REVIEW" }],
+      });
+      assert.throws(() => assertScreenshotsEditable(targets), ExpectedFailure);
+    });
+  });
+
+  describe("次の版が提出の準備中のとき", () => {
+    it("止まらないこと", () => {
+      const targets = selectTargets({
+        versions: [{ id: "v2", state: "PREPARE_FOR_SUBMISSION", createdDate: "2026-12-09T11:49:20-08:00" }],
+        appInfos: [{ id: "i2", state: "PREPARE_FOR_SUBMISSION" }],
+      });
+      assert.doesNotThrow(() => assertScreenshotsEditable(targets));
     });
   });
 });
