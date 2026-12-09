@@ -1,0 +1,575 @@
+#!/usr/bin/env node
+// 毎週のリリースで、main のビルドを App Store に出す手前まで整える道。開発者は Draft Submission で「Submit for Review」を押すだけにする
+// - plan: 今週出すかを JSON で出す。GET と git だけなので、読むだけの鍵（NU_TORI_ASC、役割 Developer）で読む
+// - prepare: 編集できる版に、ビルド・新機能の文・段階的リリースを入れ、Draft Submission に入れる。役割 Marketing の鍵（NU_TORI_ASC_LISTING）で、送れる口は RELEASE_WRITES に絞る
+// - bump: 作業ツリーの MARKETING_VERSION を次の minor に上げる。出した版の次のビルドを App Store Connect が断らないように（scripts/check-app-version）
+// 審査に出す（reviewSubmissions の PATCH）は、開発者が押すので送らない
+// 拡張子の無いファイルは Node が CommonJS として読むので、import と top-level await を使わない
+"use strict";
+
+const { execFileSync } = require("node:child_process");
+const { readFileSync, writeFileSync } = require("node:fs");
+const { join } = require("node:path");
+const { loadKey, readApiPage, signShortLivedJwt, toApiUrl } = require("./app-store-connect");
+const {
+  readMarketingVersion,
+  compareVersions,
+  isMarketingVersionOnlyDiff,
+  PROJECT_PATH,
+} = require("./check-app-version");
+const { ExpectedFailure } = require("./expected-failure.js");
+
+const main = async () => {
+  const [command, ...args] = process.argv.slice(2);
+  const repoRoot = join(__dirname, "..");
+  if (command === "plan" && args.length === 0) {
+    console.log(JSON.stringify(await readReleasePlan(repoRoot, loadKey("NU_TORI_ASC")), null, 2));
+    return;
+  }
+  if (command === "prepare") {
+    const { buildId, whatsNewFile } = readPrepareOptions(args);
+    const whatsNew = parseWhatsNew(readFileSync(whatsNewFile, "utf8"));
+    const mainVersion = readMainVersion(repoRoot);
+    assertOnMain(repoRoot);
+    const key = loadKey("NU_TORI_ASC_LISTING");
+    const input = { mainVersion, build: await readReleasableBuild(buildId, mainVersion, key), whatsNew, whatsNewFile };
+    console.log(JSON.stringify(await prepareRelease(input, key), null, 2));
+    return;
+  }
+  if (command === "bump" && args.length === 0) {
+    const path = join(repoRoot, PROJECT_PATH);
+    const project = readFileSync(path, "utf8");
+    const current = readMarketingVersion(project);
+    const next = nextMinorVersion(current);
+    writeFileSync(path, project.replaceAll(/MARKETING_VERSION = [^;]+;/g, `MARKETING_VERSION = ${next};`));
+    console.log(`${current} → ${next}`);
+    return;
+  }
+  throw new ExpectedFailure(USAGE);
+};
+
+const USAGE =
+  "使い方: scripts/app-store-connect-release plan（今週出すかを JSON で出す。読むだけの鍵と origin/main で決める）\n" +
+  "       scripts/app-store-connect-release prepare --build <ビルドの ID> --whats-new <ファイル>（HEAD が origin/main の作業ツリーで、編集できる版にビルド・新機能の文・段階的リリースを入れ、Draft Submission に入れる。役割 Marketing の鍵）\n" +
+  "       scripts/app-store-connect-release bump（作業ツリーの MARKETING_VERSION を次の minor に上げる）";
+
+// plan が出すもの。判断に使う事実（facts）と、表で決めた判断を並べる
+const readReleasePlan = async (repoRoot, key) => {
+  const mainVersion = readMainVersion(repoRoot);
+  const versions = await readVersions(key);
+  const runs = await readBuildRuns(key);
+  const lastSubmittedVersion = versions.find((version) => stageOf(version.state).reviewed);
+  if (lastSubmittedVersion === undefined) throw new ExpectedFailure("審査に出した版が無い。最初の版は手で出す");
+  if (lastSubmittedVersion.build === null) {
+    throw new ExpectedFailure(`審査に出した版 ${lastSubmittedVersion.versionString} にビルドが付いていない`);
+  }
+  const lastSubmittedCommit = await findSourceCommit(lastSubmittedVersion.build, runs, key);
+  const lastSubmitted = {
+    id: lastSubmittedVersion.id,
+    versionString: lastSubmittedVersion.versionString,
+    state: lastSubmittedVersion.state,
+    build: { ...lastSubmittedVersion.build, commit: lastSubmittedCommit },
+  };
+  const build = await readCandidateBuild(mainVersion, key);
+  const candidate =
+    build === null ? null : withNewerAppCommit(repoRoot, { ...build, commit: await findSourceCommit(build, runs, key) });
+  const appChanges = candidate === null ? null : listAppChanges(repoRoot, lastSubmittedCommit, candidate.commit);
+  const facts = { mainVersion, versions, lastSubmitted, candidate, appChanges };
+  return {
+    mainVersion,
+    versions: versions.slice(0, 5).map(({ id, versionString, state, createdDate }) => ({ id, versionString, state, createdDate })),
+    lastSubmitted,
+    candidate,
+    appChanges,
+    decision: decideRelease(facts),
+  };
+};
+
+// 上の行から当て、最初に当たった行を今週の判断にする
+const RELEASE_DECISIONS = [
+  {
+    name: "in-review",
+    when: ({ versions }) => findPendingVersion(versions) !== undefined,
+    reason: ({ versions }) => {
+      const pending = findPendingVersion(versions);
+      return `版 ${pending.versionString} が ${pending.state} で、審査に出す前後の途中にある。今週は新しく出さない`;
+    },
+  },
+  {
+    name: "version-not-bumped",
+    when: ({ mainVersion, lastSubmitted }) => compareVersions(mainVersion, lastSubmitted.versionString) <= 0,
+    reason: ({ mainVersion, lastSubmitted }) =>
+      `main の版 ${mainVersion} が、審査に出した版 ${lastSubmitted.versionString} より大きくない。版の番号を上げる PR が main に入っていない`,
+  },
+  {
+    name: "no-build",
+    when: ({ candidate }) => candidate === null,
+    reason: ({ mainVersion }) => `main の版 ${mainVersion} の VALID なビルドがまだ無い。Xcode Cloud の回が終わるのを待つ`,
+  },
+  {
+    name: "no-build",
+    when: ({ candidate }) => candidate.newerAppCommit !== null,
+    reason: ({ candidate }) =>
+      `ビルド ${candidate.number}（${candidate.commit}）より新しく、origin/main の ${candidate.newerAppCommit} がアプリのファイルを変えている。Xcode Cloud の回が終わるのを待つ`,
+  },
+  {
+    name: "no-changes",
+    when: ({ appChanges }) => appChanges.length === 0,
+    reason: ({ lastSubmitted, candidate }) =>
+      `審査に出したビルド ${lastSubmitted.build.number}（${lastSubmitted.build.commit}）から、ビルド ${candidate.number}（${candidate.commit}）までに、アプリのファイルの変更が無い`,
+  },
+  {
+    name: "prepare",
+    when: () => true,
+    reason: ({ mainVersion, candidate, appChanges }) =>
+      `ビルド ${candidate.number} を版 ${mainVersion} として出す準備をする（アプリのファイルの変更 ${appChanges.length} 個）`,
+  },
+];
+
+const decideRelease = (facts) => {
+  const row = RELEASE_DECISIONS.find((decision) => decision.when(facts));
+  return { name: row.name, reason: row.reason(facts) };
+};
+
+const findPendingVersion = (versions) =>
+  versions.find((version) => ["drafted", "inFlight"].includes(stageOf(version.state).stage));
+
+// 版の状態（appVersionState）ごとに、段階と、審査に出したことがあるか（reviewed）を決める
+// - editable: prepare が書き換えて出せる。却下された版も、同じ版の行を次の番号に書き換えて出し直す
+// - drafted: Draft Submission に入り、開発者が「Submit for Review」を押すのを待つ。prepare を回し直したときに新しい版を作ろうとしないよう、これも相手にする
+// - inFlight: 審査か公開の途中。新しい版を作れない
+// - done: 公開を終えた。古い版も READY_FOR_DISTRIBUTION のまま返る（2026-11-28 に観察）
+// reviewed は、アプリの変更を何と比べるかに使う。却下された版も Apple に見せたので、そのあと変わっていなければ同じものを出し直さない
+const VERSION_STATES = {
+  PREPARE_FOR_SUBMISSION: { stage: "editable", reviewed: false },
+  READY_FOR_REVIEW: { stage: "drafted", reviewed: false },
+  WAITING_FOR_REVIEW: { stage: "inFlight", reviewed: true },
+  IN_REVIEW: { stage: "inFlight", reviewed: true },
+  WAITING_FOR_EXPORT_COMPLIANCE: { stage: "inFlight", reviewed: true },
+  ACCEPTED: { stage: "inFlight", reviewed: true },
+  PENDING_DEVELOPER_RELEASE: { stage: "inFlight", reviewed: true },
+  PENDING_APPLE_RELEASE: { stage: "inFlight", reviewed: true },
+  PROCESSING_FOR_DISTRIBUTION: { stage: "inFlight", reviewed: true },
+  READY_FOR_DISTRIBUTION: { stage: "done", reviewed: true },
+  REPLACED_WITH_NEW_VERSION: { stage: "done", reviewed: true },
+  REJECTED: { stage: "editable", reviewed: true },
+  METADATA_REJECTED: { stage: "editable", reviewed: true },
+  DEVELOPER_REJECTED: { stage: "editable", reviewed: true },
+  INVALID_BINARY: { stage: "editable", reviewed: true },
+};
+
+// 表に無い状態（Apple が足した新しい状態も）は、途中とみなして今週は何もしない側に倒す
+const stageOf = (state) => VERSION_STATES[state] ?? { stage: "inFlight", reviewed: true };
+
+// x.y.z を x.(y+1).0 にする。毎週のリリースは機能を足した版として数える
+const nextMinorVersion = (version) => {
+  const [major, minor = "0"] = version.split(".");
+  return `${major}.${Number(minor) + 1}.0`;
+};
+
+// prepare の手順。上から1つずつ、今の状態から書き込みを組み（無ければ済み）、送るたびに読み直す
+// needs の手順が手でやることに回ったら、この手順も手でやることに回す（版の番号が違うとビルドを付けられない、ビルドと新機能の文が無いと審査に入れられない）
+const PREPARE_STEPS = [
+  {
+    key: "version",
+    needs: [],
+    plan: ({ version }, { mainVersion }) => {
+      if (version === null) {
+        return {
+          method: "POST",
+          path: "/v1/appStoreVersions",
+          body: {
+            data: {
+              type: "appStoreVersions",
+              attributes: { platform: "IOS", versionString: mainVersion, releaseType: "AFTER_APPROVAL" },
+              relationships: { app: { data: { type: "apps", id: APP_ID } } },
+            },
+          },
+        };
+      }
+      return version.versionString === mainVersion ? null : patchVersion(version, { versionString: mainVersion });
+    },
+    manual: ({ version }, { mainVersion }) =>
+      version === null
+        ? `アプリのページの左の「iOS App」の横の「+」で、版 ${mainVersion} を作る`
+        : `版 ${version.versionString} のページで、版の番号を ${mainVersion} に書き換える`,
+  },
+  {
+    key: "releaseType",
+    needs: ["version"],
+    plan: ({ version }) => (version.releaseType === "AFTER_APPROVAL" ? null : patchVersion(version, { releaseType: "AFTER_APPROVAL" })),
+    manual: () => "版のページの「App Store Version Release」で「Automatically release this version」を選ぶ",
+  },
+  {
+    key: "build",
+    needs: ["version"],
+    plan: ({ version }, { build }) =>
+      version.build?.id === build.id
+        ? null
+        : {
+            method: "PATCH",
+            path: `/v1/appStoreVersions/${version.id}/relationships/build`,
+            body: { data: { type: "builds", id: build.id } },
+          },
+    manual: (_state, { build }) => `版のページの「Build」の欄で build ${build.number} を選ぶ`,
+  },
+  {
+    key: "whatsNew",
+    needs: ["version"],
+    plan: ({ version }, { whatsNew }) =>
+      version.localization.whatsNew === whatsNew
+        ? null
+        : {
+            method: "PATCH",
+            path: `/v1/appStoreVersionLocalizations/${version.localization.id}`,
+            body: { data: { type: "appStoreVersionLocalizations", id: version.localization.id, attributes: { whatsNew } } },
+          },
+    manual: (_state, { whatsNewFile }) => `版のページの「What's New in This Version」に ${whatsNewFile} の文を貼る`,
+  },
+  {
+    key: "phasedRelease",
+    needs: ["version"],
+    // INACTIVE は「まだ始まっていない」。AFTER_APPROVAL の版が審査に通って公開されると、7日の段階的リリースが始まる（fastlane deliver も INACTIVE で作る）
+    plan: ({ version }) =>
+      version.phasedRelease !== null
+        ? null
+        : {
+            method: "POST",
+            path: "/v1/appStoreVersionPhasedReleases",
+            body: {
+              data: {
+                type: "appStoreVersionPhasedReleases",
+                attributes: { phasedReleaseState: "INACTIVE" },
+                relationships: { appStoreVersion: { data: { type: "appStoreVersions", id: version.id } } },
+              },
+            },
+          },
+    manual: () =>
+      "版のページの「Phased Release for Automatic Updates」で「Release update over a 7-day period using phased release」を選ぶ",
+  },
+  {
+    key: "review",
+    needs: ["build", "whatsNew"],
+    plan: ({ version, submission }) => {
+      if (submission === null) {
+        return {
+          method: "POST",
+          path: "/v1/reviewSubmissions",
+          body: {
+            data: {
+              type: "reviewSubmissions",
+              attributes: { platform: "IOS" },
+              relationships: { app: { data: { type: "apps", id: APP_ID } } },
+            },
+          },
+        };
+      }
+      if (submission.versionIds.includes(version.id)) return null;
+      return {
+        method: "POST",
+        path: "/v1/reviewSubmissionItems",
+        body: {
+          data: {
+            type: "reviewSubmissionItems",
+            relationships: {
+              reviewSubmission: { data: { type: "reviewSubmissions", id: submission.id } },
+              appStoreVersion: { data: { type: "appStoreVersions", id: version.id } },
+            },
+          },
+        },
+      };
+    },
+    manual: () => "版のページの「Add for Review」で、版を Draft Submission に入れる",
+  },
+];
+
+const patchVersion = (version, attributes) => ({
+  method: "PATCH",
+  path: `/v1/appStoreVersions/${version.id}`,
+  body: { data: { type: "appStoreVersions", id: version.id, attributes } },
+});
+
+// 手順ごとに、済み（done）・送る（send）・前の手順を送るまで待つ（waiting）・手でやること（manual）のどれかを決める
+// refused は、403 で断られた手順の key。断られた手順と、それを needs に持つ手順は manual になる
+const planReleaseSteps = (state, input, refused) => {
+  const kinds = new Map();
+  return PREPARE_STEPS.map((step) => {
+    const planned = planReleaseStep(step, state, input, refused, step.needs.map((need) => kinds.get(need)));
+    kinds.set(step.key, planned.kind);
+    return { key: step.key, ...planned };
+  });
+};
+
+const planReleaseStep = (step, state, input, refused, needKinds) => {
+  if (needKinds.includes("manual")) return { kind: "manual", manual: step.manual(state, input) };
+  if (needKinds.some((kind) => kind !== "done")) return { kind: "waiting" };
+  const write = step.plan(state, input);
+  if (write === null) return { kind: "done" };
+  if (refused.has(step.key)) return { kind: "manual", manual: step.manual(state, input) };
+  return { kind: "send", write };
+};
+
+// 送る手順が無くなるまで、読み直しては1つ送る。終わったら、読み返した状態と手でやることを返す
+const prepareRelease = async (input, key) => {
+  const refused = new Set();
+  const sent = new Set();
+  for (;;) {
+    const state = await readReleaseState(key);
+    const steps = planReleaseSteps(state, input, refused);
+    const next = steps.find((step) => step.kind === "send");
+    if (next === undefined) {
+      return summarizeRelease(state, input, steps.flatMap((step) => (step.kind === "manual" ? [step.manual] : [])));
+    }
+    const label = `${next.write.method} ${next.write.path}`;
+    // 2xx が返っても読み返して変わらなければ、同じ書き込みを繰り返してしまうので止める
+    if (sent.has(label)) throw new ExpectedFailure(`送ったのに読み返すと変わっていない: ${label}`);
+    sent.add(label);
+    if ((await sendReleaseWrite(next.write, key)) === "refused") {
+      refused.add(next.key);
+      console.error(`${label}: 403。手でやることに回す`);
+    } else {
+      console.error(`${label}: 送った`);
+    }
+  }
+};
+
+const summarizeRelease = ({ version, submission }, { whatsNew }, manual) => ({
+  version: version === null ? null : { id: version.id, versionString: version.versionString, state: version.state },
+  build: version?.build ?? null,
+  releaseType: version?.releaseType ?? null,
+  phasedRelease: version !== null && version.phasedRelease !== null,
+  whatsNewSet: version?.localization.whatsNew === whatsNew,
+  reviewSubmission: submission === null ? null : { id: submission.id, state: submission.state, itemCount: submission.itemCount },
+  手でやること: manual,
+});
+
+// 新機能の文の欄は 4000 文字まで。Apple の数え方が書かれていないので、多めに数える UTF-16 の長さで断る
+const parseWhatsNew = (text) => {
+  const trimmed = text.trim();
+  if (trimmed === "") throw new ExpectedFailure("新機能の文が空");
+  if (trimmed.length > 4000) throw new ExpectedFailure(`新機能の文が 4000 文字を超える: ${trimmed.length} 文字`);
+  return trimmed;
+};
+
+const readPrepareOptions = (args) => {
+  const options = new Map();
+  for (let index = 0; index < args.length; index += 2) options.set(args[index], args[index + 1]);
+  const buildId = options.get("--build");
+  const whatsNewFile = options.get("--whats-new");
+  if (args.length !== 4 || buildId === undefined || whatsNewFile === undefined) throw new ExpectedFailure(USAGE);
+  return { buildId, whatsNewFile };
+};
+
+// 役割 Marketing でも、版を審査に出す以外の提出などはできてしまうので、送ってよい口をメソッドとパスの組で列挙し、ほかは鍵を付ける前に断る
+// 審査に出す PATCH /v1/reviewSubmissions/{id} は、開発者が押すものなので入れない
+const RELEASE_WRITES = [
+  { method: "POST", path: /^\/v1\/appStoreVersions$/ },
+  { method: "PATCH", path: /^\/v1\/appStoreVersions\/[A-Za-z0-9-]+$/ },
+  { method: "PATCH", path: /^\/v1\/appStoreVersions\/[A-Za-z0-9-]+\/relationships\/build$/ },
+  { method: "PATCH", path: /^\/v1\/appStoreVersionLocalizations\/[A-Za-z0-9-]+$/ },
+  { method: "POST", path: /^\/v1\/appStoreVersionPhasedReleases$/ },
+  { method: "POST", path: /^\/v1\/reviewSubmissions$/ },
+  { method: "POST", path: /^\/v1\/reviewSubmissionItems$/ },
+];
+
+const assertReleaseWrite = ({ method, path }) => {
+  const url = toApiUrl(path);
+  const allowed = RELEASE_WRITES.some((write) => write.method === method && write.path.test(url.pathname));
+  if (!allowed || url.search !== "") throw new ExpectedFailure(`リリースを整える口のほかは送らない: ${method} ${path}`);
+  return url;
+};
+
+// 鍵を付けて書き込みを1つ送る。どれが役割 Marketing で断られるかは文書と役割の表からしか分からないので、403 は止まらずに refused を返す
+const sendReleaseWrite = async (write, key) => {
+  const url = assertReleaseWrite(write);
+  const response = await fetch(url, {
+    method: write.method,
+    headers: { Authorization: `Bearer ${signShortLivedJwt(key)}`, "Content-Type": "application/json" },
+    body: JSON.stringify(write.body),
+  });
+  const text = await response.text();
+  if (response.status === 403) return "refused";
+  if (!response.ok) throw new ExpectedFailure(`${write.method} ${write.path}: ${response.status} ${text}`);
+  return "sent";
+};
+
+// prepare が書く相手の今の状態。版は編集できるものか Draft Submission に入ったもので、無ければ null
+const readReleaseState = async (key) => {
+  const target = (await readVersions(key)).find((version) => ["editable", "drafted"].includes(stageOf(version.state).stage));
+  return {
+    version: target === undefined ? null : await withVersionRows(target, key),
+    submission: await readOpenSubmission(key),
+  };
+};
+
+const withVersionRows = async (version, key) => {
+  const localizations = await readApiPage(
+    `/v1/appStoreVersions/${version.id}/appStoreVersionLocalizations?filter[locale]=${LOCALE}&fields[appStoreVersionLocalizations]=whatsNew`,
+    key,
+  );
+  const [localization] = localizations.data;
+  if (localization === undefined) {
+    throw new ExpectedFailure(`版 ${version.versionString} に ${LOCALE} の言語の行が無い。行を作る口は持たないので、版のページで足してから回し直す`);
+  }
+  const phasedRelease = await readApiPage(`/v1/appStoreVersions/${version.id}/appStoreVersionPhasedRelease`, key);
+  return {
+    ...version,
+    localization: { id: localization.id, whatsNew: localization.attributes.whatsNew },
+    phasedRelease: phasedRelease.data === null ? null : { id: phasedRelease.data.id },
+  };
+};
+
+// まだ審査に出していない提出。却下のあとは同じ提出が UNRESOLVED_ISSUES で残り、版もその中にあるので、新しく作らずにそれを使う
+const readOpenSubmission = async (key) => {
+  const page = await readApiPage(
+    `/v1/reviewSubmissions?filter[app]=${APP_ID}&filter[platform]=IOS&filter[state]=READY_FOR_REVIEW,UNRESOLVED_ISSUES&limit=1`,
+    key,
+  );
+  const [submission] = page.data;
+  if (submission === undefined) return null;
+  // fields だけでは関係の ID が返らず、include を付けると返る（2026-12-09 に観察）
+  const items = await readApiPage(
+    `/v1/reviewSubmissions/${submission.id}/items?include=appStoreVersion&fields[appStoreVersions]=versionString&limit=50`,
+    key,
+  );
+  const kept = items.data.filter((item) => item.attributes.state !== "REMOVED");
+  return {
+    id: submission.id,
+    state: submission.attributes.state,
+    itemCount: kept.length,
+    versionIds: kept.flatMap((item) => item.relationships?.appStoreVersion?.data?.id ?? []),
+  };
+};
+
+// 出すと言われたビルドが、main の版の番号の VALID なものかを確かめ、手でやることの文に使う番号と一緒に返す
+const readReleasableBuild = async (buildId, mainVersion, key) => {
+  const page = await readApiPage(
+    `/v1/builds/${encodeURIComponent(buildId)}?include=preReleaseVersion&fields[builds]=version,processingState,preReleaseVersion&fields[preReleaseVersions]=version`,
+    key,
+  );
+  const marketingVersion = page.included?.find((row) => row.type === "preReleaseVersions")?.attributes.version;
+  const { version: number, processingState } = page.data.attributes;
+  if (processingState !== "VALID" || marketingVersion !== mainVersion) {
+    throw new ExpectedFailure(`ビルド ${number} は ${marketingVersion}・${processingState}。main の版 ${mainVersion} の VALID なビルドを渡す`);
+  }
+  return { id: page.data.id, number };
+};
+
+// 版を作った日の新しい順に返す。build は付いたビルドの ID と番号で、付いていなければ null
+const readVersions = async (key) => {
+  const page = await readApiPage(
+    `/v1/apps/${APP_ID}/appStoreVersions?filter[platform]=IOS&limit=200&include=build&fields[appStoreVersions]=versionString,appVersionState,releaseType,createdDate,build&fields[builds]=version`,
+    key,
+  );
+  return page.data
+    .map((row) => {
+      const buildId = row.relationships?.build?.data?.id;
+      const build = (page.included ?? []).find((included) => included.type === "builds" && included.id === buildId);
+      return {
+        id: row.id,
+        versionString: row.attributes.versionString,
+        state: row.attributes.appVersionState,
+        releaseType: row.attributes.releaseType,
+        createdDate: row.attributes.createdDate,
+        build: build === undefined ? null : { id: build.id, number: build.attributes.version },
+      };
+    })
+    .toSorted((a, b) => Date.parse(b.createdDate) - Date.parse(a.createdDate));
+};
+
+// main の版の番号の、いちばん新しく上がった VALID なビルド。無ければ null
+const readCandidateBuild = async (mainVersion, key) => {
+  const page = await readApiPage(
+    `/v1/builds?filter[app]=${APP_ID}&filter[preReleaseVersion.version]=${encodeURIComponent(mainVersion)}&filter[processingState]=VALID&sort=-uploadedDate&limit=1&include=buildBetaDetail&fields[builds]=version,uploadedDate,buildBetaDetail&fields[buildBetaDetails]=internalBuildState`,
+    key,
+  );
+  const [build] = page.data;
+  if (build === undefined) return null;
+  const detail = (page.included ?? []).find((row) => row.type === "buildBetaDetails");
+  return {
+    id: build.id,
+    number: build.attributes.version,
+    uploadedDate: build.attributes.uploadedDate,
+    internalBuildState: detail?.attributes.internalBuildState ?? null,
+  };
+};
+
+const readBuildRuns = async (key) => {
+  const products = await readApiPage(`/v1/ciProducts?filter[app]=${APP_ID}`, key);
+  const [product] = products.data;
+  if (product === undefined) throw new ExpectedFailure("Xcode Cloud の製品が無い");
+  const page = await readApiPage(
+    `/v1/ciProducts/${product.id}/buildRuns?sort=-number&limit=200&fields[ciBuildRuns]=number,sourceCommit`,
+    key,
+  );
+  return page.data.map((run) => ({ id: run.id, number: run.attributes.number, commit: run.attributes.sourceCommit?.commitSha ?? null }));
+};
+
+// ビルドからは Xcode Cloud の回を引けず、回の一覧の filter[builds] も効かない（2026-12-09 に観察）ので、回の builds を1つずつ見る
+// このプロジェクトではビルドの番号が回の番号と同じなので、同じ番号の回から見る
+const findSourceCommit = async (build, runs, key) => {
+  const sameNumber = runs.filter((run) => String(run.number) === build.number);
+  for (const run of [...sameNumber, ...runs.filter((other) => !sameNumber.includes(other))]) {
+    const page = await readApiPage(`/v1/ciBuildRuns/${run.id}/builds?fields[builds]=version`, key);
+    if (page.data.some((row) => row.id === build.id) && run.commit !== null) return run.commit;
+  }
+  throw new ExpectedFailure(`ビルド ${build.number} を組んだ Xcode Cloud の回が、新しい ${runs.length} 回の中に無い`);
+};
+
+// candidate より新しくアプリのファイルを変えた origin/main のコミット（newerAppCommit）を足す。無ければ null で、candidate が main に追いついている
+const withNewerAppCommit = (repoRoot, candidate) => {
+  const newer = listAppChanges(repoRoot, candidate.commit, "origin/main");
+  return {
+    ...candidate,
+    newerAppCommit: newer.length === 0 ? null : git(repoRoot, "log", "-1", "--format=%H", "origin/main", "--", ...newer).trim(),
+  };
+};
+
+// 2つのコミットのあいだで変わった ios/ のファイル。文書（*.md）と、版の番号だけを変えた project.pbxproj は、出すアプリを変えないので除く
+const listAppChanges = (repoRoot, from, to) => {
+  for (const commit of [from, to]) ensureCommit(repoRoot, commit);
+  return git(repoRoot, "diff", "--name-only", "--no-renames", from, to, "--", "ios/")
+    .split("\n")
+    .filter((path) => path !== "" && !path.endsWith(".md"))
+    .filter(
+      (path) => path !== PROJECT_PATH || !isMarketingVersionOnlyDiff(git(repoRoot, "diff", "-U0", from, to, "--", PROJECT_PATH)),
+    );
+};
+
+// クラウドのセッションは浅い clone のことがあり、前に出したビルドのコミットが手元に無いことがある
+const ensureCommit = (repoRoot, commit) => {
+  if (commit === "origin/main") return;
+  try {
+    execFileSync("git", ["cat-file", "-e", `${commit}^{commit}`], { cwd: repoRoot, stdio: "ignore" });
+  } catch {
+    git(repoRoot, "fetch", "--quiet", "origin", commit);
+  }
+};
+
+const readMainVersion = (repoRoot) => {
+  git(repoRoot, "fetch", "--quiet", "origin", "main");
+  return readMarketingVersion(git(repoRoot, "show", `origin/main:${PROJECT_PATH}`));
+};
+
+// 出すのは main なので、書く前に、作業ツリーが origin/main のままかを確かめる。origin/main は readMainVersion が取ってくる
+const assertOnMain = (repoRoot) => {
+  if (git(repoRoot, "rev-parse", "HEAD").trim() !== git(repoRoot, "rev-parse", "origin/main").trim()) {
+    throw new ExpectedFailure("今の HEAD が origin/main と違う。main の版の番号とビルドで出す");
+  }
+};
+
+const git = (repoRoot, ...args) => execFileSync("git", args, { cwd: repoRoot, encoding: "utf8" });
+
+const APP_ID = "6816842705";
+const LOCALE = "ja";
+
+module.exports = { decideRelease, planReleaseSteps, assertReleaseWrite, nextMinorVersion, parseWhatsNew };
+
+// テストが require したときは、組む道だけを貸し、コマンドとしては動かない
+if (require.main === module) {
+  // process.exit は、パイプに書きかけの stderr を切ることがあるので、終了コードだけを決めて抜ける
+  main().catch((error) => {
+    console.error(error instanceof ExpectedFailure ? error.message : error);
+    process.exitCode = 1;
+  });
+}
