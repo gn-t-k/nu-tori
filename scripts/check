@@ -955,6 +955,9 @@ lint_server() {
 
     step "shared/ の JSON を、端末とサーバーの両方が読んでいるか"
     check_shared_json_readers
+
+    step "wrangler.jsonc・vitest.config.ts・package.json と Durable Object の包み方"
+    node "$root/scripts/server-config" "$root"
 }
 
 lint_worker_package() {
