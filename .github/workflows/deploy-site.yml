@@ -3,7 +3,6 @@ name: deploy-site
 on:
   push:
     branches: [main]
-    # 必須のチェックではないので、ワークフローの paths で飛ばしてよい
     paths:
       - "site/**"
       - ".github/workflows/deploy-site.yml"
@@ -16,7 +15,6 @@ concurrency:
 permissions:
   contents: read
 
-# shell を指定しない run は bash -e で動き、パイプの前の失敗が消える。bash を指すと -o pipefail が付く（scripts/workflow-pipefail が見る）
 defaults:
   run:
     shell: bash
@@ -24,7 +22,6 @@ defaults:
 jobs:
   production:
     runs-on: ubuntu-latest
-    # 通った回は長くて 15 分。止まった回を既定の 6 時間残さない
     timeout-minutes: 30
     environment:
       name: production
