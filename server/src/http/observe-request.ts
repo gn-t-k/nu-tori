@@ -17,6 +17,7 @@ export type AppStoreNotificationLogVariables = {
       };
 };
 
+// 購入者のトークンは、あったかだけを出し、値は出さない（#1025）
 export type SubscriptionTransactionLogVariables = {
   subscriptionTransaction?: { hasAppAccountToken: boolean };
 };

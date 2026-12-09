@@ -13,6 +13,7 @@ import { markTestUser } from "./testing/mark-test-user";
 import { placeFreeTrialLastDay } from "./testing/place-free-trial-last-day";
 import { unmarkTestUser } from "./testing/unmark-test-user";
 
+// 状態の変更を足す時機（#881）
 describe("サブスクリプションの状態の変更を足す時機", () => {
   let accountId: string;
   let pull: (afterSequence: number) => Promise<PullResult>;
@@ -59,6 +60,7 @@ describe("サブスクリプションの状態の変更を足す時機", () => {
     });
   });
 
+  // #876 の「設計について気づいたこと」の抜け
   describe("無料体験が終わったテストユーザーとして取りに行ったあと、旗を外して取りに行ったとき", () => {
     let afterSequence: number;
     beforeEach(async () => {

@@ -406,6 +406,7 @@ const requireEstimatedDishIdsAndIngredientCount = (
   return { dishIds: [firstDishId, ...restDishIds], ingredientCount };
 };
 
+// サーバーが振った料理の ID をそのまま送り返して名前を直す（#362）
 const renameEstimatedDish = async (session: DeviceSession, dishId: string): Promise<void> => {
   await session.pushAppliedWrites([
     { id: generateRecordId(), type: "update_dish", dishId, name: "直した料理" },

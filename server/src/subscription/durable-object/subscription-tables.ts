@@ -160,6 +160,7 @@ const freeTrialExclusions = sqliteTable("free_trial_exclusions", {
     .references(() => firstSignInTables.firstSignIns.id),
 });
 
+// 課金の表はどれも書き足すだけ（#647）
 export const subscriptionTables = {
   subscriptionReceipts,
   subscriptions,

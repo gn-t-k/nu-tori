@@ -4,6 +4,7 @@ import {
   type SubscriptionTransactionFact,
 } from "../subscription-transaction-fact";
 
+// App Store の通知は順番が入れ替わって届くので、届いた取引の全部から毎回出す
 export type Subscription =
   | { type: "none" }
   | {

@@ -28,6 +28,7 @@
   "preview_urls": false,
   // 本番にも受け継がれる
   "observability": { "enabled": true },
+  // APPLE_BUNDLE_ID は Sign in with Apple の ID トークンの aud。BILLING_STARTED_ON は課金を入れた日で、それより前からのアカウントの無料体験はこの日から数える（#647）
   "vars": {
     "APPLE_BUNDLE_ID": "app.nu-tori",
     "SENTRY_ENVIRONMENT": "development",
@@ -74,6 +75,7 @@
       "workers_dev": false,
       "preview_urls": false,
       // PostHog のプロジェクトのトークン（公開してよい phc_ の値）。PostHog には本番だけが送る
+      // BILLING_STARTED_ON は、課金の入ったアプリの版を App Store に出した日（日本時間。#708）
       "vars": {
         "APPLE_BUNDLE_ID": "app.nu-tori",
         "SENTRY_ENVIRONMENT": "production",

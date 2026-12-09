@@ -59,33 +59,36 @@ export const receiveAppStoreServerNotification = (
           notificationType: notification.notificationType,
           notificationSubtype: notification.notificationSubtype,
         });
-        return match(notification)
-          .with({ notificationType: "DID_FAIL_TO_RENEW" }, ({ notificationSubtype }) => {
-            // 運んだ取引は、更新に失敗した期間の前の期間の取引
-            store.insertBillingFailure({
-              id: generateRecordId(),
-              subscriptionTransactionId,
-              subscriptionReceiptId: receiptId,
-              failedAt: notification.signedAt,
-              gracePeriodExpiresAt: match(notificationSubtype)
-                .with("GRACE_PERIOD", () => notification.gracePeriodExpiresAt)
-                // oxlint-disable-next-line nu-tori/no-otherwise -- Apple の通知の副種類は外から来る文字列で、猶予期間のほかは期限を持たない
-                .otherwise(() => undefined),
-            });
-            return true;
-          })
-          .with({ notificationType: "REFUND_REVERSED" }, () => {
-            for (const revocationId of reversedRevocationIds ?? []) {
-              store.insertRevocationReversal({
-                subscriptionTransactionRevocationId: revocationId,
+        return (
+          match(notification)
+            .with({ notificationType: "DID_FAIL_TO_RENEW" }, ({ notificationSubtype }) => {
+              // 運んだ取引は、更新に失敗した期間の前の期間の取引
+              store.insertBillingFailure({
+                id: generateRecordId(),
+                subscriptionTransactionId,
                 subscriptionReceiptId: receiptId,
-                reversedAt: notification.signedAt,
+                failedAt: notification.signedAt,
+                gracePeriodExpiresAt: match(notificationSubtype)
+                  .with("GRACE_PERIOD", () => notification.gracePeriodExpiresAt)
+                  // oxlint-disable-next-line nu-tori/no-otherwise -- Apple の通知の副種類は外から来る文字列で、猶予期間のほかは期限を持たない
+                  .otherwise(() => undefined),
               });
-            }
-            return true;
-          })
-          .with({ notificationType: P.string }, () => false)
-          .exhaustive();
+              return true;
+            })
+            .with({ notificationType: "REFUND_REVERSED" }, () => {
+              for (const revocationId of reversedRevocationIds ?? []) {
+                store.insertRevocationReversal({
+                  subscriptionTransactionRevocationId: revocationId,
+                  subscriptionReceiptId: receiptId,
+                  reversedAt: notification.signedAt,
+                });
+              }
+              return true;
+            })
+            // REFUND・REVOKE の取り消しは運んだ取引の revocationDate で書いた。EXPIRED などは受け取りだけ
+            .with({ notificationType: P.string }, () => false)
+            .exhaustive()
+        );
       },
     );
     return { result: "written", usageEvents };

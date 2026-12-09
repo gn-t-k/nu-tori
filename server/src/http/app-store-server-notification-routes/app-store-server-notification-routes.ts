@@ -13,6 +13,7 @@ import type {
 } from "../observe-request";
 import { AppStoreServerNotificationUnhandledError } from "./app-store-server-notification-unhandled-error";
 
+// App Store Server Notifications V2 の受け口（#647）。Sandbox の通知は開発用のビルドで買うたびに本番にも届くので、Sentry に送らない
 export const appStoreServerNotificationRoutes = new OpenAPIHono<{
   Bindings: Env;
   Variables: { accountId?: string } & AppStoreNotificationLogVariables &

@@ -2,6 +2,7 @@ import type { RecordChangeWriter } from "../../domain/record-change-writer";
 import type { RecordKindStores } from "../../domain/record-kind-stores";
 import { computeSubscriptionStatus } from "./compute-subscription-status";
 
+// サブスクリプションの状態の変更を帳簿に足すのは、ここだけにする（#881）
 export const catchUpSubscriptionStatusChange = (
   writeRecordChanges: RecordChangeWriter,
   stores: Pick<RecordKindStores, "subscriptionStatus">,

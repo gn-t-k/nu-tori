@@ -134,6 +134,7 @@ export const subscriptionRoutes = new OpenAPIHono<{
             (other) => other,
           )
           .exhaustive();
+        // Sandbox の取引は開発用のビルドで買うたびに本番にも届くので、Workers Logs にだけ出す
         if (verified.value.environment !== "Sandbox") {
           captureException(new SubscriptionTransactionReportFailedError({ code }));
         }

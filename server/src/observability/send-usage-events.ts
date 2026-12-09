@@ -2,6 +2,7 @@ import { match } from "ts-pattern";
 import type { CachedTokenUsage, TokenUsage } from "../domain/token-usage";
 import type { UsageEvent } from "../domain/usage-event";
 
+// 答えない PostHog に Durable Object の退去を waitUntil で最大15分止めさせないよう、上限を付ける
 export const sendUsageEvents = async (
   env: { POSTHOG_PROJECT_TOKEN?: string },
   accountId: string,

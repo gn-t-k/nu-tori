@@ -4,6 +4,7 @@ export const rejectUnsupportedAppBuild = createMiddleware<{
   Bindings: { MINIMUM_APP_BUILD?: number };
   Variables: { unsupportedAppBuild?: number };
 }>(async (c, next) => {
+  // Apple が呼ぶ経路で、ビルド番号を送らない
   const excludedPaths = new Set([
     "/v1/apple-server-notifications",
     "/v1/app-store-server-notifications",

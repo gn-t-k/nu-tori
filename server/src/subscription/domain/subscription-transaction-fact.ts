@@ -1,6 +1,7 @@
 export const appStoreSubscriptionEnvironments = ["production", "sandbox"] as const;
 export type AppStoreSubscriptionEnvironment = (typeof appStoreSubscriptionEnvironments)[number];
 
+// App Store の transactionReason の値
 export const subscriptionTransactionReasons = ["purchase", "renewal"] as const;
 export type SubscriptionTransactionReason = (typeof subscriptionTransactionReasons)[number];
 
@@ -15,6 +16,7 @@ export type SubscriptionTransactionReportTrigger =
 export const subscriptionPlans = ["monthly", "yearly"] as const;
 export type SubscriptionPlan = (typeof subscriptionPlans)[number];
 
+// App Store Connect の商品の ID。表には持たない（#647 の「お金と回数」）
 export const appStoreProductPlans: Readonly<Record<string, SubscriptionPlan>> = {
   "app.nu_tori.subscription.monthly": "monthly",
   "app.nu_tori.subscription.yearly": "yearly",

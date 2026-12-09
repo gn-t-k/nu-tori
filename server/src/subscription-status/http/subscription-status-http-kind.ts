@@ -57,6 +57,7 @@ const subscriptionSchema = z
   ])
   .openapi("SubscriptionStatusSubscription");
 
+// 値は null を持たず、その値が意味を持つ場合にだけ持つ（#647 の「同期」）
 const subscriptionStatusRecordSchema = z
   .discriminatedUnion("type", [
     z

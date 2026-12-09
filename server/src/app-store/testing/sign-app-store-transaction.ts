@@ -2,6 +2,7 @@ import { env } from "cloudflare:workers";
 import { signAppStoreJws } from "./sign-app-store-jws";
 import type { TestSigner } from "./sign-app-store-jws";
 
+// App Store の JWSTransactionDecodedPayload の形
 export type AppStoreTransactionPayload = {
   transactionId: string;
   originalTransactionId: string;

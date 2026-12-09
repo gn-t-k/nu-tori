@@ -3,6 +3,7 @@ import { env } from "cloudflare:workers";
 import { onTestFinished } from "vitest";
 import { getAccountDurableObject } from "../../../durable-object/get-account-durable-object";
 
+// env はすべての Durable Object で共有されるので、テストが終わったら戻す
 export const enableUsageEventSending = (accountId: string) =>
   runInDurableObject(getAccountDurableObject(env, accountId), (instance) => {
     const durableObjectEnv = Reflect.get(instance, "env");

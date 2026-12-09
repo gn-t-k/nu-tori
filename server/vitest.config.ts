@@ -43,6 +43,7 @@ export default defineConfig(async () => {
     ],
     test: {
       restoreMocks: true,
+      // 依存を前もって束ね、テストのファイルごとに送り直すモジュールの数を減らす（#794）
       deps: {
         optimizer: {
           ssr: {

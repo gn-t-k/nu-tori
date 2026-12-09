@@ -224,6 +224,7 @@ export const accountRequests = {
     return respond(undefined);
   },
 
+  // 張る時刻は Cloudflare のアラームのやり直しに任せた仕事の時刻を除くので、ここで出す
   runAlarm: async (
     stores: Pick<
       AccountStores,

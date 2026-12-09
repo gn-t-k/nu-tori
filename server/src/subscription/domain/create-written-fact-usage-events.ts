@@ -11,6 +11,7 @@ import { computeFreeTrial } from "./compute-free-trial";
 import { isWithinFreeTrial } from "./is-within-free-trial";
 import type { AppStoreSubscriptionTransaction } from "./read-app-store-subscription-transaction";
 
+// 送るのは Production の環境の取引だけ（#647 の「観測」）
 export const createWrittenFactUsageEvents = (
   stores: Pick<RecordKindStores, "subscriptionStatus" | "latestTimeZone" | "firstSignIn">,
   transaction: AppStoreSubscriptionTransaction,

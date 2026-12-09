@@ -3,6 +3,7 @@ import { generateRecordId, type RecordId } from "../../domain/record-id";
 import type { AppStoreSubscriptionTransaction } from "./read-app-store-subscription-transaction";
 import type { SubscriptionTransactionStore } from "./subscription-transaction-store";
 
+// 同じ取引に同じ取り消しの時刻の取り消しがあれば足さない（#647 の「判定の決まり」）
 export const writeAppStoreTransaction = (
   store: Pick<
     SubscriptionTransactionStore,

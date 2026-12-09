@@ -1,5 +1,6 @@
 import { getTableConfig, type SQLiteTable } from "drizzle-orm/sqlite-core";
 
+// SQLite の pragma_table_info の1行
 export type ActualColumn = { name: string; type: string; notnull: number; pk: number };
 
 export const findTableDeclarationMismatches = (
