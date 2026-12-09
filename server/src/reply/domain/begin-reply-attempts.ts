@@ -29,13 +29,12 @@ export const beginReplyAttempts = (
       attempts.push({ ...origin, attemptId });
     };
 
+    const { waitingRequests, continuingGenerations } = findReplyJobs(stores);
     let subscriptionStatus: SubscriptionStatus | undefined;
-    for (const {
-      requestId,
-      sentText,
-      countedOn,
-      requestedAt,
-    } of stores.reply.findWaitingRequests()) {
+    for (const { requestId, sentText, countedOn, requestedAt, dueAt } of waitingRequests) {
+      if (dueAt.getTime() > now.getTime()) {
+        continue;
+      }
       subscriptionStatus ??= readSubscriptionStatus(stores.subscriptionStatus);
       if (isSubscriptionExpired(subscriptionStatus, { countedOn, at: now })) {
         writes.halt({ requestId, haltedAt: now, reason: "subscription_expired" });
@@ -52,8 +51,8 @@ export const beginReplyAttempts = (
       beginAttempt({ generationId, sentText, requestedAt });
     }
 
-    for (const { attempts: previous, ...origin } of stores.reply.findContinuingGenerations()) {
-      if (computeNextAttemptAt(previous, replyAttemptTimeLimitMs).getTime() > now.getTime()) {
+    for (const { attempts: previous, dueAt, ...origin } of continuingGenerations) {
+      if (dueAt.getTime() > now.getTime()) {
         continue;
       }
       if (previous.length < maximumReplyAttempts) {
@@ -80,10 +79,19 @@ export const beginReplyAttempts = (
     };
   });
 
-export const computeNextReplyJobAt = (stores: Pick<RecordKindStores, "reply">): Date | undefined =>
-  findEarliest([
-    ...stores.reply.findWaitingRequests().map(({ requestedAt }) => requestedAt),
-    ...stores.reply
-      .findContinuingGenerations()
-      .map(({ attempts }) => computeNextAttemptAt(attempts, replyAttemptTimeLimitMs)),
-  ]);
+export const computeNextReplyJobAt = (
+  stores: Pick<RecordKindStores, "reply">,
+): Date | undefined => {
+  const { waitingRequests, continuingGenerations } = findReplyJobs(stores);
+  return findEarliest([...waitingRequests, ...continuingGenerations].map(({ dueAt }) => dueAt));
+};
+
+const findReplyJobs = (stores: Pick<RecordKindStores, "reply">) => ({
+  waitingRequests: stores.reply
+    .findWaitingRequests()
+    .map((request) => ({ ...request, dueAt: request.requestedAt })),
+  continuingGenerations: stores.reply.findContinuingGenerations().map((generation) => ({
+    ...generation,
+    dueAt: computeNextAttemptAt(generation.attempts, replyAttemptTimeLimitMs),
+  })),
+});
