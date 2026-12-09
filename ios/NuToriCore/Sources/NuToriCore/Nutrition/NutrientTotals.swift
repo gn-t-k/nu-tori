@@ -1,8 +1,4 @@
-/// 料理・食事・日の栄養の合計。値の分かる材料の分だけを足し、「不明」の材料が混じる栄養は「以上」にする。
-/// すべての材料が「不明」の栄養だけが「不明」で、kcal は材料の kcal の和（P・F・C から出し直さない。ADR-0016）
-/// 材料からの合計は、サーバーと両方に置く決めごと（`docs/agents/shared-rules.md` の「栄養の合計」）
 public struct NutrientTotals: Hashable, Sendable {
-    /// 材料の栄養の値（`Ingredient.amount(of:)`）を足し上げる
     public init(ingredients: [Ingredient]) {
         entries = Dictionary(
             uniqueKeysWithValues: Nutrient.allCases.map { nutrient in
@@ -19,7 +15,6 @@ public struct NutrientTotals: Hashable, Sendable {
             })
     }
 
-    /// 料理の合計から食事の合計、食事の合計から日の合計を出す。材料から直に出した合計と同じになる
     public init(combining totals: [NutrientTotals]) {
         entries = Dictionary(
             uniqueKeysWithValues: Nutrient.allCases.map { nutrient in
@@ -34,15 +29,12 @@ public struct NutrientTotals: Hashable, Sendable {
             })
     }
 
-    /// すべての栄養が分かる 0。材料の無い料理（推定し直しが通らなかった料理）を、分かる料理として足すため
     static let knownZero = NutrientTotals(
         entries: Dictionary(
             uniqueKeysWithValues: Nutrient.allCases.map {
                 ($0, Entry(sum: 0, hasKnown: true, hasUnknown: false))
             }))
 
-    /// 分からない分が別にある合計にする（料理ごとに待つ料理）。
-    /// 分かる値のある栄養は「以上」に、分かる値の無い栄養は「不明」になる
     func markingIncomplete() -> NutrientTotals {
         NutrientTotals(
             entries: Dictionary(

@@ -1,6 +1,5 @@
 import Foundation
 
-/// recordId は最初のサインインの ID の1つだけで、端末は使わない
 struct SubscriptionStatusWireCoding: RecordKindWireCoding {
     let kind = Components.Schemas.RecordKindName.subscriptionStatus
 
@@ -28,8 +27,6 @@ struct SubscriptionStatusWireCoding: RecordKindWireCoding {
 }
 
 extension SyncChange {
-    /// 型の値（`type`）で分かれる形を、欄を省略できる1つの形で読む。知らない値と、形に合わない組は nil にする。
-    /// サーバーが値を足しても、古い版のアプリは前の状態のまま同期を続ける
     struct SubscriptionStatusPayload: Decodable {
         let type: String
         let freeTrial: FreeTrial?
@@ -106,7 +103,6 @@ extension SyncChange {
 }
 
 extension Date {
-    /// サーバーの ISO 8601 の時刻（`Date.toISOString()` の小数の秒つきの形と、小数の秒の無い形）を読む
     init?(iso8601 text: String) {
         if let date = try? Date(
             text, strategy: .iso8601.year().month().day().time(includingFractionalSeconds: true))
@@ -119,7 +115,6 @@ extension Date {
         }
     }
 
-    /// サーバーと同じ、小数の秒つきの ISO 8601 の時刻
     var iso8601WithFractionalSeconds: String {
         formatted(.iso8601.year().month().day().time(includingFractionalSeconds: true))
     }
@@ -127,7 +122,6 @@ extension Date {
 
 #if DEBUG
     extension SyncChange.SubscriptionStatusPayload: Encodable {
-        /// 偽の同期サーバーが置く記録の ID。端末は読まないので、固定の値にする
         static let fakeRecordId = UUID(uuidString: "00000000-0000-4000-8000-00000000f175")!
 
         init(_ status: SyncedSubscriptionStatus) {

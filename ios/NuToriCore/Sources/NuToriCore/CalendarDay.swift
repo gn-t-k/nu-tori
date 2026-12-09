@@ -11,7 +11,6 @@ public struct CalendarDay: Hashable, Sendable {
         self.day = day
     }
 
-    /// 時刻に、その時刻の UTC との時差を足した UTC の日付の日
     public init(containing instant: Date, utcOffsetSeconds: Int) {
         let localInstant = instant.addingTimeInterval(TimeInterval(utcOffsetSeconds))
         let calendar = Self.utcCalendar
@@ -26,7 +25,6 @@ public struct CalendarDay: Hashable, Sendable {
         self.init(containing: instant, utcOffsetSeconds: timeZone.secondsFromGMT(for: instant))
     }
 
-    /// `YYYY-MM-DD`（サーバーとの受け渡しの形）から読む。形が違うときと、暦に無い日（2月31日など）は nil
     public init?(yearMonthDay text: String) {
         let parts = text.split(separator: "-", omittingEmptySubsequences: false)
         guard parts.count == 3, let year = Int(parts[0]), let month = Int(parts[1]),
@@ -49,7 +47,6 @@ public struct CalendarDay: Hashable, Sendable {
         self.init(year: year, month: month, day: day)
     }
 
-    /// `YYYY-MM-DD`（サーバーとの受け渡しの形）
     public var yearMonthDay: String {
         String(format: "%04d-%02d-%02d", year, month, day)
     }
@@ -67,7 +64,6 @@ public struct CalendarDay: Hashable, Sendable {
         return advanced(by: -daysSinceMonday)
     }
 
-    /// この日より後の最初の月曜（この日が月曜なら次の週の月曜）
     var firstMondayAfter: CalendarDay {
         startOfWeek.advanced(by: 7)
     }

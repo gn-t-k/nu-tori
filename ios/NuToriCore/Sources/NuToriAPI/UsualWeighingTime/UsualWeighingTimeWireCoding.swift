@@ -1,6 +1,5 @@
 import Foundation
 
-/// ID は record に無く、recordId から読む
 struct UsualWeighingTimeWireCoding: RecordKindWireCoding {
     let kind = Components.Schemas.RecordKindName.usualWeighingTime
 

@@ -1,4 +1,3 @@
-/// 記録の種類ごとの符号化の表。種類を足したら、`coding(of:)` に1行足す（サーバーの列挙に足した名前がここに無いと、コンパイルが止める）
 enum RecordKindWireCodings {
     static let all: [any RecordKindWireCoding] =
         Components.Schemas.RecordKindName.allCases.map(coding(of:))
@@ -26,8 +25,6 @@ enum RecordKindWireCodings {
         }
     }
 
-    /// 線上の kind（種類の名前に形の接尾辞を付けたもの）の変更を読む。
-    /// 知らない kind と読めない中身は、古い版のアプリの同期が止まらないように `.unknown` で持つ
     static func change(wireKind: String, recordId: String, record: some Encodable) -> SyncChange {
         guard let reader = readers[wireKind] else { return .unknown(kind: wireKind) }
         return reader.coding.change(reader.form, recordId: recordId, record: record)

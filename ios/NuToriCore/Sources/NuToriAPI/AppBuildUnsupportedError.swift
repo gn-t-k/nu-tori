@@ -1,6 +1,5 @@
 import OpenAPIRuntime
 
-/// サーバーが 426 を返した。どの操作でも、応答の解釈より前に投げる
 public struct AppBuildUnsupportedError: Error, Equatable {}
 
 extension Error {

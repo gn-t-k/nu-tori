@@ -1,8 +1,5 @@
-/// EXIF を読むところ（アプリ側）が、読めた値のまま渡す形。決めるのは `PhotoTakenTime`
 public enum PhotoExif: Hashable, Sendable {
-    /// 撮影時刻（`DateTimeOriginal`）が無い。時差だけがあっても使わない
     case none
-    /// 時差（`OffsetTimeOriginal`）は、撮った機器が書かないことがある
     case takenAt(WallClock, utcOffsetSeconds: Int?)
 
     /// EXIF の撮影時刻は、タイムゾーンを持たない時計の読み
@@ -27,7 +24,6 @@ public enum PhotoExif: Hashable, Sendable {
 
 extension PhotoExif {
     /// EXIF の `DateTimeOriginal`（`2026:09:24 19:40:12`）と `OffsetTimeOriginal`（`+09:00`）の文字列から読む。
-    /// 読めない撮影時刻と読めない時差は、無いものにする。暦に無い日かは `PhotoTakenTime` が見る
     public init(dateTimeOriginal: String?, offsetTimeOriginal: String?) {
         guard let dateTimeOriginal, let wallClock = Self.wallClock(from: dateTimeOriginal) else {
             self = .none
@@ -60,7 +56,6 @@ extension PhotoExif {
         return sign == "-" ? -seconds : seconds
     }
 
-    /// `:` で区切った、決まった桁数の数字の並び。形が違えば nil
     private static func numbers(in text: Substring, digits: [Int]) -> [Int]? {
         let fields = text.split(separator: ":", omittingEmptySubsequences: false)
         guard fields.count == digits.count else { return nil }

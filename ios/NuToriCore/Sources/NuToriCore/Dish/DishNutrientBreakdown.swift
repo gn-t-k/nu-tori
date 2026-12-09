@@ -1,8 +1,5 @@
 import Foundation
 
-/// 料理の画面の栄養の内訳（主な栄養・ミネラル・ビタミン）。値は料理の今の材料の値を足したもの（`NutrientTotals`）。
-/// 一部の材料だけ分からない栄養は「以上」、どの材料でも分からない栄養は「不明」にする。
-/// 待っている料理と通らなかった料理には出さない（`DishContents.showsIngredientsAndNutrients`）
 public struct DishNutrientBreakdown: Hashable, Sendable {
     public let groups: [Group]
 
@@ -16,7 +13,6 @@ public struct DishNutrientBreakdown: Hashable, Sendable {
         }
     }
 
-    /// 画面の下に1回だけ書く「以上」と「不明」の意味。内訳に出ているものだけを書き、どちらも出ていなければ nil
     public var note: String? {
         let rows = groups.flatMap(\.rows)
         let sentences = [
@@ -38,17 +34,14 @@ public struct DishNutrientBreakdown: Hashable, Sendable {
 
         public var name: String { nutrient.breakdownName }
 
-        /// 「6.0 g」「0.4 mg 以上」「不明」
         public var text: String {
             guard let value = amount.value else { return "不明" }
             let text = "\(Self.number(value, unit: nutrient.unit)) \(nutrient.unit)"
             return amount.isLowerBound ? "\(text) 以上" : text
         }
 
-        /// 「不明」の値は secondaryLabel で書く
         public var isUnknown: Bool { amount == .unknown }
 
-        /// kcal は整数、g は小数1桁。mg と µg は、10 以上を整数、1 以上を小数1桁、1 未満を小数2桁まで（末尾の 0 を除く）。0 は 0
         private static func number(_ value: Double, unit: String) -> String {
             let posix = Locale(identifier: "en_US_POSIX")
             switch unit {
@@ -68,7 +61,6 @@ public struct DishNutrientBreakdown: Hashable, Sendable {
         }
     }
 
-    /// #188 の「栄養の項目」の表の「内訳の画面」が「出す」15項目。まとまりと並びは `07-components/meal` の「栄養の内訳」
     private static let layout: [(String, [Nutrient])] = [
         (
             "主な栄養",
@@ -80,7 +72,6 @@ public struct DishNutrientBreakdown: Hashable, Sendable {
 }
 
 extension Nutrient {
-    /// 内訳の画面に出す名前
     fileprivate var breakdownName: String {
         switch self {
         case .energyKcal: "エネルギー"

@@ -1,8 +1,5 @@
 public import Foundation
 
-/// 食事の画面と料理の画面に出すもの（料理を足す、料理を消す、名前・量・材料を直す、待ちの1行、受け付けなかった1行）。
-/// 食事の推定の状態と料理の待ちから、ここでだけ決める。画面はこれを見て出し、推定の状態を自分で見ない。
-/// 出さないのは見せ方だけで、送った書き込みを断るかはサーバーが決める
 public struct MealEditOffer: Hashable, Sendable {
     let card: MealCard
 
@@ -10,14 +7,10 @@ public struct MealEditOffer: Hashable, Sendable {
         self.card = card
     }
 
-    /// 食事の画面の料理の一覧の後ろの「料理を足す」を押せない理由。押せるときは nil。推定を待っている食事では押せない
     public var addDishWaitNote: String? {
         mealAwaitsEstimation ? "推定が終わると足せます。" : nil
     }
 
-    /// 食事の画面の料理の行を左へ送ると出す「削除」。料理の画面の「この料理を削除」も同じ。
-    /// 推定を待っている食事の料理には出さない（料理が推定の状態より先に届いた一瞬だけ、行がある）。推定し直しを待っている料理には出す。
-    /// 最後の1品かは、キャッシュの料理で数える。推定中・翌日に推定・まだ送れていない料理と、推定し直しが通らなかった料理も、キャッシュにある料理として1品に数える。キャッシュに無い料理は、料理だけを消す
     public func rowDeletion(of dishId: UUID) -> Deletion {
         if mealAwaitsEstimation {
             return .hidden
@@ -28,11 +21,6 @@ public struct MealEditOffer: Hashable, Sendable {
             ? .mealAfterConfirmation : .dish
     }
 
-    /// 料理の画面に出すもの。キャッシュに無い料理（消えた料理）は nil。
-    /// 推定を待っている食事の料理は、名前と量の欄を押せなくし、材料と栄養も「この料理を削除」も出さない。
-    /// 推定し直しを待っている料理（まだ送れていない・推定中・翌日に推定）は、名前と量の欄を押せなくし、「この料理を削除」だけを出す。
-    /// 待っているあいだに直すと、サーバーが断る（`awaiting_estimation`）。
-    /// `rejectedLines` は受け付けなかった書き込みの1行で、ほかの記録の1行を含んでよい
     public func dishScreen(dishId: UUID, rejectedLines: [RejectedLine]) -> DishScreenOffer? {
         guard let contents = card.contents.dishes.first(where: { $0.dish.id == dishId }) else {
             return nil
@@ -51,41 +39,25 @@ public struct MealEditOffer: Hashable, Sendable {
             deletion: rowDeletion(of: dishId))
     }
 
-    /// 料理を消す操作で出すもの
     public enum Deletion: Hashable, Sendable {
-        /// 出さない
         case hidden
-        /// 確かめずに、料理を消す書き込みを送る
         case dish
-        /// 食事の最後の1品。押したボタンから確かめ、料理を消す書き込みでなく食事を消す書き込みを送る（食事と写真をすべて消す）
         case mealAfterConfirmation
     }
 
-    /// 料理の画面に出すもの
     public struct DishScreenOffer: Hashable, Sendable {
         public let contents: DishContents
-        /// 名前と量の見せ方
         public let nameAndQuantity: NameAndQuantity
-        /// 名前と量の下に置く、受け付けなかった書き込みの1行
         public let belowHeader: [RejectedMealLine]
-        /// 材料の一覧（材料の行の下の1行と、材料の行を外した位置の1行を並べる）。
-        /// nil なら材料と栄養のまとまりを出さない。出す材料の量はいつも、押してその場で直せる
         public let ingredients: [RecordListItem<Ingredient>]?
-        /// 「この料理を削除」
         public let deletion: Deletion
 
-        /// 名前の下の、食事の画面の料理の行と同じ待ちの1行
         public var progressNote: DishRow.Note? { contents.row.note }
 
-        /// 名前と量の欄を押してその場で直せるか
         public var editsNameAndQuantity: Bool {
             if case .editable = nameAndQuantity { true } else { false }
         }
 
-        /// 名前と量の下の注記。直せないときは、押せない理由を置く。
-        /// 直せるときは、名前の欄を選んでいるあいだだけ、推定し直すものを量を直してあるかで替えて書く。
-        /// 名前を変えても推定し直さない料理（材料がすべて栄養成分表示）は、変えても何も起きないので書かない。
-        /// 量を変えたときに材料が同じ割合で変わることは、すぐ下の材料の値が動くのに任せて書かない
         public func footerNote(editingName: Bool) -> String? {
             guard editsNameAndQuantity else { return "推定が終わると直せます。" }
             guard editingName, contents.reestimatesOnRename else { return nil }
@@ -94,17 +66,12 @@ public struct MealEditOffer: Hashable, Sendable {
                 : "名前を変えると、量と材料を推定し直します。"
         }
 
-        /// 名前と量の見せ方。`quantity` は量の欄で、量の無い料理（足したばかりで、推定し直しが一度も当たっていない料理）は nil
         public enum NameAndQuantity: Hashable, Sendable {
-            /// 押してその場で直せる欄にする。量の無い料理は量の行を置かない
             case editable(quantity: QuantityField?)
-            /// 欄をいつもの場所に置いたまま、押せない表示にする。量の無い料理も量の行を置き、食事の画面の料理の行と同じく量を「—」で見せる
             case disabled(quantity: QuantityField?)
         }
 
-        /// 量の数字の欄。単位は欄の右に文字で添え、変えられない
         public struct QuantityField: Hashable, Sendable {
-            /// 欄に入れる数。待っている料理の推定したままの量は空にし、置き文字（`placeholder`）を見せる
             public let text: String
             public let unit: String
             public let showsEstimateBadge: Bool
@@ -113,11 +80,8 @@ public struct MealEditOffer: Hashable, Sendable {
         }
     }
 
-    /// 食事が推定を待っているか（まだ送れていない・写真を待っている・推定中・翌日に推定）。
-    /// 待っているあいだに料理を足す・直すと、サーバーが断る（`awaiting_estimation`）
     private var mealAwaitsEstimation: Bool { card.state.awaitsPhotoEstimation }
 
-    /// 見せない量（待っている料理の推定したままの量）は、欄を空にして置き文字の「—」を見せる
     private func quantityField(of contents: DishContents) -> DishScreenOffer.QuantityField? {
         contents.dish.quantity.map { quantity in
             DishScreenOffer.QuantityField(
@@ -128,7 +92,6 @@ public struct MealEditOffer: Hashable, Sendable {
     }
 }
 
-/// 料理の画面に、受け付けなかった1行を置いた並び
 private struct RejectedLinesOnDishScreen {
     let belowHeader: [RejectedMealLine]
     let ingredients: [RecordListItem<Ingredient>]
@@ -144,7 +107,6 @@ private struct RejectedLinesOnDishScreen {
             case .belowIngredient(let ingredientId):
                 belowIngredient[ingredientId, default: []].append(line)
             case .inIngredientList(dishId, let position): inList.append((position, line))
-            // ほかの料理の1行
             case .timeline, .belowEatenAt, .belowDish, .inDishList, .inIngredientList:
                 break
             }

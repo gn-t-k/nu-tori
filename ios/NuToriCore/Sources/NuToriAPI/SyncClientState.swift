@@ -6,7 +6,6 @@ public struct SyncClientState: Sendable, Equatable {
     public let appVersion: String
     public let osVersion: String
     public let pendingWriteCount: Int
-    /// 送り待ちが無いとき nil
     public let oldestPendingWriteAge: Duration?
     public let pendingPhotoCount: Int
 

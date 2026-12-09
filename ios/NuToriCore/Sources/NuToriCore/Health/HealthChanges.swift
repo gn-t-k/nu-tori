@@ -4,7 +4,6 @@ public struct HealthChanges: Sendable, Equatable {
     public let weights: [WeightSample]
     public let bodyFats: [BodyFatSample]
     public let deletions: [Deletion]
-    /// 次の問い合わせの続き。この回の分を取り込み終えたら保存する
     public let anchor: HealthAnchor
 
     public init(
@@ -25,7 +24,6 @@ public struct HealthChanges: Sendable, Equatable {
         public let instant: Date
         public let sourceAppName: String
         public let sourceBundleId: String
-        /// サンプルの時間帯のメタデータ。書いたアプリが付けていなければ nil
         public let timeZone: TimeZone?
 
         public init(
@@ -60,7 +58,6 @@ public struct HealthChanges: Sendable, Equatable {
         }
     }
 
-    /// 消えたサンプルは UUID しか分からないので、どの種類だったかを層が添える
     public enum Deletion: Sendable, Equatable {
         case weight(sampleId: UUID)
         case bodyFat(sampleId: UUID)

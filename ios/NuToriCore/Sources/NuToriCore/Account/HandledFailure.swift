@@ -6,25 +6,16 @@ public enum HandledFailure: Sendable, Equatable, CaseIterable {
     case sync
     case healthRead
     case healthWrite
-    /// 栄養をヘルスケアに書く・消すことに失敗した
     case healthNutritionWrite
     case cacheSave
-    /// 端末の置き場を開けず、送り待ちを捨てたか、退避して作り直した
     case storeRecovery
-    /// 写真の縮小版を送れなかった
     case photoUpload
-    /// 記録忘れの通知を予約できなかった
     case reminderSchedule
-    /// キャッシュを読めなかった
     case cacheRead
-    /// 通知の許可を求められなかった
     case notificationPermissionRequest
-    /// 目標の設定の要求（下見・目標案・自分で決める目標体重・目標を決める）が失敗したか、サーバーが断った
     case goalSetupRequest
-    /// 「購入を復元」で App Store と取引を突き合わせられなかった（`AppStore.sync()`）
     case appStoreSync
 
-    /// 送るときの名前。Sentry の課題の題と fingerprint に使い、過去の報告と突き合わせるので変えない
     public var reportName: String {
         switch self {
         case .sync: "sync"
@@ -42,7 +33,6 @@ public enum HandledFailure: Sendable, Equatable, CaseIterable {
         }
     }
 
-    /// 取り消し（タスクの取り消しと通信の取り消し）、つながらない・時間切れ、締め出し（426）、ロック中のヘルスケア、ヘルスケアの許可を断っている（想定した結果）は送らない
     public static func reported(_ error: any Error, as area: HandledFailure) -> HandledFailure? {
         if error.isCancelled || error.isUnreachableOrTimedOut || error.isAppBuildUnsupported
             || error.isHealthDataLocked || error.isHealthAuthorizationDenied
@@ -82,7 +72,6 @@ extension Error {
         healthKitErrorCode == 4
     }
 
-    /// NuToriCore は HealthKit を import しないので、ドメインで見分けてコードを返す
     private var healthKitErrorCode: Int? {
         let error = self as NSError
         return error.domain == "com.apple.healthkit" ? error.code : nil

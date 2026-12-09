@@ -1,9 +1,7 @@
 public import Foundation
 public import NuToriAPI
 
-/// 目標の同期の形。サーバーだけが書く種類なので、送り待ちに入らず、送る書き込みを持たない
 public struct GoalSyncing: CacheApplying {
-    /// 登録簿の名前。送り待ちには入らないが、読めた種類として同期の状態に保存する
     public static let kindName = RecordKindName.goal
 
     public var name: RecordKindName { Self.kindName }
@@ -12,7 +10,6 @@ public struct GoalSyncing: CacheApplying {
 
     public init() {}
 
-    /// 届いた順に目標を書く。達成した・期限の日を確定した・閉じた目標は同じ ID で届き直すので、その値にそろえる。目標は消えない
     public func apply(_ changes: [SyncChange], to cache: any KeyedRecordCache<Goal, UUID>) throws {
         for goal in current(from: changes) {
             try cache.upsert(goal)
@@ -23,7 +20,6 @@ public struct GoalSyncing: CacheApplying {
         try cache.removeAll()
     }
 
-    /// 取りに行った変更を、今の値の並び（届いた順）にする。日付が読めない目標は読み飛ばす
     public func current(from changes: [SyncChange]) -> [Goal] {
         changes.compactMap { change in
             guard case .goal(let synced) = change else { return nil }
@@ -33,7 +29,6 @@ public struct GoalSyncing: CacheApplying {
 }
 
 extension Goal {
-    /// 開始の日・期限・達成した日・終わった日が読めない目標は nil
     init?(_ goal: SyncedGoal) {
         guard let startedDay = CalendarDay(yearMonthDay: goal.startedOn),
             let direction = Direction(goal.direction)
