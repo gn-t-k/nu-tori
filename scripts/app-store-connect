@@ -60,11 +60,19 @@ const readFinanceReport = async (target) => {
   });
   const body = Buffer.from(await response.arrayBuffer());
   if (response.status === 404) return null;
-  if (!response.ok) throw new ExpectedFailure(`${response.status} ${body.toString("utf8")}`);
+  if (!response.ok) throw new AppStoreConnectFailure(response.status, body.toString("utf8"));
   // 中身が gzip（Content-Type が application/a-gzip）で、Content-Encoding ではないので fetch は解かない。解かれて届いたときも読めるよう、頭の印で見分ける
   const isGzip = body[0] === 0x1f && body[1] === 0x8b;
   return (isGzip ? gunzipSync(body) : body).toString("utf8");
 };
+
+class AppStoreConnectFailure extends ExpectedFailure {
+  constructor(status, body) {
+    super(`${status} ${body}`);
+    this.status = status;
+    this.body = body;
+  }
+}
 
 const FINANCE_PATHS = ["/v1/salesReports", "/v1/financeReports"];
 
@@ -89,7 +97,7 @@ const readAnalyticsSegment = async (segmentId) => {
   const key = loadKey("NU_TORI_ASC_SALES");
   const response = await fetch(url, { headers: { Authorization: `Bearer ${signShortLivedJwt(key)}` } });
   const body = await response.text();
-  if (!response.ok) throw new ExpectedFailure(`${response.status} ${body}`);
+  if (!response.ok) throw new AppStoreConnectFailure(response.status, body);
   const { url: downloadUrl, sizeInBytes } = JSON.parse(body).data.attributes;
   const download = toSegmentDownloadUrl(downloadUrl);
   const file = await fetch(download);
@@ -169,11 +177,12 @@ const readApiPage = async (url, key) => {
     headers: { Authorization: `Bearer ${signShortLivedJwt(key)}` },
   });
   const body = await response.text();
-  if (!response.ok) throw new ExpectedFailure(`${response.status} ${body}`);
+  if (!response.ok) throw new AppStoreConnectFailure(response.status, body);
   return JSON.parse(body);
 };
 
 module.exports = {
+  AppStoreConnectFailure,
   readFinanceReport,
   readApiPage,
   loadKey,
