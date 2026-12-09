@@ -1,8 +1,5 @@
 public import Foundation
 
-/// 記録忘れの計画。体重記録・知らせ・いつもの時刻・今・タイムゾーンから、答える知らせ、出す知らせ、予約する通知、通知センターから外す通知、次に知らせを出すかを決める時刻を一度に決める。
-/// 「記録した日」と、日ごとの知らせ（と通知）の ID は、ここでだけ作る。
-/// 体重記録の日付は記録したときのタイムゾーンで数えるので、西へ移った日は、移る前の土地の同じ日付の記録で記録した日になる（受け入れる限界）
 public struct MissedWeightRecordPlan: Sendable {
     public init(
         weightRecords: [WeightRecord],
@@ -22,7 +19,6 @@ public struct MissedWeightRecordPlan: Sendable {
         noticesToRespond = notices.filter {
             Self.isToRespond($0, recordedDays: recordedDays)
         }
-        // 過ぎた日の分は作らない（アプリを開かなかった日の知らせを、あとから出さない）
         if let todays = unrecordedWeek.first(where: { $0.day == today }),
             todays.fireDate <= now,
             !notices.contains(where: { $0.id == todays.id })
@@ -41,27 +37,19 @@ public struct MissedWeightRecordPlan: Sendable {
         recordedDayIds = Set(recordedDays.map(Self.id(on:)))
     }
 
-    /// 答えていない記録忘れの知らせのうち、対象の日付の体重記録があるもの。目標を立てる知らせは入らない
     public let noticesToRespond: [Notice]
 
-    /// 答えていない体重の知らせのうち、対象の日に体重記録があって答えることになるものか。
-    /// タイムラインは、答える書き込みが届く前でも、これに当たる知らせを並べない
     public static func isToRespond(_ notice: Notice, recordedDays: Set<CalendarDay>) -> Bool {
         guard notice.response == nil, let targetDay = notice.targetDay else { return false }
         return recordedDays.contains(targetDay)
     }
 
-    /// 今日の通知の時刻を過ぎていて、今日の日付の体重記録も今日の知らせも無ければ、今日の知らせ
     public let noticeToIssue: Notice?
 
-    /// 今日から6日先までの7日分、1日1つ。今日の時刻が過ぎた分と、その日付の体重記録がある日の分は外す
     public let reminders: [MissedWeightRecordReminder]
 
-    /// 開いているあいだに、次に知らせを出すかを決める時刻。今より後の、体重記録の無い日の通知の時刻のうち、いちばん早いもの。
-    /// 今日の時刻を過ぎたか今日の体重記録があれば、明日以降の時刻になる（開いたまま日付が変わったときのため）
     public var nextNoticeTime: Date? { reminders.first?.fireDate }
 
-    /// 通知センターに残った通知のうち、体重記録のある日の分
     public func deliveredIdsToRemove(from delivered: [UUID]) -> [UUID] {
         delivered.filter(recordedDayIds.contains)
     }
@@ -72,7 +60,6 @@ public struct MissedWeightRecordPlan: Sendable {
         Notice.id(of: .missedWeightRecord(targetDay: day))
     }
 
-    /// その日の通知の時刻（今のタイムゾーン）。Calendar が時刻を出せなければ nil
     private static func reminder(
         on day: CalendarDay, at clockTime: ClockTime, in timeZone: TimeZone
     ) -> MissedWeightRecordReminder? {
@@ -91,7 +78,6 @@ public struct MissedWeightRecordPlan: Sendable {
             id: id(on: day), day: day, clockTime: clockTime, fireDate: fireDate)
     }
 
-    /// いつもの時刻（届いていなければ朝7時）の1時間後。翌日の 0:00 以降になるときは、その日の 23:59
     private static func clockTime(after usualWeighingTime: UsualWeighingTime?) -> ClockTime {
         let firstUseMinuteOfDay = 7 * 60
         let minuteOfDay = (usualWeighingTime?.minuteOfDay ?? firstUseMinuteOfDay) + 60

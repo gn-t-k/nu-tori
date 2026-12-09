@@ -2,9 +2,7 @@ import Foundation
 import NuToriCore
 import Synchronization
 
-/// 反映の先の差し替え。知らされたものを控える
 final class RecordSyncReflectionMock: RecordSyncReflection, Sendable {
-    /// 終えた同期の回数。同期は、終わりに着き先を知らせる
     let finishedSyncs = Tally()
 
     var destinations: [SignInDestination] {

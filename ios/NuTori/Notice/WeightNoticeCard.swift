@@ -1,10 +1,8 @@
 import NuToriCore
 import SwiftUI
 
-/// タイムラインの体重の知らせ（答えていないものだけ）。今日の知らせは、中で体重を記録できる
 struct WeightNoticeCard: View {
     let card: NoticeCard
-    /// 前回の値と、今日の手の記録を直すかを決める記録
     let records: [WeightRecord]
     let today: CalendarDay
     let now: () -> Date
@@ -29,7 +27,6 @@ struct WeightNoticeCard: View {
                     records: records, today: today, now: now, timeZone: timeZone, capture: capture,
                     onRecord: onRecord
                 )
-                // 値は作ったときの記録で決まる。カードが出たあとに前回の体重が届いたら（開いたときの取得、ほかの端末の記録）、その値から始め直す
                 .id(WeightEntry(weightRecords: records, today: today).initialValue)
             case .unansweredPastDay:
                 EmptyView()
@@ -37,7 +34,6 @@ struct WeightNoticeCard: View {
         }
         .padding()
         .frame(maxWidth: .infinity, alignment: .leading)
-        // DESIGN.md の timeline-card。アプリからの知らせは全幅の白いカード
         .background(
             Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 12)
         )
@@ -45,7 +41,6 @@ struct WeightNoticeCard: View {
         .accessibilityIdentifier("weight-notice")
     }
 
-    /// 前の日の知らせは、カードだけを読んでもその日の分と分かるよう、日付を書く
     private var title: String {
         switch card.form {
         case .awaitingAnswer: "今日の体重"
@@ -54,7 +49,6 @@ struct WeightNoticeCard: View {
     }
 }
 
-/// 知らせの中のステッパーと「記録」。体重のシートと同じ値から始め、同じ書き込みを作る
 private struct NoticeWeightEntry: View {
     var body: some View {
         VStack(alignment: .trailing, spacing: 12) {
@@ -97,7 +91,6 @@ private struct NoticeWeightEntry: View {
         self.onRecord = onRecord
         _entry = State(initialValue: entry)
         _draft = State(initialValue: WeightDraft(entry))
-        // カードが作られるのは、タイムラインで見えるところに来たとき
         _observation = State(initialValue: .inNotice(shownAt: now()))
     }
 

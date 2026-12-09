@@ -11,7 +11,6 @@ const goals = sqliteTable("goals", {
   timeZone: text("time_zone").notNull(),
 });
 
-// 減量・増量の目標のサブセット。行の無い目標は維持
 const weightChangeGoals = sqliteTable("weight_change_goals", {
   goalId: text("goal_id")
     .$type<RecordId>()
@@ -21,7 +20,6 @@ const weightChangeGoals = sqliteTable("weight_change_goals", {
   pacePlan: text("pace_plan", { enum: pacePlans }).notNull(),
 });
 
-// 目標を閉じる。終わった日と閉じた時刻は、次の目標の開始の日と決めた時刻から出す
 const goalClosures = sqliteTable(
   "goal_closures",
   {
@@ -37,7 +35,6 @@ const goalClosures = sqliteTable(
   (table) => [uniqueIndex("goal_closures_next_goal_id").on(table.nextGoalId)],
 );
 
-// 目標を決める要求の受け取り。ID は端末が振った要求の ID。消さない
 const goalDecisionReceipts = sqliteTable(
   "goal_decision_receipts",
   {
@@ -50,7 +47,7 @@ const goalDecisionReceipts = sqliteTable(
   (table) => [uniqueIndex("goal_decision_receipts_goal_id").on(table.goalId)],
 );
 
-// 減量・増量の目標の達成（#613）。達成した日はスナップショットで持つ
+// 達成した日はスナップショットで持つ（#613）
 const goalAchievements = sqliteTable("goal_achievements", {
   goalId: text("goal_id")
     .$type<RecordId>()
@@ -61,7 +58,7 @@ const goalAchievements = sqliteTable("goal_achievements", {
   timeZone: text("time_zone").notNull(),
 });
 
-// 減量・増量の目標の期限の日の確定（#613）。期限の日の体重の傾向はスナップショットで持つ
+// 期限の日の体重の傾向はスナップショットで持つ（#613）
 const goalDeadlineConfirmations = sqliteTable("goal_deadline_confirmations", {
   goalId: text("goal_id")
     .$type<RecordId>()
@@ -72,7 +69,7 @@ const goalDeadlineConfirmations = sqliteTable("goal_deadline_confirmations", {
   timeZone: text("time_zone").notNull(),
 });
 
-// 期限後の維持の目標のサブセット（#613）。移った時刻は目標の decided_at、前の目標は goal_closures から出す
+// 移った時刻は目標の decided_at、前の目標は goal_closures から出す（#613）
 const postDeadlineMaintenanceGoals = sqliteTable("post_deadline_maintenance_goals", {
   goalId: text("goal_id")
     .$type<RecordId>()
@@ -80,7 +77,7 @@ const postDeadlineMaintenanceGoals = sqliteTable("post_deadline_maintenance_goal
     .references(() => goals.id),
 });
 
-// 目標の表（#523・#613）。どの表も書き足すだけ。宣言は durable-object-migrations/ の SQL に合わせる
+// どの表も書き足すだけ（#523・#613）
 export const goalTables = {
   goals,
   weightChangeGoals,

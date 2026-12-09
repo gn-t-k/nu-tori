@@ -1,4 +1,3 @@
-/// 1つの出どころ（アプリ）が、1日に書いた摂取エネルギーの合計
 public struct HealthDailySourceEnergy: Sendable, Equatable {
     public let day: CalendarDay
     public let sourceBundleId: String

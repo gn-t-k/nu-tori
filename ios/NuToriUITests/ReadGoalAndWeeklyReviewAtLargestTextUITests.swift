@@ -1,9 +1,5 @@
 import XCTest
 
-/// いちばん大きな文字で、目標の画面と週の振り返りの、名前と値を横に並べた行を読む。
-/// 横に収まらない行は、値を名前の下に送る。横に詰めたままだと、値が数字や単位の途中で折り返す（「72. / 3 kg」）
-///
-/// 行の中身は NuToriCore の単体テスト（GoalOverviewTests・WeekRecapTests）が見る。ここで見るのは、値が名前の下に来ること
 @MainActor
 final class ReadGoalAndWeeklyReviewAtLargestTextUITests: XCTestCase {
     private var app = XCUIApplication()
@@ -77,7 +73,6 @@ final class ReadGoalAndWeeklyReviewAtLargestTextUITests: XCTestCase {
             nextWeekGuide.staticTexts["1,850 kcal"].frame.maxY)
     }
 
-    /// 目標の画面の「週の振り返り」の行から、先週の週の振り返りを開く
     private func openWeeklyReview() {
         let weeklyReviewRow = app.buttons["goal-weekly-review"]
         XCTAssertTrue(app.scrollUntilExists(weeklyReviewRow))

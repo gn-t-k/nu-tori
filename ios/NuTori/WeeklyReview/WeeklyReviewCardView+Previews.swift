@@ -12,9 +12,7 @@
 
     extension WeeklyReviewCardView {
         fileprivate enum Sample: CaseIterable {
-            /// 1週目を見直した。7日の丸（使い始めた月曜から）とペースの1行
             case reviewed
-            /// 食事の記録が少なくて見送った。「1日の目安はそのままです。」を足す
             case deferred
 
             var card: WeeklyReviewCard? {

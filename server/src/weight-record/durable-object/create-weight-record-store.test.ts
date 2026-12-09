@@ -12,7 +12,6 @@ const weight2 = generateRecordId();
 
 type Seed = (factory: ReturnType<typeof durableObjectFactory>) => Promise<void>;
 
-// 行は factory で作り、置き場の読み取りを実物の Durable Object の中で確かめる
 const withStore = <T>(seed: Seed, read: (store: WeightRecordStore) => T): Promise<T> =>
   runInDurableObject(env.ACCOUNT.get(env.ACCOUNT.newUniqueId()), async (_, state) => {
     await seed(durableObjectFactory(drizzle(state.storage, { schema: durableObjectTables })));
@@ -88,7 +87,6 @@ describe("体重記録の置き場", () => {
           weightKg: 70.0,
           measuredAt: new Date("2026-01-03T00:00:00Z"),
         });
-        // 受け取った順は控えの ID や行の順でなく、変更の通し番号で決まる。あとに置く行を、前の通し番号にする
         const corrections = [
           { receiptId: "update-later", sequence: 2, weightKg: 62.0 },
           { receiptId: "update-earlier", sequence: 1, weightKg: 61.0 },

@@ -1,6 +1,5 @@
 import type { EstimationSchedule } from "../estimation-schedule";
 
-// 予定の行と、その予定につながる出来事の行。無い出来事は null。置き場が表を結んで返す
 export type EstimationScheduleEvents = {
   scheduleId: string;
   dueAt: Date;
@@ -12,7 +11,6 @@ export type EstimationScheduleEvents = {
   abandonment: string | null;
 };
 
-// 予定の出来事から、予定の進み具合を出す。取り消し・見送り・保留した予定は推定を始めないので、推定の行より先に見る
 export const toEstimationSchedule = ({
   scheduleId,
   dueAt,

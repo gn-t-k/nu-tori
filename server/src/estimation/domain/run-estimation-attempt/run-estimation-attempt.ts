@@ -29,10 +29,6 @@ import { isPossibleInFood } from "../is-possible-in-food";
 import { isValidIdentifiedDishes } from "../is-valid-identified-dishes";
 import { toWrittenMealsRequest } from "../to-written-meals-request";
 
-// 試み1回分。写真を R2 から読み、①（写真から料理と材料。推定し直しでは写真と料理の今の値から、その料理1つ。
-// 文章の食事では、写真の代わりに送った文章から、時刻の違う食事ごとの料理と材料）→ 成分表の候補 → ②（候補から選ぶか主な栄養を推定）と進め、応答を確かめる。
-// 提供元の失敗と、確かめに通らない応答は、試みの結果として返す。
-// R2 と成分表の読み込みの失敗は投げる（試みは結果の無いまま、途中で止まった試みとして数える）
 export const runEstimationAttempt = async (
   deps: { archive: MealPhotoArchive; provider: EstimationProvider },
   request: Pick<BegunEstimationAttempt, "photoIds" | "target">,
@@ -57,13 +53,11 @@ export const runEstimationAttempt = async (
       ),
     ),
   );
-  // 通らなかった試みも結果として書くので、ここで提供元の Result を試みの結果に直す
   return R.isSuccess(attempted)
     ? { result: "succeeded", ...attempted.value }
     : attempted.error.outcome;
 };
 
-// ① の確かめに通った料理と、文章の食事なら食事ごとの食べた時刻（範囲に収めたもの）と料理の数（料理の並びを食事の順に区切る）
 type Identified = {
   identified: EstimationProviderReply<IdentifiedDishes>;
   writtenMealShapes: WrittenMealShape[] | undefined;
@@ -91,7 +85,6 @@ const identifyDishes = (
     ),
   );
 
-// 文章の食事の ①。食事の並びを料理の並びに開き、料理ごとに食事の時刻を持たせる（② を1回で呼ぶため）
 const identifyWrittenMeals = (
   provider: EstimationProvider,
   sentText: WrittenMealTarget["sentText"],
@@ -132,8 +125,6 @@ const invalidIdentification = (usage: TokenUsage): EstimationAttemptFailedError 
     },
   });
 
-// 料理の並びを食事の順に区切り、同じ時刻の食事を1つにまとめる（範囲の外の日時は送った時刻にそろうので、そこで重なりうる）。
-// 料理の無い食事は作らない。1つ目の食事は、① が最初に返した食事
 const toWrittenMeals = (
   dishes: readonly EstimatedDish[],
   shapes: readonly WrittenMealShape[],
@@ -156,7 +147,6 @@ const toWrittenMeals = (
     : { dishes: first.dishes, writtenMeals: { eatenAt: first.eatenAt, laterMeals } };
 };
 
-// R2 と成分表の段で止まった。stage は、アラームの呼び出しごとのログに出す失敗した段
 export class EstimationAttemptStoppedError extends ErrorFactory({
   name: "EstimationAttemptStoppedError",
   message: "推定の試みが途中で止まった",
@@ -167,7 +157,6 @@ type FailedOutcome = Exclude<EstimationAttemptOutcome, { result: "succeeded" }>;
 
 type ProviderFailure = R.InferFailure<EstimationProvider["identifyDishes"]>;
 
-// 提供元の失敗と、確かめに通らない応答。試みの結果に直すまで、提供元の Result の失敗としてつなぐ
 class EstimationAttemptFailedError extends ErrorFactory({
   name: "EstimationAttemptFailedError",
   message: "推定の試みが通らなかった",
@@ -191,7 +180,6 @@ const readPhotos = async (
   }
 };
 
-// 栄養成分表示の無い材料だけを ② に渡す。どの材料にも表示があれば ② を呼ばない
 const matchIngredients = (
   provider: EstimationProvider,
   identified: EstimationProviderReply<IdentifiedDishes>,
@@ -250,7 +238,6 @@ const findCandidates = (
   }
 };
 
-// 栄養の出どころは、栄養成分表示、成分表、AI の推定の順。matches は表示の無い材料の並びの答え
 const composeDishes = (
   identified: IdentifiedDishes,
   matches: readonly IngredientMatch[],
@@ -330,8 +317,6 @@ const toAttemptFailed = (
       .exhaustive(),
   });
 
-// 読めなかった応答でも、使ったトークンは分かる
-// 読めない応答の失敗の型は返事と同じ1組で、キャッシュのトークン数も持てるが、推定の呼び出しはキャッシュの印を付けないので数えない
 const usageOf = (error: ProviderFailure): TokenUsage | undefined =>
   error.name === "LlmCallInvalidResponseError"
     ? {
@@ -341,7 +326,6 @@ const usageOf = (error: ProviderFailure): TokenUsage | undefined =>
       }
     : undefined;
 
-// 答えは要求と同じ数で、食品番号は候補から選んでいること
 const isValidMatchedIngredients = (
   request: IngredientMatchRequest,
   { ingredients }: MatchedIngredients,
@@ -355,7 +339,6 @@ const isValidMatchedIngredients = (
         ),
       )
       .with({ source: "estimated" }, ({ nutrients }) => {
-        // AI の推定の栄養は、可食部 100 g あたり
         const estimatedBasisGrams = 100;
         return Object.entries(nutrients).every(
           ([nutrient, amount]) =>

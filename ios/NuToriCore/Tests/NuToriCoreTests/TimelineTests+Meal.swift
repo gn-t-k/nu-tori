@@ -68,7 +68,6 @@ extension TimelineTests {
             init() throws {
                 morning = try .manual(72.4, at: "2026-09-24T07:12:00+09:00", in: "Asia/Tokyo")
                 evening = try .manual(72.8, at: "2026-09-24T21:00:00+09:00", in: "Asia/Tokyo")
-                // 撮ったのは朝の体重より前だが、送ったのは昼
                 lunch = MealCard(
                     meal: try .fixture(
                         eatenAt: "2026-09-24T06:00:00+09:00", sentAt: "2026-09-24T12:11:00+09:00"),

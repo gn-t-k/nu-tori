@@ -2,7 +2,6 @@ import NuToriCore
 import Testing
 
 extension TimelineViewportTests {
-    /// 上の帯に隠れた高さが 100 のときで確かめる。上端にいるときのスクロールの位置は -100
     @Suite("タイムラインの上端の位置")
     struct StartPositionTests {
         static let topInset = 100.0

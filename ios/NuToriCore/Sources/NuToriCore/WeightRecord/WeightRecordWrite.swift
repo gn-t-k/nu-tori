@@ -1,10 +1,8 @@
 public import Foundation
 
-/// 体重記録の書き込み。送り待ちの置き場には、体重記録の種類の名前と、版 1 の形の JSON（`PendingWriteContent`）で入る
 public enum WeightRecordWrite: PendingWriteBody {
     case createWeightRecord(WeightRecord)
     case correctWeightRecord(WeightRecord)
-    /// ヘルスケアで元のサンプルが消えた体重記録。消すかどうかはサーバーが決める
     case sourceDeletedWeightRecord(recordId: UUID)
 
     public static var kindName: RecordKindName { WeightRecordSyncing.kindName }
@@ -20,7 +18,6 @@ public enum WeightRecordWrite: PendingWriteBody {
         }
     }
 
-    /// アカウントの設定の JSON は、体重記録の書き込みとして読まない
     public init?(stored: PendingWriteContent) {
         switch stored {
         case .create(let record):
@@ -37,5 +34,4 @@ public enum WeightRecordWrite: PendingWriteBody {
     }
 }
 
-/// 体重記録の送り待ち
 public typealias PendingWeightRecordWrite = Pending<WeightRecordWrite>

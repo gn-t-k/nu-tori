@@ -1,7 +1,6 @@
 import { vi } from "vitest";
 import { appleSigningKey } from "./apple-signing-key";
 
-// Apple の公開鍵の取得だけを受け、ほかの外への呼び出しは失敗させる
 export const mockAppleKeysEndpointOk = () => {
   return vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
     const url = input instanceof Request ? input.url : String(input);

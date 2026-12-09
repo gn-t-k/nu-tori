@@ -4,7 +4,6 @@ import { expenditureEstimateTables } from "../../expenditure-estimate/durable-ob
 import { goalTables } from "../../goal/durable-object/goal-tables";
 import { dailyGuideLimitTypes, dailyGuideMainReasons } from "../domain/daily-guide";
 
-// 1日の目安。目標と当てる始まりの日に1行。立てた・立て直したときの行は、当てる始まりの日が目標の開始の日のもの
 const dailyGuides = sqliteTable(
   "daily_guides",
   {
@@ -26,7 +25,6 @@ const dailyGuides = sqliteTable(
   (table) => [uniqueIndex("daily_guides_goal_id").on(table.goalId, table.effectiveOn)],
 );
 
-// 当たった上限と下限。当たったものだけの行
 const dailyGuideLimitHits = sqliteTable(
   "daily_guide_limit_hits",
   {
@@ -39,7 +37,7 @@ const dailyGuideLimitHits = sqliteTable(
   (table) => [primaryKey({ columns: [table.dailyGuideId, table.limitType] })],
 );
 
-// 週の見直しが書いた1日の目安（#613）。見直しは指さず、同じ見直しが書いた推定を通してたどる
+// 見直しは指さず、同じ見直しが書いた推定を通してたどる（#613）
 const reviewedDailyGuides = sqliteTable("reviewed_daily_guides", {
   dailyGuideId: text("daily_guide_id")
     .$type<RecordId>()
@@ -48,7 +46,7 @@ const reviewedDailyGuides = sqliteTable("reviewed_daily_guides", {
   mainReason: text("main_reason", { enum: dailyGuideMainReasons }).notNull(),
 });
 
-// 1日の目安の表（#523・#613）。どの表も書き足すだけ。宣言は durable-object-migrations/ の SQL に合わせる
+// どの表も書き足すだけ（#523・#613）
 export const dailyGuideTables = {
   dailyGuides,
   dailyGuideLimitHits,

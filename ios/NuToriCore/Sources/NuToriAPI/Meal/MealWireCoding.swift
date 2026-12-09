@@ -69,7 +69,6 @@ struct MealWireCoding: RecordKindWriteWireCoding {
         func sentWrite(_ wire: Components.Schemas.SyncWrite) throws -> SyncWrite? {
             if case .createMeal(let write) = wire {
                 let meal = write.meal
-                // 端末が作る食事は写真の食事だけなので、送った文章の ID は読まない
                 guard
                     let entryMethod = SyncedMeal.EntryMethod(
                         wireName: meal.entryMethod, sentTextId: nil)
@@ -102,7 +101,6 @@ struct MealWireCoding: RecordKindWriteWireCoding {
 }
 
 extension SyncChange {
-    /// 知らない入口と、読めない ID・タイムゾーンは nil にする。送った文章の ID は文章の食事だけが持ち、古い版のアプリは読み飛ばす
     struct MealPayload: Decodable {
         let id: String
         let eatenAt: Int

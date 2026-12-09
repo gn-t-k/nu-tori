@@ -11,7 +11,6 @@ import type { ReplyWatchers } from "../../reply/domain/create-reply-watchers";
 import type { SubscriptionTransactionStore } from "../../subscription/domain/subscription-transaction-store";
 import type { TermsAgreementStore } from "../../terms-agreement/domain/terms-agreement-store";
 
-// アカウントの口が使う置き場と外への呼び出し。基盤に固有の層（Durable Object）が実装し、要求ごとに要るものだけを渡す
 export type AccountStores = {
   ledger: LedgerStore<RecordType>;
   records: RecordKindStores;
@@ -23,10 +22,7 @@ export type AccountStores = {
   estimationProvider: EstimationProvider;
   conversationProvider: ConversationProvider;
   replyWatchers: ReplyWatchers;
-  // 見守る要求の流れを開く。送った文章が無ければ undefined
   openReplyStream: (sentTextId: RecordId) => ReadableStream<Uint8Array> | undefined;
-  // アラームの途中で張り直す。推定と返事は、試みを書いたあと、提供元を呼ぶ前に張る
   armAlarmAt: (alarmAt: Date) => Promise<void>;
-  // アラームを外し、記録をすべて消す
   eraseRecords: () => Promise<void>;
 };

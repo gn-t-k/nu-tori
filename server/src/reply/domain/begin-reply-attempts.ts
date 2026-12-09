@@ -13,15 +13,8 @@ import { maximumReplyAttempts } from "./maximum-reply-attempts";
 import { replyAttemptTimeLimitMs } from "./reply-attempt-time-limit-ms";
 import type { ReplyGenerationOrigin } from "./reply-store";
 
-// 提供元を呼ぶ前に書いた試み。呼び出し中に止まっても、行が残って試みに数える
 export type BegunReplyAttempt = ReplyGenerationOrigin & { attemptId: RecordId };
 
-// アラームから呼ぶ。
-// 1つのトランザクションで、待っている依頼から返事の生成を始めて最初の試みを書き、次に試みる時刻が来た続いている生成の試みを書く。
-// 途中で止まった試みで上限に達した生成は、もう呼ばずに作れなかったにする。
-// 依頼の数える日の生成が1日の上限に達していれば、生成を始めず、提供元を呼ばずに回数切れにする（翌日に回さない）。
-// 依頼の数える日でサブスクリプション切れなら、同じく止める（買っても再開しない）。
-// 返す試みは、応える文章の送った順
 export const beginReplyAttempts = (
   writeRecordChanges: RecordChangeWriter,
   stores: Pick<RecordKindStores, "reply" | "subscriptionStatus">,
@@ -36,9 +29,7 @@ export const beginReplyAttempts = (
       attempts.push({ ...origin, attemptId });
     };
 
-    // 待っている依頼があるときだけ読む（最初のサインインより前のアカウントのアラームでも、依頼が無ければ読まない）
     let subscriptionStatus: SubscriptionStatus | undefined;
-    // 始めた生成の試みは呼び出し中なので、下の続いている生成では次に試みる時刻がまだ来ていない
     for (const {
       requestId,
       sentText,
@@ -89,8 +80,6 @@ export const beginReplyAttempts = (
     };
   });
 
-// 返事の仕事が次に動く時刻。待っている依頼を作った時刻（過ぎているので、すぐ動く）と、続いている生成の次に試みる時刻のうち、いちばん早いもの。
-// アラームの並びが張る時刻に使う。beginReplyAttempts が始めるものと同じ依頼と生成から出すので、条件を変えるときは両方をそろえる
 export const computeNextReplyJobAt = (stores: Pick<RecordKindStores, "reply">): Date | undefined =>
   findEarliest([
     ...stores.reply.findWaitingRequests().map(({ requestedAt }) => requestedAt),

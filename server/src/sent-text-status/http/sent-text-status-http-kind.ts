@@ -3,7 +3,6 @@ import { match } from "ts-pattern";
 import type { HttpRecordKind } from "../../http/sync-routes/http-record-kind";
 import type { SentTextStatus } from "../domain/sent-text-status";
 
-// 取りに行く変更の record の形。応答の SyncChange は種類によらず record を任意のオブジェクトで持つので、応答のスキーマからは指さない。
 // 値は足すだけにするので、端末は知らない値を読み飛ばす
 const sentTextStatusRecordSchema = z
   .object({
@@ -37,7 +36,6 @@ export const sentTextStatusHttpKind: HttpRecordKind<
   never,
   typeof sentTextStatusRecordSchema
 > = {
-  // サーバーだけが書く種類なので、端末からの書き込みは届かない
   writes: undefined,
   recordSchema: sentTextStatusRecordSchema,
   toRecord: (value, sentTextId) => ({

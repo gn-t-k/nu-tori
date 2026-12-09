@@ -198,8 +198,6 @@ describe("アカウントの削除", () => {
     describe("写真の控えが一覧の1頁に収まらないとき", () => {
       beforeEach(async () => {
         // 1頁の既定の上限（1000件）を超える数を置くと、負荷の高いときに置くだけでテストの時間の上限を超えるので、1頁を1件に絞る。
-        // 削除は写真の控えを2回消すので、外のまとまりで置いた photo-1 と合わせて、2回の1頁目では消えきらない3件にする。
-        // 消えたかを見る一覧も1頁1件になるが、1件でも残れば空にならないので確かめられる
         mockPhotosBucketListOk(1);
         await env.PHOTOS.put(`${signedIn.accountId}/meal-photos/photo-2`, "jpeg");
         await env.PHOTOS.put(`${signedIn.accountId}/meal-photos/photo-3`, "jpeg");
@@ -226,7 +224,6 @@ describe("アカウントの削除", () => {
         POSTHOG_PROJECT_ID: "12345",
         POSTHOG_PERSONAL_API_KEY: "phx_test",
       };
-      // 1回目の Durable Object と R2 の削除が終わったあとの段で、別の端末の同期の要求と裏で送っていた写真が届いた形にする
       mockDeletePostHogPersonOk().mockImplementation(async () => {
         await runInDurableObject(getAccountDurableObject(env, accountId), (_, state) => {
           state.storage.sql.exec("CREATE TABLE deletion_check_late_records (id TEXT PRIMARY KEY)");

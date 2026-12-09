@@ -6,17 +6,14 @@ struct TimelineViewportTests {
     static let yesterday = CalendarDay(year: 2026, month: 10, day: 12)
     static let today = CalendarDay(year: 2026, month: 10, day: 13)
 
-    /// 開いて、一番下にいるところ
     static func opened() -> TimelineViewport {
         TimelineViewport()
     }
 
-    /// 使う人が指で動かし始めたところ
     static func touch(_ viewport: inout TimelineViewport) {
         _ = viewport.scrollPhaseChanged(from: .idle, to: .interacting, in: [])
     }
 
-    /// 使う人が上へ動かし、一番下が画面の外に出た所で止めたところ
     static func scrolledAway(from opened: TimelineViewport = opened()) -> TimelineViewport {
         var viewport = opened
         touch(&viewport)

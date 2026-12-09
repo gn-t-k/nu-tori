@@ -123,7 +123,6 @@ describe("要求の本文の大きさの上限", () => {
   });
 });
 
-// JPEG の先頭の印から始まる 1 MiB
 const createLargePhotoBytes = (): Uint8Array => {
   const bytes = new Uint8Array(1024 * 1024);
   bytes.set([0xff, 0xd8, 0xff]);

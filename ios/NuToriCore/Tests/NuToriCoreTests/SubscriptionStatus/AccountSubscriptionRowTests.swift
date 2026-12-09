@@ -5,9 +5,7 @@ import Testing
 @Suite("アカウントの画面のサブスクリプションの行")
 struct AccountSubscriptionRowTests {
     static let tokyo = TimeZone(identifier: "Asia/Tokyo")!
-    /// 東京の11月20日 5:00。UTC では11月19日
     static let periodEndsAt = Date(timeIntervalSince1970: 1_795_118_400)
-    /// 東京の12月6日 5:00（請求の猶予の終わり）
     static let graceEndsAt = Date(timeIntervalSince1970: 1_796_500_800)
 
     @Suite("無料体験中のとき")

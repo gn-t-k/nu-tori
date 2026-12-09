@@ -17,7 +17,6 @@ final class HealthStoreMock: HealthStore, @unchecked Sendable {
         let timeZone: TimeZone
     }
 
-    /// 目標の設定で読むもの
     struct GoalSetup {
         var requestStatus = HealthAuthorizationRequestStatus.alreadyRequested
         /// 許可を求めたあと、求め終えた状態になるか。偽なら、求めても状態が変わらない（求めるのに失敗した、など）

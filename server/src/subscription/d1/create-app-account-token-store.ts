@@ -5,7 +5,6 @@ import { subscriptionD1Tables } from "./subscription-d1-tables";
 
 const { appAccountTokens } = subscriptionD1Tables;
 
-// 購入者のトークン（StoreKit の appAccountToken）。アカウントごとに1つで、アカウントの ID とは別の UUID にする
 export const createAppAccountTokenStore = (d1: D1Database) => {
   const db = drizzle(d1);
   const find = async (accountId: string): Promise<string | undefined> => {
@@ -17,7 +16,6 @@ export const createAppAccountTokenStore = (d1: D1Database) => {
     return row?.appAccountToken;
   };
   return {
-    // まだ無ければ出して書く。同じアカウントの要求が並んでも、先に書いたほうの値を返す
     issue: async (accountId: string): Promise<string> => {
       const existing = await find(accountId);
       if (existing !== undefined) {
@@ -33,7 +31,6 @@ export const createAppAccountTokenStore = (d1: D1Database) => {
       }
       return issued;
     },
-    // 購入者のトークンの持ち主。退会したアカウントの行は消えているので、今あるアカウントだけが引ける
     findAccountId: async (appAccountToken: string): Promise<string | undefined> => {
       const row = await db
         .select({ accountId: appAccountTokens.accountId })

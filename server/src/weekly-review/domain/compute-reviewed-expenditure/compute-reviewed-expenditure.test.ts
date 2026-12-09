@@ -4,8 +4,6 @@ import { computeReviewedExpenditure, type ReviewedExpenditureInputs } from "./in
 
 type Reviewed = ReturnType<typeof computeReviewedExpenditure>;
 
-// 前の推定 2,400 kcal、平均 2,200 kcal、食事を記録した日 7 日、7 日で実際の変化 −0.4 kg の週。
-// 予測した変化は（2,200 − 2,400）× 7 ÷ 7,700 = −0.1818 kg、ずれは 0.2182 kg で、観測 − 前の推定（ρ × ずれ ÷ 7）は 240 kcal
 const inputs = (overrides: Partial<ReviewedExpenditureInputs> = {}): ReviewedExpenditureInputs => ({
   previousExpenditureKcal: 2400,
   averageEnergyIntakeKcal: 2200,
@@ -20,8 +18,6 @@ const inputs = (overrides: Partial<ReviewedExpenditureInputs> = {}): ReviewedExp
 const reviewedWeeks = (count: number, recordedMealDayCount = 7) =>
   Array.from({ length: count }, () => ({ type: "reviewed" as const, recordedMealDayCount }));
 
-// inputs() の週で、観測 − 前の推定 が渡した差（kcal）になる実際の変化（kg）。
-// 観測 − 前の推定 =（平均 − 前の推定）− ρ × 実際の変化 ÷ 測った日数 から逆に出す
 const actualWeightChangeForObservationDifference = (observationDifferenceKcal: number): number => {
   const { averageEnergyIntakeKcal, previousExpenditureKcal, weightChangeDayCount } = inputs();
   return (
@@ -46,7 +42,6 @@ describe("見直した推定消費カロリー", () => {
     });
 
     test("始まりの不確かさ 400 kcal から k を出し、推定を上げて、ずれの向きを正にすること", () => {
-      // P⁻ = 400² + 40² = 161,600、k = 161,600 ÷（161,600 + 200²）= 0.8016、240 × k = 192.4 kcal
       expect({
         gain: reviewed.gain.toFixed(4),
         expenditureKcal: reviewed.expenditureKcal,
@@ -64,7 +59,6 @@ describe("見直した推定消費カロリー", () => {
     });
 
     test("始まりの不確かさを 200 kcal にして、式より小さい k にすること", () => {
-      // P⁻ = 200² + 40² = 41,600、k = 41,600 ÷ 81,600 = 0.5098
       expect(reviewed.gain.toFixed(4)).toBe("0.5098");
     });
   });
@@ -87,7 +81,6 @@ describe("見直した推定消費カロリー", () => {
     });
 
     test("最初の見直しで不確かさが減った分、k を小さくすること", () => {
-      // 最初の見直しの後の P = 161,600 × (1 − 0.8016) = 32,063、P⁻ = 32,063 + 40² = 33,663、k = 33,663 ÷ 73,663
       expect(reviewed.gain.toFixed(4)).toBe("0.4570");
     });
   });
@@ -123,7 +116,6 @@ describe("見直した推定消費カロリー", () => {
     });
 
     test("観測のぶれを 7 ÷ 4 倍とみなし、7日のときより小さい k にすること", () => {
-      // 7日の週なら 0.2373
       expect(reviewed.gain.toFixed(4)).toBe("0.1510");
     });
   });
@@ -180,7 +172,6 @@ describe("見直した推定消費カロリー", () => {
       });
 
       test("k は 0.8016 のままで、動きを −250 kcal で止め、上限に当たったとすること", () => {
-        // −500 × 0.8016 = −400.8 kcal を −250 kcal にする
         expect({
           gain: reviewed.gain.toFixed(4),
           expenditureKcal: reviewed.expenditureKcal,
@@ -198,7 +189,6 @@ describe("見直した推定消費カロリー", () => {
       });
 
       test("上限に当たらず、約 +240 kcal 動かすこと", () => {
-        // 300 × 0.8016 = 240.5 kcal
         expect({
           expenditureKcal: reviewed.expenditureKcal,
           hitAdjustmentLimit: reviewed.hitAdjustmentLimit,
@@ -218,7 +208,6 @@ describe("見直した推定消費カロリー", () => {
       });
 
       test("上限に当たらず、約 −200 kcal 動かすこと", () => {
-        // −400 × 0.5098 = −203.9 kcal
         expect({
           expenditureKcal: reviewed.expenditureKcal,
           hitAdjustmentLimit: reviewed.hitAdjustmentLimit,
@@ -229,7 +218,6 @@ describe("見直した推定消費カロリー", () => {
     describe("前に2回見直したあとの3回目で、観測が前の推定より 1,000 kcal 低いとき", () => {
       let reviewed: Reviewed;
       beforeEach(() => {
-        // 前の見直しで上限に当たったかは渡さない。上限で動きを止めても、不確かさは見直した週の並びだけからたどり直す
         reviewed = computeReviewedExpenditure(
           inputs({
             previousWeeks: reviewedWeeks(2),
@@ -239,7 +227,6 @@ describe("見直した推定消費カロリー", () => {
       });
 
       test("k を 0.3320 まで小さくし、動きを −250 kcal で止めること", () => {
-        // −1,000 × 0.3320 = −332 kcal を −250 kcal にする
         expect({
           gain: reviewed.gain.toFixed(4),
           expenditureKcal: reviewed.expenditureKcal,
@@ -259,7 +246,6 @@ describe("見直した推定消費カロリー", () => {
       });
 
       test("見送った分 k が大きくなっても、動きは −250 kcal までにすること", () => {
-        // P⁻ = 400² + 2 × 40² = 163,200、k = 163,200 ÷ 203,200 = 0.8031
         expect({
           gain: reviewed.gain.toFixed(4),
           expenditureKcal: reviewed.expenditureKcal,
@@ -271,7 +257,6 @@ describe("見直した推定消費カロリー", () => {
   describe("予測より体重が減らなかったとき", () => {
     let reviewed: Reviewed;
     beforeEach(() => {
-      // 予測した変化 −0.1818 kg、実際の変化 0 kg で、ずれは −0.1818 kg。観測 − 前の推定は −200 kcal、× 0.2373 = −47.5 kcal
       reviewed = computeReviewedExpenditure(
         inputs({ actualWeightChangeKg: 0, previousWeeks: reviewedWeeks(4) }),
       );
@@ -304,7 +289,6 @@ describe("見直した推定消費カロリー", () => {
     });
 
     test("予測した変化を 9 日分で出すこと", () => {
-      // （2,200 − 2,400）× 9 ÷ 7,700 = −0.2338 kg、ずれは 0.1662 kg
       expect({
         predicted: reviewed.predictedWeightChangeKg.toFixed(4),
         deviation: reviewed.deviationKg.toFixed(4),
@@ -312,7 +296,6 @@ describe("見直した推定消費カロリー", () => {
     });
 
     test("ずれを 9 日で割って1日あたりにしてから推定を動かすこと", () => {
-      // 7,700 × 0.1662 ÷ 9 = 142.2 kcal、× 0.2373 = 33.7 kcal
       expect(reviewed.expenditureKcal).toBe(2434);
     });
   });

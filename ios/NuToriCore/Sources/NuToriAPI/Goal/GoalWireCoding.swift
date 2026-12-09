@@ -1,6 +1,5 @@
 import Foundation
 
-/// 目標は消えないので、削除の印を持たない
 struct GoalWireCoding: RecordKindWireCoding {
     let kind = Components.Schemas.RecordKindName.goal
 
@@ -25,8 +24,6 @@ struct GoalWireCoding: RecordKindWireCoding {
 }
 
 extension SyncChange {
-    /// 読めない ID・タイムゾーンと、知らない向き・速さの案・終わり方は nil にする。
-    /// サーバーが値を足しても、古い版のアプリは前の目標のまま同期を続ける
     struct GoalPayload: Decodable {
         let id: String
         let startedOn: String
@@ -35,13 +32,9 @@ extension SyncChange {
         let decidedAt: Int
         let timeZone: String
         let direction: String
-        /// 減量・増量の目標だけに付く
         let weightChange: WeightChange?
-        /// 達成した減量・増量の目標だけに付く
         let achievement: Achievement?
-        /// 期限の日を確定した減量・増量の目標だけに付く
         let deadlineConfirmation: DeadlineConfirmation?
-        /// 閉じた目標だけに付く
         let closure: Closure?
 
         struct WeightChange: Decodable {

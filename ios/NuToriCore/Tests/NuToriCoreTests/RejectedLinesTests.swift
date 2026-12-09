@@ -58,7 +58,6 @@ struct RejectedLinesTests {
 
         init() throws {
             let tokyo = try #require(TimeZone(identifier: "Asia/Tokyo"))
-            // 2026-09-22 13:05（東京）
             let sentAt = Date(timeIntervalSince1970: 1_790_049_900)
             longText = SentText(
                 id: UUID(), body: "朝はトーストと牛乳、昼はうどん、夜はカレー", sentAt: sentAt,

@@ -9,7 +9,6 @@ struct HandledFailureReportNameTests {
         #expect(failure.reportName == Self.reportedName(of: failure))
     }
 
-    /// 期待する名前を書くときに、ほかの種類と同じ名前を書いても上のテストは通るので、別に確かめる
     @Test("種類ごとに名前が違うこと")
     func namesAreDistinct() {
         let names = HandledFailure.allCases.map(\.reportName)

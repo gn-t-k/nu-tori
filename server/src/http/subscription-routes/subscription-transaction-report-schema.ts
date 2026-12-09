@@ -1,6 +1,5 @@
 import { z } from "@hono/zod-openapi";
 
-// 取引の知らせの応答。結果の値は、増えても古い版のアプリが読めるよう判別する
 export const subscriptionTransactionReportSchema = z
   .discriminatedUnion("result", [
     z

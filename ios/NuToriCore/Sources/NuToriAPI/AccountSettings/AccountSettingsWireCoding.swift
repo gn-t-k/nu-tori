@@ -1,6 +1,5 @@
 import Foundation
 
-/// アカウントの設定は消えないので、削除の印を持たない
 struct AccountSettingsWireCoding: RecordKindWriteWireCoding {
     let kind = Components.Schemas.RecordKindName.accountSettings
 

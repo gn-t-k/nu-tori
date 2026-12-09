@@ -9,7 +9,6 @@ struct PhotoTakenTimeTests {
         let takenTime: PhotoTakenTime
 
         init() throws {
-            // 撮った土地は UTC-5、選んだ端末は東京
             takenTime = try PhotoTakenTime(
                 exif: .takenAt(.september23(hour: 12, minute: 30), utcOffsetSeconds: -5 * 3600),
                 pickedAt: Date("2026-09-30T00:00:00Z", strategy: .iso8601),

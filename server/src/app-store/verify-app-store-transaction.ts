@@ -4,8 +4,6 @@ import type { AppStoreSignatureUnverifiedError } from "./app-store-signature-unv
 import { appStoreEnvironmentSchema } from "./app-store-environment";
 import { verifyAppStoreJws } from "./verify-app-store-jws";
 
-// 端末が StoreKit から受け取った取引（jwsRepresentation）と、通知の中の取引（signedTransactionInfo）を読む。
-// rootCertificate は、本番では appleRootCaG3、テストでは自分で作った鎖の根を渡す
 export const verifyAppStoreTransaction = (
   signedTransaction: string,
   rootCertificate: string,

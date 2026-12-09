@@ -16,7 +16,6 @@ struct CachedIngredientCacheTests {
             nutrients: nutrients)
     }
 
-    /// 栄養の出どころが、栄養成分表示・食品成分表・推定の材料を保存してあるキャッシュ。置き場は、キャッシュを使うあいだ持っておく
     @MainActor static func filledCache() throws -> (
         store: SwiftDataSyncStore, cache: SwiftDataKeyedRecordCache<CachedIngredient>,
         labeled: Ingredient, composed: Ingredient, estimated: Ingredient

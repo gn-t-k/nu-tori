@@ -23,25 +23,15 @@
 
     extension TimelineComposer {
         fileprivate enum Sample: CaseIterable {
-            /// 書いていない。丸の行に「撮る」「写真」「体重」と書く欄
             case idle
-            /// 体重を押し、ヘルスケアの許可を求めている
             case preparingWeightEntry
-            /// カメラを許可していない人が「撮る」を押した
             case cameraNotPermitted
-            /// 書いている。「体重」とプリセットを隠し、「送る」を出す
             case writing
-            /// プリセットを押した
             case presetInserted
-            /// 空白だけ。「送る」は出すが押せない
             case onlyWhitespace
-            /// 450 字を超えた。「残り N」を出す
             case nearLimit
-            /// 500 字を超えた。「N 字多い」を出し、「送る」を押せない
             case overLimit
-            /// サブスクリプション切れ。撮る・写真・書く欄を押せず、上にチップ。体重はいつもどおり
             case subscriptionExpired
-            /// 書いている途中で日が変わり、サブスクリプションが切れた。下書きは残るが「送る」も押せない
             case subscriptionExpiredWhileWriting
 
             var requiresSubscription: Bool {

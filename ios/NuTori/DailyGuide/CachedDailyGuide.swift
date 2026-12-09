@@ -2,24 +2,20 @@ import Foundation
 import NuToriCore
 import SwiftData
 
-/// 1日の目安。目標と推定消費カロリーより先に届くこともあるので、それぞれの ID を値で持つ
 @Model
 nonisolated final class CachedDailyGuide {
     @Attribute(.unique) var guideId: UUID
     var goalId: UUID
     var expenditureEstimateId: UUID
-    /// YYYY-MM-DD
     var effectiveDay: String
     var energyKilocalories: Int
     var proteinGrams: Int
     var fatGrams: Int
     var carbohydrateGrams: Int
-    /// weekly_change・required_pace・minimum_energy。当たったものだけが並ぶ
     var limitHits: [String]
 
     init(_ guide: DailyGuide) {
         guideId = guide.id
-        // 値は apply が入れる。欄をすべて埋めるまで apply を呼べない（Swift の init の決まり）ので、省けない欄に仮の値を入れる
         goalId = UUID()
         expenditureEstimateId = UUID()
         effectiveDay = ""
@@ -31,7 +27,6 @@ nonisolated final class CachedDailyGuide {
         apply(guide)
     }
 
-    /// 1日の目安は変わらないが、同じ ID が届き直したときはその値にそろえる
     func apply(_ guide: DailyGuide) {
         goalId = guide.goalId
         expenditureEstimateId = guide.expenditureEstimateId
@@ -43,7 +38,6 @@ nonisolated final class CachedDailyGuide {
         limitHits = guide.limitHits.map(Self.stored)
     }
 
-    /// 読めない日付の行は nil。読めない上限・下限は外して、目安は読む（1日の丸を目安と比べ続けるため）
     func dailyGuide() -> DailyGuide? {
         guard let effectiveDay = CalendarDay(yearMonthDay: effectiveDay) else { return nil }
         return DailyGuide(

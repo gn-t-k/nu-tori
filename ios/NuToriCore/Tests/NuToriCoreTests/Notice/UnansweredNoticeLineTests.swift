@@ -2,7 +2,6 @@ import Foundation
 import NuToriCore
 import Testing
 
-/// 東京の 2026-09-24。体重の知らせは 8:15 に出る
 @Suite("帯の下に示す、答えていない知らせ")
 struct UnansweredNoticeLineTests {
     static let today = CalendarDay(year: 2026, month: 9, day: 24)

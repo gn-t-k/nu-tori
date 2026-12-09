@@ -1,6 +1,3 @@
-/// 箱のキャッシュ（アプリでは `ModelContext`、メモリの箱では `RecordCacheMock`）から、記録の種類ごとのキャッシュの口を取り出す。
-/// キャッシュの作り方（SwiftData とメモリ）ごとに1つ書く。登録簿の並びは `RecordKindRegistry.init(ports:)` に1回だけ書き、これで差し替える。
-/// 種類を足すと、ここに足すまで、どちらの作り方もコンパイルが止まる
 public protocol RecordCachePorts<Cache>: Sendable {
     associatedtype Cache
 
@@ -42,7 +39,6 @@ public protocol RecordCachePorts<Cache>: Sendable {
 }
 
 extension RecordKindRegistry {
-    /// 記録の種類の登録簿。名前の順に、手で1行ずつ書く。種類ごとのキャッシュの口は `ports` が取り出す
     public init(ports: some RecordCachePorts<Cache>) {
         self.init([
             PortedRecordKind(AccountSettingsSyncKind()) { ports.accountSettings(in: $0) },

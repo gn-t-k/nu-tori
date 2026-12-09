@@ -9,12 +9,10 @@ nonisolated final class CachedWeightRecord {
     var measuredAt: Date
     var timeZoneIdentifier: String
     var version: Int
-    /// 手で記録したものは無い。取り込みは、出どころが揃った JSON
     var importedJSON: Data?
 
     init(_ record: WeightRecord) throws {
         recordId = record.id
-        // 値は apply が入れる。欄をすべて埋めるまで apply を呼べない（Swift の init の決まり）ので、省けない欄に仮の値を入れる
         kilograms = 0
         measuredAt = .distantPast
         timeZoneIdentifier = ""

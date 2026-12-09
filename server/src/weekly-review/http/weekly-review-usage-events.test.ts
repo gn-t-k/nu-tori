@@ -25,14 +25,9 @@ import { recordMealEnergies } from "./testing/record-meal-energies";
 import { millisecondsPerDay } from "../../domain/milliseconds-per-day";
 import { daysFrom } from "../testing/days-from";
 
-// 週の見直しで PostHog に送る出来事を、受け口から確かめる。
-// 維持の目標（70 kg）に、逆算した推定 2,400 kcal と1日の目安 2,400 kcal が当たっている。
-// 最初の月曜の入力の週は、毎日 70 kg で、食事を7日とも 2,200 kcal 記録したので、ずれは −0.1818 kg、k は 0.5098（推定の始まりが逆算の最初の見直し）で、新しい推定は 2,298 kcal、1日の目安は 2,300 kcal になる。
-// そのあとの週は体重も食事も記録しない
 describe("週の見直しの出来事", () => {
   let accountId: string;
   let sessionToken: string;
-  // 目標の開始の日のあとの最初の月曜
   let firstMonday: string;
   let fetchSpy: ReturnType<typeof mockPostHogCaptureEndpointOk>;
   const readWeeklyReviewEvents = () =>
@@ -57,7 +52,6 @@ describe("週の見直しの出来事", () => {
         effectiveOn: goalStartedOn,
         expenditureKcal: 2400,
       });
-      // 推定の始まりは逆算にし、使い始めて7日未満を当てない
       await factory.initialExpenditureEstimates.create({
         expenditureEstimateId: estimate.id,
         source: "back_calculated",
@@ -108,7 +102,6 @@ describe("週の見直しの出来事", () => {
     });
 
     test("体重と kcal の値を含めないこと", () => {
-      // 体重（70）、推定（2400・2298）、1日の目安（2400・2300）と P・F・C（110・65・345・320）、食事（2200）
       expect(JSON.stringify(readWeeklyReviewEvents())).not.toMatch(
         /[:,[]"?(?:70|2400|2298|2300|110|65|345|320|2200)"?[,}\]]/u,
       );
@@ -127,7 +120,6 @@ describe("週の見直しの出来事", () => {
 
   describe("入力の週の食事をそれぞれ 1,000 kcal 多く記録して、見直せる週の月曜に取りに行ったとき", () => {
     beforeEach(async () => {
-      // 食べた量は 3,200 kcal で、観測 − 前の推定は +800 kcal、× 0.5098 = +408 kcal が上限の 250 kcal を越える
       await recordMealEnergies(accountId, daysFrom(addDays(firstMonday, -7), 7), 1000);
       await pullSyncChanges(sessionToken);
     });
@@ -141,7 +133,6 @@ describe("週の見直しの出来事", () => {
 
   describe("最初の月曜から 7 週あとに、はじめて取りに行ったとき", () => {
     beforeEach(async () => {
-      // 無料体験の 30 日を過ぎた週も、サブスクリプション切れでない理由で見るため
       await markTestUser(accountId);
       vi.setSystemTime(Date.parse(`${addDays(firstMonday, 49)}T00:00:00Z`));
       await pullSyncChanges(sessionToken);

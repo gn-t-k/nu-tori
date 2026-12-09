@@ -1,6 +1,5 @@
 import Foundation
 
-/// 傾向はアカウントに1つで、recordId は種類の名前。値は並び全体で、無いことは削除の印でなく `_absence` で届く
 struct WeightTrendWireCoding: RecordKindWireCoding {
     let kind = Components.Schemas.RecordKindName.weightTrend
 

@@ -1,7 +1,6 @@
 public import NuToriCore
 
 extension RecordCacheMock {
-    /// メモリのキャッシュの口。種類ごとに、`RecordCacheMock` の持つメモリの adapter を渡す
     public struct Ports: RecordCachePorts {
         public init() {}
 

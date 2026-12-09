@@ -12,6 +12,5 @@ export const toSyncWriteCurrent = ({
   if (current.status === "absent") {
     return { status: "absent" };
   }
-  // 取りに行く変更と同じ変換を通す
   return { status: current.status, change: toChangeBody(recordType, recordId, current) };
 };

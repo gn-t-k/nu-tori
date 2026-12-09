@@ -1,6 +1,5 @@
 import Synchronization
 
-/// メモリの、1件だけの記録のキャッシュ。当て方の単体テストと、メモリの箱が使う
 public final class MemorySingleRecordCache<Record: Sendable>: SingleRecordCache, Sendable {
     public init() {}
 
