@@ -5,9 +5,10 @@ export const dailyGuideExample = (() => {
   const firstDay = example.days[0];
   const lastDay = example.days.at(-1);
   const plateauStart = example.plateau[0];
-  const plateauAfterOneYear = example.plateau.find(
-    ({ week }) => plateauStart !== undefined && week - plateauStart.week === 52,
-  );
+  if (plateauStart === undefined) {
+    throw new Error("出し方のページの例に、本文が使う日か週が無い");
+  }
+  const plateauAfterOneYear = example.plateau.find(({ week }) => week - plateauStart.week === 52);
   const plateauAfterTwoYears = example.plateau.at(-1);
   if (
     firstReview === undefined ||
@@ -16,7 +17,6 @@ export const dailyGuideExample = (() => {
     fourthReview === undefined ||
     firstDay === undefined ||
     lastDay === undefined ||
-    plateauStart === undefined ||
     plateauAfterOneYear === undefined ||
     plateauAfterTwoYears === undefined
   ) {
