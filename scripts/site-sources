@@ -1,7 +1,6 @@
 #!/usr/bin/env node
 "use strict";
 
-// site/ のソースが、Content-Security-Policy と書き出しの決まりに沿うかを見る。決まりの理由は各エラーの文に書く
 const { existsSync, readdirSync, readFileSync, statSync } = require("node:fs");
 const { join, relative } = require("node:path");
 
