@@ -1,0 +1,55 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+main() {
+    case "${1-}" in
+        exact)
+            [ $# -eq 2 ] || usage_error
+            sed -nE 's/.*\.package\(url: "([^"]+)", exact: "([^"]+)"\).*/\1\t\2/p' "$2"
+            ;;
+        xcode)
+            [ $# -eq 2 ] || usage_error
+            xcode_reference_version "$2" ""
+            ;;
+        set-xcode)
+            [ $# -eq 3 ] || usage_error
+            xcode_reference_version "$2" "$3"
+            ;;
+        *) usage_error ;;
+    esac
+}
+
+print_usage() {
+    cat << 'USAGE'
+使い方: scripts/swift-package-versions exact <Package.swift>
+       scripts/swift-package-versions xcode <依存の URL> < <project.pbxproj>
+       scripts/swift-package-versions set-xcode <依存の URL> <版> < <project.pbxproj> > <書き換えた project.pbxproj>
+  exact      マニフェストの .package(url:, exact:) の依存を「URL 版」のタブ区切りで出す
+  xcode      標準入力の project.pbxproj の、その URL の参照の version を出す。参照が無ければ何も出さない
+  set-xcode  標準入力の project.pbxproj の、その URL の参照の version を書き換えて出す
+USAGE
+}
+
+usage_error() {
+    print_usage >&2
+    exit 2
+}
+
+xcode_reference_version() {
+    awk -v url="$1" -v new="$2" '
+        index($0, "repositoryURL = \"" url "\";") > 0 { found = 1 }
+        found && /version = / {
+            found = 0
+            if (new == "") {
+                sub(/.*version = /, "")
+                sub(/;.*/, "")
+                print
+                exit
+            }
+            sub(/version = [^;]*;/, "version = " new ";")
+        }
+        new != "" { print }
+    '
+}
+
+main "$@"

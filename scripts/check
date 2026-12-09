@@ -299,21 +299,13 @@ check_app_dependency_versions() {
     local manifest="$ios/AppDependencies/Package.swift" project="$ios/NuTori.xcodeproj/project.pbxproj"
     local url exact referenced compared=0 failed=false
     while IFS=$'\t' read -r url exact; do
-        referenced="$(awk -v url="$url" '
-            index($0, "repositoryURL = \"" url "\";") > 0 { found = 1 }
-            found && /version = / {
-                sub(/.*version = /, "")
-                sub(/;.*/, "")
-                print
-                exit
-            }
-        ' "$project")"
+        referenced="$("$root/scripts/swift-package-versions" xcode "$url" < "$project")"
         compared=$((compared + 1))
         if [ "$referenced" != "$exact" ]; then
             echo "$url: AppDependencies は ${exact}、Xcode のプロジェクトは ${referenced:-（参照が無い）}" >&2
             failed=true
         fi
-    done < <(sed -nE 's/.*\.package\(url: "([^"]+)", exact: "([^"]+)"\).*/\1\t\2/p' "$manifest")
+    done < <("$root/scripts/swift-package-versions" exact "$manifest")
     if [ "$compared" -eq 0 ]; then
         echo "ios/AppDependencies/Package.swift から .package(url: ..., exact: ...) の依存を読めない" >&2
         return 1
