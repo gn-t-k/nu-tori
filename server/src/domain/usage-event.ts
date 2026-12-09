@@ -57,6 +57,7 @@ export type UsageEvent =
       providerErrorTypes: string[];
     }
   | {
+      // 本文は含めない（#419 の「観測」）
       name: "sent_text_classified";
       result: SentTextClassification;
       providerResult: ClassificationLabel | "failed";
@@ -69,12 +70,14 @@ export type UsageEvent =
       reason: ReplyHaltReason;
     }
   | {
+      // 本文は含めない（#419 の「観測」）
       name: "reply_attempt_ended";
       result: ReplyAttemptOutcome["result"];
       usage: ReplyAttemptOutcome["usage"];
       providerErrorType: string | undefined;
     }
   | {
+      // 本文は含めない（#419 の「観測」）
       name: "reply_generation_ended";
       finalStatus: "replied" | "failed";
       failureReason: ReplyFailureReason | undefined;
@@ -92,7 +95,7 @@ export type UsageEvent =
       reason: EstimationDeferralReason;
     }
   | {
-      // 理由が purchase の取引を初めて書いたとき。Production の環境の取引だけ（#647 の「観測」）
+      // 理由が purchase の取引を初めて書いたとき。Production の環境の取引だけ。商品の ID・価格・取引の ID・購入者のトークンは含めない（#647 の「観測」）
       name: "subscription_started";
       purchasedDuringFreeTrial: boolean;
       rebuiltAccount: boolean;
@@ -107,6 +110,7 @@ export type UsageEvent =
       rebuiltAccount: boolean;
     }
   | {
+      // 体重・目標体重・kcal の値は含めない（#523 の「観測」）
       name: "goal_decision_recorded";
       direction: GoalDirection;
       isFirstGoal: boolean;
@@ -117,6 +121,7 @@ export type UsageEvent =
       limitHits: DailyGuideLimitType[];
     }
   | ({
+      // 体重・kcal の値は含めず、推定消費カロリーは差だけを送る（#613 の「観測」）
       name: "weekly_review";
       initialExpenditureSource: InitialExpenditureSource | undefined;
       expenditureChangeFromInitialKcal: number | undefined;
@@ -136,11 +141,13 @@ export type UsageEvent =
         }
     ))
   | {
+      // 体重・目標体重の値は含めない（#613 の「観測」）
       name: "goal_achieved";
       daysFromStart: number;
       daysUntilDeadline: number;
     }
   | {
+      // 体重・目標体重の値は含めない（#613 の「観測」）
       name: "goal_deadline_confirmed";
       differenceFromTargetKg: number;
       achieved: boolean;

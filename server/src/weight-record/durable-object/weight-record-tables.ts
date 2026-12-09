@@ -2,7 +2,7 @@ import { index, integer, real, sqliteTable, text, uniqueIndex } from "drizzle-or
 import type { RecordId } from "../../domain/record-id";
 import { syncLedgerTables } from "../../durable-object/sync-ledger-tables";
 
-// 例外として、#977 の移行より前に直した記録は、上書きで直す前の値を失っているので、移行の時点の今の値を持つ
+// #977 の移行より前に直した記録は、上書きで直す前の値を失っているので、移行の時点の今の値を持つ
 const weightRecords = sqliteTable(
   "weight_records",
   {

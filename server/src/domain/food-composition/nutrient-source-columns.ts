@@ -1,6 +1,6 @@
 import type { NutrientName } from "./nutrient-name";
 
-// 成分表の本表の成分識別子を優先する順に並べ、「-」でない最初の列を使う（炭水化物は CHOAVLM でなく CHOAVL）
+// 列とその順は #188 の「栄養の項目」で決めた
 export const nutrientSourceColumns: Record<NutrientName, readonly [string, ...string[]]> = {
   energy_kcal: ["ENERC_KCAL"],
   protein_g: ["PROTCAA", "PROT-"],

@@ -3,7 +3,6 @@ import type { RecordChangeWriter } from "./record-change-writer";
 import type { RecordKindStores } from "./record-kind-stores";
 import { runAlarmJobs } from "./run-alarm-jobs";
 
-// 呼び出し側が error を投げ、Cloudflare のアラームのやり直しに任せる
 export const runAccountAlarm = async (
   writeRecordChanges: RecordChangeWriter,
   stores: RecordKindStores,
