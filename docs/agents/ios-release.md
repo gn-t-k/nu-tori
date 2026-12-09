@@ -101,7 +101,7 @@ flowchart LR
 - 版の番号（`ios/NuTori.xcodeproj/project.pbxproj` の `MARKETING_VERSION`。3つのターゲットのすべての構成）は、直しだけなら3つ目、機能を足したら2つ目を上げる（`scripts/app-store-connect-release bump patch|minor`）。番号はビルドに入るので、出す前に決めておく
   - 版を整えたら、`weekly-release` が3つ目を上げる PR を出し、merge する（merge の条件は `docs/agents/review.md` の「フェーズ1」）
   - 機能を足す PR は、main の番号の2つ目が前に出した版（`scripts/app-store-connect-release plan` の `lastSubmitted.versionString`）と同じなら、同じ PR で2つ目を上げる
-  - 上げ忘れたまま水曜になったら、`weekly-release` が2つ目を上げる PR を merge し、そのビルドが届いてから版を整える
+  - 上げ忘れたまま水曜になったら、`weekly-release` が2つ目を上げる PR を出して merge し、そのビルドが届いてから版を整える（手順は `weekly-release` の「1」）
   - 通った版の番号のままのビルドは、App Store Connect が ITMS-90186（その版の列は閉じた）と ITMS-90062（`CFBundleShortVersionString` が通った版より大きくない）で断り、TestFlight にも届かない（ビルド 138。1.0 が通ったあと）。番号が審査に通った版以下のままなら、PR の CI の `ios-version`（`scripts/check-app-version`）が落ちて知らせる。2つ目の上げ忘れは CI では分からず、`weekly-release` が気づく
 - 審査で却下・指摘されたら、指摘の文と返事を `ready-for-human` の Issue に残す。掲載情報かアプリを直すなら、その Issue からチケットを切る
 

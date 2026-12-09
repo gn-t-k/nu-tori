@@ -161,13 +161,13 @@ const VERSION_STATES = {
 // 表に無い状態（Apple が足した新しい状態も）は、途中とみなして今週は何もしない側に倒す
 const stageOf = (state) => VERSION_STATES[state] ?? { stage: "inFlight", reviewed: true };
 
-// 直しだけの版。x.y.z を x.y.(z+1) にする。欠けた桁は 0 とみなす
+// 直しだけの版。MARKETING_VERSION は 1.0 のように2桁のことがあるので、欠けた桁は 0 とみなす
 const nextPatchVersion = (version) => {
   const [major, minor = "0", patch = "0"] = version.split(".");
   return `${major}.${minor}.${Number(patch) + 1}`;
 };
 
-// 機能を足した版。x.y.z を x.(y+1).0 にする
+// 機能を足した版
 const nextMinorVersion = (version) => {
   const [major, minor = "0"] = version.split(".");
   return `${major}.${Number(minor) + 1}.0`;
