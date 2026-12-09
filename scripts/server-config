@@ -1,7 +1,6 @@
 #!/usr/bin/env node
 "use strict";
 
-// サーバーの設定（wrangler.jsonc・vitest.config.ts・package.json）と、Durable Object のクラスの包み方を確かめる
 const { readdirSync, readFileSync, statSync } = require("node:fs");
 const { join } = require("node:path");
 
@@ -25,13 +24,13 @@ const main = () => {
     return 2;
   }
   const server = join(args[0] ?? join(__dirname, ".."), "server");
-  const config = parseJsonc(read(server, "wrangler.jsonc"));
+  const config = parseJsoncKeepingSlashesInStrings(read(server, "wrangler.jsonc"));
   const problems = [
     ...checkWrangler(config, read(server, "vitest.config.ts")),
     ...checkPackage(JSON.parse(read(server, "package.json"))),
     ...checkOperationIds(JSON.parse(read(server, "openapi.json"))),
     ...checkDurableObjectsWrapped(config, sourceFiles(join(server, "src")).map((file) => readFileSync(file, "utf8"))),
-    ...checkMigrations(sqlFiles(server, "durable-object-migrations"), sqlFiles(server, "d1-migrations")),
+    ...checkTableDesignInMigrations(sqlFiles(server, "durable-object-migrations"), sqlFiles(server, "d1-migrations")),
   ];
   for (const problem of problems) console.error(problem);
   return problems.length === 0 ? 0 : 1;
@@ -115,8 +114,7 @@ const sqlFiles = (server, dir) =>
     .sort()
     .map((name) => ({ path: `server/${dir}/${name}`, sql: readFileSync(join(server, dir, name), "utf8") }));
 
-// docs/agents/table-design.md の、記録の DB の前提と表の形の決まり
-const checkMigrations = (durableObjectMigrations, d1Migrations) => {
+const checkTableDesignInMigrations = (durableObjectMigrations, d1Migrations) => {
   const problems = [];
   const withoutComments = (sql) => sql.replace(/--.*$/gm, "");
   for (const { path, sql } of [...durableObjectMigrations, ...d1Migrations]) {
@@ -144,8 +142,7 @@ const sourceFiles = (dir) =>
     return /\.ts$/.test(name) && !/\.test\.ts$/.test(name) ? [path] : [];
   });
 
-// コメントと末尾のカンマを除いて JSON として読む（文字列の中の // は残す）
-const parseJsonc = (text) => {
+const parseJsoncKeepingSlashesInStrings = (text) => {
   let out = "";
   for (let i = 0; i < text.length; i++) {
     const char = text[i];
@@ -159,7 +156,9 @@ const parseJsonc = (text) => {
       while (i < text.length && text[i] !== "\n") i++;
       out += "\n";
     } else if (char === "/" && text[i + 1] === "*") {
-      i = text.indexOf("*/", i + 2) + 1;
+      const close = text.indexOf("*/", i + 2);
+      if (close === -1) throw new SyntaxError(`閉じていない /* が ${i} 文字目にある`);
+      i = close + 1;
     } else {
       out += char;
     }
@@ -167,6 +166,6 @@ const parseJsonc = (text) => {
   return JSON.parse(out.replace(/,(\s*[}\]])/g, "$1"));
 };
 
-module.exports = { checkWrangler, checkPackage, checkOperationIds, checkMigrations, checkDurableObjectsWrapped, parseJsonc };
+module.exports = { checkWrangler, checkPackage, checkOperationIds, checkTableDesignInMigrations, checkDurableObjectsWrapped, parseJsoncKeepingSlashesInStrings };
 
 if (require.main === module) process.exitCode = main();
