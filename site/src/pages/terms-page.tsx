@@ -1,8 +1,5 @@
 import type { SitePage } from "../site-page";
 
-// 条と条ごとの中身の正本は #593 の解決コメント（https://github.com/gn-t-k/nu-tori/issues/593#issuecomment-6257220570）。
-// 改定するときは、課金のサーバーの規約の版と改定日をそろえ、利用者に不利な変更はアプリで同意を取り直す（docs/agents/privacy.md）。
-// 価格は数字で書かない。価格を変えても規約を改定せずに済むよう、課金画面と App Store の表示と、特定商取引法に基づく表記を指す
 export const termsPage: SitePage = {
   outputPath: "/terms",
   title: "利用規約 | nu-tori",

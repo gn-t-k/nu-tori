@@ -1,4 +1,3 @@
-/* 色は DESIGN.md のトークンの写し。インラインの style は Content-Security-Policy（src/security-headers.ts）で読めないので、ファイルに置く */
 :root {
   color-scheme: light dark;
   --background: #f2f2f7;
@@ -12,9 +11,7 @@
   --protein: #f07f1a;
   --fat: #15803d;
   --carbohydrate: #2c7be5;
-  /* DESIGN.md の own-record-card。アプリの OwnRecordCard と同じく、Primary を 22% 敷く */
   --own-record: color-mix(in srgb, var(--primary) 22%, var(--surface));
-  /* LP の文の副の色。DESIGN.md に無い値で、アプリの secondaryLabel は地と 4.5:1 に届かないので、LP の文だけ届く灰色にする（#594 の解決コメントの10）。アプリの部品の中はアプリと同じ secondaryLabel のまま */
   --lp-secondary: #636366;
 }
 
@@ -124,7 +121,6 @@ a {
   color: var(--primary);
 }
 
-/* 考え方のページの出典の並び。本文より控えめに、DESIGN.md の footnote の大きさと、地と 4.5:1 に届く副の色にする */
 .learn-sources {
   font-size: 13px;
   line-height: 18px;
@@ -181,7 +177,6 @@ td {
   vertical-align: top;
 }
 
-/* 出し方のページの、答えと、そこから3つの理由の節へのリンク */
 .answer {
   background: var(--surface);
   border-radius: 12px;
@@ -206,7 +201,6 @@ td {
   text-decoration: none;
 }
 
-/* 出し方のページの図。SVG の線と文字の色をトークンから取る。文字は Caption 2（11px）だが、viewBox の幅 360 から縮んで描かれるので iPhone の幅では1割ほど小さくなる。ほかのページの class とぶつからないよう、図の中に絞る */
 .figure {
   margin: 16px 0 20px;
   background: var(--surface);
@@ -273,7 +267,6 @@ td {
   fill: none;
 }
 
-/* 5週の図の段。色を付ける線と控えめな線は、図ごとにどちらの値を見せたいかで決まる */
 .figure .step {
   stroke: var(--primary);
   stroke-width: 2.5;
@@ -287,7 +280,6 @@ td {
   stroke-width: 2;
 }
 
-/* 推定消費カロリーと1日の目安の差。線より奥に薄く敷く */
 .figure .difference {
   fill: var(--primary);
   fill-opacity: 0.1;
@@ -349,7 +341,6 @@ td {
   font-weight: 400;
 }
 
-/* 出し方のページの、ずれから推定消費カロリーを直す計算 */
 .equation {
   display: grid;
   gap: 8px;
@@ -389,8 +380,6 @@ td {
   }
 }
 
-/* LP の版。## の節ごとに灰色の地と白い帯を交互にし、帯は画面の幅いっぱいに敷く（#594 の解決コメントの8）。
-   ほかのページの読む幅（680px）を外し、ヘッダーと足を LP の幅にそろえる */
 main:has(> .lp) {
   max-width: none;
   padding: 0;
@@ -418,7 +407,6 @@ body:has(.lp) .site-footer {
 }
 
 .lp {
-  /* 語がちぎれると読みにくいので、LP の文は語の途中で折り返さない（折り返す所は、文に入れた <wbr> と句読点と空白のあと）。入りきらないときだけ、どこでも折り返す */
   word-break: keep-all;
   overflow-wrap: anywhere;
 }
@@ -427,12 +415,10 @@ body:has(.lp) .site-footer {
 .lp h2,
 .lp .lp-lead,
 .lp-actions .lp-secondary {
-  /* 見出しといちばん上の文は短いので、行の長さをそろえる */
   text-wrap: balance;
 }
 
 .lp h2 {
-  /* 大きさは px で書く（scripts/check が DESIGN.md の最小と比べるため）。狭い幅の大きさは下の @media に置く */
   font-size: 30px;
   line-height: 1.3;
   margin: 0 0 16px;
@@ -503,7 +489,6 @@ body:has(.lp) .site-footer {
   color: var(--lp-secondary);
 }
 
-/* 手順の絵は端末の枠ごと地を透過で書き出してある（site/AGENTS.md の「合成する」）ので、地も枠線も付けない。高さは img の width と height の比から決まる */
 .lp-shot {
   display: block;
   width: min(100%, 200px);
@@ -518,7 +503,6 @@ body:has(.lp) .site-footer {
   align-items: start;
 }
 
-/* 白い帯の中の、アプリの部品を載せる灰色の板（#594 の解決コメントの9） */
 .lp-plate {
   background: var(--background);
   border-radius: 18px;
@@ -547,7 +531,6 @@ body:has(.lp) .site-footer {
 
 .lp-segmented button {
   flex: 1;
-  /* 見た目はアプリの区切りのボタンと同じ細さに近いが、押せる範囲は DESIGN.md の touch-target の 44 にする */
   min-height: 44px;
   padding: 4px 8px;
   border: 0;
@@ -566,12 +549,10 @@ body:has(.lp) .site-footer {
   font-weight: 600;
 }
 
-/* 数と単位や、見出しの「」の中のように、あいだで折り返さない語 */
 .lp-nowrap {
   white-space: nowrap;
 }
 
-/* 成分表の節の3つの手順 */
 .lp-method {
   margin: 0 0 20px;
   padding: 0 0 0 1.5em;
@@ -594,7 +575,6 @@ body:has(.lp) .site-footer {
   color: var(--lp-secondary);
 }
 
-/* 昼ごはんの日の時刻を、左の縦線に点を打って追う */
 .lp-day {
   --lp-day-indent: 20px;
   --lp-day-line: 2px;
@@ -616,7 +596,6 @@ body:has(.lp) .site-footer {
 .lp-day li::before {
   content: "";
   position: absolute;
-  /* 点の中心を縦線の中心に合わせる */
   left: calc(-1 * (var(--lp-day-indent) + var(--lp-day-line) / 2 + var(--lp-day-dot) / 2));
   top: 6px;
   width: var(--lp-day-dot);
@@ -639,13 +618,11 @@ body:has(.lp) .site-footer {
   margin-top: 8px;
 }
 
-/* .lp p の margin より強くするため、.lp を付ける */
 .lp .lp-day-sum {
   margin-top: 24px;
   font-weight: 600;
 }
 
-/* 料金とよくある質問は、線で区切った表にする。札や台にすると、アプリの画面の見本と同じ見た目になるため */
 .lp-ruled-list {
   margin: 0;
   border-top: 1px solid var(--separator);
@@ -701,7 +678,6 @@ body:has(.lp) .site-footer {
   text-align: center;
 }
 
-/* LP に載せるアプリの部品。DESIGN.md のトークンと ios/NuTori の組み方に合わせる */
 .app-secondary {
   color: var(--on-surface-secondary);
 }
@@ -780,7 +756,6 @@ body:has(.lp) .site-footer {
   border-radius: 0;
 }
 
-/* タイムラインの下のほう。自分の記録は右に寄せ、時刻をカードの外の左下に置く（DESIGN.md の own-record-time） */
 .app-timeline {
   display: grid;
   gap: 8px;
@@ -793,7 +768,6 @@ body:has(.lp) .site-footer {
   gap: 6px;
 }
 
-/* 食事のカードは画面の 72%（OwnRecordCard）、文章とその食事のかたまりは吹き出しの 78%（SentTextBubbleView の BubbleWidth） */
 .app-own > .app-meal {
   width: 72%;
 }
@@ -977,7 +951,6 @@ body:has(.lp) .site-footer {
     margin-top: 32px;
   }
 
-  /* 携帯の幅では3枚を縦に積むと長くなるので、絵を左、文を右に並べる */
   .lp-steps li:has(> .lp-shot) {
     grid-template-columns: 96px minmax(0, 1fr);
     grid-template-rows: auto 1fr;
@@ -995,7 +968,6 @@ body:has(.lp) .site-footer {
   }
 }
 
-/* 見出しの「」の中（14字。書き出して測ると約14.2字分の幅）が1行に収まる大きさにする。境目は「文字の大きさ × 測った幅の字数 + .lp-wrap の左右の余白 32px」より広い幅で、見出しの字か余白を変えたら測り直す */
 @media (max-width: 840px) and (min-width: 761px) {
   .lp-hero h1 {
     font-size: 48px;

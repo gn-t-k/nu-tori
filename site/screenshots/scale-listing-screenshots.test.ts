@@ -11,7 +11,6 @@ describe("掲載用のスクリーンショットを medium に縮めるコマ�
   let listingDirectory: string;
   let mediumDirectory: string;
 
-  // 6.9 インチの掲載用の1枚と同じ大きさの、不透明な単色の画像
   const writeListingScreenshots = async (names: readonly string[]) => {
     await mkdir(listingDirectory);
     for (const name of names) {
@@ -45,7 +44,6 @@ describe("掲載用のスクリーンショットを medium に縮めるコマ�
       expect(files.toSorted()).toEqual(["01.png", "02.png", "03.png", "04.png", "05.png"]);
     });
 
-    // App Store Connect の iPhone の medium（6.3 インチ）の大きさで、アルファのチャンネルを持たない PNG
     test("1206×2622 の透過なしで書き出すこと", async () => {
       for (const name of ["01", "02", "03", "04", "05"]) {
         const size = await readPngSize(path.join(mediumDirectory, `${name}.png`));

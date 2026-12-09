@@ -9,11 +9,6 @@ import { canonicalPathOf, type SitePage } from "./site-page";
 import { siteOrigin } from "./site-origin";
 import { sitePages } from "./site-pages";
 
-// App Store Connect に入れる掲載情報の正本（仕様 #853「掲載情報のモジュール」。入れ方は docs/agents/marketing.md「掲載情報の置き場と変える手順」）。
-// アプリの ID と提供者のトークン（app-store-listing.ts）と違い、ページには出さない。テストと合成のコマンドと scripts/app-store-connect-listing が読む（site/AGENTS.md「掲載情報を直す」）
-// サブタイトル・プロモーション用テキスト・説明文の線は #816 の解決コメントが正本で、#862 で本番の文にした（スクリーンショットの見出しは app-store-screenshots.ts）
-
-// 公開のページの URL を、ページの一覧から作る。一覧から外したページを指していたら止まる
 const publicPageUrl = (page: SitePage): string => {
   const path = canonicalPathOf(page);
   if (!sitePages.includes(page) || page.kind !== "public" || path === undefined) {
@@ -32,16 +27,13 @@ export const appStoreConnectListing: AppStoreConnectListing = (() => {
   return {
     // 名前は検索の順位に効く。最初の提出のあとは新しい版でしか直せない（#597 の3）
     name: "nu-tori：写真で食事記録とカロリー計算",
-    // LP の見出しの線のまま、名前と重なる「食事」を落として縮めた（#816 の1）
     subtitle: { status: "final", text: "続けるほど、あなたにちょうどいい量が分かる" },
-    // 開発者が決めた文をそのまま使う（#1190）
     promotionalText: {
       status: "final",
       text: "「今日はここまで食べていい」がわかります。あなたの食事・体重にあわせて、毎週調整します。毎朝の体重測定と、食事の写真撮影をするだけで大丈夫です。30日間無料で使えて、自動で課金されることはありません。",
     },
     description: {
       status: "final",
-      // 段の並びは LP の節の並び（#816 の3）。料金の段の3つの事実と医療の一文とリンクは残す（#597 の11、仕様 #853「文言の扱い」）
       text: [
         "■ 体重は、ヘルスケアから",
         // Appleヘルスケアアプリと連係することを書く（2.5.1）
@@ -70,10 +62,8 @@ export const appStoreConnectListing: AppStoreConnectListing = (() => {
         `プライバシーポリシー: ${urls.privacyPolicy}`,
       ].join("\n"),
     },
-    // 名前・サブタイトル・カテゴリの語は入れない。サブタイトルを書き直したら、そこに入った語を抜く（#597 の5）。#816 のサブタイトルで抜く語は無い
     keywords: "ダイエット,食事管理,体重管理,体重記録,栄養,PFC,にゅーとり,減量,増量",
     screenshots: appStoreScreenshots,
-    // 審査の人とのやりとりは英語なので、英語で書く。会社の名前は審査へのメモには書いてよいが、掲載情報には書かない（仕様 #853「審査に出す」）
     reviewNotes: [
       "Sign-in: nu-tori uses Sign in with Apple only, so we do not provide a demo account. Please sign in with your own Apple Account. A new account starts a 30-day free trial with all features.",
       "",
@@ -88,9 +78,7 @@ export const appStoreConnectListing: AppStoreConnectListing = (() => {
       "nu-tori is not a medical device and does not give medical advice.",
     ].join("\n"),
     urls,
-    // 氏名はリポジトリに書かず、最初の提出の wizard で開発者がこの後ろに足した（#597 の14）
     copyrightPrefix: "2026 ",
-    // LP の構造化データの HealthApplication とそろえる。セカンダリは置かない
     primaryCategory: "ヘルスケア／フィットネス",
   };
 })();
@@ -100,7 +88,6 @@ export type AppStoreConnectListing = {
   subtitle: ListingCopy;
   promotionalText: ListingCopy;
   description: ListingCopy;
-  // App Store Connect の欄に入れるとおりの、「,」で区切った1行
   keywords: string;
   screenshots: readonly AppStoreScreenshot[];
   reviewNotes: string;
@@ -110,7 +97,6 @@ export type AppStoreConnectListing = {
   primaryCategory: string;
 };
 
-// 仮の文が残っている欄の名前。これが空になるまで、scripts/app-store-connect-listing は App Store Connect に写さない
 export const draftListingFields = (listing: AppStoreConnectListing): string[] => {
   const copies: readonly { field: string; copy: ListingCopy }[] = [
     { field: "subtitle", copy: listing.subtitle },

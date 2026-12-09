@@ -9,12 +9,8 @@ import { loadBezel, type Bezel } from "./load-bezel.ts";
 import { pngDataUrl } from "./png-data-url.ts";
 import { withIsolatedPage } from "./with-isolated-page.ts";
 
-// LP の手順の絵にする生の画面。名前は撮る UI テストとの約束（仕様 #853 の「撮る画面」）
 const landingStepScreens = ["step-weigh", "step-photo", "step-guide"] as const;
 
-// 生の画面のフォルダ（<名前>.png）を受け、Apple の端末の枠に入れた画像を書き出す。
-// - LP の手順の絵: publicDirectory/landing-a/steps/<名前>.webp と、その幅・高さを stepShotsPath の JSON に
-// - 掲載用のスクリーンショット: listingDirectory/<01〜05>.png に。listingDirectory が undefined なら書き出さず、その生の画面も求めない
 export const composeScreenshots = async ({
   rawDirectory,
   bezelPath,
@@ -44,11 +40,9 @@ export const composeScreenshots = async ({
     );
   }
 
-  // LP の手順の絵（public/site.css の .lp-shot）の幅
   const landingStepWidth = 200;
   const browser = await chromium.launch();
   try {
-    // 枠の穴を読むのと WebP に変えるのに使う、計算だけのページ
     const canvasPage = await browser.newPage();
     try {
       const bezel = await loadBezel(canvasPage, bezelPath);
@@ -86,7 +80,6 @@ export const composeScreenshots = async ({
   }
 };
 
-// 枠に入れた画面を、地を透過にした PNG にする。字とトークンは LP と同じ public/site.css を読む
 const renderFramedScreen = async ({
   browser,
   bezel,
@@ -100,7 +93,6 @@ const renderFramedScreen = async ({
   width: number;
   height: number;
 }): Promise<Buffer> => {
-  // LP の絵は、手順の絵の幅の2倍の密度で書き出す
   const landingStepScale = 2;
   return withIsolatedPage(
     { browser, width, height, deviceScaleFactor: landingStepScale },
@@ -119,7 +111,6 @@ const renderFramedScreen = async ({
   );
 };
 
-// 掲載用の1枚を、primary の地に白の見出しを置き、その下に枠に入れた生の画面を1台置いた PNG にする（#867 の解決コメントの1、試作 prototype/867-listing-screenshots の案A）。
 // 地を塗るので、PNG はアルファのチャンネルを持たない（App Store が透過を受け付けないため）
 const renderListingScreenshot = async ({
   browser,
@@ -132,14 +123,12 @@ const renderListingScreenshot = async ({
   rawDirectory: string;
   screenshot: AppStoreScreenshot;
 }): Promise<Buffer> => {
-  // App Store の iPhone の 6.9 インチの大きさ
   const width = 1320;
   const height = 2868;
   // 端末はキャンバスの高さの約75%で、下に寄せる。枠は切らずに全体を見せる（Apple の決まり）
   const deviceHeight = 2180;
   const deviceBottom = 110;
   const deviceWidth = (deviceHeight * bezel.width) / bezel.height;
-  // 見出しの字の大きさは DESIGN.md の typography に無い。App Store の検索の結果に縮んで出ても読めるよう大きくする。白は DESIGN.md の on-primary
   const headlineFontSize = 112;
   const headlineLineHeight = 1.3;
   return withIsolatedPage({ browser, width, height, deviceScaleFactor: 1 }, async (page) => {
@@ -176,7 +165,6 @@ const renderListingScreenshot = async ({
         `<div style="${deviceStyle}">${framedScreenHtml(bezel, screenDataUrl)}</div>`,
       ].join(""),
     );
-    // 見出しは2行まで（#867 の解決コメントの1）。最初の大きさで3行になる文は、2行に収まるまで字を小さくする。端末に重ならないよう、収まらなければ止まる
     const fits = await page.evaluate(
       ({ sizes, lineHeight }) => {
         const headline = document.querySelector("h1");
@@ -196,7 +184,6 @@ const renderListingScreenshot = async ({
   });
 };
 
-// 見出しの文の、要の語の最初の1か所だけを色を変えた span で包む
 const headlineHtml = ({ headline, emphasis }: AppStoreScreenshot) => {
   const at = headline.text.indexOf(emphasis);
   if (emphasis === "" || at === -1) {
@@ -204,7 +191,6 @@ const headlineHtml = ({ headline, emphasis }: AppStoreScreenshot) => {
   }
   return [
     escapeHtml(headline.text.slice(0, at)),
-    // 要の語の色は DESIGN.md の colors に無い。primary の地で目立つ黄色にする（#867 の試作の案A で開発者と決めた値）
     `<span style="color: #ffe27a; white-space: nowrap">${escapeHtml(emphasis)}</span>`,
     escapeHtml(headline.text.slice(at + emphasis.length)),
   ].join("");
@@ -215,7 +201,6 @@ const escapeHtml = (text: string) =>
 
 const siteCssPath = path.join(import.meta.dirname, "..", "public", "site.css");
 
-// step-shots.json の形。手順の絵の置き場と幅・高さ（CSS のピクセル）
 type LandingStepShots = Record<
   (typeof landingStepScreens)[number],
   { src: string; width: number; height: number }

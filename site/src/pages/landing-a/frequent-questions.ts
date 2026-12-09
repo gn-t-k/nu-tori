@@ -1,8 +1,6 @@
 import { formatYen } from "../../format-yen";
 import { subscriptionPrices } from "../../subscription-prices";
 
-// 検索と AI は問いと答えの形の文を拾いやすいので、ほかの節に書いた事実を問いの形でも置く（#1193）。
-// 答えは利用規約・特商法の表記・LP のほかの節と同じ事実だけを書き、料金は特定商取引法に基づく表記と同じ subscriptionPrices から読む
 export const frequentQuestions = [
   {
     question: "広告は|出ますか？",

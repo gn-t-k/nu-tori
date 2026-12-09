@@ -137,7 +137,6 @@ describe("nu-tori.app の配信", () => {
     });
   });
 
-  // 並びが6本にそろうまでは隠す（#1111）。隠すのを外した形は、テストの書き出しで確かめる（vitest.config.ts）
   describe("考え方のページ", () => {
     let articlePaths: string[];
     beforeEach(() => {
@@ -376,7 +375,6 @@ describe("nu-tori.app の配信", () => {
       response = await fetchSite("/app-store-badge.svg");
     });
 
-    // Apple の SVG は色を style 属性で付けるので、ページと同じ決まりでは直に開いたときに色と文字が消える
     test("style 属性だけを許し、ほかは何も読ませない決まりを1つだけ付けること", () => {
       expect(response.headers.get("Content-Security-Policy")).toBe(
         "default-src 'none'; style-src 'unsafe-inline'",
@@ -400,7 +398,6 @@ describe("nu-tori.app の配信", () => {
       privacyResponse = await fetchSite("/privacy");
     });
 
-    // 仮のページと LP の版は正規の URL がどちらも / なので、版にだけあるバッジのキャンペーンのリンクが無いことで見分ける
     test("/ が仮のページを 200 で返すこと", async () => {
       expect(response.status).toBe(200);
       const body = await response.text();
@@ -427,7 +424,6 @@ describe("nu-tori.app の配信", () => {
     });
   });
 
-  // テストの LP_VARIANTS は a と b で、乱数は b を引く（vitest.config.ts）。b はテストだけの版
   describe("LP の版があるとき", () => {
     describe("版の Cookie を持たない人の /", () => {
       let response: Response;
@@ -513,7 +509,6 @@ describe("nu-tori.app の配信", () => {
       });
 
       test("版 a の最後の節の文のリンクも、バッジと同じ自分の版の ct のリンクであること", () => {
-        // リンクで切った切れ端の数は、リンクの数より1つ多い
         expect(variantABody.split(campaignLinkOfVariantA).length - 1).toBe(2);
       });
 
@@ -546,7 +541,6 @@ describe("nu-tori.app の配信", () => {
         const questions: { name: string; acceptedAnswer: { text: string } }[] =
           jsonLds[0].mainEntity;
         expect(questions.length).toBeGreaterThan(0);
-        // 見えている文は、折り返す所の <wbr/> が挟まっている
         const visibleText = variantABody.replaceAll("<wbr/>", "");
         const invisibleTexts = questions
           .flatMap(({ name, acceptedAnswer }) => [name, acceptedAnswer.text])
@@ -651,7 +645,6 @@ describe("nu-tori.app の配信", () => {
   });
 });
 
-// アプリの ID は 6816842705、提供者のトークンは 128288724。HTML の属性なので & は &amp; で書き出される
 const campaignLinkOfVariantA =
   'href="https://apps.apple.com/jp/app/apple-store/id6816842705?pt=128288724&amp;ct=lp-a&amp;mt=8"';
 const campaignLinkOfVariantB =

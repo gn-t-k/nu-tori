@@ -1,8 +1,6 @@
 import type { SitePage } from "../site-page";
 import { supportContact } from "../support-contact";
 
-// 問い合わせの入口だけを置く。よくある質問は、同じ問い合わせが2回来たら足す。個人の Gmail のアドレスは出さない
-// メールの送り先の案内は、プライバシーポリシーの「外国にある第三者への提供について」の同意の文と合わせて直す
 export const supportPage: SitePage = {
   outputPath: "/support",
   title: "サポート | nu-tori",

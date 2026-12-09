@@ -7,22 +7,18 @@ import { ReviewFigure } from "./daily-guide/review-figure";
 import { TrendFigure } from "./daily-guide/trend-figure";
 import { WeeksFigure } from "./daily-guide/weeks-figure";
 
-// 目標の設定と目標の画面のリンク（#641）が開く先。最初の読み手は、栄養の知識が無く数秒しか読まない人（docs/ui-design/0001-first-release/00-persona-model.md の Tさん）なので、答えを先に置く
-// 決まりの文は、書いたときのサーバーのドメイン層のコードに合わせた（場所は節ごとのコメント）。サーバーで値や決まりを変えたら、同じ PR でここを直す
 export const dailyGuidePage: SitePage = {
   outputPath: "/daily-guide",
   title: "1日の目安が、あなたの体に合っていく仕組み | nu-tori",
   description:
     "nu-tori が、推定消費カロリーと1日の目安をどう出し、毎週の記録でどうあなたの体に合わせていくかを説明します。",
   kind: "public",
-  // 目標の設定と目標の画面のリンク（#641）と同じ文言にする
   footerLabel: "1日の目安が、あなたの体に合っていく仕組み",
   Content: () => <DailyGuideContent />,
 };
 
 const { kcal, kg, monthDay, dayOfMonth } = formatExampleValue;
 const toRoundedPercent = (ratio: number) => Math.round(ratio * 100);
-// FAO/WHO/UNU 2004 の表 5.3 の「座りがちか軽い活動」の係数の幅。Aさんの係数（person.activityFactor）とは別の値
 const sedentaryOrLightActivityFactorRange = { lowest: 1.4, highest: 1.69 };
 const {
   person,
@@ -36,7 +32,6 @@ const {
   plateauAfterOneYear,
   plateauAfterTwoYears,
 } = dailyGuideExample;
-// 係数の幅による、Aさんの推定消費カロリーの開き。「約」で示す概算なので 100 kcal 単位に丸める
 const activityFactorRangeKcalSpread =
   Math.round(
     ((sedentaryOrLightActivityFactorRange.highest - sedentaryOrLightActivityFactorRange.lowest) *
@@ -81,7 +76,6 @@ const DailyGuideContent = () => (
       あなたがするのは、毎朝同じころに体重を量ることと、食べたものを撮ることだけです。1日の分をなるべく全部記録すると、目安は早くあなたの体に合います。
     </p>
 
-    {/* ADR-0007（docs/adr/0007-expenditure-from-weight-trend.md）、server/src/weekly-review/domain/compute-reviewed-expenditure/compute-reviewed-expenditure.ts */}
     <h2 id="review">1. 体重が予想どおりに変わったかを見て、nu-tori が推定を直します</h2>
     <p>
       nu-tori
@@ -103,7 +97,6 @@ const DailyGuideContent = () => (
       とします。ただ、この本当の値は、Aさん本人にも nu-tori にも分かりません。nu-tori
       に分かるのは、Aさんが食べた量と、体重の動きだけです。
     </p>
-    {/* 式の当たり方は出典の Frankenfield 2005、係数の幅は FAO/WHO/UNU 2004 の表 5.3 */}
     <p>
       身長や体重から出す式は、粗い見積もりです。安静にしているときに使うカロリーの式は、比べられた式の中でいちばん当たる
       Mifflin-St Jeor
@@ -165,7 +158,6 @@ const DailyGuideContent = () => (
       caption={`Aさんが ${kcal(lastReview.guideKcal)} kcal を2年食べ続けたときの体重です。体重が 1 kg 減ると、Aさんの体が1日に使うカロリーが ${person.trueExpenditureKcalPerKg} kcal 減ると仮定しました。`}
     />
 
-    {/* server/src/weight-trend/domain/compute-weight-trend.ts、server/src/weekly-review/domain/compute-reviewed-expenditure/compute-reviewed-expenditure.ts、server/src/daily-guide/domain/maximum-weekly-change-kcal.ts、server/src/weekly-review/domain/judge-review-week/judge-review-week.ts */}
     <h2 id="steady">3. 体重計の数字が一時的に上下しても、nu-tori は目安を大きく変えません</h2>
     <p>
       外食した翌朝は、体重計の数字が 0.5〜1 kg
@@ -209,7 +201,6 @@ const DailyGuideContent = () => (
     <h2>計算の決まり</h2>
     <p>ここからは、ここまでに説明した計算の、細かい決まりです。</p>
 
-    {/* server/src/expenditure-estimate/domain/compute-initial-expenditure-estimate/（compute-initial-expenditure-estimate.ts・compute-back-calculated-expenditure.ts・compute-activity-factor.ts）、server/src/expenditure-estimate/domain/exclude-partially-recorded-days/、server/src/domain/kilocalories-per-kilogram.ts */}
     <h3>記録が足りるとき、nu-tori は最初の推定消費カロリーを、食べた量と体重から逆算します</h3>
     <p>
       nu-tori は、今日を除く直前の 28
@@ -259,7 +250,6 @@ const DailyGuideContent = () => (
       は、身体データと、使い始める前の摂取エネルギーを、この計算にだけ使い、保存しません。
     </p>
 
-    {/* server/src/daily-guide/domain/compute-daily-guide-energy/compute-daily-guide-energy.ts、server/src/daily-guide/domain/compute-required-pace.ts、server/src/goal/domain/weekly-pace-rates.ts、server/src/goal/domain/maintenance-band-kg.ts、server/src/daily-guide/domain/minimum-daily-guide-energy-kcal.ts、server/src/daily-guide/domain/maximum-weekly-change-kcal.ts、server/src/daily-guide/domain/round-to-fifty-kcal.ts */}
     <h3>nu-tori は、期限までに目標体重へ届く速さから、1日の目安を出します</h3>
     <p>
       nu-tori は、期限の日までに目標体重へ届くには、体重の傾向を1日に何 kg
@@ -293,7 +283,6 @@ const DailyGuideContent = () => (
       </li>
     </ul>
 
-    {/* server/src/daily-guide/domain/compute-macronutrient-guides/compute-macronutrient-guides.ts */}
     <h3>nu-tori は、1日の目安から P・F・C の目安を出します</h3>
     <ul>
       <li>
@@ -305,7 +294,6 @@ const DailyGuideContent = () => (
     </ul>
     <p>nu-tori は、1 g を、P と C は 4 kcal、F は 9 kcal として数え、どれも 5 g 単位に丸めます。</p>
 
-    {/* server/src/weekly-review/domain/judge-review-week/judge-review-week.ts、server/src/weekly-review/domain/compute-reviewed-expenditure/compute-reviewed-expenditure.ts、server/src/daily-guide/domain/compute-reviewed-daily-guide/compute-reviewed-daily-guide.ts */}
     <h3>nu-tori は、毎週月曜に、推定消費カロリーと1日の目安を見直します</h3>
     <ol>
       <li>
@@ -354,7 +342,6 @@ const DailyGuideContent = () => (
       </li>
     </ul>
 
-    {/* アプリの「1日の目安の出典」（ios/NuTori/DailyGuide/DailyGuideCitationScreen.swift）と同じ出典を同じ並びで挙げ、「nu-tori が決めたもの」も同じ項目にする（#900） */}
     <h2 id="sources">出典</h2>
     <p>
       nu-tori は、ここまでの計算の決まりを、次の資料をもとに決めました。資料の値をどう当てはめるかは

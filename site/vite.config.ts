@@ -2,7 +2,6 @@ import ssg from "@hono/vite-ssg";
 import { defineConfig, type Plugin } from "vite";
 import { appStoreBadgeImageSecurityPolicy, securityHeaders } from "./src/security-headers.ts";
 
-// Worker を通らない静的な asset に、Worker と同じセキュリティのヘッダーを付ける
 const writeHeadersFile = (): Plugin => ({
   name: "nu-tori-headers-file",
   apply: "build",
@@ -22,7 +21,6 @@ const writeHeadersFile = (): Plugin => ({
   },
 });
 
-// --mode test は、本番のページにテストだけの LP の版を足して、本番の dist と別の場所に書き出す（vitest.config.ts の、版を2つにした Worker が読む）
 export default defineConfig(({ mode }) => ({
   build: { outDir: mode === "test" ? ".wrangler/test-dist" : "dist", emptyOutDir: true },
   plugins: [

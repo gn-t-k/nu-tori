@@ -19,10 +19,6 @@ import stepShots from "./landing-a/step-shots.json";
 import { dailyGuideExample } from "./daily-guide/daily-guide-example";
 import { WeeksFigure } from "./daily-guide/weeks-figure";
 
-// LP の版 a。並びと見た目は #594 の解決コメントの1〜11（https://github.com/gn-t-k/nu-tori/issues/594#issuecomment-6306406922）と、その試作の版8。
-// 文は PR #809 で開発者と節ごとに決めた本番の文言で、掲載情報をこの文に合わせるのは #816。
-// 手順の絵は、合成のコマンド（site/AGENTS.md の「合成する」）が本物の生の画面から書き出した画像を、書き出した幅と高さで置く（#857）。iPhone の絵は自分で描かない。
-// LP_VARIANTS（wrangler.jsonc）に "a" を入れるまで、外からは見えない
 export const landingAPage = createLandingVariantPage({
   variant: "a",
   listing: appStoreListing,
@@ -36,18 +32,15 @@ export const landingAPage = createLandingVariantPage({
     if (ochazuke === undefined) {
       throw new Error("撮るだけの節の見本のお茶漬けが、書いた食事の見本に無い");
     }
-    // 目安の節の図は出し方のページの見本の人なので、説明の数も同じ書き出しから取る
     const exampleLossKg = Math.round(
       dailyGuideExample.initial.startingWeightTrendKg - dailyGuideExample.person.targetWeightKg,
     );
-    // LP の文の中に置くときは、区切りを入れたほうを使う
     const forgottenMealPhrases = "朝は|お茶漬けを|食べた";
     const forgottenMealText = removePhraseMarks(forgottenMealPhrases);
     return (
       <div class="lp">
         <section class="lp-band lp-hero">
           <div class="lp-wrap">
-            {/* 「」の中は1つの言葉として読ませたいので、途中で折り返さない（大きさは site.css の .lp-hero h1 の @media） */}
             <h1>
               <span class="lp-nowrap">「今日はここまで食べていい」</span>
               <wbr />
@@ -115,7 +108,6 @@ export const landingAPage = createLandingVariantPage({
                 )}
               </p>
             </div>
-            {/* 昼に撮って送ったあと、朝の記録を忘れていたのに気づいて書いて送った、アプリの画面の下のほう */}
             <div class="lp-plate app-timeline">
               <div class="app-own">
                 <span class="app-own-time">12:30</span>
@@ -139,7 +131,6 @@ export const landingAPage = createLandingVariantPage({
             <div>
               <LunchDay meal={curry} />
               <p class="lp-day-sum">
-                {/* 時刻と「の」のあいだで折り返さない */}
                 {breakAtPhrases(
                   "記録の|ために|アプリを|開いていたのは、|12:30\u00a0の|数秒だけです。",
                 )}
@@ -152,7 +143,6 @@ export const landingAPage = createLandingVariantPage({
           <div class="lp-wrap lp-feature">
             <div>
               <h2>{breakAtPhrases("栄養は、|材料ごとに|日本食品標準成分表|から")}</h2>
-              {/* 見積もるのは何がどれだけかだけで、値は成分表から取り、合計は決まった式で出す（server/src/estimation/durable-object/create-estimation-provider/match-ingredients.ts） */}
               <ol class="lp-method">
                 <li>
                   <b>{breakAtPhrases("料理と|材料と|量を|見積もる")}</b>
@@ -191,7 +181,6 @@ export const landingAPage = createLandingVariantPage({
         <section class="lp-band">
           <div class="lp-wrap lp-feature">
             <div>
-              {/* 「1日の目安」は GLOSSARY の語で、アプリの画面の名前を見せるときだけ使う（docs/agents/marketing.md）ので、見出しと手順では言い換える */}
               <h2>{breakAtPhrases("食べる量の|目安は、|毎週の|体重で|決め直します")}</h2>
               <p>{breakAtPhrases("最初の|目安が|ずれていても、|記録するほど|合っていきます。")}</p>
               <ol class="lp-method">
@@ -273,7 +262,6 @@ export const landingAPage = createLandingVariantPage({
             <h2>よくある質問</h2>
             <FrequentQuestionsList />
           </div>
-          {/* バッジは1ページに1つなので、最後は文のリンクにする（#594 の13） */}
           <p class="lp-wrap lp-closing">
             <a href={appStoreUrl}>App Store で nu-tori を見る</a>
           </p>
