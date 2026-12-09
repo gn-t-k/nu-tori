@@ -38,6 +38,8 @@ flowchart LR
   S -->|却下・指摘| I["指摘の文と返事を ready-for-human の Issue に残す"]
 ```
 
+**Why:** どの版に何を入れるかを考える余裕が無く、できたものから出したい。審査があり全自動にはできないので、毎週決まった日に main をそのまま出し、開発者の手を Submit の1回にした（2026-12-09 に開発者が決めた）
+
 最初の提出（1.0）は、アプリの版と、最初のサブスクリプション2つ（月額・年額）とそのサブスクリプショングループを一緒に出した。最初のサブスクリプションとそのグループは、アプリの版と一緒にしか出せないため（「[仕様: App Store の掲載と提出](https://github.com/gn-t-k/nu-tori/issues/853)」の「審査に出す」）。
 
 ### 鍵
@@ -90,16 +92,14 @@ flowchart LR
 
 1. 月額（`app.nu_tori.subscription.monthly`）と年額（`app.nu_tori.subscription.yearly`）の商品のページ（Monetization → Subscriptions → グループ「nu-tori」→ 商品）の「Review Information」の「Screenshot」に、課金画面の画像を上げて「Save」を押し、「Add for Review」で Draft Submission に入れる。画像は、版のスクリーンショットと同じく medium の大きさ（1206×2622 など）でないと受け付けない。テストユーザーのアカウントは課金画面を開けないので、開発用のサーバーにつないだデバッグビルドで撮る（#718）
 2. Subscriptions のページで「Edit」を押し、グループ「nu-tori」を選んで「Add for Review」で同じ Draft Submission に入れる（Apple の「[Submit an In-App Purchase](https://developer.apple.com/help/app-store-connect/manage-submissions-to-app-review/submit-an-in-app-purchase/)」）。グループが入っていないと、Draft Submission に「Your auto-renewable subscription must be submitted with its subscription group」と出て出せない
-3. 版のページで「Build」に上の「出すビルドを確かめる」で確かめたビルドを付け、「Add for Review」で同じ Draft Submission に入れる
+3. 版のページで「Build」に上の「出すビルドを確かめる」で確かめたビルドを付け、「Add for Review」で同じ Draft Submission に入れる（毎週は `prepare` がやる。`prepare` の `手でやること` に出たときだけ手でやる）
 4. Draft Submission で、版・サブスクリプション・グループがそろっていることを見て「Submit for Review」を押す
 
 - 4 の前後で、そろったかをエージェントが読む: `/v1/reviewSubmissions?filter[app]=<app>` で提出の ID と状態を取り、`/v1/reviewSubmissions/<id>/items` で中身の数と状態を読む。そろうと、中身が4つ（版1・サブスクリプション2・グループ1）で、どれも `READY_FOR_REVIEW` になる（2026-11-04 に確かめた）。中身のどれが何かは、この鍵では読めない
-- 版を整えたら、`weekly-release` が出す版のマイルストーンを閉じる（閉じる時機と、そのあとの PR の置き場は `docs/agents/issue-tracker.md` の「版のマイルストーン」）。却下されてビルドを出し直すときは、却下された版のマイルストーンの PR を新しい番号のマイルストーンへ移す
+- 却下されてビルドを出し直すときは、却下された版のマイルストーンの PR を新しい番号のマイルストーンへ移す
 - リリースは「Automatically release this version」と段階的リリース（Phased Release for Automatic Updates。7日かけて自動アップデートの対象を広げる）。審査が通ると、開発者の手を待たずに公開される。版と時機をそろえたい LP の PR は、公開を見てから merge する。困ったことが起きたら、App Store Connect で段階的リリースを止められる（Pause Phased Release）
-- 版を整えたら、`weekly-release` が版の番号（`ios/NuTori.xcodeproj/project.pbxproj` の `MARKETING_VERSION`。3つのターゲットのすべての構成）を2つ目で上げる PR を出し、merge する（`scripts/app-store-connect-release bump`。版の番号だけの差分は `scripts/merge-tier` がフェーズ1と返す）。毎週の版は中身によらず2つ目を上げ、3つ目は使わない。通った版の番号のままのビルドは、App Store Connect が ITMS-90186（その版の列は閉じた）と ITMS-90062（`CFBundleShortVersionString` が通った版より大きくない）で断り、TestFlight にも届かない（ビルド 138。1.0 が通ったあと）。上げ忘れは、PR の CI の `ios-version`（`scripts/check-app-version`）が落ちて知らせる
+- 版を整えたら、`weekly-release` が版の番号（`ios/NuTori.xcodeproj/project.pbxproj` の `MARKETING_VERSION`。3つのターゲットのすべての構成）を2つ目で上げる PR を出し、merge する（`scripts/app-store-connect-release bump`。merge の条件は `docs/agents/review.md` の「フェーズ1」）。毎週の版は中身によらず2つ目を上げ、3つ目は使わない。通った版の番号のままのビルドは、App Store Connect が ITMS-90186（その版の列は閉じた）と ITMS-90062（`CFBundleShortVersionString` が通った版より大きくない）で断り、TestFlight にも届かない（ビルド 138。1.0 が通ったあと）。上げ忘れは、PR の CI の `ios-version`（`scripts/check-app-version`）が落ちて知らせる
 - 審査で却下・指摘されたら、指摘の文と返事を `ready-for-human` の Issue に残す。掲載情報かアプリを直すなら、その Issue からチケットを切る
-
-**Why:** どの版に何を入れるかを考える余裕が無く、できたものから出したい。審査があり全自動にはできないので、毎週決まった日に main をそのまま出し、開発者の手を Submit の1回にした（2026-12-09 に開発者が決めた）
 
 ### 審査の人への返事の下書き
 

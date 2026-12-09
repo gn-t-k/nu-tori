@@ -77,7 +77,7 @@ describe("PR に版を付けるか", () => {
 });
 
 describe("どのマイルストーンに付けるか", () => {
-  describe("入った版をまだ審査に出していないとき", () => {
+  describe("入った版の出す準備をまだしていないとき", () => {
     let result;
     before(() => {
       result = plan({
@@ -133,7 +133,7 @@ describe("どのマイルストーンに付けるか", () => {
     });
   });
 
-  describe("審査に出す前に入った PR を、出したあとに回したとき", () => {
+  describe("出す準備をする前に入った PR を、準備したあとに回したとき", () => {
     let result;
     before(() => {
       result = plan({

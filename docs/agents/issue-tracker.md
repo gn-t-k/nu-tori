@@ -64,7 +64,7 @@ iOS の版に何が入ったかは、マイルストーンで束ねる。版は�
 
 マイルストーンは2種類ある。
 
-- `iOS <版の番号>`（`iOS 1.3.0`）: その番号の版。`weekly-release` が版を整えたら閉じる（`docs/agents/ios-release.md` の「審査に出す」）
+- `iOS <版の番号>`（`iOS 1.3.0`）: その番号の版。`weekly-release` が出すビルドを選んで版を整えたら閉じる
 - `iOS 次の版`: 版を整えてから、版の番号を上げた PR が main に入るまでの置き場。このあいだに main に入った `ios/` の PR を `version-milestone.yml` がここに置き、版の番号を上げた PR が main に入ると、上げた番号のマイルストーンへ移す
 
 次に出す版のマイルストーンは、main の `MARKETING_VERSION` の番号のもの。それが閉じていれば `iOS 次の版`。

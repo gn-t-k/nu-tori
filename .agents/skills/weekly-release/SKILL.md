@@ -64,7 +64,7 @@ scripts/app-store-connect-listing diff
 
 1. `iOS <mainVersion>` のマイルストーンを閉じる（`gh api repos/gn-t-k/nu-tori/milestones/<番号> -X PATCH -f state=closed`）。そのあとの PR の置き場は `docs/agents/issue-tracker.md` の「版のマイルストーン」
 2. `claude/bump-version-<次の版>` のブランチで `scripts/app-store-connect-release bump` を回し、コミットして PR を出す（`docs/agents/git.md`）。本文の `## Why` は「<mainVersion> を審査に出す準備をしたので、次のビルドを次の版の番号で組む」
-3. `scripts/merge-tier` は版の番号だけの差分を `フェーズ1` と返す。`docs/agents/review.md` の「フェーズ1」の条件をそろえて merge する
+3. `docs/agents/review.md` の「フェーズ1」の条件をそろえて merge する
 
 ## 6. 開発者に Submit を頼む
 

@@ -166,7 +166,7 @@ describe("今週出すかを決める", () => {
 });
 
 describe("版を整える書き込みを組む", () => {
-  describe("版の番号を直したあと、releaseType がまだ違うとき", () => {
+  describe("releaseType が承認後の公開でないとき", () => {
     let steps;
     before(() => {
       const version = preparedVersion({ releaseType: "MANUAL" });
