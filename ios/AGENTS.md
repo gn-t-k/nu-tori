@@ -92,7 +92,7 @@ nu-tori の iPhone アプリ（SwiftUI、ADR-0004）。
   - `gh workflow run ios-ui-test.yml --ref <ブランチ>` を回す。PR の無いブランチでも回せる
   - 開発者に、そのコミットの SHA を添えて、Mac で `scripts/check ios-ui-test` を回すよう頼む。Mac で落ちたら、落ちたテストの名前と失敗の要約を貼ってもらって読む
   - CI の回が落ちたら、`.github/workflows/ios-ui-test.yml` が上げる成果物（失敗の要約とスクリーンショット）を `gh api repos/gn-t-k/nu-tori/actions/artifacts/<ID>/zip` で落として読む
-  - main でだけ落ちたとき（Mac と CI で Xcode やシミュレーターの版がずれていることがある）は、`docs/agents/tooling.md` の「CI」
+  - main でだけ落ちたとき（Mac と CI で Xcode やシミュレーターの版がずれていることがある）は、`docs/agents/ci.md`
 
   **Why:** Mac に頼んでから返事を待つあいだ CI を回さず、8時間止まった（#586）。Linux ではアプリを組めないので、組めない直しが Mac で初めて見つかり、半日の往復になった
 
@@ -110,4 +110,4 @@ nu-tori の iPhone アプリ（SwiftUI、ADR-0004）。
 ## 配布と実機の確認
 
 - main の `ios/` が変わるたびに、Xcode Cloud がビルドして TestFlight の内部テストに配る。署名とビルド番号は Apple 側に任せ、証明書を GitHub に置かない
-- ヘルスケア、カメラ、通知、写真の読み込みに触れた PR を出すとき、外部テストに出す前、Xcode Cloud の設定か `ci_scripts/` を直すとき、アプリのクラッシュを調べるとき、審査に通った版のあとに初めて `ios/` を変える PR を出すとき（版の番号を上げる）は、`docs/agents/ios-release.md` を読む
+- ヘルスケア、カメラ、通知、写真の読み込みに触れた PR を出すとき、実機でだけ回す UI テスト（`*OnDeviceUITests`）を回す・足すとき、外部テストに出す前、Xcode Cloud の設定か `ci_scripts/` を直すとき、アプリのクラッシュを調べるとき、審査に通った版のあとに初めて `ios/` を変える PR を出すとき（版の番号を上げる）は、`docs/agents/ios-release.md` を読む

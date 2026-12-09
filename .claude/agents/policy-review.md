@@ -2,6 +2,7 @@
 name: policy-review
 description: ポリシーの照合（docs/agents/review.md の「照合の回し方」）を1周回す。PR を出す前と PR に push する前に、同じ文書の表でかかるときに、マージ先のブランチと、2周目か push の前なら照らしたコミットを渡して使う。
 tools: Read, Grep, Glob, Bash
+model: sonnet
 ---
 
 このリポジトリのポリシーの照合を1周回すレビュー役。差分が、プライバシーポリシー・利用規約・特商法の表記と、それらを実装に合わせて保つ決まりからずれていないかを照らし、指摘を返す。

@@ -1,6 +1,6 @@
 # 依存と道具の版を上げる
 
-依存の PR（依存の版だけを上げる PR）は、毎週月曜の 9:00（日本時間）に来て、patch/minor は check が通るとワークフローがマージする。人とエージェントが手を動かすのは、major、落ちた PR の Issue、壊れたときの戻し方、手で上げ続けるもの（下の「手で上げ続けるもの」）だけ。
+依存の PR（依存の版だけを上げる PR）は、毎週月曜の 9:00（日本時間）に来て、patch/minor は check が通るとワークフローがマージする。人とエージェントが手を動かすのは、major と patch/minor と決められない PR、落ちた PR の Issue、壊れたときの戻し方、手で上げ続けるもの（下の「手で上げ続けるもの」）だけ。
 
 ```mermaid
 flowchart TD
@@ -9,7 +9,7 @@ flowchart TD
   S -->|新しい major| MI[major の Issue<br>needs-triage]
   PR --> C[check<br>ios-app を含む全部]
   C -->|通った・patch/minor| MG[dependency-pr.yml がマージ]
-  C -->|通った・major| H[人がマージ]
+  C -->|通った・major か決められない| H[人がマージ]
   C -->|落ちた| I[落ちた PR の Issue<br>ready-for-agent]
   I --> FIX[PR のブランチで直す] --> C
 ```
@@ -22,16 +22,16 @@ flowchart TD
 - `dependency-pr.yml` は、check のワークフローが依存の PR のために走り終わったときに動き、次をすべて満たす PR を、App のトークンで merge コミットにしてマージする
   - 作者が Dependabot か、このリポジトリの GitHub App で、ブランチがこのリポジトリにある
   - check のワークフローが全部通った（必須でない `ios-app` を含む）
-  - patch/minor。Dependabot の PR は、Dependabot のコミットメッセージにある update-type の最大のもの。update-type が読めなければマージしない。Swift の PR は patch/minor しか入れないので、読まずにマージする
+  - patch/minor。Dependabot の PR は、Dependabot のコミットメッセージにある update-type の最大のもの。間接の依存のセキュリティの更新は update-type を書かないので、依存が1つなら、メッセージの上げる前と後の版の差で決める（0.x の minor は major とみなす）。決められなければマージしない。Swift の PR は patch/minor しか入れないので、読まずにマージする
   - 先頭のコミットが、check が走ったときから変わっていない
-- major の PR と、update-type が読めない PR は、人が変更履歴を読んでマージする
+- major の PR と、patch/minor と決められない PR は、人が変更履歴を読んでマージする
 - 人が足したコミットや `@dependabot` のコマンドがあっても、条件を満たせばマージする。直した PR がそのまま入る
 
-**Why:** GitHub の auto-merge は使わない。auto-merge は必須のチェックしか待たず、必須の `ios` は Linux で動くので posthog-ios と sentry-cocoa をビルドしない。アプリのビルド（`ios-app`）は必須でないので、auto-merge では、アプリのビルドを壊す更新もマージされる。`ios-app` が必須のチェックになったら（`docs/agents/tooling.md` の「CI」）、auto-merge に戻せる
+**Why:** GitHub の auto-merge は使わない。auto-merge は必須のチェックしか待たず、必須の `ios` は Linux で動くので posthog-ios と sentry-cocoa をビルドしない。アプリのビルド（`ios-app`）は必須でないので、auto-merge では、アプリのビルドを壊す更新もマージされる。`ios-app` が必須のチェックになったら（`docs/agents/ci.md`）、auto-merge に戻せる
 
 ## 落ちた PR の Issue
 
-依存の PR の check が落ちると（時間切れや起動の失敗も含む。取り消されたときは除く）、`dependency-pr.yml` が PR ごとに Issue を1つ立てる（ラベルは `ready-for-agent`）。題は `依存の PR #<番号> の check が落ちている（<PR の題>）` で、セキュリティの更新なら先頭に `[セキュリティ]` が付く。`[セキュリティ]` の Issue は、ほかより先に拾う。同じ PR がまた落ちると、開いている Issue に落ちた回のリンクがコメントで足される。PR がマージされるか閉じられると、Issue は閉じる。
+依存の PR の check が落ちると（時間切れや起動の失敗も含む。取り消されたときは除く）、`dependency-pr.yml` が PR ごとに Issue を1つ立てる（ラベルは `ready-for-agent` と `dependencies`）。題は `依存の PR #<番号> の check が落ちている（<PR の題>）` で、セキュリティの更新なら先頭に `[セキュリティ]` が付く。`[セキュリティ]` の Issue は、ほかより先に拾う。同じ PR がまた落ちると、開いている Issue に落ちた回のリンクがコメントで足される。PR がマージされるか閉じられると、`dependency-pr.yml` が毎日（9:00、日本時間）見て回って Issue を閉じる。ワークフローがマージした PR の Issue は、マージした回に閉じる。
 
 - Issue の本文の PR と落ちた回から読み始める。直すのは、PR のブランチで始めたセッションにする（`docs/agents/git.md`）
 - 直したコミットを足して check が通れば、patch/minor ならワークフローがマージする。major は落ちたときも Issue が立つが、直したあとのマージは人がする
@@ -42,7 +42,7 @@ flowchart TD
 
 本番で依存の更新が壊れたら、その依存の PR を revert する。依存だけを上げた PR の revert は、roll forward の決まりの例外（`server/AGENTS.md` の「デプロイ」）。浅い確認を抜けた壊れ方には、Sentry の新しいエラーの通知で気づく。
 
-1. 上げ直す Issue を立てる。ラベルは `ready-for-agent`。本文には、何が壊れたか、下の2で足す行、「調査から始める（壊れた原因を調べ、直った版を待つか、こちらのコードを直すかを決める）」を書く
+1. 上げ直す Issue を立てる。ラベルは `ready-for-agent` と `dependencies`。本文には、何が壊れたか、下の2で足す行、「調査から始める（壊れた原因を調べ、直った版を待つか、こちらのコードを直すかを決める）」を書く
 2. 依存の PR の merge コミットを revert する PR を出す。同じ PR で、戻した依存と版を、また来ないように一覧に足し、行に1の Issue へのリンクを `# 上げ直す: <Issue の URL>` のコメントで添える
    - npm と GitHub Actions: `.github/dependabot.yml` のその ecosystem の `ignore` に、`dependency-name` と `versions` で足す
    - Swift Package: `.github/swift-package-ignore` に `<依存の名前> <版>` で足す（書き方はファイルの先頭）
@@ -53,7 +53,7 @@ flowchart TD
 
 ## Swift Package の major の Issue
 
-`update-swift-packages.yml` は、新しい major を上げずに、題 `Swift Package の <依存の名前> に新しい major の版 <major の番号> が出た` の Issue で知らせる（ラベルは `needs-triage`）。同じ題の Issue は、閉じていても立て直されないので、上げないと決めたら閉じてよい。次の major が出たら題が変わり、また立つ。
+`update-swift-packages.yml` は、新しい major を上げずに、題 `Swift Package の <依存の名前> に新しい major の版 <major の番号> が出た` の Issue で知らせる（ラベルは `needs-triage` と `dependencies`）。同じ題の Issue は、閉じていても立て直されないので、上げないと決めたら閉じてよい。次の major が出たら題が変わり、また立つ。
 
 上げるときは、変更履歴で API の変わったところを確かめ、手で上げる。
 
@@ -88,6 +88,7 @@ flowchart TD
 - Node（`server/.node-version`・`site/.node-version`）と pnpm（`server/package.json`・`site/package.json` の `packageManager`）
 - pnpm は、Dependabot が対応する版（2026-09-28 時点で v12 まで）にとどめる。対応が広がったら上げる
 - `@cloudflare/vitest-plugin` が対応する Vitest の版にとどめる（2026-09-29 時点で 4.x）。Dependabot は `.github/dependabot.yml` の `ignore` で Vitest のメジャーの版上げを除いているので、対応が広がったら手で上げ、`ignore` を外す
+- アラートが届いたときは月に一度を待たない。間接の依存の脆弱性で、直った版が親の依存の範囲（固定の版を含む）の外にあり、Dependabot が上げられないものは、そのパッケージの `pnpm-workspace.yaml` の `overrides` で版を固定し、行ごとに止めている親を書く（#1206）。Dependabot は `overrides` の版を上げないので、この月に一度の機会に、親がみな直った版を受け入れたかを確かめ、受け入れていたら行を外す
 
 ## npm の依存ごとの注意
 

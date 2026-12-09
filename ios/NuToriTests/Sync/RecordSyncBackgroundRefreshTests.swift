@@ -64,10 +64,14 @@ private func makeRuntime(store: SwiftDataSyncStore, clock: DeviceClock) throws -
             appLockoutStore: UserDefaultsAppLockoutStore(defaults: defaults),
             keychain: InMemorySessionKeychain(token: FakeSyncServer.sessionToken),
             deviceStore: UserDefaultsSignInDeviceStore(defaults: defaults),
-            healthStore: UITestHealthStore(
-                authorization: .alreadyRequested, latestKilograms: 70.5, writeAuthorized: true,
-                clock: clock),
-            startBackgroundDelivery: { _ in },
+            device: AppRuntime.DeviceParts(
+                healthStore: UITestHealthStore(
+                    authorization: .alreadyRequested, latestKilograms: 70.5, writeAuthorized: true,
+                    clock: clock),
+                startBackgroundDelivery: { _ in },
+                reminderCenter: UITestReminderCenter(),
+                subscriptionStore: UITestSubscriptionStore(purchaseResult: .cancels)
+            ),
             appleCredentials: AuthorizedAppleCredentialChecker(),
             observation: ObservationSessions(
                 analytics: PlaceholderAnalyticsSession(),
@@ -80,8 +84,6 @@ private func makeRuntime(store: SwiftDataSyncStore, clock: DeviceClock) throws -
             ),
             mealPhotoUploader: photoUploader,
             finishedMealPhotoUploads: photoUploader.finishedUploads,
-            reminderCenter: UITestReminderCenter(),
-            clock: clock,
-            subscriptionStore: UITestSubscriptionStore(purchaseResult: .cancels)
+            clock: clock
         ))
 }

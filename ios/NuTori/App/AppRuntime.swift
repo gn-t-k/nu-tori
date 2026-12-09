@@ -55,24 +55,40 @@ import SwiftData
         let appLockoutStore: any AppLockoutStore
         let keychain: any SessionKeychain
         let deviceStore: UserDefaultsSignInDeviceStore
-        let healthStore: any HealthStore
-        let startBackgroundDelivery: @Sendable (@escaping @Sendable () async -> Void) async -> Void
+        let device: DeviceParts
         let appleCredentials: any AppleCredentialChecker
         let observation: ObservationSessions
         let mealPhotoFolders: MealPhotos.Folders
         /// 写真の縮小版を送るもの（本番はバックグラウンドの URLSession、UI テストはつながない差し替え）と、その結果
         let mealPhotoUploader: any MealPhotoUploader
         let finishedMealPhotoUploads: AsyncStream<(MealPhotoUpload, MealPhotoUploadResult)>
-        /// 記録忘れの通知の置き場（本番は `UNUserNotificationCenter`、UI テストは置かない差し替え）
-        let reminderCenter: any MissedWeightRecordReminderCenter
         /// 今とタイムゾーン（本番は端末の時計、UI テストは起動の値で止めた時計）
         let clock: DeviceClock
+    }
+
+    /// 端末の境目の部品。端末の境目を本物にした UI テスト（`UITestLaunch` の `deviceBoundaries`）も、本番と同じこれを使う
+    struct DeviceParts {
+        let healthStore: any HealthStore
+        let startBackgroundDelivery: @Sendable (@escaping @Sendable () async -> Void) async -> Void
+        /// 記録忘れの通知の置き場（本番は `UNUserNotificationCenter`、UI テストは置かない差し替え）
+        let reminderCenter: any MissedWeightRecordReminderCenter
         /// StoreKit の口（本番は StoreKit 2、UI テストは App Store につながない差し替え）
         let subscriptionStore: any SubscriptionStore
+
+        static func live() -> DeviceParts {
+            let healthStore = HealthKitHealthStore()
+            return DeviceParts(
+                healthStore: healthStore,
+                startBackgroundDelivery: { onWake in
+                    await healthStore.startDeliveringUpdates(onWake: onWake)
+                },
+                reminderCenter: UserNotificationReminderCenter(),
+                subscriptionStore: StoreKitSubscriptionStore()
+            )
+        }
     }
 
     private static func live() throws -> AppRuntime {
-        let healthStore = HealthKitHealthStore()
         let photoUploader = BackgroundMealPhotoUploader()
         // Sendable のクロージャからは MainActor の値を読めないので、先に取り出す
         let environment = APIEnvironment.forThisBuild
@@ -85,10 +101,7 @@ import SwiftData
                 appLockoutStore: UserDefaultsAppLockoutStore(defaults: .standard),
                 keychain: KeychainSessionKeychain(),
                 deviceStore: UserDefaultsSignInDeviceStore(defaults: .standard),
-                healthStore: healthStore,
-                startBackgroundDelivery: { onWake in
-                    await healthStore.startDeliveringUpdates(onWake: onWake)
-                },
+                device: .live(),
                 appleCredentials: AppleIDCredentialChecker(),
                 observation: ObservationSessions.live(),
                 // 元の写真と送る縮小版はバックアップの対象に、取りに行った縮小版はシステムが空けてよい場所に置く
@@ -100,9 +113,7 @@ import SwiftData
                 ),
                 mealPhotoUploader: photoUploader,
                 finishedMealPhotoUploads: photoUploader.finishedUploads,
-                reminderCenter: UserNotificationReminderCenter(),
-                clock: .live,
-                subscriptionStore: StoreKitSubscriptionStore()
+                clock: .live
             ))
     }
 
@@ -120,9 +131,9 @@ import SwiftData
         )
         let health = HealthSyncSession.live(
             syncStore: store,
-            healthStore: parts.healthStore,
+            healthStore: parts.device.healthStore,
             errorReporting: observation.errorReporting,
-            startBackgroundDelivery: parts.startBackgroundDelivery,
+            startBackgroundDelivery: parts.device.startBackgroundDelivery,
             clock: clock
         )
         let mealPhotos = MealPhotos(
@@ -147,7 +158,7 @@ import SwiftData
         )
         let missedWeightRecordWatch = MissedWeightRecordWatch(
             cache: store,
-            center: parts.reminderCenter,
+            center: parts.device.reminderCenter,
             timeZone: clock.timeZone,
             now: clock.now,
             errorReporting: observation.errorReporting
@@ -190,7 +201,7 @@ import SwiftData
             try? await sync?.importHealthAndSendPending()
         }
         let goalSetupHealth = GoalSetupHealthReader(
-            healthStore: parts.healthStore,
+            healthStore: parts.device.healthStore,
             ownBundleId: OwnBundleId.value,
             timeZone: clock.timeZone,
             now: clock.now,
@@ -216,7 +227,7 @@ import SwiftData
             }
         )
         let subscriptionPurchases = SubscriptionPurchases(
-            store: parts.subscriptionStore,
+            store: parts.device.subscriptionStore,
             client: client,
             applyReportedChanges: { try await sync.applySubscriptionTransactionReport($0) },
             errorReporting: observation.errorReporting)

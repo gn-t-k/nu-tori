@@ -101,7 +101,7 @@ const alertAndResolve = (dryRun) => {
       github(["--method", "POST", `repos/${repository}/issues`], {
         title,
         body: issueBody(alert, readReleaseAndOs(alert.shortId), previous),
-        labels: ["needs-triage"],
+        labels: ["needs-triage", "bug"],
       }),
       "gh api",
     );
@@ -289,7 +289,7 @@ const issueBody = (alert, releaseAndOs, previous) =>
     `- 最後の発生: ${alert.lastSeen}`,
     ...(previous ? [`- 前の Issue: #${previous.number}`] : []),
     "",
-    "`.github/workflows/production-alerts.yml` が作り、ロックした。例外のメッセージと利用者の情報は、公開の場に貼らない（`docs/agents/tooling.md` の「Sentry を読む」）。",
+    "`.github/workflows/production-alerts.yml` が作り、ロックした。例外のメッセージと利用者の情報は、公開の場に貼らない（`docs/agents/read-sentry.md`）。",
     "",
     issueMark(alert.shortId),
     stateMark(alert.substatus),

@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// 子のセッションの list_events の結果が大きくファイルに置かれたとき、イベントごとに1行の要約にする（docs/agents/tooling.md の「子のセッションを読む」）
+// 子のセッションの list_events の結果が大きくファイルに置かれたとき、イベントごとに1行の要約にする（docs/agents/agent-orchestration.md の「子のセッションを読む」）
 // 拡張子の無いファイルは Node が CommonJS として読むので、import と top-level await を使わない
 "use strict";
 

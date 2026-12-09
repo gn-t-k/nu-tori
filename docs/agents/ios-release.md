@@ -23,17 +23,18 @@
 
 ### medium の大きさで上げる
 
-App Store Connect の版のページの iPhone の欄は「iPhone with Dynamic Island (medium display)」の1つだけで、1179×2556 と 1206×2622（と横向き）しか受け付けない（2026-11-04 に画面で確かめた。6.9 インチの欄は無かった）。上げるのは、合成のコマンドが掲載用の画像を 1206×2622 に縮めて書き出す `site/src/app-store-screenshot-images/medium/01〜05.png` で、この順に上げる。撮り直しと合成の作り直しはしない（縦横の比が 6.9 インチとほぼ同じで、縮めた高さの差は2ピクセルに満たない。`site/AGENTS.md` の「合成する」）。確かめる前の経緯は #867 の解決コメントの3
+App Store Connect の版のページの iPhone の欄は「iPhone with Dynamic Island (medium display)」の1つだけで、1179×2556 と 1206×2622（と横向き）しか受け付けない（2026-11-04 に画面で確かめた。6.9 インチの欄は無かった）。上げるのは、合成のコマンドが掲載用の画像を 1206×2622 に縮めて書き出す `site/src/app-store-screenshot-images/medium/` の画像で、`scripts/app-store-connect-listing apply --screenshots` が正本の順で置く（`docs/agents/app-store-listing-sync.md`）。撮り直しと合成の作り直しはしない（縦横の比が 6.9 インチとほぼ同じで、縮めた高さの差は2ピクセルに満たない。`site/AGENTS.md` の「合成する」）。確かめる前の経緯は #867 の解決コメントの3
 
 ## App Store に出す
 
-App Store Connect の画面の名前は英語のまま書く（`docs/agents/tooling.md` の「App Store Connect を読む」）。
+App Store Connect の画面の名前は英語のまま書く（`docs/agents/read-app-store-connect.md`）。
 
 審査に出すのは、アプリの版と、最初のサブスクリプション2つ（月額・年額）とそのサブスクリプショングループを一緒に。最初のサブスクリプションとそのグループは、アプリの版と一緒にしか出せない。決めた経緯は「[仕様: App Store の掲載と提出](https://github.com/gn-t-k/nu-tori/issues/853)」の「審査に出す」。
 
 ```mermaid
 flowchart LR
-  W["開発者が Mac で wizard を回す<br/>最初の提出は設定も、次の版からは掲載情報だけ"] --> R["エージェントが読むだけの鍵で読み返す"]
+  V["開発者が App Store Connect で次の版を作る"] --> W["エージェントが scripts/app-store-connect-listing で<br/>掲載情報を写し、読み返す"]
+  W --> R["エージェントが読むだけの鍵で、設定を読み返す"]
   R --> B["エージェントが出すビルドを確かめる"]
   B --> S["版・サブスクリプション2つ・グループを<br/>1つの Draft Submission に入れて審査に出す"]
   S -->|通った| P["開発者が時機を選んで手で公開する"]
@@ -42,30 +43,30 @@ flowchart LR
 
 ### 掲載情報と設定を入れる
 
-エージェントの App Store Connect の鍵は読むだけ（`docs/agents/tooling.md` の「App Store Connect を読む」）なので、入れるのは開発者。
+掲載情報（文言・審査へのメモ・スクリーンショット）はエージェントが写す（`docs/agents/app-store-listing-sync.md`）。版を作ることと、一度入れれば変わらない設定は開発者が入れる。
 
 - 最初の提出（#863）は、掲載情報と、一度入れれば変わらない設定（App Information の Category・Content Rights・Age Rating、App Privacy、Pricing and Availability、Copyright、App Review Information、App Store Version Release）を、1回だけ回す wizard で入れる。main には置かず、PR #893 のコミット `d5c0222` に残してある。main の最新の作業ツリーで `git show d5c0222:scripts/app-store-connect-first-submission-wizard > /tmp/first-submission-wizard && bash /tmp/first-submission-wizard` と回す。入れる前に、本番の値（最低バージョン、LLM の費用の上限、App Store のサーバー通知の URL）が決めたとおりかを確かめ、外れていれば止まる
 - 1回だけの wizard に写した答えの出どころは、App Privacy が「[App Privacy の回答の表を作る](https://github.com/gn-t-k/nu-tori/issues/861#issuecomment-6548836403)」の解決コメントの表、Age Rating が「[App Store の掲載情報を決める](https://github.com/gn-t-k/nu-tori/issues/597#issuecomment-6406051504)」の解決コメントの 12（Health or Wellness Topics だけが当たり、9+ になる）。あとで答えを変えるときは、wizard でなく出どころを読んで App Store Connect を直す
-- 掲載情報を変えた版では、Mac で `scripts/app-store-connect-listing-wizard` を回す（`docs/agents/marketing.md` の「掲載情報の置き場と変える手順」）。掲載情報のモジュール（`site/src/app-store-connect-listing.ts`）の値を1欄ずつ入れる。入れる欄と順は wizard の段に従う。設定には触らない
-- 「App Review Information」の「Sign-in required」を外すのは、この欄がデモアカウントを渡すためのものだから。nu-tori は Sign in with Apple だけで、デモアカウントを渡さない（#597 の解決コメントの 13）。審査の人は自分の Apple アカウントでサインインし、その道は App Review Information の「Notes」（掲載情報のモジュールの `reviewNotes`。wizard が入れる）に書く
+- 次の版を出すときは、開発者が App Store Connect で版を作ったあと、エージェントが `scripts/app-store-connect-listing apply --text` と `apply --screenshots` で掲載情報を写す（正本と同じ欄は送らないので、掲載情報を変えていない版でも回してよい）。設定には触らない
+- 「App Review Information」の「Sign-in required」を外すのは、この欄がデモアカウントを渡すためのものだから。nu-tori は Sign in with Apple だけで、デモアカウントを渡さない（#597 の解決コメントの 13）。審査の人は自分の Apple アカウントでサインインし、その道は App Review Information の「Notes」（掲載情報のモジュールの `reviewNotes`。`apply --text` が写す）に書く
 - Content Rights で、第三者のコンテンツを含み、使う権利があると答えるのは、日本食品標準成分表の値を見せるから。その利用に許諾は要らない（`docs/research/launch-legal-checks.md` の問い3）。画面の選択肢の英語の文言は記録していないので、次に開いたときにここへ書き足す
 - 著作権の欄の氏名と、App Review の連絡先は、リポジトリにも Issue・PR にも書かない
 
 ### 読み返す
 
-開発者が入れたら、エージェントが `scripts/app-store-connect get '<パス>'` で読み、`site/` で `node src/app-store-connect-listing-command.ts json` が出す値と突き合わせる（`<app>` は `6816842705`）。
+掲載情報は、`scripts/app-store-connect-listing diff` に、編集できる版（`editable`）の行が出ないことで見る。ほかの欄は、エージェントが `scripts/app-store-connect get '<パス>'` で読み、`site/` で `node src/app-store-connect-listing-command.ts json` が出す値と突き合わせる（`<app>` は `6816842705`）。
 
-- App 情報: `/v1/apps/<app>/appInfos` のうち状態が `PREPARE_FOR_SUBMISSION` のものの ID で、`/v1/appInfos/<id>/appInfoLocalizations`（`ja` の名前・サブタイトル・プライバシーポリシーの URL）、`/v1/appInfos/<id>/primaryCategory`（`HEALTH_AND_FITNESS`）、`/v1/appInfos/<id>/ageRatingDeclaration`（`healthOrWellnessTopics` だけが当たり、ほかは無し）と、`appInfos` の `appStoreAgeRating`
-- 版: `/v1/apps/<app>/appStoreVersions` のうち状態が `PREPARE_FOR_SUBMISSION` のものの ID で、その版の `copyright`（「2026 」で始まるかだけを見る）と `releaseType`（`MANUAL`）、`/v1/appStoreVersions/<id>/appStoreVersionLocalizations`（`ja` のプロモーション用テキスト・説明文・キーワード・サポートとマーケティングの URL）、`/v1/appStoreVersions/<id>/appStoreReviewDetail`（`demoAccountRequired` が `false`、メモ）。スクリーンショットは、その版の `ja` の地域化の `appScreenshotSets` から、枚数と並びを見る
-- 鍵で読めないもの: 価格と配信状況（`appAvailabilityV2` と `appPriceSchedule` は、役割 Developer の鍵では 403。2026-11-03 に確かめた）と、App のプライバシー（読む API が無い）。開発者が wizard の段で見たものを聞く
+- App 情報: `/v1/apps/<app>/appInfos` のうち状態が `PREPARE_FOR_SUBMISSION` のものの ID で、`/v1/appInfos/<id>/primaryCategory`（`HEALTH_AND_FITNESS`）、`/v1/appInfos/<id>/ageRatingDeclaration`（`healthOrWellnessTopics` だけが当たり、ほかは無し）と、`appInfos` の `appStoreAgeRating`
+- 版: `/v1/apps/<app>/appStoreVersions` のうち状態が `PREPARE_FOR_SUBMISSION` のものの ID で、その版の `copyright`（「2026 」で始まるかだけを見る）と `releaseType`（`MANUAL`）、`/v1/appStoreVersions/<id>/appStoreReviewDetail`（`demoAccountRequired` が `false`）
+- 鍵で読めないもの: 価格と配信状況（`appAvailabilityV2` と `appPriceSchedule` は、役割 Developer の鍵では 403。2026-11-03 に確かめた）と、App のプライバシー（読む API が無い）。開発者に画面で見てもらう
 - 公開の Issue に書くのは、欄ごとの一致・不一致まで。著作権の氏名と連絡先は書かない。App のプライバシーの回答の表は、入れたチケットの解決コメントに残す（`docs/agents/privacy.md`）
 
 ### 出すビルドを確かめる
 
-審査に出すたびに、主な流れを実機で通し直さない（アカウントを作り直すことを含む）。主な流れは機能ごとに UI テストとサーバーのテストで確かめ、Apple の部品（ヘルスケア、カメラ、通知、StoreKit、Sign in with Apple）とのつなぎ目は、下の「実機の確認」の時機の実機のチケットで確かめてある。審査に出す前に、エージェントが次を確かめ、出すビルドの番号と結果を出す作業の Issue に書く。
+審査に出すたびに、主な流れを実機で通し直さない（アカウントを作り直すことを含む）。主な流れは機能ごとに UI テストとサーバーのテストで確かめ、Apple の部品とのつなぎ目は、下の「実機の確認」で確かめてある（Sign in with Apple は、サインインの入口を変えたときに TestFlight の版で確かめる。`verify-ios` の `features/account.md`）。審査に出す前に、エージェントが次を確かめ、出すビルドの番号と結果を出す作業の Issue に書く。
 
-- 出すビルドのコミットの `ios/NuTori/Trial/` に、`TrialBuild.swift` のほかのファイル（試作）が残っていない。コミットは、Xcode Cloud の回（`docs/agents/tooling.md` の「App Store Connect を読む」）のうち、`/v1/ciBuildRuns/<id>/builds` の `version` が出すビルドの番号と同じ回の `sourceCommit.commitSha` で引き、`git ls-tree --name-only <コミット> ios/NuTori/Trial/` で見る（`docs/agents/decisions.md` の「アプリの見た目と動きを実機で比べる試作」）
-- 出すビルドが TestFlight の内部テストに配られている（`docs/agents/tooling.md` の「App Store Connect を読む」の、TestFlight に配られたか）
+- 出すビルドのコミットの `ios/NuTori/Trial/` に、`TrialBuild.swift` のほかのファイル（試作）が残っていない。コミットは、Xcode Cloud の回（`docs/agents/read-app-store-connect.md`）のうち、`/v1/ciBuildRuns/<id>/builds` の `version` が出すビルドの番号と同じ回の `sourceCommit.commitSha` で引き、`git ls-tree --name-only <コミット> ios/NuTori/Trial/` で見る（`docs/agents/decisions.md` の「アプリの見た目と動きを実機で比べる試作」）
+- 出すビルドが TestFlight の内部テストに配られている（`docs/agents/read-app-store-connect.md` の、TestFlight に配られたか）
 - main の `deploy.yml` の最後の回が success で、出すビルドの番号が main の `server/wrangler.jsonc` の本番の `MINIMUM_APP_BUILD` 以上
 - `/v1/apps/<app>` の `subscriptionStatusUrl` と `subscriptionStatusUrlForSandbox` が、本番の routes（`server/wrangler.jsonc`）と通知の経路（`server/src/http/app-store-server-notification-routes/`）から組んだ URL を指し、`subscriptionStatusUrlVersion` と `subscriptionStatusUrlVersionForSandbox` が `V2`
 - ページの一覧（`site/src/site-pages.ts`）の `kind` が `public` のページと `/` が、本番で 200 を返す
@@ -87,6 +88,7 @@ flowchart LR
 4. Draft Submission で、版・サブスクリプション・グループがそろっていることを見て「Submit for Review」を押す
 
 - 4 の前後で、そろったかをエージェントが読む: `/v1/reviewSubmissions?filter[app]=<app>` で提出の ID と状態を取り、`/v1/reviewSubmissions/<id>/items` で中身の数と状態を読む。そろうと、中身が4つ（版1・サブスクリプション2・グループ1）で、どれも `READY_FOR_REVIEW` になる（2026-11-04 に確かめた）。中身のどれが何かは、この鍵では読めない
+- 審査に出したら、エージェントが、出した版のマイルストーン（`iOS <版の番号>`。`docs/agents/issue-tracker.md` の「版のマイルストーン」）を閉じる: `gh api repos/gn-t-k/nu-tori/milestones/<マイルストーンの番号> -X PATCH -f state=closed`。閉じた時刻を出した時刻として読むので、そのあとに main に入った PR は、出した版に付かなくなる（そのあいだの置き場は同じ節）。却下されてビルドを出し直すときは、マイルストーンを開き直し、出し直したら閉じる
 - リリースは「Manually release this version」。審査が通ったら、開発者が LP を出す PR と時機をそろえて、手で公開する
 - 版が審査に通ったら、そのあと初めて `ios/` を変える PR で版の番号（`ios/NuTori.xcodeproj/project.pbxproj` の `MARKETING_VERSION`。3つのターゲットのすべての構成）を上げる。通った版の番号のままのビルドは、App Store Connect が ITMS-90186（その版の列は閉じた）と ITMS-90062（`CFBundleShortVersionString` が通った版より大きくない）で断り、TestFlight にも届かない（ビルド 138。1.0 が通ったあと）。番号は、直しだけなら3つ目、機能を足したら2つ目を上げる。上げ忘れは、PR の CI の `ios-version`（`scripts/check-app-version`）が落ちて知らせる
 - 審査で却下・指摘されたら、指摘の文と返事を `ready-for-human` の Issue に残す。掲載情報かアプリを直すなら、その Issue からチケットを切る
@@ -113,17 +115,32 @@ The free trial is available only once per Apple Account, so the new account star
 
 ## 実機の確認
 
-エージェントには実機を操作する道が無いので、人が確かめる。
+Apple の部品（ヘルスケア、カメラ、通知、写真の読み込み、StoreKit）とのつなぎ目は、実機で確かめる。項目ごとに、テスト用の iPhone の UI テストで自動で回すものと、人が確かめるものに分ける。
 
-- 確かめるのは、ヘルスケア、カメラ、通知、写真の読み込みに触れた PR をマージしたあとと、外部テストに出す前。確かめる項目は、実機のチケット（`docs/agents/issue-tracker.md` の「iOS のチケットの分け方」）に、どこを押して何が見えれば合格かの形で並べる。チケットの無い PR では、PR の本文に「実機の確認が要る」と書いて並べる
+- 確かめるのは、ヘルスケア、カメラ、通知、写真の読み込みに触れた PR をマージしたあとと、外部テストに出す前。人が確かめる項目は、実機のチケット（`docs/agents/issue-tracker.md` の「iOS のチケットの分け方」）に、どこを押して何が見えれば合格かの形で並べる。チケットの無い PR では、PR の本文に「実機の確認が要る」と書いて並べる
+
+### 自動で回す
+
+- 入口は `NU_TORI_TEST_DEVICE=<テスト用の iPhone の UDID> scripts/check ios-device-test`。テスト用の iPhone を Mac にケーブルでつなぎ、ロックを外して回す。回すのは `ios/NuToriUITests/*OnDeviceUITests.swift` で、ふつうの `scripts/check ios-ui-test` からは除く
+- 起動の値 `UI_TEST_DEVICE_BOUNDARIES=live` で、サインインと API は差し替えたまま、ヘルスケア・通知・StoreKit を本番の部品にする（`UITestLaunch` の `deviceBoundaries`）。写真を選ぶ画面は、`UI_TEST_PICKED_PHOTOS` を渡さなければ、この値に関わらず標準の画面が出る
+- テスト用の iPhone は、健康データも写真も無い端末にする（#1157）。用意できるまで（#1170）は、この入口は回せない。開発者の iPhone では回さず、`NU_TORI_TEST_DEVICE` にその UDID を渡さない。テストが端末のヘルスケアを読み書きし、画面とログに写るため（ADR-0010）
+- 今ある項目: ヘルスケアの許可のシートで許可し、入力欄から記録した体重が、ヘルスケアアプリに nu-tori の記録として出る（`RecordWeightToHealthOnDeviceUITests`）
+- 許可のシートは別のプロセス（`com.apple.HealthPrivacyService`）にあり、`UIA.Health.` で始まる識別子で押せる。ヘルスケアアプリ（`com.apple.Health`）も同じ識別子で読める
+
+### 人が確かめる
+
 - ヘルスケアは、「[ヘルスケアの読み書きの対応表](https://github.com/gn-t-k/nu-tori/issues/27)」の追記の「実機で確かめるまで見込みのもの」に加えて、他のアプリの当日の体重で通知が取り消されることを確かめる。nu-tori を閉じてヘルスケアアプリで体重を手入力すると、その日の体重の通知が取り消され、開くと体重のボタンが目立たない。MacroFactor で入れても同じになる
+- 「実機で確かめるまで見込みのもの」と上の項目のうち、自動の道に移せる見込みのものと、移せないもの。移したら上の「今ある項目」に足し、ここから消す
+  - 移せる見込み: 組で書いた栄養と、組の中のサンプルが統計に一度だけ入ること、組を置き換え・消したときの中のサンプル（ヘルスケアアプリの栄養の画面で読む）。同期 ID で書き直しても二重にならないこと（ヘルスケアアプリの記録の一覧の数で読む）。ヘルスケアアプリで消したものが戻らないこと（ヘルスケアアプリの一覧で消してから nu-tori を開き直す。消す操作は壊れやすい）。あとから読み取りを許可したとき・期間を広げたときに過去分が返ること（許可を消して、許可のシートの期間のページで選び直す）。他のアプリの体重で通知が取り消されること（ヘルスケアアプリの「データを追加」で入れる。iOS の版で画面が変わると壊れやすい）
+  - 移せない: MacroFactor で入れたときと、MacroFactor に届くか（ほかの会社のアプリで、アカウントが要る）。nu-tori が書いた体重を他のアプリが書き戻さないこと（ほかのアプリが要る）。ヘルスケアのサンプルの UUID が端末をまたいで同じこと（端末が2台要る）。期間を狭めたとき（設定アプリの操作）
+- 課金は、人が確かめる。購入のシートの承認は横のボタンで、XCUITest から押せないため（`docs/research/device-ui-test-purchase.md`）
 - 栄養は、ヘルスケアアプリに nu-tori の食品の組として入っていれば合格にする。MacroFactor・FoodNoms が取り込むかは確かめない。どちらも取り込み方がアプリ側の決まりに左右される（MacroFactor は日の合計を Nutrition のページにだけ出し、その日に MacroFactor で記録があると取り込まない。`docs/research/healthkit-foodnoms-macrofactor.md`）
 
 ## クラッシュを調べる
 
 クラッシュの知らせ（TestFlight の「クラッシュしました」、Sentry の新しいエラー、問い合わせ）を受けたら、次の順にクラッシュログを探す。
 
-1. Sentry: `scripts/sentry` で課題を探し、スタック・版・OS・件数を読む（使い方は `docs/agents/tooling.md` の「Sentry を読む」）。クラッシュは、落ちた次にアプリを開いたときに送られる
+1. Sentry: `scripts/sentry` で課題を探し、スタック・版・OS・件数を読む（使い方は `docs/agents/read-sentry.md`）。クラッシュは、落ちた次にアプリを開いたときに送られる
 2. 開発者の iPhone が Mac につながっているとき: 端末のクラッシュログを直接取る。Sentry に届く前でも読める
 
    ```bash
@@ -151,7 +168,7 @@ The free trial is available only once per Apple Account, so the new account star
 
 ### 最低バージョンを上げる手順
 
-- 上げるのは、上げた先の版を配り終えてから。App Store なら公開したあと、TestFlight なら使えるようになったあと。配り終えたかは `scripts/app-store-connect` で TestFlight のビルドの状態を読んで確かめる（`docs/agents/tooling.md` の「App Store Connect を読む」）。App Store に公開したかは App Store Connect を手で見て確かめる
+- 上げるのは、上げた先の版を配り終えてから。App Store なら公開したあと、TestFlight なら使えるようになったあと。配り終えたかは `scripts/app-store-connect` で TestFlight のビルドの状態を読んで確かめる（`docs/agents/read-app-store-connect.md`）。App Store に公開したかは App Store Connect を手で見て確かめる
 - 上げる値は、締め出したい版の次の、配り終えた版のビルド番号
 - `MINIMUM_APP_BUILD` を直す PR を出し、マージしてデプロイすると効く。PR の本文に、なぜ上げるか（線引きのどれに当たるか）を書く
 - 下げれば締め出しは解ける。締め出された端末は、次に開いたときか前に出たときの同期の要求で解ける

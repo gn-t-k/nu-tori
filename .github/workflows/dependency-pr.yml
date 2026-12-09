@@ -1,4 +1,4 @@
-# 依存の PR（作者が Dependabot か、依存を上げるこのリポジトリの GitHub App）を、check が PR のために走り終わったときと、PR が閉じたときに扱う（docs/agents/dependencies.md）
+# 依存の PR（作者が Dependabot か、依存を上げるこのリポジトリの GitHub App）を、check が PR のために走り終わったときに扱い、閉じた PR の落ちた Issue を毎日閉じる（docs/agents/dependencies.md）
 # GitHub の auto-merge は使わない。auto-merge は必須のチェックしか待たず、必須の ios は Linux で動くので posthog-ios と sentry-cocoa をビルドしない。
 # アプリのビルド（ios-app）は必須でないので、auto-merge ではアプリのビルドを壊す更新もマージされる。ios-app が必須になったら auto-merge に戻せる
 name: dependency-pr
@@ -8,9 +8,10 @@ on:
   workflow_run:
     workflows: [check]
     types: [completed]
-  # 落ちた PR の Issue を閉じる。base の文脈で動くので、main からだけ使える Environment の秘密の値を読める
-  pull_request_target:
-    types: [closed]
+  # 閉じた PR の落ちた Issue を閉じる。pull_request_target は公開のリポジトリで既定で止められた（2026-12-02）ので、PR が閉じたときでなく毎日見て回る
+  schedule:
+    - cron: "0 0 * * *"
+  workflow_dispatch:
 
 # PR のコードは checkout せず、GitHub の API は App のトークンで呼ぶ
 permissions: {}
@@ -87,7 +88,8 @@ jobs:
           # GitHub Actions の更新はワークフローのファイルを変えるので、マージに要る
           permission-workflows: write
       # 人が足したコミットは読まず、Dependabot のコミットのメッセージにある update-type（fetch-metadata が読むものと同じ）の最大のものを取る。
-      # 依存のうち1つでも update-type が無ければ unknown にして、マージしない
+      # 間接の依存のセキュリティの更新は update-type を書かないので、依存が1つなら「Bumps [名前](…) from <版> to <版>.」の行の版の差から決める。0.x の minor は major とみなす。
+      # 依存のうち1つでも決められなければ unknown にして、マージしない
       - id: update-type
         name: Dependabot の PR の update-type を読む
         if: needs.identify-pr.outputs.author == 'dependabot'
@@ -96,12 +98,25 @@ jobs:
         run: |
           commits="$(gh api --paginate --slurp "repos/$GITHUB_REPOSITORY/pulls/$NUMBER/commits?per_page=100")"
           update_type="$(jq -r '
+            def semver_type($from; $to):
+              ($from | capture("^(?<ma>[0-9]+)\\.(?<mi>[0-9]+)\\.(?<pa>[0-9]+)$")) as $f
+              | ($to | capture("^(?<ma>[0-9]+)\\.(?<mi>[0-9]+)\\.(?<pa>[0-9]+)$")) as $t
+              | if $f == null or $t == null then "unknown"
+                elif $f.ma != $t.ma then "major"
+                elif $f.ma == "0" and $f.mi != $t.mi then "major"
+                elif $f.mi != $t.mi then "minor"
+                elif $f.pa != $t.pa then "patch"
+                else "unknown" end;
             add
-            | [.[] | select(.author.login == "dependabot[bot]") | .commit.message
-              | (capture("(?m)^---\\n(?<deps>[\\s\\S]*?)\\n\\.\\.\\.$").deps // "")
-              | [scan("(?m)^- dependency-name: ")] as $names
+            | [.[] | select(.author.login == "dependabot[bot]") | .commit.message as $message
+              | ($message | capture("(?m)^---\\n(?<deps>[\\s\\S]*?)\\n\\.\\.\\.$").deps // "")
+              | [scan("(?m)^- dependency-name: (\\S+)$") | .[0]] as $names
               | [scan("(?m)^  update-type: version-update:semver-(patch|minor|major)$") | .[0]] as $types
-              | if ($names | length) > 0 and ($types | length) == ($names | length) then $types[] else "unknown" end]
+              | if ($names | length) > 0 and ($types | length) == ($names | length) then $types[]
+                elif ($names | length) == 1 and ($types | length) == 0 then
+                  ($message | capture("(?m)^Bumps \\[(?<name>[^\\]]+)\\]\\([^)]*\\) from (?<from>\\S+) to (?<to>\\S+?)\\.$")) as $bump
+                  | if $bump != null and $bump.name == $names[0] then semver_type($bump.from; $bump.to) else "unknown" end
+                else "unknown" end]
             | if length == 0 or any(. == "unknown") then "unknown"
               elif any(. == "major") then "major"
               elif any(. == "minor") then "minor"
@@ -140,7 +155,7 @@ jobs:
       NUMBER: ${{ needs.identify-pr.outputs.number }}
       PR_URL: ${{ github.server_url }}/${{ github.repository }}/pull/${{ needs.identify-pr.outputs.number }}
       RUN_URL: ${{ github.event.workflow_run.html_url }}
-      # PR の題は Dependabot が上げる版に合わせて書き換えるので、探すときは PR の番号を含むこの部分だけで探す。close-failure-issue と同じ形。
+      # PR の題は Dependabot が上げる版に合わせて書き換えるので、探すときは PR の番号を含むこの部分だけで探す。close-failure-issues が題から PR の番号を読むので、形を変えるときはその正規表現も直す。
       # 引用符で囲まないと、YAML が「 #」から後ろをコメントとして切り、「依存の PR」だけになる
       TITLE_KEY: '依存の PR #${{ needs.identify-pr.outputs.number }} の check が落ちている'
     steps:
@@ -217,25 +232,19 @@ jobs:
           PR がマージされるか閉じられると、ワークフローがこの Issue を閉じる。
           BODY
           )"
-          gh api "repos/$GITHUB_REPOSITORY/issues" -f title="$PREFIX$TITLE_KEY（$pr_title）" -f body="$body" -f "labels[]=ready-for-agent" > /dev/null
+          gh api "repos/$GITHUB_REPOSITORY/issues" -f title="$PREFIX$TITLE_KEY（$pr_title）" -f body="$body" -f "labels[]=ready-for-agent" -f "labels[]=dependencies" > /dev/null
 
-  # PR がマージされるか閉じられたら、落ちた PR の Issue に、そのことをコメントして閉じる。
-  # 依存の PR の作者はボットなので、人の PR では動かさない。Environment は main からだけ使えるので、main に向けた PR に限る
-  close-failure-issue:
+  # 閉じた PR の落ちた Issue に、マージされたか閉じられたかをコメントして閉じる。題の PR の番号で PR を引く。
+  # 毎日のほか、merge のジョブが動いた回にも見て、マージした PR の Issue をすぐ閉じる。何度回しても同じ結果になる
+  close-failure-issues:
+    needs: merge
     if: >-
-      github.event_name == 'pull_request_target' &&
-      github.event.pull_request.head.repo.full_name == github.repository &&
-      github.event.pull_request.base.ref == github.event.repository.default_branch &&
-      github.event.pull_request.user.type == 'Bot'
+      always() &&
+      (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || needs.merge.result == 'success')
     runs-on: ubuntu-latest
     # 通った回は 1 分かからない。止まった回を既定の 6 時間残さない
     timeout-minutes: 5
     environment: dependency-updates
-    env:
-      PR_URL: ${{ github.event.pull_request.html_url }}
-      MERGED: ${{ github.event.pull_request.merged }}
-      # track-failure と同じ形
-      TITLE_KEY: '依存の PR #${{ github.event.pull_request.number }} の check が落ちている'
     steps:
       - id: app-token
         uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
@@ -243,24 +252,30 @@ jobs:
           client-id: ${{ vars.DEPENDENCY_APP_CLIENT_ID }}
           private-key: ${{ secrets.DEPENDENCY_APP_PRIVATE_KEY }}
           permission-issues: write
-      - name: 開いている Issue を探して閉じる
+          permission-pull-requests: read
+      - name: 閉じた PR の、開いている Issue を閉じる
         env:
           GH_TOKEN: ${{ steps.app-token.outputs.token }}
         run: |
-          # パイプで head に渡すと gh api の失敗が消え、開いた Issue を閉じずに終わるので、受けてから最初の1つを取る
-          numbers="$(gh api --paginate "repos/$GITHUB_REPOSITORY/issues?state=open&per_page=100" \
-            --jq '.[] | select((.title | contains(env.TITLE_KEY)) and .pull_request == null) | .number')"
-          number="${numbers%%$'\n'*}"
-          if [ -z "$number" ]; then
-            echo "この PR の Issue は開いていないので、何もしない"
-            exit 0
-          fi
-          if [ "$MERGED" = "true" ]; then
-            body="PR がマージされた: $PR_URL"
-            reason=completed
-          else
-            body="PR がマージされずに閉じられた: $PR_URL"
-            reason=not_planned
-          fi
-          gh api "repos/$GITHUB_REPOSITORY/issues/$number/comments" -f body="$body" > /dev/null
-          gh api -X PATCH "repos/$GITHUB_REPOSITORY/issues/$number" -f state=closed -f state_reason="$reason" > /dev/null
+          # track-failure が付ける題（TITLE_KEY の「依存の PR #<番号> の check が落ちている」）から PR の番号を取る。形を変えるときは TITLE_KEY も直す。jq の \(…) はシェルに展開させない
+          # shellcheck disable=SC2016
+          issues="$(gh api --paginate "repos/$GITHUB_REPOSITORY/issues?state=open&per_page=100" \
+            --jq '.[] | select(.pull_request == null) | (.title | capture("依存の PR #(?<pr>[0-9]+) の check が落ちている")) as $m
+              | select($m != null) | "\(.number) \($m.pr)"')"
+          while read -r issue pr; do
+            if [ -z "$issue" ]; then continue; fi
+            # 一度受けてから読む。ヒアストリングの中で gh api が落ちても read は 0 を返し、空の state で Issue を閉じてしまうため
+            pr_fields="$(gh api "repos/$GITHUB_REPOSITORY/pulls/$pr" --jq '"\(.state) \(.merged) \(.html_url)"')"
+            read -r state merged url <<< "$pr_fields"
+            if [ "$state" = open ]; then continue; fi
+            if [ "$merged" = true ]; then
+              body="PR がマージされた: $url"
+              reason=completed
+            else
+              body="PR がマージされずに閉じられた: $url"
+              reason=not_planned
+            fi
+            gh api "repos/$GITHUB_REPOSITORY/issues/$issue/comments" -f body="$body" > /dev/null
+            gh api -X PATCH "repos/$GITHUB_REPOSITORY/issues/$issue" -f state=closed -f state_reason="$reason" > /dev/null
+            echo "閉じた: #$issue（PR #$pr）"
+          done <<< "$issues"

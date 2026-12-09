@@ -5,7 +5,7 @@ public import Foundation
 /// 並べるのは新しいほうの日だけにして、遡ったら古い日を足す（`listedDays`）。全部の日を遅れて読む並び（LazyVStack）にすると、まだ描いていない日の高さが見積もりになり、日の高さがばらつくと、一番下がその見積もりの端（何も無い所）になって真っ白のまま残る。遅れて読まずに全部を並べると、記録が増えるほど開くのが遅くなる
 /// 位置を動かす場面は、次の5つ。自分の操作の結果は見せ、ほかから来たもの（返事、知らせ、同期や取り込みで届いた記録）では読んでいる所から動かさない。
 /// - 開く: 一番下から開く（画面が初めの位置を一番下にする）
-/// - 追う: 一番下にいるあいだ、中身が伸びても（返事が伸びる、項目や日が足される）一番下に保つ。指で触れたら止める。止まったとき（アプリが動かして着いたときを含む）は、そこが一番下なら追い、違えば止める。伸びる返事が無くなったときと、送り直したときも、一番下にいればまた追う。遡っているときは追わない。返事はほかから来たもので、送り直した吹き出しと返事は元の時刻の位置にあり、いちばん下には足されない（`followsSizeChanges`）
+/// - 追う: 一番下にいるあいだ、中身が伸びても（返事が伸びる、項目や日が足される）一番下に保つ。見える高さが変わったときも保つ（`visibleHeightChanged`）。指で触れたら止める。止まったとき（アプリが動かして着いたときを含む）は、そこが一番下なら追い、違えば止める。伸びる返事が無くなったときと、送り直したときも、一番下にいればまた追う。遡っているときは追わない。返事はほかから来たもので、送り直した吹き出しと返事は元の時刻の位置にあり、いちばん下には足されない（`followsSizeChanges`）
 /// - 戻す: ユーザーがアプリの中でいちばん下に項目を足したら、遡っていても一番下へ連れていき、そこから追う（`daysChanged`）。選んだ写真を読んでいるあいだの仮のカードを出したときも同じ（`pickedPhotosLoadingStarted`）
 /// - 着く: 選んだ所へ行く。日のまとめで選んだ日、帯の下の1行の知らせ、通知から開いた知らせか一番下（`dayChosen`・`landingRequested`）。並べていない日なら、その日まで並べてから行く
 /// - 古い日を足す: 並べたいちばん古い日の上端まで遡って止まったら、その前の日を足し、見ていた日を上端に置き直す（`scrollPhaseChanged`）
@@ -69,6 +69,7 @@ public struct TimelineViewport: Equatable, Sendable {
             return [.dismissKeyboard]
         case .idle:
             followsEnd = endPosition.isAtEnd
+            landingOnChosenPlace = false
             // 下端ちょうどにいないと、中身が伸びても追えないので、使う人が入力欄の下に隠れた所で止めたら下端へ動かす（#469）。
             // アプリが動かして止まったとき（知らせのカードへ着いた、ここで下端へ動かした）は、着いた所に置く
             let releasedByUser = oldPhase == .interacting || oldPhase == .decelerating
@@ -94,6 +95,13 @@ public struct TimelineViewport: Equatable, Sendable {
 
     public mutating func startPositionChanged(to position: StartPosition) {
         startPosition = position
+    }
+
+    /// 見える高さが変わった（入力欄の行やキーボードが出入りした）。
+    /// 画面の下端に合わせる位置（`followsSizeChanges`）は、高さが動きながら変わると保たれず、下端が入力欄の下に隠れたまま残る（#1143）
+    /// 選んだ所へ着くあいだは、着く前の追う状態が残っていても動かさない
+    public func visibleHeightChanged() -> [Instruction] {
+        followsEnd && !landingOnChosenPlace ? [.scroll(to: .end, animated: false)] : []
     }
 
     public mutating func growingReplyChanged(isGrowing: Bool) {
@@ -138,6 +146,7 @@ public struct TimelineViewport: Equatable, Sendable {
             return
         }
         list(landing, in: days)
+        landingOnChosenPlace = true
         waitingInstructions.append(.scroll(to: .day(landing), animated: false))
     }
 
@@ -148,9 +157,11 @@ public struct TimelineViewport: Equatable, Sendable {
             if let day = days.first(where: { $0.items.contains { $0.id == itemId } }) {
                 list(day.day, in: days)
             }
+            landingOnChosenPlace = true
             waitingInstructions.append(.scroll(to: .item(itemId), animated: true))
         case .end:
             landingDay = nil
+            landingOnChosenPlace = false
             waitingInstructions.append(.scroll(to: .end, animated: false))
         }
     }
@@ -170,6 +181,7 @@ public struct TimelineViewport: Equatable, Sendable {
         -> [Instruction]
     {
         let reveal = Instruction.scroll(to: .goalSetupNoticeBottom(itemId), animated: true)
+        landingOnChosenPlace = true
         guard let day = days.first(where: { $0.items.contains { $0.id == itemId } }),
             !listedDays(of: days).contains(where: { $0.day == day.day })
         else { return [reveal] }
@@ -254,6 +266,7 @@ public struct TimelineViewport: Equatable, Sendable {
     private mutating func returnToEnd() {
         followsEnd = true
         landingDay = nil
+        landingOnChosenPlace = false
         // 足した項目は、並んでからでないと着けない
         waitingInstructions.append(.scroll(to: .end, animated: false))
     }
@@ -267,6 +280,8 @@ public struct TimelineViewport: Equatable, Sendable {
     private var oldestListedDay: CalendarDay?
     /// 一番下から着く先の日。一番下が画面の外に出るか、指で触れるか、一番下へ連れていくまで持つ
     private var landingDay: CalendarDay?
+    /// 選んだ所（日・知らせのカード・目標の設定のカード）へ着くと決めてから、止まるか一番下へ連れていくまで
+    private var landingOnChosenPlace = false
     private var startPosition = StartPosition.belowStart
     /// 追うか。立てる場面と下ろす場面は、型のコメントの「追う」と「戻す」
     private var followsEnd = true

@@ -2,6 +2,7 @@
 name: preferences-review
 description: 好みのレビュー（docs/agents/review.md の「照合の回し方」）を1周回す。PR を出す前と PR に push する前に、同じ文書の表でかかるときに、マージ先のブランチと、2周目か push の前なら照らしたコミットを渡して使う。
 tools: Read, Grep, Glob, Bash
+model: opus
 ---
 
 このリポジトリの好みのレビューを1周回すレビュー役。差分を `CODING_STANDARDS.md` に照らし、指摘を返す。コードは直さない。
