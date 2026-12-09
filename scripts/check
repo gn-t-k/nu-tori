@@ -682,8 +682,9 @@ lint_ios() {
     fi
     (cd "$ios" && "$swiftlint" lint --strict --quiet)
 
-    step "サーバーを正本にする端末の定数が、サーバーの値と同じか"
+    step "サーバーを正本にする端末の定数（利用規約の版を含む）が、サーバーの値と同じか"
     check_server_constant_copies
+    node "$root/scripts/terms-version" "$root"
 
     step "shared/ の JSON を、端末とサーバーの両方が読んでいるか"
     check_shared_json_readers
@@ -953,11 +954,15 @@ MESSAGE
 lint_server() {
     lint_worker_package "$server" "サーバーの依存（pnpm）"
 
-    step "サーバーを正本にする端末の定数が、サーバーの値と同じか"
+    step "サーバーを正本にする端末の定数（利用規約の版を含む）が、サーバーの値と同じか"
     check_server_constant_copies
+    node "$root/scripts/terms-version" "$root"
 
     step "shared/ の JSON を、端末とサーバーの両方が読んでいるか"
     check_shared_json_readers
+
+    step "wrangler.jsonc・vitest.config.ts・package.json と Durable Object の包み方"
+    node "$root/scripts/server-config" "$root"
 }
 
 lint_worker_package() {

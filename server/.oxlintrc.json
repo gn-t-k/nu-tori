@@ -40,6 +40,7 @@
     "nu-tori/no-parameterized-test": "error",
     "nu-tori/no-otherwise": "error",
     "nu-tori/no-instanceof-own-class": "error",
+    "nu-tori/no-raw-sql": "error",
     "vitest/require-top-level-describe": "error",
     "vitest/no-duplicate-hooks": "error",
     "no-restricted-imports": [
@@ -63,6 +64,14 @@
     {
       "files": ["**/*.mock.ts"],
       "rules": { "nu-tori/filename-matches-export": "off", "nu-tori/mock-export-name": "error" }
+    },
+    {
+      "files": [
+        "src/durable-object/apply-durable-object-migrations/apply-durable-object-migrations.ts",
+        "**/testing/**",
+        "**/*.test.ts"
+      ],
+      "rules": { "nu-tori/no-raw-sql": "off" }
     },
     {
       "files": ["src/domain/record-id/record-id.ts"],

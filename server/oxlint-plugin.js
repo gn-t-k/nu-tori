@@ -293,6 +293,33 @@ export default {
         },
       }),
     },
+    "no-raw-sql": {
+      create: (context) => ({
+        CallExpression: (node) => {
+          const callee = node.callee;
+          if (callee.type !== "MemberExpression" || callee.property.type !== "Identifier") {
+            return;
+          }
+          const object = callee.object;
+          const isSqlRaw =
+            callee.property.name === "raw" && object.type === "Identifier" && object.name === "sql";
+          const isSqlExec =
+            callee.property.name === "exec" &&
+            object.type === "MemberExpression" &&
+            object.property.type === "Identifier" &&
+            object.property.name === "sql";
+          const isPrepare =
+            callee.property.name === "prepare" && object.type === "MemberExpression";
+          if (isSqlRaw || isSqlExec || isPrepare) {
+            context.report({
+              node,
+              message:
+                "置き場のクエリは Drizzle の宣言（text({ enum }) などの列）で書く。sql.raw()・storage.sql.exec()・D1 の prepare() で自分で組んだ SQL は、宣言とのずれを型で止められない。列を渡す sql`...` のテンプレートはよい。移行を当てる口とテストの道具（testing/）では使ってよい",
+            });
+          }
+        },
+      }),
+    },
     "no-instanceof-own-class": {
       create: (context) => ({
         BinaryExpression: (node) => {
@@ -304,7 +331,7 @@ export default {
             context.report({
               node: node.right,
               message:
-                '自分たちのエラーは instanceof でなく name で見分ける（match の { name: "..." } など）。Durable Object の RPC を越えたエラーには instanceof が効かない（server/AGENTS.md の「層」）。グローバル（Error など）とパッケージのクラスは instanceof で見分けてよい',
+                '自分たちのエラーは instanceof でなく name で見分ける（match の { name: "..." } など）。Durable Object の RPC を越えたエラーには name・独自のフィールド・cause は届くが、instanceof は効かない。グローバル（Error など）とパッケージのクラスは instanceof で見分けてよい',
             });
           }
         },
