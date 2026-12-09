@@ -10,7 +10,6 @@ import { supportPage } from "./pages/support-page";
 import { termsPage } from "./pages/terms-page";
 import type { SitePage } from "./site-page";
 
-// 公開のページの並びが、外枠の足のリンクの並びになる
 export const sitePages: readonly SitePage[] = [
   landingPlaceholderPage,
   landingAPage,

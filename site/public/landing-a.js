@@ -1,5 +1,3 @@
-// LP の版 a の写真の見本（src/pages/landing-a/ の MealPhotoPicker）を動かす。
-// 中身と文は書き出しで決めてあり、ここでは選んだ写真のものを見せるだけにする。Content-Security-Policy でインラインのスクリプトを読めないので、ファイルに置く
 const pressOnly = (buttons, pressed) => {
   for (const button of buttons) {
     button.setAttribute("aria-pressed", String(button === pressed));

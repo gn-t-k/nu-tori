@@ -1,7 +1,6 @@
 import type { Announcement } from "../announcement";
 import type { SitePage } from "../site-page";
 
-// アプリが開けない障害のときにも読めるよう、告知を nu-tori.app に載せる
 export const announcementsPage: SitePage = {
   outputPath: "/announcements",
   title: "告知 | nu-tori",
@@ -45,7 +44,6 @@ export const announcementsPage: SitePage = {
   },
 };
 
-// 同じ日に出した告知は、ファイル名の後ろのものを先にする
 const sortNewestFirst = (modules: Record<string, Announcement>): Announcement[] =>
   Object.entries(modules)
     .toSorted(

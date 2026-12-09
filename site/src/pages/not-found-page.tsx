@@ -1,6 +1,5 @@
 import type { SitePage } from "../site-page";
 
-// 一覧に無いパスに返す（wrangler.jsonc の not_found_handling）
 export const notFoundPage: SitePage = {
   outputPath: "/404",
   title: "ページが見つかりません | nu-tori",
