@@ -5,7 +5,9 @@ export const dailyGuideExample = (() => {
   const firstDay = example.days[0];
   const lastDay = example.days.at(-1);
   const plateauStart = example.plateau[0];
-  const plateauAfterOneYear = example.plateau[13];
+  const plateauAfterOneYear = example.plateau.find(
+    ({ week }) => plateauStart !== undefined && week - plateauStart.week === 52,
+  );
   const plateauAfterTwoYears = example.plateau.at(-1);
   if (
     firstReview === undefined ||
