@@ -209,7 +209,6 @@ public actor RecordSync {
     private let importHealthChanges: @Sendable () async -> Void
     private let takeStoreRecoveries: @Sendable () -> [HandledFailure]
     private var initialPullStartedAt: Date?
-    private var isSendingIssuedGoalSetupNotice = false
     private var inFlight: Task<SyncResult?, any Error>?
     private let noticeTimer = Mutex(NoticeTimer.stopped)
     private lazy var replyWatches = ReplyWatches(
@@ -320,8 +319,6 @@ public actor RecordSync {
         for failure in takeStoreRecoveries() {
             await errorReporting.report(failure, cause: nil)
         }
-        let sendsIssuedGoalSetupNotice = isSendingIssuedGoalSetupNotice
-        isSendingIssuedGoalSetupNotice = false
         let completedBefore = try await store.syncState()?.hasCompletedInitialPull ?? false
         if !completedBefore, initialPullStartedAt == nil {
             initialPullStartedAt = clock.now()
@@ -355,8 +352,7 @@ public actor RecordSync {
         }
         _ = await noteToMissedWeightRecordWatch(after: .synced)
         if result.ending == .finished {
-            if !sendsIssuedGoalSetupNotice, await goalSetupNoticeKeeper.issueIfNoGoal() {
-                isSendingIssuedGoalSetupNotice = true
+            if await goalSetupNoticeKeeper.issueIfNoGoal() {
                 syncInBackground()
             }
             await followReplies(engine)

@@ -76,33 +76,6 @@ extension RecordSyncTests {
             }
         }
 
-        @Suite("サーバーが目標を立てる知らせを作る書き込みを断り、サーバーに知らせが無いとき")
-        struct CreateRejected {
-            let device: RecordSyncDevice
-
-            init() throws {
-                let clock = SteppingClock()
-                device = try RecordSyncDevice(
-                    clock: clock,
-                    server: .passing(
-                        .init(
-                            records: [], startedOn: RecordSyncDevice.startedOn,
-                            writePolicies: [RecordKindName.notice.serverName: .reject]),
-                        clock: clock),
-                    goals: [])
-            }
-
-            @Test("出して送るのを繰り返さず、送るための同期の1回で止まること", .timeLimit(.minutes(1)))
-            func stopsAfterOneSend() async throws {
-                _ = try await device.recordSync.sync()
-                await device.reflection.finishedSyncs.reaches(2)
-                for _ in 0..<100 { await Task.yield() }
-
-                #expect(device.server.pullTimes.count == 2)
-                #expect(device.store.entries.isEmpty)
-            }
-        }
-
         @Suite("サーバーに目標があり、1日の目安と推定消費カロリーが目標より先に届くとき")
         struct GoalOnServer {
             let device: RecordSyncDevice
