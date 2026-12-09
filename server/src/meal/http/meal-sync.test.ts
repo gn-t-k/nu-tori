@@ -520,7 +520,6 @@ describe("食事の同期", () => {
     let dishIds: string[];
     let pulled: PullResult;
     beforeEach(async () => {
-      // 張ったアラームがひとりでに動かないよう、時計を先に進めておく
       useFakeClock(Date.now() + 86_400_000);
       mockCreateEstimationProviderOk();
       mealId = await recordPhotographedMeal(sessionToken);
@@ -626,7 +625,6 @@ describe("食事の同期", () => {
 
     describe("時差は違うが、食べた日が同じ食事があるとき", () => {
       beforeEach(async () => {
-        // ロサンゼルスの 9月30日 13:00 と、東京の 9月30日 19:00
         await pushSyncWrites(sessionToken, {
           writes: [
             createMealWrite({
@@ -651,7 +649,6 @@ describe("食事の同期", () => {
 
     describe("UTC の日付は同じだが、時差で出した食べた日が違う食事があるとき", () => {
       beforeEach(async () => {
-        // 東京の 10月1日 01:00 と、東京の 9月30日 19:00
         await pushSyncWrites(sessionToken, {
           writes: [
             createMealWrite({
@@ -676,7 +673,6 @@ describe("食事の同期", () => {
 
     describe("前の日の食事の時刻を直して日をまたぎ、直した日の食事を作る書き込みを送ったとき", () => {
       beforeEach(async () => {
-        // 東京の 9月29日 12:00 を、9月30日 08:00 に直す
         const earlier = createMealWrite({
           meal: { eatenAt: Date.UTC(2026, 8, 29, 3, 0), eatenAtUtcOffsetSeconds: 32_400 },
         });
@@ -703,7 +699,6 @@ describe("食事の同期", () => {
 
     describe("同じ日の食事の時刻を直して前の日に移し、その日の食事を作る書き込みを送ったとき", () => {
       beforeEach(async () => {
-        // 東京の 9月30日 08:00 を、9月29日 12:00 に直す
         const earlier = createMealWrite({
           meal: { eatenAt: Date.UTC(2026, 8, 29, 23, 0), eatenAtUtcOffsetSeconds: 32_400 },
         });
@@ -920,7 +915,6 @@ describe("食事の同期", () => {
     let inspected: Awaited<ReturnType<typeof inspectDeletedContents>>;
     let deletionReceipt: { kind: string; recordType: string; recordId: string };
     beforeEach(async () => {
-      // 張ったアラームがひとりでに動かないよう、時計を先に進めておく
       useFakeClock(Date.now() + 86_400_000);
       mockCreateEstimationProviderOk();
       const prepared = await recordMealWithCorrectedDish(accountId, sessionToken);
@@ -941,7 +935,6 @@ describe("食事の同期", () => {
 
     test("控えを外部キーで指す表のうち、削除の印と帳簿のほかに、消した食事・料理・材料の控えから辿れる行が残らないこと", () => {
       expect({
-        // 数え上げが修正の表を拾っていること
         countsCorrectionTables: [
           "meal_eaten_at_corrections",
           "dish_name_corrections",

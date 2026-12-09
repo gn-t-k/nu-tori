@@ -9,7 +9,6 @@ import { buildReplyContext } from "../../domain/build-reply-context";
 import type { ReplyContext } from "../../domain/reply-context";
 import type { buildReplyContextRecords } from "./build-reply-context-records";
 
-// 新しいアカウントの置き場に記録を置き、応える文章の返事の文脈を、時刻 now に組み立てる。
 // ドメイン層のテストは cloudflare:test を import できないので、Durable Object の置き場で組んだ形をここで作る
 export const buildReplyContextInAccount = (
   records: ReturnType<typeof buildReplyContextRecords.records>,
@@ -60,7 +59,6 @@ export const buildReplyContextInAccount = (
       const target = { type: "meal" as const, mealId: meal.id };
       const scheduleId = `schedule-${meal.id}`;
       const estimationId = `estimation-${meal.id}`;
-      // 推定を待つ食事は予定だけ、推定できなかった食事は断念まで、推定の済んだ食事は完了まで書く
       writeRecordChanges(({ estimation: writes }) => {
         writes.scheduleMeal({
           id: scheduleId,
@@ -130,7 +128,6 @@ export const buildReplyContextInAccount = (
         stores.goal.insertDeadlineConfirmation({ ...deadlineConfirmation, goalId: goal.id });
       }
     }
-    // 次の目標の行のあとに閉じる。終わった日は次の目標の開始の日なので書かない
     for (const { id, closure } of records.goals) {
       if (closure === undefined) {
         continue;

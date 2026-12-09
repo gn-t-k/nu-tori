@@ -87,7 +87,7 @@ nu-tori のサーバー。TypeScript で書き、Cloudflare で動かす（ADR-0
 
 - テストは Workers の実行環境の中で回す
 - D1 と Durable Object の中身は、テストのあいだ消えない。テストごとに新しい ID（`generateRecordId()`）で書く
-- LLM の評価（`evals/`）は手で回し、CI と `scripts/check` には入れない。回し方（揺れを見る回数、別の版との比べ）は入口の `evals/run-eval.ts`・`evals/compare-eval.ts` にある。PR の本文には、出た要約を、評価したコミットの SHA ごと貼る
+- LLM の評価（`evals/`）は手で回し、CI と `scripts/check` には入れない。読み分け（classify）と返事（reply）の両方が対象で、揺れを見るため `--repeat 3` で回す。別の版との比べは `evals:compare` を使う（#565）。PR の本文には、評価したコミットの SHA ごとに要約を貼る。もとの版と `src/` の関数の形が違うと evals:compare は動かない。回し方は `server/package.json` の scripts と `evals/run-eval.ts`・`evals/compare-eval.ts`
 - 開発用の環境で主な流れを確かめるジョブ（`e2e/`）と、そのためのサインインの口（`/v1/e2e/*`）に触るときは、`docs/agents/server-e2e.md` を読む
 
 ## デプロイ

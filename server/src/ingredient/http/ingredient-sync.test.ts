@@ -22,7 +22,6 @@ describe("材料の同期", () => {
   let accountId: string;
   let sessionToken: string;
   let pullChangesAfter: (afterSequence: number) => Promise<PullResult["changes"]>;
-  // 推定した親子丼と、その材料の鶏もも肉（推定した量は 80 g）
   let dishId: string;
   let ingredientId: string;
   let lastSequence: number;
@@ -30,7 +29,6 @@ describe("材料の同期", () => {
     mockAppleKeysEndpointOk();
     mockExchangeAppleAuthorizationCodeOk();
     ({ accountId, sessionToken } = await signInTestAccount(generateRecordId()));
-    // 張ったアラームがひとりでに動かないよう、時計を先に進めておく
     useFakeClock(Date.now() + 86_400_000);
     pullChangesAfter = async (afterSequence) =>
       (await (await pullSyncChanges(sessionToken, { afterSequence })).json<PullResult>()).changes;

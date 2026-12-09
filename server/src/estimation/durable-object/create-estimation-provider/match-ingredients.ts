@@ -11,7 +11,6 @@ import type {
 import { LlmCallInvalidResponseError } from "../../../domain/llm-call-invalid-response-error";
 import { requestStructuredOutput } from "./request-structured-output";
 
-// ②: 栄養成分表示の無い材料ごとに、成分表の候補から食品番号を選ぶ。選べなければ主な栄養を推定する（文字だけの呼び出し）
 export const matchIngredients = (
   client: Anthropic,
   userId: string,
@@ -29,7 +28,6 @@ export const matchIngredients = (
         content: [{ type: "text", text: describeIngredients(request) }],
         schema: matchedIngredientsSchema,
         userId,
-        // 文字だけで答えも短いので、① より短くする
         timeLimitMs: 60_000,
       },
       signal,
@@ -37,7 +35,6 @@ export const matchIngredients = (
     R.andThen(({ output, usage }) => {
       const matches = output.ingredients.map(toIngredientMatch);
       const ingredients = matches.filter((match) => match !== undefined);
-      // 食品番号も推定した栄養も無い答えは、読めない応答にする
       return ingredients.length === matches.length
         ? R.succeed({ output: { ingredients }, usage })
         : R.fail(new LlmCallInvalidResponseError({ usage }));
@@ -47,9 +44,7 @@ export const matchIngredients = (
 const matchedIngredientsSchema = z.object({
   ingredients: z.array(
     z.object({
-      // 候補から選んだ食品番号。選べないときは null
       foodNumber: z.string().nullable(),
-      // 食品番号が null のときの、可食部 100 g あたりの主な栄養
       estimatedNutrients: z
         .object({
           energy_kcal: z.number(),

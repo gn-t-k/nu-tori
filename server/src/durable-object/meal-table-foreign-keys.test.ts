@@ -1,7 +1,6 @@
 import { env, runInDurableObject } from "cloudflare:test";
 import { beforeEach, describe, expect, test } from "vitest";
 
-// Durable Object の SQLite の外部キーは、黙って効かなくなっても気づけるよう、食事・推定・料理・材料の表で確かめる
 type Sql = DurableObjectStorage["sql"];
 
 describe("食事・推定・料理・材料の表の外部キー", () => {
@@ -237,7 +236,6 @@ const runInAccount = <T>(run: (sql: Sql) => T): Promise<T> =>
     run(state.storage.sql),
   );
 
-// 準備と確かめる操作を、同じアカウントの Durable Object で別々に動かす
 type Account = ReturnType<typeof createAccount>;
 
 const createAccount = () => env.ACCOUNT.get(env.ACCOUNT.newUniqueId());
@@ -248,7 +246,6 @@ const runIn = <T>(account: Account, run: (sql: Sql) => T): Promise<T> =>
 const countRows = (sql: Sql, table: string): number =>
   sql.exec<{ count: number }>(`SELECT count(*) AS count FROM ${table}`).one().count;
 
-// 食事・料理・当てた推定（推定の量つき）。推定の予定は schedule-1、推定は estimation-1
 const seedDishWithEstimation = (sql: Sql) => {
   insertMeal(sql, "meal-1");
   insertDish(sql, "dish-1", "meal-1");

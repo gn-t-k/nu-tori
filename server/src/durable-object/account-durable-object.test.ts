@@ -19,7 +19,6 @@ import { getAccountDurableObject } from "./get-account-durable-object";
 import { durableObjectFactory } from "./testing/durable-object-factory";
 
 describe("アカウントの Durable Object", () => {
-  // アカウント ID は引数で受けず、受け口が引いた名前から得る（#1077）
   describe("アカウント ID の名前で得た Durable Object が要求を受けたとき", () => {
     let accountId: string;
     let setUserSpy: ReturnType<typeof mockSetUserOk>;
@@ -76,23 +75,19 @@ describe("アカウントの Durable Object", () => {
     let accountId: string;
     beforeEach(async () => {
       accountId = generateRecordId();
-      // 張ったアラームがひとりでに動かないよう、先の時刻にしておく
       useFakeClock(Date.parse("2030-01-01T03:00:00Z"));
       await callRecordFirstSignIn(accountId);
     });
 
-    // 無料体験の最後の日は 2030-01-30 で、終わりは 2030-01-31 の始まり
     test("課金の確かめの時刻（無料体験の終わり）にアラームを張ること", async () => {
       expect(await readAlarm(accountId)).toBe(Date.parse("2030-01-30T15:00:00Z"));
     });
   });
 
-  // アラームは、要求が記録を変えたかによらず、要求のあとにいつも仕事の並びから張り直す
   describe("要求を受けたとき", () => {
     let accountId: string;
     beforeEach(() => {
       accountId = generateRecordId();
-      // 張ったアラームがひとりでに動かないよう、先の時刻にしておく
       useFakeClock(Date.parse("2030-01-01T03:00:00Z"));
       mockAccountRequestsOk();
     });
@@ -131,7 +126,6 @@ describe("アカウントの Durable Object", () => {
     beforeEach(async () => {
       accountId = generateRecordId();
       const stub = getAccountDurableObject(env, accountId);
-      // ひとりでに動かないよう、先の時刻に張ってから動かす
       await runInDurableObject(stub, (_, state) => state.storage.setAlarm(Date.now() + 3_600_000));
       setUserSpy = mockSetUserOk();
       await runDurableObjectAlarm(stub);
@@ -154,7 +148,6 @@ describe("アカウントの Durable Object", () => {
     });
   });
 
-  // 口の答えの出来事は、どの入口のものも、送る前に利用状況の設定で絞る
   describe("出来事を返す入口を、本番のサーバーで呼んだとき", () => {
     let accountId: string;
     let fetchSpy: ReturnType<typeof mockPostHogCaptureEndpointOk>;
@@ -271,7 +264,6 @@ describe("アカウントの Durable Object", () => {
         });
       });
 
-      // アカウントの削除は、記録を消したあとに PostHog に人の削除を頼むので、それより前に送り終えている必要がある
       describe("PostHog が答えを返す前に、記録を消す呼び出しをしたとき", () => {
         let order: string[];
         beforeEach(async () => {
@@ -403,12 +395,10 @@ const goalSetupSituation = {
   bodyData: undefined,
 };
 
-// 受け口から呼ぶ入口の名前
 type RequestName = Exclude<keyof AccountDurableObject, keyof DurableObject>;
 
 type AccountIdOrInstance = string | Pick<AccountDurableObject, RequestName>;
 
-// アカウント ID なら、その名前で得る。名前の無い Durable Object を試すときは、その実体を渡す
 const stubOf = (target: AccountIdOrInstance) =>
   typeof target === "string" ? getAccountDurableObject(env, target) : target;
 
@@ -427,7 +417,6 @@ const readAlarm = (accountId: string) =>
     state.storage.getAlarm(),
   );
 
-// 仕事の並びのどの時刻とも違う時刻
 const armStaleAlarm = (accountId: string) =>
   runInDurableObject(getAccountDurableObject(env, accountId), (_, state) =>
     state.storage.setAlarm(Date.parse("2030-01-02T00:00:00Z")),
@@ -483,7 +472,6 @@ const callDecideGoal = (target: AccountIdOrInstance) =>
     new Date(),
   );
 
-// ひとりでに動かないよう、先の時刻に張ってから動かす
 const runAlarm = async (accountId: string) => {
   const stub = getAccountDurableObject(env, accountId);
   await runInDurableObject(stub, (_, state) => state.storage.setAlarm(Date.now() + 3_600_000));
@@ -508,7 +496,6 @@ const callAgreeToTerms = (target: AccountIdOrInstance) =>
     termsVersion: "unknown",
   });
 
-// 口を偽物に差し替えて呼ぶので、取引の中身は答えに効かない
 const transaction = {
   environment: "sandbox",
   appStoreOriginalTransactionId: "1",
@@ -538,9 +525,6 @@ const callReceiveAppStoreServerNotification = (target: AccountIdOrInstance) =>
     gracePeriodExpiresAt: undefined,
   });
 
-// 受け口から呼ぶ要求の全部。どの要求のあとでも同じことを確かめるので、要求ごとに書かずに表で回す。
-// Durable Object の入口の名前をキーにして、入口を足したのに表に足し忘れたら型検査で止める。
-// 最初のサインインは書いたあとの時刻を上で確かめ、記録の削除は表ごと消すので張り直さない
 const requestCalls = {
   pushSyncWrites: { name: "送る要求", call: callPushSyncWrites },
   pullSyncChanges: { name: "取りに行く要求", call: callPullSyncChanges },

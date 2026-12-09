@@ -6,7 +6,6 @@ import { buildReplyContextRecords as build } from "./testing/build-reply-context
 
 type Records = Parameters<typeof buildReplyContextInAccount>[0];
 
-// 返事は、送った少しあとのアラームで作る。応える文章のあとに入った記録も、置き場から読める時刻にする
 const replyAlarmAt = (sentAt: string): Date => new Date(Date.parse(sentAt) + 60 * 60 * 1000);
 
 describe("返事に渡す文脈の組み立て", () => {
@@ -14,7 +13,6 @@ describe("返事に渡す文脈の組み立て", () => {
     describe("ニューヨークで送った文章が、日本時間では翌日に届いたとき", () => {
       let context: ReplyContext;
       beforeEach(async () => {
-        // ニューヨークの 10/9（金）22:30。日本時間では 10/10 11:30
         const sentAt = "2026-10-10T02:30:00Z";
         const meal = build.meal(2, "2026-10-09T23:00:00Z");
         context = await buildReplyContextInAccount(
@@ -23,7 +21,6 @@ describe("返事に渡す文脈の組み立て", () => {
               ...build.sentText(1, sentAt, "今日どうだった？"),
               timeZone: "America/New_York",
             },
-            // ニューヨークの 10/9 の夜に食べた食事（時差 -04:00）
             meals: [{ ...meal, meal: { ...meal.meal, eatenAtUtcOffsetSeconds: -4 * 60 * 60 } }],
           }),
           replyAlarmAt(sentAt),
@@ -50,7 +47,6 @@ describe("返事に渡す文脈の組み立て", () => {
   });
 
   describe("文脈の窓", () => {
-    // 応える文章は 2026-10-10 12:00（東京）= 03:00Z
     let answeredAt: string;
     beforeEach(() => {
       answeredAt = "2026-10-10T03:00:00Z";
@@ -66,7 +62,6 @@ describe("返事に渡す文脈の組み立て", () => {
             sentText: build.sentText(1, answeredAt),
             sentTexts: [
               build.conversation(2, "2026-10-07T02:59:00Z"),
-              // 72 時間前（10/07 03:00Z）を 6 時間の区切りに切り上げた時刻
               build.conversation(3, "2026-10-07T06:00:00Z"),
             ],
           }),
@@ -87,7 +82,6 @@ describe("返事に渡す文脈の組み立て", () => {
         context = await buildReplyContextInAccount(
           build.records({
             sentText: build.sentText(1, answeredAt),
-            // 段（10/07 06:00Z）の 1 分前
             sentTexts: [build.conversation(2, "2026-10-07T05:59:00Z")],
           }),
           replyAlarmAt(answeredAt),
@@ -291,7 +285,6 @@ describe("返事に渡す文脈の組み立て", () => {
   });
 
   describe("構造化した値", () => {
-    // 応える文章は 2026-10-10（土）12:00（東京）
     let answeredAt: string;
     beforeEach(() => {
       answeredAt = "2026-10-10T03:00:00Z";
@@ -326,7 +319,6 @@ describe("返事に渡す文脈の組み立て", () => {
                 ]),
               ]),
               build.meal(5, "2026-10-02T10:00:00Z", [build.dish("ラーメン", [])]),
-              // 応える文章より後に送った食事は、送ったときに無かったので入れない
               build.meal(6, "2026-10-10T03:30:00Z", [build.dish("アイス", [])]),
             ],
           }),
@@ -406,9 +398,7 @@ describe("返事に渡す文脈の組み立て", () => {
     describe("夜遅くに送った文章で、時差の大きい地域で今日の 7 日前の始まりに食べた食事があるとき", () => {
       let context: ReplyContext;
       beforeEach(async () => {
-        // 10/10 23:30（東京）。今日の 7 日前は 10/03
         const sentAt = "2026-10-10T14:30:00Z";
-        // キリバスの 10/03 0:30（時差 +14:00）に食べて送った。応える文章の 8 日と 4 時間前
         const meal = build.meal(2, "2026-10-02T10:30:00Z");
         context = await buildReplyContextInAccount(
           build.records({
@@ -567,7 +557,6 @@ describe("返事に渡す文脈の組み立て", () => {
                   healthkitSampleUuid: "00000000-0000-4000-8000-000000000098",
                 },
               }),
-              // 応える文章より後の記録は入れない
               build.weightRecord(4, "2026-10-10T04:00:00Z", 71.9),
             ],
           }),
@@ -609,7 +598,6 @@ describe("返事に渡す文脈の組み立て", () => {
         context = await buildReplyContextInAccount(
           build.records({
             sentText: build.sentText(1, answeredAt),
-            // 傾向は 9/19 まで 74.0 kg。そのあと 10/03 の 72.6 kg に向けて重み 0.1 でならす
             weightRecords: [
               build.weightRecordOn(2, "2026-09-12", 74.0),
               build.weightRecordOn(3, "2026-09-19", 74.0),
@@ -632,7 +620,6 @@ describe("返事に渡す文脈の組み立て", () => {
   });
 
   describe("目標と1日の目安と推定消費カロリー", () => {
-    // 10/03 に減量の目標を立て、10/10 に立て直した。どちらの日にも推定がある
     let goalRecords: Pick<Records, "goals" | "dailyGuides" | "expenditureEstimates">;
     beforeEach(() => {
       const firstGoal = build.goal(10, "2026-10-03", {
@@ -670,7 +657,6 @@ describe("返事に渡す文脈の組み立て", () => {
     describe("その日を含む目標があるとき", () => {
       let context: ReplyContext;
       beforeEach(async () => {
-        // 10/10 12:00（東京）
         const sentAt = "2026-10-10T03:00:00Z";
         context = await buildReplyContextInAccount(
           build.records({ sentText: build.sentText(1, sentAt), ...goalRecords }),
@@ -694,7 +680,6 @@ describe("返事に渡す文脈の組み立て", () => {
     describe("立て直す前の日の文章のとき", () => {
       let context: ReplyContext;
       beforeEach(async () => {
-        // 10/09 12:00（東京）
         const sentAt = "2026-10-09T03:00:00Z";
         context = await buildReplyContextInAccount(
           build.records({ sentText: build.sentText(1, sentAt), ...goalRecords }),
@@ -718,7 +703,6 @@ describe("返事に渡す文脈の組み立て", () => {
     describe("維持の目標のとき", () => {
       let context: ReplyContext;
       beforeEach(async () => {
-        // 10/10 12:00（東京）
         const sentAt = "2026-10-10T03:00:00Z";
         const goal = build.goal(10, "2026-10-03", { targetWeightKg: 72, weightChange: undefined });
         context = await buildReplyContextInAccount(
@@ -751,7 +735,6 @@ describe("返事に渡す文脈の組み立て", () => {
     describe("目標を立てる前の日の文章のとき", () => {
       let context: ReplyContext;
       beforeEach(async () => {
-        // 10/02 12:00（東京）
         const sentAt = "2026-10-02T03:00:00Z";
         context = await buildReplyContextInAccount(
           build.records({ sentText: build.sentText(1, sentAt), ...goalRecords }),
@@ -766,7 +749,6 @@ describe("返事に渡す文脈の組み立て", () => {
   });
 
   describe("直近の週の見直し", () => {
-    // 10/03（土）に減量の目標を立て、10/05（月）に見直し、10/12（月）は見送った
     let reviewRecords: Pick<
       Records,
       "goals" | "dailyGuides" | "expenditureEstimates" | "weeklyReviews"
@@ -817,7 +799,6 @@ describe("返事に渡す文脈の組み立て", () => {
     describe("見直せた週のあとの文章のとき", () => {
       let context: ReplyContext;
       beforeEach(async () => {
-        // 10/07 12:00（東京）
         const sentAt = "2026-10-07T03:00:00Z";
         context = await buildReplyContextInAccount(
           build.records({ sentText: build.sentText(1, sentAt), ...reviewRecords }),
@@ -840,7 +821,6 @@ describe("返事に渡す文脈の組み立て", () => {
     describe("見送った週のあとの文章のとき", () => {
       let context: ReplyContext;
       beforeEach(async () => {
-        // 10/13 12:00（東京）
         const sentAt = "2026-10-13T03:00:00Z";
         context = await buildReplyContextInAccount(
           build.records({ sentText: build.sentText(1, sentAt), ...reviewRecords }),
@@ -860,7 +840,6 @@ describe("返事に渡す文脈の組み立て", () => {
     describe("目標を立てて、まだ見直していない日の文章のとき", () => {
       let context: ReplyContext;
       beforeEach(async () => {
-        // 10/04 12:00（東京）
         const sentAt = "2026-10-04T03:00:00Z";
         context = await buildReplyContextInAccount(
           build.records({ sentText: build.sentText(1, sentAt), ...reviewRecords }),
@@ -876,7 +855,6 @@ describe("返事に渡す文脈の組み立て", () => {
     describe("見送った月曜に、新しい目標を立てた日の文章のとき", () => {
       let context: ReplyContext;
       beforeEach(async () => {
-        // 10/12 12:00（東京）
         const sentAt = "2026-10-12T03:00:00Z";
         const secondGoal = build.goal(11, "2026-10-12", {
           targetWeightKg: 72,
@@ -922,7 +900,6 @@ describe("返事に渡す文脈の組み立て", () => {
   });
 
   describe("その日のペース", () => {
-    // 10/03（土）に、期限 2027/01/01、目標体重 70 kg の減量の目標を立てた
     let goalRecords: Pick<Records, "goals" | "dailyGuides" | "expenditureEstimates">;
     beforeEach(() => {
       const goal = build.goal(10, "2026-10-03", {
@@ -946,7 +923,6 @@ describe("返事に渡す文脈の組み立て", () => {
     describe("目標を立てて 14 日たち、直近 14 日に体重記録のある日が4日あるとき", () => {
       let context: ReplyContext;
       beforeEach(async () => {
-        // 10/20 12:00（東京）
         const sentAt = "2026-10-20T03:00:00Z";
         context = await buildReplyContextInAccount(
           build.records({
@@ -966,7 +942,6 @@ describe("返事に渡す文脈の組み立て", () => {
       });
 
       test("文章を送った日で判定した、間に合うかを入れること", () => {
-        // 傾向は 10/06 が 72 kg、10/20 が約 70.59 kg。速さは約 −0.71 kg/週、見込みは約 63.2 kg で目標体重に届く
         expect(context.structuredValues.goal?.pace).toEqual({
           status: "onTrack",
           actualKgPerWeek: -0.7,
@@ -983,7 +958,6 @@ describe("返事に渡す文脈の組み立て", () => {
           build.records({
             sentText: build.sentText(1, sentAt),
             ...goalRecords,
-            // 10/01 と 10/06 は 14 日の外
             weightRecords: [
               build.weightRecordOn(2, "2026-10-01", 72),
               build.weightRecordOn(3, "2026-10-06", 72),

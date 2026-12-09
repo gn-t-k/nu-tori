@@ -8,7 +8,6 @@ import { newestDishEstimationFirst } from "./newest-dish-estimation-first";
 const { dishEstimationApplications } = dishTables;
 const { estimations, estimationCompletions, estimationAbandonments } = estimationTables;
 
-// 料理のいちばん新しい当てた推定の ID。今の材料は、この推定の材料
 export const findNewestDishEstimationId = (
   db: DrizzleSqliteDODatabase,
   dishId: RecordId,

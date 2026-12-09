@@ -57,7 +57,6 @@ export const createIngredientStore = (db: DrizzleSqliteDODatabase): IngredientSt
       ...found.ingredient,
       ...findCurrentQuantity(db, found.ingredient),
       nutrientSource: toNutrientSource(found),
-      // 名前は書くときに確かめているが、項目を減らしたあとの古い行は読み飛ばす
       nutrients: Object.fromEntries(
         nutrients.flatMap(({ nutrient, amount }) =>
           isNutrientName(nutrient) ? [[nutrient, amount]] : [],
@@ -144,7 +143,6 @@ export const createIngredientStore = (db: DrizzleSqliteDODatabase): IngredientSt
   },
 });
 
-// 推定し直しで置き換わった前の推定の材料（行は残る）
 const isReplaced = (db: DrizzleSqliteDODatabase, id: RecordId): boolean => {
   const ingredient = db
     .select({ dishId: ingredients.dishId, estimationId: ingredients.estimationId })
@@ -154,14 +152,11 @@ const isReplaced = (db: DrizzleSqliteDODatabase, id: RecordId): boolean => {
   return ingredient !== undefined && !isCurrent(db, ingredient);
 };
 
-// 今の材料は、料理のいちばん新しい当てた推定の材料。前の推定の材料は、行が残っても削除の印として届ける
 const isCurrent = (
   db: DrizzleSqliteDODatabase,
   { dishId, estimationId }: { dishId: RecordId; estimationId: string },
 ): boolean => findNewestDishEstimationId(db, dishId) === estimationId;
 
-// 今の量は、材料を直した量（材料を書き換えた控えの修正）と、料理の量に比例させた量（料理を書き換えた控えの明細）を合わせて、受け取った順（控えを当てたときの変更の通し番号）でいちばんあとのもの。どちらも無ければ推定した量。
-// 出どころは、材料を直した量があれば直した（比例は推定したまま）
 const findCurrentQuantity = (
   db: DrizzleSqliteDODatabase,
   ingredient: { id: RecordId; quantity: number },
@@ -201,7 +196,6 @@ const findCurrentQuantity = (
   };
 };
 
-// 出どころは、サブセットの表の行があるかで出す
 const toNutrientSource = ({
   foodNumber,
   labelBasisGrams,
