@@ -16,7 +16,6 @@ struct GoalSyncingTests {
             (cache, losing, maintaining) = try Self.appliedCache()
         }
 
-        /// 減量の目標と維持の目標を当てたキャッシュ
         static func appliedCache() throws -> (
             cache: MemoryKeyedRecordCache<Goal, UUID>, losing: Goal, maintaining: Goal
         ) {

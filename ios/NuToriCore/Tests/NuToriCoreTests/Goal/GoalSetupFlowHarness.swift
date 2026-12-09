@@ -4,7 +4,6 @@ import NuToriCore
 import NuToriTestSupport
 import Synchronization
 
-/// 目標の設定の流れと、その差し替え一式。今は日本時間の 2026-01-01 09:00（期限の初期値は 2026-04-01）
 @MainActor
 struct GoalSetupFlowHarness {
     let flow: GoalSetupFlow
@@ -45,7 +44,6 @@ struct GoalSetupFlowHarness {
             observe: { observations.append($0) })
     }
 
-    /// 送った本文を JSON の辞書で読む
     func sentBodies(_ endpoint: String) throws -> [[String: Any]] {
         try server.bodies(endpoint).map {
             try JSONSerialization.jsonObject(with: Data($0.utf8)) as? [String: Any] ?? [:]
@@ -65,7 +63,6 @@ struct GoalSetupFlowHarness {
     }
 }
 
-/// 目標の設定の要求の答えの JSON
 enum GoalSetupJSON {
     static func preview(canBackCalculate: Bool?, canOfferLoseProposals: Bool?) -> String {
         var fields: [String] = []
@@ -76,7 +73,6 @@ enum GoalSetupJSON {
         return "{\(fields.joined(separator: ","))}"
     }
 
-    /// 減量の目標案。`offered` に無い速さは出せない枠。kcal は案の1日の目安
     static func loseProposals(
         startedOn: String = "2026-01-01",
         deadlineOn: String = "2026-04-01",

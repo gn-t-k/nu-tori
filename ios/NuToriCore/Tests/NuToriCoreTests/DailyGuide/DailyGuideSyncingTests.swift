@@ -5,7 +5,6 @@ import Testing
 
 @Suite("1日の目安の同期の形")
 struct DailyGuideSyncingTests {
-    /// 10月1日から当てる 1,850 kcal の1日の目安が届くときの形
     static func synced(
         id: UUID, goalId: UUID, expenditureEstimateId: UUID, effectiveOn: String = "2026-10-01",
         energyKilocalories: Int = 1850, limitHits: [SyncedDailyGuide.LimitHit] = []

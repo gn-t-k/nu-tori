@@ -2,7 +2,6 @@ import Foundation
 import NuToriCore
 
 extension Ingredient {
-    /// 既定は成分表の材料で、量は 100 g（1 単位 = 可食部 1 g の「g」）
     static func fixture(
         id: UUID = UUID(),
         dishId: UUID = UUID(),
@@ -31,7 +30,6 @@ extension Ingredient {
 }
 
 extension Dish {
-    /// 既定は、推定したままの 1 杯の料理
     static func fixture(
         id: UUID = UUID(),
         mealId: UUID = UUID(),

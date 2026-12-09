@@ -163,7 +163,6 @@ extension HealthSyncEngineTests {
             init() async throws {
                 store = try .ok()
                 try store.cache.putMeal(status: .noDishes)
-                // 端末で足した料理は、版 1・量なし・材料なしでキャッシュに入る
                 store.cache.upsert(
                     Dish.fixture(
                         id: DishNutrition.dishId, mealId: DishNutrition.mealId, quantity: nil))
@@ -215,7 +214,6 @@ extension HealthSyncEngineTests {
                 healthStore = .ok()
                 engine = .fixture(healthStore: healthStore, store: store)
                 try await engine.exportNutrition()
-                // 待つあいだに時刻を直して版が上がっても、前の材料は残る
                 store.cache.putDish(version: 2, energyKcal: 200)
                 store.cache.write(.estimating, forDishId: DishNutrition.dishId)
             }

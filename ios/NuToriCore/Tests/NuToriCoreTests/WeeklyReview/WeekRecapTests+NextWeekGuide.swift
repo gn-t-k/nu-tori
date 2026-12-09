@@ -5,7 +5,6 @@ import Testing
 extension WeekRecapTests {
     @Suite("次の週の1日の目安")
     struct NextWeekGuide {
-        /// 10月12日〜18日の週と、10月19日から当てる見直し。前の1日の目安は既定で 1,880 kcal（推定消費カロリー 2,190 kcal）
         static func recap(
             goal: Goal? = nil, previousGuideKilocalories: Int = 1880,
             outcome: (_ estimateId: UUID, _ guideId: UUID) -> WeeklyReview.Outcome,
@@ -56,7 +55,6 @@ extension WeekRecapTests {
             }
         }
 
-        /// `Goal.losing()` を、10月19日の月曜に閉じたもの
         static func losingClosed(nextGoalId: UUID, endReason: Goal.EndReason) throws -> Goal {
             try Goal.losing(
                 closure: Goal.Closure(
@@ -64,7 +62,6 @@ extension WeekRecapTests {
                     endReason: endReason))
         }
 
-        /// 10月1日に始めた、12月24日までに 60.0 kg から 64.0 kg へ増やす目標
         static func gaining() throws -> Goal {
             Goal(
                 id: UUID(), startedDay: WeekRecapTests.day(10, 1),
@@ -76,7 +73,6 @@ extension WeekRecapTests {
                 achievement: nil, deadlineConfirmation: nil, closure: nil)
         }
 
-        /// 10月19日の月曜に始めた、70.5 kg を保つ目標
         static func maintainingFromMonday(id: UUID) throws -> Goal {
             try Goal.maintaining(
                 id: id, startedOn: WeekRecapTests.day(10, 19), kilograms: 70.5,
@@ -115,7 +111,6 @@ extension WeekRecapTests {
                 let guide: WeekRecap.NextWeekGuide
 
                 init() throws {
-                    // 推定消費カロリー 2,190 → 2,140、1日の目安と推定消費カロリーの差 310 → 390 kcal
                     guide = try #require(
                         try NextWeekGuide.recap(
                             outcome: NextWeekGuide.reviewed(.balanceChange),
@@ -158,7 +153,6 @@ extension WeekRecapTests {
                 let guide: WeekRecap.NextWeekGuide
 
                 init() throws {
-                    // 前の週は推定消費カロリー 2,190 kcal に 210 kcal 足した 2,400 kcal
                     guide = try #require(
                         try NextWeekGuide.recap(
                             goal: NextWeekGuide.gaining(), previousGuideKilocalories: 2400,
@@ -181,7 +175,6 @@ extension WeekRecapTests {
                 let guide: WeekRecap.NextWeekGuide
 
                 init() throws {
-                    // 前の週は推定消費カロリー 2,190 kcal に 210 kcal 足した 2,400 kcal
                     guide = try #require(
                         try NextWeekGuide.recap(
                             goal: NextWeekGuide.gaining(), previousGuideKilocalories: 2400,

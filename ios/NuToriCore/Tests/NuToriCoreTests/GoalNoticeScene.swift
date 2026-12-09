@@ -2,7 +2,6 @@ import Foundation
 import NuToriCore
 import Testing
 
-/// 目標の知らせのタイムラインのテストで使う目標とタイムライン
 enum GoalNoticeScene {
     static func losing(achievedAt: String, achievedDay: CalendarDay, closure: Goal.Closure? = nil)
         throws -> Goal
@@ -20,7 +19,6 @@ enum GoalNoticeScene {
             closure: closure)
     }
 
-    /// 使い始めた日は目標の開始の日（10月1日）
     static func timeline(goals: [Goal], weightRecords: [WeightRecord], today: CalendarDay)
         -> Timeline
     {

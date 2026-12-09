@@ -124,7 +124,6 @@ struct TimelineTests {
             let timeline: Timeline
 
             init() throws {
-                // 時計の時刻は東京が 8:00、ロサンゼルスが 7:00 だが、実際の時刻は東京のほうが早い
                 tokyoMorning = try .manual(72.4, at: "2026-09-24T08:00:00+09:00", in: "Asia/Tokyo")
                 losAngelesMorning = try .manual(
                     72.6, at: "2026-09-24T07:00:00-07:00", in: "America/Los_Angeles")
