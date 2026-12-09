@@ -33,7 +33,7 @@ export const classifySentTexts = async (
 ): Promise<{
   usageEvents: UsageEvent[];
   classifications: ClassificationReport[];
-  // 提供元の応答のエラーは表とログに書かず Sentry に包まずに送るだけ（応答の本文に記録の中身が入りうる。ADR-0017）。クレジットが尽きると急増で気づく（#419 の「観測」）
+  // 本文を観測に足さない（docs/agents/server-llm.md、ADR-0017）。クレジットが尽きると急増で気づく（#419 の「観測」）
   providerErrors: unknown[];
 }> => {
   const usageEvents: UsageEvent[] = [];
