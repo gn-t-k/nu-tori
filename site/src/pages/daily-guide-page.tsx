@@ -19,7 +19,6 @@ export const dailyGuidePage: SitePage = {
 
 const { kcal, kg, monthDay, dayOfMonth } = formatExampleValue;
 const toRoundedPercent = (ratio: number) => Math.round(ratio * 100);
-// FAO/WHO/UNU 2004 の表 5.3 の「座りがちか軽い活動」の係数の幅
 const sedentaryOrLightActivityFactorRange = { lowest: 1.4, highest: 1.69 };
 const {
   person,
@@ -98,7 +97,6 @@ const DailyGuideContent = () => (
       とします。ただ、この本当の値は、Aさん本人にも nu-tori にも分かりません。nu-tori
       に分かるのは、Aさんが食べた量と、体重の動きだけです。
     </p>
-    {/* 式の当たり方は出典の Frankenfield 2005、係数の幅は FAO/WHO/UNU 2004 の表 5.3 */}
     <p>
       身長や体重から出す式は、粗い見積もりです。安静にしているときに使うカロリーの式は、比べられた式の中でいちばん当たる
       Mifflin-St Jeor
