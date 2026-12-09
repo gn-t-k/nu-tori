@@ -955,6 +955,9 @@ lint_server() {
 
     step "shared/ の JSON を、端末とサーバーの両方が読んでいるか"
     check_shared_json_readers
+
+    step "秘密の値が、本番で起きたときの手順の鍵の表に載っているか"
+    node "$root/scripts/incident-secrets" "$root"
 }
 
 lint_worker_package() {
@@ -1094,6 +1097,8 @@ check_scripts() {
     (cd "$root" && "$actionlint" -shellcheck "$shellcheck")
     step "ワークフローの run が pipefail の効く shell で動くか"
     node "$root/scripts/workflow-pipefail" "$root"
+    step "秘密の値が、本番で起きたときの手順の鍵の表に載っているか"
+    node "$root/scripts/incident-secrets" "$root"
 
     step "node のスクリプトのテスト"
     (cd "$root" && node --test scripts/*.test.js)
