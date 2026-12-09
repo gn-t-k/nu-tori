@@ -455,6 +455,7 @@ struct MealCardDishWaitingTests {
 
     }
 
+    /// 料理が1つも無いあいだは、#188 のまま状態ごとの1行を置く
     @Suite("料理が1つも無い食事")
     struct WithoutDishes {
         static func cardWithoutDishes(_ status: MealEstimationStatus) throws -> MealCard {

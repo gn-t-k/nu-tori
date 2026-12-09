@@ -15,6 +15,7 @@ struct HandledFailureReportNameTests {
         #expect(Set(names).count == names.count)
     }
 
+    /// Sentry の課題の題と過去の報告との突き合わせに使ってきた名前。変えると別の課題に割れる
     private static func reportedName(of failure: HandledFailure) -> String {
         switch failure {
         case .sync: "sync"
