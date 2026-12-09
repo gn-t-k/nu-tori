@@ -41,7 +41,7 @@ export type AppStoreScreenshot = {
   screen: RawScreenName;
 };
 
-// 名前は撮る UI テストとの約束（仕様 #853 の「撮る画面」）
+// 名前は撮る UI テストとの約束（仕様 #853 の「撮る画面」）。goal-proposals から下は、考え方のページに載せる画面（#1118）
 type RawScreenName =
   | "step-weigh"
   | "step-photo"
