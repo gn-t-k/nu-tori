@@ -101,7 +101,7 @@ $V/device.sh scenario "$server" deadline goal-deadline-passed   # sign-in の代
 $S/launch-local-server.sh "$run" "$server" deadline
 ```
 
-場面のアカウントは3つで、作り方は `server/e2e/create-scenario.ts` にある。どれも確かめの口でサインインし、体重と目標を過去の時刻で送る。目標のある場面は、目標を決めたあとの体重を、目標の計算の元に入らないよう決めてから送る。送る要求は送り切った印を付けないので、その体重は判定を起こさない。
+場面のアカウントは3つで、作り方は `server/e2e/create-scenario.ts` にある。`goal-deadline-passed` と `unreviewed-week` は、確かめの口でサインインし、体重と目標を過去の時刻で送る。`free-trial-expired` は、使い始めを過去にしてサインインするだけで、体重も目標も送らない。目標のある場面は、目標を決めたあとの体重を、目標の計算の元に入らないよう決めてから送る。送る要求は送り切った印を付けないので、その体重は判定を起こさない。
 
 - `goal-deadline-passed`: 期限の知らせと期限後の維持の知らせが届く。間の週の振り返りも並ぶ
   - サインインは今にする。使い始めを目標より前にすると無料体験が終わり、見直しがサブスクリプション切れで見送られる
