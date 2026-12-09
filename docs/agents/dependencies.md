@@ -88,10 +88,10 @@ flowchart TD
 - Node（`server/.node-version`・`site/.node-version`）と pnpm（`server/package.json`・`site/package.json` の `packageManager`）
 - pnpm は、Dependabot が対応する版（2026-09-28 時点で v12 まで）にとどめる。対応が広がったら上げる
 - `@cloudflare/vitest-plugin` が対応する Vitest の版にとどめる（2026-09-29 時点で 4.x）。Dependabot は `.github/dependabot.yml` の `ignore` で Vitest のメジャーの版上げを除いているので、対応が広がったら手で上げ、`ignore` を外す
+- 間接の依存の脆弱性で、直った版が親の依存の範囲（固定の版を含む）の外にあり、Dependabot が上げられないものは、そのパッケージの `pnpm-workspace.yaml` の `overrides` で版を固定し、行ごとに止めている親を書く（#1206）。Dependabot は `overrides` の版を上げないので、この月に一度の機会に、親がみな直った版を受け入れたかを確かめ、受け入れていたら行を外す
 
 ## npm の依存ごとの注意
 
-- 間接の依存の脆弱性で、直った版が major で親の依存がまだ受け入れないものは、`server/pnpm-workspace.yaml` の `overrides` で版を固定する（#1206）。Dependabot は `overrides` の版を上げないので、親の依存が直った版を受け入れたら行を外す
 - Better Auth は 1.x の中でも中核の表を変えたことがある。`server/src/auth/create-authentication-options/create-authentication-options.test.ts` が、アプリと同じ設定で Better Auth に移行を当てた D1 を見させ、足りない表・列・索引や食い違いがあれば落ちる。落ちたら、変更履歴で表の変更を確かめ、`server/d1-migrations/` に移行を足し、`server/src/auth/authentication-tables.ts` の宣言も合わせる（`server/AGENTS.md` の「DB」）。列の型の違いと、今ある列に付ける索引（列ごとの `index: true`）の抜けは、Better Auth が警告を出すだけなので、テストでは落ちない
 - `@praha/byethrow`・`@praha/byethrow-testing`・`@praha/byethrow-oxlint`・`@praha/byethrow-docs` は同じ版で上げる（`@praha/byethrow-oxlint` が peer 依存で `@praha/byethrow` の版を固定する）。`.agents/skills/byethrow/SKILL.md` は、`@praha/byethrow-docs` の `instruction`（`server/node_modules/@praha/byethrow-docs/dist/esm/cli/commands/init.js`）を手直ししたもので、手直しする前の写しを `.agents/skills/byethrow/upstream-instruction.md` に置く。上げて `instruction` が変わると、`scripts/check server` が差分を出して落ちる。落ちたら、変わった分を SKILL.md に写し、写しを新しくする（コマンドは check が出す）。`--fix` は写しを書き換えない。`init claude` は動かした場所の `.claude/skills/byethrow/SKILL.md` に書き出し、リポジトリ直下ではリンクをたどって手直しした SKILL.md を上書きするので、動かさない
 - `@peculiar/x509` は、読み込む前に `reflect-metadata` の polyfill が要る（中で使う tsyringe が求める）。`server/src/app-store/peculiar-x509.ts` が先に読み込み、ほかからの直の import は oxlint で止めている。上げて tsyringe を使わなくなったら、`reflect-metadata` と、その中継ぎのファイルを外す
