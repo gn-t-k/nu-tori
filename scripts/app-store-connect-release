@@ -36,11 +36,11 @@ const main = async () => {
     console.log(JSON.stringify(await prepareRelease(input, key), null, 2));
     return;
   }
-  if (command === "bump" && args.length === 1 && ["patch", "minor"].includes(args[0])) {
+  if (command === "bump" && args.length === 1 && Object.hasOwn(NEXT_VERSIONS, args[0])) {
     const path = join(repoRoot, PROJECT_PATH);
     const project = readFileSync(path, "utf8");
     const current = readMarketingVersion(project);
-    const next = nextVersion(current, args[0]);
+    const next = NEXT_VERSIONS[args[0]](current);
     writeFileSync(path, project.replaceAll(/MARKETING_VERSION = [^;]+;/g, `MARKETING_VERSION = ${next};`));
     console.log(`${current} → ${next}`);
     return;
@@ -161,11 +161,20 @@ const VERSION_STATES = {
 // 表に無い状態（Apple が足した新しい状態も）は、途中とみなして今週は何もしない側に倒す
 const stageOf = (state) => VERSION_STATES[state] ?? { stage: "inFlight", reviewed: true };
 
-// patch は x.y.z を x.y.(z+1)、minor は x.(y+1).0 にする。欠けた桁は 0 とみなす
-const nextVersion = (version, part) => {
+// 直しだけの版。x.y.z を x.y.(z+1) にする。欠けた桁は 0 とみなす
+const nextPatchVersion = (version) => {
   const [major, minor = "0", patch = "0"] = version.split(".");
-  return part === "minor" ? `${major}.${Number(minor) + 1}.0` : `${major}.${minor}.${Number(patch) + 1}`;
+  return `${major}.${minor}.${Number(patch) + 1}`;
 };
+
+// 機能を足した版。x.y.z を x.(y+1).0 にする
+const nextMinorVersion = (version) => {
+  const [major, minor = "0"] = version.split(".");
+  return `${major}.${Number(minor) + 1}.0`;
+};
+
+// bump の引数から上げ方を引く。受ける引数はこの表のキーだけ
+const NEXT_VERSIONS = { patch: nextPatchVersion, minor: nextMinorVersion };
 
 // prepare の手順。上から1つずつ、今の状態から書き込みを組み（無ければ済み）、送るたびに読み直す
 // needs の手順が手でやることに回ったら、この手順も手でやることに回す（版の番号が違うとビルドを付けられない、ビルドと新機能の文が無いと審査に入れられない）
@@ -569,7 +578,7 @@ const git = (repoRoot, ...args) => execFileSync("git", args, { cwd: repoRoot, en
 const APP_ID = "6816842705";
 const LOCALE = "ja";
 
-module.exports = { isShippedFile, decideRelease, planReleaseSteps, assertReleaseWrite, nextVersion, parseWhatsNew };
+module.exports = { isShippedFile, decideRelease, planReleaseSteps, assertReleaseWrite, nextPatchVersion, nextMinorVersion, parseWhatsNew };
 
 // テストが require したときは、組む道だけを貸し、コマンドとしては動かない
 if (require.main === module) {

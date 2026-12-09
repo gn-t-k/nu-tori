@@ -8,7 +8,8 @@ const {
   decideRelease,
   planReleaseSteps,
   assertReleaseWrite,
-  nextVersion,
+  nextPatchVersion,
+  nextMinorVersion,
   parseWhatsNew,
 } = require("./app-store-connect-release");
 const { ExpectedFailure } = require("./expected-failure.js");
@@ -341,57 +342,61 @@ describe("送ってよい口", () => {
 
 describe("次の版の番号を決める", () => {
   describe("直しだけのとき", () => {
-    let result;
-    before(() => {
-      result = nextVersion("1.2.1", "patch");
+    describe("3つ目の桁があるとき", () => {
+      let result;
+      before(() => {
+        result = nextPatchVersion("1.2.1");
+      });
+
+      it("3つ目を上げること", () => {
+        assert.equal(result, "1.2.2");
+      });
     });
 
-    it("3つ目を上げること", () => {
-      assert.equal(result, "1.2.2");
-    });
-  });
+    describe("桁が2つのとき", () => {
+      let result;
+      before(() => {
+        result = nextPatchVersion("1.0");
+      });
 
-  describe("直しだけで、桁が2つのとき", () => {
-    let result;
-    before(() => {
-      result = nextVersion("1.0", "patch");
-    });
-
-    it("3つ目を足して上げること", () => {
-      assert.equal(result, "1.0.1");
-    });
-  });
-
-  describe("機能を足して、3つ目の桁があるとき", () => {
-    let result;
-    before(() => {
-      result = nextVersion("1.2.1", "minor");
-    });
-
-    it("2つ目を上げ、3つ目を 0 にすること", () => {
-      assert.equal(result, "1.3.0");
+      it("3つ目を足して上げること", () => {
+        assert.equal(result, "1.0.1");
+      });
     });
   });
 
-  describe("機能を足して、2つ目の桁が 9 のとき", () => {
-    let result;
-    before(() => {
-      result = nextVersion("1.9.3", "minor");
+  describe("機能を足したとき", () => {
+    describe("3つ目の桁があるとき", () => {
+      let result;
+      before(() => {
+        result = nextMinorVersion("1.2.1");
+      });
+
+      it("2つ目を上げ、3つ目を 0 にすること", () => {
+        assert.equal(result, "1.3.0");
+      });
     });
 
-    it("数として上げること", () => {
-      assert.equal(result, "1.10.0");
-    });
-  });
+    describe("2つ目の桁が 9 のとき", () => {
+      let result;
+      before(() => {
+        result = nextMinorVersion("1.9.3");
+      });
 
-  describe("機能を足して、桁が2つのとき", () => {
-    let result;
-    before(() => {
-      result = nextVersion("1.0", "minor");
+      it("数として上げること", () => {
+        assert.equal(result, "1.10.0");
+      });
     });
 
-    it("3つ目を足すこと", () => {
-      assert.equal(result, "1.1.0");
+    describe("桁が2つのとき", () => {
+      let result;
+      before(() => {
+        result = nextMinorVersion("1.0");
+      });
+
+      it("3つ目を足すこと", () => {
+        assert.equal(result, "1.1.0");
+      });
     });
   });
 });

@@ -31,7 +31,7 @@ scripts/app-store-connect-release plan > /tmp/release-plan.json
 - `version-not-bumped`: 先週の版の番号を上げる PR が main に入っていない。下の「5」の項目2で出した PR を探し、merge の条件がそろっていれば merge して、次の水曜を待つ。そろわない理由を1行で知らせる
 - `no-build`: main の最後のアプリの変更に、TestFlight に届いたビルドがまだ無い。Xcode Cloud の check run（`docs/agents/read-app-store-connect.md`）を見て、落ちていればその理由を、動いていれば「ビルド待ち」と知らせて終わる。開発者に頼まれた回なら、ビルドが届くのを待ってから 1 からやり直す
 - `no-changes`: 前に出した版のあとに、アプリに入る変更が無い。「今週は出すものが無い」と1行で知らせて終わる
-- `prepare`: 2 へ進む
+- `prepare`: `iOS <mainVersion>` のマイルストーンに使う人に見える機能を足した PR があり、`mainVersion` の2つ目が `lastSubmitted.versionString` と同じなら、番号の上げ忘れ（`docs/agents/ios-release.md` の「審査に出す」の版の番号）。`bump minor` で上げる PR を下の「5」の項目2・3と同じ形で出して merge し、上げ直したのでビルド待ちと知らせて、`send_later` で2時間後にこのスキルを頭から回し直す。上げ忘れでなければ 2 へ進む
 
 ## 2. 出すビルドを確かめる
 
@@ -44,8 +44,6 @@ scripts/app-store-connect-release plan > /tmp/release-plan.json
 - 使う人に見える変化だけを、使う人の言葉で、短い箇条書きにする。用語は `GLOSSARY.md` に従い、画面の文言と合わせる
 - 中の作り替え・テスト・依存の更新は書かない。見える変化が無い週は「細かな改善と不具合の修正を行いました。」の1行にする
 - 隠したまま入っている途中の機能（`docs/agents/issue-tracker.md` の「何本もの PR にまたがる機能」）は書かない
-
-使う人に見える機能を足した PR があるのに、`mainVersion` の2つ目が `lastSubmitted.versionString` と同じなら、番号の上げ忘れ（`docs/agents/ios-release.md` の「審査に出す」の版の番号）。版を整えずに、`bump minor` で上げる PR を下の「5」の項目2・3と同じ形で出して merge し、「機能を足した版なので番号を上げ直した。ビルドが届いたら続ける」と知らせる。`send_later` で2時間後にこのスキルを頭から回し直す
 - 記録の中身や開発者の健康データは書かない（`AGENTS.md` の「公開リポジトリ」）
 
 ## 4. 版を整える
