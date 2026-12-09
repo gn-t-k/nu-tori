@@ -81,7 +81,7 @@ describe("掲載情報の決まり", () => {
       beforeEach(() => {
         listing = {
           ...appStoreConnectListing,
-          keywords: `${appStoreConnectListing.keywords},${"x".repeat(5)}`,
+          keywords: "x".repeat(101),
         };
       });
 
