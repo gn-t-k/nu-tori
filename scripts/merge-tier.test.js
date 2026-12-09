@@ -189,6 +189,18 @@ describe("差分のパスから merge のフェーズを決めること", () => 
       const result = spawnSync(process.execPath, [MERGE_TIER, "--list"], { encoding: "utf8" });
       assert.match(result.stdout, /^- API の境目（フェーズ2だけ）: .*`server\/src\/\*\/http\/`/m);
     });
+
+    it("ゲートごとに、入れない理由を次の行に出すこと", () => {
+      const result = spawnSync(process.execPath, [MERGE_TIER, "--list"], { encoding: "utf8" });
+      const lines = result.stdout.trimEnd().split("\n");
+      assert.deepEqual(
+        lines
+          .filter((_, index) => index % 2 === 1)
+          .filter((line) => !/^ {2}- \S/.test(line) || line === "  - undefined"),
+        [],
+      );
+    });
+
   });
 
   describe("調べものだけのとき", () => {

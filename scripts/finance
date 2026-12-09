@@ -2,7 +2,7 @@
 "use strict";
 
 const { ExpectedFailure } = require("./expected-failure.js");
-const { readFinanceReport } = require("./app-store-connect");
+const { AppStoreConnectFailure, readFinanceReport } = require("./app-store-connect");
 
 const main = async () => {
   const [command, month] = process.argv.slice(2);
@@ -172,9 +172,9 @@ const CANCEL_EVENTS = [
 
 const isNotCreatedSubscriptionReport = (reportType, error) =>
   REPORTS[reportType].mayBeNotCreated &&
-  error instanceof ExpectedFailure &&
-  error.message.startsWith("400 ") &&
-  error.message.includes("Invalid vendor number specified");
+  error instanceof AppStoreConnectFailure &&
+  error.status === 400 &&
+  error.body.includes("Invalid vendor number specified");
 
 // 版は https://developer.apple.com/documentation/appstoreconnectapi/get-v1-salesreports の今の版（2026-11-04 に確かめた）。古い版は落とせなくなる
 const REPORTS = {

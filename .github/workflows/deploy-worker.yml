@@ -50,11 +50,6 @@ jobs:
           cache-dependency-path: server/pnpm-lock.yaml
       - run: pnpm install --frozen-lockfile
       - name: D1 の移行を当てる
-        run: |
-          if [ -d d1-migrations ]; then
-            pnpm exec wrangler d1 migrations apply DB --remote --env "$WRANGLER_ENV"
-          else
-            echo "d1-migrations が無いので飛ばす"
-          fi
+        run: pnpm exec wrangler d1 migrations apply DB --remote --env "$WRANGLER_ENV"
       - name: Worker を出す
         run: pnpm exec wrangler deploy --env "$WRANGLER_ENV"

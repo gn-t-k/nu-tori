@@ -2,7 +2,7 @@
 
 const assert = require("node:assert/strict");
 const { describe, it, before } = require("node:test");
-const { ExpectedFailure } = require("./expected-failure.js");
+const { AppStoreConnectFailure } = require("./app-store-connect");
 const { computeAppStoreMonthlyNumbers } = require("./finance");
 
 const SUBSCRIPTION_COLUMNS = [
@@ -108,7 +108,7 @@ const salesRow = (overrides) => ({
 });
 
 const INVALID_VENDOR_NUMBER =
-  '400 {"errors":[{"status":"400","code":"PARAMETER_ERROR.INVALID","detail":"Invalid vendor number specified"}]}';
+  '{"errors":[{"status":"400","code":"PARAMETER_ERROR.INVALID","detail":"Invalid vendor number specified"}]}';
 
 const readReportFrom = (reports) => async (reportType, date) => reports[reportType]?.[date] ?? null;
 
@@ -295,7 +295,7 @@ describe("App Store Connect の販売レポートから月のサブスクリプ�
       });
       const readReport = async (reportType, date) => {
         if (reportType === "SALES") return sales(reportType, date);
-        throw new ExpectedFailure(INVALID_VENDOR_NUMBER);
+        throw new AppStoreConnectFailure(400, INVALID_VENDOR_NUMBER);
       };
       numbers = await computeAppStoreMonthlyNumbers({ month: "2026-02", readReport });
     });
@@ -336,7 +336,7 @@ describe("App Store Connect の販売レポートから月のサブスクリプ�
         },
       });
       const readReport = async (reportType, date) => {
-        if (reportType !== "SALES" && date < "2026-02-20") throw new ExpectedFailure(INVALID_VENDOR_NUMBER);
+        if (reportType !== "SALES" && date < "2026-02-20") throw new AppStoreConnectFailure(400, INVALID_VENDOR_NUMBER);
         return reports(reportType, date);
       };
       numbers = await computeAppStoreMonthlyNumbers({ month: "2026-02", readReport });
@@ -355,7 +355,7 @@ describe("App Store Connect の販売レポートから月のサブスクリプ�
     let readReport;
     before(() => {
       readReport = async () => {
-        throw new ExpectedFailure(INVALID_VENDOR_NUMBER);
+        throw new AppStoreConnectFailure(400, INVALID_VENDOR_NUMBER);
       };
     });
 
@@ -369,7 +369,7 @@ describe("App Store Connect の販売レポートから月のサブスクリプ�
     before(() => {
       readReport = async (reportType) => {
         if (reportType === "SALES") return null;
-        throw new ExpectedFailure('400 {"errors":[{"detail":"Invalid date"}]}');
+        throw new AppStoreConnectFailure(400, '{"errors":[{"detail":"Invalid date"}]}');
       };
     });
 
@@ -383,7 +383,7 @@ describe("App Store Connect の販売レポートから月のサブスクリプ�
     before(() => {
       readReport = async (reportType) => {
         if (reportType === "SALES") return null;
-        throw new ExpectedFailure("401 Invalid vendor number specified");
+        throw new AppStoreConnectFailure(401, "Invalid vendor number specified");
       };
     });
 
@@ -392,7 +392,7 @@ describe("App Store Connect の販売レポートから月のサブスクリプ�
     });
   });
 
-  describe("サブスクリプションのレポートが ExpectedFailure でない誤りで同じ文を返すとき", () => {
+  describe("サブスクリプションのレポートが App Store Connect の応答でない誤りで同じ文を返すとき", () => {
     let readReport;
     before(() => {
       readReport = async (reportType) => {

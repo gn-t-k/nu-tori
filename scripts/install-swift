@@ -15,10 +15,9 @@ main() {
     local platform
     platform="$(swift_platform)"
     local base="https://download.swift.org/swift-$version-release/${platform//./}/swift-$version-RELEASE/swift-$version-RELEASE-$platform"
-    local work
+    # EXIT の trap が読むので local にしない
     work="$(mktemp -d)"
-    # shellcheck disable=SC2064
-    trap "rm -rf '$work'" EXIT
+    trap 'rm -rf "$work"' EXIT
 
     echo "Swift $version を入れる" >&2
     if ! curl -fsSL --retry 5 --retry-all-errors --max-time 900 -o "$work/swift.tar.gz" "$base.tar.gz"; then

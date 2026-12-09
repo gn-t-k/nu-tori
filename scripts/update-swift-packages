@@ -30,7 +30,7 @@ main() {
                 echo "$name: 新しい major の $newer_major_latest がある（上げない）" >&2
                 majors="$majors$name"$'\t'"$current"$'\t'"$newer_major_latest"$'\t'"$(release_url "$url" "$newer_major_latest_tag")"$'\n'
             fi
-        done < <(exact_dependencies "$manifest")
+        done < <("$root/scripts/swift-package-versions" exact "$manifest")
         if $updated; then
             swift package update --package-path "$(dirname "$manifest")"
         fi
@@ -63,10 +63,6 @@ print_usage() {
   新しい major があれば <書き出すフォルダ>/majors.tsv に「名前 今の版 新しい版 リリースのページ」をタブ区切りで書き出す
   .github/swift-package-ignore にある依存と版は飛ばす
 USAGE
-}
-
-exact_dependencies() {
-    sed -nE 's/.*\.package\(url: "([^"]+)", exact: "([^"]+)"\).*/\1\t\2/p' "$1"
 }
 
 dependency_name() {
@@ -122,7 +118,7 @@ replace_exact_version() {
 }
 
 replace_xcode_project_version() {
-    rewrite_file "$ios/NuTori.xcodeproj/project.pbxproj" set_xcode_package_version "$1" "$2"
+    rewrite_file "$ios/NuTori.xcodeproj/project.pbxproj" "$root/scripts/swift-package-versions" set-xcode "$1" "$2"
 }
 
 rewrite_file() {
@@ -144,17 +140,6 @@ replace_literal() {
         }
         print line rest
     }'
-}
-
-set_xcode_package_version() {
-    awk -v url="$1" -v new="$2" '
-        index($0, "repositoryURL = \"" url "\";") > 0 { found = 1 }
-        found && /version = / {
-            sub(/version = [^;]*;/, "version = " new ";")
-            found = 0
-        }
-        { print }
-    '
 }
 
 release_url() {
