@@ -21,12 +21,13 @@ const main = async () => {
     return;
   }
   if (command === "prepare") {
-    const { buildId, whatsNewFile } = readPrepareOptions(args);
+    const { buildId, whatsNewFile, addForReview } = readPrepareOptions(args);
     const whatsNew = parseWhatsNew(readFileSync(whatsNewFile, "utf8"));
     const mainVersion = readMainVersion(repoRoot);
     assertOnMain(repoRoot);
     const key = loadKey("NU_TORI_ASC_RELEASE");
-    const input = { mainVersion, build: await readReleasableBuild(buildId, mainVersion, key), whatsNew, whatsNewFile };
+    const build = await readReleasableBuild(buildId, mainVersion, key);
+    const input = { mainVersion, build, whatsNew, whatsNewFile, addForReview };
     console.log(JSON.stringify(await prepareRelease(input, key), null, 2));
     return;
   }
@@ -44,7 +45,7 @@ const main = async () => {
 
 const USAGE =
   "使い方: scripts/app-store-connect-release plan（今週出すかを JSON で出す。読むだけの鍵と origin/main で決める）\n" +
-  "       scripts/app-store-connect-release prepare --build <ビルドの ID> --whats-new <ファイル>（HEAD が origin/main の作業ツリーで、編集できる版にビルド・新機能の文・段階的リリースを入れ、Draft Submission に入れる。役割 App Manager の鍵）\n" +
+  "       scripts/app-store-connect-release prepare --build <ビルドの ID> --whats-new <ファイル> [--add-for-review]（HEAD が origin/main の作業ツリーで、編集できる版にビルド・新機能の文・段階的リリースを入れる。--add-for-review で Draft Submission にも入れる。役割 App Manager の鍵）\n" +
   "       scripts/app-store-connect-release bump patch|minor（作業ツリーの MARKETING_VERSION を、直しだけなら patch、機能を足したら minor で上げる）";
 
 const readReleasePlan = async (repoRoot, key) => {
@@ -280,7 +281,9 @@ const patchVersion = (version, attributes) => ({
 
 const planReleaseSteps = (state, input, refused) => {
   const kinds = new Map();
-  return PREPARE_STEPS.map((step) => {
+  // Draft Submission に入れた版（READY_FOR_REVIEW）はスクリーンショットを変えられない（docs/research/app-store-connect-listing-write.md の問い2）
+  // ので、入れるのは掲載情報を写したあとの2回目の prepare で、--add-for-review を付けたときだけにする
+  return PREPARE_STEPS.filter((step) => input.addForReview || step.key !== "review").map((step) => {
     const planned = planReleaseStep(step, state, input, refused, step.needs.map((need) => kinds.get(need)));
     kinds.set(step.key, planned.kind);
     return { key: step.key, ...planned };
@@ -296,6 +299,9 @@ const planReleaseStep = (step, state, input, refused, needKinds) => {
   return { kind: "send", write };
 };
 
+// 同じ書き込みの2回目を見分ける目印。版の番号と releaseType は同じ口に送り、提出は1つの手順で口を変えて2回送る（作ってから中身を足す）ので、手順と口の組にする
+const toSentKey = ({ key, write }) => `${key} ${write.method} ${write.path}`;
+
 const prepareRelease = async (input, key) => {
   const refused = new Set();
   const sent = new Set();
@@ -307,8 +313,9 @@ const prepareRelease = async (input, key) => {
       return summarizeRelease(state, input, steps.flatMap((step) => (step.kind === "manual" ? [step.manual] : [])));
     }
     const label = `${next.write.method} ${next.write.path}`;
-    if (sent.has(next.key)) throw new ExpectedFailure(`送ったのに読み返すと変わっていない: ${next.key}（${label}）`);
-    sent.add(next.key);
+    const sentKey = toSentKey(next);
+    if (sent.has(sentKey)) throw new ExpectedFailure(`送ったのに読み返すと変わっていない: ${next.key}（${label}）`);
+    sent.add(sentKey);
     if ((await sendReleaseWrite(next.write, key)) === "refused") {
       refused.add(next.key);
       console.error(`${label}: 403。手でやることに回す`);
@@ -337,12 +344,14 @@ const parseWhatsNew = (text) => {
 };
 
 const readPrepareOptions = (args) => {
+  const addForReview = args.at(-1) === "--add-for-review";
+  const pairs = addForReview ? args.slice(0, -1) : args;
   const options = new Map();
-  for (let index = 0; index < args.length; index += 2) options.set(args[index], args[index + 1]);
+  for (let index = 0; index < pairs.length; index += 2) options.set(pairs[index], pairs[index + 1]);
   const buildId = options.get("--build");
   const whatsNewFile = options.get("--whats-new");
-  if (args.length !== 4 || buildId === undefined || whatsNewFile === undefined) throw new ExpectedFailure(USAGE);
-  return { buildId, whatsNewFile };
+  if (pairs.length !== 4 || buildId === undefined || whatsNewFile === undefined) throw new ExpectedFailure(USAGE);
+  return { buildId, whatsNewFile, addForReview };
 };
 
 const RELEASE_WRITES = [
@@ -541,7 +550,7 @@ const git = (repoRoot, ...args) => execFileSync("git", args, { cwd: repoRoot, en
 const APP_ID = "6816842705";
 const LOCALE = "ja";
 
-module.exports = { isShippedFile, decideRelease, planReleaseSteps, assertReleaseWrite, nextPatchVersion, nextMinorVersion, parseWhatsNew };
+module.exports = { isShippedFile, decideRelease, planReleaseSteps, assertReleaseWrite, nextPatchVersion, nextMinorVersion, parseWhatsNew, toSentKey };
 
 if (require.main === module) {
   // process.exit は、パイプに書きかけの stderr を切ることがあるので、終了コードだけを決めて抜ける
