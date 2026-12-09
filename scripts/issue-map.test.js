@@ -1,4 +1,3 @@
-// scripts/issue-map の、GitHub の Issue と PR から見取り図のページが使う欄を抜く形を確かめる
 "use strict";
 
 const assert = require("node:assert/strict");

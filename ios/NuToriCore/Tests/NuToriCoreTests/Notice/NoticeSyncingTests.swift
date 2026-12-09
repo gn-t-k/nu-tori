@@ -16,7 +16,6 @@ struct NoticeSyncingTests {
             (cache, kept, removed) = try Self.appliedCache()
         }
 
-        /// 知らせを2件当てたキャッシュ
         static func appliedCache() throws -> (
             cache: MemoryKeyedRecordCache<Notice, UUID>, kept: Notice, removed: Notice
         ) {

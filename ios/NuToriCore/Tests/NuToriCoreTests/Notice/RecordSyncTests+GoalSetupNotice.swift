@@ -21,7 +21,6 @@ extension RecordSyncTests {
                 goals: [], stateBeforeUpdate: stateBeforeUpdate)
         }
 
-        /// 目標・1日の目安・推定消費カロリーを読めなかった、前の版の読める種類
         static var readableKindsBeforeUpdate: Set<RecordKindName> {
             RecordKindRegistry<RecordCacheMock>.ok().names
                 .subtracting([.goal, .dailyGuide, .expenditureEstimate])
@@ -97,7 +96,6 @@ extension RecordSyncTests {
             func stopsAfterOneSend() async throws {
                 _ = try await device.recordSync.sync()
                 await device.reflection.finishedSyncs.reaches(2)
-                // 繰り返していれば、ここで3回めの同期が始まる
                 for _ in 0..<100 { await Task.yield() }
 
                 #expect(device.server.pullTimes.count == 2)
@@ -146,7 +144,6 @@ extension RecordSyncTests {
             let goalId = UUID()
 
             init() throws {
-                // 前の版は、通し番号 1 の目標を知らない種類として読み飛ばしている
                 device = try GoalSetupNotice.device(
                     records: [.goal(try .maintaining(id: goalId))],
                     stateBeforeUpdate: (1, GoalSetupNotice.readableKindsBeforeUpdate))

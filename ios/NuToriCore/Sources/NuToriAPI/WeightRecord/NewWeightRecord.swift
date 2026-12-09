@@ -1,6 +1,5 @@
 public import Foundation
 
-/// 版は持たない。サーバーが 1 にする
 public struct NewWeightRecord: Sendable, Equatable {
     public let id: UUID
     public let weightKilograms: Double

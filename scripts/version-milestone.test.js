@@ -1,4 +1,3 @@
-// scripts/version-milestone の、PR に版を付けるかと、どのマイルストーンに付けるかの決め方を確かめる
 "use strict";
 
 const assert = require("node:assert/strict");

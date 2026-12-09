@@ -49,7 +49,6 @@ struct MealDraftTests {
             let drafts: [MealDraft]
 
             init() throws {
-                // 隣との差が 30 分ちょうど、25 分。最初と最後の差は 55 分
                 photos = try [
                     PickedPhoto.taken(at: "2026-09-23T10:55:00Z"),
                     PickedPhoto.taken(at: "2026-09-23T10:00:00Z"),
@@ -86,7 +85,6 @@ struct MealDraftTests {
             let drafts: [MealDraft]
 
             init() throws {
-                // 30 分と 1 秒あく
                 photos = try [
                     PickedPhoto.taken(at: "2026-09-23T10:00:00Z"),
                     PickedPhoto.taken(at: "2026-09-23T10:30:01Z"),
@@ -109,7 +107,6 @@ struct MealDraftTests {
         struct MixedOffsets {
             @Test("時計の時刻でなく絶対時刻で比べること")
             func comparesAbsoluteInstants() throws {
-                // 時計の読みは 10:00 と 10:10 だが、絶対時刻は 2 時間 10 分ちがう
                 let photos = [
                     PickedPhoto(
                         id: UUID(),
@@ -231,7 +228,6 @@ struct MealDraftTests {
 }
 
 extension PickedPhoto {
-    /// at は ISO 8601 の時刻（"2026-09-23T10:00:00Z"）。時差は 0
     fileprivate static func taken(at instant: String) throws -> PickedPhoto {
         PickedPhoto(
             id: UUID(),

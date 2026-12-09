@@ -1,7 +1,4 @@
-/// 食事や写真、料理を足す・名前を直す書き込みを送ったあと、推定中の食事か料理があるあいだ、送ってから1分まで数秒おきに取りに行く。
-/// そのあとは、ふだんの時機（開いたとき、電波が戻ったとき、バックグラウンド更新）にだけ取りに行く。翌日に推定の食事と料理は待たない
 public struct EstimationFollowUp: Sendable {
-    /// `sentAt` は送り終えた時点。`wait` は、次に取りに行くまで待つ
     public init(
         sentAt: ContinuousClock.Instant,
         cache: any RecordCacheReading,
@@ -14,7 +11,6 @@ public struct EstimationFollowUp: Sendable {
         self.wait = wait
     }
 
-    /// `sync` は、送り待ちを送って取りに行く1回。同期できなかった（nil）か、止まったら、続けない
     public func run(sync: () async throws -> SyncResult?) async throws {
         let interval = Duration.seconds(3)
         let deadline = sentAt.advanced(by: .seconds(60))

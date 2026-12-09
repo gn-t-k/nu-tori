@@ -1,15 +1,12 @@
 import type { LearnArticle } from "../learn-article";
 import { LearnFigure } from "../learn-figure";
 
-// ジョギングの METs（2024 Adult Compendium のコード 12020）。出典の claim がトップレベルで読むので、calorieBalance より上に置く
 const joggingMets = 7.5;
 
-// 図は ChatGPT で描いた挿絵（文字なし）。site/public/learn/calorie-balance に幅 1200 の WebP で置いた。高さはふつう 800 で、横長の3コマの図だけ 400
 const Figure = ({ name, alt, height = 800 }: { name: string; alt: string; height?: number }) => (
   <LearnFigure src={`/learn/calorie-balance/${name}.webp`} alt={alt} width={1200} height={height} />
 );
 
-// 「nu-tori では」の決まりの文は、書いたときのサーバーのドメイン層のコードに合わせた（server/src/domain/kilocalories-per-kilogram.ts、server/src/weekly-review/domain/compute-reviewed-expenditure/compute-reviewed-expenditure.ts、server/src/weekly-review/domain/judge-review-week/judge-review-week.ts）。サーバーで値や決まりを変えたら、同じ PR でここを直す
 export const calorieBalance: LearnArticle = {
   slug: "calorie-balance",
   question: "摂取カロリーと消費カロリーで、体重はどう決まる？",
@@ -169,21 +166,17 @@ export const calorieBalance: LearnArticle = {
   decidedByNuTori: [],
 };
 
-// 量の感覚の例の値。食品は日本食品標準成分表（八訂）増補2023年の可食部 100 g あたり
-const croissantKcalPer100g = 406; // 01209 クロワッサン レギュラータイプ
-const breadKcalPer100g = 248; // 01026 角形食パン 食パン
-const onigiriKcalPer100g = 170; // 01111 おにぎり
+const croissantKcalPer100g = 406;
+const breadKcalPer100g = 248;
+const onigiriKcalPer100g = 170;
 const joggingHours = 0.5;
 const bodyWeightKg = 60;
 const kilocaloriesPerKilogram = 7700;
 
-// 下の値がトップレベルで読むので先に置く
 const roundToNearestFive = (value: number) => Math.round(value / 5) * 5;
 
-// 1 MET を、体重 1 kg・1時間あたり 1 kcal とみなす。安静にしていても消費する 1 MET の分を除いた、ジョギングで増える分
 const joggingKcal = roundToNearestFive((joggingMets - 1) * bodyWeightKg * joggingHours);
 const dailyDeficitKcal = 500;
-// 本文の「2個半ほど」は、ジョギングの例の約 115 g を「だいたい1個分」とした数え方に合わせた
 const onigiriGramsForDailyDeficit = roundToNearestFive(
   (dailyDeficitKcal / onigiriKcalPer100g) * 100,
 );

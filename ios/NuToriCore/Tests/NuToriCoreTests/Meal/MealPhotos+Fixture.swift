@@ -4,7 +4,6 @@ import NuToriCore
 import NuToriTestSupport
 
 extension MealPhotos {
-    /// テストごとに空の一時フォルダを置き場にする。縮小版は、元の写真の前に印を付けたバイトにする
     static func fixture(
         folders: Folders = .temporary(),
         uploader: MealPhotoUploaderMock = .ok(),

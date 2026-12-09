@@ -1,15 +1,8 @@
-/// タイムラインに置く、週の振り返りのカード。見直した時刻の位置に置き、押すとその週の週の振り返りを開く。
-/// 同じ時刻にまとめて見直した週は、いちばん新しい週のカード1枚にする
 public struct WeeklyReviewCard: Hashable, Sendable {
-    /// まとめて見直した週のうち、いちばん新しい週の見直し
     public let review: WeeklyReview
-    /// 見出しの週の日付。新しい1日の目安を当てた月曜の前の月〜日で、1週目は目標の開始の日から
     public let days: ClosedRange<CalendarDay>
-    /// 月〜日の小さな1日の丸。その週に当たっていた1日の目安と比べる
     public let rings: [RingStrip.Slot]
-    /// 週の日曜で判定したペース。判定に要る体重の傾向がまだ届いていなければ nil で、1行を出さない
     public let pace: PaceLine?
-    /// 同じ時刻にまとめて見直した、ほかの週の数
     public let otherReviewedWeekCount: Int
 
     public init(
@@ -23,17 +16,14 @@ public struct WeeklyReviewCard: Hashable, Sendable {
         self.otherReviewedWeekCount = otherReviewedWeekCount
     }
 
-    /// 見出しの週の日付。「9月14日〜20日」。月をまたぐ週は「9月28日〜10月4日」
     public var daysText: String {
         GoalText.dayRange(days.lowerBound, days.upperBound)
     }
 
-    /// ペースの1行
     public var paceText: String? {
         pace?.text
     }
 
-    /// 見送った週だけに出す
     public var deferralText: String? {
         switch review.outcome {
         case .deferred: "1日の目安はそのままです。"
@@ -41,26 +31,21 @@ public struct WeeklyReviewCard: Hashable, Sendable {
         }
     }
 
-    /// まとめて見直したときだけに出す
     public var batchText: String? {
         otherReviewedWeekCount > 0
             ? "ほかに \(otherReviewedWeekCount) 週を見直しました。" : nil
     }
 
-    /// カードのペースの1行。`Pace` が返さない週（期限の日か達成した日を迎えた）は、どちらを迎えたかを出す
     public enum PaceLine: Hashable, Sendable {
         case onTrack(actualTenthsOfKilogramPerWeek: Int)
         case behind(shortfallTenthsOfKilogram: Int)
         case inconclusive(weightRecordDayCount: Int)
         case pending
         case maintenance(isWithinBand: Bool)
-        /// その週に達成した
         case achieved(achievedDay: CalendarDay, targetKilograms: Double)
-        /// 達成した週より後の週。次の目標をまだ選んでいなければ、選べることも出す
         case reachedEarlier(canChooseNextGoal: Bool)
         case deadlinePassed(deadlineDay: CalendarDay)
 
-        /// 週の日曜で判定する。判定に要る体重の傾向がまだ届いていなければ nil
         init?(
             goal: Goal, sunday: CalendarDay, weightTrend: WeightTrend?,
             weightRecordDays: [CalendarDay]

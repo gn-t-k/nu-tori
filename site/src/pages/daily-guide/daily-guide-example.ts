@@ -1,12 +1,10 @@
 import example from "./daily-guide-example.json";
 
-// json は server/scripts/print-daily-guide-example.ts が書き出すので、手で書き換えない（server/AGENTS.md の「出し方のページと LP の例」）
 export const dailyGuideExample = (() => {
   const [firstReview, secondReview, thirdReview, fourthReview] = example.reviews;
   const firstDay = example.days[0];
   const lastDay = example.days.at(-1);
   const plateauStart = example.plateau[0];
-  // 4週ごとに並べているので、13 番めが1年後
   const plateauAfterOneYear = example.plateau[13];
   const plateauAfterTwoYears = example.plateau.at(-1);
   if (
@@ -23,8 +21,6 @@ export const dailyGuideExample = (() => {
     throw new Error("出し方のページの例に、本文が使う日か週が無い");
   }
 
-  // 本文は、この例の筋（1週目に体重の傾向が予想に反して増え、推定が高すぎる向きのずれになる、直す割合が週ごとに小さくなる、など）を文で書いている。
-  // サーバーの決まりが変わって筋が変わったら、書き出しで気づけるように止め、本文を書き直す
   const assumptions = [
     ["見直しが4週ある", example.reviews.length === 4],
     [
@@ -64,7 +60,6 @@ export const dailyGuideExample = (() => {
 
   return {
     ...example,
-    // 本文と図の例に使う週。1週目は、ずれがいちばん大きく、直す割合もいちばん大きい週
     exampleReview: firstReview,
     lastReview: fourthReview,
     firstDay,

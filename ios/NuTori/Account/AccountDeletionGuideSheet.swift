@@ -2,8 +2,6 @@ import NuToriCore
 import StoreKit
 import SwiftUI
 
-/// 退会の案内。アカウントを削除しても Apple の請求が続くことを知らせ、1. 解約、2. 削除の順に道を示す。解約しなくても削除できる。
-/// 段は番号の印の横にボタンをじかに置き、ボタンと同じことを言う文は書かない（#754）
 struct AccountDeletionGuideSheet: View {
     let actions: Actions
 
@@ -45,7 +43,6 @@ struct AccountDeletionGuideSheet: View {
                     }
                 }
                 Section {
-                    // 記録がすぐに消えて戻せないことは、押したあとの確かめのダイアログで書く
                     step(systemImage: "2.circle") {
                         Button("アカウントを削除", role: .destructive, action: actions.proceedToDeletion)
                             .buttonStyle(.borderless)
@@ -60,7 +57,6 @@ struct AccountDeletionGuideSheet: View {
                     Button("キャンセル", action: actions.cancel)
                 }
             }
-            // 仕様の showManageSubscriptions を、SwiftUI の同じ画面を出す修飾子で開く。閉じたことを isPresented で受け取れるため
             .manageSubscriptionsSheet(isPresented: $showsManageSubscriptions)
             .onChange(of: showsManageSubscriptions) { _, shows in
                 guard !shows else { return }
@@ -69,7 +65,6 @@ struct AccountDeletionGuideSheet: View {
         }
     }
 
-    /// guide は開いたときの案内。解約の画面から戻ると、シートの中で読み直す
     init(guide: AccountDeletionGuide, actions: Actions) {
         self.actions = actions
         _guide = State(initialValue: guide)
@@ -78,7 +73,6 @@ struct AccountDeletionGuideSheet: View {
     struct Actions {
         let reread: (AccountDeletionGuide) async -> AccountDeletionGuide
         let openedManageSubscriptions: () async -> Void
-        /// 「アカウントを削除」。シートを閉じて、今の確かめのダイアログへ進む
         let proceedToDeletion: () -> Void
         let cancel: () -> Void
     }
@@ -86,7 +80,6 @@ struct AccountDeletionGuideSheet: View {
     @State private var guide: AccountDeletionGuide
     @State private var showsManageSubscriptions = false
 
-    /// 番号の印の横に、段のボタン（解約したあとは「解約済み」）をじかに置く
     private func step(systemImage: String, @ViewBuilder content: () -> some View) -> some View {
         Label {
             content()

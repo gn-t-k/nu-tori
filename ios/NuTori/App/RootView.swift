@@ -7,7 +7,6 @@ struct RootView: View {
 
     var body: some View {
         // 締め出されたら、上に重ねずに画面ごと替える。重ねると、開いていたシートや確かめのダイアログが上に残って押せてしまう。
-        // 開いたときと前に出たときの同期は、締め出しの画面のあいだも続けて、その結果で確かめ直す
         ZStack {
             if appLockout.isLockedOut {
                 AppLockoutScreenContainer()
@@ -36,12 +35,10 @@ struct RootView: View {
     private var isShowingTermsAgreementSheet: Binding<Bool> {
         Binding(
             get: { model.termsAgreementSheet != nil },
-            // 下へ送って閉じることはできないので、閉じたことを受け取らない
             set: { _ in }
         )
     }
 
-    /// UI テストは、標準の選ぶ画面を開かずに、決まった写真を選んだことにする
     private var photoSelection: MealPhotoSelection {
         #if DEBUG
             if let picked = UITestLaunch.current?.pickedPhotos {
@@ -60,7 +57,6 @@ struct RootView: View {
         return .picker
     }
 
-    /// UI テストは、本物の StoreKit で買う `SubscriptionStoreView` を出さず、StoreKit の口の偽物で月額を買う。端末の境目を本物にした UI テストは、本物を出す
     private var paywallStorefront: PaywallStorefront {
         #if DEBUG
             if let launch = UITestLaunch.current, launch.deviceBoundaries == .substituted {
@@ -135,7 +131,6 @@ struct RootView: View {
                 ),
                 holdsMealOriginals: { await model.holdsMealOriginals($0) }
             )
-            // 閉じられないシート。同意を受け付けられたら、モデルが消して閉じる
             .sheet(isPresented: isShowingTermsAgreementSheet) {
                 TermsAgreementSheetView(progress: .ready) { await model.agreeToTerms() }
                     .task { await model.termsAgreementSheetPresented() }

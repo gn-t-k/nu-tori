@@ -2,7 +2,6 @@ import Foundation
 import OpenAPIRuntime
 
 extension NuToriAPIClient {
-    /// 1回の要求で送れるのは 500 件まで
     public func pushSyncWrites(
         _ writes: [SyncWrite],
         isFinalBatch: Bool,
@@ -53,9 +52,7 @@ extension NuToriAPIClient {
     }
 
     public enum PushSyncWritesResult: Sendable, Equatable {
-        /// 送った書き込みと同じ順
         case pushed([SyncWriteResult])
-        /// サーバーは何も当てていない
         case badRequest
         case sessionExpired
         case rateLimited
@@ -137,7 +134,6 @@ extension SyncWriteResult {
 }
 
 extension SyncWriteResult.Current {
-    /// 知らない状態と、読めない中身は nil にする。サーバーが状態を足しても、古い版のアプリの同期が止まらないように
     fileprivate init?(_ current: Components.Schemas.SyncWriteCurrent) {
         switch current.status {
         case "value":
@@ -195,7 +191,6 @@ extension SyncChange {
             wireKind: change.kind, recordId: change.recordId, record: change.record)
     }
 
-    /// 受け付けなかった書き込みに添えられた今の値も、取りに行く変更と同じ道で読む
     fileprivate init(_ change: Components.Schemas.SyncWriteCurrent.ChangePayload) {
         self = RecordKindWireCodings.change(
             wireKind: change.kind, recordId: change.recordId, record: change.record)

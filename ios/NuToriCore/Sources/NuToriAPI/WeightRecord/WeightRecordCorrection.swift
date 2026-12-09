@@ -5,7 +5,6 @@ public struct WeightRecordCorrection: Sendable, Equatable {
     public let weightKilograms: Double
     public let measuredAt: Date
     public let timeZone: TimeZone
-    /// 2 以上
     public let version: Int
 
     public init(

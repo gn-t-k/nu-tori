@@ -2,29 +2,24 @@ import Foundation
 import NuToriCore
 import SwiftData
 
-/// 知らせ。答えも同じ行に持つ（答えていなければ空）
 @Model
 nonisolated final class CachedNotice {
     @Attribute(.unique) var noticeId: UUID
-    /// `Notice.Kind` の `storedName`
     var kind: String
     var issuedAt: Date
     var timeZoneIdentifier: String
-    /// YYYY-MM-DD。記録忘れの知らせだけにある
     var targetDay: String?
     var respondedAt: Date?
     var responseTimeZoneIdentifier: String?
 
     init(_ notice: Notice) {
         noticeId = notice.id
-        // 値は apply が入れる。欄をすべて埋めるまで apply を呼べない（Swift の init の決まり）ので、省けない欄に仮の値を入れる
         kind = ""
         issuedAt = .distantPast
         timeZoneIdentifier = ""
         apply(notice)
     }
 
-    /// 届いた値（サーバーの今の値を含む）にそろえる
     func apply(_ notice: Notice) {
         kind = notice.kind.storedName
         issuedAt = notice.issuedAt
@@ -34,7 +29,6 @@ nonisolated final class CachedNotice {
         responseTimeZoneIdentifier = notice.response?.timeZone.identifier
     }
 
-    /// 読めない種類・タイムゾーン・日付の行と、対象の日付の無い記録忘れの知らせの行は nil
     func notice() -> Notice? {
         guard
             let noticeKind = Notice.Kind(

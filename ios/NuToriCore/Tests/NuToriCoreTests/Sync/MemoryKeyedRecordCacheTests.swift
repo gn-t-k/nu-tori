@@ -4,7 +4,6 @@ import Testing
 
 @Suite("メモリの、ID で引く記録のキャッシュ")
 struct MemoryKeyedRecordCacheTests {
-    /// 記録を2件足したキャッシュ
     static func filledCache() throws -> (
         cache: any KeyedRecordCache<WeightRecord, UUID>, kept: WeightRecord, revised: WeightRecord
     ) {

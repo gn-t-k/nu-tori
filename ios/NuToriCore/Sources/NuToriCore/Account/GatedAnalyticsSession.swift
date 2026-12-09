@@ -15,7 +15,6 @@ public actor GatedAnalyticsSession: AnalyticsSession {
     public func capture(_ event: ClientUsageEvent) async {
         switch event {
         case .screen(let screen):
-            // 始まる前から開いている画面は、始めたときに1件送る
             guard identified else {
                 pendingScreen = screen
                 return
@@ -49,6 +48,5 @@ public actor GatedAnalyticsSession: AnalyticsSession {
 
     private let forwarding: any AnalyticsSession
     private var identified = false
-    /// 始める前に見えていた画面。始まってから開いた画面は、その場で送る
     private var pendingScreen: ClientUsageEvent.Screen?
 }

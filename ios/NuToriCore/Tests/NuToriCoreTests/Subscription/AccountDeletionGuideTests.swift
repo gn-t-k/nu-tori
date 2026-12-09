@@ -282,7 +282,6 @@ struct AccountDeletionGuideTests {
     }
 }
 
-/// 解約の画面へ行く前の、月額で自動更新の案内
 private let autoRenewingGuide = AccountDeletionGuide(
     plan: .monthly, renewsOn: periodEndDay, usableThrough: periodEndDay,
     displayPrice: "¥980", renewal: .autoRenewing)
@@ -290,7 +289,6 @@ private let autoRenewingGuide = AccountDeletionGuide(
 private let now = Date(timeIntervalSince1970: 1_793_000_000)
 private let periodEndsAt = Date(timeIntervalSince1970: 1_794_000_000)
 private let graceEndsAt = Date(timeIntervalSince1970: 1_795_000_000)
-/// 東京の 11月7日 6:20（UTC では 11月6日）
 private let periodEndDay = CalendarDay(year: 2026, month: 11, day: 7)
 private let graceEndDay = CalendarDay(year: 2026, month: 11, day: 18)
 private let tokyo = TimeZone(identifier: "Asia/Tokyo")!

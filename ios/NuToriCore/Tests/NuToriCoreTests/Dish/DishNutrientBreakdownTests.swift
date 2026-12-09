@@ -110,7 +110,6 @@ struct DishNutrientBreakdownTests {
         }
     }
 
-    /// 内訳に出す15項目に、どれも 1 を持たせた栄養
     static let everyItem: [Nutrient: Double] = Dictionary(
         uniqueKeysWithValues: [
             Nutrient.energyKcal, .proteinG, .fatG, .carbohydrateG, .fiberG, .saltEquivalentG,

@@ -45,7 +45,7 @@ flowchart TD
 1. 上げ直す Issue を立てる。ラベルは `ready-for-agent` と `dependencies`。本文には、何が壊れたか、下の2で足す行、「調査から始める（壊れた原因を調べ、直った版を待つか、こちらのコードを直すかを決める）」を書く
 2. 依存の PR の merge コミットを revert する PR を出す。同じ PR で、戻した依存と版を、また来ないように一覧に足し、行に1の Issue へのリンクを `# 上げ直す: <Issue の URL>` のコメントで添える
    - npm と GitHub Actions: `.github/dependabot.yml` のその ecosystem の `ignore` に、`dependency-name` と `versions` で足す
-   - Swift Package: `.github/swift-package-ignore` に `<依存の名前> <版>` で足す（書き方はファイルの先頭）
+   - Swift Package: `.github/swift-package-ignore` に、1行に `<依存の名前> <版> # 上げ直す: <Issue の URL>` で足す。名前はリポジトリの URL の最後の部分から `.git` を除いたもの。`scripts/update-swift-packages` がこの一覧の版を飛ばす
 3. 1の Issue の本文に、revert の PR へのリンクを足す。revert の PR は人の PR なので、check が通ったら人がマージする。deploy が前の版を本番に出す
 4. 上げ直したら、一覧の行を外し、1の Issue を閉じる
 

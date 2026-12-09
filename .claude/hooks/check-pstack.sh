@@ -1,11 +1,7 @@
 #!/bin/bash
-# 入っている pstack（cursor/plugins のプラグイン）の版が pstack-lock.json の版と違えば知らせる。
-# クラウドでは環境 nu-tori のセットアップスクリプトが新しいコンテナのたびに最新の版を入れるので lock より新しくなり、
-# 手元（Mac）では手で上げるまで変わらないので lock より古くなる（#903）。
 set -euo pipefail
 
 installed_file="$HOME/.claude/plugins/installed_plugins.json"
-# pstack を入れていない端末（環境 nu-tori 以外のクラウドなど）では知らせない
 if [ ! -f "$installed_file" ]; then
   exit 0
 fi
@@ -17,7 +13,6 @@ read -r installed_version installed_sha <<< "$installed"
 
 cd "$CLAUDE_PROJECT_DIR"
 
-# 古い main から作った手元の worktree で、上げ終わった更新をまた知らせないよう、取ってある origin/main の lock を先に見る
 if ! lock=$(git show origin/main:pstack-lock.json 2>/dev/null); then
   lock=$(cat pstack-lock.json 2>/dev/null || true)
 fi

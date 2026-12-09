@@ -10,11 +10,8 @@
 
     extension GoalDecidedCard {
         fileprivate enum Sample: CaseIterable {
-            /// 減量で決めた。期限と目標体重、1日の目安と P・F・C の目安
             case losing
-            /// 維持で決めた。期限は書かず「65.0 kg を保つ」
             case maintaining
-            /// 決めたが、1日の目安がまだ届いていない。目安の行を出さない
             case dailyGuideNotArrived
 
             var goal: Goal {

@@ -1,7 +1,5 @@
-/// サーバーが受け付けなかった体重記録を、タイムラインに一時的に出す1行
 public struct RejectedWeightLine: Hashable, Sendable {
     public let record: WeightRecord
-    /// サーバーにその記録の値があるか。位置は、これで決める
     public let serverHasValue: Bool
 
     public init(record: WeightRecord, serverHasValue: Bool) {
@@ -23,9 +21,7 @@ public struct RejectedWeightLine: Hashable, Sendable {
     }
 
     public enum Placement: Equatable, Sendable {
-        /// サーバーに値が無いので、記録を外した位置（作った記録の時刻）
         case insteadOfRecord
-        /// サーバーの値に戻した記録のすぐ下
         case belowRecord
     }
 }

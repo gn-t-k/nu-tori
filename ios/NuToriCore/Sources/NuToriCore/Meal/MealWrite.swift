@@ -1,9 +1,7 @@
 public import Foundation
 
-/// 食事の書き込み。送り待ちの置き場には、食事の種類の名前と、この中身の JSON で入る
 public enum MealWrite: PendingWriteBody {
     case create(Meal)
-    /// 撮った時刻を直す。時差・送った時刻・入口は変えない
     case update(mealId: UUID, eatenAt: Date)
     case delete(mealId: UUID)
 
@@ -16,8 +14,7 @@ public enum MealWrite: PendingWriteBody {
         self = write
     }
 
-    /// 送り待ちに保存する JSON。キーを足すときは、無くても読める形にする（`docs/agents/sync.md`「置き場の約束」）
-    /// case を足しても、前の版が残した送り待ちはそのまま読める（case ごとのキーで入るため）
+    // キーを足すときは、無くても読める形にする（`docs/agents/sync.md`「置き場の約束」）
     public enum Stored: Codable {
         case create(StoredMeal)
         case update(mealId: UUID, eatenAt: Date)
@@ -46,9 +43,7 @@ public enum MealWrite: PendingWriteBody {
         let eatenUtcOffsetSeconds: Int
         let sentAt: Date
         let sentTimeZoneIdentifier: String
-        /// `Meal.Entry.storedName`
         let entry: String
-        /// 文章の食事だけが持つ。キーが無い前の版の送り待ちも読める
         let sentTextId: UUID?
         let photoIds: [UUID]
 
@@ -82,5 +77,4 @@ public enum MealWrite: PendingWriteBody {
     }
 }
 
-/// 食事の送り待ち
 public typealias PendingMealWrite = Pending<MealWrite>

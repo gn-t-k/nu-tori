@@ -3,7 +3,6 @@ import NuToriCore
 import Testing
 
 extension TimelineTests {
-    /// 使い始めた日（9月23日）に体重記録があり、24日は何も無く、今日（25日）も何も無いタイムライン
     @Suite("日の見出し")
     struct DayHeading {
         static func day(_ day: Int) throws -> Timeline.Day {

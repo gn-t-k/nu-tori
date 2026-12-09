@@ -10,7 +10,6 @@ import { writePng } from "./testing/write-png.ts";
 describe("合成のコマンド", () => {
   let workDirectory: string;
 
-  // 6.9 インチの生の画面と同じ大きさの単色の画面
   const writeRawScreens = async (names: readonly string[]) => {
     const rawDirectory = path.join(workDirectory, "raw");
     await mkdir(rawDirectory);
@@ -25,7 +24,6 @@ describe("合成のコマンド", () => {
     return rawDirectory;
   };
 
-  // Apple の枠の代わりの、縦横 1:2 の単色の枠。生の画面の大きさの穴が透けている
   const writeSubstituteBezel = async () => {
     const bezelPath = path.join(workDirectory, "bezel.png");
     const holeLeft = 90;
@@ -74,7 +72,6 @@ describe("合成のコマンド", () => {
         expect(files.toSorted()).toEqual(["step-guide.webp", "step-photo.webp", "step-weigh.webp"]);
       });
 
-      // 枠の縦横比が 1:2 で、LP の手順の絵の幅が 200 なので、JSON には 200×400 を書き、絵はその2倍の密度
       test("幅と高さを JSON に書き、その2倍の密度で書き出すこと", async () => {
         const shots: unknown = JSON.parse(
           await readFile(path.join(workDirectory, "step-shots.json"), "utf8"),
@@ -195,7 +192,6 @@ describe("合成のコマンド", () => {
   });
 });
 
-// 撮る UI テストとの約束の、生の画面の名前の全部（LP の3つと、掲載用だけに使う4つ）
 const allRawScreens = [
   "step-weigh",
   "step-photo",

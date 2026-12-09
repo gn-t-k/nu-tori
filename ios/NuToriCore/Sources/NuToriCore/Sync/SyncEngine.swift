@@ -2,7 +2,6 @@ public import Foundation
 public import NuToriAPI
 
 public actor SyncEngine {
-    /// `readableKinds` は今読める種類の名前（登録簿の名前の集合）。前に読めた種類に無い名前があると、全部取り直す
     public init(
         store: any SyncBox & RecordCacheReading,
         client: NuToriAPIClient,
@@ -29,9 +28,6 @@ public actor SyncEngine {
         self.mealPhotos = mealPhotos
     }
 
-    /// 画面からの編集を、送り待ちとキャッシュに書き、`UserEdit.healthExport` のとおりヘルスケアに書き出す。
-    /// `timeZone` は端末の今のタイムゾーン（写真の撮影時刻を読む）。今と同じ値などで書くものが無ければ `.unwritten` で、書き出さない。
-    /// 書けなかったら投げる（食事の記録では、それより前の食事は記録してある）
     public func apply(_ edit: UserEdit, in timeZone: TimeZone) async throws -> UserEdit.Outcome {
         let written = try await write(edit, in: timeZone)
         guard case .written = written.outcome else { return .unwritten }
@@ -50,14 +46,11 @@ public actor SyncEngine {
         return written.outcome
     }
 
-    /// 送り待ちから作る見え方（まだ届いていない記録と、まだ送れていない料理）。画面に渡す
     public func pendingAppearance() async throws -> PendingAppearance {
         PendingAppearance(
             pendingEntries: try await store.pendingEntries(), kinds: store.recordKinds)
     }
 
-    /// 応答を待つ送った文章（`Timeline.Conversation.sentTextIdsAwaitingResponse(undelivered:)`）。
-    /// 見守る要求をつなぐ文章と、つながっていなければ数秒おきに取りに行くかを決める
     public func sentTextsAwaitingResponse() async throws -> Set<UUID> {
         Timeline.Conversation(
             sentTexts: try await store.sentTexts(), statuses: try await store.sentTextStatuses(),
@@ -67,7 +60,6 @@ public actor SyncEngine {
                 pendingEntries: try await store.pendingEntries(), kinds: store.recordKinds))
     }
 
-    /// 利用状況を送るかの切り替え。電波が無くても受け付け、送り待ちに並べる
     public func setSendsUsageData(_ sendsUsageData: Bool) async throws {
         let settings = AccountSettings(
             id: AccountSettings.id(forAccountId: accountId),
@@ -162,11 +154,8 @@ public actor SyncEngine {
         }
     }
 
-    /// 食事を記録する。食事の ID はここで振る。電波が無くても受け付け、送り待ちに並べる。
-    /// `originals` は写真の ID ごとの元の写真で、アプリの中に置いてから、縮小版を裏で送り始める
     private func recordMeal(_ draft: MealDraft, originals: [UUID: Data]) async throws -> Meal {
         let meal = Meal(id: UUID(), draft: draft)
-        // 写真を置けなかった食事を送ると、サーバーで写真を待ったまま残るので、写真を先に置く
         try await mealPhotos.keep(originals, of: meal)
         try await writingCache {
             try await store.apply(
@@ -175,8 +164,6 @@ public actor SyncEngine {
         return meal
     }
 
-    /// 食事の撮った時刻を直す。時差・送った時刻・入口は変えない。電波が無くても、その場でキャッシュに当て、直す書き込みを送り待ちに並べる。
-    /// 今と同じ時刻なら何もしない。キャッシュに無い食事は `UnknownRecordError`
     private func correctMealTime(mealId: UUID, eatenAt: Date) async throws {
         guard let meal = try await store.meals().first(where: { $0.id == mealId }) else {
             throw UnknownRecordError(recordId: mealId)
@@ -190,7 +177,6 @@ public actor SyncEngine {
         }
     }
 
-    /// 食事を消す。電波が無くても、その場でキャッシュから消し、消す書き込みを送り待ちに並べ、アプリの中の写真を消す
     private func deleteMeal(id mealId: UUID) async throws {
         try await writingCache {
             try await store.apply(
@@ -200,9 +186,6 @@ public actor SyncEngine {
         await mealPhotos.discardPhotos(ofMeal: mealId)
     }
 
-    /// 食事に料理を足す。名前だけで作り、量と材料はサーバーの推定し直しで入る。電波が無くても受け付け、送り待ちに並べる。
-    /// 料理の ID は UUID の版 4、並び順はキャッシュのその食事の料理の最後の次。前後の空白を除いた名前で足し、空なら足さずに nil。
-    /// キャッシュに無い食事は `UnknownRecordError`
     private func addDish(named typedName: String, toMeal mealId: UUID) async throws -> Dish? {
         guard try await store.meals().contains(where: { $0.id == mealId }) else {
             throw UnknownRecordError(recordId: mealId)
@@ -222,8 +205,6 @@ public actor SyncEngine {
         return dish
     }
 
-    /// 料理の名前を直す。直したら、サーバーが推定し直しを始める。返すのは、キャッシュの今の料理。
-    /// 前後の空白を除いて空の名前と、今と同じ名前は送らず、前の料理をそのまま返す（画面は前の名前に戻す）
     private func renameDish(id dishId: UUID, to typedName: String) async throws -> Dish {
         let dish = try await cachedDish(id: dishId)
         guard let edit = DishEdit.renaming(dish, to: typedName) else { return dish }
@@ -231,8 +212,6 @@ public actor SyncEngine {
         return edit.dish
     }
 
-    /// 料理の量を直す。その料理の今の材料の量を同じ割合で変え、比例させた材料の量を載せた書き込み1つで送る。
-    /// 量の無い料理、受け付ける範囲の外の量、今と同じ量は送らず、前の料理をそのまま返す
     private func correctDishQuantity(id dishId: UUID, to value: Double) async throws -> Dish {
         let dish = try await cachedDish(id: dishId)
         let ingredients = try await store.ingredients()
@@ -244,8 +223,6 @@ public actor SyncEngine {
         return edit.dish
     }
 
-    /// 材料の量を直す。料理の量は変えない。受け付ける範囲の外の量と今と同じ量は送らず、前の材料をそのまま返す。
-    /// キャッシュに無い材料は `UnknownRecordError`
     private func correctIngredientQuantity(id ingredientId: UUID, to quantity: Double) async throws
         -> Ingredient
     {
@@ -265,7 +242,6 @@ public actor SyncEngine {
         return try await store.ingredients().first(where: { $0.id == ingredientId }) ?? ingredient
     }
 
-    /// 料理を消す。電波が無くても、その場でキャッシュから料理と材料と料理ごとの推定の状態を消し、消す書き込みを送り待ちに並べる。最後の1品かは画面が `MealEditOffer` で先に決め、最後の1品なら食事を消す（`UserEdit.deleteMeal`）
     private func deleteDish(id dishId: UUID) async throws {
         let ingredientIds = try await store.ingredients().filter { $0.dishId == dishId }.map(\.id)
         try await writingCache {
@@ -276,8 +252,6 @@ public actor SyncEngine {
         }
     }
 
-    /// 文章を送る。送った文章の ID と、送った時刻（送る操作をした時刻）はここで決める。電波が無くても受け付け、送り待ちに並べる。
-    /// 前後の空白を除いた本文で送り、受け付ける範囲の外（空白だけ、長すぎる）なら送らずに nil
     private func sendText(_ typedBody: String) async throws -> SentText? {
         guard let body = SentText.acceptedBody(typed: typedBody) else { return nil }
         let sentText = SentText(id: UUID(), body: body, sentAt: now(), timeZone: timeZone())
@@ -288,10 +262,6 @@ public actor SyncEngine {
         return sentText
     }
 
-    /// 食事と読み分けた文章を、会話として送り直す。
-    /// 電波が無くても、その場でその文章から作った食事（料理・材料を含む）をキャッシュから消し、書き込み1つを送り待ちに並べる。
-    /// 断られたら、食事はサーバーに残る。
-    /// キャッシュに無い文章は `UnknownRecordError`
     private func resendAsConversation(sentTextId: UUID) async throws {
         try await requireCachedSentText(id: sentTextId)
         let meals = try await store.meals()
@@ -306,8 +276,6 @@ public actor SyncEngine {
         }
     }
 
-    /// 返事を作れなかった・回数切れの文章を送り直す。電波が無くても、書き込み1つを送り待ちに並べる。
-    /// キャッシュに無い文章は `UnknownRecordError`
     private func resend(sentTextId: UUID) async throws {
         try await requireCachedSentText(id: sentTextId)
         try await writingCache {
@@ -316,7 +284,6 @@ public actor SyncEngine {
         }
     }
 
-    /// 書いた結果。体重記録は、ヘルスケアに書き出すために持つ
     private enum Written {
         case unwritten
         case written(recordCount: Int)
@@ -331,7 +298,6 @@ public actor SyncEngine {
         }
     }
 
-    /// 編集を送り待ちとキャッシュに書く。今と同じ値で、書くものが無ければ `.unwritten`
     private func write(_ edit: UserEdit, in timeZone: TimeZone)
         async throws -> Written
     {
@@ -355,7 +321,6 @@ public actor SyncEngine {
                     takenTime: PhotoTakenTime(
                         exif: photo.photo.exif, pickedAt: pickedAt, deviceTimeZone: timeZone))
             }
-            // 選ぶ画面は 10 枚までしか選ばせないので、多すぎることは無い
             guard !picked.isEmpty,
                 let drafts = try? MealDraft.picked(
                     picked, sentAt: pickedAt, deviceTimeZone: timeZone)
@@ -399,7 +364,6 @@ public actor SyncEngine {
         }
     }
 
-    /// 写真はアプリの中に置いて裏で送り始める。`originals` は写真の ID ごとの元の写真で、どの食事の写真もそろっている
     private func recordMeals(
         _ drafts: [MealDraft], originals: [UUID: Data]
     ) async throws -> Written {
@@ -422,7 +386,6 @@ public actor SyncEngine {
         }
     }
 
-    /// 直した料理と比例の材料を、送り待ちを先に保存してからキャッシュに当てる
     private func applyDishEdit(_ edit: DishEdit) async throws {
         try await writingCache {
             try await store.apply(
@@ -430,12 +393,10 @@ public actor SyncEngine {
         }
     }
 
-    /// 今の時刻で送り待ちに並べる書き込み
     private func pending<Write>(_ write: Write) -> Pending<Write> {
         Pending(enqueuedAt: now(), write: write)
     }
 
-    /// `awaitingPullWriteIds` には、受け付けたが、変更を取り切るまで送り待ちに残す書き込みを集める（`resolve`）
     private func pushPendingWrites(
         collectingRejectionsIn rejectedWrites: inout [RejectedWrite],
         awaitingPullIn awaitingPullWriteIds: inout [UUID]
@@ -486,7 +447,6 @@ public actor SyncEngine {
         return kind
     }
 
-    /// 送り待ちの種類の、書き込みの扱い。サーバーだけが書く種類の送り待ちは、送れない
     private func writes(for entry: PendingEntry) throws -> any RecordKindWrites {
         guard let writes = try kind(named: entry.kind).writes else {
             throw UnknownRecordKindError.serverOnly(entry.kind)
@@ -494,14 +454,10 @@ public actor SyncEngine {
         return writes
     }
 
-    /// 種類が、送る書き込みにする
     private func syncWrite(for entry: PendingEntry) throws -> SyncWrite {
         try writes(for: entry).syncWrite(for: entry)
     }
 
-    /// 結果を、受け付けた・受け付けなかったの2つに畳んで読む。細かい結果はサーバーの控えと観測にだけ使う。
-    /// 受け付けなかったら送り待ちから外し、添えられたサーバーの今の値を、取りに行った変更と同じ道で当てる。
-    /// 受け付けた料理を足す・名前を直す書き込みは、料理ごとの推定の状態が届くまで料理をまだ送れていないとして見せるため、変更を取り切るまで送り待ちに残す（取りに行けなければ次の同期で送り直し、帳簿は同じ書き込みの ID に同じ結果を返す）
     private func resolve(
         _ batch: [PendingEntry],
         with results: [SyncWriteResult],
@@ -514,7 +470,6 @@ public actor SyncEngine {
         )
         var resolvedWriteIds: [UUID] = []
         var currentChanges: [RecordKindName: [SyncChange]] = [:]
-        // 行に出す名前と時刻は、サーバーの今の値を当てる前のキャッシュから読む。受け付けなかった書き込みがあるときだけ読む
         let shown =
             results.contains { if case .rejected = $0.outcome { true } else { false } }
             ? ShownRecords(
@@ -560,7 +515,6 @@ public actor SyncEngine {
         await discardPhotos(ofDeletedMealsIn: currentChanges[MealSyncing.kindName] ?? [])
     }
 
-    /// 削除の印が届いた食事と、受け付けられずにキャッシュから外した食事の写真は、ほかの端末で消したときも残らないよう、アプリの中から消す
     private func discardPhotos(ofDeletedMealsIn changes: [SyncChange]) async {
         for mealId in MealSyncing().current(from: changes).removedMealIds {
             await mealPhotos.discardPhotos(ofMeal: mealId)
@@ -589,11 +543,9 @@ public actor SyncEngine {
             switch result {
             case .pulled(let page):
                 let kinds = store.recordKinds
-                // 登録簿に無い種類の変更は読み飛ばす。名前がサーバーとそろっているかは、テストで見張る
                 let ownedChanges = kinds.map { kind in
                     KindChanges.owned(by: kind.name, in: page.changes)
                 }.filter { !$0.changes.isEmpty }
-                // ヘルスケアへの書き直しは、届いた体重記録に行う
                 let revised = try await revisedManualRecords(
                     in: WeightRecordSyncing().current(from: page.changes).records)
                 state = SyncState(
@@ -609,7 +561,6 @@ public actor SyncEngine {
                 await discardPhotos(ofDeletedMealsIn: page.changes)
                 try await exportRevisedRecords(revised)
                 if !page.hasMore {
-                    // 頁の途中では、料理と材料がそろっていないことがあるので、取り切ってから書く
                     try await exportNutritionBestEffort()
                     return nil
                 }
@@ -635,7 +586,6 @@ public actor SyncEngine {
         if readableKinds.isSubset(of: saved.readableKinds) {
             return saved
         }
-        // 途中で終わっても、次は戻した通し番号の続きから取れるよう、すぐ保存する
         let restarted = SyncState(
             afterSequence: 0,
             hasCompletedInitialPull: saved.hasCompletedInitialPull,
@@ -675,7 +625,6 @@ public actor SyncEngine {
         return revised
     }
 
-    /// 書き直しに失敗しても、届いた記録はキャッシュに残す。次に版が上がったときに書き直す
     private func exportRevisedRecords(_ records: [WeightRecord]) async throws {
         for record in records {
             do {
@@ -688,7 +637,6 @@ public actor SyncEngine {
         }
     }
 
-    /// 書き込みの許可が無いなどで書けなくても、同期と食事を消すことは止めない。書けなかった料理は、次の同期で改めて試す
     private func exportNutritionBestEffort() async throws {
         do {
             try await nutritionHealthExport.exportNutrition()

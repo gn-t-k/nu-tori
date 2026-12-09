@@ -4,7 +4,6 @@ import Testing
 
 @Suite("食事の画面と料理の画面に出す操作")
 struct MealEditOfferTests {
-    /// 料理の待ちごとに1品ずつ持つ食事（まだ送れていない・推定中・翌日に推定・待っていない）
     struct Fixture {
         let offer: MealEditOffer
         let notSent: MealEditOffer.DishScreenOffer
@@ -302,7 +301,6 @@ struct MealEditOfferTests {
 
     @Suite("推定できた食事の、量の無い料理（足したばかり）の画面")
     struct DishWithoutQuantity {
-        /// 推定できた食事と、量の無い料理1品。`dishStatus` が nil なら、料理を足す書き込みがまだ送れていない
         static func offer(dishStatus: DishEstimationStatus?) throws -> MealEditOffer.DishScreenOffer
         {
             let meal = try Meal.fixture(
@@ -463,7 +461,6 @@ struct MealEditOfferTests {
         }
     }
 
-    /// 料理だけを持つ食事（材料は無い）。`unsentDishIds` は、料理を足す・名前を直す書き込みがまだ送れていない料理
     static func offer(
         status: MealEstimationStatus, dishes: (_ mealId: UUID) -> [Dish],
         dishEstimationStatuses: (_ dishes: [Dish]) -> [UUID: DishEstimationStatus] = { _ in [:] },
@@ -481,7 +478,6 @@ struct MealEditOfferTests {
                 unsentDishIds: unsentDishIds(dishes)))
     }
 
-    /// 推定できた食事の、料理1品の画面。`ingredientSources` は料理の材料の栄養の出どころで、1つにつき材料を1つ置く
     static func screen(
         quantity: Dish.Quantity?, dishStatus: DishEstimationStatus? = nil,
         ingredientSources: [NutrientSource] = []
@@ -800,7 +796,6 @@ struct MealEditOfferTests {
 }
 
 extension MealEditOffer.DishScreenOffer {
-    /// 押せるかに寄らない量の欄
     fileprivate var quantityField: QuantityField? {
         switch nameAndQuantity {
         case .editable(let quantity), .disabled(let quantity): quantity

@@ -1,4 +1,3 @@
-// scripts/production-alerts の、閉じた Issue の Sentry の課題を解決にするかの決め方を確かめる
 "use strict";
 
 const assert = require("node:assert/strict");

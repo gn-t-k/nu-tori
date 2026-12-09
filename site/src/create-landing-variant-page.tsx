@@ -4,7 +4,6 @@ import type { AppStoreListing } from "./app-store-listing";
 import { isLandingVariantName } from "./is-landing-variant-name";
 import type { SitePage } from "./site-page";
 
-// LP の版のページ。版の中身には、自分の版の名前から作ったキャンペーンのリンクを渡す（バッジと最後の節の文のリンク）
 export const createLandingVariantPage = ({
   variant,
   listing,
