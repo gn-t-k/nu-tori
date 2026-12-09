@@ -158,6 +158,7 @@ describe("合成のコマンド", () => {
         expect(files.toSorted()).toEqual(["01.png", "02.png", "03.png", "04.png", "05.png"]);
       });
 
+      // App Store の iPhone の 6.9 インチの大きさで、アルファのチャンネルを持たない PNG
       test("1320×2868 の透過なしで書き出すこと", async () => {
         for (const name of ["01", "02", "03", "04", "05"]) {
           const size = await readPngSize(path.join(listingDirectory, `${name}.png`));

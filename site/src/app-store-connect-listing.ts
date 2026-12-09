@@ -28,12 +28,14 @@ export const appStoreConnectListing: AppStoreConnectListing = (() => {
     // 名前は検索の順位に効く。最初の提出のあとは新しい版でしか直せない（#597 の3）
     name: "nu-tori：写真で食事記録とカロリー計算",
     subtitle: { status: "final", text: "続けるほど、あなたにちょうどいい量が分かる" },
+    // 開発者が決めた文をそのまま使う（#1190）
     promotionalText: {
       status: "final",
       text: "「今日はここまで食べていい」がわかります。あなたの食事・体重にあわせて、毎週調整します。毎朝の体重測定と、食事の写真撮影をするだけで大丈夫です。30日間無料で使えて、自動で課金されることはありません。",
     },
     description: {
       status: "final",
+      // 料金の段の3つの事実と医療の一文とリンクは残す（#597 の11、仕様 #853「文言の扱い」）
       text: [
         "■ 体重は、ヘルスケアから",
         // Appleヘルスケアアプリと連係することを書く（2.5.1）
@@ -62,8 +64,10 @@ export const appStoreConnectListing: AppStoreConnectListing = (() => {
         `プライバシーポリシー: ${urls.privacyPolicy}`,
       ].join("\n"),
     },
+    // 名前・サブタイトル・カテゴリの語は入れない（#597 の5）
     keywords: "ダイエット,食事管理,体重管理,体重記録,栄養,PFC,にゅーとり,減量,増量",
     screenshots: appStoreScreenshots,
+    // 審査とのやりとりは英語で書く。会社の名前は審査へのメモにだけ書き、掲載情報には書かない（仕様 #853「審査に出す」）
     reviewNotes: [
       "Sign-in: nu-tori uses Sign in with Apple only, so we do not provide a demo account. Please sign in with your own Apple Account. A new account starts a 30-day free trial with all features.",
       "",
@@ -78,6 +82,7 @@ export const appStoreConnectListing: AppStoreConnectListing = (() => {
       "nu-tori is not a medical device and does not give medical advice.",
     ].join("\n"),
     urls,
+    // 氏名はリポジトリに書かず、最初の提出の wizard で開発者がこの後ろに足した（#597 の14）
     copyrightPrefix: "2026 ",
     primaryCategory: "ヘルスケア／フィットネス",
   };

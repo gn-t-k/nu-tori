@@ -3,6 +3,7 @@ import type { SitePage } from "../site-page";
 import { subscriptionPrices } from "../subscription-prices";
 import { supportContact } from "../support-contact";
 
+// 事項と中身の正本は #593 の解決コメント。住所と電話番号の値はここに書かない（docs/agents/privacy.md）
 export const legalPage: SitePage = {
   outputPath: "/legal",
   title: "特定商取引法に基づく表記 | nu-tori",

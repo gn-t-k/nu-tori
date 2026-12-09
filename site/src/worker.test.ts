@@ -137,6 +137,7 @@ describe("nu-tori.app の配信", () => {
     });
   });
 
+  // 並びが6本にそろうまでは隠す（#1111）
   describe("考え方のページ", () => {
     let articlePaths: string[];
     beforeEach(() => {
@@ -375,6 +376,7 @@ describe("nu-tori.app の配信", () => {
       response = await fetchSite("/app-store-badge.svg");
     });
 
+    // Apple の SVG は色を style 属性で付けるので、ページと同じ決まりでは直に開いたときに色と文字が消える
     test("style 属性だけを許し、ほかは何も読ませない決まりを1つだけ付けること", () => {
       expect(response.headers.get("Content-Security-Policy")).toBe(
         "default-src 'none'; style-src 'unsafe-inline'",
@@ -645,6 +647,7 @@ describe("nu-tori.app の配信", () => {
   });
 });
 
+// HTML の属性なので & は &amp; で書き出される
 const campaignLinkOfVariantA =
   'href="https://apps.apple.com/jp/app/apple-store/id6816842705?pt=128288724&amp;ct=lp-a&amp;mt=8"';
 const campaignLinkOfVariantB =

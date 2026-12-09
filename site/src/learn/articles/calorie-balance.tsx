@@ -1,6 +1,7 @@
 import type { LearnArticle } from "../learn-article";
 import { LearnFigure } from "../learn-figure";
 
+// ジョギングの METs（2024 Adult Compendium のコード 12020）
 const joggingMets = 7.5;
 
 const Figure = ({ name, alt, height = 800 }: { name: string; alt: string; height?: number }) => (
@@ -166,15 +167,17 @@ export const calorieBalance: LearnArticle = {
   decidedByNuTori: [],
 };
 
-const croissantKcalPer100g = 406;
-const breadKcalPer100g = 248;
-const onigiriKcalPer100g = 170;
+// 日本食品標準成分表（八訂）増補2023年の可食部 100 g あたり
+const croissantKcalPer100g = 406; // 01209 クロワッサン レギュラータイプ
+const breadKcalPer100g = 248; // 01026 角形食パン 食パン
+const onigiriKcalPer100g = 170; // 01111 おにぎり
 const joggingHours = 0.5;
 const bodyWeightKg = 60;
 const kilocaloriesPerKilogram = 7700;
 
 const roundToNearestFive = (value: number) => Math.round(value / 5) * 5;
 
+// 1 MET を体重 1 kg・1時間あたり 1 kcal とみなし、安静の 1 MET を除く
 const joggingKcal = roundToNearestFive((joggingMets - 1) * bodyWeightKg * joggingHours);
 const dailyDeficitKcal = 500;
 const onigiriGramsForDailyDeficit = roundToNearestFive(

@@ -44,6 +44,7 @@ describe("掲載用のスクリーンショットを medium に縮めるコマ�
       expect(files.toSorted()).toEqual(["01.png", "02.png", "03.png", "04.png", "05.png"]);
     });
 
+    // App Store Connect の iPhone の medium（6.3 インチ）の大きさで、アルファのチャンネルを持たない PNG
     test("1206×2622 の透過なしで書き出すこと", async () => {
       for (const name of ["01", "02", "03", "04", "05"]) {
         const size = await readPngSize(path.join(mediumDirectory, `${name}.png`));

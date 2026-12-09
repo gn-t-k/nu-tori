@@ -1,5 +1,6 @@
 import type { SitePage } from "../site-page";
 
+// 条と中身の正本は #593 の解決コメント。価格は数字で書かず、課金画面・App Store の表示・特定商取引法に基づく表記を指す
 export const termsPage: SitePage = {
   outputPath: "/terms",
   title: "利用規約 | nu-tori",

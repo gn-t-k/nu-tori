@@ -12,6 +12,7 @@
   --fat: #15803d;
   --carbohydrate: #2c7be5;
   --own-record: color-mix(in srgb, var(--primary) 22%, var(--surface));
+  /* DESIGN.md に無い色。secondaryLabel は地と 4.5:1 に届かないので、LP の文だけこの灰色にする（#594 の解決コメントの10） */
   --lp-secondary: #636366;
 }
 

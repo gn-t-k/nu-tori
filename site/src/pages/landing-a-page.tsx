@@ -19,6 +19,7 @@ import stepShots from "./landing-a/step-shots.json";
 import { dailyGuideExample } from "./daily-guide/daily-guide-example";
 import { WeeksFigure } from "./daily-guide/weeks-figure";
 
+// 並びと見た目は #594 の解決コメントの1〜11、文は PR #809 で開発者と決めた本番の文言
 export const landingAPage = createLandingVariantPage({
   variant: "a",
   listing: appStoreListing,
@@ -262,6 +263,7 @@ export const landingAPage = createLandingVariantPage({
             <h2>よくある質問</h2>
             <FrequentQuestionsList />
           </div>
+          {/* バッジは1ページに1つなので、最後は文のリンクにする（#594 の13） */}
           <p class="lp-wrap lp-closing">
             <a href={appStoreUrl}>App Store で nu-tori を見る</a>
           </p>

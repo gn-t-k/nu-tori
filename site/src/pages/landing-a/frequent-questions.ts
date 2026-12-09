@@ -1,6 +1,7 @@
 import { formatYen } from "../../format-yen";
 import { subscriptionPrices } from "../../subscription-prices";
 
+// ほかの節・利用規約・特商法の表記に書いた事実だけを、問いと答えの形でも置く（#1193）
 export const frequentQuestions = [
   {
     question: "広告は|出ますか？",

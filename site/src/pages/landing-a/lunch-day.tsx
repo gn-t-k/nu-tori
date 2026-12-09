@@ -2,6 +2,7 @@ import { AppMealCard } from "./app-meal-card";
 import type { ExamplePhotoMeal } from "./example-photo-meals";
 import { breakAtPhrases } from "./break-at-phrases";
 
+// App スイッチャーで払って閉じると写真を送るのが止まる（次に開いたときに送り直す）ので、閉じても送り続けるとは書かない
 export const LunchDay = ({ meal }: { meal: ExamplePhotoMeal }) => (
   <ol class="lp-day">
     <li>

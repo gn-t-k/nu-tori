@@ -1,6 +1,7 @@
 import { JsonScript } from "./json-script";
 import { subscriptionPrices } from "../../subscription-prices";
 
+// 見えている文と一致させ、評価（aggregateRating）は書かない（#649 の「検索と構造化データ」）
 export const SoftwareApplicationJsonLd = () => (
   <JsonScript type="application/ld+json" value={softwareApplication} />
 );

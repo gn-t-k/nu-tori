@@ -3,7 +3,9 @@ import { generateCookie, getCookie } from "hono/cookie";
 import { isLandingVariantName } from "./is-landing-variant-name";
 import { securityHeaders } from "./security-headers";
 
+// Worker の中の Math.random は vi.spyOn で差し替えられないので、版の選び方を入口で渡す
 export const createSiteWorker = (drawVariant: () => number) => {
+  // assets.run_worker_first（wrangler.jsonc）で、/ と /_lp/* だけがここを通る
   const app = new Hono<{ Bindings: Env }>();
 
   // Worker が作る応答には _headers が効かないので、同じ定義から付ける。/ の中身は Cookie の版で変わるので、共有のキャッシュに置かせない

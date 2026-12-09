@@ -1,5 +1,6 @@
 import type { ListingCopy } from "./listing-copy.ts";
 
+// 合成のコマンドが Node のまま読むので、ほかのモジュールを import しない（型は消えるのでよい）
 export const appStoreScreenshots: readonly AppStoreScreenshot[] = [
   {
     name: "01",
@@ -40,6 +41,7 @@ export type AppStoreScreenshot = {
   screen: RawScreenName;
 };
 
+// 名前は撮る UI テストとの約束（仕様 #853 の「撮る画面」）
 type RawScreenName =
   | "step-weigh"
   | "step-photo"
