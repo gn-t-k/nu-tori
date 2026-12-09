@@ -15,22 +15,17 @@ import type { SubscriptionTransactionStore } from "./subscription-transaction-st
 import { writeReceivedSubscriptionFacts } from "./write-received-subscription-facts";
 
 export type SubscriptionTransactionReport = {
-  // 端末が振った要求の ID。受け取りの ID にし、冪等の鍵にする
   requestId: RecordId;
   trigger: SubscriptionTransactionReportTrigger;
   transaction: AppStoreSubscriptionTransaction;
 };
 
-// 応答に載せる記録。同期の変更と同じ順（サブスクリプションの状態、再開した推定の状態）
 export type ReportedRecord = {
   recordType: RecordType;
   recordId: RecordId;
   current: CurrentRecord<unknown>;
 };
 
-// 端末からの取引の知らせを、記録の変化を書く入口の1つのトランザクションで書く（案内は呼ぶ前に D1 で決めておく）。
-// 取引か取り消しを書いたら、サブスクリプションの状態の変更を足し、保留した推定を再開する。
-// 同じ要求の ID の再送は、書かずに今の状態を返す
 export const reportSubscriptionTransaction = (
   writeRecordChanges: RecordChangeWriter,
   stores: {

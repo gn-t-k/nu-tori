@@ -1,6 +1,5 @@
 import SwiftUI
 
-/// つながらなかった要求をもう一度出す
 struct GoalSetupRetryButton: View {
     let retry: () -> Void
 

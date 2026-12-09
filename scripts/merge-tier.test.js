@@ -1,4 +1,3 @@
-// scripts/merge-tier に差分のパスを渡し、フェーズ1・フェーズ2・待つのどれかの判定を見る
 "use strict";
 
 const assert = require("node:assert/strict");
@@ -10,7 +9,6 @@ const { describe, it, before, beforeEach, after } = require("node:test");
 
 const MERGE_TIER = join(__dirname, "merge-tier");
 
-// git diff --name-status の形の行を標準入力で渡し、出力の1行目（判定）と全体を返す
 const judge = (lines) => {
   const result = spawnSync(process.execPath, [MERGE_TIER, "--stdin"], {
     input: lines.length === 0 ? "" : `${lines.join("\n")}\n`,
@@ -20,7 +18,6 @@ const judge = (lines) => {
   return { verdict: result.stdout.split("\n")[0], stdout: result.stdout };
 };
 
-// main に project.pbxproj を置き、作業のブランチで MARKETING_VERSION と依存の版を書き換えたリポジトリを作る
 const createRepoChangingProject = ({ version, packageVersion }) => {
   const repo = mkdtempSync(join(tmpdir(), "merge-tier-"));
   const git = (...args) => execFileSync("git", ["-c", "user.name=t", "-c", "user.email=t@example.com", ...args], { cwd: repo });
@@ -171,7 +168,6 @@ describe("差分のパスから merge のフェーズを決めること", () => 
       });
     });
 
-    // 標準入力はパスだけで、中身を読めない
     describe("標準入力で渡したとき", () => {
       beforeEach(() => {
         lines = ["M\tios/NuTori.xcodeproj/project.pbxproj"];
@@ -224,7 +220,6 @@ describe("差分のパスから merge のフェーズを決めること", () => 
       });
     });
 
-    // API の形・DB の移行・端末とサーバーの決めごと・画像は、プロダクトのコードの置き場の外なので当たらない。プロダクトのコードと一緒に1つずつ渡す
     describe("API の形に触るとき", () => {
       beforeEach(() => {
         lines = ["M\tserver/src/meal/meal-total.ts", "M\tserver/openapi.json"];
@@ -358,7 +353,6 @@ describe("差分のパスから merge のフェーズを決めること", () => 
       });
     });
 
-    // フェーズ1に当たる置き場（scripts/・CI・エージェントが読む文書）の中にあっても、ゲートを弱める変更は開発者を通す。ゲートごとに代表のパスで見る
     describe("検査を決めるものに触るとき", () => {
       beforeEach(() => {
         lines = ["M\tscripts/check"];

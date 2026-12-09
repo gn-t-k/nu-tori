@@ -2,7 +2,6 @@ import { z } from "@hono/zod-openapi";
 import { isCalendarDay } from "../../domain/is-calendar-day";
 import type { GoalSetupSituation } from "../../goal/domain/goal-setup-situation";
 
-// 初期値の窓は 28 日。端末とサーバーで今日がずれても入るよう、少し広く受ける
 const maximumDailyValues = 31;
 
 export const calendarDaySchema = z
@@ -43,7 +42,6 @@ const bodyDataSchema = z
   })
   .openapi("GoalSetupBodyData");
 
-// 目標の設定の要求がどれも載せる値。サーバーは、摂取エネルギーと身体データを計算に使ったら捨てる
 export const goalSetupSituationSchema = z.object({
   timeZone: z.string().min(1).openapi({
     description: "端末の今のタイムゾーン（IANA 名）。開始の日を決める",

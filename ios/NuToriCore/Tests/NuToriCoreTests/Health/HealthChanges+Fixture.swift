@@ -20,7 +20,6 @@ extension HealthChanges {
 }
 
 extension HealthChanges.WeightSample {
-    /// instant は ISO 8601 の時刻（"2026-09-24T07:12:00+09:00"）。timeZoneIdentifier が nil なら、時間帯のメタデータ無し
     static func fixture(
         sampleId: String,
         kilograms: Double = 70.0,

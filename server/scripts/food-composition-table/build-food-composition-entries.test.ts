@@ -2,7 +2,6 @@ import { beforeEach, describe, expect, test } from "vitest";
 import { nutrientSourceColumns } from "../../src/domain/food-composition/nutrient-source-columns";
 import { buildFoodCompositionEntries } from "./build-food-composition-entries";
 
-// 本表の「表全体」シートと同じ並びの小さな表を作る。0 列目が食品群、1 列目が食品番号、3 列目が食品名
 const identifiers = [...new Set(Object.values(nutrientSourceColumns).flat()), "CHOAVLM"];
 const lastColumn = 4 + identifiers.length;
 

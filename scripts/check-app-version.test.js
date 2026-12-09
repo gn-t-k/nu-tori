@@ -1,4 +1,3 @@
-// scripts/check-app-version の、版の番号の読み方と、審査に通った版との比べ方と、版の番号だけを変えた差分の見分け方を確かめる
 "use strict";
 
 const assert = require("node:assert/strict");
@@ -12,7 +11,6 @@ const {
 const { ExpectedFailure } = require("./expected-failure.js");
 
 const project = (...versions) => versions.map((version) => `\t\t\t\tMARKETING_VERSION = ${version};\n`).join("");
-// git diff -U0 の形。見出しの ---・+++ も - と + で始まる
 const diff = (...lines) =>
   [
     "diff --git a/ios/NuTori.xcodeproj/project.pbxproj b/ios/NuTori.xcodeproj/project.pbxproj",

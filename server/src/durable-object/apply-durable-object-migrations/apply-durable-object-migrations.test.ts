@@ -6,7 +6,6 @@ describe("Durable Object の移行", () => {
   let account: DurableObjectStub;
   beforeEach(async () => {
     account = env.ACCOUNT.get(env.ACCOUNT.newUniqueId());
-    // 起動のときに本物の移行が当たっているので、何も当てていない状態に戻す
     await runInDurableObject(account, (_, state) => state.storage.deleteAll());
   });
 
@@ -113,11 +112,9 @@ describe("Durable Object の移行", () => {
 
     test("どの版も当てないこと", async () => {
       const tables = await runInDurableObject(account, (_, state) => {
-        try {
-          applyDurableObjectMigrations(state.storage, migrations);
-        } catch {
-          // 当たった表を下で確かめる
-        }
+        expect(() => applyDurableObjectMigrations(state.storage, migrations)).toThrow(
+          "Durable Object の移行の版 1 が重複している",
+        );
         return state.storage.sql
           .exec("SELECT name FROM sqlite_master WHERE name IN ('meals', 'weights')")
           .toArray();
@@ -147,11 +144,9 @@ describe("Durable Object の移行", () => {
 
     test("失敗した版を丸ごと戻し、前の版までを当てたままにすること", async () => {
       const result = await runInDurableObject(account, (_, state) => {
-        try {
-          applyDurableObjectMigrations(state.storage, migrations);
-        } catch {
-          // 当たった版を下で確かめる
-        }
+        expect(() => applyDurableObjectMigrations(state.storage, migrations)).toThrow(
+          "no such table: missing",
+        );
         return {
           versions: state.storage.sql
             .exec("SELECT version FROM durable_object_migrations")

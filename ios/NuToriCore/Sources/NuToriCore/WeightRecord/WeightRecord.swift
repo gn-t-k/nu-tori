@@ -85,7 +85,6 @@ public struct WeightRecord: Hashable, Sendable {
         }
 
         public struct BodyFat: Hashable, Sendable {
-            /// % の値（25.0）
             public let percentage: Double
             public let healthKitSampleId: UUID
 

@@ -1,8 +1,6 @@
-<!-- 見取り図のページ。Artifact に載せて開く。データはページの db にあり、ここには埋め込まない（docs/agents/issue-map.md） -->
 <title>nu-tori 見取り図</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
-/* 上に版の帯、その下に種類のタブ。文字を減らし、状態は GitHub のラベルと同じ色の印の色と形で出す。言葉は title（ホバー）と、下の凡例に置く */
 :root {
   --bg: #f3f4f2; --raised: #fff; --sunk: #e9eae6; --ink: #1d2125; --sub: #6f7479; --faint: #a3a8ad; --line: #dfe1dc; --on-color: #fff; --on-triage: #1f2328;
   --error: #cf222e; --human: #1d76db; --focus: #bf3989; --triage: #fbca04; --agent: #0e8a16; --wait: #6e7781; --blocked: #8c959f; --done: #8250df;
@@ -32,7 +30,6 @@ header { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
 h1 { font-size: 17px; margin: 0; letter-spacing: .01em; }
 .asof { font-size: 12px; color: var(--faint); display: inline-flex; gap: 4px; align-items: center; font-variant-numeric: tabular-nums; }
 
-/* 状態の印。色に加えて形も変え、色だけに頼らない */
 .mk { width: 10px; height: 10px; border-radius: 50%; flex: none; display: inline-block; position: relative; }
 .mk.human { background: var(--human); }
 .mk.agent { background: var(--agent); }
@@ -44,7 +41,6 @@ h1 { font-size: 17px; margin: 0; letter-spacing: .01em; }
 @keyframes pulse { from { opacity: .9; transform: scale(.6); } to { opacity: 0; transform: scale(1.4); } }
 @media (prefers-reduced-motion: reduce) { .mk.live::after { animation: none; opacity: .8; } }
 
-/* 版の帯。中身の無い版は細く畳む */
 .versions { display: flex; flex-wrap: wrap; gap: 12px; align-items: stretch; }
 .ver { background: var(--raised); box-shadow: var(--shadow); border-radius: 12px; padding: 12px 14px; display: grid; gap: 8px; flex: 1 1 320px; min-width: 0; }
 .ver.empty { align-content: start; }
@@ -60,13 +56,11 @@ h1 { font-size: 17px; margin: 0; letter-spacing: .01em; }
 .bar .human { background: var(--human); } .bar .agent { background: var(--agent); } .bar .triage { background: var(--triage); }
 .bar .wait { background: var(--wait); } .bar .blocked { background: var(--blocked); } .bar .done { background: var(--done); }
 
-/* タブ */
 .tabs { display: flex; gap: 2px; padding: 3px; background: var(--sunk); border-radius: 10px; overflow-x: auto; scrollbar-width: none; }
 .tabs button { flex: 1 0 auto; background: transparent; border: 0; border-radius: 8px; padding: 7px 12px; cursor: pointer; color: var(--sub); white-space: nowrap; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
 .tabs button[aria-selected="true"] { background: var(--raised); color: var(--ink); font-weight: 600; box-shadow: var(--shadow); }
 .count { min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: var(--focus); color: var(--on-color); font-size: 11px; font-weight: 700; line-height: 18px; text-align: center; font-variant-numeric: tabular-nums; }
 
-/* 行。あなたの番だけが浮き、ほかは地に沈む */
 .list { display: grid; gap: 6px; }
 .card { display: flex; gap: 10px; align-items: flex-start; padding: 9px 12px; border-radius: 10px; min-width: 0; background: var(--raised); box-shadow: 0 0 0 1px var(--line); }
 .card.done { color: var(--faint); }
@@ -86,7 +80,6 @@ h1 { font-size: 17px; margin: 0; letter-spacing: .01em; }
 .sq .wait { background: var(--wait); } .sq .blocked { background: var(--blocked); } .sq .done { background: var(--done); }
 .sq i.on { box-shadow: 0 0 0 2px var(--bg), 0 0 0 3.5px var(--ink); }
 
-/* 機能のタブ。進めているものは上の浅い溝に、順は大きな数字で */
 .doing { display: grid; gap: 6px; }
 .queue { display: grid; gap: 6px; }
 .sec { font-size: 12px; font-weight: 600; color: var(--sub); margin: 0 2px 6px; }
@@ -98,7 +91,6 @@ h1 { font-size: 17px; margin: 0; letter-spacing: .01em; }
 .move button:disabled { visibility: hidden; }
 .gap { height: 10px; }
 
-/* 集客: 台帳を3つの列で、左から右へ流す */
 .lanes { display: grid; grid-template-columns: 1fr 1.4fr 1fr; gap: 10px; }
 @media (max-width: 640px) { .lanes { grid-template-columns: 1fr; } }
 .lane { background: var(--sunk); border-radius: 12px; padding: 8px; display: grid; gap: 6px; align-content: start; min-width: 0; }
@@ -115,7 +107,6 @@ h1 { font-size: 17px; margin: 0; letter-spacing: .01em; }
 .hyp.answer { box-shadow: none; background: transparent; }
 .hyp.answer .res { font-size: 12px; color: var(--sub); }
 
-/* 下の畳み。数だけを出す */
 .foot { display: flex; flex-wrap: wrap; gap: 8px; }
 .foot details { flex: 0 0 auto; }
 .foot details[open] { flex-basis: 100%; order: 1; }
@@ -144,19 +135,15 @@ h1 { font-size: 17px; margin: 0; letter-spacing: .01em; }
 <script>
 const REPOSITORY = 'https://github.com/gn-t-k/nu-tori';
 const OPS_REPOSITORY = 'https://github.com/gn-t-k/nu-tori-ops';
-// ページの db の文書。snapshot/* は Claude のセッションが書き、order/features はこのページが書く
 const DOCS = { issues: 'snapshot/issues', sessions: 'snapshot/sessions', ledger: 'snapshot/ledger', order: 'order/features' };
 const TABS = [
   { id: 'feature', name: '機能', kinds: ['enhancement'] },
   { id: 'growth', name: '集客', kinds: ['growth'] },
   { id: 'bug', name: '不具合', kinds: ['bug'] },
   { id: 'harness', name: '仕組み・依存', kinds: ['harness', 'dependencies'] },
-  // 種類のラベルがまだ無い Issue。あるときだけタブを出す
   { id: 'untyped', name: '種類なし', kinds: [null] },
 ];
 const KIND_LABELS = TABS.flatMap(tab => tab.kinds).filter(Boolean);
-// 状態は Issue のラベルと関係から導く。ラベルから導くもの（ready-for-human・ready-for-agent・needs-triage・waiting）はラベルの名前、
-// 依存の関係（blocked by）と開閉（closed）は GitHub の画面での呼び名
 const STATES = { human: 'ready-for-human', agent: 'ready-for-agent', triage: 'needs-triage', wait: 'waiting', blocked: 'blocked by', done: 'closed' };
 
 const STATE_ORDER = Object.keys(STATES);
@@ -178,15 +165,12 @@ const icon = name => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${IC
 const store = { issues: null, sessions: null, ledger: null, order: null };
 let db = null;
 let currentTab = TABS.some(tab => tab.id === location.hash.slice(1)) ? location.hash.slice(1) : 'feature';
-// 「次に作る順」に出している候補の番号。機能のタブを描くたびに入れ替え、順を動かすときに読む
 let candidateNumbers = [];
 
-// db の値はマークアップとして扱わない。HTML に入れる前に必ずここを通す
 const esc = value => String(value).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const at = iso => new Date(iso).toLocaleString('ja-JP', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' });
 const monthDay = date => `${Number(date.slice(5, 7))}/${Number(date.slice(8, 10))}`;
 const daysUntil = date => Math.round((new Date(`${date}T00:00:00`) - new Date().setHours(0, 0, 0, 0)) / 86400000);
-// 測っている仮説の、結果を読む日が来たか
 const isDue = item => item.state === 'measuring' && Boolean(item.readOn) && daysUntil(item.readOn) <= 0;
 
 function render() {
@@ -195,7 +179,6 @@ function render() {
   if (!data) { asof.textContent = 'まだデータがありません。Claude に「見取り図を更新して」と頼んでください'; return; }
   asof.innerHTML = `${icon('clock')}${at(data.at)}`;
   asof.title = `Issue は ${at(data.at)} 時点${store.sessions ? `、セッションは ${at(store.sessions.at)} 時点` : ''}`;
-  // 描き直すと要素が作り直されるので、フォーカスと、開いていた折りたたみを戻す
   const focused = focusSelector(document.activeElement);
   const opened = [...document.querySelectorAll('details[open][data-keep]')].map(details => details.dataset.keep);
   const page = pageHtml(data);
@@ -204,14 +187,12 @@ function render() {
   for (const details of document.querySelectorAll('details[data-keep]')) details.open = opened.includes(details.dataset.keep);
   if (!focused) return;
   const target = document.querySelector(focused);
-  // 端に着いて押せなくなった ↑↓ の代わりに、同じ行の押せるほうへ
   (target?.disabled ? target.parentElement.querySelector('button:not(:disabled)') : target)?.focus();
 }
 
 const focusSelector = element => element?.dataset?.tab ? `[data-tab="${element.dataset.tab}"]`
   : element?.dataset?.move ? `[data-move="${Number(element.dataset.move)}"][data-n="${Number(element.dataset.n)}"]` : null;
 
-// 描く HTML と、「次に作る順」に出した候補の番号（機能のタブでないときは空）を返す
 function pageHtml(data) {
   const all = data.issues, byNumber = new Map(all.map(i => [i.n, i]));
   const has = (i, label) => i.labels.includes(label);
@@ -219,7 +200,6 @@ function pageHtml(data) {
   const kind = i => { for (const x of ancestors(i)) { const label = KIND_LABELS.find(l => has(x, l)); if (label) return label; } return null; };
   const version = i => { for (const x of ancestors(i)) if (x.milestone) return x.milestone; return null; };
   const state = i => i.state === 'closed' ? 'done'
-    // 開いている PR は、誰かが進めているものとして出す
     : i.pr ? 'agent'
     : has(i, 'waiting') ? 'wait'
     : (i.blockedBy ?? []).length ? 'blocked'
@@ -234,13 +214,10 @@ function pageHtml(data) {
   const family = i => [i, ...kids(i).flatMap(family)];
   const openPulls = all.filter(i => i.pr && i.state === 'open');
   const active = store.sessions?.active ?? [];
-  // 着手中は、その Issue か子孫の番号で始まる名前のセッションが動いているか、それらを閉じる PR が開いているとき
   const liveSessions = i => family(i).filter(x => active.includes(x.n));
   const livePulls = i => { const numbers = family(i).map(x => x.n); return openPulls.filter(pull => pull.closes.some(n => numbers.includes(n))); };
   const isLive = i => liveSessions(i).length > 0 || livePulls(i).length > 0;
-  // 機能のうち、もう動き出しているもの。残りが「次に作る順」の候補になる
   const started = i => Boolean(version(i)) || i.subsTotal > 0 || isLive(i);
-  // 機能と集客は、まだ始めていない候補（次に作る順・やりたい）を数えない
   const needsYou = i => state(i) === 'human' && (!['enhancement', 'growth'].includes(kind(i)) || Boolean(i.parent) || started(i));
   const inTab = (tab, i) => tab.kinds.includes(kind(i));
 
@@ -257,7 +234,6 @@ function pageHtml(data) {
     (i.blockedBy ?? []).length ? `<span class="chip" title="この Issue が終わるのを待つ">${icon('after')}${i.blockedBy.map(n => Number(n)).join(' ')}</span>` : '',
     i.subsTotal ? squares(i) : '',
   ].join('');
-  // タブの数に入る子は、親の行の下に出す
   const yourKids = parent => kids(parent).flatMap(k => [k, ...yourKids(k)]).filter(k => k.state === 'open' && needsYou(k));
   const subRow = k => `<div class="sub">${mark(k)}${link(k)}</div>`;
   const card = (i, lead = '', tail = '') => `<div class="card ${state(i)}${needsYou(i) ? ' you' : ''}">${lead}${mark(i)}<div class="body">${link(i)}<div class="meta">${meta(i)}</div>${yourKids(i).map(subRow).join('')}</div>${tail}</div>`;
@@ -267,7 +243,6 @@ function pageHtml(data) {
     return parts.map(group => `<div class="list">${group.map(i => card(i)).join('')}</div>`).join('<div class="gap"></div>') || '<div class="lane"><div class="empty"></div></div>';
   };
 
-  // 並べた Issue を閉じる PR は、同じ変更を2回出さないよう除く
   const withoutLinkedPulls = list => list.filter(i => !(i.pr && i.closes.some(n => list.some(x => !x.pr && x.n === n))));
   const progress = parent => { const ks = kids(parent);
     return `<div class="bar" title="子 ${Number(parent.subsDone)}/${Number(parent.subsTotal)} 済み">${['done', 'agent', 'human', 'triage', 'wait', 'blocked'].map(s => `<i class="${s}" style="width:${100 * ks.filter(k => state(k) === s).length / ks.length}%"></i>`).join('')}</div>`; };
@@ -304,7 +279,6 @@ function pageHtml(data) {
     };
     const measuring = of('measuring').sort((a, b) => (a.readOn ?? '9').localeCompare(b.readOn ?? '9')).map(item => `<div class="hyp${isDue(item) ? ' due' : ''}">${itemLink(item)}${clock(item)}
       <div class="meta">${item.watch ? `<span class="chip" title="見るもの">${icon('eye')}${esc(item.watch)}</span>` : ''}${(item.work ?? []).map(n => `<a class="chip" href="${REPOSITORY}/issues/${Number(n)}" target="_blank" rel="noopener" title="公開の作業">${icon('link')}${Number(n)}</a>`).join('')}</div></div>`);
-    // やりたいことは、台帳の仮説と、まだ始めていない growth の Issue を1つの列に並べる。置き場が違っても、見る側では分けない
     const doing = list.filter(started);
     const want = [...of('want').map(item => `<div class="hyp">${itemLink(item)}</div>`), ...list.filter(i => !started(i)).map(i => card(i))];
     const answered = of('answered').map(item => `<div class="hyp answer">${itemLink(item)}${item.result ? `<div class="res">${esc(item.result)}${item.next ? ` → ${esc(item.next)}` : ''}</div>` : ''}</div>`);
@@ -351,7 +325,6 @@ function pageHtml(data) {
   return { html, candidateNumbers: candidates.map(i => i.n) };
 }
 
-// 順に入っている番号を先に、入っていないもの（新しく立った候補）を番号順で後ろに並べる
 function orderedCandidates(candidates) {
   const numbers = store.order?.numbers ?? [];
   const rank = i => { const index = numbers.indexOf(i.n); return index === -1 ? Infinity : index; };
@@ -365,7 +338,6 @@ function showProblem(text) {
 }
 
 async function moveCandidate(n, step) {
-  // 動かしたあとの全部の順を書く。順に無かった候補も、ここで順に入る
   const numbers = [...candidateNumbers];
   const from = numbers.indexOf(n), to = from + step;
   if (from === -1 || to < 0 || to >= numbers.length) return;
@@ -400,7 +372,6 @@ async function start() {
   for (const [key, path] of Object.entries(DOCS)) {
     db.doc(path).onSnapshot(snapshot => {
       const next = snapshot.exists ? snapshot.data() : null;
-      // このページが書いた順が戻ってきただけなら、描き直さない
       const echoed = key === 'order' && !waiting.has(key) && sameOrder(store.order, next);
       store[key] = next;
       waiting.delete(key);

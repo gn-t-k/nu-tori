@@ -1,10 +1,4 @@
 #!/usr/bin/env node
-// 毎週のリリースで、main のビルドを App Store に出す手前まで整える道。開発者は Draft Submission で「Submit for Review」を押すだけにする
-// - plan: 今週出すかを JSON で出す。GET と git だけなので、読むだけの鍵（NU_TORI_ASC、役割 Developer）で読む
-// - prepare: 編集できる版に、ビルド・新機能の文・段階的リリースを入れ、Draft Submission に入れる。役割 App Manager の鍵（NU_TORI_ASC_RELEASE）で、送れる口は RELEASE_WRITES に絞る
-// - bump: 作業ツリーの MARKETING_VERSION を、直しだけなら3つ目（patch）、機能を足したら2つ目（minor）で上げる。出した版の次のビルドを App Store Connect が断らないように（scripts/check-app-version）
-// 審査に出す（reviewSubmissions の PATCH）は、開発者が押すので送らない
-// 拡張子の無いファイルは Node が CommonJS として読むので、import と top-level await を使わない
 "use strict";
 
 const { execFileSync } = require("node:child_process");
@@ -54,7 +48,6 @@ const USAGE =
   "       scripts/app-store-connect-release prepare --build <ビルドの ID> --whats-new <ファイル> [--add-for-review]（HEAD が origin/main の作業ツリーで、編集できる版にビルド・新機能の文・段階的リリースを入れる。--add-for-review で Draft Submission にも入れる。役割 App Manager の鍵）\n" +
   "       scripts/app-store-connect-release bump patch|minor（作業ツリーの MARKETING_VERSION を、直しだけなら patch、機能を足したら minor で上げる）";
 
-// plan が出すもの。判断に使う事実（facts）と、表で決めた判断を並べる
 const readReleasePlan = async (repoRoot, key) => {
   const mainVersion = readMainVersion(repoRoot);
   const versions = await readVersions(key);
@@ -86,7 +79,6 @@ const readReleasePlan = async (repoRoot, key) => {
   };
 };
 
-// 上の行から当て、最初に当たった行を今週の判断にする
 const RELEASE_DECISIONS = [
   {
     name: "in-review",
@@ -135,12 +127,6 @@ const decideRelease = (facts) => {
 const findPendingVersion = (versions) =>
   versions.find((version) => ["drafted", "inFlight"].includes(stageOf(version.state).stage));
 
-// 版の状態（appVersionState）ごとに、段階と、審査に出したことがあるか（reviewed）を決める
-// - editable: prepare が書き換えて出せる。却下された版も、同じ版の行を次の番号に書き換えて出し直す
-// - drafted: Draft Submission に入り、開発者が「Submit for Review」を押すのを待つ。prepare を回し直したときに新しい版を作ろうとしないよう、これも相手にする
-// - inFlight: 審査か公開の途中。新しい版を作れない
-// - done: 公開を終えた。古い版も READY_FOR_DISTRIBUTION のまま返る（2026-11-28 に観察）
-// reviewed は、アプリの変更を何と比べるかに使う。却下された版も Apple に見せたので、そのあと変わっていなければ同じものを出し直さない
 const VERSION_STATES = {
   PREPARE_FOR_SUBMISSION: { stage: "editable", reviewed: false },
   READY_FOR_REVIEW: { stage: "drafted", reviewed: false },
@@ -159,26 +145,20 @@ const VERSION_STATES = {
   INVALID_BINARY: { stage: "editable", reviewed: true },
 };
 
-// 表に無い状態（Apple が足した新しい状態も）は、途中とみなして今週は何もしない側に倒す
 const stageOf = (state) => VERSION_STATES[state] ?? { stage: "inFlight", reviewed: true };
 
-// 直しだけの版。MARKETING_VERSION は 1.0 のように2桁のことがあるので、欠けた桁は 0 とみなす
 const nextPatchVersion = (version) => {
   const [major, minor = "0", patch = "0"] = version.split(".");
   return `${major}.${minor}.${Number(patch) + 1}`;
 };
 
-// 機能を足した版
 const nextMinorVersion = (version) => {
   const [major, minor = "0"] = version.split(".");
   return `${major}.${Number(minor) + 1}.0`;
 };
 
-// bump の引数から上げ方を引く。受ける引数はこの表のキーだけ
 const NEXT_VERSIONS = { patch: nextPatchVersion, minor: nextMinorVersion };
 
-// prepare の手順。上から1つずつ、今の状態から書き込みを組み（無ければ済み）、送るたびに読み直す
-// needs の手順が手でやることに回ったら、この手順も手でやることに回す（版の番号が違うとビルドを付けられない、ビルドと新機能の文が無いと審査に入れられない）
 const PREPARE_STEPS = [
   {
     key: "version",
@@ -299,8 +279,6 @@ const patchVersion = (version, attributes) => ({
   body: { data: { type: "appStoreVersions", id: version.id, attributes } },
 });
 
-// 手順ごとに、済み（done）・送る（send）・前の手順を送るまで待つ（waiting）・手でやること（manual）のどれかを決める
-// refused は、403 で断られた手順の key。断られた手順と、それを needs に持つ手順は manual になる
 const planReleaseSteps = (state, input, refused) => {
   const kinds = new Map();
   // Draft Submission に入れた版（READY_FOR_REVIEW）はスクリーンショットを変えられない（docs/research/app-store-connect-listing-write.md の問い2）
@@ -324,7 +302,6 @@ const planReleaseStep = (step, state, input, refused, needKinds) => {
 // 同じ書き込みの2回目を見分ける目印。版の番号と releaseType は同じ口に送り、提出は1つの手順で口を変えて2回送る（作ってから中身を足す）ので、手順と口の組にする
 const toSentKey = ({ key, write }) => `${key} ${write.method} ${write.path}`;
 
-// 送る手順が無くなるまで、読み直しては1つ送る。終わったら、読み返した状態と手でやることを返す
 const prepareRelease = async (input, key) => {
   const refused = new Set();
   const sent = new Set();
@@ -336,7 +313,6 @@ const prepareRelease = async (input, key) => {
       return summarizeRelease(state, input, steps.flatMap((step) => (step.kind === "manual" ? [step.manual] : [])));
     }
     const label = `${next.write.method} ${next.write.path}`;
-    // 2xx が返っても読み返して変わらなければ、同じ書き込みを繰り返してしまうので止める
     const sentKey = toSentKey(next);
     if (sent.has(sentKey)) throw new ExpectedFailure(`送ったのに読み返すと変わっていない: ${next.key}（${label}）`);
     sent.add(sentKey);
@@ -378,8 +354,6 @@ const readPrepareOptions = (args) => {
   return { buildId, whatsNewFile, addForReview };
 };
 
-// 役割 App Manager は、審査に出す・公開する・価格を変えるもできてしまう（鍵の側では絞れない）ので、送ってよい口をメソッドとパスの組で列挙し、ほかは鍵を付ける前に断る
-// 審査に出す PATCH /v1/reviewSubmissions/{id} と、公開する POST /v1/appStoreVersionReleaseRequests は、開発者が決めるものなので入れない
 const RELEASE_WRITES = [
   { method: "POST", path: /^\/v1\/appStoreVersions$/ },
   { method: "PATCH", path: /^\/v1\/appStoreVersions\/[A-Za-z0-9-]+$/ },
@@ -397,7 +371,6 @@ const assertReleaseWrite = ({ method, path }) => {
   return url;
 };
 
-// 鍵を付けて書き込みを1つ送る。鍵を作り直して役割が変わったときなどに、どれが断られても残りを進められるよう、403 は止まらずに refused を返す
 const sendReleaseWrite = async (write, key) => {
   const url = assertReleaseWrite(write);
   const response = await fetch(url, {
@@ -411,7 +384,6 @@ const sendReleaseWrite = async (write, key) => {
   return "sent";
 };
 
-// prepare が書く相手の今の状態。版は編集できるものか Draft Submission に入ったもので、無ければ null
 const readReleaseState = async (key) => {
   const target = (await readVersions(key)).find((version) => ["editable", "drafted"].includes(stageOf(version.state).stage));
   return {
@@ -459,7 +431,6 @@ const readOpenSubmission = async (key) => {
   };
 };
 
-// 出すと言われたビルドが、main の版の番号の VALID なものかを確かめ、手でやることの文に使う番号と一緒に返す
 const readReleasableBuild = async (buildId, mainVersion, key) => {
   const page = await readApiPage(
     `/v1/builds/${encodeURIComponent(buildId)}?include=preReleaseVersion&fields[builds]=version,processingState,preReleaseVersion&fields[preReleaseVersions]=version`,
@@ -473,7 +444,6 @@ const readReleasableBuild = async (buildId, mainVersion, key) => {
   return { id: page.data.id, number };
 };
 
-// 版を作った日の新しい順に返す。build は付いたビルドの ID と番号で、付いていなければ null
 const readVersions = async (key) => {
   const page = await readApiPage(
     `/v1/apps/${APP_ID}/appStoreVersions?filter[platform]=IOS&limit=200&include=build&fields[appStoreVersions]=versionString,appVersionState,releaseType,createdDate,build&fields[builds]=version`,
@@ -495,7 +465,6 @@ const readVersions = async (key) => {
     .toSorted((a, b) => Date.parse(b.createdDate) - Date.parse(a.createdDate));
 };
 
-// main の版の番号の、いちばん新しく上がった VALID なビルド。無ければ null
 const readCandidateBuild = async (mainVersion, key) => {
   const page = await readApiPage(
     `/v1/builds?filter[app]=${APP_ID}&filter[preReleaseVersion.version]=${encodeURIComponent(mainVersion)}&filter[processingState]=VALID&sort=-uploadedDate&limit=1&include=buildBetaDetail&fields[builds]=version,uploadedDate,buildBetaDetail&fields[buildBetaDetails]=internalBuildState`,
@@ -524,7 +493,6 @@ const readBuildRuns = async (key) => {
 };
 
 // ビルドからは Xcode Cloud の回を引けず、回の一覧の filter[builds] も効かない（2026-12-09 に観察）ので、回の builds を1つずつ見る
-// このプロジェクトではビルドの番号が回の番号と同じなので、同じ番号の回から見る
 const findSourceCommit = async (build, runs, key) => {
   const sameNumber = runs.filter((run) => String(run.number) === build.number);
   for (const run of [...sameNumber, ...runs.filter((other) => !sameNumber.includes(other))]) {
@@ -534,7 +502,6 @@ const findSourceCommit = async (build, runs, key) => {
   throw new ExpectedFailure(`ビルド ${build.number} を組んだ Xcode Cloud の回が、新しい ${runs.length} 回の中に無い`);
 };
 
-// candidate より新しくアプリのファイルを変えた origin/main のコミット（newerAppCommit）を足す。無ければ null で、candidate が main に追いついている
 const withNewerAppCommit = (repoRoot, candidate) => {
   const newer = listAppChanges(repoRoot, candidate.commit, "origin/main");
   return {
@@ -543,7 +510,6 @@ const withNewerAppCommit = (repoRoot, candidate) => {
   };
 };
 
-// 2つのコミットのあいだで変わった ios/ のファイル。文書・テストと、版の番号だけを変えた project.pbxproj は、出すアプリを変えないので除く
 const listAppChanges = (repoRoot, from, to) => {
   for (const commit of [from, to]) ensureCommit(repoRoot, commit);
   return git(repoRoot, "diff", "--name-only", "--no-renames", from, to, "--", "ios/")
@@ -554,13 +520,11 @@ const listAppChanges = (repoRoot, from, to) => {
     );
 };
 
-// 文書（*.md）とテストのターゲットは、アプリに入らない。テストだけを足した週に審査へ出さない
 const isShippedFile = (path) => {
   const testDirs = ["ios/NuToriTests/", "ios/NuToriUITests/", "ios/NuToriCore/Tests/"];
   return path !== "" && !path.endsWith(".md") && !testDirs.some((directory) => path.startsWith(directory));
 };
 
-// クラウドのセッションは浅い clone のことがあり、前に出したビルドのコミットが手元に無いことがある
 const ensureCommit = (repoRoot, commit) => {
   if (commit === "origin/main") return;
   try {
@@ -575,7 +539,6 @@ const readMainVersion = (repoRoot) => {
   return readMarketingVersion(git(repoRoot, "show", `origin/main:${PROJECT_PATH}`));
 };
 
-// 出すのは main なので、書く前に、作業ツリーが origin/main のままかを確かめる。origin/main は readMainVersion が取ってくる
 const assertOnMain = (repoRoot) => {
   if (git(repoRoot, "rev-parse", "HEAD").trim() !== git(repoRoot, "rev-parse", "origin/main").trim()) {
     throw new ExpectedFailure("今の HEAD が origin/main と違う。main の版の番号とビルドで出す");
@@ -589,7 +552,6 @@ const LOCALE = "ja";
 
 module.exports = { isShippedFile, decideRelease, planReleaseSteps, assertReleaseWrite, nextPatchVersion, nextMinorVersion, parseWhatsNew, toSentKey };
 
-// テストが require したときは、組む道だけを貸し、コマンドとしては動かない
 if (require.main === module) {
   // process.exit は、パイプに書きかけの stderr を切ることがあるので、終了コードだけを決めて抜ける
   main().catch((error) => {

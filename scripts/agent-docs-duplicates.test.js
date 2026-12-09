@@ -1,4 +1,3 @@
-// scripts/agent-docs-duplicates を一時フォルダに置いた文書に向けて走らせる
 "use strict";
 
 const assert = require("node:assert/strict");
@@ -10,7 +9,6 @@ const { describe, it, before, after } = require("node:test");
 
 const PARAGRAPH = "確かめることは scripts/check と CI に置き、Claude Code の hook は便利のためだけに使う。Codex と Cursor では hook が動かないため。";
 
-// 文書を一時フォルダに置いて走らせ、結果と、後で消すフォルダを返す
 const run = (files) => {
   const root = mkdtempSync(join(tmpdir(), "agent-docs-duplicates-"));
   for (const [path, text] of Object.entries(files)) {
@@ -115,8 +113,6 @@ describe("エージェントが読む文書の重なり", () => {
     });
   });
 
-  // どれをエージェントが読む文書とするかは、本体の --pick の口と重なりを見る文書集めで同じ判定を使う。
-  // scripts/check はこの口を呼ぶので、置き場を足すときは本体とこの一覧だけを直す
   describe("文書の置き場ごと", () => {
     const places = [
       "AGENTS.md",

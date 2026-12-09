@@ -4,19 +4,12 @@ import NuToriCore
 import SwiftData
 import Synchronization
 
-/// 端末の記録を2つの SwiftData の置き場に持つ（ADR-0022）。
-/// キャッシュ（記録、アカウントの設定、通し番号）はサーバーの写しで、移行を持たない。
-/// 送り待ちとヘルスケアの同期の進み具合は失えないので、版つきのスキーマで移行する。
-/// 記録を作る・直すときは、送り待ちを先に保存し、キャッシュをそのあとに保存する。
-/// 保存はメインのコンテキストでだけ行う。バックグラウンドの ModelActor で保存すると、iOS 26 では `@Query` がデッドロックすることがある。
-/// 保存しない読み方は、読むたびにメインの外で作って捨てる読み取り用のコンテキストで読む。ディスクを待つあいだ画面を止めないため（#1027）
+// 保存はメインのコンテキストでだけ行う。バックグラウンドの ModelActor で保存すると、iOS 26 では `@Query` がデッドロックすることがある。
 nonisolated final class SwiftDataSyncStore: SyncBox, RecordCacheReading, HealthSyncStoring,
     HealthDishWriteStoring, HealthAnchorStore, @unchecked Sendable
 {
-    /// 画面の `@Query` が読むキャッシュの置き場
     let container: ModelContainer
 
-    /// 置き場を開けなかった。`cause` は開けなかった元のエラー（SwiftData と Foundation のもので、記録の中身は含まない）
     struct NotOpened: Error {
         let cause: any Error
     }
@@ -25,7 +18,6 @@ nonisolated final class SwiftDataSyncStore: SyncBox, RecordCacheReading, HealthS
         kinds.synced
     }
 
-    /// 記録の種類は登録簿（既定はアプリの `AppRecordKinds.registry`）に書く
     @MainActor init(
         inMemory: Bool,
         kinds: RecordKindRegistry<ModelContext> = AppRecordKinds.registry
@@ -45,7 +37,6 @@ nonisolated final class SwiftDataSyncStore: SyncBox, RecordCacheReading, HealthS
         }
     }
 
-    /// `directory` の下に、キャッシュと送り待ちの置き場を作る
     @MainActor init(
         directory: URL,
         kinds: RecordKindRegistry<ModelContext> = AppRecordKinds.registry
@@ -57,7 +48,6 @@ nonisolated final class SwiftDataSyncStore: SyncBox, RecordCacheReading, HealthS
         recoveries = Mutex(opened.recoveries)
     }
 
-    /// 開くときに対処した失敗。渡したら空になる
     func takeRecoveries() -> [HandledFailure] {
         recoveries.withLock { failures in
             defer { failures = [] }
@@ -65,7 +55,6 @@ nonisolated final class SwiftDataSyncStore: SyncBox, RecordCacheReading, HealthS
         }
     }
 
-    /// 登録簿の種類の SwiftData の adapter を、メインの外の読み取り用のコンテキストで読む
     func read<Syncing: CacheApplying, Value: Sendable>(
         _ kind: Syncing.Type,
         _ body: @Sendable (Syncing.Cache) throws -> Value
@@ -125,7 +114,6 @@ nonisolated final class SwiftDataSyncStore: SyncBox, RecordCacheReading, HealthS
         }
     }
 
-    /// 送り待ちの置き場を1つの保存で空にしてから、キャッシュの置き場を空にする
     func eraseAll() async throws {
         let kinds = kinds
         try await onMain { stores in
@@ -149,7 +137,6 @@ nonisolated final class SwiftDataSyncStore: SyncBox, RecordCacheReading, HealthS
     }
 
     #if DEBUG
-        /// UI テストが始める前の置き場を、箱と同じ道（`apply`）で作る
         @MainActor func prepareForUITest(_ results: [SyncBoxResult]) throws {
             let stores = contexts()
             for result in results {
@@ -173,9 +160,7 @@ nonisolated final class SwiftDataSyncStore: SyncBox, RecordCacheReading, HealthS
         }
     }
 
-    /// 保存しない読み方の道。読み取り用のコンテキストをメインの外で作り、読み終えたら捨てる。
-    /// `@ModelActor` は使わない。ModelActor に仕事を積みながら裏で保存すると、iOS 26 では `@Query` がデッドロックすることがある。
-    /// approachable concurrency では `nonisolated` の async 関数は呼んだ側の actor（メイン）で動くので、`@concurrent` でメインから外す
+    // `@ModelActor` は使わない。ModelActor に仕事を積みながら裏で保存すると、iOS 26 では `@Query` がデッドロックすることがある。
     @concurrent private func reading<T: Sendable>(
         in store: ModelContainer,
         _ body: @Sendable (ModelContext) throws -> T
@@ -192,7 +177,6 @@ nonisolated final class SwiftDataSyncStore: SyncBox, RecordCacheReading, HealthS
         return Contexts(cache: cache, pending: pending)
     }
 
-    /// 保存の順と分け方は `SyncBoxSaveOrder` が決め、ここは置き場の操作だけを渡す
     @MainActor private static func apply(
         _ result: SyncBoxResult,
         kinds: RecordKindRegistry<ModelContext>,
@@ -252,7 +236,6 @@ nonisolated final class SwiftDataSyncStore: SyncBox, RecordCacheReading, HealthS
         return try context.fetch(descriptor).first
     }
 
-    /// 保存は呼び出し側が行う
     @MainActor private static func write(_ state: HealthSyncState, in context: ModelContext) throws
     {
         if let existing = try healthSyncStateRow(in: context) {
@@ -289,11 +272,9 @@ nonisolated final class SwiftDataSyncStore: SyncBox, RecordCacheReading, HealthS
         if pending.archived {
             recoveries.append(.storeRecovery)
         }
-        // 版 1 から移したときに、種類の名前を読めなかった送り待ちは、送る前に捨てる（残すと送るたびに同期が止まる）
         if try PendingStoreMigrationPlan.dropUnreadableRows(in: pending.container.mainContext) {
             recoveries.append(.storeRecovery)
         }
-        // 今の1つの置き場からは、送り待ちを移してから、キャッシュを開く（キャッシュは空から取り直す）
         let outcome = try LegacyRecordStore.carryOver(
             from: LegacyRecordStore.url(in: directory), into: pending.container.mainContext)
         switch outcome {
@@ -318,7 +299,6 @@ nonisolated final class SwiftDataSyncStore: SyncBox, RecordCacheReading, HealthS
         )
     }
 
-    /// 開けないときは、置き場ごと消して作り直す。空のキャッシュは、次の同期で全部取り直す
     private static func openCache(in directory: URL) throws -> ModelContainer {
         let name = "CacheStore"
         let url = try storeURL(named: name, in: directory)

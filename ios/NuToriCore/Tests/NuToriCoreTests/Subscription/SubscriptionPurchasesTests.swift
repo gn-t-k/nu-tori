@@ -549,14 +549,12 @@ private let linkedJSON = """
     ]}
     """
 
-/// 取引を知らせた要求の本文
 private func reportBodies(_ transport: ClientTransportMock) throws -> [[String: String]] {
     try transport.requests.filter { $0.request.path == "/v1/subscription-transactions" }.map {
         try JSONDecoder().decode([String: String].self, from: Data(try #require($0.body).utf8))
     }
 }
 
-/// 取引を知らせる要求の応答を、テストが開けるまで待たせる
 private actor ResponseGate {
     private var isOpen = false
     private var waiters: [CheckedContinuation<Void, Never>] = []
@@ -569,7 +567,6 @@ private actor ResponseGate {
         await withCheckedContinuation { waiters.append($0) }
     }
 
-    /// 要求が1つ、応答を待ち始めるまで待つ
     func waitUntilWaiting() async {
         guard waiters.isEmpty else { return }
         await withCheckedContinuation { arrivals.append($0) }
@@ -582,7 +579,6 @@ private actor ResponseGate {
     }
 }
 
-/// 応答の記録を当てた先
 private final class ChangesRecorder: @unchecked Sendable {
     var changes: [SyncChange] = []
 }

@@ -13,12 +13,10 @@ import type { EstimationWrites } from "../domain/estimation-writes";
 const meal1 = generateRecordId();
 const meal2 = generateRecordId();
 
-// 推定の書き込みの口（ドメイン層の writeEstimationEvents）を、Durable Object の置き場で組んだ形で確かめる。
 // ドメイン層のテストは cloudflare:test を import できないので、ここに置く
 type Seed = (factory: ReturnType<typeof durableObjectFactory>) => Promise<void>;
 type Run = (writes: EstimationWrites) => void;
 
-// 書く前の予定と結果を seed で作り、run で書いて、足された推定の状態の変更を返す
 const writeInAccount = (seed: Seed, run: Run): Promise<RecordChangeTarget<string>[]> =>
   runInDurableObject(env.ACCOUNT.get(env.ACCOUNT.newUniqueId()), async (_, state) => {
     await seed(durableObjectFactory(drizzle(state.storage, { schema: durableObjectTables })));
@@ -32,10 +30,8 @@ const writeInAccount = (seed: Seed, run: Run): Promise<RecordChangeTarget<string
     return changes;
   });
 
-// 推定を終える書き込みが返した出来事と、書いた完了・断念の行
 type Ended = { event: UsageEvent; completions: unknown[]; abandonments: unknown[] };
 
-// 書く前の予定と結果を seed で作り、end で推定を終えて、返った出来事と完了・断念の行を返す
 const endInAccount = (seed: Seed, end: (writes: EstimationWrites) => UsageEvent): Promise<Ended> =>
   runInDurableObject(env.ACCOUNT.get(env.ACCOUNT.newUniqueId()), async (_, state) => {
     await seed(durableObjectFactory(drizzle(state.storage, { schema: durableObjectTables })));
@@ -51,7 +47,6 @@ const endInAccount = (seed: Seed, end: (writes: EstimationWrites) => UsageEvent)
     };
   });
 
-// 推定を始めた食事に、提供元のエラーで終えた試みと、通った試みを書く
 const writeTwoAttempts = (writes: EstimationWrites) => {
   writes.beginAttempt({ id: "attempt-1", estimationId: "estimation-1", attemptedAt: startedAt });
   writes.recordAttemptResult({
@@ -67,7 +62,6 @@ const writeTwoAttempts = (writes: EstimationWrites) => {
   });
 };
 
-// 待っている予定のある食事。見送り・開始の前の形
 const seedWaitingSchedule = async (
   factory: ReturnType<typeof durableObjectFactory>,
   ids: { mealId: RecordId; scheduleId: string },
@@ -80,7 +74,6 @@ const seedWaitingSchedule = async (
   });
 };
 
-// 見送った予定と、次の日の待っている予定のある食事
 const seedDeferredSchedule = async (factory: ReturnType<typeof durableObjectFactory>) => {
   await factory.meals.create({ id: meal1 });
   await factory.estimationSchedules.create({ id: "schedule-1", dueAt: startedAt });
@@ -100,7 +93,6 @@ const seedDeferredSchedule = async (factory: ReturnType<typeof durableObjectFact
   });
 };
 
-// 推定を始めた予定のある食事
 const seedStartedEstimation = async (factory: ReturnType<typeof durableObjectFactory>) => {
   await seedWaitingSchedule(factory, { mealId: meal1, scheduleId: "schedule-1" });
   await factory.estimations.create({ id: "estimation-1", estimationScheduleId: "schedule-1" });
@@ -474,7 +466,6 @@ describe("推定の書き込みの口", () => {
       estimatedEatenAt = new Date("2025-12-31T10:00:00Z");
     });
 
-    // 同じ送った文章の文章の食事が2つあり、1つ目（meal1）だけが予定のつなぎを持って推定中
     const seedWrittenMeals: Seed = async (factory) => {
       await factory.sentTexts.create({ id: sentText });
       for (const mealId of [meal1, meal2]) {
@@ -489,7 +480,6 @@ describe("推定の書き込みの口", () => {
       await factory.estimations.create({ id: "estimation-1", estimationScheduleId: "schedule-1" });
     };
 
-    // 書いたあとの食事の今の時刻
     const writeAndReadEatenAts = (seed: Seed, run: Run) =>
       runInDurableObject(env.ACCOUNT.get(env.ACCOUNT.newUniqueId()), async (_, state) => {
         await seed(durableObjectFactory(drizzle(state.storage, { schema: durableObjectTables })));

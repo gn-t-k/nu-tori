@@ -2,9 +2,7 @@ import CoreData
 import Foundation
 import SwiftData
 
-/// SwiftData の置き場のファイルを開く・退避する・消す道具
 nonisolated enum StoreFiles {
-    /// 移行できない形のファイルは日時つきの別名に移して、空で作り直す。それ以外の理由で開けないときは、ファイルを残して `NotOpened` を投げる
     static func openArchivingUnmigratable(
         schema: Schema,
         plan: (any SchemaMigrationPlan.Type)?,
@@ -46,7 +44,7 @@ nonisolated enum StoreFiles {
         )
     }
 
-    /// 移行できない形は SwiftDataError の backwardMigration・unknownSchema・unknownDataStoreSchema と、Core Data の NSPersistentStoreIncompatibleVersionHashError・NSMigrationError・NSMigrationMissingSourceModelError・NSMigrationMissingMappingModelError・NSInferredMappingModelError・NSStagedMigrationBackwardMigrationError。loadIssueModelContainer はコードを落とすので、版ハッシュが今のスキーマと違うときも同じとみなす
+    // 移行できない形は SwiftDataError の backwardMigration・unknownSchema・unknownDataStoreSchema と、Core Data の NSPersistentStoreIncompatibleVersionHashError・NSMigrationError・NSMigrationMissingSourceModelError・NSMigrationMissingMappingModelError・NSInferredMappingModelError・NSStagedMigrationBackwardMigrationError。loadIssueModelContainer はコードを落とすので、版ハッシュが今のスキーマと違うときも同じとみなす
     static func isUnmigratableShape(
         _ error: any Error,
         schema: Schema,
@@ -148,8 +146,7 @@ nonisolated enum StoreFiles {
         return hashes
     }
 
-    /// `NSError.userInfo` と永続ストアのメタデータは `[String: Any]` で、値の型はキーごとに Foundation が決めている。
-    /// 型付きの取り出し口が無いので、`as?` で確かめて取り出す口をここに閉じ込める
+    // `NSError.userInfo` と永続ストアのメタデータは `[String: Any]` で、値の型はキーごとに Foundation が決めている。
     private static func underlyingError(of error: NSError) -> (any Error)? {
         error.userInfo[NSUnderlyingErrorKey] as? any Error
     }
@@ -159,7 +156,6 @@ nonisolated enum StoreFiles {
     }
 
     private static func archive(at url: URL) throws {
-        // 退避したファイルの名前に付ける印で、記録の日付には使わないので、時計を通さない（置き場を開く前で、時計を受け取れない）
         let stamp = archiveStamp(Date())
         let manager = FileManager.default
         var moved: [(URL, URL)] = []

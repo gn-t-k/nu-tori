@@ -1,12 +1,9 @@
 import Foundation
 import SwiftData
 
-/// ヘルスケアに書いた料理の控え。書いた料理を書き直さず、消えた料理をヘルスケアから消すために持つ。
-/// 料理の写しと同じキャッシュの置き場に持ち、置き場を作り直すと消える（取り直した料理を改めて書く）
 @Model
 nonisolated final class CachedHealthDishWrite {
     @Attribute(.unique) var dishId: UUID
-    /// ヘルスケアに書いた料理の版
     var version: Int
 
     init(dishId: UUID, version: Int) {
@@ -15,7 +12,6 @@ nonisolated final class CachedHealthDishWrite {
     }
 }
 
-/// 控えの読み書き。保存は呼び出し側が行う
 extension CachedHealthDishWrite {
     nonisolated static func find(dishId: UUID, in context: ModelContext) throws
         -> CachedHealthDishWrite?

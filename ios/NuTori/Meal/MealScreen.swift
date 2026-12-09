@@ -3,23 +3,15 @@ import NuToriCore
 import SwiftUI
 import UIKit
 
-/// 食事の画面。タイムラインの食事のカードから潜る。その場で直す値は時刻だけで、料理は料理の画面へ潜って直す。
-/// 写真、時刻、合計と栄養の出どころの1行、料理の一覧、「料理を足す」（推定を待っているあいだは押せず、下に推定が終わると足せることの1行）、「栄養の出典 ›」、「食事を削除」の順に並べる
 struct MealScreen: View {
     let card: MealCard
-    /// 文章の食事の送った文章。写真の代わりに一番上に出す。写真の食事と、送った文章がまだ届いていない文章の食事は nil
     let sentText: SentText?
-    /// 受け付けなかった書き込みの1行。この食事の1行を、時刻の下と料理の一覧（料理の画面では材料の一覧）に置く
     let rejectedLines: [RejectedLine]
-    /// 消した時刻を測るための今。直せる時刻の上限にもする
     let now: () -> Date
     let capture: (ClientUsageEvent) async -> Void
     let actions: MealActions
-    /// 時刻を直す・食事を消す・料理を足す、料理の画面の編集を渡す。どれも、インターネットにつながらなくても、その場でキャッシュに当たる
     let performEdit: (UserEdit) async -> Void
-    /// 料理の画面にいても、タイムラインまで戻る（食事を消したとき）
     let returnToTimeline: () -> Void
-    /// サブスクリプションを待っている食事の「サブスクリプションを見る」。課金画面を開く
     let openPaywall: () -> Void
 
     var body: some View {
@@ -46,7 +38,6 @@ struct MealScreen: View {
                 totals
             }
             dishList
-                // 確かめているあいだに料理の数が変わったら、最後の1品の確かめを閉じる。見えなくするだけだと、また最後の1品に戻ったときに、押していない確かめが出直すため
                 .onChange(of: card.contents.dishes.count) { _, _ in
                     confirmsLastDishDeletion = false
                 }
@@ -79,8 +70,6 @@ struct MealScreen: View {
         }
     }
 
-    /// confirmsDeletion・confirmsLastDishDeletion は開いたときに、食事を消す・最後の1品を消す確かめを出しているか。
-    /// addingDish は開いたときに、料理を足す名前の欄を出しているか
     init(
         card: MealCard,
         now: @escaping () -> Date,
@@ -111,18 +100,13 @@ struct MealScreen: View {
     }
 
     @State private var confirmsDeletion: Bool
-    /// 最後の1品の行を左へ送り、食事ごと消すかを確かめている
     @State private var confirmsLastDishDeletion: Bool
-    /// 「料理を足す」を押して、名前の欄を出している
     @State private var addingDish: Bool
     @State private var newDishName = ""
     @FocusState private var focusesNewDishName: Bool
-    /// 日付と時刻のボタンが選んでいる撮った時刻。送ってキャッシュに当たるまでのあいだも、選んだ値のまま見せる
     @State private var eatenAt: Date
-    /// 読み終えた写真。写真をまだ持っていない端末では、届くまで回る印を出す
     @State private var images: [UUID: UIImage] = [:]
 
-    /// 出す操作。推定の状態はこの画面で見ず、これだけで決める
     private var offer: MealEditOffer {
         MealEditOffer(card: card)
     }
@@ -136,7 +120,6 @@ struct MealScreen: View {
             card, now: now, returnToTimeline: returnToTimeline, performEdit: performEdit)
     }
 
-    /// 「食事を削除」を押すと、押したボタンから確かめる（`confirmationDialog`）
     private var deletionSection: some View {
         Section {
             Button("食事を削除", role: .destructive) {
@@ -153,10 +136,7 @@ struct MealScreen: View {
         }
     }
 
-    /// 日付と時刻の2つの小さなボタン。撮った時刻に食事の時差を足した時計の時刻を出し、今より先は選べない。
-    /// 直したら、時刻を直す書き込みを送る。日をまたいでも、カードは送った時刻の位置のまま動かない
     private var eatenTimePicker: some View {
-        // 端末の時計が遅れていて撮った時刻が今より先のときも、範囲に収めるために値を動かして送らないよう、撮った時刻までは含める
         DatePicker(
             selection: $eatenAt, in: ...max(now(), card.meal.eatenAt),
             displayedComponents: [.date, .hourAndMinute]
@@ -166,10 +146,8 @@ struct MealScreen: View {
                 Text("撮った時刻")
             }
         }
-        // 地と文字の色は iOS の compact の見た目に任せ、Primary は押したときの tint（AccentColor）で出る。
         // DESIGN.md の list-row-editable-value（押してその場で直せる値は Primary）に従わないのは、compact には押す前の文字の色を変える口が無く、Primary にするには標準の見た目と動き（カレンダーのアプリと同じ）を捨てて自前のボタンに替えることになるため
         .datePickerStyle(.compact)
-        // 端末のタイムゾーンでなく食事の時差の時計で見せ、選んだ値もその時計の時刻として受け取る
         .environment(\.timeZone, card.meal.eatenTimeZone)
         .accessibilityIdentifier("meal-time")
         .onChange(of: eatenAt) { _, chosen in
@@ -177,12 +155,10 @@ struct MealScreen: View {
             Task { await performEdit(.correctMealTime(card, eatenAt: chosen)) }
         }
         .onChange(of: card.meal.eatenAt) { _, synced in
-            // ほかの端末で直した時刻が届いたときも、ボタンの値をそろえる
             eatenAt = synced
         }
     }
 
-    /// 切り抜かずに出し、2枚以上なら横に送る。押しても何も起きない
     private var photos: some View {
         TabView {
             ForEach(card.meal.photoIds, id: \.self) { photoId in
@@ -204,7 +180,6 @@ struct MealScreen: View {
         .aspectRatio(4 / 3, contentMode: .fit)
     }
 
-    /// kcal と P・F・C。まとまりの中の下に、栄養の出どころの1行を置く
     private var totals: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(alignment: .firstTextBaseline, spacing: 4) {
@@ -243,7 +218,6 @@ struct MealScreen: View {
         .accessibilityIdentifier("meal-totals")
     }
 
-    /// 合計の kcal。まだ出せなければ「—」、料理なし・推定できなかったは 0 kcal
     private var kilocalories: (number: String, unit: String) {
         switch card.nutrition {
         case .pending:
@@ -258,7 +232,6 @@ struct MealScreen: View {
         }
     }
 
-    /// 料理の一覧の場所。写真の推定の状態の1行（推定中・翌日に推定は状態ごとに、料理なし・推定できなかったは料理が無いあいだ）の下に、料理の行と受け付けなかった1行を並べる。まだ送れていない・写真を待っているあいだで料理が無ければ、何も置かない
     @ViewBuilder private var dishList: some View {
         let note = card.dishListNote
         let items = screenList.dishes
@@ -293,7 +266,6 @@ struct MealScreen: View {
         }
     }
 
-    /// 写真の推定の状態。推定中は回る印と並べ、料理なし・推定できなかったは理由の下に、料理を足せることを添える
     @ViewBuilder private func dishListNote(_ note: MealCard.DishListNote) -> some View {
         switch note {
         case .estimating:
@@ -319,7 +291,6 @@ struct MealScreen: View {
         }
     }
 
-    /// 料理の行を左へ送ると出る「削除」。最後の1品でなければ確かめずに消し、最後の1品なら食事ごと消すかを確かめる
     @ViewBuilder private func dishDeletionButton(_ contents: DishContents) -> some View {
         switch offer.rowDeletion(of: contents.dish.id) {
         case .hidden:
@@ -341,7 +312,6 @@ struct MealScreen: View {
         }
     }
 
-    /// 確かめは最後の1品の行だけが持つ
     private func lastDishDeletionPresented(_ contents: DishContents) -> Binding<Bool> {
         switch offer.rowDeletion(of: contents.dish.id) {
         case .mealAfterConfirmation: $confirmsLastDishDeletion
@@ -349,8 +319,6 @@ struct MealScreen: View {
         }
     }
 
-    /// 料理の一覧の最後の「料理を足す」。押すとその場に名前の欄が出る。改行のキーか、欄を離れたときに足し、空なら何も足さない。
-    /// 推定を待っているあいだは、押せない表示にして、まとまりの下に押せない理由を置く
     private var addDishSection: some View {
         Section {
             if addingDish {
@@ -384,18 +352,14 @@ struct MealScreen: View {
         }
     }
 
-    /// 改行のキーと欄を離れたときの両方から呼ばれるので、1回だけ足す
     private func finishAddingDish() {
         guard addingDish else { return }
         addingDish = false
         let typed = newDishName
         newDishName = ""
-        // 空白だけの名前は足さない。足すかは `SyncEngine.addDish` が決める
         Task { await performEdit(.addDish(named: typed, to: card)) }
     }
 
-    /// 料理の行（名前、量、推定の印、kcal と、行の下の待ちの1行）。材料の行は並べず、料理の画面で見せる。
-    /// 待っている料理の量と kcal は「—」で、推定の印は推定したままの量にだけ添える。1行に収まらない大きな文字では、項目ごとに次の行へ送る
     private func dishRow(_ contents: DishContents, rejected: [RejectedMealLine]) -> some View {
         let row = contents.row
         let name = Text(contents.dish.name)
@@ -436,8 +400,6 @@ struct MealScreen: View {
 }
 
 extension MealScreen {
-    /// 食事を消してタイムラインに戻る。食事の画面と、そこから潜る料理の画面で使う。
-    /// 戻る途中でカードと1日の丸からその分が減る
     static func deleteMealAndReturn(
         _ card: MealCard, now: () -> Date, returnToTimeline: () -> Void,
         performEdit: @escaping (UserEdit) async -> Void

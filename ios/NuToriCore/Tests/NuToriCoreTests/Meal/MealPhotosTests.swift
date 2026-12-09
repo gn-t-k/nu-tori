@@ -526,7 +526,6 @@ struct MealPhotosTests {
 }
 
 extension Meal {
-    /// 写真の ID を `count` 枚振った、撮った食事
     static func withPhotos(count: Int) throws -> Meal {
         Meal(
             id: UUID(),
@@ -541,7 +540,6 @@ extension Meal {
 }
 
 extension [UUID: Data] {
-    /// 食事の写真の ID ごとの、元の大きさの写真
     static func originals(of meal: Meal) -> [UUID: Data] {
         Dictionary(uniqueKeysWithValues: meal.photoIds.map { ($0, Data($0.uuidString.utf8)) })
     }

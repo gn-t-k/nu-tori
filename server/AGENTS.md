@@ -21,7 +21,7 @@ nu-tori のサーバー。TypeScript で書き、Cloudflare で動かす（ADR-0
 - Durable Object のクラスは `instrumentDurableObjectWithSentry` で包み、Worker と同じ Sentry の設定（`src/observability/create-sentry-options.ts`）を渡す。包まないと、アラームの例外が Sentry に届かない
 - ドメイン層は、実行基盤の型や API に触れない。ドメイン層が要る置き場と外への呼び出し（記録の置き場、写真の控え、LLM の提供元など）は、ドメイン層が型を定め、基盤に固有の層（Durable Object、D1・R2・LLM の提供元・Apple の API への入出力）がそれを実装する
 - 1人の記録を読み書きするドメインの処理は、その人の Durable Object の中で動かす。入口（受け口の Worker からの要求と、アラーム）ごとの処理は、アカウントの口（`src/account/domain/account-requests.ts` の `accountRequests`）に関数を1つずつ置く。関数は、ドメイン層が型を定めたストア（`AccountStores` のうち要るもの）と要求と今の時刻（要るときだけ）を受け、結果と、起きた利用状況の出来事（`AccountResponse`）を返す。アラームの時刻は返さない（下の「Durable Object のクラス」）。見直しを起こす要求は、要求ごとのログに足す値（`LoggedAccountResponse` の `requestLog`）も返す。出来事を作るところ（口、流れ、種類）は利用状況の設定を読まない
-- Durable Object のクラスは、名前（`ctx.id.name`）からアカウント ID を得て Sentry に付ける（`identifyAccount`）、ストアを組んで口を呼ぶ、アラームを張り直す、返った出来事を送る、だけをする薄い層にする。受け口からの要求のあとは、記録を変えたかによらず、`respondRearmingAlarm` がいつも仕事の並びから次の時刻を出し直して張る（無ければ外す）。要求ごとに張るかを選ばない（選ぶと、時刻を動かす記録を書いた要求で張り忘れる。#778）。例外は、表ごと消す記録の削除（Durable Object が渡す `eraseRecords` が表と一緒にアラームも外す）と、アラーム自身（口が出した時刻に張る）。送るかどうか（利用状況の設定）は、どの入口の出来事も通る送る前の1か所（`armAlarmAndSendUsageEvents` が呼ぶ `selectSendableUsageEvents`）で、口が答えを出し終えた直後の設定で決める。出来事を送る道をほかに作らない。`alarm()` も同じ形にし、ログと Sentry への報告だけを足す。入口を足すときは、口に関数を足してから、Durable Object に同じ形のメソッドを足す
+- Durable Object のクラスは、名前（`ctx.id.name`）からアカウント ID を得て Sentry に付ける（`identifyAccount`）、ストアを組んで口を呼ぶ、アラームを張り直す、返った出来事を送る、だけをする薄い層にする。受け口からの要求のあとは、記録を変えたかによらず、`respondRearmingAlarm` がいつも仕事の並びから次の時刻を出し直して張る（無ければ外す）。要求ごとに張るかを選ばない（選ぶと、時刻を動かす記録を書いた要求で張り忘れる。#778）。例外は、表ごと消す記録の削除（Durable Object が渡す `eraseRecords` が表と一緒にアラームも外す。出来事を返さず、送る前の1か所も通らない）と、アラーム自身（口が出した時刻に張る）。送るかどうか（利用状況の設定）は、どの入口の出来事も通る送る前の1か所（`armAlarmAndSendUsageEvents` が呼ぶ `selectSendableUsageEvents`）で、口が答えを出し終えた直後の設定で決める。出来事を送る道をほかに作らない。`alarm()` も同じ形にし、ログと Sentry への報告だけを足す。入口を足すときは、口に関数を足してから、Durable Object に同じ形のメソッドを足す
 - HTTP の受け口は、記録を読み書きする要求なら、セッションを確かめ、回数の歯止めをかけてから、その人の Durable Object を呼ぶだけにする。まだセッションのないサインインと Apple のサーバー間通知は、受け口の Worker の認証で受ける。アカウントの削除は、受け口の Worker でドメイン層を呼ぶ。Durable Object の中身を消すときも、その Durable Object の入口を呼んで行う
 - 要求の本文の大きさの上限は、受け口の入口（`src/http/limit-request-body/`）でかけ、超えたら 413 で断る。入口でかけるので、経路を足すと既定の上限がかかる。それより大きい本文を受ける経路を足すときは、入口に上限を足す。写真は写真の口が自分の上限を持つ。同期の書き込みの量の上限は `docs/agents/sync.md` の「量の上限」
 - 受け口は、アカウント ID を名前にして Durable Object を引き（`getAccountDurableObject`）、メソッドの引数にはアカウント ID を渡さない（#1077。理由は `identifyAccount` のコメント）
@@ -87,7 +87,7 @@ nu-tori のサーバー。TypeScript で書き、Cloudflare で動かす（ADR-0
 
 - テストは Workers の実行環境の中で回す
 - D1 と Durable Object の中身は、テストのあいだ消えない。テストごとに新しい ID（`generateRecordId()`）で書く
-- LLM の評価（`evals/`）は手で回し、CI と `scripts/check` には入れない。回し方（揺れを見る回数、別の版との比べ）は入口の `evals/run-eval.ts`・`evals/compare-eval.ts` にある。PR の本文には、出た要約を、評価したコミットの SHA ごと貼る
+- LLM の評価（`evals/`）は手で回し、CI と `scripts/check` には入れない。読み分け（classify）と返事（reply）の両方が対象で、揺れを見るため `--repeat 3` で回す。別の版との比べは `evals:compare` を使う（#565）。PR の本文には、評価したコミットの SHA ごとに要約を貼る。もとの版と `src/` の関数の形が違うと evals:compare は動かない。回し方は `server/package.json` の scripts と `evals/run-eval.ts`・`evals/compare-eval.ts`
 - 開発用の環境で主な流れを確かめるジョブ（`e2e/`）と、そのためのサインインの口（`/v1/e2e/*`）に触るときは、`docs/agents/server-e2e.md` を読む
 
 ## デプロイ

@@ -3,9 +3,6 @@ public import OpenAPIRuntime
 import OpenAPIURLSession
 
 public struct NuToriAPIClient: Sendable {
-    /// - Parameters:
-    ///   - appBuildGate: すべての要求に付けるビルド番号と、応答を受け取るたびにこのビルドを受け付けたかを知らせる先
-    ///   - sessionToken: 今のセッションのトークン。サインインしていなければ nil を返す
     public init(
         environment: APIEnvironment,
         appBuildGate: AppBuildGate,
@@ -18,7 +15,6 @@ public struct NuToriAPIClient: Sendable {
         )
     }
 
-    /// 接続先だけを替えて、本物の通信でつなぐ初期化。デバッグビルドで手元のサーバー（`wrangler dev`）につなぐときに使う
     public init(
         serverURL: URL,
         appBuildGate: AppBuildGate,
@@ -32,7 +28,6 @@ public struct NuToriAPIClient: Sendable {
         )
     }
 
-    /// UI テストなどで、トランスポートを差し替えるための初期化
     public init(
         serverURL: URL,
         transport: any ClientTransport,
@@ -52,10 +47,6 @@ public struct NuToriAPIClient: Sendable {
         )
     }
 
-    /// Sign in with Apple で得た値でサインインし、セッションを始める
-    /// - Parameters:
-    ///   - timeZone: 端末のタイムゾーン。最初のサインインで、使い始めた日をこの土地の日付にする
-    ///   - agreedTermsVersion: サインインの画面で見せた規約の版。続けると同意したことになるので送る
     public func startSession(
         idToken: String,
         nonce: String,
@@ -85,7 +76,6 @@ public struct NuToriAPIClient: Sendable {
         }
     }
 
-    /// アカウントと記録をすべて消す
     public func deleteAccount() async throws -> DeleteAccountResult {
         switch try await client.deleteAccount() {
         case .noContent:
@@ -101,7 +91,6 @@ public struct NuToriAPIClient: Sendable {
 
     public enum StartSessionResult: Sendable, Equatable {
         case started(sessionToken: String, accountId: String)
-        /// ID トークンか認可コードを受け付けなかった
         case rejected
     }
 
@@ -116,7 +105,6 @@ public struct NuToriAPIClient: Sendable {
     }
 
     let client: Client
-    /// 生成したクライアントを通さずに組む要求（バックグラウンドの URLSession で送る写真）のため
     let serverURL: URL
     let appBuildGate: AppBuildGate
     let sessionToken: @Sendable () async -> String?

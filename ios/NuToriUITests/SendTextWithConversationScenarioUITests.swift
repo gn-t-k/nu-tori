@@ -1,7 +1,5 @@
 import XCTest
 
-/// 文章と会話の主な流れ。プリセットで書いて送る → 読んでいます → 返事が届く → 食事の文章を送る → 吹き出しの下に食事の行がつながる → 会話として送り直す → 返事が届く → 作れなかった文章を送り直す → 返事が届く。
-/// 条件は、サインイン済みで、API が会話の場面（偽のサーバーが送った文章の本文で答え方を決め、答えるのを数回あとの取得まで待つ）のとき
 @MainActor
 final class SendTextWithConversationScenarioUITests: XCTestCase {
     private var app = XCUIApplication()
@@ -16,11 +14,9 @@ final class SendTextWithConversationScenarioUITests: XCTestCase {
     }
 
     func test_書いて送ると返事が届き食事の文章を会話として送り直し作れなかった文章を送り直せること() {
-        // プリセットは文面を書く欄に入れるだけで、送らない
         app.buttons.matching(identifier: "preset-chip").element(boundBy: 0).tap()
         XCTAssertTrue(app.buttons["composer-send"].waitForExistence(timeout: 5))
         app.buttons["composer-send"].tap()
-        // 読んでいますは返事が届くと消えるので、ほかのものより先に見る
         XCTAssertTrue(element("reply-reading").waitForExistence(timeout: 10))
         XCTAssertTrue(app.element("sent-text-bubble", containing: "フィードバック").exists)
         attachScreenshot(of: app, named: "読んでいます")
@@ -30,7 +26,6 @@ final class SendTextWithConversationScenarioUITests: XCTestCase {
         attachScreenshot(of: app, named: "返事が届いた")
 
         send("昼は親子丼")
-        // 吹き出しの下に、文章の食事の行（写真の場所なし）をつなぐ。推定が届くと料理の名前になる
         let card = app.buttons["meal-card"]
         XCTAssertTrue(card.waitForExistence(timeout: 30))
         XCTAssertTrue(waitUntil(card, matches: "label CONTAINS %@", "親子丼"))
@@ -38,7 +33,6 @@ final class SendTextWithConversationScenarioUITests: XCTestCase {
         XCTAssertEqual(app.buttons.matching(identifier: "resend-as-conversation").count, 1)
         attachScreenshot(of: app, named: "吹き出しにつないだ文章の食事")
 
-        // 確かめずに食事の行が消えて吹き出しだけが残り、返事が届く
         app.buttons["resend-as-conversation"].tap()
         XCTAssertTrue(card.waitForNonExistence(timeout: 5))
         XCTAssertTrue(app.element("sent-text-bubble", containing: "昼は親子丼").exists)

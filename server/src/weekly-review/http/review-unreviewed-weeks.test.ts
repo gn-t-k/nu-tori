@@ -27,14 +27,11 @@ import { placeSubscriptionTransaction } from "../../subscription-status/http/tes
 import { createWeightRecordWrite } from "../../weight-record/http/testing/create-weight-record-write";
 import { millisecondsPerDay } from "../../domain/milliseconds-per-day";
 
-// 起こす要求と起こさない要求、要求の中の順を受け口から確かめる。書いた行を見分けやすいよう、どの場面も見送る週にする。
-// 見直せる週を書くことは write-reviewed-weeks.test.ts で確かめる
 describe("まだ見直していない週を見る要求", () => {
   let appleUserId: string;
   let accountId: string;
   let sessionToken: string;
   let goalId: RecordId;
-  // 目標の開始の日のあとの最初の月曜
   let firstMonday: string;
   let readReviews: () => Promise<Record<string, unknown>[]>;
   beforeEach(async () => {
@@ -44,18 +41,15 @@ describe("まだ見直していない週を見る要求", () => {
     ({ accountId, sessionToken } = await signInTestAccount(appleUserId, {
       timeZone: "Asia/Tokyo",
     }));
-    // 時計をサインインの1日あとで止め、その日に目標を立てたことにする
     useFakeClock(Date.now() + millisecondsPerDay);
     const goalStartedOn = computeCalendarDayInTimeZone(new Date(), "Asia/Tokyo");
     firstMonday = addDays(computeStartOfWeek(goalStartedOn), 7);
-    // 体重は、最初の月曜の入力の週より前の 14 日だけ。入力の週には体重記録が無い
     await recordDailyWeights(
       sessionToken,
       Array.from({ length: 14 }, (_, offset) => addDays(firstMonday, offset - 21)),
       70,
     );
     goalId = generateRecordId();
-    // 推定の始まりは逆算にし、使い始めて7日未満を当てない
     await runInDurableObject(getAccountDurableObject(env, accountId), async (_, state) => {
       const factory = durableObjectFactory(drizzle(state.storage, { schema: durableObjectTables }));
       await factory.goals.create({ id: goalId, startedOn: goalStartedOn });
@@ -68,7 +62,6 @@ describe("まだ見直していない週を見る要求", () => {
         source: "back_calculated",
       });
     });
-    // 最初の月曜の日本時間 9 時
     vi.setSystemTime(Date.parse(`${firstMonday}T00:00:00Z`));
     readReviews = () =>
       readRows(
@@ -205,7 +198,6 @@ describe("まだ見直していない週を見る要求", () => {
 
   describe("月曜 0:00 を過ぎた最初の要求が、見守る要求のとき", () => {
     beforeEach(async () => {
-      // まだ受け取っていない送った文章を見守る（Durable Object まで届き、404 で答える）
       await watchReplyStream(sessionToken, generateRecordId());
     });
 
@@ -371,7 +363,6 @@ describe("まだ見直していない週を見る要求", () => {
 
   describe("要求ごとのログ", () => {
     let logSpy: ReturnType<typeof vi.spyOn>;
-    // 受け口の要求ごとのログのうち、その経路のものの、見直した週の数
     const readReviewedWeekCounts = (route: string): unknown[] =>
       logSpy.mock.calls.flatMap(([entry]: unknown[]) =>
         typeof entry === "object" && entry !== null && Reflect.get(entry, "route") === route
@@ -407,7 +398,6 @@ describe("まだ見直していない週を見る要求", () => {
     describe("見直しが失敗したとき", () => {
       let response: Response;
       beforeEach(async () => {
-        // 今の目標が無い、書く口が作らない状態にして、見直しを失敗させる
         await runInDurableObject(getAccountDurableObject(env, accountId), async (_, state) => {
           const factory = durableObjectFactory(
             drizzle(state.storage, { schema: durableObjectTables }),

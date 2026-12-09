@@ -4,7 +4,6 @@ import type { HttpRecordKind } from "../../http/sync-routes/http-record-kind";
 import { writeIdSchema } from "../../http/sync-routes/write-id-schema";
 import type { Ingredient } from "../domain/ingredient";
 
-// 取りに行く変更の record の形。応答の SyncChange は種類によらず record を任意のオブジェクトで持つので、応答のスキーマからは指さない
 const ingredientRecordSchema = z
   .object({
     id: z.string(),
@@ -44,7 +43,6 @@ const updateIngredientWriteSchema = z
   })
   .openapi("UpdateIngredientWrite");
 
-// 材料の書き込みのスキーマ。型を保つため as const で並べる
 const ingredientWriteSchemas = [updateIngredientWriteSchema] as const;
 
 export const ingredientHttpKind: HttpRecordKind<

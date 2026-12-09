@@ -1,4 +1,3 @@
-/// 目標を決める前に見せる1日の目安（kcal と P・F・C の g）
 public struct DailyGuidePlan: Sendable, Equatable {
     public let energyKilocalories: Int
     public let proteinGrams: Int

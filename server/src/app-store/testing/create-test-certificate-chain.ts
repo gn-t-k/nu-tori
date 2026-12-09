@@ -1,17 +1,13 @@
 import { BasicConstraintsExtension, Extension, X509CertificateGenerator } from "../peculiar-x509";
 
 export type TestCertificateChain = {
-  // 確かめる入口に差し込む根（DER の Base64）
   rootCertificate: string;
-  // JWS のヘッダに載せる鎖。署名した証明書・中間・根の順
   x5c: [leaf: string, intermediate: string, root: string];
   signingKey: CryptoKey;
 };
 
 type Validity = { notBefore: Date; notAfter: Date };
 
-// Apple の鎖をまねた、根・中間・署名の証明書の鎖を作る。
-// 既定の有効期間は、テストの署名の日時（2026 年）を広く含む
 export const createTestCertificateChain = async ({
   leafValidity = defaultValidity,
   intermediateHasAppleMarker = true,

@@ -13,9 +13,8 @@ import type { RecordKind, WhenGone, WriteDecision } from "./record-kind";
 import type { WriteBase } from "./write-base";
 import type { WriteKind } from "./write-kind";
 
-export type { WriteReceiptId };
+export type { AppliedWriteReceiptId, WriteReceiptId };
 
-// 登録簿にない種類の書き込み・変更は、型で来ない。実行時に来たら不具合として投げる
 export const createSyncLedger = <
   TRecordType extends string,
   TKindName extends TRecordType,
@@ -48,7 +47,6 @@ export const createSyncLedger = <
       const settled = request.writes.map((write, positionInRequest) => {
         const previousReceipt = store.findWriteReceipt(write.id);
         if (previousReceipt !== undefined) {
-          // 種類を探すのは受け付けなかったときだけにする。受け付けた書き込みの再送は、種類を登録簿から外したあとも通す
           return settle(write.id, previousReceipt.outcome, () => ({
             owner: findOwner(previousReceipt.recordType, "登録簿に無い種類の控え"),
             recordId: previousReceipt.recordId,
@@ -69,9 +67,7 @@ export const createSyncLedger = <
           recordId: decision.recordId,
           outcome,
         });
-        const receiptId = WriteReceiptId.issue(write.id);
-        const { changedRecordId, addedChanges } = commitDecision(decision, receiptId);
-        // 同じ記録の変更は最初の1つにまとめる。書き込みの記録の変更だけを控えと結ぶ
+        const { changedRecordId, addedChanges } = commitDecision(decision, write.id);
         const changedKeys = new Set<string>();
         if (changedRecordId !== undefined) {
           changedKeys.add(`${owner.name}:${changedRecordId}`);
@@ -93,7 +89,9 @@ export const createSyncLedger = <
             if (follower.follows?.source !== owner.name) {
               continue;
             }
-            for (const recordId of follower.follows.afterSourceApplied(receiptId)) {
+            for (const recordId of follower.follows.afterSourceApplied(
+              WriteReceiptId.issue(write.id),
+            )) {
               store.insertRecordChange({ recordType: follower.name, recordId, writeId: undefined });
             }
           }
@@ -108,7 +106,6 @@ export const createSyncLedger = <
         }
         return settle(write.id, outcome, () => ({ owner, recordId: decision.recordId }));
       });
-      // 今の値は、要求の書き込みを全部当て終えてから読む。同じ書き込みの ID が再び届いたときも同じ（控えには持たない）
       const results = settled.map(
         ({ writeId, outcome, rejectedTarget }): PushedResult<TRecordType, TValue> => ({
           writeId,
@@ -159,26 +156,24 @@ export const createSyncLedger = <
       };
     });
 
-  // 決定の行を書き、変更の並びに載せる変更を返す。書き込みの記録の変更（控えと結ぶ）と、そのあとに並べる変更に分ける。
-  // 当てた書き込みが commit の中で足した変更は、宣言した変更のあとに並べる（commit は控えのあと、変更より先に呼ぶ）
   const commitDecision = (
     decision: WriteDecision<TKindName>,
-    receiptId: WriteReceiptId,
+    writeId: string,
   ): { changedRecordId: RecordId | undefined; addedChanges: RecordChangeTarget<TKindName>[] } =>
     match(decision)
       .with({ result: "applied" }, ({ recordId, addedChanges, commit }) => {
         const addedInCommit: RecordChangeTarget<TKindName>[] = [];
-        commit(receiptId, (change) => {
+        commit(AppliedWriteReceiptId.issue(writeId), (change) => {
           addedInCommit.push(change);
         });
         return { changedRecordId: recordId, addedChanges: [...addedChanges, ...addedInCommit] };
       })
       .with({ result: "ignored_tombstone" }, ({ recordId, commit }) => {
-        commit?.(receiptId);
+        commit?.(WriteReceiptId.issue(writeId));
         return { changedRecordId: recordId, addedChanges: [] };
       })
       .with({ result: "rejected" }, ({ redeliveredChanges, commit }) => {
-        commit?.(receiptId);
+        commit?.(WriteReceiptId.issue(writeId));
         return { changedRecordId: undefined, addedChanges: [...redeliveredChanges] };
       })
       .with(
@@ -189,7 +184,6 @@ export const createSyncLedger = <
       )
       .exhaustive();
 
-  // 受け付けなかったときだけ、今の値を読む種類と記録を持たせる
   const settle = (
     writeId: string,
     outcome: SyncWriteOutcome,
@@ -207,7 +201,6 @@ export const createSyncLedger = <
     return owner;
   };
 
-  // 受け付けなかった書き込みの記録は、まだ作られていないことがあるので、どの種類でも無いこと（absent）を返す
   const readRejectedCurrent = (owner: Kind, recordId: RecordId): CurrentRecord<TValue> => {
     const current = owner.readCurrent(recordId);
     match(current.status)
@@ -230,7 +223,6 @@ export const createSyncLedger = <
   return { push, pull };
 };
 
-// 控えと応答に載せる結果。今の値と同じだった書き込みも、受け付けたので applied にする
 const toOutcome = (decision: WriteDecision<string>): SyncWriteOutcome =>
   match(decision)
     .with({ result: "applied" }, { result: "unchanged" }, () => ({ result: "applied" }) as const)
@@ -243,7 +235,6 @@ const toOutcome = (decision: WriteDecision<string>): SyncWriteOutcome =>
     .with({ result: "rejected" }, ({ reason }) => ({ result: "rejected", reason }) as const)
     .exhaustive();
 
-// 今の値が種類の whenGone と食い違うのは不具合なので投げる
 const ensureKeepsDeletionMarks = (
   owner: { name: string; whenGone: WhenGone },
   recordId: string,
@@ -266,13 +257,12 @@ const ensureDeliversAbsence = (
     })
     .exhaustive();
 
-// 控えの ID。作れるのは帳簿だけ（値を export していないので、ほかは組み立てられない）
 class WriteReceiptId {
   // TypeScript の型は構造で比べるので、公開の欄だけだと `{ value: "..." }` のオブジェクトも控えの ID として通る。
   // 値を ES の private の欄に持たせ、帳簿が作ったものだけを通す
   readonly #value: string;
 
-  private constructor(value: string) {
+  protected constructor(value: string) {
     this.#value = value;
   }
 
@@ -282,6 +272,15 @@ class WriteReceiptId {
 
   static issue(writeId: string): WriteReceiptId {
     return new WriteReceiptId(writeId);
+  }
+}
+
+// 当てた書き込みの控え。変更の並びと結ぶので、受け取った順で並べる修正の行はこれだけを受ける
+class AppliedWriteReceiptId extends WriteReceiptId {
+  readonly applied = true;
+
+  static override issue(writeId: string): AppliedWriteReceiptId {
+    return new AppliedWriteReceiptId(writeId);
   }
 }
 

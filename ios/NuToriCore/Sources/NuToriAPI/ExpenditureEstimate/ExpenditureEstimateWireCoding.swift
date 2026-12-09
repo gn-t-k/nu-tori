@@ -1,6 +1,5 @@
 import Foundation
 
-/// 推定消費カロリーは消えないので、削除の印を持たない
 struct ExpenditureEstimateWireCoding: RecordKindWireCoding {
     let kind = Components.Schemas.RecordKindName.expenditureEstimate
 
@@ -34,13 +33,11 @@ struct ExpenditureEstimateWireCoding: RecordKindWireCoding {
 }
 
 extension SyncChange {
-    /// 読めない ID と、知らない出どころは nil にする。出どころを落として読むと、推定の始まりでない推定に見えるため
     struct ExpenditureEstimatePayload: Decodable {
         let id: String
         let effectiveOn: String
         let expenditureKcal: Int
         let estimatedAt: Int
-        /// 推定の始まりだけに付く
         let initialSource: String?
 
         var syncedExpenditureEstimate: SyncedExpenditureEstimate? {

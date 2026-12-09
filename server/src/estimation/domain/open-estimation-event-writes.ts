@@ -14,10 +14,6 @@ import type { EstimationStore } from "./estimation-store";
 import type { EstimationTarget } from "./estimation-target";
 import type { EstimationWrites } from "./estimation-writes";
 
-// 推定の書き込みを開く。書いた食事・料理ごとに、初めて書く前の推定の状態を、食事の推定の状態・料理ごとの推定の状態の種類で覚える。
-// addStatusChanges は、書き終えたあとに1回呼ぶ。覚えた状態と今の状態を比べ、違う記録にだけ、書いた順に推定の状態の変更を足す（watch-current-records）。
-// 推定の状態は出来事だけで決まる（compute-estimation-status）ので、比べれば変わった記録が分かる。
-// 推定を終える書き込み（完了・断念）は、書いた推定の出来事を返す（compute-estimation-ended-event.ts）
 export const openEstimationEventWrites = (
   stores: {
     meal: MealStore;

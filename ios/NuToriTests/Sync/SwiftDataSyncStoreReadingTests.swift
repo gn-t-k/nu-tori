@@ -4,7 +4,6 @@ import Testing
 
 @testable import NuTori
 
-/// 保存しない読み方は、メインスレッドの外で読む（#1027）
 @Suite("箱の保存しない読み方")
 @MainActor
 struct SwiftDataSyncStoreReadingTests {
@@ -23,7 +22,6 @@ struct SwiftDataSyncStoreReadingTests {
         #expect(!ranOnMain)
     }
 
-    /// メインで読むと、止めているあいだは読み終えられない
     @Suite("メインスレッドを止めているとき")
     @MainActor
     struct MainBlocked {
@@ -60,7 +58,6 @@ struct SwiftDataSyncStoreReadingTests {
             #expect(Self.finishesWhileMainIsBlocked { _ = try await store.healthSyncState() })
         }
 
-        /// メインスレッドを止めたまま `work` を裏で走らせ、5秒のうちに成功して終わったか。失敗したら時間切れまで待つ
         private static func finishesWhileMainIsBlocked(
             _ work: @escaping @Sendable () async throws -> Void
         ) -> Bool {

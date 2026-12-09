@@ -1,7 +1,6 @@
 import type { RecordId } from "../../../domain/record-id";
 import type { durableObjectFactory } from "../../../durable-object/testing/durable-object-factory";
 
-// 期限が 2026-11-30 の減量の目標を置き、その ID を返す
 export const seedWeightChangeGoal = async (
   factory: ReturnType<typeof durableObjectFactory>,
 ): Promise<RecordId> => {

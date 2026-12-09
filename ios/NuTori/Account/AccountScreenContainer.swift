@@ -3,9 +3,7 @@ import NuToriCore
 import SwiftData
 import SwiftUI
 
-/// キャッシュのアカウントの設定とサブスクリプションの状態、通知の許可、自動更新を読んで、アカウントの画面に渡す
 struct AccountScreenContainer: View {
-    /// 開いたときの今とタイムゾーンで、サブスクリプションの状態と課金画面のまとめの次の更新日を書く
     let now: () -> Date
     let timeZone: () -> TimeZone
     let actions: AccountActions
@@ -46,7 +44,6 @@ struct AccountScreenContainer: View {
             guard scenePhase == .active else { return }
             notificationPermission = await actions.notificationPermission()
         }
-        // iPhone の設定で解約して戻ったときと、課金画面を閉じたときに読み直す
         .task(id: [scenePhase == .active, paywallRequest == nil]) {
             guard scenePhase == .active, paywallRequest == nil else { return }
             autoRenewal = await actions.autoRenewal()
@@ -57,9 +54,7 @@ struct AccountScreenContainer: View {
     @Query private var cachedSettings: [CachedAccountSettings]
     @Query private var cachedSubscriptionStatuses: [CachedSubscriptionStatus]
     @Environment(\.scenePhase) private var scenePhase
-    /// 読み終えるまでは無い
     @State private var notificationPermission: NotificationPermission?
-    /// 読み終えるまでは、自動更新がオンのときと同じ形で描く
     @State private var autoRenewal = SubscriptionPurchases.AutoRenewal.unknown
     @State private var paywallRequest: PaywallRequest?
 }

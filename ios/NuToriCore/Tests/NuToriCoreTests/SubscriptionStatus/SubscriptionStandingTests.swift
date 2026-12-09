@@ -10,7 +10,6 @@ struct SubscriptionStandingTests {
     static let inFreeTrial = SubscriptionStatus.regular(
         freeTrial: .available(lastDay: lastDay), subscription: .none)
 
-    /// 東京のその日の正午
     static func noon(_ day: CalendarDay) -> Date {
         day.noon(in: tokyo)
     }
@@ -104,7 +103,6 @@ struct SubscriptionStandingTests {
             let inLosAngeles: SubscriptionStanding
 
             init() {
-                // 東京では 11月20日 5:00、ロサンゼルスでは 11月19日 12:00
                 let now = CalendarDay(year: 2026, month: 11, day: 20).noon(
                     in: SubscriptionStandingTests.tokyo
                 ).addingTimeInterval(-7 * 3600)

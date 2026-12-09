@@ -1,8 +1,6 @@
 import { readClassificationCases } from "./read-classification-cases";
 import { readClassificationResults } from "./read-classification-results";
 
-// 読み分けの評価の結果を、PR の本文に貼る表と、どれかの回で間違えた文章ごとの読めた回にする。
-// --repeat で何回か回したときは、表にすべての回の合計を出す。回し方は evals/run-eval.ts
 export const summarizeClassificationResults = (
   results: unknown,
 ): { summary: string; passed: boolean } => {

@@ -3,10 +3,9 @@ import { generateCookie, getCookie } from "hono/cookie";
 import { isLandingVariantName } from "./is-landing-variant-name";
 import { securityHeaders } from "./security-headers";
 
-// 振り分けの Worker。本番（worker.ts）は版を Math.random で選び、テスト（testing/landing-variants-test-worker.ts）は決めた値で選ぶ。
-// Worker の中の Math.random は vi.spyOn で差し替えられず、Worker の変数で差し替えると本番の vars に誤って入れたときに振り分けが偏るため、束ねる入口で渡す
+// Worker の中の Math.random は vi.spyOn で差し替えられないので、版の選び方を入口で渡す
 export const createSiteWorker = (drawVariant: () => number) => {
-  // assets.run_worker_first（wrangler.jsonc）で、/ と /_lp/* だけがここを通る。ほかのパスは静的な asset のまま返る
+  // assets.run_worker_first（wrangler.jsonc）で、/ と /_lp/* だけがここを通る
   const app = new Hono<{ Bindings: Env }>();
 
   // Worker が作る応答には _headers が効かないので、同じ定義から付ける。/ の中身は Cookie の版で変わるので、共有のキャッシュに置かせない
@@ -19,7 +18,6 @@ export const createSiteWorker = (drawVariant: () => number) => {
     c.res.headers.set("Vary", "Cookie");
   });
 
-  // 版の中身は / で返すので、版のパスを別のページとして検索に載せない
   app.get("/_lp/*", (c) => c.redirect("/", 301));
 
   app.get("/", async (c) => {
@@ -27,13 +25,11 @@ export const createSiteWorker = (drawVariant: () => number) => {
     if (variants.length === 0) {
       return fetchPage(c.env, c.req.url, "/_lp/_placeholder/");
     }
-    // 設定の誤りは振り分ける前に止める
     if (!variants.every(isLandingVariantName)) {
       throw new Error(`LP_VARIANTS の版の名前は英小文字と数字だけにする: ${variants.join(", ")}`);
     }
 
     const variantCookieName = "nu_tori_lp";
-    // 外した版と壊れた値は、一覧に無いので選び直す
     const remembered = getCookie(c, variantCookieName);
     if (remembered !== undefined && variants.includes(remembered)) {
       return fetchPage(c.env, c.req.url, `/_lp/${remembered}/`);
@@ -45,7 +41,6 @@ export const createSiteWorker = (drawVariant: () => number) => {
       throw new Error(`版を選ぶ乱数が 0 以上 1 未満でない: ${draw}`);
     }
     const page = await fetchPage(c.env, c.req.url, `/_lp/${chosen}/`);
-    // 版の名前のほかは入れず、訪問者を見分ける値を作らない
     page.headers.append(
       "Set-Cookie",
       generateCookie(variantCookieName, chosen, {

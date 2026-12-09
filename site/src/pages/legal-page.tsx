@@ -3,8 +3,7 @@ import type { SitePage } from "../site-page";
 import { subscriptionPrices } from "../subscription-prices";
 import { supportContact } from "../support-contact";
 
-// 事項と中身の正本は #593 の解決コメント（https://github.com/gn-t-k/nu-tori/issues/593#issuecomment-6257220570）。
-// 住所と電話番号の値は、請求のたびにメールで知らせ、ここにもリポジトリ・Issue・PR にも書かない（docs/agents/privacy.md）
+// 事項と中身の正本は #593 の解決コメント。住所と電話番号の値はここに書かない（docs/agents/privacy.md）
 export const legalPage: SitePage = {
   outputPath: "/legal",
   title: "特定商取引法に基づく表記 | nu-tori",
@@ -95,7 +94,6 @@ export const legalPage: SitePage = {
             </tr>
             <tr>
               <th scope="row">動作環境</th>
-              {/* アプリの最低の版（ios/NuTori.xcodeproj の IPHONEOS_DEPLOYMENT_TARGET）と同じにする */}
               <td>iPhone、iOS 26 以降</td>
             </tr>
           </tbody>

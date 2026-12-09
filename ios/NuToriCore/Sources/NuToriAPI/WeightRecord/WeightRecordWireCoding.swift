@@ -12,7 +12,6 @@ struct WeightRecordWireCoding: RecordKindWriteWireCoding {
         case .value:
             (try? record.decoded(as: SyncChange.WeightRecordPayload.self).syncedWeightRecord)
                 .map { .weightRecord($0) }
-        // サーバーは削除の印を返し直すので、同じ ID で2度届くことがある
         case .deletion: UUID(uuidString: recordId).map { .weightRecordDeletion(recordId: $0) }
         case .absence: nil
         }

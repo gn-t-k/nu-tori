@@ -1,7 +1,6 @@
 import { roundToTenthKg } from "./round-to-tenth-kg";
 import type { WeightChangeDirection } from "./weight-change-direction";
 
-// その速さで期限まで進んだときの目標体重。0.1kg 単位で、開始の日の体重の傾向の側へ丸める
 export const computeTargetWeightAtPace = ({
   direction,
   startingWeightTrendKg,

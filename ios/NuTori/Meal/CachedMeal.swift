@@ -9,16 +9,12 @@ nonisolated final class CachedMeal {
     var eatenUtcOffsetSeconds: Int
     var sentAt: Date
     var sentTimeZoneIdentifier: String
-    /// `Meal.Entry.storedName`
     var entry: String
-    /// 文章の食事だけが持つ
     var sentTextId: UUID?
-    /// 写真の並び順
     var photoIds: [UUID]
 
     init(_ meal: Meal) {
         mealId = meal.id
-        // 値は apply が入れる。欄をすべて埋めるまで apply を呼べない（Swift の init の決まり）ので、省けない欄に仮の値を入れる
         eatenAt = .distantPast
         eatenUtcOffsetSeconds = 0
         sentAt = .distantPast
@@ -28,7 +24,6 @@ nonisolated final class CachedMeal {
         apply(meal)
     }
 
-    /// 食事は直す手段を持たないが、同じ ID が届き直したときはその値にそろえる
     func apply(_ meal: Meal) {
         eatenAt = meal.eatenAt
         eatenUtcOffsetSeconds = meal.eatenUtcOffsetSeconds

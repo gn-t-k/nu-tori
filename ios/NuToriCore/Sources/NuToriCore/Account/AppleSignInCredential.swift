@@ -1,6 +1,6 @@
 public struct AppleSignInCredential: Sendable, Equatable {
     public let idToken: String
-    /// ID トークンに入っているのと同じ値。Apple の要求にハッシュを渡したなら、そのハッシュ
+    // ID トークンに入っているのと同じ値。Apple の要求にハッシュを渡したなら、そのハッシュ
     public let nonce: String
     public let authorizationCode: String
     public let appleUserId: String

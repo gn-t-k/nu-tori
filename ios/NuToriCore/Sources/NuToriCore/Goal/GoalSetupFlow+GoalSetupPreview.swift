@@ -1,7 +1,6 @@
 import NuToriAPI
 
 extension GoalSetupFlow {
-    /// 下見を出す。初めての目標では、許可（1回だけ）、体重記録を送り切る、使い始める前の摂取エネルギーを読む、の順に済ませてから出す
     func runPreview() async {
         preview = .inFlight
         await previewRequest.start { await self.sendPreview(generation: $0) }.value
@@ -12,7 +11,6 @@ extension GoalSetupFlow {
         if isFirst {
             if !hasAskedAuthorization {
                 hasAskedAuthorization = true
-                // 許可しなかったことは指摘せずに先へ進む
                 if (try? await health.hasUnrequestedAuthorization()) == true {
                     try? await health.requestAuthorization()
                 }

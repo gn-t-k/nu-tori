@@ -3,7 +3,6 @@
     import NuToriCore
 
     extension Goal {
-        /// プレビューの見本の減量の目標。日本時間の `startedDay` の 8:02 に決めた、12月24日までに 72.4 kg から 70.1 kg へ減らす標準の目標
         static func sampleLosing(startedOn startedDay: CalendarDay) -> Goal {
             Goal(
                 id: UUID(uuidString: "6F1C2A40-0000-4000-8000-000000000001")!,
@@ -22,7 +21,6 @@
             )
         }
 
-        /// プレビューの見本の維持の目標。日本時間の `startedDay` の 8:02 に決めた、65.0 kg を保つ目標
         static func sampleMaintaining(startedOn startedDay: CalendarDay) -> Goal {
             Goal(
                 id: UUID(uuidString: "6F1C2A40-0000-4000-8000-000000000002")!,
@@ -38,7 +36,6 @@
             )
         }
 
-        /// プレビューの見本の、9月14日（月）に立て、1週目を見直した減量の目標
         static let sampleWeeklyReviewed = sampleLosing(
             startedOn: CalendarDay(year: 2026, month: 9, day: 14))
 

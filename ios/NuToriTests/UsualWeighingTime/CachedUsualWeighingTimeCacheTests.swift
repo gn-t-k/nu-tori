@@ -5,10 +5,8 @@ import Testing
 
 @testable import NuTori
 
-/// いつもの時刻の行は、どの値でも読める（読めない行を持たない）
 @Suite("いつもの時刻のキャッシュの行")
 struct CachedUsualWeighingTimeCacheTests {
-    /// いつもの時刻を書いて保存してあるキャッシュ。置き場は、キャッシュを使うあいだ持っておく
     @MainActor static func writtenCache() throws -> (
         store: SwiftDataSyncStore, cache: SwiftDataSingleRecordCache<CachedUsualWeighingTime>,
         usualWeighingTime: UsualWeighingTime

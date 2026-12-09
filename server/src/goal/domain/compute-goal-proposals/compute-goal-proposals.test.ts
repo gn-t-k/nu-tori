@@ -17,7 +17,6 @@ describe("目標案", () => {
       });
 
       test("ゆるめ・標準・ハードの順に、1週に 0.25%・0.5%・0.75% ずつ減らした目標体重を、0.1kg 単位に切り上げて返すこと", () => {
-        // 12 週で 72.4 kg の 97%・94%・91% は、70.228・68.056・65.884 kg
         expect(proposals).toMatchObject([
           { pace: "gentle", status: "offered", targetWeightKg: 70.3 },
           { pace: "standard", status: "offered", targetWeightKg: 68.1 },
@@ -60,7 +59,6 @@ describe("目標案", () => {
       let hadSlowedProposal: boolean;
 
       beforeEach(() => {
-        // 1日に 300 kcal まで減らせて、84 日で 3.27 kg。標準の速さだと 3.6 kg、ハードだと 5.4 kg
         ({ proposals, hadSlowedProposal } = computeGoalProposals({
           direction: "lose",
           expenditureKcal: 1500,
@@ -106,7 +104,6 @@ describe("目標案", () => {
       let hadSlowedProposal: boolean;
 
       beforeEach(() => {
-        // 1日に 100 kcal まで減らせて、84 日で 1.09 kg。ゆるめの速さだと 1.8 kg
         ({ proposals, hadSlowedProposal } = computeGoalProposals({
           direction: "lose",
           expenditureKcal: 1300,
@@ -133,7 +130,6 @@ describe("目標案", () => {
       let hadSlowedProposal: boolean;
 
       beforeEach(() => {
-        // 1日に 5 kcal まで減らせて、84 日で 0.05 kg。59.95 kg を切り上げると 60.0 kg
         ({ proposals, hadSlowedProposal } = computeGoalProposals({
           direction: "lose",
           expenditureKcal: 1205,
@@ -171,7 +167,6 @@ describe("目標案", () => {
       });
 
       test("ゆるめ・標準・ハードの順に、1週に 0.15%・0.3%・0.5% ずつ増やした目標体重を、0.1kg 単位に切り捨てて返すこと", () => {
-        // 8 週で 60 kg の 101.2%・102.4%・104% は、60.72・61.44・62.4 kg
         expect(proposals).toMatchObject([
           { pace: "gentle", status: "offered", targetWeightKg: 60.7 },
           { pace: "standard", status: "offered", targetWeightKg: 61.4 },

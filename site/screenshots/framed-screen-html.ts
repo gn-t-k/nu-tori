@@ -1,6 +1,5 @@
 import type { Bezel } from "./load-bezel.ts";
 
-// 生の画面を枠の穴に敷き、その上に枠をそのまま重ねる。置いた要素の幅いっぱいに広がり、高さは枠の縦横比で決まる。
 // Apple の決まりで、枠は手を加えずに使う（切る・傾ける・影を付ける・画面から何かをはみ出させるのは不可。https://developer.apple.com/app-store/marketing/guidelines/ の Apple Product Images）
 export const framedScreenHtml = (bezel: Bezel, screenDataUrl: string): string => {
   // 穴の縁のなめらかにした所が透けないよう、画面を枠の下に1ピクセルずつ広げて敷く

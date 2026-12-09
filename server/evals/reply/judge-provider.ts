@@ -7,7 +7,6 @@ import { catchAnthropicFailure } from "../../src/durable-object/anthropic/catch-
 import { describeLlmCallFailure } from "../describe-llm-call-failure";
 import { missingEvalApiKeyMessage, readEvalApiKey } from "../read-eval-api-key";
 
-// promptfoo の判定役（llm-rubric の grading provider）。返事を作るモデルと別の Claude（Opus 5.5）に、守ることの1項目ずつを判定させる。
 // promptfoo が渡すプロンプトは、判定の指示（grading-prompt.ts）を描いたメッセージの並びの JSON。
 // 答えは構造化出力で、llm-rubric が読む { reason, pass, score } にする。鍵と呼び先は sonnet-reply-provider.ts と同じ
 export default class JudgeProvider implements ApiProvider {

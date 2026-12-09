@@ -2,14 +2,10 @@ import Foundation
 import NuToriCore
 import SwiftData
 
-/// 置き場を分ける前の、1つの置き場（ADR-0022）。更新して最初に開いたときに、送り待ちとヘルスケアの同期の進み具合を送り待ちの置き場へ移し、この置き場を消す
 nonisolated enum LegacyRecordStore {
     enum Outcome: Equatable {
-        /// 今の置き場が無い（新しく入れたか、もう移した）
         case absent
-        /// `droppedUnreadable`: 中身から種類の名前を読めない送り待ちを捨てた
         case carriedOver(droppedUnreadable: Bool)
-        /// 移行できない形で開けず、送り待ちを捨てた
         case discarded
     }
 
@@ -18,9 +14,6 @@ nonisolated enum LegacyRecordStore {
             .appending(path: "RecordStore.store")
     }
 
-    /// 送り待ちの置き場に移して保存したあとで、今の置き場を消す。
-    /// 消す前に落ちても、次に開いたときにやり直せる（送り待ちは書き込みの ID で、進み具合は1件なので、上書きになる）。
-    /// 移行できない形以外の理由で開けないときは、何も消さず `NotOpened` を投げる
     @MainActor static func carryOver(from url: URL, into pending: ModelContext) throws -> Outcome {
         guard StoreFiles.exists(at: url) else { return .absent }
         let contents: Contents
@@ -44,7 +37,6 @@ nonisolated enum LegacyRecordStore {
     private struct Contents {
         let pendingWrites: [PendingWriteRow]
         let healthSyncState: HealthSyncStateRow?
-        /// 中身から種類の名前を読めない送り待ちを、移さずに捨てた
         let droppedUnreadable: Bool
     }
 

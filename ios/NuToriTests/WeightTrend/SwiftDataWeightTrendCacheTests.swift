@@ -5,7 +5,6 @@ import Testing
 
 @testable import NuTori
 
-/// 体重の傾向は、1件の記録を日ごとの行に分けて持つ
 @Suite("SwiftData の、体重の傾向のキャッシュ")
 struct SwiftDataWeightTrendCacheTests {
     static func day(_ day: Int, _ kilograms: Double) -> WeightTrend.Day {

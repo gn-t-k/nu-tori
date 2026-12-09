@@ -1,10 +1,8 @@
-// LP の版 a の見本（「写真を選ぶ」とチャットの見本）の数字が本番の決まりとずれないよう、本番と同じドメイン層の関数で出す
 import { loadFoodComposition } from "../src/domain/food-composition/load-food-composition";
 import type { NutrientName } from "../src/domain/food-composition/nutrient-name";
 import type { IngredientNutrientSource } from "../src/ingredient/domain/ingredient";
 import { computeNutrientTotal } from "../src/ingredient/domain/compute-nutrient-total";
 
-// 見本の食事。成分表は食品番号で引き、成分表に合うものが無い割り下だけを、AI が推定したことにした値（可食部 100 g あたり）で置く
 type ExampleIngredient = {
   name: string;
   quantity: number;
@@ -54,7 +52,6 @@ const photoMeals: ExampleMeal[] = [
   },
 ];
 
-// 書いた食事（「朝はお茶漬けを食べた」と送ったとき）
 const textMeals: ExampleMeal[] = [
   {
     key: "ochazuke",

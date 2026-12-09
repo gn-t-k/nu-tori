@@ -3,26 +3,21 @@ import NuToriCore
 import SwiftData
 import SwiftUI
 
-/// キャッシュの記録と同期の状態、今日と今を読んで、タイムラインの表示の値にして画面に渡す
 struct TimelineScreenContainer: View {
     let clock: DeviceClock
     let rejectedLines: [RejectedLine]
-    /// 送り待ちから作る見え方（まだ届いていない記録は薄く描き、まだ送れていない料理はそう見せる）
     let pendingAppearance: PendingAppearance
     let capture: (ClientUsageEvent) async -> Void
     let reminderLanding: ReminderLanding?
     let noteReminderLanded: () -> Void
     let requestNotificationPermission: () async -> Void
     let prepareWeightEntry: () async -> Void
-    /// 記録を作る・直す・消す編集を渡す（`RootModel.perform(_:)`）
     let performEdit: (UserEdit) async -> UserEdit.Outcome
-    /// 送った文章の ID ごとの、見守る要求で受け取っている途中の返事
     let replyStreams: [UUID: ReplyStream]
     let goalSetup: GoalSetupSession
     let accountActions: AccountActions
     let paywallActions: PaywallActions
     let mealActions: MealActions
-    /// この端末で記録した（元の大きさの写真を持っている）食事か
     let holdsMealOriginals: (_ mealId: UUID) async -> Bool
 
     var body: some View {
@@ -67,10 +62,8 @@ struct TimelineScreenContainer: View {
     @Query private var cachedSentTextStatuses: [CachedSentTextStatus]
     @Query private var cachedAiUtterances: [CachedAiUtterance]
     @Query private var cachedSubscriptionStatuses: [CachedSubscriptionStatus]
-    /// 写真の置き場を読み終えるまでは、ほかの端末の食事として見せる
     @State private var mealsRecordedHere: Set<UUID> = []
 
-    /// 行を記録にするだけにし、組むのは `TimelineSnapshot` が行う。読めない行は飛ばす
     private var snapshot: TimelineSnapshot {
         let timeline = timelineRecords
         return TimelineSnapshot(
@@ -101,7 +94,6 @@ struct TimelineScreenContainer: View {
         return .completed(startedDay: state.startedOn.flatMap(CalendarDay.init(yearMonthDay:)))
     }
 
-    /// 食事のカードと会話を、種類ごとの記録から組む
     private var timelineRecords: TimelineRecords {
         TimelineRecords(
             meals: cachedMeals.compactMap { $0.meal() },

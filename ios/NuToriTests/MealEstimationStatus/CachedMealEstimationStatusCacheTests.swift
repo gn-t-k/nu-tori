@@ -9,7 +9,6 @@ import Testing
 struct CachedMealEstimationStatusCacheTests {
     typealias Status = MealEstimationStatusSyncing.Status
 
-    /// すべての状態を、食事ごとに1つずつ保存してあるキャッシュ。置き場は、キャッシュを使うあいだ持っておく
     @MainActor static func filledCache() throws -> (
         store: SwiftDataSyncStore, cache: SwiftDataKeyedRecordCache<CachedMealEstimationStatus>,
         awaitingPhotos: Status, others: Set<Status>

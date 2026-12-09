@@ -1,6 +1,5 @@
 import SwiftUI
 
-/// 体重の − と ＋（DESIGN.md の stepper-button）。長押しで続けて動かす
 struct WeightStepButton: View {
     let title: String
     let label: String

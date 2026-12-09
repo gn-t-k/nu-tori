@@ -3,10 +3,8 @@ import NuToriCore
 import NuToriTestSupport
 import Testing
 
-/// 東京の 2026-10-14 9:00
 @Suite("目標を立てる知らせの番")
 struct GoalSetupNoticeKeeperTests {
-    /// 種類の名前 goal-setup だけから作った UUID v5（名前空間は知らせの ID のもの）
     static let noticeId = UUID(uuidString: "CFCB73D9-A627-5553-B7E3-119003C5C5DC")!
     static let now = Date(timeIntervalSince1970: 1_791_936_000)
 

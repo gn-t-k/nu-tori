@@ -1,15 +1,11 @@
 import NuToriCore
 import SwiftUI
 
-/// 写真を選ぶ画面が閉じてから、選んだ写真を読み終えて食事のカードが出るまで、タイムラインの一番下に出す仮のカード。
-/// 何を待っているか分かるよう、食事のカード（`MealCardView`）と同じ形で、写真の枠を選んだ枚数で決める。
-/// いくつの食事に分かれるかは読み終えるまで決まらないので、1枚にまとめて出す
 struct PickedPhotosLoadingCard: View {
     let photoCount: Int
 
     init(photoCount: Int) {
         self.photoCount = photoCount
-        // 写真の ID は記録するときに振るので、ここでは枠の並べ方を決めるためだけの仮の ID を渡す
         photos = MealCard.Photos(photoIds: (0..<photoCount).map { _ in UUID() })
     }
 
@@ -32,18 +28,15 @@ struct PickedPhotosLoadingCard: View {
                     .monospacedDigit()
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            // 大きな文字でも、状態の行を切らずに折り返す
             .fixedSize(horizontal: false, vertical: true)
             .padding()
         }
         .modifier(OwnRecordCard())
-        // 届いていない食事のカード（`undeliveredRecord`）と同じ薄さにして、まだ記録の途中だと分かるようにする
         .opacity(0.55)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("写真を読み込んでいます、\(photoCount)枚")
     }
 
-    /// 食事のカードの写真の場所（`MealCardView`）と同じ並べ方で、写真の代わりに回る印を置く
     @ViewBuilder private var photoPlace: some View {
         switch photos {
         case .none:
