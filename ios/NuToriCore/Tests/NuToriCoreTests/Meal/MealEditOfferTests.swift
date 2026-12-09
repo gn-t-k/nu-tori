@@ -467,7 +467,8 @@ struct MealEditOfferTests {
     static func offer(
         status: MealEstimationStatus, dishes: (_ mealId: UUID) -> [Dish],
         dishEstimationStatuses: (_ dishes: [Dish]) -> [UUID: DishEstimationStatus] = { _ in [:] },
-        unsentDishIds: (_ dishes: [Dish]) -> Set<UUID> = { _ in [] }
+        unsentDishIds: (_ dishes: [Dish]) -> Set<UUID> = { _ in [] },
+        ingredients: (_ dishes: [Dish]) -> [Ingredient] = { _ in [] }
     ) throws -> MealEditOffer {
         let meal = try Meal.fixture(
             eatenAt: "2026-09-24T12:10:00+09:00", sentAt: "2026-09-24T12:11:00+09:00")
@@ -475,19 +476,26 @@ struct MealEditOfferTests {
         return MealEditOffer(
             card: MealCard(
                 meal: meal, status: status, recordedOnThisDevice: true, dishes: dishes,
-                ingredients: [], dishEstimationStatuses: dishEstimationStatuses(dishes),
+                ingredients: ingredients(dishes),
+                dishEstimationStatuses: dishEstimationStatuses(dishes),
                 unsentDishIds: unsentDishIds(dishes)))
     }
 
-    /// 推定できた食事の、料理1品の画面
+    /// 推定できた食事の、料理1品の画面。`ingredientSources` は料理の材料の栄養の出どころで、1つにつき材料を1つ置く
     static func screen(
-        quantity: Dish.Quantity?, dishStatus: DishEstimationStatus? = nil
+        quantity: Dish.Quantity?, dishStatus: DishEstimationStatus? = nil,
+        ingredientSources: [NutrientSource] = []
     ) throws -> MealEditOffer.DishScreenOffer {
         let dishId = UUID()
         let offer = try offer(
             status: .estimated,
             dishes: { [.fixture(id: dishId, mealId: $0, quantity: quantity)] },
-            dishEstimationStatuses: { _ in dishStatus.map { [dishId: $0] } ?? [:] })
+            dishEstimationStatuses: { _ in dishStatus.map { [dishId: $0] } ?? [:] },
+            ingredients: { _ in
+                ingredientSources.enumerated().map {
+                    .fixture(dishId: dishId, positionInDish: $0.offset, nutrientSource: $0.element)
+                }
+            })
         return try #require(offer.dishScreen(dishId: dishId, rejectedLines: []))
     }
 
@@ -623,6 +631,42 @@ struct MealEditOfferTests {
             @Test("名前の欄を選んでいなければ、注記を出さないこと")
             func showsNoNote() {
                 #expect(screen.footerNote(editingName: false) == nil)
+            }
+
+            @Test("名前の欄を選んでいれば、量と材料を推定し直すことを書くこと")
+            func describesReestimation() {
+                #expect(screen.footerNote(editingName: true) == "名前を変えると、量と材料を推定し直します。")
+            }
+        }
+
+        @Suite("直せる、材料がすべて栄養成分表示の料理のとき")
+        struct OnlyNutritionLabel {
+            let screen: MealEditOffer.DishScreenOffer
+
+            init() throws {
+                screen = try MealEditOfferTests.screen(
+                    quantity: MealEditOfferTests.estimatedQuantity,
+                    ingredientSources: [
+                        .nutritionLabel(basisGrams: 250), .nutritionLabel(basisGrams: 30),
+                    ])
+            }
+
+            @Test("名前を変えても推定し直さないので、名前の欄を選んでいても注記を出さないこと")
+            func showsNoNote() {
+                #expect(screen.footerNote(editingName: true) == nil)
+            }
+        }
+
+        @Suite("直せる、栄養成分表示とほかの出どころの材料が混ざる料理のとき")
+        struct MixedWithNutritionLabel {
+            let screen: MealEditOffer.DishScreenOffer
+
+            init() throws {
+                screen = try MealEditOfferTests.screen(
+                    quantity: MealEditOfferTests.estimatedQuantity,
+                    ingredientSources: [
+                        .nutritionLabel(basisGrams: 250), .foodComposition(foodNumber: "11225"),
+                    ])
             }
 
             @Test("名前の欄を選んでいれば、量と材料を推定し直すことを書くこと")
