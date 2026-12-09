@@ -4,7 +4,6 @@ import type { GoalDecision } from "../../goal/domain/decide-goal";
 import { toChangeBody } from "../sync-routes/to-change-body";
 import { goalProposalsSchema, toGoalProposalsResponse } from "./goal-proposals-schema";
 
-// 目標を決める要求の応答。理由の値は、増えても古い版のアプリが読めるよう文字列で持つ
 export const goalDecisionSchema = z
   .discriminatedUnion("status", [
     z

@@ -17,7 +17,6 @@ const {
   subscriptionTransactionReportReceipts,
 } = subscriptionTables;
 
-// 親の行を先に書く（外部キーが指す行が先）
 export const createSubscriptionTransactionStore = (
   db: DrizzleSqliteDODatabase,
 ): SubscriptionTransactionStore => ({

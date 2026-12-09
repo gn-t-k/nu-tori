@@ -2,7 +2,6 @@ import { runInDurableObject } from "cloudflare:test";
 import { env } from "cloudflare:workers";
 import { getAccountDurableObject } from "../../../durable-object/get-account-durable-object";
 
-// その人の Durable Object と D1 の、すべての表のすべての行。残してはいけない値がどこにも無いことを確かめるのに使う
 export const readAllStoredRows = async (accountId: string): Promise<unknown> => {
   const durableObject = await runInDurableObject(
     getAccountDurableObject(env, accountId),

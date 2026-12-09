@@ -2,7 +2,6 @@ import { runInDurableObject } from "cloudflare:test";
 import { env } from "cloudflare:workers";
 import { getAccountDurableObject } from "../../../durable-object/get-account-durable-object";
 
-// 取引の知らせと App Store のサーバー通知が書く表ごとの行の数
 export const countSubscriptionRows = (accountId: string) =>
   runInDurableObject(getAccountDurableObject(env, accountId), (_, state) =>
     Object.fromEntries(

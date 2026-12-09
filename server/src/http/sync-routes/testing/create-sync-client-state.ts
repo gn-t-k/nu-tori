@@ -13,5 +13,4 @@ export const createSyncClientState = (
   ...overrides,
 });
 
-// 呼ぶたびに同じ端末として送るよう、ID はモジュールで1つだけ振る
 const deviceId = generateRecordId();

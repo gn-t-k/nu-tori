@@ -22,14 +22,9 @@ import { generateRecordId } from "../src/domain/record-id";
 import { goalSetupPreviewSchema } from "../src/http/goal-setup-routes/goal-setup-preview-schema";
 import { replyStreamEventSchema } from "../src/http/reply-stream-routes/reply-stream-event-schema";
 
-// 送る文章は作り話にする（公開リポジトリ）
 const conversationTextBody = "今日はよく歩いたので、少し脚が疲れた";
 
-// 開発用の環境へデプロイした Worker の本物の API を叩き、サインインから目標を決めて1日の目安が届くこと、週の見直し、写真と文章の食事の推定、会話の文章への返事、アカウントの削除までを通す。
-// そのあと、無料体験の終わったアカウントで、写真の食事の推定がサブスクリプションを待っているになることを確かめる。
-// 失敗したら、どの段で何が起きたかを書いて投げる。サインインしたあとは、失敗してもアカウントを消してから投げる
 export const runMainFlow = async (mainFlowOptions: MainFlowOptions): Promise<void> => {
-  // 1回の流れは1台の端末として送る
   const options: Flow = {
     ...mainFlowOptions,
     client: createDeviceClient({ ...mainFlowOptions, deviceId: generateRecordId() }),
@@ -40,7 +35,6 @@ export const runMainFlow = async (mainFlowOptions: MainFlowOptions): Promise<voi
   options.log("アカウントを削除した");
   await requireSessionRevoked(session);
 
-  // 課金を入れた日（開発用の BILLING_STARTED_ON）が30日より前なら、使い始めた日を30日より前にすると無料体験が終わる
   const expiredSession = await options.client.signIn(
     new Date(Date.now() - expiredAccountAgeDays * millisecondsPerDay),
   );
@@ -59,8 +53,6 @@ const runFreeTrialFlow = async (options: Flow, session: DeviceSession): Promise<
     );
   }
   options.log("無料体験中のアカウントだった");
-  // 新しいアカウントは前の週を持たないので、体重を量って目標を決めたのを 7 日前にする。
-  // 開始の日が前の週に入り、今週の月曜の週がまだ見直していない週になる
   const goalDecidedAt = new Date(Date.now() - 7 * millisecondsPerDay);
   await session.pushAppliedWrites([
     createWeightWrite(goalDecidedAt.getTime() - 60_000, options.client.timeZone),
@@ -88,7 +80,6 @@ const runFreeTrialFlow = async (options: Flow, session: DeviceSession): Promise<
   options.log("取りに行くで返事が届いた");
 };
 
-// 無料体験の終わったアカウントで撮った食事は、推定を始めず、推定の状態がサブスクリプションを待っているになる
 const runExpiredFreeTrialFlow = async (options: Flow, session: DeviceSession): Promise<void> => {
   await requireFreeTrialEnded(session);
   options.log("無料体験の終わったアカウントだった");
@@ -111,7 +102,6 @@ const runExpiredFreeTrialFlow = async (options: Flow, session: DeviceSession): P
   options.log("推定がサブスクリプションを待っているになった");
 };
 
-// サインインしたあとの流れが失敗しても、アカウントを消してから投げる
 const withAccountDeletion = async (
   options: Flow,
   session: DeviceSession,
@@ -135,9 +125,6 @@ const requireSessionRevoked = async (session: DeviceSession) => {
   }
 };
 
-// 初めての目標を、端末と同じ順で決める。使い始めたばかりで食べた量の記録が無いので逆算できず、身体データを添えて式で出す。
-// 減量の標準の案を、見せていた値のとおりに決め、同じ要求の ID の再送と、取りに行く応答に届くことまでを確かめる。
-// 目標の設定の要求は、開発用の環境だけで受け付ける時刻の差し替えで、決めた時刻（decidedAt）に送ったことにする。決めた目標の ID を返す
 const decideGoal = async (
   options: Flow,
   session: DeviceSession,
@@ -165,7 +152,6 @@ const decideGoal = async (
   }
   options.log("目標の下見で、逆算できず、身体データを添えると減量の案を出せると答えた");
 
-  // 期限は 13 週。開始の日は、サーバーが決めた日を目標案の応答から受け取って数える
   const decidedOn = computeCalendarDayInTimeZone(decidedAt, options.client.timeZone);
   const { proposals, decisionRequest, decision, decided } = await decideStandardLoseGoal(session, {
     decidedAt,
@@ -204,8 +190,6 @@ const decideGoal = async (
   return goalId;
 };
 
-// 目標を決めたあとの取りに行く要求が、今週の月曜の週を見直し、その週の見直しの記録を、決めた目標に当てて届けることを確かめる。
-// 使い始めて1週に満たないので、見送りになる見込み。見送りでも見直せても記録は1つ届くので、どちらになったかは知らせるだけにする
 const requirePulledWeeklyReview = async (
   options: Flow,
   session: DeviceSession,
@@ -281,7 +265,6 @@ const waitForEstimation = (
     inspect: (changes) => inspectEstimation(session, changes, mealId),
   });
 
-// 文章を読み分けて文章の食事ができ、その推定が終わるまで待つ。食事と読み分けられなければ失敗にする
 const waitForWrittenMealEstimation = (
   options: Flow,
   session: DeviceSession,
@@ -298,7 +281,6 @@ const waitForWrittenMealEstimation = (
         }
         return { waiting: `読み分け ${classification}` };
       }
-      // 文章から食事がいくつできても、1つ目の食事（送った文章から先に作る食事）の推定を見る
       const mealId = changes
         .filter(({ kind }) => kind === "meal")
         .map(({ record }) =>
@@ -332,7 +314,6 @@ const inspectEstimation = async (
   return { waiting: status };
 };
 
-// 推定できなかった理由。同期の推定の状態は理由を持たないので、確かめのジョブのための口で最後に終わった試みを読む
 const describeLastEstimationAttempt = async (
   session: DeviceSession,
   mealId: string,
@@ -363,7 +344,6 @@ const describeLastEstimationAttempt = async (
   ].join("。");
 };
 
-// 変更を取りに行き続け、inspect が終わったと言うまで待つ。inspect は、望まない結果で終わったら投げる
 const waitForChanges = async <T>(
   options: Flow,
   session: DeviceSession,
@@ -404,7 +384,6 @@ const findEstimationStatus = (changes: Change[], mealId: string): string | undef
     .map(({ record }) => z.object({ status: z.string() }).parse(record).status)
     .at(-1);
 
-// 推定できたなら、料理と材料が同期の変更に載っている。載っていなければ、状態だけが進んで中身が書かれていない
 const requireEstimatedDishIdsAndIngredientCount = (
   changes: Change[],
   mealId: string,
@@ -427,7 +406,6 @@ const requireEstimatedDishIdsAndIngredientCount = (
   return { dishIds: [firstDishId, ...restDishIds], ingredientCount };
 };
 
-// サーバーが振った料理の ID を、そのまま送り返して名前を直す。送り返した ID で料理が見つからないと、受け付けられずに失敗する（#362）
 const renameEstimatedDish = async (session: DeviceSession, dishId: string): Promise<void> => {
   await session.pushAppliedWrites([
     { id: generateRecordId(), type: "update_dish", dishId, name: "直した料理" },
@@ -446,8 +424,6 @@ const sendText = async (session: DeviceSession, body: string) => {
   return sentTextId;
 };
 
-// 送った文章の見守る要求をつなぎ、閉じるまで読む。返事の ID のあとに本文が流れ、返事ありで閉じなければ失敗にする。
-// つなぐ前に返事ができ終わっていると本文が流れないが、読み分けと返事でモデルを2回呼ぶあいだにつなげる見込み
 const watchReply = async (
   options: Flow,
   session: DeviceSession,
@@ -480,7 +456,6 @@ const watchReply = async (
   if (!events.some(({ type }) => type === "reply_started")) {
     throw new Error("見守る要求をつないだときには返事ができ終わっていて、本文が流れなかった");
   }
-  // 試みが途中で失敗すると、それまでの分を捨てて初めから流し直す
   const textDeltas = events.reduce<string[]>(
     (texts, event) =>
       event.type === "text_delta"
@@ -503,7 +478,6 @@ const readServerSentEvents = (text: string) =>
     .flatMap((block) => block.split("\n").filter((line) => line.startsWith("data: ")))
     .map((line) => replyStreamEventSchema.parse(JSON.parse(line.slice("data: ".length))));
 
-// 見守る要求で届いた返事が、取りに行く応答にも、送った文章の状態と返事の記録で届いていることを確かめる
 const requirePulledReply = async (
   session: DeviceSession,
   sentTextId: string,
@@ -546,9 +520,7 @@ type MainFlowOptions = {
   signInSecret: string;
   photo: Uint8Array;
   send: (url: string, init: RequestInit) => Promise<Response>;
-  // 推定は、写真の食事と文章の食事（読み分けを含む）のそれぞれで待つ
   estimationTimeoutMs: number;
-  // 会話の文章を送ってから、見守る要求が返事ありで閉じるまで（読み分けと返事）
   replyTimeoutMs: number;
   pollIntervalMs: number;
   log: (message: string) => void;

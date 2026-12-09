@@ -1,7 +1,5 @@
 import { z } from "@hono/zod-openapi";
 
-// 受け付けなかった書き込みに添える、その記録のサーバーの今の値
-// 値と削除の印の change は、取りに行く変更（SyncChange）と同じ形で、通し番号だけを持たない
 export const syncWriteCurrentSchema = z
   .object({
     status: z.string().openapi({

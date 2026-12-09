@@ -1,4 +1,3 @@
-// 成分表の本表のセルを数値に読む。値が無い（「-」・空のセル）ときは undefined（不明）で、0 にしない
 export const readComponentValue = (cell: unknown): number | undefined => {
   // 「*」は、ヨウ素の値が本表に無く第3章を見るもの（3食品）。本表では不明
   if (cell === null || cell === undefined || cell === "-" || cell === "*") {

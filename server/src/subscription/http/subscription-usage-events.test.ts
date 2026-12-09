@@ -54,13 +54,11 @@ describe("サブスクリプションの利用状況の出来事", () => {
         env,
       )
     ).json<{ appAccountToken: string }>());
-    // D1 の案内はテストのあいだ消えないので、テストごとに別の元の取引の ID にする
     originalTransactionId = generateRecordId();
     await enableUsageEventSending(accountId);
     captureSpy = mockPostHogCaptureEndpointOk();
   });
 
-  // 最初の取引（2030-01-10 に買った月額）
   const signTransaction = (overrides: Partial<AppStoreTransactionPayload> = {}) =>
     signAppStoreTransaction(chain, {
       transactionId: originalTransactionId,
@@ -313,7 +311,6 @@ describe("サブスクリプションの利用状況の出来事", () => {
     });
   });
 
-  // 同期の要求は Asia/Tokyo で送る
   describe("課金の仕事のアラーム", () => {
     let lastDay: string;
     beforeEach(async () => {
@@ -412,7 +409,6 @@ describe("サブスクリプションの利用状況の出来事", () => {
         { method: "DELETE", headers: { authorization: `Bearer ${sessionToken}` } },
         env,
       );
-      // サインインの Apple の鍵の取り出しは通し、PostHog への送りは受け取る
       const fetchSpy = mockAppleKeysEndpointOk();
       const fetchAppleKeys = fetchSpy.getMockImplementation();
       captureSpy = fetchSpy.mockImplementation(async (input, init) =>
