@@ -4,7 +4,7 @@ const assert = require("node:assert/strict");
 const { spawnSync } = require("node:child_process");
 const { join } = require("node:path");
 const { describe, it } = require("node:test");
-const { bundleIdProblems, projectFileListProblems, screenNameProblems } = require("./ios-contracts");
+const { bundleIdProblems, projectFileListProblems, screenNameProblems, mapProblems } = require("./ios-contracts");
 
 const project = (...ids) => ids.map((id) => `\t\t\t\tPRODUCT_BUNDLE_IDENTIFIER = "${id}";\n`).join("");
 const wrangler = (...ids) => ids.map((id) => `    "APPLE_BUNDLE_ID": "${id}",\n`).join("");
@@ -64,6 +64,27 @@ describe("アプリのプロジェクトとほかの置き場との約束", () =
       const problems = screenNameProblems(listingScene("step-weigh"), rawScreens("step-weigh", "new-screen"));
       assert.equal(problems.length, 1);
       assert.match(problems[0], /new-screen は .*RawScreenName にあり/);
+    });
+  });
+
+  describe("verify-ios の地図が指す UI テスト", () => {
+    const source = "final class RecordWeightUITests: XCTestCase {\n    func test_記録できること() {}\n}\n";
+
+    it("あるクラスとメソッドを指していれば通ること", () => {
+      const map = { "a.md": "`$S/ui-test.sh RecordWeightUITests` の `test_記録できること`。" };
+      assert.deepEqual(mapProblems(map, source), []);
+    });
+
+    it("無いクラスを指すと、地図を直すよう言って落ちること", () => {
+      const problems = mapProblems({ "a.md": "`$S/ui-test.sh RecordWeightUITests RenamedUITests`" }, source);
+      assert.equal(problems.length, 1);
+      assert.match(problems[0], /a\.md: UI テストのクラス RenamedUITests が.*地図の行も直す/);
+    });
+
+    it("無いメソッドを指すと落ちること", () => {
+      const problems = mapProblems({ "a.md": "`$S/ui-test.sh RecordWeightUITests` の `test_消えたこと`" }, source);
+      assert.equal(problems.length, 1);
+      assert.match(problems[0], /test_消えたこと/);
     });
   });
 

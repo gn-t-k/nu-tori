@@ -2,7 +2,7 @@
 "use strict";
 
 // アプリのプロジェクトと、ほかの置き場との約束を見る。どれも型や SwiftLint では見られない、ファイルをまたぐ約束
-const { readFileSync } = require("node:fs");
+const { readdirSync, readFileSync } = require("node:fs");
 const { join } = require("node:path");
 
 const BUNDLE_ID = "app.nu-tori";
@@ -10,6 +10,8 @@ const PROJECT = "ios/NuTori.xcodeproj/project.pbxproj";
 const WRANGLER = "server/wrangler.jsonc";
 const LISTING_SCENE = "ios/NuToriUITests/ListingScene.swift";
 const RAW_SCREENS = "site/src/app-store-screenshots.ts";
+const UI_TESTS = "ios/NuToriUITests";
+const MAP = ".agents/skills/verify-ios/features";
 
 const main = () => {
   const args = process.argv.slice(2);
@@ -24,6 +26,10 @@ const main = () => {
     ...bundleIdProblems(project, read(WRANGLER)),
     ...projectFileListProblems(project),
     ...screenNameProblems(read(LISTING_SCENE), read(RAW_SCREENS)),
+    ...mapProblems(
+      Object.fromEntries(listFiles(root, MAP, ".md").map((path) => [path, read(path)])),
+      listFiles(root, UI_TESTS, ".swift").map(read).join("\n"),
+    ),
   ];
   for (const problem of problems) console.error(problem);
   return problems.length === 0 ? 0 : 1;
@@ -71,6 +77,28 @@ const screenNameProblems = (listingScene, rawScreens) => {
   ];
 };
 
+const listFiles = (root, dir, extension) =>
+  readdirSync(join(root, dir), { recursive: true })
+    .filter((name) => name.endsWith(extension))
+    .sort()
+    .map((name) => `${dir}/${name}`);
+
+// verify-ios の地図が指す UI テストのクラスとメソッドが、UI テストにあるか
+const mapProblems = (maps, uiTestSource) => {
+  const problems = [];
+  for (const [path, text] of Object.entries(maps)) {
+    const classes = [...text.matchAll(/ui-test\.sh((?:\s+[A-Z]\w*)+)/g)].flatMap((match) => match[1].trim().split(/\s+/));
+    const methods = [...text.matchAll(/`(test_[^`]+)`/g)].map((match) => match[1]);
+    for (const name of new Set(classes)) {
+      if (!new RegExp(`\\bclass\\s+${name}\\b`).test(uiTestSource)) problems.push(`${path}: UI テストのクラス ${name} が ${UI_TESTS} に無い`);
+    }
+    for (const name of new Set(methods)) {
+      if (!uiTestSource.includes(`func ${name}(`)) problems.push(`${path}: UI テストのメソッド ${name} が ${UI_TESTS} に無い`);
+    }
+  }
+  return problems.map((problem) => `${problem}。UI テストを足した・名前を変えた・消したら、地図の行も直す`);
+};
+
 if (require.main === module) process.exitCode = main();
 
-module.exports = { bundleIdProblems, projectFileListProblems, screenNameProblems };
+module.exports = { bundleIdProblems, projectFileListProblems, screenNameProblems, mapProblems };
