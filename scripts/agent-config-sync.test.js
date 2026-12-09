@@ -35,32 +35,119 @@ const run = (files) => {
   return { root, result };
 };
 
-const failsWith = (title, files, pattern) => {
-  describe(title, () => {
-    let root;
-    let result;
-    before(() => {
-      ({ root, result } = run({ ...VALID, ...files }));
-    });
-    after(() => rmSync(root, { recursive: true }));
-
-    it("直し方を言って落ちること", () => {
-      assert.equal(result.status, 1);
-      assert.match(result.stderr, pattern);
-    });
-  });
-};
-
 describe("エージェントの設定のそろい", () => {
   describe("落とすとき", () => {
-    failsWith("skill を .claude/skills/ からリンクしていないとき", { ".claude/skills/tdd": undefined }, /\.claude\/skills\/tdd: \.\.\/\.\.\/\.agents\/skills\/tdd へのリンクにする/u);
-    failsWith("skill を .claude/skills/ にだけ置いたとき", { ".claude/skills/new/SKILL.md": "x" }, /\.claude\/skills\/new: 中身を \.agents\/skills\/new\/ に移し/u);
-    failsWith("レビュー役に書く道具を持たせたとき", { ".claude/agents/docs-review.md": REVIEW_DEFINITION.replace("Bash", "Bash, Edit, Agent") }, /tools: から Edit・Agent を外す/u);
-    failsWith("定義に model が無いとき", { ".claude/agents/docs-review.md": REVIEW_DEFINITION.replace("model: sonnet\n", "") }, /model: を書く/u);
-    failsWith("Codex の定義が無いとき", { ".codex/agents/docs-review.toml": undefined }, /\.codex\/agents\/docs-review\.toml: 無い/u);
-    failsWith("Codex の定義が本文を指さないとき", { ".codex/agents/docs-review.toml": 'name = "docs-review"\ndeveloper_instructions = "本文"\n' }, /developer_instructions で \.claude\/agents\/docs-review\.md の本文を読むよう指す/u);
-    failsWith("MCP のサーバーが1つの設定に無いとき", { ".cursor/mcp.json": JSON.stringify({ mcpServers: {} }) }, /\.cursor\/mcp\.json: MCP のサーバー mobilebuildmcp が無い/u);
-    failsWith("MCP のサーバーを起動スクリプトを通さずに書いたとき", { ".codex/config.toml": '[mcp_servers.mobilebuildmcp]\ncommand = "xcrun"\nargs = ["mcpbridge"]\n' }, /\.codex\/config\.toml: MCP のサーバー mobilebuildmcp を、scripts\/ の起動スクリプトを呼ぶ形にする/u);
+    describe("skill を .claude/skills/ からリンクしていないとき", () => {
+      let root;
+      let result;
+      before(() => {
+        ({ root, result } = run({ ...VALID, ".claude/skills/tdd": undefined }));
+      });
+      after(() => rmSync(root, { recursive: true }));
+
+      it("直し方を言って落ちること", () => {
+        assert.equal(result.status, 1);
+        assert.match(result.stderr, /\.claude\/skills\/tdd: \.\.\/\.\.\/\.agents\/skills\/tdd へのリンクにする/u);
+      });
+    });
+
+    describe("skill を .claude/skills/ にだけ置いたとき", () => {
+      let root;
+      let result;
+      before(() => {
+        ({ root, result } = run({ ...VALID, ".claude/skills/new/SKILL.md": "x" }));
+      });
+      after(() => rmSync(root, { recursive: true }));
+
+      it("直し方を言って落ちること", () => {
+        assert.equal(result.status, 1);
+        assert.match(result.stderr, /\.claude\/skills\/new: 中身を \.agents\/skills\/new\/ に移し/u);
+      });
+    });
+
+    describe("レビュー役に書く道具を持たせたとき", () => {
+      let root;
+      let result;
+      before(() => {
+        ({ root, result } = run({ ...VALID, ".claude/agents/docs-review.md": REVIEW_DEFINITION.replace("Bash", "Bash, Edit, Agent") }));
+      });
+      after(() => rmSync(root, { recursive: true }));
+
+      it("直し方を言って落ちること", () => {
+        assert.equal(result.status, 1);
+        assert.match(result.stderr, /tools: から Edit・Agent を外す/u);
+      });
+    });
+
+    describe("定義に model が無いとき", () => {
+      let root;
+      let result;
+      before(() => {
+        ({ root, result } = run({ ...VALID, ".claude/agents/docs-review.md": REVIEW_DEFINITION.replace("model: sonnet\n", "") }));
+      });
+      after(() => rmSync(root, { recursive: true }));
+
+      it("直し方を言って落ちること", () => {
+        assert.equal(result.status, 1);
+        assert.match(result.stderr, /model: を書く/u);
+      });
+    });
+
+    describe("Codex の定義が無いとき", () => {
+      let root;
+      let result;
+      before(() => {
+        ({ root, result } = run({ ...VALID, ".codex/agents/docs-review.toml": undefined }));
+      });
+      after(() => rmSync(root, { recursive: true }));
+
+      it("直し方を言って落ちること", () => {
+        assert.equal(result.status, 1);
+        assert.match(result.stderr, /\.codex\/agents\/docs-review\.toml: 無い/u);
+      });
+    });
+
+    describe("Codex の定義が本文を指さないとき", () => {
+      let root;
+      let result;
+      before(() => {
+        ({ root, result } = run({ ...VALID, ".codex/agents/docs-review.toml": 'name = "docs-review"\ndeveloper_instructions = "本文"\n' }));
+      });
+      after(() => rmSync(root, { recursive: true }));
+
+      it("直し方を言って落ちること", () => {
+        assert.equal(result.status, 1);
+        assert.match(result.stderr, /developer_instructions で \.claude\/agents\/docs-review\.md の本文を読むよう指す/u);
+      });
+    });
+
+    describe("MCP のサーバーが1つの設定に無いとき", () => {
+      let root;
+      let result;
+      before(() => {
+        ({ root, result } = run({ ...VALID, ".cursor/mcp.json": JSON.stringify({ mcpServers: {} }) }));
+      });
+      after(() => rmSync(root, { recursive: true }));
+
+      it("直し方を言って落ちること", () => {
+        assert.equal(result.status, 1);
+        assert.match(result.stderr, /\.cursor\/mcp\.json: MCP のサーバー mobilebuildmcp が無い/u);
+      });
+    });
+
+    describe("MCP のサーバーを起動スクリプトを通さずに書いたとき", () => {
+      let root;
+      let result;
+      before(() => {
+        ({ root, result } = run({ ...VALID, ".codex/config.toml": '[mcp_servers.mobilebuildmcp]\ncommand = "xcrun"\nargs = ["mcpbridge"]\n' }));
+      });
+      after(() => rmSync(root, { recursive: true }));
+
+      it("直し方を言って落ちること", () => {
+        assert.equal(result.status, 1);
+        assert.match(result.stderr, /\.codex\/config\.toml: MCP のサーバー mobilebuildmcp を、scripts\/ の起動スクリプトを呼ぶ形にする/u);
+      });
+    });
   });
 
   describe("決まりどおりのとき", () => {
