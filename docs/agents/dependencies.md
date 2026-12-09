@@ -88,6 +88,7 @@ flowchart TD
 - Node（`server/.node-version`・`site/.node-version`）と pnpm（`server/package.json`・`site/package.json` の `packageManager`）
 - pnpm は、Dependabot が対応する版（2026-09-28 時点で v12 まで）にとどめる。対応が広がったら上げる
 - `@cloudflare/vitest-plugin` が対応する Vitest の版にとどめる（2026-09-29 時点で 4.x）。Dependabot は `.github/dependabot.yml` の `ignore` で Vitest のメジャーの版上げを除いているので、対応が広がったら手で上げ、`ignore` を外す
+- アラートが届いたときは月に一度を待たない。間接の依存の脆弱性で、直った版が親の依存の範囲（固定の版を含む）の外にあり、Dependabot が上げられないものは、そのパッケージの `pnpm-workspace.yaml` の `overrides` で版を固定し、行ごとに止めている親を書く（#1206）。Dependabot は `overrides` の版を上げないので、この月に一度の機会に、親がみな直った版を受け入れたかを確かめ、受け入れていたら行を外す
 
 ## npm の依存ごとの注意
 
