@@ -33,10 +33,7 @@ public struct DishContents: Hashable, Sendable {
     /// 名前を変えるとサーバーが推定し直すか。材料がすべて栄養成分表示の料理は推定し直さない。
     /// 材料の無い料理は、推定し直して材料を入れる（`server/src/dish/domain/create-dish-kind.ts`）
     var reestimatesOnRename: Bool {
-        ingredients.isEmpty
-            || !ingredients.allSatisfy {
-                if case .nutritionLabel = $0.nutrientSource { true } else { false }
-            }
+        ingredients.isEmpty || !ingredients.allSatisfy { $0.nutrientSource.kind == .nutritionLabel }
     }
 
     /// 料理の行と料理の画面に見せる量。待っている料理の推定したままの量は、推定し直しで変わるので見せない（nil）
