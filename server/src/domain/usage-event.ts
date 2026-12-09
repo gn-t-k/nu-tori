@@ -92,6 +92,7 @@ export type UsageEvent =
       reason: EstimationDeferralReason;
     }
   | {
+      // 理由が purchase の取引を初めて書いたとき。Production の環境の取引だけ（#647 の「観測」）
       name: "subscription_started";
       purchasedDuringFreeTrial: boolean;
       rebuiltAccount: boolean;
@@ -154,11 +155,13 @@ export type UsageEvent =
       oldestPendingWriteAgeSeconds: number;
     }
   | {
+      // 推定し直しを当てた料理を、また直した・消したとき（#332 の「観測」）
       name: "reestimated_dish_edited";
       action: "corrected" | "deleted";
       secondsFromReestimationEnded: number;
     }
   | ({
+      // 量の出どころが推定の量を直す書き込みを当てたとき（#332 の「観測」）
       name: "estimated_quantity_corrected";
       mealInput: "photo";
       ratio: number;

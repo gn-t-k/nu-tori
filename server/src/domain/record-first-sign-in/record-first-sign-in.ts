@@ -6,6 +6,7 @@ import type { UsageEvent } from "../usage-event";
 import { createSubscriptionExpiredEvent } from "../../subscription-status/domain/create-subscription-expired-event";
 import type { FirstSignInStore } from "./first-sign-in-store";
 
+// 無料体験なしの印を付けたアカウントは、切れた出来事を返す（#647 の「観測」）
 export const recordFirstSignIn = (
   writeRecordChanges: RecordChangeWriter,
   store: FirstSignInStore,

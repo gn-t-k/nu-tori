@@ -21,6 +21,7 @@ export type ReviewedExpenditureInputs = {
   )[];
 };
 
+// 推定消費カロリーを1つの状態とみるカルマンフィルタ
 export const computeReviewedExpenditure = ({
   previousExpenditureKcal,
   averageEnergyIntakeKcal,

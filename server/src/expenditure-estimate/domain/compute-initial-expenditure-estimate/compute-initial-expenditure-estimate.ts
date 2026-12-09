@@ -68,6 +68,7 @@ export class FormulaInputsMissingError extends ErrorFactory({
   message: "逆算できず、推定消費カロリーの式に使う値が足りない",
 }) {}
 
+// Mifflin-St Jeor の式
 const computeRestingExpenditure = (
   { sex, heightCentimeters, ageYears }: BodyData,
   weightKg: number,

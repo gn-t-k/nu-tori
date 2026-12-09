@@ -26,6 +26,7 @@ const deferredWeeklyReviews = sqliteTable("deferred_weekly_reviews", {
   reason: text("reason", { enum: weeklyReviewDeferralReasons }).notNull(),
 });
 
+// どの表も書き足すだけ（#613）
 export const weeklyReviewTables = {
   weeklyReviews,
   deferredWeeklyReviews,

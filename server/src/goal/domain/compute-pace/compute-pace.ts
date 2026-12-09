@@ -26,6 +26,7 @@ export type Pace =
   | { status: "unavailable" }
   | { status: "maintenance"; isWithinBand: boolean };
 
+// 端末にも同じ手順を置く（docs/agents/shared-rules.md の「ペース」）
 export const computePace = ({
   judgedOn,
   weightTrend,

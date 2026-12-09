@@ -37,6 +37,7 @@ const dailyGuideLimitHits = sqliteTable(
   (table) => [primaryKey({ columns: [table.dailyGuideId, table.limitType] })],
 );
 
+// 見直しは指さず、同じ見直しが書いた推定を通してたどる（#613）
 const reviewedDailyGuides = sqliteTable("reviewed_daily_guides", {
   dailyGuideId: text("daily_guide_id")
     .$type<RecordId>()
@@ -45,6 +46,7 @@ const reviewedDailyGuides = sqliteTable("reviewed_daily_guides", {
   mainReason: text("main_reason", { enum: dailyGuideMainReasons }).notNull(),
 });
 
+// どの表も書き足すだけ（#523・#613）
 export const dailyGuideTables = {
   dailyGuides,
   dailyGuideLimitHits,

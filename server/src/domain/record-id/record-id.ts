@@ -1,5 +1,6 @@
 import { z } from "zod";
 
+// UUID は小文字の正規形（RFC 9562）だけを受け、大文字の綴りは直さずに断る（#362）
 // 素の zod で作るので、HTTP 層で説明を足すときは .openapi() でなく .meta() を使う。zod はスキーマを作るときにメソッドを写し、@hono/zod-openapi より先に評価されると .openapi が付かない（#699）
 export const recordIdSchema = z
   .string()

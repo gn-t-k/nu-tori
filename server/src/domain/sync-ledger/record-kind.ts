@@ -62,6 +62,7 @@ export type WriteDecision<TAddedName extends string = never> =
       writeKind: WriteKind;
       recordId: RecordId;
       reason: RejectionReason;
+      // 端末は受け付けなかった記録の今の値しか受け取らないので、取りに行く変更の道で戻す（docs/agents/sync.md の原則4）
       redeliveredChanges: readonly RecordChangeTarget<TAddedName>[];
       commit?: (receiptId: WriteReceiptId) => void;
     };

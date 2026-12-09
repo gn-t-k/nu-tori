@@ -47,6 +47,7 @@ const goalDecisionReceipts = sqliteTable(
   (table) => [uniqueIndex("goal_decision_receipts_goal_id").on(table.goalId)],
 );
 
+// 達成した日はスナップショットで持つ（#613）
 const goalAchievements = sqliteTable("goal_achievements", {
   goalId: text("goal_id")
     .$type<RecordId>()
@@ -57,6 +58,7 @@ const goalAchievements = sqliteTable("goal_achievements", {
   timeZone: text("time_zone").notNull(),
 });
 
+// 期限の日の体重の傾向はスナップショットで持つ（#613）
 const goalDeadlineConfirmations = sqliteTable("goal_deadline_confirmations", {
   goalId: text("goal_id")
     .$type<RecordId>()
@@ -67,6 +69,7 @@ const goalDeadlineConfirmations = sqliteTable("goal_deadline_confirmations", {
   timeZone: text("time_zone").notNull(),
 });
 
+// 移った時刻は目標の decided_at、前の目標は goal_closures から出す（#613）
 const postDeadlineMaintenanceGoals = sqliteTable("post_deadline_maintenance_goals", {
   goalId: text("goal_id")
     .$type<RecordId>()
@@ -74,6 +77,7 @@ const postDeadlineMaintenanceGoals = sqliteTable("post_deadline_maintenance_goal
     .references(() => goals.id),
 });
 
+// どの表も書き足すだけ（#523・#613）
 export const goalTables = {
   goals,
   weightChangeGoals,

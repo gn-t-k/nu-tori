@@ -21,6 +21,7 @@ const initialExpenditureEstimates = sqliteTable("initial_expenditure_estimates",
   source: text("source", { enum: initialExpenditureSources }).notNull(),
 });
 
+// ずれの向きは書き残すだけで、推定の更新には使わない（#613）
 const reviewedExpenditureEstimates = sqliteTable(
   "reviewed_expenditure_estimates",
   {
@@ -41,6 +42,7 @@ const reviewedExpenditureEstimates = sqliteTable(
   ],
 );
 
+// どの表も書き足すだけ（#523・#613）
 export const expenditureEstimateTables = {
   expenditureEstimates,
   initialExpenditureEstimates,

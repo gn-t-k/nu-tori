@@ -1,6 +1,7 @@
 import { describe, expect, test } from "vitest";
 import { loadFoodComposition } from "./load-food-composition";
 
+// 食品番号と期待する値は、成分表の本表の Excel のもの
 describe("同梱の成分表", () => {
   describe("組成に基づくたんぱく質が括弧付きの食品（01001 アマランサス 玄穀）", () => {
     test("組成に基づく値、質量計の炭水化物、(0) の 0 を持つこと", () => {

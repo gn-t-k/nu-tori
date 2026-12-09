@@ -40,6 +40,7 @@ export type WeeklyReviewStores = Pick<
   | "subscriptionStatus"
 >;
 
+// サブスクリプション切れで見送った週も見直した週に数え、買ったあとに見直さない（#647）
 export const reviewUnreviewedWeeks = (
   writeRecordChanges: RecordChangeWriter,
   stores: WeeklyReviewStores,

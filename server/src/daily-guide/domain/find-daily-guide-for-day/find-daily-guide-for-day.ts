@@ -1,3 +1,4 @@
+// 端末にも同じ手順を置く（docs/agents/shared-rules.md の「その日の1日の目安」）
 export const findDailyGuideForDay = <
   TGoal extends { id: string; startedOn: string; decidedAt: Date; endedOn: string | undefined },
   TDailyGuide extends { goalId: string; effectiveOn: string },
