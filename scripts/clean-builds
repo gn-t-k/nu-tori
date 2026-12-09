@@ -131,13 +131,14 @@ mobilebuildmcp_workspace_origin() {
 }
 
 finished_worktrees() {
-    local root="$1" line path="" locked=false reason="" bases="" base
+    local root="$1" line path="" locked=false reason="" base
+    local -a bases=()
     for base in main origin/main; do
         if git -C "$root" rev-parse --verify --quiet "$base^{commit}" > /dev/null; then
-            bases="$bases $base"
+            bases+=("$base")
         fi
     done
-    if [ -z "$bases" ]; then
+    if [ ${#bases[@]} -eq 0 ]; then
         echo "main も origin/main も無いので、済んだ worktree を探せない" >&2
         return
     fi
@@ -150,8 +151,7 @@ finished_worktrees() {
                 reason="${line#locked }"
                 ;;
             "")
-                # shellcheck disable=SC2086
-                if [ "$path" != "$root" ] && [ -d "$path" ] && is_finished_worktree "$path" $bases; then
+                if [ "$path" != "$root" ] && [ -d "$path" ] && is_finished_worktree "$path" "${bases[@]}"; then
                     printf '%s\t%s\n' "$path" "$(describe_lock "$locked" "$reason")"
                 fi
                 path=""
