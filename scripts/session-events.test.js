@@ -1,11 +1,9 @@
-// scripts/session-events の、list_events の保存ファイルを1行ずつの要約にするところを、作ったイベントで確かめる
 "use strict";
 
 const assert = require("node:assert/strict");
 const { describe, it, before } = require("node:test");
 const { summarizeEvents } = require("./session-events");
 
-// ツールの結果がファイルに置かれたときの形。囲みの2行と閉じの1行のあいだに、JSON が1行で入る
 const savedFile = (events, page = { has_more: false, first_id: "first", last_id: "last" }) =>
   [
     '<other-session nonce="abc" untrusted="true">',

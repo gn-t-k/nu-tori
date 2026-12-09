@@ -1,4 +1,3 @@
-// scripts/workflow-pipefail を一時フォルダに置いたワークフローに向けて走らせる
 "use strict";
 
 const assert = require("node:assert/strict");
@@ -8,7 +7,6 @@ const { tmpdir } = require("node:os");
 const { join } = require("node:path");
 const { describe, it, before, after } = require("node:test");
 
-// #832 の直す前の形。shell を指定しない run は bash -e で動き、gh api が落ちても head が 0 で終わる
 const FIND_ISSUE_STEP = `jobs:
   track:
     runs-on: ubuntu-latest
@@ -22,7 +20,6 @@ const DEFAULT_BASH = `defaults:
     shell: bash
 `;
 
-// ワークフローを一時フォルダの .github/workflows/ に置いて走らせ、結果と、後で消すフォルダを返す
 const run = (workflows) => {
   const root = mkdtempSync(join(tmpdir(), "workflow-pipefail-"));
   mkdirSync(join(root, ".github/workflows"), { recursive: true });

@@ -1,4 +1,3 @@
-// scripts/app-store-connect-release の、今週出すかの判断と、版を整える書き込みの組み方と、送ってよい口の絞りを確かめる
 "use strict";
 
 const assert = require("node:assert/strict");
@@ -14,7 +13,6 @@ const {
 } = require("./app-store-connect-release");
 const { ExpectedFailure } = require("./expected-failure.js");
 
-// 1.2.0 を出したあと、main が 1.3.0 に上がり、アプリを変えたビルド 190 が上がった週
 const releasedVersion = { id: "v120", versionString: "1.2.0", state: "READY_FOR_DISTRIBUTION", createdDate: "2026-11-23T00:00:00Z" };
 const facts = (overrides) => ({
   mainVersion: "1.3.0",
@@ -25,7 +23,6 @@ const facts = (overrides) => ({
   ...overrides,
 });
 
-// 版を整えるのに渡すもの
 const input = {
   mainVersion: "1.3.0",
   build: { id: "b190", number: "190" },
@@ -33,7 +30,6 @@ const input = {
   whatsNewFile: "whats-new.txt",
 };
 
-// 全部を整え終えた版と提出
 const preparedVersion = (overrides) => ({
   id: "v130",
   versionString: "1.3.0",
