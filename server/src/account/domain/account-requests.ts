@@ -217,11 +217,8 @@ export const accountRequests = {
     return { result, usageEvents };
   },
 
-  deleteRecords: async (
-    stores: Pick<AccountStores, "eraseRecords">,
-  ): Promise<AccountResponse<void>> => {
+  deleteRecords: async (stores: Pick<AccountStores, "eraseRecords">): Promise<void> => {
     await stores.eraseRecords();
-    return respond(undefined);
   },
 
   // Cloudflare は失敗したアラームをやり直すので、やり直しに任せた仕事を除いた次の時刻をアラームの中で張る
