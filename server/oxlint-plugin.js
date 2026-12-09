@@ -313,8 +313,7 @@ export default {
           if (isSqlRaw || isSqlExec || isPrepare) {
             context.report({
               node,
-              message:
-                `置き場のクエリは Drizzle の宣言（text({ enum }) などの列）で書く。sql.raw()・storage.sql.exec()・D1 の prepare() で自分で組んだ SQL は、宣言とのずれを型で止められない。列を渡す sql\`...\` のテンプレートはよい。移行を当てる口とテストの道具（testing/）では使ってよい。D1 は wrangler.jsonc のつなぎの名前（${[...d1BindingNames].join("・")}）で呼ぶ prepare() だけを見分け、別の名前に入れた D1 の prepare() は見分けない`,
+              message: `置き場のクエリは Drizzle の宣言（text({ enum }) などの列）で書く。sql.raw()・storage.sql.exec()・D1 の prepare() で自分で組んだ SQL は、宣言とのずれを型で止められない。列を渡す sql\`...\` のテンプレートはよい。移行を当てる口とテストの道具（testing/）では使ってよい。D1 は wrangler.jsonc のつなぎの名前（${[...d1BindingNames].join("・")}）で呼ぶ prepare() だけを見分け、別の名前に入れた D1 の prepare() は見分けない`,
             });
           }
         },
@@ -381,7 +380,9 @@ const d1BindingNames = new Set(
     ...readFileSync(new URL("./wrangler.jsonc", import.meta.url), "utf8").matchAll(
       /"d1_databases"\s*:\s*\[([^\]]*)\]/gu,
     ),
-  ].flatMap((block) => [...block[1].matchAll(/"binding"\s*:\s*"(\w+)"/gu)].map((match) => match[1])),
+  ].flatMap((block) =>
+    [...block[1].matchAll(/"binding"\s*:\s*"(\w+)"/gu)].map((match) => match[1]),
+  ),
 );
 if (d1BindingNames.size === 0) {
   throw new Error("server/wrangler.jsonc の d1_databases から binding を読めない");
