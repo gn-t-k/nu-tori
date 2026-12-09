@@ -103,7 +103,7 @@ extension WeekRecapTests {
             func explainsExpenditure() {
                 #expect(
                     guide.sentence
-                        == "推定消費カロリーが 2,190 から 2,140 kcal に下がったためです。"
+                        == "推定消費カロリーが 2,190 から 2,140 kcal に下がったので、1日の目安も合わせて変えました。"
                 )
             }
         }
@@ -123,11 +123,11 @@ extension WeekRecapTests {
                         ).nextWeekGuide)
                 }
 
-                @Test("期限に間に合うよう目安を推定消費カロリーより下げたことを理由にすること")
+                @Test("この週の減り方が期限に間に合うペースより遅かったことを理由にすること")
                 func explainsBalance() {
                     #expect(
                         guide.sentence
-                            == "期限に間に合うよう、1日の目安を推定消費カロリーよりさらに下げたためです。"
+                            == "この週は、期限に間に合うペースより減り方が遅かったので、1日の目安と推定消費カロリーの差を広げました。"
                     )
                 }
             }
@@ -144,11 +144,11 @@ extension WeekRecapTests {
                         ).nextWeekGuide)
                 }
 
-                @Test("体重が予定より早く減っていることを理由にすること")
+                @Test("この週の減り方が期限に間に合うペースより早かったことを理由にすること")
                 func explainsBalanceDecrease() {
                     #expect(
                         guide.sentence
-                            == "体重が予定より早く減っているので、1日の目安を推定消費カロリーに近づけたためです。"
+                            == "この週は、期限に間に合うペースより早く減ったので、1日の目安と推定消費カロリーの差を縮めました。"
                     )
                 }
             }
@@ -167,11 +167,11 @@ extension WeekRecapTests {
                         ).nextWeekGuide)
                 }
 
-                @Test("期限に間に合うよう目安を推定消費カロリーより上げたことを理由にすること")
+                @Test("この週の増え方が期限に間に合うペースより遅かったことを理由にすること")
                 func explainsGainIncrease() {
                     #expect(
                         guide.sentence
-                            == "期限に間に合うよう、1日の目安を推定消費カロリーよりさらに上げたためです。"
+                            == "この週は、期限に間に合うペースより増え方が遅かったので、1日の目安と推定消費カロリーの差を広げました。"
                     )
                 }
             }
@@ -190,11 +190,11 @@ extension WeekRecapTests {
                         ).nextWeekGuide)
                 }
 
-                @Test("体重が予定より早く増えていることを理由にすること")
+                @Test("この週の増え方が期限に間に合うペースより早かったことを理由にすること")
                 func explainsGainDecrease() {
                     #expect(
                         guide.sentence
-                            == "体重が予定より早く増えているので、1日の目安を推定消費カロリーに近づけたためです。"
+                            == "この週は、期限に間に合うペースより早く増えたので、1日の目安と推定消費カロリーの差を縮めました。"
                     )
                 }
             }
@@ -218,7 +218,7 @@ extension WeekRecapTests {
                 func explainsMaintenanceBalance() {
                     #expect(
                         guide.sentence
-                            == "体重の傾向が 72.4 kg を上回っているので、1日の目安を推定消費カロリーより下げたためです。"
+                            == "体重の傾向が目標の 72.4 kg を上回っているので、1日の目安を推定消費カロリーより少なめにしました。"
                     )
                 }
             }
@@ -242,7 +242,7 @@ extension WeekRecapTests {
                 func explainsMaintenanceRaise() {
                     #expect(
                         guide.sentence
-                            == "体重の傾向が 72.4 kg を下回っているので、1日の目安を推定消費カロリーより上げたためです。"
+                            == "体重の傾向が目標の 72.4 kg を下回っているので、1日の目安を推定消費カロリーより多めにしました。"
                     )
                 }
             }
@@ -266,7 +266,7 @@ extension WeekRecapTests {
                 func explainsMaintenanceEase() {
                     #expect(
                         guide.sentence
-                            == "体重の傾向が 72.4 kg に近づいたので、1日の目安を推定消費カロリーに近づけたためです。"
+                            == "体重の傾向が目標の 72.4 kg に近づいたので、1日の目安を推定消費カロリーに近づけました。"
                     )
                 }
             }
@@ -291,7 +291,7 @@ extension WeekRecapTests {
             func explainsAchievement() {
                 #expect(
                     guide.sentence
-                        == "目標に届いたので、1日の目安を推定消費カロリーに近づけていくためです。")
+                        == "目標の体重に届いたので、1日の目安を推定消費カロリーまで少しずつ戻していきます。")
             }
         }
 
@@ -315,7 +315,7 @@ extension WeekRecapTests {
             func explainsMaintenance() {
                 #expect(
                     guide.sentence
-                        == "今の体重を保つ目標に切り替えたためです。")
+                        == "期限を過ぎたので、今の体重を保つ目標に切り替えました。")
             }
         }
 
@@ -335,7 +335,7 @@ extension WeekRecapTests {
             func explainsLimits() {
                 #expect(
                     guide.sentence
-                        == "推定消費カロリーが 2,190 から 2,140 kcal に下がったためです。1日の目安を1週間に変えるのは 150 kcal までにしています。1週間に減らすのは、体重の 0.75% までにしています。1日の目安は 1,200 kcal より下げません。"
+                        == "推定消費カロリーが 2,190 から 2,140 kcal に下がったので、1日の目安も合わせて変えました。1日の目安を1週間に変える幅は 150 kcal までです。1週間に減らす量は、体重の 0.75% までにしています。1日の目安は 1,200 kcal より下げません。"
                 )
             }
         }
@@ -370,7 +370,7 @@ extension WeekRecapTests {
 
                 @Test("体重の記録が無かったことを理由にすること")
                 func explainsNoWeight() {
-                    #expect(guide.sentence == "体重の記録が無かったためです。")
+                    #expect(guide.sentence == "この週は体重の記録が無かったので、1日の目安は変えていません。")
                 }
             }
 
@@ -389,7 +389,7 @@ extension WeekRecapTests {
 
                 @Test("記録した日数を理由にすること")
                 func explainsFewMealRecords() {
-                    #expect(guide.sentence == "食事の記録が 3 日だったためです。")
+                    #expect(guide.sentence == "この週は食事の記録が 3 日だったので、1日の目安は変えていません。")
                 }
             }
 
@@ -403,7 +403,7 @@ extension WeekRecapTests {
 
                 @Test("そのことを理由にすること")
                 func explainsFirstWeek() {
-                    #expect(guide.sentence == "使い始めて7日たっていないためです。")
+                    #expect(guide.sentence == "使い始めて7日たっていないので、1日の目安は変えていません。")
                 }
             }
         }
