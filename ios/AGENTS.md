@@ -104,7 +104,7 @@ nu-tori の iPhone アプリ（SwiftUI、ADR-0004）。
 
 - 見本の場面と撮る生の画面の対応は `NuToriUITests/ListingScene.swift` の1か所に置き、`ListingScreenshots` はそこに並べた場面だけを撮る。場面を足すときは case を足し、`launch()` と `prepare(_:)` に書く
 - 場面の名前（rawValue）は site の `RawScreenName`（`site/src/app-store-screenshots.ts`）との約束で、生の画面のファイル名（`step-weigh.png`）になる
-- 載せる先: `stepWeigh`・`stepPhoto`・`stepGuide` は LP の手順1〜3。考え方のページ（#1118）は `goalProposals` が `pace`、`daySummary` が `pfc`、`weekFood`・`dailyGuide`・`photoMeal` が `calorie-balance`、`weightTrend` が `weight-trend`
+- 載せる先: `stepWeigh`・`stepPhoto`・`stepGuide` は LP の手順1〜3。ほかの場面は考え方のページ（#1118）に載せ、どの記事に載せるかは記事を書くときに決める
 - アプリの時計は撮る画面の状態の表示（9:41）とそろえ、タイムゾーンは日本に固める。`stepGuide` だけは、知らせを置く見直しの月曜の、体重を量る 7:00 より前の 6:30 にする（水曜だと知らせが上へ流れ、9:41 だと今朝の体重が知らせの下に写る）。`goalProposals` は目標を立てる前を撮るので、見本の人が目標を立てた月曜（1月5日）の 9:41 にする
 - 昨日の夜の返事の行の数（`replyLineCount`）は、タイムラインの上の端で吹き出しやカードが半分切れないよう、場面ごとに iPhone 18 Pro Max のシミュレーターで撮り比べて選ぶ（#858）。`textMeal` はどの数でも少し切れるので、見出しが読める数にする。テストでは確かめないので、画面が変わって切れたら選び直す
 - 記録は偽の同期サーバーの場面（`UITestLaunch.API` の `listingSample` など）に置き、アプリのコードに撮るためだけの道を足さない
