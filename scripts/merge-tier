@@ -128,6 +128,8 @@ const GATES = [
       ".github/dependabot.yml",
       ".github/workflows/update-swift-packages.yml",
       "scripts/update-swift-packages",
+      "scripts/dependency-pr",
+      "scripts/dependency-pr.test.js",
       "docs/agents/git.md",
       "docs/agents/issue-tracker.md",
       "docs/agents/dependencies.md",
