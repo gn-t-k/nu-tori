@@ -6,7 +6,7 @@ export const dailyGuideExample = (() => {
   const lastDay = example.days.at(-1);
   const plateauStart = example.plateau[0];
   if (plateauStart === undefined) {
-    throw new Error("出し方のページの例に、本文が使う日か週が無い");
+    throw new Error("出し方のページの例に、横ばいの週の始まりが無い");
   }
   const plateauAfterOneYear = example.plateau.find(({ week }) => week - plateauStart.week === 52);
   const plateauAfterTwoYears = example.plateau.at(-1);

@@ -249,6 +249,4 @@ const pickAgentDocuments = (paths) => {
   return new Set(result.stdout.split("\n").filter((line) => line !== ""));
 };
 
-module.exports = { GATES, PHASE2_GATES };
-
-if (require.main === module) process.exitCode = main();
+process.exitCode = main();

@@ -5,7 +5,7 @@
 ## ページを足す
 
 1. `src/pages/<名前>-page.tsx` に `SitePage`（`src/site-page.ts`）を1つ書く。ページのパス（`outputPath`）・`<title>`・説明・検索に載せるか（`kind`）は、このページの `SitePage` に置く。`outputPath` は末尾のスラッシュ無し（`/terms` → `terms.html`）にする。公開のページは、`kind` を `public` にして足のリンクの文を `footerLabel` に書き、`outputPath` がそのまま正規の URL のパスになる（ほかの `kind` の正規の URL は `src/site-page.ts` の型のコメント）
-2. `createSitePages`（`src/create-site-pages.ts`）の並びに足す。`createSitePages` はページを並べるだけで、考え方のページは引数の `learnPages` で受ける。`src/site-pages.ts` がそこに `learnPages` を渡してサイトのページの `sitePages` を作り、書き出し・`sitemap.xml`・`<head>`・外枠の足のリンクは `sitePages` からページを読む。テストは `createSitePages` に考え方のページを全部出した形を渡して読む。公開のページの並びが足のリンクの並びになる
+2. `createSitePages`（`src/create-site-pages.ts`）の並びに足す。並びに足したページは、`src/site-pages.ts` が作る `sitePages` を通って、書き出し・`sitemap.xml`・足のリンクに出る。公開のページの並びが足のリンクの並びになる
 
 - ページに JavaScript とインラインの `style` を置かない。Content-Security-Policy（`src/security-headers.ts`）が自分のオリジンと Cloudflare Web Analytics のビーコンだけを許すため。見た目は `public/site.css` に書く
   - 例外は、LP の版 a の工夫の節の見本を動かす `public/landing-a.js` だけ（#660）。中身と文は書き出しで全部作り、スクリプトは選んだものを見せて文を入れ替えるだけにする。スクリプトが読む値は、実行されない `<script type="application/json">` に置く
