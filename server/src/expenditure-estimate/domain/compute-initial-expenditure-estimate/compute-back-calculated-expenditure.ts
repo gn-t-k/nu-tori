@@ -2,7 +2,6 @@ import { countDaysBetween } from "../../../domain/count-days-between";
 import { kilocaloriesPerKilogram } from "../../../domain/kilocalories-per-kilogram";
 import { excludePartiallyRecordedDays } from "../exclude-partially-recorded-days";
 
-// 初期値の窓の中の食べた量と日の代表値を受け取る。記録が足りなければ undefined。値は丸めない
 export const computeBackCalculatedExpenditure = (
   energyIntakes: readonly { calendarDay: string; kcal: number }[],
   dailyWeights: readonly { calendarDay: string; weightKg: number }[],
@@ -20,7 +19,6 @@ export const computeBackCalculatedExpenditure = (
   return averageIntake - kilocaloriesPerKilogram * slope;
 };
 
-// 日の代表値に最小二乗で当てた直線の傾き（kg/日）。点が少ないか、日の幅が狭いと、日々の揺れが傾きになるので出さない
 const computeWeightSlope = (
   dailyWeights: readonly { calendarDay: string; weightKg: number }[],
 ): number | undefined => {

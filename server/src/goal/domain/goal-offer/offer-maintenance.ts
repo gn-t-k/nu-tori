@@ -6,7 +6,6 @@ export type MaintenanceOffer = {
   maintenance: ReturnType<typeof computeMaintenancePlan>;
 };
 
-// 維持の見せる値。目標案の要求と目標を決める要求は、どちらもこの値を使い、組み直さない
 export const offerMaintenance = ({
   startingWeightTrend,
   expenditure,

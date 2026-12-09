@@ -3,7 +3,6 @@ import type { RecordId } from "../../domain/record-id";
 import { goalTables } from "../../goal/durable-object/goal-tables";
 import { weeklyReviewDeferralReasons } from "../domain/weekly-review";
 
-// 週の見直し（見送りを含む）。1週に1行
 const weeklyReviews = sqliteTable(
   "weekly_reviews",
   {
@@ -15,7 +14,6 @@ const weeklyReviews = sqliteTable(
   (table) => [uniqueIndex("weekly_reviews_effective_on").on(table.effectiveOn)],
 );
 
-// 見送った週のサブセット。goal_id はその週に当てた目標
 const deferredWeeklyReviews = sqliteTable("deferred_weekly_reviews", {
   weeklyReviewId: text("weekly_review_id")
     .$type<RecordId>()
@@ -28,8 +26,6 @@ const deferredWeeklyReviews = sqliteTable("deferred_weekly_reviews", {
   reason: text("reason", { enum: weeklyReviewDeferralReasons }).notNull(),
 });
 
-// 週の見直しの表（#613）。どの表も書き足すだけ。宣言は durable-object-migrations/ の SQL に合わせる。
-// 見直した推定と見直した1日の目安は、推定消費カロリーと1日の目安の表の束に置く
 export const weeklyReviewTables = {
   weeklyReviews,
   deferredWeeklyReviews,

@@ -13,7 +13,6 @@ const expenditureEstimates = sqliteTable("expenditure_estimates", {
   estimatedAt: integer("estimated_at", { mode: "timestamp_ms" }).notNull(),
 });
 
-// 推定の始まり。表全体で1行で、書く口が推定の行がまだ無いときだけ書いて保つ
 const initialExpenditureEstimates = sqliteTable("initial_expenditure_estimates", {
   expenditureEstimateId: text("expenditure_estimate_id")
     .$type<RecordId>()
@@ -22,7 +21,6 @@ const initialExpenditureEstimates = sqliteTable("initial_expenditure_estimates",
   source: text("source", { enum: initialExpenditureSources }).notNull(),
 });
 
-// 週の見直しが書いた推定（#613）。1つの見直しに1行。ずれの向きは書き残すだけで、推定の更新には使わない
 const reviewedExpenditureEstimates = sqliteTable(
   "reviewed_expenditure_estimates",
   {
@@ -43,7 +41,6 @@ const reviewedExpenditureEstimates = sqliteTable(
   ],
 );
 
-// 推定消費カロリーの表（#523・#613）。どの表も書き足すだけ。宣言は durable-object-migrations/ の SQL に合わせる
 export const expenditureEstimateTables = {
   expenditureEstimates,
   initialExpenditureEstimates,

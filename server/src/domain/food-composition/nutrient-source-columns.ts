@@ -1,8 +1,5 @@
 import type { NutrientName } from "./nutrient-name";
 
-// 栄養の項目ごとに、成分表の本表の列（成分識別子）を優先する順に並べる。先に「-」でない列があれば、あとの列は見ない
-// 並べた列がすべて「-」なら不明。列の対応の正本はこれで、端末は持たない
-// 炭水化物の CHOAVLM（単糖当量）は使わない。質量計（CHOAVL）を使う
 export const nutrientSourceColumns: Record<NutrientName, readonly [string, ...string[]]> = {
   energy_kcal: ["ENERC_KCAL"],
   protein_g: ["PROTCAA", "PROT-"],
