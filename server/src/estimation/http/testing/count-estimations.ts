@@ -1,6 +1,5 @@
 import { readRows } from "../../../http/sync-routes/testing/read-rows";
 
-// 推定の予定と推定の行の数。記録を消しても予定と推定が残ることを、消す前と比べて確かめるのに使う
 export const countEstimations = async (
   accountId: string,
 ): Promise<{ estimationSchedules: number; estimations: number }> => {

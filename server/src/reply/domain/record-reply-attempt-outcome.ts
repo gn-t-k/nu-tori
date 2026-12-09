@@ -8,10 +8,6 @@ import { maximumReplyAttempts } from "./maximum-reply-attempts";
 import { findProviderErrorType } from "./reply-attempt";
 import type { ReplyAttemptOutcome } from "./reply-attempt-outcome";
 
-// 呼び出しから戻ったときに、1つのトランザクションで試みの結果を書く。
-// 通ったら返事と指し示す食事を書く。400 か、試みが上限に達したら作れなかったにする。
-// 呼び出し中にほかで終わっていたら（途中で止まった試みとみなして作れなかったにした）、結果だけを書く。
-// 返すのは PostHog に送る出来事
 export const recordReplyAttemptOutcome = (
   writeRecordChanges: RecordChangeWriter,
   stores: Pick<RecordKindStores, "reply">,

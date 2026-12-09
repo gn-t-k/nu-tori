@@ -9,7 +9,6 @@ import { durableObjectTables } from "../../durable-object/durable-object-tables"
 import { durableObjectFactory } from "../../durable-object/testing/durable-object-factory";
 import { computeTargetDeletedEstimationEvents } from "../domain/compute-target-deleted-estimation-events";
 
-// 対象が消えるときの推定ごとの出来事（ドメイン層の computeTargetDeletedEstimationEvents）を、Durable Object の置き場で確かめる。
 // ドメイン層のテストは cloudflare:test を import できないので、ここに置く
 type Seed = (factory: ReturnType<typeof durableObjectFactory>) => Promise<void>;
 
@@ -17,7 +16,6 @@ const mealId = generateRecordId();
 const receivedAt = new Date("2026-01-01T00:00:00Z");
 const deletedAt = new Date("2026-01-01T00:00:45Z");
 
-// 書く前の予定と推定を seed で作り、食事が消えるときの出来事を返す
 const computeInAccount = (seed: Seed): Promise<UsageEvent[]> =>
   runInDurableObject(env.ACCOUNT.get(env.ACCOUNT.newUniqueId()), async (_, state) => {
     await seed(durableObjectFactory(drizzle(state.storage, { schema: durableObjectTables })));
@@ -29,7 +27,6 @@ const computeInAccount = (seed: Seed): Promise<UsageEvent[]> =>
     );
   });
 
-// 推定を始めた予定のある食事
 const seedStartedEstimation: Seed = async (factory) => {
   await factory.meals.create({ id: mealId });
   await factory.estimationSchedules.create({ id: "schedule-1", dueAt: receivedAt });

@@ -8,7 +8,6 @@ import { createMealWrite } from "../../meal/http/testing/create-meal-write";
 import { insertEstimationSchedule } from "./testing/insert-estimation-schedule";
 import { beforeEach, describe, expect, test } from "vitest";
 
-// 予定は先の時刻に置く。取りに行く要求のあとにアラームを張り直すので、過ぎた時刻だと、確かめているあいだにアラームがひとりでに動く
 describe("推定の状態の同期", () => {
   let accountId: string;
   let sessionToken: string;

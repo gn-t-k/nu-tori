@@ -132,7 +132,6 @@ const weightRecordDeletions = defineFactory({
   }),
 });
 
-// 当てた書き込みの控えと、変更の並びの結び。修正の受け取った順は、この通し番号で決まる
 const syncWriteRecordChanges = defineFactory({
   schema,
   table: "syncWriteRecordChanges",
@@ -206,7 +205,6 @@ const sentTexts = defineFactory({
   }),
 });
 
-// 文章の食事。食事を指定しなければ、入口が文章の食事を作る
 const sentTextMeals = defineFactory({
   schema,
   table: "sentTextMeals",
@@ -499,7 +497,6 @@ const weeklyReviews = defineFactory({
   table: "weeklyReviews",
   resolver: ({ sequence }) => ({
     id: generateRecordId(),
-    // 一意なので、行ごとに別の月曜にする
     effectiveOn: new Date(Date.UTC(2026, 0, 5 + 7 * sequence)).toISOString().slice(0, 10),
     reviewedAt: new Date("2026-01-05T00:00:00Z"),
     timeZone: "Asia/Tokyo",
@@ -574,7 +571,6 @@ const appStoreSubscriptions = defineFactory({
         .create()
         .then((subscription) => subscription.id),
     environment: "production" as const,
-    // 環境と組で一意なので、行ごとに別の値にする
     appStoreOriginalTransactionId: generateRecordId(),
   }),
 });
@@ -606,7 +602,6 @@ const appStoreSubscriptionTransactions = defineFactory({
       use(subscriptionTransactions)
         .create()
         .then((transaction) => transaction.id),
-    // 一意なので、行ごとに別の値にする
     appStoreTransactionId: generateRecordId(),
     appStoreProductId: "app.nu_tori.subscription.monthly",
   }),

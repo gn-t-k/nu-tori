@@ -9,19 +9,16 @@ import { durableObjectTables } from "../../durable-object/durable-object-tables"
 import { durableObjectFactory } from "../../durable-object/testing/durable-object-factory";
 import type { ReplyWrites } from "../domain/reply-writes";
 
-// 返事の書き込みの口（ドメイン層の writeReplyEvents）を、Durable Object の置き場で組んだ形で確かめる。
 // ドメイン層のテストは cloudflare:test を import できないので、ここに置く
 type Seed = (factory: ReturnType<typeof durableObjectFactory>) => Promise<void>;
 type Run = (writes: ReplyWrites) => void;
 
 type Written = {
   changes: RecordChangeTarget<string>[];
-  // run が投げたエラーの文。投げなければ undefined
   error: string | undefined;
   rows: Record<string, unknown[]>;
 };
 
-// 書く前の行を seed で作り、run を呼び出し側のトランザクションの中で書いて、足された変更と書いたあとの行を返す
 const writeInAccount = (seed: Seed, run: Run): Promise<Written> =>
   runInDurableObject(env.ACCOUNT.get(env.ACCOUNT.newUniqueId()), async (_, state) => {
     await seed(durableObjectFactory(drizzle(state.storage, { schema: durableObjectTables })));
@@ -63,7 +60,6 @@ const generationId: RecordId = generateRecordId();
 const requestId: RecordId = generateRecordId();
 const requestedAt = new Date("2026-01-01T03:00:01Z");
 
-// 会話と読み分けた文章の、きっかけが読み分けの依頼
 const seedRequest = async (factory: ReturnType<typeof durableObjectFactory>) => {
   await factory.sentTexts.create({ id: sentTextId });
   await factory.sentTextClassifications.create({ sentTextId });
@@ -71,7 +67,6 @@ const seedRequest = async (factory: ReturnType<typeof durableObjectFactory>) => 
   await factory.classificationReplyRequests.create({ replyRequestId: requestId });
 };
 
-// 依頼の生成
 const seedGeneration = async (factory: ReturnType<typeof durableObjectFactory>) => {
   await seedRequest(factory);
   await factory.replyGenerations.create({ id: generationId, replyRequestId: requestId });
