@@ -111,7 +111,9 @@ extension TimelineTests {
             @Test("変更の知らせの理由は、推定消費カロリーが下がったことを言うこと")
             func noticeSaysExpenditureDecreased() throws {
                 let notice = try #require(WeeklyReviewScene.changeNotice(in: timeline))
-                #expect(notice.reasonText == "推定消費カロリーが 2,190 から 2,140 kcal に下がったので、1日の目安も合わせて変えました。")
+                #expect(
+                    notice.reasonText
+                        == "推定消費カロリーが 2,190 から 2,140 kcal に下がったので、1日の目安も合わせて変えました。")
             }
 
             @Test("帯の下の1行に出さないこと")
@@ -348,7 +350,9 @@ extension TimelineTests {
 
                 @Test("上がったことを言うこと")
                 func saysIncreased() {
-                    #expect(notice.reasonText == "推定消費カロリーが 2,190 から 2,230 kcal に上がったので、1日の目安も合わせて変えました。")
+                    #expect(
+                        notice.reasonText
+                            == "推定消費カロリーが 2,190 から 2,230 kcal に上がったので、1日の目安も合わせて変えました。")
                     #expect(notice.changeText == "+40 kcal")
                 }
             }
@@ -365,7 +369,9 @@ extension TimelineTests {
 
                 @Test("この週の減り方が期限に間に合うペースより遅かったことを言うこと")
                 func saysLoweredToMeetDeadline() {
-                    #expect(notice.reasonText == "この週は、期限に間に合うペースより減り方が遅かったので、1日の目安と推定消費カロリーの差を広げました。")
+                    #expect(
+                        notice.reasonText
+                            == "この週は、期限に間に合うペースより減り方が遅かったので、1日の目安と推定消費カロリーの差を広げました。")
                 }
             }
 
@@ -401,7 +407,8 @@ extension TimelineTests {
                 @Test("体重の傾向が目標体重を上回っていることを言うこと")
                 func saysTrendAboveTarget() {
                     #expect(
-                        notice.reasonText == "体重の傾向が目標の 72.4 kg を上回っているので、1日の目安を推定消費カロリーより少なめにしました。")
+                        notice.reasonText
+                            == "体重の傾向が目標の 72.4 kg を上回っているので、1日の目安を推定消費カロリーより少なめにしました。")
                 }
             }
 
