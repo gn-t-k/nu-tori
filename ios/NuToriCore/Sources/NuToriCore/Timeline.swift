@@ -8,6 +8,7 @@ public struct Timeline: Sendable {
             grouping: input.weightRecords.filter { $0.day >= firstDay }, by: \.day)
         let mealsByEatenDay = Dictionary(
             grouping: input.meals.filter { $0.meal.day >= firstDay }, by: \.meal.day)
+        // 答えることになる知らせは、答える書き込みがまだ届いていなくても並べない。待つと入れ替わりが2回に見える（#325）
         let recordedDays = Set(input.weightRecords.map(\.day))
         let noticesByDay = Dictionary(
             grouping: input.notices.compactMap { notice -> (day: CalendarDay, notice: Notice)? in
@@ -206,6 +207,7 @@ public struct Timeline: Sendable {
             self.dailyGuide = dailyGuide
         }
 
+        /// 描かない日も `days` からは外さない（#870）
         public var showsHeading: Bool {
             isToday || !items.isEmpty
         }
@@ -217,6 +219,7 @@ public struct Timeline: Sendable {
                 })
         }
 
+        /// 日の最初の項目は話し手で決めず日の始まりとして返し（#844）、会話の区切りを持たず隣り合う2つだけで決める（#449 の解決コメント）
         public func spacing(before item: Item) -> ItemSpacing {
             guard let index = items.firstIndex(of: item), index > 0 else { return .dayStart }
             return items[index - 1].speaker == item.speaker ? .close : .apart

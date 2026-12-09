@@ -135,6 +135,7 @@ public final class RootModel {
         await accountSession.capture(event)
     }
 
+    /// Apple ID の設定で連携を止めたあと、アプリを終了せずに戻った人にもサインインの画面を出す
     public func reopenIfSignedIn() async {
         switch screen {
         case .loadingTimeline, .timeline:

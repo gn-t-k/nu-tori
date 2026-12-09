@@ -1,5 +1,6 @@
 public import Foundation
 
+/// 種類をまたぐ届く順は約束されない（`docs/agents/sync.md` の「種類をまたぐ届く順」）ので、親が届くまで並べない
 public struct TimelineRecords: Sendable {
     public init(
         meals: [Meal],

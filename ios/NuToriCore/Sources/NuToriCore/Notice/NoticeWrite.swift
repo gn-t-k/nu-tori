@@ -20,6 +20,7 @@ public enum NoticeWrite: PendingWriteBody {
         self = write
     }
 
+    /// キーを足すときは、無くても読める形にする（`docs/agents/sync.md`「置き場の約束」）
     public enum Stored: Codable {
         case create(StoredNotice)
         case respond(noticeId: UUID, response: StoredResponse)

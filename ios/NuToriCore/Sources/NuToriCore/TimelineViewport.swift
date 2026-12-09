@@ -1,5 +1,6 @@
 public import Foundation
 
+/// 全部の日を LazyVStack で並べると、描いていない日の高さが見積もりになり一番下が真っ白のまま残るので、新しいほうの日だけを並べる
 public struct TimelineViewport: Equatable, Sendable {
     public init() {}
 
@@ -18,6 +19,7 @@ public struct TimelineViewport: Equatable, Sendable {
         followsEnd
     }
 
+    /// 日の位置は遅れて届き、開いた直後に下端へ動いたあとの位置が届かないことがあるので（#442）、一番下にいるかは下端の位置から決める
     public func shownDay(newestDay: CalendarDay?) -> CalendarDay? {
         endPosition == .shown ? newestDay : dayInView ?? newestDay
     }
@@ -41,12 +43,15 @@ public struct TimelineViewport: Equatable, Sendable {
         case .interacting:
             followsEnd = false
             landingDay = nil
+            // 指に合わせて下げる形は、あいだに入力欄があると指がキーボードに届かず下がらない（#450）ので、動かし始めたら下げる
             return [.dismissKeyboard]
         case .idle:
             followsEnd = endPosition.isAtEnd
             landingOnChosenPlace = false
+            // 下端ちょうどにいないと中身が伸びても追えないので、使う人が入力欄の下に隠れた所で止めたら下端へ動かす（#469）
             let releasedByUser = oldPhase == .interacting || oldPhase == .decelerating
             let stoppedUnderComposer = releasedByUser && endPosition == .underComposer
+            // 開いたときに届く「止まっていた → 止まった」は、まだ並べ終えておらず上端にいるように見えることがあるので足さない
             let stoppedAtStart = oldPhase != .idle && startPosition == .atStart
             if stoppedAtStart {
                 listOlderDays(of: days)
@@ -68,6 +73,7 @@ public struct TimelineViewport: Equatable, Sendable {
         startPosition = position
     }
 
+    /// 画面の下端に合わせる位置は、高さが動きながら変わると保たれず、下端が入力欄の下に隠れたまま残る（#1143）
     public func visibleHeightChanged() -> [Instruction] {
         followsEnd && !landingOnChosenPlace ? [.scroll(to: .end, animated: false)] : []
     }
@@ -195,6 +201,7 @@ public struct TimelineViewport: Equatable, Sendable {
         }
     }
 
+    /// 遡っているときに追うと、そのあと中身が伸びたときに、読んでいる所がずれる（#510）
     private mutating func followAgainIfAtEnd() {
         if endPosition.isAtEnd {
             followsEnd = true
@@ -229,6 +236,7 @@ extension TimelineViewport {
     }
 
     public enum ScrollTarget: Equatable, Sendable {
+        /// いちばん新しい日の下端（余白の手前）に着くと、そのあと中身が伸びても追えない（#467）
         case end
         case day(CalendarDay)
         case item(Timeline.Item.ID)

@@ -175,6 +175,7 @@ public actor SubscriptionPurchases {
             outcome = .linked
         case .ownedByOtherAccount:
             outcome = .ownedByOtherAccount
+        // 終えても、今使える取引は「購入を復元」で、本番の取引は App Store のサーバー通知で届け直せる
         case .rejected:
             outcome = .rejected
         case .badRequest, .sessionExpired, .rateLimited:

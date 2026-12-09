@@ -16,6 +16,7 @@ public enum HandledFailure: Sendable, Equatable, CaseIterable {
     case goalSetupRequest
     case appStoreSync
 
+    /// Sentry の課題の題と fingerprint に使い、過去の報告と突き合わせるので変えない
     public var reportName: String {
         switch self {
         case .sync: "sync"

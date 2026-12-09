@@ -1,5 +1,6 @@
 import Foundation
 
+/// 電波が無くても期限に答えられるよう、端末が開始の日から出す（ルートの `AGENTS.md` の基準1）
 public struct GoalDeadlineChoices: Sendable, Equatable {
     public let startDay: CalendarDay
     public let earliestDay: CalendarDay

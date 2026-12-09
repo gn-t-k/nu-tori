@@ -1,5 +1,6 @@
 import Foundation
 
+/// JSON の形は、置き場の版を上げずに読めるよう `docs/agents/sync.md` の「置き場の約束」に従う
 public protocol PendingWriteBody: Sendable, Equatable {
     associatedtype Stored: Codable
 

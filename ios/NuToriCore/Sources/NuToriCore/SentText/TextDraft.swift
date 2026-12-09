@@ -44,6 +44,7 @@ public struct TextDraft: Equatable, Sendable {
 
     public enum LengthNotice: Equatable, Sendable {
         case remaining(Int)
+        /// 負の数では超えたことが伝わりにくいため、超えた字数を持つ（#454）
         case over(Int)
     }
 

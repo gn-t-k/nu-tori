@@ -1,6 +1,7 @@
 public import NuToriAPI
 public import Observation
 
+/// 電波が無いと締め出されたことが見えず古い版で書き足してしまうので、端末に置く（ルートの `AGENTS.md` の基準1）
 @MainActor
 @Observable
 public final class AppLockout {

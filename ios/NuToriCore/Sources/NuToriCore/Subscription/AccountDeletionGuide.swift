@@ -1,5 +1,6 @@
 public import Foundation
 
+/// アカウントを削除しても Apple の請求が続くので、確かめの前に解約の道を示す
 public struct AccountDeletionGuide: Sendable, Equatable {
     public let plan: SubscriptionStatus.Plan
     public let renewsOn: CalendarDay

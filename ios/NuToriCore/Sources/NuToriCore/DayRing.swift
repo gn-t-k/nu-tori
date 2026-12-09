@@ -17,6 +17,7 @@ public struct DayRing: Hashable, Sendable {
         food.figures?.shares
     }
 
+    /// 目安と比べる日は食べた kcal の分だけ進み、比べない日は P・F・C の割合で一周する（DESIGN.md の「1日の丸」）
     public var arcs: Arcs? {
         guard let shares else { return nil }
         let filled = eatenFractionOfGuide.map { min($0, 1) } ?? 1

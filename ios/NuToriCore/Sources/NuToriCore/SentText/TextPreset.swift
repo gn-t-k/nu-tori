@@ -2,6 +2,7 @@ public enum TextPreset: CaseIterable, Sendable {
     case mealFeedbackSoFar
     case nextMealAdvice
 
+    /// `GLOSSARY.md` の「プリセット」の名前のまま
     public var title: String {
         switch self {
         case .mealFeedbackSoFar: "ここまでの食事のフィードバック"

@@ -1,5 +1,6 @@
 import Foundation
 
+/// 量は数と単位の間を空ける（DESIGN.md）
 public enum NutritionText {
     public static func amount(_ amount: NutrientAmount, of nutrient: Nutrient) -> String {
         guard let value = amount.value else { return "—" }

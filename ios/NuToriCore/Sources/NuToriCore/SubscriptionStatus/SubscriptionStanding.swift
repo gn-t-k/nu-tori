@@ -1,5 +1,6 @@
 public import Foundation
 
+/// 電波がなくても日付が変われば無料体験の残りと切れたことを描くため、端末で決める（`ios/AGENTS.md` の「端末で行うもの」）
 public enum SubscriptionStanding: Hashable, Sendable {
     case testUser
     case freeTrial(lastDay: CalendarDay, remainingDays: Int)

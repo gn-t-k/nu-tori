@@ -1,4 +1,5 @@
 extension TimelineViewport {
+    /// 見えている所の下は入力欄に隠れるので、下端がそこにあると足したカードや伸びる返事が隠れる（#469）
     public enum EndPosition: Equatable, Sendable {
         case shown
         case underComposer

@@ -35,6 +35,7 @@ public protocol HealthStore: Sendable {
     func readDailyDietaryEnergyBySource(days: ClosedRange<CalendarDay>, in timeZone: TimeZone)
         async throws -> [HealthDailySourceEnergy]
 
+    /// 出どころの重なりはヘルスケアがならす
     func readDailyStepCounts(days: ClosedRange<CalendarDay>, in timeZone: TimeZone)
         async throws -> [CalendarDay: Int]
 
