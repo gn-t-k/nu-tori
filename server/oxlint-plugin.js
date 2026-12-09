@@ -334,7 +334,7 @@ export default {
     "no-wording-in-test": {
       create: (context) => {
         const check = (node, text) => {
-          if (japaneseText.test(text) && !isTitleOfTest(node)) {
+          if (japaneseText.test(text) && !isTitleOfTest(node) && !isInsideSetup(node)) {
             context.report({
               node,
               message:
@@ -507,6 +507,14 @@ const isTitleOfTest = (node) =>
   node.parent?.type === "CallExpression" &&
   node.parent.arguments[0] === node &&
   (isDescribe(node.parent.callee) || isTest(node.parent.callee));
+
+// beforeEach・beforeAll で作るのは、照らす文言でなく、テストに渡す入力
+const isInsideSetup = (node) =>
+  node.parent !== undefined &&
+  node.parent !== null &&
+  ((node.parent.type === "CallExpression" &&
+    isPlainCallOf(node.parent.callee, ["beforeEach", "beforeAll"])) ||
+    isInsideSetup(node.parent));
 
 const isWholeLine = (sourceCode, comment) =>
   sourceCode.lines[comment.loc.start.line - 1].slice(0, comment.loc.start.column).trim() === "";

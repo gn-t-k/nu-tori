@@ -73,4 +73,4 @@
 - 考え方のページの隠すのを外した形は、テストの書き出しを本番の Worker で配る4つめの Worker（`src/testing/fetch-site-with-learn-pages-listed.ts`）で確かめる。隠した形は、本番の書き出しの `fetchSite` で確かめる
 - 合成のコマンドは、Worker の継ぎ目と別に、`screenshots/compose-screenshots.test.ts` と `screenshots/scale-listing-screenshots.test.ts` を Node の vitest（`vitest.screenshots.config.ts`）で回す。決まった大きさの単色の PNG を置いた作り物の生の画面のフォルダと、穴の空いた単色の代わりの枠を渡し、書き出したファイルの名前と枚数、画像の幅・高さと透過の有無（WebP は `testing/read-webp-size.ts`、掲載用の PNG は `testing/read-png-size.ts`）、JSON の幅・高さだけを見る。合成の HTML と CSS の中身は見ない。Chromium は `scripts/check site` が入れる（Linux では、入れる権限があればそのライブラリも）。合成のコマンドの型は、DOM の型を読む `screenshots/tsconfig.json` で見る
 - 掲載情報は、ページの継ぎ目と別に、`src/listing-rule-violations.test.ts` で今の値が決まりに外れないことと、外れたときに決まりの名前が挙がることを見る。文言の正しさは見ない
-- 文言と見た目はテストせず、書き出したページを開いて見る。テストで日本語の文字列を照らすと、`.oxlintrc.json` の `nu-tori/no-wording-in-test` が落とす（`describe`・`test` の名前は除く）
+- 文言と見た目はテストせず、書き出したページを開いて見る。テストで日本語の文字列を照らすと、`.oxlintrc.json` の `nu-tori/no-wording-in-test` が落とす（`describe`・`test` の名前と、`beforeEach`・`beforeAll` で作る入力は除く）
