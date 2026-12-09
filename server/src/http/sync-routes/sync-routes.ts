@@ -181,9 +181,7 @@ const routes = new OpenAPIHono<{ Bindings: Env; Variables: RequestLogVariables }
     },
   );
 
-// 応答のスキーマからは指さない。端末が、自分の登録簿と突き合わせるために読む
 routes.openAPIRegistry.register("RecordKindName", recordKindNameSchema);
-// 取りに行く変更の record は種類によらない形なので、種類ごとの値の形を、種類の名前から作った名前の部品として書き出す
 for (const [name, kind] of Object.entries(httpRecordKinds)) {
   routes.openAPIRegistry.register(toRecordComponentName(name), kind.recordSchema);
 }

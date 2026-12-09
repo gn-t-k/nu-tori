@@ -7,24 +7,18 @@ import type { AppStoreSubscriptionTransaction } from "./read-app-store-subscript
 import type { SubscriptionTransactionStore } from "./subscription-transaction-store";
 import { writeReceivedSubscriptionFacts } from "./write-received-subscription-facts";
 
-// 署名を確かめ、案内を引いた App Store のサーバー通知のうち、書くのに使う値
 export type AppStoreServerNotificationReceipt = {
   notificationUuid: string;
   notificationType: string;
   notificationSubtype: string | undefined;
-  // 通知の signedDate。請求の失敗の時刻と、取り消しの戻しの時刻にする
   signedAt: Date;
   transaction: AppStoreSubscriptionTransaction;
-  // 更新の情報の gracePeriodExpiresDate
   gracePeriodExpiresAt: Date | undefined;
 };
 
-// written: 受け取りを書いた。duplicate: 同じ notificationUUID を受け取り済みで、何も書かない。
 // awaiting_revocation: 取り消しの戻しが、戻す取り消しより先に届いた。何も書かず、Apple の送り直しに任せる
 export type AppStoreServerNotificationResult = "written" | "duplicate" | "awaiting_revocation";
 
-// App Store のサーバー通知を、記録の変化を書く入口の1つのトランザクションで書く（#647 の「App Store のサーバー通知を受ける」）。
-// どの種類も、運んだ取引の写しを端末の知らせと同じ決まりで書き（初めての取引の ID なら取引、載っていれば取り消し）、種類ごとの事実を足す。受け取りの行が運んだサブスクリプションを指すので、受け取りだけの種類でも、サブスクリプションがまだ無ければ運んだ取引で書く。事実を書いたら、サブスクリプションの状態の変更を足し、保留した推定を再開する
 export const receiveAppStoreServerNotification = (
   writeRecordChanges: RecordChangeWriter,
   stores: {
@@ -91,8 +85,7 @@ export const receiveAppStoreServerNotification = (
               }
               return true;
             })
-            // 取引と取り消し（REFUND・REVOKE の取引の revocationDate）は、運んだ取引の写しを書くときに書いた。
-            // EXPIRED・GRACE_PERIOD_EXPIRED などは受け取りだけ（終わりは事実に持たず導出する）
+            // REFUND・REVOKE の取り消しは運んだ取引の revocationDate で書いた。EXPIRED などは受け取りだけ
             .with({ notificationType: P.string }, () => false)
             .exhaustive()
         );
@@ -102,7 +95,6 @@ export const receiveAppStoreServerNotification = (
   });
 };
 
-// 書いた取引の、戻していない取り消し。取引がまだ無ければ空
 const findUnreversedRevocationIds = (
   store: Pick<
     SubscriptionTransactionStore,

@@ -28,9 +28,7 @@
   "preview_urls": false,
   // 本番にも受け継がれる
   "observability": { "enabled": true },
-  // Sign in with Apple の ID トークンの aud。アプリの Bundle ID（ios/NuTori.xcodeproj の PRODUCT_BUNDLE_IDENTIFIER）
-  // BILLING_STARTED_ON は課金を入れた日（YYYY-MM-DD）。課金を入れる前からのアカウントの無料体験はこの日から数える（#647）。
-  // 開発用は、主な流れ（e2e/run-main-flow.ts）が無料体験の終わったアカウントを作れるよう、30日より前の日にする
+  // APPLE_BUNDLE_ID は Sign in with Apple の ID トークンの aud。BILLING_STARTED_ON は課金を入れた日で、それより前からのアカウントの無料体験はこの日から数える（#647）
   "vars": {
     "APPLE_BUNDLE_ID": "app.nu-tori",
     "SENTRY_ENVIRONMENT": "development",
@@ -51,10 +49,8 @@
       "APPLE_KEY_ID",
       "APPLE_PRIVATE_KEY",
       "APPLE_REFRESH_TOKEN_KEYS",
-      // 無料体験を使った Apple ID のハッシュの鍵。「版:base64 の鍵」をカンマで並べる
       "APPLE_SUB_HASH_KEYS",
       "SENTRY_DSN",
-      // 推定の提供元（Anthropic）の API キー。環境ごとのワークスペース（nu-tori-development）のもの
       "ANTHROPIC_API_KEY",
     ],
   },
@@ -79,8 +75,6 @@
       "workers_dev": false,
       "preview_urls": false,
       // PostHog のプロジェクトのトークン（公開してよい phc_ の値）。PostHog には本番だけが送る
-      // MINIMUM_APP_BUILD は受け付けるいちばん古いアプリのビルド番号。本番にだけ置き、開発用は判定しない。
-      // 上げる手順は docs/agents/ios-release.md
       // BILLING_STARTED_ON は、課金の入ったアプリの版を App Store に出した日（日本時間。#708）
       "vars": {
         "APPLE_BUNDLE_ID": "app.nu-tori",
@@ -105,9 +99,7 @@
           "APPLE_REFRESH_TOKEN_KEYS",
           "APPLE_SUB_HASH_KEYS",
           "SENTRY_DSN",
-          // 推定の提供元（Anthropic）の API キー。本番のワークスペース（nu-tori-production）のもの
           "ANTHROPIC_API_KEY",
-          // PostHog には本番だけが送る
           "POSTHOG_PROJECT_ID",
           "POSTHOG_PERSONAL_API_KEY",
         ],

@@ -3,7 +3,6 @@ import { signAppleIdToken } from "../../auth/testing";
 import { app } from "../app";
 import { sha256Hex } from "./sha256-hex";
 
-// Apple の公開鍵と認可コードの交換は、呼ぶ側のテストで差し替えておく
 export const signInWithApple = async (
   appleUserId: string,
   options: { timeZone?: string; agreedTermsVersion?: string } = {},
