@@ -275,7 +275,7 @@ describe("アカウントの削除", () => {
       expect(response.status).toBe(204);
       expect(captureExceptionSpy).toHaveBeenCalledWith(
         expect.objectContaining({
-          name: "AccountDeletionRetryFailedError",
+          name: "AccountDeletionLateSweepFailedError",
           stage: "delete_meal_photo_files",
         }),
       );
