@@ -11,6 +11,7 @@ const {
   planPromotionalTextWrites,
   planTextWrites,
   planScreenshotChanges,
+  assertScreenshotsEditable,
 } = require("./app-store-connect-listing");
 const { ExpectedFailure } = require("./expected-failure.js");
 
@@ -299,6 +300,32 @@ describe("写す相手を選ぶ", () => {
           editable: { id: "i2", state: "PREPARE_FOR_SUBMISSION" },
         },
       });
+    });
+  });
+
+  describe("次の版が Draft Submission に入っているとき", () => {
+    let targets;
+    before(() => {
+      targets = selectTargets({
+        versions: [
+          { id: "v2", state: "READY_FOR_REVIEW", createdDate: "2026-12-09T11:49:20-08:00" },
+          { id: "v1", state: "READY_FOR_DISTRIBUTION", createdDate: "2026-11-23T13:10:45-08:00" },
+        ],
+        appInfos: [
+          { id: "i1", state: "READY_FOR_DISTRIBUTION" },
+          { id: "i2", state: "READY_FOR_REVIEW" },
+        ],
+      });
+    });
+
+    it("文言を写す相手に選ぶこと", () => {
+      assert.deepEqual(
+        [targets.appStoreVersions.editable, targets.appInfos.editable],
+        [
+          { id: "v2", state: "READY_FOR_REVIEW" },
+          { id: "i2", state: "READY_FOR_REVIEW" },
+        ],
+      );
     });
   });
 
@@ -609,6 +636,36 @@ describe("スクリーンショットの足し外しを決める", () => {
 
     it("後ろのほうを外すこと", () => {
       assert.deepEqual(changes.remove, ["p2"]);
+    });
+  });
+});
+
+describe("スクリーンショットを写す門", () => {
+  describe("次の版が Draft Submission に入っているとき", () => {
+    let targets;
+    before(() => {
+      targets = selectTargets({
+        versions: [{ id: "v2", state: "READY_FOR_REVIEW", createdDate: "2026-12-09T11:49:20-08:00" }],
+        appInfos: [{ id: "i2", state: "READY_FOR_REVIEW" }],
+      });
+    });
+
+    it("写さずに止まること", () => {
+      assert.throws(() => assertScreenshotsEditable(targets), ExpectedFailure);
+    });
+  });
+
+  describe("次の版が提出の準備中のとき", () => {
+    let targets;
+    before(() => {
+      targets = selectTargets({
+        versions: [{ id: "v2", state: "PREPARE_FOR_SUBMISSION", createdDate: "2026-12-09T11:49:20-08:00" }],
+        appInfos: [{ id: "i2", state: "PREPARE_FOR_SUBMISSION" }],
+      });
+    });
+
+    it("止まらないこと", () => {
+      assert.doesNotThrow(() => assertScreenshotsEditable(targets));
     });
   });
 });
