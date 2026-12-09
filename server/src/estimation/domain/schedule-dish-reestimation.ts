@@ -6,12 +6,12 @@ export const scheduleDishReestimation = (
   writes: EstimationWrites,
   dish: { id: RecordId; mealSentTimeZone: string },
   receivedAt: Date,
-  latestTimeZone: string | undefined,
+  timeZone: string | undefined,
 ): void => {
   writes.scheduleDish({
     id: generateRecordId(),
     dishId: dish.id,
     dueAt: receivedAt,
-    countedOn: computeCalendarDayInTimeZone(receivedAt, latestTimeZone ?? dish.mealSentTimeZone),
+    countedOn: computeCalendarDayInTimeZone(receivedAt, timeZone ?? dish.mealSentTimeZone),
   });
 };

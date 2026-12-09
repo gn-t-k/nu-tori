@@ -13,7 +13,7 @@ export const scheduleMealEstimation = (
   writes: EstimationWrites,
   meal: Pick<Meal, "id" | "sentTimeZone">,
   now: Date,
-  latestTimeZone: string | undefined,
+  timeZone: string | undefined,
 ): void => {
   if (
     stores.mealPhoto.hasUnreceivedPhotos(meal.id) ||
@@ -25,6 +25,6 @@ export const scheduleMealEstimation = (
     id: generateRecordId(),
     mealId: meal.id,
     dueAt: now,
-    countedOn: computeCalendarDayInTimeZone(now, latestTimeZone ?? meal.sentTimeZone),
+    countedOn: computeCalendarDayInTimeZone(now, timeZone ?? meal.sentTimeZone),
   });
 };

@@ -21,7 +21,7 @@ export const createUsualWeighingTimeKind = (dependencies: {
           {
             findWeightRecordsMeasuredBetween: dependencies.weightRecordStore.findMeasuredBetween,
             now: dependencies.request.receivedAt,
-            latestTimeZone: dependencies.request.timeZone,
+            timeZone: dependencies.request.timeZone,
           },
           receiptId,
         );

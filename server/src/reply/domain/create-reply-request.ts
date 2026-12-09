@@ -6,11 +6,11 @@ import type { ReplyRequest } from "./reply-request";
 export const createReplyRequest = (
   sentText: Pick<SentText, "id" | "timeZone">,
   requestedAt: Date,
-  latestTimeZone: string | undefined,
+  timeZone: string | undefined,
   trigger: ReplyRequest["trigger"],
 ): ReplyRequest => ({
   id: generateRecordId(),
   sentTextId: sentText.id,
-  countedOn: computeCalendarDayInTimeZone(requestedAt, latestTimeZone ?? sentText.timeZone),
+  countedOn: computeCalendarDayInTimeZone(requestedAt, timeZone ?? sentText.timeZone),
   trigger,
 });
