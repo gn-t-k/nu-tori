@@ -3,3 +3,9 @@ allowBuilds:
   sqlite3: true
   workerd: true
 saveExact: true
+# 開発用の道具から入る間接の依存の、脆弱性の直った版（#1206）。親の依存が上げたら外す
+overrides:
+  basic-ftp: 6.2.6
+  cross-spawn: 7.1.2
+  tar: 8.1.5
+  ws: 8.23.1
