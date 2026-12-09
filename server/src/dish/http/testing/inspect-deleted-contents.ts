@@ -13,6 +13,7 @@ const tablesAllowedToKeepRows = [
 
 type DeletedRecords = { mealIds: string[]; dishIds: string[]; ingredientIds: string[] };
 
+// 消した記録について DB に何が残ったかを読む（#332 の「テストの決定」の「消したら中身が残らないこと」）
 export const inspectDeletedContents = (accountId: string, deleted: DeletedRecords) =>
   runInDurableObject(getAccountDurableObject(env, accountId), (_, state) => {
     const { sql } = state.storage;

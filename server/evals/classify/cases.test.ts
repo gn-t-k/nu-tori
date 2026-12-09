@@ -128,6 +128,7 @@ describe("読み分けの評価の組", () => {
       });
     });
 
+    // #1129。食べ物の名前や「記録」を含んでも、食べたものを伝えていないので会話
     describe("アプリの使い方を尋ねるもの", () => {
       let boundaryCases: typeof cases;
       beforeEach(() => {

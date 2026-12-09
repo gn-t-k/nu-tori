@@ -10,5 +10,6 @@ export const composeIngredientAmount = (
   name: ingredient.name,
   quantity: ingredient.quantity,
   unit: ingredient.unit,
+  // g は ① が見積もった合計を使う。量と1単位あたりを別々に答えさせると、LLM が重ねて答えて桁が跳ねる（#517）
   edibleGramsPerUnit: ingredient.edibleGrams / ingredient.quantity,
 });

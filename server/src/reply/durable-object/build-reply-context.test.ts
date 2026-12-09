@@ -348,6 +348,7 @@ describe("返事に渡す文脈の組み立て", () => {
         ]);
       });
 
+      // 返事を作るモデルに足し算をさせない（#434 の評価で、合計を足し間違えた）
       test("今日の食事の合計を入れること", () => {
         expect(context.structuredValues.todayNutrients).toEqual({
           energyKcal: { type: "exactly", value: 500 },

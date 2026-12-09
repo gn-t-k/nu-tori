@@ -4,6 +4,7 @@ import { mealAwaitsEstimation } from "../../meal-estimation-status/domain/meal-a
 import type { MealEstimationStatusStore } from "../../meal-estimation-status/domain/meal-estimation-status-store";
 import type { Dish } from "./dish";
 
+// 食事の推定か自分の推定し直しを待っている料理は、料理も材料も直せない（#381）
 export const dishAwaitsEstimation = (
   stores: {
     mealEstimationStatus: MealEstimationStatusStore;

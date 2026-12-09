@@ -55,6 +55,7 @@ const replyRequestHalts = sqliteTable("reply_request_halts", {
   haltedAt: integer("halted_at", { mode: "timestamp_ms" }).notNull(),
 });
 
+// サブスクリプション切れの止め（#647）。買っても再開しない
 const replyRequestSubscriptionHalts = sqliteTable("reply_request_subscription_halts", {
   replyRequestId: text("reply_request_id")
     .$type<RecordId>()

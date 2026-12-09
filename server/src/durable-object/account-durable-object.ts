@@ -263,6 +263,7 @@ export const AccountDurableObject = instrumentDurableObjectWithSentry(
         }),
         async () => {},
       );
+      // アカウントの削除はこのあとに PostHog に人の削除を頼むので、それより前に届くよう送りかけの出来事を送り終えてから返す
       await Promise.all(this.pendingUsageEventSends);
     }
 
@@ -304,6 +305,7 @@ export const AccountDurableObject = instrumentDurableObjectWithSentry(
       }
     }
 
+    // アカウント ID は引数で受けず名前から得る。引いた名前と違う ID を渡すと、記録はこの人の DB に、写真はほかの人の置き場に読み書きされうる（#1077）
     private identifyAccount(): string {
       const accountId = this.ctx.id.name;
       if (accountId === undefined) {
@@ -345,6 +347,7 @@ export const AccountDurableObject = instrumentDurableObjectWithSentry(
       };
     }
 
+    // 要求ごとに張るかを選ぶと時刻を動かす記録を書いた要求で張り忘れるので、どの要求のあとも張り直す（#778）
     private respondRearmingAlarm<Result>(
       accountId: string,
       records: RecordKindStores,

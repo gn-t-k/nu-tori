@@ -10,6 +10,7 @@ import type { ReplyAttemptConclusion } from "./reply-attempt";
 import type { ReplyAttemptOutcome } from "./reply-attempt-outcome";
 import { runReplyAttempt } from "./run-reply-attempt";
 
+// armAlarm は試みを書いたあと、呼ぶ前に呼ぶ。呼び出し中に Durable Object が止まっても、次に試みる時刻にアラームが動くため
 export const advanceReplies = async (
   writeRecordChanges: RecordChangeWriter,
   stores: ReplyAdvanceStores,

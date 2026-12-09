@@ -9,6 +9,7 @@ export type ReplyWatchChannel = {
 
 export type ReplyWatchers = ReturnType<typeof createReplyWatchers>;
 
+// 途中の文は記録に残さない（#419 の「返事を作る」の保存するもの）
 export const createReplyWatchers = () => {
   const watchers = new Set<Watcher>();
   const partialTexts = new Map<RecordId, string>();

@@ -106,6 +106,7 @@ const estimationAbandonments = sqliteTable("estimation_abandonments", {
   abandonedAt: integer("abandoned_at", { mode: "timestamp_ms" }).notNull(),
 });
 
+// UNIQUE にしない理由は #332 の Schema changes
 const estimationScheduleCancellations = sqliteTable("estimation_schedule_cancellations", {
   // 料理の表がこの表の束を指し返すので、型の推論が循環しないよう参照先の型を書く
   estimationScheduleId: text("estimation_schedule_id")

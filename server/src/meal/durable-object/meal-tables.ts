@@ -7,6 +7,7 @@ const meals = sqliteTable(
   {
     id: text("id").$type<RecordId>().primaryKey(),
     eatenAt: integer("eaten_at", { mode: "timestamp_ms" }).notNull(),
+    // IANA 名でなく時差で持つ理由は #188 の Schema changes
     eatenAtUtcOffsetSeconds: integer("eaten_at_utc_offset_seconds").notNull(),
     sentAt: integer("sent_at", { mode: "timestamp_ms" }).notNull(),
     sentTimeZone: text("sent_time_zone").notNull(),

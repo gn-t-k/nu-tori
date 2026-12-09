@@ -34,6 +34,7 @@ export const createSentTextStore = (db: DrizzleSqliteDODatabase): SentTextStore 
       .where(gte(sentTexts.sentAt, from))
       .orderBy(asc(sentTexts.sentAt), asc(sentTexts.id))
       .all(),
+  // 「読み分けの行が無いこと」で絞るので索引が効かない（#419 の「索引」の置かないもの）
   findUnclassified: () =>
     db
       .select({ sentText: sentTextColumns, receivedAt: syncRequestLogs.receivedAt })

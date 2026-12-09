@@ -1,5 +1,6 @@
 import type { SentTextClassification } from "../../sent-text/domain/sent-text-classification";
 
+// 行を持たず、読み分けと返事の流れの出来事から出す（#419 の「同期」）
 export type SentTextStatus = {
   classification: "pending" | SentTextClassification;
   reply: SentTextReplyStatus;

@@ -3,6 +3,7 @@ import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import { classificationCriteria } from "./classification-criteria";
 import { haikuClassificationOutputSchema } from "./haiku-classification-output-schema";
 
+// 確信度を返さないので、答えを meal・conversation・unsure の3つにし、unsure は会話として扱う（#419 の「読み分け」）
 export const createHaikuClassificationRequest = (
   body: string,
 ): Anthropic.MessageCreateParamsNonStreaming => ({

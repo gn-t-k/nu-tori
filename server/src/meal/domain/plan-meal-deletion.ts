@@ -60,6 +60,7 @@ export const planMealDeletion = (
         ),
       ),
     ],
+    // #332 の「消す順」: 料理ごとの中身、食事の時刻の修正、食事の削除の印、食事の順
     commit: (receiptId, insertDeletion) => {
       deleteDishes(stores, { dishIds, ingredientIds }, receiptId);
       stores.meal.removeCorrections(mealId);

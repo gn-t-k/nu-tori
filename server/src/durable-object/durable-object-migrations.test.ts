@@ -879,6 +879,7 @@ describe("Durable Object の移行の版 14（体重の修正と時刻の修正�
       expect(records).toEqual([
         { weightKg: 71.0, measuredAt: 1_000, timeZone: "Asia/Tokyo", version: 2 },
         { weightKg: 72.0, measuredAt: 2_000, timeZone: "Asia/Tokyo", version: 1 },
+        // 当てた直す控えが1つなので、版 3 から版 2 に下がる（#977 の「版」の稀な場面）
         { weightKg: 65.0, measuredAt: 3_000, timeZone: "America/Los_Angeles", version: 2 },
         { weightKg: 80.0, measuredAt: 4_000, timeZone: "Asia/Tokyo", version: 3 },
       ]);

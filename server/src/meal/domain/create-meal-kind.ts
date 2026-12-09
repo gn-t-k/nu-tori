@@ -197,6 +197,7 @@ const decideDelete = (
   };
 };
 
+// 時刻を確かめない（#188 の作る書き込みと同じ）
 const decideUpdate = (
   stores: MealKindStores,
   mealId: RecordId,

@@ -14,6 +14,7 @@ export type ReplyStore = {
   findContinuingGenerationId: (sentTextId: RecordId) => RecordId | undefined;
   findAttempts: (generationId: RecordId) => ReplyAttempt[];
   hasEnded: (generationId: RecordId) => boolean;
+  // 文脈の窓で、ユーザーの発言かを決める（#419 の設計判断 39）
   hasRequest: (sentTextId: RecordId) => boolean;
 };
 

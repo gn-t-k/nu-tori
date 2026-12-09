@@ -25,6 +25,7 @@ import { maximumDailyClassifications } from "./maximum-daily-classifications";
 import type { SentText } from "./sent-text";
 import type { SentTextClassification } from "./sent-text-classification";
 
+// 会話・決めかねる・呼び出しの失敗は会話にして返事の依頼を作る（#419 の「読み分け」）
 export const classifySentTexts = async (
   writeRecordChanges: RecordChangeWriter,
   stores: ClassificationStores,
@@ -32,6 +33,7 @@ export const classifySentTexts = async (
 ): Promise<{
   usageEvents: UsageEvent[];
   classifications: ClassificationReport[];
+  // 本番のクレジットが尽きるとすべての文章が会話になるので、急増で気づく（#419 の「観測」）
   providerErrors: unknown[];
 }> => {
   const usageEvents: UsageEvent[] = [];
@@ -193,6 +195,7 @@ const recordClassification = (
       requestReply(stores, reply, sentText, classifiedAt);
       return true;
     }
+    // 推定が決めた時刻は、推定が終わったときに別に書く（#426）
     const meal: Meal = {
       id: generateRecordId(),
       eatenAt: sentText.sentAt,

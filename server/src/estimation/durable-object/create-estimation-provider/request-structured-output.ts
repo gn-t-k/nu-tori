@@ -28,6 +28,7 @@ export const requestStructuredOutput = <TSchema extends z.ZodType>(
     catchAnthropicFailure(
       client.messages.create(
         {
+          // 仕様（#188）の指定
           model: "claude-sonnet-5",
           max_tokens: 8192,
           // 思考は明示して切る（Sonnet 5 は省くと適応的な思考が動く）

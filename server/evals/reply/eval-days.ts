@@ -228,6 +228,7 @@ const emptyToday: ReplyContext = {
 
 export const evalDays = { richDay, sparseDay, emptyToday };
 
+// 1日の目安は、仕様 #523 の「計算の決まり」に沿うように推定消費カロリー・期限・目標体重から逆に決めた値
 export const evalGoals = {
   richLose: {
     direction: "lose",

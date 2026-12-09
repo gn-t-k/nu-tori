@@ -8,6 +8,7 @@ import type { EstimationProvider } from "./estimation-provider";
 import { recordEstimationAttemptOutcome } from "./record-estimation-attempt-outcome";
 import { runEstimationAttempt } from "./run-estimation-attempt";
 
+// armAlarm は試みを書いたあと、呼ぶ前に呼ぶ。呼び出し中に Durable Object が止まっても、次に試みる時刻にアラームが動くため
 export const advanceEstimations = async (
   writeRecordChanges: RecordChangeWriter,
   stores: Parameters<typeof beginEstimationAttempts>[1] &

@@ -85,6 +85,7 @@ export const createMealStore = (db: DrizzleSqliteDODatabase): MealStore => ({
       .all();
     return [...new Set([...sentOrCreatedSince, ...correctedSince].map(({ id }) => id))];
   },
+  // #332 の「時刻で食事を引く道」: 作った・直した・推定した時刻から候補を出し、今の時刻で絞る
   findEatenTimesBetween: (from, to) => {
     const createdInRange = db
       .select({ id: meals.id })
@@ -166,6 +167,7 @@ export const createMealStore = (db: DrizzleSqliteDODatabase): MealStore => ({
   },
 });
 
+// 今の時刻は、直した時刻 → 推定した時刻 → 作ったときの時刻の順で決める（#419 の「1つ目の食事の時刻」）
 const findCurrentEatenAt = (
   db: DrizzleSqliteDODatabase,
   id: RecordId,

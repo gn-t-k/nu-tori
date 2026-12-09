@@ -4,6 +4,7 @@ import type { RecordChangeTarget } from "../../domain/sync-ledger/record-change-
 import type { IngredientStore } from "../../ingredient/domain/ingredient-store";
 import type { EstimatedDish } from "./estimated-dish";
 
+// #332 の「推定し直しの当て方（書く順）」で料理に当てる
 export const applyDishEstimation = (
   stores: {
     dish: DishStore;

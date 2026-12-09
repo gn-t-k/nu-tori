@@ -2,6 +2,7 @@ import type { NutrientName } from "../../../domain/food-composition/nutrient-nam
 import type { Ingredient } from "../ingredient";
 import type { NutrientAmount } from "../nutrient-amount";
 
+// kcal も材料の kcal の和で、P・F・C から出し直さない（ADR-0016）
 export const computeNutrientTotal = (
   ingredients: readonly Pick<
     Ingredient,

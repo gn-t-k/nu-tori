@@ -71,6 +71,7 @@ export const createReplyStore = (db: DrizzleSqliteDODatabase): ReplyStore => {
       }));
 
   return {
+    // 「止めも生成も無いこと」で絞るので索引が効かない（#419 の「索引」の置かないもの）
     findWaitingRequests: () =>
       db
         .select({

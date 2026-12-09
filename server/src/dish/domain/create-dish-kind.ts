@@ -99,6 +99,7 @@ const decideCreate = (
   };
 };
 
+// 受け付けられないことが無い書き込み（docs/agents/sync.md）
 const decideDelete = (
   stores: DishKindStores,
   dishId: RecordId,
@@ -136,6 +137,7 @@ const decideDelete = (
   };
 };
 
+// 材料がすべて栄養成分表示の料理は名前だけを変える。推定し直すと、表示の値が ① の読み直しで推定の値に置き換わりうるため
 const decideUpdate = (
   stores: DishKindStores,
   { dishId, name, quantity }: Extract<DishWrite, { type: "update_dish" }>,
@@ -149,6 +151,7 @@ const decideUpdate = (
     ({ ingredientId }) => ingredientId,
   );
   const currentIngredientIds = stores.ingredient.findCurrentIdsOfDish(dishId);
+  // 断るときは、比例させた材料のうち今もある材料の今の値を取りに行かせる（#1022）
   const reject = (reason: RejectionReason): WriteDecision<AddedRecordType> => ({
     ...rejectWrite("update", dishId, reason),
     redeliveredChanges: proportionedIds
@@ -241,6 +244,7 @@ const scheduleReestimation = (
   );
 };
 
+// 端末と同じ数になるよう、前後の空白を除いたコードポイントで数える（docs/agents/shared-rules.md）
 // 対になっていないサロゲートは、保存すると別の字に置き換わって数が変わるので受け付けない
 const isAcceptableName = (name: string): boolean =>
   name.isWellFormed() &&

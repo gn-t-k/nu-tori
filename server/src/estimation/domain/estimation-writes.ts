@@ -28,6 +28,7 @@ export type EstimationWrites = {
   abandon: (
     abandonment: EstimationEvents["abandonment"] & { target: EstimationTarget },
   ) => UsageEvent;
+  // 1つの推定が時刻を決めるのは、その推定の予定のつなぎの食事だけ（#419 の設計判断 40）
   estimateMealEatenAt: (estimation: EstimationEvents["mealEatenAtEstimation"]) => void;
   recordCreatedMeal: (createdMeal: EstimationEvents["createdMeal"]) => void;
 };

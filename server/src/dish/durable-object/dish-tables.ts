@@ -14,6 +14,7 @@ import { estimationTables } from "../../estimation/durable-object/estimation-tab
 import { ingredientTables } from "../../ingredient/durable-object/ingredient-tables";
 import { mealTables } from "../../meal/durable-object/meal-tables";
 
+// 名前は作ったときの名前で、書き換えない（#332 の Schema changes）
 const dishes = sqliteTable(
   "dishes",
   {

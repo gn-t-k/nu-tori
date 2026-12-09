@@ -59,6 +59,7 @@ const decideCreate = (
   ) {
     return rejectWrite("create", sentText.id, "out_of_range");
   }
+  // 知らないタイムゾーンは invalid_time_zone でなく out_of_range にする（#419 の「受け付ける値」）
   if (!isTimeZoneName(sentText.timeZone)) {
     return rejectWrite("create", sentText.id, "out_of_range");
   }
@@ -77,6 +78,7 @@ const decideCreate = (
   };
 };
 
+// 推定の行は消さないので、使った推定の回数は戻らない（#419 の「会話として送り直す」）
 const decideResendAsConversation = (
   stores: SentTextKindStores,
   sentTextId: RecordId,
@@ -90,6 +92,7 @@ const decideResendAsConversation = (
   if (classification === undefined) {
     return rejectWrite("resend_as_conversation", sentTextId, "not_classified_as_meal");
   }
+  // 2台目の端末から押した・2回目の書き込み。望みはもう叶っているので、行も変更も足さない（#419 の設計判断 29）
   if (classification === "conversation") {
     return { result: "unchanged", writeKind: "resend_as_conversation", recordId: sentTextId };
   }
@@ -124,6 +127,7 @@ const decideResendAsConversation = (
   };
 };
 
+// 回数は新しい依頼の数える日でまた数えるので、回数切れの文章も翌日に送り直せば通る（#419 の「作れなかった・回数切れ」）
 const decideResend = (
   stores: SentTextKindStores,
   sentTextId: RecordId,

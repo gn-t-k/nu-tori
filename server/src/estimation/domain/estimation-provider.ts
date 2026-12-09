@@ -39,6 +39,7 @@ export type DishToReestimate = {
   correctedQuantity: { value: number; unit: string } | undefined;
 };
 
+// 日時と曜日は、推定する時点でなく送った時刻の、送ったときのタイムゾーンでのもの（#419 の「文章の食事」）
 export type WrittenMealsRequest = {
   body: string;
   sentAt: { localDateTime: LocalDateTime; dayOfWeek: DayOfWeek };

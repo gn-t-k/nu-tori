@@ -7,6 +7,7 @@ import type { SentTextStatusStore } from "../../sent-text-status/domain/sent-tex
 import type { ReplyEventWriteStore } from "./reply-event-write-store";
 import type { ReplyWrites } from "./reply-writes";
 
+// 表で守らない決まり（依頼は会話の文章にだけ、回数切れと生成・返事と作れなかったはどちらか1つ）は #419 の設計判断 34・40
 export const writeReplyEvents = <T>(
   stores: {
     sentText: SentTextStore;

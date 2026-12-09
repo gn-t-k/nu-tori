@@ -13,6 +13,7 @@ import { identifiedDishSchema } from "./identified-dish-schema";
 import { toIdentifiedDishes } from "./to-identified-dishes";
 import { requestStructuredOutput } from "./request-structured-output";
 
+// 食べた日時は LLM に決めさせ、目安の時刻は指示に書かない（#419 の「文章の食事」）
 export const identifyWrittenMeals = async (
   client: Anthropic,
   userId: string,

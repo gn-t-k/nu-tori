@@ -61,6 +61,7 @@ export const identifyDishes = async (
 
 const mealInstruction = "この食事の料理と材料を答えてください。";
 
+// 推定し直しでは、使う人が直した材料と料理の量だけを渡す（#332 の「① に渡すもの」）
 const toReestimationInstruction = (
   { name, correctedIngredients, correctedQuantity }: DishToReestimate,
   { hasPhotos }: { hasPhotos: boolean },

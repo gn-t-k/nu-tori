@@ -57,6 +57,7 @@ const deleteMealWriteSchema = z
   })
   .openapi("DeleteMealWrite");
 
+// サーバーでは時刻を確かめない（#332 の「受け付ける値」）
 const updateMealWriteSchema = z
   .object({
     id: writeIdSchema,

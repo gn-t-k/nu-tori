@@ -9,6 +9,7 @@ export const judgeClassificationError = (
   },
 ): { pass: true; score: 0 | 1; reason: string } => {
   const { error } = context.config;
+  // 決めかねるは会話にする（#419 の「決めかねたとき」）
   const read = output === "meal" ? "meal" : "chat";
   const wrong = match(error)
     .with("meal_as_chat", () => context.vars.expected === "meal" && read === "chat")

@@ -57,6 +57,7 @@ const toFailedOutcome = (
     }))
     .exhaustive();
 
+// 指し示せるのは、文脈で ID を付けた食事のうち、作り終えた時点で在る食事だけ（#419 の設計判断 30）
 const isValidReply = (
   { body, mealIds }: GeneratedReply,
   context: ReplyContext,
