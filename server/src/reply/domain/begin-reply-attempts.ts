@@ -31,10 +31,7 @@ export const beginReplyAttempts = (
 
     const { waitingRequests, continuingGenerations } = findReplyJobs(stores);
     let subscriptionStatus: SubscriptionStatus | undefined;
-    for (const { requestId, sentText, countedOn, requestedAt, dueAt } of waitingRequests) {
-      if (dueAt.getTime() > now.getTime()) {
-        continue;
-      }
+    for (const { requestId, sentText, countedOn, requestedAt } of waitingRequests) {
       subscriptionStatus ??= readSubscriptionStatus(stores.subscriptionStatus);
       if (isSubscriptionExpired(subscriptionStatus, { countedOn, at: now })) {
         writes.halt({ requestId, haltedAt: now, reason: "subscription_expired" });
