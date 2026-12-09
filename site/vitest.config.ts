@@ -1,5 +1,5 @@
 import { cloudflareTest } from "@cloudflare/vitest-plugin";
-import { unstable_getMiniflareWorkerOptions } from "wrangler";
+import { unstable_getMiniflareWorkerOptions, unstable_readConfig } from "wrangler";
 import { defineConfig } from "vitest/config";
 
 // テストの実行環境の main の Worker（SELF）は、assets の振り分けの前段（run_worker_first）を通らない。
@@ -13,6 +13,8 @@ const {
 } = unstable_getMiniflareWorkerOptions("./wrangler.jsonc", undefined, {
   overrides: { assets: { directory: "./.wrangler/test-dist" } },
 });
+
+const { vars } = unstable_readConfig({ config: "./wrangler.jsonc" });
 
 export default defineConfig({
   plugins: [
@@ -37,14 +39,14 @@ export default defineConfig({
             name: "nu-tori-site-with-landing-variants-test",
             modules: true,
             scriptPath: "./.wrangler/test-landing-variants-worker/landing-variants-test-worker.js",
-            bindings: { LP_VARIANTS: ["a", "b"] },
+            bindings: { ...vars, LP_VARIANTS: ["a", "b"] },
           },
           {
             ...siteWorkerOptions,
             name: "nu-tori-site-without-landing-variants-test",
             modules: true,
             scriptPath: "./.wrangler/test-worker/worker.js",
-            bindings: { LP_VARIANTS: [] },
+            bindings: { ...vars, LP_VARIANTS: [] },
           },
           {
             ...testDistWorkerOptions,
