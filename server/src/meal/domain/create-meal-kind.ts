@@ -6,7 +6,7 @@ import type { EstimationStore } from "../../estimation/domain/estimation-store";
 import { scheduleMealEstimation } from "../../estimation/domain/schedule-meal-estimation";
 import type { EstimationScheduleStore } from "../../estimation/domain/estimation-schedule-store";
 import type { RecordKindStores } from "../../domain/record-kind-stores";
-import type { LatestTimeZoneStore } from "../../domain/latest-time-zone-store";
+import type { SyncRequestContext } from "../../domain/sync-request-context";
 import { computeCalendarDay } from "../../domain/compute-calendar-day";
 import { isTimeZoneName } from "../../domain/is-time-zone-name";
 import { isWithinAcceptedRange } from "../../domain/is-within-accepted-range";
@@ -25,15 +25,17 @@ import { type MealWrite, mealWriteTypes } from "./meal-write";
 
 export const createMealKind = (
   stores: MealKindStores,
-  receivedAt: Date,
+  request: SyncRequestContext,
 ): RecordKind<"meal", MealWrite, Meal, AddedRecordType> => ({
   name: "meal",
   writes: {
     isWrite: (write): write is MealWrite => mealWriteTypes.includes(write.type),
     decide: (write) =>
       match(write)
-        .with({ type: "create_meal" }, ({ meal }) => decideCreate(stores, meal, receivedAt))
-        .with({ type: "delete_meal" }, ({ mealId }) => decideDelete(stores, mealId, receivedAt))
+        .with({ type: "create_meal" }, ({ meal }) => decideCreate(stores, meal, request))
+        .with({ type: "delete_meal" }, ({ mealId }) =>
+          decideDelete(stores, mealId, request.receivedAt),
+        )
         .with({ type: "update_meal" }, ({ mealId, eatenAt }) =>
           decideUpdate(stores, mealId, eatenAt),
         )
@@ -50,7 +52,6 @@ type MealKindStores = {
   meal: MealStore;
   mealPhoto: MealPhotoStore;
   estimationSchedule: EstimationScheduleStore;
-  latestTimeZone: LatestTimeZoneStore;
   estimation: EstimationStore;
   writeEstimationEvents: RecordKindStores["writeEstimationEvents"];
   dish: DishStore;
@@ -63,7 +64,7 @@ type NewMeal = Extract<MealWrite, { type: "create_meal" }>["meal"];
 const decideCreate = (
   stores: MealKindStores,
   newMeal: NewMeal,
-  receivedAt: Date,
+  request: SyncRequestContext,
 ): WriteDecision<AddedRecordType> => {
   const store = stores.meal;
   const { entryMethod, photoIds } = newMeal;
@@ -130,7 +131,7 @@ const decideCreate = (
     commit: (_receiptId, addChange) => {
       store.insert(meal);
       stores.writeEstimationEvents(addChange, (writes) =>
-        scheduleMealEstimation(stores, writes, meal, receivedAt),
+        scheduleMealEstimation(stores, writes, meal, request.receivedAt, request.timeZone),
       );
     },
   };

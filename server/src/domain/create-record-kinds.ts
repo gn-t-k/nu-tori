@@ -16,33 +16,32 @@ import { createUsualWeighingTimeKind } from "../usual-weighing-time/domain/creat
 import { createWeeklyReviewKind } from "../weekly-review/domain/create-weekly-review-kind";
 import { createWeightRecordKind } from "../weight-record/domain/create-weight-record-kind";
 import { createWeightTrendKind } from "../weight-trend/domain/create-weight-trend-kind";
-import { findLatestValidTimeZone } from "./find-latest-valid-time-zone";
 import type { RecordKindStores } from "./record-kind-stores";
 import type { RecordType } from "./record-type";
+import type { SyncRequestContext } from "./sync-request-context";
 import type { RecordKind } from "./sync-ledger/record-kind";
 import type { WriteBase } from "./sync-ledger/write-base";
 
-export const createRecordKinds = (stores: RecordKindStores, receivedAt: Date) =>
+export const createRecordKinds = (stores: RecordKindStores, request: SyncRequestContext) =>
   coveringRecordTypes([
     createAccountSettingsKind(stores.accountSettings),
     createAiUtteranceKind(stores.aiUtterance),
     createDailyGuideKind(stores.dailyGuide),
-    createDishKind(stores, receivedAt),
+    createDishKind(stores, request),
     createDishEstimationStatusKind(stores.dish, stores.dishEstimationStatus),
     createExpenditureEstimateKind(stores.expenditureEstimate),
     createGoalKind(stores.goal),
-    createIngredientKind(stores, receivedAt),
-    createMealKind(stores, receivedAt),
+    createIngredientKind(stores, request.receivedAt),
+    createMealKind(stores, request),
     createMealEstimationStatusKind(stores.meal, stores.mealEstimationStatus),
     createNoticeKind(stores.notice),
-    createSentTextKind(stores, receivedAt),
+    createSentTextKind(stores, request),
     createSentTextStatusKind(stores.sentText, stores.sentTextStatus),
     createSubscriptionStatusKind(stores.subscriptionStatus),
     createUsualWeighingTimeKind({
       store: stores.usualWeighingTime,
       weightRecordStore: stores.weightRecord,
-      findLatestTimeZone: () => findLatestValidTimeZone(stores.latestTimeZone),
-      receivedAt,
+      request,
     }),
     createWeeklyReviewKind(stores.weeklyReview),
     createWeightRecordKind({

@@ -252,17 +252,13 @@ export const AccountDurableObject = instrumentDurableObjectWithSentry(
     }
 
     async deleteRecords(): Promise<void> {
-      const accountId = this.identifyAccount();
-      await this.armAlarmAndSendUsageEvents(
-        accountId,
-        await accountRequests.deleteRecords({
-          eraseRecords: async () => {
-            await this.ctx.storage.deleteAlarm();
-            await this.ctx.storage.deleteAll();
-          },
-        }),
-        async () => {},
-      );
+      this.identifyAccount();
+      await accountRequests.deleteRecords({
+        eraseRecords: async () => {
+          await this.ctx.storage.deleteAlarm();
+          await this.ctx.storage.deleteAll();
+        },
+      });
       // アカウントの削除はこのあとに PostHog に人の削除を頼むので、それより前に届くよう送りかけの出来事を送り終えてから返す
       await Promise.all(this.pendingUsageEventSends);
     }

@@ -171,9 +171,14 @@ const requestReply = (
   sentText: SentText,
   classifiedAt: Date,
 ): ReplyRequest => {
-  const request = createReplyRequest(sentText, classifiedAt, stores.latestTimeZone, {
-    type: "classification",
-  });
+  const request = createReplyRequest(
+    sentText,
+    classifiedAt,
+    findLatestValidTimeZone(stores.latestTimeZone),
+    {
+      type: "classification",
+    },
+  );
   reply.request(request);
   return request;
 };
@@ -208,6 +213,12 @@ const recordClassification = (
     };
     stores.meal.insert(meal);
     addChange({ recordType: "meal", recordId: meal.id });
-    scheduleMealEstimation(stores, estimation, meal, classifiedAt);
+    scheduleMealEstimation(
+      stores,
+      estimation,
+      meal,
+      classifiedAt,
+      findLatestValidTimeZone(stores.latestTimeZone),
+    );
     return true;
   });

@@ -12,6 +12,7 @@ import {
   type MealDeletionStores,
   planMealDeletion,
 } from "../../meal/domain/plan-meal-deletion";
+import type { SyncRequestContext } from "../../domain/sync-request-context";
 import { createReplyRequest } from "../../reply/domain/create-reply-request";
 import type { ReplyRequest } from "../../reply/domain/reply-request";
 import { computeSentTextReplyStatus } from "../../sent-text-status/domain/compute-sent-text-reply-status";
@@ -20,7 +21,7 @@ import { type SentTextWrite, sentTextWriteTypes } from "./sent-text-write";
 
 export const createSentTextKind = (
   stores: SentTextKindStores,
-  receivedAt: Date,
+  request: SyncRequestContext,
 ): RecordKind<"sent_text", SentTextWrite, SentText, AddedRecordType> => ({
   name: "sent_text",
   writes: {
@@ -29,10 +30,10 @@ export const createSentTextKind = (
       match(write)
         .with({ type: "create_sent_text" }, ({ sentText }) => decideCreate(stores, sentText))
         .with({ type: "resend_sent_text_as_conversation" }, ({ sentTextId }) =>
-          decideResendAsConversation(stores, sentTextId, receivedAt),
+          decideResendAsConversation(stores, sentTextId, request),
         )
         .with({ type: "resend_sent_text" }, ({ sentTextId }) =>
-          decideResend(stores, sentTextId, receivedAt),
+          decideResend(stores, sentTextId, request),
         )
         .exhaustive(),
   },
@@ -47,7 +48,7 @@ export const createSentTextKind = (
 type AddedRecordType = "sent_text_status" | "meal" | MealDeletionChangeType;
 
 type SentTextKindStores = MealDeletionStores &
-  Pick<RecordKindStores, "sentText" | "sentTextStatus" | "writeReplyEvents" | "latestTimeZone">;
+  Pick<RecordKindStores, "sentText" | "sentTextStatus" | "writeReplyEvents">;
 
 const decideCreate = (
   stores: SentTextKindStores,
@@ -82,7 +83,7 @@ const decideCreate = (
 const decideResendAsConversation = (
   stores: SentTextKindStores,
   sentTextId: RecordId,
-  receivedAt: Date,
+  request: SyncRequestContext,
 ): WriteDecision<AddedRecordType> => {
   const sentText = stores.sentText.find(sentTextId);
   if (sentText === undefined) {
@@ -98,7 +99,7 @@ const decideResendAsConversation = (
   }
   const deletions = stores.sentText
     .findMealIds(sentTextId)
-    .map((mealId) => ({ mealId, plan: planMealDeletion(stores, mealId, receivedAt) }));
+    .map((mealId) => ({ mealId, plan: planMealDeletion(stores, mealId, request.receivedAt) }));
   return {
     result: "applied",
     writeKind: "resend_as_conversation",
@@ -120,7 +121,7 @@ const decideResendAsConversation = (
       }
       writeReplyRequest(stores, addChange, {
         sentText,
-        receivedAt,
+        request,
         trigger: { type: "conversation_resend", receiptId },
       });
     },
@@ -131,7 +132,7 @@ const decideResendAsConversation = (
 const decideResend = (
   stores: SentTextKindStores,
   sentTextId: RecordId,
-  receivedAt: Date,
+  request: SyncRequestContext,
 ): WriteDecision<AddedRecordType> => {
   const sentText = stores.sentText.find(sentTextId);
   if (sentText === undefined) {
@@ -158,7 +159,7 @@ const decideResend = (
         stores.sentText.insertResend(receiptId);
         writeReplyRequest(stores, addChange, {
           sentText,
-          receivedAt,
+          request,
           trigger: { type: "resend", receiptId },
         });
       },
@@ -171,9 +172,9 @@ const writeReplyRequest = (
   addChange: (change: RecordChangeTarget<AddedRecordType>) => void,
   {
     sentText,
-    receivedAt,
+    request,
     trigger,
-  }: { sentText: SentText; receivedAt: Date; trigger: ReplyRequest["trigger"] },
+  }: { sentText: SentText; request: SyncRequestContext; trigger: ReplyRequest["trigger"] },
 ): void => {
   stores.writeReplyEvents(
     (change) => {
@@ -182,7 +183,7 @@ const writeReplyRequest = (
       }
     },
     (writes) => {
-      writes.request(createReplyRequest(sentText, receivedAt, stores.latestTimeZone, trigger));
+      writes.request(createReplyRequest(sentText, request.receivedAt, request.timeZone, trigger));
     },
   );
 };

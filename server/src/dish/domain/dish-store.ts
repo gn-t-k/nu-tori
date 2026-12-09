@@ -1,5 +1,8 @@
 import type { RecordId } from "../../domain/record-id";
-import type { WriteReceiptId } from "../../domain/sync-ledger/create-sync-ledger";
+import type {
+  AppliedWriteReceiptId,
+  WriteReceiptId,
+} from "../../domain/sync-ledger/create-sync-ledger";
 import type { Dish, DishEstimationApplication, NewDish } from "./dish";
 import type { DishQuantityCorrection } from "./dish-write";
 
@@ -12,8 +15,11 @@ export type DishStore = {
   findIdsOfMeal: (mealId: RecordId) => RecordId[];
   insert: (dish: NewDish) => void;
   insertEstimationApplication: (application: DishEstimationApplication) => void;
-  insertNameCorrection: (receiptId: WriteReceiptId, name: string) => void;
-  insertQuantityCorrection: (receiptId: WriteReceiptId, correction: DishQuantityCorrection) => void;
+  insertNameCorrection: (receiptId: AppliedWriteReceiptId, name: string) => void;
+  insertQuantityCorrection: (
+    receiptId: AppliedWriteReceiptId,
+    correction: DishQuantityCorrection,
+  ) => void;
   remove: (ids: readonly RecordId[]) => void;
   removeCorrections: (ids: readonly RecordId[]) => void;
   insertDeletions: (ids: readonly RecordId[], receiptId: WriteReceiptId) => void;

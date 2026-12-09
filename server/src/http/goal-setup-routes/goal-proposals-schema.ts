@@ -106,7 +106,8 @@ export const toGoalProposalsResponse = ({
   expenditure,
   plan,
 }: GoalProposals): z.infer<typeof goalProposalsSchema> => {
-  const measured = {
+  const basis = {
+    startedOn,
     expenditureKcal: expenditure.kcal,
     expenditureSource: expenditure.source,
     startingWeightTrendKg: startingWeightTrend.trendKg,
@@ -115,9 +116,8 @@ export const toGoalProposalsResponse = ({
   return match(plan)
     .returnType<z.infer<typeof goalProposalsSchema>>()
     .with({ direction: "maintain" }, ({ direction, maintenance }) => ({
-      startedOn,
+      ...basis,
       direction,
-      ...measured,
       maintenance: {
         targetWeightKg: maintenance.targetWeightKg,
         dailyGuide: toDailyGuidePlan(maintenance.dailyGuide),
@@ -127,9 +127,8 @@ export const toGoalProposalsResponse = ({
       { direction: "lose" },
       { direction: "gain" },
       ({ direction, deadlineOn, proposals, acceptedTargetWeightRange }) => ({
-        startedOn,
+        ...basis,
         direction,
-        ...measured,
         deadlineOn,
         proposals: proposals.map((proposal) =>
           match(proposal)

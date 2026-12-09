@@ -9,7 +9,7 @@ export const relearnUsualWeighingTime = (
   input: {
     findWeightRecordsMeasuredBetween: (from: Date, to: Date) => readonly WeightRecordTime[];
     now: Date;
-    latestTimeZone: string | undefined;
+    timeZone: string | undefined;
   },
   receiptId: WriteReceiptId,
 ): RecordId | undefined => {
@@ -23,7 +23,7 @@ export const relearnUsualWeighingTime = (
       new Date(input.now.getTime() + (1 + timeZoneMarginDays) * millisecondsPerDay),
     )
     .toSorted((a, b) => a.measuredAt.getTime() - b.measuredAt.getTime());
-  const timeZone = input.latestTimeZone ?? weightRecords.at(-1)?.timeZone;
+  const timeZone = input.timeZone ?? weightRecords.at(-1)?.timeZone;
   if (timeZone === undefined) {
     return undefined;
   }

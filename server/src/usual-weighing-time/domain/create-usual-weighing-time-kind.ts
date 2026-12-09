@@ -1,3 +1,4 @@
+import type { SyncRequestContext } from "../../domain/sync-request-context";
 import { createServerOnlyKind } from "../../domain/sync-ledger/create-server-only-kind";
 import type { RecordKind } from "../../domain/sync-ledger/record-kind";
 import type { WeightRecordStore } from "../../weight-record/domain/weight-record-store";
@@ -8,8 +9,7 @@ import type { UsualWeighingTimeStore } from "./usual-weighing-time-store";
 export const createUsualWeighingTimeKind = (dependencies: {
   store: UsualWeighingTimeStore;
   weightRecordStore: Pick<WeightRecordStore, "findMeasuredBetween">;
-  findLatestTimeZone: () => string | undefined;
-  receivedAt: Date;
+  request: SyncRequestContext;
 }): RecordKind<"usual_weighing_time", never, UsualWeighingTime, never, "weight_record"> =>
   createServerOnlyKind({
     name: "usual_weighing_time",
@@ -20,8 +20,8 @@ export const createUsualWeighingTimeKind = (dependencies: {
           dependencies.store,
           {
             findWeightRecordsMeasuredBetween: dependencies.weightRecordStore.findMeasuredBetween,
-            now: dependencies.receivedAt,
-            latestTimeZone: dependencies.findLatestTimeZone(),
+            now: dependencies.request.receivedAt,
+            timeZone: dependencies.request.timeZone,
           },
           receiptId,
         );

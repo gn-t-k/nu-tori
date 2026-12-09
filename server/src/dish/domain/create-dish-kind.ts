@@ -9,6 +9,7 @@ import { rejectWrite } from "../../domain/sync-ledger/reject-write";
 import type { RecordKind, WriteDecision } from "../../domain/sync-ledger/record-kind";
 import type { RejectionReason } from "../../domain/rejection-reason";
 import { computeTargetDeletedEstimationEvents } from "../../estimation/domain/compute-target-deleted-estimation-events";
+import type { SyncRequestContext } from "../../domain/sync-request-context";
 import { scheduleDishReestimation } from "../../estimation/domain/schedule-dish-reestimation";
 import { computeReestimatedDishEditedEvents } from "./compute-reestimated-dish-edited-events";
 import { dishAwaitsEstimation } from "./dish-awaits-estimation";
@@ -18,16 +19,18 @@ import { type DishQuantityCorrection, type DishWrite, dishWriteTypes } from "./d
 
 export const createDishKind = (
   stores: DishKindStores,
-  receivedAt: Date,
+  request: SyncRequestContext,
 ): RecordKind<"dish", DishWrite, Dish, AddedRecordType> => ({
   name: "dish",
   writes: {
     isWrite: (write): write is DishWrite => dishWriteTypes.includes(write.type),
     decide: (write) =>
       match(write)
-        .with({ type: "create_dish" }, (create) => decideCreate(stores, create, receivedAt))
-        .with({ type: "delete_dish" }, ({ dishId }) => decideDelete(stores, dishId, receivedAt))
-        .with({ type: "update_dish" }, (update) => decideUpdate(stores, update, receivedAt))
+        .with({ type: "create_dish" }, (create) => decideCreate(stores, create, request))
+        .with({ type: "delete_dish" }, ({ dishId }) =>
+          decideDelete(stores, dishId, request.receivedAt),
+        )
+        .with({ type: "update_dish" }, (update) => decideUpdate(stores, update, request))
         .exhaustive(),
   },
   follows: undefined,
@@ -44,7 +47,6 @@ type DishKindStores = Pick<
   | "ingredient"
   | "meal"
   | "mealEstimationStatus"
-  | "latestTimeZone"
   | "estimationSchedule"
   | "estimation"
   | "writeEstimationEvents"
@@ -53,7 +55,7 @@ type DishKindStores = Pick<
 const decideCreate = (
   stores: DishKindStores,
   { dishId, mealId, name, positionInMeal }: Extract<DishWrite, { type: "create_dish" }>,
-  receivedAt: Date,
+  request: SyncRequestContext,
 ): WriteDecision<AddedRecordType> => {
   if (stores.dish.exists(dishId)) {
     return { result: "ignored_duplicate", writeKind: "create", recordId: dishId };
@@ -92,7 +94,7 @@ const decideCreate = (
       scheduleReestimation(
         stores,
         { id: dishId, mealSentTimeZone: meal.sentTimeZone },
-        receivedAt,
+        request,
         addChange,
       );
     },
@@ -140,7 +142,7 @@ const decideDelete = (
 const decideUpdate = (
   stores: DishKindStores,
   { dishId, name, quantity }: Extract<DishWrite, { type: "update_dish" }>,
-  receivedAt: Date,
+  request: SyncRequestContext,
 ): WriteDecision<AddedRecordType> => {
   const current = stores.dish.find(dishId);
   if (current === undefined) {
@@ -198,7 +200,7 @@ const decideUpdate = (
             },
           ]
         : []),
-      ...computeReestimatedDishEditedEvents(stores.dish, dishId, "corrected", receivedAt),
+      ...computeReestimatedDishEditedEvents(stores.dish, dishId, "corrected", request.receivedAt),
     ],
     commit: (receiptId, addChange) => {
       if (quantityCorrection !== undefined) {
@@ -215,7 +217,7 @@ const decideUpdate = (
         scheduleReestimation(
           stores,
           { id: dishId, mealSentTimeZone: meal.sentTimeZone },
-          receivedAt,
+          request,
           addChange,
         );
       }
@@ -234,12 +236,12 @@ const hasOnlyNutritionLabelIngredients = (
 
 const scheduleReestimation = (
   stores: DishKindStores,
-  dish: Parameters<typeof scheduleDishReestimation>[2],
-  receivedAt: Date,
+  dish: Parameters<typeof scheduleDishReestimation>[1],
+  request: SyncRequestContext,
   addChange: (change: RecordChangeTarget<AddedRecordType>) => void,
 ): void => {
   stores.writeEstimationEvents(addChange, (writes) =>
-    scheduleDishReestimation(stores, writes, dish, receivedAt),
+    scheduleDishReestimation(writes, dish, request.receivedAt, request.timeZone),
   );
 };
 
