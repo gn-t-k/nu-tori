@@ -10,15 +10,12 @@ import { writeWeeklyReview } from "../domain/write-weekly-review";
 type Review = Parameters<typeof writeWeeklyReview>[2];
 
 type Written = {
-  // 書く口が投げたエラーの文。投げなければ undefined
   errors: (string | undefined)[];
   rows: Record<string, unknown[]>;
-  // 変更の並び。通し番号の順に
   changes: unknown[];
   foreignKeyViolations: unknown[];
 };
 
-// 新しいアカウントに、2026-10-07（水）に立てた初めての目標を置き、置いた目標の ID から作った週の見直しを順に書く
 const writeInAccount = (
   reviews: ((goalId: RecordId) => Review)[],
 ): Promise<Written & { goalId: RecordId }> =>
@@ -47,7 +44,6 @@ const writeInAccount = (
       }),
     );
     const read = (query: string) => state.storage.sql.exec(query).toArray();
-    // 目標を決めた分の変更は比べない
     const decisionChangeCount = read("SELECT sequence FROM record_changes").length;
     const errors = reviews.map((review) => {
       try {
@@ -358,7 +354,6 @@ describe("週の見直しを書く口", () => {
   describe("一覧に無い見送りの理由を書こうとしたとき", () => {
     let written: Written;
     beforeEach(async () => {
-      // 型をすり抜けた値（古い版のコードや、別の経路から来た値）を作る
       written = await writeInAccount([
         (goalId) => {
           const invalid = deferral()(goalId);

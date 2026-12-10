@@ -1,6 +1,5 @@
 import Foundation
 
-/// 知らせは削除の印を持たない
 struct NoticeWireCoding: RecordKindWriteWireCoding {
     let kind = Components.Schemas.RecordKindName.notice
 
@@ -97,13 +96,11 @@ struct NoticeWireCoding: RecordKindWriteWireCoding {
 }
 
 extension SyncChange {
-    /// 知らない種類と、読めない ID・タイムゾーン、対象の日付の無い記録忘れの知らせは nil にする
     struct NoticePayload: Decodable {
         let id: String
         let noticeType: String
         let issuedAt: Int
         let timeZone: String
-        /// 記録忘れの知らせだけに付く
         let targetOn: String?
         let response: Response?
 

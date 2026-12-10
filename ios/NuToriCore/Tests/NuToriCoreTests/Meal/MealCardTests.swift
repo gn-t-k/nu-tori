@@ -131,7 +131,6 @@ struct MealCardTests {
 
         @Test("旅先で撮った写真は、食事の時差の時計で日と時刻を出すこと")
         func usesMealOffset() throws {
-            // ロサンゼルスの 9月23日 18:00 に撮り、東京に戻った 9月24日 12:00 に選んだ
             let meal = try Meal.fixture(
                 eatenAt: "2026-09-24T01:00:00Z", utcOffsetSeconds: -7 * 3600,
                 sentAt: "2026-09-24T12:00:00+09:00")
@@ -168,7 +167,6 @@ struct MealCardTests {
             let card: MealCard
 
             init() throws {
-                // 東京で撮り、ロサンゼルスに着いた 9月23日 18:30 に送った。撮った時差の時計なら 10:30 になる
                 card = try MealCard(
                     meal: Meal.fixture(
                         eatenAt: "2026-09-23T03:00:00Z", utcOffsetSeconds: 9 * 3600,

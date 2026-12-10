@@ -173,7 +173,6 @@ extension WeightRecordWrite {
 }
 
 extension NewWeightRecord {
-    /// 手で入れた体重記録を作る書き込みの中身
     fileprivate static func manual(_ record: WeightRecord) -> NewWeightRecord {
         NewWeightRecord(
             id: record.id, weightKilograms: record.kilograms, measuredAt: record.instant,

@@ -1,22 +1,10 @@
-/// 1日の目安が変わった理由と、その文。当たった上限と下限は書かない。
-/// 変更の知らせと週の振り返りの次の週の1日の目安が、同じ見直しに同じ理由を言うための1か所。
-/// 理由の種類は、サーバーが見直しに書いた主な理由（`WeeklyReview.MainReason`）をそのまま使い、端末では比べ直さない
 public enum DailyGuideChangeReason: Hashable, Sendable {
     case expenditureChanged(fromKilocalories: Int, toKilocalories: Int)
-    /// 減量・増量で、1日の目安と推定消費カロリーの差が広がった・狭まった
     case balanceChanged(Balance, increased: Bool)
-    /// 維持で、体重の傾向を目標体重へ戻す差が変わった
     case maintenanceAdjusted(targetKilograms: Double, adjustment: MaintenanceAdjustment)
-    /// 目標に届いたので、1日の目安を推定消費カロリーに近づけていく
     case achieved
-    /// 期限後の維持に移った
     case movedToMaintenance
 
-    /// 指す推定消費カロリーか目標がまだ届いていなければ nil
-    /// - Parameters:
-    ///   - mainReason: 新しい1日の目安を書いた見直しの主な理由。まとめて見直したときは、いちばん新しく見直せた週のもの
-    ///   - previousGuide: 比べる前の1日の目安
-    ///   - guide: 新しい1日の目安
     init?(
         mainReason: WeeklyReview.MainReason, from previousGuide: DailyGuide, to guide: DailyGuide,
         records: GoalRecords
@@ -42,7 +30,6 @@ public enum DailyGuideChangeReason: Hashable, Sendable {
                 fromKilocalories: previousEstimate.expenditureKilocalories,
                 toKilocalories: estimate.expenditureKilocalories)
         case .balanceChange:
-            // 1日の目安から推定消費カロリーを引いた差。負なら目安を推定より下げている
             let previousDifference =
                 previousGuide.energyKilocalories - previousEstimate.expenditureKilocalories
             let difference = guide.energyKilocalories - estimate.expenditureKilocalories
@@ -88,24 +75,16 @@ public enum DailyGuideChangeReason: Hashable, Sendable {
         }
     }
 
-    /// 減量か増量か。1日の目安を推定消費カロリーより下げるか上げるか
     public enum Balance: Hashable, Sendable {
         case lose
         case gain
     }
 
-    /// 維持で、1日の目安を推定消費カロリーからどちらへ動かしたか
     public enum MaintenanceAdjustment: Hashable, Sendable {
-        /// 体重の傾向が目標体重より上で、目安を推定より下げた
         case lowered
-        /// 体重の傾向が目標体重より下で、目安を推定より上げた
         case raised
-        /// 体重の傾向が目標体重に近づき、目安を推定に近づけた
         case eased
 
-        /// - Parameters:
-        ///   - increased: 1日の目安と推定消費カロリーの差が、前の週より広がったか
-        ///   - differenceKilocalories: 1日の目安から推定消費カロリーを引いた差
         init(increased: Bool, differenceKilocalories: Int) {
             if !increased {
                 self = .eased

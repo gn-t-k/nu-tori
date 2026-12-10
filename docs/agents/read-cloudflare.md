@@ -1,6 +1,6 @@
 # Cloudflare を読む
 
-サーバーの例外にならない振る舞い（Workers Logs、呼び出しの数・誤り・CPU 時間）は、`scripts/cloudflare` で読む。例外は Sentry で読む。環境と Worker の対応と呼ぶ先は、このスクリプトの1か所に書く。MCP の設定には Cloudflare を置かない。調べた経緯は `docs/research/cloudflare-agent-access.md`。
+サーバーの例外にならない振る舞い（Workers Logs、呼び出しの数・誤り・CPU 時間）は、`scripts/cloudflare` で読む。例外は Sentry で読む。MCP の設定には Cloudflare を置かない。調べた経緯は `docs/research/cloudflare-agent-access.md`。
 
 - 読む
   - ログ: `scripts/cloudflare logs <development|production> [何分前から] [parameters に足す JSON]`。例 `scripts/cloudflare logs production 60 '{"needle":{"value":"alarm"}}'`。JSON の `view`（既定 `events`、ほかに `calculations`・`invocations`）、`limit`、`filters`、`calculations`、`groupBys` は Workers Observability の問い合わせの形のまま渡す。保持は 7 日
@@ -9,7 +9,7 @@
   - DMARC: `scripts/cloudflare dmarc [何日前から]`（既定 7）。`nu-tori.app` に届いた DMARC の報告の、日（報告を受け取った日で、メールを送った日の翌日ごろ）・送り元の組織（`sourceOrgName`）・報告した組織（`orgName`）・処置（`disposition`）ごとの、通数と SPF・DKIM・DMARC に通った数。GraphQL の zone の `dmarcReportsSourcesAdaptiveGroups` を読む
   - 評価の写真: `scripts/cloudflare evals list [キーの頭]`（キー・バイト数・更新の時刻の JSON）、`scripts/cloudflare evals get <キー> <書き出すパス>`。書くのは `evals put <キー> <上げるファイル>` と `evals delete <キー>`。R2 のバケット `nu-tori-evals` に、評価のケースの写真と正解の JSON を置く（#519）。アプリの写真のバケットとは分け、写真は開発者が撮った市販品だけにする。キーは英数字と `._-/` だけにし、ケースごとに `nutrition-label/<番号>-<名前>/photo-1.jpg`（2枚目は `photo-2.jpg`）と、隣に `expected.json` を置く。開発者は撮った写真を R2 の画面の Objects → Upload で `inbox/` に上げ、どれがどのケースかをエージェントに伝えるだけにする。エージェントが写真の表示を読んで `expected.json` を書き（kcal が 4×P＋9×F＋4×C とおおよそ合うかで読み違いを確かめる）、ケースのフォルダに置いて `inbox/` から消す
 - 指標を読んで、速くなった・悪くなったと判断する前に、pstack の `principle-explain-the-number` を読む
-- `logs` と `metrics` は、環境を毎回引数で名指す。本番を読んだら、返事にそう書く。`dmarc` はドメインの報告で、環境の区別が無い
+- 本番を読んだら、返事にそう書く。`dmarc` はドメインの報告で、環境の区別が無い
 - 読んだ中身のうち、`accountId`、zone の ID、Durable Object の ID、要求 ID、要求の URL の値・ヘッダー・IP・User-Agent は、公開の Issue・PR・コメントに貼らない。貼るのは数・率・所要時間、経路の型、状態コード、例外の名前と `failedStage` まで。DMARC は、送り元のサーバーの IP と受け取った側のアドレスを貼らず、送り元と報告した組織の名前と、SPF・DKIM・DMARC の結果の件数まで
 - トークンは読むだけにする。アカウントのトークンで、Workers の役割 `Metadata Read-Only` を `nu-tori-development` と `nu-tori-production` に絞ったものと、`Account Analytics Read` と、範囲を `nu-tori.app` に絞った zone の `Analytics Read` だけを付ける（このトークンでログの問い合わせが通ることを 2026-10-09 に、`dmarc` が通ることを 2026-10-28 に確かめた）。zone の `Analytics Read` が無いと、`dmarc` は `zone.analytics.read` の権限が無いという `authz` の誤りで止まる（#775）。デプロイ用の `CLOUDFLARE_API_TOKEN` は使わない
   - Mac: シェルの設定に `NU_TORI_CLOUDFLARE_ACCOUNT_ID` と `NU_TORI_CLOUDFLARE_READ_TOKEN` を書く

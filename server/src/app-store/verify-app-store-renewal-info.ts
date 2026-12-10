@@ -3,7 +3,6 @@ import { z } from "zod";
 import type { AppStoreSignatureUnverifiedError } from "./app-store-signature-unverified-error";
 import { verifyAppStoreJws } from "./verify-app-store-jws";
 
-// 通知の中の更新の情報（signedRenewalInfo）を読む
 export const verifyAppStoreRenewalInfo = (
   signedRenewalInfo: string,
   rootCertificate: string,

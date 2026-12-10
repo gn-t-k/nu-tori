@@ -16,10 +16,6 @@ import type { EstimatedWrittenMeals, EstimationAttemptOutcome } from "./estimati
 import type { EstimationWrites } from "./estimation-writes";
 import { maximumEstimationAttempts } from "./maximum-estimation-attempts";
 
-// 呼び出しから戻ったときに、1つのトランザクションで試みの結果を書く。
-// 食事・料理とのつなぎが無ければ（呼び出し中に食事・料理が消えた）結果だけで終え、二度と呼ばない（届いた推定は捨てる）。
-// 食事が対象なら、通ったら料理・当てた推定と推定の量・材料・完了を書く。文章の食事なら、1つ目の食事の時刻と2つめ以降の食事も同じトランザクションで書く。料理が対象なら、完了か断念を書き、当てるなら料理に当てる。料理と材料の変更は run の中で足すので、推定の書き込みの口が足す推定の状態の変更より前に並ぶ。400 か、試みが上限に達したら諦める。
-// 返すのは PostHog に送る出来事
 export const recordEstimationAttemptOutcome = (
   writeRecordChanges: RecordChangeWriter,
   stores: Pick<RecordKindStores, "dish" | "estimation" | "ingredient" | "meal">,
@@ -94,7 +90,6 @@ export const recordEstimationAttemptOutcome = (
     return [attemptEnded];
   });
 
-// 推定した料理・当てた推定・材料を食事に書き、料理と材料の変更を足す
 const insertEstimatedDishes = (
   stores: Pick<RecordKindStores, "dish" | "ingredient">,
   addChange: (change: RecordChangeTarget<RecordType>) => void,
@@ -120,10 +115,6 @@ const insertEstimatedDishes = (
   }
 };
 
-// 文章の食事の推定（#419 の「文章の食事」）。
-// 1つ目の食事（予定のつなぎの食事）に推定した時刻を書き、時刻の違う食事を、同じ送った文章の文章の食事として作って料理と材料を書く。
-// 2つめ以降の食事の推定の状態は、この推定から出す。
-// 1つ目の食事の今の時刻が変わったとき（使う人が直していないとき）だけ、食事の変更を足す
 const recordWrittenMeals = (
   stores: Pick<RecordKindStores, "dish" | "ingredient" | "meal">,
   writes: EstimationWrites,

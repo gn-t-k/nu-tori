@@ -1,7 +1,6 @@
 import { createWeightRecordWrite } from "../../../weight-record/http/testing/create-weight-record-write";
 import { pushSyncWrites } from "../../sync-routes/testing/push-sync-writes";
 
-// 渡した日（YYYY-MM-DD）ごとに、日本時間の朝 9 時の体重記録を同期で送る
 export const recordDailyWeights = async (
   sessionToken: string,
   calendarDays: readonly string[],

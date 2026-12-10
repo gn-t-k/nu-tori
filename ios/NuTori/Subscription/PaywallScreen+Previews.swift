@@ -21,15 +21,10 @@
         fileprivate enum Sample: CaseIterable {
             case freeTrial
             case expired
-            /// サブスクリプション中に開いた（月額と年額の切り替え）
             case subscribed
-            /// 購入者のトークンを受け取っている途中
             case requestingToken
-            /// 電波が無く、購入者のトークンを受け取れなかった
             case tokenUnreachable
-            /// 買ったが、ほかのアカウントのサブスクリプションだった
             case ownedByOtherAccount
-            /// 「購入を復元」を押したが、復元できなかった
             case restoreFailed
 
             var content: PaywallContent {

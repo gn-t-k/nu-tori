@@ -13,8 +13,7 @@ import { identifiedDishSchema } from "./identified-dish-schema";
 import { toIdentifiedDishes } from "./to-identified-dishes";
 import { requestStructuredOutput } from "./request-structured-output";
 
-// 文章の食事の ①: 送った文章から、時刻の違う食事ごとに、食べた日時と料理と材料と量を読み取る（#419 の「文章の食事」）。
-// 送った日時と曜日を渡し、食べた日時を LLM に決めさせる。目安の時刻は指示に書かない。範囲はドメイン層が確かめる
+// 食べた日時は LLM に決めさせ、目安の時刻は指示に書かない（#419 の「文章の食事」）
 export const identifyWrittenMeals = async (
   client: Anthropic,
   userId: string,
@@ -24,7 +23,6 @@ export const identifyWrittenMeals = async (
   EstimationProviderReply<IdentifiedWrittenMeals>,
   R.InferFailure<EstimationProvider["identifyWrittenMeals"]>
 > => {
-  // 写真の ① と同じ長さにし、試み全体の上限（3 分）に、② の上限と合わせて収まるようにする
   const timeLimitMs = 90_000;
   const requested = await requestStructuredOutput(
     client,

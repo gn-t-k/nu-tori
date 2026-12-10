@@ -11,15 +11,10 @@
 
     extension GoalNoticeCard {
         fileprivate enum Sample: CaseIterable {
-            /// 期限より前に達成した。「次の目標を選ぶ」
             case achieved
-            /// 期限を迎えた。結果と、期限後の維持に移る月曜
             case deadlineReached
-            /// 期限後の維持に移った。「次の目標を立てる」
             case movedToMaintenance
-            /// 達成したあと次の目標を決めた。ボタンを押せず、理由の1行を添える
             case switchedAfterAchieved
-            /// 期限を迎えたあと期限後の維持に移った。ボタンを押せず、理由の1行を添える
             case movedAfterDeadline
 
             var notice: GoalNotice {

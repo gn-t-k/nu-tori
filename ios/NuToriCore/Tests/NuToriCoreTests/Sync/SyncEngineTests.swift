@@ -492,7 +492,6 @@ struct SyncEngineTests {
                 accepted = WeightRecord(
                     id: original.id, kilograms: 70.5, instant: original.instant,
                     timeZone: original.timeZone, inputSource: .manual, version: 3)
-                // サーバーは、あとに受け取った版を前より大きくして採る
                 serverRecord = WeightRecord(
                     id: original.id, kilograms: 70.5, instant: original.instant,
                     timeZone: original.timeZone, inputSource: .manual, version: 4)

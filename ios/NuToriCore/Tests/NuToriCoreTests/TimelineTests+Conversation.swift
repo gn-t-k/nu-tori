@@ -121,7 +121,6 @@ extension TimelineTests {
 
             @Test("日の食べた量を、食べた時刻の日で数えること")
             func countsFoodOnEatenDay() {
-                // 料理がまだ届いていない食事は、推定しているところとして数える。前の日に食事が入らなければ、食事の無い日（noMeals）になる
                 #expect(timeline.days.map(\.food) == [.allPending, .allPending])
             }
 

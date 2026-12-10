@@ -9,8 +9,6 @@ import type { AppStoreRenewalInfo } from "./verify-app-store-renewal-info";
 import { verifyAppStoreTransaction } from "./verify-app-store-transaction";
 import type { AppStoreTransaction } from "./verify-app-store-transaction";
 
-// App Store のサーバー通知の本文（signedPayload）を読む。中の取引と更新の情報も、同じ根で確かめてから読む。
-// rootCertificate は、本番では appleRootCaG3、テストでは自分で作った鎖の根を渡す
 export const verifyAppStoreServerNotification = (
   signedPayload: string,
   rootCertificate: string,

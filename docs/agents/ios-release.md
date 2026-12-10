@@ -3,13 +3,12 @@
 ## 配布
 
 - Xcode Cloud のワークフローは「main から内部テスト」の1つ。枠（月 25 時間）に収めるため、main の `ios/` が変わったとき（と手で始めたとき）だけ動かし、アクションは Archive（Distribution Preparation は App Store Connect。外部テストと App Store に出せるのはこれだけ）だけにする。配る先は内部テストのグループ「初回リリーステストユーザーグループ」。設定は Xcode の Report navigator の Cloud のタブで直す
-- Xcode Cloud の秘密の値は、ワークフローの Environment に Secret で置く。アーカイブのあとに `ios/ci_scripts/ci_post_xcodebuild.sh` が dSYM を Sentry に上げ、`SENTRY_AUTH_TOKEN`（Sentry の組織のトークン）が無ければ飛ばす
+- Xcode Cloud の秘密の値（`ios/ci_scripts/` が読む `SENTRY_AUTH_TOKEN` など）は、ワークフローの Environment に Secret で置く
 
 ## スクリーンショット
 
 掲載情報、LP の手順の絵、考え方のページに使う生の画面は、撮る入口 `scripts/check ios-screenshots` で撮る。見本の場面の決まりは `ios/AGENTS.md` の「見本の場面」。
 
-- 撮る入口は、アプリをビルドし、6.9 インチ（1320×2868）の決めた1つの機種（`scripts/check` の `screenshot_device_type`。合成の枠と同じ機種にし、無ければ止まる）のシミュレーターを作って、状態の表示を 9:41・電波と Wi-Fi と電池が満ちた形に、明るい表示と既定の文字の大きさに固めてから、UI テストの `ListingScreenshots` だけを回す。撮った画面は `ios/.build/listing-screens/<場面>.png` に書き出す（大きさが 1320×2868 でなければ落ちる）。ふつうの UI テストの回（`scripts/check ios-ui-test`）は `ListingScreenshots` を除く
 - 画面を変えたら撮り直す。Mac のセッションは手元で `scripts/check ios-screenshots` を回してよい。クラウドのセッションは、撮るワークフローを回して成果物を落とす
 
   ```bash
@@ -47,15 +46,15 @@ flowchart LR
 版を整えるのは、チームのキーで役割 App Manager の鍵（`NU_TORI_ASC_RELEASE_KEY_ID`・`NU_TORI_ASC_RELEASE_ISSUER_ID`・`NU_TORI_ASC_RELEASE_PRIVATE_KEY`）で、`scripts/app-store-connect-release prepare` だけが使う。開発者が Mac で `scripts/app-store-connect-release-key-wizard` を回して作り、Mac と環境 `nu-tori` に置く。GitHub には置かない。
 
 - App Manager にするのは、版にビルドを選ぶ、リリースの方法を選ぶ、版を Draft Submission に入れるのが、Account Holder・Admin・App Manager にしかできないため（`docs/research/app-store-connect-listing-write.md`）。Marketing の鍵では、開発者が毎週4つの操作を手でやることになる
-- App Manager は審査に出す・公開する・価格を変えるもできる。鍵の側では絞れないので、送れる口をスクリプトの `RELEASE_WRITES` に絞り、審査に出す（`PATCH /v1/reviewSubmissions/<id>`）と公開する（`POST /v1/appStoreVersionReleaseRequests`）は入れない。スクリプトを通さずに、この鍵で API を呼ばない
+- App Manager は審査に出す・公開する・価格を変えるもできる。鍵の側では絞れず、送れる口はスクリプトが絞っているので、スクリプトを通さずに、この鍵で API を呼ばない
 
 ### 掲載情報と設定を入れる
 
-掲載情報（文言・審査へのメモ・スクリーンショット）はエージェントが写す（`docs/agents/app-store-listing-sync.md`）。版は `weekly-release` が作り、一度入れれば変わらない設定は開発者が入れる。
+掲載情報（文言・審査へのメモ・スクリーンショット）はエージェントが写す（`docs/agents/app-store-listing-sync.md`）。版を作って掲載情報を写すのは `weekly-release`。一度入れれば変わらない設定は開発者が入れ、`weekly-release` は触らない。
 
 - 最初の提出（#863）は、掲載情報と、一度入れれば変わらない設定（App Information の Category・Content Rights・Age Rating、App Privacy、Pricing and Availability、Copyright、App Review Information、App Store Version Release）を、1回だけ回す wizard で入れる。main には置かず、PR #893 のコミット `d5c0222` に残してある。main の最新の作業ツリーで `git show d5c0222:scripts/app-store-connect-first-submission-wizard > /tmp/first-submission-wizard && bash /tmp/first-submission-wizard` と回す。入れる前に、本番の値（最低バージョン、LLM の費用の上限、App Store のサーバー通知の URL）が決めたとおりかを確かめ、外れていれば止まる
 - 1回だけの wizard に写した答えの出どころは、App Privacy が「[App Privacy の回答の表を作る](https://github.com/gn-t-k/nu-tori/issues/861#issuecomment-6548836403)」の解決コメントの表、Age Rating が「[App Store の掲載情報を決める](https://github.com/gn-t-k/nu-tori/issues/597#issuecomment-6406051504)」の解決コメントの 12（Health or Wellness Topics だけが当たり、9+ になる）。あとで答えを変えるときは、wizard でなく出どころを読んで App Store Connect を直す
-- 次の版を出すときは、`weekly-release` が版を作ったあと、`scripts/app-store-connect-listing apply --text` と `apply --screenshots` で掲載情報を写す（正本と同じ欄は送らないので、掲載情報を変えていない版でも回してよい）。一度入れれば変わらない設定には触らない
+- 次の版を出すときは、`weekly-release` が版を作ったあと、Draft Submission に入れる前に、`scripts/app-store-connect-listing apply --text` と `apply --screenshots` で掲載情報を写す。Draft Submission に入れた版（`READY_FOR_REVIEW`）はスクリーンショットを変えられないため（`docs/research/app-store-connect-listing-write.md` の問い2）。手で「Add for Review」を押すときも、写してから押す。一度入れれば変わらない設定には触らない
 - 「App Review Information」の「Sign-in required」を外すのは、この欄がデモアカウントを渡すためのものだから。nu-tori は Sign in with Apple だけで、デモアカウントを渡さない（#597 の解決コメントの 13）。審査の人は自分の Apple アカウントでサインインし、その道は App Review Information の「Notes」（掲載情報のモジュールの `reviewNotes`。`apply --text` が写す）に書く
 - Content Rights で、第三者のコンテンツを含み、使う権利があると答えるのは、日本食品標準成分表の値を見せるから。その利用に許諾は要らない（`docs/research/launch-legal-checks.md` の問い3）。画面の選択肢の英語の文言は記録していないので、次に開いたときにここへ書き足す
 - 著作権の欄の氏名と、App Review の連絡先は、リポジトリにも Issue・PR にも書かない
@@ -77,7 +76,7 @@ flowchart LR
 - 出すビルドが TestFlight の内部テストに配られている（`docs/agents/read-app-store-connect.md` の、TestFlight に配られたか）
 - main の `deploy.yml` の最後の回が success で、出すビルドの番号が main の `server/wrangler.jsonc` の本番の `MINIMUM_APP_BUILD` 以上
 - `/v1/apps/<app>` の `subscriptionStatusUrl` と `subscriptionStatusUrlForSandbox` が、本番の routes（`server/wrangler.jsonc`）と通知の経路（`server/src/http/app-store-server-notification-routes/`）から組んだ URL を指し、`subscriptionStatusUrlVersion` と `subscriptionStatusUrlVersionForSandbox` が `V2`
-- ページの一覧（`site/src/site-pages.ts`）の `kind` が `public` のページと `/` が、本番で 200 を返す
+- サイトのページ `sitePages`（`site/src/site-pages.ts`。`site/AGENTS.md` の「ページを足す」）のうち `kind` が `public` のページと `/` が、本番で 200 を返す
 - 出すビルドで、Sentry の新しい課題と、TestFlight のクラッシュのフィードバックが無い
 - 前に出した版のあとに、エージェントが merge したフェーズ2の PR（`agent-merged` のラベル。`docs/agents/review.md` の「フェーズ2」）が入っていれば、その一覧を開発者に見せ、出すビルドを TestFlight で使って困ったことが無いかを聞く
 - LLM の費用の上限は審査のたびには開発者に聞かない。`docs/agents/production-incidents.md` の「費用の知らせ」に、開発者が Console で確かめた日がある。上限・知らせの額・自動の補充を変えたときと、Anthropic の知らせが来たときだけ、開発者に確かめてもらってその日を書き換える
@@ -92,17 +91,15 @@ flowchart LR
 
 1. 月額（`app.nu_tori.subscription.monthly`）と年額（`app.nu_tori.subscription.yearly`）の商品のページ（Monetization → Subscriptions → グループ「nu-tori」→ 商品）の「Review Information」の「Screenshot」に、課金画面の画像を上げて「Save」を押し、「Add for Review」で Draft Submission に入れる。画像は、版のスクリーンショットと同じく medium の大きさ（1206×2622 など）でないと受け付けない。テストユーザーのアカウントは課金画面を開けないので、開発用のサーバーにつないだデバッグビルドで撮る（#718）
 2. Subscriptions のページで「Edit」を押し、グループ「nu-tori」を選んで「Add for Review」で同じ Draft Submission に入れる（Apple の「[Submit an In-App Purchase](https://developer.apple.com/help/app-store-connect/manage-submissions-to-app-review/submit-an-in-app-purchase/)」）。グループが入っていないと、Draft Submission に「Your auto-renewable subscription must be submitted with its subscription group」と出て出せない
-3. 版のページで「Build」に上の「出すビルドを確かめる」で確かめたビルドを付け、「Add for Review」で同じ Draft Submission に入れる（毎週は `prepare` がやる。`prepare` の `手でやること` に出たときだけ手でやる）
+3. 版のページで「Build」に上の「出すビルドを確かめる」で確かめたビルドを付け、「Add for Review」で同じ Draft Submission に入れる（毎週は `prepare` がやる。`prepare` の `手でやること` に出たときだけ手でやり、押す前に上の「掲載情報と設定を入れる」のとおり掲載情報を写す）
 4. Draft Submission で、版・サブスクリプション・グループがそろっていることを見て「Submit for Review」を押す
 
 - 4 の前後で、そろったかをエージェントが読む: `/v1/reviewSubmissions?filter[app]=<app>` で提出の ID と状態を取り、`/v1/reviewSubmissions/<id>/items` で中身の数と状態を読む。そろうと、中身が4つ（版1・サブスクリプション2・グループ1）で、どれも `READY_FOR_REVIEW` になる（2026-11-04 に確かめた）。中身のどれが何かは、この鍵では読めない
 - 却下されてビルドを出し直すときは、却下された版のマイルストーンの PR を新しい番号のマイルストーンへ移す
 - リリースは「Automatically release this version」と段階的リリース（Phased Release for Automatic Updates。7日かけて自動アップデートの対象を広げる）。審査が通ると、開発者の手を待たずに公開される。版と時機をそろえたい LP の PR は、公開を見てから merge する。困ったことが起きたら、App Store Connect で段階的リリースを止められる（Pause Phased Release）
-- 版の番号（`ios/NuTori.xcodeproj/project.pbxproj` の `MARKETING_VERSION`。3つのターゲットのすべての構成）は、直しだけなら3つ目、機能を足したら2つ目を上げる（`scripts/app-store-connect-release bump patch|minor`）。番号はビルドに入るので、出す前に決めておく
-  - 版を整えたら、`weekly-release` が3つ目を上げる PR を出し、merge する（merge の条件は `docs/agents/review.md` の「フェーズ1」）
+- 版の番号（`MARKETING_VERSION`）は、直しだけなら3つ目、機能を足したら2つ目を上げる（`scripts/app-store-connect-release bump patch|minor`）。番号はビルドに入るので、出す前に決めておく。版を整えたあとに3つ目を上げるのと、2つ目の上げ忘れに気づくのは `weekly-release`
   - 機能を足す PR は、main の番号の2つ目が前に出した版（`scripts/app-store-connect-release plan` の `lastSubmitted.versionString`）と同じなら、同じ PR で2つ目を上げる
-  - 上げ忘れたまま水曜になったら、`weekly-release` が2つ目を上げる PR を出して merge し、そのビルドが届いてから版を整える（手順は `weekly-release` の「1」）
-  - 通った版の番号のままのビルドは、App Store Connect が ITMS-90186（その版の列は閉じた）と ITMS-90062（`CFBundleShortVersionString` が通った版より大きくない）で断り、TestFlight にも届かない（ビルド 138。1.0 が通ったあと）。番号が審査に通った版以下のままなら、PR の CI の `ios-version`（`scripts/check-app-version`）が落ちて知らせる。2つ目の上げ忘れは CI では分からず、`weekly-release` が気づく
+  - 通った版の番号のままのビルドは、App Store Connect が ITMS-90186（その版の列は閉じた）と ITMS-90062（`CFBundleShortVersionString` が通った版より大きくない）で断り、TestFlight にも届かない（ビルド 138。1.0 が通ったあと）
 - 審査で却下・指摘されたら、指摘の文と返事を `ready-for-human` の Issue に残す。掲載情報かアプリを直すなら、その Issue からチケットを切る
 
 ### 審査の人への返事の下書き
@@ -133,7 +130,7 @@ Apple の部品（ヘルスケア、カメラ、通知、写真の読み込み�
 
 ### 自動で回す
 
-- 入口は `NU_TORI_TEST_DEVICE=<テスト用の iPhone の UDID> scripts/check ios-device-test`。テスト用の iPhone を Mac にケーブルでつなぎ、ロックを外して回す。回すのは `ios/NuToriUITests/*OnDeviceUITests.swift` で、ふつうの `scripts/check ios-ui-test` からは除く
+- 入口は `NU_TORI_TEST_DEVICE=<テスト用の iPhone の UDID> scripts/check ios-device-test`。テスト用の iPhone を Mac にケーブルでつなぎ、ロックを外して回す。回すのは `ios/NuToriUITests/*OnDeviceUITests.swift`
 - 起動の値 `UI_TEST_DEVICE_BOUNDARIES=live` で、サインインと API は差し替えたまま、ヘルスケア・通知・StoreKit を本番の部品にする（`UITestLaunch` の `deviceBoundaries`）。写真を選ぶ画面は、`UI_TEST_PICKED_PHOTOS` を渡さなければ、この値に関わらず標準の画面が出る
 - テスト用の iPhone は、健康データも写真も無い端末にする（#1157）。用意できるまで（#1170）は、この入口は回せない。開発者の iPhone では回さず、`NU_TORI_TEST_DEVICE` にその UDID を渡さない。テストが端末のヘルスケアを読み書きし、画面とログに写るため（ADR-0010）
 - 今ある項目: ヘルスケアの許可のシートで許可し、入力欄から記録した体重が、ヘルスケアアプリに nu-tori の記録として出る（`RecordWeightToHealthOnDeviceUITests`）

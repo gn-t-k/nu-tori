@@ -8,7 +8,6 @@ import {
 describe("仮の文の欄", () => {
   let listing: AppStoreConnectListing;
 
-  // 本番の文は #862 で書いた。仮の文に戻すと scripts/app-store-connect-listing が App Store Connect に写さない
   test("今の掲載情報では挙げないこと", () => {
     expect(draftListingFields(appStoreConnectListing)).toEqual([]);
   });

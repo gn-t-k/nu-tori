@@ -7,7 +7,6 @@ describe("ペース", () => {
   test.for(testCases)(
     "$name とき、$expected.status を返すこと",
     ({ judgedOn, weightTrend, weightRecordDays, goal, achievedOn, expected }) => {
-      // JSON の向きは文字列に広がるので、減量・増量の向きに絞り直す
       const direction = weightChangeDirections.find((candidate) => candidate === goal.direction);
       expect(
         computePace({

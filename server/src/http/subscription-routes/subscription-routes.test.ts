@@ -90,7 +90,6 @@ describe("取引を知らせる", () => {
     ({ appAccountToken } = await (
       await postAppAccountToken(sessionToken)
     ).json<{ appAccountToken: string }>());
-    // D1 の案内はテストのあいだ消えないので、テストごとに別の元の取引の ID にする
     originalTransactionId = generateRecordId();
     signTransaction = (overrides = {}) =>
       signAppStoreTransaction(chain, {

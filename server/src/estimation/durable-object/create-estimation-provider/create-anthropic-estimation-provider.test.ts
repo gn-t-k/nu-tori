@@ -9,7 +9,6 @@ import { replyWithError } from "./testing/reply-with-error";
 import { replyWithText } from "./testing/reply-with-text";
 import { stubAnthropicApi } from "./testing/stub-anthropic-api";
 
-// "account-1" の SHA-256（16 進）。ハッシュの正しさは、独立に計算した値で確かめる
 const hashOfAccount1 = "07e998012c1137decdf3efbbb1c3ee6d79b015638cbc197bdbcce1875de4faad";
 
 const chicken = {
@@ -824,5 +823,4 @@ describe("Anthropic の推定の提供元", () => {
   });
 });
 
-// 推定の提供元の ① に渡す要求
 type IdentifyDishesRequest = Parameters<EstimationProvider["identifyDishes"]>[0];

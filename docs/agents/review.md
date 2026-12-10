@@ -20,7 +20,7 @@ PR を出す前と PR に push する前に、ブランチの変更に何がか�
 | iOS のコード・テスト | `scripts/check ios`、CI の `ios`・`ios-app`・`ios-version`。UI テストか画面の経路を変える PR は、PR の先頭のコミットで UI テストの全件（PR の CI では走らない。`ios/AGENTS.md` の「確かめる」） | 好みのレビュー、ポリシーの照合、仕様の照合 | 振る舞いを変えたら `verify-ios`（Mac のセッションだけ）。API の境目にかかる変更は、下の「端末とサーバーをつなぐ確かめ」も | 下の「iOS」「サーバーと iOS の両方」「iOS と site」 | 開発者が言ったとき。`scripts/merge-tier` が `フェーズ1` と返す差分は下の「フェーズ1」、`フェーズ2` と返す差分は下の「フェーズ2」。UI テストの全件がかかる PR は、その結果が PR の本文の `## 確かめ` にそろってから（`steward` が見る） |
 | `site/` | `scripts/check site`、CI の `site` | 好みのレビュー、ポリシーの照合、仕様の照合 | 無い（下の「知られている漏れ」） | 下の「site」と「iOS と site」 | 開発者が言ったとき。`scripts/merge-tier` が `フェーズ1` と返す差分は下の「フェーズ1」 |
 | `scripts/` と hook | `scripts/check scripts`（ShellCheck を含む）、CI の `scripts` | 好みのレビュー、ポリシーの照合、仕様の照合 | 無い | 下の「道具」 | 開発者が言ったとき。`scripts/merge-tier` が `フェーズ1` と返す差分は下の「フェーズ1」 |
-| CI のワークフローと設定（`.github/`、`.claude/settings.json`、`.codex/` の設定〈`agents/` を除く〉、`.mcp.json`） | `check.yml` を変えたら全部の対象。ほかは選ばれる対象が無い | 好みのレビュー、ポリシーの照合、仕様の照合 | 無い | 下の「道具」 | 開発者が言ったとき。`scripts/merge-tier` が `フェーズ1` と返す差分は下の「フェーズ1」 |
+| CI のワークフローと設定（`.github/`、`.claude/settings.json`、`.codex/` の設定〈`agents/` を除く〉、`.mcp.json`） | `scripts/check --pick-targets` が選ぶ対象（`check.yml` を変えたら全部の対象） | 好みのレビュー、ポリシーの照合、仕様の照合 | 無い | 下の「道具」 | 開発者が言ったとき。`scripts/merge-tier` が `フェーズ1` と返す差分は下の「フェーズ1」 |
 | 依存（作業のブランチで変える） | 依存を置く対象の `scripts/check` と CI のジョブ | 好みのレビュー、ポリシーの照合、仕様の照合 | 振る舞いを変えたら、その対象の確かめ | 下の「依存」 | 開発者が言ったとき |
 | エージェントが読む文書（`scripts/agent-docs-duplicates` がエージェントが読む文書とするものと、`.claude/agents/` を指すだけの `.codex/agents/`） | CI の `scripts` の文書の重なりの検査（`scripts/agent-docs-duplicates`） | 文書の照合、仕様の照合 | 回さない | 下の「文書」 | 開発者が言ったとき。`scripts/merge-tier` が `フェーズ1` と返す差分は下の「フェーズ1」 |
 | `GLOSSARY.md`、`DESIGN.md` | `DESIGN.md` を変えたら `scripts/check site`（文字の大きさを比べる）。ほかは無い | 文書の照合 | 回さない | 無い | 開発者が言ったとき |
@@ -50,7 +50,7 @@ merge の決まりは `docs/agents/git.md` にあり、開発者を待たない�
   - 送り待ちの置き場の形を変えたとき: `docs/agents/ios-mac.md` の「置き場の移行を実機で確かめる」（merge の前に開発者が実機で確かめる）
   - ヘルスケア・カメラ・通知・写真の読み込みに触れた PR を出すとき: `docs/agents/ios-release.md` の「実機の確認」
 - サーバーと iOS の両方
-  - アプリの画面・入口・文言か、ユーザーに見えるふるまいや値（回数・上限・期間・使える機能）を変えたとき: `server/src/reply/durable-object/create-conversation-provider/app-guide.ts` の冒頭のコメント（直したら、上の「LLM の指示を変えたとき」も当たる）
+  - アプリの画面・入口・文言か、ユーザーに見えるふるまいや値（回数・上限・期間・使える機能）を変えたとき: 同じ PR で `server/src/reply/durable-object/create-conversation-provider/app-guide.ts` を最新の版のアプリに合わせて直す。直したら、上の「LLM の指示を変えたとき」も当たる。返事の指示に入るユーザー向けのアプリの説明で、使い方を尋ねられた返事が古い入口や値を案内しないため（#1129）
   - 端末とサーバーの両方に置く決めごとを変えるとき: `docs/agents/shared-rules.md`（「今は片側だけの決めごと」の一覧の抜けを見る）と、下の「敵役の試し」
   - 記録の種類を足す、送り待ちのキーを足す・消すとき: `docs/agents/sync.md` の「記録の種類の足し方」と「置き場の約束」
   - 集めるもの、送り先、使い道、残る期間を変えるとき: `docs/agents/privacy.md` の「ポリシーを実装に合わせて保つ」（App Privacy の回答が変わる PR は、マージしたら #861 に表を足す）
@@ -112,7 +112,7 @@ push で差分が変わるので、merge する直前に PR の先頭のコミ�
 
 #### フェーズ2
 
-当たるかは、フェーズ1と同じく `scripts/merge-tier` が決める。当たるのは、サーバーの TypeScript とアプリの Swift を変え、ほかのパスはフェーズ1に当たるものだけの差分。当たらないパスは `scripts/merge-tier` のコメントと `--list` にある。
+当たるかは、フェーズ1と同じく `scripts/merge-tier` が決める。当たるのは、サーバーの TypeScript とアプリの Swift を変え、ほかのパスはフェーズ1に当たるものだけの差分。当たらないパスは `scripts/merge-tier --list` にある。
 
 パスでは振る舞いが変わるかを決められないので、実装役でなく好みのレビューが決める（何を振る舞いの変化と見るかは `.claude/agents/preferences-review.md` の手順 5）。画面の文言と見た目、コードに書いた設定（向き先のホストや上限の値）も、パスでは止めず、このレビューの判断に頼る。`振る舞いの変化: あり` が返ったら、次のどちらかにする。
 

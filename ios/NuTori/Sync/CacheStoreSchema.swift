@@ -1,6 +1,6 @@
 import SwiftData
 
-/// キャッシュの置き場のモデル。サーバーの写しなので移行を持たない。形が合わなければ置き場ごと消して取り直す（ADR-0022）
+// キャッシュの置き場のモデル。サーバーの写しなので移行を持たない。形が合わなければ置き場ごと消して取り直す（ADR-0022）
 nonisolated enum CacheStoreSchema {
     static var schema: Schema {
         Schema([

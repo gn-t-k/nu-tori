@@ -9,7 +9,6 @@ import Testing
 struct CachedSentTextStatusCacheTests {
     typealias Status = SentTextStatusSyncing.Status
 
-    /// すべての読み分けと応答の状態を、送った文章ごとに1つずつ保存してあるキャッシュ。置き場は、キャッシュを使うあいだ持っておく
     @MainActor static func filledCache() throws -> (
         store: SwiftDataSyncStore, cache: SwiftDataKeyedRecordCache<CachedSentTextStatus>,
         failed: Status, others: Set<Status>

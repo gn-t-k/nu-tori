@@ -15,7 +15,6 @@ struct WeightTrendSyncingTests {
             (cache, held) = try Self.heldCache()
         }
 
-        /// 傾向を当てたキャッシュ
         static func heldCache() throws -> (
             cache: MemorySingleRecordCache<WeightTrend>, held: WeightTrend
         ) {

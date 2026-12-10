@@ -8,7 +8,6 @@ extension TimelineViewportTests {
         static let viewportHeight = 468.0
         static let twoDaysAgo = CalendarDay(year: 2026, month: 10, day: 11)
 
-        /// 一番下が画面の外にあり、日の区切りの上端が positions にあるところ
         static func scrolledAway(
             to positions: [TimelineViewport.DayPosition]
         ) -> TimelineViewport {
@@ -24,7 +23,6 @@ extension TimelineViewportTests {
 
             init() {
                 viewport = TimelineViewportTests.opened()
-                // 前の日が長く、上端にかかっている
                 viewport.dayPositionsChanged(
                     [
                         TimelineViewport.DayPosition(

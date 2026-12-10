@@ -94,7 +94,6 @@ describe("App Store の取引の検証", () => {
         createTestCertificateChain(),
       ]);
       rootCertificate = chain.rootCertificate;
-      // 根だけを差し込む根に差し替え、中間と署名の証明書はほかの鎖のまま
       signedTransaction = await signAppStoreTransaction({
         ...otherChain,
         x5c: [otherChain.x5c[0], otherChain.x5c[1], chain.rootCertificate],

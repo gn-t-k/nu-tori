@@ -1,4 +1,3 @@
-// scripts/check --pick-targets が、変わったファイルから scripts を選ぶかを確かめる
 "use strict";
 
 const assert = require("node:assert/strict");
@@ -10,7 +9,6 @@ const pickTargets = (path) => spawnSync(join(__dirname, "check"), ["--pick-targe
 
 describe("scripts/check --pick-targets", () => {
   describe("scripts を選ぶとき", () => {
-    // エージェントが読む文書の判定は、scripts/agent-docs-duplicates の --pick に任せる
     describe("エージェントが読む文書が変わったとき", () => {
       let result;
       before(() => {
@@ -44,7 +42,6 @@ describe("scripts/check --pick-targets", () => {
       });
     });
 
-    // actionlint は dependabot.yml を読まないが、CI の設定を変えたら scripts のジョブを回すと決めた（#997）
     describe("dependabot.yml が変わったとき", () => {
       let result;
       before(() => {

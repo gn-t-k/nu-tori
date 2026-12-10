@@ -1,7 +1,6 @@
 import type { SitePage } from "../site-page";
 import { supportContact } from "../support-contact";
 
-// 集めるもの、送り先、使い道、残る期間を変えたら、同じ PR でここを直す（docs/agents/privacy.md）
 export const privacyPage: SitePage = {
   outputPath: "/privacy",
   title: "プライバシーポリシー | nu-tori",

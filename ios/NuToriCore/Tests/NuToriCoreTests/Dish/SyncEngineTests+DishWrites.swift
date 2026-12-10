@@ -12,7 +12,6 @@ extension SyncEngineTests {
         static let riceId = UUID(uuidString: "00000000-0000-4000-8000-0000000000e1")!
         static let chickenId = UUID(uuidString: "00000000-0000-4000-8000-0000000000e2")!
 
-        /// 推定できた食事の、親子丼 1 杯（ご飯 200 g・鶏もも肉 80 g。料理ごとの推定の状態は推定できた）
         static func seededStore() async throws -> SyncBoxMock<RecordCacheMock> {
             let store = try SyncBoxMock<RecordCacheMock>.ok()
             try await store.apply(
@@ -50,24 +49,20 @@ extension SyncEngineTests {
                 nutrientSource: .estimated, nutrients: ["energy_kcal": 150])
         }
 
-        /// 置き場のキャッシュにある食事のカード
         static func card(in store: SyncBoxMock<RecordCacheMock>) throws -> MealCard {
             MealCard(
                 meal: try #require(store.cache.meals[mealId]), status: .estimated,
                 recordedOnThisDevice: true)
         }
 
-        /// 置き場のキャッシュにある親子丼
         static func dish(in store: SyncBoxMock<RecordCacheMock>) throws -> Dish {
             try #require(store.cache.dishes[dishId])
         }
 
-        /// 置き場のキャッシュにある親子丼のご飯
         static func rice(in store: SyncBoxMock<RecordCacheMock>) throws -> Ingredient {
             try #require(store.cache.ingredients[riceId])
         }
 
-        /// 置き場のキャッシュにある、その食事の料理のうち、足した味噌汁
         static func addedMisoSoup(in store: SyncBoxMock<RecordCacheMock>) -> Dish? {
             store.cache.dishes.values.first { $0.mealId == mealId && $0.name == "味噌汁" }
         }

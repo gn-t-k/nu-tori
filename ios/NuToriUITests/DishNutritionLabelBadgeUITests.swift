@@ -1,7 +1,5 @@
 import XCTest
 
-/// 料理の画面の材料の行のうち、栄養の出どころが栄養成分表示の材料にだけ「表示」の印が出る。
-/// 条件は、サインイン済みで写真を1枚選べ、API が栄養成分表示の材料を持つ料理の場面（写真を送ると、次に取りに行ったときにカレーライスの推定が届く。ご飯は成分表、レトルトカレーは栄養成分表示）のとき
 @MainActor
 final class DishNutritionLabelBadgeUITests: XCTestCase {
     private var app = XCUIApplication()
@@ -28,7 +26,6 @@ final class DishNutritionLabelBadgeUITests: XCTestCase {
         XCTAssertTrue(app.navigationBars["食事"].waitForExistence(timeout: 5))
         let curry = app.mealDish(named: "カレーライス")
         XCTAssertTrue(curry.waitForExistence(timeout: 5))
-        // 食事の画面の料理の行には、印が増えない
         XCTAssertFalse(app.staticTexts["nutrition-label-badge"].exists)
         attachScreenshot(of: app, named: "栄養成分表示の材料を持つ料理の食事の画面")
 
@@ -38,7 +35,6 @@ final class DishNutritionLabelBadgeUITests: XCTestCase {
         let rice = app.staticTexts["ご飯"]
         XCTAssertTrue(retortCurry.waitForExistence(timeout: 5))
         XCTAssertTrue(rice.exists)
-        // 印は1つだけで、レトルトカレーの行（名前と同じ高さ）に出る
         let badges = app.staticTexts.matching(identifier: "nutrition-label-badge")
         XCTAssertEqual(badges.count, 1)
         let badge = badges.firstMatch

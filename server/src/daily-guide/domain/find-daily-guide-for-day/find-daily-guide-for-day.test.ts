@@ -12,7 +12,6 @@ describe("その日の1日の目安", () => {
           id: goal.id,
           startedOn: goal.startedOn,
           decidedAt: new Date(goal.decidedAt),
-          // 閉じていない目標は、JSON に終わった日のキーが無い
           endedOn: "endedOn" in goal ? goal.endedOn : undefined,
         })),
         dailyGuides,

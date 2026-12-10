@@ -1,8 +1,3 @@
-// モデルがテキストを流して答えるときの応答（text/event-stream）。chunks を1つずつ text_delta で流し、ending で終える。
-// - stop: stop_reason と使ったトークンを送って閉じる
-// - error: 流している途中でエラーの出来事を送る
-// - cut: 終わりの出来事を送らずに閉じる
-// - hang: 閉じずに待ち、要求の signal が切れたら本文の読み出しを失敗させる（本物の fetch と同じ）
 export const replyWithTextStream = (
   chunks: readonly string[],
   ending: TextStreamEnding,

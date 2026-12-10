@@ -2,7 +2,6 @@ import Foundation
 import NuToriCore
 import SwiftData
 
-/// 料理ごとの推定の状態。料理とは別の種類で、料理より先に届くこともあるので、料理の ID を値で持つ
 @Model
 nonisolated final class CachedDishEstimationStatus {
     @Attribute(.unique) var dishId: UUID
@@ -10,7 +9,6 @@ nonisolated final class CachedDishEstimationStatus {
 
     init(_ record: DishEstimationStatusSyncing.Status) {
         dishId = record.dishId
-        // 値は apply が入れる。欄をすべて埋めるまで apply を呼べない（Swift の init の決まり）ので、省けない欄に仮の値を入れる
         status = ""
         apply(record)
     }

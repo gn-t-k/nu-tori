@@ -1,6 +1,5 @@
 import XCTest
 
-/// large に広げたあとでも、値の欄をキーボードで打ち始めたら体重のシートはキーボードのすぐ上に載る
 @MainActor
 final class WeightEntrySheetHeightAfterExpandingUITests: XCTestCase {
     private var app = XCUIApplication()

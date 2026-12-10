@@ -1,0 +1,98 @@
+#!/usr/bin/env node
+"use strict";
+
+const { readFileSync } = require("node:fs");
+const { ExpectedFailure } = require("./expected-failure.js");
+
+const usage =
+  "使い方: scripts/dependency-pr update-type < <gh api --paginate --slurp で読んだ PR のコミット>\n" +
+  "       scripts/dependency-pr failure-title <PR の番号>\n" +
+  "       scripts/dependency-pr failure-issues < <gh api --paginate --slurp で読んだ開いている Issue>\n" +
+  "  update-type     Dependabot のコミットのメッセージから、PR の update-type（patch・minor・major・unknown）を出す\n" +
+  "  failure-title   依存の PR の check が落ちた Issue の題の頭を出す\n" +
+  "  failure-issues  依存の PR の check が落ちた Issue を「Issue の番号 PR の番号」で1行ずつ出す";
+
+const main = () => {
+  const [command, ...operands] = process.argv.slice(2);
+  if (command === "update-type" && operands.length === 0) {
+    console.log(updateTypeOf(readStdinJson().flat()));
+    return;
+  }
+  if (command === "failure-title" && operands.length === 1 && /^[1-9][0-9]*$/.test(operands[0])) {
+    console.log(failureTitle(operands[0]));
+    return;
+  }
+  if (command === "failure-issues" && operands.length === 0) {
+    for (const { issue, pr } of failureIssuesOf(readStdinJson().flat())) console.log(`${issue} ${pr}`);
+    return;
+  }
+  throw new ExpectedFailure(usage);
+};
+
+const updateTypeOf = (commits) => {
+  const types = commits
+    .filter((commit) => commit.author?.login === "dependabot[bot]")
+    .flatMap(({ commit }) => commitUpdateTypes(commit.message));
+  if (types.length === 0 || types.includes("unknown")) return "unknown";
+  if (types.includes("major")) return "major";
+  if (types.includes("minor")) return "minor";
+  return "patch";
+};
+
+const failureTitle = (pr) => `依存の PR #${pr} の check が落ちている`;
+
+const failureIssuesOf = (issues) =>
+  issues.flatMap((issue) => {
+    const pr = issue.pull_request == null ? FAILURE_TITLE.exec(issue.title)?.groups.pr : undefined;
+    return pr === undefined ? [] : [{ issue: issue.number, pr: Number(pr) }];
+  });
+
+const FAILURE_TITLE = new RegExp(failureTitle("(?<pr>[0-9]+)"));
+
+// 間接依存の更新は、メタデータに update-type が無く、Bumps の行の版から決める
+const commitUpdateTypes = (message) => {
+  const metadata = /^---\n([\s\S]*?)\n\.\.\.$/m.exec(message)?.[1] ?? "";
+  const names = [...metadata.matchAll(/^- dependency-name: (\S+)$/gm)].map((match) => match[1]);
+  const types = [...metadata.matchAll(/^ {2}update-type: version-update:semver-(patch|minor|major)$/gm)].map(
+    (match) => match[1],
+  );
+  if (names.length > 0 && types.length === names.length) return types;
+  if (names.length !== 1 || types.length !== 0) return ["unknown"];
+  const bump = /^Bumps \[(?<name>[^\]]+)\]\([^)]*\) from (?<from>\S+) to (?<to>\S+?)\.$/m.exec(message)?.groups;
+  if (bump === undefined) return [];
+  if (bump.name !== names[0]) return ["unknown"];
+  return semverTypes(bump.from, bump.to);
+};
+
+const semverTypes = (from, to) => {
+  const [f, t] = [from, to].map((version) => /^([0-9]+)\.([0-9]+)\.([0-9]+)$/.exec(version));
+  if (f == null || t == null) return [];
+  const [, fromMajor, fromMinor, fromPatch] = f;
+  const [, toMajor, toMinor, toPatch] = t;
+  if (fromMajor !== toMajor) return ["major"];
+  // 0.x の minor は、semver では壊す変更を含みうる
+  if (fromMajor === "0" && fromMinor !== toMinor) return ["major"];
+  if (fromMinor !== toMinor) return ["minor"];
+  if (fromPatch !== toPatch) return ["patch"];
+  return ["unknown"];
+};
+
+const readStdinJson = () => {
+  const text = readFileSync(0, "utf8");
+  try {
+    return JSON.parse(text);
+  } catch {
+    throw new ExpectedFailure("標準入力が JSON でない");
+  }
+};
+
+module.exports = { updateTypeOf, failureTitle, failureIssuesOf };
+
+if (require.main === module) {
+  try {
+    main();
+  } catch (error) {
+    console.error(error instanceof ExpectedFailure ? error.message : error);
+    process.exitCode = 1;
+  }
+}

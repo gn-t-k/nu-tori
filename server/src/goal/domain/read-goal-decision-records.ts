@@ -3,8 +3,6 @@ import type { RecordKindStores } from "../../domain/record-kind-stores";
 import type { ExpenditureEstimate } from "../../expenditure-estimate/domain/expenditure-estimate";
 import type { Goal } from "./goal";
 
-// 決めた目標から、応答に載せる記録を今の値で読む。決めたときも、同じ要求の ID の再送でも、同じ形になる。
-// 同期の変更と同じ順に並べる: 立て直しなら閉じた前の目標を先に載せ、初めての目標なら推定消費カロリーの推定も載せる
 export const readGoalDecisionRecords = (
   stores: Pick<RecordKindStores, "goal" | "dailyGuide" | "expenditureEstimate">,
   goal: Goal,

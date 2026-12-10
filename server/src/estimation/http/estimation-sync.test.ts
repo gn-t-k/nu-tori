@@ -37,13 +37,11 @@ describe("推定", () => {
   let pullLastSequence: () => Promise<number>;
   let pullStatus: (mealId: string) => Promise<unknown>;
   let clock: ReturnType<typeof useFakeClock>;
-  // 次に試みる時刻を過ぎるまで時計を進めて、アラームを動かす
   let runAlarmLater: () => Promise<void>;
   beforeEach(async () => {
     mockAppleKeysEndpointOk();
     mockExchangeAppleAuthorizationCodeOk();
     ({ accountId, sessionToken } = await signInTestAccount(generateRecordId()));
-    // 張ったアラームがひとりでに動かないよう、時計を先に進めておく
     clock = useFakeClock(Date.now() + 86_400_000);
     pullChangesAfter = async (afterSequence) =>
       (await (await pullSyncChanges(sessionToken, { afterSequence })).json<PullResult>()).changes;
@@ -124,7 +122,6 @@ describe("推定", () => {
           positionInDish: 0,
           quantitySource: "estimated",
           nutrientSource: { type: "food_composition", foodNumber: "11225" },
-          // 成分表から決めた値そのものは、試みのテスト（run-estimation-attempt.test.ts）で確かめる
           nutrients: expect.any(Object),
         },
         {
@@ -424,7 +421,6 @@ describe("推定", () => {
     beforeEach(async () => {
       mockCreateEstimationProviderOk({ replyAfter: new Promise(() => undefined) });
       mealId = await recordPhotographedMeal(sessionToken);
-      // 止まったアラームは終わらないので待たない
       void runDurableObjectAlarm(getAccountDurableObject(env, accountId));
       await waitForEstimationAttempts(accountId, 1);
     });

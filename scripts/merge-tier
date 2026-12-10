@@ -1,7 +1,4 @@
 #!/usr/bin/env node
-// PR の差分のパスから、エージェントが merge してよい振る舞いを変えない変更（フェーズ1・フェーズ2）かを決める（#1000、#1001）
-// 実装役が自分で決めないよう、当たるかはここだけで決める。merge の条件は docs/agents/review.md の「判断なしに通す変更」
-// 拡張子の無いファイルは Node が CommonJS として読むので、import と top-level await を使わない
 "use strict";
 
 const { execFileSync, spawnSync } = require("node:child_process");
@@ -22,16 +19,13 @@ const main = () => {
     return 2;
   }
   if (args[0] === "--list") {
-    for (const { name, paths } of GATES) console.log(`- ${name}: ${formatPaths(paths)}`);
-    for (const { name, paths } of PHASE2_GATES) console.log(`- ${name}（フェーズ2だけ）: ${formatPaths(paths)}`);
+    for (const { name, reason, paths } of GATES) console.log(`- ${name}: ${formatPaths(paths)}\n  - ${reason}`);
+    for (const { name, reason, paths } of PHASE2_GATES) console.log(`- ${name}（フェーズ2だけ）: ${formatPaths(paths)}\n  - ${reason}`);
     return 0;
   }
   if (args[0] === "--stdin") return report(classifyAll(parseNameStatus(readFileSync(0, "utf8"))));
   const range = `origin/${args[0] ?? "main"}...HEAD`;
-  // 移したファイルは、移す前のパスでもゲートに当たるかを見るので、消したと足したの2つで出す
   const changes = parseNameStatus(execFileSync("git", ["diff", "--name-status", "--no-renames", range], { encoding: "utf8" }));
-  // 毎週のリリースが版の番号を上げる PR を開くので、開発者が毎週 merge しなくて済むようにする。番号そのものは CI の ios-version が確かめる
-  // 中身を読まないと分からないので、差分を読める git の道でだけ当て、--stdin では待つのままにする
   if (isMarketingVersionBump(changes, range)) return report([{ ...changes[0], tier: TIER.phase1, reason: "版の番号だけ" }]);
   return report(classifyAll(changes));
 };
@@ -70,11 +64,10 @@ const report = (classified) => {
   return 0;
 };
 
-// フェーズ1にもフェーズ2にも入れないもの。ゲートを弱める変更や、用語・見た目・覆しにくい決定そのものは、開発者が merge を言う。
-// 末尾が / のものはフォルダの下の全部、ほかはそのファイルだけに当たる
 const GATES = [
   {
     name: "検査を決めるもの",
+    reason: "検査を弱める変更を、その検査に通させて merge しない。ios/・server/・site/ の下の lint の設定と規則は、プロダクトのコードとしても待つ",
     paths: [
       "scripts/check",
       "scripts/check.test.js",
@@ -84,10 +77,30 @@ const GATES = [
       "scripts/workflow-pipefail.test.js",
       "scripts/check-app-version",
       "scripts/check-app-version.test.js",
+      "scripts/swift-package-versions",
+      "scripts/disclosed-usage-events",
+      "scripts/disclosed-usage-events.test.js",
+      "scripts/agent-config-sync",
+      "scripts/agent-config-sync.test.js",
+      "scripts/incident-secrets",
+      "scripts/incident-secrets.test.js",
+      "scripts/ios-contracts",
+      "scripts/ios-contracts.test.js",
+      "scripts/package-versions",
+      "scripts/package-versions.test.js",
+      "scripts/required-workflow-paths",
+      "scripts/required-workflow-paths.test.js",
+      "scripts/server-config",
+      "scripts/server-config.test.js",
+      "scripts/site-sources",
+      "scripts/site-sources.test.js",
+      "scripts/terms-version",
+      "scripts/terms-version.test.js",
+      "scripts/wizard-lint",
+      "scripts/wizard-lint.test.js",
       ".github/actionlint.yaml",
       ".github/workflows/check.yml",
       ".github/workflows/dependency-pr.yml",
-      // ios/・server/・site/ の下の lint の設定と規則は、プロダクトのコードとしても待つ
       "ios/.swift-format",
       "ios/.swiftlint.yml",
       "server/.oxfmtrc.json",
@@ -99,44 +112,44 @@ const GATES = [
   },
   {
     name: "照合を決めるもの",
+    reason: "照合を弱める変更を、その照合に通させて merge しない。仕様の照合は /code-review の Spec の軸で、skills-lock.json で入れる",
     paths: [
       ".claude/agents/",
       ".codex/agents/",
       "CODING_STANDARDS.md",
       "docs/agents/review.md",
       ".agents/skills/steward/",
-      // 仕様の照合は /code-review の Spec の軸で、skills-lock.json で入れる
       ".agents/skills/code-review/",
       "skills-lock.json",
     ],
   },
   {
     name: "照合が照らす決まりを書いた文書",
+    reason: "照合が照らす決まりそのものを変える。観測の道具に記録の中身を送らない決まりはルートの AGENTS.md にあり、ほかのフォルダの AGENTS.md は当たらない",
     paths: [
       "docs/agents/privacy.md",
-      // 観測の道具に記録の中身を送らない決まりは、ルートの AGENTS.md にある。ほかのフォルダの AGENTS.md は当たらない
       "AGENTS.md",
       "docs/agents/coding-style.md",
       "docs/agents/languages/",
       "docs/agents/testing.md",
-      // 文書の照合が照らす
       "docs/agents/decisions.md",
       ".agents/skills/writing-for-agents/",
     ],
   },
   {
     name: "merge を決めるもの",
+    reason: "merge の条件を変える。dependabot.yml は依存の PR のまとめ方を決め、patch と minor は dependency-pr.yml が merge する。Swift を上げる PR は update-type を読まずに merge するので、何を上げるかは update-swift-packages で決まる",
     paths: [
       "scripts/merge-tier",
       "scripts/merge-tier.test.js",
       ".claude/settings.json",
       ".claude/hooks/",
       ".codex/config.toml",
-      // 依存の PR のまとめ方を決め、patch と minor は dependency-pr.yml が merge する
       ".github/dependabot.yml",
-      // Swift を上げる PR は、dependency-pr.yml が update-type を読まずに merge するので、何を上げるかがここで決まる
       ".github/workflows/update-swift-packages.yml",
       "scripts/update-swift-packages",
+      "scripts/dependency-pr",
+      "scripts/dependency-pr.test.js",
       "docs/agents/git.md",
       "docs/agents/issue-tracker.md",
       "docs/agents/dependencies.md",
@@ -144,29 +157,33 @@ const GATES = [
   },
   {
     name: "壊れたら気づく道具",
+    reason: "壊すと本番が壊れたことに気づけない。deploy.yml は本番へも出すが、出したあとの /health と e2e を持つのでここに置く。scripts/sentry は scripts/production-alerts が Sentry の課題を読むのに使う",
     paths: [
-      // deploy.yml は本番へも出すが、出したあとの /health と e2e を持つので、こちらに置く
       ".github/workflows/deploy.yml",
       ".github/workflows/ios-ui-test.yml",
       ".github/workflows/production-alerts.yml",
       "scripts/production-alerts",
-      // scripts/production-alerts が Sentry の課題を読むのに使う
       "scripts/sentry",
     ],
   },
-  // フェーズ1は本番へ出るもの（サーバーと site）を変えない前提で revert で戻すので、merge すると本番へ出す道具は入れない
-  { name: "本番へ出すもの", paths: [".github/workflows/deploy-worker.yml", ".github/workflows/deploy-site.yml"] },
-  { name: "用語・見た目・覆しにくい決定", paths: ["GLOSSARY.md", "DESIGN.md", "docs/adr/"] },
+  {
+    name: "本番へ出すもの",
+    reason: "フェーズ1は本番へ出るもの（サーバーと site）を変えない前提で revert で戻すので、merge すると本番へ出す道具は入れない",
+    paths: [".github/workflows/deploy-worker.yml", ".github/workflows/deploy-site.yml"],
+  },
+  {
+    name: "用語・見た目・覆しにくい決定",
+    reason: "用語・見た目・覆しにくい決定そのものは、開発者が merge を言う",
+    paths: ["GLOSSARY.md", "DESIGN.md", "docs/adr/"],
+  },
 ];
 
-// 判定の値。出力の1行目にそのまま出る
 const TIER = { phase1: "フェーズ1", phase2: "フェーズ2", wait: "待つ", research: "調べもの" };
 
 const verdictOf = (classified) => {
   if (classified.length === 0) return TIER.wait;
   if (classified.every(({ tier }) => tier === TIER.research)) return TIER.research;
   if (classified.every(({ tier }) => tier === TIER.phase1)) return TIER.phase1;
-  // プロダクトのコードを1つでも含めば、フェーズ1に当たるものと一緒でもフェーズ2の条件で通す
   return classified.every(({ tier }) => tier === TIER.phase1 || tier === TIER.phase2) ? TIER.phase2 : TIER.wait;
 };
 
@@ -174,7 +191,6 @@ const formatPaths = (paths) => paths.map((path) => `\`${path}\``).join("、");
 
 const matchesAny = (path, gatePaths) => gatePaths.some((gatePath) => matches(path, gatePath));
 
-// 「*」はパスの1段だけに当たる（server/src/*/http/ は、記録の種類ごとの http/ の下）
 const matches = (path, gatePath) => {
   if (gatePath.includes("*")) {
     const pattern = gatePath.split("*").map((part) => part.replace(/[.+?^${}()|[\]\\]/g, "\\$&")).join("[^/]+");
@@ -188,11 +204,9 @@ const matchesExactly = (path, gatePath) => (gatePath.endsWith("/") ? path.starts
 const classify = ({ status, path }, agentDocuments) => {
   const gate = GATES.find(({ paths }) => matchesAny(path, paths));
   if (gate !== undefined) return { tier: TIER.wait, reason: `フェーズ1・フェーズ2に入れないもの（${gate.name}）` };
-  // 調べものの PR は今の決まりのままにする。ほかと一緒に変えたときは、フェーズ1にも調べものにも当たらない
   if (path.startsWith("docs/research/")) return { tier: TIER.research, reason: "調べもの" };
   if (agentDocuments.has(path)) return { tier: TIER.phase1, reason: "エージェントが読む文書" };
   if (isTest(path)) {
-    // 既存のテストを書き換える・消すと、守っていた振る舞いが変わりうるので、足すだけをフェーズ1にする
     if (status === "A") return { tier: TIER.phase1, reason: "テストを足すだけ" };
     return { tier: TIER.wait, reason: "既存のテストを書き換える・消す" };
   }
@@ -205,23 +219,18 @@ const classify = ({ status, path }, agentDocuments) => {
   return { tier: TIER.wait, reason: "フェーズ1・フェーズ2に当たらない" };
 };
 
-// フェーズ2で通すプロダクトのコード。サーバーの TypeScript と、アプリの Swift だけにする。
-// API の形（server/openapi.json、ios/OpenAPIGenerator/）、DB の移行、端末とサーバーの決めごと（shared/）、設定と依存、画像と色、site/ は当たらない。
-// site/ は文言がそのまま本番に出て、フェーズ2の確かめ（verify-server・verify-ios）も無いので入れない
 const isProductCode = (path) =>
   /^server\/src\/.+\.ts$/.test(path) || /^ios\/(NuTori|NuToriCore\/Sources)\/.+\.swift$/.test(path);
 
-// プロダクトのコードの置き場の中でも、フェーズ2に入れないもの。末尾が / のものはフォルダの下の全部、ほかはそのファイルだけに当たる
 const PHASE2_GATES = [
-  // 端末とサーバーのつなぎは、組み直すと型の照合では縛られない形（同期の記録の中身など）で食い違いうるのに、
-  // 端末とサーバーをつなぐ確かめは Mac のセッションでしか回らず、merge を待たせない（#1002）
   {
     name: "API の境目",
+    reason: "端末とサーバーのつなぎは、組み直すと型の照合では縛られない形（同期の記録の中身など）で食い違いうるのに、つなぐ確かめは Mac のセッションでしか回らず、merge を待たせない（#1002）",
     paths: ["server/src/http/", "server/src/*/http/", "ios/NuToriCore/Sources/NuToriAPI/", "ios/NuTori/Sync/"],
   },
-  // LLM に送る指示・文脈の文面・要求を組むところは、変えると評価を回し直す決まり（server/AGENTS.md の「テスト」、docs/agents/server-llm.md）
   {
     name: "LLM への指示・文脈・要求",
+    reason: "変えると評価を回し直す決まり（server/AGENTS.md の「テスト」、docs/agents/server-llm.md）",
     paths: [
       "server/src/estimation/durable-object/create-estimation-provider/",
       "server/src/reply/durable-object/create-conversation-provider/",
@@ -230,9 +239,9 @@ const PHASE2_GATES = [
       "server/src/reply/domain/render-reply-context/",
     ],
   },
-  // 評価（server/evals）が本番と同じ決まりを使うところ。変えると評価の結果も変わるので、回し直す
   {
     name: "評価と同じ決まり",
+    reason: "評価（server/evals）が本番と同じ決まりを使うので、変えると評価の結果も変わり、回し直す",
     paths: [
       "server/src/reply/domain/list-referable-meal-ids.ts",
       "server/src/estimation/domain/compose-labeled-ingredient.ts",
@@ -242,11 +251,8 @@ const PHASE2_GATES = [
   },
 ];
 
-// 道具の置き場。サーバーに出るコードもアプリも変えない
-const TOOL_ROOTS = ["scripts", ".github", ".claude", ".agents", ".codex", ".cursor", ".mobilebuildmcp", ".mcp.json", "pstack-lock.json"];
+const TOOL_ROOTS = ["scripts", ".github", ".claude", ".agents", ".codex", ".cursor", ".mobilebuildmcp", ".mcp.json"];
 
-// テストのファイルの置き場は CODING_STANDARDS.md の「文書」のテストの条件にそろえ、テストのための偽物と場面
-// （*.mock.ts、NuToriTestSupport、UI テストの場面）を足す。偽物を書き換えると守っていた振る舞いが変わりうるため。scripts/ のテストは道具として見る
 const isTest = (path) =>
   /^(server|site)\/.*\.test\.tsx?$/.test(path) ||
   /^server\/.*\.mock\.ts$/.test(path) ||
@@ -254,7 +260,6 @@ const isTest = (path) =>
   /^(server|site)\/(.+\/)?testing\//.test(path) ||
   /^ios\/(NuToriCore\/Tests|NuToriTests|NuToriUITests)\//.test(path);
 
-// どれがエージェントが読む文書かは、scripts/agent-docs-duplicates が決める（scripts/check と同じ口を使う）
 const pickAgentDocuments = (paths) => {
   const result = spawnSync(process.execPath, [join(root, "scripts/agent-docs-duplicates"), "--pick", root], {
     input: paths.join("\n"),

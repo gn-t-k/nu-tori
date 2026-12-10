@@ -1,4 +1,3 @@
-// scripts/search-console が Google に渡す JWT を、作ったその場の鍵で確かめる
 "use strict";
 
 const assert = require("node:assert/strict");

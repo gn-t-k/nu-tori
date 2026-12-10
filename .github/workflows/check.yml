@@ -12,7 +12,6 @@ concurrency:
 permissions:
   contents: read
 
-# shell を指定しない run は bash -e で動き、パイプの前の失敗が消える。bash を指すと -o pipefail が付く（scripts/workflow-pipefail が見る）
 defaults:
   run:
     shell: bash
@@ -21,7 +20,6 @@ jobs:
   # 必須のチェックを保留のまま残さないよう、ワークフローの paths ではなくジョブの条件で飛ばす（docs/agents/ci.md）
   changes:
     runs-on: ubuntu-latest
-    # 通った回は 1 分かからない。止まった回を既定の 6 時間残さない
     timeout-minutes: 5
     outputs:
       ios: ${{ steps.changed.outputs.ios }}
@@ -40,27 +38,26 @@ jobs:
             printf '%s=true\n' ios server site scripts >> "$GITHUB_OUTPUT"
             exit 0
           fi
-          # どのパスがどの対象に当たるかは、手元と同じ決まりを scripts/check に置く
           scripts/check --pick-targets <<< "$files" >> "$GITHUB_OUTPUT"
 
   ios:
     needs: changes
     if: needs.changes.outputs.ios == 'true'
     runs-on: ubuntu-latest
-    # 通った回は長くて 6 分。止まった回を既定の 6 時間残さない
     timeout-minutes: 15
     container: swift:6.4.0-noble@sha256:64bab762bc73a3fda6d9ebc559258bd6d7660c10a705bb25ecacad2f99d066f9
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - run: apt-get update && apt-get install -y --no-install-recommends curl ca-certificates
-      # API のクライアントの生成器のビルド（数分）を毎回しないため
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: server/.node-version
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ios/OpenAPIGenerator/.build
           key: openapi-generator-${{ hashFiles('ios/.swift-version', 'ios/OpenAPIGenerator/Package.resolved') }}
       - run: scripts/check ios
 
-  # 審査に通った版と同じ番号のまま ios/ を変えると、merge のあとの Xcode Cloud のビルドが App Store Connect に断られる（#959）。merge の前に止める
   # 鍵はリポジトリの Secret にあり、フォークと Dependabot の PR には渡らないので、その回は飛ばす
   ios-version:
     needs: changes
@@ -68,7 +65,6 @@ jobs:
       needs.changes.outputs.ios == 'true' && (github.event_name == 'push' ||
       (github.event.pull_request.head.repo.full_name == github.repository && github.actor != 'dependabot[bot]'))
     runs-on: ubuntu-latest
-    # 通った回は 1 分かからない。止まった回を既定の 6 時間残さない
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -81,13 +77,10 @@ jobs:
           NU_TORI_ASC_ISSUER_ID: ${{ secrets.NU_TORI_ASC_ISSUER_ID }}
           NU_TORI_ASC_PRIVATE_KEY: ${{ secrets.NU_TORI_ASC_PRIVATE_KEY }}
 
-  # 必須にしない。xcode-27 がプレビューを抜けたら、必須にするかを決め直す
-  # UI テストは ios-ui-test.yml で回し、main への push ではそちらがビルドもする
   ios-app:
     needs: changes
     if: needs.changes.outputs.ios == 'true' && github.event_name == 'pull_request'
     runs-on: xcode-27
-    # 通った回は長くて 8 分。async のテストで止まった回が 1 時間残った（#606）
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -97,7 +90,6 @@ jobs:
     needs: changes
     if: needs.changes.outputs.server == 'true'
     runs-on: ubuntu-latest
-    # 通った回は長くて 11 分。止まった回を既定の 6 時間残さない
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -115,7 +107,6 @@ jobs:
     needs: changes
     if: needs.changes.outputs.site == 'true'
     runs-on: ubuntu-latest
-    # 合成のコマンドのテストのために Chromium とそのライブラリを入れるので、1 分では済まない。止まった回を既定の 6 時間残さない
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -127,18 +118,15 @@ jobs:
           node-version-file: site/.node-version
           cache: pnpm
           cache-dependency-path: site/pnpm-lock.yaml
-      # Lint は server の独自のルール（server/oxlint-plugin.js）を読むが、server の依存は要らない
       - run: scripts/check site
 
   scripts:
     needs: changes
     if: needs.changes.outputs.scripts == 'true'
     runs-on: ubuntu-latest
-    # 通った回は 1 分かからない。止まった回を既定の 6 時間残さない
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      # node のスクリプトのテストを、ランナーに入っている版に頼らず回す。scripts/ は依存を持たないので、server の版にそろえる
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: server/.node-version

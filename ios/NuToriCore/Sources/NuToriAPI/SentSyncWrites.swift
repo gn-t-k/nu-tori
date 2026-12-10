@@ -1,9 +1,6 @@
 #if DEBUG
     public import Foundation
 
-    /// `POST /v1/sync/writes` で端末が送った本文を、送る前の型に戻したもの。偽の同期サーバーとテストが読む
-    ///
-    /// 生成した型で読むので、線上の名前をここに書かない。知らない種類の書き込みや、形の合わない値を読んだら投げる
     public struct SentSyncWrites: Sendable, Equatable {
         public let clientState: SyncClientState
         public let isFinalBatch: Bool
@@ -17,7 +14,6 @@
             writes = try payload.writes.map(SyncWrite.init)
         }
 
-        /// UUID としては読めるが、小文字の正規形でない ID。本物のサーバーは要求ごと 400 で断る
         public struct NonCanonicalIdError: Error {
             public let value: String
         }
@@ -60,7 +56,6 @@
             }
         }
 
-        /// どの種類の書き込みかは、種類の符号化の表に順に尋ねて決める
         fileprivate init(_ write: Components.Schemas.SyncWrite) throws {
             for coding in RecordKindWireCodings.all {
                 if let sent = try coding.writes?.sentWrite(write) {
@@ -73,7 +68,6 @@
     }
 
     extension SentSyncWrites {
-        /// サーバーと同じく、小文字の正規形の文字列だけを UUID として読む
         static func uuid(_ value: String) throws -> UUID {
             if let uuid = UUID(canonicalString: value) {
                 return uuid

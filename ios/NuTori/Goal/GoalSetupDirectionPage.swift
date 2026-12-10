@@ -2,7 +2,6 @@ import NuToriAPI
 import NuToriCore
 import SwiftUI
 
-/// 向きのページ。押すとすぐ次へ進む。初めてでまだ求めていない種類があれば、流れが iPhone の許可の画面を出す（自前の説明画面は作らない）
 struct GoalSetupDirectionPage: View {
     let content: GoalSetupFlowContent
     let actions: GoalSetupFlowActions
@@ -33,7 +32,6 @@ struct GoalSetupDirectionPage: View {
                         .foregroundStyle(.secondary)
                 }
                 Spacer(minLength: 0)
-                // 戻ってきたときに、前に選んだ向きが分かるように
                 Image(systemName: content.direction == direction ? "checkmark" : "chevron.right")
                     .font(.footnote.weight(.semibold))
                     .foregroundStyle(
@@ -41,7 +39,6 @@ struct GoalSetupDirectionPage: View {
             }
             .padding(12)
             .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
-            // DESIGN.md の value-field と同じ Fill の地。カードの白の上で、押せる行と分かるように
             .background(Color(.tertiarySystemFill), in: RoundedRectangle(cornerRadius: 10))
             .contentShape(RoundedRectangle(cornerRadius: 10))
         }

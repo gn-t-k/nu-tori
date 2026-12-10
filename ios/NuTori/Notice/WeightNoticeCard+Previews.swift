@@ -18,11 +18,8 @@
 
     extension WeightNoticeCard {
         fileprivate enum Sample: CaseIterable {
-            /// 今日の答えていない知らせ。前回の値から始まるステッパーと「記録」
             case awaitingAnswer
-            /// 今日の答えていない知らせで、体重記録がまだ1つも無い。値は空で、押すとキーボードで入れる
             case awaitingAnswerWithoutPreviousRecord
-            /// 前の日の答えていない知らせ。文だけ
             case unansweredPastDay
 
             var card: NoticeCard {

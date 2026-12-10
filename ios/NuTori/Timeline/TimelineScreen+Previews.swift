@@ -41,36 +41,21 @@
 
     extension TimelineScreen {
         fileprivate enum Sample: CaseIterable {
-            /// 初回の取得の途中
             case loading
-            /// 使い始めた日で、まだ何も記録していない
             case firstDay
-            /// 先週から使っていて、今日はまだ量っていない。ほかのアプリの記録と、同じ日の2件目がある
             case unrecordedToday
-            /// 今日も量った
             case recordedToday
-            /// 取り終えたが、使い始めた日がサーバーでまだ決まっていない
             case startedDayUndecided
-            /// 作った記録と直した記録と食事を、サーバーが受け付けなかった
             case rejected
-            /// 朝の食事は推定できて今日の丸が塗られ、昼の食事は推定の途中で、撮っておいた昨日の写真を選んだばかり
             case meals
-            /// meals と同じ記録で、今日から目標を立てた。今日の丸は1日の目安（1,850 kcal）のうち食べた分だけ進む
             case goalDecided
-            /// 今日はまだ量っておらず、8:00 に体重の知らせが出た。一昨日の知らせには答えていない
             case awaitingNotice
-            /// 今日の体重の知らせの中で記録した。答えた知らせは並べない
             case answeredNotice
-            /// インターネットにつながらないあいだに、今日の体重と食事を記録した。どちらもまだ届いていない
             case undelivered
-            /// 文章で食事を記録した。食事が1つの文章、前の日の夜を含む3つの文章、食事をすべて消した文章がある
             case writtenMeals
-            /// 9月14日（月）に立てた目標の1週目を、今日（木）に見直した。振り返りのカードと変更の知らせ、左上の目標の入口
             case weeklyReviewed
-            /// 昨日で無料体験が終わった。今日の先頭に知らせのカード、入力欄は押せず上にチップ。昨日の夜に撮った食事はサブスクリプションを待っている
             case subscriptionExpired
 
-            /// 無料体験の最後の日を今日より前にして、プレビューの時計（本物の今）でも切れにする
             var subscriptionStatus: SubscriptionStatus? {
                 switch self {
                 case .subscriptionExpired:
@@ -173,7 +158,6 @@
                     [MealCard(meal: Self.undeliveredMeal, status: nil, recordedOnThisDevice: true)]
                 case .meals, .goalDecided:
                     [
-                        // 推定できた食事で、帯の今日の丸が P・F・C の割合で塗られる
                         .sampleEstimated(.sample(on: .sampleToday, at: 7, 40)),
                         MealCard(
                             meal: .sample(on: .sampleToday, at: 12, 10, photoCount: 2),
@@ -300,7 +284,6 @@
             private static let threeMealsText = SentText.sample(
                 "昨日の夜はカレー、朝はパン、昼はうどん", on: .sampleToday, at: 15, 0)
 
-            /// 食事をすべて消した文章。吹き出しだけが残る
             private static let deletedMealsText = SentText.sample(
                 "夜はラーメン", on: .sampleToday, at: 21, 0)
 

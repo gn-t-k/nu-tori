@@ -2,7 +2,6 @@ import type { RecordId } from "../../record-id";
 import type { SyncWriteOutcome } from "../../sync-write-outcome";
 import type { LedgerStore } from "../ledger-store";
 
-// 帳簿の単体テスト用のメモリの置き場。operations に書いた順を残す（控えと結ばない変更は added_change）
 export const createMemoryLedgerStore = <TRecordType extends string>(
   operations: string[],
 ): LedgerStore<TRecordType> => {

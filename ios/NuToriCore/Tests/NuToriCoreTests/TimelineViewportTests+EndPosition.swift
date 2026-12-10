@@ -9,7 +9,6 @@ extension TimelineViewportTests {
         static let hiddenByComposer = 220.0
         static let contentHeight = 1303.0
 
-        /// スクロールの位置が offset のときの位置
         static func position(offset: Double, contentHeight: Double = contentHeight)
             -> TimelineViewport.EndPosition
         {
@@ -59,7 +58,6 @@ extension TimelineViewportTests {
             let position: TimelineViewport.EndPosition
 
             init() {
-                // 下端ちょうど（835）より 100 上
                 position = EndPositionTests.position(offset: 735)
             }
 
@@ -79,7 +77,6 @@ extension TimelineViewportTests {
             let position: TimelineViewport.EndPosition
 
             init() {
-                // 下端ちょうど（835）より 335 上
                 position = EndPositionTests.position(offset: 500)
             }
 

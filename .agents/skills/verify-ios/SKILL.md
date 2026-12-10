@@ -23,7 +23,6 @@ run=$($S/ui-test.sh RecordWeightFromComposerUITests CorrectWeightFromWeightScree
 ```
 
 - `scripts/check ios-ui-test --only <クラス>[/<メソッド>]` を回す。UI テストは回すたびに作る複製のシミュレーター（`docs/agents/ios-mac.md` の「UI テストのシミュレータ」）で動くので、共有の iPhone と取り合わない
-- 新しい回のフォルダ（`.scratch/verify-ios/<時刻>-ui-test/`、gitignore 済み）を作り、最後の行に出す。テストごとの結果を1行ずつ出し、落ちたテストがあれば 1 で終わる
 - 回のフォルダの `evidence/` に、xcresult、`tests.json`（テストごとの結果）、`summary.txt`、`attachments/`（テストが `attachScreenshot` で残した画面と、その名前の `manifest.json`）を写す。ログは `ui-test.log`
 
 ## 手で動かす
@@ -36,7 +35,6 @@ $S/launch.sh "$run" signed-in previous-day            # アカウントと API �
 $S/launch.sh "$run" signed-in meal-estimation UI_TEST_PICKED_PHOTOS=1   # 起動の値を足す
 ```
 
-- `start.sh` は、この回だけのシミュレーター（`nu-tori verify-ios <回の名前>`）を作って起動し、アプリを組んで入れ、最後の行に回のフォルダ（`.scratch/verify-ios/<時刻>-sim/`）を出す。共有の iPhone（MobileBuildMCP と Xcode の既定）と UI テストの複製は使わない
 - 端末は回ごとに別でも、DerivedData と xcresult は worktree の中で共有する。同じ worktree で組むもの（`start.sh`、`ui-test.sh`、`scripts/check ios`）は1つずつ回す
 - `launch.sh` は、アプリを閉じてから、渡した場面で開く。アカウントと API の場面の名前は `UITestLaunch.swift` の `Account` と `API` の rawValue で、場面ごとに偽の同期サーバーが何を返すかは `ios/NuTori/UITesting/UITestLaunch+SyncScenario.swift` にある。時計は既定で `2026-10-05T06:30`（`Asia/Tokyo`）に止まる。起動の値の名前は `ios/NuToriUITests/XCUIApplication+UITestLaunch.swift` の `launched(...)` が並べている
 - 記録はメモリにだけ置くので、開き直すたびに場面の始めに戻る。機能や入口を替えるときは `launch.sh` で開き直す
@@ -64,7 +62,7 @@ $S/doctor.sh "$run"
 ### 証拠を撮る
 
 ```bash
-$S/shot.sh "$run" weight-recorded     # 名前は英数字とハイフン
+$S/shot.sh "$run" weight-recorded
 ```
 
 `"$run/evidence/<番号>-<名前>.png"` に画面を残し、`evidence/actions.log` に、開いた場面と撮った画面を時刻つきで足す。操作の前と後の両方を撮る。
@@ -101,11 +99,13 @@ $V/device.sh scenario "$server" deadline goal-deadline-passed   # sign-in の代
 $S/launch-local-server.sh "$run" "$server" deadline
 ```
 
-場面のアカウントは3つ。作り方は `server/e2e/create-scenario.ts` の注にある。
+場面のアカウントは3つで、作り方は `server/e2e/create-scenario.ts` にある。`goal-deadline-passed` と `unreviewed-week` は、確かめの口でサインインし、体重と目標を過去の時刻で送る。`free-trial-expired` は、使い始めを過去にしてサインインするだけで、体重も目標も送らない。目標のある場面は、目標を決めたあとの体重を、目標の計算の元に入らないよう決めてから送る。送る要求は送り切った印を付けないので、その体重は判定を起こさない。
 
 - `goal-deadline-passed`: 期限の知らせと期限後の維持の知らせが届く。間の週の振り返りも並ぶ
+  - サインインは今にする。使い始めを目標より前にすると無料体験が終わり、見直しがサブスクリプション切れで見送られる
 - `unreviewed-week`: 週の振り返りが届く。目安が変われば1日の目安の変更の知らせも届く
 - `free-trial-expired`: サブスクリプション切れの知らせと、課金画面が出る
+  - 無料体験の知らせは端末が届いた状態から出すので、取りに行っても場面は崩れない。それでこの場面だけ、作るときに取りに行って無料体験が終わったかを確かめる
 
 - 期限の確定と週の見直しは、アプリが開いて最初に取りに行く要求（今の時刻）で起きる。先に `device.sh pull` を呼ぶと、そこで起きてしまい、アプリでは届いたあとの状態から始まる
 - 場面のアカウントは Asia/Tokyo の日付で作る。`launch.sh` が `TZ=Asia/Tokyo` で開くので、起動の値で `TZ` を替えない（替えると、知らせの日付がずれる）
@@ -136,4 +136,4 @@ $S/launch-local-server.sh "$run" "$server" deadline
 $S/stop.sh "$run"
 ```
 
-この回が作ったシミュレーターだけを止めて消す。`evidence/` とログは残す。消すのはいつも `stop.sh "$run"` で、失敗して作り直すときも、そのたびに回す。MobileBuildMCP は、`session_use_defaults_profile` に `global: true` を渡して既定のプロファイルに戻す。UI テストの回（`ui-test.sh`）は端末を残さないので、片付けは要らない。
+消すのはいつも `stop.sh "$run"` で、失敗して作り直すときも、そのたびに回す。MobileBuildMCP は、`session_use_defaults_profile` に `global: true` を渡して既定のプロファイルに戻す。UI テストの回（`ui-test.sh`）は端末を残さないので、片付けは要らない。

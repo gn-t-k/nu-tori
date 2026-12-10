@@ -10,7 +10,6 @@ permissions:
   issues: write
   pull-requests: write
 
-# shell を指定しない run は bash -e で動き、パイプの前の失敗が消える。bash を指すと -o pipefail が付く（scripts/workflow-pipefail が見る）
 defaults:
   run:
     shell: bash
@@ -18,7 +17,6 @@ defaults:
 jobs:
   lock:
     runs-on: ubuntu-latest
-    # 通った回は 1 分かからない。止まった回を既定の 6 時間残さない
     timeout-minutes: 5
     steps:
       - run: gh api --method PUT "repos/$GITHUB_REPOSITORY/issues/$NUMBER/lock"

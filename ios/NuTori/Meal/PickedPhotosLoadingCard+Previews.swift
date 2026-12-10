@@ -10,11 +10,8 @@
 
     extension PickedPhotosLoadingCard {
         fileprivate enum Sample: CaseIterable {
-            /// 1枚を選んだ。横長の枠が1つ
             case one
-            /// 2枚を選んだ。正方形の枠が2つ
             case two
-            /// 5枚を選んだ。2つめの枠に「+3」
             case five
 
             var photoCount: Int {

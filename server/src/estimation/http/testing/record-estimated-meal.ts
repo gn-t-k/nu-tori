@@ -6,8 +6,6 @@ import { requireLastSequence } from "../../../http/sync-routes/testing/require-l
 import { recordPhotographedMeal } from "./record-photographed-meal";
 import { runEstimationAlarm } from "./run-estimation-alarm";
 
-// 写真1枚の食事を送り、アラームで写真の推定を済ませる。偽の提供元の既定の答えなら、親子丼（1 杯。鶏もも肉 80 g・ご飯 200 g）と緑茶ができる。
-// 料理と材料の ID を名前で引けるようにして返す。lastSequence は推定のあとの最後の変更の通し番号
 export const recordEstimatedMeal = async (accountId: string, sessionToken: string) => {
   const mealId = await recordPhotographedMeal(sessionToken);
   await runEstimationAlarm(accountId);

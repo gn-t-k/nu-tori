@@ -37,7 +37,6 @@ export const createMealStore = (db: DrizzleSqliteDODatabase): MealStore => ({
         .get()?.sentTextId,
     };
   },
-  // 食事の削除の印は2つの表にある。食事を消す書き込みの印（控えの record_id が食事）と、会話として送り直して消した食事の印（#419）
   hasDeletion: (id) =>
     db
       .select({ id: mealDeletions.syncWriteReceiptId })
@@ -65,7 +64,6 @@ export const createMealStore = (db: DrizzleSqliteDODatabase): MealStore => ({
         .all()
         .map((photo) => photo.id),
     ]),
-  // 推定した時刻（文章の食事）は送った時刻より後にならないので、送った時刻で拾える
   findIdsSentOrEatenSince: (from) => {
     const sentOrCreatedSince = db
       .select({ id: meals.id })
@@ -87,8 +85,7 @@ export const createMealStore = (db: DrizzleSqliteDODatabase): MealStore => ({
       .all();
     return [...new Set([...sentOrCreatedSince, ...correctedSince].map(({ id }) => id))];
   },
-  // #332 の「時刻で食事を引く道」: 作ったときの時刻と直した時刻と推定した時刻（#419）から候補を出し、候補ごとに今の時刻を出してから範囲で絞る。
-  // 作ったときの時刻だけで引くと、直して・推定して日をまたいだ食事を数え誤る
+  // #332 の「時刻で食事を引く道」: 作った・直した・推定した時刻から候補を出し、今の時刻で絞る
   findEatenTimesBetween: (from, to) => {
     const createdInRange = db
       .select({ id: meals.id })
@@ -170,7 +167,7 @@ export const createMealStore = (db: DrizzleSqliteDODatabase): MealStore => ({
   },
 });
 
-// 今の時刻は、使う人が直した時刻 → 推定した時刻（文章の食事の1つ目）→ 作ったときの時刻の順で決める（#419 の「1つ目の食事の時刻」）
+// 今の時刻は、直した時刻 → 推定した時刻 → 作ったときの時刻の順で決める（#419 の「1つ目の食事の時刻」）
 const findCurrentEatenAt = (
   db: DrizzleSqliteDODatabase,
   id: RecordId,

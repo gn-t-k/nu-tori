@@ -1,13 +1,10 @@
-// scripts/finance の、App Store Connect の販売レポートからサブスクリプションの数字を出すところを、Apple の列の形の偽の TSV で確かめる
-// 値段と手取りは作った数で、本当の値段ではない
 "use strict";
 
 const assert = require("node:assert/strict");
 const { describe, it, before } = require("node:test");
-const { ExpectedFailure } = require("./expected-failure.js");
+const { AppStoreConnectFailure } = require("./app-store-connect");
 const { computeAppStoreMonthlyNumbers } = require("./finance");
 
-// Subscription Report（1_3）の列。数字に使わない列も、本物と同じく並べる
 const SUBSCRIPTION_COLUMNS = [
   "App Name",
   "App Apple ID",
@@ -34,7 +31,6 @@ const SUBSCRIPTION_COLUMNS = [
   "Subscribers",
 ];
 
-// Subscription Event Report（1_3）の列
 const SUBSCRIPTION_EVENT_COLUMNS = [
   "Event Date",
   "Event",
@@ -54,7 +50,6 @@ const SUBSCRIPTION_EVENT_COLUMNS = [
   "Quantity",
 ];
 
-// Summary Sales Report（1_0）の列
 const SALES_COLUMNS = [
   "Provider",
   "Provider Country",
@@ -86,7 +81,6 @@ const SALES_COLUMNS = [
   "Order Type",
 ];
 
-// 列の名前で値を渡し、渡さなかった列は空にする。Apple の TSV と同じく、終わりに改行を付ける
 const tsv = (columns, rows) =>
   `${[columns, ...rows.map((row) => columns.map((column) => String(row[column] ?? "")))].map((cells) => cells.join("\t")).join("\n")}\n`;
 
@@ -113,11 +107,9 @@ const salesRow = (overrides) => ({
   ...overrides,
 });
 
-// サブスクリプションのレポートがまだ作られていないときに Apple が返す 400 を、scripts/app-store-connect が止まるときの文の形にしたもの
 const INVALID_VENDOR_NUMBER =
-  '400 {"errors":[{"status":"400","code":"PARAMETER_ERROR.INVALID","detail":"Invalid vendor number specified"}]}';
+  '{"errors":[{"status":"400","code":"PARAMETER_ERROR.INVALID","detail":"Invalid vendor number specified"}]}';
 
-// レポートの種類と日ごとの TSV を持ち、無い日は Apple の 404 と同じく null を返す
 const readReportFrom = (reports) => async (reportType, date) => reports[reportType]?.[date] ?? null;
 
 describe("App Store Connect の販売レポートから月のサブスクリプションの数字を出す", () => {
@@ -133,7 +125,6 @@ describe("App Store Connect の販売レポートから月のサブスクリプ�
           "2026-02-28": tsv(SUBSCRIPTION_COLUMNS, [
             subscriptionRow({ ...monthly, "Active Standard Price Subscriptions": 5 }),
             subscriptionRow({ ...yearly, "Active Standard Price Subscriptions": 3 }),
-            // 無料体験の人は有料で有効な数に入らない
             subscriptionRow({ ...monthly, "Active Free Trial Introductory Offer Subscriptions": 7 }),
           ]),
         },
@@ -152,7 +143,6 @@ describe("App Store Connect の販売レポートから月のサブスクリプ�
           "2026-02-10": tsv(SALES_COLUMNS, [salesRow({ Units: 2, "Developer Proceeds": 700 })]),
           "2026-02-20": tsv(SALES_COLUMNS, [
             salesRow({ Units: 1, "Developer Proceeds": 8400 }),
-            // 返金は Units が負になる
             salesRow({ Units: -1, "Developer Proceeds": 700 }),
           ]),
         },
@@ -184,7 +174,6 @@ describe("App Store Connect の販売レポートから月のサブスクリプ�
     });
 
     it("読んだ日のうちレポートが無かった日を、レポートの種類ごとに挙げること", () => {
-      // Subscription Report は月初めと月末の日だけを読む
       assert.deepEqual(
         {
           subscription: numbers.daysWithoutReport.subscription.length,
@@ -200,7 +189,6 @@ describe("App Store Connect の販売レポートから月のサブスクリプ�
   describe("期間が小文字で書かれているとき", () => {
     let numbers;
     before(async () => {
-      // Apple の文書は「1 Month」、見本は「1 month」と書く
       const readReport = readReportFrom({
         SUBSCRIPTION: {
           "2026-02-28": tsv(SUBSCRIPTION_COLUMNS, [
@@ -307,7 +295,7 @@ describe("App Store Connect の販売レポートから月のサブスクリプ�
       });
       const readReport = async (reportType, date) => {
         if (reportType === "SALES") return sales(reportType, date);
-        throw new ExpectedFailure(INVALID_VENDOR_NUMBER);
+        throw new AppStoreConnectFailure(400, INVALID_VENDOR_NUMBER);
       };
       numbers = await computeAppStoreMonthlyNumbers({ month: "2026-02", readReport });
     });
@@ -348,7 +336,7 @@ describe("App Store Connect の販売レポートから月のサブスクリプ�
         },
       });
       const readReport = async (reportType, date) => {
-        if (reportType !== "SALES" && date < "2026-02-20") throw new ExpectedFailure(INVALID_VENDOR_NUMBER);
+        if (reportType !== "SALES" && date < "2026-02-20") throw new AppStoreConnectFailure(400, INVALID_VENDOR_NUMBER);
         return reports(reportType, date);
       };
       numbers = await computeAppStoreMonthlyNumbers({ month: "2026-02", readReport });
@@ -367,7 +355,7 @@ describe("App Store Connect の販売レポートから月のサブスクリプ�
     let readReport;
     before(() => {
       readReport = async () => {
-        throw new ExpectedFailure(INVALID_VENDOR_NUMBER);
+        throw new AppStoreConnectFailure(400, INVALID_VENDOR_NUMBER);
       };
     });
 
@@ -381,7 +369,7 @@ describe("App Store Connect の販売レポートから月のサブスクリプ�
     before(() => {
       readReport = async (reportType) => {
         if (reportType === "SALES") return null;
-        throw new ExpectedFailure('400 {"errors":[{"detail":"Invalid date"}]}');
+        throw new AppStoreConnectFailure(400, '{"errors":[{"detail":"Invalid date"}]}');
       };
     });
 
@@ -395,7 +383,7 @@ describe("App Store Connect の販売レポートから月のサブスクリプ�
     before(() => {
       readReport = async (reportType) => {
         if (reportType === "SALES") return null;
-        throw new ExpectedFailure("401 Invalid vendor number specified");
+        throw new AppStoreConnectFailure(401, "Invalid vendor number specified");
       };
     });
 
@@ -404,7 +392,7 @@ describe("App Store Connect の販売レポートから月のサブスクリプ�
     });
   });
 
-  describe("サブスクリプションのレポートが ExpectedFailure でない誤りで同じ文を返すとき", () => {
+  describe("サブスクリプションのレポートが App Store Connect の応答でない誤りで同じ文を返すとき", () => {
     let readReport;
     before(() => {
       readReport = async (reportType) => {

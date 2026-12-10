@@ -9,7 +9,6 @@ type CreateDishWrite = {
   positionInMeal: number;
 };
 
-// 料理を足す書き込み。料理の ID は端末が振る
 export const createDishWrite = (
   mealId: string,
   fields: Partial<Pick<CreateDishWrite, "dishId" | "name" | "positionInMeal">> = {},

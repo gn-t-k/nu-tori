@@ -14,12 +14,10 @@ import { e2eRequestHeaders } from "../src/http/e2e-access";
 
 const signInSecret = "e2e-sign-in-secret-0123456789abcdef0123456789";
 
-// 開発用の環境の Worker を、この実行環境の中の本物の経路で受ける
 describe("開発用の環境で主な流れを確かめる流れ", () => {
   let deployedEnv: Env;
   let flowOptions: Parameters<typeof runMainFlow>[0];
   let messages: string[];
-  // 流れが作ったアカウント。ほかのテストも同じ D1 にアカウントを作るので、全体の数でなく、この ID で数える
   let createdAccountIds: string[];
   const countCreatedAccounts = async () =>
     (
@@ -101,7 +99,6 @@ describe("開発用の環境で主な流れを確かめる流れ", () => {
     });
   });
 
-  // 課金を入れた日が30日より前でない Worker と同じく、2つ目のアカウントの無料体験が終わらない。
   // Durable Object は Worker に渡した環境でなくこの実行環境の設定を読むので、使い始めた日の差し替えを外して作る
   describe("2つ目のアカウントの無料体験が終わっていないとき", () => {
     beforeEach(() => {

@@ -3,7 +3,6 @@
     import NuToriAPI
     import NuToriCore
 
-    /// UI テストの写真の送信。サーバーにつながず、送り始めた写真をすぐ受け取ったことにする
     nonisolated final class UITestMealPhotoUploader: MealPhotoUploader {
         let finishedUploads: AsyncStream<(MealPhotoUpload, MealPhotoUploadResult)>
 
