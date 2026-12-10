@@ -33,20 +33,27 @@ describe("掲載用のスクリーンショットを medium に縮めるコマ�
     await rm(workDirectory, { recursive: true, force: true });
   });
 
-  describe("掲載用の5枚がそろっているとき", () => {
+  describe("掲載用の6枚がそろっているとき", () => {
     beforeEach(async () => {
-      await writeListingScreenshots(["01", "02", "03", "04", "05"]);
+      await writeListingScreenshots(["01", "02", "03", "04", "05", "06"]);
       await scaleListingScreenshots({ listingDirectory, mediumDirectory });
     });
 
-    test("01 から 05 の5枚を書き出すこと", async () => {
+    test("01 から 06 の6枚を書き出すこと", async () => {
       const files = await readdir(mediumDirectory);
-      expect(files.toSorted()).toEqual(["01.png", "02.png", "03.png", "04.png", "05.png"]);
+      expect(files.toSorted()).toEqual([
+        "01.png",
+        "02.png",
+        "03.png",
+        "04.png",
+        "05.png",
+        "06.png",
+      ]);
     });
 
     // App Store Connect の iPhone の medium（6.3 インチ）の大きさで、アルファのチャンネルを持たない PNG
     test("1206×2622 の透過なしで書き出すこと", async () => {
-      for (const name of ["01", "02", "03", "04", "05"]) {
+      for (const name of ["01", "02", "03", "04", "05", "06"]) {
         const size = await readPngSize(path.join(mediumDirectory, `${name}.png`));
         expect(size).toEqual({ width: 1206, height: 2622, hasAlpha: false });
       }
@@ -60,7 +67,7 @@ describe("掲載用のスクリーンショットを medium に縮めるコマ�
 
     test("足りない名前を挙げて止まること", async () => {
       await expect(scaleListingScreenshots({ listingDirectory, mediumDirectory })).rejects.toThrow(
-        /04, 05/u,
+        /04, 05, 06/u,
       );
     });
   });

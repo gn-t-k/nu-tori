@@ -8,6 +8,7 @@ enum ListingScene: String, CaseIterable {
     case textMeal = "text-meal"
     case dish = "dish"
     case weeklyReview = "weekly-review"
+    case todaySummary = "today-summary"
     case goalProposals = "goal-proposals"
     case daySummary = "day-summary"
     case weekFood = "week-food"
@@ -28,7 +29,7 @@ enum ListingScene: String, CaseIterable {
         case .stepPhoto:
             // 写真は LP の見本と同じ Wikimedia Commons の CC0（Ocdp）のおにぎりで、nu-tori の利用者の食事ではない。
             open(api: "listing-sample", photo: "onigiri")
-        case .photoEstimated, .dish, .photoMeal:
+        case .photoEstimated, .dish, .photoMeal, .todaySummary:
             // 写真と推定の結果は LP の見本のカレーライスと同じ（出どころは stepPhoto と同じ）
             open(api: "listing-sample-photo-estimated", photo: "curry")
         case .textMeal:
@@ -66,8 +67,12 @@ enum ListingScene: String, CaseIterable {
             return ready
         case .goalProposals:
             return Self.openGoalProposals(app)
+        case .todaySummary:
+            // 今日は記録が無いと日のまとめに食べた量が出ないので、昼のカレーライスを撮って送ってから開く（LP の動画と同じ流れ）
+            guard Self.pickPhoto(app, until: "カレーライス") else { return false }
+            return Self.openSummary(app, ring: "ring-2026-01-21")
         case .daySummary:
-            return Self.openYesterdaysSummary(app)
+            return Self.openSummary(app, ring: "ring-2026-01-20")
         case .weekFood:
             return Self.openLastWeeksFood(app)
         case .weightTrend:
@@ -97,8 +102,8 @@ enum ListingScene: String, CaseIterable {
         case .textMeal: 8
         case .stepWeigh, .photoEstimated: 5
         case .stepPhoto, .stepGuide: 2
-        case .dish, .weeklyReview, .goalProposals, .daySummary, .weekFood, .weightTrend,
-            .dailyGuide, .photoMeal:
+        case .dish, .weeklyReview, .todaySummary, .goalProposals, .daySummary, .weekFood,
+            .weightTrend, .dailyGuide, .photoMeal:
             0
         }
     }
@@ -157,9 +162,9 @@ enum ListingScene: String, CaseIterable {
         return standard.isHittable && app.buttons["goal-setup-proposal-start"].isHittable
     }
 
-    @MainActor private static func openYesterdaysSummary(_ app: XCUIApplication) -> Bool {
+    @MainActor private static func openSummary(_ app: XCUIApplication, ring id: String) -> Bool {
         guard waitForTodaysWeight(app) else { return false }
-        let ring = app.buttons["ring-2026-01-20"]
+        let ring = app.buttons[id]
         guard ring.waitForExistence(timeout: 5) else { return false }
         ring.tap()
         guard app.otherElements["day-summary"].waitForExistence(timeout: 5) else { return false }
@@ -172,7 +177,7 @@ enum ListingScene: String, CaseIterable {
     }
 
     @MainActor private static func openLastWeeksFood(_ app: XCUIApplication) -> Bool {
-        guard openYesterdaysSummary(app) else { return false }
+        guard openSummary(app, ring: "ring-2026-01-20") else { return false }
         let weekRow = app.buttons["day-summary-weekly-review"]
         guard weekRow.waitForExistence(timeout: 5) else { return false }
         weekRow.tap()

@@ -4,33 +4,39 @@ import type { ListingCopy } from "./listing-copy.ts";
 export const appStoreScreenshots: readonly AppStoreScreenshot[] = [
   {
     name: "01",
-    headline: { status: "final", text: "続けるほど、ちょうどいい量が分かる" },
-    emphasis: "ちょうどいい量",
-    screen: "step-guide",
+    headline: { status: "final", text: "今日あとどれだけ食べていいか分かる" },
+    emphasis: "あとどれだけ",
+    screen: "today-summary",
   },
   {
     name: "02",
+    headline: { status: "final", text: "食べていい量が、体重で毎週変わる" },
+    emphasis: "食べていい量",
+    screen: "step-guide",
+  },
+  {
+    name: "03",
     headline: { status: "final", text: "食べる前に、撮って送るだけ" },
     emphasis: "撮って送る",
     screen: "photo-estimated",
   },
   {
-    name: "03",
+    name: "04",
     headline: { status: "final", text: "撮り忘れたら、書いて送るだけ" },
     emphasis: "書いて送る",
     screen: "text-meal",
-  },
-  {
-    name: "04",
-    headline: { status: "final", text: "材料ごとの量から、栄養を計算" },
-    emphasis: "材料ごとの量",
-    screen: "dish",
   },
   {
     name: "05",
     headline: { status: "final", text: "このままで目標に届くかが見える" },
     emphasis: "目標に届くか",
     screen: "weekly-review",
+  },
+  {
+    name: "06",
+    headline: { status: "final", text: "材料ごとの量から、栄養を計算" },
+    emphasis: "材料ごとの量",
+    screen: "dish",
   },
 ];
 
@@ -50,6 +56,7 @@ type RawScreenName =
   | "text-meal"
   | "dish"
   | "weekly-review"
+  | "today-summary"
   | "goal-proposals"
   | "day-summary"
   | "week-food"
