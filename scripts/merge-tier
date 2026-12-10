@@ -251,7 +251,7 @@ const PHASE2_GATES = [
   },
 ];
 
-const TOOL_ROOTS = ["scripts", ".github", ".claude", ".agents", ".codex", ".cursor", ".mobilebuildmcp", ".mcp.json", "pstack-lock.json"];
+const TOOL_ROOTS = ["scripts", ".github", ".claude", ".agents", ".codex", ".cursor", ".mobilebuildmcp", ".mcp.json"];
 
 const isTest = (path) =>
   /^(server|site)\/.*\.test\.tsx?$/.test(path) ||
