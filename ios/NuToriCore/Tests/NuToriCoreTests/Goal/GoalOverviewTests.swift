@@ -2,7 +2,6 @@ import Foundation
 import NuToriCore
 import Testing
 
-/// 10月1日（木）に立てた、12月24日（木）までに 72.4 kg から 68.0 kg へ減らす目標（`Goal.losing()`）などの目標の画面
 @Suite("目標の画面")
 struct GoalOverviewTests {
     static func day(_ month: Int, _ day: Int) -> CalendarDay {
@@ -26,7 +25,6 @@ struct GoalOverviewTests {
         WeightTrend(days: days.map { WeightTrend.Day(day: $0.0, kilograms: $0.1) })
     }
 
-    /// `Goal.losing()` に、達成・期限の日の確定・閉じたことを付けたもの
     static func losing(
         achievedOn achievedDay: CalendarDay? = nil, confirmedTrend: Double? = nil,
         closure: Goal.Closure? = nil

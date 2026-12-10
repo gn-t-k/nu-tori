@@ -5,7 +5,6 @@ import type { LearnArticle } from "../learn-article";
 import { ReviewEquation } from "./estimate/review-equation";
 import { ReviewFigure } from "./estimate/review-figure";
 
-// 「nu-tori では」の決まりの文は、書いたときのサーバーのドメイン層のコードに合わせた（server/src/expenditure-estimate/domain/compute-initial-expenditure-estimate/、server/src/expenditure-estimate/domain/exclude-partially-recorded-days/、server/src/weekly-review/domain/compute-reviewed-expenditure/compute-reviewed-expenditure.ts、server/src/weekly-review/domain/judge-review-week/judge-review-week.ts、server/src/daily-guide/domain/maximum-weekly-change-kcal.ts）。サーバーで値や決まりを変えたら、同じ PR でここを直す
 export const estimate: LearnArticle = {
   slug: "estimate",
   question: "1日の消費カロリーは計算できる？基礎代謝からの推定と、体重での直し方",
@@ -51,9 +50,7 @@ export const estimate: LearnArticle = {
     {
       heading: "式で出した消費カロリーは数百kcalずれることがある",
       Research: () => {
-        // FAO/WHO/UNU 2004 の表 5.3 の「座りがちか軽い活動」の係数の幅。Aさんの係数（person.activityFactor）とは別の値
         const sedentaryOrLightActivityFactorRange = { lowest: 1.4, highest: 1.69 };
-        // 係数の幅による推定消費カロリーの開き。「約」で示す概算なので 100 kcal 単位に丸める
         const activityFactorRangeKcalSpread =
           Math.round(
             ((sedentaryOrLightActivityFactorRange.highest -

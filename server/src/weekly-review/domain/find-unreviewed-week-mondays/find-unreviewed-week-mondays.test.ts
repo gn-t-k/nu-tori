@@ -3,7 +3,6 @@ import { findUnreviewedWeekMondays } from "./index";
 
 type Input = Parameters<typeof findUnreviewedWeekMondays>[0];
 
-// 2026-10-12 と 2026-10-19 は月曜
 describe("まだ見直していない週", () => {
   let input: Input;
 

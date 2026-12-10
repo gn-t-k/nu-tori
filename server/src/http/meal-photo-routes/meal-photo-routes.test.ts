@@ -125,7 +125,6 @@ describe("食事の写真", () => {
         clientState: { timeZone: "Pacific/Kiritimati" },
       });
       await putMealPhoto(sessionToken, firstPhotoId);
-      // 最新の同期の要求のタイムゾーンは、食事を送ったときと1日ずれる
       ({ nextAfterSequence: sequenceBeforePhoto } = await (
         await pullSyncChanges(sessionToken, { clientState: { timeZone: "Pacific/Pago_Pago" } })
       ).json<PullResult>());
@@ -609,7 +608,6 @@ describe("食事の写真", () => {
       expect(alarmFailure).toEqual(expect.objectContaining({ message: "R2 に届かない" }));
     });
 
-    // 課金の仕事の時刻（無料体験の終わり）には張るので、今より後であることを見る
     test("消し直しのために、アラームを今に張り直さないこと", async () => {
       expect(
         await runInDurableObject(getAccountDurableObject(env, accountId), (_, state) =>

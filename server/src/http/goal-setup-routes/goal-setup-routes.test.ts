@@ -29,11 +29,8 @@ import { recordDailyWeights } from "./testing/record-daily-weights";
 describe("目標の設定の要求", () => {
   let accountId: string;
   let sessionToken: string;
-  // 端末のタイムゾーン（日本時間）での今日
   let today: string;
-  // 初期値の窓（今日を除く直前の 28 日）
   let windowDays: string[];
-  // 開始の日から数えて 91 日め（13 週）の期限
   let deadlineOn: string;
   let seed: (
     rows: (factory: ReturnType<typeof durableObjectFactory>) => Promise<void>,
@@ -44,7 +41,6 @@ describe("目標の設定の要求", () => {
     ({ accountId, sessionToken } = await signInTestAccount(generateRecordId(), {
       timeZone: "Asia/Tokyo",
     }));
-    // 時計を、サインインのちょうど1日あとで止める。使い始めた日が昨日になり、準備と要求のあいだに日付が変わらない
     useFakeClock(Date.now() + 86_400_000);
     today = computeCalendarDayInTimeZone(new Date(), "Asia/Tokyo");
     windowDays = Array.from({ length: 28 }, (_, index) => addDays(today, index - 28));
@@ -56,7 +52,6 @@ describe("目標の設定の要求", () => {
   });
 
   describe("初めての目標で、初期値の窓に体重記録と使い始める前の摂取エネルギーが揃っているとき", () => {
-    // 体重が 70 kg のまま変わらないので、推定消費カロリーは食べた量の平均になる
     let preUseEnergyIntakes: { calendarDay: string; kcal: number }[];
     beforeEach(async () => {
       await recordDailyWeights(sessionToken, windowDays, 70);
@@ -333,7 +328,6 @@ describe("目標の設定の要求", () => {
   });
 
   describe("初めての目標で、使い始める前の摂取エネルギーが 13 日分だけのとき", () => {
-    // 使い始めた日（昨日）の分は、端末が送った値でなく、nu-tori の食事の記録から数える
     let preUseEnergyIntakes: { calendarDay: string; kcal: number }[];
     beforeEach(async () => {
       await recordDailyWeights(sessionToken, windowDays, 70);
@@ -494,7 +488,6 @@ describe("目標の設定の要求", () => {
   });
 
   describe("今の目標があるとき", () => {
-    // 逆算すれば 2,400 kcal になる記録と摂取エネルギーがあっても、今の推定（2,300 kcal）を使う
     let preUseEnergyIntakes: { calendarDay: string; kcal: number }[];
     beforeEach(async () => {
       await recordDailyWeights(sessionToken, windowDays, 70);
@@ -567,7 +560,6 @@ describe("目標の設定の要求", () => {
     describe("今の目標の開始の日から数えて 182 日めの期限で、減量の目標案を求めたとき", () => {
       let response: Response;
       beforeEach(async () => {
-        // 端末の今日から数えると 183 日めで、受け付ける期限の外になる
         response = await postGoalSetup(sessionToken, "proposals", {
           plan: { direction: "lose", deadlineOn: addDays(currentGoalStartedOn, 181) },
         });
@@ -599,7 +591,6 @@ describe("目標の設定の要求", () => {
 
   describe("断る要求", () => {
     let captureExceptionSpy: ReturnType<typeof mockCaptureExceptionOk>;
-    // 断る理由のほかは、逆算できて案を出せる要求にする
     let preUseEnergyIntakes: { calendarDay: string; kcal: number }[];
     beforeEach(async () => {
       captureExceptionSpy = mockCaptureExceptionOk();
@@ -775,7 +766,6 @@ describe("目標の設定の要求", () => {
               appBuild: undefined,
               error: undefined,
               failedStage: undefined,
-              // 目標がまだ無いので、見直す週も無い
               reviewedWeekCount: 0,
               durationMs: expect.any(Number),
             },
@@ -841,7 +831,6 @@ describe("目標の設定の要求", () => {
     beforeEach(async () => {
       await recordDailyWeights(sessionToken, [addDays(today, -1)], 70);
       logSpy = vi.spyOn(console, "log");
-      // ほかの値に紛れない値にする
       const situation = {
         preUseEnergyIntakes: windowDays
           .slice(0, 5)

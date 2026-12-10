@@ -3,7 +3,6 @@ name: deploy
 on:
   push:
     branches: [main]
-    # 必須のチェックではないので、ワークフローの paths で飛ばしてよい
     paths:
       - "server/**"
       - "shared/**"
@@ -18,7 +17,6 @@ concurrency:
 permissions:
   contents: read
 
-# shell を指定しない run は bash -e で動き、パイプの前の失敗が消える。bash を指すと -o pipefail が付く（scripts/workflow-pipefail が見る）
 defaults:
   run:
     shell: bash
@@ -32,9 +30,6 @@ jobs:
       url: https://api-dev.nu-tori.app
     secrets: inherit
 
-  # 開発用に出した Worker が応答し、D1 を読めるかだけを確かめる（server/src/http/health-routes/）。
-  # 依存の更新などで Worker が動かなくなったら、ここで落として本番に出さない。
-  # 出した直後のつながりの揺れで落ちないよう、200 が返るまで間を空けて数回だけやり直す。main へのすべてのマージで動かす
   shallow-check:
     needs: development
     runs-on: ubuntu-latest
@@ -46,7 +41,6 @@ jobs:
           --retry 5 --retry-delay 10 --retry-all-errors
           https://api-dev.nu-tori.app/health
 
-  # 開発用のデプロイと浅い確認の両方が通ったときだけ出す
   production:
     needs: [development, shallow-check]
     uses: ./.github/workflows/deploy-worker.yml
@@ -56,14 +50,10 @@ jobs:
       url: https://api.nu-tori.app
     secrets: inherit
 
-  # 開発用の環境へ出した Worker に、本物の API を通して主な流れ（サインイン、体重、写真の食事、推定、アカウントの削除、無料体験の終わったアカウントの推定の保留）を確かめる。
-  # 必須のチェックにせず、本番のデプロイも待たせない。main で落ちたら track-main-failure が Issue を立てる（docs/agents/tooling.md の「CI」）
   main-flow-on-development:
     needs: development
     runs-on: ubuntu-latest
-    # 流れが待つ上限の合計（推定を3回 3 分ずつと、返事を 2 分で 11 分。下の env）と準備より長くし、時間切れで止まる前に流れが止まった段を書き、作ったアカウントを消せるようにする
     timeout-minutes: 15
-    # E2E_SIGN_IN_SECRET を、開発用の Environment の秘密の値から読む。本番の Environment には置かない
     environment: development
     env:
       E2E_BASE_URL: https://api-dev.nu-tori.app
@@ -88,8 +78,6 @@ jobs:
       - name: 主な流れを確かめる
         run: pnpm exec tsx e2e/cli/run-main-flow.ts
 
-  # main で落ちたら立て、緑に戻ったら閉じる流れは、ios-ui-test.yml の track-main-failure に合わせた
-  # 開発用のデプロイが落ちて確かめが飛んだ回は、流れを確かめていないので、立ても閉じもしない
   track-main-failure:
     needs: main-flow-on-development
     if: >-
@@ -104,11 +92,9 @@ jobs:
       RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
       TITLE: main の main-flow-on-development が落ちている
     steps:
-      # 題で探す。concurrency の deploy で回は1本ずつなので、2つの回が同時に立てることは無い
       - id: open-issue
         name: 開いている Issue を探す
         run: |
-          # パイプで head に渡すと gh api の失敗が消え、開いた Issue があっても2つ目を立てるので、受けてから最初の1つを取る
           numbers="$(gh api --paginate "repos/$GITHUB_REPOSITORY/issues?state=open&per_page=100" \
             --jq '.[] | select(.pull_request == null and .title == env.TITLE) | .number')"
           echo "number=${numbers%%$'\n'*}" >> "$GITHUB_OUTPUT"

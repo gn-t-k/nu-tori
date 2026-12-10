@@ -11,7 +11,6 @@ struct WeightEntrySheet: View {
                 typing: $typing,
                 startsTyping: draft.startsWithKeyboard
             )
-            // タイムラインの体重の知らせにも同じステッパーがあるので、UI テストはシートの中を探す
             .accessibilityElement(children: .contain)
             .accessibilityIdentifier("weight-entry-sheet")
             .padding()
@@ -49,9 +48,7 @@ struct WeightEntrySheet: View {
     @State private var entry: WeightEntry
     @State private var observation: WeightEntryObservation
     @State private var didRecord = false
-    /// 測るまでの仮の値。標準の文字の中身のおおよその高さ
     @State private var contentHeight: CGFloat = 130
-    /// 測るまでの仮の値。ナビゲーションバーのおおよその高さ
     @State private var barHeight: CGFloat = 60
     @FocusState private var typing: Bool
     @Environment(\.dismiss) private var dismiss
@@ -81,7 +78,6 @@ struct WeightEntrySheet: View {
                 startsWithKeyboard: draft.startsWithKeyboard, openedAt: now()))
     }
 
-    /// 中身が画面より高ければ、シートが画面の中で止める（縦向きの iPhone では、いちばん大きな文字でも起きない）
     private var fittedDetent: PresentationDetent {
         .height(contentHeight + barHeight)
     }

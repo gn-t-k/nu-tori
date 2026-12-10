@@ -1,6 +1,5 @@
 import { computeMealPhotoKeyPrefix } from "./compute-meal-photo-key-prefix";
 
-// アカウントの削除で、写真の控えを接頭辞で頁ごとに一覧し、まとめて消す。Durable Object の表を読まない
 export const deleteMealPhotoFilesOfAccount = async (
   bucket: R2Bucket,
   accountId: string,

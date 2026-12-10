@@ -1,10 +1,7 @@
 public import Foundation
 public import NuToriAPI
 
-/// アプリの中の食事の写真と、写真の送り残し。
-/// 元の大きさの写真、送る縮小版（写真の送り残し）、取りに行った縮小版を、置き場ごとに食事の ID のフォルダに分けて置く
 public actor MealPhotos: BackgroundTransferStore {
-    /// `downscale` は、元の写真から縮小版（長辺 1024px、EXIF なしの JPEG）を作る
     public init(
         folders: Folders,
         uploader: any MealPhotoUploader,
@@ -20,11 +17,8 @@ public actor MealPhotos: BackgroundTransferStore {
     }
 
     public struct Folders: Sendable {
-        /// 元の大きさの写真。iPhone のバックアップの対象になる場所
         public let originals: URL
-        /// 送る縮小版。サーバーに届いたと分かるまで残すので、バックアップの対象になる場所
         public let uploads: URL
-        /// 取りに行った縮小版。消えても取りに行き直せるので、システムが空けてよい場所
         public let fetched: URL
 
         public init(originals: URL, uploads: URL, fetched: URL) {
@@ -38,7 +32,6 @@ public actor MealPhotos: BackgroundTransferStore {
         public let photoId: UUID
     }
 
-    /// 撮った・選んだ写真を置き、縮小版を書いて裏で送り始める。`originals` は写真の ID ごとの元の写真
     public func keep(_ originals: [UUID: Data], of meal: Meal) async throws {
         let photos = try meal.photoIds.map { photoId in
             guard let original = originals[photoId] else {
@@ -61,25 +54,20 @@ public actor MealPhotos: BackgroundTransferStore {
         }
     }
 
-    /// この端末で記録した（元の大きさの写真を持っている）食事か。`MealCard` の `recordedOnThisDevice` に渡す
     public func holdsOriginals(ofMeal mealId: UUID) -> Bool {
         Self.exists(folders.originals.appending(path: mealId.uuidString))
     }
 
-    /// 写真の送り残しの数
     public func pendingUploadCount() -> Int {
         pendingUploads().count
     }
 
-    /// その食事の写真（元の大きさ、縮小版、取りに行った縮小版）を消し、送り残しを取り消す。
-    /// 消せなくても、記録と同期は止めない。残ったファイルは、アカウントを消すときに消える
     public func discardPhotos(ofMeal mealId: UUID) async {
         discardedMealIds.insert(mealId)
         await uploader.cancelUploads(ofMeal: mealId)
         removeFolders(ofMeal: mealId)
     }
 
-    /// 送っている途中でない送り残しを、送り直す。App スイッチャーで閉じると送信が取り消されるため、開いたときに呼ぶ
     public func resendPendingUploads() async {
         let inFlight = await uploader.uploadsInFlight()
         for upload in pendingUploads() where !inFlight.contains(upload) {
@@ -87,8 +75,6 @@ public actor MealPhotos: BackgroundTransferStore {
         }
     }
 
-    /// 裏で送った結果を当てる。その食事の写真の送り残しが無くなったら true を返す。
-    /// 応答を受け取ったときは、ほかの要求と同じく、締め出しの記憶にビルドを受け付けたかを知らせる
     public func finishUpload(_ upload: MealPhotoUpload, with result: MealPhotoUploadResult) async
         -> Bool
     {
@@ -108,8 +94,6 @@ public actor MealPhotos: BackgroundTransferStore {
         }
     }
 
-    /// 画面に出す写真のファイル。元の大きさの写真があればそれ、無ければ取りに行った縮小版を返す。
-    /// どちらも無い端末では、縮小版を取りに行って置く。取りに行けなければ nil
     public func photoFile(mealId: UUID, photoId: UUID) async -> URL? {
         let upload = MealPhotoUpload(mealId: mealId, photoId: photoId)
         let original = originalFile(of: upload)
@@ -148,22 +132,17 @@ public actor MealPhotos: BackgroundTransferStore {
     private let client: NuToriAPIClient
     private let errorReporting: any ErrorReportingSession
     private var fetches: [MealPhotoUpload: Task<URL?, Never>] = [:]
-    /// 取りに行っているあいだに消した食事の縮小版を、置かないため
     private var discardedMealIds: Set<UUID> = []
 
     private enum UploadOutcome {
-        /// サーバーが受け取った。送り残しから外す
         case delivered
-        /// 送り直しても受け取られない。送り残しから外す
         case abandoned
-        /// 送り残しに残し、次に開いたときに送り直す
         case retryLater
 
         init(_ result: MealPhotoUploadResult) {
             switch result {
             case .responded(let statusCode) where (200..<300).contains(statusCode):
                 self = .delivered
-            // 経路の形が違う・大きすぎる・JPEG でない
             case .responded(400), .responded(413), .responded(415):
                 self = .abandoned
             case .responded, .failed:
@@ -172,8 +151,6 @@ public actor MealPhotos: BackgroundTransferStore {
         }
     }
 
-    /// セッション切れと回数の歯止めは、送り直せば届くので送らない。締め出し（426）は想定した結果で、更新した版が送り直すので送らない。
-    /// つながらない・時間切れ・取り消しも送らない
     private func reportFailure(of result: MealPhotoUploadResult) async {
         switch result {
         case .responded(let statusCode) where (200..<300).contains(statusCode):
@@ -183,9 +160,6 @@ public actor MealPhotos: BackgroundTransferStore {
         case .responded:
             await errorReporting.report(.photoUpload, cause: nil)
         case .failed(let error):
-            if error.isCancelledTransfer {
-                return
-            }
             await errorReporting.report(error, as: .photoUpload)
         }
     }
@@ -244,7 +218,6 @@ public actor MealPhotos: BackgroundTransferStore {
         }
     }
 
-    /// 元の写真は、撮った・選んだときの形式（JPEG・HEIC）のまま置くので、拡張子を付けない
     private func originalFile(of upload: MealPhotoUpload) -> URL {
         folders.originals.appending(
             path: "\(upload.mealId.uuidString)/\(upload.photoId.uuidString)")

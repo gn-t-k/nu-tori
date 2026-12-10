@@ -62,7 +62,6 @@ struct DishSyncingTests {
             (cache, kept, removed) = try Self.appliedCache()
         }
 
-        /// 料理を2件当てたキャッシュ。親の食事は届いていない
         static func appliedCache() throws -> (
             cache: MemoryKeyedRecordCache<Dish, UUID>, kept: Dish, removed: Dish
         ) {

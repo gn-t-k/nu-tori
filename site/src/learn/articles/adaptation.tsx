@@ -3,7 +3,6 @@ import { formatExampleValue } from "../../daily-guide-example/format-example-val
 import type { LearnArticle } from "../learn-article";
 import { PlateauFigure } from "./adaptation/plateau-figure";
 
-// 「nu-tori では」の決まりの文は、書いたときのサーバーのドメイン層のコードに合わせた（server/src/weekly-review/domain/compute-reviewed-expenditure/compute-reviewed-expenditure.ts、server/src/daily-guide/domain/maximum-weekly-change-kcal.ts、server/src/daily-guide/domain/minimum-daily-guide-energy-kcal.ts）。サーバーで値や決まりを変えたら、同じ PR でここを直す
 export const adaptation: LearnArticle = {
   slug: "adaptation",
   question: "停滞期はなぜ起きる？体重が減ると消費カロリーも減る",

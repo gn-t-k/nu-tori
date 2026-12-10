@@ -16,7 +16,7 @@ Issueはこのリポジトリ（gn-t-k/nu-tori）のGitHub Issuesで管理する
 
 ### デザイン
 
-UI を実装・変更するときは、リポジトリ直下の `DESIGN.md`（見た目のトークンとガードレール）があれば従う。従えないところは `DESIGN.md` に例外を書かず、そのコードになぜかをコメントで書く（`docs/agents/coding-style.md` の「コードを説明する情報」）。`docs/ui-design/` は凍結済みの設計記録で、読むときは `docs/agents/decisions.md` を読む。
+UI を実装・変更するときは、リポジトリ直下の `DESIGN.md`（見た目のトークンとガードレール）があれば従う。従えないところは `DESIGN.md` に例外を書かず、`docs/agents/coding-style.md` の「コードを説明する情報」のとおり、従えないコードに書く。`docs/ui-design/` は凍結済みの設計記録で、読むときは `docs/agents/decisions.md` を読む。
 
 ### コーディングの好み
 
@@ -48,8 +48,23 @@ UI を実装・変更するときは、リポジトリ直下の `DESIGN.md`（�
 ### リポジトリ全体の決定
 
 - アプリは `ios/`、サーバーは `server/`、`nu-tori.app` のページは `site/` に置く（モノレポ）。`ios/`・`server/`・`site/` のファイルを読み書きする前に、そのディレクトリの `AGENTS.md` を読む
-- 確かめる手順の入口は `scripts/check` の1本にする。引数なしでは、まだ push していない変更と作業中の変更が関わる対象を、`ios`・`server`・`site`・`scripts` を渡すと渡した対象の全部を確かめ、`--fix` で直してから確かめる。エージェントも人も CI も同じものを呼ぶ。エージェントは、変えたらコミットの前に `scripts/check --fix` を回し、0 で終わるまで直す。数分かかるときは Bash の `run_in_background` で回し、その終わりの知らせ1つを待って結果を読む（前景の `until`・`sleep` では待たない。止めるときは PID を確かめて `kill <PID>` で止める。コマンドライン全体で探す `pkill -f`・`pgrep -f` は、Claude Code では hook が拒む）。check の終わりの知らせを待つあいだに、クラウドのセッションの Stop hook が未コミット・未 push を言ってきても、コミットせずに「check 待ち」と返して止まる（hook は2回目の Stop では黙る）
-- サブエージェントを立てるとき（worktree で立てるときを含む）、スキルやサブエージェントの定義を足す・直すとき、子のセッションの様子を読むとき、`/wizard` でウィザードを書くとき、hook・許可のルール・MCP・CI の設定を足す・直すとき、Sentry・App Store Connect・Apple Ads・Cloudflare・PostHog・Search Console を読むとき、LLM の評価（`server/evals/`）を回すとき（鍵が無くて止まったときを含む）、お金の数字（固定費・予算）を読む・書くとき、見取り図（進み具合・版・機能の順を見るページ）を更新する・直すとき、次に作る機能の順を読むとき、本番の知らせを Issue にする仕組み（`production-alerts`）に触るとき、`@nu-tori.app` からメールを送る道具を足すときは、`docs/agents/tooling.md` を読む
+- 確かめる手順の入口は `scripts/check` の1本にし（対象と引数は `scripts/check --help`）、エージェントも人も CI も同じものを呼ぶ。エージェントは、変えたらコミットの前に `scripts/check --fix` を回し、0 で終わるまで直す。数分かかるときは Bash の `run_in_background` で回し、その終わりの知らせ1つを待って結果を読む（前景の `until`・`sleep` では待たない。止めるときは PID を確かめて `kill <PID>` で止める）。check の終わりの知らせを待つあいだに、クラウドのセッションの Stop hook が未コミット・未 push を言ってきても、コミットせずに「check 待ち」と返して止まる（hook は2回目の Stop では黙る）
+- スキル・サブエージェントの定義、hook・許可のルール・MCP の設定を足す・直すときは、`docs/agents/agent-config.md` を読む
+- サブエージェントを立てるとき（worktree で立てるときを含む）、worktree やセッションを並べるとき、子のセッションの様子を読むときは、`docs/agents/agent-orchestration.md` を読む
+- App Store Connect に掲載情報（文言・審査へのメモ・スクリーンショット）を写すときは、`docs/agents/app-store-listing-sync.md` を読む
+- `/wizard` でウィザードを書くときは、`docs/agents/wizard.md` を読む
+- CI の設定を足す・直すとき、main でだけ落ちたときは、`docs/agents/ci.md` を読む
+- 見取り図（進み具合・版・機能の順を見るページ）を更新する・直すとき、次に作る機能の順を読むときは、`docs/agents/issue-map.md` を読む
+- 本番の知らせを Issue にする仕組み（`production-alerts`）に触るときは、`docs/agents/production-alerts.md` を読む
+- `@nu-tori.app` からメールを送る道具を足すときは、`docs/agents/email-sending.md` を読む
+- LLM の評価（`server/evals/`）を回すとき（鍵が無くて止まったときを含む）は、`docs/agents/server-llm.md` の「鍵と提供元」を読む
+- 外のサービスを読むときは、目的に合う文書を読む
+  - Sentry: `docs/agents/read-sentry.md`
+  - App Store Connect（Xcode Cloud・TestFlight のビルドとフィードバック）: `docs/agents/read-app-store-connect.md`
+  - Cloudflare（サーバーのログと数、DMARC、評価の写真）: `docs/agents/read-cloudflare.md`
+  - PostHog: `docs/agents/read-posthog.md`
+  - お金の数字（固定費・予算）を読む・書く: `docs/agents/read-finance.md`
+  - 流入の数（Search Console・App Store・LP・Apple Ads）: `docs/agents/read-discovery.md`
 - 依存と道具（Swift・Node・pnpm など）の版を上げるとき、依存の PR とその落ちた Issue を扱うとき、依存の更新で壊れた本番を戻すときは、`docs/agents/dependencies.md` を読む
 - 環境は本番と開発用の2つ。TestFlight と App Store の版は本番に、デバッグビルドは開発用につなぐ。DB、写真の置き場、LLM の API キー、Sign in with Apple の鍵は環境ごとに分け、開発用の LLM のキーには低い費用の上限をかける。Workers AI は、呼ぶときに環境ごとの AI Gateway を通し、開発用のゲートウェイに低い支出の上限をかける
 - 計算・判定・検証の決めごと（ドメイン知識）の正本は、既定でサーバーのドメイン層に置く。見た目の決めごと（`DESIGN.md`）と、ヘルスケアとの対応づけのような端末の入出力の変換は、ドメイン知識に含めない。端末に置くのは、サーバーに置くと次のどれかでユーザーが不利益を被るものだけにする（今の一覧は `ios/AGENTS.md`）

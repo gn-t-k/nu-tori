@@ -5,7 +5,6 @@ import { formatExampleValue } from "../../../daily-guide-example/format-example-
 const { assertWithin, scale, path } = chartGeometry;
 const { shortMonthDay } = formatExampleValue;
 
-// 毎朝の体重（点）と体重の傾向（線）。使い始める前の 14 日から4週目の終わりまで
 export const TrendFigure = ({ caption }: { caption: string }) => {
   const series = [...dailyGuideExample.priorDays, ...dailyGuideExample.days];
   const first = series[0];

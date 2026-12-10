@@ -448,7 +448,6 @@ extension SyncEngineTests {
                             .mealEstimationStatus, .notice, .usualWeighingTime, .weightRecord,
                             .weightTrend,
                         ]))
-                // 前の版が読み飛ばした文章の食事は、通し番号 7 で届いていた
                 transport = .sync(pullPages: [
                     """
                     {"changes":[\(writtenMealChange(mealId: mealId, sentTextId: UUID()))],
@@ -481,7 +480,6 @@ extension SyncEngineTests {
     }
 }
 
-/// 取りに行く変更の、文章の食事の JSON
 private func writtenMealChange(mealId: UUID, sentTextId: UUID) -> String {
     """
     {"sequence":7,"kind":"meal","recordId":"\(mealId.uuidString)",
@@ -492,7 +490,6 @@ private func writtenMealChange(mealId: UUID, sentTextId: UUID) -> String {
 }
 
 extension SentText {
-    /// 2026-09-22 12:11（東京）に送った、朝と昼の食事の文章
     fileprivate static func breakfastAndLunch() throws -> SentText {
         SentText(
             id: UUID(), body: "朝はパン、昼はうどん",
@@ -510,7 +507,6 @@ extension SyncedSentText {
 }
 
 extension SyncedMeal {
-    /// 2026-09-22 12:11（東京）に送った文章から作った食事
     fileprivate static func written(id: UUID, sentTextId: UUID) throws -> SyncedMeal {
         SyncedMeal(
             id: id,

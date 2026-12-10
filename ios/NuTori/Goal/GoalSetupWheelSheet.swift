@@ -1,6 +1,5 @@
 import SwiftUI
 
-/// 足りない値のホイールのシート。「完了」で入れて閉じ、「キャンセル」か下げると入れずに閉じる
 struct GoalSetupWheelSheet<Wheels: View>: View {
     let title: String
     let confirm: () -> Void

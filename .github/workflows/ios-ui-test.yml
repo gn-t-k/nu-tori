@@ -1,10 +1,8 @@
-# PR では回さず、main への push と手で始めたときだけ回す。PR は Mac の結果で merge する（docs/agents/tooling.md）
 name: ios-ui-test
 
 on:
   push:
     branches: [main]
-    # 必須のチェックではないので、ワークフローの paths で飛ばしてよい。scripts/check --pick-targets が ios を選ぶパスに合わせ、check.yml の代わりにこのファイルを見る。pick_targets を変えたらここも揃える
     paths:
       - "ios/**"
       - "shared/**"
@@ -12,9 +10,7 @@ on:
       - "scripts/check"
       - ".github/workflows/ios-ui-test.yml"
       - "!ios/**/*.md"
-  # 見本の場面の生の画面を撮る回（ios-screenshots）も、別のファイルにせずここで手で始める。
   # 既定のブランチに無いワークフローは手で始められないので、別のファイルにすると、main に入るまでブランチの上で回せない。
-  # このファイルは main にあるので、`gh workflow run ios-ui-test.yml --ref <ブランチ> -f target=ios-screenshots` で、ブランチの上のこのファイルが回る（docs/agents/ios-release.md）
   workflow_dispatch:
     inputs:
       target:
@@ -29,17 +25,14 @@ concurrency:
 permissions:
   contents: read
 
-# shell を指定しない run は bash -e で動き、パイプの前の失敗が消える。bash を指すと -o pipefail が付く（scripts/workflow-pipefail が見る）
 defaults:
   run:
     shell: bash
 
 jobs:
   ios-ui-test:
-    # main への push では inputs が空なので、UI テストを回す
     if: inputs.target != 'ios-screenshots'
     runs-on: xcode-27
-    # 通った回は長くて 50 分。止まった回で、待つセッションが時間切れになった（#745）
     timeout-minutes: 100
     outputs:
       artifact-url: ${{ steps.upload.outputs.artifact-url }}
@@ -47,8 +40,6 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - run: scripts/check ios-ui-test
-      # 見た目を変えた PR の本文に貼るため、通った回でもスクリーンショットを残す（docs/agents/git.md）
-      # 書き出せなくても、テストの結果（ジョブの成否と main の Issue）は変えない
       - name: スクリーンショットを書き出す
         if: success() || failure()
         continue-on-error: true
@@ -70,7 +61,6 @@ jobs:
           xcrun xcresulttool get test-results summary --path "$results" --compact > ios/.build/report/summary.json
           jq -r '.testFailures[]? | "- \(.testIdentifierString): \(.failureText)"' ios/.build/report/summary.json |
             tee ios/.build/report/failures.txt >> "$GITHUB_STEP_SUMMARY"
-          # main で落ちたときの Issue をテストごとに分けるため、テストごとにまとめて渡す
           jq -c '[.testFailures[]? | {test: .testIdentifierString, text: .failureText}]
             | group_by(.test) | map({test: .[0].test, texts: map(.text)})' ios/.build/report/summary.json |
             sed 's/^/failures=/' >> "$GITHUB_OUTPUT"
@@ -82,11 +72,9 @@ jobs:
           path: ios/.build/report
           retention-days: 3
 
-  # 生の画面はリポジトリに置かず、成果物に上げる。合成のコマンドは、落とした成果物のフォルダを受ける
   ios-screenshots:
     if: inputs.target == 'ios-screenshots'
     runs-on: xcode-27
-    # ビルドと、13場面を撮るのと、時計を確かめるため1場面を2回開くので、40 分ほどの見込み。止まった回を既定の 6 時間残さない
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -99,15 +87,12 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
-  # main で落ちたら、落ちたテストごとに Issue を立て、緑に戻ったら閉じる。テストの前に止まった回は、落ちたテストが無いので、ワークフローの名前の Issue を立てる
-  # ほかのブランチで手で始めた回は、その場で見る人がいるので立てない
   track-main-failure:
     needs: ios-ui-test
     if: >-
       always() && github.ref == 'refs/heads/main' &&
       (needs.ios-ui-test.result == 'success' || needs.ios-ui-test.result == 'failure')
     runs-on: ubuntu-latest
-    # 通った回は 1 分かからない。止まった回を既定の 6 時間残さない
     timeout-minutes: 5
     permissions:
       issues: write
@@ -122,7 +107,6 @@ jobs:
         env:
           TEST_TITLE_PREFIX: "${{ env.TITLE }}: "
         run: |
-          # パイプで jq に渡すと gh api の失敗が消え、開いた Issue があっても2つ目を立てるので、受けてから配列にする
           matches="$(gh api --paginate "repos/$GITHUB_REPOSITORY/issues?state=open&per_page=100" \
             --jq '.[] | select(.pull_request == null and (.title == env.TITLE or (.title | startswith(env.TEST_TITLE_PREFIX)))) | {number, title}')"
           issues="$(jq -sc . <<< "$matches")"

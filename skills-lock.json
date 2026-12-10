@@ -260,13 +260,6 @@
       "computedHash": "70c9bf9f5a84b6849760f9492f569d5aa12307a0310323fde5f583144730c26c",
       "commit": "5863806dd4e15c63174bee4e7515a4256792ecfa"
     },
-    "wayfinder": {
-      "source": "mattpocock/skills",
-      "sourceType": "github",
-      "skillPath": "skills/engineering/wayfinder/SKILL.md",
-      "computedHash": "bd82983c105881f6cb0c15e5d029c0d5fca756939b69eebe94e49003069a276f",
-      "commit": "5863806dd4e15c63174bee4e7515a4256792ecfa"
-    },
     "wizard": {
       "source": "mattpocock/skills",
       "sourceType": "github",

@@ -20,7 +20,7 @@ PR を出す前と PR に push する前に、ブランチの変更に何がか�
 | iOS のコード・テスト | `scripts/check ios`、CI の `ios`・`ios-app`・`ios-version`。UI テストか画面の経路を変える PR は、PR の先頭のコミットで UI テストの全件（PR の CI では走らない。`ios/AGENTS.md` の「確かめる」） | 好みのレビュー、ポリシーの照合、仕様の照合 | 振る舞いを変えたら `verify-ios`（Mac のセッションだけ）。API の境目にかかる変更は、下の「端末とサーバーをつなぐ確かめ」も | 下の「iOS」「サーバーと iOS の両方」「iOS と site」 | 開発者が言ったとき。`scripts/merge-tier` が `フェーズ1` と返す差分は下の「フェーズ1」、`フェーズ2` と返す差分は下の「フェーズ2」。UI テストの全件がかかる PR は、その結果が PR の本文の `## 確かめ` にそろってから（`steward` が見る） |
 | `site/` | `scripts/check site`、CI の `site` | 好みのレビュー、ポリシーの照合、仕様の照合 | 無い（下の「知られている漏れ」） | 下の「site」と「iOS と site」 | 開発者が言ったとき。`scripts/merge-tier` が `フェーズ1` と返す差分は下の「フェーズ1」 |
 | `scripts/` と hook | `scripts/check scripts`（ShellCheck を含む）、CI の `scripts` | 好みのレビュー、ポリシーの照合、仕様の照合 | 無い | 下の「道具」 | 開発者が言ったとき。`scripts/merge-tier` が `フェーズ1` と返す差分は下の「フェーズ1」 |
-| CI のワークフローと設定（`.github/`、`.claude/settings.json`、`.codex/` の設定〈`agents/` を除く〉、`.mcp.json`） | `check.yml` を変えたら全部の対象。ほかは選ばれる対象が無い | 好みのレビュー、ポリシーの照合、仕様の照合 | 無い | 下の「道具」 | 開発者が言ったとき。`scripts/merge-tier` が `フェーズ1` と返す差分は下の「フェーズ1」 |
+| CI のワークフローと設定（`.github/`、`.claude/settings.json`、`.codex/` の設定〈`agents/` を除く〉、`.mcp.json`） | `scripts/check --pick-targets` が選ぶ対象（`check.yml` を変えたら全部の対象） | 好みのレビュー、ポリシーの照合、仕様の照合 | 無い | 下の「道具」 | 開発者が言ったとき。`scripts/merge-tier` が `フェーズ1` と返す差分は下の「フェーズ1」 |
 | 依存（作業のブランチで変える） | 依存を置く対象の `scripts/check` と CI のジョブ | 好みのレビュー、ポリシーの照合、仕様の照合 | 振る舞いを変えたら、その対象の確かめ | 下の「依存」 | 開発者が言ったとき |
 | エージェントが読む文書（`scripts/agent-docs-duplicates` がエージェントが読む文書とするものと、`.claude/agents/` を指すだけの `.codex/agents/`） | CI の `scripts` の文書の重なりの検査（`scripts/agent-docs-duplicates`） | 文書の照合、仕様の照合 | 回さない | 下の「文書」 | 開発者が言ったとき。`scripts/merge-tier` が `フェーズ1` と返す差分は下の「フェーズ1」 |
 | `GLOSSARY.md`、`DESIGN.md` | `DESIGN.md` を変えたら `scripts/check site`（文字の大きさを比べる）。ほかは無い | 文書の照合 | 回さない | 無い | 開発者が言ったとき |
@@ -50,7 +50,7 @@ merge の決まりは `docs/agents/git.md` にあり、開発者を待たない�
   - 送り待ちの置き場の形を変えたとき: `docs/agents/ios-mac.md` の「置き場の移行を実機で確かめる」（merge の前に開発者が実機で確かめる）
   - ヘルスケア・カメラ・通知・写真の読み込みに触れた PR を出すとき: `docs/agents/ios-release.md` の「実機の確認」
 - サーバーと iOS の両方
-  - アプリの画面・入口・文言か、ユーザーに見えるふるまいや値（回数・上限・期間・使える機能）を変えたとき: `server/src/reply/durable-object/create-conversation-provider/app-guide.ts` の冒頭のコメント（直したら、上の「LLM の指示を変えたとき」も当たる）
+  - アプリの画面・入口・文言か、ユーザーに見えるふるまいや値（回数・上限・期間・使える機能）を変えたとき: 同じ PR で `server/src/reply/durable-object/create-conversation-provider/app-guide.ts` を最新の版のアプリに合わせて直す。直したら、上の「LLM の指示を変えたとき」も当たる。返事の指示に入るユーザー向けのアプリの説明で、使い方を尋ねられた返事が古い入口や値を案内しないため（#1129）
   - 端末とサーバーの両方に置く決めごとを変えるとき: `docs/agents/shared-rules.md`（「今は片側だけの決めごと」の一覧の抜けを見る）と、下の「敵役の試し」
   - 記録の種類を足す、送り待ちのキーを足す・消すとき: `docs/agents/sync.md` の「記録の種類の足し方」と「置き場の約束」
   - 集めるもの、送り先、使い道、残る期間を変えるとき: `docs/agents/privacy.md` の「ポリシーを実装に合わせて保つ」（App Privacy の回答が変わる PR は、マージしたら #861 に表を足す）
@@ -59,7 +59,7 @@ merge の決まりは `docs/agents/git.md` にあり、開発者を待たない�
 - site
   - 公開のページを書く・直すとき: `docs/agents/privacy.md`
 - 道具
-  - `@nu-tori.app` を差出人にして送る道具を足すとき: `docs/agents/tooling.md` の「`nu-tori.app` からメールを送る」（SPF・DKIM と、確かめる Issue）
+  - `@nu-tori.app` を差出人にして送る道具を足すとき: `docs/agents/email-sending.md`（SPF・DKIM と、確かめる Issue）
 - 依存
   - 版を上げるとき: `docs/agents/dependencies.md`
 - 文書
@@ -69,14 +69,14 @@ merge の決まりは `docs/agents/git.md` にあり、開発者を待たない�
 
 開発者を待たずに merge する変更。
 
-- 依存の PR（Dependabot と `update-swift-packages.yml` が出す、依存の版だけを上げる PR）: patch と minor は、`check.yml` のジョブが全部通ると（必須でない `ios-app` を含む）`dependency-pr.yml` がマージし、壊れたら知らせで気づいて戻す。major は人が変更履歴を読んでマージする。照合と確かめはかけず、SDK の更新にもポリシーの照合はかけない。条件と戻し方は `docs/agents/dependencies.md`
+- 依存の PR（Dependabot と `update-swift-packages.yml` が出す、依存の版だけを上げる PR）: patch と minor は、`check.yml` のジョブが全部通ると（必須でない `ios-app` を含む）`dependency-pr.yml` がマージし、壊れたら知らせで気づいて戻す。major と、patch/minor と決められない PR は人が変更履歴を読んでマージする。照合と確かめはかけず、SDK の更新にもポリシーの照合はかけない。条件と戻し方は `docs/agents/dependencies.md`
 - 調べもののチケットの PR（`docs/research/`）: CI が通ったらエージェントが merge する（`docs/agents/issue-tracker.md` の「調べもののチケットを終える」）
 - 振る舞いを変えない PR のうち、パスで決まるもの: 下の「フェーズ1」
 - 振る舞いを変えないプロダクトのコードの PR（リファクタ）: 下の「フェーズ2」
 
 #### フェーズ1
 
-当たるかは `scripts/merge-tier`（引数はマージ先のブランチ。既定は `main`）が、マージ先から分かれたあとの差分のパスで決める。実装役は自分で決めない。当たるのは、エージェントが読む文書だけ、テストを足すだけ（既存のテストを書き換えない・消さない）、`scripts/`・CI・道具だけの差分。その置き場にあっても、ゲートを弱めうるものと、用語・見た目・覆しにくい決定に触る差分は当たらない。フェーズ1に入れないパスの正本は `scripts/merge-tier --list` の一覧にする。
+当たるかは `scripts/merge-tier`（引数はマージ先のブランチ。既定は `main`）が、マージ先から分かれたあとの差分のパスで決める。実装役は自分で決めない。当たるのは、エージェントが読む文書だけ、テストを足すだけ（既存のテストを書き換えない・消さない）、`scripts/`・CI・道具だけの差分と、アプリの版の番号（`MARKETING_VERSION`）だけを上げる差分（毎週のリリースが出す。番号は CI の `ios-version` が確かめる）。その置き場にあっても、ゲートを弱めうるものと、用語・見た目・覆しにくい決定に触る差分は当たらない。フェーズ1に入れないパスの正本は `scripts/merge-tier --list` の一覧にする。
 
 出力の1行目で分ける。
 
@@ -112,7 +112,7 @@ push で差分が変わるので、merge する直前に PR の先頭のコミ�
 
 #### フェーズ2
 
-当たるかは、フェーズ1と同じく `scripts/merge-tier` が決める。当たるのは、サーバーの TypeScript とアプリの Swift を変え、ほかのパスはフェーズ1に当たるものだけの差分。当たらないパスは `scripts/merge-tier` のコメントと `--list` にある。
+当たるかは、フェーズ1と同じく `scripts/merge-tier` が決める。当たるのは、サーバーの TypeScript とアプリの Swift を変え、ほかのパスはフェーズ1に当たるものだけの差分。当たらないパスは `scripts/merge-tier --list` にある。
 
 パスでは振る舞いが変わるかを決められないので、実装役でなく好みのレビューが決める（何を振る舞いの変化と見るかは `.claude/agents/preferences-review.md` の手順 5）。画面の文言と見た目、コードに書いた設定（向き先のホストや上限の値）も、パスでは止めず、このレビューの判断に頼る。`振る舞いの変化: あり` が返ったら、次のどちらかにする。
 
@@ -125,7 +125,7 @@ merge の条件は、フェーズ1の 1〜5 と次の3つ。
 
 6. `## 好みのレビュー` の節に、PR の先頭のコミットを照らした周の `振る舞いの変化: なし` がある（好みのレビューは、照らす範囲にかかわらず、マージ先から分かれたあとの差分の全体で見る。`.claude/agents/preferences-review.md`）
 7. `## 確かめ` の節に、先頭のコミットで通った結果がある。サーバーのコードを変えたら `verify-server`、アプリの Swift を変えたら `verify-ios` を、上の表の「振る舞いを変えたら」にかかわらず回す。回せないときは merge せず、上の「このセッションで回せないとき」のとおりにする（クラウドのセッションの PR は、`dispatch` が Mac に渡す）
-8. PR に `agent-merged` のラベルを付けてから merge する（リポジトリに無ければ作る）。ラベルはフェーズ2の PR だけに付ける。フェーズ1は文書と道具だけで、アプリにもサーバーにも入らないため
+8. PR に `agent-merged` のラベルを付けてから merge する（リポジトリに無ければ作る）。ラベルはフェーズ2の PR だけに付ける。フェーズ1は文書と道具と版の番号だけで、アプリの振る舞いにもサーバーにも入らないため
 
 PR の本文の `## merge の条件` の節は、フェーズ1の形のフェーズの行を `フェーズ2` にし、次の3行を足す。
 
@@ -232,7 +232,7 @@ PR を出す前と、PR に push する前に、上の表でブランチの変�
 
 - いつ: 実装をコミットしたあと、照合の1周目の前に1回。push のたびにも、直したあとにも回し直さない。`/implement-spec` では、draft を ready にする前に統合の差分に1回。敵役が文脈の上限で止まったら、かかるチケットごとに回し直す（#999 では、数百ファイルの統合の PR をコミットに絞って回した）
 - 範囲: `origin/<マージ先のブランチ>...HEAD`。チケットごとに回すときは、そのチケットを取り込む前の統合ブランチの先から取り込んだあとの先まで（`<前>..<後>`）で、下の取り出す端は `<後>` にする
-- 敵役: 2体。モデルは `docs/agents/tooling.md` の「モデル」のとおりに立て、effort は渡さない。`interrogate` が選ぶモデルには従わない
+- 敵役: 2体。モデルは `docs/agents/agent-orchestration.md` の「モデル」のとおりに立て、effort は渡さない。`interrogate` が選ぶモデルには従わない
 - 置き場: 敵役ごとに worktree を分け、範囲の新しい端（HEAD のコミット）を detached で取り出し、依存を入れて（`server/` で `pnpm install`）から渡す
 - 意図: `in-your-own-words` で、Issue の受け入れ条件、コミットのメッセージ、PR の本文の案から言い直して渡す。敵役には Issue と PR と、取り出したコミットより後の履歴（ほかのブランチを含む）を読ませない。意図を親の言い直しの1つにそろえ、ほかで書かれた穴や直しを手がかりにさせないため
 - 指摘の確かめ: 敵役が示したコマンドを、実装役が自分の作業ツリーで走らせ直す。出力が壊れを示し、それが意図を破るものを残し、ほかは捨てる。残したものは直すか、直さない理由を書く
@@ -302,11 +302,11 @@ API の境目にかかる変更は、次のどれかを変える差分にする�
 
 ## merge のあとに気づくもの
 
-- `deploy.yml`: 開発用に出した Worker の `/health` と、開発用の環境で主な流れを通す `main-flow-on-development`。`main-flow-on-development` が main で落ちたら Issue が立つ（`docs/agents/tooling.md` の「CI」）
-- `ios-ui-test.yml`: main への push で UI テストの全件を回し、落ちたテストごとに Issue が立つ（`docs/agents/tooling.md` の「CI」）
-- 本番の Sentry の課題が Issue になる（`docs/agents/tooling.md` の「本番の知らせを Issue にする」）
+- `deploy.yml`: 開発用に出した Worker の `/health` と、開発用の環境で主な流れを通す `main-flow-on-development`。`main-flow-on-development` が main で落ちたら Issue が立つ（`docs/agents/ci.md`）
+- `ios-ui-test.yml`: main への push で UI テストの全件を回し、落ちたテストごとに Issue が立つ（`docs/agents/ci.md`）
+- 本番の Sentry の課題が Issue になる（`docs/agents/production-alerts.md`）
 - 実機の確認: ヘルスケア・カメラ・通知・写真の読み込みに触れた PR は、merge のあとに実機で確かめる（自動で回す項目と人が確かめる項目は `docs/agents/ios-release.md` の「実機の確認」）
-- 週1回の地図の見回り: 検証スキルの地図を、定期のタスクが見直す（`docs/agents/tooling.md` の「検証スキルの地図の見回り」）
+- 週1回の地図の見回り: 検証スキルの地図を、定期のタスク「検証スキルの地図の見直し（server・ios）」（`trig_016f9v8n4RY8tAvnDHdjqYdj`、毎週水曜 5:00〈日本時間〉）が見直す。手順はタスクの指示にある
 - TestFlight の版: 開発者が毎日使う。エージェントが merge したフェーズ2の PR は `agent-merged` のラベルで一覧にでき、App Store に出す前にその一覧を開発者に見せる（`docs/agents/ios-release.md` の「出すビルドを確かめる」）。サーバーは merge のたびに本番へ出るので、TestFlight の版で気づいたときにはお客さんにも出ている
 
 ## 知られている漏れ

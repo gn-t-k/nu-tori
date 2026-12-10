@@ -67,7 +67,7 @@ struct PendingWriteEntryTests {
         @Test("種類の名前も読めること")
         func readsKindName() {
             #expect(
-                PendingWriteContent.kindName(ofVersion1Content: entry.content) == .weightRecord)
+                PendingStoreVersion1Content.kindName(of: entry.content) == .weightRecord)
         }
     }
 
@@ -108,13 +108,41 @@ struct PendingWriteEntryTests {
             let writeId = UUID()
             let entry = PendingEntry(
                 writeId: writeId, enqueuedAt: SyncEngine.fixtureNow,
-                kind: try #require(PendingWriteContent.kindName(ofVersion1Content: content)),
+                kind: try #require(PendingStoreVersion1Content.kindName(of: content)),
                 content: content)
 
             #expect(entry.kind == .weightRecord)
             #expect(
                 try PendingWeightRecordWrite(entry: entry).write
                     == .sourceDeletedWeightRecord(recordId: recordId))
+        }
+    }
+
+    @Suite("送り待ちの置き場の版 1 の、アカウントの設定の中身を読むとき")
+    struct Version1AccountSettingsContent {
+        let content: Data
+        let settingsId: UUID
+
+        init() throws {
+            settingsId = try #require(UUID(uuidString: "00000000-0000-4000-8000-0000000000a1"))
+            content = Data(
+                """
+                {"updateAccountSettings":{"id":"\(settingsId.uuidString)","sendsUsageData":false}}
+                """.utf8)
+        }
+
+        @Test("中身から種類の名前を読み、同じ書き込みとして解くこと")
+        func readsKindAndOperation() throws {
+            let entry = PendingEntry(
+                writeId: UUID(), enqueuedAt: SyncEngine.fixtureNow,
+                kind: try #require(PendingStoreVersion1Content.kindName(of: content)),
+                content: content)
+
+            #expect(entry.kind == .accountSettings)
+            #expect(
+                try PendingAccountSettingsWrite(entry: entry).write
+                    == .updateAccountSettings(
+                        AccountSettings(id: settingsId, sendsUsageData: false)))
         }
     }
 
@@ -312,7 +340,7 @@ struct PendingWriteEntryTests {
                 writeId: UUID(), enqueuedAt: SyncEngine.fixtureNow, kind: .weightRecord,
                 content: content)
 
-            #expect(PendingWriteContent.kindName(ofVersion1Content: content) == nil)
+            #expect(PendingStoreVersion1Content.kindName(of: content) == nil)
             #expect(throws: PendingEntry.InvalidContentError(kind: .weightRecord)) {
                 try PendingWeightRecordWrite(entry: entry)
             }

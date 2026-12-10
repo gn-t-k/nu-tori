@@ -1,4 +1,3 @@
-// scripts/app-store-connect の、役割 Sales and Reports の鍵を送る口と、segment を落とす先の絞りを確かめる
 "use strict";
 
 const assert = require("node:assert/strict");

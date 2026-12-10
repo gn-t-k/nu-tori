@@ -2,35 +2,26 @@ import Foundation
 import NuToriCore
 import SwiftData
 
-/// 週の見直し。見直せた週の値（指す推定と1日の目安、主な理由）か、見送った週の値（理由と目標）のどちらかを同じ行に持つ
 @Model
 nonisolated final class CachedWeeklyReview {
     @Attribute(.unique) var reviewId: UUID
-    /// YYYY-MM-DD。新しい1日の目安を当てる月曜
     var effectiveDay: String
     var reviewedAt: Date
     var timeZoneIdentifier: String
-    /// 見直せた週だけにある
     var expenditureEstimateId: UUID?
-    /// 見直せた週だけにある
     var dailyGuideId: UUID?
-    /// expenditure_change・balance_change。見直せた週だけにある
     var mainReason: String?
-    /// within_first_week・no_weight・few_meal_records。見送った週だけにある
     var deferralReason: String?
-    /// 見送った週だけにある
     var goalId: UUID?
 
     init(_ review: WeeklyReview) {
         reviewId = review.id
-        // 値は apply が入れる。欄をすべて埋めるまで apply を呼べない（Swift の init の決まり）ので、省けない欄に仮の値を入れる
         effectiveDay = ""
         reviewedAt = .distantPast
         timeZoneIdentifier = ""
         apply(review)
     }
 
-    /// 見直しは変わらないが、同じ ID が届き直したときはその値にそろえる
     func apply(_ review: WeeklyReview) {
         let stored = Stored(review.outcome)
         effectiveDay = review.effectiveDay.yearMonthDay
@@ -43,7 +34,6 @@ nonisolated final class CachedWeeklyReview {
         goalId = stored.goalId
     }
 
-    /// 読めない日付・タイムゾーン・理由の行と、見直せた週の値も見送った週の値もそろわない行は nil
     func weeklyReview() -> WeeklyReview? {
         guard let effectiveDay = CalendarDay(yearMonthDay: effectiveDay),
             let timeZone = TimeZone(identifier: timeZoneIdentifier),
@@ -87,7 +77,6 @@ nonisolated final class CachedWeeklyReview {
         return nil
     }
 
-    /// 見直せたか見送ったかを、行の列の形にしたもの。付かない列は nil
     private struct Stored {
         var expenditureEstimateId: UUID?
         var dailyGuideId: UUID?

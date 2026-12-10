@@ -1,4 +1,3 @@
-// 組み込みのルールで確かめられない好みを確かめる。決まりの理由は、文書でなく各ルールのメッセージに書く
 import { existsSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
 
@@ -37,7 +36,6 @@ export default {
             return;
           }
           const [options] = node.arguments;
-          // 変数や広げた値から渡すと、name があるかはリントの時点では分からないので数えない
           if (
             options !== undefined &&
             (options.type !== "ObjectExpression" ||
@@ -62,7 +60,6 @@ export default {
           if (!isDescribe(node.callee)) {
             return;
           }
-          // 準備の補助（関数）は、呼ぶまで何も作らないので置いてよい
           for (const statement of callbackStatements(node)) {
             if (
               statement.type === "VariableDeclaration" &&
@@ -129,7 +126,6 @@ export default {
             return;
           }
           const title = titleText(node.arguments[0]);
-          // 「〜こと（1つのトランザクションで書く）」のような後ろの補足は許す
           if (title !== undefined && !/こと(（[^）]*）)?$/u.test(title)) {
             context.report({
               node: node.arguments[0],
@@ -160,7 +156,6 @@ export default {
       create: (context) => ({
         Program: (node) => {
           const names = localExportNames(node);
-          // export default だけの設定ファイルと、再 export だけの index.ts は、比べる名前を持たない
           if (names.length === 0) {
             return;
           }
@@ -241,7 +236,6 @@ export default {
             );
           for (const [index, comment] of comments.entries()) {
             const next = comments[index + 1];
-            // 次の行が「- 」で始まるなら、箇条書きの項目を並べたもので、文を折り返したものではない
             if (
               next !== undefined &&
               next.loc.start.line === comment.loc.end.line + 1 &&
@@ -264,7 +258,6 @@ export default {
           if (!isParameterizedTest(node)) {
             return;
           }
-          // 表が shared/*.test-cases.json の値なら、端末とサーバーで同じ入力と期待値を読むテストで、表で回すほうが合う
           const table =
             node.parent.type === "CallExpression" && node.parent.callee === node
               ? node.parent.arguments[0]
@@ -300,6 +293,32 @@ export default {
         },
       }),
     },
+    "no-raw-sql": {
+      create: (context) => ({
+        CallExpression: (node) => {
+          const callee = node.callee;
+          if (callee.type !== "MemberExpression" || callee.property.type !== "Identifier") {
+            return;
+          }
+          const object = callee.object;
+          const isSqlRaw =
+            callee.property.name === "raw" && object.type === "Identifier" && object.name === "sql";
+          const isSqlExec =
+            callee.property.name === "exec" &&
+            object.type === "MemberExpression" &&
+            object.property.type === "Identifier" &&
+            object.property.name === "sql";
+          const isPrepare =
+            callee.property.name === "prepare" && d1BindingNames.has(receiverTrailingName(object));
+          if (isSqlRaw || isSqlExec || isPrepare) {
+            context.report({
+              node,
+              message: `置き場のクエリは Drizzle の宣言（text({ enum }) などの列）で書く。sql.raw()・storage.sql.exec()・D1 の prepare() で自分で組んだ SQL は、宣言とのずれを型で止められない。列を渡す sql\`...\` のテンプレートはよい。移行を当てる口とテストの道具（testing/）では使ってよい。D1 は wrangler.jsonc のつなぎの名前（${[...d1BindingNames].join("・")}）で呼ぶ prepare() だけを見分け、別の名前に入れた D1 の prepare() は見分けない`,
+            });
+          }
+        },
+      }),
+    },
     "no-instanceof-own-class": {
       create: (context) => ({
         BinaryExpression: (node) => {
@@ -311,7 +330,7 @@ export default {
             context.report({
               node: node.right,
               message:
-                '自分たちのエラーは instanceof でなく name で見分ける（match の { name: "..." } など）。Durable Object の RPC を越えたエラーには instanceof が効かない（server/AGENTS.md の「層」）。グローバル（Error など）とパッケージのクラスは instanceof で見分けてよい',
+                '自分たちのエラーは instanceof でなく name で見分ける（match の { name: "..." } など）。Durable Object の RPC を越えたエラーには name・独自のフィールド・cause は届くが、instanceof は効かない。グローバル（Error など）とパッケージのクラスは instanceof で見分けてよい',
             });
           }
         },
@@ -334,7 +353,7 @@ export default {
     "no-wording-in-test": {
       create: (context) => {
         const check = (node, text) => {
-          if (japaneseText.test(text) && !isTitleOfTest(node)) {
+          if (japaneseText.test(text) && !isTitleOfTest(node) && !isInsideSetup(node)) {
             context.report({
               node,
               message:
@@ -356,6 +375,26 @@ export default {
   },
 };
 
+const d1BindingNames = new Set(
+  [
+    ...readFileSync(new URL("./wrangler.jsonc", import.meta.url), "utf8").matchAll(
+      /"d1_databases"\s*:\s*\[([^\]]*)\]/gu,
+    ),
+  ].flatMap((block) =>
+    [...block[1].matchAll(/"binding"\s*:\s*"(\w+)"/gu)].map((match) => match[1]),
+  ),
+);
+if (d1BindingNames.size === 0) {
+  throw new Error("server/wrangler.jsonc の d1_databases から binding を読めない");
+}
+
+const receiverTrailingName = (node) =>
+  node.type === "Identifier"
+    ? node.name
+    : node.type === "MemberExpression" && node.property.type === "Identifier"
+      ? node.property.name
+      : undefined;
+
 const isFunction = (node) =>
   node.type === "ArrowFunctionExpression" || node.type === "FunctionExpression";
 
@@ -363,7 +402,6 @@ const isDescribe = (callee) => isPlainCallOf(callee, ["describe"]);
 
 const isTest = (callee) => isPlainCallOf(callee, ["test", "it"]);
 
-// each・for の呼び出しは表を受けるだけで、名前と本体はその戻り値の呼び出しに渡すので数えない。使ってよいかは no-parameterized-test が見る
 const isPlainCallOf = (callee, names) =>
   (callee.type === "Identifier" && names.includes(callee.name)) ||
   (callee.type === "MemberExpression" &&
@@ -372,13 +410,11 @@ const isPlainCallOf = (callee, names) =>
     callee.property.type === "Identifier" &&
     !["each", "for"].includes(callee.property.name));
 
-// test.skip.each のような修飾を挟んだものも、根の名前で見る
 const isParameterizedTest = (node) =>
   ["test", "it", "describe"].includes(rootIdentifier(node.object)?.name) &&
   node.property.type === "Identifier" &&
   ["each", "for"].includes(node.property.name);
 
-// testCases.weightKilograms や testCases.filter(...) も、根の名前で見る
 const rootIdentifier = (node) => {
   if (node === undefined || node === null) {
     return undefined;
@@ -413,7 +449,6 @@ const isSharedTestCases = (program, identifier) =>
   identifier !== undefined &&
   importedNames(program, (source) => source.endsWith(".test-cases.json")).has(identifier.name);
 
-// 自分たちのクラスでありうる名前。相対パスから import した名前（関数や定数も入るが、instanceof の右辺に来るのはクラスだけ）と、同じファイルで宣言したクラス。名前の束ね（import * as x）は x.Foo の根で当たる
 const ownNames = (program) => {
   const names = importedNames(program, (source) => source.startsWith("."));
   for (const statement of program.body) {
@@ -456,7 +491,6 @@ const isMock = (callee) =>
     callee.property.type === "Identifier" &&
     callee.property.name === "spyOn");
 
-// 埋め込んだ式の値はリントの時点では分からないので、テンプレートは書いた文字だけで見る
 const titleText = (node) => {
   if (node?.type === "Literal" && typeof node.value === "string") {
     return node.value;
@@ -467,8 +501,6 @@ const titleText = (node) => {
   return undefined;
 };
 
-// export { x } from "./x" と export * from は、ほかのファイルが出すものなので数えない。
-// export { x as default } は export default x と同じく名前を持たないので数えない
 const localExportNames = (program) =>
   program.body
     .filter((statement) => statement.type === "ExportNamedDeclaration" && statement.source === null)
@@ -497,7 +529,6 @@ const propertyName = (property) =>
 
 const moduleExportName = (node) => (node.type === "Identifier" ? node.name : node.value);
 
-// ケバブケースのファイル名と、キャメルケース・パスカルケースの名前を、区切りと大文字小文字を除いて比べる
 const sameWords = (name, fileName) =>
   name.toLowerCase() === fileName.replaceAll("-", "").toLowerCase();
 
@@ -508,10 +539,17 @@ const isTitleOfTest = (node) =>
   node.parent.arguments[0] === node &&
   (isDescribe(node.parent.callee) || isTest(node.parent.callee));
 
+// beforeEach・beforeAll で作るのは、照らす文言でなく、テストに渡す入力
+const isInsideSetup = (node) =>
+  node.parent !== undefined &&
+  node.parent !== null &&
+  ((node.parent.type === "CallExpression" &&
+    isPlainCallOf(node.parent.callee, ["beforeEach", "beforeAll"])) ||
+    isInsideSetup(node.parent));
+
 const isWholeLine = (sourceCode, comment) =>
   sourceCode.lines[comment.loc.start.line - 1].slice(0, comment.loc.start.column).trim() === "";
 
-// site は拡張子つきで import する（site/tsconfig.json の allowImportingTsExtensions）
 const resolveModule = (specifierPath) =>
   [
     specifierPath,
@@ -528,7 +566,6 @@ const relativeSpecifier = (from, to) => {
   return relative.startsWith(".") ? relative : `./${relative}`;
 };
 
-// エディタのように同じプロセスで何度も回すときに、直した index.ts を読み直すよう、読んだときの更新の時刻と一緒に持つ
 const reexportedModulesByIndex = new Map();
 
 const reexportedModules = (index) => {

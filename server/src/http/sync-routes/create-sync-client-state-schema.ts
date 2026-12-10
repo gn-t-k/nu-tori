@@ -1,11 +1,10 @@
 import { z } from "@hono/zod-openapi";
 import { recordIdSchema } from "../../domain/record-id";
 
-// 送る要求は本文、取りに行く要求はクエリで受けるので、数の読み方だけを差し替えられるようにする
 export const createSyncClientStateSchema = (readCount: z.ZodType<number>) => {
-  // 要求ごとのログに控える文字列の長さの上限。IANA 名でいちばん長いものは 32 字で、版は「1.0.0」「26.0.1」のように短い
-  const maximumTimeZoneLength = 64;
   const maximumVersionLength = 32;
+  // IANA のタイムゾーン名でいちばん長いものの 32 字に余裕を持たせる
+  const maximumTimeZoneLength = 64;
   return z.object({
     deviceId: recordIdSchema,
     timeZone: z.string().min(1).max(maximumTimeZoneLength).openapi({

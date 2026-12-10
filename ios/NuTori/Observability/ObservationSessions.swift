@@ -1,6 +1,5 @@
 import NuToriCore
 
-/// デバッグビルドは送らない。identify はサインインのあと、AccountSession が行う
 struct ObservationSessions {
     let analytics: any AnalyticsSession
     let errorReporting: any ErrorReportingSession

@@ -18,29 +18,17 @@
 
     extension SentTextBubbleView {
         fileprivate enum Sample: CaseIterable {
-            /// まだ届いていない。吹き出しを薄く描き、回る印は出さない
             case undelivered
-            /// 届いて、読み分けか返事の最初の文字を待っている
             case reading
-            /// 返事が届いた（返事は吹き出しの下に別に並ぶ）。文章の食事がすべて消えたときも、吹き出しだけのこの形
             case replied
-            /// 食事が1つできた
             case oneMeal
-            /// 食事が1つできて、食事の画面で直したのがまだ届いていない。食事の行だけを薄く描く
             case oneMealUndelivered
-            /// 食事が3つできた。前の日の夜と今朝の食事は、送った時刻と食べた時刻が違う
             case mealsAtDifferentTimes
-            /// やり直しを使い切った
             case failedRetriesExhausted
-            /// 提供元が受け付けなかった（400）
             case failedBadRequest
-            /// その日の回数切れ
             case halted
-            /// 送り直すを受け付けなかった
             case resendRejected
-            /// サブスクリプション切れで止めた。切れているあいだは送り直すを出さない
             case haltedBySubscription
-            /// 食事が1つできたが、サブスクリプション切れのあいだ。会話として送り直すを出さない
             case oneMealWhileSubscriptionExpired
 
             var bubble: SentTextBubble {

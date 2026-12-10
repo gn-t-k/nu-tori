@@ -10,7 +10,6 @@ import type { WeeklyReview } from "../../../weekly-review/domain/weekly-review";
 import type { WeightRecord } from "../../../weight-record/domain/weight-record";
 import type { MealEstimationProgress } from "../../domain/reply-context";
 
-// 返事の文脈を組み立てるテストで、アカウントに置く記録を作る。ID は末尾の数で見分ける
 export const buildReplyContextRecords = {
   id: (n: number): RecordId =>
     recordIdSchema.parse(`00000000-0000-4000-8000-${n.toString().padStart(12, "0")}`),
@@ -35,19 +34,16 @@ export const buildReplyContextRecords = {
     timeZone: "Asia/Tokyo",
   }),
 
-  // 会話と読み分け、返事の依頼がある送った文章。reply を渡すと返事もある
   conversation: (n: number, sentAt: string, reply?: string): RecordedSentText => ({
     sentText: buildReplyContextRecords.sentText(n, sentAt),
     classification: { type: "conversation", replyBody: reply },
   }),
 
-  // 食事と読み分けた送った文章。返事の依頼は無い
   mealText: (n: number, sentAt: string, body: string): RecordedSentText => ({
     sentText: buildReplyContextRecords.sentText(n, sentAt, body),
     classification: { type: "meal" },
   }),
 
-  // 推定の済んだ食事。時刻は東京（+09:00）で食べ、送った時刻は食べた時刻と同じ
   meal: (
     n: number,
     eatenAt: string,
@@ -68,14 +64,12 @@ export const buildReplyContextRecords = {
     dishes,
   }),
 
-  // 推定した料理。量は推定した量
   dish: (
     name: string,
     ingredients: readonly RecordedIngredient[],
     quantity: { quantity: number; unit: string } = { quantity: 1, unit: "杯" },
   ): RecordedDish => ({ id: generateRecordId(), name, estimatedQuantity: quantity, ingredients }),
 
-  // 成分表の材料。量は g で、栄養は可食部 100 g あたり
   ingredient: (
     name: string,
     grams: number,
@@ -104,12 +98,9 @@ export const buildReplyContextRecords = {
     imported,
   }),
 
-  // その日（東京）の 9:00 に量った体重記録
   weightRecordOn: (n: number, calendarDay: string, weightKg: number): WeightRecord =>
     buildReplyContextRecords.weightRecord(n, `${calendarDay}T00:00:00Z`, weightKg),
 
-  // 目標。開始の日の体重の傾向は 72 kg で、決めた時刻は開始の日の 12:00（東京）。
-  // 閉じた目標の終わった日は、置き場が次の目標の開始の日から出す
   goal: (
     n: number,
     startedOn: string,
@@ -133,7 +124,6 @@ export const buildReplyContextRecords = {
     closure,
   }),
 
-  // 1日の目安。P・F・C は 105・55・270 g
   dailyGuide: (
     n: number,
     { goalId, expenditureEstimateId }: Pick<DailyGuide, "goalId" | "expenditureEstimateId">,
@@ -164,7 +154,6 @@ export const buildReplyContextRecords = {
     initialSource: undefined,
   }),
 
-  // 週の見直し。見直した時刻は当てる月曜の 9:00（東京）
   weeklyReview: (
     n: number,
     effectiveOn: string,
@@ -179,7 +168,6 @@ export const buildReplyContextRecords = {
 };
 
 type ReplyContextRecords = {
-  // 応える文章。会話と読み分け、返事の依頼がある
   sentText: SentText;
   sentTexts: readonly RecordedSentText[];
   meals: readonly RecordedMeal[];
@@ -195,7 +183,6 @@ type RecordedSentText = {
   classification: { type: "conversation"; replyBody: string | undefined } | { type: "meal" };
 };
 
-// 食事と、その推定の進み。料理は推定の済んだ食事だけが持つ
 type RecordedMeal = {
   meal: Meal;
   estimation: MealEstimationProgress;

@@ -1,7 +1,4 @@
 #!/usr/bin/env node
-// エージェントが読む文書のあいだで、同じ段落か同じ箇条書きの1項目が2か所以上にあると落とす（#930）
-// 言い換えの重複はレビュー役に残し、ここでは空白の違いを除いて一字一句同じものだけを見る
-// 拡張子の無いファイルは Node が CommonJS として読むので、import と top-level await を使わない
 "use strict";
 
 const { lstatSync, readdirSync, readFileSync } = require("node:fs");
@@ -37,17 +34,12 @@ const main = () => {
   return 1;
 };
 
-// 見出し・1語の箇条書き・コードの1行のような短い行は、重なっても当たり前なので見ない。長さは空白を除いた文字の数
 const MIN_LENGTH = 30;
 
-// 両方に置く理由があるもの。{ text: 重なった文, reason: 理由 } の形で、文は落ちたときの出力から写す。空白の違いは見ない
 const ALLOWED = [];
 
-// エージェントが読む文書の置き場。重なりを見る文書集めと --pick（scripts/check が対象を選ぶ）の両方がここを読む。
-// 置き場を足すときは、ここと、テストの「文書の置き場ごと」に足す
 const DOCUMENT_ROOTS = ["docs/agents", ".claude/agents", ".claude/skills", ".agents/skills"];
 
-// パスがエージェントが読む文書かを返す関数を作る。ファイルがあるかは見ないので、消したファイルのパスにも答える
 const agentDocumentFilter = (root) => {
   const external = externalSkills(root);
   return (path) => {
@@ -58,7 +50,6 @@ const agentDocumentFilter = (root) => {
   };
 };
 
-// .claude/skills/ のうち .agents/skills/ へのリンクは、リンクをたどらないので、リンク先で1回だけ数える
 const agentDocuments = (root) => {
   const paths = ["AGENTS.md", "CODING_STANDARDS.md"];
   for (const entry of readdirSync(root, { withFileTypes: true })) {
@@ -71,7 +62,6 @@ const agentDocuments = (root) => {
     .map((path) => ({ path, text: readFileSync(join(root, path), "utf8") }));
 };
 
-// skills-lock.json で入れたスキルは、更新で上書きされて直せないので見ない（docs/agents/tooling.md の「スキル」）
 const externalSkills = (root) => {
   const lock = join(root, "skills-lock.json");
   if (!isFile(lock)) return new Set();
@@ -123,11 +113,8 @@ const findDuplicates = (documents) => {
   return [...placesByKey.values()].filter(({ places }) => places.length >= 2);
 };
 
-// 日本語の文は折り返しで空白が入るので、空白をすべて除いて比べる
 const withoutSpaces = (text) => text.replace(/\s+/g, "");
 
-// 段落と、箇条書きの1項目（入れ子の項目は別の項目）を、空白をつめた文と始まりの行で返す。
-// 見出し、表、コードのかたまり、先頭の frontmatter は文として比べないので返さない
 const blocks = (text) => {
   const lines = text.split("\n");
   const found = [];

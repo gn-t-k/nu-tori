@@ -10,7 +10,6 @@ import { mockEstimationProviderError, mockEstimationProviderOk } from "../estima
 import { computeNutrientTotal } from "../../../ingredient/domain/compute-nutrient-total";
 import { runEstimationAttempt } from "./index";
 
-// 東京の 2026-10-10（土）08:30
 const saturdayMorningInTokyo = Date.UTC(2026, 9, 9, 23, 30);
 
 const udon: IdentifiedDishes["dishes"][number] = {
@@ -45,7 +44,6 @@ const bread: IdentifiedDishes["dishes"][number] = {
   ],
 };
 
-// 栄養成分表示のある材料だけの料理
 const greenTea: IdentifiedDishes["dishes"][number] = {
   name: "緑茶",
   quantity: 1,
@@ -66,7 +64,6 @@ const greenTea: IdentifiedDishes["dishes"][number] = {
   ],
 };
 
-// 栄養成分表示が料理まるごとの値で、材料が商品そのもの1つの料理。1食を 30 g とした 500 kcal の表示
 const ramen = ({
   basisGramsEstimated,
 }: {
@@ -773,7 +770,6 @@ describe("推定の試み", () => {
       test("送ったタイムゾーンでのその日時にすること", async () => {
         expect(await runEstimationAttempt({ archive, provider }, writtenMeal)).toMatchObject({
           result: "succeeded",
-          // 東京の 2026-10-09 19:00
           writtenMeals: { eatenAt: new Date(Date.UTC(2026, 9, 9, 10, 0)) },
         });
       });

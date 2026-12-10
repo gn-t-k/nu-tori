@@ -1,7 +1,5 @@
 public import NuToriAPI
 
-/// 1つの種類に当てる変更。
-/// どちらの作り方も変更の `kindName` で分けるので、ほかの種類の変更が混ざらない
 public struct KindChanges: Sendable, Equatable {
     public let kind: RecordKindName
     public let changes: [SyncChange]
@@ -11,8 +9,6 @@ public struct KindChanges: Sendable, Equatable {
         self.changes = changes
     }
 
-    /// 続けて並ぶ同じ種類の変更を1つにまとめる。並びは変えない。
-    /// 知らない種類の変更（`kindName` が nil）は読み飛ばし、空の種類は作らない
     public static func grouping(_ changes: [SyncChange]) -> [KindChanges] {
         var groups: [KindChanges] = []
         var run: (kind: RecordKindName, changes: [SyncChange])?
@@ -33,7 +29,6 @@ public struct KindChanges: Sendable, Equatable {
         return groups
     }
 
-    /// その種類の変更だけを、並びを変えずに取り出す。1つも無ければ変更が空のものを返す
     public static func owned(by name: RecordKindName, in changes: [SyncChange]) -> KindChanges {
         KindChanges(kind: name, changes: changes.filter { $0.kindName == name })
     }

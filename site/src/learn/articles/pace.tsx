@@ -2,8 +2,6 @@ import { dailyGuideExample } from "../../daily-guide-example/daily-guide-example
 import { formatExampleValue } from "../../daily-guide-example/format-example-value";
 import type { LearnArticle } from "../learn-article";
 
-// 「nu-tori では」の決まりの文は、書いたときのサーバーのドメイン層のコードに合わせた（server/src/goal/domain/weekly-pace-rates.ts、server/src/daily-guide/domain/compute-required-pace.ts、server/src/daily-guide/domain/compute-daily-guide-energy/compute-daily-guide-energy.ts、server/src/daily-guide/domain/round-to-fifty-kcal.ts、server/src/daily-guide/domain/minimum-daily-guide-energy-kcal.ts、shared/ の maintenanceBandKg）。サーバーで値や決まりを変えたら、同じ PR でここを直す。
-// 対象はダイエットしたい人に絞ったので（#1110）、増量の速さの上限は本文に書かない。出典の並びには、アプリの出典の画面とそろえるため残す
 export const pace: LearnArticle = {
   slug: "pace",
   question: "1ヶ月で何キロ減らすのがいい？",

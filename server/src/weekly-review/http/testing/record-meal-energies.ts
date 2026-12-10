@@ -3,9 +3,6 @@ import { env } from "cloudflare:workers";
 import { generateRecordId } from "../../../domain/record-id";
 import { getAccountDurableObject } from "../../../durable-object/get-account-durable-object";
 
-// 渡した日（YYYY-MM-DD）ごとに、日本時間の正午に食べた、推定の済んだ食事を1つ置く。
-// 料理1つ・材料1つ（栄養成分表示の 100 g あたり kcal を 100 g）で、その日の食べた量が kcal になる。
-// 推定はアラームで進めると時計と提供元の準備が要るので、推定のあとの行を直に置く
 export const recordMealEnergies = (
   accountId: string,
   calendarDays: readonly string[],

@@ -1,6 +1,5 @@
 import Foundation
 
-/// ヘルスケアの取り込みと書き出しを、画面の出来事（開いた、体重の入力を開く、食事を記録した）と、ヘルスケアが起こしたときにつなぐ
 @MainActor
 public final class HealthSyncSession {
     public let engine: HealthSyncEngine
@@ -34,15 +33,15 @@ public final class HealthSyncSession {
         await startDeliveryIfNeeded()
     }
 
-    /// 入力欄の「体重」を押した直後。シートを開く前に、許可を求めて最新の値を読む
+    // 求めるのに失敗して許可をまだ聞いていなければ読まない（読むとヘルスケアが許可の未決定の失敗を返す）
     public func prepareForFirstWeightEntry() async {
         try? await engine.requestAuthorizationOnFirstWeightEntry()
-        await importAndExportCached()
+        if await isAlreadyRequested() {
+            await importAndExportCached()
+        }
         await startDeliveryIfNeeded()
     }
 
-    /// 食事を記録し、カメラや写真を選ぶ画面が閉じてタイムラインに戻ったあと。
-    /// この端末で初めてなら、栄養の書き込みの許可を iPhone の画面で求め、閉じたあとにキャッシュの料理を書く
     public func requestNutritionAuthorizationAfterMealRecorded() async {
         // 画面が閉じる動きの途中で許可の画面を出すと、出ないことがあるので、閉じ終わるのを待つ
         try? await Task.sleep(for: .milliseconds(600))
@@ -53,14 +52,12 @@ public final class HealthSyncSession {
         try? await engine.exportWeightRecord(record)
     }
 
-    /// バックグラウンド配信で起こされたとき。許可の画面は出さない
     public func importChanges() async {
         guard await isAlreadyRequested() else { return }
         await importAndExportCached()
     }
 
-    /// 起動したときにも呼ぶ。ヘルスケアが閉じたアプリを起こすときは画面が作られないので、画面を開くのを待たずに見張りを登録する。
-    /// 許可をまだ求めていなければ、画面で求めたあとに登録する
+    // 起動したときにも呼ぶ。ヘルスケアが閉じたアプリを起こすときは画面が作られないので、画面を開くのを待たずに見張りを登録する。
     public func startDeliveryIfNeeded() async {
         guard case .bound(let onWake) = delivery, await isAlreadyRequested() else { return }
         delivery = .started

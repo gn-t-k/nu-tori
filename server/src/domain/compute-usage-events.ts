@@ -7,7 +7,6 @@ export const computeUsageEvents = (request: {
   clientState: SyncClientState;
   receivedAt: Date;
   previousRequestReceivedAt: Date | undefined;
-  // 書き込みを当てたときの出来事（受け付けなかった書き込みと、種類が送るもの）
   writeEvents: UsageEvent[];
 }): UsageEvent[] => {
   const pendingWritesReported = computePendingWritesReported(request);
@@ -33,7 +32,6 @@ const computePendingWritesReported = ({
   ) {
     return undefined;
   }
-  // 届いたまま控えたタイムゾーンは、日付の計算に使う前にここで確かめる
   if (!isTimeZoneName(clientState.timeZone)) {
     return undefined;
   }

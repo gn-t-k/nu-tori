@@ -1,7 +1,6 @@
 import type { LearnArticle } from "../learn-article";
 import { TrendFigure } from "./weight-trend/trend-figure";
 
-// 「nu-tori では」の決まりの文は、書いたときのサーバーのドメイン層のコードに合わせた（server/src/weight-trend/domain/compute-weight-trend/compute-weight-trend.ts）。サーバーで値や決まりを変えたら、同じ PR でここを直す
 export const weightTrend: LearnArticle = {
   slug: "weight-trend",
   question: "体重が減らない？毎日の上下より傾向を見る",

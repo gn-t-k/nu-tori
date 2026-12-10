@@ -9,7 +9,6 @@ extension WeekRecapTests {
             let path: WeekRecap.Weight.GoalPath
 
             init() throws {
-                // 10月1日から12月24日までの 84 日で 72.4 kg から 68.0 kg へ。10月12日は 11 日目、18日は 17 日目
                 path = try #require(
                     try WeekRecapTests.recap(
                         weekOf: WeekRecapTests.day(10, 12), today: WeekRecapTests.day(10, 20))

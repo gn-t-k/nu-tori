@@ -1,6 +1,5 @@
 import Foundation
 
-/// recordId は食事の ID
 struct MealEstimationStatusWireCoding: RecordKindWireCoding {
     let kind = Components.Schemas.RecordKindName.mealEstimationStatus
 
@@ -36,7 +35,6 @@ struct MealEstimationStatusWireCoding: RecordKindWireCoding {
 }
 
 extension SyncChange {
-    /// 知らない状態は nil にする。サーバーが状態を足しても、古い版のアプリは前の状態のまま同期を続ける
     struct MealEstimationStatusPayload: Decodable {
         let mealId: String
         let status: String

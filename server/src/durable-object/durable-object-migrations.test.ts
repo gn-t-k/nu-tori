@@ -9,8 +9,6 @@ import { durableObjectMigrations } from "./durable-object-migrations";
 
 type Sql = DurableObjectStorage["sql"];
 
-// 料理の置き場で読む料理と、その食事。ほかの行の ID は版 6 までの形のまま文字列で書く。
-// 料理の ID は、ORDER BY id で "dish-2" より前に並ぶ値にする
 const dish1 = recordIdSchema.parse("d1000000-0000-4000-8000-000000000000");
 const meal1 = recordIdSchema.parse("a1000000-0000-4000-8000-000000000000");
 
@@ -20,7 +18,6 @@ describe("Durable Object の移行の版 7（料理と材料の表の作り直�
     beforeEach(async () => {
       account = env.ACCOUNT.get(env.ACCOUNT.newUniqueId());
       await runInDurableObject(account, async (_, state) => {
-        // 起動のときに本物の移行が全部当たっているので、何も当てていない状態に戻してから版 6 まで当てる
         await state.storage.deleteAll();
         applyDurableObjectMigrations(
           state.storage,
@@ -244,7 +241,6 @@ describe("Durable Object の移行の版 7（料理と材料の表の作り直�
 const runInAccount = <T>(account: DurableObjectStub, run: (sql: Sql) => T): Promise<T> =>
   runInDurableObject(account, (_, state) => run(state.storage.sql));
 
-// 食事3つ（推定できたが2つの食事、推定できなかったあとに推定できた食事、料理なしの食事）、推定5つ、料理3つ、材料4つ、栄養の値と出どころのサブセット、#188 の形の料理と材料の削除の印（控えとのつなぎつき）
 const seedVersion6Rows = (sql: Sql) => {
   for (const mealId of [meal1, "meal-2", "meal-3"]) {
     sql.exec(
@@ -558,7 +554,6 @@ describe("Durable Object の移行の版 9（目標・推定消費カロリー�
   });
 });
 
-// 版 9 までの形の目標・減量のサブセット・閉じた目標・推定・1日の目安。版 10 の表が指す親の行
 const seedVersion9GoalRows = (sql: Sql) => {
   sql.exec(
     "INSERT INTO goals (id, started_on, starting_weight_trend_kg, target_weight_kg, decided_at, time_zone) VALUES ('goal-1', '2026-09-01', 70, 65, 0, 'Asia/Tokyo'), ('goal-2', '2026-09-08', 69.5, 69.5, 1, 'Asia/Tokyo')",
@@ -656,7 +651,6 @@ describe("Durable Object の移行の版 10（週の見直しと目標の経過�
   });
 });
 
-// 版 10 までの形の最初のサインインと週の見直し。版 11 の表のうち、無料体験なしが指す親の行
 const seedVersion10Rows = (sql: Sql) => {
   sql.exec(
     "INSERT INTO first_sign_ins (id, started_on, signed_in_at, time_zone) VALUES ('first-sign-in-1', '2026-09-01', 0, 'Asia/Tokyo')",
@@ -769,7 +763,6 @@ describe("Durable Object の移行の版 11（課金の表）", () => {
   });
 });
 
-// 移行の版の表と Cloudflare・SQLite の表を除く、すべての表の行を、表の名前ごとに読む
 const readAllRows = (sql: Sql): Record<string, unknown[]> =>
   Object.fromEntries(
     sql
@@ -780,7 +773,6 @@ const readAllRows = (sql: Sql): Record<string, unknown[]> =>
       .map(({ name }) => [name, sql.exec(`SELECT * FROM "${name}" ORDER BY rowid`).toArray()]),
   );
 
-// 版 14 の移行で読む体重記録。取り込んで直した記録、取り込んで直していない記録、手で記録して直した記録が2つ
 const importedCorrected = recordIdSchema.parse("e1000000-0000-4000-8000-000000000000");
 const importedUncorrected = recordIdSchema.parse("e2000000-0000-4000-8000-000000000000");
 const manualCorrectedOnce = recordIdSchema.parse("e3000000-0000-4000-8000-000000000000");
@@ -887,7 +879,7 @@ describe("Durable Object の移行の版 14（体重の修正と時刻の修正�
       expect(records).toEqual([
         { weightKg: 71.0, measuredAt: 1_000, timeZone: "Asia/Tokyo", version: 2 },
         { weightKg: 72.0, measuredAt: 2_000, timeZone: "Asia/Tokyo", version: 1 },
-        // 移行の前は版 3 だったが、当てた直す控えは1つなので、版 2 に下がる（#977 の「版」の稀な場面）
+        // 当てた直す控えが1つなので、版 3 から版 2 に下がる（#977 の「版」の稀な場面）
         { weightKg: 65.0, measuredAt: 3_000, timeZone: "America/Los_Angeles", version: 2 },
         { weightKg: 80.0, measuredAt: 4_000, timeZone: "Asia/Tokyo", version: 3 },
       ]);
@@ -903,7 +895,6 @@ describe("Durable Object の移行の版 14（体重の修正と時刻の修正�
   });
 });
 
-// 版 13 までの形の体重記録と、その控え。直した記録の weight_records の値は、上書きしてきた今の値
 const seedVersion13WeightRows = (sql: Sql) => {
   sql.exec(
     "INSERT INTO sync_request_logs (id, device_id, received_at, time_zone, app_version, os_version, pending_write_count, pending_photo_count) VALUES ('request-1', 'device-1', 0, 'Asia/Tokyo', '1.0.0', '26.0', 1, 0)",
@@ -962,8 +953,6 @@ const seedVersion13WeightRows = (sql: Sql) => {
     "INSERT INTO imported_body_fat_percentages (weight_record_id, body_fat_percentage, healthkit_sample_uuid) VALUES (?, 18.5, 'body-fat-sample')",
     importedCorrected,
   );
-  // 控えの行の順と変更の通し番号をずらし、いちばんあとの控えを通し番号で選ぶことを確かめる。
-  // 受け付けなかった直しは変更と結ばれず、版にも数えない
   const receipts = [
     { id: "create-imported", kind: "create", recordId: importedCorrected, sequence: 1 },
     { id: "update-imported", kind: "update", recordId: importedCorrected, sequence: 2 },

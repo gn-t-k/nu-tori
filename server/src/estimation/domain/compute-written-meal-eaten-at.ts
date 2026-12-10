@@ -3,8 +3,7 @@ import { millisecondsPerDay } from "../../domain/milliseconds-per-day";
 import type { SentText } from "../../sent-text/domain/sent-text";
 import type { LocalDateTime } from "./estimation-provider";
 
-// ① が返した日時を、送ったときのタイムゾーンで時刻にする。読めない日時は undefined（読めない応答）。
-// 範囲は #28 のとおりで、送った時刻より後か、送った時刻の 7 日より前なら、送った時刻にする（#419 の「時刻の決め方」）
+// 送った時刻より後か、送った時刻の 7 日より前なら、送った時刻にする（#28、#419 の「時刻の決め方」）
 export const computeWrittenMealEatenAt = (
   localDateTime: LocalDateTime,
   sentText: Pick<SentText, "sentAt" | "timeZone">,

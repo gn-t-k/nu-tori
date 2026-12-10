@@ -1,8 +1,6 @@
 extension WeekRecap {
-    /// 一番下の、次の週の1日の目安と、変わった理由（見送った週は、そのままの理由）の文
     public struct NextWeekGuide: Hashable, Sendable {
         public let energyKilocalories: Int
-        /// 前の週からの変化。見送った週は nil
         public let changeKilocalories: Int?
         public let sentence: String
 
@@ -12,10 +10,6 @@ extension WeekRecap {
             self.sentence = sentence
         }
 
-        /// 見直していない週、指す記録がまだ届いていない週、月曜に立て直して見直した1日の目安が1日も当たらない週は nil
-        /// - Parameters:
-        ///   - guideOfWeek: その週に当たっていた1日の目安
-        ///   - meals: 食事のカード。見送った週の、食事を記録した日を数える
         init?(
             monday: CalendarDay, guideOfWeek: DailyGuide?, records: GoalRecords, meals: [MealCard]
         ) {
@@ -28,21 +22,19 @@ extension WeekRecap {
                 let because: String
                 switch reason {
                 case .withinFirstWeek:
-                    because = "使い始めて7日たっていないためです。"
+                    because = "使い始めて7日たっていない"
                 case .noWeight:
-                    because = "体重の記録が無かったためです。"
+                    because = "この週は体重の記録が無かった"
                 case .fewMealRecords:
-                    // サーバーは部分的な記録の日を数えないので、数えた日がサーバーより多いことがある。
-                    // 見送りの決まりに当たる数のときだけ日数を書く
                     let count = Self.recordedFoodDayCount(
                         in: monday...monday.advanced(by: 6), meals: meals)
                     because =
                         count < WeeklyReview.minimumMealDayCount
-                        ? "食事の記録が \(count) 日だったためです。" : "食事の記録が少なかったためです。"
+                        ? "この週は食事の記録が \(count) 日だった" : "この週は食事の記録が少なかった"
                 }
                 self.init(
                     energyKilocalories: guideOfWeek.energyKilocalories, changeKilocalories: nil,
-                    sentence: because)
+                    sentence: "\(because)ので、1日の目安は変えていません。")
             case .reviewed(_, let guideId, let mainReason):
                 guard let guide = records.dailyGuides.first(where: { $0.id == guideId }),
                     let goal = records.goals.first(where: { $0.id == guide.goalId }),
@@ -62,7 +54,6 @@ extension WeekRecap {
             }
         }
 
-        /// 「−30 kcal」。見送った週は「そのまま」
         public var changeText: String {
             changeKilocalories.map(GoalText.signedKilocalories) ?? "そのまま"
         }
@@ -73,7 +64,7 @@ extension WeekRecap {
             switch hit {
             case .weeklyChange:
                 return
-                    "1日の目安を1週間に変えるのは \(NutritionText.kilocalories(DailyGuide.weeklyChangeLimitKilocalories)) までにしています。"
+                    "1日の目安を1週間に変える幅は \(NutritionText.kilocalories(DailyGuide.weeklyChangeLimitKilocalories)) までです。"
             case .requiredPace:
                 let verb =
                     switch direction {
@@ -82,14 +73,13 @@ extension WeekRecap {
                     case .maintain: "戻す"
                     }
                 return
-                    "1週間に\(verb)のは、体重の \(DailyGuide.requiredPaceLimitPercent(direction))% までにしています。"
+                    "1週間に\(verb)量は、体重の \(DailyGuide.requiredPaceLimitPercent(direction))% までにしています。"
             case .minimumEnergy:
                 return
                     "1日の目安は \(NutritionText.kilocalories(DailyGuide.minimumEnergyKilocalories)) より下げません。"
             }
         }
 
-        /// 食べた量（kcal）が分かった日の数
         private static func recordedFoodDayCount(
             in days: ClosedRange<CalendarDay>, meals: [MealCard]
         ) -> Int {

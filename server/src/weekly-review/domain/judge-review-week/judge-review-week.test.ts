@@ -4,7 +4,6 @@ import { daysFrom } from "../../testing/days-from";
 import { computeWeightTrend } from "../../../weight-trend/domain/compute-weight-trend";
 import { countDaysBetween } from "../../../domain/count-days-between";
 
-// 見直す月曜は 2026-10-19。見直す入力の週は 2026-10-12（月）〜 2026-10-18（日）、その前の日曜は 2026-10-11
 const reviewedMonday = "2026-10-19";
 
 const weightsOn = (calendarDays: string[]) =>
@@ -13,7 +12,6 @@ const weightsOn = (calendarDays: string[]) =>
 const intakesOn = (calendarDays: string[], kcal = 2000) =>
   calendarDays.map((calendarDay) => ({ calendarDay, kcal }));
 
-// 見直せる週。使い始めて 28 日、前の週から毎日 70 kg、入力の週の7日すべてに 2,000 kcal の食事
 const reviewableInputs = (): ReviewWeekInputs => ({
   reviewedMonday,
   startedUsingOn: "2026-09-21",
@@ -31,7 +29,6 @@ const trendKgOn = (dailyWeights: ReviewWeekInputs["dailyWeights"], calendarDay: 
   return point.trendKg;
 };
 
-// 続けて見直す2週の体重。前の週（2026-10-05〜11）は毎日、続く2週は月・水・金だけ量り、1日に 0.1 kg ずつ減る
 const irregularWeights = () =>
   [
     ...daysFrom("2026-10-05", 7),
@@ -46,7 +43,6 @@ const irregularWeights = () =>
     weightKg: 70 - 0.1 * countDaysBetween("2026-10-05", calendarDay),
   }));
 
-// 2026-10-19 と 2026-10-26 の見直しを続けて判定し、実際の変化と測った日数の和を返す。1回目の見直しは firstReviewSeesUntil までの体重記録を見る
 const judgeTwoWeeks = (firstReviewSeesUntil: string) => {
   const first = judgeReviewWeek({
     ...reviewableInputs(),
@@ -69,7 +65,6 @@ const judgeTwoWeeks = (firstReviewSeesUntil: string) => {
   };
 };
 
-// 前の週の日曜（最後に量った日）から、後の週の金曜（最後に量った日）までの通しの変化
 const wholeChangeOfTwoWeeks = () => ({
   actualWeightChangeKg: (
     trendKgOn(irregularWeights(), "2026-10-23") - trendKgOn(irregularWeights(), "2026-10-11")
@@ -292,7 +287,6 @@ describe("見直す週の判定", () => {
       });
     });
 
-    // 体重は毎日 70 kg で変わらないので、記録が意味する消費（観測）は、記録した日の平均そのもの
     describe("記録が意味する消費が、推定の始まり 2,000 kcal の 0.6 倍に満たないとき", () => {
       let judged: ReviewWeekJudgement;
       beforeEach(() => {
@@ -324,7 +318,6 @@ describe("見直す週の判定", () => {
     describe("体重が減った分、記録が意味する消費が記録した量より多く、0.6 倍以上になるとき", () => {
       let judged: ReviewWeekJudgement;
       beforeEach(() => {
-        // 入力の週に 70 kg から 69 kg へ下がる。記録した 1,000 kcal に、体重の傾向が減った分を足すと 0.6 倍を超える
         judged = judgeReviewWeek({
           ...reviewableInputs(),
           dailyWeights: [
@@ -420,7 +413,6 @@ describe("見直す週の判定", () => {
     describe("28 日より前の日の食事があるとき", () => {
       let judged: ReviewWeekJudgement;
       beforeEach(() => {
-        // 28 日前より前の 1,000 kcal の日を中央値に入れれば、入力の週の 900 kcal は外れない
         judged = judgeReviewWeek({
           ...reviewableInputs(),
           recordedEnergyIntakes: [

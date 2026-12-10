@@ -1,4 +1,3 @@
-// 出し方のページの例の数字が本番の決まりとずれないよう、本番と同じドメイン層の関数で架空の1人の4週間を回す
 import { addDays } from "../src/domain/add-days";
 import { countDaysBetween } from "../src/domain/count-days-between";
 import { computeDailyGuideEnergy } from "../src/daily-guide/domain/compute-daily-guide-energy";
@@ -14,41 +13,36 @@ import { computeReviewedExpenditure } from "../src/weekly-review/domain/compute-
 import { judgeReviewWeek } from "../src/weekly-review/domain/judge-review-week";
 import { computeWeightTrend } from "../src/weight-trend/domain/compute-weight-trend";
 
-const startedOn = "2026-01-05"; // 月曜
+const startedOnMonday = "2026-01-05";
 const startingWeightKg = 78.4;
 const body = { sex: "male", heightCentimeters: 172, ageYears: 30 } as const;
 const activity = { type: "level", level: "sedentary" } as const;
 const targetWeightKg = 74.4;
 const goalWeeks = 12;
-const deadline = addDays(startedOn, 7 * goalWeeks - 1);
+const deadline = addDays(startedOnMonday, 7 * goalWeeks - 1);
 const weeks = 4;
 
-// 本当に使うカロリー（説明のための仮定で、nu-tori は知らない値）。体重が 1 kg 減ると 1日 27 kcal 減る
 const trueExpenditureKcalPerKg = 27;
 const trueExpenditureAt = (weightKg: number) =>
   2150 + trueExpenditureKcalPerKg * (weightKg - startingWeightKg);
-// 毎朝の体重の上下（水分など）。決まった並びにして、回すたびに同じ値にする
 const priorDayCount = 28;
 const waterNoiseKg = (dayIndex: number) => {
   const x = Math.sin((dayIndex + priorDayCount + 6) * 12.9898) * 43758.5453;
   return Math.round((x - Math.floor(x) - 0.5) * 10) / 10;
 };
-// 食べた量の日々のぶれ。週ごとに足すと 0 になる
 const intakeNoiseKcal = [120, -80, 200, -150, 60, -250, 100] as const;
 
 const round = (value: number, digits: number) => Number(value.toFixed(digits));
 
-// 使い始める前は、本当に使うカロリーと同じだけ食べていて、体重が変わらなかった。
-// 体重計の記録はヘルスケアにあるが、食事は記録していなかったので、逆算はできない
 const priorWeights = Array.from({ length: priorDayCount }, (_, i) => ({
-  calendarDay: addDays(startedOn, i - priorDayCount),
+  calendarDay: addDays(startedOnMonday, i - priorDayCount),
   weightKg: Math.round((startingWeightKg + waterNoiseKg(i - priorDayCount)) * 10) / 10,
 }));
 const startingWeightTrendKg = computeWeightTrend(priorWeights).at(-1)?.trendKg;
 if (startingWeightTrendKg === undefined) throw new Error("使い始める前の体重が無い");
 const initial = computeInitialExpenditureEstimate({
-  today: startedOn,
-  startedUsingOn: startedOn,
+  today: startedOnMonday,
+  startedUsingOn: startedOnMonday,
   deviceEnergyIntakes: [],
   recordedEnergyIntakes: [],
   dailyWeights: priorWeights,
@@ -58,7 +52,7 @@ const initial = computeInitialExpenditureEstimate({
 if (initial.type === "Failure") throw initial.error;
 const activityFactor = computeActivityFactor(activity);
 if (activityFactor === undefined) throw new Error("活動量の係数が出ない");
-const daysFromStartToDeadline = countDaysBetween(startedOn, deadline) + 1;
+const daysFromStartToDeadline = countDaysBetween(startedOnMonday, deadline) + 1;
 const requiredPaceKgPerDay = computeRequiredPace({
   direction: "lose",
   goalStartingWeightTrendKg: startingWeightTrendKg,
@@ -86,17 +80,17 @@ for (let week = 0; week < weeks; week++) {
     const kcal = guideKcal + intakeNoise;
     const trueExpenditureKcal = trueExpenditureAt(trueWeightKg);
     days.push({
-      calendarDay: addDays(startedOn, index),
+      calendarDay: addDays(startedOnMonday, index),
       weightKg: Math.round((trueWeightKg + waterNoiseKg(index)) * 10) / 10,
       kcal,
       trueExpenditureKcal,
     });
     trueWeightKg += (kcal - trueExpenditureKcal) / kilocaloriesPerKilogram;
   }
-  const reviewedMonday = addDays(startedOn, (week + 1) * 7);
+  const reviewedMonday = addDays(startedOnMonday, (week + 1) * 7);
   const judgement = judgeReviewWeek({
     reviewedMonday,
-    startedUsingOn: startedOn,
+    startedUsingOn: startedOnMonday,
     initialExpenditureSource: initial.value.source,
     initialExpenditureKcal: initial.value.kcal,
     dailyWeights: [
@@ -106,7 +100,6 @@ for (let week = 0; week < weeks; week++) {
     recordedEnergyIntakes: days.map(({ calendarDay, kcal }) => ({ calendarDay, kcal })),
   });
   if (judgement.type !== "reviewable") throw new Error(JSON.stringify(judgement));
-  // 例の式（site/src/learn/articles/estimate/review-equation.tsx）はずれを「÷ 7 日」で1日あたりにすると書くので、毎日量り、変化を7日で測る筋にしておく
   if (judgement.weightChangeDayCount !== daysPerWeek) {
     throw new Error(`変化を ${judgement.weightChangeDayCount} 日で測った`);
   }
@@ -164,7 +157,6 @@ const withTrend = (day: { calendarDay: string; weightKg: number }, i: number) =>
   return { calendarDay: day.calendarDay, weightKg: day.weightKg, trendKg: round(point.trendKg, 4) };
 };
 
-// 4週目のあと、見直さずに4週目の1日の目安を食べ続けたら（本当に使うカロリーの仮定だけで動く。nu-tori の決まりではない）
 const plateau: { week: number; trueWeightKg: number }[] = [];
 {
   let weightKg = trueWeightKg;
@@ -189,7 +181,6 @@ console.log(
         kcal: initial.value.kcal,
         restingKcal: round(initial.value.kcal / activityFactor, 1),
         startingWeightTrendKg: round(startingWeightTrendKg, 4),
-        // 期限までに目標体重へ届く、体重の傾向の1日の減り方と、その kcal。1日の目安は、推定からこの kcal を引いて丸めた値
         requiredPaceKgPerDay: round(Math.abs(requiredPaceKgPerDay), 4),
         requiredPaceKcalPerDay: round(Math.abs(requiredPaceKgPerDay) * kilocaloriesPerKilogram, 1),
         unroundedGuideKcal: round(
@@ -198,7 +189,6 @@ console.log(
         ),
         guideKcal: initialGuide.energyKcal,
       },
-      // 図に出すのは、使い始める前の 14 日から
       priorDays: priorWeights.map(withTrend).slice(-14),
       days: days.map((day, i) => ({
         ...withTrend(day, priorDayCount + i),

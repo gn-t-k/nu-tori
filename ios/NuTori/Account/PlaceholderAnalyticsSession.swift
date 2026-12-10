@@ -1,6 +1,5 @@
 import NuToriCore
 
-/// UI テストは観測に送らない
 nonisolated struct PlaceholderAnalyticsSession: AnalyticsSession {
     func identify(accountId: String) async {}
 

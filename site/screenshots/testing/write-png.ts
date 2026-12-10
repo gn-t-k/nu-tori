@@ -3,7 +3,6 @@ import { crc32, deflateSync } from "node:zlib";
 
 type Rgba = readonly [red: number, green: number, blue: number, alpha: number];
 
-// テストの作り物の画像（単色の生の画面、穴の空いた単色の枠）を、依存を足さずに PNG で書く
 export const writePng = async ({
   filePath,
   width,

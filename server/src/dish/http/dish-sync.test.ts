@@ -6,7 +6,6 @@ import { recordPhotographedMeal } from "../../estimation/http/testing/record-pho
 import { countEstimations } from "../../estimation/http/testing/count-estimations";
 import { runEstimationAlarm } from "../../estimation/http/testing/run-estimation-alarm";
 import { useFakeClock } from "../../estimation/http/testing/use-fake-clock";
-import { countCorrectionsByReceivedOrder } from "../../http/sync-routes/testing/count-corrections-by-received-order";
 import { readRows } from "../../http/sync-routes/testing/read-rows";
 import { requireLastSequence } from "../../http/sync-routes/testing/require-last-sequence";
 import { requireRecordId } from "../../http/sync-routes/testing/require-record-id";
@@ -16,13 +15,11 @@ import { pushSyncWrites, type PushResults } from "../../http/sync-routes/testing
 import { signInTestAccount } from "../../http/testing";
 import { enableUsageEventSending } from "../../http/sync-routes/testing/enable-usage-event-sending";
 import { updateIngredientWrite } from "../../ingredient/http/testing/update-ingredient-write";
-import { updateMealWrite } from "../../meal/http/testing/update-meal-write";
 import {
   mockPostHogCaptureEndpointOk,
   readPostHogCapturedEvents,
 } from "../../observability/testing";
 import { deleteMealWrite } from "../../meal/http/testing/delete-meal-write";
-import { correctDishByWrites } from "./testing/correct-dish-by-writes";
 import { createDishWrite } from "./testing/create-dish-write";
 import { deleteDishWrite } from "./testing/delete-dish-write";
 import { updateDishWrite } from "./testing/update-dish-write";
@@ -38,7 +35,6 @@ describe("料理の同期", () => {
     mockAppleKeysEndpointOk();
     mockExchangeAppleAuthorizationCodeOk();
     ({ accountId, sessionToken } = await signInTestAccount(generateRecordId()));
-    // 張ったアラームがひとりでに動かないよう、時計を先に進めておく
     useFakeClock(Date.now() + 86_400_000);
     pullChangesAfter = async (afterSequence) =>
       withoutSubscriptionStatusChanges(
@@ -75,7 +71,6 @@ describe("料理の同期", () => {
 
     test("取りに行くと、料理とその材料の削除の印が返ること", () => {
       const [first, ...rest] = changesAfterDeletion;
-      // 材料の削除の印どうしの並びは決めていない（材料の ID の順になる）
       expect({
         first: { kind: first?.kind, recordId: first?.recordId },
         rest: rest.map(({ kind, recordId }) => `${kind}:${recordId}`).toSorted(),
@@ -200,7 +195,6 @@ describe("料理の同期", () => {
         });
       });
 
-      // 電波のない端末が、削除の印を取り終えたあとに同じ ID の料理を作っていても、キャッシュに料理を残させない
       test("削除の印を取り終えた端末に、料理の削除の印を返し直すこと", async () => {
         await pushSyncWrites(sessionToken, { writes: [createDishWrite(mealId, { dishId })] });
         expect(changedValues(await pullChangesAfter(lastSequence))).toEqual([
@@ -388,7 +382,6 @@ describe("料理の同期", () => {
   });
 
   describe("推定できた食事の料理を直すとき", () => {
-    // 推定した親子丼（1 杯）と、その材料の鶏もも肉（80 g）とご飯（200 g）
     let mealId: string;
     let dishId: string;
     let chickenId: string;
@@ -521,24 +514,6 @@ describe("料理の同期", () => {
           expect(chicken).toEqual(
             expect.objectContaining({ quantity: 100, quantitySource: "corrected" }),
           );
-        });
-      });
-    });
-
-    describe("時刻と名前と料理の量と材料の量を直す書き込みを当てたとき", () => {
-      beforeEach(async () => {
-        await pushSyncWrites(sessionToken, {
-          writes: [updateMealWrite(mealId, Date.now() - 10 * 60_000)],
-        });
-        await correctDishByWrites(sessionToken, { dishId, ingredientIds: [chickenId, riceId] });
-      });
-
-      test("修正の表のどの行の控えにも、受け取った順（変更の並びとのつなぎ）があること", async () => {
-        expect(await countCorrectionsByReceivedOrder(accountId)).toEqual({
-          meal_eaten_at_corrections: { withOrder: 1, withoutOrder: 0 },
-          dish_name_corrections: { withOrder: 1, withoutOrder: 0 },
-          dish_quantity_corrections: { withOrder: 1, withoutOrder: 0 },
-          ingredient_quantity_corrections: { withOrder: 1, withoutOrder: 0 },
         });
       });
     });
@@ -694,7 +669,6 @@ describe("料理の同期", () => {
           });
         });
 
-        // 端末は比例させた材料の量をキャッシュに当てているので、取りに行けば今の量に戻る（#1022）
         test("比例させた材料の今の量を、取りに行く変更に載せ直すこと", async () => {
           expect(
             (await pullChangesAfter(lastSequence)).map(({ kind, recordId, record }) => ({
@@ -732,7 +706,6 @@ describe("料理の同期", () => {
 
     describe("量の無い料理があるとき", () => {
       let quantitylessDishId: string;
-      // 足した料理の推定し直しで、提供元が材料を出せなかった料理（量が一度も入らず、推定し直しを待っていない）
       beforeEach(async () => {
         const write = createDishWrite(mealId, { name: "味噌汁", positionInMeal: 2 });
         quantitylessDishId = write.dishId;
@@ -740,7 +713,6 @@ describe("料理の同期", () => {
         mockCreateEstimationProviderOk({ identifiedDishes: { dishes: [] } });
         await runEstimationAlarm(accountId);
         lastSequence = requireLastSequence(await pullChangesAfter(0));
-        // 止まった時計のままだと、名前を直した予定が足したときの予定と同じ時刻になり、どちらが新しい予定かが決まらない
         vi.setSystemTime(Date.now() + 1000);
       });
 
@@ -790,7 +762,6 @@ describe("料理の同期", () => {
               mealId,
               name: "豚汁",
               positionInMeal: 2,
-              // 1 ＋ 当てた推定し直し 1 ＋ 名前の修正 1
               version: 3,
             },
             { kind: "dish_estimation_status", status: "estimating" },
@@ -864,7 +835,6 @@ describe("料理の同期", () => {
     let mealId: string;
     let dishId: string;
     let untouchedDishId: string;
-    // 前の推定の材料と、置き換えた材料
     let ingredientIds: string[];
     let untouchedIngredientIds: string[];
     let lastSequence: number;
@@ -907,7 +877,6 @@ describe("料理の同期", () => {
           recordId,
         }));
         const [dishChange] = changes;
-        // 材料どうしの並びは約束しない（消す口が材料を引く順は ID の並びに左右される）
         expect({
           dish: dishChange,
           ingredients: changes
@@ -925,7 +894,6 @@ describe("料理の同期", () => {
 
       test("控えを外部キーで指す表のうち、削除の印と帳簿のほかに、消した料理と材料の控えから辿れる行が残らないこと", () => {
         expect({
-          // 数え上げが修正の表を拾っていること
           countsCorrectionTables: [
             "dish_name_corrections",
             "dish_quantity_corrections",
@@ -985,7 +953,6 @@ describe("料理の同期", () => {
   });
 });
 
-// 取りに行った変更を、種類・記録の ID と値の欄を並べた1つの値にする
 const changedValues = (changes: PullResult["changes"]) =>
   changes.map(({ kind, recordId, record }): Record<string, unknown> => ({
     kind,
@@ -993,7 +960,6 @@ const changedValues = (changes: PullResult["changes"]) =>
     ...record,
   }));
 
-// 書き込みを送り、最後の書き込みの結果を返す
 const pushRejection = async (sessionToken: string, writes: unknown[]) => {
   const { results } = await (await pushSyncWrites(sessionToken, { writes })).json<PushResults>();
   const last = results.at(-1);

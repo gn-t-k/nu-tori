@@ -71,7 +71,6 @@ describe("体重の傾向の同期", () => {
     let middleRecordId: string;
     let middleMeasuredAt: number;
     beforeEach(async () => {
-      // 使い始めた日より前の記録は直せないので、今から1日ずつ記録する
       const dayMs = 24 * 60 * 60 * 1000;
       const firstMeasuredAt = Date.now();
       middleMeasuredAt = firstMeasuredAt + dayMs;

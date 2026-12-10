@@ -14,7 +14,6 @@ extension RecordSyncTests {
         init() throws {
             let clock = SteppingClock()
             goal = try Goal.maintaining()
-            // 前の版は、通し番号 2 の見直しを知らない種類として読み飛ばしている
             device = try RecordSyncDevice(
                 clock: clock,
                 server: .passing(

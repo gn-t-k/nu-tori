@@ -5,7 +5,6 @@ let package = Package(
     name: "NuToriCore",
     platforms: [
         .iOS(.v26),
-        // ロジックのテストを Mac の上でも回すため
         .macOS(.v26),
     ],
     products: [
@@ -38,7 +37,6 @@ let package = Package(
             ],
             swiftSettings: strictSettings
         ),
-        // テストが使う差し替え（API のトランスポート、メモリの送り待ちの箱）。アプリのターゲットは依存しない
         .target(
             name: "NuToriTestSupport",
             dependencies: [
@@ -71,7 +69,6 @@ let package = Package(
     swiftLanguageModes: [.v6]
 )
 
-// 警告（非推奨を含む）をエラーにして、直さないまま main に残せないようにする。非推奨の API は、SDK が消す前に置き換える
 var strictSettings: [SwiftSetting] {
     [
         .treatAllWarnings(as: .error),

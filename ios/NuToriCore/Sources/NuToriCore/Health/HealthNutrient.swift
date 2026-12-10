@@ -1,5 +1,3 @@
-/// ヘルスケアに書く栄養の種類。ヘルスケアの型（`HKQuantityTypeIdentifier`）との対応はアプリが持つ。
-/// 水分は書かないので持たず、食塩相当量はナトリウムに換算して書く
 public enum HealthNutrient: Sendable, Hashable, CaseIterable {
     case energy
     case protein
@@ -34,7 +32,6 @@ public enum HealthNutrient: Sendable, Hashable, CaseIterable {
     case biotin
     case vitaminC
 
-    /// 書く値の単位
     public enum Unit: Sendable, Hashable {
         case kilocalorie
         case gram
@@ -42,7 +39,6 @@ public enum HealthNutrient: Sendable, Hashable, CaseIterable {
         case microgram
     }
 
-    /// アプリで見せる栄養のうち、この種類に書く値の元
     public var source: Nutrient {
         switch self {
         case .energy: .energyKcal
@@ -94,7 +90,6 @@ public enum HealthNutrient: Sendable, Hashable, CaseIterable {
         }
     }
 
-    /// 見せる値（`source` の単位）から、書く値にする。食塩相当量 g をナトリウム mg に換算する（Na mg = 食塩相当量 g × 1000 ÷ 2.54）
     func writtenAmount(fromShown shown: Double) -> Double {
         switch self {
         case .sodium: shown * 1000 / 2.54

@@ -3,7 +3,6 @@ import { formatExampleValue } from "../../../daily-guide-example/format-example-
 
 const { kcal, kg } = formatExampleValue;
 
-// 例の週に、ずれから推定消費カロリーを直した計算。筋（最初の見直しで、推定が高すぎる向きのずれになり、動きが1回の上限で止まる）は daily-guide-example.ts が確かめる
 export const ReviewEquation = () => {
   const review = dailyGuideExample.exampleReview;
   return (

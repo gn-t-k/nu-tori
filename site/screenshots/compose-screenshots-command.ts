@@ -1,5 +1,3 @@
-// 合成のコマンドの入口。site/ で `node screenshots/compose-screenshots-command.ts <生の画面のフォルダ> [--bezel <枠の PNG>] [--landing-only]` と回す（site/AGENTS.md「合成する」）
-// --landing-only は LP の手順の絵だけを書き出す。掲載用の生の画面がまだ撮れないうちに LP の絵を作るため
 import { access } from "node:fs/promises";
 import path from "node:path";
 import { parseArgs } from "node:util";

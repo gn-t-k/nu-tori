@@ -2,7 +2,7 @@
 
 PR を出す前と PR に push する前に通すもの（検査・照合・確かめ）と、その回し方は `docs/agents/review.md` を読む。
 
-- WIP コミットは、PR を出す前に工程ごとのコミットにまとめる。amend したブランチは `git push --force-with-lease origin <今のブランチ>` で上げ直し、コロンで別のブランチを指さない。許可のルールは `claude/x:<別のブランチ>` の形を確かめずに通すため（`docs/agents/tooling.md` の「許可のルール」）
+- WIP コミットは、PR を出す前に工程ごとのコミットにまとめる。amend したブランチは `git push --force-with-lease origin <今のブランチ>` で上げ直し、コロンで別のブランチを指さない。許可のルールは `claude/x:<別のブランチ>` の形を確かめずに通すため（`docs/agents/agent-config.md` の「許可のルール」）
 - まとめ直し（`git reset`・`git commit --amend`）と push は、`&&` でつながず、別の Bash の呼び出しで送る
 
   **Why:** `git reset --soft origin/main && git commit ... && git push --force-with-lease ...` を1つのコマンドで送ると、auto mode に Git Destructive として拒まれた。分けて送ると通った（#905）

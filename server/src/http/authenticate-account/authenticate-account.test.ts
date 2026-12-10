@@ -14,7 +14,7 @@ import { authenticateAccount } from "./index";
 
 describe("セッションと回数の歯止め", () => {
   describe("セッションが無いとき", () => {
-    let protectedApp: Hono<{ Bindings: Env; Variables: { accountId: string } }>;
+    let protectedApp: ReturnType<typeof createProtectedApp>;
     beforeEach(() => {
       protectedApp = createProtectedApp();
     });
@@ -26,7 +26,7 @@ describe("セッションと回数の歯止め", () => {
   });
 
   describe("セッションのトークンを Bearer で送ったとき", () => {
-    let protectedApp: Hono<{ Bindings: Env; Variables: { accountId: string } }>;
+    let protectedApp: ReturnType<typeof createProtectedApp>;
     let signedIn: { accountId: string; sessionToken: string };
     let limitSpy: ReturnType<typeof mockAccountRateLimiterOk>;
     beforeEach(async () => {
@@ -57,7 +57,7 @@ describe("セッションと回数の歯止め", () => {
   });
 
   describe("セッションのトークンを付けて、メソッドごとに要求したとき", () => {
-    let protectedApp: Hono<{ Bindings: Env; Variables: { accountId: string } }>;
+    let protectedApp: ReturnType<typeof createProtectedApp>;
     let signedIn: { accountId: string; sessionToken: string };
     let setUserSpy: ReturnType<typeof mockSetUserOk>;
     beforeEach(async () => {
@@ -113,7 +113,7 @@ describe("セッションと回数の歯止め", () => {
   });
 
   describe("回数の歯止めにかかったとき", () => {
-    let protectedApp: Hono<{ Bindings: Env; Variables: { accountId: string } }>;
+    let protectedApp: ReturnType<typeof createProtectedApp>;
     let sessionToken: string;
     beforeEach(async () => {
       protectedApp = createProtectedApp();

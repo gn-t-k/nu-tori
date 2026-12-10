@@ -1,4 +1,3 @@
-// scripts/merge-tier に差分のパスを渡し、フェーズ1・フェーズ2・待つのどれかの判定を見る
 "use strict";
 
 const assert = require("node:assert/strict");
@@ -10,7 +9,6 @@ const { describe, it, before, beforeEach, after } = require("node:test");
 
 const MERGE_TIER = join(__dirname, "merge-tier");
 
-// git diff --name-status の形の行を標準入力で渡し、出力の1行目（判定）と全体を返す
 const judge = (lines) => {
   const result = spawnSync(process.execPath, [MERGE_TIER, "--stdin"], {
     input: lines.length === 0 ? "" : `${lines.join("\n")}\n`,
@@ -18,6 +16,27 @@ const judge = (lines) => {
   });
   assert.equal(result.status, 0, result.stderr);
   return { verdict: result.stdout.split("\n")[0], stdout: result.stdout };
+};
+
+const createRepoChangingProject = ({ version, packageVersion }) => {
+  const repo = mkdtempSync(join(tmpdir(), "merge-tier-"));
+  const git = (...args) => execFileSync("git", ["-c", "user.name=t", "-c", "user.email=t@example.com", ...args], { cwd: repo });
+  const project = join(repo, "ios/NuTori.xcodeproj/project.pbxproj");
+  const write = (values) =>
+    writeFileSync(
+      project,
+      `\t\t\t\tMARKETING_VERSION = ${values.version};\n\t\t\t\tversion = ${values.packageVersion};\n\t\t\t\tMARKETING_VERSION = ${values.version};\n`,
+    );
+  git("init", "-q", "-b", "main");
+  mkdirSync(join(repo, "ios/NuTori.xcodeproj"), { recursive: true });
+  write({ version: "1.2.1", packageVersion: "3.98.2" });
+  git("add", ".");
+  git("commit", "-q", "-m", "a");
+  git("update-ref", "refs/remotes/origin/main", "HEAD");
+  git("checkout", "-q", "-b", "work");
+  write({ version, packageVersion });
+  git("commit", "-q", "-am", "b");
+  return repo;
 };
 
 describe("差分のパスから merge のフェーズを決めること", () => {
@@ -122,6 +141,44 @@ describe("差分のパスから merge のフェーズを決めること", () => 
     });
   });
 
+  describe("版の番号を上げるとき", () => {
+    describe("project.pbxproj の MARKETING_VERSION の行だけを変えたとき", () => {
+      let repo;
+      before(() => {
+        repo = createRepoChangingProject({ version: "1.3.0", packageVersion: "3.98.2" });
+      });
+      after(() => rmSync(repo, { recursive: true, force: true }));
+
+      it("版の番号だけを理由に、フェーズ1と返すこと", () => {
+        const result = spawnSync(process.execPath, [MERGE_TIER], { cwd: repo, encoding: "utf8" });
+        assert.equal(result.stdout, "フェーズ1\n  M\tios/NuTori.xcodeproj/project.pbxproj\t版の番号だけ\n");
+      });
+    });
+
+    describe("project.pbxproj のほかの行も変えたとき", () => {
+      let repo;
+      before(() => {
+        repo = createRepoChangingProject({ version: "1.3.0", packageVersion: "4.5.1" });
+      });
+      after(() => rmSync(repo, { recursive: true, force: true }));
+
+      it("待つと返すこと", () => {
+        const result = spawnSync(process.execPath, [MERGE_TIER], { cwd: repo, encoding: "utf8" });
+        assert.equal(result.stdout.split("\n")[0], "待つ");
+      });
+    });
+
+    describe("標準入力で渡したとき", () => {
+      beforeEach(() => {
+        lines = ["M\tios/NuTori.xcodeproj/project.pbxproj"];
+      });
+
+      it("待つと返すこと", () => {
+        assert.equal(judge(lines).verdict, "待つ");
+      });
+    });
+  });
+
   describe("一覧を求めたとき", () => {
     it("フェーズ1・フェーズ2に入れないパスを、ゲートごとに出すこと", () => {
       const result = spawnSync(process.execPath, [MERGE_TIER, "--list"], { encoding: "utf8" });
@@ -132,6 +189,18 @@ describe("差分のパスから merge のフェーズを決めること", () => 
       const result = spawnSync(process.execPath, [MERGE_TIER, "--list"], { encoding: "utf8" });
       assert.match(result.stdout, /^- API の境目（フェーズ2だけ）: .*`server\/src\/\*\/http\/`/m);
     });
+
+    it("ゲートごとに、入れない理由を次の行に出すこと", () => {
+      const result = spawnSync(process.execPath, [MERGE_TIER, "--list"], { encoding: "utf8" });
+      const lines = result.stdout.trimEnd().split("\n");
+      assert.deepEqual(
+        lines
+          .filter((_, index) => index % 2 === 1)
+          .filter((line) => !/^ {2}- \S/.test(line) || line === "  - undefined"),
+        [],
+      );
+    });
+
   });
 
   describe("調べものだけのとき", () => {
@@ -163,7 +232,6 @@ describe("差分のパスから merge のフェーズを決めること", () => 
       });
     });
 
-    // API の形・DB の移行・端末とサーバーの決めごと・画像は、プロダクトのコードの置き場の外なので当たらない。プロダクトのコードと一緒に1つずつ渡す
     describe("API の形に触るとき", () => {
       beforeEach(() => {
         lines = ["M\tserver/src/meal/meal-total.ts", "M\tserver/openapi.json"];
@@ -297,7 +365,6 @@ describe("差分のパスから merge のフェーズを決めること", () => 
       });
     });
 
-    // フェーズ1に当たる置き場（scripts/・CI・エージェントが読む文書）の中にあっても、ゲートを弱める変更は開発者を通す。ゲートごとに代表のパスで見る
     describe("検査を決めるものに触るとき", () => {
       beforeEach(() => {
         lines = ["M\tscripts/check"];

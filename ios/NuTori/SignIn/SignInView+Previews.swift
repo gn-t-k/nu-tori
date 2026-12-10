@@ -8,17 +8,11 @@
 
     extension SignInView {
         fileprivate enum Sample: CaseIterable {
-            /// 初めて開いた
             case introduction
-            /// セッションが切れた
             case signInAgain
-            /// セッションが切れ、まだ送っていない記録がある
             case signInAgainWithPendingWrites
-            /// サインインの途中
             case signingIn
-            /// インターネットにつながらず、サインインできなかった
             case failedUnreachable
-            /// ほかの理由で、サインインできなかった
             case failedOther
 
             var prompt: SignInDestination.Prompt {

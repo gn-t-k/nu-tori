@@ -1,6 +1,5 @@
 import type { LearnArticle } from "../learn-article";
 
-// 「nu-tori では」の決まりの文は、書いたときのサーバーのドメイン層のコードに合わせた（server/src/daily-guide/domain/compute-macronutrient-guides/compute-macronutrient-guides.ts）。サーバーで値や決まりを変えたら、同じ PR でここを直す
 export const pfc: LearnArticle = {
   slug: "pfc",
   question: "PFCバランスとは？タンパク質は1日何グラム？",

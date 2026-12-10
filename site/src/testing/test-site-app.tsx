@@ -4,7 +4,6 @@ import { createLandingVariantPage } from "../create-landing-variant-page";
 import { createSiteApp } from "../create-site-app";
 import { sitePages } from "../site-pages";
 
-// vite build --mode test の書き出しの元（vite.config.ts）。本番のページに、テストだけの版 b を足す
 const testVariantPage = createLandingVariantPage({
   variant: "b",
   listing: appStoreListing,

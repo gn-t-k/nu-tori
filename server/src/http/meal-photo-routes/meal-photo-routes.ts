@@ -71,15 +71,12 @@ export const mealPhotoRoutes = new OpenAPIHono<{ Bindings: Env }>()
       if (R.isSuccess(received)) {
         return c.body(null, 204);
       }
-      return (
-        match(received.error)
-          .with({ name: "MealPhotoLimitExceededError" }, () => c.body(null, 429))
-          // 受け取れなかったら投げて 500 にし、要求ごとのログに失敗した段を出す
-          .with({ name: "MealPhotoReceiptFailedError" }, (error) => {
-            throw error;
-          })
-          .exhaustive()
-      );
+      return match(received.error)
+        .with({ name: "MealPhotoLimitExceededError" }, () => c.body(null, 429))
+        .with({ name: "MealPhotoReceiptFailedError" }, (error) => {
+          throw error;
+        })
+        .exhaustive();
     },
   )
   .openapi(

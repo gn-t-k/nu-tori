@@ -1,7 +1,6 @@
 import { spawnSync } from "node:child_process";
 
 // 評価の鍵は、開発用のワークスペース（nu-tori-development）のキー。ANTHROPIC_API_KEY はクラウドのセッションでエージェント自身が使う名前なので避ける。
-// クラウドでは環境変数に置く。Mac では、シェルの設定に置かずに済むよう、キーチェーンからも読む
 const environmentVariable = "NU_TORI_ANTHROPIC_API_KEY";
 const keychainService = "nu-tori-eval";
 const keychainAccount = "anthropic";

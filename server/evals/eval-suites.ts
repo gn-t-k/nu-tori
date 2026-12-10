@@ -4,8 +4,6 @@ import type { CasePassCount } from "./case-pass-count";
 import { readReplyResults } from "./reply/read-reply-results";
 import { summarizeReplyResults } from "./reply/summarize-reply-results";
 
-// promptfoo で回す評価の組。回すのは run-eval.ts、2つの版で比べるのは compare-eval.ts。
-// configPath は server/ からの道。summarize は PR の本文に貼る要約、readCases は版を比べるときの場面ごとの通った回
 export const evalSuites = {
   classify: {
     configPath: "evals/classify/promptfooconfig.ts",

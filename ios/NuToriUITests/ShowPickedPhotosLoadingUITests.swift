@@ -1,7 +1,5 @@
 import XCTest
 
-/// 「写真」で写真を選んでから、読み終えて食事のカードが出るまで、タイムラインの一番下に仮のカードを出す（#752）。
-/// 写真の選択は起動の値で差し替え（選ぶ画面を開かずに3枚選んだことにし、読み終えるまで3秒かける）
 @MainActor
 final class ShowPickedPhotosLoadingUITests: XCTestCase {
     private var app = XCUIApplication()

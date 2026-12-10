@@ -1,7 +1,6 @@
 public import Foundation
 
 extension NuToriAPIClient {
-    /// 今の規約の版に、同意が要るかを問う
     public func termsAgreementRequirement() async throws -> TermsAgreementRequirementResult {
         switch try await client.getTermsAgreementRequirement() {
         case .ok(let ok):
@@ -17,7 +16,6 @@ extension NuToriAPIClient {
         }
     }
 
-    /// 同意のシートで、規約の版に同意する。同じ `requestId` で送り直しても、同意は1つだけ残る
     public func agreeToTerms(requestId: UUID, termsVersion: String) async throws
         -> AgreeToTermsResult
     {
@@ -50,7 +48,6 @@ extension NuToriAPIClient {
         case agreed
         case badRequest
         case sessionExpired
-        /// サーバーが知らない版。端末とサーバーの版がずれた不具合のときだけ
         case unknownTermsVersion
         case rateLimited
     }

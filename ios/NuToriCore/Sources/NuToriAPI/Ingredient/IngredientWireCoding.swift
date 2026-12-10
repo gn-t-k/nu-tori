@@ -55,7 +55,6 @@ struct IngredientWireCoding: RecordKindWriteWireCoding {
 }
 
 extension SyncChange {
-    /// 知らない出どころ（栄養と量）と、読めない ID は nil にする。知らない栄養の項目の名前は、そのまま持つ
     struct IngredientPayload: Decodable {
         let id: String
         let dishId: String

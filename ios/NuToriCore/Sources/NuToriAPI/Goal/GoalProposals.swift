@@ -1,12 +1,8 @@
-/// 目標案の答え。減量・増量は3つの枠と受け付ける幅、維持は目標体重と1日の目安
 public struct GoalProposals: Sendable, Equatable {
-    /// 開始の日（YYYY-MM-DD）。目標を決める要求に同じ日を載せる
     public let startedOn: String
     public let expenditureKilocalories: Int
     public let expenditureSource: ExpenditureSource
-    /// 計算に使った開始の日の体重の傾向（丸めていない）
     public let startingWeightTrendKilograms: Double
-    /// 体重の傾向の元になった最後の体重記録の日（YYYY-MM-DD）
     public let lastWeightRecordedOn: String
     public let plan: Plan
 
@@ -27,27 +23,20 @@ public struct GoalProposals: Sendable, Equatable {
     }
 
     public enum ExpenditureSource: Sendable, Equatable {
-        /// 最近4週の記録から逆算した
         case backCalculated
-        /// 身体データの式で出した
         case formula
-        /// 立て直すときの今の推定
         case current
     }
 
     public enum Plan: Sendable, Equatable {
-        /// 減量・増量
         case weightChange(WeightChange)
         case maintenance(Maintenance)
     }
 
     public struct WeightChange: Sendable, Equatable {
         public let direction: Direction
-        /// 期限（YYYY-MM-DD）
         public let deadlineOn: String
-        /// ゆるめ・標準・ハードの3つの枠を、この順に
         public let proposals: [Proposal]
-        /// 自分で決める目標体重の受け付ける幅。受け付ける目標体重が無ければ nil
         public let acceptedTargetWeightRange: AcceptedTargetWeightRange?
 
         public init(
@@ -62,7 +51,6 @@ public struct GoalProposals: Sendable, Equatable {
             self.acceptedTargetWeightRange = acceptedTargetWeightRange
         }
 
-        /// 出せる案
         public var offeredProposals: [OfferedProposal] {
             proposals.compactMap {
                 switch $0 {
@@ -84,7 +72,6 @@ public struct GoalProposals: Sendable, Equatable {
         case hard
     }
 
-    /// 3つの枠の1つ。出せる案か、出せない枠
     public enum Proposal: Sendable, Equatable {
         case offered(OfferedProposal)
         case unavailable(pace: Pace, reason: UnavailableReason)
@@ -101,9 +88,7 @@ public struct GoalProposals: Sendable, Equatable {
         public let pace: Pace
         public let targetWeightKilograms: Double
         public let dailyGuide: DailyGuidePlan
-        /// 大変さ。案ではその案の段階
         public let difficulty: Pace
-        /// 1日の目安と推定消費カロリーの差（50 kcal 単位。少ないときは負）
         public let dailyGuideDifferenceKilocalories: Int
 
         public init(
@@ -122,12 +107,9 @@ public struct GoalProposals: Sendable, Equatable {
     }
 
     public enum UnavailableReason: Sendable, Equatable {
-        /// 1日の目安が下限 1,200 kcal を下回る
         case dailyGuideBelowMinimum
-        /// 端末が知らない理由
         case unknown(String)
 
-        /// サーバーの `unavailableReason` の値
         var serverName: String {
             switch self {
             case .dailyGuideBelowMinimum: "daily_guide_below_minimum"
@@ -135,7 +117,6 @@ public struct GoalProposals: Sendable, Equatable {
             }
         }
 
-        /// 知らない値は `unknown` にする
         init(serverName: String) {
             switch serverName {
             case "daily_guide_below_minimum": self = .dailyGuideBelowMinimum
@@ -148,7 +129,6 @@ public struct GoalProposals: Sendable, Equatable {
     public struct AcceptedTargetWeightRange: Sendable, Equatable {
         public let minimumKilograms: Double
         public let maximumKilograms: Double
-        /// いちばん速い端（減量は下の端、増量は上の端）を決めた理由
         public let fastestEndReason: TargetWeightLimitReason
 
         public init(

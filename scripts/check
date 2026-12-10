@@ -1,16 +1,13 @@
 #!/usr/bin/env bash
-# 確かめる手順の入口。エージェントも人も CI も、これを呼ぶ
 set -euo pipefail
 
 main() {
     if [ "${1-}" = --pick-targets ]; then
-        # 出力は CI が $GITHUB_OUTPUT に書くので、結果の行（on_exit）を混ぜない
         [ $# -eq 1 ] || usage_error
         pick_targets
         return
     fi
     if [ "${1-}" = --simulator-kind ]; then
-        # 検証スキル（verify-ios）が、UI テストと同じ機種とランタイムで自分の端末を作るために読む
         [ $# -eq 1 ] || usage_error
         latest_iphone_kind
         return
@@ -39,7 +36,6 @@ main() {
     if [ -n "${only_testing[*]-}$repeat" ] && [[ "$targets " != *" ios-ui-test "* ]]; then
         usage_error
     fi
-    # ios-app と ios-ui-test と ios-device-test と ios-screenshots は整形と Lint を回さないので、--lint と組み合わせない
     if $lint_only && [[ "$targets " == *" ios-app "* || "$targets " == *" ios-ui-test "* || "$targets " == *" ios-device-test "* || "$targets " == *" ios-screenshots "* ]]; then
         usage_error
     fi
@@ -55,7 +51,6 @@ main() {
 }
 
 check_target() {
-    # 対象の前提（swift や xcodebuild があるか）で落ちたとき、前の対象の手順の名前を出さない
     current_step=""
     case "$1" in
         ios) if $lint_only; then lint_ios; else check_ios; fi ;;
@@ -65,18 +60,15 @@ check_target() {
         ios-screenshots) check_ios_screenshots ;;
         server) if $lint_only; then lint_server; else check_server; fi ;;
         site) if $lint_only; then lint_site; else check_site; fi ;;
-        # Lint と1秒かからないテストと文書の重なりだけなので、--lint でも同じものを回す
         scripts) check_scripts ;;
     esac
 }
 
-# CI の changes ジョブもこれを呼び、出力を $GITHUB_OUTPUT に書く
 pick_targets() {
     local files target
     files="$(cat)"
     local matched
     for target in ios server site scripts; do
-        # 選び方が落ちたら（node が無い、skills-lock.json が壊れている）、false に倒さずに落とす
         matched="$(target_files "$target" "$files")" || return 1
         if [ -n "$matched" ]; then
             echo "$target=true"
@@ -91,31 +83,21 @@ target_files() {
     case "$target" in
         ios | server | site)
             paths="$target/|shared/|scripts/check\$|\.github/workflows/check\.yml\$"
-            # アプリの API のクライアントは、サーバーの OpenAPI の文書から生成する
             if [ "$target" = ios ]; then paths="$paths|server/openapi\.json\$"; fi
-            # site の Lint は、server の独自のルールを読む
             if [ "$target" = site ]; then paths="$paths|server/oxlint-plugin\.js\$"; fi
-            # 出し方のページの例と LP の版 a の見本の数字は、server の確かめが書き出したものと比べる
             if [ "$target" = server ]; then paths="$paths|site/src/daily-guide-example/daily-guide-example\.json\$|site/src/pages/landing-a/landing-a-examples\.json\$"; fi
-            # site のページの文字の大きさは、DESIGN.md の typography の最小と比べる
             if [ "$target" = site ]; then paths="$paths|DESIGN\.md\$"; fi
             ;;
         scripts)
-            # skills-lock.json は、文書の重なりを見ないスキルを決める。ワークフローは actionlint（設定は .github/actionlint.yaml）に、ios/ci_scripts/ は ShellCheck にかける。
-            # dependabot.yml は actionlint が読まないが、CI の設定を変えた回にも scripts のジョブを回す（#997）
-            paths="scripts/|\.claude/hooks/|\.agents/skills/verify-[^/]+/scripts/|\.github/workflows/|\.github/dependabot\.yml\$|\.github/actionlint\.yaml\$|ios/ci_scripts/|skills-lock\.json\$"
+            paths="scripts/|\.claude/hooks/|\.claude/skills/|\.claude/settings\.json\$|\.codex/|\.mcp\.json\$|\.cursor/mcp\.json\$|\.agents/skills/verify-[^/]+/scripts/|\.github/workflows/|\.github/dependabot\.yml\$|\.github/actionlint\.yaml\$|ios/ci_scripts/|skills-lock\.json\$"
             ;;
     esac
-    # 文書（*.md）だけの変更では、確かめるものが無い。DESIGN.md は確かめに使い、エージェントが読む文書は重なりを見るので残す
     { grep -vE '\.md$' <<< "$files" || true; grep -Fx DESIGN.md <<< "$files" || true; } | grep -E "^($paths)" || true
-    # エージェントが読む文書は、重なりを見る。どれがそうかは scripts/agent-docs-duplicates が決める
-    # CI の changes ジョブは setup-node を通さずに runner に入っている node で呼ぶので、--pick の口は依存を持たず、Node の版を選ばない書き方にとどめる
     if [ "$target" = scripts ]; then
         node "$root/scripts/agent-docs-duplicates" --pick "$root" <<< "$files" || return 1
     fi
 }
 
-# CI がまだ見ていない分（まだ push していない変更と作業中の変更）が関わる対象だけを確かめる
 check_changed() {
     local upstream base files picked run_ios=false run_server=false run_site=false run_scripts=false
     step "確かめる対象を選ぶ"
@@ -151,7 +133,6 @@ check_changed() {
 
     if $run_server; then
         check_target server
-        # --fix が server/openapi.json を書き出し直すと、アプリの API のクライアントも生成し直す
         if ! $run_ios; then
             step "server の確かめのあとに、確かめる対象を選び直す"
             # if の条件の中で呼ぶと set -e が効かず、落ちても ios を飛ばすので、条件の外で代入する
@@ -171,15 +152,11 @@ check_changed() {
 }
 
 # 呼ぶ側が ! や && の中で呼ぶと set -e が効かないので、git diff の失敗を自分で返す
-# ファイルを移したとき、移す前のパスでも対象を選ぶので、移したとみなさず消えたと足したの2つで出す
 changed_files() {
     git -C "$root" diff --name-only --no-renames "$1" || return 1
     git -C "$root" ls-files --others --exclude-standard
 }
 
-# push 先がまだ main を取り込んでいないと、main を取り込んだだけのファイルも push 先と違って見える。
-# 対象の中身がまるごと origin/main と同じなら、CI が main で確かめているので除く。
-# ファイルごとには除かない。main から来たファイルが、その対象の main に無いファイルと組んで落ちることがある（#790。名前を変えた main を取り込み、古い名前の import が残った）
 pick_unpushed_targets() {
     local files from_main picked branch target
     files="$(changed_files "$1")" || return 1
@@ -200,7 +177,6 @@ $(git -C "$root" ls-files --others --exclude-standard)"
     done
 }
 
-# 確かめる理由が見えるよう、当たったファイルを先頭の3つまで出す
 report_target() {
     local target="$1" run="$2" files="$3" matched count
     if ! $run; then
@@ -255,7 +231,6 @@ check_ios() {
     step "API のクライアントが OpenAPI の文書と合っているか"
     local generated="$ios/NuToriCore/Sources/NuToriAPI/Generated" output log
     output="$(mktemp -d)"
-    # 生成器は設定の一覧を毎回出すので、失敗したときだけ見せる
     if ! log="$(swift run --package-path "$ios/OpenAPIGenerator" --force-resolved-versions -c release \
         swift-openapi-generator generate \
         --config "$ios/OpenAPIGenerator/openapi-generator-config.yaml" \
@@ -295,7 +270,6 @@ check_ios() {
         return 1
     fi
 
-    # AppDependencies は解かない。sentry-cocoa の xcframework（展開して約 3.1GB）を取らないため
     step "Xcode のプロジェクトの Package.resolved が NuToriCore と AppDependencies を合わせたものと同じか"
     local resolved="$ios/NuTori.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved" merged
     merged="$(mktemp)"
@@ -321,28 +295,17 @@ check_ios() {
     fi
 }
 
-# AppDependencies の exact: の版と、Xcode のプロジェクトの同じ依存の参照の version を、文字だけで比べる（取ってこない）
-# マニフェストと project.pbxproj の読み方は scripts/update-swift-packages の exact_dependencies・set_xcode_package_version と同じ。片方を直したらもう片方も直す
 check_app_dependency_versions() {
     local manifest="$ios/AppDependencies/Package.swift" project="$ios/NuTori.xcodeproj/project.pbxproj"
     local url exact referenced compared=0 failed=false
     while IFS=$'\t' read -r url exact; do
-        referenced="$(awk -v url="$url" '
-            index($0, "repositoryURL = \"" url "\";") > 0 { found = 1 }
-            found && /version = / {
-                sub(/.*version = /, "")
-                sub(/;.*/, "")
-                print
-                exit
-            }
-        ' "$project")"
+        referenced="$("$root/scripts/swift-package-versions" xcode "$url" < "$project")"
         compared=$((compared + 1))
         if [ "$referenced" != "$exact" ]; then
             echo "$url: AppDependencies は ${exact}、Xcode のプロジェクトは ${referenced:-（参照が無い）}" >&2
             failed=true
         fi
-    done < <(sed -nE 's/.*\.package\(url: "([^"]+)", exact: "([^"]+)"\).*/\1\t\2/p' "$manifest")
-    # マニフェストの書き方が変わって1つも読めないときに、比べずに通さない
+    done < <("$root/scripts/swift-package-versions" exact "$manifest")
     if [ "$compared" -eq 0 ]; then
         echo "ios/AppDependencies/Package.swift から .package(url: ..., exact: ...) の依存を読めない" >&2
         return 1
@@ -353,9 +316,7 @@ check_app_dependency_versions() {
     fi
 }
 
-# 2つの Package.resolved の pins を、identity の順に並べた1つの Package.resolved にして出す
 # originHash は1つめのものを写す。-disableAutomaticPackageResolution のビルドは、Xcode のプロジェクトと合わない originHash でも通る（#606）
-# 同じ identity を違う中身（版、revision、location）で持っていたら、どちらかに決めずに、食い違った依存と2つの中身を出して落ちる
 merge_package_resolved() {
     local first="$1" second="$2"
     awk -v root="$root/" '
@@ -421,9 +382,6 @@ merge_package_resolved() {
     ' "$first" "$second"
 }
 
-# Swift の「正本はサーバーの `名前`」のコメントのすぐ下の定数の値を、サーバーの同じ名前の定数（const 名前 = 値;）の値と比べる
-# 名前が「名前.キー.キー」なら、サーバーの入れ子のオブジェクトの中の値と比べる（nested_server_constant）
-# 両方に置く決めごとは shared/ の JSON から読むので、ここで比べるのは、文に出すだけの値のような、shared/ に置かない写しだけ（docs/agents/shared-rules.md）
 check_server_constant_copies() {
     local location name value definitions shape count server_value compared=0 failed=false
     # CI の ios のジョブはコンテナの中で git を使えない（リポジトリの持ち主が違う）ので、git に頼らず find で集める。ビルドの置き場（.build）は数 GB あるので降りない
@@ -457,7 +415,6 @@ check_server_constant_copies() {
             failed=true
         fi
     done < <(
-        # awk を xargs から呼ぶので、ShellCheck は単一引用符の中の $0 を awk のものと見分けられない
         # shellcheck disable=SC2016
         cd "$root" && find ios -name .build -prune -o -name '*.swift' -print0 | xargs -0 awk '
         function report(value) {
@@ -487,7 +444,6 @@ check_server_constant_copies() {
         }
         END { if (pending != "") report("") }
     ')
-    # コメントの書き方が変わって1つも読めないときに、比べずに通さない
     if [ "$compared" -eq 0 ]; then
         echo "ios/ の Swift に「正本はサーバーの \`名前\`」のコメントが1つも無い" >&2
         return 1
@@ -498,15 +454,12 @@ check_server_constant_copies() {
     fi
 }
 
-# 「名前.キー.キー」の値を、const 名前 = { の中の1行の「キー: { ... キー: 値 ... }」から読み、見つけた数だけ行に出す（weeklyPaceRates のハード案）。名前がその形でなければ 1 で返す
-# 今の写しが要る形だけを読む。入れ子を複数行に崩したら、見つからずに落ちるので、ここを広げる
 nested_server_constant() {
     local base outer inner rest
     IFS=. read -r base outer inner rest <<< "$1"
     if [ -z "$inner" ] || [ -n "$rest" ]; then
         return 1
     fi
-    # awk を xargs から呼ぶので、ShellCheck は単一引用符の中の $0 を awk のものと見分けられない
     # shellcheck disable=SC2016
     (cd "$root" && find server/src -name '*.ts' ! -name '*.test.ts' -print0 | xargs -0 awk -v base="$base" -v outer="$outer" -v inner="$inner" '
         FNR == 1 { inside = 0 }
@@ -522,9 +475,6 @@ nested_server_constant() {
     ')
 }
 
-# 型検査の厳しさの設定を、2つの Package.swift の strictSettings と、Xcode のプロジェクトの構成で比べる
-# Xcode のプロジェクトは、厳しさの設定を1つでも持つ構成（今はプロジェクトの Debug・Release。ターゲットはそれを受け継ぐ）を、それぞれ同じ集まりか見る
-# アプリのターゲットだけの SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor は比べない。NuToriCore と生成器は画面を持たないロジックなので、既定で MainActor にしない
 check_strict_settings() {
     local package expected="" actual failed=false
     for package in NuToriCore SharedRulesGenerator; do
@@ -571,10 +521,8 @@ check_strict_settings() {
     fi
 }
 
-# strictSettings の設定を、1行に1つの名前にして並べて出す。読み方を知らない設定があれば落ちる
 package_strict_settings() {
     awk -v file="${1#"$root"/}" '
-        # SWIFT_APPROACHABLE_CONCURRENCY の読み替えは言語モードで変わるので、言語モードも比べる
         /^[[:space:]]*swiftLanguageModes: \[\.v[0-9]+\]/ {
             mode = $0
             sub(/.*\.v/, "", mode)
@@ -602,9 +550,7 @@ package_strict_settings() {
     return "${PIPESTATUS[0]}"
 }
 
-# 厳しさの設定を1つでも持つ構成ごとに「構成の名前<TAB>空白で区切った名前」を出す
 # SWIFT_APPROACHABLE_CONCURRENCY は、Swift 6 の言語モードで既定でない2つの機能に読み替える（言語モードも比べるので、6 でなくなれば落ちる）
-# 読み方を知らない厳しさの設定（SWIFT_STRICT_CONCURRENCY、OTHER_SWIFT_FLAGS の知らないフラグ）があれば落ちる
 xcode_strict_settings() {
     awk -v file="${1#"$root"/}" '
         function camel(key,    parts, count, i, word, result) {
@@ -660,7 +606,6 @@ xcode_strict_settings() {
     ' "$1"
 }
 
-# 最低対応版を、Xcode のプロジェクトの IPHONEOS_DEPLOYMENT_TARGET と NuToriCore の .iOS(...) で比べる。26 と 26.0 は同じとみなす
 check_ios_deployment_target() {
     local xcode package
     xcode="$(sed -nE 's/^[[:space:]]*IPHONEOS_DEPLOYMENT_TARGET = "?([0-9.]+)"?;.*/\1/p' "$ios/NuTori.xcodeproj/project.pbxproj" |
@@ -680,15 +625,12 @@ check_ios_deployment_target() {
     return 1
 }
 
-# shared/ の JSON が両側で読まれているかを、ファイルの名前が書かれているかで見る
-# 係数の JSON（*.test-cases.json でないもの）は、端末の書き出しの生成器とサーバーの server/src が、入力と期待値の JSON（*.test-cases.json）は、サーバーのテストと端末のテストが読む
 # CI の ios のジョブは git を使えないので、grep で探す
 check_shared_json_readers() {
     local file name pattern compared=0 failed=false
     for file in "$root"/shared/*.json; do
         [ -e "$file" ] || continue
         name="${file##*/}"
-        # ranges.json が accepted-ranges.json への参照で通らないよう、名前の前に区切りを求める
         pattern="(^|[^A-Za-z0-9_.-])${name//./\\.}"
         compared=$((compared + 1))
         if [[ "$name" == *.test-cases.json ]]; then
@@ -721,7 +663,6 @@ check_shared_json_readers() {
     fi
 }
 
-# 全部は数分かかるので、機械で見分けられる決まりの破れを、書いた直後に早く見られるよう分けておく（--lint）
 lint_ios() {
     if ! command -v swift > /dev/null; then
         echo "swift が無い。Linux では scripts/install-swift で入れる（SessionStart hook が入れている途中なら、install-swift はそれが終わるのを待つ）" >&2
@@ -741,9 +682,9 @@ lint_ios() {
     fi
     (cd "$ios" && "$swiftlint" lint --strict --quiet)
 
-    # 片側だけ変えても落ちるよう、ios と server のどちらを確かめるときも比べる
-    step "サーバーを正本にする端末の定数が、サーバーの値と同じか"
+    step "サーバーを正本にする端末の定数（利用規約の版を含む）が、サーバーの値と同じか"
     check_server_constant_copies
+    node "$root/scripts/terms-version" "$root"
 
     step "shared/ の JSON を、端末とサーバーの両方が読んでいるか"
     check_shared_json_readers
@@ -753,6 +694,9 @@ lint_ios() {
 
     step "最低対応版が、Xcode のプロジェクトと NuToriCore でそろっているか"
     check_ios_deployment_target
+
+    step "Bundle ID・project.pbxproj・見本の場面の名前・verify-ios の地図の約束（scripts/ios-contracts）"
+    node "$root/scripts/ios-contracts" "$root"
 }
 
 check_ios_app() {
@@ -760,7 +704,6 @@ check_ios_app() {
         echo "ios-app は macOS でだけ動く" >&2
         return 1
     fi
-    # Linux と macOS で Foundation の振る舞いが違うことがあるので、macOS でも回す
     check_ios_package
 
     step "アプリと UI テストのビルド"
@@ -769,7 +712,6 @@ check_ios_app() {
     build_ios_for_testing "$simulator"
 }
 
-# アプリと UI テストを、渡した ID のシミュレーター向けにビルドする
 build_ios_for_testing() {
     local simulator="$1"
     xcodebuild \
@@ -781,16 +723,13 @@ build_ios_for_testing() {
         build-for-testing
 }
 
-# いつ回すかは docs/agents/tooling.md の CI の節
 check_ios_ui_test() {
     check_ios_app
 
     step "UI テスト"
     local results="$ios/.build/NuTori.xcresult"
     # 1台のシミュレータでは同じアプリの UI テストを同時に回せないので、ほかのチェックアウトとぶつからないよう、回すたびに複製を作って消す
-    # 消すのは on_exit
     clone_ui_test_simulator
-    # 起動をテストの中でさせると、アプリの起動が時間切れになることがある
     boot_ui_test_simulator
     prepare_ui_test_keyboard
     rm -rf "$results"
@@ -802,7 +741,6 @@ check_ios_ui_test() {
     for test in $(on_device_tests); do
         skip_on_device+=(-skip-testing:"NuToriUITests/$test")
     done
-    # テストの診断をシミュレータから集めると、テストが通った回でも時間切れの10分まで待つことがある。落ちた理由は xcresult で足りる
     xcodebuild \
         -project "$ios/NuTori.xcodeproj" \
         -scheme NuTori \
@@ -817,9 +755,6 @@ check_ios_ui_test() {
         test-without-building
 }
 
-# 端末の境目（ヘルスケア・通知・StoreKit）を本物にした UI テスト（*OnDeviceUITests）を、Mac につないだテスト用の iPhone で回す。
-# 端末のヘルスケアを読み書きするので、開発者の iPhone では回さない。どの端末で回すかは NU_TORI_TEST_DEVICE の UDID だけで決め、つながった端末を探して選ばない。
-# 回し方は docs/agents/ios-release.md の「実機の確認」
 check_ios_device_test() {
     if ! command -v xcodebuild > /dev/null; then
         echo "ios-device-test は macOS でだけ動く" >&2
@@ -845,7 +780,6 @@ check_ios_device_test() {
     fi
 
     step "アプリと UI テストのビルド（テスト用の iPhone 向け、署名つき）"
-    # シミュレーター向けの置き場と分け、交互に回しても組み直しで消し合わない
     local device_derived_data="$ios/.build/DerivedData-device"
     xcodebuild \
         -project "$ios/NuTori.xcodeproj" \
@@ -859,7 +793,6 @@ check_ios_device_test() {
     step "実機でだけ回す UI テスト"
     local results="$ios/.build/NuToriOnDevice.xcresult"
     rm -rf "$results"
-    # 端末がロックされていると、外すまで待つ（落ちない）
     xcodebuild \
         -project "$ios/NuTori.xcodeproj" \
         -scheme NuTori \
@@ -871,7 +804,6 @@ check_ios_device_test() {
         test-without-building
 }
 
-# 実機でだけ回す UI テストのクラスの名前。ファイルの名前とクラスの名前をそろえる
 on_device_tests() {
     local file
     for file in "$ios"/NuToriUITests/*OnDeviceUITests.swift; do
@@ -880,7 +812,6 @@ on_device_tests() {
     done
 }
 
-# UI テストのシミュレーターで、キーを押すテストとかなを打つテストが動くキーボードにする
 prepare_ui_test_keyboard() {
     local kana_keyboard="ja_JP-Kana@sw=Kana;hw=Automatic"
     # Simulator.app でハードウェアキーボードを一度つなぐと、シミュレータがそれを覚えてソフトウェアキーボードを画面の外へ最小化し、キーを押すテストが落ちる。まっさらなシミュレータ（CI）では起きないので、Mac でもそろえる
@@ -891,8 +822,6 @@ prepare_ui_test_keyboard() {
     warm_up_keyboard_daemon
 }
 
-# 掲載情報、LP の手順の絵、考え方のページに使う生の画面を、見本の場面ごとに撮り、ios/.build/listing-screens/<場面>.png に書き出す。
-# ふつうの UI テストの回に入れないのは、撮るのは画面を変えたあとに手で始めるもので、毎回の UI テストの時間を延ばさないため。場面の一覧は ios/NuToriUITests/ListingScene.swift
 check_ios_screenshots() {
     if ! command -v xcodebuild > /dev/null; then
         echo "ios-screenshots は macOS でだけ動く" >&2
@@ -906,19 +835,15 @@ check_ios_screenshots() {
     step "6.9 インチのシミュレーターを用意する"
     local runtime
     runtime="$(list_simulators_with_runtime | jq -r --arg id "$build_simulator" '.[] | select(.udid == $id) | .runtime')"
-    # 掲載のスクリーンショットの 6.9 インチ（1320×2868）の機種。合成の枠は1つの機種の絵で、撮った機種とずれると Dynamic Island と角が合わないので、1つに固定し、ほかの機種に落とさない。
-    # 毎回作って on_exit で消し、前の回の状態を持ち越さない
     if ! xcrun simctl list devicetypes -j | jq -e --arg type "$screenshot_device_type" '.devicetypes | any(.identifier == $type)' > /dev/null; then
         echo "撮る機種 ${screenshot_device_type##*.} のシミュレーターが無い。Xcode を上げるか、合成の枠と一緒に機種を替える" >&2
         return 1
     fi
     ui_test_simulator="$(xcrun simctl create "nu-tori screenshots $$" "$screenshot_device_type" "$runtime")"
     boot_ui_test_simulator
-    # 撮り忘れた食事の場面（text-meal）で、かなを打つ
     prepare_ui_test_keyboard
     xcrun simctl ui "$ui_test_simulator" appearance light
     xcrun simctl ui "$ui_test_simulator" content_size large
-    # 9:41 と、電波と Wi-Fi と電池が満ちた形に固める。充電中の印を出さないよう、電池は放電中の 100% にする
     xcrun simctl status_bar "$ui_test_simulator" override \
         --time 9:41 \
         --dataNetwork wifi --wifiMode active --wifiBars 3 \
@@ -937,7 +862,6 @@ check_ios_screenshots() {
         -collect-test-diagnostics never \
         -only-testing:"NuToriUITests/$listing_screenshots_test" \
         test-without-building || status=$?
-    # 撮れなかった場面があっても、撮れた場面は書き出す
     if [ ! -d "$results" ]; then
         echo "xcresult が無い（撮る前に止まった）" >&2
         return 1
@@ -975,7 +899,6 @@ check_server() {
     step "型検査（tsc）"
     (cd "$server" && pnpm exec tsc)
 
-    # Vitest のテストは先に app を読むので、Node で動かす道具だけが読み込みで落ちても気づけない（#699）
     step "主な流れと、手元で確かめる道具を Node で読み込めるか"
     (cd "$server" && pnpm exec tsx --eval 'import("./e2e/run-main-flow.ts")' && pnpm exec tsx e2e/cli/drive-device.ts uuid > /dev/null)
 
@@ -1012,7 +935,6 @@ check_server() {
         return 1
     fi
 
-    # SKILL.md への写しは人かエージェントが判断するので、--fix でも写しを書き換えない
     step "byethrow の skill の元の instruction が、入っている @praha/byethrow-docs と合っているか"
     local instruction instruction_copy=".agents/skills/byethrow/upstream-instruction.md"
     instruction="$(cd "$server" && pnpm exec tsx scripts/print-byethrow-docs-instruction.ts)"
@@ -1029,25 +951,36 @@ MESSAGE
     (cd "$server" && pnpm exec vitest run)
 }
 
-# 整形と Lint だけ（--lint）
 lint_server() {
     lint_worker_package "$server" "サーバーの依存（pnpm）"
 
-    # 片側だけ変えても落ちるよう、ios と server のどちらを確かめるときも比べる
-    step "サーバーを正本にする端末の定数が、サーバーの値と同じか"
+    step "サーバーを正本にする端末の定数（利用規約の版を含む）が、サーバーの値と同じか"
     check_server_constant_copies
+    node "$root/scripts/terms-version" "$root"
+
+    step "サーバーが送る利用状況の出来事が、プライバシーポリシーの一覧にあるか"
+    node "$root/scripts/disclosed-usage-events" "$root"
 
     step "shared/ の JSON を、端末とサーバーの両方が読んでいるか"
     check_shared_json_readers
+
+    step "wrangler.jsonc・vitest.config.ts・package.json と Durable Object の包み方"
+    node "$root/scripts/server-config" "$root"
+
+    step "秘密の値が、本番で起きたときの手順の鍵の表に載っているか"
+    node "$root/scripts/incident-secrets" "$root"
 }
 
-# server と site で同じ手順の、整形と Lint。oxlint は型を見るので、Worker の型の宣言も書き出す
-# 引数: パッケージのディレクトリ、依存を入れる段の見出し
 lint_worker_package() {
     local directory="$1" dependencies_heading="$2"
 
     step "依存の版を固定し、待ち時間の除外を残していないか"
     check_dependency_versions "$directory"
+    if ! $package_versions_checked; then
+        step "server と site で、両方にある依存と Node・pnpm の版がそろっているか"
+        node "$root/scripts/package-versions" "$root"
+        package_versions_checked=true
+    fi
 
     step "$dependencies_heading"
     (cd "$directory" && pnpm install --frozen-lockfile)
@@ -1068,7 +1001,6 @@ lint_worker_package() {
     (cd "$directory" && pnpm exec oxlint)
 }
 
-# 引数: パッケージのディレクトリ（package.json と pnpm-workspace.yaml を置く）
 check_dependency_versions() {
     local directory="$1" relative="${1#"$root"/}" ranges excluded
     ranges="$(node -e '
@@ -1098,31 +1030,25 @@ check_site() {
 
     step "型検査（tsc）"
     (cd "$site" && pnpm exec tsc)
-    # 合成のコマンドは Node で動き、DOM の型を使うので、別の tsconfig で見る
     (cd "$site" && pnpm exec tsc -p screenshots)
 
-    # テストは、出すときと同じ形（書き出したページと、wrangler が束ねた Worker）に要求を投げるので、先に作る
     step "ページの書き出し（vite build）"
     (cd "$site" && pnpm exec vite build)
 
-    # LP の版の振り分けは、テストだけの版を足した書き出しで確かめる（site/vitest.config.ts）
     step "テストの版を足したページの書き出し（vite build --mode test）"
     (cd "$site" && pnpm exec vite build --mode test)
 
     step "Worker の束ね（wrangler deploy --dry-run）"
     (cd "$site" && pnpm exec wrangler deploy --dry-run --outdir .wrangler/test-worker > /dev/null)
 
-    # 版を選ぶ乱数を決めた、テストだけの入口（site/vitest.config.ts）
     step "テストの版の Worker の束ね（wrangler deploy --dry-run）"
     (cd "$site" && pnpm exec wrangler deploy src/testing/landing-variants-test-worker.ts --dry-run --outdir .wrangler/test-landing-variants-worker > /dev/null)
 
     step "テスト（Vitest）"
     (cd "$site" && pnpm exec vitest run)
 
-    # 合成のコマンドは Playwright の Chromium で画像を書き出す。入っていれば何もしない
     step "合成のコマンドの Chromium（playwright install）"
     local install_options=(--only-shell chromium)
-    # Linux では Chromium が要るシステムのライブラリも入れる。入れる権限が無ければ、入っているものとして進める
     if [ "$(uname -s)" = Linux ] && { [ "$(id -u)" = 0 ] || sudo -n true 2> /dev/null; }; then
         install_options=(--with-deps "${install_options[@]}")
     fi
@@ -1132,15 +1058,16 @@ check_site() {
     (cd "$site" && pnpm exec vitest run --config vitest.screenshots.config.ts)
 }
 
-# 整形と Lint だけ（--lint）
 lint_site() {
     lint_worker_package "$site" "公開のページの依存（pnpm）"
 
     step "ページの文字が DESIGN.md の最小の大きさより小さくないか"
     check_site_font_sizes
+
+    step "ページのソースが CSP と書き出しの決まりに沿うか"
+    node "$root/scripts/site-sources" "$site"
 }
 
-# DESIGN.md の typography の fontSize のうち最も小さいものを最小とし、site/public/site.css の font-size をそれと比べる。比べられるよう、font-size は px で書かせる
 check_site_font_sizes() {
     local minimum
     minimum="$(sed -nE 's/^    fontSize: ([0-9]+)px$/\1/p' "$root/DESIGN.md" | sort -n | head -n 1)"
@@ -1170,12 +1097,10 @@ check_site_font_sizes() {
     fi
 }
 
-# 既定の重さで当てる。-o all は、変数を {} で囲む（SC2250）だけで数百件出る
 check_scripts() {
     step "Lint（ShellCheck ${shellcheck_version}）"
     install_shellcheck
     local files=() file
-    # node のスクリプトも同じフォルダにあるので、シバンで選ぶ。.agents/skills/ の多くは skills-lock.json で入れた外のファイルなので、nu-tori の検証スキル（verify-<アプリ>）の道具だけに当てる
     for file in "$root"/scripts/* "$root"/.claude/hooks/* "$root"/.agents/skills/verify-*/scripts/* "$root"/ios/ci_scripts/*; do
         if [ -f "$file" ] && head -n 1 "$file" | grep -qE '^#!.*[/ ](ba)?sh$'; then
             files+=("${file#"$root"/}")
@@ -1183,20 +1108,28 @@ check_scripts() {
     done
     (cd "$root" && "$shellcheck" "${files[@]}")
 
-    # run の中身は actionlint が同じ版の ShellCheck にかける
     step "ワークフローの Lint（actionlint ${actionlint_version}）"
     install_actionlint
     (cd "$root" && "$actionlint" -shellcheck "$shellcheck")
-    # actionlint の ShellCheck は、shell を指定しない run の pipefail の抜けを見ない（#828、#832）
     step "ワークフローの run が pipefail の効く shell で動くか"
     node "$root/scripts/workflow-pipefail" "$root"
+    step "必須のチェックのワークフローを on の paths で飛ばしていないか"
+    node "$root/scripts/required-workflow-paths" "$root"
 
-    # node のスクリプトは依存を持たないので、Node に入っているテストの道具で回す
+    step "秘密の値が、本番で起きたときの手順の鍵の表に載っているか"
+    node "$root/scripts/incident-secrets" "$root"
+
     step "node のスクリプトのテスト"
     (cd "$root" && node --test scripts/*.test.js)
 
     step "エージェントが読む文書に、同じ段落か箇条書きの1項目が重なっていないか"
     node "$root/scripts/agent-docs-duplicates" "$root"
+
+    step "skill のリンク、サブエージェントの定義、MCP の設定が、Claude Code・Codex・Cursor でそろっているか"
+    node "$root/scripts/agent-config-sync" "$root"
+
+    step "ウィザードが bash 3.2 で動く書き方で、ShellCheck の除外を置いているか"
+    node "$root/scripts/wizard-lint" "$root"
 }
 
 print_usage() {
@@ -1219,7 +1152,8 @@ print_usage() {
   site         公開のページ（nu-tori.app）の整形、Lint、型検査、書き出しと、書き出したページを載せた Worker のテストと、合成のコマンドのテスト
   scripts      scripts/ と .claude/hooks/ と検証スキルの道具と ios/ci_scripts/ のシェルの Lint（ShellCheck）と、
                ワークフローの Lint（actionlint と、run が pipefail の効く shell で動くか）と、node のスクリプトのテスト（scripts/*.test.js）と、
-               エージェントが読む文書のあいだの同じ段落の重なり（scripts/agent-docs-duplicates）。--fix でも直さない
+               エージェントが読む文書のあいだの同じ段落の重なり（scripts/agent-docs-duplicates）と、
+               エージェントの設定のそろい（scripts/agent-config-sync）と、ウィザードの書き方（scripts/wizard-lint）。--fix でも直さない
   --fix        直せるものを直してから確かめる
   --lint       ios と server と site の整形と Lint だけを回す（scripts は Lint とテストと文書の重なりを回す）。対象を省くと、引数なしと同じ選び方をする
   --only       UI テストを、そのクラスかメソッドだけにする。重ねて指定できる
@@ -1239,7 +1173,6 @@ step() {
     echo "==> $*"
 }
 
-# 出力を tail に通すと終了コードが見えないので、最後の行に結果を出す
 on_exit() {
     local status=$?
     if [ -n "$ui_test_simulator" ]; then
@@ -1253,7 +1186,6 @@ on_exit() {
     fi
 }
 
-# 版と SHA-256 を固定した SwiftLint を、無ければ .tools/ に落とし、パスを swiftlint に入れる
 install_swiftlint() {
     local asset sha256
     case "$(uname -s)-$(uname -m)" in
@@ -1275,7 +1207,6 @@ install_swiftlint() {
             ;;
     esac
     local dir="$root/.tools/swiftlint-$swiftlint_version"
-    # custom rules を使うので、Linux でも swiftlint-static ではなく swiftlint を使う
     if [ ! -x "$dir/swiftlint" ]; then
         download_verified "https://github.com/realm/SwiftLint/releases/download/$swiftlint_version/$asset" "$sha256" "$dir/$asset"
         unzip -oq "$dir/$asset" -d "$dir"
@@ -1284,7 +1215,6 @@ install_swiftlint() {
     swiftlint="$dir/swiftlint"
 }
 
-# 版と SHA-256 を固定した ShellCheck を、無ければ .tools/ に落とし、パスを shellcheck に入れる
 install_shellcheck() {
     local platform sha256
     case "$(uname -s)-$(uname -m)" in
@@ -1318,7 +1248,6 @@ install_shellcheck() {
     shellcheck="$dir/shellcheck"
 }
 
-# 版と SHA-256 を固定した actionlint を、無ければ .tools/ に落とし、パスを actionlint に入れる
 install_actionlint() {
     local platform sha256
     case "$(uname -s)-$(uname -m)" in
@@ -1363,7 +1292,6 @@ download_verified() {
     fi
 }
 
-# attachScreenshot を本体で直に呼ばない test メソッドを「ファイル: func test_…」の形で出す。メソッドの終わりは、次の func かファイルの終わりとみなす（テストの中に func を入れ子にすると、そこで終わったとみなす）
 missing_ui_test_screenshots() {
     awk '
         function report() {
@@ -1385,10 +1313,8 @@ missing_ui_test_screenshots() {
     ' "$@"
 }
 
-# 名前が Screen・Sheet・Container で終わる View のうち、同じフォルダに <View>+Previews.swift が無いものを「ファイル: 置くファイル」の形で出す。<画面>Container は読んだ値を <画面> に渡すだけなので、<画面> のプレビューを探す。View への準拠を struct と同じ行に書いたものだけを見る
 missing_screen_previews() {
     local file name preview
-    # 1件も当たらないとき（grep が 1 で終わる）も、pipefail で落とさない
     { grep -rE --include='*.swift' \
         '^[[:space:]]*([@A-Za-z]+[[:space:]]+)*struct [A-Za-z0-9_]+(Screen|Sheet|Container)[[:space:]]*(<[^>]*>)?[[:space:]]*:([^{]*,)?[[:space:]]*View[[:space:]]*([,{]|where|$)' "$1" || [ $? -eq 1 ]; } |
         sed -E 's/^([^:]+):[[:space:]]*([@A-Za-z]+[[:space:]]+)*struct ([A-Za-z0-9_]+).*/\1:\3/' |
@@ -1398,11 +1324,9 @@ missing_screen_previews() {
                 echo "${file#"$root"/}: ${preview#"$root"/}"
             fi
         done |
-        # <画面> と <画面>Container の両方が同じファイルを求めるので、1行にまとめる
         sort -u -t: -k2,2
 }
 
-# <View>+Previews.swift・<型>+PreviewSample.swift・UITesting/ の下の Swift のファイルのうち、中身全体を1つの #if DEBUG で囲んでいないものを出す。空行と // の行は数えず、最初の行が #if DEBUG で、それを閉じる #endif が最後の行で、そのあいだに同じ深さの #else・#elseif が無いものを囲んだとみなす
 debug_only_files_not_wrapped() {
     find "$1" -name .build -prune -o -type f \( -name '*+Previews.swift' -o -name '*+PreviewSample.swift' -o -path '*/UITesting/*.swift' \) -print |
         sort |
@@ -1426,7 +1350,6 @@ debug_only_files_not_wrapped() {
         done
 }
 
-# いちばん新しい iOS のランタイムの、最初の iPhone のシミュレータの ID
 # 折りたためる iPhone Duo は飛ばす。開いた画面ではナビゲーションバーの「戻る」が右の列に移り、XCUITest から押せない。iOS 27.1 のランタイムは iPhone Duo だけを持つので、飛ばさないと Xcode 27.1 で UI テストがこの機種で回る（#719）
 latest_iphone_simulator() {
     local id
@@ -1447,13 +1370,11 @@ latest_iphone_simulator() {
     echo "$id"
 }
 
-# UI テストに使う複製を、複製の元から作って ID を ui_test_simulator に入れる
 # 起動中のシミュレータは複製できず、共有の iPhone はほかのセッションが起動していることがあるので、テストに使わない複製の元を持つ
 clone_ui_test_simulator() {
     local prefix="nu-tori ui-test" base_name="nu-tori ui-test-base" device_type runtime base lock
     read -r device_type runtime < <(latest_iphone_kind)
 
-    # 2つのチェックアウトが同時に複製の元を作ったり、同じ置き去りの複製を消したりしないよう、ロックを持つ
     lock="${TMPDIR:-/tmp}/nu-tori-ui-test-base.lock"
     until shlock -f "$lock" -p $$; do
         sleep 1
@@ -1463,14 +1384,11 @@ clone_ui_test_simulator() {
         'first(.[] | select(.name == $name and .deviceTypeIdentifier == $type and .runtime == $runtime) | .udid) // empty')"
     if [ -z "$base" ]; then
         echo "UI テストの複製の元（${base_name}）を作る" >&2
-        # Xcode を上げてランタイムが変わったら、前の元は使わない
         list_simulators_with_runtime | jq -r --arg name "$base_name" '.[] | select(.name == $name) | .udid' |
             xargs -n 1 xcrun simctl delete
         base="$(xcrun simctl create "$base_name" "$device_type" "$runtime")"
-        # 初めての起動は数十秒かかるので、元で一度済ませ、複製の起動を数秒にする
         xcrun simctl bootstatus "$base" -b > /dev/null
     fi
-    # 作る途中で止まった元や、人が起動した元も複製できるよう、落としてから複製する。落ちている元では失敗するので、失敗は見ない
     xcrun simctl shutdown "$base" 2> /dev/null || true
     ui_test_simulator="$(xcrun simctl clone "$base" "$prefix $$")"
     rm -f "$lock"
@@ -1490,7 +1408,6 @@ boot_ui_test_simulator() {
         fi
         sleep 0.5
     done
-    # 切る前に立ち上がっていたら止める。立ち上がっていなければ失敗するので、失敗は見ない
     xcrun simctl spawn "$ui_test_simulator" launchctl bootout "$service" 2> /dev/null || true
     xcrun simctl bootstatus "$ui_test_simulator" -b
 }
@@ -1511,7 +1428,6 @@ warm_up_keyboard_daemon() {
     done
 }
 
-# kill -9 などで消し損ねた UI テストの複製を、名前の pid のプロセスが居なければ消す
 delete_abandoned_ui_test_simulators() {
     local prefix="$1" udid pid
     list_simulators_with_runtime | jq -r --arg prefix "$prefix " \
@@ -1523,7 +1439,6 @@ delete_abandoned_ui_test_simulators() {
         done
 }
 
-# latest_iphone_simulator の機種とランタイムを「<機種> <ランタイム>」の1行で出す
 latest_iphone_kind() {
     local latest kind
     latest="$(latest_iphone_simulator)"
@@ -1544,7 +1459,6 @@ root="$(cd "$(dirname "$0")/.." && pwd)"
 ios="$root/ios"
 server="$root/server"
 site="$root/site"
-# MobileBuildMCP（.mobilebuildmcp/config.yaml の derivedDataPath）と同じ置き場にし、worktree を消せば一緒に消えるようにする。同時に回したときの引き換えは docs/agents/ios-mac.md
 derived_data="$ios/.build/DerivedData"
 swiftlint_version=0.65.1
 swiftlint=""
@@ -1553,14 +1467,13 @@ shellcheck=""
 actionlint_version=1.7.12
 actionlint=""
 ui_test_simulator=""
-# 見本の場面を撮る UI テストのクラス。ふつうの UI テストの回から除き、ios-screenshots でだけ回す
 listing_screenshots_test=ListingScreenshots
-# 見本の場面を撮る機種。合成の枠（Apple の端末の枠）と同じ機種にする。替えるときは枠も替える
 screenshot_device_type=com.apple.CoreSimulator.SimDeviceType.iPhone-18-Pro-Max
 current_step=""
 only_testing=()
 repeat=""
 fix=false
 lint_only=false
+package_versions_checked=false
 
 main "$@"

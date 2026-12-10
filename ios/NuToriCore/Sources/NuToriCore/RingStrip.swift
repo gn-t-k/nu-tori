@@ -1,5 +1,4 @@
 public struct RingStrip: Sendable {
-    /// 使い始めた週から、タイムラインの最後の日がある週まで、古い順
     public let weeks: [Week]
 
     public init(timeline: Timeline) {
@@ -23,7 +22,6 @@ public struct RingStrip: Sendable {
     }
 
     public struct Week: Hashable, Sendable {
-        /// 月曜から日曜まで
         public let slots: [Slot]
 
         public init(slots: [Slot]) {
@@ -32,7 +30,6 @@ public struct RingStrip: Sendable {
     }
 
     public enum Slot: Hashable, Sendable {
-        /// 丸を描かない
         case beforeFirstDay(CalendarDay)
         case ring(CalendarDay, DayRing)
 

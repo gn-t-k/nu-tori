@@ -29,17 +29,12 @@ import { daysFrom } from "../testing/days-from";
 
 type Change = Omit<PullResult["changes"][number], "sequence">;
 
-// 期限のあと次の目標を選ばないまま、期限の日より後の最初の月曜が来た人を受け口から確かめる。
-// 減量の目標（72 kg → 70 kg）の期限は、目標の開始の日のあとの最初の月曜 M の前の日曜。体重はどの日も 71 kg。
-// 推定 2,400 kcal と1日の目安 1,900 kcal（P 120・F 55・C 200）が当たっている
 describe("期限後の維持に移る見直し", () => {
   let accountId: string;
   let sessionToken: string;
   let previousGoalId: RecordId;
   let estimateId: RecordId;
-  // 期限の日より後の最初の月曜
   let monday: string;
-  // 最後に届いた、その記録の変更
   let latestOf: (changes: Change[], kind: string, recordId?: string) => Change | undefined;
   let pullChanges: () => Promise<Change[]>;
   beforeEach(async () => {
@@ -71,7 +66,6 @@ describe("期限後の維持に移る見直し", () => {
         effectiveOn: goalStartedOn,
         expenditureKcal: 2400,
       });
-      // 推定の始まりは逆算にし、使い始めて7日未満を当てない
       await factory.initialExpenditureEstimates.create({
         expenditureEstimateId: estimateId,
         source: "back_calculated",
@@ -96,7 +90,6 @@ describe("期限後の維持に移る見直し", () => {
       withoutSubscriptionStatusChanges(
         (await (await pullSyncChanges(sessionToken)).json<PullResult>()).changes,
       ).map(({ kind, recordId, record }) => ({ kind, recordId, record }));
-    // M の日本時間の正午
     vi.setSystemTime(Date.parse(`${monday}T03:00:00Z`));
   });
 
@@ -197,7 +190,6 @@ describe("期限後の維持に移る見直し", () => {
     });
 
     test("見直した推定を使い、維持の式で出した1日の目安を、前の週から ±150 kcal に抑えて維持の目標にだけ書くこと", async () => {
-      // 新しい推定は 2,400 − 0.25 × 7,700 × 0.18 ÷ 7 = 2,350 kcal。維持の式では 2,350 kcal だが、1,900 + 150 = 2,050 kcal に抑える
       const newEstimateId = latestOf(changes, "expenditure_estimate")?.recordId;
       expect({
         dailyGuide: latestOf(changes, "daily_guide")?.record,
@@ -242,7 +234,6 @@ describe("期限後の維持に移る見直し", () => {
     let decision: { status: string; changes: Change[] };
     let maintenanceGoalId: unknown;
     beforeEach(async () => {
-      // 目標案の要求も、先に期限後の維持に移ってから答える
       const { maintenance } = await (
         await postGoalSetup(sessionToken, "proposals", { plan: { direction: "maintain" } })
       ).json<{ maintenance: { targetWeightKg: number; dailyGuide: unknown } }>();

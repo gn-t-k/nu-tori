@@ -7,7 +7,6 @@ import { writeIdSchema } from "../../http/sync-routes/write-id-schema";
 import type { SentText } from "../domain/sent-text";
 import { timestampSchema } from "../../http/sync-routes/timestamp-schema";
 
-// 取りに行く変更の record の形。応答の SyncChange は種類によらず record を任意のオブジェクトで持つので、応答のスキーマからは指さない
 const sentTextRecordSchema = z
   .object({
     id: z.string(),
@@ -59,7 +58,6 @@ const resendSentTextWriteSchema = z
   })
   .openapi("ResendSentTextWrite");
 
-// 送った文章の書き込みのスキーマ。型を保つため as const で並べる
 const sentTextWriteSchemas = [
   createSentTextWriteSchema,
   resendSentTextAsConversationWriteSchema,
