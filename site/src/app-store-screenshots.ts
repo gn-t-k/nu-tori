@@ -10,15 +10,15 @@ export const appStoreScreenshots: readonly AppStoreScreenshot[] = [
   },
   {
     name: "02",
-    headline: { status: "final", text: "食べる前に、撮って送るだけ" },
-    emphasis: "撮って送る",
-    screen: "photo-estimated",
-  },
-  {
-    name: "03",
     headline: { status: "final", text: "食べていい量が、体重で毎週変わる" },
     emphasis: "食べていい量",
     screen: "step-guide",
+  },
+  {
+    name: "03",
+    headline: { status: "final", text: "食べる前に、撮って送るだけ" },
+    emphasis: "撮って送る",
+    screen: "photo-estimated",
   },
   {
     name: "04",
