@@ -1,11 +1,11 @@
 ---
 name: monthly-finance
-description: 前の月の Cloudflare の利用額と App Store のサブスクリプションの数字を、非公開のダッシュボード「nu-tori のお金」の月の行に書く。毎月2日の予定のタスクで動かすとき、または開発者に「先月のお金の数字を書いて」と頼まれたときに使う。
+description: 前の月の Cloudflare の利用額と App Store のサブスクリプションの数字を、非公開のダッシュボード「nu-tori のお金」の月の行に書く。毎月の予定のタスクで動かすとき、または開発者に「先月のお金の数字を書いて」と頼まれたときに使う。
 ---
 
 # 月のお金の数字を書く
 
-決まり（数字を置く場所、鍵、式の正本）は `docs/agents/read-finance.md` にある。先に読む。このスキルは、その月の行を埋める手順だけを持つ。鍵は環境 `nu-tori-finance` にだけあるので、ほかの環境では 2・3 が `Not authenticated` で止まる。
+決まり（数字を置く場所、鍵、式の正本）は `docs/agents/read-finance.md` にある。先に読む。このスキルは、その月の行を埋める手順だけを持つ。2・3 は環境 `nu-tori-finance` で回す。
 
 ## 1. 月を決める
 
@@ -21,7 +21,7 @@ description: 前の月の Cloudflare の利用額と App Store のサブスク�
 
 ## 4. 月の行を決める
 
-1. ダッシュボードの `datasets/months` を ArtifactData の get で読み、`version` と `source.url`（`/_blob/<32桁の id>`）を控える。Artifact の read に url とその id を `path` で渡し、months.json（行の配列）を取る
+1. `read-finance.md` の「ダッシュボードの数字を書き換えるとき」の読み方で `datasets/months` の months.json（行の配列）を取り、`version` と古い asset の id（`source.url` の `/_blob/<32桁の id>`）を控える
 2. その月の行が無ければ、次の行を作る
 
    ```json
@@ -30,17 +30,18 @@ description: 前の月の Cloudflare の利用額と App Store のサブスク�
 
 3. あれば、ほかの列を残して、下の列だけを埋める。行は `month` の昇順に並べる
    - 2 が通り、`cloudflare_usd` が null か無いとき: `cloudflare_usd` に `usd`、`cloudflare_from` に「scripts/finance cloudflare <YYYY-MM>（定期のタスク、<今日の日付>）。従量 <usageUsd> ドル + 定額の契約 <subscriptionsUsd> ドル」
-   - 3 が通り、`subscriptions_from` が無いとき: `subscribers_by_duration`（そのまま）、`mrr_jpy`、`proceeds_jpy`、`new_subscribers`、`cancellations`、`active_at_start` を出力から書く。`proceeds_from` に「scripts/finance app-store <YYYY-MM>（定期のタスク、<今日の日付>）。Summary Sales Report の Units × Developer Proceeds の合計」、`subscriptions_from` に「scripts/finance app-store <YYYY-MM>（定期のタスク、<今日の日付>）。<source>。レポートが無かった日: Subscription <日数> 日、Event <日数> 日、Sales <日数> 日」。月末の人数と解約率はページが出すので、行には書かない
+   - 3 が通り、`subscriptions_from` が無いとき: `subscribers_by_duration`（そのまま）、`mrr_jpy`、`proceeds_jpy`、`new_subscribers`、`cancellations`、`active_at_start` を出力から書く。`proceeds_from` に「scripts/finance app-store <YYYY-MM>（定期のタスク、<今日の日付>）。Summary Sales Report の Units × Developer Proceeds の合計」、`subscriptions_from` に「scripts/finance app-store <YYYY-MM>（定期のタスク、<今日の日付>）。<source>。レポートが無かった日: Subscription <日数> 日、Event <日数> 日、Sales <日数> 日」。月末の人数と解約率はページが月の行から出すので、行に持つのは上の列だけにする
 4. どちらも埋めるものが無ければ、何もせずに終える。二重に書かないため
 
 ## 5. 上げる
 
-1. 新しい months.json をスクラッチパッドに書き、Artifact の publish に `url`（ダッシュボード）・`file_path`・`asset: true` を渡して上げる
-2. 返った url を、ArtifactData の update で `datasets/months` に書く。中身は `{"source": {"kind": "file", "url": "<新しい url>", "name": "months.json"}, "updated": {"at": "<今の ISO 時刻>", "by": "定期のタスク（<YYYY-MM> の行）"}}`、`if_version` は 4 で控えた `version`
-3. 古い asset を Artifact の delete（`url` と、`path` に古い id）で消し、手元の JSON を消す
-
-ページは変えていないので、`data/users/me` の `check` は読まなくてよい。
+`read-finance.md` の「ダッシュボードの数字を書き換えるとき」の手順で上げる。新しい months.json はスクラッチパッドに書き、`if_version` には 4 で控えた `version` を、`updated.by` には「定期のタスク（<YYYY-MM> の行）」を使う。
 
 ## 6. 返事
 
-どの月の行に何を書いたか（Cloudflare とサブスクリプションのどちらか）、書かなかったものとその理由、手で入れる数字（Anthropic の額・CAC の時間・予算）は開発者がセッションで伝えると埋まることを、短く書く。金額と人数は書かない。`daysWithoutReport` で月初めか月末の日の Subscription が無いときは、人数が少なく出ているかもしれないと書く。
+次の4つを短く書く。
+
+- どの月の行に、Cloudflare とサブスクリプションのどちらの列を書いたか
+- 書かなかったものと、その理由
+- 手で入れる数字（Anthropic の額・CAC の時間・予算）は、開発者がセッションで伝えると埋まること
+- `daysWithoutReport` で月初めか月末の日の Subscription が無いときは、人数が少なく出ているかもしれないこと
