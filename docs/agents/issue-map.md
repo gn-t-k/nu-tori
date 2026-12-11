@@ -27,8 +27,8 @@ flowchart LR
 
 定期のタスクは2つで、どちらも毎回新しいセッションで動く。
 
-- 「nu-tori 見取り図: Issue とセッションを更新する」（`trig_011D5pwqPZy4VZnAKuzzfw1F`、環境 `nu-tori`、毎朝 5:43）。手順の 1・4
-- 「nu-tori 見取り図: 集客の台帳を更新する」（`trig_015v4nKPHSL2YHQtBKcQwDKY`、環境 `nu-tori-discovery`、毎朝 5:47）。週の報告のタスクと同じく、nu-tori-ops を source にしたセッションで動く。スクリプトは公開の nu-tori にあるので、`git clone` で取り、その `scripts/issue-map ledger` を回して、手順の 3・4 を行う
+- 「nu-tori 見取り図: Issue とセッションを更新する」（`trig_011D5pwqPZy4VZnAKuzzfw1F`、環境 `nu-tori`、毎朝 3:40）。手順の 1・4
+- 「nu-tori 見取り図: 集客の台帳を更新する」（`trig_015v4nKPHSL2YHQtBKcQwDKY`、環境 `nu-tori-discovery`、毎朝 3:45）。週の報告のタスクと同じく、nu-tori-ops を source にしたセッションで動く。スクリプトは公開の nu-tori にあるので、`git clone` で取り、その `scripts/issue-map ledger` を回して、手順の 3・4 を行う
 
 **Why:** nu-tori のセッションは nu-tori-ops を読めず、nu-tori-ops を source にしたセッションは nu-tori の Issue を読めない（`docs/agents/ops.md`）ので、読める側がそれぞれ自分の文書だけを書く。GraphQL はクラウドのセッションから呼べないので、`scripts/issue-map` は REST だけで読む。
 
