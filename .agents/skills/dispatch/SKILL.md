@@ -45,15 +45,15 @@ PR と Issue が名指し合っているもの（依存の PR の落ちた Issue
 
 ## 4. スキルを選ぶ
 
-立ち上げるものと Mac に渡すものに、始めるスキルを1つ選ぶ。下の表は `.claude/skills/ask-matt/SKILL.md` の流れを、このリポジトリのラベルに当てたもの。当たらないものは ask-matt を読んで選び、選んだ理由を報告に書く。
+立ち上げるものと Mac に渡すものに、始めるスキルを1つ選ぶ。実装・直し・試作は pstack の poteto-mode の playbook で進める（ルートの `AGENTS.md` の「機能を作る」）。当たらないものは選んだ理由を報告に書く。
 
 | Issue | プロンプト |
 | --- | --- |
 | `needs-triage` | `/triage #<番号>` |
 | 調べもの（題が「調査:」） | `/research #<番号>` |
-| 試作がまだのもの（本文が試作で答えを出すと書いていて、コメントに試作の結論が無い） | `/prototype #<番号>` |
-| ときどき落ちる、前は動いていた不具合 | `/diagnosing-bugs #<番号>` |
-| そのほかの `ready-for-agent` | `/implement #<番号>` |
+| 試作がまだのもの（本文が試作で答えを出すと書いていて、コメントに試作の結論が無い） | `pstack の poteto-mode を読み、Prototype の playbook で #<番号> を進める` |
+| 不具合 | `pstack の poteto-mode を読み、Bug fix の playbook で #<番号> を直す` |
+| そのほかの `ready-for-agent` | `pstack の poteto-mode を読み、Feature の playbook で #<番号> を実装する` |
 
 プロンプトはこの1行にする。足すのは、Issue に書けない今だけの事情（「#513 のセッションが終わってからビルドを確かめる」）だけにする。本文が nu-tori-ops での作業を求めていても、プロンプトはこの1行のままにする。立ち上げたセッションが、`docs/agents/ops.md` のとおり、ops を `source_url` にしたセッションを立てて任せる。
 
