@@ -114,6 +114,52 @@ const dishDeletions = sqliteTable("dish_deletions", {
     .references(() => syncLedgerTables.syncWriteReceipts.id),
 });
 
+// いつもの料理から写して作った料理（#1254 の Schema changes）。写す元は消えても写しが残るので、外部キーにしない
+const dishCopies = sqliteTable("dish_copies", {
+  dishId: text("dish_id")
+    .$type<RecordId>()
+    .primaryKey()
+    .references(() => dishes.id, { onDelete: "cascade" }),
+  sourceDishId: text("source_dish_id").$type<RecordId>().notNull(),
+  syncWriteReceiptId: text("sync_write_receipt_id")
+    .notNull()
+    .references(() => syncLedgerTables.syncWriteReceipts.id),
+});
+
+// 元の料理に量が無ければ行を持たない
+const dishCopyQuantities = sqliteTable("dish_copy_quantities", {
+  dishId: text("dish_id")
+    .$type<RecordId>()
+    .primaryKey()
+    .references(() => dishCopies.dishId, { onDelete: "cascade" }),
+  quantity: real("quantity").notNull(),
+  unit: text("unit").notNull(),
+  quantitySource: text("quantity_source", { enum: ["estimated", "corrected"] }).notNull(),
+});
+
+const dishQuantityCorrectionCopiedIngredients = sqliteTable(
+  "dish_quantity_correction_copied_ingredients",
+  {
+    syncWriteReceiptId: text("sync_write_receipt_id")
+      .notNull()
+      .references(() => dishQuantityCorrections.syncWriteReceiptId, { onDelete: "cascade" }),
+    // 写した材料の表がこの表の束を指し返すので、型の推論が循環しないよう参照先の型を書く
+    copiedIngredientId: text("copied_ingredient_id")
+      .$type<RecordId>()
+      .notNull()
+      .references((): AnySQLiteColumn => ingredientTables.copiedIngredients.id, {
+        onDelete: "cascade",
+      }),
+    quantity: real("quantity").notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.syncWriteReceiptId, table.copiedIngredientId] }),
+    index("dish_quantity_correction_copied_ingredients_copied_ingredient_id").on(
+      table.copiedIngredientId,
+    ),
+  ],
+);
+
 export const dishTables = {
   dishes,
   dishEstimationApplications,
@@ -123,4 +169,7 @@ export const dishTables = {
   dishQuantityCorrectionIngredients,
   dishEstimationSchedules,
   dishDeletions,
+  dishCopies,
+  dishCopyQuantities,
+  dishQuantityCorrectionCopiedIngredients,
 };

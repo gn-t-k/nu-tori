@@ -42,6 +42,7 @@ const toCapturedEvent = (accountId: string, event: UsageEvent) => {
         entry_method: received.entryMethod,
         minutes_from_eaten_to_sent: received.minutesFromEatenToSent,
         meal_count_of_day: received.mealCountOfDay,
+        dish_count: received.dishCount,
       },
     }))
     .with({ name: "meal_photo_receipt_failed" }, (failed) => ({

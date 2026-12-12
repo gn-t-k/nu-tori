@@ -5,4 +5,4 @@ import type { MealEstimationStatusStore } from "./meal-estimation-status-store";
 
 // 推定を待っている食事には、料理を足すことも、料理と材料を直すこともできない（#381）
 export const mealAwaitsEstimation = (store: MealEstimationStatusStore, mealId: RecordId): boolean =>
-  isAwaitingMealEstimation(computeMealEstimationStatus(store.findSchedulesOfMeal(mealId)));
+  isAwaitingMealEstimation(computeMealEstimationStatus(store, mealId));

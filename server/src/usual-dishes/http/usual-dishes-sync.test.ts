@@ -16,6 +16,7 @@ import { pullSyncChanges, type PullResult } from "../../http/sync-routes/testing
 import { pushSyncWrites } from "../../http/sync-routes/testing/push-sync-writes";
 import { signInTestAccount } from "../../http/testing";
 import { createMealWrite } from "../../meal/http/testing/create-meal-write";
+import { createUsualDishMealWrite } from "../../meal/http/testing/create-usual-dish-meal-write";
 import { deleteMealWrite } from "../../meal/http/testing/delete-meal-write";
 import { mockCreateConversationProviderOk } from "../../reply/durable-object/create-conversation-provider/create-conversation-provider.mock";
 import { createSentTextWrite } from "../../sent-text/http/testing/create-sent-text-write";
@@ -76,8 +77,9 @@ describe("いつもの料理の同期", () => {
     let mealId: string;
     let oyakodonId: string;
     let greenTeaId: string;
+    let estimated: Awaited<ReturnType<typeof recordEstimatedMeal>>;
     beforeEach(async () => {
-      const estimated = await recordEstimatedMeal(accountId, sessionToken);
+      estimated = await recordEstimatedMeal(accountId, sessionToken);
       mealId = estimated.mealId;
       oyakodonId = estimated.dishId("親子丼");
       greenTeaId = estimated.dishId("緑茶");
@@ -184,6 +186,27 @@ describe("いつもの料理の同期", () => {
 
         test("推定できなかった料理が入らないこと", async () => {
           expect((await pullUsualDishes())[0]?.record).toEqual({ dishIds: [greenTeaId] });
+        });
+      });
+    });
+
+    describe("あとで、いつもの料理から親子丼を選んで記録したとき", () => {
+      let copiedOyakodonId: string;
+      beforeEach(async () => {
+        clock.advance(60 * 60 * 1000);
+        const write = createUsualDishMealWrite([
+          {
+            dishId: oyakodonId,
+            ingredientIds: [estimated.ingredientId("鶏もも肉"), estimated.ingredientId("ご飯")],
+          },
+        ]);
+        copiedOyakodonId = String(write.dishes[0]?.dishId);
+        await pushSyncWrites(sessionToken, { writes: [write] });
+      });
+
+      test("親子丼を2回記録したとして先に並べ、写しの料理の ID に替わること", async () => {
+        expect((await pullUsualDishes())[0]?.record).toEqual({
+          dishIds: [copiedOyakodonId, greenTeaId],
         });
       });
     });

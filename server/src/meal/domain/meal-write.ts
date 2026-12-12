@@ -6,12 +6,25 @@ export type MealWrite = { id: RecordId } & (
       type: "create_meal";
       meal: Omit<Meal, "entryMethod" | "sentTextId"> & { entryMethod: string };
     }
+  | {
+      type: "create_usual_dish_meal";
+      meal: Omit<Meal, "entryMethod" | "sentTextId" | "photoIds">;
+      dishes: readonly UsualDishCopyRequest[];
+    }
   | { type: "delete_meal"; mealId: RecordId }
   | { type: "update_meal"; mealId: RecordId; eatenAt: Date }
 );
 
+// 写す中身は端末が送らず、サーバーが元の今の値から写す。端末が送るのは元の ID と写しに振った ID の対だけ（#1254）
+export type UsualDishCopyRequest = {
+  dishId: RecordId;
+  sourceDishId: RecordId;
+  ingredients: readonly { ingredientId: RecordId; sourceIngredientId: RecordId }[];
+};
+
 export const mealWriteTypes: readonly string[] = Object.keys({
   create_meal: true,
+  create_usual_dish_meal: true,
   delete_meal: true,
   update_meal: true,
 } satisfies Record<MealWrite["type"], true>);

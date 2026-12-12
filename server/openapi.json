@@ -520,6 +520,7 @@
           },
           "entryMethod": {
             "type": "string",
+            "description": "入口。撮った（captured）、選んだ（picked）、書いて送った（written）、いつもの料理を選んだ（usual_dish）",
             "example": "captured"
           },
           "photos": {
@@ -1073,7 +1074,7 @@
           },
           "rejectionReason": {
             "type": "string",
-            "description": "result が rejected のときだけ付く。値が増えても読めるよう文字列で持つ。ingredients_replaced は、推定し直しで料理の材料が置き換わっていた（料理の量の書き込みが前の材料を載せていた、前の材料の量を直そうとした）こと。awaiting_estimation は、推定を待っている食事（写真を待っている・推定中・翌日に推定）に料理を足そうとした、その料理と材料を直そうとした、または推定し直しを待っている料理（推定中・翌日に推定）とその材料を直そうとしたこと",
+            "description": "result が rejected のときだけ付く。値が増えても読めるよう文字列で持つ。ingredients_replaced は、推定し直しで料理の材料が置き換わっていた（料理の量の書き込みが前の材料を載せていた、前の材料の量を直そうとした）こと。awaiting_estimation は、推定を待っている食事（写真を待っている・推定中・翌日に推定）に料理を足そうとした、その料理と材料を直そうとした、または推定し直しを待っている料理（推定中・翌日に推定）とその材料を直そうとしたこと。source_changed は、いつもの料理の写す元の料理が消えていた、推定を待っていた、または今の材料の組が写そうとした組と違っていたこと",
             "example": "ingredients_replaced"
           },
           "current": {
@@ -1142,6 +1143,9 @@
             "$ref": "#/components/schemas/CreateMealWrite"
           },
           {
+            "$ref": "#/components/schemas/CreateUsualDishMealWrite"
+          },
+          {
             "$ref": "#/components/schemas/DeleteMealWrite"
           },
           {
@@ -1181,6 +1185,7 @@
             "create_dish": "#/components/schemas/CreateDishWrite",
             "update_ingredient": "#/components/schemas/UpdateIngredientWrite",
             "create_meal": "#/components/schemas/CreateMealWrite",
+            "create_usual_dish_meal": "#/components/schemas/CreateUsualDishMealWrite",
             "delete_meal": "#/components/schemas/DeleteMealWrite",
             "update_meal": "#/components/schemas/UpdateMealWrite",
             "create_notice": "#/components/schemas/CreateNoticeWrite",
@@ -1486,6 +1491,118 @@
           "id",
           "type",
           "meal"
+        ]
+      },
+      "CreateUsualDishMealWrite": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^[\\da-f]{8}-[\\da-f]{4}-[\\da-f]{4}-[\\da-f]{4}-[\\da-f]{12}$",
+            "description": "冪等の鍵"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "create_usual_dish_meal"
+            ]
+          },
+          "meal": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^[\\da-f]{8}-[\\da-f]{4}-[\\da-f]{4}-[\\da-f]{4}-[\\da-f]{12}$"
+              },
+              "eatenAt": {
+                "type": "integer",
+                "minimum": 946684800000,
+                "maximum": 4102444800000,
+                "description": "UNIX 時刻のミリ秒（UTC）"
+              },
+              "eatenAtUtcOffsetSeconds": {
+                "type": "integer",
+                "description": "記録した時刻の UTC との時差の秒",
+                "example": 32400
+              },
+              "sentAt": {
+                "type": "integer",
+                "minimum": 946684800000,
+                "maximum": 4102444800000,
+                "description": "UNIX 時刻のミリ秒（UTC）"
+              },
+              "sentTimeZone": {
+                "type": "string",
+                "example": "Asia/Tokyo"
+              }
+            },
+            "required": [
+              "id",
+              "eatenAt",
+              "eatenAtUtcOffsetSeconds",
+              "sentAt",
+              "sentTimeZone"
+            ]
+          },
+          "dishes": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "dishId": {
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^[\\da-f]{8}-[\\da-f]{4}-[\\da-f]{4}-[\\da-f]{4}-[\\da-f]{12}$",
+                  "description": "写しの料理の ID。端末が振る UUID v4"
+                },
+                "sourceDishId": {
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^[\\da-f]{8}-[\\da-f]{4}-[\\da-f]{4}-[\\da-f]{4}-[\\da-f]{12}$",
+                  "description": "写す元の料理の ID"
+                },
+                "ingredients": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "ingredientId": {
+                        "type": "string",
+                        "format": "uuid",
+                        "pattern": "^[\\da-f]{8}-[\\da-f]{4}-[\\da-f]{4}-[\\da-f]{4}-[\\da-f]{12}$",
+                        "description": "写しの材料の ID。端末が振る UUID v4"
+                      },
+                      "sourceIngredientId": {
+                        "type": "string",
+                        "format": "uuid",
+                        "pattern": "^[\\da-f]{8}-[\\da-f]{4}-[\\da-f]{4}-[\\da-f]{4}-[\\da-f]{12}$",
+                        "description": "写す元の材料の ID"
+                      }
+                    },
+                    "required": [
+                      "ingredientId",
+                      "sourceIngredientId"
+                    ]
+                  },
+                  "description": "端末のキャッシュにある、元の料理の今の材料のすべて"
+                }
+              },
+              "required": [
+                "dishId",
+                "sourceDishId",
+                "ingredients"
+              ]
+            },
+            "description": "シートで選んだ順。写す中身はサーバーが元の今の値から写す。元が無い・推定を待っている・今の材料の組が違うときは source_changed で受け付けず、写しの食事・料理・材料の削除を届け直す"
+          }
+        },
+        "required": [
+          "id",
+          "type",
+          "meal",
+          "dishes"
         ]
       },
       "DeleteMealWrite": {

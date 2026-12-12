@@ -16,5 +16,5 @@ export const createMealEstimationStatusKind = (
       exists: (mealId) => mealStore.find(mealId) !== undefined,
       hasDeletion: mealStore.hasDeletion,
     },
-    find: (mealId) => computeMealEstimationStatus(store.findSchedulesOfMeal(mealId)),
+    find: (mealId) => computeMealEstimationStatus(store, mealId),
   });

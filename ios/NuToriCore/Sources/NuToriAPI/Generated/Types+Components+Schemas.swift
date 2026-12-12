@@ -844,6 +844,8 @@ extension Components {
             internal var sentAt: Swift.Int
             /// - Remark: Generated from `#/components/schemas/MealRecord/sentTimeZone`.
             internal var sentTimeZone: Swift.String
+            /// 入口。撮った（captured）、選んだ（picked）、書いて送った（written）、いつもの料理を選んだ（usual_dish）
+            ///
             /// - Remark: Generated from `#/components/schemas/MealRecord/entryMethod`.
             internal var entryMethod: Swift.String
             /// - Remark: Generated from `#/components/schemas/MealRecord/PhotosPayload`.
@@ -881,7 +883,7 @@ extension Components {
             ///   - eatenAtUtcOffsetSeconds:
             ///   - sentAt: UNIX 時刻のミリ秒（UTC）
             ///   - sentTimeZone:
-            ///   - entryMethod:
+            ///   - entryMethod: 入口。撮った（captured）、選んだ（picked）、書いて送った（written）、いつもの料理を選んだ（usual_dish）
             ///   - photos: 写真の並び順
             ///   - sentTextId: 文章の食事なら、作った送った文章の ID。写真の食事には無い
             internal init(
@@ -1836,7 +1838,7 @@ extension Components {
             ///
             /// - Remark: Generated from `#/components/schemas/SyncWriteResult/result`.
             internal var result: Swift.String
-            /// result が rejected のときだけ付く。値が増えても読めるよう文字列で持つ。ingredients_replaced は、推定し直しで料理の材料が置き換わっていた（料理の量の書き込みが前の材料を載せていた、前の材料の量を直そうとした）こと。awaiting_estimation は、推定を待っている食事（写真を待っている・推定中・翌日に推定）に料理を足そうとした、その料理と材料を直そうとした、または推定し直しを待っている料理（推定中・翌日に推定）とその材料を直そうとしたこと
+            /// result が rejected のときだけ付く。値が増えても読めるよう文字列で持つ。ingredients_replaced は、推定し直しで料理の材料が置き換わっていた（料理の量の書き込みが前の材料を載せていた、前の材料の量を直そうとした）こと。awaiting_estimation は、推定を待っている食事（写真を待っている・推定中・翌日に推定）に料理を足そうとした、その料理と材料を直そうとした、または推定し直しを待っている料理（推定中・翌日に推定）とその材料を直そうとしたこと。source_changed は、いつもの料理の写す元の料理が消えていた、推定を待っていた、または今の材料の組が写そうとした組と違っていたこと
             ///
             /// - Remark: Generated from `#/components/schemas/SyncWriteResult/rejectionReason`.
             internal var rejectionReason: Swift.String?
@@ -1847,7 +1849,7 @@ extension Components {
             /// - Parameters:
             ///   - writeId:
             ///   - result: 値が増えても古い版のアプリが読めるよう文字列で持つ。知らない値は端末が知らない結果として扱う
-            ///   - rejectionReason: result が rejected のときだけ付く。値が増えても読めるよう文字列で持つ。ingredients_replaced は、推定し直しで料理の材料が置き換わっていた（料理の量の書き込みが前の材料を載せていた、前の材料の量を直そうとした）こと。awaiting_estimation は、推定を待っている食事（写真を待っている・推定中・翌日に推定）に料理を足そうとした、その料理と材料を直そうとした、または推定し直しを待っている料理（推定中・翌日に推定）とその材料を直そうとしたこと
+            ///   - rejectionReason: result が rejected のときだけ付く。値が増えても読めるよう文字列で持つ。ingredients_replaced は、推定し直しで料理の材料が置き換わっていた（料理の量の書き込みが前の材料を載せていた、前の材料の量を直そうとした）こと。awaiting_estimation は、推定を待っている食事（写真を待っている・推定中・翌日に推定）に料理を足そうとした、その料理と材料を直そうとした、または推定し直しを待っている料理（推定中・翌日に推定）とその材料を直そうとしたこと。source_changed は、いつもの料理の写す元の料理が消えていた、推定を待っていた、または今の材料の組が写そうとした組と違っていたこと
             ///   - current:
             internal init(
                 writeId: Swift.String,
@@ -1957,6 +1959,8 @@ extension Components {
             case createNotice(Components.Schemas.CreateNoticeWrite)
             /// - Remark: Generated from `#/components/schemas/SyncWrite/CreateSentTextWrite`.
             case createSentText(Components.Schemas.CreateSentTextWrite)
+            /// - Remark: Generated from `#/components/schemas/SyncWrite/CreateUsualDishMealWrite`.
+            case createUsualDishMeal(Components.Schemas.CreateUsualDishMealWrite)
             /// - Remark: Generated from `#/components/schemas/SyncWrite/CreateWeightRecordWrite`.
             case createWeightRecord(Components.Schemas.CreateWeightRecordWrite)
             /// - Remark: Generated from `#/components/schemas/SyncWrite/DeleteDishWrite`.
@@ -1999,6 +2003,8 @@ extension Components {
                     self = .createNotice(try .init(from: decoder))
                 case "create_sent_text":
                     self = .createSentText(try .init(from: decoder))
+                case "create_usual_dish_meal":
+                    self = .createUsualDishMeal(try .init(from: decoder))
                 case "create_weight_record":
                     self = .createWeightRecord(try .init(from: decoder))
                 case "delete_dish":
@@ -2040,6 +2046,8 @@ extension Components {
                 case let .createNotice(value):
                     try value.encode(to: encoder)
                 case let .createSentText(value):
+                    try value.encode(to: encoder)
+                case let .createUsualDishMeal(value):
                     try value.encode(to: encoder)
                 case let .createWeightRecord(value):
                     try value.encode(to: encoder)
@@ -2485,6 +2493,166 @@ extension Components {
                 case id
                 case _type = "type"
                 case meal
+            }
+        }
+        /// - Remark: Generated from `#/components/schemas/CreateUsualDishMealWrite`.
+        internal struct CreateUsualDishMealWrite: Codable, Hashable, Sendable {
+            /// 冪等の鍵
+            ///
+            /// - Remark: Generated from `#/components/schemas/CreateUsualDishMealWrite/id`.
+            internal var id: Swift.String
+            /// - Remark: Generated from `#/components/schemas/CreateUsualDishMealWrite/type`.
+            internal enum _TypePayload: String, Codable, Hashable, Sendable, CaseIterable {
+                case createUsualDishMeal = "create_usual_dish_meal"
+            }
+            /// - Remark: Generated from `#/components/schemas/CreateUsualDishMealWrite/type`.
+            internal var _type: Components.Schemas.CreateUsualDishMealWrite._TypePayload
+            /// - Remark: Generated from `#/components/schemas/CreateUsualDishMealWrite/meal`.
+            internal struct MealPayload: Codable, Hashable, Sendable {
+                /// - Remark: Generated from `#/components/schemas/CreateUsualDishMealWrite/meal/id`.
+                internal var id: Swift.String
+                /// UNIX 時刻のミリ秒（UTC）
+                ///
+                /// - Remark: Generated from `#/components/schemas/CreateUsualDishMealWrite/meal/eatenAt`.
+                internal var eatenAt: Swift.Int
+                /// 記録した時刻の UTC との時差の秒
+                ///
+                /// - Remark: Generated from `#/components/schemas/CreateUsualDishMealWrite/meal/eatenAtUtcOffsetSeconds`.
+                internal var eatenAtUtcOffsetSeconds: Swift.Int
+                /// UNIX 時刻のミリ秒（UTC）
+                ///
+                /// - Remark: Generated from `#/components/schemas/CreateUsualDishMealWrite/meal/sentAt`.
+                internal var sentAt: Swift.Int
+                /// - Remark: Generated from `#/components/schemas/CreateUsualDishMealWrite/meal/sentTimeZone`.
+                internal var sentTimeZone: Swift.String
+                /// Creates a new `MealPayload`.
+                ///
+                /// - Parameters:
+                ///   - id:
+                ///   - eatenAt: UNIX 時刻のミリ秒（UTC）
+                ///   - eatenAtUtcOffsetSeconds: 記録した時刻の UTC との時差の秒
+                ///   - sentAt: UNIX 時刻のミリ秒（UTC）
+                ///   - sentTimeZone:
+                internal init(
+                    id: Swift.String,
+                    eatenAt: Swift.Int,
+                    eatenAtUtcOffsetSeconds: Swift.Int,
+                    sentAt: Swift.Int,
+                    sentTimeZone: Swift.String
+                ) {
+                    self.id = id
+                    self.eatenAt = eatenAt
+                    self.eatenAtUtcOffsetSeconds = eatenAtUtcOffsetSeconds
+                    self.sentAt = sentAt
+                    self.sentTimeZone = sentTimeZone
+                }
+                internal enum CodingKeys: String, CodingKey {
+                    case id
+                    case eatenAt
+                    case eatenAtUtcOffsetSeconds
+                    case sentAt
+                    case sentTimeZone
+                }
+            }
+            /// - Remark: Generated from `#/components/schemas/CreateUsualDishMealWrite/meal`.
+            internal var meal: Components.Schemas.CreateUsualDishMealWrite.MealPayload
+            /// - Remark: Generated from `#/components/schemas/CreateUsualDishMealWrite/DishesPayload`.
+            internal struct DishesPayloadPayload: Codable, Hashable, Sendable {
+                /// 写しの料理の ID。端末が振る UUID v4
+                ///
+                /// - Remark: Generated from `#/components/schemas/CreateUsualDishMealWrite/DishesPayload/dishId`.
+                internal var dishId: Swift.String
+                /// 写す元の料理の ID
+                ///
+                /// - Remark: Generated from `#/components/schemas/CreateUsualDishMealWrite/DishesPayload/sourceDishId`.
+                internal var sourceDishId: Swift.String
+                /// - Remark: Generated from `#/components/schemas/CreateUsualDishMealWrite/DishesPayload/IngredientsPayload`.
+                internal struct IngredientsPayloadPayload: Codable, Hashable, Sendable {
+                    /// 写しの材料の ID。端末が振る UUID v4
+                    ///
+                    /// - Remark: Generated from `#/components/schemas/CreateUsualDishMealWrite/DishesPayload/IngredientsPayload/ingredientId`.
+                    internal var ingredientId: Swift.String
+                    /// 写す元の材料の ID
+                    ///
+                    /// - Remark: Generated from `#/components/schemas/CreateUsualDishMealWrite/DishesPayload/IngredientsPayload/sourceIngredientId`.
+                    internal var sourceIngredientId: Swift.String
+                    /// Creates a new `IngredientsPayloadPayload`.
+                    ///
+                    /// - Parameters:
+                    ///   - ingredientId: 写しの材料の ID。端末が振る UUID v4
+                    ///   - sourceIngredientId: 写す元の材料の ID
+                    internal init(
+                        ingredientId: Swift.String,
+                        sourceIngredientId: Swift.String
+                    ) {
+                        self.ingredientId = ingredientId
+                        self.sourceIngredientId = sourceIngredientId
+                    }
+                    internal enum CodingKeys: String, CodingKey {
+                        case ingredientId
+                        case sourceIngredientId
+                    }
+                }
+                /// 端末のキャッシュにある、元の料理の今の材料のすべて
+                ///
+                /// - Remark: Generated from `#/components/schemas/CreateUsualDishMealWrite/DishesPayload/ingredients`.
+                internal typealias IngredientsPayload = [Components.Schemas.CreateUsualDishMealWrite.DishesPayloadPayload.IngredientsPayloadPayload]
+                /// 端末のキャッシュにある、元の料理の今の材料のすべて
+                ///
+                /// - Remark: Generated from `#/components/schemas/CreateUsualDishMealWrite/DishesPayload/ingredients`.
+                internal var ingredients: Components.Schemas.CreateUsualDishMealWrite.DishesPayloadPayload.IngredientsPayload
+                /// Creates a new `DishesPayloadPayload`.
+                ///
+                /// - Parameters:
+                ///   - dishId: 写しの料理の ID。端末が振る UUID v4
+                ///   - sourceDishId: 写す元の料理の ID
+                ///   - ingredients: 端末のキャッシュにある、元の料理の今の材料のすべて
+                internal init(
+                    dishId: Swift.String,
+                    sourceDishId: Swift.String,
+                    ingredients: Components.Schemas.CreateUsualDishMealWrite.DishesPayloadPayload.IngredientsPayload
+                ) {
+                    self.dishId = dishId
+                    self.sourceDishId = sourceDishId
+                    self.ingredients = ingredients
+                }
+                internal enum CodingKeys: String, CodingKey {
+                    case dishId
+                    case sourceDishId
+                    case ingredients
+                }
+            }
+            /// シートで選んだ順。写す中身はサーバーが元の今の値から写す。元が無い・推定を待っている・今の材料の組が違うときは source_changed で受け付けず、写しの食事・料理・材料の削除を届け直す
+            ///
+            /// - Remark: Generated from `#/components/schemas/CreateUsualDishMealWrite/dishes`.
+            internal typealias DishesPayload = [Components.Schemas.CreateUsualDishMealWrite.DishesPayloadPayload]
+            /// シートで選んだ順。写す中身はサーバーが元の今の値から写す。元が無い・推定を待っている・今の材料の組が違うときは source_changed で受け付けず、写しの食事・料理・材料の削除を届け直す
+            ///
+            /// - Remark: Generated from `#/components/schemas/CreateUsualDishMealWrite/dishes`.
+            internal var dishes: Components.Schemas.CreateUsualDishMealWrite.DishesPayload
+            /// Creates a new `CreateUsualDishMealWrite`.
+            ///
+            /// - Parameters:
+            ///   - id: 冪等の鍵
+            ///   - _type:
+            ///   - meal:
+            ///   - dishes: シートで選んだ順。写す中身はサーバーが元の今の値から写す。元が無い・推定を待っている・今の材料の組が違うときは source_changed で受け付けず、写しの食事・料理・材料の削除を届け直す
+            internal init(
+                id: Swift.String,
+                _type: Components.Schemas.CreateUsualDishMealWrite._TypePayload,
+                meal: Components.Schemas.CreateUsualDishMealWrite.MealPayload,
+                dishes: Components.Schemas.CreateUsualDishMealWrite.DishesPayload
+            ) {
+                self.id = id
+                self._type = _type
+                self.meal = meal
+                self.dishes = dishes
+            }
+            internal enum CodingKeys: String, CodingKey {
+                case id
+                case _type = "type"
+                case meal
+                case dishes
             }
         }
         /// - Remark: Generated from `#/components/schemas/DeleteMealWrite`.

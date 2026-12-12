@@ -32,6 +32,8 @@ export type UsageEvent =
       entryMethod: MealEntryMethod;
       minutesFromEatenToSent: number;
       mealCountOfDay: number;
+      // いつもの料理から写した食事の料理の数。ほかの入口は受け取った時点で料理が無いので持たない
+      dishCount: number | undefined;
     }
   | {
       name: "meal_photo_receipt_failed";

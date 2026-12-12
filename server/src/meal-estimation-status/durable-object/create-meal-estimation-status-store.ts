@@ -1,6 +1,7 @@
 import { eq } from "drizzle-orm";
 import type { DrizzleSqliteDODatabase } from "drizzle-orm/durable-sqlite";
 import { toEstimationSchedule } from "../../estimation/domain/to-estimation-schedule";
+import { mealTables } from "../../meal/durable-object/meal-tables";
 import { estimationTables } from "../../estimation/durable-object/estimation-tables";
 import { sentTextTables } from "../../sent-text/durable-object/sent-text-tables";
 import type { MealEstimationStatusStore } from "../domain/meal-estimation-status-store";
@@ -16,6 +17,7 @@ const {
   estimationScheduleCancellations,
 } = estimationTables;
 const { estimationCreatedMeals } = sentTextTables;
+const { meals } = mealTables;
 
 export const createMealEstimationStatusStore = (
   db: DrizzleSqliteDODatabase,
@@ -84,4 +86,7 @@ export const createMealEstimationStatusStore = (
         .where(eq(estimationCreatedMeals.mealId, mealId))
         .all(),
     ].map(toEstimationSchedule),
+  isUsualDishMeal: (mealId) =>
+    db.select({ entryMethod: meals.entryMethod }).from(meals).where(eq(meals.id, mealId)).get()
+      ?.entryMethod === "usual_dish",
 });

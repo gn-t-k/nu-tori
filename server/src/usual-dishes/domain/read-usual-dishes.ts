@@ -32,9 +32,7 @@ export const readUsualDishes = (stores: UsualDishesReadStores): UsualDishes | un
       const mealWithStatus = {
         eatenAt: meal.eatenAt,
         sentAt: meal.sentAt,
-        estimationStatus: computeMealEstimationStatus(
-          stores.mealEstimationStatus.findSchedulesOfMeal(meal.id),
-        ),
+        estimationStatus: computeMealEstimationStatus(stores.mealEstimationStatus, meal.id),
       };
       return stores.dish.findIdsOfMeal(meal.id).flatMap((dishId) => {
         const dish = stores.dish.find(dishId);

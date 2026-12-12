@@ -138,6 +138,37 @@ describe("食事・推定・料理・材料の表の外部キー", () => {
     });
   });
 
+  describe("いつもの料理から写した料理と材料に、量の修正の比例の明細があるとき", () => {
+    test("料理を消すと、写しの行・写した材料・栄養・比例の明細が消え、控えと量の修正が残ること", async () => {
+      const counts = await runInAccount((sql) => {
+        seedCopiedDishWithProportion(sql);
+        sql.exec("DELETE FROM dishes WHERE id = 'dish-1'");
+        return {
+          copies: countRows(sql, "dish_copies"),
+          copyQuantities: countRows(sql, "dish_copy_quantities"),
+          ingredients: countRows(sql, "copied_ingredients"),
+          foodComposition: countRows(sql, "food_composition_copied_ingredients"),
+          nutritionLabel: countRows(sql, "nutrition_label_copied_ingredients"),
+          nutrients: countRows(sql, "copied_ingredient_nutrients"),
+          proportions: countRows(sql, "dish_quantity_correction_copied_ingredients"),
+          receipts: countRows(sql, "sync_write_receipts"),
+          corrections: countRows(sql, "dish_quantity_corrections"),
+        };
+      });
+      expect(counts).toEqual({
+        copies: 0,
+        copyQuantities: 0,
+        ingredients: 0,
+        foodComposition: 0,
+        nutritionLabel: 0,
+        nutrients: 0,
+        proportions: 0,
+        receipts: 2,
+        corrections: 1,
+      });
+    });
+  });
+
   describe("推定の予定の対象の食事があるとき", () => {
     test("食事を消すと、予定とのつなぎが消え、予定・推定・試みが残ること", async () => {
       const counts = await runInAccount((sql) => {
@@ -287,6 +318,42 @@ const seedQuantityCorrectionWithProportion = (sql: Sql) => {
   );
   sql.exec(
     "INSERT INTO dish_quantity_correction_ingredients (sync_write_receipt_id, ingredient_id, quantity) VALUES ('receipt-1', 'ingredient-1', 300)",
+  );
+};
+
+const seedCopiedDishWithProportion = (sql: Sql) => {
+  insertMeal(sql, "meal-1");
+  insertDish(sql, "dish-1", "meal-1");
+  insertReceipt(sql, "receipt-copy", "meal", "meal-1");
+  sql.exec(
+    "INSERT INTO dish_copies (dish_id, source_dish_id, sync_write_receipt_id) VALUES ('dish-1', 'source-dish-1', 'receipt-copy')",
+  );
+  sql.exec(
+    "INSERT INTO dish_copy_quantities (dish_id, quantity, unit, quantity_source) VALUES ('dish-1', 1, '杯', 'estimated')",
+  );
+  for (const id of ["copied-1", "copied-2"]) {
+    sql.exec(
+      "INSERT INTO copied_ingredients (id, dish_id, source_ingredient_id, name, quantity, quantity_source, unit, edible_grams_per_unit, position_in_dish) VALUES (?, 'dish-1', 'source-ingredient', '米', 150, 'estimated', 'g', 1, 0)",
+      id,
+    );
+    sql.exec(
+      "INSERT INTO copied_ingredient_nutrients (id, copied_ingredient_id, nutrient, amount_per_basis) VALUES (?, ?, 'energy_kcal', 156)",
+      `nutrient-${id}`,
+      id,
+    );
+  }
+  sql.exec(
+    "INSERT INTO food_composition_copied_ingredients (copied_ingredient_id, food_number) VALUES ('copied-1', '01088')",
+  );
+  sql.exec(
+    "INSERT INTO nutrition_label_copied_ingredients (copied_ingredient_id, label_basis_grams) VALUES ('copied-2', 100)",
+  );
+  insertReceipt(sql, "receipt-1", "dish", "dish-1");
+  sql.exec(
+    "INSERT INTO dish_quantity_corrections (sync_write_receipt_id, quantity) VALUES ('receipt-1', 2)",
+  );
+  sql.exec(
+    "INSERT INTO dish_quantity_correction_copied_ingredients (sync_write_receipt_id, copied_ingredient_id, quantity) VALUES ('receipt-1', 'copied-1', 300)",
   );
 };
 

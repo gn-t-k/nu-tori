@@ -12,4 +12,5 @@ export type RejectionReason =
   | "ingredients_replaced"
   | "awaiting_estimation"
   | "not_classified_as_meal"
-  | "reply_not_failed";
+  | "reply_not_failed"
+  | "source_changed";

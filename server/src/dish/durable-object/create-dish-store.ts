@@ -1,5 +1,6 @@
 import { and, count, desc, eq, inArray } from "drizzle-orm";
 import type { DrizzleSqliteDODatabase } from "drizzle-orm/durable-sqlite";
+import type { QuantitySource } from "../../domain/quantity-source";
 import type { RecordId } from "../../domain/record-id";
 import type { CorrectionTable } from "../../durable-object/correction-table";
 import { findLatestCorrection } from "../../durable-object/find-latest-correction";
@@ -22,9 +23,12 @@ const {
   dishQuantityCorrectionIngredients,
   dishEstimationSchedules,
   dishDeletions,
+  dishCopies,
+  dishCopyQuantities,
+  dishQuantityCorrectionCopiedIngredients,
 } = dishTables;
 const { syncWriteReceipts } = syncLedgerTables;
-const { ingredients, ingredientQuantityCorrections } = ingredientTables;
+const { ingredients, ingredientQuantityCorrections, copiedIngredients } = ingredientTables;
 const { mealEatenAtCorrections } = mealTables;
 const { estimations, estimationCompletions, estimationAbandonments } = estimationTables;
 
@@ -35,18 +39,18 @@ export const createDishStore = (db: DrizzleSqliteDODatabase): DishStore => ({
     if (dish === undefined) {
       return undefined;
     }
-    const estimatedQuantity = findNewestDishEstimatedQuantity(db, id);
+    const baseQuantity = findBaseQuantity(db, id);
     const correctedQuantity = findLatestQuantity(db, id);
     return {
       ...dish,
       name: findLatestName(db, id) ?? dish.name,
       quantity:
-        estimatedQuantity === undefined
+        baseQuantity === undefined
           ? undefined
           : {
-              value: correctedQuantity ?? estimatedQuantity.quantity,
-              unit: estimatedQuantity.unit,
-              source: correctedQuantity === undefined ? "estimated" : "corrected",
+              value: correctedQuantity ?? baseQuantity.quantity,
+              unit: baseQuantity.unit,
+              source: correctedQuantity === undefined ? baseQuantity.source : "corrected",
             },
       version: countVersion(db, dish),
     };
@@ -98,6 +102,22 @@ export const createDishStore = (db: DrizzleSqliteDODatabase): DishStore => ({
   insert: (dish) => {
     db.insert(dishes).values(dish).run();
   },
+  insertCopy: (receiptId, { sourceDishId, quantity, ...dish }) => {
+    db.insert(dishes).values(dish).run();
+    db.insert(dishCopies)
+      .values({ dishId: dish.id, sourceDishId, syncWriteReceiptId: receiptId.value })
+      .run();
+    if (quantity !== undefined) {
+      db.insert(dishCopyQuantities)
+        .values({
+          dishId: dish.id,
+          quantity: quantity.value,
+          unit: quantity.unit,
+          quantitySource: quantity.source,
+        })
+        .run();
+    }
+  },
   insertEstimationApplication: ({ dishId, estimationId, estimatedQuantity }) => {
     db.insert(dishEstimationApplications).values({ dishId, estimationId }).run();
     if (estimatedQuantity !== undefined) {
@@ -114,9 +134,19 @@ export const createDishStore = (db: DrizzleSqliteDODatabase): DishStore => ({
       .values({ syncWriteReceiptId: receiptId.value, quantity: value })
       .run();
     for (const { ingredientId, quantity } of proportionedIngredients) {
-      db.insert(dishQuantityCorrectionIngredients)
-        .values({ syncWriteReceiptId: receiptId.value, ingredientId, quantity })
-        .run();
+      if (isCopiedIngredient(db, ingredientId)) {
+        db.insert(dishQuantityCorrectionCopiedIngredients)
+          .values({
+            syncWriteReceiptId: receiptId.value,
+            copiedIngredientId: ingredientId,
+            quantity,
+          })
+          .run();
+      } else {
+        db.insert(dishQuantityCorrectionIngredients)
+          .values({ syncWriteReceiptId: receiptId.value, ingredientId, quantity })
+          .run();
+      }
     }
   },
   remove: (ids) => {
@@ -159,6 +189,20 @@ const countVersion = (
   ) +
   countCorrections(
     db,
+    ingredientQuantityCorrections,
+    and(
+      eq(syncWriteReceipts.recordType, "ingredient"),
+      inArray(
+        syncWriteReceipts.recordId,
+        db
+          .select({ id: copiedIngredients.id })
+          .from(copiedIngredients)
+          .where(eq(copiedIngredients.dishId, dish.id)),
+      ),
+    ),
+  ) +
+  countCorrections(
+    db,
     mealEatenAtCorrections,
     and(eq(syncWriteReceipts.recordType, "meal"), eq(syncWriteReceipts.recordId, dish.mealId)),
   ) +
@@ -172,6 +216,34 @@ const countVersion = (
     )
     .where(eq(dishEstimationApplications.dishId, dish.id))
     .get()?.total ?? 0);
+
+// 当てた推定の量があればそれ、無ければ写したときの量（#1254 の「今の値の出し方」）
+const findBaseQuantity = (
+  db: DrizzleSqliteDODatabase,
+  dishId: RecordId,
+): { quantity: number; unit: string; source: QuantitySource } | undefined => {
+  const estimated = findNewestDishEstimatedQuantity(db, dishId);
+  if (estimated !== undefined) {
+    return { ...estimated, source: "estimated" };
+  }
+  const copied = db
+    .select({
+      quantity: dishCopyQuantities.quantity,
+      unit: dishCopyQuantities.unit,
+      source: dishCopyQuantities.quantitySource,
+    })
+    .from(dishCopyQuantities)
+    .where(eq(dishCopyQuantities.dishId, dishId))
+    .get();
+  return copied;
+};
+
+const isCopiedIngredient = (db: DrizzleSqliteDODatabase, id: RecordId): boolean =>
+  db
+    .select({ id: copiedIngredients.id })
+    .from(copiedIngredients)
+    .where(eq(copiedIngredients.id, id))
+    .get() !== undefined;
 
 const findLatestName = (db: DrizzleSqliteDODatabase, dishId: RecordId): string | undefined =>
   findLatestCorrection(db, dishNameCorrections, "name", {
