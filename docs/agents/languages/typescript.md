@@ -1,6 +1,6 @@
 # TypeScript での当てはめ
 
-`docs/agents/coding-style.md` と `docs/agents/testing.md` の好みを、TypeScript で書くときの形。
+サーバーと site の TypeScript で、このリポジトリが決めた書き方。機械で確かめられるものは oxlint の規則にあり、ここには書かない。
 
 ## コーディング
 
@@ -13,23 +13,6 @@
 - 公開するものは export で数える
 - mock のファイル（`mockXxxOk`・`mockXxxError` を export する）と、再 export だけの `index.ts`・`testing/index.ts` は、「1つのファイルから1つ」を置き換える。関数と一緒に export するエラーのクラスは「失敗の扱い」
 - 関数は、単体なら1つのファイル（`foo.ts`）にする。純関数やテストのように並べるファイルが要るときだけ、`foo/` のディレクトリにし、入口の `foo/index.ts` から再 export する（`foo/foo.ts`、`foo/foo.test.ts`、`foo/foo.mock.ts` を並べる）
-
-### ファイルの中はトップダウン
-
-- `export default` と `export const` をファイルの先頭の近くに置く
-- `const` には TDZ があるので、トップレベルで評価する式（`export default` の値の組み立てなど）が参照するものは、その式より前に書く。ここだけは「内部のものは下にまとめる」を置き換える。トップレベルで呼ばない関数の本体の中で参照するものは、後ろに書いてよい
-
-### 状態は論理状態の数で型を作る
-
-- タグ付きユニオンは、判別可能なユニオンか、文字列リテラルのユニオンで書く
-
-```ts
-// 4通り書けるが、起こり得るのは3状態（重複なのに押せる、が書けてしまう）
-type CreateState = { isDuplicate: boolean; isDisabled: boolean };
-
-// 3状態を文字列リテラルのユニオンで表す
-type CreateState = "empty" | "duplicate" | "creatable";
-```
 
 ### 関数は処理の流れで分ける
 
@@ -70,45 +53,7 @@ authentication.api.signInSocial(...).then(
 );
 ```
 
-### 値が無いことを許すのは、必要な事情があるときだけ
-
-- 常にある枠で、中身が空になり得るものは `caption: string | undefined` にし、キーを省略できる `caption?: string | undefined` にしない
-
-```ts
-// 未実装という段取りの都合で省略できるようにしている
-type Options = { formatProgress?: (progress: Progress) => string };
-
-// 呼び出し側が必ず渡すなら必須にし、未実装の間は呼び出し側でプレースホルダを渡す
-type Options = { formatProgress: (progress: Progress) => string };
-```
-
-### 依存パッケージ
-
-- 最新の版は `npm view <パッケージ> version` で確かめる
-
 ## テスト
-
-### テストの構造
-
-- まとまりは `describe`、テストは `test` で書く
-- 前提にする値は、無ければ投げて型を絞ってから使う
-
-```ts
-describe("トークン発行に失敗したとき", () => {
-  let input: RegisterUserInput;
-  beforeEach(() => {
-    input = { userId: "user-1" };
-    mockCreateDatabaseOk();
-    mockIssueTokenError(new IssueTokenError());
-  });
-
-  test("IssueTokenError で失敗すること", async () => {
-    expect(await registerUser(input)).toBeFailure((error) => {
-      expect(error.name).toBe("IssueTokenError");
-    });
-  });
-});
-```
 
 ### 依存の差し替え
 

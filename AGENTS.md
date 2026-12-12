@@ -16,11 +16,11 @@ Issueはこのリポジトリ（gn-t-k/nu-tori）のGitHub Issuesで管理する
 
 ### デザイン
 
-UI を実装・変更するときは、リポジトリ直下の `DESIGN.md`（見た目のトークンとガードレール）があれば従う。従えないところは `DESIGN.md` に例外を書かず、`docs/agents/coding-style.md` の「コードを説明する情報」のとおり、従えないコードに書く。`docs/ui-design/` は凍結済みの設計記録で、読むときは `docs/agents/decisions.md` を読む。
+UI を実装・変更するときは、リポジトリ直下の `DESIGN.md`（見た目のトークンとガードレール）があれば従う。従えないところは `DESIGN.md` に例外を書かず、従えないコードに理由をコメントで書く。`docs/ui-design/` は凍結済みの設計記録で、読むときは `docs/agents/decisions.md` を読む。
 
-### コーディングの好み
+### PR の前に
 
-好みの入口は `CODING_STANDARDS.md` で、レビュー役が読む。PR を出す前と PR に push する前と、`/implement` と `/implement-spec` の中で `/code-review` を呼ぶときは、`docs/agents/review.md`（変更に何がかかるかと、照合と確かめの回し方）を読む。好みのほうが違うと思ったら、ユーザーに聞いてから `CODING_STANDARDS.md` とそこから指す文書を直す。`/to-spec` と `/tdd` で、新しいモジュールやインターフェースの継ぎ目を開発者に確かめる前は、`docs/agents/review.md` の「設計の照合」を読む。
+PR を出す前と PR に push する前と、`/implement` と `/implement-spec` の中で `/code-review` を呼ぶときは、`docs/agents/review.md`（変更に何がかかるかと、照合と確かめの回し方）を読む。`/to-spec` と `/tdd` で、新しいモジュールやインターフェースの継ぎ目を開発者に確かめる前は、`docs/agents/review.md` の「設計の照合」を読む。
 
 ### 進め方
 

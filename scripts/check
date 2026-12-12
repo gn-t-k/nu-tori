@@ -224,7 +224,7 @@ check_ios() {
     step "Xcode のプロジェクトの依存が exactVersion か"
     if grep -A2 'requirement = {' "$ios/NuTori.xcodeproj/project.pbxproj" |
         grep 'kind = ' | grep -v 'kind = exactVersion'; then
-        echo "Swift Package の依存は Exact Version で固定する。Up to Next Major などの範囲で書くと、Package.resolved を作り直したときに版が黙って変わる（docs/agents/coding-style.md「依存パッケージ」）" >&2
+        echo "Swift Package の依存は Exact Version で固定する。Up to Next Major などの範囲で書くと、Package.resolved を作り直したときに版が黙って変わる" >&2
         return 1
     fi
 

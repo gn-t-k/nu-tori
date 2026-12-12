@@ -117,7 +117,6 @@ describe("エージェントが読む文書の重なり", () => {
     const places = [
       "AGENTS.md",
       "server/AGENTS.md",
-      "CODING_STANDARDS.md",
       "docs/agents/languages/swift.md",
       ".claude/agents/policy-review.md",
       ".claude/skills/model-based-ui-design/SKILL.md",
@@ -128,7 +127,7 @@ describe("エージェントが読む文書の重なり", () => {
         let root;
         let result;
         before(() => {
-          const other = place === "AGENTS.md" ? "CODING_STANDARDS.md" : "AGENTS.md";
+          const other = place === "AGENTS.md" ? "server/AGENTS.md" : "AGENTS.md";
           ({ root, result } = run({ [place]: `${PARAGRAPH}\n`, [other]: `${PARAGRAPH}\n` }));
         });
         after(() => rmSync(root, { recursive: true, force: true }));

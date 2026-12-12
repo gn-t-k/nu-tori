@@ -43,7 +43,7 @@ const DOCUMENT_ROOTS = ["docs/agents", ".claude/agents", ".claude/skills", ".age
 const agentDocumentFilter = (root) => {
   const external = externalSkills(root);
   return (path) => {
-    if (path === "AGENTS.md" || path === "CODING_STANDARDS.md") return true;
+    if (path === "AGENTS.md") return true;
     const directory = /^([^/]+)\/AGENTS\.md$/.exec(path)?.[1];
     if (directory !== undefined) return !directory.startsWith(".") && directory !== "node_modules";
     return path.endsWith(".md") && DOCUMENT_ROOTS.some((documentRoot) => path.startsWith(`${documentRoot}/`)) && !external.has(skillName(path));
@@ -51,7 +51,7 @@ const agentDocumentFilter = (root) => {
 };
 
 const agentDocuments = (root) => {
-  const paths = ["AGENTS.md", "CODING_STANDARDS.md"];
+  const paths = ["AGENTS.md"];
   for (const entry of readdirSync(root, { withFileTypes: true })) {
     if (entry.isDirectory()) paths.push(`${entry.name}/AGENTS.md`);
   }

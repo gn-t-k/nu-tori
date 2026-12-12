@@ -70,7 +70,7 @@ export default {
               context.report({
                 node: statement,
                 message:
-                  "入力と準備は、describe の直下で作らず、beforeEach で作る。describe の直下には、let の宣言と準備の補助の関数だけを置く（docs/agents/testing.md「テストの構造」）",
+                  "入力と準備は、describe の直下で作らず、beforeEach で作る。describe の直下には、let の宣言と準備の補助の関数だけを置く",
               });
             }
           }
@@ -88,7 +88,7 @@ export default {
               context.report({
                 node,
                 message:
-                  "依存の差し替え（mockXxx・vi.spyOn）は、テストの本体で呼ばず、その条件の describe の beforeEach で呼ぶ（docs/agents/testing.md「テストの構造」、docs/agents/languages/typescript.md「依存の差し替え」）",
+                  "依存の差し替え（mockXxx・vi.spyOn）は、テストの本体で呼ばず、その条件の describe の beforeEach で呼ぶ",
               });
               return;
             }
@@ -112,7 +112,7 @@ export default {
               context.report({
                 node: statement,
                 message:
-                  "入力と準備のオブジェクトは、テストの本体に置かず、その条件の describe の beforeEach で作る。テストの本体は、振る舞いの実行と検証だけにする（docs/agents/testing.md「テストの構造」）",
+                  "入力と準備のオブジェクトは、テストの本体に置かず、その条件の describe の beforeEach で作る。テストの本体は、振る舞いの実行と検証だけにする",
               });
             }
           }
@@ -146,7 +146,7 @@ export default {
           if (title !== undefined && !japaneseText.test(title)) {
             context.report({
               node: node.arguments[0],
-              message: "まとまりの名前は日本語で書く（docs/agents/testing.md「テストの構造」）",
+              message: "まとまりの名前は日本語で書く",
             });
           }
         },
@@ -245,7 +245,7 @@ export default {
               context.report({
                 node: comment,
                 message:
-                  "コメントの文を途中で折り返さず、1行で書く。改行は人が必要と思ったときに文の切れ目で入れる（docs/agents/coding-style.md「コードを説明する情報」）",
+                  "コメントの文を途中で折り返さず、1行で書く。改行は人が必要と思ったときに文の切れ目で入れる",
               });
             }
           }
@@ -271,7 +271,7 @@ export default {
           context.report({
             node,
             message:
-              "既定では、表で回すパラメータ化テスト（test・it・describe の .each・.for）にせず、条件を名前にした describe と個別の test をベタ書きする。読むときに表と本体を行き来せずに済み、テストを足すときは1つ足すだけになる。shared/*.test-cases.json を import して回すテストは通す。ほかに要るときは、理由を添えて抑止する（docs/agents/testing.md「テストの構造」）",
+              "既定では、表で回すパラメータ化テスト（test・it・describe の .each・.for）にせず、条件を名前にした describe と個別の test をベタ書きする。読むときに表と本体を行き来せずに済み、テストを足すときは1つ足すだけになる。shared/*.test-cases.json を import して回すテストは通す。ほかに要るときは、理由を添えて抑止する",
           });
         },
       }),
