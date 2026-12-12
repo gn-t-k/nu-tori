@@ -54,7 +54,7 @@ struct UsualDishCandidateTests {
         }
 
         @Test("位置を、出せる候補の並びで 0 から振ること")
-        func ranksAmongShown() {
+        func positionsAmongCandidates() {
             #expect(candidates.map(\.positionAmongCandidates) == [0, 1])
         }
 
