@@ -164,6 +164,30 @@ public actor SyncEngine {
         return meal
     }
 
+    private func recordUsualDishMeal(
+        _ selection: UsualDishSelection, recordedAt: Date, in timeZone: TimeZone
+    ) async throws -> Written {
+        let dishes = try await store.dishes()
+        let ingredientsByDish = Dictionary(
+            grouping: try await store.ingredients(), by: \.dishId)
+        let sources = selection.candidates.compactMap { candidate in
+            dishes.first { $0.id == candidate.dish.id }.map {
+                (dish: $0, ingredients: ingredientsByDish[$0.id] ?? [])
+            }
+        }
+        guard
+            let copy = UsualDishMealCopy(
+                sources: sources, recordedAt: recordedAt, timeZone: timeZone)
+        else { return .unwritten }
+        try await writingCache {
+            try await store.apply(
+                MealSyncing().recordingUsualDishMeal(
+                    copy,
+                    enqueuing: pending(.createUsualDishMeal(copy.meal, dishes: copy.dishCopies))))
+        }
+        return .written(recordCount: 1)
+    }
+
     private func correctMealTime(mealId: UUID, eatenAt: Date) async throws {
         guard let meal = try await store.meals().first(where: { $0.id == mealId }) else {
             throw UnknownRecordError(recordId: mealId)
@@ -330,6 +354,8 @@ public actor SyncEngine {
                 originals: Dictionary(
                     uniqueKeysWithValues: identified.map { ($0.id, $0.photo.data) }),
             )
+        case .recordUsualDishMeal(let selection, let recordedAt):
+            return try await recordUsualDishMeal(selection, recordedAt: recordedAt, in: timeZone)
         case .correctMealTime(let card, let eatenAt):
             try await correctMealTime(mealId: card.meal.id, eatenAt: eatenAt)
             return .written(recordCount: 1)
@@ -498,7 +524,10 @@ public actor SyncEngine {
             case .value(let change), .deleted(let change):
                 currentChanges[entry.kind, default: []].append(change)
             case .absent:
-                currentChanges[entry.kind, default: []] += rejection.removingChanges
+                // 写して作った食事は、料理と材料の記録も一緒に外す
+                for change in rejection.removingChanges {
+                    currentChanges[change.kindName ?? entry.kind, default: []].append(change)
+                }
             case nil:
                 break
             }

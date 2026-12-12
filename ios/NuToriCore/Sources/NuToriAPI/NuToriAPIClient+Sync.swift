@@ -168,6 +168,7 @@ extension SyncWriteResult.RejectionReason {
         case "awaiting_estimation": self = .awaitingEstimation
         case "not_classified_as_meal": self = .notClassifiedAsMeal
         case "reply_not_failed": self = .replyNotFailed
+        case "source_changed": self = .sourceChanged
         // swiftlint:disable:next no_default_in_switch - サーバーの名前は文字列で、知らない値が来る
         default: self = .unknown(reason: reason)
         }

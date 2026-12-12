@@ -41,6 +41,7 @@ public struct SyncWriteResult: Sendable, Equatable {
         case awaitingEstimation
         case notClassifiedAsMeal
         case replyNotFailed
+        case sourceChanged
         case unknown(reason: String)
     }
 }

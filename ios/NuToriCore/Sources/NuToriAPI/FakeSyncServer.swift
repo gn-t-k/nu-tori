@@ -209,16 +209,17 @@
                 }
             }
             let results = try ledger.withLock { ledger in
-                for (write, rejected) in zip(writes, rejects) where !rejected {
-                    ledger.apply(write)
+                let reasons = zip(writes, rejects).map { write, rejected in
+                    rejected ? "out_of_range" : ledger.apply(write)
                 }
-                return try zip(writes, rejects).map { write, rejected in
-                    rejected
-                        ? Components.Schemas.SyncWriteResult(
+                return try zip(writes, reasons).map { write, reason in
+                    try reason.map {
+                        Components.Schemas.SyncWriteResult(
                             writeId: write.writeId.canonicalString, result: "rejected",
-                            rejectionReason: "out_of_range",
+                            rejectionReason: $0,
                             current: try .init(ledger.current(of: write.recordKey)))
-                        : Components.Schemas.SyncWriteResult(
+                    }
+                        ?? Components.Schemas.SyncWriteResult(
                             writeId: write.writeId.canonicalString, result: "applied")
                 }
             }
@@ -507,7 +508,81 @@
                 }
             }
 
-            mutating func apply(_ write: SyncWrite) {
+            // 受け付けなかったら、その理由を返す
+            mutating func apply(_ write: SyncWrite) -> String? {
+                if case .createUsualDishMeal(_, let meal) = write {
+                    return copy(meal)
+                }
+                applyAccepted(write)
+                return nil
+            }
+
+            // 写す中身はサーバーの今の値から取り、元が無い・推定を待っている・材料の組が違うときは受け付けない
+            private mutating func copy(_ meal: NewUsualDishMeal) -> String? {
+                guard entries[.init(kind: .meal, id: meal.id)] == nil else {
+                    return nil
+                }
+                let sources = meal.dishes.map { copy -> (SyncedDish, [SyncedIngredient])? in
+                    guard
+                        case .dish(let dish) = entries[
+                            .init(kind: .dish, id: copy.sourceDishId)]?.change,
+                        !isEstimating(dishId: dish.id)
+                    else { return nil }
+                    let ingredients = ingredients(ofDish: dish.id)
+                    guard !ingredients.isEmpty,
+                        Set(ingredients.map(\.id))
+                            == Set(copy.ingredients.map(\.sourceIngredientId))
+                    else { return nil }
+                    return (dish, ingredients)
+                }
+                guard sources.allSatisfy({ $0 != nil }) else {
+                    put(.mealDeletion(mealId: meal.id))
+                    for copy in meal.dishes {
+                        put(.dishDeletion(dishId: copy.dishId))
+                        for ingredient in copy.ingredients {
+                            put(.ingredientDeletion(ingredientId: ingredient.ingredientId))
+                        }
+                    }
+                    return "source_changed"
+                }
+                put(
+                    .meal(
+                        SyncedMeal(
+                            id: meal.id, eatenAt: meal.eatenAt,
+                            eatenUtcOffsetSeconds: meal.eatenUtcOffsetSeconds,
+                            sentAt: meal.sentAt, sentTimeZone: meal.sentTimeZone,
+                            entryMethod: .usualDish, photoIds: [])))
+                put(.mealEstimationStatus(.init(mealId: meal.id, status: .estimated)))
+                for (position, (copy, source)) in zip(meal.dishes, sources.compactMap(\.self))
+                    .enumerated()
+                {
+                    let (dish, ingredients) = source
+                    put(
+                        .dish(
+                            SyncedDish(
+                                id: copy.dishId, mealId: meal.id, name: dish.name,
+                                quantity: dish.quantity, positionInMeal: position, version: 1)))
+                    let copiedIds = Dictionary(
+                        uniqueKeysWithValues: copy.ingredients.map {
+                            ($0.sourceIngredientId, $0.ingredientId)
+                        })
+                    for ingredient in ingredients {
+                        guard let id = copiedIds[ingredient.id] else { continue }
+                        put(.ingredient(ingredient.copied(id: id, dishId: copy.dishId)))
+                    }
+                }
+                return nil
+            }
+
+            private func isEstimating(dishId: UUID) -> Bool {
+                guard
+                    case .dishEstimationStatus(let status) = entries[
+                        .init(kind: .dishEstimationStatus, id: dishId)]?.change
+                else { return false }
+                return status.status == .estimating
+            }
+
+            private mutating func applyAccepted(_ write: SyncWrite) {
                 switch write {
                 case .createWeightRecord(_, let record):
                     guard entries[write.recordKey] == nil else { return }
@@ -529,6 +604,8 @@
                     put(.weightRecordDeletion(recordId: weightRecordId))
                 case .updateAccountSettings(_, let settings):
                     put(.accountSettings(settings))
+                case .createUsualDishMeal:
+                    return
                 case .createMeal(_, let meal):
                     guard entries[write.recordKey] == nil else { return }
                     put(.meal(meal))
@@ -650,6 +727,14 @@
     }
 
     extension SyncedIngredient {
+        fileprivate func copied(id: UUID, dishId: UUID) -> SyncedIngredient {
+            SyncedIngredient(
+                id: id, dishId: dishId, name: name, quantity: quantity,
+                quantitySource: quantitySource, unit: unit, edibleGramsPerUnit: edibleGramsPerUnit,
+                positionInDish: positionInDish, nutrientSource: nutrientSource,
+                nutrients: nutrients)
+        }
+
         fileprivate func replacing(quantity: Double, source: SyncedQuantitySource)
             -> SyncedIngredient
         {
