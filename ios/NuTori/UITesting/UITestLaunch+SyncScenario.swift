@@ -84,6 +84,16 @@
                 return subscriptionExpired(appAccountToken: .issues)
             case .subscriptionExpiredTokenPending:
                 return subscriptionExpired(appAccountToken: .hangs)
+            case .usualDishes:
+                return usualDishesScenario()
+            case .usualDishesPushOffline:
+                return usualDishesScenario(writePolicies: [
+                    RecordKindName.meal.serverName: .unreachable
+                ])
+            case .usualDishesSubscriptionExpired:
+                return usualDishesScenario(subscriptionExpired: true)
+            case .usualDishesLearning:
+                return usualDishesLearningScenario()
             case .listingSample:
                 return listingSampleScenario(.waitsForCorrection)
             case .listingSamplePhotoEstimated:

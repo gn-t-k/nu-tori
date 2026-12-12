@@ -90,6 +90,7 @@
             public let goalSetup: GoalSetupAnswers?
             public let subscription: SubscriptionAnswers?
             public let appAccountToken: AppAccountToken
+            public let learnsUsualDishes: Bool
 
             public init(
                 records: [SyncChange],
@@ -108,7 +109,8 @@
                 sentTextAnswerPulls: Int = 1,
                 goalSetup: GoalSetupAnswers? = nil,
                 subscription: SubscriptionAnswers? = nil,
-                appAccountToken: AppAccountToken = .issues
+                appAccountToken: AppAccountToken = .issues,
+                learnsUsualDishes: Bool = false
             ) {
                 if case .afterPulls(let pulls) = mealEstimation {
                     precondition(pulls >= 1, "推定を終えるまでの取得は1回以上")
@@ -128,6 +130,7 @@
                 self.goalSetup = goalSetup
                 self.subscription = subscription
                 self.appAccountToken = appAccountToken
+                self.learnsUsualDishes = learnsUsualDishes
             }
         }
 
@@ -342,6 +345,9 @@
                 for dishId in estimatingDishIds {
                     reestimate(dishId: dishId, estimateDish: scenario.estimateDish)
                 }
+                if scenario.learnsUsualDishes {
+                    learnUsualDishes()
+                }
                 let page = entries.values.filter { $0.sequence > afterSequence }
                     .sorted { $0.sequence < $1.sequence }
                 let newlyEstimating = page.compactMap { entry -> EstimatingMeal? in
@@ -359,6 +365,16 @@
                     return status.dishId
                 }
                 return page
+            }
+
+            private mutating func learnUsualDishes() {
+                let learned = FakeSyncServer.learnedUsualDishes(
+                    from: entries.values.sorted { $0.sequence < $1.sequence }.map(\.change))
+                let current = entries[learned.recordKey]?.change
+                guard current != learned, current != nil || learned != .usualDishesAbsence else {
+                    return
+                }
+                put(learned)
             }
 
             private mutating func answerSentTexts(scenario: Scenario) {

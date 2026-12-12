@@ -7,9 +7,11 @@ struct TimelineComposer: View {
     let requiresSubscription: Bool
     let preparingWeightEntry: Bool
     let showsCameraNotice: Bool
+    let offersUsualDishes: Bool
     let onCapture: () -> Void
     let onPickPhotos: () -> Void
     let onWeight: () -> Void
+    let onUsualDishes: () -> Void
     let onPresetTapped: (TextPreset) -> Void
     let onSendText: (TextDraft) -> Void
     let onOpenPaywall: () -> Void
@@ -18,10 +20,12 @@ struct TimelineComposer: View {
         requiresSubscription: Bool,
         preparingWeightEntry: Bool,
         showsCameraNotice: Bool,
+        offersUsualDishes: Bool,
         initialDraft: TextDraft,
         onCapture: @escaping () -> Void,
         onPickPhotos: @escaping () -> Void,
         onWeight: @escaping () -> Void,
+        onUsualDishes: @escaping () -> Void,
         onPresetTapped: @escaping (TextPreset) -> Void,
         onSendText: @escaping (TextDraft) -> Void,
         onOpenPaywall: @escaping () -> Void
@@ -29,9 +33,11 @@ struct TimelineComposer: View {
         self.requiresSubscription = requiresSubscription
         self.preparingWeightEntry = preparingWeightEntry
         self.showsCameraNotice = showsCameraNotice
+        self.offersUsualDishes = offersUsualDishes
         self.onCapture = onCapture
         self.onPickPhotos = onPickPhotos
         self.onWeight = onWeight
+        self.onUsualDishes = onUsualDishes
         self.onPresetTapped = onPresetTapped
         self.onSendText = onSendText
         self.onOpenPaywall = onOpenPaywall
@@ -136,22 +142,20 @@ struct TimelineComposer: View {
     private var presets: some View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 12) {
+                if offersUsualDishes {
+                    Button(action: onUsualDishes) {
+                        presetChipLabel("いつもの料理")
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityIdentifier("composer-usual-dishes")
+                }
                 ForEach(TextPreset.allCases, id: \.self) { preset in
                     Button {
                         updateDraft { $0.insert(preset) }
                         fieldFocused = true
                         onPresetTapped(preset)
                     } label: {
-                        Text(preset.title)
-                            .font(.footnote)
-                            .foregroundStyle(.primary)
-                            // DESIGN.md の Layout（余白は標準に任せる）に従わず、チップを preset-chip（高さ 32、左右 12）にそろえる。標準の .padding()（16）では高さが 32 を超えるため
-                            .padding(.horizontal, 12)
-                            .padding(.vertical, 6)
-                            .background(Color(.secondarySystemGroupedBackground), in: Capsule())
-                            .overlay(Capsule().stroke(Color(.separator), lineWidth: 0.5))
-                            .frame(minHeight: 44)
-                            .contentShape(Rectangle())
+                        presetChipLabel(preset.title)
                     }
                     .buttonStyle(.plain)
                     .accessibilityIdentifier("preset-chip")
@@ -159,6 +163,19 @@ struct TimelineComposer: View {
             }
         }
         .scrollClipDisabled()
+    }
+
+    private func presetChipLabel(_ title: String) -> some View {
+        Text(title)
+            .font(.footnote)
+            .foregroundStyle(.primary)
+            // DESIGN.md の Layout（余白は標準に任せる）に従わず、チップを preset-chip（高さ 32、左右 12）にそろえる。標準の .padding()（16）では高さが 32 を超えるため
+            .padding(.horizontal, 12)
+            .padding(.vertical, 6)
+            .background(Color(.secondarySystemGroupedBackground), in: Capsule())
+            .overlay(Capsule().stroke(Color(.separator), lineWidth: 0.5))
+            .frame(minHeight: 44)
+            .contentShape(Rectangle())
     }
 
     private var subscriptionChip: some View {

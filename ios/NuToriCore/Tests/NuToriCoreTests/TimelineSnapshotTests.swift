@@ -172,4 +172,53 @@ struct TimelineSnapshotTests {
             }
         }
     }
+
+    @Suite("いつもの料理")
+    struct UsualDishes {
+        @Suite("推定できた料理がいつもの料理に届いているとき")
+        struct Learned {
+            let card: MealCard
+            let usualDishes: NuToriCore.UsualDishes
+
+            init() throws {
+                card = try MealCard.fixture(status: .estimated, nutrients: [.energyKcal: 100])
+                usualDishes = NuToriCore.UsualDishes(dishIds: card.contents.dishes.map(\.dish.id))
+            }
+
+            @Test("シートに並べる候補を出し、入力欄にチップを出すこと")
+            func offersCandidates() throws {
+                let snapshot = try TimelineSnapshot.fixture(
+                    meals: [card], usualDishes: usualDishes)
+
+                #expect(
+                    snapshot.usualDishCandidates.map(\.dish.id)
+                        == card.contents.dishes.map(\.dish.id))
+                #expect(snapshot.offersUsualDishes)
+            }
+
+            @Test("サブスクリプションを求めているあいだは、チップを出さないこと")
+            func hidesChipWhileSubscriptionRequired() throws {
+                let snapshot = try TimelineSnapshot.fixture(
+                    meals: [card], usualDishes: usualDishes,
+                    subscriptionStatus: .regular(
+                        freeTrial: .available(lastDay: CalendarDay(year: 2026, month: 11, day: 1)),
+                        subscription: .none))
+
+                #expect(!snapshot.offersUsualDishes)
+            }
+        }
+
+        @Suite("いつもの料理がまだ届いていないとき")
+        struct NotLearned {
+            @Test("候補が無く、チップを出さないこと")
+            func offersNothing() throws {
+                let snapshot = try TimelineSnapshot.fixture(
+                    meals: [try MealCard.fixture(status: .estimated, nutrients: [.energyKcal: 100])]
+                )
+
+                #expect(snapshot.usualDishCandidates.isEmpty)
+                #expect(!snapshot.offersUsualDishes)
+            }
+        }
+    }
 }

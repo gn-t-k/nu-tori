@@ -115,6 +115,15 @@ struct TimelineScreen: View {
                 }
             )
         }
+        .sheet(isPresented: isPresenting(.usualDishes)) {
+            UsualDishesSheet(
+                choices: UsualDishChoices(candidates: snapshot.usualDishCandidates)
+            ) { selection in
+                let recordedAt = now()
+                send(.usualDishMealRecorded)
+                Task { await commit(.recordUsualDishMeal(selection, recordedAt: recordedAt)) }
+            }
+        }
         .fullScreenCover(isPresented: isPresenting(.camera(.showing))) {
             MealCamera(
                 onUse: { original, exif in
@@ -605,6 +614,7 @@ struct TimelineScreen: View {
             requiresSubscription: snapshot.requiresSubscription,
             preparingWeightEntry: navigation.presentation == .weightEntry(.preparing),
             showsCameraNotice: navigation.presentation == .cameraPermissionNotice,
+            offersUsualDishes: snapshot.offersUsualDishes,
             initialDraft: TextDraft.empty,
             onCapture: { send(.cameraTapped) },
             onPickPhotos: {
@@ -622,6 +632,7 @@ struct TimelineScreen: View {
                 }
             },
             onWeight: { send(.weightEntryTapped) },
+            onUsualDishes: { send(.usualDishesTapped) },
             onPresetTapped: { preset in
                 send(.composerTapped)
                 Task { await capture(.presetTapped(preset)) }

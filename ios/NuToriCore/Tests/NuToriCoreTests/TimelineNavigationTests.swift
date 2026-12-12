@@ -197,6 +197,56 @@ struct TimelineNavigationTests {
         }
     }
 
+    @Suite("入力欄のいつもの料理を押したとき")
+    struct UsualDishes {
+        @Suite("いつもの料理の候補があるとき")
+        struct Offered {
+            var navigation: TimelineNavigation
+            let snapshot: TimelineSnapshot
+
+            init() throws {
+                let card = try MealCard.fixture(status: .estimated, nutrients: [.energyKcal: 100])
+                snapshot = try .fixture(
+                    meals: [card],
+                    usualDishes: NuToriCore.UsualDishes(
+                        dishIds: card.contents.dishes.map(\.dish.id)))
+                navigation = TimelineNavigation()
+                _ = navigation.receive(.cameraTapped, on: snapshot)
+                _ = navigation.receive(.cameraNotPermitted, on: snapshot)
+                _ = navigation.receive(.usualDishesTapped, on: snapshot)
+            }
+
+            @Test("カメラを許可していない知らせに替えて、シートを出すこと")
+            func showsSheet() {
+                #expect(navigation.presentation == .usualDishes)
+            }
+
+            @Test("記録すると、閉じてタイムラインを見たことを送ること")
+            mutating func closesAfterRecording() {
+                let recorded = navigation.receive(.usualDishMealRecorded, on: snapshot)
+                #expect(navigation.presentation == nil)
+                #expect(recorded == [.capture(.screen(.timeline))])
+            }
+
+            @Test("キャンセルで閉じると、タイムラインを見たことを送ること")
+            mutating func closesOnDismiss() {
+                let dismissed = navigation.receive(.dismissed(.usualDishes), on: snapshot)
+                #expect(navigation.presentation == nil)
+                #expect(dismissed == [.capture(.screen(.timeline))])
+            }
+        }
+
+        @Suite("いつもの料理の候補が無いとき")
+        struct NotOffered {
+            @Test("シートを出さないこと")
+            func staysOnTimeline() throws {
+                var navigation = TimelineNavigation()
+                _ = navigation.receive(.usualDishesTapped, on: try .fixture())
+                #expect(navigation.presentation == nil)
+            }
+        }
+    }
+
     @Suite("入力欄のカメラを押したとき")
     struct Camera {
         var navigation: TimelineNavigation

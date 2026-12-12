@@ -10,10 +10,13 @@ public struct TimelineSnapshot: Sendable {
     public let goalRecords: GoalRecords
     public let currentGoal: CurrentGoal?
     public let subscriptionStanding: SubscriptionStanding?
+    // いつもの料理のシートに並べる候補
+    public let usualDishCandidates: [UsualDishCandidate]
 
     public init(
         weightRecords: [WeightRecord], weightTrend: WeightTrend?, initialPull: InitialPull,
-        rejectedLines: [RejectedLine], meals: [MealCard], notices: [Notice], goals: [Goal],
+        rejectedLines: [RejectedLine], meals: [MealCard], usualDishes: UsualDishes?,
+        notices: [Notice], goals: [Goal],
         dailyGuides: [DailyGuide], weeklyReviews: [WeeklyReview],
         expenditureEstimates: [ExpenditureEstimate], subscriptionStatus: SubscriptionStatus?,
         undelivered: UndeliveredRecords, conversation: Timeline.Conversation,
@@ -28,6 +31,7 @@ public struct TimelineSnapshot: Sendable {
         self.firstDay = firstDay
         self.rejectedLines = rejectedLines
         self.meals = meals
+        usualDishCandidates = UsualDishCandidate.candidates(of: usualDishes, among: meals)
         self.conversation = conversation
         self.goalRecords = goalRecords
         currentGoal = CurrentGoal(today: today, goals: goals, dailyGuides: dailyGuides)
@@ -85,6 +89,11 @@ public struct TimelineSnapshot: Sendable {
 
     public var requiresSubscription: Bool {
         subscriptionStanding?.isExpired ?? false
+    }
+
+    // サブスクリプションを求めているあいだは、プリセットの行ごと課金のチップに替わるので出さない
+    public var offersUsualDishes: Bool {
+        !usualDishCandidates.isEmpty && !requiresSubscription
     }
 
     public func paywallRequest(from entry: ClientUsageEvent.PaywallEntry) -> PaywallRequest? {

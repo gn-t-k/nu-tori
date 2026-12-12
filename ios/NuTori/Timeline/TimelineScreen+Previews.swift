@@ -11,6 +11,7 @@
                 initialPull: sample.initialPull,
                 rejectedLines: sample.rejectedLines,
                 meals: sample.meals,
+                usualDishes: nil,
                 notices: sample.notices,
                 goals: sample.goals,
                 dailyGuides: sample.dailyGuides,
