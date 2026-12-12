@@ -119,6 +119,18 @@ public actor RecordSync {
         followEstimationInBackground(sentAt: clock.monotonicNow())
     }
 
+    public func followEstimationAfterOpening() {
+        followEstimationInBackground(sentAt: clock.monotonicNow())
+    }
+
+    public func followEstimationWhileClosed() async -> Task<Void, Never>? {
+        let followUp = EstimationFollowUp.whileClosed(
+            cache: store, isUploading: { [mealPhotos] in await mealPhotos.isUploading() },
+            now: clock.monotonicNow, wait: clock.wait)
+        guard (try? await followUp.hasAnythingToFollow()) == true else { return nil }
+        return Task { try? await followUp.run { try await self.sync() } }
+    }
+
     public func resendPendingPhotos() async {
         guard await engines.hasSession() else { return }
         await mealPhotos.resendPendingUploads()

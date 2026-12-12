@@ -62,6 +62,10 @@ public actor MealPhotos: BackgroundTransferStore {
         pendingUploads().count
     }
 
+    public func isUploading() async -> Bool {
+        !(await uploader.uploadsInFlight()).isEmpty
+    }
+
     public func discardPhotos(ofMeal mealId: UUID) async {
         discardedMealIds.insert(mealId)
         await uploader.cancelUploads(ofMeal: mealId)
