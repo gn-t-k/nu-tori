@@ -8,7 +8,6 @@ import { createRecordKindStores } from "../../durable-object/create-record-kind-
 import { regularSubscriptionAccount } from "../../durable-object/testing/regular-subscription-account";
 import { durableObjectTables } from "../../durable-object/durable-object-tables";
 import { durableObjectFactory } from "../../durable-object/testing/durable-object-factory";
-import { usualDishesRecordId } from "../../usual-dishes/domain/usual-dishes-record-id";
 import type { EstimationWrites } from "../domain/estimation-writes";
 
 const meal1 = generateRecordId();
@@ -213,10 +212,9 @@ describe("推定の書き込みの口", () => {
       };
     });
 
-    test("推定の状態の変更のあとに、いつもの料理の変更を足すこと（推定中 → 推定済み）", async () => {
+    test("推定の状態の変更を足すこと（推定中 → 推定済み）", async () => {
       expect(await writeInAccount(seed, run)).toEqual([
         { recordType: "meal_estimation_status", recordId: meal1 },
-        { recordType: "usual_dishes", recordId: usualDishesRecordId },
       ]);
     });
   });
@@ -237,10 +235,9 @@ describe("推定の書き込みの口", () => {
       };
     });
 
-    test("推定の状態の変更のあとに、いつもの料理の変更を足すこと（推定中 → 料理なし）", async () => {
+    test("推定の状態の変更を足すこと（推定中 → 料理なし）", async () => {
       expect(await writeInAccount(seed, run)).toEqual([
         { recordType: "meal_estimation_status", recordId: meal1 },
-        { recordType: "usual_dishes", recordId: usualDishesRecordId },
       ]);
     });
   });
@@ -522,7 +519,7 @@ describe("推定の書き込みの口", () => {
       ).rejects.toThrow(/食事の予定から始まった推定でない/);
     });
 
-    test("推定を完了して2つめ以降の食事を作ると、どちらの食事にも推定の状態の変更を足し、いつもの料理の変更を1つ足すこと", async () => {
+    test("推定を完了して2つめ以降の食事を作ると、どちらの食事にも推定の状態の変更を足すこと", async () => {
       expect(
         await writeInAccount(seedWrittenMeals, (writes) => {
           writes.complete({
@@ -537,7 +534,6 @@ describe("推定の書き込みの口", () => {
       ).toEqual([
         { recordType: "meal_estimation_status", recordId: meal1 },
         { recordType: "meal_estimation_status", recordId: meal2 },
-        { recordType: "usual_dishes", recordId: usualDishesRecordId },
       ]);
     });
   });

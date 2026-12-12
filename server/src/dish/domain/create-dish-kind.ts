@@ -39,11 +39,7 @@ export const createDishKind = (
   readCurrent: (dishId) => readStoredRecord(stores.dish, dishId),
 });
 
-type AddedRecordType =
-  | "ingredient"
-  | "dish_estimation_status"
-  | "meal_estimation_status"
-  | "usual_dishes";
+type AddedRecordType = "ingredient" | "dish_estimation_status" | "meal_estimation_status";
 
 type DishKindStores = Pick<
   RecordKindStores,

@@ -642,10 +642,12 @@ describe("名前を直したときの推定し直し", () => {
 
       test("推定を始め、推定中の状態を届けること", async () => {
         expect(
-          (await pullChangesAfter(sequenceBefore)).map(({ kind, record }) => ({
-            kind,
-            status: record["status"],
-          })),
+          withoutAccountWideChanges(await pullChangesAfter(sequenceBefore)).map(
+            ({ kind, record }) => ({
+              kind,
+              status: record["status"],
+            }),
+          ),
         ).toEqual([{ kind: "dish_estimation_status", status: "estimating" }]);
       });
     });

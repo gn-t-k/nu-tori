@@ -13,7 +13,6 @@ import type { EstimationScheduleStore } from "./estimation-schedule-store";
 import type { EstimationStore } from "./estimation-store";
 import type { EstimationTarget } from "./estimation-target";
 import type { EstimationWrites } from "./estimation-writes";
-import { usualDishesRecordId } from "../../usual-dishes/domain/usual-dishes-record-id";
 import type { EstimationAddedRecordType } from "./estimation-added-record-type";
 
 export const openEstimationEventWrites = (
@@ -32,7 +31,6 @@ export const openEstimationEventWrites = (
   const dishStatusKind = createDishEstimationStatusKind(stores.dish, stores.dishEstimationStatus);
   const store = stores.estimationEventWrite;
   const statuses = watchCurrentRecords(addChange);
-  let completedAnyEstimation = false;
   const rememberMeal = (mealId: RecordId) => {
     statuses.watch(mealStatusKind, mealId);
   };
@@ -83,7 +81,6 @@ export const openEstimationEventWrites = (
       rememberTarget(target);
       const result = dishCount === 0 ? "no_dishes" : "estimated";
       store.insertCompletion({ ...completion, result });
-      completedAnyEstimation = true;
       return computeEstimationEndedEvent(stores, {
         estimationId: completion.estimationId,
         target,
@@ -116,11 +113,6 @@ export const openEstimationEventWrites = (
 
   return {
     writes,
-    addChanges: () => {
-      statuses.addChanges();
-      if (completedAnyEstimation) {
-        addChange({ recordType: "usual_dishes", recordId: usualDishesRecordId });
-      }
-    },
+    addChanges: statuses.addChanges,
   };
 };

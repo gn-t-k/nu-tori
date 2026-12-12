@@ -56,8 +56,7 @@ type AddedRecordType =
   | "meal_estimation_status"
   | "dish"
   | "ingredient"
-  | "dish_estimation_status"
-  | "usual_dishes";
+  | "dish_estimation_status";
 
 type MealKindStores = {
   meal: MealStore;

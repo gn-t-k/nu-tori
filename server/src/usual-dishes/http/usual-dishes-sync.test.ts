@@ -20,6 +20,7 @@ import { createUsualDishMealWrite } from "../../meal/http/testing/create-usual-d
 import { deleteMealWrite } from "../../meal/http/testing/delete-meal-write";
 import { mockCreateConversationProviderOk } from "../../reply/durable-object/create-conversation-provider/create-conversation-provider.mock";
 import { createSentTextWrite } from "../../sent-text/http/testing/create-sent-text-write";
+import { markTestUser } from "../../subscription-status/http/testing/mark-test-user";
 import { usualDishesRecordId } from "../domain/usual-dishes-record-id";
 import { beforeEach, describe, expect, test } from "vitest";
 
@@ -133,6 +134,30 @@ describe("いつもの料理の同期", () => {
 
       test("前の食事の料理が入らず、無くなったことが届くこと", async () => {
         expect((await pullUsualDishes()).map(({ kind }) => kind)).toEqual(["usual_dishes_absence"]);
+      });
+    });
+
+    describe("29 × 24 時間あとに送った文章を食事と読み分け、推定できなかったとき", () => {
+      let sequenceBeforeClassification: number;
+      beforeEach(async () => {
+        await markTestUser(accountId);
+        clock.advance(29 * 24 * hourMs);
+        mockCreateConversationProviderOk({ classification: "meal" });
+        mockCreateEstimationProviderError(
+          new LlmCallBadRequestError({ errorType: "invalid_request_error" }),
+        );
+        await pushSyncWrites(sessionToken, { writes: [createSentTextWrite()] });
+        sequenceBeforeClassification = (
+          await (await pullSyncChanges(sessionToken)).json<PullResult>()
+        ).nextAfterSequence;
+        clock.advance(1000);
+        await runEstimationAlarm(accountId);
+      });
+
+      test("前の食事の料理が入らず、無くなったことが届くこと", async () => {
+        expect(
+          (await pullUsualDishes(sequenceBeforeClassification)).map(({ kind }) => kind),
+        ).toEqual(["usual_dishes_absence"]);
       });
     });
 
