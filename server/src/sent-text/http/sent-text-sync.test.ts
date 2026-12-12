@@ -4,7 +4,7 @@ import { mockAppleKeysEndpointOk } from "../../auth/testing";
 import { acceptedTimestampRange } from "../../domain/accepted-timestamp-range";
 import { generateRecordId } from "../../domain/record-id";
 import { pullSyncChanges, type PullResult } from "../../http/sync-routes/testing/pull-sync-changes";
-import { withoutSubscriptionStatusChanges } from "../../http/sync-routes/testing/without-subscription-status-changes";
+import { withoutAccountWideChanges } from "../../http/sync-routes/testing/without-account-wide-changes";
 import { pushSyncWrites, type PushResults } from "../../http/sync-routes/testing/push-sync-writes";
 import { signInTestAccount } from "../../http/testing";
 import { createSentTextWrite } from "./testing/create-sent-text-write";
@@ -79,7 +79,7 @@ describe("送った文章の同期", () => {
     test("取りに行くと、送った文章と、読み分けを待っている状態が届くこと", async () => {
       const pulled = await (await pullSyncChanges(sessionToken)).json<PullResult>();
       const sentTextId = write.sentText["id"];
-      expect(withoutSubscriptionStatusChanges(pulled.changes)).toEqual([
+      expect(withoutAccountWideChanges(pulled.changes)).toEqual([
         {
           sequence: expect.any(Number),
           kind: "sent_text",

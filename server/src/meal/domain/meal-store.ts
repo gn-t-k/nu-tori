@@ -9,10 +9,11 @@ export type MealStore = {
   find: (id: RecordId) => Meal | undefined;
   hasDeletion: (id: RecordId) => boolean;
   findUsedPhotoIds: (photoIds: readonly RecordId[]) => RecordId[];
-  findEatenTimesBetween: (
+  findEatenBetween: (
     from: Date,
     to: Date,
-  ) => Pick<Meal, "eatenAt" | "eatenAtUtcOffsetSeconds">[];
+  ) => Pick<Meal, "id" | "eatenAt" | "eatenAtUtcOffsetSeconds" | "sentAt">[];
+  findLatestEatenAt: () => Date | undefined;
   findIdsSentOrEatenSince: (from: Date) => RecordId[];
   insert: (meal: Meal) => void;
   insertEatenAtCorrection: (receiptId: AppliedWriteReceiptId, eatenAt: Date) => void;

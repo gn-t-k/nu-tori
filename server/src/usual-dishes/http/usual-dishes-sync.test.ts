@@ -1,0 +1,178 @@
+import { generateRecordId } from "../../domain/record-id";
+import { LlmCallBadRequestError } from "../../domain/llm-call-bad-request-error";
+import { mockExchangeAppleAuthorizationCodeOk } from "../../auth/exchange-apple-authorization-code/exchange-apple-authorization-code.mock";
+import { mockAppleKeysEndpointOk } from "../../auth/testing";
+import { deleteDishWrite } from "../../dish/http/testing/delete-dish-write";
+import { updateDishWrite } from "../../dish/http/testing/update-dish-write";
+import {
+  mockCreateEstimationProviderError,
+  mockCreateEstimationProviderOk,
+} from "../../estimation/durable-object/create-estimation-provider/create-estimation-provider.mock";
+import { recordEstimatedMeal } from "../../estimation/http/testing/record-estimated-meal";
+import { recordPhotographedMeal } from "../../estimation/http/testing/record-photographed-meal";
+import { runEstimationAlarm } from "../../estimation/http/testing/run-estimation-alarm";
+import { useFakeClock } from "../../estimation/http/testing/use-fake-clock";
+import { pullSyncChanges, type PullResult } from "../../http/sync-routes/testing/pull-sync-changes";
+import { pushSyncWrites } from "../../http/sync-routes/testing/push-sync-writes";
+import { signInTestAccount } from "../../http/testing";
+import { deleteMealWrite } from "../../meal/http/testing/delete-meal-write";
+import { usualDishesRecordId } from "../domain/usual-dishes-record-id";
+import { beforeEach, describe, expect, test } from "vitest";
+
+// 同じ回数で同じ食事の料理の並びは決めていないので、並びを除いて比べる
+const sortedDishIds = (record: Record<string, unknown> | undefined): string[] | undefined => {
+  const dishIds = record?.["dishIds"];
+  return Array.isArray(dishIds) ? dishIds.map(String).toSorted() : undefined;
+};
+
+describe("いつもの料理の同期", () => {
+  let accountId: string;
+  let sessionToken: string;
+  let clock: ReturnType<typeof useFakeClock>;
+  let pullUsualDishes: (afterSequence?: number) => Promise<PullResult["changes"]>;
+  beforeEach(async () => {
+    mockAppleKeysEndpointOk();
+    mockExchangeAppleAuthorizationCodeOk();
+    ({ accountId, sessionToken } = await signInTestAccount(generateRecordId()));
+    clock = useFakeClock(Date.now() + 86_400_000);
+    mockCreateEstimationProviderOk();
+    pullUsualDishes = async (afterSequence = 0) =>
+      (
+        await (await pullSyncChanges(sessionToken, { afterSequence })).json<PullResult>()
+      ).changes.filter(({ kind }) => kind.startsWith("usual_dishes"));
+  });
+
+  test("食事を1つも記録していないあいだは、変更が届かないこと", async () => {
+    expect(await pullUsualDishes()).toEqual([]);
+  });
+
+  describe("推定できた食事が1つあるとき", () => {
+    let mealId: string;
+    let oyakodonId: string;
+    let greenTeaId: string;
+    beforeEach(async () => {
+      const estimated = await recordEstimatedMeal(accountId, sessionToken);
+      mealId = estimated.mealId;
+      oyakodonId = estimated.dishId("親子丼");
+      greenTeaId = estimated.dishId("緑茶");
+    });
+
+    test("取りに行くと、その食事の料理の ID が1つの記録で届くこと", async () => {
+      const [change, ...rest] = await pullUsualDishes();
+      expect({
+        rest,
+        kind: change?.kind,
+        recordId: change?.recordId,
+        dishIds: sortedDishIds(change?.record),
+      }).toEqual({
+        rest: [],
+        kind: "usual_dishes",
+        recordId: usualDishesRecordId,
+        dishIds: [oyakodonId, greenTeaId].toSorted(),
+      });
+    });
+
+    describe("その食事を消したとき", () => {
+      beforeEach(async () => {
+        await pushSyncWrites(sessionToken, { writes: [deleteMealWrite(mealId)] });
+      });
+
+      test("取りに行くと、無くなったことが届くこと", async () => {
+        expect(await pullUsualDishes()).toEqual([
+          {
+            sequence: expect.any(Number),
+            kind: "usual_dishes_absence",
+            recordId: usualDishesRecordId,
+            record: {},
+          },
+        ]);
+      });
+    });
+
+    describe("料理を1つ消したとき", () => {
+      beforeEach(async () => {
+        await pushSyncWrites(sessionToken, { writes: [deleteDishWrite(greenTeaId)] });
+      });
+
+      test("消した料理が入らないこと", async () => {
+        expect((await pullUsualDishes())[0]?.record).toEqual({ dishIds: [oyakodonId] });
+      });
+    });
+
+    describe("料理の名前を直し、推定し直しを待っているとき", () => {
+      beforeEach(async () => {
+        clock.advance(1000);
+        await pushSyncWrites(sessionToken, {
+          writes: [updateDishWrite(oyakodonId, { name: "カツ丼" })],
+        });
+      });
+
+      test("推定し直しを待っている料理が入らないこと", async () => {
+        expect((await pullUsualDishes())[0]?.record).toEqual({ dishIds: [greenTeaId] });
+      });
+
+      describe("推定し直しができなかったとき", () => {
+        beforeEach(async () => {
+          mockCreateEstimationProviderError(
+            new LlmCallBadRequestError({ errorType: "invalid_request_error" }),
+          );
+          clock.advance(1000);
+          await runEstimationAlarm(accountId);
+        });
+
+        test("推定できなかった料理が入らないこと", async () => {
+          expect((await pullUsualDishes())[0]?.record).toEqual({ dishIds: [greenTeaId] });
+        });
+      });
+    });
+
+    describe("あとで、同じ名前の料理を持つ食事を写真で送ったとき", () => {
+      let sequenceBeforeEstimation: number;
+      let newerOyakodonId: string;
+      let newerGreenTeaId: string;
+      beforeEach(async () => {
+        clock.advance(60 * 60 * 1000);
+        await recordPhotographedMeal(sessionToken);
+        sequenceBeforeEstimation = (await (await pullSyncChanges(sessionToken)).json<PullResult>())
+          .nextAfterSequence;
+        await runEstimationAlarm(accountId);
+        const changes = (
+          await (
+            await pullSyncChanges(sessionToken, { afterSequence: sequenceBeforeEstimation })
+          ).json<PullResult>()
+        ).changes;
+        const newDishId = (name: string) => {
+          const found = changes.find(
+            ({ kind, record }) => kind === "dish" && record["name"] === name,
+          );
+          if (found === undefined) {
+            throw new Error(`推定で ${name} ができていない`);
+          }
+          return found.recordId;
+        };
+        newerOyakodonId = newDishId("親子丼");
+        newerGreenTeaId = newDishId("緑茶");
+      });
+
+      test("推定の結果を当てたあとに、新しい料理の ID に替わった記録が届くこと", async () => {
+        expect(
+          (await pullUsualDishes(sequenceBeforeEstimation)).map(({ record }) =>
+            sortedDishIds(record),
+          ),
+        ).toEqual([[newerOyakodonId, newerGreenTeaId].toSorted()]);
+      });
+
+      describe("新しい食事の料理を1つ消したとき", () => {
+        beforeEach(async () => {
+          await pushSyncWrites(sessionToken, { writes: [deleteDishWrite(newerGreenTeaId)] });
+        });
+
+        test("回数の多い名前を先にし、名前ごとにいちばん新しい料理を写す元にすること", async () => {
+          expect((await pullUsualDishes())[0]?.record).toEqual({
+            dishIds: [newerOyakodonId, greenTeaId],
+          });
+        });
+      });
+    });
+  });
+});

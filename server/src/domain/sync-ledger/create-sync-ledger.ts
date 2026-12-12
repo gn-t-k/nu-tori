@@ -86,7 +86,7 @@ export const createSyncLedger = <
         }
         if (decision.result === "applied") {
           for (const follower of kinds) {
-            if (follower.follows?.source !== owner.name) {
+            if (follower.follows?.sources.includes(owner.name) !== true) {
               continue;
             }
             for (const recordId of follower.follows.afterSourceApplied(

@@ -15,7 +15,7 @@ import { weightTrendRecordId } from "../../weight-trend/domain/weight-trend-reco
 import { app } from "../app";
 import { enableUsageEventSending } from "./testing/enable-usage-event-sending";
 import { pullSyncChanges, type PullResult } from "./testing/pull-sync-changes";
-import { withoutSubscriptionStatusChanges } from "./testing/without-subscription-status-changes";
+import { withoutAccountWideChanges } from "./testing/without-account-wide-changes";
 import { pushSyncWrites, type PushResults } from "./testing/push-sync-writes";
 import { readRows } from "./testing/read-rows";
 import { runInDurableObject } from "cloudflare:test";
@@ -48,7 +48,7 @@ describe("同期", () => {
 
     test("記録も変更も増えないこと", async () => {
       const pulled = await (await pullSyncChanges(sessionToken)).json<PullResult>();
-      expect(withoutSubscriptionStatusChanges(pulled.changes).map(({ kind }) => kind)).toEqual([
+      expect(withoutAccountWideChanges(pulled.changes).map(({ kind }) => kind)).toEqual([
         "weight_record",
         "weight_trend",
       ]);
@@ -403,9 +403,10 @@ describe("同期", () => {
 
     test("受け付けなかった記録は保存しないこと", async () => {
       const pulled = await (await pullSyncChanges(sessionToken)).json<PullResult>();
-      expect(
-        withoutSubscriptionStatusChanges(pulled.changes).map(({ recordId }) => recordId),
-      ).toEqual([acceptable.weightRecord["id"], weightTrendRecordId]);
+      expect(withoutAccountWideChanges(pulled.changes).map(({ recordId }) => recordId)).toEqual([
+        acceptable.weightRecord["id"],
+        weightTrendRecordId,
+      ]);
     });
 
     describe("受け付けなかった書き込みを送り直したとき", () => {
@@ -452,7 +453,7 @@ describe("同期", () => {
         "SELECT sync_request_log_id FROM sync_push_logs",
       );
       expect({
-        changes: withoutSubscriptionStatusChanges(pulled.changes),
+        changes: withoutAccountWideChanges(pulled.changes),
         pushRequestLogs: requestLogs,
       }).toEqual({
         changes: [],

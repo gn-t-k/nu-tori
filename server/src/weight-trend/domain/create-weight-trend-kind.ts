@@ -10,7 +10,7 @@ export const createWeightTrendKind = (
 ): RecordKind<"weight_trend", never, WeightTrend, never, "weight_record"> =>
   createServerOnlyKind({
     name: "weight_trend",
-    follows: { source: "weight_record", afterSourceApplied: () => [weightTrendRecordId] },
+    follows: { sources: ["weight_record"], afterSourceApplied: () => [weightTrendRecordId] },
     whenGone: "absence",
     find: () => {
       const weightTrend = readWeightTrend(weightRecordStore);

@@ -10,7 +10,7 @@ import { readRows } from "../../http/sync-routes/testing/read-rows";
 import { requireLastSequence } from "../../http/sync-routes/testing/require-last-sequence";
 import { requireRecordId } from "../../http/sync-routes/testing/require-record-id";
 import { pullSyncChanges, type PullResult } from "../../http/sync-routes/testing/pull-sync-changes";
-import { withoutSubscriptionStatusChanges } from "../../http/sync-routes/testing/without-subscription-status-changes";
+import { withoutAccountWideChanges } from "../../http/sync-routes/testing/without-account-wide-changes";
 import { pushSyncWrites, type PushResults } from "../../http/sync-routes/testing/push-sync-writes";
 import { signInTestAccount } from "../../http/testing";
 import { enableUsageEventSending } from "../../http/sync-routes/testing/enable-usage-event-sending";
@@ -37,7 +37,7 @@ describe("料理の同期", () => {
     ({ accountId, sessionToken } = await signInTestAccount(generateRecordId()));
     useFakeClock(Date.now() + 86_400_000);
     pullChangesAfter = async (afterSequence) =>
-      withoutSubscriptionStatusChanges(
+      withoutAccountWideChanges(
         (await (await pullSyncChanges(sessionToken, { afterSequence })).json<PullResult>()).changes,
       );
   });

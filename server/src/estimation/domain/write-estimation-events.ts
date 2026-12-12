@@ -20,12 +20,14 @@ export const writeEstimationEvents = <T>(
     estimationSchedule: EstimationScheduleStore;
   },
   addChange: (
-    change: RecordChangeTarget<"meal_estimation_status" | "dish_estimation_status">,
+    change: RecordChangeTarget<
+      "meal_estimation_status" | "dish_estimation_status" | "usual_dishes"
+    >,
   ) => void,
   run: (writes: EstimationWrites) => T,
 ): T => {
-  const { writes, addStatusChanges } = openEstimationEventWrites(stores, addChange);
+  const { writes, addChanges } = openEstimationEventWrites(stores, addChange);
   const result = run(writes);
-  addStatusChanges();
+  addChanges();
   return result;
 };

@@ -29,6 +29,7 @@
           "sent_text",
           "sent_text_status",
           "subscription_status",
+          "usual_dishes",
           "usual_weighing_time",
           "weekly_review",
           "weight_record",
@@ -850,6 +851,22 @@
           }
         ],
         "description": "端末はサブスクリプションの終わりを、granted ならその endsAt、none なら periodEndsAt として選ぶ（比べるのはサーバー）"
+      },
+      "UsualDishesRecord": {
+        "type": "object",
+        "properties": {
+          "dishIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "写す元の料理の ID。回数の多い順（同じ回数なら新しい順）に、100 件まで並ぶ。名前・量・kcal は持たないので、キャッシュの料理と材料から出す"
+          }
+        },
+        "required": [
+          "dishIds"
+        ],
+        "description": "kind が usual_dishes の変更の record。recordId は 00000000-0000-0000-0000-000000000000（UUID の nil）の1つだけ。候補が1つも無くなると、kind が usual_dishes_absence で record が空の変更が届く"
       },
       "UsualWeighingTimeRecord": {
         "type": "object",

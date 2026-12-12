@@ -51,7 +51,9 @@ export type RecordKindStores = {
   reply: ReplyStore;
   writeEstimationEvents: <T>(
     addChange: (
-      change: RecordChangeTarget<"meal_estimation_status" | "dish_estimation_status">,
+      change: RecordChangeTarget<
+        "meal_estimation_status" | "dish_estimation_status" | "usual_dishes"
+      >,
     ) => void,
     run: (writes: EstimationWrites) => T,
   ) => T;

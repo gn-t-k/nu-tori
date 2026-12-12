@@ -18,7 +18,7 @@ export const writeRecordChangesToStores = <T>(
     const result = writeReplyEvents(stores, addChange, (reply) =>
       run({ addChange, estimation: estimation.writes, reply }),
     );
-    estimation.addStatusChanges();
+    estimation.addChanges();
     return result;
   });
 };

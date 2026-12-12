@@ -46,7 +46,12 @@ export const createMealKind = (
   readCurrent: (recordId) => readStoredRecord(stores.meal, recordId),
 });
 
-type AddedRecordType = "meal_estimation_status" | "dish" | "ingredient" | "dish_estimation_status";
+type AddedRecordType =
+  | "meal_estimation_status"
+  | "dish"
+  | "ingredient"
+  | "dish_estimation_status"
+  | "usual_dishes";
 
 type MealKindStores = {
   meal: MealStore;
@@ -143,7 +148,7 @@ const countMealsOnEatenDay = (store: MealStore, meal: Meal): number => {
   // 時差の範囲は1日より狭いので、UTC でその日の前後1日を引けば、食べた日がその日の食事は漏れない
   const startOfDayInUtc = Date.parse(`${eatenDay}T00:00:00Z`);
   return store
-    .findEatenTimesBetween(
+    .findEatenBetween(
       new Date(startOfDayInUtc - dayLengthMs),
       new Date(startOfDayInUtc + 2 * dayLengthMs),
     )
