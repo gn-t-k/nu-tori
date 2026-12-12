@@ -10,9 +10,7 @@ final class FilterUsualDishesUITests: XCTestCase {
         app = .launched(
             account: "signed-in", api: "usual-dishes", healthLatestKilograms: nil,
             timeZone: "Asia/Tokyo")
-        XCTAssertTrue(app.buttons["composer-usual-dishes"].waitForExistence(timeout: 10))
-        app.buttons["composer-usual-dishes"].tap()
-        XCTAssertTrue(app.navigationBars["いつもの料理"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.openUsualDishesSheet())
     }
 
     // 場面のいつもの料理は 25 件で、20 件目が鶏むね肉のソテー、22 件目が BCAA ドリンク
@@ -29,7 +27,7 @@ final class FilterUsualDishesUITests: XCTestCase {
         XCTAssertFalse(app.usualDishRow("BCAA ドリンク").exists)
         attachScreenshot(of: app, named: "絞る前の一覧の下の端")
 
-        let filter = app.textFields["usual-dishes-filter"]
+        let filter = app.searchFields.firstMatch
         filter.tap()
         XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5))
         filter.typeText("bcaa")
