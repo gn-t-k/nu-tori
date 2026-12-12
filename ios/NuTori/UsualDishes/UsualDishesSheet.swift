@@ -12,7 +12,6 @@ struct UsualDishesSheet: View {
                 )
                 .searchPresentationToolbarBehavior(.avoidHidingContent)
                 .autocorrectionDisabled()
-                .onGeometryChange(for: CGFloat.self, of: \.safeAreaInsets.top) { barHeight = $0 }
                 .navigationTitle("いつもの料理")
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
@@ -26,25 +25,18 @@ struct UsualDishesSheet: View {
                     }
                 }
         }
-        .presentationDetents(searching ? [.large] : [fittedDetent, .large])
         .presentationDragIndicator(.visible)
         .interactiveDismissDisabled(choices.chosenCount > 0)
     }
 
     @State private var choices: UsualDishChoices
     @State private var searching = false
-    @State private var listContentHeight: CGFloat = 300
-    @State private var barHeight: CGFloat = 110
     @Environment(\.dismiss) private var dismiss
     private let onRecord: (UsualDishSelection) -> Void
 
     init(choices: UsualDishChoices, onRecord: @escaping (UsualDishSelection) -> Void) {
         _choices = State(initialValue: choices)
         self.onRecord = onRecord
-    }
-
-    private var fittedDetent: PresentationDetent {
-        .height(listContentHeight + barHeight)
     }
 
     private var recordTitle: String {
@@ -59,11 +51,10 @@ struct UsualDishesSheet: View {
         }
         .listStyle(.plain)
         .scrollDismissesKeyboard(.immediately)
-        .onScrollGeometryChange(for: CGFloat.self, of: \.contentSize.height) { _, height in
-            if !searching {
-                listContentHeight = height
-            }
-        }
+        .contentFittedDetent(
+            measure: .scrollContent, detents: searching ? .large : .fittedAndLarge,
+            estimate: .usualDishesList
+        )
         .overlay {
             if choices.shownCandidates.isEmpty {
                 ContentUnavailableView.search(text: choices.trimmedFilter)
