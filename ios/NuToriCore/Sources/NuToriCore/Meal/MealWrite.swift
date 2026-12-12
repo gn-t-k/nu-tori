@@ -1,7 +1,10 @@
 public import Foundation
+public import NuToriAPI
 
 public enum MealWrite: PendingWriteBody {
     case create(Meal)
+    // 写しに振った ID と元の ID の対だけを持ち、写す中身は持たない（#1254）
+    case createUsualDishMeal(Meal, dishes: [NewUsualDishMeal.DishCopy])
     case update(mealId: UUID, eatenAt: Date)
     case delete(mealId: UUID)
 
@@ -17,12 +20,16 @@ public enum MealWrite: PendingWriteBody {
     // キーを足すときは、無くても読める形にする（`docs/agents/sync.md`「置き場の約束」）
     public enum Stored: Codable {
         case create(StoredMeal)
+        case createUsualDishMeal(StoredMeal, dishes: [StoredDishCopy])
         case update(mealId: UUID, eatenAt: Date)
         case delete(mealId: UUID)
 
         init(_ write: MealWrite) {
             switch write {
             case .create(let meal): self = .create(StoredMeal(meal))
+            case .createUsualDishMeal(let meal, let dishes):
+                self = .createUsualDishMeal(
+                    StoredMeal(meal), dishes: dishes.map(StoredDishCopy.init))
             case .update(let mealId, let eatenAt): self = .update(mealId: mealId, eatenAt: eatenAt)
             case .delete(let mealId): self = .delete(mealId: mealId)
             }
@@ -31,6 +38,8 @@ public enum MealWrite: PendingWriteBody {
         func write() -> MealWrite? {
             switch self {
             case .create(let stored): stored.meal().map { .create($0) }
+            case .createUsualDishMeal(let stored, let dishes):
+                stored.meal().map { .createUsualDishMeal($0, dishes: dishes.map(\.dishCopy)) }
             case .update(let mealId, let eatenAt): .update(mealId: mealId, eatenAt: eatenAt)
             case .delete(let mealId): .delete(mealId: mealId)
             }
@@ -73,6 +82,41 @@ public enum MealWrite: PendingWriteBody {
                 entry: mealEntry,
                 photoIds: photoIds
             )
+        }
+    }
+}
+
+extension MealWrite {
+    public struct StoredDishCopy: Codable {
+        let dishId: UUID
+        let sourceDishId: UUID
+        let ingredients: [StoredIngredientCopy]
+
+        init(_ copy: NewUsualDishMeal.DishCopy) {
+            dishId = copy.dishId
+            sourceDishId = copy.sourceDishId
+            ingredients = copy.ingredients.map(StoredIngredientCopy.init)
+        }
+
+        var dishCopy: NewUsualDishMeal.DishCopy {
+            NewUsualDishMeal.DishCopy(
+                dishId: dishId, sourceDishId: sourceDishId,
+                ingredients: ingredients.map(\.ingredientCopy))
+        }
+    }
+
+    public struct StoredIngredientCopy: Codable {
+        let ingredientId: UUID
+        let sourceIngredientId: UUID
+
+        init(_ copy: NewUsualDishMeal.IngredientCopy) {
+            ingredientId = copy.ingredientId
+            sourceIngredientId = copy.sourceIngredientId
+        }
+
+        var ingredientCopy: NewUsualDishMeal.IngredientCopy {
+            NewUsualDishMeal.IngredientCopy(
+                ingredientId: ingredientId, sourceIngredientId: sourceIngredientId)
         }
     }
 }

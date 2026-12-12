@@ -53,7 +53,8 @@ public struct WeightRecordSyncing: CacheApplying, RecordKindWrites {
                 rejectedWrite: RejectedWrite(
                     writeId: pending.writeId, reason: reason,
                     record: .weightRecord(record, serverHasValue: serverHasValue)),
-                removingChanges: [.weightRecordDeletion(recordId: record.id)]
+                removingChanges: current == .absent
+                    ? [.weightRecordDeletion(recordId: record.id)] : []
             )
         case .sourceDeletedWeightRecord:
             return KindRejection.none

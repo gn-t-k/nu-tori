@@ -145,4 +145,43 @@ struct UserEditTests {
             }
         }
     }
+
+    @Suite("いつもの料理から食事を記録する編集で、初めに出す 20 件の外の料理も選んだとき")
+    struct UsualDishMealBeyondInitiallyShown {
+        let edit: UserEdit
+
+        init() throws {
+            let meal = try Meal.fixture(
+                eatenAt: "2026-09-22T07:00:00+09:00", sentAt: "2026-09-22T07:01:00+09:00")
+            let dishes = (0..<22).map {
+                Dish.fixture(mealId: meal.id, name: "料理\($0)", positionInMeal: $0)
+            }
+            let card = MealCard(
+                meal: meal, status: .estimated, recordedOnThisDevice: false, dishes: dishes,
+                ingredients: dishes.map { Ingredient.fixture(dishId: $0.id) },
+                dishEstimationStatuses: [:], unsentDishIds: [])
+            let candidates = UsualDishCandidate.candidates(
+                of: UsualDishes(dishIds: dishes.map(\.id)), among: [card])
+            try #require(candidates.count == 22)
+            edit = .recordUsualDishMeal(
+                UsualDishSelection(
+                    candidates: [candidates[21], candidates[0]], filtered: true),
+                recordedAt: meal.sentAt)
+        }
+
+        @Test("同期を起こし、絞ったかと 20 件の外から選んだ数を観測に送ること")
+        func reportsFilterUsage() {
+            #expect(edit.aftermath.followUp == .sync)
+            #expect(
+                edit.aftermath.usage
+                    == .written(
+                        .usualDishMealRecorded(filtered: true, outsideInitiallyShownCount: 1)))
+        }
+
+        @Test("その場ではヘルスケアに書き出さず、栄養の書き出しの許可を求めること")
+        func requestsNutritionAuthorization() {
+            #expect(edit.healthExport == .none)
+            #expect(edit.aftermath.requestsNutritionAuthorization)
+        }
+    }
 }

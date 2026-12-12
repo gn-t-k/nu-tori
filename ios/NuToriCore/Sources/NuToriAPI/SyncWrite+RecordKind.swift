@@ -3,7 +3,7 @@ extension SyncWrite {
         switch self {
         case .createWeightRecord, .updateWeightRecord, .sourceDeletedWeightRecord: .weightRecord
         case .updateAccountSettings: .accountSettings
-        case .createMeal, .updateMeal, .deleteMeal: .meal
+        case .createMeal, .createUsualDishMeal, .updateMeal, .deleteMeal: .meal
         case .createDish, .deleteDish, .updateDish: .dish
         case .updateIngredient: .ingredient
         case .createNotice, .respondNotice: .notice

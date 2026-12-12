@@ -15,6 +15,7 @@ public struct MealCard: Hashable, Sendable {
         dishEstimationStatuses: [UUID: DishEstimationStatus],
         unsentDishIds: Set<UUID>
     ) {
+        let status = status ?? meal.estimationStatusBeforeArrival
         self.meal = meal
         self.status = status
         self.recordedOnThisDevice = recordedOnThisDevice

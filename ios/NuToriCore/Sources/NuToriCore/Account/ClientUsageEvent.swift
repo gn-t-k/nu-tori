@@ -13,6 +13,7 @@ public enum ClientUsageEvent: Sendable, Equatable {
     case initialPullDuration(Duration)
     case screen(Screen)
     case mealRecorded(entry: MealDraft.Entry, photoCount: Int, mealCount: Int)
+    case usualDishMealRecorded(filtered: Bool, outsideInitiallyShownCount: Int)
     case cameraCancelled
     case cameraPermissionNoticeShown
     case mealDeleted(status: MealEstimationStatus, sinceRecorded: Duration)
@@ -131,6 +132,7 @@ public enum ClientUsageEvent: Sendable, Equatable {
         case .initialPullDuration: "initial_pull_duration"
         case .screen: "screen"
         case .mealRecorded: "meal_recorded"
+        case .usualDishMealRecorded: "usual_dish_meal_recorded"
         case .cameraCancelled: "camera_cancelled"
         case .cameraPermissionNoticeShown: "camera_permission_notice_shown"
         case .mealDeleted: "meal_deleted"
@@ -167,7 +169,8 @@ public enum ClientUsageEvent: Sendable, Equatable {
     public var screenToken: String? {
         switch self {
         case .weightRecorded, .weightCorrected, .weightInputCancelled, .usageDataTurnedOff,
-            .initialPullDuration, .mealRecorded, .cameraCancelled, .cameraPermissionNoticeShown,
+            .initialPullDuration, .mealRecorded, .usualDishMealRecorded, .cameraCancelled,
+            .cameraPermissionNoticeShown,
             .mealDeleted, .mealTimeCorrected, .dishCorrected, .dishAdded, .dishDeleted,
             .unansweredNoticeLineTapped,
             .missedWeightReminderOpened,
@@ -238,6 +241,11 @@ public enum ClientUsageEvent: Sendable, Equatable {
                 "entry": .token(entry.token),
                 "photo_count": .count(photoCount),
                 "meal_count": .count(mealCount),
+            ]
+        case .usualDishMealRecorded(let filtered, let outsideInitiallyShownCount):
+            [
+                "filtered": .flag(filtered),
+                "outside_initially_shown_count": .count(outsideInitiallyShownCount),
             ]
         case .mealDeleted(let status, let sinceRecorded):
             [

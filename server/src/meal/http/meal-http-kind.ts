@@ -14,7 +14,11 @@ const mealRecordSchema = z
     eatenAtUtcOffsetSeconds: z.number().int(),
     sentAt: z.number().int().openapi({ description: "UNIX 時刻のミリ秒（UTC）" }),
     sentTimeZone: z.string().openapi({ example: "Asia/Tokyo" }),
-    entryMethod: z.string().openapi({ example: "captured" }),
+    entryMethod: z.string().openapi({
+      description:
+        "入口。撮った（captured）、選んだ（picked）、書いて送った（written）、いつもの料理を選んだ（usual_dish）",
+      example: "captured",
+    }),
     photos: z.array(z.object({ id: z.string() })).openapi({ description: "写真の並び順" }),
     sentTextId: z.string().optional().openapi({
       description: "文章の食事なら、作った送った文章の ID。写真の食事には無い",
@@ -49,6 +53,44 @@ const createMealWriteSchema = z
   })
   .openapi("CreateMealWrite");
 
+const createUsualDishMealWriteSchema = z
+  .object({
+    id: writeIdSchema,
+    type: z.literal("create_usual_dish_meal"),
+    meal: z.object({
+      id: recordIdSchema,
+      eatenAt: timestampSchema,
+      eatenAtUtcOffsetSeconds: z
+        .number()
+        .int()
+        .openapi({ description: "記録した時刻の UTC との時差の秒", example: 32_400 }),
+      sentAt: timestampSchema,
+      sentTimeZone: z.string().openapi({ example: "Asia/Tokyo" }),
+    }),
+    dishes: z
+      .array(
+        z.object({
+          dishId: recordIdSchema.meta({ description: "写しの料理の ID。端末が振る UUID v4" }),
+          sourceDishId: recordIdSchema.meta({ description: "写す元の料理の ID" }),
+          ingredients: z
+            .array(
+              z.object({
+                ingredientId: recordIdSchema.meta({
+                  description: "写しの材料の ID。端末が振る UUID v4",
+                }),
+                sourceIngredientId: recordIdSchema.meta({ description: "写す元の材料の ID" }),
+              }),
+            )
+            .openapi({ description: "端末のキャッシュにある、元の料理の今の材料のすべて" }),
+        }),
+      )
+      .openapi({
+        description:
+          "シートで選んだ順。写す中身はサーバーが元の今の値から写す。元が無い・推定を待っている・今の材料の組が違うときは source_changed で受け付けず、写しの食事・料理・材料の削除を届け直す",
+      }),
+  })
+  .openapi("CreateUsualDishMealWrite");
+
 const deleteMealWriteSchema = z
   .object({
     id: writeIdSchema,
@@ -69,6 +111,7 @@ const updateMealWriteSchema = z
 
 const mealWriteSchemas = [
   createMealWriteSchema,
+  createUsualDishMealWriteSchema,
   deleteMealWriteSchema,
   updateMealWriteSchema,
 ] as const;
@@ -94,6 +137,18 @@ export const mealHttpKind: HttpRecordKind<
             entryMethod: meal.entryMethod,
             photoIds: meal.photos.map((photo) => photo.id),
           },
+        }))
+        .with({ type: "create_usual_dish_meal" }, ({ id, meal, dishes }): SyncWrite => ({
+          id,
+          type: "create_usual_dish_meal",
+          meal: {
+            id: meal.id,
+            eatenAt: new Date(meal.eatenAt),
+            eatenAtUtcOffsetSeconds: meal.eatenAtUtcOffsetSeconds,
+            sentAt: new Date(meal.sentAt),
+            sentTimeZone: meal.sentTimeZone,
+          },
+          dishes,
         }))
         .with({ type: "delete_meal" }, ({ id, mealId }): SyncWrite => ({
           id,

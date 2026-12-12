@@ -13,6 +13,7 @@ import type { EstimationScheduleStore } from "./estimation-schedule-store";
 import type { EstimationStore } from "./estimation-store";
 import type { EstimationTarget } from "./estimation-target";
 import type { EstimationWrites } from "./estimation-writes";
+import type { EstimationAddedRecordType } from "./estimation-added-record-type";
 
 export const openEstimationEventWrites = (
   stores: {
@@ -24,9 +25,7 @@ export const openEstimationEventWrites = (
     estimation: EstimationStore;
     estimationSchedule: EstimationScheduleStore;
   },
-  addChange: (
-    change: RecordChangeTarget<"meal_estimation_status" | "dish_estimation_status">,
-  ) => void,
+  addChange: (change: RecordChangeTarget<EstimationAddedRecordType>) => void,
 ): { writes: EstimationWrites; addStatusChanges: () => void } => {
   const mealStatusKind = createMealEstimationStatusKind(stores.meal, stores.mealEstimationStatus);
   const dishStatusKind = createDishEstimationStatusKind(stores.dish, stores.dishEstimationStatus);

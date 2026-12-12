@@ -63,6 +63,10 @@ nonisolated enum AppRecordKinds {
             SwiftDataSingleRecordCache<CachedSubscriptionStatus>(context: context)
         }
 
+        func usualDishes(in context: ModelContext) -> UsualDishesSyncing.Cache {
+            SwiftDataSingleRecordCache<CachedUsualDishes>(context: context)
+        }
+
         func usualWeighingTime(in context: ModelContext) -> UsualWeighingTimeSyncing.Cache {
             SwiftDataSingleRecordCache<CachedUsualWeighingTime>(context: context)
         }

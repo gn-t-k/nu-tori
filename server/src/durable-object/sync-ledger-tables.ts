@@ -83,6 +83,7 @@ const syncWriteRejections = sqliteTable("sync_write_rejections", {
       "awaiting_estimation",
       "not_classified_as_meal",
       "reply_not_failed",
+      "source_changed",
     ],
   }).notNull(),
 });

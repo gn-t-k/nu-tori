@@ -18,6 +18,7 @@ enum RecordKindWireCodings {
         case .sentText: SentTextWireCoding()
         case .sentTextStatus: SentTextStatusWireCoding()
         case .subscriptionStatus: SubscriptionStatusWireCoding()
+        case .usualDishes: UsualDishesWireCoding()
         case .usualWeighingTime: UsualWeighingTimeWireCoding()
         case .weeklyReview: WeeklyReviewWireCoding()
         case .weightRecord: WeightRecordWireCoding()

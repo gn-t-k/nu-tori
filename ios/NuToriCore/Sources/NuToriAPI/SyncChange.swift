@@ -24,6 +24,8 @@ public enum SyncChange: Sendable, Equatable {
     case sentTextRemoval(sentTextId: UUID)
     case sentTextStatus(SyncedSentTextStatus)
     case subscriptionStatus(SyncedSubscriptionStatus)
+    case usualDishes(SyncedUsualDishes)
+    case usualDishesAbsence
     case usualWeighingTime(SyncedUsualWeighingTime)
     case weightTrend(SyncedWeightTrend)
     case weightTrendAbsence

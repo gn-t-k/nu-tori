@@ -30,7 +30,7 @@ export type KindWrites<TWrite extends WriteBase, TAddedName extends string = nev
 };
 
 export type KindFollows<TSourceName extends string> = {
-  source: TSourceName;
+  sources: readonly TSourceName[];
   afterSourceApplied: (receiptId: WriteReceiptId) => readonly RecordId[];
 };
 

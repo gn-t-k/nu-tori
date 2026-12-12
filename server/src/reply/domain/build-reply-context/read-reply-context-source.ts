@@ -98,9 +98,7 @@ const readMeal = (
       meal,
       estimation: awaitsDish
         ? "awaiting"
-        : toProgress(
-            computeMealEstimationStatus(stores.mealEstimationStatus.findSchedulesOfMeal(mealId)),
-          ),
+        : toProgress(computeMealEstimationStatus(stores.mealEstimationStatus, mealId)),
       dishes,
     },
   ];

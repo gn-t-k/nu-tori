@@ -8,6 +8,7 @@ import type { EstimationScheduleStore } from "./estimation-schedule-store";
 import type { EstimationStore } from "./estimation-store";
 import type { EstimationWrites } from "./estimation-writes";
 import { openEstimationEventWrites } from "./open-estimation-event-writes";
+import type { EstimationAddedRecordType } from "./estimation-added-record-type";
 
 export const writeEstimationEvents = <T>(
   stores: {
@@ -19,9 +20,7 @@ export const writeEstimationEvents = <T>(
     estimation: EstimationStore;
     estimationSchedule: EstimationScheduleStore;
   },
-  addChange: (
-    change: RecordChangeTarget<"meal_estimation_status" | "dish_estimation_status">,
-  ) => void,
+  addChange: (change: RecordChangeTarget<EstimationAddedRecordType>) => void,
   run: (writes: EstimationWrites) => T,
 ): T => {
   const { writes, addStatusChanges } = openEstimationEventWrites(stores, addChange);

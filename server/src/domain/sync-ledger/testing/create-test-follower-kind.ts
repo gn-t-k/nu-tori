@@ -10,7 +10,7 @@ export const createTestFollowerKind = (
     name: "test_follower",
     writes: undefined,
     follows: {
-      source: "test_record",
+      sources: ["test_record"],
       afterSourceApplied: () => {
         operations.push("follower");
         appliedCount += 1;

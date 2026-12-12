@@ -20,6 +20,13 @@ public struct MealSyncing: CacheApplying, RecordKindWrites {
         switch pending.write {
         case .create(let meal):
             return .createMeal(writeId: pending.writeId, meal: SyncedMeal(meal))
+        case .createUsualDishMeal(let meal, let dishes):
+            return .createUsualDishMeal(
+                writeId: pending.writeId,
+                meal: NewUsualDishMeal(
+                    id: meal.id, eatenAt: meal.eatenAt,
+                    eatenUtcOffsetSeconds: meal.eatenUtcOffsetSeconds, sentAt: meal.sentAt,
+                    sentTimeZone: meal.sentTimeZone, dishes: dishes))
         case .update(let mealId, let eatenAt):
             return .updateMeal(writeId: pending.writeId, mealId: mealId, eatenAt: eatenAt)
         case .delete(let mealId):
@@ -30,7 +37,8 @@ public struct MealSyncing: CacheApplying, RecordKindWrites {
     public func undeliveredRecords(of entry: PendingEntry) -> [UndeliveredRecords.Record] {
         guard let pending = try? PendingMealWrite(entry: entry) else { return [] }
         switch pending.write {
-        case .create(let meal): return [UndeliveredRecords.Record(kind: name, id: meal.id)]
+        case .create(let meal), .createUsualDishMeal(let meal, _):
+            return [UndeliveredRecords.Record(kind: name, id: meal.id)]
         case .update(let mealId, _): return [UndeliveredRecords.Record(kind: name, id: mealId)]
         case .delete: return []
         }
@@ -52,6 +60,20 @@ public struct MealSyncing: CacheApplying, RecordKindWrites {
                 rejectedWrite: rejected(.meal(meal)),
                 removingChanges: [.mealDeletion(mealId: meal.id)]
             )
+        // 写しの料理と材料はサーバーに届いていないので、食事が無いと分かれば理由によらず外す
+        case (.createUsualDishMeal(let meal, let dishes), .absent),
+            (.createUsualDishMeal(let meal, let dishes), .deleted):
+            return KindRejection(
+                rejectedWrite: rejected(.meal(meal)),
+                removingChanges: [.mealDeletion(mealId: meal.id)]
+                    + dishes.flatMap { dish in
+                        [.dishDeletion(dishId: dish.dishId)]
+                            + dish.ingredients.map {
+                                .ingredientDeletion(ingredientId: $0.ingredientId)
+                            }
+                    })
+        case (.createUsualDishMeal(let meal, _), .value), (.createUsualDishMeal(let meal, _), nil):
+            return KindRejection(rejectedWrite: rejected(.meal(meal)), removingChanges: [])
         case (.update(let mealId, _), .absent):
             return KindRejection(
                 rejectedWrite: shown.meals[mealId].map {
@@ -82,6 +104,16 @@ public struct MealSyncing: CacheApplying, RecordKindWrites {
         SyncBoxResult(
             enqueuing: [try write.entry()],
             changes: [.meal(SyncedMeal(meal))]
+        )
+    }
+
+    func recordingUsualDishMeal(_ copy: UsualDishMealCopy, enqueuing write: PendingMealWrite)
+        throws -> SyncBoxResult
+    {
+        SyncBoxResult(
+            enqueuing: [try write.entry()],
+            changes: [.meal(SyncedMeal(copy.meal))] + copy.dishes.map { .dish(SyncedDish($0)) }
+                + copy.ingredients.map { .ingredient(SyncedIngredient($0)) }
         )
     }
 
@@ -170,6 +202,7 @@ extension SyncedMeal.EntryMethod {
         case .captured: self = .captured
         case .picked: self = .picked
         case .written(let sentTextId): self = .written(sentTextId: sentTextId)
+        case .usualDish: self = .usualDish
         }
     }
 }
@@ -180,6 +213,7 @@ extension Meal.Entry {
         case .captured: self = .captured
         case .picked: self = .picked
         case .written(let sentTextId): self = .written(sentTextId: sentTextId)
+        case .usualDish: self = .usualDish
         }
     }
 }

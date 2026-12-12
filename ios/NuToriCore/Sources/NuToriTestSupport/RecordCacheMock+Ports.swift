@@ -68,6 +68,10 @@ extension RecordCacheMock {
             cache.subscriptionStatusCache
         }
 
+        public func usualDishes(in cache: RecordCacheMock) -> UsualDishesSyncing.Cache {
+            cache.usualDishesCache
+        }
+
         public func usualWeighingTime(in cache: RecordCacheMock) -> UsualWeighingTimeSyncing.Cache {
             cache.usualWeighingTimeCache
         }

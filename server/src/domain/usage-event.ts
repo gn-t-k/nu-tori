@@ -2,7 +2,7 @@ import type { EstimationAttemptOutcome } from "../estimation/domain/estimation-a
 import type { EstimationDeferralReason } from "../estimation/domain/estimation-deferral-reason";
 import type { TokenUsage } from "./token-usage";
 import type { IngredientNutrientSource } from "../ingredient/domain/ingredient";
-import type { MealEntryMethod } from "../meal/domain/meal-entry-method";
+import type { MealReceivedEntry } from "../meal/domain/meal-received-entry";
 import type { MealPhotoReceiptFailedError } from "./receive-meal-photo";
 import type { DailyGuideLimitType, DailyGuideMainReason } from "../daily-guide/domain/daily-guide";
 import type { InitialExpenditureSource } from "../expenditure-estimate/domain/expenditure-estimate";
@@ -27,12 +27,11 @@ export type UsageEvent =
       recordType: RecordType;
       reason: RejectionReason;
     }
-  | {
+  | ({
       name: "meal_received";
-      entryMethod: MealEntryMethod;
       minutesFromEatenToSent: number;
       mealCountOfDay: number;
-    }
+    } & MealReceivedEntry)
   | {
       name: "meal_photo_receipt_failed";
       stage: MealPhotoReceiptFailedError["stage"];

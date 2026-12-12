@@ -1,4 +1,4 @@
-import { and, asc, between, eq, gte, inArray, or } from "drizzle-orm";
+import { and, asc, between, eq, gte, inArray, max, min, or } from "drizzle-orm";
 import type { DrizzleSqliteDODatabase } from "drizzle-orm/durable-sqlite";
 import type { RecordId } from "../../domain/record-id";
 import { findLatestCorrection } from "../../durable-object/find-latest-correction";
@@ -86,51 +86,8 @@ export const createMealStore = (db: DrizzleSqliteDODatabase): MealStore => ({
     return [...new Set([...sentOrCreatedSince, ...correctedSince].map(({ id }) => id))];
   },
   // #332 の「時刻で食事を引く道」: 作った・直した・推定した時刻から候補を出し、今の時刻で絞る
-  findEatenTimesBetween: (from, to) => {
-    const createdInRange = db
-      .select({ id: meals.id })
-      .from(meals)
-      .where(between(meals.eatenAt, from, to))
-      .all();
-    const correctedInRange = db
-      .select({ id: meals.id })
-      .from(mealEatenAtCorrections)
-      .innerJoin(
-        syncWriteReceipts,
-        eq(syncWriteReceipts.id, mealEatenAtCorrections.syncWriteReceiptId),
-      )
-      .innerJoin(
-        meals,
-        and(eq(syncWriteReceipts.recordType, "meal"), eq(meals.id, syncWriteReceipts.recordId)),
-      )
-      .where(between(mealEatenAtCorrections.eatenAt, from, to))
-      .all();
-    const estimatedInRange = db
-      .select({ id: mealEatenAtEstimations.mealId })
-      .from(mealEatenAtEstimations)
-      .where(between(mealEatenAtEstimations.eatenAt, from, to))
-      .all();
-    const candidateIds = new Set(
-      [...createdInRange, ...correctedInRange, ...estimatedInRange].map(({ id }) => id),
-    );
-    return [...candidateIds].flatMap((id) => {
-      const meal = db
-        .select({
-          eatenAt: meals.eatenAt,
-          eatenAtUtcOffsetSeconds: meals.eatenAtUtcOffsetSeconds,
-        })
-        .from(meals)
-        .where(eq(meals.id, id))
-        .get();
-      if (meal === undefined) {
-        return [];
-      }
-      const eatenAt = findCurrentEatenAt(db, id, meal.eatenAt);
-      return eatenAt >= from && eatenAt <= to
-        ? [{ eatenAt, eatenAtUtcOffsetSeconds: meal.eatenAtUtcOffsetSeconds }]
-        : [];
-    });
-  },
+  findEatenBetween: (from, to) => findEatenBetween(db, from, to),
+  findLatestEatenAt: () => findLatestEatenAtSearchingBackFromNewestRecorded(db),
   insert: ({ photoIds, sentTextId, ...meal }) => {
     db.insert(meals).values(meal).run();
     if (photoIds.length > 0) {
@@ -166,6 +123,115 @@ export const createMealStore = (db: DrizzleSqliteDODatabase): MealStore => ({
     }
   },
 });
+
+const findEatenBetween = (
+  db: DrizzleSqliteDODatabase,
+  from: Date,
+  to: Date,
+): ReturnType<MealStore["findEatenBetween"]> => {
+  const createdInRange = db
+    .select({ id: meals.id })
+    .from(meals)
+    .where(between(meals.eatenAt, from, to))
+    .all();
+  const correctedInRange = db
+    .select({ id: meals.id })
+    .from(mealEatenAtCorrections)
+    .innerJoin(
+      syncWriteReceipts,
+      eq(syncWriteReceipts.id, mealEatenAtCorrections.syncWriteReceiptId),
+    )
+    .innerJoin(
+      meals,
+      and(eq(syncWriteReceipts.recordType, "meal"), eq(meals.id, syncWriteReceipts.recordId)),
+    )
+    .where(between(mealEatenAtCorrections.eatenAt, from, to))
+    .all();
+  const estimatedInRange = db
+    .select({ id: mealEatenAtEstimations.mealId })
+    .from(mealEatenAtEstimations)
+    .where(between(mealEatenAtEstimations.eatenAt, from, to))
+    .all();
+  const candidateIds = new Set(
+    [...createdInRange, ...correctedInRange, ...estimatedInRange].map(({ id }) => id),
+  );
+  return [...candidateIds].flatMap((id) => {
+    const meal = db
+      .select({
+        eatenAt: meals.eatenAt,
+        eatenAtUtcOffsetSeconds: meals.eatenAtUtcOffsetSeconds,
+        sentAt: meals.sentAt,
+      })
+      .from(meals)
+      .where(eq(meals.id, id))
+      .get();
+    if (meal === undefined) {
+      return [];
+    }
+    const eatenAt = findCurrentEatenAt(db, id, meal.eatenAt);
+    return eatenAt >= from && eatenAt <= to ? [{ ...meal, id, eatenAt }] : [];
+  });
+};
+
+const findLatestEatenAtSearchingBackFromNewestRecorded = (
+  db: DrizzleSqliteDODatabase,
+): Date | undefined => {
+  const bounds = findRecordedEatenAtBounds(db);
+  if (bounds === undefined) {
+    return undefined;
+  }
+  const searchWindowMs = 7 * 24 * 60 * 60 * 1000;
+  for (let to = bounds.newest.getTime(); to >= bounds.oldest.getTime(); to -= searchWindowMs) {
+    const found = findEatenBetween(db, new Date(to - searchWindowMs), new Date(to));
+    if (found.length > 0) {
+      return new Date(Math.max(...found.map(({ eatenAt }) => eatenAt.getTime())));
+    }
+  }
+  return undefined;
+};
+
+const findRecordedEatenAtBounds = (
+  db: DrizzleSqliteDODatabase,
+): { oldest: Date; newest: Date } | undefined => {
+  const created = db
+    .select({ oldest: min(meals.eatenAt), newest: max(meals.eatenAt) })
+    .from(meals)
+    .get();
+  const corrected = db
+    .select({
+      oldest: min(mealEatenAtCorrections.eatenAt),
+      newest: max(mealEatenAtCorrections.eatenAt),
+    })
+    .from(mealEatenAtCorrections)
+    .innerJoin(
+      syncWriteReceipts,
+      eq(syncWriteReceipts.id, mealEatenAtCorrections.syncWriteReceiptId),
+    )
+    .innerJoin(
+      meals,
+      and(eq(syncWriteReceipts.recordType, "meal"), eq(meals.id, syncWriteReceipts.recordId)),
+    )
+    .get();
+  const estimated = db
+    .select({
+      oldest: min(mealEatenAtEstimations.eatenAt),
+      newest: max(mealEatenAtEstimations.eatenAt),
+    })
+    .from(mealEatenAtEstimations)
+    .innerJoin(meals, eq(meals.id, mealEatenAtEstimations.mealId))
+    .get();
+  const oldest = [created?.oldest, corrected?.oldest, estimated?.oldest].filter(isPresent);
+  const newest = [created?.newest, corrected?.newest, estimated?.newest].filter(isPresent);
+  return oldest.length === 0
+    ? undefined
+    : {
+        oldest: new Date(Math.min(...oldest.map((at) => at.getTime()))),
+        newest: new Date(Math.max(...newest.map((at) => at.getTime()))),
+      };
+};
+
+const isPresent = <T>(value: T | null | undefined): value is T =>
+  value !== null && value !== undefined;
 
 // 今の時刻は、直した時刻 → 推定した時刻 → 作ったときの時刻の順で決める（#419 の「1つ目の食事の時刻」）
 const findCurrentEatenAt = (

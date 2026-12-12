@@ -20,6 +20,7 @@ extension SyncChange {
         case .sentText, .sentTextRemoval: .sentText
         case .sentTextStatus: .sentTextStatus
         case .subscriptionStatus: .subscriptionStatus
+        case .usualDishes, .usualDishesAbsence: .usualDishes
         case .usualWeighingTime: .usualWeighingTime
         case .weeklyReview: .weeklyReview
         case .weightTrend, .weightTrendAbsence: .weightTrend

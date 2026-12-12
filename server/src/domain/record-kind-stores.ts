@@ -24,6 +24,7 @@ import type { UsualWeighingTimeStore } from "../usual-weighing-time/domain/usual
 import type { RecordChangeTarget } from "./sync-ledger/record-change-target";
 import type { WeeklyReviewStore } from "../weekly-review/domain/weekly-review-store";
 import type { WeightRecordStore } from "../weight-record/domain/weight-record-store";
+import type { EstimationAddedRecordType } from "../estimation/domain/estimation-added-record-type";
 
 export type RecordKindStores = {
   accountSettings: AccountSettingsStore;
@@ -50,9 +51,7 @@ export type RecordKindStores = {
   estimation: EstimationStore;
   reply: ReplyStore;
   writeEstimationEvents: <T>(
-    addChange: (
-      change: RecordChangeTarget<"meal_estimation_status" | "dish_estimation_status">,
-    ) => void,
+    addChange: (change: RecordChangeTarget<EstimationAddedRecordType>) => void,
     run: (writes: EstimationWrites) => T,
   ) => T;
   writeReplyEvents: <T>(

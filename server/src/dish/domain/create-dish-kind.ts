@@ -1,5 +1,6 @@
 import { match } from "ts-pattern";
 import type { RecordId } from "../../domain/record-id";
+import { isSameIdSet } from "../../domain/is-same-id-set";
 import { isWithinAcceptedRange } from "../../domain/is-within-accepted-range";
 import { mealAwaitsEstimation } from "../../meal-estimation-status/domain/meal-awaits-estimation";
 import type { RecordKindStores } from "../../domain/record-kind-stores";
@@ -258,12 +259,3 @@ const isAcceptableQuantity = (current: Dish, quantity: DishQuantityCorrection): 
   quantity.proportionedIngredients.every((ingredient) =>
     isWithinAcceptedRange("ingredientQuantity", ingredient.quantity),
   );
-
-const isSameIdSet = (left: readonly string[], right: readonly string[]): boolean => {
-  const rightSet = new Set(right);
-  return (
-    new Set(left).size === left.length &&
-    left.length === rightSet.size &&
-    left.every((id) => rightSet.has(id))
-  );
-};

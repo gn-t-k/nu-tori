@@ -5,6 +5,7 @@ import { mockExchangeAppleAuthorizationCodeOk } from "../../auth/exchange-apple-
 import { mockAppleKeysEndpointOk } from "../../auth/testing";
 import { getAccountDurableObject } from "../../durable-object/get-account-durable-object";
 import { enableUsageEventSending } from "../../http/sync-routes/testing/enable-usage-event-sending";
+import { withoutAccountWideChanges } from "../../http/sync-routes/testing/without-account-wide-changes";
 import { pullSyncChanges, type PullResult } from "../../http/sync-routes/testing/pull-sync-changes";
 import { pushSyncWrites } from "../../http/sync-routes/testing/push-sync-writes";
 import { readRows } from "../../http/sync-routes/testing/read-rows";
@@ -70,7 +71,7 @@ describe("推定", () => {
       dishIds = changes.filter(({ kind }) => kind === "dish").map(({ recordId }) => recordId);
     });
 
-    test("取りに行くと、料理と材料の変更のあとに、推定できたの推定の状態が返ること", () => {
+    test("取りに行くと、料理と材料の変更のあとに、推定できたの推定の状態と、いつもの料理が返ること", () => {
       expect(
         changes.map(({ kind, record }) => (kind === "meal_estimation_status" ? record : kind)),
       ).toEqual([
@@ -80,6 +81,7 @@ describe("推定", () => {
         "ingredient",
         "ingredient",
         { mealId, status: "estimated" },
+        "usual_dishes",
       ]);
     });
 
@@ -227,9 +229,10 @@ describe("推定", () => {
       changes = await pullChangesAfter(sequenceBeforeAlarm);
     });
 
-    test("取りに行くと、料理なしの推定の状態だけが返ること", () => {
+    test("取りに行くと、料理なしの推定の状態と、いつもの料理が無いことだけが返ること", () => {
       expect(changes.map(({ kind, record }) => ({ kind, record }))).toEqual([
         { kind: "meal_estimation_status", record: { mealId, status: "no_dishes" } },
+        { kind: "usual_dishes_absence", record: {} },
       ]);
     });
   });
@@ -531,7 +534,7 @@ describe("推定", () => {
         .filter(({ kind }) => kind === "ingredient")
         .map(({ recordId }) => recordId);
       await pushSyncWrites(sessionToken, { writes: [deleteMealWrite(mealId)] });
-      deletedChanges = await pullChangesAfter(sequenceBeforeDeletion);
+      deletedChanges = withoutAccountWideChanges(await pullChangesAfter(sequenceBeforeDeletion));
     });
 
     test("取りに行くと、食事・推定の状態・料理・材料の削除の印が1つずつ返ること", () => {

@@ -1,7 +1,12 @@
+import type { RecordId } from "../../domain/record-id";
 import { computeEstimationStatus } from "../../estimation/domain/compute-estimation-status";
-import type { EstimationSchedule } from "../../estimation/domain/estimation-schedule";
 import type { MealEstimationStatus } from "./meal-estimation-status";
+import type { MealEstimationStatusStore } from "./meal-estimation-status-store";
 
 export const computeMealEstimationStatus = (
-  schedules: readonly EstimationSchedule[],
-): MealEstimationStatus => computeEstimationStatus(schedules) ?? "awaiting_photos";
+  store: MealEstimationStatusStore,
+  mealId: RecordId,
+): MealEstimationStatus =>
+  store.isUsualDishMeal(mealId)
+    ? "estimated"
+    : (computeEstimationStatus(store.findSchedulesOfMeal(mealId)) ?? "awaiting_photos");

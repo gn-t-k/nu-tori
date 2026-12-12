@@ -4,6 +4,7 @@ public enum UserEdit: Sendable {
     case saveWeight(WeightEntry.Write)
     case recordCapturedMeal(MealPhotoOriginal, sentAt: Date)
     case recordPickedMeals([MealPhotoOriginal], pickedAt: Date)
+    case recordUsualDishMeal(UsualDishSelection, recordedAt: Date)
     case correctMealTime(MealCard, eatenAt: Date)
     case deleteMeal(MealCard, deletedAt: Date)
     case addDish(named: String, to: MealCard)
@@ -33,6 +34,14 @@ public enum UserEdit: Sendable {
             return Aftermath(
                 replacing: nil, followUp: .estimation,
                 usage: .mealRecorded(entry: .picked, photoCount: photos.count),
+                requestsNutritionAuthorization: true)
+        case .recordUsualDishMeal(let selection, _):
+            return Aftermath(
+                replacing: nil, followUp: .sync,
+                usage: .written(
+                    .usualDishMealRecorded(
+                        filtered: selection.filtered,
+                        outsideInitiallyShownCount: selection.outsideInitiallyShownCount)),
                 requestsNutritionAuthorization: true)
         case .correctMealTime(let card, _):
             return Aftermath(
@@ -72,7 +81,8 @@ public enum UserEdit: Sendable {
             .weightRecord
         case .deleteMeal, .deleteDish, .resendAsConversation:
             .nutrition
-        case .recordCapturedMeal, .recordPickedMeals, .correctMealTime, .addDish, .renameDish,
+        case .recordCapturedMeal, .recordPickedMeals, .recordUsualDishMeal, .correctMealTime,
+            .addDish, .renameDish,
             .correctDishQuantity, .correctIngredientQuantity, .sendText, .resendReply:
             .none
         }

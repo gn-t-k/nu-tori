@@ -14,7 +14,7 @@ export const createUsualWeighingTimeKind = (dependencies: {
   createServerOnlyKind({
     name: "usual_weighing_time",
     follows: {
-      source: "weight_record",
+      sources: ["weight_record"],
       afterSourceApplied: (receiptId) => {
         const relearnedId = relearnUsualWeighingTime(
           dependencies.store,

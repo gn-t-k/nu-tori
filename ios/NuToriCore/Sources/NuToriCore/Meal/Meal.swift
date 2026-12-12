@@ -43,6 +43,7 @@ public struct Meal: Hashable, Sendable {
         case captured
         case picked
         case written(sentTextId: UUID)
+        case usualDish
 
         init(_ entry: MealDraft.Entry) {
             switch entry {
@@ -54,7 +55,7 @@ public struct Meal: Hashable, Sendable {
         public var isPhoto: Bool {
             switch self {
             case .captured, .picked: true
-            case .written: false
+            case .written, .usualDish: false
             }
         }
 
@@ -63,6 +64,7 @@ public struct Meal: Hashable, Sendable {
             case .captured: "captured"
             case .picked: "picked"
             case .written: "written"
+            case .usualDish: "usual_dish"
             }
         }
 
@@ -71,9 +73,18 @@ public struct Meal: Hashable, Sendable {
             case ("captured", _): self = .captured
             case ("picked", _): self = .picked
             case ("written", let sentTextId?): self = .written(sentTextId: sentTextId)
+            case ("usual_dish", _): self = .usualDish
             // swiftlint:disable:next no_default_in_switch - 置き場の文字列は、知らない値を読めないとみなす
             default: return nil
             }
+        }
+    }
+
+    // 推定の状態を持たない入口は、状態が届く前から、届くはずの状態として扱う（#1254）
+    public var estimationStatusBeforeArrival: MealEstimationStatus? {
+        switch entry {
+        case .captured, .picked, .written: nil
+        case .usualDish: .estimated
         }
     }
 

@@ -31,12 +31,14 @@ public struct SyncedMeal: Sendable, Equatable {
         case captured
         case picked
         case written(sentTextId: UUID)
+        case usualDish
 
         public var wireName: String {
             switch self {
             case .captured: "captured"
             case .picked: "picked"
             case .written: "written"
+            case .usualDish: "usual_dish"
             }
         }
 
@@ -45,6 +47,7 @@ public struct SyncedMeal: Sendable, Equatable {
             case ("captured", _): self = .captured
             case ("picked", _): self = .picked
             case ("written", let sentTextId?): self = .written(sentTextId: sentTextId)
+            case ("usual_dish", _): self = .usualDish
             // swiftlint:disable:next no_default_in_switch - サーバーの名前は文字列で、知らない値が来る
             default: return nil
             }

@@ -14,11 +14,11 @@ struct WeightEntrySheet: View {
             .accessibilityElement(children: .contain)
             .accessibilityIdentifier("weight-entry-sheet")
             .padding()
-            // シートが低いときに縮めて測ると、低いままになる
-            .fixedSize(horizontal: false, vertical: true)
-            .onGeometryChange(for: CGFloat.self, of: \.size.height) { contentHeight = $0 }
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-            .onGeometryChange(for: CGFloat.self, of: \.safeAreaInsets.top) { barHeight = $0 }
+            // large を選べると、キーボードが出たときに iOS が large へ上げて、中身とキーボードのあいだが空く
+            .contentFittedDetent(
+                measure: .intrinsic, detents: typing ? .fitted : .fittedAndLarge,
+                estimate: .weightEntryControls
+            )
             .navigationTitle("体重")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -31,8 +31,6 @@ struct WeightEntrySheet: View {
                 }
             }
         }
-        // large を選べると、キーボードが出たときに iOS が large へ上げて、中身とキーボードのあいだが空く
-        .presentationDetents(typing ? [fittedDetent] : [fittedDetent, .large])
         .presentationDragIndicator(.visible)
         .interactiveDismissDisabled(draft.tenths != draft.initialTenths)
         .onAppear {
@@ -48,8 +46,6 @@ struct WeightEntrySheet: View {
     @State private var entry: WeightEntry
     @State private var observation: WeightEntryObservation
     @State private var didRecord = false
-    @State private var contentHeight: CGFloat = 130
-    @State private var barHeight: CGFloat = 60
     @FocusState private var typing: Bool
     @Environment(\.dismiss) private var dismiss
     private let now: () -> Date
@@ -76,10 +72,6 @@ struct WeightEntrySheet: View {
         _observation = State(
             initialValue: WeightEntryObservation(
                 startsWithKeyboard: draft.startsWithKeyboard, openedAt: now()))
-    }
-
-    private var fittedDetent: PresentationDetent {
-        .height(contentHeight + barHeight)
     }
 
     private var canRecord: Bool {

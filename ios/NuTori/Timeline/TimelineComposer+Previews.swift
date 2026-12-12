@@ -9,10 +9,12 @@
                 requiresSubscription: sample.requiresSubscription,
                 preparingWeightEntry: sample.preparingWeightEntry,
                 showsCameraNotice: sample.showsCameraNotice,
+                offersUsualDishes: !sample.requiresSubscription,
                 initialDraft: sample.draft,
                 onCapture: {},
                 onPickPhotos: {},
                 onWeight: {},
+                onUsualDishes: {},
                 onPresetTapped: { _ in },
                 onSendText: { _ in },
                 onOpenPaywall: {}

@@ -9,6 +9,7 @@ import { pullSyncChanges, type PullResult } from "../../http/sync-routes/testing
 import { pushSyncWrites, type PushResults } from "../../http/sync-routes/testing/push-sync-writes";
 import { requireLastSequence } from "../../http/sync-routes/testing/require-last-sequence";
 import { signInTestAccount } from "../../http/testing";
+import { withoutAccountWideChanges } from "../../http/sync-routes/testing/without-account-wide-changes";
 import { deleteDishWrite } from "../../dish/http/testing/delete-dish-write";
 import { enableUsageEventSending } from "../../http/sync-routes/testing/enable-usage-event-sending";
 import {
@@ -65,7 +66,7 @@ describe("材料の同期", () => {
     test("取りに行くと、直した量と出どころが直したの材料と、版の上がった料理が返ること", async () => {
       const changes = await pullChangesAfter(lastSequence);
       expect(
-        changes.map(({ kind, recordId, record }) => ({
+        withoutAccountWideChanges(changes).map(({ kind, recordId, record }) => ({
           kind,
           recordId,
           quantity: record["quantity"],

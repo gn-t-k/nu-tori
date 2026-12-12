@@ -90,6 +90,7 @@
             public let goalSetup: GoalSetupAnswers?
             public let subscription: SubscriptionAnswers?
             public let appAccountToken: AppAccountToken
+            public let learnsUsualDishes: Bool
 
             public init(
                 records: [SyncChange],
@@ -108,7 +109,8 @@
                 sentTextAnswerPulls: Int = 1,
                 goalSetup: GoalSetupAnswers? = nil,
                 subscription: SubscriptionAnswers? = nil,
-                appAccountToken: AppAccountToken = .issues
+                appAccountToken: AppAccountToken = .issues,
+                learnsUsualDishes: Bool = false
             ) {
                 if case .afterPulls(let pulls) = mealEstimation {
                     precondition(pulls >= 1, "推定を終えるまでの取得は1回以上")
@@ -128,6 +130,7 @@
                 self.goalSetup = goalSetup
                 self.subscription = subscription
                 self.appAccountToken = appAccountToken
+                self.learnsUsualDishes = learnsUsualDishes
             }
         }
 
@@ -209,17 +212,20 @@
                 }
             }
             let results = try ledger.withLock { ledger in
-                for (write, rejected) in zip(writes, rejects) where !rejected {
-                    ledger.apply(write)
+                let outcomes = zip(writes, rejects).map { write, rejected in
+                    rejected ? .rejected(.outOfRange) : ledger.apply(write)
                 }
-                return try zip(writes, rejects).map { write, rejected in
-                    rejected
-                        ? Components.Schemas.SyncWriteResult(
-                            writeId: write.writeId.canonicalString, result: "rejected",
-                            rejectionReason: "out_of_range",
-                            current: try .init(ledger.current(of: write.recordKey)))
-                        : Components.Schemas.SyncWriteResult(
+                return try zip(writes, outcomes).map { write, outcome in
+                    switch outcome {
+                    case .applied:
+                        Components.Schemas.SyncWriteResult(
                             writeId: write.writeId.canonicalString, result: "applied")
+                    case .rejected(let reason):
+                        Components.Schemas.SyncWriteResult(
+                            writeId: write.writeId.canonicalString, result: "rejected",
+                            rejectionReason: reason.serverName,
+                            current: try .init(ledger.current(of: write.recordKey)))
+                    }
                 }
             }
             return .init(results: results)
@@ -341,6 +347,9 @@
                 for dishId in estimatingDishIds {
                     reestimate(dishId: dishId, estimateDish: scenario.estimateDish)
                 }
+                if scenario.learnsUsualDishes {
+                    learnUsualDishes()
+                }
                 let page = entries.values.filter { $0.sequence > afterSequence }
                     .sorted { $0.sequence < $1.sequence }
                 let newlyEstimating = page.compactMap { entry -> EstimatingMeal? in
@@ -358,6 +367,16 @@
                     return status.dishId
                 }
                 return page
+            }
+
+            private mutating func learnUsualDishes() {
+                let learned = FakeSyncServer.learnedUsualDishes(
+                    from: entries.values.sorted { $0.sequence < $1.sequence }.map(\.change))
+                let current = entries[learned.recordKey]?.change
+                guard current != learned, current != nil || learned != .usualDishesAbsence else {
+                    return
+                }
+                put(learned)
             }
 
             private mutating func answerSentTexts(scenario: Scenario) {
@@ -507,7 +526,79 @@
                 }
             }
 
-            mutating func apply(_ write: SyncWrite) {
+            mutating func apply(_ write: SyncWrite) -> WriteOutcome {
+                if case .createUsualDishMeal(_, let meal) = write {
+                    return copy(meal)
+                }
+                applyAccepted(write)
+                return .applied
+            }
+
+            private mutating func copy(_ meal: NewUsualDishMeal) -> WriteOutcome {
+                guard entries[.init(kind: .meal, id: meal.id)] == nil else {
+                    return .applied
+                }
+                let sources = meal.dishes.map { copy -> (SyncedDish, [SyncedIngredient])? in
+                    guard
+                        case .dish(let dish) = entries[
+                            .init(kind: .dish, id: copy.sourceDishId)]?.change,
+                        !isEstimating(dishId: dish.id)
+                    else { return nil }
+                    let ingredients = ingredients(ofDish: dish.id)
+                    guard !ingredients.isEmpty,
+                        Set(ingredients.map(\.id))
+                            == Set(copy.ingredients.map(\.sourceIngredientId))
+                    else { return nil }
+                    return (dish, ingredients)
+                }
+                guard sources.allSatisfy({ $0 != nil }) else {
+                    put(.mealDeletion(mealId: meal.id))
+                    for copy in meal.dishes {
+                        put(.dishDeletion(dishId: copy.dishId))
+                        for ingredient in copy.ingredients {
+                            put(.ingredientDeletion(ingredientId: ingredient.ingredientId))
+                        }
+                    }
+                    return .rejected(.sourceChanged)
+                }
+                put(
+                    .meal(
+                        SyncedMeal(
+                            id: meal.id, eatenAt: meal.eatenAt,
+                            eatenUtcOffsetSeconds: meal.eatenUtcOffsetSeconds,
+                            sentAt: meal.sentAt, sentTimeZone: meal.sentTimeZone,
+                            entryMethod: .usualDish, photoIds: [])))
+                put(.mealEstimationStatus(.init(mealId: meal.id, status: .estimated)))
+                for (position, (copy, source)) in zip(meal.dishes, sources.compactMap(\.self))
+                    .enumerated()
+                {
+                    let (dish, ingredients) = source
+                    put(
+                        .dish(
+                            SyncedDish(
+                                id: copy.dishId, mealId: meal.id, name: dish.name,
+                                quantity: dish.quantity, positionInMeal: position, version: 1)))
+                    let copiedIds = Dictionary(
+                        uniqueKeysWithValues: copy.ingredients.map {
+                            ($0.sourceIngredientId, $0.ingredientId)
+                        })
+                    for ingredient in ingredients {
+                        guard let id = copiedIds[ingredient.id] else { continue }
+                        put(.ingredient(ingredient.copied(id: id, dishId: copy.dishId)))
+                    }
+                }
+                return .applied
+            }
+
+            private func isEstimating(dishId: UUID) -> Bool {
+                guard
+                    case .dishEstimationStatus(let status) = entries[
+                        .init(kind: .dishEstimationStatus, id: dishId)]?.change
+                else { return false }
+                return status.status == .estimating
+            }
+
+            private mutating func applyAccepted(_ write: SyncWrite) {
                 switch write {
                 case .createWeightRecord(_, let record):
                     guard entries[write.recordKey] == nil else { return }
@@ -529,6 +620,8 @@
                     put(.weightRecordDeletion(recordId: weightRecordId))
                 case .updateAccountSettings(_, let settings):
                     put(.accountSettings(settings))
+                case .createUsualDishMeal:
+                    return
                 case .createMeal(_, let meal):
                     guard entries[write.recordKey] == nil else { return }
                     put(.meal(meal))
@@ -641,6 +734,13 @@
         }
     }
 
+    extension FakeSyncServer {
+        enum WriteOutcome {
+            case applied
+            case rejected(SyncWriteResult.RejectionReason)
+        }
+    }
+
     extension SyncedDish {
         fileprivate func replacing(name: String, quantity: Quantity?) -> SyncedDish {
             SyncedDish(
@@ -650,6 +750,14 @@
     }
 
     extension SyncedIngredient {
+        fileprivate func copied(id: UUID, dishId: UUID) -> SyncedIngredient {
+            SyncedIngredient(
+                id: id, dishId: dishId, name: name, quantity: quantity,
+                quantitySource: quantitySource, unit: unit, edibleGramsPerUnit: edibleGramsPerUnit,
+                positionInDish: positionInDish, nutrientSource: nutrientSource,
+                nutrients: nutrients)
+        }
+
         fileprivate func replacing(quantity: Double, source: SyncedQuantitySource)
             -> SyncedIngredient
         {

@@ -38,6 +38,7 @@ public struct NoticeSyncing: CacheApplying, RecordKindWrites {
         shown: ShownRecords
     ) throws -> KindRejection {
         let pending = try PendingNoticeWrite(entry: entry)
+        guard case .absent = current else { return KindRejection.none }
         return KindRejection(
             rejectedWrite: nil,
             removingChanges: [.noticeRemoval(noticeId: pending.write.noticeId)]

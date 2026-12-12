@@ -7,7 +7,6 @@ import { scheduleMealEstimation } from "../../estimation/domain/schedule-meal-es
 import type { EstimationScheduleStore } from "../../estimation/domain/estimation-schedule-store";
 import type { RecordKindStores } from "../../domain/record-kind-stores";
 import type { SyncRequestContext } from "../../domain/sync-request-context";
-import { computeCalendarDay } from "../../domain/compute-calendar-day";
 import { isTimeZoneName } from "../../domain/is-time-zone-name";
 import { isWithinAcceptedRange } from "../../domain/is-within-accepted-range";
 import type { RejectionReason } from "../../domain/rejection-reason";
@@ -15,7 +14,10 @@ import { readStoredRecord } from "../../domain/sync-ledger/read-stored-record";
 import { rejectWrite } from "../../domain/sync-ledger/reject-write";
 import type { RecordKind, WriteDecision } from "../../domain/sync-ledger/record-kind";
 import type { WriteReceiptId } from "../../domain/sync-ledger/create-sync-ledger";
+import type { MealEstimationStatusStore } from "../../meal-estimation-status/domain/meal-estimation-status-store";
 import type { IngredientStore } from "../../ingredient/domain/ingredient-store";
+import { computeMealReceivedEvent } from "./compute-meal-received-event";
+import { decideCreateUsualDishMeal } from "./decide-create-usual-dish-meal";
 import type { Meal } from "./meal";
 import { isPhotoMealEntryMethod } from "./meal-entry-method";
 import type { MealPhotoStore } from "./meal-photo-store";
@@ -33,6 +35,9 @@ export const createMealKind = (
     decide: (write) =>
       match(write)
         .with({ type: "create_meal" }, ({ meal }) => decideCreate(stores, meal, request))
+        .with({ type: "create_usual_dish_meal" }, (create) =>
+          decideCreateUsualDishMeal(stores, create),
+        )
         .with({ type: "delete_meal" }, ({ mealId }) =>
           decideDelete(stores, mealId, request.receivedAt),
         )
@@ -46,7 +51,12 @@ export const createMealKind = (
   readCurrent: (recordId) => readStoredRecord(stores.meal, recordId),
 });
 
-type AddedRecordType = "meal_estimation_status" | "dish" | "ingredient" | "dish_estimation_status";
+type AddedRecordType =
+  | "meal"
+  | "meal_estimation_status"
+  | "dish"
+  | "ingredient"
+  | "dish_estimation_status";
 
 type MealKindStores = {
   meal: MealStore;
@@ -56,6 +66,7 @@ type MealKindStores = {
   writeEstimationEvents: RecordKindStores["writeEstimationEvents"];
   dish: DishStore;
   dishEstimationStatus: DishEstimationStatusStore;
+  mealEstimationStatus: MealEstimationStatusStore;
   ingredient: IngredientStore;
 };
 
@@ -118,16 +129,7 @@ const decideCreate = (
     writeKind: "create",
     recordId: meal.id,
     addedChanges: [{ recordType: "meal_estimation_status", recordId: meal.id }],
-    usageEvents: [
-      {
-        name: "meal_received",
-        entryMethod,
-        minutesFromEatenToSent: Math.round(
-          (meal.sentAt.getTime() - meal.eatenAt.getTime()) / 60_000,
-        ),
-        mealCountOfDay: countMealsOnEatenDay(store, meal) + 1,
-      },
-    ],
+    usageEvents: [computeMealReceivedEvent(store, meal, { entryMethod })],
     commit: (_receiptId, addChange) => {
       store.insert(meal);
       stores.writeEstimationEvents(addChange, (writes) =>
@@ -135,22 +137,6 @@ const decideCreate = (
       );
     },
   };
-};
-
-const countMealsOnEatenDay = (store: MealStore, meal: Meal): number => {
-  const eatenDay = computeCalendarDay(meal.eatenAt, meal.eatenAtUtcOffsetSeconds);
-  const dayLengthMs = 86_400_000;
-  // 時差の範囲は1日より狭いので、UTC でその日の前後1日を引けば、食べた日がその日の食事は漏れない
-  const startOfDayInUtc = Date.parse(`${eatenDay}T00:00:00Z`);
-  return store
-    .findEatenTimesBetween(
-      new Date(startOfDayInUtc - dayLengthMs),
-      new Date(startOfDayInUtc + 2 * dayLengthMs),
-    )
-    .filter(
-      ({ eatenAt, eatenAtUtcOffsetSeconds }) =>
-        computeCalendarDay(eatenAt, eatenAtUtcOffsetSeconds) === eatenDay,
-    ).length;
 };
 
 const discarded = (

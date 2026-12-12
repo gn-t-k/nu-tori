@@ -3,6 +3,7 @@ import { env } from "cloudflare:workers";
 import { generateRecordId } from "../../domain/record-id";
 import { mockExchangeAppleAuthorizationCodeOk } from "../../auth/exchange-apple-authorization-code/exchange-apple-authorization-code.mock";
 import { mockAppleKeysEndpointOk } from "../../auth/testing";
+import { withoutAccountWideChanges } from "../../http/sync-routes/testing/without-account-wide-changes";
 import { createDishWrite } from "../../dish/http/testing/create-dish-write";
 import { deleteDishWrite } from "../../dish/http/testing/delete-dish-write";
 import { updateDishWrite } from "../../dish/http/testing/update-dish-write";
@@ -59,11 +60,13 @@ describe("名前を直したときの推定し直し", () => {
     pullChangesAfter = async (afterSequence) =>
       (await (await pullSyncChanges(sessionToken, { afterSequence })).json<PullResult>()).changes;
     pullDishChanges = async () =>
-      (await pullChangesAfter(lastSequence)).map(({ kind, recordId, record }) => ({
-        kind,
-        recordId,
-        ...record,
-      }));
+      withoutAccountWideChanges(await pullChangesAfter(lastSequence)).map(
+        ({ kind, recordId, record }) => ({
+          kind,
+          recordId,
+          ...record,
+        }),
+      );
   });
 
   const rename = async (name: string) => {
@@ -639,10 +642,12 @@ describe("名前を直したときの推定し直し", () => {
 
       test("推定を始め、推定中の状態を届けること", async () => {
         expect(
-          (await pullChangesAfter(sequenceBefore)).map(({ kind, record }) => ({
-            kind,
-            status: record["status"],
-          })),
+          withoutAccountWideChanges(await pullChangesAfter(sequenceBefore)).map(
+            ({ kind, record }) => ({
+              kind,
+              status: record["status"],
+            }),
+          ),
         ).toEqual([{ kind: "dish_estimation_status", status: "estimating" }]);
       });
     });

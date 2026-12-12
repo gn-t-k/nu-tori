@@ -21,7 +21,8 @@ public actor GatedAnalyticsSession: AnalyticsSession {
             }
             await forwarding.capture(event)
         case .weightRecorded, .weightCorrected, .weightInputCancelled, .usageDataTurnedOff,
-            .initialPullDuration, .mealRecorded, .cameraCancelled, .cameraPermissionNoticeShown,
+            .initialPullDuration, .mealRecorded, .usualDishMealRecorded, .cameraCancelled,
+            .cameraPermissionNoticeShown,
             .mealDeleted, .mealTimeCorrected, .dishCorrected, .dishAdded, .dishDeleted,
             .unansweredNoticeLineTapped,
             .missedWeightReminderOpened,

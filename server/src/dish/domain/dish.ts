@@ -23,3 +23,6 @@ export type DishEstimationApplication = {
   estimationId: string;
   estimatedQuantity: { quantity: number; unit: string } | undefined;
 };
+
+// いつもの料理から写した料理。名前と量は元の今の値（#1254）
+export type DishCopy = NewDish & { sourceDishId: RecordId; quantity: DishQuantity | undefined };

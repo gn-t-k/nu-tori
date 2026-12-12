@@ -85,6 +85,14 @@ public struct TimelineNavigation: Equatable, Sendable {
             return [.capture(.cameraCancelled), .capture(.screen(.timeline))]
         case .photoPickerTapped:
             presentation = .photoPicker
+        case .usualDishesTapped:
+            hideCameraNotice()
+            guard snapshot.offersUsualDishes else { return [] }
+            presentation = .usualDishes
+        case .usualDishMealRecorded:
+            guard presentation == .usualDishes else { return [] }
+            presentation = nil
+            return [.capture(.screen(.timeline))]
         case .composerTapped, .timelineScrolled, .timelineLeft:
             hideCameraNotice()
         }
@@ -109,10 +117,11 @@ public struct TimelineNavigation: Equatable, Sendable {
         case camera(Phase)
         case photoPicker
         case cameraPermissionNotice
+        case usualDishes
 
         fileprivate var returnsToTimeline: Bool {
             switch self {
-            case .weightEntry(.showing), .camera(.showing): true
+            case .weightEntry(.showing), .camera(.showing), .usualDishes: true
             case .daySummary, .account, .paywall, .weightEntry(.preparing), .camera(.preparing),
                 .photoPicker, .cameraPermissionNotice:
                 false
@@ -149,6 +158,8 @@ public struct TimelineNavigation: Equatable, Sendable {
         case photoTaken
         case cameraCancelled
         case photoPickerTapped
+        case usualDishesTapped
+        case usualDishMealRecorded
         case composerTapped
         case timelineScrolled
         case timelineLeft

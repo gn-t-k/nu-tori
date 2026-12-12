@@ -115,7 +115,7 @@ describe("サーバーだけが書く種類", () => {
     let follows: KindFollows<"test_record">;
     let kind: ReturnType<typeof createServerOnlyKind<"test_follower", number, "test_record">>;
     beforeEach(() => {
-      follows = { source: "test_record", afterSourceApplied: () => [recordId] };
+      follows = { sources: ["test_record"], afterSourceApplied: () => [recordId] };
       kind = createServerOnlyKind({
         name: "test_follower",
         whenGone: "absence",

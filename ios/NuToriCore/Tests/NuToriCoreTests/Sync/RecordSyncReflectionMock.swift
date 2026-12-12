@@ -13,6 +13,10 @@ final class RecordSyncReflectionMock: RecordSyncReflection, Sendable {
         state.withLock { $0.appearances }
     }
 
+    var rejectedWrites: [RejectedWrite] {
+        state.withLock { $0.rejectedWrites }
+    }
+
     static func ok() -> RecordSyncReflectionMock {
         RecordSyncReflectionMock()
     }
@@ -22,7 +26,9 @@ final class RecordSyncReflectionMock: RecordSyncReflection, Sendable {
         finishedSyncs.add()
     }
 
-    func writesRejected(_ writes: [RejectedWrite]) async {}
+    func writesRejected(_ writes: [RejectedWrite]) async {
+        state.withLock { $0.rejectedWrites += writes }
+    }
 
     func recordReplacing(id recordId: UUID) async {}
 
@@ -35,6 +41,7 @@ final class RecordSyncReflectionMock: RecordSyncReflection, Sendable {
     private struct State {
         var destinations: [SignInDestination] = []
         var appearances: [PendingAppearance] = []
+        var rejectedWrites: [RejectedWrite] = []
     }
 
     private let state = Mutex(State())
