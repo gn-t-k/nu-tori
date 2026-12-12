@@ -741,29 +741,6 @@
         }
     }
 
-    extension SyncWriteResult.RejectionReason {
-        fileprivate var serverName: String {
-            switch self {
-            case .outOfRange: "out_of_range"
-            case .invalidTimeZone: "invalid_time_zone"
-            case .versionTooLow: "version_too_low"
-            case .recordNotFound: "record_not_found"
-            case .recordBeforeStartedOn: "record_before_started_on"
-            case .invalidEntryMethod: "invalid_entry_method"
-            case .duplicatePhotoIds: "duplicate_photo_ids"
-            case .photoAlreadyUsed: "photo_already_used"
-            case .invalidNoticeType: "invalid_notice_type"
-            case .invalidTargetOn: "invalid_target_on"
-            case .ingredientsReplaced: "ingredients_replaced"
-            case .awaitingEstimation: "awaiting_estimation"
-            case .notClassifiedAsMeal: "not_classified_as_meal"
-            case .replyNotFailed: "reply_not_failed"
-            case .sourceChanged: "source_changed"
-            case .unknown(let reason): reason
-            }
-        }
-    }
-
     extension SyncedDish {
         fileprivate func replacing(name: String, quantity: Quantity?) -> SyncedDish {
             SyncedDish(

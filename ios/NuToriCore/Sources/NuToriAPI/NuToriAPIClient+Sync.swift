@@ -152,25 +152,36 @@ extension SyncWriteResult.Current {
 }
 
 extension SyncWriteResult.RejectionReason {
+    // サーバーの名前との対応は serverName の1か所に置き、文字列から読むときもそれを引く
     fileprivate init(_ reason: String) {
-        switch reason {
-        case "out_of_range": self = .outOfRange
-        case "invalid_time_zone": self = .invalidTimeZone
-        case "version_too_low": self = .versionTooLow
-        case "record_not_found": self = .recordNotFound
-        case "record_before_started_on": self = .recordBeforeStartedOn
-        case "invalid_entry_method": self = .invalidEntryMethod
-        case "duplicate_photo_ids": self = .duplicatePhotoIds
-        case "photo_already_used": self = .photoAlreadyUsed
-        case "invalid_notice_type": self = .invalidNoticeType
-        case "invalid_target_on": self = .invalidTargetOn
-        case "ingredients_replaced": self = .ingredientsReplaced
-        case "awaiting_estimation": self = .awaitingEstimation
-        case "not_classified_as_meal": self = .notClassifiedAsMeal
-        case "reply_not_failed": self = .replyNotFailed
-        case "source_changed": self = .sourceChanged
-        // swiftlint:disable:next no_default_in_switch - サーバーの名前は文字列で、知らない値が来る
-        default: self = .unknown(reason: reason)
+        self = Self.known.first { $0.serverName == reason } ?? .unknown(reason: reason)
+    }
+
+    private static let known: [Self] = [
+        .outOfRange, .invalidTimeZone, .versionTooLow, .recordNotFound, .recordBeforeStartedOn,
+        .invalidEntryMethod, .duplicatePhotoIds, .photoAlreadyUsed, .invalidNoticeType,
+        .invalidTargetOn, .ingredientsReplaced, .awaitingEstimation, .notClassifiedAsMeal,
+        .replyNotFailed, .sourceChanged,
+    ]
+
+    var serverName: String {
+        switch self {
+        case .outOfRange: "out_of_range"
+        case .invalidTimeZone: "invalid_time_zone"
+        case .versionTooLow: "version_too_low"
+        case .recordNotFound: "record_not_found"
+        case .recordBeforeStartedOn: "record_before_started_on"
+        case .invalidEntryMethod: "invalid_entry_method"
+        case .duplicatePhotoIds: "duplicate_photo_ids"
+        case .photoAlreadyUsed: "photo_already_used"
+        case .invalidNoticeType: "invalid_notice_type"
+        case .invalidTargetOn: "invalid_target_on"
+        case .ingredientsReplaced: "ingredients_replaced"
+        case .awaitingEstimation: "awaiting_estimation"
+        case .notClassifiedAsMeal: "not_classified_as_meal"
+        case .replyNotFailed: "reply_not_failed"
+        case .sourceChanged: "source_changed"
+        case .unknown(let reason): reason
         }
     }
 }
