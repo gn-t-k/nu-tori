@@ -23,6 +23,7 @@ extension Components {
             case sentText = "sent_text"
             case sentTextStatus = "sent_text_status"
             case subscriptionStatus = "subscription_status"
+            case usualDishes = "usual_dishes"
             case usualWeighingTime = "usual_weighing_time"
             case weeklyReview = "weekly_review"
             case weightRecord = "weight_record"
@@ -1483,6 +1484,25 @@ extension Components {
                 case let .case2(value):
                     try value.encode(to: encoder)
                 }
+            }
+        }
+        /// kind が usual_dishes の変更の record。recordId は 00000000-0000-0000-0000-000000000000（UUID の nil）の1つだけ。候補が1つも無くなると、kind が usual_dishes_absence で record が空の変更が届く
+        ///
+        /// - Remark: Generated from `#/components/schemas/UsualDishesRecord`.
+        internal struct UsualDishesRecord: Codable, Hashable, Sendable {
+            /// 写す元の料理の ID。回数の多い順（同じ回数なら新しい順）に、100 件まで並ぶ。名前・量・kcal は持たないので、キャッシュの料理と材料から出す
+            ///
+            /// - Remark: Generated from `#/components/schemas/UsualDishesRecord/dishIds`.
+            internal var dishIds: [Swift.String]
+            /// Creates a new `UsualDishesRecord`.
+            ///
+            /// - Parameters:
+            ///   - dishIds: 写す元の料理の ID。回数の多い順（同じ回数なら新しい順）に、100 件まで並ぶ。名前・量・kcal は持たないので、キャッシュの料理と材料から出す
+            internal init(dishIds: [Swift.String]) {
+                self.dishIds = dishIds
+            }
+            internal enum CodingKeys: String, CodingKey {
+                case dishIds
             }
         }
         /// kind が usual_weighing_time の変更の record。アカウントに1つで、サーバーが初めて学んだときに recordId を振る。学ぶまでは変更が届かない（端末は朝7時を使う）。一度届いたら消えない
