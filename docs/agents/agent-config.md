@@ -11,6 +11,7 @@ skill の置き場とリンク、サブエージェントの定義、MCP の設�
 - `byethrow` は、`@praha/byethrow-docs` の `init claude` が書き出す skill を、`server/` の依存から docs を引く形に直したもの
 - `verify-server` と `verify-ios` は、pstack の `/pstack:create-verification-skill` で作ったサーバーとアプリの検証スキル。pstack の生成先（`.claude/skills/`）でなく、この決まりどおり `.agents/skills/` に置いた。nu-tori のファイルなので、直接直す。中の道具（`scripts/*.sh`）は `scripts/check scripts` が ShellCheck にかける
 - `weekly-release` は、毎週水曜の予定のタスクが回す、App Store に出す手前まで整える手順（`docs/agents/ios-release.md` の「App Store に出す」）。予定のタスクのプロンプトはこのスキルを指すだけにし、手順を直すときはスキルを直す
+- `fix-main-ui-test` は、毎朝の予定のタスクが回す、main で落ちた UI テストを直す手順。プロンプトの扱いは `weekly-release` と同じ
 - `monthly-finance` は、毎月の予定のタスクが回す、前の月のお金の数字をダッシュボードに書く手順（`docs/agents/read-finance.md`）。プロンプトの扱いは `weekly-release` と同じ
 - `erd-design` は、開発者がほかのリポジトリでも使う自作の skill。どのリポジトリでも使える形に保ち、このリポジトリに固有の前提は `docs/agents/table-design.md` に書く
 
