@@ -1,7 +1,7 @@
 import { openEstimationEventWrites } from "../estimation/domain/open-estimation-event-writes";
 import { writeReplyEvents } from "../reply/domain/write-reply-events";
-import { usualDishesInputRecordTypes } from "../usual-dishes/domain/usual-dishes-input-record-types";
 import { usualDishesRecordId } from "../usual-dishes/domain/usual-dishes-record-id";
+import { usualDishesSourceRecordTypes } from "../usual-dishes/domain/usual-dishes-source-record-types";
 import type { RecordChangeWrites } from "./record-change-writes";
 import type { RecordType } from "./record-type";
 import type { LedgerStore } from "./sync-ledger/ledger-store";
@@ -12,18 +12,19 @@ export const writeRecordChangesToStores = <T>(
   stores: Parameters<typeof openEstimationEventWrites>[0] & Parameters<typeof writeReplyEvents>[0],
   run: (writes: RecordChangeWrites) => T,
 ): T => {
-  let changedUsualDishesInput = false;
+  const usualDishesSources: ReadonlySet<RecordType> = new Set(usualDishesSourceRecordTypes);
+  let changedUsualDishesSource = false;
   const addChange = (change: RecordChangeTarget<RecordType>): void => {
     ledgerStore.insertRecordChange({ ...change, writeId: undefined });
-    changedUsualDishesInput ||= usualDishesInputRecordTypes.has(change.recordType);
+    changedUsualDishesSource ||= usualDishesSources.has(change.recordType);
   };
   return ledgerStore.transaction(() => {
     const estimation = openEstimationEventWrites(stores, addChange);
     const result = writeReplyEvents(stores, addChange, (reply) =>
       run({ addChange, estimation: estimation.writes, reply }),
     );
-    estimation.addChanges();
-    if (changedUsualDishesInput) {
+    estimation.addStatusChanges();
+    if (changedUsualDishesSource) {
       addChange({ recordType: "usual_dishes", recordId: usualDishesRecordId });
     }
     return result;

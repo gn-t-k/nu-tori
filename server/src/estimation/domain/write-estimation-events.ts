@@ -23,8 +23,8 @@ export const writeEstimationEvents = <T>(
   addChange: (change: RecordChangeTarget<EstimationAddedRecordType>) => void,
   run: (writes: EstimationWrites) => T,
 ): T => {
-  const { writes, addChanges } = openEstimationEventWrites(stores, addChange);
+  const { writes, addStatusChanges } = openEstimationEventWrites(stores, addChange);
   const result = run(writes);
-  addChanges();
+  addStatusChanges();
   return result;
 };

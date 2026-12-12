@@ -3,14 +3,21 @@ import type { RecordKind } from "../../domain/sync-ledger/record-kind";
 import { readUsualDishes, type UsualDishesReadStores } from "./read-usual-dishes";
 import type { UsualDishes } from "./usual-dishes";
 import { usualDishesRecordId } from "./usual-dishes-record-id";
+import { usualDishesSourceRecordTypes } from "./usual-dishes-source-record-types";
 
 export const createUsualDishesKind = (
   stores: UsualDishesReadStores,
-): RecordKind<"usual_dishes", never, UsualDishes, never, "dish" | "meal" | "sent_text"> =>
+): RecordKind<
+  "usual_dishes",
+  never,
+  UsualDishes,
+  never,
+  (typeof usualDishesSourceRecordTypes)[number]
+> =>
   createServerOnlyKind({
     name: "usual_dishes",
     follows: {
-      sources: ["dish", "meal", "sent_text"],
+      sources: usualDishesSourceRecordTypes,
       afterSourceApplied: () => [usualDishesRecordId],
     },
     whenGone: "absence",

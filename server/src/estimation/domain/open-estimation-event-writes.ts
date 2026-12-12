@@ -26,7 +26,7 @@ export const openEstimationEventWrites = (
     estimationSchedule: EstimationScheduleStore;
   },
   addChange: (change: RecordChangeTarget<EstimationAddedRecordType>) => void,
-): { writes: EstimationWrites; addChanges: () => void } => {
+): { writes: EstimationWrites; addStatusChanges: () => void } => {
   const mealStatusKind = createMealEstimationStatusKind(stores.meal, stores.mealEstimationStatus);
   const dishStatusKind = createDishEstimationStatusKind(stores.dish, stores.dishEstimationStatus);
   const store = stores.estimationEventWrite;
@@ -111,8 +111,5 @@ export const openEstimationEventWrites = (
     },
   };
 
-  return {
-    writes,
-    addChanges: statuses.addChanges,
-  };
+  return { writes, addStatusChanges: statuses.addChanges };
 };

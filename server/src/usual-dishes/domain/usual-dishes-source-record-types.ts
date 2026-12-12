@@ -1,9 +1,8 @@
-import type { RecordType } from "../../domain/record-type";
-
-export const usualDishesInputRecordTypes: ReadonlySet<RecordType> = new Set([
+export const usualDishesSourceRecordTypes = [
   "dish",
   "dish_estimation_status",
   "ingredient",
   "meal",
   "meal_estimation_status",
-]);
+  "sent_text",
+] as const;

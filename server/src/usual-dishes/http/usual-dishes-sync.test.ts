@@ -90,11 +90,15 @@ describe("いつもの料理の同期", () => {
       const meal = (await (await pullSyncChanges(sessionToken)).json<PullResult>()).changes.find(
         ({ kind, recordId }) => kind === "meal" && recordId === mealId,
       );
+      const eatenAt = meal?.record["eatenAt"];
+      if (typeof eatenAt !== "number") {
+        throw new Error("推定できた食事の時刻が届いていない");
+      }
       clock.advance(milliseconds + hourMs);
       await pushSyncWrites(sessionToken, {
         writes: [
           createMealWrite({
-            meal: { eatenAt: Number(meal?.record["eatenAt"]) + milliseconds },
+            meal: { eatenAt: eatenAt + milliseconds },
           }),
         ],
       });
@@ -225,7 +229,11 @@ describe("いつもの料理の同期", () => {
             ingredientIds: [estimated.ingredientId("鶏もも肉"), estimated.ingredientId("ご飯")],
           },
         ]);
-        copiedOyakodonId = String(write.dishes[0]?.dishId);
+        const [copiedOyakodon] = write.dishes;
+        if (copiedOyakodon === undefined) {
+          throw new Error("親子丼の写しが無い");
+        }
+        copiedOyakodonId = copiedOyakodon.dishId;
         await pushSyncWrites(sessionToken, { writes: [write] });
       });
 
