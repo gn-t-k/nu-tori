@@ -17,16 +17,6 @@
 - **ラベルを付ける／外す**：`gh api repos/gn-t-k/nu-tori/issues/<番号>/labels -X POST -f 'labels[]=...'` ／ `gh api repos/gn-t-k/nu-tori/issues/<番号>/labels/<名前> -X DELETE`
 - **クローズする**：コメントを付けてから、`gh api repos/gn-t-k/nu-tori/issues/<番号> -X PATCH -f state=closed -f state_reason=completed`
 
-## PRをtriage対象にするか
-
-**PRを要望の受付窓口として扱う：いいえ。**（外部からのPRを機能要望として扱う場合は「はい」にする。`/triage` がこの設定を読む）
-
-「はい」の場合、PRもIssueと同じラベルと状態で扱う。PR もIssueの REST（`issues/<番号>` のコメント・ラベル・状態）で扱え、PR だけのものは `pulls` の REST を使う。
-
-- **PRを読む**：`gh api repos/gn-t-k/nu-tori/pulls/<番号>` と、上の「Issueを読む」のコメント。差分は `gh api repos/gn-t-k/nu-tori/pulls/<番号> -H "Accept: application/vnd.github.diff"`。
-- **triage対象の外部PRを一覧する**：`gh api 'repos/gn-t-k/nu-tori/pulls?state=open&per_page=100'` を実行し、`author_association` が `CONTRIBUTOR`、`FIRST_TIME_CONTRIBUTOR`、`NONE` のものだけ残す（`OWNER`／`MEMBER`／`COLLABORATOR` は除く）。
-- **コメント／ラベル／クローズ**：上の「運用ルール」の Issue の操作と同じ（番号に PR の番号を入れる）。
-
 GitHubではIssueとPRが同じ番号空間を共有するため、`#42` だけではどちらか分からない。`gh api repos/gn-t-k/nu-tori/issues/42` を読み、`pull_request` があれば PR。
 
 ## スキルが「Issue管理に登録する」と言ったとき
@@ -85,7 +75,7 @@ iOS の版に何が入ったかは、マイルストーンで束ねる。版は�
 
 ## 不具合のチケットの受け入れ条件
 
-不具合を直す Issue（`/triage` の agent brief など）では、直す振る舞いの受け入れ条件を、直す前のコードで赤、直したあとで緑になるテストで書く（「遡って返事が伸び終わったあと、`followsSizeChanges` が false を返す。直す前は true で赤」）。書くときに、今の main で赤になることを確かめる。直したあとも変えない振る舞いを固める条件には、「直す前から緑」と添える。
+不具合を直す Issue では、直す振る舞いの受け入れ条件を、直す前のコードで赤、直したあとで緑になるテストで書く（「遡って返事が伸び終わったあと、`followsSizeChanges` が false を返す。直す前は true で赤」）。書くときに、今の main で赤になることを確かめる。直したあとも変えない振る舞いを固める条件には、「直す前から緑」と添える。
 
 **Why:** 「[遡っているときは、返事が伸び終わっても、送り直しても、一番下を追い直さない](https://github.com/gn-t-k/nu-tori/issues/510)」の agent brief の条件の1つは、brief を書いたあとに入った変更で、直す前から緑になっていた。実装役はその条件のテストを足し、好みのレビューで消した（#551）。
 
