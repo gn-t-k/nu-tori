@@ -1,11 +1,10 @@
 import UIKit
 
-// 閉じたあと、iOS に裏で少し動く時間をもらい、その仕事が終わるか時間が尽きたら返す
 @MainActor
 final class BackgroundTime {
-    static func keep(while work: Task<Void, Never>) async {
+    static func keep(named name: String, while work: Task<Void, Never>) async {
         let time = BackgroundTime()
-        time.id = UIApplication.shared.beginBackgroundTask(withName: "EstimationFollowUp") {
+        time.id = UIApplication.shared.beginBackgroundTask(withName: name) {
             work.cancel()
             time.end()
         }

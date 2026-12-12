@@ -1,12 +1,12 @@
 public struct EstimationFollowUp: Sendable {
-    public init(
-        sentAt: ContinuousClock.Instant,
+    public static func whileOpen(
+        startedAt: ContinuousClock.Instant,
         cache: any RecordCacheReading,
         now: @escaping @Sendable () -> ContinuousClock.Instant,
         wait: @escaping @Sendable (Duration) async throws -> Void
-    ) {
-        self.init(
-            deadline: sentAt.advanced(by: .seconds(60)), cache: cache,
+    ) -> EstimationFollowUp {
+        EstimationFollowUp(
+            deadline: startedAt.advanced(by: .seconds(60)), cache: cache,
             isUploading: { false }, now: now, wait: wait)
     }
 
@@ -25,15 +25,19 @@ public struct EstimationFollowUp: Sendable {
         if await isUploading() {
             return true
         }
-        if try await cache.mealEstimationStatuses().values.contains(.estimating) {
-            return true
-        }
-        return try await cache.dishEstimationStatuses().values.contains(.estimating)
+        return try await hasEstimating()
     }
 
     public func run(sync: () async throws -> SyncResult?) async throws {
         let interval = Duration.seconds(3)
-        while try await hasAnythingToFollow(), deadline.map({ now() < $0 }) ?? true {
+        var wasUploading = false
+        while deadline.map({ now() < $0 }) ?? true {
+            let uploading = await isUploading()
+            // 送り終えた直後は、サーバーが推定を始めたことをまだ取りに行っていないので、もう1回取りに行く
+            if !uploading, !wasUploading, try await !hasEstimating() {
+                return
+            }
+            wasUploading = uploading
             try await wait(interval)
             guard let result = try await sync(), result.ending == .finished else { return }
         }
@@ -58,4 +62,11 @@ public struct EstimationFollowUp: Sendable {
     private let isUploading: @Sendable () async -> Bool
     private let now: @Sendable () -> ContinuousClock.Instant
     private let wait: @Sendable (Duration) async throws -> Void
+
+    private func hasEstimating() async throws -> Bool {
+        if try await cache.mealEstimationStatuses().values.contains(.estimating) {
+            return true
+        }
+        return try await cache.dishEstimationStatuses().values.contains(.estimating)
+    }
 }

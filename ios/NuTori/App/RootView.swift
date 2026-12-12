@@ -21,7 +21,7 @@ struct RootView: View {
                 model.noteAppBackgrounded()
                 Task {
                     guard let following = await model.followEstimationWhileClosed() else { return }
-                    await BackgroundTime.keep(while: following)
+                    await BackgroundTime.keep(named: "EstimationFollowUp", while: following)
                 }
             case .active:
                 model.noteAppActive()

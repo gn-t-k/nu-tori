@@ -51,7 +51,7 @@
             case .mealEstimation:
                 return .init(
                     records: [], startedOn: today, estimatedDishes: Self.oyakodon(mealId:),
-                    mealEstimation: .afterPulls(mealEstimationPulls))
+                    mealEstimation: .afterPulls(pullsUntilMealEstimated))
             case .mealEdit:
                 // 推定中の食事の画面を、画面の読み取りが遅い CI でも見られるよう、推定を時刻を直すまで終えない。推定が届く時機を、テストが時刻を直す操作で決める（#513）
                 return .init(

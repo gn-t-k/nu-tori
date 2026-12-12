@@ -5,8 +5,8 @@ import NuToriTestSupport
 import Testing
 
 extension RecordSyncTests {
-    @Suite("開き直して取りに行った時点で、サーバーがまだ推定中のとき")
-    struct OpenedWhileEstimating {
+    @Suite("同期を終えた時点で、サーバーがまだ推定中のとき")
+    struct StillEstimatingAfterSync {
         let device: RecordSyncDevice
         let mealId: UUID
 
@@ -36,7 +36,7 @@ extension RecordSyncTests {
             _ = try await device.recordSync.sync()
         }
 
-        @Test("開いたまま3秒おきに取りに行き、推定できたに変えること", .timeLimit(.minutes(1)))
+        @Test("開き直したら、開いたまま3秒おきに取りに行き、推定できたに変えること", .timeLimit(.minutes(1)))
         func followsUntilEstimated() async throws {
             let statusOnOpening = try await device.store.mealEstimationStatuses()[mealId]
 
@@ -48,7 +48,7 @@ extension RecordSyncTests {
             #expect(device.server.pullTimes == [.zero, .seconds(3)])
         }
 
-        @Test("閉じたときは、取りに行くものがあるとして、推定できるまで取りに行くこと", .timeLimit(.minutes(1)))
+        @Test("閉じたら、推定できるまで3秒おきに取りに行くこと", .timeLimit(.minutes(1)))
         func followsWhileClosed() async throws {
             let following = try #require(await device.recordSync.followEstimationWhileClosed())
             await device.advance(by: .seconds(3), untilFinishedSyncs: 2)
@@ -56,6 +56,16 @@ extension RecordSyncTests {
 
             #expect(try await device.store.mealEstimationStatuses()[mealId] == .estimated)
             #expect(device.server.pullTimes == [.zero, .seconds(3)])
+        }
+
+        @Test("閉じて取りに行っているあいだに開き直したら、閉じたときの取りに行くのをやめること", .timeLimit(.minutes(1)))
+        func stopsClosedFollowUpOnOpening() async throws {
+            let following = try #require(await device.recordSync.followEstimationWhileClosed())
+
+            await device.recordSync.followEstimationAfterOpening()
+            await following.value
+
+            #expect(device.server.pullTimes == [.zero])
         }
     }
 
