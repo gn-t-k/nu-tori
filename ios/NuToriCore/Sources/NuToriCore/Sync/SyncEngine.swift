@@ -520,20 +520,13 @@ public actor SyncEngine {
             if let rejected = rejection.rejectedWrite {
                 rejectedWrites.append(rejected)
             }
-            let removingChanges: [SyncChange]
             switch result.current {
-            case .value(let change):
+            case .value(let change), .deleted(let change):
                 currentChanges[entry.kind, default: []].append(change)
-                removingChanges = []
-            case .deleted(let change):
-                currentChanges[entry.kind, default: []].append(change)
-                removingChanges = rejection.removingChanges
-            case .absent:
-                removingChanges = rejection.removingChanges
-            case nil:
-                removingChanges = []
+            case .absent, nil:
+                break
             }
-            for change in removingChanges {
+            for change in rejection.removingChanges {
                 currentChanges[change.kindName ?? entry.kind, default: []].append(change)
             }
         }

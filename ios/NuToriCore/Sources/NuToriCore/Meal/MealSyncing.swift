@@ -60,7 +60,9 @@ public struct MealSyncing: CacheApplying, RecordKindWrites {
                 rejectedWrite: rejected(.meal(meal)),
                 removingChanges: [.mealDeletion(mealId: meal.id)]
             )
-        case (.createUsualDishMeal(let meal, let dishes), _):
+        // 写しの料理と材料はサーバーに届いていないので、食事が無いと分かれば理由によらず外す
+        case (.createUsualDishMeal(let meal, let dishes), .absent),
+            (.createUsualDishMeal(let meal, let dishes), .deleted):
             return KindRejection(
                 rejectedWrite: rejected(.meal(meal)),
                 removingChanges: [.mealDeletion(mealId: meal.id)]
@@ -70,6 +72,8 @@ public struct MealSyncing: CacheApplying, RecordKindWrites {
                                 .ingredientDeletion(ingredientId: $0.ingredientId)
                             }
                     })
+        case (.createUsualDishMeal(let meal, _), .value), (.createUsualDishMeal(let meal, _), nil):
+            return KindRejection(rejectedWrite: rejected(.meal(meal)), removingChanges: [])
         case (.update(let mealId, _), .absent):
             return KindRejection(
                 rejectedWrite: shown.meals[mealId].map {
