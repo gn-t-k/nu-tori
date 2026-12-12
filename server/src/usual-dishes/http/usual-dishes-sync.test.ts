@@ -15,15 +15,21 @@ import { useFakeClock } from "../../estimation/http/testing/use-fake-clock";
 import { pullSyncChanges, type PullResult } from "../../http/sync-routes/testing/pull-sync-changes";
 import { pushSyncWrites } from "../../http/sync-routes/testing/push-sync-writes";
 import { signInTestAccount } from "../../http/testing";
+import { createMealWrite } from "../../meal/http/testing/create-meal-write";
 import { deleteMealWrite } from "../../meal/http/testing/delete-meal-write";
+import { mockCreateConversationProviderOk } from "../../reply/durable-object/create-conversation-provider/create-conversation-provider.mock";
+import { createSentTextWrite } from "../../sent-text/http/testing/create-sent-text-write";
 import { usualDishesRecordId } from "../domain/usual-dishes-record-id";
 import { beforeEach, describe, expect, test } from "vitest";
 
-// 同じ回数で同じ食事の料理の並びは決めていないので、並びを除いて比べる
-const sortedDishIds = (record: Record<string, unknown> | undefined): string[] | undefined => {
+const dishIdsIgnoringOrder = (
+  record: Record<string, unknown> | undefined,
+): string[] | undefined => {
   const dishIds = record?.["dishIds"];
   return Array.isArray(dishIds) ? dishIds.map(String).toSorted() : undefined;
 };
+
+const hourMs = 60 * 60 * 1000;
 
 describe("いつもの料理の同期", () => {
   let accountId: string;
@@ -39,11 +45,31 @@ describe("いつもの料理の同期", () => {
     pullUsualDishes = async (afterSequence = 0) =>
       (
         await (await pullSyncChanges(sessionToken, { afterSequence })).json<PullResult>()
-      ).changes.filter(({ kind }) => kind.startsWith("usual_dishes"));
+      ).changes.filter(({ kind }) => ["usual_dishes", "usual_dishes_absence"].includes(kind));
   });
 
-  test("食事を1つも記録していないあいだは、変更が届かないこと", async () => {
-    expect(await pullUsualDishes()).toEqual([]);
+  describe("食事を1つも記録していないとき", () => {
+    test("変更が届かないこと", async () => {
+      expect(await pullUsualDishes()).toEqual([]);
+    });
+  });
+
+  describe("食事と読み分けた文章を送り、推定の結果を当てたとき", () => {
+    let dishIds: string[];
+    beforeEach(async () => {
+      mockCreateConversationProviderOk({ classification: "meal" });
+      await pushSyncWrites(sessionToken, { writes: [createSentTextWrite()] });
+      await runEstimationAlarm(accountId);
+      dishIds = (await (await pullSyncChanges(sessionToken)).json<PullResult>()).changes
+        .filter(({ kind }) => kind === "dish")
+        .map(({ recordId }) => recordId);
+    });
+
+    test("推定でできた料理の ID が届くこと", async () => {
+      expect(dishIdsIgnoringOrder((await pullUsualDishes())[0]?.record)).toEqual(
+        dishIds.toSorted(),
+      );
+    });
   });
 
   describe("推定できた食事が1つあるとき", () => {
@@ -57,18 +83,54 @@ describe("いつもの料理の同期", () => {
       greenTeaId = estimated.dishId("緑茶");
     });
 
+    const recordMealEatenAfter = async (milliseconds: number) => {
+      const meal = (await (await pullSyncChanges(sessionToken)).json<PullResult>()).changes.find(
+        ({ kind, recordId }) => kind === "meal" && recordId === mealId,
+      );
+      clock.advance(milliseconds + hourMs);
+      await pushSyncWrites(sessionToken, {
+        writes: [
+          createMealWrite({
+            meal: { eatenAt: Number(meal?.record["eatenAt"]) + milliseconds },
+          }),
+        ],
+      });
+    };
+
     test("取りに行くと、その食事の料理の ID が1つの記録で届くこと", async () => {
       const [change, ...rest] = await pullUsualDishes();
       expect({
         rest,
         kind: change?.kind,
         recordId: change?.recordId,
-        dishIds: sortedDishIds(change?.record),
+        dishIds: dishIdsIgnoringOrder(change?.record),
       }).toEqual({
         rest: [],
         kind: "usual_dishes",
         recordId: usualDishesRecordId,
         dishIds: [oyakodonId, greenTeaId].toSorted(),
+      });
+    });
+
+    describe("ちょうど 28 × 24 時間あとに食べた食事を記録したとき", () => {
+      beforeEach(async () => {
+        await recordMealEatenAfter(28 * 24 * hourMs);
+      });
+
+      test("前の食事の料理が入ること", async () => {
+        expect(dishIdsIgnoringOrder((await pullUsualDishes())[0]?.record)).toEqual(
+          [oyakodonId, greenTeaId].toSorted(),
+        );
+      });
+    });
+
+    describe("28 × 24 時間と 1 ミリ秒あとに食べた食事を記録したとき", () => {
+      beforeEach(async () => {
+        await recordMealEatenAfter(28 * 24 * hourMs + 1);
+      });
+
+      test("前の食事の料理が入らず、無くなったことが届くこと", async () => {
+        expect((await pullUsualDishes()).map(({ kind }) => kind)).toEqual(["usual_dishes_absence"]);
       });
     });
 
@@ -157,7 +219,7 @@ describe("いつもの料理の同期", () => {
       test("推定の結果を当てたあとに、新しい料理の ID に替わった記録が届くこと", async () => {
         expect(
           (await pullUsualDishes(sequenceBeforeEstimation)).map(({ record }) =>
-            sortedDishIds(record),
+            dishIdsIgnoringOrder(record),
           ),
         ).toEqual([[newerOyakodonId, newerGreenTeaId].toSorted()]);
       });
@@ -167,10 +229,10 @@ describe("いつもの料理の同期", () => {
           await pushSyncWrites(sessionToken, { writes: [deleteDishWrite(newerGreenTeaId)] });
         });
 
-        test("回数の多い名前を先にし、名前ごとにいちばん新しい料理を写す元にすること", async () => {
-          expect((await pullUsualDishes())[0]?.record).toEqual({
-            dishIds: [newerOyakodonId, greenTeaId],
-          });
+        test("前の食事の同じ名前の料理を写す元にすること", async () => {
+          expect(dishIdsIgnoringOrder((await pullUsualDishes())[0]?.record)).toEqual(
+            [newerOyakodonId, greenTeaId].toSorted(),
+          );
         });
       });
     });

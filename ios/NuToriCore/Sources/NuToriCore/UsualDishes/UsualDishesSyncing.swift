@@ -7,11 +7,6 @@ public struct UsualDishesSyncing: CacheApplying {
 
     public var writes: (any RecordKindWrites)? { nil }
 
-    private enum Update {
-        case replace(UsualDishes)
-        case clear
-    }
-
     public init() {}
 
     public func apply(_ changes: [SyncChange], to cache: any SingleRecordCache<UsualDishes>) throws
@@ -28,6 +23,11 @@ public struct UsualDishesSyncing: CacheApplying {
 
     public func erase(_ cache: any SingleRecordCache<UsualDishes>) throws {
         try cache.clear()
+    }
+
+    private enum Update {
+        case replace(UsualDishes)
+        case clear
     }
 
     private func update(from changes: [SyncChange]) -> Update? {

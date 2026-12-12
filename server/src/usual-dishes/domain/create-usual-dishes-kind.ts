@@ -4,7 +4,6 @@ import { readUsualDishes, type UsualDishesReadStores } from "./read-usual-dishes
 import type { UsualDishes } from "./usual-dishes";
 import { usualDishesRecordId } from "./usual-dishes-record-id";
 
-// 推定の結果を当てたときは、推定の書き込みの口が変更を足す（openEstimationEventWrites）
 export const createUsualDishesKind = (
   stores: UsualDishesReadStores,
 ): RecordKind<"usual_dishes", never, UsualDishes, never, "dish" | "meal" | "sent_text"> =>

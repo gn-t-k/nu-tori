@@ -5,7 +5,7 @@ import type { IngredientStore } from "../../ingredient/domain/ingredient-store";
 import type { MealStore } from "../../meal/domain/meal-store";
 import { computeMealEstimationStatus } from "../../meal-estimation-status/domain/compute-meal-estimation-status";
 import type { MealEstimationStatusStore } from "../../meal-estimation-status/domain/meal-estimation-status-store";
-import { selectUsualDishes, usualDishesRangeMs } from "./select-usual-dishes";
+import { selectUsualDishes } from "./select-usual-dishes";
 import type { UsualDishes } from "./usual-dishes";
 
 export type UsualDishesReadStores = {
@@ -16,19 +16,19 @@ export type UsualDishesReadStores = {
   ingredient: Pick<IngredientStore, "findCurrentIdsOfDish">;
 };
 
-// 表を持たず、読むたびに今の食事・料理・材料から出す（#1254 の Schema changes）
+// 表を持たず、読むたびに今の食事・料理・材料から出す。今の時刻を持たないので、いちばん新しい食事の時刻から 28 × 24 時間を範囲にする（#1254）
 export const readUsualDishes = (stores: UsualDishesReadStores): UsualDishes | undefined => {
   const latestMealEatenAt = stores.meal.findLatestEatenAt();
   if (latestMealEatenAt === undefined) {
     return undefined;
   }
+  const rangeMs = 28 * 24 * 60 * 60 * 1000;
   const meals = stores.meal.findEatenBetween(
-    new Date(latestMealEatenAt.getTime() - usualDishesRangeMs),
+    new Date(latestMealEatenAt.getTime() - rangeMs),
     latestMealEatenAt,
   );
-  const dishIds = selectUsualDishes({
-    latestMealEatenAt,
-    dishes: meals.flatMap((meal) => {
+  const dishIds = selectUsualDishes(
+    meals.flatMap((meal) => {
       const mealWithStatus = {
         eatenAt: meal.eatenAt,
         sentAt: meal.sentAt,
@@ -53,6 +53,6 @@ export const readUsualDishes = (stores: UsualDishesReadStores): UsualDishes | un
             ];
       });
     }),
-  });
+  );
   return dishIds.length === 0 ? undefined : { dishIds };
 };

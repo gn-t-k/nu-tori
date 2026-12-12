@@ -11,47 +11,79 @@ extension NuToriAPIClientTests {
         static let secondDishId = "00000000-0000-4000-8000-0000000000c2"
         static let recordId = "00000000-0000-0000-0000-000000000000"
 
-        let client: NuToriAPIClient
-
-        init() {
-            client = NuToriAPIClient(
+        static func pulledChanges(_ change: String) async throws -> [SyncChange] {
+            let client = NuToriAPIClient(
                 serverURL: URL(string: "https://api.example")!,
                 transport: ClientTransportMock.ok(
                     json: """
-                        {"changes":[
-                          {"sequence":1,"kind":"usual_dishes","recordId":"\(Self.recordId)",
-                           "record":{"dishIds":["\(Self.secondDishId)","\(Self.firstDishId)"]}},
-                          {"sequence":2,"kind":"usual_dishes","recordId":"\(Self.recordId)",
-                           "record":{"dishIds":["\(Self.firstDishId)","not-a-uuid"]}},
-                          {"sequence":3,"kind":"usual_dishes_absence","recordId":"\(Self.recordId)","record":{}}
-                        ],"hasMore":false,"nextAfterSequence":3,"startedOn":"2026-09-29"}
+                        {"changes":[\(change)],"hasMore":false,"nextAfterSequence":1,"startedOn":"2026-09-29"}
                         """
                 ),
                 appBuildGate: .sample,
                 sessionToken: { "session-1" }
             )
-        }
-
-        @Test("並びの順のまま解き、読めない ID を含む並びは読み飛ばせる形にし、候補が無くなった印を解くこと")
-        func returnsChanges() async throws {
             let result = try await client.pullSyncChanges(
                 afterSequence: 0, clientState: .fixture())
+            guard case .pulled(let page) = result else {
+                Issue.record("変更を取りに行けていない: \(result)")
+                return []
+            }
+            return page.changes
+        }
 
-            let first = try #require(UUID(uuidString: Self.firstDishId))
-            let second = try #require(UUID(uuidString: Self.secondDishId))
-            #expect(
-                result
-                    == .pulled(
-                        SyncChangesPage(
-                            changes: [
-                                .usualDishes(SyncedUsualDishes(dishIds: [second, first])),
-                                .unknown(kind: "usual_dishes"),
-                                .usualDishesAbsence,
-                            ],
-                            hasMore: false,
-                            nextAfterSequence: 3,
-                            startedOn: "2026-09-29"
-                        )))
+        @Suite("並びが届いたとき")
+        struct ListArrived {
+            let changes: [SyncChange]
+
+            init() async throws {
+                changes = try await UsualDishesSync.pulledChanges(
+                    """
+                    {"sequence":1,"kind":"usual_dishes","recordId":"\(UsualDishesSync.recordId)",
+                     "record":{"dishIds":["\(UsualDishesSync.secondDishId)","\(UsualDishesSync.firstDishId)"]}}
+                    """)
+            }
+
+            @Test("並びの順のまま解くこと")
+            func decodesInOrder() throws {
+                let first = try #require(UUID(uuidString: UsualDishesSync.firstDishId))
+                let second = try #require(UUID(uuidString: UsualDishesSync.secondDishId))
+                #expect(changes == [.usualDishes(SyncedUsualDishes(dishIds: [second, first]))])
+            }
+        }
+
+        @Suite("読めない ID を含む並びが届いたとき")
+        struct ListWithUnreadableIdArrived {
+            let changes: [SyncChange]
+
+            init() async throws {
+                changes = try await UsualDishesSync.pulledChanges(
+                    """
+                    {"sequence":1,"kind":"usual_dishes","recordId":"\(UsualDishesSync.recordId)",
+                     "record":{"dishIds":["\(UsualDishesSync.firstDishId)","not-a-uuid"]}}
+                    """)
+            }
+
+            @Test("並びごと読み飛ばせる形にすること")
+            func skipsWholeList() {
+                #expect(changes == [.unknown(kind: "usual_dishes")])
+            }
+        }
+
+        @Suite("候補が無くなった印が届いたとき")
+        struct AbsenceArrived {
+            let changes: [SyncChange]
+
+            init() async throws {
+                changes = try await UsualDishesSync.pulledChanges(
+                    """
+                    {"sequence":1,"kind":"usual_dishes_absence","recordId":"\(UsualDishesSync.recordId)","record":{}}
+                    """)
+            }
+
+            @Test("無くなった印に解くこと")
+            func decodesAbsence() {
+                #expect(changes == [.usualDishesAbsence])
+            }
         }
     }
 }

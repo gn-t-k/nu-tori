@@ -27,41 +27,6 @@ const dish = (
 });
 
 describe("いつもの料理の選び方", () => {
-  describe("範囲", () => {
-    describe("いちばん新しい食事と同じ時刻に食べた料理", () => {
-      let source: UsualDishSource;
-      beforeEach(() => {
-        source = dish({ meal: { eatenAt: latestMealEatenAt } });
-      });
-
-      test("入れること", () => {
-        expect(selectUsualDishes({ latestMealEatenAt, dishes: [source] })).toEqual([source.dishId]);
-      });
-    });
-
-    describe("ちょうど 28 × 24 時間前に食べた料理", () => {
-      let source: UsualDishSource;
-      beforeEach(() => {
-        source = dish({ meal: { eatenAt: hoursBeforeLatest(28 * 24) } });
-      });
-
-      test("入れること", () => {
-        expect(selectUsualDishes({ latestMealEatenAt, dishes: [source] })).toEqual([source.dishId]);
-      });
-    });
-
-    describe("28 × 24 時間より 1 ミリ秒前に食べた料理", () => {
-      let source: UsualDishSource;
-      beforeEach(() => {
-        source = dish({ meal: { eatenAt: new Date(hoursBeforeLatest(28 * 24).getTime() - 1) } });
-      });
-
-      test("入れないこと", () => {
-        expect(selectUsualDishes({ latestMealEatenAt, dishes: [source] })).toEqual([]);
-      });
-    });
-  });
-
   describe("入れる料理と入れない料理", () => {
     describe("推定できた食事の、推定し直しをしていない料理", () => {
       let source: UsualDishSource;
@@ -70,7 +35,7 @@ describe("いつもの料理の選び方", () => {
       });
 
       test("入れること", () => {
-        expect(selectUsualDishes({ latestMealEatenAt, dishes: [source] })).toEqual([source.dishId]);
+        expect(selectUsualDishes([source])).toEqual([source.dishId]);
       });
     });
 
@@ -81,7 +46,7 @@ describe("いつもの料理の選び方", () => {
       });
 
       test("入れること", () => {
-        expect(selectUsualDishes({ latestMealEatenAt, dishes: [source] })).toEqual([source.dishId]);
+        expect(selectUsualDishes([source])).toEqual([source.dishId]);
       });
     });
 
@@ -92,7 +57,7 @@ describe("いつもの料理の選び方", () => {
       });
 
       test("入れること", () => {
-        expect(selectUsualDishes({ latestMealEatenAt, dishes: [source] })).toEqual([source.dishId]);
+        expect(selectUsualDishes([source])).toEqual([source.dishId]);
       });
     });
 
@@ -103,7 +68,7 @@ describe("いつもの料理の選び方", () => {
       });
 
       test("入れること", () => {
-        expect(selectUsualDishes({ latestMealEatenAt, dishes: [source] })).toEqual([source.dishId]);
+        expect(selectUsualDishes([source])).toEqual([source.dishId]);
       });
     });
 
@@ -114,7 +79,7 @@ describe("いつもの料理の選び方", () => {
       });
 
       test("入れないこと", () => {
-        expect(selectUsualDishes({ latestMealEatenAt, dishes: [source] })).toEqual([]);
+        expect(selectUsualDishes([source])).toEqual([]);
       });
     });
 
@@ -125,7 +90,7 @@ describe("いつもの料理の選び方", () => {
       });
 
       test("入れないこと", () => {
-        expect(selectUsualDishes({ latestMealEatenAt, dishes: [source] })).toEqual([]);
+        expect(selectUsualDishes([source])).toEqual([]);
       });
     });
 
@@ -136,7 +101,7 @@ describe("いつもの料理の選び方", () => {
       });
 
       test("入れないこと", () => {
-        expect(selectUsualDishes({ latestMealEatenAt, dishes: [source] })).toEqual([]);
+        expect(selectUsualDishes([source])).toEqual([]);
       });
     });
 
@@ -147,7 +112,7 @@ describe("いつもの料理の選び方", () => {
       });
 
       test("入れないこと", () => {
-        expect(selectUsualDishes({ latestMealEatenAt, dishes: [source] })).toEqual([]);
+        expect(selectUsualDishes([source])).toEqual([]);
       });
     });
 
@@ -158,7 +123,7 @@ describe("いつもの料理の選び方", () => {
       });
 
       test("入れないこと", () => {
-        expect(selectUsualDishes({ latestMealEatenAt, dishes: [source] })).toEqual([]);
+        expect(selectUsualDishes([source])).toEqual([]);
       });
     });
 
@@ -169,7 +134,7 @@ describe("いつもの料理の選び方", () => {
       });
 
       test("入れないこと", () => {
-        expect(selectUsualDishes({ latestMealEatenAt, dishes: [source] })).toEqual([]);
+        expect(selectUsualDishes([source])).toEqual([]);
       });
     });
 
@@ -180,7 +145,7 @@ describe("いつもの料理の選び方", () => {
       });
 
       test("入れないこと", () => {
-        expect(selectUsualDishes({ latestMealEatenAt, dishes: [source] })).toEqual([]);
+        expect(selectUsualDishes([source])).toEqual([]);
       });
     });
 
@@ -191,7 +156,7 @@ describe("いつもの料理の選び方", () => {
       });
 
       test("入れないこと", () => {
-        expect(selectUsualDishes({ latestMealEatenAt, dishes: [source] })).toEqual([]);
+        expect(selectUsualDishes([source])).toEqual([]);
       });
     });
 
@@ -202,7 +167,7 @@ describe("いつもの料理の選び方", () => {
       });
 
       test("入れないこと", () => {
-        expect(selectUsualDishes({ latestMealEatenAt, dishes: [source] })).toEqual([]);
+        expect(selectUsualDishes([source])).toEqual([]);
       });
     });
 
@@ -213,7 +178,7 @@ describe("いつもの料理の選び方", () => {
       });
 
       test("入れないこと", () => {
-        expect(selectUsualDishes({ latestMealEatenAt, dishes: [source] })).toEqual([]);
+        expect(selectUsualDishes([source])).toEqual([]);
       });
     });
   });
@@ -228,9 +193,7 @@ describe("いつもの料理の選び方", () => {
       });
 
       test("1つにまとめ、新しいほうを写す元にすること", () => {
-        expect(selectUsualDishes({ latestMealEatenAt, dishes: [older, newer] })).toEqual([
-          newer.dishId,
-        ]);
+        expect(selectUsualDishes([older, newer])).toEqual([newer.dishId]);
       });
     });
 
@@ -243,10 +206,7 @@ describe("いつもの料理の選び方", () => {
       });
 
       test("別の料理として並べること", () => {
-        expect(selectUsualDishes({ latestMealEatenAt, dishes: [older, newer] })).toEqual([
-          newer.dishId,
-          older.dishId,
-        ]);
+        expect(selectUsualDishes([older, newer])).toEqual([newer.dishId, older.dishId]);
       });
     });
 
@@ -259,10 +219,7 @@ describe("いつもの料理の選び方", () => {
       });
 
       test("別の料理として並べること", () => {
-        expect(selectUsualDishes({ latestMealEatenAt, dishes: [older, newer] })).toEqual([
-          newer.dishId,
-          older.dishId,
-        ]);
+        expect(selectUsualDishes([older, newer])).toEqual([newer.dishId, older.dishId]);
       });
     });
   });
@@ -279,9 +236,10 @@ describe("いつもの料理の選び方", () => {
       });
 
       test("回数の多い名前を先にし、名前ごとにいちばん新しい料理を写す元にすること", () => {
-        expect(
-          selectUsualDishes({ latestMealEatenAt, dishes: [banana, olderProtein, newerProtein] }),
-        ).toEqual([newerProtein.dishId, banana.dishId]);
+        expect(selectUsualDishes([banana, olderProtein, newerProtein])).toEqual([
+          newerProtein.dishId,
+          banana.dishId,
+        ]);
       });
     });
 
@@ -294,10 +252,7 @@ describe("いつもの料理の選び方", () => {
       });
 
       test("元の料理の食事の時刻が新しい名前を先にすること", () => {
-        expect(selectUsualDishes({ latestMealEatenAt, dishes: [older, newer] })).toEqual([
-          newer.dishId,
-          older.dishId,
-        ]);
+        expect(selectUsualDishes([older, newer])).toEqual([newer.dishId, older.dishId]);
       });
     });
 
@@ -313,7 +268,7 @@ describe("いつもの料理の選び方", () => {
       });
 
       test("送った時刻が新しい名前を先にすること", () => {
-        expect(selectUsualDishes({ latestMealEatenAt, dishes: [sentEarlier, sentLater] })).toEqual([
+        expect(selectUsualDishes([sentEarlier, sentLater])).toEqual([
           sentLater.dishId,
           sentEarlier.dishId,
         ]);
@@ -329,9 +284,7 @@ describe("いつもの料理の選び方", () => {
       });
 
       test("送った時刻が新しい料理を写す元にすること", () => {
-        expect(selectUsualDishes({ latestMealEatenAt, dishes: [sentEarlier, sentLater] })).toEqual([
-          sentLater.dishId,
-        ]);
+        expect(selectUsualDishes([sentEarlier, sentLater])).toEqual([sentLater.dishId]);
       });
     });
   });
@@ -345,7 +298,7 @@ describe("いつもの料理の選び方", () => {
     });
 
     test("新しい順に上から 100 件だけを返すこと", () => {
-      expect(selectUsualDishes({ latestMealEatenAt, dishes })).toEqual(
+      expect(selectUsualDishes(dishes)).toEqual(
         dishes.slice(0, 100).map(({ dishId }): RecordId => dishId),
       );
     });

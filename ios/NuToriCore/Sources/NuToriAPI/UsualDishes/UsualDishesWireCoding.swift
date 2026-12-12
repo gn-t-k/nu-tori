@@ -37,7 +37,6 @@ extension SyncChange {
     struct UsualDishesPayload: Decodable {
         let dishIds: [String]
 
-        // 読めない ID が1つでもあれば、並びの順が崩れるので記録ごと読み飛ばす
         var syncedUsualDishes: SyncedUsualDishes? {
             let ids = dishIds.compactMap(UUID.init(uuidString:))
             return ids.count == dishIds.count ? SyncedUsualDishes(dishIds: ids) : nil

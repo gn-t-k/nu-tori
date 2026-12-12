@@ -17,13 +17,20 @@ struct UsualDishesSyncingTests {
             #expect(cache.read() == nil)
         }
 
-        @Test("届いた並びを、順を変えずにキャッシュに入れること")
-        func storesArrivedOrder() throws {
-            let dishIds = [UUID(), UUID(), UUID()]
+        @Suite("並びが届いたとき")
+        struct ListArrived {
+            let syncing = UsualDishesSyncing()
+            let cache = MemorySingleRecordCache<UsualDishes>()
+            let arrived = [UUID(), UUID(), UUID()]
 
-            try syncing.apply([.usualDishes(SyncedUsualDishes(dishIds: dishIds))], to: cache)
+            init() throws {
+                try syncing.apply([.usualDishes(SyncedUsualDishes(dishIds: arrived))], to: cache)
+            }
 
-            #expect(cache.read() == UsualDishes(dishIds: dishIds))
+            @Test("届いた並びを、順を変えずにキャッシュに入れること")
+            func storesArrivedOrder() {
+                #expect(cache.read() == UsualDishes(dishIds: arrived))
+            }
         }
     }
 
@@ -37,13 +44,22 @@ struct UsualDishesSyncingTests {
             try syncing.apply([.usualDishes(SyncedUsualDishes(dishIds: held.dishIds))], to: cache)
         }
 
-        @Test("新しい並びが届いたら、料理ごとに差し替えず、届いた並びで置き換えること")
-        func replacesWholeList() throws {
+        @Suite("新しい並びが届いたとき")
+        struct NewListArrived {
+            let syncing = UsualDishesSyncing()
+            let cache = MemorySingleRecordCache<UsualDishes>()
             let arrived = [UUID()]
 
-            try syncing.apply([.usualDishes(SyncedUsualDishes(dishIds: arrived))], to: cache)
+            init() throws {
+                try syncing.apply(
+                    [.usualDishes(SyncedUsualDishes(dishIds: [UUID(), UUID()]))], to: cache)
+                try syncing.apply([.usualDishes(SyncedUsualDishes(dishIds: arrived))], to: cache)
+            }
 
-            #expect(cache.read() == UsualDishes(dishIds: arrived))
+            @Test("料理ごとに差し替えず、届いた並びで置き換えること")
+            func replacesWholeList() {
+                #expect(cache.read() == UsualDishes(dishIds: arrived))
+            }
         }
 
         @Test("候補が無くなった印で、空にすること")

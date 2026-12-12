@@ -87,21 +87,7 @@ export const createMealStore = (db: DrizzleSqliteDODatabase): MealStore => ({
   },
   // #332 の「時刻で食事を引く道」: 作った・直した・推定した時刻から候補を出し、今の時刻で絞る
   findEatenBetween: (from, to) => findEatenBetween(db, from, to),
-  // 今の時刻は作った・直した・推定した時刻のどれかなので、そのいちばん新しい時刻から幅ずつさかのぼって引き、最初に見つかった幅でいちばん新しいものにする
-  findLatestEatenAt: () => {
-    const bounds = findRecordedEatenAtBounds(db);
-    if (bounds === undefined) {
-      return undefined;
-    }
-    const windowMs = 28 * 86_400_000;
-    for (let to = bounds.newest.getTime(); to >= bounds.oldest.getTime(); to -= windowMs) {
-      const found = findEatenBetween(db, new Date(to - windowMs), new Date(to));
-      if (found.length > 0) {
-        return new Date(Math.max(...found.map(({ eatenAt }) => eatenAt.getTime())));
-      }
-    }
-    return undefined;
-  },
+  findLatestEatenAt: () => findLatestEatenAtSearchingBackFromNewestRecorded(db),
   insert: ({ photoIds, sentTextId, ...meal }) => {
     db.insert(meals).values(meal).run();
     if (photoIds.length > 0) {
@@ -187,7 +173,23 @@ const findEatenBetween = (
   });
 };
 
-// 残っている食事の、作った・直した・推定した時刻のうち、いちばん古いものと新しいもの
+const findLatestEatenAtSearchingBackFromNewestRecorded = (
+  db: DrizzleSqliteDODatabase,
+): Date | undefined => {
+  const bounds = findRecordedEatenAtBounds(db);
+  if (bounds === undefined) {
+    return undefined;
+  }
+  const searchWindowMs = 7 * 24 * 60 * 60 * 1000;
+  for (let to = bounds.newest.getTime(); to >= bounds.oldest.getTime(); to -= searchWindowMs) {
+    const found = findEatenBetween(db, new Date(to - searchWindowMs), new Date(to));
+    if (found.length > 0) {
+      return new Date(Math.max(...found.map(({ eatenAt }) => eatenAt.getTime())));
+    }
+  }
+  return undefined;
+};
+
 const findRecordedEatenAtBounds = (
   db: DrizzleSqliteDODatabase,
 ): { oldest: Date; newest: Date } | undefined => {

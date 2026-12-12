@@ -1,1 +1,1 @@
-export { selectUsualDishes, usualDishesRangeMs, type UsualDishSource } from "./select-usual-dishes";
+export { selectUsualDishes, type UsualDishSource } from "./select-usual-dishes";

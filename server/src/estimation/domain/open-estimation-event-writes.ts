@@ -14,6 +14,7 @@ import type { EstimationStore } from "./estimation-store";
 import type { EstimationTarget } from "./estimation-target";
 import type { EstimationWrites } from "./estimation-writes";
 import { usualDishesRecordId } from "../../usual-dishes/domain/usual-dishes-record-id";
+import type { EstimationAddedRecordType } from "./estimation-added-record-type";
 
 export const openEstimationEventWrites = (
   stores: {
@@ -25,18 +26,13 @@ export const openEstimationEventWrites = (
     estimation: EstimationStore;
     estimationSchedule: EstimationScheduleStore;
   },
-  addChange: (
-    change: RecordChangeTarget<
-      "meal_estimation_status" | "dish_estimation_status" | "usual_dishes"
-    >,
-  ) => void,
+  addChange: (change: RecordChangeTarget<EstimationAddedRecordType>) => void,
 ): { writes: EstimationWrites; addChanges: () => void } => {
   const mealStatusKind = createMealEstimationStatusKind(stores.meal, stores.mealEstimationStatus);
   const dishStatusKind = createDishEstimationStatusKind(stores.dish, stores.dishEstimationStatus);
   const store = stores.estimationEventWrite;
   const statuses = watchCurrentRecords(addChange);
-  // 推定の結果を当てると料理の中身が決まり、いつもの料理の候補が変わりうる。いつもの料理は端末の書き込みの外で変わるので、ここで足す（#1254）
-  let completed = false;
+  let completedAnyEstimation = false;
   const rememberMeal = (mealId: RecordId) => {
     statuses.watch(mealStatusKind, mealId);
   };
@@ -87,7 +83,7 @@ export const openEstimationEventWrites = (
       rememberTarget(target);
       const result = dishCount === 0 ? "no_dishes" : "estimated";
       store.insertCompletion({ ...completion, result });
-      completed = true;
+      completedAnyEstimation = true;
       return computeEstimationEndedEvent(stores, {
         estimationId: completion.estimationId,
         target,
@@ -122,7 +118,7 @@ export const openEstimationEventWrites = (
     writes,
     addChanges: () => {
       statuses.addChanges();
-      if (completed) {
+      if (completedAnyEstimation) {
         addChange({ recordType: "usual_dishes", recordId: usualDishesRecordId });
       }
     },
