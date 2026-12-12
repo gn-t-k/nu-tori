@@ -8,6 +8,7 @@ import type { DishQuantityCorrection } from "./dish-write";
 
 export type DishStore = {
   find: (id: RecordId) => Dish | undefined;
+  findName: (id: RecordId) => string | undefined;
   exists: (id: RecordId) => boolean;
   hasDeletion: (id: RecordId) => boolean;
   wasAddedByUser: (id: RecordId) => boolean;

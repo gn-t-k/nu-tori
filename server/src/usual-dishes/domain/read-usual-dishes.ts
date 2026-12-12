@@ -11,7 +11,7 @@ import type { UsualDishes } from "./usual-dishes";
 export type UsualDishesReadStores = {
   meal: Pick<MealStore, "findLatestEatenAt" | "findEatenBetween">;
   mealEstimationStatus: MealEstimationStatusStore;
-  dish: Pick<DishStore, "findIdsOfMeal" | "find">;
+  dish: Pick<DishStore, "findIdsOfMeal" | "findName">;
   dishEstimationStatus: DishEstimationStatusStore;
   ingredient: Pick<IngredientStore, "findCurrentIdsOfDish">;
 };
@@ -35,13 +35,13 @@ export const readUsualDishes = (stores: UsualDishesReadStores): UsualDishes | un
         estimationStatus: computeMealEstimationStatus(stores.mealEstimationStatus, meal.id),
       };
       return stores.dish.findIdsOfMeal(meal.id).flatMap((dishId) => {
-        const dish = stores.dish.find(dishId);
-        return dish === undefined
+        const name = stores.dish.findName(dishId);
+        return name === undefined
           ? []
           : [
               {
                 dishId,
-                name: dish.name,
+                name,
                 currentIngredientCount: stores.ingredient.findCurrentIdsOfDish(dishId).length,
                 estimationStatus: computeEstimationStatus(
                   stores.dishEstimationStatus.findSchedulesOfDish(dishId),

@@ -55,6 +55,10 @@ export const createDishStore = (db: DrizzleSqliteDODatabase): DishStore => ({
       version: countVersion(db, dish),
     };
   },
+  findName: (id) => {
+    const dish = db.select({ name: dishes.name }).from(dishes).where(eq(dishes.id, id)).get();
+    return dish === undefined ? undefined : (findLatestName(db, id) ?? dish.name);
+  },
   exists: (id) =>
     db.select({ id: dishes.id }).from(dishes).where(eq(dishes.id, id)).get() !== undefined,
   findNewestReestimationEndedAt: (id) =>
