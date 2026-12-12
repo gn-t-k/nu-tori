@@ -57,11 +57,21 @@ extension RecordSyncTests {
             #expect(try await device.store.mealEstimationStatuses()[mealId] == .estimated)
             #expect(device.server.pullTimes == [.zero, .seconds(3)])
         }
+    }
 
-        @Test("閉じて取りに行っているあいだに開き直したら、閉じたときの取りに行くのをやめること", .timeLimit(.minutes(1)))
-        func stopsClosedFollowUpOnOpening() async throws {
-            let following = try #require(await device.recordSync.followEstimationWhileClosed())
+    @Suite("サーバーがまだ推定中で、閉じて取りに行っているあいだ")
+    struct FollowingWhileClosed {
+        let device: RecordSyncDevice
+        let following: Task<Void, Never>
 
+        init() async throws {
+            let still = try await StillEstimatingAfterSync()
+            device = still.device
+            following = try #require(await device.recordSync.followEstimationWhileClosed())
+        }
+
+        @Test("開き直したら、閉じたときの取りに行くのをやめること", .timeLimit(.minutes(1)))
+        func stopsOnOpening() async {
             await device.recordSync.followEstimationAfterOpening()
             await following.value
 

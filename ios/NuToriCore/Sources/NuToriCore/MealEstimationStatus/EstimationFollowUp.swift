@@ -30,14 +30,13 @@ public struct EstimationFollowUp: Sendable {
 
     public func run(sync: () async throws -> SyncResult?) async throws {
         let interval = Duration.seconds(3)
-        var wasUploading = false
+        var wasUploadingBeforeSync = false
         while deadline.map({ now() < $0 }) ?? true {
             let uploading = await isUploading()
-            // 送り終えた直後は、サーバーが推定を始めたことをまだ取りに行っていないので、もう1回取りに行く
-            if !uploading, !wasUploading, try await !hasEstimating() {
+            if !uploading, !wasUploadingBeforeSync, try await !hasEstimating() {
                 return
             }
-            wasUploading = uploading
+            wasUploadingBeforeSync = uploading
             try await wait(interval)
             guard let result = try await sync(), result.ending == .finished else { return }
         }
