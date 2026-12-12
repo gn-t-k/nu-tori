@@ -1,6 +1,5 @@
 import { and, asc, desc, eq } from "drizzle-orm";
 import type { DrizzleSqliteDODatabase } from "drizzle-orm/durable-sqlite";
-import type { SQLiteColumn } from "drizzle-orm/sqlite-core";
 import type { QuantitySource } from "../../domain/quantity-source";
 import { generateRecordId, type RecordId } from "../../domain/record-id";
 import { dishTables } from "../../dish/durable-object/dish-tables";
@@ -173,8 +172,10 @@ const findEstimatedIngredient = (
   return {
     ...ingredient,
     ...findCurrentQuantity(db, found.ingredient, {
-      proportions: dishQuantityCorrectionIngredients,
-      proportionedId: dishQuantityCorrectionIngredients.ingredientId,
+      proportions: {
+        table: dishQuantityCorrectionIngredients,
+        idColumn: dishQuantityCorrectionIngredients.ingredientId,
+      },
       uncorrectedSource: "estimated",
     }),
     nutrientSource: toNutrientSource(found),
@@ -223,8 +224,10 @@ const findCopiedIngredient = (
   return {
     ...ingredient,
     ...findCurrentQuantity(db, found.ingredient, {
-      proportions: dishQuantityCorrectionCopiedIngredients,
-      proportionedId: dishQuantityCorrectionCopiedIngredients.copiedIngredientId,
+      proportions: {
+        table: dishQuantityCorrectionCopiedIngredients,
+        idColumn: dishQuantityCorrectionCopiedIngredients.copiedIngredientId,
+      },
       uncorrectedSource: found.ingredient.quantitySource,
     }),
     nutrientSource: toNutrientSource(found),
@@ -283,13 +286,17 @@ const findCurrentQuantity = (
   ingredient: { id: RecordId; quantity: number },
   {
     proportions,
-    proportionedId,
     uncorrectedSource,
   }: {
     proportions:
-      | typeof dishQuantityCorrectionIngredients
-      | typeof dishQuantityCorrectionCopiedIngredients;
-    proportionedId: SQLiteColumn;
+      | {
+          table: typeof dishQuantityCorrectionIngredients;
+          idColumn: typeof dishQuantityCorrectionIngredients.ingredientId;
+        }
+      | {
+          table: typeof dishQuantityCorrectionCopiedIngredients;
+          idColumn: typeof dishQuantityCorrectionCopiedIngredients.copiedIngredientId;
+        };
     uncorrectedSource: QuantitySource;
   },
 ): Pick<Ingredient, "quantity" | "quantitySource"> => {
@@ -299,15 +306,15 @@ const findCurrentQuantity = (
   });
   const proportioned = db
     .select({
-      quantity: proportions.quantity,
+      quantity: proportions.table.quantity,
       sequence: syncWriteRecordChanges.recordChangeSequence,
     })
-    .from(proportions)
+    .from(proportions.table)
     .innerJoin(
       syncWriteRecordChanges,
-      eq(syncWriteRecordChanges.syncWriteReceiptId, proportions.syncWriteReceiptId),
+      eq(syncWriteRecordChanges.syncWriteReceiptId, proportions.table.syncWriteReceiptId),
     )
-    .where(eq(proportionedId, ingredient.id))
+    .where(eq(proportions.idColumn, ingredient.id))
     .orderBy(desc(syncWriteRecordChanges.recordChangeSequence))
     .limit(1)
     .get();

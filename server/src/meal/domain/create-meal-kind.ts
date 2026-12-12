@@ -129,7 +129,7 @@ const decideCreate = (
     writeKind: "create",
     recordId: meal.id,
     addedChanges: [{ recordType: "meal_estimation_status", recordId: meal.id }],
-    usageEvents: [computeMealReceivedEvent(store, meal, undefined)],
+    usageEvents: [computeMealReceivedEvent(store, meal, { entryMethod })],
     commit: (_receiptId, addChange) => {
       store.insert(meal);
       stores.writeEstimationEvents(addChange, (writes) =>

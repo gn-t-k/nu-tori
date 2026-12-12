@@ -56,8 +56,7 @@ const requireRecord = (changes: readonly Change[], kind: string, recordId: strin
   return found.record;
 };
 
-// 写しは ID と親の ID と版を除いて元と同じ。料理の並びは選んだ順なので比べない
-const withoutIdentity = ({
+const withoutIdentityAndPosition = ({
   id: _id,
   mealId: _mealId,
   dishId: _dishId,
@@ -112,11 +111,17 @@ describe("いつもの料理から食事を作る書き込みの同期", () => {
 
     describe("2品を選んで記録する書き込みを送ったとき", () => {
       let write: ReturnType<typeof createUsualDishMealWrite>;
+      let copiedOyakodon: (typeof write.dishes)[number];
       let estimationsBefore: Awaited<ReturnType<typeof countEstimations>>;
       let response: Response;
       beforeEach(async () => {
         estimationsBefore = await countEstimations(accountId);
         write = createUsualDishMealWrite([greenTea, oyakodon]);
+        const [, second] = write.dishes;
+        if (second === undefined) {
+          throw new Error("親子丼の写しが無い");
+        }
+        copiedOyakodon = second;
         response = await pushSyncWrites(sessionToken, { writes: [write] });
       });
 
@@ -149,9 +154,9 @@ describe("いつもの料理から食事を作る書き込みの同期", () => {
       test("取りに行くと、写しの料理と材料が、ID と親の ID と版を除いて元の今の値と同じで届くこと", async () => {
         const changes = await pullChanges(sessionToken);
         const contentsOf = (dishId: string, ingredientIds: readonly string[]) => ({
-          dish: withoutIdentity(requireRecord(changes, "dish", dishId)),
+          dish: withoutIdentityAndPosition(requireRecord(changes, "dish", dishId)),
           ingredients: ingredientIds.map((id) =>
-            withoutIdentity(requireRecord(changes, "ingredient", id)),
+            withoutIdentityAndPosition(requireRecord(changes, "ingredient", id)),
           ),
         });
         expect(
@@ -204,10 +209,9 @@ describe("いつもの料理から食事を作る書き込みの同期", () => {
 
         test("取りに行くと、写しの料理と材料の量は写したときのままであること", async () => {
           const changes = await pullChanges(sessionToken);
-          const [, copiedOyakodon] = write.dishes;
           expect({
-            dish: requireRecord(changes, "dish", String(copiedOyakodon?.dishId))["quantity"],
-            ingredients: (copiedOyakodon?.ingredients ?? []).map(
+            dish: requireRecord(changes, "dish", copiedOyakodon.dishId)["quantity"],
+            ingredients: copiedOyakodon.ingredients.map(
               ({ ingredientId }) => requireRecord(changes, "ingredient", ingredientId)["quantity"],
             ),
           }).toEqual({ dish: 1.5, ingredients: [120, 250] });
@@ -215,15 +219,12 @@ describe("いつもの料理から食事を作る書き込みの同期", () => {
       });
 
       describe("写しの料理の量を直したとき", () => {
-        let copiedOyakodon: (typeof write.dishes)[number];
         let corrected: PushResults;
         beforeEach(async () => {
-          const [, second] = write.dishes;
-          if (second === undefined) {
-            throw new Error("親子丼の写しが無い");
-          }
-          copiedOyakodon = second;
           const [chicken, rice] = copiedOyakodon.ingredients;
+          if (chicken === undefined || rice === undefined) {
+            throw new Error("親子丼の写しの材料が無い");
+          }
           corrected = await (
             await pushSyncWrites(sessionToken, {
               writes: [
@@ -232,8 +233,8 @@ describe("いつもの料理から食事を作る書き込みの同期", () => {
                   quantity: {
                     value: 3,
                     proportionedIngredients: [
-                      { ingredientId: String(chicken?.ingredientId), quantity: 240 },
-                      { ingredientId: String(rice?.ingredientId), quantity: 500 },
+                      { ingredientId: chicken.ingredientId, quantity: 240 },
+                      { ingredientId: rice.ingredientId, quantity: 500 },
                     ],
                   },
                 }),
@@ -274,11 +275,12 @@ describe("いつもの料理から食事を作る書き込みの同期", () => {
 
       describe("写しの材料の量を直したとき", () => {
         let copiedChickenId: string;
-        let copiedOyakodonId: string;
         beforeEach(async () => {
-          const [, copiedOyakodon] = write.dishes;
-          copiedOyakodonId = String(copiedOyakodon?.dishId);
-          copiedChickenId = String(copiedOyakodon?.ingredients[0]?.ingredientId);
+          const [chicken] = copiedOyakodon.ingredients;
+          if (chicken === undefined) {
+            throw new Error("親子丼の写しの鶏もも肉が無い");
+          }
+          copiedChickenId = chicken.ingredientId;
           await pushSyncWrites(sessionToken, {
             writes: [updateIngredientWrite(copiedChickenId, 100)],
           });
@@ -290,20 +292,14 @@ describe("いつもの料理から食事を作る書き込みの同期", () => {
           expect({
             quantity: ingredient["quantity"],
             quantitySource: ingredient["quantitySource"],
-            dishVersion: requireRecord(changes, "dish", copiedOyakodonId)["version"],
+            dishVersion: requireRecord(changes, "dish", copiedOyakodon.dishId)["version"],
           }).toEqual({ quantity: 100, quantitySource: "corrected", dishVersion: 2 });
         });
       });
 
       describe("写しの料理の名前を直して、推定し直しが当たったとき", () => {
-        let copiedOyakodon: (typeof write.dishes)[number];
         let replacingIngredientIds: string[];
         beforeEach(async () => {
-          const [, second] = write.dishes;
-          if (second === undefined) {
-            throw new Error("親子丼の写しが無い");
-          }
-          copiedOyakodon = second;
           await pushSyncWrites(sessionToken, {
             writes: [updateDishWrite(copiedOyakodon.dishId, { name: "カツ丼" })],
           });

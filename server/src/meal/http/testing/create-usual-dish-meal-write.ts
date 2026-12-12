@@ -11,7 +11,6 @@ type UsualDishMealWrite = {
   }[];
 };
 
-// 写しの ID は端末が振るので、元の ID の並びから写しの ID を振って書き込みを作る
 export const createUsualDishMealWrite = (
   sources: readonly { dishId: string; ingredientIds: readonly string[] }[],
   overrides: { id?: string; meal?: Record<string, unknown> } = {},

@@ -1,19 +1,18 @@
 import { computeCalendarDay } from "../../domain/compute-calendar-day";
 import type { UsageEvent } from "../../domain/usage-event";
 import type { Meal } from "./meal";
+import type { MealReceivedEntry } from "./meal-received-entry";
 import type { MealStore } from "./meal-store";
 
-// 受け取る食事を書く前に呼ぶ。その日の何回目かは、書く食事を含めて数える
 export const computeMealReceivedEvent = (
   store: MealStore,
   meal: Meal,
-  dishCount: number | undefined,
+  entry: MealReceivedEntry,
 ): Extract<UsageEvent, { name: "meal_received" }> => ({
   name: "meal_received",
-  entryMethod: meal.entryMethod,
   minutesFromEatenToSent: Math.round((meal.sentAt.getTime() - meal.eatenAt.getTime()) / 60_000),
   mealCountOfDay: countMealsOnEatenDay(store, meal) + 1,
-  dishCount,
+  ...entry,
 });
 
 const countMealsOnEatenDay = (store: MealStore, meal: Meal): number => {

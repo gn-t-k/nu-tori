@@ -20,8 +20,6 @@ type CreateUsualDishMeal = Extract<MealWrite, { type: "create_usual_dish_meal" }
 
 type AddedRecordType = "meal" | "meal_estimation_status" | "dish" | "ingredient";
 
-// いつもの料理を選んで、元の料理の今の中身を写した食事を作る（#1254 の「写して食事を作る」）。
-// 推定は走らせず、サブスクリプションも確かめない
 export const decideCreateUsualDishMeal = (
   stores: {
     meal: MealStore;
@@ -44,7 +42,6 @@ export const decideCreateUsualDishMeal = (
       ingredients.map(({ ingredientId }) => ingredientId),
     ),
   };
-  // 写しの ID は端末が振る。ほかの記録と重なる ID には削除の印を書けないので、印を残さずに断る
   if (!areUnusedIds(stores, copyIds)) {
     return {
       result: "rejected",
@@ -80,10 +77,12 @@ export const decideCreateUsualDishMeal = (
   if (!isTimeZoneName(newMeal.sentTimeZone)) {
     return reject("invalid_time_zone");
   }
-  const copies = dishes.map((request, positionInMeal) =>
-    copyDish(stores, request, { mealId: newMeal.id, positionInMeal }),
-  );
-  if (copies.some((copy) => copy === undefined)) {
+  const copied = dishes
+    .map((request, positionInMeal) =>
+      copyDish(stores, request, { mealId: newMeal.id, positionInMeal }),
+    )
+    .filter((copy) => copy !== undefined);
+  if (copied.length !== dishes.length) {
     return reject("source_changed");
   }
   const meal: Meal = {
@@ -92,7 +91,6 @@ export const decideCreateUsualDishMeal = (
     photoIds: [],
     sentTextId: undefined,
   };
-  const copied = copies.filter((copy) => copy !== undefined);
   return {
     result: "applied",
     writeKind: "create",
@@ -102,7 +100,12 @@ export const decideCreateUsualDishMeal = (
       ...copyIds.dishIds.map((recordId) => ({ recordType: "dish" as const, recordId })),
       ...copyIds.ingredientIds.map((recordId) => ({ recordType: "ingredient" as const, recordId })),
     ],
-    usageEvents: [computeMealReceivedEvent(stores.meal, meal, copied.length)],
+    usageEvents: [
+      computeMealReceivedEvent(stores.meal, meal, {
+        entryMethod: "usual_dish",
+        dishCount: copied.length,
+      }),
+    ],
     commit: (receiptId) => {
       stores.meal.insert(meal);
       for (const { dish, ingredients } of copied) {
@@ -115,8 +118,6 @@ export const decideCreateUsualDishMeal = (
   };
 };
 
-// 元が無い、推定を待っている、今の材料の組が端末の写した組と違う（ほかの端末で消した・推定し直した）ときは写さない。
-// 量だけが違う（ほかの端末で直した）ときは、サーバーの今の値で写す
 const copyDish = (
   stores: {
     dish: DishStore;

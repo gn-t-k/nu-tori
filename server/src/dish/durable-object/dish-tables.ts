@@ -126,7 +126,6 @@ const dishCopies = sqliteTable("dish_copies", {
     .references(() => syncLedgerTables.syncWriteReceipts.id),
 });
 
-// 元の料理に量が無ければ行を持たない
 const dishCopyQuantities = sqliteTable("dish_copy_quantities", {
   dishId: text("dish_id")
     .$type<RecordId>()
