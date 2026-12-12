@@ -3,6 +3,7 @@ import { drizzle } from "drizzle-orm/durable-sqlite";
 import { beforeEach, describe, expect, test } from "vitest";
 import { recordIdSchema } from "../domain/record-id";
 import { createDishStore } from "../dish/durable-object/create-dish-store";
+import { createIngredientStore } from "../ingredient/durable-object/create-ingredient-store";
 import { createWeightRecordStore } from "../weight-record/durable-object/create-weight-record-store";
 import { applyDurableObjectMigrations } from "./apply-durable-object-migrations";
 import { durableObjectMigrations } from "./durable-object-migrations";
@@ -1007,3 +1008,972 @@ const seedVersion13WeightRows = (sql: Sql) => {
     );
   }
 };
+
+const recordIdOf = (serial: number) =>
+  recordIdSchema.parse(`f0000000-0000-4000-8000-${String(serial).padStart(12, "0")}`);
+
+// 版 15 の形の料理と材料。A〜E は材料の表の作り直し（#1267）の「テストの仕方」の料理
+const v15 = {
+  mealA: recordIdOf(1),
+  dishA: recordIdOf(2),
+  a1: recordIdOf(3),
+  a2: recordIdOf(4),
+  a3: recordIdOf(5),
+  mealB: recordIdOf(10),
+  dishB: recordIdOf(11),
+  b1: recordIdOf(12),
+  b2: recordIdOf(13),
+  b3: recordIdOf(14),
+  dishB2: recordIdOf(15),
+  b2Old: recordIdOf(16),
+  mealC: recordIdOf(20),
+  dishC: recordIdOf(21),
+  c1: recordIdOf(22),
+  c2: recordIdOf(23),
+  c3: recordIdOf(24),
+  mealD: recordIdOf(30),
+  dishD: recordIdOf(31),
+  d1: recordIdOf(32),
+  d2: recordIdOf(33),
+  d3: recordIdOf(34),
+  dishDPrime: recordIdOf(35),
+  dPrime1: recordIdOf(36),
+  dPrime2: recordIdOf(37),
+  dPrime3: recordIdOf(38),
+  dPrime4: recordIdOf(39),
+  mealE: recordIdOf(40),
+  dishE: recordIdOf(41),
+  e1: recordIdOf(42),
+  goneSourceDish: recordIdOf(43),
+  goneSourceIngredient: recordIdOf(44),
+  mealGone: recordIdOf(50),
+  dishGone: recordIdOf(51),
+  ingredientGone: recordIdOf(52),
+  mealGoneCopy: recordIdOf(53),
+  dishGoneCopy: recordIdOf(54),
+  ingredientGoneCopy: recordIdOf(55),
+  mealRejected: recordIdOf(56),
+  dishRejected: recordIdOf(57),
+  ingredientRejected: recordIdOf(58),
+};
+
+// A の材料の、写しても変わらない値
+const v15ValuesOfA = {
+  rice: {
+    name: "ご飯",
+    unit: "g",
+    edibleGramsPerUnit: 1,
+    positionInDish: 0,
+    nutrientSource: { type: "food_composition", foodNumber: "01088" },
+    nutrients: { energy_kcal: 1.56, carbohydrate_g: 0.371 },
+  },
+  topping: {
+    name: "親子丼の具",
+    unit: "パック",
+    edibleGramsPerUnit: 120,
+    positionInDish: 1,
+    nutrientSource: { type: "nutrition_label", labelBasisGrams: 100 },
+    nutrients: { energy_kcal: 150, protein_g: 12 },
+  },
+  garnish: {
+    name: "三つ葉",
+    unit: "g",
+    edibleGramsPerUnit: 1,
+    positionInDish: 2,
+    nutrientSource: { type: "estimated" },
+    nutrients: { energy_kcal: 0.19 },
+  },
+};
+
+const v15Dishes = [
+  v15.dishA,
+  v15.dishB,
+  v15.dishB2,
+  v15.dishC,
+  v15.dishD,
+  v15.dishDPrime,
+  v15.dishE,
+  v15.dishGone,
+  v15.dishGoneCopy,
+  v15.dishRejected,
+];
+
+const v15Meals = [
+  v15.mealA,
+  v15.mealB,
+  v15.mealC,
+  v15.mealD,
+  v15.mealE,
+  v15.mealGone,
+  v15.mealGoneCopy,
+  v15.mealRejected,
+];
+
+const v15Ingredients = [
+  v15.a1,
+  v15.a2,
+  v15.a3,
+  v15.b1,
+  v15.b2,
+  v15.b3,
+  v15.b2Old,
+  v15.c1,
+  v15.c2,
+  v15.c3,
+  v15.d1,
+  v15.d2,
+  v15.d3,
+  v15.dPrime1,
+  v15.dPrime2,
+  v15.dPrime3,
+  v15.dPrime4,
+  v15.e1,
+  v15.ingredientGone,
+  v15.ingredientGoneCopy,
+  v15.ingredientRejected,
+];
+
+type SeededIngredient = {
+  id: string;
+  dishId: string;
+  name: string;
+  quantity: number;
+  unit: string;
+  grams: number;
+  position: number;
+  source: { foodNumber: string } | { labelBasisGrams: number } | "estimated";
+  nutrients: Record<string, number>;
+};
+
+const seedVersion15DishRows = (sql: Sql) => {
+  let receiptPosition = 0;
+  let changeSequence = 0;
+  sql.exec(
+    "INSERT INTO sync_request_logs (id, device_id, received_at, time_zone, app_version, os_version, pending_write_count, pending_photo_count) VALUES ('request-1', 'device-1', 0, 'Asia/Tokyo', '1.0.0', '26.0', 1, 0)",
+  );
+  sql.exec(
+    "INSERT INTO sync_push_logs (sync_request_log_id, is_final_batch) VALUES ('request-1', 1)",
+  );
+  const insertReceipt = (
+    id: string,
+    { kind, recordType, recordId }: { kind: string; recordType: string; recordId: string },
+    rejection?: string,
+  ) => {
+    sql.exec(
+      "INSERT INTO sync_write_receipts (id, sync_request_log_id, position_in_request, kind, record_type, record_id, result) VALUES (?, 'request-1', ?, ?, ?, ?, ?)",
+      id,
+      receiptPosition++,
+      kind,
+      recordType,
+      recordId,
+      rejection === undefined ? "applied" : "rejected",
+    );
+    if (rejection !== undefined) {
+      sql.exec(
+        "INSERT INTO sync_write_rejections (sync_write_receipt_id, reason) VALUES (?, ?)",
+        id,
+        rejection,
+      );
+      return;
+    }
+    changeSequence += 1;
+    sql.exec(
+      "INSERT INTO record_changes (sequence, record_type, record_id) VALUES (?, ?, ?)",
+      changeSequence,
+      recordType,
+      recordId,
+    );
+    sql.exec(
+      "INSERT INTO sync_write_record_changes (record_change_sequence, sync_write_receipt_id) VALUES (?, ?)",
+      changeSequence,
+      id,
+    );
+  };
+  const insertMeal = (id: string, entryMethod: string) => {
+    sql.exec(
+      "INSERT INTO meals (id, eaten_at, eaten_at_utc_offset_seconds, sent_at, sent_time_zone, entry_method) VALUES (?, 0, 32400, 0, 'Asia/Tokyo', ?)",
+      id,
+      entryMethod,
+    );
+    insertReceipt(`create-${id}`, { kind: "create", recordType: "meal", recordId: id });
+  };
+  const insertEstimation = (
+    id: string,
+    target: { mealId: string } | { dishId: string },
+    { startedAt, end }: { startedAt: number; end: "estimated" | "abandoned" },
+  ) => {
+    const scheduleId = `schedule-of-${id}`;
+    sql.exec(
+      "INSERT INTO estimation_schedules (id, due_at, counted_on) VALUES (?, ?, '2026-12-01')",
+      scheduleId,
+      startedAt,
+    );
+    if ("mealId" in target) {
+      sql.exec(
+        "INSERT INTO meal_estimation_schedules (estimation_schedule_id, meal_id) VALUES (?, ?)",
+        scheduleId,
+        target.mealId,
+      );
+    } else {
+      sql.exec(
+        "INSERT INTO dish_estimation_schedules (estimation_schedule_id, dish_id) VALUES (?, ?)",
+        scheduleId,
+        target.dishId,
+      );
+    }
+    sql.exec(
+      "INSERT INTO estimations (id, estimation_schedule_id, started_at) VALUES (?, ?, ?)",
+      id,
+      scheduleId,
+      startedAt,
+    );
+    if (end === "abandoned") {
+      sql.exec(
+        "INSERT INTO estimation_abandonments (estimation_id, abandoned_at) VALUES (?, ?)",
+        id,
+        startedAt + 1000,
+      );
+    } else {
+      sql.exec(
+        "INSERT INTO estimation_completions (estimation_id, completed_at, result) VALUES (?, ?, 'estimated')",
+        id,
+        startedAt + 1000,
+      );
+    }
+  };
+  const insertDish = (id: string, mealId: string, name: string, position: number) => {
+    sql.exec(
+      "INSERT INTO dishes (id, meal_id, name, position_in_meal) VALUES (?, ?, ?, ?)",
+      id,
+      mealId,
+      name,
+      position,
+    );
+  };
+  const applyEstimation = (
+    dishId: string,
+    estimationId: string,
+    quantity?: { quantity: number; unit: string },
+  ) => {
+    sql.exec(
+      "INSERT INTO dish_estimation_applications (dish_id, estimation_id) VALUES (?, ?)",
+      dishId,
+      estimationId,
+    );
+    if (quantity !== undefined) {
+      sql.exec(
+        "INSERT INTO dish_estimated_quantities (dish_id, estimation_id, quantity, unit) VALUES (?, ?, ?, ?)",
+        dishId,
+        estimationId,
+        quantity.quantity,
+        quantity.unit,
+      );
+    }
+  };
+  const insertIngredientDetails = (
+    { id, source, nutrients }: SeededIngredient,
+    tables: { foodComposition: string; nutritionLabel: string; nutrients: string; column: string },
+  ) => {
+    if (typeof source === "object" && "foodNumber" in source) {
+      sql.exec(
+        `INSERT INTO ${tables.foodComposition} (${tables.column}, food_number) VALUES (?, ?)`,
+        id,
+        source.foodNumber,
+      );
+    }
+    if (typeof source === "object" && "labelBasisGrams" in source) {
+      sql.exec(
+        `INSERT INTO ${tables.nutritionLabel} (${tables.column}, label_basis_grams) VALUES (?, ?)`,
+        id,
+        source.labelBasisGrams,
+      );
+    }
+    for (const [nutrient, amount] of Object.entries(nutrients)) {
+      sql.exec(
+        `INSERT INTO ${tables.nutrients} (id, ${tables.column}, nutrient, amount_per_basis) VALUES (?, ?, ?, ?)`,
+        `nutrient-${nutrient}-of-${id}`,
+        id,
+        nutrient,
+        amount,
+      );
+    }
+  };
+  const insertEstimatedIngredient = (estimationId: string, ingredient: SeededIngredient) => {
+    sql.exec(
+      "INSERT INTO ingredients (id, dish_id, estimation_id, name, quantity, unit, edible_grams_per_unit, position_in_dish) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+      ingredient.id,
+      ingredient.dishId,
+      estimationId,
+      ingredient.name,
+      ingredient.quantity,
+      ingredient.unit,
+      ingredient.grams,
+      ingredient.position,
+    );
+    insertIngredientDetails(ingredient, {
+      foodComposition: "food_composition_ingredients",
+      nutritionLabel: "nutrition_label_ingredients",
+      nutrients: "ingredient_nutrients",
+      column: "ingredient_id",
+    });
+  };
+  const insertCopiedIngredient = (
+    { sourceIngredientId, quantitySource }: { sourceIngredientId: string; quantitySource: string },
+    ingredient: SeededIngredient,
+  ) => {
+    sql.exec(
+      "INSERT INTO copied_ingredients (id, dish_id, source_ingredient_id, name, quantity, quantity_source, unit, edible_grams_per_unit, position_in_dish) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+      ingredient.id,
+      ingredient.dishId,
+      sourceIngredientId,
+      ingredient.name,
+      ingredient.quantity,
+      quantitySource,
+      ingredient.unit,
+      ingredient.grams,
+      ingredient.position,
+    );
+    insertIngredientDetails(ingredient, {
+      foodComposition: "food_composition_copied_ingredients",
+      nutritionLabel: "nutrition_label_copied_ingredients",
+      nutrients: "copied_ingredient_nutrients",
+      column: "copied_ingredient_id",
+    });
+  };
+  const copyDish = (
+    receiptId: string,
+    { dishId, sourceDishId }: { dishId: string; sourceDishId: string },
+    quantity?: { quantity: number; unit: string; source: string },
+  ) => {
+    sql.exec(
+      "INSERT INTO dish_copies (dish_id, source_dish_id, sync_write_receipt_id) VALUES (?, ?, ?)",
+      dishId,
+      sourceDishId,
+      receiptId,
+    );
+    if (quantity !== undefined) {
+      sql.exec(
+        "INSERT INTO dish_copy_quantities (dish_id, quantity, unit, quantity_source) VALUES (?, ?, ?, ?)",
+        dishId,
+        quantity.quantity,
+        quantity.unit,
+        quantity.source,
+      );
+    }
+  };
+  const correctDish = (
+    dishId: string,
+    correction: {
+      name?: string;
+      quantity?: { value: number; proportions: Record<string, number>; copied: boolean };
+    },
+  ) => {
+    const receiptId = `update-${dishId}-${changeSequence + 1}`;
+    insertReceipt(receiptId, { kind: "update", recordType: "dish", recordId: dishId });
+    if (correction.quantity !== undefined) {
+      sql.exec(
+        "INSERT INTO dish_quantity_corrections (sync_write_receipt_id, quantity) VALUES (?, ?)",
+        receiptId,
+        correction.quantity.value,
+      );
+      for (const [ingredientId, quantity] of Object.entries(correction.quantity.proportions)) {
+        sql.exec(
+          correction.quantity.copied
+            ? "INSERT INTO dish_quantity_correction_copied_ingredients (sync_write_receipt_id, copied_ingredient_id, quantity) VALUES (?, ?, ?)"
+            : "INSERT INTO dish_quantity_correction_ingredients (sync_write_receipt_id, ingredient_id, quantity) VALUES (?, ?, ?)",
+          receiptId,
+          ingredientId,
+          quantity,
+        );
+      }
+    }
+    if (correction.name !== undefined) {
+      sql.exec(
+        "INSERT INTO dish_name_corrections (sync_write_receipt_id, name) VALUES (?, ?)",
+        receiptId,
+        correction.name,
+      );
+    }
+  };
+  const correctIngredient = (ingredientId: string, quantity: number) => {
+    const receiptId = `update-${ingredientId}-${changeSequence + 1}`;
+    insertReceipt(receiptId, { kind: "update", recordType: "ingredient", recordId: ingredientId });
+    sql.exec(
+      "INSERT INTO ingredient_quantity_corrections (sync_write_receipt_id, quantity) VALUES (?, ?)",
+      receiptId,
+      quantity,
+    );
+  };
+  const markDeleted = (
+    receiptId: string,
+    { dishIds, ingredientIds }: { dishIds: string[]; ingredientIds: string[] },
+  ) => {
+    sql.exec("INSERT INTO meal_deletions (sync_write_receipt_id) VALUES (?)", receiptId);
+    for (const dishId of dishIds) {
+      sql.exec(
+        "INSERT INTO dish_deletions (dish_id, sync_write_receipt_id) VALUES (?, ?)",
+        dishId,
+        receiptId,
+      );
+    }
+    for (const ingredientId of ingredientIds) {
+      sql.exec(
+        "INSERT INTO ingredient_deletions (ingredient_id, sync_write_receipt_id) VALUES (?, ?)",
+        ingredientId,
+        receiptId,
+      );
+    }
+  };
+
+  // A: 推定できた料理。3つの栄養の出どころの材料を、料理の量の直しで比例させ、そのあと1つを直す
+  insertMeal(v15.mealA, "captured");
+  insertEstimation("estimation-a", { mealId: v15.mealA }, { startedAt: 1000, end: "estimated" });
+  insertDish(v15.dishA, v15.mealA, "親子丼", 0);
+  applyEstimation(v15.dishA, "estimation-a", { quantity: 1, unit: "杯" });
+  const ingredientsOfA: SeededIngredient[] = [
+    {
+      id: v15.a1,
+      dishId: v15.dishA,
+      name: "ご飯",
+      quantity: 200,
+      unit: "g",
+      grams: 1,
+      position: 0,
+      source: { foodNumber: "01088" },
+      nutrients: { energy_kcal: 1.56, carbohydrate_g: 0.371 },
+    },
+    {
+      id: v15.a2,
+      dishId: v15.dishA,
+      name: "親子丼の具",
+      quantity: 1,
+      unit: "パック",
+      grams: 120,
+      position: 1,
+      source: { labelBasisGrams: 100 },
+      nutrients: { energy_kcal: 150, protein_g: 12 },
+    },
+    {
+      id: v15.a3,
+      dishId: v15.dishA,
+      name: "三つ葉",
+      quantity: 2,
+      unit: "g",
+      grams: 1,
+      position: 2,
+      source: "estimated",
+      nutrients: { energy_kcal: 0.19 },
+    },
+  ];
+  for (const ingredient of ingredientsOfA) {
+    insertEstimatedIngredient("estimation-a", ingredient);
+  }
+  correctDish(v15.dishA, {
+    quantity: {
+      value: 1.5,
+      proportions: { [v15.a1]: 300, [v15.a2]: 1.5, [v15.a3]: 3 },
+      copied: false,
+    },
+  });
+  correctIngredient(v15.a2, 2);
+
+  // B: 名前を直して推定し直した料理。B2: 推定し直しが通らず、量の無い当てた推定だけが足された料理
+  insertMeal(v15.mealB, "captured");
+  insertEstimation("estimation-b", { mealId: v15.mealB }, { startedAt: 1000, end: "estimated" });
+  insertDish(v15.dishB, v15.mealB, "焼き魚", 0);
+  insertDish(v15.dishB2, v15.mealB, "みそ汁", 1);
+  applyEstimation(v15.dishB, "estimation-b", { quantity: 1, unit: "皿" });
+  applyEstimation(v15.dishB2, "estimation-b", { quantity: 1, unit: "杯" });
+  insertEstimatedIngredient("estimation-b", {
+    id: v15.b1,
+    dishId: v15.dishB,
+    name: "鮭",
+    quantity: 80,
+    unit: "g",
+    grams: 1,
+    position: 0,
+    source: { foodNumber: "10134" },
+    nutrients: { energy_kcal: 1.24 },
+  });
+  insertEstimatedIngredient("estimation-b", {
+    id: v15.b2Old,
+    dishId: v15.dishB2,
+    name: "みそ",
+    quantity: 12,
+    unit: "g",
+    grams: 1,
+    position: 0,
+    source: { foodNumber: "17045" },
+    nutrients: { energy_kcal: 1.82 },
+  });
+  correctDish(v15.dishB, { name: "鯖の塩焼き" });
+  insertEstimation(
+    "estimation-b-renamed",
+    { dishId: v15.dishB },
+    { startedAt: 3000, end: "estimated" },
+  );
+  applyEstimation(v15.dishB, "estimation-b-renamed", { quantity: 1.2, unit: "皿" });
+  for (const ingredient of [
+    {
+      id: v15.b2,
+      name: "鯖",
+      quantity: 90,
+      source: { foodNumber: "10154" },
+      nutrients: { energy_kcal: 2.11, fat_g: 0.168 },
+    },
+    { id: v15.b3, name: "大根おろし", quantity: 30, source: "estimated" as const, nutrients: {} },
+  ].map((reestimated, position) => ({
+    ...reestimated,
+    dishId: v15.dishB,
+    unit: "g",
+    grams: 1,
+    position,
+  }))) {
+    insertEstimatedIngredient("estimation-b-renamed", ingredient);
+  }
+  correctDish(v15.dishB2, { name: "豚汁" });
+  insertEstimation(
+    "estimation-b2-renamed",
+    { dishId: v15.dishB2 },
+    { startedAt: 3000, end: "abandoned" },
+  );
+  applyEstimation(v15.dishB2, "estimation-b2-renamed");
+
+  // C: A から写した料理（写しの量は corrected）。写したあと料理の量を直して写した材料に比例させ、1つを直す
+  insertMeal(v15.mealC, "usual_dish");
+  insertDish(v15.dishC, v15.mealC, "親子丼", 0);
+  copyDish(
+    `create-${v15.mealC}`,
+    { dishId: v15.dishC, sourceDishId: v15.dishA },
+    { quantity: 1.5, unit: "杯", source: "corrected" },
+  );
+  for (const [index, quantitySource] of ["estimated", "corrected", "estimated"].entries()) {
+    const source = ingredientsOfA[index];
+    if (source === undefined) {
+      throw new Error("A の材料が足りない");
+    }
+    const copiedId = [v15.c1, v15.c2, v15.c3][index] ?? "";
+    insertCopiedIngredient(
+      { sourceIngredientId: source.id, quantitySource },
+      {
+        ...source,
+        id: copiedId,
+        dishId: v15.dishC,
+        quantity: [300, 2, 3][index] ?? 0,
+      },
+    );
+  }
+  correctDish(v15.dishC, {
+    quantity: {
+      value: 2,
+      proportions: { [v15.c1]: 400, [v15.c2]: 2.5, [v15.c3]: 4 },
+      copied: true,
+    },
+  });
+  correctIngredient(v15.c1, 350);
+
+  // D: B から写し（写しの量は estimated）、名前を直して推定し直した料理。推定の量が書かれ、写した材料が代わる
+  // D': A から写し（写しの量は corrected）、名前を直して推定し直した料理。推定の量は書かれず、写しの量のまま
+  insertMeal(v15.mealD, "usual_dish");
+  insertDish(v15.dishD, v15.mealD, "鯖の塩焼き", 0);
+  insertDish(v15.dishDPrime, v15.mealD, "親子丼", 1);
+  copyDish(
+    `create-${v15.mealD}`,
+    { dishId: v15.dishD, sourceDishId: v15.dishB },
+    { quantity: 1.2, unit: "皿", source: "estimated" },
+  );
+  copyDish(
+    `create-${v15.mealD}`,
+    { dishId: v15.dishDPrime, sourceDishId: v15.dishA },
+    { quantity: 1.5, unit: "杯", source: "corrected" },
+  );
+  insertCopiedIngredient(
+    { sourceIngredientId: v15.b2, quantitySource: "estimated" },
+    {
+      id: v15.d1,
+      dishId: v15.dishD,
+      name: "鯖",
+      quantity: 90,
+      unit: "g",
+      grams: 1,
+      position: 0,
+      source: { foodNumber: "10154" },
+      nutrients: { energy_kcal: 2.11, fat_g: 0.168 },
+    },
+  );
+  insertCopiedIngredient(
+    { sourceIngredientId: v15.b3, quantitySource: "estimated" },
+    {
+      id: v15.d2,
+      dishId: v15.dishD,
+      name: "大根おろし",
+      quantity: 30,
+      unit: "g",
+      grams: 1,
+      position: 1,
+      source: "estimated",
+      nutrients: {},
+    },
+  );
+  for (const [index, quantitySource] of ["estimated", "corrected", "estimated"].entries()) {
+    const source = ingredientsOfA[index];
+    if (source === undefined) {
+      throw new Error("A の材料が足りない");
+    }
+    insertCopiedIngredient(
+      { sourceIngredientId: source.id, quantitySource },
+      {
+        ...source,
+        id: [v15.dPrime1, v15.dPrime2, v15.dPrime3][index] ?? "",
+        dishId: v15.dishDPrime,
+        quantity: [300, 2, 3][index] ?? 0,
+      },
+    );
+  }
+  correctDish(v15.dishD, { name: "鯖の味噌煮" });
+  insertEstimation(
+    "estimation-d-renamed",
+    { dishId: v15.dishD },
+    { startedAt: 5000, end: "estimated" },
+  );
+  applyEstimation(v15.dishD, "estimation-d-renamed", { quantity: 1, unit: "皿" });
+  insertEstimatedIngredient("estimation-d-renamed", {
+    id: v15.d3,
+    dishId: v15.dishD,
+    name: "鯖の味噌煮",
+    quantity: 150,
+    unit: "g",
+    grams: 1,
+    position: 0,
+    source: "estimated",
+    nutrients: { energy_kcal: 2.1 },
+  });
+  correctDish(v15.dishDPrime, { name: "他人丼" });
+  insertEstimation(
+    "estimation-d-prime-renamed",
+    { dishId: v15.dishDPrime },
+    { startedAt: 5000, end: "estimated" },
+  );
+  applyEstimation(v15.dishDPrime, "estimation-d-prime-renamed");
+  insertEstimatedIngredient("estimation-d-prime-renamed", {
+    id: v15.dPrime4,
+    dishId: v15.dishDPrime,
+    name: "他人丼",
+    quantity: 1,
+    unit: "杯",
+    grams: 450,
+    position: 0,
+    source: "estimated",
+    nutrients: { energy_kcal: 1.6 },
+  });
+
+  // E: 量の無い料理から写した料理（写しの量の行が無い）。写す元はもう消えている
+  insertMeal(v15.mealE, "usual_dish");
+  insertDish(v15.dishE, v15.mealE, "サラダ", 0);
+  copyDish(`create-${v15.mealE}`, { dishId: v15.dishE, sourceDishId: v15.goneSourceDish });
+  insertCopiedIngredient(
+    { sourceIngredientId: v15.goneSourceIngredient, quantitySource: "estimated" },
+    {
+      id: v15.e1,
+      dishId: v15.dishE,
+      name: "レタス",
+      quantity: 40,
+      unit: "g",
+      grams: 1,
+      position: 0,
+      source: { foodNumber: "06312" },
+      nutrients: { energy_kcal: 0.11 },
+    },
+  );
+
+  // 消した記録: 推定の食事と写した食事を消した削除の印と、source_changed で断った写しの削除の印
+  for (const [mealId, dishId, ingredientId] of [
+    [v15.mealGone, v15.dishGone, v15.ingredientGone],
+    [v15.mealGoneCopy, v15.dishGoneCopy, v15.ingredientGoneCopy],
+  ] as const) {
+    insertReceipt(`create-${mealId}`, { kind: "create", recordType: "meal", recordId: mealId });
+    const receiptId = `delete-${mealId}`;
+    insertReceipt(receiptId, { kind: "delete", recordType: "meal", recordId: mealId });
+    markDeleted(receiptId, { dishIds: [dishId], ingredientIds: [ingredientId] });
+  }
+  const rejectedReceiptId = `create-${v15.mealRejected}`;
+  insertReceipt(
+    rejectedReceiptId,
+    { kind: "create", recordType: "meal", recordId: v15.mealRejected },
+    "source_changed",
+  );
+  markDeleted(rejectedReceiptId, {
+    dishIds: [v15.dishRejected],
+    ingredientIds: [v15.ingredientRejected],
+  });
+};
+
+describe("版 15 の形の料理と材料を、今のコードで読む", () => {
+  describe("推定した料理・推定し直した料理・写した料理・消した記録があるとき", () => {
+    let account: DurableObjectStub;
+    beforeEach(async () => {
+      account = env.ACCOUNT.get(env.ACCOUNT.newUniqueId());
+      await runInDurableObject(account, async (_, state) => {
+        await state.storage.deleteAll();
+        applyDurableObjectMigrations(
+          state.storage,
+          durableObjectMigrations.filter(({ version }) => version <= 15),
+        );
+        seedVersion15DishRows(state.storage.sql);
+        applyDurableObjectMigrations(state.storage, durableObjectMigrations);
+      });
+    });
+
+    test("料理の名前・量・量の出どころ・版が、写した料理と推定し直した料理を含めて今の値のままであること", async () => {
+      const dishes = await runInDurableObject(account, (_, state) => {
+        const store = createDishStore(drizzle(state.storage));
+        return v15Dishes.map((id) => store.find(id));
+      });
+      expect(dishes).toEqual([
+        {
+          id: v15.dishA,
+          mealId: v15.mealA,
+          name: "親子丼",
+          positionInMeal: 0,
+          quantity: { value: 1.5, unit: "杯", source: "corrected" },
+          version: 3,
+        },
+        {
+          id: v15.dishB,
+          mealId: v15.mealB,
+          name: "鯖の塩焼き",
+          positionInMeal: 0,
+          quantity: { value: 1.2, unit: "皿", source: "estimated" },
+          version: 3,
+        },
+        {
+          id: v15.dishB2,
+          mealId: v15.mealB,
+          name: "豚汁",
+          positionInMeal: 1,
+          quantity: { value: 1, unit: "杯", source: "estimated" },
+          version: 3,
+        },
+        {
+          id: v15.dishC,
+          mealId: v15.mealC,
+          name: "親子丼",
+          positionInMeal: 0,
+          quantity: { value: 2, unit: "杯", source: "corrected" },
+          version: 3,
+        },
+        {
+          id: v15.dishD,
+          mealId: v15.mealD,
+          name: "鯖の味噌煮",
+          positionInMeal: 0,
+          quantity: { value: 1, unit: "皿", source: "estimated" },
+          version: 3,
+        },
+        {
+          id: v15.dishDPrime,
+          mealId: v15.mealD,
+          name: "他人丼",
+          positionInMeal: 1,
+          quantity: { value: 1.5, unit: "杯", source: "corrected" },
+          version: 3,
+        },
+        {
+          id: v15.dishE,
+          mealId: v15.mealE,
+          name: "サラダ",
+          positionInMeal: 0,
+          quantity: undefined,
+          version: 1,
+        },
+        undefined,
+        undefined,
+        undefined,
+      ]);
+    });
+
+    test("今の材料の値が、量の直しと比例と量の出どころを含めて今の値のままで、代わった材料と消した材料は読めないこと", async () => {
+      const ingredients = await runInDurableObject(account, (_, state) => {
+        const store = createIngredientStore(drizzle(state.storage));
+        return Object.fromEntries(v15Ingredients.map((id) => [id, store.find(id)]));
+      });
+      expect(ingredients).toEqual({
+        [v15.a1]: {
+          ...v15ValuesOfA.rice,
+          id: v15.a1,
+          dishId: v15.dishA,
+          quantity: 300,
+          quantitySource: "estimated",
+        },
+        [v15.a2]: {
+          ...v15ValuesOfA.topping,
+          id: v15.a2,
+          dishId: v15.dishA,
+          quantity: 2,
+          quantitySource: "corrected",
+        },
+        [v15.a3]: {
+          ...v15ValuesOfA.garnish,
+          id: v15.a3,
+          dishId: v15.dishA,
+          quantity: 3,
+          quantitySource: "estimated",
+        },
+        [v15.b1]: undefined,
+        [v15.b2]: {
+          id: v15.b2,
+          dishId: v15.dishB,
+          name: "鯖",
+          quantity: 90,
+          quantitySource: "estimated",
+          unit: "g",
+          edibleGramsPerUnit: 1,
+          positionInDish: 0,
+          nutrientSource: { type: "food_composition", foodNumber: "10154" },
+          nutrients: { energy_kcal: 2.11, fat_g: 0.168 },
+        },
+        [v15.b3]: {
+          id: v15.b3,
+          dishId: v15.dishB,
+          name: "大根おろし",
+          quantity: 30,
+          quantitySource: "estimated",
+          unit: "g",
+          edibleGramsPerUnit: 1,
+          positionInDish: 1,
+          nutrientSource: { type: "estimated" },
+          nutrients: {},
+        },
+        [v15.b2Old]: undefined,
+        [v15.c1]: {
+          ...v15ValuesOfA.rice,
+          id: v15.c1,
+          dishId: v15.dishC,
+          quantity: 350,
+          quantitySource: "corrected",
+        },
+        // 直していない写した材料は、写したときの量の出どころ（corrected）を保つ
+        [v15.c2]: {
+          ...v15ValuesOfA.topping,
+          id: v15.c2,
+          dishId: v15.dishC,
+          quantity: 2.5,
+          quantitySource: "corrected",
+        },
+        [v15.c3]: {
+          ...v15ValuesOfA.garnish,
+          id: v15.c3,
+          dishId: v15.dishC,
+          quantity: 4,
+          quantitySource: "estimated",
+        },
+        [v15.d1]: undefined,
+        [v15.d2]: undefined,
+        [v15.d3]: {
+          id: v15.d3,
+          dishId: v15.dishD,
+          name: "鯖の味噌煮",
+          quantity: 150,
+          quantitySource: "estimated",
+          unit: "g",
+          edibleGramsPerUnit: 1,
+          positionInDish: 0,
+          nutrientSource: { type: "estimated" },
+          nutrients: { energy_kcal: 2.1 },
+        },
+        [v15.dPrime1]: undefined,
+        [v15.dPrime2]: undefined,
+        [v15.dPrime3]: undefined,
+        [v15.dPrime4]: {
+          id: v15.dPrime4,
+          dishId: v15.dishDPrime,
+          name: "他人丼",
+          quantity: 1,
+          quantitySource: "estimated",
+          unit: "杯",
+          edibleGramsPerUnit: 450,
+          positionInDish: 0,
+          nutrientSource: { type: "estimated" },
+          nutrients: { energy_kcal: 1.6 },
+        },
+        [v15.e1]: {
+          id: v15.e1,
+          dishId: v15.dishE,
+          name: "レタス",
+          quantity: 40,
+          quantitySource: "estimated",
+          unit: "g",
+          edibleGramsPerUnit: 1,
+          positionInDish: 0,
+          nutrientSource: { type: "food_composition", foodNumber: "06312" },
+          nutrients: { energy_kcal: 0.11 },
+        },
+        [v15.ingredientGone]: undefined,
+        [v15.ingredientGoneCopy]: undefined,
+        [v15.ingredientRejected]: undefined,
+      });
+    });
+
+    test("料理の今の材料と、料理・食事の材料の ID が今のままであること", async () => {
+      const ids = await runInDurableObject(account, (_, state) => {
+        const store = createIngredientStore(drizzle(state.storage));
+        return {
+          current: v15Dishes.map((id) => store.findCurrentIdsOfDish(id)),
+          ofDish: v15Dishes.map((id) => store.findIdsOfDish(id).toSorted()),
+          ofMeal: v15Meals.map((id) => store.findIdsOfMeal(id).toSorted()),
+        };
+      });
+      expect(ids).toEqual({
+        current: [
+          [v15.a1, v15.a2, v15.a3],
+          [v15.b2, v15.b3],
+          [],
+          [v15.c1, v15.c2, v15.c3],
+          [v15.d3],
+          [v15.dPrime4],
+          [v15.e1],
+          [],
+          [],
+          [],
+        ],
+        ofDish: [
+          [v15.a1, v15.a2, v15.a3],
+          [v15.b1, v15.b2, v15.b3],
+          [v15.b2Old],
+          [v15.c1, v15.c2, v15.c3],
+          [v15.d1, v15.d2, v15.d3],
+          [v15.dPrime1, v15.dPrime2, v15.dPrime3, v15.dPrime4],
+          [v15.e1],
+          [],
+          [],
+          [],
+        ],
+        ofMeal: [
+          [v15.a1, v15.a2, v15.a3],
+          [v15.b1, v15.b2, v15.b3, v15.b2Old],
+          [v15.c1, v15.c2, v15.c3],
+          [v15.d1, v15.d2, v15.d3, v15.dPrime1, v15.dPrime2, v15.dPrime3, v15.dPrime4],
+          [v15.e1],
+          [],
+          [],
+          [],
+        ],
+      });
+    });
+
+    test("代わった材料と、削除の印のある材料の見分けが今のままであること", async () => {
+      const marks = await runInDurableObject(account, (_, state) => {
+        const store = createIngredientStore(drizzle(state.storage));
+        return {
+          replaced: v15Ingredients.filter((id) => store.isReplaced(id)),
+          deleted: v15Ingredients.filter((id) => store.hasDeletion(id)),
+        };
+      });
+      const replaced = [v15.b1, v15.b2Old, v15.d1, v15.d2, v15.dPrime1, v15.dPrime2, v15.dPrime3];
+      expect(marks).toEqual({
+        replaced,
+        deleted: [...replaced, v15.ingredientGone, v15.ingredientGoneCopy, v15.ingredientRejected],
+      });
+    });
+  });
+});
