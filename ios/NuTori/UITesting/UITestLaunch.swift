@@ -16,6 +16,7 @@
         let dayPassesOnReturn: Bool
         let cacheHoldsRecords: Bool
         let listingReplyLineCount: Int
+        let pullsUntilMealEstimated: Int
         let localServer: LocalServer?
         let deviceBoundaries: DeviceBoundaries
 
@@ -71,6 +72,9 @@
                 cacheHoldsRecords: environment["UI_TEST_CACHE_HOLDS_RECORDS"] != nil,
                 listingReplyLineCount: environment["UI_TEST_LISTING_REPLY_LINE_COUNT"].flatMap(
                     Int.init) ?? 0,
+                pullsUntilMealEstimated: environment["UI_TEST_MEAL_ESTIMATION_PULLS"].flatMap(
+                    Int.init)
+                    ?? 1,
                 localServer: LocalServer(environment: environment),
                 deviceBoundaries: environment["UI_TEST_DEVICE_BOUNDARIES"] == "live"
                     ? .live : .substituted

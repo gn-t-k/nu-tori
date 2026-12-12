@@ -116,7 +116,24 @@ public actor RecordSync {
         guard let result = try? await syncAfterInFlight(), result.ending == .finished else {
             return
         }
-        followEstimationInBackground(sentAt: clock.monotonicNow())
+        followEstimationInBackground(startedAt: clock.monotonicNow())
+    }
+
+    public func followEstimationAfterOpening() {
+        followingWhileClosed?.cancel()
+        followingWhileClosed = nil
+        followEstimationInBackground(startedAt: clock.monotonicNow())
+    }
+
+    public func followEstimationWhileClosed() async -> Task<Void, Never>? {
+        let followUp = EstimationFollowUp.whileClosed(
+            cache: store, isUploading: { [mealPhotos] in await mealPhotos.isUploading() },
+            now: clock.monotonicNow, wait: clock.wait)
+        guard (try? await followUp.hasAnythingToFollow()) == true else { return nil }
+        let following = Task<Void, Never> { try? await followUp.run { try await self.sync() } }
+        followingWhileClosed?.cancel()
+        followingWhileClosed = following
+        return following
     }
 
     public func resendPendingPhotos() async {
@@ -199,6 +216,7 @@ public actor RecordSync {
     private var initialPullStartedAt: Date?
     private let syncRun = SharedRun<SyncResult?>()
     private var isSendingIssuedGoalSetupNotice = false
+    private var followingWhileClosed: Task<Void, Never>?
     private let noticeTimer = Mutex(NoticeTimer.stopped)
     private lazy var replyWatches = ReplyWatches(
         watch: watchReply,
@@ -278,7 +296,7 @@ public actor RecordSync {
             awaiting: { try await engine.sentTextsAwaitingResponse() },
             watching: { await self.replyWatches.connectedSentTextIds },
             sync: { try await self.sync() })
-        followEstimationInBackground(sentAt: sentAt)
+        followEstimationInBackground(startedAt: sentAt)
     }
 
     private func followReplies(_ engine: SyncEngine) async {
@@ -290,9 +308,9 @@ public actor RecordSync {
         Task { _ = try? await self.syncAfterInFlight() }
     }
 
-    private func followEstimationInBackground(sentAt: ContinuousClock.Instant) {
-        let followUp = EstimationFollowUp(
-            sentAt: sentAt, cache: store, now: clock.monotonicNow, wait: clock.wait)
+    private func followEstimationInBackground(startedAt: ContinuousClock.Instant) {
+        let followUp = EstimationFollowUp.whileOpen(
+            startedAt: startedAt, cache: store, now: clock.monotonicNow, wait: clock.wait)
         Task { try? await followUp.run { try await self.sync() } }
     }
 

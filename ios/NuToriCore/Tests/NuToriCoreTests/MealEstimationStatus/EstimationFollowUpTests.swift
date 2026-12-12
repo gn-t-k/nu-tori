@@ -45,8 +45,8 @@ struct EstimationFollowUpTests {
             ])
             engine = .fixture(store: store, transport: transport)
             _ = try await engine.sync()
-            followUp = EstimationFollowUp(
-                sentAt: clock.now(), cache: store, now: clock.now, wait: clock.wait)
+            followUp = .whileOpen(
+                startedAt: clock.now(), cache: store, now: clock.now, wait: clock.wait)
         }
 
         @Test("数秒おきに取りに行き、推定中の料理が無くなったらやめること")
@@ -72,8 +72,8 @@ struct EstimationFollowUpTests {
                     EstimationFollowUpTests.dishStatusPage("deferred_to_next_day", sequence: 1)
                 ]))
             _ = try await engine.sync()
-            followUp = EstimationFollowUp(
-                sentAt: clock.now(), cache: store, now: clock.now, wait: clock.wait)
+            followUp = .whileOpen(
+                startedAt: clock.now(), cache: store, now: clock.now, wait: clock.wait)
         }
 
         @Test("待たずに、取りに行かないこと")
@@ -104,8 +104,8 @@ struct EstimationFollowUpTests {
             ])
             engine = .fixture(store: store, transport: transport)
             _ = try await engine.sync()
-            followUp = EstimationFollowUp(
-                sentAt: clock.now(), cache: store, now: clock.now, wait: clock.wait)
+            followUp = .whileOpen(
+                startedAt: clock.now(), cache: store, now: clock.now, wait: clock.wait)
         }
 
         @Test("数秒おきに取りに行き、推定中の食事が無くなったらやめること")
@@ -132,8 +132,8 @@ struct EstimationFollowUpTests {
             ])
             engine = .fixture(store: store, transport: transport)
             _ = try await engine.sync()
-            followUp = EstimationFollowUp(
-                sentAt: clock.now(), cache: store, now: clock.now, wait: clock.wait)
+            followUp = .whileOpen(
+                startedAt: clock.now(), cache: store, now: clock.now, wait: clock.wait)
         }
 
         @Test("送ってから1分で取りに行くのをやめ、ふだんの時機に任せること")
@@ -159,8 +159,8 @@ struct EstimationFollowUpTests {
             ])
             let engine = SyncEngine.fixture(store: store, transport: transport)
             _ = try await engine.sync()
-            followUp = EstimationFollowUp(
-                sentAt: clock.now(), cache: store, now: clock.now, wait: clock.wait)
+            followUp = .whileOpen(
+                startedAt: clock.now(), cache: store, now: clock.now, wait: clock.wait)
         }
 
         @Test("待たずに、取りに行かないこと")
@@ -188,8 +188,8 @@ struct EstimationFollowUpTests {
                     EstimationFollowUpTests.statusPage("estimating", sequence: 1)
                 ]))
             _ = try await engine.sync()
-            followUp = EstimationFollowUp(
-                sentAt: clock.now(), cache: store, now: clock.now, wait: clock.wait)
+            followUp = .whileOpen(
+                startedAt: clock.now(), cache: store, now: clock.now, wait: clock.wait)
         }
 
         @Test("続けずにやめること")
@@ -202,6 +202,71 @@ struct EstimationFollowUpTests {
             }
 
             #expect(syncCount == 1)
+        }
+    }
+
+    @Suite("閉じたあと、推定中のまま1分を過ぎてから推定できたとき")
+    struct ClosedAndEstimatedAfterAMinute {
+        let clock: WaitingClock
+        let transport: ClientTransportMock
+        let engine: SyncEngine
+        let followUp: EstimationFollowUp
+
+        init() async throws {
+            clock = WaitingClock()
+            let store = try SyncBoxMock.ok()
+            transport = .sync(
+                pullPages: (1...25).map {
+                    EstimationFollowUpTests.statusPage("estimating", sequence: $0)
+                } + [EstimationFollowUpTests.statusPage("estimated", sequence: 26)])
+            engine = .fixture(store: store, transport: transport)
+            _ = try await engine.sync()
+            followUp = .whileClosed(
+                cache: store, isUploading: { false }, now: clock.now, wait: clock.wait)
+        }
+
+        @Test("1分でやめず、推定できるまで数秒おきに取りに行くこと")
+        func pollsPastAMinute() async throws {
+            try await followUp.run { try await engine.sync() }
+
+            #expect(try transport.pullQueries.count == 26)
+            #expect(clock.waits == Array(repeating: .seconds(3), count: 25))
+        }
+    }
+
+    @Suite("閉じたとき、写真を送っているあいだで、推定中のものはまだ無いとき")
+    struct ClosedWhileUploading {
+        let clock: WaitingClock
+        let followUp: EstimationFollowUp
+
+        init() async throws {
+            clock = WaitingClock()
+            let store = try SyncBoxMock.ok()
+            let uploadChecks = Tally()
+            followUp = .whileClosed(
+                cache: store,
+                isUploading: {
+                    uploadChecks.add()
+                    return uploadChecks.count <= 2
+                }, now: clock.now, wait: clock.wait)
+        }
+
+        @Test("取りに行くものがあると答えること")
+        func hasSomethingToFollow() async throws {
+            #expect(try await followUp.hasAnythingToFollow())
+        }
+
+        @Test("送り終えるまで数秒おきに取りに行き、送り終えてからもう1回取りに行くこと")
+        func pollsUntilUploaded() async throws {
+            var syncCount = 0
+
+            try await followUp.run {
+                syncCount += 1
+                return SyncResult(rejectedWrites: [], ending: .finished)
+            }
+
+            #expect(syncCount == 3)
+            #expect(clock.waits == [.seconds(3), .seconds(3), .seconds(3)])
         }
     }
 }

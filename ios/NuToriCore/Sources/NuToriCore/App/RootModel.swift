@@ -180,6 +180,10 @@ public final class RootModel {
         Task { await recordSync.stopFollowingReplies() }
     }
 
+    public func followEstimationWhileClosed() async -> Task<Void, Never>? {
+        await recordSync.followEstimationWhileClosed()
+    }
+
     public func noteAppActive() {
         switch rejectionAcceptance {
         case .ignoring:
@@ -375,6 +379,7 @@ public final class RootModel {
             await health.aroundTimelineSync {
                 _ = try await self.recordSync.sync()
             }
+            await recordSync.followEstimationAfterOpening()
             recordSync.startWaitingForNoticeTime()
         case .opening, .signIn:
             return
