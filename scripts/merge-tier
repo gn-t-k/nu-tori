@@ -57,7 +57,7 @@ const report = (classified) => {
     console.log("  フェーズ1の条件ではなく、docs/agents/issue-tracker.md の「調べもののチケットを終える」のとおり、CI が通ったら merge する");
   }
   if (verdict === TIER.phase2) {
-    console.log("  フェーズ1の条件に加えて、docs/agents/review.md の「フェーズ2」の条件（振る舞いの変化が無いと好みのレビューが返した、確かめが通った、agent-merged のラベル）をそろえて merge する");
+    console.log("  フェーズ1の条件に加えて、docs/agents/review.md の「フェーズ2」の条件（振る舞いの変化が無いと動きの判定が返した、サーバーを変えたなら verify-server が通った、agent-merged のラベル）をそろえて merge する");
   }
   if (classified.length === 0) console.log("  差分が無い");
   for (const { status, path, reason } of classified) console.log(`  ${status}\t${path}\t${reason}`);
