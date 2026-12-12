@@ -172,5 +172,49 @@ extension RecordSyncTests {
                 #expect(try await device.store.pendingEntries().isEmpty)
             }
         }
+
+        @Suite("サーバーが削除の印を残さずに受け付けなかったとき")
+        struct RejectedWithoutDeletion {
+            let device: RecordSyncDevice
+            let recordedAt: Date
+
+            init() async throws {
+                let clock = SteppingClock()
+                let source = try UsualDishSource()
+                device = try RecordSyncDevice(
+                    clock: clock,
+                    server: .passing(
+                        .init(
+                            records: source.records, startedOn: RecordSyncDevice.startedOn,
+                            writePolicies: [RecordKindName.meal.serverName: .reject]),
+                        clock: clock),
+                    goals: [try .maintaining()])
+                _ = try await device.recordSync.sync()
+                recordedAt = try Date("2026-09-22T07:30:00+09:00", strategy: .iso8601)
+            }
+
+            @Test("記録した時刻の食事を「記録できなかった」行にし、写しの食事・料理・材料をキャッシュから外すこと")
+            func removesCopyAndShowsRejectedLine() async throws {
+                let sourceDishIds = Set(device.store.cache.dishes.keys)
+                let sourceIngredientIds = Set(device.store.cache.ingredients.keys)
+                _ = try await device.recordSync.perform(
+                    .recordUsualDishMeal(try device.selectingAll(), recordedAt: recordedAt),
+                    in: try #require(TimeZone(identifier: "Asia/Tokyo")))
+                await device.reflection.finishedSyncs.reaches(2)
+
+                let rejected = try #require(device.reflection.rejectedWrites.first)
+                guard case .meal(let meal) = rejected.record else {
+                    Issue.record("食事の行になっていない: \(rejected.record)")
+                    return
+                }
+                let cache = device.store.cache
+                #expect(rejected.reason == .outOfRange)
+                #expect(meal.entry == .usualDish)
+                #expect(cache.meals.values.filter { $0.entry == .usualDish }.isEmpty)
+                #expect(Set(cache.dishes.keys) == sourceDishIds)
+                #expect(Set(cache.ingredients.keys) == sourceIngredientIds)
+                #expect(try await device.store.pendingEntries().isEmpty)
+            }
+        }
     }
 }

@@ -60,7 +60,7 @@ public struct MealSyncing: CacheApplying, RecordKindWrites {
                 rejectedWrite: rejected(.meal(meal)),
                 removingChanges: [.mealDeletion(mealId: meal.id)]
             )
-        case (.createUsualDishMeal(let meal, let dishes), .absent):
+        case (.createUsualDishMeal(let meal, let dishes), _):
             return KindRejection(
                 rejectedWrite: rejected(.meal(meal)),
                 removingChanges: [.mealDeletion(mealId: meal.id)]
@@ -70,9 +70,6 @@ public struct MealSyncing: CacheApplying, RecordKindWrites {
                                 .ingredientDeletion(ingredientId: $0.ingredientId)
                             }
                     })
-        // 写しの料理と材料の削除は、サーバーが載せ直して取りに行く変更で届く
-        case (.createUsualDishMeal(let meal, _), .deleted):
-            return KindRejection(rejectedWrite: rejected(.meal(meal)), removingChanges: [])
         case (.update(let mealId, _), .absent):
             return KindRejection(
                 rejectedWrite: shown.meals[mealId].map {
@@ -94,9 +91,7 @@ public struct MealSyncing: CacheApplying, RecordKindWrites {
                     )
                 },
                 removingChanges: [])
-        case (.create, .value), (.create, .deleted), (.create, nil),
-            (.createUsualDishMeal, .value), (.createUsualDishMeal, nil), (.update, nil),
-            (.delete, _):
+        case (.create, .value), (.create, .deleted), (.create, nil), (.update, nil), (.delete, _):
             return KindRejection.none
         }
     }

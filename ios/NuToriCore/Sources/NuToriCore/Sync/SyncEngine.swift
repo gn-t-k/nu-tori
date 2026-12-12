@@ -520,16 +520,21 @@ public actor SyncEngine {
             if let rejected = rejection.rejectedWrite {
                 rejectedWrites.append(rejected)
             }
+            let removingChanges: [SyncChange]
             switch result.current {
-            case .value(let change), .deleted(let change):
+            case .value(let change):
                 currentChanges[entry.kind, default: []].append(change)
+                removingChanges = []
+            case .deleted(let change):
+                currentChanges[entry.kind, default: []].append(change)
+                removingChanges = rejection.removingChanges
             case .absent:
-                // 写して作った食事は、料理と材料の記録も一緒に外す
-                for change in rejection.removingChanges {
-                    currentChanges[change.kindName ?? entry.kind, default: []].append(change)
-                }
+                removingChanges = rejection.removingChanges
             case nil:
-                break
+                removingChanges = []
+            }
+            for change in removingChanges {
+                currentChanges[change.kindName ?? entry.kind, default: []].append(change)
             }
         }
         try await writingCache {
