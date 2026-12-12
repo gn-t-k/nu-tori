@@ -2,7 +2,7 @@
 
 ## サブエージェントを立てる
 
-`isolation: "worktree"` で立てるサブエージェント（`/implement-spec` の実装役など）には、次の書き方を指示に入れる。worktree の見張りは、git が worktree の外で動かないと確かめられない Bash を拒む。#613 では実装役のコマンドが84回拒まれ、そのたびに打ち直した
+`isolation: "worktree"` で立てるサブエージェントには、次の書き方を指示に入れる。worktree の見張りは、git が worktree の外で動かないと確かめられない Bash を拒む。#613 では実装役のコマンドが84回拒まれ、そのたびに打ち直した
 
 - ファイルは Read・Write・Edit で読み書きする。heredoc でファイルを書く形と、`F=<パス>; sed -n 1,9p $F` の形が拒まれる
 - Bash は1回に1つのコマンドにする。`&&`・`;` でつなぐと拒まれる
@@ -16,9 +16,9 @@ Claude Code でサブエージェントを立てるときは、作業の種類�
 
 | 作業の種類 | モデル | 決める場所 |
 | --- | --- | --- |
-| 照合のレビュー役（`policy-review`・`behavior-review`。定義は `docs/agents/agent-config.md`） | 各定義の `model` が正 | 定義の `model` |
+| 照合のレビュー役（`policy-review`・`spec-review`・`behavior-review`。定義は `docs/agents/agent-config.md`） | 各定義の `model` が正 | 定義の `model` |
 | 手順と判断の基準を頼みごとに書き切れる作業（直す箇所と直し方が決まった編集、決まった語の洗い出しなど） | `sonnet` | 立てるときに `model` を渡す |
-| ほか。判断が要るもの（仕様の照合、設計の照合、`/implement-spec` の実装役、調べもの、敵役の試しなど） | `opus` | 立てるときに `model` を渡す |
+| ほか。判断が要るもの（設計の照合、実装の担当、調べもの、敵役の試しなど） | `opus` | 立てるときに `model` を渡す |
 | 開発者が Fable を名指した作業 | `fable` | 立てるときに `model` を渡す |
 
 - 定義に `model` が無いサブエージェント（`general-purpose`、組み込みの Plan と Explore を含む）は、どのセッションでも、表のモデルを立てるときに渡す。`.claude/settings.json` の `env` の `CLAUDE_CODE_SUBAGENT_MODEL`（`opus`）は渡し忘れの受け皿で、Mac の手元のセッションでは効いたが、別のセッションから立てたクラウドのセッションでは効かなかった（#1175）
