@@ -25,7 +25,10 @@ describe("Durable Object の移行の版 7（料理と材料の表の作り直�
           durableObjectMigrations.filter(({ version }) => version <= 6),
         );
         seedVersion6Rows(state.storage.sql);
-        applyDurableObjectMigrations(state.storage, durableObjectMigrations);
+        applyDurableObjectMigrations(
+          state.storage,
+          durableObjectMigrations.filter(({ version }) => version <= 7),
+        );
       });
     });
 
@@ -174,10 +177,11 @@ describe("Durable Object の移行の版 7（料理と材料の表の作り直�
       });
     });
 
-    test("料理の版が 1 であること", async () => {
-      const dish = await runInDurableObject(account, (_, state) =>
-        createDishStore(drizzle(state.storage)).find(dish1),
-      );
+    test("最新まで当てたあと、料理の版が 1 であること", async () => {
+      const dish = await runInDurableObject(account, (_, state) => {
+        applyDurableObjectMigrations(state.storage, durableObjectMigrations);
+        return createDishStore(drizzle(state.storage)).find(dish1);
+      });
       expect(dish).toEqual({
         id: dish1,
         mealId: meal1,
@@ -401,7 +405,10 @@ describe("Durable Object の移行の版 8（文章と会話の表）", () => {
           durableObjectMigrations.filter(({ version }) => version <= 7),
         );
         const rows = readAllRows(state.storage.sql);
-        applyDurableObjectMigrations(state.storage, durableObjectMigrations);
+        applyDurableObjectMigrations(
+          state.storage,
+          durableObjectMigrations.filter(({ version }) => version <= 8),
+        );
         return rows;
       });
     });
@@ -494,7 +501,10 @@ describe("Durable Object の移行の版 9（目標・推定消費カロリー�
           durableObjectMigrations.filter(({ version }) => version <= 8),
         );
         const rows = readAllRows(state.storage.sql);
-        applyDurableObjectMigrations(state.storage, durableObjectMigrations);
+        applyDurableObjectMigrations(
+          state.storage,
+          durableObjectMigrations.filter(({ version }) => version <= 9),
+        );
         return rows;
       });
     });
@@ -593,7 +603,10 @@ describe("Durable Object の移行の版 10（週の見直しと目標の経過�
         );
         seedVersion9GoalRows(state.storage.sql);
         const rows = readAllRows(state.storage.sql);
-        applyDurableObjectMigrations(state.storage, durableObjectMigrations);
+        applyDurableObjectMigrations(
+          state.storage,
+          durableObjectMigrations.filter(({ version }) => version <= 10),
+        );
         return rows;
       });
     });
@@ -688,7 +701,10 @@ describe("Durable Object の移行の版 11（課金の表）", () => {
         );
         seedVersion10Rows(state.storage.sql);
         const rows = readAllRows(state.storage.sql);
-        applyDurableObjectMigrations(state.storage, durableObjectMigrations);
+        applyDurableObjectMigrations(
+          state.storage,
+          durableObjectMigrations.filter(({ version }) => version <= 11),
+        );
         return rows;
       });
     });
@@ -1008,6 +1024,11 @@ const seedVersion13WeightRows = (sql: Sql) => {
     );
   }
 };
+
+const deleteDishRow = (account: DurableObjectStub, dishId: string): Promise<void> =>
+  runInAccount(account, (sql) => {
+    sql.exec("DELETE FROM dishes WHERE id = ?", dishId);
+  });
 
 const recordIdOf = (serial: number) =>
   recordIdSchema.parse(`f0000000-0000-4000-8000-${String(serial).padStart(12, "0")}`);
@@ -1708,8 +1729,8 @@ const seedVersion15DishRows = (sql: Sql) => {
   });
 };
 
-describe("版 15 の形の料理と材料を、今のコードで読む", () => {
-  describe("推定した料理・推定し直した料理・写した料理・消した記録があるとき", () => {
+describe("Durable Object の移行の版 16（材料を1つの表にし、作られた経路を別の表に持つ）", () => {
+  describe("版 15 までの形の、推定した料理・推定し直した料理・写した料理・消した記録があるとき", () => {
     let account: DurableObjectStub;
     beforeEach(async () => {
       account = env.ACCOUNT.get(env.ACCOUNT.newUniqueId());
@@ -1973,6 +1994,132 @@ describe("版 15 の形の料理と材料を、今のコードで読む", () => 
       expect(marks).toEqual({
         replaced,
         deleted: [...replaced, v15.ingredientGone, v15.ingredientGoneCopy, v15.ingredientRejected],
+      });
+    });
+
+    test("外部キーの違反が無いこと", async () => {
+      const violations = await runInAccount(account, (sql) =>
+        sql.exec("PRAGMA foreign_key_check").toArray(),
+      );
+      expect(violations).toEqual([]);
+    });
+
+    test("写しの表と、写した材料だけの表が残らないこと", async () => {
+      const tables = await runInAccount(account, (sql) =>
+        sql
+          .exec(
+            "SELECT name FROM sqlite_schema WHERE type = 'table' AND (name LIKE 'migration\\_%' ESCAPE '\\' OR name IN ('food_composition_copied_ingredients', 'nutrition_label_copied_ingredients', 'copied_ingredient_nutrients', 'dish_quantity_correction_copied_ingredients'))",
+          )
+          .toArray(),
+      );
+      expect(tables).toEqual([]);
+    });
+
+    test("材料と、栄養・出どころ・比例の行が、推定の分と写しの分を合わせた数であること", async () => {
+      const counts = await runInAccount(account, (sql) =>
+        Object.fromEntries(
+          [
+            "ingredients",
+            "estimated_ingredients",
+            "copied_ingredients",
+            "ingredient_nutrients",
+            "food_composition_ingredients",
+            "nutrition_label_ingredients",
+            "dish_quantity_correction_ingredients",
+          ].map((table) => [
+            table,
+            sql.exec<{ total: number }>(`SELECT count(*) AS total FROM ${table}`).one().total,
+          ]),
+        ),
+      );
+      expect(counts).toEqual({
+        ingredients: 9 + 9,
+        estimated_ingredients: 9,
+        copied_ingredients: 9,
+        ingredient_nutrients: 11 + 13,
+        food_composition_ingredients: 4 + 4,
+        nutrition_label_ingredients: 1 + 2,
+        dish_quantity_correction_ingredients: 3 + 3,
+      });
+    });
+
+    test("どの材料にも作られた経路の行がちょうど1つあり、経路の行の料理が材料の料理と同じであること", async () => {
+      const mismatches = await runInAccount(account, (sql) =>
+        sql
+          .exec(
+            "SELECT i.id FROM ingredients AS i LEFT JOIN estimated_ingredients AS e ON e.ingredient_id = i.id LEFT JOIN copied_ingredients AS c ON c.ingredient_id = i.id WHERE (e.ingredient_id IS NULL) = (c.ingredient_id IS NULL) OR coalesce(e.dish_id, c.dish_id) <> i.dish_id",
+          )
+          .toArray(),
+      );
+      expect(mismatches).toEqual([]);
+    });
+
+    test("材料と作られた経路の表の索引ができ、作り直す前の材料の索引が残らないこと", async () => {
+      const indexes = await runInAccount(account, (sql) =>
+        sql
+          .exec(
+            "SELECT name, tbl_name FROM sqlite_schema WHERE type = 'index' AND name IN ('ingredients_application', 'ingredients_dish_id', 'estimated_ingredients_application', 'copied_ingredients_dish_id', 'ingredient_nutrients_nutrient', 'copied_ingredient_nutrients_nutrient', 'dish_quantity_correction_ingredients_ingredient_id', 'dish_quantity_correction_copied_ingredients_copied_ingredient_id') ORDER BY name",
+          )
+          .toArray(),
+      );
+      expect(indexes).toEqual([
+        { name: "copied_ingredients_dish_id", tbl_name: "copied_ingredients" },
+        {
+          name: "dish_quantity_correction_ingredients_ingredient_id",
+          tbl_name: "dish_quantity_correction_ingredients",
+        },
+        { name: "estimated_ingredients_application", tbl_name: "estimated_ingredients" },
+        { name: "ingredient_nutrients_nutrient", tbl_name: "ingredient_nutrients" },
+        { name: "ingredients_dish_id", tbl_name: "ingredients" },
+      ]);
+    });
+
+    test("移行のあとは、材料の残る推定の料理も写しの料理も消せないこと", async () => {
+      await expect(deleteDishRow(account, v15.dishA)).rejects.toThrow(/FOREIGN KEY/);
+      await expect(deleteDishRow(account, v15.dishC)).rejects.toThrow(/FOREIGN KEY/);
+    });
+
+    test("移行のあとは、写しの料理を料理を消す順で消すと、写しと材料にかかわる行が残らないこと", async () => {
+      const leftovers = await runInDurableObject(account, (_, state) => {
+        const db = drizzle(state.storage);
+        const dish = createDishStore(db);
+        const ingredient = createIngredientStore(db);
+        const ingredientIds = ingredient.findIdsOfDish(v15.dishC);
+        ingredient.removeCorrections(ingredientIds);
+        dish.removeCorrections([v15.dishC]);
+        ingredient.remove(ingredientIds);
+        dish.remove([v15.dishC]);
+        const { sql } = state.storage;
+        const countOf = (table: string, column: string, ids: readonly string[]) =>
+          sql
+            .exec<{ total: number }>(
+              `SELECT count(*) AS total FROM ${table} WHERE ${column} IN (${ids.map(() => "?").join(", ")})`,
+              ...ids,
+            )
+            .one().total;
+        const copiedIds = [v15.c1, v15.c2, v15.c3];
+        return {
+          dishCopies: countOf("dish_copies", "dish_id", [v15.dishC]),
+          dishCopyQuantities: countOf("dish_copy_quantities", "dish_id", [v15.dishC]),
+          ingredients: countOf("ingredients", "id", copiedIds),
+          copiedIngredients: countOf("copied_ingredients", "ingredient_id", copiedIds),
+          nutrients: countOf("ingredient_nutrients", "ingredient_id", copiedIds),
+          foodComposition: countOf("food_composition_ingredients", "ingredient_id", copiedIds),
+          nutritionLabel: countOf("nutrition_label_ingredients", "ingredient_id", copiedIds),
+          proportions: countOf("dish_quantity_correction_ingredients", "ingredient_id", copiedIds),
+          violations: sql.exec("PRAGMA foreign_key_check").toArray(),
+        };
+      });
+      expect(leftovers).toEqual({
+        dishCopies: 0,
+        dishCopyQuantities: 0,
+        ingredients: 0,
+        copiedIngredients: 0,
+        nutrients: 0,
+        foodComposition: 0,
+        nutritionLabel: 0,
+        proportions: 0,
+        violations: [],
       });
     });
   });

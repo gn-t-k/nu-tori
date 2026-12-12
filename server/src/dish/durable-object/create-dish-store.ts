@@ -25,10 +25,9 @@ const {
   dishDeletions,
   dishCopies,
   dishCopyQuantities,
-  dishQuantityCorrectionCopiedIngredients,
 } = dishTables;
 const { syncWriteReceipts } = syncLedgerTables;
-const { ingredients, ingredientQuantityCorrections, copiedIngredients } = ingredientTables;
+const { ingredients, ingredientQuantityCorrections } = ingredientTables;
 const { mealEatenAtCorrections } = mealTables;
 const { estimations, estimationCompletions, estimationAbandonments } = estimationTables;
 
@@ -138,19 +137,9 @@ export const createDishStore = (db: DrizzleSqliteDODatabase): DishStore => ({
       .values({ syncWriteReceiptId: receiptId.value, quantity: value })
       .run();
     for (const { ingredientId, quantity } of proportionedIngredients) {
-      if (isCopiedIngredient(db, ingredientId)) {
-        db.insert(dishQuantityCorrectionCopiedIngredients)
-          .values({
-            syncWriteReceiptId: receiptId.value,
-            copiedIngredientId: ingredientId,
-            quantity,
-          })
-          .run();
-      } else {
-        db.insert(dishQuantityCorrectionIngredients)
-          .values({ syncWriteReceiptId: receiptId.value, ingredientId, quantity })
-          .run();
-      }
+      db.insert(dishQuantityCorrectionIngredients)
+        .values({ syncWriteReceiptId: receiptId.value, ingredientId, quantity })
+        .run();
     }
   },
   remove: (ids) => {
@@ -193,20 +182,6 @@ const countVersion = (
   ) +
   countCorrections(
     db,
-    ingredientQuantityCorrections,
-    and(
-      eq(syncWriteReceipts.recordType, "ingredient"),
-      inArray(
-        syncWriteReceipts.recordId,
-        db
-          .select({ id: copiedIngredients.id })
-          .from(copiedIngredients)
-          .where(eq(copiedIngredients.dishId, dish.id)),
-      ),
-    ),
-  ) +
-  countCorrections(
-    db,
     mealEatenAtCorrections,
     and(eq(syncWriteReceipts.recordType, "meal"), eq(syncWriteReceipts.recordId, dish.mealId)),
   ) +
@@ -241,13 +216,6 @@ const findBaseQuantity = (
     .get();
   return copied;
 };
-
-const isCopiedIngredient = (db: DrizzleSqliteDODatabase, id: RecordId): boolean =>
-  db
-    .select({ id: copiedIngredients.id })
-    .from(copiedIngredients)
-    .where(eq(copiedIngredients.id, id))
-    .get() !== undefined;
 
 const findLatestName = (db: DrizzleSqliteDODatabase, dishId: RecordId): string | undefined =>
   findLatestCorrection(db, dishNameCorrections, "name", {
