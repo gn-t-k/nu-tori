@@ -112,13 +112,12 @@ const GATES = [
   },
   {
     name: "照合を決めるもの",
-    reason: "照合を弱める変更を、その照合に通させて merge しない。仕様の照合は /code-review の Spec の軸で、skills-lock.json で入れる",
+    reason: "照合を弱める変更を、その照合に通させて merge しない。仕様の照合は .claude/agents/spec-review.md",
     paths: [
       ".claude/agents/",
       ".codex/agents/",
       "docs/agents/review.md",
       ".agents/skills/steward/",
-      ".agents/skills/code-review/",
       "skills-lock.json",
     ],
   },

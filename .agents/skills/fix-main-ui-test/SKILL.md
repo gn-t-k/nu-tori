@@ -15,7 +15,7 @@ merge の条件の正本は `docs/agents/review.md` の「main で落ちた UI �
 
 ## 2. 原因を決める
 
-`/diagnosing-bugs` で、Issue の本文とコメントの失敗の要約と、落ちた回の成果物（`docs/agents/ci.md`）を読む。どれかに分ける。
+pstack の poteto-mode の Bug fix の playbook で、Issue の本文とコメントの失敗の要約と、落ちた回の成果物（`docs/agents/ci.md`）を読む。どれかに分ける。
 
 - **アプリが壊れた**: 落ち始めた main のコミットで、テストが確かめる振る舞いが変わった
 - **テストが古い**: 開発者が決めた変更（Issue や PR に決定がある）に、テストが追いついていない
