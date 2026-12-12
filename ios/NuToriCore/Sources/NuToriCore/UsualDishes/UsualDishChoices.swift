@@ -12,13 +12,14 @@ public struct UsualDishChoices: Equatable, Sendable {
         }
     }
 
-    private var chosenDishIds: Set<UUID> = []
-
     public init(candidates: [UsualDishCandidate]) {
         self.candidates = candidates
     }
 
-    // 欄が空のあいだは上から 20 件。打つと、持っている候補全部から、名前に打った文字を含むものを並びの順に出す
+    public var trimmedFilter: String {
+        filterText.trimmingCharacters(in: .whitespaces)
+    }
+
     public var shownCandidates: [UsualDishCandidate] {
         let filter = trimmedFilter
         guard !filter.isEmpty else {
@@ -35,9 +36,9 @@ public struct UsualDishChoices: Equatable, Sendable {
         chosenDishIds.contains(candidate.dish.id)
     }
 
-    // 1回に記録できる品数（受け付ける値の範囲）を選んだら、選んだ料理を外すことだけができる
     public func canToggle(_ candidate: UsualDishCandidate) -> Bool {
-        isChosen(candidate) || Double(chosenCount + 1) <= Self.maxChosenCount
+        isChosen(candidate)
+            || AcceptedRange.usualDishMealDishCount.bounds.contains(Double(chosenCount + 1))
     }
 
     public mutating func toggle(_ candidate: UsualDishCandidate) {
@@ -49,18 +50,12 @@ public struct UsualDishChoices: Equatable, Sendable {
         }
     }
 
-    // 何も選んでいないあいだは nil
     public var selection: UsualDishSelection? {
         let chosen = candidates.filter(isChosen)
         guard !chosen.isEmpty else { return nil }
         return UsualDishSelection(candidates: chosen, filtered: hasFiltered)
     }
 
+    private var chosenDishIds: Set<UUID> = []
     private var hasFiltered = false
-
-    private var trimmedFilter: String {
-        filterText.trimmingCharacters(in: .whitespaces)
-    }
-
-    private static let maxChosenCount = AcceptedRange.usualDishMealDishCount.bounds.upperBound
 }

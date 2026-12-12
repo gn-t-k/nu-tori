@@ -10,7 +10,6 @@ public struct TimelineSnapshot: Sendable {
     public let goalRecords: GoalRecords
     public let currentGoal: CurrentGoal?
     public let subscriptionStanding: SubscriptionStanding?
-    // いつもの料理のシートに並べる候補
     public let usualDishCandidates: [UsualDishCandidate]
 
     public init(
@@ -91,7 +90,6 @@ public struct TimelineSnapshot: Sendable {
         subscriptionStanding?.isExpired ?? false
     }
 
-    // サブスクリプションを求めているあいだは、プリセットの行ごと課金のチップに替わるので出さない
     public var offersUsualDishes: Bool {
         !usualDishCandidates.isEmpty && !requiresSubscription
     }

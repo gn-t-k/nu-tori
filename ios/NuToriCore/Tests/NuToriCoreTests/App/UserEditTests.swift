@@ -162,6 +162,7 @@ struct UserEditTests {
                 dishEstimationStatuses: [:], unsentDishIds: [])
             let candidates = UsualDishCandidate.candidates(
                 of: UsualDishes(dishIds: dishes.map(\.id)), among: [card])
+            try #require(candidates.count == 22)
             edit = .recordUsualDishMeal(
                 UsualDishSelection(
                     candidates: [candidates[21], candidates[0]], filtered: true),

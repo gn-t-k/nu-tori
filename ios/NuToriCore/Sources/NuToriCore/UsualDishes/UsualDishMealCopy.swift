@@ -1,15 +1,12 @@
 import Foundation
 import NuToriAPI
 
-// いつもの料理の元の料理と材料を、新しい ID の食事に写す。計算はせず、元の今の値をそのまま写す（#1254 の「写して食事を作る」）。
-// サーバーも同じ中身を自分の記録から写し、送ったあとは届いた値が同じ ID に当たる
 struct UsualDishMealCopy: Sendable, Equatable {
     let meal: Meal
     let dishes: [Dish]
     let ingredients: [Ingredient]
     let dishCopies: [NewUsualDishMeal.DishCopy]
 
-    // 材料の無い元は写さない。写せる料理の数が受け付ける範囲（1〜20 品）の外なら作らない
     init?(
         sources: [(dish: Dish, ingredients: [Ingredient])], recordedAt: Date, timeZone: TimeZone
     ) {

@@ -4,7 +4,6 @@
     import NuToriCore
 
     extension UITestLaunch {
-        // 昨日の食事に推定できた料理を置き、その並びをいつもの料理として届ける。21 件目以降に、名前で絞ると出る料理を置く
         func usualDishesScenario(
             writePolicies: [String: FakeSyncServer.WritePolicy] = [:],
             subscriptionExpired: Bool = false
@@ -46,24 +45,21 @@
             }
             let usualDishes = SyncChange.usualDishes(
                 SyncedUsualDishes(dishIds: dishes.map(\.id)))
-            let records = mealRecords + dishRecords + [usualDishes]
-            guard subscriptionExpired else {
-                return .init(
-                    records: records,
-                    startedOn: TimelineDayText.startedOn(for: yesterday),
-                    writePolicies: writePolicies)
-            }
-            let freeTrial = SyncedSubscriptionStatus.FreeTrial.available(
-                lastDay: TimelineDayText.startedOn(for: yesterday))
+            let subscriptionRecords: [SyncChange] =
+                subscriptionExpired
+                ? [
+                    .subscriptionStatus(
+                        .regular(
+                            freeTrial: .available(
+                                lastDay: TimelineDayText.startedOn(for: yesterday)),
+                            subscription: .none))
+                ] : []
             return .init(
-                records: records + [
-                    .subscriptionStatus(.regular(freeTrial: freeTrial, subscription: .none))
-                ],
+                records: mealRecords + dishRecords + [usualDishes] + subscriptionRecords,
                 startedOn: TimelineDayText.startedOn(for: yesterday),
                 writePolicies: writePolicies)
         }
 
-        // 料理を1つも記録していない場面。撮った食事が推定できると、その料理をいつもの料理として学んで届ける
         func usualDishesLearningScenario() -> FakeSyncServer.Scenario {
             .init(
                 records: [], startedOn: TimelineDayText.startedOn(for: clock.today()),
@@ -95,7 +91,6 @@
 
         private static let dishesPerMeal = 5
 
-        // 並びの順。上の 20 件のあとに、かぼちゃの煮物・BCAA ドリンクなどを置く
         private static let usualDishSamples: [UsualDishSample] =
             [
                 UsualDishSample(name: "プロテイン", quantity: 30, unit: "g", kilocalories: 120)

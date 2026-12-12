@@ -212,18 +212,20 @@
                 }
             }
             let results = try ledger.withLock { ledger in
-                let reasons = zip(writes, rejects).map { write, rejected in
-                    rejected ? "out_of_range" : ledger.apply(write)
+                let outcomes = zip(writes, rejects).map { write, rejected in
+                    rejected ? .rejected(.outOfRange) : ledger.apply(write)
                 }
-                return try zip(writes, reasons).map { write, reason in
-                    try reason.map {
+                return try zip(writes, outcomes).map { write, outcome in
+                    switch outcome {
+                    case .applied:
+                        Components.Schemas.SyncWriteResult(
+                            writeId: write.writeId.canonicalString, result: "applied")
+                    case .rejected(let reason):
                         Components.Schemas.SyncWriteResult(
                             writeId: write.writeId.canonicalString, result: "rejected",
-                            rejectionReason: $0,
+                            rejectionReason: reason.serverName,
                             current: try .init(ledger.current(of: write.recordKey)))
                     }
-                        ?? Components.Schemas.SyncWriteResult(
-                            writeId: write.writeId.canonicalString, result: "applied")
                 }
             }
             return .init(results: results)
@@ -524,19 +526,17 @@
                 }
             }
 
-            // 受け付けなかったら、その理由を返す
-            mutating func apply(_ write: SyncWrite) -> String? {
+            mutating func apply(_ write: SyncWrite) -> WriteOutcome {
                 if case .createUsualDishMeal(_, let meal) = write {
                     return copy(meal)
                 }
                 applyAccepted(write)
-                return nil
+                return .applied
             }
 
-            // 写す中身はサーバーの今の値から取り、元が無い・推定を待っている・材料の組が違うときは受け付けない
-            private mutating func copy(_ meal: NewUsualDishMeal) -> String? {
+            private mutating func copy(_ meal: NewUsualDishMeal) -> WriteOutcome {
                 guard entries[.init(kind: .meal, id: meal.id)] == nil else {
-                    return nil
+                    return .applied
                 }
                 let sources = meal.dishes.map { copy -> (SyncedDish, [SyncedIngredient])? in
                     guard
@@ -559,7 +559,7 @@
                             put(.ingredientDeletion(ingredientId: ingredient.ingredientId))
                         }
                     }
-                    return "source_changed"
+                    return .rejected(.sourceChanged)
                 }
                 put(
                     .meal(
@@ -587,7 +587,7 @@
                         put(.ingredient(ingredient.copied(id: id, dishId: copy.dishId)))
                     }
                 }
-                return nil
+                return .applied
             }
 
             private func isEstimating(dishId: UUID) -> Bool {
@@ -730,6 +730,36 @@
             private func weightRecord(_ key: RecordKey) -> SyncedWeightRecord? {
                 guard case .weightRecord(let record) = entries[key]?.change else { return nil }
                 return record
+            }
+        }
+    }
+
+    extension FakeSyncServer {
+        enum WriteOutcome {
+            case applied
+            case rejected(SyncWriteResult.RejectionReason)
+        }
+    }
+
+    extension SyncWriteResult.RejectionReason {
+        fileprivate var serverName: String {
+            switch self {
+            case .outOfRange: "out_of_range"
+            case .invalidTimeZone: "invalid_time_zone"
+            case .versionTooLow: "version_too_low"
+            case .recordNotFound: "record_not_found"
+            case .recordBeforeStartedOn: "record_before_started_on"
+            case .invalidEntryMethod: "invalid_entry_method"
+            case .duplicatePhotoIds: "duplicate_photo_ids"
+            case .photoAlreadyUsed: "photo_already_used"
+            case .invalidNoticeType: "invalid_notice_type"
+            case .invalidTargetOn: "invalid_target_on"
+            case .ingredientsReplaced: "ingredients_replaced"
+            case .awaitingEstimation: "awaiting_estimation"
+            case .notClassifiedAsMeal: "not_classified_as_meal"
+            case .replyNotFailed: "reply_not_failed"
+            case .sourceChanged: "source_changed"
+            case .unknown(let reason): reason
             }
         }
     }

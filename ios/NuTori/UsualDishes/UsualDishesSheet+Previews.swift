@@ -4,7 +4,6 @@
     import SwiftUI
 
     #Preview("状態ごと", arguments: UsualDishesSheet.Sample.allCases) { sample in
-        // シートに載せると、出てくる途中の動きを描いてしまう
         UsualDishesSheet(choices: sample.choices, onRecord: { _ in })
     }
 
@@ -50,7 +49,6 @@
                 return filtered
             }
 
-            // 21 件目以降にも、名前で絞ると出る料理（ギリシャヨーグルト）を置く
             private static let candidates: [UsualDishCandidate] = {
                 let names =
                     ["プロテイン", "バナナ", "味噌汁"] + (1...20).map { "作り置きのおかず \($0)" }
