@@ -1,6 +1,7 @@
 import { match } from "ts-pattern";
 import type { CachedTokenUsage, TokenUsage } from "../domain/token-usage";
 import type { UsageEvent } from "../domain/usage-event";
+import { dishCountOfEntry } from "../meal/domain/meal-received-entry";
 
 // 答えない PostHog に Durable Object の退去を waitUntil で最大15分止めさせないよう、上限を付ける
 export const sendUsageEvents = async (
@@ -42,7 +43,7 @@ const toCapturedEvent = (accountId: string, event: UsageEvent) => {
         entry_method: received.entryMethod,
         minutes_from_eaten_to_sent: received.minutesFromEatenToSent,
         meal_count_of_day: received.mealCountOfDay,
-        dish_count: received.entryMethod === "usual_dish" ? received.dishCount : undefined,
+        dish_count: dishCountOfEntry(received),
       },
     }))
     .with({ name: "meal_photo_receipt_failed" }, (failed) => ({
