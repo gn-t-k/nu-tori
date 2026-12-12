@@ -19,6 +19,10 @@ struct RootView: View {
             switch phase {
             case .background:
                 model.noteAppBackgrounded()
+                Task {
+                    guard let following = await model.followEstimationWhileClosed() else { return }
+                    await BackgroundTime.keep(while: following)
+                }
             case .active:
                 model.noteAppActive()
                 Task { await model.reopenIfSignedIn() }
