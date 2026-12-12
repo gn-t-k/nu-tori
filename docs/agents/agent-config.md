@@ -18,7 +18,7 @@ pstack は Claude Code のプラグイン `pstack@cursor-plugins` で入れ、�
 
 ## サブエージェントの定義
 
-決まった頼みで繰り返し立てるサブエージェントは、定義にしてリポジトリに置く。Cursor は Claude Code と Codex の定義の両方を読む。照合のレビュー役（`preferences-review`・`policy-review`・`docs-review`）は、Bash を git の差分を読むために残す
+決まった頼みで繰り返し立てるサブエージェントは、定義にしてリポジトリに置く。Cursor は Claude Code と Codex の定義の両方を読む。照合のレビュー役（`policy-review`・`behavior-review`）は、Bash を git の差分を読むために残す
 
 ## hook
 

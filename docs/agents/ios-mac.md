@@ -3,7 +3,7 @@
 - 変えた機能を動かして確かめるのは、`verify-ios` スキル（`.agents/skills/verify-ios/`）。ビルドやテストが行き先のシミュレーターを見つけられずに失敗したら、開発者に `xcodebuild -downloadPlatform iOS`（数 GB）を頼む。computer use は、これらで確かめられないときにだけ使う
 - UI を変えたら、状態ごとのプレビューを、ライトのほか、ダークと最大の文字（AX5）でも描いて確かめる。`scripts/preview-sheet` で並べて描く（下の「プレビューを並べて確かめる」）
 - Mac のシェルは zsh で、合うファイルの無いグロブは「no matches found」で止まる。`grep --include='*.swift'` のように、グロブは引用符で囲む
-- ディスクが溜まったら、`scripts/clean-builds` を回す（使い方は `--help`）。済んだ worktree は消さないので、並んだものを見て消すかを決める
+- 片付けの消し方: worktree は `git worktree remove`、元の worktree が無いビルドの置き場は `scripts/clean-builds --delete`、`verify-ios` の回のフォルダは `rm -rf`、自分が作ったシミュレーターは `xcrun simctl delete`
 - `scripts/check` と MobileBuildMCP は同じ DerivedData を使うので、同じ worktree で同時に回すと、あとから始めたほうが `build.db: database is locked` で落ちる。終わってからやり直す
 - 整形の正は、`ios/.swift-version` の版の Linux の swift-format にする。Xcode に同梱の版と違うことがあるので、macOS では整形を確かめない
 
