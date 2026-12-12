@@ -15,6 +15,7 @@ import { useFakeClock } from "../../estimation/http/testing/use-fake-clock";
 import { pullSyncChanges, type PullResult } from "../../http/sync-routes/testing/pull-sync-changes";
 import { pushSyncWrites } from "../../http/sync-routes/testing/push-sync-writes";
 import { signInTestAccount } from "../../http/testing";
+import { updateIngredientWrite } from "../../ingredient/http/testing/update-ingredient-write";
 import { createMealWrite } from "../../meal/http/testing/create-meal-write";
 import { createUsualDishMealWrite } from "../../meal/http/testing/create-usual-dish-meal-write";
 import { deleteMealWrite } from "../../meal/http/testing/delete-meal-write";
@@ -189,6 +190,30 @@ describe("いつもの料理の同期", () => {
 
       test("消した料理が入らないこと", async () => {
         expect((await pullUsualDishes())[0]?.record).toEqual({ dishIds: [oyakodonId] });
+      });
+    });
+
+    describe("材料の量を直したとき", () => {
+      let sequenceBeforeCorrection: number;
+      beforeEach(async () => {
+        const { changes, nextAfterSequence } = await (
+          await pullSyncChanges(sessionToken)
+        ).json<PullResult>();
+        const ingredient = changes.find(({ kind }) => kind === "ingredient");
+        if (ingredient === undefined) {
+          throw new Error("推定で材料ができていない");
+        }
+        sequenceBeforeCorrection = nextAfterSequence;
+        await pushSyncWrites(sessionToken, {
+          writes: [updateIngredientWrite(ingredient.recordId, 123)],
+        });
+      });
+
+      test("取りに行くと、いつもの料理の変更が届くこと", async () => {
+        const changes = await pullUsualDishes(sequenceBeforeCorrection);
+        expect(
+          changes.map(({ kind, record }) => ({ kind, dishIds: dishIdsIgnoringOrder(record) })),
+        ).toEqual([{ kind: "usual_dishes", dishIds: [oyakodonId, greenTeaId].toSorted() }]);
       });
     });
 
