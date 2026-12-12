@@ -4,7 +4,7 @@
     import NuToriCore
 
     extension UITestLaunch {
-        // 値は `site/src/pages/daily-guide/daily-guide-example.json` から写し、P・F・C はサーバーの `computeMacronutrientGuides`（目標体重 74.4 kg）で出す
+        // 値は `site/src/daily-guide-example/daily-guide-example.json` から写し、P・F・C はサーバーの `computeMacronutrientGuides`（目標体重 74.4 kg）で出す
         func listingSampleScenario(
             _ estimation: ListingSampleEstimation, weighedToday: Bool = true
         ) -> FakeSyncServer.Scenario {

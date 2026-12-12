@@ -1,11 +1,11 @@
 import type { SitePage } from "../site-page";
-import { dailyGuideExample } from "./daily-guide/daily-guide-example";
-import { formatExampleValue } from "./daily-guide/format-example-value";
-import { PlateauFigure } from "./daily-guide/plateau-figure";
-import { ReviewEquation } from "./daily-guide/review-equation";
-import { ReviewFigure } from "./daily-guide/review-figure";
-import { TrendFigure } from "./daily-guide/trend-figure";
-import { WeeksFigure } from "./daily-guide/weeks-figure";
+import { dailyGuideExample } from "../daily-guide-example/daily-guide-example";
+import { formatExampleValue } from "../daily-guide-example/format-example-value";
+import { PlateauFigure } from "../learn/articles/adaptation/plateau-figure";
+import { ReviewEquation } from "../learn/articles/estimate/review-equation";
+import { ReviewFigure } from "../learn/articles/estimate/review-figure";
+import { TrendFigure } from "../learn/articles/weight-trend/trend-figure";
+import { WeeksFigure } from "../daily-guide-example/weeks-figure";
 
 export const dailyGuidePage: SitePage = {
   outputPath: "/daily-guide",
