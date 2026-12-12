@@ -41,7 +41,7 @@ nu-tori の iPhone アプリ（SwiftUI、ADR-0004）。
 ## 対応する iOS
 
 - 今の最低対応版の理由は「[iOS の最低対応版を 26 に下げる](https://github.com/gn-t-k/nu-tori/issues/86)」の解決コメント
-- iOS 27 からの API（`ResultsObserver`、`HistoryObserver` など）の代わりに書いたところには、置き換え先の API をコメントで残す（`docs/agents/coding-style.md` の「コードを説明する情報」）。最低対応版を上げたときに探して置き換えるため
+- iOS 27 からの API（`ResultsObserver`、`HistoryObserver` など）の代わりに書いたところには、置き換え先の API をコメントで残す。最低対応版を上げたときに探して置き換えるため
 
 ## 身体データ
 

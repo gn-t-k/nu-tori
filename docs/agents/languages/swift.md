@@ -1,6 +1,6 @@
 # Swift での当てはめ
 
-`docs/agents/coding-style.md` と `docs/agents/testing.md` の好みを、Swift・SwiftUI で書くときの形。コンポーネントは SwiftUI の View にあたる。
+アプリの Swift・SwiftUI で、このリポジトリが決めた書き方。機械で確かめられるものは `ios/.swiftlint.yml` と `scripts/check` にあり、ここには書かない。コンポーネントは SwiftUI の View にあたる。
 
 ## コーディング
 
@@ -9,50 +9,10 @@
 - 型検査はいちばん厳しくする。Swift 6 の言語モードに、まだ既定でない upcoming features をすべて足す。このファイルの話はそれを前提にする
 - 非推奨の警告を `@diagnose` で抑えてよいのは、SDK を上げてすぐ直せないときだけ
 
-### コードを説明する情報
-
-- `///` のドキュメントコメントも、`docs/agents/coding-style.md` の「コードを説明する情報」の決まりに入る。アプリの型と関数は外に公開する API ではないので、ドキュメントコメントを書かない
-
 ### ファイルと公開するもの
 
 - 公開するものは、トップレベルの private でない型か関数で数える。`private`・`fileprivate` の型と `#Preview` は数えない
 - 型にだけ意味を持つ整形・判定は、同じファイルの extension に置く
-
-### ファイルの中はトップダウン
-
-- View の中は `body` を上に、private な計算プロパティや下位の View を下に置く
-
-### 定数は最小のスコープに置く
-
-- 型やモジュールのスコープの定数は、型の `static` かファイルのスコープに置く
-
-### 状態は論理状態の数で型を作る
-
-- タグ付きユニオンは enum で書き、値はその値が意味を持つ case の associated value に持たせる
-
-```swift
-enum WeightRecordsState {
-    case loading
-    case failed(any Error)
-    case loaded([WeightRecord])
-}
-```
-
-### 値が無いことを許すのは、必要な事情があるときだけ
-
-- 常にある枠で、中身が空になり得るものは `let caption: String?` にして、呼び出し側に nil を明示させる。`var` の optional は memberwise init に `= nil` が付き、渡し忘れが型で見えなくなる
-
-### キャストのいらない形を探す
-
-- 確かめて変換する `as?` を書く前に、キャストの要らない形を探す。見直す候補に protocol と enum を加える
-
-### 新しい技術を選ぶ
-
-- 例: 完了ハンドラに対する async/await
-
-### 依存パッケージ
-
-- 最新の版は `git ls-remote --tags <パッケージのリポジトリの URL>` で確かめる
 
 ## 画面の状態とプレビュー
 
@@ -78,33 +38,9 @@ enum WeightRecordsState {
 
 - List や ScrollView の中の要素は、画面の外にあると作られず `exists` が false になる。送って画面に出してから確かめる（`XCUIApplication+ScrollUntilExists.swift` の `scrollUntilExists`）
 
-### Swift Testing の構造
-
-- 「各テストの前の準備」は、条件の `@Suite` の `init()` で行う。Swift Testing は `@Test` ごとに Suite を作り直すので、`init()` が各テストの前に走る
-- 前提にする値は `#require` で取り出してから使う
-
-```swift
-@Suite("体重の傾向の計算")
-struct ComputeWeightTrendTests {
-    @Suite("体重記録が1件もないとき")
-    struct NoRecords {
-        let records: [WeightRecord]
-
-        init() {
-            records = []
-        }
-
-        @Test("傾向が空になること")
-        func trendIsEmpty() {
-            #expect(computeWeightTrend(from: records).isEmpty)
-        }
-    }
-}
-```
-
 ### XCUITest の構造
 
-XCTestCase はまとまりを入れ子にできず、クラス名が識別子になるので、`docs/agents/testing.md` の「機能 → シナリオの分類の入れ子」と、まとまりの「日本語の名前」は、次の形に置き換える。
+XCTestCase はまとまりを入れ子にできず、クラス名が識別子になるので、次の形にする。
 
 - 条件ごとに1つのクラスを1つのファイルに置き、クラス名とファイル名に経路と条件を書く（`RecordWeightWithoutGoalUITests.swift`）
 - 準備（アプリの起動と、条件の状態にするまでの操作）は `setUp` で行う

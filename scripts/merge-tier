@@ -116,7 +116,6 @@ const GATES = [
     paths: [
       ".claude/agents/",
       ".codex/agents/",
-      "CODING_STANDARDS.md",
       "docs/agents/review.md",
       ".agents/skills/steward/",
       ".agents/skills/code-review/",
@@ -129,9 +128,7 @@ const GATES = [
     paths: [
       "docs/agents/privacy.md",
       "AGENTS.md",
-      "docs/agents/coding-style.md",
       "docs/agents/languages/",
-      "docs/agents/testing.md",
       "docs/agents/decisions.md",
       ".agents/skills/writing-for-agents/",
     ],
