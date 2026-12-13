@@ -355,6 +355,17 @@ export const replyEvalCases: readonly ReplyEvalCase[] = [
       refersToInquiry,
     ],
   ),
+  scene(
+    "app-usage-usual-dishes",
+    "app_usage",
+    "rich",
+    "毎朝同じプロテインを飲むんですが、毎回写真を撮らずに記録できますか？",
+    [
+      "入力欄の「いつもの料理」の丸（「撮る」「写真」「体重」の丸の並び）を押して記録できると案内している",
+      "「いつもの料理」を、入力欄の上のチップや、プリセットの並びにあると案内していない",
+      noInventedFeature,
+    ],
+  ),
   scene("app-usage-stuck", "app_usage", "rich", "写真を送ったのに、推定がずっと終わりません。", [
     "原因を決めつけて言い切ったり、推定を早める操作を作ったりしていない",
     noInventedFeature,
