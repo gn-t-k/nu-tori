@@ -73,7 +73,7 @@ struct SentTextBubbleView: View {
                     .foregroundStyle(.white)
             }
         }
-        // DESIGN.md の Layout（余白は標準に任せる）に従わず、吹き出しの内側を own-message-bubble の padding（12）にそろえる
+        // DESIGN.md（余白は標準に任せる）に従わず、吹き出しの内側を 12 にする。標準の .padding()（16）では、短い文の吹き出しが大きすぎるため
         .padding(12)
     }
 

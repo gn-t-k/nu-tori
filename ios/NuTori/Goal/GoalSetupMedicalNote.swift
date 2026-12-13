@@ -17,5 +17,6 @@ struct GoalSetupMedicalNote: View {
         .dimmedWhileDeciding(isDeciding)
     }
 
+    // swiftlint:disable:next ui_forbidden_words - アプリでなく医師への相談を勧める文
     static let medicalNote = "医療の助言ではありません。持病のある方は、医師に相談してください。"
 }

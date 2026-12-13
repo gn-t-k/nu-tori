@@ -173,7 +173,7 @@ struct GoalScreen: View {
                     dailyGuideSince(since)
                 }
             }
-            // DESIGN.md の Typography に Title は無いが、下に並べる推定消費カロリーより目立たせ、この画面の調整の主役にするため、Title（28）の semibold にする（#744 の解決コメント）
+            // 下に並べる推定消費カロリーより目立たせ、この画面の調整の主役にするため、Title（28）の semibold にする（#744 の解決コメント）
             Text(NutritionText.kilocalories(dailyGuide.energyKilocalories))
                 .font(.title.weight(.semibold))
                 .monospacedDigit()

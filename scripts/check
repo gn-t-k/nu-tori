@@ -86,13 +86,12 @@ target_files() {
             if [ "$target" = ios ]; then paths="$paths|server/openapi\.json\$"; fi
             if [ "$target" = site ]; then paths="$paths|server/oxlint-plugin\.js\$"; fi
             if [ "$target" = server ]; then paths="$paths|site/src/pages/daily-guide/daily-guide-example\.json\$|site/src/pages/landing-a/landing-a-examples\.json\$"; fi
-            if [ "$target" = site ]; then paths="$paths|DESIGN\.md\$"; fi
             ;;
         scripts)
             paths="scripts/|\.claude/hooks/|\.claude/skills/|\.claude/settings\.json\$|\.codex/|\.mcp\.json\$|\.cursor/mcp\.json\$|\.agents/skills/verify-[^/]+/scripts/|\.github/workflows/|\.github/dependabot\.yml\$|\.github/actionlint\.yaml\$|ios/ci_scripts/|skills-lock\.json\$"
             ;;
     esac
-    { grep -vE '\.md$' <<< "$files" || true; grep -Fx DESIGN.md <<< "$files" || true; } | grep -E "^($paths)" || true
+    grep -vE '\.md$' <<< "$files" | grep -E "^($paths)" || true
     if [ "$target" = scripts ]; then
         node "$root/scripts/agent-docs-duplicates" --pick "$root" <<< "$files" || return 1
     fi
@@ -1061,7 +1060,7 @@ check_site() {
 lint_site() {
     lint_worker_package "$site" "公開のページの依存（pnpm）"
 
-    step "ページの文字が DESIGN.md の最小の大きさより小さくないか"
+    step "ページの文字が iOS の一番小さいテキストスタイルより小さくないか"
     check_site_font_sizes
 
     step "ページのソースが CSP と書き出しの決まりに沿うか"
@@ -1069,12 +1068,7 @@ lint_site() {
 }
 
 check_site_font_sizes() {
-    local minimum
-    minimum="$(sed -nE 's/^    fontSize: ([0-9]+)px$/\1/p' "$root/DESIGN.md" | sort -n | head -n 1)"
-    if [ -z "$minimum" ]; then
-        echo "DESIGN.md の typography から fontSize を読めない" >&2
-        return 1
-    fi
+    local minimum=11
     if ! awk -v minimum="$minimum" -v file="site/public/site.css" '
         # 一括指定（font:）の大きさは読み分けないので、font-size で書かせる
         /(^|[^-])font:/ {
@@ -1092,7 +1086,7 @@ check_site_font_sizes() {
         }
         END { exit failed }
     ' "$site/public/site.css"; then
-        echo "font-size は px で書き、DESIGN.md の typography の最小（${minimum}px）以上にする（DESIGN.md「Typography」）" >&2
+        echo "font-size は px で書き、iOS の一番小さいテキストスタイル（Caption 2）の ${minimum}px 以上にする" >&2
         return 1
     fi
 }

@@ -31,7 +31,7 @@ private struct GoalEnergyBars: View {
             label("1日の目安", kilocalories: bars.dailyGuideKilocalories)
             bar(kilocalories: bars.dailyGuideKilocalories, color: .accentColor)
             if let gap = bars.gap {
-                // DESIGN.md の Primary は押せるものに使うが、差の文は押せない。それでも Primary で書き、同じ色の斜線がこの差だと結びつける（#744 の試作の案 I）
+                // DESIGN.md の色（Primary は押せるもの）に従わず、押せない差の文も Primary で書く。同じ色の斜線がこの差だと結びつける（#744 の試作の案 I）
                 Text(gap)
                     .font(.footnote.weight(.semibold))
                     .foregroundStyle(Color.accentColor)
@@ -235,7 +235,7 @@ private struct GoalEnergyGraph: View {
             }
             .frame(height: 180)
             .padding(.vertical, 8)
-            // DESIGN.md の Typography（Dynamic Type に従う）に従わず、目盛りの文字は xxxLarge で止める。伸ばすと目盛りが重なって読めないため
+            // DESIGN.md（Dynamic Type に従う）に従わず、目盛りの文字は xxxLarge で止める。伸ばすと目盛りが重なって読めないため
             .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
             legend
         }

@@ -70,7 +70,7 @@ struct TimelineComposer: View {
                                 .padding(.bottom, max(0, (buttonSize - Self.fieldMinHeight) / 2))
                         }
                     }
-                    // DESIGN.md の入力欄（書く欄は丸の右の残りの幅）に従わない。大きな文字では丸が大きく、丸の右には1文字ぶんの幅しか残らないため（#447）
+                    // 大きな文字では丸が大きく、丸の右には1文字ぶんの幅しか残らないため（#447）
                     if dynamicTypeSize.isAccessibilitySize {
                         field
                     }
@@ -187,7 +187,7 @@ struct TimelineComposer: View {
         Text(title)
             .font(.footnote)
             .foregroundStyle(.primary)
-            // DESIGN.md の Layout（余白は標準に任せる）に従わず、チップを preset-chip（高さ 32、左右 12）にそろえる。標準の .padding()（16）では高さが 32 を超えるため
+            // DESIGN.md（余白は標準に任せる）に従わず、チップを高さ 32、左右 12 にする。標準の .padding()（16）では高さが 32 を超えるため
             .padding(.horizontal, 12)
             .padding(.vertical, 6)
             .background(Color(.secondarySystemGroupedBackground), in: Capsule())
@@ -204,9 +204,9 @@ struct TimelineComposer: View {
                 Image(systemName: "chevron.right")
             }
             .font(.footnote)
-            // DESIGN.md の preset-chip の文字の色（on-surface）に従わない。プリセットと違って課金画面を開くので、ほかの画面を開く文字のボタンと同じ Primary の文字と › で見分けさせる
+            // 課金画面を開くので、ほかの画面を開く文字のボタンと同じ Primary の文字と › で見分けさせる
             .foregroundStyle(Color.accentColor)
-            // DESIGN.md の Layout（余白は標準に任せる）に従わず、プリセットと同じ preset-chip（高さ 32、左右 12）にそろえる
+            // DESIGN.md（余白は標準に任せる）に従わず、プリセットのチップと同じ高さ 32、左右 12 にそろえる
             .padding(.horizontal, 12)
             .padding(.vertical, 6)
             .background(Color(.secondarySystemGroupedBackground), in: Capsule())
@@ -230,7 +230,7 @@ struct TimelineComposer: View {
             .font(.body)
             .lineLimit(1...5)
             .focused($fieldFocused)
-            // DESIGN.md の Layout（余白は標準に任せる）に従わず、1行の欄の高さを composer-field の 36 にする（Body の1行に上下 7）。標準の余白では 36 にならないため
+            // DESIGN.md（余白は標準に任せる）に従わず、1行の欄の高さを 36 にする（Body の1行に上下 7）。標準の余白では 36 にならないため
             .padding(.vertical, 7)
             .disabled(requiresSubscription)
             .accessibilityIdentifier("composer-field")
@@ -252,7 +252,7 @@ struct TimelineComposer: View {
                 .transition(buttonTransition)
             }
         }
-        // DESIGN.md の Layout（余白は標準に任せる）に従わず、文字を角の丸み（18）の内側に収める。標準の .padding()（16）は角の丸みと合わないため
+        // DESIGN.md（余白は標準に任せる）に従わず、文字を角の丸み（18）の内側に収める。標準の .padding()（16）は角の丸みと合わないため
         .padding(.leading, 14)
         .padding(.trailing, draft.text.isEmpty ? 14 : 0)
         .frame(minHeight: Self.fieldMinHeight)
@@ -268,6 +268,7 @@ struct TimelineComposer: View {
 
     // Anthropic の Usage Policy（消費者向けのチャットボットは、少なくとも各チャットセッションの始めに AI であることを伝える）のための1行で、消したり … で切ったりしない（ADR-0018、#29、#412 の6）。
     private var aiReplyNote: some View {
+        // swiftlint:disable:next ui_forbidden_words - Anthropic の Usage Policy で AI であることを伝える1行のため
         Text("AI が読んで返事をします")
             .font(.caption)
             .foregroundStyle(.secondary)
@@ -373,7 +374,7 @@ private struct CircleButtonLabel<Icon: View>: View {
     }
 }
 
-// DESIGN.md の Motion の「出入り」の既定（0.35 秒）に従わず短くする。1日に何度も触るので、気づかない程度にそろえる
+// DESIGN.md の「動き」の「出入り」の既定（0.35 秒）に従わず短くする。1日に何度も触るので、気づかない程度にそろえる
 private let composerMotion: Animation = .smooth(duration: 0.2)
 
 private struct ButtonsMotion: ViewModifier {
