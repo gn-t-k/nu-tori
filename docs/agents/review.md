@@ -36,6 +36,29 @@ PR を出す前と PR に push する前に、ブランチの変更に何がか�
 
 **Why:** #1072 の PR に「敵役の試しは回していない」「verify-server は鍵が無く回していない」と書いたところ、開発者が「今後絶対にやらないで。できないなら相談して」と決めた（2026-11-18）。
 
+### ほかに PR の前にすること
+
+決まりの文は元の文書にあり、ここは、いつ読むかと置き場だけを指す。
+
+- サーバー
+  - LLM の指示を変えたとき: `server/AGENTS.md` の「テスト」
+  - D1・Durable Object の移行を足すとき: `server/AGENTS.md` の「DB」
+- iOS
+  - 見本の場面を足す・変えるとき: `ios/AGENTS.md` の「見本の場面」
+  - ヘルスケア・カメラ・通知・写真の読み込みに触れた PR を出すとき: `docs/agents/ios-release.md` の「実機の確認」
+- サーバーと iOS の両方
+  - 端末とサーバーの両方に置く決めごとを変えるとき: `docs/agents/shared-rules.md` と、下の「敵役の試し」
+  - 記録の種類を足す、送り待ちのキーを足す・消すとき: `docs/agents/sync.md` の「記録の種類の足し方」と「置き場の約束」
+  - 集めるもの、送り先、使い道、残る期間を変えるとき: `docs/agents/privacy.md` の「ポリシーを実装に合わせて保つ」
+- iOS と site
+  - 見た目が変わるとき: `docs/agents/git.md` の、見た目が変わる PR のスクリーンショットの行
+- site
+  - 公開のページを書く・直すとき: `docs/agents/privacy.md`
+- 道具
+  - `@nu-tori.app` を差出人にして送る道具を足すとき: `docs/agents/email-sending.md`
+- 依存
+  - 版を上げるとき: `docs/agents/dependencies.md`
+
 ### アプリの説明を直す
 
 アプリの画面・入口・文言か、ユーザーに見えるふるまいや値（回数・上限・期間・使える機能）を変えたときは、同じ PR で `server/src/reply/durable-object/create-conversation-provider/app-guide.ts` を最新の版のアプリに合わせて直す。LLM の指示を変えるので、`server/AGENTS.md` の「テスト」の評価も回す。
