@@ -58,6 +58,9 @@ PR を出す前と PR に push する前は、`docs/agents/review.md`（変更�
 - `@nu-tori.app` からメールを送る道具を足すときは、`docs/agents/email-sending.md` を読む
 - LLM の評価（`server/evals/`）を回すとき（鍵が無くて止まったときを含む）は、`docs/agents/server-llm.md` の「鍵と提供元」を読む
 - 外のサービス（Sentry・App Store Connect・Cloudflare・PostHog）、お金の数字、流入の数を読むときは、`docs/agents/read-*.md` のうち目的に合うものを読む
+  - 読む鍵は、Mac ではシェルの設定に、Claude Code on the web では文書が名指す環境（名指しが無ければ `nu-tori`）に、Cursor の Cloud Agents では Secrets に置く。`Not authenticated` で止まったら、開発者に文書にある値を置くよう頼む
+  - 読んだ数の増減で判断する前に、`principle-explain-the-number` を読む
+- 手元の Mac で作業を終えたら、`docs/agents/ios-mac.md` の「Mac の後片付け」のとおり、自分が作ったものを消す
 - 依存と道具（Swift・Node・pnpm など）の版を上げるとき、依存の PR とその落ちた Issue を扱うとき、依存の更新で壊れた本番を戻すときは、`docs/agents/dependencies.md` を読む
 - 環境は本番と開発用の2つ。TestFlight と App Store の版は本番に、デバッグビルドは開発用につなぐ。DB、写真の置き場、LLM の API キー、Sign in with Apple の鍵は環境ごとに分け、開発用の LLM のキーには低い費用の上限をかける
 - 計算・判定・検証の決めごと（ドメイン知識）の正本は、既定でサーバーのドメイン層に置く。見た目の決めごと（`DESIGN.md`）と、ヘルスケアとの対応づけのような端末の入出力の変換は、ドメイン知識に含めない。端末に置くのは、サーバーに置くと次のどれかでユーザーが不利益を被るものだけにする（今の一覧は `ios/AGENTS.md`）
