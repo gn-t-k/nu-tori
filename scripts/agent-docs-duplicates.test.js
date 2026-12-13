@@ -103,7 +103,7 @@ describe("エージェントが読む文書の重なり", () => {
       let root;
       let result;
       before(() => {
-        ({ root, result } = run({ "AGENTS.md": `${PARAGRAPH}\n`, "GLOSSARY.md": `${PARAGRAPH}\n`, "docs/adr/0001.md": `${PARAGRAPH}\n` }));
+        ({ root, result } = run({ "AGENTS.md": `${PARAGRAPH}\n`, "README.md": `${PARAGRAPH}\n`, "docs/adr/0001.md": `${PARAGRAPH}\n` }));
       });
       after(() => rmSync(root, { recursive: true, force: true }));
 
@@ -152,8 +152,8 @@ describe("エージェントが読む文書の重なり", () => {
       });
       after(() => rmSync(root, { recursive: true, force: true }));
 
-      it("GLOSSARY.md を選ばないこと", () => {
-        const result = pick(root, ["GLOSSARY.md"]);
+      it("README.md を選ばないこと", () => {
+        const result = pick(root, ["README.md"]);
         assert.equal(result.status, 0, result.stderr);
         assert.equal(result.stdout, "");
       });

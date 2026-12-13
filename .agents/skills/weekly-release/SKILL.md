@@ -43,7 +43,7 @@ scripts/app-store-connect-release plan > /tmp/release-plan.json
 
 開いている `iOS <版>` のマイルストーンのうち、`mainVersion` 以下の番号のもの（`docs/agents/issue-tracker.md` の「版のマイルストーン」。2つ目を上げ直した週は、上げる前の番号のものにも PR が残る）の、merge 済みの PR を読み、App Store の「What's New in This Version」に載せる文を `/tmp/whats-new.txt` に書く。
 
-- 使う人に見える変化だけを、使う人の言葉で、短い箇条書きにする。用語は `GLOSSARY.md` に従い、画面の文言と合わせる
+- 使う人に見える変化だけを、使う人の言葉で、短い箇条書きにする。言葉は画面の文言と合わせる
 - 中の作り替え・テスト・依存の更新は書かない。見える変化が無い週は「細かな改善と不具合の修正を行いました。」の1行にする
 - 隠したまま入っている途中の機能（`docs/agents/issue-tracker.md` の「何本もの PR にまたがる機能」）は書かない
 - 記録の中身や開発者の健康データは書かない（`AGENTS.md` の「公開リポジトリ」）

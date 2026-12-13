@@ -23,7 +23,7 @@ PR を出す前と PR に push する前に、ブランチの変更に何がか�
 | CI のワークフローと設定（`.github/`、`.claude/settings.json`、`.codex/` の設定〈`agents/` を除く〉、`.mcp.json`） | `scripts/check --pick-targets` が選ぶ対象（`check.yml` を変えたら全部の対象） | ポリシーの照合、仕様の照合 | 無い | 下の「道具」 | 開発者が言ったとき。`scripts/merge-tier` が `フェーズ1` と返す差分は下の「フェーズ1」 |
 | 依存（作業のブランチで変える） | 依存を置く対象の `scripts/check` と CI のジョブ | ポリシーの照合、仕様の照合 | サーバーの振る舞いを変えたら `verify-server` | 下の「依存」 | 開発者が言ったとき |
 | エージェントが読む文書（`scripts/agent-docs-duplicates` がエージェントが読む文書とするものと、`.claude/agents/` を指すだけの `.codex/agents/`） | CI の `scripts` の文書の重なりの検査（`scripts/agent-docs-duplicates`） | 仕様の照合 | 回さない | 下の「文書」 | 開発者が言ったとき。`scripts/merge-tier` が `フェーズ1` と返す差分は下の「フェーズ1」 |
-| `GLOSSARY.md`、`DESIGN.md` | `DESIGN.md` を変えたら `scripts/check site`（文字の大きさを比べる）。ほかは無い | 無い | 回さない | 無い | 開発者が言ったとき |
+| `DESIGN.md` | `scripts/check site`（文字の大きさを比べる） | 無い | 回さない | 無い | 開発者が言ったとき |
 | 書き換えない記録（`docs/adr/`、`docs/research/`） | 無い | 無い | 回さない | 無い | 開発者が言ったとき。`docs/research/` の PR は下の「判断なしに通す変更」 |
 
 merge の決まりは `docs/agents/git.md` にあり、開発者を待たないのは下の「判断なしに通す変更」の5つだけ。

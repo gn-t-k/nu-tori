@@ -168,9 +168,9 @@ const GATES = [
     paths: [".github/workflows/deploy-worker.yml", ".github/workflows/deploy-site.yml"],
   },
   {
-    name: "用語・見た目・覆しにくい決定",
-    reason: "用語・見た目・覆しにくい決定そのものは、開発者が merge を言う",
-    paths: ["GLOSSARY.md", "DESIGN.md", "docs/adr/"],
+    name: "見た目・覆しにくい決定",
+    reason: "見た目・覆しにくい決定そのものは、開発者が merge を言う",
+    paths: ["DESIGN.md", "docs/adr/"],
   },
 ];
 
