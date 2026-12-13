@@ -1,4 +1,4 @@
-// 記録が変わらない操作は鳴らさない（DESIGN.md の「Haptics」）
+// 記録が変わらない操作は鳴らさない（DESIGN.md の「触覚」）
 public enum HapticMoment: Sendable {
     case recordWritten
     case writeRejected

@@ -131,7 +131,7 @@ const renderListingScreenshot = async ({
   const deviceHeight = 2180;
   const deviceBottom = 110;
   const deviceWidth = (deviceHeight * bezel.width) / bezel.height;
-  // 見出しの字の大きさは DESIGN.md の typography に無い。App Store の検索の結果で縮んでも読める大きさにする（#867）
+  // 見出しの字の大きさはアプリに無い。App Store の検索の結果で縮んでも読める大きさにする（#867）
   const headlineFontSize = 112;
   const headlineLineHeight = 1.3;
   return withIsolatedPage({ browser, width, height, deviceScaleFactor: 1 }, async (page) => {
@@ -195,7 +195,7 @@ const headlineHtml = ({ headline, emphasis }: AppStoreScreenshot) => {
   }
   return [
     escapeHtml(headline.text.slice(0, at)),
-    // 要の語の色は DESIGN.md の colors に無い。#867 の試作の案A で決めた値
+    // 要の語の色はアプリに無い。#867 の試作の案A で決めた値
     `<span style="color: #ffe27a; white-space: nowrap">${escapeHtml(emphasis)}</span>`,
     escapeHtml(headline.text.slice(at + emphasis.length)),
   ].join("");

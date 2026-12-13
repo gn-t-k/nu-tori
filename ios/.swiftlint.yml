@@ -135,3 +135,18 @@ custom_rules:
     excluded: [".*/HealthKitHealthStore\\.swift"]
     message: "HealthKit を読み書きするのは HealthStore の実装（HealthKitHealthStore）だけにする。選ぶ・除く・不明にする判断は NuToriCore（GoalSetupHealthReader など）に置き、HealthStoreMock で確かめる"
     severity: error
+  ui_forbidden_words:
+    name: "画面の文に「AI」「質問」「相談」「電波」を出さない"
+    regex: "(?<![A-Za-z0-9])AI(?![A-Za-z0-9])|質問|相談|電波"
+    match_kinds: [string]
+    included:
+      - ".*/NuTori/.*"
+      - ".*/NuToriCore/Sources/NuToriCore/.*"
+    message: "推定であることは推定の印と待っている表示で伝え、画面の文で「AI」「質問」「相談」と言わない。つながらないときは「インターネットにつながると、〜できます」と書く（DESIGN.md）。規約のために要る文は swiftlint:disable:next に「 - 」で理由を添えて抑止する"
+    severity: error
+  no_custom_font:
+    name: "カスタムフォントを使わない"
+    regex: "\\bFont\\.custom\\(|\\.font\\(\\s*\\.custom\\(|\\bUIFont\\(\\s*name:"
+    excluded_match_kinds: [comment, doccomment, string]
+    message: "文字はシステムのフォントを iOS のテキストスタイルで使い、Dynamic Type に従う（DESIGN.md）"
+    severity: error

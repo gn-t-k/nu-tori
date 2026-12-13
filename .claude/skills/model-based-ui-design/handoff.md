@@ -23,18 +23,9 @@
 
 ## 2. 見た目とガードレール → `DESIGN.md`
 
-リポジトリ直下の `DESIGN.md`（Google Labs の DESIGN.md 形式）に書き出す。書式は `npx @google/design.md spec` で最新の仕様を確認してから書く（形式が alpha のため）。
+④⑥⑦で決めたことのうち、これから足す画面にも効く見た目の決まりと禁止だけを、リポジトリ直下の `DESIGN.md` に足す。色の値・大きさ・部品の並び・文言など、今の画面の作りはコードに置き、書き出さない。検査で止められる決まりは検査にする。
 
-| DESIGN.md の見出し | 書き出し元 |
-|---|---|
-| Overview | ④の「提供したい体験」と「設計思想」の要約 |
-| Colors / Typography / Elevation & Depth / Shapes | ⑦ルック&フィールのトークン |
-| Layout | ⑥のうち、余白・グリッドの方針（ペイン構成やナビは書かない。コードと ADR が持つ） |
-| Components | `07-components/` から取り出した部品（ボタン、チップ、リスト、入力欄など）と状態別の変種 |
-| Do's and Don'ts | ⑥⑦のチェックポイントと、モードレスの原則 |
-
-- 既存の `DESIGN.md` があれば、書き換え前の版を一時ファイルに退避して `npx @google/design.md diff <旧> DESIGN.md` で差分を出し、ユーザーに示す
-- `npx @google/design.md lint DESIGN.md` のエラーを0件にする
+- 既存の `DESIGN.md` からの差分をユーザーに示す
 
 ## 3. 設計記録を凍結する
 
@@ -56,5 +47,5 @@
 
 - [ ] ADR 候補の表の各行について「ADR を作成した（番号）」か「3条件のどれを満たさないか」が `index.md` の「引き継ぎ」節に書かれている
 - [ ] 覆した既存 ADR がすべて `superseded by` になっている
-- [ ] `DESIGN.md` の lint エラーが0件で、既存からの差分をユーザーが承認した
+- [ ] `DESIGN.md` の既存からの差分をユーザーが承認した
 - [ ] `index.md` に凍結の注記がある

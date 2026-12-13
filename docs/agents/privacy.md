@@ -3,7 +3,7 @@
 ## 公開のページ
 
 - 公開のページは `site/` に置き、main へのマージで `.github/workflows/deploy-site.yml` が `nu-tori.app` に出す。足し方と確かめ方は `site/AGENTS.md`
-- 色は `DESIGN.md` のトークンを写す（`site/public/site.css`）
+- 色はアプリと同じ値を `site/public/site.css` の変数に置いて使う
 
 ## 利用規約と特定商取引法に基づく表記
 
