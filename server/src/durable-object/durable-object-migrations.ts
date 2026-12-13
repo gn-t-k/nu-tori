@@ -13,6 +13,7 @@ import createLedgeredSubscriptionStatuses from "../../durable-object-migrations/
 import createSentTextClassificationCalls from "../../durable-object-migrations/0013_create_sent_text_classification_calls.sql";
 import createWeightRecordCorrections from "../../durable-object-migrations/0014_create_weight_record_corrections.sql";
 import createDishCopyTables from "../../durable-object-migrations/0015_create_dish_copy_tables.sql";
+import rebuildIngredientTables from "../../durable-object-migrations/0016_rebuild_ingredient_tables.sql";
 import type { DurableObjectMigration } from "./apply-durable-object-migrations";
 
 export const durableObjectMigrations: readonly DurableObjectMigration[] = [
@@ -31,4 +32,5 @@ export const durableObjectMigrations: readonly DurableObjectMigration[] = [
   { version: 13, sql: createSentTextClassificationCalls },
   { version: 14, sql: createWeightRecordCorrections },
   { version: 15, sql: createDishCopyTables },
+  { version: 16, sql: rebuildIngredientTables },
 ];

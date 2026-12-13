@@ -136,29 +136,6 @@ const dishCopyQuantities = sqliteTable("dish_copy_quantities", {
   quantitySource: text("quantity_source", { enum: ["estimated", "corrected"] }).notNull(),
 });
 
-const dishQuantityCorrectionCopiedIngredients = sqliteTable(
-  "dish_quantity_correction_copied_ingredients",
-  {
-    syncWriteReceiptId: text("sync_write_receipt_id")
-      .notNull()
-      .references(() => dishQuantityCorrections.syncWriteReceiptId, { onDelete: "cascade" }),
-    // 写した材料の表がこの表の束を指し返すので、型の推論が循環しないよう参照先の型を書く
-    copiedIngredientId: text("copied_ingredient_id")
-      .$type<RecordId>()
-      .notNull()
-      .references((): AnySQLiteColumn => ingredientTables.copiedIngredients.id, {
-        onDelete: "cascade",
-      }),
-    quantity: real("quantity").notNull(),
-  },
-  (table) => [
-    primaryKey({ columns: [table.syncWriteReceiptId, table.copiedIngredientId] }),
-    index("dish_quantity_correction_copied_ingredients_copied_ingredient_id").on(
-      table.copiedIngredientId,
-    ),
-  ],
-);
-
 export const dishTables = {
   dishes,
   dishEstimationApplications,
@@ -170,5 +147,4 @@ export const dishTables = {
   dishDeletions,
   dishCopies,
   dishCopyQuantities,
-  dishQuantityCorrectionCopiedIngredients,
 };
