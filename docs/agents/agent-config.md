@@ -4,18 +4,24 @@ skill の置き場とリンク、サブエージェントの定義、MCP の設�
 
 ## スキル
 
-外のリポジトリの skill は `skills-lock.json` で管理し（入れ元は各項目の `source`。`npx skills add <リポジトリ> -s <名前> -a claude-code -a codex` で入れる）、`.claude/hooks/session-start.sh` がクラウドのセッションの開始時に、lock にある skill の更新をまとめて確かめる。更新は、作業ツリーに触れずに別の worktree に当て、作業の PR とは別の PR（ブランチ `claude/update-skills-<日付>`）で取り込む。更新で上書きされるため、lock にある skill は直接編集しない。
+外のリポジトリの skill は `skills-lock.json` で管理する（`npx skills add <リポジトリ> -s <名前> -a claude-code -a codex` で入れる）。更新は、作業の PR とは別の PR（ブランチ `claude/update-skills-<日付>`）で取り込む。更新で上書きされるため、lock にある skill は直接編集しない。
 
 - emilkowalski/skills は、nu-tori の道具（SwiftUI のアプリと Hono の静的なサイト）で使うアニメーションと見た目の skill と、案内役の `ask-emil` を入れた。React・React Native・Sonner 向けの `animate-expo`・`ask-sonner`・`pick-ui-library`・`mobile-native`、Swift の書き方を `docs/agents/languages/swift.md` と別に決める `write-swift`、決まりの置き場を `docs/agents/decisions.md` と別に決める `learn-taste` は入れていない。`prototype` は mattpocock/skills の `prototype` と名前がぶつかり、lock は名前で引くので入れられない。`ask-emil` の案内は、入れていない skill も指す。案内が指す `/prototype` は、このリポジトリでは mattpocock/skills のもの
-- mattpocock/skills の `wayfinder` は、働き方から外したので入れていない（#1177）。`to-tickets`・`implement`・`implement-spec` も、チケットに分けて組み立てる流れをやめたので外した。作業はプロジェクトのチャットとスレッドで始めるので、自作の `dispatch` と、振り分けの `triage` も消した（#1262）。案内役の `ask-matt` と、雛形の `setup-matt-pocock-skills` は、入れていない `/wayfinder` も指す
+- mattpocock/skills の `wayfinder`・`to-tickets`・`implement`・`implement-spec`・`triage` と、自作の `dispatch` は入れない（#1177、#1262）。案内役の `ask-matt` と、雛形の `setup-matt-pocock-skills` は、入れていないものも指す
 - `byethrow` は、`@praha/byethrow-docs` の `init claude` が書き出す skill を、`server/` の依存から docs を引く形に直したもの
-- `verify-server` と `verify-ios` は、pstack の `/pstack:create-verification-skill` で作ったサーバーとアプリの検証スキル。pstack の生成先（`.claude/skills/`）でなく、この決まりどおり `.agents/skills/` に置いた。nu-tori のファイルなので、直接直す。中の道具（`scripts/*.sh`）は `scripts/check scripts` が ShellCheck にかける
-- `weekly-release` は、毎週水曜の予定のタスクが回す、App Store に出す手前まで整える手順（`docs/agents/ios-release.md` の「App Store に出す」）。予定のタスクのプロンプトはこのスキルを指すだけにし、手順を直すときはスキルを直す
-- `fix-main-ui-test` は、毎朝の予定のタスクが回す、main で落ちた UI テストを直す手順。プロンプトの扱いは `weekly-release` と同じ
-- `monthly-finance` は、毎月の予定のタスクが回す、前の月のお金の数字をダッシュボードに書く手順（`docs/agents/read-finance.md`）。プロンプトの扱いは `weekly-release` と同じ
+- `verify-server` と `verify-ios` は、pstack の `/pstack:create-verification-skill` で作った nu-tori のファイルなので、直接直す
+- 予定のタスクが回す手順（`weekly-release`・`fix-main-ui-test`・`monthly-finance`）は、タスクのプロンプトがスキルを指すだけにし、手順を直すときはスキルを直す
 - `erd-design` は、開発者がほかのリポジトリでも使う自作の skill。どのリポジトリでも使える形に保ち、このリポジトリに固有の前提は `docs/agents/table-design.md` に書く
 
+## pstack
+
 pstack は Claude Code のプラグイン `pstack@cursor-plugins` で入れ、リポジトリでは版を持たない。クラウドでは環境 `nu-tori` のセットアップスクリプトが新しいコンテナのたびに最新の版を入れ、手元（Mac）では手で上げるまで版が変わらない（#903）
+
+pstack の原則やスキルは Skill ツールでは呼べないので、`skills/<名前>/SKILL.md` を次の置き場から順に探して読む。
+
+1. `~/.claude/plugins/cache/cursor-plugins/pstack/<一番新しい版>/`
+2. `~/.cursor/plugins/` の下で、`.cursor-plugin/plugin.json` の `version` が一番新しいもの
+3. どちらにも無いとき（Codex など）: `https://raw.githubusercontent.com/cursor/plugins/main/pstack/`
 
 ## サブエージェントの定義
 
@@ -25,7 +31,7 @@ pstack は Claude Code のプラグイン `pstack@cursor-plugins` で入れ、�
 
 確かめることは `scripts/check` と CI に置き、Claude Code の hook は便利のためだけに使う（Codex と Cursor では hook が動かない）。
 
-- `session-start.sh`（クラウドで始めたとき）: 浅い clone の履歴を全部取り（`git fetch --unshallow`）、Swift とサーバーの依存を入れ、`skills-lock.json` の skill の更新を確かめる。履歴は、浅いと `git log`・`git blame`・変更の多い所の調べものが数十コミットで切れて取り違えたため取る（#932。測ると3秒ほど、`.git` が 10MB ほど増える）。async で動くが、ほかの準備より先に回すので、ふつうは最初のターンのうちに終わる。落ちたら hook が知らせる。依存は、サブエージェントがライブラリのソースを読めるよう入れる（無いと CDN から取り直していた）
+- `session-start.sh`（クラウドで始めたとき）: 履歴は、浅いと `git log`・`git blame`・変更の多い所の調べものが数十コミットで切れて取り違えたため全部取る（#932）。依存は、サブエージェントがライブラリのソースを読めるよう入れる（無いと CDN から取り直していた）
 - `warn-behind-main.sh`（クラウドで続けたとき〈resume・compact・clear〉と、手元で始めたときと続けたとき）: 作業ツリーが origin/main より遅れていたら知らせ、手元では main を取り込ませる。長いセッションのあいだに main が進み、古い版の働き方の文書を読んでチケットを切り違えたため。手元の worktree は古い main から作られ、まだ無い道具を探して止まったため
 - `block-pkill-f.sh`（Bash を呼ぶ前）: `pkill -f`・`pgrep -f`（`-af` のような束ね方と `--full` を含む）を含むコマンドを止め、終わりの知らせを待つか PID を指して止めるよう返す。`-f` はコマンドライン全体に当たり、そのパターンを含む自分のシェルまで止める（exit 144）。`AGENTS.md` の注意書きだけでは、1週間に4つのセッションで起きたため（#787）
 - `remind-no-comments.sh`（`git commit` の前）: poteto-mode でも no-comments・no-prose は自動では回らないため（#1268）。足したコメントを CI で落とす案は、通す印で抜けられるので採らない（2026-12-13 に開発者が決めた）

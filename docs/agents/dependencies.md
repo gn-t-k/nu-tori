@@ -1,33 +1,18 @@
 # 依存と道具の版を上げる
 
-依存の PR（依存の版だけを上げる PR）は、毎週月曜の 9:00（日本時間）に来て、patch/minor は check が通るとワークフローがマージする。人とエージェントが手を動かすのは、major と patch/minor と決められない PR、落ちた PR の Issue、壊れたときの戻し方、手で上げ続けるもの（下の「手で上げ続けるもの」）だけ。
+依存の PR（依存の版だけを上げる PR）の patch/minor は、check が通るとワークフローがマージする。人とエージェントが手を動かすのは、major と patch/minor と決められない PR、落ちた PR の Issue、壊れたときの戻し方、手で上げ続けるもの（下の「手で上げ続けるもの」）だけ。
 
-```mermaid
-flowchart TD
-  D[Dependabot: npm と GitHub Actions] --> PR[依存の PR]
-  S[update-swift-packages.yml: Swift Package] --> PR
-  S -->|新しい major| MI[major の Issue<br>needs-triage]
-  PR --> C[check<br>ios-app を含む全部]
-  C -->|通った・patch/minor| MG[dependency-pr.yml がマージ]
-  C -->|通った・major か決められない| H[人がマージ]
-  C -->|落ちた| I[落ちた PR の Issue<br>ready-for-agent]
-  I --> FIX[PR のブランチで直す] --> C
-```
+## マージの条件
 
-## 週1回の流れとマージの条件
-
-- Dependabot（`.github/dependabot.yml`）は npm（`server` と `site`）と GitHub Actions を、`update-swift-packages.yml` は Swift Package を上げる。patch/minor はそれぞれ1つの PR にまとめる。major は、Dependabot は依存ごとの PR、Swift Package は依存ごとの Issue にする
-- Dependabot の security updates は、週1回を待たずに、届いた時点で依存ごとの PR を出す
-- `update-swift-packages.yml` は、main で手で始める（workflow_dispatch）と、月曜を待たずに PR と Issue を出す。脆弱性が見つかったときに使う。main 以外で始めると PR も Issue も出さない
-- `dependency-pr.yml` は、check のワークフローが依存の PR のために走り終わったときに動き、patch/minor の PR をマージする。マージする条件はワークフローにある
 - major の PR と、patch/minor と決められない PR は、人が変更履歴を読んでマージする
-- 人が足したコミットや `@dependabot` のコマンドがあっても、条件を満たせばマージする。直した PR がそのまま入る
+- 人が足したコミットや `@dependabot` のコマンドがあっても、条件を満たせばワークフローがマージする
+- 脆弱性が見つかったときは、`update-swift-packages.yml` を main で手で始めると、月曜を待たずに PR と Issue が出る
 
 **Why:** GitHub の auto-merge は使わない。auto-merge は必須のチェックしか待たず、必須の `ios` は Linux で動くので posthog-ios と sentry-cocoa をビルドしない。アプリのビルド（`ios-app`）は必須でないので、auto-merge では、アプリのビルドを壊す更新もマージされる。`ios-app` が必須のチェックになったら（`docs/agents/ci.md`）、auto-merge に戻せる
 
 ## 落ちた PR の Issue
 
-依存の PR の check が落ちると（時間切れや起動の失敗も含む。取り消されたときは除く）、`dependency-pr.yml` が PR ごとに Issue を1つ立てる（ラベルは `ready-for-agent` と `dependencies`）。題は `依存の PR #<番号> の check が落ちている（<PR の題>）` で、セキュリティの更新なら先頭に `[セキュリティ]` が付く。`[セキュリティ]` の Issue は、ほかより先に拾う。同じ PR がまた落ちると、開いている Issue に落ちた回のリンクがコメントで足される。PR がマージされるか閉じられると、`dependency-pr.yml` が毎日（9:00、日本時間）見て回って Issue を閉じる。ワークフローがマージした PR の Issue は、マージした回に閉じる。
+`[セキュリティ]` の Issue は、ほかより先に拾う。
 
 - Issue の本文の PR と落ちた回から読み始める。直すのは、PR のブランチで始めたセッションにする（`docs/agents/git.md`）
 - 直したコミットを足して check が通れば、patch/minor ならワークフローがマージする。major は落ちたときも Issue が立つが、直したあとのマージは人がする
@@ -49,7 +34,7 @@ flowchart TD
 
 ## Swift Package の major の Issue
 
-`update-swift-packages.yml` は、新しい major を上げずに、題 `Swift Package の <依存の名前> に新しい major の版 <major の番号> が出た` の Issue で知らせる（ラベルは `needs-triage` と `dependencies`）。同じ題の Issue は、閉じていても立て直されないので、上げないと決めたら閉じてよい。次の major が出たら題が変わり、また立つ。
+同じ題の Issue は、閉じていても立て直されないので、上げないと決めたら閉じてよい。次の major が出たら、また立つ。
 
 上げるときは、変更履歴で API の変わったところを確かめ、手で上げる。
 
@@ -87,6 +72,6 @@ flowchart TD
 
 ## npm の依存ごとの注意
 
-- Better Auth は 1.x の中でも中核の表を変えたことがある。`server/src/auth/create-authentication-options/create-authentication-options.test.ts` が、アプリと同じ設定で Better Auth に移行を当てた D1 を見させ、足りない表・列・索引や食い違いがあれば落ちる。落ちたら、変更履歴で表の変更を確かめ、`server/d1-migrations/` に移行を足し、`server/src/auth/authentication-tables.ts` の宣言も合わせる（`server/AGENTS.md` の「DB」）。列の型の違いと、今ある列に付ける索引（列ごとの `index: true`）の抜けは、Better Auth が警告を出すだけなので、テストでは落ちない
+- Better Auth は 1.x の中でも中核の表を変えたことがある。`server/src/auth/create-authentication-options/create-authentication-options.test.ts` が落ちたら、変更履歴で表の変更を確かめ、`server/d1-migrations/` に移行を足し、`server/src/auth/authentication-tables.ts` の宣言も合わせる（`server/AGENTS.md` の「DB」）。列の型の違いと、今ある列に付ける索引（列ごとの `index: true`）の抜けは、Better Auth が警告を出すだけなので、テストでは落ちない
 - `@praha/byethrow-docs` の `init claude` は動かした場所の `.claude/skills/byethrow/SKILL.md` に書き出し、リポジトリ直下ではリンクをたどって手直しした SKILL.md を上書きするので、動かさない
 - `@peculiar/x509` は、中で使う tsyringe が `reflect-metadata` の polyfill を求めるので、`server/src/app-store/peculiar-x509.ts` が先に読み込む。上げて tsyringe を使わなくなったら、`reflect-metadata` と、その中継ぎのファイルを外す
