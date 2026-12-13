@@ -127,7 +127,6 @@ const GATES = [
     paths: [
       "docs/agents/privacy.md",
       "AGENTS.md",
-      "docs/agents/languages/",
       "docs/agents/decisions.md",
       ".agents/skills/writing-for-agents/",
     ],

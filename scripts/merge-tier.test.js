@@ -387,7 +387,7 @@ describe("差分のパスから merge のフェーズを決めること", () => 
 
     describe("照合が照らす決まりを書いた文書に触るとき", () => {
       beforeEach(() => {
-        lines = ["M\tdocs/agents/languages/swift.md"];
+        lines = ["M\tdocs/agents/privacy.md"];
       });
 
       it("どのゲートかを理由に添えて待つと返すこと", () => {

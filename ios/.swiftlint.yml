@@ -101,6 +101,14 @@ custom_rules:
     regex: "\\.package\\(\\s*url:[^)]*\\b(from:|branch:|revision:|\\.upToNext)"
     message: "Swift Package の依存は exact: で固定する。from: や branch: で書くと、Package.resolved を作り直したときに版が黙って変わる"
     severity: error
+  view_takes_values:
+    name: "描く View と見本は置き場と今を読まない"
+    regex: "@Query\\b|\\bmodelContext\\b|\\bDate\\.now\\b|\\bDate\\(\\)"
+    included: [".*/NuTori/.*"]
+    excluded: [".*Container\\.swift", ".*/UITesting/.*", ".*/NuTori/Sync/.*"]
+    excluded_match_kinds: [comment, doccomment, string]
+    message: "置き場と今は外側（<画面>Container）が読み、描く View には状態と今日を値で、今を閉包（now: () -> Date）で渡す。プレビューで状態ごとに描くため。見本の日は CalendarDay.sampleToday にする。View でないコードで要るときは、swiftlint:disable:next に「 - 」で理由を添えて抑止する"
+    severity: error
   no_context_without_container:
     name: "ModelContext だけを返さない"
     regex: "->\\s*ModelContext\\b"

@@ -5,7 +5,7 @@ description: 前の月の Cloudflare の利用額と App Store のサブスク�
 
 # 月のお金の数字を書く
 
-決まり（数字を置く場所、鍵、式の正本）は `docs/agents/read-finance.md` にある。先に読む。このスキルは、その月の行を埋める手順だけを持つ。2・3 は環境 `nu-tori-finance` で回す。
+決まり（数字を置く場所、鍵、式の正本）は `docs/agents/read-finance.md` にある。先に読む。このスキルは、その月の行を埋める手順だけを持つ。
 
 ## 1. 月を決める
 
@@ -13,11 +13,11 @@ description: 前の月の Cloudflare の利用額と App Store のサブスク�
 
 ## 2. Cloudflare を読む
 
-`scripts/finance cloudflare <YYYY-MM>` を回す。出力の JSON は `usd`（その月に使った額、ドル）、`usageUsd`（従量）、`subscriptionsUsd`（定額の契約）、`source` を持つ。止まったら Cloudflare の分は書かず、理由を控える。
+`scripts/finance cloudflare <YYYY-MM>` を回す。止まったら Cloudflare の分は書かず、理由を控える。
 
 ## 3. App Store を読む
 
-`scripts/finance app-store <YYYY-MM>` を回す。出力の JSON は `subscribersByDuration`（月末の日の、期間ごとの有料で有効な人数）、`mrrJpy`、`proceedsJpy`（手取り）、`newSubscribers`、`cancellations`、`activeAtStart`（月初めの日の有料で有効な人数）、`daysWithoutReport`（レポートが無かった日）、`source` を持つ。止まったらサブスクリプションの分は書かず、理由を控える。
+`scripts/finance app-store <YYYY-MM>` を回す。止まったらサブスクリプションの分は書かず、理由を控える。
 
 ## 4. 月の行を決める
 
