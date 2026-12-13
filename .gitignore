@@ -12,5 +12,3 @@ worker-configuration.d.ts
 *.local.js
 # Apple Design Resources の端末の枠。使用許諾で配り直せないので置かない（site/AGENTS.md「合成する」）
 site/screenshots/bezel/
-/GLOSSARY.md
-/CONTEXT.md
