@@ -38,10 +38,7 @@ final class EditMealUITests: XCTestCase {
         app.mealDish(named: "親子丼").tap()
         XCTAssertTrue(app.navigationBars["親子丼"].waitForExistence(timeout: 5))
         let quantity = app.textFields["dish-quantity"]
-        // 量の欄は、右端を押しても文字の前に入ることがある（iOS 26.5）ので、2度押して数を選んでから打つ
-        XCTAssertTrue(quantity.waitForExistence(timeout: 5))
-        quantity.doubleTap()
-        quantity.typeText("2")
+        replaceText(of: quantity, with: "2", length: 1)
         app.buttons["完了"].firstMatch.tap()
         let name = app.textFields["dish-name"]
         replaceText(of: name, with: "カツ丼", length: 3)
@@ -132,7 +129,9 @@ final class EditMealUITests: XCTestCase {
 
     private func replaceText(of field: XCUIElement, with text: String, length: Int) {
         XCTAssertTrue(field.waitForExistence(timeout: 5))
-        field.coordinate(withNormalizedOffset: CGVector(dx: 0.98, dy: 0.5)).tap()
+        let afterLastCharacter = field.coordinate(withNormalizedOffset: CGVector(dx: 0, dy: 0.5))
+            .withOffset(CGVector(dx: field.frame.width - 1, dy: 0))
+        afterLastCharacter.tap()
         field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: length + 2))
         field.typeText(text)
     }
