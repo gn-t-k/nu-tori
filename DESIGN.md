@@ -164,6 +164,11 @@ components:
     textColor: "{colors.primary}"
     rounded: "{rounded.full}"
     size: 44px
+  composer-usual-dishes:
+    backgroundColor: "{colors.fill}"
+    textColor: "{colors.primary}"
+    rounded: "{rounded.full}"
+    size: 44px
   composer-send:
     backgroundColor: "{colors.primary}"
     textColor: "{colors.on-primary}"
@@ -295,7 +300,7 @@ spacing のトークンは、見本を描くときの値。画面の端とカー
 - **削除（button-destructive）**: `role: .destructive`。ボタンには削除するものの名前を入れる（「食事を削除」）
 - **一覧（list、list-row）**: 押して潜れる行には `chevron.right` を付ける。押してその場で直せる値は Primary で書く（list-row-editable-value）
 - **タイムラインのカード（timeline-card）**: 知らせ、週の振り返り。アプリからの知らせは全幅の白いカード。カードは新しい記録に押されて上へ流れていき、日をさかのぼれば読める。流れていくので、カードをタイムラインから消す操作（閉じるボタン、バツ）は付けない。広げたカードを畳んで元のカードに戻す「閉じる」（目標を立てる流れ）は、カードを消さないので付けてよい
-- **入力欄（composer-field、composer-camera、composer-photos、composer-weight、composer-send）**: タイムラインの下に固定する。左から「撮る」「写真」「体重」の丸いアイコンのボタンを左に寄せる。「撮る」は Primary で塗り、「写真」と「体重」は灰色の丸にする。「体重」は、その日の体重を記録する前も後も灰色の丸のまま（記録を促すのは今日の体重の知らせのカードと通知に任せ、カードの塗った「記録」と競わせない）。丸の右の残りの幅に書く欄を置く。書く欄は1行から始まり5行まで伸び、「送る」は欄の右端に置く。字数の「残り N」は書く欄の下に置く
+- **入力欄（composer-field、composer-camera、composer-photos、composer-weight、composer-usual-dishes、composer-send）**: タイムラインの下に固定する。左から「撮る」「写真」「体重」「いつもの料理」の丸いアイコンのボタンを左に寄せる。「いつもの料理」は、いつもの料理があるときだけ出す。「撮る」は Primary で塗り、「写真」「体重」「いつもの料理」は灰色の丸にする。「体重」は、その日の体重を記録する前も後も灰色の丸のまま（記録を促すのは今日の体重の知らせのカードと通知に任せ、カードの塗った「記録」と競わせない）。丸の右の残りの幅に書く欄を置く。書く欄は1行から始まり5行まで伸び、「送る」は欄の右端に置く。字数の「残り N」は書く欄の下に置く
 - **AI の返事の1行（composer-ai-reply-note）**: 入力欄の一番下の中央に、Caption 1・secondaryLabel で置く。大きな文字では折り返して全文を見せ、… で切らない。規約のための文なので消さない（ADR-0018）
 - **プリセット（preset-chip）**: 入力欄の上に並べる、角の丸いチップ。押せる範囲は 44 に広げる
 - **自分の記録（own-record-card）と自分の発言（own-message-bubble）**: 自分が記録した食事と体重は右に寄せ、Primary を 22% 敷いたカードにする。カードの中の secondaryLabel の文字は、ライトで地と 3.04:1 で 4.5:1 に届かないが、自分の記録を返事の地と見分けやすくするほうを取る（#452）。自分が書いた文は Primary の吹き出しで右に寄せる
@@ -315,7 +320,7 @@ spacing のトークンは、見本を描くときの値。画面の端とカー
 - **1日の丸（day-ring-strip、day-ring-large）**: 目安を超えた印は輪の起点に付ける文字の色の点、体重の印は帯の丸の中に付ける灰色の点。帯の丸には曜日、大きな丸には kcal と P・F・C の名前を添える。日のまとめの大きな丸の中は、1日の目安と比べる日は上から「あと / 1,199 / kcal」（超えた日は「超過 / 120 / kcal」）、比べない日は食べた kcal にし、比べる日は丸の下に「551 / 1,750 kcal」を置く。P・F・C の行は、比べる日は「33 / 90 g」の下に右端を目安にした細いバーを置き、「あと N g」は書かない。目安を超えた行はバーを端まで満たし、数を太字にする（色では分けない）
 - **P・F・C の印（nutrient-key-protein、nutrient-key-fat、nutrient-key-carbohydrate）**: 見出しや内訳の P・F・C の名前の前に置く色の四角
 - **グラフ**: Swift Charts。系列は Primary の1色、目安と目標の道筋は点線、グリッドは薄く。系列が2本あるときは線の端に名前を添える。押した週・日の値は `chartXSelection` で出す
-- **アイコン**: SF Symbols の `camera.fill`（撮る）、`photo.on.rectangle`（撮っておいた写真を選ぶ）、`arrow.up`（送る）、`person.crop.circle`（アカウント）、`chevron.right`（潜れる行）。体重は SF Symbols でなく、アセットの `WeightScale`（角の丸い四角に目盛りの弧と針の体重計）。アイコンは、文字を読まなくても何の操作か分かる助けになるところに付ける（メニューの項目、入力欄のボタン）。飾りのためには付けず、文と並べても意味が増えないところには付けない
+- **アイコン**: SF Symbols の `camera.fill`（撮る）、`photo.on.rectangle`（撮っておいた写真を選ぶ）、`clock.arrow.circlepath`（いつもの料理）、`arrow.up`（送る）、`person.crop.circle`（アカウント）、`chevron.right`（潜れる行）。体重は SF Symbols でなく、アセットの `WeightScale`（角の丸い四角に目盛りの弧と針の体重計）。アイコンは、文字を読まなくても何の操作か分かる助けになるところに付ける（メニューの項目、入力欄のボタン）。飾りのためには付けず、文と並べても意味が増えないところには付けない
 
 ## Do's and Don'ts
 
