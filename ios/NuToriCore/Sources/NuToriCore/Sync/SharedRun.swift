@@ -25,5 +25,9 @@ actor SharedRun<Value: Sendable> {
         return try await join(work)
     }
 
+    var isRunning: Bool {
+        current != nil
+    }
+
     private var current: Task<Value, any Error>?
 }

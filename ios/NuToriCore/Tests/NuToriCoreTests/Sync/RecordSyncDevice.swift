@@ -11,6 +11,7 @@ struct RecordSyncDevice {
     let server: FakeSyncServerProbe
     let store: SyncBoxMock<RecordCacheMock>
     let reflection: RecordSyncReflectionMock
+    let photoUploader: MealPhotoUploaderMock
     let recordSync: RecordSync
 
     init(
@@ -38,7 +39,8 @@ struct RecordSyncDevice {
             sessionToken: { FakeSyncServer.sessionToken }
         )
         let errorReporting = ErrorReportingSessionMock.ok()
-        let mealPhotos = MealPhotos.fixture()
+        let photoUploader = MealPhotoUploaderMock.ok()
+        let mealPhotos = MealPhotos.fixture(uploader: photoUploader)
         let weightHealthExport = WeightHealthExportMock.ok()
         let reflection = RecordSyncReflectionMock.ok()
         let account = SignedInAccount(
@@ -47,6 +49,7 @@ struct RecordSyncDevice {
         self.server = server
         self.store = store
         self.reflection = reflection
+        self.photoUploader = photoUploader
         recordSync = RecordSync(
             store: store,
             engines: SyncEngineSourceMock.ok(accountId: account.accountId) { accountId in

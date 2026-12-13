@@ -222,7 +222,7 @@ struct EstimationFollowUpTests {
             engine = .fixture(store: store, transport: transport)
             _ = try await engine.sync()
             followUp = .whileClosed(
-                cache: store, isUploading: { false }, now: clock.now, wait: clock.wait)
+                cache: store, isSending: { false }, now: clock.now, wait: clock.wait)
         }
 
         @Test("1分でやめず、推定できるまで数秒おきに取りに行くこと")
@@ -245,7 +245,7 @@ struct EstimationFollowUpTests {
             let uploadChecks = Tally()
             followUp = .whileClosed(
                 cache: store,
-                isUploading: {
+                isSending: {
                     uploadChecks.add()
                     return uploadChecks.count <= 2
                 }, now: clock.now, wait: clock.wait)

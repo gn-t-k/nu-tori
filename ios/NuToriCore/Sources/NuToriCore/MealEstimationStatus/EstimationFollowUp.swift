@@ -7,22 +7,22 @@ public struct EstimationFollowUp: Sendable {
     ) -> EstimationFollowUp {
         EstimationFollowUp(
             deadline: startedAt.advanced(by: .seconds(60)), cache: cache,
-            isUploading: { false }, now: now, wait: wait)
+            isSending: { false }, now: now, wait: wait)
     }
 
     // 閉じたあとは、iOS がくれた裏の時間が尽きると止められるので、自分の期限を持たない
     public static func whileClosed(
         cache: any RecordCacheReading,
-        isUploading: @escaping @Sendable () async -> Bool,
+        isSending: @escaping @Sendable () async -> Bool,
         now: @escaping @Sendable () -> ContinuousClock.Instant,
         wait: @escaping @Sendable (Duration) async throws -> Void
     ) -> EstimationFollowUp {
         EstimationFollowUp(
-            deadline: nil, cache: cache, isUploading: isUploading, now: now, wait: wait)
+            deadline: nil, cache: cache, isSending: isSending, now: now, wait: wait)
     }
 
     public func hasAnythingToFollow() async throws -> Bool {
-        if await isUploading() {
+        if await isSending() {
             return true
         }
         return try await hasEstimating()
@@ -30,13 +30,13 @@ public struct EstimationFollowUp: Sendable {
 
     public func run(sync: () async throws -> SyncResult?) async throws {
         let interval = Duration.seconds(3)
-        var wasUploadingBeforeSync = false
+        var wasSendingBeforeSync = false
         while deadline.map({ now() < $0 }) ?? true {
-            let uploading = await isUploading()
-            if !uploading, !wasUploadingBeforeSync, try await !hasEstimating() {
+            let sending = await isSending()
+            if !sending, !wasSendingBeforeSync, try await !hasEstimating() {
                 return
             }
-            wasUploadingBeforeSync = uploading
+            wasSendingBeforeSync = sending
             try await wait(interval)
             guard let result = try await sync(), result.ending == .finished else { return }
         }
@@ -45,20 +45,20 @@ public struct EstimationFollowUp: Sendable {
     private init(
         deadline: ContinuousClock.Instant?,
         cache: any RecordCacheReading,
-        isUploading: @escaping @Sendable () async -> Bool,
+        isSending: @escaping @Sendable () async -> Bool,
         now: @escaping @Sendable () -> ContinuousClock.Instant,
         wait: @escaping @Sendable (Duration) async throws -> Void
     ) {
         self.deadline = deadline
         self.cache = cache
-        self.isUploading = isUploading
+        self.isSending = isSending
         self.now = now
         self.wait = wait
     }
 
     private let deadline: ContinuousClock.Instant?
     private let cache: any RecordCacheReading
-    private let isUploading: @Sendable () async -> Bool
+    private let isSending: @Sendable () async -> Bool
     private let now: @Sendable () -> ContinuousClock.Instant
     private let wait: @Sendable (Duration) async throws -> Void
 
