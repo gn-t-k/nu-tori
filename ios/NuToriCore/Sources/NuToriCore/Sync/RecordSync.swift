@@ -127,7 +127,11 @@ public actor RecordSync {
 
     public func followEstimationWhileClosed() async -> Task<Void, Never>? {
         let followUp = EstimationFollowUp.whileClosed(
-            cache: store, isUploading: { [mealPhotos] in await mealPhotos.isUploading() },
+            cache: store,
+            isSending: { [mealPhotos, syncRun] in
+                if await syncRun.isRunning { return true }
+                return await mealPhotos.isUploading()
+            },
             now: clock.monotonicNow, wait: clock.wait)
         guard (try? await followUp.hasAnythingToFollow()) == true else { return nil }
         let following = Task<Void, Never> { try? await followUp.run { try await self.sync() } }
