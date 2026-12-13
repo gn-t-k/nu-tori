@@ -69,7 +69,7 @@ describe("scripts/check --pick-targets", () => {
     describe("エージェントが読む文書でない文書だけが変わったとき", () => {
       let result;
       before(() => {
-        result = pickTargets("GLOSSARY.md");
+        result = pickTargets("README.md");
       });
 
       it("scripts を選ばないこと", () => {

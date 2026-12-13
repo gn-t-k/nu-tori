@@ -41,7 +41,7 @@
 
 ## 掲載情報を直す
 
-掲載情報（欄は `GLOSSARY.md`）のうちスクリーンショットのほかの欄と、あわせて App Store Connect に入れる審査へのメモ・URL・著作権の欄の形・カテゴリは `src/app-store-connect-listing.ts` の1か所に、スクリーンショット6枚の見出しと載せる生の画面は `src/app-store-screenshots.ts` に置く。どちらもページには出さず、テストと合成のコマンドと `scripts/app-store-connect-listing` が読む。アプリの ID と提供者のトークン（`src/app-store-listing.ts`）はバッジが使う別のもの。変える順は `docs/agents/marketing.md` の「掲載情報の置き場と変える手順」。
+掲載情報のうちスクリーンショットのほかの欄と、あわせて App Store Connect に入れる審査へのメモ・URL・著作権の欄の形・カテゴリは `src/app-store-connect-listing.ts` の1か所に、スクリーンショット6枚の見出しと載せる生の画面は `src/app-store-screenshots.ts` に置く。どちらもページには出さず、テストと合成のコマンドと `scripts/app-store-connect-listing` が読む。アプリの ID と提供者のトークン（`src/app-store-listing.ts`）はバッジが使う別のもの。変える順は `docs/agents/marketing.md` の「掲載情報の置き場と変える手順」。
 
 - 文言の欄（サブタイトル、プロモーション用テキスト、説明文、見出し）は `ListingCopy`（`src/listing-copy.ts`）で書き、仮の文は `status: "draft"`、決めた文は `"final"` にする。仮の文が残るあいだは App Store Connect に写さない（写すスクリプトの止まり方は `docs/agents/app-store-listing-sync.md`）
 - 説明文の URL は、`sitePages` に載る公開のページから作る（`publicPageUrl`）。URL を手で書かない
