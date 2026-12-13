@@ -1,6 +1,6 @@
 # マーケティングの判断
 
-- 判断には根拠を添える。根拠は、出典つきの調査（`docs/research/`）か、計測の数字（App Store Connect のキャンペーンごとの数、Apple Ads のキーワードの人気度と推奨キーワードと広告の数、Cloudflare Web Analytics、PostHog）。計測の数字の置き場は、App Store Connect と Apple Ads と Cloudflare Web Analytics は `docs/agents/read-discovery.md`、PostHog は `docs/agents/read-posthog.md`。公開のリポジトリに何を書いてよいかは、それぞれの文書の決まりのとおり。Apple Ads のキーワードの人気度を根拠にした掲載情報と LP の判断の理由も、公開のリポジトリに置かず gn-t-k/nu-tori-ops に置く。掲載情報の値そのものは下の「掲載情報の置き場と変える手順」の正本のまま。ops の読み書きと、公開側への書き方は `docs/agents/ops.md`
+- 判断には根拠を添える。根拠は、出典つきの調査（`docs/research/`）か、計測の数字（App Store Connect のキャンペーンごとの数、Apple Ads のキーワードの人気度と推奨キーワードと広告の数、Cloudflare Web Analytics、PostHog）。公開のリポジトリに何を書いてよいかは、それぞれを読む文書（`docs/agents/read-discovery.md`・`docs/agents/read-posthog.md`）の決まりのとおり。Apple Ads のキーワードの人気度を根拠にした掲載情報と LP の判断の理由も、公開のリポジトリに置かず gn-t-k/nu-tori-ops に置く。掲載情報の値そのものは下の「掲載情報の置き場と変える手順」の正本のまま。ops の読み書きと、公開側への書き方は `docs/agents/ops.md`
 - 根拠が開発者の実感や一般論だけのときは「推測」と書き、確かめる段取り（外部テスターへの聞き取り、LP の A/B、プロダクトページの最適化）を添える
 - 競合のレビューを引くときは、書いた人の名前を書かず、短い抜粋だけにする
 
@@ -10,11 +10,11 @@
 
 ## 掲載情報の置き場と変える手順
 
-- 掲載情報の正本は `site/` のモジュールで、置き場と足し方は `site/AGENTS.md` の「掲載情報を直す」にある。App Store Connect の値は、そのモジュールから `scripts/app-store-connect-listing` で写したものとし、App Store Connect で直接書き換えない
+- 掲載情報の正本は `site/` のモジュール（`site/AGENTS.md` の「掲載情報を直す」）。App Store Connect で直接書き換えない
 - 変えるときは次の順にする
   1. モジュールを直す PR を出す
-  2. スクリーンショットの見出しか、載せる生の画面が変わったら、撮り直して合成し直し、画像を同じ PR か続く PR でコミットする（`site/AGENTS.md` の「合成する」）
-  3. main に入ったら、エージェントが `scripts/app-store-connect-listing` で App Store Connect に写す（コマンドは `docs/agents/app-store-listing-sync.md`、次の版に入れる流れは `docs/agents/ios-release.md` の「App Store に出す」）
+  2. スクリーンショットの見出しか、載せる生の画面が変わったら、撮り直して合成し直す（`site/AGENTS.md` の「合成する」）
+  3. main に入ったら、エージェントが App Store Connect に写す（`docs/agents/app-store-listing-sync.md`）
 - プロモーション用テキストだけは、新しい版を出さずに変えられる（`apply --promotional-text`）。そのときも 1 の PR を先に出し、3 で写す。ほかの欄は次の版に写し、その版を審査に出すときに入る。名前は最初の提出のあとは新しい版でしか直せない
 
 ## アプリを入れていない人の語で書く
