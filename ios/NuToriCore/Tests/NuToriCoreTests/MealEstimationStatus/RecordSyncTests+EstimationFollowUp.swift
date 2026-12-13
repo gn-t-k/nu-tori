@@ -79,6 +79,41 @@ extension RecordSyncTests {
         }
     }
 
+    @Suite("写真を送り終え、撮った食事を送る同期の途中で閉じたとき")
+    struct ClosedWhileSendingMeal {
+        let device: RecordSyncDevice
+
+        init() async throws {
+            let clock = SteppingClock()
+            device = try RecordSyncDevice(
+                clock: clock,
+                server: .holdingPulls(
+                    .init(records: [], startedOn: RecordSyncDevice.startedOn), clock: clock),
+                goals: [try .maintaining()])
+            _ = try await device.recordSync.perform(
+                .recordingCapturedAtLunch(Data("写真".utf8)), in: .gmt)
+            for started in device.photoUploader.started {
+                device.photoUploader.finish(started.upload)
+            }
+            await device.server.pullArrivals.reaches(1)
+        }
+
+        @Test("同期が終わってから、推定できるまで3秒おきに取りに行くこと", .timeLimit(.minutes(1)))
+        func followsAfterSending() async throws {
+            let statusesOnClosing = try await device.store.mealEstimationStatuses()
+
+            let following = try #require(await device.recordSync.followEstimationWhileClosed())
+            device.server.releasePulls()
+            await device.reflection.finishedSyncs.reaches(1)
+            await device.advance(by: .seconds(3), untilFinishedSyncs: 2)
+            await following.value
+
+            #expect(statusesOnClosing.isEmpty)
+            #expect(
+                Array(try await device.store.mealEstimationStatuses().values) == [.estimated])
+        }
+    }
+
     @Suite("閉じたとき、推定中のものも送っている写真も無いとき")
     struct ClosedWithNothingToFollow {
         let device: RecordSyncDevice
