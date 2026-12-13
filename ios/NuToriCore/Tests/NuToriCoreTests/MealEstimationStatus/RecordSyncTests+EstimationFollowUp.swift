@@ -106,11 +106,12 @@ extension RecordSyncTests {
             device.server.releasePulls()
             await device.reflection.finishedSyncs.reaches(1)
             await device.advance(by: .seconds(3), untilFinishedSyncs: 2)
+            let statusesAfterThreeSeconds = try await device.store.mealEstimationStatuses()
+            following.cancel()
             await following.value
 
             #expect(statusesOnClosing.isEmpty)
-            #expect(
-                Array(try await device.store.mealEstimationStatuses().values) == [.estimated])
+            #expect(Array(statusesAfterThreeSeconds.values) == [.estimated])
         }
     }
 
