@@ -11,9 +11,8 @@ flowchart LR
 - 1つの決定は1か所にだけ書き、ほかからは指す
 - 決定チケットは、作業の親の Issue のサブ Issue にする（親が無ければ作る）。決定チケットを解決したら、親の Issue の本文の「決まったこと」の節に、要点と解決コメントへのリンクを1行足す
 - 決定チケットの解決コメント（解決のあとの追記を含む）は、仕様にするまでの決定の正本。あとのチケットで変わった決定は、新しいチケットの解決コメントに書き、元のチケットに置き換えたチケットを指すコメントを1行足し、親の Issue の「決まったこと」の行を新しいほうへ向ける
-- `/to-spec` で仕様の Issue を作ったら、親の Issue の本文の「仕様」の節に `#<番号>` を1行足す。親の Issue は、仕様の Issue がすべて閉じたら閉じる。画面にかかる作業では、親の Issue の本文から `docs/ui-design/` の設計記録を指す
+- `/to-spec` で仕様の Issue を作ったら、親の Issue の本文の「仕様」の節に `#<番号>` を1行足す。親の Issue は、仕様の Issue がすべて閉じたら閉じる
 - 仕様の Issue の本文は、決定が変わったら本文を直す
-- 実装した PR で、あとのチケットに頼むこと（申し送り）ができたら、そのチケットの本文の「前の PR からの申し送り」の節に、PR を指して足す。PR は書き換えない記録で、あとのチケットを実装するエージェントは、チケットの本文から読み始めるため
 - コードとテストは、実装した決定の正本。実装した PR で、実装とテストで読める決定を文書から消す（`AGENTS.md` と `docs/agents/` の働き方、コードから読めない理由、見た目のトークン、コードの外で確かめることは残す）
 - `docs/ui-design/`（凍結済みの設計記録）は、画面の決定の、仕様にするまでの正本。`/to-spec` は、親の Issue が指す設計記録の `index.md` の「実装はここから読む」も読む
 - ADR（`docs/adr/`）には、覆しにくく、理由がないと驚かれる決定だけを書く。使う技術では、ロックインのあるものだけ。題は決定を言い切る形にし、ファイルの一覧を索引にする。書き方の好みは `docs/agents/domain.md` の「ADR に書くこと」。ほかのライブラリと道具は、実装したあとは依存の宣言（`package.json`、`Package.swift`、`wrangler.jsonc` など）が正本で、実装するまでは解決コメントに置く
@@ -25,13 +24,6 @@ flowchart LR
 - 書き換えない記録や、Issue・PR のコメントが指す `AGENTS.md` や `docs/agents/` の節や、その中の記述が見つからないときは、移し先の表を見る。2026-09-26 に仕様の中身と技術の選択を決定チケットへ移したときの表は「[決定の置き場を Matt の流れに合わせる](https://github.com/gn-t-k/nu-tori/issues/51)」の解決コメント、2026-09-29 に一部の作業でだけ要る働き方を `docs/agents/` へ移したときの表は「[AGENTS.md を整理する](https://github.com/gn-t-k/nu-tori/issues/92)」の解決コメントにある。2026-10-28 に `server/AGENTS.md` の一部の作業でだけ要る節を `docs/agents/server-*.md` と `docs/agents/table-design.md` へ移したときの表は、「[server/AGENTS.md が約60KBあり、server を触るたびに読む出力が大きすぎて退避される](https://github.com/gn-t-k/nu-tori/issues/795#issuecomment-6459443001)」のコメントにある。2026-11-11 に `docs/agents/git.md` の「PR の前のレビュー」と「動かして確かめる」を `docs/agents/review.md` へ移したときの表は、「[レビューと検査の一覧を1つの文書に置き、何にかかるかの正本にする](https://github.com/gn-t-k/nu-tori/issues/988)」の解決コメントにある。2026-12-08 に `docs/agents/issue-tracker.md` の「wayfinderの操作」を消したときの表は、「[wayfinder を働き方から外す](https://github.com/gn-t-k/nu-tori/issues/1177#issuecomment-7531340251)」のコメントにある。2026-12-09 に `docs/agents/tooling.md` を目的ごとの文書に分けたときの表は、「[docs/agents/tooling.md を分け、AGENTS.md から読む条件を整える](https://github.com/gn-t-k/nu-tori/issues/1162)」の解決コメントにある。2026-12-12 に merge の前の決まりを減らしたときの表は、「[merge の前の決まりを減らす](https://github.com/gn-t-k/nu-tori/issues/1262#issuecomment-7649426087)」のコメントにある。同じ日に好みの文書を消したときの表は[同じ Issue の次のコメント](https://github.com/gn-t-k/nu-tori/issues/1262#issuecomment-7649856830)、チケットに分ける流れをやめたときの表は[その次のコメント](https://github.com/gn-t-k/nu-tori/issues/1262#issuecomment-7650361251)にある
 - 用語集（`CONTEXT.md`、2026-09-30 に `GLOSSARY.md` へ改名）は 2026-12-13 に消した。それより前の記録がこれらを指すときは、アプリの画面の文言とコードの名前を見る
 - 2026-12-08 より前の決定チケットは、wayfinder のマップ（`wayfinder:map` の付いた Issue）の子で、マップの「これまでの決定事項」が索引だった。それらはマップの「これまでの決定事項」を親の Issue の「決まったこと」と読む
-
-## 置き場の観点
-
-工程のゲートでの新しい文脈のレビュー（`docs/agents/gate-review.md`）が、文書をこの観点で照らす。
-
-- 1つの決定を、ほかから指さずに2か所に書いている（上の「1つの決定は1か所にだけ書き」）
-- 置き換わった決定を、今の決定として指している
 
 ## 試作の置き場
 
@@ -51,7 +43,6 @@ flowchart LR
 - 案は本番の画面の中に入れ、切り替えで選べるようにする。試作ごとに、案と切り替えを `ios/NuTori/Trial/` の1つのファイルに置き、画面のコードからはそこを読むだけにする
 - 切り替えは TestFlight の版でだけ出す。出すかは `ios/NuTori/Trial/TrialBuild.swift` で決め、このファイルは試作が無いあいだも残す。App Store の版とデバッグビルドでは出さず、今の見た目のまま動く
 - 試作を入れる PR は、比べる問いの Issue に結びつけ、Issue を閉じない。Issue のコメントには、試作を入れた PR と、案と、TestFlight のどこで切り替えるかを書く
-- 今ある試作は、`ios/NuTori/Trial/` の `TrialBuild.swift` のほかのファイルから探す
 - 決めたら、決めた案だけを本番のコードに残し、切り替えと没の案を消す PR を出す。Issue の解決コメントに、判定と何を決めたかを書く。一次資料は、試作を入れた PR とその Issue にする
 - `ios/NuTori/Trial/` に `TrialBuild.swift` のほかのファイルが残っているあいだは、App Store に出さない（`docs/agents/ios-release.md` の「出すビルドを確かめる」）
 

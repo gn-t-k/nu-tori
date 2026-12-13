@@ -5,9 +5,9 @@ description: "nu-tori の iPhone アプリ（ios/）を Mac のシミュレー�
 
 # アプリを動かして確かめる
 
-アプリのデバッグビルドをシミュレーターで開き、ユーザーと同じ画面の操作で機能を通し、操作のあとの画面で動いたことを示す。テストが通ることとは別に、組んだアプリの画面で、操作から記録の見え方までがつながったかを見る。
+アプリのデバッグビルドをシミュレーターで開き、ユーザーと同じ画面の操作で機能を通し、操作のあとの画面で動いたことを示す。
 
-アプリは既定でサーバーにつながず、UI テストと同じ場面の仕組み（起動の値）で、サインインの状態と API を差し替えた場面で開く（`ios/NuTori/UITesting/UITestLaunch.swift`）。差し替えるのは本番でも端末とサーバーを分けている境目（API、Sign in with Apple、ヘルスケア、写真を選ぶ画面、StoreKit）だけで、画面・送り待ち・キャッシュ・同期の段取りは本物が動く。サーバーの側は `verify-server` で確かめる。API の境目にかかる変更では、API だけを `verify-server` で立てた手元のサーバーにつなぐ（下の「手元のサーバーにつないで動かす」）。
+アプリは既定でサーバーにつながず、UI テストと同じ場面（起動の値）で開く。サーバーの側は `verify-server` で確かめる。API の境目にかかる変更では、API だけを `verify-server` で立てた手元のサーバーにつなぐ（下の「手元のサーバーにつないで動かす」）。
 
 道具はこのフォルダの `scripts/` にある。回のフォルダを取る道具は、引数なしで呼ぶと使い方を言って止まる。下では `S=.agents/skills/verify-ios/scripts` とする（リポジトリの直下から呼ぶ）。macOS でだけ動く。
 
@@ -22,9 +22,6 @@ description: "nu-tori の iPhone アプリ（ios/）を Mac のシミュレー�
 run=$($S/ui-test.sh RecordWeightFromComposerUITests CorrectWeightFromWeightScreenUITests)
 ```
 
-- `scripts/check ios-ui-test --only <クラス>[/<メソッド>]` を回す。UI テストは回すたびに作る複製のシミュレーター（`docs/agents/ios-mac.md` の「UI テストのシミュレータ」）で動くので、共有の iPhone と取り合わない
-- 回のフォルダの `evidence/` に、xcresult、`tests.json`（テストごとの結果）、`summary.txt`、`attachments/`（テストが `attachScreenshot` で残した画面と、その名前の `manifest.json`）を写す。ログは `ui-test.log`
-
 ## 手で動かす
 
 ### 起動
@@ -36,7 +33,6 @@ $S/launch.sh "$run" signed-in meal-estimation UI_TEST_PICKED_PHOTOS=1   # 起動
 ```
 
 - 端末は回ごとに別でも、DerivedData と xcresult は worktree の中で共有する。同じ worktree で組むもの（`start.sh`、`ui-test.sh`、`scripts/check ios`）は1つずつ回す
-- `launch.sh` は、アプリを閉じてから、渡した場面で開く。アカウントと API の場面の名前は `UITestLaunch.swift` の `Account` と `API` の rawValue で、場面ごとに偽の同期サーバーが何を返すかは `ios/NuTori/UITesting/UITestLaunch+SyncScenario.swift` にある。時計は既定で `2026-10-05T06:30`（`Asia/Tokyo`）に止まる。起動の値の名前は `ios/NuToriUITests/XCUIApplication+UITestLaunch.swift` の `launched(...)` が並べている
 - 記録はメモリにだけ置くので、開き直すたびに場面の始めに戻る。機能や入口を替えるときは `launch.sh` で開き直す
 - MobileBuildMCP の UI の道具は既定のプロファイルの端末を叩くので、開いたら、この回の端末を名前つきのプロファイルにして選ぶ
   1. `. "$run/run.env"; echo "$UDID"` で端末の ID を読む
@@ -51,11 +47,11 @@ $S/launch.sh "$run" signed-in meal-estimation UI_TEST_PICKED_PHOTOS=1   # 起動
 $S/doctor.sh "$run"
 ```
 
-この回のシミュレーターが起動しているか、アプリが入って動いているか、組んだときと今で `ios/` の中身（作業中の変更と、追跡していない新しいファイルを含む）が同じかを見る。`ios/` を変えたら、`stop.sh` で消して `start.sh` から作り直す（組み直したアプリで確かめたことを証拠に残すため）。アプリが動いていなければ `launch.sh` で開き直す。確かめたコミットは `"$run/run.env"` の `COMMIT`。
+`ios/` を変えたら、`stop.sh` で消して `start.sh` から作り直す（組み直したアプリで確かめたことを証拠に残すため）。
 
 ### 動かし方
 
-起動で選んだプロファイルのまま、MobileBuildMCP の UI の道具で触る。`wait_for_ui`（`identifier` と `predicate: "exists"`）で画面を待ち、`snapshot_ui` で読んで、`tap`・`type_text`・`swipe` で触る。`type_text` は US キーボードの文字しか打てない。押す先は、地図と UI テストが使う accessibility identifier（`composer-weight`、`weight-row` など）で探す。
+起動で選んだプロファイルのまま、MobileBuildMCP の UI の道具で触る。`wait_for_ui`（`identifier` と `predicate: "exists"`）で画面を待ち、`snapshot_ui` で読んで、`tap`・`type_text`・`swipe` で触る。`type_text` は US キーボードの文字しか打てない。押す先は accessibility identifier で探す。料理の名前や返事の文は読み上げと文字の2つの要素に出るので、`textContains` でなく `identifier` で待つ。画面の外の行は要素が作られないので、`snapshot_ui` で見つかるまで上へ送る。
 
 アプリを組む・入れる・開く道具（`build_run_sim`、`install_app_sim`、`launch_app_sim`）は使わない。起動の値が付かずに本物の開発用のサーバーへつなごうとし、サインインの画面で止まる。開くのはいつも `launch.sh`。
 
@@ -65,7 +61,7 @@ $S/doctor.sh "$run"
 $S/shot.sh "$run" weight-recorded
 ```
 
-`"$run/evidence/<番号>-<名前>.png"` に画面を残し、`evidence/actions.log` に、開いた場面と撮った画面を時刻つきで足す。操作の前と後の両方を撮る。
+操作の前と後の両方を撮る。
 
 ## 手元のサーバーにつないで動かす
 
@@ -79,7 +75,6 @@ run=$($S/start.sh)                        # 端末とアプリ（組むのに約
 $S/launch-local-server.sh "$run" "$server" app
 ```
 
-- `launch-local-server.sh` は、`launch.sh` に、サインイン済みで初回の取得を終えていない場面（`signed-in-fetching`）と、手元のサーバーの URL と、`sign-in` で作ったセッション（`UI_TEST_SERVER_URL`・`UI_TEST_SESSION_TOKEN`・`UI_TEST_ACCOUNT_ID`）と、今の時刻（`UI_TEST_NOW`）を渡して開く。この起動の値はデバッグビルドでだけ読む（`UITestLaunch.swift` はファイルごと `#if DEBUG` で、`scripts/check ios` が見る）
 - 開いたら、上の「起動」のとおりプロファイルを選ぶ。新しいアカウントなので、最初に規約への同意のシートが出る。「同意して続ける」（`agreeToTerms`）を押すと `timeline` に入る。このシートは偽の同期サーバーでは出ないので、本物につながった印になる
 - 体重の例（触れた記録の種類の入口に置き換える）
   1. 入力欄の「体重」（`composer-weight`）で値を記録し、`weight-row` に出るのを撮る
@@ -99,13 +94,10 @@ $V/device.sh scenario "$server" deadline goal-deadline-passed   # sign-in の代
 $S/launch-local-server.sh "$run" "$server" deadline
 ```
 
-場面のアカウントは3つで、作り方は `server/e2e/create-scenario.ts` にある。`goal-deadline-passed` と `unreviewed-week` は、確かめの口でサインインし、体重と目標を過去の時刻で送る。`free-trial-expired` は、使い始めを過去にしてサインインするだけで、体重も目標も送らない。目標のある場面は、目標を決めたあとの体重を、目標の計算の元に入らないよう決めてから送る。送る要求は送り切った印を付けないので、その体重は判定を起こさない。
-
 - `goal-deadline-passed`: 期限の知らせと期限後の維持の知らせが届く。間の週の振り返りも並ぶ
   - サインインは今にする。使い始めを目標より前にすると無料体験が終わり、見直しがサブスクリプション切れで見送られる
 - `unreviewed-week`: 週の振り返りが届く。目安が変われば1日の目安の変更の知らせも届く
 - `free-trial-expired`: サブスクリプション切れの知らせと、課金画面が出る
-  - 無料体験の知らせは端末が届いた状態から出すので、取りに行っても場面は崩れない。それでこの場面だけ、作るときに取りに行って無料体験が終わったかを確かめる
 
 - 期限の確定と週の見直しは、アプリが開いて最初に取りに行く要求（今の時刻）で起きる。先に `device.sh pull` を呼ぶと、そこで起きてしまい、アプリでは届いたあとの状態から始まる
 - 場面のアカウントは Asia/Tokyo の日付で作る。`launch.sh` が `TZ=Asia/Tokyo` で開くので、起動の値で `TZ` を替えない（替えると、知らせの日付がずれる）
@@ -117,13 +109,12 @@ $S/launch-local-server.sh "$run" "$server" deadline
 
 ## 証拠
 
-- `ui-test.sh` と `start.sh` の回の証拠は、回のフォルダの `evidence/` に残る。UI テストの回は、テストごとの結果と、テストが残した画面。手で動かした回は、開いた場面と撮った画面
+- 証拠は回のフォルダの `evidence/` に残る
 - 動いたと言えるのは、ユーザーの経路（画面の操作）で操作し、その結果を操作のあとの画面で読めたとき。押せたことや、シートが閉じたことだけでは足りない。記録が出るタイムラインの行、変わった値、消えたカードまで見る
-- PR の本文の「確かめ」（`docs/agents/review.md` の「確かめの回し方」）に書く見えた結果は、UI テストのクラスとメソッドと結果、または開いた場面と、操作のあとに見えた画面の要素（identifier と値）。画面の添付は `docs/agents/git.md` の決まりで行う（場面の記録は作り物）
 
 ## 確かめられないとき
 
-次は、このスキルで通せない。入口ごとの扱いは各項目にある。通せない入口は「確かめていない」と書いて、確かめる場所をここから引く。ほかの入口を通せなかったときは、試したコマンドと、揃わなかった前提を書く。
+次は、このスキルで通せない。
 
 - クラウドのセッション（Linux）ではシミュレーターが無い。UI テストは CI の `ios-ui-test.yml` を手で回せる
 - Sign in with Apple、本物のヘルスケア、写真を選ぶ標準の画面、通知、App Store の購入は、起動の値で差し替える。カメラは差し替えておらず、通せない（`features/meal-estimation.md` の Gotchas）。本物の振る舞いは、Sign in with Apple は `features/account.md` のとおり TestFlight の版で、ほかは `docs/agents/ios-release.md` の「実機の確認」で確かめる

@@ -141,6 +141,25 @@ describe("サーバーの設定の確かめ", () => {
     });
   });
 
+  describe("移行で値が無いことを '' や -1 や 'N/A' の既定値で表したとき", () => {
+    let problems;
+    before(() => {
+      problems = checkTableDesignInMigrations(
+        [
+          { path: "do/1.sql", sql: "CREATE TABLE a (id TEXT, note TEXT NOT NULL DEFAULT '', grams INTEGER DEFAULT -1);" },
+          { path: "do/2.sql", sql: "CREATE TABLE b (id TEXT, unit TEXT DEFAULT 'n/a', count INTEGER NOT NULL DEFAULT 0, delta INTEGER DEFAULT -10);" },
+        ],
+        [],
+      );
+    });
+
+    it("センチネル値の既定値だけを言うこと", () => {
+      assert.equal(problems.length, 2);
+      assert.match(problems[0], /^do\/1\.sql: DEFAULT '' のように/);
+      assert.match(problems[1], /^do\/2\.sql: DEFAULT 'n\/a' のように/);
+    });
+  });
+
   describe("wrangler.jsonc の読み方", () => {
     describe("文字列の中に // があり、コメントと末尾のカンマがあるとき", () => {
       let parsed;

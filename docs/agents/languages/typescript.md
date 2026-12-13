@@ -1,6 +1,6 @@
 # TypeScript での当てはめ
 
-サーバーと site の TypeScript で、このリポジトリが決めた書き方。機械で確かめられるものは oxlint の規則にあり、ここには書かない。
+サーバーと site の TypeScript で、このリポジトリが決めた書き方。
 
 ## コーディング
 
@@ -10,8 +10,6 @@
 
 ### ファイルと公開するもの
 
-- 公開するものは export で数える
-- mock のファイル（`mockXxxOk`・`mockXxxError` を export する）と、再 export だけの `index.ts`・`testing/index.ts` は、「1つのファイルから1つ」を置き換える。関数と一緒に export するエラーのクラスは「失敗の扱い」
 - 関数は、単体なら1つのファイル（`foo.ts`）にする。純関数やテストのように並べるファイルが要るときだけ、`foo/` のディレクトリにし、入口の `foo/index.ts` から再 export する（`foo/foo.ts`、`foo/foo.test.ts`、`foo/foo.mock.ts` を並べる）
 
 ### 関数は処理の流れで分ける
@@ -23,8 +21,8 @@
 - 呼び出し側が失敗の種類によって振る舞いを変えるもの（受け口で状態コードを変える、など）は、`@praha/byethrow` の Result で返す。基盤の障害と設定の誤りは throw し、受け止めずに Sentry に任せる
 - byethrow の使い方は skill の `byethrow` で docs を引く
 - Result は `R.pipe` の中で byethrow の道具（`andThen`・`map`・`mapError`・`orElse`・`andThrough`・`do`／`bind`・`sequence`／`collect` など）でつなぐ。値と失敗を取り出すのは、受け口で応答に直すところだけにする
-- エラーのクラスは `@praha/error-factory` の `ErrorFactory` で作る。独自のクラスを作るのは、呼び出し側かテストが見分けるときだけにし、見分けないものは `new Error(...)` にする
-- その関数だけが返す・投げるエラーは、関数と同じファイルの下に置き、関数と一緒に export する。「1つのファイルから1つ」を置き換える。2つ以上の関数が返すようになったら、`{エラー名のケバブケース}.ts` に切り出す
+- 独自のエラーのクラスを作るのは、呼び出し側かテストが見分けるときだけにし、見分けないものは `new Error(...)` にする
+- その関数だけが返す・投げるエラーは、関数と同じファイルの下に置き、関数と一緒に export する。2つ以上の関数が返すようになったら、`{エラー名のケバブケース}.ts` に切り出す
 - 関数の失敗のユニオンには名前を付けず、戻り値の型に直に書く。呼び出し側で型が要るときは `R.InferFailure<typeof 関数>` で取り出す
 
 ```ts
@@ -61,51 +59,17 @@ authentication.api.signInSocial(...).then(
 - mock のファイルでは、使う側が読み込む入口（`./index`）を `import * as module` で読み込み、`vi.spyOn(module, "関数名")` で差し替える
 - `mockXxxOk`・`mockXxxError` の `Xxx` は、差し替える関数の名前に対応させる（`createDatabase` → `mockCreateDatabaseOk`）
 - `mockXxxOk` の上書きの引数は `overrides`（`Partial<…>`）にする
-- `mockXxxOk`・`mockXxxError` はスパイを return する
-
-```ts
-import { R } from "@praha/byethrow";
-import { vi } from "vitest";
-import * as module from "./index";
-
-export const mockCreateDatabaseOk = (overrides?: Partial<Database>) => {
-  const defaultDatabase: Database = { name: "default-db" };
-  return vi
-    .spyOn(module, "createDatabase")
-    .mockResolvedValue(R.succeed({ ...defaultDatabase, ...overrides }));
-};
-
-export const mockCreateDatabaseError = (error: CreateDatabaseError) => {
-  return vi.spyOn(module, "createDatabase").mockResolvedValue(R.fail(error));
-};
-```
-
+- `mockXxxOk`・`mockXxxError` はスパイを return する。見本は `server/src/auth/exchange-apple-authorization-code/exchange-apple-authorization-code.mock.ts`
 - 返し方は、差し替える関数に合わせる。Result を返す関数は、成功も失敗も Result で返す（Promise に包んだ Result なら `mockResolvedValue(Result)`、同期の Result なら `mockReturnValue(Result)`）。Result を使わない関数は、Promise を返すなら `mockResolvedValue`・`mockRejectedValue`、同期なら `mockReturnValue`・`mockImplementation(() => { throw error; })`
 - 呼び出しの引数を確かめるテストは、`let spy: ReturnType<typeof mockXxxOk>` で型を付け、`beforeEach` で代入して `test` で参照する。結果だけを確かめるテストは、`beforeEach` で `mockXxxOk()` を呼ぶだけにし、spy を持たない
-
-```ts
-let input: RegisterUserInput;
-let createDatabaseSpy: ReturnType<typeof mockCreateDatabaseOk>;
-beforeEach(() => {
-  input = { userId: "user-1" };
-  createDatabaseSpy = mockCreateDatabaseOk();
-});
-test("ユーザーの ID の名前でデータベースを作ること", async () => {
-  await registerUser(input);
-  expect(createDatabaseSpy).toHaveBeenCalledWith("user-1");
-});
-```
-
-- パッケージをまたいで mock を使うときは、パッケージの `testing/index.ts` から mock の関数を再 export し、`package.json` の `exports` に `"./testing"` を足す。使う側は `@<スコープ>/xxx/testing` から読み込む
 
 ### ファイルの置き場所
 
 - テストは、実装と同じディレクトリに `{機能名}.test.ts` で置く
 - mock は、差し替える依存の実装と同じディレクトリに、`{依存の機能名}.mock.ts` で置く
-- パッケージの中だけで使うテスト用のデータは、対象のモジュールの下の `testing/` に置き、`./testing` の export には足さない
+- テスト用のデータは、対象のモジュールの下の `testing/` に置く
 
 ### 日時は実行環境に左右されない形で確かめる
 
-- `Intl.DateTimeFormat` などは、`timeZone` と locales を指定しなければ、実行環境のタイムゾーンとロケール（`TZ`、`LC_ALL`・`LANG`）で整形する
 - `TZ=UTC LC_ALL=en_US.UTF-8 pnpm exec vitest run ...` のようにタイムゾーンとロケールを変えても通ることを確かめる
 - Workers の実行環境の中で回すテスト（`server/`）では、タイムゾーンは `TZ` に寄らず UTC になり、ロケールだけが `LC_ALL`・`LANG` に従う。`LC_ALL=en_US.UTF-8` と `LC_ALL=ja_JP.UTF-8` で通ることを確かめる

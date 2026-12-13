@@ -11,14 +11,13 @@ nu-tori のサーバー。TypeScript で書き、Cloudflare で動かす（ADR-0
 
 ## 層
 
-- 記録の種類ごとのまとまりは `src/<種類>/` に置き、中を層のサブフォルダ（`domain/`、`durable-object/`、`http/`）に分ける。置くもの: 種類の型、その種類だけにかかる受け付けの決まり、置き場の型と実装、受け口のスキーマと変換、その種類の同期のテスト。記録の種類ではない流れ（推定は `src/estimation/`、返事と読み分けは `src/reply/`）とアカウントの口（`src/account/domain/`）も同じ形にする。経路、認証、観測、`AccountDurableObject`、Durable Object の移行の並び、種類をまたぐ同期の仕組みは、層の置き場（`src/http/`、`src/durable-object/`、`src/domain/` など）に置く
+- 記録の種類ごとのまとまりは `src/<種類>/` に置き、中を層のサブフォルダ（`domain/`、`durable-object/`、`http/`）に分ける。記録の種類ではない流れ（推定、返事と読み分け）とアカウントの口も同じ形にする。種類をまたぐもの（経路、認証、観測、Durable Object の移行の並び、同期の仕組み）は、層の置き場（`src/http/`、`src/durable-object/`、`src/domain/` など）に置く
 - 機能を第一の軸にする切り方（`src/<機能>/` の下に層を置く）を採らなかった理由は、[コードの置き方を縦に切るか（#153）](https://github.com/gn-t-k/nu-tori/issues/153) にある
-- ドメイン層は、実行基盤の型や API に触れない。ドメイン層が要る置き場と外への呼び出し（記録の置き場、写真の控え、LLM の提供元など）は、ドメイン層が型を定め、基盤に固有の層（Durable Object、D1・R2・LLM の提供元・Apple の API への入出力）がそれを実装する。import は `.oxlintrc.json` の `no-restricted-imports` が守るが、import の文字列だけを見るので、別名の import を使い始めたら dependency-cruiser を考える
-- 1人の記録を読み書きするドメインの処理は、その人の Durable Object の中で動かす。入口（受け口の Worker からの要求と、アラーム）ごとの処理は、アカウントの口（`src/account/domain/account-requests.ts` の `accountRequests`）に関数を1つずつ置く。関数は、ドメイン層が型を定めたストアと要求と今の時刻（要るときだけ）を受け、結果と、起きた利用状況の出来事（`AccountResponse`）を返し、アラームの時刻は返さない（次の項）。出来事を作るところ（口、流れ、種類）は利用状況の設定を読まない
-- Durable Object のクラスは、名前（`ctx.id.name`）からアカウント ID を得て Sentry に付ける、ストアを組んで口を呼ぶ、アラームを張り直す、返った出来事を送る、だけをする薄い層にする。受け口からの要求のあとは、記録を変えたかによらず、`respondRearmingAlarm` がいつも仕事の並びから次の時刻を出し直して張る。要求ごとに張るかを選ばない（選ぶと、時刻を動かす記録を書いた要求で張り忘れる。#778）。例外は、表ごと消す記録の削除（`eraseRecords` が表と一緒にアラームも外す）と、アラーム自身（口が出した時刻に張る）。送るかどうか（利用状況の設定）は、どの入口の出来事も通る送る前の1か所（`selectSendableUsageEvents`）で、口が答えを出し終えた直後の設定で決め、出来事を送る道をほかに作らない。入口を足すときは、口に関数を足してから、Durable Object に同じ形のメソッドを足す
+- ドメイン層は、実行基盤の型や API に触れない。ドメイン層が要る置き場と外への呼び出しは、ドメイン層が型を定め、基盤に固有の層がそれを実装する。import は `.oxlintrc.json` の `no-restricted-imports` が守るが、import の文字列だけを見るので、別名の import を使い始めたら dependency-cruiser を考える
+- 1人の記録を読み書きするドメインの処理は、その人の Durable Object の中で動かす。入口（受け口の Worker からの要求と、アラーム）ごとの処理は、アカウントの口（`accountRequests`）に関数を1つずつ置く。関数は、ドメイン層が型を定めたストアと要求と今の時刻（要るときだけ）を受け、結果と、起きた利用状況の出来事（`AccountResponse`）を返し、アラームの時刻は返さない（次の項）。出来事を作るところ（口、流れ、種類）は利用状況の設定を読まない
+- Durable Object のクラスは、名前からアカウント ID を得て Sentry に付ける、ストアを組んで口を呼ぶ、アラームを張り直す、返った出来事を送る、だけをする薄い層にする。送るかどうか（利用状況の設定）は、どの入口の出来事も通る送る前の1か所（`selectSendableUsageEvents`）で決め、出来事を送る道をほかに作らない。入口を足すときは、口に関数を足してから、Durable Object に同じ形のメソッドを足す
 - HTTP の受け口は、記録を読み書きする要求なら、セッションを確かめ、回数の歯止めをかけてから、その人の Durable Object を呼ぶだけにする。まだセッションのないサインインと Apple のサーバー間通知は、受け口の Worker の認証で受ける。アカウントの削除は、受け口の Worker でドメイン層を呼ぶ。Durable Object の中身を消すときも、その Durable Object の入口を呼んで行う
 - 要求の本文の大きさの上限は、受け口の入口（`src/http/limit-request-body/`）でかかる。それより大きい本文を受ける経路を足すときは、入口に上限を足す。同期の書き込みの量の上限は `docs/agents/sync.md` の「量の上限」
-- 受け口は、アカウント ID を名前にして Durable Object を引き（`getAccountDurableObject`）、メソッドの引数にはアカウント ID を渡さない（#1077。理由は `identifyAccount` のコメント）
 - 受け口のスキーマは要求の形だけを確かめる。受け付ける値の範囲はドメイン層で確かめる
 - 想定した失敗（`docs/agents/languages/typescript.md` の「失敗の扱い」）を状態コードに直すのは受け口で行う
 - 失敗した段（R2、LLM の提供元の呼び出しなど）は、例外の `stage` の欄に持たせる。受け口の要求ごとのログ（`src/http/observe-request.ts`）が、例外の名前と一緒に出す
@@ -55,7 +54,7 @@ nu-tori のサーバー。TypeScript で書き、Cloudflare で動かす（ADR-0
 ## DB
 
 - 表を足す・置き場を探すときの、仕様ごとの表の置き場は `docs/agents/table-design.md` の「既存の表の置き場」にある
-- サブスクリプションの状態の種類は、Durable Object の外の事実（D1 のテストユーザーの旗と、環境変数 `BILLING_STARTED_ON` の課金を入れた日）も読む。Durable Object は、記録の置き場を組む要求とアラームのたびに読む（旗の変化を Durable Object が知らないため）。状態の変更を帳簿に足すのは、取りに来た要求が変更を返す前の1か所（`src/subscription-status/domain/catch-up-subscription-status-change.ts`）だけにし、事実を書く口（取引の知らせ、通知、最初のサインイン）とアラームは足さない。状態は事実が変わったときしか変わらないので、旗の変化も事実の変化も次に取りに来たときに届く
+- サブスクリプションの状態の変更を帳簿に足すのは `catch-up-subscription-status-change.ts` の1か所だけにし、事実を書く口（取引の知らせ、通知、最初のサインイン）とアラームは足さない。状態は Durable Object の外の事実（D1 のテストユーザーの旗など）でも変わり、Durable Object はその変化を知らないので、次に取りに来たときに届ける
 - DB から読んだ区分の文字列は、宣言の `text({ enum })` から導いた型で受け、読み戻す関数を書かない
 - 置き場のテストの行は `@praha/drizzle-factory`（`src/durable-object/testing/durable-object-factory.ts`）で作る。`create()` は Promise を返すので、同期の `transactionSync` の中では使わない
 - Durable Object の移行は、各 Durable Object が起動するときに版の小さい順に当てる。並んだ PR の移行は版の大きいほうが先に当たることがあるので、並んで足す移行どうしは互いに頼らない形にする
@@ -69,14 +68,13 @@ nu-tori のサーバー。TypeScript で書き、Cloudflare で動かす（ADR-0
 
 ## テスト
 
-- D1 と Durable Object の中身は、テストのあいだ消えない。テストごとに新しい ID（`generateRecordId()`）で書く
+- D1 と Durable Object の中身は、テストのあいだ消えない。テストごとに新しい ID で書く
 - LLM の評価（`evals/`）は手で回し、CI と `scripts/check` には入れない。読み分け（classify）と返事（reply）の両方が対象で、揺れを見るため `--repeat 3` で回す。別の版との比べは `evals:compare` を使う（#565）。PR の本文には、評価したコミットの SHA ごとに要約を貼る。もとの版と `src/` の関数の形が違うと evals:compare は動かない
 - 開発用の環境で主な流れを確かめるジョブ（`e2e/`）と、そのためのサインインの口（`/v1/e2e/*`）に触るときは、`docs/agents/server-e2e.md` を読む
 
 ## デプロイ
 
 - main へのマージごとに、開発用、本番の順にデプロイする（`deploy.yml`）。どちらも D1 の移行を当ててから Worker を出す。TestFlight の版は main から配られて本番につなぐので、main にある API は本番にも出ているようにする
-- 本番の前に、浅い確認（開発用に出した Worker が応答し、D1 を読めるかだけを見る `GET /health`）を挟み、本番のデプロイは開発用のデプロイと浅い確認の両方が通ったときだけ動く。主な流れを通す `main-flow-on-development` は本番を待たせない
 - `GET /health` は認証なしで呼べるので、本文に記録の中身もアカウントの情報も入れない（ADR-0017）
 - 出したあとに壊れたら、前の版のコードに戻さず、直した新しい版を出す（roll forward）。移行は足すだけでも、既存の列に新しい値（記録の種類 `meal` など）が入るので、前の版のコードがそれを読めず、そのアカウントの取りに行く要求が失敗し続けうる
   - 例外は、依存だけを上げた PR の revert。依存だけの PR は DB に書く値を変えないので、前の版のコードに戻しても読めない値が無い。戻し方は `docs/agents/dependencies.md` の「壊れたときの戻し方」

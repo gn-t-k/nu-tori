@@ -4,28 +4,14 @@
 
 ## 運用ルール
 
-下の手順は、クラウドのセッションでも通る `gh api` の REST で書いてある。Mac のセッションでは `gh issue ...`・`gh pr ...` を使ってもよい。クラウドのセッションでの GitHub の扱い（REST に回るもの、添付できないこと、書いたあとの読み直し、サブ Issue と依存関係の API）は `docs/agents/git.md` の「クラウドのセッションで GitHub を操作する」。
+クラウドのセッションでは、`gh api` の REST を使う（`docs/agents/git.md` の「クラウドのセッションで GitHub を操作する」）。Mac のセッションでは `gh issue ...`・`gh pr ...` を使ってもよい。
 
-- **Issueを作る**：本文をファイルに書き、`jq -n --rawfile b <ファイル> '{title:"...", body:$b, labels:["..."]}' | gh api repos/gn-t-k/nu-tori/issues -X POST --input -`。親の無い Issue には、種類のラベルも付ける（`docs/agents/triage-labels.md` の「種類」）
-- **Issueを親のサブ Issue にする**：`gh api repos/gn-t-k/nu-tori/issues/<親>/sub_issues -X POST -F sub_issue_id=<子の DB ID>`。DB ID は `gh api repos/gn-t-k/nu-tori/issues/<子> --jq .id` で取る（`#番号` や `node_id` ではない）。サブ Issue が使えない場合は、子の本文の先頭に `Part of #<親>` と書く
-- **ブロック関係を張る**：GitHubのネイティブなIssue依存関係を使う（UIでも見える）。`gh api --method POST repos/gn-t-k/nu-tori/issues/<ブロックされる Issue>/dependencies/blocked_by -F issue_id=<ブロック元の DB ID>`。DB ID は上のサブ Issue と同じく取る。GitHubは `issue_dependencies_summary.blocked_by`（未解決のブロック元の数。これが実際の関門）を返す。依存関係が使えない場合は、ブロックされる Issue の本文の先頭に `Blocked by: #<n>, #<n>` と書く。ブロック元がすべてクローズされたらブロック解除とみなす
-- **本文の長さ**：Issue の本文とコメントは 65,536 文字まで（バイトではなく文字）。仕様のような長い本文は、投稿の前に `python3 -c 'import sys; print(len(open(sys.argv[1], encoding="utf-8").read()))' <ファイル>` で数え、6 万文字を超えたら、ほかの節と重なる図や付録をコメントに分ける
-- **Issueを読む**：`gh api repos/gn-t-k/nu-tori/issues/<番号>`（ラベルは `.labels[].name`）と、コメントは `gh api repos/gn-t-k/nu-tori/issues/<番号>/comments`
-- **Issueを言葉で探す**：`mcp__github__search_issues`（PR は `mcp__github__search_pull_requests`）に、検索の条件 `repo:gn-t-k/nu-tori` を付けて呼ぶ。`gh search`・`gh issue list --search`・`gh api search/*` は、クラウドのセッションで 403 になる（#572）
-- **Issueを一覧する**：`gh api 'repos/gn-t-k/nu-tori/issues?state=open&per_page=100'`。`labels=<名前>` と `state` で絞り込む。PR も混ざるので、`pull_request` のあるものを除く
-- **Issueにコメントする**：`gh api repos/gn-t-k/nu-tori/issues/<番号>/comments -X POST -F body=@<ファイル>`
-- **ラベルを付ける／外す**：`gh api repos/gn-t-k/nu-tori/issues/<番号>/labels -X POST -f 'labels[]=...'` ／ `gh api repos/gn-t-k/nu-tori/issues/<番号>/labels/<名前> -X DELETE`
-- **クローズする**：コメントを付けてから、`gh api repos/gn-t-k/nu-tori/issues/<番号> -X PATCH -f state=closed -f state_reason=completed`
-
-GitHubではIssueとPRが同じ番号空間を共有するため、`#42` だけではどちらか分からない。`gh api repos/gn-t-k/nu-tori/issues/42` を読み、`pull_request` があれば PR。
-
-## スキルが「Issue管理に登録する」と言ったとき
-
-GitHub Issueを作る。
-
-## スキルが「該当チケットを取得する」と言ったとき
-
-上の「Issueを読む」の2つを実行する。
+- 親の無い Issue には、種類のラベルも付ける（`docs/agents/triage-labels.md` の「種類」）
+- 親子は GitHub のサブ Issue、ブロック関係は GitHub の Issue の依存関係（`.../dependencies/blocked_by`）で張る。どちらも相手を DB ID（`gh api repos/gn-t-k/nu-tori/issues/<番号> --jq .id`。`#番号` や `node_id` ではない）で渡す。張れないときは、本文の先頭に `Part of #<親>` や `Blocked by: #<n>` と書く。ブロック元がすべて閉じたらブロック解除とみなす
+- Issue の本文とコメントは 65,536 文字まで（バイトではなく文字）。6 万文字を超えたら、ほかの節と重なる図や付録をコメントに分ける
+- Issue を言葉で探すときは、`mcp__github__search_issues`（PR は `mcp__github__search_pull_requests`）に `repo:gn-t-k/nu-tori` を付けて呼ぶ。`gh search`・`gh issue list --search`・`gh api search/*` は、クラウドのセッションで 403 になる（#572）
+- Issue と PR は同じ番号空間を共有する。Issue の API が返すものに `pull_request` があれば PR
+- 閉じるときは、コメントを付けてから閉じる
 
 ## 調べもののチケットを終える
 
@@ -39,7 +25,7 @@ GitHub Issueを作る。
 
 ## 作業を先送りする
 
-今はできず、何かが起きてから行う作業（「App Store に出たら人気度を見る」など）は、解決コメントや本文の1行で済ませず、その作業の Issue を作る。起きるのを待つ出来事の Issue をブロック元にして依存を張り（上の「運用ルール」の「ブロック関係を張る」）、人が行う作業なら `ready-for-human`、エージェントが行う作業なら `ready-for-agent` を付ける。先送りを決めた解決コメントからは、作った Issue を指す。
+今はできず、何かが起きてから行う作業（「App Store に出たら人気度を見る」など）は、解決コメントや本文の1行で済ませず、その作業の Issue を作る。起きるのを待つ出来事の Issue をブロック元にして依存を張り（上の「運用ルール」）、人が行う作業なら `ready-for-human`、エージェントが行う作業なら `ready-for-agent` を付ける。先送りを決めた解決コメントからは、作った Issue を指す。
 
 待つ相手を Issue にできないもの（日付、審査の結果、外の出来事）を待っていて、今は誰もすることがない Issue には、状態のラベルに重ねて `waiting` を付け、何をいつまで待つかを本文に書く。待っていたことが起きたら、気づいたセッションが `waiting` を外す。待つ相手が Issue なら、`waiting` を付けずにブロック元にする。
 
@@ -49,17 +35,14 @@ GitHub Issueを作る。
 
 iOS の版に何が入ったかは、マイルストーンで束ねる。版は毎週水曜に、その時点の main をそのまま出す（`docs/agents/ios-release.md` の「App Store に出す」）ので、どの版に入れるかを前もって決めない。
 
-- PR: 前もって付けない。`ios/` を変えた PR（`ios/` の文書だけを変えた PR は除く）が main に入ると、`version-milestone.yml` がそのときの版を PR に付ける。サーバーと `site/` だけの PR は、main に入ると出るので版が付かない
-- 仕様と Issue: 付けない。急ぐ不具合は、直す PR を早く merge すれば次の水曜に出る
+- PR・仕様・Issue には、手で付けない。`ios/` を変えた PR は、main に入ると `version-milestone.yml` が付ける。急ぐ不具合は、直す PR を早く merge すれば次の水曜に出る
 
 マイルストーンは2種類ある。
 
-- `iOS <版の番号>`（`iOS 1.3.0`）: その番号の版。`weekly-release` が出すビルドを選んで版を整えたら閉じる
-- `iOS 次の版`: 版を整えてから、版の番号を上げた PR が main に入るまでの置き場。このあいだに main に入った `ios/` の PR を `version-milestone.yml` がここに置き、版の番号を上げた PR が main に入ると、上げた番号のマイルストーンへ移す
+- `iOS <版の番号>`（`iOS 1.3.0`）: その番号の版。`weekly-release` が版を整えたら閉じる
+- `iOS 次の版`: 版を整えてから、版の番号を上げた PR が main に入るまでの置き場
 
 次に出す版のマイルストーンは、main の `MARKETING_VERSION` の番号のもの。それが閉じていれば `iOS 次の版`。
-
-付けるのは `gh api repos/gn-t-k/nu-tori/issues/<番号> -X PATCH -F milestone=<マイルストーンの番号>`。番号は `gh api 'repos/gn-t-k/nu-tori/milestones?state=all'` で引き、付ける先のマイルストーンが無ければ `gh api repos/gn-t-k/nu-tori/milestones -f title='<題>'` で作る（題は、版なら `iOS <版の番号>`、置き場なら `iOS 次の版`）。
 
 **Why:** 版に何が入ったかを、審査に出すときに `ios/` を変えた PR から後で組み立てていた（#1145）。仕様に版を前もって付けるのは、毎週出すと決めたとき（2026-12-09）にやめた。どの版に入れるかを考える手間を無くすため
 
@@ -77,13 +60,13 @@ iOS の版に何が入ったかは、マイルストーンで束ねる。版は�
 
 不具合を直す Issue では、直す振る舞いの受け入れ条件を、直す前のコードで赤、直したあとで緑になるテストで書く（「遡って返事が伸び終わったあと、`followsSizeChanges` が false を返す。直す前は true で赤」）。書くときに、今の main で赤になることを確かめる。直したあとも変えない振る舞いを固める条件には、「直す前から緑」と添える。
 
-**Why:** 「[遡っているときは、返事が伸び終わっても、送り直しても、一番下を追い直さない](https://github.com/gn-t-k/nu-tori/issues/510)」の agent brief の条件の1つは、brief を書いたあとに入った変更で、直す前から緑になっていた。実装役はその条件のテストを足し、好みのレビューで消した（#551）。
+**Why:** 「[遡っているときは、返事が伸び終わっても、送り直しても、一番下を追い直さない](https://github.com/gn-t-k/nu-tori/issues/510)」の条件の1つは、書いたあとに入った変更で、直す前から緑になっていた（#551）。
 
 ## 機能の受け入れ条件を地図の形で書く
 
 仕様の Issue で、ユーザーから見える機能を足す、または入口や見え方を変える受け入れ条件は、検証の地図（`.agents/skills/verify-<アプリ>/features/` の機能のファイル）の項目と同じ形で書く。`/to-spec` の雛形には受け入れ条件の節が無いので、`Testing Decisions` に書く。
 
-機能ごとに ID と1行の振る舞いを置き、その下に入口・前提・見える結果を入れ子にする。入口は、ユーザーがたどり着く入口を全部、アプリの操作と、サーバーにかかるならそのとき端末が呼ぶ API で書く。見える結果は、何をすると何が見えるかを言葉で書き、送るコマンドは実装役が動かして足す。各行が地図のどの節に移るかは、`.agents/skills/verify-<アプリ>/MAP-FORMAT.md` の「Issue の受け入れ条件から移すとき」にある。
+機能ごとに ID と1行の振る舞いを置き、その下に入口・前提・見える結果を入れ子にする。入口は、ユーザーがたどり着く入口を全部、アプリの操作と、サーバーにかかるならそのとき端末が呼ぶ API で書く。見える結果は、何をすると何が見えるかを言葉で書き、送るコマンドは実装役が動かして足す。各行が地図のどの節に移るかは、`.agents/skills/verify-server/MAP-FORMAT.md` の「Issue の受け入れ条件から移すとき」にある（アプリの地図もこれに従う）。
 
 ```markdown
 - [ ] `weight-source-deleted` 取り込み元で消した体重記録が消える

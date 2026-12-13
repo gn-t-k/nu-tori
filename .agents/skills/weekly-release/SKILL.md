@@ -7,16 +7,6 @@ description: 毎週水曜に、その時点の main のアプリを App Store �
 
 その時点の main に入っているアプリを、そのまま次の版にする。どの機能をどの版に入れるかは決めない。開発者の手は、Draft Submission の「Submit for Review」を押すことだけにする。審査に通ったら、段階的リリースで自動で公開される。決まりの正本は `docs/agents/ios-release.md` の「App Store に出す」。
 
-```mermaid
-flowchart LR
-  P["plan で今週出すかを決める"] -->|prepare| C["出すビルドを確かめる"]
-  C --> N["新機能の文を書く"]
-  N --> R["prepare で版を整え<br/>掲載情報を写す"]
-  R --> M["版のマイルストーンを閉じ<br/>次の版の番号に上げる PR"]
-  M --> T["プロジェクトに<br/>Submit を頼む"]
-  P -->|ほかの答え| S["1行で知らせて終わる"]
-```
-
 ## 1. 今週出すかを決める
 
 `origin/main` の作業ツリーで回す（`git fetch origin main && git checkout --detach origin/main`）。
@@ -58,7 +48,7 @@ scripts/app-store-connect-listing diff
 scripts/app-store-connect-release prepare --build <candidate.id> --whats-new /tmp/whats-new.txt --add-for-review
 ```
 
-- `prepare` は、編集できる版を作るか番号を合わせ、ビルド・自動の公開・段階的リリース・新機能の文を入れる。`--add-for-review` を付けた2回目で Draft Submission に入れる（掲載情報を写してから入れる理由は `docs/agents/ios-release.md` の「掲載情報と設定を入れる」）。審査に出す操作は送らない。鍵は役割 App Manager（`docs/agents/ios-release.md` の「鍵」）
+- `--add-for-review` を付けた2回目の `prepare` で Draft Submission に入れる（掲載情報を写してから入れる理由は `docs/agents/ios-release.md` の「掲載情報と設定を入れる」）。審査に出す操作は送らない。鍵は役割 App Manager（`docs/agents/ios-release.md` の「鍵」）
 - 出力の `手でやること` が空でなければ、その行を知らせに入れる
 - 掲載情報を写す2つは `docs/agents/app-store-listing-sync.md`。正本と同じ欄は送らないので、掲載情報を変えていない版でも回す。`diff` に `editable` の行が出なければよい
 - 2回回しても同じ形に収まるので、途中で止まったら頭から回し直してよい

@@ -5,7 +5,7 @@ description: main の UI テストが落ちた Issue（題が「main の ios-ui-
 
 # main で落ちた UI テストを直す
 
-merge の条件の正本は `docs/agents/review.md` の「main で落ちた UI テストを直す PR」。このスキルは手順だけを持つ。
+merge の条件の正本は `docs/agents/review.md` の「main で落ちた UI テストを直す PR」。
 
 ## 1. 拾う
 

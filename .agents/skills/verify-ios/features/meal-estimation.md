@@ -26,11 +26,11 @@ Preconditions:
 
 - なし（場面が、サインイン済みのアカウントと、選んだことにする写真を作る）
 
-- **写真の食事が推定される・消す。** `$S/ui-test.sh RecordMealFromPickedPhotosUITests`。カードが出て、親子丼が届き、今日の丸が「食事の記録あり」になる。食事の画面に親子丼の行が出て（材料の行は出ない）、料理の画面へ潜って戻れる。食事を削除するとカードが消え、今日の丸から「食事の記録あり」が外れる
-- **読んでいるあいだ。** `$S/ui-test.sh ShowPickedPhotosLoadingUITests`。写真を読んでいるあいだ仮のカードが出て、食事のカードが出たら外れる
-- **直す・足す・消す。** `$S/ui-test.sh EditMealUITests`。推定中は「料理を足す」を押せず理由が添えられ、時刻を直すと推定（親子丼）が届く。料理の画面で量と名前（カツ丼）を直すと推定し直しが届き、味噌汁（1杯）を足して左へ送って消せる。足す名前の欄には、101 字打っても 100 字までしか入らない。最後の1品を左へ送ると確かめが出て、取り消すと料理は残る。料理の画面の「この料理を削除」（`dish-delete`）から「食事を削除」を押すと食事が消える
-- **「表示」の印。** `$S/ui-test.sh DishNutritionLabelBadgeUITests`（場面 `meal-nutrition-label`）。カレーライスが届き、料理の画面のレトルトカレーの行にだけ「表示」の印（`nutrition-label-badge`）が出る。ご飯の行と、食事の画面・タイムラインのカードには出ない
-- **カードから潜る。** `$S/ui-test.sh OpenWrittenMealFromCardUITests`。文章の食事のカードの右端の余白と右向きの矢印のどちらを押しても、食事の画面へ潜る
+- **写真の食事が推定される・消す。** `$S/ui-test.sh RecordMealFromPickedPhotosUITests`
+- **読んでいるあいだ。** `$S/ui-test.sh ShowPickedPhotosLoadingUITests`
+- **直す・足す・消す。** `$S/ui-test.sh EditMealUITests`
+- **「表示」の印。** `$S/ui-test.sh DishNutritionLabelBadgeUITests`
+- **カードから潜る。** `$S/ui-test.sh OpenWrittenMealFromCardUITests`
 - **手で見るとき。** `$S/launch.sh "$run" signed-in meal-estimation UI_TEST_PICKED_PHOTOS=1` で開き、`composer-photos` を押す（選ぶ画面を開かずに無地の写真を1枚選んだことになる）
 - **閉じても開き直しても推定が届く。** UI テストは無い。上の「手で見るとき」に `UI_TEST_MEAL_ESTIMATION_PULLS=<回数>` を足して開く。推定中を返してから、その回数だけ取りに行くと推定が届く（取得は3秒おきなので、回数×3秒）
   - 選んですぐ閉じる: 回数を 6（約18秒）にし、`composer-photos` を押したらすぐホームに戻る（`button` の `home`）。30 秒待って開き直し、すぐ `shot.sh` で画面を撮る。`meal-card` に親子丼が出ている
@@ -39,5 +39,4 @@ Preconditions:
 ## Gotchas
 
 - 差し替えているのは写真を選ぶ標準の画面だけ（`UI_TEST_PICKED_PHOTOS`）。カメラは差し替えておらず、シミュレーターには無いので、入力欄の「撮る」（`composer-capture`）から撮った食事の流れは場面でも通せない。写真の読み込みやカメラに触れた PR は、`docs/agents/ios-release.md` のとおり実機で確かめる
-- 推定の中身（料理と栄養）は偽の同期サーバーの決めた値。サーバーの推定は `verify-server` の [食事の記録と推定](../../verify-server/features/meal-estimation.md) で確かめる
-- 推定は、推定中を返した取得の次の取得で届くので、手で動かすときは `wait_for_ui` で `meal-card` を 30 秒ほど待つ（料理の名前はカードの読み上げと文字の2つに出て、`textContains` では1つに決まらず落ちる）
+- 手で動かすときは、`wait_for_ui` で `meal-card` を 30 秒ほど待つ

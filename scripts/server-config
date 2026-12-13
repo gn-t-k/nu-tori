@@ -121,6 +121,10 @@ const checkTableDesignInMigrations = (durableObjectMigrations, d1Migrations) => 
     if (/\bCHECK\s*\(/i.test(withoutComments(sql))) {
       problems.push(`${path}: CHECK 制約を使わない。区分と値の範囲はアプリ（ドメイン層と text({ enum })）で確かめる。CHECK は値を足すたびに表を作り直す移行が要る`);
     }
+    const sentinel = /\bDEFAULT\s+(''|-1\b|'N\/A')/i.exec(withoutComments(sql));
+    if (sentinel) {
+      problems.push(`${path}: ${sentinel[0]} のように値が無いことを既定値で表さず、NULL か表の分け方で表す。まだ入っていないのか、ユーザーが空や -1 を入れたのか区別できない`);
+    }
   }
   for (const { path, sql } of durableObjectMigrations) {
     const body = withoutComments(sql);

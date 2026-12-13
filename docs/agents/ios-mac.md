@@ -2,18 +2,22 @@
 
 - 変えた機能を動かして確かめるのは、`verify-ios` スキル（`.agents/skills/verify-ios/`）。ビルドやテストが行き先のシミュレーターを見つけられずに失敗したら、開発者に `xcodebuild -downloadPlatform iOS`（数 GB）を頼む。computer use は、これらで確かめられないときにだけ使う
 - UI を変えたら、状態ごとのプレビューを、ライトのほか、ダークと最大の文字（AX5）でも描いて確かめる。`scripts/preview-sheet` で並べて描く（下の「プレビューを並べて確かめる」）
-- Mac のシェルは zsh で、合うファイルの無いグロブは「no matches found」で止まる。`grep --include='*.swift'` のように、グロブは引用符で囲む
-- 片付けの消し方: worktree は `git worktree remove`、元の worktree が無いビルドの置き場は `scripts/clean-builds --delete`、`verify-ios` の回のフォルダは `rm -rf`、自分が作ったシミュレーターは `xcrun simctl delete`
 - `scripts/check` と MobileBuildMCP は同じ DerivedData を使うので、同じ worktree で同時に回すと、あとから始めたほうが `build.db: database is locked` で落ちる。終わってからやり直す
 - 整形の正は、`ios/.swift-version` の版の Linux の swift-format にする。Xcode に同梱の版と違うことがあるので、macOS では整形を確かめない
 
+## Mac の後片付け
+
+作業を終えたら、自分が作ったもの（worktree、ビルドの置き場、確かめの回のフォルダ、シミュレーター、一時ファイル）を消す。開発者に見てほしいものは、PR かチャットに貼ってから消す。Mac のストレージがエージェントの残したもので埋まったため（2026-12-12 に開発者が決めた）。
+
+- worktree は `git worktree remove`、元の worktree が無いビルドの置き場は `scripts/clean-builds --delete`、`verify-ios` の回のフォルダは `rm -rf`、自分が作ったシミュレーターは `xcrun simctl delete`
+
 ## プレビューを並べて確かめる
 
-`scripts/preview-sheet <プレビューのファイル>` は、下の「Xcode の道具」の2〜5を自分で済ませ、プレビューの状態ごとに、ライト・ダーク・AX5 を横に並べた画像を作る。使い方は引数なしで出る。初めて開くワークツリーでは、「Xcode の道具」の2のとおり、開発者に Mac で承認してもらう。
+`scripts/preview-sheet <プレビューのファイル>` は、下の「Xcode の道具」の2〜5を自分で済ませ、プレビューの状態ごとに、ライト・ダーク・AX5 を横に並べた画像を作る。初めて開くワークツリーでは、「Xcode の道具」の2のとおり、開発者に Mac で承認してもらう。
 
 - 読むのは並べた画像から始める。同じ行のライト・ダーク・AX5 で、行や部品の形がそろっているかを見比べる。個々の画像は、並べた画像で怪しいものだけ開く
 - 状態の多い画面や、いくつもの画面を見回るときは、サブエージェントに渡し、崩れていた状態と、その個々の画像のパスだけを返してもらう
-- シミュレータで撮った画面（`screenshot`）を見比べるときは、`scripts/tile-images` で並べる。使い方は引数なしで出る
+- シミュレータで撮った画面（`screenshot`）を見比べるときは、`scripts/tile-images` で並べる
 
 **Why:** 画面を確かめるセッションが、スクリーンショットを数十枚読んで文脈が 400K 前後まで膨らみ、写っていた崩れ（日のまとめのタンパク質の行だけ縦）を見落とした。並べるスクリプトもセッションごとに作り直していた（#562）
 
@@ -41,15 +45,12 @@ Xcode は開いたときに、`project.pbxproj` を自分の書き方に直す�
 
 ## UI テストのシミュレータ
 
-`scripts/check ios-ui-test` は、回すたびにシミュレータの複製（`nu-tori ui-test <pid>`）を作り、終わったら消す。ほかのワークツリーや本体のチェックアウトで同時に回しても、別の端末で動くのでぶつからない。
-
-- 複製の元（`nu-tori ui-test-base`）は、初めて回したときに作られて残る（数百 MB）。UI テストを回すたびに落とされるので、Xcode・Simulator.app・MobileBuildMCP で選ばない。要らなくなったら、UI テストが回っていないときに `xcrun simctl delete <UDID>` で消す。次に回したときに作り直される
-- 落ちた UI テストを追うときは、`scripts/check ios-ui-test --only <クラス>[/<メソッド>] --repeat <回数>` で、そのテストだけを落ちるまでくり返す
+- `scripts/check ios-ui-test` が作る複製の元（`nu-tori ui-test-base`）は、初めて回したときに作られて残る（数百 MB）。UI テストを回すたびに落とされるので、Xcode・Simulator.app・MobileBuildMCP で選ばない。要らなくなったら、UI テストが回っていないときに `xcrun simctl delete <UDID>` で消す。次に回したときに作り直される
 - MobileBuildMCP と Xcode は、今までどおり共有の iPhone を使う。`scripts/check` とはぶつからないが、MobileBuildMCP や Xcode どうしでは同じ端末を取り合う
 
 ## 置き場の移行を実機で確かめる
 
-送り待ちの置き場の形を変えた PR は、merge の前に、前の版が書いた本物のファイルから移せることを開発者に実機で確かめてもらう。移行の手順そのものはテストで確かめ、ここでは本物のファイルで動くことだけを見る。開発者に頼むときは、次の手順をそのまま渡す。
+送り待ちの置き場の形を変えた PR は、前の版が書いた本物のファイルから移せることを開発者に実機で確かめてもらう（merge の条件にはしない）。移行の手順そのものはテストで確かめ、ここでは本物のファイルで動くことだけを見る。開発者に頼むときは、次の手順をそのまま渡す。
 
 1. iPhone に TestFlight の版があれば、電波のある所で一度開いて送り待ちを送ってから消す。TestFlight の版は本番に、Xcode から入れる版は開発用のサーバーにつながるので、混ぜない
 2. main を Xcode で iPhone に入れ（scheme `NuTori`、ケーブルでつなぐ）、サインインし、電波のある状態で体重を1件記録する

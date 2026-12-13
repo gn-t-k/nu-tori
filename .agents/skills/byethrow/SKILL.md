@@ -24,7 +24,6 @@ pnpm --dir server exec byethrow-docs list --query "pattern matching"
 
 # 探す（既定で5件。--limit で変える）
 pnpm --dir server exec byethrow-docs search "andThen async"
-pnpm --dir server exec byethrow-docs search "custom error" --limit 10
 
 # 目次（list・search が返した path をそのまま渡す）
 pnpm --dir server exec byethrow-docs toc <path>

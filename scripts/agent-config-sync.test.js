@@ -15,7 +15,6 @@ const TOML_MCP = '[mcp_servers.mobilebuildmcp]\ncommand = "sh"\nargs = ["-c", "e
 const VALID = {
   ".agents/skills/tdd/SKILL.md": "x",
   ".claude/skills/tdd": { link: "../../.agents/skills/tdd" },
-  ".claude/skills/model-based-ui-design/SKILL.md": "x",
   ".claude/agents/docs-review.md": REVIEW_DEFINITION,
   ".codex/agents/docs-review.toml": REVIEW_POINTER,
   ".mcp.json": JSON_MCP,

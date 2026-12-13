@@ -36,13 +36,12 @@
 
 ## ヘルスケアへの栄養の書き込み
 
-- 何を書き、何を消すかは、キャッシュの食事・料理・材料と、書いた料理の控え（`HealthDishWriteStoring`）から毎回決める（`CachedNutrition`）。「届いた料理」の変更を見て決めない。取りに行く途中で止まっても、取りこぼさないため
+- 何を書き、何を消すかは、キャッシュの食事・料理・材料と、書いた料理の控え（`HealthDishWriteStoring`）から毎回決める。「届いた料理」の変更を見て決めない。取りに行く途中で止まっても、取りこぼさないため
 - 直したときの書き直しは、版をサーバーが出すので、書き込みが当たって料理の新しい版が届いてから行う。端末で直した値をその場で書かない
 - 書けなくても、同期と食事を消すことは止めない
 
 ## 送って取りに行く段取り
 
-- 段取り（同時に起きた同期をまとめる、送る、返事と推定を追う、取りに行く間隔、知らせ）は、NuToriCore の `RecordSync`（actor）に置く。アプリのターゲットには、段取りを起こすきっかけ（`RecordSyncTriggers`）と、port の実装（`DeviceSyncEngineSource`）と、組み立て（`AppRuntime`）だけを置く
 - 画面からの記録の編集は、`UserEdit` を1つの口（`RootModel.perform(_:)` から `RecordSync.perform(_:in:)`）で通す。編集を足すときは、`UserEdit` に case と後始末（`aftermath`）を足し、後始末を画面に書かない
 - UI テストの場面で偽の同期サーバーが何回めの取得で答えるかを決めるときは、`RecordSyncTests` の取得の並びから数える
 
@@ -66,7 +65,6 @@
 
 ## 置き場の約束
 
-- 端末の置き場（保存の順、送り待ちの箱の入口、種類の名前）は `ios/AGENTS.md` の「構成」、サーバーの帳簿は `docs/agents/server-sync-ledger.md` にある
 - 送り待ちの中身は、置き場の版ごとの固めた写し（`PendingStoreSchemaV1`・`V2`）には触れず、種類の側の JSON（`PendingWriteBody` の `Stored`）で持つ
   - 中身のキーを消すときは、残った送り待ちの JSON にそのキーがあっても読み飛ばせる形にして、置き場の版を上げずに済ませる（Codable は知らないキーを読み飛ばす）
   - キーを足すときは、無くても読める形（省略できる値）にする
@@ -75,14 +73,10 @@
 ## 記録の種類の足し方
 
 - サーバー: `docs/agents/server-sync-ledger.md` に従う
-- 端末: 次の順に足す。片方にだけ足すと `AppRecordKindsTests` が、case や登録の足し忘れはコンパイルか `SentSyncWritesTests` の `AllKinds` が止める
-  1. NuToriCore の `RecordKindName` に case を足す
-  2. NuToriAPI に、同期の変更（`SyncChange`）の case と、端末が書く種類なら書き込み（`SyncWrite`）の case を足し、種類のフォルダ（`NuToriAPI/<種類>/`）に線上の形との行き来（`RecordKindWireCoding`・`RecordKindWriteWireCoding`）を1つ書いて、符号化の表（`RecordKindWireCodings.coding(of:)`）に1行足す。見本は、端末が書く種類が `MealWireCoding`、サーバーだけが書く種類が `MealEstimationStatusWireCoding`
-  3. NuToriCore に、種類の同期の形（`CacheApplying`。見本は `WeightRecordSyncing`）を書き、キャッシュへの当て方をここに1回だけ書く
-  4. 当て方のテストを、NuToriCore でメモリの adapter に当てて書く（見本は `WeightRecordSyncingTests` の `Applying`）。当て方を写した Mock は書かない
-  5. 登録簿に足す（`RecordCachePorts` と `RecordKindRegistry.init(ports:)`。並びは名前の順）
-  6. アプリのターゲットに、SwiftData の行（`@Model`。`CacheStoreSchema` に並べる）と、行と記録の対応（`Cached…+Cache.swift`）と、`AppRecordKinds.Ports` のメソッドだけを書く。1件の記録を何行にも分けて持つ種類（体重の傾向）だけ、その種類の adapter を書く
-     - 行の対応のテスト（見本は `CachedWeightRecordCacheTests`）で確かめるのは、保存して読み戻すと同じ記録になること、同じ ID で値が替わること、ID で消えること、読めない行の扱い。当て方（4 で確かめたもの）は写さない
+- 端末: 見本の種類（端末が書く種類は `Meal`、サーバーだけが書く種類は `MealEstimationStatus`）と同じ形に足す。片方にだけ足すと `AppRecordKindsTests` が、case や登録の足し忘れはコンパイルか `SentSyncWritesTests` の `AllKinds` が、登録簿の並びは `RecordKindRegistryNamesTests` が止める
+  - キャッシュへの当て方は、NuToriCore の種類の同期の形（`CacheApplying`）に1回だけ書き、NuToriCore でメモリの adapter に当ててテストする（見本は `WeightRecordSyncingTests` の `Applying`）。当て方を写した Mock は書かない
+  - アプリのターゲットには、SwiftData の行と、行と記録の対応と、`AppRecordKinds.Ports` のメソッドだけを書く。1件の記録を何行にも分けて持つ種類（体重の傾向）だけ、その種類の adapter を書く
+  - 行の対応のテスト（見本は `CachedWeightRecordCacheTests`）で確かめるのは、保存して読み戻すと同じ記録になること、同じ ID で値が替わること、ID で消えること、読めない行の扱い。当て方は写さない
   - `RecordKindName` の rawValue は送り待ちに保存した文字列なので、変えると送り待ちの置き場の移行が要る
   - 種類の中では、自分の case を `if case` で取り出し、ほかの種類の case を並べない
   - 端末で記録を消す書き込みは、その場で削除の印と同じ変更をキャッシュに当て、一緒に消える・変わるほかの種類の記録（食事と推定の状態、料理の量を直したときの材料の比例など）の変更も同じ結果に入れる。受け付けなかったときにそれらを戻すのはサーバーの載せ直しで、端末は戻し方を持たない
