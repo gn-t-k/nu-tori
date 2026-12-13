@@ -61,8 +61,8 @@ struct TimelineComposer: View {
                     if dynamicTypeSize.isAccessibilitySize {
                         HStack(spacing: Self.circleSpacing) {
                             circleButtons
-                            Spacer(minLength: 0)
                         }
+                        .frame(maxWidth: .infinity, alignment: .leading)
                     } else {
                         HStack(alignment: .bottom, spacing: Self.circleSpacing) {
                             circleButtons
@@ -86,6 +86,8 @@ struct TimelineComposer: View {
                 }
                 aiReplyNote
             }
+            // 丸の行がはみ出すと中身の幅で広がり、丸を縮める元の幅にならないので、渡された幅に留めてから測る
+            .frame(minWidth: 0, maxWidth: .infinity)
             .onGeometryChange(for: CGFloat.self) {
                 $0.size.width
             } action: {
