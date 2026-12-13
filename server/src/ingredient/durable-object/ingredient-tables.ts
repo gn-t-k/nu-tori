@@ -11,8 +11,6 @@ import type { RecordId } from "../../domain/record-id";
 import { dishTables } from "../../dish/durable-object/dish-tables";
 import { syncLedgerTables } from "../../durable-object/sync-ledger-tables";
 
-// 推定で作った材料も写した材料もここに置き、作られた経路は経路の表に持つ（#1267）
-// 0016 で作り直した（0007・0014 に続く「足すだけ」の例外）
 const ingredients = sqliteTable(
   "ingredients",
   {
@@ -30,7 +28,6 @@ const ingredients = sqliteTable(
   (table) => [index("ingredients_dish_id").on(table.dishId, table.positionInDish)],
 );
 
-// 経路の表は、当てた推定と写した料理も外部キーで指す。当てていない推定の材料と、写していない料理の写した材料を DB が止めるため
 const estimatedIngredients = sqliteTable(
   "estimated_ingredients",
   {
@@ -53,7 +50,6 @@ const estimatedIngredients = sqliteTable(
   ],
 );
 
-// 写したときの量の出どころはここに持つ。推定の材料ではいつも estimated なので、材料の表に置くと推定の材料の corrected が書けてしまう
 const copiedIngredients = sqliteTable(
   "copied_ingredients",
   {
@@ -65,7 +61,6 @@ const copiedIngredients = sqliteTable(
       .$type<RecordId>()
       .notNull()
       .references(() => dishTables.dishCopies.dishId, { onDelete: "cascade" }),
-    // 写す元は消えても写しが残るので、外部キーにしない
     sourceIngredientId: text("source_ingredient_id").$type<RecordId>().notNull(),
     quantitySource: text("quantity_source", { enum: ["estimated", "corrected"] }).notNull(),
   },

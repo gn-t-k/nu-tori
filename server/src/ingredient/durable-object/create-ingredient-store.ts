@@ -52,13 +52,13 @@ export const createIngredientStore = (db: DrizzleSqliteDODatabase): IngredientSt
       .map(({ id }) => id),
   findCurrentIdsOfDish: (dishId) => findCurrentIdsOfDish(db, dishId),
   insert: ({ estimationId, ...ingredient }) => {
-    insertIngredient(db, ingredient);
+    insertIngredientBody(db, ingredient);
     db.insert(estimatedIngredients)
       .values({ ingredientId: ingredient.id, dishId: ingredient.dishId, estimationId })
       .run();
   },
   insertCopy: ({ sourceIngredientId, quantitySource, ...ingredient }) => {
-    insertIngredient(db, ingredient);
+    insertIngredientBody(db, ingredient);
     db.insert(copiedIngredients)
       .values({
         ingredientId: ingredient.id,
@@ -95,8 +95,7 @@ export const createIngredientStore = (db: DrizzleSqliteDODatabase): IngredientSt
   },
 });
 
-// 作られた経路の行は、insert と insertCopy が書き分ける
-const insertIngredient = (
+const insertIngredientBody = (
   db: DrizzleSqliteDODatabase,
   { nutrientSource, nutrients, ...ingredient }: Omit<Ingredient, "quantitySource">,
 ): void => {
@@ -118,7 +117,6 @@ const insertIngredient = (
   }
 };
 
-// 当てた推定があればいちばん新しい推定の材料、無ければ写した材料（#1254 の「今の値の出し方」）
 const findCurrentIdsOfDish = (db: DrizzleSqliteDODatabase, dishId: RecordId): RecordId[] => {
   const estimationId = findNewestDishEstimationId(db, dishId);
   const query =
@@ -195,7 +193,6 @@ const findIngredient = (db: DrizzleSqliteDODatabase, id: RecordId): Ingredient |
   };
 };
 
-// 推定の材料はいつも推定の量、写した材料は写したときの量の出どころ（#1254 の「今の値の出し方」）
 const toUncorrectedQuantitySource = ({
   ingredient,
   estimatedIngredientId,

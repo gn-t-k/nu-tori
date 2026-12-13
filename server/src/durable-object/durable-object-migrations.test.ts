@@ -1033,7 +1033,6 @@ const deleteDishRow = (account: DurableObjectStub, dishId: string): Promise<void
 const recordIdOf = (serial: number) =>
   recordIdSchema.parse(`f0000000-0000-4000-8000-${String(serial).padStart(12, "0")}`);
 
-// 版 15 の形の料理と材料。A〜E は材料の表の作り直し（#1267）の「テストの仕方」の料理
 const v15 = {
   mealA: recordIdOf(1),
   dishA: recordIdOf(2),
@@ -1078,8 +1077,7 @@ const v15 = {
   ingredientRejected: recordIdOf(58),
 };
 
-// A の材料の、写しても変わらない値
-const v15ValuesOfA = {
+const v15CopyInvariantValuesOfA = {
   rice: {
     name: "ご飯",
     unit: "g",
@@ -1166,7 +1164,7 @@ type SeededIngredient = {
   nutrients: Record<string, number>;
 };
 
-const seedVersion15DishRows = (sql: Sql) => {
+const createVersion15Seeder = (sql: Sql) => {
   let receiptPosition = 0;
   let changeSequence = 0;
   sql.exec(
@@ -1446,7 +1444,33 @@ const seedVersion15DishRows = (sql: Sql) => {
     }
   };
 
-  // A: 推定できた料理。3つの栄養の出どころの材料を、料理の量の直しで比例させ、そのあと1つを直す
+  return {
+    insertReceipt,
+    insertMeal,
+    insertEstimation,
+    insertDish,
+    applyEstimation,
+    insertEstimatedIngredient,
+    insertCopiedIngredient,
+    copyDish,
+    correctDish,
+    correctIngredient,
+    markDeleted,
+  };
+};
+
+type Version15Seeder = ReturnType<typeof createVersion15Seeder>;
+
+const seedEstimatedDish = (seeder: Version15Seeder) => {
+  const {
+    insertMeal,
+    insertEstimation,
+    insertDish,
+    applyEstimation,
+    insertEstimatedIngredient,
+    correctDish,
+    correctIngredient,
+  } = seeder;
   insertMeal(v15.mealA, "captured");
   insertEstimation("estimation-a", { mealId: v15.mealA }, { startedAt: 1000, end: "estimated" });
   insertDish(v15.dishA, v15.mealA, "親子丼", 0);
@@ -1497,8 +1521,18 @@ const seedVersion15DishRows = (sql: Sql) => {
     },
   });
   correctIngredient(v15.a2, 2);
+  return ingredientsOfA;
+};
 
-  // B: 名前を直して推定し直した料理。B2: 推定し直しが通らず、量の無い当てた推定だけが足された料理
+const seedReestimatedDishes = (seeder: Version15Seeder) => {
+  const {
+    insertMeal,
+    insertEstimation,
+    insertDish,
+    applyEstimation,
+    insertEstimatedIngredient,
+    correctDish,
+  } = seeder;
   insertMeal(v15.mealB, "captured");
   insertEstimation("estimation-b", { mealId: v15.mealB }, { startedAt: 1000, end: "estimated" });
   insertDish(v15.dishB, v15.mealB, "焼き魚", 0);
@@ -1559,8 +1593,17 @@ const seedVersion15DishRows = (sql: Sql) => {
     { startedAt: 3000, end: "abandoned" },
   );
   applyEstimation(v15.dishB2, "estimation-b2-renamed");
+};
 
-  // C: A から写した料理（写しの量は corrected）。写したあと料理の量を直して写した材料に比例させ、1つを直す
+const seedCopyOfCorrectedDish = (seeder: Version15Seeder, ingredientsOfA: SeededIngredient[]) => {
+  const {
+    insertMeal,
+    insertDish,
+    insertCopiedIngredient,
+    copyDish,
+    correctDish,
+    correctIngredient,
+  } = seeder;
   insertMeal(v15.mealC, "usual_dish");
   insertDish(v15.dishC, v15.mealC, "親子丼", 0);
   copyDish(
@@ -1592,9 +1635,19 @@ const seedVersion15DishRows = (sql: Sql) => {
     },
   });
   correctIngredient(v15.c1, 350);
+};
 
-  // D: B から写し（写しの量は estimated）、名前を直して推定し直した料理。推定の量が書かれ、写した材料が代わる
-  // D': A から写し（写しの量は corrected）、名前を直して推定し直した料理。推定の量は書かれず、写しの量のまま
+const seedReestimatedCopies = (seeder: Version15Seeder, ingredientsOfA: SeededIngredient[]) => {
+  const {
+    insertMeal,
+    insertEstimation,
+    insertDish,
+    applyEstimation,
+    insertEstimatedIngredient,
+    insertCopiedIngredient,
+    copyDish,
+    correctDish,
+  } = seeder;
   insertMeal(v15.mealD, "usual_dish");
   insertDish(v15.dishD, v15.mealD, "鯖の塩焼き", 0);
   insertDish(v15.dishDPrime, v15.mealD, "親子丼", 1);
@@ -1687,8 +1740,10 @@ const seedVersion15DishRows = (sql: Sql) => {
     source: "estimated",
     nutrients: { energy_kcal: 1.6 },
   });
+};
 
-  // E: 量の無い料理から写した料理（写しの量の行が無い）。写す元はもう消えている
+const seedCopyOfGoneDishWithoutQuantity = (seeder: Version15Seeder) => {
+  const { insertMeal, insertDish, insertCopiedIngredient, copyDish } = seeder;
   insertMeal(v15.mealE, "usual_dish");
   insertDish(v15.dishE, v15.mealE, "サラダ", 0);
   copyDish(`create-${v15.mealE}`, { dishId: v15.dishE, sourceDishId: v15.goneSourceDish });
@@ -1706,8 +1761,10 @@ const seedVersion15DishRows = (sql: Sql) => {
       nutrients: { energy_kcal: 0.11 },
     },
   );
+};
 
-  // 消した記録: 推定の食事と写した食事を消した削除の印と、source_changed で断った写しの削除の印
+const seedDeletedRecords = (seeder: Version15Seeder) => {
+  const { insertReceipt, markDeleted } = seeder;
   for (const [mealId, dishId, ingredientId] of [
     [v15.mealGone, v15.dishGone, v15.ingredientGone],
     [v15.mealGoneCopy, v15.dishGoneCopy, v15.ingredientGoneCopy],
@@ -1727,6 +1784,16 @@ const seedVersion15DishRows = (sql: Sql) => {
     dishIds: [v15.dishRejected],
     ingredientIds: [v15.ingredientRejected],
   });
+};
+
+const seedVersion15DishRows = (sql: Sql) => {
+  const seeder = createVersion15Seeder(sql);
+  const ingredientsOfA = seedEstimatedDish(seeder);
+  seedReestimatedDishes(seeder);
+  seedCopyOfCorrectedDish(seeder, ingredientsOfA);
+  seedReestimatedCopies(seeder, ingredientsOfA);
+  seedCopyOfGoneDishWithoutQuantity(seeder);
+  seedDeletedRecords(seeder);
 };
 
 describe("Durable Object の移行の版 16（材料を1つの表にし、作られた経路を別の表に持つ）", () => {
@@ -1820,21 +1887,21 @@ describe("Durable Object の移行の版 16（材料を1つの表にし、作ら
       });
       expect(ingredients).toEqual({
         [v15.a1]: {
-          ...v15ValuesOfA.rice,
+          ...v15CopyInvariantValuesOfA.rice,
           id: v15.a1,
           dishId: v15.dishA,
           quantity: 300,
           quantitySource: "estimated",
         },
         [v15.a2]: {
-          ...v15ValuesOfA.topping,
+          ...v15CopyInvariantValuesOfA.topping,
           id: v15.a2,
           dishId: v15.dishA,
           quantity: 2,
           quantitySource: "corrected",
         },
         [v15.a3]: {
-          ...v15ValuesOfA.garnish,
+          ...v15CopyInvariantValuesOfA.garnish,
           id: v15.a3,
           dishId: v15.dishA,
           quantity: 3,
@@ -1867,22 +1934,21 @@ describe("Durable Object の移行の版 16（材料を1つの表にし、作ら
         },
         [v15.b2Old]: undefined,
         [v15.c1]: {
-          ...v15ValuesOfA.rice,
+          ...v15CopyInvariantValuesOfA.rice,
           id: v15.c1,
           dishId: v15.dishC,
           quantity: 350,
           quantitySource: "corrected",
         },
-        // 直していない写した材料は、写したときの量の出どころ（corrected）を保つ
         [v15.c2]: {
-          ...v15ValuesOfA.topping,
+          ...v15CopyInvariantValuesOfA.topping,
           id: v15.c2,
           dishId: v15.dishC,
           quantity: 2.5,
           quantitySource: "corrected",
         },
         [v15.c3]: {
-          ...v15ValuesOfA.garnish,
+          ...v15CopyInvariantValuesOfA.garnish,
           id: v15.c3,
           dishId: v15.dishC,
           quantity: 4,
