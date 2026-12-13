@@ -85,7 +85,7 @@ target_files() {
             paths="$target/|shared/|scripts/check\$|\.github/workflows/check\.yml\$"
             if [ "$target" = ios ]; then paths="$paths|server/openapi\.json\$"; fi
             if [ "$target" = site ]; then paths="$paths|server/oxlint-plugin\.js\$"; fi
-            if [ "$target" = server ]; then paths="$paths|site/src/pages/daily-guide/daily-guide-example\.json\$|site/src/pages/landing-a/landing-a-examples\.json\$"; fi
+            if [ "$target" = server ]; then paths="$paths|site/src/daily-guide-example/daily-guide-example\.json\$|site/src/pages/landing-a/landing-a-examples\.json\$"; fi
             if [ "$target" = site ]; then paths="$paths|DESIGN\.md\$"; fi
             ;;
         scripts)
@@ -914,13 +914,13 @@ check_server() {
     fi
 
     step "出し方のページの例の数字が、ドメイン層の関数で出した値と合っているか"
-    local example example_path="$root/site/src/pages/daily-guide/daily-guide-example.json"
+    local example example_path="$root/site/src/daily-guide-example/daily-guide-example.json"
     example="$(cd "$server" && pnpm exec tsx scripts/print-daily-guide-example.ts)"
     if $fix; then
         echo "$example" > "$example_path"
     fi
     if ! diff -u "$example_path" - <<< "$example"; then
-        echo "site/src/pages/daily-guide/daily-guide-example.json が古い。scripts/check server --fix で書き出し直す" >&2
+        echo "site/src/daily-guide-example/daily-guide-example.json が古い。scripts/check server --fix で書き出し直す" >&2
         return 1
     fi
 

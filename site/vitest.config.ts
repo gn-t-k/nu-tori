@@ -25,7 +25,6 @@ export default defineConfig({
           SITE: "nu-tori-site-test",
           SITE_WITH_LANDING_VARIANTS: "nu-tori-site-with-landing-variants-test",
           SITE_WITHOUT_LANDING_VARIANTS: "nu-tori-site-without-landing-variants-test",
-          SITE_WITH_LEARN_PAGES_LISTED: "nu-tori-site-with-learn-pages-listed-test",
         },
         workers: [
           {
@@ -47,12 +46,6 @@ export default defineConfig({
             modules: true,
             scriptPath: "./.wrangler/test-worker/worker.js",
             bindings: { ...vars, LP_VARIANTS: [] },
-          },
-          {
-            ...testDistWorkerOptions,
-            name: "nu-tori-site-with-learn-pages-listed-test",
-            modules: true,
-            scriptPath: "./.wrangler/test-worker/worker.js",
           },
         ],
       },

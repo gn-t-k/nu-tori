@@ -1,6 +1,6 @@
-import { chartGeometry } from "./chart-geometry";
-import { dailyGuideExample } from "./daily-guide-example";
-import { formatExampleValue } from "./format-example-value";
+import { chartGeometry } from "../../../daily-guide-example/chart-geometry";
+import { dailyGuideExample } from "../../../daily-guide-example/daily-guide-example";
+import { formatExampleValue } from "../../../daily-guide-example/format-example-value";
 
 const { assertWithin, scale, path } = chartGeometry;
 const { shortMonthDay } = formatExampleValue;
