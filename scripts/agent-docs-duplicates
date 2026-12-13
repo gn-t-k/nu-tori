@@ -38,7 +38,7 @@ const MIN_LENGTH = 30;
 
 const ALLOWED = [];
 
-const DOCUMENT_ROOTS = ["docs/agents", ".claude/agents", ".claude/skills", ".agents/skills"];
+const DOCUMENT_ROOTS = ["docs/agents", ".claude/agents", ".agents/skills"];
 
 const agentDocumentFilter = (root) => {
   const external = externalSkills(root);
@@ -69,7 +69,7 @@ const externalSkills = (root) => {
 };
 
 const skillName = (path) => {
-  const match = /^\.(?:agents|claude)\/skills\/([^/]+)\//.exec(path);
+  const match = /^\.agents\/skills\/([^/]+)\//.exec(path);
   return match?.[1];
 };
 

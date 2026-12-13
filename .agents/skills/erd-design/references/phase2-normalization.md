@@ -68,55 +68,9 @@
 
 ## 例: EC の受注の正規化のあと
 
-型は PostgreSQL で書いた例。プロジェクトの DB の型で書く。
-
 - ステップ2: 注文に送料と税の計算がある → `orders` と `order_items` に分ける
 - ステップ4: `order_items.unit_price` は商品の今の価格とは別の事実なので持つ
 - ステップ6: `subtotal` は外してビューで出す。`total_amount`・`shipping_fee`・`tax` は値引き・配送先・税率の変更で出し直せないので持つ
-
-```mermaid
-erDiagram
-    users ||--o{ orders : "places"
-    users ||--o{ shipping_addresses : "has"
-    orders ||--|{ order_items : "contains"
-    orders ||--o| payments : "paid by"
-    orders ||--o| shipments : "shipped as"
-    products ||--o{ order_items : "ordered in"
-    product_categories ||--o{ products : "categorizes"
-    shipping_addresses ||--o{ orders : "delivered to"
-
-    users {
-        id uuid PK
-        name varchar
-        email varchar UK
-    }
-    orders {
-        id uuid PK
-        order_number varchar UK
-        user_id uuid FK
-        shipping_address_id uuid FK
-        total_amount integer
-        shipping_fee integer
-        tax integer
-        ordered_at timestamp
-    }
-    order_items {
-        id uuid PK
-        order_id uuid FK
-        product_id uuid FK
-        quantity integer
-        unit_price integer
-    }
-    payments {
-        id uuid PK
-        order_id uuid FK
-        method varchar
-        amount integer
-        paid_at timestamp
-    }
-```
-
-（`products`・`product_categories`・`shipping_addresses`・`shipments` の列は略した）
 
 ## セルフレビュー
 

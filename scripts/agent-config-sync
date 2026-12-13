@@ -4,7 +4,6 @@
 const { existsSync, lstatSync, readdirSync, readFileSync, readlinkSync } = require("node:fs");
 const { join } = require("node:path");
 
-const CLAUDE_ONLY_SKILLS_PENDING_MOVE_DECISION = new Set(["model-based-ui-design"]);
 const WRITING_TOOLS = ["Write", "Edit", "MultiEdit", "NotebookEdit", "Agent", "Task"];
 
 const main = () => {
@@ -33,7 +32,7 @@ const skillLinks = (root) => {
     }
   }
   for (const name of claude) {
-    if (shared.includes(name) || CLAUDE_ONLY_SKILLS_PENDING_MOVE_DECISION.has(name)) continue;
+    if (shared.includes(name)) continue;
     problems.push(
       `.claude/skills/${name}: 中身を .agents/skills/${name}/ に移し、.claude/skills/${name} はそこへのリンクにする。.claude/skills/ にだけ置くと Codex から見えない`,
     );

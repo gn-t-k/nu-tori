@@ -119,7 +119,6 @@ describe("エージェントが読む文書の重なり", () => {
       "server/AGENTS.md",
       "docs/agents/languages/swift.md",
       ".claude/agents/policy-review.md",
-      ".claude/skills/model-based-ui-design/SKILL.md",
       ".agents/skills/verify-server/features/README.md",
     ];
     for (const place of places) {
