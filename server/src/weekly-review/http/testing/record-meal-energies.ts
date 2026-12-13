@@ -45,7 +45,12 @@ export const recordMealEnergies = (
         estimationId,
       );
       sql.exec(
-        "INSERT INTO ingredients (id, dish_id, estimation_id, name, quantity, unit, edible_grams_per_unit, position_in_dish) VALUES (?, ?, ?, 'ご飯', 100, 'g', 1, 0)",
+        "INSERT INTO ingredients (id, dish_id, name, quantity, unit, edible_grams_per_unit, position_in_dish) VALUES (?, ?, 'ご飯', 100, 'g', 1, 0)",
+        ingredientId,
+        dishId,
+      );
+      sql.exec(
+        "INSERT INTO estimated_ingredients (ingredient_id, dish_id, estimation_id) VALUES (?, ?, ?)",
         ingredientId,
         dishId,
         estimationId,
