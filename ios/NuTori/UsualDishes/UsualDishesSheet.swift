@@ -69,7 +69,7 @@ struct UsualDishesSheet: View {
             choices.toggle(candidate)
         } label: {
             HStack {
-                // DESIGN.md の Do（標準に従う）に従わず、編集中の List の選択でなく行のボタンで複数を選ぶ。印は編集中の List の丸にそろえる（#1261 のレビューで決めた）
+                // DESIGN.md（標準に従う）に従わず、編集中の List の選択でなく行のボタンで複数を選ぶ。印は編集中の List の丸にそろえる（#1261 のレビューで決めた）
                 Image(systemName: chosen ? "checkmark.circle.fill" : "circle")
                     .font(.title3)
                     .foregroundStyle(chosen ? Color.accentColor : Color(.tertiaryLabel))

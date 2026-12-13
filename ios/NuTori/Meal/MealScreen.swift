@@ -146,7 +146,7 @@ struct MealScreen: View {
                 Text("撮った時刻")
             }
         }
-        // DESIGN.md の list-row-editable-value（押してその場で直せる値は Primary）に従わないのは、compact には押す前の文字の色を変える口が無く、Primary にするには標準の見た目と動き（カレンダーのアプリと同じ）を捨てて自前のボタンに替えることになるため
+        // DESIGN.md の色（その場で直せる値は Primary）に従わないのは、compact には押す前の文字の色を変える口が無く、Primary にするには標準の見た目と動き（カレンダーのアプリと同じ）を捨てて自前のボタンに替えることになるため
         .datePickerStyle(.compact)
         .environment(\.timeZone, card.meal.eatenTimeZone)
         .accessibilityIdentifier("meal-time")

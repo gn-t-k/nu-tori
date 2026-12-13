@@ -14,6 +14,7 @@ struct SignInConsentCard: View {
             Text("続ける前に")
                 .font(.headline)
             VStack(alignment: .leading, spacing: 4) {
+                // swiftlint:disable ui_forbidden_words - 規約の同意のために、AI に送ることを明示する（ADR-0018）
                 Text(
                     PublicPages.linkedText(
                         """
@@ -25,6 +26,7 @@ struct SignInConsentCard: View {
                         """
                     )
                 )
+                // swiftlint:enable ui_forbidden_words
                 // 行を詰めて並べると、縦が足りないときに最後の行（リンクの行）から黙って切れる。切らずに全部を出す
                 .fixedSize(horizontal: false, vertical: true)
                 BulletLine(text: "利用規約: 無料体験とサブスクリプション、推定と返事の扱い、禁止すること など")

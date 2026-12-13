@@ -64,12 +64,12 @@ struct WeightTrendChartView: View {
                 }
             }
         }
-        // 下は横軸のラベルの行、左右は両端のラベルがはみ出さない余白。DESIGN.md の Layout は自前の数値を持たないとするが、Charts の描く範囲を空ける標準の余白が無いので、文字を xxxLarge で止めたときに収まる値を持つ
+        // 下は横軸のラベルの行、左右は両端のラベルがはみ出さない余白。DESIGN.md の「余白は標準に任せる」に従わないのは、Charts の描く範囲を空ける標準の余白が無いので、文字を xxxLarge で止めたときに収まる値を持つ
         .chartPlotStyle { plot in
             plot.padding(.horizontal, Self.edgeInset).padding(.bottom, Self.xAxisLabelRowHeight)
         }
         .frame(height: 200)
-        // DESIGN.md の Typography（Dynamic Type に従う）に従わず、目盛りと注釈の文字は xxxLarge で止める。伸ばすと AX 5 で画面の2倍近くの高さになり、横軸の日付が重なるため
+        // DESIGN.md（Dynamic Type に従う）に従わず、目盛りと注釈の文字は xxxLarge で止める。伸ばすと AX 5 で画面の2倍近くの高さになり、横軸の日付が重なるため
         .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
     }
 
