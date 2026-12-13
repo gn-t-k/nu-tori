@@ -1,13 +1,6 @@
 # 地図の機能のファイルの形
 
-`features/` の機能のファイルを足す・直すときの形。
-
-1行目に見出し、続けてユーザーから見た振る舞いを1段落で書く。そのあとに次の4つの節をこの順で置く。
-
-1. `Sub-features`: 短い ID と、1行の振る舞い
-2. `How to get to it (user POV)`: ユーザーがたどり着く入口を全部。アプリの操作と、そのとき端末が呼ぶ API
-3. `Driving it with verify-server`: `Preconditions:` で始め、操作ごとに、送るコマンドと、見えれば動いたと言える結果を対にする
-4. `Gotchas`: 確かめを無駄にする、または無効にする罠
+`features/` の機能のファイルを足す・直すときの形。節の並びは pstack の `create-verification-skill` の `references/feature-map-example/` で、いまある機能のファイルと同じにする。入口には、アプリの操作と、そのとき端末が呼ぶ API を書く。
 
 作りの説明は書かない。書くのは、ユーザーの経路、送る要求、要る状態、見える結果だけ。いまある機能だけを書き、予定の機能は書かない（`/pstack:maintain-verification-skill` が、アプリと食い違う地図をずれとして扱うため）。
 

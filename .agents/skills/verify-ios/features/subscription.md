@@ -21,9 +21,9 @@ Preconditions:
 
 - なし（場面が、無料体験の終わったアカウントを作る）
 
-- **トークンを待つ。** `$S/ui-test.sh PaywallWaitsForAppAccountTokenUITests`。トークンを返さない場面で、読み込み中（`paywall-loading`）が出て、買うボタン（`paywall-purchase`）が無い
-- **買う。** `$S/ui-test.sh SubscribeFromComposerChipAfterFreeTrialUITests`。買うボタンを押すと課金画面が閉じ、カメラ（`composer-capture`）が押せて、チップと「無料体験が終わりました」が消える
-- **購入を復元。** `$S/ui-test.sh RestoreFromPaywallWithoutPurchaseUITests`。結果の1行（`paywall-message`）が、開いた直後の位置で見える
+- **トークンを待つ。** `$S/ui-test.sh PaywallWaitsForAppAccountTokenUITests`
+- **買う。** `$S/ui-test.sh SubscribeFromComposerChipAfterFreeTrialUITests`
+- **購入を復元。** `$S/ui-test.sh RestoreFromPaywallWithoutPurchaseUITests`
 - **手で見るとき。** `$S/launch.sh "$run" signed-in subscription-expired` で `composer-subscription-chip` を押す。`subscription-expired-token-pending` にすると、トークンを待つ画面のままになる
 
 ## Gotchas
