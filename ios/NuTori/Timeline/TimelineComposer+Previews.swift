@@ -9,7 +9,7 @@
                 requiresSubscription: sample.requiresSubscription,
                 preparingWeightEntry: sample.preparingWeightEntry,
                 showsCameraNotice: sample.showsCameraNotice,
-                offersUsualDishes: !sample.requiresSubscription,
+                showsUsualDishes: true,
                 initialDraft: sample.draft,
                 onCapture: {},
                 onPickPhotos: {},

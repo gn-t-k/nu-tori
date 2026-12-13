@@ -614,7 +614,7 @@ struct TimelineScreen: View {
             requiresSubscription: snapshot.requiresSubscription,
             preparingWeightEntry: navigation.presentation == .weightEntry(.preparing),
             showsCameraNotice: navigation.presentation == .cameraPermissionNotice,
-            offersUsualDishes: snapshot.offersUsualDishes,
+            showsUsualDishes: !snapshot.usualDishCandidates.isEmpty,
             initialDraft: TextDraft.empty,
             onCapture: { send(.cameraTapped) },
             onPickPhotos: {

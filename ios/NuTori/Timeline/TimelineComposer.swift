@@ -7,7 +7,7 @@ struct TimelineComposer: View {
     let requiresSubscription: Bool
     let preparingWeightEntry: Bool
     let showsCameraNotice: Bool
-    let offersUsualDishes: Bool
+    let showsUsualDishes: Bool
     let onCapture: () -> Void
     let onPickPhotos: () -> Void
     let onWeight: () -> Void
@@ -20,7 +20,7 @@ struct TimelineComposer: View {
         requiresSubscription: Bool,
         preparingWeightEntry: Bool,
         showsCameraNotice: Bool,
-        offersUsualDishes: Bool,
+        showsUsualDishes: Bool,
         initialDraft: TextDraft,
         onCapture: @escaping () -> Void,
         onPickPhotos: @escaping () -> Void,
@@ -33,7 +33,7 @@ struct TimelineComposer: View {
         self.requiresSubscription = requiresSubscription
         self.preparingWeightEntry = preparingWeightEntry
         self.showsCameraNotice = showsCameraNotice
-        self.offersUsualDishes = offersUsualDishes
+        self.showsUsualDishes = showsUsualDishes
         self.onCapture = onCapture
         self.onPickPhotos = onPickPhotos
         self.onWeight = onWeight
@@ -59,12 +59,12 @@ struct TimelineComposer: View {
                 }
                 Group {
                     if dynamicTypeSize.isAccessibilitySize {
-                        HStack(spacing: 12) {
+                        HStack(spacing: Self.circleSpacing) {
                             circleButtons
-                            Spacer(minLength: 0)
                         }
+                        .frame(maxWidth: .infinity, alignment: .leading)
                     } else {
-                        HStack(alignment: .bottom, spacing: 12) {
+                        HStack(alignment: .bottom, spacing: Self.circleSpacing) {
                             circleButtons
                             field
                                 .padding(.bottom, max(0, (buttonSize - Self.fieldMinHeight) / 2))
@@ -86,6 +86,13 @@ struct TimelineComposer: View {
                 }
                 aiReplyNote
             }
+            // 丸の行がはみ出すと中身の幅で広がり、丸を縮める元の幅にならないので、渡された幅に留めてから測る
+            .frame(minWidth: 0, maxWidth: .infinity)
+            .onGeometryChange(for: CGFloat.self) {
+                $0.size.width
+            } action: {
+                rowWidth = $0
+            }
             .padding(.horizontal)
             .padding(.vertical, 8)
             // 抜けるプリセットの行はバーが縮んだあとも元の位置で薄れるので、バーの外（タイムラインの上）に描かないよう切る。
@@ -106,7 +113,15 @@ struct TimelineComposer: View {
     }
 
     @ScaledMetric private var scaledButtonSize: CGFloat = 44
-    private var buttonSize: CGFloat { min(scaledButtonSize, 88) }
+    private var unfittedButtonSize: CGFloat { min(scaledButtonSize, 88) }
+    // 大きな文字で丸が大きくなっても、書いていないときの丸が1行に収まるよう縮める（4つの 88 は、多くの iPhone の幅に収まらない）
+    private var buttonSize: CGFloat {
+        guard let rowWidth else { return unfittedButtonSize }
+        let count: CGFloat = showsUsualDishes ? 4 : 3
+        return min(unfittedButtonSize, (rowWidth - Self.circleSpacing * (count - 1)) / count)
+    }
+    private static let circleSpacing: CGFloat = 12
+    @State private var rowWidth: CGFloat?
     // アセットの画像は SF Symbols と違って文字の大きさを追わないので、本文の文字に合わせて拡げる。24 は、標準の文字で「撮る」「写真」のアイコンと大きさがそろって見える値
     @ScaledMetric(relativeTo: .body) private var weightScaleIconSize: CGFloat = 24
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
@@ -136,19 +151,22 @@ struct TimelineComposer: View {
             .accessibilityLabel("体重")
             .accessibilityIdentifier("composer-weight")
             .transition(buttonTransition)
+            if showsUsualDishes {
+                Button(action: onUsualDishes) {
+                    circle(systemName: "clock.arrow.circlepath", filled: false)
+                }
+                .buttonStyle(.plain)
+                .disabled(requiresSubscription)
+                .accessibilityLabel("いつもの料理")
+                .accessibilityIdentifier("composer-usual-dishes")
+                .transition(buttonTransition)
+            }
         }
     }
 
     private var presets: some View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 12) {
-                if offersUsualDishes {
-                    Button(action: onUsualDishes) {
-                        presetChipLabel("いつもの料理")
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityIdentifier("composer-usual-dishes")
-                }
                 ForEach(TextPreset.allCases, id: \.self) { preset in
                     Button {
                         updateDraft { $0.insert(preset) }
@@ -312,11 +330,16 @@ struct TimelineComposer: View {
         withAnimation(composerMotion) { draft = next }
     }
 
+    // 丸を縮めたら、体重計の絵も同じ割合で縮める
+    private var weightScaleIconFittedSize: CGFloat {
+        weightScaleIconSize * buttonSize / unfittedButtonSize
+    }
+
     private var weightScaleIcon: some View {
         Image("WeightScale")
             .resizable()
             .scaledToFit()
-            .frame(width: weightScaleIconSize, height: weightScaleIconSize)
+            .frame(width: weightScaleIconFittedSize, height: weightScaleIconFittedSize)
     }
 
     private func circle(systemName: String, filled: Bool) -> some View {

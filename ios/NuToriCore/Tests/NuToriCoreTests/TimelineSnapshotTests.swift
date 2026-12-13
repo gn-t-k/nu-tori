@@ -185,7 +185,7 @@ struct TimelineSnapshotTests {
                 usualDishes = NuToriCore.UsualDishes(dishIds: card.contents.dishes.map(\.dish.id))
             }
 
-            @Test("シートに並べる候補を出し、入力欄にチップを出すこと")
+            @Test("シートに並べる候補を出し、シートを開けること")
             func offersCandidates() throws {
                 let snapshot = try TimelineSnapshot.fixture(
                     meals: [card], usualDishes: usualDishes)
@@ -196,8 +196,8 @@ struct TimelineSnapshotTests {
                 #expect(snapshot.offersUsualDishes)
             }
 
-            @Test("サブスクリプションを求めているあいだは、チップを出さないこと")
-            func hidesChipWhileSubscriptionRequired() throws {
+            @Test("サブスクリプションを求めているあいだは、シートを開けないこと")
+            func withholdsSheetWhileSubscriptionRequired() throws {
                 let snapshot = try TimelineSnapshot.fixture(
                     meals: [card], usualDishes: usualDishes,
                     subscriptionStatus: .regular(
@@ -210,7 +210,7 @@ struct TimelineSnapshotTests {
 
         @Suite("いつもの料理がまだ届いていないとき")
         struct NotLearned {
-            @Test("候補が無く、チップを出さないこと")
+            @Test("候補が無く、シートを開けないこと")
             func offersNothing() throws {
                 let snapshot = try TimelineSnapshot.fixture(
                     meals: [try MealCard.fixture(status: .estimated, nutrients: [.energyKcal: 100])]
