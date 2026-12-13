@@ -6,10 +6,6 @@
 
 Issueはこのリポジトリ（gn-t-k/nu-tori）のGitHub Issuesで管理する。Issue を作る・読む・探す・閉じるとき、`/research` の調べものを終えるとき、作業を先送りするとき、Issue に iOS の版を付けるときは、`docs/agents/issue-tracker.md` を読む。
 
-### triageラベル
-
-状態のラベル（`needs-triage`、`ready-for-agent`、`ready-for-human`、`wontfix`）と、種類のラベルを使う。詳細は `docs/agents/triage-labels.md` を参照。
-
 ### ドメインドキュメント
 
 機能や概念をコード・Issue・文書から探す前、ADR を書くときは、`docs/agents/domain.md` を読む。
@@ -35,11 +31,9 @@ PR を出す前と PR に push する前は、`docs/agents/review.md`（変更�
 - 比べるものや流れは、表より図で見せる
 - 選択肢を尋ねるときは、今の形と、具体の場面（どの操作で何が起きるか）と、変えたあとの形（フォルダの木・型・表）を見せる。アプリの画面に無い語は、使う前に一言で定義する
 - UI や振る舞いの選択肢を尋ねるときは、見比べられる試作を先に作る（pstack の poteto-mode の Prototype の playbook）
-- 手元のマシン（Mac）で作業を終えたら、自分が作ったもの（worktree、ビルドの置き場、確かめの回のフォルダ、シミュレーター、一時ファイル）のうち、開発者に見てほしいもの以外を消す。見てほしいものは PR かチャットに貼ってから消す。Mac での消し方は `docs/agents/ios-mac.md`。Mac のストレージがエージェントの残したもので埋まったため（2026-12-12 に開発者が決めた）
 - 試作を作る・探すときは、`docs/agents/decisions.md` の「試作の置き場」を読む
-- 工程のゲートや引き継ぎなどの大きな確認をするときは、`docs/agents/gate-review.md` を読む
 - 機能がどこにあり、ユーザーがどうたどり着くかを知りたいときは、`verify-<アプリ>` の地図の索引（`.agents/skills/verify-<アプリ>/features/README.md`）を読む
-- 次の場面では、pstack の原則を読む。Skill ツールでは呼べないので、`~/.claude/plugins/cache/cursor-plugins/pstack/<一番新しい版>/` か、無ければ `~/.cursor/plugins/` の下で `.cursor-plugin/plugin.json` の `version` が一番新しいものの `skills/<名前>/SKILL.md` を読む。どちらにも無いとき（Codex など）は `https://raw.githubusercontent.com/cursor/plugins/main/pstack/skills/<名前>/SKILL.md` を読む
+- 次の場面では、pstack の原則の SKILL.md を読む。Skill ツールでは呼べないので、置き場は `docs/agents/agent-config.md` を読む
   - 「確かめた」と書く前に、`principle-prove-it-works` を読む
   - 同じ編集や確かめを3回以上するときは、`principle-build-the-lever` を読む
   - 大きな出力（スクリーンショットの束、長いログ）を読むときは、`principle-guard-the-context-window` を読む
@@ -53,7 +47,7 @@ PR を出す前と PR に push する前は、`docs/agents/review.md`（変更�
 ### リポジトリ全体の決定
 
 - アプリは `ios/`、サーバーは `server/`、`nu-tori.app` のページは `site/` に置く（モノレポ）。`ios/`・`server/`・`site/` のファイルを読み書きする前に、そのディレクトリの `AGENTS.md` を読む
-- 確かめる手順の入口は `scripts/check` の1本にし（対象と引数は `scripts/check --help`）、エージェントも人も CI も同じものを呼ぶ。エージェントは、変えたらコミットの前に `scripts/check --fix` を回し、0 で終わるまで直す。数分かかるときは Bash の `run_in_background` で回し、その終わりの知らせ1つを待って結果を読む（前景の `until`・`sleep` では待たない。止めるときは PID を確かめて `kill <PID>` で止める）。check の終わりの知らせを待つあいだに、クラウドのセッションの Stop hook が未コミット・未 push を言ってきても、コミットせずに「check 待ち」と返して止まる（hook は2回目の Stop では黙る）
+- 確かめる手順の入口は `scripts/check` の1本にし（対象と引数は `scripts/check --help`）、エージェントも人も CI も同じものを呼ぶ。エージェントは、変えたらコミットの前に `scripts/check --fix` を回し、0 で終わるまで直す。数分かかるときの待ち方は `docs/agents/agent-orchestration.md` を読む
 - スキル・サブエージェントの定義、hook・許可のルール・MCP の設定を足す・直すときは、`docs/agents/agent-config.md` を読む
 - サブエージェントを立てるとき（worktree で立てるときを含む）、worktree やセッションを並べるとき、子のセッションの様子を読むときは、`docs/agents/agent-orchestration.md` を読む
 - App Store Connect に掲載情報（文言・審査へのメモ・スクリーンショット）を写すときは、`docs/agents/app-store-listing-sync.md` を読む
@@ -63,15 +57,9 @@ PR を出す前と PR に push する前は、`docs/agents/review.md`（変更�
 - 本番の知らせを Issue にする仕組み（`production-alerts`）に触るときは、`docs/agents/production-alerts.md` を読む
 - `@nu-tori.app` からメールを送る道具を足すときは、`docs/agents/email-sending.md` を読む
 - LLM の評価（`server/evals/`）を回すとき（鍵が無くて止まったときを含む）は、`docs/agents/server-llm.md` の「鍵と提供元」を読む
-- 外のサービスを読むときは、目的に合う文書を読む
-  - Sentry: `docs/agents/read-sentry.md`
-  - App Store Connect（Xcode Cloud・TestFlight のビルドとフィードバック）: `docs/agents/read-app-store-connect.md`
-  - Cloudflare（サーバーのログと数、DMARC、評価の写真）: `docs/agents/read-cloudflare.md`
-  - PostHog: `docs/agents/read-posthog.md`
-  - お金の数字（固定費・予算）を読む・書く: `docs/agents/read-finance.md`
-  - 流入の数（Search Console・App Store・LP・Apple Ads）: `docs/agents/read-discovery.md`
+- 外のサービス（Sentry・App Store Connect・Cloudflare・PostHog）、お金の数字、流入の数を読むときは、`docs/agents/read-*.md` のうち目的に合うものを読む
 - 依存と道具（Swift・Node・pnpm など）の版を上げるとき、依存の PR とその落ちた Issue を扱うとき、依存の更新で壊れた本番を戻すときは、`docs/agents/dependencies.md` を読む
-- 環境は本番と開発用の2つ。TestFlight と App Store の版は本番に、デバッグビルドは開発用につなぐ。DB、写真の置き場、LLM の API キー、Sign in with Apple の鍵は環境ごとに分け、開発用の LLM のキーには低い費用の上限をかける。Workers AI は、呼ぶときに環境ごとの AI Gateway を通し、開発用のゲートウェイに低い支出の上限をかける
+- 環境は本番と開発用の2つ。TestFlight と App Store の版は本番に、デバッグビルドは開発用につなぐ。DB、写真の置き場、LLM の API キー、Sign in with Apple の鍵は環境ごとに分け、開発用の LLM のキーには低い費用の上限をかける
 - 計算・判定・検証の決めごと（ドメイン知識）の正本は、既定でサーバーのドメイン層に置く。見た目の決めごと（`DESIGN.md`）と、ヘルスケアとの対応づけのような端末の入出力の変換は、ドメイン知識に含めない。端末に置くのは、サーバーに置くと次のどれかでユーザーが不利益を被るものだけにする（今の一覧は `ios/AGENTS.md`）
   1. 電波がないと、自分の操作の結果が見えない
   2. 操作についてくる速さが要る
