@@ -64,7 +64,7 @@ struct WeightTrendChartView: View {
                 }
             }
         }
-        // 下は横軸のラベルの行、左右は両端のラベルがはみ出さない余白。DESIGN.md の「余白は標準に任せる」に従わないのは、Charts の描く範囲を空ける標準の余白が無いので、文字を xxxLarge で止めたときに収まる値を持つ
+        // DESIGN.md（余白は標準に任せる）に従わず、下は横軸のラベルの行、左右は両端のラベルがはみ出さない余白を、文字を xxxLarge で止めたときに収まる値で持つ。Charts には描く範囲を空ける標準の余白が無いため
         .chartPlotStyle { plot in
             plot.padding(.horizontal, Self.edgeInset).padding(.bottom, Self.xAxisLabelRowHeight)
         }

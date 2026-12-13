@@ -70,7 +70,7 @@ struct TimelineComposer: View {
                                 .padding(.bottom, max(0, (buttonSize - Self.fieldMinHeight) / 2))
                         }
                     }
-                    // 大きな文字では書く欄を丸の下の行に回す。丸が大きく、丸の右には1文字ぶんの幅しか残らないため（#447）
+                    // 大きな文字では丸が大きく、丸の右には1文字ぶんの幅しか残らないため（#447）
                     if dynamicTypeSize.isAccessibilitySize {
                         field
                     }
@@ -204,7 +204,7 @@ struct TimelineComposer: View {
                 Image(systemName: "chevron.right")
             }
             .font(.footnote)
-            // プリセットのチップと違って文字を Primary にする。課金画面を開くので、ほかの画面を開く文字のボタンと同じ Primary の文字と › で見分けさせる
+            // 課金画面を開くので、ほかの画面を開く文字のボタンと同じ Primary の文字と › で見分けさせる
             .foregroundStyle(Color.accentColor)
             // DESIGN.md（余白は標準に任せる）に従わず、プリセットのチップと同じ高さ 32、左右 12 にそろえる
             .padding(.horizontal, 12)
@@ -268,7 +268,7 @@ struct TimelineComposer: View {
 
     // Anthropic の Usage Policy（消費者向けのチャットボットは、少なくとも各チャットセッションの始めに AI であることを伝える）のための1行で、消したり … で切ったりしない（ADR-0018、#29、#412 の6）。
     private var aiReplyNote: some View {
-        // swiftlint:disable:next ui_forbidden_words - 上のコメントの Usage Policy のため
+        // swiftlint:disable:next ui_forbidden_words - Anthropic の Usage Policy で AI であることを伝える1行のため
         Text("AI が読んで返事をします")
             .font(.caption)
             .foregroundStyle(.secondary)
