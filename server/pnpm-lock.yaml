@@ -177,7 +177,7 @@ importers:
         version: 1.20.0(zod@4.6.7)
       '@hono/zod-openapi':
         specifier: 1.6.4
-        version: 1.6.4(hono@4.13.23)(zod@4.6.7)
+        version: 1.6.4(hono@5.0.1)(zod@4.6.7)
       '@peculiar/x509':
         specifier: 3.1.0
         version: 3.1.0(@peculiar/asn1-schema@3.0.0(asn1js@4.0.0))(asn1js@4.0.0)
@@ -192,7 +192,7 @@ importers:
         version: 11.26.0(@cloudflare/workers-types@5.20261208.1)(vite@8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.15)(yaml@2.9.1))(wrangler@4.173.1(@types/node@26.6.12)(vitest@4.1.12(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(vite@8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.15)(yaml@2.9.1))))
       '@sentry/hono':
         specifier: 11.26.0
-        version: 11.26.0(@cloudflare/workers-types@5.20261208.1)(@sentry/cloudflare@11.26.0(@cloudflare/workers-types@5.20261208.1)(vite@8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.15)(yaml@2.9.1))(wrangler@4.173.1(@types/node@26.6.12)(vitest@4.1.12(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(vite@8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.15)(yaml@2.9.1)))))(hono@4.13.23)
+        version: 11.26.0(@cloudflare/workers-types@5.20261208.1)(@sentry/cloudflare@11.26.0(@cloudflare/workers-types@5.20261208.1)(vite@8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.15)(yaml@2.9.1))(wrangler@4.173.1(@types/node@26.6.12)(vitest@4.1.12(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(vite@8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.15)(yaml@2.9.1)))))(hono@5.0.1)
       better-auth:
         specifier: 1.7.30
         version: 1.7.30(@opentelemetry/api@1.10.0)(drizzle-orm@0.45.4(@cloudflare/workers-types@5.20261208.1)(@libsql/client@0.18.0)(@opentelemetry/api@1.10.0)(kysely@0.29.6)(pg@8.23.1)(sqlite3@6.0.1))(mongodb@7.9.1(@aws-sdk/credential-providers@3.1148.0)(gcp-metadata@9.2.3(supports-color@10.2.2))(socks@2.8.10))(pg@8.23.1)(vitest@4.1.12(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(vite@8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.15)(yaml@2.9.1)))
@@ -200,8 +200,8 @@ importers:
         specifier: 0.45.4
         version: 0.45.4(@cloudflare/workers-types@5.20261208.1)(@libsql/client@0.18.0)(@opentelemetry/api@1.10.0)(kysely@0.29.6)(pg@8.23.1)(sqlite3@6.0.1)
       hono:
-        specifier: 4.13.23
-        version: 4.13.23
+        specifier: 5.0.1
+        version: 5.0.1
       jose:
         specifier: 6.3.1
         version: 6.3.1
@@ -3400,6 +3400,10 @@ packages:
     resolution: {integrity: sha512-OS90dj7dcsftEEWCOef8jRbnHE5lbrOq0hNRqjSyPsOnaGZvvfof1KS05hQNb4kUOCfDq1mG3PmHoX37DMnHQg==}
     engines: {node: '>=16.9.0'}
 
+  hono@5.0.1:
+    resolution: {integrity: sha512-siurwv4W+0FS3eK2HSrvq01HB3HPC4dQCKtjiKVArZfCFgZldKjAqjrSJwjGTFY3oDjOrholT29hcV/VzMiiWw==}
+    engines: {node: '>=22.12.0'}
+
   hookified@1.15.1:
     resolution: {integrity: sha512-MvG/clsADq1GPM2KGo2nyfaWVyn9naPiXrqIe4jYjXNZQt238kWyOGrsyc/DmRAQ+Re6yeo6yX/yoNCG5KAEVg==}
 
@@ -5736,17 +5740,17 @@ snapshots:
       hono: 4.13.23
     optional: true
 
-  '@hono/zod-openapi@1.6.4(hono@4.13.23)(zod@4.6.7)':
+  '@hono/zod-openapi@1.6.4(hono@5.0.1)(zod@4.6.7)':
     dependencies:
       '@asteasolutions/zod-to-openapi': 9.1.0(zod@4.6.7)
-      '@hono/zod-validator': 0.9.1(hono@4.13.23)(zod@4.6.7)
-      hono: 4.13.23
+      '@hono/zod-validator': 0.9.1(hono@5.0.1)(zod@4.6.7)
+      hono: 5.0.1
       openapi3-ts: 4.6.1
       zod: 4.6.7
 
-  '@hono/zod-validator@0.9.1(hono@4.13.23)(zod@4.6.7)':
+  '@hono/zod-validator@0.9.1(hono@5.0.1)(zod@4.6.7)':
     dependencies:
-      hono: 4.13.23
+      hono: 5.0.1
       zod: 4.6.7
 
   '@img/colour@1.1.0': {}
@@ -6672,11 +6676,11 @@ snapshots:
     dependencies:
       '@sentry/conventions': 0.38.0
 
-  '@sentry/hono@11.26.0(@cloudflare/workers-types@5.20261208.1)(@sentry/cloudflare@11.26.0(@cloudflare/workers-types@5.20261208.1)(vite@8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.15)(yaml@2.9.1))(wrangler@4.173.1(@types/node@26.6.12)(vitest@4.1.12(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(vite@8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.15)(yaml@2.9.1)))))(hono@4.13.23)':
+  '@sentry/hono@11.26.0(@cloudflare/workers-types@5.20261208.1)(@sentry/cloudflare@11.26.0(@cloudflare/workers-types@5.20261208.1)(vite@8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.15)(yaml@2.9.1))(wrangler@4.173.1(@types/node@26.6.12)(vitest@4.1.12(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(vite@8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.15)(yaml@2.9.1)))))(hono@5.0.1)':
     dependencies:
       '@sentry/core': 11.26.0
       '@sentry/server-utils': 11.26.0
-      hono: 4.13.23
+      hono: 5.0.1
     optionalDependencies:
       '@cloudflare/workers-types': 5.20261208.1
       '@sentry/cloudflare': 11.26.0(@cloudflare/workers-types@5.20261208.1)(vite@8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.15)(yaml@2.9.1))(wrangler@4.173.1(@types/node@26.6.12)(vitest@4.1.12(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(vite@8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.15)(yaml@2.9.1))))
@@ -7782,6 +7786,8 @@ snapshots:
       function-bind: 1.1.2
 
   hono@4.13.23: {}
+
+  hono@5.0.1: {}
 
   hookified@1.15.1: {}
 

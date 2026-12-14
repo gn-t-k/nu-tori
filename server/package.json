@@ -17,7 +17,7 @@
     "@sentry/hono": "11.26.0",
     "better-auth": "1.7.30",
     "drizzle-orm": "0.45.4",
-    "hono": "4.13.23",
+    "hono": "5.0.1",
     "jose": "6.3.1",
     "reflect-metadata": "0.2.2",
     "ts-pattern": "5.9.2",
