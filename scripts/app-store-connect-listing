@@ -88,6 +88,11 @@ const applyScreenshots = async ({ listing, repoRoot, key }) => {
     console.log("スクリーンショットは正本と同じ。何も送っていない");
     return;
   }
+  // 1つの版に置けるのは10枚までなので、置く前に外す
+  for (const placementId of changes.remove) {
+    await sendListingWrite({ method: "DELETE", path: `/v1/appAssetLibraryPlacements/${placementId}` }, key);
+    console.log(`外した: ${placementId}`);
+  }
   for (const screenshot of changes.create) {
     const imageId = await findOrUploadImage(screenshot, key);
     await sendListingWrite(
@@ -108,10 +113,6 @@ const applyScreenshots = async ({ listing, repoRoot, key }) => {
       key,
     );
     console.log(`置いた: ${screenshot.name}`);
-  }
-  for (const placementId of changes.remove) {
-    await sendListingWrite({ method: "DELETE", path: `/v1/appAssetLibraryPlacements/${placementId}` }, key);
-    console.log(`外した: ${placementId}`);
   }
   const placed = await readPlacements(localizationId, key);
   const orderedIds = changes.orderedReferenceNames.map((referenceName) => {
@@ -148,6 +149,8 @@ const findOrUploadImage = async (screenshot, key) => {
   );
   const usable = found.data.find((image) => USABLE_IMAGE_STATES.includes(image.attributes.state));
   if (usable !== undefined) return usable.id;
+  const awaiting = found.data.find((image) => image.attributes.state === "AWAITING_UPLOAD");
+  if (awaiting !== undefined) return finishUpload(screenshot, awaiting, key);
   const created = await sendListingWrite(
     {
       method: "POST",
@@ -167,8 +170,13 @@ const findOrUploadImage = async (screenshot, key) => {
     },
     key,
   );
-  const imageId = created.data.id;
-  for (const operation of created.data.attributes.uploadOperations) {
+  return finishUpload(screenshot, created.data, key);
+};
+
+// 上げ終える前に止まった画像は referenceName が使われたまま消せないので、読み返した上げ先に上げ直して続ける
+const finishUpload = async (screenshot, image, key) => {
+  const imageId = image.id;
+  for (const operation of image.attributes.uploadOperations) {
     await sendUploadPart(operation, screenshot.bytes);
   }
   await sendListingWrite(
@@ -180,8 +188,8 @@ const findOrUploadImage = async (screenshot, key) => {
     key,
   );
   for (let attempt = 0; attempt < 60; attempt++) {
-    const image = await readApiPage(`/v1/appAssetLibraryImages/${imageId}`, key);
-    const { state, stateDetails } = image.data.attributes;
+    const read = await readApiPage(`/v1/appAssetLibraryImages/${imageId}`, key);
+    const { state, stateDetails } = read.data.attributes;
     if (USABLE_IMAGE_STATES.includes(state)) {
       console.log(`上げた: ${screenshot.name}`);
       return imageId;
