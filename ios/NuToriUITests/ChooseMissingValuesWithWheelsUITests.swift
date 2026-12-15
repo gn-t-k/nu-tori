@@ -61,11 +61,8 @@ final class ChooseMissingValuesWithWheelsUITests: XCTestCase {
         let wheel = pickerWheel("goal-setup-birth-year-wheel")
         XCTAssertTrue(wheel.waitForExistence(timeout: 5))
 
-        // 合わせた直後は描き直しの途中で値が空のことがあるので、合うまで待つ
-        wheel.adjust(toPickerWheelValue: "2016年")
-        XCTAssertTrue(waitUntil(wheel, matches: "value == %@", "2016年", timeout: 5))
-        wheel.adjust(toPickerWheelValue: "1906年")
-        XCTAssertTrue(waitUntil(wheel, matches: "value == %@", "1906年", timeout: 5))
+        XCTAssertTrue(turn(wheel, to: "2016年"))
+        XCTAssertTrue(turn(wheel, to: "1906年"))
         attachScreenshot(of: app, named: "生まれた年のホイールの下の端")
         app.buttons["goal-setup-wheel-confirm"].tap()
 
@@ -95,6 +92,16 @@ final class ChooseMissingValuesWithWheelsUITests: XCTestCase {
 
     private func pickerWheel(_ identifier: String) -> XCUIElement {
         app.pickers[identifier].pickerWheels.firstMatch
+    }
+
+    private func turn(_ wheel: XCUIElement, to value: String) -> Bool {
+        for _ in 1...3 {
+            wheel.adjust(toPickerWheelValue: value)
+            if waitUntil(wheel, matches: "value == %@", value, timeout: 5) {
+                return true
+            }
+        }
+        return false
     }
 
     private func choose(row identifier: String, wheels initials: KeyValuePairs<String, String>) {
