@@ -198,7 +198,7 @@
                             latestKilograms: healthLatestKilograms,
                             writeAuthorized: healthWriteAuthorized,
                             clock: clock
-                        ) : UnresponsiveHealthStore(),
+                        ) as any HealthStore : UnresponsiveHealthStore(),
                     startBackgroundDelivery: { _ in },
                     reminderCenter: UITestReminderCenter(),
                     subscriptionStore: subscriptionStore

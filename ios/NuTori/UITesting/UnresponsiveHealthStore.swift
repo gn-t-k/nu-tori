@@ -7,7 +7,7 @@
             try await neverAnswer()
         }
 
-        func requestAuthorization() async throws { try await neverAnswer() }
+        func requestAuthorization() async throws { try await neverAnswer() as Void }
 
         func isWeightWriteAuthorized() async throws -> Bool { try await neverAnswer() }
 
@@ -19,29 +19,33 @@
             try await neverAnswer()
         }
 
-        func writeWeight(_ write: HealthWeightWrite) async throws { try await neverAnswer() }
+        func writeWeight(_ write: HealthWeightWrite) async throws {
+            try await neverAnswer() as Void
+        }
 
         func nutritionAuthorizationRequestStatus() async throws -> HealthAuthorizationRequestStatus
         {
             try await neverAnswer()
         }
 
-        func requestNutritionAuthorization() async throws { try await neverAnswer() }
+        func requestNutritionAuthorization() async throws { try await neverAnswer() as Void }
 
         func writeAuthorizedNutrients() async throws -> Set<HealthNutrient> {
             try await neverAnswer()
         }
 
-        func writeNutrition(_ write: HealthNutritionWrite) async throws { try await neverAnswer() }
+        func writeNutrition(_ write: HealthNutritionWrite) async throws {
+            try await neverAnswer() as Void
+        }
 
-        func deleteNutrition(syncId: UUID) async throws { try await neverAnswer() }
+        func deleteNutrition(syncId: UUID) async throws { try await neverAnswer() as Void }
 
         func goalSetupAuthorizationRequestStatus() async throws -> HealthAuthorizationRequestStatus
         {
             try await neverAnswer()
         }
 
-        func requestGoalSetupAuthorization() async throws { try await neverAnswer() }
+        func requestGoalSetupAuthorization() async throws { try await neverAnswer() as Void }
 
         func earliestAuthorizedSampleDate(for quantity: HealthDailyQuantity) async throws -> Date? {
             try await neverAnswer()
