@@ -219,10 +219,10 @@
                     $0,
                     enqueuing: PendingWeightRecordWrite(
                         enqueuedAt: clock.now(), write: .createWeightRecord($0)))
-            } + [SyncBoxResult(syncState: seededSyncState())] + healthReadBeforeBecomingUnresponsive()
+            } + [SyncBoxResult(syncState: seededSyncState())] + healthReadBeforeStopping()
         }
 
-        private func healthReadBeforeBecomingUnresponsive() -> [SyncBoxResult] {
+        private func healthReadBeforeStopping() -> [SyncBoxResult] {
             healthResponds
                 ? []
                 : [SyncBoxResult(healthSyncStateUpdate: .anchor(HealthAnchor(data: Data([1]))))]
