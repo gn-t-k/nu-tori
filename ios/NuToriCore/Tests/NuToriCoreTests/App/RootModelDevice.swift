@@ -21,6 +21,8 @@ struct RootModelDevice {
     init(
         scenario: FakeSyncServer.Scenario = .init(records: [], startedOn: "2026-09-22"),
         termsAgreementRequired: Bool = false,
+        healthStore: HealthStoreMock = .ok(),
+        healthState: HealthSyncState = .initial,
         seed: (RecordCacheMock) throws -> Void = { _ in }
     ) throws {
         let clock = SteppingClock()
@@ -34,7 +36,8 @@ struct RootModelDevice {
             kinds: kinds, cache: cache,
             state: SyncState(
                 afterSequence: 0, hasCompletedInitialPull: true, readableKinds: kinds.names,
-                startedOn: scenario.startedOn))
+                startedOn: scenario.startedOn),
+            healthState: healthState)
         let client = NuToriAPIClient(
             serverURL: try #require(URL(string: "https://api.example")),
             transport: RootModelServer(
@@ -48,7 +51,6 @@ struct RootModelDevice {
         let analytics = AnalyticsSessionMock.ok(log: log)
         let errorReporting = ErrorReportingSessionMock.ok()
         let mealPhotos = MealPhotos.fixture()
-        let healthStore = HealthStoreMock.ok()
         let healthEngine = HealthSyncEngine.fixture(
             healthStore: healthStore, store: store, now: { now })
         let health = HealthSyncSession(
@@ -91,7 +93,7 @@ struct RootModelDevice {
                     readableKinds: kinds.names,
                     errorReporting: errorReporting,
                     weightHealthExport: healthEngine,
-                    nutritionHealthExport: NutritionHealthExportMock.ok(),
+                    nutritionHealthExport: healthEngine,
                     mealPhotos: mealPhotos
                 )
             },

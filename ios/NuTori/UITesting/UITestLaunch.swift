@@ -219,7 +219,14 @@
                     $0,
                     enqueuing: PendingWeightRecordWrite(
                         enqueuedAt: clock.now(), write: .createWeightRecord($0)))
-            } + [SyncBoxResult(syncState: seededSyncState())]
+            } + [SyncBoxResult(syncState: seededSyncState())] + seededHealthSyncState()
+        }
+
+        // ヘルスケアが返事をしないのは、それまで読めていた端末で止まったときにする
+        private func seededHealthSyncState() -> [SyncBoxResult] {
+            healthResponds
+                ? []
+                : [SyncBoxResult(healthSyncStateUpdate: .anchor(HealthAnchor(data: Data([1]))))]
         }
 
         private func pulledResult(
