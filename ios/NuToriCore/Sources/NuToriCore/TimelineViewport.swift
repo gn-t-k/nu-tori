@@ -73,9 +73,13 @@ public struct TimelineViewport: Equatable, Sendable {
         startPosition = position
     }
 
-    // 画面の下端に合わせる位置は、高さが動きながら変わると保たれず、下端が入力欄の下に隠れたまま残る（#1143）
+    // 画面の下端に合わせる位置は、高さが動きながら変わると保たれず、下端が入力欄の下に隠れたまま残る（#1143、#1298）
     public func visibleHeightChanged() -> [Instruction] {
         followsEnd && !landingOnChosenPlace ? [.scroll(to: .end, animated: false)] : []
+    }
+
+    public func contentHeightChanged() -> [Instruction] {
+        visibleHeightChanged()
     }
 
     public mutating func growingReplyChanged(isGrowing: Bool) {
