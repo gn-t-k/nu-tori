@@ -260,9 +260,7 @@ enum ListingScene: String, CaseIterable {
 
     @MainActor private static func pickPhoto(_ app: XCUIApplication, until text: String) -> Bool {
         guard waitForTodaysWeight(app) else { return false }
-        let photos = app.buttons["composer-photos"]
-        guard photos.waitForExistence(timeout: 5) else { return false }
-        photos.tap()
+        guard app.chooseFromAddMealMenu("写真を選ぶ") else { return false }
         let shown = XCTNSPredicateExpectation(
             predicate: NSPredicate(format: "label CONTAINS %@", text),
             object: todaysPhotoMealCard(app))

@@ -9,8 +9,7 @@ extension XCUIApplication {
     }
 
     @MainActor func openUsualDishesSheet() -> Bool {
-        guard buttons["composer-usual-dishes"].waitForExistence(timeout: 10) else { return false }
-        buttons["composer-usual-dishes"].tap()
+        guard chooseFromAddMealMenu("いつもの料理を選ぶ") else { return false }
         return navigationBars["いつもの料理"].waitForExistence(timeout: 5)
     }
 

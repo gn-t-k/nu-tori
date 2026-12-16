@@ -13,11 +13,11 @@ final class DisableUsualDishesWhileSubscriptionExpiredUITests: XCTestCase {
         XCTAssertTrue(app.buttons["composer-subscription-chip"].waitForExistence(timeout: 10))
     }
 
-    func test_サブスクリプションが切れているあいだはいつもの料理の丸が撮ると同じく押せないこと() {
-        let usualDishes = app.buttons["composer-usual-dishes"]
-        XCTAssertTrue(usualDishes.waitForExistence(timeout: 5))
-        XCTAssertFalse(usualDishes.isEnabled)
-        XCTAssertFalse(app.buttons["composer-capture"].isEnabled)
+    func test_サブスクリプションが切れているあいだは食事を追加の丸が押せずいつもの料理を選べないこと() {
+        XCTAssertFalse(app.addMealButton.isEnabled)
+        XCTAssertTrue(app.buttons["composer-weight"].isEnabled)
         attachScreenshot(of: app, named: "サブスクリプションが切れた入力欄")
+        app.addMealButton.tap()
+        XCTAssertFalse(app.buttons["いつもの料理を選ぶ"].waitForExistence(timeout: 2))
     }
 }

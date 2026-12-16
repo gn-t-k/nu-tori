@@ -114,53 +114,46 @@ struct TimelineComposer: View {
 
     @ScaledMetric private var scaledButtonSize: CGFloat = 44
     private var unfittedButtonSize: CGFloat { min(scaledButtonSize, 88) }
-    // 大きな文字で丸が大きくなっても、書いていないときの丸が1行に収まるよう縮める（4つの 88 は、多くの iPhone の幅に収まらない）
+    // 大きな文字で丸が大きくなっても、書いていないときの丸が1行に収まるよう縮める
     private var buttonSize: CGFloat {
         guard let rowWidth else { return unfittedButtonSize }
-        let count: CGFloat = showsUsualDishes ? 4 : 3
+        let count: CGFloat = 2
         return min(unfittedButtonSize, (rowWidth - Self.circleSpacing * (count - 1)) / count)
     }
     private static let circleSpacing: CGFloat = 12
     @State private var rowWidth: CGFloat?
-    // アセットの画像は SF Symbols と違って文字の大きさを追わないので、本文の文字に合わせて拡げる。24 は、標準の文字で「撮る」「写真」のアイコンと大きさがそろって見える値
+    // アセットの画像は SF Symbols と違って文字の大きさを追わないので、本文の文字に合わせて拡げる。24 は、標準の文字で SF Symbols のアイコンと大きさがそろって見える値
     @ScaledMetric(relativeTo: .body) private var weightScaleIconSize: CGFloat = 24
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.openURL) private var openURL
 
     @ViewBuilder private var circleButtons: some View {
-        Button(action: onCapture) {
-            circle(systemName: "camera.fill", filled: true)
+        Menu {
+            Button("写真を撮る", systemImage: "camera", action: onCapture)
+                .accessibilityIdentifier("composer-capture")
+            Button("写真を選ぶ", systemImage: "photo.on.rectangle", action: onPickPhotos)
+                .accessibilityIdentifier("composer-photos")
+            if showsUsualDishes {
+                Button("いつもの料理を選ぶ", systemImage: "clock.arrow.circlepath", action: onUsualDishes)
+                    .accessibilityIdentifier("composer-usual-dishes")
+            }
+        } label: {
+            circle(systemName: "plus", filled: true)
         }
+        .menuOrder(.fixed)
         .buttonStyle(.plain)
         .disabled(requiresSubscription)
-        .accessibilityLabel("撮る")
-        .accessibilityIdentifier("composer-capture")
-        Button(action: onPickPhotos) {
-            circle(systemName: "photo.on.rectangle", filled: false)
-        }
-        .buttonStyle(.plain)
-        .disabled(requiresSubscription)
-        .accessibilityLabel("写真")
-        .accessibilityIdentifier("composer-photos")
+        .accessibilityLabel("食事を追加")
+        .accessibilityIdentifier("composer-add-meal")
         if !writing {
             Button(action: onWeight) {
                 circle(filled: false) { weightScaleIcon }
             }
             .buttonStyle(.plain)
             .disabled(preparingWeightEntry)
-            .accessibilityLabel("体重")
+            .accessibilityLabel("体重を記録")
             .accessibilityIdentifier("composer-weight")
             .transition(buttonTransition)
-            if showsUsualDishes {
-                Button(action: onUsualDishes) {
-                    circle(systemName: "clock.arrow.circlepath", filled: false)
-                }
-                .buttonStyle(.plain)
-                .disabled(requiresSubscription)
-                .accessibilityLabel("いつもの料理")
-                .accessibilityIdentifier("composer-usual-dishes")
-                .transition(buttonTransition)
-            }
         }
     }
 

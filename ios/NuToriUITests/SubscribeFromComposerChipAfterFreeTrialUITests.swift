@@ -18,8 +18,7 @@ final class SubscribeFromComposerChipAfterFreeTrialUITests: XCTestCase {
             .containing(NSPredicate(format: "label CONTAINS %@", "無料体験が終わりました")).firstMatch
         XCTAssertTrue(endedNotice.exists)
         XCTAssertFalse(endedNotice.buttons["subscription-notice-open-paywall"].exists)
-        XCTAssertFalse(app.buttons["composer-capture"].isEnabled)
-        XCTAssertFalse(app.buttons["composer-photos"].isEnabled)
+        XCTAssertFalse(app.addMealButton.isEnabled)
         XCTAssertFalse(app.composerField.isEnabled)
         XCTAssertTrue(app.buttons["composer-weight"].isEnabled)
         attachScreenshot(of: app, named: "無料体験が終わった入力欄")
@@ -31,7 +30,7 @@ final class SubscribeFromComposerChipAfterFreeTrialUITests: XCTestCase {
         purchase.tap()
 
         XCTAssertTrue(purchase.waitForNonExistence(timeout: 5))
-        XCTAssertTrue(waitUntilEnabled(app.buttons["composer-capture"]))
+        XCTAssertTrue(waitUntilEnabled(app.addMealButton))
         XCTAssertFalse(app.buttons["composer-subscription-chip"].exists)
         XCTAssertFalse(app.staticText(containing: "無料体験が終わりました").exists)
         attachScreenshot(of: app, named: "買ったあとの入力欄")
