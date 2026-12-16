@@ -1,6 +1,7 @@
 import Foundation
 import NuToriAPI
 import NuToriCore
+import NuToriTestSupport
 import Testing
 
 extension RootModelTests {
@@ -64,6 +65,19 @@ extension RootModelTests {
             #expect(outcome == .written(recordCount: 1))
             #expect(device.store.records.values.map(\.kilograms) == [72.4])
             #expect(device.store.pendingWeightRecords.isEmpty)
+        }
+
+        @Test("記録忘れの通知を押すと、その知らせへ着くこと", .timeLimit(.minutes(1)))
+        func landsOnReminderNotice() async throws {
+            let notice = try Notice.missedWeightRecord(issuedAt: "2026-09-21T08:00:00+09:00")
+            let device = try RootModelDevice(healthStore: .unresponsive()) { cache in
+                cache.noticeCache.upsert(notice)
+            }
+            await device.model.open()
+
+            await device.model.openFromReminder(noticeId: notice.id)
+
+            #expect(device.model.reminderLanding == .notice(id: notice.id))
         }
     }
 }

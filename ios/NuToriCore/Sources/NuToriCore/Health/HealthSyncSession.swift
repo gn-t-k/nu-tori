@@ -56,9 +56,10 @@ public final class HealthSyncSession {
         try? await engine.exportWeightRecord(record)
     }
 
-    public func importChanges() async {
-        guard await isAlreadyRequested() else { return }
-        await importAndExportCached()
+    @discardableResult
+    public func importChanges() async -> Bool {
+        guard await isAlreadyRequested() else { return false }
+        return await importAndExportCached()
     }
 
     // 起動したときにも呼ぶ。ヘルスケアが閉じたアプリを起こすときは画面が作られないので、画面を開くのを待たずに見張りを登録する。

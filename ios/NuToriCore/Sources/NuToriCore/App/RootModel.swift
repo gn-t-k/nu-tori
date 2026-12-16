@@ -102,11 +102,15 @@ public final class RootModel {
         }
         switch screen {
         case .loadingTimeline, .timeline:
-            await health.importChanges()
             await recordSync.refreshMissedWeightRecordWatch(after: .reminderTapped)
             let hadNotice = await recordSync.hasNotice(id: noticeId)
             reminderLanding = hadNotice ? .notice(id: noticeId) : .timelineEnd
             await accountSession.capture(.missedWeightReminderOpened(hadNotice: hadNotice))
+            Task {
+                if await health.importChanges() {
+                    await recordSync.refreshMissedWeightRecordWatch(after: .weightRecorded)
+                }
+            }
         case .opening, .signIn:
             return
         }

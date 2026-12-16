@@ -107,7 +107,7 @@ struct RootModelDevice {
                 errorReporting: errorReporting),
             mealPhotos: mealPhotos,
             errorReporting: errorReporting,
-            importHealthChanges: {},
+            importHealthChanges: { false },
             takeStoreRecoveries: { [] }
         )
         let madeGoalSetupFlows = Tally()
