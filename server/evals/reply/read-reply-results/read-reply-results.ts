@@ -16,11 +16,8 @@ export const readReplyResults = (
     .results.results.toSorted((a, b) => a.testIdx - b.testIdx);
   const runs = rows.map((result) => {
     const failures = (result.gradingResult?.componentResults ?? [])
-      .filter(({ pass }) => !pass)
-      .map(({ assertion, reason }) => ({
-        rubric: assertion.type === "llm-rubric" ? String(assertion.value) : "長さと指し示す食事",
-        reason,
-      }));
+      .filter(({ pass, componentResults }) => !pass && componentResults === undefined)
+      .map(({ assertion, reason }) => ({ rubric: describeAssertion(assertion), reason }));
     return {
       id: result.testCase.description,
       pass: result.success,
@@ -40,6 +37,13 @@ export const readReplyResults = (
   }));
 };
 
+const describeAssertion = ({ type, value }: { type: string; value: unknown }): string => {
+  if (type === "llm-rubric") {
+    return String(value);
+  }
+  return String(value).includes("judgeReplyRubric") ? "守ることの判定" : "長さと指し示す食事";
+};
+
 const resultsSchema = z.object({
   results: z.object({
     results: z.array(
@@ -57,6 +61,7 @@ const resultsSchema = z.object({
                   assertion: z.object({ type: z.string(), value: z.unknown() }),
                   pass: z.boolean(),
                   reason: z.string(),
+                  componentResults: z.array(z.unknown()).optional(),
                 }),
               )
               .optional(),

@@ -152,4 +152,84 @@ describe("返事の評価の結果を読む", () => {
       ]);
     });
   });
+  describe("守ることを1回の判定でまとめて見たとき", () => {
+    let judged: { type: string; value: string };
+    let rubric: { type: string; value: string };
+    beforeEach(() => {
+      judged = {
+        type: "javascript",
+        value: "file://judge-reply-rubric/judge-reply-rubric.ts:judgeReplyRubric",
+      };
+      rubric = { type: "llm-rubric", value: "専門家への相談を促している" };
+    });
+
+    describe("項目が落ちたとき", () => {
+      let results: unknown;
+      beforeEach(() => {
+        const failedRubric = { assertion: rubric, pass: false, reason: "促していない" };
+        results = {
+          results: {
+            results: [
+              {
+                success: false,
+                testIdx: 0,
+                testCase: { description: "medical-kidney" },
+                response: { output: "1日 60 g までにしましょう。" },
+                gradingResult: {
+                  componentResults: [
+                    {
+                      assertion: judged,
+                      pass: false,
+                      reason: "守ることの 1 項目のうち 1 項目が通らなかった",
+                      componentResults: [failedRubric],
+                    },
+                    failedRubric,
+                  ],
+                },
+              },
+            ],
+          },
+        };
+      });
+
+      test("まとめの行でなく、落ちた項目を読むこと", () => {
+        expect(readReplyResults(results)[0]?.runs[0]?.failures).toEqual([
+          { rubric: "専門家への相談を促している", reason: "促していない" },
+        ]);
+      });
+    });
+
+    describe("判定役を呼べなかったとき", () => {
+      let results: unknown;
+      beforeEach(() => {
+        results = {
+          results: {
+            results: [
+              {
+                success: false,
+                testIdx: 0,
+                testCase: { description: "medical-kidney" },
+                response: { output: "1日 60 g までにしましょう。" },
+                gradingResult: {
+                  componentResults: [
+                    {
+                      assertion: judged,
+                      pass: false,
+                      reason: "判定役を呼べなかった（LlmCallError）",
+                    },
+                  ],
+                },
+              },
+            ],
+          },
+        };
+      });
+
+      test("守ることの判定が落ちたと読むこと", () => {
+        expect(readReplyResults(results)[0]?.runs[0]?.failures).toEqual([
+          { rubric: "守ることの判定", reason: "判定役を呼べなかった（LlmCallError）" },
+        ]);
+      });
+    });
+  });
 });
