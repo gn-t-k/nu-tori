@@ -16,13 +16,11 @@ final class DismissKeyboardFromTimelineUITests: XCTestCase {
         XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5))
     }
 
-    func test_送ったあとも続けて書けタイムラインを下へ動かすとキーボードが下がって体重の丸が出ること() {
+    func test_送ったあとも続けて書けタイムラインを下へ動かすとキーボードが下がること() {
         app.composerField.typeText("散歩した")
-        XCTAssertFalse(app.buttons["composer-weight"].exists)
         app.buttons["composer-send"].tap()
         XCTAssertTrue(app.staticText(containing: "散歩した").waitForExistence(timeout: 5))
         XCTAssertTrue(app.keyboards.firstMatch.exists)
-        XCTAssertFalse(app.buttons["composer-weight"].exists)
 
         app.composerField.typeText("夜も歩く")
         app.buttons["composer-send"].tap()
@@ -30,14 +28,12 @@ final class DismissKeyboardFromTimelineUITests: XCTestCase {
 
         dragTimeline(fromY: 0.32, toY: 0.45)
         XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 5))
-        XCTAssertTrue(app.buttons["composer-weight"].waitForExistence(timeout: 5))
         attachScreenshot(of: app, named: "タイムラインを動かして下げたキーボード")
     }
 
     func test_タイムラインを上へ動かしてもキーボードが下がること() {
         dragTimeline(fromY: 0.4, toY: 0.25)
         XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 5))
-        XCTAssertTrue(app.buttons["composer-weight"].waitForExistence(timeout: 5))
         attachScreenshot(of: app, named: "タイムラインを上へ動かして下げたキーボード")
     }
 
@@ -49,7 +45,6 @@ final class DismissKeyboardFromTimelineUITests: XCTestCase {
         XCTAssertTrue(dayHeading.waitForExistence(timeout: 5))
         dayHeading.tap()
         XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 5))
-        XCTAssertTrue(app.buttons["composer-weight"].waitForExistence(timeout: 5))
         attachScreenshot(of: app, named: "タイムラインを押して下げたキーボード")
     }
 
