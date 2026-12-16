@@ -91,6 +91,31 @@ extension TimelineViewportTests {
             }
         }
 
+        @Suite("一番下を追っているときに、送った文章が食事のカードに変わって、中身が伸びたとき（#1298）")
+        struct ContentGrowingWhileFollowing {
+            var viewport: TimelineViewport
+
+            init() {
+                viewport = TimelineViewportTests.opened()
+                viewport.endPositionChanged(to: .offscreen)
+            }
+
+            @Test("一番下へ動かし直すこと")
+            func scrollsToEnd() {
+                #expect(viewport.contentHeightChanged() == [.scroll(to: .end, animated: false)])
+            }
+        }
+
+        @Suite("遡っているときに、中身の高さが変わったとき（#1298）")
+        struct ContentHeightChangingWhileScrolledAway {
+            let viewport = TimelineViewportTests.scrolledAway()
+
+            @Test("読んでいる所から動かさないこと")
+            func doesNotScroll() {
+                #expect(viewport.contentHeightChanged() == [])
+            }
+        }
+
         @Suite("遡っているときに、見える高さが変わったとき（#1143）")
         struct VisibleHeightChangingWhileScrolledAway {
             let viewport = TimelineViewportTests.scrolledAway()
