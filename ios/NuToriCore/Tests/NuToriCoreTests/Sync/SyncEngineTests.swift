@@ -848,9 +848,10 @@ struct SyncEngineTests {
                 )
             }
 
-            @Test("その手の記録だけをヘルスケアに書き直すこと")
+            @Test("その手の記録だけをヘルスケアに書き直すこと", .timeLimit(.minutes(1)))
             func exportsOnlyTheRevisedManualRecord() async throws {
                 _ = try await engine.sync()
+                await export.exports.reaches(1)
 
                 #expect(export.writes.map(\.id) == [revisedId])
                 #expect(export.writes.map(\.version) == [4])

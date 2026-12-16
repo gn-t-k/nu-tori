@@ -39,9 +39,9 @@ public actor SyncEngine {
                 assertionFailure("体重記録を書き出す編集が、体重記録を書いていない: \(edit)")
                 break
             }
-            try? await weightHealthExport.exportWeightRecord(record)
+            exportToHealth([record])
         case .nutrition:
-            try await exportNutritionBestEffort()
+            exportNutritionToHealth()
         }
         return written.outcome
     }
@@ -586,9 +586,9 @@ public actor SyncEngine {
                         SyncBoxResult(kindChanges: ownedChanges, syncState: state))
                 }
                 await discardPhotos(ofDeletedMealsIn: page.changes)
-                try await exportRevisedRecords(revised)
+                exportToHealth(revised)
                 if !page.hasMore {
-                    try await exportNutritionBestEffort()
+                    exportNutritionToHealth()
                     return nil
                 }
             case .badRequest:
@@ -652,26 +652,18 @@ public actor SyncEngine {
         return revised
     }
 
-    private func exportRevisedRecords(_ records: [WeightRecord]) async throws {
-        for record in records {
-            do {
-                try await weightHealthExport.exportWeightRecord(record)
-            } catch is CancellationError {
-                throw CancellationError()
-            } catch {
-                continue
+    // ヘルスケアは写しで、返事をしないことがあるので、書き出しの終わりを待たずに書き込みと同期を終える
+    private func exportToHealth(_ records: [WeightRecord]) {
+        guard !records.isEmpty else { return }
+        Task { [weightHealthExport] in
+            for record in records {
+                try? await weightHealthExport.exportWeightRecord(record)
             }
         }
     }
 
-    private func exportNutritionBestEffort() async throws {
-        do {
-            try await nutritionHealthExport.exportNutrition()
-        } catch is CancellationError {
-            throw CancellationError()
-        } catch {
-            return
-        }
+    private func exportNutritionToHealth() {
+        Task { [nutritionHealthExport] in try? await nutritionHealthExport.exportNutrition() }
     }
 
     private func clientState(pendingWrites: ArraySlice<PendingEntry>) async -> SyncClientState {

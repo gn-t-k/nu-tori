@@ -30,7 +30,8 @@ public actor HealthSyncEngine {
         try await requestAuthorizationIfNotYetRequested()
     }
 
-    public func importChanges() async throws {
+    @discardableResult
+    public func importChanges() async throws -> Bool {
         let state = try await store.healthSyncState()
         let readBoundary = try await reporting(.healthRead) {
             try await healthStore.earliestAuthorizedSampleDate()
@@ -62,6 +63,11 @@ public actor HealthSyncEngine {
                 )
             )
         }
+        return !plan.newRecords.isEmpty || !plan.deletedRecordIds.isEmpty
+    }
+
+    public func hasReadChanges() async -> Bool {
+        (try? await store.healthSyncState())?.anchor != nil
     }
 
     public func exportWeightRecord(_ record: WeightRecord) async throws {

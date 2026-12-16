@@ -25,9 +25,10 @@ extension SyncEngineTests {
                 )
             }
 
-            @Test("頁を取り切ったあとに、1回だけ呼ぶこと")
+            @Test("頁を取り切ったあとに、1回だけ呼ぶこと", .timeLimit(.minutes(1)))
             func exportsOnceAfterLastPage() async throws {
                 _ = try await engine.sync()
+                await export.exports.reaches(1)
 
                 #expect(export.exportCount == 1)
             }
@@ -96,9 +97,10 @@ extension SyncEngineTests {
                     store: store, transport: .sync(), nutritionHealthExport: export)
             }
 
-            @Test("キャッシュから消したあとに、呼ぶこと")
+            @Test("キャッシュから消したあとに、呼ぶこと", .timeLimit(.minutes(1)))
             func exportsAfterRemoving() async throws {
                 _ = try await engine.apply(.deleteMeal(card, deletedAt: deletedAt), in: .gmt)
+                await export.exports.reaches(1)
 
                 #expect(store.cache.meals[meal.id] == nil)
                 #expect(export.exportCount == 1)

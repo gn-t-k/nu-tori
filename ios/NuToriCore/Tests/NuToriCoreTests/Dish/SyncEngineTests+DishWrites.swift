@@ -463,9 +463,10 @@ extension SyncEngineTests {
                 #expect(store.entries.map(\.kind) == [.dish])
             }
 
-            @Test("ヘルスケアから料理を消しに行くこと")
+            @Test("ヘルスケアから料理を消しに行くこと", .timeLimit(.minutes(1)))
             func exportsNutrition() async throws {
                 _ = try await engine.apply(.deleteDish(dish), in: .gmt)
+                await nutritionHealthExport.exports.reaches(1)
 
                 #expect(nutritionHealthExport.exportCount == 1)
             }
