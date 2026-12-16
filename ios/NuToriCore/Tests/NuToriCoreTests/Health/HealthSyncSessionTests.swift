@@ -81,7 +81,8 @@ struct HealthSyncSessionFirstWeightEntryTests {
 
         @Test("許可を求めずに、最新の値を読むこと")
         func reads() async {
-            await session.prepareForFirstWeightEntry()
+            await session.requestAuthorizationOnFirstWeightEntry()
+            await session.catchUpOnWeightEntry()
 
             #expect(healthStore.authorizationRequests == 0)
             #expect(healthStore.readRequests.count == 1)
@@ -101,7 +102,8 @@ struct HealthSyncSessionFirstWeightEntryTests {
 
         @Test("許可を求めてから、最新の値を読むこと")
         func readsAfterRequest() async {
-            await session.prepareForFirstWeightEntry()
+            await session.requestAuthorizationOnFirstWeightEntry()
+            await session.catchUpOnWeightEntry()
 
             #expect(healthStore.authorizationRequests == 1)
             #expect(healthStore.readRequests.count == 1)
@@ -122,7 +124,8 @@ struct HealthSyncSessionFirstWeightEntryTests {
 
         @Test("許可を求めるが、値を読まないこと")
         func doesNotRead() async {
-            await session.prepareForFirstWeightEntry()
+            await session.requestAuthorizationOnFirstWeightEntry()
+            await session.catchUpOnWeightEntry()
 
             #expect(healthStore.authorizationRequests == 1)
             #expect(healthStore.readRequests.isEmpty)

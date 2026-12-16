@@ -169,9 +169,19 @@ public final class RootModel {
         await recordSync.mealPhotos.holdsOriginals(ofMeal: mealId)
     }
 
+    // 実機でヘルスケアの取り込みか通知の見直しが返らないことがあり、待ち切るとシートが開かないので、1秒で見切って開く
     public func prepareWeightEntry() async {
-        await health.prepareForFirstWeightEntry()
-        await recordSync.refreshMissedWeightRecordWatch(after: .weightEntryOpening)
+        await health.requestAuthorizationOnFirstWeightEntry()
+        let catchUp = Task {
+            await health.catchUpOnWeightEntry()
+            await recordSync.refreshMissedWeightRecordWatch(after: .weightEntryOpening)
+        }
+        await withTaskGroup(of: Void.self) { group in
+            group.addTask { await catchUp.value }
+            group.addTask { try? await Task.sleep(for: .seconds(1)) }
+            await group.next()
+            group.cancelAll()
+        }
     }
 
     public func noteAppBackgrounded() {
