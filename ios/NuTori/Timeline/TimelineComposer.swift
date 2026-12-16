@@ -70,7 +70,7 @@ struct TimelineComposer: View {
                                 .padding(.bottom, max(0, (buttonSize - Self.fieldMinHeight) / 2))
                         }
                     }
-                    // 大きな文字では丸が大きく、丸の右には1文字ぶんの幅しか残らないため（#447）
+                    // 大きな文字では丸が大きく、丸の右には数文字ぶんの幅しか残らないため（#447）
                     if dynamicTypeSize.isAccessibilitySize {
                         field
                     }
@@ -85,13 +85,6 @@ struct TimelineComposer: View {
                         .accessibilityIdentifier("composer-remaining")
                 }
                 aiReplyNote
-            }
-            // 丸の行がはみ出すと中身の幅で広がり、丸を縮める元の幅にならないので、渡された幅に留めてから測る
-            .frame(minWidth: 0, maxWidth: .infinity)
-            .onGeometryChange(for: CGFloat.self) {
-                $0.size.width
-            } action: {
-                rowWidth = $0
             }
             .padding(.horizontal)
             .padding(.vertical, 8)
@@ -113,15 +106,8 @@ struct TimelineComposer: View {
     }
 
     @ScaledMetric private var scaledButtonSize: CGFloat = 44
-    private var unfittedButtonSize: CGFloat { min(scaledButtonSize, 88) }
-    // 大きな文字で丸が大きくなっても、書いていないときの丸が1行に収まるよう縮める
-    private var buttonSize: CGFloat {
-        guard let rowWidth else { return unfittedButtonSize }
-        let count: CGFloat = 2
-        return min(unfittedButtonSize, (rowWidth - Self.circleSpacing * (count - 1)) / count)
-    }
+    private var buttonSize: CGFloat { min(scaledButtonSize, 88) }
     private static let circleSpacing: CGFloat = 12
-    @State private var rowWidth: CGFloat?
     // アセットの画像は SF Symbols と違って文字の大きさを追わないので、本文の文字に合わせて拡げる。24 は、標準の文字で SF Symbols のアイコンと大きさがそろって見える値
     @ScaledMetric(relativeTo: .body) private var weightScaleIconSize: CGFloat = 24
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
@@ -324,16 +310,11 @@ struct TimelineComposer: View {
         withAnimation(composerMotion) { draft = next }
     }
 
-    // 丸を縮めたら、体重計の絵も同じ割合で縮める
-    private var weightScaleIconFittedSize: CGFloat {
-        weightScaleIconSize * buttonSize / unfittedButtonSize
-    }
-
     private var weightScaleIcon: some View {
         Image("WeightScale")
             .resizable()
             .scaledToFit()
-            .frame(width: weightScaleIconFittedSize, height: weightScaleIconFittedSize)
+            .frame(width: weightScaleIconSize, height: weightScaleIconSize)
     }
 
     private func circle(systemName: String, filled: Bool) -> some View {
