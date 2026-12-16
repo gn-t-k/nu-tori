@@ -75,7 +75,7 @@ struct TimelineComposer: View {
                         field
                     }
                 }
-                .modifier(ButtonsMotion(writing: writing, hasText: !draft.text.isEmpty))
+                .animation(composerMotion, value: draft.text.isEmpty)
                 if let notice = draft.lengthNotice {
                     lengthNoticeText(notice)
                         .font(.footnote)
@@ -96,8 +96,6 @@ struct TimelineComposer: View {
 
     @State private var draft: TextDraft
     @FocusState private var fieldFocused: Bool
-
-    private var writing: Bool { fieldFocused || !draft.text.isEmpty }
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -131,16 +129,13 @@ struct TimelineComposer: View {
         .disabled(requiresSubscription)
         .accessibilityLabel("食事を追加")
         .accessibilityIdentifier("composer-add-meal")
-        if !writing {
-            Button(action: onWeight) {
-                circle(filled: false) { weightScaleIcon }
-            }
-            .buttonStyle(.plain)
-            .disabled(preparingWeightEntry)
-            .accessibilityLabel("体重を記録")
-            .accessibilityIdentifier("composer-weight")
-            .transition(buttonTransition)
+        Button(action: onWeight) {
+            circle(filled: false) { weightScaleIcon }
         }
+        .buttonStyle(.plain)
+        .disabled(preparingWeightEntry)
+        .accessibilityLabel("体重を記録")
+        .accessibilityIdentifier("composer-weight")
     }
 
     private var presets: some View {
@@ -350,14 +345,3 @@ private struct CircleButtonLabel<Icon: View>: View {
 
 // DESIGN.md の「動き」の「出入り」の既定（0.35 秒）に従わず短くする。1日に何度も触るので、気づかない程度にそろえる
 private let composerMotion: Animation = .smooth(duration: 0.2)
-
-private struct ButtonsMotion: ViewModifier {
-    let writing: Bool
-    let hasText: Bool
-
-    func body(content: Content) -> some View {
-        content
-            .animation(composerMotion, value: writing)
-            .animation(composerMotion, value: hasText)
-    }
-}

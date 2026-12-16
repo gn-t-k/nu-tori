@@ -4,7 +4,7 @@
 
 ## Sub-features
 
-- `meal-add-menu` 入力欄の「食事を追加」の丸は、書いているあいだも残る
+- `composer-circles-while-writing` 入力欄の「食事を追加」と「体重を記録」の丸は、書いているあいだも残る
 - `meal-photo-record` 選んだ写真の食事のカードが出て、推定が届くと料理の名前になり、今日の丸が食事の記録ありになる
 - `meal-estimation-reopen` 写真を選んですぐ閉じても、閉じているあいだに推定を取りに行き、開き直した時点でまだ推定中なら開いたまま取りに行って、推定が届く
 - `meal-photo-loading` 写真を読んでいるあいだ仮のカードを出し、食事のカードが出たら外す
@@ -27,7 +27,7 @@ Preconditions:
 
 - なし（場面が、サインイン済みのアカウントと、選んだことにする写真を作る）
 
-- **書いているあいだも残る（`meal-add-menu`）。** `$S/ui-test.sh KeepAddMealWhileWritingUITests`
+- **書いているあいだも残る（`composer-circles-while-writing`）。** `$S/ui-test.sh KeepCirclesWhileWritingUITests`
 - **写真の食事が推定される・消す。** `$S/ui-test.sh RecordMealFromPickedPhotosUITests`
 - **読んでいるあいだ。** `$S/ui-test.sh ShowPickedPhotosLoadingUITests`
 - **直す・足す・消す。** `$S/ui-test.sh EditMealUITests`
