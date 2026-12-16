@@ -6,7 +6,9 @@
 
 - 推定の提供元（Anthropic）の API キーは、秘密の値 `ANTHROPIC_API_KEY` に置く。環境ごとの Anthropic のワークスペース（開発用は `nu-tori-development`、本番は `nu-tori-production`）のキーを、それぞれの環境に置く（テストは提供元を偽物に差し替えるので、テストの値は本物に届かない）
 - 読み分け（Claude Haiku 5.5。#423 で決めた）も、推定と同じワークスペースの `ANTHROPIC_API_KEY` で呼ぶ。費用の上限はワークスペースの月の上限で、前払いのクレジットは自動で補充する（額と知らせは `docs/agents/production-incidents.md` の「費用の知らせ」）。上限に届くか補充が失敗してクレジットが尽きるとすべての文章が会話になるので、読み分けの呼び出しの失敗を Sentry に送り、急増で知らせる
-- 評価（`server/evals`）も開発用のワークスペース `nu-tori-development` のキーで回し、開発用の Worker と月の上限を分け合う。評価は頻繁には回さないので、ワークスペースは分けない（#711）。評価を回した月に上限に届くと、開発用の推定・読み分け・返事が止まり、推定は `identify_dishes` の `bad_request` で失敗し、deploy のワークフローの `main-flow-on-development` が落ちる。Sentry の `environment: development` に「You have reached your specified workspace API usage limits」が出ていたらこれなので、開発者に Console で開発用のワークスペースの上限を上げてもらう
+- 評価（`server/evals`）は、評価だけのワークスペース `nu-tori-evals` のキーで回し、開発用の Worker と月の上限を分け合わない。2026-12 に、分け合っていた評価が上限を使い切り、開発用の推定・読み分け・返事と deploy のワークフローの `main-flow-on-development` まで止めたため分けた（#711 で分けなかった理由「評価は頻繁には回さない」が崩れた）。評価の上限に届いたら評価だけが止まるので、開発者に Console で `nu-tori-evals` の上限を上げてもらうか、翌月まで待つ
+  - 返事の評価の判定役は、返事1件につき1回だけ呼び、守ることのすべての項目をまとめて判定させる（`server/evals/reply/judge-reply-rubric`）。項目ごとに呼ぶと、同じ文脈を項目の数だけ送り直して、1回の評価の費用のほとんどが判定役になる
+  - `--repeat N` は、返事の評価ではまず全場面を1回回し、落ちた場面だけを合わせて N 回まで回す。揺れる場面のために全場面を回し直さない
   - 評価を回す鍵 `NU_TORI_ANTHROPIC_API_KEY` は、Mac とクラウドで置き場が違う（#575）。読み方と、無いときに止まる文言は `server/evals/read-eval-api-key.ts` にある
     - Mac: 開発者がキーチェーンに置く（置くコマンドは、止まったときの文言にある）
     - Claude Code on the web: 環境 `nu-tori` の環境変数に置いてある。プロジェクトの既定の環境を `nu-tori` にしてあるので、プロジェクトのスレッドとその子のサブエージェントは鍵を読める。ほかの環境で立ったセッションは読めないので、評価を回すセッションは `nu-tori` で立てる。止まったときの文言は環境に触れないので、クラウドで止まったら、まず環境を確かめる

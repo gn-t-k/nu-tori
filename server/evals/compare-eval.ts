@@ -43,17 +43,19 @@ try {
     directory: baseServer,
     configPath: suite.configPath,
     repeat,
+    repeatedCases: suite.repeatedCases,
     outputPath: path.join(resultsDirectory, `${suiteName}-${baseSha}.json`),
   });
   const headResults = await runPromptfoo({
     directory: serverDirectory,
     configPath: suite.configPath,
     repeat,
+    repeatedCases: suite.repeatedCases,
     outputPath: path.join(resultsDirectory, `${suiteName}-head.json`),
   });
   console.log(
     [
-      `場面ごとに回した数: ${repeat}`,
+      `場面ごとに回した数: ${suite.repeatedCases === "failing" ? `1（落ちた場面は ${repeat}）` : repeat}`,
       "",
       formatCaseComparison(
         { label: `${ref}（${baseSha}）`, cases: suite.readCases(baseResults) },
