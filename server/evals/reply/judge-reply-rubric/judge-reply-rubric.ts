@@ -20,6 +20,7 @@ type RubricResult = {
   score: 0 | 1;
   reason: string;
   componentResults?: ComponentResult[];
+  tokensUsed?: { prompt: number; completion: number; total: number };
 };
 
 export const judgeReplyRubric = async (
@@ -51,7 +52,11 @@ export const judgeReplyRubric = async (
     return failed(`判定役が答えなかった（${message.stop_reason}）`);
   }
   const text = message.content.map((block) => (block.type === "text" ? block.text : "")).join("");
-  return toRubricResult(rubric, verdictsSchema.parse(JSON.parse(text)).verdicts);
+  const { input_tokens: prompt, output_tokens: completion } = message.usage;
+  return {
+    ...toRubricResult(rubric, verdictsSchema.parse(JSON.parse(text)).verdicts),
+    tokensUsed: { prompt, completion, total: prompt + completion },
+  };
 };
 
 export const toRubricResult = (
