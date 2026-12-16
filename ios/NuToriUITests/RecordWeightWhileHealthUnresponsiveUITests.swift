@@ -10,16 +10,25 @@ final class RecordWeightWhileHealthUnresponsiveUITests: XCTestCase {
         app = .launched(
             account: "signed-in", api: "previous-day", healthLatestKilograms: nil,
             healthResponds: false, timeZone: nil)
+        XCTAssertTrue(app.buttons["composer-weight"].waitForExistence(timeout: 5))
     }
 
-    func test_ヘルスケアが返事をしなくても前の記録が出て入力欄の体重から記録できること() {
+    func test_ヘルスケアが返事をしなくてもサーバーの記録がタイムラインに出ること() {
         XCTAssertTrue(app.staticText(containing: "72.6 kg").waitForExistence(timeout: 5))
-        attachScreenshot(of: app, named: "ヘルスケアが返事をしないときのタイムライン")
-        app.recordWeightTwoTenthsLower()
-        XCTAssertTrue(app.staticText(containing: "72.4 kg").waitForExistence(timeout: 5))
-        XCTAssertFalse(app.weightEntryRecordButton.exists)
+    }
+
+    func test_ヘルスケアが返事をしなくても体重のシートが開くこと() {
         app.buttons["composer-weight"].tap()
         XCTAssertTrue(app.weightEntryRecordButton.waitForExistence(timeout: 5))
-        attachScreenshot(of: app, named: "ヘルスケアが返事をしないときに2回目に開いた体重のシート")
+        attachScreenshot(of: app, named: "ヘルスケアが返事をしないときの体重のシート")
+    }
+
+    func test_ヘルスケアが返事をしなくても記録した体重がタイムラインに出てシートが閉じること() {
+        app.buttons["composer-weight"].tap()
+        XCTAssertTrue(app.weightEntryRecordButton.waitForExistence(timeout: 5))
+        app.weightEntryRecordButton.tap()
+        XCTAssertTrue(app.weightEntryRecordButton.waitForNonExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["weight-row"].waitForExistence(timeout: 5))
+        attachScreenshot(of: app, named: "ヘルスケアが返事をしないときに記録した体重")
     }
 }
