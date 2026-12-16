@@ -21,7 +21,7 @@
 ## How to get to it (user POV)
 
 - アプリで食事を撮る。端末は `create_meal`（`entryMethod` `captured`）を送り、続けて `PUT /v1/meal-photos/{photoId}` で写真の控えを送る
-- 入力欄の「写真」から撮っておいた写真を選ぶ。`entryMethod` が `picked` の `create_meal` と写真の控え
+- 入力欄の「食事を追加」のメニューの「写真を選ぶ」から、撮っておいた写真を選ぶ。`entryMethod` が `picked` の `create_meal` と写真の控え
 - 入力欄に食事を書いて送る。端末は `create_sent_text` を送り、読み分けで食事になると文章の食事ができる（送った文章は [送った文章と返事](./reply.md)）
 - 食事の画面で時刻を直す（`update_meal`）、「料理を足す」（`create_dish`）、料理を消す（`delete_dish`）。料理の画面で名前を直す（`update_dish`）、量を直す（`update_dish` に `quantity` を添える）、材料の量を直す（`update_ingredient`）
 - 写真を持たない端末で食事を見る。端末は `GET /v1/meal-photos/{photoId}` を呼ぶ

@@ -12,18 +12,16 @@ final class OpenUsualDishesAtLargestTextUITests: XCTestCase {
             timeZone: "Asia/Tokyo", textSize: .accessibility5)
     }
 
-    func test_いちばん大きな文字でも4つの丸が1行で画面に収まり押すといつもの料理のシートが開くこと() {
-        let usualDishes = app.buttons["composer-usual-dishes"]
-        XCTAssertTrue(usualDishes.waitForExistence(timeout: 10))
+    func test_いちばん大きな文字でも2つの丸が1行で画面に収まりメニューからいつもの料理のシートが開くこと() {
+        let addMeal = app.addMealButton
+        let weight = app.buttons["composer-weight"]
+        XCTAssertTrue(addMeal.waitForExistence(timeout: 10))
+        XCTAssertTrue(weight.waitForExistence(timeout: 5))
+        XCTAssertEqual(weight.frame.midY, addMeal.frame.midY, accuracy: 1)
         let insideSideMargins = app.windows.firstMatch.frame.insetBy(dx: 16 - 1, dy: 0)
-        for id in ["composer-capture", "composer-photos", "composer-weight"] {
-            let circle = app.buttons[id]
-            XCTAssertEqual(circle.frame.midY, usualDishes.frame.midY, accuracy: 1, id)
-            XCTAssertTrue(insideSideMargins.contains(circle.frame), id)
-        }
-        XCTAssertTrue(insideSideMargins.contains(usualDishes.frame))
+        XCTAssertTrue(insideSideMargins.contains(addMeal.frame))
+        XCTAssertTrue(insideSideMargins.contains(weight.frame))
         attachScreenshot(of: app, named: "いちばん大きな文字の入力欄")
-        usualDishes.tap()
-        XCTAssertTrue(app.navigationBars["いつもの料理"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.openUsualDishesSheet())
     }
 }

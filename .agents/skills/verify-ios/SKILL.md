@@ -77,7 +77,7 @@ $S/launch-local-server.sh "$run" "$server" app
 
 - 開いたら、上の「起動」のとおりプロファイルを選ぶ。新しいアカウントなので、最初に規約への同意のシートが出る。「同意して続ける」（`agreeToTerms`）を押すと `timeline` に入る。このシートは偽の同期サーバーでは出ないので、本物につながった印になる
 - 体重の例（触れた記録の種類の入口に置き換える）
-  1. 入力欄の「体重」（`composer-weight`）で値を記録し、`weight-row` に出るのを撮る
+  1. 入力欄の「体重を記録」（`composer-weight`）で値を記録し、`weight-row` に出るのを撮る
   2. `$V/device.sh pull "$server" app` で、帳簿に `weight_record` が `version: 1` で入り、ID が端末と同じ書き方（小文字）なのを見る
   3. `launch-local-server.sh` をもう一度回す。置き場はメモリだけなので空から始まり、`wait_for_ui` で `weight-row` がサーバーから戻るのを待って撮る
   4. 戻った記録を直し（`weight-row` → 「直す」→ 値 → 「完了」）、もう一度 `pull` して、同じ ID で `version: 2` になったのを見る。取りに行った記録を送り返す道は、端末の書き方の食い違い（#362 の大文字の ID）が出る道

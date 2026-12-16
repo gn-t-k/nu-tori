@@ -13,7 +13,7 @@ final class ReopenTimelineAfterDayChangeUITests: XCTestCase {
             now: .morningBeforeNotice,
             dayPassesOnReturn: true,
             timeZone: "Asia/Tokyo")
-        XCTAssertTrue(app.buttons["composer-photos"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.addMealButton.waitForExistence(timeout: 5))
         reopenOnNextDay(titled: "10月6日（火）")
         recordMealsFillingScreens(on: "2026-10-06")
         reopenOnNextDay(titled: "10月7日（水）")
@@ -37,7 +37,7 @@ final class ReopenTimelineAfterDayChangeUITests: XCTestCase {
         let cardMinHeight: CGFloat = 200
         for _ in 0..<Self.mealsPerDay {
             let height = section.frame.height
-            app.buttons["composer-photos"].tap()
+            XCTAssertTrue(app.chooseFromAddMealMenu("写真を選ぶ"))
             XCTAssertTrue(waitUntil { section.frame.height > height + cardMinHeight })
         }
         XCTAssertGreaterThan(section.frame.height, app.frame.height * 2)

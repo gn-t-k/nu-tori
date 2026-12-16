@@ -12,11 +12,11 @@ final class EditMealUITests: XCTestCase {
             pickedPhotos: UITestPickedPhotos(source: .solidColors(count: 1)),
             now: .morningBeforeNotice,
             timeZone: "Asia/Tokyo")
-        XCTAssertTrue(app.buttons["composer-photos"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.addMealButton.waitForExistence(timeout: 5))
     }
 
     func test_食事の画面から時刻と料理を直し料理を足して消すと最後の1品で食事が消えること() {
-        app.buttons["composer-photos"].tap()
+        XCTAssertTrue(app.chooseFromAddMealMenu("写真を選ぶ"))
         let card = app.buttons["meal-card"]
         XCTAssertTrue(card.waitForExistence(timeout: 10))
         card.tap()

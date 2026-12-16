@@ -13,11 +13,11 @@ final class RecordMealFromPickedPhotosUITests: XCTestCase {
             account: "signed-in", api: "meal-estimation", healthLatestKilograms: nil,
             pickedPhotos: UITestPickedPhotos(source: .solidColors(count: 1)), now: Self.now,
             timeZone: Self.timeZoneIdentifier)
-        XCTAssertTrue(app.buttons["composer-photos"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.addMealButton.waitForExistence(timeout: 5))
     }
 
     func test_選んだ写真の食事が推定され食事の画面から消せること() {
-        app.buttons["composer-photos"].tap()
+        XCTAssertTrue(app.chooseFromAddMealMenu("写真を選ぶ"))
 
         let card = app.buttons["meal-card"]
         XCTAssertTrue(card.waitForExistence(timeout: 10))

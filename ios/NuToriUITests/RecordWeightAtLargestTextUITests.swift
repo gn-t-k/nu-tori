@@ -16,7 +16,7 @@ final class RecordWeightAtLargestTextUITests: XCTestCase {
         let weight = app.buttons["composer-weight"]
         XCTAssertTrue(weight.waitForExistence(timeout: 5))
         XCTAssertEqual(
-            weight.frame.midY, app.buttons["composer-capture"].frame.midY, accuracy: 1)
+            weight.frame.midY, app.addMealButton.frame.midY, accuracy: 1)
         XCTAssertTrue(app.windows.firstMatch.frame.contains(weight.frame))
         attachScreenshot(of: app, named: "いちばん大きな文字の入力欄")
         weight.tap()

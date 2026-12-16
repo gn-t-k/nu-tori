@@ -11,11 +11,11 @@ final class ShowPickedPhotosLoadingUITests: XCTestCase {
             account: "signed-in", api: "meal-estimation", healthLatestKilograms: nil,
             pickedPhotos: UITestPickedPhotos(source: .solidColors(count: 3), loadingSeconds: 3),
             timeZone: "Asia/Tokyo")
-        XCTAssertTrue(app.buttons["composer-photos"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.addMealButton.waitForExistence(timeout: 5))
     }
 
     func test_写真を読んでいるあいだ仮のカードを出し食事のカードが出たら外すこと() {
-        app.buttons["composer-photos"].tap()
+        XCTAssertTrue(app.chooseFromAddMealMenu("写真を選ぶ"))
 
         let loading = app.descendants(matching: .any)["picked-photos-loading"]
         XCTAssertTrue(loading.waitForExistence(timeout: 2))
