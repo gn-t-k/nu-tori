@@ -337,6 +337,11 @@ struct TimelineScreen: View {
                 } action: { _, _ in
                     perform(viewport.visibleHeightChanged(), with: proxy)
                 }
+                .onScrollGeometryChange(for: CGFloat.self) { geometry in
+                    geometry.contentSize.height
+                } action: { _, _ in
+                    perform(viewport.contentHeightChanged(), with: proxy)
+                }
                 .onScrollPhaseChange { oldPhase, phase in
                     if phase != .idle {
                         send(.timelineScrolled)
