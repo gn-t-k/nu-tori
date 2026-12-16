@@ -18,6 +18,10 @@ on:
         type: choice
         options: [ios-ui-test, ios-screenshots]
         default: ios-ui-test
+      only:
+        description: UI テストを絞るクラス（scripts/check の --only に渡す。空なら全部）
+        type: string
+        default: ""
 
 concurrency:
   group: ios-ui-test-${{ github.ref }}-${{ inputs.target || 'ios-ui-test' }}
@@ -39,7 +43,9 @@ jobs:
       failures: ${{ steps.report.outputs.failures }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - run: scripts/check ios-ui-test
+      - run: scripts/check ios-ui-test ${ONLY:+--only "$ONLY"}
+        env:
+          ONLY: ${{ inputs.only }}
       - name: スクリーンショットを書き出す
         if: success() || failure()
         continue-on-error: true
