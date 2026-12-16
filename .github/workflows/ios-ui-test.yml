@@ -43,7 +43,10 @@ jobs:
       failures: ${{ steps.report.outputs.failures }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - run: scripts/check ios-ui-test ${ONLY:+--only "$ONLY"}
+      - run: |
+          args=()
+          for class in $ONLY; do args+=(--only "$class"); done
+          scripts/check ios-ui-test "${args[@]}"
         env:
           ONLY: ${{ inputs.only }}
       - name: スクリーンショットを書き出す
