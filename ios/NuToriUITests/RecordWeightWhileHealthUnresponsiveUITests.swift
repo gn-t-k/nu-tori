@@ -15,6 +15,7 @@ final class RecordWeightWhileHealthUnresponsiveUITests: XCTestCase {
 
     func test_ヘルスケアが返事をしなくてもサーバーの記録がタイムラインに出ること() {
         XCTAssertTrue(app.staticText(containing: "72.6 kg").waitForExistence(timeout: 5))
+        attachScreenshot(of: app, named: "ヘルスケアが返事をしないときのタイムライン")
     }
 
     func test_ヘルスケアが返事をしなくても体重のシートが開くこと() {
