@@ -102,11 +102,15 @@ public final class RootModel {
         }
         switch screen {
         case .loadingTimeline, .timeline:
-            await health.importChanges()
             await recordSync.refreshMissedWeightRecordWatch(after: .reminderTapped)
             let hadNotice = await recordSync.hasNotice(id: noticeId)
             reminderLanding = hadNotice ? .notice(id: noticeId) : .timelineEnd
             await accountSession.capture(.missedWeightReminderOpened(hadNotice: hadNotice))
+            Task {
+                if await health.importChanges() {
+                    await recordSync.refreshMissedWeightRecordWatch(after: .weightRecorded)
+                }
+            }
         case .opening, .signIn:
             return
         }
@@ -169,19 +173,14 @@ public final class RootModel {
         await recordSync.mealPhotos.holdsOriginals(ofMeal: mealId)
     }
 
-    // 実機でヘルスケアの取り込みか通知の見直しが返らないことがあり、待ち切るとシートが開かないので、1秒で見切って開く
+    // ヘルスケアは返事をしないことがあるので、待つのは、初めての入力で許可を求めてヘルスケアの最新の値を初期値にするときだけにする
     public func prepareWeightEntry() async {
-        await health.requestAuthorizationOnFirstWeightEntry()
-        let catchUp = Task {
-            await health.catchUpOnWeightEntry()
-            await recordSync.refreshMissedWeightRecordWatch(after: .weightEntryOpening)
+        guard await health.hasReadBefore() else {
+            await health.requestAuthorizationOnFirstWeightEntry()
+            await catchUpOnWeightEntry()
+            return
         }
-        await withTaskGroup(of: Void.self) { group in
-            group.addTask { await catchUp.value }
-            group.addTask { try? await Task.sleep(for: .seconds(1)) }
-            await group.next()
-            group.cancelAll()
-        }
+        Task { await catchUpOnWeightEntry() }
     }
 
     public func noteAppBackgrounded() {
@@ -386,14 +385,20 @@ public final class RootModel {
         switch screen {
         case .loadingTimeline, .timeline:
             await recordSync.resendPendingPhotos()
-            await health.aroundTimelineSync {
-                _ = try await self.recordSync.sync()
+            _ = try? await recordSync.sync()
+            Task {
+                await health.catchUpAfterTimelineSync { _ = try await self.recordSync.sync() }
             }
             await recordSync.followEstimationAfterOpening()
             recordSync.startWaitingForNoticeTime()
         case .opening, .signIn:
             return
         }
+    }
+
+    private func catchUpOnWeightEntry() async {
+        await health.catchUpOnWeightEntry()
+        await recordSync.refreshMissedWeightRecordWatch(after: .weightEntryOpening)
     }
 
     private func signInOutcomeScreen(

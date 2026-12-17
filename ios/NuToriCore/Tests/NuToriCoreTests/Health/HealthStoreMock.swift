@@ -56,7 +56,24 @@ final class HealthStoreMock: HealthStore, @unchecked Sendable {
             authorizedNutrients: authorizedNutrients,
             nutritionFailure: nutritionFailure,
             goalSetup: goalSetup,
-            failure: nil
+            failure: nil,
+            responds: true
+        )
+    }
+
+    static func unresponsive() -> HealthStoreMock {
+        HealthStoreMock(
+            requestStatus: .alreadyRequested,
+            completesRequest: false,
+            isWriteAuthorized: true,
+            earliestAuthorizedSampleDate: nil,
+            changes: .fixture(),
+            nutritionRequestStatus: .alreadyRequested,
+            authorizedNutrients: Set(HealthNutrient.allCases),
+            nutritionFailure: nil,
+            goalSetup: GoalSetup(),
+            failure: nil,
+            responds: false
         )
     }
 
@@ -71,84 +88,85 @@ final class HealthStoreMock: HealthStore, @unchecked Sendable {
             authorizedNutrients: Set(HealthNutrient.allCases),
             nutritionFailure: nil,
             goalSetup: GoalSetup(),
-            failure: error
+            failure: error,
+            responds: true
         )
     }
 
     func authorizationRequestStatus() async throws -> HealthAuthorizationRequestStatus {
-        try failIfNeeded()
+        try await respond()
         return requestStatus
     }
 
     func requestAuthorization() async throws {
-        try failIfNeeded()
+        try await respond()
         authorizationRequests += 1
         if completesRequest { requestStatus = .alreadyRequested }
     }
 
     func isWeightWriteAuthorized() async throws -> Bool {
-        try failIfNeeded()
+        try await respond()
         return isWriteAuthorized
     }
 
     func earliestAuthorizedSampleDate() async throws -> Date? {
-        try failIfNeeded()
+        try await respond()
         return earliestAuthorizedSampleDateValue
     }
 
     func readWeightChanges(after anchor: HealthAnchor?, notBefore: Date?) async throws
         -> HealthChanges
     {
-        try failIfNeeded()
+        try await respond()
         readRequests.append(ReadRequest(anchor: anchor, notBefore: notBefore))
         return changes
     }
 
     func writeWeight(_ write: HealthWeightWrite) async throws {
-        try failIfNeeded()
+        try await respond()
         writes.append(write)
     }
 
     func nutritionAuthorizationRequestStatus() async throws -> HealthAuthorizationRequestStatus {
-        try failIfNeeded()
+        try await respond()
         return nutritionRequestStatus
     }
 
     func requestNutritionAuthorization() async throws {
-        try failIfNeeded()
+        try await respond()
         nutritionAuthorizationRequests += 1
     }
 
     func writeAuthorizedNutrients() async throws -> Set<HealthNutrient> {
-        try failIfNeeded()
+        try await respond()
         return authorizedNutrients
     }
 
     func writeNutrition(_ write: HealthNutritionWrite) async throws {
-        try failIfNeeded()
+        try await respond()
         if let nutritionFailure { throw nutritionFailure }
         nutritionWrites.append(write)
     }
 
     func deleteNutrition(syncId: UUID) async throws {
-        try failIfNeeded()
+        try await respond()
         if let nutritionFailure { throw nutritionFailure }
         nutritionDeletions.append(syncId)
     }
 
     func goalSetupAuthorizationRequestStatus() async throws -> HealthAuthorizationRequestStatus {
-        try failIfNeeded()
+        try await respond()
         return goalSetup.requestStatus
     }
 
     func requestGoalSetupAuthorization() async throws {
-        try failIfNeeded()
+        try await respond()
         goalSetupAuthorizationRequests += 1
         if goalSetup.completesRequest { goalSetup.requestStatus = .alreadyRequested }
     }
 
     func earliestAuthorizedSampleDate(for quantity: HealthDailyQuantity) async throws -> Date? {
-        try failIfNeeded()
+        try await respond()
         switch quantity {
         case .dietaryEnergy: return goalSetup.dietaryEnergyBoundary
         case .stepCount: return goalSetup.stepCountBoundary
@@ -158,7 +176,7 @@ final class HealthStoreMock: HealthStore, @unchecked Sendable {
     func readDailyDietaryEnergyBySource(days: ClosedRange<CalendarDay>, in timeZone: TimeZone)
         async throws -> [HealthDailySourceEnergy]
     {
-        try failIfNeeded()
+        try await respond()
         dietaryEnergyReadRequests.append(DailyReadRequest(days: days, timeZone: timeZone))
         return goalSetup.dietaryEnergy
     }
@@ -166,23 +184,23 @@ final class HealthStoreMock: HealthStore, @unchecked Sendable {
     func readDailyStepCounts(days: ClosedRange<CalendarDay>, in timeZone: TimeZone)
         async throws -> [CalendarDay: Int]
     {
-        try failIfNeeded()
+        try await respond()
         stepCountReadRequests.append(DailyReadRequest(days: days, timeZone: timeZone))
         return goalSetup.dailySteps
     }
 
     func readLatestHeightCentimeters() async throws -> Double? {
-        try failIfNeeded()
+        try await respond()
         return goalSetup.heightCentimeters
     }
 
     func readDateOfBirth() async throws -> CalendarDay? {
-        try failIfNeeded()
+        try await respond()
         return goalSetup.dateOfBirth
     }
 
     func readBiologicalSex() async throws -> BiologicalSex? {
-        try failIfNeeded()
+        try await respond()
         return goalSetup.sex
     }
 
@@ -196,6 +214,7 @@ final class HealthStoreMock: HealthStore, @unchecked Sendable {
     private let nutritionFailure: (any Error)?
     private var goalSetup: GoalSetup
     private let failure: (any Error)?
+    private let responds: Bool
 
     private init(
         requestStatus: HealthAuthorizationRequestStatus,
@@ -207,7 +226,8 @@ final class HealthStoreMock: HealthStore, @unchecked Sendable {
         authorizedNutrients: Set<HealthNutrient>,
         nutritionFailure: (any Error)?,
         goalSetup: GoalSetup,
-        failure: (any Error)?
+        failure: (any Error)?,
+        responds: Bool
     ) {
         self.requestStatus = requestStatus
         self.completesRequest = completesRequest
@@ -219,9 +239,11 @@ final class HealthStoreMock: HealthStore, @unchecked Sendable {
         self.nutritionFailure = nutritionFailure
         self.goalSetup = goalSetup
         self.failure = failure
+        self.responds = responds
     }
 
-    private func failIfNeeded() throws {
+    private func respond() async throws {
+        if !responds { try await Task.sleep(for: .seconds(60 * 60 * 24)) }
         if let failure { throw failure }
     }
 }

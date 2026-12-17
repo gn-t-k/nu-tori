@@ -8,6 +8,7 @@ extension XCUIApplication {
         healthAuthorization: String = "already-requested",
         healthLatestKilograms: String?,
         healthWrite: String = "authorized",
+        healthResponds: Bool = true,
         pickedPhotos: UITestPickedPhotos? = nil,
         lockoutDefaults: String? = nil,
         now: UITestNow = .morningBeforeNotice,
@@ -28,6 +29,9 @@ extension XCUIApplication {
             app.launchEnvironment["UI_TEST_HEALTH_LATEST_KG"] = healthLatestKilograms
         }
         app.launchEnvironment["UI_TEST_HEALTH_WRITE"] = healthWrite
+        if !healthResponds {
+            app.launchEnvironment["UI_TEST_HEALTH"] = "unresponsive"
+        }
         if let pickedPhotos {
             switch pickedPhotos.source {
             case .solidColors(let count):

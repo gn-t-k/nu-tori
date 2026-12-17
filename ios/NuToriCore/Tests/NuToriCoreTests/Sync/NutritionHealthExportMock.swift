@@ -2,7 +2,11 @@ import Foundation
 import NuToriCore
 
 final class NutritionHealthExportMock: NutritionHealthExport, @unchecked Sendable {
-    private(set) var exportCount = 0
+    let exports = Tally()
+
+    var exportCount: Int {
+        exports.count
+    }
 
     static func ok() -> NutritionHealthExportMock {
         NutritionHealthExportMock(failure: nil)
@@ -13,7 +17,7 @@ final class NutritionHealthExportMock: NutritionHealthExport, @unchecked Sendabl
     }
 
     func exportNutrition() async throws {
-        exportCount += 1
+        exports.add()
         if let failure { throw failure }
     }
 

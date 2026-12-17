@@ -89,9 +89,10 @@ extension SyncEngineTests {
                 #expect(store.appliedSyncStates.map(\.afterSequence) == [2])
             }
 
-            @Test("版が上がった手の記録を、ヘルスケアに書き直すこと")
+            @Test("版が上がった手の記録を、ヘルスケアに書き直すこと", .timeLimit(.minutes(1)))
             func exportsRevisedManualRecord() async throws {
                 _ = try await engine.sync()
+                await export.exports.reaches(1)
 
                 #expect(export.writes.map(\.id) == [revisedId])
                 #expect(export.writes.map(\.version) == [4])
@@ -115,9 +116,10 @@ extension SyncEngineTests {
                     .create(kilograms: 72.4, instant: record.instant, timeZone: record.timeZone))
             }
 
-            @Test("キャッシュに当てた体重記録を、ヘルスケアに書き出すこと")
+            @Test("キャッシュに当てた体重記録を、ヘルスケアに書き出すこと", .timeLimit(.minutes(1)))
             func exportsSavedRecord() async throws {
                 _ = try await engine.apply(edit, in: .gmt)
+                await export.exports.reaches(1)
 
                 #expect(export.writes.map(\.id) == Array(store.records.keys))
             }

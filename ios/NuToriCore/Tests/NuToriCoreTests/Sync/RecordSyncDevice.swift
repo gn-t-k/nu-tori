@@ -16,7 +16,8 @@ struct RecordSyncDevice {
 
     init(
         clock: SteppingClock, server: FakeSyncServerProbe, goals: [Goal],
-        stateBeforeUpdate: (afterSequence: Int, readableKinds: Set<RecordKindName>)? = nil
+        stateBeforeUpdate: (afterSequence: Int, readableKinds: Set<RecordKindName>)? = nil,
+        importHealthChanges: @escaping @Sendable () async -> Bool = { false }
     ) throws {
         let kinds = RecordKindRegistry<RecordCacheMock>.ok()
         let tokyo = try #require(TimeZone(identifier: "Asia/Tokyo"))
@@ -97,7 +98,7 @@ struct RecordSyncDevice {
             ),
             mealPhotos: mealPhotos,
             errorReporting: errorReporting,
-            importHealthChanges: {},
+            importHealthChanges: importHealthChanges,
             takeStoreRecoveries: { [] }
         )
     }

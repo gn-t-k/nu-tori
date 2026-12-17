@@ -21,16 +21,19 @@ public final class HealthSyncSession {
         delivery = .bound(handler)
     }
 
-    public func aroundTimelineSync(_ sync: () async throws -> Void) async {
-        if await isAlreadyRequested() {
-            await importAndExportCached()
+    public func catchUpAfterTimelineSync(_ sync: () async throws -> Void) async {
+        if await !isAlreadyRequested() {
+            guard await requestAuthorizationAfterInitialPull() else { return }
         }
-        try? await sync()
-        if await didJustRequestAfterInitialPull() {
-            await importAndExportCached()
+        if await importAndExportCached() {
             try? await sync()
         }
         await startDeliveryIfNeeded()
+    }
+
+    // 許可を求め終えた状態は戻らないので、一度読めていれば、ヘルスケアに聞かずに求め終えていると分かる
+    public func hasReadBefore() async -> Bool {
+        await engine.hasReadChanges()
     }
 
     public func requestAuthorizationOnFirstWeightEntry() async {
@@ -53,9 +56,10 @@ public final class HealthSyncSession {
         try? await engine.exportWeightRecord(record)
     }
 
-    public func importChanges() async {
-        guard await isAlreadyRequested() else { return }
-        await importAndExportCached()
+    @discardableResult
+    public func importChanges() async -> Bool {
+        guard await isAlreadyRequested() else { return false }
+        return await importAndExportCached()
     }
 
     // 起動したときにも呼ぶ。ヘルスケアが閉じたアプリを起こすときは画面が作られないので、画面を開くのを待たずに見張りを登録する。
@@ -81,8 +85,7 @@ public final class HealthSyncSession {
         (try? await store.authorizationRequestStatus()) == .alreadyRequested
     }
 
-    private func didJustRequestAfterInitialPull() async -> Bool {
-        guard await !isAlreadyRequested() else { return false }
+    private func requestAuthorizationAfterInitialPull() async -> Bool {
         do {
             try await engine.requestAuthorizationAfterInitialPull()
         } catch {
@@ -91,8 +94,10 @@ public final class HealthSyncSession {
         return await isAlreadyRequested()
     }
 
-    private func importAndExportCached() async {
-        try? await engine.importChanges()
+    @discardableResult
+    private func importAndExportCached() async -> Bool {
+        let enqueued = (try? await engine.importChanges()) ?? false
         try? await engine.exportCachedManualRecordsOnNewWriteAuthorization()
+        return enqueued
     }
 }

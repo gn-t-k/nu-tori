@@ -16,7 +16,7 @@ public actor RecordSync {
         goalSetupNoticeKeeper: GoalSetupNoticeKeeper,
         mealPhotos: MealPhotos,
         errorReporting: any ErrorReportingSession,
-        importHealthChanges: @escaping @Sendable () async -> Void,
+        importHealthChanges: @escaping @Sendable () async -> Bool,
         takeStoreRecoveries: @escaping @Sendable () -> [HandledFailure]
     ) {
         self.store = store
@@ -76,7 +76,7 @@ public actor RecordSync {
     }
 
     public func sendWeightRecordsForGoalSetup() async -> Bool {
-        await importHealthChanges()
+        _ = await importHealthChanges()
         guard let result = try? await syncAfterInFlight(), result.ending == .finished,
             let entries = try? await store.pendingEntries()
         else { return false }
@@ -193,9 +193,12 @@ public actor RecordSync {
     }
 
     public func importHealthAndSendPending() async throws {
-        await importHealthChanges()
-        await refreshMissedWeightRecordWatch(after: .healthImported)
         _ = try await sync()
+        let imported = await importHealthChanges()
+        await refreshMissedWeightRecordWatch(after: .healthImported)
+        if imported {
+            _ = try await sync()
+        }
     }
 
     public func refreshInBackground() async -> Bool {
@@ -216,7 +219,7 @@ public actor RecordSync {
     private let missedWeightRecordWatch: MissedWeightRecordWatch
     private let goalSetupNoticeKeeper: GoalSetupNoticeKeeper
     private let errorReporting: any ErrorReportingSession
-    private let importHealthChanges: @Sendable () async -> Void
+    private let importHealthChanges: @Sendable () async -> Bool
     private let takeStoreRecoveries: @Sendable () -> [HandledFailure]
     private var initialPullStartedAt: Date?
     private let syncRun = SharedRun<SyncResult?>()

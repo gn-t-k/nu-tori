@@ -8,6 +8,7 @@
         let appleSignIn: AppleSignIn
         let api: API
         let healthAuthorization: UITestHealthStore.Authorization
+        let healthResponds: Bool
         let healthLatestKilograms: Double?
         let healthWriteAuthorized: Bool
         let pickedPhotos: PickedPhotos?
@@ -58,6 +59,7 @@
                 api: environment["UI_TEST_API"].flatMap(API.init(rawValue:)) ?? .online,
                 healthAuthorization: environment["UI_TEST_HEALTH_AUTHORIZATION"]
                     == "not-yet-requested" ? .notYetRequested : .alreadyRequested,
+                healthResponds: environment["UI_TEST_HEALTH"] != "unresponsive",
                 healthLatestKilograms: environment["UI_TEST_HEALTH_LATEST_KG"].flatMap(Double.init),
                 healthWriteAuthorized: environment["UI_TEST_HEALTH_WRITE"] != "denied",
                 pickedPhotos: PickedPhotos.Source(environment: environment).map {
@@ -190,12 +192,13 @@
             switch deviceBoundaries {
             case .substituted:
                 AppRuntime.DeviceParts(
-                    healthStore: UITestHealthStore(
-                        authorization: healthAuthorization,
-                        latestKilograms: healthLatestKilograms,
-                        writeAuthorized: healthWriteAuthorized,
-                        clock: clock
-                    ),
+                    healthStore: healthResponds
+                        ? UITestHealthStore(
+                            authorization: healthAuthorization,
+                            latestKilograms: healthLatestKilograms,
+                            writeAuthorized: healthWriteAuthorized,
+                            clock: clock
+                        ) as any HealthStore : UnresponsiveHealthStore(),
                     startBackgroundDelivery: { _ in },
                     reminderCenter: UITestReminderCenter(),
                     subscriptionStore: subscriptionStore
@@ -216,7 +219,13 @@
                     $0,
                     enqueuing: PendingWeightRecordWrite(
                         enqueuedAt: clock.now(), write: .createWeightRecord($0)))
-            } + [SyncBoxResult(syncState: seededSyncState())]
+            } + [SyncBoxResult(syncState: seededSyncState())] + healthReadBeforeStopping()
+        }
+
+        private func healthReadBeforeStopping() -> [SyncBoxResult] {
+            healthResponds
+                ? []
+                : [SyncBoxResult(healthSyncStateUpdate: .anchor(HealthAnchor(data: Data([1]))))]
         }
 
         private func pulledResult(

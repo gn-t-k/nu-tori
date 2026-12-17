@@ -38,7 +38,7 @@ struct HealthSyncSessionTests {
 
             @Test("画面を開いても、二重に登録しないこと")
             func doesNotStartTwiceAfterTimelineSync() async {
-                await session.aroundTimelineSync {}
+                await session.catchUpAfterTimelineSync {}
 
                 #expect(starts.count == 1)
             }
@@ -61,6 +61,56 @@ struct HealthSyncSessionTests {
             await session.startDeliveryIfNeeded()
 
             #expect(starts.count == 0)
+        }
+    }
+}
+
+@Suite("タイムラインの同期のあとの、ヘルスケアの取り込み")
+@MainActor
+struct HealthSyncSessionAfterTimelineSyncTests {
+    @Suite("許可を求め終えていて、ヘルスケアに新しい体重があるとき")
+    @MainActor
+    struct NewWeight {
+        let store: SyncBoxMock<RecordCacheMock>
+        let session: HealthSyncSession
+
+        init() throws {
+            store = try .ok()
+            session = try makeSession(
+                healthStore: .ok(
+                    changes: .fixture(weights: [
+                        .fixture(sampleId: "00000000-0000-4000-8000-0000000000c1")
+                    ])),
+                store: store, starts: Tally())
+        }
+
+        @Test("取り込んだ体重を送るために、もう一度同期すること")
+        func syncsImported() async {
+            let syncs = Tally()
+
+            await session.catchUpAfterTimelineSync { syncs.add() }
+
+            #expect(store.pendingWeightRecords.count == 1)
+            #expect(syncs.count == 1)
+        }
+    }
+
+    @Suite("許可を求め終えていて、ヘルスケアに新しいものが無いとき")
+    @MainActor
+    struct NothingNew {
+        let session: HealthSyncSession
+
+        init() throws {
+            session = try makeSession(requestStatus: .alreadyRequested, starts: Tally())
+        }
+
+        @Test("同期し直さないこと")
+        func doesNotSyncAgain() async {
+            let syncs = Tally()
+
+            await session.catchUpAfterTimelineSync { syncs.add() }
+
+            #expect(syncs.count == 0)
         }
     }
 }
@@ -142,8 +192,15 @@ private func makeSession(
 
 @MainActor
 private func makeSession(healthStore: HealthStoreMock, starts: Tally) throws -> HealthSyncSession {
+    try makeSession(healthStore: healthStore, store: .ok(), starts: starts)
+}
+
+@MainActor
+private func makeSession(
+    healthStore: HealthStoreMock, store: SyncBoxMock<RecordCacheMock>, starts: Tally
+) -> HealthSyncSession {
     let session = HealthSyncSession(
-        engine: .fixture(healthStore: healthStore, store: try .ok()),
+        engine: .fixture(healthStore: healthStore, store: store),
         store: healthStore,
         startBackgroundDelivery: { _ in starts.add() }
     )

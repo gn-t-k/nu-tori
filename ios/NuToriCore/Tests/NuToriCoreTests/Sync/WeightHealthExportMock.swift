@@ -1,8 +1,13 @@
 import Foundation
 import NuToriCore
+import Synchronization
 
 final class WeightHealthExportMock: WeightHealthExport, @unchecked Sendable {
-    private(set) var writes: [WeightRecord] = []
+    let exports = Tally()
+
+    var writes: [WeightRecord] {
+        written.withLock { $0 }
+    }
 
     static func ok() -> WeightHealthExportMock {
         WeightHealthExportMock(failure: nil)
@@ -13,11 +18,13 @@ final class WeightHealthExportMock: WeightHealthExport, @unchecked Sendable {
     }
 
     func exportWeightRecord(_ record: WeightRecord) async throws {
+        defer { exports.add() }
         if let failure { throw failure }
-        writes.append(record)
+        written.withLock { $0.append(record) }
     }
 
     private let failure: (any Error)?
+    private let written = Mutex<[WeightRecord]>([])
 
     private init(failure: (any Error)?) {
         self.failure = failure
