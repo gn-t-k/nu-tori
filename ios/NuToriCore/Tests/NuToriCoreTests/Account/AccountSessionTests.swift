@@ -349,6 +349,27 @@ struct AccountSessionTests {
             }
         }
 
+        @Suite("前のアカウントと別のアカウントで、端末から消している途中で投げたとき")
+        struct WithDifferentAccountFailingToErase {
+            let device: AccountDevice
+
+            init() throws {
+                device = try .signedIn(
+                    pendingWeightRecordWrites: [.fixtureCreating()],
+                    healthAnchors: .error(URLError(.cannotWriteToFile)))
+            }
+
+            @Test("そのあと前のアカウントでサインインし直しても、端末から消し直すこと")
+            func erasesAgainForPreviousAccount() async throws {
+                _ = try? await device.session(transport: .account(accountId: "account-2"))
+                    .signIn(with: .fixture())
+                _ = try? await device.session(transport: .account(accountId: "account-1"))
+                    .signIn(with: .fixture())
+
+                #expect(device.syncStore.eraseAllCount == 2)
+            }
+        }
+
         @Suite("前のアカウントと同じアカウントで、初回の取得を終えているとき")
         struct WithSameAccount {
             let device: AccountDevice
