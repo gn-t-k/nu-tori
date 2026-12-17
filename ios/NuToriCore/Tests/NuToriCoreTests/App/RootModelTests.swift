@@ -5,7 +5,7 @@ import NuToriTestSupport
 import Testing
 
 @MainActor
-@Suite("アプリの流れ")
+@Suite("アプリの流れ", .timeLimit(.minutes(1)))
 struct RootModelTests {
     @MainActor
     @Suite("開いている途中で記録忘れの通知を押したとき")

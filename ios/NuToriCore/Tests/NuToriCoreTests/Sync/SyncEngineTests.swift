@@ -5,7 +5,7 @@ import NuToriCore
 import NuToriTestSupport
 import Testing
 
-@Suite("同期の働き")
+@Suite("同期の働き", .timeLimit(.minutes(1)))
 struct SyncEngineTests {
     @Suite("体重記録を保存する")
     struct SaveWeightRecord {

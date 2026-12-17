@@ -4,7 +4,7 @@ import NuToriCore
 import NuToriTestSupport
 import Testing
 
-@Suite("送り待ちを送って取りに行く段取り")
+@Suite("送り待ちを送って取りに行く段取り", .timeLimit(.minutes(1)))
 struct RecordSyncTests {
     @Suite("文章を送ったあと")
     struct AfterSendingText {

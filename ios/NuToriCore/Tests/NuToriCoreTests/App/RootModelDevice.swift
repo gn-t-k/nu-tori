@@ -21,7 +21,7 @@ struct RootModelDevice {
     init(
         scenario: FakeSyncServer.Scenario = .init(records: [], startedOn: "2026-09-22"),
         termsAgreementRequired: Bool = false,
-        healthStore: HealthStoreMock = .ok(),
+        healthStore: HealthStoreMock = .unresponsive(),
         healthState: HealthSyncState = .initial,
         seed: (RecordCacheMock) throws -> Void = { _ in }
     ) throws {
