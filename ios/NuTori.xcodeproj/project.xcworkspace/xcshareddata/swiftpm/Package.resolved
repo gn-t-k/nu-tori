@@ -6,8 +6,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/PostHog/posthog-ios.git",
       "state" : {
-        "revision" : "12d6c37495d8d99eb47abb6c9542d9d44419e35d",
-        "version" : "4.5.1"
+        "revision" : "0636edc3b7caccb3a1fb66b0f87fff90ffa3feac",
+        "version" : "4.5.5"
       }
     },
     {
@@ -15,8 +15,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/getsentry/sentry-cocoa.git",
       "state" : {
-        "revision" : "344d969872e431ccb9c5b4fc1d02fe6933436e9f",
-        "version" : "9.36.1"
+        "revision" : "4053467f0f37ed29ca8ba8c8e7e00775d10a2966",
+        "version" : "9.37.0"
       }
     },
     {
