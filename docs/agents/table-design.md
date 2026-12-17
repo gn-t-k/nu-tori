@@ -7,6 +7,15 @@
 - 表は、仕様ごとに、その仕様で増える・変わる分だけを設計する。仕様で表が増える・変わるなら、`/to-spec` を呼ぶ前に、ユーザーに `/erd-design` を範囲「差分」で呼ぶよう促す。仕様の範囲は「[仕様の分け方](https://github.com/gn-t-k/nu-tori/issues/91)」の解決コメント
 - `/erd-design` の出力ファイルは `.scratch/erd-design/<仕様の名前>.md` に置く（コミットしない作業のファイル）。決まった ERD と設計判断は、仕様の Issue の Implementation Decisions の「Schema changes」に書く。そのあとの正本の移り方は `docs/agents/decisions.md`
 
+## 表の役割
+
+表を足すと、役割の一覧（Durable Object は `server/src/durable-object/durable-object-table-roles.ts`、D1 は `server/src/auth/d1-table-roles.ts`）に書くまで型検査が通らない。
+
+- `source`（正本）: 消えたら取り戻せない。1つのデータに1か所だけ
+- `derived`（派生）: 正本から計算し直せる。`rebuiltWhen` に作り直す時機
+- `compatibility`（互換）: 古い版のアプリや移行のためだけに残す。`removableWhen` に消せる条件
+- `secret`（秘密）: トークンと鍵
+
 ## 要件として読むもの
 
 - 概念モデル: `docs/ui-design/0001-first-release/03-concept-model.md`
