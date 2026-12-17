@@ -14,9 +14,9 @@ on:
   workflow_dispatch:
     inputs:
       target:
-        description: 回すもの（ios-ui-test は UI テスト、ios-screenshots は見本の場面の生の画面を撮る）
+        description: 回すもの（ios-ui-test は UI テスト、ios-screenshots は見本の場面の生の画面を撮る、ios-preview-video は見本の場面を録画する）
         type: choice
-        options: [ios-ui-test, ios-screenshots]
+        options: [ios-ui-test, ios-screenshots, ios-preview-video]
         default: ios-ui-test
       only:
         description: UI テストを絞るクラス（scripts/check の --only に渡す。空なら全部）
@@ -35,7 +35,7 @@ defaults:
 
 jobs:
   ios-ui-test:
-    if: inputs.target != 'ios-screenshots'
+    if: inputs.target != 'ios-screenshots' && inputs.target != 'ios-preview-video'
     runs-on: xcode-27
     timeout-minutes: 100
     outputs:
@@ -93,6 +93,21 @@ jobs:
         with:
           name: listing-raw-screens
           path: ios/.build/listing-screens
+          if-no-files-found: error
+          retention-days: 7
+
+  ios-preview-video:
+    if: inputs.target == 'ios-preview-video'
+    runs-on: xcode-27
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: scripts/check ios-preview-video
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: success() || failure()
+        with:
+          name: listing-preview-video
+          path: ios/.build/listing-video
           if-no-files-found: error
           retention-days: 7
 
