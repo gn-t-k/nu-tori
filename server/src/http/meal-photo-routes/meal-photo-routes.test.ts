@@ -4,6 +4,7 @@ import { generateRecordId } from "../../domain/record-id";
 import { mockExchangeAppleAuthorizationCodeOk } from "../../auth/exchange-apple-authorization-code/exchange-apple-authorization-code.mock";
 import { mockAppleKeysEndpointOk } from "../../auth/testing";
 import { getAccountDurableObject } from "../../durable-object/get-account-durable-object";
+import { createDishWrite } from "../../dish/http/testing/create-dish-write";
 import { useFakeClock } from "../../estimation/http/testing/use-fake-clock";
 import { createMealWrite } from "../../meal/http/testing/create-meal-write";
 import { deleteMealWrite } from "../../meal/http/testing/delete-meal-write";
@@ -19,7 +20,7 @@ import {
 import { createWeightRecordWrite } from "../../weight-record/http/testing/create-weight-record-write";
 import { enableUsageEventSending } from "../sync-routes/testing/enable-usage-event-sending";
 import { pullSyncChanges, type PullResult } from "../sync-routes/testing/pull-sync-changes";
-import { pushSyncWrites } from "../sync-routes/testing/push-sync-writes";
+import { pushSyncWrites, type PushResults } from "../sync-routes/testing/push-sync-writes";
 import { readRows } from "../sync-routes/testing/read-rows";
 import { signInTestAccount } from "../testing";
 import { createPhotoBytes } from "./testing/create-photo-bytes";
@@ -442,6 +443,39 @@ describe("食事の写真", () => {
 
     test("R2 の写真の控えを残すこと", async () => {
       expect(await readPhotoFile(photoId)).not.toBeNull();
+    });
+  });
+
+  describe("食事が届いてから 30 日たっても、その食事の写真が届かないとき", () => {
+    let mealId: string;
+    let sequenceBeforeExpiry: number;
+    beforeEach(async () => {
+      const clock = useFakeClock(Date.now() + 86_400_000);
+      mealId = generateRecordId();
+      await pushSyncWrites(sessionToken, { writes: [createMealWrite({ meal: { id: mealId } })] });
+      ({ nextAfterSequence: sequenceBeforeExpiry } = await (
+        await pullSyncChanges(sessionToken)
+      ).json<PullResult>());
+      clock.advance(30 * 86_400_000);
+      await runDurableObjectAlarm(getAccountDurableObject(env, accountId));
+    });
+
+    test("取りに行くと、推定できなかったことが返ること", async () => {
+      expect(await pullStatusChanges(sequenceBeforeExpiry)).toEqual([
+        {
+          sequence: expect.any(Number),
+          kind: "meal_estimation_status",
+          recordId: mealId,
+          record: { mealId, status: "failed" },
+        },
+      ]);
+    });
+
+    test("その食事に料理を足せること", async () => {
+      const pushed = await (
+        await pushSyncWrites(sessionToken, { writes: [createDishWrite(mealId)] })
+      ).json<PushResults>();
+      expect(pushed.results.map(({ result }) => result)).toEqual(["applied"]);
     });
   });
 
