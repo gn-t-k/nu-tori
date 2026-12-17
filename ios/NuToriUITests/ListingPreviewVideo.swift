@@ -8,7 +8,7 @@ final class ListingPreviewVideo: XCTestCase {
         XCTAssertTrue(ListingScene.waitForTodaysWeight(app))
         Self.show(2)
 
-        app.buttons["composer-photos"].tap()
+        XCTAssertTrue(app.chooseFromAddMealMenu("写真を選ぶ"))
         let card = ListingScene.todaysPhotoMealCard(app)
         let estimated = XCTNSPredicateExpectation(
             predicate: NSPredicate(format: "label CONTAINS %@", "カレーライス"), object: card)
