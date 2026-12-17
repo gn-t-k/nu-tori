@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "dependencies": {
-    "hono": "4.13.23",
+    "hono": "5.0.1",
     "ts-pattern": "5.9.2"
   },
   "devDependencies": {
