@@ -63,7 +63,7 @@ nonisolated enum StoreFiles {
 
     static func remove(at url: URL) throws {
         let manager = FileManager.default
-        for suffix in ["-shm", "-wal", ""] {
+        for suffix in fileSuffixes {
             let path = url.path(percentEncoded: false) + suffix
             if manager.fileExists(atPath: path) {
                 try manager.removeItem(atPath: path)
@@ -74,6 +74,19 @@ nonisolated enum StoreFiles {
     static func exists(at url: URL) -> Bool {
         FileManager.default.fileExists(atPath: url.path(percentEncoded: false))
     }
+
+    static func removeArchives(of url: URL) throws {
+        let folder = url.deletingLastPathComponent()
+        guard exists(at: folder) else { return }
+        let manager = FileManager.default
+        let prefixes = fileSuffixes.map { url.lastPathComponent + $0 + "." }
+        for name in try manager.contentsOfDirectory(atPath: folder.path(percentEncoded: false))
+        where prefixes.contains(where: { name.hasPrefix($0) }) {
+            try manager.removeItem(at: folder.appending(path: name))
+        }
+    }
+
+    private static let fileSuffixes = ["-shm", "-wal", ""]
 
     private static func errorIndicatesMigrationMismatch(_ error: any Error) -> Bool {
         switch error {
@@ -160,7 +173,7 @@ nonisolated enum StoreFiles {
         let manager = FileManager.default
         var moved: [(URL, URL)] = []
         do {
-            for suffix in ["-shm", "-wal", ""] {
+            for suffix in fileSuffixes {
                 let file = URL(filePath: url.path(percentEncoded: false) + suffix)
                 let path = file.path(percentEncoded: false)
                 guard manager.fileExists(atPath: path) else { continue }
