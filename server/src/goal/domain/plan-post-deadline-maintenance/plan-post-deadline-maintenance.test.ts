@@ -61,6 +61,20 @@ describe("期限後の維持", () => {
     });
   });
 
+  describe("その前の日曜までに体重が1つも無いとき", () => {
+    beforeEach(() => {
+      input = {
+        goal,
+        reviewedMonday: "2026-11-30",
+        weightTrend: trendFrom("2026-11-30", [70.6]),
+      };
+    });
+
+    test("移らないこと", () => {
+      expect(planPostDeadlineMaintenance(input)).toBeUndefined();
+    });
+  });
+
   describe("維持の目標のとき", () => {
     beforeEach(() => {
       input = {

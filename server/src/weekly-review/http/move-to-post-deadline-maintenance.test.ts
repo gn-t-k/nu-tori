@@ -15,6 +15,7 @@ import { useFakeClock } from "../../estimation/http/testing/use-fake-clock";
 import { postGoalSetup } from "../../http/goal-setup-routes/testing/post-goal-setup";
 import { recordDailyWeights } from "../../http/goal-setup-routes/testing/record-daily-weights";
 import { pullSyncChanges, type PullResult } from "../../http/sync-routes/testing/pull-sync-changes";
+import { pushSyncWrites } from "../../http/sync-routes/testing/push-sync-writes";
 import { readRows } from "../../http/sync-routes/testing/read-rows";
 import { withoutAccountWideChanges } from "../../http/sync-routes/testing/without-account-wide-changes";
 import { enableUsageEventSending } from "../../http/sync-routes/testing/enable-usage-event-sending";
@@ -23,6 +24,7 @@ import {
   mockPostHogCaptureEndpointOk,
   readPostHogCapturedEvents,
 } from "../../observability/testing";
+import { sourceDeletedWeightRecordWrite } from "../../weight-record/http/testing/source-deleted-weight-record-write";
 import { recordMealEnergies } from "./testing/record-meal-energies";
 import { millisecondsPerDay } from "../../domain/milliseconds-per-day";
 import { daysFrom } from "../testing/days-from";
@@ -176,6 +178,51 @@ describe("期限後の維持に移る見直し", () => {
         expect(
           await readRows(accountId, "SELECT goal_id FROM post_deadline_maintenance_goals"),
         ).toEqual([{ goal_id: maintenanceGoalId }]);
+      });
+    });
+  });
+
+  describe("M の前の日曜までの体重が、どれも元のアプリで消されたとき", () => {
+    let status: number;
+    let changes: Change[];
+    beforeEach(async () => {
+      const weightRows = await readRows(accountId, "SELECT id FROM weight_records");
+      await pushSyncWrites(sessionToken, {
+        writes: weightRows.flatMap(({ id }) =>
+          typeof id === "string" ? [sourceDeletedWeightRecordWrite(id)] : [],
+        ),
+      });
+      const response = await pullSyncChanges(sessionToken);
+      status = response.status;
+      changes = withoutAccountWideChanges((await response.json<PullResult>()).changes);
+    });
+
+    test("取りに行けて、前の目標のまま、体重が無いとして見送ること", () => {
+      expect({
+        status,
+        closure: latestOf(changes, "goal", previousGoalId)?.record["closure"],
+        deferral: latestOf(changes, "weekly_review")?.record["deferral"],
+      }).toEqual({
+        status: 200,
+        closure: undefined,
+        deferral: { reason: "no_weight", goalId: previousGoalId },
+      });
+    });
+
+    describe("期限の前の日付の体重がまた届いた次の週のとき", () => {
+      beforeEach(async () => {
+        await recordDailyWeights(sessionToken, [addDays(monday, -3)], 70.4);
+        vi.setSystemTime(Date.now() + 7 * millisecondsPerDay);
+        await pullChanges();
+      });
+
+      test("その週の月曜に期限後の維持に移ること", async () => {
+        expect(
+          await readRows(
+            accountId,
+            "SELECT g.started_on, g.target_weight_kg FROM post_deadline_maintenance_goals m JOIN goals g ON g.id = m.goal_id",
+          ),
+        ).toEqual([{ started_on: addDays(monday, 7), target_weight_kg: 70.4 }]);
       });
     });
   });

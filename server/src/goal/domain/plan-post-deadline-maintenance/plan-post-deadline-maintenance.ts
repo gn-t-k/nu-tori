@@ -23,7 +23,7 @@ export const planPostDeadlineMaintenance = ({
   }
   const sundayTrend = findWeightTrendOnOrBefore(weightTrend, addDays(reviewedMonday, -1));
   if (sundayTrend === undefined) {
-    throw new Error("期限後の維持に移る月曜の前の日曜に、体重の傾向が無い");
+    return undefined;
   }
   return {
     targetWeightKg: roundToTenthKg(sundayTrend.trendKg, "round"),
