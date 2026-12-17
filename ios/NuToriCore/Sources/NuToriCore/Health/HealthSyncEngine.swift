@@ -85,7 +85,8 @@ public actor HealthSyncEngine {
     }
 
     public func exportCachedManualRecordsOnNewWriteAuthorization() async throws {
-        guard try await !store.healthSyncState().hasWrittenCachedManualRecords,
+        guard try await store.syncState()?.hasCompletedInitialPull == true,
+            try await !store.healthSyncState().hasWrittenCachedManualRecords,
             try await healthStore.isWeightWriteAuthorized()
         else {
             return
