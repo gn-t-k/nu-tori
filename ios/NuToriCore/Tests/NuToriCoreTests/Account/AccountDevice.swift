@@ -28,6 +28,7 @@ struct AccountDevice {
         pendingWeightRecordWrites: [PendingWeightRecordWrite] = [],
         hasCompletedInitialPull: Bool = true,
         appleCredentials: AppleCredentialCheckerMock = .ok(),
+        healthAnchors: HealthAnchorStoreMock = .ok(),
         analytics: (CallLog) -> AnalyticsSessionMock = { .ok(log: $0) },
         log: CallLog = CallLog()
     ) throws -> AccountDevice {
@@ -46,7 +47,7 @@ struct AccountDevice {
             ),
             appleCredentials: appleCredentials,
             backgroundTransfers: .ok(log: log),
-            healthAnchors: .ok(),
+            healthAnchors: healthAnchors,
             analytics: analytics(log),
             errorReporting: .ok()
         )

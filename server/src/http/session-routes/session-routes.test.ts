@@ -89,6 +89,32 @@ describe("サインイン", () => {
     });
   });
 
+  describe("同じ Apple ID の初めてのサインインが重なったとき", () => {
+    let appleUserId: string;
+    beforeEach(() => {
+      appleUserId = generateRecordId();
+      mockAppleKeysEndpointOk();
+      mockExchangeAppleAuthorizationCodeOk();
+    });
+
+    test("アカウントを1つだけ作り、そのあともサインインできること", async () => {
+      const overlapping = await Promise.all([
+        signInWithApple(appleUserId),
+        signInWithApple(appleUserId),
+      ]);
+      const signedInAgain = await signInWithApple(appleUserId);
+      const accountIds = await Promise.all(
+        [...overlapping, signedInAgain]
+          .filter((response) => response.status === 201)
+          .map(async (response) => (await response.json<{ accountId: string }>()).accountId),
+      );
+      expect({ status: signedInAgain.status, accounts: new Set(accountIds).size }).toEqual({
+        status: 201,
+        accounts: 1,
+      });
+    });
+  });
+
   describe("ID トークンの nonce が送った nonce と違うとき", () => {
     let body: string;
     beforeEach(async () => {

@@ -9,6 +9,7 @@ extension SubscriptionPurchases {
         transport: ClientTransportMock,
         applyReportedChanges: @escaping @Sendable ([SyncChange]) async throws -> Void = { _ in },
         errorReporting: ErrorReportingSessionMock = .ok(),
+        signedInAccountId: @escaping @Sendable () async -> String? = { "account-1" },
         newRequestId: @escaping @Sendable () -> UUID = { UUID() }
     ) -> SubscriptionPurchases {
         SubscriptionPurchases(
@@ -21,6 +22,7 @@ extension SubscriptionPurchases {
             ),
             applyReportedChanges: applyReportedChanges,
             errorReporting: errorReporting,
+            signedInAccountId: signedInAccountId,
             newRequestId: newRequestId
         )
     }

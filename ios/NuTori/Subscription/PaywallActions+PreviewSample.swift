@@ -13,7 +13,8 @@
                         appBuildGate: AppBuildGate(build: 0, reportVerdict: { _ in }),
                         sessionToken: { nil }),
                     applyReportedChanges: { _ in },
-                    errorReporting: PlaceholderErrorReportingSession()),
+                    errorReporting: PlaceholderErrorReportingSession(),
+                    signedInAccountId: { nil }),
                 capture: { _ in },
                 storefront: .storeKit
             )

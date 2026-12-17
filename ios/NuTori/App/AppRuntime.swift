@@ -216,7 +216,8 @@ import SwiftData
             store: parts.device.subscriptionStore,
             client: client,
             applyReportedChanges: { try await sync.applySubscriptionTransactionReport($0) },
-            errorReporting: observation.errorReporting)
+            errorReporting: observation.errorReporting,
+            signedInAccountId: { await session.signedInAccountId() })
         // 起動したらすぐ聞き始める。聞き始める前に流れた取引は取りこぼす
         Task { await subscriptionPurchases.watchTransactionUpdates() }
         let model = RootModel(

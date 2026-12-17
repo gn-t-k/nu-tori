@@ -7,12 +7,14 @@ public actor SubscriptionPurchases {
         client: NuToriAPIClient,
         applyReportedChanges: @escaping @Sendable ([SyncChange]) async throws -> Void,
         errorReporting: any ErrorReportingSession,
+        signedInAccountId: @escaping @Sendable () async -> String?,
         newRequestId: @escaping @Sendable () -> UUID = { UUID() }
     ) {
         self.store = store
         self.client = client
         self.applyReportedChanges = applyReportedChanges
         self.errorReporting = errorReporting
+        self.signedInAccountId = signedInAccountId
         self.newRequestId = newRequestId
     }
 
@@ -128,11 +130,12 @@ public actor SubscriptionPurchases {
     private let client: NuToriAPIClient
     private let applyReportedChanges: @Sendable ([SyncChange]) async throws -> Void
     private let errorReporting: any ErrorReportingSession
+    private let signedInAccountId: @Sendable () async -> String?
     private let newRequestId: @Sendable () -> UUID
 
     // 知らせている途中の取引。`Transaction.updates` と終えていない取引に同じ取引が流れても、1度だけ送る
     private var inFlight: [UInt64: Task<ReportOutcome, Never>] = [:]
-    private var settled: [UInt64: ReportOutcome] = [:]
+    private var settled: [SettledReport: ReportOutcome] = [:]
     private var requestIds: [UInt64: UUID] = [:]
 
     private func report(
@@ -140,13 +143,15 @@ public actor SubscriptionPurchases {
     )
         async -> ReportOutcome
     {
+        let settledReport = SettledReport(
+            accountId: await signedInAccountId(), transactionId: transaction.id)
         if let running = inFlight[transaction.id] {
             return await running.value
         }
-        if trigger != .restore, let outcome = settled[transaction.id] {
+        if trigger != .restore, let outcome = settled[settledReport] {
             return outcome
         }
-        let task = Task { await self.send(transaction, trigger: trigger) }
+        let task = Task { await self.send(transaction, trigger: trigger, as: settledReport) }
         inFlight[transaction.id] = task
         let outcome = await task.value
         inFlight[transaction.id] = nil
@@ -154,7 +159,8 @@ public actor SubscriptionPurchases {
     }
 
     private func send(
-        _ transaction: AppStoreTransaction, trigger: NuToriAPIClient.SubscriptionTransactionTrigger
+        _ transaction: AppStoreTransaction, trigger: NuToriAPIClient.SubscriptionTransactionTrigger,
+        as settledReport: SettledReport
     )
         async -> ReportOutcome
     {
@@ -183,7 +189,12 @@ public actor SubscriptionPurchases {
         }
         await store.finish(transaction)
         requestIds[transaction.id] = nil
-        settled[transaction.id] = outcome
+        settled[settledReport] = outcome
         return outcome
+    }
+
+    private struct SettledReport: Hashable {
+        let accountId: String?
+        let transactionId: UInt64
     }
 }

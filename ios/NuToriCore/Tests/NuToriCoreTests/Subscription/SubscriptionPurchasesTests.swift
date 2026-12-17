@@ -62,6 +62,30 @@ struct SubscriptionPurchasesTests {
         }
     }
 
+    @Suite("あるアカウントで知らせて終えたあと、別のアカウントに替わったとき")
+    struct AfterSwitchingAccount {
+        let transport: ClientTransportMock
+        private let account: SignedInAccountIdRecorder
+        let purchases: SubscriptionPurchases
+
+        init() {
+            transport = .subscription { _ in (.ok, linkedJSON) }
+            let account = SignedInAccountIdRecorder(accountId: "account-1")
+            self.account = account
+            purchases = .fixture(
+                store: .ok(), transport: transport, signedInAccountId: { account.accountId })
+        }
+
+        @Test("同じ取引を買い直したら、サーバーに知らせ直すこと")
+        func reportsAgainForNewAccount() async throws {
+            _ = await purchases.reportPurchase(.sample(id: 1))
+            account.accountId = "account-2"
+            _ = await purchases.reportPurchase(.sample(id: 1))
+
+            #expect(try reportBodies(transport).count == 2)
+        }
+    }
+
     @Suite("買って、ほかのアカウントのサブスクリプションだったとき")
     struct PurchaseOwnedByOtherAccount {
         let store: SubscriptionStoreMock
@@ -581,4 +605,12 @@ private actor ResponseGate {
 
 private final class ChangesRecorder: @unchecked Sendable {
     var changes: [SyncChange] = []
+}
+
+private final class SignedInAccountIdRecorder: @unchecked Sendable {
+    var accountId: String?
+
+    init(accountId: String?) {
+        self.accountId = accountId
+    }
 }
