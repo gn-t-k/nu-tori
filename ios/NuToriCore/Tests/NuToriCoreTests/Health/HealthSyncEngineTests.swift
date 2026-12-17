@@ -731,6 +731,7 @@ struct HealthSyncEngineTests {
                         firstManual, secondManual,
                         try .imported(70.0, at: "2026-09-23T07:12:00+09:00", in: "Asia/Tokyo"),
                     ],
+                    state: .fixture(hasCompletedInitialPull: true),
                     healthState: HealthSyncState(
                         anchor: HealthChanges.fixtureAnchor, hasWrittenCachedManualRecords: false)
                 )

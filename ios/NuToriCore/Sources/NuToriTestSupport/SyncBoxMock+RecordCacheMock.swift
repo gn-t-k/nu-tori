@@ -26,6 +26,7 @@ extension SyncBoxMock where Cache == RecordCacheMock {
     public static func error(
         _ error: any Error,
         records: [WeightRecord] = [],
+        state: SyncState? = nil,
         writesOnly: Bool = false
     ) -> SyncBoxMock<RecordCacheMock> {
         let cache = RecordCacheMock()
@@ -33,7 +34,7 @@ extension SyncBoxMock where Cache == RecordCacheMock {
             cache.weightRecordCache.upsert(record)
         }
         return SyncBoxMock(
-            kinds: .ok(), cache: cache,
+            kinds: .ok(), cache: cache, state: state,
             failure: writesOnly ? nil : error, writeFailure: writesOnly ? error : nil)
     }
 }

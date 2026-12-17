@@ -92,7 +92,9 @@ extension HealthSyncEngineTests {
                 72.4, at: "2026-09-24T07:12:00+09:00", in: "Asia/Tokyo")
             engine = .fixture(
                 healthStore: .ok(),
-                store: .error(SampleError(), records: [record], writesOnly: true),
+                store: .error(
+                    SampleError(), records: [record],
+                    state: .fixture(hasCompletedInitialPull: true), writesOnly: true),
                 errorReporting: reporting
             )
         }
