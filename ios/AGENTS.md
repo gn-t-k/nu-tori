@@ -11,6 +11,10 @@ nu-tori の iPhone アプリ（SwiftUI、ADR-0004）。
   - 送り待ち（`PendingStore`）: `PendingStoreMigrationPlan` の版つきのスキーマで移行する。形を変えるときは、版ごとのモデルの写しを固めたまま次の版を足し、`docs/agents/ios-mac.md` の「置き場の移行を実機で確かめる」を開発者に頼む。送り待ちは「種類の名前＋中身」（`PendingEntry`）で持つので、種類を足しても形は変わらない。種類の名前（NuToriCore の `RecordKindName` の rawValue）を変えると移行が要る
   - 送り待ちとキャッシュに書く道は箱の `apply` の1本で、ヘルスケアの取り込みと UI テストの準備もそこを通す
 - 食事の写真（`MealPhotos`）: この端末にしか無い元の写真と送る縮小版はバックアップの対象（Application Support）に、取りに行き直せる縮小版は Caches に置く
+- サインインの状態（NuToriCore の `AccountSession` が読み書きする）
+  - セッションのトークン: キーチェーン（`app.nu-tori.session`、`AfterFirstUnlockThisDeviceOnly`）にだけ置く。キーチェーンはアプリを消しても残るので、入れ直した最初の起動で消す。サインインし直す印を立てるとき（401、サインアウト、Apple の資格の取り消し）と全消去でも消す
+  - UserDefaults のサインインの記憶（`UserDefaultsSignInDeviceStore`）: 開いたかの印は入れ直しを見分けるためのもので、消さない。アカウント ID と Apple の利用者 ID、サインインし直す印、同期の端末 ID は、全消去（`docs/agents/sync.md` の原則2）で消す。サインインし直す印は、サインインでも消す。全消去するかは、サインインで受け取ったアカウント ID がこのアカウント ID と違うかだけで決める
+  - 締め出しの記憶（`UserDefaultsAppLockoutStore`）: 締め出された版の番号。サーバーが受け付けたときと、版が変わった最初の起動で消す。全消去では消さない
 - `ios` の下を探すときは、Grep の道具か `git grep` を使う。`NuToriCore/.build` などのビルドの置き場が数 GB ある
 
 ## 端末で行うもの

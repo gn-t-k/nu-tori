@@ -32,7 +32,7 @@ nu-tori のサーバー。TypeScript で書き、Cloudflare で動かす（ADR-0
 
 ## 同期の帳簿
 
-- 記録の種類を足す・直すとき、同期の帳簿（`src/domain/sync-ledger/`）に触るとき、端末の書き込みの外（受け口の要求、アラーム）で記録を変えるとき、書き込みで PostHog に送る出来事を足すときは、`docs/agents/server-sync-ledger.md` を読む
+- 記録の種類を足す・直すとき、同期の帳簿（`src/domain/sync-ledger/`）や要求の記録（`sync_request_logs`）に触るとき、端末の書き込みの外（受け口の要求、アラーム）で記録を変えるとき、書き込みで PostHog に送る出来事を足すときは、`docs/agents/server-sync-ledger.md` を読む
 
 ## 出し方のページと LP の例
 

@@ -12,3 +12,15 @@
   - ほかの種類の記録から計算する種類（体重の傾向、いつもの時刻、いつもの料理）は、`RecordKind` の `follows` で元の種類（いくつでも並べられる）のあとに走らせ、書いたあとの記録を読んで自分の行を書く。元の種類は、計算する種類を知らない（`decide` で、書いたあとの記録をメモリの上で作り直さない）
   - 端末の書き込みの外（受け口の要求、アラーム）で記録を変えるときは、記録の変化を書く入口（`src/domain/record-change-writer.ts` の `RecordChangeWriter`）の `run` の中で行を書き、変えた記録を `addChange` で渡す。流れ（推定・返事・読み分け・写真の受け取り）は帳簿を組まず、入口と、自分が読み書きする置き場だけを受け取る。計算する種類の元の記録が書き込みの外でも変わるときは、計算する種類の変更を足す場所を入口の1か所に置く（道ごとの口に置くと、記録を作る道が増えたときに漏れる）
 - 書き込みを当てたときに PostHog に送る出来事（食事を受け取った、など）は、`decide` が返す `usageEvents` に載せる
+
+## 要求の記録
+
+`sync_request_logs`・`sync_push_logs`・`sync_pull_logs` は正本の一部で、アカウントの削除まで残す（プライバシーポリシーの「5. 保存する期間と削除」）。行を消さない。消す決まりを足すときは、先に次の使い道を別の置き場へ移す。
+
+- `time_zone`: 最後に受け取った同期の要求の値が「ユーザーのタイムゾーン」（`src/durable-object/create-latest-time-zone-store.ts`）。同期の外の要求（目標の設定、サインイン）もタイムゾーンを持つが、ここに書かない
+- `received_at`:
+  - いつもの時刻の学び直しの順（`src/usual-weighing-time/durable-object/create-usual-weighing-time-store.ts`）
+  - 送った文を受け取った時刻。読み分けのアラームの時刻に使う（`src/sent-text/durable-object/create-sent-text-store.ts` の `findUnclassified`）
+  - 送り直しの返事の依頼の時刻（`src/reply/durable-object/create-reply-store.ts` の `selectRequestTimes`）
+  - 食事を受け取った時刻。写真待ちの期限の起点（`src/meal/durable-object/create-meal-photo-store.ts` の `findMealsAwaitingPhotos`）
+  - 直近 24 時間の書き込みの数と、前の要求の時刻（`src/durable-object/create-ledger-store.ts`）
