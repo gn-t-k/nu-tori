@@ -42,7 +42,7 @@ struct RecordSyncDevice {
         let errorReporting = ErrorReportingSessionMock.ok()
         let photoUploader = MealPhotoUploaderMock.ok()
         let mealPhotos = MealPhotos.fixture(uploader: photoUploader)
-        let weightHealthExport = WeightHealthExportMock.ok()
+        let weightHealthExport = WeightHealthExportMock.unresponsive()
         let reflection = RecordSyncReflectionMock.ok()
         let account = SignedInAccount(
             accountId: FakeSyncServer.accountId, appleUserId: "apple-user-1")
@@ -65,7 +65,7 @@ struct RecordSyncDevice {
                     readableKinds: kinds.names,
                     errorReporting: errorReporting,
                     weightHealthExport: weightHealthExport,
-                    nutritionHealthExport: NutritionHealthExportMock.ok(),
+                    nutritionHealthExport: NutritionHealthExportMock.unresponsive(),
                     mealPhotos: mealPhotos
                 )
             },
