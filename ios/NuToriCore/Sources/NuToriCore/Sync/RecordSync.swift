@@ -197,7 +197,7 @@ public actor RecordSync {
         let imported = await importHealthChanges()
         await refreshMissedWeightRecordWatch(after: .healthImported)
         if imported {
-            _ = try await sync()
+            _ = try await syncAfterInFlight()
         }
     }
 
