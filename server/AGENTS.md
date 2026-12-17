@@ -37,6 +37,7 @@ nu-tori のサーバー。TypeScript で書き、Cloudflare で動かす（ADR-0
 ## 出し方のページと LP の例
 
 - 成分表のデータか、推定消費カロリー・1日の目安・毎週の見直しの決まりを変えて、`scripts/check server --fix` で例の数字（出し方のページの「Aさんの例」と、LP の版 a の見本）を書き出し直したら、ページの本文（`site/src/pages/daily-guide-page.tsx`・`landing-a-page.tsx`）が新しい数字と合うかを読む
+- 利用者に見せる決まりの数（出し方のページの日数・幅・率・kcal、無料体験の日数、目標の期限の日数）は、サイトの本文・規約・特商法・App Store の掲載情報（`site/src/app-store-connect-listing.ts`）・受け口の説明に手で写してあり、揃える検査は無い。元の値（`shared/` と `src/` の定数）を変えたら、写しを `git grep` で探して直す
 
 ## 認証
 
