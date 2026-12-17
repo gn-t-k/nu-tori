@@ -485,6 +485,47 @@ struct HealthSyncEngineTests {
             }
         }
 
+        @Suite("初回の取得を終える前に、読み取りの期間に境界があり、キャッシュに無い記録が消えた分として返ったとき")
+        struct DeletedBeforeInitialPull {
+            let store: SyncBoxMock<RecordCacheMock>
+            let engine: HealthSyncEngine
+            let previousAnchor: HealthAnchor
+
+            init() throws {
+                previousAnchor = HealthAnchor(data: Data("anchor-1".utf8))
+                store = try .ok(
+                    state: .fixture(hasCompletedInitialPull: false),
+                    healthState: HealthSyncState(
+                        anchor: previousAnchor, hasWrittenCachedManualRecords: true)
+                )
+                engine = .fixture(
+                    healthStore: .ok(
+                        earliestAuthorizedSampleDate: Date(timeIntervalSince1970: 1_767_225_600),
+                        changes: .fixture(deletions: [
+                            .weight(
+                                sampleId: try #require(
+                                    UUID(uuidString: HealthSyncEngineTests.firstSampleId)))
+                        ])
+                    ),
+                    store: store
+                )
+            }
+
+            @Test("消えた書き込みを送り待ちに足さないこと")
+            func doesNotEnqueueSourceDeleted() async throws {
+                try await engine.importChanges()
+
+                #expect(store.pendingWeightRecords.isEmpty)
+            }
+
+            @Test("アンカーを進めず、取得を終えたあとに同じ変化を読み直せるようにすること")
+            func keepsAnchor() async throws {
+                try await engine.importChanges()
+
+                #expect(store.healthState.anchor == previousAnchor)
+            }
+        }
+
         @Suite("体重が増え、別のサンプルが消えたとき")
         struct AddedAndDeleted {
             final class TickingClock: Sendable {
