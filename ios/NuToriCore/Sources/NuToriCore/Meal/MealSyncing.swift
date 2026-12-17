@@ -132,11 +132,18 @@ public struct MealSyncing: CacheApplying, RecordKindWrites {
         )
     }
 
-    public func deleting(mealId: UUID, enqueuing write: PendingMealWrite) throws -> SyncBoxResult {
-        SyncBoxResult(
+    public func deleting(
+        mealId: UUID, dishes: [Dish], ingredients: [Ingredient], enqueuing write: PendingMealWrite
+    ) throws -> SyncBoxResult {
+        let dishIds = dishes.filter { $0.mealId == mealId }.map(\.id)
+        let ingredientIds = ingredients.filter { dishIds.contains($0.dishId) }.map(\.id)
+        return SyncBoxResult(
             enqueuing: [try write.entry()],
             changes: [.mealDeletion(mealId: mealId)]
                 + MealEstimationStatusSyncing.removing(mealId: mealId)
+                + dishIds.map { .dishDeletion(dishId: $0) }
+                + dishIds.flatMap { DishEstimationStatusSyncing.removing(dishId: $0) }
+                + ingredientIds.map { .ingredientDeletion(ingredientId: $0) }
         )
     }
 

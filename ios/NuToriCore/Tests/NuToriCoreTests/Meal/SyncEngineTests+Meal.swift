@@ -85,6 +85,36 @@ extension SyncEngineTests {
                 #expect(store.cache.estimationStatuses[meal.id] == nil)
             }
 
+            @Test("その場で、その食事の料理・材料・料理の推定の状態をキャッシュから消し、ほかの食事のものは残すこと")
+            func removesDishesOfMealAtOnce() async throws {
+                let dishId = UUID()
+                let otherDishId = UUID()
+                let otherMealId = UUID()
+                try await store.apply(
+                    SyncBoxResult(
+                        changes: [
+                            .dish(
+                                SyncedDish(
+                                    id: dishId, mealId: meal.id, name: "うどん", quantity: nil,
+                                    positionInMeal: 0, version: 1)),
+                            .dishEstimationStatus(.init(dishId: dishId, status: .estimated)),
+                            .ingredient(.udon(dishId: dishId)),
+                            .dish(
+                                SyncedDish(
+                                    id: otherDishId, mealId: otherMealId, name: "うどん",
+                                    quantity: nil, positionInMeal: 0, version: 1)),
+                            .dishEstimationStatus(.init(dishId: otherDishId, status: .estimated)),
+                            .ingredient(.udon(dishId: otherDishId)),
+                        ]))
+
+                _ = try await engine.apply(
+                    .deleteMeal(card, deletedAt: SyncEngine.fixtureNow), in: .gmt)
+
+                #expect(Set(store.cache.dishes.keys) == [otherDishId])
+                #expect(Set(store.cache.dishEstimationStatuses.keys) == [otherDishId])
+                #expect(store.cache.ingredients.values.map(\.dishId) == [otherDishId])
+            }
+
             @Test("消す書き込みを送り待ちに残すこと")
             func keepsDeleteWritePending() async throws {
                 _ = try await engine.apply(
@@ -495,5 +525,14 @@ extension SyncedMeal {
             entryMethod: .captured,
             photoIds: [photoId]
         )
+    }
+}
+
+extension SyncedIngredient {
+    fileprivate static func udon(dishId: UUID) -> SyncedIngredient {
+        SyncedIngredient(
+            id: UUID(), dishId: dishId, name: "ゆでうどん", quantity: 1, quantitySource: .estimated,
+            unit: "玉", edibleGramsPerUnit: 200, positionInDish: 0, nutrientSource: .estimated,
+            nutrients: ["energy_kcal": 95])
     }
 }

@@ -157,9 +157,14 @@ public actor SyncEngine {
     private func recordMeal(_ draft: MealDraft, originals: [UUID: Data]) async throws -> Meal {
         let meal = Meal(id: UUID(), draft: draft)
         try await mealPhotos.keep(originals, of: meal)
-        try await writingCache {
-            try await store.apply(
-                MealSyncing().recording(meal, enqueuing: pending(.create(meal))))
+        do {
+            try await writingCache {
+                try await store.apply(
+                    MealSyncing().recording(meal, enqueuing: pending(.create(meal))))
+            }
+        } catch {
+            await mealPhotos.discardPhotos(ofMeal: meal.id)
+            throw error
         }
         return meal
     }
@@ -202,10 +207,13 @@ public actor SyncEngine {
     }
 
     private func deleteMeal(id mealId: UUID) async throws {
+        let dishes = try await store.dishes()
+        let ingredients = try await store.ingredients()
         try await writingCache {
             try await store.apply(
                 MealSyncing().deleting(
-                    mealId: mealId, enqueuing: pending(.delete(mealId: mealId))))
+                    mealId: mealId, dishes: dishes, ingredients: ingredients,
+                    enqueuing: pending(.delete(mealId: mealId))))
         }
         await mealPhotos.discardPhotos(ofMeal: mealId)
     }

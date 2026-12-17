@@ -29,7 +29,11 @@ export const durableObjectTableRoles: Record<keyof typeof durableObjectTables, T
   estimationAttemptErrors: { role: "source" },
   estimationCompletions: { role: "source" },
   estimationAbandonments: { role: "source" },
-  estimationScheduleCancellations: { role: "source" },
+  estimationScheduleCancellations: {
+    role: "compatibility",
+    removableWhen:
+      "#381 より前に取り消した料理の予定が、どのアカウントにも残っていないと確かめたとき。推定の予定と推定の状態の読み取りと一緒に消す",
+  },
   expenditureEstimates: { role: "source" },
   initialExpenditureEstimates: { role: "source" },
   reviewedExpenditureEstimates: { role: "source" },
