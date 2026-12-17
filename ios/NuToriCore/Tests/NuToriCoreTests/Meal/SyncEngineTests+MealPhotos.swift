@@ -39,6 +39,35 @@ extension SyncEngineTests {
             }
         }
 
+        @Suite("写真の食事を記録して、送り待ちとキャッシュに書けなかったとき")
+        struct RecordingUnsaved {
+            struct SaveFailure: Error {}
+
+            let uploader: MealPhotoUploaderMock
+            let photos: MealPhotos
+            let engine: SyncEngine
+
+            init() {
+                uploader = .ok()
+                photos = .fixture(uploader: uploader)
+                engine = .fixture(
+                    store: .error(SaveFailure(), writesOnly: true), transport: .sync(),
+                    mealPhotos: photos)
+            }
+
+            @Test("置いた元の写真と縮小版を消し、送り始めた縮小版を取り消すこと")
+            func discardsKeptPhotos() async throws {
+                await #expect(throws: SaveFailure.self) {
+                    _ = try await engine.apply(.recordingCapturedAtLunch(Data([0x01])), in: .gmt)
+                }
+
+                let mealId = try #require(uploader.started.first?.upload.mealId)
+                #expect(await !photos.holdsOriginals(ofMeal: mealId))
+                #expect(await photos.pendingUploadCount() == 0)
+                #expect(uploader.cancelledMealIds == [mealId])
+            }
+        }
+
         @Suite("写真の送り残しがあるとき")
         struct PendingPhotos {
             let transport: ClientTransportMock
