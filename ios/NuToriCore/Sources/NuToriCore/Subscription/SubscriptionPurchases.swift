@@ -7,12 +7,14 @@ public actor SubscriptionPurchases {
         client: NuToriAPIClient,
         applyReportedChanges: @escaping @Sendable ([SyncChange]) async throws -> Void,
         errorReporting: any ErrorReportingSession,
+        signedInAccountId: @escaping @Sendable () async -> String?,
         newRequestId: @escaping @Sendable () -> UUID = { UUID() }
     ) {
         self.store = store
         self.client = client
         self.applyReportedChanges = applyReportedChanges
         self.errorReporting = errorReporting
+        self.signedInAccountId = signedInAccountId
         self.newRequestId = newRequestId
     }
 
@@ -128,6 +130,7 @@ public actor SubscriptionPurchases {
     private let client: NuToriAPIClient
     private let applyReportedChanges: @Sendable ([SyncChange]) async throws -> Void
     private let errorReporting: any ErrorReportingSession
+    private let signedInAccountId: @Sendable () async -> String?
     private let newRequestId: @Sendable () -> UUID
 
     // 知らせている途中の取引。`Transaction.updates` と終えていない取引に同じ取引が流れても、1度だけ送る
