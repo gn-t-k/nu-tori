@@ -15,8 +15,11 @@ import { useFakeClock } from "../../estimation/http/testing/use-fake-clock";
 import { postGoalSetup } from "../../http/goal-setup-routes/testing/post-goal-setup";
 import { recordDailyWeights } from "../../http/goal-setup-routes/testing/record-daily-weights";
 import { pullSyncChanges, type PullResult } from "../../http/sync-routes/testing/pull-sync-changes";
+import { pushSyncWrites } from "../../http/sync-routes/testing/push-sync-writes";
 import { readRows } from "../../http/sync-routes/testing/read-rows";
 import { signInTestAccount } from "../../http/testing";
+import { createMealWrite } from "../../meal/http/testing/create-meal-write";
+import { createDishWrite } from "../../dish/http/testing/create-dish-write";
 import { recordMealEnergies } from "./testing/record-meal-energies";
 import { millisecondsPerDay } from "../../domain/milliseconds-per-day";
 import { daysFrom } from "../testing/days-from";
@@ -122,6 +125,90 @@ describe("見直せる週を書く要求", () => {
         { kind: "daily_guide", effectiveOn: firstMonday },
         { kind: "weekly_review", effectiveOn: firstMonday },
       ]);
+    });
+  });
+
+  const recordWeekWithEstimatedSundayMeal = async (): Promise<RecordId> => {
+    vi.setSystemTime(Date.parse(`${firstMonday}T00:00:00Z`));
+    await recordDailyWeights(sessionToken, daysFrom(addDays(firstMonday, -21), 21), 70);
+    await recordMealEnergies(accountId, daysFrom(addDays(firstMonday, -7), 6), 2200);
+    const [sundayMealId] = await recordMealEnergies(accountId, [addDays(firstMonday, -1)], 1400);
+    if (sundayMealId === undefined) {
+      throw new Error("日曜の食事を記録できなかった");
+    }
+    return sundayMealId;
+  };
+
+  const pushSundayPhotoMeal = async (): Promise<RecordId> => {
+    const mealId = generateRecordId();
+    await pushSyncWrites(sessionToken, {
+      writes: [
+        createMealWrite({
+          meal: { id: mealId, eatenAt: Date.parse(`${addDays(firstMonday, -1)}T10:00:00Z`) },
+        }),
+      ],
+    });
+    return mealId;
+  };
+
+  const readReviewedKcal = async () => ({
+    expenditureKcal: (await readReviewedEstimates()).map(
+      ({ expenditure_kcal }) => expenditure_kcal,
+    ),
+    dailyGuideKcal: (await readReviewedDailyGuides()).map(({ energy_kcal }) => energy_kcal),
+  });
+
+  describe("見直す週の日曜に、推定の済んだ食事と、写真を待っている食事があるとき", () => {
+    beforeEach(async () => {
+      await recordWeekWithEstimatedSundayMeal();
+      await pushSundayPhotoMeal();
+      await pullSyncChanges(sessionToken);
+    });
+
+    test("その日曜を食事を記録した日に数えずに、推定消費カロリーと1日の目安を見直すこと", async () => {
+      expect(await readReviewedKcal()).toEqual({ expenditureKcal: [2306], dailyGuideKcal: [2300] });
+    });
+  });
+
+  describe("見直す週の日曜に、推定の済んだ食事と、推定できなかった食事があるとき", () => {
+    beforeEach(async () => {
+      await recordWeekWithEstimatedSundayMeal();
+      const mealId = await pushSundayPhotoMeal();
+      await runInDurableObject(getAccountDurableObject(env, accountId), (_, state) => {
+        state.storage.sql.exec(
+          "INSERT INTO meal_photo_wait_expirations (meal_id) VALUES (?)",
+          mealId,
+        );
+      });
+      await pullSyncChanges(sessionToken);
+    });
+
+    test("その日曜を食事を記録した日に数えずに、推定消費カロリーと1日の目安を見直すこと", async () => {
+      expect(await readReviewedKcal()).toEqual({ expenditureKcal: [2306], dailyGuideKcal: [2300] });
+    });
+  });
+
+  describe("見直す週の日曜の推定の済んだ食事に、推定を待っている料理を足したとき", () => {
+    beforeEach(async () => {
+      const mealId = await recordWeekWithEstimatedSundayMeal();
+      await pushSyncWrites(sessionToken, { writes: [createDishWrite(mealId)] });
+      await pullSyncChanges(sessionToken);
+    });
+
+    test("その日曜を食事を記録した日に数えずに、推定消費カロリーと1日の目安を見直すこと", async () => {
+      expect(await readReviewedKcal()).toEqual({ expenditureKcal: [2306], dailyGuideKcal: [2300] });
+    });
+  });
+
+  describe("見直す週の日曜に、推定の済んだ食事と、kcal の分からない材料だけの食事があるとき", () => {
+    beforeEach(async () => {
+      await recordWeekWithEstimatedSundayMeal();
+      await recordMealEnergies(accountId, [addDays(firstMonday, -1)], undefined);
+      await pullSyncChanges(sessionToken);
+    });
+
+    test("その日曜を食事を記録した日に数えずに、推定消費カロリーと1日の目安を見直すこと", async () => {
+      expect(await readReviewedKcal()).toEqual({ expenditureKcal: [2306], dailyGuideKcal: [2300] });
     });
   });
 

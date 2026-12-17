@@ -377,6 +377,37 @@ describe("目標の設定の要求", () => {
         expect(await response.json()).toEqual({ canBackCalculate: true });
       });
     });
+
+    describe("昨日に、推定の済んだ食事と、写真を待っている食事の記録があるとき", () => {
+      let response: Response;
+      beforeEach(async () => {
+        mockCreateEstimationProviderOk();
+        const photoId = generateRecordId();
+        await pushSyncWrites(sessionToken, {
+          writes: [
+            createMealWrite({
+              meal: {
+                eatenAt: Date.parse(`${addDays(today, -1)}T03:00:00Z`),
+                photos: [{ id: photoId }],
+              },
+            }),
+            createMealWrite({
+              meal: { eatenAt: Date.parse(`${addDays(today, -1)}T10:00:00Z`) },
+            }),
+          ],
+        });
+        await putMealPhoto(sessionToken, photoId);
+        await runEstimationAlarm(accountId);
+        response = await postGoalSetup(sessionToken, "preview", {
+          direction: "maintain",
+          preUseEnergyIntakes,
+        });
+      });
+
+      test("食べた量の分からない昨日を数えず、逆算できないと返すこと", async () => {
+        expect(await response.json()).toEqual({ canBackCalculate: false });
+      });
+    });
   });
 
   describe("初めての目標で、体重記録が昨日の1つだけのとき", () => {

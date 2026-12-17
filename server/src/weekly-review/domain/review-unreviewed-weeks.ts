@@ -35,7 +35,9 @@ export type WeeklyReviewStores = Pick<
   | "weightRecord"
   | "firstSignIn"
   | "meal"
+  | "mealEstimationStatus"
   | "dish"
+  | "dishEstimationStatus"
   | "ingredient"
   | "subscriptionStatus"
 >;
