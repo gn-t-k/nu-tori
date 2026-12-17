@@ -1,9 +1,10 @@
 import { advanceEstimations } from "../estimation/domain/advance-estimations";
 import { computeNextEstimationJobAt } from "../estimation/domain/begin-estimation-attempts";
 import type { EstimationProvider } from "../estimation/domain/estimation-provider";
-import { computeUndeclaredMealPhotoExpiryAt } from "../meal/domain/compute-undeclared-meal-photo-expiry-at";
+import { computeMealPhotoWaitExpiryAt } from "../meal/domain/compute-meal-photo-wait-expiry-at";
 import { deleteExpiredUndeclaredMealPhotos } from "../meal/domain/delete-expired-undeclared-meal-photos";
 import { deleteLeftoverMealPhotoFiles } from "../meal/domain/delete-leftover-meal-photo-files";
+import { expireMealPhotoWaits } from "../meal/domain/expire-meal-photo-waits";
 import type { MealPhotoArchive } from "../meal/domain/meal-photo-archive";
 import { advanceReplies } from "../reply/domain/advance-replies";
 import type { ConversationProvider } from "../reply/domain/conversation-provider";
@@ -96,7 +97,19 @@ export const accountAlarmJobs: readonly AlarmJob<
       findEarliest(
         stores.mealPhoto
           .findUndeclaredReceipts()
-          .map(({ receivedAt }) => computeUndeclaredMealPhotoExpiryAt(receivedAt)),
+          .map(({ receivedAt }) => computeMealPhotoWaitExpiryAt(receivedAt)),
+      ),
+  },
+  {
+    advance: async (stores, deps) => {
+      expireMealPhotoWaits(deps.writeRecordChanges, stores.mealPhoto, new Date());
+      return { result: "advanced", report: emptyReport };
+    },
+    computeNextAt: (stores) =>
+      findEarliest(
+        stores.mealPhoto
+          .findMealsAwaitingPhotos()
+          .map(({ receivedAt }) => computeMealPhotoWaitExpiryAt(receivedAt)),
       ),
   },
 ];

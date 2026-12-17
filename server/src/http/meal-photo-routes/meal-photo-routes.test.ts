@@ -448,11 +448,15 @@ describe("食事の写真", () => {
 
   describe("食事が届いてから 30 日たっても、その食事の写真が届かないとき", () => {
     let mealId: string;
+    let photoId: string;
     let sequenceBeforeExpiry: number;
     beforeEach(async () => {
       const clock = useFakeClock(Date.now() + 86_400_000);
       mealId = generateRecordId();
-      await pushSyncWrites(sessionToken, { writes: [createMealWrite({ meal: { id: mealId } })] });
+      photoId = generateRecordId();
+      await pushSyncWrites(sessionToken, {
+        writes: [createMealWrite({ meal: { id: mealId, photos: [{ id: photoId }] } })],
+      });
       ({ nextAfterSequence: sequenceBeforeExpiry } = await (
         await pullSyncChanges(sessionToken)
       ).json<PullResult>());
@@ -476,6 +480,40 @@ describe("食事の写真", () => {
         await pushSyncWrites(sessionToken, { writes: [createDishWrite(mealId)] })
       ).json<PushResults>();
       expect(pushed.results.map(({ result }) => result)).toEqual(["applied"]);
+    });
+
+    test("その食事を消せること", async () => {
+      const pushed = await (
+        await pushSyncWrites(sessionToken, { writes: [deleteMealWrite(mealId)] })
+      ).json<PushResults>();
+      expect(pushed.results.map(({ result }) => result)).toEqual(["applied"]);
+    });
+
+    describe("そのあと写真が届いたとき", () => {
+      beforeEach(async () => {
+        await putMealPhoto(sessionToken, photoId);
+      });
+
+      test("推定の予定に入れないこと", async () => {
+        expect(await readRows(accountId, "SELECT * FROM estimation_schedules")).toEqual([]);
+      });
+    });
+  });
+
+  describe("食事が届いてから 30 日たつ前に、写真が届かないままアラームが動いたとき", () => {
+    let sequenceBeforeAlarm: number;
+    beforeEach(async () => {
+      const clock = useFakeClock(Date.now() + 86_400_000);
+      await pushSyncWrites(sessionToken, { writes: [createMealWrite()] });
+      ({ nextAfterSequence: sequenceBeforeAlarm } = await (
+        await pullSyncChanges(sessionToken)
+      ).json<PullResult>());
+      clock.advance(29 * 86_400_000);
+      await runDurableObjectAlarm(getAccountDurableObject(env, accountId));
+    });
+
+    test("推定の状態を変えないこと", async () => {
+      expect(await pullStatusChanges(sequenceBeforeAlarm)).toEqual([]);
     });
   });
 

@@ -12,4 +12,6 @@ export type MealPhotoStore = {
   countReceiptsAfter: (after: Date) => number;
   findUndeclaredReceipts: () => { photoId: RecordId; receivedAt: Date }[];
   deleteReceipt: (photoId: RecordId) => void;
+  findMealsAwaitingPhotos: () => { mealId: RecordId; receivedAt: Date }[];
+  insertPhotoWaitExpiration: (mealId: RecordId) => void;
 };

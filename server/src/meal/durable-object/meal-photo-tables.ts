@@ -36,9 +36,17 @@ const mealPhotoDeletions = sqliteTable("meal_photo_deletions", {
     .references(() => syncLedgerTables.syncWriteReceipts.id),
 });
 
+const mealPhotoWaitExpirations = sqliteTable("meal_photo_wait_expirations", {
+  mealId: text("meal_id")
+    .$type<RecordId>()
+    .primaryKey()
+    .references(() => mealTables.meals.id, { onDelete: "cascade" }),
+});
+
 export const mealPhotoTables = {
   mealPhotos,
   mealPhotoFileReceipts,
   mealPhotoFileDeletions,
   mealPhotoDeletions,
+  mealPhotoWaitExpirations,
 };
