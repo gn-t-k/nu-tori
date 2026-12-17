@@ -44,6 +44,7 @@
 
 - 画面からの記録の編集は、`UserEdit` を1つの口（`RootModel.perform(_:)` から `RecordSync.perform(_:in:)`）で通す。編集を足すときは、`UserEdit` に case と後始末（`aftermath`）を足し、後始末を画面に書かない
 - UI テストの場面で偽の同期サーバーが何回めの取得で答えるかを決めるときは、`RecordSyncTests` の取得の並びから数える
+- NuToriCore の同期のテストの偽物（`SyncEngine.fixture`、`RecordSyncDevice`、`RootModelDevice`）は、ヘルスケアが返事をしない形を既定にする。書き出しや取り込みを待つ道を足すと、同期のテストが時間切れで落ちる。ヘルスケアの答えを確かめるテストだけ、答える偽物を渡す
 
 ## 同期の外の要求で記録を変えるとき
 
