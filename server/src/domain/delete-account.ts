@@ -14,10 +14,9 @@ export const deleteAccount = async (
 ): Promise<void> => {
   await steps.recordFreeTrialUsage(accountId);
   await steps.revokeAppleAuthorization(accountId);
-  await steps.deleteRecords(accountId);
-  await steps.deleteMealPhotoFiles(accountId);
-  // 分析の出来事は消す要求より前に届いた分だけが消えるので、記録とアラームを消し、送りかけの出来事を送り終えて送り手を止めてから消す
   await steps.deleteAnalyticsEvents(accountId);
+  await steps.deleteMealPhotoFiles(accountId);
+  await steps.deleteRecords(accountId);
   await steps.deleteAuthentication(accountId);
   await sweepLateArrivals("delete_records", steps.reportLateSweepFailure, () =>
     steps.deleteRecords(accountId),
@@ -25,12 +24,18 @@ export const deleteAccount = async (
   await sweepLateArrivals("delete_meal_photo_files", steps.reportLateSweepFailure, () =>
     steps.deleteMealPhotoFiles(accountId),
   );
+  // 分析の出来事は消す要求より前に届いた分だけが消えるので、記録とアラームを消し、送りかけの出来事を送り終えて送り手を止めてから消す
+  await sweepLateArrivals("delete_analytics_events", steps.reportLateSweepFailure, () =>
+    steps.deleteAnalyticsEvents(accountId),
+  );
 };
 
 export class AccountDeletionLateSweepFailedError extends ErrorFactory({
   name: "AccountDeletionLateSweepFailedError",
   message: "アカウントの削除で、認証を消したあとの掃除に失敗した",
-  fields: ErrorFactory.fields<{ stage: "delete_records" | "delete_meal_photo_files" }>(),
+  fields: ErrorFactory.fields<{
+    stage: "delete_records" | "delete_meal_photo_files" | "delete_analytics_events";
+  }>(),
 }) {}
 
 const sweepLateArrivals = async (

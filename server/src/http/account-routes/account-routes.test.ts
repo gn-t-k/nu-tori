@@ -1,6 +1,6 @@
 import { runInDurableObject } from "cloudflare:test";
 import { env } from "cloudflare:workers";
-import { beforeEach, describe, expect, test } from "vitest";
+import { beforeEach, describe, expect, test, vi } from "vitest";
 import { generateRecordId } from "../../domain/record-id";
 import { mockExchangeAppleAuthorizationCodeOk } from "../../auth/exchange-apple-authorization-code/exchange-apple-authorization-code.mock";
 import {
@@ -15,7 +15,11 @@ import {
   mockPhotosBucketListOk,
 } from "../../meal/durable-object/testing/photos-bucket.mock";
 import { mockCaptureExceptionOk } from "../../observability/capture-exception.mock";
-import { mockDeletePostHogPersonOk } from "../../observability/delete-posthog-person/delete-posthog-person.mock";
+import { DeletePostHogPersonError } from "../../observability/delete-posthog-person";
+import {
+  mockDeletePostHogPersonError,
+  mockDeletePostHogPersonOk,
+} from "../../observability/delete-posthog-person/delete-posthog-person.mock";
 import { hashAppleSub } from "../../subscription/d1/testing/hash-apple-sub";
 import { app } from "../app";
 import { signInTestAccount } from "../testing";
@@ -172,6 +176,20 @@ describe("アカウントの削除", () => {
         accountId,
       );
     });
+
+    test("最後の PostHog の人の削除は、記録を消したあとに頼むこと", async () => {
+      await runInDurableObject(getAccountDurableObject(env, accountId), (_, state) => {
+        state.storage.sql.exec("CREATE TABLE deletion_check_records (id TEXT PRIMARY KEY)");
+      });
+      const recordsLeftAtEachRequest: boolean[] = [];
+      deletePostHogPersonSpy.mockImplementation(async () => {
+        recordsLeftAtEachRequest.push(
+          (await listDeletionCheckTables(accountId, "deletion_check_records")).length > 0,
+        );
+      });
+      await deleteSignedInAccount(sessionToken, productionEnv);
+      expect(recordsLeftAtEachRequest.at(-1)).toBe(false);
+    });
   });
 
   describe("写真の控えのあるアカウントでサインインしているとき", () => {
@@ -213,18 +231,12 @@ describe("アカウントの削除", () => {
   describe("Better Auth の行を消す前後に、記録と写真の控えが入り込むとき", () => {
     let accountId: string;
     let sessionToken: string;
-    let productionEnv: Env;
     beforeEach(async () => {
       mockAppleKeysEndpointOk();
       mockExchangeAppleAuthorizationCodeOk();
       mockRevokeAppleRefreshTokenOk();
       ({ accountId, sessionToken } = await signInTestAccount(generateRecordId()));
-      productionEnv = {
-        ...env,
-        POSTHOG_PROJECT_ID: "12345",
-        POSTHOG_PERSONAL_API_KEY: "phx_test",
-      };
-      mockDeletePostHogPersonOk().mockImplementation(async () => {
+      mockRecordDeletionFollowedBy(async () => {
         await runInDurableObject(getAccountDurableObject(env, accountId), (_, state) => {
           state.storage.sql.exec("CREATE TABLE deletion_check_late_records (id TEXT PRIMARY KEY)");
         });
@@ -233,7 +245,7 @@ describe("アカウントの削除", () => {
     });
 
     test("2回目の削除で、入り込んだ記録を消すこと", async () => {
-      await deleteSignedInAccount(sessionToken, productionEnv);
+      await deleteSignedInAccount(sessionToken, env);
       const tables = await runInDurableObject(getAccountDurableObject(env, accountId), (_, state) =>
         state.storage.sql
           .exec("SELECT name FROM sqlite_master WHERE name = 'deletion_check_late_records'")
@@ -243,13 +255,40 @@ describe("アカウントの削除", () => {
     });
 
     test("2回目の削除で、入り込んだ写真の控えを消すこと", async () => {
-      await deleteSignedInAccount(sessionToken, productionEnv);
+      await deleteSignedInAccount(sessionToken, env);
       expect(await listPhotoKeys(accountId)).toEqual([]);
     });
   });
 
   describe("2回目の写真の控えの削除に失敗したとき", () => {
     let accountId: string;
+    let sessionToken: string;
+    let captureExceptionSpy: ReturnType<typeof mockCaptureExceptionOk>;
+    beforeEach(async () => {
+      mockAppleKeysEndpointOk();
+      mockExchangeAppleAuthorizationCodeOk();
+      mockRevokeAppleRefreshTokenOk();
+      captureExceptionSpy = mockCaptureExceptionOk();
+      ({ accountId, sessionToken } = await signInTestAccount(generateRecordId()));
+      mockRecordDeletionFollowedBy(async () => {
+        await env.PHOTOS.put(`${accountId}/meal-photos/late-photo`, "jpeg");
+        mockPhotosBucketDeleteError(new Error("R2 が落ちている"));
+      });
+    });
+
+    test("Sentry に送り、削除は終えること", async () => {
+      const response = await deleteSignedInAccount(sessionToken, env);
+      expect(response.status).toBe(204);
+      expect(captureExceptionSpy).toHaveBeenCalledWith(
+        expect.objectContaining({
+          name: "AccountDeletionLateSweepFailedError",
+          stage: "delete_meal_photo_files",
+        }),
+      );
+    });
+  });
+
+  describe("最後の PostHog の人の削除に失敗したとき", () => {
     let sessionToken: string;
     let productionEnv: Env;
     let captureExceptionSpy: ReturnType<typeof mockCaptureExceptionOk>;
@@ -258,16 +297,15 @@ describe("アカウントの削除", () => {
       mockExchangeAppleAuthorizationCodeOk();
       mockRevokeAppleRefreshTokenOk();
       captureExceptionSpy = mockCaptureExceptionOk();
-      ({ accountId, sessionToken } = await signInTestAccount(generateRecordId()));
+      ({ sessionToken } = await signInTestAccount(generateRecordId()));
       productionEnv = {
         ...env,
         POSTHOG_PROJECT_ID: "12345",
         POSTHOG_PERSONAL_API_KEY: "phx_test",
       };
-      mockDeletePostHogPersonOk().mockImplementation(async () => {
-        await env.PHOTOS.put(`${accountId}/meal-photos/late-photo`, "jpeg");
-        mockPhotosBucketDeleteError(new Error("R2 が落ちている"));
-      });
+      mockDeletePostHogPersonOk()
+        .mockResolvedValueOnce()
+        .mockRejectedValueOnce(new DeletePostHogPersonError({ reason: "503" }));
     });
 
     test("Sentry に送り、削除は終えること", async () => {
@@ -276,7 +314,7 @@ describe("アカウントの削除", () => {
       expect(captureExceptionSpy).toHaveBeenCalledWith(
         expect.objectContaining({
           name: "AccountDeletionLateSweepFailedError",
-          stage: "delete_meal_photo_files",
+          stage: "delete_analytics_events",
         }),
       );
     });
@@ -298,6 +336,93 @@ describe("アカウントの削除", () => {
       expect(response.status).toBe(204);
     });
   });
+
+  describe("PostHog の人の削除に一度失敗したとき", () => {
+    let accountId: string;
+    let sessionToken: string;
+    let productionEnv: Env;
+    let response: Response;
+    beforeEach(async () => {
+      mockAppleKeysEndpointOk();
+      mockExchangeAppleAuthorizationCodeOk();
+      mockRevokeAppleRefreshTokenOk();
+      ({ accountId, sessionToken } = await signInTestAccount(generateRecordId()));
+      productionEnv = {
+        ...env,
+        POSTHOG_PROJECT_ID: "12345",
+        POSTHOG_PERSONAL_API_KEY: "phx_test",
+      };
+      await runInDurableObject(getAccountDurableObject(env, accountId), (_, state) => {
+        state.storage.sql.exec("CREATE TABLE deletion_check_records (id TEXT PRIMARY KEY)");
+      });
+      mockDeletePostHogPersonError(new DeletePostHogPersonError({ reason: "503" }));
+      response = await deleteSignedInAccount(sessionToken, productionEnv);
+    });
+
+    test("記録を消さずに 500 を返すこと", async () => {
+      expect({
+        status: response.status,
+        tables: await listDeletionCheckTables(accountId, "deletion_check_records"),
+      }).toEqual({ status: 500, tables: [{ name: "deletion_check_records" }] });
+    });
+
+    describe("同じセッションでやり直したとき", () => {
+      beforeEach(async () => {
+        mockDeletePostHogPersonOk();
+        response = await deleteSignedInAccount(sessionToken, productionEnv);
+      });
+
+      test("記録とアカウントを消して終えること", async () => {
+        expect({
+          status: response.status,
+          tables: await listDeletionCheckTables(accountId, "deletion_check_records"),
+          users: await countUsers(accountId),
+        }).toEqual({ status: 204, tables: [], users: 0 });
+      });
+    });
+  });
+
+  describe("写真の控えの削除に一度失敗したとき", () => {
+    let accountId: string;
+    let sessionToken: string;
+    let response: Response;
+    let photosBucketDeleteSpy: ReturnType<typeof mockPhotosBucketDeleteError>;
+    beforeEach(async () => {
+      mockAppleKeysEndpointOk();
+      mockExchangeAppleAuthorizationCodeOk();
+      mockRevokeAppleRefreshTokenOk();
+      ({ accountId, sessionToken } = await signInTestAccount(generateRecordId()));
+      await runInDurableObject(getAccountDurableObject(env, accountId), (_, state) => {
+        state.storage.sql.exec("CREATE TABLE deletion_check_records (id TEXT PRIMARY KEY)");
+      });
+      await env.PHOTOS.put(`${accountId}/meal-photos/photo-1`, "jpeg");
+      photosBucketDeleteSpy = mockPhotosBucketDeleteError(new Error("R2 が落ちている"));
+      response = await deleteSignedInAccount(sessionToken, env);
+    });
+
+    test("記録を消さずに 500 を返すこと", async () => {
+      expect({
+        status: response.status,
+        tables: await listDeletionCheckTables(accountId, "deletion_check_records"),
+      }).toEqual({ status: 500, tables: [{ name: "deletion_check_records" }] });
+    });
+
+    describe("同じセッションでやり直したとき", () => {
+      beforeEach(async () => {
+        photosBucketDeleteSpy.mockRestore();
+        response = await deleteSignedInAccount(sessionToken, env);
+      });
+
+      test("記録と写真の控えとアカウントを消して終えること", async () => {
+        expect({
+          status: response.status,
+          tables: await listDeletionCheckTables(accountId, "deletion_check_records"),
+          photoKeys: await listPhotoKeys(accountId),
+          users: await countUsers(accountId),
+        }).toEqual({ status: 204, tables: [], photoKeys: [], users: 0 });
+      });
+    });
+  });
 });
 
 const deleteSignedInAccount = (sessionToken: string, workerEnv: Env) =>
@@ -309,3 +434,29 @@ const deleteSignedInAccount = (sessionToken: string, workerEnv: Env) =>
 
 const listPhotoKeys = async (accountId: string) =>
   (await env.PHOTOS.list({ prefix: `${accountId}/meal-photos/` })).objects.map(({ key }) => key);
+
+const mockRecordDeletionFollowedBy = (arrive: () => Promise<void>) => {
+  const get = env.ACCOUNT.get.bind(env.ACCOUNT);
+  return vi.spyOn(env.ACCOUNT, "get").mockImplementationOnce(
+    (id, options) =>
+      new Proxy(get(id, options), {
+        get: (stub, property) =>
+          property === "deleteRecords"
+            ? async () => {
+                await stub.deleteRecords();
+                await arrive();
+              }
+            : Reflect.get(stub, property),
+      }),
+  );
+};
+
+const listDeletionCheckTables = (accountId: string, tableName: string) =>
+  runInDurableObject(getAccountDurableObject(env, accountId), (_, state) =>
+    state.storage.sql.exec("SELECT name FROM sqlite_master WHERE name = ?", tableName).toArray(),
+  );
+
+const countUsers = async (accountId: string) =>
+  (await env.DB.prepare('SELECT COUNT(*) AS count FROM "user" WHERE "id" = ?')
+    .bind(accountId)
+    .first<{ count: number }>("count")) ?? 0;
