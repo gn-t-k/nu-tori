@@ -96,6 +96,7 @@ type ClassificationStores = Pick<
   | "estimationSchedule"
   | "latestTimeZone"
   | "meal"
+  | "mealEstimationStatus"
   | "mealPhoto"
   | "sentText"
   | "sentTextStatus"

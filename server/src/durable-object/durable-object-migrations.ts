@@ -14,6 +14,7 @@ import createSentTextClassificationCalls from "../../durable-object-migrations/0
 import createWeightRecordCorrections from "../../durable-object-migrations/0014_create_weight_record_corrections.sql";
 import createDishCopyTables from "../../durable-object-migrations/0015_create_dish_copy_tables.sql";
 import rebuildIngredientTables from "../../durable-object-migrations/0016_rebuild_ingredient_tables.sql";
+import createMealPhotoWaitExpirations from "../../durable-object-migrations/0017_create_meal_photo_wait_expirations.sql";
 import type { DurableObjectMigration } from "./apply-durable-object-migrations";
 
 export const durableObjectMigrations: readonly DurableObjectMigration[] = [
@@ -33,4 +34,5 @@ export const durableObjectMigrations: readonly DurableObjectMigration[] = [
   { version: 14, sql: createWeightRecordCorrections },
   { version: 15, sql: createDishCopyTables },
   { version: 16, sql: rebuildIngredientTables },
+  { version: 17, sql: createMealPhotoWaitExpirations },
 ];

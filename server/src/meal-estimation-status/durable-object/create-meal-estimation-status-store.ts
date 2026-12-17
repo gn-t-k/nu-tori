@@ -1,6 +1,7 @@
 import { eq } from "drizzle-orm";
 import type { DrizzleSqliteDODatabase } from "drizzle-orm/durable-sqlite";
 import { toEstimationSchedule } from "../../estimation/domain/to-estimation-schedule";
+import { mealPhotoTables } from "../../meal/durable-object/meal-photo-tables";
 import { mealTables } from "../../meal/durable-object/meal-tables";
 import { estimationTables } from "../../estimation/durable-object/estimation-tables";
 import { sentTextTables } from "../../sent-text/durable-object/sent-text-tables";
@@ -18,6 +19,7 @@ const {
 } = estimationTables;
 const { estimationCreatedMeals } = sentTextTables;
 const { meals } = mealTables;
+const { mealPhotoWaitExpirations } = mealPhotoTables;
 
 export const createMealEstimationStatusStore = (
   db: DrizzleSqliteDODatabase,
@@ -89,4 +91,10 @@ export const createMealEstimationStatusStore = (
   isUsualDishMeal: (mealId) =>
     db.select({ entryMethod: meals.entryMethod }).from(meals).where(eq(meals.id, mealId)).get()
       ?.entryMethod === "usual_dish",
+  hasPhotoWaitExpired: (mealId) =>
+    db
+      .select({ mealId: mealPhotoWaitExpirations.mealId })
+      .from(mealPhotoWaitExpirations)
+      .where(eq(mealPhotoWaitExpirations.mealId, mealId))
+      .get() !== undefined,
 });

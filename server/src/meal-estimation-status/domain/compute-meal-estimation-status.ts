@@ -9,4 +9,5 @@ export const computeMealEstimationStatus = (
 ): MealEstimationStatus =>
   store.isUsualDishMeal(mealId)
     ? "estimated"
-    : (computeEstimationStatus(store.findSchedulesOfMeal(mealId)) ?? "awaiting_photos");
+    : (computeEstimationStatus(store.findSchedulesOfMeal(mealId)) ??
+      (store.hasPhotoWaitExpired(mealId) ? "failed" : "awaiting_photos"));

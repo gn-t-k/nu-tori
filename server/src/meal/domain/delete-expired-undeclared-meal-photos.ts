@@ -1,4 +1,4 @@
-import { computeUndeclaredMealPhotoExpiryAt } from "./compute-undeclared-meal-photo-expiry-at";
+import { computeMealPhotoWaitExpiryAt } from "./compute-meal-photo-wait-expiry-at";
 import type { MealPhotoArchive } from "./meal-photo-archive";
 import type { MealPhotoStore } from "./meal-photo-store";
 
@@ -12,7 +12,7 @@ export const deleteExpiredUndeclaredMealPhotos = async (
   const findExpiredPhotoId = () =>
     store
       .findUndeclaredReceipts()
-      .find(({ receivedAt }) => computeUndeclaredMealPhotoExpiryAt(receivedAt) <= now)?.photoId;
+      .find(({ receivedAt }) => computeMealPhotoWaitExpiryAt(receivedAt) <= now)?.photoId;
   for (let photoId = findExpiredPhotoId(); photoId !== undefined; photoId = findExpiredPhotoId()) {
     await archive.remove(photoId);
     store.deleteReceipt(photoId);
