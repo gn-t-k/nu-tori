@@ -26,14 +26,13 @@ struct RecordSyncBackgroundRefreshTests {
             runtime = try makeRuntime(store: store, clock: clock)
         }
 
-        @Test("ヘルスケアの体重を取り込んでから送ること")
-        func importsHealthBeforeSync() async throws {
+        @Test("ヘルスケアの体重を取り込み、終わる前に送ること")
+        func sendsImportedHealthWeight() async throws {
             let succeeded = await runtime.recordSync.refreshInBackground()
 
             #expect(succeeded)
             #expect(try await store.weightRecords().map(\.kilograms) == [70.5])
-            let pending = try await store.pendingEntries().map(PendingNoticeWrite.init(entry:))
-            #expect(pending.map(\.write.noticeId) == [Notice.id(of: .goalSetup)])
+            #expect(try await store.pendingEntries().isEmpty)
         }
     }
 }
