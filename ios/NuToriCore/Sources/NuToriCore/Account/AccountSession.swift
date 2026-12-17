@@ -256,10 +256,10 @@ public actor AccountSession {
 
     private func eraseAccountData() async throws {
         try await keychain.deleteSessionToken()
+        try await deviceStore.eraseAccountBoundState()
         try await backgroundTransfers.cancelAndDeleteAll()
         try await syncStore.eraseAll()
         try await healthAnchors.deleteAll()
-        try await deviceStore.eraseAccountBoundState()
         await analytics.reset()
         await errorReporting.clearUser()
     }
