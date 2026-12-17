@@ -32,6 +32,9 @@ public actor HealthSyncEngine {
 
     @discardableResult
     public func importChanges() async throws -> Bool {
+        guard try await store.syncState()?.hasCompletedInitialPull == true else {
+            return false
+        }
         let state = try await store.healthSyncState()
         let readBoundary = try await reporting(.healthRead) {
             try await healthStore.earliestAuthorizedSampleDate()

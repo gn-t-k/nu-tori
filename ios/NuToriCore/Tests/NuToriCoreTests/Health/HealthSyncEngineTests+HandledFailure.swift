@@ -15,7 +15,7 @@ extension HealthSyncEngineTests {
                 reporting = .ok()
                 engine = .fixture(
                     healthStore: .error(URLError(.timedOut)),
-                    store: try .ok(),
+                    store: try .ok(state: .fixture(hasCompletedInitialPull: true)),
                     errorReporting: reporting
                 )
             }
@@ -38,7 +38,7 @@ extension HealthSyncEngineTests {
                 reporting = .ok()
                 engine = .fixture(
                     healthStore: .error(NSError(domain: "com.apple.healthkit", code: 6)),
-                    store: try .ok(),
+                    store: try .ok(state: .fixture(hasCompletedInitialPull: true)),
                     errorReporting: reporting
                 )
             }
@@ -61,7 +61,7 @@ extension HealthSyncEngineTests {
                 reporting = .ok()
                 engine = .fixture(
                     healthStore: .error(NSError(domain: "com.apple.healthkit", code: 3)),
-                    store: try .ok(),
+                    store: try .ok(state: .fixture(hasCompletedInitialPull: true)),
                     errorReporting: reporting
                 )
             }

@@ -22,7 +22,7 @@ struct HealthSyncEngineTests {
             let engine: HealthSyncEngine
 
             init() throws {
-                store = try .ok()
+                store = try .ok(state: .fixture(hasCompletedInitialPull: true))
                 engine = .fixture(
                     healthStore: .ok(
                         changes: .fixture(weights: [
@@ -82,6 +82,7 @@ struct HealthSyncEngineTests {
                 previousAnchor = HealthAnchor(data: Data("anchor-1".utf8))
                 healthStore = .ok(earliestAuthorizedSampleDate: Date(timeIntervalSince1970: 1_000))
                 store = try .ok(
+                    state: .fixture(hasCompletedInitialPull: true),
                     healthState: HealthSyncState(
                         anchor: previousAnchor, hasWrittenCachedManualRecords: true)
                 )
@@ -114,7 +115,7 @@ struct HealthSyncEngineTests {
 
             init() throws {
                 healthStore = .ok()
-                store = try .ok()
+                store = try .ok(state: .fixture(hasCompletedInitialPull: true))
                 engine = .fixture(healthStore: healthStore, store: store)
             }
 
@@ -132,7 +133,7 @@ struct HealthSyncEngineTests {
             let engine: HealthSyncEngine
 
             init() throws {
-                store = try .ok()
+                store = try .ok(state: .fixture(hasCompletedInitialPull: true))
                 engine = .fixture(
                     healthStore: .ok(
                         changes: .fixture(
@@ -171,7 +172,7 @@ struct HealthSyncEngineTests {
             let engine: HealthSyncEngine
 
             init() throws {
-                store = try .ok()
+                store = try .ok(state: .fixture(hasCompletedInitialPull: true))
                 engine = .fixture(
                     healthStore: .ok(
                         changes: .fixture(
@@ -226,7 +227,7 @@ struct HealthSyncEngineTests {
             let engine: HealthSyncEngine
 
             init() throws {
-                store = try .ok()
+                store = try .ok(state: .fixture(hasCompletedInitialPull: true))
                 engine = .fixture(
                     healthStore: .ok(
                         changes: .fixture(
@@ -291,7 +292,7 @@ struct HealthSyncEngineTests {
             let engine: HealthSyncEngine
 
             init() throws {
-                store = try .ok()
+                store = try .ok(state: .fixture(hasCompletedInitialPull: true))
                 engine = .fixture(
                     healthStore: .ok(
                         changes: .fixture(weights: [
@@ -348,7 +349,7 @@ struct HealthSyncEngineTests {
                     ),
                     version: 3
                 )
-                store = try .ok(records: [cached])
+                store = try .ok(records: [cached], state: .fixture(hasCompletedInitialPull: true))
                 engine = .fixture(
                     healthStore: .ok(
                         changes: .fixture(weights: [
@@ -384,7 +385,7 @@ struct HealthSyncEngineTests {
                     inputSource: .manual,
                     version: 1
                 )
-                store = try .ok(records: [cached])
+                store = try .ok(records: [cached], state: .fixture(hasCompletedInitialPull: true))
                 engine = .fixture(
                     healthStore: .ok(
                         changes: .fixture(deletions: [
@@ -455,7 +456,8 @@ struct HealthSyncEngineTests {
                     inputSource: .manual,
                     version: 1
                 )
-                store = try .ok(records: [before, after])
+                store = try .ok(
+                    records: [before, after], state: .fixture(hasCompletedInitialPull: true))
                 engine = .fixture(
                     healthStore: .ok(
                         earliestAuthorizedSampleDate: boundary,
@@ -543,7 +545,7 @@ struct HealthSyncEngineTests {
             let engine: HealthSyncEngine
 
             init() throws {
-                store = try .ok()
+                store = try .ok(state: .fixture(hasCompletedInitialPull: true))
                 let clock = TickingClock()
                 engine = .fixture(
                     healthStore: .ok(
@@ -588,7 +590,7 @@ struct HealthSyncEngineTests {
             let engine: HealthSyncEngine
 
             init() throws {
-                store = try .ok()
+                store = try .ok(state: .fixture(hasCompletedInitialPull: true))
                 engine = .fixture(healthStore: .error(Failure()), store: store)
             }
 

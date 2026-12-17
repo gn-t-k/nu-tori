@@ -75,7 +75,7 @@ struct HealthSyncSessionAfterTimelineSyncTests {
         let session: HealthSyncSession
 
         init() throws {
-            store = try .ok()
+            store = try .ok(state: .fixture(hasCompletedInitialPull: true))
             session = try makeSession(
                 healthStore: .ok(
                     changes: .fixture(weights: [
@@ -192,7 +192,9 @@ private func makeSession(
 
 @MainActor
 private func makeSession(healthStore: HealthStoreMock, starts: Tally) throws -> HealthSyncSession {
-    try makeSession(healthStore: healthStore, store: .ok(), starts: starts)
+    try makeSession(
+        healthStore: healthStore, store: .ok(state: .fixture(hasCompletedInitialPull: true)),
+        starts: starts)
 }
 
 @MainActor
