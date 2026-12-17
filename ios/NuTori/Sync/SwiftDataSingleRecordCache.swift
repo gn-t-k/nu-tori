@@ -1,8 +1,6 @@
 import NuToriCore
 import SwiftData
 
-/// SwiftData の、1件だけの記録のキャッシュ。NuToriCore の当て方（`CacheApplying`）が、行の形を知らずに読み書きする。
-/// 行の形との行き来は、行（`SingleCacheRow`）が持つ。保存は箱（`SwiftDataSyncStore`）がメインのコンテキストで行う
 nonisolated struct SwiftDataSingleRecordCache<Row: SingleCacheRow>: SingleRecordCache {
     let context: ModelContext
 

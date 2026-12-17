@@ -18,7 +18,6 @@ struct MealContentsTests {
             contents = MealContents(
                 mealId: MealContentsTests.mealId,
                 dishes: [
-                    // 並び順が同じなら ID の順
                     .fixture(
                         id: MealContentsTests.dishB, mealId: MealContentsTests.mealId, name: "味噌汁",
                         positionInMeal: 1),

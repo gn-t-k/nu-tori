@@ -1,5 +1,6 @@
 import { and, count, desc, eq, inArray } from "drizzle-orm";
 import type { DrizzleSqliteDODatabase } from "drizzle-orm/durable-sqlite";
+import type { QuantitySource } from "../../domain/quantity-source";
 import type { RecordId } from "../../domain/record-id";
 import type { CorrectionTable } from "../../durable-object/correction-table";
 import { findLatestCorrection } from "../../durable-object/find-latest-correction";
@@ -22,6 +23,8 @@ const {
   dishQuantityCorrectionIngredients,
   dishEstimationSchedules,
   dishDeletions,
+  dishCopies,
+  dishCopyQuantities,
 } = dishTables;
 const { syncWriteReceipts } = syncLedgerTables;
 const { ingredients, ingredientQuantityCorrections } = ingredientTables;
@@ -35,22 +38,25 @@ export const createDishStore = (db: DrizzleSqliteDODatabase): DishStore => ({
     if (dish === undefined) {
       return undefined;
     }
-    const estimatedQuantity = findNewestDishEstimatedQuantity(db, id);
+    const baseQuantity = findBaseQuantity(db, id);
     const correctedQuantity = findLatestQuantity(db, id);
     return {
       ...dish,
       name: findLatestName(db, id) ?? dish.name,
-      // 量を直す書き込みは、量を持つ当てた推定の無い料理では受け付けないので、直した量だけがあることは無い
       quantity:
-        estimatedQuantity === undefined
+        baseQuantity === undefined
           ? undefined
           : {
-              value: correctedQuantity ?? estimatedQuantity.quantity,
-              unit: estimatedQuantity.unit,
-              source: correctedQuantity === undefined ? "estimated" : "corrected",
+              value: correctedQuantity ?? baseQuantity.quantity,
+              unit: baseQuantity.unit,
+              source: correctedQuantity === undefined ? baseQuantity.source : "corrected",
             },
       version: countVersion(db, dish),
     };
+  },
+  findName: (id) => {
+    const dish = db.select({ name: dishes.name }).from(dishes).where(eq(dishes.id, id)).get();
+    return dish === undefined ? undefined : (findLatestName(db, id) ?? dish.name);
   },
   exists: (id) =>
     db.select({ id: dishes.id }).from(dishes).where(eq(dishes.id, id)).get() !== undefined,
@@ -99,6 +105,22 @@ export const createDishStore = (db: DrizzleSqliteDODatabase): DishStore => ({
   insert: (dish) => {
     db.insert(dishes).values(dish).run();
   },
+  insertCopy: (receiptId, { sourceDishId, quantity, ...dish }) => {
+    db.insert(dishes).values(dish).run();
+    db.insert(dishCopies)
+      .values({ dishId: dish.id, sourceDishId, syncWriteReceiptId: receiptId.value })
+      .run();
+    if (quantity !== undefined) {
+      db.insert(dishCopyQuantities)
+        .values({
+          dishId: dish.id,
+          quantity: quantity.value,
+          unit: quantity.unit,
+          quantitySource: quantity.source,
+        })
+        .run();
+    }
+  },
   insertEstimationApplication: ({ dishId, estimationId, estimatedQuantity }) => {
     db.insert(dishEstimationApplications).values({ dishId, estimationId }).run();
     if (estimatedQuantity !== undefined) {
@@ -139,8 +161,6 @@ export const createDishStore = (db: DrizzleSqliteDODatabase): DishStore => ({
   },
 });
 
-// 版は、1 ＋ 名前の修正 ＋ 料理の量の修正 ＋ その料理の材料（前の推定の材料も）の量の修正 ＋ その食事の時刻の修正 ＋ 料理が対象の推定を当てた数。
-// 出来事は料理を消すまで消えないので、版は下がらない。数える出来事の種類は足すだけにする（減らすと版が下がり、ヘルスケアが書き直されない）。
 // 修正は控えの索引 sync_write_receipts_record (record_type, record_id) で引く。材料の分を材料と控えの結合で書くと、統計の無い DB では控えの record_type だけで引き、材料への書き込みの控えを全部読むので、材料の ID の副問い合わせで書く
 const countVersion = (
   db: DrizzleSqliteDODatabase,
@@ -176,6 +196,27 @@ const countVersion = (
     .where(eq(dishEstimationApplications.dishId, dish.id))
     .get()?.total ?? 0);
 
+// 当てた推定の量があればそれ、無ければ写したときの量（#1254 の「今の値の出し方」）
+const findBaseQuantity = (
+  db: DrizzleSqliteDODatabase,
+  dishId: RecordId,
+): { quantity: number; unit: string; source: QuantitySource } | undefined => {
+  const estimated = findNewestDishEstimatedQuantity(db, dishId);
+  if (estimated !== undefined) {
+    return { ...estimated, source: "estimated" };
+  }
+  const copied = db
+    .select({
+      quantity: dishCopyQuantities.quantity,
+      unit: dishCopyQuantities.unit,
+      source: dishCopyQuantities.quantitySource,
+    })
+    .from(dishCopyQuantities)
+    .where(eq(dishCopyQuantities.dishId, dishId))
+    .get();
+  return copied;
+};
+
 const findLatestName = (db: DrizzleSqliteDODatabase, dishId: RecordId): string | undefined =>
   findLatestCorrection(db, dishNameCorrections, "name", {
     recordType: "dish",
@@ -191,7 +232,6 @@ const findLatestQuantity = (db: DrizzleSqliteDODatabase, dishId: RecordId): numb
 const receiptOfDish = (dishId: RecordId) =>
   and(eq(syncWriteReceipts.recordType, "dish"), eq(syncWriteReceipts.recordId, dishId));
 
-// 控えだけを指す修正の表の行のうち、条件に合う控えのものを数える
 const countCorrections = (
   db: DrizzleSqliteDODatabase,
   corrections: CorrectionTable,

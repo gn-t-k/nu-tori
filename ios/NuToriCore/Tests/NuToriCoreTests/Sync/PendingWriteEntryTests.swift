@@ -67,7 +67,7 @@ struct PendingWriteEntryTests {
         @Test("種類の名前も読めること")
         func readsKindName() {
             #expect(
-                PendingWriteContent.kindName(ofVersion1Content: entry.content) == .weightRecord)
+                PendingStoreVersion1Content.kindName(of: entry.content) == .weightRecord)
         }
     }
 
@@ -108,13 +108,41 @@ struct PendingWriteEntryTests {
             let writeId = UUID()
             let entry = PendingEntry(
                 writeId: writeId, enqueuedAt: SyncEngine.fixtureNow,
-                kind: try #require(PendingWriteContent.kindName(ofVersion1Content: content)),
+                kind: try #require(PendingStoreVersion1Content.kindName(of: content)),
                 content: content)
 
             #expect(entry.kind == .weightRecord)
             #expect(
                 try PendingWeightRecordWrite(entry: entry).write
                     == .sourceDeletedWeightRecord(recordId: recordId))
+        }
+    }
+
+    @Suite("送り待ちの置き場の版 1 の、アカウントの設定の中身を読むとき")
+    struct Version1AccountSettingsContent {
+        let content: Data
+        let settingsId: UUID
+
+        init() throws {
+            settingsId = try #require(UUID(uuidString: "00000000-0000-4000-8000-0000000000a1"))
+            content = Data(
+                """
+                {"updateAccountSettings":{"id":"\(settingsId.uuidString)","sendsUsageData":false}}
+                """.utf8)
+        }
+
+        @Test("中身から種類の名前を読み、同じ書き込みとして解くこと")
+        func readsKindAndOperation() throws {
+            let entry = PendingEntry(
+                writeId: UUID(), enqueuedAt: SyncEngine.fixtureNow,
+                kind: try #require(PendingStoreVersion1Content.kindName(of: content)),
+                content: content)
+
+            #expect(entry.kind == .accountSettings)
+            #expect(
+                try PendingAccountSettingsWrite(entry: entry).write
+                    == .updateAccountSettings(
+                        AccountSettings(id: settingsId, sendsUsageData: false)))
         }
     }
 
@@ -161,6 +189,64 @@ struct PendingWriteEntryTests {
         @Test("消す書き込みとして読めること")
         func readsDelete() throws {
             #expect(try PendingMealWrite(entry: deleteEntry).write == .delete(mealId: mealId))
+        }
+    }
+
+    @Suite("いつもの料理から食事を作る送り待ちを読むとき")
+    struct UsualDishMealContent {
+        let entry: PendingEntry
+        let mealId: UUID
+        let dishCopy: NewUsualDishMeal.DishCopy
+
+        init() throws {
+            mealId = try #require(UUID(uuidString: "00000000-0000-4000-8000-0000000000f1"))
+            dishCopy = NewUsualDishMeal.DishCopy(
+                dishId: try #require(UUID(uuidString: "00000000-0000-4000-8000-0000000000d1")),
+                sourceDishId: try #require(
+                    UUID(uuidString: "00000000-0000-4000-8000-0000000000d2")),
+                ingredients: [
+                    NewUsualDishMeal.IngredientCopy(
+                        ingredientId: try #require(
+                            UUID(uuidString: "00000000-0000-4000-8000-0000000000e1")),
+                        sourceIngredientId: try #require(
+                            UUID(uuidString: "00000000-0000-4000-8000-0000000000e2")))
+                ])
+            // この版が書く形。時刻は 2001-01-01 からの秒数
+            entry = PendingEntry(
+                writeId: UUID(), enqueuedAt: SyncEngine.fixtureNow, kind: .meal,
+                content: Data(
+                    """
+                    {"createUsualDishMeal":{"_0":{"id":"\(mealId.uuidString)","eatenAt":780000000,
+                      "eatenUtcOffsetSeconds":32400,"sentAt":780000000,
+                      "sentTimeZoneIdentifier":"Asia/Tokyo","entry":"usual_dish","photoIds":[]},
+                      "dishes":[{"dishId":"\(dishCopy.dishId.uuidString)",
+                        "sourceDishId":"\(dishCopy.sourceDishId.uuidString)",
+                        "ingredients":[{"ingredientId":"\(dishCopy.ingredients[0].ingredientId.uuidString)",
+                          "sourceIngredientId":"\(dishCopy.ingredients[0].sourceIngredientId.uuidString)"}]}]}}
+                    """.utf8))
+        }
+
+        @Test("写真の無い食事と、写しに振った ID と元の ID の対を持つ、作る書き込みとして読めること")
+        func readsCopyPairs() throws {
+            let write = try PendingMealWrite(entry: entry).write
+
+            #expect(
+                write
+                    == .createUsualDishMeal(
+                        Meal(
+                            id: mealId, eatenAt: Date(timeIntervalSinceReferenceDate: 780_000_000),
+                            eatenUtcOffsetSeconds: 32_400,
+                            sentAt: Date(timeIntervalSinceReferenceDate: 780_000_000),
+                            sentTimeZone: try #require(TimeZone(identifier: "Asia/Tokyo")),
+                            entry: .usualDish, photoIds: []),
+                        dishes: [dishCopy]))
+        }
+
+        @Test("書いて読み戻すと同じ書き込みになること")
+        func roundTrips() throws {
+            let pending = try PendingMealWrite(entry: entry)
+
+            #expect(try PendingMealWrite(entry: try pending.entry()).write == pending.write)
         }
     }
 
@@ -312,7 +398,7 @@ struct PendingWriteEntryTests {
                 writeId: UUID(), enqueuedAt: SyncEngine.fixtureNow, kind: .weightRecord,
                 content: content)
 
-            #expect(PendingWriteContent.kindName(ofVersion1Content: content) == nil)
+            #expect(PendingStoreVersion1Content.kindName(of: content) == nil)
             #expect(throws: PendingEntry.InvalidContentError(kind: .weightRecord)) {
                 try PendingWeightRecordWrite(entry: entry)
             }

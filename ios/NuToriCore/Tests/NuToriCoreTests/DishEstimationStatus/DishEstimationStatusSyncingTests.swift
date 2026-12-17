@@ -11,7 +11,6 @@ struct DishEstimationStatusSyncingTests {
     struct Applying {
         let syncing = DishEstimationStatusSyncing()
         let cache = MemoryKeyedRecordCache<Status, UUID>(id: \.dishId)
-        /// どちらの料理も届いていない
         let keptDishId = UUID()
         let removedDishId = UUID()
 

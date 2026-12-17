@@ -1,6 +1,5 @@
 import { z } from "@hono/zod-openapi";
 
-// 見守る要求の出来事ごとの data（JSON）。アプリは生成したクライアントで、出来事の data をこの型で読む
 export const replyStreamEventSchema = z
   .discriminatedUnion("type", [
     z

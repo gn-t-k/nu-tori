@@ -1,10 +1,5 @@
 import XCTest
 
-/// 月曜のタイムラインに振り返りのカードと変更の知らせが出る → カードを押して週の振り返りを開く → 戻って左上の入口から目標の画面を開く。
-/// 週の振り返りの「体重の記録 ›」から、その週の日曜の体重の画面を開く。
-///
-/// カードと知らせを出す時刻と中身、週の振り返りと目標の画面の中身は NuToriCore の単体テスト（TimelineTests・WeekRecapTests・GoalOverviewTests）が見る。
-/// ここで見るのは、同期で届いた週の見直しの記録がキャッシュに書かれてタイムラインに届くことと、押して進む2つの画面の行き来
 @MainActor
 final class OpenWeeklyReviewAndGoalFromMondayTimelineUITests: XCTestCase {
     private var app = XCUIApplication()

@@ -12,9 +12,11 @@ import createSubscriptionTables from "../../durable-object-migrations/0011_creat
 import createLedgeredSubscriptionStatuses from "../../durable-object-migrations/0012_create_ledgered_subscription_statuses.sql";
 import createSentTextClassificationCalls from "../../durable-object-migrations/0013_create_sent_text_classification_calls.sql";
 import createWeightRecordCorrections from "../../durable-object-migrations/0014_create_weight_record_corrections.sql";
+import createDishCopyTables from "../../durable-object-migrations/0015_create_dish_copy_tables.sql";
+import rebuildIngredientTables from "../../durable-object-migrations/0016_rebuild_ingredient_tables.sql";
+import createMealPhotoWaitExpirations from "../../durable-object-migrations/0017_create_meal_photo_wait_expirations.sql";
 import type { DurableObjectMigration } from "./apply-durable-object-migrations";
 
-// 版の順に並べる。SQL は ../../durable-object-migrations/ に置き、import で読む
 export const durableObjectMigrations: readonly DurableObjectMigration[] = [
   { version: 1, sql: createFirstSignIns },
   { version: 2, sql: createSyncTables },
@@ -30,4 +32,7 @@ export const durableObjectMigrations: readonly DurableObjectMigration[] = [
   { version: 12, sql: createLedgeredSubscriptionStatuses },
   { version: 13, sql: createSentTextClassificationCalls },
   { version: 14, sql: createWeightRecordCorrections },
+  { version: 15, sql: createDishCopyTables },
+  { version: 16, sql: rebuildIngredientTables },
+  { version: 17, sql: createMealPhotoWaitExpirations },
 ];

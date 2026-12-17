@@ -2,7 +2,6 @@ import { addDays } from "../../../domain/add-days";
 import { countDaysBetween } from "../../../domain/count-days-between";
 import type { WeightTrend } from "../weight-trend";
 
-// 日の代表値を日の順に受け取る。無い日を線形に埋めてから、指数移動平均でならす
 export const computeWeightTrend = (
   dailyWeights: readonly { calendarDay: string; weightKg: number }[],
 ): WeightTrend => {

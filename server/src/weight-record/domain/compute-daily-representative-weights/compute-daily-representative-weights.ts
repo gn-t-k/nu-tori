@@ -1,6 +1,5 @@
 import { computeCalendarDayInTimeZone } from "../../../domain/compute-calendar-day-in-time-zone";
 
-// 日は記録したときのタイムゾーンの日付。同じ時刻の記録は ID の順で先のものにし、入力の順に左右されないようにする
 export const computeDailyRepresentativeWeights = <
   TWeightRecord extends { id: string; measuredAt: Date; timeZone: string },
 >(

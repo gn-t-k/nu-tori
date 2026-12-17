@@ -3,7 +3,6 @@ import type { DishEstimationStatusStore } from "../../dish-estimation-status/dom
 import type { RecordId } from "../../domain/record-id";
 import type { DishStore } from "../../dish/domain/dish-store";
 
-// 料理が対象の推定（推定し直し）のきっかけと、きっかけを受け取った時刻
 export const findDishEstimationOrigin = (
   stores: { dishEstimationStatus: DishEstimationStatusStore; dish: DishStore },
   dishId: RecordId,

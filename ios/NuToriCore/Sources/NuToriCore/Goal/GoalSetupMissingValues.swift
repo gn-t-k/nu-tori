@@ -1,15 +1,10 @@
 public import NuToriAPI
 
-/// 足りない値のページ。逆算できない人に、ヘルスケアから取れなかった値だけを尋ねる。
-/// 値は端末の中だけに持ち、目標が決まったら捨てる
 public struct GoalSetupMissingValues: Sendable, Equatable {
-    /// 尋ねる値。ページに出す欄の並び
     public let asked: [Field]
     public let entry: Entry
-    /// 生まれた年で選べる年（年齢が受け付ける範囲に入る年だけ）
     public let selectableBirthYears: ClosedRange<Int>
 
-    /// - Parameter asksCurrentWeight: 体重の記録が1つも無い人だけ、今の体重を尋ねる
     public init(health: HealthBodyData, asksCurrentWeight: Bool, today: CalendarDay) {
         self.health = health
         self.today = today
@@ -48,24 +43,20 @@ public struct GoalSetupMissingValues: Sendable, Equatable {
         self.entry = entry
     }
 
-    /// 入れた値を差し替えたもの。尋ねる値と選べる年は変えない
     func entering(_ entry: Entry) -> GoalSetupMissingValues {
         GoalSetupMissingValues(replacing: self, entry: entry)
     }
 
-    /// 尋ねた値がそろい、どれも受け付ける範囲に入っているか。そうでなければ「次へ」を押せない
     public var isComplete: Bool {
         body != nil && (!asked.contains(.currentWeight) || currentWeightKilograms != nil)
     }
 
-    /// 体重の記録が無い人が入れた今の体重。受け付ける範囲の外なら nil
     var currentWeightKilograms: Double? {
         entry.currentWeightKilograms.flatMap {
             AcceptedRange.weightKilograms.bounds.contains($0) ? $0 : nil
         }
     }
 
-    /// ヘルスケアから読めた値と入れた値を合わせた身体データ。足りなければ nil
     var body: GoalSetupBody? {
         let height = asked.contains(.height) ? entry.heightCentimeters : health.heightCentimeters
         let age = asked.contains(.birthYear) ? enteredAge : health.age
@@ -85,7 +76,6 @@ public struct GoalSetupMissingValues: Sendable, Equatable {
         return GoalSetupBody(sex: sex, heightCentimeters: height, ageYears: age, activity: activity)
     }
 
-    /// 手で入れた生まれた年は、今年との差にする。選べない年なら nil
     private var enteredAge: Int? {
         guard let year = entry.birthYear, selectableBirthYears.contains(year) else { return nil }
         return AgeInYears.approximate(bornInYear: year, on: today)
@@ -95,12 +85,10 @@ public struct GoalSetupMissingValues: Sendable, Equatable {
         case height
         case birthYear
         case sex
-        /// 活動量の3択。歩数が読めなかったときだけ尋ねる
         case activityLevel
         case currentWeight
     }
 
-    /// 入れた値。入れていない欄は nil
     public struct Entry: Sendable, Equatable {
         public let heightCentimeters: Double?
         public let birthYear: Int?

@@ -3,8 +3,6 @@ import NuToriCore
 import Testing
 
 extension TimelineTests {
-    /// 2026-10-01（木）に始めた、12月24日までに 72.4 kg から 68.0 kg へ減らす目標（`Goal.losing()`）の週の見直し。
-    /// 始めの推定消費カロリーは 2,190 kcal、1日の目安は 1,880 kcal
     @Suite("週の見直し")
     struct PlacingWeeklyReview {
         @Suite("1週を見直したとき")
@@ -111,7 +109,9 @@ extension TimelineTests {
             @Test("変更の知らせの理由は、推定消費カロリーが下がったことを言うこと")
             func noticeSaysExpenditureDecreased() throws {
                 let notice = try #require(WeeklyReviewScene.changeNotice(in: timeline))
-                #expect(notice.reasonText == "推定消費カロリーが 2,190 から 2,140 kcal に下がったためです。")
+                #expect(
+                    notice.reasonText
+                        == "推定消費カロリーが 2,190 から 2,140 kcal に下がったので、1日の目安も合わせて変えました。")
             }
 
             @Test("帯の下の1行に出さないこと")
@@ -216,7 +216,7 @@ extension TimelineTests {
             @Test("理由の種類は、いちばん新しい週にサーバーが決めた主な理由にすること")
             func reasonUsesLatestMainReason() throws {
                 let notice = try #require(WeeklyReviewScene.changeNotice(in: timeline))
-                #expect(notice.reasonText == "体重が予定より早く減っているので、1日の目安を推定消費カロリーに近づけたためです。")
+                #expect(notice.reasonText == "この週は、期限に間に合うペースより早く減ったので、1日の目安と推定消費カロリーの差を縮めました。")
             }
         }
 
@@ -316,7 +316,6 @@ extension TimelineTests {
         struct ChangeReason {
             static let monday = CalendarDay(year: 2026, month: 10, day: 5)
 
-            /// 10月5日に見直して、推定消費カロリーを `kilocalories`、1日の目安を `guideKilocalories` にした知らせ
             static func notice(
                 scene: WeeklyReviewScene, goals: [Goal]? = nil, guideGoalId: UUID? = nil,
                 kilocalories: Int, guideKilocalories: Int, mainReason: WeeklyReview.MainReason
@@ -348,7 +347,9 @@ extension TimelineTests {
 
                 @Test("上がったことを言うこと")
                 func saysIncreased() {
-                    #expect(notice.reasonText == "推定消費カロリーが 2,190 から 2,230 kcal に上がったためです。")
+                    #expect(
+                        notice.reasonText
+                            == "推定消費カロリーが 2,190 から 2,230 kcal に上がったので、1日の目安も合わせて変えました。")
                     #expect(notice.changeText == "+40 kcal")
                 }
             }
@@ -363,9 +364,11 @@ extension TimelineTests {
                         guideKilocalories: 1850, mainReason: .balanceChange)
                 }
 
-                @Test("期限に間に合うよう目安を推定消費カロリーより下げたことを言うこと")
+                @Test("この週の減り方が期限に間に合うペースより遅かったことを言うこと")
                 func saysLoweredToMeetDeadline() {
-                    #expect(notice.reasonText == "期限に間に合うよう、1日の目安を推定消費カロリーよりさらに下げたためです。")
+                    #expect(
+                        notice.reasonText
+                            == "この週は、期限に間に合うペースより減り方が遅かったので、1日の目安と推定消費カロリーの差を広げました。")
                 }
             }
 
@@ -379,9 +382,9 @@ extension TimelineTests {
                         guideKilocalories: 1900, mainReason: .balanceChange)
                 }
 
-                @Test("体重が予定より早く減っていることを言うこと")
+                @Test("この週の減り方が期限に間に合うペースより早かったことを言うこと")
                 func saysAhead() {
-                    #expect(notice.reasonText == "体重が予定より早く減っているので、1日の目安を推定消費カロリーに近づけたためです。")
+                    #expect(notice.reasonText == "この週は、期限に間に合うペースより早く減ったので、1日の目安と推定消費カロリーの差を縮めました。")
                 }
             }
 
@@ -401,7 +404,8 @@ extension TimelineTests {
                 @Test("体重の傾向が目標体重を上回っていることを言うこと")
                 func saysTrendAboveTarget() {
                     #expect(
-                        notice.reasonText == "体重の傾向が 72.4 kg を上回っているので、1日の目安を推定消費カロリーより下げたためです。")
+                        notice.reasonText
+                            == "体重の傾向が目標の 72.4 kg を上回っているので、1日の目安を推定消費カロリーより少なめにしました。")
                 }
             }
 
@@ -421,7 +425,7 @@ extension TimelineTests {
 
                 @Test("1日の目安を推定消費カロリーに近づけていくことを言うこと")
                 func saysEndingDeficit() {
-                    #expect(notice.reasonText == "目標に届いたので、1日の目安を推定消費カロリーに近づけていくためです。")
+                    #expect(notice.reasonText == "目標の体重に届いたので、1日の目安を推定消費カロリーまで少しずつ戻していきます。")
                 }
             }
 
@@ -446,7 +450,7 @@ extension TimelineTests {
 
                 @Test("今の体重を保つ目標に切り替えたことを言うこと")
                 func saysSwitchedToMaintenance() {
-                    #expect(notice.reasonText == "今の体重を保つ目標に切り替えたためです。")
+                    #expect(notice.reasonText == "期限を過ぎたので、今の体重を保つ目標に切り替えました。")
                 }
             }
         }
@@ -476,7 +480,6 @@ extension TimelineTests {
 
         @Suite("振り返りのカードのペースの1行")
         struct PaceLine {
-            /// `goal` の、`monday` に見送った週の振り返りのカード
             static func card(
                 goal: Goal? = nil, deferredOn monday: CalendarDay, reviewedAt: String,
                 weightRecords: [WeightRecord] = [], weightTrend: WeightTrend? = nil
@@ -488,7 +491,6 @@ extension TimelineTests {
                 return try #require(WeeklyReviewScene.card(in: timeline))
             }
 
-            /// 11月8日に達成した `Goal.losing()`
             static func achieved() throws -> Goal {
                 try Goal.losing(
                     achievement: .inTokyo(

@@ -4,17 +4,14 @@ import Testing
 
 @Suite("日のまとめの体重の傾向の速さ")
 struct WeightTrendSpeedTests {
-    /// 日のまとめを開いた日
     static let day = CalendarDay(year: 2026, month: 9, day: 24)
 
-    /// 09-17 から 09-24 までの8日、毎朝の記録
     static func eightMorningRecords() throws -> [WeightRecord] {
         try (17...24).map {
             try .manual(72.0, at: "2026-09-\($0)T07:00:00+09:00", in: "Asia/Tokyo")
         }
     }
 
-    /// 09-17 から 09-24 までの傾向。09-17 と 09-24 だけを指定する
     static func trend(weekAgo: Double, today: Double) -> WeightTrend {
         .starting(
             CalendarDay(year: 2026, month: 9, day: 17),
@@ -89,7 +86,6 @@ struct WeightTrendSpeedTests {
         let speed: WeightTrendSpeed?
 
         init() throws {
-            // 傾向は 09-23 で終わる
             speed = WeightTrendSpeed(
                 on: WeightTrendSpeedTests.day,
                 trend: .starting(
@@ -109,7 +105,6 @@ struct WeightTrendSpeedTests {
         let speed: WeightTrendSpeed?
 
         init() throws {
-            // 傾向は 09-18 から
             speed = WeightTrendSpeed(
                 on: WeightTrendSpeedTests.day,
                 trend: .starting(
@@ -145,7 +140,6 @@ struct WeightTrendSpeedTests {
         let speed: WeightTrendSpeed?
 
         init() throws {
-            // 09-17・09-20・09-21・09-22・09-23・09-24 の6日と、あとの 09-25。傾向は欠けた日も続く
             let days = [17, 20, 21, 22, 23, 24, 25]
             speed = WeightTrendSpeed(
                 on: WeightTrendSpeedTests.day,

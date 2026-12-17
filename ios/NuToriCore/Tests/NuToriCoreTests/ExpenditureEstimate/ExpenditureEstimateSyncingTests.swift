@@ -7,7 +7,6 @@ import Testing
 struct ExpenditureEstimateSyncingTests {
     static let estimatedAt = Date(timeIntervalSince1970: 1_790_812_800)
 
-    /// 10月1日から当てる 2,300 kcal の推定が届くときの形
     static func synced(
         id: UUID, effectiveOn: String = "2026-10-01", expenditureKilocalories: Int = 2300,
         initialSource: SyncedExpenditureEstimate.InitialSource? = .backCalculated

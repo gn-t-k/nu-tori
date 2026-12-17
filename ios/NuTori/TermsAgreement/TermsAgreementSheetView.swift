@@ -1,13 +1,11 @@
 import NuToriCore
 import SwiftUI
 
-/// 規約への同意のシートの中身。閉じられないシートに載せ、「同意して続ける」で同意を受け付けられたら、出した側が消す
 struct TermsAgreementSheetView: View {
     let agree: () async -> TermsAgreementPrompt.AgreeOutcome
 
     var body: some View {
         VStack(spacing: 12) {
-            // 文字を大きくして入りきらないときは、ボタンをいつも下に見せるため、説明だけを送る
             ViewThatFits(in: .vertical) {
                 message
                     .frame(maxHeight: .infinity)
@@ -32,7 +30,6 @@ struct TermsAgreementSheetView: View {
         .accessibilityIdentifier("termsAgreementSheet")
     }
 
-    /// progress はシートを出したときの状態。送るのは画面の中で進むので、あとから渡し直しても変わらない
     init(
         progress: Progress,
         agree: @escaping () async -> TermsAgreementPrompt.AgreeOutcome
@@ -43,9 +40,7 @@ struct TermsAgreementSheetView: View {
 
     enum Progress: Equatable {
         case ready
-        /// 同意を送って、応答を待っている
         case agreeing
-        /// 受け付けられなかった。押し直してもらう
         case failed(RequestFailureReason)
     }
 
@@ -68,7 +63,6 @@ struct TermsAgreementSheetView: View {
 
     private var agreeButton: some View {
         Button {
-            // 応答を待つあいだに続けて押されても、二重に送らない
             guard progress != .agreeing else { return }
             progress = .agreeing
             Task {
@@ -83,11 +77,9 @@ struct TermsAgreementSheetView: View {
             HStack(spacing: 8) {
                 if progress == .agreeing {
                     ProgressView()
-                        // 既定の色は塗りと同じ Primary で見えないので、文字と同じ on-primary にする
                         .tint(.white)
                 }
                 Text("同意して続ける")
-                    // 送れなかった1行と並ぶと、大きな文字では縦が足りずに「…」で切れる。切らずに折り返す
                     .fixedSize(horizontal: false, vertical: true)
             }
             .frame(maxWidth: .infinity)

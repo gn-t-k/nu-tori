@@ -17,7 +17,6 @@ struct CachedExpenditureEstimateCacheTests {
             estimatedAt: Date(timeIntervalSince1970: 1_790_812_800), initialSource: initialSource)
     }
 
-    /// 推定の始まり（逆算）と、そのあとの推定を保存してあるキャッシュ。置き場は、キャッシュを使うあいだ持っておく
     @MainActor static func filledCache() throws -> (
         store: SwiftDataSyncStore, cache: SwiftDataKeyedRecordCache<CachedExpenditureEstimate>,
         initial: ExpenditureEstimate, later: ExpenditureEstimate

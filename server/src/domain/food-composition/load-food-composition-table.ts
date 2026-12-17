@@ -4,8 +4,6 @@ import tableFile from "./food-composition-table.json";
 import type { NutrientName } from "./nutrient-name";
 import { isNutrientName } from "./nutrient-name";
 
-// 同梱の成分表のデータファイル（server/scripts/build-food-composition-table.ts が成分表の Excel から作る）を読む。出典はファイルの source
-// 栄養の項目の名前が shared/nutrients.json に無いなど、形が合わなければ投げる
 // 読むのに 60 ms ほどかかる。Worker の起動で払わないよう、使うときに呼ぶ
 export const loadFoodCompositionTable = (): readonly FoodCompositionEntry[] =>
   z

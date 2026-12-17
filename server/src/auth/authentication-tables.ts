@@ -1,4 +1,11 @@
-import { customType, index, integer, sqliteTable, text } from "drizzle-orm/sqlite-core";
+import {
+  customType,
+  index,
+  integer,
+  sqliteTable,
+  text,
+  uniqueIndex,
+} from "drizzle-orm/sqlite-core";
 
 // Better Auth は D1 の日時を ISO 8601 の文字列で書く。移行では DATE の型で作っている
 const date = customType<{ data: Date; driverData: string }>({
@@ -54,7 +61,10 @@ const account = sqliteTable(
     createdAt: date("createdAt").notNull(),
     updatedAt: date("updatedAt").notNull(),
   },
-  (table) => [index("account_userId_idx").on(table.userId)],
+  (table) => [
+    index("account_userId_idx").on(table.userId),
+    uniqueIndex("account_providerId_accountId_idx").on(table.providerId, table.accountId),
+  ],
 );
 
 const verification = sqliteTable(

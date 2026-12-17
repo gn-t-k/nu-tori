@@ -7,7 +7,6 @@ import { computeGoalOffer, type GoalOffer, type GoalProposalsPlan } from "./comp
 import type { MaintenanceOffer } from "./offer-maintenance";
 import type { WeightChangeOffer } from "./offer-weight-change";
 
-// 目標案の答え。目標を決める要求が決めずに返す「新しい案」も、この形。
 // Durable Object の RPC を越えるので、見せる値から値だけを写す
 export type GoalProposals = Omit<GoalOffer, "plan"> & {
   plan:
@@ -18,7 +17,6 @@ export type GoalProposals = Omit<GoalOffer, "plan"> & {
       >);
 };
 
-// 出し終えた計算の元から、目標案を出す。目標案の要求と、目標を決める要求が決めずに返す「新しい案」が使う
 export const proposeGoalsOnBasis = (
   basis: CompleteGoalSetupBasis,
   plan: GoalProposalsPlan,

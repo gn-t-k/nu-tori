@@ -7,7 +7,6 @@ import Testing
 
 @Suite("料理のキャッシュの行")
 struct CachedDishCacheTests {
-    /// 量のある料理と、量の無い料理を保存してあるキャッシュ。置き場は、キャッシュを使うあいだ持っておく
     @MainActor static func filledCache() throws -> (
         store: SwiftDataSyncStore, cache: SwiftDataKeyedRecordCache<CachedDish>, corrected: Dish,
         added: Dish

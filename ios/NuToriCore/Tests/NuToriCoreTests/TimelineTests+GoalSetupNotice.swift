@@ -3,7 +3,6 @@ import NuToriCore
 import Testing
 
 extension TimelineTests {
-    /// 東京の 2026-09-24 に見る。目標を立てる知らせは 2026-09-22 の 7:00 に出た
     @Suite("目標を立てる知らせ")
     struct PlacingGoalSetupNotice {
         static let today = CalendarDay(year: 2026, month: 9, day: 24)

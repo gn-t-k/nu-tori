@@ -1,6 +1,5 @@
 import Foundation
 
-/// 返事は消えないので、削除の印を持たない
 struct AiUtteranceWireCoding: RecordKindWireCoding {
     let kind = Components.Schemas.RecordKindName.aiUtterance
 
@@ -31,7 +30,6 @@ struct AiUtteranceWireCoding: RecordKindWireCoding {
 }
 
 extension SyncChange {
-    /// 読めない ID は nil にする
     struct AiUtterancePayload: Decodable {
         let id: String
         let body: String

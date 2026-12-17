@@ -5,7 +5,6 @@ import { recordIdSchema } from "../../domain/record-id";
 import { getAccountDurableObject } from "../../durable-object/get-account-durable-object";
 import { authenticateAccount } from "../authenticate-account";
 
-// 規約への同意。どれも同期の外の要求で、同期の記録は変えない
 export const termsAgreementRoutes = new OpenAPIHono<{ Bindings: Env }>()
   .openapi(
     createRoute({

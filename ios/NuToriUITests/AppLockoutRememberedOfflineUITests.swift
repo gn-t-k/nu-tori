@@ -9,7 +9,6 @@ final class AppLockoutRememberedOfflineUITests: XCTestCase {
         continueAfterFailure = false
         let lockoutDefaults = "app.nu-tori.ui-test.lockout.\(UUID().uuidString)"
         XCUIApplication.rememberLockout(in: lockoutDefaults)
-        // サインインの画面を出す状態で開き直し、締め出しの画面がそれより上に出るかも確かめる
         app = .launched(
             account: "signed-out", api: "offline", healthLatestKilograms: nil,
             lockoutDefaults: lockoutDefaults, timeZone: nil)

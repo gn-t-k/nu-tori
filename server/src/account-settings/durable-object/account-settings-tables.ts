@@ -14,5 +14,4 @@ const accountSettingChanges = sqliteTable("account_setting_changes", {
   sendsUsageData: integer("sends_usage_data", { mode: "boolean" }).notNull(),
 });
 
-// アカウントの設定の表。宣言は durable-object-migrations/ の SQL に合わせる（ずれはテストで気づく）
 export const accountSettingsTables = { accountSettings, accountSettingChanges };

@@ -5,11 +5,7 @@
     import UIKit
 
     extension DeviceClock {
-        /// ほとんど進まない時計。UI テストの結果が、開いた時刻（体重の知らせの時刻を過ぎたか、日付）で変わらないようにする。
-        /// `UI_TEST_NOW` の値（`2026-10-05T06:30` の形）を、そのタイムゾーンの時計の時刻として読む。読めなければ nil。
-        /// UI テストの側の `UITestNow.date(in:)` と同じ形で読む。
-        /// 起動してからの経過（`elapsed`）の 1/1000 だけ進める。止めると、続けて送った文章が同じ時刻になり、ID の順で並んで送った順にならないため（#586）。サーバーは時刻をミリ秒で持つので、1秒あけた操作は 1ms ずれて順が残る。
-        /// 10 分回しても 0.6 秒しか進まず、分の表示は変わらない
+        // 止めると続けて送った文章が同じ時刻になり送った順に並ばないので、経過の 1/1000 だけ進める（#586）
         nonisolated static func frozen(
             atLaunchValue value: String, in timeZone: TimeZone,
             elapsed: @escaping @Sendable () -> TimeInterval
@@ -24,13 +20,11 @@
                 now: { instant.addingTimeInterval(elapsed() / 1000) }, timeZone: { timeZone })
         }
 
-        /// 作ってからの経過。端末の時計を直しても戻らない、起動してからの時間で測る
         nonisolated static func elapsedSinceCreated() -> @Sendable () -> TimeInterval {
             let start = ProcessInfo.processInfo.systemUptime
             return { ProcessInfo.processInfo.systemUptime - start }
         }
 
-        /// ホームへ出てから開き直すたびに、1日進む時計。閉じているあいだに日付が変わったことにする
         func advancingDayOnReturn() -> DeviceClock {
             let returns = Mutex(Returns())
             let center = NotificationCenter.default

@@ -1,6 +1,5 @@
 import { z } from "@hono/zod-openapi";
 
-// 目標の下見の応答。どちらの答えも付くかは場合で決まるが、送る JSON に場合を見分ける値が無いので、省略できる欄のまま書く
 export const goalSetupPreviewSchema = z
   .object({
     canBackCalculate: z.boolean().optional().openapi({

@@ -1,18 +1,13 @@
 public import Foundation
 public import Observation
 
-/// 課金画面を1回開いてから閉じるまで。購入者のトークンを求め、`SubscriptionStoreView` で買えた取引と「購入を復元」を知らせ、結果の1行と閉じるかを決め、開いた・閉じたを PostHog に送る
 @MainActor
 @Observable
 public final class PaywallSession {
-    /// 購入の選択肢に渡す購入者のトークン。受け取るまで買えない
     public private(set) var purchaseToken: PurchaseToken = .requesting
-    /// 購入と復元の結果の1行
     public private(set) var message: String?
-    /// 結びついたので、シートを閉じる
     public private(set) var isFinished = false
 
-    /// - Parameter standing: 開いたときのサブスクリプションの状態。PostHog に送る
     public init(
         entry: ClientUsageEvent.PaywallEntry,
         standing: SubscriptionStanding,
@@ -47,7 +42,6 @@ public final class PaywallSession {
         }
     }
 
-    /// `SubscriptionStoreView` で買う操作が終わった
     public func purchaseCompleted(_ attempt: AppStorePurchaseAttempt) async {
         switch attempt {
         case .purchased(let transaction):
@@ -61,12 +55,10 @@ public final class PaywallSession {
         }
     }
 
-    /// StoreKit が買えなかった
     public func purchaseFailed() {
         message = "始められませんでした。時間をおいて、もう一度お試しください。"
     }
 
-    /// 「購入を復元」
     public func restore() async {
         switch await purchases.restore() {
         case .linked:
@@ -84,7 +76,6 @@ public final class PaywallSession {
         }
     }
 
-    /// シートが閉じた
     public func close() async {
         await capture(.paywallClosed(result))
     }
@@ -95,7 +86,6 @@ public final class PaywallSession {
     private let standing: SubscriptionStanding
     private let purchases: SubscriptionPurchases
     private let capture: (ClientUsageEvent) async -> Void
-    /// 閉じるまでの StoreKit の購入の結果。買わずに閉じたときは取り消した
     private var result = ClientUsageEvent.PaywallResult.cancelled
 
     private func show(_ outcome: SubscriptionPurchases.PurchaseOutcome) {
@@ -105,10 +95,8 @@ public final class PaywallSession {
             isFinished = true
         case .ownedByOtherAccount:
             message = Self.ownedByOtherAccount
-        // 取引は終えずに残してあり、開いたとき（前面に来たとき）に知らせ直す
         case .notLinkedYet:
             message = "支払いは済みました。インターネットにつながるところでアプリを開き直すと、使えるようになります。"
-        // 取引は終えてあり、App Store のサーバー通知か「購入を復元」で届け直す
         case .rejected:
             message = "支払いは済みましたが、まだ使えるようになっていません。時間をおいて「購入を復元」を押してください。"
         }

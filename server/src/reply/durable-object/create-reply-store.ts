@@ -1,4 +1,4 @@
-import { and, asc, count, eq, isNull, or } from "drizzle-orm";
+import { and, asc, count, eq, isNotNull, isNull, or, sql } from "drizzle-orm";
 import type { DrizzleSqliteDODatabase } from "drizzle-orm/durable-sqlite";
 import { match } from "ts-pattern";
 import { aiUtteranceTables } from "../../ai-utterance/durable-object/ai-utterance-tables";
@@ -12,6 +12,7 @@ import { replyTables } from "./reply-tables";
 const { sentTexts, sentTextClassifications } = sentTextTables;
 const {
   replyRequests,
+  classificationReplyRequests,
   conversationResendReplyRequests,
   resendReplyRequests,
   replyRequestHalts,
@@ -32,8 +33,7 @@ const sentTextColumns = {
   timeZone: sentTexts.sentTimeZone,
 };
 
-const toRequestedAt = (times: { classifiedAt: Date | null; resentAt: Date | null }): Date => {
-  const requestedAt = times.resentAt ?? times.classifiedAt;
+const requireRequestedAt = (requestedAt: Date | null): Date => {
   if (requestedAt === null) {
     throw new Error("返事の依頼に、きっかけの時刻が無い");
   }
@@ -71,15 +71,14 @@ export const createReplyStore = (db: DrizzleSqliteDODatabase): ReplyStore => {
       }));
 
   return {
-    // 待っている依頼は「止めも生成も無いこと」で絞るので、索引が効かない（#419 の「索引」の置かないもの）
+    // 「止めも生成も無いこと」で絞るので索引が効かない（#419 の「索引」の置かないもの）
     findWaitingRequests: () =>
       db
         .select({
           requestId: replyRequests.id,
           countedOn: replyRequests.countedOn,
           sentText: sentTextColumns,
-          classifiedAt: requestTimes.classifiedAt,
-          resentAt: requestTimes.resentAt,
+          requestedAt: requestTimes.requestedAt,
         })
         .from(replyRequests)
         .innerJoin(sentTexts, eq(sentTexts.id, replyRequests.sentTextId))
@@ -99,11 +98,11 @@ export const createReplyStore = (db: DrizzleSqliteDODatabase): ReplyStore => {
         )
         .orderBy(asc(sentTexts.sentAt), asc(sentTexts.id))
         .all()
-        .map(({ requestId, countedOn, sentText, ...times }) => ({
+        .map(({ requestId, countedOn, sentText, requestedAt }) => ({
           requestId,
           countedOn,
           sentText,
-          requestedAt: toRequestedAt(times),
+          requestedAt: requireRequestedAt(requestedAt),
         })),
     countGenerationsCountedOn: (countedOn) =>
       db
@@ -112,14 +111,12 @@ export const createReplyStore = (db: DrizzleSqliteDODatabase): ReplyStore => {
         .innerJoin(replyRequests, eq(replyRequests.id, replyGenerations.replyRequestId))
         .where(eq(replyRequests.countedOn, countedOn))
         .get()?.count ?? 0,
-    // 続いている生成も「返事も作れなかったも無いこと」で絞るので、索引が効かない
     findContinuingGenerations: () =>
       db
         .select({
           generationId: replyGenerations.id,
           sentText: sentTextColumns,
-          classifiedAt: requestTimes.classifiedAt,
-          resentAt: requestTimes.resentAt,
+          requestedAt: requestTimes.requestedAt,
         })
         .from(replyGenerations)
         .innerJoin(replyRequests, eq(replyRequests.id, replyGenerations.replyRequestId))
@@ -138,10 +135,10 @@ export const createReplyStore = (db: DrizzleSqliteDODatabase): ReplyStore => {
         )
         .orderBy(asc(sentTexts.sentAt), asc(sentTexts.id))
         .all()
-        .map(({ generationId, sentText, ...times }) => ({
+        .map(({ generationId, sentText, requestedAt }) => ({
           generationId,
           sentText,
-          requestedAt: toRequestedAt(times),
+          requestedAt: requireRequestedAt(requestedAt),
           attempts: findAttempts(generationId),
         })),
     findContinuingGenerationId: (sentTextId) =>
@@ -183,10 +180,7 @@ export const createReplyStore = (db: DrizzleSqliteDODatabase): ReplyStore => {
   };
 };
 
-// 依頼の時刻を出すための列。きっかけの時刻で、読み分けなら読み分けた時刻、会話として送り直した・送り直したなら、その書き込みを受け取った時刻。
-// 送り直した文章にも読み分けた行があるので、控えの時刻を先に採る（toRequestedAt）
 const selectRequestTimes = (db: DrizzleSqliteDODatabase) => {
-  // 依頼のきっかけの、送り直す書き込みの控え。依頼のきっかけは1つなので、どちらか一方だけが当たる
   const isResendReceipt = or(
     eq(syncWriteReceipts.id, conversationResendReplyRequests.syncWriteReceiptId),
     eq(syncWriteReceipts.id, resendReplyRequests.syncWriteReceiptId),
@@ -194,13 +188,22 @@ const selectRequestTimes = (db: DrizzleSqliteDODatabase) => {
   return db
     .select({
       replyRequestId: replyRequests.id,
-      classifiedAt: sentTextClassifications.classifiedAt,
-      resentAt: syncRequestLogs.receivedAt,
+      requestedAt:
+        sql<Date | null>`coalesce(${sentTextClassifications.classifiedAt}, ${syncRequestLogs.receivedAt})`
+          .mapWith(syncRequestLogs.receivedAt)
+          .as("requested_at"),
     })
     .from(replyRequests)
     .leftJoin(
+      classificationReplyRequests,
+      eq(classificationReplyRequests.replyRequestId, replyRequests.id),
+    )
+    .leftJoin(
       sentTextClassifications,
-      eq(sentTextClassifications.sentTextId, replyRequests.sentTextId),
+      and(
+        isNotNull(classificationReplyRequests.replyRequestId),
+        eq(sentTextClassifications.sentTextId, replyRequests.sentTextId),
+      ),
     )
     .leftJoin(
       conversationResendReplyRequests,

@@ -1,37 +1,18 @@
-/// 週の振り返りに描くもの。週は、新しい1日の目安を当てた月曜の前の月〜日。
-/// キャッシュの目標・1日の目安・推定消費カロリー・週の見直し・体重・食事から組む（電波が無くても、届いている記録のままに見せるため）
 public struct WeekRecap: Hashable, Sendable {
-    /// その週の月曜
     public let monday: CalendarDay
-    /// その週の目標（日曜を含む目標）。何週目かは、この目標の開始の日から数える
     public let goal: Goal
-    /// その目標の何週目か。開始の日を含む週が1週目
     public let weekNumber: Int
-    /// 今日を含む週（まだ見直していない今週）。次の週の1日の目安を出さない
     public let isInProgress: Bool
-    /// 並べる日。目標を立てた週は立てた日から、今週は今日まで
     public let days: [Day]
-    /// その週に当たっていた1日の目安（日曜の1日の目安）。まだ届いていなければ nil
     public let dailyGuide: DailyGuide?
-    /// 食べた量が分かった日の平均。そういう日が無ければ nil
     public let averageFood: AverageFood?
     public let weight: Weight
-    /// 一番上のペース。判定に要る体重の傾向がまだ届いていなければ nil
     public let topLine: TopLine?
-    /// 次の週の1日の目安。今週と、見直しやその指す記録がまだ届いていない週は nil
     public let nextWeekGuide: NextWeekGuide?
-    /// ‹ で送る前の週の月曜。前の週を含む目標が無ければ（目標を立てた週）nil
     public let previousMonday: CalendarDay?
-    /// › で送る次の週の月曜。今週はいちばん新しい週なので nil
     public let nextMonday: CalendarDay?
-    /// 今日を含む週から何週前か。今週は 0
     public let weeksAgo: Int
 
-    /// その週の日曜を含む目標が無ければ（目標を立てる前の週）nil
-    /// - Parameters:
-    ///   - day: その週の日のどれか
-    ///   - today: 端末の今のタイムゾーンでの今日
-    ///   - meals: 食事のカード。食事の日でその日に入れる
     public init?(
         weekOf day: CalendarDay, today: CalendarDay, records: GoalRecords, meals: [MealCard]
     ) {
@@ -83,28 +64,22 @@ public struct WeekRecap: Hashable, Sendable {
                 monday: monday, guideOfWeek: guideOfWeek.dailyGuide, records: records, meals: meals)
     }
 
-    /// 「9月14日〜20日」。目標を立てた週は立てた日から。今週は「（途中）」を付ける
     public var title: String {
         let range = GoalText.dayRange(max(monday, goal.startedDay), monday.advanced(by: 6))
         return isInProgress ? "\(range)（途中）" : range
     }
 
-    /// 「体重」の節の「体重の記録 ›」で開く体重の画面の日。並べる日の最後（日曜、今週は今日）。
-    /// `days` は開始の日から最後の日までの閉じた範囲で組むので空にならず、`monday` には落ちない
     public var weightScreenDay: CalendarDay {
         days.last?.day ?? monday
     }
 
-    /// 「減量の3週目」
     public var weekLabel: String {
         "\(GoalText.directionName(goal.direction))の\(weekNumber)週目"
     }
 
-    /// 日ごとの行と、食べた量の棒・体重の点
     public struct Day: Hashable, Sendable {
         public let day: CalendarDay
         public let food: DayFood
-        /// その日の体重の代表値。体重記録の無い日は nil
         public let weightKilograms: Double?
 
         public init(day: CalendarDay, food: DayFood, weightKilograms: Double?) {
@@ -114,15 +89,12 @@ public struct WeekRecap: Hashable, Sendable {
         }
     }
 
-    /// 食べた量の1日の平均。記録の無い日で平均が下がらないよう、食べた量（kcal）が分かった日だけで出す
     public struct AverageFood: Hashable, Sendable {
         public let energyKilocalories: Int
         public let proteinGrams: Int
         public let fatGrams: Int
         public let carbohydrateGrams: Int
-        /// 平均に入れた日の数
         public let recordedDayCount: Int
-        /// 並べた日の数
         public let dayCount: Int
 
         init?(days: [Day]) {
@@ -142,7 +114,6 @@ public struct WeekRecap: Hashable, Sendable {
             dayCount = days.count
         }
 
-        /// 「平均」。記録の無い日があれば「記録した 5 日の平均」
         public var label: String {
             recordedDayCount == dayCount ? "平均" : "記録した \(recordedDayCount) 日の平均"
         }

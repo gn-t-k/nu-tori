@@ -5,7 +5,6 @@ import Testing
 extension TimelineTests {
     @Suite("1日の目安と比べる日")
     struct DailyGuideOfDay {
-        /// 2026-10-06 に始めた目標と、その日から当てる1日の目安を持つ、10月5日から7日のタイムライン
         let timeline: Timeline
         let guide: DailyGuide
 

@@ -3,3 +3,14 @@ allowBuilds:
   sqlite3: true
   workerd: true
 saveExact: true
+# 開発用の道具から入る間接の依存を、脆弱性の直った版に固定する（#1206。docs/agents/dependencies.md の「server と site」）。
+# 行ごとに、直った版を範囲に入れていない親を書く。親がみな受け入れたら行を外す
+overrides:
+  # get-uri（^5.3.1）
+  basic-ftp: 6.2.6
+  # @opencode-ai/sdk（7.0.6）
+  cross-spawn: 7.1.2
+  # sqlite3（^7.5.10）、node-gyp（^7.5.4）
+  tar: 8.1.5
+  # miniflare（8.21.0）、engine.io・engine.io-client・socket.io-adapter（~8.21.0）
+  ws: 8.23.1

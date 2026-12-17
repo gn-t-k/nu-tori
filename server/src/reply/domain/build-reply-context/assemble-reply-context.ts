@@ -22,13 +22,10 @@ import type {
 import type { ReplyContextSource, ReplyContextSourceMeal } from "./reply-context-source";
 import { replyContextSpan } from "./reply-context-span";
 
-// 返事を作るときに AI に渡す文脈を組み立てる。
-// 今日は、応える送った文章の時刻とタイムゾーンでの日（電波がなくてあとで届いた文章でも、送ったときの日で読む）
 export const assembleReplyContext = (source: ReplyContextSource): ReplyContext => {
   const { sentText } = source;
   const toWallClock = (instant: Date): string =>
     formatLocalDateTime(instant, computeUtcOffsetSeconds(instant, sentText.timeZone));
-  // 応える文章より後に入った記録は、文章を送ったときに無かったので渡さない
   const sentByThen = (instant: Date): boolean => instant.getTime() <= sentText.sentAt.getTime();
   const meals = source.meals.filter(({ meal }) => sentByThen(meal.sentAt));
   return {
@@ -55,7 +52,6 @@ const assembleWindow = (
   { sentText, sentTexts, meals, weightRecords }: ReplyContextSource,
   toWallClock: (instant: Date) => string,
 ): ReplyContextWindowEntry[] => {
-  // 窓の時間の前を、6 時間の区切りに切り上げた時刻から。72 時間なら、窓は 66〜72 時間になる
   const earliest =
     Math.ceil((sentText.sentAt.getTime() - windowMilliseconds) / windowStartStepMilliseconds) *
     windowStartStepMilliseconds;
@@ -93,7 +89,6 @@ const assembleWindow = (
             ]),
       ];
     });
-  // 20 を超えたら、10 ずつ始まりを進める。窓は 11〜20 発言になる
   const start =
     utterances.length <= maximumWindowUtterances
       ? 0
@@ -120,7 +115,6 @@ const assembleWindow = (
           dishNames: dishes.map(({ dish }) => dish.name),
         } as const,
       })),
-    // ヘルスケアから取り込んだ体重は、使う人が入れた記録ではないので印にしない
     ...weightRecords
       .filter(
         ({ measuredAt, imported }) => imported === undefined && isBetweenUtterances(measuredAt),
@@ -224,7 +218,6 @@ const assembleGoal = (source: GoalSource, today: string): ReplyContextGoal | und
     return undefined;
   }
   const { goal, dailyGuide } = found;
-  // 同じ日に始まる推定が2つあれば、あとで推定したほう（置き場の今の推定の引き方に合わせる）
   const expenditureEstimate = expenditureEstimates
     .filter(({ effectiveOn }) => effectiveOn <= today)
     .toSorted(
@@ -267,7 +260,6 @@ const findGoalDailyGuideForDay = (
     dailyGuides,
   );
 
-// 今日以前に当てた最も新しい見直しが、今日の目標の見直しなら渡す。月曜に立て直した日は、その月曜の見直しが前の目標のものなので渡さない
 const assembleLatestWeeklyReview = (
   source: GoalSource,
   goalId: string,
@@ -290,7 +282,6 @@ const assembleLatestWeeklyReview = (
     previousDailyGuide === undefined
       ? undefined
       : findEstimate(previousDailyGuide.expenditureEstimateId);
-  // 書く口が、見直した推定と1日の目安を、前の週に当たっていたものを残したまま書く。読めないのは不具合なので、見直しを渡さない
   if (
     dailyGuide?.goalId !== goalId ||
     estimate === undefined ||
@@ -331,7 +322,6 @@ const computeDayNutrients = (meals: readonly ReplyContextSourceMeal[]): MainNutr
   };
 };
 
-// 栄養の分からない食事がほかにある合計にする。分かる値は「以上」に、分かる値の無い栄養は不明のまま
 const markIncomplete = (amount: NutrientAmount): NutrientAmount =>
   amount.type === "exactly" ? { type: "at_least", value: amount.value } : amount;
 

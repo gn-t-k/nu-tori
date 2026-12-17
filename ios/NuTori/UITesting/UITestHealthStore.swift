@@ -2,7 +2,6 @@
     import Foundation
     import NuToriCore
 
-    /// UI テストが起動の値で渡す、ヘルスケアの許可と読み書き
     nonisolated final class UITestHealthStore: HealthStore, @unchecked Sendable {
         init(
             authorization: Authorization, latestKilograms: Double?, writeAuthorized: Bool,
@@ -60,7 +59,6 @@
 
         func writeWeight(_ write: HealthWeightWrite) async throws {}
 
-        /// UI テストは栄養の許可の画面を出さない
         func nutritionAuthorizationRequestStatus() async throws -> HealthAuthorizationRequestStatus
         {
             .alreadyRequested
@@ -76,7 +74,6 @@
 
         func deleteNutrition(syncId: UUID) async throws {}
 
-        /// UI テストは目標の設定の許可の画面を出さず、身体データも摂取エネルギーも読めなかったものにする
         func goalSetupAuthorizationRequestStatus() async throws -> HealthAuthorizationRequestStatus
         {
             .alreadyRequested

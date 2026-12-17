@@ -5,7 +5,6 @@ describe("1日の目安のカロリー", () => {
   describe("減量のとき", () => {
     describe("必要な速さがハード案の速さより遅いとき", () => {
       test("推定消費カロリーから、必要な速さの分を引いて 50 kcal 単位に丸めること", () => {
-        // 必要な速さは 4.3 kg ÷ 84 日。7,700 kcal を掛けると 1日に 394.2 kcal
         expect(
           computeDailyGuideEnergy({
             expenditureKcal: 2250,
@@ -22,7 +21,6 @@ describe("1日の目安のカロリー", () => {
 
     describe("期限まで7日に満たないとき", () => {
       test("必要な速さを7日で割って出すこと", () => {
-        // 0.1 kg ÷ 7 日で 1日に 110 kcal。3日で割ると 256.7 kcal になり、1,750 kcal になる
         expect(
           computeDailyGuideEnergy({
             expenditureKcal: 2000,
@@ -55,7 +53,6 @@ describe("1日の目安のカロリー", () => {
 
     describe("必要な速さがハード案の速さを超えるとき", () => {
       test("ハード案の速さで止め、必要な速さの上限に当たったと返すこと", () => {
-        // 上限は 70 kg × 0.75% ÷ 7 日で、1日に 577.5 kcal
         expect(
           computeDailyGuideEnergy({
             expenditureKcal: 2000,
@@ -86,7 +83,6 @@ describe("1日の目安のカロリー", () => {
 
     describe("1,200 kcal を下回るとき", () => {
       test("1,200 kcal にして、下限に当たったと返すこと", () => {
-        // 2 kg ÷ 28 日で 1日に 550 kcal。1,700 kcal から引くと 1,150 kcal
         expect(
           computeDailyGuideEnergy({
             expenditureKcal: 1700,
@@ -119,7 +115,6 @@ describe("1日の目安のカロリー", () => {
 
     describe("丸める前が 1,200 kcal より上で、丸めると 1,200 kcal になるとき", () => {
       test("下限に当たったと返さないこと", () => {
-        // 3.2 kg ÷ 84 日で 1日に 293.3 kcal。1,500 kcal から引くと 1,206.7 kcal
         expect(
           computeDailyGuideEnergy({
             expenditureKcal: 1500,
@@ -138,7 +133,6 @@ describe("1日の目安のカロリー", () => {
   describe("増量のとき", () => {
     describe("必要な速さがハード案の速さちょうどのとき", () => {
       test("推定消費カロリーに必要な速さの分を足し、上限に当たったと返さないこと", () => {
-        // 2.4 kg ÷ 56 日は、上限の 60 kg × 0.5% ÷ 7 日と同じで、1日に 330 kcal
         expect(
           computeDailyGuideEnergy({
             expenditureKcal: 2000,

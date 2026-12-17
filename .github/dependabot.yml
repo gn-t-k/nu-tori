@@ -1,6 +1,5 @@
 version: 2
 updates:
-  # patch/minor を1つの PR にまとめ、check が全部通ったら dependency-pr.yml がマージする。major は依存ごとの PR になり、人が手でマージする
   - package-ecosystem: github-actions
     directory: /
     schedule:
@@ -12,7 +11,6 @@ updates:
       github-actions:
         patterns: ["*"]
         update-types: [patch, minor]
-  # site は server と同じ版の依存を持つので、同じ週に一緒に上げる（docs/agents/dependencies.md）
   - package-ecosystem: npm
     directories: [/server, /site]
     schedule:

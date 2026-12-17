@@ -4,11 +4,8 @@ import SwiftUI
 import UIKit
 import UniformTypeIdentifiers
 
-/// iOS の標準のカメラ（写真の撮影）。撮ったあとの「再撮影」「写真を使用」の段は標準のまま
 struct MealCamera: UIViewControllerRepresentable {
-    /// 「写真を使用」を押した。元の写真と、付帯情報から読んだ撮影時刻と時差
     let onUse: (_ original: Data, _ exif: PhotoExif) -> Void
-    /// 撮らずに閉じた
     let onCancel: () -> Void
 
     func makeUIViewController(context: Context) -> UIImagePickerController {

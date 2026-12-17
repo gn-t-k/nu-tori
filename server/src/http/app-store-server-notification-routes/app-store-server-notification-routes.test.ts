@@ -47,11 +47,9 @@ describe("App Store のサーバー通知を受ける", () => {
         env,
       )
     ).json<{ appAccountToken: string }>());
-    // D1 の案内はテストのあいだ消えないので、テストごとに別の元の取引の ID にする
     originalTransactionId = generateRecordId();
   });
 
-  // 最初の取引（2030-01-10 に買った月額）
   const signTransaction = (overrides: Partial<AppStoreTransactionPayload> = {}) =>
     signAppStoreTransaction(chain, {
       transactionId: originalTransactionId,
@@ -62,7 +60,6 @@ describe("App Store のサーバー通知を受ける", () => {
       ...overrides,
     });
 
-  // 更新の取引（2030-02-10 から 2030-03-10）
   const signRenewal = (overrides: Partial<AppStoreTransactionPayload> = {}) =>
     signTransaction({
       transactionId: `${originalTransactionId}-renewal`,

@@ -23,7 +23,6 @@
         }
     }
 
-    // サブスクリプションの行の形は、ほかの状態と組み合わせずに並べる
     #Preview("サブスクリプションの行", arguments: AccountScreen.SubscriptionSample.allCases) { sample in
         NavigationStack {
             AccountScreen(
@@ -47,11 +46,9 @@
         fileprivate enum SubscriptionSample: CaseIterable {
             case freeTrial
             case subscribed
-            /// 自動更新をオフにした
             case cancelled
             case expired
             case testUser
-            /// サブスクリプションの状態がまだ届いていない
             case notArrived
 
             var row: AccountSubscriptionRow? {
@@ -83,31 +80,18 @@
         }
 
         fileprivate enum Sample: CaseIterable {
-            /// 利用状況を送る
             case sendingUsageData
-            /// 利用状況を送らない
             case notSendingUsageData
-            /// アカウントを消している途中
             case deleting
-            /// インターネットにつながらず、消せなかった
             case deletionUnreachable
-            /// サーバーが断り、消せなかった
             case deletionRetryLater
-            /// サインアウトの前に、送り待ちがあるかを読んでいる
             case checkingPendingWrites
-            /// 送り待ちがあり、サインアウトを確かめている
             case signOutConfirming
-            /// サインインの画面に替わるのを待っている
             case signingOut
-            /// カメラを許可していない
             case cameraNotPermitted
-            /// まだ一度も撮っておらず、カメラの許可を求めていない
             case cameraNotYetRequested
-            /// 通知を許可していない
             case notificationsNotPermitted
-            /// まだ一度も体重を記録しておらず、通知の許可を求めていない
             case notificationsNotYetRequested
-            /// 通知の許可を読んでいる途中
             case notificationsReading
 
             var sendsUsageData: Bool {

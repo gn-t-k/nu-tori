@@ -1,6 +1,5 @@
 import XCTest
 
-/// 今日の体重記録が無いまま、知らせの時刻（いつもの時刻が届いていなければ 8:00）を過ぎた朝に開く
 @MainActor
 final class WeightNoticeAfterNoticeTimeUITests: XCTestCase {
     private var app = XCUIApplication()
@@ -20,7 +19,6 @@ final class WeightNoticeAfterNoticeTimeUITests: XCTestCase {
         attachScreenshot(of: app, named: "知らせの時刻を過ぎた朝")
 
         notice.buttons["weight-notice-record"].tap()
-        // 答えた知らせは並べないので、記録するとカードが消える
         XCTAssertTrue(notice.waitForNonExistence(timeout: 5))
         XCTAssertTrue(app.buttons["composer-weight"].waitForExistence(timeout: 5))
         attachScreenshot(of: app, named: "知らせの中で記録した")

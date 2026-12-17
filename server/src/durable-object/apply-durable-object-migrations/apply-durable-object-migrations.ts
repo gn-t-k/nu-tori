@@ -3,7 +3,6 @@ export type DurableObjectMigration = {
   sql: string;
 };
 
-// 当てた版の最大値ではなく、当てた版の集合で判断する。並んだ PR の移行が、版の大きいほうから main に入ることがあるため
 export const applyDurableObjectMigrations = (
   storage: DurableObjectStorage,
   migrations: readonly DurableObjectMigration[],

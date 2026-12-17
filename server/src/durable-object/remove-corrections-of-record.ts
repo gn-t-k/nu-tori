@@ -5,7 +5,6 @@ import { syncLedgerTables } from "./sync-ledger-tables";
 
 const { syncWriteReceipts } = syncLedgerTables;
 
-// 記録を書き換えた控えを指す修正の行を消す。控えは残す
 export const removeCorrectionsOfRecord = (
   db: DrizzleSqliteDODatabase,
   corrections: CorrectionTable,

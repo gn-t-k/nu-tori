@@ -15,7 +15,6 @@ const {
   goalDeadlineConfirmations,
   postDeadlineMaintenanceGoals,
 } = goalTables;
-// 目標を閉じた次の目標。終わった日は、次の目標の開始の日から出す
 const nextGoals = alias(goals, "next_goals");
 
 export const createGoalStore = (db: DrizzleSqliteDODatabase): GoalStore => {
@@ -38,7 +37,6 @@ export const createGoalStore = (db: DrizzleSqliteDODatabase): GoalStore => {
           timeZone: goalDeadlineConfirmations.timeZone,
         },
         closure: { endedOn: nextGoals.startedOn, nextGoalId: nextGoals.id },
-        // 次の目標が期限後の維持の目標なら、期限後の維持に移って閉じた
         nextPostDeadlineMaintenanceGoalId: postDeadlineMaintenanceGoals.goalId,
       })
       .from(goals)
@@ -81,7 +79,6 @@ export const createGoalStore = (db: DrizzleSqliteDODatabase): GoalStore => {
         .from(goals)
         .all()
         .flatMap(({ id }) => find(id) ?? []),
-    // 閉じていない目標は書く口が1つに保つ。並びは、その日の1日の目安の引き方（開始の日、決めた時刻の順で遅いほう）に合わせる
     findCurrent: () => {
       const current = db
         .select({ id: goals.id })

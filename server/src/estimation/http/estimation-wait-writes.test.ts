@@ -32,7 +32,6 @@ import { runEstimationAlarm } from "./testing/run-estimation-alarm";
 import { useFakeClock } from "./testing/use-fake-clock";
 import { beforeEach, describe, expect, test } from "vitest";
 
-// 推定を待っている食事（写真を待っている・推定中・翌日に推定）では、料理を足すことと、料理と材料を直すことを断り、時刻を直すことと、食事と料理を消すことは受け付ける（#381）
 describe("推定を待っている食事への書き込み", () => {
   let accountId: string;
   let sessionToken: string;
@@ -42,7 +41,6 @@ describe("推定を待っている食事への書き込み", () => {
     mockAppleKeysEndpointOk();
     mockExchangeAppleAuthorizationCodeOk();
     ({ accountId, sessionToken } = await signInTestAccount(generateRecordId()));
-    // 張ったアラームがひとりでに動かないよう、時計を先に進めておく
     useFakeClock(Date.now() + 86_400_000);
     pullChangesAfter = async (afterSequence) =>
       (await (await pullSyncChanges(sessionToken, { afterSequence })).json<PullResult>()).changes;
@@ -175,10 +173,7 @@ describe("推定を待っている食事への書き込み", () => {
     });
   });
 
-  // 料理のある食事が推定を待つことは、今の書き込みでは起きない（前の版で、待っている食事に足した料理）。
-  // 推定できた食事に、まだ始めていない次の予定を直に足して、推定を待っている食事にする
   describe("料理のある食事が推定を待っているとき", () => {
-    // 推定した親子丼（1 杯）と、その材料の鶏もも肉（80 g）
     let mealId: string;
     let dishId: string;
     let chickenId: string;
@@ -389,8 +384,6 @@ describe("推定を待っている食事への書き込み", () => {
   });
 });
 
-// 推定できた食事の中で、推定し直しを待っている料理（推定中・翌日に推定）では、その料理と材料を直すことを断り、その料理を消すことと、同じ食事のほかの料理を直すことと、料理を足すことは受け付ける（#381）。
-// 写真の推定で、親子丼（1 杯。鶏もも肉 80 g）と緑茶ができた食事から始める
 describe("推定し直しを待っている料理への書き込み", () => {
   let accountId: string;
   let sessionToken: string;
@@ -405,7 +398,6 @@ describe("推定し直しを待っている料理への書き込み", () => {
     mockAppleKeysEndpointOk();
     mockExchangeAppleAuthorizationCodeOk();
     ({ accountId, sessionToken } = await signInTestAccount(generateRecordId()));
-    // 張ったアラームがひとりでに動かないよう、時計を先に進めておく
     useFakeClock(Date.now() + 86_400_000);
     mockCreateEstimationProviderOk();
     pullChangesAfter = async (afterSequence) =>
@@ -464,8 +456,6 @@ describe("推定し直しを待っている料理への書き込み", () => {
         ]);
       });
 
-      // 端末は比例させた材料の量をキャッシュに当てているので、取りに行けば今の量に戻る。
-      // 推定し直しが通らなければ材料は置き換わらないので、これが無いと比例させた量が残り続ける（#1022）
       test("材料は変えず、比例させた材料の今の量を、取りに行く変更に載せ直すこと", async () => {
         expect(
           (await pullChangesAfter(lastSequence)).map(({ kind, recordId, record }) => ({

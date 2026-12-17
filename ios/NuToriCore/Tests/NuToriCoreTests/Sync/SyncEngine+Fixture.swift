@@ -13,8 +13,8 @@ extension SyncEngine {
         accountId: String = fixtureAccountId,
         readableKinds: Set<RecordKindName> = [.weightRecord],
         errorReporting: ErrorReportingSessionMock = .ok(),
-        weightHealthExport: any WeightHealthExport = WeightHealthExportMock.ok(),
-        nutritionHealthExport: any NutritionHealthExport = NutritionHealthExportMock.ok(),
+        weightHealthExport: any WeightHealthExport = WeightHealthExportMock.unresponsive(),
+        nutritionHealthExport: any NutritionHealthExport = NutritionHealthExportMock.unresponsive(),
         mealPhotos: MealPhotos = .fixture()
     ) -> SyncEngine {
         SyncEngine(

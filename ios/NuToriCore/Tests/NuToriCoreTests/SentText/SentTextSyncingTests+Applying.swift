@@ -15,7 +15,6 @@ extension SentTextSyncingTests {
             (cache, kept, removed) = try Self.appliedCache()
         }
 
-        /// 送った文章を2件当てたキャッシュ
         static func appliedCache() throws -> (
             cache: MemoryKeyedRecordCache<SentText, UUID>, kept: SentText, removed: SentText
         ) {

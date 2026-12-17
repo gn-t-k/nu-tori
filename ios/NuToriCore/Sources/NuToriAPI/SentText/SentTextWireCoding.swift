@@ -1,6 +1,5 @@
 import Foundation
 
-/// 送った文章は消えないので、削除の印を持たない
 struct SentTextWireCoding: RecordKindWriteWireCoding {
     let kind = Components.Schemas.RecordKindName.sentText
 
@@ -100,7 +99,6 @@ struct SentTextWireCoding: RecordKindWriteWireCoding {
 }
 
 extension SyncChange {
-    /// 読めない ID・タイムゾーンは nil にする
     struct SentTextPayload: Decodable {
         let id: String
         let body: String

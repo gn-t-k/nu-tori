@@ -1,5 +1,6 @@
-import { and, desc, eq } from "drizzle-orm";
+import { and, asc, desc, eq } from "drizzle-orm";
 import type { DrizzleSqliteDODatabase } from "drizzle-orm/durable-sqlite";
+import type { QuantitySource } from "../../domain/quantity-source";
 import { generateRecordId, type RecordId } from "../../domain/record-id";
 import { dishTables } from "../../dish/durable-object/dish-tables";
 import { findNewestDishEstimationId } from "../../dish/durable-object/find-newest-dish-estimation-id";
@@ -15,6 +16,8 @@ const { dishes, dishQuantityCorrectionIngredients } = dishTables;
 const { syncWriteRecordChanges } = syncLedgerTables;
 const {
   ingredients,
+  estimatedIngredients,
+  copiedIngredients,
   foodCompositionIngredients,
   nutritionLabelIngredients,
   ingredientNutrients,
@@ -24,47 +27,7 @@ const {
 
 // 材料の ID は食事の数ほど届きうるので、変数の上限（100）を超えないよう1行ずつ消し・書く
 export const createIngredientStore = (db: DrizzleSqliteDODatabase): IngredientStore => ({
-  find: (id) => {
-    const found = db
-      .select({
-        ingredient: ingredients,
-        foodNumber: foodCompositionIngredients.foodNumber,
-        labelBasisGrams: nutritionLabelIngredients.labelBasisGrams,
-      })
-      .from(ingredients)
-      .leftJoin(
-        foodCompositionIngredients,
-        eq(foodCompositionIngredients.ingredientId, ingredients.id),
-      )
-      .leftJoin(
-        nutritionLabelIngredients,
-        eq(nutritionLabelIngredients.ingredientId, ingredients.id),
-      )
-      .where(eq(ingredients.id, id))
-      .get();
-    if (found === undefined || !isCurrent(db, found.ingredient)) {
-      return undefined;
-    }
-    const nutrients = db
-      .select({
-        nutrient: ingredientNutrients.nutrient,
-        amount: ingredientNutrients.amountPerBasis,
-      })
-      .from(ingredientNutrients)
-      .where(eq(ingredientNutrients.ingredientId, id))
-      .all();
-    return {
-      ...found.ingredient,
-      ...findCurrentQuantity(db, found.ingredient),
-      nutrientSource: toNutrientSource(found),
-      // 名前は書くときに確かめているが、項目を減らしたあとの古い行は読み飛ばす
-      nutrients: Object.fromEntries(
-        nutrients.flatMap(({ nutrient, amount }) =>
-          isNutrientName(nutrient) ? [[nutrient, amount]] : [],
-        ),
-      ),
-    };
-  },
+  find: (id) => findIngredient(db, id),
   hasDeletion: (id) =>
     db
       .select({ id: ingredientDeletions.ingredientId })
@@ -87,35 +50,23 @@ export const createIngredientStore = (db: DrizzleSqliteDODatabase): IngredientSt
       .where(eq(ingredients.dishId, dishId))
       .all()
       .map(({ id }) => id),
-  findCurrentIdsOfDish: (dishId) => {
-    const estimationId = findNewestDishEstimationId(db, dishId);
-    if (estimationId === undefined) {
-      return [];
-    }
-    return db
-      .select({ id: ingredients.id })
-      .from(ingredients)
-      .where(and(eq(ingredients.dishId, dishId), eq(ingredients.estimationId, estimationId)))
-      .all()
-      .map(({ id }) => id);
+  findCurrentIdsOfDish: (dishId) => findCurrentIdsOfDish(db, dishId),
+  insert: ({ estimationId, ...ingredient }) => {
+    insertIngredientBody(db, ingredient);
+    db.insert(estimatedIngredients)
+      .values({ ingredientId: ingredient.id, dishId: ingredient.dishId, estimationId })
+      .run();
   },
-  insert: ({ nutrientSource, nutrients, ...ingredient }) => {
-    db.insert(ingredients).values(ingredient).run();
-    if (nutrientSource.type === "food_composition") {
-      db.insert(foodCompositionIngredients)
-        .values({ ingredientId: ingredient.id, foodNumber: nutrientSource.foodNumber })
-        .run();
-    }
-    if (nutrientSource.type === "nutrition_label") {
-      db.insert(nutritionLabelIngredients)
-        .values({ ingredientId: ingredient.id, labelBasisGrams: nutrientSource.labelBasisGrams })
-        .run();
-    }
-    for (const [nutrient, amountPerBasis] of Object.entries(nutrients)) {
-      db.insert(ingredientNutrients)
-        .values({ id: generateRecordId(), ingredientId: ingredient.id, nutrient, amountPerBasis })
-        .run();
-    }
+  insertCopy: ({ sourceIngredientId, quantitySource, ...ingredient }) => {
+    insertIngredientBody(db, ingredient);
+    db.insert(copiedIngredients)
+      .values({
+        ingredientId: ingredient.id,
+        dishId: ingredient.dishId,
+        sourceIngredientId,
+        quantitySource,
+      })
+      .run();
   },
   insertQuantityCorrection: (receiptId, quantity) => {
     db.insert(ingredientQuantityCorrections)
@@ -144,27 +95,133 @@ export const createIngredientStore = (db: DrizzleSqliteDODatabase): IngredientSt
   },
 });
 
-// 推定し直しで置き換わった前の推定の材料（行は残る）
+const insertIngredientBody = (
+  db: DrizzleSqliteDODatabase,
+  { nutrientSource, nutrients, ...ingredient }: Omit<Ingredient, "quantitySource">,
+): void => {
+  db.insert(ingredients).values(ingredient).run();
+  if (nutrientSource.type === "food_composition") {
+    db.insert(foodCompositionIngredients)
+      .values({ ingredientId: ingredient.id, foodNumber: nutrientSource.foodNumber })
+      .run();
+  }
+  if (nutrientSource.type === "nutrition_label") {
+    db.insert(nutritionLabelIngredients)
+      .values({ ingredientId: ingredient.id, labelBasisGrams: nutrientSource.labelBasisGrams })
+      .run();
+  }
+  for (const [nutrient, amountPerBasis] of Object.entries(nutrients)) {
+    db.insert(ingredientNutrients)
+      .values({ id: generateRecordId(), ingredientId: ingredient.id, nutrient, amountPerBasis })
+      .run();
+  }
+};
+
+const findCurrentIdsOfDish = (db: DrizzleSqliteDODatabase, dishId: RecordId): RecordId[] => {
+  const estimationId = findNewestDishEstimationId(db, dishId);
+  const query =
+    estimationId === undefined
+      ? db
+          .select({ id: ingredients.id })
+          .from(ingredients)
+          .innerJoin(copiedIngredients, eq(copiedIngredients.ingredientId, ingredients.id))
+          .where(eq(ingredients.dishId, dishId))
+      : db
+          .select({ id: ingredients.id })
+          .from(ingredients)
+          .innerJoin(estimatedIngredients, eq(estimatedIngredients.ingredientId, ingredients.id))
+          .where(
+            and(
+              eq(ingredients.dishId, dishId),
+              eq(estimatedIngredients.estimationId, estimationId),
+            ),
+          );
+  return query
+    .orderBy(asc(ingredients.positionInDish))
+    .all()
+    .map(({ id }) => id);
+};
+
 const isReplaced = (db: DrizzleSqliteDODatabase, id: RecordId): boolean => {
   const ingredient = db
-    .select({ dishId: ingredients.dishId, estimationId: ingredients.estimationId })
+    .select({ dishId: ingredients.dishId })
     .from(ingredients)
     .where(eq(ingredients.id, id))
     .get();
-  return ingredient !== undefined && !isCurrent(db, ingredient);
+  return ingredient !== undefined && !findCurrentIdsOfDish(db, ingredient.dishId).includes(id);
 };
 
-// 今の材料は、料理のいちばん新しい当てた推定の材料。前の推定の材料は、行が残っても削除の印として届ける
-const isCurrent = (
-  db: DrizzleSqliteDODatabase,
-  { dishId, estimationId }: { dishId: RecordId; estimationId: string },
-): boolean => findNewestDishEstimationId(db, dishId) === estimationId;
+const findIngredient = (db: DrizzleSqliteDODatabase, id: RecordId): Ingredient | undefined => {
+  const found = db
+    .select({
+      ingredient: ingredients,
+      foodNumber: foodCompositionIngredients.foodNumber,
+      labelBasisGrams: nutritionLabelIngredients.labelBasisGrams,
+      estimatedIngredientId: estimatedIngredients.ingredientId,
+      copiedQuantitySource: copiedIngredients.quantitySource,
+    })
+    .from(ingredients)
+    .leftJoin(
+      foodCompositionIngredients,
+      eq(foodCompositionIngredients.ingredientId, ingredients.id),
+    )
+    .leftJoin(nutritionLabelIngredients, eq(nutritionLabelIngredients.ingredientId, ingredients.id))
+    .leftJoin(estimatedIngredients, eq(estimatedIngredients.ingredientId, ingredients.id))
+    .leftJoin(copiedIngredients, eq(copiedIngredients.ingredientId, ingredients.id))
+    .where(eq(ingredients.id, id))
+    .get();
+  if (
+    found === undefined ||
+    !findCurrentIdsOfDish(db, found.ingredient.dishId).includes(found.ingredient.id)
+  ) {
+    return undefined;
+  }
+  return {
+    ...found.ingredient,
+    ...findCurrentQuantity(db, found.ingredient, toUncorrectedQuantitySource(found)),
+    nutrientSource: toNutrientSource(found),
+    nutrients: toNutrients(
+      db
+        .select({
+          nutrient: ingredientNutrients.nutrient,
+          amount: ingredientNutrients.amountPerBasis,
+        })
+        .from(ingredientNutrients)
+        .where(eq(ingredientNutrients.ingredientId, id))
+        .all(),
+    ),
+  };
+};
 
-// 今の量は、材料を直した量（材料を書き換えた控えの修正）と、料理の量に比例させた量（料理を書き換えた控えの明細）を合わせて、受け取った順（控えを当てたときの変更の通し番号）でいちばんあとのもの。どちらも無ければ推定した量。
-// 出どころは、材料を直した量があれば直した（比例は推定したまま）
+const toUncorrectedQuantitySource = ({
+  ingredient,
+  estimatedIngredientId,
+  copiedQuantitySource,
+}: {
+  ingredient: { id: RecordId };
+  estimatedIngredientId: RecordId | null;
+  copiedQuantitySource: QuantitySource | null;
+}): QuantitySource => {
+  if (estimatedIngredientId !== null) {
+    return "estimated";
+  }
+  if (copiedQuantitySource !== null) {
+    return copiedQuantitySource;
+  }
+  throw new Error(`材料の作られた経路が無い: ${ingredient.id}`);
+};
+
+const toNutrients = (
+  rows: readonly { nutrient: string; amount: number }[],
+): Ingredient["nutrients"] =>
+  Object.fromEntries(
+    rows.flatMap(({ nutrient, amount }) => (isNutrientName(nutrient) ? [[nutrient, amount]] : [])),
+  );
+
 const findCurrentQuantity = (
   db: DrizzleSqliteDODatabase,
   ingredient: { id: RecordId; quantity: number },
+  uncorrectedSource: QuantitySource,
 ): Pick<Ingredient, "quantity" | "quantitySource"> => {
   const corrected = findLatestCorrection(db, ingredientQuantityCorrections, "quantity", {
     recordType: "ingredient",
@@ -197,11 +254,10 @@ const findCurrentQuantity = (
     .toSorted((a, b) => b.sequence - a.sequence)[0];
   return {
     quantity: latest?.quantity ?? ingredient.quantity,
-    quantitySource: corrected === undefined ? "estimated" : "corrected",
+    quantitySource: corrected === undefined ? uncorrectedSource : "corrected",
   };
 };
 
-// 出どころは、サブセットの表の行があるかで出す
 const toNutrientSource = ({
   foodNumber,
   labelBasisGrams,

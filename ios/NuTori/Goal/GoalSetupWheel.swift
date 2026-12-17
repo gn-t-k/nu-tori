@@ -1,6 +1,5 @@
 import SwiftUI
 
-/// シートに並べるホイールの1本
 struct GoalSetupWheel<Choices: View>: View {
     let label: String
     @Binding var selection: Int
@@ -21,7 +20,6 @@ struct GoalSetupWheel<Choices: View>: View {
         Picker(label, selection: $selection, content: choices)
             .pickerStyle(.wheel)
             .labelsHidden()
-            // 2本並べたとき、互いの押せる範囲が重ならないよう、幅を分けて切る
             .frame(maxWidth: .infinity)
             .clipped()
             .accessibilityIdentifier(identifier)

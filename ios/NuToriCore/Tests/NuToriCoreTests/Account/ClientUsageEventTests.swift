@@ -92,6 +92,25 @@ struct ClientUsageEventTests {
         }
     }
 
+    @Suite("いつもの料理から食事を記録したとき")
+    struct UsualDishMealRecorded {
+        let event: ClientUsageEvent
+
+        init() {
+            event = .usualDishMealRecorded(filtered: true, outsideInitiallyShownCount: 2)
+        }
+
+        @Test("名前で絞ったかと、初めに出す候補の外から選んだ数だけを載せること")
+        func carriesFilterUsage() {
+            #expect(event.name == "usual_dish_meal_recorded")
+            #expect(
+                event.fields == [
+                    "filtered": .flag(true),
+                    "outside_initially_shown_count": .count(2),
+                ])
+        }
+    }
+
     @Suite("撮って食事を記録したとき")
     struct MealRecordedFromCamera {
         let event: ClientUsageEvent

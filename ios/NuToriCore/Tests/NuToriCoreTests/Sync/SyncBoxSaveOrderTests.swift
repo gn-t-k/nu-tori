@@ -28,7 +28,9 @@ struct SyncBoxSaveOrderTests {
                     kindChanges: KindChanges.grouping([RecordKindMock.change])
                 ),
                 kinds: kinds, cache: cache,
-                savePending: { log.saves.append(.pending(enqueued: $0, healthSyncState: $1)) },
+                savePending: {
+                    log.saves.append(.pending(enqueued: $0, healthSyncStateUpdate: $1))
+                },
                 saveCache: {
                     log.saves.append(.cache(changes: $0, afterSequence: $1?.afterSequence))
                 },
@@ -36,7 +38,7 @@ struct SyncBoxSaveOrderTests {
 
             #expect(
                 log.saves == [
-                    .pending(enqueued: [entry], healthSyncState: nil),
+                    .pending(enqueued: [entry], healthSyncStateUpdate: nil),
                     .cache(changes: 1, afterSequence: nil),
                 ])
             #expect(cache.appliedCount(of: .accountSettings) == 1)
@@ -49,16 +51,14 @@ struct SyncBoxSaveOrderTests {
         let cache: RecordCacheMock
         let kinds: RecordKindRegistry<RecordCacheMock>
         let entry: PendingEntry
-        let state: HealthSyncState
+        let update: HealthSyncStateUpdate
 
         init() {
             log = SaveLog()
             cache = RecordCacheMock()
             kinds = RecordKindRegistry([RecordKindMock.ok()])
             entry = RecordKindMock.entry(recordId: UUID())
-            state = HealthSyncState(
-                anchor: HealthAnchor(data: Data("anchor".utf8)), hasWrittenCachedManualRecords: true
-            )
+            update = .anchor(HealthAnchor(data: Data("anchor".utf8)))
         }
 
         @Test("送り待ちと同じ保存で、キャッシュより先に書くこと")
@@ -67,10 +67,12 @@ struct SyncBoxSaveOrderTests {
                 SyncBoxResult(
                     enqueuing: [entry],
                     kindChanges: KindChanges.grouping([RecordKindMock.change]),
-                    healthSyncState: state
+                    healthSyncStateUpdate: update
                 ),
                 kinds: kinds, cache: cache,
-                savePending: { log.saves.append(.pending(enqueued: $0, healthSyncState: $1)) },
+                savePending: {
+                    log.saves.append(.pending(enqueued: $0, healthSyncStateUpdate: $1))
+                },
                 saveCache: {
                     log.saves.append(.cache(changes: $0, afterSequence: $1?.afterSequence))
                 },
@@ -78,7 +80,7 @@ struct SyncBoxSaveOrderTests {
 
             #expect(
                 log.saves == [
-                    .pending(enqueued: [entry], healthSyncState: state),
+                    .pending(enqueued: [entry], healthSyncStateUpdate: update),
                     .cache(changes: 1, afterSequence: nil),
                 ])
         }
@@ -86,15 +88,17 @@ struct SyncBoxSaveOrderTests {
         @Test("送り待ちに足すものが無くても、送り待ちの置き場に書くこと")
         func savesWithoutEnqueuing() throws {
             try SyncBoxSaveOrder.apply(
-                SyncBoxResult(healthSyncState: state),
+                SyncBoxResult(healthSyncStateUpdate: update),
                 kinds: kinds, cache: cache,
-                savePending: { log.saves.append(.pending(enqueued: $0, healthSyncState: $1)) },
+                savePending: {
+                    log.saves.append(.pending(enqueued: $0, healthSyncStateUpdate: $1))
+                },
                 saveCache: {
                     log.saves.append(.cache(changes: $0, afterSequence: $1?.afterSequence))
                 },
                 removePending: { log.saves.append(.removingPending(writeIds: $0)) })
 
-            #expect(log.saves == [.pending(enqueued: [], healthSyncState: state)])
+            #expect(log.saves == [.pending(enqueued: [], healthSyncStateUpdate: update)])
         }
     }
 
@@ -123,7 +127,9 @@ struct SyncBoxSaveOrderTests {
             func removesResolvedAfterCache() throws {
                 try SyncBoxSaveOrder.apply(
                     result, kinds: kinds, cache: cache,
-                    savePending: { log.saves.append(.pending(enqueued: $0, healthSyncState: $1)) },
+                    savePending: {
+                        log.saves.append(.pending(enqueued: $0, healthSyncStateUpdate: $1))
+                    },
                     saveCache: {
                         log.saves.append(.cache(changes: $0, afterSequence: $1?.afterSequence))
                     },
@@ -162,7 +168,7 @@ struct SyncBoxSaveOrderTests {
                     try SyncBoxSaveOrder.apply(
                         result, kinds: kinds, cache: cache,
                         savePending: {
-                            log.saves.append(.pending(enqueued: $0, healthSyncState: $1))
+                            log.saves.append(.pending(enqueued: $0, healthSyncStateUpdate: $1))
                         },
                         saveCache: { _, _ in throw Failure() },
                         removePending: { log.saves.append(.removingPending(writeIds: $0)) })
@@ -195,7 +201,9 @@ struct SyncBoxSaveOrderTests {
         func writesSequenceInLastSave() throws {
             try SyncBoxSaveOrder.apply(
                 result, kinds: kinds, cache: cache,
-                savePending: { log.saves.append(.pending(enqueued: $0, healthSyncState: $1)) },
+                savePending: {
+                    log.saves.append(.pending(enqueued: $0, healthSyncStateUpdate: $1))
+                },
                 saveCache: {
                     log.saves.append(.cache(changes: $0, afterSequence: $1?.afterSequence))
                 },
@@ -228,7 +236,9 @@ struct SyncBoxSaveOrderTests {
             try SyncBoxSaveOrder.apply(
                 SyncBoxResult(syncState: .fixture(afterSequence: 4)),
                 kinds: kinds, cache: cache,
-                savePending: { log.saves.append(.pending(enqueued: $0, healthSyncState: $1)) },
+                savePending: {
+                    log.saves.append(.pending(enqueued: $0, healthSyncStateUpdate: $1))
+                },
                 saveCache: {
                     log.saves.append(.cache(changes: $0, afterSequence: $1?.afterSequence))
                 },
@@ -260,7 +270,9 @@ struct SyncBoxSaveOrderTests {
             #expect(throws: RecordKindMock.Failure()) {
                 try SyncBoxSaveOrder.apply(
                     result, kinds: kinds, cache: cache,
-                    savePending: { log.saves.append(.pending(enqueued: $0, healthSyncState: $1)) },
+                    savePending: {
+                        log.saves.append(.pending(enqueued: $0, healthSyncStateUpdate: $1))
+                    },
                     saveCache: {
                         log.saves.append(.cache(changes: $0, afterSequence: $1?.afterSequence))
                     },
@@ -295,7 +307,9 @@ struct SyncBoxSaveOrderTests {
             #expect(throws: UnknownRecordKindError.notRegistered(.weightRecord)) {
                 try SyncBoxSaveOrder.apply(
                     result, kinds: kinds, cache: cache,
-                    savePending: { log.saves.append(.pending(enqueued: $0, healthSyncState: $1)) },
+                    savePending: {
+                        log.saves.append(.pending(enqueued: $0, healthSyncStateUpdate: $1))
+                    },
                     saveCache: {
                         log.saves.append(.cache(changes: $0, afterSequence: $1?.afterSequence))
                     },
@@ -307,14 +321,10 @@ struct SyncBoxSaveOrderTests {
         }
     }
 
-    /// 置き場の操作の閉包が呼ばれた順の記録。各テストの閉包が足す
     final class SaveLog {
         enum Save: Equatable {
-            /// 送り待ちの置き場への保存。足した送り待ちと、書いたヘルスケアの同期の進み具合
-            case pending(enqueued: [PendingEntry], healthSyncState: HealthSyncState?)
-            /// キャッシュの置き場への保存。当てた変更の数と、この保存で書いた通し番号
+            case pending(enqueued: [PendingEntry], healthSyncStateUpdate: HealthSyncStateUpdate?)
             case cache(changes: Int, afterSequence: Int?)
-            /// 結果を受け取った送り待ちを消す保存
             case removingPending(writeIds: Set<UUID>)
         }
 

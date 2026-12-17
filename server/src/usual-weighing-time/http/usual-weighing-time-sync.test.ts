@@ -14,9 +14,7 @@ import { beforeEach, describe, expect, test } from "vitest";
 describe("いつもの時刻の同期", () => {
   let sessionToken: string;
   let clock: ReturnType<typeof useFakeClock>;
-  // 基準の今日（日本時間）から days 日前の、日本時間の hh:mm の時刻
   let tokyoTime: (days: number, time: string) => number;
-  // 時計を進めてから送る。偽の時計は止まっているので、要求ごとに受け取った時刻を変え、後の要求を後にする
   let push: (writes: unknown[], clientState?: Record<string, unknown>) => Promise<void>;
   let pullUsualWeighingTime: (afterSequence?: number) => Promise<PullResult["changes"]>;
   let lastSequence: () => Promise<number>;
@@ -25,7 +23,6 @@ describe("いつもの時刻の同期", () => {
     mockAppleKeysEndpointOk();
     mockExchangeAppleAuthorizationCodeOk();
     ({ sessionToken } = await signInTestAccount(generateRecordId()));
-    // 使い始めた日より前の記録は直せないので、基準の今日を 60 日先の日本時間の昼にする
     const today = computeCalendarDayInTimeZone(
       new Date(Date.now() + 60 * dayMilliseconds),
       "Asia/Tokyo",
@@ -229,7 +226,6 @@ describe("いつもの時刻の同期", () => {
     });
   });
 
-  // 基準の今日の昼（日本時間）は、パゴパゴ（UTC−11）では前の日の夕方
   describe("基準の今日の日本時間の朝の記録を含めて3日あるとき", () => {
     let writes: ReturnType<typeof weightAt>[];
 

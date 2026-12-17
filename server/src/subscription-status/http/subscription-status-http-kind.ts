@@ -57,7 +57,7 @@ const subscriptionSchema = z
   ])
   .openapi("SubscriptionStatusSubscription");
 
-// 取りに行く変更の record の形。値は null を持たず、その値が意味を持つ場合にだけ持つ（#647 の「同期」）
+// 値は null を持たず、その値が意味を持つ場合にだけ持つ（#647 の「同期」）
 const subscriptionStatusRecordSchema = z
   .discriminatedUnion("type", [
     z
@@ -79,7 +79,6 @@ export const subscriptionStatusHttpKind: HttpRecordKind<
   never,
   typeof subscriptionStatusRecordSchema
 > = {
-  // サーバーだけが書く種類なので、端末からの書き込みは届かない
   writes: undefined,
   recordSchema: subscriptionStatusRecordSchema,
   toRecord: (status) =>

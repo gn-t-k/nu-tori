@@ -8,13 +8,9 @@
 
     extension TermsAgreementSheetView {
         fileprivate enum Sample: CaseIterable {
-            /// 出したところ
             case ready
-            /// 同意を送って、応答を待っている
             case agreeing
-            /// インターネットにつながらず、送れなかった
             case failedUnreachable
-            /// ほかの理由で、受け付けられなかった
             case failedRetryLater
 
             var progress: TermsAgreementSheetView.Progress {

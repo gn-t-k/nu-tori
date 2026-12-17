@@ -28,7 +28,6 @@ import { recordPhotographedMeal } from "./testing/record-photographed-meal";
 import { runEstimationAlarm } from "./testing/run-estimation-alarm";
 import { useFakeClock } from "./testing/use-fake-clock";
 
-// 推定を始めるときの、使えるかの判定（#647 の「推定と返事」）。同期の要求は Asia/Tokyo で送る
 describe("サブスクリプション切れのときの推定", () => {
   let accountId: string;
   let sessionToken: string;
@@ -41,7 +40,6 @@ describe("サブスクリプション切れのときの推定", () => {
     mockAppleKeysEndpointOk();
     mockExchangeAppleAuthorizationCodeOk();
     ({ accountId, sessionToken } = await signInTestAccount(generateRecordId()));
-    // 張ったアラームがひとりでに動かないよう、時計を先に進めておく
     clock = useFakeClock(Date.now() + 86_400_000);
     today = computeCalendarDayInTimeZone(new Date(), "Asia/Tokyo");
     mockCreateEstimationProviderOk();

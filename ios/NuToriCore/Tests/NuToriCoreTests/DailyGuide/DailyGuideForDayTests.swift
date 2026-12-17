@@ -49,14 +49,12 @@ struct DailyGuideForDayTests {
         }
     }
 
-    /// 入力は引き方に使う値だけを持つ。ほかの値は引き方に効かないので、決まった値で埋める
     struct InputGoal: Decodable {
         let goal: Goal
 
         init(from decoder: any Decoder) throws {
             let container = try decoder.container(keyedBy: CodingKeys.self)
             let id = try container.decode(UUID.self, forKey: .id)
-            // 閉じていない目標は、JSON に終わった日のキーが無い
             let closure: Goal.Closure? =
                 container.contains(.endedOn)
                 ? Goal.Closure(

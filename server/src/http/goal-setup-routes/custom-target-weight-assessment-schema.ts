@@ -6,7 +6,6 @@ import { proposalPaceSchema } from "./proposal-pace-schema";
 
 const startedOnSchema = z.string().openapi({ description: "計算に使った開始の日（YYYY-MM-DD）" });
 
-// 自分で決める目標体重の応答。理由の値は、増えても古い版のアプリが読めるよう文字列で持つ
 export const customTargetWeightAssessmentSchema = z
   .discriminatedUnion("status", [
     z

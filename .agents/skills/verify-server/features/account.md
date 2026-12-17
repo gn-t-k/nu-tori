@@ -29,6 +29,4 @@ Preconditions:
 
 ## Gotchas
 
-- `POST /v1/sessions`（Sign in with Apple）と、Apple のサーバー間通知（`/v1/apple-server-notifications` など）は手元で通せない。サインインの入口を変えた PR は「確かめていない」と書き、TestFlight の版で確かめる
 - 無料体験の最後の日は、使い始めた日と課金を入れた日（開発用の `BILLING_STARTED_ON`、`wrangler.jsonc`）の遅いほうから数える。課金を入れた日が30日より前でないと、60日前に使い始めても無料体験が終わらない
-- 削除の `204` だけでは足りない。続く要求の `401` まで見る

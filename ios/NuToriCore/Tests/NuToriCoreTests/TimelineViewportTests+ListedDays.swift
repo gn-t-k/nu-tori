@@ -3,10 +3,8 @@ import NuToriCore
 import Testing
 
 extension TimelineViewportTests {
-    /// 1回に並べるのは、項目が 30 個たまるまで。見出しを描かない日（今日でなく項目も無い日）は区切りを置かないので数えない
     @Suite("並べる日")
     struct ListedDays {
-        /// 今日までの日の並び。`recordCounts` は古い日から今日への、日ごとの体重記録の数
         static func days(recordCounts: [Int]) throws -> [Timeline.Day] {
             let today = TimelineViewportTests.today
             let firstDay = today.advanced(by: -(recordCounts.count - 1))
@@ -35,24 +33,20 @@ extension TimelineViewportTests {
             ).days
         }
 
-        /// 毎日10個の項目がある40日。開いたときに並べるのは、新しいほうの3日
         static func fortyDays() throws -> [Timeline.Day] {
             try days(recordCounts: Array(repeating: 10, count: 40))
         }
 
-        /// 日の並びが届いて、開いたところ
         static func opened(with days: [Timeline.Day]) -> TimelineViewport {
             var viewport = TimelineViewportTests.opened()
             _ = viewport.daysChanged(from: days, to: days, now: notJustAdded)
             return viewport
         }
 
-        /// 使う人が上へ動かし、一番下が画面の外に出た所で止めたところ
         static func scrolledAway(from days: [Timeline.Day]) -> TimelineViewport {
             TimelineViewportTests.scrolledAway(from: opened(with: days))
         }
 
-        /// いちばん新しい体重の時刻。今として渡すと、その体重を、たった今入力欄から足したものとみなす
         static func addedAt(_ days: [Timeline.Day]) throws -> Date {
             try #require(
                 days.last?.items.last.flatMap { item -> Date? in
@@ -61,7 +55,6 @@ extension TimelineViewportTests {
                 })
         }
 
-        /// どの記録の時刻からも離れた今。届いた項目を、たった今ここで足したものとみなさない
         static let notJustAdded = Date.distantFuture
 
         @Suite("項目が1回に並べる数より少ないタイムラインを開いたとき")
@@ -234,12 +227,10 @@ extension TimelineViewportTests {
                 let days = try ListedDays.fortyDays()
                 added = try ListedDays.days(recordCounts: Array(repeating: 10, count: 39) + [11])
                 viewport = ListedDays.scrolledAway(from: days)
-                // 上端まで遡って、古い日を足す
                 TimelineViewportTests.touch(&viewport)
                 viewport.startPositionChanged(to: .atStart)
                 _ = viewport.scrollPhaseChanged(from: .interacting, to: .idle, in: days)
                 _ = viewport.takeWaitingInstructions()
-                // 一番下へ戻る
                 TimelineViewportTests.touch(&viewport)
                 viewport.startPositionChanged(to: .belowStart)
                 viewport.endPositionChanged(to: .shown)

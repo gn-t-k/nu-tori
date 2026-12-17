@@ -33,7 +33,6 @@ extension TimelineTests {
                 id: UUID(), body: "ナッツはどうでしょう。", sentTextId: snackQuestion.id, mealIds: [])
             snack = try .fixture(eatenAt: "2026-09-24T15:30:00+09:00", status: .estimated)
             evening = try .manual(72.8, at: "2026-09-24T20:00:00+09:00", in: "Asia/Tokyo")
-            // 体重の知らせは体重記録のある日には並ばないので、記録のあいだに置ける目標を立てる知らせで確かめる
             notice = try .goalSetup(issuedAt: "2026-09-24T21:00:00+09:00")
             night = try .manual(72.6, at: "2026-09-24T22:00:00+09:00", in: "Asia/Tokyo")
             afterWeight = try .fixture("体重が減った", sentAt: "2026-09-24T22:10:00+09:00")
@@ -58,7 +57,6 @@ extension TimelineTests {
                 today: CalendarDay(year: 2026, month: 9, day: 24))
         }
 
-        /// 項目の ID と、その前を詰めるか空けるか
         private var spacings: [String: Timeline.ItemSpacing] {
             let day = timeline.days[0]
             return Dictionary(
@@ -104,7 +102,6 @@ extension TimelineTests {
             #expect(spacings[Timeline.Item.weightRecord(morning).id] == .dayStart)
         }
 
-        /// 送った文章の吹き出しの項目の ID
         private func itemId(of sentText: SentText) -> String {
             Timeline.Item.sentText(
                 SentTextBubble(sentText: sentText, meals: [], replyLine: nil, rejectedLine: nil)
@@ -112,7 +109,6 @@ extension TimelineTests {
             .id
         }
 
-        /// 返事の項目の ID
         private func itemId(replying reply: AiUtterance) -> String {
             Timeline.Item.reply(
                 TimelineReply(
@@ -121,7 +117,6 @@ extension TimelineTests {
             ).id
         }
 
-        /// 知らせの項目の ID
         private func itemId(of notice: Notice) -> String {
             Timeline.Item.goalSetupNotice(notice).id
         }

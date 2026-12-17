@@ -5,9 +5,6 @@ import { evaluateCustomTargetWeight } from "../../goal/domain/evaluate-custom-ta
 import type { GoalSetupRequestRejectedError } from "../../goal/domain/goal-setup-request-rejected-error";
 import { accountRequests } from "./account-requests";
 
-// 出来事を返しうる入口を、記録を読み書きせずに答える偽物に差し替える。
-// 出来事の既定は、写真を受け取れなかった出来事を1つ返す。
-// 目標の設定の入口は、体重の傾向 65kg・推定消費カロリー 2200kcal の計算の元から出した答えで成功する
 export const mockAccountRequestsOk = (overrides?: Partial<Answers>) => {
   const answers = { ...defaultAnswers(), ...overrides };
   return spyOnAccountRequests(answers.usageEvents, {
@@ -18,7 +15,6 @@ export const mockAccountRequestsOk = (overrides?: Partial<Answers>) => {
   });
 };
 
-// 目標の設定の入口を、受け取ったエラーで失敗させる。ほかの入口は mockAccountRequestsOk と同じに答える
 export const mockAccountRequestsError = (
   error: GoalSetupRequestRejectedError,
   overrides?: Partial<Pick<Answers, "usageEvents">>,
@@ -30,7 +26,6 @@ export const mockAccountRequestsError = (
     decideGoal: R.fail(error),
   });
 
-// どの入口の答えの型にも入る出来事。写真を受け取る入口の答えがいちばん狭い
 type AnswerableUsageEvents = Awaited<
   ReturnType<typeof accountRequests.receiveMealPhoto>
 >["usageEvents"];
@@ -79,7 +74,6 @@ const defaultAnswers = (): Answers => {
         targetWeightKg: 63,
       }),
     },
-    // 決めた記録を作らずに済むよう、決めずに新しい案を返す答えにしている
     goalDecision: { status: "recalculated", proposals: goalProposals },
   };
 };

@@ -5,7 +5,6 @@ import type { ClassificationResult } from "../../domain/conversation-provider";
 import { LlmCallError } from "../../../domain/llm-call-error";
 import { haikuClassificationOutputSchema } from "./haiku-classification-output-schema";
 
-// Haiku 5.5 の読み分けの応答を読む。評価（server/evals/classify）も同じ読み方で数える。
 // 出力の上限で切れた応答と、答えなかった応答は、構造化出力が途中で終わっていたり空だったりする
 export const readHaikuClassification = (
   message: Anthropic.Message,

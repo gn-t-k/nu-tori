@@ -9,7 +9,6 @@ import { durableObjectFactory } from "../../../durable-object/testing/durable-ob
 import { writeGoalAchievement } from "../../domain/write-goal-achievement";
 import { writeGoalDeadlineConfirmation } from "../../domain/write-goal-deadline-confirmation";
 
-// 新しいアカウントに目標の行を置き、達成と期限の日の確定を順に書く。投げたエラーの文（投げなければ undefined）と、書いたあとの行を返す
 export const writeGoalProgressInAccount = (
   seed: (factory: ReturnType<typeof durableObjectFactory>) => Promise<RecordId>,
   writes: readonly GoalProgressWrite[],

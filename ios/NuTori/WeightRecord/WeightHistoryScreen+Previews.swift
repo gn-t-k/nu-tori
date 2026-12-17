@@ -13,9 +13,7 @@
 
     extension WeightHistoryScreen {
         fileprivate enum Sample: CaseIterable {
-            /// 使い始めて3週。どの日も1件
             case oneRecordADay
-            /// 体重計のアプリと手の記録が同じ日にあり、「ほか1件」を添える日がある
             case severalRecordsOnADay
 
             static let firstDay = CalendarDay.sampleToday.advanced(by: -20)

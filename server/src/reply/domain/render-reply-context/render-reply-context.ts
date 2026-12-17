@@ -109,7 +109,6 @@ const renderStructuredValues = (values: ReplyContextStructuredValues): string =>
         ? "なし"
         : `${formatDateTime(values.lastWeightRecord.at)} ${formatNumber(values.lastWeightRecord.weightKg, 1)} kg`
     }`,
-    // 目標を立てる前の人には節ごと書かない（返事の指示が、1日の目安の無いときの代わりの文を持つ）
     ...(values.goal === undefined ? [] : ["", ...renderGoal(values.goal)]),
   ].join("\n");
 
@@ -241,14 +240,12 @@ const formatAmount = (
     .with({ type: "unknown" }, () => `${label}不明`)
     .exhaustive();
 
-// 小数は fractionDigits 桁で丸め、末尾の 0 を書かない
 const formatNumber = (value: number, fractionDigits: number): string =>
   String(Number(value.toFixed(fractionDigits)));
 
 const formatDishNames = (dishNames: readonly string[]): string =>
   dishNames.length === 0 ? "料理なし" : dishNames.join("、");
 
-// YYYY-MM-DDTHH:mm の壁時計を「10/10(土) 12:40」に
 const formatDateTime = (wallClock: string): string =>
   `${formatDate(wallClock.slice(0, "YYYY-MM-DD".length))} ${formatTime(wallClock)}`;
 

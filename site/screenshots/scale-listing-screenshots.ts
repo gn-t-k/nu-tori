@@ -10,7 +10,6 @@ import { withIsolatedPage } from "./with-isolated-page.ts";
 const mediumWidth = 1206;
 const mediumHeight = 2622;
 
-// 6.9 インチと縦横の比がほぼ同じ（縮めた高さの差は2ピクセルに満たない）なので、撮り直しも枠も使わずに縮めるだけにする
 export const scaleListingScreenshots = async ({
   listingDirectory,
   mediumDirectory,

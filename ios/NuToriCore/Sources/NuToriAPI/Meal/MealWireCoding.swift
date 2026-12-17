@@ -36,6 +36,33 @@ struct MealWireCoding: RecordKindWriteWireCoding {
                     )
                 ))
         }
+        if case .createUsualDishMeal(let writeId, let meal) = write {
+            return .init(
+                recordId: meal.id,
+                body: .createUsualDishMeal(
+                    .init(
+                        id: writeId.canonicalString,
+                        _type: .createUsualDishMeal,
+                        meal: .init(
+                            id: meal.id.canonicalString,
+                            eatenAt: meal.eatenAt.millisecondsSince1970,
+                            eatenAtUtcOffsetSeconds: meal.eatenUtcOffsetSeconds,
+                            sentAt: meal.sentAt.millisecondsSince1970,
+                            sentTimeZone: meal.sentTimeZone.identifier
+                        ),
+                        dishes: meal.dishes.map { dish in
+                            .init(
+                                dishId: dish.dishId.canonicalString,
+                                sourceDishId: dish.sourceDishId.canonicalString,
+                                ingredients: dish.ingredients.map {
+                                    .init(
+                                        ingredientId: $0.ingredientId.canonicalString,
+                                        sourceIngredientId: $0.sourceIngredientId.canonicalString)
+                                })
+                        }
+                    )
+                ))
+        }
         if case .updateMeal(let writeId, let mealId, let eatenAt) = write {
             return .init(
                 recordId: mealId,
@@ -69,7 +96,6 @@ struct MealWireCoding: RecordKindWriteWireCoding {
         func sentWrite(_ wire: Components.Schemas.SyncWrite) throws -> SyncWrite? {
             if case .createMeal(let write) = wire {
                 let meal = write.meal
-                // 端末が作る食事は写真の食事だけなので、送った文章の ID は読まない
                 guard
                     let entryMethod = SyncedMeal.EntryMethod(
                         wireName: meal.entryMethod, sentTextId: nil)
@@ -88,6 +114,27 @@ struct MealWireCoding: RecordKindWriteWireCoding {
                         photoIds: try meal.photos.map { try uuid($0.id) }
                     ))
             }
+            if case .createUsualDishMeal(let write) = wire {
+                let meal = write.meal
+                return .createUsualDishMeal(
+                    writeId: try uuid(write.id),
+                    meal: NewUsualDishMeal(
+                        id: try uuid(meal.id),
+                        eatenAt: Date(millisecondsSince1970: meal.eatenAt),
+                        eatenUtcOffsetSeconds: meal.eatenAtUtcOffsetSeconds,
+                        sentAt: Date(millisecondsSince1970: meal.sentAt),
+                        sentTimeZone: try knownTimeZone(meal.sentTimeZone),
+                        dishes: try write.dishes.map { dish in
+                            NewUsualDishMeal.DishCopy(
+                                dishId: try uuid(dish.dishId),
+                                sourceDishId: try uuid(dish.sourceDishId),
+                                ingredients: try dish.ingredients.map {
+                                    NewUsualDishMeal.IngredientCopy(
+                                        ingredientId: try uuid($0.ingredientId),
+                                        sourceIngredientId: try uuid($0.sourceIngredientId))
+                                })
+                        }))
+            }
             if case .updateMeal(let write) = wire {
                 return .updateMeal(
                     writeId: try uuid(write.id), mealId: try uuid(write.mealId),
@@ -102,7 +149,6 @@ struct MealWireCoding: RecordKindWriteWireCoding {
 }
 
 extension SyncChange {
-    /// 知らない入口と、読めない ID・タイムゾーンは nil にする。送った文章の ID は文章の食事だけが持ち、古い版のアプリは読み飛ばす
     struct MealPayload: Decodable {
         let id: String
         let eatenAt: Int

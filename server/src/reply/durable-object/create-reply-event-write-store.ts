@@ -63,9 +63,7 @@ export const createReplyEventWriteStore = (db: DrizzleSqliteDODatabase): ReplyEv
         { result: "succeeded" },
         { result: "timed_out" },
         { result: "invalid_response" },
-        () => {
-          // エラーの種類は、提供元のエラーと 400 のときだけ
-        },
+        () => {},
       )
       .with({ result: "provider_error" }, { result: "bad_request" }, ({ errorType }) => {
         db.insert(replyGenerationAttemptErrors)

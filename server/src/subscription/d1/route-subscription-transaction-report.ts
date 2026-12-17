@@ -3,9 +3,6 @@ import type { AppStoreSubscriptionTransaction } from "../domain/read-app-store-s
 import { createAppAccountTokenStore } from "./create-app-account-token-store";
 import { createAppStoreSubscriptionRouteStore } from "./create-app-store-subscription-route-store";
 
-// 端末から知らされた取引を、このアカウントに結びつけてよいかを D1 で決める（#647 の「取引を知らせる」）。
-// ほかのアカウントの案内がある、または取引の購入者のトークンがほかの今あるアカウントのものなら、何も書かずに断る。
-// 案内が無ければこのアカウントで書く
 export const routeSubscriptionTransactionReport = async (
   d1: D1Database,
   accountId: string,

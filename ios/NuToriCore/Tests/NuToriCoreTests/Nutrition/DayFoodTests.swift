@@ -4,7 +4,6 @@ import Testing
 
 @Suite("1日の食べた量")
 struct DayFoodTests {
-    /// P 10 g・F 10 g・C 17.5 g。P×4 : F×9 : C×4 = 40 : 90 : 70 で、割合は 0.2・0.45・0.35
     static let lunchNutrients: [Nutrient: Double] = [
         .energyKcal: 520, .proteinG: 10, .fatG: 10, .carbohydrateG: 17.5,
     ]

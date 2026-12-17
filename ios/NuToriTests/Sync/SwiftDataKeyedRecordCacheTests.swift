@@ -5,8 +5,6 @@ import Testing
 
 @testable import NuTori
 
-/// 行と記録の対応は、種類ごとのテスト（`Cached…CacheTests`）で確かめる。ここでは、保存の前に続けて読み書きしたときの adapter を確かめる。
-/// 当て方（`CacheApplying`）は、1回の保存の前に、足す・消すを続けて呼ぶ
 @Suite("SwiftData の、ID で引く記録のキャッシュ")
 struct SwiftDataKeyedRecordCacheTests {
     static func sentText(id: UUID, body: String) throws -> SentText {
@@ -15,7 +13,6 @@ struct SwiftDataKeyedRecordCacheTests {
             timeZone: try #require(TimeZone(identifier: "Asia/Tokyo")))
     }
 
-    /// 記録を1件保存してあるキャッシュ。置き場は、キャッシュを使うあいだ持っておく
     @MainActor static func savedCache() throws -> (
         store: SwiftDataSyncStore, cache: SwiftDataKeyedRecordCache<CachedSentText>,
         saved: SentText

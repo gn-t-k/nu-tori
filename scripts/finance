@@ -1,16 +1,12 @@
 #!/usr/bin/env node
-// 月1回の定期のタスクが、前の月の利用額と App Store の数字を読む。GET だけを送り、呼ぶ口と月の区切り方をここ1か所に置く
-// 出力は金額を含むので、ファイルにもログにも残さず、呼んだセッションの中だけで使う（docs/agents/tooling.md の「お金の数字を読む」）
-// 拡張子の無いファイルは Node が CommonJS として読むので、import と top-level await を使わない
 "use strict";
 
 const { ExpectedFailure } = require("./expected-failure.js");
-const { readFinanceReport } = require("./app-store-connect");
+const { AppStoreConnectFailure, readFinanceReport } = require("./app-store-connect");
 
 const main = async () => {
   const [command, month] = process.argv.slice(2);
   const commands = { cloudflare: runCloudflare, "app-store": runAppStore };
-  // toString のような、オブジェクトが元から持つ名前を引かないよう、自分の鍵だけを見る
   const run = Object.hasOwn(commands, command ?? "") ? commands[command] : undefined;
   if (!run || !/^\d{4}-(0[1-9]|1[0-2])$/.test(month ?? "")) {
     throw new ExpectedFailure(
@@ -29,7 +25,6 @@ const runCloudflare = async (month) => {
 };
 
 const runAppStore = async (month) => {
-  // 日ごとのレポートは翌日に出る。月の最後の日の分が出たあとに読むよう、2日待つ
   if (monthRange(month).end.getTime() + 2 * DAY > Date.now()) {
     throw new ExpectedFailure(`${month} の最後の日のレポートがまだ出ていないかもしれない。月が終わって2日たってから渡す`);
   }
@@ -39,30 +34,24 @@ const runAppStore = async (month) => {
   return computeAppStoreMonthlyNumbers({ month, readReport });
 };
 
-// その月に使った額 = 従量の分（日ごとの行のうち、その月の日の分）+ 定額の契約の月あたりの額
-// 払った額（billing/history）にしないのは、請求書がドメインの年額も含み、年額のもの ÷ 12 と二重に数えるため（#760）
 const computeCloudflareMonthlyCost = async ({ token, month }) => {
   const { start, end } = monthRange(month);
   const accounts = await fetchCloudflareResult(token, "/accounts");
-  // 鍵は1つのアカウントのトークンで、ほかのアカウントの額を混ぜないよう、1つでなければ止まる
   if (accounts.length !== 1) throw new ExpectedFailure(`トークンが見るアカウントが1つでない（${accounts.length}）`);
   const account = `/accounts/${accounts[0].id}`;
 
   // 請求期間の起点（最初に買った日）が範囲に入らないと何も返らず、返る行は範囲の中の最初の起点の日から始まる
   // 請求期間は 31 日より短いので、月の頭の 31 日前から読めば、月の頭を含む請求期間の起点が必ず入る
-  // 範囲が2つの請求期間にまたがっても、終わりまでの行が返ることを 2026-11-02 に確かめた
   const from = isoDate(new Date(start.getTime() - 31 * DAY));
   const usage = await fetchCloudflareResult(token, `${account}/billable-usage?from=${from}&to=${isoDate(end)}`);
   const inMonth = usage
     .map((row) => {
       const day = new Date(row.ChargePeriodStart);
-      // 読めない日は、黙って外すと額が少なく出るので止まる
       if (Number.isNaN(day.getTime())) throw new ExpectedFailure(`読めない日の行がある: ${row.ChargePeriodStart}`);
       return { row, day };
     })
     .filter(({ day }) => day >= start && day < end);
   const days = new Set(inMonth.map(({ day }) => isoDate(day)));
-  // 保存の量（D1・KV・R2）の行は毎日出るので、月の頭か終わりの日が無ければ、行が欠けたとみて止まる
   const lastDay = isoDate(new Date(end.getTime() - DAY));
   if (!days.has(isoDate(start)) || !days.has(lastDay)) {
     throw new ExpectedFailure(`${isoDate(start)} か ${lastDay} の従量の行が無い。まだ出ていないか、範囲の読み方が変わった`);
@@ -73,7 +62,6 @@ const computeCloudflareMonthlyCost = async ({ token, month }) => {
   }
   const usageUsd = sum(inMonth.map(({ row }) => Number(row.ContractedCost)));
 
-  // 今の契約を、その月の終わりより前に始まったものだけ数える。月の途中で止めた契約は一覧に残らないので数えない
   const subscriptions = (await fetchCloudflareResult(token, `${account}/subscriptions`)).filter(
     (subscription) => new Date(subscription.created_date) < end,
   );
@@ -100,9 +88,6 @@ const computeCloudflareMonthlyCost = async ({ token, month }) => {
   };
 };
 
-// サブスクリプションの数字の式と取る先の正本は #591 の解決コメント。人数・解約・新しく入った人は、PostHog でなくここから数える
-// 返すのはレポートから数えた元の数だけで、そこから導ける月末の人数（期間ごとの人数の合計）と解約率は、ダッシュボードのページが出す
-// readReport(reportType, date) は、その日のレポートの TSV を返し、行が無い日は null を返し、ほかの失敗は投げる
 const computeAppStoreMonthlyNumbers = async ({ month, readReport }) => {
   const days = daysOf(month);
   const daysWithoutReport = Object.fromEntries(Object.values(REPORTS).map(({ key }) => [key, []]));
@@ -127,7 +112,6 @@ const computeAppStoreMonthlyNumbers = async ({ month, readReport }) => {
     return parseTsv(text, REPORTS[reportType].requiredColumns);
   };
 
-  // 月の途中の日の Subscription Report は数字に使わないので読まない。無い日として挙げるのは、読んだ日のうちの無い日だけ
   const firstDay = await readRows("SUBSCRIPTION", days[0]);
   const lastDay = await readRows("SUBSCRIPTION", days[days.length - 1]);
   const events = [];
@@ -144,8 +128,6 @@ const computeAppStoreMonthlyNumbers = async ({ month, readReport }) => {
     const { label } = durationOf(row["Standard Subscription Duration"]);
     subscribersByDuration[label] = (subscribersByDuration[label] ?? 0) + paidCountOf(row);
   }
-  // 配信は日本だけ（docs/agents/ios-release.md の最初の提出）なので、値段も手取りも円で来る。円でない行は、配信の国を足したとみて止まる。足すときに円への直し方を決める
-  // MRR は月末の日の有料で有効な数に値段を掛けて、月あたりに均す。値段はレポートの Customer Price から取り、スクリプトに書かない
   const mrrJpy = sum(
     paidRowsAtEnd.map((row) => {
       if (row["Customer Currency"] !== "JPY") throw new ExpectedFailure(`円でない値段の行がある: ${row["Customer Currency"]}`);
@@ -172,7 +154,6 @@ const computeAppStoreMonthlyNumbers = async ({ month, readReport }) => {
     cancellations: quantityOf(CANCEL_EVENTS),
     activeAtStart: sum(firstDay.map(paidCountOf)),
     daysWithoutReport,
-    // ここまで来たときは、同じ番号の Summary Sales Report が毎日、TSV か 404 で返っている（ほかの失敗なら上で止まる）。仮の番号では Summary Sales Report もサーバー誤りになる（#1031）ので、番号は正しい
     daysReportNotCreated,
     source:
       `App Store Connect の販売レポート（${days[0]}〜${days[days.length - 1]} の日ごと）。` +
@@ -182,7 +163,6 @@ const computeAppStoreMonthlyNumbers = async ({ month, readReport }) => {
   };
 };
 
-// 決定の4つの解約の出来事（Apple の Subscription events の名前）
 const CANCEL_EVENTS = [
   "Cancel",
   "Canceled from Billing Retry",
@@ -190,17 +170,13 @@ const CANCEL_EVENTS = [
   "Canceled After Renewal Extension",
 ];
 
-// サブスクリプションのレポートは、Apple がまだ作っていないとき（一度も売れていないアカウント）に、404 でなく 400「Invalid vendor number specified」を返す（#1031。見立てで、Apple の文書には無い）
-// 番号が本当に違う場合と見分けるため、Summary Sales Report には当てない（REPORTS の mayBeNotCreated）。同じ番号の Summary Sales Report が 404 以外で失敗すれば、そちらで止まる
 const isNotCreatedSubscriptionReport = (reportType, error) =>
   REPORTS[reportType].mayBeNotCreated &&
-  error instanceof ExpectedFailure &&
-  error.message.startsWith("400 ") &&
-  error.message.includes("Invalid vendor number specified");
+  error instanceof AppStoreConnectFailure &&
+  error.status === 400 &&
+  error.body.includes("Invalid vendor number specified");
 
-// 読むレポートの種類ごとの、出力の daysWithoutReport と daysReportNotCreated の鍵、版、数字に使う列と、Apple がまだ作っていないことがあるか（isNotCreatedSubscriptionReport）
 // 版は https://developer.apple.com/documentation/appstoreconnectapi/get-v1-salesreports の今の版（2026-11-04 に確かめた）。古い版は落とせなくなる
-// 列の名前で読むので、Apple が列を足しても並べ替えても読める。使う列が消えたら黙って 0 にせず止まる
 const REPORTS = {
   SUBSCRIPTION: {
     key: "subscription",
@@ -254,7 +230,6 @@ const durationOf = (value) => {
   return duration;
 };
 
-// 読めない数を 0 にすると額が少なく出るので止まる
 const toNumber = (value) => {
   const number = Number(String(value).replaceAll(",", ""));
   if (String(value).trim() === "" || !Number.isFinite(number)) throw new ExpectedFailure(`数でない値がある: ${value}`);
@@ -284,7 +259,6 @@ const sum = (values) => {
 
 const round = (value) => Math.round(value * 100) / 100;
 
-// Billing Read は請求先の住所や支払い方法も読めるので、呼ぶ口をここに挙げたものに絞る
 const CLOUDFLARE_PATHS = [/^\/accounts$/, /^\/accounts\/[0-9a-f]{32}\/(billable-usage|subscriptions)$/];
 
 const fetchCloudflareResult = async (token, pathAndQuery) => {
@@ -301,7 +275,6 @@ const fetchCloudflareResult = async (token, pathAndQuery) => {
   } catch {
     throw new ExpectedFailure(`${response.status} JSON でない応答: ${body.slice(0, 200)}`);
   }
-  // 誤りの本文は errors だけを出す。result には請求の中身が入りうる
   if (!response.ok || !parsed.success) {
     throw new ExpectedFailure(`${response.status} ${path}: ${JSON.stringify(parsed.errors)}`);
   }
@@ -311,9 +284,7 @@ const fetchCloudflareResult = async (token, pathAndQuery) => {
 
 module.exports = { computeAppStoreMonthlyNumbers };
 
-// テストが require したときは動かない
 if (require.main === module) {
-  // ExpectedFailure は scripts/app-store-connect と同じ型なので、そちらの道で止まった文も文だけを出す
   // process.exit は、パイプに書きかけの stderr を切ることがあるので、終了コードだけを決めて抜ける
   main().catch((error) => {
     console.error(error instanceof ExpectedFailure ? error.message : error);

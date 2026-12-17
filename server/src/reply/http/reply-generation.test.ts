@@ -46,8 +46,6 @@ describe("返事を作る", () => {
     mockAppleKeysEndpointOk();
     mockExchangeAppleAuthorizationCodeOk();
     ({ accountId, sessionToken } = await signInTestAccount(generateRecordId()));
-    // 張ったアラームがひとりでに動かないよう、時計を先に進めておく。
-    // 時刻は UTC の 03:00（東京の 12:00、ニューヨークの前の日の 23:00）にする（数える日を見分けるため）
     const tomorrow = new Date(Date.now() + 86_400_000);
     clock = useFakeClock(
       Date.UTC(tomorrow.getUTCFullYear(), tomorrow.getUTCMonth(), tomorrow.getUTCDate() + 1, 3),
@@ -74,7 +72,6 @@ describe("返事を作る", () => {
     return String(write.sentText["id"]);
   };
 
-  // 次に試みる時刻を過ぎるまで時計を進めて（いちばん長い待ちは 8 分）、アラームを動かす
   const runRetryAlarm = async () => {
     clock.advance(10 * 60_000);
     await runEstimationAlarm(accountId);
@@ -139,8 +136,6 @@ describe("返事を作る", () => {
     let replySpy: ReturnType<typeof mockCreateConversationProviderOk>;
     let deadlineOn: string;
     beforeEach(async () => {
-      // 体重が 70 kg のまま、使い始める前の摂取エネルギーが毎日 2,400 kcal。
-      // 逆算した推定消費カロリーは 2,400 kcal で、標準の案は 65.5 kg、1日の目安 2,000 kcal
       const today = todayInTokyo();
       const windowDays = Array.from({ length: 28 }, (_, index) => addDays(today, index - 28));
       deadlineOn = addDays(today, 90);
@@ -179,7 +174,6 @@ describe("返事を作る", () => {
           dailyGuide: { energyKcal: 2000, proteinG: 105, fatG: 55, carbohydrateG: 270 },
           expenditureKcal: 2400,
           latestWeeklyReview: undefined,
-          // 今日立てた目標なので、まだ出ない
           pace: { status: "pending" },
         },
       ]);
@@ -191,7 +185,6 @@ describe("返事を作る", () => {
     let breakfastId: string;
     let lunchId: string;
     beforeEach(async () => {
-      // 東京の 08:00 と 11:00 に食べた写真の食事（写真は送らないので、推定は写真を待ったまま）
       breakfastId = generateRecordId();
       lunchId = generateRecordId();
       await pushSyncWrites(sessionToken, {
@@ -208,7 +201,6 @@ describe("返事を作る", () => {
           }),
         ],
       });
-      // 文脈で ID を付けた今日の食事を、食べた順と逆に指す
       mockCreateConversationProviderOk({
         classification: "conversation",
         reply: (context) => ({
@@ -342,7 +334,6 @@ describe("返事を作る", () => {
         timeZone: "America/New_York",
       }).format(Date.now());
       await insertCountedReplyRequests(accountId, todayInNewYork, { generated: 10, halted: 0 });
-      // 端末のタイムゾーン（東京）と違うタイムゾーンで送る
       sentTextId = await sendText({ timeZone: "America/New_York" });
       await runEstimationAlarm(accountId);
     });
@@ -657,7 +648,6 @@ describe("返事を作る", () => {
     });
   });
 
-  // 無料体験が終わったアカウントの文章は、読み分けが提供元を呼ばずに止める。返事の流れが止めるのは、その文章の送り直し
   describe("無料体験が終わったアカウントが、止まった会話の文章を送り直したとき", () => {
     let sentTextId: string;
     let replySpy: ReturnType<typeof mockCreateConversationProviderOk>;

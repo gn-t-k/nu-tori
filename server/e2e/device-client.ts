@@ -2,26 +2,20 @@ import { z } from "zod";
 import { e2eRequestHeaders } from "../src/http/e2e-access";
 import { syncWriteSchema } from "../src/http/sync-routes/sync-write-schema";
 
-// 端末と同じ形で Worker の API を呼ぶ。主な流れ（run-main-flow.ts）と、手元で確かめる道具（cli/drive-device.ts）と、場面を作る道（create-scenario.ts）が使う。
-// 1つのクライアントを1台の端末として送り（deviceId が同じ）、セッションはサインインで作るか、残したトークンから戻す
 export type DeviceClient = {
-  // 端末の状態として送るタイムゾーン
   timeZone: string;
-  // 確かめの口でサインインし、新しいアカウントを作る。signedInAt を渡すと、その時刻にサインインしたことにする（使い始めた日がその日になる）
   signIn: (signedInAt?: Date) => Promise<DeviceSession>;
   resume: (saved: SavedSession) => DeviceSession;
 };
 
 export type DeviceConnection = {
   baseUrl: string;
-  // 確かめの口（/v1/e2e/*）と、開発用だけの時刻の差し替えに付ける秘密の値
   signInSecret: string;
   send: (url: string, init: RequestInit) => Promise<Response>;
   deviceId: string;
 };
 
 export type DeviceSession = SavedSession & {
-  // API を1回呼ぶ。e2e を渡すと確かめの秘密の値を付け、requestedAt があればその時刻に送ったことにする（目標の設定の要求が読む）
   call: (
     method: string,
     path: string,
@@ -32,20 +26,15 @@ export type DeviceSession = SavedSession & {
       e2e?: { requestedAt?: Date };
     },
   ) => Promise<Response>;
-  // 目標の設定の要求を、端末のタイムゾーンを添えて requestedAt に送ったことにし（開発用の環境だけで効く時刻の差し替え）、応答の本文を返す。
-  // 同期の外でその場で答えるので、200 でなければ、断った理由（code）を添えて投げる
   postGoalSetup: (
     path: GoalSetupPath,
     body: Record<string, unknown>,
     requestedAt: Date,
   ) => Promise<unknown>;
-  // 書き込みを送り、書き込みごとの結果を返す。受け付けられなかった書き込みがあれば、どれがなぜかを書いて投げる
   pushAppliedWrites: (writes: Write[]) => Promise<z.infer<typeof writeResultsSchema>["results"]>;
   pullChanges: (afterSequence: number) => Promise<z.infer<typeof changesPageSchema>>;
-  // hasMore が false になるまで取りに行き、変更を受け取った順に並べて返す
   pullAllChanges: (afterSequence?: number) => Promise<Change[]>;
   deleteAccount: () => Promise<void>;
-  // 取りに行く要求を1回送り、状態コードを返す。アカウントを削除したあとは 401
   probeSessionStatusCode: () => Promise<number>;
 };
 
@@ -53,12 +42,10 @@ type GoalSetupPath = "preview" | "proposals" | "decisions";
 
 export type SavedSession = z.infer<typeof savedSessionSchema>;
 
-// サインインの応答と、手元に残したセッションの形
 export const savedSessionSchema = z.object({ sessionToken: z.string(), accountId: z.string() });
 
 export type Change = z.infer<typeof changesPageSchema>["changes"][number];
 
-// 受け口（/v1/sync/writes）と同じ形。書き込みの種類や項目が変わると、型検査が送る側を教える
 export type Write = z.input<typeof syncWriteSchema>;
 
 export const createDeviceClient = (connection: DeviceConnection): DeviceClient => {

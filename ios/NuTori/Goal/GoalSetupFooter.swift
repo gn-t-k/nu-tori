@@ -1,8 +1,6 @@
 import NuToriCore
 import SwiftUI
 
-/// ページの下の行。左下に「戻る」（2ページ目から）、右に、そのページの主な操作。
-/// 大きな文字で横に入らないときは、ボタンの名前が1字ずつ折れないよう、「戻る」の下に主な操作を置く
 struct GoalSetupFooter<Primary: View>: View {
     let page: GoalSetupPage
     let goBack: () -> Void

@@ -1,6 +1,5 @@
 import XCTest
 
-/// 前回の体重があれば、体重のシートは中身の高さで開き、値の欄をキーボードで打ち始めたらキーボードのすぐ上に載る
 @MainActor
 final class WeightEntrySheetHeightWithPreviousWeightUITests: XCTestCase {
     private var app = XCUIApplication()

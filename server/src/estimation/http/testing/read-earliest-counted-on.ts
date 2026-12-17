@@ -1,6 +1,5 @@
 import { readRows } from "../../../http/sync-routes/testing/read-rows";
 
-// 回数に数えた推定を足す前の、いちばん早い予定の数える日
 export const readEarliestCountedOn = async (accountId: string): Promise<string> => {
   const [row] = await readRows(
     accountId,

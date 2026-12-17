@@ -4,7 +4,6 @@ import { trendFrom } from "../testing/trend-from";
 
 type Input = Parameters<typeof planPostDeadlineMaintenance>[0];
 
-// 期限が 2026-11-29（日曜）の減量の目標。2026-11-30 と 2026-12-07 は月曜
 const goal: Input["goal"] = {
   startingWeightTrendKg: 74,
   targetWeightKg: 70,
@@ -59,6 +58,20 @@ describe("期限後の維持", () => {
         targetWeightKg: 70.8,
         startingWeightTrendKg: 70.81,
       });
+    });
+  });
+
+  describe("その前の日曜までに体重が1つも無いとき", () => {
+    beforeEach(() => {
+      input = {
+        goal,
+        reviewedMonday: "2026-11-30",
+        weightTrend: trendFrom("2026-11-30", [70.6]),
+      };
+    });
+
+    test("移らないこと", () => {
+      expect(planPostDeadlineMaintenance(input)).toBeUndefined();
     });
   });
 

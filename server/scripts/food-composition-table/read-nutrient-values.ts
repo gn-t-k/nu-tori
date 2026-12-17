@@ -3,7 +3,6 @@ import { isNutrientName } from "../../src/domain/food-composition/nutrient-name"
 import { nutrientSourceColumns } from "../../src/domain/food-composition/nutrient-source-columns";
 import { readComponentValue } from "./read-component-value";
 
-// 成分識別子 → セルの値 から、栄養の項目ごとの値を読む。不明（どの列も「-」）の項目は持たない
 export const readNutrientValues = (
   components: Readonly<Record<string, unknown>>,
 ): Partial<Record<NutrientName, number>> => {

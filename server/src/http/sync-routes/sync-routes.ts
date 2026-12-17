@@ -62,7 +62,7 @@ const routes = new OpenAPIHono<{ Bindings: Env; Variables: RequestLogVariables }
                       }),
                       rejectionReason: z.string().optional().openapi({
                         description:
-                          "result が rejected のときだけ付く。値が増えても読めるよう文字列で持つ。ingredients_replaced は、推定し直しで料理の材料が置き換わっていた（料理の量の書き込みが前の材料を載せていた、前の材料の量を直そうとした）こと。awaiting_estimation は、推定を待っている食事（写真を待っている・推定中・翌日に推定）に料理を足そうとした、その料理と材料を直そうとした、または推定し直しを待っている料理（推定中・翌日に推定）とその材料を直そうとしたこと",
+                          "result が rejected のときだけ付く。値が増えても読めるよう文字列で持つ。ingredients_replaced は、推定し直しで料理の材料が置き換わっていた（料理の量の書き込みが前の材料を載せていた、前の材料の量を直そうとした）こと。awaiting_estimation は、推定を待っている食事（写真を待っている・推定中・翌日に推定）に料理を足そうとした、その料理と材料を直そうとした、または推定し直しを待っている料理（推定中・翌日に推定）とその材料を直そうとしたこと。source_changed は、いつもの料理の写す元の料理が消えていた、推定を待っていた、または今の材料の組が写そうとした組と違っていたこと",
                         example: "ingredients_replaced",
                       }),
                       current: syncWriteCurrentSchema.optional().openapi({
@@ -181,9 +181,7 @@ const routes = new OpenAPIHono<{ Bindings: Env; Variables: RequestLogVariables }
     },
   );
 
-// 応答のスキーマからは指さない。端末が、自分の登録簿と突き合わせるために読む
 routes.openAPIRegistry.register("RecordKindName", recordKindNameSchema);
-// 取りに行く変更の record は種類によらない形なので、種類ごとの値の形を、種類の名前から作った名前の部品として書き出す
 for (const [name, kind] of Object.entries(httpRecordKinds)) {
   routes.openAPIRegistry.register(toRecordComponentName(name), kind.recordSchema);
 }

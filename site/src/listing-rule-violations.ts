@@ -1,7 +1,6 @@
 import type { AppStoreConnectListing } from "./app-store-connect-listing";
 import { medicalDisclaimer } from "./medical-disclaimer";
 
-// 掲載情報が App Store の上限と、nu-tori の決まり（仕様 #853「テストの決定」）に外れるところを、決まった順で挙げる
 export const listingRuleViolations = (listing: AppStoreConnectListing): ListingRuleViolation[] => {
   const keywords = listing.keywords.split(",").map((keyword) => keyword.trim().toLowerCase());
   const nameAndSubtitle = `${listing.name}\n${listing.subtitle.text}`.toLowerCase();
@@ -22,7 +21,6 @@ export const listingRuleViolations = (listing: AppStoreConnectListing): ListingR
       "price-in-screenshot-headline",
       listing.screenshots.some(({ headline }) => hasPrice(headline.text)),
     ],
-    // 合成のコマンドが見出しの中で色を変える要の語は、見出しの文に含まれていなければならない（#867 の解決コメントの1）
     [
       "screenshot-emphasis-not-in-headline",
       listing.screenshots.some(
@@ -53,7 +51,6 @@ export type ListingRuleViolation =
   | "privacy-policy-url-missing"
   | "medical-disclaimer-missing";
 
-// 字は UTF-16 の単位でなく、見た目の1字（書記素）で数える
 const characterCount = (text: string) =>
   [...new Intl.Segmenter("ja", { granularity: "grapheme" }).segment(text)].length;
 

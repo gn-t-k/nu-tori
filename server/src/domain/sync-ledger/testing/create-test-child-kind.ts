@@ -10,7 +10,6 @@ export type TestChildStore = {
   removeWithDeletion: (id: RecordId) => void;
 };
 
-// 帳簿のテスト用の、サーバーだけが書く種類。テスト用の記録を親に持つ
 export const createTestChildKind = (
   store: TestChildStore,
 ): RecordKind<"test_child", never, number> => ({

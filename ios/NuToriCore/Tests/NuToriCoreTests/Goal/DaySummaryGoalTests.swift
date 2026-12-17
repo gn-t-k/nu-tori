@@ -2,7 +2,6 @@ import Foundation
 import NuToriCore
 import Testing
 
-/// 10月1日（木）に立てた、12月24日（木）までに 72.4 kg から 68.0 kg へ減らす目標（`Goal.losing()`）などの日のまとめ
 @Suite("日のまとめの目標")
 struct DaySummaryGoalTests {
     static func day(_ month: Int, _ day: Int) -> CalendarDay {
@@ -22,7 +21,6 @@ struct DaySummaryGoalTests {
         WeightTrend(days: days.map { WeightTrend.Day(day: $0.0, kilograms: $0.1) })
     }
 
-    /// 11月10日までの 14 日に4日記録し、傾向が 10月27日の 71.8 kg から 11月10日の 70.8 kg へ下がった（1週間に −0.5 kg）
     static func morningRecords(_ days: [Int], kilograms: Double = 70.8) throws -> [WeightRecord] {
         try days.map { day in
             try WeightRecord.manual(
@@ -216,7 +214,6 @@ struct DaySummaryGoalTests {
 
     @Suite("期限後の維持のとき")
     struct MaintainingAfterDeadline {
-        /// 12月25日に期限の日を確定し、12月28日に 68.3 kg を保つ目標へ移った
         static func goals() throws -> [Goal] {
             let maintenanceId = UUID()
             let previous = try GoalOverviewTests.losing(

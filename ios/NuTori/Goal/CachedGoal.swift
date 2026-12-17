@@ -2,44 +2,29 @@ import Foundation
 import NuToriCore
 import SwiftData
 
-/// 目標。期限と速さの案（減量・増量だけ）、達成と期限の日の確定（減量・増量だけ）、閉じたこと（終わった日と次の目標と終わり方）も同じ行に持つ
 @Model
 nonisolated final class CachedGoal {
     @Attribute(.unique) var goalId: UUID
-    /// YYYY-MM-DD
     var startedDay: String
     var startingWeightTrendKilograms: Double
     var targetWeightKilograms: Double
     var decidedAt: Date
     var timeZoneIdentifier: String
-    /// lose・gain・maintain
     var direction: String
-    /// YYYY-MM-DD。減量・増量だけにある
     var deadlineDay: String?
-    /// gentle・standard・hard・custom。減量・増量だけにある
     var pacePlan: String?
-    /// YYYY-MM-DD。閉じた目標だけにある
     var endedDay: String?
-    /// 閉じた目標だけにある
     var nextGoalId: UUID?
-    /// switched・moved_to_maintenance。閉じた目標だけにある
     var endReason: String?
-    /// YYYY-MM-DD。達成した目標だけにある
     var achievedDay: String?
-    /// 達成した目標だけにある
     var achievementJudgedAt: Date?
-    /// 達成した目標だけにある
     var achievementTimeZoneIdentifier: String?
-    /// 期限の日を確定した目標だけにある
     var deadlineWeightTrendKilograms: Double?
-    /// 期限の日を確定した目標だけにある
     var deadlineConfirmedAt: Date?
-    /// 期限の日を確定した目標だけにある
     var deadlineConfirmationTimeZoneIdentifier: String?
 
     init(_ goal: Goal) {
         goalId = goal.id
-        // 値は apply が入れる。欄をすべて埋めるまで apply を呼べない（Swift の init の決まり）ので、省けない欄に仮の値を入れる
         startedDay = ""
         startingWeightTrendKilograms = 0
         targetWeightKilograms = 0
@@ -49,7 +34,6 @@ nonisolated final class CachedGoal {
         apply(goal)
     }
 
-    /// 届いた値にそろえる。達成した・期限の日を確定した・閉じた目標は、同じ ID で届き直す
     func apply(_ goal: Goal) {
         startedDay = goal.startedDay.yearMonthDay
         startingWeightTrendKilograms = goal.startingWeightTrendKilograms
@@ -70,7 +54,6 @@ nonisolated final class CachedGoal {
         deadlineConfirmationTimeZoneIdentifier = goal.deadlineConfirmation?.timeZone.identifier
     }
 
-    /// 読めない日付・タイムゾーン・向き・速さの案・終わり方の行と、期限の無い減量・増量の行、閉じたこと・達成・期限の日の確定の値の一部だけがある行は nil
     func goal() -> Goal? {
         guard let startedDay = CalendarDay(yearMonthDay: startedDay),
             let timeZone = TimeZone(identifier: timeZoneIdentifier),

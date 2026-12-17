@@ -1,23 +1,14 @@
 public import Foundation
 
-/// 見守る要求で届く出来事（`GET /v1/sent-texts/{sentTextId}/reply-stream` の data の1つ）
 public enum ReplyStreamEvent: Sendable, Equatable {
-    /// 返事の生成を始めた。返事の記録の ID と同じで、試みをまたいで変わらない。つなぎ直したときは、すぐあとにそこまでの分が1つで届く
     case replyStarted(replyId: UUID)
-    /// できた分。届いた順につなぐ
     case textDelta(String)
-    /// 流している途中で試みが失敗した。つないだ分を捨てる。次の試みで初めから流し直す
     case textDiscarded
-    /// 返事を記録に書いた。このあと閉じる
     case replied(replyId: UUID)
-    /// 食事と読み分けた。このあと閉じる
     case classifiedAsMeal
-    /// その日の回数切れ。このあと閉じる
     case replyHalted
-    /// 作れなかった。このあと閉じる
     case replyFailed(SyncedSentTextStatus.FailureReason)
 
-    /// 閉じる前に1つだけ届く結果か
     public var isOutcome: Bool {
         switch self {
         case .replyStarted, .textDelta, .textDiscarded: false

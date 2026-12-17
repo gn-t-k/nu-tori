@@ -5,16 +5,11 @@ struct WeightScreen: View {
     let day: CalendarDay
     let records: [WeightRecord]
     let firstDay: CalendarDay
-    /// 最近4週の傾向のグラフ。点はキャッシュの記録からその場で出し、線は同期で届いた傾向から引く
     let trendChart: WeightTrendChart
-    /// 体重と食事の受け付けなかった1行。この画面は体重の1行だけを出す
     let rejectedLines: [RejectedLine]
     let capture: (ClientUsageEvent) async -> Void
-    /// 体重記録を直す編集を渡す
     let performEdit: (UserEdit) async -> Void
-    /// 目標が無いときの「目標を立てる」。タイムラインまで戻り、知らせのカードまで送って広げる。目標があれば nil
     let startGoalSetup: (() -> Void)?
-    /// 「目標 ›」。この画面の上に目標の画面を押して進む（戻るは「‹ 体重」）
     let openGoalScreen: () -> Void
 
     var body: some View {
@@ -32,7 +27,6 @@ struct WeightScreen: View {
             if let target = trendChart.target {
                 goalSection(target.kilograms)
             }
-            // 目標が無いあいだは、目標の行の場所に立てる入口を置く
             if let startGoalSetup {
                 Section {
                     Button("目標を立てる", action: startGoalSetup)
@@ -44,7 +38,6 @@ struct WeightScreen: View {
                     ForEach(recent.latest, id: \.record.id) { row in
                         recentRow(row)
                     }
-                    // 古い日は1段深い一覧に置き、この画面の長さを保つ
                     if recent.hasMore {
                         NavigationLink("すべての記録", value: TimelineNavigation.Route.weightHistory)
                             .accessibilityIdentifier("weight-history-link")
@@ -80,7 +73,6 @@ struct WeightScreen: View {
 
     @State private var correction = Correction.notEditing
 
-    /// 「目標　70.0 kg ›」の1行。値はグラフの目標体重の線と同じ目標体重だけで、あと何 kg・期限・ペースは目標の画面に置く（#771）
     private func goalSection(_ kilograms: Double) -> some View {
         Section {
             Button(action: openGoalScreen) {

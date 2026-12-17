@@ -2,7 +2,6 @@ import NuToriAPI
 import NuToriCore
 import SwiftUI
 
-/// 期限のページ。チップ「1か月後・2か月後・3か月後・6か月後」（6か月後が選べる最後の日を越えるときは「26週後」）と、「期限」の行の標準の DatePicker（compact）。選べる日は開始の日から 28〜182 日で、その幅を1行で書く。選んでから「次へ」
 struct GoalSetupDeadlinePage: View {
     let content: GoalSetupFlowContent
     let actions: GoalSetupFlowActions
@@ -17,7 +16,6 @@ struct GoalSetupDeadlinePage: View {
                     chipButton(chip)
                 }
             }
-            // 選べる幅は DatePicker の幅で伝え、幅の文は添えない
             deadlinePicker
             GoalSetupFooter(page: content.page, goBack: actions.goBack) {
                 Button("次へ", action: actions.proceedFromDeadline)
@@ -54,7 +52,6 @@ struct GoalSetupDeadlinePage: View {
         } label: {
             Text(label)
                 .font(.footnote)
-                // DESIGN.md の preset-chip（高さ 32、左右 12）。押せる範囲は 44 に広げる
                 .padding(.horizontal, 12)
                 .padding(.vertical, 6)
                 .foregroundStyle(selected ? Color.white : Color.primary)

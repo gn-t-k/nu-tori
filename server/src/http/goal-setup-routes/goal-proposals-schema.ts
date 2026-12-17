@@ -5,7 +5,6 @@ import type { GoalProposals } from "../../goal/domain/goal-offer";
 import { dailyGuidePlanSchema, toDailyGuidePlan } from "./daily-guide-plan-schema";
 import { proposalPaceSchema } from "./proposal-pace-schema";
 
-// 理由の値は、増えても古い版のアプリが読めるよう文字列で持つ（アプリは知らない理由を「知らない理由」として見せる）
 const goalProposalSchema = z
   .discriminatedUnion("status", [
     z
@@ -49,7 +48,6 @@ const acceptedTargetWeightRangeSchema = z
     description: "自分で決める目標体重の受け付ける幅（0.1 kg 単位、両端を含む）",
   });
 
-// 向きによらず載せる、計算の元
 const goalProposalsBasisShape = {
   startedOn: z.string().openapi({
     description:
@@ -70,7 +68,6 @@ const goalProposalsBasisShape = {
   }),
 };
 
-// 減量・増量のときに載せる、期限までの案
 const weightChangeProposalsShape = {
   ...goalProposalsBasisShape,
   deadlineOn: z.string().openapi({ description: "期限（YYYY-MM-DD）" }),
@@ -80,8 +77,6 @@ const weightChangeProposalsShape = {
   acceptedTargetWeightRange: acceptedTargetWeightRangeSchema.optional(),
 };
 
-// 目標案の応答。目標を決める要求が決めずに返す「新しい案」も、この形にする。
-// 受け付ける幅は、受け付ける目標体重が1つも無いときに付かない
 export const goalProposalsSchema = z
   .discriminatedUnion("direction", [
     z
@@ -111,8 +106,8 @@ export const toGoalProposalsResponse = ({
   expenditure,
   plan,
 }: GoalProposals): z.infer<typeof goalProposalsSchema> => {
-  // 送る JSON のキーの並びを前と同じ（開始の日、向き、計算の元）に保つため、開始の日を分けて置く
-  const measured = {
+  const basis = {
+    startedOn,
     expenditureKcal: expenditure.kcal,
     expenditureSource: expenditure.source,
     startingWeightTrendKg: startingWeightTrend.trendKg,
@@ -121,9 +116,8 @@ export const toGoalProposalsResponse = ({
   return match(plan)
     .returnType<z.infer<typeof goalProposalsSchema>>()
     .with({ direction: "maintain" }, ({ direction, maintenance }) => ({
-      startedOn,
+      ...basis,
       direction,
-      ...measured,
       maintenance: {
         targetWeightKg: maintenance.targetWeightKg,
         dailyGuide: toDailyGuidePlan(maintenance.dailyGuide),
@@ -133,9 +127,8 @@ export const toGoalProposalsResponse = ({
       { direction: "lose" },
       { direction: "gain" },
       ({ direction, deadlineOn, proposals, acceptedTargetWeightRange }) => ({
-        startedOn,
+        ...basis,
         direction,
-        ...measured,
         deadlineOn,
         proposals: proposals.map((proposal) =>
           match(proposal)

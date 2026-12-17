@@ -5,7 +5,6 @@ import { formatExampleValue } from "./format-example-value";
 const { assertWithin, scale, path } = chartGeometry;
 const { kg } = formatExampleValue;
 
-// 4週目の1日の目安を、見直さずに2年食べ続けたときの体重
 export const PlateauFigure = ({ caption }: { caption: string }) => {
   const { plateau, plateauStart, plateauAfterOneYear, plateauAfterTwoYears } = dailyGuideExample;
   const [width, height, left, right, top, bottom] = [360, 220, 34, 20, 16, 30];

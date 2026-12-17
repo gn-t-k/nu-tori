@@ -2,7 +2,6 @@ import Foundation
 import NuToriAPI
 import NuToriCore
 
-/// この端末の置き場・API・ヘルスケアにつないだ同期の働きを作る
 nonisolated struct DeviceSyncEngineSource: SyncEngineSource {
     let store: SwiftDataSyncStore
     let client: NuToriAPIClient
@@ -21,7 +20,6 @@ nonisolated struct DeviceSyncEngineSource: SyncEngineSource {
         (try? await deviceStore.signedInAccount())?.accountId
     }
 
-    /// 端末の ID を読んで無ければ作るので、段取りの actor の上で走ることに頼らず、MainActor で1つずつ走らせる
     @MainActor func engine(accountId: String) async -> SyncEngine {
         let version = ProcessInfo.processInfo.operatingSystemVersion
         return SyncEngine(

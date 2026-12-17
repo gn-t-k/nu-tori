@@ -57,7 +57,6 @@ struct PhotoExifTests {
             let dateTime = "2026:09:24 07:05:00"
             let withoutOffset = PhotoExif(dateTimeOriginal: dateTime, offsetTimeOriginal: nil)
 
-            // 名前で書いた、桁が足りない、秒まである
             #expect(
                 PhotoExif(dateTimeOriginal: dateTime, offsetTimeOriginal: "JST") == withoutOffset)
             #expect(
@@ -80,7 +79,6 @@ struct PhotoExifTests {
     struct UnreadableDateTime {
         @Test("撮影時刻が無いものにすること")
         func isNone() {
-            // 区切りが違う、時刻が無い、秒が無い、撮った機器が空白で埋めた
             #expect(read("2026-09-24 19:40:12") == .none)
             #expect(read("2026:09:24") == .none)
             #expect(read("2026:09:24 19:40") == .none)
@@ -94,7 +92,6 @@ struct PhotoExifTests {
 }
 
 extension PhotoExif {
-    /// 読めた時差。撮影時刻が無ければ nil
     fileprivate var utcOffsetSeconds: Int? {
         switch self {
         case .none: nil

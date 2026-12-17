@@ -7,10 +7,6 @@ import { parseEvalArguments } from "./parse-eval-arguments";
 import { runPromptfoo } from "./run-promptfoo";
 import { serverDirectory } from "./server-directory";
 
-// LLM の評価を回し、PR の本文に貼る要約を出す（読み分けは classify、返事は reply）。
-// 回し方（手で。CI と scripts/check には入れない）: server/ で `pnpm run evals:reply`（`--repeat 3` で場面ごとに 3 回回し、通った回を数える）。
-// 鍵の置き場は read-eval-api-key.ts。場面を回す前に鍵で呼べるかを確かめる。
-// 結果の JSON は .scratch/（gitignore）に書く。別の版と比べるときは compare-eval.ts
 const { suiteName, rest, repeat } = parseEvalArguments(
   process.argv.slice(2),
   "tsx evals/run-eval.ts <classify|reply> [--repeat N]",
@@ -27,13 +23,14 @@ const results = await runPromptfoo({
   directory: serverDirectory,
   configPath: suite.configPath,
   repeat,
+  repeatedCases: suite.repeatedCases,
   outputPath: path.join(scratchDirectory, `${suiteName}-results.json`),
 });
 const { summary, passed } = suite.summarize(results);
 console.log(
   [
     `評価したコミット: ${describeCommit(serverDirectory)}`,
-    `場面ごとに回した数: ${repeat}`,
+    `場面ごとに回した数: ${suite.repeatedCases === "failing" ? `1（落ちた場面は ${repeat}）` : repeat}`,
     "",
     summary,
   ].join("\n"),

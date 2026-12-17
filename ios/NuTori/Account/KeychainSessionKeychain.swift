@@ -34,7 +34,6 @@ nonisolated struct KeychainSessionKeychain: SessionKeychain {
         case errSecItemNotFound:
             var attributes = baseQuery
             attributes[kSecValueData as String] = data
-            // 起動したあとの、ロック中のバックグラウンドの同期でも読めるようにする
             attributes[kSecAttrAccessible as String] =
                 kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
             let addStatus = SecItemAdd(attributes as CFDictionary, nil)

@@ -1,7 +1,5 @@
 import XCTest
 
-/// 「写真」で写真を選んでから、読み終えて食事のカードが出るまで、タイムラインの一番下に仮のカードを出す（#752）。
-/// 写真の選択は起動の値で差し替え（選ぶ画面を開かずに3枚選んだことにし、読み終えるまで3秒かける）
 @MainActor
 final class ShowPickedPhotosLoadingUITests: XCTestCase {
     private var app = XCUIApplication()
@@ -13,11 +11,11 @@ final class ShowPickedPhotosLoadingUITests: XCTestCase {
             account: "signed-in", api: "meal-estimation", healthLatestKilograms: nil,
             pickedPhotos: UITestPickedPhotos(source: .solidColors(count: 3), loadingSeconds: 3),
             timeZone: "Asia/Tokyo")
-        XCTAssertTrue(app.buttons["composer-photos"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.addMealButton.waitForExistence(timeout: 5))
     }
 
     func test_写真を読んでいるあいだ仮のカードを出し食事のカードが出たら外すこと() {
-        app.buttons["composer-photos"].tap()
+        XCTAssertTrue(app.chooseFromAddMealMenu("写真を選ぶ"))
 
         let loading = app.descendants(matching: .any)["picked-photos-loading"]
         XCTAssertTrue(loading.waitForExistence(timeout: 2))

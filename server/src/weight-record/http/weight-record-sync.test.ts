@@ -216,7 +216,6 @@ describe("体重記録の同期", () => {
         await pushSyncWrites(sessionToken, {
           writes: [updateWeightRecordWrite(recordId, { weightRecord: { weightKg: 71.0 } })],
         });
-        // もう1台は、1台目の直しを取りに行く前に直したので、版 2 で送る
         await pushSyncWrites(sessionToken, {
           writes: [
             updateWeightRecordWrite(recordId, { weightRecord: { weightKg: 70.0, version: 2 } }),
@@ -365,7 +364,6 @@ describe("体重記録の同期", () => {
     let recordId: string;
     let measuredAt: number;
     beforeEach(async () => {
-      // 使い始めた日より前の記録は直せないので、今の時刻で作る
       measuredAt = Date.now();
       const created = createWeightRecordWrite({
         weightRecord: { weightKg: 72.4, measuredAt, timeZone: "Asia/Tokyo" },

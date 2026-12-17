@@ -92,7 +92,6 @@ export const sessionRoutes = new OpenAPIHono<{ Bindings: Env }>().openapi(
   },
 );
 
-// 最初のサインインかどうかは Durable Object が決めるので、サインインのたびに引く
 const isFreeTrialUsedByEarlierAccount = (env: Env, accountId: string): Promise<boolean> =>
   createFreeTrialUsageStore(env.DB, env.APPLE_SUB_HASH_KEYS).isUsed(accountId);
 

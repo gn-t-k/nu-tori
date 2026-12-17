@@ -16,7 +16,6 @@ import { app } from "../../http/app";
 import { signInTestAccount } from "../../http/testing";
 import { mockCaptureExceptionOk } from "../../observability/capture-exception.mock";
 
-// Sentry に送る、App Store のサーバー通知と取引の知らせの失敗（#647 の「観測」）
 describe("サブスクリプションの失敗の Sentry への報告", () => {
   let chain: TestCertificateChain;
   let appleUserId: string;
@@ -68,7 +67,6 @@ describe("サブスクリプションの失敗の Sentry への報告", () => {
       env,
     );
 
-  // 送ったものに、署名つきの本文・購入者のトークン・Apple の sub が無いか
   const readSentSecrets = (signed: string) => {
     const sent = JSON.stringify(captureExceptionSpy.mock.calls);
     return [signed, appAccountToken, appleUserId].filter((value) => sent.includes(value));

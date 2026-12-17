@@ -9,6 +9,7 @@ import { pullSyncChanges, type PullResult } from "../../http/sync-routes/testing
 import { pushSyncWrites, type PushResults } from "../../http/sync-routes/testing/push-sync-writes";
 import { requireLastSequence } from "../../http/sync-routes/testing/require-last-sequence";
 import { signInTestAccount } from "../../http/testing";
+import { withoutAccountWideChanges } from "../../http/sync-routes/testing/without-account-wide-changes";
 import { deleteDishWrite } from "../../dish/http/testing/delete-dish-write";
 import { enableUsageEventSending } from "../../http/sync-routes/testing/enable-usage-event-sending";
 import {
@@ -22,7 +23,6 @@ describe("材料の同期", () => {
   let accountId: string;
   let sessionToken: string;
   let pullChangesAfter: (afterSequence: number) => Promise<PullResult["changes"]>;
-  // 推定した親子丼と、その材料の鶏もも肉（推定した量は 80 g）
   let dishId: string;
   let ingredientId: string;
   let lastSequence: number;
@@ -30,7 +30,6 @@ describe("材料の同期", () => {
     mockAppleKeysEndpointOk();
     mockExchangeAppleAuthorizationCodeOk();
     ({ accountId, sessionToken } = await signInTestAccount(generateRecordId()));
-    // 張ったアラームがひとりでに動かないよう、時計を先に進めておく
     useFakeClock(Date.now() + 86_400_000);
     pullChangesAfter = async (afterSequence) =>
       (await (await pullSyncChanges(sessionToken, { afterSequence })).json<PullResult>()).changes;
@@ -67,7 +66,7 @@ describe("材料の同期", () => {
     test("取りに行くと、直した量と出どころが直したの材料と、版の上がった料理が返ること", async () => {
       const changes = await pullChangesAfter(lastSequence);
       expect(
-        changes.map(({ kind, recordId, record }) => ({
+        withoutAccountWideChanges(changes).map(({ kind, recordId, record }) => ({
           kind,
           recordId,
           quantity: record["quantity"],

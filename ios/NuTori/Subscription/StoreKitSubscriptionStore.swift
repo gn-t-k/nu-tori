@@ -2,7 +2,6 @@ import Foundation
 import NuToriCore
 import StoreKit
 
-/// StoreKit 2 の adapter。署名はサーバーが確かめるので、確かめられなかった取引もそのまま渡す
 nonisolated struct StoreKitSubscriptionStore: SubscriptionStore {
     func products(ids: [String]) async throws -> [SubscriptionProduct] {
         try await Product.products(for: ids).compactMap { product in
@@ -41,7 +40,6 @@ nonisolated struct StoreKitSubscriptionStore: SubscriptionStore {
         } catch StoreKitError.userCancelled {
             return .cancelled
         } catch StoreKitError.networkError(let error) {
-            // 包まれた原因の型と番号を Sentry で読むため、包みを解く。つながらないときは送らずに済む
             return .failed(error)
         } catch StoreKitError.systemError(let error) {
             return .failed(error)
@@ -50,7 +48,6 @@ nonisolated struct StoreKitSubscriptionStore: SubscriptionStore {
         }
     }
 
-    /// 取引の値は持ち回らないので、終えていない取引から同じ ID のものを探して終える。見つからなければ終えてある
     func finish(_ transaction: AppStoreTransaction) async {
         for await verification in Transaction.unfinished
         where verification.unsafePayloadValue.id == transaction.id {
@@ -72,7 +69,6 @@ nonisolated struct StoreKitSubscriptionStore: SubscriptionStore {
 }
 
 nonisolated extension AppStorePurchaseAttempt {
-    /// 課金画面の `SubscriptionStoreView` で買えた結果も、これで口の形にする
     init(_ result: Product.PurchaseResult) {
         switch result {
         case .success(let verification):

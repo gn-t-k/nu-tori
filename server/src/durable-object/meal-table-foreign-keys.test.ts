@@ -1,17 +1,17 @@
 import { env, runInDurableObject } from "cloudflare:test";
 import { beforeEach, describe, expect, test } from "vitest";
 
-// Durable Object の SQLite の外部キーは、黙って効かなくなっても気づけるよう、食事・推定・料理・材料の表で確かめる
 type Sql = DurableObjectStorage["sql"];
 
 describe("食事・推定・料理・材料の表の外部キー", () => {
   describe("栄養の値と出どころのサブセットを持つ材料があるとき", () => {
-    test("材料を消すと、栄養の値と出どころのサブセットも消えること", async () => {
+    test("材料を消すと、作られた経路の行と、栄養の値と出どころのサブセットも消えること", async () => {
       const counts = await runInAccount((sql) => {
         seedIngredientWithNutrients(sql);
         sql.exec("DELETE FROM ingredients WHERE id = 'ingredient-1'");
         return {
           ingredients: countRows(sql, "ingredients"),
+          estimatedIngredients: countRows(sql, "estimated_ingredients"),
           nutrients: countRows(sql, "ingredient_nutrients"),
           foodComposition: countRows(sql, "food_composition_ingredients"),
           nutritionLabel: countRows(sql, "nutrition_label_ingredients"),
@@ -19,6 +19,7 @@ describe("食事・推定・料理・材料の表の外部キー", () => {
       });
       expect(counts).toEqual({
         ingredients: 0,
+        estimatedIngredients: 0,
         nutrients: 0,
         foodComposition: 0,
         nutritionLabel: 0,
@@ -139,6 +140,69 @@ describe("食事・推定・料理・材料の表の外部キー", () => {
     });
   });
 
+  describe("いつもの料理から写した料理と材料に、量の修正の比例の明細があるとき", () => {
+    let account: Account;
+    beforeEach(async () => {
+      account = createAccount();
+      await runIn(account, seedCopiedDishWithProportion);
+    });
+
+    test("材料の残る写しの料理は消せないこと", async () => {
+      await expect(
+        runIn(account, (sql) => {
+          sql.exec("DELETE FROM dishes WHERE id = 'dish-1'");
+        }),
+      ).rejects.toThrow(/FOREIGN KEY/);
+    });
+
+    test("材料を消してから料理を消すと、写しの行・写した材料・栄養・比例の明細が消え、控えと量の修正が残ること", async () => {
+      const counts = await runIn(account, (sql) => {
+        sql.exec("DELETE FROM ingredients WHERE dish_id = 'dish-1'");
+        sql.exec("DELETE FROM dishes WHERE id = 'dish-1'");
+        return {
+          copies: countRows(sql, "dish_copies"),
+          copyQuantities: countRows(sql, "dish_copy_quantities"),
+          ingredients: countRows(sql, "ingredients"),
+          copiedIngredients: countRows(sql, "copied_ingredients"),
+          foodComposition: countRows(sql, "food_composition_ingredients"),
+          nutritionLabel: countRows(sql, "nutrition_label_ingredients"),
+          nutrients: countRows(sql, "ingredient_nutrients"),
+          proportions: countRows(sql, "dish_quantity_correction_ingredients"),
+          receipts: countRows(sql, "sync_write_receipts"),
+          corrections: countRows(sql, "dish_quantity_corrections"),
+        };
+      });
+      expect(counts).toEqual({
+        copies: 0,
+        copyQuantities: 0,
+        ingredients: 0,
+        copiedIngredients: 0,
+        foodComposition: 0,
+        nutritionLabel: 0,
+        nutrients: 0,
+        proportions: 0,
+        receipts: 2,
+        corrections: 1,
+      });
+    });
+  });
+
+  describe("写していない料理があるとき", () => {
+    let account: Account;
+    beforeEach(async () => {
+      account = createAccount();
+      await runIn(account, seedDishWithEstimation);
+    });
+
+    test("写した材料は INSERT できないこと", async () => {
+      await expect(
+        runIn(account, (sql) => {
+          insertCopiedIngredient(sql, "copied-1", "dish-1");
+        }),
+      ).rejects.toThrow(/FOREIGN KEY/);
+    });
+  });
+
   describe("推定の予定の対象の食事があるとき", () => {
     test("食事を消すと、予定とのつなぎが消え、予定・推定・試みが残ること", async () => {
       const counts = await runInAccount((sql) => {
@@ -237,7 +301,6 @@ const runInAccount = <T>(run: (sql: Sql) => T): Promise<T> =>
     run(state.storage.sql),
   );
 
-// 準備と確かめる操作を、同じアカウントの Durable Object で別々に動かす
 type Account = ReturnType<typeof createAccount>;
 
 const createAccount = () => env.ACCOUNT.get(env.ACCOUNT.newUniqueId());
@@ -248,7 +311,6 @@ const runIn = <T>(account: Account, run: (sql: Sql) => T): Promise<T> =>
 const countRows = (sql: Sql, table: string): number =>
   sql.exec<{ count: number }>(`SELECT count(*) AS count FROM ${table}`).one().count;
 
-// 食事・料理・当てた推定（推定の量つき）。推定の予定は schedule-1、推定は estimation-1
 const seedDishWithEstimation = (sql: Sql) => {
   insertMeal(sql, "meal-1");
   insertDish(sql, "dish-1", "meal-1");
@@ -293,6 +355,39 @@ const seedQuantityCorrectionWithProportion = (sql: Sql) => {
   );
 };
 
+const seedCopiedDishWithProportion = (sql: Sql) => {
+  insertMeal(sql, "meal-1");
+  insertDish(sql, "dish-1", "meal-1");
+  insertReceipt(sql, "receipt-copy", "meal", "meal-1");
+  sql.exec(
+    "INSERT INTO dish_copies (dish_id, source_dish_id, sync_write_receipt_id) VALUES ('dish-1', 'source-dish-1', 'receipt-copy')",
+  );
+  sql.exec(
+    "INSERT INTO dish_copy_quantities (dish_id, quantity, unit, quantity_source) VALUES ('dish-1', 1, '杯', 'estimated')",
+  );
+  for (const id of ["copied-1", "copied-2"]) {
+    insertCopiedIngredient(sql, id, "dish-1");
+    sql.exec(
+      "INSERT INTO ingredient_nutrients (id, ingredient_id, nutrient, amount_per_basis) VALUES (?, ?, 'energy_kcal', 156)",
+      `nutrient-${id}`,
+      id,
+    );
+  }
+  sql.exec(
+    "INSERT INTO food_composition_ingredients (ingredient_id, food_number) VALUES ('copied-1', '01088')",
+  );
+  sql.exec(
+    "INSERT INTO nutrition_label_ingredients (ingredient_id, label_basis_grams) VALUES ('copied-2', 100)",
+  );
+  insertReceipt(sql, "receipt-1", "dish", "dish-1");
+  sql.exec(
+    "INSERT INTO dish_quantity_corrections (sync_write_receipt_id, quantity) VALUES ('receipt-1', 2)",
+  );
+  sql.exec(
+    "INSERT INTO dish_quantity_correction_ingredients (sync_write_receipt_id, ingredient_id, quantity) VALUES ('receipt-1', 'copied-1', 300)",
+  );
+};
+
 const insertDish = (sql: Sql, id: string, mealId: string) => {
   sql.exec(
     "INSERT INTO dishes (id, meal_id, name, position_in_meal) VALUES (?, ?, 'カレー', 0)",
@@ -314,11 +409,29 @@ const insertEstimation = (sql: Sql, scheduleId: string, estimationId: string) =>
 };
 
 const insertIngredient = (sql: Sql, id: string, dishId: string, estimationId: string) => {
+  insertIngredientRow(sql, id, dishId);
   sql.exec(
-    "INSERT INTO ingredients (id, dish_id, estimation_id, name, quantity, unit, edible_grams_per_unit, position_in_dish) VALUES (?, ?, ?, '米', 150, 'g', 1, 0)",
+    "INSERT INTO estimated_ingredients (ingredient_id, dish_id, estimation_id) VALUES (?, ?, ?)",
     id,
     dishId,
     estimationId,
+  );
+};
+
+const insertCopiedIngredient = (sql: Sql, id: string, dishId: string) => {
+  insertIngredientRow(sql, id, dishId);
+  sql.exec(
+    "INSERT INTO copied_ingredients (ingredient_id, dish_id, source_ingredient_id, quantity_source) VALUES (?, ?, 'source-ingredient', 'estimated')",
+    id,
+    dishId,
+  );
+};
+
+const insertIngredientRow = (sql: Sql, id: string, dishId: string) => {
+  sql.exec(
+    "INSERT INTO ingredients (id, dish_id, name, quantity, unit, edible_grams_per_unit, position_in_dish) VALUES (?, ?, '米', 150, 'g', 1, 0)",
+    id,
+    dishId,
   );
 };
 

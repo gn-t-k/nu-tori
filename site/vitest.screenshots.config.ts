@@ -1,6 +1,6 @@
 import { defineConfig } from "vitest/config";
 
-// 合成のコマンド（screenshots/）は Node で Playwright の Chromium を動かすので、Worker の実行環境の vitest.config.ts と分けて、Node の vitest で回す
+// 合成のコマンドは Node で Playwright の Chromium を動かすので、Worker の実行環境の vitest.config.ts と分ける
 export default defineConfig({
   test: {
     include: ["screenshots/**/*.test.ts"],

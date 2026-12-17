@@ -8,7 +8,6 @@ struct SignInView: View {
 
     var body: some View {
         VStack(spacing: 12) {
-            // 文字を大きくして入りきらないときは、サインインのボタンをいつも画面の下に見せるため、見出しと同意の文だけを送る
             ViewThatFits(in: .vertical) {
                 headerAndConsent
                     .frame(maxHeight: .infinity)

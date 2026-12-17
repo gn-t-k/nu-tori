@@ -1,7 +1,4 @@
 #!/usr/bin/env node
-// SwiftUI のプレビューを、状態ごと・見た目の組み合わせ（ライト、ダーク、AX5 など）ごとに描き、並べた画像を作る（docs/agents/ios-mac.md）
-// Xcode の道具は xcrun mcpbridge で呼ぶ。Xcode は呼んだプロセスの署名でエージェントを見分け、MobileBuildMCP と同じ node なら承認が済んでいる
-// 拡張子の無いファイルは Node が CommonJS として読むので、import と top-level await を使わない
 "use strict";
 
 const { execFileSync, spawn } = require("node:child_process");
@@ -45,7 +42,6 @@ const main = async () => {
         previewVariantOverrides: variant.overrides,
         ...(state.index === undefined ? {} : { previewCanvasControlOverrides: { groupItemIndex: state.index } }),
       });
-    // 状態の一覧は、描いてみるまでわからない。状態を渡さずに描いたものは、どの状態かが決まらないので升に使わない
     const first = await render({}, options.variants[0]);
     const groupItems = first.supportedCanvasControlOverrides?.groupItems;
     if (!groupItems && options.states) {
@@ -69,8 +65,6 @@ const main = async () => {
           paths.push("-");
           continue;
         }
-        // 返るファイル名は秒までの時刻なので、次に描いたものに上書きされる前に写す
-        // 状態の名前は arguments: の値の書き方しだいで / などを含むので、ファイル名には番号を使う
         const path = join(out, `${String(rows.length).padStart(2, "0")}-${variant.label}.png`);
         copyFileSync(result.previewSnapshotPath, path);
         paths.push(path);
@@ -90,7 +84,6 @@ const main = async () => {
           { stdio: ["ignore", "ignore", "inherit"] },
         );
       } catch {
-        // 理由は tile-images が stderr に書いている
         throw new ExpectedFailure(`scripts/tile-images が失敗した: ${sheet}`);
       }
       console.log(sheet);
@@ -162,7 +155,6 @@ const failWithUsage = () => {
 const openWorkspace = async (xcode) => {
   const opened = await xcode.call("XcodeOpenWorkspace", { path: join(root, "ios/NuTori.xcodeproj") });
   const workspace = opened.workspaceIdentifier;
-  // UI テストの複製の元が選ばれていると、そのシミュレータを動かしてしまう
   if (opened.activeRunDestination?.startsWith("nu-tori ui-test")) {
     const config = readFileSync(join(root, ".mobilebuildmcp/config.yaml"), "utf8");
     const simulator = config.match(/simulatorName:\s*['"]?([^'"\n]+)/)?.[1];
@@ -172,7 +164,6 @@ const openWorkspace = async (xcode) => {
   return workspace;
 };
 
-// xcrun mcpbridge と、1行に1つの JSON-RPC でやりとりする
 class XcodeBridge {
   static async start() {
     if (process.platform !== "darwin") throw new ExpectedFailure("Xcode の道具は macOS でだけ動く");
@@ -198,7 +189,6 @@ class XcodeBridge {
         console.error(`xcrun mcpbridge の JSON でない出力: ${line}`);
         return;
       }
-      // mcpbridge から来る要求や知らせ（method を持つ）は、こちらの要求への返事でないので飛ばす
       if ("method" in message) return;
       this.waiting.get(message.id)?.(message);
       this.waiting.delete(message.id);
@@ -237,7 +227,6 @@ class XcodeBridge {
   }
 }
 
-// 自分で出す文（使い方、道具の失敗）は文だけを、想定外の失敗はスタックと cause まで出す
 class ExpectedFailure extends Error {}
 
 // process.exit は、パイプに書きかけの stderr を切ることがあるので、終了コードだけを決めて抜ける

@@ -31,7 +31,6 @@ const rejectionSchema = z
   })
   .openapi("GoalSetupRejection");
 
-// どれも不具合のときだけ届く（端末は、受け付ける値だけを選ばせる）
 const rejectionResponses = {
   400: {
     description: "要求の形が違う",
@@ -45,7 +44,6 @@ const rejectionResponses = {
   429: { description: "回数の歯止めにかかった" },
 } as const;
 
-// 選んだ向きと期限。維持は期限を持たない
 const goalProposalsPlanSchema = z
   .discriminatedUnion("direction", [
     z.object({ direction: z.literal("maintain") }).openapi("GoalMaintainPlan"),
@@ -59,7 +57,6 @@ const goalProposalsPlanSchema = z
   .openapi("GoalProposalsPlan", { description: "選んだ向きと、減量・増量の期限" });
 
 export const goalSetupRoutes = new OpenAPIHono<{ Bindings: Env; Variables: RequestLogVariables }>({
-  // 形の誤りも Sentry に送る。誤っていた場所と種類だけを持たせ、届いた値は載せない
   defaultHook: (result, c) => {
     if (result.success) {
       return undefined;

@@ -7,16 +7,13 @@ import { formatExampleValue } from "./format-example-value";
 const { assertWithin, scale, path } = chartGeometry;
 const { kcal } = formatExampleValue;
 
-// 使い始めてから5週目までの、推定消費カロリーと1日の目安（段）と、体が本当に使うカロリー（点線）
 export const WeeksFigure = ({ caption, labels }: { caption: Child; labels: WeeksFigureLabels }) => {
   const { initial, reviews, days, lastDay, lastReview } = dailyGuideExample;
   const [width, height, left, right, top, bottom] = [360, 250, 40, 84, 16, 30];
-  // 週 0〜5（4回の見直しのあと1週）
   const x = scale(0, 5, left, width - right);
   const estimates = [initial.kcal, ...reviews.map((review) => review.expenditureKcal)];
   const guides = [initial.guideKcal, ...reviews.map((review) => review.guideKcal)];
   const [lowKcal, highKcal] = [1500, 2450];
-  // 線の上と下に値の文字を置くので、その分だけ軸の端から離す
   const labelMarginKcal = 30;
   assertWithin(
     "推定消費カロリーの図",
@@ -28,13 +25,11 @@ export const WeeksFigure = ({ caption, labels }: { caption: Child; labels: Weeks
   const stepPoints = (values: number[]) =>
     values.flatMap((value, i) => [[x(i), y(value)] as const, [x(i + 1), y(value)] as const]);
   const steps = (values: number[]) => path(stepPoints(values));
-  // 推定消費カロリーの段を右へたどり、目安の段を左へ戻って閉じる
   const gapArea = `${path([...stepPoints(estimates), ...stepPoints(guides).toReversed()])} Z`;
   const tones = match(labels.emphasized)
     .with("estimate", () => ({ estimate: "", guide: " muted" }))
     .with("guide", () => ({ estimate: " muted", guide: "" }))
     .exhaustive();
-  // 週の初めの日ごとと、4週目の終わり
   const truthLine = path(
     days
       .filter((_, i) => i % 7 === 0 || i === days.length - 1)
@@ -106,20 +101,16 @@ export const WeeksFigure = ({ caption, labels }: { caption: Child; labels: Weeks
   );
 };
 
-// 線の名前。出し方のページは GLOSSARY の語で書き、LP は GLOSSARY の語を画面の名前にだけ使う（docs/agents/marketing.md）ので言い換える
 type Lines = readonly [string] | readonly [string, string];
 type WeeksFigureLabels = {
   description: string;
   estimate: Lines;
   guide: Lines;
   truth: string;
-  // 色を付ける線。出し方のページは推定消費カロリーが直るところを、LP は見出しが目安なので目安を見せる
   emphasized: "estimate" | "guide";
-  // 推定消費カロリーと1日の目安の差の名前。渡すと、差に色を敷く
   gap?: Lines;
 };
 
-// 1行なら線の高さに、2行なら線をはさんで置く
 const lineLabels = (lines: Lines, lineY: number, className: string, labelX: number) =>
   lines.map((line, i) => (
     <text class={className} x={labelX} y={lineY + (lines.length === 1 ? 4 : i * 14 - 2)}>

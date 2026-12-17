@@ -13,8 +13,6 @@ import { markTestUser } from "./testing/mark-test-user";
 import { placeFreeTrialLastDay } from "./testing/place-free-trial-last-day";
 import { unmarkTestUser } from "./testing/unmark-test-user";
 
-// 状態の変更を足す時機（#881）。取りに来た要求が、今の状態と最後に帳簿に載せた状態を比べ、違えば足す。
-// 推定・返事・課金の仕事を通さず、事実を変えて取りに行くだけで確かめる
 describe("サブスクリプションの状態の変更を足す時機", () => {
   let accountId: string;
   let pull: (afterSequence: number) => Promise<PullResult>;
@@ -61,7 +59,7 @@ describe("サブスクリプションの状態の変更を足す時機", () => {
     });
   });
 
-  // #876 の「設計について気づいたこと」の抜け。推定も文章も通さない
+  // #876 の「設計について気づいたこと」の抜け
   describe("無料体験が終わったテストユーザーとして取りに行ったあと、旗を外して取りに行ったとき", () => {
     let afterSequence: number;
     beforeEach(async () => {

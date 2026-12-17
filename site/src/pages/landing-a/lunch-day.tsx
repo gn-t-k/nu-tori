@@ -2,9 +2,7 @@ import { AppMealCard } from "./app-meal-card";
 import type { ExamplePhotoMeal } from "./example-photo-meals";
 import { breakAtPhrases } from "./break-at-phrases";
 
-// 地下の店で昼ごはんを食べた日を時刻で追い、使う人がしたことと、そのときアプリが進めていたことを並べる（#809 の試作の案 C、枝は prototype/lp-a-d-section）。
-// App スイッチャーで払って閉じると写真を送るのが止まり、次に開いたときに送り直す（ios/NuTori/Meal/BackgroundMealPhotoUploader.swift）ので、閉じても送り続けるとは書かない。
-// 画面の文に「電波」を使わない決まり（DESIGN.md）に合わせ、「インターネットにつながらない」と書く
+// App スイッチャーで払って閉じると写真を送るのが止まる（次に開いたときに送り直す）ので、閉じても送り続けるとは書かない
 export const LunchDay = ({ meal }: { meal: ExamplePhotoMeal }) => (
   <ol class="lp-day">
     <li>

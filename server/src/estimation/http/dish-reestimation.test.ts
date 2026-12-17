@@ -3,6 +3,7 @@ import { env } from "cloudflare:workers";
 import { generateRecordId } from "../../domain/record-id";
 import { mockExchangeAppleAuthorizationCodeOk } from "../../auth/exchange-apple-authorization-code/exchange-apple-authorization-code.mock";
 import { mockAppleKeysEndpointOk } from "../../auth/testing";
+import { withoutAccountWideChanges } from "../../http/sync-routes/testing/without-account-wide-changes";
 import { createDishWrite } from "../../dish/http/testing/create-dish-write";
 import { deleteDishWrite } from "../../dish/http/testing/delete-dish-write";
 import { updateDishWrite } from "../../dish/http/testing/update-dish-write";
@@ -31,7 +32,6 @@ import { useFakeClock } from "./testing/use-fake-clock";
 import { waitForEstimationAttempts } from "./testing/wait-for-estimation-attempts";
 import { beforeEach, describe, expect, test } from "vitest";
 
-// 名前を直したときの推定し直し（#332 の「推定し直し」）。写真の推定で、親子丼（1 杯。鶏もも肉 80 g・ご飯 200 g）と緑茶（材料は栄養成分表示の緑茶）ができた食事から始める
 describe("名前を直したときの推定し直し", () => {
   let accountId: string;
   let sessionToken: string;
@@ -44,13 +44,11 @@ describe("名前を直したときの推定し直し", () => {
   let riceId: string;
   let lastSequence: number;
   let pullChangesAfter: (afterSequence: number) => Promise<PullResult["changes"]>;
-  // 推定し直しの料理への変更を、種類・記録の ID・値の欄を並べた形で返す
   let pullDishChanges: () => Promise<Record<string, unknown>[]>;
   beforeEach(async () => {
     mockAppleKeysEndpointOk();
     mockExchangeAppleAuthorizationCodeOk();
     ({ accountId, sessionToken } = await signInTestAccount(generateRecordId()));
-    // 張ったアラームがひとりでに動かないよう、時計を先に進めておく
     clock = useFakeClock(Date.now() + 86_400_000);
     provider = mockCreateEstimationProviderOk();
     const estimated = await recordEstimatedMeal(accountId, sessionToken);
@@ -62,14 +60,15 @@ describe("名前を直したときの推定し直し", () => {
     pullChangesAfter = async (afterSequence) =>
       (await (await pullSyncChanges(sessionToken, { afterSequence })).json<PullResult>()).changes;
     pullDishChanges = async () =>
-      (await pullChangesAfter(lastSequence)).map(({ kind, recordId, record }) => ({
-        kind,
-        recordId,
-        ...record,
-      }));
+      withoutAccountWideChanges(await pullChangesAfter(lastSequence)).map(
+        ({ kind, recordId, record }) => ({
+          kind,
+          recordId,
+          ...record,
+        }),
+      );
   });
 
-  // 偽の時計は止まっているので、出来事の時刻（予定の時刻、推定の終わり）が前の出来事と同じにならないよう進めてから送る
   const rename = async (name: string) => {
     clock.advance(1000);
     const { results } = await (
@@ -79,7 +78,6 @@ describe("名前を直したときの推定し直し", () => {
       throw new Error(`名前を直す書き込みが当たらなかった: ${JSON.stringify(results)}`);
     }
   };
-  // 結果が無ければ、書き込みが受け口に届いていないので投げる
   const pushLateWrite = async (write: unknown) => {
     const [result] = (
       await (await pushSyncWrites(sessionToken, { writes: [write] })).json<PushResults>()
@@ -158,11 +156,9 @@ describe("名前を直したときの推定し直し", () => {
       });
 
       test("取りに行くと、届いた量と、推定を当てた数だけ上がった版の料理、新しい材料、前の材料の削除の印、推定できたの状態の順に届くこと", async () => {
-        // 取りに行く応答は、記録ごとにいちばんあとの変更だけを返す
         const [dishChange, ...rest] = await pullDishChanges();
         expect({
           dish: dishChange,
-          // 材料どうしの並びは約束しない
           ingredients: rest
             .slice(0, -1)
             .map(({ kind, name, quantity, recordId }) =>
@@ -183,7 +179,6 @@ describe("名前を直したときの推定し直し", () => {
             unit: "杯",
             quantitySource: "estimated",
             positionInMeal: 0,
-            // 1 ＋ 名前の修正 ＋ 推定し直しを当てた数
             version: 3,
           },
           ingredients: [
@@ -245,7 +240,6 @@ describe("名前を直したときの推定し直し", () => {
             });
           });
 
-          // 前の材料は推定し直しの削除の印で届くので、載せ直すのは今もある材料だけにする（#1022）
           test("置き換わった前の材料を、取りに行く変更に載せ直さないこと", async () => {
             expect(await pullChangesAfter(sequenceBefore)).toEqual([]);
           });
@@ -306,7 +300,6 @@ describe("名前を直したときの推定し直し", () => {
     });
   });
 
-  // 推定し直すと、表示の値が LLM の読み直しに任され、推定の値に変わりうる。名前だけを変える
   describe("材料がすべて栄養成分表示の料理の名前を直したとき", () => {
     beforeEach(async () => {
       clock.advance(1000);
@@ -338,7 +331,6 @@ describe("名前を直したときの推定し直し", () => {
 
   describe("材料に栄養成分表示とそうでないものが混じった料理の名前を直したとき", () => {
     beforeEach(async () => {
-      // 推定し直しで、親子丼をご飯（成分表）とレトルトカレー（表示）の料理にしてから、もう一度名前を直す
       provider = mockCreateEstimationProviderOk({
         identifiedDishes: ({ target }) => ({
           dishes: [
@@ -392,7 +384,6 @@ describe("名前を直したときの推定し直し", () => {
     });
   });
 
-  // 推定を待っている食事には料理を足せないので、料理が対象の予定は食事の写真を待たない
   describe("推定できた食事に料理を足す書き込みを当てたとき", () => {
     let receivedAt: number;
     let alarmAt: number | null;
@@ -484,7 +475,6 @@ describe("名前を直したときの推定し直し", () => {
         type: "dish",
         dish: {
           name: "カツ丼",
-          // 比例で変えた鶏もも肉は渡さない
           correctedIngredients: [{ name: "ご飯", quantity: 250, unit: "g" }],
           correctedQuantity: { value: 1.5, unit: "杯" },
         },
@@ -502,7 +492,6 @@ describe("名前を直したときの推定し直し", () => {
         ingredients: await currentIngredientNamesOfDish(),
       }).toEqual({
         dish: { quantity: 1.5, unit: "杯", source: "corrected" },
-        // 届いた材料の量の出どころは、渡した直した材料と同じでも推定したまま
         ingredients: ["ご飯 250", "豚ロース 150"],
       });
     });
@@ -653,10 +642,12 @@ describe("名前を直したときの推定し直し", () => {
 
       test("推定を始め、推定中の状態を届けること", async () => {
         expect(
-          (await pullChangesAfter(sequenceBefore)).map(({ kind, record }) => ({
-            kind,
-            status: record["status"],
-          })),
+          withoutAccountWideChanges(await pullChangesAfter(sequenceBefore)).map(
+            ({ kind, record }) => ({
+              kind,
+              status: record["status"],
+            }),
+          ),
         ).toEqual([{ kind: "dish_estimation_status", status: "estimating" }]);
       });
     });
@@ -703,7 +694,6 @@ describe("名前を直したときの推定し直し", () => {
       describe("そのあとに料理を直したとき", () => {
         beforeEach(async () => {
           captureSpy.mockClear();
-          // rename も 1 秒進めるので、合わせて 90 秒
           clock.advance(89_000);
           await rename("かつ丼");
         });

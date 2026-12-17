@@ -3,8 +3,6 @@ import { env } from "cloudflare:workers";
 import { generateRecordId } from "../../../domain/record-id";
 import { getAccountDurableObject } from "../../../durable-object/get-account-durable-object";
 
-// 数える日 countedOn の返事の依頼を書く。generated 個は生成して作れなかったまで（回数に数える）、halted 個は回数切れにする。
-// どれもきっかけを持たないので、アラームは待っている依頼にも続いている生成にも拾わず、回数にだけ効く
 export const insertCountedReplyRequests = (
   accountId: string,
   countedOn: string,

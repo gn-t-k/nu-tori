@@ -1,12 +1,9 @@
 public import Foundation
 
-/// アカウントの画面の一番上の「サブスクリプション」の行。審査の人も、無料体験中のアカウントでこの行から課金画面に届く
 public struct AccountSubscriptionRow: Equatable, Sendable {
     public let value: String
-    /// テストユーザーは開かない
     public let opensPaywall: Bool
 
-    /// 日付は端末のタイムゾーンで書く。自動更新がオフなら、解約したこととサブスクリプションの終わりを書く
     public init(
         standing: SubscriptionStanding, autoRenewal: SubscriptionPurchases.AutoRenewal,
         timeZone: TimeZone
@@ -36,7 +33,6 @@ public struct AccountSubscriptionRow: Equatable, Sendable {
 }
 
 extension SubscriptionStatus.Plan {
-    /// 「月額」「年額」
     var name: String {
         switch self {
         case .monthly: "月額"

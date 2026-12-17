@@ -9,8 +9,7 @@ struct SwiftDataSyncStoreBoxTests {
     static let pulledState = SyncState(
         afterSequence: 9, hasCompletedInitialPull: true, readableKinds: [.accountSettings],
         startedOn: nil)
-    static let importedHealthState = HealthSyncState(
-        anchor: HealthAnchor(data: Data([0x01])), hasWrittenCachedManualRecords: true)
+    static let importedAnchor = HealthAnchor(data: Data([0x01]))
 
     @Suite("登録簿の種類の送り待ちと変更を一緒に当てるとき")
     @MainActor
@@ -55,7 +54,7 @@ struct SwiftDataSyncStoreBoxTests {
                     KindChanges.owned(by: RecordKindMock.name, in: [RecordKindMock.change])
                 ],
                 syncState: SwiftDataSyncStoreBoxTests.pulledState,
-                healthSyncState: SwiftDataSyncStoreBoxTests.importedHealthState
+                healthSyncStateUpdate: .anchor(SwiftDataSyncStoreBoxTests.importedAnchor)
             )
         }
 
@@ -67,7 +66,8 @@ struct SwiftDataSyncStoreBoxTests {
 
             #expect(try await store.pendingEntries() == [entry])
             #expect(
-                try await store.healthSyncState() == SwiftDataSyncStoreBoxTests.importedHealthState)
+                try await store.healthSyncState().anchor
+                    == SwiftDataSyncStoreBoxTests.importedAnchor)
         }
 
         @Test("通し番号は進まないこと")

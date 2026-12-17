@@ -1,4 +1,3 @@
-// scripts/diff-posted を、gh を書いた本文を返すだけの偽物（scripts/testing/gh-ok）に差し替えて走らせる
 "use strict";
 
 const assert = require("node:assert/strict");
@@ -8,7 +7,6 @@ const { tmpdir } = require("node:os");
 const { join } = require("node:path");
 const { describe, it, before, after } = require("node:test");
 
-// 元の本文をファイルに置き、偽の gh で diff-posted を走らせて、結果と読んだパスと後で消すフォルダを返す
 const run = ({ original, posted, apiPath }) => {
   const dir = mkdtempSync(join(tmpdir(), "diff-posted-"));
   copyFileSync(join(__dirname, "testing/gh-ok"), join(dir, "gh"));
@@ -68,7 +66,6 @@ describe("書いた本文を元の本文と比べること", () => {
     });
   });
 
-  // バッククォートが引用符に変わる崩れ（docs/agents/git.md の「クラウドのセッションで GitHub を操作する」）
   describe("書いたほうで書式が崩れたとき", () => {
     let dir;
     let result;

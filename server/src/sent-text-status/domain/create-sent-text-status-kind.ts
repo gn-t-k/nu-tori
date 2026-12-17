@@ -5,7 +5,6 @@ import { computeSentTextReplyStatus } from "./compute-sent-text-reply-status";
 import type { SentTextStatus } from "./sent-text-status";
 import type { SentTextStatusStore } from "./sent-text-status-store";
 
-// 送った文章の状態の種類。サーバーだけが書く。記録の ID は送った文章の ID で、送った文章と同じく消えない
 export const createSentTextStatusKind = (
   sentTextStore: SentTextStore,
   store: SentTextStatusStore,

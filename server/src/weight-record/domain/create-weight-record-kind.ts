@@ -10,7 +10,6 @@ import type { WeightRecord } from "./weight-record";
 import type { WeightRecordStore } from "./weight-record-store";
 import { type WeightRecordWrite, weightRecordWriteTypes } from "./weight-record-write";
 
-// 使い始めた日より前の日付の記録は、直す書き込みを受け付けない
 export const createWeightRecordKind = (
   dependencies: Dependencies,
 ): RecordKind<"weight_record", WeightRecordWrite, WeightRecord> => ({
@@ -58,7 +57,6 @@ const decideCreate = (
   if (store.hasDeletion(weightRecord.id)) {
     return { result: "ignored_tombstone", writeKind: "create", recordId: weightRecord.id };
   }
-  // ID の出し方に頼らず、同じサンプルを二重に取り込まない
   const isDuplicate =
     store.find(weightRecord.id) !== undefined ||
     (weightRecord.imported !== undefined &&
@@ -81,7 +79,6 @@ const decideCreate = (
 // 出どころの名前とバンドル ID の、保存する長さの上限（コードポイント）。バンドル ID は Apple の決まりで 155 字まで
 const maximumSourceTextLength = 255;
 
-// 取り込んだ体重記録の出どころは、上限までに切って保存する。断ると、端末が同じサンプルを取り込み直して送り続ける
 const clipSource = (imported: WeightRecord["imported"]): WeightRecord["imported"] =>
   imported === undefined
     ? undefined
@@ -99,7 +96,6 @@ const decideUpdate = (
   dependencies: Dependencies,
   weightRecord: Omit<WeightRecord, "imported">,
 ): WriteDecision => {
-  // 版を上げ忘れる不具合が、受け付けなかった1件として見えるようにする
   if (weightRecord.version < 2) {
     return rejectWrite("update", weightRecord.id, "version_too_low");
   }
@@ -128,11 +124,9 @@ const decideUpdate = (
   const measuredAtChanged =
     weightRecord.measuredAt.getTime() !== current.measuredAt.getTime() ||
     weightRecord.timeZone !== current.timeZone;
-  // 何も書かなくても控えは当てた扱いになり、版の数に入る。端末が直すたびに版を1つ上げるのとそろう
   if (!weightChanged && !measuredAtChanged) {
     return { result: "unchanged", writeKind: "update", recordId: weightRecord.id };
   }
-  // 修正の行の順は変更の並びの通し番号で決まるので、修正を書くときは必ず applied で返し、記録の変更を並びに載せる
   return {
     result: "applied",
     writeKind: "update",
@@ -161,11 +155,9 @@ const decideSourceDeleted = (
   if (store.hasDeletion(weightRecordId)) {
     return { result: "ignored_tombstone", writeKind: "source_deleted", recordId: weightRecordId };
   }
-  // 守りたいのは直した値なので、同じ値で保存しただけの記録は残さない
   if (store.hasCorrection(weightRecordId)) {
     return { result: "kept_corrected", writeKind: "source_deleted", recordId: weightRecordId };
   }
-  // 記録がまだ届いていなくても印を残し、あとから届く作る書き込みで生き返らせない
   return {
     result: "applied",
     writeKind: "source_deleted",
@@ -173,7 +165,6 @@ const decideSourceDeleted = (
     addedChanges: [],
     usageEvents: [],
     commit: (receiptId) => {
-      // 記録がまだ届いていなければ、消す行は無く何も起きない
       store.remove(weightRecordId);
       store.insertDeletion(receiptId);
     },

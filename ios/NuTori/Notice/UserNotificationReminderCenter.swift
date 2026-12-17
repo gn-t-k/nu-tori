@@ -2,9 +2,7 @@ import Foundation
 import NuToriCore
 import UserNotifications
 
-/// `UNUserNotificationCenter` に、記録忘れの通知を置き、外す。この機能で置いた通知は、分類の ID で見分ける
 nonisolated struct UserNotificationReminderCenter: MissedWeightRecordReminderCenter {
-    /// 記録忘れの通知に付ける分類の ID
     static let categoryIdentifier = "missed-weight-record"
 
     func permission() async -> NotificationPermission {
@@ -16,7 +14,6 @@ nonisolated struct UserNotificationReminderCenter: MissedWeightRecordReminderCen
         }
     }
 
-    /// バッジは求めない
     func requestPermission() async throws -> Bool {
         try await center.requestAuthorization(options: [.alert, .sound])
     }
@@ -63,6 +60,5 @@ nonisolated struct UserNotificationReminderCenter: MissedWeightRecordReminderCen
         center.removeDeliveredNotifications(withIdentifiers: ids.map(\.uuidString))
     }
 
-    /// 持たずに都度取る。アプリで1つの置き場なので、どこから取っても同じもの
     private var center: UNUserNotificationCenter { .current() }
 }

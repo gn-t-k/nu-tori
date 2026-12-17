@@ -2,26 +2,18 @@ import Foundation
 import NuToriCore
 import SwiftData
 
-/// サブスクリプションの状態。アカウントに1つなので、行は1つだけ置く。
-/// 分かれる形を、省略できる列で平らに持つ（テストユーザーはほかの列を持たない）。
-/// SwiftData の列は値を持つ enum を持てないので、列の組み合わせで書ける形のうち、`SubscriptionStatus` に無いもの（テストユーザーで商品がある、商品があって期限が無いなど）も書けてしまう。書くのは `apply(_:)` だけにし、読む `subscriptionStatus()` はそれらを読めない行として nil にする
+// SwiftData の列は値を持つ enum を持てないので、分かれる形を省略できる列で平らに持つ
 @Model
 nonisolated final class CachedSubscriptionStatus {
     @Attribute(.unique) var singletonKey: String
-    /// テストユーザーか
     var isTestUser: Bool
-    /// 無料体験の最後の日（YYYY-MM-DD）。作り直したアカウントとテストユーザーは nil
     var freeTrialLastDay: String?
-    /// 商品（monthly・yearly）。取り消されていない取引が無ければ nil
     var plan: String?
-    /// 期限。商品があるときだけ持つ
     var periodEndsAt: Date?
-    /// 請求の猶予の終わり。期限より遅い猶予があるときだけ持つ
     var billingGraceEndsAt: Date?
 
     init(_ status: SubscriptionStatus) {
         singletonKey = Self.onlyKey
-        // 値は apply が入れる。欄をすべて埋めるまで apply を呼べない（Swift の init の決まり）ので、省けない欄に仮の値を入れる
         isTestUser = false
         apply(status)
     }
@@ -58,7 +50,6 @@ nonisolated final class CachedSubscriptionStatus {
         }
     }
 
-    /// 読めない値の行は nil
     func subscriptionStatus() -> SubscriptionStatus? {
         if isTestUser { return .testUser }
         let freeTrial: SubscriptionStatus.FreeTrial

@@ -5,17 +5,12 @@ import { goalDecisionSchema } from "../src/http/goal-setup-routes/goal-decision-
 import { goalProposalsSchema } from "../src/http/goal-setup-routes/goal-proposals-schema";
 import { sampleBodyData } from "./sample-body-data";
 
-// 減量の標準の案を、目標案で見せていた値のとおりに決める。端末が目標案から目標を決めるのと同じ順で送る。
-// 使い始めたばかりで食べた量の記録が無い人として、身体データを添えて式で出す。
-// 目標の設定の要求は decidedAt に送ったことにする（開発用の環境だけで効く時刻の差し替え）ので、開始の日は decidedAt の日になる。
-// 受け取った目標案と、決めた要求（再送を確かめるため）と、その応答の本文と読んだ形を返す
 export const decideStandardLoseGoal = async (
   session: DeviceSession,
   { decidedAt, deadlineOn }: { decidedAt: Date; deadlineOn: string },
 ): Promise<{
   proposals: z.infer<typeof goalProposalsSchema>;
   decisionRequest: Record<string, unknown>;
-  // 応答の本文そのまま。再送の応答が本文ごと同じかを比べるのに使う（読んだ形は知らない欄を落とすので、比べには使わない）
   decision: unknown;
   decided: Extract<z.infer<typeof goalDecisionSchema>, { status: "decided" }>;
 }> => {

@@ -1,6 +1,5 @@
 import Foundation
 
-/// 週の見直しは消えないので、削除の印を持たない
 struct WeeklyReviewWireCoding: RecordKindWireCoding {
     let kind = Components.Schemas.RecordKindName.weeklyReview
 
@@ -26,16 +25,12 @@ struct WeeklyReviewWireCoding: RecordKindWireCoding {
 }
 
 extension SyncChange {
-    /// 読めない ID・タイムゾーンと、知らない理由と、見直しと見送りのどちらも付かない（両方付く）週は nil にする。
-    /// 理由を落として読むと、見直せた週か見送った週かを取り違えるため
     struct WeeklyReviewPayload: Decodable {
         let id: String
         let effectiveOn: String
         let reviewedAt: Int
         let timeZone: String
-        /// 見送った週だけに付く
         let deferral: Deferral?
-        /// 見直せた週だけに付く
         let review: Review?
 
         struct Deferral: Decodable {

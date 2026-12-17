@@ -4,16 +4,12 @@
     import OpenAPIRuntime
 
     extension FakeSyncServer {
-        /// 目標の設定の4つの要求への答え方。計算はせず、場面が決めた値を返す
         public struct GoalSetupAnswers: Sendable {
             public let preview: GoalSetupPreview
-            /// 向きと期限から作る目標案
             public let proposals: @Sendable (_ plan: GoalProposalsPlan) -> GoalProposals
-            /// 期限と目標体重から作る、自分で決める目標体重の答え
             public let assessCustomTargetWeight:
                 @Sendable (_ deadlineOn: String, _ targetWeightKilograms: Double)
                     -> CustomTargetWeightAssessment.Outcome
-            /// 決めた目標の `decidedAt` と推定の `estimatedAt`
             public let now: @Sendable () -> Date
 
             public init(
@@ -31,7 +27,6 @@
             }
         }
 
-        /// 目標の設定の要求に答える。答え方が無い場面は 404（流れは止まるページへ）
         func respondToGoalSetup(operationID: String, body: HTTPBody?) async throws -> (
             HTTPResponse, HTTPBody?
         ) {
@@ -85,7 +80,6 @@
             }
         }
 
-        /// いつも決める。記録は初めての目標の並び（目標、1日の目安、推定消費カロリー）で、見せていた値で作る
         private func decidedChanges(
             _ request: Operations.DecideGoal.Input.Body.JsonPayload, answers: GoalSetupAnswers
         ) -> [SyncChange] {
@@ -167,7 +161,6 @@
     }
 
     extension GoalProposals.Direction {
-        /// 生成した型は要求ごとに向きの enum を持つので、文字列で読む。減量と増量しか届かない
         fileprivate init<Wire: RawRepresentable<String>>(_ wire: Wire) {
             switch wire.rawValue {
             case "lose": self = .lose

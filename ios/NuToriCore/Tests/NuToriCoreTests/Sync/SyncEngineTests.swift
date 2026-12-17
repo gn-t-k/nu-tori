@@ -5,7 +5,7 @@ import NuToriCore
 import NuToriTestSupport
 import Testing
 
-@Suite("同期の働き")
+@Suite("同期の働き", .timeLimit(.minutes(1)))
 struct SyncEngineTests {
     @Suite("体重記録を保存する")
     struct SaveWeightRecord {
@@ -492,7 +492,6 @@ struct SyncEngineTests {
                 accepted = WeightRecord(
                     id: original.id, kilograms: 70.5, instant: original.instant,
                     timeZone: original.timeZone, inputSource: .manual, version: 3)
-                // サーバーは、あとに受け取った版を前より大きくして採る
                 serverRecord = WeightRecord(
                     id: original.id, kilograms: 70.5, instant: original.instant,
                     timeZone: original.timeZone, inputSource: .manual, version: 4)
@@ -849,9 +848,10 @@ struct SyncEngineTests {
                 )
             }
 
-            @Test("その手の記録だけをヘルスケアに書き直すこと")
+            @Test("その手の記録だけをヘルスケアに書き直すこと", .timeLimit(.minutes(1)))
             func exportsOnlyTheRevisedManualRecord() async throws {
                 _ = try await engine.sync()
+                await export.exports.reaches(1)
 
                 #expect(export.writes.map(\.id) == [revisedId])
                 #expect(export.writes.map(\.version) == [4])

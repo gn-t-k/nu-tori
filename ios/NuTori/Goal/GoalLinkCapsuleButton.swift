@@ -1,8 +1,6 @@
 import NuToriCore
 import SwiftUI
 
-/// タイムラインのナビゲーションバーの左に置く、目標の画面への入口（仕様の `glink` F）。
-/// 灰色のカプセルに、開始の体重から目標体重までの進み具合の輪（20 pt、Primary の1色、中に旗は入れない）と1行
 struct GoalLinkCapsuleButton: View {
     let capsule: GoalLinkCapsule
     let open: () -> Void
@@ -20,7 +18,6 @@ struct GoalLinkCapsuleButton: View {
             .padding(.leading, 6)
             .padding(.trailing, 10)
             .frame(minHeight: 30)
-            // DESIGN.md の Fill（tertiarySystemFill）。灰色のカプセル
             .background(Color(.tertiarySystemFill), in: Capsule())
             .contentShape(Capsule())
             // ナビゲーションバーの左は狭く割り当てられるので、1行を縮めずに出す

@@ -1,65 +1,17 @@
 # Swift での当てはめ
 
-`docs/agents/coding-style.md` と `docs/agents/testing.md` の好みを、Swift・SwiftUI で書くときの形。コンポーネントは SwiftUI の View にあたる。
+アプリの Swift・SwiftUI で、このリポジトリが決めた書き方。機械で確かめられるものは `ios/.swiftlint.yml` と `scripts/check` にあり、ここには書かない。コンポーネントは SwiftUI の View にあたる。
 
 ## コーディング
 
-### 型検査の前提
-
-- 型検査はいちばん厳しくする。Swift 6 の言語モードに、まだ既定でない upcoming features をすべて足す。このファイルの話はそれを前提にする
-- `@diagnose` で抑えるときは、理由をそばのコメントに書く。非推奨の警告を抑えてよいのは、SDK を上げてすぐ直せないときだけ
-
-### コードを説明する情報
-
-- `///` のドキュメントコメントも、`docs/agents/coding-style.md` の「コードを説明する情報」のコメントの決まりに入る
-
-### ファイルと公開するもの
-
-- 公開するものは、トップレベルの private でない型か関数で数える。`private`・`fileprivate` の型と `#Preview` は数えない
-- 例: `WeightTrend.swift` → `struct WeightTrend`、`TimelineView.swift` → `struct TimelineView`
+- 非推奨の警告を `@diagnose` で抑えてよいのは、SDK を上げてすぐ直せないときだけ
 - 型にだけ意味を持つ整形・判定は、同じファイルの extension に置く
-
-### ファイルの中はトップダウン
-
-- View の中は `body` を上に、private な計算プロパティや下位の View を下に置く
-
-### 定数は最小のスコープに置く
-
-- 型やモジュールのスコープの定数は、型の `static` かファイルのスコープに置く
-
-### 状態は論理状態の数で型を作る
-
-- タグ付きユニオンは enum で書き、値はその値が意味を持つ case の associated value に持たせる
-
-```swift
-enum WeightRecordsState {
-    case loading
-    case failed(any Error)
-    case loaded([WeightRecord])
-}
-```
-
-### 値が無いことを許すのは、必要な事情があるときだけ
-
-- 常にある枠で、中身が空になり得るものは `let caption: String?` にして、呼び出し側に nil を明示させる。`var` の optional は memberwise init に `= nil` が付き、渡し忘れが型で見えなくなる
-
-### キャストのいらない形を探す
-
-- 確かめて変換する `as?` を書く前に、キャストの要らない形を探す。見直す候補に protocol と enum を加える
-
-### 新しい技術を選ぶ
-
-- 例: 完了ハンドラに対する async/await
-
-### 依存パッケージ
-
-- 最新の版は `git ls-remote --tags <パッケージのリポジトリの URL>` で確かめる
 
 ## 画面の状態とプレビュー
 
 ### 値を受け取って描く View と、薄い外側に分ける
 
-- 画面は、値を受け取って描く View と、それに値を渡す外側（`<画面>Container`）に分ける。描く View は `@Query`・`.now`・`modelContext` を読まず、状態と今日を値で、操作を閉包で受け取る
+- 画面は、値を受け取って描く View と、それに値を渡す外側（`<画面>Container`）に分ける。描く View は、状態と今日を値で、操作を閉包で受け取る
 - 外側は、読んだものを描く View に渡す値に変えるだけにし、判断を置かない
 - 操作した時刻を残す画面は、今を返す閉包（`now: () -> Date`）を受け取る
 - 画面の中で進む状態（削除の途中、削除できなかった）は、始めの状態を init で受け取り、外側は最初の状態を渡す。プレビューでその状態を描くため
@@ -68,46 +20,18 @@ enum WeightRecordsState {
 ### 状態ごとのプレビュー
 
 - 状態の見本（ある状態の画面を描くのに渡す値一式）を、`<View>+Previews.swift` の `extension <View>` の中の `fileprivate enum Sample: CaseIterable` にし、`#Preview("状態ごと", arguments: <View>.Sample.allCases)` で並べる。描く View が受け取る状態の型の場合を、すべて見本に入れる。状態を持たない画面は `#Preview` を1つ置く
-- 見本の日は `CalendarDay.sampleToday` に固定する。複数の画面の見本で使う値は、`<型>+PreviewSample.swift` に置く
+- 複数の画面の見本で使う値は、`<型>+PreviewSample.swift` に置く
 - ダーク・大きい文字・向きはコードに書かず、キャンバスの Variants（RenderPreview の `previewVariantOverrides`）で見る
 - シートで出す画面は、シートに載せず中身を直接描く。載せると、出てくる途中の動きが描かれる
 - 見本は画面に渡す値で、`UITestLaunch` はアプリ全体の場面なので、まとめない
 
 ## テスト
 
-### 道具
-
-- UI テストは XCUITest（XCTestCase）で書く
 - List や ScrollView の中の要素は、画面の外にあると作られず `exists` が false になる。送って画面に出してから確かめる（`XCUIApplication+ScrollUntilExists.swift` の `scrollUntilExists`）
-
-### Swift Testing の構造
-
-- 「各テストの前の準備」は、条件の `@Suite` の `init()` で行う。Swift Testing は `@Test` ごとに Suite を作り直すので、`init()` が各テストの前に走る
-- パラメータ化テストは `@Test(arguments:)` のこと
-- 前提にする値は `#require` で取り出してから使う
-
-```swift
-@Suite("体重の傾向の計算")
-struct ComputeWeightTrendTests {
-    @Suite("体重記録が1件もないとき")
-    struct NoRecords {
-        let records: [WeightRecord]
-
-        init() {
-            records = []
-        }
-
-        @Test("傾向が空になること")
-        func trendIsEmpty() {
-            #expect(computeWeightTrend(from: records).isEmpty)
-        }
-    }
-}
-```
 
 ### XCUITest の構造
 
-XCTestCase はまとまりを入れ子にできず、クラス名が識別子になるので、`docs/agents/testing.md` の「機能 → シナリオの分類の入れ子」と、まとまりの「日本語の名前」は、次の形に置き換える。
+XCTestCase はまとまりを入れ子にできず、クラス名が識別子になるので、次の形にする。
 
 - 条件ごとに1つのクラスを1つのファイルに置き、クラス名とファイル名に経路と条件を書く（`RecordWeightWithoutGoalUITests.swift`）
 - 準備（アプリの起動と、条件の状態にするまでの操作）は `setUp` で行う
@@ -118,18 +42,12 @@ XCTestCase はまとまりを入れ子にできず、クラス名が識別子に
 - 呼び出しを記録する差し替えは class にする。struct は渡した先で写されるので、テスト対象が記録してもテストの手元に残らない
 - 成功と失敗の作り方は、その型の static 関数にし、成功は `.ok(...)`、失敗は `.error(_:)` にする
 - 引数を確かめるテストは、差し替え用の型を Suite のプロパティに持って `@Test` で参照する
-- 複数のテストターゲットが使う差し替えは、`NuToriCore/Sources/NuToriTestSupport/`（テスト用のターゲット。アプリのターゲットは依存しない）に1つずつ置く。今は API のトランスポートの差し替え（`ClientTransportMock`）、送り待ちの箱の差し替え（`SyncBoxMock`。キャッシュは `RecordCacheMock`。記録の種類の Mock は持たず、NuToriCore の当て方（`CacheApplying`）を、`RecordCacheMock` が種類ごとに持つメモリの adapter に当てる。登録簿は `RecordKindRegistry.ok(extra:)`）。同じ差し替えを、テストターゲットごとに作らない
-- 端末が送り待ちを送った本文は、`NuToriAPI` の `#if DEBUG` の読み口（`SentSyncWrites`）1つで読む。生成した型で読んで `SyncWrite` と `SyncClientState` に戻すので、線上の名前は生成した型だけが持ち、テストには書かない。書き込みの case を足したら、`docs/agents/sync.md` の「記録の種類の足し方」のとおり、種類の適合の `sentWrite` と、`SentSyncWritesTests` の送る書き込みに足す。偽の同期サーバーと `ClientTransportMock.pushBodies` がこれを使い、同期の働きのテストは `SyncWrite` で比べる
+- 複数のテストターゲットが使う差し替えは、`NuToriCore/Sources/NuToriTestSupport/`（テスト用のターゲット。アプリのターゲットは依存しない）に1つずつ置く。同じ差し替えを、テストターゲットごとに作らない
+- 端末が送り待ちを送った本文は、`NuToriAPI` の読み口（`SentSyncWrites`）で `SyncWrite` に戻して読み、同期の働きのテストは `SyncWrite` で比べる。線上の名前は生成した型だけが持ち、テストには書かない
 - `NuToriAPI` のエンコードのテストは、読み口を通さず、生成した型（`@testable` で見える）で読んで線上の値（ミリ秒の整数など）を比べる。送ると読むが同じ取り違えをしたとき、往復させると通ってしまうため
-- UI テストのための差し替え（API、サインイン済みの状態など）は、UI テストがアプリと別のプロセスで動くので、テストターゲットではなくアプリのターゲットの `UITesting/` に置き（API は次の項目の例外）、Release のビルドに入れない。UI テストは起動の値（`launchEnvironment`）で切り替える
+- UI テストのための差し替え（API、サインイン済みの状態など）は、UI テストがアプリと別のプロセスで動くので、テストターゲットではなくアプリのターゲットの `UITesting/` に置く（API は次の項目の例外）。UI テストは起動の値（`launchEnvironment`）で切り替える
 - API の差し替えは、メモリ上の偽の同期サーバー（`FakeSyncServer`。呼び出しを記録する差し替えではないので `Mock` を付けない）1つにする。書き込みを生成した型で読むため、`NuToriAPI` の中に `#if DEBUG` で囲んで置き、振る舞いを `NuToriAPITests` で確かめる。場面は「初めに置く記録と方針」のデータ（`UITestLaunch.syncScenario()`）で書き、場面を足すときは偽のサーバーに分岐を足さない
 
 ### ファイルの置き場所
 
 - Swift Testing のテストは、テストターゲットの中で実装と同じディレクトリ構成にし、`{テスト対象の名前}Tests.swift` にする（`computeWeightTrend` → `ComputeWeightTrendTests.swift`）
-
-### 日時は実行環境に左右されない形で確かめる
-
-- `Date.formatted()` や `FormatStyle` は、指定しなければ実行環境のタイムゾーンとロケールで整形する
-- Swift Testing のテストは `TEST_RUNNER_TZ=UTC xcodebuild test -testLanguage en -testRegion US ...` のように変えて確かめる
-- UI テストで起動するアプリには `TEST_RUNNER_TZ` が届かないので、`XCUIApplication` の `launchEnvironment` で `TZ` を渡す

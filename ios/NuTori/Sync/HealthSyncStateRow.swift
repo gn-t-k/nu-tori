@@ -20,9 +20,13 @@ extension HealthSyncStateRow {
         )
     }
 
-    func apply(_ state: HealthSyncState) {
-        anchorData = state.anchor?.data
-        hasWrittenCachedManualRecords = state.hasWrittenCachedManualRecords
+    func apply(_ update: HealthSyncStateUpdate) {
+        switch update {
+        case .anchor(let anchor):
+            anchorData = anchor.data
+        case .hasWrittenCachedManualRecords(let hasWritten):
+            hasWrittenCachedManualRecords = hasWritten
+        }
     }
 
     static var onlyKey: String { "health-sync-state" }

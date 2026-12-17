@@ -77,7 +77,6 @@ struct ReplyFollowUpTests {
         }
     }
 
-    /// 送った文章1つと、取りに行った回数。決めた回数だけ取りに行くと、その文章が応答する
     final class Responses: Sendable {
         let sentTextId = UUID()
 

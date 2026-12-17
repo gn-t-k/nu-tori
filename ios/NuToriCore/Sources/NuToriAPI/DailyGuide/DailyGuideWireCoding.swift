@@ -1,6 +1,5 @@
 import Foundation
 
-/// 1日の目安は消えないので、削除の印を持たない
 struct DailyGuideWireCoding: RecordKindWireCoding {
     let kind = Components.Schemas.RecordKindName.dailyGuide
 
@@ -26,7 +25,6 @@ struct DailyGuideWireCoding: RecordKindWireCoding {
 }
 
 extension SyncChange {
-    /// 読めない ID は nil にする
     struct DailyGuidePayload: Decodable {
         let id: String
         let goalId: String
@@ -53,7 +51,6 @@ extension SyncChange {
                 proteinGrams: proteinG,
                 fatGrams: fatG,
                 carbohydrateGrams: carbohydrateG,
-                // 知らない上限・下限は外して、目安は読む。サーバーが値を足しても、古い版のアプリが1日の丸を目安と比べ続けるため
                 limitHits: limitHits.compactMap(SyncedDailyGuide.LimitHit.init(rawValue:))
             )
         }

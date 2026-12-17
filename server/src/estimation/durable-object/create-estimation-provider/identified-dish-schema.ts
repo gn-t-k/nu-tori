@@ -3,7 +3,6 @@ import nutrients from "../../../../../shared/nutrients.json";
 
 const nutrientNames = Object.keys(nutrients);
 
-// 料理の形。文章の食事の ① も同じ形で料理を返させる
 export const identifiedDishSchema = z.object({
   name: z.string(),
   quantity: z.number(),

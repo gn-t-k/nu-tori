@@ -5,7 +5,6 @@ import Testing
 extension GoalOverviewTests {
     @Suite("推定消費カロリーと1日の目安")
     struct EnergyChart {
-        /// 当てる始まりの日と推定消費カロリー・1日の目安の kcal の組から、`goal` の記録を作る
         static func records(_ goal: Goal, _ values: [(CalendarDay, Int, Int)]) -> (
             [ExpenditureEstimate], [DailyGuide]
         ) {
@@ -350,7 +349,6 @@ extension GoalOverviewTests {
         let pastGoals: [GoalOverview.PastGoal]
 
         init() throws {
-            // 9月1日からの維持 → 10月1日からの減量 → 11月2日に2回立て直して、11月2日からの維持
             let losing = try Goal.losing()
             let zeroDayId = UUID()
             let currentId = UUID()

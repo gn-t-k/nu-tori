@@ -5,7 +5,6 @@ import type { GoalSetupSituation } from "./goal-setup-situation";
 import type { GoalSetupStores } from "./goal-setup-stores";
 import { proposeGoalsOnBasis, type GoalProposals, type GoalProposalsPlan } from "./goal-offer";
 
-// 目標案。そのときの体重の傾向と開始の日で計算し、何も書かない
 export const proposeGoals = (
   stores: GoalSetupStores,
   request: GoalSetupSituation & { plan: GoalProposalsPlan },

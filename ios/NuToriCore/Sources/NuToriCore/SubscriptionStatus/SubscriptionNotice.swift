@@ -1,11 +1,7 @@
 public import Foundation
 
-/// 無料体験とサブスクリプションの知らせ。知らせの行（`Notice`）を持たず、サブスクリプションの状態の日付と端末の今日から描く。
-/// 答えも閉じるボタンも持たず、帯の下の「答えていない知らせ」の1行に数えない。
-/// 条件は今の状態で決めるので、買ったら過ぎた日のカードも出なくなる。その日のタイムラインの先頭に置く
 public struct SubscriptionNotice: Hashable, Sendable {
     public let kind: Kind
-    /// カードを置くタイムラインの日
     public let day: CalendarDay
 
     public init(kind: Kind, day: CalendarDay) {
@@ -14,18 +10,12 @@ public struct SubscriptionNotice: Hashable, Sendable {
     }
 
     public enum Kind: Hashable, Sendable {
-        /// 無料体験のあと3日。最後の日の2日前に置く
         case freeTrialEndsSoon
-        /// 無料体験の最後の日。その日に置く
         case freeTrialLastDay
-        /// 無料体験が終わった。最後の日の次の日に置く
         case freeTrialEnded
-        /// サブスクリプションが終わった。サブスクリプションの終わりを含む日に置く
         case subscriptionEnded
-        /// 作り直したアカウントで、無料体験が無い。最初のサインインの日に置く
         case noFreeTrial
 
-        /// タイムラインの項目の ID に入れる
         var idSuffix: String {
             switch self {
             case .freeTrialEndsSoon: "free-trial-ends-soon"
@@ -37,8 +27,6 @@ public struct SubscriptionNotice: Hashable, Sendable {
         }
     }
 
-    /// 今日までに置く知らせを、置く日の古い順に出す。今日より後の日の知らせは出さない。
-    /// `firstSignInDay` は最初のサインインの日（使い始めた日）で、無料体験が無い知らせを置く
     public static func notices(
         status: SubscriptionStatus, now: Date, timeZone: TimeZone, firstSignInDay: CalendarDay
     ) -> [SubscriptionNotice] {
@@ -96,7 +84,6 @@ public struct SubscriptionNotice: Hashable, Sendable {
         }
     }
 
-    /// 課金画面を開く「サブスクリプションを見る」を置くか。切れの知らせには置かない（入口は入力欄の上のチップにいつもあるため）
     public var showsSubscriptionButton: Bool {
         switch kind {
         case .freeTrialEndsSoon, .freeTrialLastDay: true
@@ -104,7 +91,6 @@ public struct SubscriptionNotice: Hashable, Sendable {
         }
     }
 
-    /// 「サブスクリプションを見る」の文言
     public static let subscriptionButtonTitle = "サブスクリプションを見る"
 
     private static let needsSubscription =

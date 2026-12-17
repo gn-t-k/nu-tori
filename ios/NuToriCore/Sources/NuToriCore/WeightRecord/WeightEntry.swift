@@ -23,7 +23,6 @@ public struct WeightEntry: Sendable {
         guard let previousRecord else {
             return nil
         }
-        // Double のまま比べると、ちょうど 5% のときに誤差で外れることがある
         let tenths = Self.tenths(of: kilograms)
         let previousTenths = Self.tenths(of: previousRecord.kilograms)
         let differenceTenths = abs(tenths - previousTenths)
@@ -47,7 +46,6 @@ public struct WeightEntry: Sendable {
 
     public enum InitialValue: Hashable, Sendable {
         case empty
-        /// 0.1 kg に丸めた前回の値と、その日
         case previous(kilograms: Double, day: CalendarDay)
     }
 
@@ -67,7 +65,6 @@ public struct WeightEntry: Sendable {
         case correct(WeightRecord)
     }
 
-    /// 記録すると直す、今日の手の記録
     private let recordToCorrect: WeightRecord?
     private let previousRecord: WeightRecord?
 

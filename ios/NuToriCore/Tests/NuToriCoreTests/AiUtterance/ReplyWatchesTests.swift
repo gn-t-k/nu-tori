@@ -7,7 +7,6 @@ import Testing
 
 @Suite("見守る要求をつなぐ")
 struct ReplyWatchesTests {
-    /// 見守る要求の知らせ（途中の返事、閉じた）を、届いた順に受け取る
     final class Observer: Sendable {
         enum Note: Equatable {
             case streams([UUID: ReplyStream])
@@ -31,7 +30,6 @@ struct ReplyWatchesTests {
                 onClosed: { self.continuation.yield(.closed) })
         }
 
-        /// 条件に合う知らせが届くまで待つ
         func next(where matches: (Note) -> Bool) async -> Note? {
             for await note in notes where matches(note) {
                 return note

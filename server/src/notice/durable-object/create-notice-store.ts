@@ -9,7 +9,6 @@ const { notices, missedRecordNotices, noticeResponses } = noticeTables;
 
 export const createNoticeStore = (db: DrizzleSqliteDODatabase): NoticeStore => ({
   find: (id) => {
-    // 記録忘れの知らせの子の行は、対象の日付を持つ種類にだけあるので、外部結合で読む
     const row = db
       .select({ notice: notices, missedRecord: missedRecordNotices, response: noticeResponses })
       .from(notices)

@@ -34,7 +34,6 @@ const noticeResponses = sqliteTable(
   (table) => [uniqueIndex("notice_responses_notice_id").on(table.noticeId)],
 );
 
-// 知らせの表（親、記録忘れの知らせの子、答え）。宣言は durable-object-migrations/ の SQL に合わせる
 export const noticeTables = {
   notices,
   missedRecordNotices,

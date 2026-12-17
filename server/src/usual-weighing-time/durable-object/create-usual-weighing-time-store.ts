@@ -15,7 +15,6 @@ export const createUsualWeighingTimeStore = (
     if (record === undefined) {
       return undefined;
     }
-    // 今の値は、控えの要求の受け取った時刻の降順、同じ要求の中は要求の中の位置の降順で最初の学び直し
     const latestChange = db
       .select({ minuteOfDay: usualWeighingTimeChanges.minuteOfDay })
       .from(usualWeighingTimeChanges)

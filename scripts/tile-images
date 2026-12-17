@@ -1,6 +1,4 @@
 #!/usr/bin/env swift
-// 画像を、行ごと・列ごとに名前を付けて1枚に並べる。画面を確かめるとき、画像を1枚ずつ読まずに見比べるために使う（docs/agents/ios-mac.md）
-// Mac に ImageMagick も PIL も無いので、Xcode の swift と CoreGraphics だけで描く
 import CoreGraphics
 import CoreText
 import Foundation
@@ -89,7 +87,6 @@ func scaledHeight(_ image: CGImage?) -> Int {
     return Int((Double(image.height) * Double(cellWidth) / Double(image.width)).rounded())
 }
 
-// 同じ行の画像の上端をそろえ、行の高さは一番高い画像に合わせる
 let rowHeights = images.map { $0.map(scaledHeight).max() ?? missingHeight }
 let width = margin * 2 + cellWidth * arguments.columns.count + gap * (arguments.columns.count - 1)
 let height = margin * 2 + headerHeight + rowHeights.reduce(0) { $0 + labelHeight + $1 + gap } - gap
@@ -118,7 +115,6 @@ func drawText(_ text: String, x: Int, top: Int, height: Int, size: CGFloat) {
     CTLineDraw(line, context)
 }
 
-// ライトの白もダークの黒も縁が見えるよう、地は中間の灰にする
 context.setFillColor(CGColor(gray: 0.62, alpha: 1))
 context.fill(CGRect(x: 0, y: 0, width: width, height: height))
 

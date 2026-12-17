@@ -18,8 +18,6 @@ struct CachedDailyGuideCacheTests {
             carbohydrateGrams: 220, limitHits: limitHits)
     }
 
-    /// 上限と下限に当たった1日の目安と、当たっていない1日の目安を保存してあるキャッシュ。置き場は、キャッシュを使うあいだ持っておく。
-    /// どちらの目標も推定消費カロリーも、キャッシュに無い
     @MainActor static func filledCache() throws -> (
         store: SwiftDataSyncStore, cache: SwiftDataKeyedRecordCache<CachedDailyGuide>,
         limited: DailyGuide, plain: DailyGuide
@@ -27,7 +25,6 @@ struct CachedDailyGuideCacheTests {
         let store = try SwiftDataSyncStore(inMemory: true)
         let cache = SwiftDataKeyedRecordCache<CachedDailyGuide>(
             context: store.container.mainContext)
-        // 並びは区分の名前の順と逆にして、並び順を保つことを確かめる
         let limited = guide(
             day: 1, energyKilocalories: 1200,
             limitHits: [.weeklyChange, .requiredPace, .minimumEnergy])

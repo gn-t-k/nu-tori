@@ -4,7 +4,6 @@ import { computeSubscriptionStatus } from "./compute-subscription-status";
 import type { SubscriptionStatus } from "./subscription-status";
 import type { SubscriptionStatusStore } from "./subscription-status-store";
 
-// サブスクリプションの状態の種類。サーバーだけが書き、記録の ID は最初のサインインの ID で、消えない
 export const createSubscriptionStatusKind = (
   store: SubscriptionStatusStore,
 ): RecordKind<"subscription_status", never, SubscriptionStatus> =>

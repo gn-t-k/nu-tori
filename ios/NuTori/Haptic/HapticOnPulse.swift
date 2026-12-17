@@ -1,7 +1,6 @@
 import NuToriCore
 import SwiftUI
 
-/// 合図が変わったときに、その「とき」の触覚を鳴らす
 struct HapticOnPulse: ViewModifier {
     let pulse: HapticPulse
 

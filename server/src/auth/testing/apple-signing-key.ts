@@ -1,6 +1,6 @@
 import { exportJWK, generateKeyPair } from "jose";
 
-// テストのあいだ同じ鍵を使う。Apple の公開鍵を覚える jose の JWKS がモジュールごとに1つなので
+// jose の JWKS は Apple の公開鍵をモジュールごとに1つ覚えるので、テストのあいだ同じ鍵を使う
 export const appleSigningKey = generateKeyPair("RS256", { extractable: true }).then(
   async ({ privateKey, publicKey }) => ({
     privateKey,

@@ -29,7 +29,6 @@ import type { IdentifiedDishes } from "../../estimation/domain/estimation-provid
 import { mockCreateConversationProviderOk } from "../../reply/durable-object/create-conversation-provider/create-conversation-provider.mock";
 import { createSentTextWrite } from "./testing/create-sent-text-write";
 
-// 東京の 2026-10-10（土）08:30
 const saturdayMorningInTokyo = Date.UTC(2026, 9, 9, 23, 30);
 
 const udon: IdentifiedDishes["dishes"][number] = {
@@ -73,7 +72,6 @@ describe("文章の食事の推定", () => {
     mockAppleKeysEndpointOk();
     mockExchangeAppleAuthorizationCodeOk();
     ({ accountId, sessionToken } = await signInTestAccount(generateRecordId()));
-    // 張ったアラームがひとりでに動かないよう、時計を先に進めておく
     clock = useFakeClock(Date.now() + 86_400_000);
     mockCreateConversationProviderOk({ classification: "meal" });
     pullRecordsOf = async (kind) =>
@@ -252,7 +250,6 @@ describe("文章の食事の推定", () => {
       });
       await runEstimationAlarm(accountId);
       captureSpy = mockPostHogCaptureEndpointOk();
-      // 東京の 2026-10-07 21:00
       await pushSyncWrites(sessionToken, {
         writes: [
           createMealWrite({

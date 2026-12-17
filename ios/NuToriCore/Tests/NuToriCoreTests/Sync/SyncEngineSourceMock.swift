@@ -1,8 +1,6 @@
 import NuToriCore
 
-/// サインインしている端末の、同期の働きを作るもの
 final class SyncEngineSourceMock: SyncEngineSource, Sendable {
-    /// `engine` は、アカウント ID から同期の働きを作る
     static func ok(
         accountId: String, engine: @escaping @Sendable (String) -> SyncEngine
     ) -> SyncEngineSourceMock {

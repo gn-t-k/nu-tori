@@ -4,7 +4,6 @@ import Testing
 
 @Suite("目標の状態")
 struct GoalStatusTests {
-    /// `Goal.losing()` に、達成・期限の日の確定・閉じたことを付けたもの
     static func losing(
         id: UUID = UUID(), achievedAt: String? = nil, confirmedAt: String? = nil,
         closure: Goal.Closure? = nil

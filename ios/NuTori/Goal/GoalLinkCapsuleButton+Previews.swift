@@ -11,11 +11,8 @@
 
     extension GoalLinkCapsuleButton {
         fileprivate enum Sample: CaseIterable {
-            /// 進行中の減量。開始の 72.4 kg から目標の 70.1 kg へ半分ほど進んだ
             case losing
-            /// 維持。輪は一周
             case maintaining
-            /// 期限より前に達成した。輪は一周
             case achieved
 
             var capsule: GoalLinkCapsule? {

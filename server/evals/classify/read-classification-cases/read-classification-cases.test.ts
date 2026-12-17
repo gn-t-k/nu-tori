@@ -1,7 +1,6 @@
 import { beforeEach, describe, expect, test } from "vitest";
 import { readClassificationCases } from "./index";
 
-// promptfoo の結果（-o の JSON）の1行の、読むところだけを持つ形。scores は間違いの種類ごとの score（1 で間違えた）
 const result = (
   testIdx: number,
   text: string,

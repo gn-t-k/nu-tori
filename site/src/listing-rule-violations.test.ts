@@ -2,7 +2,6 @@ import { beforeEach, describe, expect, test } from "vitest";
 import { appStoreConnectListing, type AppStoreConnectListing } from "./app-store-connect-listing";
 import { listingRuleViolations } from "./listing-rule-violations";
 import { medicalDisclaimer } from "./medical-disclaimer";
-import { examplePriceText } from "./testing/example-price-text";
 
 describe("掲載情報の決まり", () => {
   describe("今の掲載情報", () => {
@@ -81,7 +80,7 @@ describe("掲載情報の決まり", () => {
       beforeEach(() => {
         listing = {
           ...appStoreConnectListing,
-          keywords: `${appStoreConnectListing.keywords},${"x".repeat(5)}`,
+          keywords: "x".repeat(101),
         };
       });
 
@@ -138,7 +137,7 @@ describe("掲載情報の決まり", () => {
           ...appStoreConnectListing,
           description: {
             status: "draft",
-            text: `${appStoreConnectListing.description.text}${examplePriceText}`,
+            text: `${appStoreConnectListing.description.text}月額480円`,
           },
         };
       });
@@ -156,8 +155,8 @@ describe("掲載情報の決まり", () => {
             index === 4
               ? {
                   ...screenshot,
-                  headline: { status: "draft", text: examplePriceText },
-                  emphasis: examplePriceText,
+                  headline: { status: "draft", text: "月額480円" },
+                  emphasis: "月額480円",
                 }
               : screenshot,
           ),

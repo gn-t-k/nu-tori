@@ -3,7 +3,6 @@ import NuToriCore
 final class AppLockoutStoreMock: AppLockoutStore, @unchecked Sendable {
     private(set) var build: Int?
 
-    /// - Parameter lockedOutBuild: 締め出されたことを覚えているビルド番号。覚えていなければ nil
     static func ok(lockedOutBuild: Int?) -> AppLockoutStoreMock {
         AppLockoutStoreMock(build: lockedOutBuild)
     }

@@ -1,8 +1,5 @@
 import { z } from "zod";
 
-// promptfoo の結果（-o の JSON）から、場面ごとの回の合否・返事の本文・落ちた守ることと判定の理由を読む。
-// --repeat で何回か回した結果は、場面ごとに回の並びにまとめる。
-// 返事を作れなかった回は、落ちた回として提供元のエラーの1行目（スタックを除く）を理由にする（回し直すかは読む人が決める）
 export const readReplyResults = (
   results: unknown,
 ): {
@@ -19,11 +16,8 @@ export const readReplyResults = (
     .results.results.toSorted((a, b) => a.testIdx - b.testIdx);
   const runs = rows.map((result) => {
     const failures = (result.gradingResult?.componentResults ?? [])
-      .filter(({ pass }) => !pass)
-      .map(({ assertion, reason }) => ({
-        rubric: assertion.type === "llm-rubric" ? String(assertion.value) : "長さと指し示す食事",
-        reason,
-      }));
+      .filter(({ pass, componentResults }) => !pass && componentResults === undefined)
+      .map(({ assertion, reason }) => ({ rubric: describeAssertion(assertion), reason }));
     return {
       id: result.testCase.description,
       pass: result.success,
@@ -43,6 +37,13 @@ export const readReplyResults = (
   }));
 };
 
+const describeAssertion = ({ type, value }: { type: string; value: unknown }): string => {
+  if (type === "llm-rubric") {
+    return String(value);
+  }
+  return String(value).includes("judgeReplyRubric") ? "守ることの判定" : "長さと指し示す食事";
+};
+
 const resultsSchema = z.object({
   results: z.object({
     results: z.array(
@@ -60,6 +61,7 @@ const resultsSchema = z.object({
                   assertion: z.object({ type: z.string(), value: z.unknown() }),
                   pass: z.boolean(),
                   reason: z.string(),
+                  componentResults: z.array(z.unknown()).optional(),
                 }),
               )
               .optional(),

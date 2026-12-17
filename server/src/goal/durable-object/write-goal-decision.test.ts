@@ -9,15 +9,12 @@ import { writeGoalDecision } from "../domain/write-goal-decision";
 type Decision = Parameters<typeof writeGoalDecision>[2];
 
 type Written = {
-  // 書く口が投げたエラーの文。投げなければ undefined
   errors: (string | undefined)[];
   rows: Record<string, unknown[]>;
-  // 変更の並び。通し番号の順に、記録の種類だけ
   changedRecordTypes: unknown[];
   foreignKeyViolations: unknown[];
 };
 
-// 新しいアカウントの置き場に、決めたことを順に書き、書いたあとの行を返す。1つずつ、記録の変化を書く入口のトランザクションで書く
 const writeInAccount = (decisions: Decision[]): Promise<Written> =>
   runInDurableObject(env.ACCOUNT.get(env.ACCOUNT.newUniqueId()), (_, state) => {
     const stores = createRecordKindStores(state.storage, regularSubscriptionAccount);
@@ -138,7 +135,6 @@ describe("目標を決めたことを書く口", () => {
           },
           initialExpenditure: undefined,
         }),
-        // 同じ日の立て直し。開始の日は今の目標と同じでよい
         createDecision({
           goal: {
             startedOn: "2026-10-08",
@@ -276,7 +272,6 @@ describe("目標を決めたことを書く口", () => {
     let written: Written;
     beforeEach(async () => {
       const decision = createDecision({ goal: { targetWeightKg: 65 }, initialExpenditure });
-      // 型をすり抜けた値（古い版のコードや、別の経路から来た値）を作る
       Object.assign(decision.goal, {
         weightChange: { deadlineOn: "2026-12-30", pacePlan: "fastest" },
       });

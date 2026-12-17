@@ -3,12 +3,10 @@ import NuToriCore
 import NuToriTestSupport
 import Testing
 
-/// 東京の 2026年9月。いつもの時刻が無いので、通知の時刻は 8:00
 @Suite("記録忘れの見張り")
 struct MissedWeightRecordWatchTests {
     struct SampleError: Error {}
 
-    /// 2026年9月のその日の、記録忘れの知らせと通知の ID
     static func id(_ day: Int) -> UUID {
         Notice.id(of: .missedWeightRecord(targetDay: CalendarDay(year: 2026, month: 9, day: day)))
     }
@@ -290,7 +288,6 @@ struct MissedWeightRecordWatchTests {
         }
     }
 
-    /// 今は 2026-09-22 7:00 で、今日の通知の時刻の前
     @Suite("通知を置き直すとき")
     struct Rescheduling {
         @Suite("許可していて、前に置いた予約が残り、明日の体重記録があるとき")

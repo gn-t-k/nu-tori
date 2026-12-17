@@ -1,8 +1,6 @@
 import NuToriCore
 import SwiftUI
 
-/// たんぱく質・脂質・炭水化物。1日の丸と、合計の P・F・C の並び（この順）に使う。
-/// 色はアセットカタログに High Contrast の版と一緒に持つ（DESIGN.md の Colors）
 enum PFC: CaseIterable {
     case protein
     case fat
@@ -16,7 +14,6 @@ enum PFC: CaseIterable {
         }
     }
 
-    /// 色だけで示さないよう、いつも添える1文字
     var letter: String {
         switch self {
         case .protein: "P"
@@ -41,7 +38,6 @@ enum PFC: CaseIterable {
         }
     }
 
-    /// 一周を 1 とした、この栄養を塗る長さ
     func length(in arcs: DayRing.Arcs) -> Double {
         switch self {
         case .protein: arcs.protein
@@ -50,7 +46,6 @@ enum PFC: CaseIterable {
         }
     }
 
-    /// 1日の目安のうち、この栄養の g
     func grams(in dailyGuide: DailyGuide) -> Int {
         switch self {
         case .protein: dailyGuide.proteinGrams
@@ -59,7 +54,6 @@ enum PFC: CaseIterable {
         }
     }
 
-    /// 名前の前に置く色の四角（DESIGN.md の nutrient-key）
     var key: some View {
         RoundedRectangle(cornerRadius: 2)
             .fill(color)

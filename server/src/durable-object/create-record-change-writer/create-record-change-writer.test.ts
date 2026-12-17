@@ -2,6 +2,7 @@ import { env, runInDurableObject } from "cloudflare:test";
 import { drizzle } from "drizzle-orm/durable-sqlite";
 import { beforeEach, describe, expect, test } from "vitest";
 import { generateRecordId } from "../../domain/record-id";
+import { usualDishesRecordId } from "../../usual-dishes/domain/usual-dishes-record-id";
 import type { RecordChangeWriter } from "../../domain/record-change-writer";
 import { createRecordChangeWriter } from "./index";
 import { durableObjectTables } from "../durable-object-tables";
@@ -12,14 +13,11 @@ type Run = Parameters<RecordChangeWriter>[0];
 
 type Written = {
   returned: unknown;
-  // run が投げたエラーの文。投げなければ undefined
   error: string | undefined;
-  // 変更の並び。通し番号の順
   changes: unknown[];
   rows: Record<string, unknown[]>;
 };
 
-// 書く前の行を seed で作り、入口で run を書いて、書いたあとの変更の並びと行を返す
 const writeInAccount = (seed: Seed, run: Run): Promise<Written> =>
   runInDurableObject(env.ACCOUNT.get(env.ACCOUNT.newUniqueId()), async (_, state) => {
     await seed(durableObjectFactory(drizzle(state.storage, { schema: durableObjectTables })));
@@ -63,10 +61,11 @@ describe("記録の変化を書く入口", () => {
       );
     });
 
-    test("足した順に、変更の並びに載ること", () => {
+    test("足した順に変更の並びに載り、最後にいつもの料理の変更が1つ載ること", () => {
       expect(written.changes).toEqual([
         { record_type: "meal", record_id: mealId },
         { record_type: "dish", record_id: dishId },
+        { record_type: "usual_dishes", record_id: usualDishesRecordId },
       ]);
     });
 
@@ -102,10 +101,11 @@ describe("記録の変化を書く入口", () => {
       expect(written.rows["schedules"]).toEqual([{ id: "schedule-1" }]);
     });
 
-    test("変わった推定の状態の変更が、run が足した変更のあとに載ること", () => {
+    test("変わった推定の状態の変更が run が足した変更のあとに載り、最後にいつもの料理の変更が載ること", () => {
       expect(written.changes).toEqual([
         { record_type: "meal", record_id: mealId },
         { record_type: "meal_estimation_status", record_id: mealId },
+        { record_type: "usual_dishes", record_id: usualDishesRecordId },
       ]);
     });
   });

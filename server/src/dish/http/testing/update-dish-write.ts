@@ -11,7 +11,6 @@ type UpdateDishWrite = {
   };
 };
 
-// 量を省くと、名前だけを直す書き込みになる
 export const updateDishWrite = (
   dishId: string,
   fields: Pick<UpdateDishWrite, "name" | "quantity">,

@@ -2,14 +2,11 @@ import Foundation
 import NuToriCore
 import Testing
 
-/// `Goal.losing()` と、その始めの推定消費カロリーと1日の目安、10月5日に見直した推定消費カロリーと1日の目安
 struct WeeklyReviewScene {
     let goal: Goal
     let initialEstimate: ExpenditureEstimate
     let initialGuide: DailyGuide
-    /// 10月5日から当てる 2,140 kcal
     let reviewedEstimate: ExpenditureEstimate
-    /// 10月5日から当てる 1,850 kcal
     let reviewedGuide: DailyGuide
     let tokyo: TimeZone
 
@@ -71,7 +68,6 @@ struct WeeklyReviewScene {
             outcome: .deferred(reason: .fewMealRecords, goalId: goal.id))
     }
 
-    /// 使い始めた日は目標の開始の日（10月1日）
     func timeline(
         reviews: [WeeklyReview], goals: [Goal]? = nil, includesReviewedGuide: Bool = true,
         extraEstimates: [ExpenditureEstimate] = [], extraGuides: [DailyGuide] = [],

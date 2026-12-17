@@ -3,8 +3,7 @@ import { computeReplyFailureReason } from "../../reply/domain/compute-reply-fail
 import type { SentTextReplyStatus } from "./sent-text-status";
 import type { ReplyRequestProgress } from "./sent-text-status-store";
 
-// 依頼から応答の状態を出す。終わっていない依頼があれば応答待ち、返事があれば返事あり（返事は文章に 0 か 1）。
-// どちらも無ければ、回数切れと作れなかったのうち終えた時刻の新しい依頼で決める（設計判断 38）
+// 依頼も返事も無ければ、回数切れと作れなかったのうち終えた時刻の新しい依頼で決める（#419 の設計判断 38）
 export const computeSentTextReplyStatus = (
   requests: readonly ReplyRequestProgress[],
 ): SentTextReplyStatus => {

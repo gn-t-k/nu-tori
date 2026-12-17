@@ -3,7 +3,6 @@ import NuToriCore
 import Testing
 
 extension SentText {
-    /// 時刻は ISO 8601 の時刻（"2026-09-24T12:10:00+09:00"）
     static func fixture(
         _ body: String = "朝はパン",
         sentAt: String,

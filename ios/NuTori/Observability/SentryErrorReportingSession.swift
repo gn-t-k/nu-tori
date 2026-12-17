@@ -26,7 +26,6 @@ actor SentryErrorReportingSession: ErrorReportingSession {
         await MainActor.run {
             _ = SentrySDK.capture(message: name) { scope in
                 // スタックはどの種類でも同じで、Sentry がスタックで分けると種類を問わず1つの課題にまとまるので、種類で分ける。
-                // 原因のコードは入れない。同じ種類の失敗がコードごとに課題に割れないようにするため
                 scope.setFingerprint(["handled-failure", name])
                 guard let cause else { return }
                 scope.setTag(value: cause.domain, key: "error.domain")

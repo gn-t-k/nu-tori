@@ -15,11 +15,8 @@
 
     extension ReplyView {
         fileprivate enum Sample: CaseIterable {
-            /// 段落・太字・箇条書き・番号つきの箇条書き
             case formatted
-            /// 見守る要求で伸びている途中。文字ずつ出す
             case growing
-            /// 指し示す食事が、写真の食事・文章の食事の順に並ぶ。消えた食事は並ばない
             case referencingMeals
 
             var reply: TimelineReply {

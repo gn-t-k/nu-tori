@@ -17,22 +17,14 @@
         fileprivate enum Sample: CaseIterable {
             case direction
             case deadline
-            /// 次が足りない値か目標案かが分かるまで、下見の答えを待つ
             case awaitingPreview
             case missingValues
-            /// 目標案が届くまで。届く場所の高さを取って回る印を出す
             case proposalsWaiting
-            /// 逆算できない人の目標案。上の1行に使った値と「変える」、最後の体重記録の日
             case proposals
-            /// 決めずに新しい案が返り、計算し直した1行を添えた
             case proposalsRecalculated
-            /// 目標を決める要求が届かなかった
             case proposalsDecisionUnreachable
-            /// 「この目標で始める」を押して待っている
             case proposalsDeciding
-            /// 自分で決める目標体重の答えを待っている
             case customTargetWeightAssessing
-            /// 自分で決める目標体重を端の値に直し、答えが届かなかった
             case customTargetWeightUnreachable
             case maintenance
             case loseUnavailable
@@ -112,7 +104,6 @@
                 }
             }
 
-            /// 逆算できない人の目標案だけが、足りない値で決めた身体データと最後の体重記録の日を見せる
             private var usedValues: GoalSetupUsedValues? {
                 if isFormulaProposals { return .formula(Self.body, weightKilograms: 70.0) }
                 return proposals.map {

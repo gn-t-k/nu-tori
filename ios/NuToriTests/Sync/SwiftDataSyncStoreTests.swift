@@ -40,6 +40,46 @@ struct SwiftDataSyncStoreTests {
             }
             #expect(after["PendingStore.store"] != originalFiles["PendingStore.store"])
         }
+
+        @Test("全消去で、退避したファイルが消え、作り直した置き場は残ること")
+        func eraseRemovesArchives() async throws {
+            let store = try SwiftDataSyncStore(directory: directory)
+
+            try await store.eraseAll()
+
+            let after = Set(try SwiftDataSyncStoreTests.fileBytes(in: pendingDirectory).keys)
+            #expect(
+                after.subtracting(["PendingStore.store-shm", "PendingStore.store-wal"]) == [
+                    "PendingStore.store"
+                ])
+        }
+    }
+
+    @Suite("前の版が、今の1つの置き場を退避したファイルを残しているとき")
+    @MainActor
+    struct ArchivedLegacyStore {
+        let directory: URL
+        let legacyDirectory: URL
+
+        init() throws {
+            directory = SwiftDataSyncStoreTests.makeDirectory()
+            legacyDirectory = LegacyRecordStore.url(in: directory).deletingLastPathComponent()
+            try FileManager.default.createDirectory(
+                at: legacyDirectory, withIntermediateDirectories: true)
+            for name in ["RecordStore.store", "RecordStore.store-wal", "RecordStore.store-shm"] {
+                try Data(name.utf8).write(
+                    to: legacyDirectory.appending(path: name + ".20260930T120000Z"))
+            }
+        }
+
+        @Test("全消去で、退避したファイルが消えること")
+        func eraseRemovesArchives() async throws {
+            let store = try SwiftDataSyncStore(directory: directory)
+
+            try await store.eraseAll()
+
+            #expect(try SwiftDataSyncStoreTests.fileBytes(in: legacyDirectory).isEmpty)
+        }
     }
 
     @Suite("それ以外の理由で開けないとき")
@@ -91,7 +131,6 @@ struct SwiftDataSyncStoreTests {
             path: "record-store-\(UUID().uuidString)", directoryHint: .isDirectory)
     }
 
-    /// 今の形と合わない SQLite のファイル。`entityName` のモデルが1つだけあり、項目の型が違う
     static func writeIncompatibleStore(entityName: String, at url: URL) throws {
         let model = NSManagedObjectModel()
         let entity = NSEntityDescription()

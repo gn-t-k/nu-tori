@@ -17,7 +17,6 @@ import { subscriptionTransactionRejectionCodes } from "./subscription-transactio
 import { toChangeBody } from "../sync-routes/to-change-body";
 import { subscriptionTransactionReportSchema } from "./subscription-transaction-report-schema";
 
-// サブスクリプションを買う端末とのやりとり（#647 の「サーバーとのやりとり」）
 export const subscriptionRoutes = new OpenAPIHono<{
   Bindings: Env;
   Variables: SubscriptionTransactionLogVariables;
@@ -135,7 +134,7 @@ export const subscriptionRoutes = new OpenAPIHono<{
             (other) => other,
           )
           .exhaustive();
-        // Sandbox の取引は、開発用のビルドで買うたびに本番のサーバーにも届くので、Workers Logs にだけ出す
+        // Sandbox の取引は開発用のビルドで買うたびに本番にも届くので、Workers Logs にだけ出す
         if (verified.value.environment !== "Sandbox") {
           captureException(new SubscriptionTransactionReportFailedError({ code }));
         }

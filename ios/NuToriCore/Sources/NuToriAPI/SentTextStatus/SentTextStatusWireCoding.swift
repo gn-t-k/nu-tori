@@ -1,6 +1,5 @@
 import Foundation
 
-/// recordId は送った文章の ID。送った文章より先に届くことがある
 struct SentTextStatusWireCoding: RecordKindWireCoding {
     let kind = Components.Schemas.RecordKindName.sentTextStatus
 
@@ -33,14 +32,11 @@ struct SentTextStatusWireCoding: RecordKindWireCoding {
 }
 
 extension SyncChange {
-    /// 知らない読み分けの結果・応答の状態・作れなかった理由は nil にする。サーバーが値を足しても、古い版のアプリは前の状態のまま同期を続ける
     struct SentTextStatusPayload: Decodable {
         let sentTextId: String
         let classification: String
         let replyStatus: String
-        /// replyStatus が failed のときだけある
         let replyFailureReason: String?
-        /// replyStatus が halted のときだけある
         let replyHaltReason: String?
 
         var syncedStatus: SyncedSentTextStatus? {

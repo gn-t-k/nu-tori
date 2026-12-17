@@ -19,7 +19,6 @@ const {
   freeTrialExclusions,
 } = subscriptionTables;
 
-// テストユーザーの旗（D1）と課金を入れた日（Worker の環境変数）は、Durable Object の外から読んで渡す
 export const createSubscriptionStatusStore = (
   db: DrizzleSqliteDODatabase,
   account: { isTestUser: boolean; billingStartedOn: string },
@@ -47,7 +46,6 @@ export const createSubscriptionStatusStore = (
       .from(freeTrialExclusions)
       .where(eq(freeTrialExclusions.firstSignInId, firstSignIn.id))
       .get();
-    // 課金の表は1人分の行が月に1つほどしか増えないので、全部を読んでから取引ごとに分ける
     const revocations = db
       .select({
         subscriptionTransactionId: subscriptionTransactionRevocations.subscriptionTransactionId,

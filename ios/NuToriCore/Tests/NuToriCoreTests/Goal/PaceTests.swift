@@ -72,7 +72,6 @@ struct PaceTests {
         }
     }
 
-    /// 入力はペースに効く値だけを持つ。ほかの値はペースに効かないので、決まった値で埋める
     struct InputGoal: Decodable {
         let goal: Goal
 
@@ -119,7 +118,6 @@ struct PaceTests {
         }
     }
 
-    /// 期待値の kg は 0.1 kg に丸めてあるので、0.1 kg 単位の整数にする
     struct ExpectedPace: Decodable {
         let pace: Pace
 

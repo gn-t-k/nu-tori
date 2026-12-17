@@ -7,5 +7,4 @@ const firstSignIns = sqliteTable("first_sign_ins", {
   timeZone: text("time_zone"),
 });
 
-// 種類をまたぐ表。宣言は durable-object-migrations/ の SQL に合わせる（ずれはテストで気づく）
 export const firstSignInTables = { firstSignIns };

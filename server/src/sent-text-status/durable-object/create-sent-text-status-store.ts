@@ -21,7 +21,6 @@ const {
 const { aiUtterances } = aiUtteranceTables;
 
 export const createSentTextStatusStore = (db: DrizzleSqliteDODatabase): SentTextStatusStore => ({
-  // 読み分けの行は書き換えないので、会話として送り直していれば、読み分けの結果によらず会話にする
   findClassification: (sentTextId) => {
     const resentAsConversation =
       db
@@ -106,7 +105,6 @@ export const createSentTextStatusStore = (db: DrizzleSqliteDODatabase): SentText
       ),
 });
 
-// 結果の無い試みなら undefined
 const findLastAttemptResult = (db: DrizzleSqliteDODatabase, generationId: RecordId) =>
   db
     .select({ result: replyGenerationAttemptResults.result })

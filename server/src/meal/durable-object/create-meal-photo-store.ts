@@ -1,10 +1,19 @@
 import { and, count, eq, gt, isNull } from "drizzle-orm";
 import type { DrizzleSqliteDODatabase } from "drizzle-orm/durable-sqlite";
+import { syncLedgerTables } from "../../durable-object/sync-ledger-tables";
+import { estimationTables } from "../../estimation/durable-object/estimation-tables";
 import type { MealPhotoStore } from "../domain/meal-photo-store";
 import { mealPhotoTables } from "./meal-photo-tables";
 
-const { mealPhotos, mealPhotoFileReceipts, mealPhotoFileDeletions, mealPhotoDeletions } =
-  mealPhotoTables;
+const {
+  mealPhotos,
+  mealPhotoFileReceipts,
+  mealPhotoFileDeletions,
+  mealPhotoDeletions,
+  mealPhotoWaitExpirations,
+} = mealPhotoTables;
+const { mealEstimationSchedules } = estimationTables;
+const { syncWriteReceipts, syncRequestLogs } = syncLedgerTables;
 
 export const createMealPhotoStore = (db: DrizzleSqliteDODatabase): MealPhotoStore => ({
   hasReceipt: (photoId) =>
@@ -69,7 +78,6 @@ export const createMealPhotoStore = (db: DrizzleSqliteDODatabase): MealPhotoStor
       .onConflictDoNothing()
       .run();
   },
-  // 下の findUndeclaredReceipts が、次のアラームの時刻を出すために要求のたびに受け取りの表を端まで読むので、受け取った時刻に索引を置いても読む行は減らない
   countReceiptsAfter: (after) =>
     db
       .select({ count: count() })
@@ -92,5 +100,33 @@ export const createMealPhotoStore = (db: DrizzleSqliteDODatabase): MealPhotoStor
       .all(),
   deleteReceipt: (photoId) => {
     db.delete(mealPhotoFileReceipts).where(eq(mealPhotoFileReceipts.mealPhotoId, photoId)).run();
+  },
+  findMealsAwaitingPhotos: () =>
+    db
+      .selectDistinct({ mealId: mealPhotos.mealId, receivedAt: syncRequestLogs.receivedAt })
+      .from(mealPhotos)
+      .leftJoin(mealPhotoFileReceipts, eq(mealPhotoFileReceipts.mealPhotoId, mealPhotos.id))
+      .leftJoin(mealEstimationSchedules, eq(mealEstimationSchedules.mealId, mealPhotos.mealId))
+      .leftJoin(mealPhotoWaitExpirations, eq(mealPhotoWaitExpirations.mealId, mealPhotos.mealId))
+      .innerJoin(
+        syncWriteReceipts,
+        and(
+          eq(syncWriteReceipts.recordType, "meal"),
+          eq(syncWriteReceipts.recordId, mealPhotos.mealId),
+          eq(syncWriteReceipts.kind, "create"),
+          eq(syncWriteReceipts.result, "applied"),
+        ),
+      )
+      .innerJoin(syncRequestLogs, eq(syncRequestLogs.id, syncWriteReceipts.syncRequestLogId))
+      .where(
+        and(
+          isNull(mealPhotoFileReceipts.mealPhotoId),
+          isNull(mealEstimationSchedules.mealId),
+          isNull(mealPhotoWaitExpirations.mealId),
+        ),
+      )
+      .all(),
+  insertPhotoWaitExpiration: (mealId) => {
+    db.insert(mealPhotoWaitExpirations).values({ mealId }).run();
   },
 });

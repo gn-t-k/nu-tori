@@ -2,27 +2,22 @@ import Foundation
 import NuToriCore
 import SwiftData
 
-/// 推定消費カロリー
 @Model
 nonisolated final class CachedExpenditureEstimate {
     @Attribute(.unique) var estimateId: UUID
-    /// YYYY-MM-DD
     var effectiveDay: String
     var expenditureKilocalories: Int
     var estimatedAt: Date
-    /// back_calculated・formula。推定の始まりだけにある
     var initialSource: String?
 
     init(_ estimate: ExpenditureEstimate) {
         estimateId = estimate.id
-        // 値は apply が入れる。欄をすべて埋めるまで apply を呼べない（Swift の init の決まり）ので、省けない欄に仮の値を入れる
         effectiveDay = ""
         expenditureKilocalories = 0
         estimatedAt = .distantPast
         apply(estimate)
     }
 
-    /// 推定は変わらないが、同じ ID が届き直したときはその値にそろえる
     func apply(_ estimate: ExpenditureEstimate) {
         effectiveDay = estimate.effectiveDay.yearMonthDay
         expenditureKilocalories = estimate.expenditureKilocalories
@@ -30,10 +25,8 @@ nonisolated final class CachedExpenditureEstimate {
         initialSource = estimate.initialSource.map(Self.stored)
     }
 
-    /// 読めない日付・出どころの行は nil
     func expenditureEstimate() -> ExpenditureEstimate? {
         guard let effectiveDay = CalendarDay(yearMonthDay: effectiveDay) else { return nil }
-        // 推定の始まりでない推定は出どころを持たない
         let source: ExpenditureEstimate.InitialSource?
         switch initialSource {
         case nil: source = nil

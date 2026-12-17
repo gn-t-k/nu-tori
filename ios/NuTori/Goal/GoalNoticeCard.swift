@@ -1,11 +1,8 @@
 import NuToriCore
 import SwiftUI
 
-/// 目標の達成・期限・期限後の維持の知らせ（仕様の `notices` B）。見出し、本文、右下に塗ったボタン1つ。
-/// 答えを持たないので「あとで」を置かない。今の目標でなくなった目標の知らせは、ボタンを押せなくし、すぐ下に理由の1行を添える（DESIGN.md の「押せないボタン」）
 struct GoalNoticeCard: View {
     let notice: GoalNotice
-    /// 「次の目標を選ぶ」「次の目標を立てる」。立て直す流れを開く
     let open: (GoalSetupObservation.Entry) -> Void
 
     var body: some View {
@@ -37,7 +34,6 @@ struct GoalNoticeCard: View {
         }
         .padding()
         .frame(maxWidth: .infinity, alignment: .leading)
-        // DESIGN.md の timeline-card。アプリからの知らせは全幅の白いカード
         .background(
             Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 12)
         )

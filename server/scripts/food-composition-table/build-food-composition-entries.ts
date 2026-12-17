@@ -3,8 +3,6 @@ import { nutrientSourceColumns } from "../../src/domain/food-composition/nutrien
 import { readAliases } from "./read-aliases";
 import { readNutrientValues } from "./read-nutrient-values";
 
-// 本表の「表全体」シートの行から、食品の一覧を作る
-// 列は、見出しの文字（食品番号・食品名・備考）と成分識別子の行から探す。並びが変わっていたら、読み違えずに投げる
 export const buildFoodCompositionEntries = (rows: readonly Row[]): FoodCompositionEntry[] => {
   const identifierRowIndex = rows.findIndex((row) => row.includes("成分識別子"));
   const identifierRow = rows[identifierRowIndex];

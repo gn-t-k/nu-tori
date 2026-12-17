@@ -1,9 +1,5 @@
 import XCTest
 
-/// 逆算できず、ヘルスケアから身長・生まれた年・性別を読めず、体重の記録も無い人が、目標を立てる知らせから向き・期限と進み、足りない値のページで身長・今の体重・生まれた年をホイールで選ぶ。
-///
-/// 身長と今の体重の並べる値と、生まれた年の開いたときの位置が選べる年に無いときは、NuToriCore の単体テスト（GoalSetupMissingValuesTests）が見る。
-/// ここで見るのは、行を押すとホイールのシートが出て、「完了」で入って閉じ、「キャンセル」で入れずに閉じる移り変わり、テンキーが出ないこと、開いたときの位置（170 cm、65.0 kg、1990年）、生まれた年のホイールの両端と回した年が入ること
 @MainActor
 final class ChooseMissingValuesWithWheelsUITests: XCTestCase {
     private var app = XCUIApplication()
@@ -65,12 +61,8 @@ final class ChooseMissingValuesWithWheelsUITests: XCTestCase {
         let wheel = pickerWheel("goal-setup-birth-year-wheel")
         XCTAssertTrue(wheel.waitForExistence(timeout: 5))
 
-        // 止めた時計の今日は 2026年で、年齢は 10〜120 歳を受け付ける。新しい年が上。
-        // 合わせた直後は描き直しの途中で値が空のことがあるので、合うまで待つ
-        wheel.adjust(toPickerWheelValue: "2016年")
-        XCTAssertTrue(waitUntil(wheel, matches: "value == %@", "2016年", timeout: 5))
-        wheel.adjust(toPickerWheelValue: "1906年")
-        XCTAssertTrue(waitUntil(wheel, matches: "value == %@", "1906年", timeout: 5))
+        XCTAssertTrue(turn(wheel, to: "2016年"))
+        XCTAssertTrue(turn(wheel, to: "1906年"))
         attachScreenshot(of: app, named: "生まれた年のホイールの下の端")
         app.buttons["goal-setup-wheel-confirm"].tap()
 
@@ -102,7 +94,16 @@ final class ChooseMissingValuesWithWheelsUITests: XCTestCase {
         app.pickers[identifier].pickerWheels.firstMatch
     }
 
-    /// 行を押してホイールのシートを出し、開いたときの位置を確かめ、値を入れる前の表示のまま「完了」で入れる
+    private func turn(_ wheel: XCUIElement, to value: String) -> Bool {
+        for _ in 1...3 {
+            wheel.adjust(toPickerWheelValue: value)
+            if waitUntil(wheel, matches: "value == %@", value, timeout: 5) {
+                return true
+            }
+        }
+        return false
+    }
+
     private func choose(row identifier: String, wheels initials: KeyValuePairs<String, String>) {
         let row = row(identifier)
         XCTAssertTrue(app.scrollUntilExists(row))

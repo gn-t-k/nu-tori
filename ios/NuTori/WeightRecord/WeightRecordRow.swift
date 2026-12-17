@@ -1,7 +1,6 @@
 import NuToriCore
 import SwiftUI
 
-/// タイムラインの体重の行。時刻はカードの外に置く側が付ける（DESIGN.md の own-record-time）が、読み上げはここで時刻から読む
 struct WeightRecordRow: View {
     let record: WeightRecord
 
@@ -23,7 +22,6 @@ struct WeightRecordRow: View {
                 .accessibilityHidden(true)
         }
         .padding()
-        // DESIGN.md の own-record-card。角はタイムラインのカード（12）
         .background(
             Color.accentColor.opacity(OwnRecordCard.tintOpacity),
             in: RoundedRectangle(cornerRadius: 12)

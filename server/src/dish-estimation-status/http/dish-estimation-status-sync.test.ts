@@ -12,7 +12,6 @@ import { signInTestAccount } from "../../http/testing";
 import { deleteMealWrite } from "../../meal/http/testing/delete-meal-write";
 import { beforeEach, describe, expect, test } from "vitest";
 
-// 状態の移り変わり（推定中から各状態、翌日に推定、名前をまた直して推定中）は、推定し直しのテスト（estimation/http/dish-reestimation.test.ts）で確かめる
 describe("料理ごとの推定の状態の同期", () => {
   let sessionToken: string;
   let mealId: string;
@@ -23,7 +22,6 @@ describe("料理ごとの推定の状態の同期", () => {
     mockExchangeAppleAuthorizationCodeOk();
     let accountId: string;
     ({ accountId, sessionToken } = await signInTestAccount(generateRecordId()));
-    // 張ったアラームがひとりでに動かないよう、時計を先に進めておく
     useFakeClock(Date.now() + 86_400_000);
     mockCreateEstimationProviderOk();
     const estimated = await recordEstimatedMeal(accountId, sessionToken);

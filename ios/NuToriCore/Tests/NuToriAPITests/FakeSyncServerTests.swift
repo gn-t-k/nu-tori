@@ -170,7 +170,6 @@ struct FakeSyncServerTests {
                     [.createWeightRecord(writeId: UUID(), record: .fixture())],
                     isFinalBatch: true, clientState: .fixture())
             }
-            // 生成したクライアントは、トランスポートが投げたエラーを ClientError に包む
             #expect((error?.underlyingError as? URLError)?.code == .notConnectedToInternet)
         }
     }
@@ -395,7 +394,6 @@ struct FakeSyncServerTests {
                     idToken: "id-token", nonce: "nonce", authorizationCode: "code",
                     timeZone: .current, agreedTermsVersion: "1")
             }
-            // 生成したクライアントは、トランスポートが投げたエラーを ClientError に包む
             #expect((error?.underlyingError as? URLError)?.code == .notConnectedToInternet)
         }
     }

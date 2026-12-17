@@ -25,8 +25,6 @@ export const createWeeklyReviewStore = (db: DrizzleSqliteDODatabase): WeeklyRevi
     if (deferral !== undefined) {
       return { ...review, outcome: { type: "deferred", ...deferral } };
     }
-    // 見直した1日の目安は見直しを指さないので、同じ見直しが書いた推定からたどる。
-    // 同じ推定を指す1日の目安には、見送った週に期限後の維持へ移って写した行もあるので、見直した1日の目安の行で絞る
     const result = db
       .select({
         expenditureEstimateId: reviewedExpenditureEstimates.expenditureEstimateId,
@@ -42,12 +40,10 @@ export const createWeeklyReviewStore = (db: DrizzleSqliteDODatabase): WeeklyRevi
       .where(eq(reviewedExpenditureEstimates.weeklyReviewId, id))
       .get();
     if (result === undefined) {
-      // 書く口が、見送りか、見直した推定と見直した1日の目安を、同じトランザクションで書く。どちらも無いのは不具合
       throw new Error(`見送りも見直しも無い週の見直し: ${id}`);
     }
     return { ...review, outcome: { type: "reviewed", ...result } };
   };
-  // 当てる月曜が最も遅い見直し。条件が無ければすべての見直しから選ぶ
   const findLatestWhere = (condition: SQL | undefined): WeeklyReview | undefined => {
     const latest = db
       .select({ id: weeklyReviews.id })

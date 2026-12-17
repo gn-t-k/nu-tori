@@ -1,8 +1,6 @@
 public import NuToriAPI
 
 extension GoalSetupFlow {
-    // MARK: 操作
-
     public func selectPace(_ pace: GoalProposals.Pace) {
         guard case .weightChange(let weightChange)? = proposals?.plan,
             weightChange.offeredProposals.contains(where: { $0.pace == pace })
@@ -10,7 +8,6 @@ extension GoalSetupFlow {
         selectedPace = pace
     }
 
-    /// 「目標体重を自分で決める」。初期値は開くときに選ぶ案の目標体重
     public func openCustomTargetWeight() {
         guard case .weightChange(let weightChange)? = proposals?.plan,
             let range = weightChange.acceptedTargetWeightRange,
@@ -30,8 +27,6 @@ extension GoalSetupFlow {
         position = .custom
     }
 
-    /// ステッパー・スライダー・キーボードで目標体重を動かす。受け付ける幅の外は端の値に直して数える。
-    /// 止めて 0.3 秒たったら要求を出し、最後に出した要求の答えだけを使う
     public func setCustomTargetWeight(_ kilograms: Double) async {
         guard let custom = customTargetWeight else { return }
         let (clamped, reason) = custom.clamped(kilograms)
@@ -39,23 +34,18 @@ extension GoalSetupFlow {
             rejectedCustomTargetWeightCount += 1
         }
         customTargetWeight = custom.moved(to: clamped, correctedReason: reason)
-        // 待っている前の要求は出さない
         assessmentRequest.task?.cancel()
         let pause = Duration.milliseconds(300)
         let task = assessmentRequest.start { generation in
             do {
                 try await self.wait(pause)
             } catch {
-                // 次に動かした
                 return
             }
-            // 出した要求は、次に動かしても取り消さない。届いた順が入れ替わっても、最後に出した要求の答えだけを使う
             await Task { await self.sendAssessment(generation: generation) }.value
         }
         await task.value
     }
-
-    // MARK: 中身
 
     func clearProposals() {
         proposalsRequest.invalidate()
@@ -102,10 +92,8 @@ extension GoalSetupFlow {
         proposalsRequest.finish(task)
     }
 
-    /// 選んでいた案が出せれば残し、出せなければ開くときと同じ決まりで選び直す
     func apply(_ proposals: GoalProposals) {
         proposalsState = .received(proposals)
-        // 日をまたいで開始の日がずれると、サーバーは期限を受け付ける幅に寄せた案を返すので、返った開始の日と期限を使い直す
         if let startDay = CalendarDay(yearMonthDay: proposals.startedOn),
             startDay != deadlineChoices.startDay
         {
@@ -138,7 +126,6 @@ extension GoalSetupFlow {
             let result = try await client.assessCustomTargetWeight(
                 direction: custom.direction, deadlineOn: deadline.yearMonthDay,
                 targetWeightKilograms: custom.kilograms, inputs: inputs)
-            // 最後に出した要求の答えだけを使う
             guard assessmentRequest.isLatest(generation), let current = customTargetWeight else {
                 return
             }

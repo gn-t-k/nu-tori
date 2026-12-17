@@ -4,7 +4,6 @@ import NuToriCore
 import NuToriTestSupport
 import Testing
 
-/// 初回の取得を終えてサインインしている端末。偽の同期サーバーにつなぎ、時計はテストが進める
 struct RecordSyncDevice {
     static let startedOn = "2026-09-22"
 
@@ -12,19 +11,16 @@ struct RecordSyncDevice {
     let server: FakeSyncServerProbe
     let store: SyncBoxMock<RecordCacheMock>
     let reflection: RecordSyncReflectionMock
+    let photoUploader: MealPhotoUploaderMock
     let recordSync: RecordSync
 
-    /// `server` は、`clock` を渡して作った偽の同期サーバー
-    /// - Parameters:
-    ///   - goals: キャッシュに届いている目標。目標を立てる知らせを出させないときは、維持の目標を1つ渡す
-    ///   - stateBeforeUpdate: 前の版で最後に同期したときの通し番号と読めた種類。あれば、種類の増えた版に上げて最初に開いた端末にする
     init(
         clock: SteppingClock, server: FakeSyncServerProbe, goals: [Goal],
-        stateBeforeUpdate: (afterSequence: Int, readableKinds: Set<RecordKindName>)? = nil
+        stateBeforeUpdate: (afterSequence: Int, readableKinds: Set<RecordKindName>)? = nil,
+        importHealthChanges: @escaping @Sendable () async -> Bool = { false }
     ) throws {
         let kinds = RecordKindRegistry<RecordCacheMock>.ok()
         let tokyo = try #require(TimeZone(identifier: "Asia/Tokyo"))
-        // 記録忘れの通知の時刻（8:00）より前。知らせの書き込みを送り待ちに積ませない
         let now = try Date("2026-09-22T07:00:00+09:00", strategy: .iso8601)
         let cache = RecordCacheMock()
         for goal in goals {
@@ -44,8 +40,9 @@ struct RecordSyncDevice {
             sessionToken: { FakeSyncServer.sessionToken }
         )
         let errorReporting = ErrorReportingSessionMock.ok()
-        let mealPhotos = MealPhotos.fixture()
-        let weightHealthExport = WeightHealthExportMock.ok()
+        let photoUploader = MealPhotoUploaderMock.ok()
+        let mealPhotos = MealPhotos.fixture(uploader: photoUploader)
+        let weightHealthExport = WeightHealthExportMock.unresponsive()
         let reflection = RecordSyncReflectionMock.ok()
         let account = SignedInAccount(
             accountId: FakeSyncServer.accountId, appleUserId: "apple-user-1")
@@ -53,6 +50,7 @@ struct RecordSyncDevice {
         self.server = server
         self.store = store
         self.reflection = reflection
+        self.photoUploader = photoUploader
         recordSync = RecordSync(
             store: store,
             engines: SyncEngineSourceMock.ok(accountId: account.accountId) { accountId in
@@ -67,7 +65,7 @@ struct RecordSyncDevice {
                     readableKinds: kinds.names,
                     errorReporting: errorReporting,
                     weightHealthExport: weightHealthExport,
-                    nutritionHealthExport: NutritionHealthExportMock.ok(),
+                    nutritionHealthExport: NutritionHealthExportMock.unresponsive(),
                     mealPhotos: mealPhotos
                 )
             },
@@ -100,12 +98,11 @@ struct RecordSyncDevice {
             ),
             mealPhotos: mealPhotos,
             errorReporting: errorReporting,
-            importHealthChanges: {},
+            importHealthChanges: importHealthChanges,
             takeStoreRecoveries: { [] }
         )
     }
 
-    /// 時計を進め、終えた同期が `count` 回になるまで待つ
     func advance(by duration: Duration, untilFinishedSyncs count: Int) async {
         await clock.advance(by: duration)
         await reflection.finishedSyncs.reaches(count)

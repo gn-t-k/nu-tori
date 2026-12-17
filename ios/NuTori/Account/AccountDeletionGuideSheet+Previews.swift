@@ -14,13 +14,9 @@
 
     extension AccountDeletionGuideSheet {
         fileprivate enum Sample: CaseIterable {
-            /// 月額で、自動更新がオン
             case monthlyAutoRenewing
-            /// 年額で、自動更新がオン
             case yearlyAutoRenewing
-            /// 商品を読めず、次の請求に価格が無い
             case priceUnavailable
-            /// 解約の画面で解約して戻った
             case cancelled
 
             var guide: AccountDeletionGuide {

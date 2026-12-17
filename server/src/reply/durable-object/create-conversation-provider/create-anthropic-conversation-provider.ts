@@ -4,7 +4,6 @@ import type { ConversationProvider } from "../../domain/conversation-provider";
 import { classifyWithHaiku } from "./classify-with-haiku";
 import { generateReplyWithSonnet } from "./generate-reply-with-sonnet";
 
-// Anthropic の API で読み分けと返事をする提供元。推定と同じワークスペース（環境ごとの API キー）から呼ぶ。
 // 読み分けは Haiku 5.5（#423）、返事は Sonnet 5.5 を流す形で呼ぶ（#419 の「返事を作る」）
 export const createAnthropicConversationProvider = (
   client: Anthropic,

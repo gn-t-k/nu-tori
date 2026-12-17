@@ -1,12 +1,8 @@
 extension WeekRecap {
-    /// 体重の段。記録の点は日ごとの `Day.weightKilograms`、目標の道筋の点線は目標から描く
     public struct Weight: Hashable, Sendable {
         public let trendLine: TrendLine
-        /// 目標の道筋の点線の、並べた最初の日と最後の日の値
         public let goalPath: GoalPath
-        /// 並べた最初の日以前で最も新しい体重の傾向。まだ無ければ nil
         public let firstTrendKilograms: Double?
-        /// 並べた最後の日以前で最も新しい体重の傾向。まだ無ければ nil
         public let lastTrendKilograms: Double?
 
         init(
@@ -22,7 +18,6 @@ extension WeekRecap {
             lastTrendKilograms = records.trendKilograms(onOrBefore: shownDays.upperBound)
         }
 
-        /// 「傾向 73.4 → 72.9 kg」。傾向がまだ無いか、傾向の線を引かない週は nil（線と組で読む値なので）
         public var trendText: String? {
             guard case .drawn = trendLine, let firstTrendKilograms, let lastTrendKilograms else {
                 return nil
@@ -31,7 +26,6 @@ extension WeekRecap {
                 "傾向 \(GoalText.kilogramsChange(from: firstTrendKilograms, to: lastTrendKilograms))"
         }
 
-        /// 目標の道筋。減量・増量は開始の日の体重の傾向から期限の日の目標体重への直線、維持は目標体重の横の線
         public struct GoalPath: Hashable, Sendable {
             public let firstKilograms: Double
             public let lastKilograms: Double
@@ -48,7 +42,6 @@ extension WeekRecap {
                     }
                     let total = goal.startedDay.distance(to: deadline)
                     guard total > 0 else { return goal.targetWeightKilograms }
-                    // 期限を過ぎた日は目標体重のまま
                     let elapsed = min(max(goal.startedDay.distance(to: day), 0), total)
                     return goal.startingWeightTrendKilograms
                         + (goal.targetWeightKilograms - goal.startingWeightTrendKilograms)
@@ -60,9 +53,7 @@ extension WeekRecap {
         }
 
         public enum TrendLine: Hashable, Sendable {
-            /// その週の、届いた傾向の日の値
             case drawn([WeightTrend.Day])
-            /// 記録のある日が4日未満で、あてにならない線を見せないために引かない
             case tooFewRecordedDays
         }
 

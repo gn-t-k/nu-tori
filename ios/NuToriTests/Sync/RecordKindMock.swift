@@ -4,13 +4,9 @@ import NuToriCore
 import SwiftData
 import Synchronization
 
-/// テスト用の登録簿の1行。
-/// 種類の名前と変更は、テストのために列挙へ case を足さず、本物の `accountSettings` を借りる（この種類だけの登録簿で使う）。
-/// キャッシュには何も書かず、当てられた数を数える
 nonisolated struct RecordKindMock: RecordKind {
     nonisolated struct Failure: Error, Equatable {}
 
-    /// 種類が当てられた数と、全消去された回数
     nonisolated final class Log: Sendable {
         var appliedChangeCount: Int { applied.withLock { $0 } }
         var eraseCount: Int { erased.withLock { $0 } }
@@ -56,7 +52,6 @@ nonisolated struct RecordKindMock: RecordKind {
         log.didErase()
     }
 
-    /// キャッシュに依らない部分
     private nonisolated struct Synced: SyncedRecordKind, RecordKindWrites {
         let name = RecordKindMock.name
 

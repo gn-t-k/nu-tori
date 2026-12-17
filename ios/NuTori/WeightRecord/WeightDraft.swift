@@ -1,6 +1,5 @@
 import NuToriCore
 
-/// 入れている途中の体重の値。前回の値から始め、ステッパーとキーボードで変える
 struct WeightDraft {
     var initialTenths: Int?
     var text: String
@@ -77,7 +76,6 @@ struct WeightDraft {
         WeightDecimalText.kilograms(text).map { Int(($0 * 10).rounded()) }
     }
 
-    /// 先頭か末尾に足した文字。選択を置き換えたときは、増えた部分だけを返す
     private static func inserted(from previous: String, to next: String) -> String {
         let previousCharacters = Array(previous)
         let nextCharacters = Array(next)

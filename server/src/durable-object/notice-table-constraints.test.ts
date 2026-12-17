@@ -1,7 +1,6 @@
 import { env, runInDurableObject } from "cloudflare:test";
 import { describe, expect, test } from "vitest";
 
-// Durable Object の SQLite の外部キーと索引は、黙って効かなくなっても気づけるよう、知らせと体重記録の表で確かめる
 type Sql = DurableObjectStorage["sql"];
 
 describe("知らせの表の制約", () => {
@@ -84,7 +83,6 @@ describe("体重記録の表の索引", () => {
         .toArray()
         .map((row) => row.detail),
     );
-    // 修正の表から引き、控えと変更の並びは主キーと一意の索引で1行ずつ引く。修正の数だけ読み、記録や変更の数によらない
     expect(plan).toEqual([
       "SCAN corrections",
       "SEARCH receipts USING INDEX sqlite_autoindex_sync_write_receipts_1 (id=?)",
@@ -116,7 +114,6 @@ const insertMissedRecordNotice = (sql: Sql, id: string) => {
   sql.exec("INSERT INTO missed_record_notices (notice_id, target_on) VALUES (?, '2026-01-01')", id);
 };
 
-// 答える書き込みの控え。控えの要求の行も、初めのときだけ足す
 const insertReceipt = (sql: Sql, id: string) => {
   sql.exec(
     "INSERT OR IGNORE INTO sync_request_logs (id, device_id, received_at, time_zone, app_version, os_version, pending_write_count, pending_photo_count) VALUES ('request-1', 'device-1', 0, 'Asia/Tokyo', '1.0.0', '26.0', 1, 0)",

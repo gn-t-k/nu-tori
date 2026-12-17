@@ -4,7 +4,6 @@ import { computeAcceptedTargetWeightRange } from "./index";
 describe("自分で決める目標体重の受け付ける幅", () => {
   describe("減量で、ハード案の速さでも1日の目安が 1,200 kcal を下回らないとき", () => {
     test("下の端をハード案の目標体重、上の端を体重の傾向の 0.1kg 下にすること", () => {
-      // 72.4 kg × (1 − 0.75% × 12 週) は 65.884 kg
       expect(
         computeAcceptedTargetWeightRange({
           direction: "lose",
@@ -18,7 +17,6 @@ describe("自分で決める目標体重の受け付ける幅", () => {
 
   describe("減量で、ハード案の速さだと1日の目安が 1,200 kcal を下回るとき", () => {
     test("下の端を、1日の目安が 1,200 kcal を下回らない目標体重にすること", () => {
-      // 1日に 300 kcal まで減らせて、84 日で 3.27 kg。60 − 3.27 は 56.73 kg
       expect(
         computeAcceptedTargetWeightRange({
           direction: "lose",
@@ -62,7 +60,6 @@ describe("自分で決める目標体重の受け付ける幅", () => {
 
   describe("増量のとき", () => {
     test("下の端を体重の傾向の 0.1kg 上、上の端をハード案の目標体重にすること", () => {
-      // 60 kg × (1 + 0.5% × 8 週) は 62.4 kg
       expect(
         computeAcceptedTargetWeightRange({
           direction: "gain",

@@ -7,17 +7,10 @@ import type { LlmCallInvalidResponseError } from "../../domain/llm-call-invalid-
 import type { LlmCallTimedOutError } from "../../domain/llm-call-timed-out-error";
 import type { ReplyContext } from "./reply-context";
 
-// 送った文章を読む提供元（LLM）。読み分けと返事の両方を受け持つ。
-// どのモデルで読み分けるかは、基盤に固有の層が決める（#419 の「読み分け」）。応答は残さず、結果だけをドメイン層が書く
 export type ConversationProvider = {
-  // 食べた・飲んだものを伝えていれば meal、ほかは conversation、確信が持てなければ unsure を返す
   classifySentText: (request: {
     body: string;
   }) => R.ResultAsync<ClassificationResult, LlmCallError>;
-  // 文脈を渡して返事を作らせる。文脈を文の塊にして指示と並べるのは提供元が受け持つ。
-  // signal は試みの時間の上限で切れる。提供元は切れたら LlmCallTimedOutError で返す。
-  // 出力の上限で切れた・決めた形に読めない応答は LlmCallInvalidResponseError で返す。
-  // onText には、返事の本文のできた分を、できた順に渡す（見守る要求で流す）。つないだ分は、通ったときの body と同じになる
   generateReply: (
     request: { context: ReplyContext; onText: (text: string) => void },
     signal: AbortSignal,
@@ -29,7 +22,6 @@ export type ConversationProvider = {
 
 export type ClassificationResult = {
   label: ClassificationLabel;
-  // 呼び出しで実際に使ったトークン
   usage: TokenUsage;
 };
 
@@ -37,8 +29,6 @@ export type ClassificationLabel = "meal" | "conversation" | "unsure";
 
 export type GeneratedReply = {
   body: string;
-  // 指し示す食事の ID。並びが返事の中の並び。文脈で ID を付けた食事のほかを返したら、ドメイン層が読めない応答にする
   mealIds: readonly RecordId[];
-  // 呼び出しで実際に使ったトークン。キャッシュに書いた・読んだ分も数える
   usage: CachedTokenUsage;
 };

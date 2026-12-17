@@ -8,5 +8,6 @@
   "dishQuantity": { "exclusiveMinimum": 0 },
   "ingredientQuantity": { "exclusiveMinimum": 0 },
   "dishNameTrimmedLength": { "minimum": 1, "maximum": 100 },
-  "sentTextBodyTrimmedLength": { "minimum": 1, "maximum": 500 }
+  "sentTextBodyTrimmedLength": { "minimum": 1, "maximum": 500 },
+  "usualDishMealDishCount": { "minimum": 1, "maximum": 20 }
 }

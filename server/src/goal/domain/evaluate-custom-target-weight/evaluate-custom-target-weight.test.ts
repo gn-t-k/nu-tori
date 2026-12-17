@@ -3,7 +3,6 @@ import { evaluateCustomTargetWeight } from "./index";
 
 describe("自分で決める目標体重", () => {
   describe("減量で、ハード案の速さでも1日の目安が 1,200 kcal を下回らないとき", () => {
-    // 72.4 kg から 12 週。ゆるめ・標準・ハードの案の目標体重は 70.3・68.1・65.9 kg
     let goal: {
       direction: "lose";
       expenditureKcal: number;
@@ -109,7 +108,6 @@ describe("自分で決める目標体重", () => {
   });
 
   describe("減量で、ハード案の速さだと1日の目安が 1,200 kcal を下回るとき", () => {
-    // 1日に 300 kcal まで減らせて、84 日で 3.27 kg。60 − 3.27 は 56.73 kg
     let goal: {
       direction: "lose";
       expenditureKcal: number;
@@ -169,7 +167,6 @@ describe("自分で決める目標体重", () => {
   });
 
   describe("増量のとき", () => {
-    // 60 kg から 8 週。ゆるめ・標準・ハードの案の目標体重は 60.7・61.4・62.4 kg
     let goal: {
       direction: "gain";
       expenditureKcal: number;

@@ -11,7 +11,6 @@ extension TimelineViewportTests {
 
             init() {
                 viewport = TimelineViewportTests.opened()
-                // 下端へ動く前の位置。前の日が上端にあり、今日は画面の下にある
                 viewport.dayPositionsChanged(
                     [
                         TimelineViewport.DayPosition(day: TimelineViewportTests.yesterday, minY: 0),
@@ -58,7 +57,6 @@ extension TimelineViewportTests {
                         from: added.days[index], to: added.days[index + 1],
                         now: added.sentAt[index].addingTimeInterval(1))
                     instructions.append(viewport.takeWaitingInstructions())
-                    // 動かして着く
                     _ = viewport.scrollPhaseChanged(from: .idle, to: .animating, in: [])
                     viewport.endPositionChanged(to: .shown)
                     _ = viewport.scrollPhaseChanged(from: .animating, to: .idle, in: [])
@@ -84,13 +82,37 @@ extension TimelineViewportTests {
 
             init() {
                 viewport = TimelineViewportTests.opened()
-                // 縮んだぶん、下端が入力欄の下に隠れた
                 viewport.endPositionChanged(to: .underComposer)
             }
 
             @Test("一番下へ動かし直すこと")
             func scrollsToEnd() {
                 #expect(viewport.visibleHeightChanged() == [.scroll(to: .end, animated: false)])
+            }
+        }
+
+        @Suite("一番下を追っているときに、送った文章が食事のカードに変わって、中身が伸びたとき（#1298）")
+        struct ContentGrowingWhileFollowing {
+            var viewport: TimelineViewport
+
+            init() {
+                viewport = TimelineViewportTests.opened()
+                viewport.endPositionChanged(to: .offscreen)
+            }
+
+            @Test("一番下へ動かし直すこと")
+            func scrollsToEnd() {
+                #expect(viewport.contentHeightChanged() == [.scroll(to: .end, animated: false)])
+            }
+        }
+
+        @Suite("遡っているときに、中身の高さが変わったとき（#1298）")
+        struct ContentHeightChangingWhileScrolledAway {
+            let viewport = TimelineViewportTests.scrolledAway()
+
+            @Test("読んでいる所から動かさないこと")
+            func doesNotScroll() {
+                #expect(viewport.contentHeightChanged() == [])
             }
         }
 

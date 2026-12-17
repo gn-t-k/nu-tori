@@ -2,9 +2,6 @@ import NuToriAPI
 import NuToriCore
 import SwiftUI
 
-/// 自分で決める目標体重のページ。上に体重の記録と同じステッパー（0.1 kg ずつ、値を押すとキーボード）、下に受け付ける幅だけ動くスライダー。
-/// 受け付ける端で − か ＋ が押せなくなり、外の値は端の値に直して1行を添える。
-/// 答えが届くまでは前の1日の目安と大変さのひとことを薄くし、横に回る印を出す。「この目標で始める」はいつも押せる
 struct GoalSetupCustomTargetWeightPage: View {
     let content: GoalSetupFlowContent
     let actions: GoalSetupFlowActions
@@ -65,7 +62,6 @@ struct GoalSetupCustomTargetWeightPage: View {
         }
     }
 
-    /// 体重の記録と同じ − と ＋ と値の欄（`WeightEntryControls`）
     private func stepper(_ custom: CustomTargetWeight) -> some View {
         HStack(spacing: 12) {
             WeightStepButton(title: "−", label: "0.1 kg 減らす", enabled: custom.canDecrease) {
@@ -101,7 +97,6 @@ struct GoalSetupCustomTargetWeightPage: View {
         .accessibilityIdentifier("goal-setup-custom-value")
     }
 
-    /// 受け付ける幅だけ動くスライダー。ゆるめ・標準・ハードの案の位置に名前を置く
     @ViewBuilder private func slider(_ custom: CustomTargetWeight) -> some View {
         let range = custom.range.minimumKilograms...custom.range.maximumKilograms
         if range.lowerBound < range.upperBound {
@@ -151,7 +146,6 @@ struct GoalSetupCustomTargetWeightPage: View {
         return weightChange.offeredProposals
     }
 
-    /// この目標体重の1日の目安と大変さのひとこと。届くまでは前の値を薄くし、横に回る印を出す
     private func assessment(_ custom: CustomTargetWeight) -> some View {
         HStack(alignment: .center, spacing: 12) {
             VStack(alignment: .leading, spacing: 2) {
@@ -187,7 +181,6 @@ struct GoalSetupCustomTargetWeightPage: View {
         .accessibilityIdentifier("goal-setup-custom-assessment")
     }
 
-    /// 端の値に直したときの1行
     private func correctionText(_ custom: CustomTargetWeight) -> String? {
         guard let reason = custom.correctedReason else { return nil }
         let deadline = GoalSetupDayText.monthDay(content.deadline)
@@ -197,7 +190,6 @@ struct GoalSetupCustomTargetWeightPage: View {
             return
                 "1日の目安が \(NutritionText.kilocalories(DailyGuide.minimumEnergyKilocalories)) を下回るため、\(deadline)までに目指せるのは \(kilograms) までです。"
         case .notOnDirectionSide:
-            // 仕様に文が無い遅い側の端。体重の傾向より向きの側に出ない目標は立てられないことを、事実だけで書く
             return custom.direction == .lose
                 ? "減量では、\(kilograms) より重い目標は立てられません。"
                 : "増量では、\(kilograms) より軽い目標は立てられません。"
@@ -210,7 +202,6 @@ struct GoalSetupCustomTargetWeightPage: View {
         actions.setCustomTargetWeight(kilograms)
     }
 
-    /// 打った値は、キーボードを閉じたときに受け取る。外の値は流れが端の値に直す
     private func commitTyped() {
         guard let kilograms = WeightDecimalText.kilograms(typedText) else { return }
         move(to: kilograms)

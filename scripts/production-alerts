@@ -1,8 +1,4 @@
 #!/usr/bin/env node
-// 本番の知らせ（いまは Sentry の新しい・急に増えた・再発した課題）を、GitHub の Issue（needs-triage、ロック）にする。.github/workflows/production-alerts.yml が毎時呼ぶ
-// その Issue が完了で閉じたら、Sentry の課題を解決にする。ワークフローが閉じたときに呼び、取りこぼしは毎時の回で拾う
-// Issue に載せる欄は、ここで決めた欄だけを Sentry から取る。全部を取ってから消す形にしない（欄が増えたときに漏れないため）
-// 拡張子の無いファイルは Node が CommonJS として読むので、import と top-level await を使わない
 "use strict";
 
 const { execFileSync } = require("node:child_process");
@@ -12,20 +8,14 @@ const { ExpectedFailure } = require("./expected-failure.js");
 const repository = process.env.GITHUB_REPOSITORY ?? "gn-t-k/nu-tori";
 // 1回に書く数（作る・コメントする）。Issue を速く作りすぎると GitHub が二次の上限で止めるため。残りは次の回で拾う
 const maxWrites = 5;
-// 並びが拾う順になる。is:new は 7 日のあいだ続くので、新しい課題は後ろでも次の回で拾える
 const states = { regressed: "解決したのに再発した", escalating: "急に増えた", new: "新しい" };
-// 本文とコメントの印。書く側と探す側がずれると重複を見分けられず毎時 Issue を作るので、形はここ1か所に置く
 const issueMarkPrefix = "<!-- sentry-issue: ";
 const issueMark = (shortId) => `${issueMarkPrefix}${shortId} -->`;
 const stateMark = (substatus) => `<!-- sentry-state: ${substatus} -->`;
 const issueMarkPattern = /<!-- sentry-issue: ([A-Z0-9-]+) -->/;
 const stateMarkPattern = /<!-- sentry-state: ([a-z_]+) -->/g;
-// 解決にしたことを覚える状態。Sentry の substatus と別の名前にし、解決のあとの再発（regressed）を、前と違う状態として知らせる
 const resolvedState = "resolved";
-// 閉じた Issue の Sentry の課題を、毎時の回で拾い直す期間。仕組みより前に閉じた Issue を、まとめて解決にしないため
 const resolveWithinDays = 7;
-// プロジェクトごとの解決の種類。iOS は直した版が App Store に届くまで古い版から起き続けるので、次の版で解決にする（古い版からは再発にしない）。
-// サーバーはデプロイで全員が新しい版になり、イベントに版を付けていないので、すぐ解決にする
 const resolutions = { "nu-tori-ios": { in: "@next", label: "次の版で解決" }, "nu-tori-server": { label: "すぐ解決" } };
 
 const usage =
@@ -38,7 +28,6 @@ const main = () => {
   if (command === "sentry" && operands.length === 0) return alertAndResolve(dryRun);
   if (command === "resolve" && operands.length === 1 && /^[1-9][0-9]*$/.test(operands[0])) {
     const result = resolveClosedIssue(readIssue(operands[0]), { dryRun });
-    // 閉じたときの回は、解決の種類が決まっていないプロジェクトの課題で落として、開発者に気づかせる
     if (result.kind === "undecided") throw new ExpectedFailure(result.message);
     return;
   }
@@ -47,7 +36,6 @@ const main = () => {
 
 const alertAndResolve = (dryRun) => {
   const known = listKnownIssues();
-  // 作ったあとのロックが一時の失敗で抜けても、次の回で拾ってロックする。開発者が外したロックと、人が立てた Issue には触れない
   const unlocked = [...known.values()]
     .flat()
     .filter((issue) => issue.user === "github-actions[bot]" && issue.state === "open" && !issue.locked);
@@ -61,27 +49,21 @@ const alertAndResolve = (dryRun) => {
     console.log(`1回に書く上限の ${maxWrites} 件に達したので、残りは次の回で拾う`);
     return true;
   };
-  // 閉じたときの回が落ちたり、concurrency で捨てられたりした Issue を拾う。解決したことを先に印にしておくと、下の知らせが解決のあとの再発を見分けられる
   if (resolveTokenGiven()) {
     const now = new Date();
     const closed = [...known.values()].flat().filter((issue) => isResolvable(issue, now));
     for (const issue of closed) {
-      // 解決の印がある Issue は、毎時のログに出さずに飛ばす
       if (readLatestState(issue) === resolvedState) continue;
       if (writeLimitReached()) return;
       const result = resolveClosedIssue(issue, { dryRun });
       if (result.kind === "written") writes += 1;
-      // 解決の種類が決まっていないプロジェクトの課題は、飛ばして下の知らせを続ける
       if (result.kind === "undecided") console.log(`何もしない: ${result.message}（#${issue.number}）`);
     }
   } else {
-    // 解決のトークンを置く前も、知らせは止めない
     console.log("NU_TORI_SENTRY_RESOLVE_TOKEN が無いので、閉じた Issue の課題の解決を飛ばす");
   }
   for (const alert of listSentryAlerts()) {
     const previous = (known.get(alert.shortId) ?? []).sort((a, b) => b.number - a.number)[0];
-    // 最後に知らせた状態と同じなら何もしない。閉じた Issue も立て直さない（直す前の版の端末から起き続けても、毎時立て直さないため）。
-    // 解決にしたら resolved の印を付けるので、解決のあとの再発は、前と違う状態として知らせる
     if (previous && readLatestState(previous) === alert.substatus) continue;
     if (writeLimitReached()) return;
     writes += 1;
@@ -110,8 +92,6 @@ const alertAndResolve = (dryRun) => {
   }
 };
 
-// 完了で閉じた、印を信じてよい Issue の Sentry の課題を解決にして、Issue に resolved の印を付ける。何度呼んでも、解決と印は1回ずつになる。
-// 印のコメントを足したら written、何もしなかったら skipped、解決の種類が決まっていないプロジェクトの課題なら undecided を返す。undecided で止めるかは呼ぶ側が決める
 const resolveClosedIssue = (issue, { dryRun }) => {
   const shortId = trusted(issue) && issue.body?.match(issueMarkPattern)?.[1];
   if (!shortId) {
@@ -143,7 +123,6 @@ const resolveClosedIssue = (issue, { dryRun }) => {
       }
       break;
     case "mark":
-      // すでに解決済みなので、印だけを付ける
       break;
     default:
       throw new Error(`知らない action: ${plan.action}`);
@@ -157,19 +136,16 @@ const resolveClosedIssue = (issue, { dryRun }) => {
   return { kind: "written" };
 };
 
-// 毎時の回で拾い直す Issue。閉じた理由が予定なし（wontfix・重複）なら Sentry に触らない
 const isResolvable = (issue, now) =>
   issue.state === "closed" &&
   issue.state_reason === "completed" &&
   now.getTime() - new Date(issue.closed_at).getTime() <= resolveWithinDays * 24 * 60 * 60 * 1000;
 
-// 課題の状態で、解決にするか、印だけを付けるか、何もしないかを決める。開発者が手でアーカイブした課題は、その判断を上書きしない
 const planResolution = (sentryIssue) => {
   if (!sentryIssue) return { action: "skip", reason: "Sentry に無い（消えたか統合された）" };
   if (sentryIssue.status === "resolved") return { action: "mark", label: "すでに解決済み" };
   if (sentryIssue.status !== "unresolved") return { action: "skip", reason: `${sentryIssue.status} になっている` };
   const resolution = resolutions[sentryIssue.project?.slug];
-  // 新しいプロジェクトは、解決の種類を決めるまで解決にしない。黙ってすぐ解決にすると、古い版からの再発を知らせ続けるため
   if (!resolution) return { action: "undecided", reason: `プロジェクト ${sentryIssue.project?.slug} の解決の種類が決まっていない` };
   return { action: "resolve", ...resolution };
 };
@@ -180,9 +156,7 @@ const listSentryAlerts = () => {
       "issue",
       "list",
       "nu-tori-fv/",
-      // サーバーの開発用の Worker も同じ組織に送るので、本番に絞る
       "--query",
-      // 状態も検索で絞り、上限の 100 件を知らせる課題だけに使う
       "is:unresolved environment:production substatus:[new,escalating,regressed]",
       "--period",
       "7d",
@@ -201,7 +175,6 @@ const listSentryAlerts = () => {
   );
 };
 
-// 版と OS は課題に無いので、最新のイベントのタグから、この2つだけを抜く
 const readReleaseAndOs = (shortId) => {
   const { event } = parseJson(
     sentry(["issue", "view", shortId, "--json", "--fields", "event.tags"]),
@@ -211,7 +184,6 @@ const readReleaseAndOs = (shortId) => {
   return { release: tag("release"), os: tag("os") };
 };
 
-// 解決の種類を決める、課題の状態とプロジェクトだけを読む。課題が無いとき（消えた・統合された）は undefined を返す
 const readSentryIssue = (shortId) => {
   const response = parseJson(
     sentry(
@@ -245,10 +217,8 @@ const listKnownIssues = () => {
   return known;
 };
 
-// 読む Issue の欄。解決にするかを、閉じた理由と時刻で決める
 const issueFields = "{number, state, state_reason, closed_at, locked, body, user: .user.login, author_association}";
 
-// 本文の印のあと、コメントに書いた印があれば、最後のものが今の状態
 const readLatestState = (issue) => {
   const comments = github([
     "--paginate",
@@ -264,7 +234,6 @@ const readLatestState = (issue) => {
   return marks.at(-1);
 };
 
-// 自分たちが書いた印だけを信じる。公開のリポジトリでは、外の人が印を書いた Issue を先に立てて、知らせを止められてしまうため
 const trusted = (item) =>
   item.user === "github-actions[bot]" || ["OWNER", "MEMBER", "COLLABORATOR"].includes(item.author_association);
 
@@ -289,7 +258,7 @@ const issueBody = (alert, releaseAndOs, previous) =>
     `- 最後の発生: ${alert.lastSeen}`,
     ...(previous ? [`- 前の Issue: #${previous.number}`] : []),
     "",
-    "`.github/workflows/production-alerts.yml` が作り、ロックした。例外のメッセージと利用者の情報は、公開の場に貼らない（`docs/agents/tooling.md` の「Sentry を読む」）。",
+    "`.github/workflows/production-alerts.yml` が作り、ロックした。例外のメッセージと利用者の情報は、公開の場に貼らない（`docs/agents/read-sentry.md`）。",
     "",
     issueMark(alert.shortId),
     stateMark(alert.substatus),
@@ -311,12 +280,10 @@ const resolvedCommentBody = (shortId, plan) =>
     stateMark(resolvedState),
   ].join("\n");
 
-// 型と関数の名前はコードが決めるが、Markdown とメンションに化けないよう、記号を落として長さを切る
 const plain = (value) => (value ? String(value).replace(/[`@\r\n<>]/g, "").slice(0, 200) : "");
 // コードの囲みの中はメンションにならないので、版の @ は残す
 const code = (value) => (value ? `\`${String(value).replace(/[`\r\n]/g, "").slice(0, 200)}\`` : "—");
 
-// 読んだ出力の断片が、公開の Actions のログに SyntaxError の文として出ないよう、文だけで失敗する
 const parseJson = (text, source) => {
   try {
     return JSON.parse(text);
@@ -327,7 +294,6 @@ const parseJson = (text, source) => {
 
 const resolveTokenGiven = () => Boolean(process.env.NU_TORI_SENTRY_RESOLVE_TOKEN);
 
-// 解決のトークンは、解決する呼び出しにだけ渡す。読む呼び出しは、読むだけのトークンで呼ぶ
 const sentry = (args, { resolve = false, allowFailure = false } = {}) => {
   const { NU_TORI_SENTRY_RESOLVE_TOKEN, ...env } = process.env;
   return run(join(__dirname, "sentry"), args, {
@@ -336,11 +302,9 @@ const sentry = (args, { resolve = false, allowFailure = false } = {}) => {
   });
 };
 
-// 本文は標準入力の JSON で渡す。-f で渡すと、@ で始まる値をファイルとして読むため
 const github = (args, body) =>
   run("gh", ["api", ...args, ...(body ? ["--input", "-"] : [])], { input: body && JSON.stringify(body) });
 
-// allowFailure は、失敗でも出力に HTTP の状態を書くコマンド（scripts/sentry api --json）のために、出力を返す
 const run = (command, args, { input, env, allowFailure = false } = {}) => {
   try {
     return execFileSync(command, args, {
@@ -358,7 +322,6 @@ const run = (command, args, { input, env, allowFailure = false } = {}) => {
 
 module.exports = { isResolvable, planResolution };
 
-// テストが require したときは、コマンドとしては動かない
 if (require.main === module) {
   try {
     main();

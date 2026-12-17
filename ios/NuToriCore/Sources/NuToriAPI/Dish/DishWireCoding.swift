@@ -109,7 +109,6 @@ struct DishWireCoding: RecordKindWriteWireCoding {
 }
 
 extension SyncChange {
-    /// 量と単位と出どころは、3つそろうか、3つとも無い（量の無い料理）。片方だけのときと、知らない出どころは nil にする
     struct DishPayload: Decodable {
         let id: String
         let mealId: String

@@ -5,7 +5,6 @@ import {
   initialExpenditureSources,
 } from "../domain/expenditure-estimate";
 
-// 取りに行く変更の record の形。応答の SyncChange は種類によらず record を任意のオブジェクトで持つので、応答のスキーマからは指さない
 const expenditureEstimateRecordSchema = z
   .object({
     id: z.string(),
@@ -29,7 +28,6 @@ export const expenditureEstimateHttpKind: HttpRecordKind<
   never,
   typeof expenditureEstimateRecordSchema
 > = {
-  // サーバーだけが書く種類なので、端末からの書き込みは届かない
   writes: undefined,
   recordSchema: expenditureEstimateRecordSchema,
   toRecord: (value) => ({

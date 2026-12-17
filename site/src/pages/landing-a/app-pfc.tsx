@@ -1,4 +1,3 @@
-// アプリの P・F・C の行。名前の前に色の四角を置き、色だけで示さない（DESIGN.md の nutrient-key）
 export const AppPfc = ({
   protein,
   fat,

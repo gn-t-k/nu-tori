@@ -3,8 +3,6 @@ import { computeReviewedDailyGuide } from "./index";
 
 type Input = Parameters<typeof computeReviewedDailyGuide>[0];
 
-// 減量の目標。見直す月曜から期限の日まで 56 日、日曜の体重の傾向から目標体重まで 4 kg で、必要な速さの分は 4 kg ÷ 56 日 × 7,700 kcal = 1日に 550 kcal。
-// ハード案の速さの上限は 72.4 kg × 0.75% ÷ 7 日 × 7,700 kcal = 1日に 597.3 kcal で、当たらない
 const losingGoal = {
   direction: "lose",
   goalStartingWeightTrendKg: 72.4,
@@ -70,7 +68,6 @@ describe("見直した1日の目安", () => {
 
   describe("維持の目標で、体重の傾向が目標体重より 1 kg 重いとき", () => {
     beforeEach(() => {
-      // 71 kg × 0.15% ÷ 7 日 × 7,700 kcal = 1日に 117.2 kcal
       input = {
         expenditureKcal: 2400,
         previous: { energyKcal: 2400, expenditureKcal: 2400 },
@@ -107,7 +104,6 @@ describe("見直した1日の目安", () => {
 
   describe("減量の目標で、必要な速さが目標の開始の日の体重の傾向から出したハード案の速さを超えるとき", () => {
     beforeEach(() => {
-      // 12 kg ÷ 28 日は上限を超え、1日に 597.3 kcal で止める
       input = {
         expenditureKcal: 2400,
         previous: { energyKcal: 1800, expenditureKcal: 2400 },
@@ -142,7 +138,6 @@ describe("見直した1日の目安", () => {
 
   describe("達成したあと、体重の傾向が目標体重を越えたとき", () => {
     beforeEach(() => {
-      // 必要な速さは向きと逆にしないので 0。2,400 kcal に向かうところを、1,900 kcal から +150 kcal で止める
       input = {
         expenditureKcal: 2400,
         previous: { energyKcal: 1900, expenditureKcal: 2400 },
@@ -162,7 +157,6 @@ describe("見直した1日の目安", () => {
   describe("主な理由", () => {
     describe("推定消費カロリーの変化と、1日に減らす分の変化が同じとき", () => {
       beforeEach(() => {
-        // 推定消費カロリーは +50 kcal、減らす分は 600 kcal から 550 kcal で +50 kcal
         input = {
           expenditureKcal: 2450,
           previous: { energyKcal: 1800, expenditureKcal: 2400 },
@@ -180,7 +174,6 @@ describe("見直した1日の目安", () => {
 
     describe("50 kcal に丸めたあとの値で分けると、大きいほうが入れ替わるとき", () => {
       beforeEach(() => {
-        // 減らす分は 5.6 kg ÷ 77 日 × 7,700 kcal = 560 kcal。丸める前は 1,885 kcal で、推定消費カロリーの変化 +45 kcal、減らす分の変化 +40 kcal。丸めた 1,900 kcal では減らす分の変化が +55 kcal になる
         input = {
           expenditureKcal: 2445,
           previous: { energyKcal: 1800, expenditureKcal: 2400 },

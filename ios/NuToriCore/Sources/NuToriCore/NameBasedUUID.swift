@@ -1,7 +1,7 @@
 import Crypto
 import Foundation
 
-/// 名前から決まる UUID v5（RFC 4122）。同じ名前空間と名前なら、どの端末でも同じ値になる
+// 名前から決まる UUID v5（RFC 4122）。同じ名前空間と名前なら、どの端末でも同じ値になる
 enum NameBasedUUID {
     static func version5(namespace: UUID, name: String) -> UUID {
         let namespaceBytes = withUnsafeBytes(of: namespace.uuid) { Array($0) }

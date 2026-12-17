@@ -1,6 +1,5 @@
 import { z } from "@hono/zod-openapi";
 
-// まだ決めていない目標の、1日の目安と P・F・C の目安
 export const dailyGuidePlanSchema = z
   .object({
     energyKcal: z.number().int(),
@@ -10,7 +9,6 @@ export const dailyGuidePlanSchema = z
   })
   .openapi("DailyGuidePlan");
 
-// 当たった上限と下限は、目標を決めたときに記録に残すもので、案には載せない
 export const toDailyGuidePlan = ({
   energyKcal,
   proteinG,

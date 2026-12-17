@@ -2,12 +2,9 @@ import NuToriAPI
 import NuToriCore
 import SwiftUI
 
-/// 目標を立てる知らせのカードを広げた形。1ページに1つの問いで、ページを送って進む（`06-layout.md`「目標の設定の流れ」の「カードの振る舞い」）。
-/// カードの中はスクロールさせず、タイムラインごと送る。「閉じる」はどのページでも右上、「戻る」は2ページ目から左下に置く
 struct GoalSetupFlowCard: View {
     let content: GoalSetupFlowContent
     let actions: GoalSetupFlowActions
-    /// 期限の DatePicker の日の区切り
     let timeZone: () -> TimeZone
 
     var body: some View {
@@ -20,7 +17,6 @@ struct GoalSetupFlowCard: View {
         .animation(reduceMotion ? .easeInOut : .default, value: content.page)
         .padding()
         .frame(maxWidth: .infinity, alignment: .leading)
-        // DESIGN.md の timeline-card。アプリからの知らせは全幅の白いカード
         .background(
             Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 12)
         )
@@ -30,7 +26,6 @@ struct GoalSetupFlowCard: View {
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    /// 「視差効果を減らす」では、ページの横移動をフェードにする
     private var pageTransition: AnyTransition {
         reduceMotion
             ? .opacity
@@ -39,7 +34,6 @@ struct GoalSetupFlowCard: View {
                 removal: .opacity)
     }
 
-    /// 残りの手順は数字を出さず、押せない点だけで示す。VoiceOver では「何問目／全部で何問」を読む
     private var header: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(alignment: .firstTextBaseline) {
@@ -91,7 +85,6 @@ struct GoalSetupFlowCard: View {
         }
     }
 
-    /// 次が分かるまで（下見の答えを待つ）。その場に回る印を出す
     private var waitingPage: some View {
         VStack(alignment: .leading, spacing: 16) {
             ProgressView()
@@ -115,7 +108,6 @@ struct GoalSetupFlowCard: View {
         }
     }
 
-    /// 電波が無くて、下見か目標案の答えが要る場所で止まった。答えは残す
     private func stoppedPage(_ place: GoalSetupPage.StopPlace) -> some View {
         VStack(alignment: .leading, spacing: 16) {
             Text(GoalSetupUnreachableText.stopped(place))

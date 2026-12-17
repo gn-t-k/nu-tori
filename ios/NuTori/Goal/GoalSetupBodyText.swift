@@ -1,6 +1,5 @@
 import NuToriAPI
 
-/// 身体データの性別と活動量の名前。足りない値のページと、目標案の上の1行で同じ名前にする
 enum GoalSetupBodyText {
     static func sex(_ sex: GoalSetupBody.Sex) -> String {
         switch sex {

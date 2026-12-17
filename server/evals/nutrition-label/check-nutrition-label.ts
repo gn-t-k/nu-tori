@@ -11,11 +11,6 @@ import { serverDirectory } from "../server-directory";
 import { judgeNutritionLabelRun, type RunVerdict } from "./judge-nutrition-label-run";
 import { nutritionLabelCaseSchema, toIdentificationTarget } from "./nutrition-label-case";
 
-// 栄養成分表示の読み取り（#1036）を、本番と同じ ① の指示とモデルで、ケースごとに5回呼んで確かめる（#1037）。② は呼ばない。
-// 答えは本番の推定の試みと同じ検証と、栄養の合計の数え方を通してから正解と比べる（judge-nutrition-label-run）。
-// 回し方（手で。CI と scripts/check には入れない）: server/ で `pnpm exec tsx evals/nutrition-label/check-nutrition-label.ts`。
-// 鍵の置き場は read-eval-api-key.ts。ケース（写真と expected.json）は R2 の nu-tori-evals の nutrition-label/ から、gitignore した .scratch/nutrition-label/ に落として読む（パッケージの写真を公開リポジトリに入れない）。R2 の鍵が無ければ、そこに手で置いたケースだけを回す。
-// 正解の形は nutrition-label-case.ts
 const runs = 5;
 
 const prefix = "nutrition-label/";

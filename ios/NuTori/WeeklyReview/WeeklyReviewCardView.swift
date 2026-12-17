@@ -1,7 +1,6 @@
 import NuToriCore
 import SwiftUI
 
-/// タイムラインの週の振り返りのカード（仕様の `tlcard` C）。見出し・週の日付・「›」、その週の小さな1日の丸7つ、ペースの1行、見送った週の1行、まとめて見直したときの1行を、上から並べる。押すとその週の週の振り返りを開く
 struct WeeklyReviewCardView: View {
     let card: WeeklyReviewCard
     let open: () -> Void
@@ -10,7 +9,6 @@ struct WeeklyReviewCardView: View {
         Button(action: open) {
             VStack(alignment: .leading, spacing: 12) {
                 HStack(alignment: .firstTextBaseline, spacing: 8) {
-                    // 大きな文字では、見出しと日付を1つの文として折り返す
                     Text(
                         "\(Text("週の振り返り").fontWeight(.semibold))　\(Text(card.daysText).foregroundStyle(.secondary))"
                     )
@@ -39,7 +37,6 @@ struct WeeklyReviewCardView: View {
             }
             .padding()
             .frame(maxWidth: .infinity, alignment: .leading)
-            // DESIGN.md の timeline-card。アプリからの知らせは全幅の白いカード
             .background(
                 Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 12)
             )
@@ -47,13 +44,11 @@ struct WeeklyReviewCardView: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel("週の振り返り、\(card.daysText)")
-        // 7日の丸を、曜日ごとに読む。帯の丸と同じ書き方にする
         .accessibilityValue((card.rings.map(ringDescription) + lines).joined(separator: "。"))
         .accessibilityHint("この週の振り返りを開きます")
         .accessibilityIdentifier("weekly-review-card")
     }
 
-    /// ペースの1行、見送った週の1行、まとめて見直したときの1行
     private var lines: [String] {
         [card.paceText, card.deferralText, card.batchText].compactMap(\.self)
     }
@@ -63,7 +58,6 @@ struct WeeklyReviewCardView: View {
         return VStack(spacing: 4) {
             switch slot {
             case .beforeFirstDay:
-                // 使い始める前の日は丸を描かない（帯と同じ）
                 Color.clear.frame(width: diameter, height: diameter)
             case .ring(_, let dayRing):
                 DayRingView(
@@ -72,7 +66,6 @@ struct WeeklyReviewCardView: View {
                     background: Color(.secondarySystemGroupedBackground)
                 )
                 .overlay {
-                    // 体重を記録した日は、丸の中に灰色の点を付ける（帯と同じ）
                     if dayRing.hasWeightRecord {
                         Circle()
                             .fill(Color.secondary)

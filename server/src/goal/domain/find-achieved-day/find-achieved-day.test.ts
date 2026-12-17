@@ -5,7 +5,6 @@ import { trendFrom } from "../testing/trend-from";
 
 type Input = Parameters<typeof findAchievedDay>[0];
 
-// 2026-10-01 から 74.0 kg で始め、70.0 kg を目指す減量の目標。期限は 2026-11-30
 const losingGoal: Input["goal"] = {
   startedOn: "2026-10-01",
   startingWeightTrendKg: 74,

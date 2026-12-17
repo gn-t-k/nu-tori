@@ -1,8 +1,5 @@
 import type { FoodCompositionEntry } from "./food-composition-entry";
 
-// 成分表の食品を、材料の名前（と別名）から探す。メモリの中だけで動く
-// 名前を字の組（2 文字。1 文字の語は 1 文字）に分け、尋ねた語の字の組が食品の名前と別名にどれだけ含まれるかで並べる。
-// 字の組は、少ない食品にしか無いほど重く数える（「生」より「むね」のほうが食品を絞れる）
 export const createFoodCompositionSearch = (entries: readonly FoodCompositionEntry[]) => {
   const gramsOfEntries = entries.map(
     (entry) => new Set([entry.name, ...entry.aliases].flatMap(toGrams)),
@@ -30,7 +27,6 @@ export const createFoodCompositionSearch = (entries: readonly FoodCompositionEnt
   const byFoodNumber = new Map(entries.map((entry) => [entry.foodNumber, entry]));
 
   return {
-    // 点数の高い順に、最大 limit 件。点数は、尋ねた語の字の組のうち含まれる割合（重み付き）を第1に、食品の側の字の組のうち尋ねた語に含まれる割合を第2にする。同点は食品番号の順
     findCandidates: (query: string, limit: number): FoodCompositionEntry[] => {
       const queryGrams = new Set(toGrams(query));
       const queryWeight = sumWeights(queryGrams);
@@ -62,7 +58,6 @@ export const createFoodCompositionSearch = (entries: readonly FoodCompositionEnt
   };
 };
 
-// 全角半角をそろえ、ひらがなをカタカナにして、語の区切りの記号と空白で分けた各語を字の組にする
 const toGrams = (text: string): string[] =>
   hiraganaToKatakana(text.normalize("NFKC").toLowerCase())
     .split(/[\s<>[\]()（）［］＜＞「」、,・･.。]+/u)

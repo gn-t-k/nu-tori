@@ -1,0 +1,6 @@
+# 中身の正本は .claude/agents/spec-review.md。ここには読む先だけを置く
+name = "spec-review"
+description = "仕様の照合（docs/agents/review.md の「仕様の照合」）を1回回す。Issue に結びつくブランチで PR を出す前に、マージ先のブランチと Issue の番号を渡して使う。"
+developer_instructions = """
+.claude/agents/spec-review.md を読み、先頭の --- で囲んだ部分より後ろの本文に従って、仕様の照合を1回回す。
+"""

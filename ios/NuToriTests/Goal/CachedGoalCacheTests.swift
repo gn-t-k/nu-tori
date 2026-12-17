@@ -7,7 +7,6 @@ import Testing
 
 @Suite("目標のキャッシュの行")
 struct CachedGoalCacheTests {
-    /// 2026-10-01（東京）に決めた、12月24日までに 72.4 kg から 68.0 kg へ減らす、自分で決めた目標
     static func losing(
         id: UUID = UUID(), achievement: Goal.Achievement? = nil,
         deadlineConfirmation: Goal.DeadlineConfirmation? = nil, closure: Goal.Closure?
@@ -24,7 +23,6 @@ struct CachedGoalCacheTests {
             closure: closure)
     }
 
-    /// 2026-10-20（ロサンゼルス）に決めた、65.0 kg を保つ目標
     static func maintaining(id: UUID = UUID()) throws -> Goal {
         Goal(
             id: id, startedDay: CalendarDay(year: 2026, month: 10, day: 20),
@@ -34,7 +32,6 @@ struct CachedGoalCacheTests {
             direction: .maintain, achievement: nil, deadlineConfirmation: nil, closure: nil)
     }
 
-    /// `losing` を、12月10日に達成し、期限の日を確定し、12月28日に期限後の維持に移って閉じたもの
     static func finished(id: UUID = UUID(), nextGoalId: UUID = UUID()) throws -> Goal {
         try losing(
             id: id,
@@ -51,7 +48,6 @@ struct CachedGoalCacheTests {
                 endReason: .movedToMaintenance))
     }
 
-    /// 減量の目標と維持の目標を保存してあるキャッシュ。置き場は、キャッシュを使うあいだ持っておく
     @MainActor static func filledCache() throws -> (
         store: SwiftDataSyncStore, cache: SwiftDataKeyedRecordCache<CachedGoal>,
         losing: Goal, maintaining: Goal

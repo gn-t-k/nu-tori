@@ -99,8 +99,8 @@ nonisolated final class HealthKitHealthStore: HealthStore, @unchecked Sendable {
             })
     }
 
-    /// 食品の組（食品名は `HKMetadataKeyFoodType`）で書く。組は、中の種類の書き込みが許可されていないと保存できない。
-    /// 中のサンプルにも時間帯と版を付け、同期 ID は組の同期 ID に種類を足して分ける。版を上げて書き直したとき、中のサンプルも置き換わるため
+    // 食品の組（食品名は `HKMetadataKeyFoodType`）で書く。組は、中の種類の書き込みが許可されていないと保存できない。
+    // 中のサンプルにも時間帯と版を付け、同期 ID は組の同期 ID に種類を足して分ける。版を上げて書き直したとき、中のサンプルも置き換わるため
     func writeNutrition(_ write: HealthNutritionWrite) async throws {
         guard HKHealthStore.isHealthDataAvailable() else { return }
         let samples = Set(
@@ -135,7 +135,6 @@ nonisolated final class HealthKitHealthStore: HealthStore, @unchecked Sendable {
         try await store.save(food)
     }
 
-    /// 同期 ID の組と、中のサンプルを消す。組を消しても中のサンプルが残るかは、実機で確かめる
     func deleteNutrition(syncId: UUID) async throws {
         guard HKHealthStore.isHealthDataAvailable() else { return }
         let descriptor = HKSampleQueryDescriptor(
@@ -161,7 +160,6 @@ nonisolated final class HealthKitHealthStore: HealthStore, @unchecked Sendable {
         try await store.delete(objects)
     }
 
-    /// 許可を求め終えたあとに呼ぶ。起こされたときは `onWake` が、読み取りと送り待ちの送信を行う
     func startDeliveringUpdates(onWake: @escaping @Sendable () async -> Void) async {
         let shouldStart = deliveryState.withLock { state -> Bool in
             if case .started = state { return false }
@@ -205,7 +203,7 @@ nonisolated final class HealthKitHealthStore: HealthStore, @unchecked Sendable {
         }
     }
 
-    /// 体重と体脂肪率も一緒に渡す。ヘルスケアは、まだ求めていない種類だけを画面に出す
+    // 体重と体脂肪率も一緒に渡す。ヘルスケアは、まだ求めていない種類だけを画面に出す
     func requestGoalSetupAuthorization() async throws {
         guard HKHealthStore.isHealthDataAvailable() else { return }
         try await store.requestAuthorization(
@@ -219,7 +217,6 @@ nonisolated final class HealthKitHealthStore: HealthStore, @unchecked Sendable {
         return dates.first { $0.key.identifier == type.identifier }?.value
     }
 
-    /// 食品の組をたどらず、量のサンプルの統計で出どころごとに合計する
     func readDailyDietaryEnergyBySource(days: ClosedRange<CalendarDay>, in timeZone: TimeZone)
         async throws -> [HealthDailySourceEnergy]
     {
@@ -269,7 +266,7 @@ nonisolated final class HealthKitHealthStore: HealthStore, @unchecked Sendable {
             for: .meterUnit(with: .centi))
     }
 
-    /// 許可されていないときに投げるか空で返すかは版で違うので、どちらも読めなかったものにする
+    // 許可されていないときに投げるか空で返すかは版で違うので、どちらも読めなかったものにする
     func readDateOfBirth() async throws -> CalendarDay? {
         guard HKHealthStore.isHealthDataAvailable(),
             let components = try? store.dateOfBirthComponents(),
@@ -300,7 +297,7 @@ nonisolated final class HealthKitHealthStore: HealthStore, @unchecked Sendable {
     private var shareTypes: Set<HKSampleType> { [Self.bodyMass] }
     private var readTypes: Set<HKObjectType> { [Self.bodyMass, Self.bodyFatPercentage] }
 
-    /// 水分を除いた栄養の種類。食品の組そのものは、許可を求められない
+    // 水分を除いた栄養の種類。食品の組そのものは、許可を求められない
     private var nutritionShareTypes: Set<HKSampleType> {
         Set(
             HealthNutrient.allCases.map { nutrient -> HKSampleType in
@@ -440,7 +437,7 @@ nonisolated final class HealthKitHealthStore: HealthStore, @unchecked Sendable {
         }
     }
 
-    /// サンプルの無い日は、統計が合計を持たない
+    // サンプルの無い日は、統計が合計を持たない
     private func dailyStatistics(
         of quantity: HealthDailyQuantity,
         options: HKStatisticsOptions,
@@ -474,7 +471,7 @@ nonisolated final class HealthKitHealthStore: HealthStore, @unchecked Sendable {
     }
 }
 
-/// 完了ハンドラは Sendable でないので、問い合わせの外へ送るときに包む
+// 完了ハンドラは Sendable でないので、問い合わせの外へ送るときに包む
 nonisolated private struct ObserverCompletion: @unchecked Sendable {
     init(_ completion: @escaping HKObserverQueryCompletionHandler) {
         self.completion = completion

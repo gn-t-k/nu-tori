@@ -8,12 +8,10 @@ import type { GoalSetupStores } from "./goal-setup-stores";
 import type { WeightChangeDirection } from "./weight-change-direction";
 
 export type CustomTargetWeightAssessment = {
-  // 計算に使った開始の日（YYYY-MM-DD）
   startedOn: string;
   evaluation: ReturnType<typeof evaluateCustomTargetWeight>;
 };
 
-// 自分で決める目標体重。受け付けるなら1日の目安と大変さを、受け付けないならいちばん近い目標体重と理由を答える。何も書かない
 export const assessCustomTargetWeight = (
   stores: GoalSetupStores,
   request: GoalSetupSituation & {

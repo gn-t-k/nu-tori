@@ -72,7 +72,6 @@ describe("部分的な記録の日を外す", () => {
     let days: { calendarDay: string; kcal: number }[];
 
     beforeEach(() => {
-      // 並べると 990・1600・1600・1600・2400・2400・2400・2400 で、中央値は 2000
       days = excludePartiallyRecordedDays([
         { calendarDay: "2026-10-01", kcal: 1600 },
         { calendarDay: "2026-10-02", kcal: 2400 },

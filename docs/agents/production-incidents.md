@@ -1,14 +1,14 @@
 # 本番で起きたときの手順
 
-本番で障害・鍵の漏れ・個人情報の漏えいが起きたとき、費用の知らせが来たときと、アカウントを手で止めるとき、テストユーザーを足す・外すとき（アカウントを削除した人から無料体験の問い合わせが来たときを含む）の手順。ここには、このアプリに固有の事実と、起きる前に決めておいた判断だけを書く。コマンドの細かい使い方や報告の様式のような一般の手順は、公式の文書を指す。決めた経緯は「[障害・鍵の漏れ・個人情報の漏えい・アカウントの停止の手順を決める](https://github.com/gn-t-k/nu-tori/issues/640)」の解決コメント。
+本番で障害・鍵の漏れ・個人情報の漏えいが起きたとき、費用の知らせが来たときと、アカウントを手で止めるとき、テストユーザーを足す・外すとき（アカウントを削除した人から無料体験の問い合わせが来たときを含む）の手順。決めた経緯は「[障害・鍵の漏れ・個人情報の漏えい・アカウントの停止の手順を決める](https://github.com/gn-t-k/nu-tori/issues/640)」の解決コメント。
 
 告知と、アカウントを止めた印は、仕様「告知と利用の停止」（「[一般公開の準備の決定の索引と、仕様への申し送り](https://github.com/gn-t-k/nu-tori/issues/599)」の仕様の行）で作り、まだ無い。入るまでの手順は、それぞれの節に書く。
 
-リポジトリは公開している（ADR-0010）。起きたことを Issue・PR・コメントに書くときも、アカウント ID、漏れた中身、ユーザーの記録は書かない（`docs/agents/tooling.md` の Sentry・Cloudflare・PostHog を読む節の決まりと同じ）。
+リポジトリは公開している（ADR-0010）。起きたことを Issue・PR・コメントに書くときも、アカウント ID、漏れた中身、ユーザーの記録は書かない（`docs/agents/read-sentry.md`・`docs/agents/read-cloudflare.md`・`docs/agents/read-posthog.md` の決まりと同じ）。
 
 ## 気づく
 
-- 例外: 本番の知らせ（`docs/agents/tooling.md` の「本番の知らせを Issue にする」）
+- 例外: 本番の知らせ（`docs/agents/production-alerts.md`）
 - Worker が丸ごと落ちたとき: Sentry の Uptime のモニター（Developer の枠に1つある）が、本番の `https://api.nu-tori.app/health` を呼び、落ちたら Sentry のメールで知らせる。`/health` は D1 を読めなければ 503 を返す（`server/AGENTS.md` の「デプロイ」）
 - 推定の提供元: Anthropic の status のページ（status.anthropic.com）
 - 鍵の漏れ: リポジトリの secret scanning と push protection を有効にしている（2026-10-20 に確かめた）。GitHub のメールで知らせが届く
@@ -25,7 +25,7 @@
 
 | 置き場 | 中身 | 戻し方 |
 |---|---|---|
-| Durable Object | 記録の全部（アカウントごとに1つ） | PITR で過去 30 日の任意の時点に戻せる。Durable Object の中で `ctx.storage.getBookmarkForTime(時刻)` を取り、`onNextSessionRestoreBookmark(ブックマーク)` のあと `ctx.abort()` で戻す。呼ぶ経路は今は無く、要るときに足す。戻す前の時点のブックマークが返るので、戻したことも取り消せる |
+| Durable Object | 記録の全部（アカウントごとに1つ） | PITR で過去 30 日の任意の時点に戻せる。呼ぶ経路は今は無く、要るときに足す。戻したことも取り消せる |
 | D1 | アカウント、セッション、暗号化した Apple の認可 | `wrangler d1 time-travel restore` で過去 30 日に戻せる。戻した時点よりあとに作ったアカウントは D1 から消え、Durable Object の記録だけが残る |
 | R2 | 写真の縮小版 | 戻せない。バックアップも取らない（写真は推定のあとは見せるだけで、写しを増やさない） |
 
@@ -33,13 +33,13 @@
 
 ### 推定の提供元が止まったとき
 
-別の提供元に切り替える仕組みは持たない。推定と返事は約 16 分やり直してから断念し、アプリに「推定できませんでした」「返事を作れませんでした」を出す（`docs/agents/server-llm.md` の「推定」と「返事」）。
+別の提供元に切り替える仕組みは持たない。止まっているあいだ、推定は断念になり、返事は作れない（`docs/agents/server-llm.md` の「推定」と「返事」）。
 
 1. Anthropic の status のページで止まっていることを確かめる
 2. 1時間を超えそうなら、ユーザーに知らせる
 3. 戻ったら、断念した推定と作れなかった返事を送り直してもらうよう知らせる
 
-上限に届くかクレジットが尽きたときは、推定と返事の呼び出しが HTTP 400 で失敗して、推定は断念に、返事はやり直さずに作れなかったになり（アプリには「今は返事を作れません。時間をおいて送り直してください」が出る）、すべての文章が会話になる（`docs/agents/server-llm.md` の「鍵と提供元」「推定」「返事」）。下の「費用の知らせ」に進む。
+上限に届くかクレジットが尽きたときも、推定と返事が止まる（`docs/agents/server-llm.md` の「鍵と提供元」）。下の「費用の知らせ」に進む。
 
 ### ユーザーに知らせる
 
@@ -59,7 +59,7 @@
 
 ### Anthropic の知らせが来たとき
 
-1. 本番の PostHog で、使っている人の数と1人あたりの推定と返事の回数を見る（`docs/agents/tooling.md` の PostHog を読む節）
+1. 本番の PostHog で、使っている人の数と1人あたりの推定と返事の回数を見る（`docs/agents/read-posthog.md`）
 2. 人数のわりに回数が多い、または一部のアカウントに偏っていれば、不具合か使われ方を疑う。不具合なら「障害」、利用規約に反する使い方なら「アカウントを手で止める」に進む
 3. 見込みどおりに人が増えていて、次の知らせか上限に月内に届きそうなら、上限を上げる。止め金の額は開発者が1か月で失ってよい額なので、上げる額は開発者が決める。知らせも、約何人分かで読める額に並べ直す
 
@@ -89,12 +89,15 @@
 | `E2E_SIGN_IN_SECRET` | 開発用の Worker と、GitHub の Environment `development` | 自分で作る 32 文字以上の乱数 | 開発用の環境に誰でもアカウントを作れる（本番には置かない） | 2か所を同じ値に替える。食い違うと `main-flow-on-development` が 401 で落ちる |
 | `DEPENDENCY_APP_PRIVATE_KEY` | GitHub の Environment `dependency-updates` | このリポジトリ用の GitHub App の設定 | リポジトリに書ける | 新しい秘密鍵を作って置いてから、古い秘密鍵を消す |
 | `NU_TORI_SENTRY_READ_TOKEN` | GitHub の Environment `production-alerts` と、エージェントの環境 | Sentry の個人のトークン | 本番の例外を読める | 作り直して両方に置く |
-| `NU_TORI_SENTRY_RESOLVE_TOKEN` | GitHub の Environment `production-alerts` だけ | Sentry の個人のトークン | 本番の例外を読め、課題を解決・アーカイブ・統合できる（課題を消すのは `event:admin` が要るのでできない） | 同じスコープ（`docs/agents/tooling.md` の「本番の知らせを Issue にする」）で作り直して置く。入れ替えたら Sentry の課題の履歴で、漏れていたあいだに状態を変えられた課題が無いか見る |
+| `NU_TORI_SENTRY_RESOLVE_TOKEN` | GitHub の Environment `production-alerts` だけ | Sentry の個人のトークン | 本番の例外を読め、課題を解決・アーカイブ・統合できる（課題を消すのは `event:admin` が要るのでできない） | 同じスコープ（`docs/agents/production-alerts.md`）で作り直して置く。入れ替えたら Sentry の課題の履歴で、漏れていたあいだに状態を変えられた課題が無いか見る |
 | `SENTRY_AUTH_TOKEN` | Xcode Cloud のワークフローの Environment | Sentry の組織のトークン | dSYM を上げられる | 作り直して置く |
-| エージェントが読む値（`NU_TORI_ASC_*`、`NU_TORI_CLOUDFLARE_READ_TOKEN`、`NU_TORI_CLOUDFLARE_EVALS_*`、`NU_TORI_POSTHOG_READ_KEY`、`NU_TORI_ANTHROPIC_API_KEY`） | `docs/agents/tooling.md` の、それぞれを読む節と「LLM の評価の鍵」 | App Store Connect、Cloudflare、PostHog、Anthropic の Console | TestFlight のフィードバック、本番のログ、利用の数、評価の写真を読める。App Store Connect の鍵はフィードバックを消せ、評価の写真の鍵は評価の写真と正解の JSON を消せる。評価の鍵は開発用のワークスペースの費用を使われる | 作り直して、同じ節の置き場に置く |
+| `NU_TORI_ASC_LISTING_*` | `docs/agents/app-store-listing-sync.md` | App Store Connect のチームのキー（役割 Marketing） | 掲載情報を書き換えられ、版を作る・ビルドを含まない提出を審査に出す・App 内課金を作るができる（版を審査に出す・公開するはできない） | `scripts/app-store-connect-listing-key-wizard` で作り直して置き、古いキーを Users and Access の Team Keys で Revoke する。入れ替えたら、`scripts/app-store-connect-listing diff` で掲載情報が正本から外れていないか見る |
+| `NU_TORI_ASC_RELEASE_*` | Mac と環境 `nu-tori`（GitHub には置かない。`docs/agents/ios-release.md` の「鍵」） | App Store Connect のチームのキー（役割 App Manager） | 版を作り、ビルドを選び、審査に出し、公開でき、価格と配信・App のプライバシーの答え・利用者（Developer・Marketing）も変えられる | `scripts/app-store-connect-release-key-wizard` で作り直して置き、古いキーを Users and Access の Team Keys で Revoke する。入れ替えたら、Draft Submissions と版の状態、Pricing and Availability、Users and Access に、漏れていたあいだの覚えの無い変更が無いか見る |
+| エージェントが読む値（`NU_TORI_ASC_*`（`NU_TORI_ASC_LISTING_*` と `NU_TORI_ASC_RELEASE_*` を除く）、`NU_TORI_CLOUDFLARE_READ_TOKEN`、`NU_TORI_CLOUDFLARE_EVALS_*`、`NU_TORI_POSTHOG_READ_KEY`、`NU_TORI_ANTHROPIC_API_KEY`） | `docs/agents/read-*.md` の、それぞれを読む文書と `docs/agents/server-llm.md` の「鍵と提供元」 | App Store Connect、Cloudflare、PostHog、Anthropic の Console | TestFlight のフィードバック、本番のログ、利用の数、評価の写真を読める。App Store Connect の鍵はフィードバックを消せ、評価の写真の鍵は評価の写真と正解の JSON を消せる。評価の鍵は評価のワークスペース（`nu-tori-evals`）の費用を使われる | 作り直して、置き場の列の文書・節にある置き場に置く |
+| `APPLE_TEAM_ID`（両方の環境）、`POSTHOG_PROJECT_ID`（本番だけ） | Worker | Apple Developer のチーム、PostHog のプロジェクトの設定 | 小さい。秘密でない識別子で、鍵と組にならなければ何もできない | 替えない。チームやプロジェクトを替えたときだけ置き直す |
 | Sentry の DSN（`SENTRY_DSN` と iOS）、PostHog のプロジェクトの token（`POSTHOG_PROJECT_TOKEN` と iOS） | Worker と `ios/NuTori/Observability/ObservabilityKeys.swift` | Sentry と PostHog のプロジェクトの設定 | 小さい。アプリに入れて配る値で、偽の出来事を送られるだけ | 偽の出来事で困ったときだけ替える。iOS は新しいビルドが要り、古いビルドは古い値に送り続ける |
 
-App Store Server API の鍵（課金で足す）のように新しい秘密の値を足したら、この表に行を足す。
+エージェントの環境・Mac・Xcode Cloud に秘密の値を足したら、この表に行を足す（Worker とワークフローの値は `scripts/check scripts` が確かめる）。
 
 ## 個人情報が漏えいしたとき
 
@@ -160,7 +163,7 @@ App Store Server API の鍵（課金で足す）のように新しい秘密の�
 
 無料体験の途中でアカウントを削除し、同じ Apple ID で作り直した人から問い合わせが来たら、作り直したアカウントをテストユーザーにして、残りの日数のあとに外す。作り直したアカウントは無料体験が無く、最初からサブスクリプション切れになるため（「[仕様: 課金](https://github.com/gn-t-k/nu-tori/issues/647)」の作り直したアカウント）。`free_trial_usages` の行は消さない。消すと、退会と作り直しで無料体験を受け直せるようになり、審査の人に切れの状態を見せる道（`docs/agents/ios-release.md` の「審査の人への返事の下書き」）も壊れる。
 
-1. 前のアカウントの無料体験の最後の日を、`GLOSSARY.md` の「無料体験の最後の日」の数え方で出し、その日までを渡す。数え始めのアカウントを作った日は本人の申告で決める。前のアカウントの行は消え、`free_trial_usages` に時刻は無いので、サーバーで確かめる手は無い
+1. 前のアカウントの無料体験の最後の日を、サーバーの `computeFreeTrial`（`server/src/subscription/domain/compute-free-trial/`）の数え方で出し、その日までを渡す。数え始めのアカウントを作った日は本人の申告で決める。前のアカウントの行は消え、`free_trial_usages` に時刻は無いので、サーバーで確かめる手は無い
 2. 上の手順で、作り直したアカウントの行を `test_users` に足す
 3. 同時に、外す日を題に入れた Issue（「テストユーザーから外す（<アカウント ID の先頭8文字>、<外す日>まで）」）を `ready-for-human` で作る。外し忘れると払わずに使い続けられるため。本文にはアカウント ID を書かず、D1 の `test_users` で先頭8文字から引く（公開リポジトリのため）
 4. 本人に、使える日の終わりと、そのあとはサブスクリプションに入ると使い続けられることを返す。旗は上の段落のとおり次に取りに来たときに届くので、返事に「アプリを開き直すと使えるようになります」と添える

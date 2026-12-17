@@ -1,8 +1,5 @@
 import XCTest
 
-/// 目標の画面の「目標を切り替える」 → 今の目標のカードがその場で目標の設定のカードに変わる → タイムラインに戻ると、タイムラインの一番下には描かない → もう一度目標の画面を開くと、広げたまま。
-///
-/// 流れのページと答えは NuToriCore の単体テスト（GoalSetupFlowTests）が見る。ここで見るのは、広げたカードを、広げた場所（目標の画面）にだけ描くこと
 @MainActor
 final class SwitchGoalOnGoalScreenUITests: XCTestCase {
     private var app = XCUIApplication()

@@ -2,7 +2,6 @@ import { z } from "@hono/zod-openapi";
 import type { HttpRecordKind } from "../../http/sync-routes/http-record-kind";
 import type { AiUtterance } from "../domain/ai-utterance";
 
-// 取りに行く変更の record の形。応答の SyncChange は種類によらず record を任意のオブジェクトで持つので、応答のスキーマからは指さない
 const aiUtteranceRecordSchema = z
   .object({
     id: z.string().openapi({ description: "返事の生成の ID（見守る要求の最初に流す ID と同じ）" }),
@@ -23,7 +22,6 @@ export const aiUtteranceHttpKind: HttpRecordKind<
   never,
   typeof aiUtteranceRecordSchema
 > = {
-  // サーバーだけが書く種類なので、端末からの書き込みは届かない
   writes: undefined,
   recordSchema: aiUtteranceRecordSchema,
   toRecord: (value) => ({

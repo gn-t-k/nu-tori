@@ -3,7 +3,6 @@ import NuToriCore
 import Testing
 
 extension TimelineViewportTests {
-    /// 今日でなく項目も無い日は、見出しを描かず、画面に区切りを置かない（`Timeline.Day.showsHeading`）
     @Suite("見出しを描かない日")
     struct EmptyDays {
         @Suite("日のまとめで、見出しを描かない日を選んだとき")
@@ -12,7 +11,6 @@ extension TimelineViewportTests {
             var viewport: TimelineViewport
 
             init() throws {
-                // 2日目と3日目が空、今日（最後）は項目が無くても見出しを描く
                 days = try ListedDays.days(recordCounts: [1, 0, 0, 2, 0])
                 viewport = ListedDays.opened(with: days)
             }
@@ -57,7 +55,6 @@ extension TimelineViewportTests {
             let viewport: TimelineViewport
 
             init() throws {
-                // 2日目と3日目が空、今日（最後）は項目が無くても見出しを描く
                 days = try ListedDays.days(recordCounts: [1, 0, 0, 2, 0])
                 viewport = ListedDays.opened(with: days)
             }
@@ -74,7 +71,6 @@ extension TimelineViewportTests {
             var viewport: TimelineViewport
 
             init() throws {
-                // 古い5日に10個ずつ、そのあと40日空いて、3日に10個ずつ、今日は空
                 days = try ListedDays.days(
                     recordCounts: Array(repeating: 10, count: 5) + Array(repeating: 0, count: 40)
                         + Array(repeating: 10, count: 3) + [0])
@@ -106,7 +102,6 @@ extension TimelineViewportTests {
             let viewport: TimelineViewport
 
             init() throws {
-                // 古い2日に10個ずつ、そのあと40日空いて、2日に10個ずつ、今日は空
                 days = try ListedDays.days(
                     recordCounts: [10, 10] + Array(repeating: 0, count: 40) + [10, 10, 0])
                 viewport = ListedDays.opened(with: days)

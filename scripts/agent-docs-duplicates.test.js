@@ -1,4 +1,3 @@
-// scripts/agent-docs-duplicates を一時フォルダに置いた文書に向けて走らせる
 "use strict";
 
 const assert = require("node:assert/strict");
@@ -10,7 +9,6 @@ const { describe, it, before, after } = require("node:test");
 
 const PARAGRAPH = "確かめることは scripts/check と CI に置き、Claude Code の hook は便利のためだけに使う。Codex と Cursor では hook が動かないため。";
 
-// 文書を一時フォルダに置いて走らせ、結果と、後で消すフォルダを返す
 const run = (files) => {
   const root = mkdtempSync(join(tmpdir(), "agent-docs-duplicates-"));
   for (const [path, text] of Object.entries(files)) {
@@ -105,7 +103,7 @@ describe("エージェントが読む文書の重なり", () => {
       let root;
       let result;
       before(() => {
-        ({ root, result } = run({ "AGENTS.md": `${PARAGRAPH}\n`, "GLOSSARY.md": `${PARAGRAPH}\n`, "docs/adr/0001.md": `${PARAGRAPH}\n` }));
+        ({ root, result } = run({ "AGENTS.md": `${PARAGRAPH}\n`, "README.md": `${PARAGRAPH}\n`, "docs/adr/0001.md": `${PARAGRAPH}\n` }));
       });
       after(() => rmSync(root, { recursive: true, force: true }));
 
@@ -115,16 +113,12 @@ describe("エージェントが読む文書の重なり", () => {
     });
   });
 
-  // どれをエージェントが読む文書とするかは、本体の --pick の口と重なりを見る文書集めで同じ判定を使う。
-  // scripts/check はこの口を呼ぶので、置き場を足すときは本体とこの一覧だけを直す
   describe("文書の置き場ごと", () => {
     const places = [
       "AGENTS.md",
       "server/AGENTS.md",
-      "CODING_STANDARDS.md",
       "docs/agents/languages/swift.md",
       ".claude/agents/policy-review.md",
-      ".claude/skills/model-based-ui-design/SKILL.md",
       ".agents/skills/verify-server/features/README.md",
     ];
     for (const place of places) {
@@ -132,7 +126,7 @@ describe("エージェントが読む文書の重なり", () => {
         let root;
         let result;
         before(() => {
-          const other = place === "AGENTS.md" ? "CODING_STANDARDS.md" : "AGENTS.md";
+          const other = place === "AGENTS.md" ? "server/AGENTS.md" : "AGENTS.md";
           ({ root, result } = run({ [place]: `${PARAGRAPH}\n`, [other]: `${PARAGRAPH}\n` }));
         });
         after(() => rmSync(root, { recursive: true, force: true }));
@@ -157,8 +151,8 @@ describe("エージェントが読む文書の重なり", () => {
       });
       after(() => rmSync(root, { recursive: true, force: true }));
 
-      it("GLOSSARY.md を選ばないこと", () => {
-        const result = pick(root, ["GLOSSARY.md"]);
+      it("README.md を選ばないこと", () => {
+        const result = pick(root, ["README.md"]);
         assert.equal(result.status, 0, result.stderr);
         assert.equal(result.stdout, "");
       });

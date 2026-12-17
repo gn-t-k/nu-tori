@@ -21,33 +21,23 @@ import type { GoalSetupStores } from "./goal-setup-stores";
 import { writeGoalDecision } from "./write-goal-decision";
 
 export type GoalDecisionRequest = GoalSetupSituation & {
-  // 端末が振った要求の ID。同じ ID の再送は、書かずに初めてと同じ形で答える
   requestId: string;
-  // 目標案の応答で受け取った開始の日（YYYY-MM-DD）
   startedOn: string;
   choice: GoalChoice;
-  // 端末が見せていた値。見せる値と違えば決めない
   shown: ShownGoal;
-  // 端末が数えた、受け付けなかった自分の目標体重の数。観測にだけ使う
   rejectedCustomTargetWeightCount: number;
 };
 
 export type GoalDecision =
-  // 決めた（同じ要求の ID の再送を含む）。記録は同期の変更と同じ値で、同じ順
   | { status: "decided"; records: GoalDecisionRecord[] }
-  // 開始の日か見せていた値が、見せる値と違った。決めずに新しい案を返す
   | { status: "recalculated"; proposals: GoalProposals }
-  // 自分で決めた目標体重を受け付けない。決めずにいちばん近い目標体重を返す
   | {
       status: "custom_target_weight_rejected";
       startedOn: string;
       reason: CustomTargetWeightRejectionReason;
-      // その期限に受け付ける目標体重が1つも無いときは無い
       nearestAcceptedTargetWeightKg: number | undefined;
     };
 
-// 目標を決める。そのときの体重の傾向と開始の日で見せる値を出し、端末が見せていた値と同じときだけ、1つのトランザクションで書く。
-// usageEvents は、決めたときに PostHog へ送る出来事（再送では空）
 export const decideGoal = (
   writeRecordChanges: RecordChangeWriter,
   stores: GoalDecisionStores,
@@ -97,7 +87,6 @@ type GoalDecisionResult = R.Result<
   GoalSetupRequestRejectedError
 >;
 
-// 書いた記録と、PostHog に送る出来事を返す
 const writeDecidedGoal = ({
   stores,
   addChange,
@@ -113,7 +102,6 @@ const writeDecidedGoal = ({
   request: GoalDecisionRequest;
   now: Date;
 }): { decision: GoalDecision; usageEvents: UsageEvent[] } => {
-  // 立て直すときは推定を作らず、出来事には前の値を出どころとして送る
   const { initialExpenditure, observedExpenditureSource } = match(basis.expenditure)
     .with({ source: "current" }, () => ({
       initialExpenditure: undefined,

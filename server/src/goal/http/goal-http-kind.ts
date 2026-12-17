@@ -4,7 +4,6 @@ import { computeGoalDirection } from "../domain/compute-goal-direction";
 import { type Goal, goalEndReasons, pacePlans } from "../domain/goal";
 import { goalDirections } from "../domain/goal-direction";
 
-// 取りに行く変更の record の形。応答の SyncChange は種類によらず record を任意のオブジェクトで持つので、応答のスキーマからは指さない
 const goalRecordSchema = z
   .object({
     id: z.string(),
@@ -85,7 +84,6 @@ const goalRecordSchema = z
   });
 
 export const goalHttpKind: HttpRecordKind<Goal, never, typeof goalRecordSchema> = {
-  // サーバーだけが書く種類なので、端末からの書き込みは届かない
   writes: undefined,
   recordSchema: goalRecordSchema,
   toRecord: (value) => ({

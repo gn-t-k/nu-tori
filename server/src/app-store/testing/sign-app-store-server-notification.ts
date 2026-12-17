@@ -2,8 +2,7 @@ import { env } from "cloudflare:workers";
 import { signAppStoreJws } from "./sign-app-store-jws";
 import type { TestSigner } from "./sign-app-store-jws";
 
-// App Store のサーバー通知の本文（ResponseBodyV2DecodedPayload）の形。
-// data の取引と更新の情報は、signAppStoreTransaction・signAppStoreRenewalInfo で作った JWS を渡す
+// App Store の ResponseBodyV2DecodedPayload の形
 export type AppStoreServerNotificationPayload = {
   notificationType: string;
   subtype?: string | undefined;

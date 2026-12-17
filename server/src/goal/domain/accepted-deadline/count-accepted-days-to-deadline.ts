@@ -3,7 +3,6 @@ import { GoalSetupRequestRejectedError } from "../goal-setup-request-rejected-er
 import { acceptedDeadlineDays } from "./accepted-deadline-days";
 import { countDaysInclusive } from "./count-days-inclusive";
 
-// 開始の日から期限の日までの日数（両端を含む）。端末は受け付ける日だけを選ばせるので、外の期限は不具合のときだけ届く
 export const countAcceptedDaysToDeadline = ({
   startedOn,
   deadlineOn,

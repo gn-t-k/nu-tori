@@ -7,7 +7,6 @@ import Testing
 
 @Suite("体重記録のキャッシュの行")
 struct CachedWeightRecordCacheTests {
-    /// 手で記録したものと、取り込んだものを保存してあるキャッシュ。置き場は、キャッシュを使うあいだ持っておく
     @MainActor static func filledCache() throws -> (
         store: SwiftDataSyncStore, cache: SwiftDataKeyedRecordCache<CachedWeightRecord>,
         manual: WeightRecord, imported: WeightRecord

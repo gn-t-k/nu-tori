@@ -1,6 +1,5 @@
 import Synchronization
 
-/// 待つたびに、待った長さだけ今を進める単調な時計。待った長さを記録する
 final class WaitingClock: Sendable {
     init() {
         state = Mutex(State(now: .now, waits: []))

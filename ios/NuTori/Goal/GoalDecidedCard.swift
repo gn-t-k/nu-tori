@@ -1,12 +1,8 @@
 import NuToriCore
 import SwiftUI
 
-/// 目標を立てる知らせのカードの、決まったあとの形。「目標を決めました」と、向き・期限・目標体重（維持は「65.0 kg を保つ」）、1日の目安、P・F・C の目安を示す。大変さは保存しないので出さない。
-/// 凍結済みのカードの「目標を見る ›」は、目標の画面が次の仕様なので置かない
 struct GoalDecidedCard: View {
-    /// 今の目標。立て直したあとも、カードは1つのまま今の目標を示す
     let goal: Goal
-    /// その目標の1日の目安。まだ届いていなければ nil で、目安の行を出さない
     let dailyGuide: DailyGuide?
 
     var body: some View {
@@ -26,7 +22,6 @@ struct GoalDecidedCard: View {
                 .font(.subheadline)
                 .monospacedDigit()
                 .accessibilityIdentifier("goal-decided-daily-guide")
-                // 大きな文字では、P・F・C を縦に並べる
                 ViewThatFits(in: .horizontal) {
                     HStack(spacing: 14) { pfcGuides(dailyGuide) }
                     VStack(alignment: .leading, spacing: 4) { pfcGuides(dailyGuide) }
@@ -38,7 +33,6 @@ struct GoalDecidedCard: View {
         }
         .padding()
         .frame(maxWidth: .infinity, alignment: .leading)
-        // DESIGN.md の timeline-card。アプリからの知らせは全幅の白いカード
         .background(
             Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 12)
         )
@@ -46,7 +40,6 @@ struct GoalDecidedCard: View {
         .accessibilityIdentifier("goal-decided")
     }
 
-    /// 減量・増量は「12月24日（木）までに 70.1 kg」、維持は「65.0 kg を保つ」
     private var goalLine: String {
         let target = WeightAmountText.kilograms(goal.targetWeightKilograms)
         guard let weightChange = goal.direction.weightChange else {

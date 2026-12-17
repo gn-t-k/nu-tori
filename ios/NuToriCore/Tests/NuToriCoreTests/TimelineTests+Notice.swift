@@ -239,7 +239,6 @@ extension TimelineTests {
 }
 
 extension Timeline.Day {
-    /// その日に置いた体重の知らせ
     fileprivate var noticeCards: [NoticeCard] {
         items.compactMap { item in
             if case .notice(let card) = item { card } else { nil }

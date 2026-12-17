@@ -5,7 +5,6 @@ import { httpRecordKinds } from "./http-record-kinds";
 import type { syncWriteSchema } from "./sync-write-schema";
 
 export const toSyncWrite = (write: z.infer<typeof syncWriteSchema>): SyncWrite => {
-  // 種類ごとの書き込みの型は、スキーマで受け付けた時点で決まっているので、種類を1つの型で扱う
   const kinds: readonly HttpRecordKind[] = Object.values(httpRecordKinds);
   const writes = kinds
     .map((kind) => kind.writes)

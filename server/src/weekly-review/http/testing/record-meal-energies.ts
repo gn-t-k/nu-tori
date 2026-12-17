@@ -1,21 +1,19 @@
 import { runInDurableObject } from "cloudflare:test";
 import { env } from "cloudflare:workers";
-import { generateRecordId } from "../../../domain/record-id";
+import { generateRecordId, type RecordId } from "../../../domain/record-id";
 import { getAccountDurableObject } from "../../../durable-object/get-account-durable-object";
 
-// 渡した日（YYYY-MM-DD）ごとに、日本時間の正午に食べた、推定の済んだ食事を1つ置く。
-// 料理1つ・材料1つ（栄養成分表示の 100 g あたり kcal を 100 g）で、その日の食べた量が kcal になる。
-// 推定はアラームで進めると時計と提供元の準備が要るので、推定のあとの行を直に置く
 export const recordMealEnergies = (
   accountId: string,
   calendarDays: readonly string[],
-  kcal: number,
-): Promise<void> =>
+  kcal: number | undefined,
+): Promise<RecordId[]> =>
   runInDurableObject(getAccountDurableObject(env, accountId), (_, state) => {
     const { sql } = state.storage;
-    for (const calendarDay of calendarDays) {
-      const [mealId, dishId, scheduleId, estimationId, ingredientId, nutrientId] = Array.from(
-        { length: 6 },
+    return calendarDays.map((calendarDay) => {
+      const mealId = generateRecordId();
+      const [dishId, scheduleId, estimationId, ingredientId, nutrientId] = Array.from(
+        { length: 5 },
         () => generateRecordId(),
       );
       const eatenAt = Date.parse(`${calendarDay}T03:00:00Z`);
@@ -37,9 +35,19 @@ export const recordMealEnergies = (
         calendarDay,
       );
       sql.exec(
+        "INSERT INTO meal_estimation_schedules (estimation_schedule_id, meal_id) VALUES (?, ?)",
+        scheduleId,
+        mealId,
+      );
+      sql.exec(
         "INSERT INTO estimations (id, estimation_schedule_id, started_at) VALUES (?, ?, ?)",
         estimationId,
         scheduleId,
+        eatenAt,
+      );
+      sql.exec(
+        "INSERT INTO estimation_completions (estimation_id, completed_at, result) VALUES (?, ?, 'estimated')",
+        estimationId,
         eatenAt,
       );
       sql.exec(
@@ -48,7 +56,12 @@ export const recordMealEnergies = (
         estimationId,
       );
       sql.exec(
-        "INSERT INTO ingredients (id, dish_id, estimation_id, name, quantity, unit, edible_grams_per_unit, position_in_dish) VALUES (?, ?, ?, 'ご飯', 100, 'g', 1, 0)",
+        "INSERT INTO ingredients (id, dish_id, name, quantity, unit, edible_grams_per_unit, position_in_dish) VALUES (?, ?, 'ご飯', 100, 'g', 1, 0)",
+        ingredientId,
+        dishId,
+      );
+      sql.exec(
+        "INSERT INTO estimated_ingredients (ingredient_id, dish_id, estimation_id) VALUES (?, ?, ?)",
         ingredientId,
         dishId,
         estimationId,
@@ -57,11 +70,14 @@ export const recordMealEnergies = (
         "INSERT INTO nutrition_label_ingredients (ingredient_id, label_basis_grams) VALUES (?, 100)",
         ingredientId,
       );
-      sql.exec(
-        "INSERT INTO ingredient_nutrients (id, ingredient_id, nutrient, amount_per_basis) VALUES (?, ?, 'energy_kcal', ?)",
-        nutrientId,
-        ingredientId,
-        kcal,
-      );
-    }
+      if (kcal !== undefined) {
+        sql.exec(
+          "INSERT INTO ingredient_nutrients (id, ingredient_id, nutrient, amount_per_basis) VALUES (?, ?, 'energy_kcal', ?)",
+          nutrientId,
+          ingredientId,
+          kcal,
+        );
+      }
+      return mealId;
+    });
   });

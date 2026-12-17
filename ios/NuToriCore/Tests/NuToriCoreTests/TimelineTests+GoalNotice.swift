@@ -3,7 +3,6 @@ import NuToriCore
 import Testing
 
 extension TimelineTests {
-    /// 2026-10-01 に始めた、12月24日（木）までに 72.4 kg から 68.0 kg へ減らす目標（`Goal.losing()`）の知らせ
     @Suite("目標の知らせ")
     struct PlacingGoalNotice {
         @Suite("期限より前に達成したとき")

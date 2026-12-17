@@ -8,7 +8,6 @@ struct RingStripTests {
         let strip: RingStrip
 
         init() throws {
-            // 2026-09-23 は水曜
             strip = RingStrip(
                 timeline: Timeline(
                     input: Timeline.Input(
@@ -83,7 +82,6 @@ struct RingStripTests {
         let strip: RingStrip
 
         init() throws {
-            // 今日は日曜で、記録は次の週の月曜
             strip = RingStrip(
                 timeline: Timeline(
                     input: Timeline.Input(

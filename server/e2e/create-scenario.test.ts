@@ -26,7 +26,6 @@ const pullGoals = async (session: DeviceSession): Promise<GoalRecord[]> =>
     .filter(({ kind }) => kind === "goal")
     .map(({ record }) => goalRecordSchema.parse(record));
 
-// 場面を作ったあと、アプリの代わりに今の時刻で取りに行き、時の経過で起きる判定がその要求で起きることを確かめる
 describe("時の経過で起きる知らせの場面を作る道", () => {
   let client: DeviceClient;
   beforeEach(() => {
@@ -44,7 +43,6 @@ describe("時の経過で起きる知らせの場面を作る道", () => {
   });
 
   describe("目標の期限を過ぎ、期限のあとの最初の月曜も過ぎた場面のとき", () => {
-    // 場面を作り終えた時刻。判定がアプリの最初の要求で起きたことを、これより後の時刻で見分ける
     let createdAt: number;
     let deadlineGoal: GoalRecord;
     let goals: GoalRecord[];

@@ -85,6 +85,36 @@ extension SyncEngineTests {
                 #expect(store.cache.estimationStatuses[meal.id] == nil)
             }
 
+            @Test("その場で、その食事の料理・材料・料理の推定の状態をキャッシュから消し、ほかの食事のものは残すこと")
+            func removesDishesOfMealAtOnce() async throws {
+                let dishId = UUID()
+                let otherDishId = UUID()
+                let otherMealId = UUID()
+                try await store.apply(
+                    SyncBoxResult(
+                        changes: [
+                            .dish(
+                                SyncedDish(
+                                    id: dishId, mealId: meal.id, name: "うどん", quantity: nil,
+                                    positionInMeal: 0, version: 1)),
+                            .dishEstimationStatus(.init(dishId: dishId, status: .estimated)),
+                            .ingredient(.udon(dishId: dishId)),
+                            .dish(
+                                SyncedDish(
+                                    id: otherDishId, mealId: otherMealId, name: "うどん",
+                                    quantity: nil, positionInMeal: 0, version: 1)),
+                            .dishEstimationStatus(.init(dishId: otherDishId, status: .estimated)),
+                            .ingredient(.udon(dishId: otherDishId)),
+                        ]))
+
+                _ = try await engine.apply(
+                    .deleteMeal(card, deletedAt: SyncEngine.fixtureNow), in: .gmt)
+
+                #expect(Set(store.cache.dishes.keys) == [otherDishId])
+                #expect(Set(store.cache.dishEstimationStatuses.keys) == [otherDishId])
+                #expect(store.cache.ingredients.values.map(\.dishId) == [otherDishId])
+            }
+
             @Test("消す書き込みを送り待ちに残すこと")
             func keepsDeleteWritePending() async throws {
                 _ = try await engine.apply(
@@ -197,7 +227,6 @@ extension SyncEngineTests {
                 engine = .fixture(store: store, transport: transport)
                 meal = try await engine.recordLunch(in: store)
                 card = MealCard(meal: meal, status: nil, recordedOnThisDevice: true)
-                // 2026-09-22 19:40（東京）
                 correctedEatenAt = Date(timeIntervalSince1970: 1_790_073_600)
             }
 
@@ -247,7 +276,6 @@ extension SyncEngineTests {
                     engine = base.engine
                     meal = base.meal
                     card = base.card
-                    // 撮った日（東京の 2026-09-22）の前の日の 23:30（東京）に直す
                     previousNight = try Date("2026-09-21T23:30:00+09:00", strategy: .iso8601)
                 }
 
@@ -464,7 +492,6 @@ extension SyncEngineTests {
 }
 
 extension SyncEngine {
-    /// 昼の食事を、元の写真を添えて記録し、置き場のキャッシュに増えた食事を返す
     fileprivate nonisolated func recordLunch(in store: SyncBoxMock<RecordCacheMock>)
         async throws -> Meal
     {
@@ -478,7 +505,6 @@ extension SyncEngine {
 }
 
 extension MealDraft {
-    /// 2026-09-22 12:10（東京）に撮り、1分後に送った昼の食事
     fileprivate static func lunch(photoId: UUID) throws -> MealDraft {
         MealDraft.captured(
             photoId: photoId,
@@ -489,7 +515,6 @@ extension MealDraft {
 }
 
 extension SyncedMeal {
-    /// `MealDraft.lunch` で記録した食事を、作る書き込みで送るときの中身
     fileprivate static func lunch(id: UUID, photoId: UUID) throws -> SyncedMeal {
         SyncedMeal(
             id: id,
@@ -500,5 +525,14 @@ extension SyncedMeal {
             entryMethod: .captured,
             photoIds: [photoId]
         )
+    }
+}
+
+extension SyncedIngredient {
+    fileprivate static func udon(dishId: UUID) -> SyncedIngredient {
+        SyncedIngredient(
+            id: UUID(), dishId: dishId, name: "ゆでうどん", quantity: 1, quantitySource: .estimated,
+            unit: "玉", edibleGramsPerUnit: 200, positionInDish: 0, nutrientSource: .estimated,
+            nutrients: ["energy_kcal": 95])
     }
 }

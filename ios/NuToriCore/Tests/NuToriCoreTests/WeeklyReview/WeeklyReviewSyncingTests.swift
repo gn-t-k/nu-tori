@@ -7,7 +7,6 @@ import Testing
 struct WeeklyReviewSyncingTests {
     static let reviewedAt = Date(timeIntervalSince1970: 1_792_368_000)
 
-    /// 10月19日の月曜から新しい1日の目安を当てる見直しが届くときの形
     static func synced(
         id: UUID, effectiveOn: String = "2026-10-19", outcome: SyncedWeeklyReview.Outcome
     ) throws -> SyncedWeeklyReview {
@@ -22,7 +21,6 @@ struct WeeklyReviewSyncingTests {
         let cache = MemoryKeyedRecordCache<WeeklyReview, UUID>(id: \.id)
         let reviewedId = UUID()
         let deferredId = UUID()
-        // どれもキャッシュに無い。見直しは、指す推定消費カロリー・1日の目安・目標より先に届くことがある
         let estimateId = UUID()
         let guideId = UUID()
         let goalId = UUID()

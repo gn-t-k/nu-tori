@@ -1,6 +1,5 @@
 import type { DayOfWeek } from "./day-of-week";
 
-// YYYY-MM-DD の日付の曜日
 export const computeDayOfWeek = (calendarDay: string): DayOfWeek => {
   const daysOfWeek = [
     "sunday",

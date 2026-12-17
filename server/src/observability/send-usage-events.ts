@@ -1,9 +1,9 @@
 import { match } from "ts-pattern";
 import type { CachedTokenUsage, TokenUsage } from "../domain/token-usage";
 import type { UsageEvent } from "../domain/usage-event";
+import { dishCountOfEntry } from "../meal/domain/meal-received-entry";
 
-// 呼び出し側は送り終えるのを待たずに応答を返し（記録を消す呼び出しだけは待つ）、Durable Object の waitUntil で送り終えるまで退去を防ぐ。それでも上限を付けるのは、答えない PostHog に退去を最大15分止めさせないため。
-// 失敗は捨て、失敗した promise を waitUntil に残さない
+// 答えない PostHog に Durable Object の退去を waitUntil で最大15分止めさせないよう、上限を付ける
 export const sendUsageEvents = async (
   env: { POSTHOG_PROJECT_TOKEN?: string },
   accountId: string,
@@ -43,6 +43,7 @@ const toCapturedEvent = (accountId: string, event: UsageEvent) => {
         entry_method: received.entryMethod,
         minutes_from_eaten_to_sent: received.minutesFromEatenToSent,
         meal_count_of_day: received.mealCountOfDay,
+        dish_count: dishCountOfEntry(received),
       },
     }))
     .with({ name: "meal_photo_receipt_failed" }, (failed) => ({

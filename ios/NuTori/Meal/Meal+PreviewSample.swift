@@ -3,7 +3,6 @@
     import NuToriCore
 
     extension Meal {
-        /// プレビューの見本の、撮った食事。撮った時刻は日本時間で、1分後に送った
         static func sample(
             on day: CalendarDay, at hour: Int, _ minute: Int, photoCount: Int = 1
         ) -> Meal {
@@ -19,7 +18,6 @@
             )
         }
 
-        /// プレビューの見本の、撮っておいた写真を選んだ食事。`sentOn` の日の 8:00 に選んだ
         static func samplePicked(
             eatenOn day: CalendarDay, at hour: Int, _ minute: Int, sentOn: CalendarDay,
             photoCount: Int
@@ -36,7 +34,6 @@
             )
         }
 
-        /// プレビューの見本の、送った文章からできた食事。食べた時刻は日本時間
         static func sampleWritten(
             from sentText: SentText, eatenOn day: CalendarDay, at hour: Int, _ minute: Int
         ) -> Meal {

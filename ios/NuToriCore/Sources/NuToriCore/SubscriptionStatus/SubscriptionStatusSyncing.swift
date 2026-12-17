@@ -1,8 +1,6 @@
 public import NuToriAPI
 
-/// サブスクリプションの状態の同期の形。サーバーだけが書く種類なので、送り待ちに入らず、送る書き込みを持たない
 public struct SubscriptionStatusSyncing: CacheApplying {
-    /// 登録簿の名前。送り待ちには入らないが、読めた種類として同期の状態に保存する
     public static let kindName = RecordKindName.subscriptionStatus
 
     public var name: RecordKindName { Self.kindName }
@@ -11,7 +9,6 @@ public struct SubscriptionStatusSyncing: CacheApplying {
 
     public init() {}
 
-    /// 最後に届いた状態を置く。届いていなければ何もしない。消えない
     public func apply(
         _ changes: [SyncChange], to cache: any SingleRecordCache<SubscriptionStatus>
     ) throws {
@@ -24,8 +21,6 @@ public struct SubscriptionStatusSyncing: CacheApplying {
         try cache.clear()
     }
 
-    /// 取りに行った変更のうち、最後に届いた読める状態。届いていなければ nil（キャッシュを変えない）。
-    /// 最後の日が日付として読めない状態は読み飛ばす
     public func current(from changes: [SyncChange]) -> SubscriptionStatus? {
         var latest: SubscriptionStatus?
         for change in changes {

@@ -36,7 +36,6 @@ export const createWeightRecordStore = (db: DrizzleSqliteDODatabase): WeightReco
     if (row === undefined) {
       return undefined;
     }
-    // まとめて読む口と同じ関数で、この記録の分だけ読む。今の値の手順を1つにし、読む口ごとに食い違わないようにする
     const receiptFilter = isReceiptOfRecord(id);
     const weightKg = findLatestWeightCorrections(db, receiptFilter).get(id) ?? row.record.weightKg;
     const measured = findLatestMeasuredAtCorrections(db, receiptFilter).get(id) ?? row.record;
@@ -46,8 +45,6 @@ export const createWeightRecordStore = (db: DrizzleSqliteDODatabase): WeightReco
       version: countVersion(db, id),
     });
   },
-  // 記録ごとに今の値を引くと記録の数 × 2 のクエリになるので、3つのクエリでまとめて読み、アプリで今の値を当ててから並べる。
-  // 並べる値は修正の表にもあるので、索引では並べられない
   findAllInMeasuredOrder: () => {
     const latestWeights = findLatestWeightCorrections(db);
     const latestMeasuredAts = findLatestMeasuredAtCorrections(db);
@@ -71,9 +68,6 @@ export const createWeightRecordStore = (db: DrizzleSqliteDODatabase): WeightReco
         })),
     );
   },
-  // 食事の時刻の範囲の読み方と同じく、作ったときの時刻と直した時刻の両方から候補を出し、候補ごとの今の時刻で絞る。
-  // 今の時刻はそのどちらかなので抜けない。作ったときの時刻だけで引くと、直して範囲をまたいだ記録を数え誤る。
-  // 体重の書き込みのたびに走るので、候補の数によらず2つのクエリで読む（候補はサブクエリで渡す）
   findMeasuredBetween: (from, to) => {
     const createdInRange = db
       .select({ id: weightRecords.id })
@@ -190,7 +184,6 @@ export const createWeightRecordStore = (db: DrizzleSqliteDODatabase): WeightReco
 const isReceiptOfRecord = (recordId: RecordId) =>
   and(eq(syncWriteReceipts.recordType, "weight_record"), eq(syncWriteReceipts.recordId, recordId));
 
-// 版は列に持たず、当てた直す書き込みの控えから数える。今の値と同じで何も書かなかった直し（unchanged）も、控えは applied なので数える
 const countVersion = (db: DrizzleSqliteDODatabase, id: RecordId): number =>
   1 +
   (db
@@ -205,7 +198,6 @@ const countVersion = (db: DrizzleSqliteDODatabase, id: RecordId): number =>
     )
     .get()?.total ?? 0);
 
-// 記録ごとの、受け取った順でいちばんあとの体重の修正。receiptFilter で読む記録を絞れる。
 // 修正の表は体重記録の控えだけを指すので、控えの種類では絞らない。
 // 種類で絞ると控えの種類の索引から、通し番号で並べると変更の並びから引く計画になり、どちらも修正の数でなく記録や変更の数だけなめる。
 // そのため、修正の表から引き、いちばんあとの通し番号はアプリで選ぶ
@@ -236,7 +228,6 @@ const findLatestWeightCorrections = (
       .all(),
   );
 
-// 記録ごとの、受け取った順でいちばんあとの時刻の修正。時刻とタイムゾーンは組で引く。引き方は体重の修正と同じ
 const findLatestMeasuredAtCorrections = (
   db: DrizzleSqliteDODatabase,
   receiptFilter?: SQL,
@@ -267,7 +258,6 @@ const findLatestMeasuredAtCorrections = (
       .all(),
   );
 
-// 修正の行から、記録ごとに通し番号がいちばん大きい行の値を選ぶ
 const pickLatestByRecord = <T>(
   rows: readonly { recordId: RecordId; sequence: number; value: T }[],
 ): Map<RecordId, T> => {

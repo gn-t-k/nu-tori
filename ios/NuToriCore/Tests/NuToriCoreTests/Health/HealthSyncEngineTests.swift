@@ -22,7 +22,7 @@ struct HealthSyncEngineTests {
             let engine: HealthSyncEngine
 
             init() throws {
-                store = try .ok()
+                store = try .ok(state: .fixture(hasCompletedInitialPull: true))
                 engine = .fixture(
                     healthStore: .ok(
                         changes: .fixture(weights: [
@@ -82,6 +82,7 @@ struct HealthSyncEngineTests {
                 previousAnchor = HealthAnchor(data: Data("anchor-1".utf8))
                 healthStore = .ok(earliestAuthorizedSampleDate: Date(timeIntervalSince1970: 1_000))
                 store = try .ok(
+                    state: .fixture(hasCompletedInitialPull: true),
                     healthState: HealthSyncState(
                         anchor: previousAnchor, hasWrittenCachedManualRecords: true)
                 )
@@ -114,7 +115,7 @@ struct HealthSyncEngineTests {
 
             init() throws {
                 healthStore = .ok()
-                store = try .ok()
+                store = try .ok(state: .fixture(hasCompletedInitialPull: true))
                 engine = .fixture(healthStore: healthStore, store: store)
             }
 
@@ -132,7 +133,7 @@ struct HealthSyncEngineTests {
             let engine: HealthSyncEngine
 
             init() throws {
-                store = try .ok()
+                store = try .ok(state: .fixture(hasCompletedInitialPull: true))
                 engine = .fixture(
                     healthStore: .ok(
                         changes: .fixture(
@@ -171,7 +172,7 @@ struct HealthSyncEngineTests {
             let engine: HealthSyncEngine
 
             init() throws {
-                store = try .ok()
+                store = try .ok(state: .fixture(hasCompletedInitialPull: true))
                 engine = .fixture(
                     healthStore: .ok(
                         changes: .fixture(
@@ -226,7 +227,7 @@ struct HealthSyncEngineTests {
             let engine: HealthSyncEngine
 
             init() throws {
-                store = try .ok()
+                store = try .ok(state: .fixture(hasCompletedInitialPull: true))
                 engine = .fixture(
                     healthStore: .ok(
                         changes: .fixture(
@@ -291,7 +292,7 @@ struct HealthSyncEngineTests {
             let engine: HealthSyncEngine
 
             init() throws {
-                store = try .ok()
+                store = try .ok(state: .fixture(hasCompletedInitialPull: true))
                 engine = .fixture(
                     healthStore: .ok(
                         changes: .fixture(weights: [
@@ -348,7 +349,7 @@ struct HealthSyncEngineTests {
                     ),
                     version: 3
                 )
-                store = try .ok(records: [cached])
+                store = try .ok(records: [cached], state: .fixture(hasCompletedInitialPull: true))
                 engine = .fixture(
                     healthStore: .ok(
                         changes: .fixture(weights: [
@@ -384,7 +385,7 @@ struct HealthSyncEngineTests {
                     inputSource: .manual,
                     version: 1
                 )
-                store = try .ok(records: [cached])
+                store = try .ok(records: [cached], state: .fixture(hasCompletedInitialPull: true))
                 engine = .fixture(
                     healthStore: .ok(
                         changes: .fixture(deletions: [
@@ -455,7 +456,8 @@ struct HealthSyncEngineTests {
                     inputSource: .manual,
                     version: 1
                 )
-                store = try .ok(records: [before, after])
+                store = try .ok(
+                    records: [before, after], state: .fixture(hasCompletedInitialPull: true))
                 engine = .fixture(
                     healthStore: .ok(
                         earliestAuthorizedSampleDate: boundary,
@@ -485,9 +487,49 @@ struct HealthSyncEngineTests {
             }
         }
 
+        @Suite("初回の取得を終える前に、読み取りの期間に境界があり、キャッシュに無い記録が消えた分として返ったとき")
+        struct DeletedBeforeInitialPull {
+            let store: SyncBoxMock<RecordCacheMock>
+            let engine: HealthSyncEngine
+            let previousAnchor: HealthAnchor
+
+            init() throws {
+                previousAnchor = HealthAnchor(data: Data("anchor-1".utf8))
+                store = try .ok(
+                    state: .fixture(hasCompletedInitialPull: false),
+                    healthState: HealthSyncState(
+                        anchor: previousAnchor, hasWrittenCachedManualRecords: true)
+                )
+                engine = .fixture(
+                    healthStore: .ok(
+                        earliestAuthorizedSampleDate: Date(timeIntervalSince1970: 1_767_225_600),
+                        changes: .fixture(deletions: [
+                            .weight(
+                                sampleId: try #require(
+                                    UUID(uuidString: HealthSyncEngineTests.firstSampleId)))
+                        ])
+                    ),
+                    store: store
+                )
+            }
+
+            @Test("消えた書き込みを送り待ちに足さないこと")
+            func doesNotEnqueueSourceDeleted() async throws {
+                try await engine.importChanges()
+
+                #expect(store.pendingWeightRecords.isEmpty)
+            }
+
+            @Test("アンカーを進めず、取得を終えたあとに同じ変化を読み直せるようにすること")
+            func keepsAnchor() async throws {
+                try await engine.importChanges()
+
+                #expect(store.healthState.anchor == previousAnchor)
+            }
+        }
+
         @Suite("体重が増え、別のサンプルが消えたとき")
         struct AddedAndDeleted {
-            /// 送り待ちに足した順と、書き込みごとに時刻を取ったことを見分けるため、読むたびに進める
             final class TickingClock: Sendable {
                 func now() -> Date {
                     ticks.withLock { ticks in
@@ -503,7 +545,7 @@ struct HealthSyncEngineTests {
             let engine: HealthSyncEngine
 
             init() throws {
-                store = try .ok()
+                store = try .ok(state: .fixture(hasCompletedInitialPull: true))
                 let clock = TickingClock()
                 engine = .fixture(
                     healthStore: .ok(
@@ -548,7 +590,7 @@ struct HealthSyncEngineTests {
             let engine: HealthSyncEngine
 
             init() throws {
-                store = try .ok()
+                store = try .ok(state: .fixture(hasCompletedInitialPull: true))
                 engine = .fixture(healthStore: .error(Failure()), store: store)
             }
 
@@ -649,6 +691,28 @@ struct HealthSyncEngineTests {
             }
         }
 
+        @Suite("初回の取得を終える前に、書き込みの許可を得て、まとめて書いていないとき")
+        struct NewlyAuthorizedBeforeInitialPull {
+            let store: SyncBoxMock<RecordCacheMock>
+            let engine: HealthSyncEngine
+
+            init() throws {
+                store = try .ok(
+                    state: .fixture(hasCompletedInitialPull: false),
+                    healthState: HealthSyncState(
+                        anchor: nil, hasWrittenCachedManualRecords: false)
+                )
+                engine = .fixture(healthStore: .ok(), store: store)
+            }
+
+            @Test("書き終えた印を立てず、取得を終えたあとにまとめて書けるようにすること")
+            func waitsForInitialPull() async throws {
+                try await engine.exportCachedManualRecordsOnNewWriteAuthorization()
+
+                #expect(!store.healthState.hasWrittenCachedManualRecords)
+            }
+        }
+
         @Suite("書き込みの許可を得て、まとめて書いていないとき")
         struct NewlyAuthorized {
             let healthStore: HealthStoreMock
@@ -667,6 +731,7 @@ struct HealthSyncEngineTests {
                         firstManual, secondManual,
                         try .imported(70.0, at: "2026-09-23T07:12:00+09:00", in: "Asia/Tokyo"),
                     ],
+                    state: .fixture(hasCompletedInitialPull: true),
                     healthState: HealthSyncState(
                         anchor: HealthChanges.fixtureAnchor, hasWrittenCachedManualRecords: false)
                 )

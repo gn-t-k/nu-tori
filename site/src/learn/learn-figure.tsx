@@ -1,4 +1,3 @@
-// 本文に置く図。site/public に置いた画像を、幅と高さを書いて描く（読み込みで本文がずれないように）
 export const LearnFigure = ({
   src,
   alt,

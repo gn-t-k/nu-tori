@@ -3,7 +3,6 @@
     import NuToriCore
 
     extension MealCard {
-        /// プレビューの見本の、推定できた食事。親子丼（成分表と推定の材料）と味噌汁（栄養成分表示と、たんぱく質が「不明」の推定の材料）の2品で、P は「以上」になる
         static func sampleEstimated(_ meal: Meal, recordedOnThisDevice: Bool = true) -> MealCard {
             let oyakodon = Dish(
                 id: UUID(), mealId: meal.id, name: "親子丼",
@@ -42,7 +41,6 @@
                 ], dishEstimationStatuses: [:], unsentDishIds: [])
         }
 
-        /// プレビューの見本の、kcal はあるが P・F・C がすべて 0 の食事（ブラックコーヒー）
         static func sampleBlackCoffee(_ meal: Meal) -> MealCard {
             let coffee = Dish(
                 id: UUID(), mealId: meal.id, name: "ブラックコーヒー",
@@ -60,14 +58,11 @@
                 ], dishEstimationStatuses: [:], unsentDishIds: [])
         }
 
-        /// プレビューの見本の、9月14日（月）に立てた減量の目標（`Goal.sampleWeeklyReviewed`）の1週目の、日ごとに推定できた食事（月・火・水・金・土）。
-        /// 週の振り返り（`WeeklyReview.sampleReviewed`）で見直した週
         static let sampleWeeklyReviewedWeek: [MealCard] = [0, 1, 2, 4, 5].map {
             .sampleEstimated(
                 .sample(on: Goal.sampleWeeklyReviewed.startedDay.advanced(by: $0), at: 12, 10))
         }
 
-        /// 値は基準の g（成分表と推定は 100 g、栄養成分表示は表示の単位）あたり。nil は「不明」
         private static func sampleIngredient(
             _ dish: Dish, _ position: Int, _ name: String, _ quantity: Double, _ unit: String,
             _ source: NutrientSource, edibleGramsPerUnit: Double = 1, kcal: Double,

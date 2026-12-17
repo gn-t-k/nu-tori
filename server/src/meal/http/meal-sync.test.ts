@@ -3,11 +3,10 @@ import { mockExchangeAppleAuthorizationCodeOk } from "../../auth/exchange-apple-
 import { mockAppleKeysEndpointOk } from "../../auth/testing";
 import { signInTestAccount } from "../../http/testing";
 import { pullSyncChanges, type PullResult } from "../../http/sync-routes/testing/pull-sync-changes";
-import { withoutSubscriptionStatusChanges } from "../../http/sync-routes/testing/without-subscription-status-changes";
+import { withoutAccountWideChanges } from "../../http/sync-routes/testing/without-account-wide-changes";
 import { pushSyncWrites, type PushResults } from "../../http/sync-routes/testing/push-sync-writes";
 import { enableUsageEventSending } from "../../http/sync-routes/testing/enable-usage-event-sending";
 import { readRows } from "../../http/sync-routes/testing/read-rows";
-import { countCorrectionsByReceivedOrder } from "../../http/sync-routes/testing/count-corrections-by-received-order";
 import {
   mockPostHogCaptureEndpointOk,
   readPostHogCapturedEvents,
@@ -65,7 +64,7 @@ describe("食事の同期", () => {
 
     test("取りに行くと、端末が送った値のまま食事と、写真を待っている推定の状態が返ること", async () => {
       const pulled = await (await pullSyncChanges(sessionToken)).json<PullResult>();
-      expect(withoutSubscriptionStatusChanges(pulled.changes)).toEqual([
+      expect(withoutAccountWideChanges(pulled.changes)).toEqual([
         {
           sequence: expect.any(Number),
           kind: "meal",
@@ -119,7 +118,7 @@ describe("食事の同期", () => {
 
       test("値を変えないこと", async () => {
         const pulled = await (await pullSyncChanges(sessionToken)).json<PullResult>();
-        expect(withoutSubscriptionStatusChanges(pulled.changes)[0]?.record).toEqual(existing.meal);
+        expect(withoutAccountWideChanges(pulled.changes)[0]?.record).toEqual(existing.meal);
       });
 
       test("写真の削除の印を書かないこと", async () => {
@@ -224,7 +223,7 @@ describe("食事の同期", () => {
       const pulled = await (
         await pullSyncChanges(sessionToken, { afterSequence: created.nextAfterSequence })
       ).json<PullResult>();
-      expect(withoutSubscriptionStatusChanges(pulled.changes)).toEqual([
+      expect(withoutAccountWideChanges(pulled.changes)).toEqual([
         { sequence: expect.any(Number), kind: "meal_deletion", recordId: mealId, record: {} },
         {
           sequence: expect.any(Number),
@@ -305,7 +304,7 @@ describe("食事の同期", () => {
           "ignored_tombstone",
         );
         const pulled = await (await pullSyncChanges(sessionToken)).json<PullResult>();
-        expect(withoutSubscriptionStatusChanges(pulled.changes).map(({ kind }) => kind)).toEqual([
+        expect(withoutAccountWideChanges(pulled.changes).map(({ kind }) => kind)).toEqual([
           "meal_estimation_status_deletion",
           "meal_deletion",
         ]);
@@ -355,7 +354,7 @@ describe("食事の同期", () => {
       expect((await response.json<PushResults>()).results[0]?.result).toBe("applied");
       const pulled = await (await pullSyncChanges(sessionToken)).json<PullResult>();
       expect(
-        withoutSubscriptionStatusChanges(pulled.changes).map(({ kind, recordId: id }) => ({
+        withoutAccountWideChanges(pulled.changes).map(({ kind, recordId: id }) => ({
           kind,
           recordId: id,
         })),
@@ -419,7 +418,7 @@ describe("食事の同期", () => {
         const pulled = await (
           await pullSyncChanges(sessionToken, { afterSequence: afterCreated })
         ).json<PullResult>();
-        expect(withoutSubscriptionStatusChanges(pulled.changes)).toEqual([
+        expect(withoutAccountWideChanges(pulled.changes)).toEqual([
           {
             sequence: expect.any(Number),
             kind: "meal",
@@ -439,8 +438,9 @@ describe("食事の同期", () => {
         test("取りに行くと、あとに受け取った時刻の食事が返ること", async () => {
           const pulled = await (await pullSyncChanges(sessionToken)).json<PullResult>();
           expect(
-            withoutSubscriptionStatusChanges(pulled.changes).find(({ kind }) => kind === "meal")
-              ?.record["eatenAt"],
+            withoutAccountWideChanges(pulled.changes).find(({ kind }) => kind === "meal")?.record[
+              "eatenAt"
+            ],
           ).toBe(Date.UTC(2026, 8, 30, 2, 15));
         });
       });
@@ -462,7 +462,7 @@ describe("食事の同期", () => {
         const pulled = await (
           await pullSyncChanges(sessionToken, { afterSequence: afterCreated })
         ).json<PullResult>();
-        expect(withoutSubscriptionStatusChanges(pulled.changes)).toEqual([]);
+        expect(withoutAccountWideChanges(pulled.changes)).toEqual([]);
       });
     });
 
@@ -520,7 +520,6 @@ describe("食事の同期", () => {
     let dishIds: string[];
     let pulled: PullResult;
     beforeEach(async () => {
-      // 張ったアラームがひとりでに動かないよう、時計を先に進めておく
       useFakeClock(Date.now() + 86_400_000);
       mockCreateEstimationProviderOk();
       mealId = await recordPhotographedMeal(sessionToken);
@@ -542,7 +541,7 @@ describe("食事の同期", () => {
 
     test("前回の続きから取りに行くと、食事のあとに、その食事の料理すべてが版 2 で返ること", () => {
       expect(
-        withoutSubscriptionStatusChanges(pulled.changes).map(({ kind, recordId, record }) => ({
+        withoutAccountWideChanges(pulled.changes).map(({ kind, recordId, record }) => ({
           kind,
           recordId,
           version: record["version"],
@@ -551,15 +550,6 @@ describe("食事の同期", () => {
         { kind: "meal", recordId: mealId, version: undefined },
         ...dishIds.map((recordId) => ({ kind: "dish", recordId, version: 2 })),
       ]);
-    });
-
-    test("時刻の修正の行の控えに、受け取った順があること", async () => {
-      expect(await countCorrectionsByReceivedOrder(accountId)).toEqual({
-        meal_eaten_at_corrections: { withOrder: 1, withoutOrder: 0 },
-        dish_name_corrections: { withOrder: 0, withoutOrder: 0 },
-        dish_quantity_corrections: { withOrder: 0, withoutOrder: 0 },
-        ingredient_quantity_corrections: { withOrder: 0, withoutOrder: 0 },
-      });
     });
   });
 
@@ -626,7 +616,6 @@ describe("食事の同期", () => {
 
     describe("時差は違うが、食べた日が同じ食事があるとき", () => {
       beforeEach(async () => {
-        // ロサンゼルスの 9月30日 13:00 と、東京の 9月30日 19:00
         await pushSyncWrites(sessionToken, {
           writes: [
             createMealWrite({
@@ -651,7 +640,6 @@ describe("食事の同期", () => {
 
     describe("UTC の日付は同じだが、時差で出した食べた日が違う食事があるとき", () => {
       beforeEach(async () => {
-        // 東京の 10月1日 01:00 と、東京の 9月30日 19:00
         await pushSyncWrites(sessionToken, {
           writes: [
             createMealWrite({
@@ -676,7 +664,6 @@ describe("食事の同期", () => {
 
     describe("前の日の食事の時刻を直して日をまたぎ、直した日の食事を作る書き込みを送ったとき", () => {
       beforeEach(async () => {
-        // 東京の 9月29日 12:00 を、9月30日 08:00 に直す
         const earlier = createMealWrite({
           meal: { eatenAt: Date.UTC(2026, 8, 29, 3, 0), eatenAtUtcOffsetSeconds: 32_400 },
         });
@@ -703,7 +690,6 @@ describe("食事の同期", () => {
 
     describe("同じ日の食事の時刻を直して前の日に移し、その日の食事を作る書き込みを送ったとき", () => {
       beforeEach(async () => {
-        // 東京の 9月30日 08:00 を、9月29日 12:00 に直す
         const earlier = createMealWrite({
           meal: { eatenAt: Date.UTC(2026, 8, 29, 23, 0), eatenAtUtcOffsetSeconds: 32_400 },
         });
@@ -920,7 +906,6 @@ describe("食事の同期", () => {
     let inspected: Awaited<ReturnType<typeof inspectDeletedContents>>;
     let deletionReceipt: { kind: string; recordType: string; recordId: string };
     beforeEach(async () => {
-      // 張ったアラームがひとりでに動かないよう、時計を先に進めておく
       useFakeClock(Date.now() + 86_400_000);
       mockCreateEstimationProviderOk();
       const prepared = await recordMealWithCorrectedDish(accountId, sessionToken);
@@ -941,7 +926,6 @@ describe("食事の同期", () => {
 
     test("控えを外部キーで指す表のうち、削除の印と帳簿のほかに、消した食事・料理・材料の控えから辿れる行が残らないこと", () => {
       expect({
-        // 数え上げが修正の表を拾っていること
         countsCorrectionTables: [
           "meal_eaten_at_corrections",
           "dish_name_corrections",

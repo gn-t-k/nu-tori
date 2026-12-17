@@ -1,8 +1,6 @@
 import Foundation
 import OpenAPIRuntime
 
-/// 対処した失敗の原因のエラーを、Sentry で見分けるためのドメインとコード。
-/// エラーの文章と `userInfo` は持たない。記録の中身が混ざることがあるため
 public struct FailureCause: Sendable, Equatable {
     public let domain: String
     public let code: Int

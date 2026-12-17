@@ -1,17 +1,13 @@
 public import Foundation
 public import NuToriAPI
 
-/// 食事の同期の形。記録の種類の入口のうち、キャッシュの置き方に依らない部分。
-/// 取りに行った変更の見分け方と今の値の読み方、キャッシュへの当て方、送り待ちから送る書き込み（作る・時刻を直す・消す）を作る
 public struct MealSyncing: CacheApplying, RecordKindWrites {
-    /// 送り待ちの種類の名前。変えると、送り待ちに残った食事が読めなくなる
     public static let kindName = RecordKindName.meal
 
     public var name: RecordKindName { Self.kindName }
 
     public var writes: (any RecordKindWrites)? { self }
 
-    /// 取りに行った変更のうち、当てる今の値と、消す食事の ID
     public struct Current: Sendable, Equatable {
         public let meals: [Meal]
         public let removedMealIds: [UUID]
@@ -24,6 +20,13 @@ public struct MealSyncing: CacheApplying, RecordKindWrites {
         switch pending.write {
         case .create(let meal):
             return .createMeal(writeId: pending.writeId, meal: SyncedMeal(meal))
+        case .createUsualDishMeal(let meal, let dishes):
+            return .createUsualDishMeal(
+                writeId: pending.writeId,
+                meal: NewUsualDishMeal(
+                    id: meal.id, eatenAt: meal.eatenAt,
+                    eatenUtcOffsetSeconds: meal.eatenUtcOffsetSeconds, sentAt: meal.sentAt,
+                    sentTimeZone: meal.sentTimeZone, dishes: dishes))
         case .update(let mealId, let eatenAt):
             return .updateMeal(writeId: pending.writeId, mealId: mealId, eatenAt: eatenAt)
         case .delete(let mealId):
@@ -34,17 +37,13 @@ public struct MealSyncing: CacheApplying, RecordKindWrites {
     public func undeliveredRecords(of entry: PendingEntry) -> [UndeliveredRecords.Record] {
         guard let pending = try? PendingMealWrite(entry: entry) else { return [] }
         switch pending.write {
-        case .create(let meal): return [UndeliveredRecords.Record(kind: name, id: meal.id)]
+        case .create(let meal), .createUsualDishMeal(let meal, _):
+            return [UndeliveredRecords.Record(kind: name, id: meal.id)]
         case .update(let mealId, _): return [UndeliveredRecords.Record(kind: name, id: mealId)]
-        // 消した食事は、その場でキャッシュから外れていて、薄く描くものが無い
         case .delete: return []
         }
     }
 
-    /// 受け付けなかった作る書き込みは、サーバーに食事が無いときだけ、カードを外して行にする。
-    /// 削除の印のときは、その食事はもう消されているので行を出さない。値があるときは、カードがそのまま残る。
-    /// 受け付けなかった時刻を直す書き込みは、サーバーに値があれば直そうとした時刻の「直せなかった」行を、削除の印か無ければ端末で見せていた食事の「記録できなかった」行を出す（無ければ食事をキャッシュから外す）。
-    /// 消す書き込みは、サーバーが受け付けないことが無い
     public func rejection(
         of entry: PendingEntry,
         reason: SyncWriteResult.RejectionReason,
@@ -61,6 +60,20 @@ public struct MealSyncing: CacheApplying, RecordKindWrites {
                 rejectedWrite: rejected(.meal(meal)),
                 removingChanges: [.mealDeletion(mealId: meal.id)]
             )
+        // 写しの料理と材料はサーバーに届いていないので、食事が無いと分かれば理由によらず外す
+        case (.createUsualDishMeal(let meal, let dishes), .absent),
+            (.createUsualDishMeal(let meal, let dishes), .deleted):
+            return KindRejection(
+                rejectedWrite: rejected(.meal(meal)),
+                removingChanges: [.mealDeletion(mealId: meal.id)]
+                    + dishes.flatMap { dish in
+                        [.dishDeletion(dishId: dish.dishId)]
+                            + dish.ingredients.map {
+                                .ingredientDeletion(ingredientId: $0.ingredientId)
+                            }
+                    })
+        case (.createUsualDishMeal(let meal, _), .value), (.createUsualDishMeal(let meal, _), nil):
+            return KindRejection(rejectedWrite: rejected(.meal(meal)), removingChanges: [])
         case (.update(let mealId, _), .absent):
             return KindRejection(
                 rejectedWrite: shown.meals[mealId].map {
@@ -87,7 +100,6 @@ public struct MealSyncing: CacheApplying, RecordKindWrites {
         }
     }
 
-    /// 食事を記録したときの結果。送り待ちに足し、食事を、取りに行った変更と同じ形でキャッシュに当てる
     public func recording(_ meal: Meal, enqueuing write: PendingMealWrite) throws -> SyncBoxResult {
         SyncBoxResult(
             enqueuing: [try write.entry()],
@@ -95,7 +107,16 @@ public struct MealSyncing: CacheApplying, RecordKindWrites {
         )
     }
 
-    /// 食事の時刻を直したときの結果。送り待ちに足し、直した食事を、取りに行った変更と同じ形でキャッシュに当てる
+    func recordingUsualDishMeal(_ copy: UsualDishMealCopy, enqueuing write: PendingMealWrite)
+        throws -> SyncBoxResult
+    {
+        SyncBoxResult(
+            enqueuing: [try write.entry()],
+            changes: [.meal(SyncedMeal(copy.meal))] + copy.dishes.map { .dish(SyncedDish($0)) }
+                + copy.ingredients.map { .ingredient(SyncedIngredient($0)) }
+        )
+    }
+
     public func correctingEatenAt(
         of meal: Meal, to eatenAt: Date, enqueuing write: PendingMealWrite
     )
@@ -111,16 +132,21 @@ public struct MealSyncing: CacheApplying, RecordKindWrites {
         )
     }
 
-    /// 食事を消したときの結果。送り待ちに足し、食事と推定の状態を、削除の印と同じ形でキャッシュから消す
-    public func deleting(mealId: UUID, enqueuing write: PendingMealWrite) throws -> SyncBoxResult {
-        SyncBoxResult(
+    public func deleting(
+        mealId: UUID, dishes: [Dish], ingredients: [Ingredient], enqueuing write: PendingMealWrite
+    ) throws -> SyncBoxResult {
+        let dishIds = dishes.filter { $0.mealId == mealId }.map(\.id)
+        let ingredientIds = ingredients.filter { dishIds.contains($0.dishId) }.map(\.id)
+        return SyncBoxResult(
             enqueuing: [try write.entry()],
             changes: [.mealDeletion(mealId: mealId)]
                 + MealEstimationStatusSyncing.removing(mealId: mealId)
+                + dishIds.map { .dishDeletion(dishId: $0) }
+                + dishIds.flatMap { DishEstimationStatusSyncing.removing(dishId: $0) }
+                + ingredientIds.map { .ingredientDeletion(ingredientId: $0) }
         )
     }
 
-    /// 今の値を書いてから、削除の印の食事を消す。キャッシュに無い食事の削除の印は読み飛ばす（返し直されるため）
     public func apply(_ changes: [SyncChange], to cache: any KeyedRecordCache<Meal, UUID>) throws {
         let current = current(from: changes)
         for meal in current.meals {
@@ -135,7 +161,6 @@ public struct MealSyncing: CacheApplying, RecordKindWrites {
         try cache.removeAll()
     }
 
-    /// 取りに行った変更を、今の値の並びにする。削除の印は、置き場に無い ID でも読み飛ばせるよう ID だけを返す
     public func current(from changes: [SyncChange]) -> Current {
         var meals: [Meal] = []
         var removedMealIds: [UUID] = []
@@ -184,6 +209,7 @@ extension SyncedMeal.EntryMethod {
         case .captured: self = .captured
         case .picked: self = .picked
         case .written(let sentTextId): self = .written(sentTextId: sentTextId)
+        case .usualDish: self = .usualDish
         }
     }
 }
@@ -194,6 +220,7 @@ extension Meal.Entry {
         case .captured: self = .captured
         case .picked: self = .picked
         case .written(let sentTextId): self = .written(sentTextId: sentTextId)
+        case .usualDish: self = .usualDish
         }
     }
 }

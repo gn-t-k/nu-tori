@@ -7,10 +7,6 @@ import { subscriptionD1Tables } from "./subscription-d1-tables";
 
 const { freeTrialUsages } = subscriptionD1Tables;
 
-// 無料体験を使った Apple ID。退会のあとも、Apple の sub を元に戻せない鍵付きハッシュ（HMAC-SHA256）にして残す。
-// 鍵は APPLE_SUB_HASH_KEYS に「版:base64 の鍵」をカンマで並べて置き、今の版で書き、残っている版の全部で引く。
-// 鍵を替えても古い版の行は書き直せない（元の sub が無い）ので、古い版の鍵は消さない。
-// どちらの口もアカウント ID を受け、そのアカウントの Apple の sub で書く・引く
 export const createFreeTrialUsageStore = (d1: D1Database, hashKeys: string) => {
   const db = drizzle(d1);
   const keys = parseVersionedKeys("APPLE_SUB_HASH_KEYS", hashKeys);
@@ -28,7 +24,6 @@ export const createFreeTrialUsageStore = (d1: D1Database, hashKeys: string) => {
     );
   };
   return {
-    // 同じハッシュがあれば何もしない。確かめのジョブのアカウントは Apple の sub を持たないので、何も書かない
     record: async (accountId: string): Promise<void> => {
       const appleSub = await findAppleSub(d1, accountId);
       if (appleSub === undefined) {
@@ -43,7 +38,6 @@ export const createFreeTrialUsageStore = (d1: D1Database, hashKeys: string) => {
         })
         .onConflictDoNothing({ target: freeTrialUsages.appleSubHash });
     },
-    // Apple でサインインしたアカウントにだけ使う
     isUsed: async (accountId: string): Promise<boolean> => {
       const appleSub = await findAppleSub(d1, accountId);
       if (appleSub === undefined) {

@@ -1,7 +1,6 @@
 import NuToriCore
 import SwiftUI
 
-/// 栄養の出典。食事の画面の「栄養の出典 ›」から潜る。成分表を使った材料がある食事だけに行を置く
 struct NutrientCitationScreen: View {
     let capture: (ClientUsageEvent) async -> Void
 

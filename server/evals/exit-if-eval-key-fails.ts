@@ -4,7 +4,6 @@ import { checkEvalKey } from "./check-eval-key";
 import { describeLlmCallFailure } from "./describe-llm-call-failure";
 import { missingEvalApiKeyMessage, readEvalApiKey } from "./read-eval-api-key";
 
-// 評価の鍵で呼べるかを、場面を回す前に確かめ、呼べなければ理由を出して止める（#565）
 export const exitIfEvalKeyFails = async (): Promise<void> => {
   const apiKey = readEvalApiKey();
   if (apiKey === undefined) {
@@ -20,7 +19,7 @@ export const exitIfEvalKeyFails = async (): Promise<void> => {
         // 月の支出の上限に達したときも 400 になる
         ...(checked.error.name === "LlmCallBadRequestError"
           ? [
-              "開発用のワークスペースの月の支出の上限に達していないかを、Anthropic の Console で確かめる",
+              "評価のワークスペース（nu-tori-evals）の月の支出の上限に達していないかを、Anthropic の Console で確かめる",
             ]
           : []),
       ].join("\n"),

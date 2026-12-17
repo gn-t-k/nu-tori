@@ -1,6 +1,5 @@
 public import Foundation
 
-/// 受け付けなかった1行。体重の1行か、食事（時刻・料理・材料を含む）の1行か、送った文章の1行
 public enum RejectedLine: Hashable, Sendable {
     case weight(RejectedWeightLine)
     case meal(RejectedMealLine)

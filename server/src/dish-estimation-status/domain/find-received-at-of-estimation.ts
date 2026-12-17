@@ -1,7 +1,6 @@
 import type { EstimationSchedule } from "../../estimation/domain/estimation-schedule";
 import { sortSchedulesNewestFirst } from "../../estimation/domain/sort-schedules-newest-first";
 
-// 推定し直しの書き込みを受け取った時刻。その推定の予定から、見送りと保留でつながった前の予定を辿った、いちばん早い予定の時刻
 export const findReceivedAtOfEstimation = (
   schedules: readonly EstimationSchedule[],
   estimationId: string,
@@ -15,8 +14,6 @@ export const findReceivedAtOfEstimation = (
   return findReceivedAtOfSchedule(schedules, own.scheduleId);
 };
 
-// 予定のもとの書き込みを受け取った時刻。その予定から、見送りと保留でつながった前の予定を辿った、いちばん早い予定の時刻。
-// 見送りから作る次の日の予定と、保留から再開した予定は、前の予定とつながず別の予定なので、due_at の並びで、すぐ前が見送った・保留した予定である間だけ遡る
 const findReceivedAtOfSchedule = (
   schedules: readonly EstimationSchedule[],
   scheduleId: string,

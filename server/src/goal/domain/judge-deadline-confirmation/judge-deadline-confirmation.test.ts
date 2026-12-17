@@ -5,14 +5,12 @@ import { trendFrom } from "../testing/trend-from";
 
 type Input = Parameters<typeof judgeDeadlineConfirmation>[0];
 
-// 期限が 2026-11-30 の減量の目標
 const goal: Input["goal"] = {
   weightChange: { deadlineOn: "2026-11-30", pacePlan: "standard" },
   deadlineConfirmation: undefined,
   closure: undefined,
 };
 
-// 11月28日〜12月1日の体重の傾向。期限の日は 70.4 kg
 const weightTrend = trendFrom("2026-11-28", [70.6, 70.5, 70.4, 70.2]);
 
 const closedOn = (endedOn: string): Input["goal"] => ({

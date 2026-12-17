@@ -14,24 +14,16 @@ type IdentifyDishesRequest = Parameters<EstimationProvider["identifyDishes"]>[0]
 type IdentifyWrittenMealsRequest = Parameters<EstimationProvider["identifyWrittenMeals"]>[0];
 
 type FakeReplies = {
-  // 要求から答えを作るときは関数で渡す（偽物が受け取った ① の入力を確かめるのにも使う）
   identifiedDishes: IdentifiedDishes | ((request: IdentifyDishesRequest) => IdentifiedDishes);
   identifyDishesUsage: TokenUsage;
-  // 文章の食事の ①。要求から答えを作るときは関数で渡す
   identifiedWrittenMeals:
     | IdentifiedWrittenMeals
     | ((request: IdentifyWrittenMealsRequest) => IdentifiedWrittenMeals);
-  // ② の答えを要求から作る
   matchIngredients: (request: IngredientMatchRequest) => MatchedIngredients;
   matchIngredientsUsage: TokenUsage;
-  // ① を答える前に待つ。呼び出し中に止まる（終わらない Promise）と、呼び出し中に食事を消す、を作る
   replyAfter: Promise<void>;
 };
 
-// 料理ありで答える偽の提供元。既定は、栄養成分表示の写った料理と、成分表を引く材料と、成分表に無い材料。
-// 推定し直し（要求に料理がある）の既定は、1つ目の料理を、直した名前と直した量で返す。
-// 文章の食事の ① の既定は、送った日時の食事1つに、写真の既定と同じ料理を返す。
-// 偽物は呼び出しを記録する
 export const mockEstimationProviderOk = (overrides?: Partial<FakeReplies>) => {
   const replies: FakeReplies = { ...defaultReplies, ...overrides };
   return {
@@ -64,7 +56,6 @@ export const mockEstimationProviderOk = (overrides?: Partial<FakeReplies>) => {
   } satisfies EstimationProvider;
 };
 
-// 失敗で答える偽の提供元。failingCall が match_ingredients なら、① は既定の料理で通り、② で落ちる
 export const mockEstimationProviderError = (
   error: R.InferFailure<EstimationProvider["identifyDishes"]>,
   options: { failingCall: "identify_dishes" | "match_ingredients" } = {
@@ -108,7 +99,6 @@ const photoDishes: IdentifiedDishes = {
           quantity: 200,
           unit: "g",
           edibleGrams: 200,
-          // 成分表の名前と字を共有しないので、候補が無い
           foodCompositionQuery: "ご飯",
           nutritionLabel: undefined,
         },
@@ -164,7 +154,6 @@ const defaultReplies: FakeReplies = {
   identifiedDishes: identifyDefaultDishes,
   identifyDishesUsage: { type: "uncached", inputTokens: 1500, outputTokens: 400 },
   identifiedWrittenMeals: identifyDefaultWrittenMeals,
-  // 候補があれば1つ目を選び、無ければ主な栄養を推定する
   matchIngredients: (request) => ({
     ingredients: request.ingredients.map(({ candidates }) => {
       const [first] = candidates;

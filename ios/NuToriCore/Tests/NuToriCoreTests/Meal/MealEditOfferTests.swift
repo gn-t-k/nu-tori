@@ -4,7 +4,6 @@ import Testing
 
 @Suite("食事の画面と料理の画面に出す操作")
 struct MealEditOfferTests {
-    /// 料理の待ちごとに1品ずつ持つ食事（まだ送れていない・推定中・翌日に推定・待っていない）
     struct Fixture {
         let offer: MealEditOffer
         let notSent: MealEditOffer.DishScreenOffer
@@ -302,7 +301,6 @@ struct MealEditOfferTests {
 
     @Suite("推定できた食事の、量の無い料理（足したばかり）の画面")
     struct DishWithoutQuantity {
-        /// 推定できた食事と、量の無い料理1品。`dishStatus` が nil なら、料理を足す書き込みがまだ送れていない
         static func offer(dishStatus: DishEstimationStatus?) throws -> MealEditOffer.DishScreenOffer
         {
             let meal = try Meal.fixture(
@@ -463,11 +461,11 @@ struct MealEditOfferTests {
         }
     }
 
-    /// 料理だけを持つ食事（材料は無い）。`unsentDishIds` は、料理を足す・名前を直す書き込みがまだ送れていない料理
     static func offer(
         status: MealEstimationStatus, dishes: (_ mealId: UUID) -> [Dish],
         dishEstimationStatuses: (_ dishes: [Dish]) -> [UUID: DishEstimationStatus] = { _ in [:] },
-        unsentDishIds: (_ dishes: [Dish]) -> Set<UUID> = { _ in [] }
+        unsentDishIds: (_ dishes: [Dish]) -> Set<UUID> = { _ in [] },
+        ingredients: (_ dishes: [Dish]) -> [Ingredient] = { _ in [] }
     ) throws -> MealEditOffer {
         let meal = try Meal.fixture(
             eatenAt: "2026-09-24T12:10:00+09:00", sentAt: "2026-09-24T12:11:00+09:00")
@@ -475,19 +473,25 @@ struct MealEditOfferTests {
         return MealEditOffer(
             card: MealCard(
                 meal: meal, status: status, recordedOnThisDevice: true, dishes: dishes,
-                ingredients: [], dishEstimationStatuses: dishEstimationStatuses(dishes),
+                ingredients: ingredients(dishes),
+                dishEstimationStatuses: dishEstimationStatuses(dishes),
                 unsentDishIds: unsentDishIds(dishes)))
     }
 
-    /// 推定できた食事の、料理1品の画面
     static func screen(
-        quantity: Dish.Quantity?, dishStatus: DishEstimationStatus? = nil
+        quantity: Dish.Quantity?, dishStatus: DishEstimationStatus? = nil,
+        ingredientSources: [NutrientSource] = []
     ) throws -> MealEditOffer.DishScreenOffer {
         let dishId = UUID()
         let offer = try offer(
             status: .estimated,
             dishes: { [.fixture(id: dishId, mealId: $0, quantity: quantity)] },
-            dishEstimationStatuses: { _ in dishStatus.map { [dishId: $0] } ?? [:] })
+            dishEstimationStatuses: { _ in dishStatus.map { [dishId: $0] } ?? [:] },
+            ingredients: { _ in
+                ingredientSources.enumerated().map {
+                    .fixture(dishId: dishId, positionInDish: $0.offset, nutrientSource: $0.element)
+                }
+            })
         return try #require(offer.dishScreen(dishId: dishId, rejectedLines: []))
     }
 
@@ -631,6 +635,42 @@ struct MealEditOfferTests {
             }
         }
 
+        @Suite("直せる、材料がすべて栄養成分表示の料理のとき")
+        struct OnlyNutritionLabel {
+            let screen: MealEditOffer.DishScreenOffer
+
+            init() throws {
+                screen = try MealEditOfferTests.screen(
+                    quantity: MealEditOfferTests.estimatedQuantity,
+                    ingredientSources: [
+                        .nutritionLabel(basisGrams: 250), .nutritionLabel(basisGrams: 30),
+                    ])
+            }
+
+            @Test("名前を変えても推定し直さないので、名前の欄を選んでいても注記を出さないこと")
+            func showsNoNote() {
+                #expect(screen.footerNote(editingName: true) == nil)
+            }
+        }
+
+        @Suite("直せる、栄養成分表示とほかの出どころの材料が混ざる料理のとき")
+        struct MixedWithNutritionLabel {
+            let screen: MealEditOffer.DishScreenOffer
+
+            init() throws {
+                screen = try MealEditOfferTests.screen(
+                    quantity: MealEditOfferTests.estimatedQuantity,
+                    ingredientSources: [
+                        .nutritionLabel(basisGrams: 250), .foodComposition(foodNumber: "11225"),
+                    ])
+            }
+
+            @Test("名前の欄を選んでいれば、量と材料を推定し直すことを書くこと")
+            func describesReestimation() {
+                #expect(screen.footerNote(editingName: true) == "名前を変えると、量と材料を推定し直します。")
+            }
+        }
+
         @Suite("推定し直しを待っていて直せない料理のとき")
         struct Waiting {
             let screen: MealEditOffer.DishScreenOffer
@@ -756,7 +796,6 @@ struct MealEditOfferTests {
 }
 
 extension MealEditOffer.DishScreenOffer {
-    /// 押せるかに寄らない量の欄
     fileprivate var quantityField: QuantityField? {
         switch nameAndQuantity {
         case .editable(let quantity), .disabled(let quantity): quantity

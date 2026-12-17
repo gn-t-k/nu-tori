@@ -1,0 +1,6 @@
+# 中身の正本は .claude/agents/behavior-review.md。ここには読む先だけを置く
+name = "behavior-review"
+description = "動きの判定（docs/agents/review.md の「フェーズ2」）を1回回す。scripts/merge-tier がフェーズ2と返す PR を merge する直前に、マージ先のブランチを渡して使う。"
+developer_instructions = """
+.claude/agents/behavior-review.md を読み、先頭の --- で囲んだ部分より後ろの本文に従って、動きの判定を1回回す。
+"""

@@ -11,7 +11,6 @@ struct SentTextStatusSyncingTests {
     struct Applying {
         let syncing = SentTextStatusSyncing()
         let cache = MemoryKeyedRecordCache<Status, UUID>(id: \.sentTextId)
-        /// どちらの送った文章も届いていない
         let pendingSentTextId = UUID()
         let mealSentTextId = UUID()
 

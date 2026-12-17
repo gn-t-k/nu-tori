@@ -1,7 +1,6 @@
 public import NuToriCore
 
 extension RecordCacheMock {
-    /// メモリのキャッシュの口。種類ごとに、`RecordCacheMock` の持つメモリの adapter を渡す
     public struct Ports: RecordCachePorts {
         public init() {}
 
@@ -67,6 +66,10 @@ extension RecordCacheMock {
             -> SubscriptionStatusSyncing.Cache
         {
             cache.subscriptionStatusCache
+        }
+
+        public func usualDishes(in cache: RecordCacheMock) -> UsualDishesSyncing.Cache {
+            cache.usualDishesCache
         }
 
         public func usualWeighingTime(in cache: RecordCacheMock) -> UsualWeighingTimeSyncing.Cache {

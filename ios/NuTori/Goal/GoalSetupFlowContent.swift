@@ -1,7 +1,6 @@
 import NuToriAPI
 import NuToriCore
 
-/// 目標の設定の流れのカードが描く値。外側が流れ（`GoalSetupFlow`）から読んで渡す
 struct GoalSetupFlowContent {
     let page: GoalSetupPage
     let progress: GoalSetupFlow.Progress
@@ -18,7 +17,6 @@ struct GoalSetupFlowContent {
     let usedValues: GoalSetupUsedValues?
     let pastWeightRecordDay: CalendarDay?
 
-    /// 「この目標で始める」を押したあと。ほかを薄くして押せなくする
     var isDeciding: Bool {
         decision != .idle
     }

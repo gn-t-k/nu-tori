@@ -16,7 +16,6 @@ struct AiUtteranceSyncingTests {
             (cache, first, second) = try Self.appliedCache()
         }
 
-        /// 返事を2件当てたキャッシュ。応える送った文章は届いていない
         static func appliedCache() throws -> (
             cache: MemoryKeyedRecordCache<AiUtterance, UUID>, first: AiUtterance,
             second: AiUtterance

@@ -2,8 +2,6 @@ import NuToriAPI
 import NuToriCore
 import SwiftUI
 
-/// 維持のページ。大きな「65.0 kg を保つ」と値の行「1日の目安　2,250 kcal」と、塗ったボタン「維持で始める」。
-/// 値（目標体重は開始の日の体重の傾向）は目標案の要求で受け取り、届くまではその場に回る印を出す
 struct GoalSetupMaintenancePage: View {
     let content: GoalSetupFlowContent
     let actions: GoalSetupFlowActions

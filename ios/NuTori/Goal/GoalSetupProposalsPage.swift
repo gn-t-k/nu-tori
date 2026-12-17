@@ -2,9 +2,6 @@ import NuToriAPI
 import NuToriCore
 import SwiftUI
 
-/// 目標案のページ。見出し「12月24日までの目標を選んでください」と、ゆるめ・標準・ハードの3つの「選ぶ」行。
-/// 「おすすめ」は標準に付け、出せない案は押せない灰色の枠に理由を書く。選んでから「この目標で始める」で決まる。
-/// 案が届くまでは、届く場所の高さを先に取り、その中央に回る印を出す（届いても「戻る」「閉じる」が動かない）
 struct GoalSetupProposalsPage: View {
     let content: GoalSetupFlowContent
     let actions: GoalSetupFlowActions
@@ -48,7 +45,6 @@ struct GoalSetupProposalsPage: View {
                         .frame(minHeight: 44)
                         .contentShape(Rectangle())
                         .accessibilityIdentifier("goal-setup-open-custom")
-                        // 届くまでは場所だけを取り、届いてもページの下の行を動かさない
                         .opacity(content.proposals == nil ? 0 : 1)
                         .disabled(content.proposals == nil)
                 }
@@ -76,7 +72,6 @@ struct GoalSetupProposalsPage: View {
         }
     }
 
-    /// 案が届くまで。届く3つの行と同じ高さを取り、その中央に回る印と「目標案を計算しています…」を出す
     private var waitingRows: some View {
         VStack(spacing: 8) {
             ForEach(GoalProposals.Pace.allCases, id: \.self) { pace in
@@ -104,7 +99,6 @@ struct GoalSetupProposalsPage: View {
         }
     }
 
-    /// 出せない案。押せない灰色の枠に理由を書く
     private func unavailableRow(pace: GoalProposals.Pace, reason: GoalProposals.UnavailableReason)
         -> some View
     {
@@ -135,8 +129,6 @@ struct GoalSetupProposalsPage: View {
     }
 }
 
-/// 目標案の「選ぶ」行。左に選んだ印、案の名前（標準には「おすすめ」）と目標体重、右に1日の目安と推定消費カロリーとの差（「−400 kcal」）。
-/// 大きな文字では右の値を下に回し、どの文も折り返して全文を出す
 private struct GoalProposalRow: View {
     let proposal: GoalProposals.OfferedProposal
     let isSelected: Bool
@@ -153,7 +145,6 @@ private struct GoalProposalRow: View {
                     .foregroundStyle(Color.accentColor)
                     .opacity(isSelected ? 1 : 0)
                     .accessibilityHidden(true)
-                // ひとことは折り返せば並べられるので、ViewThatFits でなく文字の大きさで分ける
                 if dynamicTypeSize.isAccessibilitySize {
                     VStack(alignment: .leading, spacing: 4) {
                         summary

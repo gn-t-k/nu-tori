@@ -1,31 +1,64 @@
-/// 食事や写真、料理を足す・名前を直す書き込みを送ったあと、推定中の食事か料理があるあいだ、送ってから1分まで数秒おきに取りに行く。
-/// そのあとは、ふだんの時機（開いたとき、電波が戻ったとき、バックグラウンド更新）にだけ取りに行く。翌日に推定の食事と料理は待たない
 public struct EstimationFollowUp: Sendable {
-    /// `sentAt` は送り終えた時点。`wait` は、次に取りに行くまで待つ
-    public init(
-        sentAt: ContinuousClock.Instant,
+    public static func whileOpen(
+        startedAt: ContinuousClock.Instant,
         cache: any RecordCacheReading,
         now: @escaping @Sendable () -> ContinuousClock.Instant,
         wait: @escaping @Sendable (Duration) async throws -> Void
-    ) {
-        self.sentAt = sentAt
-        self.cache = cache
-        self.now = now
-        self.wait = wait
+    ) -> EstimationFollowUp {
+        EstimationFollowUp(
+            deadline: startedAt.advanced(by: .seconds(60)), cache: cache,
+            isSending: { false }, now: now, wait: wait)
     }
 
-    /// `sync` は、送り待ちを送って取りに行く1回。同期できなかった（nil）か、止まったら、続けない
+    // 閉じたあとは、iOS がくれた裏の時間が尽きると止められるので、自分の期限を持たない
+    public static func whileClosed(
+        cache: any RecordCacheReading,
+        isSending: @escaping @Sendable () async -> Bool,
+        now: @escaping @Sendable () -> ContinuousClock.Instant,
+        wait: @escaping @Sendable (Duration) async throws -> Void
+    ) -> EstimationFollowUp {
+        EstimationFollowUp(
+            deadline: nil, cache: cache, isSending: isSending, now: now, wait: wait)
+    }
+
+    public func hasAnythingToFollow() async throws -> Bool {
+        if await isSending() {
+            return true
+        }
+        return try await hasEstimating()
+    }
+
     public func run(sync: () async throws -> SyncResult?) async throws {
         let interval = Duration.seconds(3)
-        let deadline = sentAt.advanced(by: .seconds(60))
-        while try await hasEstimating(), now() < deadline {
+        var wasSendingBeforeSync = false
+        while deadline.map({ now() < $0 }) ?? true {
+            let sending = await isSending()
+            if !sending, !wasSendingBeforeSync, try await !hasEstimating() {
+                return
+            }
+            wasSendingBeforeSync = sending
             try await wait(interval)
             guard let result = try await sync(), result.ending == .finished else { return }
         }
     }
 
-    private let sentAt: ContinuousClock.Instant
+    private init(
+        deadline: ContinuousClock.Instant?,
+        cache: any RecordCacheReading,
+        isSending: @escaping @Sendable () async -> Bool,
+        now: @escaping @Sendable () -> ContinuousClock.Instant,
+        wait: @escaping @Sendable (Duration) async throws -> Void
+    ) {
+        self.deadline = deadline
+        self.cache = cache
+        self.isSending = isSending
+        self.now = now
+        self.wait = wait
+    }
+
+    private let deadline: ContinuousClock.Instant?
     private let cache: any RecordCacheReading
+    private let isSending: @Sendable () async -> Bool
     private let now: @Sendable () -> ContinuousClock.Instant
     private let wait: @Sendable (Duration) async throws -> Void
 

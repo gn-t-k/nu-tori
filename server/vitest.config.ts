@@ -11,11 +11,9 @@ export default defineConfig(async () => {
     APPLE_KEY_ID: "KEY0000000",
     APPLE_PRIVATE_KEY: await generateApplePrivateKey(),
     APPLE_REFRESH_TOKEN_KEYS: `1:${btoa(String.fromCharCode(...new Uint8Array(32).fill(1)))}`,
-    // 古い版の鍵で残したハッシュにも当たるかを確かめるため、版を2つ並べる
     APPLE_SUB_HASH_KEYS: `1:${btoa(String.fromCharCode(...new Uint8Array(32).fill(2)))},2:${btoa(String.fromCharCode(...new Uint8Array(32).fill(3)))}`,
     // DSN が空なら Sentry は送らない
     SENTRY_DSN: "",
-    // 提供元（Anthropic）はテストで偽物に差し替え、本物には届かない
     ANTHROPIC_API_KEY: "test-anthropic-api-key",
   };
   // wrangler は wrangler.jsonc の secrets.required を process.env から探し、無いとテストのファイルごとに警告を出す（#794）
@@ -38,7 +36,6 @@ export default defineConfig(async () => {
           bindings: {
             D1_MIGRATIONS: await readD1Migrations("./d1-migrations"),
             ...secrets,
-            // 課金を入れた日。開発用の設定の値に左右されず、無料体験の最後の日を決めた値で確かめるため
             BILLING_STARTED_ON: "2026-01-01",
           },
         },
@@ -53,7 +50,6 @@ export default defineConfig(async () => {
             enabled: true,
             // 束ねるのは名前を挙げた依存だけなので、テストとコードが import する依存を集めて渡す
             include: listRuntimeBareSpecifiers(["src", "test"]),
-            // Workers の環境が持つモジュールは束ねずに残す
             rolldownOptions: { external: [workersRuntimeModule] },
           },
         },
@@ -63,7 +59,6 @@ export default defineConfig(async () => {
   };
 });
 
-// 秘密の鍵をリポジトリに置かないよう、テストを回すたびに作る
 const generateApplePrivateKey = async (): Promise<string> => {
   const { privateKey } = await generateKeyPair("ES256", { extractable: true });
   return exportPKCS8(privateKey);
@@ -71,7 +66,6 @@ const generateApplePrivateKey = async (): Promise<string> => {
 
 const workersRuntimeModule = /^(node|cloudflare):/;
 
-// 型だけの import は Workers の環境で読まないので、束ねる依存に入れない
 const listRuntimeBareSpecifiers = (directories: string[]): string[] => {
   const specifiers = new Set<string>();
   for (const directory of directories) {

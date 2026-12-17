@@ -10,7 +10,6 @@
 
     extension DailyGuideChangeNoticeCard {
         fileprivate enum Sample: CaseIterable {
-            /// 推定消費カロリーが下がって、1日の目安が 30 kcal 下がった
             case expenditureDecreased
 
             var notice: DailyGuideChangeNotice {

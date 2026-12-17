@@ -11,16 +11,14 @@ import { durableObjectTables } from "../../durable-object/durable-object-tables"
 import { getAccountDurableObject } from "../../durable-object/get-account-durable-object";
 import { durableObjectFactory } from "../../durable-object/testing/durable-object-factory";
 import { pullSyncChanges, type PullResult } from "../../http/sync-routes/testing/pull-sync-changes";
-import { withoutSubscriptionStatusChanges } from "../../http/sync-routes/testing/without-subscription-status-changes";
+import { withoutAccountWideChanges } from "../../http/sync-routes/testing/without-account-wide-changes";
 import { signInTestAccount } from "../../http/testing";
 
 type Factory = ReturnType<typeof durableObjectFactory>;
 type Change = Parameters<RecordChangeWrites["addChange"]>[0];
 
-// 目標・1日の目安・推定消費カロリーはサーバーだけが書く。記録の形を1つずつ確かめるので、表に行を置き、記録の変化を書く入口で変更を足す（目標を決める要求から出ることは decide-goal.test.ts）
 describe("目標・1日の目安・推定消費カロリーの同期", () => {
   let sessionToken: string;
-  // 行を置き、返した記録を変更の並びに足す
   let seed: (rows: (factory: Factory) => Promise<Change[]>) => Promise<void>;
   let pullChanges: () => Promise<Omit<PullResult["changes"][number], "sequence">[]>;
   beforeEach(async () => {
@@ -40,7 +38,7 @@ describe("目標・1日の目安・推定消費カロリーの同期", () => {
         });
       });
     pullChanges = async () =>
-      withoutSubscriptionStatusChanges(
+      withoutAccountWideChanges(
         (await (await pullSyncChanges(sessionToken)).json<PullResult>()).changes,
       ).map(({ kind, recordId, record }) => ({ kind, recordId, record }));
   });
@@ -152,7 +150,6 @@ describe("目標・1日の目安・推定消費カロリーの同期", () => {
           timeZone: "America/Los_Angeles",
         });
         await factory.goalClosures.create({ goalId: closedGoalId, nextGoalId });
-        // 立て直しでは、閉じた前の目標の変更を新しい目標の変更より先に足す
         return [
           { recordType: "goal", recordId: closedGoalId },
           { recordType: "goal", recordId: nextGoalId },
@@ -407,7 +404,6 @@ describe("目標・1日の目安・推定消費カロリーの同期", () => {
           fatG: 35,
           carbohydrateG: 115,
         });
-        // 決まりの並び（1週の変化、必要な速さの上限、下限）と逆の順に置く
         await factory.dailyGuideLimitHits.create({
           dailyGuideId: limitedGuideId,
           limitType: "minimum_energy",

@@ -15,31 +15,28 @@ import { useFakeClock } from "../../estimation/http/testing/use-fake-clock";
 import { postGoalSetup } from "../../http/goal-setup-routes/testing/post-goal-setup";
 import { recordDailyWeights } from "../../http/goal-setup-routes/testing/record-daily-weights";
 import { pullSyncChanges, type PullResult } from "../../http/sync-routes/testing/pull-sync-changes";
+import { pushSyncWrites } from "../../http/sync-routes/testing/push-sync-writes";
 import { readRows } from "../../http/sync-routes/testing/read-rows";
-import { withoutSubscriptionStatusChanges } from "../../http/sync-routes/testing/without-subscription-status-changes";
+import { withoutAccountWideChanges } from "../../http/sync-routes/testing/without-account-wide-changes";
 import { enableUsageEventSending } from "../../http/sync-routes/testing/enable-usage-event-sending";
 import { signInTestAccount } from "../../http/testing";
 import {
   mockPostHogCaptureEndpointOk,
   readPostHogCapturedEvents,
 } from "../../observability/testing";
+import { sourceDeletedWeightRecordWrite } from "../../weight-record/http/testing/source-deleted-weight-record-write";
 import { recordMealEnergies } from "./testing/record-meal-energies";
 import { millisecondsPerDay } from "../../domain/milliseconds-per-day";
 import { daysFrom } from "../testing/days-from";
 
 type Change = Omit<PullResult["changes"][number], "sequence">;
 
-// 期限のあと次の目標を選ばないまま、期限の日より後の最初の月曜が来た人を受け口から確かめる。
-// 減量の目標（72 kg → 70 kg）の期限は、目標の開始の日のあとの最初の月曜 M の前の日曜。体重はどの日も 71 kg。
-// 推定 2,400 kcal と1日の目安 1,900 kcal（P 120・F 55・C 200）が当たっている
 describe("期限後の維持に移る見直し", () => {
   let accountId: string;
   let sessionToken: string;
   let previousGoalId: RecordId;
   let estimateId: RecordId;
-  // 期限の日より後の最初の月曜
   let monday: string;
-  // 最後に届いた、その記録の変更
   let latestOf: (changes: Change[], kind: string, recordId?: string) => Change | undefined;
   let pullChanges: () => Promise<Change[]>;
   beforeEach(async () => {
@@ -71,7 +68,6 @@ describe("期限後の維持に移る見直し", () => {
         effectiveOn: goalStartedOn,
         expenditureKcal: 2400,
       });
-      // 推定の始まりは逆算にし、使い始めて7日未満を当てない
       await factory.initialExpenditureEstimates.create({
         expenditureEstimateId: estimateId,
         source: "back_calculated",
@@ -93,10 +89,9 @@ describe("期限後の維持に移る見直し", () => {
           change.kind === kind && (recordId === undefined || change.recordId === recordId),
       );
     pullChanges = async () =>
-      withoutSubscriptionStatusChanges(
+      withoutAccountWideChanges(
         (await (await pullSyncChanges(sessionToken)).json<PullResult>()).changes,
       ).map(({ kind, recordId, record }) => ({ kind, recordId, record }));
-    // M の日本時間の正午
     vi.setSystemTime(Date.parse(`${monday}T03:00:00Z`));
   });
 
@@ -187,6 +182,51 @@ describe("期限後の維持に移る見直し", () => {
     });
   });
 
+  describe("M の前の日曜までの体重が、どれも元のアプリで消されたとき", () => {
+    let status: number;
+    let changes: Change[];
+    beforeEach(async () => {
+      const weightRows = await readRows(accountId, "SELECT id FROM weight_records");
+      await pushSyncWrites(sessionToken, {
+        writes: weightRows.flatMap(({ id }) =>
+          typeof id === "string" ? [sourceDeletedWeightRecordWrite(id)] : [],
+        ),
+      });
+      const response = await pullSyncChanges(sessionToken);
+      status = response.status;
+      changes = withoutAccountWideChanges((await response.json<PullResult>()).changes);
+    });
+
+    test("取りに行けて、前の目標のまま、体重が無いとして見送ること", () => {
+      expect({
+        status,
+        closure: latestOf(changes, "goal", previousGoalId)?.record["closure"],
+        deferral: latestOf(changes, "weekly_review")?.record["deferral"],
+      }).toEqual({
+        status: 200,
+        closure: undefined,
+        deferral: { reason: "no_weight", goalId: previousGoalId },
+      });
+    });
+
+    describe("期限の前の日付の体重がまた届いた次の週のとき", () => {
+      beforeEach(async () => {
+        await recordDailyWeights(sessionToken, [addDays(monday, -3)], 70.4);
+        vi.setSystemTime(Date.now() + 7 * millisecondsPerDay);
+        await pullChanges();
+      });
+
+      test("その週の月曜に期限後の維持に移ること", async () => {
+        expect(
+          await readRows(
+            accountId,
+            "SELECT g.started_on, g.target_weight_kg FROM post_deadline_maintenance_goals m JOIN goals g ON g.id = m.goal_id",
+          ),
+        ).toEqual([{ started_on: addDays(monday, 7), target_weight_kg: 70.4 }]);
+      });
+    });
+  });
+
   describe("M の入力の週に食事を7日とも 2,200 kcal 記録し、見直せる週のとき", () => {
     let changes: Change[];
     let maintenanceGoalId: unknown;
@@ -197,7 +237,6 @@ describe("期限後の維持に移る見直し", () => {
     });
 
     test("見直した推定を使い、維持の式で出した1日の目安を、前の週から ±150 kcal に抑えて維持の目標にだけ書くこと", async () => {
-      // 新しい推定は 2,400 − 0.25 × 7,700 × 0.18 ÷ 7 = 2,350 kcal。維持の式では 2,350 kcal だが、1,900 + 150 = 2,050 kcal に抑える
       const newEstimateId = latestOf(changes, "expenditure_estimate")?.recordId;
       expect({
         dailyGuide: latestOf(changes, "daily_guide")?.record,
@@ -242,7 +281,6 @@ describe("期限後の維持に移る見直し", () => {
     let decision: { status: string; changes: Change[] };
     let maintenanceGoalId: unknown;
     beforeEach(async () => {
-      // 目標案の要求も、先に期限後の維持に移ってから答える
       const { maintenance } = await (
         await postGoalSetup(sessionToken, "proposals", { plan: { direction: "maintain" } })
       ).json<{ maintenance: { targetWeightKg: number; dailyGuide: unknown } }>();

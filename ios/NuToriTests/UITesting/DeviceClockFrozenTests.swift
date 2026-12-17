@@ -17,8 +17,6 @@
                 let elapsed = Elapsed()
                 let timeZone = try #require(TimeZone(identifier: "Asia/Tokyo"))
                 let clock = try frozenClock(elapsed: elapsed, timeZone: timeZone)
-                // 前に送った文章の ID が、あとに送った文章の ID より後ろに来る組にする。
-                // 時刻が同じなら ID の順で並び、あとに送ったものが上に来る（#586）
                 let first = try sentText(
                     id: "FFFFFFFF-0000-0000-0000-000000000000", body: "前", clock: clock,
                     timeZone: timeZone)
@@ -75,7 +73,6 @@
             return try #require(clock)
         }
 
-        /// サーバーは送った時刻をミリ秒で持つので、取り直した文章と同じく、ミリ秒に切り捨てる
         private static func sentText(
             id: String, body: String, clock: DeviceClock, timeZone: TimeZone
         ) throws -> SentText {
@@ -85,7 +82,6 @@
                 sentAt: Date(timeIntervalSince1970: milliseconds / 1000), timeZone: timeZone)
         }
 
-        /// 起動してからの経過を、テストが進める
         final class Elapsed: Sendable {
             private let value = Mutex<TimeInterval>(0)
 

@@ -6,14 +6,12 @@ import { computeInitialExpenditureEstimate } from "./index";
 type Input = Parameters<typeof computeInitialExpenditureEstimate>[0];
 type Estimate = ReturnType<typeof computeInitialExpenditureEstimate>;
 
-// 今日は 2026-10-29。今日を除く直前の 28 日は 2026-10-01 から 2026-10-28
 describe("推定消費カロリーの始まりの計算", () => {
   describe("逆算", () => {
     describe("食べた量のある日が 14 日、体重記録のある日が4日で最初と最後の差が 14 日のとき", () => {
       let estimate: Estimate;
 
       beforeEach(() => {
-        // 1日 2,000 kcal 食べ、日の代表値は 1日に 0.05 kg ずつ減る直線に載る
         estimate = computeInitialExpenditureEstimate(
           createInput({
             recordedEnergyIntakes: consecutiveDays("2026-10-01", 14, 2000),
@@ -99,7 +97,6 @@ describe("推定消費カロリーの始まりの計算", () => {
       let estimate: Estimate;
 
       beforeEach(() => {
-        // 最小二乗の傾きは -0.08 kg/日（最初と最後を結ぶと -1/15 kg/日）
         estimate = computeInitialExpenditureEstimate(
           createInput({
             recordedEnergyIntakes: consecutiveDays("2026-10-01", 14, 2000),
@@ -275,7 +272,6 @@ describe("推定消費カロリーの始まりの計算", () => {
       let estimate: Estimate;
 
       beforeEach(() => {
-        // 食べた量の平均は 2,000.857…、逆算は 2,385.857…
         estimate = computeInitialExpenditureEstimate(
           createInput({
             recordedEnergyIntakes: [
@@ -295,7 +291,6 @@ describe("推定消費カロリーの始まりの計算", () => {
     });
   });
 
-  // 逆算できない（食べた量も体重記録も窓に無い）。体重 70 kg・身長 172 cm・36 歳の男の Mifflin-St Jeor は 1,600 kcal、女は 1,434 kcal
   describe("式", () => {
     describe("ほぼ座り仕事の男のとき", () => {
       let estimate: Estimate;
@@ -540,7 +535,6 @@ const consecutiveDays = (
 ): { calendarDay: string; kcal: number }[] =>
   Array.from({ length: count }, (_, offset) => ({ calendarDay: addDays(from, offset), kcal }));
 
-// 70.0 kg から 1日に 0.05 kg ずつ減る直線の上の4日。最初と最後の差は 14 日
 const weightsLosing50GramsPerDay = [
   { calendarDay: "2026-10-01", weightKg: 70.0 },
   { calendarDay: "2026-10-06", weightKg: 69.75 },
@@ -555,7 +549,6 @@ const sedentaryMan: BodyData = {
   activity: { type: "level", level: "sedentary" },
 };
 
-// 窓の始まりの日から1日ずつの歩数
 const manWalking = (steps: readonly number[]): BodyData => ({
   ...sedentaryMan,
   activity: {

@@ -6,21 +6,21 @@
 
 Issueはこのリポジトリ（gn-t-k/nu-tori）のGitHub Issuesで管理する。Issue を作る・読む・探す・閉じるとき、`/research` の調べものを終えるとき、作業を先送りするとき、Issue に iOS の版を付けるときは、`docs/agents/issue-tracker.md` を読む。
 
-### triageラベル
-
-状態のラベル（`needs-triage`、`ready-for-agent`、`ready-for-human`、`wontfix`）と、種類のラベルを使う。詳細は `docs/agents/triage-labels.md` を参照。
-
 ### ドメインドキュメント
 
-機能や概念をコード・Issue・文書から探す前、概念に名前を付けるとき（Issue・テスト名など）、ADR を書くときは、`docs/agents/domain.md` を読む。
+機能や概念をコード・Issue・文書から探す前、ADR を書くときは、`docs/agents/domain.md` を読む。
 
 ### デザイン
 
-UI を実装・変更するときは、リポジトリ直下の `DESIGN.md`（見た目のトークンとガードレール）があれば従う。従えないところは `DESIGN.md` に例外を書かず、そのコードになぜかをコメントで書く（`docs/agents/coding-style.md` の「コードを説明する情報」）。`docs/ui-design/` は凍結済みの設計記録で、読むときは `docs/agents/decisions.md` を読む。
+UI を実装・変更するときは、リポジトリ直下の `DESIGN.md`（見た目の決まりと禁止）があれば従う。従えないところは `DESIGN.md` に例外を書かず、従えないコードに理由をコメントで書く。`docs/ui-design/` は凍結済みの設計記録で、読むときは `docs/agents/decisions.md` を読む。
 
-### コーディングの好み
+### 機能を作る
 
-好みの入口は `CODING_STANDARDS.md` で、レビュー役が読む。PR を出す前と PR に push する前と、`/implement` と `/implement-spec` の中で `/code-review` を呼ぶときは、`docs/agents/review.md`（変更に何がかかるかと、照合と確かめの回し方）を読む。好みのほうが違うと思ったら、ユーザーに聞いてから `CODING_STANDARDS.md` とそこから指す文書を直す。`/to-spec` と `/tdd` で、新しいモジュールやインターフェースの継ぎ目を開発者に確かめる前は、`docs/agents/review.md` の「設計の照合」を読む。
+機能も不具合の直しも、pstack の poteto-mode の playbook（Feature、Bug fix など）で、1つの担当が実装して PR を出す。仕様は Issue に書くが、実装のチケットには分けない。大きいときは、それぞれ main に入れられる小さな PR を順に積む。mattpocock/skills は、開発者が呼んだときと、pstack に無い考え方（`writing-for-agents`、`codebase-design` など）が要るときだけ使う（2026-12-12 に開発者が決めた）。
+
+### PR の前に
+
+PR を出す前と PR に push する前は、`docs/agents/review.md`（変更に何がかかるかと、照合と確かめの回し方）を読む。新しいモジュールやインターフェースの継ぎ目を開発者に確かめる前は、`docs/agents/review.md` の「設計の照合」を読む。
 
 ### 進め方
 
@@ -29,12 +29,11 @@ UI を実装・変更するときは、リポジトリ直下の `DESIGN.md`（�
 - 開発者に聞くことは、大事な順に1問ずつ聞く。答えを待たずに進められるものは、聞いているあいだに進める
 - 手作業（購入のテスト、実機の確認など）の手順を開発者に出す前に、Issue と親 Issue のコメント、過去のセッション、本番のログで、もう済んでいないか探す。記録が無ければ、手順を並べる前に「やったか、結果はどうだったか」を1問で聞く
 - 比べるものや流れは、表より図で見せる
-- 選択肢を尋ねるときは、今の形と、具体の場面（どの操作で何が起きるか）と、変えたあとの形（フォルダの木・型・表）を見せる。`GLOSSARY.md` に無い語は、使う前に一言で定義する
-- UI や振る舞いの選択肢を尋ねるときは、`/prototype` で見比べられるものを先に作る
+- 選択肢を尋ねるときは、今の形と、具体の場面（どの操作で何が起きるか）と、変えたあとの形（フォルダの木・型・表）を見せる。アプリの画面に無い語は、使う前に一言で定義する
+- UI や振る舞いの選択肢を尋ねるときは、見比べられる試作を先に作る（pstack の poteto-mode の Prototype の playbook）
 - 試作を作る・探すときは、`docs/agents/decisions.md` の「試作の置き場」を読む
-- 工程のゲートや引き継ぎなどの大きな確認をするときは、`docs/agents/gate-review.md` を読む
 - 機能がどこにあり、ユーザーがどうたどり着くかを知りたいときは、`verify-<アプリ>` の地図の索引（`.agents/skills/verify-<アプリ>/features/README.md`）を読む
-- 次の場面では、pstack の原則を読む。Skill ツールでは呼べないので、`~/.claude/plugins/cache/cursor-plugins/pstack/<一番新しい版>/` か、無ければ `~/.cursor/plugins/` の下で `.cursor-plugin/plugin.json` の `version` が一番新しいものの `skills/<名前>/SKILL.md` を読む。どちらにも無いとき（Codex など）は `https://raw.githubusercontent.com/cursor/plugins/main/pstack/skills/<名前>/SKILL.md` を読む
+- 次の場面では、pstack の原則の SKILL.md を読む。Skill ツールでは呼べないので、置き場は `docs/agents/agent-config.md` を読む
   - 「確かめた」と書く前に、`principle-prove-it-works` を読む
   - 同じ編集や確かめを3回以上するときは、`principle-build-the-lever` を読む
   - 大きな出力（スクリーンショットの束、長いログ）を読むときは、`principle-guard-the-context-window` を読む
@@ -48,10 +47,22 @@ UI を実装・変更するときは、リポジトリ直下の `DESIGN.md`（�
 ### リポジトリ全体の決定
 
 - アプリは `ios/`、サーバーは `server/`、`nu-tori.app` のページは `site/` に置く（モノレポ）。`ios/`・`server/`・`site/` のファイルを読み書きする前に、そのディレクトリの `AGENTS.md` を読む
-- 確かめる手順の入口は `scripts/check` の1本にする。引数なしでは、まだ push していない変更と作業中の変更が関わる対象を、`ios`・`server`・`site`・`scripts` を渡すと渡した対象の全部を確かめ、`--fix` で直してから確かめる。エージェントも人も CI も同じものを呼ぶ。エージェントは、変えたらコミットの前に `scripts/check --fix` を回し、0 で終わるまで直す。数分かかるときは Bash の `run_in_background` で回し、その終わりの知らせ1つを待って結果を読む（前景の `until`・`sleep` では待たない。止めるときは PID を確かめて `kill <PID>` で止める。コマンドライン全体で探す `pkill -f`・`pgrep -f` は、Claude Code では hook が拒む）。check の終わりの知らせを待つあいだに、クラウドのセッションの Stop hook が未コミット・未 push を言ってきても、コミットせずに「check 待ち」と返して止まる（hook は2回目の Stop では黙る）
-- サブエージェントを立てるとき（worktree で立てるときを含む）、スキルやサブエージェントの定義を足す・直すとき、子のセッションの様子を読むとき、`/wizard` でウィザードを書くとき、hook・許可のルール・MCP・CI の設定を足す・直すとき、Sentry・App Store Connect・Apple Ads・Cloudflare・PostHog・Search Console を読むとき、LLM の評価（`server/evals/`）を回すとき（鍵が無くて止まったときを含む）、お金の数字（固定費・予算）を読む・書くとき、見取り図（進み具合・版・機能の順を見るページ）を更新する・直すとき、次に作る機能の順を読むとき、本番の知らせを Issue にする仕組み（`production-alerts`）に触るとき、`@nu-tori.app` からメールを送る道具を足すときは、`docs/agents/tooling.md` を読む
+- 確かめる手順の入口は `scripts/check` の1本にし（対象と引数は `scripts/check --help`）、エージェントも人も CI も同じものを呼ぶ。エージェントは、変えたらコミットの前に `scripts/check --fix` を回し、0 で終わるまで直す。数分かかるときの待ち方は `docs/agents/agent-orchestration.md` を読む
+- スキル・サブエージェントの定義、hook・許可のルール・MCP の設定を足す・直すときは、`docs/agents/agent-config.md` を読む
+- サブエージェントを立てるとき（worktree で立てるときを含む）、worktree やセッションを並べるとき、子のセッションの様子を読むときは、`docs/agents/agent-orchestration.md` を読む
+- App Store Connect に掲載情報（文言・審査へのメモ・スクリーンショット）を写すときは、`docs/agents/app-store-listing-sync.md` を読む
+- `/wizard` でウィザードを書くときは、`docs/agents/wizard.md` を読む
+- CI の設定を足す・直すとき、main でだけ落ちたときは、`docs/agents/ci.md` を読む
+- 見取り図（進み具合・版・機能の順を見るページ）を更新する・直すとき、次に作る機能の順を読むときは、`docs/agents/issue-map.md` を読む
+- 本番の知らせを Issue にする仕組み（`production-alerts`）に触るときは、`docs/agents/production-alerts.md` を読む
+- `@nu-tori.app` からメールを送る道具を足すときは、`docs/agents/email-sending.md` を読む
+- LLM の評価（`server/evals/`）を回すとき（鍵が無くて止まったときを含む）は、`docs/agents/server-llm.md` の「鍵と提供元」を読む
+- 外のサービス（Sentry・App Store Connect・Cloudflare・PostHog）、お金の数字、流入の数を読むときは、`docs/agents/read-*.md` のうち目的に合うものを読む
+  - 読む鍵は、Mac ではシェルの設定に、Claude Code on the web では文書が名指す環境（名指しが無ければ `nu-tori`）に、Cursor の Cloud Agents では Secrets に置く。`Not authenticated` で止まったら、開発者に文書にある値を置くよう頼む
+  - 読んだ数の増減で判断する前に、`principle-explain-the-number` を読む
+- 手元の Mac で作業を終えたら、`docs/agents/ios-mac.md` の「Mac の後片付け」のとおり、自分が作ったものを消す
 - 依存と道具（Swift・Node・pnpm など）の版を上げるとき、依存の PR とその落ちた Issue を扱うとき、依存の更新で壊れた本番を戻すときは、`docs/agents/dependencies.md` を読む
-- 環境は本番と開発用の2つ。TestFlight と App Store の版は本番に、デバッグビルドは開発用につなぐ。DB、写真の置き場、LLM の API キー、Sign in with Apple の鍵は環境ごとに分け、開発用の LLM のキーには低い費用の上限をかける。Workers AI は、呼ぶときに環境ごとの AI Gateway を通し、開発用のゲートウェイに低い支出の上限をかける
+- 環境は本番と開発用の2つ。TestFlight と App Store の版は本番に、デバッグビルドは開発用につなぐ。DB、写真の置き場、LLM の API キー、Sign in with Apple の鍵は環境ごとに分け、開発用の LLM のキーには低い費用の上限をかける
 - 計算・判定・検証の決めごと（ドメイン知識）の正本は、既定でサーバーのドメイン層に置く。見た目の決めごと（`DESIGN.md`）と、ヘルスケアとの対応づけのような端末の入出力の変換は、ドメイン知識に含めない。端末に置くのは、サーバーに置くと次のどれかでユーザーが不利益を被るものだけにする（今の一覧は `ios/AGENTS.md`）
   1. 電波がないと、自分の操作の結果が見えない
   2. 操作についてくる速さが要る

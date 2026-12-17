@@ -9,10 +9,6 @@ import type { ReplyAttemptOutcome } from "./reply-attempt-outcome";
 import { replyAttemptTimeLimitMs } from "./reply-attempt-time-limit-ms";
 import type { ReplyContext } from "./reply-context";
 
-// 試み1回分。応える文章の文脈を置き場から読んで組み立て、提供元に返事を作らせ、応答を確かめる。
-// 文脈は呼ぶ直前に読むので、同じアラームで先に作った返事も窓に入る。
-// 提供元の失敗と、確かめに通らない応答（空の返事、指し示せない食事の ID）も、試みの結果として返す。
-// onText には、提供元が返す本文のできた分をそのまま渡す
 export const runReplyAttempt = async (
   provider: ConversationProvider,
   stores: Parameters<typeof buildReplyContext>[0],
@@ -24,7 +20,6 @@ export const runReplyAttempt = async (
     { context, onText },
     AbortSignal.timeout(replyAttemptTimeLimitMs),
   );
-  // 通らなかった試みも結果として書くので、ここで提供元の Result を試みの結果に直す
   if (R.isFailure(generated)) {
     return toFailedOutcome(generated.error);
   }
@@ -44,7 +39,6 @@ const toFailedOutcome = (
       result: "provider_error",
       usage: undefined,
       errorType,
-      // つないでいない提供元のように、応答のエラーが無ければ失敗そのものを送る
       providerError: cause ?? error,
     }))
     .with({ name: "LlmCallBadRequestError" }, ({ errorType, cause }): FailedOutcome => ({
@@ -63,8 +57,7 @@ const toFailedOutcome = (
     }))
     .exhaustive();
 
-// 指し示せるのは、文脈で ID を付けた食事（listReferableMealIds）のうち、作り終えた時点で在る食事だけ（設計判断 30）。
-// 同じ食事を二度指すと並びを持てないので、それも読めない応答にする
+// 指し示せるのは、文脈で ID を付けた食事のうち、作り終えた時点で在る食事だけ（#419 の設計判断 30）
 const isValidReply = (
   { body, mealIds }: GeneratedReply,
   context: ReplyContext,

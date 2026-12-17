@@ -1,7 +1,6 @@
 public import Foundation
 
 extension NuToriAPIClient {
-    /// 買うときに App Store に渡す購入者のトークンを求める。まだ無ければサーバーが出し、2度目からは同じ値が返る
     public func issueAppAccountToken() async throws -> AppAccountTokenResult {
         switch try await client.issueAppAccountToken() {
         case .ok(let ok):
@@ -19,7 +18,6 @@ extension NuToriAPIClient {
         }
     }
 
-    /// StoreKit から受け取った取引を知らせる。同じ `requestId` の再送は、サーバーが書かずに今の値を返す
     public func reportSubscriptionTransaction(
         requestId: UUID, signedTransaction: String, trigger: SubscriptionTransactionTrigger
     ) async throws -> SubscriptionTransactionReportResult {
@@ -61,36 +59,24 @@ extension NuToriAPIClient {
     }
 
     public enum SubscriptionTransactionReportResult: Sendable, Equatable {
-        /// このアカウントに結びついた。並びは、サブスクリプションの状態、再開した食事・料理の推定の状態
         case linked([SyncChange])
-        /// サブスクリプションがほかのアカウントのもの。サーバーは何も書いていない
         case ownedByOtherAccount
         case badRequest
         case sessionExpired
-        /// サーバーが受け付けない取引。送り直しても同じ答えになる
         case rejected(SubscriptionTransactionRejection)
         case rateLimited
     }
 
-    /// 取引を知らせるきっかけ
     public enum SubscriptionTransactionTrigger: Sendable, Equatable {
-        /// 買った直後
         case purchase
-        /// 「購入を復元」
         case restore
-        /// `Transaction.updates` と、終えていない取引
         case transactionUpdates
     }
 
-    /// サーバーが取引を受け付けなかった理由
     public enum SubscriptionTransactionRejection: Sendable, Equatable {
-        /// 署名を確かめられない、ほかのアプリの取引
         case unverified
-        /// 環境が Production・Sandbox でない（Xcode の StoreKit のテストなど）
         case environmentUnsupported
-        /// サーバーが知らない商品
         case unknownProduct
-        /// 期限の無い取引（サブスクリプションでない取引）
         case expiresDateMissing
 
         init(_ code: Components.Schemas.SubscriptionTransactionRejection.CodePayload) {

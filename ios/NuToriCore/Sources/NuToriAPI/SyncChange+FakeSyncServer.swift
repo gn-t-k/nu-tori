@@ -1,7 +1,6 @@
 #if DEBUG
     import Foundation
 
-    /// 偽の同期サーバーが、記録を置く鍵と、返す変更の線上の形を、種類の符号化の表から引く
     extension SyncChange {
         var recordKey: FakeSyncServer.RecordKey {
             .init(kind: wireCoding.kind, id: wire.recordId)
@@ -18,7 +17,6 @@
             return wireCoding.kind.rawValue + form.kindSuffix
         }
 
-        /// 生成した型の record（中身を決めない入れ物）に、記録の中身の形を詰める
         fileprivate func recordPayload<Payload: Decodable>() throws -> Payload {
             try wire.record.decoded(as: Payload.self)
         }
@@ -77,7 +75,6 @@
     }
 
     extension SyncWriteResult.Current {
-        /// 断った書き込みに添える `current` の JSON。テストのトランスポートが、偽の同期サーバーと同じ形で返すため
         public func json() throws -> String {
             String(
                 decoding: try JSONEncoder().encode(Components.Schemas.SyncWriteCurrent(self)),

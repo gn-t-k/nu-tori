@@ -1,7 +1,6 @@
 import NuToriAPI
 
 extension SentTextStatus {
-    /// キャッシュに文字列で持つ値。サーバーの値（`SyncedSentTextStatus`）と同じ文字列にし、対応はそちらの1か所に置く
     public var storedValue:
         (
             classification: String, replyStatus: String, replyFailureReason: String?,
@@ -15,7 +14,6 @@ extension SentTextStatus {
         )
     }
 
-    /// キャッシュの値から読む。知らない値は nil
     public init?(
         storedClassification: String, replyStatus: String, replyFailureReason: String?,
         replyHaltReason: String?

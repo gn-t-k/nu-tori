@@ -15,7 +15,7 @@ import { weightTrendRecordId } from "../../weight-trend/domain/weight-trend-reco
 import { app } from "../app";
 import { enableUsageEventSending } from "./testing/enable-usage-event-sending";
 import { pullSyncChanges, type PullResult } from "./testing/pull-sync-changes";
-import { withoutSubscriptionStatusChanges } from "./testing/without-subscription-status-changes";
+import { withoutAccountWideChanges } from "./testing/without-account-wide-changes";
 import { pushSyncWrites, type PushResults } from "./testing/push-sync-writes";
 import { readRows } from "./testing/read-rows";
 import { runInDurableObject } from "cloudflare:test";
@@ -48,7 +48,7 @@ describe("同期", () => {
 
     test("記録も変更も増えないこと", async () => {
       const pulled = await (await pullSyncChanges(sessionToken)).json<PullResult>();
-      expect(withoutSubscriptionStatusChanges(pulled.changes).map(({ kind }) => kind)).toEqual([
+      expect(withoutAccountWideChanges(pulled.changes).map(({ kind }) => kind)).toEqual([
         "weight_record",
         "weight_trend",
       ]);
@@ -403,9 +403,10 @@ describe("同期", () => {
 
     test("受け付けなかった記録は保存しないこと", async () => {
       const pulled = await (await pullSyncChanges(sessionToken)).json<PullResult>();
-      expect(
-        withoutSubscriptionStatusChanges(pulled.changes).map(({ recordId }) => recordId),
-      ).toEqual([acceptable.weightRecord["id"], weightTrendRecordId]);
+      expect(withoutAccountWideChanges(pulled.changes).map(({ recordId }) => recordId)).toEqual([
+        acceptable.weightRecord["id"],
+        weightTrendRecordId,
+      ]);
     });
 
     describe("受け付けなかった書き込みを送り直したとき", () => {
@@ -452,7 +453,7 @@ describe("同期", () => {
         "SELECT sync_request_log_id FROM sync_push_logs",
       );
       expect({
-        changes: withoutSubscriptionStatusChanges(pulled.changes),
+        changes: withoutAccountWideChanges(pulled.changes),
         pushRequestLogs: requestLogs,
       }).toEqual({
         changes: [],
@@ -489,7 +490,6 @@ describe("同期", () => {
       });
 
       test("残りを返し、続きが無いと添えること", () => {
-        // 最初の 500 件には最初のサインインが足したサブスクリプションの状態が入るので、残りの体重記録3件と、体重の傾向の1件
         expect({ count: second.changes.length, hasMore: second.hasMore }).toEqual({
           count: 4,
           hasMore: false,
@@ -526,7 +526,6 @@ describe("同期", () => {
   describe("使い始めた日がまだ決まっていないとき", () => {
     let pulled: PullResult;
     beforeEach(async () => {
-      // 最初のサインインを書く前と同じにする
       await runInDurableObject(getAccountDurableObject(env, accountId), (_, state) => {
         state.storage.sql.exec("DELETE FROM first_sign_ins");
       });
@@ -735,7 +734,6 @@ const insertRequestLog = (accountId: string, receivedAt: number, id: string) =>
 
 const hour = 60 * 60 * 1000;
 
-// 1つの要求が残した形で、書き込みの控えを count 件置く（ID は seeded-1 から）
 const insertWriteReceipts = async (
   accountId: string,
   seeded: { count: number; receivedAt: number },

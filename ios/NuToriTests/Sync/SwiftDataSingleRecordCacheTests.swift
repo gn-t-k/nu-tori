@@ -5,10 +5,8 @@ import Testing
 
 @testable import NuTori
 
-/// 行と記録の対応は、種類ごとのテスト（`Cached…CacheTests`）で確かめる。ここでは、保存の前に続けて読み書きしたときの adapter を確かめる
 @Suite("SwiftData の、1件だけの記録のキャッシュ")
 struct SwiftDataSingleRecordCacheTests {
-    /// 置き場は、キャッシュを使うあいだ持っておく
     @MainActor static func emptyCache() throws -> (
         store: SwiftDataSyncStore, cache: SwiftDataSingleRecordCache<CachedUsualWeighingTime>
     ) {

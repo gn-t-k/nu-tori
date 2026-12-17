@@ -397,7 +397,6 @@ extension HealthSyncEngineTests {
 }
 
 extension SyncBoxMock where Cache == RecordCacheMock {
-    /// 推定できた食事に、親子丼が1つある
     static func withEstimatedDish() throws -> SyncBoxMock<RecordCacheMock> {
         let store = try SyncBoxMock<RecordCacheMock>.ok()
         try store.cache.putMeal()
@@ -405,7 +404,6 @@ extension SyncBoxMock where Cache == RecordCacheMock {
         return store
     }
 
-    /// 推定できた食事に、親子丼と味噌汁の2つの料理がある
     fileprivate static func withTwoEstimatedDishes() throws -> SyncBoxMock<RecordCacheMock> {
         let store = try withEstimatedDish()
         store.cache.upsert(
@@ -425,7 +423,6 @@ extension RecordCacheMock {
         write(status, forMealId: HealthSyncEngineTests.Nutrition.mealId)
     }
 
-    /// 親子丼 1 つ。材料は 1 つで、量は 100 g（値はそのまま料理の合計になる）
     func putDish(version: Int, energyKcal: Double, proteinG: Double? = nil) {
         let dishId = HealthSyncEngineTests.Nutrition.dishId
         upsert(

@@ -1,8 +1,6 @@
 import { match } from "ts-pattern";
 import type { BodyData } from "../body-data";
 
-// 歩数は初期値の窓の中の日だけを受け取る。歩いた日が1日も無ければ undefined。
-// 0 歩の日は、端末を持たなかった日とみなして平均から除く
 export const computeActivityFactor = (activity: BodyData["activity"]): number | undefined =>
   match(activity)
     .with({ type: "level" }, ({ level }) =>

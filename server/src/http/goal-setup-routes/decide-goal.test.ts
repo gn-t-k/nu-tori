@@ -32,11 +32,8 @@ type Decision = { status: string; changes?: Change[] };
 describe("目標を決める要求", () => {
   let accountId: string;
   let sessionToken: string;
-  // 端末のタイムゾーン（日本時間）での今日
   let today: string;
-  // 初期値の窓（今日を除く直前の 28 日）
   let windowDays: string[];
-  // 開始の日から数えて 91 日め（13 週）の期限
   let deadlineOn: string;
   let pullChanges: () => Promise<Change[]>;
   beforeEach(async () => {
@@ -45,7 +42,6 @@ describe("目標を決める要求", () => {
     ({ accountId, sessionToken } = await signInTestAccount(generateRecordId(), {
       timeZone: "Asia/Tokyo",
     }));
-    // 時計を、サインインのちょうど1日あとで止める。使い始めた日が昨日になり、準備と要求のあいだに日付が変わらない
     useFakeClock(Date.now() + 86_400_000);
     today = computeCalendarDayInTimeZone(new Date(), "Asia/Tokyo");
     windowDays = Array.from({ length: 28 }, (_, index) => addDays(today, index - 28));
@@ -57,7 +53,6 @@ describe("目標を決める要求", () => {
   });
 
   describe("初めての目標で、体重が 70 kg のまま、使い始める前の摂取エネルギーが毎日 2,400 kcal のとき", () => {
-    // 逆算した推定消費カロリーは 2,400 kcal。標準の案は 65.5 kg、1日の目安 2,000 kcal
     let preUseEnergyIntakes: { calendarDay: string; kcal: number }[];
     let standardDecision: Record<string, unknown>;
     beforeEach(async () => {
@@ -163,7 +158,6 @@ describe("目標を決める要求", () => {
       describe("同じ要求の ID で、体重が変わったあとにもう一度送ったとき", () => {
         let resent: Response;
         beforeEach(async () => {
-          // 計算し直せば、見せていた値と違う案になる体重
           await recordDailyWeights(sessionToken, [today], 90);
           resent = await postGoalSetup(sessionToken, "decisions", standardDecision);
         });
@@ -192,7 +186,6 @@ describe("目標を決める要求", () => {
               dailyGuide: { energyKcal: 2400, proteinG: 110, fatG: 65, carbohydrateG: 345 },
             },
             rejectedCustomTargetWeightCount: 0,
-            // 立て直すときは使わないので、逆算すれば違う値になる摂取エネルギーを添えても、今の推定のままになる
             preUseEnergyIntakes: windowDays.map((calendarDay) => ({ calendarDay, kcal: 3000 })),
           });
           secondDecision = await second.json<Decision>();
@@ -355,7 +348,6 @@ describe("目標を決める要求", () => {
     describe("見せていた値を出したあとに体重が変わっていたとき", () => {
       let response: Response;
       beforeEach(async () => {
-        // 今日の体重で、開始の日の体重の傾向が 70 kg から変わる
         await recordDailyWeights(sessionToken, [today], 72);
         response = await postGoalSetup(sessionToken, "decisions", standardDecision);
       });
@@ -422,7 +414,6 @@ describe("目標を決める要求", () => {
     });
 
     describe("昨日を開始の日にした目標案の、28 日めの期限で決めようとしたとき", () => {
-      // 今日から数えると 27 日めで、受け付ける幅の外になる
       let response: Response;
       beforeEach(async () => {
         const yesterday = addDays(today, -1);
@@ -454,7 +445,6 @@ describe("目標を決める要求", () => {
     });
 
     describe("明日を開始の日にした目標案の、182 日めの期限で、自分で決めた目標体重で決めようとしたとき", () => {
-      // 今日から数えると 183 日めで、受け付ける幅の外になる
       let response: Response;
       beforeEach(async () => {
         const tomorrow = addDays(today, 1);
@@ -570,7 +560,6 @@ describe("目標を決める要求", () => {
         });
 
         test("出来事に、体重と kcal の値を含めないこと", () => {
-          // 体重の傾向（70）、目標体重（65.5）、推定消費カロリー（2400）、1日の目安（2000）と P・F・C（105・55・270）
           expect(JSON.stringify(readPostHogCapturedEvents(fetchSpy))).not.toMatch(
             /[:,[]"?(?:70|65\.5|2400|2000|105|55|270)"?[,}\]]/u,
           );
@@ -593,7 +582,6 @@ describe("目標を決める要求", () => {
   });
 
   describe("初めての目標で、逆算した推定消費カロリーが下限の 1,200 kcal に近いとき", () => {
-    // 標準とハードの案は、1日の目安が下限を下回るので出せない。ゆるめの案は速さを落として 68.9 kg
     let decision: Record<string, unknown>;
     beforeEach(async () => {
       await recordDailyWeights(sessionToken, windowDays, 70);
@@ -813,7 +801,6 @@ describe("目標を決める要求", () => {
       await enableUsageEventSending(accountId);
       fetchSpy = mockPostHogCaptureEndpointOk();
       logSpy = vi.spyOn(console, "log");
-      // ほかの値に紛れない値にする
       const situation = {
         preUseEnergyIntakes: windowDays
           .slice(0, 5)

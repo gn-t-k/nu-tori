@@ -21,7 +21,6 @@ extension FakeSyncServerTests {
             nutrients: ["energy_kcal": 1.5])
     }
 
-    /// 推定し直しで、名前から量と材料を作る。「謎の料理」は材料を推定できない
     static let estimate: @Sendable (UUID, String) -> FakeSyncServer.DishEstimate? = {
         dishId, name in
         guard name != "謎の料理" else { return nil }
@@ -210,7 +209,6 @@ extension FakeSyncServerTests {
                             writeId: UUID(),
                             correction: DishCorrection(id: dish.id, name: "謎の料理", quantity: nil))
                     ], isFinalBatch: true, clientState: .fixture())
-                // 偽のサーバーは、推定中を返した次の取得で推定し直す
                 _ = try await client.pullSyncChanges(afterSequence: 2, clientState: .fixture())
             }
 

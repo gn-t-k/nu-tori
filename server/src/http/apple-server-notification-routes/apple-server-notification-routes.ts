@@ -6,7 +6,6 @@ import { verifyAppleServerNotification } from "../../auth/verify-apple-server-no
 import { deleteAccount } from "../../domain/delete-account";
 import { createAccountDeletionSteps } from "../create-account-deletion-steps";
 
-// Apple が呼ぶ口なので、アプリが読む OpenAPI の文書には出さない
 export const appleServerNotificationRoutes = new OpenAPIHono<{ Bindings: Env }>().openapi(
   createRoute({
     method: "post",
@@ -39,7 +38,6 @@ export const appleServerNotificationRoutes = new OpenAPIHono<{ Bindings: Env }>(
         const authentication = createAuthentication(c.env, c.req.url);
         const accountId = await findAccountId(authentication, appleUserId);
         if (accountId !== undefined) {
-          // 記録は残し、同じ Apple ID でサインインし直せば戻れるようにする
           const { internalAdapter } = await authentication.$context;
           await internalAdapter.deleteUserSessions(accountId);
         }

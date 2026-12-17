@@ -1,6 +1,5 @@
 public import Foundation
 
-/// 初めて目標を立てるときの、ヘルスケアの許可と読み取り。読んだ値は持たず、呼んだ側が目標が決まった時点で捨てる
 public struct GoalSetupHealthReader: Sendable {
     public init(
         healthStore: any HealthStore,
@@ -27,8 +26,6 @@ public struct GoalSetupHealthReader: Sendable {
         try await healthStore.requestGoalSetupAuthorization()
     }
 
-    /// 初期値の窓に入る使い始める前の日の、摂取エネルギー（kcal）。
-    /// 読めなかった日（サンプルが無い、nu-tori の分しか無い、読み取りの期間の境界より前）は入れず、0 にしない
     public func intakeEnergyBeforeFirstUse(firstUseDay: CalendarDay) async throws
         -> [CalendarDay: Double]
     {
@@ -76,12 +73,10 @@ public struct GoalSetupHealthReader: Sendable {
     private let now: @Sendable () -> Date
     private let errorReporting: any ErrorReportingSession
 
-    /// 初期値の窓（今日を除く直前の 28 日）。サーバーの推定消費カロリーの始まりの計算と同じ幅
     private static func initialWindow(endingBefore today: CalendarDay) -> ClosedRange<CalendarDay> {
         today.advanced(by: -28)...today.advanced(by: -1)
     }
 
-    /// 境界をまたぐ日は、日の合計が一部しか読めていないので、読めなかった日にする
     private static func isWhollyAuthorized(
         _ day: CalendarDay, in timeZone: TimeZone, boundary: Date?
     ) -> Bool {

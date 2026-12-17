@@ -13,7 +13,6 @@ import type { Ingredient } from "./ingredient";
 import type { IngredientStore } from "./ingredient-store";
 import { type IngredientWrite, ingredientWriteTypes } from "./ingredient-write";
 
-// 材料の種類。サーバーが推定の完了で作り、端末が量を直す。消えるのは料理・食事を消す書き込みで
 export const createIngredientKind = (
   stores: IngredientKindStores,
   receivedAt: Date,
@@ -33,7 +32,6 @@ export const createIngredientKind = (
   readCurrent: (ingredientId) => readStoredRecord(stores.ingredient, ingredientId),
 });
 
-// 材料の量を直すと料理の版が上がるので、料理の変更も足す
 type AddedRecordType = "dish";
 
 type IngredientKindStores = {
@@ -43,10 +41,6 @@ type IngredientKindStores = {
   mealEstimationStatus: MealEstimationStatusStore;
 };
 
-// 直した量は修正の出来事として足す。今の量と同じなら何も足さない。
-// 前の推定の材料（推定し直しで置き換わった材料）は、今の値が削除の印でも ingredients_replaced にし、料理ごと消えていた材料（削除の印がある）と分ける（端末は「直せなかった」行を出す）。
-// 材料の料理の食事が推定を待っているか、材料の料理が推定し直しを待っていれば断る。
-// 置き換わった材料は待っても直せないので、それより先に確かめる
 const decideUpdate = (
   stores: IngredientKindStores,
   ingredientId: RecordId,
@@ -80,7 +74,6 @@ const decideUpdate = (
     writeKind: "update",
     recordId: ingredientId,
     addedChanges: [{ recordType: "dish", recordId: current.dishId }],
-    // 直してある量をもう一度直したときは、推定の量を直した率にならないので送らない
     usageEvents: [
       ...(current.quantitySource === "estimated"
         ? [
@@ -93,7 +86,6 @@ const decideUpdate = (
             },
           ]
         : []),
-      // 材料を直すのも、その料理をまた直したことに数える
       ...computeReestimatedDishEditedEvents(stores.dish, current.dishId, "corrected", receivedAt),
     ],
     commit: (receiptId) => {

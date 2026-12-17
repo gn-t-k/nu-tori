@@ -7,9 +7,7 @@
 
     extension AppLockoutScreen {
         fileprivate enum Sample: CaseIterable {
-            /// 押す前
             case idle
-            /// 押して、更新する場所を開くのを待っている
             case opening
 
             var isOpening: Bool {

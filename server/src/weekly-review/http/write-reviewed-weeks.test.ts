@@ -15,21 +15,19 @@ import { useFakeClock } from "../../estimation/http/testing/use-fake-clock";
 import { postGoalSetup } from "../../http/goal-setup-routes/testing/post-goal-setup";
 import { recordDailyWeights } from "../../http/goal-setup-routes/testing/record-daily-weights";
 import { pullSyncChanges, type PullResult } from "../../http/sync-routes/testing/pull-sync-changes";
+import { pushSyncWrites } from "../../http/sync-routes/testing/push-sync-writes";
 import { readRows } from "../../http/sync-routes/testing/read-rows";
 import { signInTestAccount } from "../../http/testing";
+import { createMealWrite } from "../../meal/http/testing/create-meal-write";
+import { createDishWrite } from "../../dish/http/testing/create-dish-write";
 import { recordMealEnergies } from "./testing/record-meal-energies";
 import { millisecondsPerDay } from "../../domain/milliseconds-per-day";
 import { daysFrom } from "../testing/days-from";
 
-// 見直せる週を受け口から書く。どの週も、毎日 70 kg で体重が変わらず、食事を7日とも 2,200 kcal 記録した週にする。
-// 維持の目標（70 kg）に、推定 2,400 kcal と1日の目安 2,400 kcal が当たっている。
-// 最初の週は、予測した変化が（2,200 − 2,400）× 7 ÷ 7,700 = −0.18 kg、実際の変化が 0 kg で、観測 − 前の推定は −200 kcal。
-// 推定の始まりが逆算なので k は 0.5098 で、新しい推定は 2,400 − 0.5098 × 200 = 2,298 kcal。維持の1日の目安は 2,300 kcal になる
 describe("見直せる週を書く要求", () => {
   let accountId: string;
   let sessionToken: string;
   let goalId: RecordId;
-  // 目標の開始の日のあとの最初の月曜
   let firstMonday: string;
   let readReviewedEstimates: () => Promise<Record<string, unknown>[]>;
   let readReviewedDailyGuides: () => Promise<Record<string, unknown>[]>;
@@ -39,12 +37,10 @@ describe("見直せる週を書く要求", () => {
     ({ accountId, sessionToken } = await signInTestAccount(generateRecordId(), {
       timeZone: "Asia/Tokyo",
     }));
-    // 時計をサインインの1日あとで止め、その日に目標を立てたことにする
     useFakeClock(Date.now() + millisecondsPerDay);
     const goalStartedOn = computeCalendarDayInTimeZone(new Date(), "Asia/Tokyo");
     firstMonday = addDays(computeStartOfWeek(goalStartedOn), 7);
     goalId = generateRecordId();
-    // 推定の始まりは逆算にし、使い始めて7日未満を当てない
     await runInDurableObject(getAccountDurableObject(env, accountId), async (_, state) => {
       const factory = durableObjectFactory(drizzle(state.storage, { schema: durableObjectTables }));
       await factory.goals.create({ id: goalId, startedOn: goalStartedOn });
@@ -78,7 +74,6 @@ describe("見直せる週を書く要求", () => {
       );
   });
 
-  // 最初の月曜の入力の週と、その前の 14 日の体重と、入力の週の食事を置き、時計を最初の月曜の日本時間 9 時にする
   const recordFirstWeek = async () => {
     vi.setSystemTime(Date.parse(`${firstMonday}T00:00:00Z`));
     await recordDailyWeights(sessionToken, daysFrom(addDays(firstMonday, -21), 21), 70);
@@ -133,11 +128,94 @@ describe("見直せる週を書く要求", () => {
     });
   });
 
+  const recordWeekWithEstimatedSundayMeal = async (): Promise<RecordId> => {
+    vi.setSystemTime(Date.parse(`${firstMonday}T00:00:00Z`));
+    await recordDailyWeights(sessionToken, daysFrom(addDays(firstMonday, -21), 21), 70);
+    await recordMealEnergies(accountId, daysFrom(addDays(firstMonday, -7), 6), 2200);
+    const [sundayMealId] = await recordMealEnergies(accountId, [addDays(firstMonday, -1)], 1400);
+    if (sundayMealId === undefined) {
+      throw new Error("日曜の食事を記録できなかった");
+    }
+    return sundayMealId;
+  };
+
+  const pushSundayPhotoMeal = async (): Promise<RecordId> => {
+    const mealId = generateRecordId();
+    await pushSyncWrites(sessionToken, {
+      writes: [
+        createMealWrite({
+          meal: { id: mealId, eatenAt: Date.parse(`${addDays(firstMonday, -1)}T10:00:00Z`) },
+        }),
+      ],
+    });
+    return mealId;
+  };
+
+  const readReviewedKcal = async () => ({
+    expenditureKcal: (await readReviewedEstimates()).map(
+      ({ expenditure_kcal }) => expenditure_kcal,
+    ),
+    dailyGuideKcal: (await readReviewedDailyGuides()).map(({ energy_kcal }) => energy_kcal),
+  });
+
+  describe("見直す週の日曜に、推定の済んだ食事と、写真を待っている食事があるとき", () => {
+    beforeEach(async () => {
+      await recordWeekWithEstimatedSundayMeal();
+      await pushSundayPhotoMeal();
+      await pullSyncChanges(sessionToken);
+    });
+
+    test("その日曜を食事を記録した日に数えずに、推定消費カロリーと1日の目安を見直すこと", async () => {
+      expect(await readReviewedKcal()).toEqual({ expenditureKcal: [2306], dailyGuideKcal: [2300] });
+    });
+  });
+
+  describe("見直す週の日曜に、推定の済んだ食事と、推定できなかった食事があるとき", () => {
+    beforeEach(async () => {
+      await recordWeekWithEstimatedSundayMeal();
+      const mealId = await pushSundayPhotoMeal();
+      await runInDurableObject(getAccountDurableObject(env, accountId), (_, state) => {
+        state.storage.sql.exec(
+          "INSERT INTO meal_photo_wait_expirations (meal_id) VALUES (?)",
+          mealId,
+        );
+      });
+      await pullSyncChanges(sessionToken);
+    });
+
+    test("その日曜を食事を記録した日に数えずに、推定消費カロリーと1日の目安を見直すこと", async () => {
+      expect(await readReviewedKcal()).toEqual({ expenditureKcal: [2306], dailyGuideKcal: [2300] });
+    });
+  });
+
+  describe("見直す週の日曜の推定の済んだ食事に、推定を待っている料理を足したとき", () => {
+    beforeEach(async () => {
+      const mealId = await recordWeekWithEstimatedSundayMeal();
+      await pushSyncWrites(sessionToken, { writes: [createDishWrite(mealId)] });
+      await pullSyncChanges(sessionToken);
+    });
+
+    test("その日曜を食事を記録した日に数えずに、推定消費カロリーと1日の目安を見直すこと", async () => {
+      expect(await readReviewedKcal()).toEqual({ expenditureKcal: [2306], dailyGuideKcal: [2300] });
+    });
+  });
+
+  describe("見直す週の日曜に、推定の済んだ食事と、kcal の分からない材料だけの食事があるとき", () => {
+    beforeEach(async () => {
+      await recordWeekWithEstimatedSundayMeal();
+      await recordMealEnergies(accountId, [addDays(firstMonday, -1)], undefined);
+      await pullSyncChanges(sessionToken);
+    });
+
+    test("その日曜を食事を記録した日に数えずに、推定消費カロリーと1日の目安を見直すこと", async () => {
+      expect(await readReviewedKcal()).toEqual({ expenditureKcal: [2306], dailyGuideKcal: [2300] });
+    });
+  });
+
   describe("見直せる週の月曜に、その月曜から維持の目標に立て直したとき", () => {
     let decision: { status: string };
     beforeEach(async () => {
       await recordFirstWeek();
-      // 見直しのあとの推定 2,298 kcal と、その月曜の体重の傾向 70 kg で出した値を見せていた
       decision = await (
         await postGoalSetup(sessionToken, "decisions", {
           requestId: generateRecordId(),
@@ -177,8 +255,6 @@ describe("見直せる週を書く要求", () => {
     });
 
     test("古い順に見直し、前の週の推定から続けて、見直した時刻がそろうこと", async () => {
-      // 2つめの週は、予測した変化が（2,200 − 2,298）× 7 ÷ 7,700 = −0.089 kg で、観測 − 前の推定は −98 kcal。
-      // 1つめの週で推定の不確かさが減って k は 0.3548 になり、新しい推定は 2,298 − 0.3548 × 98 = 2,263 kcal
       expect(
         (await readReviewedEstimates()).map(({ effective_on, expenditure_kcal, reviewed_at }) => ({
           effective_on,

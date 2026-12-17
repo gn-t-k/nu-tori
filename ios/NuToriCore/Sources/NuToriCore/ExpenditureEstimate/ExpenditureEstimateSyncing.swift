@@ -1,9 +1,7 @@
 public import Foundation
 public import NuToriAPI
 
-/// 推定消費カロリーの同期の形。サーバーだけが書く種類なので、送り待ちに入らず、送る書き込みを持たない
 public struct ExpenditureEstimateSyncing: CacheApplying {
-    /// 登録簿の名前。送り待ちには入らないが、読めた種類として同期の状態に保存する
     public static let kindName = RecordKindName.expenditureEstimate
 
     public var name: RecordKindName { Self.kindName }
@@ -12,7 +10,6 @@ public struct ExpenditureEstimateSyncing: CacheApplying {
 
     public init() {}
 
-    /// 届いた順に推定を書く。推定は消えない
     public func apply(
         _ changes: [SyncChange], to cache: any KeyedRecordCache<ExpenditureEstimate, UUID>
     ) throws {
@@ -25,7 +22,6 @@ public struct ExpenditureEstimateSyncing: CacheApplying {
         try cache.removeAll()
     }
 
-    /// 取りに行った変更を、今の値の並び（届いた順）にする。当てる始まりの日が読めない推定は読み飛ばす
     public func current(from changes: [SyncChange]) -> [ExpenditureEstimate] {
         changes.compactMap { change in
             guard case .expenditureEstimate(let synced) = change else { return nil }
@@ -35,7 +31,6 @@ public struct ExpenditureEstimateSyncing: CacheApplying {
 }
 
 extension ExpenditureEstimate {
-    /// 当てる始まりの日が読めない推定は nil
     init?(_ estimate: SyncedExpenditureEstimate) {
         guard let effectiveDay = CalendarDay(yearMonthDay: estimate.effectiveOn) else {
             return nil

@@ -29,7 +29,6 @@ import { placeFreeTrialLastDay } from "../../subscription-status/http/testing/pl
 import { createSentTextWrite } from "./testing/create-sent-text-write";
 import { insertCountedClassificationCalls } from "./testing/insert-counted-classification-calls";
 
-// 偽の提供元の読み分けが呼ばれた回数。作る口は毎回同じ偽物を返すので、1つ目の結果で数える
 const countClassifyCalls = (spy: ReturnType<typeof mockCreateConversationProviderOk>) => {
   const provider = spy.mock.results[0]?.value;
   return provider === undefined ? 0 : vi.mocked(provider.classifySentText).mock.calls.length;
@@ -46,8 +45,6 @@ describe("読み分け", () => {
     mockAppleKeysEndpointOk();
     mockExchangeAppleAuthorizationCodeOk();
     ({ accountId, sessionToken } = await signInTestAccount(generateRecordId()));
-    // 張ったアラームがひとりでに動かないよう、時計を先に進めておく。
-    // 時刻は UTC の 20:00 にし、東京では次の日、ニューヨークでは同じ日にする（数える日を見分けるため）
     const tomorrow = new Date(Date.now() + 86_400_000);
     useFakeClock(
       Date.UTC(tomorrow.getUTCFullYear(), tomorrow.getUTCMonth(), tomorrow.getUTCDate() + 1, 20),
@@ -118,7 +115,6 @@ describe("読み分け", () => {
     });
   });
 
-  // 土地の時刻と数える日を出す計算が、受け付ける範囲の端でも Date の外に出ないこと（#1062）
   describe("受け付ける時刻の上限に、UTC からいちばん進んだ土地で送った文章を、食事と読み分けたとき", () => {
     beforeEach(async () => {
       mockCreateConversationProviderOk({ classification: "meal" });
@@ -172,12 +168,10 @@ describe("読み分け", () => {
       beforeEach(async () => {
         mockCreateConversationProviderOk({ classification: "conversation" });
         mockCreateEstimationProviderOk();
-        // 端末のタイムゾーン（東京）と違うタイムゾーンで送る
         sentTextId = await sendText({ timeZone: "America/New_York" });
         await runEstimationAlarm(accountId);
       });
 
-      // 返事は同じアラームで作るので、応答の状態は返事あり
       test("送った文章の状態が会話で届くこと", async () => {
         expect(await pullRecordsOf("sent_text_status")).toEqual([
           { sentTextId, classification: "conversation", replyStatus: "replied" },
@@ -209,12 +203,10 @@ describe("読み分け", () => {
       beforeEach(async () => {
         mockCreateConversationProviderOk({ classification: "unsure" });
         mockCreateEstimationProviderOk();
-        // 端末のタイムゾーン（東京）と違うタイムゾーンで送る
         sentTextId = await sendText({ timeZone: "America/New_York" });
         await runEstimationAlarm(accountId);
       });
 
-      // 返事は同じアラームで作るので、応答の状態は返事あり
       test("送った文章の状態が会話で届くこと", async () => {
         expect(await pullRecordsOf("sent_text_status")).toEqual([
           { sentTextId, classification: "conversation", replyStatus: "replied" },
@@ -249,12 +241,10 @@ describe("読み分け", () => {
           error: new LlmCallError({ errorType: "overloaded_error" }),
         });
         mockCreateEstimationProviderOk();
-        // 端末のタイムゾーン（東京）と違うタイムゾーンで送る
         sentTextId = await sendText({ timeZone: "America/New_York" });
         await runEstimationAlarm(accountId);
       });
 
-      // 返事は同じアラームで作るので、応答の状態は返事あり
       test("送った文章の状態が会話で届くこと", async () => {
         expect(await pullRecordsOf("sent_text_status")).toEqual([
           { sentTextId, classification: "conversation", replyStatus: "replied" },
@@ -282,7 +272,6 @@ describe("読み分け", () => {
     });
   });
 
-  // 本番のクレジットが尽きると、すべての文章が会話になり、食事が記録されない。Sentry の急増で気づく
   describe("読み分けの呼び出しが失敗したとき", () => {
     let providerResponseError: Error;
     let setUserSpy: ReturnType<typeof mockSetUserOk>;
@@ -411,7 +400,6 @@ describe("読み分け", () => {
     let sentTextId: string;
     beforeEach(async () => {
       mockCreateConversationProviderOk({ classification: "conversation" });
-      // 端末のタイムゾーン（東京）と違うタイムゾーンで送る
       sentTextId = await sendText({ timeZone: "America/New_York" });
       await runEstimationAlarm(accountId);
     });
@@ -447,7 +435,6 @@ describe("読み分け", () => {
       await enableUsageEventSending(accountId);
       providerSpy = mockCreateConversationProviderOk({ classification: "meal" });
       mockCreateEstimationProviderOk();
-      // 24 時間前より 1 ミリ秒だけ後に呼んだ分
       await insertCountedClassificationCalls(accountId, Date.now() - 86_400_000 + 1, 49);
       firstId = await sendText({ sentAt: Date.now() - 120_000 });
       secondId = await sendText({ sentAt: Date.now() - 60_000 });

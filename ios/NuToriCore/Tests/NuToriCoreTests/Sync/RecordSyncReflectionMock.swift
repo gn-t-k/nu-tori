@@ -2,9 +2,7 @@ import Foundation
 import NuToriCore
 import Synchronization
 
-/// 反映の先の差し替え。知らされたものを控える
 final class RecordSyncReflectionMock: RecordSyncReflection, Sendable {
-    /// 終えた同期の回数。同期は、終わりに着き先を知らせる
     let finishedSyncs = Tally()
 
     var destinations: [SignInDestination] {
@@ -13,6 +11,10 @@ final class RecordSyncReflectionMock: RecordSyncReflection, Sendable {
 
     var appearances: [PendingAppearance] {
         state.withLock { $0.appearances }
+    }
+
+    var rejectedWrites: [RejectedWrite] {
+        state.withLock { $0.rejectedWrites }
     }
 
     static func ok() -> RecordSyncReflectionMock {
@@ -24,7 +26,9 @@ final class RecordSyncReflectionMock: RecordSyncReflection, Sendable {
         finishedSyncs.add()
     }
 
-    func writesRejected(_ writes: [RejectedWrite]) async {}
+    func writesRejected(_ writes: [RejectedWrite]) async {
+        state.withLock { $0.rejectedWrites += writes }
+    }
 
     func recordReplacing(id recordId: UUID) async {}
 
@@ -37,6 +41,7 @@ final class RecordSyncReflectionMock: RecordSyncReflection, Sendable {
     private struct State {
         var destinations: [SignInDestination] = []
         var appearances: [PendingAppearance] = []
+        var rejectedWrites: [RejectedWrite] = []
     }
 
     private let state = Mutex(State())

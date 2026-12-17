@@ -15,14 +15,12 @@ struct CachedMealCacheTests {
             photoIds: photoIds)
     }
 
-    /// 写真の食事と文章の食事を保存してあるキャッシュ。置き場は、キャッシュを使うあいだ持っておく
     @MainActor static func filledCache() throws -> (
         store: SwiftDataSyncStore, cache: SwiftDataKeyedRecordCache<CachedMeal>, picked: Meal,
         written: Meal
     ) {
         let store = try SwiftDataSyncStore(inMemory: true)
         let cache = SwiftDataKeyedRecordCache<CachedMeal>(context: store.container.mainContext)
-        // 写真の並びは ID の順と逆にして、並び順を保つことを確かめる
         let picked = try meal(
             id: UUID(), entry: .picked,
             photoIds: [

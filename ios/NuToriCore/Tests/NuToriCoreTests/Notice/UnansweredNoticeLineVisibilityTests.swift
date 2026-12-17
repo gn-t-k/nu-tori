@@ -4,7 +4,6 @@ import Testing
 
 @Suite("答えていない知らせの1行")
 struct UnansweredNoticeLineVisibilityTests {
-    /// 東京の 2026-09-22 8:15 に出た、今日の答えていない体重の知らせの1行と、並べている日
     struct Fixture {
         let line: UnansweredNoticeLine
         let listedDays: ArraySlice<Timeline.Day>

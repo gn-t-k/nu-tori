@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# クラウドのエージェントの Linux に、ios/.swift-version の版の Swift を入れる。入っていれば何もしない
 set -euo pipefail
 
 main() {
@@ -7,7 +6,6 @@ main() {
     root="$(cd "$(dirname "$0")/.." && pwd)"
     version="$(tr -d '[:space:]' < "$root/ios/.swift-version")"
     local dir="/opt/swift-$version"
-    # hook とエージェントが同時に動かしたら、先のものが入れ終わるまで待つ
     exec 9> /tmp/install-swift.lock
     flock 9
     if [ "$(readlink /usr/local/bin/swift)" = "$dir/usr/bin/swift" ]; then
@@ -17,19 +15,16 @@ main() {
     local platform
     platform="$(swift_platform)"
     local base="https://download.swift.org/swift-$version-release/${platform//./}/swift-$version-RELEASE/swift-$version-RELEASE-$platform"
-    local work
+    # EXIT の trap が読むので local にしない
     work="$(mktemp -d)"
-    # shellcheck disable=SC2064 # work は関数の local で、EXIT のときには見えないので、今の値で埋め込む
-    trap "rm -rf '$work'" EXIT
+    trap 'rm -rf "$work"' EXIT
 
     echo "Swift $version を入れる" >&2
-    # 大きいので、プロキシ越しに途中で切れることがある
     if ! curl -fsSL --retry 5 --retry-all-errors --max-time 900 -o "$work/swift.tar.gz" "$base.tar.gz"; then
         echo "download.swift.org から落とせない。届かないなら、環境のネットワークの許可に download.swift.org を足す" >&2
         return 1
     fi
     curl -fsSL --retry 5 --retry-all-errors --max-time 60 -o "$work/swift.tar.gz.sig" "$base.tar.gz.sig"
-    # swiftly は使わない。プロキシが鍵を gzip のまま渡すと swiftly の署名の検証が失敗するので、--compressed で展開して取り込む
     curl -fsSL --max-time 60 --compressed https://www.swift.org/keys/all-keys.asc | gpg --batch --quiet --import
     gpg --batch --verify "$work/swift.tar.gz.sig" "$work/swift.tar.gz"
 
@@ -41,12 +36,11 @@ main() {
     swift --version >&2
 }
 
-# download.swift.org の配布物の名前（ubuntu24.04、ubuntu24.04-aarch64 など）
 swift_platform() {
     local id version_id
-    # shellcheck disable=SC1091 # 読むのは動かす機械のファイルで、確かめる機械のものではない
+    # shellcheck disable=SC1091
     id="$(. /etc/os-release && echo "$ID")"
-    # shellcheck disable=SC1091,SC2153 # VERSION_ID は /etc/os-release が入れる。version_id の書き損じではない
+    # shellcheck disable=SC1091,SC2153
     version_id="$(. /etc/os-release && echo "$VERSION_ID")"
     local platform="$id$version_id"
     if [ "$(uname -m)" = aarch64 ]; then

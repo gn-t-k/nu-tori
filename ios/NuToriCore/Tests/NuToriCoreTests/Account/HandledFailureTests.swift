@@ -96,6 +96,25 @@ struct HandledFailureTests {
         }
     }
 
+    @Suite("生成したクライアントがタスクの取り消しを包んで投げたとき")
+    struct WrappedCancellation {
+        let error: ClientError
+
+        init() {
+            error = ClientError(
+                operationID: "pullSyncChanges",
+                operationInput: "",
+                causeDescription: "Transport threw an error.",
+                underlyingError: CancellationError()
+            )
+        }
+
+        @Test("送らないこと")
+        func skips() {
+            #expect(HandledFailure.reported(error, as: .sync) == nil)
+        }
+    }
+
     @Suite("取り消し以外の通信の失敗のとき")
     struct OtherTransferFailure {
         let error: URLError
@@ -121,6 +140,34 @@ struct HandledFailureTests {
         @Test("送らないこと")
         func skips() {
             #expect(HandledFailure.reported(error, as: .healthRead) == nil)
+        }
+    }
+
+    @Suite("ヘルスケアの許可を利用者が断っているとき")
+    struct HealthAuthorizationDenied {
+        let error: NSError
+
+        init() {
+            error = NSError(domain: "com.apple.healthkit", code: 4)
+        }
+
+        @Test("送らないこと")
+        func skips() {
+            #expect(HandledFailure.reported(error, as: .healthNutritionWrite) == nil)
+        }
+    }
+
+    @Suite("ヘルスケアの許可をまだ聞いていないとき")
+    struct HealthAuthorizationNotDetermined {
+        let error: NSError
+
+        init() {
+            error = NSError(domain: "com.apple.healthkit", code: 5)
+        }
+
+        @Test("読み取りの場所を送ること")
+        func reportsHealthRead() {
+            #expect(HandledFailure.reported(error, as: .healthRead) == .healthRead)
         }
     }
 

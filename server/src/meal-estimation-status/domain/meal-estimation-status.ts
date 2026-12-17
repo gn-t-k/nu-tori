@@ -1,4 +1,16 @@
+import { match } from "ts-pattern";
 import type { ScheduledEstimationStatus } from "../../estimation/domain/scheduled-estimation-status";
 
-// 食事の推定の状態。行を持たず、推定の出来事から出す
 export type MealEstimationStatus = "awaiting_photos" | ScheduledEstimationStatus;
+
+export const isAwaitingMealEstimation = (status: MealEstimationStatus): boolean =>
+  match(status)
+    .with(
+      "awaiting_photos",
+      "estimating",
+      "deferred_to_next_day",
+      "awaiting_subscription",
+      () => true,
+    )
+    .with("estimated", "no_dishes", "failed", () => false)
+    .exhaustive();

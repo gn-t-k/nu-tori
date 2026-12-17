@@ -1,6 +1,5 @@
 import { env } from "cloudflare:workers";
 
-// テストの鍵（vitest.config.ts の APPLE_SUB_HASH_KEYS）の版を選び、Apple の sub を HMAC-SHA256 の16進にする
 export const hashAppleSub = async (appleSub: string, keyVersion: number): Promise<string> => {
   const entry = env.APPLE_SUB_HASH_KEYS.split(",")
     .map((pair) => pair.split(":"))

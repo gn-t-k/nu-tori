@@ -74,7 +74,6 @@ describe("体重の傾向の計算", () => {
     });
 
     test("無い日を日数で線形に埋めてならすこと", () => {
-      // 埋めた値は 71.8 と 71.6
       expect(trend.map(({ trendKg }) => trendKg)).toEqual([
         72.0,
         expect.closeTo(71.98, 10),

@@ -1,19 +1,20 @@
 import SwiftUI
 
-/// 同意の文は、次の規約や法令のために消せない。文を変えるときは、出典を読み直してから変える
-/// - Anthropic の Usage Policy
-/// - Anthropic の Commercial Terms D.3
-/// - App Store Review Guidelines 5.1.2(i)
-/// - 個人情報保護法 28 条
-/// - Apple Developer Program License Agreement 3.3.3(H)
-/// - 個人情報保護委員会の Q&A 12-10
-/// - 利用規約への同意（「利用規約と特商法の表記の中身を決める」#593 の解決コメント。サインインで見せた版をサーバーに送る）
+// 同意の文は、次の規約や法令のために消せない。文を変えるときは、出典を読み直してから変える
+// - Anthropic の Usage Policy
+// - Anthropic の Commercial Terms D.3
+// - App Store Review Guidelines 5.1.2(i)
+// - 個人情報保護法 28 条
+// - Apple Developer Program License Agreement 3.3.3(H)
+// - 個人情報保護委員会の Q&A 12-10
+// - 利用規約への同意（「利用規約と特商法の表記の中身を決める」#593 の解決コメント。サインインで見せた版をサーバーに送る）
 struct SignInConsentCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             Text("続ける前に")
                 .font(.headline)
             VStack(alignment: .leading, spacing: 4) {
+                // swiftlint:disable ui_forbidden_words - 規約の同意のために、AI に送ることを明示する（ADR-0018）
                 Text(
                     PublicPages.linkedText(
                         """
@@ -25,6 +26,7 @@ struct SignInConsentCard: View {
                         """
                     )
                 )
+                // swiftlint:enable ui_forbidden_words
                 // 行を詰めて並べると、縦が足りないときに最後の行（リンクの行）から黙って切れる。切らずに全部を出す
                 .fixedSize(horizontal: false, vertical: true)
                 BulletLine(text: "利用規約: 無料体験とサブスクリプション、推定と返事の扱い、禁止すること など")

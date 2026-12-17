@@ -2,7 +2,6 @@ import Foundation
 import NuToriCore
 import Testing
 
-/// 10月1日（木）に立てた、12月24日までに 72.4 kg から 68.0 kg へ減らす目標（`Goal.losing()`）の週の振り返り
 @Suite("週の振り返り")
 struct WeekRecapTests {
     static func day(_ month: Int, _ day: Int) -> CalendarDay {
@@ -145,7 +144,6 @@ struct WeekRecapTests {
                 id: UUID(), goalId: goal.id, expenditureEstimateId: UUID(),
                 effectiveDay: WeekRecapTests.day(10, 5), energyKilocalories: 1850,
                 proteinGrams: 110, fatGrams: 50, carbohydrateGrams: 240, limitHits: [])
-            // 10月5日の週。6日は記録が無く、7日は推定中
             recap = try #require(
                 try WeekRecapTests.recap(
                     weekOf: WeekRecapTests.day(10, 5), today: WeekRecapTests.day(10, 7),
@@ -231,12 +229,10 @@ struct WeekRecapTests {
         }
     }
 
-    /// 体重の傾向。日と値の組を、日の順に
     static func trend(_ days: [(CalendarDay, Double)]) -> WeightTrend {
         WeightTrend(days: days.map { WeightTrend.Day(day: $0.0, kilograms: $0.1) })
     }
 
-    /// その日の朝 7 時（東京）の体重記録
     static func weightRecords(on days: [CalendarDay], kilograms: Double = 70.0) throws
         -> [WeightRecord]
     {
@@ -356,7 +352,6 @@ struct WeekRecapTests {
             let line: WeekRecap.TopLine
 
             init() throws {
-                // 日曜（10月18日）なら 17 日たっているが、今日（10月13日）は 12 日
                 let recap = try #require(
                     try WeekRecapTests.recap(
                         weekOf: WeekRecapTests.day(10, 13), today: WeekRecapTests.day(10, 13),
@@ -395,7 +390,6 @@ struct WeekRecapTests {
 
         @Suite("達成した週のあとの週のとき")
         struct AfterAchievedWeek {
-            /// 11月8日に達成した `Goal.losing()`
             static func achieved(closure: Goal.Closure?) throws -> Goal {
                 try Goal.losing(
                     achievement: .inTokyo(
@@ -403,7 +397,6 @@ struct WeekRecapTests {
                     closure: closure)
             }
 
-            /// 11月9日〜15日の週
             static func topLine(of goal: Goal) throws -> WeekRecap.TopLine {
                 let recap = try #require(
                     try WeekRecapTests.recap(
@@ -475,7 +468,6 @@ struct WeekRecapTests {
         @Suite("維持の目標のとき")
         struct Maintaining {
             static func topLine(trend kilograms: Double) throws -> WeekRecap.TopLine {
-                // 10月20日に始めた、65.0 kg を保つ目標
                 let recap = try #require(
                     try WeekRecapTests.recap(
                         weekOf: WeekRecapTests.day(10, 26), today: WeekRecapTests.day(11, 3),

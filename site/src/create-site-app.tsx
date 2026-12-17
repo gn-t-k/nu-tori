@@ -3,8 +3,6 @@ import { SiteLayout } from "./site-layout";
 import { siteOrigin } from "./site-origin";
 import { canonicalPathOf, type SitePage } from "./site-page";
 
-// vite build が @hono/vite-ssg でこのアプリの経路を静的なファイルに書き出す。出したあとは動かない（振り分けは worker.ts）。
-// 本番の書き出し（site-app.tsx）と、テストだけの版を足した書き出し（testing/test-site-app.tsx）が、ページの並びだけを変えて使う
 export const createSiteApp = (pages: readonly SitePage[]): Hono => {
   const app = new Hono();
 
@@ -19,7 +17,6 @@ export const createSiteApp = (pages: readonly SitePage[]): Hono => {
   }
 
   app.get("/sitemap.xml", (c) => {
-    // LP の版はどれも / を正規の URL にするので、同じ URL を1つにまとめる
     const urls = new Set(
       pages.flatMap((page) => {
         const canonicalPath = canonicalPathOf(page);

@@ -3,9 +3,8 @@ import Foundation
 import Network
 import NuToriCore
 
-/// バックグラウンド更新で起こされたとき、電波が戻ったとき、端末の日付かタイムゾーンが変わったときを、同期の段取りに知らせる
 final class RecordSyncTriggers {
-    /// Info.plist の `BGTaskSchedulerPermittedIdentifiers` と同じ
+    // Info.plist の `BGTaskSchedulerPermittedIdentifiers` と同じ
     static let refreshTaskIdentifier = "app.nu-tori.refresh"
 
     init(recordSync: RecordSync, health: HealthSyncSession) {
@@ -69,7 +68,6 @@ final class RecordSyncTriggers {
         networkMonitor = monitor
     }
 
-    /// 端末のタイムゾーンが変わったとき、日付が変わったときに、記録忘れの通知を置き直し、開いていれば知らせを出す時刻を待ち直す
     private func watchClock() {
         guard clockObservers.isEmpty else { return }
         clockObservers = [Notification.Name.NSSystemTimeZoneDidChange, .NSCalendarDayChanged].map {

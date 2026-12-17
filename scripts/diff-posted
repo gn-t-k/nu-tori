@@ -1,6 +1,4 @@
 #!/usr/bin/env bash
-# GitHub に書いた Issue・PR・コメントの本文を読み直し、手元の元の本文と比べる。
-# 書くと書式が崩れることがあるので（docs/agents/git.md「クラウドのセッションで GitHub を操作する」）、書いたら毎回これで確かめる
 set -euo pipefail
 
 usage() {
@@ -13,7 +11,6 @@ USAGE
     exit 2
 }
 
-# 末尾に自動で足される署名は、コメントと PR で形が違い、セッションの URL が付くこともある
 normalize() {
     tr -d '\r' | sed -E 's/[[:space:]]+$//' | awk '
         { line[NR] = $0 }

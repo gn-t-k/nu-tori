@@ -1,6 +1,5 @@
 import XCTest
 
-/// 値を変えたあとの体重のシートは、ドラッグで高さを切り替えられ、下げても閉じない
 @MainActor
 final class WeightEntrySheetHeightAfterChangingValueUITests: XCTestCase {
     private var app = XCUIApplication()

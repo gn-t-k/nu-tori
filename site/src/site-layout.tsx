@@ -5,7 +5,6 @@ import { siteOrigin } from "./site-origin";
 import { canonicalPathOf, type SitePage } from "./site-page";
 import { webAnalytics } from "./web-analytics";
 
-// 全ページで共通の外枠（<head>、ヘッダー、足）。足のリンクは、書き出すページの並び（pages）の公開のページから作る
 export const SiteLayout = ({
   page,
   pages,

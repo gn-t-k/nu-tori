@@ -3,10 +3,8 @@ import SwiftUI
 
 struct DayRingStrip: View {
     let weeks: [RingStrip.Week]
-    /// タイムラインで見ている日。帯は、その日の週を出す
     let selectedDay: CalendarDay
     let today: CalendarDay
-    /// 読み込み中は、使い始めた日がまだ無いので開けない
     let openableDays: ClosedRange<CalendarDay>?
     let onSelect: (CalendarDay) -> Void
 
@@ -85,7 +83,6 @@ struct DayRingStrip: View {
                     [
                         hasWeightRecord ? "体重の記録あり" : "体重の記録なし",
                         dayRing.hasRecordedFood ? "食事の記録あり" : nil,
-                        // 1日の目安と比べる日は、一周が目安になる
                         dayRing.dailyGuide.map {
                             "1日の目安 \(NutritionText.kilocalories($0.energyKilocalories))"
                         },
@@ -120,7 +117,6 @@ struct DayRingStrip: View {
                     .fill(Color(.tertiarySystemFill))
             }
         }
-        // コンポーネントの見本は、まだ来ていない日を 0.45 で薄くする。見ている日は薄くしない
         .opacity(day > today && day != selectedDay ? 0.45 : 1)
     }
 
@@ -135,18 +131,14 @@ struct DayRingStrip: View {
                 lineWidth: 4.5, background: Color(.systemGroupedBackground)
             )
             .overlay {
-                // 体重を記録した日は、丸の中に灰色の点を付ける
                 if hasWeightRecord {
                     Circle()
                         .fill(Color.secondary)
                         .frame(width: 7, height: 7)
-                        // タイムラインに体重の行が出入りするのと同時に、薄れで付け外しする
                         .transition(.opacity)
                 }
             }
             .animation(TimelineMotion.animation, value: hasWeightRecord)
-            // 食事を記録して塗りが変わったとき、塗りを伸ばし、丸に目を向けさせる。
-            // 週を送ったときは日ごとに別の丸になるので動かない
             .animation(TimelineMotion.animation, value: arcs)
             .modifier(RingChangeEmphasis(arcs: arcs))
         }
@@ -168,7 +160,6 @@ struct DayRingStrip: View {
 
     private enum Ring: Equatable {
         case hidden
-        /// 塗る長さが無い日は空の輪
         case shown(arcs: DayRing.Arcs?, exceedsDailyGuide: Bool, hasWeightRecord: Bool)
     }
 }

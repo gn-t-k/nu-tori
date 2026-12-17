@@ -9,7 +9,6 @@ extension TimelineTests {
     struct ReplyLines {
         static let day = CalendarDay(year: 2026, month: 9, day: 24)
 
-        /// 1つの送った文章の吹き出し
         static func bubble(
             status: SentTextStatus?,
             replies: [AiUtterance] = [],

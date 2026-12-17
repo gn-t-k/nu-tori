@@ -1,9 +1,10 @@
 public import Foundation
+public import NuToriAPI
 
-/// 食事の書き込み。送り待ちの置き場には、食事の種類の名前と、この中身の JSON で入る
 public enum MealWrite: PendingWriteBody {
     case create(Meal)
-    /// 撮った時刻を直す。時差・送った時刻・入口は変えない
+    // 写しに振った ID と元の ID の対だけを持ち、写す中身は持たない（#1254）
+    case createUsualDishMeal(Meal, dishes: [NewUsualDishMeal.DishCopy])
     case update(mealId: UUID, eatenAt: Date)
     case delete(mealId: UUID)
 
@@ -16,16 +17,19 @@ public enum MealWrite: PendingWriteBody {
         self = write
     }
 
-    /// 送り待ちに保存する JSON。キーを足すときは、無くても読める形にする（`docs/agents/sync.md`「置き場の約束」）
-    /// case を足しても、前の版が残した送り待ちはそのまま読める（case ごとのキーで入るため）
+    // キーを足すときは、無くても読める形にする（`docs/agents/sync.md`「置き場の約束」）
     public enum Stored: Codable {
         case create(StoredMeal)
+        case createUsualDishMeal(StoredMeal, dishes: [StoredDishCopy])
         case update(mealId: UUID, eatenAt: Date)
         case delete(mealId: UUID)
 
         init(_ write: MealWrite) {
             switch write {
             case .create(let meal): self = .create(StoredMeal(meal))
+            case .createUsualDishMeal(let meal, let dishes):
+                self = .createUsualDishMeal(
+                    StoredMeal(meal), dishes: dishes.map(StoredDishCopy.init))
             case .update(let mealId, let eatenAt): self = .update(mealId: mealId, eatenAt: eatenAt)
             case .delete(let mealId): self = .delete(mealId: mealId)
             }
@@ -34,6 +38,8 @@ public enum MealWrite: PendingWriteBody {
         func write() -> MealWrite? {
             switch self {
             case .create(let stored): stored.meal().map { .create($0) }
+            case .createUsualDishMeal(let stored, let dishes):
+                stored.meal().map { .createUsualDishMeal($0, dishes: dishes.map(\.dishCopy)) }
             case .update(let mealId, let eatenAt): .update(mealId: mealId, eatenAt: eatenAt)
             case .delete(let mealId): .delete(mealId: mealId)
             }
@@ -46,9 +52,7 @@ public enum MealWrite: PendingWriteBody {
         let eatenUtcOffsetSeconds: Int
         let sentAt: Date
         let sentTimeZoneIdentifier: String
-        /// `Meal.Entry.storedName`
         let entry: String
-        /// 文章の食事だけが持つ。キーが無い前の版の送り待ちも読める
         let sentTextId: UUID?
         let photoIds: [UUID]
 
@@ -82,5 +86,39 @@ public enum MealWrite: PendingWriteBody {
     }
 }
 
-/// 食事の送り待ち
+extension MealWrite {
+    public struct StoredDishCopy: Codable {
+        let dishId: UUID
+        let sourceDishId: UUID
+        let ingredients: [StoredIngredientCopy]
+
+        init(_ copy: NewUsualDishMeal.DishCopy) {
+            dishId = copy.dishId
+            sourceDishId = copy.sourceDishId
+            ingredients = copy.ingredients.map(StoredIngredientCopy.init)
+        }
+
+        var dishCopy: NewUsualDishMeal.DishCopy {
+            NewUsualDishMeal.DishCopy(
+                dishId: dishId, sourceDishId: sourceDishId,
+                ingredients: ingredients.map(\.ingredientCopy))
+        }
+    }
+
+    public struct StoredIngredientCopy: Codable {
+        let ingredientId: UUID
+        let sourceIngredientId: UUID
+
+        init(_ copy: NewUsualDishMeal.IngredientCopy) {
+            ingredientId = copy.ingredientId
+            sourceIngredientId = copy.sourceIngredientId
+        }
+
+        var ingredientCopy: NewUsualDishMeal.IngredientCopy {
+            NewUsualDishMeal.IngredientCopy(
+                ingredientId: ingredientId, sourceIngredientId: sourceIngredientId)
+        }
+    }
+}
+
 public typealias PendingMealWrite = Pending<MealWrite>

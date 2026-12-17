@@ -82,7 +82,6 @@ describe("課金の仕事が動く時刻", () => {
   });
 });
 
-// 無料体験の最後の日が 2026-11-02 になる、取引の無いアカウント
 const freeTrialFacts = (): Facts => ({
   startedOn: "2026-10-04",
   billingStartedOn: "2026-01-01",

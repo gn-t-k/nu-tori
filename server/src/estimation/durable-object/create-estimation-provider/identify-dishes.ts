@@ -14,7 +14,6 @@ import { identifiedDishSchema } from "./identified-dish-schema";
 import { requestStructuredOutput } from "./request-structured-output";
 import { toIdentifiedDishes } from "./to-identified-dishes";
 
-// ①: 写真（1食事に 1〜4 枚）から、料理と材料と量を読み取る。推定し直しでは、写真と料理の今の値から、その料理1つを読み取る
 export const identifyDishes = async (
   client: Anthropic,
   userId: string,
@@ -24,7 +23,6 @@ export const identifyDishes = async (
   EstimationProviderReply<IdentifiedDishes>,
   R.InferFailure<EstimationProvider["identifyDishes"]>
 > => {
-  // 写真を読むので長めにする。試み全体の上限（3 分）に、② の上限と合わせて収まる長さにする
   const timeLimitMs = 90_000;
   const requested = await requestStructuredOutput(
     client,
@@ -33,7 +31,6 @@ export const identifyDishes = async (
       content: [
         ...request.photos.map((photo): Anthropic.ImageBlockParam => ({
           type: "image",
-          // 端末が送る縮小版は JPEG に限る（受け口が JPEG だけを受け付ける）
           source: {
             type: "base64",
             media_type: "image/jpeg",
@@ -62,11 +59,9 @@ export const identifyDishes = async (
   );
 };
 
-// 写真の推定の指示
 const mealInstruction = "この食事の料理と材料を答えてください。";
 
-// 名前を直した・足した料理の推定し直しの指示（#332 の「① に渡すもの」）。使う人が直した材料と料理の量だけを渡す。
-// 文章の食事は写真が無いので、名前だけから推定させる（#419 の「文章の食事」）
+// 推定し直しでは、使う人が直した材料と料理の量だけを渡す（#332 の「① に渡すもの」）
 const toReestimationInstruction = (
   { name, correctedIngredients, correctedQuantity }: DishToReestimate,
   { hasPhotos }: { hasPhotos: boolean },

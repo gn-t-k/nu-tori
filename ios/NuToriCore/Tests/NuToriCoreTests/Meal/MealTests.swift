@@ -9,7 +9,6 @@ struct MealTests {
         let meal: Meal
 
         init() throws {
-            // ロサンゼルスの 9月23日 19:40 に撮り、東京の 9月25日 8:00 に送った
             meal = try .fixture(
                 eatenAt: "2026-09-24T02:40:00Z", utcOffsetSeconds: -7 * 3600,
                 sentAt: "2026-09-24T23:00:00Z", in: "Asia/Tokyo")

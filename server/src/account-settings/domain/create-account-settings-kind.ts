@@ -3,7 +3,6 @@ import type { AccountSettings } from "./account-settings";
 import type { AccountSettingsStore } from "./account-settings-store";
 import type { AccountSettingsWrite } from "./account-settings-write";
 
-// アカウントの設定の種類。記録が無くても直す書き込みで送り、無ければ作る。受け付けない値は無い
 export const createAccountSettingsKind = (
   store: AccountSettingsStore,
 ): RecordKind<"account_settings", AccountSettingsWrite, AccountSettings> => ({
@@ -15,7 +14,6 @@ export const createAccountSettingsKind = (
       return {
         result: "applied",
         writeKind: "update",
-        // 記録は1件なので、あればその ID で控えと変更を並べる
         recordId: current?.id ?? accountSettings.id,
         addedChanges: [],
         usageEvents: [],

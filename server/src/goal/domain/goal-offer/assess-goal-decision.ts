@@ -15,7 +15,6 @@ import { offerMaintenance } from "./offer-maintenance";
 import { offerWeightChange } from "./offer-weight-change";
 import { type GoalProposals, proposeGoalsOnBasis } from "./propose-goals-on-basis";
 
-// 選んだもの。維持、ゆるめ・標準・ハードの案、自分で決めた目標体重のどれか
 export type GoalChoice =
   | { type: "maintain" }
   | { type: "proposal"; direction: WeightChangeDirection; deadlineOn: string; pace: ProposalPace }
@@ -26,38 +25,31 @@ export type GoalChoice =
       targetWeightKg: number;
     };
 
-// 端末が見せていた値
 export type ShownGoal = {
   targetWeightKg: number;
   dailyGuide: DailyGuideAmounts;
 };
 
-// 決めるかの判定。決めるなら書く値を持つ
 export type GoalDecisionAssessment =
   | {
       status: "accepted";
       targetWeightKg: number;
       dailyGuide: ComputedDailyGuide;
       weightChange: GoalWeightChange | undefined;
-      // 1日の目安が下限を下回らないよう、速さを落とした案があったか
       hadSlowedProposal: boolean;
     }
-  // 開始の日か見せていた値が、見せる値と違った。決めずに新しい案を返す
   | { status: "recalculated"; proposals: GoalProposals }
   | {
       status: "custom_target_weight_rejected";
       reason: CustomTargetWeightRejectionReason;
-      // その期限に受け付ける目標体重が1つも無いときは無い
       nearestAcceptedTargetWeightKg: number | undefined;
     };
 
-// 計算の元と選んだもので見せる値を出し、端末が見せていた値と同じときだけ決める。何も書かない
 export const assessGoalDecision = (
   basis: CompleteGoalSetupBasis,
   request: { startedOn: string; choice: GoalChoice; shown: ShownGoal },
 ): R.Result<GoalDecisionAssessment, GoalSetupRequestRejectedError> => {
   const { choice, shown } = request;
-  // 開始の日が違えば、受け付けるかどうかより先に、新しい開始の日の案を見せ直す
   if (basis.startedOn !== request.startedOn) {
     return recalculate(basis, choice);
   }
@@ -78,10 +70,8 @@ export const assessGoalDecision = (
 
 type ChosenGoal =
   | Extract<GoalDecisionAssessment, { status: "accepted" | "custom_target_weight_rejected" }>
-  // 選んでいた案が出せなくなった
   | { status: "unavailable" };
 
-// 見せる値から、選んだものの値を取り出す。組み直さない
 const findChosen = (
   basis: CompleteGoalSetupBasis,
   choice: GoalChoice,
@@ -151,7 +141,6 @@ const recalculate = (
     .with({ type: "maintain" }, () => ({ direction: "maintain" }))
     .with({ type: "proposal" }, { type: "custom" }, ({ direction, deadlineOn }) => ({
       direction,
-      // 開始の日がずれて期限が受け付ける幅の外に出たら、いちばん近い日に寄せて見せ直す。端末は返った期限を使い直す
       deadlineOn: moveDeadlineIntoAcceptedRange({ startedOn: basis.startedOn, deadlineOn }),
     }))
     .exhaustive();
@@ -161,7 +150,6 @@ const recalculate = (
   );
 };
 
-// 目標体重は 0.1 kg 単位、1日の目安は整数で見せているので、その単位で比べる。見せる値の目標体重は 0.1 kg 単位になっている
 const isSameAsShown = (
   accepted: Pick<
     Extract<GoalDecisionAssessment, { status: "accepted" }>,

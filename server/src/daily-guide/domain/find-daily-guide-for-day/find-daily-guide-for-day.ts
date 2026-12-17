@@ -1,5 +1,4 @@
-// その日を含む目標と、その目標の1日の目安のうち、その日に当たるもの。目標が無ければ、その日は比べない。
-// 日は YYYY-MM-DD の文字列で、文字列の順で比べる。端末にも同じ手順を置く（docs/agents/shared-rules.md の「その日の1日の目安」）
+// 端末にも同じ手順を置く（docs/agents/shared-rules.md の「その日の1日の目安」）
 export const findDailyGuideForDay = <
   TGoal extends { id: string; startedOn: string; decidedAt: Date; endedOn: string | undefined },
   TDailyGuide extends { goalId: string; effectiveOn: string },
@@ -8,7 +7,6 @@ export const findDailyGuideForDay = <
   goals: readonly TGoal[],
   dailyGuides: readonly TDailyGuide[],
 ): { goal: TGoal; dailyGuide: TDailyGuide | undefined } | undefined => {
-  // 同じ日に2回立て直すと、間の目標は開始の日と終わった日が同じになり、どの日も含まない
   const goal = findLatest(
     goals.filter(
       ({ startedOn, endedOn }) =>

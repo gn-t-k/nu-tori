@@ -1,17 +1,12 @@
 import Foundation
 
 extension Timeline {
-    /// 同じ時刻にまとめて見直した週ごとの、振り返りのカードと変更の知らせ
     struct WeeklyReviewItems {
         let card: WeeklyReviewCard
-        /// 見送った週と、指す記録がまだ届いていない週と、1日も当たらない1日の目安の週は nil
         let changeNotice: DailyGuideChangeNotice?
-        /// 見直したときのタイムゾーンの日。使い始めた日より前なら使い始めた日
         let day: CalendarDay
     }
 
-    /// 週の見直しの記録から、振り返りのカードと変更の知らせを組む。見直した週に当たっていた目標がまだ届いていなければ（目標がないあいだも）出さない
-    /// - Parameter ring: その日の1日の丸。タイムラインの丸と同じもの
     static func weeklyReviewItems(
         input: Input, firstDay: CalendarDay, ring: (CalendarDay) -> DayRing
     ) -> [WeeklyReviewItems] {
@@ -47,8 +42,6 @@ extension Timeline {
             }
     }
 
-    /// まとめた最初の週の前の1日の目安と、いちばん新しく見直せた週の1日の目安で比べる。理由の種類は、いちばん新しく見直せた週の主な理由
-    /// - Parameter batch: 同じ時刻に見直した週。古い順
     private static func changeNotice(batch: [WeeklyReview], records: GoalRecords)
         -> DailyGuideChangeNotice?
     {
@@ -63,7 +56,6 @@ extension Timeline {
             let reviewed = reviewedWeeks.last,
             let guide = records.dailyGuides.first(where: { $0.id == reviewed.guideId }),
             let goal = records.goals.first(where: { $0.id == guide.goalId }),
-            // 月曜に立て直した週の、前の目標に書いた1日の目安は1日も当たらない
             goal.closure.map({ $0.endedDay > guide.effectiveDay }) ?? true,
             let previousGuide = DailyGuideForDay(
                 on: first.effectiveDay.advanced(by: -1), goals: records.goals,

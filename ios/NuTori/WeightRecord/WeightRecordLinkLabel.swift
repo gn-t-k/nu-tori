@@ -1,6 +1,5 @@
 import SwiftUI
 
-/// 外側の余白とボタンの形は置く画面が決める
 struct WeightRecordLinkLabel: View {
     var body: some View {
         HStack {
