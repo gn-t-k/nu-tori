@@ -29,11 +29,13 @@ nonisolated final class SwiftDataSyncStore: SyncBox, RecordCacheReading, HealthS
                 Schema(versionedSchema: PendingStoreSchemaV2.self),
                 plan: PendingStoreMigrationPlan.self)
             recoveries = Mutex([])
+            archivingStores = []
         } else {
             let opened = try Self.openOnDisk(in: .applicationSupportDirectory)
             container = opened.cache
             pendingContainer = opened.pending
             recoveries = Mutex(opened.recoveries)
+            archivingStores = opened.archivingStores
         }
     }
 
@@ -46,6 +48,7 @@ nonisolated final class SwiftDataSyncStore: SyncBox, RecordCacheReading, HealthS
         container = opened.cache
         pendingContainer = opened.pending
         recoveries = Mutex(opened.recoveries)
+        archivingStores = opened.archivingStores
     }
 
     func takeRecoveries() -> [HandledFailure] {
@@ -127,6 +130,9 @@ nonisolated final class SwiftDataSyncStore: SyncBox, RecordCacheReading, HealthS
             }
             try stores.cache.save()
         }
+        for store in archivingStores {
+            try StoreFiles.removeArchives(of: store)
+        }
     }
 
     func deleteAll() async throws {
@@ -153,6 +159,7 @@ nonisolated final class SwiftDataSyncStore: SyncBox, RecordCacheReading, HealthS
     private let pendingContainer: ModelContainer
     private let kinds: RecordKindRegistry<ModelContext>
     private let recoveries: Mutex<[HandledFailure]>
+    private let archivingStores: [URL]
 
     private func onMain<T: Sendable>(_ body: @MainActor (Contexts) throws -> T) async throws -> T {
         try await MainActor.run {
@@ -265,19 +272,22 @@ nonisolated final class SwiftDataSyncStore: SyncBox, RecordCacheReading, HealthS
         let cache: ModelContainer
         let pending: ModelContainer
         let recoveries: [HandledFailure]
+        let archivingStores: [URL]
     }
 
     @MainActor private static func openOnDisk(in directory: URL) throws -> Opened {
         var recoveries: [HandledFailure] = []
-        let pending = try openPending(in: directory)
+        let pendingURL = try storeURL(named: "PendingStore", in: directory)
+        let pending = try openPending(at: pendingURL)
         if pending.archived {
             recoveries.append(.storeRecovery)
         }
         if try PendingStoreMigrationPlan.dropUnreadableRows(in: pending.container.mainContext) {
             recoveries.append(.storeRecovery)
         }
+        let legacyURL = LegacyRecordStore.url(in: directory)
         let outcome = try LegacyRecordStore.carryOver(
-            from: LegacyRecordStore.url(in: directory), into: pending.container.mainContext)
+            from: legacyURL, into: pending.container.mainContext)
         switch outcome {
         case .absent, .carriedOver(droppedUnreadable: false):
             break
@@ -285,14 +295,15 @@ nonisolated final class SwiftDataSyncStore: SyncBox, RecordCacheReading, HealthS
             recoveries.append(.storeRecovery)
         }
         let cache = try openCache(in: directory)
-        return Opened(cache: cache, pending: pending.container, recoveries: recoveries)
+        return Opened(
+            cache: cache, pending: pending.container, recoveries: recoveries,
+            archivingStores: [pendingURL, legacyURL])
     }
 
-    private static func openPending(in directory: URL) throws -> (
+    private static func openPending(at url: URL) throws -> (
         container: ModelContainer, archived: Bool
     ) {
-        let url = try storeURL(named: "PendingStore", in: directory)
-        return try StoreFiles.openArchivingUnmigratable(
+        try StoreFiles.openArchivingUnmigratable(
             schema: Schema(versionedSchema: PendingStoreSchemaV2.self),
             plan: PendingStoreMigrationPlan.self,
             name: "PendingStore",
