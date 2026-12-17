@@ -691,6 +691,28 @@ struct HealthSyncEngineTests {
             }
         }
 
+        @Suite("初回の取得を終える前に、書き込みの許可を得て、まとめて書いていないとき")
+        struct NewlyAuthorizedBeforeInitialPull {
+            let store: SyncBoxMock<RecordCacheMock>
+            let engine: HealthSyncEngine
+
+            init() throws {
+                store = try .ok(
+                    state: .fixture(hasCompletedInitialPull: false),
+                    healthState: HealthSyncState(
+                        anchor: nil, hasWrittenCachedManualRecords: false)
+                )
+                engine = .fixture(healthStore: .ok(), store: store)
+            }
+
+            @Test("書き終えた印を立てず、取得を終えたあとにまとめて書けるようにすること")
+            func waitsForInitialPull() async throws {
+                try await engine.exportCachedManualRecordsOnNewWriteAuthorization()
+
+                #expect(!store.healthState.hasWrittenCachedManualRecords)
+            }
+        }
+
         @Suite("書き込みの許可を得て、まとめて書いていないとき")
         struct NewlyAuthorized {
             let healthStore: HealthStoreMock
