@@ -429,17 +429,18 @@ public actor SyncEngine {
     ) async throws -> SyncResult.StopReason? {
         // 1回の要求で送る書き込みの数の上限。正本はサーバーの `maximumWritesPerRequest`
         let maximumWritesPerRequest = 500
-        let pending = try await store.pendingEntries()
-        for batchStart in stride(from: 0, to: pending.count, by: maximumWritesPerRequest) {
-            let batchEnd = min(batchStart + maximumWritesPerRequest, pending.count)
-            let batch = Array(pending[batchStart..<batchEnd])
-            let writes = try batch.map(syncWrite)
-            let clientState = await clientState(pendingWrites: pending[batchStart...])
+        let outgoing = try outgoingWrites(in: try await store.pendingEntries())
+        let sending = outgoing.sending
+        for batchStart in stride(from: 0, to: sending.count, by: maximumWritesPerRequest) {
+            let batchEnd = min(batchStart + maximumWritesPerRequest, sending.count)
+            let batch = sending[batchStart..<batchEnd]
+            let clientState = await clientState(
+                pendingWrites: outgoing.held + sending[batchStart...].map(\.entry))
             let result: NuToriAPIClient.PushSyncWritesResult
             do {
                 result = try await client.pushSyncWrites(
-                    writes,
-                    isFinalBatch: batchEnd == pending.count,
+                    batch.map(\.write),
+                    isFinalBatch: batchEnd == sending.count,
                     clientState: clientState
                 )
             } catch is CancellationError {
@@ -453,7 +454,7 @@ public actor SyncEngine {
             switch result {
             case .pushed(let results):
                 try await resolve(
-                    batch, with: results, rejectedWrites: &rejectedWrites,
+                    batch.map(\.entry), with: results, rejectedWrites: &rejectedWrites,
                     awaitingPullWriteIds: &awaitingPullWriteIds)
             case .badRequest:
                 return .badRequest
@@ -480,8 +481,25 @@ public actor SyncEngine {
         return writes
     }
 
-    private func syncWrite(for entry: PendingEntry) throws -> SyncWrite {
-        try writes(for: entry).syncWrite(for: entry)
+    private func outgoingWrites(in pending: [PendingEntry]) throws -> (
+        sending: [(entry: PendingEntry, write: SyncWrite)], held: [PendingEntry]
+    ) {
+        var sending: [(entry: PendingEntry, write: SyncWrite)] = []
+        for (index, entry) in pending.enumerated() {
+            guard let write = try syncWrite(for: entry) else {
+                return (sending, Array(pending[index...]))
+            }
+            sending.append((entry, write))
+        }
+        return (sending, [])
+    }
+
+    private func syncWrite(for entry: PendingEntry) throws -> SyncWrite? {
+        do {
+            return try writes(for: entry).syncWrite(for: entry)
+        } catch is PendingEntry.InvalidContentError {
+            return nil
+        }
     }
 
     private func resolve(
@@ -551,8 +569,7 @@ public actor SyncEngine {
     private func pullChanges() async throws -> SyncResult.StopReason? {
         var state = try await syncStateReadingCurrentKinds()
         while true {
-            let clientState = await clientState(
-                pendingWrites: try await store.pendingEntries()[...])
+            let clientState = await clientState(pendingWrites: try await store.pendingEntries())
             let result: NuToriAPIClient.PullSyncChangesResult
             do {
                 result = try await client.pullSyncChanges(
@@ -666,7 +683,7 @@ public actor SyncEngine {
         Task { [nutritionHealthExport] in try? await nutritionHealthExport.exportNutrition() }
     }
 
-    private func clientState(pendingWrites: ArraySlice<PendingEntry>) async -> SyncClientState {
+    private func clientState(pendingWrites: [PendingEntry]) async -> SyncClientState {
         let pendingPhotoCount = await mealPhotos.pendingUploadCount()
         let currentTime = now()
         return SyncClientState(
