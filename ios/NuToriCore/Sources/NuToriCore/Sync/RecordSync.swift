@@ -17,7 +17,8 @@ public actor RecordSync {
         mealPhotos: MealPhotos,
         errorReporting: any ErrorReportingSession,
         importHealthChanges: @escaping @Sendable () async -> Bool,
-        takeStoreRecoveries: @escaping @Sendable () -> [HandledFailure]
+        takeStoreRecoveries: @escaping @Sendable () -> [HandledFailure],
+        publishTodayGlance: @escaping @Sendable (TodayGlance?) async -> Void
     ) {
         self.store = store
         self.engines = engines
@@ -31,6 +32,7 @@ public actor RecordSync {
         self.errorReporting = errorReporting
         self.importHealthChanges = importHealthChanges
         self.takeStoreRecoveries = takeStoreRecoveries
+        self.publishTodayGlance = publishTodayGlance
     }
 
     public func sync() async throws -> SyncResult? {
@@ -173,6 +175,10 @@ public actor RecordSync {
         await replyWatches.stopAll()
     }
 
+    public func withdrawTodayGlance() async {
+        await publishTodayGlance(nil)
+    }
+
     public func turnOnUsageData() async throws {
         guard let accountId = await engines.signedInAccountId() else { return }
         try await engines.engine(accountId: accountId).setSendsUsageData(true)
@@ -221,6 +227,7 @@ public actor RecordSync {
     private let errorReporting: any ErrorReportingSession
     private let importHealthChanges: @Sendable () async -> Bool
     private let takeStoreRecoveries: @Sendable () -> [HandledFailure]
+    private let publishTodayGlance: @Sendable (TodayGlance?) async -> Void
     private var initialPullStartedAt: Date?
     private let syncRun = SharedRun<SyncResult?>()
     private var isSendingIssuedGoalSetupNotice = false
@@ -376,7 +383,25 @@ public actor RecordSync {
             await reflection.writesRejected(result.rejectedWrites)
         }
         await reflection.destinationChanged(try await accountSession.destination(afterSync: result))
+        await publishCachedTodayGlance()
         return result
+    }
+
+    private func publishCachedTodayGlance() async {
+        guard let glance = try? await cachedTodayGlance() else { return }
+        await publishTodayGlance(await isSignedIn() ? glance : nil)
+    }
+
+    private func isSignedIn() async -> Bool {
+        guard await engines.hasSession() else { return false }
+        return await engines.signedInAccountId() != nil
+    }
+
+    private func cachedTodayGlance() async throws -> TodayGlance? {
+        guard try await store.syncState()?.hasCompletedInitialPull == true else { return nil }
+        return try await TodayGlance(
+            reading: store, today: clock.today(),
+            unsentDishIds: DishSyncing.unsentDishIds(in: try await store.pendingEntries()))
     }
 
     private func publishFromPending(_ engine: SyncEngine) async {
