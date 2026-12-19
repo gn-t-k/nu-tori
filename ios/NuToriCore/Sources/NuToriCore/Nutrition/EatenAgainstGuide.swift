@@ -9,13 +9,16 @@ public struct EatenAgainstGuide: Hashable, Sendable {
         self.nutrient = nutrient
     }
 
+    public var remaining: Int? {
+        rounded.map { guide - $0 }
+    }
+
     public var remainder: Remainder {
-        guard let rounded else {
+        guard let remaining else {
             return Remainder(lead: nil, number: "—", unit: nutrient.unit)
         }
-        let difference = guide - rounded
-        let isOver = difference < 0
-        let number = NutritionText.number(.exactly(Double(abs(difference))), of: nutrient)
+        let isOver = remaining < 0
+        let number = NutritionText.number(.exactly(Double(abs(remaining))), of: nutrient)
         let bound = eaten.isLowerBound ? (isOver ? " 以上" : " 以下") : ""
         return Remainder(
             lead: isOver ? "超過" : "あと", number: number, unit: nutrient.unit + bound)

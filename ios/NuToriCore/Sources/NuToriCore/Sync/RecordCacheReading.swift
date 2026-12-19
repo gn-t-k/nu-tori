@@ -52,6 +52,10 @@ extension RecordCacheReading {
         try await read(GoalSyncing.self) { try $0.all() }
     }
 
+    public func dailyGuides() async throws -> [DailyGuide] {
+        try await read(DailyGuideSyncing.self) { try $0.all() }
+    }
+
     public func subscriptionStatus() async throws -> SubscriptionStatus? {
         try await read(SubscriptionStatusSyncing.self) { try $0.read() }
     }

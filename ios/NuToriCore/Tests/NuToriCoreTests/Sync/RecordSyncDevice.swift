@@ -12,6 +12,7 @@ struct RecordSyncDevice {
     let store: SyncBoxMock<RecordCacheMock>
     let reflection: RecordSyncReflectionMock
     let photoUploader: MealPhotoUploaderMock
+    let todayGlances: PublishedTodayGlances
     let recordSync: RecordSync
 
     init(
@@ -44,6 +45,7 @@ struct RecordSyncDevice {
         let mealPhotos = MealPhotos.fixture(uploader: photoUploader)
         let weightHealthExport = WeightHealthExportMock.unresponsive()
         let reflection = RecordSyncReflectionMock.ok()
+        let todayGlances = PublishedTodayGlances()
         let account = SignedInAccount(
             accountId: FakeSyncServer.accountId, appleUserId: "apple-user-1")
         self.clock = clock
@@ -51,6 +53,7 @@ struct RecordSyncDevice {
         self.store = store
         self.reflection = reflection
         self.photoUploader = photoUploader
+        self.todayGlances = todayGlances
         recordSync = RecordSync(
             store: store,
             engines: SyncEngineSourceMock.ok(accountId: account.accountId) { accountId in
@@ -69,7 +72,8 @@ struct RecordSyncDevice {
                     mealPhotos: mealPhotos
                 )
             },
-            clock: RecordSyncClock(now: { now }, monotonicNow: clock.now, wait: clock.wait),
+            clock: RecordSyncClock(
+                now: { now }, timeZone: { tokyo }, monotonicNow: clock.now, wait: clock.wait),
             watchReply: { try await client.watchReply(sentTextId: $0) },
             reflection: reflection,
             accountSession: AccountDevice(
@@ -99,7 +103,8 @@ struct RecordSyncDevice {
             mealPhotos: mealPhotos,
             errorReporting: errorReporting,
             importHealthChanges: importHealthChanges,
-            takeStoreRecoveries: { [] }
+            takeStoreRecoveries: { [] },
+            publishTodayGlance: { todayGlances.publish($0) }
         )
     }
 

@@ -319,6 +319,7 @@ public final class RootModel {
             goalSetup.discard()
             recordSync.stopWaitingForNoticeTime()
             Task { [recordSync] in await recordSync.stopFollowingReplies() }
+            Task { [recordSync] in await recordSync.withdrawTodayGlance() }
             Task { [missedWeightRecordWatch] in await missedWeightRecordWatch.removeAll() }
             termsAgreementSheet = nil
         case .loadingTimeline, .timeline:
