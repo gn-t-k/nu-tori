@@ -1,6 +1,6 @@
 public import Foundation
 
-public struct CalendarDay: Hashable, Sendable {
+public struct CalendarDay: Codable, Hashable, Sendable {
     public let year: Int
     public let month: Int
     public let day: Int
