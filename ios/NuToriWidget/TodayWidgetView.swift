@@ -1,3 +1,4 @@
+import AppIntents
 import NuToriCore
 import SwiftUI
 import WidgetKit
@@ -24,10 +25,10 @@ struct TodayWidgetView: View {
                 glance
                     .frame(maxWidth: .infinity)
                 VStack(spacing: 12) {
-                    startLink(.camera) {
+                    startButton(StartCameraIntent()) {
                         Label("撮る", systemImage: "camera")
                     }
-                    startLink(.weightEntry) {
+                    startButton(StartWeightEntryIntent()) {
                         Label {
                             Text("体重")
                         } icon: {
@@ -115,8 +116,10 @@ struct TodayWidgetView: View {
         }
     }
 
-    private func startLink(_ start: QuickStart, @ViewBuilder label: () -> some View) -> some View {
-        Link(destination: start.url) {
+    private func startButton<I: AppIntent>(_ intent: I, @ViewBuilder label: () -> some View)
+        -> some View
+    {
+        Button(intent: intent) {
             label()
                 .font(.headline)
                 .lineLimit(1)
@@ -125,6 +128,7 @@ struct TodayWidgetView: View {
                 .foregroundStyle(.tint)
                 .background(Color(.tertiarySystemFill), in: Capsule())
         }
+        .buttonStyle(.plain)
     }
 
     private var weightScale: some View {

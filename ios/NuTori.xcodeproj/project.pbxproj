@@ -74,6 +74,9 @@
 				Assets.xcassets,
 				Timeline/DayRingView.swift,
 				Timeline/PFC.swift,
+				Widget/QuickStartStore.swift,
+				Widget/StartCameraIntent.swift,
+				Widget/StartWeightEntryIntent.swift,
 			);
 			target = 0A0000000000000000000044 /* NuToriWidget */;
 		};

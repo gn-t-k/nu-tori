@@ -14,10 +14,18 @@ struct RootView: View {
                 content
             }
         }
-        .task { await model.open() }
+        .task {
+            openPendingQuickStart()
+            await model.open()
+        }
         .onOpenURL { url in
             guard let start = QuickStart(url: url) else { return }
             model.open(start)
+        }
+        .onReceive(NotificationCenter.default.publisher(for: QuickStartStore.changed)) { _ in
+            Task { @MainActor in
+                openPendingQuickStart()
+            }
         }
         .onChange(of: scenePhase) { _, phase in
             switch phase {
@@ -28,6 +36,7 @@ struct RootView: View {
                     await BackgroundTime.keep(named: "EstimationFollowUp", while: following)
                 }
             case .active:
+                openPendingQuickStart()
                 model.noteAppActive()
                 Task { await model.reopenIfSignedIn() }
             case .inactive:
@@ -73,6 +82,11 @@ struct RootView: View {
             }
         #endif
         return .storeKit
+    }
+
+    private func openPendingQuickStart() {
+        guard let start = QuickStartStore.take() else { return }
+        model.open(start)
     }
 
     @ViewBuilder private var content: some View {
