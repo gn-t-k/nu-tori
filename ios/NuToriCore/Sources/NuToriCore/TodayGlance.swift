@@ -9,8 +9,12 @@ public struct TodayGlance: Codable, Hashable, Sendable {
     public static let widgetKind = "TodayGlance"
 
     public static var sharedFile: URL? {
-        FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: appGroup)?
-            .appending(path: "today-glance.json")
+        #if canImport(Darwin)
+            FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: appGroup)?
+                .appending(path: "today-glance.json")
+        #else
+            nil
+        #endif
     }
 
     public init(
