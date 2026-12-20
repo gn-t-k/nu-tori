@@ -1,0 +1,33 @@
+# ウィジェット
+
+ホーム画面とロック画面に今日の1日の丸と残りの kcal を置き、中くらいの大きさでは「撮る」「体重」から記録を始める。中身はアプリが同期を終えたときと日付が変わったときに新しくなる。サインアウトすると前のアカウントの数字は残らない。
+
+## Sub-features
+
+- `widget-today-ring` 今日の1日の丸と、目安までの残り kcal が出る
+- `widget-weight-unrecorded` 今日の体重がまだなら「体重 未記録」と出る
+- `widget-quick-start-weight` 中くらいの「体重」から体重の入力が開く
+- `widget-quick-start-camera` 中くらいの「撮る」からカメラを始めようとする
+
+## How to get to it (user POV)
+
+- ホーム画面を長押ししてウィジェットを足し、nu-tori の「今日の1日の丸」を置く
+- ロック画面を長押しして、同じ丸のウィジェットを置く
+- 中くらいのウィジェットの「体重」「撮る」を押す
+
+## Driving it with verify-ios
+
+Preconditions:
+
+- アプリを一度開いて同期が終わっている（場面 `signed-in` / `previous-day`）
+
+- **体重のボタンと同じ URL。** `$S/ui-test.sh OpenWeightEntryFromQuickStartUITests`
+- **ホーム画面の小。** `$S/ui-test.sh ShowTodayWidgetOnHomeUITests`
+- **ホーム画面の中と体重。** `$S/ui-test.sh ShowTodayWidgetMediumOnHomeUITests`
+- **手で見るとき。** `$S/launch.sh "$run" signed-in weekly-review` で開いたあと、ホームに戻ってウィジェットを置く
+
+## Gotchas
+
+- シミュレーターにカメラは無いので、「撮る」を押してもカメラは出ない。体重の入力は出せる
+- ロック画面の丸は、ホーム画面と同じ `TodayWidget` の `accessoryCircular`。置く操作は UI テストから辿れないので、ロック画面を長押しして確かめる
+- ウィジェットの日付は端末の今なので、UI テストでは `now: .at(Date())` で場面の今日とそろえる
