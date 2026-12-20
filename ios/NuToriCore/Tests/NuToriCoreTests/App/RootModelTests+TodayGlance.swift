@@ -28,5 +28,13 @@ extension RootModelTests {
 
             #expect(device.todayGlances.latest == nil)
         }
+
+        @Test("ウィジェットから始めかけた記録を片づけること")
+        func clearsQuickStartOnSignOut() async {
+            device.model.open(.camera)
+            await device.model.signOut()
+
+            #expect(device.model.quickStart == nil)
+        }
     }
 }

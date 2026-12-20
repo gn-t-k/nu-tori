@@ -15,6 +15,10 @@ struct RootView: View {
             }
         }
         .task { await model.open() }
+        .onOpenURL { url in
+            guard let start = QuickStart(url: url) else { return }
+            model.open(start)
+        }
         .onChange(of: scenePhase) { _, phase in
             switch phase {
             case .background:
@@ -88,6 +92,8 @@ struct RootView: View {
                 capture: { await model.capture($0) },
                 reminderLanding: model.reminderLanding,
                 noteReminderLanded: { model.noteReminderLanded() },
+                quickStart: model.quickStart,
+                noteQuickStarted: { model.noteQuickStarted() },
                 requestNotificationPermission: {
                     await model.requestNotificationPermissionAfterWeightRecorded()
                 },

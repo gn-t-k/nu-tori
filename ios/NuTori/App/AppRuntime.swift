@@ -175,7 +175,13 @@ import SwiftData
             errorReporting: observation.errorReporting,
             importHealthChanges: { await health.importChanges() },
             takeStoreRecoveries: { store.takeRecoveries() },
-            publishTodayGlance: { _ in }
+            publishTodayGlance: { glance in
+                if let glance {
+                    await TodayGlanceFile.put(glance)
+                } else {
+                    await TodayGlanceFile.clear()
+                }
+            }
         )
         let finishedUploads = parts.finishedMealPhotoUploads
         Task {

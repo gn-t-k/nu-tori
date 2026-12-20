@@ -10,6 +10,8 @@ struct TimelineScreenContainer: View {
     let capture: (ClientUsageEvent) async -> Void
     let reminderLanding: ReminderLanding?
     let noteReminderLanded: () -> Void
+    let quickStart: QuickStart?
+    let noteQuickStarted: () -> Void
     let requestNotificationPermission: () async -> Void
     let prepareWeightEntry: () async -> Void
     let performEdit: (UserEdit) async -> UserEdit.Outcome
@@ -28,6 +30,8 @@ struct TimelineScreenContainer: View {
             capture: capture,
             reminderLanding: reminderLanding,
             noteReminderLanded: noteReminderLanded,
+            quickStart: quickStart,
+            noteQuickStarted: noteQuickStarted,
             requestNotificationPermission: requestNotificationPermission,
             prepareWeightEntry: prepareWeightEntry,
             performEdit: performEdit,

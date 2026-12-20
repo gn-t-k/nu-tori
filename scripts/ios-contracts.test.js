@@ -17,7 +17,13 @@ describe("アプリのプロジェクトとほかの置き場との約束", () =
       let problems;
       before(() => {
         problems = bundleIdProblems(
-          project("app.nu-tori", "app.nu-tori", "app.nu-tori.ui-tests", "app.nu-tori.tests"),
+          project(
+            "app.nu-tori",
+            "app.nu-tori",
+            "app.nu-tori.ui-tests",
+            "app.nu-tori.tests",
+            "app.nu-tori.widget",
+          ),
           wrangler("app.nu-tori", "app.nu-tori"),
         );
       });

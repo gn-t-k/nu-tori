@@ -52,6 +52,9 @@ struct TodayGlanceTests {
                         arcs: DayRing.Arcs(protein: 0.1, fat: 0.225, carbohydrate: 0.175),
                         exceedsDailyGuide: false, remainingKilocalories: 925,
                         hasWeightRecord: true))
+            #expect(
+                glance.ring(on: TodayGlanceTests.today)?.remainder
+                    == EatenAgainstGuide.Remainder(lead: "あと", number: "925", unit: "kcal"))
         }
     }
 
@@ -68,6 +71,9 @@ struct TodayGlanceTests {
                         arcs: DayRing.Arcs(protein: 0.2, fat: 0.45, carbohydrate: 0.35),
                         exceedsDailyGuide: true, remainingKilocalories: -150,
                         hasWeightRecord: false))
+            #expect(
+                glance.ring(on: TodayGlanceTests.today)?.remainder
+                    == EatenAgainstGuide.Remainder(lead: "超過", number: "150", unit: "kcal"))
         }
     }
 

@@ -1,9 +1,17 @@
-import Foundation
+public import Foundation
 
 public struct TodayGlance: Codable, Hashable, Sendable {
     let day: CalendarDay
     let today: Ring
     let nextDay: Ring
+
+    public static let appGroup = "group.app.nu-tori"
+    public static let widgetKind = "TodayGlance"
+
+    public static var sharedFile: URL? {
+        FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: appGroup)?
+            .appending(path: "today-glance.json")
+    }
 
     public init(
         today: CalendarDay, weightRecords: [WeightRecord], meals: [MealCard], goals: [Goal],
@@ -34,6 +42,9 @@ public struct TodayGlance: Codable, Hashable, Sendable {
         public let remainingKilocalories: Int?
         public let hasWeightRecord: Bool
 
+        public static let empty = Ring(
+            arcs: nil, exceedsDailyGuide: false, remainingKilocalories: nil, hasWeightRecord: false)
+
         public init(
             arcs: DayRing.Arcs?, exceedsDailyGuide: Bool, remainingKilocalories: Int?,
             hasWeightRecord: Bool
@@ -42,6 +53,19 @@ public struct TodayGlance: Codable, Hashable, Sendable {
             self.exceedsDailyGuide = exceedsDailyGuide
             self.remainingKilocalories = remainingKilocalories
             self.hasWeightRecord = hasWeightRecord
+        }
+
+        public var remainder: EatenAgainstGuide.Remainder {
+            guard let remainingKilocalories else {
+                return EatenAgainstGuide.Remainder(
+                    lead: nil, number: "—", unit: Nutrient.energyKcal.unit)
+            }
+            let isOver = remainingKilocalories < 0
+            return EatenAgainstGuide.Remainder(
+                lead: isOver ? "超過" : "あと",
+                number: NutritionText.number(
+                    .exactly(Double(abs(remainingKilocalories))), of: .energyKcal),
+                unit: Nutrient.energyKcal.unit)
         }
 
         init(_ dayRing: DayRing) {

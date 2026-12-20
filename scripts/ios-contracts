@@ -37,7 +37,7 @@ const main = () => {
 const bundleIdProblems = (project, wrangler) => {
   const appIds = [...project.matchAll(/PRODUCT_BUNDLE_IDENTIFIER = "?([^";]+)"?;/g)]
     .map((match) => match[1])
-    .filter((id) => !/\.(ui-)?tests$/.test(id));
+    .filter((id) => !/\.((ui-)?tests|widget)$/.test(id));
   const audiences = [...wrangler.matchAll(/"APPLE_BUNDLE_ID"\s*:\s*"([^"]*)"/g)].map((match) => match[1]);
   const wrong = [
     ...appIds.filter((id) => id !== BUNDLE_ID).map((id) => `${PROJECT} の PRODUCT_BUNDLE_IDENTIFIER が ${id}`),

@@ -28,6 +28,8 @@
             capture: { _ in },
             reminderLanding: nil,
             noteReminderLanded: {},
+            quickStart: nil,
+            noteQuickStarted: {},
             requestNotificationPermission: {},
             prepareWeightEntry: {},
             performEdit: { _ in .unwritten },
