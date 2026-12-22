@@ -58,7 +58,7 @@ Anthropic の鍵が無い回では、写真の食事の推定を待つ上限（�
 
 - Anthropic の鍵が無い回では、推定・読み分け・返事の結果まで進まない。推定が始まる（`estimating`）ことと、Anthropic まで届いた（確かめの口で `authentication_error`）ことまでしか確かめられない。鍵が要る入口（推定・読み分け・返事の結果と、推定できた料理を使う入口）に触れた変更で鍵が読めなければ、`docs/agents/review.md` の「このセッションで回せないとき」のとおり止まる
 - 返事が作れなかった（`failed`）文章を送り直して返事が作られるところは、鍵があっても通せない（`features/reply.md` の Gotchas）。`main-flow-on-development` も通らない。`server/src/sent-text/http/resend.test.ts` が確かめていて、本物の経路では TestFlight の版で確かめる
-- 24時間に受け取る写真の数の上限と、食事が届かないまま期限を過ぎた写真の控えの取り消しは、手元で通さない（`features/meal-estimation.md` の Gotchas）。`server/src/http/meal-photo-routes/meal-photo-routes.test.ts` が確かめている
+- 24時間に受け取る写真の数の上限と、食事が届かないまま期限を過ぎた写真の控えの取り消しと、写真が届かないまま期限を過ぎた食事が `failed` になるところは、手元で通さない（`features/meal-estimation.md` の Gotchas）。`server/src/http/meal-photo-routes/meal-photo-routes.test.ts` が確かめている
 - Sign in with Apple、Apple のサーバー間通知、App Store の取引は、Apple を通すので手元で動かせない。TestFlight の版で確かめる
 - アプリの画面は、このスキルの外。`verify-ios` で確かめる。アプリをこの回につないで動かすのは `verify-ios` の「手元のサーバーにつないで動かす」で、時の経過で起きる知らせを見るのも同じ道（同じスキルの「時の経過で起きる知らせを確かめる」）
 

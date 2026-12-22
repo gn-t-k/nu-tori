@@ -25,7 +25,7 @@ Preconditions:
 
 - **送ると返事が届く・送り直す。** `$S/ui-test.sh SendTextWithConversationScenarioUITests`
 - **ひらがなを確定して送る。** `$S/ui-test.sh SendConfirmedKanaTextUITests`
-- **コピーと選択。** `$S/ui-test.sh CopyAndSelectUtteranceUITests`。全体が選ばれたかはテストが確かめないので、回のフォルダの `evidence/attachments/` の画面（「全体を選んだ返事」「全体を選んだ吹き出し」）で見る
+- **コピーと選択。** `$S/ui-test.sh CopyAndSelectUtteranceUITests`。返事の「コピー」は、ボタンが出ることだけを見る（押して貼るのは吹き出しだけ）。全体が選ばれたかはテストが確かめないので、回のフォルダの `evidence/attachments/` の画面（「全体を選んだ返事」「全体を選んだ吹き出し」）で見る
 - **手で見るとき。** `$S/launch.sh "$run" signed-in conversation` で開き、プリセット（`preset-chip` の「ここまでの食事のフィードバック」）を押して書く欄に入れ、`composer-send` を押す。送ってから10秒ほどで返事（`reply`）が届く
 
 ## Gotchas
