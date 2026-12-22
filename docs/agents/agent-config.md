@@ -6,6 +6,12 @@ skill の置き場とリンク、サブエージェントの定義、MCP の設�
 
 外のリポジトリの skill は `skills-lock.json` で管理する（`npx skills add <リポジトリ> -s <名前> -a claude-code -a codex` で入れる）。更新は、作業の PR とは別の PR（ブランチ `claude/update-skills-<日付>`）で取り込む。更新で上書きされるため、lock にある skill は直接編集しない。
 
+更新の PR は、開発者が何が変わるかを知ってから merge を決める（2026-12-23 に開発者が決めた）。差分を読み、PR の本文の `## スキルごとの変更` に、変わったスキルごとに次を平易な日本語で書く。merge を頼むときは、PR のリンクだけで済ませず、この節の中身を添える。
+
+- 何をするスキルか（1文）
+- 使うと何が変わるか。動きが変わらない直し（書式、言い回し）なら、そう書く
+- 気をつけること（新しく動かすコマンド、外への通信、このリポジトリの決まりとの食い違い）。無ければ「無い」と書く
+
 - emilkowalski/skills は、nu-tori の道具（SwiftUI のアプリと Hono の静的なサイト）で使うアニメーションと見た目の skill と、案内役の `ask-emil` を入れた。React・React Native・Sonner 向けの `animate-expo`・`ask-sonner`・`pick-ui-library`・`mobile-native`、Swift の書き方を `docs/agents/languages/swift.md` と別に決める `write-swift`、決まりの置き場を `docs/agents/decisions.md` と別に決める `learn-taste` は入れていない。`prototype` は mattpocock/skills の `prototype` と名前がぶつかり、lock は名前で引くので入れられない。`ask-emil` の案内は、入れていない skill も指す。案内が指す `/prototype` は、このリポジトリでは mattpocock/skills のもの
 - mattpocock/skills の `wayfinder`・`to-tickets`・`implement`・`implement-spec`・`triage` と、自作の `dispatch` は入れない（#1177、#1262）。案内役の `ask-matt` と、雛形の `setup-matt-pocock-skills` は、入れていないものも指す
 - `byethrow` は、`@praha/byethrow-docs` の `init claude` が書き出す skill を、`server/` の依存から docs を引く形に直したもの

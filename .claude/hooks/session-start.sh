@@ -48,7 +48,7 @@ else
   else
     contexts+=("skills-lock.json の skill に更新がありました。更新は ${skills_tree}（origin/main から作った worktree）に当ててあり、作業ツリーは変わっていません。作業中のブランチとは別の PR にしてください。
 1. 開いている PR に、ブランチ名が claude/update-skills で始まるものがあれば、PR を作らずに git worktree remove --force ${skills_tree} で消す
-2. 無ければ、その worktree でブランチ claude/update-skills-<今日の日付> を作り、「skill を更新」のコミットにして push し、PR を出してユーザーに伝える。終わったら worktree を消す
+2. 無ければ、その worktree でブランチ claude/update-skills-<今日の日付> を作り、「skill を更新」のコミットにして push し、docs/agents/agent-config.md の「スキル」のとおりにスキルごとの変更を本文に書いた PR を出し、その変更を添えてユーザーに merge を頼む。終わったら worktree を消す
 変わったファイル:
 $changed")
   fi

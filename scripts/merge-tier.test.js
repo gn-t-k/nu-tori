@@ -385,6 +385,16 @@ describe("差分のパスから merge のフェーズを決めること", () => 
       });
     });
 
+    describe("外から取り込んだスキルだけに触るとき", () => {
+      beforeEach(() => {
+        lines = ["M\t.agents/skills/wizard/template.sh"];
+      });
+
+      it("理由を添えて待つと返すこと", () => {
+        assert.equal(judge(lines).stdout, "待つ\n  M\t.agents/skills/wizard/template.sh\t外から取り込んだスキル\n");
+      });
+    });
+
     describe("照合が照らす決まりを書いた文書に触るとき", () => {
       beforeEach(() => {
         lines = ["M\tdocs/agents/privacy.md"];
