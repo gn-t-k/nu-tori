@@ -27,7 +27,7 @@ Preconditions:
 - なし（アカウント `signed-in` と、行ごとの API の場面が、サインイン済みの状態と記録を作る）
 
 - **入力欄から記録する。** `$S/ui-test.sh RecordWeightFromComposerUITests`
-- **知らせから記録する。** `$S/ui-test.sh WeightNoticeAfterNoticeTimeUITests`
+- **知らせから記録する。** `$S/ui-test.sh WeightNoticeAfterNoticeTimeUITests`。記録がタイムラインに出るかはテストが見ないので、回のフォルダの `evidence/attachments/` の画面「知らせの中で記録した」で見る
 - **直す。** `$S/ui-test.sh CorrectWeightFromWeightScreenUITests`
 - **目標の画面と週の振り返りから開く。** `$S/ui-test.sh OpenGoalFromDaySummaryAndWeightScreenUITests` の `test_目標の画面の体重の記録から体重の画面を開き戻ると目標の画面に戻ること`。`$S/ui-test.sh OpenWeeklyReviewAndGoalFromMondayTimelineUITests` の `test_週の振り返りの体重の記録からその週の日曜の体重の画面を開くこと`
 - **電波が無いとき。** `$S/ui-test.sh RecordWeightOfflineUITests`
