@@ -20,6 +20,7 @@ const main = () => {
   }
   if (args[0] === "--list") {
     for (const { name, reason, paths } of GATES) console.log(`- ${name}: ${formatPaths(paths)}\n  - ${reason}`);
+    console.log("- 外から取り込んだスキル: `skills-lock.json` に載る `.agents/skills/<名前>/`\n  - 何が変わるかを、開発者が知ってから入れる");
     for (const { name, reason, paths } of PHASE2_GATES) console.log(`- ${name}（フェーズ2だけ）: ${formatPaths(paths)}\n  - ${reason}`);
     return 0;
   }
@@ -47,7 +48,8 @@ const parseNameStatus = (text) =>
 
 const classifyAll = (changes) => {
   const agentDocuments = pickAgentDocuments(changes.map(({ path }) => path));
-  return changes.map((change) => ({ ...change, ...classify(change, agentDocuments) }));
+  const externalSkills = readExternalSkills();
+  return changes.map((change) => ({ ...change, ...classify(change, agentDocuments, externalSkills) }));
 };
 
 const report = (classified) => {
@@ -196,9 +198,13 @@ const matches = (path, gatePath) => {
 
 const matchesExactly = (path, gatePath) => (gatePath.endsWith("/") ? path.startsWith(gatePath) : path === gatePath);
 
-const classify = ({ status, path }, agentDocuments) => {
+const readExternalSkills = () =>
+  Object.keys(JSON.parse(readFileSync(join(root, "skills-lock.json"), "utf8")).skills).map((name) => `.agents/skills/${name}/`);
+
+const classify = ({ status, path }, agentDocuments, externalSkills) => {
   const gate = GATES.find(({ paths }) => matchesAny(path, paths));
   if (gate !== undefined) return { tier: TIER.wait, reason: `フェーズ1・フェーズ2に入れないもの（${gate.name}）` };
+  if (matchesAny(path, externalSkills)) return { tier: TIER.wait, reason: "外から取り込んだスキル" };
   if (path.startsWith("docs/research/")) return { tier: TIER.research, reason: "調べもの" };
   if (agentDocuments.has(path)) return { tier: TIER.phase1, reason: "エージェントが読む文書" };
   if (isTest(path)) {
