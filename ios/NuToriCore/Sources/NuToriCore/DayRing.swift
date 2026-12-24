@@ -36,7 +36,7 @@ public struct DayRing: Hashable, Sendable {
         return eaten / Double(dailyGuide.energyKilocalories)
     }
 
-    public struct Arcs: Hashable, Sendable {
+    public struct Arcs: Codable, Hashable, Sendable {
         public let protein: Double
         public let fat: Double
         public let carbohydrate: Double

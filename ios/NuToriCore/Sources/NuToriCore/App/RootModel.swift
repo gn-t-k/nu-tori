@@ -6,6 +6,7 @@ public import Observation
 public final class RootModel {
     public private(set) var screen: Screen = .opening
     public private(set) var reminderLanding: ReminderLanding?
+    public private(set) var quickStart: QuickStart?
     public let clock: DeviceClock
     public let goalSetup: GoalSetupSession
     public let subscriptionPurchases: SubscriptionPurchases
@@ -118,6 +119,19 @@ public final class RootModel {
 
     public func noteReminderLanded() {
         reminderLanding = nil
+    }
+
+    public func open(_ start: QuickStart) {
+        switch screen {
+        case .opening, .loadingTimeline, .timeline:
+            quickStart = start
+        case .signIn:
+            return
+        }
+    }
+
+    public func noteQuickStarted() {
+        quickStart = nil
     }
 
     public func requestNotificationPermissionAfterWeightRecorded() async {
@@ -319,8 +333,10 @@ public final class RootModel {
             goalSetup.discard()
             recordSync.stopWaitingForNoticeTime()
             Task { [recordSync] in await recordSync.stopFollowingReplies() }
+            Task { [recordSync] in await recordSync.withdrawTodayGlance() }
             Task { [missedWeightRecordWatch] in await missedWeightRecordWatch.removeAll() }
             termsAgreementSheet = nil
+            quickStart = nil
         case .loadingTimeline, .timeline:
             break
         }

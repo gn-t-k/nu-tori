@@ -11,6 +11,8 @@ struct TimelineScreen: View {
     let capture: (ClientUsageEvent) async -> Void
     let reminderLanding: ReminderLanding?
     let noteReminderLanded: () -> Void
+    let quickStart: QuickStart?
+    let noteQuickStarted: () -> Void
     let requestNotificationPermission: () async -> Void
     let prepareWeightEntry: () async -> Void
     let performEdit: (UserEdit) async -> UserEdit.Outcome
@@ -140,6 +142,14 @@ struct TimelineScreen: View {
                 }
             )
             .ignoresSafeArea()
+        }
+        .onChange(of: quickStart, initial: true) { _, start in
+            guard let start else { return }
+            switch start {
+            case .camera: send(.cameraTapped)
+            case .weightEntry: send(.weightEntryTapped)
+            }
+            noteQuickStarted()
         }
         .haptic(writeHaptic)
         .mealEstimationHaptics(for: snapshot.meals)

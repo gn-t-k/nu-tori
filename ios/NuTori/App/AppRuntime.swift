@@ -164,7 +164,8 @@ import SwiftData
                 clock: clock, errorReporting: observation.errorReporting,
                 healthEngine: health.engine, mealPhotos: mealPhotos),
             clock: RecordSyncClock(
-                now: clock.now, monotonicNow: { .now }, wait: { try await Task.sleep(for: $0) }),
+                now: clock.now, timeZone: clock.timeZone, monotonicNow: { .now },
+                wait: { try await Task.sleep(for: $0) }),
             watchReply: { try await client.watchReply(sentTextId: $0) },
             reflection: reflector,
             accountSession: session,
@@ -173,7 +174,14 @@ import SwiftData
             mealPhotos: mealPhotos,
             errorReporting: observation.errorReporting,
             importHealthChanges: { await health.importChanges() },
-            takeStoreRecoveries: { store.takeRecoveries() }
+            takeStoreRecoveries: { store.takeRecoveries() },
+            publishTodayGlance: { glance in
+                if let glance {
+                    await TodayGlanceFile.put(glance)
+                } else {
+                    await TodayGlanceFile.clear()
+                }
+            }
         )
         let finishedUploads = parts.finishedMealPhotoUploads
         Task {

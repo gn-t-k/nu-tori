@@ -15,6 +15,7 @@ struct RootModelDevice {
     let analytics: AnalyticsSessionMock
     let log: CallLog
     let reflector: RecordSyncReflector
+    let todayGlances: PublishedTodayGlances
     let model: RootModel
     let madeGoalSetupFlows: Tally
 
@@ -80,6 +81,7 @@ struct RootModelDevice {
             errorReporting: errorReporting
         )
         let reflector = RecordSyncReflector()
+        let todayGlances = PublishedTodayGlances()
         let recordSync = RecordSync(
             store: store,
             engines: SyncEngineSourceMock.ok(accountId: account.accountId) { accountId in
@@ -97,7 +99,9 @@ struct RootModelDevice {
                     mealPhotos: mealPhotos
                 )
             },
-            clock: RecordSyncClock(now: { now }, monotonicNow: clock.now, wait: clock.wait),
+            clock: RecordSyncClock(
+                now: { now }, timeZone: { Self.tokyo }, monotonicNow: clock.now,
+                wait: clock.wait),
             watchReply: { try await client.watchReply(sentTextId: $0) },
             reflection: reflector,
             accountSession: accountSession,
@@ -108,7 +112,8 @@ struct RootModelDevice {
             mealPhotos: mealPhotos,
             errorReporting: errorReporting,
             importHealthChanges: { false },
-            takeStoreRecoveries: { [] }
+            takeStoreRecoveries: { [] },
+            publishTodayGlance: { todayGlances.publish($0) }
         )
         let madeGoalSetupFlows = Tally()
         let deviceClock = DeviceClock(now: { now }, timeZone: { Self.tokyo })
@@ -117,6 +122,7 @@ struct RootModelDevice {
         self.analytics = analytics
         self.log = log
         self.reflector = reflector
+        self.todayGlances = todayGlances
         self.madeGoalSetupFlows = madeGoalSetupFlows
         model = RootModel(
             accountSession: accountSession,
