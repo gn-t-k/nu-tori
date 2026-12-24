@@ -51,6 +51,7 @@ struct TodayGlanceTests {
                     == TodayGlance.Ring(
                         arcs: DayRing.Arcs(protein: 0.1, fat: 0.225, carbohydrate: 0.175),
                         exceedsDailyGuide: false, remainingKilocalories: 925,
+                        eatenKilocalories: nil,
                         hasWeightRecord: true))
             #expect(
                 glance.ring(on: TodayGlanceTests.today)?.remainder
@@ -70,6 +71,7 @@ struct TodayGlanceTests {
                     == TodayGlance.Ring(
                         arcs: DayRing.Arcs(protein: 0.2, fat: 0.45, carbohydrate: 0.35),
                         exceedsDailyGuide: true, remainingKilocalories: -150,
+                        eatenKilocalories: nil,
                         hasWeightRecord: false))
             #expect(
                 glance.ring(on: TodayGlanceTests.today)?.remainder
@@ -79,17 +81,21 @@ struct TodayGlanceTests {
 
     @Suite("目標を立てる前の日")
     struct NoGuide {
-        @Test("P・F・C の割合で一周し、残りを出さないこと")
+        @Test("P・F・C の割合で一周し、残りの代わりに食べた kcal を出すこと")
         func ringOfToday() throws {
             let glance = try TodayGlanceTests.glance(
                 meals: [try TodayGlanceTests.meal(kilocalories: 2000)], withGoal: false)
+            let ring = glance.ring(on: TodayGlanceTests.today)
 
             #expect(
-                glance.ring(on: TodayGlanceTests.today)
+                ring
                     == TodayGlance.Ring(
                         arcs: DayRing.Arcs(protein: 0.2, fat: 0.45, carbohydrate: 0.35),
                         exceedsDailyGuide: false, remainingKilocalories: nil,
-                        hasWeightRecord: false))
+                        eatenKilocalories: 2000, hasWeightRecord: false))
+            #expect(
+                ring?.remainder
+                    == EatenAgainstGuide.Remainder(lead: "食べた", number: "2,000", unit: "kcal"))
         }
     }
 
@@ -104,6 +110,7 @@ struct TodayGlanceTests {
                 glance.ring(on: TodayGlanceTests.today)
                     == TodayGlance.Ring(
                         arcs: nil, exceedsDailyGuide: false, remainingKilocalories: 1850,
+                        eatenKilocalories: nil,
                         hasWeightRecord: false))
         }
     }
@@ -131,6 +138,7 @@ struct TodayGlanceTests {
                 glance.ring(on: TodayGlanceTests.tomorrow)
                     == TodayGlance.Ring(
                         arcs: nil, exceedsDailyGuide: false, remainingKilocalories: 1700,
+                        eatenKilocalories: nil,
                         hasWeightRecord: false))
         }
 
@@ -184,11 +192,13 @@ struct TodayGlanceTests {
                     == TodayGlance.Ring(
                         arcs: DayRing.Arcs(protein: 0.1, fat: 0.225, carbohydrate: 0.175),
                         exceedsDailyGuide: false, remainingKilocalories: 925,
+                        eatenKilocalories: nil,
                         hasWeightRecord: true))
             #expect(
                 glance.ring(on: TodayGlanceTests.tomorrow)
                     == TodayGlance.Ring(
                         arcs: nil, exceedsDailyGuide: false, remainingKilocalories: 1700,
+                        eatenKilocalories: nil,
                         hasWeightRecord: false))
         }
     }

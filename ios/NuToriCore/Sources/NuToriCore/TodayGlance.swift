@@ -44,25 +44,32 @@ public struct TodayGlance: Codable, Hashable, Sendable {
         public let arcs: DayRing.Arcs?
         public let exceedsDailyGuide: Bool
         public let remainingKilocalories: Int?
+        public let eatenKilocalories: Int?
         public let hasWeightRecord: Bool
 
         public static let empty = Ring(
-            arcs: nil, exceedsDailyGuide: false, remainingKilocalories: nil, hasWeightRecord: false)
+            arcs: nil, exceedsDailyGuide: false, remainingKilocalories: nil, eatenKilocalories: nil,
+            hasWeightRecord: false)
 
         public init(
             arcs: DayRing.Arcs?, exceedsDailyGuide: Bool, remainingKilocalories: Int?,
-            hasWeightRecord: Bool
+            eatenKilocalories: Int?, hasWeightRecord: Bool
         ) {
             self.arcs = arcs
             self.exceedsDailyGuide = exceedsDailyGuide
             self.remainingKilocalories = remainingKilocalories
+            self.eatenKilocalories = eatenKilocalories
             self.hasWeightRecord = hasWeightRecord
         }
 
         public var remainder: EatenAgainstGuide.Remainder {
             guard let remainingKilocalories else {
                 return EatenAgainstGuide.Remainder(
-                    lead: nil, number: "—", unit: Nutrient.energyKcal.unit)
+                    lead: eatenKilocalories.map { _ in "食べた" },
+                    number: eatenKilocalories.map {
+                        NutritionText.number(.exactly(Double($0)), of: .energyKcal)
+                    } ?? "—",
+                    unit: Nutrient.energyKcal.unit)
             }
             let isOver = remainingKilocalories < 0
             return EatenAgainstGuide.Remainder(
@@ -85,6 +92,8 @@ public struct TodayGlance: Codable, Hashable, Sendable {
                     EatenAgainstGuide(eaten: eaten, guide: $0.energyKilocalories, of: .energyKcal)
                         .remaining
                 },
+                eatenKilocalories: dayRing.dailyGuide == nil
+                    ? eaten.value.map { Int($0.rounded()) } : nil,
                 hasWeightRecord: dayRing.hasWeightRecord)
         }
     }

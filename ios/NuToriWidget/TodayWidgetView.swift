@@ -156,7 +156,8 @@ struct TodayWidgetView: View {
             date: .now,
             ring: TodayGlance.Ring(
                 arcs: DayRing.Arcs(protein: 0.1, fat: 0.225, carbohydrate: 0.175),
-                exceedsDailyGuide: false, remainingKilocalories: 925, hasWeightRecord: true))
+                exceedsDailyGuide: false, remainingKilocalories: 925, eatenKilocalories: nil,
+                hasWeightRecord: true))
     }
 
     #Preview("中", as: .systemMedium) {
@@ -166,7 +167,8 @@ struct TodayWidgetView: View {
             date: .now,
             ring: TodayGlance.Ring(
                 arcs: DayRing.Arcs(protein: 0.1, fat: 0.225, carbohydrate: 0.175),
-                exceedsDailyGuide: false, remainingKilocalories: 925, hasWeightRecord: false))
+                exceedsDailyGuide: false, remainingKilocalories: 925, eatenKilocalories: nil,
+                hasWeightRecord: false))
     }
 
     #Preview("ロック画面", as: .accessoryCircular) {
@@ -176,6 +178,7 @@ struct TodayWidgetView: View {
             date: .now,
             ring: TodayGlance.Ring(
                 arcs: DayRing.Arcs(protein: 0.1, fat: 0.225, carbohydrate: 0.175),
-                exceedsDailyGuide: false, remainingKilocalories: 925, hasWeightRecord: true))
+                exceedsDailyGuide: false, remainingKilocalories: 925, eatenKilocalories: nil,
+                hasWeightRecord: true))
     }
 #endif
