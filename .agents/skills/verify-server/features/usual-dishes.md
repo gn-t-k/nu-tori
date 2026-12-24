@@ -41,4 +41,4 @@ Preconditions:
 - 推定の状態が `estimated` になってから読む（[食事の記録と推定](./meal-estimation.md) の Gotchas）
 - 推定の結果は本物のモデルが出すので、同じ写真でも料理の名前が回ごとに揺れる（漬物と大根の浅漬け など）。揺れた名前は別の料理として並ぶ
 - `create_usual_dish_meal` の材料は、元の今の材料を全部並べる。一部だけ、または推定し直しで置き換わる前の材料を並べると `source_changed` で断られる
-- 写しの ID は毎回新しく振る。使った ID（消した料理の ID を含む）を写しに振り直すと、印を残さずに `out_of_range` で断られる
+- 写しの ID は毎回新しく振る。使った料理・材料の ID（消したものを含む）を振り直すと、印を残さずに `out_of_range` で断られる。使った食事の ID を振り直すと、`ignored_duplicate`（消した食事なら `ignored_tombstone`）になる

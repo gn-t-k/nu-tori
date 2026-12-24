@@ -12,6 +12,23 @@
 - 画面を変えたら撮り直す。Mac のセッションは手元で `scripts/check ios-screenshots` を回してよい。クラウドのセッションは `ios-ui-test.yml` を `target=ios-screenshots` で手で始め、成果物 `listing-raw-screens`（7日で消える）を落とす。既定のブランチに無いワークフローは手で始められないため、撮るワークフローをファイルに分けない
 - 生の画面はリポジトリに置かない。合成の結果だけを置く
 
+### 動画
+
+App Store のプレビュー動画と LP の動画は、同じ録画から作る。録画は `scripts/check ios-preview-video` で撮る。
+
+- 機種と状態の表示は `ios-screenshots` と同じ。シミュレーターの画面を録画しながら、見本の場面を順に操作する UI テストの `ListingPreviewVideo` だけを回し、`ios/.build/listing-video/preview-raw.mp4` に書き出す。ふつうの UI テストの回は `ListingPreviewVideo` を除く
+- クラウドのセッションは、上のスクリーンショットと同じ道で `-f target=ios-preview-video` を渡して回し、成果物 `listing-preview-video`（7日で消える）を落とす
+- 録画には、アプリが開く前とテストの前後も写る。使う所は録画を見て切り出す。録画も切り出した動画もリポジトリに置かない
+- App Store のプレビューは 15〜30 秒、886×1920、30 fps 以下の H.264 で、ステレオの AAC 256kbps の音の道が要る（[App preview specifications](https://developer.apple.com/help/app-store-connect/reference/app-information/app-preview-specifications/)）。無音の道を足して書き出す
+
+```sh
+ffmpeg -ss <始め> -to <終わり> -i preview-raw.mp4 -f lavfi -i anullsrc=r=48000:cl=stereo \
+  -vf "scale=886:1920,fps=30,format=yuv420p" -c:v libx264 -profile:v high -level 4.0 -b:v 11M \
+  -c:a aac -b:a 256k -shortest app-preview.mp4
+```
+
+- 上げる欄は「iPhone with Dynamic Island (medium display)」。ほかの大きさは Apple がこれを縮めて使う
+
 ### medium の大きさで上げる
 
 App Store Connect の版のページの iPhone の欄は「iPhone with Dynamic Island (medium display)」の1つだけで、1179×2556 と 1206×2622（と横向き）しか受け付けない（2026-11-04 に画面で確かめた。6.9 インチの欄は無かった）。上げるのは `site/src/app-store-screenshot-images/medium/` の画像。撮り直しと合成の作り直しはしない（`site/AGENTS.md` の「合成する」）

@@ -71,7 +71,7 @@ nu-tori の iPhone アプリ（SwiftUI、ADR-0004）。
 
 ## 見本の場面
 
-生の画面は、UI テストの起動の差し替えに足した見本の場面で撮る（使い道と撮り方は `docs/agents/ios-release.md` の「スクリーンショット」）。
+生の画面と、App Store のプレビュー・LP の動画の録画は、UI テストの起動の差し替えに足した見本の場面で撮る（使い道と撮り方は `docs/agents/ios-release.md` の「スクリーンショット」）。
 
 - 見本の場面は `NuToriUITests/ListingScene.swift` に並べる
 - 載せる先: `stepWeigh`・`stepPhoto`・`stepGuide` は LP の手順1〜3。ほかの場面は考え方のページ（#1118）に載せ、どの記事に載せるかは記事を書くときに決める

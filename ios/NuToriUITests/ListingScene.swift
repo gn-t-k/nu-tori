@@ -122,7 +122,7 @@ enum ListingScene: String, CaseIterable {
             listingReplyLineCount: replyLineCount)
     }
 
-    @MainActor private static func waitForTodaysWeight(_ app: XCUIApplication) -> Bool {
+    @MainActor static func waitForTodaysWeight(_ app: XCUIApplication) -> Bool {
         app.staticText(containing: "77.8 kg").waitForExistence(timeout: 10)
             && !app.staticTexts["記録を読み込んでいます…"].exists
     }
@@ -269,7 +269,7 @@ enum ListingScene: String, CaseIterable {
         return true
     }
 
-    @MainActor private static func todaysPhotoMealCard(_ app: XCUIApplication) -> XCUIElement {
+    @MainActor static func todaysPhotoMealCard(_ app: XCUIApplication) -> XCUIElement {
         app.buttons.matching(
             NSPredicate(format: "identifier == %@ AND value CONTAINS %@", "meal-card", "9:41")
         ).firstMatch
