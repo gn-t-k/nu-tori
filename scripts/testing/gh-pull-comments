@@ -1,0 +1,25 @@
+#!/usr/bin/env node
+"use strict";
+
+const { readFileSync, writeFileSync } = require("node:fs");
+
+const PAGE_SIZE = 2;
+const state = JSON.parse(readFileSync(process.env.FAKE_PULL, "utf8"));
+const args = process.argv.slice(3);
+const path = args.find((arg) => arg.startsWith("repos/"));
+const method = args.includes("--method") ? args[args.indexOf("--method") + 1] : "GET";
+const readBody = () => JSON.parse(readFileSync(0, "utf8")).body;
+
+if (method !== "GET" && state.refusesWrites) process.exit(1);
+if (method === "GET" && /\/pulls\/[0-9]+$/.test(path)) {
+  process.stdout.write(JSON.stringify({ head: { sha: state.head } }));
+} else if (method === "GET") {
+  const pages = [];
+  for (let at = 0; at < state.comments.length; at += PAGE_SIZE) pages.push(state.comments.slice(at, at + PAGE_SIZE));
+  process.stdout.write(JSON.stringify(pages));
+} else if (method === "POST") {
+  state.comments.push({ id: state.comments.length + 1, user: { login: "github-actions[bot]" }, body: readBody() });
+} else {
+  state.comments.find(({ id }) => path.endsWith(`/issues/comments/${id}`)).body = readBody();
+}
+writeFileSync(process.env.FAKE_PULL, JSON.stringify(state));
