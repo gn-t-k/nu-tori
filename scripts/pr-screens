@@ -24,9 +24,7 @@ const COMMENT_AUTHOR = "github-actions[bot]";
 const MAX_CLASSES = 10;
 const OPEN_IMAGES = 3;
 const STATUS_BAR_HEIGHT = 186;
-// 同じコードのアプリを CI で2回撮った 158 組では、カーソルとくるくるの差は 1,000 画素ほどまでで、その次に小さい差（スクロールの位置のずれ）は 1 万画素を超えた。
-// 色の差が 8/255 までの画素は、すりガラスのぼかしの誤差なので数えない
-const JITTER = { pixels: 1500, channel: 8 };
+const JITTER = { maxDifferentPixels: 1500, maxChannelDelta: 8 };
 const GAP = { width: 16, gray: 128 };
 
 const main = () => {
@@ -127,13 +125,13 @@ const looksSame = (before, after) => {
   for (let at = STATUS_BAR_HEIGHT * before.width * 3; at < before.pixels.length; at += 3) {
     if (isDifferentPixel(before.pixels, after.pixels, at)) different += 1;
   }
-  return different <= JITTER.pixels;
+  return different <= JITTER.maxDifferentPixels;
 };
 
 const isDifferentPixel = (before, after, at) =>
-  Math.abs(before[at] - after[at]) > JITTER.channel ||
-  Math.abs(before[at + 1] - after[at + 1]) > JITTER.channel ||
-  Math.abs(before[at + 2] - after[at + 2]) > JITTER.channel;
+  Math.abs(before[at] - after[at]) > JITTER.maxChannelDelta ||
+  Math.abs(before[at + 1] - after[at + 1]) > JITTER.maxChannelDelta ||
+  Math.abs(before[at + 2] - after[at + 2]) > JITTER.maxChannelDelta;
 
 const halve = ({ width, height, pixels }) => {
   const half = { width: width >> 1, height: height >> 1 };

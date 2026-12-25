@@ -5,7 +5,6 @@ const { describe, it, before } = require("node:test");
 const { decodePng, encodePng } = require("./png.js");
 
 describe("PNG を読み書きすること", () => {
-  // 行ごとに None・Sub・Up・Average・Paeth のフィルターを1つずつ使う 4×5 の画像。画素は ImageMagick で読んで確かめた
   const EVERY_FILTER = {
     RGB: {
       png: "iVBORw0KGgoAAAANSUhEUgAAAAQAAAAFCAIAAADtz9qMAAAATElEQVR4nAFBAL7/AKVNyhglMLsdbRMs3gHWI3tYtqMRmQGMp1ICQSEZqHAeXuoVlaXAAxX8H4OnTiFNT/Ks5wRcCzD/1UWldldDL3MtVRnk6fPMqwAAAABJRU5ErkJggg==",

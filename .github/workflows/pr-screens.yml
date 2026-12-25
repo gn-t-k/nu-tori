@@ -88,7 +88,6 @@ jobs:
           persist-credentials: false
       - name: 変更前も、PR の scripts/check で撮る
         run: cp pr-tools/scripts/check scripts/check
-      # UI テストの揺れで PR を赤くしない。撮れなかったことは publish がコメントに書く
       - name: 画面を撮る
         continue-on-error: true
         env:
