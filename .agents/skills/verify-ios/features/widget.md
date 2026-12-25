@@ -28,6 +28,7 @@ Preconditions:
 - **体重のボタンと同じ URL。** `$S/ui-test.sh OpenWeightEntryFromQuickStartUITests`
 - **ホーム画面の小。** `$S/ui-test.sh ShowTodayWidgetOnHomeUITests`
 - **ホーム画面の中と体重。** `$S/ui-test.sh ShowTodayWidgetMediumOnHomeUITests`
+- **コントロールセンターの体重。** `$S/ui-test.sh OpenWeightEntryFromControlCenterUITests`
 - **手で見るとき。** `$S/launch.sh "$run" signed-in weekly-review` で開いたあと、ホームに戻ってウィジェットを置く
 
 ## Gotchas
@@ -35,5 +36,5 @@ Preconditions:
 - シミュレーターにカメラは無いので、「撮る」を押してもカメラは出ない。体重の入力は出せる
 - ロック画面の丸は、ホーム画面と同じ `TodayWidget` の `accessoryCircular`。置く操作は UI テストから辿れないので、ロック画面を長押しして確かめる
 - ウィジェットの日付は端末の今なので、UI テストでは `now: .at(Date())` で場面の今日とそろえる
-- コントロールを置いて押す UI テストは無い。シミュレーターで置いて押せるか、ロック中に押したときの動きは、まだ確かめていない
+- ロック画面を長押ししてもシミュレーターの UI テストでは「カスタマイズ」が出ない。ロック画面の下のボタンと、ロック中に押したときの動きは実機で確かめる
 - コントロールは SF Symbols しか描かないので、「体重」のアイコンはウィジェットの `WeightScale` ではなく `scalemass`
