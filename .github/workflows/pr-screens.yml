@@ -1,0 +1,139 @@
+name: pr-screens
+
+on:
+  pull_request:
+    paths:
+      - "ios/NuTori/**"
+      - "ios/NuToriWidget/**"
+      - "ios/NuToriUITests/**"
+      - "scripts/check"
+      - "scripts/png.js"
+      - "scripts/pr-screens"
+      - ".github/workflows/pr-screens.yml"
+      - "!ios/**/*.md"
+
+concurrency:
+  group: pr-screens-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  PR_NUMBER: ${{ github.event.pull_request.number }}
+  HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+
+jobs:
+  announce:
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.actor != 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: write
+    outputs:
+      base: ${{ steps.plan.outputs.base }}
+      before: ${{ steps.plan.outputs.before }}
+      after: ${{ steps.plan.outputs.after }}
+      omitted: ${{ steps.plan.outputs.omitted }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: server/.node-version
+      - run: scripts/pr-screens announce
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - id: plan
+        name: 変更前の commit と、撮る UI テストを決める
+        env:
+          BASE_REF: ${{ github.event.pull_request.base.ref }}
+        run: |
+          base="$(git merge-base "origin/$BASE_REF" "$HEAD_SHA")"
+          echo "base=$base" >> "$GITHUB_OUTPUT"
+          git diff --name-status --no-renames "$base" "$HEAD_SHA" | scripts/pr-screens classes >> "$GITHUB_OUTPUT"
+
+  capture:
+    needs: announce
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - side: before
+            commit: ${{ needs.announce.outputs.base }}
+            only: ${{ needs.announce.outputs.before }}
+          - side: after
+            commit: ${{ github.event.pull_request.head.sha }}
+            only: ${{ needs.announce.outputs.after }}
+    runs-on: xcode-27
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ matrix.commit }}
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          path: pr-tools
+          sparse-checkout: scripts
+          persist-credentials: false
+      - name: 変更前も、PR の scripts/check で撮る
+        run: cp pr-tools/scripts/check scripts/check
+      # UI テストの揺れで PR を赤くしない。撮れなかったことは publish がコメントに書く
+      - name: 画面を撮る
+        continue-on-error: true
+        env:
+          ONLY: ${{ matrix.only }}
+        run: |
+          args=()
+          for class in $ONLY; do args+=(--only "$class"); done
+          scripts/check ios-pr-screens "${args[@]}"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: pr-screens-${{ matrix.side }}
+          path: ios/.build/pr-screens
+          overwrite: true
+          retention-days: 3
+
+  publish:
+    needs: [announce, capture]
+    if: always() && needs.announce.result != 'skipped'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      pull-requests: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: server/.node-version
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        continue-on-error: true
+        with:
+          name: pr-screens-before
+          path: pr-screens/before
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        continue-on-error: true
+        with:
+          name: pr-screens-after
+          path: pr-screens/after
+      - run: scripts/pr-screens publish pr-screens/before pr-screens/after
+        env:
+          BASE_SHA: ${{ needs.announce.outputs.base }}
+          OMITTED_CLASSES: ${{ needs.announce.outputs.omitted }}
+      - if: ${{ !success() }}
+        run: scripts/pr-screens give-up

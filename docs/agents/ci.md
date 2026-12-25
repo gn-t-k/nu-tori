@@ -1,11 +1,15 @@
 # CI
 
-- main のルールセットでは `check.yml` の `ios-app` 以外のジョブをすべて必須にする。必須のジョブは `paths` でなくジョブの条件で飛ばす。必須にしないワークフロー（デプロイ、`ios-ui-test.yml`）は `paths` で飛ばしてよい
+- main のルールセットでは `check.yml` の `ios-app` 以外のジョブをすべて必須にする。必須のジョブは `paths` でなくジョブの条件で飛ばす。必須にしないワークフロー（デプロイ、`ios-ui-test.yml`、`pr-screens.yml`）は `paths` で飛ばしてよい
 - actionlint は `.github/dependabot.yml` を読まないので、そこを変えても検査にはかからない
 - GitHub Actions の秘密の値は、main からだけ使える Environment に置く（ADR-0010）
 - ジョブと、そこから呼ぶスクリプトを足す・直すときは、pstack の `principle-make-operations-idempotent` を読む
 - `dependency-pr.yml` と `update-swift-packages.yml` は、`GITHUB_TOKEN` でなく、このリポジトリ用の GitHub App のトークン（`actions/create-github-app-token`）で GitHub を操作する。`GITHUB_TOKEN` で出した PR やマージは、ほかのワークフロー（check、deploy、`ios-ui-test.yml`）を起動しないため
 - 開発用の環境で主な流れを確かめるジョブ（`deploy.yml` の `main-flow-on-development`）は、必須のチェックにせず、本番のデプロイは待たない。秘密の値 `E2E_SIGN_IN_SECRET` は、開発用の Environment と開発用の Worker に同じ値を置き、本番の Environment にも本番の Worker にも置かない（守り方は `docs/agents/server-e2e.md`）
-- iOS のアプリは、PR ではビルド（UI テストのビルドを含む）までを確かめ、UI テストは main への push と、手で始めたときだけ回す。PR の merge は UI テストを待たない。main で落ちたら、ワークフローが落ちたテストごとに Issue を立て、毎朝の予定のタスクが `fix-main-ui-test` で直す（merge の条件は `docs/agents/review.md` の「main で落ちた UI テストを直す PR」）。見本の場面の生の画面を撮る回は `docs/agents/ios-release.md` の「スクリーンショット」
+- iOS のアプリは、PR ではビルド（UI テストのビルドを含む）までを確かめ、確かめるための UI テストは main への push と、手で始めたときだけ回す。PR の merge は UI テストを待たない。main で落ちたら、ワークフローが落ちたテストごとに Issue を立て、毎朝の予定のタスクが `fix-main-ui-test` で直す（merge の条件は `docs/agents/review.md` の「main で落ちた UI テストを直す PR」）。見本の場面の生の画面を撮る回は `docs/agents/ios-release.md` の「スクリーンショット」
 
   **Why:** PR の回は merge の判断に使われず、落ちるのも PR のせいでない揺れだった。CI でしか出ない落ち方（競り合い、Mac と CI の Xcode の版のずれ）は、main の回で気づける
+- アプリの見た目に関わる PR では、`pr-screens.yml` が変更前（main から分かれた点）と変更後の画面を撮り、比べた結果を PR の1つのコメントに載せる。撮るのは見本の場面と、PR が変えた UI テストのクラス（上限は `scripts/pr-screens` の `MAX_CLASSES`）。開発者が merge を判断する材料で、merge は止めない。UI テストが落ちても PR を赤くせず、コメントに書く
+  - 変更前の版も PR の `scripts/check` で撮る。`ios-pr-screens` を直すときは、main のアプリでも撮れる形に保つ
+  - 画像は `refs/pr-screens/<PR の番号>` に親の無い commit で置き、`raw.githubusercontent.com` の URL で見せる。`gh` の `--attach` は `GITHUB_TOKEN` では弾かれ、成果物は3日で消えるため。ブランチでもタグでもないので、clone には入らない
+  - カーソルやくるくるの差は `scripts/pr-screens` の `JITTER` で落とす。スクロールの位置や並びの揺れは落とせず、同じコードのアプリを2回撮った UI テストの 158 画面では 34 画面が「変わった画面」に出た
