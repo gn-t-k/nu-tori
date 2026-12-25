@@ -5,5 +5,7 @@ import WidgetKit
 struct NuToriWidgetBundle: WidgetBundle {
     var body: some Widget {
         TodayWidget()
+        StartCameraControl()
+        StartWeightEntryControl()
     }
 }
