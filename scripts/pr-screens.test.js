@@ -32,14 +32,14 @@ const openPull = (pull = {}) => {
   const dir = mkdtempSync(join(tmpdir(), "pr-screens-"));
   const git = (...args) => execFileSync("git", args, { cwd: join(dir, "work"), encoding: "utf8" }).trim();
   mkdirSync(join(dir, "work"));
-  copyFileSync(join(__dirname, "testing/gh-pull-comments"), join(dir, "gh"));
+  copyFileSync(join(__dirname, "testing/gh-pull-body"), join(dir, "gh"));
   execFileSync("git", ["init", "--quiet", "--bare", join(dir, "remote")]);
   git("init", "--quiet");
   git("remote", "add", "origin", join(dir, "remote"));
   const state = join(dir, "pull.json");
   const readPull = () => JSON.parse(readFileSync(state, "utf8"));
   const changePull = (fields) => writeFileSync(state, JSON.stringify({ ...readPull(), ...fields }));
-  writeFileSync(state, JSON.stringify({ head: HEAD, comments: [], ...pull }));
+  writeFileSync(state, JSON.stringify({ head: HEAD, body: null, ...pull }));
 
   const run = (args, env = {}) =>
     spawnSync(join(__dirname, "pr-screens"), args, {
@@ -86,7 +86,7 @@ const openPull = (pull = {}) => {
   return { run, publish, readPull, changePull, publishedImages, readImage, close };
 };
 
-const commentOf = (pull) => pull.readPull().comments.at(-1).body;
+const sectionOf = (pull) => pull.readPull().body;
 const imageUrls = (body) => [...body.matchAll(/<img src="([^"]+)"/g)].map((match) => match[1]);
 const grayAt = (image, x, y) => image.pixels[(y * image.width + x) * 3];
 
@@ -97,13 +97,13 @@ const describePublished = (title, { sides, env }, check) =>
       context.pull = openPull();
       context.result = context.pull.publish(sides, env);
       assert.equal(context.result.status, 0, context.result.stderr);
-      context.comment = commentOf(context.pull);
+      context.section = sectionOf(context.pull);
     });
     after(() => context.pull.close());
     check(context);
   });
 
-describe("撮った画面を比べてコメントに載せること", () => {
+describe("撮った画面を比べて PR の本文に載せること", () => {
   describePublished(
     "見た目が変わった画面があるとき",
     {
@@ -114,20 +114,20 @@ describe("撮った画面を比べてコメントに載せること", () => {
     },
     (context) => {
       it("変わった画面だけを載せること", () => {
-        assert.match(context.comment, /\*\*変わった画面 1\*\*/);
-        assert.match(context.comment, /\*\*起動した画面\*\*（LaunchUITests）/);
-        assert.doesNotMatch(context.comment, /変わらない画面/);
+        assert.match(context.section, /\*\*変わった画面 1\*\*/);
+        assert.match(context.section, /\*\*起動した画面\*\*（LaunchUITests）/);
+        assert.doesNotMatch(context.section, /変わらない画面/);
       });
 
       it("左に変更前、右に変更後を並べた画像を載せること", () => {
-        const image = context.pull.readImage(imageUrls(context.comment)[0]);
+        const image = context.pull.readImage(imageUrls(context.section)[0]);
         const right = image.width - WIDTH / 2;
         assert.deepEqual([grayAt(image, 30, 210), grayAt(image, 30, 240)], [60, 245]);
         assert.deepEqual([grayAt(image, right + 30, 210), grayAt(image, right + 30, 240)], [245, 60]);
       });
 
       it("撮った画面の数を書くこと", () => {
-        assert.match(context.comment, /撮ったのは 2 画面/);
+        assert.match(context.section, /撮ったのは 2 画面/);
       });
     },
   );
@@ -137,7 +137,7 @@ describe("撮った画面を比べてコメントに載せること", () => {
     { sides: { before: { shots: [{ name: "a", image: screen(button) }] }, after: { shots: [{ name: "a", image: screen(button) }] } } },
     (context) => {
       it("差が無いと書き、画像を置かないこと", () => {
-        assert.match(context.comment, /撮った画面に見た目の差なし/);
+        assert.match(context.section, /撮った画面に見た目の差なし/);
         assert.equal(context.pull.publishedImages(), null);
       });
     },
@@ -153,7 +153,7 @@ describe("撮った画面を比べてコメントに載せること", () => {
       { sides: { before: { shots: [{ name: "a", image: screen() }] }, after: { shots: [{ name: "a", image: screen(box) }] } } },
       (context) => {
         it("差とみなさないこと", () => {
-          assert.match(context.comment, /撮った画面に見た目の差なし/);
+          assert.match(context.section, /撮った画面に見た目の差なし/);
         });
       },
     );
@@ -169,9 +169,9 @@ describe("撮った画面を比べてコメントに載せること", () => {
     },
     (context) => {
       it("新しい画面と消えた画面に分けて載せること", () => {
-        assert.match(context.comment, /\*\*新しい画面 1、消えた画面 1\*\*/);
-        assert.match(context.comment, /#### 新しい画面[^#]+\*\*足した画面\*\*/);
-        assert.match(context.comment, /#### 消えた画面[^#]+\*\*古い画面\*\*/);
+        assert.match(context.section, /\*\*新しい画面 1、消えた画面 1\*\*/);
+        assert.match(context.section, /### 新しい画面[^#]+\*\*足した画面\*\*/);
+        assert.match(context.section, /### 消えた画面[^#]+\*\*古い画面\*\*/);
       });
     },
   );
@@ -186,11 +186,11 @@ describe("撮った画面を比べてコメントに載せること", () => {
     },
     (context) => {
       it("新しい画面とせず、変更前を撮れなかった画面とすること", () => {
-        assert.match(context.comment, /\*\*変更前を撮れなかった画面 1\*\*/);
+        assert.match(context.section, /\*\*変更前を撮れなかった画面 1\*\*/);
       });
 
       it("落ちたテストの名前を書くこと", () => {
-        assert.match(context.comment, /変更前で落ちた UI テスト[^\n]*LaunchUITests\/test&#95;起動すること/);
+        assert.match(context.section, /変更前で落ちた UI テスト[^\n]*LaunchUITests\/test&#95;起動すること/);
       });
     },
   );
@@ -200,9 +200,9 @@ describe("撮った画面を比べてコメントに載せること", () => {
     { sides: { before: null, after: { shots: [{ name: "a", image: screen(button) }] } } },
     (context) => {
       it("変更後の画面を、比べていないと書いて載せること", () => {
-        assert.match(context.comment, /\*\*変更前を撮れなかった画面 1\*\*/);
-        assert.match(context.comment, /変更前は1画面も撮れなかった/);
-        assert.equal(imageUrls(context.comment).length, 1);
+        assert.match(context.section, /\*\*変更前を撮れなかった画面 1\*\*/);
+        assert.match(context.section, /変更前は1画面も撮れなかった/);
+        assert.equal(imageUrls(context.section).length, 1);
       });
     },
   );
@@ -212,9 +212,9 @@ describe("撮った画面を比べてコメントに載せること", () => {
     { sides: { before: { shots: [{ name: "a", image: screen() }] }, after: null } },
     (context) => {
       it("撮れなかったことと、回のリンクを書くこと", () => {
-        assert.match(context.comment, /スクリーンショットを撮れなかった/);
-        assert.match(context.comment, /https:\/\/github\.com\/gn-t-k\/nu-tori\/actions\/runs\/77/);
-        assert.doesNotMatch(context.comment, /差なし/);
+        assert.match(context.section, /スクリーンショットを撮れなかった/);
+        assert.match(context.section, /https:\/\/github\.com\/gn-t-k\/nu-tori\/actions\/runs\/77/);
+        assert.doesNotMatch(context.section, /差なし/);
       });
     },
   );
@@ -230,41 +230,71 @@ describe("撮った画面を比べてコメントに載せること", () => {
     },
     (context) => {
       it("4 画面めからはたたむこと", () => {
-        const [open, folded] = context.comment.split("<details><summary>ほか 2 画面</summary>");
+        const [open, folded] = context.section.split("<details><summary>ほか 2 画面</summary>");
         assert.deepEqual([imageUrls(open).length, imageUrls(folded).length], [3, 2]);
       });
 
       it("撮らなかった UI テストの名前を書くこと", () => {
-        assert.match(context.comment, /撮っていない: YUITests、ZUITests/);
+        assert.match(context.section, /撮っていない: YUITests、ZUITests/);
       });
     },
   );
 });
 
-describe("コメントを1つに保つこと", () => {
+describe("本文の節を1つに保ち、ほかの所に触らないこと", () => {
   const sides = { before: { shots: [{ name: "a", image: screen(button) }] }, after: { shots: [{ name: "a", image: screen(movedButton) }] } };
-  const someoneElse = { user: { login: "gn-t-k" }, body: "<!-- pr-screens --> を引用した人のコメント" };
-  const others = [1, 2, 3].map((id) => ({ id, ...someoneElse }));
+  const written = "## Summary\n\n費用は $& と $1 のまま";
+  const countSections = (pull) => sectionOf(pull).split("<!-- pr-screens -->").length - 1;
 
   describe("撮り始めたとき", () => {
     let pull;
     before(() => {
-      pull = openPull({ comments: others });
+      pull = openPull({ body: written });
       pull.run(["announce"]);
     });
     after(() => pull.close());
 
-    it("撮影中のコメントを足し、ほかの人のコメントには触らないこと", () => {
-      assert.deepEqual(pull.readPull().comments.slice(0, 3), others);
-      assert.equal(pull.readPull().comments.length, 4);
-      assert.match(commentOf(pull), /スクショ撮影中…/);
+    it("書いてあった本文のうしろに、撮影中の節を足すこと", () => {
+      assert.ok(sectionOf(pull).startsWith(`${written}\n\n<!-- pr-screens -->`));
+      assert.match(sectionOf(pull), /スクショ撮影中…/);
+    });
+  });
+
+  describe("節の前とうしろに本文があるとき", () => {
+    let pull;
+    before(() => {
+      pull = openPull({ body: `${written}\n\n<!-- pr-screens -->\n古い節\n<!-- /pr-screens -->\n\n## 確かめ` });
+      pull.publish(sides);
+    });
+    after(() => pull.close());
+
+    it("節だけを差し替えること", () => {
+      assert.ok(sectionOf(pull).startsWith(`${written}\n\n<!-- pr-screens -->`));
+      assert.ok(sectionOf(pull).endsWith("<!-- /pr-screens -->\n\n## 確かめ"));
+      assert.doesNotMatch(sectionOf(pull), /古い節/);
+    });
+  });
+
+  describe("撮っているあいだに、本文が節ごと書き直されたとき", () => {
+    let pull;
+    before(() => {
+      pull = openPull({ body: written });
+      pull.run(["announce"]);
+      pull.changePull({ body: "書き直した本文" });
+      pull.publish(sides);
+    });
+    after(() => pull.close());
+
+    it("書き直した本文を残して、節を足し直すこと", () => {
+      assert.ok(sectionOf(pull).startsWith("書き直した本文\n\n<!-- pr-screens -->"));
+      assert.match(sectionOf(pull), /変わった画面 1/);
     });
   });
 
   describe("どの段も2回ずつ走ったとき", () => {
     let pull;
     before(() => {
-      pull = openPull({ comments: others });
+      pull = openPull({ body: written });
       pull.run(["announce"]);
       pull.run(["announce"]);
       pull.publish(sides);
@@ -272,14 +302,14 @@ describe("コメントを1つに保つこと", () => {
     });
     after(() => pull.close());
 
-    it("1つのコメントが、いま置いてある画像を指すこと", () => {
-      assert.equal(pull.readPull().comments.length, 4);
-      assert.match(commentOf(pull), /変わった画面 1/);
-      assert.ok(imageUrls(commentOf(pull))[0].includes(pull.publishedImages().commit));
+    it("1つの節が、いま置いてある画像を指すこと", () => {
+      assert.equal(countSections(pull), 1);
+      assert.match(sectionOf(pull), /変わった画面 1/);
+      assert.ok(imageUrls(sectionOf(pull))[0].includes(pull.publishedImages().commit));
     });
   });
 
-  describe("画像を置いたあと、コメントを書けずに止まったとき", () => {
+  describe("画像を置いたあと、本文を書けずに止まったとき", () => {
     let pull;
     let interrupted;
     let afterGivingUp;
@@ -290,7 +320,7 @@ describe("コメントを1つに保つこと", () => {
       interrupted = pull.publish(sides);
       pull.changePull({ refusesWrites: false });
       pull.run(["give-up"]);
-      afterGivingUp = commentOf(pull);
+      afterGivingUp = sectionOf(pull);
       pull.publish(sides);
     });
     after(() => pull.close());
@@ -300,9 +330,9 @@ describe("コメントを1つに保つこと", () => {
       assert.match(afterGivingUp, /スクリーンショットを撮れなかった/);
     });
 
-    it("走らせ直すと、同じコメントが結果になること", () => {
-      assert.equal(pull.readPull().comments.length, 1);
-      assert.match(commentOf(pull), /変わった画面 1/);
+    it("走らせ直すと、同じ節が結果になること", () => {
+      assert.equal(countSections(pull), 1);
+      assert.match(sectionOf(pull), /変わった画面 1/);
     });
   });
 
@@ -317,9 +347,9 @@ describe("コメントを1つに保つこと", () => {
     });
     after(() => pull.close());
 
-    it("コメントも画像も書かずに、0 で終わること", () => {
+    it("本文も画像も書かずに、0 で終わること", () => {
       assert.deepEqual(results.map(({ status }) => status), [0, 0]);
-      assert.match(commentOf(pull), /スクショ撮影中…/);
+      assert.match(sectionOf(pull), /スクショ撮影中…/);
       assert.equal(pull.publishedImages(), null);
     });
   });

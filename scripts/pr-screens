@@ -13,14 +13,13 @@ const usage =
   "       scripts/pr-screens publish <変更前のフォルダ> <変更後のフォルダ>\n" +
   "       scripts/pr-screens give-up\n" +
   "  classes   PR が変えた UI テストのクラスのうち、変更前と変更後で撮るものと、上限を超えたので撮らないものを、GITHUB_OUTPUT の形で出す\n" +
-  "  announce  PR のコメントを「スクショ撮影中…」にする\n" +
-  "  publish   2つのフォルダ（scripts/check ios-pr-screens が書き出したもの）を比べ、画像を refs/pr-screens/<PR の番号> に置き、コメントを結果に差し替える\n" +
-  "  give-up   PR のコメントを「撮れなかった」に差し替える\n" +
+  "  announce  PR の本文の節を「スクショ撮影中…」にする。節が無ければ本文の終わりに足す\n" +
+  "  publish   2つのフォルダ（scripts/check ios-pr-screens が書き出したもの）を比べ、画像を refs/pr-screens/<PR の番号> に置き、節を結果に差し替える\n" +
+  "  give-up   節を「撮れなかった」に差し替える\n" +
   "  classes のほかは CI 向けで、環境変数 PR_NUMBER・HEAD_SHA・GH_TOKEN と GitHub Actions の GITHUB_*（publish は BASE_SHA・OMITTED_CLASSES も）を読む。\n" +
   "  PR の先頭が HEAD_SHA から進んでいたら、何も書かない";
 
-const MARKER = "<!-- pr-screens -->";
-const COMMENT_AUTHOR = "github-actions[bot]";
+const SECTION = { start: "<!-- pr-screens -->", end: "<!-- /pr-screens -->" };
 const MAX_CLASSES = 10;
 const OPEN_IMAGES = 3;
 const STATUS_BAR_HEIGHT = 186;
@@ -37,17 +36,17 @@ const main = () => {
   if (operands.length !== operandCount) throw new ExpectedFailure(usage);
 
   const run = readRun(process.env);
-  if (JSON.parse(gh([`repos/${run.repository}/pulls/${run.pr}`])).head.sha !== run.head) {
+  if (readPull(run).head.sha !== run.head) {
     console.log(`#${run.pr} の先頭が ${run.head} でないので、何も書かない`);
     return;
   }
   switch (command) {
     case "announce":
-      return putComment(run, announcement(run));
+      return putSection(run, announcement(run));
     case "publish":
       return publish(run, ...operands.map(readSide));
     case "give-up":
-      return putComment(run, apology(run));
+      return putSection(run, apology(run));
   }
 };
 
@@ -73,11 +72,11 @@ const pickClasses = (nameStatus) => {
 };
 
 const publish = (run, before, after) => {
-  if (after === null) return putComment(run, apology(run));
+  if (after === null) return putSection(run, apology(run));
   const screens = compareSides(before, after);
   const images = screens.filter(({ image }) => image !== undefined);
   const commit = images.length === 0 ? undefined : pushImages(run, images);
-  return putComment(run, result(run, { before, after, screens, commit }));
+  return putSection(run, result(run, { before, after, screens, commit }));
 };
 
 const readSide = (dir) => {
@@ -168,11 +167,18 @@ const pushImages = (run, images) => {
   return commit;
 };
 
-const putComment = (run, text) => {
-  const pages = JSON.parse(gh(["--paginate", "--slurp", `repos/${run.repository}/issues/${run.pr}/comments?per_page=100`]));
-  const mine = pages.flat().find(({ user, body }) => user?.login === COMMENT_AUTHOR && body.startsWith(MARKER));
-  const target = mine ? ["PATCH", `repos/${run.repository}/issues/comments/${mine.id}`] : ["POST", `repos/${run.repository}/issues/${run.pr}/comments`];
-  gh(["--silent", "--method", ...target, "--input", "-"], JSON.stringify({ body: `${MARKER}\n### 画面のスクリーンショット\n\n${text}\n` }));
+const readPull = (run) => JSON.parse(gh([`repos/${run.repository}/pulls/${run.pr}`]));
+
+const putSection = (run, text) => {
+  const body = readPull(run).body ?? "";
+  const section = `${SECTION.start}\n## 画面のスクリーンショット\n\n${text}\n${SECTION.end}`;
+  const start = body.indexOf(SECTION.start);
+  const end = body.indexOf(SECTION.end, start);
+  const updated =
+    start === -1 || end === -1
+      ? `${body.trimEnd()}\n\n${section}\n`
+      : `${body.slice(0, start)}${section}${body.slice(end + SECTION.end.length)}`;
+  gh(["--silent", "--method", "PATCH", `repos/${run.repository}/pulls/${run.pr}`, "--input", "-"], JSON.stringify({ body: updated }));
 };
 
 const announcement = (run) =>
@@ -212,7 +218,7 @@ const renderSection = ({ title, note, width, screens }, imageUrl) => {
   );
   const folded = figures.slice(OPEN_IMAGES);
   return [
-    `#### ${title}（${note}）`,
+    `### ${title}（${note}）`,
     ...figures.slice(0, OPEN_IMAGES),
     ...(folded.length === 0 ? [] : [`<details><summary>ほか ${folded.length} 画面</summary>`, ...folded, "</details>"]),
   ].join("\n\n");
@@ -226,7 +232,7 @@ const renderProblems = (run, before, after) => {
       ? []
       : [`変えた UI テストが ${MAX_CLASSES} クラスを超えたので撮っていない: ${run.omittedClasses.map(escapeMarkdown).join("、")}`]),
   ];
-  return problems.length === 0 ? [] : [`#### 撮れなかったもの\n\n${problems.map((problem) => `- ${problem}`).join("\n")}`];
+  return problems.length === 0 ? [] : [`### 撮れなかったもの\n\n${problems.map((problem) => `- ${problem}`).join("\n")}`];
 };
 
 const shortSha = (sha) => `\`${sha.slice(0, 7)}\``;
