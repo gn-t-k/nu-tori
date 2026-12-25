@@ -28,15 +28,18 @@ main() {
                 repeat="$2"
                 shift
                 ;;
-            ios | ios-app | ios-ui-test | ios-device-test | ios-screenshots | ios-preview-video | server | site | scripts) targets="$targets $1" ;;
+            ios | ios-app | ios-ui-test | ios-device-test | ios-screenshots | ios-preview-video | ios-pr-screens | server | site | scripts) targets="$targets $1" ;;
             *) usage_error ;;
         esac
         shift
     done
-    if [ -n "${only_testing[*]-}$repeat" ] && [[ "$targets " != *" ios-ui-test "* ]]; then
+    if [ -n "${only_testing[*]-}" ] && [[ "$targets " != *" ios-ui-test "* && "$targets " != *" ios-pr-screens "* ]]; then
         usage_error
     fi
-    if $lint_only && [[ "$targets " == *" ios-app "* || "$targets " == *" ios-ui-test "* || "$targets " == *" ios-device-test "* || "$targets " == *" ios-screenshots "* || "$targets " == *" ios-preview-video "* ]]; then
+    if [ -n "$repeat" ] && [[ "$targets " != *" ios-ui-test "* ]]; then
+        usage_error
+    fi
+    if $lint_only && [[ "$targets " == *" ios-app "* || "$targets " == *" ios-ui-test "* || "$targets " == *" ios-device-test "* || "$targets " == *" ios-screenshots "* || "$targets " == *" ios-preview-video "* || "$targets " == *" ios-pr-screens "* ]]; then
         usage_error
     fi
 
@@ -59,6 +62,7 @@ check_target() {
         ios-device-test) check_ios_device_test ;;
         ios-screenshots) check_ios_screenshots ;;
         ios-preview-video) check_ios_preview_video ;;
+        ios-pr-screens) check_ios_pr_screens ;;
         server) if $lint_only; then lint_server; else check_server; fi ;;
         site) if $lint_only; then lint_site; else check_site; fi ;;
         scripts) check_scripts ;;
@@ -856,27 +860,14 @@ check_ios_screenshots() {
     prepare_listing_simulator ios-screenshots
 
     step "見本の場面を撮る"
-    local results="$ios/.build/ListingScreenshots.xcresult" screens="$ios/.build/listing-screens" status=0
-    rm -rf "$results" "$screens"
-    xcodebuild \
-        -project "$ios/NuTori.xcodeproj" \
-        -scheme NuTori \
-        -destination "id=$ui_test_simulator" \
-        -derivedDataPath "$derived_data" \
-        -resultBundlePath "$results" \
-        -collect-test-diagnostics never \
-        -only-testing:"NuToriUITests/$listing_screenshots_test" \
-        test-without-building || status=$?
-    if [ ! -d "$results" ]; then
-        echo "xcresult が無い（撮る前に止まった）" >&2
-        return 1
-    fi
+    local attachments="$ios/.build/listing-attachments" screens="$ios/.build/listing-screens" status=0
+    rm -rf "$screens"
+    shoot_on_listing_simulator "$ios/.build/ListingScreenshots.xcresult" "$attachments" || status=$?
+    [ -f "$attachments/manifest.json" ] || return "$status"
 
     step "生の画面を場面の名前で書き出す"
-    local attachments="$ios/.build/listing-attachments" name file width height
-    rm -rf "$attachments"
-    mkdir -p "$attachments" "$screens"
-    xcrun xcresulttool export attachments --path "$results" --output-path "$attachments" > /dev/null
+    local name file width height
+    mkdir -p "$screens"
     # 添付の名前は「<場面>_<番号>_<UUID>.png」で書き出される
     while IFS=$'\t' read -r name file; do
         cp "$attachments/$file" "$screens/$name.png"
@@ -890,6 +881,42 @@ check_ios_screenshots() {
     done < <(jq -r '.[].attachments[] | select(.exportedFileName | endswith(".png"))
         | [(.suggestedHumanReadableName | sub("_[0-9]+_[0-9A-F-]+\\.png$"; "")), .exportedFileName] | @tsv' \
         "$attachments/manifest.json")
+    return "$status"
+}
+
+check_ios_pr_screens() {
+    prepare_listing_simulator ios-pr-screens
+
+    step "見本の場面と、--only の UI テストの画面を撮る"
+    local results="$ios/.build/PrScreens.xcresult" report="$ios/.build/pr-screens" status=0
+    rm -rf "$report"
+    shoot_on_listing_simulator "$results" "$report/attachments" ${only_testing[@]+"${only_testing[@]}"} || status=$?
+    [ -f "$report/attachments/manifest.json" ] || return "$status"
+    xcrun xcresulttool get test-results summary --path "$results" --compact > "$report/summary.json"
+    echo "  $report"
+    return "$status"
+}
+
+shoot_on_listing_simulator() {
+    local results="$1" attachments="$2" status=0
+    shift 2
+    rm -rf "$results" "$attachments"
+    xcodebuild \
+        -project "$ios/NuTori.xcodeproj" \
+        -scheme NuTori \
+        -destination "id=$ui_test_simulator" \
+        -derivedDataPath "$derived_data" \
+        -resultBundlePath "$results" \
+        -collect-test-diagnostics never \
+        -only-testing:"NuToriUITests/$listing_screenshots_test" \
+        "$@" \
+        test-without-building || status=$?
+    if [ ! -d "$results" ]; then
+        echo "xcresult が無い（撮る前に止まった）" >&2
+        return 1
+    fi
+    mkdir -p "$attachments"
+    xcrun xcresulttool export attachments --path "$results" --output-path "$attachments" > /dev/null || return
     return "$status"
 }
 
@@ -1172,9 +1199,10 @@ check_scripts() {
 
 print_usage() {
     cat << 'USAGE'
-使い方: scripts/check [ios | ios-app | ios-ui-test | ios-device-test | ios-screenshots | ios-preview-video | server | site | scripts] [--fix]
+使い方: scripts/check [ios | ios-app | ios-ui-test | ios-device-test | ios-screenshots | ios-preview-video | ios-pr-screens | server | site | scripts] [--fix]
        scripts/check [ios | server | site | scripts] --lint [--fix]
        scripts/check ios-ui-test [--only <クラス>[/<メソッド>]]... [--repeat <回数>]
+       scripts/check ios-pr-screens [--only <クラス>[/<メソッド>]]...
        scripts/check --pick-targets < <変わったファイルの一覧>
        scripts/check --simulator-kind
   引数なし     まだ push していない変更（push 先が無ければ origin/main から分かれた点から）と作業中の変更が関わる、server と site と ios と scripts。
@@ -1188,6 +1216,8 @@ print_usage() {
                引数なしでは回さない。回し方は docs/agents/ios-release.md の「スクリーンショット」
   ios-preview-video  アプリのビルドに続けて、見本の場面を順に操作する UI テストを回しながらシミュレーターの画面を録画し、
                ios/.build/listing-video/preview-raw.mp4 に書き出す（macOS だけ）。引数なしでは回さない。回し方は同じ文書の「動画」
+  ios-pr-screens  アプリのビルドに続けて、見本の場面と --only の UI テストの画面を撮り、添付と落ちたテストの要約を
+               ios/.build/pr-screens/ に書き出す（macOS だけ）。引数なしでは回さない。CI が PR に載せる画面を撮るのに使う（docs/agents/ci.md）
   server       整形、Lint、サーバーを正本にする定数の値、shared/ の JSON を両側が読むか、型検査、OpenAPI の文書と byethrow の instruction の写しが最新か、テスト
   site         公開のページ（nu-tori.app）の整形、Lint、型検査、書き出しと、書き出したページを載せた Worker のテストと、合成のコマンドのテスト
   scripts      scripts/ と .claude/hooks/ と検証スキルの道具と ios/ci_scripts/ のシェルの Lint（ShellCheck）と、
@@ -1196,7 +1226,7 @@ print_usage() {
                エージェントの設定のそろい（scripts/agent-config-sync）と、ウィザードの書き方（scripts/wizard-lint）。--fix でも直さない
   --fix        直せるものを直してから確かめる
   --lint       ios と server と site の整形と Lint だけを回す（scripts は Lint とテストと文書の重なりを回す）。対象を省くと、引数なしと同じ選び方をする
-  --only       UI テストを、そのクラスかメソッドだけにする。重ねて指定できる
+  --only       UI テストを、そのクラスかメソッドだけにする。重ねて指定できる。ios-pr-screens では、見本の場面に足して撮る
   --repeat     UI テストを、落ちるまで最大その回数くり返す。揺れを再現するときに使う
   --pick-targets  標準入力の変わったファイルの一覧から、確かめる対象を ios=<true|false>、server=<true|false>、site=<true|false>、scripts=<true|false> の4行で出す（CI 向け）
   --simulator-kind  UI テストに使う iPhone のシミュレーターの機種とランタイムを「<機種> <ランタイム>」の1行で出す（verify-ios 向け）
