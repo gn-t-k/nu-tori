@@ -13,7 +13,7 @@ final class OpenWeightEntryFromControlCenterUITests: XCTestCase {
         XCTAssertTrue(app.buttons["composer-weight"].waitForExistence(timeout: 5))
     }
 
-    func test_コントロールセンターに置いた体重を押すと体重の入力が開くこと() {
+    func test_コントロールセンターに置いた体重を押すと体重の入力が開くこと() async throws {
         XCUIDevice.shared.press(.home)
         XCTAssertTrue(springboard.wait(for: .runningForeground, timeout: 5))
         openControlCenter()
@@ -27,6 +27,8 @@ final class OpenWeightEntryFromControlCenterUITests: XCTestCase {
         let weight = element(labeled: ["体重"])
         XCTAssertTrue(weight.waitForExistence(timeout: 10), springboard.debugDescription)
         XCTAssertTrue(element(labeled: ["撮る"]).exists, springboard.debugDescription)
+        // 選ぶ画面はアイコンを名前より遅れて描き、描き終えたかを要素から読めない
+        try await Task.sleep(for: .seconds(3))
         attachScreenshot(of: springboard, named: "コントロールを選ぶ画面の撮ると体重")
         weight.tap()
         XCTAssertTrue(addControl.waitForExistence(timeout: 10), springboard.debugDescription)
