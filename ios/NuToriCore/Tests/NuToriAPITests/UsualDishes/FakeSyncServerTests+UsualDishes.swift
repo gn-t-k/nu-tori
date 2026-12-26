@@ -61,7 +61,7 @@ extension FakeSyncServerTests {
                         estimatedDishes: { _ in LearnedUsualDishes.withIngredient(dish) },
                         learnsUsualDishes: true))
                 _ = try await client.pushSyncWrites(
-                    [.createMeal(writeId: UUID(), meal: meal)], isFinalBatch: true,
+                    [.createMeal(writeId: UUID(), meal: meal, sentText: nil)], isFinalBatch: true,
                     clientState: .fixture())
             }
 
@@ -89,7 +89,7 @@ extension FakeSyncServerTests {
             return SyncedMeal(
                 id: UUID(), eatenAt: eatenAt, eatenUtcOffsetSeconds: 32_400, sentAt: eatenAt,
                 sentTimeZone: TimeZone(secondsFromGMT: 32_400) ?? .current, entryMethod: .picked,
-                photoIds: [UUID()], caption: nil)
+                photoIds: [UUID()])
         }
 
         private static func estimated(_ meal: SyncedMeal) -> [SyncChange] {

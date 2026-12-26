@@ -27,7 +27,7 @@ extension TimelineTests {
             MealCard(
                 meal: try .fixture(
                     eatenAt: eatenAt, sentAt: sentAt, entry: .written(sentTextId: sentText.id),
-                    photoIds: [], caption: nil),
+                    photoIds: []),
                 status: .estimated, recordedOnThisDevice: false)
         }
 
@@ -68,6 +68,50 @@ extension TimelineTests {
                             .weightRecord(evening),
                         ]
                     ])
+            }
+
+            @Test("会話として送り直す操作を出すこと")
+            func offersConversationResend() {
+                #expect(
+                    SentTextBubble(
+                        sentText: sentText, meals: [meal], replyLine: nil, rejectedLine: nil
+                    ).offersConversationResend)
+            }
+        }
+
+        @Suite("文を添えた写真の食事")
+        struct PhotoMealWithText {
+            let sentText: SentText
+            let meal: MealCard
+            let bubble: SentTextBubble
+            let timeline: Timeline
+
+            init() throws {
+                sentText = try .fixture("ご飯は半分残した", sentAt: "2026-09-24T12:11:00+09:00")
+                meal = MealCard(
+                    meal: try .fixture(
+                        eatenAt: "2026-09-24T12:10:00+09:00", sentAt: "2026-09-24T12:11:00+09:00",
+                        entry: .captured(sentTextId: sentText.id)),
+                    status: .estimated, recordedOnThisDevice: true)
+                bubble = SentTextBubble(
+                    sentText: sentText, meals: [meal], replyLine: nil, rejectedLine: nil)
+                timeline = PlacingConversation.timeline(
+                    meals: [meal],
+                    conversation: Timeline.Conversation(
+                        sentTexts: [sentText],
+                        statuses: [
+                            sentText.id: SentTextStatus(classification: .meal, reply: .notRequested)
+                        ], replies: [], streams: [:]))
+            }
+
+            @Test("文章の吹き出し1つに食事をつなぎ、返事を待つ行を出さないこと")
+            func joinsMealToBubble() {
+                #expect(timeline.days.map(\.items) == [[.sentText(bubble)]])
+            }
+
+            @Test("会話として送り直す操作を出さないこと")
+            func offersNoConversationResend() {
+                #expect(!bubble.offersConversationResend)
             }
         }
 

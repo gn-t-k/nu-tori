@@ -1,8 +1,17 @@
 import { generateRecordId } from "../../../domain/record-id";
 
 export const createMealWrite = (
-  overrides: { id?: string; meal?: Record<string, unknown> } = {},
-): { id: string; type: "create_meal"; meal: Record<string, unknown> } => {
+  overrides: {
+    id?: string;
+    meal?: Record<string, unknown>;
+    sentText?: { id: string; body: string } | undefined;
+  } = {},
+): {
+  id: string;
+  type: "create_meal";
+  meal: Record<string, unknown>;
+  sentText: { id: string; body: string } | undefined;
+} => {
   const sentAt = Date.now();
   return {
     id: overrides.id ?? generateRecordId(),
@@ -17,5 +26,6 @@ export const createMealWrite = (
       photos: [{ id: generateRecordId() }],
       ...overrides.meal,
     },
+    sentText: overrides.sentText,
   };
 };

@@ -13,7 +13,7 @@ final class SendCapturedMealWithCaptionUITests: XCTestCase {
         XCTAssertTrue(app.addMealButton.waitForExistence(timeout: 5))
     }
 
-    func test_撮った写真に文を添えて送るとカードと食事の画面に出ること() {
+    func test_撮った写真に文を添えて送ると自分のメッセージの下に食事が付くこと() {
         XCTAssertTrue(app.chooseFromAddMealMenu("写真を撮る"))
         let shutter = app.buttons["camera-shutter"]
         XCTAssertTrue(shutter.waitForExistence(timeout: 5))
@@ -44,18 +44,19 @@ final class SendCapturedMealWithCaptionUITests: XCTestCase {
         let card = app.buttons["meal-card"]
         XCTAssertTrue(card.waitForExistence(timeout: 10))
         XCTAssertTrue(waitUntil(card, matches: "label CONTAINS %@", "親子丼"))
-        XCTAssertTrue(card.label.contains("ご飯は大盛り"))
+        XCTAssertTrue(app.element("sent-text-bubble", containing: "ご飯は大盛り").exists)
+        XCTAssertFalse(card.label.contains("ご飯は大盛り"))
+        XCTAssertFalse(app.buttons["resend-as-conversation"].exists)
         XCTAssertFalse(app.composerPhotos.firstMatch.exists)
         XCTAssertTrue(waitUntil(app.composerField, matches: "value == %@", "書く"))
-        attachScreenshot(of: app, named: "添えた文の出た食事のカード")
+        attachScreenshot(of: app, named: "自分のメッセージの下に付いた食事")
 
         dragTimelineDown()
         XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 5))
         XCTAssertTrue(waitUntilHittable(card))
         card.tap()
         XCTAssertTrue(app.navigationBars["食事"].waitForExistence(timeout: 5))
-        XCTAssertTrue(app.staticTexts["meal-caption"].waitForExistence(timeout: 5))
-        attachScreenshot(of: app, named: "添えた文の出た食事の画面")
+        attachScreenshot(of: app, named: "文を添えて記録した食事の画面")
     }
 
     private func dragTimelineDown() {

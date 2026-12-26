@@ -20,7 +20,7 @@
                     id: UUID(), eatenAt: eatenAt,
                     eatenUtcOffsetSeconds: clock.timeZone().secondsFromGMT(for: eatenAt),
                     sentAt: eatenAt, sentTimeZone: clock.timeZone(), entryMethod: .picked,
-                    photoIds: [], caption: nil)
+                    photoIds: [])
             }
             let mealRecords = meals.flatMap { meal -> [SyncChange] in
                 [.meal(meal), .mealEstimationStatus(.init(mealId: meal.id, status: .estimated))]

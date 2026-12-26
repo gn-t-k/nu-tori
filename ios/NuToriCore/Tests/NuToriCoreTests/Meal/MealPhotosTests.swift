@@ -542,9 +542,8 @@ extension Meal {
             eatenUtcOffsetSeconds: 9 * 3600,
             sentAt: Date(timeIntervalSince1970: 1_790_046_660),
             sentTimeZone: try #require(TimeZone(identifier: "Asia/Tokyo")),
-            entry: .captured,
-            photoIds: (0..<count).map { _ in UUID() },
-            caption: nil
+            entry: .captured(sentTextId: nil),
+            photoIds: (0..<count).map { _ in UUID() }
         )
     }
 }

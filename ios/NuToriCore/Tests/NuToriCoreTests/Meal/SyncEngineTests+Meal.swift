@@ -24,7 +24,7 @@ extension SyncEngineTests {
                 timeZone = try #require(TimeZone(identifier: "Asia/Tokyo"))
             }
 
-            @Test("送り待ちに食事の種類の名前で入れてから、キャッシュに食事を置くこと")
+            @Test("送り待ちに食事の種類の名前で1件入れてから、キャッシュに食事と、食事と読み分け済みの文を置くこと")
             func enqueuesThenCaches() async throws {
                 let outcome = try await engine.apply(edit, in: timeZone)
 
@@ -33,15 +33,25 @@ extension SyncEngineTests {
                 #expect(
                     store.saves == [
                         .pending(added: 1, removed: 0), .cache(changes: 1, afterSequence: nil),
+                        .cache(changes: 1, afterSequence: nil),
+                        .cache(changes: 1, afterSequence: nil),
                     ])
-                #expect(store.cache.meals.count == 1)
+                let meal = try #require(store.cache.meals.values.first)
+                let sentText = try #require(store.cache.sentTexts.values.first)
+                #expect(meal.entry == .captured(sentTextId: sentText.id))
+                #expect(sentText.body == "ご飯は半分残した")
+                #expect(sentText.sentAt == meal.sentAt)
+                #expect(
+                    store.cache.sentTextStatuses[sentText.id]
+                        == SentTextStatus(classification: .meal, reply: .notRequested))
             }
 
-            @Test("送ると、食事の時刻・時差・送った時刻・タイムゾーン・入口・写真・前後の空白を除いた添えた文を、作る書き込みで送ること")
+            @Test("送ると、食事の時刻・時差・送った時刻・タイムゾーン・入口・写真と、前後の空白を除いた添えた文を、作る書き込みで送ること")
             func sendsCreateMeal() async throws {
                 _ = try await engine.apply(edit, in: timeZone)
                 let meal = try #require(store.cache.meals.values.first)
                 let photoId = try #require(meal.photoIds.first)
+                let sentTextId = try #require(meal.sentTextId)
 
                 _ = try await engine.sync()
 
@@ -51,7 +61,9 @@ extension SyncEngineTests {
                     writes == [
                         .createMeal(
                             writeId: write.writeId,
-                            meal: try .lunch(id: meal.id, photoId: photoId))
+                            meal: try .lunch(
+                                id: meal.id, photoId: photoId, sentTextId: sentTextId),
+                            sentText: try .leftHalfOfRice(id: sentTextId))
                     ])
                 #expect(store.entries.isEmpty)
             }
@@ -80,7 +92,8 @@ extension SyncEngineTests {
                 let meal = try #require(store.cache.meals.values.first)
                 #expect(meal.id == draft.mealId)
                 #expect(meal.photoIds == draft.photos.map(\.id))
-                #expect(meal.caption == nil)
+                #expect(meal.entry == .captured(sentTextId: nil))
+                #expect(store.cache.sentTexts.isEmpty)
             }
 
             @Test("同じ下書きをもう一度記録しても、書けたと返し、食事も送り待ちも増やさないこと")
@@ -193,11 +206,14 @@ extension SyncEngineTests {
 
                 let writes = try #require(transport.pushBodies.first).writes
                 try #require(writes.count == 2)
+                let sentTextId = try #require(meal.sentTextId)
                 #expect(
                     writes == [
                         .createMeal(
                             writeId: writes[0].writeId,
-                            meal: try .lunch(id: meal.id, photoId: photoId)),
+                            meal: try .lunch(
+                                id: meal.id, photoId: photoId, sentTextId: sentTextId),
+                            sentText: try .leftHalfOfRice(id: sentTextId)),
                         .deleteMeal(writeId: writes[1].writeId, mealId: meal.id),
                     ])
             }
@@ -219,11 +235,12 @@ extension SyncEngineTests {
                 meal = try await engine.recordLunch(in: store, keepingIn: photos)
             }
 
-            @Test("食事をキャッシュから外し、記録できなかった食事として返すこと")
+            @Test("食事と添えた文をキャッシュから外し、記録できなかった食事として返すこと")
             func removesMealAndReturnsLine() async throws {
                 let result = try await engine.sync()
 
                 #expect(store.cache.meals[meal.id] == nil)
+                #expect(store.cache.sentTexts.isEmpty)
                 #expect(result.rejectedWrites.map(\.record) == [.meal(meal)])
             }
         }
@@ -235,12 +252,12 @@ extension SyncEngineTests {
             init() throws {
                 let meal = Meal(
                     id: try #require(UUID(uuidString: "00000000-0000-4000-8000-0000000000f1")),
-                    draft: try .lunch(photoId: UUID()))
+                    draft: try .lunch(photoId: UUID()), sentTextId: nil)
                 engine = .fixture(
                     store: try .ok(pendingEntries: [
                         try PendingMealWrite(
                             writeId: UUID(), enqueuedAt: SyncEngine.fixtureNow,
-                            write: .create(meal)
+                            write: .create(meal, sentText: nil)
                         ).entry()
                     ]),
                     transport: .sync(
@@ -288,7 +305,7 @@ extension SyncEngineTests {
                 #expect(cached.eatenAt == correctedEatenAt)
                 #expect(cached.eatenUtcOffsetSeconds == meal.eatenUtcOffsetSeconds)
                 #expect(cached.sentAt == meal.sentAt)
-                #expect(cached.caption == "ご飯は半分残した")
+                #expect(cached.entry == meal.entry)
             }
 
             @Test("送ると、食事の ID と直した時刻を、食事を直す書き込みで送ること")
@@ -370,7 +387,8 @@ extension SyncEngineTests {
                     engine = base.engine
                     correctedEatenAt = base.correctedEatenAt
                     unknownCard = MealCard(
-                        meal: Meal(id: UUID(), draft: try .lunch(photoId: UUID())), status: nil,
+                        meal: Meal(id: UUID(), draft: try .lunch(photoId: UUID()), sentTextId: nil),
+                        status: nil,
                         recordedOnThisDevice: true)
                 }
 
@@ -405,12 +423,13 @@ extension SyncEngineTests {
                         ]))
                 meal = Meal(
                     id: try #require(UUID(uuidString: "00000000-0000-4000-8000-0000000000f1")),
-                    draft: try .lunch(photoId: UUID()))
+                    draft: try .lunch(photoId: UUID()), sentTextId: nil)
                 try await store.apply(
                     MealSyncing().recording(
-                        meal,
+                        meal, sentText: nil,
                         enqueuing: PendingMealWrite(
-                            enqueuedAt: SyncEngine.fixtureNow, write: .create(meal))))
+                            enqueuedAt: SyncEngine.fixtureNow, write: .create(meal, sentText: nil)))
+                )
                 _ = try await engine.apply(
                     .correctMealTime(
                         MealCard(meal: meal, status: nil, recordedOnThisDevice: true),
@@ -552,7 +571,7 @@ extension SyncEngine {
 extension MealDraft {
     fileprivate static func lunch(photoId: UUID) throws -> MealDraft {
         MealDraft.captured(
-            photoIds: [photoId], caption: nil,
+            photoIds: [photoId],
             takenAt: Date(timeIntervalSince1970: 1_790_046_600),
             sentAt: Date(timeIntervalSince1970: 1_790_046_660),
             deviceTimeZone: try #require(TimeZone(identifier: "Asia/Tokyo")))
@@ -560,17 +579,27 @@ extension MealDraft {
 }
 
 extension SyncedMeal {
-    fileprivate static func lunch(id: UUID, photoId: UUID) throws -> SyncedMeal {
+    fileprivate static func lunch(id: UUID, photoId: UUID, sentTextId: UUID) throws
+        -> SyncedMeal
+    {
         SyncedMeal(
             id: id,
             eatenAt: Date(timeIntervalSince1970: 1_790_046_600),
             eatenUtcOffsetSeconds: 32_400,
             sentAt: Date(timeIntervalSince1970: 1_790_046_660),
             sentTimeZone: try #require(TimeZone(identifier: "Asia/Tokyo")),
-            entryMethod: .captured,
-            photoIds: [photoId],
-            caption: "ご飯は半分残した"
+            entryMethod: .captured(sentTextId: sentTextId),
+            photoIds: [photoId]
         )
+    }
+}
+
+extension SyncedSentText {
+    fileprivate static func leftHalfOfRice(id: UUID) throws -> SyncedSentText {
+        SyncedSentText(
+            id: id, body: "ご飯は半分残した",
+            sentAt: Date(timeIntervalSince1970: 1_790_046_660),
+            timeZone: try #require(TimeZone(identifier: "Asia/Tokyo")))
     }
 }
 

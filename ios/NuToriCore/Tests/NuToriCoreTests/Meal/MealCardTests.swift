@@ -214,7 +214,7 @@ struct MealCardTests {
             MealCard(
                 meal: try .fixture(
                     eatenAt: "2026-09-24T19:40:00+09:00", sentAt: "2026-09-24T19:41:00+09:00",
-                    photoIds: Array(ids.prefix(photoCount)), caption: nil),
+                    photoIds: Array(ids.prefix(photoCount))),
                 status: nil,
                 recordedOnThisDevice: true)
         }

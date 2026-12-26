@@ -8,7 +8,6 @@ public struct Meal: Hashable, Sendable {
     public let sentTimeZone: TimeZone
     public let entry: Entry
     public let photoIds: [UUID]
-    public let caption: String?
 
     public init(
         id: UUID,
@@ -17,8 +16,7 @@ public struct Meal: Hashable, Sendable {
         sentAt: Date,
         sentTimeZone: TimeZone,
         entry: Entry,
-        photoIds: [UUID],
-        caption: String?
+        photoIds: [UUID]
     ) {
         self.id = id
         self.eatenAt = eatenAt
@@ -27,31 +25,29 @@ public struct Meal: Hashable, Sendable {
         self.sentTimeZone = sentTimeZone
         self.entry = entry
         self.photoIds = photoIds
-        self.caption = caption
     }
 
-    public init(id: UUID, draft: MealDraft) {
+    public init(id: UUID, draft: MealDraft, sentTextId: UUID?) {
         self.init(
             id: id,
             eatenAt: draft.eatenAt,
             eatenUtcOffsetSeconds: draft.eatenUtcOffsetSeconds,
             sentAt: draft.sentAt,
             sentTimeZone: draft.sentTimeZone,
-            entry: Entry(draft.entry),
-            photoIds: draft.photoIds,
-            caption: draft.caption
+            entry: Entry(draft.entry, sentTextId: sentTextId),
+            photoIds: draft.photoIds
         )
     }
 
     public enum Entry: Hashable, Sendable {
-        case captured
+        case captured(sentTextId: UUID?)
         case picked
         case written(sentTextId: UUID)
         case usualDish
 
-        init(_ entry: MealDraft.Entry) {
+        init(_ entry: MealDraft.Entry, sentTextId: UUID?) {
             switch entry {
-            case .captured: self = .captured
+            case .captured: self = .captured(sentTextId: sentTextId)
             case .picked: self = .picked
             }
         }
@@ -74,7 +70,7 @@ public struct Meal: Hashable, Sendable {
 
         public init?(storedName: String, sentTextId: UUID?) {
             switch (storedName, sentTextId) {
-            case ("captured", _): self = .captured
+            case ("captured", _): self = .captured(sentTextId: sentTextId)
             case ("picked", _): self = .picked
             case ("written", let sentTextId?): self = .written(sentTextId: sentTextId)
             case ("usual_dish", _): self = .usualDish
@@ -93,7 +89,11 @@ public struct Meal: Hashable, Sendable {
     }
 
     public var sentTextId: UUID? {
-        if case .written(let sentTextId) = entry { sentTextId } else { nil }
+        switch entry {
+        case .captured(let sentTextId): sentTextId
+        case .written(let sentTextId): sentTextId
+        case .picked, .usualDish: nil
+        }
     }
 
     public var day: CalendarDay {

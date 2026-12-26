@@ -16,8 +16,6 @@
     extension MealCardView {
         fileprivate enum Sample: CaseIterable {
             case notSent
-            case captioned
-            case longCaption
             case awaitingPhotosOnAnotherDevice
             case estimating
             case estimated
@@ -32,12 +30,6 @@
                 switch self {
                 case .notSent:
                     MealCard(meal: lunch(photoCount: 1), status: nil, recordedOnThisDevice: true)
-                case .captioned:
-                    .sampleEstimated(lunch(photoCount: 1).captioned("ご飯は大盛り。味噌汁は半分残した"))
-                case .longCaption:
-                    .sampleEstimated(
-                        lunch(photoCount: 1).captioned(
-                            String(repeating: "定食屋の親子丼。鶏は皮なしで、卵は2個。", count: 6)))
                 case .awaitingPhotosOnAnotherDevice:
                     MealCard(
                         meal: lunch(photoCount: 1), status: .awaitingPhotos,
@@ -79,7 +71,7 @@
             var holdsPhotos: Bool {
                 switch self {
                 case .awaitingPhotosOnAnotherDevice, .fetchingOnAnotherDevice: false
-                case .notSent, .captioned, .longCaption, .estimating, .estimated,
+                case .notSent, .estimating, .estimated,
                     .estimatedBeforeDishesArrive, .noDishes,
                     .deferredToNextDay, .failed, .pickedFromEarlierDay:
                     true

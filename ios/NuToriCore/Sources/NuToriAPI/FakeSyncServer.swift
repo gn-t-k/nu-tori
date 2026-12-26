@@ -406,8 +406,7 @@
                                     eatenUtcOffsetSeconds: sentText.timeZone.secondsFromGMT(
                                         for: sentText.sentAt),
                                     sentAt: sentText.sentAt, sentTimeZone: sentText.timeZone,
-                                    entryMethod: .written(sentTextId: sentTextId), photoIds: [],
-                                    caption: nil)))
+                                    entryMethod: .written(sentTextId: sentTextId), photoIds: [])))
                         put(.mealEstimationStatus(.init(mealId: mealId, status: .estimating)))
                         put(
                             .sentTextStatus(
@@ -568,7 +567,7 @@
                             id: meal.id, eatenAt: meal.eatenAt,
                             eatenUtcOffsetSeconds: meal.eatenUtcOffsetSeconds,
                             sentAt: meal.sentAt, sentTimeZone: meal.sentTimeZone,
-                            entryMethod: .usualDish, photoIds: [], caption: nil)))
+                            entryMethod: .usualDish, photoIds: [])))
                 put(.mealEstimationStatus(.init(mealId: meal.id, status: .estimated)))
                 for (position, (copy, source)) in zip(meal.dishes, sources.compactMap(\.self))
                     .enumerated()
@@ -623,8 +622,16 @@
                     put(.accountSettings(settings))
                 case .createUsualDishMeal:
                     return
-                case .createMeal(_, let meal):
+                case .createMeal(_, let meal, let sentText):
                     guard entries[write.recordKey] == nil else { return }
+                    if let sentText {
+                        put(.sentText(sentText))
+                        put(
+                            .sentTextStatus(
+                                .init(
+                                    sentTextId: sentText.id, classification: .meal,
+                                    reply: .notRequested)))
+                    }
                     put(.meal(meal))
                     put(.mealEstimationStatus(.init(mealId: meal.id, status: .estimating)))
                 case .updateMeal(_, _, let eatenAt):
@@ -635,8 +642,7 @@
                                 id: meal.id, eatenAt: eatenAt,
                                 eatenUtcOffsetSeconds: meal.eatenUtcOffsetSeconds,
                                 sentAt: meal.sentAt, sentTimeZone: meal.sentTimeZone,
-                                entryMethod: meal.entryMethod, photoIds: meal.photoIds,
-                                caption: meal.caption)))
+                                entryMethod: meal.entryMethod, photoIds: meal.photoIds)))
                     eatenAtCorrectedMealIds.insert(meal.id)
                 case .deleteMeal(_, let mealId):
                     put(.mealDeletion(mealId: mealId))

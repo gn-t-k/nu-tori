@@ -154,15 +154,17 @@ public actor SyncEngine {
         }
     }
 
-    private func recordMeal(id mealId: UUID, _ draft: MealDraft, originals: [UUID: Data])
-        async throws
-    {
-        let meal = Meal(id: mealId, draft: draft)
+    private func recordMeal(
+        id mealId: UUID, _ draft: MealDraft, sentText: SentText?, originals: [UUID: Data]
+    ) async throws {
+        let meal = Meal(id: mealId, draft: draft, sentTextId: sentText?.id)
         try await mealPhotos.keep(originals, of: meal)
         do {
             try await writingCache {
                 try await store.apply(
-                    MealSyncing().recording(meal, enqueuing: pending(.create(meal))))
+                    MealSyncing().recording(
+                        meal, sentText: sentText,
+                        enqueuing: pending(.create(meal, sentText: sentText))))
             }
         } catch {
             await mealPhotos.discardPhotos(ofMeal: meal.id)
@@ -182,8 +184,11 @@ public actor SyncEngine {
         try await recordMeal(
             id: draft.mealId,
             MealDraft.captured(
-                photoIds: draft.photos.map(\.id), caption: draft.caption,
+                photoIds: draft.photos.map(\.id),
                 takenAt: takenAt.instant, sentAt: sentAt, deviceTimeZone: timeZone),
+            sentText: draft.caption.map {
+                SentText(id: UUID(), body: $0, sentAt: sentAt, timeZone: timeZone)
+            },
             originals: try await mealPhotos.draftOriginals(of: draft))
         return .written(recordCount: 1)
     }
@@ -415,7 +420,7 @@ public actor SyncEngine {
         _ drafts: [MealDraft], originals: [UUID: Data]
     ) async throws -> Written {
         for draft in drafts {
-            try await recordMeal(id: UUID(), draft, originals: originals)
+            try await recordMeal(id: UUID(), draft, sentText: nil, originals: originals)
         }
         return drafts.isEmpty ? .unwritten : .written(recordCount: drafts.count)
     }

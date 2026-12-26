@@ -1,4 +1,0 @@
-CREATE TABLE meal_captions (
-  meal_id TEXT PRIMARY KEY REFERENCES meals (id) ON DELETE CASCADE,
-  body TEXT NOT NULL
-);

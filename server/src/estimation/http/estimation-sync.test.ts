@@ -166,7 +166,9 @@ describe("推定", () => {
     let provider: ReturnType<typeof mockCreateEstimationProviderOk>;
     beforeEach(async () => {
       provider = mockCreateEstimationProviderOk();
-      await recordPhotographedMeal(sessionToken, { caption: "ご飯は半分残した" });
+      await recordPhotographedMeal(sessionToken, {
+        sentText: { id: generateRecordId(), body: "ご飯は半分残した" },
+      });
       await runEstimationAlarm(accountId);
     });
 

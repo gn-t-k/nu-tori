@@ -29,7 +29,7 @@ struct SentSyncWritesTests {
                 .updateAccountSettings(
                     writeId: UUID(),
                     settings: SyncedAccountSettings(id: UUID(), sendsUsageData: true)),
-                .createMeal(writeId: UUID(), meal: try .fixture()),
+                .createMeal(writeId: UUID(), meal: try .fixture(), sentText: nil),
                 .createUsualDishMeal(writeId: UUID(), meal: try .fixture()),
                 .updateMeal(
                     writeId: UUID(), mealId: UUID(),

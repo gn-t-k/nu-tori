@@ -19,10 +19,12 @@ import { mockCreateEstimationProviderOk } from "../../estimation/durable-object/
 import { recordPhotographedMeal } from "../../estimation/http/testing/record-photographed-meal";
 import { runEstimationAlarm } from "../../estimation/http/testing/run-estimation-alarm";
 import { useFakeClock } from "../../estimation/http/testing/use-fake-clock";
+import { mockCreateConversationProviderOk } from "../../reply/durable-object/create-conversation-provider/create-conversation-provider.mock";
+import { resendSentTextAsConversationWrite } from "../../sent-text/http/testing/resend-sent-text-as-conversation-write";
 import { createMealWrite } from "./testing/create-meal-write";
 import { deleteMealWrite } from "./testing/delete-meal-write";
 import { updateMealWrite } from "./testing/update-meal-write";
-import { beforeEach, describe, expect, test } from "vitest";
+import { beforeEach, describe, expect, test, vi } from "vitest";
 
 describe("食事の同期", () => {
   let accountId: string;
@@ -91,26 +93,65 @@ describe("食事の同期", () => {
 
   describe("文を添えた食事を作る書き込みを送ったとき", () => {
     let mealId: string;
+    let sentTextId: string;
     let write: ReturnType<typeof createMealWrite>;
+    let conversationSpy: ReturnType<typeof mockCreateConversationProviderOk>;
     beforeEach(async () => {
+      conversationSpy = mockCreateConversationProviderOk();
       mealId = generateRecordId();
-      write = createMealWrite({ meal: { id: mealId, caption: " ご飯は半分残した\n" } });
+      sentTextId = generateRecordId();
+      write = createMealWrite({
+        meal: { id: mealId },
+        sentText: { id: sentTextId, body: " ご飯は半分残した\n" },
+      });
       await pushSyncWrites(sessionToken, { writes: [write] });
     });
 
-    test("取りに行くと、端末が送ったままの文を持つ食事が返ること", async () => {
+    test("取りに行くと、送った文章につながる食事と、食事と読み分け済みの、端末が送ったままの文章が返ること", async () => {
       const pulled = await (await pullSyncChanges(sessionToken)).json<PullResult>();
-      expect(pulled.changes.find(({ kind }) => kind === "meal")?.record).toEqual(write.meal);
+      const recordOf = (name: string) => pulled.changes.find(({ kind }) => kind === name)?.record;
+      expect({
+        meal: recordOf("meal"),
+        sentText: recordOf("sent_text"),
+        status: recordOf("sent_text_status"),
+      }).toEqual({
+        meal: { ...write.meal, sentTextId },
+        sentText: {
+          id: sentTextId,
+          body: " ご飯は半分残した\n",
+          sentAt: write.meal["sentAt"],
+          timeZone: write.meal["sentTimeZone"],
+        },
+        status: { sentTextId, classification: "meal", replyStatus: "none" },
+      });
     });
 
-    describe("その食事を消したとき", () => {
-      beforeEach(async () => {
-        await pushSyncWrites(sessionToken, { writes: [deleteMealWrite(mealId)] });
-      });
+    test("文章を AI で読み分けないこと", async () => {
+      await runEstimationAlarm(accountId);
+      const calls = conversationSpy.mock.results.flatMap(
+        ({ value }) => vi.mocked(value.classifySentText).mock.calls,
+      );
+      expect(calls).toEqual([]);
+    });
 
-      test("添えた文も消えること", async () => {
-        expect(await readRows(accountId, "SELECT * FROM meal_captions")).toEqual([]);
+    test("会話として送り直しても受け付けず、食事を残すこと", async () => {
+      const pushed = await pushSyncWrites(sessionToken, {
+        writes: [resendSentTextAsConversationWrite(sentTextId)],
       });
+      const pulled = await (await pullSyncChanges(sessionToken)).json<PullResult>();
+      expect({
+        reason: (await pushed.json<PushResults>()).results[0]?.rejectionReason,
+        meals: pulled.changes.filter(({ kind }) => kind === "meal").map(({ recordId }) => recordId),
+      }).toEqual({ reason: "not_classified_as_meal", meals: [mealId] });
+    });
+
+    test("同じ文章の ID を別の食事に添えると、受け付けないこと", async () => {
+      const pushed = await pushSyncWrites(sessionToken, {
+        writes: [createMealWrite({ sentText: { id: sentTextId, body: "味噌汁は飲んだ" } })],
+      });
+      expect((await pushed.json<PushResults>()).results[0]?.rejectionReason).toBe(
+        "sent_text_already_used",
+      );
     });
   });
 
@@ -643,7 +684,9 @@ describe("食事の同期", () => {
     describe("文を添えた食事を作る書き込みを送ったとき", () => {
       beforeEach(async () => {
         await pushSyncWrites(sessionToken, {
-          writes: [createMealWrite({ meal: { caption: "ご飯は半分残した" } })],
+          writes: [
+            createMealWrite({ sentText: { id: generateRecordId(), body: "ご飯は半分残した" } }),
+          ],
         });
       });
 
@@ -867,7 +910,7 @@ describe("食事の同期", () => {
     let response: Response;
     beforeEach(async () => {
       response = await pushSyncWrites(sessionToken, {
-        writes: [createMealWrite({ meal: { caption: " 　\n" } })],
+        writes: [createMealWrite({ sentText: { id: generateRecordId(), body: " 　\n" } })],
       });
     });
 
@@ -880,7 +923,7 @@ describe("食事の同期", () => {
     let response: Response;
     beforeEach(async () => {
       response = await pushSyncWrites(sessionToken, {
-        writes: [createMealWrite({ meal: { caption: "あ".repeat(501) } })],
+        writes: [createMealWrite({ sentText: { id: generateRecordId(), body: "あ".repeat(501) } })],
       });
     });
 
@@ -893,7 +936,9 @@ describe("食事の同期", () => {
     let response: Response;
     beforeEach(async () => {
       response = await pushSyncWrites(sessionToken, {
-        writes: [createMealWrite({ meal: { caption: ` ${"🍙".repeat(500)} ` } })],
+        writes: [
+          createMealWrite({ sentText: { id: generateRecordId(), body: ` ${"🍙".repeat(500)} ` } }),
+        ],
       });
     });
 

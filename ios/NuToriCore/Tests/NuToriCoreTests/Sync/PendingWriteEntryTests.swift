@@ -183,18 +183,22 @@ struct PendingWriteEntryTests {
                             eatenUtcOffsetSeconds: 32_400,
                             sentAt: Date(timeIntervalSinceReferenceDate: 780_000_060),
                             sentTimeZone: try #require(TimeZone(identifier: "Asia/Tokyo")),
-                            entry: .captured, photoIds: [photoId],
-                            caption: nil)))
+                            entry: .captured(sentTextId: nil), photoIds: [photoId]),
+                        sentText: nil))
         }
 
-        @Test("添えた文を書いて読み戻せること")
-        func roundTripsCaption() throws {
+        @Test("添えた文を、つながる送った文章として書いて読み戻せること")
+        func roundTripsSentText() throws {
+            let sentText = SentText(
+                id: UUID(), body: "ご飯は半分残した", sentAt: SyncEngine.fixtureNow,
+                timeZone: try #require(TimeZone(identifier: "Asia/Tokyo")))
             let meal = try Meal.fixture(
                 eatenAt: "2026-09-24T12:10:00+09:00", sentAt: "2026-09-24T12:15:00+09:00",
-                entry: .captured, caption: "ご飯は半分残した")
-            let pending = PendingMealWrite(enqueuedAt: SyncEngine.fixtureNow, write: .create(meal))
+                entry: .captured(sentTextId: sentText.id))
+            let write = MealWrite.create(meal, sentText: sentText)
+            let pending = PendingMealWrite(enqueuedAt: SyncEngine.fixtureNow, write: write)
 
-            #expect(try PendingMealWrite(entry: try pending.entry()).write == .create(meal))
+            #expect(try PendingMealWrite(entry: try pending.entry()).write == write)
         }
 
         @Test("消す書き込みとして読めること")
@@ -249,7 +253,7 @@ struct PendingWriteEntryTests {
                             eatenUtcOffsetSeconds: 32_400,
                             sentAt: Date(timeIntervalSinceReferenceDate: 780_000_000),
                             sentTimeZone: try #require(TimeZone(identifier: "Asia/Tokyo")),
-                            entry: .usualDish, photoIds: [], caption: nil),
+                            entry: .usualDish, photoIds: []),
                         dishes: [dishCopy]))
         }
 
