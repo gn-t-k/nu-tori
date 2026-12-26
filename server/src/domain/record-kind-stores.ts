@@ -13,6 +13,8 @@ import type { MealPhotoStore } from "../meal/domain/meal-photo-store";
 import type { MealStore } from "../meal/domain/meal-store";
 import type { MealEstimationStatusStore } from "../meal-estimation-status/domain/meal-estimation-status-store";
 import type { NoticeStore } from "../notice/domain/notice-store";
+import type { PersonalNoteStore } from "../personal-note/domain/personal-note-store";
+import type { PersonalNoteReadingStore } from "../personal-note-reading/domain/personal-note-reading-store";
 import type { ReplyStore } from "../reply/domain/reply-store";
 import type { ReplyWrites } from "../reply/domain/reply-writes";
 import type { SentTextStore } from "../sent-text/domain/sent-text-store";
@@ -38,6 +40,8 @@ export type RecordKindStores = {
   meal: MealStore;
   mealEstimationStatus: MealEstimationStatusStore;
   notice: NoticeStore;
+  personalNote: PersonalNoteStore;
+  personalNoteReading: PersonalNoteReadingStore;
   sentText: SentTextStore;
   sentTextStatus: SentTextStatusStore;
   subscriptionStatus: SubscriptionStatusStore;

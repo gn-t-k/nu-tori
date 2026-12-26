@@ -21,6 +21,9 @@ public final class RecordCacheMock: Sendable {
         MealEstimationStatusSyncing.Status, UUID
     >(id: \.mealId)
     public let noticeCache = MemoryKeyedRecordCache<Notice, UUID>(id: \.id)
+    public let personalNoteCache = MemoryKeyedRecordCache<PersonalNote, UUID>(id: \.id)
+    public let personalNoteReadingCache = MemoryKeyedRecordCache<PersonalNoteReading, UUID>(
+        id: \.sentTextId)
     public let sentTextCache = MemoryKeyedRecordCache<SentText, UUID>(id: \.id)
     public let sentTextStatusCache = MemoryKeyedRecordCache<SentTextStatusSyncing.Status, UUID>(
         id: \.sentTextId)

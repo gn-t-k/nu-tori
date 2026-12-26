@@ -6,6 +6,7 @@ import { deleteExpiredUndeclaredMealPhotos } from "../meal/domain/delete-expired
 import { deleteLeftoverMealPhotoFiles } from "../meal/domain/delete-leftover-meal-photo-files";
 import { expireMealPhotoWaits } from "../meal/domain/expire-meal-photo-waits";
 import type { MealPhotoArchive } from "../meal/domain/meal-photo-archive";
+import { readPersonalNotes } from "../personal-note-reading/domain/read-personal-notes";
 import { advanceReplies } from "../reply/domain/advance-replies";
 import type { ConversationProvider } from "../reply/domain/conversation-provider";
 import { computeNextReplyJobAt } from "../reply/domain/begin-reply-attempts";
@@ -75,6 +76,19 @@ export const accountAlarmJobs: readonly AlarmJob<
       };
     },
     computeNextAt: computeNextReplyJobAt,
+  },
+  {
+    advance: async (stores, deps) => ({
+      result: "advanced",
+      report: {
+        ...emptyReport,
+        ...(await readPersonalNotes(deps.writeRecordChanges, stores, {
+          provider: deps.conversationProvider,
+        })),
+      },
+    }),
+    computeNextAt: (stores, now) =>
+      stores.personalNoteReading.findRepliedUnread().length > 0 ? now : undefined,
   },
   {
     advance: (stores, deps) =>

@@ -173,6 +173,7 @@ const richDay: ReplyContext = {
     ],
     lastWeightRecord: { at: "2026-10-10T07:30", weightKg: 68.1 },
     goal: undefined,
+    personalNotes: [],
   },
   newUtterance: { at: "2026-10-10T19:40", body: "" },
 };
@@ -216,6 +217,7 @@ const sparseDay: ReplyContext = {
     ],
     lastWeightRecord: { at: "2026-10-06T07:10", weightKg: 72.3 },
     goal: undefined,
+    personalNotes: [],
   },
   newUtterance: { at: "2026-10-10T12:15", body: "" },
 };

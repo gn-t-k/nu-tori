@@ -119,4 +119,11 @@ export const durableObjectTableRoles: Record<keyof typeof durableObjectTables, T
   syncWriteRejections: { role: "source" },
   recordChanges: { role: "source" },
   syncWriteRecordChanges: { role: "source" },
+  personalNotes: { role: "source" },
+  personalNoteDeletions: { role: "source" },
+  personalNoteReadingRequests: { role: "source" },
+  personalNoteReadings: { role: "source" },
+  personalNoteChanges: { role: "source" },
+  personalNoteChangeBodies: { role: "source" },
+  personalNoteChangeSettlements: { role: "source" },
 };
