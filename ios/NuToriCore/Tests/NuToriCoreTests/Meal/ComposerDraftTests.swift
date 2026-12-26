@@ -85,4 +85,56 @@ struct ComposerDraftTests {
             #expect(draft.canAddPhoto)
         }
     }
+
+    @Suite("いつもの料理を載せたとき")
+    struct UsualDishAttached {
+        let candidates: [UsualDishCandidate]
+        var draft = ComposerDraft.empty()
+
+        init() throws {
+            candidates = try UsualDishCandidate.named((1...21).map { "料理\($0)" })
+            draft.text = TextDraft(text: "料理")
+            draft.attach(candidates[0])
+        }
+
+        @Test("絞るために打った文字を消し、文が無くても送れること")
+        func clearsTypedText() {
+            #expect(draft.usualDishes.map(\.candidate) == [candidates[0]])
+            #expect(draft.text == .empty)
+            #expect(draft.canSend)
+            #expect(!draft.isBlank)
+        }
+
+        @Test("同じ名前の料理を、もう一度は載せないこと")
+        mutating func ignoresSameName() throws {
+            draft.attach(try #require(UsualDishCandidate.named(["料理1"]).first))
+
+            #expect(draft.usualDishes.count == 1)
+        }
+
+        @Test("外すと、もとの空の下書きに戻ること")
+        mutating func detaches() {
+            draft.removeUsualDish(id: candidates[0].dish.id)
+
+            #expect(draft.isBlank)
+            #expect(!draft.canSend)
+        }
+
+        @Test("続けて書いた文が 500 字を超えたら送れないこと")
+        mutating func refusesOverLimit() {
+            draft.text = TextDraft(text: String(repeating: "あ", count: 500))
+            #expect(draft.canSend)
+            draft.text = TextDraft(text: String(repeating: "あ", count: 501))
+            #expect(!draft.canSend)
+        }
+
+        @Test("20 品を超えて載せないこと")
+        mutating func limitsCount() {
+            for candidate in candidates.dropFirst() {
+                draft.attach(candidate)
+            }
+
+            #expect(draft.usualDishes.map(\.candidate) == Array(candidates.prefix(20)))
+        }
+    }
 }

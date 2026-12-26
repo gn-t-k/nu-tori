@@ -194,7 +194,7 @@ struct TimelineComposer: View {
 
     private var field: some View {
         VStack(alignment: .leading, spacing: 0) {
-            if draft.isMeal {
+            if draft.hasPhotos {
                 photos
                     .transition(.opacity)
             }
@@ -223,7 +223,7 @@ struct TimelineComposer: View {
     private var textRow: some View {
         HStack(alignment: .bottom, spacing: 8) {
             TextField(
-                draft.isMeal ? "例：ごはん少なめ" : "書く",
+                draft.hasPhotos ? "例：ごはん少なめ" : "書く",
                 text: Binding(
                     get: { draft.text.text }, set: { text in edit { $0.text = text } }),
                 axis: .vertical

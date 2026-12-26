@@ -40,9 +40,24 @@ public final class ComposerDraftKeeper {
 
     public func edit(_ change: (inout TextDraft) -> Void) {
         change(&draft.text)
-        if draftToKeep.isMeal {
+        if draftToKeep.hasPhotos {
             save()
         }
+    }
+
+    public func attach(
+        _ candidate: UsualDishCandidate,
+        animating animate: @escaping @MainActor (_ change: () -> Void) -> Void
+    ) async {
+        guard !isSending else { return }
+        var attached = draft
+        attached.attach(candidate)
+        await clear(leaving: attached, animating: animate)
+    }
+
+    public func removeUsualDish(id: UUID) {
+        guard !isSending else { return }
+        draft.removeUsualDish(id: id)
     }
 
     public func removePhoto(id: UUID) {
@@ -126,7 +141,7 @@ public final class ComposerDraftKeeper {
     ) async {
         guard draft.canSend, !isSending else { return }
         let sent = draft
-        guard sent.isMeal else {
+        guard sent.recordsMeal else {
             await clear(leaving: .empty(), animating: animate)
             _ = await perform(.sendText(sent.text))
             return
@@ -134,8 +149,19 @@ public final class ComposerDraftKeeper {
         isSending = true
         defer { isSending = false }
         _ = await saving?.value
-        guard case .written = await perform(.recordCapturedMeal(sent, sentAt: sentAt)) else {
-            return
+        if let usualDishes = sent.usualDishSelection {
+            guard
+                case .written = await perform(
+                    .recordUsualDishMeal(usualDishes, recordedAt: sentAt))
+            else { return }
+            animate { draft.removeAllUsualDishes() }
+        }
+        if sent.hasPhotos {
+            guard case .written = await perform(.recordCapturedMeal(sent, sentAt: sentAt)) else {
+                return
+            }
+        } else if sent.text.canSend {
+            guard case .written = await perform(.sendText(sent.text)) else { return }
         }
         await clear(leaving: draft.left(afterSending: sent), animating: animate)
         save()
@@ -147,12 +173,14 @@ public final class ComposerDraftKeeper {
     private func clear(
         leaving left: ComposerDraft, animating animate: @escaping @MainActor (() -> Void) -> Void
     ) async {
+        guard !draft.text.text.isEmpty, left.text.text.isEmpty else {
+            animate { draft = left }
+            return
+        }
         let blank = " "
         animate {
             draft = left
-            if left.text.text.isEmpty {
-                draft.text = TextDraft(text: blank)
-            }
+            draft.text = TextDraft(text: blank)
         }
         await Task {
             guard draft.text.text == blank else { return }
