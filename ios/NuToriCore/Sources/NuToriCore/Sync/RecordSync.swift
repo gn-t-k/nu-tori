@@ -326,7 +326,17 @@ public actor RecordSync {
     private func followEstimationInBackground(startedAt: ContinuousClock.Instant) {
         let followUp = EstimationFollowUp.whileOpen(
             startedAt: startedAt, cache: store, now: clock.monotonicNow, wait: clock.wait)
-        Task { try? await followUp.run { try await self.sync() } }
+        Task {
+            try? await followUp.run { try await self.sync() }
+            try? await followMealFeedback()
+        }
+    }
+
+    private func followMealFeedback() async throws {
+        let followUp = MealFeedbackFollowUp(
+            estimatedAt: clock.monotonicNow(), cache: store, date: clock.now,
+            now: clock.monotonicNow, wait: clock.wait)
+        try await followUp.run { try await self.sync() }
     }
 
     private func syncAfterInFlight() async throws -> SyncResult? {

@@ -1,32 +1,26 @@
-import type { RecordKind } from "../../domain/sync-ledger/record-kind";
+import { match } from "ts-pattern";
+import type { RecordKind, WriteDecision } from "../../domain/sync-ledger/record-kind";
 import type { AccountSettings } from "./account-settings";
 import type { AccountSettingsStore } from "./account-settings-store";
 import type { AccountSettingsWrite } from "./account-settings-write";
+import { sendsUsageDataByDefault } from "./sends-usage-data-by-default";
 
 export const createAccountSettingsKind = (
   store: AccountSettingsStore,
 ): RecordKind<"account_settings", AccountSettingsWrite, AccountSettings> => ({
   name: "account_settings",
   writes: {
-    isWrite: (write): write is AccountSettingsWrite => write.type === "update_account_settings",
-    decide: ({ accountSettings }) => {
-      const current = store.find();
-      return {
-        result: "applied",
-        writeKind: "update",
-        recordId: current?.id ?? accountSettings.id,
-        addedChanges: [],
-        usageEvents: [],
-        commit: (receiptId) => {
-          if (current === undefined) {
-            store.insert(accountSettings);
-          } else {
-            store.update(accountSettings.sendsUsageData);
-          }
-          store.insertChange({ receiptId, sendsUsageData: accountSettings.sendsUsageData });
-        },
-      };
-    },
+    isWrite: (write): write is AccountSettingsWrite =>
+      write.type === "update_account_settings" || write.type === "update_meal_feedback_setting",
+    decide: (write) =>
+      match(write)
+        .with({ type: "update_account_settings" }, ({ accountSettings }) =>
+          decideUpdate(store, accountSettings),
+        )
+        .with({ type: "update_meal_feedback_setting" }, ({ accountSettings }) =>
+          decideUpdateMealFeedbackSetting(store, accountSettings),
+        )
+        .exhaustive(),
   },
   follows: undefined,
   whenGone: "never",
@@ -35,3 +29,56 @@ export const createAccountSettingsKind = (
     return current === undefined ? { status: "absent" } : { status: "value", value: current };
   },
 });
+
+const decideUpdate = (
+  store: AccountSettingsStore,
+  accountSettings: Pick<AccountSettings, "id" | "sendsUsageData">,
+): WriteDecision => {
+  const current = store.find();
+  return {
+    result: "applied",
+    writeKind: "update",
+    recordId: current?.id ?? accountSettings.id,
+    addedChanges: [],
+    usageEvents: [],
+    commit: (receiptId) => {
+      if (current === undefined) {
+        store.insert(accountSettings);
+      } else {
+        store.update(accountSettings.sendsUsageData);
+      }
+      store.insertChange({ receiptId, sendsUsageData: accountSettings.sendsUsageData });
+    },
+  };
+};
+
+const decideUpdateMealFeedbackSetting = (
+  store: AccountSettingsStore,
+  { id, showsMealFeedback }: { id: AccountSettings["id"]; showsMealFeedback: boolean },
+): WriteDecision => {
+  const current = store.find();
+  const recordId = current?.id ?? id;
+  if (current?.showsMealFeedback === showsMealFeedback) {
+    return { result: "unchanged", writeKind: "update", recordId };
+  }
+  return {
+    result: "applied",
+    writeKind: "update",
+    recordId,
+    addedChanges: [],
+    usageEvents: [
+      {
+        name: "meal_feedback_setting_changed",
+        showsMealFeedback,
+        wasAnswered: current?.showsMealFeedback !== undefined,
+      },
+    ],
+    commit: (receiptId) => {
+      if (current === undefined) {
+        store.insert({ id, sendsUsageData: sendsUsageDataByDefault });
+      }
+      store.saveMealFeedbackSetting({ id: recordId, showsMealFeedback });
+      store.insertMealFeedbackSettingChange({ receiptId, showsMealFeedback });
+    },
+  };
+};

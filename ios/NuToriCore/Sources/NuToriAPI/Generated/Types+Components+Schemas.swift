@@ -19,6 +19,7 @@ extension Components {
             case ingredient = "ingredient"
             case meal = "meal"
             case mealEstimationStatus = "meal_estimation_status"
+            case mealFeedback = "meal_feedback"
             case notice = "notice"
             case personalNote = "personal_note"
             case personalNoteReading = "personal_note_reading"
@@ -39,21 +40,29 @@ extension Components {
             internal var id: Swift.String
             /// - Remark: Generated from `#/components/schemas/AccountSettingsRecord/sendsUsageData`.
             internal var sendsUsageData: Swift.Bool
+            /// 食事のあとにフィードバックを出すか。まだ答えていなければ無い
+            ///
+            /// - Remark: Generated from `#/components/schemas/AccountSettingsRecord/showsMealFeedback`.
+            internal var showsMealFeedback: Swift.Bool?
             /// Creates a new `AccountSettingsRecord`.
             ///
             /// - Parameters:
             ///   - id:
             ///   - sendsUsageData:
+            ///   - showsMealFeedback: 食事のあとにフィードバックを出すか。まだ答えていなければ無い
             internal init(
                 id: Swift.String,
-                sendsUsageData: Swift.Bool
+                sendsUsageData: Swift.Bool,
+                showsMealFeedback: Swift.Bool? = nil
             ) {
                 self.id = id
                 self.sendsUsageData = sendsUsageData
+                self.showsMealFeedback = showsMealFeedback
             }
             internal enum CodingKeys: String, CodingKey {
                 case id
                 case sendsUsageData
+                case showsMealFeedback
             }
         }
         /// kind が ai_utterance の変更の record。返事は消えない
@@ -943,6 +952,39 @@ extension Components {
             internal enum CodingKeys: String, CodingKey {
                 case mealId
                 case status
+            }
+        }
+        /// kind が meal_feedback の変更の record。食事のあとに AI が書いたフィードバック。recordId は食事の ID。食事が消えたら kind が meal_feedback_deletion で record が空の変更が届く
+        ///
+        /// - Remark: Generated from `#/components/schemas/MealFeedbackRecord`.
+        internal struct MealFeedbackRecord: Codable, Hashable, Sendable {
+            /// - Remark: Generated from `#/components/schemas/MealFeedbackRecord/mealId`.
+            internal var mealId: Swift.String
+            /// - Remark: Generated from `#/components/schemas/MealFeedbackRecord/body`.
+            internal var body: Swift.String
+            /// この文の下で、食事のたびにフィードバックを出すかを聞くか。アカウントで1つの食事だけが true。答えたあとも true のまま
+            ///
+            /// - Remark: Generated from `#/components/schemas/MealFeedbackRecord/asksSetting`.
+            internal var asksSetting: Swift.Bool
+            /// Creates a new `MealFeedbackRecord`.
+            ///
+            /// - Parameters:
+            ///   - mealId:
+            ///   - body:
+            ///   - asksSetting: この文の下で、食事のたびにフィードバックを出すかを聞くか。アカウントで1つの食事だけが true。答えたあとも true のまま
+            internal init(
+                mealId: Swift.String,
+                body: Swift.String,
+                asksSetting: Swift.Bool
+            ) {
+                self.mealId = mealId
+                self.body = body
+                self.asksSetting = asksSetting
+            }
+            internal enum CodingKeys: String, CodingKey {
+                case mealId
+                case body
+                case asksSetting
             }
         }
         /// - Remark: Generated from `#/components/schemas/NoticeRecord`.
@@ -2086,6 +2128,8 @@ extension Components {
             case updateIngredient(Components.Schemas.UpdateIngredientWrite)
             /// - Remark: Generated from `#/components/schemas/SyncWrite/UpdateMealWrite`.
             case updateMeal(Components.Schemas.UpdateMealWrite)
+            /// - Remark: Generated from `#/components/schemas/SyncWrite/UpdateMealFeedbackSettingWrite`.
+            case updateMealFeedbackSetting(Components.Schemas.UpdateMealFeedbackSettingWrite)
             /// - Remark: Generated from `#/components/schemas/SyncWrite/UpdatePersonalNoteWrite`.
             case updatePersonalNote(Components.Schemas.UpdatePersonalNoteWrite)
             /// - Remark: Generated from `#/components/schemas/SyncWrite/UpdateWeightRecordWrite`.
@@ -2140,6 +2184,8 @@ extension Components {
                     self = .updateIngredient(try .init(from: decoder))
                 case "update_meal":
                     self = .updateMeal(try .init(from: decoder))
+                case "update_meal_feedback_setting":
+                    self = .updateMealFeedbackSetting(try .init(from: decoder))
                 case "update_personal_note":
                     self = .updatePersonalNote(try .init(from: decoder))
                 case "update_weight_record":
@@ -2193,6 +2239,8 @@ extension Components {
                 case let .updateIngredient(value):
                     try value.encode(to: encoder)
                 case let .updateMeal(value):
+                    try value.encode(to: encoder)
+                case let .updateMealFeedbackSetting(value):
                     try value.encode(to: encoder)
                 case let .updatePersonalNote(value):
                     try value.encode(to: encoder)
@@ -2250,6 +2298,66 @@ extension Components {
                 id: Swift.String,
                 _type: Components.Schemas.UpdateAccountSettingsWrite._TypePayload,
                 accountSettings: Components.Schemas.UpdateAccountSettingsWrite.AccountSettingsPayload
+            ) {
+                self.id = id
+                self._type = _type
+                self.accountSettings = accountSettings
+            }
+            internal enum CodingKeys: String, CodingKey {
+                case id
+                case _type = "type"
+                case accountSettings
+            }
+        }
+        /// - Remark: Generated from `#/components/schemas/UpdateMealFeedbackSettingWrite`.
+        internal struct UpdateMealFeedbackSettingWrite: Codable, Hashable, Sendable {
+            /// 冪等の鍵
+            ///
+            /// - Remark: Generated from `#/components/schemas/UpdateMealFeedbackSettingWrite/id`.
+            internal var id: Swift.String
+            /// - Remark: Generated from `#/components/schemas/UpdateMealFeedbackSettingWrite/type`.
+            internal enum _TypePayload: String, Codable, Hashable, Sendable, CaseIterable {
+                case updateMealFeedbackSetting = "update_meal_feedback_setting"
+            }
+            /// - Remark: Generated from `#/components/schemas/UpdateMealFeedbackSettingWrite/type`.
+            internal var _type: Components.Schemas.UpdateMealFeedbackSettingWrite._TypePayload
+            /// - Remark: Generated from `#/components/schemas/UpdateMealFeedbackSettingWrite/accountSettings`.
+            internal struct AccountSettingsPayload: Codable, Hashable, Sendable {
+                /// 端末で振ったアカウントの設定の ID。アカウント ID から名前空間を分けた UUID v5 で出す。サーバーは ID では探さず、アカウントに1件の記録として持つ
+                ///
+                /// - Remark: Generated from `#/components/schemas/UpdateMealFeedbackSettingWrite/accountSettings/id`.
+                internal var id: Swift.String
+                /// - Remark: Generated from `#/components/schemas/UpdateMealFeedbackSettingWrite/accountSettings/showsMealFeedback`.
+                internal var showsMealFeedback: Swift.Bool
+                /// Creates a new `AccountSettingsPayload`.
+                ///
+                /// - Parameters:
+                ///   - id: 端末で振ったアカウントの設定の ID。アカウント ID から名前空間を分けた UUID v5 で出す。サーバーは ID では探さず、アカウントに1件の記録として持つ
+                ///   - showsMealFeedback:
+                internal init(
+                    id: Swift.String,
+                    showsMealFeedback: Swift.Bool
+                ) {
+                    self.id = id
+                    self.showsMealFeedback = showsMealFeedback
+                }
+                internal enum CodingKeys: String, CodingKey {
+                    case id
+                    case showsMealFeedback
+                }
+            }
+            /// - Remark: Generated from `#/components/schemas/UpdateMealFeedbackSettingWrite/accountSettings`.
+            internal var accountSettings: Components.Schemas.UpdateMealFeedbackSettingWrite.AccountSettingsPayload
+            /// Creates a new `UpdateMealFeedbackSettingWrite`.
+            ///
+            /// - Parameters:
+            ///   - id: 冪等の鍵
+            ///   - _type:
+            ///   - accountSettings:
+            internal init(
+                id: Swift.String,
+                _type: Components.Schemas.UpdateMealFeedbackSettingWrite._TypePayload,
+                accountSettings: Components.Schemas.UpdateMealFeedbackSettingWrite.AccountSettingsPayload
             ) {
                 self.id = id
                 self._type = _type

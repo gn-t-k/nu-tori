@@ -17,19 +17,29 @@ struct AccountSettingsWireCoding: RecordKindWriteWireCoding {
     }
 
     func wire(of write: SyncWrite) -> SyncWrite.Wire? {
-        guard case .updateAccountSettings(let writeId, let settings) = write else { return nil }
-        return .init(
-            recordId: settings.id,
-            body: .updateAccountSettings(
-                .init(
-                    id: writeId.canonicalString,
-                    _type: .updateAccountSettings,
-                    accountSettings: .init(
-                        id: settings.id.canonicalString,
-                        sendsUsageData: settings.sendsUsageData
-                    )
-                )
-            ))
+        if case .updateAccountSettings(let writeId, let settingsId, let sendsUsageData) = write {
+            return .init(
+                recordId: settingsId,
+                body: .updateAccountSettings(
+                    .init(
+                        id: writeId.canonicalString,
+                        _type: .updateAccountSettings,
+                        accountSettings: .init(
+                            id: settingsId.canonicalString, sendsUsageData: sendsUsageData))))
+        }
+        if case .updateMealFeedbackSetting(let writeId, let settingsId, let showsMealFeedback) =
+            write
+        {
+            return .init(
+                recordId: settingsId,
+                body: .updateMealFeedbackSetting(
+                    .init(
+                        id: writeId.canonicalString,
+                        _type: .updateMealFeedbackSetting,
+                        accountSettings: .init(
+                            id: settingsId.canonicalString, showsMealFeedback: showsMealFeedback))))
+        }
+        return nil
     }
 
     #if DEBUG
@@ -38,16 +48,24 @@ struct AccountSettingsWireCoding: RecordKindWriteWireCoding {
             return .value(
                 id: settings.id,
                 record: SyncChange.AccountSettingsPayload(
-                    id: settings.id.canonicalString, sendsUsageData: settings.sendsUsageData))
+                    id: settings.id.canonicalString, sendsUsageData: settings.sendsUsageData,
+                    showsMealFeedback: settings.showsMealFeedback))
         }
 
         func sentWrite(_ wire: Components.Schemas.SyncWrite) throws -> SyncWrite? {
-            guard case .updateAccountSettings(let write) = wire else { return nil }
-            return .updateAccountSettings(
-                writeId: try uuid(write.id),
-                settings: SyncedAccountSettings(
-                    id: try uuid(write.accountSettings.id),
-                    sendsUsageData: write.accountSettings.sendsUsageData))
+            if case .updateAccountSettings(let write) = wire {
+                return .updateAccountSettings(
+                    writeId: try uuid(write.id),
+                    settingsId: try uuid(write.accountSettings.id),
+                    sendsUsageData: write.accountSettings.sendsUsageData)
+            }
+            if case .updateMealFeedbackSetting(let write) = wire {
+                return .updateMealFeedbackSetting(
+                    writeId: try uuid(write.id),
+                    settingsId: try uuid(write.accountSettings.id),
+                    showsMealFeedback: write.accountSettings.showsMealFeedback)
+            }
+            return nil
         }
     #endif
 }
@@ -56,10 +74,12 @@ extension SyncChange {
     struct AccountSettingsPayload: Decodable {
         let id: String
         let sendsUsageData: Bool
+        let showsMealFeedback: Bool?
 
         var syncedAccountSettings: SyncedAccountSettings? {
             UUID(uuidString: id).map {
-                SyncedAccountSettings(id: $0, sendsUsageData: sendsUsageData)
+                SyncedAccountSettings(
+                    id: $0, sendsUsageData: sendsUsageData, showsMealFeedback: showsMealFeedback)
             }
         }
     }

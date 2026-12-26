@@ -282,6 +282,101 @@ describe("返事に渡す文脈の組み立て", () => {
         ]);
       });
     });
+
+    describe("発言より前と後の食事に、ひとことがあるとき", () => {
+      let context: ReplyContext;
+      beforeEach(async () => {
+        context = await buildReplyContextInAccount(
+          build.records({
+            sentText: build.sentText(1, answeredAt),
+            sentTexts: [build.conversation(2, minutesBefore(120), "返事2")],
+            meals: [
+              build.meal(4, minutesBefore(300), [build.dish("トースト", [])]),
+              build.meal(5, minutesBefore(60), [build.dish("親子丼", [])]),
+            ],
+            mealFeedbacks: [
+              build.mealFeedback(4, minutesBefore(299), "ひとこと4"),
+              build.mealFeedback(5, minutesBefore(59), "ひとこと5"),
+            ],
+          }),
+          replyAlarmAt(answeredAt),
+        );
+      });
+
+      test("最初のひとことから、発言と記録の印とひとことを時刻の順に並べること", () => {
+        expect(context.window).toEqual([
+          {
+            type: "meal_feedback",
+            at: "2026-10-10T07:01",
+            mealId: build.id(4),
+            body: "ひとこと4",
+          },
+          { type: "user_utterance", at: "2026-10-10T10:00", body: "文章2" },
+          { type: "ai_utterance", at: "2026-10-10T10:00", body: "返事2" },
+          {
+            type: "meal_recorded",
+            at: "2026-10-10T11:00",
+            mealId: build.id(5),
+            eatenAt: "2026-10-10T11:00",
+            dishNames: ["親子丼"],
+          },
+          {
+            type: "meal_feedback",
+            at: "2026-10-10T11:01",
+            mealId: build.id(5),
+            body: "ひとこと5",
+          },
+        ]);
+      });
+    });
+
+    describe("初めての発言の前に、ひとことだけがあるとき", () => {
+      let context: ReplyContext;
+      beforeEach(async () => {
+        context = await buildReplyContextInAccount(
+          build.records({
+            sentText: build.sentText(1, answeredAt, "さっきのひとことはどういうこと？"),
+            meals: [build.meal(4, minutesBefore(60), [build.dish("親子丼", [])])],
+            mealFeedbacks: [build.mealFeedback(4, minutesBefore(59), "ひとこと4")],
+          }),
+          replyAlarmAt(answeredAt),
+        );
+      });
+
+      test("ひとことを窓に入れること", () => {
+        expect(context.window).toEqual([
+          {
+            type: "meal_feedback",
+            at: "2026-10-10T11:01",
+            mealId: build.id(4),
+            body: "ひとこと4",
+          },
+        ]);
+      });
+    });
+
+    describe("21 発言のうち窓から落とした発言の時期に、ひとことがあるとき", () => {
+      let context: ReplyContext;
+      beforeEach(async () => {
+        context = await buildReplyContextInAccount(
+          build.records({
+            sentText: build.sentText(1, answeredAt),
+            sentTexts: Array.from({ length: 21 }, (_, index) =>
+              build.conversation(100 + index, minutesBefore(210 - index * 10)),
+            ),
+            meals: [build.meal(4, minutesBefore(206), [build.dish("親子丼", [])])],
+            mealFeedbacks: [build.mealFeedback(4, minutesBefore(205), "ひとこと4")],
+          }),
+          replyAlarmAt(answeredAt),
+        );
+      });
+
+      test("ひとことを窓に入れないこと", () => {
+        expect(context.window.map(({ type }) => type)).toEqual(
+          Array.from({ length: 11 }, () => "user_utterance"),
+        );
+      });
+    });
   });
 
   describe("構造化した値", () => {

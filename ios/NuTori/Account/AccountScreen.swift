@@ -7,6 +7,7 @@ struct AccountScreen: View {
     let subscription: AccountSubscriptionRow?
     let deletionMessage: String
     let openPaywall: () -> Void
+    let showsMealFeedback: Bool
     let sendsUsageData: Bool
     let cameraAccess: CameraAccess
     let notificationPermission: NotificationPermission?
@@ -41,6 +42,13 @@ struct AccountScreen: View {
                 LabeledContent("カメラ", value: cameraAccess.label)
                     .accessibilityIdentifier("camera-access")
                 externalLink("iPhone の設定を開く", url: Self.appSettingsURL)
+            }
+            Section {
+                Toggle("食後のフィードバック", isOn: shownShowsMealFeedback)
+                    .disabled(requestedShowsMealFeedback != nil)
+            } footer: {
+                // swiftlint:disable:next ui_forbidden_words - 何が文を書くかを、オンとオフを決める所で示す（#1338 で開発者が決めた文）
+                Text("食事を記録するたびに、AI がひとことを出します。オフでも、自分から聞けば答えます。")
             }
             Section {
                 Toggle("利用状況を送る", isOn: shownSendsUsageData)
@@ -155,6 +163,7 @@ struct AccountScreen: View {
         subscription: AccountSubscriptionRow?,
         deletionMessage: String,
         openPaywall: @escaping () -> Void,
+        showsMealFeedback: Bool,
         sendsUsageData: Bool,
         cameraAccess: CameraAccess,
         notificationPermission: NotificationPermission?,
@@ -168,6 +177,7 @@ struct AccountScreen: View {
         self.subscription = subscription
         self.deletionMessage = deletionMessage
         self.openPaywall = openPaywall
+        self.showsMealFeedback = showsMealFeedback
         self.sendsUsageData = sendsUsageData
         self.cameraAccess = cameraAccess
         self.notificationPermission = notificationPermission
@@ -198,6 +208,7 @@ struct AccountScreen: View {
     }
 
     @Environment(\.openURL) private var openURL
+    @State private var requestedShowsMealFeedback: Bool?
     @State private var requestedSendsUsageData: Bool?
     @State private var accountId: String?
     @State private var deletion: Deletion
@@ -246,6 +257,19 @@ struct AccountScreen: View {
         case .idle, .deleting: nil
         case .failed(let failure): failure
         }
+    }
+
+    private var shownShowsMealFeedback: Binding<Bool> {
+        Binding(
+            get: { requestedShowsMealFeedback ?? showsMealFeedback },
+            set: { requested in
+                requestedShowsMealFeedback = requested
+                Task {
+                    await actions.setShowsMealFeedback(requested)
+                    requestedShowsMealFeedback = nil
+                }
+            }
+        )
     }
 
     private var shownSendsUsageData: Binding<Bool> {

@@ -141,6 +141,7 @@ public struct MealSyncing: CacheApplying, RecordKindWrites {
             enqueuing: [try write.entry()],
             changes: [.mealDeletion(mealId: mealId)]
                 + MealEstimationStatusSyncing.removing(mealId: mealId)
+                + MealFeedbackSyncing.removing(mealId: mealId)
                 + dishIds.map { .dishDeletion(dishId: $0) }
                 + dishIds.flatMap { DishEstimationStatusSyncing.removing(dishId: $0) }
                 + ingredientIds.map { .ingredientDeletion(ingredientId: $0) }

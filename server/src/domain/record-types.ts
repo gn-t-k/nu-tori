@@ -9,6 +9,7 @@ export const recordTypes = [
   "ingredient",
   "meal",
   "meal_estimation_status",
+  "meal_feedback",
   "notice",
   "personal_note",
   "personal_note_reading",

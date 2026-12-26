@@ -112,6 +112,15 @@ export const buildReplyContextInAccount = (
       }
     }
 
+    for (const feedback of records.mealFeedbacks) {
+      stores.mealFeedback.insertDecision({
+        mealId: feedback.mealId,
+        decidedAt: feedback.writtenAt,
+        chosen: { topic: "energy_breakdown", nutrient: undefined, suggestionReason: undefined },
+      });
+      stores.mealFeedback.insertFeedback(feedback);
+    }
+
     for (const record of records.weightRecords) {
       stores.weightRecord.insert(record);
     }

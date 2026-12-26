@@ -94,6 +94,7 @@ public struct SentTextSyncing: CacheApplying, RecordKindWrites {
         let changes: [SyncChange] =
             mealIds.map { .mealDeletion(mealId: $0) }
             + mealIds.map { .mealEstimationStatusDeletion(mealId: $0) }
+            + mealIds.flatMap { MealFeedbackSyncing.removing(mealId: $0) }
             + dishIds.map { .dishDeletion(dishId: $0) }
             + dishIds.map { .dishEstimationStatusDeletion(dishId: $0) }
             + ingredientIds.map { .ingredientDeletion(ingredientId: $0) }

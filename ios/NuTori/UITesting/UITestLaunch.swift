@@ -328,6 +328,7 @@
             case dayRing = "day-ring"
             case unevenDays = "uneven-days"
             case mealEstimation = "meal-estimation"
+            case mealFeedback = "meal-feedback"
             case mealEdit = "meal-edit"
             case mealNutritionLabel = "meal-nutrition-label"
             case conversation

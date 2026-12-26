@@ -19,6 +19,7 @@ public struct TimelineSnapshot: Sendable {
         dailyGuides: [DailyGuide], weeklyReviews: [WeeklyReview],
         expenditureEstimates: [ExpenditureEstimate], subscriptionStatus: SubscriptionStatus?,
         undelivered: UndeliveredRecords, conversation: Timeline.Conversation,
+        mealFeedbacks: [MealFeedback], showsMealFeedback: Bool?,
         today: CalendarDay, now: Date, timeZone: TimeZone
     ) {
         let goalRecords = GoalRecords(
@@ -48,7 +49,10 @@ public struct TimelineSnapshot: Sendable {
                     subscriptionNotices: subscriptionStatus.map {
                         SubscriptionNotice.notices(
                             status: $0, now: now, timeZone: timeZone, firstSignInDay: firstDay)
-                    } ?? []),
+                    } ?? [],
+                    mealFeedbacks: mealFeedbacks.map {
+                        MealFeedbackItem($0, showsMealFeedback: showsMealFeedback)
+                    }),
                 firstDay: firstDay, today: today)
         }
     }

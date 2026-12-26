@@ -52,6 +52,11 @@ const renderWindow = (window: readonly ReplyContextWindowEntry[]): string =>
                 `${formatDateTime(at)} 食事を記録（${formatDishNames(dishNames)}。食事 ID: ${mealId}）`,
             )
             .with(
+              { type: "meal_feedback" },
+              ({ at, mealId, body }) =>
+                `${formatDateTime(at)} あなた（記録した食事へのひとこと。食事 ID: ${mealId}）: ${body}`,
+            )
+            .with(
               { type: "weight_recorded" },
               ({ at, weightKg }) =>
                 `${formatDateTime(at)} 体重を記録（${formatNumber(weightKg, 1)} kg）`,

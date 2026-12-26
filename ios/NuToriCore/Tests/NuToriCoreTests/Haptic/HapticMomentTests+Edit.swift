@@ -116,6 +116,11 @@ extension HapticMomentTests {
                     == nil)
         }
 
+        @Test("食後のフィードバックを出すかを変えても、記録は変わらないので、鳴らすときにならないこと")
+        func mealFeedbackSettingChanged() {
+            #expect(HapticMoment(.setShowsMealFeedback(false), outcome: written) == nil)
+        }
+
         @Test("会話として送り直して書けたら、文章の食事が消えるので、記録が書けたときになること")
         func resentAsConversation() {
             #expect(

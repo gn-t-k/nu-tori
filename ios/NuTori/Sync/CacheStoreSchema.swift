@@ -6,7 +6,7 @@ nonisolated enum CacheStoreSchema {
         Schema([
             CachedWeightRecord.self, CachedAccountSettings.self, CachedMeal.self,
             CachedMealEstimationStatus.self, CachedDish.self, CachedDishEstimationStatus.self,
-            CachedIngredient.self,
+            CachedIngredient.self, CachedMealFeedback.self,
             CachedNotice.self, CachedPersonalNote.self, CachedPersonalNoteReading.self,
             CachedUsualDishes.self, CachedUsualWeighingTime.self,
             CachedWeightTrendDay.self,

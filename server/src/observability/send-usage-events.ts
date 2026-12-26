@@ -204,6 +204,22 @@ const toCapturedEvent = (accountId: string, event: UsageEvent) => {
       name: moved.name,
       properties: { days_after_deadline: moved.daysAfterDeadline },
     }))
+    .with({ name: "meal_feedback_ended" }, (ended) => ({
+      name: ended.name,
+      properties: {
+        result: ended.result,
+        input_tokens: ended.usage?.inputTokens,
+        output_tokens: ended.usage?.outputTokens,
+        provider_error_type: ended.providerErrorType,
+      },
+    }))
+    .with({ name: "meal_feedback_setting_changed" }, (changed) => ({
+      name: changed.name,
+      properties: {
+        shows_meal_feedback: changed.showsMealFeedback,
+        was_answered: changed.wasAnswered,
+      },
+    }))
     .with({ name: "sync_pending_writes_reported" }, (reported) => ({
       name: reported.name,
       properties: {

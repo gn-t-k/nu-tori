@@ -7,6 +7,7 @@
                 signedInAccountId: { nil },
                 turnOnUsageData: {},
                 turnOffUsageData: {},
+                setShowsMealFeedback: { _ in },
                 signOut: {},
                 hasPendingWrites: { false },
                 deleteAccount: { nil },

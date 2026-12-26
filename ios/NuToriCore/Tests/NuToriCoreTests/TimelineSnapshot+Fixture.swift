@@ -6,7 +6,8 @@ extension TimelineSnapshot {
     static func fixture(
         weightRecords: [WeightRecord] = [], meals: [MealCard] = [],
         usualDishes: UsualDishes? = nil, notices: [Notice] = [], goals: [Goal] = [],
-        dailyGuides: [DailyGuide] = [], subscriptionStatus: SubscriptionStatus? = nil,
+        dailyGuides: [DailyGuide] = [], mealFeedbacks: [MealFeedback] = [],
+        showsMealFeedback: Bool? = nil, subscriptionStatus: SubscriptionStatus? = nil,
         initialPull: InitialPull = .completed(
             startedDay: CalendarDay(year: 2026, month: 10, day: 1))
     ) throws -> TimelineSnapshot {
@@ -16,6 +17,7 @@ extension TimelineSnapshot {
             goals: goals,
             dailyGuides: dailyGuides, weeklyReviews: [], expenditureEstimates: [],
             subscriptionStatus: subscriptionStatus, undelivered: .none, conversation: .none,
+            mealFeedbacks: mealFeedbacks, showsMealFeedback: showsMealFeedback,
             today: fixtureToday, now: try Date("2026-11-02T12:00:00+09:00", strategy: .iso8601),
             timeZone: try #require(TimeZone(identifier: "Asia/Tokyo")))
     }
