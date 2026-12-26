@@ -23,6 +23,10 @@ const mealRecordSchema = z
     sentTextId: z.string().optional().openapi({
       description: "文章の食事なら、作った送った文章の ID。写真の食事には無い",
     }),
+    caption: z.string().optional().openapi({
+      description: "写真に添えた文。端末が送ったままの文字列。添えていない食事には無い",
+      example: "ご飯は半分残した",
+    }),
   })
   .openapi({
     description:
@@ -49,6 +53,11 @@ const createMealWriteSchema = z
       photos: z
         .array(z.object({ id: recordIdSchema }))
         .openapi({ description: "並びが写真の並び順" }),
+      caption: z.string().optional().openapi({
+        description:
+          "写真に添えた文。料理と量の推定に使う。無ければキーごと送らない。前後の空白を除いて 1〜500 字で、外れたら out_of_range で受け付けない",
+        example: "ご飯は半分残した",
+      }),
     }),
   })
   .openapi("CreateMealWrite");
