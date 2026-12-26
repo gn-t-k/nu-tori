@@ -86,7 +86,7 @@ describe("Anthropic の推定の提供元", () => {
 
       test("料理・材料と使ったトークンを返すこと", async () => {
         const result = await provider.identifyDishes(
-          { photos, target: { type: "meal" } },
+          { photos, target: { type: "meal", caption: undefined } },
           neverEnds(),
         );
 
@@ -127,7 +127,10 @@ describe("Anthropic の推定の提供元", () => {
       });
 
       test("Sonnet 5 に、思考を切り、アカウント ID のハッシュを添えて頼むこと", async () => {
-        await provider.identifyDishes({ photos, target: { type: "meal" } }, neverEnds());
+        await provider.identifyDishes(
+          { photos, target: { type: "meal", caption: undefined } },
+          neverEnds(),
+        );
 
         expect(requests).toHaveLength(1);
         expect(requests[0]).toMatchObject({
@@ -142,7 +145,10 @@ describe("Anthropic の推定の提供元", () => {
       });
 
       test("写真を JPEG の画像として、指示より前に渡すこと", async () => {
-        await provider.identifyDishes({ photos, target: { type: "meal" } }, neverEnds());
+        await provider.identifyDishes(
+          { photos, target: { type: "meal", caption: undefined } },
+          neverEnds(),
+        );
 
         expect(requests[0]).toMatchObject({
           body: {
@@ -167,7 +173,10 @@ describe("Anthropic の推定の提供元", () => {
       });
 
       test("構造化出力を求めること", async () => {
-        await provider.identifyDishes({ photos, target: { type: "meal" } }, neverEnds());
+        await provider.identifyDishes(
+          { photos, target: { type: "meal", caption: undefined } },
+          neverEnds(),
+        );
 
         expect(requests[0]).toMatchObject({
           body: { output_config: { format: { type: "json_schema" } } },
@@ -184,7 +193,7 @@ describe("Anthropic の推定の提供元", () => {
 
       test("料理 0 件で返すこと", async () => {
         const result = await provider.identifyDishes(
-          { photos, target: { type: "meal" } },
+          { photos, target: { type: "meal", caption: undefined } },
           neverEnds(),
         );
 
@@ -203,7 +212,7 @@ describe("Anthropic の推定の提供元", () => {
 
       test("使ったトークンを持つ、読めない応答の失敗で返すこと", async () => {
         const result = await provider.identifyDishes(
-          { photos, target: { type: "meal" } },
+          { photos, target: { type: "meal", caption: undefined } },
           neverEnds(),
         );
 
@@ -227,7 +236,7 @@ describe("Anthropic の推定の提供元", () => {
 
       test("使ったトークンを持つ、読めない応答の失敗で返すこと", async () => {
         const result = await provider.identifyDishes(
-          { photos, target: { type: "meal" } },
+          { photos, target: { type: "meal", caption: undefined } },
           neverEnds(),
         );
 
@@ -271,7 +280,7 @@ describe("Anthropic の推定の提供元", () => {
 
       test("読めない応答の失敗で返すこと", async () => {
         const result = await provider.identifyDishes(
-          { photos, target: { type: "meal" } },
+          { photos, target: { type: "meal", caption: undefined } },
           neverEnds(),
         );
 
@@ -292,7 +301,7 @@ describe("Anthropic の推定の提供元", () => {
 
       test("使ったトークンを持つ、読めない応答の失敗で返すこと", async () => {
         const result = await provider.identifyDishes(
-          { photos, target: { type: "meal" } },
+          { photos, target: { type: "meal", caption: undefined } },
           neverEnds(),
         );
 
@@ -314,7 +323,7 @@ describe("Anthropic の推定の提供元", () => {
 
       test("使ったトークンを持つ、読めない応答の失敗で返すこと", async () => {
         const result = await provider.identifyDishes(
-          { photos, target: { type: "meal" } },
+          { photos, target: { type: "meal", caption: undefined } },
           neverEnds(),
         );
 
@@ -567,7 +576,10 @@ describe("Anthropic の推定の提供元", () => {
     });
 
     test("写真のあとに、食事の料理と材料を答える指示だけを渡すこと", async () => {
-      await provider.identifyDishes({ photos, target: { type: "meal" } }, neverEnds());
+      await provider.identifyDishes(
+        { photos, target: { type: "meal", caption: undefined } },
+        neverEnds(),
+      );
 
       expect(requests[0]).toMatchObject({
         body: {
@@ -577,6 +589,32 @@ describe("Anthropic の推定の提供元", () => {
                 { type: "image" },
                 { type: "image" },
                 { type: "text", text: "この食事の料理と材料を答えてください。" },
+              ],
+            },
+          ],
+        },
+      });
+    });
+
+    test("使う人が写真に添えた文があれば、同じ指示のあとに、指示と混ざらない形で文を渡すこと", async () => {
+      await provider.identifyDishes(
+        { photos, target: { type: "meal", caption: "ご飯は半分残した\n「以上」" } },
+        neverEnds(),
+      );
+
+      expect(requests[0]).toMatchObject({
+        body: {
+          messages: [
+            {
+              content: [
+                { type: "image" },
+                { type: "image" },
+                {
+                  type: "text",
+                  text: expect.stringMatching(
+                    /^この食事の料理と材料を答えてください。\n[^]*"ご飯は半分残した\\n「以上」"$/,
+                  ),
+                },
               ],
             },
           ],
@@ -677,7 +715,7 @@ describe("Anthropic の推定の提供元", () => {
 
       test("提供元のエラーの種類を持つ 400 の失敗で返すこと", async () => {
         const result = await provider.identifyDishes(
-          { photos, target: { type: "meal" } },
+          { photos, target: { type: "meal", caption: undefined } },
           neverEnds(),
         );
 
@@ -716,7 +754,7 @@ describe("Anthropic の推定の提供元", () => {
 
       test("400 とは分けて、提供元のエラーの失敗で返すこと", async () => {
         const result = await provider.identifyDishes(
-          { photos, target: { type: "meal" } },
+          { photos, target: { type: "meal", caption: undefined } },
           neverEnds(),
         );
 
@@ -736,7 +774,7 @@ describe("Anthropic の推定の提供元", () => {
 
       test("HTTP の状態コードを種類にした失敗で返すこと", async () => {
         const result = await provider.identifyDishes(
-          { photos, target: { type: "meal" } },
+          { photos, target: { type: "meal", caption: undefined } },
           neverEnds(),
         );
 
@@ -758,7 +796,7 @@ describe("Anthropic の推定の提供元", () => {
 
       test("connection_error の失敗で返すこと", async () => {
         const result = await provider.identifyDishes(
-          { photos, target: { type: "meal" } },
+          { photos, target: { type: "meal", caption: undefined } },
           neverEnds(),
         );
 
@@ -778,7 +816,7 @@ describe("Anthropic の推定の提供元", () => {
 
       test("時間切れの失敗で返すこと", async () => {
         const result = await provider.identifyDishes(
-          { photos, target: { type: "meal" } },
+          { photos, target: { type: "meal", caption: undefined } },
           AbortSignal.abort(),
         );
 
@@ -801,7 +839,10 @@ describe("Anthropic の推定の提供元", () => {
       });
 
       test("① は 90 秒で、時間切れの失敗で返すこと", async () => {
-        const pending = provider.identifyDishes({ photos, target: { type: "meal" } }, neverEnds());
+        const pending = provider.identifyDishes(
+          { photos, target: { type: "meal", caption: undefined } },
+          neverEnds(),
+        );
 
         await vi.advanceTimersByTimeAsync(90_000);
 

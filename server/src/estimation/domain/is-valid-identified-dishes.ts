@@ -10,7 +10,7 @@ import { isPossibleInFood } from "./is-possible-in-food";
 // Claude の構造化出力は数値の範囲を使えないので、量が 0 より大きいことなどをここで確かめる。
 export const isValidIdentifiedDishes = (
   { dishes }: IdentifiedDishes,
-  target: IdentificationTarget,
+  target: Pick<IdentificationTarget, "type">,
 ): boolean =>
   (target.type === "meal" || dishes.length <= 1) &&
   dishes.every(

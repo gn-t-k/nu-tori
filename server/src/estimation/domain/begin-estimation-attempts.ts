@@ -62,7 +62,7 @@ export const beginEstimationAttempts = (
           .returnType<BegunEstimationAttempt["target"]>()
           .with({ type: "meal" }, () =>
             meal.sentTextId === undefined
-              ? { type: "meal" }
+              ? { type: "meal", caption: meal.caption }
               : { type: "written_meal", sentText: findSentText(stores, meal.sentTextId) },
           )
           .with({ type: "dish" }, ({ dishId }) => ({

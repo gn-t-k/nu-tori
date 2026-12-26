@@ -155,7 +155,7 @@ const readPhotoOnce = async (photo: ArrayBuffer): Promise<ReadIngredients> => {
   const identified = await identifyDishes(
     client,
     "eval",
-    { photos: [photo], target: { type: "meal" } },
+    { photos: [photo], target: { type: "meal", caption: undefined } },
     AbortSignal.timeout(90_000),
   );
   return R.isFailure(identified)

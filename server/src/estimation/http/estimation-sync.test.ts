@@ -25,6 +25,7 @@ import {
   mockCreateEstimationProviderError,
   mockCreateEstimationProviderOk,
 } from "../durable-object/create-estimation-provider/create-estimation-provider.mock";
+import { readIdentifyDishesRequests } from "./testing/read-identify-dishes-requests";
 import { recordPhotographedMeal } from "./testing/record-photographed-meal";
 import { runEstimationAlarm } from "./testing/run-estimation-alarm";
 import { useFakeClock } from "./testing/use-fake-clock";
@@ -158,6 +159,24 @@ describe("推定", () => {
           nutrients: { energy_kcal: 0, protein_g: 0, salt_equivalent_g: 0.02 },
         },
       ]);
+    });
+  });
+
+  describe("文を添えた食事を推定したとき", () => {
+    let provider: ReturnType<typeof mockCreateEstimationProviderOk>;
+    beforeEach(async () => {
+      provider = mockCreateEstimationProviderOk();
+      await recordPhotographedMeal(sessionToken, { caption: "ご飯は半分残した" });
+      await runEstimationAlarm(accountId);
+    });
+
+    test("① に、食事の写真と添えた文を渡すこと", () => {
+      expect(
+        readIdentifyDishesRequests(provider).map(({ photos, target }) => ({
+          photoCount: photos.length,
+          target,
+        })),
+      ).toEqual([{ photoCount: 1, target: { type: "meal", caption: "ご飯は半分残した" } }]);
     });
   });
 

@@ -90,7 +90,10 @@ describe("推定の試み", () => {
   let writtenMeal: Pick<BegunEstimationAttempt, "photoIds" | "target">;
   beforeEach(() => {
     archive = mockMealPhotoArchiveOk();
-    photographedMeal = { photoIds: [generateRecordId()], target: { type: "meal" } };
+    photographedMeal = {
+      photoIds: [generateRecordId()],
+      target: { type: "meal", caption: undefined },
+    };
     writtenMeal = {
       photoIds: [],
       target: {
