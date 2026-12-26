@@ -123,7 +123,8 @@ struct TimelineScreen: View {
         }
         .sheet(isPresented: isPresenting(.usualDishes)) {
             UsualDishesSheet(
-                choices: UsualDishChoices(candidates: snapshot.usualDishCandidates)
+                choices: UsualDishChoices(
+                    candidates: snapshot.usualDishCandidates, filter: usualDishFilter)
             ) { selection in
                 let recordedAt = now()
                 send(.usualDishMealRecorded)
@@ -185,6 +186,7 @@ struct TimelineScreen: View {
     @State private var replyFirstText = ReplyFirstTextWatch()
     @State private var goalSetupScrollRequests = 0
     @State private var composerFocusRequests = 0
+    @State private var usualDishFilter = UsualDishFilter(reading: DishNameReading.hiragana(of:))
     @State private var cameraArea: CGFloat = 0
 
     private func send(_ event: TimelineNavigation.Event) {
