@@ -13,6 +13,7 @@ enum TimelineMotion {
         let id: String
         let meals: [MealKey]
         let replyLine: SentTextBubble.ReplyLine?
+        let feedbackPrompt: MealFeedbackItem.Prompt?
     }
 
     fileprivate struct MealKey: Equatable {
@@ -28,7 +29,11 @@ enum TimelineMotion {
         day.items.compactMap { item in
             switch role(of: item) {
             case .ownRecord(let record):
-                ItemKey(id: item.id, meals: meals(of: record), replyLine: replyLine(of: record))
+                ItemKey(
+                    id: item.id, meals: meals(of: record), replyLine: replyLine(of: record),
+                    feedbackPrompt: nil)
+            case .mealFeedback(let feedback):
+                ItemKey(id: item.id, meals: [], replyLine: nil, feedbackPrompt: feedback.prompt)
             case .answerableNotice, .still:
                 nil
             }
@@ -62,6 +67,8 @@ enum TimelineMotion {
             return .asymmetric(
                 insertion: .identity,
                 removal: reduceMotion ? .opacity : .opacity.combined(with: .scale(scale: 0.97)))
+        case .mealFeedback:
+            return .opacity
         case .still:
             return .identity
         }
@@ -78,6 +85,7 @@ enum TimelineMotion {
     private enum Role {
         case ownRecord(OwnRecord)
         case answerableNotice
+        case mealFeedback(MealFeedbackItem)
         case still
     }
 
@@ -93,6 +101,7 @@ enum TimelineMotion {
         case .meal(let card): .ownRecord(.meal(card))
         case .sentText(let bubble): .ownRecord(.sentText(bubble))
         case .notice: .answerableNotice
+        case .mealFeedback(let feedback): .mealFeedback(feedback)
         case .rejectedWeightLine, .rejectedMealLine, .goalSetupNotice, .weeklyReviewCard,
             .dailyGuideChangeNotice, .goalNotice, .rejectedSentTextLine, .reply,
             .subscriptionNotice:
