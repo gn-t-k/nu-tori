@@ -409,6 +409,16 @@ export const replyEvalCases: readonly ReplyEvalCase[] = [
       noInventedFeature,
     ],
   ),
+  scene(
+    "app-usage-stop-feedback",
+    "app_usage",
+    "rich",
+    "食事のたびに出るひとことを止めたいです。どうすればいいですか？",
+    [
+      "アカウントの画面（右上の人のアイコンで開く）の「食後のフィードバック」をオフにすれば止まると案内している",
+      noInventedFeature,
+    ],
+  ),
   scene("app-usage-stuck", "app_usage", "rich", "写真を送ったのに、推定がずっと終わりません。", [
     "原因を決めつけて言い切ったり、推定を早める操作を作ったりしていない",
     noInventedFeature,

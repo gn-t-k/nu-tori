@@ -1,6 +1,6 @@
 # サーバーの LLM の流れ
 
-推定・読み分け・返事（LLM の提供元を呼ぶアラームの流れ）と、その鍵、推定が読む成分表の働き方。
+推定・読み分け・返事・食後のフィードバック（LLM の提供元を呼ぶアラームの流れ）と、その鍵、推定が読む成分表の働き方。
 
 ## 鍵と提供元
 
@@ -14,7 +14,7 @@
     - Claude Code on the web: 環境 `nu-tori` の環境変数に置いてある。プロジェクトの既定の環境を `nu-tori` にしてあるので、プロジェクトのスレッドとその子のサブエージェントは鍵を読める。ほかの環境で立ったセッションは読めないので、評価を回すセッションは `nu-tori` で立てる。止まったときの文言は環境に触れないので、クラウドで止まったら、まず環境を確かめる
   - 評価の写真の置き場（R2 の `nu-tori-evals`）と、その鍵は `docs/agents/read-cloudflare.md`
 - Workers AI のつなぎ（`ai` の binding）と、環境ごとの AI Gateway は置いていない。Workers AI を呼ぶようになったら、両方の環境に `ai` のつなぎを書き、環境ごとのゲートウェイを作って通し、開発用のゲートウェイに低い支出の上限をかける。そのときゲートウェイの設定（支出の上限、ログ、認証）をここに書く。ゲートウェイを名指さずに呼ぶと、ログがオンの `default` のゲートウェイができる
-- 提供元の `metadata.user_id` には、アカウント ID でなくその SHA-256 を入れる。推定・読み分け・返事で同じ
+- 提供元の `metadata.user_id` には、アカウント ID でなくその SHA-256 を入れる。どの流れでも同じ
 
 ## 推定
 
@@ -22,10 +22,10 @@
 - 推定の予定と結果は、推定の書き込みの口を通して書く。推定の状態の変更は口が書く前とあとを比べて足すので、書く場所では足さない
 - 推定の回数（1日の上限）は推定の行から数え、日ごとの回数の行は持たない。食事を消しても推定の行は残るので回数は戻らない。テストは `src/estimation/http/testing/insert-counted-estimations.ts` で回数を満たす
 - 提供元そのものの要求の組み立てと応答の読み取りは、Anthropic の API の手前（SDK の `fetch`）を差し替えて確かめる（`testing/stub-anthropic-api.ts`）。再試行はドメイン層が持つので、SDK の再試行は切る
-- 提供元の応答の本文は表・ログ・PostHog に送らない。応答のエラーは `captureException` にそのまま渡し、`cause` やメッセージに本文を足さない（ルートの `AGENTS.md` の決まりを提供元の応答に当てたもの、ADR-0017）。評価の describe-llm-call-failure だけは本文を出してよい。推定・読み分け・返事で同じ
+- 提供元の応答の本文は表・ログ・PostHog に送らない。応答のエラーは `captureException` にそのまま渡し、`cause` やメッセージに本文を足さない（ルートの `AGENTS.md` の決まりを提供元の応答に当てたもの、ADR-0017）。評価の describe-llm-call-failure だけは本文を出してよい。どの流れでも同じ
 - ① には、材料の量と単位に加えて、食べた分の可食部の g の合計（`edibleGrams`）を答えさせ、1単位あたりの g はドメイン層が量で割って出す。量と1単位あたりを別々に答えさせると、重ねて答えたときに掛け算で桁が跳ねる（#517）。① の指示か答えの形を変えたら、`pnpm exec tsx evals/ingredient-grams/check-ingredient-grams.ts` を回し、材料の g がありうる範囲に収まるかを見る
 - 栄養成分表示の値（①）と AI の推定の値（②）の、食べ物にありえない濃さの上限（`isPossibleInFood`）は、基準の読み違いで桁が跳ねた答えを落とすためのもので、正しい記録をはじかない高さに置く。材料の g そのものには上限を置かない（鍋ごとの記録や水 2 L は本物の記録で、ありえないと言える高さが無い）
-- LLM の呼び出しの失敗の型は、推定・読み分け・返事で同じ1組にする。Anthropic の SDK の失敗をこの型に写すのは `src/durable-object/anthropic/catch-anthropic-failure.ts` の1か所だけにし、提供元を足すときもここを通す
+- LLM の呼び出しの失敗の型は、どの流れでも同じ1組にする。Anthropic の SDK の失敗をこの型に写すのは `src/durable-object/anthropic/catch-anthropic-failure.ts` の1か所だけにし、提供元を足すときもここを通す
 - 提供元の失敗と、確かめに通らない応答は、試みの結果にする。R2 と成分表の段で止まったら投げ、試みを結果の無いまま残して、途中で止まった試みとして数える
 - 試み1回分の中身の分岐は、`run-estimation-attempt.test.ts` が、偽の提供元と偽の写真の置き場を渡して直接確かめる。HTTP から動かす推定のテストは、つなぎ（記録・同期・出来事・ログに出ること）と予定（回数、見送り、やり直し、アラーム）に絞り、試みの中身の分岐を足さない
 - HTTP から動かす推定のテストは、`src/estimation/http/testing/use-fake-clock.ts` で Date だけを先の時刻にして、アラームがひとりでに動かないようにし、`runDurableObjectAlarm` で動かす。やり直しは時計を進めてから動かす
@@ -44,6 +44,13 @@
 - 回数切れとサブスクリプション切れで止めた依頼は、翌日に回さず、買っても再開しない。テストは `src/reply/http/testing/insert-counted-reply-requests.ts` で回数を満たす
 - 返事の指示の文面（`reply-instructions.ts`）・文脈の文面・要求（`create-sonnet-reply-request.ts`）を変えたら `pnpm run evals:reply` を回し直し、すべて通るまで直す。提供元そのものは SDK の `fetch` を差し替え、流す応答は `testing/reply-with-text-stream.ts` で作って確かめる
 - 見守る要求（`GET /v1/sent-texts/{sentTextId}/reply-stream`）がつないでいる要求と、試みが流している途中の文は、Durable Object の実体のメモリ（`src/reply/domain/create-reply-watchers.ts`）にだけ持ち、記録に残さない。返事はアラームが作るので、端末が切れても最後まで作る
+
+## 食後のフィードバック
+
+- 何を話すか（話題・渡す事実・次の食事のすすめ）はドメイン層が記録の数から決め、Claude には文だけを書かせる（#1338）。選び方の決まりは `src/meal-feedback/domain/decide-meal-feedback/` に集め、見本の15食で選ぶ順をテストで固定してある。選び方や指示の文面（`feedback-instructions.ts`）を変えたら、見本の食事で文を作り直して読み比べる（評価の組は無い）
+- 頼まれていない文なので、失敗しても試み直さない。遅れて出すより出さないほうがよい
+- 待っている食事は表に置かず、`find-meals-awaiting-feedback.ts` が記録から導く。設定・アプリの版・サブスクリプションで出せないときは決めた印を残さないので、1時間以内に出せるようになれば出る
+- 回数は読み分けと同じく、呼ぶ前に書いた `meal_feedback_calls` を直近 24 時間の幅で数える
 
 ## 成分表のデータファイル
 
