@@ -58,7 +58,7 @@ const createMealWriteSchema = z
       .optional()
       .openapi({
         description:
-          "写真に添えた文。食事と一緒に、食事と読み分け済みの送った文章として作り、料理と量の推定に使う。送った時刻とタイムゾーンは食事と同じ。body の受け付ける値は create_sent_text と同じ",
+          "写真に添えた文。食事と読み分け済みの送った文章として作り、料理と量の推定に使う。送った時刻とタイムゾーンは食事と同じ。body の受け付ける値は create_sent_text と同じ",
       }),
   })
   .openapi("CreateMealWrite");
