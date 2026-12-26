@@ -68,7 +68,7 @@ struct SignInView: View {
                 Text("今日あとどれだけ\n食べていいか、分かる。")
                     .font(.title2.bold())
                     .accessibilityAddTraits(.isHeader)
-                lead("食事を写真か文章で送ると、カロリーと栄養が出ます。")
+                lead("食事を写真か文章で送ると、\nカロリーと栄養が出ます。")
             case .signInAgain(hasPendingWrites: false):
                 appName
                 lead("もう一度サインインしてください。同じ Apple ID で続けると、記録はそのまま戻ります。")
