@@ -34,7 +34,7 @@ struct SignInView: View {
         VStack(spacing: 24) {
             header
                 .frame(maxHeight: .infinity)
-            SignInConsentCard()
+            SignInConsentNote()
         }
         .padding([.horizontal, .top])
     }

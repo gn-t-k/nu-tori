@@ -10,10 +10,9 @@ final class SignInFirstLaunchUITests: XCTestCase {
         app = .launched(account: "signed-out", healthLatestKilograms: nil, timeZone: nil)
     }
 
-    func test_説明のひとことと同意のカードとAppleのボタンが出ること() {
+    func test_説明のひとことと同意の文とAppleのボタンが出ること() {
         XCTAssertTrue(app.buttons["appleSignInButton"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.staticTexts["毎朝の体重と、食事の写真だけ。"].exists)
-        XCTAssertTrue(app.staticTexts["続ける前に"].exists)
         XCTAssertTrue(app.staticText(containing: "続けると、これらに同意したことになります。").exists)
         XCTAssertTrue(app.links["利用規約"].exists)
         XCTAssertTrue(app.links["プライバシーポリシー"].exists)
