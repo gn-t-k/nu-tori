@@ -31,6 +31,7 @@ export type UsageEvent =
       name: "meal_received";
       minutesFromEatenToSent: number;
       mealCountOfDay: number;
+      hasCaption: boolean;
     } & MealReceivedEntry)
   | {
       name: "meal_photo_receipt_failed";

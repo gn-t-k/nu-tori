@@ -608,6 +608,7 @@ describe("食事の同期", () => {
               entry_method: "picked",
               minutes_from_eaten_to_sent: 25,
               meal_count_of_day: 1,
+              has_caption: false,
               $geoip_disable: true,
             },
           },
@@ -636,6 +637,20 @@ describe("食事の同期", () => {
         test("もう一度は送らないこと", () => {
           expect(readPostHogCapturedEvents(fetchSpy)).toEqual([]);
         });
+      });
+    });
+
+    describe("文を添えた食事を作る書き込みを送ったとき", () => {
+      beforeEach(async () => {
+        await pushSyncWrites(sessionToken, {
+          writes: [createMealWrite({ meal: { caption: "ご飯は半分残した" } })],
+        });
+      });
+
+      test("添えたことだけを PostHog に送り、文は送らないこと", () => {
+        const [received] = readPostHogCapturedEvents(fetchSpy);
+        expect(received?.properties["has_caption"]).toBe(true);
+        expect(JSON.stringify(fetchSpy.mock.calls)).not.toContain("半分残した");
       });
     });
 

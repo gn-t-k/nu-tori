@@ -43,6 +43,7 @@ const toCapturedEvent = (accountId: string, event: UsageEvent) => {
         entry_method: received.entryMethod,
         minutes_from_eaten_to_sent: received.minutesFromEatenToSent,
         meal_count_of_day: received.mealCountOfDay,
+        has_caption: received.hasCaption,
         dish_count: dishCountOfEntry(received),
       },
     }))
