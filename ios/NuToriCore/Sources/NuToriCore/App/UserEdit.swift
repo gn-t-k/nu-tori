@@ -38,7 +38,7 @@ public enum UserEdit: Sendable {
                 requestsNutritionAuthorization: true)
         case .recordUsualDishMeal(let selection, _):
             return Aftermath(
-                replacing: nil, followUp: .sync,
+                replacing: nil, followUp: .estimation,
                 usage: .written(
                     .usualDishMealRecorded(
                         filtered: selection.filtered,
