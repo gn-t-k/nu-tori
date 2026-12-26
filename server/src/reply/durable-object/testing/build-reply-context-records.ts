@@ -8,7 +8,7 @@ import type { Meal } from "../../../meal/domain/meal";
 import type { SentText } from "../../../sent-text/domain/sent-text";
 import type { WeeklyReview } from "../../../weekly-review/domain/weekly-review";
 import type { WeightRecord } from "../../../weight-record/domain/weight-record";
-import type { MealEstimationProgress } from "../../domain/reply-context";
+import type { MealEstimationProgress } from "../../../meal/domain/meal-contents";
 
 export const buildReplyContextRecords = {
   id: (n: number): RecordId =>

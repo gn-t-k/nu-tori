@@ -8,6 +8,7 @@ import { computeNutrientTotal } from "../../../ingredient/domain/compute-nutrien
 import type { Ingredient } from "../../../ingredient/domain/ingredient";
 import type { NutrientAmount } from "../../../ingredient/domain/nutrient-amount";
 import type { Meal } from "../../../meal/domain/meal";
+import type { MealContents } from "../../../meal/domain/meal-contents";
 import { computeGoalDirection } from "../../../goal/domain/compute-goal-direction";
 import { computeGoalPace } from "../../../goal/domain/compute-goal-pace";
 import { computeDayOfWeek } from "../../../domain/compute-day-of-week";
@@ -19,7 +20,7 @@ import type {
   ReplyContextWeeklyReview,
   ReplyContextWindowEntry,
 } from "../reply-context";
-import type { ReplyContextSource, ReplyContextSourceMeal } from "./reply-context-source";
+import type { ReplyContextSource } from "./reply-context-source";
 import { replyContextSpan } from "./reply-context-span";
 
 export const assembleReplyContext = (source: ReplyContextSource): ReplyContext => {
@@ -137,7 +138,7 @@ const assembleStructuredValues = (
 ): ReplyContextStructuredValues => {
   const today = computeCalendarDayInTimeZone(sentText.sentAt, sentText.timeZone);
   const yesterday = addDays(today, -1);
-  const mealsOn = (calendarDay: string): readonly ReplyContextSourceMeal[] =>
+  const mealsOn = (calendarDay: string): readonly MealContents[] =>
     meals
       .filter(
         ({ meal }) =>
@@ -307,7 +308,7 @@ const computeMainNutrients = (ingredients: readonly Ingredient[]): MainNutrients
   carbohydrateG: computeNutrientTotal(ingredients, "carbohydrate_g"),
 });
 
-const computeDayNutrients = (meals: readonly ReplyContextSourceMeal[]): MainNutrients => {
+const computeDayNutrients = (meals: readonly MealContents[]): MainNutrients => {
   const nutrients = computeMainNutrients(
     meals.flatMap(({ dishes }) => dishes.flatMap(({ ingredients }) => ingredients)),
   );

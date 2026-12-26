@@ -1,17 +1,12 @@
-import { match } from "ts-pattern";
 import { computeCalendarDayInTimeZone } from "../../../domain/compute-calendar-day-in-time-zone";
-import { dishAwaitsReestimation } from "../../../dish-estimation-status/domain/dish-awaits-reestimation";
-import type { RecordId } from "../../../domain/record-id";
 import type { RecordKindStores } from "../../../domain/record-kind-stores";
 import { millisecondsPerDay } from "../../../domain/milliseconds-per-day";
-import { computeMealEstimationStatus } from "../../../meal-estimation-status/domain/compute-meal-estimation-status";
-import type { MealEstimationStatus } from "../../../meal-estimation-status/domain/meal-estimation-status";
+import { readMealContents } from "../../../meal/domain/read-meal-contents";
 import type { SentText } from "../../../sent-text/domain/sent-text";
 import { computeDailyRepresentativeWeights } from "../../../weight-record/domain/compute-daily-representative-weights";
 import type { WeightRecord } from "../../../weight-record/domain/weight-record";
 import { readWeightTrend } from "../../../weight-trend/domain/read-weight-trend";
-import type { MealEstimationProgress } from "../reply-context";
-import type { ReplyContextSource, ReplyContextSourceMeal } from "./reply-context-source";
+import type { ReplyContextSource } from "./reply-context-source";
 import { replyContextSpan } from "./reply-context-span";
 
 export const readReplyContextSource = (
@@ -44,7 +39,9 @@ export const readReplyContextSource = (
         ? { aiUtterance: stores.aiUtterance.findOfSentText(other.id) }
         : undefined,
     })),
-    meals: stores.meal.findIdsSentOrEatenSince(from).flatMap((mealId) => readMeal(stores, mealId)),
+    meals: stores.meal
+      .findIdsSentOrEatenSince(from)
+      .flatMap((mealId) => readMealContents(stores, mealId) ?? []),
     weightRecords: readWeightRecords(stores, from, now),
     weightTrend: readWeightTrend(stores.weightRecord),
     weightRecordDays: computeDailyRepresentativeWeights(
@@ -61,62 +58,6 @@ const sourceDays = Math.max(
   replyContextSpan.previousDayCount + 2,
   Math.ceil(replyContextSpan.windowHours / 24),
 );
-
-const readMeal = (
-  stores: Pick<
-    RecordKindStores,
-    "meal" | "mealEstimationStatus" | "dish" | "dishEstimationStatus" | "ingredient"
-  >,
-  mealId: RecordId,
-): ReplyContextSourceMeal[] => {
-  const meal = stores.meal.find(mealId);
-  if (meal === undefined) {
-    return [];
-  }
-  const dishIds = stores.dish.findIdsOfMeal(mealId);
-  const dishes = dishIds
-    .flatMap((dishId) => {
-      const dish = stores.dish.find(dishId);
-      return dish === undefined ? [] : [dish];
-    })
-    .toSorted((a, b) => a.positionInMeal - b.positionInMeal || a.id.localeCompare(b.id))
-    .map((dish) => ({
-      dish,
-      ingredients: stores.ingredient
-        .findCurrentIdsOfDish(dish.id)
-        .flatMap((ingredientId) => {
-          const ingredient = stores.ingredient.find(ingredientId);
-          return ingredient === undefined ? [] : [ingredient];
-        })
-        .toSorted((a, b) => a.positionInDish - b.positionInDish || a.id.localeCompare(b.id)),
-    }));
-  const awaitsDish = dishes.some(({ dish }) =>
-    dishAwaitsReestimation(stores.dishEstimationStatus, dish.id),
-  );
-  return [
-    {
-      meal,
-      estimation: awaitsDish
-        ? "awaiting"
-        : toProgress(computeMealEstimationStatus(stores.mealEstimationStatus, mealId)),
-      dishes,
-    },
-  ];
-};
-
-const toProgress = (status: MealEstimationStatus): MealEstimationProgress =>
-  match(status)
-    .returnType<MealEstimationProgress>()
-    .with(
-      "awaiting_photos",
-      "estimating",
-      "deferred_to_next_day",
-      "awaiting_subscription",
-      () => "awaiting",
-    )
-    .with("failed", () => "failed")
-    .with("estimated", "no_dishes", () => "settled")
-    .exhaustive();
 
 const readWeightRecords = (
   stores: Pick<RecordKindStores, "weightRecord">,
