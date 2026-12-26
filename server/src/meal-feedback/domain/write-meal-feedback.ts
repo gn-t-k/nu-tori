@@ -1,20 +1,21 @@
+import { isDeepStrictEqual } from "node:util";
 import { R } from "@praha/byethrow";
 import { match } from "ts-pattern";
 import type { RecordChangeWriter } from "../../domain/record-change-writer";
-import type { RecordId } from "../../domain/record-id";
 import type { RecordKindStores } from "../../domain/record-kind-stores";
+import type { DecidedWriting } from "./decide-meal-feedbacks";
 import type { MealFeedbackOutcome } from "./meal-feedback-outcome";
 import type { MealFeedbackProvider } from "./meal-feedback-provider";
-import type { MealFeedbackRequest } from "./meal-feedback-request";
+import { readMealFeedbackSource } from "./read-meal-feedback-source";
 
 export const writeMealFeedback = async (
   writeRecordChanges: RecordChangeWriter,
-  stores: Pick<RecordKindStores, "accountSettings" | "meal" | "mealFeedback">,
+  stores: Pick<RecordKindStores, "accountSettings"> & Parameters<typeof readMealFeedbackSource>[0],
   provider: MealFeedbackProvider,
-  { mealId, request }: { mealId: RecordId; request: MealFeedbackRequest },
+  writing: DecidedWriting,
   signal: AbortSignal,
 ): Promise<MealFeedbackOutcome> => {
-  const written = await provider.writeFeedback(request, signal);
+  const written = await provider.writeFeedback(writing.request, signal);
   if (R.isFailure(written)) {
     return toFailedOutcome(written.error);
   }
@@ -23,7 +24,7 @@ export const writeMealFeedback = async (
   if (body === "" || body.length > maximumBodyLength) {
     return { result: "invalid_response", usage };
   }
-  return { result: recordFeedback(writeRecordChanges, stores, { mealId, body }), usage };
+  return { result: recordFeedback(writeRecordChanges, stores, writing, body), usage };
 };
 
 const maximumBodyLength = 120;
@@ -50,15 +51,27 @@ const toFailedOutcome = (
     }))
     .exhaustive();
 
-// 呼んでいる間に、食事を消したりオフにしたりできる
+// 呼んでいる間に、食事を直したり消したり、オフにしたりできる
 const recordFeedback = (
   writeRecordChanges: RecordChangeWriter,
   stores: Parameters<typeof writeMealFeedback>[1],
-  { mealId, body }: { mealId: RecordId; body: string },
-): "written" | "meal_deleted" | "turned_off" =>
+  { source, decidedAt }: DecidedWriting,
+  body: string,
+): "written" | "meal_deleted" | "records_changed" | "turned_off" =>
   writeRecordChanges(({ addChange }) => {
-    if (stores.meal.find(mealId) === undefined) {
+    const { mealId } = source;
+    const meal = stores.meal.find(mealId);
+    if (meal === undefined) {
       return "meal_deleted";
+    }
+    const { meals, dailyGuide } = readMealFeedbackSource(stores, meal, decidedAt);
+    if (
+      !isDeepStrictEqual(
+        { meals, dailyGuide },
+        { meals: source.meals, dailyGuide: source.dailyGuide },
+      )
+    ) {
+      return "records_changed";
     }
     const showsMealFeedback = stores.accountSettings.find()?.showsMealFeedback;
     if (showsMealFeedback === false) {

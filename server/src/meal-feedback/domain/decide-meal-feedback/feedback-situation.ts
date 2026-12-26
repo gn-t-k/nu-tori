@@ -1,4 +1,5 @@
 import { countDaysBetween } from "../../../domain/count-days-between";
+import { compareEatenOrder } from "../compare-eaten-order";
 import type { MainNutrition } from "../main-nutrition";
 import type {
   MealFeedbackSource,
@@ -74,11 +75,6 @@ export const createFeedbackSituation = (
     })),
   };
 };
-
-export const compareEatenOrder = (a: MealFeedbackSourceMeal, b: MealFeedbackSourceMeal): number =>
-  a.eatenAt.getTime() - b.eatenAt.getTime() ||
-  a.sentAt.getTime() - b.sentAt.getTime() ||
-  a.id.localeCompare(b.id);
 
 const lateRecordMilliseconds = 4 * 60 * 60 * 1000;
 

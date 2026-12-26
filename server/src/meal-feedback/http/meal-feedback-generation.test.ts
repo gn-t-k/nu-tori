@@ -22,6 +22,7 @@ import { pullSyncChanges, type PullResult } from "../../http/sync-routes/testing
 import { pushSyncWrites } from "../../http/sync-routes/testing/push-sync-writes";
 import { readRows } from "../../http/sync-routes/testing/read-rows";
 import { signInTestAccount } from "../../http/testing";
+import { updateIngredientWrite } from "../../ingredient/http/testing/update-ingredient-write";
 import { createMealWrite } from "../../meal/http/testing/create-meal-write";
 import { deleteMealWrite } from "../../meal/http/testing/delete-meal-write";
 import {
@@ -102,12 +103,15 @@ describe("食後のフィードバックを作る", () => {
     return mealId;
   };
 
-  const pullFeedbacks = async () =>
+  const pullRecordChanges = async () =>
     (
       await (
         await pullSyncChanges(sessionToken, { clientState: { appVersion } })
       ).json<PullResult>()
-    ).changes
+    ).changes;
+
+  const pullFeedbacks = async () =>
+    (await pullRecordChanges())
       .filter(({ kind }) => kind === "meal_feedback")
       .map(({ record }) => record);
 
@@ -116,6 +120,13 @@ describe("食後のフィードバックを作る", () => {
     runInDurableObject(getAccountDurableObject(env, accountId), async (_, state) => {
       const alarmAt = await state.storage.getAlarm();
       return alarmAt !== null && alarmAt <= Date.now() + 3_600_000;
+    });
+
+  const createDailyGuide = (guide: { energyKcal: number; proteinG?: number }) =>
+    runInDurableObject(getAccountDurableObject(env, accountId), async (_, state) => {
+      const factory = durableObjectFactory(drizzle(state.storage, { schema: durableObjectTables }));
+      const goal = await factory.goals.create({ startedOn: today });
+      await factory.dailyGuides.create({ goalId: goal.id, effectiveOn: today, ...guide });
     });
 
   describe("食事の推定が終わったとき", () => {
@@ -199,17 +210,7 @@ describe("食後のフィードバックを作る", () => {
     let writeFeedback: ReturnType<typeof mockCreateMealFeedbackProviderOk>;
     beforeEach(async () => {
       writeFeedback = mockCreateMealFeedbackProviderOk();
-      await runInDurableObject(getAccountDurableObject(env, accountId), async (_, state) => {
-        const factory = durableObjectFactory(
-          drizzle(state.storage, { schema: durableObjectTables }),
-        );
-        const goal = await factory.goals.create({ startedOn: today });
-        await factory.dailyGuides.create({
-          goalId: goal.id,
-          effectiveOn: today,
-          energyKcal: 1900,
-        });
-      });
+      await createDailyGuide({ energyKcal: 1900 });
       await recordMeal();
       await runEstimationAlarm(accountId);
     });
@@ -401,6 +402,83 @@ describe("食後のフィードバックを作る", () => {
       await alarm;
 
       expect(await pullFeedbacks()).toEqual([]);
+    });
+
+    test("材料の量を直したら、ひとことを書かないこと", async () => {
+      const rice = (await pullRecordChanges()).find(({ record }) => record["name"] === "ごはん");
+      await push([updateIngredientWrite(rice?.recordId ?? "", 50)]);
+      finishWriting();
+      await alarm;
+
+      expect(await pullFeedbacks()).toEqual([]);
+    });
+
+    test("より後に食べた食事を送ったら、前の食事のひとことを書かないこと", async () => {
+      clock.advance(1000);
+      await recordMeal({ meal: { eatenAt: Date.now() } });
+      finishWriting();
+      await alarm;
+
+      expect((await pullFeedbacks()).map((feedback) => feedback["mealId"])).not.toContain(mealId);
+    });
+  });
+
+  describe("より後の食事の写真がまだ届いていないとき", () => {
+    let lunchId: string;
+    let laterPhotoId: string;
+    beforeEach(async () => {
+      mockCreateMealFeedbackProviderOk({ body: "ひとこと" });
+      lunchId = await recordMeal();
+      laterPhotoId = generateRecordId();
+      clock.advance(60_000);
+      await push([createMealWrite({ meal: { photos: [{ id: laterPhotoId }] } })]);
+      await runEstimationAlarm(accountId);
+    });
+
+    test("前の食事に出さず、すぐ動くアラームも張らないこと", async () => {
+      expect({ feedbacks: await pullFeedbacks(), hasAlarm: await hasAlarmWithinHour() }).toEqual({
+        feedbacks: [],
+        hasAlarm: false,
+      });
+    });
+
+    describe("その写真に食べ物が無いと分かったとき", () => {
+      beforeEach(async () => {
+        mockCreateEstimationProviderOk({ identifiedDishes: { dishes: [] } });
+        await putMealPhoto(sessionToken, laterPhotoId);
+        await runEstimationAlarm(accountId);
+      });
+
+      test("前の食事に出すこと", async () => {
+        expect(await pullFeedbacks()).toEqual([
+          { mealId: lunchId, body: "ひとこと", asksSetting: true },
+        ]);
+      });
+    });
+  });
+
+  describe("15日前とおとといと昨日に記録があり、朝に記録したとき", () => {
+    let writeFeedback: ReturnType<typeof mockCreateMealFeedbackProviderOk>;
+    beforeEach(async () => {
+      writeFeedback = mockCreateMealFeedbackProviderOk();
+      vi.setSystemTime(Date.parse(`${today}T09:00:00+09:00`));
+      await createDailyGuide({ energyKcal: 1900, proteinG: 118 });
+      const pastMeals = [
+        { daysAgo: 15, times: ["08:00", "09:30", "12:00", "19:00"] },
+        { daysAgo: 2, times: ["08:00", "12:00", "19:00"] },
+        { daysAgo: 1, times: ["08:00", "12:00", "19:00"] },
+      ].flatMap(({ daysAgo, times }) =>
+        times.map((time) => Date.parse(`${addDays(today, -daysAgo)}T${time}:00+09:00`)),
+      );
+      for (const eatenAt of pastMeals) {
+        await recordMeal({ meal: { eatenAt, sentAt: eatenAt } });
+      }
+      await recordMeal();
+      await runEstimationAlarm(accountId);
+    });
+
+    test("15日前を、途中の時刻からの食事だけで1日と数えないこと", () => {
+      expect(writeFeedback.mock.calls.map(([{ topic }]) => topic)).toEqual(["remaining_energy"]);
     });
   });
 });

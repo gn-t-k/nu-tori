@@ -1,6 +1,7 @@
+import { compareEatenOrder } from "../compare-eaten-order";
 import type { MealFeedbackRequest } from "../meal-feedback-request";
 import type { MealFeedbackSource } from "../meal-feedback-source";
-import { compareEatenOrder, createFeedbackSituation } from "./feedback-situation";
+import { createFeedbackSituation } from "./feedback-situation";
 import type { FeedbackTopicChoice } from "./feedback-topic-choice";
 import { selectDaySummary } from "./select-day-summary";
 import { selectPersistentImbalance } from "./select-persistent-imbalance";

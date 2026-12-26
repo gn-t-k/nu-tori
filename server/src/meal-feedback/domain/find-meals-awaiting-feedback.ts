@@ -5,6 +5,7 @@ import type { MealContents } from "../../meal/domain/meal-contents";
 import { readMealContents } from "../../meal/domain/read-meal-contents";
 import { isSubscriptionExpired } from "../../subscription-status/domain/is-subscription-expired";
 import { readSubscriptionStatus } from "../../subscription-status/domain/read-subscription-status";
+import { compareEatenOrder } from "./compare-eaten-order";
 import { canShowMealFeedback } from "./can-show-meal-feedback";
 
 const feedbackWindowMs = 60 * 60 * 1000;
@@ -25,18 +26,17 @@ export const findMealsAwaitingFeedback = (
   >,
   now: Date,
 ): MealContents[] => {
-  const undecided = stores.meal
-    .findEatenBetween(
-      new Date(now.getTime() - millisecondsPerDay),
-      new Date(now.getTime() + millisecondsPerDay),
-    )
-    .filter(
-      ({ id, eatenAt, eatenAtUtcOffsetSeconds, sentAt }) =>
-        now.getTime() - sentAt.getTime() <= feedbackWindowMs &&
-        computeCalendarDay(eatenAt, eatenAtUtcOffsetSeconds) ===
-          computeCalendarDay(now, eatenAtUtcOffsetSeconds) &&
-        !stores.mealFeedback.hasDecision(id),
-    );
+  const recentMeals = stores.meal.findEatenBetween(
+    new Date(now.getTime() - millisecondsPerDay),
+    new Date(now.getTime() + millisecondsPerDay),
+  );
+  const undecided = recentMeals.filter(
+    ({ id, eatenAt, eatenAtUtcOffsetSeconds, sentAt }) =>
+      now.getTime() - sentAt.getTime() <= feedbackWindowMs &&
+      computeCalendarDay(eatenAt, eatenAtUtcOffsetSeconds) ===
+        computeCalendarDay(now, eatenAtUtcOffsetSeconds) &&
+      !stores.mealFeedback.hasDecision(id),
+  );
   if (
     undecided.length === 0 ||
     stores.accountSettings.find()?.showsMealFeedback === false ||
@@ -44,9 +44,22 @@ export const findMealsAwaitingFeedback = (
   ) {
     return [];
   }
-  const estimated = undecided.flatMap(({ id }) => {
-    const contents = readMealContents(stores, id);
-    return contents?.estimation === "settled" && contents.dishes.length > 0 ? [contents] : [];
+  // 推定が終わるまでは、食べた時刻も、食事だったかも変わる
+  const hasLaterUnsettledMeal = (meal: (typeof recentMeals)[number]) =>
+    recentMeals.some(
+      (other) =>
+        compareEatenOrder(other, meal) > 0 &&
+        computeCalendarDay(other.eatenAt, other.eatenAtUtcOffsetSeconds) ===
+          computeCalendarDay(meal.eatenAt, meal.eatenAtUtcOffsetSeconds) &&
+        readMealContents(stores, other.id)?.estimation === "awaiting",
+    );
+  const estimated = undecided.flatMap((meal) => {
+    const contents = readMealContents(stores, meal.id);
+    return contents?.estimation === "settled" &&
+      contents.dishes.length > 0 &&
+      !hasLaterUnsettledMeal(meal)
+      ? [contents]
+      : [];
   });
   if (estimated.length === 0) {
     return [];

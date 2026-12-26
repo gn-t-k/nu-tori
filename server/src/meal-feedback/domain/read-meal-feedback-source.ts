@@ -1,4 +1,5 @@
 import { findDailyGuideForDay } from "../../daily-guide/domain/find-daily-guide-for-day";
+import { addDays } from "../../domain/add-days";
 import { computeCalendarDay } from "../../domain/compute-calendar-day";
 import { formatLocalDateTime } from "../../domain/format-local-date-time";
 import { millisecondsPerDay } from "../../domain/milliseconds-per-day";
@@ -15,7 +16,7 @@ import type {
   MealFeedbackSourceMeal,
 } from "./meal-feedback-source";
 
-const sourceDays = 15;
+const pastDays = 14;
 
 export const readMealFeedbackSource = (
   stores: Pick<
@@ -32,7 +33,10 @@ export const readMealFeedbackSource = (
   { id: mealId, eatenAt, eatenAtUtcOffsetSeconds }: Meal,
   now: Date,
 ): MealFeedbackSource => {
-  const from = new Date(now.getTime() - sourceDays * millisecondsPerDay);
+  const calendarDay = computeCalendarDay(eatenAt, eatenAtUtcOffsetSeconds);
+  const firstDay = addDays(calendarDay, -pastDays);
+  // 初日が途中で切れないよう、その日のぶんと時差のぶんを余分に読んでから日で絞る
+  const from = new Date(now.getTime() - (pastDays + 2) * millisecondsPerDay);
   return {
     mealId,
     meals: stores.meal
@@ -40,8 +44,9 @@ export const readMealFeedbackSource = (
       .flatMap(({ id }) => {
         const contents = readMealContents(stores, id);
         return contents === undefined ? [] : toSourceMeals(contents);
-      }),
-    dailyGuide: findDailyGuide(stores, computeCalendarDay(eatenAt, eatenAtUtcOffsetSeconds)),
+      })
+      .filter((meal) => meal.calendarDay >= firstDay),
+    dailyGuide: findDailyGuide(stores, calendarDay),
     previousFeedbacks: stores.mealFeedback
       .findDecidedSince(from)
       .map(({ decidedAt, ...feedback }) => ({

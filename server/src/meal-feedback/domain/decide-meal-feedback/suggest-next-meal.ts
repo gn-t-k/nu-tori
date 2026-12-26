@@ -93,9 +93,13 @@ const computeUsualDinner = (
   pastMeals: readonly FeedbackMeal[],
   guideKcal: number,
 ): { energyKcal: number; isMeasured: boolean } => {
-  const dinners = pastMeals
-    .filter(({ slot }) => slot === "夜")
-    .map(({ nutrition }) => nutrition.energyKcal)
+  const dinners = [
+    ...Map.groupBy(
+      pastMeals.filter(({ slot }) => slot === "夜"),
+      ({ daysAgo }) => daysAgo,
+    ).values(),
+  ]
+    .map((meals) => meals.reduce((sum, { nutrition }) => sum + nutrition.energyKcal, 0))
     .toSorted((a, b) => a - b);
   const median = dinners[Math.floor(dinners.length / 2)];
   return dinners.length >= 2 && median !== undefined

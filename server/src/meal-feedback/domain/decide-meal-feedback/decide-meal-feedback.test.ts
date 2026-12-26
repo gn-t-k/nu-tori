@@ -444,6 +444,25 @@ describe("食後のフィードバックの話題と事実", () => {
       });
     });
 
+    describe("夜の食事をいつも2回に分けて記録しているとき", () => {
+      beforeEach(() => {
+        source = build.source([
+          ...["2026-10-14", "2026-10-15"].flatMap((day) => [
+            build.meal(day, "19:00", [build.dish("焼き魚とごはん", [400, 24, 8, 52])]),
+            build.meal(day, "19:30", [build.dish("唐揚げ", [420, 25, 9, 54])]),
+          ]),
+          build.meal("2026-10-16", "07:30", [build.dish("朝の定食", [860, 60, 20, 100])]),
+          lunch(dishes.udon),
+        ]);
+      });
+
+      test("いつもの夜を、夜の合計で見ること", () => {
+        expect(factsOf(source)?.[0]).toBe(
+          "夜に使えるのは 620 kcal。いつもの夜（約 820 kcal）より 200 kcal 少ない",
+        );
+      });
+    });
+
     describe("脂質が昼までで目安の8割に届いたとき", () => {
       beforeEach(() => {
         source = build.source([breakfast(), lunch(dishes.karaage)]);
