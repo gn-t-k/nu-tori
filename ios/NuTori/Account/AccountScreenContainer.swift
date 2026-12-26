@@ -28,6 +28,8 @@ struct AccountScreenContainer: View {
                     entry: .accountRow, standing: standing,
                     today: CalendarDay(containing: now(), in: timeZone()))
             },
+            showsMealFeedback: AccountSettings.showsMealFeedback(
+                cachedSettings.first?.accountSettings()),
             sendsUsageData: UsageDataSetting.sendsUsageData(
                 cachedSettings.first?.accountSettings()),
             cameraAccess: CameraAccess.current(),
