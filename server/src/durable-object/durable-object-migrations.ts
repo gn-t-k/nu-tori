@@ -15,8 +15,7 @@ import createWeightRecordCorrections from "../../durable-object-migrations/0014_
 import createDishCopyTables from "../../durable-object-migrations/0015_create_dish_copy_tables.sql";
 import rebuildIngredientTables from "../../durable-object-migrations/0016_rebuild_ingredient_tables.sql";
 import createMealPhotoWaitExpirations from "../../durable-object-migrations/0017_create_meal_photo_wait_expirations.sql";
-import createMealFeedbackSettingTables from "../../durable-object-migrations/0018_create_meal_feedback_setting_tables.sql";
-import createMealFeedbackTables from "../../durable-object-migrations/0019_create_meal_feedback_tables.sql";
+import createMealFeedbackTables from "../../durable-object-migrations/0018_create_meal_feedback_tables.sql";
 import type { DurableObjectMigration } from "./apply-durable-object-migrations";
 
 export const durableObjectMigrations: readonly DurableObjectMigration[] = [
@@ -37,6 +36,5 @@ export const durableObjectMigrations: readonly DurableObjectMigration[] = [
   { version: 15, sql: createDishCopyTables },
   { version: 16, sql: rebuildIngredientTables },
   { version: 17, sql: createMealPhotoWaitExpirations },
-  { version: 18, sql: createMealFeedbackSettingTables },
-  { version: 19, sql: createMealFeedbackTables },
+  { version: 18, sql: createMealFeedbackTables },
 ];
