@@ -1,7 +1,6 @@
 public import Foundation
 
 extension MealPhotos {
-    // 並びに無い写真は消す。写真の無い下書きは、置き場ごと消す
     public func keepDraft(_ draft: ComposerDraft, adding originals: [UUID: Data]) throws {
         guard draft.isMeal else {
             if Self.exists(folders.drafts) {

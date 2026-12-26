@@ -50,7 +50,6 @@ public struct ComposerDraft: Equatable, Sendable {
         photos.removeAll { $0.id == id }
     }
 
-    // 送っているあいだに書いた文と撮った写真は、次の下書きに残す
     func left(afterSending sent: ComposerDraft) -> ComposerDraft {
         ComposerDraft(
             mealId: UUID(), text: text == sent.text ? .empty : text,

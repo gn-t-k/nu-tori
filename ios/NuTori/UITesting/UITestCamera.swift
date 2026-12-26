@@ -25,7 +25,6 @@
             return view
         }
 
-        // 机に置いた、ご飯と梅干しの茶碗
         private static let dish: Data = {
             let size = CGSize(width: 1200, height: 1600)
             let format = UIGraphicsImageRendererFormat()

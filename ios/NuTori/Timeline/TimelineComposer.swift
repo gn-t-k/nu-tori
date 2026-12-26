@@ -10,7 +10,6 @@ struct TimelineComposer: View {
     let preparingWeightEntry: Bool
     let showsCameraNotice: Bool
     let showsUsualDishes: Bool
-    // 増えるたびに、書く欄にキーボードを出す
     let focusRequests: Int
     let loadPhoto: (_ photoId: UUID) async -> UIImage?
     let onEdit: (_ change: (inout TextDraft) -> Void) -> Void

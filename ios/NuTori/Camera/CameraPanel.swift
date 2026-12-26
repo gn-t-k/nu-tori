@@ -7,7 +7,6 @@ struct CameraPanel: View {
     let camera: any CameraHardware
     let capture: ComposerDraftKeeper.Capture
     let canTakePhoto: Bool
-    // 入力欄も含めた、いちばん広げたときに覆う高さ
     let area: CGFloat
     let loadPhoto: (_ photoId: UUID) async -> UIImage?
     let onShutter: () -> Void
@@ -16,7 +15,7 @@ struct CameraPanel: View {
     let onClose: () -> Void
 
     var body: some View {
-        // 場所は縮めた高さだけ取り、広げた分は入力欄とタイムラインの上に重ねる。広げるたびにタイムラインが縮んで動かないようにするため
+        // 広げるたびにタイムラインが縮んで動かないよう、広げた分は場所を取らずに上に重ねる
         Color.clear
             .frame(height: CGFloat(CameraPanelSize.collapsedHeight(inArea: area)))
             .overlay(alignment: .bottom) {
@@ -26,7 +25,6 @@ struct CameraPanel: View {
     }
 
     @State private var size = CameraPanelSize()
-    // 指を離したときも、途中で取り消されたときも、動きをつけて戻る
     @GestureState(resetTransaction: Transaction(animation: TimelineMotion.animation))
     private var draggedUp: CGFloat = 0
     @State private var reviewed: UIImage?
