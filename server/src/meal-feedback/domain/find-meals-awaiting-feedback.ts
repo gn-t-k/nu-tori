@@ -44,8 +44,7 @@ export const findMealsAwaitingFeedback = (
   ) {
     return [];
   }
-  // 推定が終わるまでは、食べた時刻も、食事だったかも変わる
-  const hasLaterUnsettledMeal = (meal: (typeof recentMeals)[number]) =>
+  const hasLaterMealAwaitingEstimation = (meal: (typeof recentMeals)[number]) =>
     recentMeals.some(
       (other) =>
         compareEatenOrder(other, meal) > 0 &&
@@ -57,7 +56,7 @@ export const findMealsAwaitingFeedback = (
     const contents = readMealContents(stores, meal.id);
     return contents?.estimation === "settled" &&
       contents.dishes.length > 0 &&
-      !hasLaterUnsettledMeal(meal)
+      !hasLaterMealAwaitingEstimation(meal)
       ? [contents]
       : [];
   });

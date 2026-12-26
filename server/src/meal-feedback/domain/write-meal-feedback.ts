@@ -24,7 +24,7 @@ export const writeMealFeedback = async (
   if (body === "" || body.length > maximumBodyLength) {
     return { result: "invalid_response", usage };
   }
-  return { result: recordFeedback(writeRecordChanges, stores, writing, body), usage };
+  return { result: recordFeedbackIfUnchanged(writeRecordChanges, stores, writing, body), usage };
 };
 
 const maximumBodyLength = 120;
@@ -51,8 +51,7 @@ const toFailedOutcome = (
     }))
     .exhaustive();
 
-// 呼んでいる間に、食事を直したり消したり、オフにしたりできる
-const recordFeedback = (
+const recordFeedbackIfUnchanged = (
   writeRecordChanges: RecordChangeWriter,
   stores: Parameters<typeof writeMealFeedback>[1],
   { source, decidedAt }: DecidedWriting,

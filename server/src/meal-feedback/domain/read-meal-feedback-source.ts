@@ -17,6 +17,8 @@ import type {
 } from "./meal-feedback-source";
 
 const pastDays = 14;
+const partialFirstDays = 1;
+const timeZoneMarginDays = 1;
 
 export const readMealFeedbackSource = (
   stores: Pick<
@@ -35,8 +37,9 @@ export const readMealFeedbackSource = (
 ): MealFeedbackSource => {
   const calendarDay = computeCalendarDay(eatenAt, eatenAtUtcOffsetSeconds);
   const firstDay = addDays(calendarDay, -pastDays);
-  // 初日が途中で切れないよう、その日のぶんと時差のぶんを余分に読んでから日で絞る
-  const from = new Date(now.getTime() - (pastDays + 2) * millisecondsPerDay);
+  const from = new Date(
+    now.getTime() - (pastDays + partialFirstDays + timeZoneMarginDays) * millisecondsPerDay,
+  );
   return {
     mealId,
     meals: stores.meal
