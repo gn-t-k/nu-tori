@@ -9,6 +9,12 @@ import type { ReplyContext } from "../../domain/reply-context";
 import { createAnthropicConversationProvider } from "./create-anthropic-conversation-provider";
 import { replyWithTextStream } from "./testing/reply-with-text-stream";
 
+const personalNotes = ["魚は苦手", "夕飯は外食"].map((body, index) => ({
+  id: recordIdSchema.parse(`00000000-0000-4000-8000-00000000010${index}`),
+  body,
+  addedAt: new Date("2026-10-10T00:00:00Z"),
+}));
+
 const hashOfAccount1 = "07e998012c1137decdf3efbbb1c3ee6d79b015638cbc197bdbcce1875de4faad";
 
 describe("Anthropic の読み分けと返事の提供元", () => {
@@ -303,6 +309,105 @@ describe("Anthropic の読み分けと返事の提供元", () => {
             expect(error.errorType).toBe("timed_out");
           });
         });
+      });
+    });
+  });
+
+  describe("覚えていることの読み取り", () => {
+    describe("番号で答えたとき", () => {
+      let stub: ReturnType<typeof stubAnthropicApi>;
+      let provider: ConversationProvider;
+      beforeEach(() => {
+        stub = stubAnthropicApi(async () =>
+          replyWithText(
+            JSON.stringify({
+              changes: [
+                {
+                  who: "本人",
+                  certainty: "言い切っている",
+                  kind: "add",
+                  number: 0,
+                  text: "肉は苦手",
+                },
+                {
+                  who: "本人",
+                  certainty: "言い切っている",
+                  kind: "replace",
+                  number: 2,
+                  text: "夕飯は自炊",
+                },
+                { who: "本人", certainty: "言い切っている", kind: "remove", number: 1, text: "" },
+                { who: "本人", certainty: "言い切っている", kind: "remove", number: 3, text: "" },
+                {
+                  who: "本人",
+                  certainty: "言い切っている",
+                  kind: "ask",
+                  number: 0,
+                  text: "痛風がある",
+                },
+                {
+                  who: "ほかの人",
+                  certainty: "言い切っている",
+                  kind: "add",
+                  number: 0,
+                  text: "卵は食べられない",
+                },
+                {
+                  who: "本人",
+                  certainty: "かもしれない",
+                  kind: "ask",
+                  number: 0,
+                  text: "妊娠している",
+                },
+              ],
+            }),
+          ),
+        );
+        provider = createAnthropicConversationProvider(stub.client, "account-1");
+      });
+
+      test("番号を ID に直し、無い番号と、ほかの人のことと、言い切っていないことを落とすこと", async () => {
+        const result = await provider.readPersonalNoteChanges({
+          body: "最近は自炊です",
+          notes: personalNotes,
+        });
+
+        expect(result).toBeSuccess((read) => {
+          expect(read.changes).toEqual([
+            { type: "add", body: "肉は苦手" },
+            { type: "replace", noteId: personalNotes[1]?.id, body: "夕飯は自炊" },
+            { type: "remove", noteId: personalNotes[0]?.id },
+            { type: "ask", body: "痛風がある" },
+          ]);
+        });
+      });
+
+      test("今の一覧に番号を付けて、文章と一緒に渡すこと", async () => {
+        await provider.readPersonalNoteChanges({ body: "最近は自炊です", notes: personalNotes });
+
+        expect(stub.requests.map(({ body }) => body)).toEqual([
+          expect.objectContaining({
+            model: "claude-haiku-5-5",
+            metadata: { user_id: hashOfAccount1 },
+            messages: [
+              {
+                role: "user",
+                content: "一覧:\n1. 魚は苦手\n2. 夕飯は外食\n\n送った文章:\n最近は自炊です",
+              },
+            ],
+          }),
+        ]);
+      });
+    });
+
+    test("読めない答えは失敗にすること", async () => {
+      const stub = stubAnthropicApi(async () => replyWithText("{"));
+      const provider = createAnthropicConversationProvider(stub.client, "account-1");
+
+      expect(
+        await provider.readPersonalNoteChanges({ body: "最近は自炊です", notes: personalNotes }),
+      ).toBeFailure((error) => {
+        expect(error.errorType).toBe("invalid_response");
       });
     });
   });
@@ -820,6 +925,7 @@ const context: ReplyContext = {
     weeklyWeightTrend: [],
     lastWeightRecord: undefined,
     goal: undefined,
+    personalNotes: [],
   },
   newUtterance: { at: "2026-10-10T13:00", body: "お昼は親子丼にしたよ" },
 };

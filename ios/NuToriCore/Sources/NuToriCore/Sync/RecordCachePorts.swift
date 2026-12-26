@@ -23,6 +23,10 @@ public protocol RecordCachePorts<Cache>: Sendable {
 
     func notice(in cache: Cache) -> NoticeSyncing.Cache
 
+    func personalNote(in cache: Cache) -> PersonalNoteSyncing.Cache
+
+    func personalNoteReading(in cache: Cache) -> PersonalNoteReadingSyncing.Cache
+
     func sentText(in cache: Cache) -> SentTextSyncing.Cache
 
     func sentTextStatus(in cache: Cache) -> SentTextStatusSyncing.Cache
@@ -54,6 +58,8 @@ extension RecordKindRegistry {
             PortedRecordKind(MealSyncing()) { ports.meal(in: $0) },
             PortedRecordKind(MealEstimationStatusSyncing()) { ports.mealEstimationStatus(in: $0) },
             PortedRecordKind(NoticeSyncing()) { ports.notice(in: $0) },
+            PortedRecordKind(PersonalNoteSyncing()) { ports.personalNote(in: $0) },
+            PortedRecordKind(PersonalNoteReadingSyncing()) { ports.personalNoteReading(in: $0) },
             PortedRecordKind(SentTextSyncing()) { ports.sentText(in: $0) },
             PortedRecordKind(SentTextStatusSyncing()) { ports.sentTextStatus(in: $0) },
             PortedRecordKind(SubscriptionStatusSyncing()) { ports.subscriptionStatus(in: $0) },

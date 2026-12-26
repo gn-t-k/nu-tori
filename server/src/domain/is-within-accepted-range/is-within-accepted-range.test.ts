@@ -86,4 +86,13 @@ describe("受け付ける値の範囲", () => {
       },
     );
   });
+
+  describe("覚えていることの、前後の空白を除いたコードポイントの数", () => {
+    test.for(testCases.personalNoteBodyTrimmedLength)(
+      "$name を受け付けるかを決めること",
+      ({ value, accepted }) => {
+        expect(isWithinAcceptedRange("personalNoteBodyTrimmedLength", value)).toBe(accepted);
+      },
+    );
+  });
 });

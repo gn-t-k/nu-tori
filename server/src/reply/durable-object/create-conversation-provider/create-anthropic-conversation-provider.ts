@@ -3,6 +3,7 @@ import { computeSha256Hex } from "../../../domain/compute-sha256-hex";
 import type { ConversationProvider } from "../../domain/conversation-provider";
 import { classifyWithHaiku } from "./classify-with-haiku";
 import { generateReplyWithSonnet } from "./generate-reply-with-sonnet";
+import { readPersonalNoteChangesWithHaiku } from "./read-personal-note-changes-with-haiku";
 
 // 読み分けは Haiku 5.5（#423）、返事は Sonnet 5.5 を流す形で呼ぶ（#419 の「返事を作る」）
 export const createAnthropicConversationProvider = (
@@ -13,6 +14,8 @@ export const createAnthropicConversationProvider = (
   const userId = computeSha256Hex(accountId);
   return {
     classifySentText: async ({ body }) => classifyWithHaiku(client, await userId, body),
+    readPersonalNoteChanges: async (request) =>
+      readPersonalNoteChangesWithHaiku(client, await userId, request),
     generateReply: async (request, signal) =>
       generateReplyWithSonnet(client, await userId, request, signal),
   };
