@@ -211,6 +211,7 @@ const recordClassification = (
       entryMethod: "written",
       photoIds: [],
       sentTextId: sentText.id,
+      caption: undefined,
     };
     stores.meal.insert(meal);
     addChange({ recordType: "meal", recordId: meal.id });

@@ -10,7 +10,7 @@ import { mealPhotoTables } from "./meal-photo-tables";
 import { mealTables } from "./meal-tables";
 
 const { syncWriteReceipts } = syncLedgerTables;
-const { meals, mealEatenAtCorrections, mealDeletions } = mealTables;
+const { meals, mealCaptions, mealEatenAtCorrections, mealDeletions } = mealTables;
 const { mealPhotos, mealPhotoDeletions } = mealPhotoTables;
 const { sentTextMeals, mealEatenAtEstimations, conversationResendMealDeletions } = sentTextTables;
 
@@ -35,6 +35,11 @@ export const createMealStore = (db: DrizzleSqliteDODatabase): MealStore => ({
         .from(sentTextMeals)
         .where(eq(sentTextMeals.mealId, id))
         .get()?.sentTextId,
+      caption: db
+        .select({ body: mealCaptions.body })
+        .from(mealCaptions)
+        .where(eq(mealCaptions.mealId, id))
+        .get()?.body,
     };
   },
   hasDeletion: (id) =>
@@ -88,7 +93,7 @@ export const createMealStore = (db: DrizzleSqliteDODatabase): MealStore => ({
   // #332 の「時刻で食事を引く道」: 作った・直した・推定した時刻から候補を出し、今の時刻で絞る
   findEatenBetween: (from, to) => findEatenBetween(db, from, to),
   findLatestEatenAt: () => findLatestEatenAtSearchingBackFromNewestRecorded(db),
-  insert: ({ photoIds, sentTextId, ...meal }) => {
+  insert: ({ photoIds, sentTextId, caption, ...meal }) => {
     db.insert(meals).values(meal).run();
     if (photoIds.length > 0) {
       db.insert(mealPhotos)
@@ -97,6 +102,9 @@ export const createMealStore = (db: DrizzleSqliteDODatabase): MealStore => ({
     }
     if (sentTextId !== undefined) {
       db.insert(sentTextMeals).values({ mealId: meal.id, sentTextId }).run();
+    }
+    if (caption !== undefined) {
+      db.insert(mealCaptions).values({ mealId: meal.id, body: caption }).run();
     }
   },
   insertEatenAtCorrection: (receiptId, eatenAt) => {

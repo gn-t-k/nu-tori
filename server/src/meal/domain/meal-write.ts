@@ -8,7 +8,7 @@ export type MealWrite = { id: RecordId } & (
     }
   | {
       type: "create_usual_dish_meal";
-      meal: Omit<Meal, "entryMethod" | "sentTextId" | "photoIds">;
+      meal: Omit<Meal, "entryMethod" | "sentTextId" | "photoIds" | "caption">;
       dishes: readonly UsualDishCopyRequest[];
     }
   | { type: "delete_meal"; mealId: RecordId }

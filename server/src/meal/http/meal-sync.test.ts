@@ -89,6 +89,31 @@ describe("食事の同期", () => {
     });
   });
 
+  describe("文を添えた食事を作る書き込みを送ったとき", () => {
+    let mealId: string;
+    let write: ReturnType<typeof createMealWrite>;
+    beforeEach(async () => {
+      mealId = generateRecordId();
+      write = createMealWrite({ meal: { id: mealId, caption: " ご飯は半分残した\n" } });
+      await pushSyncWrites(sessionToken, { writes: [write] });
+    });
+
+    test("取りに行くと、端末が送ったままの文を持つ食事が返ること", async () => {
+      const pulled = await (await pullSyncChanges(sessionToken)).json<PullResult>();
+      expect(pulled.changes.find(({ kind }) => kind === "meal")?.record).toEqual(write.meal);
+    });
+
+    describe("その食事を消したとき", () => {
+      beforeEach(async () => {
+        await pushSyncWrites(sessionToken, { writes: [deleteMealWrite(mealId)] });
+      });
+
+      test("添えた文も消えること", async () => {
+        expect(await readRows(accountId, "SELECT * FROM meal_captions")).toEqual([]);
+      });
+    });
+  });
+
   describe("食事がすでにあるとき", () => {
     let existing: ReturnType<typeof createMealWrite>;
     let mealId: string;
@@ -820,6 +845,45 @@ describe("食事の同期", () => {
         status: response.status,
         reason: (await response.json<PushResults>()).results[0]?.rejectionReason,
       }).toEqual({ status: 200, reason: "out_of_range" });
+    });
+  });
+
+  describe("添えた文が空白だけの作る書き込みを送ったとき", () => {
+    let response: Response;
+    beforeEach(async () => {
+      response = await pushSyncWrites(sessionToken, {
+        writes: [createMealWrite({ meal: { caption: " 　\n" } })],
+      });
+    });
+
+    test("範囲の外として受け付けないこと", async () => {
+      expect((await response.json<PushResults>()).results[0]?.rejectionReason).toBe("out_of_range");
+    });
+  });
+
+  describe("添えた文が501字の作る書き込みを送ったとき", () => {
+    let response: Response;
+    beforeEach(async () => {
+      response = await pushSyncWrites(sessionToken, {
+        writes: [createMealWrite({ meal: { caption: "あ".repeat(501) } })],
+      });
+    });
+
+    test("範囲の外として受け付けないこと", async () => {
+      expect((await response.json<PushResults>()).results[0]?.rejectionReason).toBe("out_of_range");
+    });
+  });
+
+  describe("添えた文が、前後の空白を除いて絵文字500字の作る書き込みを送ったとき", () => {
+    let response: Response;
+    beforeEach(async () => {
+      response = await pushSyncWrites(sessionToken, {
+        writes: [createMealWrite({ meal: { caption: ` ${"🍙".repeat(500)} ` } })],
+      });
+    });
+
+    test("受け付けること", async () => {
+      expect((await response.json<PushResults>()).results[0]?.result).toBe("applied");
     });
   });
 

@@ -58,6 +58,7 @@ export const durableObjectTableRoles: Record<keyof typeof durableObjectTables, T
   mealPhotoDeletions: { role: "source" },
   mealPhotoWaitExpirations: { role: "source" },
   meals: { role: "source" },
+  mealCaptions: { role: "source" },
   mealDeletions: { role: "source" },
   mealEatenAtCorrections: { role: "source" },
   notices: { role: "source" },

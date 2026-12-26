@@ -78,7 +78,7 @@ const decideCreate = (
   request: SyncRequestContext,
 ): WriteDecision<AddedRecordType> => {
   const store = stores.meal;
-  const { entryMethod, photoIds } = newMeal;
+  const { entryMethod, photoIds, caption } = newMeal;
   if (store.hasDeletion(newMeal.id)) {
     return discarded(store, newMeal, { result: "ignored_tombstone" });
   }
@@ -87,7 +87,8 @@ const decideCreate = (
   }
   if (
     !isWithinAcceptedRange("mealPhotoCount", photoIds.length) ||
-    !isWithinAcceptedRange("mealUtcOffsetSeconds", newMeal.eatenAtUtcOffsetSeconds)
+    !isWithinAcceptedRange("mealUtcOffsetSeconds", newMeal.eatenAtUtcOffsetSeconds) ||
+    (caption !== undefined && !isAcceptableCaption(caption))
   ) {
     return discarded(store, newMeal, {
       result: "rejected",
@@ -138,6 +139,10 @@ const decideCreate = (
     },
   };
 };
+
+// 端末と同じ数え方（docs/agents/shared-rules.md）
+const isAcceptableCaption = (caption: string): boolean =>
+  isWithinAcceptedRange("sentTextBodyTrimmedLength", Array.from(caption.trim()).length);
 
 const discarded = (
   store: MealStore,

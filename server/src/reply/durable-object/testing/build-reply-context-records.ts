@@ -59,6 +59,7 @@ export const buildReplyContextRecords = {
       entryMethod: "captured",
       photoIds: [buildReplyContextRecords.id(n + 5000)],
       sentTextId: undefined,
+      caption: undefined,
     },
     estimation: "settled",
     dishes,

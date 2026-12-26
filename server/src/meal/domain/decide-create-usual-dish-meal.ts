@@ -90,6 +90,7 @@ export const decideCreateUsualDishMeal = (
     entryMethod: "usual_dish",
     photoIds: [],
     sentTextId: undefined,
+    caption: undefined,
   };
   return {
     result: "applied",

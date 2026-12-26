@@ -145,6 +145,7 @@ export const mealHttpKind: HttpRecordKind<
             sentTimeZone: meal.sentTimeZone,
             entryMethod: meal.entryMethod,
             photoIds: meal.photos.map((photo) => photo.id),
+            caption: meal.caption,
           },
         }))
         .with({ type: "create_usual_dish_meal" }, ({ id, meal, dishes }): SyncWrite => ({
@@ -182,5 +183,6 @@ export const mealHttpKind: HttpRecordKind<
     entryMethod: value.entryMethod,
     photos: value.photoIds.map((id) => ({ id })),
     ...(value.sentTextId === undefined ? {} : { sentTextId: value.sentTextId }),
+    ...(value.caption === undefined ? {} : { caption: value.caption }),
   }),
 };

@@ -143,6 +143,7 @@ const recordWrittenMeals = (
       entryMethod: "written",
       photoIds: [],
       sentTextId: first.sentTextId,
+      caption: undefined,
     };
     stores.meal.insert(meal);
     addChange({ recordType: "meal", recordId: meal.id });
