@@ -3,7 +3,7 @@ public enum PhotoExif: Hashable, Sendable {
     case takenAt(WallClock, utcOffsetSeconds: Int?)
 
     // EXIF の撮影時刻は、タイムゾーンを持たない時計の読み
-    public struct WallClock: Hashable, Sendable {
+    public struct WallClock: Hashable, Codable, Sendable {
         public let year: Int
         public let month: Int
         public let day: Int

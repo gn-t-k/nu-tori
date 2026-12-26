@@ -15,11 +15,12 @@ extension SyncEngineTests {
             let edit: UserEdit
             let timeZone: TimeZone
 
-            init() throws {
+            init() async throws {
                 store = try .ok()
                 transport = .sync()
-                engine = .fixture(store: store, transport: transport)
-                edit = .recordingCapturedAtLunch(Data([0x01]))
+                let photos = MealPhotos.fixture()
+                engine = .fixture(store: store, transport: transport, mealPhotos: photos)
+                edit = try await photos.capturingLunch(typed: " ご飯は半分残した\n")
                 timeZone = try #require(TimeZone(identifier: "Asia/Tokyo"))
             }
 
@@ -36,7 +37,7 @@ extension SyncEngineTests {
                 #expect(store.cache.meals.count == 1)
             }
 
-            @Test("送ると、食事の時刻・時差・送った時刻・タイムゾーン・入口・写真を、作る書き込みで送ること")
+            @Test("送ると、食事の時刻・時差・送った時刻・タイムゾーン・入口・写真・前後の空白を除いた添えた文を、作る書き込みで送ること")
             func sendsCreateMeal() async throws {
                 _ = try await engine.apply(edit, in: timeZone)
                 let meal = try #require(store.cache.meals.values.first)
@@ -56,6 +57,43 @@ extension SyncEngineTests {
             }
         }
 
+        @Suite("添えた文が空白だけの、2枚の写真の下書きを記録したとき")
+        struct RecordingTwoPhotos {
+            let store: SyncBoxMock<RecordCacheMock>
+            let engine: SyncEngine
+            let edit: UserEdit
+            let draft: ComposerDraft
+
+            init() async throws {
+                store = try .ok()
+                let photos = MealPhotos.fixture()
+                engine = .fixture(store: store, transport: .sync(), mealPhotos: photos)
+                edit = try await photos.capturingLunch([Data([0x01]), Data([0x02])], typed: " \n")
+                guard case .recordCapturedMeal(let draft, _) = edit else { fatalError() }
+                self.draft = draft
+            }
+
+            @Test("下書きの食事の ID と写真の並びのまま、添えた文の無い1食にすること")
+            func keepsDraftIds() async throws {
+                _ = try await engine.apply(edit, in: .gmt)
+
+                let meal = try #require(store.cache.meals.values.first)
+                #expect(meal.id == draft.mealId)
+                #expect(meal.photoIds == draft.photos.map(\.id))
+                #expect(meal.caption == nil)
+            }
+
+            @Test("同じ下書きをもう一度記録しても、書けたと返し、食事も送り待ちも増やさないこと")
+            func recordsOnce() async throws {
+                _ = try await engine.apply(edit, in: .gmt)
+                let again = try await engine.apply(edit, in: .gmt)
+
+                #expect(again == .written(recordCount: 1))
+                #expect(store.cache.meals.count == 1)
+                #expect(store.entries.count == 1)
+            }
+        }
+
         @Suite("つながらないときに食事を消したとき")
         struct DeletingOffline {
             let store: SyncBoxMock<RecordCacheMock>
@@ -65,9 +103,11 @@ extension SyncEngineTests {
 
             init() async throws {
                 store = try .ok()
+                let photos = MealPhotos.fixture()
                 engine = .fixture(
-                    store: store, transport: .error(URLError(.notConnectedToInternet)))
-                meal = try await engine.recordLunch(in: store)
+                    store: store, transport: .error(URLError(.notConnectedToInternet)),
+                    mealPhotos: photos)
+                meal = try await engine.recordLunch(in: store, keepingIn: photos)
                 try await store.apply(
                     SyncBoxResult(changes: [
                         .mealEstimationStatus(
@@ -136,8 +176,9 @@ extension SyncEngineTests {
             init() async throws {
                 store = try .ok()
                 transport = .sync()
-                engine = .fixture(store: store, transport: transport)
-                meal = try await engine.recordLunch(in: store)
+                let photos = MealPhotos.fixture()
+                engine = .fixture(store: store, transport: transport, mealPhotos: photos)
+                meal = try await engine.recordLunch(in: store, keepingIn: photos)
                 photoId = try #require(meal.photoIds.first)
                 _ = try await engine.apply(
                     .deleteMeal(
@@ -170,10 +211,12 @@ extension SyncEngineTests {
 
             init() async throws {
                 store = try .ok()
+                let photos = MealPhotos.fixture()
                 engine = .fixture(
                     store: store,
-                    transport: .sync(rejectedWriteIndexes: [0], currents: [0: .absent]))
-                meal = try await engine.recordLunch(in: store)
+                    transport: .sync(rejectedWriteIndexes: [0], currents: [0: .absent]),
+                    mealPhotos: photos)
+                meal = try await engine.recordLunch(in: store, keepingIn: photos)
             }
 
             @Test("食事をキャッシュから外し、記録できなかった食事として返すこと")
@@ -224,8 +267,9 @@ extension SyncEngineTests {
             init() async throws {
                 store = try .ok()
                 transport = .sync()
-                engine = .fixture(store: store, transport: transport)
-                meal = try await engine.recordLunch(in: store)
+                let photos = MealPhotos.fixture()
+                engine = .fixture(store: store, transport: transport, mealPhotos: photos)
+                meal = try await engine.recordLunch(in: store, keepingIn: photos)
                 card = MealCard(meal: meal, status: nil, recordedOnThisDevice: true)
                 correctedEatenAt = Date(timeIntervalSince1970: 1_790_073_600)
             }
@@ -244,6 +288,7 @@ extension SyncEngineTests {
                 #expect(cached.eatenAt == correctedEatenAt)
                 #expect(cached.eatenUtcOffsetSeconds == meal.eatenUtcOffsetSeconds)
                 #expect(cached.sentAt == meal.sentAt)
+                #expect(cached.caption == "ご飯は半分残した")
             }
 
             @Test("送ると、食事の ID と直した時刻を、食事を直す書き込みで送ること")
@@ -492,12 +537,12 @@ extension SyncEngineTests {
 }
 
 extension SyncEngine {
-    fileprivate nonisolated func recordLunch(in store: SyncBoxMock<RecordCacheMock>)
-        async throws -> Meal
-    {
+    fileprivate nonisolated func recordLunch(
+        in store: SyncBoxMock<RecordCacheMock>, keepingIn photos: MealPhotos
+    ) async throws -> Meal {
         let before = Set(store.cache.meals.keys)
         let outcome = try await apply(
-            .recordingCapturedAtLunch(Data([0x01])),
+            photos.capturingLunch(typed: "ご飯は半分残した"),
             in: try #require(TimeZone(identifier: "Asia/Tokyo")))
         try #require(outcome == .written(recordCount: 1))
         return try #require(store.cache.meals.values.first { !before.contains($0.id) })
@@ -524,7 +569,7 @@ extension SyncedMeal {
             sentTimeZone: try #require(TimeZone(identifier: "Asia/Tokyo")),
             entryMethod: .captured,
             photoIds: [photoId],
-            caption: nil
+            caption: "ご飯は半分残した"
         )
     }
 }

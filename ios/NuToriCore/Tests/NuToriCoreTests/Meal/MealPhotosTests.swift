@@ -522,6 +522,15 @@ struct MealPhotosTests {
             let photoId = try #require(meal.photoIds.first)
             #expect(await photos.photoFile(mealId: meal.id, photoId: photoId) == nil)
         }
+
+        @Test("端末から消すときは、入力欄の下書きも消すこと")
+        func erasesDraft() async throws {
+            _ = try await photos.capturingLunch()
+
+            try await photos.cancelAndDeleteAll()
+
+            #expect(await photos.draft() == nil)
+        }
     }
 }
 

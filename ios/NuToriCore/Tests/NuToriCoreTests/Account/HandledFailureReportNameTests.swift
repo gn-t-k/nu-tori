@@ -25,6 +25,8 @@ struct HandledFailureReportNameTests {
         case .cacheSave: "cache_save"
         case .storeRecovery: "store_recovery"
         case .photoUpload: "photo_upload"
+        case .mealPhotoCapture: "meal_photo_capture"
+        case .composerDraftSave: "composer_draft_save"
         case .reminderSchedule: "reminder_schedule"
         case .cacheRead: "cache_read"
         case .notificationPermissionRequest: "notification_permission_request"

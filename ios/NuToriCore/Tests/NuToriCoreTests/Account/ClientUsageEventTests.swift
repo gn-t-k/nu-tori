@@ -77,7 +77,7 @@ struct ClientUsageEventTests {
         let event: ClientUsageEvent
 
         init() {
-            event = .mealRecorded(entry: .picked, photoCount: 7, mealCount: 3)
+            event = .mealRecorded(entry: .picked, photoCount: 7, mealCount: 3, captioned: false)
         }
 
         @Test("入口と写真の枚数と、まとめてできた食事の数を載せること")
@@ -88,6 +88,7 @@ struct ClientUsageEventTests {
                     "entry": .token("picked"),
                     "photo_count": .count(7),
                     "meal_count": .count(3),
+                    "captioned": .flag(false),
                 ])
         }
     }
@@ -116,12 +117,13 @@ struct ClientUsageEventTests {
         let event: ClientUsageEvent
 
         init() {
-            event = .mealRecorded(entry: .captured, photoCount: 1, mealCount: 1)
+            event = .mealRecorded(entry: .captured, photoCount: 1, mealCount: 1, captioned: true)
         }
 
-        @Test("入口を captured にすること")
+        @Test("入口を captured にし、添えたかの旗を載せること")
         func namesTheEntry() {
             #expect(event.fields["entry"] == .token("captured"))
+            #expect(event.fields["captioned"] == .flag(true))
         }
     }
 

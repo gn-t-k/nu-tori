@@ -22,13 +22,14 @@ public struct TextDraft: Equatable, Sendable {
     public var showsPresets: Bool { text.isEmpty }
 
     public var lengthNotice: LengthNotice? {
-        let upperBound = Int(AcceptedRange.sentTextBodyTrimmedLength.bounds.upperBound)
-        let remaining = upperBound - trimmedLength
-        if remaining < 0 {
+        let remaining = Self.maximumLength - trimmedLength
+        if isOverLimit {
             return .over(-remaining)
         }
         return remaining < Self.remainingShownBelow ? .remaining(remaining) : nil
     }
+
+    var isOverLimit: Bool { trimmedLength > Self.maximumLength }
 
     public var sentEvent: ClientUsageEvent {
         .textSent(
@@ -51,6 +52,8 @@ public struct TextDraft: Equatable, Sendable {
     private var insertedPreset: TextPreset?
 
     private static let remainingShownBelow = 50
+    private static let maximumLength = Int(
+        AcceptedRange.sentTextBodyTrimmedLength.bounds.upperBound)
 
     private var trimmedLength: Int {
         text.trimmingCharacters(in: .whitespacesAndNewlines).unicodeScalars.count
