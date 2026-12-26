@@ -4,8 +4,7 @@
 
     extension Meal {
         static func sample(
-            on day: CalendarDay, at hour: Int, _ minute: Int, photoCount: Int = 1,
-            caption: String? = nil
+            on day: CalendarDay, at hour: Int, _ minute: Int, photoCount: Int = 1
         ) -> Meal {
             let eatenAt = sampleInstant(on: day, at: hour, minute)
             return Meal(
@@ -16,8 +15,15 @@
                 sentTimeZone: sampleTimeZone,
                 entry: .captured,
                 photoIds: (0..<photoCount).map { _ in UUID() },
-                caption: caption
+                caption: nil
             )
+        }
+
+        func captioned(_ caption: String) -> Meal {
+            Meal(
+                id: id, eatenAt: eatenAt, eatenUtcOffsetSeconds: eatenUtcOffsetSeconds,
+                sentAt: sentAt, sentTimeZone: sentTimeZone, entry: entry, photoIds: photoIds,
+                caption: caption)
         }
 
         static func samplePicked(
