@@ -49,6 +49,8 @@ const syncWriteReceipts = sqliteTable(
         "respond",
         "resend_as_conversation",
         "resend",
+        "answer",
+        "undo",
       ],
     }).notNull(),
     recordType: text("record_type", { enum: recordTypes }).notNull(),

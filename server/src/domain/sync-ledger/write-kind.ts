@@ -5,4 +5,6 @@ export type WriteKind =
   | "delete"
   | "respond"
   | "resend_as_conversation"
-  | "resend";
+  | "resend"
+  | "answer"
+  | "undo";

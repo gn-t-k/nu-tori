@@ -1,0 +1,48 @@
+import type Anthropic from "@anthropic-ai/sdk";
+import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
+import type { PersonalNote } from "../../../personal-note/domain/personal-note";
+import { haikuPersonalNoteChangesOutputSchema } from "./haiku-personal-note-changes-output-schema";
+
+export const createHaikuPersonalNoteChangesRequest = ({
+  body,
+  notes,
+}: {
+  body: string;
+  notes: readonly PersonalNote[];
+}): Anthropic.MessageCreateParamsNonStreaming => ({
+  model: "claude-haiku-5-5",
+  max_tokens: 1024,
+  thinking: { type: "disabled" },
+  system: haikuPersonalNoteChangesSystem,
+  messages: [
+    {
+      role: "user",
+      content: [
+        "一覧:",
+        ...(notes.length === 0
+          ? ["（まだありません）"]
+          : notes.map((note, index) => `${index + 1}. ${note.body}`)),
+        "",
+        "送った文章:",
+        body,
+      ].join("\n"),
+    },
+  ],
+  output_config: { effort: "low", format: zodOutputFormat(haikuPersonalNoteChangesOutputSchema) },
+});
+
+// who を答えさせるのは、家族や友だちの話で本人の一覧を書き換えさせないため（試作では、答えさせないと5回とも書き換えた）
+const haikuPersonalNoteChangesSystem = [
+  "食事の記録アプリで、使う人が送った文章を読み、その人自身の事情や好みの一覧をどう変えるかを答えます。",
+  "- 一覧に置くもの: これから先もずっと役に立つ、食べられないもの、苦手なもの、控えたいもの、食べ方の決めごと、いつもの作り方、生活の時間、食事を用意する事情、続けている運動",
+  "- 変えないもの: 今日だけ・一度だけのこと、食べたものの報告、ほかの人のこと、質問だけの文章、もう一覧にあること。迷ったら変えない",
+  "- add: 一覧に無いことを足す。replace: 一覧の1つと食い違う新しい事情になったので、その番号の文を書き換える（「コーヒーは朝だけ」が一覧にあって「コーヒーをやめた」なら「コーヒーは飲まない」に）。remove: 一覧の1つが当てはまらなくなった、または忘れてほしいと言われたので、その番号を消す",
+  "- ask: 本人の病名・薬・妊娠・授乳は、足さずに ask にする。食べ物のアレルギーは ask でなく add",
+  "- ask にもせず、変えないもの: 自分のことを言わずに病気や薬を尋ねるだけの文章、風邪のようにすぐ治るもの、「食べると罪悪感がある」のような食べることや体重へのつらさ",
+  "- who: その事情が誰のものか。妻、夫、子ども、友だちなどのことなら「ほかの人」",
+  "- certainty: 本人がそうだと言い切っていれば「言い切っている」。「かも」「かもしれない」「たぶん」なら「かもしれない」",
+  "- 1つの文章に病名と食べ方の両方があれば、病名は ask、食べ方は add に分ける（「腎臓が悪いので生野菜は控えています」なら、ask と、add「生野菜を控えている」）",
+  "- 「食べられるようになった」のように、一覧の1つが当てはまらなくなっただけなら、書き換えずに remove にする",
+  "- text は、本人が書いた範囲の短い1文にする。書いていないことを足さない。remove では空にする。number は replace と remove の一覧の番号で、ほかは 0",
+  "- 変えることが無ければ changes を空にする",
+].join("\n");

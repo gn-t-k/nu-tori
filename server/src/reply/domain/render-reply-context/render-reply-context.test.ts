@@ -54,6 +54,7 @@ describe("返事に渡す文脈の文", () => {
         weeklyWeightTrend: [{ firstDay: "2026-10-04", lastDay: "2026-10-10", trendKg: 72.45 }],
         lastWeightRecord: { at: "2026-10-10T07:50", weightKg: 72.4 },
         goal: undefined,
+        personalNotes: [],
       },
       newUtterance: { at: "2026-10-10T13:00", body: "このあと何を食べたらいい？" },
     };
@@ -94,6 +95,20 @@ describe("返事に渡す文脈の文", () => {
     test("目標が無いとき、目標の節を書かないこと", () => {
       expect(blocks[1]?.text).not.toContain("目標");
     });
+  });
+
+  test("事情や好みがあるとき、記録の値の終わりに1つずつ並べること", () => {
+    const text = renderReplyContext({
+      ...context,
+      structuredValues: {
+        ...context.structuredValues,
+        personalNotes: ["えびは食べられない", "夕飯はコンビニで買うことが多い"],
+      },
+    })[1]?.text;
+
+    expect(text).toMatch(
+      /\n\n## この人の事情や好み\n- えびは食べられない\n- 夕飯はコンビニで買うことが多い$/,
+    );
   });
 
   describe("減量の目標があるとき", () => {

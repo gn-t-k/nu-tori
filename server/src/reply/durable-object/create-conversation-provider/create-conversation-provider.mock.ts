@@ -2,7 +2,12 @@ import { R } from "@praha/byethrow";
 import { vi } from "vitest";
 import type { RecordId } from "../../../domain/record-id";
 import type { CachedTokenUsage, TokenUsage } from "../../../domain/token-usage";
-import type { ClassificationLabel, ConversationProvider } from "../../domain/conversation-provider";
+import type { PersonalNote } from "../../../personal-note/domain/personal-note";
+import type {
+  ClassificationLabel,
+  ConversationProvider,
+  ReadPersonalNoteChange,
+} from "../../domain/conversation-provider";
 import type { LlmCallError } from "../../../domain/llm-call-error";
 import type { ReplyContext } from "../../domain/reply-context";
 import * as module from "./index";
@@ -14,6 +19,10 @@ type FakeReplies = {
   classificationUsage: TokenUsage;
   reply: FakeReply | ((context: ReplyContext) => FakeReply);
   replyUsage: CachedTokenUsage;
+  personalNoteChanges: (request: {
+    body: string;
+    notes: readonly PersonalNote[];
+  }) => readonly ReadPersonalNoteChange[] | Promise<readonly ReadPersonalNoteChange[]>;
 };
 
 export const mockCreateConversationProviderOk = (overrides?: Partial<FakeReplies>) => {
@@ -27,6 +36,13 @@ export const mockCreateConversationProviderOk = (overrides?: Partial<FakeReplies
             : replies.classification,
         usage: replies.classificationUsage,
       }),
+    ),
+    readPersonalNoteChanges: vi.fn<ConversationProvider["readPersonalNoteChanges"]>(
+      async (request) =>
+        R.succeed({
+          changes: await replies.personalNoteChanges(request),
+          usage: replies.classificationUsage,
+        }),
     ),
     generateReply: vi.fn<ConversationProvider["generateReply"]>(async ({ context, onText }) => {
       const { body, mealIds, textDeltas } =
@@ -42,7 +58,7 @@ export const mockCreateConversationProviderOk = (overrides?: Partial<FakeReplies
 
 export const mockCreateConversationProviderError = (
   failure:
-    | { failingCall: "classify_sent_text"; error: LlmCallError }
+    | { failingCall: "classify_sent_text" | "read_personal_note_changes"; error: LlmCallError }
     | {
         failingCall: "generate_reply";
         error: R.InferFailure<ConversationProvider["generateReply"]>;
@@ -54,8 +70,12 @@ export const mockCreateConversationProviderError = (
       failure.failingCall === "classify_sent_text"
         ? R.fail(failure.error)
         : R.succeed({ label: "conversation", usage: defaultReplies.classificationUsage }),
+    readPersonalNoteChanges: async () =>
+      failure.failingCall === "read_personal_note_changes"
+        ? R.fail(failure.error)
+        : R.succeed({ changes: [], usage: defaultReplies.classificationUsage }),
     generateReply: async ({ onText }) => {
-      if (failure.failingCall === "classify_sent_text") {
+      if (failure.failingCall !== "generate_reply") {
         onText(defaultReply.body);
         return R.succeed({ ...defaultReply, usage: defaultReplies.replyUsage });
       }
@@ -84,4 +104,5 @@ const defaultReplies: FakeReplies = {
     cacheCreationInputTokens: 2000,
     cacheReadInputTokens: 300,
   },
+  personalNoteChanges: () => [],
 };

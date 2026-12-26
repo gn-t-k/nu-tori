@@ -35,6 +35,10 @@ const createSentTextWriteSchema = z
         .string()
         .openapi({ description: "送ったときのタイムゾーン（IANA 名）", example: "Asia/Tokyo" }),
     }),
+    requestsPersonalNoteReading: z.boolean().optional().openapi({
+      description:
+        "true なら、返事ができたあとに、この文章から使う人の事情や好みを読み取って覚える。覚えたことを見せられる版のアプリが付ける",
+    }),
   })
   .openapi("CreateSentTextWrite");
 
@@ -73,16 +77,20 @@ export const sentTextHttpKind: HttpRecordKind<
     schemas: sentTextWriteSchemas,
     toWrite: (write) =>
       match(write)
-        .with({ type: "create_sent_text" }, ({ id, sentText }): SyncWrite => ({
-          id,
-          type: "create_sent_text",
-          sentText: {
-            id: sentText.id,
-            body: sentText.body,
-            sentAt: new Date(sentText.sentAt),
-            timeZone: sentText.timeZone,
-          },
-        }))
+        .with(
+          { type: "create_sent_text" },
+          ({ id, sentText, requestsPersonalNoteReading }): SyncWrite => ({
+            id,
+            type: "create_sent_text",
+            sentText: {
+              id: sentText.id,
+              body: sentText.body,
+              sentAt: new Date(sentText.sentAt),
+              timeZone: sentText.timeZone,
+            },
+            requestsPersonalNoteReading: requestsPersonalNoteReading ?? false,
+          }),
+        )
         .with({ type: "resend_sent_text_as_conversation" }, ({ id, sentTextId }): SyncWrite => ({
           id,
           type: "resend_sent_text_as_conversation",

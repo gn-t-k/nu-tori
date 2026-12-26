@@ -5,6 +5,7 @@ import type { ExpenditureEstimate } from "../../../expenditure-estimate/domain/e
 import type { Goal } from "../../../goal/domain/goal";
 import type { Ingredient } from "../../../ingredient/domain/ingredient";
 import type { Meal } from "../../../meal/domain/meal";
+import type { PersonalNote } from "../../../personal-note/domain/personal-note";
 import type { WeeklyReview } from "../../../weekly-review/domain/weekly-review";
 import type { SentText } from "../../../sent-text/domain/sent-text";
 import type { WeightRecord } from "../../../weight-record/domain/weight-record";
@@ -25,6 +26,7 @@ export type ReplyContextSource = {
   dailyGuides: readonly DailyGuide[];
   expenditureEstimates: readonly ExpenditureEstimate[];
   latestWeeklyReview: WeeklyReview | undefined;
+  personalNotes: readonly PersonalNote[];
 };
 
 export type ReplyContextSourceMeal = {
