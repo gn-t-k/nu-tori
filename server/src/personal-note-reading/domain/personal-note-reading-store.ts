@@ -8,6 +8,7 @@ export type PersonalNoteReadingStore = {
   insertChange: (change: NewPersonalNoteChange) => void;
   findChanges: (sentTextId: RecordId) => StoredPersonalNoteChange[];
   findUndoableChanges: (noteId: RecordId) => { id: RecordId; sentTextId: RecordId }[];
+  findUndoableChangesByBody: (body: string) => { id: RecordId; sentTextId: RecordId }[];
   findOpenQuestions: () => { id: RecordId; sentTextId: RecordId; body: string }[];
   hasDeclinedQuestion: () => boolean;
   insertSettlement: (changeId: RecordId, settlement: PersonalNoteChangeSettlement) => void;

@@ -1,6 +1,7 @@
 import { R } from "@praha/byethrow";
 import { match } from "ts-pattern";
 import { generateRecordId, type RecordId } from "../../domain/record-id";
+import { LlmCallError } from "../../domain/llm-call-error";
 import type { RecordChangeWriter } from "../../domain/record-change-writer";
 import type { RecordKindStores } from "../../domain/record-kind-stores";
 import { editPersonalNotes } from "../../personal-note/domain/edit-personal-notes";
@@ -24,10 +25,10 @@ export const readPersonalNotes = async (
   // 途中で止まっても読み直さないよう、呼ぶ前に書く
   stores.personalNoteReading.insertReading(sentText.id, new Date());
   const givenNotes = stores.personalNote.findAll();
-  const read = await deps.provider.readPersonalNoteChanges({
-    body: sentText.body,
-    notes: givenNotes,
-  });
+  // 読めない応答は SDK が投げることがある。返事の報告とあとの仕事を止めず、応答の一部が載るエラーの文を Sentry に送らないため、型だけの失敗にする
+  const read = await deps.provider
+    .readPersonalNoteChanges({ body: sentText.body, notes: givenNotes })
+    .catch(() => R.fail(new LlmCallError({ errorType: "invalid_response" })));
   if (R.isFailure(read)) {
     return { providerErrors: [read.error.cause ?? read.error] };
   }

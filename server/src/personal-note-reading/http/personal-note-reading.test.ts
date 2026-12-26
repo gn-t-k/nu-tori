@@ -249,6 +249,61 @@ describe("送った文章から、覚えていることを読み取る", () => {
     });
   });
 
+  describe("会話から消したものを、別の端末で直していたとき", () => {
+    let sentTextId: string;
+    beforeEach(async () => {
+      const noteId = generateRecordId();
+      await push(createPersonalNoteWrite({ id: noteId, body: "えびは食べられない" }));
+      readAs(({ notes }) => notes.map(({ id }) => ({ type: "remove", noteId: id })));
+      sentTextId = await send("えびを食べられるようになりました");
+      await push(updatePersonalNoteWrite({ id: noteId, body: "生のえびだけ苦手" }));
+    });
+
+    test("直した文が残り、消した文には戻せないこと", async () => {
+      const change = await firstChangeOf(sentTextId);
+      await push(undo(sentTextId, change.id));
+
+      expect(change).not.toHaveProperty("body");
+      expect(await readNotes()).toEqual(["生のえびだけ苦手"]);
+    });
+  });
+
+  describe("会話から消したのと同じ文を、自分で足して消したとき", () => {
+    beforeEach(async () => {
+      await push(createPersonalNoteWrite({ id: generateRecordId(), body: "えびは食べられない" }));
+      readAs(({ notes }) => notes.map(({ id }) => ({ type: "remove", noteId: id })));
+      await send("えびを食べられるようになりました");
+      const id = generateRecordId();
+      await push(createPersonalNoteWrite({ id, body: "えびは食べられない" }));
+      await push(deletePersonalNoteWrite(id));
+    });
+
+    test("前の文を残さないこと", async () => {
+      expect(await readRows(accountId, "SELECT body FROM personal_note_change_bodies")).toEqual([]);
+    });
+  });
+
+  describe("覚えたあとに会話から消した病名を、また聞かれたとき", () => {
+    let sentTextId: string;
+    beforeEach(async () => {
+      readAs(({ body, notes }) =>
+        body === "治りました"
+          ? notes.map(({ id }) => ({ type: "remove", noteId: id }))
+          : [{ type: "ask", body: "痛風がある" }],
+      );
+      const rememberedId = await send("痛風です");
+      await push(answer(rememberedId, (await firstChangeOf(rememberedId)).id, true));
+      await send("治りました");
+      sentTextId = await send("また痛風と言われました");
+    });
+
+    test("断ると、前に消した同じ文も残さないこと", async () => {
+      await push(answer(sentTextId, (await firstChangeOf(sentTextId)).id, false));
+
+      expect(await readRows(accountId, "SELECT body FROM personal_note_change_bodies")).toEqual([]);
+    });
+  });
+
   describe("覚えてよいか聞いているとき", () => {
     let firstSentTextId: string;
     let secondSentTextId: string;
@@ -274,6 +329,16 @@ describe("送った文章から、覚えていることを読み取る", () => {
       expect(await readChanges(firstSentTextId)).toEqual([
         { id: question.id, type: "added", personalNoteId: question.personalNoteId },
       ]);
+    });
+
+    test("聞いている ID を端末が先に使っていたら、「覚える」を断らず、端末の文を残すこと", async () => {
+      const results = await push(
+        createPersonalNoteWrite({ id: String(question.personalNoteId), body: "塩分は控えめ" }),
+        answer(firstSentTextId, question.id, true),
+      );
+
+      expect(results.map(({ result }) => result)).toEqual(["applied", "applied"]);
+      expect(await readNotes()).toEqual(["塩分は控えめ"]);
     });
 
     test("断ると、ほかの問いも閉じ、聞いていた文を残さず、もう聞かないこと", async () => {
@@ -324,6 +389,22 @@ describe("送った文章から、覚えていることを読み取る", () => {
       await send("夜は何を食べよう", false);
 
       expect(await readNotes()).toEqual([]);
+    });
+  });
+
+  describe("提供元の応答を SDK が読めずに投げたとき", () => {
+    let captureSpy: ReturnType<typeof mockCaptureExceptionOk>;
+    beforeEach(async () => {
+      captureSpy = mockCaptureExceptionOk();
+      readAs(() => Promise.reject(new SyntaxError("Unexpected token '痛風がある'")));
+      await send("魚が苦手です");
+    });
+
+    test("アラームを止めず、応答の一部が載る文を送らないこと", () => {
+      expect(captureSpy).toHaveBeenCalledWith(
+        expect.objectContaining({ errorType: "invalid_response" }),
+      );
+      expect(captureSpy.mock.calls.map(([error]) => String(error)).join()).not.toMatch(/痛風/);
     });
   });
 

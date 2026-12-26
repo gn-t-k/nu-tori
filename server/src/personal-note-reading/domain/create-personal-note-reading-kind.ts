@@ -62,16 +62,24 @@ const decideAnswer = (
   }
   const { noteId, body } = question;
   return applied("answer", sentTextId, (addChange) => {
+    const notes = editPersonalNotes(stores, addChange);
     if (remembers) {
       stores.personalNoteReading.insertSettlement(changeId, "remembered");
       stores.personalNoteReading.removeChangeBody(changeId);
-      editPersonalNotes(stores, addChange).add({ id: noteId, body }, receivedAt);
+      // 問いの ID を先に使った・消した書き込みがあれば、それを採る
+      if (
+        stores.personalNote.find(noteId) === undefined &&
+        !stores.personalNote.hasDeletion(noteId)
+      ) {
+        notes.add({ id: noteId, body }, receivedAt);
+      }
       return;
     }
     // どれか1つを断ったら、ほかの答えていない問いも閉じる。何を断ったかを種類で残さず、もう聞かないため
     for (const open of stores.personalNoteReading.findOpenQuestions()) {
       stores.personalNoteReading.insertSettlement(open.id, "declined");
       stores.personalNoteReading.removeChangeBody(open.id);
+      notes.forgetBody(open.body);
       addChange({ recordType: "personal_note_reading", recordId: open.sentTextId });
     }
   });

@@ -92,6 +92,21 @@ export const createPersonalNoteReadingStore = (
         ),
       )
       .all(),
+  findUndoableChangesByBody: (body) =>
+    db
+      .select({ id: personalNoteChanges.id, sentTextId: personalNoteChanges.sentTextId })
+      .from(personalNoteChanges)
+      .innerJoin(
+        personalNoteChangeBodies,
+        eq(personalNoteChangeBodies.personalNoteChangeId, personalNoteChanges.id),
+      )
+      .where(
+        and(
+          eq(personalNoteChangeBodies.body, body),
+          inArray(personalNoteChanges.changeType, ["replaced", "removed"]),
+        ),
+      )
+      .all(),
   findOpenQuestions: () =>
     db
       .select({
