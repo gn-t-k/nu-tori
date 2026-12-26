@@ -3,10 +3,13 @@ public import Foundation
 public struct AccountSettings: Sendable, Equatable {
     public let id: UUID
     public let sendsUsageData: Bool
+    // nil は、まだ答えていない
+    public let showsMealFeedback: Bool?
 
-    public init(id: UUID, sendsUsageData: Bool) {
+    public init(id: UUID, sendsUsageData: Bool, showsMealFeedback: Bool?) {
         self.id = id
         self.sendsUsageData = sendsUsageData
+        self.showsMealFeedback = showsMealFeedback
     }
 
     public static func id(forAccountId accountId: String) -> UUID {

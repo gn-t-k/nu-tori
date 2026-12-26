@@ -14,7 +14,7 @@ struct CachedAccountSettingsCacheTests {
         let store = try SwiftDataSyncStore(inMemory: true)
         let cache = SwiftDataSingleRecordCache<CachedAccountSettings>(
             context: store.container.mainContext)
-        let settings = AccountSettings(id: UUID(), sendsUsageData: true)
+        let settings = AccountSettings(id: UUID(), sendsUsageData: true, showsMealFeedback: nil)
         try cache.write(settings)
         try cache.context.save()
         return (store, cache, settings)
@@ -62,7 +62,8 @@ struct CachedAccountSettingsCacheTests {
 
             init() throws {
                 (store, cache, _) = try CachedAccountSettingsCacheTests.writtenCache()
-                revised = AccountSettings(id: UUID(), sendsUsageData: false)
+                revised = AccountSettings(
+                    id: UUID(), sendsUsageData: false, showsMealFeedback: false)
             }
 
             @Test("行を増やさず値が替わること")

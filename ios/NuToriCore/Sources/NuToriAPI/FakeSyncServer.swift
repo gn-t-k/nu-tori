@@ -391,12 +391,14 @@
                     return status.status == .estimated && entry.sequence <= afterSequence
                 }
                 mealIdsAwaitingFeedback.removeAll(where: delivered.contains)
+                let setting = accountSettings?.showsMealFeedback
+                guard setting != false else { return }
                 for mealId in delivered {
                     put(
                         .mealFeedback(
                             .init(
                                 mealId: mealId, body: body,
-                                asksSetting: !hasAskedMealFeedbackSetting)))
+                                asksSetting: setting == nil && !hasAskedMealFeedbackSetting)))
                 }
             }
 
@@ -660,8 +662,19 @@
                                 version: correction.version, imported: current?.imported)))
                 case .sourceDeletedWeightRecord(_, let weightRecordId):
                     put(.weightRecordDeletion(recordId: weightRecordId))
-                case .updateAccountSettings(_, let settings):
-                    put(.accountSettings(settings))
+                case .updateAccountSettings(_, let settingsId, let sendsUsageData):
+                    put(
+                        .accountSettings(
+                            .init(
+                                id: settingsId, sendsUsageData: sendsUsageData,
+                                showsMealFeedback: accountSettings?.showsMealFeedback)))
+                case .updateMealFeedbackSetting(_, let settingsId, let showsMealFeedback):
+                    put(
+                        .accountSettings(
+                            .init(
+                                id: settingsId,
+                                sendsUsageData: accountSettings?.sendsUsageData ?? true,
+                                showsMealFeedback: showsMealFeedback)))
                 case .createUsualDishMeal:
                     return
                 case .createMeal(_, let meal):
@@ -766,6 +779,12 @@
                                 issuedAt: notice.issuedAt, timeZone: notice.timeZone,
                                 response: response)))
                 }
+            }
+
+            private var accountSettings: SyncedAccountSettings? {
+                entries.values.lazy.compactMap {
+                    if case .accountSettings(let settings) = $0.change { settings } else { nil }
+                }.first
             }
 
             private func weightRecord(_ key: RecordKey) -> SyncedWeightRecord? {

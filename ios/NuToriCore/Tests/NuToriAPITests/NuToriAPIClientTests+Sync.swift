@@ -122,8 +122,9 @@ extension NuToriAPIClientTests {
                 writes = [
                     .updateAccountSettings(
                         writeId: writeId,
-                        settings: SyncedAccountSettings(id: settingsId, sendsUsageData: false)
-                    )
+                        settingsId: settingsId, sendsUsageData: false),
+                    .updateMealFeedbackSetting(
+                        writeId: writeId, settingsId: settingsId, showsMealFeedback: false),
                 ]
                 clientState = .fixture()
                 transport = .ok(
@@ -138,7 +139,7 @@ extension NuToriAPIClientTests {
                 )
             }
 
-            @Test("記録の代わりにアカウントの設定を載せた、アカウントの設定を直す書き込みとして送ること")
+            @Test("記録の代わりにアカウントの設定を載せ、変えた設定だけを直す書き込みとして送ること")
             func sendsUpdateAccountSettings() async throws {
                 _ = try await client.pushSyncWrites(
                     writes, isFinalBatch: true, clientState: clientState)
@@ -154,7 +155,16 @@ extension NuToriAPIClientTests {
                                     id: "00000000-0000-4000-8000-0000000000e1",
                                     sendsUsageData: false)
                             )
-                        )
+                        ),
+                        .updateMealFeedbackSetting(
+                            .init(
+                                id: "00000000-0000-4000-8000-0000000000a3",
+                                _type: .updateMealFeedbackSetting,
+                                accountSettings: .init(
+                                    id: "00000000-0000-4000-8000-0000000000e1",
+                                    showsMealFeedback: false)
+                            )
+                        ),
                     ])
             }
         }
@@ -535,6 +545,8 @@ extension NuToriAPIClientTests {
                            "record":{"id":"00000000-0000-4000-8000-0000000000e1","sendsUsageData":false}},
                           {"sequence":6,"kind":"weight_record","recordId":"y","record":{"unexpected":true}},
                           {"sequence":7,"kind":"account_settings","recordId":"z","record":{"sendsUsageData":true}},
+                          {"sequence":7,"kind":"account_settings","recordId":"00000000-0000-4000-8000-0000000000e1",
+                           "record":{"id":"00000000-0000-4000-8000-0000000000e1","sendsUsageData":true,"showsMealFeedback":false}},
                           {"sequence":8,"kind":"meal","recordId":"m","record":{}}
                         ],"hasMore":true,"nextAfterSequence":8,"startedOn":"2026-09-29"}
                         """
@@ -562,9 +574,14 @@ extension NuToriAPIClientTests {
                                         SyncedAccountSettings(
                                             id: UUID(
                                                 uuidString: "00000000-0000-4000-8000-0000000000e1")!,
-                                            sendsUsageData: false)),
+                                            sendsUsageData: false, showsMealFeedback: nil)),
                                     .unknown(kind: "weight_record"),
                                     .unknown(kind: "account_settings"),
+                                    .accountSettings(
+                                        SyncedAccountSettings(
+                                            id: UUID(
+                                                uuidString: "00000000-0000-4000-8000-0000000000e1")!,
+                                            sendsUsageData: true, showsMealFeedback: false)),
                                     .unknown(kind: "meal"),
                                 ],
                                 hasMore: true,

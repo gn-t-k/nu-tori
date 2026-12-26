@@ -38,7 +38,7 @@ nonisolated struct RecordKindMock: RecordKind {
 
     static let name = RecordKindName.accountSettings
     static let change = SyncChange.accountSettings(
-        SyncedAccountSettings(id: UUID(), sendsUsageData: true))
+        SyncedAccountSettings(id: UUID(), sendsUsageData: true, showsMealFeedback: nil))
 
     var synced: any SyncedRecordKind { Synced() }
 
