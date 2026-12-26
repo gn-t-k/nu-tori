@@ -63,10 +63,12 @@ struct SignInView: View {
             appMark
             Text("nu-tori")
                 .font(.title2.bold())
-            Text(lead)
-                .font(.body)
-                .foregroundStyle(.secondary)
-                .multilineTextAlignment(.center)
+            if let signInAgainText {
+                Text(signInAgainText)
+                    .font(.body)
+                    .foregroundStyle(.secondary)
+                    .multilineTextAlignment(.center)
+            }
         }
     }
 
@@ -80,10 +82,10 @@ struct SignInView: View {
             .accessibilityHidden(true)
     }
 
-    private var lead: String {
+    private var signInAgainText: String? {
         switch prompt {
         case .introduction:
-            "毎朝の体重と、食事の写真だけ。"
+            nil
         case .signInAgain(hasPendingWrites: false):
             "もう一度サインインしてください。同じ Apple ID で続けると、記録はそのまま戻ります。"
         case .signInAgain(hasPendingWrites: true):
