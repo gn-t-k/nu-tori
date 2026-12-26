@@ -1,4 +1,4 @@
-import type { RecordId } from "../../domain/record-id";
+import { generateRecordId, type RecordId } from "../../domain/record-id";
 import type { RecordKindStores } from "../../domain/record-kind-stores";
 import type { RecordChangeTarget } from "../../domain/sync-ledger/record-change-target";
 
@@ -8,7 +8,7 @@ export type AddPersonalNoteChange = (
   change: RecordChangeTarget<"personal_note" | "personal_note_reading">,
 ) => void;
 
-// 手で直す書き込み・答えと取り消し・会話からの読み取りのどれも、覚えていることをここでだけ変える。前の文の消し忘れと、端末への届け忘れを防ぐため
+// 覚えていることは、ここでだけ変える。前の文の消し忘れと、端末への届け忘れを防ぐため
 export const editPersonalNotes = (
   stores: PersonalNoteEditStores,
   addChange: AddPersonalNoteChange,
@@ -25,11 +25,16 @@ export const editPersonalNotes = (
   const forgetBody = (body: string): void => {
     forgetBodiesOf(stores.personalNoteReading.findUndoableChangesByBody(body));
   };
+  const add = (note: { id: RecordId; body: string }, at: Date): void => {
+    stores.personalNote.insert({ ...note, addedAt: at });
+    addChange({ recordType: "personal_note", recordId: note.id });
+  };
   return {
     forgetBody,
-    add: (note: { id: RecordId; body: string }, at: Date): void => {
-      stores.personalNote.insert({ ...note, addedAt: at });
-      addChange({ recordType: "personal_note", recordId: note.id });
+    add,
+    // 消したものを戻すとき。削除の印がある ID は生き返らせない
+    addWithNewId: (body: string, at: Date): void => {
+      add({ id: generateRecordId(), body }, at);
     },
     replace: (id: RecordId, body: string): void => {
       forgetPreviousBodies(id);

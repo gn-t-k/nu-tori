@@ -25,7 +25,7 @@ export const readPersonalNotes = async (
   // 途中で止まっても読み直さないよう、呼ぶ前に書く
   stores.personalNoteReading.insertReading(sentText.id, new Date());
   const givenNotes = stores.personalNote.findAll();
-  // 読めない応答は SDK が投げることがある。返事の報告とあとの仕事を止めず、応答の一部が載るエラーの文を Sentry に送らないため、型だけの失敗にする
+  // SDK が投げるエラーの文には応答の一部が載る。Sentry に送らないよう、型だけの失敗にする
   const read = await deps.provider
     .readPersonalNoteChanges({ body: sentText.body, notes: givenNotes })
     .catch(() => R.fail(new LlmCallError({ errorType: "invalid_response" })));

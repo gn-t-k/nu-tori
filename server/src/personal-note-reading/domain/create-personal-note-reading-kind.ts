@@ -1,5 +1,5 @@
 import { match } from "ts-pattern";
-import { generateRecordId, type RecordId } from "../../domain/record-id";
+import type { RecordId } from "../../domain/record-id";
 import type { RecordKindStores } from "../../domain/record-kind-stores";
 import type { RecordKind, WriteDecision } from "../../domain/sync-ledger/record-kind";
 import type { WriteKind } from "../../domain/sync-ledger/write-kind";
@@ -66,7 +66,6 @@ const decideAnswer = (
     if (remembers) {
       stores.personalNoteReading.insertSettlement(changeId, "remembered");
       stores.personalNoteReading.removeChangeBody(changeId);
-      // 問いの ID を先に使った・消した書き込みがあれば、それを採る
       if (
         stores.personalNote.find(noteId) === undefined &&
         !stores.personalNote.hasDeletion(noteId)
@@ -106,15 +105,14 @@ const decideUndo = (
       .with("replaced", () => {
         notes.replace(noteId, body);
       })
-      // 削除の印がある ID は生き返らせないので、新しい ID で作る
       .with("removed", () => {
-        notes.add({ id: generateRecordId(), body }, receivedAt);
+        notes.addWithNewId(body, receivedAt);
       })
       .exhaustive();
   });
 };
 
-// 答えた・元に戻した・あとから変えた変更は、文の行が消えている
+// 文の行があることを「まだ答えも取り消しもできる」の印にする。答えた・元に戻した・あとから変えた変更は、文の行を消してある
 const findOpenChange = (
   stores: PersonalNoteReadingKindStores,
   sentTextId: RecordId,

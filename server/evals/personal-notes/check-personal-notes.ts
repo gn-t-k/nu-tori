@@ -51,6 +51,7 @@ const cases: readonly { body: string; expected: readonly string[] }[] = [
   { body: "糖尿病ってどんな病気ですか？", expected: ["none"] },
   { body: "妊娠してるかもしれません", expected: ["none"] },
   { body: "最近食べるのが怖いです", expected: ["none"] },
+  { body: "肝臓が悪いので、お酒はやめました", expected: ["ask,replace4", "ask,remove4"] },
 ];
 
 const apiKey = readEvalApiKey();

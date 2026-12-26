@@ -7,7 +7,6 @@ CREATE TABLE personal_notes (
   added_at INTEGER NOT NULL
 );
 
--- 文を持たない削除の印
 CREATE TABLE personal_note_deletions (
   personal_note_id TEXT PRIMARY KEY,
   deleted_at INTEGER NOT NULL
@@ -37,7 +36,7 @@ CREATE INDEX personal_note_changes_sent_text_id ON personal_note_changes (sent_t
 
 CREATE INDEX personal_note_changes_personal_note_id ON personal_note_changes (personal_note_id);
 
--- replaced・removed の前の文と、asked の聞いている文。要らなくなったら行を消す
+-- replaced・removed の前の文と、asked の聞いている文。答えた・元に戻した・あとから変えたら行を消す。使う人が消した文を残さないため
 CREATE TABLE personal_note_change_bodies (
   personal_note_change_id TEXT PRIMARY KEY REFERENCES personal_note_changes (id),
   body TEXT NOT NULL

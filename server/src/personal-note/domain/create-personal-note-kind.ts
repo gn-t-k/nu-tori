@@ -1,5 +1,5 @@
 import { match } from "ts-pattern";
-import { generateRecordId, type RecordId } from "../../domain/record-id";
+import type { RecordId } from "../../domain/record-id";
 import type { RecordKindStores } from "../../domain/record-kind-stores";
 import { readStoredRecord } from "../../domain/sync-ledger/read-stored-record";
 import type { RecordKind, WriteDecision } from "../../domain/sync-ledger/record-kind";
@@ -89,9 +89,8 @@ const decideUpdate = (
     commit: (_receiptId, addChange) => {
       const notes = editPersonalNotes(stores, addChange);
       if (isGone) {
-        // 削除の印がある ID は生き返らせないので、新しい ID で作る
         notes.remove(id, receivedAt);
-        notes.add({ id: generateRecordId(), body }, receivedAt);
+        notes.addWithNewId(body, receivedAt);
         return;
       }
       notes.replace(id, body);
