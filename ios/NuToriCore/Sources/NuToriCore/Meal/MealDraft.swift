@@ -58,7 +58,7 @@ public struct MealDraft: Hashable, Sendable {
     }
 
     private static let groupingInterval: TimeInterval = 30 * 60
-    static let maxPhotosPerMeal = 4
+    public static let maxPhotosPerMeal = 4
 
     private init(
         eatenTime: PhotoTakenTime,

@@ -4,6 +4,7 @@ import SwiftUI
 struct RootView: View {
     let model: RootModel
     let appLockout: AppLockout
+    let camera: any CameraHardware
 
     var body: some View {
         // 締め出されたら、上に重ねずに画面ごと替える。重ねると、開いていたシートや確かめのダイアログが上に残って押せてしまう。
@@ -31,6 +32,8 @@ struct RootView: View {
             switch phase {
             case .background:
                 model.noteAppBackgrounded()
+                let unfinished = model.composerDraft.noteAppBackgrounded()
+                Task { await BackgroundTime.keep(named: "ComposerDraft", while: unfinished) }
                 Task {
                     guard let following = await model.followEstimationWhileClosed() else { return }
                     await BackgroundTime.keep(named: "EstimationFollowUp", while: following)
@@ -142,7 +145,7 @@ struct RootView: View {
                     storefront: paywallStorefront
                 ),
                 mealActions: MealActions(
-                    prepareCamera: { await CameraReadiness.prepare() },
+                    camera: camera,
                     photoSelection: photoSelection,
                     loadPhoto: { mealId, photoId in
                         guard
@@ -150,9 +153,10 @@ struct RootView: View {
                         else {
                             return nil
                         }
-                        return await MealPhotoImage.thumbnail(at: file)
+                        return await MealPhotoImage.thumbnail(at: file, maxPixelSize: 900)
                     }
                 ),
+                composerDraft: model.composerDraft,
                 holdsMealOriginals: { await model.holdsMealOriginals($0) }
             )
             .sheet(isPresented: isShowingTermsAgreementSheet) {

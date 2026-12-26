@@ -11,12 +11,14 @@ struct NuToriApp: App {
     var body: some Scene {
         WindowGroup {
             if let runtime {
-                RootView(model: runtime.model, appLockout: runtime.appLockout)
-                    .modelContainer(runtime.container)
-                    #if DEBUG
-                        .environment(
-                            \.stubbedAppleSignInResult, UITestLaunch.current?.appleSignInResult)
-                    #endif
+                RootView(
+                    model: runtime.model, appLockout: runtime.appLockout, camera: runtime.camera
+                )
+                .modelContainer(runtime.container)
+                #if DEBUG
+                    .environment(
+                        \.stubbedAppleSignInResult, UITestLaunch.current?.appleSignInResult)
+                #endif
             } else {
                 storeUnopened
             }

@@ -19,6 +19,7 @@ struct TimelineScreen: View {
     let accountActions: AccountActions
     let paywallActions: PaywallActions
     let mealActions: MealActions
+    let composerDraft: ComposerDraftKeeper
     let goalSetupFlow: GoalSetupNoticeCard.Flow
     let goalScreenGoalSetupFlow: GoalSetupNoticeCard.Flow
     let openGoalSetupFlow: (GoalSetupObservation.Entry, GoalSetupSession.Place) async -> Void
@@ -52,13 +53,16 @@ struct TimelineScreen: View {
             }
             .background(Color(.systemGroupedBackground))
             .safeAreaInset(edge: .bottom, spacing: 0) {
-                composer()
+                composerAndCamera
             }
+            .background { cameraAreaReader }
             .onAppear {
                 Task { await capture(.screen(.timeline)) }
             }
             .onDisappear {
                 send(.timelineLeft)
+                // 画面ごと替わると、下の onChange は呼ばれない
+                closeCamera()
             }
             .navigationTitle(TimelineDayText.label(for: shownDay))
             .navigationBarTitleDisplayMode(.inline)
@@ -126,30 +130,19 @@ struct TimelineScreen: View {
                 Task { await commit(.recordUsualDishMeal(selection, recordedAt: recordedAt)) }
             }
         }
-        .fullScreenCover(isPresented: isPresenting(.camera(.showing))) {
-            MealCamera(
-                onUse: { original, exif in
-                    let sentAt = now()
-                    send(.photoTaken)
-                    Task {
-                        await commit(
-                            .recordCapturedMeal(
-                                MealPhotoOriginal(data: original, exif: exif), sentAt: sentAt))
-                    }
-                },
-                onCancel: {
-                    send(.cameraCancelled)
-                }
-            )
-            .ignoresSafeArea()
-        }
         .onChange(of: quickStart, initial: true) { _, start in
             guard let start else { return }
             switch start {
-            case .camera: send(.cameraTapped)
+            case .camera: send(.cameraTapped(canAddPhoto: composerDraft.draft.canAddPhoto))
             case .weightEntry: send(.weightEntryTapped)
             }
             noteQuickStarted()
+        }
+        .onChange(of: isCameraShowing) { _, showing in
+            cameraShowingChanged(to: showing)
+        }
+        .onChange(of: composerDraft.usedPhotoCount) { _, _ in
+            send(.photoUsed)
         }
         .haptic(writeHaptic)
         .mealEstimationHaptics(for: snapshot.meals)
@@ -191,9 +184,18 @@ struct TimelineScreen: View {
     @State private var viewport = TimelineViewport()
     @State private var replyFirstText = ReplyFirstTextWatch()
     @State private var goalSetupScrollRequests = 0
+    @State private var composerFocusRequests = 0
+    @State private var cameraArea: CGFloat = 0
 
     private func send(_ event: TimelineNavigation.Event) {
-        for effect in navigation.receive(event, on: snapshot) {
+        var next = navigation
+        let effects = next.receive(event, on: snapshot)
+        if next.presentation.isShowingCamera != navigation.presentation.isShowingCamera {
+            withAnimation(TimelineMotion.animation) { navigation = next }
+        } else {
+            navigation = next
+        }
+        for effect in effects {
             switch effect {
             case .prepareWeightEntry:
                 Task {
@@ -202,12 +204,16 @@ struct TimelineScreen: View {
                 }
             case .prepareCamera:
                 Task {
-                    switch await mealActions.prepareCamera() {
+                    switch await mealActions.camera.prepare() {
                     case .ready: send(.cameraReady)
                     case .notPermitted: send(.cameraNotPermitted)
                     case .noCamera: send(.cameraUnavailable)
                     }
                 }
+            case .dismissKeyboard:
+                dismissKeyboard()
+            case .focusComposer:
+                composerFocusRequests += 1
             case .openGoalSetup(let entry):
                 Task {
                     await openGoalSetupFlow(entry, .timeline)
@@ -626,12 +632,19 @@ struct TimelineScreen: View {
 
     private func composer() -> some View {
         TimelineComposer(
+            draft: composerDraft.draft,
+            isSending: composerDraft.isSending,
             requiresSubscription: snapshot.requiresSubscription,
             preparingWeightEntry: navigation.presentation == .weightEntry(.preparing),
             showsCameraNotice: navigation.presentation == .cameraPermissionNotice,
             showsUsualDishes: !snapshot.usualDishCandidates.isEmpty,
-            initialDraft: TextDraft.empty,
-            onCapture: { send(.cameraTapped) },
+            focusRequests: composerFocusRequests,
+            loadPhoto: loadDraftPhoto,
+            onEdit: { composerDraft.edit($0) },
+            onRemovePhoto: { composerDraft.removePhoto(id: $0) },
+            onCapture: {
+                send(.cameraTapped(canAddPhoto: composerDraft.draft.canAddPhoto))
+            },
             onPickPhotos: {
                 switch mealActions.photoSelection {
                 case .picker:
@@ -652,12 +665,80 @@ struct TimelineScreen: View {
                 send(.composerTapped)
                 Task { await capture(.presetTapped(preset)) }
             },
-            onSendText: { draft in
+            onFocused: { send(.composerFocused) },
+            onSend: {
+                // 確かめている途中の写真も、いっしょに送る
+                composerDraft.cameraClosed()
                 send(.composerTapped)
-                Task { await commit(.sendText(draft)) }
+                let sentAt = now()
+                Task {
+                    await composerDraft.send(
+                        at: sentAt,
+                        animating: { change in
+                            withAnimation(TimelineComposer.motion) { change() }
+                        },
+                        perform: outcome(of:))
+                }
             },
             onOpenPaywall: { send(.paywallRequested(.composerChip)) }
         )
+    }
+
+    private var isCameraShowing: Bool { navigation.presentation.isShowingCamera }
+
+    private var composerAndCamera: some View {
+        VStack(spacing: 0) {
+            composer()
+            if isCameraShowing {
+                cameraPanel
+                    .transition(reduceMotion ? .opacity : .move(edge: .bottom))
+            }
+        }
+    }
+
+    // キーボードが下がりきる前にカメラが出ても、大きさが変わらないようにする
+    private var cameraAreaReader: some View {
+        Color.clear
+            .onGeometryChange(for: CGFloat.self, of: \.size.height) { cameraArea = $0 }
+            .ignoresSafeArea(.keyboard)
+    }
+
+    private var cameraPanel: some View {
+        CameraPanel(
+            camera: mealActions.camera,
+            capture: composerDraft.capture,
+            canTakePhoto: composerDraft.canTakePhoto,
+            area: cameraArea,
+            loadPhoto: loadDraftPhoto,
+            onShutter: {
+                let camera = mealActions.camera
+                composerDraft.takePhoto { try await camera.takePhoto() }
+            },
+            onRetake: { composerDraft.retake() },
+            onUse: { composerDraft.useReviewed() },
+            onClose: {
+                composerDraft.retake()
+                send(.cameraCancelled)
+            }
+        )
+    }
+
+    private func cameraShowingChanged(to showing: Bool) {
+        if showing {
+            mealActions.camera.start()
+        } else {
+            closeCamera()
+        }
+    }
+
+    private func closeCamera() {
+        mealActions.camera.stop()
+        composerDraft.cameraClosed()
+    }
+
+    private func loadDraftPhoto(_ photoId: UUID) async -> UIImage? {
+        guard let file = await composerDraft.photoFile(id: photoId) else { return nil }
+        return await MealPhotoImage.thumbnail(at: file, maxPixelSize: 1800)
     }
 
     private func replyRegeneration(of bubble: SentTextBubble) -> SentTextBubbleView.Regeneration {
@@ -855,10 +936,15 @@ struct TimelineScreen: View {
     }
 
     private func commit(_ edit: UserEdit) async {
+        _ = await outcome(of: edit)
+    }
+
+    private func outcome(of edit: UserEdit) async -> UserEdit.Outcome {
         let outcome = await performEdit(edit)
         if let moment = HapticMoment(edit, outcome: outcome) {
             writeHaptic.fire(moment)
         }
+        return outcome
     }
 
     private func weightScreen(on day: CalendarDay) -> some View {
@@ -876,6 +962,10 @@ struct TimelineScreen: View {
             openGoalScreen: { send(.goalScreenRequested(.weightScreen)) }
         )
     }
+}
+
+extension TimelineNavigation.Presentation? {
+    fileprivate var isShowingCamera: Bool { self == .camera(.showing) }
 }
 
 extension TimelineViewport.ScrollPhase {
