@@ -1,9 +1,15 @@
 import type { WriteReceiptId } from "../../domain/sync-ledger/create-sync-ledger";
+import type { RecordId } from "../../domain/record-id";
 import type { AccountSettings } from "./account-settings";
 
 export type AccountSettingsStore = {
   find: () => AccountSettings | undefined;
-  insert: (settings: AccountSettings) => void;
+  insert: (settings: Pick<AccountSettings, "id" | "sendsUsageData">) => void;
   update: (sendsUsageData: boolean) => void;
   insertChange: (change: { receiptId: WriteReceiptId; sendsUsageData: boolean }) => void;
+  saveMealFeedbackSetting: (setting: { id: RecordId; showsMealFeedback: boolean }) => void;
+  insertMealFeedbackSettingChange: (change: {
+    receiptId: WriteReceiptId;
+    showsMealFeedback: boolean;
+  }) => void;
 };

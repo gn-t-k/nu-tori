@@ -4,6 +4,8 @@ import type { TableRole } from "./table-role";
 export const durableObjectTableRoles: Record<keyof typeof durableObjectTables, TableRole> = {
   accountSettings: { role: "source" },
   accountSettingChanges: { role: "source" },
+  mealFeedbackSettings: { role: "source" },
+  mealFeedbackSettingChanges: { role: "source" },
   aiUtterances: { role: "source" },
   aiUtteranceMeals: { role: "source" },
   dailyGuides: { role: "source" },

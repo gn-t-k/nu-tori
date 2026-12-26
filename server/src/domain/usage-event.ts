@@ -156,6 +156,11 @@ export type UsageEvent =
       daysAfterDeadline: number;
     }
   | {
+      name: "meal_feedback_setting_changed";
+      showsMealFeedback: boolean;
+      wasAnswered: boolean;
+    }
+  | {
       name: "sync_pending_writes_reported";
       pendingWriteCount: number;
       oldestPendingWriteAgeSeconds: number;
