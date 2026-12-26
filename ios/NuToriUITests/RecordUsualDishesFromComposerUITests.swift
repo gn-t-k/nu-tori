@@ -13,8 +13,9 @@ final class RecordUsualDishesFromComposerUITests: XCTestCase {
         XCTAssertTrue(app.composerField.waitForExistence(timeout: 5))
     }
 
-    // プロテイン（120 kcal）と鮭のおにぎり（150 kcal）は、場面では別の食事にある
     func test_入力欄の候補から2品を載せて送ると1つの食事のカードが出ること() {
+        let proteinKilocalories = 120
+        let onigiriKilocalories = 150
         let protein = app.usualDishSuggestion("プロテイン")
         XCTAssertFalse(protein.exists)
         app.composerField.tap()
@@ -48,8 +49,10 @@ final class RecordUsualDishesFromComposerUITests: XCTestCase {
 
         app.buttons["composer-send"].tap()
         XCTAssertTrue(
-            app.mealCard(containingAll: ["プロテイン", "鮭のおにぎり", "270 kcal"])
-                .waitForExistence(timeout: 5))
+            app.mealCard(containingAll: [
+                "プロテイン", "鮭のおにぎり", "\(proteinKilocalories + onigiriKilocalories) kcal",
+            ])
+            .waitForExistence(timeout: 5))
         XCTAssertTrue(app.attachedUsualDish("プロテイン").waitForNonExistence(timeout: 5))
         XCTAssertFalse(app.buttons["composer-send"].exists)
         attachScreenshot(of: app, named: "候補から記録した食事のカード")

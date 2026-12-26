@@ -36,13 +36,9 @@ struct UsualDishFilterTests {
     @Suite("漢字の名前の読みを作れるとき")
     struct ReadableNames {
         private func shown(typed: String) throws -> [String] {
-            try UsualDishFilterTests.shown(["鮭のおにぎり", "酒粕の味噌汁", "焼き魚"], typed: typed) { name in
-                switch name {
-                case "鮭のおにぎり": "さけのおにぎり"
-                case "酒粕の味噌汁": "さけかすのみそしる"
-                // swiftlint:disable:next no_default_in_switch - 名前は文字列のため
-                default: nil
-                }
+            let readings = ["鮭のおにぎり": "さけのおにぎり", "酒粕の味噌汁": "さけかすのみそしる"]
+            return try UsualDishFilterTests.shown(["鮭のおにぎり", "酒粕の味噌汁", "焼き魚"], typed: typed) {
+                readings[$0]
             }
         }
 

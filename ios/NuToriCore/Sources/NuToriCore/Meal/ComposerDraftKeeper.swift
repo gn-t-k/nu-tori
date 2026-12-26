@@ -55,6 +55,10 @@ public final class ComposerDraftKeeper {
         await clear(leaving: attached, animating: animate)
     }
 
+    public func usualDishesChanged(to candidates: [UsualDishCandidate]) {
+        draft.updateUsualDishes(to: candidates)
+    }
+
     public func removeUsualDish(id: UUID) {
         guard !isSending else { return }
         draft.removeUsualDish(id: id)

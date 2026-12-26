@@ -172,8 +172,7 @@ struct TimelineComposer: View {
         }
         .scrollClipDisabled()
         .scrollPosition($suggestionPosition)
-        // 候補を横に動かしただけでキーボードが閉じると、候補の行ごと消えるため
-        .scrollDismissesKeyboard(.never)
+        .keepsKeyboardWhileScrolling()
         .onChange(of: draft.text.text) { _, _ in
             suggestionPosition.scrollTo(edge: .leading)
         }
@@ -267,7 +266,7 @@ struct TimelineComposer: View {
             .padding(.horizontal, 8)
         }
         .defaultScrollAnchor(.trailing, for: .sizeChanges)
-        .scrollDismissesKeyboard(.never)
+        .keepsKeyboardWhileScrolling()
     }
 
     private var photos: some View {
@@ -397,6 +396,12 @@ struct TimelineComposer: View {
 
     private func circle(filled: Bool, @ViewBuilder icon: () -> some View) -> some View {
         CircleButtonLabel(filled: filled, size: buttonSize, icon: icon())
+    }
+}
+
+extension View {
+    fileprivate func keepsKeyboardWhileScrolling() -> some View {
+        scrollDismissesKeyboard(.never)
     }
 }
 

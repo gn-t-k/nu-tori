@@ -52,9 +52,17 @@ public struct ComposerDraft: Equatable, Sendable {
 
     public var canAttachUsualDish: Bool { UsualDishSelection.canAdd(to: usualDishes.count) }
 
-    // 載せたあとで同じ名前の料理をまた記録すると、いつもの料理はその新しい料理に替わって届くので、ID でなく名前で比べる
     public func isAttached(_ candidate: UsualDishCandidate) -> Bool {
-        usualDishes.contains { $0.candidate.dish.name == candidate.dish.name }
+        usualDishes.contains { $0.candidate.isSameUsualDish(as: candidate) }
+    }
+
+    public mutating func updateUsualDishes(to candidates: [UsualDishCandidate]) {
+        usualDishes = usualDishes.compactMap { attached in
+            let current =
+                candidates.first { $0.dish.id == attached.id }
+                ?? candidates.first { $0.isSameUsualDish(as: attached.candidate) }
+            return current.map { AttachedUsualDish(candidate: $0, filtered: attached.filtered) }
+        }
     }
 
     public mutating func attach(_ candidate: UsualDishCandidate) {

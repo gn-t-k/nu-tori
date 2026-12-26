@@ -112,6 +112,23 @@ struct ComposerDraftTests {
             #expect(draft.usualDishes.count == 1)
         }
 
+        @Test("元の料理を消していつもの料理から無くなったら、載せた料理からも外すこと")
+        mutating func dropsGoneDish() {
+            draft.attach(candidates[1])
+            draft.updateUsualDishes(to: Array(candidates.dropFirst()))
+
+            #expect(draft.usualDishes.map(\.candidate) == [candidates[1]])
+        }
+
+        @Test("同じ名前の新しい料理に替わったら、載せた料理もそれに替え、絞って載せたことは残すこと")
+        mutating func followsNewestDish() throws {
+            let newest = try UsualDishCandidate.named(["料理1"])
+            draft.updateUsualDishes(to: newest)
+
+            #expect(draft.usualDishes.map(\.candidate) == newest)
+            #expect(draft.usualDishes.map(\.filtered) == [true])
+        }
+
         @Test("外すと、もとの空の下書きに戻ること")
         mutating func detaches() {
             draft.removeUsualDish(id: candidates[0].dish.id)

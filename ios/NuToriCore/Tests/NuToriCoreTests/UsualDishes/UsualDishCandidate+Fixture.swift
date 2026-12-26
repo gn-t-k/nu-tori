@@ -2,7 +2,6 @@ import NuToriCore
 import Testing
 
 extension UsualDishCandidate {
-    // 推定できた1つの食事の料理を、名前の順にいつもの料理として並べる
     static func named(_ names: [String]) throws -> [UsualDishCandidate] {
         let meal = try Meal.fixture(
             eatenAt: "2026-09-22T07:00:00+09:00", sentAt: "2026-09-22T07:01:00+09:00")

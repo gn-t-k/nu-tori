@@ -145,6 +145,9 @@ struct TimelineScreen: View {
         .onChange(of: composerDraft.usedPhotoCount) { _, _ in
             send(.photoUsed)
         }
+        .onChange(of: snapshot.usualDishCandidates) { _, candidates in
+            composerDraft.usualDishesChanged(to: candidates)
+        }
         .haptic(writeHaptic)
         .mealEstimationHaptics(for: snapshot.meals)
         .replyHaptics(for: loaded?.days.flatMap(\.items) ?? [])
