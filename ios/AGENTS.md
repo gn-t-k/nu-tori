@@ -65,13 +65,13 @@ nu-tori の iPhone アプリ（SwiftUI、ADR-0004）。
 `scripts/check` を通す。Mac で作業するときは、`verify-ios` スキルで動かして確かめられる（merge の条件ではない）。`docs/agents/ios-mac.md` を読む。
 
 - 書いたら、まず `scripts/check ios --lint --fix` で整形と Lint だけを回す（数秒〜20秒ほど。全部は4〜5分）。Swift の決まりのうち機械で見分けられるもの（`.swiftlint.yml` の `custom_rules`）はここで落ちるので、通してから全部を回す
-- UI テストは PR では回さず、main への push で CI が回す（`docs/agents/review.md` の「merge のあとに気づくもの」）。確かめたいときは、Mac では `scripts/check ios-ui-test --only <クラス>`、Linux では `gh workflow run ios-ui-test.yml --ref <ブランチ>` で回せる。CI の回が落ちたら、成果物（失敗の要約とスクリーンショット）を `gh api repos/gn-t-k/nu-tori/actions/artifacts/<ID>/zip` で落として読む
+- UI テストは、PR に載せる画面を撮る `pr-screens.yml` のほかは PR では回さず、main への push で CI が回す（`docs/agents/review.md` の「merge のあとに気づくもの」）。確かめたいときは、Mac では `scripts/check ios-ui-test --only <クラス>`、Linux では `gh workflow run ios-ui-test.yml --ref <ブランチ>` で回せる。CI の回が落ちたら、成果物（失敗の要約とスクリーンショット）を `gh api repos/gn-t-k/nu-tori/actions/artifacts/<ID>/zip` で落として読む
 
 - UI テストはサーバーにつながない。API とサインイン済みの状態を差し替える（差し替えの置き場と切り替え方は `docs/agents/languages/swift.md` の「依存の差し替え」）。API とのつなぎは、`NuToriAPI` のテスト（トランスポートの差し替え）とサーバーのテストで確かめる
 
 ## 見本の場面
 
-生の画面と、App Store のプレビュー・LP の動画の録画は、UI テストの起動の差し替えに足した見本の場面で撮る（使い道と撮り方は `docs/agents/ios-release.md` の「スクリーンショット」）。
+生の画面と、App Store のプレビュー・LP の動画の録画と、PR の本文に載せる画面（`docs/agents/ci.md`）は、UI テストの起動の差し替えに足した見本の場面で撮る（使い道と撮り方は `docs/agents/ios-release.md` の「スクリーンショット」）。
 
 - 見本の場面は `NuToriUITests/ListingScene.swift` に並べる
 - 載せる先: `stepWeigh`・`stepPhoto`・`stepGuide` は LP の手順1〜3。ほかの場面は考え方のページ（#1118）に載せ、どの記事に載せるかは記事を書くときに決める

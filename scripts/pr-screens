@@ -1,0 +1,253 @@
+#!/usr/bin/env node
+"use strict";
+
+const { execFileSync } = require("node:child_process");
+const { existsSync, readFileSync } = require("node:fs");
+const { join } = require("node:path");
+const { ExpectedFailure } = require("./expected-failure.js");
+const { decodePng, encodePng } = require("./png.js");
+
+const usage =
+  "使い方: scripts/pr-screens classes < <git diff --name-status --no-renames の出力>\n" +
+  "       scripts/pr-screens announce\n" +
+  "       scripts/pr-screens publish <変更前のフォルダ> <変更後のフォルダ>\n" +
+  "       scripts/pr-screens give-up\n" +
+  "  classes   PR が変えた UI テストのクラスのうち、変更前と変更後で撮るものと、上限を超えたので撮らないものを、GITHUB_OUTPUT の形で出す\n" +
+  "  announce  PR の本文の節を「スクショ撮影中…」にする。節が無ければ本文の終わりに足す\n" +
+  "  publish   2つのフォルダ（scripts/check ios-pr-screens が書き出したもの）を比べ、画像を refs/pr-screens/<PR の番号> に置き、節を結果に差し替える\n" +
+  "  give-up   節を「撮れなかった」に差し替える\n" +
+  "  classes のほかは CI 向けで、環境変数 PR_NUMBER・HEAD_SHA・GH_TOKEN と GitHub Actions の GITHUB_*（publish は BASE_SHA・OMITTED_CLASSES も）を読む。\n" +
+  "  PR の先頭が HEAD_SHA から進んでいたら、何も書かない";
+
+const SECTION = { start: "<!-- pr-screens -->", end: "<!-- /pr-screens -->" };
+const MAX_CLASSES = 10;
+const OPEN_IMAGES = 3;
+const STATUS_BAR_HEIGHT = 186;
+const JITTER = { maxDifferentPixels: 1500, maxChannelDelta: 8 };
+const GAP = { width: 16, gray: 128 };
+
+const main = () => {
+  const [command, ...operands] = process.argv.slice(2);
+  if (command === "classes" && operands.length === 0) {
+    for (const [name, classes] of Object.entries(pickClasses(readFileSync(0, "utf8")))) console.log(`${name}=${classes.join(" ")}`);
+    return;
+  }
+  const operandCount = { announce: 0, publish: 2, "give-up": 0 }[command];
+  if (operands.length !== operandCount) throw new ExpectedFailure(usage);
+
+  const run = readRun(process.env);
+  if (readPull(run).head.sha !== run.head) {
+    console.log(`#${run.pr} の先頭が ${run.head} でないので、何も書かない`);
+    return;
+  }
+  switch (command) {
+    case "announce":
+      return putSection(run, announcement(run));
+    case "publish":
+      return publish(run, ...operands.map(readSide));
+    case "give-up":
+      return putSection(run, apology(run));
+  }
+};
+
+const readRun = (env) => ({
+  repository: env.GITHUB_REPOSITORY,
+  pr: env.PR_NUMBER,
+  head: env.HEAD_SHA,
+  base: env.BASE_SHA,
+  omittedClasses: (env.OMITTED_CLASSES ?? "").split(" ").filter((name) => name !== ""),
+  url: `${env.GITHUB_SERVER_URL}/${env.GITHUB_REPOSITORY}/actions/runs/${env.GITHUB_RUN_ID}`,
+});
+
+const pickClasses = (nameStatus) => {
+  const changed = [...nameStatus.matchAll(/^(?<status>[AMD])\tios\/NuToriUITests\/(?<name>\w+UITests)\.swift$/gm)]
+    .map(({ groups }) => groups)
+    .filter(({ name }) => !name.endsWith("OnDeviceUITests"));
+  const picked = changed.slice(0, MAX_CLASSES);
+  return {
+    before: picked.filter(({ status }) => status !== "A").map(({ name }) => name),
+    after: picked.filter(({ status }) => status !== "D").map(({ name }) => name),
+    omitted: changed.slice(MAX_CLASSES).map(({ name }) => name),
+  };
+};
+
+const publish = (run, before, after) => {
+  if (after === null) return putSection(run, apology(run));
+  const screens = compareSides(before, after);
+  const images = screens.filter(({ image }) => image !== undefined);
+  const commit = images.length === 0 ? undefined : pushImages(run, images);
+  return putSection(run, result(run, { before, after, screens, commit }));
+};
+
+const readSide = (dir) => {
+  const attachments = join(dir, "attachments");
+  if (!existsSync(join(attachments, "manifest.json"))) return null;
+  const shots = readJson(join(attachments, "manifest.json")).flatMap((test) =>
+    test.attachments.flatMap((attachment) => {
+      const name = /^(.+)_[0-9]+_[0-9A-F-]{36}\.png$/.exec(attachment.suggestedHumanReadableName)?.[1];
+      if (name === undefined) return [];
+      return [{ test: test.testIdentifier, name, path: join(attachments, attachment.exportedFileName) }];
+    }),
+  );
+  if (shots.length === 0) return null;
+  const failures = readJson(join(dir, "summary.json")).testFailures ?? [];
+  return {
+    shots: new Map(shots.map((shot) => [`${shot.test}\n${shot.name}`, shot])),
+    failedTests: [...new Set(failures.map(({ testIdentifierString }) => testIdentifierString))],
+  };
+};
+
+const compareSides = (before, after) =>
+  [...new Set([...(before?.shots.keys() ?? []), ...after.shots.keys()])]
+    .sort()
+    .map((key) => compareShots({ side: before, shot: before?.shots.get(key) }, { side: after, shot: after.shots.get(key) }))
+    .map((screen, index) => ({ ...screen, file: `${index + 1}.png` }));
+
+const compareShots = (before, after) => {
+  const { test, name } = after.shot ?? before.shot;
+  const images = [before, after].flatMap(({ shot }) => (shot === undefined ? [] : [decodePng(readFileSync(shot.path))]));
+  if (images.length === 2 && looksSame(...images)) return { kind: "same", test, name };
+  return { kind: kindOf(before, after, test), test, name, image: encodePng(sideBySide(images.map(halve))) };
+};
+
+const kindOf = (before, after, test) => {
+  if (before.shot === undefined) return wasInterrupted(before.side, test) ? "beforeMissing" : "added";
+  if (after.shot === undefined) return wasInterrupted(after.side, test) ? "afterMissing" : "removed";
+  return "changed";
+};
+
+const wasInterrupted = (side, test) => side === null || side.failedTests.includes(test);
+
+const looksSame = (before, after) => {
+  if (before.width !== after.width || before.height !== after.height) return false;
+  let different = 0;
+  for (let at = STATUS_BAR_HEIGHT * before.width * 3; at < before.pixels.length; at += 3) {
+    if (isDifferentPixel(before.pixels, after.pixels, at)) different += 1;
+  }
+  return different <= JITTER.maxDifferentPixels;
+};
+
+const isDifferentPixel = (before, after, at) =>
+  Math.abs(before[at] - after[at]) > JITTER.maxChannelDelta ||
+  Math.abs(before[at + 1] - after[at + 1]) > JITTER.maxChannelDelta ||
+  Math.abs(before[at + 2] - after[at + 2]) > JITTER.maxChannelDelta;
+
+const halve = ({ width, height, pixels }) => {
+  const half = { width: width >> 1, height: height >> 1 };
+  const halved = Buffer.alloc(half.width * half.height * 3);
+  const stride = width * 3;
+  for (let y = 0; y < half.height; y += 1) {
+    for (let x = 0; x < half.width * 3; x += 1) {
+      const from = y * 2 * stride + (x - (x % 3)) * 2 + (x % 3);
+      halved[y * half.width * 3 + x] = (pixels[from] + pixels[from + 3] + pixels[from + stride] + pixels[from + stride + 3] + 2) >> 2;
+    }
+  }
+  return { ...half, pixels: halved };
+};
+
+const sideBySide = (images) => {
+  const width = images.reduce((sum, image) => sum + image.width, GAP.width * (images.length - 1));
+  const height = Math.max(...images.map((image) => image.height));
+  const pixels = Buffer.alloc(width * height * 3, GAP.gray);
+  let left = 0;
+  for (const image of images) {
+    for (let y = 0; y < image.height; y += 1) {
+      image.pixels.copy(pixels, (y * width + left) * 3, y * image.width * 3, (y + 1) * image.width * 3);
+    }
+    left += image.width + GAP.width;
+  }
+  return { width, height, pixels };
+};
+
+const pushImages = (run, images) => {
+  const tree = images.map(({ file, image }) => `100644 blob ${git(["hash-object", "-w", "--stdin"], image)}\t${file}\n`).join("");
+  const identity = ["-c", "user.name=github-actions[bot]", "-c", "user.email=github-actions[bot]@users.noreply.github.com"];
+  const commit = git([...identity, "commit-tree", git(["mktree"], tree), "-m", `#${run.pr} のスクリーンショット（${run.head}）`]);
+  git(["push", "--quiet", "--force", "origin", `${commit}:refs/pr-screens/${run.pr}`]);
+  return commit;
+};
+
+const readPull = (run) => JSON.parse(gh([`repos/${run.repository}/pulls/${run.pr}`]));
+
+const putSection = (run, text) => {
+  const body = readPull(run).body ?? "";
+  const section = `${SECTION.start}\n## 画面のスクリーンショット\n\n${text}\n${SECTION.end}`;
+  const start = body.indexOf(SECTION.start);
+  const end = body.indexOf(SECTION.end, start);
+  const updated =
+    start === -1 || end === -1
+      ? `${body.trimEnd()}\n\n${section}\n`
+      : `${body.slice(0, start)}${section}${body.slice(end + SECTION.end.length)}`;
+  gh(["--silent", "--method", "PATCH", `repos/${run.repository}/pulls/${run.pr}`, "--input", "-"], JSON.stringify({ body: updated }));
+};
+
+const announcement = (run) =>
+  `スクショ撮影中…（${shortSha(run.head)}、[撮っている回](${run.url})）\n\n` +
+  "30分ほどで、変更前と変更後を並べたものに差し替わる。merge は待たなくてよい。";
+
+const apology = (run) =>
+  `スクリーンショットを撮れなかった（${shortSha(run.head)}、[撮ろうとした回](${run.url})）。merge は止めない。`;
+
+const SECTIONS = [
+  { kind: "changed", title: "変わった画面", note: "左が変更前、右が変更後", width: 660 },
+  { kind: "added", title: "新しい画面", note: "変更前のテストは撮っていない", width: 330 },
+  { kind: "removed", title: "消えた画面", note: "変更後のテストは撮っていない。変更前の見た目", width: 330 },
+  { kind: "beforeMissing", title: "変更前を撮れなかった画面", note: "変更後の見た目。比べていない", width: 330 },
+  { kind: "afterMissing", title: "変更後を撮れなかった画面", note: "変更前の見た目。比べていない", width: 330 },
+];
+
+const result = (run, { before, after, screens, commit }) => {
+  const sections = SECTIONS.map((section) => ({ ...section, screens: screens.filter(({ kind }) => kind === section.kind) })).filter(
+    (section) => section.screens.length > 0,
+  );
+  const headline = sections.map((section) => `${section.title} ${section.screens.length}`).join("、") || "撮った画面に見た目の差なし";
+  const imageUrl = (file) => `https://raw.githubusercontent.com/${run.repository}/${commit}/${file}`;
+  return [
+    `**${headline}**`,
+    `${shortSha(run.head)} を、分かれた点の ${shortSha(run.base)} と比べた（[撮った回](${run.url})）。撮ったのは ${after.shots.size} 画面。ここに無い画面は写らない。`,
+    ...sections.map((section) => renderSection(section, imageUrl)),
+    ...renderProblems(run, before, after),
+    "<sub>スクロールの位置や並びの揺れで、変えていない画面が混ざることがある。文字1つほどの小さな差は拾わない。</sub>",
+  ].join("\n\n");
+};
+
+const renderSection = ({ title, note, width, screens }, imageUrl) => {
+  const figures = screens.map(
+    ({ test, name, file }) =>
+      `**${escapeMarkdown(name)}**（${escapeMarkdown(test.split("/")[0])}）\n\n<img src="${imageUrl(file)}" width="${width}">`,
+  );
+  const folded = figures.slice(OPEN_IMAGES);
+  return [
+    `### ${title}（${note}）`,
+    ...figures.slice(0, OPEN_IMAGES),
+    ...(folded.length === 0 ? [] : [`<details><summary>ほか ${folded.length} 画面</summary>`, ...folded, "</details>"]),
+  ].join("\n\n");
+};
+
+const renderProblems = (run, before, after) => {
+  const problems = [
+    ...(before === null ? ["変更前は1画面も撮れなかった"] : before.failedTests.map((test) => `変更前で落ちた UI テスト（画面が欠けることがある）: ${escapeMarkdown(test)}`)),
+    ...after.failedTests.map((test) => `変更後で落ちた UI テスト（画面が欠けることがある）: ${escapeMarkdown(test)}`),
+    ...(run.omittedClasses.length === 0
+      ? []
+      : [`変えた UI テストが ${MAX_CLASSES} クラスを超えたので撮っていない: ${run.omittedClasses.map(escapeMarkdown).join("、")}`]),
+  ];
+  return problems.length === 0 ? [] : [`### 撮れなかったもの\n\n${problems.map((problem) => `- ${problem}`).join("\n")}`];
+};
+
+const shortSha = (sha) => `\`${sha.slice(0, 7)}\``;
+
+const escapeMarkdown = (text) => text.replace(/[\\`*_~[\]<>&#|@]/g, (character) => `&#${character.codePointAt(0)};`);
+
+const readJson = (path) => JSON.parse(readFileSync(path, "utf8"));
+
+const gh = (args, input) => execFileSync("gh", ["api", ...args], { input, encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });
+
+const git = (args, input) => execFileSync("git", args, { input, encoding: "utf8" }).trim();
+
+try {
+  main();
+} catch (error) {
+  console.error(error instanceof ExpectedFailure ? error.message : error);
+  process.exitCode = 1;
+}

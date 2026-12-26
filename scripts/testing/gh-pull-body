@@ -1,0 +1,15 @@
+#!/usr/bin/env node
+"use strict";
+
+const { readFileSync, writeFileSync } = require("node:fs");
+
+const pull = JSON.parse(readFileSync(process.env.FAKE_PULL, "utf8"));
+
+if (!process.argv.includes("--method")) {
+  process.stdout.write(JSON.stringify({ head: { sha: pull.head }, body: pull.body }));
+} else if (pull.refusesWrites) {
+  process.exitCode = 1;
+} else {
+  const { body } = JSON.parse(readFileSync(0, "utf8"));
+  writeFileSync(process.env.FAKE_PULL, JSON.stringify({ ...pull, body }));
+}
