@@ -49,6 +49,11 @@
 
 - 何を話すか（話題・渡す事実・次の食事のすすめ）はドメイン層が記録の数から決め、Claude には文だけを書かせる（#1338）。選び方（`src/meal-feedback/domain/decide-meal-feedback/`）や指示の文面（`feedback-instructions.ts`）を変えたら、`decide-meal-feedback.test.ts` の見本の食事で文を作り直して読み比べる（評価の組は無い）
 
+## 覚えていることの読み取り
+
+- 読み取りの成否・回数や、聞いたこと・断ったことが分かる値を、PostHog に送らない（ADR-0025）
+- 要求（`create-haiku-personal-note-changes-request.ts`）か答えの形を変えたら、`pnpm exec tsx evals/personal-notes/check-personal-notes.ts` を回し、想定と違う答えを見る
+
 ## 成分表のデータファイル
 
 - 成分表のデータファイル（`src/domain/food-composition/food-composition-table.json`）は手で書き換えない。成分表の版を上げるときや読み方を直したときに、`server/` で `pnpm exec tsx scripts/build-food-composition-table.ts` を回して、文部科学省の本表の Excel から作り直す

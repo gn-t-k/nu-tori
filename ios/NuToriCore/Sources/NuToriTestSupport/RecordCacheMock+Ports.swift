@@ -58,6 +58,16 @@ extension RecordCacheMock {
             cache.noticeCache
         }
 
+        public func personalNote(in cache: RecordCacheMock) -> PersonalNoteSyncing.Cache {
+            cache.personalNoteCache
+        }
+
+        public func personalNoteReading(in cache: RecordCacheMock)
+            -> PersonalNoteReadingSyncing.Cache
+        {
+            cache.personalNoteReadingCache
+        }
+
         public func sentText(in cache: RecordCacheMock) -> SentTextSyncing.Cache {
             cache.sentTextCache
         }

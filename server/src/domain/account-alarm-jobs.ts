@@ -9,6 +9,7 @@ import type { MealPhotoArchive } from "../meal/domain/meal-photo-archive";
 import { advanceMealFeedbacks } from "../meal-feedback/domain/advance-meal-feedbacks";
 import { findMealsAwaitingFeedback } from "../meal-feedback/domain/find-meals-awaiting-feedback";
 import type { MealFeedbackProvider } from "../meal-feedback/domain/meal-feedback-provider";
+import { readPersonalNotes } from "../personal-note-reading/domain/read-personal-notes";
 import { advanceReplies } from "../reply/domain/advance-replies";
 import type { ConversationProvider } from "../reply/domain/conversation-provider";
 import { computeNextReplyJobAt } from "../reply/domain/begin-reply-attempts";
@@ -94,6 +95,19 @@ export const accountAlarmJobs: readonly AlarmJob<
     }),
     computeNextAt: (stores, now) =>
       findMealsAwaitingFeedback(stores, now).length > 0 ? now : undefined,
+  },
+  {
+    advance: async (stores, deps) => ({
+      result: "advanced",
+      report: {
+        ...emptyReport,
+        ...(await readPersonalNotes(deps.writeRecordChanges, stores, {
+          provider: deps.conversationProvider,
+        })),
+      },
+    }),
+    computeNextAt: (stores, now) =>
+      stores.personalNoteReading.findRepliedUnread().length > 0 ? now : undefined,
   },
   {
     advance: (stores, deps) =>

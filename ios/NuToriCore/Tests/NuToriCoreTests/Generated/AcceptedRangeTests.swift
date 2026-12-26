@@ -107,6 +107,17 @@ struct AcceptedRangeTests {
         }
     }
 
+    @Suite("覚えていることの、前後の空白を除いたコードポイントの数")
+    struct PersonalNoteBodyTrimmedLength {
+        // swiftlint:disable:next no_parameterized_test - 入力と期待値は shared/ の JSON にあり、サーバーのテストと同じ表を回す
+        @Test("受け付けるかを決めること", arguments: try TestCases.load().personalNoteBodyTrimmedLength)
+        func decidesWhetherToAccept(testCase: TestCase) {
+            #expect(
+                AcceptedRange.personalNoteBodyTrimmedLength.bounds.contains(testCase.value)
+                    == testCase.accepted)
+        }
+    }
+
     struct TestCases: Decodable {
         let weightKilograms: [TestCase]
         let bodyFatPercentage: [TestCase]
@@ -118,6 +129,7 @@ struct AcceptedRangeTests {
         let ingredientQuantity: [TestCase]
         let dishNameTrimmedLength: [TestCase]
         let sentTextBodyTrimmedLength: [TestCase]
+        let personalNoteBodyTrimmedLength: [TestCase]
 
         static func load() throws -> Self {
             try SharedTestCases.decode(Self.self, fromFileNamed: "accepted-ranges.test-cases.json")

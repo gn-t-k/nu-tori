@@ -7,10 +7,16 @@ import type { LlmCallInvalidResponseError } from "../../domain/llm-call-invalid-
 import type { LlmCallTimedOutError } from "../../domain/llm-call-timed-out-error";
 import type { ReplyContext } from "./reply-context";
 
+import type { PersonalNote } from "../../personal-note/domain/personal-note";
+
 export type ConversationProvider = {
   classifySentText: (request: {
     body: string;
   }) => R.ResultAsync<ClassificationResult, LlmCallError>;
+  readPersonalNoteChanges: (request: {
+    body: string;
+    notes: readonly PersonalNote[];
+  }) => R.ResultAsync<PersonalNoteChangesResult, LlmCallError>;
   generateReply: (
     request: { context: ReplyContext; onText: (text: string) => void },
     signal: AbortSignal,
@@ -26,6 +32,17 @@ export type ClassificationResult = {
 };
 
 export type ClassificationLabel = "meal" | "conversation" | "unsure";
+
+export type PersonalNoteChangesResult = {
+  changes: readonly ReadPersonalNoteChange[];
+  usage: TokenUsage;
+};
+
+export type ReadPersonalNoteChange =
+  | { type: "add"; body: string }
+  | { type: "replace"; noteId: RecordId; body: string }
+  | { type: "remove"; noteId: RecordId }
+  | { type: "ask"; body: string };
 
 export type GeneratedReply = {
   body: string;

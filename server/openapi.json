@@ -27,6 +27,8 @@
           "meal_estimation_status",
           "meal_feedback",
           "notice",
+          "personal_note",
+          "personal_note_reading",
           "sent_text",
           "sent_text_status",
           "subscription_status",
@@ -647,6 +649,64 @@
           "timeZone"
         ]
       },
+      "PersonalNoteRecord": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "body": {
+            "type": "string"
+          },
+          "addedAt": {
+            "type": "integer",
+            "description": "UNIX 時刻のミリ秒（UTC）"
+          }
+        },
+        "required": [
+          "id",
+          "body",
+          "addedAt"
+        ],
+        "description": "kind が personal_note の変更の record。使う人の事情や好みの1つ"
+      },
+      "PersonalNoteReadingRecord": {
+        "type": "object",
+        "properties": {
+          "changes": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "type": {
+                  "type": "string",
+                  "description": "added（覚えた）、replaced（書き換えた）、removed（消した）、asked（覚えてよいか聞いている）、declined（覚えないと答えた）、undone（元に戻した）。知らない値は読み飛ばす",
+                  "example": "added"
+                },
+                "personalNoteId": {
+                  "type": "string",
+                  "description": "覚えていることの ID。added・replaced・removed・asked に付く。asked では「覚える」と答えたときに作る記録の ID"
+                },
+                "body": {
+                  "type": "string",
+                  "description": "asked では聞いている文、replaced と removed では前の文。replaced と removed では、元に戻せるときだけ付く"
+                }
+              },
+              "required": [
+                "id",
+                "type"
+              ]
+            }
+          }
+        },
+        "required": [
+          "changes"
+        ],
+        "description": "kind が personal_note_reading の変更の record。recordId は送った文章の ID で、その文章から覚えていることをどう変えたか。変えなかった文章には無い"
+      },
       "SentTextRecord": {
         "type": "object",
         "properties": {
@@ -1187,6 +1247,21 @@
             "$ref": "#/components/schemas/RespondNoticeWrite"
           },
           {
+            "$ref": "#/components/schemas/CreatePersonalNoteWrite"
+          },
+          {
+            "$ref": "#/components/schemas/UpdatePersonalNoteWrite"
+          },
+          {
+            "$ref": "#/components/schemas/DeletePersonalNoteWrite"
+          },
+          {
+            "$ref": "#/components/schemas/AnswerPersonalNoteQuestionWrite"
+          },
+          {
+            "$ref": "#/components/schemas/UndoPersonalNoteChangeWrite"
+          },
+          {
             "$ref": "#/components/schemas/CreateSentTextWrite"
           },
           {
@@ -1220,6 +1295,11 @@
             "update_meal": "#/components/schemas/UpdateMealWrite",
             "create_notice": "#/components/schemas/CreateNoticeWrite",
             "respond_notice": "#/components/schemas/RespondNoticeWrite",
+            "create_personal_note": "#/components/schemas/CreatePersonalNoteWrite",
+            "update_personal_note": "#/components/schemas/UpdatePersonalNoteWrite",
+            "delete_personal_note": "#/components/schemas/DeletePersonalNoteWrite",
+            "answer_personal_note_question": "#/components/schemas/AnswerPersonalNoteQuestionWrite",
+            "undo_personal_note_change": "#/components/schemas/UndoPersonalNoteChangeWrite",
             "create_sent_text": "#/components/schemas/CreateSentTextWrite",
             "resend_sent_text_as_conversation": "#/components/schemas/ResendSentTextAsConversationWrite",
             "resend_sent_text": "#/components/schemas/ResendSentTextWrite",
@@ -1841,6 +1921,186 @@
           "response"
         ]
       },
+      "CreatePersonalNoteWrite": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^[\\da-f]{8}-[\\da-f]{4}-[\\da-f]{4}-[\\da-f]{4}-[\\da-f]{12}$",
+            "description": "冪等の鍵"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "create_personal_note"
+            ]
+          },
+          "personalNote": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^[\\da-f]{8}-[\\da-f]{4}-[\\da-f]{4}-[\\da-f]{4}-[\\da-f]{12}$"
+              },
+              "body": {
+                "type": "string",
+                "description": "覚えていること。前後の空白を除いて 1〜100 のコードポイント（範囲はサーバーのドメイン層で確かめる）"
+              }
+            },
+            "required": [
+              "id",
+              "body"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "type",
+          "personalNote"
+        ]
+      },
+      "UpdatePersonalNoteWrite": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^[\\da-f]{8}-[\\da-f]{4}-[\\da-f]{4}-[\\da-f]{4}-[\\da-f]{12}$",
+            "description": "冪等の鍵"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "update_personal_note"
+            ]
+          },
+          "personalNote": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^[\\da-f]{8}-[\\da-f]{4}-[\\da-f]{4}-[\\da-f]{4}-[\\da-f]{12}$"
+              },
+              "body": {
+                "type": "string",
+                "description": "覚えていること。前後の空白を除いて 1〜100 のコードポイント（範囲はサーバーのドメイン層で確かめる）"
+              }
+            },
+            "required": [
+              "id",
+              "body"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "type",
+          "personalNote"
+        ]
+      },
+      "DeletePersonalNoteWrite": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^[\\da-f]{8}-[\\da-f]{4}-[\\da-f]{4}-[\\da-f]{4}-[\\da-f]{12}$",
+            "description": "冪等の鍵"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "delete_personal_note"
+            ]
+          },
+          "personalNoteId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^[\\da-f]{8}-[\\da-f]{4}-[\\da-f]{4}-[\\da-f]{4}-[\\da-f]{12}$"
+          }
+        },
+        "required": [
+          "id",
+          "type",
+          "personalNoteId"
+        ]
+      },
+      "AnswerPersonalNoteQuestionWrite": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^[\\da-f]{8}-[\\da-f]{4}-[\\da-f]{4}-[\\da-f]{4}-[\\da-f]{12}$",
+            "description": "冪等の鍵"
+          },
+          "sentTextId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^[\\da-f]{8}-[\\da-f]{4}-[\\da-f]{4}-[\\da-f]{4}-[\\da-f]{12}$"
+          },
+          "changeId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^[\\da-f]{8}-[\\da-f]{4}-[\\da-f]{4}-[\\da-f]{4}-[\\da-f]{12}$",
+            "description": "personal_note_reading の changes の id"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "answer_personal_note_question"
+            ]
+          },
+          "remembers": {
+            "type": "boolean",
+            "description": "true なら覚える。false なら覚えず、答えていないほかの問いも閉じて、この先も聞かない"
+          }
+        },
+        "required": [
+          "id",
+          "sentTextId",
+          "changeId",
+          "type",
+          "remembers"
+        ]
+      },
+      "UndoPersonalNoteChangeWrite": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^[\\da-f]{8}-[\\da-f]{4}-[\\da-f]{4}-[\\da-f]{4}-[\\da-f]{12}$",
+            "description": "冪等の鍵"
+          },
+          "sentTextId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^[\\da-f]{8}-[\\da-f]{4}-[\\da-f]{4}-[\\da-f]{4}-[\\da-f]{12}$"
+          },
+          "changeId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^[\\da-f]{8}-[\\da-f]{4}-[\\da-f]{4}-[\\da-f]{4}-[\\da-f]{12}$",
+            "description": "personal_note_reading の changes の id"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "undo_personal_note_change"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "sentTextId",
+          "changeId",
+          "type"
+        ]
+      },
       "CreateSentTextWrite": {
         "type": "object",
         "properties": {
@@ -1886,6 +2146,10 @@
               "sentAt",
               "timeZone"
             ]
+          },
+          "requestsPersonalNoteReading": {
+            "type": "boolean",
+            "description": "true なら、返事ができたあとに、この文章から使う人の事情や好みを読み取って覚える。覚えたことを見せられる版のアプリが付ける"
           }
         },
         "required": [

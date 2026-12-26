@@ -18,6 +18,8 @@ extension SyncChange {
         case .mealEstimationStatus, .mealEstimationStatusDeletion: .mealEstimationStatus
         case .mealFeedback, .mealFeedbackDeletion: .mealFeedback
         case .notice, .noticeRemoval: .notice
+        case .personalNote, .personalNoteDeletion: .personalNote
+        case .personalNoteReading: .personalNoteReading
         case .sentText, .sentTextRemoval: .sentText
         case .sentTextStatus: .sentTextStatus
         case .subscriptionStatus: .subscriptionStatus

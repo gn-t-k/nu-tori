@@ -146,7 +146,7 @@ const assembleWindow = (
 };
 
 const assembleStructuredValues = (
-  { sentText, meals, weightRecords, weightTrend, ...goalSource }: ReplyContextSource,
+  { sentText, meals, weightRecords, weightTrend, personalNotes, ...goalSource }: ReplyContextSource,
   toWallClock: (instant: Date) => string,
 ): ReplyContextStructuredValues => {
   const today = computeCalendarDayInTimeZone(sentText.sentAt, sentText.timeZone);
@@ -212,6 +212,7 @@ const assembleStructuredValues = (
         ? undefined
         : { at: toWallClock(lastWeightRecord.measuredAt), weightKg: lastWeightRecord.weightKg },
     goal: assembleGoal({ ...goalSource, weightTrend }, today),
+    personalNotes: personalNotes.map(({ body }) => body),
   };
 };
 

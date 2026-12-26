@@ -11,6 +11,8 @@ import { mealHttpKind } from "../../meal/http/meal-http-kind";
 import { mealEstimationStatusHttpKind } from "../../meal-estimation-status/http/meal-estimation-status-http-kind";
 import { mealFeedbackHttpKind } from "../../meal-feedback/http/meal-feedback-http-kind";
 import { noticeHttpKind } from "../../notice/http/notice-http-kind";
+import { personalNoteHttpKind } from "../../personal-note/http/personal-note-http-kind";
+import { personalNoteReadingHttpKind } from "../../personal-note-reading/http/personal-note-reading-http-kind";
 import { sentTextHttpKind } from "../../sent-text/http/sent-text-http-kind";
 import { sentTextStatusHttpKind } from "../../sent-text-status/http/sent-text-status-http-kind";
 import { subscriptionStatusHttpKind } from "../../subscription-status/http/subscription-status-http-kind";
@@ -34,6 +36,8 @@ export const httpRecordKinds = {
   meal_estimation_status: mealEstimationStatusHttpKind,
   meal_feedback: mealFeedbackHttpKind,
   notice: noticeHttpKind,
+  personal_note: personalNoteHttpKind,
+  personal_note_reading: personalNoteReadingHttpKind,
   sent_text: sentTextHttpKind,
   sent_text_status: sentTextStatusHttpKind,
   subscription_status: subscriptionStatusHttpKind,

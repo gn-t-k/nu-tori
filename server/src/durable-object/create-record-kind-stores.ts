@@ -10,6 +10,8 @@ import { createIngredientStore } from "../ingredient/durable-object/create-ingre
 import { createMealPhotoStore } from "../meal/durable-object/create-meal-photo-store";
 import { createMealFeedbackStore } from "../meal-feedback/durable-object/create-meal-feedback-store";
 import { createNoticeStore } from "../notice/durable-object/create-notice-store";
+import { createPersonalNoteStore } from "../personal-note/durable-object/create-personal-note-store";
+import { createPersonalNoteReadingStore } from "../personal-note-reading/durable-object/create-personal-note-reading-store";
 import { writeReplyEvents } from "../reply/domain/write-reply-events";
 import { createReplyStore } from "../reply/durable-object/create-reply-store";
 import { createEventWriteStores } from "./create-event-write-stores";
@@ -51,6 +53,8 @@ export const createRecordKindStores = (
     mealEstimationStatus,
     mealFeedback: createMealFeedbackStore(db),
     notice: createNoticeStore(db),
+    personalNote: createPersonalNoteStore(db),
+    personalNoteReading: createPersonalNoteReadingStore(db),
     sentText,
     sentTextStatus,
     subscriptionStatus: createSubscriptionStatusStore(db, account),

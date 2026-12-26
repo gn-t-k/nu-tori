@@ -26,6 +26,7 @@ export const readReplyContextSource = (
     | "dailyGuide"
     | "expenditureEstimate"
     | "weeklyReview"
+    | "personalNote"
   >,
   sentText: SentText,
   now: Date,
@@ -53,6 +54,7 @@ export const readReplyContextSource = (
     dailyGuides: stores.dailyGuide.findAll(),
     expenditureEstimates: stores.expenditureEstimate.findEffectiveOnOrBefore(today),
     latestWeeklyReview: stores.weeklyReview.findLatestEffectiveOnOrBefore(today),
+    personalNotes: stores.personalNote.findAll(),
   };
 };
 

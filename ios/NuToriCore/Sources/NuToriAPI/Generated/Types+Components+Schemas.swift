@@ -21,6 +21,8 @@ extension Components {
             case mealEstimationStatus = "meal_estimation_status"
             case mealFeedback = "meal_feedback"
             case notice = "notice"
+            case personalNote = "personal_note"
+            case personalNoteReading = "personal_note_reading"
             case sentText = "sent_text"
             case sentTextStatus = "sent_text_status"
             case subscriptionStatus = "subscription_status"
@@ -1067,6 +1069,99 @@ extension Components {
                 case response
             }
         }
+        /// kind が personal_note の変更の record。使う人の事情や好みの1つ
+        ///
+        /// - Remark: Generated from `#/components/schemas/PersonalNoteRecord`.
+        internal struct PersonalNoteRecord: Codable, Hashable, Sendable {
+            /// - Remark: Generated from `#/components/schemas/PersonalNoteRecord/id`.
+            internal var id: Swift.String
+            /// - Remark: Generated from `#/components/schemas/PersonalNoteRecord/body`.
+            internal var body: Swift.String
+            /// UNIX 時刻のミリ秒（UTC）
+            ///
+            /// - Remark: Generated from `#/components/schemas/PersonalNoteRecord/addedAt`.
+            internal var addedAt: Swift.Int
+            /// Creates a new `PersonalNoteRecord`.
+            ///
+            /// - Parameters:
+            ///   - id:
+            ///   - body:
+            ///   - addedAt: UNIX 時刻のミリ秒（UTC）
+            internal init(
+                id: Swift.String,
+                body: Swift.String,
+                addedAt: Swift.Int
+            ) {
+                self.id = id
+                self.body = body
+                self.addedAt = addedAt
+            }
+            internal enum CodingKeys: String, CodingKey {
+                case id
+                case body
+                case addedAt
+            }
+        }
+        /// kind が personal_note_reading の変更の record。recordId は送った文章の ID で、その文章から覚えていることをどう変えたか。変えなかった文章には無い
+        ///
+        /// - Remark: Generated from `#/components/schemas/PersonalNoteReadingRecord`.
+        internal struct PersonalNoteReadingRecord: Codable, Hashable, Sendable {
+            /// - Remark: Generated from `#/components/schemas/PersonalNoteReadingRecord/ChangesPayload`.
+            internal struct ChangesPayloadPayload: Codable, Hashable, Sendable {
+                /// - Remark: Generated from `#/components/schemas/PersonalNoteReadingRecord/ChangesPayload/id`.
+                internal var id: Swift.String
+                /// added（覚えた）、replaced（書き換えた）、removed（消した）、asked（覚えてよいか聞いている）、declined（覚えないと答えた）、undone（元に戻した）。知らない値は読み飛ばす
+                ///
+                /// - Remark: Generated from `#/components/schemas/PersonalNoteReadingRecord/ChangesPayload/type`.
+                internal var _type: Swift.String
+                /// 覚えていることの ID。added・replaced・removed・asked に付く。asked では「覚える」と答えたときに作る記録の ID
+                ///
+                /// - Remark: Generated from `#/components/schemas/PersonalNoteReadingRecord/ChangesPayload/personalNoteId`.
+                internal var personalNoteId: Swift.String?
+                /// asked では聞いている文、replaced と removed では前の文。replaced と removed では、元に戻せるときだけ付く
+                ///
+                /// - Remark: Generated from `#/components/schemas/PersonalNoteReadingRecord/ChangesPayload/body`.
+                internal var body: Swift.String?
+                /// Creates a new `ChangesPayloadPayload`.
+                ///
+                /// - Parameters:
+                ///   - id:
+                ///   - _type: added（覚えた）、replaced（書き換えた）、removed（消した）、asked（覚えてよいか聞いている）、declined（覚えないと答えた）、undone（元に戻した）。知らない値は読み飛ばす
+                ///   - personalNoteId: 覚えていることの ID。added・replaced・removed・asked に付く。asked では「覚える」と答えたときに作る記録の ID
+                ///   - body: asked では聞いている文、replaced と removed では前の文。replaced と removed では、元に戻せるときだけ付く
+                internal init(
+                    id: Swift.String,
+                    _type: Swift.String,
+                    personalNoteId: Swift.String? = nil,
+                    body: Swift.String? = nil
+                ) {
+                    self.id = id
+                    self._type = _type
+                    self.personalNoteId = personalNoteId
+                    self.body = body
+                }
+                internal enum CodingKeys: String, CodingKey {
+                    case id
+                    case _type = "type"
+                    case personalNoteId
+                    case body
+                }
+            }
+            /// - Remark: Generated from `#/components/schemas/PersonalNoteReadingRecord/changes`.
+            internal typealias ChangesPayload = [Components.Schemas.PersonalNoteReadingRecord.ChangesPayloadPayload]
+            /// - Remark: Generated from `#/components/schemas/PersonalNoteReadingRecord/changes`.
+            internal var changes: Components.Schemas.PersonalNoteReadingRecord.ChangesPayload
+            /// Creates a new `PersonalNoteReadingRecord`.
+            ///
+            /// - Parameters:
+            ///   - changes:
+            internal init(changes: Components.Schemas.PersonalNoteReadingRecord.ChangesPayload) {
+                self.changes = changes
+            }
+            internal enum CodingKeys: String, CodingKey {
+                case changes
+            }
+        }
         /// kind が sent_text の変更の record。送った文章は消えない
         ///
         /// - Remark: Generated from `#/components/schemas/SentTextRecord`.
@@ -1993,12 +2088,16 @@ extension Components {
         ///
         /// - Remark: Generated from `#/components/schemas/SyncWrite`.
         internal enum SyncWrite: Codable, Hashable, Sendable {
+            /// - Remark: Generated from `#/components/schemas/SyncWrite/AnswerPersonalNoteQuestionWrite`.
+            case answerPersonalNoteQuestion(Components.Schemas.AnswerPersonalNoteQuestionWrite)
             /// - Remark: Generated from `#/components/schemas/SyncWrite/CreateDishWrite`.
             case createDish(Components.Schemas.CreateDishWrite)
             /// - Remark: Generated from `#/components/schemas/SyncWrite/CreateMealWrite`.
             case createMeal(Components.Schemas.CreateMealWrite)
             /// - Remark: Generated from `#/components/schemas/SyncWrite/CreateNoticeWrite`.
             case createNotice(Components.Schemas.CreateNoticeWrite)
+            /// - Remark: Generated from `#/components/schemas/SyncWrite/CreatePersonalNoteWrite`.
+            case createPersonalNote(Components.Schemas.CreatePersonalNoteWrite)
             /// - Remark: Generated from `#/components/schemas/SyncWrite/CreateSentTextWrite`.
             case createSentText(Components.Schemas.CreateSentTextWrite)
             /// - Remark: Generated from `#/components/schemas/SyncWrite/CreateUsualDishMealWrite`.
@@ -2009,6 +2108,8 @@ extension Components {
             case deleteDish(Components.Schemas.DeleteDishWrite)
             /// - Remark: Generated from `#/components/schemas/SyncWrite/DeleteMealWrite`.
             case deleteMeal(Components.Schemas.DeleteMealWrite)
+            /// - Remark: Generated from `#/components/schemas/SyncWrite/DeletePersonalNoteWrite`.
+            case deletePersonalNote(Components.Schemas.DeletePersonalNoteWrite)
             /// - Remark: Generated from `#/components/schemas/SyncWrite/ResendSentTextWrite`.
             case resendSentText(Components.Schemas.ResendSentTextWrite)
             /// - Remark: Generated from `#/components/schemas/SyncWrite/ResendSentTextAsConversationWrite`.
@@ -2017,6 +2118,8 @@ extension Components {
             case respondNotice(Components.Schemas.RespondNoticeWrite)
             /// - Remark: Generated from `#/components/schemas/SyncWrite/SourceDeletedWeightRecordWrite`.
             case sourceDeletedWeightRecord(Components.Schemas.SourceDeletedWeightRecordWrite)
+            /// - Remark: Generated from `#/components/schemas/SyncWrite/UndoPersonalNoteChangeWrite`.
+            case undoPersonalNoteChange(Components.Schemas.UndoPersonalNoteChangeWrite)
             /// - Remark: Generated from `#/components/schemas/SyncWrite/UpdateAccountSettingsWrite`.
             case updateAccountSettings(Components.Schemas.UpdateAccountSettingsWrite)
             /// - Remark: Generated from `#/components/schemas/SyncWrite/UpdateDishWrite`.
@@ -2027,6 +2130,8 @@ extension Components {
             case updateMeal(Components.Schemas.UpdateMealWrite)
             /// - Remark: Generated from `#/components/schemas/SyncWrite/UpdateMealFeedbackSettingWrite`.
             case updateMealFeedbackSetting(Components.Schemas.UpdateMealFeedbackSettingWrite)
+            /// - Remark: Generated from `#/components/schemas/SyncWrite/UpdatePersonalNoteWrite`.
+            case updatePersonalNote(Components.Schemas.UpdatePersonalNoteWrite)
             /// - Remark: Generated from `#/components/schemas/SyncWrite/UpdateWeightRecordWrite`.
             case updateWeightRecord(Components.Schemas.UpdateWeightRecordWrite)
             internal enum CodingKeys: String, CodingKey {
@@ -2039,12 +2144,16 @@ extension Components {
                     forKey: ._type
                 )
                 switch discriminator {
+                case "answer_personal_note_question":
+                    self = .answerPersonalNoteQuestion(try .init(from: decoder))
                 case "create_dish":
                     self = .createDish(try .init(from: decoder))
                 case "create_meal":
                     self = .createMeal(try .init(from: decoder))
                 case "create_notice":
                     self = .createNotice(try .init(from: decoder))
+                case "create_personal_note":
+                    self = .createPersonalNote(try .init(from: decoder))
                 case "create_sent_text":
                     self = .createSentText(try .init(from: decoder))
                 case "create_usual_dish_meal":
@@ -2055,6 +2164,8 @@ extension Components {
                     self = .deleteDish(try .init(from: decoder))
                 case "delete_meal":
                     self = .deleteMeal(try .init(from: decoder))
+                case "delete_personal_note":
+                    self = .deletePersonalNote(try .init(from: decoder))
                 case "resend_sent_text":
                     self = .resendSentText(try .init(from: decoder))
                 case "resend_sent_text_as_conversation":
@@ -2063,6 +2174,8 @@ extension Components {
                     self = .respondNotice(try .init(from: decoder))
                 case "source_deleted_weight_record":
                     self = .sourceDeletedWeightRecord(try .init(from: decoder))
+                case "undo_personal_note_change":
+                    self = .undoPersonalNoteChange(try .init(from: decoder))
                 case "update_account_settings":
                     self = .updateAccountSettings(try .init(from: decoder))
                 case "update_dish":
@@ -2073,6 +2186,8 @@ extension Components {
                     self = .updateMeal(try .init(from: decoder))
                 case "update_meal_feedback_setting":
                     self = .updateMealFeedbackSetting(try .init(from: decoder))
+                case "update_personal_note":
+                    self = .updatePersonalNote(try .init(from: decoder))
                 case "update_weight_record":
                     self = .updateWeightRecord(try .init(from: decoder))
                 default:
@@ -2085,11 +2200,15 @@ extension Components {
             }
             internal func encode(to encoder: any Swift.Encoder) throws {
                 switch self {
+                case let .answerPersonalNoteQuestion(value):
+                    try value.encode(to: encoder)
                 case let .createDish(value):
                     try value.encode(to: encoder)
                 case let .createMeal(value):
                     try value.encode(to: encoder)
                 case let .createNotice(value):
+                    try value.encode(to: encoder)
+                case let .createPersonalNote(value):
                     try value.encode(to: encoder)
                 case let .createSentText(value):
                     try value.encode(to: encoder)
@@ -2101,6 +2220,8 @@ extension Components {
                     try value.encode(to: encoder)
                 case let .deleteMeal(value):
                     try value.encode(to: encoder)
+                case let .deletePersonalNote(value):
+                    try value.encode(to: encoder)
                 case let .resendSentText(value):
                     try value.encode(to: encoder)
                 case let .resendSentTextAsConversation(value):
@@ -2108,6 +2229,8 @@ extension Components {
                 case let .respondNotice(value):
                     try value.encode(to: encoder)
                 case let .sourceDeletedWeightRecord(value):
+                    try value.encode(to: encoder)
+                case let .undoPersonalNoteChange(value):
                     try value.encode(to: encoder)
                 case let .updateAccountSettings(value):
                     try value.encode(to: encoder)
@@ -2118,6 +2241,8 @@ extension Components {
                 case let .updateMeal(value):
                     try value.encode(to: encoder)
                 case let .updateMealFeedbackSetting(value):
+                    try value.encode(to: encoder)
+                case let .updatePersonalNote(value):
                     try value.encode(to: encoder)
                 case let .updateWeightRecord(value):
                     try value.encode(to: encoder)
@@ -2989,6 +3114,255 @@ extension Components {
                 case response
             }
         }
+        /// - Remark: Generated from `#/components/schemas/CreatePersonalNoteWrite`.
+        internal struct CreatePersonalNoteWrite: Codable, Hashable, Sendable {
+            /// 冪等の鍵
+            ///
+            /// - Remark: Generated from `#/components/schemas/CreatePersonalNoteWrite/id`.
+            internal var id: Swift.String
+            /// - Remark: Generated from `#/components/schemas/CreatePersonalNoteWrite/type`.
+            internal enum _TypePayload: String, Codable, Hashable, Sendable, CaseIterable {
+                case createPersonalNote = "create_personal_note"
+            }
+            /// - Remark: Generated from `#/components/schemas/CreatePersonalNoteWrite/type`.
+            internal var _type: Components.Schemas.CreatePersonalNoteWrite._TypePayload
+            /// - Remark: Generated from `#/components/schemas/CreatePersonalNoteWrite/personalNote`.
+            internal struct PersonalNotePayload: Codable, Hashable, Sendable {
+                /// - Remark: Generated from `#/components/schemas/CreatePersonalNoteWrite/personalNote/id`.
+                internal var id: Swift.String
+                /// 覚えていること。前後の空白を除いて 1〜100 のコードポイント（範囲はサーバーのドメイン層で確かめる）
+                ///
+                /// - Remark: Generated from `#/components/schemas/CreatePersonalNoteWrite/personalNote/body`.
+                internal var body: Swift.String
+                /// Creates a new `PersonalNotePayload`.
+                ///
+                /// - Parameters:
+                ///   - id:
+                ///   - body: 覚えていること。前後の空白を除いて 1〜100 のコードポイント（範囲はサーバーのドメイン層で確かめる）
+                internal init(
+                    id: Swift.String,
+                    body: Swift.String
+                ) {
+                    self.id = id
+                    self.body = body
+                }
+                internal enum CodingKeys: String, CodingKey {
+                    case id
+                    case body
+                }
+            }
+            /// - Remark: Generated from `#/components/schemas/CreatePersonalNoteWrite/personalNote`.
+            internal var personalNote: Components.Schemas.CreatePersonalNoteWrite.PersonalNotePayload
+            /// Creates a new `CreatePersonalNoteWrite`.
+            ///
+            /// - Parameters:
+            ///   - id: 冪等の鍵
+            ///   - _type:
+            ///   - personalNote:
+            internal init(
+                id: Swift.String,
+                _type: Components.Schemas.CreatePersonalNoteWrite._TypePayload,
+                personalNote: Components.Schemas.CreatePersonalNoteWrite.PersonalNotePayload
+            ) {
+                self.id = id
+                self._type = _type
+                self.personalNote = personalNote
+            }
+            internal enum CodingKeys: String, CodingKey {
+                case id
+                case _type = "type"
+                case personalNote
+            }
+        }
+        /// - Remark: Generated from `#/components/schemas/UpdatePersonalNoteWrite`.
+        internal struct UpdatePersonalNoteWrite: Codable, Hashable, Sendable {
+            /// 冪等の鍵
+            ///
+            /// - Remark: Generated from `#/components/schemas/UpdatePersonalNoteWrite/id`.
+            internal var id: Swift.String
+            /// - Remark: Generated from `#/components/schemas/UpdatePersonalNoteWrite/type`.
+            internal enum _TypePayload: String, Codable, Hashable, Sendable, CaseIterable {
+                case updatePersonalNote = "update_personal_note"
+            }
+            /// - Remark: Generated from `#/components/schemas/UpdatePersonalNoteWrite/type`.
+            internal var _type: Components.Schemas.UpdatePersonalNoteWrite._TypePayload
+            /// - Remark: Generated from `#/components/schemas/UpdatePersonalNoteWrite/personalNote`.
+            internal struct PersonalNotePayload: Codable, Hashable, Sendable {
+                /// - Remark: Generated from `#/components/schemas/UpdatePersonalNoteWrite/personalNote/id`.
+                internal var id: Swift.String
+                /// 覚えていること。前後の空白を除いて 1〜100 のコードポイント（範囲はサーバーのドメイン層で確かめる）
+                ///
+                /// - Remark: Generated from `#/components/schemas/UpdatePersonalNoteWrite/personalNote/body`.
+                internal var body: Swift.String
+                /// Creates a new `PersonalNotePayload`.
+                ///
+                /// - Parameters:
+                ///   - id:
+                ///   - body: 覚えていること。前後の空白を除いて 1〜100 のコードポイント（範囲はサーバーのドメイン層で確かめる）
+                internal init(
+                    id: Swift.String,
+                    body: Swift.String
+                ) {
+                    self.id = id
+                    self.body = body
+                }
+                internal enum CodingKeys: String, CodingKey {
+                    case id
+                    case body
+                }
+            }
+            /// - Remark: Generated from `#/components/schemas/UpdatePersonalNoteWrite/personalNote`.
+            internal var personalNote: Components.Schemas.UpdatePersonalNoteWrite.PersonalNotePayload
+            /// Creates a new `UpdatePersonalNoteWrite`.
+            ///
+            /// - Parameters:
+            ///   - id: 冪等の鍵
+            ///   - _type:
+            ///   - personalNote:
+            internal init(
+                id: Swift.String,
+                _type: Components.Schemas.UpdatePersonalNoteWrite._TypePayload,
+                personalNote: Components.Schemas.UpdatePersonalNoteWrite.PersonalNotePayload
+            ) {
+                self.id = id
+                self._type = _type
+                self.personalNote = personalNote
+            }
+            internal enum CodingKeys: String, CodingKey {
+                case id
+                case _type = "type"
+                case personalNote
+            }
+        }
+        /// - Remark: Generated from `#/components/schemas/DeletePersonalNoteWrite`.
+        internal struct DeletePersonalNoteWrite: Codable, Hashable, Sendable {
+            /// 冪等の鍵
+            ///
+            /// - Remark: Generated from `#/components/schemas/DeletePersonalNoteWrite/id`.
+            internal var id: Swift.String
+            /// - Remark: Generated from `#/components/schemas/DeletePersonalNoteWrite/type`.
+            internal enum _TypePayload: String, Codable, Hashable, Sendable, CaseIterable {
+                case deletePersonalNote = "delete_personal_note"
+            }
+            /// - Remark: Generated from `#/components/schemas/DeletePersonalNoteWrite/type`.
+            internal var _type: Components.Schemas.DeletePersonalNoteWrite._TypePayload
+            /// - Remark: Generated from `#/components/schemas/DeletePersonalNoteWrite/personalNoteId`.
+            internal var personalNoteId: Swift.String
+            /// Creates a new `DeletePersonalNoteWrite`.
+            ///
+            /// - Parameters:
+            ///   - id: 冪等の鍵
+            ///   - _type:
+            ///   - personalNoteId:
+            internal init(
+                id: Swift.String,
+                _type: Components.Schemas.DeletePersonalNoteWrite._TypePayload,
+                personalNoteId: Swift.String
+            ) {
+                self.id = id
+                self._type = _type
+                self.personalNoteId = personalNoteId
+            }
+            internal enum CodingKeys: String, CodingKey {
+                case id
+                case _type = "type"
+                case personalNoteId
+            }
+        }
+        /// - Remark: Generated from `#/components/schemas/AnswerPersonalNoteQuestionWrite`.
+        internal struct AnswerPersonalNoteQuestionWrite: Codable, Hashable, Sendable {
+            /// 冪等の鍵
+            ///
+            /// - Remark: Generated from `#/components/schemas/AnswerPersonalNoteQuestionWrite/id`.
+            internal var id: Swift.String
+            /// - Remark: Generated from `#/components/schemas/AnswerPersonalNoteQuestionWrite/sentTextId`.
+            internal var sentTextId: Swift.String
+            /// personal_note_reading の changes の id
+            ///
+            /// - Remark: Generated from `#/components/schemas/AnswerPersonalNoteQuestionWrite/changeId`.
+            internal var changeId: Swift.String
+            /// - Remark: Generated from `#/components/schemas/AnswerPersonalNoteQuestionWrite/type`.
+            internal enum _TypePayload: String, Codable, Hashable, Sendable, CaseIterable {
+                case answerPersonalNoteQuestion = "answer_personal_note_question"
+            }
+            /// - Remark: Generated from `#/components/schemas/AnswerPersonalNoteQuestionWrite/type`.
+            internal var _type: Components.Schemas.AnswerPersonalNoteQuestionWrite._TypePayload
+            /// true なら覚える。false なら覚えず、答えていないほかの問いも閉じて、この先も聞かない
+            ///
+            /// - Remark: Generated from `#/components/schemas/AnswerPersonalNoteQuestionWrite/remembers`.
+            internal var remembers: Swift.Bool
+            /// Creates a new `AnswerPersonalNoteQuestionWrite`.
+            ///
+            /// - Parameters:
+            ///   - id: 冪等の鍵
+            ///   - sentTextId:
+            ///   - changeId: personal_note_reading の changes の id
+            ///   - _type:
+            ///   - remembers: true なら覚える。false なら覚えず、答えていないほかの問いも閉じて、この先も聞かない
+            internal init(
+                id: Swift.String,
+                sentTextId: Swift.String,
+                changeId: Swift.String,
+                _type: Components.Schemas.AnswerPersonalNoteQuestionWrite._TypePayload,
+                remembers: Swift.Bool
+            ) {
+                self.id = id
+                self.sentTextId = sentTextId
+                self.changeId = changeId
+                self._type = _type
+                self.remembers = remembers
+            }
+            internal enum CodingKeys: String, CodingKey {
+                case id
+                case sentTextId
+                case changeId
+                case _type = "type"
+                case remembers
+            }
+        }
+        /// - Remark: Generated from `#/components/schemas/UndoPersonalNoteChangeWrite`.
+        internal struct UndoPersonalNoteChangeWrite: Codable, Hashable, Sendable {
+            /// 冪等の鍵
+            ///
+            /// - Remark: Generated from `#/components/schemas/UndoPersonalNoteChangeWrite/id`.
+            internal var id: Swift.String
+            /// - Remark: Generated from `#/components/schemas/UndoPersonalNoteChangeWrite/sentTextId`.
+            internal var sentTextId: Swift.String
+            /// personal_note_reading の changes の id
+            ///
+            /// - Remark: Generated from `#/components/schemas/UndoPersonalNoteChangeWrite/changeId`.
+            internal var changeId: Swift.String
+            /// - Remark: Generated from `#/components/schemas/UndoPersonalNoteChangeWrite/type`.
+            internal enum _TypePayload: String, Codable, Hashable, Sendable, CaseIterable {
+                case undoPersonalNoteChange = "undo_personal_note_change"
+            }
+            /// - Remark: Generated from `#/components/schemas/UndoPersonalNoteChangeWrite/type`.
+            internal var _type: Components.Schemas.UndoPersonalNoteChangeWrite._TypePayload
+            /// Creates a new `UndoPersonalNoteChangeWrite`.
+            ///
+            /// - Parameters:
+            ///   - id: 冪等の鍵
+            ///   - sentTextId:
+            ///   - changeId: personal_note_reading の changes の id
+            ///   - _type:
+            internal init(
+                id: Swift.String,
+                sentTextId: Swift.String,
+                changeId: Swift.String,
+                _type: Components.Schemas.UndoPersonalNoteChangeWrite._TypePayload
+            ) {
+                self.id = id
+                self.sentTextId = sentTextId
+                self.changeId = changeId
+                self._type = _type
+            }
+            internal enum CodingKeys: String, CodingKey {
+                case id
+                case sentTextId
+                case changeId
+                case _type = "type"
+            }
+        }
         /// - Remark: Generated from `#/components/schemas/CreateSentTextWrite`.
         internal struct CreateSentTextWrite: Codable, Hashable, Sendable {
             /// 冪等の鍵
@@ -3044,25 +3418,33 @@ extension Components {
             }
             /// - Remark: Generated from `#/components/schemas/CreateSentTextWrite/sentText`.
             internal var sentText: Components.Schemas.CreateSentTextWrite.SentTextPayload
+            /// true なら、返事ができたあとに、この文章から使う人の事情や好みを読み取って覚える。覚えたことを見せられる版のアプリが付ける
+            ///
+            /// - Remark: Generated from `#/components/schemas/CreateSentTextWrite/requestsPersonalNoteReading`.
+            internal var requestsPersonalNoteReading: Swift.Bool?
             /// Creates a new `CreateSentTextWrite`.
             ///
             /// - Parameters:
             ///   - id: 冪等の鍵
             ///   - _type:
             ///   - sentText:
+            ///   - requestsPersonalNoteReading: true なら、返事ができたあとに、この文章から使う人の事情や好みを読み取って覚える。覚えたことを見せられる版のアプリが付ける
             internal init(
                 id: Swift.String,
                 _type: Components.Schemas.CreateSentTextWrite._TypePayload,
-                sentText: Components.Schemas.CreateSentTextWrite.SentTextPayload
+                sentText: Components.Schemas.CreateSentTextWrite.SentTextPayload,
+                requestsPersonalNoteReading: Swift.Bool? = nil
             ) {
                 self.id = id
                 self._type = _type
                 self.sentText = sentText
+                self.requestsPersonalNoteReading = requestsPersonalNoteReading
             }
             internal enum CodingKeys: String, CodingKey {
                 case id
                 case _type = "type"
                 case sentText
+                case requestsPersonalNoteReading
             }
         }
         /// - Remark: Generated from `#/components/schemas/ResendSentTextAsConversationWrite`.

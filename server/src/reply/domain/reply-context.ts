@@ -48,6 +48,7 @@ export type ReplyContextStructuredValues = {
   weeklyWeightTrend: readonly { firstDay: string; lastDay: string; trendKg: number | undefined }[];
   lastWeightRecord: { at: string; weightKg: number } | undefined;
   goal: ReplyContextGoal | undefined;
+  personalNotes: readonly string[];
 };
 
 export type ReplyContextGoal = {

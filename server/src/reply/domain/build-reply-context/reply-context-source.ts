@@ -4,6 +4,7 @@ import type { RecordId } from "../../../domain/record-id";
 import type { ExpenditureEstimate } from "../../../expenditure-estimate/domain/expenditure-estimate";
 import type { Goal } from "../../../goal/domain/goal";
 import type { MealContents } from "../../../meal/domain/meal-contents";
+import type { PersonalNote } from "../../../personal-note/domain/personal-note";
 import type { WeeklyReview } from "../../../weekly-review/domain/weekly-review";
 import type { SentText } from "../../../sent-text/domain/sent-text";
 import type { WeightRecord } from "../../../weight-record/domain/weight-record";
@@ -24,4 +25,5 @@ export type ReplyContextSource = {
   dailyGuides: readonly DailyGuide[];
   expenditureEstimates: readonly ExpenditureEstimate[];
   latestWeeklyReview: WeeklyReview | undefined;
+  personalNotes: readonly PersonalNote[];
 };
