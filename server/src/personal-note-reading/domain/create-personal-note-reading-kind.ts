@@ -74,7 +74,7 @@ const decideAnswer = (
       }
       return;
     }
-    // どれか1つを断ったら、ほかの答えていない問いも閉じる。何を断ったかを種類で残さず、もう聞かないため
+    // 何を断ったかを残さないので、断った種類だけを避けて聞くことができない
     for (const open of stores.personalNoteReading.findOpenQuestions()) {
       stores.personalNoteReading.insertSettlement(open.id, "declined");
       stores.personalNoteReading.removeChangeBody(open.id);

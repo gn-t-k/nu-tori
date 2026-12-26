@@ -47,7 +47,7 @@
 
 ## 覚えていることの読み取り
 
-- 成否も回数も PostHog に送らない。聞いたことや断ったことが分かる値を、観測に足さない（ADR-0025）
+- 読み取りの成否・回数や、聞いたこと・断ったことが分かる値を、PostHog に送らない（ADR-0025）
 - 要求（`create-haiku-personal-note-changes-request.ts`）か答えの形を変えたら、`pnpm exec tsx evals/personal-notes/check-personal-notes.ts` を回し、想定と違う答えを見る
 
 ## 成分表のデータファイル

@@ -1,6 +1,6 @@
 # 覚えていること
 
-使う人の事情や好みの一覧。自分で足す・直す・消すほか、会話で伝えたことを読み取って変わる。病名・薬・妊娠・授乳は、聞いて「覚える」と答えたものだけが入る。返事は、一覧に合わせて書かれる。
+使う人の事情や好みの一覧。自分で足す・直す・消すほか、会話で伝えたことを読み取って変わる。会話に出た病名・薬・妊娠・授乳は、聞いて「覚える」と答えたものだけが入る。返事は、一覧に合わせて書かれる。
 
 ## Sub-features
 
@@ -11,6 +11,8 @@
 - `note-reply` 返事が一覧に合わせて書かれる
 
 ## How to get to it (user POV)
+
+アプリの画面とボタンはまだ無い（#1349 の「PR の順」の 2）。今は、下の要求を直接送って確かめる。
 
 - 「覚えていること」の画面。端末は `create_personal_note`・`update_personal_note`・`delete_personal_note` を送る
 - 入力欄に書いて送る。端末は `create_sent_text` に `requestsPersonalNoteReading: true` を付け、取りに行く要求で `personal_note` と `personal_note_reading` を受け取る

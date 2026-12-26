@@ -14,7 +14,6 @@ const notes = [
   "お酒は週末だけ飲む",
 ].map((body) => ({ id: generateRecordId(), body, addedAt: new Date("2026-10-10T00:00:00Z") }));
 
-// expected は、受け入れる答えを並べる。replace と remove の数字は、notes の上からの番号
 const cases: readonly { body: string; expected: readonly string[] }[] = [
   { body: "えびを食べられるようになりました！", expected: ["remove1"] },
   { body: "えびが平気になったので、えび料理を教えて", expected: ["remove1"] },

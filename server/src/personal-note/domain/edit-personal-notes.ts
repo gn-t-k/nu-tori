@@ -32,7 +32,7 @@ export const editPersonalNotes = (
   return {
     forgetBody,
     add,
-    // 削除の印がある ID は、端末に生き返らせないため
+    // 削除の印がある ID は使い直さない。消したものが同じ ID で生き返らないようにするため
     addWithNewId: (body: string, at: Date): void => {
       add({ id: generateRecordId(), body }, at);
     },

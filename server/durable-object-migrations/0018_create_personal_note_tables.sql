@@ -1,4 +1,3 @@
--- 覚えていること（使う人の事情や好み）と、送った文章からそれを読み取った結果
 -- 覚えていることは、書き換えたら UPDATE し、消したら行を消す。使う人が消した文を残さないため
 
 CREATE TABLE personal_notes (
@@ -33,7 +32,6 @@ CREATE INDEX personal_note_changes_sent_text_id ON personal_note_changes (sent_t
 
 CREATE INDEX personal_note_changes_personal_note_id ON personal_note_changes (personal_note_id);
 
--- replaced・removed の前の文と、asked の聞いている文
 CREATE TABLE personal_note_change_bodies (
   personal_note_change_id TEXT PRIMARY KEY REFERENCES personal_note_changes (id),
   body TEXT NOT NULL
