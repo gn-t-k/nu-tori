@@ -27,7 +27,8 @@ extension RecordSyncTests {
                                     sentAt: Date(timeIntervalSince1970: 1_790_046_660),
                                     sentTimeZone: try #require(
                                         TimeZone(identifier: "Asia/Tokyo")),
-                                    entryMethod: .captured, photoIds: [UUID()])),
+                                    entryMethod: .captured, photoIds: [UUID()],
+                                    caption: nil)),
                             .mealEstimationStatus(.init(mealId: mealId, status: .estimating)),
                         ],
                         startedOn: RecordSyncDevice.startedOn),

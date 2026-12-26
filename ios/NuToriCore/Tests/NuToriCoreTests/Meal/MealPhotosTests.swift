@@ -534,7 +534,8 @@ extension Meal {
             sentAt: Date(timeIntervalSince1970: 1_790_046_660),
             sentTimeZone: try #require(TimeZone(identifier: "Asia/Tokyo")),
             entry: .captured,
-            photoIds: (0..<count).map { _ in UUID() }
+            photoIds: (0..<count).map { _ in UUID() },
+            caption: nil
         )
     }
 }

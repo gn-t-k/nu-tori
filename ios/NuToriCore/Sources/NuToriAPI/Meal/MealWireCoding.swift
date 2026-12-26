@@ -31,7 +31,8 @@ struct MealWireCoding: RecordKindWriteWireCoding {
                             sentAt: meal.sentAt.millisecondsSince1970,
                             sentTimeZone: meal.sentTimeZone.identifier,
                             entryMethod: meal.entryMethod.wireName,
-                            photos: meal.photoIds.map { .init(id: $0.canonicalString) }
+                            photos: meal.photoIds.map { .init(id: $0.canonicalString) },
+                            caption: meal.caption
                         )
                     )
                 ))
@@ -111,7 +112,8 @@ struct MealWireCoding: RecordKindWriteWireCoding {
                         sentAt: Date(millisecondsSince1970: meal.sentAt),
                         sentTimeZone: try knownTimeZone(meal.sentTimeZone),
                         entryMethod: entryMethod,
-                        photoIds: try meal.photos.map { try uuid($0.id) }
+                        photoIds: try meal.photos.map { try uuid($0.id) },
+                        caption: meal.caption
                     ))
             }
             if case .createUsualDishMeal(let write) = wire {
@@ -158,6 +160,7 @@ extension SyncChange {
         let entryMethod: String
         let sentTextId: String?
         let photos: [Photo]
+        let caption: String?
 
         struct Photo: Decodable {
             let id: String
@@ -182,7 +185,8 @@ extension SyncChange {
                 sentAt: Date(millisecondsSince1970: sentAt),
                 sentTimeZone: sentTimeZone,
                 entryMethod: entryMethod,
-                photoIds: photoIds
+                photoIds: photoIds,
+                caption: caption
             )
         }
     }
@@ -205,7 +209,8 @@ extension SyncChange {
                         nil
                     }
                 }(),
-                photos: meal.photoIds.map { .init(id: $0.canonicalString) }
+                photos: meal.photoIds.map { .init(id: $0.canonicalString) },
+                caption: meal.caption
             )
         }
     }

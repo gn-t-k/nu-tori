@@ -4,7 +4,7 @@ import Testing
 @testable import NuToriAPI
 
 extension SyncedMeal {
-    static func fixture() throws -> SyncedMeal {
+    static func fixture(caption: String? = nil) throws -> SyncedMeal {
         SyncedMeal(
             id: try #require(UUID(uuidString: NuToriAPIClientTests.MealSync.mealId)),
             eatenAt: Date(timeIntervalSince1970: 1_767_225_600.123),
@@ -15,7 +15,8 @@ extension SyncedMeal {
             photoIds: [
                 try #require(UUID(uuidString: "00000000-0000-4000-8000-0000000000c1")),
                 try #require(UUID(uuidString: "00000000-0000-4000-8000-0000000000c2")),
-            ]
+            ],
+            caption: caption
         )
     }
 }

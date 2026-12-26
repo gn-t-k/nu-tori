@@ -4,7 +4,8 @@
 
     extension Meal {
         static func sample(
-            on day: CalendarDay, at hour: Int, _ minute: Int, photoCount: Int = 1
+            on day: CalendarDay, at hour: Int, _ minute: Int, photoCount: Int = 1,
+            caption: String? = nil
         ) -> Meal {
             let eatenAt = sampleInstant(on: day, at: hour, minute)
             return Meal(
@@ -14,7 +15,8 @@
                 sentAt: eatenAt.addingTimeInterval(60),
                 sentTimeZone: sampleTimeZone,
                 entry: .captured,
-                photoIds: (0..<photoCount).map { _ in UUID() }
+                photoIds: (0..<photoCount).map { _ in UUID() },
+                caption: caption
             )
         }
 
@@ -30,7 +32,8 @@
                 sentAt: sampleInstant(on: sentOn, at: 8, 0),
                 sentTimeZone: sampleTimeZone,
                 entry: .picked,
-                photoIds: (0..<photoCount).map { _ in UUID() }
+                photoIds: (0..<photoCount).map { _ in UUID() },
+                caption: nil
             )
         }
 
@@ -45,7 +48,8 @@
                 sentAt: sentText.sentAt,
                 sentTimeZone: sentText.timeZone,
                 entry: .written(sentTextId: sentText.id),
-                photoIds: []
+                photoIds: [],
+                caption: nil
             )
         }
 

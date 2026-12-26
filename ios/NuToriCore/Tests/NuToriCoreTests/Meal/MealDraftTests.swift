@@ -11,7 +11,7 @@ struct MealDraftTests {
 
         init() throws {
             draft = try MealDraft.captured(
-                photoId: photoId,
+                photoIds: [photoId], caption: "ご飯は半分残した",
                 takenAt: Date("2026-09-23T10:40:00Z", strategy: .iso8601),
                 sentAt: Date("2026-09-23T10:41:00Z", strategy: .iso8601),
                 deviceTimeZone: #require(TimeZone(identifier: "Asia/Tokyo"))
@@ -34,10 +34,11 @@ struct MealDraftTests {
             #expect(draft.sentTimeZone.identifier == "Asia/Tokyo")
         }
 
-        @Test("入口を撮ったにし、写真を1枚にすること")
+        @Test("入口を撮ったにし、写真の並びと添えた文を持つこと")
         func entryAndPhotos() {
             #expect(draft.entry == .captured)
             #expect(draft.photoIds == [photoId])
+            #expect(draft.caption == "ご飯は半分残した")
         }
     }
 

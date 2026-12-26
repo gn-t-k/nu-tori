@@ -183,7 +183,18 @@ struct PendingWriteEntryTests {
                             eatenUtcOffsetSeconds: 32_400,
                             sentAt: Date(timeIntervalSinceReferenceDate: 780_000_060),
                             sentTimeZone: try #require(TimeZone(identifier: "Asia/Tokyo")),
-                            entry: .captured, photoIds: [photoId])))
+                            entry: .captured, photoIds: [photoId],
+                            caption: nil)))
+        }
+
+        @Test("添えた文を書いて読み戻せること")
+        func roundTripsCaption() throws {
+            let meal = try Meal.fixture(
+                eatenAt: "2026-09-24T12:10:00+09:00", sentAt: "2026-09-24T12:15:00+09:00",
+                entry: .captured, caption: "ご飯は半分残した")
+            let pending = PendingMealWrite(enqueuedAt: SyncEngine.fixtureNow, write: .create(meal))
+
+            #expect(try PendingMealWrite(entry: try pending.entry()).write == .create(meal))
         }
 
         @Test("消す書き込みとして読めること")
@@ -238,7 +249,7 @@ struct PendingWriteEntryTests {
                             eatenUtcOffsetSeconds: 32_400,
                             sentAt: Date(timeIntervalSinceReferenceDate: 780_000_000),
                             sentTimeZone: try #require(TimeZone(identifier: "Asia/Tokyo")),
-                            entry: .usualDish, photoIds: []),
+                            entry: .usualDish, photoIds: [], caption: nil),
                         dishes: [dishCopy]))
         }
 

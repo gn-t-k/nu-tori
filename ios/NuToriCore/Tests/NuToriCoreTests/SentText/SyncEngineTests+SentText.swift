@@ -515,7 +515,8 @@ extension SyncedMeal {
             sentAt: Date(timeIntervalSince1970: 1_790_046_660),
             sentTimeZone: try #require(TimeZone(identifier: "Asia/Tokyo")),
             entryMethod: .written(sentTextId: sentTextId),
-            photoIds: []
+            photoIds: [],
+            caption: nil
         )
     }
 }

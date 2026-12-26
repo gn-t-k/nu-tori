@@ -875,6 +875,10 @@ extension Components {
             ///
             /// - Remark: Generated from `#/components/schemas/MealRecord/sentTextId`.
             internal var sentTextId: Swift.String?
+            /// 写真に添えた文。端末が送ったままの文字列。添えていない食事には無い
+            ///
+            /// - Remark: Generated from `#/components/schemas/MealRecord/caption`.
+            internal var caption: Swift.String?
             /// Creates a new `MealRecord`.
             ///
             /// - Parameters:
@@ -886,6 +890,7 @@ extension Components {
             ///   - entryMethod: 入口。撮った（captured）、選んだ（picked）、書いて送った（written）、いつもの料理を選んだ（usual_dish）
             ///   - photos: 写真の並び順
             ///   - sentTextId: 文章の食事なら、作った送った文章の ID。写真の食事には無い
+            ///   - caption: 写真に添えた文。端末が送ったままの文字列。添えていない食事には無い
             internal init(
                 id: Swift.String,
                 eatenAt: Swift.Int,
@@ -894,7 +899,8 @@ extension Components {
                 sentTimeZone: Swift.String,
                 entryMethod: Swift.String,
                 photos: Components.Schemas.MealRecord.PhotosPayload,
-                sentTextId: Swift.String? = nil
+                sentTextId: Swift.String? = nil,
+                caption: Swift.String? = nil
             ) {
                 self.id = id
                 self.eatenAt = eatenAt
@@ -904,6 +910,7 @@ extension Components {
                 self.entryMethod = entryMethod
                 self.photos = photos
                 self.sentTextId = sentTextId
+                self.caption = caption
             }
             internal enum CodingKeys: String, CodingKey {
                 case id
@@ -914,6 +921,7 @@ extension Components {
                 case entryMethod
                 case photos
                 case sentTextId
+                case caption
             }
         }
         /// kind が meal_estimation_status の変更の record。recordId は食事の ID。食事が消えたら kind が meal_estimation_status_deletion で record が空の変更が届く
@@ -2435,6 +2443,10 @@ extension Components {
                 ///
                 /// - Remark: Generated from `#/components/schemas/CreateMealWrite/meal/photos`.
                 internal var photos: Components.Schemas.CreateMealWrite.MealPayload.PhotosPayload
+                /// 写真に添えた文。料理と量の推定に使う。無ければキーごと送らない。前後の空白を除いて 1〜500 字で、外れたら out_of_range で受け付けない
+                ///
+                /// - Remark: Generated from `#/components/schemas/CreateMealWrite/meal/caption`.
+                internal var caption: Swift.String?
                 /// Creates a new `MealPayload`.
                 ///
                 /// - Parameters:
@@ -2445,6 +2457,7 @@ extension Components {
                 ///   - sentTimeZone:
                 ///   - entryMethod: 入口。撮った（captured）か、撮っておいた写真を選んだ（picked）か
                 ///   - photos: 並びが写真の並び順
+                ///   - caption: 写真に添えた文。料理と量の推定に使う。無ければキーごと送らない。前後の空白を除いて 1〜500 字で、外れたら out_of_range で受け付けない
                 internal init(
                     id: Swift.String,
                     eatenAt: Swift.Int,
@@ -2452,7 +2465,8 @@ extension Components {
                     sentAt: Swift.Int,
                     sentTimeZone: Swift.String,
                     entryMethod: Swift.String,
-                    photos: Components.Schemas.CreateMealWrite.MealPayload.PhotosPayload
+                    photos: Components.Schemas.CreateMealWrite.MealPayload.PhotosPayload,
+                    caption: Swift.String? = nil
                 ) {
                     self.id = id
                     self.eatenAt = eatenAt
@@ -2461,6 +2475,7 @@ extension Components {
                     self.sentTimeZone = sentTimeZone
                     self.entryMethod = entryMethod
                     self.photos = photos
+                    self.caption = caption
                 }
                 internal enum CodingKeys: String, CodingKey {
                     case id
@@ -2470,6 +2485,7 @@ extension Components {
                     case sentTimeZone
                     case entryMethod
                     case photos
+                    case caption
                 }
             }
             /// - Remark: Generated from `#/components/schemas/CreateMealWrite/meal`.

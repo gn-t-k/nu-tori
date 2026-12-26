@@ -125,7 +125,7 @@ public struct MealSyncing: CacheApplying, RecordKindWrites {
         let corrected = Meal(
             id: meal.id, eatenAt: eatenAt, eatenUtcOffsetSeconds: meal.eatenUtcOffsetSeconds,
             sentAt: meal.sentAt, sentTimeZone: meal.sentTimeZone, entry: meal.entry,
-            photoIds: meal.photoIds)
+            photoIds: meal.photoIds, caption: meal.caption)
         return SyncBoxResult(
             enqueuing: [try write.entry()],
             changes: [.meal(SyncedMeal(corrected))]
@@ -184,7 +184,8 @@ extension SyncedMeal {
             sentAt: meal.sentAt,
             sentTimeZone: meal.sentTimeZone,
             entryMethod: SyncedMeal.EntryMethod(meal.entry),
-            photoIds: meal.photoIds
+            photoIds: meal.photoIds,
+            caption: meal.caption
         )
     }
 }
@@ -198,7 +199,8 @@ extension Meal {
             sentAt: meal.sentAt,
             sentTimeZone: meal.sentTimeZone,
             entry: Meal.Entry(meal.entryMethod),
-            photoIds: meal.photoIds
+            photoIds: meal.photoIds,
+            caption: meal.caption
         )
     }
 }

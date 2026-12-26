@@ -23,7 +23,7 @@ extension NuToriAPIClientTests {
                 deleteWriteId = try #require(
                     UUID(uuidString: "00000000-0000-4000-8000-0000000000a2"))
                 writes = [
-                    .createMeal(writeId: createWriteId, meal: try .fixture()),
+                    .createMeal(writeId: createWriteId, meal: try .fixture(caption: "ご飯は半分残した")),
                     .deleteMeal(
                         writeId: deleteWriteId,
                         mealId: try #require(UUID(uuidString: MealSync.mealId))),
@@ -44,7 +44,7 @@ extension NuToriAPIClientTests {
                 )
             }
 
-            @Test("作る書き込みは食事の時刻・時差・送った時刻・タイムゾーン・入口・写真の並びを、消す書き込みは食事の ID を送ること")
+            @Test("作る書き込みは食事の時刻・時差・送った時刻・タイムゾーン・入口・写真の並び・添えた文を、消す書き込みは食事の ID を送ること")
             func sendsMealWrites() async throws {
                 _ = try await client.pushSyncWrites(
                     writes, isFinalBatch: true, clientState: .fixture())
@@ -66,7 +66,8 @@ extension NuToriAPIClientTests {
                                     photos: [
                                         .init(id: "00000000-0000-4000-8000-0000000000c1"),
                                         .init(id: "00000000-0000-4000-8000-0000000000c2"),
-                                    ]
+                                    ],
+                                    caption: "ご飯は半分残した"
                                 ))
                         ),
                         .deleteMeal(
@@ -103,7 +104,8 @@ extension NuToriAPIClientTests {
                               {"sequence":1,"kind":"meal","recordId":"\(id)",
                                "record":{"id":"\(id)","eatenAt":1767225600123,"eatenAtUtcOffsetSeconds":32400,
                                  "sentAt":1767225660000,"sentTimeZone":"Asia/Tokyo","entryMethod":"picked",
-                                 "photos":[{"id":"00000000-0000-4000-8000-0000000000c1"},{"id":"00000000-0000-4000-8000-0000000000c2"}]}},
+                                 "photos":[{"id":"00000000-0000-4000-8000-0000000000c1"},{"id":"00000000-0000-4000-8000-0000000000c2"}],
+                                 "caption":"ご飯は半分残した"}},
                               {"sequence":2,"kind":"meal_estimation_status","recordId":"\(id)",
                                "record":{"mealId":"\(id)","status":"deferred_to_next_day"}},
                               {"sequence":3,"kind":"meal_estimation_status","recordId":"\(id)",
@@ -132,7 +134,7 @@ extension NuToriAPIClientTests {
                         == .pulled(
                             SyncChangesPage(
                                 changes: [
-                                    .meal(try .fixture()),
+                                    .meal(try .fixture(caption: "ご飯は半分残した")),
                                     .mealEstimationStatus(
                                         SyncedMealEstimationStatus(
                                             mealId: mealId, status: .deferredToNextDay)),

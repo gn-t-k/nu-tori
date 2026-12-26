@@ -507,7 +507,7 @@ extension SyncEngine {
 extension MealDraft {
     fileprivate static func lunch(photoId: UUID) throws -> MealDraft {
         MealDraft.captured(
-            photoId: photoId,
+            photoIds: [photoId], caption: nil,
             takenAt: Date(timeIntervalSince1970: 1_790_046_600),
             sentAt: Date(timeIntervalSince1970: 1_790_046_660),
             deviceTimeZone: try #require(TimeZone(identifier: "Asia/Tokyo")))
@@ -523,7 +523,8 @@ extension SyncedMeal {
             sentAt: Date(timeIntervalSince1970: 1_790_046_660),
             sentTimeZone: try #require(TimeZone(identifier: "Asia/Tokyo")),
             entryMethod: .captured,
-            photoIds: [photoId]
+            photoIds: [photoId],
+            caption: nil
         )
     }
 }

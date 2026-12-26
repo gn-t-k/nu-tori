@@ -18,7 +18,7 @@ struct UsualDishSource {
                     eatenUtcOffsetSeconds: 32_400,
                     sentAt: try Date("2026-09-21T07:01:00+09:00", strategy: .iso8601),
                     sentTimeZone: try #require(TimeZone(identifier: "Asia/Tokyo")),
-                    entryMethod: .captured, photoIds: [UUID()])),
+                    entryMethod: .captured, photoIds: [UUID()], caption: nil)),
             .mealEstimationStatus(.init(mealId: mealId, status: .estimated)),
             .dish(
                 SyncedDish(

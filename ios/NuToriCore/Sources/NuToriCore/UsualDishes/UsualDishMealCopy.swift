@@ -17,7 +17,8 @@ struct UsualDishMealCopy: Sendable, Equatable {
         let meal = Meal(
             id: UUID(), eatenAt: recordedAt,
             eatenUtcOffsetSeconds: timeZone.secondsFromGMT(for: recordedAt),
-            sentAt: recordedAt, sentTimeZone: timeZone, entry: .usualDish, photoIds: [])
+            sentAt: recordedAt, sentTimeZone: timeZone, entry: .usualDish, photoIds: [],
+            caption: nil)
         var dishes: [Dish] = []
         var ingredients: [Ingredient] = []
         var dishCopies: [NewUsualDishMeal.DishCopy] = []

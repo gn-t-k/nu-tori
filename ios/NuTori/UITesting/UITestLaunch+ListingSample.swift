@@ -230,7 +230,8 @@
                                 id: mealId, eatenAt: sentAt,
                                 eatenUtcOffsetSeconds: timeZone.secondsFromGMT(for: sentAt),
                                 sentAt: sentAt, sentTimeZone: timeZone,
-                                entryMethod: .written(sentTextId: sentTextId), photoIds: [])),
+                                entryMethod: .written(sentTextId: sentTextId), photoIds: [],
+                                caption: nil)),
                         .mealEstimationStatus(.init(mealId: mealId, status: .estimated)),
                     ]
                         + meal.dishes.enumerated().flatMap { dishIndex, dish in

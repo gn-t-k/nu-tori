@@ -89,7 +89,7 @@ extension FakeSyncServerTests {
             return SyncedMeal(
                 id: UUID(), eatenAt: eatenAt, eatenUtcOffsetSeconds: 32_400, sentAt: eatenAt,
                 sentTimeZone: TimeZone(secondsFromGMT: 32_400) ?? .current, entryMethod: .picked,
-                photoIds: [UUID()])
+                photoIds: [UUID()], caption: nil)
         }
 
         private static func estimated(_ meal: SyncedMeal) -> [SyncChange] {

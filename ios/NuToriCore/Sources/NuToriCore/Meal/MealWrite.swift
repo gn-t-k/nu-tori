@@ -55,6 +55,7 @@ public enum MealWrite: PendingWriteBody {
         let entry: String
         let sentTextId: UUID?
         let photoIds: [UUID]
+        let caption: String?
 
         init(_ meal: Meal) {
             id = meal.id
@@ -65,6 +66,7 @@ public enum MealWrite: PendingWriteBody {
             entry = meal.entry.storedName
             sentTextId = meal.sentTextId
             photoIds = meal.photoIds
+            caption = meal.caption
         }
 
         func meal() -> Meal? {
@@ -80,7 +82,8 @@ public enum MealWrite: PendingWriteBody {
                 sentAt: sentAt,
                 sentTimeZone: sentTimeZone,
                 entry: mealEntry,
-                photoIds: photoIds
+                photoIds: photoIds,
+                caption: caption
             )
         }
     }

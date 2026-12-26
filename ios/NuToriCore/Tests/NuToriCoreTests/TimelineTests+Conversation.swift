@@ -27,7 +27,7 @@ extension TimelineTests {
             MealCard(
                 meal: try .fixture(
                     eatenAt: eatenAt, sentAt: sentAt, entry: .written(sentTextId: sentText.id),
-                    photoIds: []),
+                    photoIds: [], caption: nil),
                 status: .estimated, recordedOnThisDevice: false)
         }
 

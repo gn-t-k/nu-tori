@@ -8,6 +8,7 @@ public struct Meal: Hashable, Sendable {
     public let sentTimeZone: TimeZone
     public let entry: Entry
     public let photoIds: [UUID]
+    public let caption: String?
 
     public init(
         id: UUID,
@@ -16,7 +17,8 @@ public struct Meal: Hashable, Sendable {
         sentAt: Date,
         sentTimeZone: TimeZone,
         entry: Entry,
-        photoIds: [UUID]
+        photoIds: [UUID],
+        caption: String?
     ) {
         self.id = id
         self.eatenAt = eatenAt
@@ -25,6 +27,7 @@ public struct Meal: Hashable, Sendable {
         self.sentTimeZone = sentTimeZone
         self.entry = entry
         self.photoIds = photoIds
+        self.caption = caption
     }
 
     public init(id: UUID, draft: MealDraft) {
@@ -35,7 +38,8 @@ public struct Meal: Hashable, Sendable {
             sentAt: draft.sentAt,
             sentTimeZone: draft.sentTimeZone,
             entry: Entry(draft.entry),
-            photoIds: draft.photoIds
+            photoIds: draft.photoIds,
+            caption: draft.caption
         )
     }
 

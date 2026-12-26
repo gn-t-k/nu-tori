@@ -12,6 +12,7 @@ nonisolated final class CachedMeal {
     var entry: String
     var sentTextId: UUID?
     var photoIds: [UUID]
+    var caption: String?
 
     init(_ meal: Meal) {
         mealId = meal.id
@@ -32,6 +33,7 @@ nonisolated final class CachedMeal {
         entry = meal.entry.storedName
         sentTextId = meal.sentTextId
         photoIds = meal.photoIds
+        caption = meal.caption
     }
 
     func meal() -> Meal? {
@@ -47,7 +49,8 @@ nonisolated final class CachedMeal {
             sentAt: sentAt,
             sentTimeZone: sentTimeZone,
             entry: mealEntry,
-            photoIds: photoIds
+            photoIds: photoIds,
+            caption: caption
         )
     }
 }

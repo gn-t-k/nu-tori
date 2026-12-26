@@ -7,6 +7,7 @@ public struct MealDraft: Hashable, Sendable {
     public let sentTimeZone: TimeZone
     public let entry: Entry
     public let photoIds: [UUID]
+    public let caption: String?
 
     public enum Entry: String, Hashable, Sendable {
         case captured
@@ -20,7 +21,8 @@ public struct MealDraft: Hashable, Sendable {
     public static let maxPhotosPerSelection = 10
 
     public static func captured(
-        photoId: UUID,
+        photoIds: [UUID],
+        caption: String?,
         takenAt: Date,
         sentAt: Date,
         deviceTimeZone: TimeZone
@@ -30,7 +32,8 @@ public struct MealDraft: Hashable, Sendable {
             sentAt: sentAt,
             sentTimeZone: deviceTimeZone,
             entry: .captured,
-            photoIds: [photoId]
+            photoIds: photoIds,
+            caption: caption
         )
     }
 
@@ -48,20 +51,22 @@ public struct MealDraft: Hashable, Sendable {
                 sentAt: sentAt,
                 sentTimeZone: deviceTimeZone,
                 entry: .picked,
-                photoIds: mealPhotos.map(\.id)
+                photoIds: mealPhotos.map(\.id),
+                caption: nil
             )
         }
     }
 
     private static let groupingInterval: TimeInterval = 30 * 60
-    private static let maxPhotosPerMeal = 4
+    static let maxPhotosPerMeal = 4
 
     private init(
         eatenTime: PhotoTakenTime,
         sentAt: Date,
         sentTimeZone: TimeZone,
         entry: Entry,
-        photoIds: [UUID]
+        photoIds: [UUID],
+        caption: String?
     ) {
         eatenAt = eatenTime.instant
         eatenUtcOffsetSeconds = eatenTime.utcOffsetSeconds
@@ -69,6 +74,7 @@ public struct MealDraft: Hashable, Sendable {
         self.sentTimeZone = sentTimeZone
         self.entry = entry
         self.photoIds = photoIds
+        self.caption = caption
     }
 
     private static func meals(from photos: [PickedPhoto]) -> [[PickedPhoto]] {

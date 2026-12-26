@@ -32,7 +32,8 @@ struct MealSyncingTests {
             SyncedMeal(
                 id: meal.id, eatenAt: eatenAt ?? meal.eatenAt,
                 eatenUtcOffsetSeconds: meal.eatenUtcOffsetSeconds, sentAt: meal.sentAt,
-                sentTimeZone: meal.sentTimeZone, entryMethod: .picked, photoIds: meal.photoIds)
+                sentTimeZone: meal.sentTimeZone, entryMethod: .picked, photoIds: meal.photoIds,
+                caption: meal.caption)
         }
 
         @Test("届いた食事が今の値でキャッシュに入ること")

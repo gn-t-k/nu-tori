@@ -342,7 +342,7 @@ public actor SyncEngine {
             let takenAt = PhotoTakenTime(
                 exif: photo.exif, pickedAt: sentAt, deviceTimeZone: timeZone)
             let draft = MealDraft.captured(
-                photoId: photoId, takenAt: takenAt.instant, sentAt: sentAt,
+                photoIds: [photoId], caption: nil, takenAt: takenAt.instant, sentAt: sentAt,
                 deviceTimeZone: timeZone)
             return try await recordMeals([draft], originals: [photoId: photo.data])
         case .recordPickedMeals(let photos, let pickedAt):

@@ -406,7 +406,8 @@
                                     eatenUtcOffsetSeconds: sentText.timeZone.secondsFromGMT(
                                         for: sentText.sentAt),
                                     sentAt: sentText.sentAt, sentTimeZone: sentText.timeZone,
-                                    entryMethod: .written(sentTextId: sentTextId), photoIds: [])))
+                                    entryMethod: .written(sentTextId: sentTextId), photoIds: [],
+                                    caption: nil)))
                         put(.mealEstimationStatus(.init(mealId: mealId, status: .estimating)))
                         put(
                             .sentTextStatus(
@@ -567,7 +568,7 @@
                             id: meal.id, eatenAt: meal.eatenAt,
                             eatenUtcOffsetSeconds: meal.eatenUtcOffsetSeconds,
                             sentAt: meal.sentAt, sentTimeZone: meal.sentTimeZone,
-                            entryMethod: .usualDish, photoIds: [])))
+                            entryMethod: .usualDish, photoIds: [], caption: nil)))
                 put(.mealEstimationStatus(.init(mealId: meal.id, status: .estimated)))
                 for (position, (copy, source)) in zip(meal.dishes, sources.compactMap(\.self))
                     .enumerated()
@@ -634,7 +635,8 @@
                                 id: meal.id, eatenAt: eatenAt,
                                 eatenUtcOffsetSeconds: meal.eatenUtcOffsetSeconds,
                                 sentAt: meal.sentAt, sentTimeZone: meal.sentTimeZone,
-                                entryMethod: meal.entryMethod, photoIds: meal.photoIds)))
+                                entryMethod: meal.entryMethod, photoIds: meal.photoIds,
+                                caption: meal.caption)))
                     eatenAtCorrectedMealIds.insert(meal.id)
                 case .deleteMeal(_, let mealId):
                     put(.mealDeletion(mealId: mealId))
