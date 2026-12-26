@@ -61,34 +61,13 @@ struct SignInView: View {
     private var header: some View {
         VStack(spacing: 8) {
             appMark
-            switch prompt {
-            case .introduction:
-                Text("nu-tori")
-                    .font(.headline)
-                Text("今日あとどれだけ\n食べていいか、分かる。")
-                    .font(.title2.bold())
-                    .accessibilityAddTraits(.isHeader)
-                lead("食事を写真か文章で送ると、カロリーと栄養が出ます。")
-            case .signInAgain(hasPendingWrites: false):
-                appName
-                lead("もう一度サインインしてください。同じ Apple ID で続けると、記録はそのまま戻ります。")
-            case .signInAgain(hasPendingWrites: true):
-                appName
-                lead("もう一度サインインしてください。同じ Apple ID で続けると、記録はそのまま戻り、まだ送っていない記録も送ります。")
-            }
+            Text("nu-tori")
+                .font(.title2.bold())
+            Text(lead)
+                .font(.body)
+                .foregroundStyle(.secondary)
+                .multilineTextAlignment(.center)
         }
-        .multilineTextAlignment(.center)
-    }
-
-    private var appName: some View {
-        Text("nu-tori")
-            .font(.title2.bold())
-    }
-
-    private func lead(_ text: String) -> some View {
-        Text(text)
-            .font(.body)
-            .foregroundStyle(.secondary)
     }
 
     private var appMark: some View {
@@ -99,6 +78,17 @@ struct SignInView: View {
             .frame(width: 56, height: 56)
             .background(Color.accentColor, in: RoundedRectangle(cornerRadius: 13))
             .accessibilityHidden(true)
+    }
+
+    private var lead: String {
+        switch prompt {
+        case .introduction:
+            "毎朝の体重と、食事の写真だけ。"
+        case .signInAgain(hasPendingWrites: false):
+            "もう一度サインインしてください。同じ Apple ID で続けると、記録はそのまま戻ります。"
+        case .signInAgain(hasPendingWrites: true):
+            "もう一度サインインしてください。同じ Apple ID で続けると、記録はそのまま戻り、まだ送っていない記録も送ります。"
+        }
     }
 
     private func failureMessage(for reason: AccountSession.SignInOutcome.FailureReason) -> String {
