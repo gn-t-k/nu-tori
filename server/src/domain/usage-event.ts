@@ -157,7 +157,7 @@ export type UsageEvent =
       daysAfterDeadline: number;
     }
   | {
-      // 本文・話題・すすめの理由は含めない（#1338 の「観測」）
+      // 本文・話題・すすめの理由は含めない（ADR-0017）
       name: "meal_feedback_ended";
       result: MealFeedbackOutcome["result"];
       usage: TokenUsage | undefined;

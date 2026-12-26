@@ -24,8 +24,8 @@ Preconditions:
 - `$D sign-in "$run" feedback` で作ったアカウント
 - `VERIFY_SERVER_ANTHROPIC_API_KEY` に鍵を渡して立てた回
 
-- **最初のひとこと。** 撮った食事と写真の控えを `feedback` のアカウントで2回送る（2つ目の `eatenAt` を1つ目より新しくする）。2つ目の食事の ID を `m` とする。`$D pull "$run" feedback | jq -c --arg m "$m" '[.[] | select(.kind=="meal_feedback" and .recordId==$m) | .record] | last'` を 5 秒おきに読む。`meal_estimation_status` が `estimated` になってから 20 秒以内に、`{"mealId":"<m>","body":"<ひとこと>","asksSetting":true}` が届く
-- **次のひとこと。** ひとことが届いたあと、食べた時刻が前より新しい食事をもう1つ送る。届いた `asksSetting` が `false` で、前の食事のひとことは変わらない
+- **最初のひとこと。** 目標を決めた `feedback` のアカウントで、撮った食事と写真の控えを送る。食事の ID を `m` とする。`$D pull "$run" feedback | jq -c --arg m "$m" '[.[] | select(.kind=="meal_feedback" and .recordId==$m) | .record] | last'` を 5 秒おきに読む。`meal_estimation_status` が `estimated` になってから 20 秒以内に、`{"mealId":"<m>","body":"<ひとこと>","asksSetting":true}` が届く
+- **次のひとこと。** ひとことが届いたあと、食べた時刻が前より新しい、別の料理の食事をもう1つ送る（同じ写真では話すことが無く、届かないことがある）。届いた `asksSetting` が `false` で、前の食事のひとことは変わらない
 - **ひとことについて尋ねる。** `create_sent_text` で「さっきのひとことは、何の話ですか？」を送る。届いた返事が、ひとことの中身に沿っている
 - **オフにする。** `$D push "$run" feedback "[{\"type\":\"update_meal_feedback_setting\",\"accountSettings\":{\"id\":\"$($D uuid)\",\"showsMealFeedback\":false}}]"` を送る。`applied` で、取りに行くと最後の `account_settings` の `showsMealFeedback` が `false`。そのあと食事を送ると、`estimated` になって 20 秒たっても `meal_feedback` は届かない
 - **消す。** ひとことのある食事に `$D push "$run" feedback "[{\"type\":\"delete_meal\",\"mealId\":\"$m\"}]"` を送る。`applied` で、取りに行くと `$m` の最後の変更に `meal_feedback_deletion`（`record` は空）がある
@@ -33,6 +33,6 @@ Preconditions:
 ## Gotchas
 
 - ひとことの無い食事もある。目標の無い新しいアカウントの1つ目の食事では、カロリーの半分以上を占める料理や材料が無いと話すことが無く、届かない。`wrangler.log` のアラームの行の `mealFeedbacks` が空なら、呼んでいない
-- 同じ日の、食べた時刻がより後の食事を先に送ると、あとから送った食事には届かない
+- 同じ日の、食べた時刻がより後の食事があると、前の食事には届かない。後の食事の推定が終わるのを待っているあいだも届かない
 - 端末の代わりが送るアプリの版は `server/e2e/device-client.ts` にある。1.4.0 より前にすると、ひとことは作られない
 - 鍵の無い回では届かない。壊れたと読まない
