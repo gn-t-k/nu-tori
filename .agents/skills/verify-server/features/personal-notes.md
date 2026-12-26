@@ -35,6 +35,4 @@ Preconditions:
 ## Gotchas
 
 - 変えることが無かった文章には `personal_note_reading` が届かない。届かないことを確かめるときは、返事が届いてから 15 秒待つ
-- `requestsPersonalNoteReading` を付けない文章からは何も覚えない
-- 食事と読み分けられた文章は読み取らない
 - 答えと取り消しは、当てはまらなくても `applied` を返す。取りに行った値で見る

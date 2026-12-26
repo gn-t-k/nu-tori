@@ -31,7 +31,6 @@ export const createHaikuPersonalNoteChangesRequest = ({
   output_config: { effort: "low", format: zodOutputFormat(haikuPersonalNoteChangesOutputSchema) },
 });
 
-// who を答えさせるのは、家族や友だちの話で本人の一覧を書き換えさせないため
 const haikuPersonalNoteChangesSystem = [
   "食事の記録アプリで、使う人が送った文章を読み、その人自身の事情や好みの一覧をどう変えるかを答えます。",
   "- 一覧に置くもの: これから先もずっと役に立つ、食べられないもの、苦手なもの、控えたいもの、食べ方の決めごと、いつもの作り方、生活の時間、食事を用意する事情、続けている運動",

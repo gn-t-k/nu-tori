@@ -11,7 +11,6 @@ export type PlannedPersonalNoteChange =
   | { type: "removed"; noteId: RecordId; previousBody: string }
   | { type: "asked"; body: string };
 
-// 提供元を待つあいだに使う人が直した覚えていることは、書き換えも消しもしない
 export const planPersonalNoteChanges = ({
   readChanges,
   givenNotes,

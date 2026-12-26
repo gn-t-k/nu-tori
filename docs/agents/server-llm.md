@@ -47,8 +47,6 @@
 
 ## 覚えていることの読み取り
 
-- 送った文章の返事ができたあとのアラームで、1回に1つの文章だけを読む。`create_sent_text` に `requestsPersonalNoteReading` が付いた文章だけにかける
-- 呼ぶ前に読み取りの行を書き、失敗しても止まってもやり直さない
 - 成否も回数も PostHog に送らない。聞いたことや断ったことが分かる値を、観測に足さない（ADR-0025）
 - 要求（`create-haiku-personal-note-changes-request.ts`）か答えの形を変えたら、`pnpm exec tsx evals/personal-notes/check-personal-notes.ts` を回し、想定と違う答えを見る
 

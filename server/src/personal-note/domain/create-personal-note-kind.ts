@@ -72,8 +72,9 @@ const decideUpdate = (
   receivedAt: Date,
 ): WriteDecision<AddedRecordType> => {
   const isGone = stores.personalNote.find(id) === undefined;
-  // 会話が消したものは、使う人が消すか元に戻すまで、元に戻せる変更に残る
-  if (isGone && stores.personalNoteReading.findUndoableChanges(id).length === 0) {
+  const wasRemovedByConversation =
+    isGone && stores.personalNoteReading.findUndoableChanges(id).length > 0;
+  if (isGone && !wasRemovedByConversation) {
     return rejectWrite("update", id, "record_not_found");
   }
   const body = toPersonalNoteBody(text);
@@ -88,7 +89,7 @@ const decideUpdate = (
     usageEvents: [],
     commit: (_receiptId, addChange) => {
       const notes = editPersonalNotes(stores, addChange);
-      if (isGone) {
+      if (wasRemovedByConversation) {
         notes.remove(id, receivedAt);
         notes.addWithNewId(body, receivedAt);
         return;
@@ -98,7 +99,6 @@ const decideUpdate = (
   };
 };
 
-// 会話が先に消していても受け付ける。元に戻すための前の文を、使う人が消した印として消すため
 const decideDelete = (
   stores: PersonalNoteKindStores,
   id: RecordId,

@@ -56,7 +56,7 @@ const decideAnswer = (
   }: Extract<PersonalNoteReadingWrite, { type: "answer_personal_note_question" }>,
   receivedAt: Date,
 ): WriteDecision<AddedRecordType> => {
-  const question = findOpenChange(stores, sentTextId, changeId);
+  const question = findChangeStillHoldingBody(stores, sentTextId, changeId);
   if (question?.type !== "asked") {
     return unchanged("answer", sentTextId);
   }
@@ -92,7 +92,7 @@ const decideUndo = (
   }: Extract<PersonalNoteReadingWrite, { type: "undo_personal_note_change" }>,
   receivedAt: Date,
 ): WriteDecision<AddedRecordType> => {
-  const change = findOpenChange(stores, sentTextId, changeId);
+  const change = findChangeStillHoldingBody(stores, sentTextId, changeId);
   if (change === undefined || change.type === "asked") {
     return unchanged("undo", sentTextId);
   }
@@ -112,8 +112,7 @@ const decideUndo = (
   });
 };
 
-// 文の行があることを「まだ答えも取り消しもできる」の印にする。答えた・元に戻した・あとから変えた変更は、文の行を消してある
-const findOpenChange = (
+const findChangeStillHoldingBody = (
   stores: PersonalNoteReadingKindStores,
   sentTextId: RecordId,
   changeId: RecordId,

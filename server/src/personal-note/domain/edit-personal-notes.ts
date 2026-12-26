@@ -32,7 +32,7 @@ export const editPersonalNotes = (
   return {
     forgetBody,
     add,
-    // 消したものを戻すとき。削除の印がある ID は生き返らせない
+    // 削除の印がある ID は、端末に生き返らせないため
     addWithNewId: (body: string, at: Date): void => {
       add({ id: generateRecordId(), body }, at);
     },
@@ -43,7 +43,6 @@ export const editPersonalNotes = (
     },
     remove: (id: RecordId, at: Date): void => {
       forgetPreviousBodies(id);
-      // 同じ文が、別の ID の「元に戻す」に残ることがある
       const note = stores.personalNote.find(id);
       if (note !== undefined) {
         forgetBody(note.body);
