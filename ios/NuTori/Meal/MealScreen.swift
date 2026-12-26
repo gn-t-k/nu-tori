@@ -19,10 +19,9 @@ struct MealScreen: View {
             if !card.meal.photoIds.isEmpty {
                 Section {
                     photos
-                }
-                .listRowInsets(EdgeInsets())
-                if let caption = card.meal.caption {
-                    Section {
+                        .listRowInsets(EdgeInsets())
+                } footer: {
+                    if let caption = card.meal.caption {
                         Text(caption)
                             .accessibilityIdentifier("meal-caption")
                     }

@@ -12,11 +12,6 @@ struct MealCardView: View {
             photos
             HStack(alignment: .center, spacing: 8) {
                 VStack(alignment: .leading, spacing: 2) {
-                    if let caption = card.meal.caption {
-                        Text(caption)
-                            .font(.subheadline)
-                            .lineLimit(3)
-                    }
                     namePlace
                     Text(eatenTimeText)
                         .font(.caption)
@@ -30,6 +25,12 @@ struct MealCardView: View {
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                         .monospacedDigit()
+                    }
+                    if let caption = card.meal.caption {
+                        Text(caption)
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                            .lineLimit(3)
                     }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -115,7 +116,7 @@ struct MealCardView: View {
         let nutrition = nutritionText.map { ([$0.kilocalories] + $0.pfc).joined(separator: " ") }
         let place = card.namePlace
         return [
-            "食事", card.meal.caption, place.dishNames, place.statusLine, eatenTimeText, nutrition,
+            "食事", place.dishNames, place.statusLine, eatenTimeText, nutrition, card.meal.caption,
         ]
         .compactMap(\.self).joined(separator: "、")
     }

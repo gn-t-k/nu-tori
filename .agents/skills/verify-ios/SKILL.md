@@ -117,7 +117,7 @@ $S/launch-local-server.sh "$run" "$server" deadline
 次は、このスキルで通せない。
 
 - クラウドのセッション（Linux）ではシミュレーターが無い。UI テストは CI の `ios-ui-test.yml` を手で回せる
-- Sign in with Apple、本物のヘルスケア、カメラ、写真を選ぶ標準の画面、通知、App Store の購入は、起動の値で差し替える（カメラは `features/meal-estimation.md`）。本物の振る舞いは、Sign in with Apple は `features/account.md` のとおり TestFlight の版で、ほかは `docs/agents/ios-release.md` の「実機の確認」で確かめる
+- Sign in with Apple、本物のヘルスケア、カメラ、写真を選ぶ標準の画面、通知、App Store の購入は、起動の値で差し替える。本物の振る舞いは、Sign in with Apple は `features/account.md` のとおり TestFlight の版で、ほかは `docs/agents/ios-release.md` の「実機の確認」で確かめる
 - 送り待ちの置き場の移行は、前の版が書いたファイルが要る。`docs/agents/ios-mac.md` の「置き場の移行を実機で確かめる」を開発者に頼む
 
 ## 片付け
