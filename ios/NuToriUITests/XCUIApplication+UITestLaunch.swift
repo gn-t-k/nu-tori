@@ -11,6 +11,7 @@ extension XCUIApplication {
         healthResponds: Bool = true,
         pickedPhotos: UITestPickedPhotos? = nil,
         lockoutDefaults: String? = nil,
+        composerDrafts: String? = nil,
         now: UITestNow = .morningBeforeNotice,
         dayPassesOnReturn: Bool = false,
         cacheHoldsRecords: Bool = false,
@@ -48,6 +49,9 @@ extension XCUIApplication {
         }
         if let lockoutDefaults {
             app.launchEnvironment["UI_TEST_LOCKOUT_DEFAULTS"] = lockoutDefaults
+        }
+        if let composerDrafts {
+            app.launchEnvironment["UI_TEST_COMPOSER_DRAFTS"] = composerDrafts
         }
         app.launchEnvironment["UI_TEST_NOW"] = now.launchValue
         if dayPassesOnReturn {

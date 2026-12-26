@@ -1,0 +1,59 @@
+import XCTest
+
+@MainActor
+final class SendCapturedMealWithCaptionUITests: XCTestCase {
+    private var app = XCUIApplication()
+
+    override func setUp() async throws {
+        try await super.setUp()
+        continueAfterFailure = false
+        app = .launched(
+            account: "signed-in", api: "meal-estimation", healthLatestKilograms: nil,
+            timeZone: "Asia/Tokyo")
+        XCTAssertTrue(app.addMealButton.waitForExistence(timeout: 5))
+    }
+
+    func test_撮った写真に文を添えて送るとカードと食事の画面に出ること() {
+        XCTAssertTrue(app.chooseFromAddMealMenu("写真を撮る"))
+        let shutter = app.buttons["camera-shutter"]
+        XCTAssertTrue(shutter.waitForExistence(timeout: 5))
+        XCTAssertTrue(waitUntilHittable(shutter))
+        XCTAssertTrue(app.composerField.isHittable)
+        attachScreenshot(of: app, named: "入力欄の下に出たカメラ")
+
+        shutter.tap()
+        XCTAssertTrue(app.buttons["camera-use"].waitForExistence(timeout: 10))
+        XCTAssertTrue(
+            app.descendants(matching: .any)["camera-reviewed-photo"].waitForExistence(timeout: 5))
+        attachScreenshot(of: app, named: "撮った写真の確かめ")
+
+        XCTAssertTrue(app.usePhoto())
+        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["composer-send"].isEnabled)
+        app.composerField.typeText("ご飯は大盛り")
+        attachScreenshot(of: app, named: "入力欄に載った写真と添えた文")
+
+        app.buttons["composer-send"].tap()
+        let card = app.buttons["meal-card"]
+        XCTAssertTrue(card.waitForExistence(timeout: 10))
+        XCTAssertTrue(waitUntil(card, matches: "label CONTAINS %@", "親子丼"))
+        XCTAssertTrue(card.label.contains("ご飯は大盛り"))
+        XCTAssertFalse(app.composerPhotos.firstMatch.exists)
+        XCTAssertTrue(waitUntil(app.composerField, matches: "value == %@", "書く"))
+        attachScreenshot(of: app, named: "添えた文の出た食事のカード")
+
+        dragTimelineDown()
+        XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 5))
+        XCTAssertTrue(waitUntilHittable(card))
+        card.tap()
+        XCTAssertTrue(app.navigationBars["食事"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["meal-caption"].waitForExistence(timeout: 5))
+        attachScreenshot(of: app, named: "添えた文の出た食事の画面")
+    }
+
+    private func dragTimelineDown() {
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.32)).press(
+            forDuration: 0.1,
+            thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.45)))
+    }
+}
