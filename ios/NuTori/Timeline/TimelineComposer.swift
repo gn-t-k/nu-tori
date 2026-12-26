@@ -224,7 +224,7 @@ struct TimelineComposer: View {
     private var textRow: some View {
         HStack(alignment: .bottom, spacing: 8) {
             TextField(
-                draft.isMeal ? "写真に文を添える" : "書く",
+                draft.isMeal ? "例：ごはん少なめ" : "書く",
                 text: Binding(
                     get: { draft.text.text }, set: { text in edit { $0.text = text } }),
                 axis: .vertical
