@@ -5,6 +5,7 @@
 ## Sub-features
 
 - `meal-captured` 撮った写真の食事を送ると、写真を待っている → 推定中 → 推定できた、と進む
+- `meal-captioned` 写真に添えた文（`create_meal` の `caption`）が、取りに行った食事に付き、推定に効く
 - `meal-picked` 撮っておいた写真の食事も同じく進む
 - `meal-written` 文章の食事（食事と読み分けた送った文章）が推定まで進む
 - `meal-awaiting-subscription` 無料体験の終わったアカウントの食事が、サブスクリプションを待っているになる

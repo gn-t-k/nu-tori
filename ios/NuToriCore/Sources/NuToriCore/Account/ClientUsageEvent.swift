@@ -242,7 +242,7 @@ public enum ClientUsageEvent: Sendable, Equatable {
                 "entry": .token(entry.token),
                 "photo_count": .count(photoCount),
                 "meal_count": .count(mealCount),
-                "captioned": .flag(captioned),
+                "has_caption": .flag(captioned),
             ]
         case .usualDishMealRecorded(let filtered, let outsideInitiallyShownCount):
             [

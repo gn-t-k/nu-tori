@@ -88,7 +88,7 @@ struct ClientUsageEventTests {
                     "entry": .token("picked"),
                     "photo_count": .count(7),
                     "meal_count": .count(3),
-                    "captioned": .flag(false),
+                    "has_caption": .flag(false),
                 ])
         }
     }
@@ -123,7 +123,7 @@ struct ClientUsageEventTests {
         @Test("入口を captured にし、添えたかの旗を載せること")
         func namesTheEntry() {
             #expect(event.fields["entry"] == .token("captured"))
-            #expect(event.fields["captioned"] == .flag(true))
+            #expect(event.fields["has_caption"] == .flag(true))
         }
     }
 
