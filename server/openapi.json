@@ -25,6 +25,7 @@
           "ingredient",
           "meal",
           "meal_estimation_status",
+          "meal_feedback",
           "notice",
           "sent_text",
           "sent_text_status",
@@ -575,6 +576,27 @@
           "status"
         ],
         "description": "kind が meal_estimation_status の変更の record。recordId は食事の ID。食事が消えたら kind が meal_estimation_status_deletion で record が空の変更が届く"
+      },
+      "MealFeedbackRecord": {
+        "type": "object",
+        "properties": {
+          "mealId": {
+            "type": "string"
+          },
+          "body": {
+            "type": "string"
+          },
+          "asksSetting": {
+            "type": "boolean",
+            "description": "この文の下で、食事のたびにフィードバックを出すかを聞くか。アカウントで1つの食事だけが true。答えたあとも true のまま"
+          }
+        },
+        "required": [
+          "mealId",
+          "body",
+          "asksSetting"
+        ],
+        "description": "kind が meal_feedback の変更の record。食事のあとに AI が書いたフィードバック。recordId は食事の ID。食事が消えたら kind が meal_feedback_deletion で record が空の変更が届く"
       },
       "NoticeRecord": {
         "type": "object",

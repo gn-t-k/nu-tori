@@ -8,6 +8,7 @@ import { createExpenditureEstimateStore } from "../expenditure-estimate/durable-
 import { createGoalStore } from "../goal/durable-object/create-goal-store";
 import { createIngredientStore } from "../ingredient/durable-object/create-ingredient-store";
 import { createMealPhotoStore } from "../meal/durable-object/create-meal-photo-store";
+import { createMealFeedbackStore } from "../meal-feedback/durable-object/create-meal-feedback-store";
 import { createNoticeStore } from "../notice/durable-object/create-notice-store";
 import { writeReplyEvents } from "../reply/domain/write-reply-events";
 import { createReplyStore } from "../reply/durable-object/create-reply-store";
@@ -47,6 +48,7 @@ export const createRecordKindStores = (
     ingredient: createIngredientStore(db),
     meal,
     mealEstimationStatus,
+    mealFeedback: createMealFeedbackStore(db),
     notice: createNoticeStore(db),
     sentText,
     sentTextStatus,
