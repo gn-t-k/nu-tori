@@ -21,6 +21,12 @@ struct MealScreen: View {
                     photos
                 }
                 .listRowInsets(EdgeInsets())
+                if let caption = card.meal.caption {
+                    Section {
+                        Text(caption)
+                            .accessibilityIdentifier("meal-caption")
+                    }
+                }
             } else if let sentText {
                 Section {
                     Text(sentText.body)

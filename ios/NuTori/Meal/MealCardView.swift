@@ -12,6 +12,11 @@ struct MealCardView: View {
             photos
             HStack(alignment: .center, spacing: 8) {
                 VStack(alignment: .leading, spacing: 2) {
+                    if let caption = card.meal.caption {
+                        Text(caption)
+                            .font(.subheadline)
+                            .lineLimit(3)
+                    }
                     namePlace
                     Text(eatenTimeText)
                         .font(.caption)
@@ -109,8 +114,10 @@ struct MealCardView: View {
     private var accessibilityText: String {
         let nutrition = nutritionText.map { ([$0.kilocalories] + $0.pfc).joined(separator: " ") }
         let place = card.namePlace
-        return ["食事", place.dishNames, place.statusLine, eatenTimeText, nutrition]
-            .compactMap(\.self).joined(separator: "、")
+        return [
+            "食事", card.meal.caption, place.dishNames, place.statusLine, eatenTimeText, nutrition,
+        ]
+        .compactMap(\.self).joined(separator: "、")
     }
 
     private func photoTile(_ photoId: UUID, aspectRatio: CGFloat) -> some View {
