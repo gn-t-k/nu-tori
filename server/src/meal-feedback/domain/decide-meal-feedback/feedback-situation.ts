@@ -10,14 +10,10 @@ import { computeMealSlot, type MealSlot } from "./compute-meal-slot";
 
 export type FeedbackSituation = {
   meal: FeedbackMeal;
-  // どれも食べた順
   todayMeals: readonly FeedbackMeal[];
   pastMeals: readonly FeedbackMeal[];
-  // 新しい順。朝・昼・夜の記録があり、値の分からない食事が無い日
   fullyRecordedPastDays: readonly RecordedDay[];
-  // 目標が無いか、今日の食事に値の分からないものがあれば undefined
   dayBalance: { guide: MainNutrition; total: MainNutrition } | undefined;
-  // 食べてから時間がたって記録した食事では、次の食事の話をしない
   isRecordedLate: boolean;
   previousFeedbacks: readonly (PreviousMealFeedback & { daysAgo: number })[];
 };
@@ -26,7 +22,6 @@ export type FeedbackMeal = {
   daysAgo: number;
   slot: MealSlot;
   name: string;
-  // 同じ料理の組み合わせなら同じ値
   dishKey: string;
   nutrition: MainNutrition;
   dishes: MealFeedbackSourceContents["dishes"];

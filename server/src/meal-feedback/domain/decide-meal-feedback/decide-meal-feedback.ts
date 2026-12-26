@@ -11,7 +11,6 @@ export type DecidedMealFeedback = {
   request: MealFeedbackRequest;
 } & Pick<FeedbackTopicChoice, "nutrient" | "suggestionReason">;
 
-// undefined は、この食事にはフィードバックを出さない
 export const decideMealFeedback = (source: MealFeedbackSource): DecidedMealFeedback | undefined => {
   const current = source.meals.find(({ id }) => id === source.mealId);
   if (

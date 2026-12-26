@@ -7,9 +7,7 @@ import type { MealSuggestionReason } from "./meal-suggestion-reason";
 export type MealFeedbackSource = {
   mealId: RecordId;
   meals: readonly MealFeedbackSourceMeal[];
-  // 目標が無ければ undefined
   dailyGuide: MainNutrition | undefined;
-  // 決めた順に並ぶ
   previousFeedbacks: readonly PreviousMealFeedback[];
   callCountInLastDay: number;
 };
@@ -19,9 +17,7 @@ export type MealFeedbackSourceMeal = {
   eatenAt: Date;
   sentAt: Date;
   calendarDay: string;
-  // HH:mm
   localTime: string;
-  // 推定を待っている・推定できなかった・主な栄養に分からない値がある食事は undefined
   contents: MealFeedbackSourceContents | undefined;
 };
 

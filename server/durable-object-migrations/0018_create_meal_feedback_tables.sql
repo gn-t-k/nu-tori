@@ -37,7 +37,7 @@ CREATE TABLE meal_feedbacks (
   written_at INTEGER NOT NULL
 );
 
--- 提供元を呼ぶ前に書く。食事を消しても24時間の回数を戻さないため、食事を指さない
+-- 食事を消しても24時間の回数を戻さないため、食事を指さない
 CREATE TABLE meal_feedback_calls (
   id TEXT PRIMARY KEY,
   started_at INTEGER NOT NULL

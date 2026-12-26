@@ -104,7 +104,6 @@ const assembleWindow = (
     );
   const windowStart = findEarliest([
     windowUtterances[0]?.at,
-    // 発言を落とした窓では、落とした発言の時期のひとことも落とす
     ...(start === 0 ? [feedbacks[0]?.writtenAt] : []),
   ]);
   if (windowStart === undefined) {

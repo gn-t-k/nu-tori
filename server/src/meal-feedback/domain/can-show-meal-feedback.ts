@@ -1,4 +1,3 @@
-// この版からアプリが食後のフィードバックを出す。前の版の人の分を作らないために見る
 const firstVersion = [1, 4, 0] as const;
 
 export const canShowMealFeedback = (appVersion: string): boolean => {

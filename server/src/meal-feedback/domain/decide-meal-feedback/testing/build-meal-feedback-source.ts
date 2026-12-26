@@ -27,7 +27,6 @@ const dish = (
   })),
 });
 
-// 時刻は UTC の同じ数字で置く。日と時刻は calendarDay と localTime で決まり、eatenAt は順と、送るまでの時間にだけ使う
 const meal = (
   calendarDay: string,
   localTime: string,
@@ -66,7 +65,6 @@ const unknownMeal = (
   };
 };
 
-// 並びの最後の食事を、いま記録した食事にする
 const source = (
   meals: readonly MealFeedbackSourceMeal[],
   overrides: Partial<MealFeedbackSource> = {},

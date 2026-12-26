@@ -41,7 +41,7 @@ export const decideMealFeedbacks = (
     };
   });
 
-// 決め損ねた食事も出さないと決めて、待ちから外す。残すと、アラームが同じ食事で回り続ける
+// 決め損ねた食事を待ちに残すと、アラームが同じ食事で回り続ける
 const tryDecide = (
   stores: Parameters<typeof readMealFeedbackSource>[0],
   meal: Meal,

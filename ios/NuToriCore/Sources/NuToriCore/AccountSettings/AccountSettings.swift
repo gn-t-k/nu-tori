@@ -3,7 +3,6 @@ public import Foundation
 public struct AccountSettings: Sendable, Equatable {
     public let id: UUID
     public let sendsUsageData: Bool
-    // nil は、まだ答えていない
     public let showsMealFeedback: Bool?
 
     public init(id: UUID, sendsUsageData: Bool, showsMealFeedback: Bool?) {

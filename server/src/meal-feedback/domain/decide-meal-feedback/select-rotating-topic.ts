@@ -4,7 +4,6 @@ import type { FeedbackTopicChoice } from "./feedback-topic-choice";
 import { formatRelativeDay } from "./format-relative-day";
 import { feedbackNutrients, nutrientLabels } from "./nutrient-labels";
 
-// 前と違う話題のうち、しばらく出していないものを選ぶ。ほかに無ければ、同じ話題は2回まで続ける
 export const selectRotatingTopic = (
   situation: FeedbackSituation,
 ): FeedbackTopicChoice | undefined => {
@@ -115,7 +114,7 @@ const comparePreviousMeal = ({
   };
 };
 
-// 1日の目安が無いときに、栄養素ごとの差の大きさをそろえて比べる物差し。食品表示基準の栄養素等表示基準値
+// 食品表示基準の栄養素等表示基準値
 const nutrientReferenceValues: MainNutrition = {
   energyKcal: 2200,
   protein: 81,

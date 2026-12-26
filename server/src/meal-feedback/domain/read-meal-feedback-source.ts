@@ -15,7 +15,6 @@ import type {
   MealFeedbackSourceMeal,
 } from "./meal-feedback-source";
 
-// 今日とその前の14日
 const sourceDays = 15;
 
 export const readMealFeedbackSource = (
