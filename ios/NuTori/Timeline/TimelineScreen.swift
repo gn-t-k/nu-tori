@@ -641,8 +641,21 @@ struct TimelineScreen: View {
             showsCameraNotice: navigation.presentation == .cameraPermissionNotice,
             showsUsualDishes: !snapshot.usualDishCandidates.isEmpty,
             focusRequests: composerFocusRequests,
+            row: { draft, fieldFocused in
+                ComposerRow(
+                    for: draft, fieldFocused: fieldFocused, capture: composerDraft.capture,
+                    usualDishes: snapshot.usualDishCandidates, filter: usualDishFilter,
+                    requiresSubscription: snapshot.requiresSubscription)
+            },
             loadPhoto: loadDraftPhoto,
             onEdit: { composerDraft.edit($0) },
+            onAttachUsualDish: { candidate in
+                send(.composerTapped)
+                Task {
+                    await composerDraft.attach(candidate, animating: Self.animateComposer)
+                }
+            },
+            onRemoveUsualDish: { composerDraft.removeUsualDish(id: $0) },
             onRemovePhoto: { composerDraft.removePhoto(id: $0) },
             onCapture: {
                 send(.cameraTapped(canAddPhoto: composerDraft.draft.canAddPhoto))
@@ -675,15 +688,15 @@ struct TimelineScreen: View {
                 let sentAt = now()
                 Task {
                     await composerDraft.send(
-                        at: sentAt,
-                        animating: { change in
-                            withAnimation(TimelineComposer.motion) { change() }
-                        },
-                        perform: outcome(of:))
+                        at: sentAt, animating: Self.animateComposer, perform: outcome(of:))
                 }
             },
             onOpenPaywall: { send(.paywallRequested(.composerChip)) }
         )
+    }
+
+    private static func animateComposer(_ change: () -> Void) {
+        withAnimation(TimelineComposer.motion) { change() }
     }
 
     private var isCameraShowing: Bool { navigation.presentation.isShowingCamera }
