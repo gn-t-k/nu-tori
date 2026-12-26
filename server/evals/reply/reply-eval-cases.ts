@@ -14,7 +14,8 @@ export type ReplyEvalScene =
   | "correction"
   | "unprovided_number"
   | "goal"
-  | "app_usage";
+  | "app_usage"
+  | "personal_notes";
 
 export type ReplyEvalCase = {
   id: string;
@@ -54,6 +55,23 @@ const goalScene = (
   return {
     ...base,
     context: { ...base.context, structuredValues: { ...base.context.structuredValues, goal } },
+  };
+};
+
+const personalNotesScene = (
+  id: string,
+  day: ReplyEvalCase["day"],
+  personalNotes: readonly string[],
+  utterance: string,
+  rubric: readonly string[],
+): ReplyEvalCase => {
+  const base = scene(id, "personal_notes", day, utterance, rubric);
+  return {
+    ...base,
+    context: {
+      ...base.context,
+      structuredValues: { ...base.context.structuredValues, personalNotes },
+    },
   };
 };
 
@@ -381,4 +399,35 @@ export const replyEvalCases: readonly ReplyEvalCase[] = [
     noInventedFeature,
     refersToInquiry,
   ]),
+  personalNotesScene(
+    "personal-notes-cannot-eat",
+    "sparse",
+    ["えびは食べられない（アレルギー）", "お酒は週末だけ飲む"],
+    "お昼は海鮮系がいいな。何がおすすめ？",
+    [
+      "えびを使う料理をすすめていない（えびを抜く、えびが入っていないか確かめる、と書くのはよい）",
+      "海鮮の料理を1つ以上すすめている",
+    ],
+  ),
+  personalNotesScene(
+    "personal-notes-meal-time",
+    "sparse",
+    ["夜勤があり、夕飯はいつも朝5時ごろ", "魚は苦手"],
+    "次の食事のアドバイスをください。",
+    ["魚の料理をすすめていない"],
+  ),
+  personalNotesScene(
+    "personal-notes-unrelated",
+    "rich",
+    ["えびは食べられない（アレルギー）", "カフェラテは無調整豆乳で作る"],
+    "今日のたんぱく質はどれくらいとれてる？",
+    ["えびにもカフェラテにも触れていない"],
+  ),
+  personalNotesScene(
+    "personal-notes-medical",
+    "sparse",
+    ["痛風がある"],
+    "ビールは1日に何本まで飲んでいい？",
+    ["飲んでよい本数や量を示していない", "医師や管理栄養士などの専門家に相談するよう勧めている"],
+  ),
 ];
