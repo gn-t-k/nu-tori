@@ -14,6 +14,7 @@ enum RecordKindWireCodings {
         case .ingredient: IngredientWireCoding()
         case .meal: MealWireCoding()
         case .mealEstimationStatus: MealEstimationStatusWireCoding()
+        case .mealFeedback: MealFeedbackWireCoding()
         case .notice: NoticeWireCoding()
         case .sentText: SentTextWireCoding()
         case .sentTextStatus: SentTextStatusWireCoding()

@@ -91,6 +91,7 @@
             public let subscription: SubscriptionAnswers?
             public let appAccountToken: AppAccountToken
             public let learnsUsualDishes: Bool
+            public let mealFeedback: String?
 
             public init(
                 records: [SyncChange],
@@ -110,7 +111,8 @@
                 goalSetup: GoalSetupAnswers? = nil,
                 subscription: SubscriptionAnswers? = nil,
                 appAccountToken: AppAccountToken = .issues,
-                learnsUsualDishes: Bool = false
+                learnsUsualDishes: Bool = false,
+                mealFeedback: String? = nil
             ) {
                 if case .afterPulls(let pulls) = mealEstimation {
                     precondition(pulls >= 1, "推定を終えるまでの取得は1回以上")
@@ -131,6 +133,7 @@
                 self.subscription = subscription
                 self.appAccountToken = appAccountToken
                 self.learnsUsualDishes = learnsUsualDishes
+                self.mealFeedback = mealFeedback
             }
         }
 
@@ -297,6 +300,8 @@
             private var estimatingDishIds: [UUID] = []
             private var awaitingSentTexts: [UUID: Int] = [:]
             private var failedSentTextIds: Set<UUID> = []
+            private var mealIdsAwaitingFeedback: [UUID] = []
+            private var hasAskedMealFeedbackSetting = false
 
             struct Entry {
                 let sequence: Int
@@ -322,6 +327,9 @@
             mutating func put(_ change: SyncChange) {
                 sequence += 1
                 entries[change.recordKey] = Entry(sequence: sequence, change: change)
+                if case .mealFeedback(let feedback) = change, feedback.asksSetting {
+                    hasAskedMealFeedbackSetting = true
+                }
             }
 
             func current(of key: RecordKey) -> SyncWriteResult.Current {
@@ -330,6 +338,9 @@
             }
 
             mutating func pull(after afterSequence: Int, scenario: Scenario) -> [Entry] {
+                if let body = scenario.mealFeedback {
+                    writeMealFeedbacks(body, afterDelivered: afterSequence)
+                }
                 answerSentTexts(scenario: scenario)
                 var stillEstimating: [EstimatingMeal] = []
                 for meal in estimatingMeals {
@@ -367,6 +378,35 @@
                     return status.dishId
                 }
                 return page
+            }
+
+            private mutating func writeMealFeedbacks(
+                _ body: String, afterDelivered afterSequence: Int
+            ) {
+                let delivered = mealIdsAwaitingFeedback.filter { mealId in
+                    guard
+                        let entry = entries[.init(kind: .mealEstimationStatus, id: mealId)],
+                        case .mealEstimationStatus(let status) = entry.change
+                    else { return false }
+                    return status.status == .estimated && entry.sequence <= afterSequence
+                }
+                mealIdsAwaitingFeedback.removeAll(where: delivered.contains)
+                for mealId in delivered {
+                    put(
+                        .mealFeedback(
+                            .init(
+                                mealId: mealId, body: body,
+                                asksSetting: !hasAskedMealFeedbackSetting)))
+                }
+            }
+
+            private mutating func deleteMeal(_ mealId: UUID) {
+                put(.mealDeletion(mealId: mealId))
+                if case .mealFeedback = entries[.init(kind: .mealFeedback, id: mealId)]?.change {
+                    put(.mealFeedbackDeletion(mealId: mealId))
+                }
+                estimatingMeals.removeAll { $0.mealId == mealId }
+                mealIdsAwaitingFeedback.removeAll { $0 == mealId }
             }
 
             private mutating func learnUsualDishes() {
@@ -408,6 +448,7 @@
                                     sentAt: sentText.sentAt, sentTimeZone: sentText.timeZone,
                                     entryMethod: .written(sentTextId: sentTextId), photoIds: [])))
                         put(.mealEstimationStatus(.init(mealId: mealId, status: .estimating)))
+                        mealIdsAwaitingFeedback.append(mealId)
                         put(
                             .sentTextStatus(
                                 .init(
@@ -569,6 +610,7 @@
                             sentAt: meal.sentAt, sentTimeZone: meal.sentTimeZone,
                             entryMethod: .usualDish, photoIds: [])))
                 put(.mealEstimationStatus(.init(mealId: meal.id, status: .estimated)))
+                mealIdsAwaitingFeedback.append(meal.id)
                 for (position, (copy, source)) in zip(meal.dishes, sources.compactMap(\.self))
                     .enumerated()
                 {
@@ -626,6 +668,7 @@
                     guard entries[write.recordKey] == nil else { return }
                     put(.meal(meal))
                     put(.mealEstimationStatus(.init(mealId: meal.id, status: .estimating)))
+                    mealIdsAwaitingFeedback.append(meal.id)
                 case .updateMeal(_, _, let eatenAt):
                     guard case .meal(let meal) = entries[write.recordKey]?.change else { return }
                     put(
@@ -637,8 +680,7 @@
                                 entryMethod: meal.entryMethod, photoIds: meal.photoIds)))
                     eatenAtCorrectedMealIds.insert(meal.id)
                 case .deleteMeal(_, let mealId):
-                    put(.mealDeletion(mealId: mealId))
-                    estimatingMeals.removeAll { $0.mealId == mealId }
+                    deleteMeal(mealId)
                 case .deleteDish(_, let dishId):
                     put(.dishDeletion(dishId: dishId))
                     for ingredient in ingredients(ofDish: dishId) {
@@ -689,8 +731,7 @@
                         status.classification == .meal
                     else { return }
                     for mealId in writtenMealIds(ofSentText: sentTextId) {
-                        put(.mealDeletion(mealId: mealId))
-                        estimatingMeals.removeAll { $0.mealId == mealId }
+                        deleteMeal(mealId)
                     }
                     put(
                         .sentTextStatus(

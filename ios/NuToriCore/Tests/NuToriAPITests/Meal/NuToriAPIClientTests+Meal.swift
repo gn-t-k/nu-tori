@@ -112,8 +112,13 @@ extension NuToriAPIClientTests {
                                "record":{"id":"\(id)","eatenAt":1767225600123,"eatenAtUtcOffsetSeconds":32400,
                                  "sentAt":1767225660000,"sentTimeZone":"Asia/Tokyo","entryMethod":"drawn","photos":[]}},
                               {"sequence":5,"kind":"meal_deletion","recordId":"\(id)","record":{}},
-                              {"sequence":6,"kind":"meal_estimation_status_deletion","recordId":"\(id)","record":{}}
-                            ],"hasMore":false,"nextAfterSequence":6,"startedOn":"2026-09-29"}
+                              {"sequence":6,"kind":"meal_estimation_status_deletion","recordId":"\(id)","record":{}},
+                              {"sequence":7,"kind":"meal_feedback","recordId":"\(id)",
+                               "record":{"mealId":"\(id)","body":"今日はあと約 1,400 kcal 使えます。","asksSetting":true}},
+                              {"sequence":8,"kind":"meal_feedback","recordId":"\(id)",
+                               "record":{"mealId":"\(id)"}},
+                              {"sequence":9,"kind":"meal_feedback_deletion","recordId":"\(id)","record":{}}
+                            ],"hasMore":false,"nextAfterSequence":9,"startedOn":"2026-09-29"}
                             """
                     ),
                     appBuildGate: .sample,
@@ -121,7 +126,7 @@ extension NuToriAPIClientTests {
                 )
             }
 
-            @Test("食事・推定の状態・それぞれの削除の印を解き、知らない状態と入口は読み飛ばせる形で返すこと")
+            @Test("食事・推定の状態・ひとこと・それぞれの削除の印を解き、知らない状態と入口と中身の足りないひとことは読み飛ばせる形で返すこと")
             func returnsMealChanges() async throws {
                 let result = try await client.pullSyncChanges(
                     afterSequence: 0, clientState: .fixture())
@@ -140,9 +145,16 @@ extension NuToriAPIClientTests {
                                     .unknown(kind: "meal"),
                                     .mealDeletion(mealId: mealId),
                                     .mealEstimationStatusDeletion(mealId: mealId),
+                                    .mealFeedback(
+                                        SyncedMealFeedback(
+                                            mealId: mealId,
+                                            body: "今日はあと約 1,400 kcal 使えます。",
+                                            asksSetting: true)),
+                                    .unknown(kind: "meal_feedback"),
+                                    .mealFeedbackDeletion(mealId: mealId),
                                 ],
                                 hasMore: false,
-                                nextAfterSequence: 6,
+                                nextAfterSequence: 9,
                                 startedOn: "2026-09-29"
                             )))
             }
