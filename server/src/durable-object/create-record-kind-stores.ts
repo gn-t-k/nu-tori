@@ -14,6 +14,7 @@ import { writeReplyEvents } from "../reply/domain/write-reply-events";
 import { createReplyStore } from "../reply/durable-object/create-reply-store";
 import { createEventWriteStores } from "./create-event-write-stores";
 import { createFirstSignInStore } from "./create-first-sign-in-store";
+import { createLatestAppVersionStore } from "./create-latest-app-version-store";
 import { createLatestTimeZoneStore } from "./create-latest-time-zone-store";
 import { createSubscriptionStatusStore } from "../subscription-status/durable-object/create-subscription-status-store";
 import { createUsualWeighingTimeStore } from "../usual-weighing-time/durable-object/create-usual-weighing-time-store";
@@ -57,6 +58,7 @@ export const createRecordKindStores = (
     weeklyReview: createWeeklyReviewStore(db),
     weightRecord: createWeightRecordStore(db),
     firstSignIn: createFirstSignInStore(db),
+    latestAppVersion: createLatestAppVersionStore(db),
     latestTimeZone: createLatestTimeZoneStore(db),
     mealPhoto: createMealPhotoStore(db),
     estimationSchedule,

@@ -1,0 +1,406 @@
+import { runInDurableObject } from "cloudflare:test";
+import { env } from "cloudflare:workers";
+import { drizzle } from "drizzle-orm/durable-sqlite";
+import { beforeEach, describe, expect, test, vi } from "vitest";
+import { updateMealFeedbackSettingWrite } from "../../account-settings/http/testing/update-meal-feedback-setting-write";
+import { mockExchangeAppleAuthorizationCodeOk } from "../../auth/exchange-apple-authorization-code/exchange-apple-authorization-code.mock";
+import { mockAppleKeysEndpointOk } from "../../auth/testing";
+import { addDays } from "../../domain/add-days";
+import { computeCalendarDayInTimeZone } from "../../domain/compute-calendar-day-in-time-zone";
+import { LlmCallError } from "../../domain/llm-call-error";
+import { generateRecordId } from "../../domain/record-id";
+import { durableObjectTables } from "../../durable-object/durable-object-tables";
+import { getAccountDurableObject } from "../../durable-object/get-account-durable-object";
+import { durableObjectFactory } from "../../durable-object/testing/durable-object-factory";
+import type { IdentifiedDishes } from "../../estimation/domain/estimation-provider";
+import { mockCreateEstimationProviderOk } from "../../estimation/durable-object/create-estimation-provider/create-estimation-provider.mock";
+import { runEstimationAlarm } from "../../estimation/http/testing/run-estimation-alarm";
+import { useFakeClock } from "../../estimation/http/testing/use-fake-clock";
+import { putMealPhoto } from "../../http/meal-photo-routes/testing/put-meal-photo";
+import { enableUsageEventSending } from "../../http/sync-routes/testing/enable-usage-event-sending";
+import { pullSyncChanges, type PullResult } from "../../http/sync-routes/testing/pull-sync-changes";
+import { pushSyncWrites } from "../../http/sync-routes/testing/push-sync-writes";
+import { readRows } from "../../http/sync-routes/testing/read-rows";
+import { signInTestAccount } from "../../http/testing";
+import { createMealWrite } from "../../meal/http/testing/create-meal-write";
+import { deleteMealWrite } from "../../meal/http/testing/delete-meal-write";
+import {
+  mockPostHogCaptureEndpointOk,
+  readPostHogCapturedEvents,
+} from "../../observability/testing";
+import { placeFreeTrialLastDay } from "../../subscription-status/http/testing/place-free-trial-last-day";
+import { mockDecideMealFeedbackError } from "../domain/decide-meal-feedback/decide-meal-feedback.mock";
+import {
+  mockCreateMealFeedbackProviderError,
+  mockCreateMealFeedbackProviderOk,
+} from "../durable-object/create-meal-feedback-provider/create-meal-feedback-provider.mock";
+
+const ingredient = (
+  name: string,
+  [energyKcal, protein, fat, carbohydrate]: readonly [number, number, number, number],
+): IdentifiedDishes["dishes"][number]["ingredients"][number] => ({
+  name,
+  quantity: 100,
+  unit: "g",
+  edibleGrams: 100,
+  foodCompositionQuery: name,
+  nutritionLabel: {
+    basisGrams: 100,
+    basisGramsEstimated: false,
+    nutrients: {
+      energy_kcal: energyKcal,
+      protein_g: protein,
+      fat_g: fat,
+      carbohydrate_g: carbohydrate,
+    },
+  },
+});
+
+const oyakodon: IdentifiedDishes = {
+  dishes: [
+    {
+      name: "親子丼",
+      quantity: 1,
+      unit: "杯",
+      ingredients: [
+        ingredient("ごはん", [400, 6, 1, 90]),
+        ingredient("鶏もも肉", [280, 24, 17, 4]),
+      ],
+    },
+  ],
+};
+
+const appVersion = "1.4.0";
+
+describe("食後のフィードバックを作る", () => {
+  let accountId: string;
+  let sessionToken: string;
+  let today: string;
+  let clock: ReturnType<typeof useFakeClock>;
+  beforeEach(async () => {
+    mockAppleKeysEndpointOk();
+    mockExchangeAppleAuthorizationCodeOk();
+    ({ accountId, sessionToken } = await signInTestAccount(generateRecordId()));
+    today = addDays(computeCalendarDayInTimeZone(new Date(), "Asia/Tokyo"), 1);
+    clock = useFakeClock(Date.parse(`${today}T12:30:00+09:00`));
+    mockCreateEstimationProviderOk({ identifiedDishes: oyakodon });
+  });
+
+  const push = (writes: unknown[], clientState: Record<string, unknown> = { appVersion }) =>
+    pushSyncWrites(sessionToken, { writes, clientState });
+
+  const recordMeal = async (
+    options: { meal?: Record<string, unknown>; clientState?: Record<string, unknown> } = {},
+  ) => {
+    const mealId = generateRecordId();
+    const photoId = generateRecordId();
+    await push(
+      [createMealWrite({ meal: { id: mealId, photos: [{ id: photoId }], ...options.meal } })],
+      options.clientState,
+    );
+    await putMealPhoto(sessionToken, photoId);
+    return mealId;
+  };
+
+  const pullFeedbacks = async () =>
+    (
+      await (
+        await pullSyncChanges(sessionToken, { clientState: { appVersion } })
+      ).json<PullResult>()
+    ).changes
+      .filter(({ kind }) => kind === "meal_feedback")
+      .map(({ record }) => record);
+
+  // 無料体験の終わりのような、先の日のアラームは数えない
+  const hasAlarmWithinHour = () =>
+    runInDurableObject(getAccountDurableObject(env, accountId), async (_, state) => {
+      const alarmAt = await state.storage.getAlarm();
+      return alarmAt !== null && alarmAt <= Date.now() + 3_600_000;
+    });
+
+  describe("食事の推定が終わったとき", () => {
+    let mealId: string;
+    let writeFeedback: ReturnType<typeof mockCreateMealFeedbackProviderOk>;
+    let captureSpy: ReturnType<typeof mockPostHogCaptureEndpointOk>;
+    beforeEach(async () => {
+      writeFeedback = mockCreateMealFeedbackProviderOk({ body: " ごはんが6割くらいです。\n" });
+      await enableUsageEventSending(accountId);
+      captureSpy = mockPostHogCaptureEndpointOk();
+      mealId = await recordMeal();
+      await runEstimationAlarm(accountId);
+    });
+
+    test("ひとことが届き、最初なので設定を聞くこと", async () => {
+      expect(await pullFeedbacks()).toEqual([
+        { mealId, body: "ごはんが6割くらいです。", asksSetting: true },
+      ]);
+    });
+
+    test("提供元に、選んだ話題と記録から出した事実を渡すこと", () => {
+      expect(writeFeedback.mock.calls.map(([request]) => request)).toEqual([
+        {
+          topic: "energy_breakdown",
+          facts: [
+            "いまの食事: 親子丼、680 kcal",
+            "ごはん: 400 kcal（この食事の約59%）",
+            "鶏もも肉: 280 kcal（この食事の約41%）",
+            "次の食事の例: 添えない",
+          ],
+          recentBodies: [],
+        },
+      ]);
+    });
+
+    test("話題と本文を含めず、結果と使ったトークンを利用の出来事で送ること", () => {
+      expect(
+        readPostHogCapturedEvents(captureSpy).filter(
+          ({ event }) => event === "meal_feedback_ended",
+        ),
+      ).toEqual([
+        {
+          event: "meal_feedback_ended",
+          distinct_id: accountId,
+          properties: {
+            result: "written",
+            input_tokens: 900,
+            output_tokens: 60,
+            $geoip_disable: true,
+          },
+        },
+      ]);
+    });
+
+    test("すぐ動くアラームを張り直さないこと", async () => {
+      expect(await hasAlarmWithinHour()).toBe(false);
+    });
+
+    describe("次の食事を記録したとき", () => {
+      let nextMealId: string;
+      beforeEach(async () => {
+        clock.advance(60_000);
+        nextMealId = await recordMeal();
+        await runEstimationAlarm(accountId);
+      });
+
+      test("前の食事には作り直さず、次の食事のひとことでは設定を聞かないこと", async () => {
+        expect(await pullFeedbacks()).toEqual([
+          { mealId, body: "ごはんが6割くらいです。", asksSetting: true },
+          { mealId: nextMealId, body: "ごはんが6割くらいです。", asksSetting: false },
+        ]);
+      });
+
+      test("前のひとことを、最近出したものとして提供元に渡すこと", () => {
+        expect(writeFeedback.mock.lastCall?.[0].recentBodies).toEqual(["ごはんが6割くらいです。"]);
+      });
+    });
+  });
+
+  describe("1日の目安があるとき", () => {
+    let writeFeedback: ReturnType<typeof mockCreateMealFeedbackProviderOk>;
+    beforeEach(async () => {
+      writeFeedback = mockCreateMealFeedbackProviderOk();
+      await runInDurableObject(getAccountDurableObject(env, accountId), async (_, state) => {
+        const factory = durableObjectFactory(
+          drizzle(state.storage, { schema: durableObjectTables }),
+        );
+        const goal = await factory.goals.create({ startedOn: today });
+        await factory.dailyGuides.create({
+          goalId: goal.id,
+          effectiveOn: today,
+          energyKcal: 1900,
+        });
+      });
+      await recordMeal();
+      await runEstimationAlarm(accountId);
+    });
+
+    test("残りのカロリーを話題にすること", () => {
+      expect(writeFeedback.mock.calls.map(([request]) => request)).toEqual([
+        expect.objectContaining({
+          topic: "remaining_energy",
+          facts: expect.arrayContaining(["1日の目安 1900 kcal のうち、残りは 1220 kcal"]),
+        }),
+      ]);
+    });
+  });
+
+  describe("出さない条件にあたるとき", () => {
+    let writeFeedback: ReturnType<typeof mockCreateMealFeedbackProviderOk>;
+    beforeEach(() => {
+      writeFeedback = mockCreateMealFeedbackProviderOk();
+    });
+
+    const countWritten = async () => ({
+      calls: writeFeedback.mock.calls.length,
+      feedbacks: (await pullFeedbacks()).length,
+    });
+
+    test("設定がオフなら、提供元を呼ばないこと", async () => {
+      await push([updateMealFeedbackSettingWrite(false)]);
+      await recordMeal();
+      await runEstimationAlarm(accountId);
+
+      expect(await countWritten()).toEqual({ calls: 0, feedbacks: 0 });
+    });
+
+    test("ひとことを出せない版のアプリなら、提供元を呼ばないこと", async () => {
+      await recordMeal({ clientState: { appVersion: "1.3.0" } });
+      await runEstimationAlarm(accountId);
+
+      expect(await countWritten()).toEqual({ calls: 0, feedbacks: 0 });
+    });
+
+    test("送ってから1時間を過ぎて推定が終わったら、提供元を呼ばないこと", async () => {
+      await recordMeal({ meal: { sentAt: Date.now() - 3_660_000 } });
+      await runEstimationAlarm(accountId);
+
+      expect(await countWritten()).toEqual({ calls: 0, feedbacks: 0 });
+    });
+
+    test("昨日の食事をあとから記録したら、提供元を呼ばないこと", async () => {
+      await recordMeal({ meal: { eatenAt: Date.now() - 86_400_000 + 60_000 } });
+      await runEstimationAlarm(accountId);
+
+      expect(await countWritten()).toEqual({ calls: 0, feedbacks: 0 });
+    });
+
+    test("推定が終わったあとにサブスクリプションが切れていたら、提供元を呼ばないこと", async () => {
+      await recordMeal({ clientState: { appVersion: "1.3.0" } });
+      await runEstimationAlarm(accountId);
+      await placeFreeTrialLastDay(accountId, addDays(today, -10));
+      await push([]);
+      await runEstimationAlarm(accountId);
+
+      expect(await countWritten()).toEqual({ calls: 0, feedbacks: 0 });
+    });
+  });
+
+  describe("設定をオフにしたあと、オンに戻したとき", () => {
+    let mealId: string;
+    beforeEach(async () => {
+      mockCreateMealFeedbackProviderOk({ body: "ひとこと" });
+      await push([updateMealFeedbackSettingWrite(false)]);
+      mealId = await recordMeal();
+      await runEstimationAlarm(accountId);
+      await push([updateMealFeedbackSettingWrite(true)]);
+      await runEstimationAlarm(accountId);
+    });
+
+    test("1時間以内の食事に出し、答えのある設定は聞かないこと", async () => {
+      expect(await pullFeedbacks()).toEqual([{ mealId, body: "ひとこと", asksSetting: false }]);
+    });
+  });
+
+  describe("提供元が失敗したとき", () => {
+    let writeFeedback: ReturnType<typeof mockCreateMealFeedbackProviderError>;
+    let mealId: string;
+    let captureSpy: ReturnType<typeof mockPostHogCaptureEndpointOk>;
+    beforeEach(async () => {
+      writeFeedback = mockCreateMealFeedbackProviderError(
+        new LlmCallError({ errorType: "overloaded_error" }),
+      );
+      await enableUsageEventSending(accountId);
+      captureSpy = mockPostHogCaptureEndpointOk();
+      mealId = await recordMeal();
+      const deletedPhotoMealId = await recordMeal();
+      await push([deleteMealWrite(deletedPhotoMealId)]);
+      await runEstimationAlarm(accountId);
+    });
+
+    test("何も届かず、後ろの仕事が消した食事の写真を片付けること", async () => {
+      expect({
+        feedbacks: await pullFeedbacks(),
+        photos: (await env.PHOTOS.list({ prefix: accountId })).objects.length,
+      }).toEqual({ feedbacks: [], photos: 1 });
+    });
+
+    test("失敗の種類を利用の出来事で送ること", () => {
+      expect(
+        readPostHogCapturedEvents(captureSpy)
+          .filter(({ event }) => event === "meal_feedback_ended")
+          .map(({ properties }) => properties),
+      ).toEqual([
+        {
+          result: "provider_error",
+          provider_error_type: "overloaded_error",
+          $geoip_disable: true,
+        },
+      ]);
+    });
+
+    test("同じ食事で試み直さず、すぐ動くアラームも張らないこと", async () => {
+      await push([]);
+
+      expect({
+        hasAlarm: await hasAlarmWithinHour(),
+        calls: writeFeedback.mock.calls.length,
+        decisions: await readRows(accountId, "SELECT meal_id FROM meal_feedback_decisions"),
+      }).toEqual({ hasAlarm: false, calls: 1, decisions: [{ meal_id: mealId }] });
+    });
+  });
+
+  describe("話題を決める処理がエラーを投げたとき", () => {
+    let mealId: string;
+    beforeEach(async () => {
+      mockCreateMealFeedbackProviderOk();
+      mockDecideMealFeedbackError();
+      mealId = await recordMeal();
+      await runEstimationAlarm(accountId);
+    });
+
+    test("出さないと決めて、すぐ動くアラームを張り直さないこと", async () => {
+      expect({
+        hasAlarm: await hasAlarmWithinHour(),
+        decisions: await readRows(accountId, "SELECT meal_id FROM meal_feedback_decisions"),
+        topics: await readRows(accountId, "SELECT meal_id FROM meal_feedback_topics"),
+      }).toEqual({ hasAlarm: false, decisions: [{ meal_id: mealId }], topics: [] });
+    });
+  });
+
+  describe("120字を超える応答のとき", () => {
+    beforeEach(async () => {
+      mockCreateMealFeedbackProviderOk({ body: "あ".repeat(121) });
+      await recordMeal();
+      await runEstimationAlarm(accountId);
+    });
+
+    test("何も届かず、聞いたことにもしないこと", async () => {
+      expect({
+        feedbacks: await pullFeedbacks(),
+        questions: await readRows(accountId, "SELECT meal_id FROM meal_feedback_setting_questions"),
+      }).toEqual({ feedbacks: [], questions: [] });
+    });
+  });
+
+  describe("提供元を呼んでいる間に", () => {
+    let mealId: string;
+    let finishWriting: () => void;
+    let alarm: Promise<unknown>;
+    beforeEach(async () => {
+      const waiting = Promise.withResolvers<void>();
+      finishWriting = waiting.resolve;
+      const writeFeedback = mockCreateMealFeedbackProviderOk({
+        beforeReply: () => waiting.promise,
+      });
+      mealId = await recordMeal();
+      alarm = runEstimationAlarm(accountId);
+      await vi.waitUntil(() => writeFeedback.mock.calls.length > 0);
+    });
+
+    test("食事が消えたら、ひとことを書かないこと", async () => {
+      await push([deleteMealWrite(mealId)]);
+      finishWriting();
+      await alarm;
+
+      expect(await readRows(accountId, "SELECT meal_id FROM meal_feedbacks")).toEqual([]);
+    });
+
+    test("設定をオフにしたら、ひとことを書かないこと", async () => {
+      await push([updateMealFeedbackSettingWrite(false)]);
+      finishWriting();
+      await alarm;
+
+      expect(await pullFeedbacks()).toEqual([]);
+    });
+  });
+});

@@ -6,6 +6,9 @@ import { deleteExpiredUndeclaredMealPhotos } from "../meal/domain/delete-expired
 import { deleteLeftoverMealPhotoFiles } from "../meal/domain/delete-leftover-meal-photo-files";
 import { expireMealPhotoWaits } from "../meal/domain/expire-meal-photo-waits";
 import type { MealPhotoArchive } from "../meal/domain/meal-photo-archive";
+import { advanceMealFeedbacks } from "../meal-feedback/domain/advance-meal-feedbacks";
+import { findMealsAwaitingFeedback } from "../meal-feedback/domain/find-meals-awaiting-feedback";
+import type { MealFeedbackProvider } from "../meal-feedback/domain/meal-feedback-provider";
 import { advanceReplies } from "../reply/domain/advance-replies";
 import type { ConversationProvider } from "../reply/domain/conversation-provider";
 import { computeNextReplyJobAt } from "../reply/domain/begin-reply-attempts";
@@ -77,6 +80,22 @@ export const accountAlarmJobs: readonly AlarmJob<
     computeNextAt: computeNextReplyJobAt,
   },
   {
+    advance: async (stores, deps) => ({
+      result: "advanced",
+      report: {
+        ...emptyReport,
+        ...(await advanceMealFeedbacks(
+          deps.writeRecordChanges,
+          stores,
+          deps.mealFeedbackProvider,
+          new Date(),
+        )),
+      },
+    }),
+    computeNextAt: (stores, now) =>
+      findMealsAwaitingFeedback(stores, now).length > 0 ? now : undefined,
+  },
+  {
     advance: (stores, deps) =>
       deleteLeftoverMealPhotoFiles(stores.mealPhoto, deps.archive, new Date()).then(
         () => ({ result: "advanced", report: emptyReport }),
@@ -119,6 +138,7 @@ type AccountAlarmDeps = {
   archive: MealPhotoArchive;
   provider: EstimationProvider;
   conversationProvider: ConversationProvider;
+  mealFeedbackProvider: MealFeedbackProvider;
   armAlarm: () => Promise<void>;
   replyWatchers: ReplyWatchers;
 };
@@ -129,6 +149,7 @@ type AccountAlarmReport = {
   classifications: Awaited<ReturnType<typeof classifySentTexts>>["classifications"];
   attempts: Awaited<ReturnType<typeof advanceEstimations>>["attempts"];
   replyAttempts: Awaited<ReturnType<typeof advanceReplies>>["attempts"];
+  mealFeedbacks: Awaited<ReturnType<typeof advanceMealFeedbacks>>["mealFeedbacks"];
 };
 
 const emptyReport: AccountAlarmReport = {
@@ -137,6 +158,7 @@ const emptyReport: AccountAlarmReport = {
   classifications: [],
   attempts: [],
   replyAttempts: [],
+  mealFeedbacks: [],
 };
 
 const toStoppable = (stoppedError: unknown) =>

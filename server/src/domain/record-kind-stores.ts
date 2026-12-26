@@ -19,6 +19,7 @@ import type { ReplyWrites } from "../reply/domain/reply-writes";
 import type { SentTextStore } from "../sent-text/domain/sent-text-store";
 import type { SentTextStatusStore } from "../sent-text-status/domain/sent-text-status-store";
 import type { SubscriptionStatusStore } from "../subscription-status/domain/subscription-status-store";
+import type { LatestAppVersionStore } from "./latest-app-version-store";
 import type { LatestTimeZoneStore } from "./latest-time-zone-store";
 import type { FirstSignInStore } from "./record-first-sign-in";
 import type { UsualWeighingTimeStore } from "../usual-weighing-time/domain/usual-weighing-time-store";
@@ -47,6 +48,7 @@ export type RecordKindStores = {
   weeklyReview: WeeklyReviewStore;
   weightRecord: WeightRecordStore;
   firstSignIn: FirstSignInStore;
+  latestAppVersion: LatestAppVersionStore;
   latestTimeZone: LatestTimeZoneStore;
   mealPhoto: MealPhotoStore;
   estimationSchedule: EstimationScheduleStore;
