@@ -16,6 +16,7 @@ export const readReplyContextSource = (
     | "reply"
     | "aiUtterance"
     | "meal"
+    | "mealFeedback"
     | "mealEstimationStatus"
     | "dish"
     | "dishEstimationStatus"
@@ -42,6 +43,7 @@ export const readReplyContextSource = (
     meals: stores.meal
       .findIdsSentOrEatenSince(from)
       .flatMap((mealId) => readMealContents(stores, mealId) ?? []),
+    mealFeedbacks: stores.mealFeedback.findWrittenSince(from),
     weightRecords: readWeightRecords(stores, from, now),
     weightTrend: readWeightTrend(stores.weightRecord),
     weightRecordDays: computeDailyRepresentativeWeights(

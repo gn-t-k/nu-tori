@@ -19,6 +19,7 @@ export const buildReplyContextRecords = {
   ): ReplyContextRecords => ({
     sentTexts: [],
     meals: [],
+    mealFeedbacks: [],
     weightRecords: [],
     goals: [],
     dailyGuides: [],
@@ -154,6 +155,16 @@ export const buildReplyContextRecords = {
     initialSource: undefined,
   }),
 
+  mealFeedback: (
+    mealN: number,
+    writtenAt: string,
+    body: string,
+  ): ReplyContextRecords["mealFeedbacks"][number] => ({
+    mealId: buildReplyContextRecords.id(mealN),
+    body,
+    writtenAt: new Date(writtenAt),
+  }),
+
   weeklyReview: (
     n: number,
     effectiveOn: string,
@@ -171,6 +182,7 @@ type ReplyContextRecords = {
   sentText: SentText;
   sentTexts: readonly RecordedSentText[];
   meals: readonly RecordedMeal[];
+  mealFeedbacks: readonly { mealId: RecordId; body: string; writtenAt: Date }[];
   weightRecords: readonly WeightRecord[];
   goals: readonly Goal[];
   dailyGuides: readonly DailyGuide[];

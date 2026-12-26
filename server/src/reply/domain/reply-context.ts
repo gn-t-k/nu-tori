@@ -28,6 +28,7 @@ export type ReplyContextWindowEntry =
       eatenAt: string;
       dishNames: readonly string[];
     }
+  | { type: "meal_feedback"; at: string; mealId: RecordId; body: string }
   | { type: "weight_recorded"; at: string; weightKg: number };
 
 export type ReplyContextStructuredValues = {

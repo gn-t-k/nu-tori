@@ -9,6 +9,7 @@ export type MealFeedbackStore = {
   hasDecision: (mealId: RecordId) => boolean;
   // 決めた順に並ぶ
   findDecidedSince: (from: Date) => DecidedFeedback[];
+  findWrittenSince: (from: Date) => { mealId: RecordId; body: string; writtenAt: Date }[];
   countCallsAfter: (after: Date) => number;
   hasSettingQuestion: () => boolean;
   // chosen の undefined は、この食事には出さないと決めた

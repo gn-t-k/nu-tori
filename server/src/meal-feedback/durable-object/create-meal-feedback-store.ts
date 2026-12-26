@@ -62,6 +62,8 @@ export const createMealFeedbackStore = (db: DrizzleSqliteDODatabase): MealFeedba
         nutrient: nutrient ?? undefined,
         suggestionReason: suggestionReason ?? undefined,
       })),
+  findWrittenSince: (from) =>
+    db.select().from(mealFeedbacks).where(gte(mealFeedbacks.writtenAt, from)).all(),
   countCallsAfter: (after) =>
     db
       .select({ count: count() })

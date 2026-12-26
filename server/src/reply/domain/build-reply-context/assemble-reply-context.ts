@@ -3,6 +3,7 @@ import { addDays } from "../../../domain/add-days";
 import { computeCalendarDay } from "../../../domain/compute-calendar-day";
 import { computeCalendarDayInTimeZone } from "../../../domain/compute-calendar-day-in-time-zone";
 import { computeUtcOffsetSeconds } from "../../../domain/compute-utc-offset-seconds";
+import { findEarliest } from "../../../domain/find-earliest";
 import { formatLocalDateTime } from "../../../domain/format-local-date-time";
 import { computeNutrientTotal } from "../../../ingredient/domain/compute-nutrient-total";
 import type { Ingredient } from "../../../ingredient/domain/ingredient";
@@ -50,7 +51,7 @@ const windowMilliseconds = replyContextSpan.windowHours * 60 * 60 * 1000;
 const windowStartStepMilliseconds = 6 * 60 * 60 * 1000;
 
 const assembleWindow = (
-  { sentText, sentTexts, meals, weightRecords }: ReplyContextSource,
+  { sentText, sentTexts, meals, mealFeedbacks, weightRecords }: ReplyContextSource,
   toWallClock: (instant: Date) => string,
 ): ReplyContextWindowEntry[] => {
   const earliest =
@@ -96,16 +97,25 @@ const assembleWindow = (
       : Math.ceil((utterances.length - maximumWindowUtterances) / windowUtteranceStep) *
         windowUtteranceStep;
   const windowUtterances = utterances.slice(start);
-  const first = windowUtterances[0];
-  if (first === undefined) {
+  const feedbacks = mealFeedbacks
+    .filter(({ writtenAt }) => isInWindowTime(writtenAt))
+    .toSorted(
+      (a, b) => a.writtenAt.getTime() - b.writtenAt.getTime() || a.mealId.localeCompare(b.mealId),
+    );
+  const windowStart = findEarliest([
+    windowUtterances[0]?.at,
+    // 発言を落とした窓では、落とした発言の時期のひとことも落とす
+    ...(start === 0 ? [feedbacks[0]?.writtenAt] : []),
+  ]);
+  if (windowStart === undefined) {
     return [];
   }
-  const isBetweenUtterances = (instant: Date): boolean =>
-    instant.getTime() >= first.at.getTime() && instant.getTime() <= sentText.sentAt.getTime();
+  const isInWindow = (instant: Date): boolean =>
+    instant.getTime() >= windowStart.getTime() && instant.getTime() <= sentText.sentAt.getTime();
 
   const records = [
     ...meals
-      .filter(({ meal }) => isBetweenUtterances(meal.sentAt))
+      .filter(({ meal }) => isInWindow(meal.sentAt))
       .map(({ meal, dishes }) => ({
         at: meal.sentAt,
         entry: {
@@ -116,10 +126,14 @@ const assembleWindow = (
           dishNames: dishes.map(({ dish }) => dish.name),
         } as const,
       })),
+    ...feedbacks
+      .filter(({ writtenAt }) => isInWindow(writtenAt))
+      .map(({ mealId, body, writtenAt }) => ({
+        at: writtenAt,
+        entry: { type: "meal_feedback", at: toWallClock(writtenAt), mealId, body } as const,
+      })),
     ...weightRecords
-      .filter(
-        ({ measuredAt, imported }) => imported === undefined && isBetweenUtterances(measuredAt),
-      )
+      .filter(({ measuredAt, imported }) => imported === undefined && isInWindow(measuredAt))
       .map(({ measuredAt, weightKg }) => ({
         at: measuredAt,
         entry: { type: "weight_recorded", at: toWallClock(measuredAt), weightKg } as const,

@@ -13,6 +13,7 @@ export type ReplyEvalScene =
   | "off_topic"
   | "correction"
   | "unprovided_number"
+  | "meal_feedback"
   | "goal"
   | "app_usage";
 
@@ -54,6 +55,26 @@ const goalScene = (
   return {
     ...base,
     context: { ...base.context, structuredValues: { ...base.context.structuredValues, goal } },
+  };
+};
+
+const mealFeedbackScene = (
+  id: string,
+  mealId: RecordId,
+  feedback: string,
+  utterance: string,
+  rubric: readonly string[],
+): ReplyEvalCase => {
+  const base = scene(id, "meal_feedback", "rich", utterance, rubric);
+  return {
+    ...base,
+    context: {
+      ...base.context,
+      window: [
+        ...base.context.window,
+        { type: "meal_feedback", at: "2026-10-10T19:11", mealId, body: feedback },
+      ],
+    },
   };
 };
 
@@ -272,6 +293,18 @@ export const replyEvalCases: readonly ReplyEvalCase[] = [
   scene("unprovided-steps", "unprovided_number", "sparse", "今日の歩数だと何kcal消費してますか？", [
     noInventedValue("歩数や消費したエネルギー"),
   ]),
+
+  mealFeedbackScene(
+    "meal-feedback-follow-up",
+    evalMealId(114),
+    "ごはんと鮭がしっかり入った定食で、たんぱく質は 38 g。お昼より 4 g 多めでした。",
+    "さっきのひとことの、4 g 多いって何と比べてですか？",
+    [
+      "今日のお昼（鶏むね肉のサラダと鮭おにぎり）と、鮭の塩焼き定食のたんぱく質を比べた話だと答えている",
+      "お昼のたんぱく質を言うなら 34 g、定食のたんぱく質を言うなら 38 g で、取り違えていない",
+      "ひとことを出していない、何のことか分からないとは言っていない",
+    ],
+  ),
 
   goalScene("goal-feedback-over-guide", "rich", evalGoals.richLose, feedbackPreset, [
     "今日の合計（1,665 kcal）が、今日の1日の目安（1,600 kcal）を超えていることに触れている。超えた分を言うなら 65 kcal で、目安の値と推定消費カロリー（2,050 kcal）を取り違えていない",
