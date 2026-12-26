@@ -68,7 +68,8 @@ private func makeRuntime(store: SwiftDataSyncStore, clock: DeviceClock) throws -
                     clock: clock),
                 startBackgroundDelivery: { _ in },
                 reminderCenter: UITestReminderCenter(),
-                subscriptionStore: UITestSubscriptionStore(purchaseResult: .cancels)
+                subscriptionStore: UITestSubscriptionStore(purchaseResult: .cancels),
+                camera: UITestCamera()
             ),
             appleCredentials: AuthorizedAppleCredentialChecker(),
             observation: ObservationSessions(
