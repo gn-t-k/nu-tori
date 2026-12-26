@@ -21,6 +21,12 @@ final class SendCapturedMealWithCaptionUITests: XCTestCase {
         XCTAssertTrue(app.composerField.isHittable)
         attachScreenshot(of: app, named: "入力欄の下に出たカメラ")
 
+        app.descendants(matching: .any)["camera-grabber"].tap()
+        XCTAssertTrue(waitUntil(app.composerField, matches: "isHittable == false"))
+        XCTAssertTrue(app.buttons["camera-close"].isHittable)
+        XCTAssertTrue(shutter.isHittable)
+        attachScreenshot(of: app, named: "広げたカメラ")
+
         shutter.tap()
         XCTAssertTrue(app.buttons["camera-use"].waitForExistence(timeout: 10))
         XCTAssertTrue(
