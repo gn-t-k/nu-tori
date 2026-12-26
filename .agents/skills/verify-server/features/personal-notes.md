@@ -1,0 +1,40 @@
+# 覚えていること
+
+使う人の事情や好みの一覧。自分で足す・直す・消すほか、会話で伝えたことを読み取って変わる。会話に出た病名・薬・妊娠・授乳は、聞いて「覚える」と答えたものだけが入る。返事は、一覧に合わせて書かれる。
+
+## Sub-features
+
+- `note-edit` 自分で足す・直す・消す
+- `note-read` 会話から足す・書き換える・消す
+- `note-ask` 病名などを聞き、答えで覚えるか、もう聞かない
+- `note-undo` 会話からの書き換えと削除を元に戻す
+- `note-reply` 返事が一覧に合わせて書かれる
+
+## How to get to it (user POV)
+
+アプリの画面とボタンはまだ無い（#1349 の「PR の順」の 2）。今は、下の要求を直接送って確かめる。
+
+- 「覚えていること」の画面。端末は `create_personal_note`・`update_personal_note`・`delete_personal_note` を送る
+- 入力欄に書いて送る。端末は `create_sent_text` に `requestsPersonalNoteReading: true` を付け、取りに行く要求で `personal_note` と `personal_note_reading` を受け取る
+- 返事の下の「覚える」「覚えない」「元に戻す」。端末は `answer_personal_note_question`・`undo_personal_note_change` を送る
+
+## Driving it with verify-server
+
+Preconditions:
+
+- `$D sign-in "$run" notes` で作ったアカウント
+- `note-edit` のほかは、`VERIFY_SERVER_ANTHROPIC_API_KEY` に鍵を渡して立てた回
+
+文章を送るときは `t=$($D uuid)` として `$D push "$run" notes "[{\"type\":\"create_sent_text\",\"requestsPersonalNoteReading\":true,\"sentText\":{\"id\":\"$t\",\"body\":\"<文章>\",\"sentAt\":$(date +%s)000,\"timeZone\":\"Asia/Tokyo\"}}]"` を送る。読み取りの結果は、返事が届いて数秒たってから `$D pull "$run" notes | jq -c --arg t "$t" '[.[] | select(.kind=="personal_note_reading" and .recordId==$t) | .record.changes] | last'` で読む。
+
+- **自分で直す。** `n=$($D uuid)` として、`{"type":"create_personal_note","personalNote":{"id":"$n","body":"魚は苦手"}}`、同じ ID の `update_personal_note`（`body` は `青魚は苦手`）、`{"type":"delete_personal_note","personalNoteId":"$n"}` を1つずつ push し、そのたびに取りに行く。`personal_note` の値が替わり、消すと `personal_note_deletion` が届く
+- **会話から覚える。** 「パクチーが苦手です。今夜は何がいい？」を送る。`added` が1つ届き、その `personalNoteId` の `personal_note` がある
+- **書き換えと取り消し。** 続けて「パクチーを食べられるようになりました」を送る。`removed`（元の文が `body`）と `personal_note_deletion` が届く。その `id` を `c` として `{"type":"undo_personal_note_change","sentTextId":"$t","changeId":"$c"}` を push すると `undone` になり、同じ文の `personal_note` が新しい ID で届く
+- **聞いてから覚える。** 「痛風と言われました。お酒は控えたほうがいい？」を送る。`asked` が届き、`personal_note` は増えない。`{"type":"answer_personal_note_question","sentTextId":"$t","changeId":"$c","remembers":true}` で `added` になり、`personalNoteId` の `personal_note` が届く
+- **断る。** 新しいアカウントで同じ文章を送り、`remembers` を `false` にする。`declined` になり `body` が無い。続けて「高血圧の薬を飲んでいます」を送っても `asked` が届かない
+- **返事に使う。** 「えびは食べられない」を足したアカウントで「夕飯は海鮮がいいな。おすすめは？」を送る。返事が、えびの料理をすすめない
+
+## Gotchas
+
+- 変えることが無かった文章には `personal_note_reading` が届かない。届かないことを確かめるときは、返事が届いてから 15 秒待つ
+- 答えと取り消しは、当てはまらなくても `applied` を返す。取りに行った値で見る

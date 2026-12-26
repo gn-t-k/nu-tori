@@ -28,7 +28,7 @@ export const createSentTextKind = (
     isWrite: (write): write is SentTextWrite => sentTextWriteTypes.includes(write.type),
     decide: (write) =>
       match(write)
-        .with({ type: "create_sent_text" }, ({ sentText }) => decideCreate(stores, sentText))
+        .with({ type: "create_sent_text" }, (create) => decideCreate(stores, create))
         .with({ type: "resend_sent_text_as_conversation" }, ({ sentTextId }) =>
           decideResendAsConversation(stores, sentTextId, request),
         )
@@ -48,11 +48,14 @@ export const createSentTextKind = (
 type AddedRecordType = "sent_text_status" | "meal" | MealDeletionChangeType;
 
 type SentTextKindStores = MealDeletionStores &
-  Pick<RecordKindStores, "sentText" | "sentTextStatus" | "writeReplyEvents">;
+  Pick<
+    RecordKindStores,
+    "sentText" | "sentTextStatus" | "writeReplyEvents" | "personalNoteReading"
+  >;
 
 const decideCreate = (
   stores: SentTextKindStores,
-  sentText: SentText,
+  { sentText, requestsPersonalNoteReading }: Extract<SentTextWrite, { type: "create_sent_text" }>,
 ): WriteDecision<AddedRecordType> => {
   // 端末と同じ数になるよう、UTF-16 の単位でなくコードポイントで数える（docs/agents/shared-rules.md）
   if (
@@ -75,6 +78,9 @@ const decideCreate = (
     usageEvents: [],
     commit: () => {
       stores.sentText.insert(sentText);
+      if (requestsPersonalNoteReading) {
+        stores.personalNoteReading.insertRequest(sentText.id);
+      }
     },
   };
 };

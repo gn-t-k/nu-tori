@@ -1,11 +1,11 @@
 import type Anthropic from "@anthropic-ai/sdk";
 import { R } from "@praha/byethrow";
-import { match } from "ts-pattern";
 import { catchAnthropicFailure } from "../../../durable-object/anthropic/catch-anthropic-failure";
 import type { ClassificationResult } from "../../domain/conversation-provider";
-import { LlmCallError } from "../../../domain/llm-call-error";
+import type { LlmCallError } from "../../../domain/llm-call-error";
 import { createHaikuClassificationRequest } from "./create-haiku-classification-request";
 import { readHaikuClassification } from "./read-haiku-classification";
+import { toLlmCallError } from "./to-llm-call-error";
 
 const classificationTimeLimitMs = 30_000;
 
@@ -21,19 +21,6 @@ export const classifyWithHaiku = (
         { timeout: classificationTimeLimitMs },
       ),
     ),
-    R.mapError(
-      (failure) =>
-        new LlmCallError({
-          errorType: match(failure)
-            .with({ name: "LlmCallTimedOutError" }, () => "timed_out")
-            .with(
-              { name: "LlmCallBadRequestError" },
-              { name: "LlmCallError" },
-              ({ errorType }) => errorType,
-            )
-            .exhaustive(),
-          cause: failure.cause,
-        }),
-    ),
+    R.mapError(toLlmCallError),
     R.andThen(readHaikuClassification),
   );

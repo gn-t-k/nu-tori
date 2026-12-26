@@ -45,6 +45,11 @@
 - 返事の指示の文面（`reply-instructions.ts`）・文脈の文面・要求（`create-sonnet-reply-request.ts`）を変えたら `pnpm run evals:reply` を回し直し、すべて通るまで直す。提供元そのものは SDK の `fetch` を差し替え、流す応答は `testing/reply-with-text-stream.ts` で作って確かめる
 - 見守る要求（`GET /v1/sent-texts/{sentTextId}/reply-stream`）がつないでいる要求と、試みが流している途中の文は、Durable Object の実体のメモリ（`src/reply/domain/create-reply-watchers.ts`）にだけ持ち、記録に残さない。返事はアラームが作るので、端末が切れても最後まで作る
 
+## 覚えていることの読み取り
+
+- 読み取りの成否・回数や、聞いたこと・断ったことが分かる値を、PostHog に送らない（ADR-0025）
+- 要求（`create-haiku-personal-note-changes-request.ts`）か答えの形を変えたら、`pnpm exec tsx evals/personal-notes/check-personal-notes.ts` を回し、想定と違う答えを見る
+
 ## 成分表のデータファイル
 
 - 成分表のデータファイル（`src/domain/food-composition/food-composition-table.json`）は手で書き換えない。成分表の版を上げるときや読み方を直したときに、`server/` で `pnpm exec tsx scripts/build-food-composition-table.ts` を回して、文部科学省の本表の Excel から作り直す

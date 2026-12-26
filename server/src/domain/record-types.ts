@@ -10,6 +10,8 @@ export const recordTypes = [
   "meal",
   "meal_estimation_status",
   "notice",
+  "personal_note",
+  "personal_note_reading",
   "sent_text",
   "sent_text_status",
   "subscription_status",

@@ -110,6 +110,9 @@ const renderStructuredValues = (values: ReplyContextStructuredValues): string =>
         : `${formatDateTime(values.lastWeightRecord.at)} ${formatNumber(values.lastWeightRecord.weightKg, 1)} kg`
     }`,
     ...(values.goal === undefined ? [] : ["", ...renderGoal(values.goal)]),
+    ...(values.personalNotes.length === 0
+      ? []
+      : ["", "## この人の事情や好み", ...values.personalNotes.map((note) => `- ${note}`)]),
   ].join("\n");
 
 const renderGoal = ({
