@@ -339,6 +339,16 @@ describe("送った文章から、覚えていることを読み取る", () => {
     });
   });
 
+  test("読み取りを待つあいだに会話から覚えるのを止めたら、覚えないこと", async () => {
+    readAs(async () => {
+      await push(updatePersonalNoteReadingSettingWrite(false));
+      return [{ type: "add", body: "魚は苦手" }];
+    });
+    await send("魚が苦手です");
+
+    expect(await readNotes()).toEqual([]);
+  });
+
   test("病名などを覚えない設定にすると、病名は聞かず、好みは覚えること", async () => {
     readAs(() => [
       { type: "ask", body: "痛風がある" },
@@ -424,6 +434,19 @@ describe("送った文章から、覚えていることを読み取る", () => {
           recordId: question.personalNoteId,
         }),
       );
+    });
+
+    test("設定をオンに戻したあとに、閉じた問いを別の端末から断っても、設定をオフにすること", async () => {
+      const second = await firstChangeOf(secondSentTextId);
+      await push(
+        answer(firstSentTextId, question.id, false),
+        updateHealthConditionNoteSettingWrite(true),
+        answer(secondSentTextId, second.id, false),
+      );
+
+      expect(await pullRecordsOf("account_settings")).toEqual([
+        expect.objectContaining({ remembersHealthConditions: false }),
+      ]);
     });
 
     test("「覚える」のあとに別の端末から断ると、覚えたものを消し、ほかの問いも閉じること", async () => {

@@ -69,7 +69,11 @@ const decideAnswer = (
     return unchanged("answer", sentTextId);
   }
   const { noteId, body, settlement } = question;
-  if (settlement === (remembers ? "remembered" : "declined")) {
+  const settings = stores.accountSettings.find();
+  const isAlreadyAnswered = remembers
+    ? settlement === "remembered"
+    : settlement === "declined" && settings?.remembersHealthConditions === false;
+  if (isAlreadyAnswered) {
     return unchanged("answer", sentTextId);
   }
   return applied("answer", sentTextId, (addChange, receiptId) => {
@@ -94,7 +98,7 @@ const decideAnswer = (
       stores.personalNoteReading.settle(changeId, "declined");
       addChange({ recordType: "personal_note_reading", recordId: sentTextId });
     }
-    if (stores.accountSettings.find()?.remembersHealthConditions !== false) {
+    if (settings?.remembersHealthConditions !== false) {
       const settingsId = changeHealthConditionNoteSetting(stores.accountSettings, {
         id: generateRecordId(),
         remembersHealthConditions: false,

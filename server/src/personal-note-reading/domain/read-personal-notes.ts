@@ -36,12 +36,16 @@ export const readPersonalNotes = async (
     return { providerErrors: [read.error.cause ?? read.error] };
   }
   writeRecordChanges(({ addChange }) => {
+    const settings = stores.accountSettings.find();
+    if (settings?.remembersFromConversation === false) {
+      return;
+    }
     const planned = planPersonalNoteChanges({
       readChanges: read.value.changes,
       givenNotes,
       currentNotes: stores.personalNote.findAll(),
       openQuestionBodies: stores.personalNoteReading.findOpenQuestions().map(({ body }) => body),
-      asksHealthConditions: stores.accountSettings.find()?.remembersHealthConditions !== false,
+      asksHealthConditions: settings?.remembersHealthConditions !== false,
     });
     if (planned.length === 0) {
       return;
