@@ -29,7 +29,7 @@
                     goalRecords: GoalRecords(
                         goals: [], dailyGuides: [], expenditureEstimates: [], weeklyReviews: [],
                         weightTrend: nil, weightRecords: []), rejectedLines: [], meals: [],
-                    notices: [], undelivered: .none,
+                    notices: [], usualWeighingTime: nil, undelivered: .none,
                     conversation: Timeline.Conversation(
                         sentTexts: [second, first], statuses: [:], replies: [], streams: [:]),
                     subscriptionNotices: [])

@@ -23,7 +23,7 @@ extension TimelineTests {
             Timeline(
                 input: Timeline.Input(
                     goalRecords: .fixture(weightRecords: weightRecords), rejectedLines: [],
-                    meals: meals, notices: notices, undelivered: .none,
+                    meals: meals, notices: notices, usualWeighingTime: nil, undelivered: .none,
                     conversation: Timeline.Conversation(
                         sentTexts: sentTexts,
                         statuses: Dictionary(

@@ -73,6 +73,7 @@ struct TimelineScreenContainer: View {
     @Query private var cachedAiUtterances: [CachedAiUtterance]
     @Query private var cachedSubscriptionStatuses: [CachedSubscriptionStatus]
     @Query private var cachedUsualDishes: [CachedUsualDishes]
+    @Query private var cachedUsualWeighingTimes: [CachedUsualWeighingTime]
     @State private var mealsRecordedHere: Set<UUID> = []
 
     private var snapshot: TimelineSnapshot {
@@ -87,6 +88,7 @@ struct TimelineScreenContainer: View {
                 unsentDishIds: pendingAppearance.unsentDishIds),
             usualDishes: cachedUsualDishes.first?.usualDishes(),
             notices: cachedNotices.compactMap { $0.notice() },
+            usualWeighingTime: cachedUsualWeighingTimes.first?.usualWeighingTime(),
             goals: cachedGoals.compactMap { $0.goal() },
             dailyGuides: cachedDailyGuides.compactMap { $0.dailyGuide() },
             weeklyReviews: cachedWeeklyReviews.compactMap { $0.record() },

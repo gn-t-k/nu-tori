@@ -19,6 +19,7 @@ struct ReplyFirstTextWatchTests {
         Timeline(
             input: Timeline.Input(
                 goalRecords: .fixture(), rejectedLines: [], meals: [], notices: [],
+                usualWeighingTime: nil,
                 undelivered: undelivered,
                 conversation: Timeline.Conversation(
                     sentTexts: [sentText],

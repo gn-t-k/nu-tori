@@ -33,7 +33,7 @@ nonisolated struct UserNotificationReminderCenter: MissedWeightRecordReminderCen
     func schedule(_ reminder: MissedWeightRecordReminder) async throws {
         let content = UNMutableNotificationContent()
         content.title = "今日の体重がまだです"
-        content.body = "いつもはこの時間までに記録しています。"
+        content.body = reminder.body
         content.sound = .default
         content.categoryIdentifier = Self.categoryIdentifier
         // タイムゾーンを持たせず、端末が今いる土地の時計の、その日付のその時刻に届ける

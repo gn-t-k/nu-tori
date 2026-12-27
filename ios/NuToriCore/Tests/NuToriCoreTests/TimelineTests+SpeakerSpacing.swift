@@ -41,6 +41,7 @@ extension TimelineTests {
                 input: Timeline.Input(
                     goalRecords: .fixture(weightRecords: [morning, evening, night]),
                     rejectedLines: [], meals: [breakfast, snack], notices: [notice],
+                    usualWeighingTime: nil,
                     undelivered: .none,
                     conversation: Timeline.Conversation(
                         sentTexts: [
