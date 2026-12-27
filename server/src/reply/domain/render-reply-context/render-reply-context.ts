@@ -15,7 +15,7 @@ import type {
   ReplyContextWindowEntry,
   SupplementaryNutrientName,
 } from "../reply-context";
-import { supplementaryNutrientNames } from "../supplementary-nutrient-names";
+import { dishScreenSupplementaryNutrientNames } from "../dish-screen-supplementary-nutrient-names";
 import { maintenanceBandKg } from "../../../goal/domain/maintenance-band-kg";
 import { paceWindowDays } from "../../../goal/domain/pace-window-days";
 import { maximumWeeklyChangeKcal } from "../../../daily-guide/domain/maximum-weekly-change-kcal";
@@ -240,11 +240,11 @@ const formatSupplementaryNutrients = ({
   supplementary,
 }: Pick<ReplyContextNutrients, "supplementary">): string => {
   const isUnknown = (name: SupplementaryNutrientName) => supplementary[name].type === "unknown";
-  const unknownLabels = supplementaryNutrientNames
+  const unknownLabels = dishScreenSupplementaryNutrientNames
     .filter(isUnknown)
     .map((name) => supplementaryNutrientFormats[name].label);
   return [
-    ...supplementaryNutrientNames
+    ...dishScreenSupplementaryNutrientNames
       .filter((name) => !isUnknown(name))
       .map((name) => {
         const { label, fractionDigits } = supplementaryNutrientFormats[name];

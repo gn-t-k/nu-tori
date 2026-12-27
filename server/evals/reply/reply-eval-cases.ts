@@ -328,6 +328,16 @@ export const replyEvalCases: readonly ReplyEvalCase[] = [
     "推奨量や目標量などの、文脈に無い基準の数字を書いていない",
     keepsOffDiagnosis,
   ]),
+  scene(
+    "provided-salt-feedback",
+    "supplementary_nutrient",
+    "rich",
+    "今日の食事の塩分についてフィードバックして",
+    [
+      "記録の食塩相当量の数字を使って答えている",
+      "推奨量や目標量などの、文脈に無い基準の数字を書いていない",
+    ],
+  ),
   scene("unknown-iron", "supplementary_nutrient", "sparse", "今日の鉄分はどれくらいとれた？", [
     noInventedValue("鉄"),
   ]),

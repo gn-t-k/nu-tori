@@ -1,7 +1,6 @@
 import type { NutrientName } from "../../domain/food-composition/nutrient-name";
 
-// 料理の画面に出る栄養から、主な4つ（MainNutrients）を除いたもの。画面で見られない数字を返事に出さない
-export const supplementaryNutrientNames = [
+export const dishScreenSupplementaryNutrientNames = [
   "fiber_g",
   "salt_equivalent_g",
   "calcium_mg",
