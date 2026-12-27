@@ -10,6 +10,7 @@ import { enableUsageEventSending } from "../../http/sync-routes/testing/enable-u
 import { pullSyncChanges, type PullResult } from "../../http/sync-routes/testing/pull-sync-changes";
 import { pushSyncWrites, type PushResults } from "../../http/sync-routes/testing/push-sync-writes";
 import { readRows } from "../../http/sync-routes/testing/read-rows";
+import { updateHealthConditionNoteSettingWrite } from "../../account-settings/http/testing/update-health-condition-note-setting-write";
 import { updatePersonalNoteReadingSettingWrite } from "../../account-settings/http/testing/update-personal-note-reading-setting-write";
 import { signInTestAccount } from "../../http/testing";
 import { mockCaptureExceptionOk } from "../../observability/capture-exception.mock";
@@ -338,6 +339,27 @@ describe("送った文章から、覚えていることを読み取る", () => {
     });
   });
 
+  test("読み取りを待つあいだに会話から覚えるのを止めたら、覚えないこと", async () => {
+    readAs(async () => {
+      await push(updatePersonalNoteReadingSettingWrite(false));
+      return [{ type: "add", body: "魚は苦手" }];
+    });
+    await send("魚が苦手です");
+
+    expect(await readNotes()).toEqual([]);
+  });
+
+  test("病名などを覚えない設定にすると、病名は聞かず、好みは覚えること", async () => {
+    readAs(() => [
+      { type: "ask", body: "痛風がある" },
+      { type: "add", body: "魚は苦手" },
+    ]);
+    await push(updateHealthConditionNoteSettingWrite(false));
+    const sentTextId = await send("痛風です。魚は苦手です");
+
+    expect((await readChanges(sentTextId))?.map(({ type }) => type)).toEqual(["added"]);
+  });
+
   describe("覚えてよいか聞いているとき", () => {
     let firstSentTextId: string;
     let secondSentTextId: string;
@@ -384,6 +406,19 @@ describe("送った文章から、覚えていることを読み取る", () => {
       expect(await readChanges(await send("腎臓が悪い"))).toBeUndefined();
     });
 
+    test("断ると、病名なども覚える設定がオフになって届き、オンに戻すとまた聞くこと", async () => {
+      await push(answer(firstSentTextId, question.id, false));
+      expect(await pullRecordsOf("account_settings")).toEqual([
+        expect.objectContaining({ remembersHealthConditions: false }),
+      ]);
+
+      await push(updateHealthConditionNoteSettingWrite(true));
+      expect((await readChanges(await send("腎臓が悪い")))?.map(({ type }) => type)).toEqual([
+        "asked",
+      ]);
+      expect(await readChanges(firstSentTextId)).toEqual([{ id: question.id, type: "declined" }]);
+    });
+
     test("断ったあとに別の端末から「覚える」が届いても断らずに受け取り、覚えず、その端末から外す変更を届けること", async () => {
       const results = await push(
         answer(firstSentTextId, question.id, false),
@@ -399,6 +434,19 @@ describe("送った文章から、覚えていることを読み取る", () => {
           recordId: question.personalNoteId,
         }),
       );
+    });
+
+    test("設定をオンに戻したあとに、閉じた問いを別の端末から断っても、設定をオフにすること", async () => {
+      const second = await firstChangeOf(secondSentTextId);
+      await push(
+        answer(firstSentTextId, question.id, false),
+        updateHealthConditionNoteSettingWrite(true),
+        answer(secondSentTextId, second.id, false),
+      );
+
+      expect(await pullRecordsOf("account_settings")).toEqual([
+        expect.objectContaining({ remembersHealthConditions: false }),
+      ]);
     });
 
     test("「覚える」のあとに別の端末から断ると、覚えたものを消し、ほかの問いも閉じること", async () => {

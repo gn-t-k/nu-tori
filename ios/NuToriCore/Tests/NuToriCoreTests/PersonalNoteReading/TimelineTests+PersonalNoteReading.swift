@@ -13,7 +13,8 @@ extension TimelineTests {
         }
 
         private func items(
-            _ kinds: [PersonalNoteReading.Kind], notes: [PersonalNote] = [], replied: Bool = true
+            _ kinds: [PersonalNoteReading.Kind], notes: [PersonalNote] = [], replied: Bool = true,
+            remembering: RememberingSetting = RememberingSetting(nil)
         ) throws -> [Timeline.Item] {
             let snapshot = try TimelineSnapshot.fixture(
                 conversation: Timeline.Conversation(
@@ -34,14 +35,15 @@ extension TimelineTests {
                         sentTextId: sentText.id,
                         changes: kinds.map { .init(id: UUID(), kind: $0) })
                 ],
-                personalNotes: notes)
+                personalNotes: notes, remembering: remembering)
             return try #require(snapshot.timeline).days.flatMap(\.items)
         }
 
         private func contents(
-            _ kinds: [PersonalNoteReading.Kind], notes: [PersonalNote] = []
+            _ kinds: [PersonalNoteReading.Kind], notes: [PersonalNote] = [],
+            remembering: RememberingSetting = RememberingSetting(nil)
         ) throws -> [PersonalNoteReadingItem.Line.Content] {
-            try items(kinds, notes: notes).flatMap {
+            try items(kinds, notes: notes, remembering: remembering).flatMap {
                 item -> [PersonalNoteReadingItem.Line.Content] in
                 if case .personalNoteReading(let reading) = item {
                     reading.lines.map(\.content)
@@ -137,7 +139,29 @@ extension TimelineTests {
 
         @Test("2つ聞いて断ったら、断った知らせは1つだけ出すこと")
         func declinedOnce() throws {
-            #expect(try contents([.declined, .declined]) == [.declined])
+            #expect(
+                try contents([.declined, .declined])
+                    == [.declined(remembersOnlyPreferences: false)])
+        }
+
+        @Test("断って病名などを覚えない設定になっていれば、好みは覚えると伝えること")
+        func declinedKeepsPreferences() throws {
+            #expect(
+                try contents(
+                    [.declined],
+                    remembering: RememberingSetting(
+                        remembersFromConversation: true, remembersHealthConditions: false))
+                    == [.declined(remembersOnlyPreferences: true)])
+        }
+
+        @Test("断ったあとに会話から覚えるのを止めたら、好みは覚えると伝えないこと")
+        func declinedAndNotRemembering() throws {
+            #expect(
+                try contents(
+                    [.declined],
+                    remembering: RememberingSetting(
+                        remembersFromConversation: false, remembersHealthConditions: false))
+                    == [.declined(remembersOnlyPreferences: false)])
         }
     }
 }

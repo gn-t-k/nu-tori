@@ -18,7 +18,8 @@ struct MemorySingleRecordCacheTests {
     struct Written {
         let cache: any SingleRecordCache<AccountSettings> = MemorySingleRecordCache()
         let first = AccountSettings(
-            id: UUID(), sendsUsageData: true, showsMealFeedback: nil, remembersFromConversation: nil
+            id: UUID(), sendsUsageData: true, showsMealFeedback: nil,
+            remembersFromConversation: nil, remembersHealthConditions: nil
         )
 
         init() throws {
@@ -35,13 +36,13 @@ struct MemorySingleRecordCacheTests {
             let cache: any SingleRecordCache<AccountSettings> = MemorySingleRecordCache()
             let second = AccountSettings(
                 id: UUID(), sendsUsageData: false, showsMealFeedback: nil,
-                remembersFromConversation: nil)
+                remembersFromConversation: nil, remembersHealthConditions: nil)
 
             init() throws {
                 try cache.write(
                     AccountSettings(
                         id: UUID(), sendsUsageData: true, showsMealFeedback: nil,
-                        remembersFromConversation: nil))
+                        remembersFromConversation: nil, remembersHealthConditions: nil))
             }
 
             @Test("値が替わること")

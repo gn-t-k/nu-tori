@@ -44,6 +44,21 @@ const personalNoteReadingSettingChanges = sqliteTable("personal_note_reading_set
   remembersFromConversation: integer("remembers_from_conversation", { mode: "boolean" }).notNull(),
 });
 
+const healthConditionNoteSettings = sqliteTable("health_condition_note_settings", {
+  accountSettingsId: text("account_settings_id")
+    .$type<RecordId>()
+    .primaryKey()
+    .references(() => accountSettings.id),
+  remembersHealthConditions: integer("remembers_health_conditions", { mode: "boolean" }).notNull(),
+});
+
+const healthConditionNoteSettingChanges = sqliteTable("health_condition_note_setting_changes", {
+  syncWriteReceiptId: text("sync_write_receipt_id")
+    .primaryKey()
+    .references(() => syncLedgerTables.syncWriteReceipts.id),
+  remembersHealthConditions: integer("remembers_health_conditions", { mode: "boolean" }).notNull(),
+});
+
 export const accountSettingsTables = {
   accountSettings,
   accountSettingChanges,
@@ -51,4 +66,6 @@ export const accountSettingsTables = {
   mealFeedbackSettingChanges,
   personalNoteReadingSettings,
   personalNoteReadingSettingChanges,
+  healthConditionNoteSettings,
+  healthConditionNoteSettingChanges,
 };

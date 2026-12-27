@@ -30,6 +30,7 @@ public enum HapticMoment: Sendable {
             .undoPersonalNoteChange:
             self = .recordWritten
         case .resendReply, .setShowsMealFeedback, .setRemembersFromConversation,
+            .setRemembersHealthConditions,
             .answerPersonalNoteQuestion(_, remembers: false):
             return nil
         }

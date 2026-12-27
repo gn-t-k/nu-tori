@@ -52,6 +52,19 @@ struct AccountSettingsWireCoding: RecordKindWriteWireCoding {
                             id: settingsId.canonicalString,
                             remembersFromConversation: remembersFromConversation))))
         }
+        if case .updateHealthConditionNoteSetting(
+            let writeId, let settingsId, let remembersHealthConditions) = write
+        {
+            return .init(
+                recordId: settingsId,
+                body: .updateHealthConditionNoteSetting(
+                    .init(
+                        id: writeId.canonicalString,
+                        _type: .updateHealthConditionNoteSetting,
+                        accountSettings: .init(
+                            id: settingsId.canonicalString,
+                            remembersHealthConditions: remembersHealthConditions))))
+        }
         return nil
     }
 
@@ -63,7 +76,8 @@ struct AccountSettingsWireCoding: RecordKindWriteWireCoding {
                 record: SyncChange.AccountSettingsPayload(
                     id: settings.id.canonicalString, sendsUsageData: settings.sendsUsageData,
                     showsMealFeedback: settings.showsMealFeedback,
-                    remembersFromConversation: settings.remembersFromConversation))
+                    remembersFromConversation: settings.remembersFromConversation,
+                    remembersHealthConditions: settings.remembersHealthConditions))
         }
 
         func sentWrite(_ wire: Components.Schemas.SyncWrite) throws -> SyncWrite? {
@@ -85,6 +99,12 @@ struct AccountSettingsWireCoding: RecordKindWriteWireCoding {
                     settingsId: try uuid(write.accountSettings.id),
                     remembersFromConversation: write.accountSettings.remembersFromConversation)
             }
+            if case .updateHealthConditionNoteSetting(let write) = wire {
+                return .updateHealthConditionNoteSetting(
+                    writeId: try uuid(write.id),
+                    settingsId: try uuid(write.accountSettings.id),
+                    remembersHealthConditions: write.accountSettings.remembersHealthConditions)
+            }
             return nil
         }
     #endif
@@ -96,12 +116,14 @@ extension SyncChange {
         let sendsUsageData: Bool
         let showsMealFeedback: Bool?
         let remembersFromConversation: Bool?
+        let remembersHealthConditions: Bool?
 
         var syncedAccountSettings: SyncedAccountSettings? {
             UUID(uuidString: id).map {
                 SyncedAccountSettings(
                     id: $0, sendsUsageData: sendsUsageData, showsMealFeedback: showsMealFeedback,
-                    remembersFromConversation: remembersFromConversation)
+                    remembersFromConversation: remembersFromConversation,
+                    remembersHealthConditions: remembersHealthConditions)
             }
         }
     }

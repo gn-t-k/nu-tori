@@ -23,6 +23,7 @@ public struct TimelineSnapshot: Sendable {
         undelivered: UndeliveredRecords, conversation: Timeline.Conversation,
         mealFeedbacks: [MealFeedback], showsMealFeedback: Bool?,
         personalNoteReadings: [PersonalNoteReading], personalNotes: [PersonalNote],
+        remembering: RememberingSetting,
         today: CalendarDay, now: Date, timeZone: TimeZone
     ) {
         let goalRecords = GoalRecords(
@@ -62,7 +63,7 @@ public struct TimelineSnapshot: Sendable {
                     },
                     personalNoteReadings: PersonalNoteReadingItem.items(
                         personalNoteReadings, notes: personalNotes,
-                        sentTexts: conversation.sentTexts)),
+                        sentTexts: conversation.sentTexts, remembering: remembering)),
                 firstDay: firstDay, today: today)
         }
     }

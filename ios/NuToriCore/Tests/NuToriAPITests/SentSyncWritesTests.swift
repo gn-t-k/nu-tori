@@ -32,6 +32,8 @@ struct SentSyncWritesTests {
                     writeId: UUID(), settingsId: UUID(), showsMealFeedback: false),
                 .updatePersonalNoteReadingSetting(
                     writeId: UUID(), settingsId: UUID(), remembersFromConversation: false),
+                .updateHealthConditionNoteSetting(
+                    writeId: UUID(), settingsId: UUID(), remembersHealthConditions: false),
                 .createMeal(writeId: UUID(), meal: try .fixture(), sentText: nil),
                 .createUsualDishMeal(writeId: UUID(), meal: try .fixture()),
                 .updateMeal(
@@ -115,6 +117,7 @@ private enum SyncWriteCase: CaseIterable {
     case updateAccountSettings
     case updateMealFeedbackSetting
     case updatePersonalNoteReadingSetting
+    case updateHealthConditionNoteSetting
     case createMeal
     case createUsualDishMeal
     case updateMeal
@@ -142,6 +145,7 @@ private enum SyncWriteCase: CaseIterable {
         case .updateAccountSettings: self = .updateAccountSettings
         case .updateMealFeedbackSetting: self = .updateMealFeedbackSetting
         case .updatePersonalNoteReadingSetting: self = .updatePersonalNoteReadingSetting
+        case .updateHealthConditionNoteSetting: self = .updateHealthConditionNoteSetting
         case .createMeal: self = .createMeal
         case .createUsualDishMeal: self = .createUsualDishMeal
         case .updateMeal: self = .updateMeal

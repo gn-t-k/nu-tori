@@ -3,7 +3,7 @@ import SwiftUI
 
 struct PersonalNotesScreen: View {
     let notes: PersonalNoteList
-    let remembersFromConversation: Bool
+    let remembering: RememberingSetting
     let performEdit: (UserEdit) async -> UserEdit.Outcome
 
     var body: some View {
@@ -19,17 +19,35 @@ struct PersonalNotesScreen: View {
                 }
                 .disabled(!notes.canAdd)
                 .accessibilityIdentifier("personal-note-add")
+            } header: {
+                Text("覚えていること")
             } footer: {
                 Text(listFooter)
             }
             Section {
-                Toggle("会話から覚える", isOn: shownRemembersFromConversation)
-                    .disabled(requestedRemembersFromConversation != nil)
+                Toggle(
+                    "会話から覚える",
+                    isOn: shown(
+                        \.remembersFromConversation, edit: UserEdit.setRemembersFromConversation)
+                )
+                if shownRemembering.remembersFromConversation {
+                    Toggle(
+                        isOn: shown(
+                            \.remembersHealthConditions,
+                            edit: UserEdit.setRemembersHealthConditions)
+                    ) {
+                        Text("病名や薬なども覚える")
+                        Text("覚える前に、毎回確認します")
+                    }
+                    .accessibilityIdentifier("personal-note-remembers-health-conditions")
+                }
             } footer: {
-                Text("会話に出た好みや事情を覚えます。オフにしても、一覧にあるものは提案に生かします。")
+                Text(rememberingFooter)
             }
+            .disabled(requestedRemembering != nil)
         }
-        .navigationTitle("覚えていること")
+        .animation(.default, value: shownRemembering.remembersFromConversation)
+        .navigationTitle(Self.title)
         .navigationBarTitleDisplayMode(.inline)
         .sheet(item: $editing) { target in
             NavigationStack {
@@ -49,6 +67,8 @@ struct PersonalNotesScreen: View {
         }
         .haptic(writeHaptic)
     }
+
+    static let title = "あなたについて覚えること"
 
     private enum EditTarget: Identifiable {
         case new
@@ -77,7 +97,7 @@ struct PersonalNotesScreen: View {
     }
 
     @State private var editing: EditTarget?
-    @State private var requestedRemembersFromConversation: Bool?
+    @State private var requestedRemembering: RememberingSetting?
     @State private var writeHaptic = HapticPulse()
 
     private var listFooter: String {
@@ -90,14 +110,28 @@ struct PersonalNotesScreen: View {
         return "上限の \(PersonalNote.countLimit) 件です。使わないものを削除すると足せます。"
     }
 
-    private var shownRemembersFromConversation: Binding<Bool> {
+    private var rememberingFooter: String {
+        if shownRemembering.remembersFromConversation {
+            return "会話に出た好みや事情を覚えます。「病名や薬など」は、病名・薬・妊娠・授乳のことです。オフにしても、一覧にあるものは提案に生かします。"
+        }
+        return "会話からは何も覚えません。一覧にあるものは提案に生かします。"
+    }
+
+    private var shownRemembering: RememberingSetting { requestedRemembering ?? remembering }
+
+    private func shown(
+        _ setting: WritableKeyPath<RememberingSetting, Bool>,
+        edit: @escaping (Bool) -> UserEdit
+    ) -> Binding<Bool> {
         Binding(
-            get: { requestedRemembersFromConversation ?? remembersFromConversation },
+            get: { shownRemembering[keyPath: setting] },
             set: { requested in
-                requestedRemembersFromConversation = requested
+                var requestedRemembering = remembering
+                requestedRemembering[keyPath: setting] = requested
+                self.requestedRemembering = requestedRemembering
                 Task {
-                    await commit(.setRemembersFromConversation(requested))
-                    requestedRemembersFromConversation = nil
+                    await commit(edit(requested))
+                    self.requestedRemembering = nil
                 }
             }
         )

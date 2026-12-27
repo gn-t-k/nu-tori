@@ -4,6 +4,7 @@ public enum AccountSettingsWrite: PendingWriteBody {
     case updateAccountSettings(id: UUID, sendsUsageData: Bool)
     case updateMealFeedbackSetting(id: UUID, showsMealFeedback: Bool)
     case updatePersonalNoteReadingSetting(id: UUID, remembersFromConversation: Bool)
+    case updateHealthConditionNoteSetting(id: UUID, remembersHealthConditions: Bool)
 
     public static var kindName: RecordKindName { AccountSettingsSyncKind.kindName }
 
@@ -16,6 +17,9 @@ public enum AccountSettingsWrite: PendingWriteBody {
         case .updatePersonalNoteReadingSetting(let id, let remembersFromConversation):
             .updatePersonalNoteReadingSetting(
                 id: id, remembersFromConversation: remembersFromConversation)
+        case .updateHealthConditionNoteSetting(let id, let remembersHealthConditions):
+            .updateHealthConditionNoteSetting(
+                id: id, remembersHealthConditions: remembersHealthConditions)
         }
     }
 
@@ -28,6 +32,9 @@ public enum AccountSettingsWrite: PendingWriteBody {
         case .updatePersonalNoteReadingSetting(let id, let remembersFromConversation):
             self = .updatePersonalNoteReadingSetting(
                 id: id, remembersFromConversation: remembersFromConversation)
+        case .updateHealthConditionNoteSetting(let id, let remembersHealthConditions):
+            self = .updateHealthConditionNoteSetting(
+                id: id, remembersHealthConditions: remembersHealthConditions)
         }
     }
 
@@ -35,6 +42,7 @@ public enum AccountSettingsWrite: PendingWriteBody {
         case updateAccountSettings(id: UUID, sendsUsageData: Bool)
         case updateMealFeedbackSetting(id: UUID, showsMealFeedback: Bool)
         case updatePersonalNoteReadingSetting(id: UUID, remembersFromConversation: Bool)
+        case updateHealthConditionNoteSetting(id: UUID, remembersHealthConditions: Bool)
     }
 }
 

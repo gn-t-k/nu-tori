@@ -5,4 +5,5 @@ export type AccountSettings = {
   sendsUsageData: boolean;
   showsMealFeedback: boolean | undefined;
   remembersFromConversation: boolean | undefined;
+  remembersHealthConditions: boolean | undefined;
 };

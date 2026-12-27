@@ -61,14 +61,11 @@ public actor SyncEngine {
     }
 
     public func setSendsUsageData(_ sendsUsageData: Bool) async throws {
-        let id = AccountSettings.id(forAccountId: accountId)
-        let current = try await store.accountSettings()
+        var settings = try await accountSettings()
+        settings.sendsUsageData = sendsUsageData
         try await save(
-            AccountSettings(
-                id: id, sendsUsageData: sendsUsageData,
-                showsMealFeedback: current?.showsMealFeedback,
-                remembersFromConversation: current?.remembersFromConversation),
-            enqueuing: .updateAccountSettings(id: id, sendsUsageData: sendsUsageData))
+            settings,
+            enqueuing: .updateAccountSettings(id: settings.id, sendsUsageData: sendsUsageData))
     }
 
     public func usageDataSetting() async throws -> UsageDataSetting {
@@ -120,27 +117,41 @@ public actor SyncEngine {
     private let nutritionHealthExport: any NutritionHealthExport
     private let mealPhotos: MealPhotos
 
-    private func setShowsMealFeedback(_ showsMealFeedback: Bool) async throws {
-        let id = AccountSettings.id(forAccountId: accountId)
+    private func accountSettings() async throws -> AccountSettings {
         let current = try await store.accountSettings()
+        return AccountSettings(
+            id: AccountSettings.id(forAccountId: accountId),
+            sendsUsageData: UsageDataSetting.sendsUsageData(current),
+            showsMealFeedback: current?.showsMealFeedback,
+            remembersFromConversation: current?.remembersFromConversation,
+            remembersHealthConditions: current?.remembersHealthConditions)
+    }
+
+    private func setShowsMealFeedback(_ showsMealFeedback: Bool) async throws {
+        var settings = try await accountSettings()
+        settings.showsMealFeedback = showsMealFeedback
         try await save(
-            AccountSettings(
-                id: id, sendsUsageData: UsageDataSetting.sendsUsageData(current),
-                showsMealFeedback: showsMealFeedback,
-                remembersFromConversation: current?.remembersFromConversation),
-            enqueuing: .updateMealFeedbackSetting(id: id, showsMealFeedback: showsMealFeedback))
+            settings,
+            enqueuing: .updateMealFeedbackSetting(
+                id: settings.id, showsMealFeedback: showsMealFeedback))
     }
 
     private func setRemembersFromConversation(_ remembersFromConversation: Bool) async throws {
-        let id = AccountSettings.id(forAccountId: accountId)
-        let current = try await store.accountSettings()
+        var settings = try await accountSettings()
+        settings.remembersFromConversation = remembersFromConversation
         try await save(
-            AccountSettings(
-                id: id, sendsUsageData: UsageDataSetting.sendsUsageData(current),
-                showsMealFeedback: current?.showsMealFeedback,
-                remembersFromConversation: remembersFromConversation),
+            settings,
             enqueuing: .updatePersonalNoteReadingSetting(
-                id: id, remembersFromConversation: remembersFromConversation))
+                id: settings.id, remembersFromConversation: remembersFromConversation))
+    }
+
+    private func setRemembersHealthConditions(_ remembersHealthConditions: Bool) async throws {
+        var settings = try await accountSettings()
+        settings.remembersHealthConditions = remembersHealthConditions
+        try await save(
+            settings,
+            enqueuing: .updateHealthConditionNoteSetting(
+                id: settings.id, remembersHealthConditions: remembersHealthConditions))
     }
 
     private func save(_ settings: AccountSettings, enqueuing write: AccountSettingsWrite)
@@ -208,7 +219,8 @@ public actor SyncEngine {
                 ? PersonalNoteReadingSyncing().remembering(
                     changeId: changeId, in: reading, at: now(), enqueuing: write)
                 : PersonalNoteReadingSyncing().declining(
-                    changeId: changeId, in: readings, enqueuing: write))
+                    changeId: changeId, in: readings, settings: try await accountSettings(),
+                    enqueuing: write))
     }
 
     private func undoPersonalNoteChange(changeId: UUID) async throws -> Written {
@@ -527,6 +539,9 @@ public actor SyncEngine {
             return .written(recordCount: 1)
         case .setRemembersFromConversation(let remembersFromConversation):
             try await setRemembersFromConversation(remembersFromConversation)
+            return .written(recordCount: 1)
+        case .setRemembersHealthConditions(let remembersHealthConditions):
+            try await setRemembersHealthConditions(remembersHealthConditions)
             return .written(recordCount: 1)
         case .addPersonalNote(let typedBody):
             return try await addPersonalNote(typedBody)

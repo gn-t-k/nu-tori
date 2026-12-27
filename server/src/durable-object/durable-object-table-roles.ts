@@ -8,6 +8,8 @@ export const durableObjectTableRoles: Record<keyof typeof durableObjectTables, T
   mealFeedbackSettingChanges: { role: "source" },
   personalNoteReadingSettings: { role: "source" },
   personalNoteReadingSettingChanges: { role: "source" },
+  healthConditionNoteSettings: { role: "source" },
+  healthConditionNoteSettingChanges: { role: "source" },
   aiUtterances: { role: "source" },
   aiUtteranceMeals: { role: "source" },
   dailyGuides: { role: "source" },

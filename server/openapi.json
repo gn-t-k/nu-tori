@@ -56,6 +56,10 @@
           "remembersFromConversation": {
             "type": "boolean",
             "description": "会話から事情や好みを覚えるか。一度も変えていなければ欄が無く、覚えるものとして扱う"
+          },
+          "remembersHealthConditions": {
+            "type": "boolean",
+            "description": "会話に出た病名・薬・妊娠・授乳も、聞いてから覚えるか。問いに「覚えない」と答えると false になる。一度も決まっていなければ欄が無く、覚えるものとして扱う"
           }
         },
         "required": [
@@ -1224,6 +1228,9 @@
             "$ref": "#/components/schemas/UpdatePersonalNoteReadingSettingWrite"
           },
           {
+            "$ref": "#/components/schemas/UpdateHealthConditionNoteSettingWrite"
+          },
+          {
             "$ref": "#/components/schemas/DeleteDishWrite"
           },
           {
@@ -1293,6 +1300,7 @@
             "update_account_settings": "#/components/schemas/UpdateAccountSettingsWrite",
             "update_meal_feedback_setting": "#/components/schemas/UpdateMealFeedbackSettingWrite",
             "update_personal_note_reading_setting": "#/components/schemas/UpdatePersonalNoteReadingSettingWrite",
+            "update_health_condition_note_setting": "#/components/schemas/UpdateHealthConditionNoteSettingWrite",
             "delete_dish": "#/components/schemas/DeleteDishWrite",
             "update_dish": "#/components/schemas/UpdateDishWrite",
             "create_dish": "#/components/schemas/CreateDishWrite",
@@ -1429,6 +1437,46 @@
             "required": [
               "id",
               "remembersFromConversation"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "type",
+          "accountSettings"
+        ]
+      },
+      "UpdateHealthConditionNoteSettingWrite": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^[\\da-f]{8}-[\\da-f]{4}-[\\da-f]{4}-[\\da-f]{4}-[\\da-f]{12}$",
+            "description": "冪等の鍵"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "update_health_condition_note_setting"
+            ]
+          },
+          "accountSettings": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^[\\da-f]{8}-[\\da-f]{4}-[\\da-f]{4}-[\\da-f]{4}-[\\da-f]{12}$",
+                "description": "端末で振ったアカウントの設定の ID。アカウント ID から名前空間を分けた UUID v5 で出す。サーバーは ID では探さず、アカウントに1件の記録として持つ"
+              },
+              "remembersHealthConditions": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "id",
+              "remembersHealthConditions"
             ]
           }
         },

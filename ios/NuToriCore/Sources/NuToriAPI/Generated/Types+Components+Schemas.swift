@@ -48,6 +48,10 @@ extension Components {
             ///
             /// - Remark: Generated from `#/components/schemas/AccountSettingsRecord/remembersFromConversation`.
             internal var remembersFromConversation: Swift.Bool?
+            /// 会話に出た病名・薬・妊娠・授乳も、聞いてから覚えるか。問いに「覚えない」と答えると false になる。一度も決まっていなければ欄が無く、覚えるものとして扱う
+            ///
+            /// - Remark: Generated from `#/components/schemas/AccountSettingsRecord/remembersHealthConditions`.
+            internal var remembersHealthConditions: Swift.Bool?
             /// Creates a new `AccountSettingsRecord`.
             ///
             /// - Parameters:
@@ -55,22 +59,26 @@ extension Components {
             ///   - sendsUsageData:
             ///   - showsMealFeedback: 食事のあとにフィードバックを出すか。まだ答えていなければ無い
             ///   - remembersFromConversation: 会話から事情や好みを覚えるか。一度も変えていなければ欄が無く、覚えるものとして扱う
+            ///   - remembersHealthConditions: 会話に出た病名・薬・妊娠・授乳も、聞いてから覚えるか。問いに「覚えない」と答えると false になる。一度も決まっていなければ欄が無く、覚えるものとして扱う
             internal init(
                 id: Swift.String,
                 sendsUsageData: Swift.Bool,
                 showsMealFeedback: Swift.Bool? = nil,
-                remembersFromConversation: Swift.Bool? = nil
+                remembersFromConversation: Swift.Bool? = nil,
+                remembersHealthConditions: Swift.Bool? = nil
             ) {
                 self.id = id
                 self.sendsUsageData = sendsUsageData
                 self.showsMealFeedback = showsMealFeedback
                 self.remembersFromConversation = remembersFromConversation
+                self.remembersHealthConditions = remembersHealthConditions
             }
             internal enum CodingKeys: String, CodingKey {
                 case id
                 case sendsUsageData
                 case showsMealFeedback
                 case remembersFromConversation
+                case remembersHealthConditions
             }
         }
         /// kind が ai_utterance の変更の record。返事は消えない
@@ -2132,6 +2140,8 @@ extension Components {
             case updateAccountSettings(Components.Schemas.UpdateAccountSettingsWrite)
             /// - Remark: Generated from `#/components/schemas/SyncWrite/UpdateDishWrite`.
             case updateDish(Components.Schemas.UpdateDishWrite)
+            /// - Remark: Generated from `#/components/schemas/SyncWrite/UpdateHealthConditionNoteSettingWrite`.
+            case updateHealthConditionNoteSetting(Components.Schemas.UpdateHealthConditionNoteSettingWrite)
             /// - Remark: Generated from `#/components/schemas/SyncWrite/UpdateIngredientWrite`.
             case updateIngredient(Components.Schemas.UpdateIngredientWrite)
             /// - Remark: Generated from `#/components/schemas/SyncWrite/UpdateMealWrite`.
@@ -2190,6 +2200,8 @@ extension Components {
                     self = .updateAccountSettings(try .init(from: decoder))
                 case "update_dish":
                     self = .updateDish(try .init(from: decoder))
+                case "update_health_condition_note_setting":
+                    self = .updateHealthConditionNoteSetting(try .init(from: decoder))
                 case "update_ingredient":
                     self = .updateIngredient(try .init(from: decoder))
                 case "update_meal":
@@ -2247,6 +2259,8 @@ extension Components {
                 case let .updateAccountSettings(value):
                     try value.encode(to: encoder)
                 case let .updateDish(value):
+                    try value.encode(to: encoder)
+                case let .updateHealthConditionNoteSetting(value):
                     try value.encode(to: encoder)
                 case let .updateIngredient(value):
                     try value.encode(to: encoder)
@@ -2432,6 +2446,66 @@ extension Components {
                 id: Swift.String,
                 _type: Components.Schemas.UpdatePersonalNoteReadingSettingWrite._TypePayload,
                 accountSettings: Components.Schemas.UpdatePersonalNoteReadingSettingWrite.AccountSettingsPayload
+            ) {
+                self.id = id
+                self._type = _type
+                self.accountSettings = accountSettings
+            }
+            internal enum CodingKeys: String, CodingKey {
+                case id
+                case _type = "type"
+                case accountSettings
+            }
+        }
+        /// - Remark: Generated from `#/components/schemas/UpdateHealthConditionNoteSettingWrite`.
+        internal struct UpdateHealthConditionNoteSettingWrite: Codable, Hashable, Sendable {
+            /// 冪等の鍵
+            ///
+            /// - Remark: Generated from `#/components/schemas/UpdateHealthConditionNoteSettingWrite/id`.
+            internal var id: Swift.String
+            /// - Remark: Generated from `#/components/schemas/UpdateHealthConditionNoteSettingWrite/type`.
+            internal enum _TypePayload: String, Codable, Hashable, Sendable, CaseIterable {
+                case updateHealthConditionNoteSetting = "update_health_condition_note_setting"
+            }
+            /// - Remark: Generated from `#/components/schemas/UpdateHealthConditionNoteSettingWrite/type`.
+            internal var _type: Components.Schemas.UpdateHealthConditionNoteSettingWrite._TypePayload
+            /// - Remark: Generated from `#/components/schemas/UpdateHealthConditionNoteSettingWrite/accountSettings`.
+            internal struct AccountSettingsPayload: Codable, Hashable, Sendable {
+                /// 端末で振ったアカウントの設定の ID。アカウント ID から名前空間を分けた UUID v5 で出す。サーバーは ID では探さず、アカウントに1件の記録として持つ
+                ///
+                /// - Remark: Generated from `#/components/schemas/UpdateHealthConditionNoteSettingWrite/accountSettings/id`.
+                internal var id: Swift.String
+                /// - Remark: Generated from `#/components/schemas/UpdateHealthConditionNoteSettingWrite/accountSettings/remembersHealthConditions`.
+                internal var remembersHealthConditions: Swift.Bool
+                /// Creates a new `AccountSettingsPayload`.
+                ///
+                /// - Parameters:
+                ///   - id: 端末で振ったアカウントの設定の ID。アカウント ID から名前空間を分けた UUID v5 で出す。サーバーは ID では探さず、アカウントに1件の記録として持つ
+                ///   - remembersHealthConditions:
+                internal init(
+                    id: Swift.String,
+                    remembersHealthConditions: Swift.Bool
+                ) {
+                    self.id = id
+                    self.remembersHealthConditions = remembersHealthConditions
+                }
+                internal enum CodingKeys: String, CodingKey {
+                    case id
+                    case remembersHealthConditions
+                }
+            }
+            /// - Remark: Generated from `#/components/schemas/UpdateHealthConditionNoteSettingWrite/accountSettings`.
+            internal var accountSettings: Components.Schemas.UpdateHealthConditionNoteSettingWrite.AccountSettingsPayload
+            /// Creates a new `UpdateHealthConditionNoteSettingWrite`.
+            ///
+            /// - Parameters:
+            ///   - id: 冪等の鍵
+            ///   - _type:
+            ///   - accountSettings:
+            internal init(
+                id: Swift.String,
+                _type: Components.Schemas.UpdateHealthConditionNoteSettingWrite._TypePayload,
+                accountSettings: Components.Schemas.UpdateHealthConditionNoteSettingWrite.AccountSettingsPayload
             ) {
                 self.id = id
                 self._type = _type

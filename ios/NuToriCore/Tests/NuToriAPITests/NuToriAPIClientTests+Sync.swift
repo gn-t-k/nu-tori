@@ -575,7 +575,8 @@ extension NuToriAPIClientTests {
                                             id: UUID(
                                                 uuidString: "00000000-0000-4000-8000-0000000000e1")!,
                                             sendsUsageData: false, showsMealFeedback: nil,
-                                            remembersFromConversation: nil)),
+                                            remembersFromConversation: nil,
+                                            remembersHealthConditions: nil)),
                                     .unknown(kind: "weight_record"),
                                     .unknown(kind: "account_settings"),
                                     .accountSettings(
@@ -583,7 +584,8 @@ extension NuToriAPIClientTests {
                                             id: UUID(
                                                 uuidString: "00000000-0000-4000-8000-0000000000e1")!,
                                             sendsUsageData: true, showsMealFeedback: false,
-                                            remembersFromConversation: nil)),
+                                            remembersFromConversation: nil,
+                                            remembersHealthConditions: nil)),
                                     .unknown(kind: "meal"),
                                 ],
                                 hasMore: true,

@@ -50,7 +50,7 @@ extension SyncEngineTests {
                         remembers: true))
         }
 
-        @Test("「覚えない」と答えると、ほかの文章で聞いていることも閉じて、何も覚えないこと")
+        @Test("「覚えない」と答えると、ほかの文章で聞いていることも閉じ、病名なども覚える設定をその場でオフにすること")
         func declinesAll() async throws {
             cache(.asked(personalNoteId: noteId, body: "痛風がある"))
             store.cache.personalNoteReadingCache.upsert(
@@ -64,6 +64,7 @@ extension SyncEngineTests {
                 .answerPersonalNoteQuestion(changeId: changeId, remembers: false), in: .gmt)
 
             #expect(kinds == [.declined, .declined])
+            #expect(store.settings?.remembersHealthConditions == false)
             #expect(store.cache.personalNoteCache.all().isEmpty)
             #expect(store.entries.count == 1)
         }

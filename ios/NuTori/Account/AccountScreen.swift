@@ -8,7 +8,7 @@ struct AccountScreen: View {
     let deletionMessage: String
     let openPaywall: () -> Void
     let personalNotes: PersonalNoteList
-    let remembersFromConversation: Bool
+    let remembering: RememberingSetting
     let showsMealFeedback: Bool
     let sendsUsageData: Bool
     let cameraAccess: CameraAccess
@@ -27,10 +27,11 @@ struct AccountScreen: View {
                 NavigationLink {
                     PersonalNotesScreen(
                         notes: personalNotes,
-                        remembersFromConversation: remembersFromConversation,
+                        remembering: remembering,
                         performEdit: actions.performPersonalNoteEdit)
                 } label: {
-                    LabeledContent("覚えていること", value: "\(personalNotes.items.count)件")
+                    LabeledContent(
+                        PersonalNotesScreen.title, value: "\(personalNotes.items.count)件")
                 }
                 .accessibilityIdentifier("personal-notes-row")
             }
@@ -177,7 +178,7 @@ struct AccountScreen: View {
         deletionMessage: String,
         openPaywall: @escaping () -> Void,
         personalNotes: PersonalNoteList,
-        remembersFromConversation: Bool,
+        remembering: RememberingSetting,
         showsMealFeedback: Bool,
         sendsUsageData: Bool,
         cameraAccess: CameraAccess,
@@ -193,7 +194,7 @@ struct AccountScreen: View {
         self.deletionMessage = deletionMessage
         self.openPaywall = openPaywall
         self.personalNotes = personalNotes
-        self.remembersFromConversation = remembersFromConversation
+        self.remembering = remembering
         self.showsMealFeedback = showsMealFeedback
         self.sendsUsageData = sendsUsageData
         self.cameraAccess = cameraAccess

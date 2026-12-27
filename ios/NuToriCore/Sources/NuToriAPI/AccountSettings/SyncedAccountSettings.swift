@@ -1,17 +1,20 @@
 public import Foundation
 
 public struct SyncedAccountSettings: Sendable, Equatable {
-    public let id: UUID
-    public let sendsUsageData: Bool
-    public let showsMealFeedback: Bool?
-    public let remembersFromConversation: Bool?
+    public internal(set) var id: UUID
+    public internal(set) var sendsUsageData: Bool
+    public internal(set) var showsMealFeedback: Bool?
+    public internal(set) var remembersFromConversation: Bool?
+    public internal(set) var remembersHealthConditions: Bool?
 
     public init(
-        id: UUID, sendsUsageData: Bool, showsMealFeedback: Bool?, remembersFromConversation: Bool?
+        id: UUID, sendsUsageData: Bool, showsMealFeedback: Bool?, remembersFromConversation: Bool?,
+        remembersHealthConditions: Bool?
     ) {
         self.id = id
         self.sendsUsageData = sendsUsageData
         self.showsMealFeedback = showsMealFeedback
         self.remembersFromConversation = remembersFromConversation
+        self.remembersHealthConditions = remembersHealthConditions
     }
 }

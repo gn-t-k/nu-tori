@@ -6,7 +6,7 @@
         NavigationStack {
             PersonalNotesScreen(
                 notes: sample.notes,
-                remembersFromConversation: sample != .notRemembering,
+                remembering: sample.remembering,
                 performEdit: { _ in .written(recordCount: 1) })
         }
     }
@@ -17,11 +17,18 @@
             case undelivered
             case none
             case full
+            case notRememberingHealthConditions
             case notRemembering
+
+            var remembering: RememberingSetting {
+                RememberingSetting(
+                    remembersFromConversation: self != .notRemembering,
+                    remembersHealthConditions: self != .notRememberingHealthConditions)
+            }
 
             var notes: PersonalNoteList {
                 switch self {
-                case .some, .notRemembering: .sample
+                case .some, .notRememberingHealthConditions, .notRemembering: .sample
                 case .undelivered: .sample(bodies: ["えびは食べられない", "お酒は週末だけ飲む"], undeliveredCount: 1)
                 case .none: .empty
                 case .full: .sample(bodies: (1...50).map { "覚えていること \($0)" })

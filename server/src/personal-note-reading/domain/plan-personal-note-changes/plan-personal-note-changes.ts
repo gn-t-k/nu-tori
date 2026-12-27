@@ -16,13 +16,13 @@ export const planPersonalNoteChanges = ({
   givenNotes,
   currentNotes,
   openQuestionBodies,
-  hasDeclinedQuestion,
+  asksHealthConditions,
 }: {
   readChanges: readonly ReadPersonalNoteChange[];
   givenNotes: readonly PersonalNote[];
   currentNotes: readonly PersonalNote[];
   openQuestionBodies: readonly string[];
-  hasDeclinedQuestion: boolean;
+  asksHealthConditions: boolean;
 }): PlannedPersonalNoteChange[] => {
   const planned: PlannedPersonalNoteChange[] = [];
   const knownBodies = new Set([...currentNotes.map(({ body }) => body), ...openQuestionBodies]);
@@ -72,7 +72,7 @@ export const planPersonalNoteChanges = ({
       })
       .with({ type: "ask" }, ({ body: text }) => {
         const body =
-          hasDeclinedQuestion || !canAddPersonalNote(noteCount) ? undefined : claimNewBody(text);
+          !asksHealthConditions || !canAddPersonalNote(noteCount) ? undefined : claimNewBody(text);
         if (body !== undefined) {
           planned.push({ type: "asked", body });
         }

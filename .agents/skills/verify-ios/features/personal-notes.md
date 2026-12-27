@@ -5,15 +5,15 @@
 ## Sub-features
 
 - `note-edit` 一覧で足す・書き換える・消す
-- `note-off` 「会話から覚える」を止める
+- `note-off` 「会話から覚える」を止める。「病名や薬なども覚える」だけを止める
 - `note-read` 返事の下に、覚えたこと・書き換えたこと・消したことが出る
 - `note-ask` 病名などを聞き、「覚える」「覚えない」で答える
 - `note-undo` 会話からの書き換えと削除を元に戻す
 
 ## How to get to it (user POV)
 
-- タイムラインの右上のアカウント（`account`）を押し、「覚えていること」（`personal-notes-row`）を押す。「追加」（`personal-note-add`）か行（`personal-note`）を押す。行を左へ送ると「削除」が出る
-- 同じ画面の「会話から覚える」を切り替える
+- タイムラインの右上のアカウント（`account`）を押し、「あなたについて覚えること」（`personal-notes-row`）を押す。「追加」（`personal-note-add`）か行（`personal-note`）を押す。行を左へ送ると「削除」が出る
+- 同じ画面の「会話から覚える」と、オンのときだけ下に出る「病名や薬なども覚える」（`personal-note-remembers-health-conditions`）を切り替える。「覚えない」を押すと、下のスイッチがオフになる
 - 事情を書いて送り、返事の下の「覚えました」（`personal-note-reading-remembered`）を押すと、一覧が開く
 - 返事の下の「覚える」（`personal-note-reading-remember`）・「覚えない」（`personal-note-reading-decline`）・「元に戻す」（`personal-note-reading-undo`）を押す
 

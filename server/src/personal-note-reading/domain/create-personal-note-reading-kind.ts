@@ -1,6 +1,9 @@
 import { match } from "ts-pattern";
-import type { RecordId } from "../../domain/record-id";
+import { changeHealthConditionNoteSetting } from "../../account-settings/domain/change-health-condition-note-setting";
+import { generateRecordId, type RecordId } from "../../domain/record-id";
 import type { RecordKindStores } from "../../domain/record-kind-stores";
+import type { WriteReceiptId } from "../../domain/sync-ledger/create-sync-ledger";
+import type { RecordChangeTarget } from "../../domain/sync-ledger/record-change-target";
 import type { RecordKind, WriteDecision } from "../../domain/sync-ledger/record-kind";
 import type { WriteKind } from "../../domain/sync-ledger/write-kind";
 import { editPersonalNotes } from "../../personal-note/domain/edit-personal-notes";
@@ -43,9 +46,12 @@ export const createPersonalNoteReadingKind = (
   },
 });
 
-type AddedRecordType = "personal_note" | "personal_note_reading";
+type AddedRecordType = "personal_note" | "personal_note_reading" | "account_settings";
 
-type PersonalNoteReadingKindStores = Pick<RecordKindStores, "personalNote" | "personalNoteReading">;
+type PersonalNoteReadingKindStores = Pick<
+  RecordKindStores,
+  "personalNote" | "personalNoteReading" | "accountSettings"
+>;
 
 const decideAnswer = (
   stores: PersonalNoteReadingKindStores,
@@ -63,10 +69,14 @@ const decideAnswer = (
     return unchanged("answer", sentTextId);
   }
   const { noteId, body, settlement } = question;
-  if (settlement === (remembers ? "remembered" : "declined")) {
+  const settings = stores.accountSettings.find();
+  const isAlreadyAnswered = remembers
+    ? settlement === "remembered"
+    : settlement === "declined" && settings?.remembersHealthConditions === false;
+  if (isAlreadyAnswered) {
     return unchanged("answer", sentTextId);
   }
-  return applied("answer", sentTextId, (addChange) => {
+  return applied("answer", sentTextId, (addChange, receiptId) => {
     const notes = editPersonalNotes(stores, addChange);
     if (remembers) {
       if (body === undefined) {
@@ -87,6 +97,14 @@ const decideAnswer = (
       notes.remove(noteId, receivedAt);
       stores.personalNoteReading.settle(changeId, "declined");
       addChange({ recordType: "personal_note_reading", recordId: sentTextId });
+    }
+    if (settings?.remembersHealthConditions !== false) {
+      const settingsId = changeHealthConditionNoteSetting(stores.accountSettings, {
+        id: generateRecordId(),
+        remembersHealthConditions: false,
+        receiptId,
+      });
+      addChange({ recordType: "account_settings", recordId: settingsId });
     }
     // 何を断ったかを残さないので、断った種類だけを避けて聞くことができない
     for (const open of stores.personalNoteReading.findOpenQuestions()) {
@@ -148,15 +166,18 @@ const unchanged = (writeKind: WriteKind, recordId: RecordId): WriteDecision<Adde
 const applied = (
   writeKind: WriteKind,
   recordId: RecordId,
-  run: (addChange: Parameters<typeof editPersonalNotes>[1]) => void,
+  run: (
+    addChange: (change: RecordChangeTarget<AddedRecordType>) => void,
+    receiptId: WriteReceiptId,
+  ) => void,
 ): WriteDecision<AddedRecordType> => ({
   result: "applied",
   writeKind,
   recordId,
   addedChanges: [],
   usageEvents: [],
-  commit: (_receiptId, addChange) => {
-    run(addChange);
+  commit: (receiptId, addChange) => {
+    run(addChange, receiptId);
   },
 });
 

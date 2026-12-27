@@ -65,12 +65,13 @@ extension PendingWeightRecordWrite {
 extension AccountSettings {
     static func fixture(
         sendsUsageData: Bool, showsMealFeedback: Bool? = nil,
-        remembersFromConversation: Bool? = nil
+        remembersFromConversation: Bool? = nil, remembersHealthConditions: Bool? = nil
     ) -> AccountSettings {
         AccountSettings(
             id: AccountSettings.id(forAccountId: SyncEngine.fixtureAccountId),
             sendsUsageData: sendsUsageData, showsMealFeedback: showsMealFeedback,
-            remembersFromConversation: remembersFromConversation
+            remembersFromConversation: remembersFromConversation,
+            remembersHealthConditions: remembersHealthConditions
         )
     }
 }
@@ -94,6 +95,14 @@ extension AccountSettingsWrite {
         .updatePersonalNoteReadingSetting(
             id: AccountSettings.id(forAccountId: SyncEngine.fixtureAccountId),
             remembersFromConversation: remembersFromConversation)
+    }
+
+    static func updatingHealthConditionNote(_ remembersHealthConditions: Bool)
+        -> AccountSettingsWrite
+    {
+        .updateHealthConditionNoteSetting(
+            id: AccountSettings.id(forAccountId: SyncEngine.fixtureAccountId),
+            remembersHealthConditions: remembersHealthConditions)
     }
 }
 

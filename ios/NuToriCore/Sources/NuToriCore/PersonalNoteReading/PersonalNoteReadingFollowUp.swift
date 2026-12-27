@@ -31,7 +31,7 @@ public struct PersonalNoteReadingFollowUp: Sendable {
     private let wait: @Sendable (Duration) async throws -> Void
 
     private func sentTextAwaitingReading() async throws -> UUID? {
-        guard AccountSettings.remembersFromConversation(try await cache.accountSettings()),
+        guard RememberingSetting(try await cache.accountSettings()).remembersFromConversation,
             let latest = try await cache.sentTexts().max(by: { $0.sentAt < $1.sentAt }),
             try await cache.sentTextStatuses()[latest.id]?.reply == .replied
         else { return nil }

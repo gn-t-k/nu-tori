@@ -11,8 +11,7 @@ struct PersonalNotesScreenContainer: View {
         PersonalNotesScreen(
             notes: PersonalNoteList(
                 notes: cachedPersonalNotes.map { $0.personalNote() }, undelivered: undelivered),
-            remembersFromConversation: AccountSettings.remembersFromConversation(
-                cachedSettings.first?.accountSettings()),
+            remembering: RememberingSetting(cachedSettings.first?.accountSettings()),
             performEdit: performEdit
         )
         .toolbar {
