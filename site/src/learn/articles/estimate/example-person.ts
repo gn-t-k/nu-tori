@@ -19,13 +19,12 @@ const firstWeekAverageKg = averageOf(firstWeek);
 const thirdWeekAverageKg = averageOf(thirdWeek);
 const weightLossKg = firstWeekAverageKg - thirdWeekAverageKg;
 
-const restingKcal = 10 * startingWeightKg + 6.25 * heightCentimeters - 5 * ageYears + 5;
 const fromBodyKcal = (weightLossKg * kcalPerKg) / daysBetweenWeekCenters;
 
 export const examplePerson = {
-  restingKcal,
-  leastActive: { factor: 1.4, kcal: restingKcal * 1.4 },
-  lightlyActive: { factor: 1.69, kcal: restingKcal * 1.69 },
+  ageYears,
+  heightCentimeters,
+  startingWeightKg,
   dailyWeightsKg,
   firstWeekAverageKg,
   thirdWeekAverageKg,

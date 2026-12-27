@@ -16,13 +16,13 @@ export const BalanceFigure = ({ caption }: { caption: string }) => {
         <svg
           viewBox={`0 0 ${width} ${height}`}
           role="img"
-          aria-label={`Aさんの1日。食べた ${kcal(averageIntakeKcal)} kcal と、体に蓄えた分から出た ${kcal(fromBodyKcal)} kcal を足すと、使った ${kcal(expenditureKcal)} kcal になる`}
+          aria-label={`Aさんの1日。食べた ${kcal(averageIntakeKcal)} kcal と、体脂肪などから使われた ${kcal(fromBodyKcal)} kcal を足すと、使った ${kcal(expenditureKcal)} kcal になる`}
         >
           <text class="bar-label" x={left} y={15}>
             食べた分
           </text>
           <text class="bar-label" x={right} y={15} text-anchor="end">
-            体に蓄えた分から
+            体脂肪などから
           </text>
           <rect class="bar muted" x={left} y={24} width={seamX - left - 1} height={34} rx="4" />
           <rect class="bar" x={seamX + 1} y={24} width={right - seamX - 1} height={34} rx="4" />

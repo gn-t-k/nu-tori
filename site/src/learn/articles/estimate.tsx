@@ -2,7 +2,6 @@ import type { LearnArticle } from "../learn-article";
 import { BalanceFigure } from "./estimate/balance-figure";
 import { FormulaCalculator } from "./estimate/formula-calculator";
 import { RecordCalculator } from "./estimate/record-calculator";
-import { FormulaFigure } from "./estimate/formula-figure";
 import { WeeklyAverageFigure } from "./estimate/weekly-average-figure";
 
 export const estimate: LearnArticle = {
@@ -13,66 +12,77 @@ export const estimate: LearnArticle = {
   Lead: () => (
     <>
       <p>
-        式に身長や体重を入れると数字は出ます。でも、体が実際に使うカロリーは人によって違います。3週間の「食べたカロリー」と「体重」の記録から自分の値を出せます。
+        身長や体重から、1日に使うカロリーは計算できます。同じだけ食べれば体重は変わらないので、メンテナンスカロリーとも呼びます。でも、体質や生活が違うと、計算の答えは実際とずれます。だから今日は目安で始めて、3週間後に自分の記録で直します。
       </p>
-      <ol>
-        <li>今日: 式で最初の目安を出します</li>
-        <li>3週間後: 記録から自分の値を計算します</li>
-        <li>その後: 体重が減ったら計算し直します</li>
-      </ol>
       <script src="/learn-calculator.js" defer />
     </>
   ),
   claims: [
     {
-      heading: "今日は式で最初の目安を出します",
+      heading: "今日は計算で目安を出す",
       Research: () => (
         <>
-          <p>下の欄に数字を入れると目安が出ます。</p>
           <FormulaCalculator />
-          <FormulaFigure caption="説明用に作ったAさん（30歳・172 cm・78 kg の男性）の例です。動きの多さの選び方だけで、目安が大きく変わります。" />
-          <p>式の答えから 10% を超えてずれる人もいます。出発点として使います。</p>
+          <p>
+            3本の棒から、ふだんの自分に近いものを1つ選びます。迷ったら少ないほうにします。10%
+            以上ずれる人もいます。だから今は仮の数字にして、3週間後に直します。
+          </p>
           <details class="learn-details">
             <summary>計算の式を見る</summary>
-            <p>じっとしていても呼吸や体温に使うカロリーが基礎代謝です。下の式で出します。</p>
+            <p>
+              じっとしていても使うカロリー（基礎代謝）を下の式で出します。これに、ほぼ座るなら
+              1.40、立つ・歩くことも多ければ 1.55、よく動くなら 1.70
+              を掛けます。「痩せるなら」は週に体重の 0.5% 減る分を引き、女性 1,200 kcal・男性 1,500
+              kcal より下げません。
+            </p>
             <ul class="learn-formula">
               <li>男性: 10 × 体重 kg ＋ 6.25 × 身長 cm − 5 × 年齢 ＋ 5</li>
               <li>女性: 10 × 体重 kg ＋ 6.25 × 身長 cm − 5 × 年齢 − 161</li>
-            </ul>
-            <p>動きの多さの数を掛けます。座りがち・軽めは 1.40〜1.69、活動的は 1.70〜1.99 です。</p>
-            <p>Aさんの式です。</p>
-            <ul class="learn-formula">
-              <li>10 × 78 ＋ 6.25 × 172 − 5 × 30 ＋ 5 ＝ 1,710 kcal</li>
             </ul>
           </details>
         </>
       ),
     },
     {
-      heading: "3週間後に記録から自分の値を計算します",
+      heading: "痩せたいなら少し減らして3週間食べる",
       Research: () => (
         <>
           <p>
-            1日の消費カロリーと同じ量を食べると、体重は変わりません。その量を「メンテナンスカロリー」とも呼びます。食べた量が少ないと、足りない分だけ体重が減ります。
+            まず週に体重の 0.5% くらい減らします。上の「痩せるなら」がその分を引いた数です。たとえば
+            30歳・172 cm・78 kg で座り仕事の男性Aさんは、目安の約 2,390 kcal から1日約 430 kcal
+            を引き、切りよく 2,000 kcal を目標にしました。
           </p>
-          <ol>
-            <li>3週間、食べたカロリーと毎朝の体重を記録します</li>
-            <li>1週目と3週目の平均体重を出します</li>
-            <li>下の欄に入れます</li>
-          </ol>
-          <RecordCalculator />
-          <WeeklyAverageFigure caption="Aさんの3週間の体重です。毎朝上下するので、1週間の平均どうしを比べます。" />
-          <BalanceFigure caption="Aさんが食べた分と、体に蓄えた分から出た分を足すと、消費カロリーになります。" />
+          <p>その間、次の2つを毎日記録します。</p>
+          <ul>
+            <li>食べたカロリーは、食品の裏の表示や食事記録アプリで調べます。</li>
+            <li>体重は、朝起きてトイレのあと、食べる前に量ります。</li>
+          </ul>
           <p>
-            記録の付け方は3週間そろえます。毎日同じだけの書き忘れなら困らず、日によって変わると計算がぶれます。
+            細かさより毎日同じ付け方が大事で、途中で変わると計算がずれます。たとえば料理の油を数えないと決めたら、3週間ずっと数えません。
+          </p>
+        </>
+      ),
+    },
+    {
+      heading: "3週間の記録で自分の値を出す",
+      Research: () => (
+        <>
+          <p>
+            消費カロリーより少なく食べると、足りない分は体脂肪などから使われて体重が減ります。だから、食べた量と減った体重から、自分の消費カロリーを逆算できます。
+          </p>
+          <RecordCalculator />
+          <WeeklyAverageFigure caption="Aさんの3週間の体重は毎朝上下するので、1週目と3週目の平均を比べます。" />
+          <BalanceFigure caption="食べた量に体脂肪などから使われた分を足すと、消費カロリーは約 2,330 kcal です。" />
+          <p>
+            出た値からまた痩せる分を引いて、次の目標にします。でも体重が減ると消費カロリーも減るので、減り方が遅くなったら新しい3週間分で計算し直します。
           </p>
           <details class="learn-details">
             <summary>計算のしかたを見る</summary>
             <p>
               体重 1 kg は約 7,700 kcal
-              とみなされます。これは目安で、体脂肪の少ない人ではもっと少ないとみられています。
+              として計算します。ただ、体脂肪が少ない人ではこれより少ないことがあります。Aさんは平均体重が
+              0.6 kg 減りました。
             </p>
-            <p>Aさんは1日平均 2,000 kcal 食べ、平均体重が 0.6 kg 減りました。</p>
             <ul class="learn-formula">
               <li>0.6 × 7,700 ＝ 4,620 kcal</li>
               <li>4,620 ÷ 14 ＝ 330 kcal</li>
@@ -80,26 +90,15 @@ export const estimate: LearnArticle = {
             </ul>
             <p>
               14
-              で割るのは、1週目の真ん中から3週目の真ん中までが14日だからです。体重が増えたときは、最後に足す代わりに引きます。
+              で割るのは、1週目の真ん中から3週目の真ん中までが14日だからです。体重が増えたときは、足す代わりに引きます。
             </p>
           </details>
         </>
       ),
     },
-    {
-      heading: "体重が減ったら計算し直します",
-      Research: () => (
-        <>
-          <p>
-            体重が減ると消費カロリーも減ります。Aさんが 72 kg まで減ると、式の目安は1日約 80 kcal
-            減ります。
-          </p>
-        </>
-      ),
-    },
   ],
   introduction: {
-    heading: "この計算を毎週続けるなら",
+    heading: "記録と計算をアプリに任せるなら",
     Content: () => (
       <p>
         nu-tori
@@ -157,6 +156,20 @@ export const estimate: LearnArticle = {
         "Hall KD, Sacks G, Chandramohan D, et al. Quantification of the effect of energy imbalance on bodyweight. Lancet. 2011;378(9793):826-837.",
       url: "https://doi.org/10.1016/S0140-6736(11)60812-X",
       linkLabel: "doi:10.1016/S0140-6736(11)60812-X",
+    },
+    {
+      claim: "体重を減らす速さの目安（1週間に体重の 0.5〜1%）",
+      citation:
+        "Helms ER, Aragon AA, Fitschen PJ. Evidence-based recommendations for natural bodybuilding contest preparation: nutrition and supplementation. J Int Soc Sports Nutr. 2014;11:20（1週間に 0.5〜1%）。",
+      url: "https://doi.org/10.1186/1550-2783-11-20",
+      linkLabel: "doi:10.1186/1550-2783-11-20",
+    },
+    {
+      claim: "減らすときに食べる量の下限（女性 1,200 kcal・男性 1,500 kcal）",
+      citation:
+        "Jensen MD, et al. 2013 AHA/ACC/TOS guideline for the management of overweight and obesity in adults. Circulation. 2014;129(25 Suppl 2):S102-S138（女性に 1,200〜1,500 kcal、男性に 1,500〜1,800 kcal）。",
+      url: "https://doi.org/10.1161/01.cir.0000437739.71477.ee",
+      linkLabel: "doi:10.1161/01.cir.0000437739.71477.ee",
     },
   ],
   decidedByNuTori: [],
