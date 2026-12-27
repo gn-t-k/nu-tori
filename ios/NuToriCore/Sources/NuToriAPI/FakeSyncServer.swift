@@ -1035,7 +1035,7 @@
                     if remembers {
                         addPersonalNote(body, id: noteId)
                     } else {
-                        changeAccountSettings(id: accountSettings?.id ?? UUID()) {
+                        changeAccountSettings(id: UUID()) {
                             $0.remembersHealthConditions = false
                         }
                     }
@@ -1070,7 +1070,6 @@
                     ?? SyncedAccountSettings(
                         id: id, sendsUsageData: true, showsMealFeedback: nil,
                         remembersFromConversation: nil, remembersHealthConditions: nil)
-                settings.id = id
                 change(&settings)
                 put(.accountSettings(settings))
             }
