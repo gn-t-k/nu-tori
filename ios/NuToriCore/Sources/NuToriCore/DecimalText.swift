@@ -6,7 +6,7 @@ enum DecimalText {
             .trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
-    // 地域の設定で数字のキーボードの小数点が「,」になるので「.」と同じに読む。「1,234」の形だけは桁の区切りとして読む
+    // 地域の設定で数字のキーボードの小数点が「,」になる
     static func value(typed: String) -> Double? {
         let text = normalized(typed)
         guard !text.isEmpty else { return nil }

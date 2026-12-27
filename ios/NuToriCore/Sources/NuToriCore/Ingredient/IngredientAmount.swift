@@ -11,7 +11,6 @@ public struct IngredientAmount: Hashable, Sendable {
         self.unit = unit
     }
 
-    // 「1個」「150 g」のように、数のすぐあとに単位が続く形だけを読む。「1個半」や「2〜3枚」は、頭の数だけを読むと違う量になるので読まない
     public init?(typed: String) {
         let text = DecimalText.normalized(typed)
         let number = text.prefix { $0.isASCII && $0.isNumber || $0 == "." || $0 == "," }

@@ -7,7 +7,8 @@ import { estimationTables } from "../../estimation/durable-object/estimation-tab
 import { toIngredientAddition } from "../../estimation/domain/to-ingredient-addition";
 import type { DishEstimationStatusStore } from "../domain/dish-estimation-status-store";
 
-const { dishEstimationSchedules, dishIngredientAdditionSchedules, dishIngredientEdits } = dishTables;
+const { dishEstimationSchedules, dishIngredientAdditionSchedules, dishIngredientEdits } =
+  dishTables;
 const { syncRequestLogs, syncWriteReceipts } = syncLedgerTables;
 const {
   estimationSchedules,
@@ -70,7 +71,10 @@ export const createDishEstimationStatusStore = (
     db
       .select({ receivedAt: max(syncRequestLogs.receivedAt) })
       .from(dishIngredientEdits)
-      .innerJoin(syncWriteReceipts, eq(syncWriteReceipts.id, dishIngredientEdits.syncWriteReceiptId))
+      .innerJoin(
+        syncWriteReceipts,
+        eq(syncWriteReceipts.id, dishIngredientEdits.syncWriteReceiptId),
+      )
       .innerJoin(syncRequestLogs, eq(syncRequestLogs.id, syncWriteReceipts.syncRequestLogId))
       .where(and(eq(dishIngredientEdits.dishId, dishId), eq(syncWriteReceipts.kind, "create")))
       .get()?.receivedAt ?? undefined,

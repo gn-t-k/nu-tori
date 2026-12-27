@@ -13,7 +13,7 @@ public enum DishProgress: Hashable, Sendable {
         case deferredToNextDay
         case awaitingSubscription
 
-        // まだ送れていない材料は nil（`DESIGN.md` の「文」の電波の決まり）
+        // `DESIGN.md` の「文」: 同期を待っていることを文で注記しない
         var note: DishRow.Note? {
             switch self {
             case .notSent: nil

@@ -83,6 +83,25 @@ describe("名前と量から材料を足す推定", () => {
   const readAdditionSchedules = () =>
     readRows(accountId, "SELECT name, amount FROM dish_ingredient_addition_schedules");
 
+  const readCounted = () =>
+    runInDurableObject(getAccountDurableObject(env, accountId), (_, state) => {
+      const stores = createRecordKindStores(state.storage, {
+        isTestUser: false,
+        billingStartedOn: "2026-01-01",
+      });
+      const mealId = stores.dish.find(recordIdSchema.parse(dishId))?.mealId;
+      const meal = mealId === undefined ? undefined : stores.meal.find(mealId);
+      if (meal === undefined) {
+        throw new Error("料理の食事が無い");
+      }
+      return {
+        recordedIntakes: readRecordedEnergyIntakes(stores, new Date(0)),
+        feedbackContents: readMealFeedbackSource(stores, meal, new Date()).meals.map(
+          ({ contents }) => contents,
+        ),
+      };
+    });
+
   describe("量を書いて足す書き込みを送ったとき", () => {
     beforeEach(async () => {
       await pushApplied(estimateDishIngredientWrite(dishId, { name: "ゆで卵", amount: "1個" }));
@@ -303,52 +322,46 @@ describe("名前と量から材料を足す推定", () => {
     });
   });
 
-  describe.each(["failed", "no_dishes"])(
-    "数字を入れて足したあと、名前を直した推定し直しが %s で終わったとき",
-    (status) => {
+  describe("数字を入れて足したあと、名前を直したとき", () => {
+    beforeEach(async () => {
+      await pushApplied(enterIngredientWrite(dishId));
+      clock.advance(1000);
+    });
+
+    describe("推定し直しに失敗したとき", () => {
       beforeEach(async () => {
-        await pushApplied(enterIngredientWrite(dishId));
-        clock.advance(1000);
-        if (status === "failed") {
-          mockCreateEstimationProviderError(
-            new LlmCallBadRequestError({ errorType: "invalid_request_error" }),
-          );
-        } else {
-          mockCreateEstimationProviderOk({ identifiedDishes: { dishes: [] } });
-        }
+        mockCreateEstimationProviderError(
+          new LlmCallBadRequestError({ errorType: "invalid_request_error" }),
+        );
         await pushApplied(updateDishWrite(dishId, { name: "謎の料理" }));
         await runEstimationAlarm(accountId);
       });
 
       test("足した材料だけの栄養を、食べた分のすべてとして数えないこと", async () => {
-        const { recorded, contents } = await runInDurableObject(
-          getAccountDurableObject(env, accountId),
-          (_, state) => {
-            const stores = createRecordKindStores(state.storage, {
-              isTestUser: false,
-              billingStartedOn: "2026-01-01",
-            });
-            const mealId = stores.dish.find(recordIdSchema.parse(dishId))?.mealId;
-            const meal = mealId === undefined ? undefined : stores.meal.find(mealId);
-            if (meal === undefined) {
-              throw new Error("料理の食事が無い");
-            }
-            return {
-              recorded: readRecordedEnergyIntakes(stores, new Date(0)),
-              contents: readMealFeedbackSource(stores, meal, new Date()).meals.map(
-                (source) => source.contents,
-              ),
-            };
-          },
-        );
-        expect({ status: (await readContents()).status, recorded, contents }).toEqual({
-          status: { dishId, status },
-          recorded: [],
-          contents: [undefined],
+        expect({ status: (await readContents()).status, ...(await readCounted()) }).toEqual({
+          status: { dishId, status: "failed" },
+          recordedIntakes: [],
+          feedbackContents: [undefined],
         });
       });
-    },
-  );
+    });
+
+    describe("推定し直しで料理が見つからなかったとき", () => {
+      beforeEach(async () => {
+        mockCreateEstimationProviderOk({ identifiedDishes: { dishes: [] } });
+        await pushApplied(updateDishWrite(dishId, { name: "謎の料理" }));
+        await runEstimationAlarm(accountId);
+      });
+
+      test("足した材料だけの栄養を、食べた分のすべてとして数えないこと", async () => {
+        expect({ status: (await readContents()).status, ...(await readCounted()) }).toEqual({
+          status: { dishId, status: "no_dishes" },
+          recordedIntakes: [],
+          feedbackContents: [undefined],
+        });
+      });
+    });
+  });
 
   describe("名前を直して推定できなくなった、材料の無い料理に足したとき", () => {
     beforeEach(async () => {
