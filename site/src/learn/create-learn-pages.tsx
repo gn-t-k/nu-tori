@@ -47,7 +47,10 @@ const LearnArticlePage = ({
     ))}
     {introduction === undefined ? null : <Introduction introduction={introduction} slug={slug} />}
     <h2 id="sources">出典</h2>
-    <Sources sources={sources} decidedByNuTori={decidedByNuTori} />
+    <details class="learn-details">
+      <summary>もとにした資料（{sources.length} 件）</summary>
+      <Sources sources={sources} decidedByNuTori={decidedByNuTori} />
+    </details>
     <p>{medicalDisclaimer}</p>
     <nav>
       <ul>

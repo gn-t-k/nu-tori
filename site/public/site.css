@@ -366,6 +366,17 @@ td {
   fill: var(--on-surface);
 }
 
+.learn-details {
+  margin: 0 0 20px;
+}
+
+.learn-details summary {
+  padding: 10px 0;
+  color: var(--primary);
+  font-size: 15px;
+  cursor: pointer;
+}
+
 .learn-formula {
   list-style: none;
   padding: 10px 14px;
