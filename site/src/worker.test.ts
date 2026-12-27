@@ -204,9 +204,9 @@ describe("nu-tori.app の配信", () => {
 
       test("どれも医療の助言ではないことの一文を持つこと", () => {
         expect(
-          pages.map(({ path, body }) => ({
+          pages.map(({ path, article, body }) => ({
             path,
-            hasDisclaimer: body.includes(medicalDisclaimer),
+            hasDisclaimer: body.includes(article.closing?.disclaimer ?? medicalDisclaimer),
           })),
         ).toEqual(articlePaths.map((path) => ({ path, hasDisclaimer: true })));
       });

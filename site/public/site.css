@@ -393,7 +393,7 @@ td {
   background: var(--surface);
   border: 1px solid var(--separator);
   border-radius: 12px;
-  padding: 4px 16px 14px;
+  padding: 14px 16px;
   margin: 16px 0 20px;
   font-size: 15px;
 }
@@ -403,10 +403,10 @@ td {
 }
 
 .calculator legend {
+  float: left;
   font-size: 17px;
   font-weight: 600;
-  padding: 0 6px;
-  margin-left: -6px;
+  padding: 0;
 }
 
 .calculator p {

@@ -67,12 +67,11 @@ const readRecord = (calculator, field) => {
   });
   calculator.querySelector("[data-intake]").textContent =
     `約 ${approximateKcal(intakeForLossKcal)} kcal`;
-  const showsNoLoss =
-    !isWithin(heightCm, 120, 220) ||
-    isUnderweight(thirdWeekKg, heightCm) ||
-    intakeForLossKcal >= expenditureKcal;
-  calculator.querySelector("[data-loss]").hidden = showsNoLoss;
-  calculator.querySelector("[data-no-loss]").hidden = !showsNoLoss;
+  const hasHeight = isWithin(heightCm, 120, 220);
+  const hasLossGuide =
+    hasHeight && !isUnderweight(thirdWeekKg, heightCm) && intakeForLossKcal < expenditureKcal;
+  calculator.querySelector("[data-loss]").hidden = !hasLossGuide;
+  calculator.querySelector("[data-no-loss]").hidden = !hasHeight || hasLossGuide;
   return "answer";
 };
 

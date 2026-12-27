@@ -2,16 +2,18 @@ import { Calculator, NumberField } from "./calculator";
 import { examplePerson } from "./example-person";
 
 const activities = [
-  { factor: "1.40", label: "ほぼ座って過ごす" },
-  { factor: "1.55", label: "立つ・歩くことも多い" },
-  { factor: "1.70", label: "よく体を動かす" },
+  { factor: "1.40", label: "ほとんど座って過ごす" },
+  { factor: "1.55", label: "立ったり歩いたりもする" },
+  { factor: "1.70", label: "ふだん体をよく動かす" },
 ];
 
 export const FormulaCalculator = () => (
   <Calculator
     name="formula"
-    title="自分の数字で計算する"
-    invalidMessage="年齢は 18〜100 歳、身長は 120〜220 cm、体重は 30〜250 kg で入れてください。"
+    title="1日の消費カロリーと食べる目安を計算する"
+    note="例としてAさん（30歳・172 cm・78 kg・座り仕事の男性）の数字が入っています。ご自分の数字に書き換えると答えがすぐ変わります。"
+    incompleteMessage="年齢・身長・体重をすべて入力してください。"
+    invalidMessage="年齢は 18〜100 歳、身長は 120〜220 cm、体重は 30〜250 kg の範囲で入力してください。"
     answer={
       <>
         1日の消費カロリーの目安
@@ -26,13 +28,15 @@ export const FormulaCalculator = () => (
                 <strong data-expenditure />
               </span>
               <span class="activity-intake" data-loss>
-                痩せるために食べる量 <b data-intake />
+                痩せるために食べる目安 <b data-intake />
               </span>
             </li>
           ))}
         </ul>
         <p data-underweight hidden>
-          身長に対して体重が少なめ（BMI 18.5 未満）なので、痩せるための数字は出しません。
+          {
+            "今の体格は痩せ気味（BMI 18.5 未満）にあたるため、体重を減らすための食べる目安は表示していません。"
+          }
         </p>
       </>
     }

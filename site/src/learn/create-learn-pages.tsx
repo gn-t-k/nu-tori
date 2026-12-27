@@ -30,7 +30,7 @@ const indexLabel = "遠回りしないためのダイエットの基本";
 const articlePath = (article: LearnArticle) => `${indexPath}/${article.slug}`;
 
 const LearnArticlePage = ({
-  article: { slug, question, Lead, claims, introduction, sources, decidedByNuTori },
+  article: { slug, question, Lead, claims, introduction, closing, sources, decidedByNuTori },
   next,
 }: {
   article: LearnArticle;
@@ -48,10 +48,14 @@ const LearnArticlePage = ({
     {introduction === undefined ? null : <Introduction introduction={introduction} slug={slug} />}
     <h2 id="sources">出典</h2>
     <details class="learn-details">
-      <summary>もとにした資料（{sources.length} 件）</summary>
-      <Sources sources={sources} decidedByNuTori={decidedByNuTori} />
+      <summary>{closing?.sourcesSummary ?? `もとにした資料（${sources.length} 件）`}</summary>
+      <Sources
+        sources={sources}
+        decidedByNuTori={decidedByNuTori}
+        preface={closing?.sourcesPreface}
+      />
     </details>
-    <p>{medicalDisclaimer}</p>
+    <p>{closing?.disclaimer ?? medicalDisclaimer}</p>
     <nav>
       <ul>
         {next === undefined ? null : (
@@ -131,13 +135,15 @@ const LearnIndex = ({ articles }: { articles: readonly LearnArticle[] }) => (
 const Sources = ({
   sources,
   decidedByNuTori,
+  preface = "このページは、次の資料をもとに書きました。",
 }: {
   sources: readonly LearnSource[];
   decidedByNuTori: readonly string[];
+  preface?: string | undefined;
 }) => (
   <>
     {decidedByNuTori.length === 0 ? (
-      <p>このページは、次の資料をもとに書きました。</p>
+      <p>{preface}</p>
     ) : (
       <p>
         nu-tori は、次の資料をもとに書き、決まりを決めました。資料の値をどう当てはめるかは nu-tori

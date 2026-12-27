@@ -3,22 +3,26 @@ import type { Child } from "hono/jsx";
 export const Calculator = ({
   name,
   title,
+  note,
+  incompleteMessage,
   invalidMessage,
   answer,
   children,
 }: {
   name: string;
   title: string;
+  note?: string;
+  incompleteMessage: string;
   invalidMessage: string;
   answer: Child;
   children: Child;
 }) => (
   <fieldset class="calculator" data-calculator={name} hidden>
     <legend>{title}</legend>
-    <p>例の数字が入っています。自分の数字に書き換えてください。</p>
+    {note === undefined ? null : <p>{note}</p>}
     {children}
     <output>
-      <div data-result="incomplete">数字を全部入れると、答えが出ます。</div>
+      <div data-result="incomplete">{incompleteMessage}</div>
       <div data-result="invalid" hidden>
         {invalidMessage}
       </div>
@@ -26,7 +30,7 @@ export const Calculator = ({
         {answer}
       </div>
     </output>
-    <small>入れた数字は、保存も送信もしません。</small>
+    <small>入力した数字は保存も送信もされません。</small>
   </fieldset>
 );
 
