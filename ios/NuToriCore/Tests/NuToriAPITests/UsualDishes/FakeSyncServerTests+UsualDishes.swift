@@ -88,7 +88,8 @@ extension FakeSyncServerTests {
             let eatenAt = Date(timeIntervalSince1970: 1_767_225_600 + Double(hour) * 3600)
             return SyncedMeal(
                 id: UUID(), eatenAt: eatenAt, eatenUtcOffsetSeconds: 32_400, sentAt: eatenAt,
-                sentTimeZone: TimeZone(secondsFromGMT: 32_400) ?? .current, entryMethod: .picked,
+                sentTimeZone: TimeZone(secondsFromGMT: 32_400) ?? .current,
+                entryMethod: .picked(sentTextId: nil),
                 photoIds: [UUID()])
         }
 

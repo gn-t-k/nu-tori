@@ -491,7 +491,7 @@ extension SyncEngineTests {
             func appliesMealAndStatus() async throws {
                 _ = try await engine.sync()
 
-                #expect(store.cache.meals[keptId]?.entry == .picked)
+                #expect(store.cache.meals[keptId]?.entry == .picked(sentTextId: nil))
                 #expect(store.cache.estimationStatuses[keptId] == .estimating)
             }
 

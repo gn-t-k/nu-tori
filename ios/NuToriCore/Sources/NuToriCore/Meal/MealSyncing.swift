@@ -221,7 +221,7 @@ extension SyncedMeal.EntryMethod {
     init(_ entry: Meal.Entry) {
         switch entry {
         case .captured(let sentTextId): self = .captured(sentTextId: sentTextId)
-        case .picked: self = .picked
+        case .picked(let sentTextId): self = .picked(sentTextId: sentTextId)
         case .written(let sentTextId): self = .written(sentTextId: sentTextId)
         case .usualDish: self = .usualDish
         }
@@ -232,7 +232,7 @@ extension Meal.Entry {
     init(_ entryMethod: SyncedMeal.EntryMethod) {
         switch entryMethod {
         case .captured(let sentTextId): self = .captured(sentTextId: sentTextId)
-        case .picked: self = .picked
+        case .picked(let sentTextId): self = .picked(sentTextId: sentTextId)
         case .written(let sentTextId): self = .written(sentTextId: sentTextId)
         case .usualDish: self = .usualDish
         }

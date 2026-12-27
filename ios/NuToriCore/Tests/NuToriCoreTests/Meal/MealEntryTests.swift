@@ -23,7 +23,7 @@ struct MealEntryTests {
         let entry: Meal.Entry
 
         init() {
-            entry = .picked
+            entry = .picked(sentTextId: nil)
         }
 
         @Test("写真の入口と判定すること")

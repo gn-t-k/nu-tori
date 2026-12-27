@@ -19,7 +19,8 @@
                 return SyncedMeal(
                     id: UUID(), eatenAt: eatenAt,
                     eatenUtcOffsetSeconds: clock.timeZone().secondsFromGMT(for: eatenAt),
-                    sentAt: eatenAt, sentTimeZone: clock.timeZone(), entryMethod: .picked,
+                    sentAt: eatenAt, sentTimeZone: clock.timeZone(),
+                    entryMethod: .picked(sentTextId: nil),
                     photoIds: [])
             }
             let mealRecords = meals.flatMap { meal -> [SyncChange] in

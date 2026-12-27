@@ -115,6 +115,49 @@ extension TimelineTests {
             }
         }
 
+        @Suite("2食に分かれた写真に、同じ文を添えたとき")
+        struct SplitPhotoMealsWithText {
+            let sentText: SentText
+            let breakfast: MealCard
+            let lunch: MealCard
+            let bubble: SentTextBubble
+
+            init() throws {
+                sentText = try .fixture("どちらも半分残した", sentAt: "2026-09-24T12:11:00+09:00")
+                breakfast = MealCard(
+                    meal: try .fixture(
+                        eatenAt: "2026-09-24T07:10:00+09:00", sentAt: "2026-09-24T12:11:00+09:00",
+                        entry: .picked(sentTextId: sentText.id)),
+                    status: .estimated, recordedOnThisDevice: true)
+                lunch = MealCard(
+                    meal: try .fixture(
+                        eatenAt: "2026-09-24T12:10:00+09:00", sentAt: "2026-09-24T12:11:00+09:00",
+                        entry: .captured(sentTextId: sentText.id)),
+                    status: .estimated, recordedOnThisDevice: true)
+                bubble = SentTextBubble(
+                    sentText: sentText, meals: [breakfast, lunch], replyLine: nil,
+                    rejectedLine: nil)
+            }
+
+            @Test("選んだ写真の食事も撮った写真の食事も、文章の吹き出し1つにつなぐこと")
+            func joinsBothMealsToOneBubble() {
+                let timeline = PlacingConversation.timeline(
+                    meals: [lunch, breakfast],
+                    conversation: Timeline.Conversation(
+                        sentTexts: [sentText],
+                        statuses: [
+                            sentText.id: SentTextStatus(classification: .meal, reply: .notRequested)
+                        ], replies: [], streams: [:]))
+
+                #expect(timeline.days.map(\.items) == [[.sentText(bubble)]])
+            }
+
+            @Test("会話として送り直す操作を出さないこと")
+            func offersNoConversationResend() {
+                #expect(!bubble.offersConversationResend)
+            }
+        }
+
         @Suite("文章の食事の時刻が送った時刻と違うとき")
         struct MealAtDifferentTime {
             let sentText: SentText

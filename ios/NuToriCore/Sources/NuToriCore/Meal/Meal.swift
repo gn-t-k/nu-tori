@@ -41,14 +41,14 @@ public struct Meal: Hashable, Sendable {
 
     public enum Entry: Hashable, Sendable {
         case captured(sentTextId: UUID?)
-        case picked
+        case picked(sentTextId: UUID?)
         case written(sentTextId: UUID)
         case usualDish
 
         init(_ entry: MealDraft.Entry, sentTextId: UUID?) {
             switch entry {
             case .captured: self = .captured(sentTextId: sentTextId)
-            case .picked: self = .picked
+            case .picked: self = .picked(sentTextId: sentTextId)
             }
         }
 
@@ -71,7 +71,7 @@ public struct Meal: Hashable, Sendable {
         public init?(storedName: String, sentTextId: UUID?) {
             switch (storedName, sentTextId) {
             case ("captured", _): self = .captured(sentTextId: sentTextId)
-            case ("picked", _): self = .picked
+            case ("picked", _): self = .picked(sentTextId: sentTextId)
             case ("written", let sentTextId?): self = .written(sentTextId: sentTextId)
             case ("usual_dish", _): self = .usualDish
             // swiftlint:disable:next no_default_in_switch - 置き場の文字列は、知らない値を読めないとみなす
@@ -90,9 +90,9 @@ public struct Meal: Hashable, Sendable {
 
     public var sentTextId: UUID? {
         switch entry {
-        case .captured(let sentTextId): sentTextId
+        case .captured(let sentTextId), .picked(let sentTextId): sentTextId
         case .written(let sentTextId): sentTextId
-        case .picked, .usualDish: nil
+        case .usualDish: nil
         }
     }
 
