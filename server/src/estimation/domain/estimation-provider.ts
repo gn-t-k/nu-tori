@@ -32,8 +32,14 @@ export type EstimationProvider = {
 };
 
 export type IdentificationTarget =
-  | { type: "meal"; caption: string | undefined }
+  | { type: "meal"; caption: MealCaption | undefined }
   | { type: "dish"; dish: DishToReestimate };
+
+// split は、同じ文を添えた食事がほかにもあるときだけ持つ。eatenAts はこの食事も含めた時刻の早い順で、index はその中のこの食事の位置
+export type MealCaption = {
+  body: string;
+  split: { eatenAts: readonly LocalDateTime[]; index: number } | undefined;
+};
 
 export type DishToReestimate = {
   name: string;

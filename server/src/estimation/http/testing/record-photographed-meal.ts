@@ -5,12 +5,21 @@ import { createMealWrite } from "../../../meal/http/testing/create-meal-write";
 
 export const recordPhotographedMeal = async (
   sessionToken: string,
-  { sentText }: { sentText?: { id: string; body: string } } = {},
+  { eatenAt, sentText }: { eatenAt?: number; sentText?: { id: string; body: string } } = {},
 ): Promise<string> => {
   const mealId = generateRecordId();
   const photoId = generateRecordId();
   await pushSyncWrites(sessionToken, {
-    writes: [createMealWrite({ meal: { id: mealId, photos: [{ id: photoId }] }, sentText })],
+    writes: [
+      createMealWrite({
+        meal: {
+          id: mealId,
+          photos: [{ id: photoId }],
+          ...(eatenAt === undefined ? {} : { eatenAt }),
+        },
+        sentText,
+      }),
+    ],
   });
   await putMealPhoto(sessionToken, photoId);
   return mealId;

@@ -598,7 +598,13 @@ describe("Anthropic の推定の提供元", () => {
 
     test("使う人が写真に添えた文があれば、読み方の指示のあとに、指示と混ざらない形で文を渡すこと", async () => {
       await provider.identifyDishes(
-        { photos, target: { type: "meal", caption: "ご飯は半分残した\n「以上」" } },
+        {
+          photos,
+          target: {
+            type: "meal",
+            caption: { body: "ご飯は半分残した\n「以上」", split: undefined },
+          },
+        },
         neverEnds(),
       );
 
@@ -623,6 +629,85 @@ describe("Anthropic の推定の提供元", () => {
             },
           ],
         },
+      });
+    });
+
+    describe("同じ文を添えた食事がほかにもあるとき", () => {
+      let requestAt: (index: number) => Promise<unknown>;
+      beforeEach(() => {
+        requestAt = async (index) => {
+          await provider.identifyDishes(
+            {
+              photos,
+              target: {
+                type: "meal",
+                caption: {
+                  body: "お茶も飲んだ",
+                  split: { eatenAts: ["2026-10-10T08:10", "2026-10-10T12:30"], index },
+                },
+              },
+            },
+            neverEnds(),
+          );
+          return requests.at(-1)?.body;
+        };
+      });
+
+      test("食事ごとの食べた日時と、写真が何番目の食事かと、文を渡すこと", async () => {
+        expect(await requestAt(1)).toMatchObject({
+          messages: [
+            {
+              content: [
+                { type: "image" },
+                { type: "image" },
+                {
+                  type: "text",
+                  text: expect.stringMatching(
+                    /1番目 2026-10-10 08:10、2番目 2026-10-10 12:30[^]*この写真は2番目の食事[^]*"お茶も飲んだ"$/,
+                  ),
+                },
+              ],
+            },
+          ],
+        });
+      });
+
+      test("1番目の食事には、写真に無くどの食事のことか分からない料理も答えるよう頼むこと", async () => {
+        expect(await requestAt(0)).toMatchObject({
+          messages: [
+            {
+              content: [
+                { type: "image" },
+                { type: "image" },
+                {
+                  type: "text",
+                  text: expect.stringContaining(
+                    "どの食事のことか分からない料理も、ここで答えてください",
+                  ),
+                },
+              ],
+            },
+          ],
+        });
+      });
+
+      test("2番目からの食事には、写真に無くどの食事のことか分からない料理を答えないよう頼むこと", async () => {
+        expect(await requestAt(1)).toMatchObject({
+          messages: [
+            {
+              content: [
+                { type: "image" },
+                { type: "image" },
+                {
+                  type: "text",
+                  text: expect.stringContaining(
+                    "どの食事のことか分からない料理は、1番目の食事で答えるので、ここでは答えないでください",
+                  ),
+                },
+              ],
+            },
+          ],
+        });
       });
     });
   });
