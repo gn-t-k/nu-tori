@@ -16,6 +16,9 @@ public enum UserEdit: Sendable {
     case resendAsConversation(sentTextId: UUID, deletedMealCount: Int)
     case resendReply(sentTextId: UUID, reason: ClientUsageEvent.ReplyRegenerateReason)
     case setShowsMealFeedback(Bool)
+    case addPersonalNote(String)
+    case rewritePersonalNote(PersonalNote, to: String)
+    case deletePersonalNote(PersonalNote)
 
     public var aftermath: Aftermath {
         switch self {
@@ -73,7 +76,7 @@ public enum UserEdit: Sendable {
             return Aftermath(
                 replacing: sentTextId, followUp: .replies,
                 usage: .written(.replyRegenerateTapped(reason)))
-        case .setShowsMealFeedback:
+        case .setShowsMealFeedback, .addPersonalNote, .rewritePersonalNote, .deletePersonalNote:
             return Aftermath(replacing: nil, followUp: .sync, usage: .none)
         }
     }
@@ -87,7 +90,7 @@ public enum UserEdit: Sendable {
         case .recordCapturedMeal, .recordPickedMeals, .recordUsualDishMeal, .correctMealTime,
             .addDish, .renameDish,
             .correctDishQuantity, .correctIngredientQuantity, .sendText, .resendReply,
-            .setShowsMealFeedback:
+            .setShowsMealFeedback, .addPersonalNote, .rewritePersonalNote, .deletePersonalNote:
             .none
         }
     }

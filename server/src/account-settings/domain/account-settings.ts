@@ -4,4 +4,5 @@ export type AccountSettings = {
   id: RecordId;
   sendsUsageData: boolean;
   showsMealFeedback: boolean | undefined;
+  remembersFromConversation: boolean | undefined;
 };

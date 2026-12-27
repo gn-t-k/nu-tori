@@ -10,5 +10,6 @@
   "dishNameTrimmedLength": { "minimum": 1, "maximum": 100 },
   "sentTextBodyTrimmedLength": { "minimum": 1, "maximum": 500 },
   "personalNoteBodyTrimmedLength": { "minimum": 1, "maximum": 100 },
+  "personalNoteCount": { "minimum": 0, "maximum": 50 },
   "usualDishMealDishCount": { "minimum": 1, "maximum": 20 }
 }

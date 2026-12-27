@@ -73,5 +73,10 @@
     { "name": "下限の 1 字", "value": 1, "accepted": true },
     { "name": "上限の 100 字", "value": 100, "accepted": true },
     { "name": "上限より長い 101 字", "value": 101, "accepted": false }
+  ],
+  "personalNoteCount": [
+    { "name": "1つも無い 0 個", "value": 0, "accepted": true },
+    { "name": "上限の 50 個", "value": 50, "accepted": true },
+    { "name": "上限より 1 つ多い 51 個", "value": 51, "accepted": false }
   ]
 }

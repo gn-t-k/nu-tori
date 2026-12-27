@@ -11,4 +11,9 @@ export type AccountSettingsWrite =
       id: string;
       type: "update_meal_feedback_setting";
       accountSettings: { id: AccountSettings["id"]; showsMealFeedback: boolean };
+    }
+  | {
+      id: string;
+      type: "update_personal_note_reading_setting";
+      accountSettings: { id: AccountSettings["id"]; remembersFromConversation: boolean };
     };

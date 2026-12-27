@@ -1,6 +1,6 @@
 import { match } from "ts-pattern";
 import type { RecordId } from "../../../domain/record-id";
-import { maximumPersonalNotes } from "../../../personal-note/domain/maximum-personal-notes";
+import { canAddPersonalNote } from "../../../personal-note/domain/can-add-personal-note";
 import type { PersonalNote } from "../../../personal-note/domain/personal-note";
 import { toPersonalNoteBody } from "../../../personal-note/domain/to-personal-note-body";
 import type { ReadPersonalNoteChange } from "../../../reply/domain/conversation-provider";
@@ -50,7 +50,7 @@ export const planPersonalNoteChanges = ({
   for (const change of readChanges) {
     match(change)
       .with({ type: "add" }, ({ body: text }) => {
-        const body = noteCount < maximumPersonalNotes ? claimNewBody(text) : undefined;
+        const body = canAddPersonalNote(noteCount) ? claimNewBody(text) : undefined;
         if (body !== undefined) {
           noteCount += 1;
           planned.push({ type: "added", body });
@@ -72,7 +72,7 @@ export const planPersonalNoteChanges = ({
       })
       .with({ type: "ask" }, ({ body: text }) => {
         const body =
-          hasDeclinedQuestion || noteCount >= maximumPersonalNotes ? undefined : claimNewBody(text);
+          hasDeclinedQuestion || !canAddPersonalNote(noteCount) ? undefined : claimNewBody(text);
         if (body !== undefined) {
           planned.push({ type: "asked", body });
         }

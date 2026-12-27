@@ -52,6 +52,10 @@
           "showsMealFeedback": {
             "type": "boolean",
             "description": "食事のあとにフィードバックを出すか。まだ答えていなければ無い"
+          },
+          "remembersFromConversation": {
+            "type": "boolean",
+            "description": "会話から事情や好みを覚えるか。変えたことが無ければ無く、覚える"
           }
         },
         "required": [
@@ -1217,6 +1221,9 @@
             "$ref": "#/components/schemas/UpdateMealFeedbackSettingWrite"
           },
           {
+            "$ref": "#/components/schemas/UpdatePersonalNoteReadingSettingWrite"
+          },
+          {
             "$ref": "#/components/schemas/DeleteDishWrite"
           },
           {
@@ -1285,6 +1292,7 @@
           "mapping": {
             "update_account_settings": "#/components/schemas/UpdateAccountSettingsWrite",
             "update_meal_feedback_setting": "#/components/schemas/UpdateMealFeedbackSettingWrite",
+            "update_personal_note_reading_setting": "#/components/schemas/UpdatePersonalNoteReadingSettingWrite",
             "delete_dish": "#/components/schemas/DeleteDishWrite",
             "update_dish": "#/components/schemas/UpdateDishWrite",
             "create_dish": "#/components/schemas/CreateDishWrite",
@@ -1381,6 +1389,46 @@
             "required": [
               "id",
               "showsMealFeedback"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "type",
+          "accountSettings"
+        ]
+      },
+      "UpdatePersonalNoteReadingSettingWrite": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^[\\da-f]{8}-[\\da-f]{4}-[\\da-f]{4}-[\\da-f]{4}-[\\da-f]{12}$",
+            "description": "冪等の鍵"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "update_personal_note_reading_setting"
+            ]
+          },
+          "accountSettings": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^[\\da-f]{8}-[\\da-f]{4}-[\\da-f]{4}-[\\da-f]{4}-[\\da-f]{12}$",
+                "description": "端末で振ったアカウントの設定の ID。アカウント ID から名前空間を分けた UUID v5 で出す。サーバーは ID では探さず、アカウントに1件の記録として持つ"
+              },
+              "remembersFromConversation": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "id",
+              "remembersFromConversation"
             ]
           }
         },

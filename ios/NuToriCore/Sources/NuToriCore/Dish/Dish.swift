@@ -37,18 +37,10 @@ public struct Dish: Hashable, Sendable {
     }
 
     static func acceptedName(typed: String) -> String? {
-        let name = typed.trimmingCharacters(in: .whitespacesAndNewlines)
-        return AcceptedRange.dishNameTrimmedLength.bounds.contains(
-            Double(name.unicodeScalars.count)) ? name : nil
+        AcceptedRange.dishNameTrimmedLength.bounds.acceptedText(typed: typed)
     }
 
     public static func nameFieldText(typed: String) -> String {
-        let upperBound = Int(AcceptedRange.dishNameTrimmedLength.bounds.upperBound)
-        var length = 0
-        return String(
-            typed.prefix { character in
-                length += character.unicodeScalars.count
-                return length <= upperBound
-            })
+        AcceptedRange.dishNameTrimmedLength.bounds.fieldText(typed: typed)
     }
 }

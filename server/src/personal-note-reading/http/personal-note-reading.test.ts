@@ -10,6 +10,7 @@ import { enableUsageEventSending } from "../../http/sync-routes/testing/enable-u
 import { pullSyncChanges, type PullResult } from "../../http/sync-routes/testing/pull-sync-changes";
 import { pushSyncWrites, type PushResults } from "../../http/sync-routes/testing/push-sync-writes";
 import { readRows } from "../../http/sync-routes/testing/read-rows";
+import { updatePersonalNoteReadingSettingWrite } from "../../account-settings/http/testing/update-personal-note-reading-setting-write";
 import { signInTestAccount } from "../../http/testing";
 import { mockCaptureExceptionOk } from "../../observability/capture-exception.mock";
 import {
@@ -144,6 +145,26 @@ describe("送った文章から、覚えていることを読み取る", () => {
     await send("魚が苦手です", false);
 
     expect(await readNotes()).toEqual([]);
+  });
+
+  describe("会話から覚えるのを止めているとき", () => {
+    beforeEach(async () => {
+      readAs(({ body }) => [{ type: "add", body }]);
+      await push(updatePersonalNoteReadingSettingWrite(false));
+      await send("魚が苦手です");
+    });
+
+    test("読み取らないこと", async () => {
+      expect(await readNotes()).toEqual([]);
+    });
+
+    test("また覚えるようにしても、止めているあいだの文章は読まず、あとの文章から読むこと", async () => {
+      await push(updatePersonalNoteReadingSettingWrite(true));
+      await send("肉が苦手です");
+      await runEstimationAlarm(accountId);
+
+      expect(await readNotes()).toEqual(["肉が苦手です"]);
+    });
   });
 
   describe("食事に読み分けた文章を送ったとき", () => {

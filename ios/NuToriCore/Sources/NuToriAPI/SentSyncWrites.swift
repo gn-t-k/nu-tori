@@ -54,7 +54,9 @@
                 .updateIngredient(let writeId, _, _),
                 .createNotice(let writeId, _), .respondNotice(let writeId, _, _),
                 .createSentText(let writeId, _), .resendSentTextAsConversation(let writeId, _),
-                .resendSentText(let writeId, _):
+                .resendSentText(let writeId, _),
+                .createPersonalNote(let writeId, _, _), .updatePersonalNote(let writeId, _, _),
+                .deletePersonalNote(let writeId, _):
                 writeId
             }
         }

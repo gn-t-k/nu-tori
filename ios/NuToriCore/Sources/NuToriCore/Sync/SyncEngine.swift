@@ -138,6 +138,44 @@ public actor SyncEngine {
         }
     }
 
+    private func addPersonalNote(_ typedBody: String) async throws -> Written {
+        guard let body = PersonalNote.acceptedBody(typed: typedBody),
+            PersonalNote.canAdd(toCount: try await store.personalNotes().count)
+        else { return .unwritten }
+        let note = PersonalNote(id: UUID(), body: body, addedAt: now())
+        try await writingCache {
+            try await store.apply(
+                PersonalNoteSyncing().saving(
+                    note, enqueuing: pending(.create(id: note.id, body: body))))
+        }
+        return .written(recordCount: 1)
+    }
+
+    private func rewritePersonalNote(id noteId: UUID, to typedBody: String) async throws -> Written
+    {
+        guard let note = try await store.personalNotes().first(where: { $0.id == noteId }) else {
+            throw UnknownRecordError(recordId: noteId)
+        }
+        guard let body = PersonalNote.acceptedBody(typed: typedBody), body != note.body else {
+            return .unwritten
+        }
+        try await writingCache {
+            try await store.apply(
+                PersonalNoteSyncing().saving(
+                    PersonalNote(id: noteId, body: body, addedAt: note.addedAt),
+                    enqueuing: pending(.update(id: noteId, body: body))))
+        }
+        return .written(recordCount: 1)
+    }
+
+    private func deletePersonalNote(id noteId: UUID) async throws {
+        try await writingCache {
+            try await store.apply(
+                PersonalNoteSyncing().deleting(
+                    noteId: noteId, enqueuing: pending(.delete(id: noteId))))
+        }
+    }
+
     private func save(_ write: WeightEntry.Write) async throws -> WeightRecord {
         switch write {
         case .create(let kilograms, let instant, let timeZone):
@@ -414,6 +452,13 @@ public actor SyncEngine {
             return .written(recordCount: 1)
         case .setShowsMealFeedback(let showsMealFeedback):
             try await setShowsMealFeedback(showsMealFeedback)
+            return .written(recordCount: 1)
+        case .addPersonalNote(let typedBody):
+            return try await addPersonalNote(typedBody)
+        case .rewritePersonalNote(let note, let typedBody):
+            return try await rewritePersonalNote(id: note.id, to: typedBody)
+        case .deletePersonalNote(let note):
+            try await deletePersonalNote(id: note.id)
             return .written(recordCount: 1)
         }
     }

@@ -768,6 +768,20 @@
                     case .notRequested, .awaiting, .replied:
                         return
                     }
+                case .createPersonalNote(_, let personalNoteId, let body):
+                    guard entries[write.recordKey] == nil else { return }
+                    put(
+                        .personalNote(
+                            .init(
+                                id: personalNoteId, body: body,
+                                addedAt: Date(timeIntervalSince1970: 1_792_368_000))))
+                case .updatePersonalNote(_, _, let body):
+                    guard case .personalNote(let note) = entries[write.recordKey]?.change else {
+                        return
+                    }
+                    put(.personalNote(.init(id: note.id, body: body, addedAt: note.addedAt)))
+                case .deletePersonalNote(_, let personalNoteId):
+                    put(.personalNoteDeletion(personalNoteId: personalNoteId))
                 case .respondNotice(_, _, let response):
                     guard case .notice(let notice) = entries[write.recordKey]?.change else {
                         return

@@ -8,6 +8,7 @@ extension SyncWrite {
         case .updateIngredient: .ingredient
         case .createNotice, .respondNotice: .notice
         case .createSentText, .resendSentTextAsConversation, .resendSentText: .sentText
+        case .createPersonalNote, .updatePersonalNote, .deletePersonalNote: .personalNote
         }
     }
 

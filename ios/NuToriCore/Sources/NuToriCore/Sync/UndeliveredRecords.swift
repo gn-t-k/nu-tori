@@ -48,6 +48,10 @@ public struct UndeliveredRecords: Hashable, Sendable {
         contains(.sentText, id: sentTextId)
     }
 
+    public func containsPersonalNote(id noteId: UUID) -> Bool {
+        contains(.personalNote, id: noteId)
+    }
+
     private let records: Set<Record>
 
     private func contains(_ kind: RecordKindName, id: UUID) -> Bool {

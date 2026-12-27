@@ -11,7 +11,9 @@ export const createAccountSettingsKind = (
   name: "account_settings",
   writes: {
     isWrite: (write): write is AccountSettingsWrite =>
-      write.type === "update_account_settings" || write.type === "update_meal_feedback_setting",
+      write.type === "update_account_settings" ||
+      write.type === "update_meal_feedback_setting" ||
+      write.type === "update_personal_note_reading_setting",
     decide: (write) =>
       match(write)
         .with({ type: "update_account_settings" }, ({ accountSettings }) =>
@@ -19,6 +21,9 @@ export const createAccountSettingsKind = (
         )
         .with({ type: "update_meal_feedback_setting" }, ({ accountSettings }) =>
           decideUpdateMealFeedbackSetting(store, accountSettings),
+        )
+        .with({ type: "update_personal_note_reading_setting" }, ({ accountSettings }) =>
+          decideUpdatePersonalNoteReadingSetting(store, accountSettings),
         )
         .exhaustive(),
   },
@@ -79,6 +84,34 @@ const decideUpdateMealFeedbackSetting = (
       }
       store.saveMealFeedbackSetting({ id: recordId, showsMealFeedback });
       store.insertMealFeedbackSettingChange({ receiptId, showsMealFeedback });
+    },
+  };
+};
+
+const decideUpdatePersonalNoteReadingSetting = (
+  store: AccountSettingsStore,
+  {
+    id,
+    remembersFromConversation,
+  }: { id: AccountSettings["id"]; remembersFromConversation: boolean },
+): WriteDecision => {
+  const current = store.find();
+  const recordId = current?.id ?? id;
+  if (current?.remembersFromConversation === remembersFromConversation) {
+    return { result: "unchanged", writeKind: "update", recordId };
+  }
+  return {
+    result: "applied",
+    writeKind: "update",
+    recordId,
+    addedChanges: [],
+    usageEvents: [],
+    commit: (receiptId) => {
+      if (current === undefined) {
+        store.insert({ id, sendsUsageData: sendsUsageDataByDefault });
+      }
+      store.savePersonalNoteReadingSetting({ id: recordId, remembersFromConversation });
+      store.insertPersonalNoteReadingSettingChange({ receiptId, remembersFromConversation });
     },
   };
 };

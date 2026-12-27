@@ -12,4 +12,12 @@ export type AccountSettingsStore = {
     receiptId: WriteReceiptId;
     showsMealFeedback: boolean;
   }) => void;
+  savePersonalNoteReadingSetting: (setting: {
+    id: RecordId;
+    remembersFromConversation: boolean;
+  }) => void;
+  insertPersonalNoteReadingSettingChange: (change: {
+    receiptId: WriteReceiptId;
+    remembersFromConversation: boolean;
+  }) => void;
 };
