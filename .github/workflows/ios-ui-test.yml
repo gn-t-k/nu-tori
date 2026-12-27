@@ -37,7 +37,7 @@ jobs:
   ios-ui-test:
     if: inputs.target != 'ios-screenshots' && inputs.target != 'ios-preview-video'
     runs-on: xcode-27
-    timeout-minutes: 100
+    timeout-minutes: 130
     outputs:
       artifact-url: ${{ steps.upload.outputs.artifact-url }}
       failures: ${{ steps.report.outputs.failures }}

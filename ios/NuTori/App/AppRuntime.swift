@@ -239,7 +239,7 @@ import SwiftData
             missedWeightRecordWatch: missedWeightRecordWatch,
             composerDraft: ComposerDraftKeeper(
                 photos: mealPhotos, isRecorded: { await sync.hasMeal(id: $0) },
-                errorReporting: observation.errorReporting, now: { .now }),
+                errorReporting: observation.errorReporting, now: clock.now),
             goalSetup: goalSetup,
             termsAgreement: TermsAgreementPrompt(client: client, analytics: observation.analytics),
             subscriptionPurchases: subscriptionPurchases,
