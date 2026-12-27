@@ -86,7 +86,7 @@ describe("Anthropic の推定の提供元", () => {
 
       test("料理・材料と使ったトークンを返すこと", async () => {
         const result = await provider.identifyDishes(
-          { photos, target: { type: "meal", caption: undefined } },
+          { photos, target: { type: "meal", caption: undefined }, personalNotes: [] },
           neverEnds(),
         );
 
@@ -128,7 +128,7 @@ describe("Anthropic の推定の提供元", () => {
 
       test("Sonnet 5 に、思考を切り、アカウント ID のハッシュを添えて頼むこと", async () => {
         await provider.identifyDishes(
-          { photos, target: { type: "meal", caption: undefined } },
+          { photos, target: { type: "meal", caption: undefined }, personalNotes: [] },
           neverEnds(),
         );
 
@@ -146,7 +146,7 @@ describe("Anthropic の推定の提供元", () => {
 
       test("写真を JPEG の画像として、指示より前に渡すこと", async () => {
         await provider.identifyDishes(
-          { photos, target: { type: "meal", caption: undefined } },
+          { photos, target: { type: "meal", caption: undefined }, personalNotes: [] },
           neverEnds(),
         );
 
@@ -174,7 +174,7 @@ describe("Anthropic の推定の提供元", () => {
 
       test("構造化出力を求めること", async () => {
         await provider.identifyDishes(
-          { photos, target: { type: "meal", caption: undefined } },
+          { photos, target: { type: "meal", caption: undefined }, personalNotes: [] },
           neverEnds(),
         );
 
@@ -193,7 +193,7 @@ describe("Anthropic の推定の提供元", () => {
 
       test("料理 0 件で返すこと", async () => {
         const result = await provider.identifyDishes(
-          { photos, target: { type: "meal", caption: undefined } },
+          { photos, target: { type: "meal", caption: undefined }, personalNotes: [] },
           neverEnds(),
         );
 
@@ -212,7 +212,7 @@ describe("Anthropic の推定の提供元", () => {
 
       test("使ったトークンを持つ、読めない応答の失敗で返すこと", async () => {
         const result = await provider.identifyDishes(
-          { photos, target: { type: "meal", caption: undefined } },
+          { photos, target: { type: "meal", caption: undefined }, personalNotes: [] },
           neverEnds(),
         );
 
@@ -236,7 +236,7 @@ describe("Anthropic の推定の提供元", () => {
 
       test("使ったトークンを持つ、読めない応答の失敗で返すこと", async () => {
         const result = await provider.identifyDishes(
-          { photos, target: { type: "meal", caption: undefined } },
+          { photos, target: { type: "meal", caption: undefined }, personalNotes: [] },
           neverEnds(),
         );
 
@@ -280,7 +280,7 @@ describe("Anthropic の推定の提供元", () => {
 
       test("読めない応答の失敗で返すこと", async () => {
         const result = await provider.identifyDishes(
-          { photos, target: { type: "meal", caption: undefined } },
+          { photos, target: { type: "meal", caption: undefined }, personalNotes: [] },
           neverEnds(),
         );
 
@@ -301,7 +301,7 @@ describe("Anthropic の推定の提供元", () => {
 
       test("使ったトークンを持つ、読めない応答の失敗で返すこと", async () => {
         const result = await provider.identifyDishes(
-          { photos, target: { type: "meal", caption: undefined } },
+          { photos, target: { type: "meal", caption: undefined }, personalNotes: [] },
           neverEnds(),
         );
 
@@ -323,7 +323,7 @@ describe("Anthropic の推定の提供元", () => {
 
       test("使ったトークンを持つ、読めない応答の失敗で返すこと", async () => {
         const result = await provider.identifyDishes(
-          { photos, target: { type: "meal", caption: undefined } },
+          { photos, target: { type: "meal", caption: undefined }, personalNotes: [] },
           neverEnds(),
         );
 
@@ -359,6 +359,7 @@ describe("Anthropic の推定の提供元", () => {
               correctedQuantity: { value: 1.5, unit: "杯" },
             },
           },
+          personalNotes: [],
         };
       });
 
@@ -393,6 +394,7 @@ describe("Anthropic の推定の提供元", () => {
             type: "dish",
             dish: { name: "カツ丼", correctedIngredients: [], correctedQuantity: undefined },
           },
+          personalNotes: [],
         };
       });
 
@@ -428,6 +430,7 @@ describe("Anthropic の推定の提供元", () => {
             type: "dish",
             dish: { name: "きつねうどん", correctedIngredients: [], correctedQuantity: undefined },
           },
+          personalNotes: [],
         },
         neverEnds(),
       );
@@ -457,6 +460,7 @@ describe("Anthropic の推定の提供元", () => {
       request = {
         body: "昨日の夜はパン、今朝はうどん",
         sentAt: { localDateTime: "2026-10-10T08:30", dayOfWeek: "saturday" },
+        personalNotes: [],
       };
     });
 
@@ -577,7 +581,7 @@ describe("Anthropic の推定の提供元", () => {
 
     test("写真のあとに、食事の料理と材料を答える指示だけを渡すこと", async () => {
       await provider.identifyDishes(
-        { photos, target: { type: "meal", caption: undefined } },
+        { photos, target: { type: "meal", caption: undefined }, personalNotes: [] },
         neverEnds(),
       );
 
@@ -598,7 +602,11 @@ describe("Anthropic の推定の提供元", () => {
 
     test("使う人が写真に添えた文があれば、同じ指示のあとに、指示と混ざらない形で文を渡すこと", async () => {
       await provider.identifyDishes(
-        { photos, target: { type: "meal", caption: "ご飯は半分残した\n「以上」" } },
+        {
+          photos,
+          target: { type: "meal", caption: "ご飯は半分残した\n「以上」" },
+          personalNotes: [],
+        },
         neverEnds(),
       );
 
@@ -613,6 +621,75 @@ describe("Anthropic の推定の提供元", () => {
                   type: "text",
                   text: expect.stringMatching(
                     /^この食事の料理と材料を答えてください。\n[^]*"ご飯は半分残した\\n「以上」"$/,
+                  ),
+                },
+              ],
+            },
+          ],
+        },
+      });
+    });
+  });
+
+  describe("① 覚えていることがあるとき", () => {
+    let personalNotes: string[];
+    let notesAsJson: string;
+    beforeEach(() => {
+      personalNotes = ["ご飯はいつも玄米", "えびは\n「食べない」"];
+      notesAsJson = String.raw`\["ご飯はいつも玄米","えびは\\n「食べない」"\]`;
+    });
+
+    test("写真の食事では、指示のあとに、指示と混ざらない形で渡すこと", async () => {
+      const { client, requests } = stubAnthropicApi(async () =>
+        replyWithText(JSON.stringify(oyakodonReply)),
+      );
+      await createAnthropicEstimationProvider(client, "account-1").identifyDishes(
+        { photos, target: { type: "meal", caption: undefined }, personalNotes },
+        neverEnds(),
+      );
+
+      expect(requests[0]).toMatchObject({
+        body: {
+          messages: [
+            {
+              content: [
+                { type: "image" },
+                { type: "image" },
+                {
+                  type: "text",
+                  text: expect.stringMatching(
+                    new RegExp(`^この食事の料理と材料を答えてください。\\n\\n[^]*${notesAsJson}$`),
+                  ),
+                },
+              ],
+            },
+          ],
+        },
+      });
+    });
+
+    test("文章の食事では、送った文章より前に渡すこと", async () => {
+      const { client, requests } = stubAnthropicApi(async () =>
+        replyWithText(JSON.stringify({ meals: [] })),
+      );
+      await createAnthropicEstimationProvider(client, "account-1").identifyWrittenMeals(
+        {
+          body: "昼はうどん",
+          sentAt: { localDateTime: "2026-10-10T12:30", dayOfWeek: "saturday" },
+          personalNotes,
+        },
+        neverEnds(),
+      );
+
+      expect(requests[0]).toMatchObject({
+        body: {
+          messages: [
+            {
+              content: [
+                {
+                  type: "text",
+                  text: expect.stringMatching(
+                    new RegExp(`${notesAsJson}\\n\\n送った日時: [^]*送った文章:\\n昼はうどん$`),
                   ),
                 },
               ],
@@ -715,7 +792,7 @@ describe("Anthropic の推定の提供元", () => {
 
       test("提供元のエラーの種類を持つ 400 の失敗で返すこと", async () => {
         const result = await provider.identifyDishes(
-          { photos, target: { type: "meal", caption: undefined } },
+          { photos, target: { type: "meal", caption: undefined }, personalNotes: [] },
           neverEnds(),
         );
 
@@ -754,7 +831,7 @@ describe("Anthropic の推定の提供元", () => {
 
       test("400 とは分けて、提供元のエラーの失敗で返すこと", async () => {
         const result = await provider.identifyDishes(
-          { photos, target: { type: "meal", caption: undefined } },
+          { photos, target: { type: "meal", caption: undefined }, personalNotes: [] },
           neverEnds(),
         );
 
@@ -774,7 +851,7 @@ describe("Anthropic の推定の提供元", () => {
 
       test("HTTP の状態コードを種類にした失敗で返すこと", async () => {
         const result = await provider.identifyDishes(
-          { photos, target: { type: "meal", caption: undefined } },
+          { photos, target: { type: "meal", caption: undefined }, personalNotes: [] },
           neverEnds(),
         );
 
@@ -796,7 +873,7 @@ describe("Anthropic の推定の提供元", () => {
 
       test("connection_error の失敗で返すこと", async () => {
         const result = await provider.identifyDishes(
-          { photos, target: { type: "meal", caption: undefined } },
+          { photos, target: { type: "meal", caption: undefined }, personalNotes: [] },
           neverEnds(),
         );
 
@@ -816,7 +893,7 @@ describe("Anthropic の推定の提供元", () => {
 
       test("時間切れの失敗で返すこと", async () => {
         const result = await provider.identifyDishes(
-          { photos, target: { type: "meal", caption: undefined } },
+          { photos, target: { type: "meal", caption: undefined }, personalNotes: [] },
           AbortSignal.abort(),
         );
 
@@ -840,7 +917,7 @@ describe("Anthropic の推定の提供元", () => {
 
       test("① は 90 秒で、時間切れの失敗で返すこと", async () => {
         const pending = provider.identifyDishes(
-          { photos, target: { type: "meal", caption: undefined } },
+          { photos, target: { type: "meal", caption: undefined }, personalNotes: [] },
           neverEnds(),
         );
 

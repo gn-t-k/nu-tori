@@ -24,6 +24,7 @@
 - 提供元そのものの要求の組み立てと応答の読み取りは、Anthropic の API の手前（SDK の `fetch`）を差し替えて確かめる（`testing/stub-anthropic-api.ts`）。再試行はドメイン層が持つので、SDK の再試行は切る
 - 提供元の応答の本文は表・ログ・PostHog に送らない。応答のエラーは `captureException` にそのまま渡し、`cause` やメッセージに本文を足さない（ルートの `AGENTS.md` の決まりを提供元の応答に当てたもの、ADR-0017）。評価の describe-llm-call-failure だけは本文を出してよい。どの流れでも同じ
 - ① には、材料の量と単位に加えて、食べた分の可食部の g の合計（`edibleGrams`）を答えさせ、1単位あたりの g はドメイン層が量で割って出す。量と1単位あたりを別々に答えさせると、重ねて答えたときに掛け算で桁が跳ねる（#517）。① の指示か答えの形を変えたら、`pnpm exec tsx evals/ingredient-grams/check-ingredient-grams.ts` を回し、材料の g がありうる範囲に収まるかを見る
+- ① には、覚えていることを、写真と文章で分からないところの手がかりとして渡す（`personal-notes-section.ts`）。文面を変えたら、`pnpm exec tsx evals/personal-notes/check-notes-in-estimation-and-feedback.ts` を回し、写っている材料が消えず、書いた量が勝つかを見る
 - 栄養成分表示の値（①）と AI の推定の値（②）の、食べ物にありえない濃さの上限（`isPossibleInFood`）は、基準の読み違いで桁が跳ねた答えを落とすためのもので、正しい記録をはじかない高さに置く。材料の g そのものには上限を置かない（鍋ごとの記録や水 2 L は本物の記録で、ありえないと言える高さが無い）
 - LLM の呼び出しの失敗の型は、どの流れでも同じ1組にする。Anthropic の SDK の失敗をこの型に写すのは `src/durable-object/anthropic/catch-anthropic-failure.ts` の1か所だけにし、提供元を足すときもここを通す
 - 提供元の失敗と、確かめに通らない応答は、試みの結果にする。R2 と成分表の段で止まったら投げ、試みを結果の無いまま残して、途中で止まった試みとして数える
@@ -47,7 +48,7 @@
 
 ## 食後のフィードバック
 
-- 何を話すか（話題・渡す事実・次の食事のすすめ）はドメイン層が記録の数から決め、Claude には文だけを書かせる（#1338）。選び方（`src/meal-feedback/domain/decide-meal-feedback/`）や指示の文面（`feedback-instructions.ts`）を変えたら、`decide-meal-feedback.test.ts` の見本の食事で文を作り直して読み比べる（評価の組は無い）
+- 何を話すか（話題・渡す事実・次の食事のすすめ）はドメイン層が記録の数から決め、Claude には文だけを書かせる（#1338）。選び方（`src/meal-feedback/domain/decide-meal-feedback/`）や指示の文面（`feedback-instructions.ts`）を変えたら、`decide-meal-feedback.test.ts` の見本の食事で文を作り直して読み比べる（評価の組は無い）。覚えていることの使い方は、`evals/personal-notes/check-notes-in-estimation-and-feedback.ts` で見る
 
 ## 覚えていることの読み取り
 

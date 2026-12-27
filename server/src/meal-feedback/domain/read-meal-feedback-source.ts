@@ -31,6 +31,7 @@ export const readMealFeedbackSource = (
     | "meal"
     | "mealEstimationStatus"
     | "mealFeedback"
+    | "personalNote"
   >,
   { id: mealId, eatenAt, eatenAtUtcOffsetSeconds }: Meal,
   now: Date,
@@ -59,6 +60,7 @@ export const readMealFeedbackSource = (
     callCountInLastDay: stores.mealFeedback.countCallsAfter(
       new Date(now.getTime() - millisecondsPerDay),
     ),
+    personalNotes: stores.personalNote.findAll().map(({ body }) => body),
   };
 };
 

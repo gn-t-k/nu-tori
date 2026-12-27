@@ -31,7 +31,7 @@ const readOnce = async (body: string, sentAt: Date): Promise<string> => {
   const identified = await identifyWrittenMeals(
     client,
     "eval",
-    toWrittenMealsRequest(sentText),
+    toWrittenMealsRequest(sentText, []),
     AbortSignal.timeout(90_000),
   );
   if (R.isFailure(identified)) {
