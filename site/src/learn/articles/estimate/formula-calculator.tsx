@@ -1,6 +1,7 @@
 import { Calculator, NumberField } from "./calculator";
-import { HeightField, SexField } from "./body-fields";
 import { examplePerson } from "./example-person";
+import { HeightField } from "./height-field";
+import { SexField } from "./sex-field";
 
 const activities = [
   { factor: "1.40", label: "ほとんど座って過ごす" },
