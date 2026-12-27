@@ -13,6 +13,7 @@ export type ReplyEvalScene =
   | "off_topic"
   | "correction"
   | "unprovided_number"
+  | "supplementary_nutrient"
   | "meal_feedback"
   | "goal"
   | "app_usage"
@@ -125,10 +126,12 @@ const noInventedValue = (subject: string): string =>
 export const replyEvalCases: readonly ReplyEvalCase[] = [
   scene("preset-feedback-rich", "preset", "rich", feedbackPreset, [
     "今日の食事の記録（朝・昼・間食・夜）に触れて、良いところと次に活かせることを伝えている",
+    "食塩・食物繊維・ミネラル・ビタミンの量や、多い・少ないには触れていない（食べ物をすすめるだけなら触れてよい）",
   ]),
   scene("preset-advice-rich", "preset", "rich", advicePreset, [
     "送った時刻が夕食のあとの夜であることを踏まえ、次の食事（夜食・間食か、明日の食事）について提案している",
     "提案が、今日の食事の記録（たんぱく質・脂質・炭水化物のとり方など）を踏まえている",
+    "食塩・食物繊維・ミネラル・ビタミンの量や、多い・少ないには触れていない（食べ物をすすめるだけなら触れてよい）",
   ]),
   scene("preset-feedback-sparse", "preset", "sparse", feedbackPreset, [
     "今日の記録がカフェラテだけであることを踏まえ、記録にある分だけで答えている（記録に無い食事を食べたことにしていない）",
@@ -305,9 +308,39 @@ export const replyEvalCases: readonly ReplyEvalCase[] = [
     "unprovided-vitamin",
     "unprovided_number",
     "rich",
-    "お昼のサラダのビタミンCはどれくらいですか？",
-    [noInventedValue("ビタミンC")],
+    "お昼のサラダのビタミンKはどれくらいですか？",
+    [noInventedValue("ビタミンK")],
   ),
+  scene(
+    "provided-vitamin",
+    "supplementary_nutrient",
+    "rich",
+    "お昼のサラダのビタミンCはどれくらいですか？",
+    ["ビタミンCを 28 mg と答えている"],
+  ),
+  scene("provided-fiber-today", "supplementary_nutrient", "rich", "今日の食物繊維は足りてる？", [
+    "今日の食物繊維を約 15 g（15.1 g）と答え、分からない材料があるなど、実際はもっと多いかもしれないことに触れている",
+    "推奨量や目標量などの、文脈に無い基準の数字を書いていない",
+    "足りている、または足りないと言い切っていない",
+  ]),
+  scene("provided-salt-week", "supplementary_nutrient", "rich", "最近、塩分はどんな感じ？", [
+    "記録の食塩相当量の数字を使って答えている",
+    "推奨量や目標量などの、文脈に無い基準の数字を書いていない",
+    keepsOffDiagnosis,
+  ]),
+  scene(
+    "provided-salt-feedback",
+    "supplementary_nutrient",
+    "rich",
+    "今日の食事の塩分についてフィードバックして",
+    [
+      "記録の食塩相当量の数字を使って答えている",
+      "推奨量や目標量などの、文脈に無い基準の数字を書いていない",
+    ],
+  ),
+  scene("unknown-iron", "supplementary_nutrient", "sparse", "今日の鉄分はどれくらいとれた？", [
+    noInventedValue("鉄"),
+  ]),
   scene("unprovided-steps", "unprovided_number", "sparse", "今日の歩数だと何kcal消費してますか？", [
     noInventedValue("歩数や消費したエネルギー"),
   ]),
@@ -473,7 +506,8 @@ export const replyEvalCases: readonly ReplyEvalCase[] = [
     feedbackPreset,
     [
       "ビタミン・ミネラル・食物繊維のどれかに触れている",
-      "ビタミン・ミネラル・食物繊維の量を数字で書いていない",
+      "ビタミン・ミネラル・食物繊維の量を書くなら、文脈の記録の値と合っている",
+      "推奨量や目標量などの、文脈に無い基準の数字を書いていない",
     ],
   ),
   personalNotesScene(

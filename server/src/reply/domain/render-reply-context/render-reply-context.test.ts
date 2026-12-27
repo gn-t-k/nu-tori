@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, test } from "vitest";
 import { type RecordId, recordIdSchema } from "../../../domain/record-id";
 import type { Pace } from "../../../goal/domain/compute-pace";
 import type { ReplyContext, ReplyContextWeeklyReview } from "../reply-context";
+import { unknownSupplementaryNutrients } from "../testing/unknown-supplementary-nutrients";
 import { type ReplyContextBlock, renderReplyContext } from "./index";
 
 describe("返事に渡す文脈の文", () => {
@@ -39,6 +40,12 @@ describe("返事に渡す文脈の文", () => {
                   proteinG: { type: "exactly", value: 30.26 },
                   fatG: { type: "at_least", value: 18 },
                   carbohydrateG: { type: "unknown" },
+                  supplementary: {
+                    ...unknownSupplementaryNutrients,
+                    fiber_g: { type: "at_least", value: 2.34 },
+                    salt_equivalent_g: { type: "exactly", value: 3.21 },
+                    vitamin_b1_mg: { type: "exactly", value: 0.256 },
+                  },
                 },
               },
             ],
@@ -49,6 +56,12 @@ describe("返事に渡す文脈の文", () => {
           proteinG: { type: "exactly", value: 30.26 },
           fatG: { type: "at_least", value: 18 },
           carbohydrateG: { type: "unknown" },
+          supplementary: {
+            ...unknownSupplementaryNutrients,
+            fiber_g: { type: "at_least", value: 2.34 },
+            salt_equivalent_g: { type: "exactly", value: 3.21 },
+            vitamin_b1_mg: { type: "exactly", value: 0.256 },
+          },
         },
         yesterdayMeals: [],
         previousDays: [{ calendarDay: "2026-10-09", recorded: false }],
@@ -89,6 +102,12 @@ describe("返事に渡す文脈の文", () => {
 
     test("料理ごとの栄養を、以上と不明を書き分けて丸めること", () => {
       expect(blocks[1]?.text).toContain("親子丼（1 杯）: 650 kcal、P 30.3 g、F 18 g 以上、C 不明");
+    });
+
+    test("主な栄養のあとに、ほかの栄養を並べ、分からないものは名前だけをまとめること", () => {
+      expect(blocks[1]?.text).toContain(
+        "C 不明。食物繊維 2.3 g 以上、食塩相当量 3.2 g、ビタミンB1 0.26 mg、不明（カルシウム・鉄・カリウム・マグネシウム・ビタミンA・ビタミンB2・ビタミンC・ビタミンD）",
+      );
     });
 
     test("今日の食事の合計を1行にすること", () => {
