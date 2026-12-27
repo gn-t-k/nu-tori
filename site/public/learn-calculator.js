@@ -44,12 +44,16 @@ const readFormula = (calculator, field) => {
 };
 
 const readRecord = (calculator, field) => {
-  const [intakeKcal, firstWeekKg, thirdWeekKg] = ["intake", "first-week", "third-week"].map(
-    (name) => numberFrom(field(name)),
-  );
-  if ([intakeKcal, firstWeekKg, thirdWeekKg].some(Number.isNaN)) return "incomplete";
+  const [heightCm, intakeKcal, firstWeekKg, thirdWeekKg] = [
+    "height",
+    "intake",
+    "first-week",
+    "third-week",
+  ].map((name) => numberFrom(field(name)));
+  if ([heightCm, intakeKcal, firstWeekKg, thirdWeekKg].some(Number.isNaN)) return "incomplete";
   const expenditureKcal = intakeKcal + ((firstWeekKg - thirdWeekKg) * kcalPerKg) / 14;
   if (
+    !isWithin(heightCm, 120, 220) ||
     !isWithin(intakeKcal, 500, 8000) ||
     !isWithin(firstWeekKg, 30, 250) ||
     !isWithin(thirdWeekKg, 30, 250) ||
@@ -59,25 +63,24 @@ const readRecord = (calculator, field) => {
   }
   calculator.querySelector("[data-expenditure]").textContent =
     `約 ${approximateKcal(expenditureKcal)} kcal`;
-  const heightCm = numberFrom(document.querySelector('[data-field="height"]'));
   const intakeForLossKcal = intakeForLoss({
     expenditureKcal,
     weightKg: thirdWeekKg,
-    isMale: document.querySelector('[data-field="sex"]').value === "male",
+    isMale: field("sex").value === "male",
   });
   calculator.querySelector("[data-intake]").textContent =
     `約 ${approximateKcal(intakeForLossKcal)} kcal`;
-  const hasHeight = isWithin(heightCm, 120, 220);
-  const hasLossGuide =
-    hasHeight && !isUnderweight(thirdWeekKg, heightCm) && intakeForLossKcal < expenditureKcal;
+  const hasLossGuide = !isUnderweight(thirdWeekKg, heightCm) && intakeForLossKcal < expenditureKcal;
   calculator.querySelector("[data-loss]").hidden = !hasLossGuide;
-  calculator.querySelector("[data-no-loss]").hidden = !hasHeight || hasLossGuide;
+  calculator.querySelector("[data-no-loss]").hidden = hasLossGuide;
   return "answer";
 };
 
 const readers = { formula: readFormula, record: readRecord };
 
 const calculators = [...document.querySelectorAll("[data-calculator]")];
+
+const sharedFields = ["sex", "height"];
 
 const update = () => {
   for (const calculator of calculators) {
@@ -90,7 +93,14 @@ const update = () => {
 };
 
 for (const calculator of calculators) {
-  calculator.addEventListener("input", update);
+  calculator.addEventListener("input", ({ target }) => {
+    if (sharedFields.includes(target.dataset.field)) {
+      for (const other of document.querySelectorAll(`[data-field="${target.dataset.field}"]`)) {
+        if (other !== target) other.value = target.value;
+      }
+    }
+    update();
+  });
   calculator.addEventListener("focusin", ({ target }) => {
     if (target instanceof HTMLInputElement) target.select();
   });

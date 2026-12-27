@@ -4,6 +4,7 @@ export const Calculator = ({
   name,
   title,
   note,
+  privacyNote,
   incompleteMessage,
   invalidMessage,
   answer,
@@ -11,7 +12,8 @@ export const Calculator = ({
 }: {
   name: string;
   title: string;
-  note?: string;
+  note: string;
+  privacyNote?: string;
   incompleteMessage: string;
   invalidMessage: string;
   answer: Child;
@@ -19,7 +21,7 @@ export const Calculator = ({
 }) => (
   <fieldset class="calculator" data-calculator={name} hidden>
     <legend>{title}</legend>
-    {note === undefined ? null : <p>{note}</p>}
+    <p>{note}</p>
     {children}
     <output>
       <div data-result="incomplete">{incompleteMessage}</div>
@@ -30,7 +32,7 @@ export const Calculator = ({
         {answer}
       </div>
     </output>
-    <small>入力した数字は保存も送信もされません。</small>
+    {privacyNote === undefined ? null : <small>{privacyNote}</small>}
   </fieldset>
 );
 

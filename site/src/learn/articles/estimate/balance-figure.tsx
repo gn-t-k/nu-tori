@@ -16,7 +16,7 @@ export const BalanceFigure = () => {
         <svg
           viewBox={`0 0 ${width} ${height}`}
           role="img"
-          aria-label="Aさんの1日のカロリーの内訳を示す横の棒グラフ。食べた分の 2,000 kcal と、体脂肪などから使われた分の 330 kcal をつなげた長さが、1日に使った合計の 2,330 kcal と等しくなっている。"
+          aria-label="Aさんの1日のカロリーの内訳を示す横の棒グラフ。食べた分の 2,000 kcal と、体脂肪などから使われた分の 330 kcal をつなげた長さが、1日に使った合計の 2,330 kcal と同じになっている。"
         >
           <text class="bar-label" x={left} y={15}>
             食べた分
@@ -43,9 +43,7 @@ export const BalanceFigure = () => {
         </svg>
       </div>
       <figcaption>
-        {
-          "減った 0.6 kg（約 4,620 kcal）を 14 日で割ると1日 330 kcal。食べた分に足します（Aさん）。"
-        }
+        {"減った 0.6 kg は約 4,620 kcal。14 日で割った1日分が 330 kcal です。"}
       </figcaption>
     </figure>
   );

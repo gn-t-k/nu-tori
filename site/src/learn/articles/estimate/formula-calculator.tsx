@@ -1,17 +1,19 @@
 import { Calculator, NumberField } from "./calculator";
+import { HeightField, SexField } from "./body-fields";
 import { examplePerson } from "./example-person";
 
 const activities = [
   { factor: "1.40", label: "ほとんど座って過ごす" },
-  { factor: "1.55", label: "立ったり歩いたりもする" },
-  { factor: "1.70", label: "体をよく動かす" },
+  { factor: "1.55", label: "座り仕事が中心で、通勤や家事で立ったり歩く" },
+  { factor: "1.70", label: "体を使う仕事や、毎日1時間ほど走るなどの運動" },
 ];
 
 export const FormulaCalculator = () => (
   <Calculator
     name="formula"
-    title="1日の消費カロリーと食べる目安を計算する"
-    note="例としてAさん（30歳・172 cm・78 kg・座り仕事の男性）の数字が入っています。自分の数字に書き換えると、下の3行がすぐ変わります。"
+    privacyNote="このページの計算欄に入れた数字は、保存も送信もされません。"
+    title="1日の消費カロリーと食べる量を計算する"
+    note="例の数字が入っています。自分の数字に書き換えると、下の結果がすぐ変わります。"
     incompleteMessage="年齢・身長・体重をすべて入力してください。"
     invalidMessage="年齢は 18〜100 歳、身長は 120〜220 cm、体重は 30〜250 kg の範囲で入力してください。"
     answer={
@@ -28,33 +30,22 @@ export const FormulaCalculator = () => (
                 <strong data-expenditure />
               </span>
               <span class="activity-intake" data-loss>
-                痩せるために食べる目安 <b data-intake />
+                痩せるために食べる量 <b data-intake />
               </span>
             </li>
           ))}
         </ul>
         <p data-underweight hidden>
           {
-            "今の体格は痩せ気味（BMI 18.5 未満）にあたるため、痩せるための食べる目安は表示していません。"
+            "今の体格は痩せ気味（BMI 18.5 未満）にあたるため、痩せるために食べる量は表示していません。"
           }
         </p>
       </>
     }
   >
-    <label>
-      性別
-      <select data-field="sex">
-        <option value="male">男性</option>
-        <option value="female">女性</option>
-      </select>
-    </label>
+    <SexField />
     <NumberField name="age" label="年齢" unit="歳" example={`${examplePerson.ageYears}`} />
-    <NumberField
-      name="height"
-      label="身長"
-      unit="cm"
-      example={`${examplePerson.heightCentimeters}`}
-    />
+    <HeightField />
     <NumberField
       name="weight"
       label="体重"

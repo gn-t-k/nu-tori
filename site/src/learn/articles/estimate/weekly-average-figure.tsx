@@ -22,7 +22,7 @@ export const WeeklyAverageFigure = () => {
         <svg
           viewBox={`0 0 ${width} ${height}`}
           role="img"
-          aria-label="Aさんの3週間の毎朝の体重を表した点グラフ。体重の点は日ごとに上下しているが、1週目の平均は 78.0 kg、3週目の平均は 77.4 kg の横線で示され、2つの平均の差は 0.6 kg 減となっている。"
+          aria-label="3週間の毎朝の体重を表した点グラフ。体重の点は日ごとに上下しているが、1週目の平均は 78.0 kg、3週目の平均は 77.4 kg の横線で示され、2つの平均の差が 0.6 kg 減であることが印で示されている。"
         >
           {[77, 77.5, 78, 78.5].map((tick) => (
             <>
@@ -91,7 +91,7 @@ export const WeeklyAverageFigure = () => {
           ))}
         </svg>
       </div>
-      <figcaption>{"水分などで上下しても、週平均なら変化が見えます（Aさん）。"}</figcaption>
+      <figcaption>{"1人の記録例。毎日上下しても、週平均なら変化が見えます。"}</figcaption>
     </figure>
   );
 };
