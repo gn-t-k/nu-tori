@@ -104,6 +104,10 @@ public struct TimelineSnapshot: Sendable {
         !usualDishCandidates.isEmpty && !requiresSubscription
     }
 
+    public var asksFirstMeal: Bool {
+        meals.isEmpty && !requiresSubscription
+    }
+
     public func paywallRequest(from entry: ClientUsageEvent.PaywallEntry) -> PaywallRequest? {
         subscriptionStanding.flatMap {
             PaywallRequest(entry: entry, standing: $0, today: today)

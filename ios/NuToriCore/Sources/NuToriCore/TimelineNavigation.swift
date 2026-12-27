@@ -71,6 +71,14 @@ public struct TimelineNavigation: Equatable, Sendable {
             guard !presentation.isCamera else { return [] }
             presentation = .camera(.preparing)
             return [.prepareCamera]
+        case .mealPhotoRequested:
+            path = []
+            presentation = nil
+            return [.openAddMealMenu]
+        case .mealWritingRequested:
+            path = []
+            presentation = nil
+            return [.focusComposer]
         case .cameraReady:
             guard presentation == .camera(.preparing) else { return [] }
             presentation = .camera(.showing)
@@ -166,6 +174,8 @@ public struct TimelineNavigation: Equatable, Sendable {
         case weightRecordedInEntry
         case weightEntryDisappeared
         case cameraTapped(canAddPhoto: Bool)
+        case mealPhotoRequested
+        case mealWritingRequested
         case cameraReady
         case cameraNotPermitted
         case cameraUnavailable
@@ -185,6 +195,7 @@ public struct TimelineNavigation: Equatable, Sendable {
         case prepareCamera
         case dismissKeyboard
         case focusComposer
+        case openAddMealMenu
         case openGoalSetup(GoalSetupObservation.Entry)
         case requestNotificationPermission
         case capture(ClientUsageEvent)

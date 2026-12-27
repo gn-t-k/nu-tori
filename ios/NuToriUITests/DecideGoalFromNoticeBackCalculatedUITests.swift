@@ -12,9 +12,17 @@ final class DecideGoalFromNoticeBackCalculatedUITests: XCTestCase {
         XCTAssertTrue(app.staticText(containing: "72.4 kg").waitForExistence(timeout: 5))
     }
 
-    func test_知らせから減量の標準の案で目標を決めると決めたカードと目安と比べる丸になること() throws {
+    func test_知らせから減量の標準の案で目標を決めると最初の食事をたずね送ると目安と比べる丸になること() throws {
         let start = app.buttons["goal-setup-start"]
         XCTAssertTrue(app.scrollUntilExists(start))
+        XCTAssertTrue(app.buttons["first-meal-write"].exists)
+        attachScreenshot(of: app, named: "目標を立てるカードと食べたものを送るカード")
+        app.buttons["first-meal-photo"].tap()
+        XCTAssertTrue(app.buttons["写真を撮る"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["写真を選ぶ"].exists)
+        attachScreenshot(of: app, named: "写真で送るを押して開いたメニュー")
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.05)).tap()
+        XCTAssertTrue(app.buttons["写真を撮る"].waitForNonExistence(timeout: 5))
         start.tap()
 
         let lose = app.buttons["goal-setup-direction-lose"]
@@ -37,12 +45,16 @@ final class DecideGoalFromNoticeBackCalculatedUITests: XCTestCase {
             waitUntil(
                 app.buttons["ring-\(try today())"], matches: "value CONTAINS %@",
                 "1日の目安 1,850 kcal"))
+        XCTAssertTrue(app.staticTexts["最後に食べたものは何ですか？"].exists)
         attachScreenshot(of: app, named: "目標を決めました")
 
-        app.composerField.tap()
+        app.buttons["first-meal-write"].tap()
+        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5))
         app.composerField.typeText("昼は親子丼")
         app.buttons["composer-send"].tap()
         XCTAssertTrue(waitUntil(app.buttons["meal-card"], matches: "label CONTAINS %@", "親子丼"))
+        XCTAssertTrue(
+            app.staticTexts["最後に食べたものは何ですか？"].waitForNonExistence(timeout: 5))
         attachScreenshot(of: app, named: "時刻をカードの外に置いた吹き出しと食事")
         app.buttons["ring-\(try today())"].tap()
         XCTAssertTrue(app.otherElements["day-summary"].waitForExistence(timeout: 5))

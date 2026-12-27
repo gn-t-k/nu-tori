@@ -7,6 +7,7 @@
             GoalSetupNoticeCard(
                 currentGoal: sample.currentGoal,
                 flow: sample.flow,
+                firstMeal: sample.firstMeal,
                 timeZone: DeviceClock.live.timeZone,
                 open: { _ in }
             )
@@ -18,20 +19,21 @@
     extension GoalSetupNoticeCard {
         fileprivate enum Sample: CaseIterable {
             case unanswered
+            case askingFirstMeal
             case paused
             case expanded
             case decided
 
             var currentGoal: CurrentGoal? {
                 switch self {
-                case .unanswered, .paused, .expanded: nil
+                case .unanswered, .askingFirstMeal, .paused, .expanded: nil
                 case .decided: Self.decidedGoal
                 }
             }
 
             var flow: GoalSetupNoticeCard.Flow {
                 switch self {
-                case .unanswered, .decided: .notStarted
+                case .unanswered, .askingFirstMeal, .decided: .notStarted
                 case .paused: .paused
                 case .expanded:
                     .expanded(
@@ -43,6 +45,13 @@
                             customTargetWeight: nil, decision: .idle, unreachableRequest: nil,
                             showsRecalculated: false, usedValues: nil, pastWeightRecordDay: nil),
                         .none)
+                }
+            }
+
+            var firstMeal: FirstMealEntry? {
+                switch self {
+                case .askingFirstMeal: FirstMealEntry(sendPhoto: {}, write: {})
+                case .unanswered, .paused, .expanded, .decided: nil
                 }
             }
 

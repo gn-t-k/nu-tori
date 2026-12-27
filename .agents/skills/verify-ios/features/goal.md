@@ -4,7 +4,7 @@
 
 ## Sub-features
 
-- `goal-decide` 知らせから減量の標準の案で目標を決めると、決めたカードが出て、今日の丸と日のまとめが1日の目安と比べる形になる
+- `goal-decide` 知らせから減量の標準の案で目標を決めると、決めたカードが出て、食事の記録が無ければその中で最後に食べたものをたずね、食事を送ると消えて、今日の丸と日のまとめが1日の目安と比べる形になる
 - `goal-decide-maintain` 知らせから維持を選ぶと、保つ体重と1日の目安の値の行が出る
 - `goal-setup-missing-values` 逆算できない人が、足りない値のページで身長・今の体重・生まれた年をシートのホイールで選んで目標案に進む。生まれた年のホイールは受け付ける年齢の範囲の端まで回せ、「キャンセル」で入れずに閉じる
 - `goal-weekly-review` 月曜のタイムラインの振り返りのカードから週の振り返りを開く
@@ -28,7 +28,7 @@ Preconditions:
 
 - なし（場面が、目標の無いアカウント、または先週の月曜に立てた目標を見直したアカウントを作る）
 
-- **目標を決める。** `$S/ui-test.sh DecideGoalFromNoticeBackCalculatedUITests` の `test_知らせから減量の標準の案で目標を決めると決めたカードと目安と比べる丸になること`
+- **目標を決める。** `$S/ui-test.sh DecideGoalFromNoticeBackCalculatedUITests` の `test_知らせから減量の標準の案で目標を決めると最初の食事をたずね送ると目安と比べる丸になること`
 - **維持を選ぶ。** 同じクラスの `test_知らせから維持を選ぶと保つ体重と1日の目安の値の行が出ること`
 - **足りない値をホイールで選ぶ。** `$S/ui-test.sh ChooseMissingValuesWithWheelsUITests`
 - **週の振り返りと目標の画面。** `$S/ui-test.sh OpenWeeklyReviewAndGoalFromMondayTimelineUITests` の `test_振り返りのカードから週の振り返りを開き戻って左上から目標の画面を開くこと`
