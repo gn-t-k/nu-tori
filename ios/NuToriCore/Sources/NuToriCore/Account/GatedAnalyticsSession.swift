@@ -27,7 +27,7 @@ public actor GatedAnalyticsSession: AnalyticsSession {
             .unansweredNoticeLineTapped,
             .missedWeightReminderOpened,
             .notificationPermissionRequested, .notificationSettingsOpened, .textSent,
-            .presetTapped, .resentAsConversation, .replyRegenerateTapped, .replyFirstTextShown,
+            .resentAsConversation, .replyRegenerateTapped, .replyFirstTextShown,
             .replyMealOpened, .goalSetup, .weeklyReviewOpened, .goalScreenOpened,
             .termsAgreementSheetShown, .termsAgreed, .signedOut, .accountDeletionGuideOpened,
             .manageSubscriptionsOpened, .paywallOpened, .paywallClosed:

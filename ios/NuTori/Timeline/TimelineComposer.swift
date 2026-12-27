@@ -10,6 +10,7 @@ struct TimelineComposer: View {
     let preparingWeightEntry: Bool
     let showsCameraNotice: Bool
     let showsUsualDishes: Bool
+    let example: ComposerExample
     let focusRequests: Int
     let loadPhoto: (_ photoId: UUID) async -> UIImage?
     let onEdit: (_ change: (inout TextDraft) -> Void) -> Void
@@ -18,7 +19,6 @@ struct TimelineComposer: View {
     let onPickPhotos: () -> Void
     let onWeight: () -> Void
     let onUsualDishes: () -> Void
-    let onPresetTapped: (TextPreset) -> Void
     let onFocused: () -> Void
     let onSend: () -> Void
     let onOpenPaywall: () -> Void
@@ -32,9 +32,6 @@ struct TimelineComposer: View {
             VStack(spacing: 8) {
                 if requiresSubscription {
                     subscriptionChip
-                } else if draft.showsPresets {
-                    presets
-                        .transition(.opacity)
                 }
                 Group {
                     if dynamicTypeSize.isAccessibilitySize {
@@ -75,7 +72,7 @@ struct TimelineComposer: View {
             .animation(Self.motion, value: draft.photos)
             .padding(.horizontal)
             .padding(.vertical, 8)
-            // 抜けるプリセットの行はバーが縮んだあとも元の位置で薄れるので、バーの外（タイムラインの上）に描かないよう切る。
+            // 抜ける写真の行はバーが縮んだあとも元の位置で薄れるので、バーの外（タイムラインの上）に描かないよう切る。
             .clipped()
             .background(.bar)
         }
@@ -136,38 +133,6 @@ struct TimelineComposer: View {
         .accessibilityIdentifier("composer-weight")
     }
 
-    private var presets: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 12) {
-                ForEach(TextPreset.allCases, id: \.self) { preset in
-                    Button {
-                        edit { $0.insert(preset) }
-                        fieldFocused = true
-                        onPresetTapped(preset)
-                    } label: {
-                        presetChipLabel(preset.title)
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityIdentifier("preset-chip")
-                }
-            }
-        }
-        .scrollClipDisabled()
-    }
-
-    private func presetChipLabel(_ title: String) -> some View {
-        Text(title)
-            .font(.footnote)
-            .foregroundStyle(.primary)
-            // DESIGN.md（余白は標準に任せる）に従わず、チップを高さ 32、左右 12 にする。標準の .padding()（16）では高さが 32 を超えるため
-            .padding(.horizontal, 12)
-            .padding(.vertical, 6)
-            .background(Color(.secondarySystemGroupedBackground), in: Capsule())
-            .overlay(Capsule().stroke(Color(.separator), lineWidth: 0.5))
-            .frame(minHeight: 44)
-            .contentShape(Rectangle())
-    }
-
     private var subscriptionChip: some View {
         Button(action: onOpenPaywall) {
             HStack(spacing: 4) {
@@ -178,7 +143,7 @@ struct TimelineComposer: View {
             .font(.footnote)
             // 課金画面を開くので、ほかの画面を開く文字のボタンと同じ Primary の文字と › で見分けさせる
             .foregroundStyle(Color.accentColor)
-            // DESIGN.md（余白は標準に任せる）に従わず、プリセットのチップと同じ高さ 32、左右 12 にそろえる
+            // DESIGN.md（余白は標準に任せる）に従わず、チップを高さ 32、左右 12 にする。標準の .padding()（16）では高さが 32 を超えるため
             .padding(.horizontal, 12)
             .padding(.vertical, 6)
             .background(Color(.secondarySystemGroupedBackground), in: Capsule())
@@ -223,9 +188,9 @@ struct TimelineComposer: View {
     private var textRow: some View {
         HStack(alignment: .bottom, spacing: 8) {
             TextField(
-                draft.isMeal ? "例：ごはん少なめ" : "書く",
+                (draft.isMeal ? ComposerExample.caption : example).text,
                 text: Binding(
-                    get: { draft.text.text }, set: { text in edit { $0.text = text } }),
+                    get: { draft.text.text }, set: { text in onEdit { $0.text = text } }),
                 axis: .vertical
             )
             .font(.body)
@@ -305,16 +270,6 @@ struct TimelineComposer: View {
     }
 
     private var canSend: Bool { draft.canSend && !requiresSubscription && !isSending }
-
-    private func edit(_ change: (inout TextDraft) -> Void) {
-        var next = draft
-        change(&next.text)
-        guard next.showsPresets != draft.showsPresets else {
-            onEdit(change)
-            return
-        }
-        withAnimation(Self.motion) { onEdit(change) }
-    }
 
     private var weightScaleIcon: some View {
         Image("WeightScale")

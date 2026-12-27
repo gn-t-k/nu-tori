@@ -34,8 +34,6 @@ public struct ComposerDraft: Equatable, Sendable {
         isMeal ? !text.isOverLimit : text.canSend
     }
 
-    public var showsPresets: Bool { !isMeal && text.showsPresets }
-
     public var lengthNotice: TextDraft.LengthNotice? { text.lengthNotice }
 
     public var canAddPhoto: Bool { photos.count < MealDraft.maxPhotosPerMeal }

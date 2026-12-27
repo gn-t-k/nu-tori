@@ -3,6 +3,7 @@ import XCTest
 @MainActor
 final class CopyAndSelectUtteranceUITests: XCTestCase {
     private var app = XCUIApplication()
+    private let sent = "ここまでの食事のフィードバックをください。"
 
     override func setUp() async throws {
         try await super.setUp()
@@ -11,14 +12,13 @@ final class CopyAndSelectUtteranceUITests: XCTestCase {
             account: "signed-in", api: "conversation", healthLatestKilograms: nil,
             now: .morningBeforeNotice, timeZone: "Asia/Tokyo")
         XCTAssertTrue(app.composerField.waitForExistence(timeout: 5))
-        app.buttons.matching(identifier: "preset-chip").element(boundBy: 0).tap()
-        XCTAssertTrue(app.buttons["composer-send"].waitForExistence(timeout: 5))
+        app.composerField.tap()
+        app.composerField.typeText(sent)
         app.buttons["composer-send"].tap()
         XCTAssertTrue(reply.waitForExistence(timeout: 30))
     }
 
     func test_吹き出しを長押ししてコピーすると書く欄に貼り付けられること() {
-        let sent = "ここまでの食事のフィードバックをください。"
         // Mac の Simulator.app はクリップボードを Mac と同期するので、コピーしてから貼るまでに Mac でコピーされると、その文が貼られる。
         var pasted = false
         for attempt in 1...3 {

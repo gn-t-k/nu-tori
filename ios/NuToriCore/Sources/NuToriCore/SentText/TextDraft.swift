@@ -1,13 +1,7 @@
 import Foundation
 
 public struct TextDraft: Equatable, Sendable {
-    public var text: String {
-        didSet {
-            if text.isEmpty {
-                insertedPreset = nil
-            }
-        }
-    }
+    public var text: String
 
     public static let empty = TextDraft(text: "")
 
@@ -18,8 +12,6 @@ public struct TextDraft: Equatable, Sendable {
     public var canSend: Bool {
         SentText.acceptedBody(typed: text) != nil
     }
-
-    public var showsPresets: Bool { text.isEmpty }
 
     public var lengthNotice: LengthNotice? {
         let remaining = Self.maximumLength - trimmedLength
@@ -32,15 +24,7 @@ public struct TextDraft: Equatable, Sendable {
     var isOverLimit: Bool { trimmedLength > Self.maximumLength }
 
     public var sentEvent: ClientUsageEvent {
-        .textSent(
-            preset: insertedPreset,
-            editedPreset: insertedPreset.map { $0.text != text } ?? false,
-            length: trimmedLength)
-    }
-
-    public mutating func insert(_ preset: TextPreset) {
-        text = preset.text
-        insertedPreset = preset
+        .textSent(length: trimmedLength)
     }
 
     public enum LengthNotice: Equatable, Sendable {
@@ -48,8 +32,6 @@ public struct TextDraft: Equatable, Sendable {
         // 負の数では超えたことが伝わりにくいため、超えた字数を持つ（#454）
         case over(Int)
     }
-
-    private var insertedPreset: TextPreset?
 
     private static let remainingShownBelow = 50
     private static let maximumLength = Int(
