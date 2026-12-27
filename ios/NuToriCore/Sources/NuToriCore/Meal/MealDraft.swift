@@ -13,48 +13,31 @@ public struct MealDraft: Hashable, Sendable {
         case picked
     }
 
-    public enum PickError: Error, Hashable, Sendable {
-        case tooManyPhotos(count: Int)
-    }
-
-    public static let maxPhotosPerSelection = 10
-
-    public static func captured(
-        photoIds: [UUID],
-        takenAt: Date,
-        sentAt: Date,
-        deviceTimeZone: TimeZone
-    ) -> MealDraft {
-        MealDraft(
-            eatenTime: PhotoTakenTime(instant: takenAt, deviceTimeZone: deviceTimeZone),
-            sentAt: sentAt,
-            sentTimeZone: deviceTimeZone,
-            entry: .captured,
-            photoIds: photoIds
-        )
-    }
-
-    public static func picked(
-        _ photos: [PickedPhoto],
-        sentAt: Date,
-        deviceTimeZone: TimeZone
-    ) throws(PickError) -> [MealDraft] {
-        guard photos.count <= maxPhotosPerSelection else {
-            throw .tooManyPhotos(count: photos.count)
+    public static func meals(
+        from photos: [ComposerDraft.Photo], sentAt: Date, deviceTimeZone: TimeZone
+    ) -> [MealDraft] {
+        let takenPhotos = photos.map { photo in
+            (
+                photo: photo,
+                takenTime: PhotoTakenTime(
+                    exif: photo.exif, addedAt: photo.addedAt, deviceTimeZone: deviceTimeZone)
+            )
         }
-        return Self.meals(from: photos).map { mealPhotos in
+        return grouped(takenPhotos).map { group in
             MealDraft(
-                eatenTime: mealPhotos[0].takenTime,
+                eatenTime: group[0].takenTime,
                 sentAt: sentAt,
                 sentTimeZone: deviceTimeZone,
-                entry: .picked,
-                photoIds: mealPhotos.map(\.id)
+                entry: group[0].photo.entry,
+                photoIds: group.map(\.photo.id)
             )
         }
     }
 
+    private typealias TakenPhoto = (photo: ComposerDraft.Photo, takenTime: PhotoTakenTime)
+
     private static let groupingInterval: TimeInterval = 30 * 60
-    public static let maxPhotosPerMeal = 4
+    private static let maxPhotosPerMeal = 4
 
     private init(
         eatenTime: PhotoTakenTime,
@@ -71,7 +54,7 @@ public struct MealDraft: Hashable, Sendable {
         self.photoIds = photoIds
     }
 
-    private static func meals(from photos: [PickedPhoto]) -> [[PickedPhoto]] {
+    private static func grouped(_ photos: [TakenPhoto]) -> [[TakenPhoto]] {
         let sorted = photos.enumerated()
             .sorted {
                 ($0.element.takenTime.instant, $0.offset) < (
@@ -79,7 +62,7 @@ public struct MealDraft: Hashable, Sendable {
                 )
             }
             .map(\.element)
-        var groups: [[PickedPhoto]] = []
+        var groups: [[TakenPhoto]] = []
         for photo in sorted {
             if let last = groups.last?.last,
                 photo.takenTime.instant.timeIntervalSince(last.takenTime.instant)

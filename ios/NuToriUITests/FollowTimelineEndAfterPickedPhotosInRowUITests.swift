@@ -15,9 +15,9 @@ final class FollowTimelineEndAfterPickedPhotosInRowUITests: XCTestCase {
         XCTAssertTrue(app.addMealButton.waitForExistence(timeout: 5))
     }
 
-    func test_一番下を見たまま写真を続けて選ぶと足した食事のカードが入力欄の上に見えること() async throws {
+    func test_一番下を見たまま選んだ写真を続けて送ると足した食事のカードが入力欄の上に見えること() async throws {
         for index in 0..<Self.mealsOverflowingScreen {
-            XCTAssertTrue(app.chooseFromAddMealMenu("写真を選ぶ"))
+            XCTAssertTrue(app.recordPickedPhotos())
 
             let added = mealCards.element(boundBy: index)
             XCTAssertTrue(added.waitForExistence(timeout: 10))

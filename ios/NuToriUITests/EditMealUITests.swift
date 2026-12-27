@@ -16,7 +16,7 @@ final class EditMealUITests: XCTestCase {
     }
 
     func test_食事の画面から時刻と料理を直し料理を足して消すと最後の1品で食事が消えること() {
-        XCTAssertTrue(app.chooseFromAddMealMenu("写真を選ぶ"))
+        XCTAssertTrue(app.recordPickedPhotos())
         let card = app.buttons["meal-card"]
         XCTAssertTrue(card.waitForExistence(timeout: 10))
         card.tap()

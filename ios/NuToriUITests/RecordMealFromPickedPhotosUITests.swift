@@ -16,8 +16,8 @@ final class RecordMealFromPickedPhotosUITests: XCTestCase {
         XCTAssertTrue(app.addMealButton.waitForExistence(timeout: 5))
     }
 
-    func test_選んだ写真の食事が推定され食事の画面から消せること() {
-        XCTAssertTrue(app.chooseFromAddMealMenu("写真を選ぶ"))
+    func test_選んで送った写真の食事が推定され食事の画面から消せること() {
+        XCTAssertTrue(app.recordPickedPhotos())
 
         let card = app.buttons["meal-card"]
         XCTAssertTrue(card.waitForExistence(timeout: 10))

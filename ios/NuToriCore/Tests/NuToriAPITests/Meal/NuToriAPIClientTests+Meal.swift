@@ -100,6 +100,48 @@ extension NuToriAPIClientTests {
             }
         }
 
+        @Suite("文を添えて選んだ写真の食事が届いたとき")
+        struct PullingPickedMealWithText {
+            @Test("入口を選んだ写真にし、添えた文の ID を持つこと")
+            func keepsSentText() async throws {
+                let id = MealSync.mealId
+                let sentTextId = try #require(
+                    UUID(uuidString: "00000000-0000-4000-8000-0000000000d1"))
+                let client = NuToriAPIClient(
+                    serverURL: URL(string: "https://api.example")!,
+                    transport: ClientTransportMock.ok(
+                        json: """
+                            {"changes":[
+                              {"sequence":1,"kind":"meal","recordId":"\(id)",
+                               "record":{"id":"\(id)","eatenAt":1767225600123,"eatenAtUtcOffsetSeconds":32400,
+                                 "sentAt":1767225660000,"sentTimeZone":"Asia/Tokyo","entryMethod":"picked",
+                                 "sentTextId":"\(sentTextId.canonicalString)",
+                                 "photos":[{"id":"00000000-0000-4000-8000-0000000000c1"},{"id":"00000000-0000-4000-8000-0000000000c2"}]}}
+                            ],"hasMore":false,"nextAfterSequence":1,"startedOn":"2026-09-29"}
+                            """
+                    ),
+                    appBuildGate: .sample,
+                    sessionToken: { "session-1" }
+                )
+
+                let result = try await client.pullSyncChanges(
+                    afterSequence: 0, clientState: .fixture())
+
+                #expect(
+                    result
+                        == .pulled(
+                            SyncChangesPage(
+                                changes: [
+                                    .meal(
+                                        try .fixture(entryMethod: .picked(sentTextId: sentTextId)))
+                                ],
+                                hasMore: false,
+                                nextAfterSequence: 1,
+                                startedOn: "2026-09-29"
+                            )))
+            }
+        }
+
         @Suite("食事と推定の状態の変更を取りに行ったとき")
         struct PullingMealChanges {
             let client: NuToriAPIClient

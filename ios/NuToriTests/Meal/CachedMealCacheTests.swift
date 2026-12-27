@@ -24,7 +24,7 @@ struct CachedMealCacheTests {
         let store = try SwiftDataSyncStore(inMemory: true)
         let cache = SwiftDataKeyedRecordCache<CachedMeal>(context: store.container.mainContext)
         let picked = try meal(
-            id: UUID(), entry: .picked,
+            id: UUID(), entry: .picked(sentTextId: UUID()),
             photoIds: [
                 try #require(UUID(uuidString: "00000000-0000-4000-8000-0000000000c2")),
                 try #require(UUID(uuidString: "00000000-0000-4000-8000-0000000000c1")),

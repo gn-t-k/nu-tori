@@ -21,13 +21,15 @@ public final class SyncBoxMock<Cache: Sendable>: SyncBox {
         state: SyncState? = nil,
         healthState: HealthSyncState = .initial,
         failure: (any Error)? = nil,
-        writeFailure: (any Error)? = nil
+        writeFailure: (any Error)? = nil,
+        cacheFailure: (any Error)? = nil
     ) {
         self.kinds = kinds
         self.cache = cache
         self.recordKinds = kinds.synced
         self.failure = failure
         self.writeFailure = writeFailure
+        self.cacheFailure = cacheFailure
         self.storage = Mutex(
             Storage(entries: pendingEntries, state: state, healthState: healthState))
     }
@@ -76,6 +78,7 @@ public final class SyncBoxMock<Cache: Sendable>: SyncBox {
                     storage.saves.append(.pending(added: enqueuing.count, removed: 0))
                 },
                 saveCache: { changeCount, syncState in
+                    if let cacheFailure { throw cacheFailure }
                     if let syncState {
                         storage.state = syncState
                     }
@@ -133,6 +136,7 @@ public final class SyncBoxMock<Cache: Sendable>: SyncBox {
     private let kinds: RecordKindRegistry<Cache>
     private let failure: (any Error)?
     private let writeFailure: (any Error)?
+    private let cacheFailure: (any Error)?
     private let storage: Mutex<Storage>
 }
 

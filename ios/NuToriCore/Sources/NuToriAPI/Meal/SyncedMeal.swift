@@ -29,7 +29,7 @@ public struct SyncedMeal: Sendable, Equatable {
 
     public enum EntryMethod: Sendable, Equatable {
         case captured(sentTextId: UUID?)
-        case picked
+        case picked(sentTextId: UUID?)
         case written(sentTextId: UUID)
         case usualDish
 
@@ -44,16 +44,16 @@ public struct SyncedMeal: Sendable, Equatable {
 
         public var sentTextId: UUID? {
             switch self {
-            case .captured(let sentTextId): sentTextId
+            case .captured(let sentTextId), .picked(let sentTextId): sentTextId
             case .written(let sentTextId): sentTextId
-            case .picked, .usualDish: nil
+            case .usualDish: nil
             }
         }
 
         init?(wireName: String, sentTextId: UUID?) {
             switch (wireName, sentTextId) {
             case ("captured", _): self = .captured(sentTextId: sentTextId)
-            case ("picked", _): self = .picked
+            case ("picked", _): self = .picked(sentTextId: sentTextId)
             case ("written", let sentTextId?): self = .written(sentTextId: sentTextId)
             case ("usual_dish", _): self = .usualDish
             // swiftlint:disable:next no_default_in_switch - サーバーの名前は文字列で、知らない値が来る

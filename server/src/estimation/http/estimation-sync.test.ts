@@ -11,7 +11,10 @@ import { pushSyncWrites } from "../../http/sync-routes/testing/push-sync-writes"
 import { readRows } from "../../http/sync-routes/testing/read-rows";
 import { signInTestAccount } from "../../http/testing";
 import { mockPhotosBucketGetError } from "../../meal/durable-object/testing/photos-bucket.mock";
+import { createMealWrite } from "../../meal/http/testing/create-meal-write";
 import { deleteMealWrite } from "../../meal/http/testing/delete-meal-write";
+import { updateMealWrite } from "../../meal/http/testing/update-meal-write";
+import { putMealPhoto } from "../../http/meal-photo-routes/testing/put-meal-photo";
 import { mockCaptureExceptionOk } from "../../observability/capture-exception.mock";
 import { mockSetUserOk } from "../../observability/set-user.mock";
 import {
@@ -25,6 +28,7 @@ import {
   mockCreateEstimationProviderError,
   mockCreateEstimationProviderOk,
 } from "../durable-object/create-estimation-provider/create-estimation-provider.mock";
+import type { MealCaption } from "../domain/estimation-provider";
 import { readIdentifyDishesRequests } from "./testing/read-identify-dishes-requests";
 import { recordPhotographedMeal } from "./testing/record-photographed-meal";
 import { runEstimationAlarm } from "./testing/run-estimation-alarm";
@@ -163,22 +167,86 @@ describe("推定", () => {
   });
 
   describe("文を添えた食事を推定したとき", () => {
-    let provider: ReturnType<typeof mockCreateEstimationProviderOk>;
-    beforeEach(async () => {
-      provider = mockCreateEstimationProviderOk();
-      await recordPhotographedMeal(sessionToken, {
-        sentText: { id: generateRecordId(), body: "ご飯は半分残した" },
-      });
-      await runEstimationAlarm(accountId);
+    let breakfastAt: number;
+    let lunchAt: number;
+    let sentText: { id: string; body: string };
+    let estimateAndReadCaptions: () => Promise<(MealCaption | undefined)[]>;
+    beforeEach(() => {
+      const provider = mockCreateEstimationProviderOk();
+      breakfastAt = Date.UTC(2026, 9, 9, 23, 10);
+      lunchAt = Date.UTC(2026, 9, 10, 3, 30);
+      sentText = { id: generateRecordId(), body: "ご飯は半分残した" };
+      estimateAndReadCaptions = async () => {
+        await runEstimationAlarm(accountId);
+        return readIdentifyDishesRequests(provider).map(({ target }) =>
+          target.type === "meal" ? target.caption : undefined,
+        );
+      };
     });
 
-    test("① に、食事の写真と添えた文を渡すこと", () => {
+    test("① に、添えた文を渡すこと", async () => {
+      await recordPhotographedMeal(sessionToken, { sentText });
+      expect(await estimateAndReadCaptions()).toEqual([{ body: "ご飯は半分残した" }]);
+    });
+
+    test("同じ文を添えた食事がほかにもあれば、① に、時刻の早い順の食べた日時と、この食事が何番目かも渡すこと", async () => {
+      await recordPhotographedMeal(sessionToken, { eatenAt: lunchAt, sentText });
+      await recordPhotographedMeal(sessionToken, { eatenAt: breakfastAt, sentText });
+      const mealEatenAts = ["2026-10-10T08:10", "2026-10-10T12:30"];
+      expect(new Set(await estimateAndReadCaptions())).toEqual(
+        new Set(
+          [0, 1].map((thisMealIndex) => ({
+            body: "ご飯は半分残した",
+            split: { mealEatenAts, thisMealIndex },
+          })),
+        ),
+      );
+    });
+
+    test("食べた時刻が同じ食事どうしにも、違う番を渡すこと", async () => {
+      await recordPhotographedMeal(sessionToken, { eatenAt: lunchAt, sentText });
+      await recordPhotographedMeal(sessionToken, { eatenAt: lunchAt, sentText });
+      await recordPhotographedMeal(sessionToken, { eatenAt: lunchAt, sentText });
+      const mealEatenAts = ["2026-10-10T12:30", "2026-10-10T12:30", "2026-10-10T12:30"];
+      expect(new Set(await estimateAndReadCaptions())).toEqual(
+        new Set(
+          [0, 1, 2].map((thisMealIndex) => ({
+            body: "ご飯は半分残した",
+            split: { mealEatenAts, thisMealIndex },
+          })),
+        ),
+      );
+    });
+
+    test("先の食事を推定し終えてからその時刻をあとの食事より遅く直しても、番を入れ替えないこと", async () => {
+      const breakfastId = await recordPhotographedMeal(sessionToken, {
+        eatenAt: breakfastAt,
+        sentText,
+      });
+      const lunchPhotoId = generateRecordId();
+      await pushSyncWrites(sessionToken, {
+        writes: [
+          createMealWrite({ meal: { eatenAt: lunchAt, photos: [{ id: lunchPhotoId }] }, sentText }),
+        ],
+      });
+      await estimateAndReadCaptions();
+      await pushSyncWrites(sessionToken, {
+        writes: [updateMealWrite(breakfastId, lunchAt + 60_000)],
+      });
+      await putMealPhoto(sessionToken, lunchPhotoId);
       expect(
-        readIdentifyDishesRequests(provider).map(({ photos, target }) => ({
-          photoCount: photos.length,
-          target,
-        })),
-      ).toEqual([{ photoCount: 1, target: { type: "meal", caption: "ご飯は半分残した" } }]);
+        (await estimateAndReadCaptions()).map((caption) => caption?.split?.thisMealIndex),
+      ).toEqual([0, 1]);
+    });
+
+    test("同じ文を添えたほかの食事が消えていれば、文だけを渡すこと", async () => {
+      const deletedMealId = await recordPhotographedMeal(sessionToken, {
+        eatenAt: breakfastAt,
+        sentText,
+      });
+      await recordPhotographedMeal(sessionToken, { eatenAt: lunchAt, sentText });
+      await pushSyncWrites(sessionToken, { writes: [deleteMealWrite(deletedMealId)] });
+      expect(await estimateAndReadCaptions()).toEqual([{ body: "ご飯は半分残した" }]);
     });
   });
 

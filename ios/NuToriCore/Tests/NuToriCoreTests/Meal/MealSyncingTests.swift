@@ -32,12 +32,25 @@ struct MealSyncingTests {
             SyncedMeal(
                 id: meal.id, eatenAt: eatenAt ?? meal.eatenAt,
                 eatenUtcOffsetSeconds: meal.eatenUtcOffsetSeconds, sentAt: meal.sentAt,
-                sentTimeZone: meal.sentTimeZone, entryMethod: .picked, photoIds: meal.photoIds)
+                sentTimeZone: meal.sentTimeZone, entryMethod: .picked(sentTextId: meal.sentTextId),
+                photoIds: meal.photoIds)
         }
 
         @Test("届いた食事が今の値でキャッシュに入ること")
         func storesArrivedMeals() {
             #expect(Set(cache.all()) == [kept, removed])
+        }
+
+        @Test("文を添えて選んだ写真の食事が届いたら、文の ID を持ったまま入ること")
+        func keepsSentTextOfPickedMeal() throws {
+            let sentTextId = UUID()
+            let picked = try Meal.fixture(
+                eatenAt: "2026-09-25T12:10:00+09:00", sentAt: "2026-09-25T12:15:00+09:00",
+                entry: .picked(sentTextId: sentTextId))
+
+            try syncing.apply([.meal(Self.synced(picked))], to: cache)
+
+            #expect(cache.all().first { $0.id == picked.id }?.sentTextId == sentTextId)
         }
 
         @Suite("同じ食事が、食べた時刻を直して届き直したとき")

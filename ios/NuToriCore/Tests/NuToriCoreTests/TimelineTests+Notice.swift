@@ -24,7 +24,8 @@ extension TimelineTests {
                 timeline = Timeline(
                     input: Timeline.Input(
                         goalRecords: .fixture(weightRecords: [morning]), rejectedLines: [],
-                        meals: [meal], notices: [notice], undelivered: .none, conversation: .none,
+                        meals: [meal], notices: [notice], usualWeighingTime: nil,
+                        undelivered: .none, conversation: .none,
                         subscriptionNotices: []),
                     firstDay: CalendarDay(year: 2026, month: 9, day: 23),
                     today: PlacingNotices.today
@@ -36,7 +37,9 @@ extension TimelineTests {
                 #expect(
                     timeline.days.last?.items == [
                         .meal(meal),
-                        .notice(NoticeCard(notice: notice, form: .awaitingAnswer)),
+                        .notice(
+                            NoticeCard(
+                                notice: notice, form: .awaitingAnswer, usualWeighingTime: nil)),
                     ])
             }
 
@@ -44,7 +47,8 @@ extension TimelineTests {
             func showsUnansweredLine() {
                 #expect(
                     timeline.noticeAwaitingAnswer
-                        == NoticeCard(notice: notice, form: .awaitingAnswer))
+                        == NoticeCard(notice: notice, form: .awaitingAnswer, usualWeighingTime: nil)
+                )
             }
 
             @Test("文に、出したときのタイムゾーンの時計の時刻を書くこと")
@@ -65,7 +69,8 @@ extension TimelineTests {
                 timeline = Timeline(
                     input: Timeline.Input(
                         goalRecords: .fixture(weightRecords: [record]), rejectedLines: [],
-                        meals: [], notices: [notice], undelivered: .none, conversation: .none,
+                        meals: [], notices: [notice], usualWeighingTime: nil, undelivered: .none,
+                        conversation: .none,
                         subscriptionNotices: []),
                     firstDay: PlacingNotices.today,
                     today: PlacingNotices.today
@@ -92,7 +97,8 @@ extension TimelineTests {
                 timeline = Timeline(
                     input: Timeline.Input(
                         goalRecords: .fixture(), rejectedLines: [], meals: [],
-                        notices: [notice], undelivered: .none, conversation: .none,
+                        notices: [notice], usualWeighingTime: nil, undelivered: .none,
+                        conversation: .none,
                         subscriptionNotices: []),
                     firstDay: PlacingNotices.today,
                     today: PlacingNotices.today
@@ -127,7 +133,8 @@ extension TimelineTests {
                 timeline = Timeline(
                     input: Timeline.Input(
                         goalRecords: .fixture(), rejectedLines: [], meals: [],
-                        notices: [notice], undelivered: .none, conversation: .none,
+                        notices: [notice], usualWeighingTime: nil, undelivered: .none,
+                        conversation: .none,
                         subscriptionNotices: []),
                     firstDay: CalendarDay(year: 2026, month: 9, day: 23),
                     today: PlacingNotices.today
@@ -144,7 +151,8 @@ extension TimelineTests {
                                 NoticeCard(
                                     notice: notice,
                                     form: .unansweredPastDay(
-                                        targetDay: CalendarDay(year: 2026, month: 9, day: 23))))
+                                        targetDay: CalendarDay(year: 2026, month: 9, day: 23)),
+                                    usualWeighingTime: nil))
                         ], [],
                     ])
             }
@@ -157,6 +165,51 @@ extension TimelineTests {
             @Test("今日の知らせと同じ文にすること")
             func bodySameAsToday() {
                 #expect(card.body == "いつもは 8:15 までに記録しています。")
+            }
+        }
+
+        @Suite("使い始めの8:00に出した、答えていない知らせがあるとき")
+        struct IssuedAtFirstUseTime {
+            static func body(
+                issuedOn day: Int, usualMinuteOfDay: Int?
+            ) throws -> String {
+                let timeline = Timeline(
+                    input: Timeline.Input(
+                        goalRecords: .fixture(), rejectedLines: [], meals: [],
+                        notices: [
+                            try .missedWeightRecord(issuedAt: "2026-09-\(day)T08:00:00+09:00")
+                        ],
+                        usualWeighingTime: usualMinuteOfDay.map {
+                            UsualWeighingTime(id: UUID(), minuteOfDay: $0)
+                        },
+                        undelivered: .none, conversation: .none, subscriptionNotices: []),
+                    firstDay: CalendarDay(year: 2026, month: 9, day: 23),
+                    today: PlacingNotices.today
+                )
+                return try #require(timeline.days.flatMap(\.noticeCards).first).body
+            }
+
+            @Test("いつもの時刻がまだ無ければ、今日の知らせに、ここで記録できることを書くこと")
+            func todayWithoutUsualTime() throws {
+                #expect(
+                    try Self.body(issuedOn: 24, usualMinuteOfDay: nil) == "量ったら、ここで記録できます。")
+            }
+
+            @Test("いつもの時刻がまだ無ければ、前の日の知らせに、記録が無いことだけを書くこと")
+            func pastDayWithoutUsualTime() throws {
+                #expect(try Self.body(issuedOn: 23, usualMinuteOfDay: nil) == "この日の記録はありません。")
+            }
+
+            @Test("あとから別の時刻を学んでも、いつもの時刻に8:00を書かないこと")
+            func learnedAnotherTimeLater() throws {
+                #expect(try Self.body(issuedOn: 23, usualMinuteOfDay: 435) == "この日の記録はありません。")
+            }
+
+            @Test("学んだいつもの時刻も朝7時なら、いつもの時刻を書くこと")
+            func usualTimeIsSeven() throws {
+                #expect(
+                    try Self.body(issuedOn: 24, usualMinuteOfDay: 420)
+                        == "いつもは 8:00 までに記録しています。")
             }
         }
     }
@@ -177,7 +230,8 @@ extension TimelineTests {
                 timeline = Timeline(
                     input: Timeline.Input(
                         goalRecords: .fixture(), rejectedLines: [], meals: [],
-                        notices: [notice], undelivered: .none, conversation: .none,
+                        notices: [notice], usualWeighingTime: nil, undelivered: .none,
+                        conversation: .none,
                         subscriptionNotices: []),
                     firstDay: CalendarDay(year: 2026, month: 9, day: 23),
                     today: ReminderLandings.today)
@@ -188,8 +242,11 @@ extension TimelineTests {
                 #expect(
                     timeline.landing(for: .notice(id: notice.id))
                         == .item(
-                            Timeline.Item.notice(NoticeCard(notice: notice, form: .awaitingAnswer))
-                                .id))
+                            Timeline.Item.notice(
+                                NoticeCard(
+                                    notice: notice, form: .awaitingAnswer, usualWeighingTime: nil)
+                            )
+                            .id))
             }
         }
 
@@ -202,6 +259,7 @@ extension TimelineTests {
                     input: Timeline.Input(
                         goalRecords: .fixture(), rejectedLines: [], meals: [],
                         notices: [try .missedWeightRecord(issuedAt: "2026-09-24T08:15:00+09:00")],
+                        usualWeighingTime: nil,
                         undelivered: .none, conversation: .none, subscriptionNotices: []),
                     firstDay: CalendarDay(year: 2026, month: 9, day: 23),
                     today: ReminderLandings.today)
@@ -223,7 +281,8 @@ extension TimelineTests {
                 timeline = Timeline(
                     input: Timeline.Input(
                         goalRecords: .fixture(), rejectedLines: [], meals: [],
-                        notices: [], undelivered: .none, conversation: .none,
+                        notices: [], usualWeighingTime: nil, undelivered: .none,
+                        conversation: .none,
                         subscriptionNotices: []),
                     firstDay: CalendarDay(year: 2026, month: 9, day: 23),
                     today: ReminderLandings.today)

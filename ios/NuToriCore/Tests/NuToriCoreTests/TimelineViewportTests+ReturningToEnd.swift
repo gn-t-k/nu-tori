@@ -19,6 +19,7 @@ extension TimelineViewportTests {
                         input: Timeline.Input(
                             goalRecords: .fixture(),
                             rejectedLines: [], meals: Array(meals.prefix(added)), notices: [],
+                            usualWeighingTime: nil,
                             undelivered: .none,
                             conversation: Timeline.Conversation(
                                 sentTexts: [], statuses: [:], replies: [], streams: [:]),
@@ -49,26 +50,6 @@ extension TimelineViewportTests {
             }
 
             @Test("足した項目が並んでから、一番下へ動かすこと")
-            func scrollsToEndAfterListing() {
-                #expect(viewport.waitingInstructions == [.scroll(to: .end, animated: false)])
-            }
-
-            @Test("そこから、中身が伸びたら一番下を追うこと")
-            func followsFromThere() {
-                #expect(viewport.followsSizeChanges)
-            }
-        }
-
-        @Suite("遡っているときに、選んだ写真を読んでいるあいだの仮のカードを出したとき")
-        struct PickedPhotosLoadingStarted {
-            var viewport: TimelineViewport
-
-            init() {
-                viewport = TimelineViewportTests.scrolledAway()
-                viewport.pickedPhotosLoadingStarted()
-            }
-
-            @Test("仮のカードが並んでから、一番下へ動かすこと")
             func scrollsToEndAfterListing() {
                 #expect(viewport.waitingInstructions == [.scroll(to: .end, animated: false)])
             }
@@ -242,10 +223,12 @@ extension TimelineViewportTests {
                 let timeline = Timeline(
                     input: Timeline.Input(
                         goalRecords: .fixture(), rejectedLines: [], meals: [],
-                        notices: [notice], undelivered: .none, conversation: .none,
+                        notices: [notice], usualWeighingTime: nil, undelivered: .none,
+                        conversation: .none,
                         subscriptionNotices: []),
                     firstDay: TimelineViewportTests.yesterday, today: TimelineViewportTests.today)
-                card = .notice(NoticeCard(notice: notice, form: .awaitingAnswer))
+                card = .notice(
+                    NoticeCard(notice: notice, form: .awaitingAnswer, usualWeighingTime: nil))
                 viewport = TimelineViewportTests.scrolledAway()
                 instructions = viewport.reminderOpened(.notice(id: notice.id), in: timeline)
             }
@@ -271,7 +254,8 @@ extension TimelineViewportTests {
                 let timeline = Timeline(
                     input: Timeline.Input(
                         goalRecords: .fixture(), rejectedLines: [], meals: [],
-                        notices: [], undelivered: .none, conversation: .none,
+                        notices: [], usualWeighingTime: nil, undelivered: .none,
+                        conversation: .none,
                         subscriptionNotices: []),
                     firstDay: TimelineViewportTests.yesterday, today: TimelineViewportTests.today)
                 viewport = TimelineViewportTests.scrolledAway()

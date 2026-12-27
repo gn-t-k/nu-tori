@@ -100,6 +100,9 @@ public struct TimelineNavigation: Equatable, Sendable {
             return [.capture(.cameraCancelled)]
         case .photoPickerTapped:
             presentation = .photoPicker
+        case .pickedPhotosLanded:
+            guard path.isEmpty, presentation == nil else { return [] }
+            return [.focusComposer]
         case .usualDishesTapped:
             hideCameraNotice()
             guard snapshot.offersUsualDishes else { return [] }
@@ -182,6 +185,7 @@ public struct TimelineNavigation: Equatable, Sendable {
         case photoUsed
         case cameraCancelled
         case photoPickerTapped
+        case pickedPhotosLanded
         case usualDishesTapped
         case usualDishMealRecorded
         case composerTapped

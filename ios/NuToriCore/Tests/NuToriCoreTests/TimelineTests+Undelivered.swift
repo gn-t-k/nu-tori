@@ -15,7 +15,7 @@ extension TimelineTests {
             Timeline(
                 input: Timeline.Input(
                     goalRecords: .fixture(weightRecords: weightRecords), rejectedLines: [],
-                    meals: meals, notices: [],
+                    meals: meals, notices: [], usualWeighingTime: nil,
                     undelivered: UndeliveredRecords(
                         pendingEntries: pending, kinds: RecordKindRegistry.ok().synced),
                     conversation: .none, subscriptionNotices: []),
@@ -156,7 +156,7 @@ extension TimelineTests {
                 Timeline(
                     input: Timeline.Input(
                         goalRecords: .fixture(), rejectedLines: [], meals: [],
-                        notices: [],
+                        notices: [], usualWeighingTime: nil,
                         undelivered: UndeliveredRecords(
                             pendingEntries: try pending.map {
                                 try PendingSentTextWrite(enqueuedAt: sentText.sentAt, write: $0)

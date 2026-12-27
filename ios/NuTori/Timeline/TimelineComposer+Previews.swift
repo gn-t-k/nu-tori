@@ -8,6 +8,9 @@
             Spacer()
             TimelineComposer(
                 draft: sample.draft,
+                loadingPhotoCount: sample.loadingPhotoCount,
+                canAddPhoto: sample.canAddPhoto,
+                canSend: sample.draft.canSend && sample.loadingPhotoCount == 0,
                 isSending: false,
                 requiresSubscription: sample.requiresSubscription,
                 preparingWeightEntry: sample.preparingWeightEntry,
@@ -46,6 +49,7 @@
             case photo
             case captioned
             case fullOfPhotos
+            case loadingPhotos
             case suggestingUsualDishes
             case filteringUsualDishes
             case usualDishesAttached
@@ -58,6 +62,7 @@
                 case .subscriptionExpired, .subscriptionExpiredWhileWriting: true
                 case .idle, .preparingWeightEntry, .cameraNotPermitted, .writing,
                     .onlyWhitespace, .nearLimit, .overLimit, .photo, .captioned, .fullOfPhotos,
+                    .loadingPhotos,
                     .suggestingUsualDishes, .filteringUsualDishes, .usualDishesAttached,
                     .usualDishesAndPhoto:
                     false
@@ -69,6 +74,7 @@
                 case .preparingWeightEntry: true
                 case .idle, .cameraNotPermitted, .writing, .onlyWhitespace,
                     .nearLimit, .overLimit, .photo, .captioned, .fullOfPhotos,
+                    .loadingPhotos,
                     .suggestingUsualDishes, .filteringUsualDishes, .usualDishesAttached,
                     .usualDishesAndPhoto,
                     .subscriptionExpired, .subscriptionExpiredWhileWriting:
@@ -81,6 +87,7 @@
                 case .cameraNotPermitted: true
                 case .idle, .preparingWeightEntry, .writing, .onlyWhitespace,
                     .nearLimit, .overLimit, .photo, .captioned, .fullOfPhotos,
+                    .loadingPhotos,
                     .suggestingUsualDishes, .filteringUsualDishes, .usualDishesAttached,
                     .usualDishesAndPhoto,
                     .subscriptionExpired, .subscriptionExpiredWhileWriting:
@@ -88,9 +95,22 @@
                 }
             }
 
+            var loadingPhotoCount: Int {
+                switch self {
+                case .loadingPhotos: 3
+                case .idle, .preparingWeightEntry, .cameraNotPermitted, .writing,
+                    .onlyWhitespace, .nearLimit, .overLimit, .photo, .captioned, .fullOfPhotos,
+                    .suggestingUsualDishes, .filteringUsualDishes, .usualDishesAttached,
+                    .usualDishesAndPhoto, .subscriptionExpired, .subscriptionExpiredWhileWriting:
+                    0
+                }
+            }
+
+            var canAddPhoto: Bool { photoCount + loadingPhotoCount < ComposerDraft.maxPhotos }
+
             func row(for draft: ComposerDraft) -> ComposerRow {
                 ComposerRow(
-                    for: draft, fieldFocused: fieldFocused, capture: .live,
+                    for: draft, fieldFocused: fieldFocused, awaitsPhoto: loadingPhotoCount > 0,
                     usualDishes: UsualDishCandidate.samples,
                     filter: UsualDishFilter(reading: DishNameReading.hiragana(of:)),
                     requiresSubscription: requiresSubscription)
@@ -98,9 +118,10 @@
 
             var draft: ComposerDraft {
                 var draft = ComposerDraft(
-                    mealId: UUID(), text: .empty,
+                    mealId: UUID(), sentTextId: UUID(), text: .empty,
                     photos: (0..<photoCount).map { _ in
-                        ComposerDraft.Photo(id: UUID(), exif: .none)
+                        ComposerDraft.Photo(
+                            id: UUID(), exif: .none, entry: .captured, addedAt: .now)
                     })
                 for candidate in UsualDishCandidate.samples.prefix(usualDishCount) {
                     draft.attach(candidate)
@@ -116,6 +137,7 @@
                     true
                 case .idle, .preparingWeightEntry, .cameraNotPermitted, .writing,
                     .onlyWhitespace, .nearLimit, .overLimit, .photo, .captioned, .fullOfPhotos,
+                    .loadingPhotos,
                     .subscriptionExpired, .subscriptionExpiredWhileWriting:
                     false
                 }
@@ -126,6 +148,7 @@
                 case .usualDishesAttached, .usualDishesAndPhoto: 2
                 case .idle, .preparingWeightEntry, .cameraNotPermitted, .writing,
                     .onlyWhitespace, .nearLimit, .overLimit, .photo, .captioned, .fullOfPhotos,
+                    .loadingPhotos,
                     .suggestingUsualDishes, .filteringUsualDishes, .subscriptionExpired,
                     .subscriptionExpiredWhileWriting:
                     0
@@ -134,8 +157,8 @@
 
             private var photoCount: Int {
                 switch self {
-                case .photo, .captioned, .usualDishesAndPhoto: 1
-                case .fullOfPhotos: MealDraft.maxPhotosPerMeal
+                case .photo, .captioned, .loadingPhotos, .usualDishesAndPhoto: 1
+                case .fullOfPhotos: ComposerDraft.maxPhotos
                 case .idle, .preparingWeightEntry, .cameraNotPermitted, .writing,
                     .onlyWhitespace, .nearLimit, .overLimit, .suggestingUsualDishes,
                     .filteringUsualDishes, .usualDishesAttached, .subscriptionExpired,
@@ -147,7 +170,8 @@
             private var text: TextDraft {
                 switch self {
                 case .idle, .preparingWeightEntry, .cameraNotPermitted, .photo, .fullOfPhotos,
-                    .suggestingUsualDishes, .usualDishesAttached, .subscriptionExpired:
+                    .loadingPhotos, .suggestingUsualDishes, .usualDishesAttached,
+                    .subscriptionExpired:
                     TextDraft.empty
                 case .filteringUsualDishes:
                     TextDraft(text: "よーぐると")

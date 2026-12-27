@@ -92,11 +92,15 @@
             enum Source {
                 case solidColors(count: Int)
                 case files([URL])
+                case takenAt(exifDateTimes: [String])
 
                 init?(environment: [String: String]) {
                     if let files = environment["UI_TEST_PICKED_PHOTO_FILES"] {
                         self = .files(
                             files.split(separator: "\n").map { URL(filePath: String($0)) })
+                    } else if let takenAt = environment["UI_TEST_PICKED_PHOTOS_TAKEN_AT"] {
+                        self = .takenAt(
+                            exifDateTimes: takenAt.split(separator: ",").map(String.init))
                     } else if let count = environment["UI_TEST_PICKED_PHOTOS"].flatMap(Int.init) {
                         self = .solidColors(count: count)
                     } else {
@@ -109,6 +113,7 @@
                 switch source {
                 case .solidColors(let count): count
                 case .files(let files): files.count
+                case .takenAt(let exifDateTimes): exifDateTimes.count
                 }
             }
 
@@ -116,6 +121,7 @@
                 switch source {
                 case .solidColors(let count): UITestMealPhotos.jpegs(count: count)
                 case .files(let files): UITestMealPhotos.jpegs(contentsOf: files)
+                case .takenAt(let exifDateTimes): UITestMealPhotos.jpegs(takenAt: exifDateTimes)
                 }
             }
         }

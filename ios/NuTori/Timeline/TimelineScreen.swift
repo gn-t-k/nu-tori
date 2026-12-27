@@ -145,7 +145,7 @@ struct TimelineScreen: View {
         .onChange(of: quickStart, initial: true) { _, start in
             guard let start else { return }
             switch start {
-            case .camera: send(.cameraTapped(canAddPhoto: composerDraft.draft.canAddPhoto))
+            case .camera: send(.cameraTapped(canAddPhoto: composerDraft.canAddPhoto))
             case .weightEntry: send(.weightEntryTapped)
             }
             noteQuickStarted()
@@ -171,18 +171,16 @@ struct TimelineScreen: View {
         .photosPicker(
             isPresented: isPresenting(.photoPicker),
             selection: $pickedPhotos,
-            maxSelectionCount: MealDraft.maxPhotosPerSelection,
+            // PHPicker の 0 は、上限が無いことを表す
+            maxSelectionCount: max(1, composerDraft.remainingPhotoCount),
             matching: .images,
             preferredItemEncoding: .current
         )
         .onChange(of: pickedPhotos) { _, items in
             guard !items.isEmpty else { return }
-            let pickedAt = now()
             pickedPhotos = []
-            showPickedPhotosLoadingWhileRecording(count: items.count) {
-                let originals = await PickedMealPhotos.originals(of: items)
-                await commit(.recordPickedMeals(originals, pickedAt: pickedAt))
-            }
+            send(.dismissed(.photoPicker))
+            pickPhotos(count: items.count) { await PickedMealPhotos.originals(of: items) }
         }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("timeline")
@@ -192,9 +190,6 @@ struct TimelineScreen: View {
     @State private var writeHaptic = HapticPulse()
     @State private var unansweredNoticeLineVisibility = UnansweredNoticeLineVisibility()
     @State private var pickedPhotos: [PhotosPickerItem] = []
-    @State private var loadingPickedPhotos: [PickedPhotosLoading] = []
-    // withAnimation で包むと、同じときに変わったほかのもの（帯の1日の丸など）まで、この動きで動く
-    @State private var finishedPickedPhotosLoadings = 0
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var viewport = TimelineViewport()
     @State private var replyFirstText = ReplyFirstTextWatch()
@@ -320,13 +315,6 @@ struct TimelineScreen: View {
                                     }
                                 }
                             }
-                            ForEach(loadingPickedPhotos) { loading in
-                                PickedPhotosLoadingCard(photoCount: loading.photoCount)
-                                    .frame(maxWidth: .infinity, alignment: .trailing)
-                                    .padding(.top, 8)
-                                    .accessibilityIdentifier("picked-photos-loading")
-                                    .transition(.opacity)
-                            }
                             restartGoalSetupCard
                         }
                         .padding()
@@ -345,7 +333,6 @@ struct TimelineScreen: View {
                         of: timeline.days, hasGoal: snapshot.currentGoal != nil,
                         asksFirstMeal: snapshot.asksFirstMeal)
                 )
-                .animation(TimelineMotion.animation, value: finishedPickedPhotosLoadings)
                 .scrollDismissesKeyboard(.never)
                 .defaultScrollAnchor(.bottom, for: .initialOffset)
                 .defaultScrollAnchor(.bottom, for: .alignment)
@@ -676,6 +663,9 @@ struct TimelineScreen: View {
     private func composer() -> some View {
         TimelineComposer(
             draft: composerDraft.draft,
+            loadingPhotoCount: composerDraft.loadingPhotoCount,
+            canAddPhoto: composerDraft.canAddPhoto,
+            canSend: composerDraft.canSend,
             isSending: composerDraft.isSending,
             requiresSubscription: snapshot.requiresSubscription,
             preparingWeightEntry: navigation.presentation == .weightEntry(.preparing),
@@ -686,7 +676,8 @@ struct TimelineScreen: View {
             addMealMenuRequests: addMealMenuRequests,
             row: { draft, fieldFocused in
                 ComposerRow(
-                    for: draft, fieldFocused: fieldFocused, capture: composerDraft.capture,
+                    for: draft, fieldFocused: fieldFocused,
+                    awaitsPhoto: composerDraft.awaitsPhoto,
                     usualDishes: snapshot.usualDishCandidates, filter: usualDishFilter,
                     requiresSubscription: snapshot.requiresSubscription)
             },
@@ -701,19 +692,16 @@ struct TimelineScreen: View {
             onRemoveUsualDish: { composerDraft.removeUsualDish(id: $0) },
             onRemovePhoto: { composerDraft.removePhoto(id: $0) },
             onCapture: {
-                send(.cameraTapped(canAddPhoto: composerDraft.draft.canAddPhoto))
+                send(.cameraTapped(canAddPhoto: composerDraft.canAddPhoto))
             },
             onPickPhotos: {
                 switch mealActions.photoSelection {
                 case .picker:
                     send(.photoPickerTapped)
                 #if DEBUG
-                    case .fixed(let photoCount, let record):
+                    case .fixed(let photoCount, let load):
                         send(.composerTapped)
-                        let pickedAt = now()
-                        showPickedPhotosLoadingWhileRecording(count: photoCount) {
-                            await record(pickedAt)
-                        }
+                        pickPhotos(count: photoCount, load: load)
                 #endif
                 }
             },
@@ -878,16 +866,13 @@ struct TimelineScreen: View {
             page: goalSetupFlow.expandedPage)
     }
 
-    private func showPickedPhotosLoadingWhileRecording(
-        count: Int, record: @escaping () async -> Void
+    private func pickPhotos(
+        count: Int, load: @escaping @MainActor () async -> [MealPhotoOriginal]
     ) {
-        let loading = PickedPhotosLoading(photoCount: count)
-        loadingPickedPhotos.append(loading)
-        viewport.pickedPhotosLoadingStarted()
+        let landing = composerDraft.pickPhotos(count: count, load: load)
         Task {
-            await record()
-            loadingPickedPhotos.removeAll { $0.id == loading.id }
-            finishedPickedPhotosLoadings += 1
+            guard await landing.value else { return }
+            send(.pickedPhotosLanded)
         }
     }
 
@@ -1115,9 +1100,4 @@ private struct UnansweredNoticeLineLabel<Action: View>: View {
 private struct GoalSetupScrollKey: Equatable {
     let requests: Int
     let page: GoalSetupPage?
-}
-
-private struct PickedPhotosLoading: Identifiable {
-    let id = UUID()
-    let photoCount: Int
 }

@@ -13,7 +13,7 @@ public struct PhotoTakenTime: Hashable, Sendable {
         self.init(instant: instant, utcOffsetSeconds: deviceTimeZone.secondsFromGMT(for: instant))
     }
 
-    public init(exif: PhotoExif, pickedAt: Date, deviceTimeZone: TimeZone) {
+    public init(exif: PhotoExif, addedAt: Date, deviceTimeZone: TimeZone) {
         switch exif {
         case .takenAt(let wallClock, let utcOffsetSeconds?):
             let instant = TimeZone(secondsFromGMT: utcOffsetSeconds).flatMap {
@@ -22,16 +22,16 @@ public struct PhotoTakenTime: Hashable, Sendable {
             if let instant {
                 self.init(instant: instant, utcOffsetSeconds: utcOffsetSeconds)
             } else {
-                self.init(instant: pickedAt, deviceTimeZone: deviceTimeZone)
+                self.init(instant: addedAt, deviceTimeZone: deviceTimeZone)
             }
         case .takenAt(let wallClock, nil):
             if let instant = Self.instant(of: wallClock, in: deviceTimeZone) {
                 self.init(instant: instant, deviceTimeZone: deviceTimeZone)
             } else {
-                self.init(instant: pickedAt, deviceTimeZone: deviceTimeZone)
+                self.init(instant: addedAt, deviceTimeZone: deviceTimeZone)
             }
         case .none:
-            self.init(instant: pickedAt, deviceTimeZone: deviceTimeZone)
+            self.init(instant: addedAt, deviceTimeZone: deviceTimeZone)
         }
     }
 

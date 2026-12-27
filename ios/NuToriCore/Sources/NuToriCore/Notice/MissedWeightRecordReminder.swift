@@ -5,4 +5,5 @@ public struct MissedWeightRecordReminder: Hashable, Sendable {
     public let day: CalendarDay
     public let clockTime: ClockTime
     public let fireDate: Date
+    public let body: String
 }

@@ -102,7 +102,7 @@ const decideResendAsConversation = (
   if (classification === "conversation") {
     return { result: "unchanged", writeKind: "resend_as_conversation", recordId: sentTextId };
   }
-  const mealIds = stores.sentText.findMealIds(sentTextId);
+  const mealIds = stores.sentText.findMealIdsInSentEatenOrder(sentTextId);
   if (
     mealIds.some((mealId) => isPhotoMealEntryMethod(stores.meal.find(mealId)?.entryMethod ?? ""))
   ) {

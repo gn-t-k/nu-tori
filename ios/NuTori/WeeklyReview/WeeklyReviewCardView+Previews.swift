@@ -25,6 +25,7 @@
                             weeklyReviews: [review], weightTrend: .sampleWeeklyReviewed,
                             weightRecords: WeightRecord.sampleWeeklyReviewedWeek),
                         rejectedLines: [], meals: MealCard.sampleWeeklyReviewedWeek, notices: [],
+                        usualWeighingTime: nil,
                         undelivered: .none, conversation: .none, subscriptionNotices: []),
                     firstDay: Goal.sampleWeeklyReviewed.startedDay, today: .sampleToday)
                 return timeline.days.lazy.flatMap(\.items).compactMap { item in

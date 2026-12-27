@@ -31,7 +31,7 @@ Preconditions:
 - **選べない（`usual-dishes-unavailable`）。** `$S/ui-test.sh DisableUsualDishesWhileSubscriptionExpiredUITests`
 - **いちばん大きな文字（`usual-dish-meal-create`）。** `$S/ui-test.sh OpenUsualDishesAtLargestTextUITests`
 - **入力欄のいちばん大きな文字（`usual-dishes-composer-record`）。** UI テストは無い。`xcrun simctl ui <UDID> content_size accessibility-extra-extra-extra-large` のあと、`$S/launch.sh "$run" signed-in usual-dishes` で開き、`composer-field` を押して候補を2つ載せる。名前と「×」が重ならず、候補も載せた料理も横に送れる
-- **手で見るとき。** `$S/launch.sh "$run" signed-in usual-dishes` で開き、`composer-add-meal` を押してメニューの「いつもの料理を選ぶ」を押す。`usual-dishes-learning` に `UI_TEST_PICKED_PHOTOS=1` を足して開くと料理の無いアカウントになり、メニューの「写真を選ぶ」を押して推定が届くと、メニューに「いつもの料理を選ぶ」が出る
+- **手で見るとき。** `$S/launch.sh "$run" signed-in usual-dishes` で開き、`composer-add-meal` を押してメニューの「いつもの料理を選ぶ」を押す。`usual-dishes-learning` に `UI_TEST_PICKED_PHOTOS=1` を足して開くと料理の無いアカウントになり、メニューの「写真を選ぶ」を押し、入力欄に載った写真を `composer-send` で送って推定が届くと、メニューに「いつもの料理を選ぶ」が出る
 
 ## Gotchas
 

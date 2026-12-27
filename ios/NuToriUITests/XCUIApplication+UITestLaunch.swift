@@ -39,6 +39,9 @@ extension XCUIApplication {
                 app.launchEnvironment["UI_TEST_PICKED_PHOTOS"] = String(count)
             case .files(let files):
                 app.launchEnvironment["UI_TEST_PICKED_PHOTO_FILES"] = files.joined(separator: "\n")
+            case .takenAt(let exifDateTimes):
+                app.launchEnvironment["UI_TEST_PICKED_PHOTOS_TAKEN_AT"] =
+                    exifDateTimes.joined(separator: ",")
             }
             app.launchEnvironment["UI_TEST_PICKED_PHOTOS_LOADING_SECONDS"] = String(
                 pickedPhotos.loadingSeconds)

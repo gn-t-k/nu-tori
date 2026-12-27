@@ -6,6 +6,7 @@
 
 - `meal-captured` 撮った写真の食事を送ると、写真を待っている → 推定中 → 推定できた、と進む
 - `meal-captioned` 写真に添えた文（`create_meal` の `sentText`）が、食事と読み分け済みの送った文章として食事につながり、推定に効く
+- `meal-captioned-split` 一度に送った写真が分かれた食事のどれにも同じ文を添えると、1つの送った文章に全部の食事がつながり、それぞれの推定に効く
 - `meal-picked` 撮っておいた写真の食事も同じく進む
 - `meal-written` 文章の食事（食事と読み分けた送った文章）が推定まで進む
 - `meal-awaiting-subscription` 無料体験の終わったアカウントの食事が、サブスクリプションを待っているになる
@@ -27,7 +28,8 @@
 ## How to get to it (user POV)
 
 - アプリで食事を撮る。端末は `create_meal`（`entryMethod` `captured`）を送り、続けて `PUT /v1/meal-photos/{photoId}` で写真の控えを送る
-- 入力欄の「食事を追加」のメニューの「写真を選ぶ」から、撮っておいた写真を選ぶ。`entryMethod` が `picked` の `create_meal` と写真の控え
+- 入力欄の「食事を追加」のメニューの「写真を選ぶ」から、撮っておいた写真を選んで送る。`entryMethod` が `picked` の `create_meal` と写真の控え
+- 入力欄に写真が載っているあいだに文を書いて送る。端末は、写真が分かれた食事ごとの `create_meal` に、同じ `sentText` を添えて送る
 - 入力欄に食事を書いて送る。端末は `create_sent_text` を送り、読み分けで食事になると文章の食事ができる（送った文章は [送った文章と返事](./reply.md)）
 - 食事の画面で時刻を直す（`update_meal`）、「料理を足す」（`create_dish`）、料理を消す（`delete_dish`）。料理の画面で名前を直す（`update_dish`）、量を直す（`update_dish` に `quantity` を添える）、材料の量を直す（`update_ingredient`）
 - 料理の画面で「栄養を数字で入れる」（今の材料ぜんぶを `replacedIngredientIds` に載せた `enter_ingredient`）、「材料を足す」（栄養を自分で入れるなら `replacedIngredientIds` が空の `enter_ingredient`、入れないなら `estimate_dish_ingredient`）、材料の行を左へ送って消す（`delete_ingredient`）
@@ -50,6 +52,8 @@ Preconditions:
 - **推定が進む。** 写真の控えが届くと `estimating` になる。5 秒おきに `$D pull "$run" meal | jq -c --arg m "$m" '[.[] | select(.kind=="meal_estimation_status" and .record.mealId==$m) | .record.status] | last'` を読む。`estimating` を経て `estimated` になり、`dish` と `ingredient` の記録が `$m` に届く。鍵の無い回では、約16分は `estimating` のままで、そのあと `failed` になる
 - **推定の失敗の理由を読む。** `$D call "$run" meal GET /v1/e2e/meals/$m/last-estimation-attempt --e2e` を送る。鍵の無い回では `{"lastEndedAttempt":{"result":"provider_error","errorType":"authentication_error"}}`（Anthropic まで届いた）
 - **撮っておいた写真。** `entryMethod` を `picked` にして、食事と写真の控えを送る。同じく `estimating` に進む
+- **1つの文を、分かれた食事のどれにも添える。** `t=$($D uuid); now=$(date +%s)000; captioned() { echo "{\"type\":\"create_meal\",\"meal\":{\"id\":\"$1\",\"eatenAt\":$3,\"eatenAtUtcOffsetSeconds\":32400,\"sentAt\":$now,\"sentTimeZone\":\"Asia/Tokyo\",\"entryMethod\":\"picked\",\"photos\":[{\"id\":\"$2\"}]},\"sentText\":{\"id\":\"$t\",\"body\":\"$4\"}}"; }` として、`a=$($D uuid); b=$($D uuid); body=朝はご飯を半分残した。昼はゆで卵を1個のせた; $D push "$run" meal "[$(captioned $a $($D uuid) $((now-14400000)) $body),$(captioned $b $($D uuid) $((now-60000)) $body)]"` を送る。どちらも `applied` で、取りに行くと `$t` の `sent_text` が1つと、`classification` が `meal` の `sent_text_status` が届き、`$a` と `$b` の `meal` の `sentTextId` がどちらも `$t`
+  - 続けて `$D push "$run" meal "[$(captioned $($D uuid) $($D uuid) $now 味噌汁は飲んだ)]"` を送ると、`rejected`（`sent_text_already_used`）。`$D push "$run" meal "[{\"type\":\"resend_sent_text_as_conversation\",\"sentTextId\":\"$t\"}]"` は `rejected`（`not_classified_as_meal`）で、食事は消えない
 - **上限より長い名前に直す。** 推定できた料理の ID を `d`、`long=$(printf 'あ%.0s' $(seq 101))` として、`$D push "$run" meal "[{\"type\":\"update_dish\",\"dishId\":\"$d\",\"name\":\"$long\"}]"` を送る。`rejected` で理由が `out_of_range`、取りに行っても `$d` の名前は変わらない
 - **料理の名前を直す。** `$D push "$run" meal "[{\"type\":\"update_dish\",\"dishId\":\"$d\",\"name\":\"親子丼（大盛り）\"}]"` を送る。`applied` で、取りに行くと `$d` の最後の `dish` の名前が変わっている
 - **食べた時刻を直す。** `t=$(( $(date +%s) - 3600 ))000` として、`$D push "$run" meal "[{\"type\":\"update_meal\",\"mealId\":\"$m\",\"eatenAt\":$t}]"` を送る。`applied` で、取りに行くと `$m` の最後の `meal` の `eatenAt` が `$t`

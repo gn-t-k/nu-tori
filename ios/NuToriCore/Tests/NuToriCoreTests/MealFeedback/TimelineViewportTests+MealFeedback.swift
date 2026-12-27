@@ -16,6 +16,7 @@ extension TimelineViewportTests {
                 Timeline(
                     input: Timeline.Input(
                         goalRecords: .fixture(), rejectedLines: [], meals: [card], notices: [],
+                        usualWeighingTime: nil,
                         undelivered: .none, conversation: .none, subscriptionNotices: [],
                         mealFeedbacks: feedbacks),
                     firstDay: TimelineViewportTests.today, today: TimelineViewportTests.today

@@ -104,19 +104,20 @@ public struct MealSyncing: CacheApplying, RecordKindWrites {
     }
 
     public func recording(
-        _ meal: Meal, sentText: SentText?, enqueuing write: PendingMealWrite
+        _ meals: [Meal], sentText: SentText?, enqueuing writes: [PendingMealWrite]
     ) throws -> SyncBoxResult {
-        SyncBoxResult(
-            enqueuing: [try write.entry()],
-            changes: [.meal(SyncedMeal(meal))]
-                + (sentText.map {
-                    [
-                        .sentText(SyncedSentText($0)),
-                        .sentTextStatus(
-                            SyncedSentTextStatus(
-                                sentTextId: $0.id, classification: .meal, reply: .notRequested)),
-                    ]
-                } ?? [])
+        let captionChanges: [SyncChange] =
+            sentText.map {
+                [
+                    .sentText(SyncedSentText($0)),
+                    .sentTextStatus(
+                        SyncedSentTextStatus(
+                            sentTextId: $0.id, classification: .meal, reply: .notRequested)),
+                ]
+            } ?? []
+        return SyncBoxResult(
+            enqueuing: try writes.map { try $0.entry() },
+            changes: captionChanges + meals.map { .meal(SyncedMeal($0)) }
         )
     }
 
@@ -221,7 +222,7 @@ extension SyncedMeal.EntryMethod {
     init(_ entry: Meal.Entry) {
         switch entry {
         case .captured(let sentTextId): self = .captured(sentTextId: sentTextId)
-        case .picked: self = .picked
+        case .picked(let sentTextId): self = .picked(sentTextId: sentTextId)
         case .written(let sentTextId): self = .written(sentTextId: sentTextId)
         case .usualDish: self = .usualDish
         }
@@ -232,7 +233,7 @@ extension Meal.Entry {
     init(_ entryMethod: SyncedMeal.EntryMethod) {
         switch entryMethod {
         case .captured(let sentTextId): self = .captured(sentTextId: sentTextId)
-        case .picked: self = .picked
+        case .picked(let sentTextId): self = .picked(sentTextId: sentTextId)
         case .written(let sentTextId): self = .written(sentTextId: sentTextId)
         case .usualDish: self = .usualDish
         }

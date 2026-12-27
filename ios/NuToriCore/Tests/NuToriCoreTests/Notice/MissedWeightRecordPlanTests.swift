@@ -62,6 +62,11 @@ struct MissedWeightRecordPlanTests {
                     == Date("2026-09-22T08:15:00+09:00", strategy: .iso8601))
         }
 
+        @Test("通知の本文で、いつもこの時間までに記録していると伝えること")
+        func saysTheUsualTime() {
+            #expect(plan.reminders.allSatisfy { $0.body == "いつもはこの時間までに記録しています。" })
+        }
+
         @Test("ID を、その日の体重の知らせの ID にすること")
         func usesTheNoticeIdOfTheDay() throws {
             #expect(
@@ -169,6 +174,12 @@ struct MissedWeightRecordPlanTests {
             #expect(
                 try #require(plan.noticeToIssue).issuedAt
                     == Date("2026-09-22T08:00:00+09:00", strategy: .iso8601))
+        }
+
+        @Test("通知の本文で、いつもの時刻に触れず、記録できることを伝えること")
+        func doesNotClaimAUsualTime() {
+            #expect(!plan.reminders.isEmpty)
+            #expect(plan.reminders.allSatisfy { $0.body == "量ったら、アプリで記録できます。" })
         }
 
         @Test("知らせを出す今日は予約せず、明日の8:00から予約すること")

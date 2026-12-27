@@ -33,7 +33,8 @@
                                     .init(
                                         calendarDay: $0.calendarDay,
                                         trendKilograms: $0.trendKilograms)
-                                }))
+                                })),
+                        sample.usualWeighingTime,
                     ],
                 startedOn: ListingSample.goalStartedOn,
                 estimatedDishes: estimation.estimatedDishes,
@@ -169,6 +170,11 @@
                         id: Self.id(0x74, index), weightKilograms: day.kilograms,
                         measuredAt: date(day.calendarDay, hour: 7, minute: 0), timeZone: timeZone,
                         version: 1, imported: nil))
+            }
+
+            var usualWeighingTime: SyncChange {
+                .usualWeighingTime(
+                    SyncedUsualWeighingTime(id: Self.id(0x7b, 0), minuteOfDay: 7 * 60))
             }
 
             struct Meal {

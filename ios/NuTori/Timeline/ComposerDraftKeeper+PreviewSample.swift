@@ -22,7 +22,7 @@
                         sessionToken: { nil }),
                     errorReporting: PlaceholderErrorReportingSession()),
                 isRecorded: { _ in false },
-                errorReporting: PlaceholderErrorReportingSession())
+                errorReporting: PlaceholderErrorReportingSession(), now: { .now })
         }
     }
 #endif
