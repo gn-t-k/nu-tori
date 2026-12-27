@@ -15,6 +15,8 @@ describe("Anthropic の食後のフィードバックの提供元", () => {
       topic: "energy_breakdown",
       facts: ["いまの食事: 親子丼、680 kcal", "次の食事の例: 添えない"],
       recentBodies: [],
+      personalNotes: [],
+      dishNames: ["親子丼"],
     };
     signal = new AbortController().signal;
   });
@@ -82,6 +84,30 @@ describe("Anthropic の食後のフィードバックの提供元", () => {
               role: "user",
               content: expect.stringMatching(
                 /添えない\n\n最近出したひとこと（同じ言い回しは避ける）:\n- 前のひとこと\n- その次のひとこと$/,
+              ),
+            },
+          ],
+        }),
+      ]);
+    });
+  });
+
+  describe("覚えていることがあるとき", () => {
+    beforeEach(() => {
+      request = { ...request, personalNotes: ["えびは食べられない", "朝はパン"] };
+    });
+
+    test("いまの食事の料理の名前と一緒に、最後に渡すこと", async () => {
+      const { requests, written } = writeWith(async () => replyWithText("ひとこと"));
+      await written;
+
+      expect(requests.map(({ body }) => body)).toEqual([
+        expect.objectContaining({
+          messages: [
+            {
+              role: "user",
+              content: expect.stringMatching(
+                /添えない\n\nいまの食事の料理: 親子丼\n\nこの人の事情や好み:\n- えびは食べられない\n- 朝はパン$/,
               ),
             },
           ],

@@ -17,7 +17,6 @@ import type {
   EstimationProviderReply,
   IdentifiedDishes,
   IdentifiedIngredient,
-  IdentificationTarget,
   IngredientMatch,
   IngredientMatchRequest,
   MatchedIngredients,
@@ -31,16 +30,16 @@ import { toWrittenMealsRequest } from "../to-written-meals-request";
 
 export const runEstimationAttempt = async (
   deps: { archive: MealPhotoArchive; provider: EstimationProvider },
-  request: Pick<BegunEstimationAttempt, "photoIds" | "target">,
+  request: Pick<BegunEstimationAttempt, "photoIds" | "target" | "personalNotes">,
 ): Promise<EstimationAttemptOutcome> => {
-  const { target } = request;
+  const { target, personalNotes } = request;
   const photos =
     target.type === "written_meal" ? [] : await readPhotos(deps.archive, request.photoIds);
   const signal = AbortSignal.timeout(estimationAttemptTimeLimitMs);
   const attempted = await R.pipe(
     target.type === "written_meal"
-      ? identifyWrittenMeals(deps.provider, target.sentText, signal)
-      : identifyDishes(deps.provider, { photos, target }, signal),
+      ? identifyWrittenMeals(deps.provider, { sentText: target.sentText, personalNotes }, signal)
+      : identifyDishes(deps.provider, { photos, target, personalNotes }, signal),
     R.andThen(({ identified, writtenMealShapes }) =>
       R.pipe(
         matchIngredients(deps.provider, identified, signal),
@@ -67,7 +66,7 @@ type WrittenMealShape = { eatenAt: Date; dishCount: number };
 
 const identifyDishes = (
   provider: EstimationProvider,
-  request: { photos: readonly ArrayBuffer[]; target: IdentificationTarget },
+  request: Parameters<EstimationProvider["identifyDishes"]>[0],
   signal: AbortSignal,
 ): R.ResultAsync<Identified, EstimationAttemptFailedError> =>
   R.pipe(
@@ -87,11 +86,14 @@ const identifyDishes = (
 
 const identifyWrittenMeals = (
   provider: EstimationProvider,
-  sentText: WrittenMealTarget["sentText"],
+  {
+    sentText,
+    personalNotes,
+  }: Pick<WrittenMealTarget, "sentText"> & Pick<BegunEstimationAttempt, "personalNotes">,
   signal: AbortSignal,
 ): R.ResultAsync<Identified, EstimationAttemptFailedError> =>
   R.pipe(
-    provider.identifyWrittenMeals(toWrittenMealsRequest(sentText), signal),
+    provider.identifyWrittenMeals(toWrittenMealsRequest(sentText, personalNotes), signal),
     R.mapError((error) =>
       toAttemptFailed(error, "identify_dishes", {
         identifyDishes: usageOf(error),

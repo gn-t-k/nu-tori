@@ -11,6 +11,7 @@ import type {
 } from "../../domain/estimation-provider";
 import { foodCompositionQuerySection } from "./food-composition-query-section";
 import { identifiedDishSchema } from "./identified-dish-schema";
+import { personalNotesSection } from "./personal-notes-section";
 import { requestStructuredOutput } from "./request-structured-output";
 import { toIdentifiedDishes } from "./to-identified-dishes";
 
@@ -39,12 +40,15 @@ export const identifyDishes = async (
         })),
         {
           type: "text",
-          text: match(request.target)
-            .with({ type: "meal" }, ({ caption }) => toMealInstruction(caption))
-            .with({ type: "dish" }, ({ dish }) =>
-              toReestimationInstruction(dish, { hasPhotos: request.photos.length > 0 }),
-            )
-            .exhaustive(),
+          text: [
+            match(request.target)
+              .with({ type: "meal" }, ({ caption }) => toMealInstruction(caption))
+              .with({ type: "dish" }, ({ dish }) =>
+                toReestimationInstruction(dish, { hasPhotos: request.photos.length > 0 }),
+              )
+              .exhaustive(),
+            ...personalNotesSection(request.personalNotes),
+          ].join("\n\n"),
         },
       ],
       schema: identifiedDishesSchema,

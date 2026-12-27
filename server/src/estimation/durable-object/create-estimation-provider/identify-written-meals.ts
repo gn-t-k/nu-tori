@@ -11,6 +11,7 @@ import type {
 import { foodCompositionQuerySection } from "./food-composition-query-section";
 import { identifiedDishSchema } from "./identified-dish-schema";
 import { toIdentifiedDishes } from "./to-identified-dishes";
+import { personalNotesSection } from "./personal-notes-section";
 import { requestStructuredOutput } from "./request-structured-output";
 
 // 食べた日時は LLM に決めさせ、目安の時刻は指示に書かない（#419 の「文章の食事」）
@@ -49,8 +50,9 @@ export const identifyWrittenMeals = async (
   );
 };
 
-const toInstruction = ({ body, sentAt }: WrittenMealsRequest): string =>
+const toInstruction = ({ body, sentAt, personalNotes }: WrittenMealsRequest): string =>
   [
+    ...personalNotesSection(personalNotes).flatMap((section) => [section, ""]),
     `送った日時: ${sentAt.localDateTime.replace("T", " ")}（${dayOfWeekNames[sentAt.dayOfWeek]}）`,
     "送った文章:",
     body,

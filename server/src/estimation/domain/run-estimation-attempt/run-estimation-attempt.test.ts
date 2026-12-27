@@ -86,16 +86,18 @@ const ramen = ({
 
 describe("推定の試み", () => {
   let archive: MealPhotoArchive;
-  let photographedMeal: Pick<BegunEstimationAttempt, "photoIds" | "target">;
-  let writtenMeal: Pick<BegunEstimationAttempt, "photoIds" | "target">;
+  let photographedMeal: Pick<BegunEstimationAttempt, "photoIds" | "target" | "personalNotes">;
+  let writtenMeal: Pick<BegunEstimationAttempt, "photoIds" | "target" | "personalNotes">;
   beforeEach(() => {
     archive = mockMealPhotoArchiveOk();
     photographedMeal = {
       photoIds: [generateRecordId()],
+      personalNotes: [],
       target: { type: "meal", caption: undefined },
     };
     writtenMeal = {
       photoIds: [],
+      personalNotes: [],
       target: {
         type: "written_meal",
         sentText: {
@@ -567,11 +569,12 @@ describe("推定の試み", () => {
 
     describe("推定し直しで、① が料理を2つ返したとき", () => {
       let provider: EstimationProvider;
-      let renamedDish: Pick<BegunEstimationAttempt, "photoIds" | "target">;
+      let renamedDish: Pick<BegunEstimationAttempt, "photoIds" | "target" | "personalNotes">;
       beforeEach(() => {
         provider = mockEstimationProviderOk({ identifiedDishes: { dishes: [udon, bread] } });
         renamedDish = {
           photoIds: photographedMeal.photoIds,
+          personalNotes: [],
           target: {
             type: "dish",
             dish: { name: "かけうどん", correctedIngredients: [], correctedQuantity: undefined },

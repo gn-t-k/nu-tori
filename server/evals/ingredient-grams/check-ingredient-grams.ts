@@ -137,11 +137,14 @@ const readWrittenOnce = async (body: string): Promise<ReadIngredients> => {
   const identified = await identifyWrittenMeals(
     client,
     "eval",
-    toWrittenMealsRequest({
-      body,
-      sentAt: new Date("2026-10-10T21:30:00+09:00"),
-      timeZone: "Asia/Tokyo",
-    }),
+    toWrittenMealsRequest(
+      {
+        body,
+        sentAt: new Date("2026-10-10T21:30:00+09:00"),
+        timeZone: "Asia/Tokyo",
+      },
+      [],
+    ),
     AbortSignal.timeout(90_000),
   );
   return R.isFailure(identified)
@@ -155,7 +158,7 @@ const readPhotoOnce = async (photo: ArrayBuffer): Promise<ReadIngredients> => {
   const identified = await identifyDishes(
     client,
     "eval",
-    { photos: [photo], target: { type: "meal", caption: undefined } },
+    { photos: [photo], target: { type: "meal", caption: undefined }, personalNotes: [] },
     AbortSignal.timeout(90_000),
   );
   return R.isFailure(identified)

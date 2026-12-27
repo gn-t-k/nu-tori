@@ -319,6 +319,8 @@ describe("食後のフィードバックの話題と事実", () => {
               "次の食事の例: 1つ添える",
             ],
             recentBodies: [],
+            personalNotes: [],
+            dishNames: ["サンドイッチ"],
           },
           nutrient: "protein",
           suggestionReason: "low_protein",
