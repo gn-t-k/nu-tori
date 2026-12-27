@@ -1,3 +1,4 @@
+import { match, P } from "ts-pattern";
 import type { NutrientName } from "../../../domain/food-composition/nutrient-name";
 import type { Ingredient } from "../ingredient";
 import type { NutrientAmount } from "../nutrient-amount";
@@ -29,4 +30,8 @@ export const computeNutrientTotal = (
 };
 
 const basisGrams = ({ nutrientSource }: Pick<Ingredient, "nutrientSource">): number =>
-  nutrientSource.type === "nutrition_label" ? nutrientSource.labelBasisGrams : 100;
+  match(nutrientSource)
+    .with({ type: "nutrition_label" }, ({ labelBasisGrams }) => labelBasisGrams)
+    .with({ type: "entered" }, (entered) => entered.basisGrams)
+    .with({ type: P.union("food_composition", "estimated") }, () => 100)
+    .exhaustive();

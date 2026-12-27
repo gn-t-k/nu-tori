@@ -6,6 +6,7 @@ import type { LlmCallBadRequestError } from "../../domain/llm-call-bad-request-e
 import type { LlmCallError } from "../../domain/llm-call-error";
 import type { LlmCallInvalidResponseError } from "../../domain/llm-call-invalid-response-error";
 import type { LlmCallTimedOutError } from "../../domain/llm-call-timed-out-error";
+import type { IngredientAddition } from "./ingredient-addition";
 
 export type EstimationProvider = {
   identifyDishes: (
@@ -37,10 +38,14 @@ export type EstimationProvider = {
 
 export type IdentificationTarget =
   | { type: "meal"; caption: string | undefined }
-  | { type: "dish"; dish: DishToReestimate };
+  | { type: "dish"; dish: DishToReestimate }
+  | { type: "ingredient"; ingredient: IngredientToEstimate };
+
+export type IngredientToEstimate = { dishName: string } & IngredientAddition;
 
 export type DishToReestimate = {
   name: string;
+  separatelyRecordedIngredients: readonly { name: string; quantity: number; unit: string }[];
   correctedIngredients: readonly { name: string; quantity: number; unit: string }[];
   correctedQuantity: { value: number; unit: string } | undefined;
 };

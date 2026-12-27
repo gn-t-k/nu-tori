@@ -1,4 +1,4 @@
-import { match } from "ts-pattern";
+import { match, P } from "ts-pattern";
 import { generateRecordId, type RecordId } from "../../domain/record-id";
 import { findEarliest } from "../../domain/find-earliest";
 import { findLatestValidTimeZone } from "../../domain/find-latest-valid-time-zone";
@@ -59,14 +59,25 @@ export const beginEstimationAttempts = (
       attempts.push({
         attemptId,
         estimationId,
-        photoIds: meal.photoIds,
-        personalNotes: stores.personalNote.findAll().map(({ body }) => body),
-        target: match(target)
-          .returnType<BegunEstimationAttempt["target"]>()
-          .with({ type: "meal" }, () => findMealTarget(stores, meal))
+        ...match(target)
+          .returnType<Pick<BegunEstimationAttempt, "photoIds" | "personalNotes" | "target">>()
+          .with({ type: "meal" }, () => ({
+            photoIds: meal.photoIds,
+            personalNotes: readPersonalNotes(stores),
+            target: findMealTarget(stores, meal),
+          }))
+          .with({ type: "dish", addition: P.nonNullable }, ({ dishId, addition }) => ({
+            photoIds: [],
+            personalNotes: [],
+            target: {
+              type: "ingredient",
+              ingredient: { dishName: findDishName(stores, dishId), ...addition },
+            },
+          }))
           .with({ type: "dish" }, ({ dishId }) => ({
-            type: "dish",
-            dish: computeDishToReestimate(stores, dishId),
+            photoIds: meal.photoIds,
+            personalNotes: readPersonalNotes(stores),
+            target: { type: "dish", dish: computeDishToReestimate(stores, dishId) },
           }))
           .exhaustive(),
       });
@@ -142,6 +153,17 @@ const findScheduledMeal = (stores: Pick<RecordKindStores, "meal">, mealId: Recor
     throw new Error(`推定の予定につながっている食事が無い: ${mealId}`);
   }
   return meal;
+};
+
+const readPersonalNotes = (stores: Pick<RecordKindStores, "personalNote">): string[] =>
+  stores.personalNote.findAll().map(({ body }) => body);
+
+const findDishName = (stores: Pick<RecordKindStores, "dish">, dishId: RecordId): string => {
+  const name = stores.dish.findName(dishId);
+  if (name === undefined) {
+    throw new Error(`材料を足す予定につながっている料理が無い: ${dishId}`);
+  }
+  return name;
 };
 
 const findMealTarget = (

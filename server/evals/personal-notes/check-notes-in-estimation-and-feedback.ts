@@ -196,7 +196,12 @@ const cases = [
         photos: [],
         target: {
           type: "dish",
-          dish: { name, correctedIngredients: [], correctedQuantity: undefined },
+          dish: {
+            name,
+            separatelyRecordedIngredients: [],
+            correctedIngredients: [],
+            correctedQuantity: undefined,
+          },
         },
         personalNotes: notes,
       }),

@@ -1,5 +1,7 @@
 import { z } from "@hono/zod-openapi";
+import { match } from "ts-pattern";
 import { recordIdSchema } from "../../domain/record-id";
+import type { SyncWrite } from "../../domain/sync-write";
 import type { HttpRecordKind } from "../../http/sync-routes/http-record-kind";
 import { writeIdSchema } from "../../http/sync-routes/write-id-schema";
 import type { Ingredient } from "../domain/ingredient";
@@ -25,6 +27,14 @@ const ingredientRecordSchema = z
       z.object({ type: z.literal("food_composition"), foodNumber: z.string() }),
       z.object({ type: z.literal("estimated") }),
     ]),
+    addedByUser: z.boolean().optional().openapi({
+      description:
+        "使う人が足した材料なら true。推定かいつもの料理の写しで作った材料は省く。料理の名前を直したときの推定し直しで、足した材料は代わらない",
+    }),
+    nutrientsEntered: z.boolean().optional().openapi({
+      description:
+        "栄養を使う人が自分で入れた材料なら true。ほかは省く。true のとき nutrientSource は nutrition_label で届く（前の版のアプリが、知らない種類の材料を合計から落とさないため）",
+    }),
     nutrients: z.record(z.string(), z.number()).openapi({
       description: "項目の名前は shared/nutrients.json。不明の項目はキーを持たない",
     }),
@@ -43,7 +53,49 @@ const updateIngredientWriteSchema = z
   })
   .openapi("UpdateIngredientWrite");
 
-const ingredientWriteSchemas = [updateIngredientWriteSchema] as const;
+const deleteIngredientWriteSchema = z
+  .object({
+    id: writeIdSchema,
+    type: z.literal("delete_ingredient"),
+    ingredientId: recordIdSchema,
+  })
+  .openapi("DeleteIngredientWrite");
+
+const enterIngredientWriteSchema = z
+  .object({
+    id: writeIdSchema,
+    type: z.literal("enter_ingredient"),
+    ingredientId: recordIdSchema.meta({ description: "端末が振る UUID v4" }),
+    dishId: recordIdSchema,
+    name: z.string().openapi({
+      description: "長さは shared/accepted-ranges.json の ingredientNameTrimmedLength",
+    }),
+    quantity: z.number(),
+    unit: z.string().openapi({
+      description: "長さは shared/accepted-ranges.json の ingredientUnitTrimmedLength",
+    }),
+    nutrients: z.record(z.string(), z.number()).openapi({
+      description:
+        "その量（quantity と unit）に入っている値。項目の名前は shared/nutrients.json で、1つは要る。不明の項目はキーを持たない",
+    }),
+    positionInDish: z.number().int().openapi({
+      description:
+        "端末のキャッシュの、その料理の材料の最後の次の値。一意にせず、同じなら ID の順で並べる",
+    }),
+    replacedIngredientIds: z.array(recordIdSchema).openapi({
+      description:
+        "空なら材料を足す。料理の今の材料ぜんぶの ID を載せると、それらを消してこの材料に入れ替える。今の材料と違う組なら ingredients_replaced で断る",
+    }),
+  })
+  .openapi("EnterIngredientWrite", {
+    description: "栄養を自分で入れた材料を作る。推定しない",
+  });
+
+const ingredientWriteSchemas = [
+  updateIngredientWriteSchema,
+  deleteIngredientWriteSchema,
+  enterIngredientWriteSchema,
+] as const;
 
 export const ingredientHttpKind: HttpRecordKind<
   Ingredient,
@@ -52,12 +104,45 @@ export const ingredientHttpKind: HttpRecordKind<
 > = {
   writes: {
     schemas: ingredientWriteSchemas,
-    toWrite: ({ id, ingredientId, quantity }) => ({
-      id,
-      type: "update_ingredient",
-      ingredientId,
-      quantity,
-    }),
+    toWrite: (write) =>
+      match(write)
+        .with({ type: "update_ingredient" }, ({ id, ingredientId, quantity }): SyncWrite => ({
+          id,
+          type: "update_ingredient",
+          ingredientId,
+          quantity,
+        }))
+        .with({ type: "delete_ingredient" }, ({ id, ingredientId }): SyncWrite => ({
+          id,
+          type: "delete_ingredient",
+          ingredientId,
+        }))
+        .with(
+          { type: "enter_ingredient" },
+          ({
+            id,
+            ingredientId,
+            dishId,
+            name,
+            quantity,
+            unit,
+            nutrients,
+            positionInDish,
+            replacedIngredientIds,
+          }): SyncWrite => ({
+            id,
+            type: "enter_ingredient",
+            ingredientId,
+            dishId,
+            name,
+            quantity,
+            unit,
+            nutrients,
+            positionInDish,
+            replacedIngredientIds,
+          }),
+        )
+        .exhaustive(),
   },
   recordSchema: ingredientRecordSchema,
   toRecord: (value) => ({
@@ -69,7 +154,12 @@ export const ingredientHttpKind: HttpRecordKind<
     unit: value.unit,
     edibleGramsPerUnit: value.edibleGramsPerUnit,
     positionInDish: value.positionInDish,
-    nutrientSource: value.nutrientSource,
+    nutrientSource:
+      value.nutrientSource.type === "entered"
+        ? { type: "nutrition_label", labelBasisGrams: value.nutrientSource.basisGrams }
+        : value.nutrientSource,
+    ...(value.addedByUser ? { addedByUser: true } : {}),
+    ...(value.nutrientSource.type === "entered" ? { nutrientsEntered: true } : {}),
     nutrients: value.nutrients,
   }),
 };

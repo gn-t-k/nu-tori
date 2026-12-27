@@ -1,4 +1,4 @@
-import { and, count, desc, eq, inArray } from "drizzle-orm";
+import { and, count, desc, eq, inArray, sum } from "drizzle-orm";
 import type { DrizzleSqliteDODatabase } from "drizzle-orm/durable-sqlite";
 import type { QuantitySource } from "../../domain/quantity-source";
 import type { RecordId } from "../../domain/record-id";
@@ -22,12 +22,13 @@ const {
   dishQuantityCorrections,
   dishQuantityCorrectionIngredients,
   dishEstimationSchedules,
+  dishIngredientEdits,
   dishDeletions,
   dishCopies,
   dishCopyQuantities,
 } = dishTables;
 const { syncWriteReceipts } = syncLedgerTables;
-const { ingredients, ingredientQuantityCorrections } = ingredientTables;
+const { ingredients, addedIngredients, ingredientQuantityCorrections } = ingredientTables;
 const { mealEatenAtCorrections } = mealTables;
 const { estimations, estimationCompletions, estimationAbandonments } = estimationTables;
 
@@ -142,6 +143,11 @@ export const createDishStore = (db: DrizzleSqliteDODatabase): DishStore => ({
         .run();
     }
   },
+  insertIngredientEdit: (receiptId, edit) => {
+    db.insert(dishIngredientEdits)
+      .values({ syncWriteReceiptId: receiptId.value, ...edit })
+      .run();
+  },
   remove: (ids) => {
     for (const id of ids) {
       db.delete(dishes).where(eq(dishes.id, id)).run();
@@ -194,7 +200,20 @@ const countVersion = (
       eq(dishEstimationSchedules.estimationScheduleId, estimations.estimationScheduleId),
     )
     .where(eq(dishEstimationApplications.dishId, dish.id))
-    .get()?.total ?? 0);
+    .get()?.total ?? 0) +
+  (db
+    .select({ total: count() })
+    .from(addedIngredients)
+    .innerJoin(ingredients, eq(ingredients.id, addedIngredients.ingredientId))
+    .where(eq(ingredients.dishId, dish.id))
+    .get()?.total ?? 0) +
+  Number(
+    db
+      .select({ total: sum(dishIngredientEdits.versionIncrement) })
+      .from(dishIngredientEdits)
+      .where(eq(dishIngredientEdits.dishId, dish.id))
+      .get()?.total ?? 0,
+  );
 
 // 当てた推定の量があればそれ、無ければ写したときの量（#1254 の「今の値の出し方」）
 const findBaseQuantity = (

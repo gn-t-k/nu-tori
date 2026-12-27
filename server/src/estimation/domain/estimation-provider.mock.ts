@@ -131,6 +131,28 @@ const identifyDefaultDishes = (request: IdentifyDishesRequest): IdentifiedDishes
   if (request.target.type === "meal" || first === undefined) {
     return photoDishes;
   }
+  if (request.target.type === "ingredient") {
+    const { dishName, name } = request.target.ingredient;
+    return {
+      dishes: [
+        {
+          name: dishName,
+          quantity: 1,
+          unit: "食",
+          ingredients: [
+            {
+              name,
+              quantity: 1,
+              unit: "個",
+              edibleGrams: 50,
+              foodCompositionQuery: "鶏卵 全卵 ゆで",
+              nutritionLabel: undefined,
+            },
+          ],
+        },
+      ],
+    };
+  }
   const { dish } = request.target;
   return {
     dishes: [

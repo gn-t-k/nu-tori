@@ -1,6 +1,6 @@
 import type { DishStore } from "../../dish/domain/dish-store";
 import type { DishEstimationStatusStore } from "../../dish-estimation-status/domain/dish-estimation-status-store";
-import { computeEstimationStatus } from "../../estimation/domain/compute-estimation-status";
+import { readDishEstimationStatus } from "../../dish-estimation-status/domain/read-dish-estimation-status";
 import type { IngredientStore } from "../../ingredient/domain/ingredient-store";
 import type { MealStore } from "../../meal/domain/meal-store";
 import { computeMealEstimationStatus } from "../../meal-estimation-status/domain/compute-meal-estimation-status";
@@ -43,9 +43,8 @@ export const readUsualDishes = (stores: UsualDishesReadStores): UsualDishes | un
                 dishId,
                 name,
                 currentIngredientCount: stores.ingredient.findCurrentIdsOfDish(dishId).length,
-                estimationStatus: computeEstimationStatus(
-                  stores.dishEstimationStatus.findSchedulesOfDish(dishId),
-                ),
+                estimationStatus: readDishEstimationStatus(stores.dishEstimationStatus, dishId)
+                  ?.status,
                 meal: mealWithStatus,
               },
             ];

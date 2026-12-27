@@ -577,7 +577,12 @@ describe("推定の試み", () => {
           personalNotes: [],
           target: {
             type: "dish",
-            dish: { name: "かけうどん", correctedIngredients: [], correctedQuantity: undefined },
+            dish: {
+              name: "かけうどん",
+              separatelyRecordedIngredients: [],
+              correctedIngredients: [],
+              correctedQuantity: undefined,
+            },
           },
         };
       });
@@ -587,6 +592,33 @@ describe("推定の試み", () => {
           result: "invalid_response",
           failedStage: "identify_dishes",
         });
+      });
+    });
+
+    describe("材料を足す推定で、① が材料を2つ返したとき", () => {
+      let provider: EstimationProvider;
+      beforeEach(() => {
+        provider = mockEstimationProviderOk({
+          identifiedDishes: {
+            dishes: [{ ...udon, ingredients: [...udon.ingredients, ...bread.ingredients] }],
+          },
+        });
+      });
+
+      test("① で確かめに通らない試みにすること", async () => {
+        expect(
+          await runEstimationAttempt(
+            { archive, provider },
+            {
+              photoIds: [],
+              personalNotes: [],
+              target: {
+                type: "ingredient",
+                ingredient: { dishName: "かけうどん", name: "ゆで卵", amount: undefined },
+              },
+            },
+          ),
+        ).toMatchObject({ result: "invalid_response", failedStage: "identify_dishes" });
       });
     });
 

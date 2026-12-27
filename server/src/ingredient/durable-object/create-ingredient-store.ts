@@ -1,4 +1,4 @@
-import { and, asc, desc, eq } from "drizzle-orm";
+import { and, asc, desc, eq, isNotNull, or } from "drizzle-orm";
 import type { DrizzleSqliteDODatabase } from "drizzle-orm/durable-sqlite";
 import type { QuantitySource } from "../../domain/quantity-source";
 import { generateRecordId, type RecordId } from "../../domain/record-id";
@@ -18,8 +18,10 @@ const {
   ingredients,
   estimatedIngredients,
   copiedIngredients,
+  addedIngredients,
   foodCompositionIngredients,
   nutritionLabelIngredients,
+  enteredNutrientIngredients,
   ingredientNutrients,
   ingredientQuantityCorrections,
   ingredientDeletions,
@@ -68,6 +70,10 @@ export const createIngredientStore = (db: DrizzleSqliteDODatabase): IngredientSt
       })
       .run();
   },
+  insertAdded: ({ quantitySource, ...ingredient }) => {
+    insertIngredientBody(db, ingredient);
+    db.insert(addedIngredients).values({ ingredientId: ingredient.id, quantitySource }).run();
+  },
   insertQuantityCorrection: (receiptId, quantity) => {
     db.insert(ingredientQuantityCorrections)
       .values({ syncWriteReceiptId: receiptId.value, quantity })
@@ -97,7 +103,7 @@ export const createIngredientStore = (db: DrizzleSqliteDODatabase): IngredientSt
 
 const insertIngredientBody = (
   db: DrizzleSqliteDODatabase,
-  { nutrientSource, nutrients, ...ingredient }: Omit<Ingredient, "quantitySource">,
+  { nutrientSource, nutrients, ...ingredient }: Omit<Ingredient, "quantitySource" | "addedByUser">,
 ): void => {
   db.insert(ingredients).values(ingredient).run();
   if (nutrientSource.type === "food_composition") {
@@ -110,6 +116,11 @@ const insertIngredientBody = (
       .values({ ingredientId: ingredient.id, labelBasisGrams: nutrientSource.labelBasisGrams })
       .run();
   }
+  if (nutrientSource.type === "entered") {
+    db.insert(enteredNutrientIngredients)
+      .values({ ingredientId: ingredient.id, basisGrams: nutrientSource.basisGrams })
+      .run();
+  }
   for (const [nutrient, amountPerBasis] of Object.entries(nutrients)) {
     db.insert(ingredientNutrients)
       .values({ id: generateRecordId(), ingredientId: ingredient.id, nutrient, amountPerBasis })
@@ -119,24 +130,23 @@ const insertIngredientBody = (
 
 const findCurrentIdsOfDish = (db: DrizzleSqliteDODatabase, dishId: RecordId): RecordId[] => {
   const estimationId = findNewestDishEstimationId(db, dishId);
-  const query =
-    estimationId === undefined
-      ? db
-          .select({ id: ingredients.id })
-          .from(ingredients)
-          .innerJoin(copiedIngredients, eq(copiedIngredients.ingredientId, ingredients.id))
-          .where(eq(ingredients.dishId, dishId))
-      : db
-          .select({ id: ingredients.id })
-          .from(ingredients)
-          .innerJoin(estimatedIngredients, eq(estimatedIngredients.ingredientId, ingredients.id))
-          .where(
-            and(
-              eq(ingredients.dishId, dishId),
-              eq(estimatedIngredients.estimationId, estimationId),
-            ),
-          );
-  return query
+  return db
+    .select({ id: ingredients.id })
+    .from(ingredients)
+    .leftJoin(estimatedIngredients, eq(estimatedIngredients.ingredientId, ingredients.id))
+    .leftJoin(copiedIngredients, eq(copiedIngredients.ingredientId, ingredients.id))
+    .leftJoin(addedIngredients, eq(addedIngredients.ingredientId, ingredients.id))
+    .where(
+      and(
+        eq(ingredients.dishId, dishId),
+        or(
+          isNotNull(addedIngredients.ingredientId),
+          estimationId === undefined
+            ? isNotNull(copiedIngredients.ingredientId)
+            : eq(estimatedIngredients.estimationId, estimationId),
+        ),
+      ),
+    )
     .orderBy(asc(ingredients.positionInDish))
     .all()
     .map(({ id }) => id);
@@ -157,8 +167,10 @@ const findIngredient = (db: DrizzleSqliteDODatabase, id: RecordId): Ingredient |
       ingredient: ingredients,
       foodNumber: foodCompositionIngredients.foodNumber,
       labelBasisGrams: nutritionLabelIngredients.labelBasisGrams,
+      enteredBasisGrams: enteredNutrientIngredients.basisGrams,
       estimatedIngredientId: estimatedIngredients.ingredientId,
       copiedQuantitySource: copiedIngredients.quantitySource,
+      addedQuantitySource: addedIngredients.quantitySource,
     })
     .from(ingredients)
     .leftJoin(
@@ -166,8 +178,13 @@ const findIngredient = (db: DrizzleSqliteDODatabase, id: RecordId): Ingredient |
       eq(foodCompositionIngredients.ingredientId, ingredients.id),
     )
     .leftJoin(nutritionLabelIngredients, eq(nutritionLabelIngredients.ingredientId, ingredients.id))
+    .leftJoin(
+      enteredNutrientIngredients,
+      eq(enteredNutrientIngredients.ingredientId, ingredients.id),
+    )
     .leftJoin(estimatedIngredients, eq(estimatedIngredients.ingredientId, ingredients.id))
     .leftJoin(copiedIngredients, eq(copiedIngredients.ingredientId, ingredients.id))
+    .leftJoin(addedIngredients, eq(addedIngredients.ingredientId, ingredients.id))
     .where(eq(ingredients.id, id))
     .get();
   if (
@@ -179,6 +196,7 @@ const findIngredient = (db: DrizzleSqliteDODatabase, id: RecordId): Ingredient |
   return {
     ...found.ingredient,
     ...findCurrentQuantity(db, found.ingredient, toUncorrectedQuantitySource(found)),
+    addedByUser: found.addedQuantitySource !== null,
     nutrientSource: toNutrientSource(found),
     nutrients: toNutrients(
       db
@@ -197,16 +215,19 @@ const toUncorrectedQuantitySource = ({
   ingredient,
   estimatedIngredientId,
   copiedQuantitySource,
+  addedQuantitySource,
 }: {
   ingredient: { id: RecordId };
   estimatedIngredientId: RecordId | null;
   copiedQuantitySource: QuantitySource | null;
+  addedQuantitySource: QuantitySource | null;
 }): QuantitySource => {
   if (estimatedIngredientId !== null) {
     return "estimated";
   }
-  if (copiedQuantitySource !== null) {
-    return copiedQuantitySource;
+  const quantitySource = copiedQuantitySource ?? addedQuantitySource;
+  if (quantitySource !== null) {
+    return quantitySource;
   }
   throw new Error(`材料の作られた経路が無い: ${ingredient.id}`);
 };
@@ -261,10 +282,15 @@ const findCurrentQuantity = (
 const toNutrientSource = ({
   foodNumber,
   labelBasisGrams,
+  enteredBasisGrams,
 }: {
   foodNumber: string | null;
   labelBasisGrams: number | null;
+  enteredBasisGrams: number | null;
 }): IngredientNutrientSource => {
+  if (enteredBasisGrams !== null) {
+    return { type: "entered", basisGrams: enteredBasisGrams };
+  }
   if (labelBasisGrams !== null) {
     return { type: "nutrition_label", labelBasisGrams };
   }

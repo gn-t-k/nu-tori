@@ -61,7 +61,11 @@ export const openEstimationEventWrites = (
         store.insertMealSchedule({ ...nextSchedule, mealId: target.mealId });
         return;
       }
-      store.insertDishSchedule({ ...nextSchedule, dishId: target.dishId });
+      store.insertDishSchedule({
+        ...nextSchedule,
+        dishId: target.dishId,
+        addition: target.addition,
+      });
     },
     hold: ({ target, ...hold }) => {
       rememberTarget(target);
@@ -81,7 +85,7 @@ export const openEstimationEventWrites = (
       rememberTarget(target);
       const result = dishCount === 0 ? "no_dishes" : "estimated";
       store.insertCompletion({ ...completion, result });
-      return computeEstimationEndedEvent(stores, {
+      const ended = computeEstimationEndedEvent(stores, {
         estimationId: completion.estimationId,
         target,
         finalStatus: result,
@@ -89,6 +93,10 @@ export const openEstimationEventWrites = (
         dishCount,
         ingredients,
       });
+      if (target.type === "dish" && target.addition !== undefined && result === "estimated") {
+        store.removeIngredientAdditions(target.dishId);
+      }
+      return ended;
     },
     abandon: ({ target, ...abandonment }) => {
       rememberTarget(target);

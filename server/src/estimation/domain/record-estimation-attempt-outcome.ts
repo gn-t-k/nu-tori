@@ -10,6 +10,7 @@ import type { NewIngredient } from "../../ingredient/domain/ingredient";
 import type { Meal } from "../../meal/domain/meal";
 import type { BegunEstimationAttempt } from "./begin-estimation-attempts";
 import { abandonEstimation } from "./abandon-estimation";
+import { addEstimatedIngredient } from "./add-estimated-ingredient";
 import { applyDishEstimation } from "./apply-dish-estimation";
 import type { EstimatedDish } from "./estimated-dish";
 import type { EstimatedWrittenMeals, EstimationAttemptOutcome } from "./estimation-attempt-outcome";
@@ -46,11 +47,19 @@ export const recordEstimationAttemptOutcome = (
           dishCount: outcome.dishes.length,
           ingredients: estimated?.ingredients ?? [],
         });
-        applyDishEstimation(stores, addChange, {
-          dishId: target.dishId,
-          estimationId,
-          estimated,
-        });
+        const { dishId, addition } = target;
+        if (addition === undefined) {
+          applyDishEstimation(stores, addChange, { dishId, estimationId, estimated });
+          return [attemptEnded, ended];
+        }
+        const [ingredient] = estimated?.ingredients ?? [];
+        if (ingredient !== undefined) {
+          addEstimatedIngredient(stores.ingredient, addChange, {
+            dishId,
+            addition,
+            estimated: ingredient,
+          });
+        }
         return [attemptEnded, ended];
       }
       const estimatedDishes = [

@@ -11,16 +11,22 @@ export type Ingredient = {
   unit: string;
   edibleGramsPerUnit: number;
   positionInDish: number;
+  addedByUser: boolean;
   nutrientSource: IngredientNutrientSource;
   nutrients: Readonly<Partial<Record<NutrientName, number>>>;
 };
 
-export type NewIngredient = Omit<Ingredient, "quantitySource"> & { estimationId: string };
+export type NewIngredient = Omit<Ingredient, "quantitySource" | "addedByUser"> & {
+  estimationId: string;
+};
 
 // いつもの料理から写した材料。値は元の今の値で、推定との組を持たない（#1254）
-export type CopiedIngredient = Ingredient & { sourceIngredientId: RecordId };
+export type CopiedIngredient = Omit<Ingredient, "addedByUser"> & { sourceIngredientId: RecordId };
+
+export type AddedIngredient = Omit<Ingredient, "addedByUser">;
 
 export type IngredientNutrientSource =
   | { type: "nutrition_label"; labelBasisGrams: number }
+  | { type: "entered"; basisGrams: number }
   | { type: "food_composition"; foodNumber: string }
   | { type: "estimated" };
