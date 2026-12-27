@@ -18,7 +18,7 @@ export const ReviewEquation = () => {
         <span class="eq-label">そのうち反映する割合</span>
         <span class="eq-value">
           × {review.gain.toFixed(2)} ＝ 約 {kcal(review.adjustedKcal)}{" "}
-          kcal（最初の見直しで、推定がまだ確かでないので、ずれのうち大きめの割合を反映します）
+          kcal（最初の見直しなので、大きめに反映します）
         </span>
       </div>
       <div class="eq-row">
