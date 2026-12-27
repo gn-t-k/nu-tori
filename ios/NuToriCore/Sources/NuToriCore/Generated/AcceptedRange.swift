@@ -5,8 +5,12 @@ public enum AcceptedRange {
     case bodyFatPercentage
     case dishNameTrimmedLength
     case dishQuantity
+    case enteredNutrientAmount
     case heightCentimeters
+    case ingredientAmountTrimmedLength
+    case ingredientNameTrimmedLength
     case ingredientQuantity
+    case ingredientUnitTrimmedLength
     case mealPhotoCount
     case mealUtcOffsetSeconds
     case personalNoteBodyTrimmedLength
@@ -29,12 +33,24 @@ public enum AcceptedRange {
         case .dishQuantity:
             AcceptedBounds(
                 lowerBound: 0.0, includesLowerBound: false, upperBound: .infinity)
+        case .enteredNutrientAmount:
+            AcceptedBounds(
+                lowerBound: 0.0, includesLowerBound: true, upperBound: .infinity)
         case .heightCentimeters:
             AcceptedBounds(
                 lowerBound: 100.0, includesLowerBound: true, upperBound: 250.0)
+        case .ingredientAmountTrimmedLength:
+            AcceptedBounds(
+                lowerBound: 1.0, includesLowerBound: true, upperBound: 50.0)
+        case .ingredientNameTrimmedLength:
+            AcceptedBounds(
+                lowerBound: 1.0, includesLowerBound: true, upperBound: 100.0)
         case .ingredientQuantity:
             AcceptedBounds(
                 lowerBound: 0.0, includesLowerBound: false, upperBound: .infinity)
+        case .ingredientUnitTrimmedLength:
+            AcceptedBounds(
+                lowerBound: 1.0, includesLowerBound: true, upperBound: 100.0)
         case .mealPhotoCount:
             AcceptedBounds(
                 lowerBound: 1.0, includesLowerBound: true, upperBound: 4.0)

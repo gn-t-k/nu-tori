@@ -295,21 +295,54 @@ extension Components {
             ///
             /// - Remark: Generated from `#/components/schemas/DishEstimationStatusRecord/status`.
             internal var status: Swift.String
+            /// 材料を1つ足す推定。待っているあいだ（status が推定中・翌日に推定・サブスクリプションを待っている）は failed が false。推定できなかったら failed が true で、status は材料を足す前のまま（推定できた など）。足せたとき、別の推定を始めたとき、栄養を自分で入れた材料を足したときは省く
+            ///
+            /// - Remark: Generated from `#/components/schemas/DishEstimationStatusRecord/ingredientAddition`.
+            internal struct IngredientAdditionPayload: Codable, Hashable, Sendable {
+                /// - Remark: Generated from `#/components/schemas/DishEstimationStatusRecord/ingredientAddition/name`.
+                internal var name: Swift.String
+                /// - Remark: Generated from `#/components/schemas/DishEstimationStatusRecord/ingredientAddition/failed`.
+                internal var failed: Swift.Bool
+                /// Creates a new `IngredientAdditionPayload`.
+                ///
+                /// - Parameters:
+                ///   - name:
+                ///   - failed:
+                internal init(
+                    name: Swift.String,
+                    failed: Swift.Bool
+                ) {
+                    self.name = name
+                    self.failed = failed
+                }
+                internal enum CodingKeys: String, CodingKey {
+                    case name
+                    case failed
+                }
+            }
+            /// 材料を1つ足す推定。待っているあいだ（status が推定中・翌日に推定・サブスクリプションを待っている）は failed が false。推定できなかったら failed が true で、status は材料を足す前のまま（推定できた など）。足せたとき、別の推定を始めたとき、栄養を自分で入れた材料を足したときは省く
+            ///
+            /// - Remark: Generated from `#/components/schemas/DishEstimationStatusRecord/ingredientAddition`.
+            internal var ingredientAddition: Components.Schemas.DishEstimationStatusRecord.IngredientAdditionPayload?
             /// Creates a new `DishEstimationStatusRecord`.
             ///
             /// - Parameters:
             ///   - dishId:
             ///   - status: 推定中（estimating）、翌日に推定（deferred_to_next_day）、サブスクリプションを待っている（awaiting_subscription）、推定できた（estimated）、料理なし（no_dishes）、推定できなかった（failed）
+            ///   - ingredientAddition: 材料を1つ足す推定。待っているあいだ（status が推定中・翌日に推定・サブスクリプションを待っている）は failed が false。推定できなかったら failed が true で、status は材料を足す前のまま（推定できた など）。足せたとき、別の推定を始めたとき、栄養を自分で入れた材料を足したときは省く
             internal init(
                 dishId: Swift.String,
-                status: Swift.String
+                status: Swift.String,
+                ingredientAddition: Components.Schemas.DishEstimationStatusRecord.IngredientAdditionPayload? = nil
             ) {
                 self.dishId = dishId
                 self.status = status
+                self.ingredientAddition = ingredientAddition
             }
             internal enum CodingKeys: String, CodingKey {
                 case dishId
                 case status
+                case ingredientAddition
             }
         }
         /// kind が expenditure_estimate の変更の record。推定は消えない
@@ -780,6 +813,14 @@ extension Components {
             }
             /// - Remark: Generated from `#/components/schemas/IngredientRecord/nutrientSource`.
             internal var nutrientSource: Components.Schemas.IngredientRecord.NutrientSourcePayload
+            /// 使う人が足した材料なら true。推定かいつもの料理の写しで作った材料は省く。料理の名前を直したときの推定し直しで、足した材料は代わらない
+            ///
+            /// - Remark: Generated from `#/components/schemas/IngredientRecord/addedByUser`.
+            internal var addedByUser: Swift.Bool?
+            /// 栄養を使う人が自分で入れた材料なら true。ほかは省く。true のとき nutrientSource は nutrition_label で届く（前の版のアプリが、知らない種類の材料を合計から落とさないため）
+            ///
+            /// - Remark: Generated from `#/components/schemas/IngredientRecord/nutrientsEntered`.
+            internal var nutrientsEntered: Swift.Bool?
             /// 項目の名前は shared/nutrients.json。不明の項目はキーを持たない
             ///
             /// - Remark: Generated from `#/components/schemas/IngredientRecord/nutrients`.
@@ -816,6 +857,8 @@ extension Components {
             ///   - edibleGramsPerUnit:
             ///   - positionInDish:
             ///   - nutrientSource:
+            ///   - addedByUser: 使う人が足した材料なら true。推定かいつもの料理の写しで作った材料は省く。料理の名前を直したときの推定し直しで、足した材料は代わらない
+            ///   - nutrientsEntered: 栄養を使う人が自分で入れた材料なら true。ほかは省く。true のとき nutrientSource は nutrition_label で届く（前の版のアプリが、知らない種類の材料を合計から落とさないため）
             ///   - nutrients: 項目の名前は shared/nutrients.json。不明の項目はキーを持たない
             internal init(
                 id: Swift.String,
@@ -827,6 +870,8 @@ extension Components {
                 edibleGramsPerUnit: Swift.Double,
                 positionInDish: Swift.Int,
                 nutrientSource: Components.Schemas.IngredientRecord.NutrientSourcePayload,
+                addedByUser: Swift.Bool? = nil,
+                nutrientsEntered: Swift.Bool? = nil,
                 nutrients: Components.Schemas.IngredientRecord.NutrientsPayload
             ) {
                 self.id = id
@@ -838,6 +883,8 @@ extension Components {
                 self.edibleGramsPerUnit = edibleGramsPerUnit
                 self.positionInDish = positionInDish
                 self.nutrientSource = nutrientSource
+                self.addedByUser = addedByUser
+                self.nutrientsEntered = nutrientsEntered
                 self.nutrients = nutrients
             }
             internal enum CodingKeys: String, CodingKey {
@@ -850,6 +897,8 @@ extension Components {
                 case edibleGramsPerUnit
                 case positionInDish
                 case nutrientSource
+                case addedByUser
+                case nutrientsEntered
                 case nutrients
             }
         }
@@ -1991,7 +2040,7 @@ extension Components {
             ///
             /// - Remark: Generated from `#/components/schemas/SyncWriteResult/result`.
             internal var result: Swift.String
-            /// result が rejected のときだけ付く。値が増えても読めるよう文字列で持つ。ingredients_replaced は、推定し直しで料理の材料が置き換わっていた（料理の量の書き込みが前の材料を載せていた、前の材料の量を直そうとした）こと。awaiting_estimation は、推定を待っている食事（写真を待っている・推定中・翌日に推定）に料理を足そうとした、その料理と材料を直そうとした、または推定し直しを待っている料理（推定中・翌日に推定）とその材料を直そうとしたこと。source_changed は、いつもの料理の写す元の料理が消えていた、推定を待っていた、または今の材料の組が写そうとした組と違っていたこと
+            /// result が rejected のときだけ付く。値が増えても読めるよう文字列で持つ。ingredients_replaced は、推定し直しで料理の材料が置き換わっていた（料理の量の書き込みが前の材料を載せていた、前の材料の量を直そうとした）、または材料を入れ替える書き込みが今の材料と違う組を載せていたこと。last_ingredient は、料理に1つだけ残った材料を消そうとしたこと。awaiting_estimation は、推定を待っている食事（写真を待っている・推定中・翌日に推定）に料理を足そうとした、その料理と材料を直そうとした、または推定し直しを待っている料理（推定中・翌日に推定）とその材料を直そうとした（材料を足す・入れ替える・消すを含む）こと。source_changed は、いつもの料理の写す元の料理が消えていた、推定を待っていた、または今の材料の組が写そうとした組と違っていたこと
             ///
             /// - Remark: Generated from `#/components/schemas/SyncWriteResult/rejectionReason`.
             internal var rejectionReason: Swift.String?
@@ -2002,7 +2051,7 @@ extension Components {
             /// - Parameters:
             ///   - writeId:
             ///   - result: 値が増えても古い版のアプリが読めるよう文字列で持つ。知らない値は端末が知らない結果として扱う
-            ///   - rejectionReason: result が rejected のときだけ付く。値が増えても読めるよう文字列で持つ。ingredients_replaced は、推定し直しで料理の材料が置き換わっていた（料理の量の書き込みが前の材料を載せていた、前の材料の量を直そうとした）こと。awaiting_estimation は、推定を待っている食事（写真を待っている・推定中・翌日に推定）に料理を足そうとした、その料理と材料を直そうとした、または推定し直しを待っている料理（推定中・翌日に推定）とその材料を直そうとしたこと。source_changed は、いつもの料理の写す元の料理が消えていた、推定を待っていた、または今の材料の組が写そうとした組と違っていたこと
+            ///   - rejectionReason: result が rejected のときだけ付く。値が増えても読めるよう文字列で持つ。ingredients_replaced は、推定し直しで料理の材料が置き換わっていた（料理の量の書き込みが前の材料を載せていた、前の材料の量を直そうとした）、または材料を入れ替える書き込みが今の材料と違う組を載せていたこと。last_ingredient は、料理に1つだけ残った材料を消そうとしたこと。awaiting_estimation は、推定を待っている食事（写真を待っている・推定中・翌日に推定）に料理を足そうとした、その料理と材料を直そうとした、または推定し直しを待っている料理（推定中・翌日に推定）とその材料を直そうとした（材料を足す・入れ替える・消すを含む）こと。source_changed は、いつもの料理の写す元の料理が消えていた、推定を待っていた、または今の材料の組が写そうとした組と違っていたこと
             ///   - current:
             internal init(
                 writeId: Swift.String,
@@ -2122,10 +2171,16 @@ extension Components {
             case createWeightRecord(Components.Schemas.CreateWeightRecordWrite)
             /// - Remark: Generated from `#/components/schemas/SyncWrite/DeleteDishWrite`.
             case deleteDish(Components.Schemas.DeleteDishWrite)
+            /// - Remark: Generated from `#/components/schemas/SyncWrite/DeleteIngredientWrite`.
+            case deleteIngredient(Components.Schemas.DeleteIngredientWrite)
             /// - Remark: Generated from `#/components/schemas/SyncWrite/DeleteMealWrite`.
             case deleteMeal(Components.Schemas.DeleteMealWrite)
             /// - Remark: Generated from `#/components/schemas/SyncWrite/DeletePersonalNoteWrite`.
             case deletePersonalNote(Components.Schemas.DeletePersonalNoteWrite)
+            /// - Remark: Generated from `#/components/schemas/SyncWrite/EnterIngredientWrite`.
+            case enterIngredient(Components.Schemas.EnterIngredientWrite)
+            /// - Remark: Generated from `#/components/schemas/SyncWrite/EstimateDishIngredientWrite`.
+            case estimateDishIngredient(Components.Schemas.EstimateDishIngredientWrite)
             /// - Remark: Generated from `#/components/schemas/SyncWrite/ResendSentTextWrite`.
             case resendSentText(Components.Schemas.ResendSentTextWrite)
             /// - Remark: Generated from `#/components/schemas/SyncWrite/ResendSentTextAsConversationWrite`.
@@ -2182,10 +2237,16 @@ extension Components {
                     self = .createWeightRecord(try .init(from: decoder))
                 case "delete_dish":
                     self = .deleteDish(try .init(from: decoder))
+                case "delete_ingredient":
+                    self = .deleteIngredient(try .init(from: decoder))
                 case "delete_meal":
                     self = .deleteMeal(try .init(from: decoder))
                 case "delete_personal_note":
                     self = .deletePersonalNote(try .init(from: decoder))
+                case "enter_ingredient":
+                    self = .enterIngredient(try .init(from: decoder))
+                case "estimate_dish_ingredient":
+                    self = .estimateDishIngredient(try .init(from: decoder))
                 case "resend_sent_text":
                     self = .resendSentText(try .init(from: decoder))
                 case "resend_sent_text_as_conversation":
@@ -2242,9 +2303,15 @@ extension Components {
                     try value.encode(to: encoder)
                 case let .deleteDish(value):
                     try value.encode(to: encoder)
+                case let .deleteIngredient(value):
+                    try value.encode(to: encoder)
                 case let .deleteMeal(value):
                     try value.encode(to: encoder)
                 case let .deletePersonalNote(value):
+                    try value.encode(to: encoder)
+                case let .enterIngredient(value):
+                    try value.encode(to: encoder)
+                case let .estimateDishIngredient(value):
                     try value.encode(to: encoder)
                 case let .resendSentText(value):
                     try value.encode(to: encoder)
@@ -2716,6 +2783,59 @@ extension Components {
                 case positionInMeal
             }
         }
+        /// 名前と量から推定して、料理に材料を1つ足す。材料の ID はサーバーが振る。待っているあいだと推定できなかったことは、dish_estimation_status の ingredientAddition で届く
+        ///
+        /// - Remark: Generated from `#/components/schemas/EstimateDishIngredientWrite`.
+        internal struct EstimateDishIngredientWrite: Codable, Hashable, Sendable {
+            /// 冪等の鍵
+            ///
+            /// - Remark: Generated from `#/components/schemas/EstimateDishIngredientWrite/id`.
+            internal var id: Swift.String
+            /// - Remark: Generated from `#/components/schemas/EstimateDishIngredientWrite/type`.
+            internal enum _TypePayload: String, Codable, Hashable, Sendable, CaseIterable {
+                case estimateDishIngredient = "estimate_dish_ingredient"
+            }
+            /// - Remark: Generated from `#/components/schemas/EstimateDishIngredientWrite/type`.
+            internal var _type: Components.Schemas.EstimateDishIngredientWrite._TypePayload
+            /// - Remark: Generated from `#/components/schemas/EstimateDishIngredientWrite/dishId`.
+            internal var dishId: Swift.String
+            /// 足す材料の名前。長さは shared/accepted-ranges.json の ingredientNameTrimmedLength
+            ///
+            /// - Remark: Generated from `#/components/schemas/EstimateDishIngredientWrite/name`.
+            internal var name: Swift.String
+            /// 使う人が書いた量（「1個」「150 g」「ひとつかみ」など）。書いていなければ省く。長さは shared/accepted-ranges.json の ingredientAmountTrimmedLength
+            ///
+            /// - Remark: Generated from `#/components/schemas/EstimateDishIngredientWrite/amount`.
+            internal var amount: Swift.String?
+            /// Creates a new `EstimateDishIngredientWrite`.
+            ///
+            /// - Parameters:
+            ///   - id: 冪等の鍵
+            ///   - _type:
+            ///   - dishId:
+            ///   - name: 足す材料の名前。長さは shared/accepted-ranges.json の ingredientNameTrimmedLength
+            ///   - amount: 使う人が書いた量（「1個」「150 g」「ひとつかみ」など）。書いていなければ省く。長さは shared/accepted-ranges.json の ingredientAmountTrimmedLength
+            internal init(
+                id: Swift.String,
+                _type: Components.Schemas.EstimateDishIngredientWrite._TypePayload,
+                dishId: Swift.String,
+                name: Swift.String,
+                amount: Swift.String? = nil
+            ) {
+                self.id = id
+                self._type = _type
+                self.dishId = dishId
+                self.name = name
+                self.amount = amount
+            }
+            internal enum CodingKeys: String, CodingKey {
+                case id
+                case _type = "type"
+                case dishId
+                case name
+                case amount
+            }
+        }
         /// - Remark: Generated from `#/components/schemas/UpdateIngredientWrite`.
         internal struct UpdateIngredientWrite: Codable, Hashable, Sendable {
             /// 冪等の鍵
@@ -2757,6 +2877,152 @@ extension Components {
                 case _type = "type"
                 case ingredientId
                 case quantity
+            }
+        }
+        /// - Remark: Generated from `#/components/schemas/DeleteIngredientWrite`.
+        internal struct DeleteIngredientWrite: Codable, Hashable, Sendable {
+            /// 冪等の鍵
+            ///
+            /// - Remark: Generated from `#/components/schemas/DeleteIngredientWrite/id`.
+            internal var id: Swift.String
+            /// - Remark: Generated from `#/components/schemas/DeleteIngredientWrite/type`.
+            internal enum _TypePayload: String, Codable, Hashable, Sendable, CaseIterable {
+                case deleteIngredient = "delete_ingredient"
+            }
+            /// - Remark: Generated from `#/components/schemas/DeleteIngredientWrite/type`.
+            internal var _type: Components.Schemas.DeleteIngredientWrite._TypePayload
+            /// - Remark: Generated from `#/components/schemas/DeleteIngredientWrite/ingredientId`.
+            internal var ingredientId: Swift.String
+            /// Creates a new `DeleteIngredientWrite`.
+            ///
+            /// - Parameters:
+            ///   - id: 冪等の鍵
+            ///   - _type:
+            ///   - ingredientId:
+            internal init(
+                id: Swift.String,
+                _type: Components.Schemas.DeleteIngredientWrite._TypePayload,
+                ingredientId: Swift.String
+            ) {
+                self.id = id
+                self._type = _type
+                self.ingredientId = ingredientId
+            }
+            internal enum CodingKeys: String, CodingKey {
+                case id
+                case _type = "type"
+                case ingredientId
+            }
+        }
+        /// 栄養を自分で入れた材料を作る。推定しない
+        ///
+        /// - Remark: Generated from `#/components/schemas/EnterIngredientWrite`.
+        internal struct EnterIngredientWrite: Codable, Hashable, Sendable {
+            /// 冪等の鍵
+            ///
+            /// - Remark: Generated from `#/components/schemas/EnterIngredientWrite/id`.
+            internal var id: Swift.String
+            /// - Remark: Generated from `#/components/schemas/EnterIngredientWrite/type`.
+            internal enum _TypePayload: String, Codable, Hashable, Sendable, CaseIterable {
+                case enterIngredient = "enter_ingredient"
+            }
+            /// - Remark: Generated from `#/components/schemas/EnterIngredientWrite/type`.
+            internal var _type: Components.Schemas.EnterIngredientWrite._TypePayload
+            /// 端末が振る UUID v4
+            ///
+            /// - Remark: Generated from `#/components/schemas/EnterIngredientWrite/ingredientId`.
+            internal var ingredientId: Swift.String
+            /// - Remark: Generated from `#/components/schemas/EnterIngredientWrite/dishId`.
+            internal var dishId: Swift.String
+            /// 長さは shared/accepted-ranges.json の ingredientNameTrimmedLength
+            ///
+            /// - Remark: Generated from `#/components/schemas/EnterIngredientWrite/name`.
+            internal var name: Swift.String
+            /// - Remark: Generated from `#/components/schemas/EnterIngredientWrite/quantity`.
+            internal var quantity: Swift.Double
+            /// 長さは shared/accepted-ranges.json の ingredientUnitTrimmedLength
+            ///
+            /// - Remark: Generated from `#/components/schemas/EnterIngredientWrite/unit`.
+            internal var unit: Swift.String
+            /// その量（quantity と unit）に入っている値。項目の名前は shared/nutrients.json で、1つは要る。不明の項目はキーを持たない
+            ///
+            /// - Remark: Generated from `#/components/schemas/EnterIngredientWrite/nutrients`.
+            internal struct NutrientsPayload: Codable, Hashable, Sendable {
+                /// A container of undocumented properties.
+                internal var additionalProperties: [String: Swift.Double]
+                /// Creates a new `NutrientsPayload`.
+                ///
+                /// - Parameters:
+                ///   - additionalProperties: A container of undocumented properties.
+                internal init(additionalProperties: [String: Swift.Double] = .init()) {
+                    self.additionalProperties = additionalProperties
+                }
+                internal init(from decoder: any Swift.Decoder) throws {
+                    additionalProperties = try decoder.decodeAdditionalProperties(knownKeys: [])
+                }
+                internal func encode(to encoder: any Swift.Encoder) throws {
+                    try encoder.encodeAdditionalProperties(additionalProperties)
+                }
+            }
+            /// その量（quantity と unit）に入っている値。項目の名前は shared/nutrients.json で、1つは要る。不明の項目はキーを持たない
+            ///
+            /// - Remark: Generated from `#/components/schemas/EnterIngredientWrite/nutrients`.
+            internal var nutrients: Components.Schemas.EnterIngredientWrite.NutrientsPayload
+            /// 端末のキャッシュの、その料理の材料の最後の次の値。一意にせず、同じなら ID の順で並べる
+            ///
+            /// - Remark: Generated from `#/components/schemas/EnterIngredientWrite/positionInDish`.
+            internal var positionInDish: Swift.Int
+            /// 空なら材料を足す。料理の今の材料ぜんぶの ID を載せると、それらを消してこの材料に入れ替える。今の材料と違う組なら ingredients_replaced で断る
+            ///
+            /// - Remark: Generated from `#/components/schemas/EnterIngredientWrite/replacedIngredientIds`.
+            internal var replacedIngredientIds: [Swift.String]
+            /// Creates a new `EnterIngredientWrite`.
+            ///
+            /// - Parameters:
+            ///   - id: 冪等の鍵
+            ///   - _type:
+            ///   - ingredientId: 端末が振る UUID v4
+            ///   - dishId:
+            ///   - name: 長さは shared/accepted-ranges.json の ingredientNameTrimmedLength
+            ///   - quantity:
+            ///   - unit: 長さは shared/accepted-ranges.json の ingredientUnitTrimmedLength
+            ///   - nutrients: その量（quantity と unit）に入っている値。項目の名前は shared/nutrients.json で、1つは要る。不明の項目はキーを持たない
+            ///   - positionInDish: 端末のキャッシュの、その料理の材料の最後の次の値。一意にせず、同じなら ID の順で並べる
+            ///   - replacedIngredientIds: 空なら材料を足す。料理の今の材料ぜんぶの ID を載せると、それらを消してこの材料に入れ替える。今の材料と違う組なら ingredients_replaced で断る
+            internal init(
+                id: Swift.String,
+                _type: Components.Schemas.EnterIngredientWrite._TypePayload,
+                ingredientId: Swift.String,
+                dishId: Swift.String,
+                name: Swift.String,
+                quantity: Swift.Double,
+                unit: Swift.String,
+                nutrients: Components.Schemas.EnterIngredientWrite.NutrientsPayload,
+                positionInDish: Swift.Int,
+                replacedIngredientIds: [Swift.String]
+            ) {
+                self.id = id
+                self._type = _type
+                self.ingredientId = ingredientId
+                self.dishId = dishId
+                self.name = name
+                self.quantity = quantity
+                self.unit = unit
+                self.nutrients = nutrients
+                self.positionInDish = positionInDish
+                self.replacedIngredientIds = replacedIngredientIds
+            }
+            internal enum CodingKeys: String, CodingKey {
+                case id
+                case _type = "type"
+                case ingredientId
+                case dishId
+                case name
+                case quantity
+                case unit
+                case nutrients
+                case positionInDish
+                case replacedIngredientIds
             }
         }
         /// - Remark: Generated from `#/components/schemas/CreateMealWrite`.
