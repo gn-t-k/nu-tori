@@ -92,7 +92,6 @@ public final class ComposerDraftKeeper {
     public var canTakePhoto: Bool { canAddPhoto && !capture.awaitsPhoto && !isSending }
 
     // 選んだ順に載せるため、先に選んだ分が載るのを待つ
-    @discardableResult
     public func pickPhotos(
         count: Int, load: @escaping @MainActor () async -> [MealPhotoOriginal]
     ) -> Task<Bool, Never> {

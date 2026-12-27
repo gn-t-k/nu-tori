@@ -32,7 +32,9 @@
                 switch self {
                 case .live: .live
                 case .taking: .taking
-                case .reviewing: .reviewing(ComposerDraft.Photo(id: UUID(), exif: .none))
+                case .reviewing:
+                    .reviewing(
+                        ComposerDraft.Photo(id: UUID(), exif: .none, entry: .captured))
                 case .failed: .failed
                 }
             }
