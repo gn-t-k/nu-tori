@@ -6,6 +6,7 @@ export type LearnArticle = {
   description: string;
   Lead: FC;
   claims: readonly LearnClaim[];
+  introduction?: AppIntroduction;
   sources: readonly LearnSource[];
   decidedByNuTori: readonly string[];
 };
@@ -14,6 +15,11 @@ export type LearnClaim = {
   heading: string;
   Research: FC;
   NuTori?: FC;
+};
+
+export type AppIntroduction = {
+  heading: string;
+  Content: FC;
 };
 
 export type LearnSource = {

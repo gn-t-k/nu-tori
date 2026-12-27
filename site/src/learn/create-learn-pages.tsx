@@ -1,6 +1,9 @@
+import { AppStoreBadge } from "../app-store-badge";
+import { appStoreCampaignUrl } from "../app-store-campaign-url";
+import { appStoreListing } from "../app-store-listing";
 import { medicalDisclaimer } from "../medical-disclaimer";
 import type { SitePage } from "../site-page";
-import type { LearnArticle, LearnClaim, LearnSource } from "./learn-article";
+import type { AppIntroduction, LearnArticle, LearnClaim, LearnSource } from "./learn-article";
 
 export const createLearnPages = (articles: readonly LearnArticle[]): readonly SitePage[] => [
   {
@@ -27,7 +30,7 @@ const indexLabel = "遠回りしないためのダイエットの基本";
 const articlePath = (article: LearnArticle) => `${indexPath}/${article.slug}`;
 
 const LearnArticlePage = ({
-  article: { question, Lead, claims, sources, decidedByNuTori },
+  article: { slug, question, Lead, claims, introduction, sources, decidedByNuTori },
   next,
 }: {
   article: LearnArticle;
@@ -42,6 +45,7 @@ const LearnArticlePage = ({
     {claims.map((claim) => (
       <Claim claim={claim} />
     ))}
+    {introduction === undefined ? null : <Introduction introduction={introduction} slug={slug} />}
     <h2 id="sources">出典</h2>
     <Sources sources={sources} decidedByNuTori={decidedByNuTori} />
     <p>{medicalDisclaimer}</p>
@@ -73,6 +77,22 @@ const Claim = ({ claim: { heading, Research, NuTori } }: { claim: LearnClaim }) 
         <NuTori />
       </>
     )}
+  </>
+);
+
+const Introduction = ({
+  introduction: { heading, Content },
+  slug,
+}: {
+  introduction: AppIntroduction;
+  slug: string;
+}) => (
+  <>
+    <h2>{heading}</h2>
+    <Content />
+    <p>
+      <AppStoreBadge href={appStoreCampaignUrl(appStoreListing, `learn-${slug}`)} />
+    </p>
   </>
 );
 
@@ -113,10 +133,14 @@ const Sources = ({
   decidedByNuTori: readonly string[];
 }) => (
   <>
-    <p>
-      nu-tori は、次の資料をもとに書き、決まりを決めました。資料の値をどう当てはめるかは nu-tori
-      が決めています。
-    </p>
+    {decidedByNuTori.length === 0 ? (
+      <p>このページは、次の資料をもとに書きました。</p>
+    ) : (
+      <p>
+        nu-tori は、次の資料をもとに書き、決まりを決めました。資料の値をどう当てはめるかは nu-tori
+        が決めています。
+      </p>
+    )}
     <ul class="learn-sources">
       {sources.map(({ claim, citation, url, linkLabel }) => (
         <li>

@@ -20,7 +20,7 @@ export const createLandingVariantPage = ({
   if (!isLandingVariantName(variant)) {
     throw new Error(`LP の版の名前は英小文字と数字だけにする: ${variant}`);
   }
-  const appStoreUrl = appStoreCampaignUrl(listing, variant);
+  const appStoreUrl = appStoreCampaignUrl(listing, `lp-${variant}`);
   return {
     outputPath: `/_lp/${variant}/`,
     title,

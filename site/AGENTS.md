@@ -12,7 +12,7 @@
 
 ### 考え方のページを足す
 
-1. `src/learn/articles/<名前>.tsx` に、1問の形 `LearnArticle`（`src/learn/learn-article.ts`）を1つ書く。本文は一次の出典にあたって自分の言葉で書き、参考のページの文は写さない。nu-tori の計算の決まりは、当たる主張の「nu-tori では」に地の文で書く
+1. `src/learn/articles/<名前>.tsx` に、1問の形 `LearnArticle`（`src/learn/learn-article.ts`）を1つ書く。本文は一次の出典にあたって自分の言葉で書き、参考のページの文は写さない。本文は一般的な知識だけにし、nu-tori のことは最後の紹介（`introduction`）に短く書く。App Store のバッジは紹介の下に自動で付く
 2. 並び（`src/learn/learn-articles.ts` の `learnArticles`）の、アプリで出会う順の位置に1行足す
 
 節の並び・リンク・集めた出典は並びから作るので、1問のファイルには書かない。
