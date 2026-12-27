@@ -5,6 +5,7 @@ struct OutlinedBadge: View {
 
     static let estimate = OutlinedBadge(text: "推定")
     static let nutritionLabel = OutlinedBadge(text: "表示")
+    static let entered = OutlinedBadge(text: "入力")
 
     var body: some View {
         Text(text)
