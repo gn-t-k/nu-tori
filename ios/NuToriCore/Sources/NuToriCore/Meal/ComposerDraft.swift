@@ -1,7 +1,6 @@
 public import Foundation
 
 public struct ComposerDraft: Equatable, Sendable {
-    // 送ると、そのまま1食目と文の ID になる。書けたかが分からないまま同じ下書きを送り直しても、増やさないため
     public let mealId: UUID
     public let sentTextId: UUID
     public var text: TextDraft
@@ -19,11 +18,13 @@ public struct ComposerDraft: Equatable, Sendable {
         public let id: UUID
         public let exif: PhotoExif
         public let entry: MealDraft.Entry
+        public let addedAt: Date
 
-        public init(id: UUID, exif: PhotoExif, entry: MealDraft.Entry) {
+        public init(id: UUID, exif: PhotoExif, entry: MealDraft.Entry, addedAt: Date) {
             self.id = id
             self.exif = exif
             self.entry = entry
+            self.addedAt = addedAt
         }
     }
 

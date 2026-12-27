@@ -16,7 +16,7 @@ extension MealPhotosTests {
                 mealId: UUID(), sentTextId: UUID(), text: TextDraft(text: "ご飯は半分残した"),
                 photos: [
                     .takenAtLunch(),
-                    ComposerDraft.Photo(id: UUID(), exif: .none, entry: .picked),
+                    .withoutTakenTime(),
                 ])
             try await photos.keepDraft(
                 draft,
@@ -84,7 +84,9 @@ extension MealPhotosTests {
 
             #expect(draft.mealId == mealId)
             #expect(draft.text.text == "ご飯は半分残した")
-            #expect(draft.photos == [photo])
+            #expect(draft.photos.map(\.id) == [photo.id])
+            #expect(draft.photos.map(\.exif) == [photo.exif])
+            #expect(draft.photos.map(\.entry) == [.captured])
             #expect(await photos.draft()?.sentTextId == draft.sentTextId)
         }
     }

@@ -130,7 +130,7 @@ extension SyncEngineTests {
                 timeZone = try #require(TimeZone(identifier: "Asia/Tokyo"))
             }
 
-            @Test("食事の数だけの送り待ちを一度に入れ、同じ文を添えた食事と、文を1つだけキャッシュに置くこと")
+            @Test("食事の数だけの送り待ちを一度に入れ、キャッシュには、1つの文を先に、それを添えた食事を最後に置くこと")
             func writesAllMealsAtOnce() async throws {
                 let outcome = try await engine.apply(edit, in: timeZone)
 
@@ -187,15 +187,15 @@ extension SyncEngineTests {
         struct ResendingAfterCacheFailure {
             struct SaveFailure: Error {}
 
-            @Test("同じ下書きをもう一度送っても、送り待ちの食事と文の ID が増えないこと")
+            @Test("1時間後に同じ下書きをもう一度送っても、送り待ちの食事と文の ID が増えないこと")
             func keepsIds() async throws {
                 let photos = MealPhotos.fixture()
                 let (edit, draft) = try await photos.recording(
                     [
                         (.taken(at: 7, 30, entry: .captured), Data([0x01])),
-                        (.taken(at: 12, 10, entry: .picked), Data([0x02])),
+                        (.withoutTakenTime(), Data([0x02])),
                     ], typed: "どちらも半分残した")
-                let failing = SyncBoxMock<RecordCacheMock>.cacheError(SaveFailure())
+                let failing = SyncBoxMock<RecordCacheMock>.cacheSaveError(SaveFailure())
                 await #expect(throws: SaveFailure.self) {
                     _ = try await SyncEngine.fixture(
                         store: failing, transport: .sync(), mealPhotos: photos
@@ -206,7 +206,8 @@ extension SyncEngineTests {
                 let store = try SyncBoxMock<RecordCacheMock>.ok(pendingEntries: failing.entries)
                 let outcome = try await SyncEngine.fixture(
                     store: store, transport: .sync(), mealPhotos: photos
-                ).apply(edit, in: .gmt)
+                ).apply(
+                    .recordPhotoMeals(draft, sentAt: .addedAt + 60 * 60), in: .gmt)
 
                 #expect(outcome == .written(recordCount: 2))
                 #expect(store.cache.meals.count == 2)

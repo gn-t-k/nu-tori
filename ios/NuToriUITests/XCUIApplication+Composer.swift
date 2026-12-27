@@ -38,9 +38,9 @@ extension XCUIApplication {
             && dismissKeyboardFromTimelineMargin()
     }
 
-    // 食事のカードを押すと食事の画面が開き、動かすと見えている位置が変わるので、カードの左の余白を押す
     @MainActor private func dismissKeyboardFromTimelineMargin() -> Bool {
-        coordinate(withNormalizedOffset: CGVector(dx: 0.02, dy: 0.32)).tap()
+        let marginLeftOfMealCard = CGVector(dx: 0.02, dy: 0.32)
+        coordinate(withNormalizedOffset: marginLeftOfMealCard).tap()
         return keyboards.firstMatch.waitForNonExistence(timeout: 5)
     }
 }

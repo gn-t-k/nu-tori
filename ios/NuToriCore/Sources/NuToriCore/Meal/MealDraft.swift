@@ -20,7 +20,7 @@ public struct MealDraft: Hashable, Sendable {
             (
                 photo: photo,
                 takenTime: PhotoTakenTime(
-                    exif: photo.exif, sentAt: sentAt, deviceTimeZone: deviceTimeZone)
+                    exif: photo.exif, addedAt: photo.addedAt, deviceTimeZone: deviceTimeZone)
             )
         }
         return grouped(takenPhotos).map { group in

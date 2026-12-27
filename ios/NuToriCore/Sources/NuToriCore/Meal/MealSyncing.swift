@@ -106,18 +106,18 @@ public struct MealSyncing: CacheApplying, RecordKindWrites {
     public func recording(
         _ meals: [Meal], sentText: SentText?, enqueuing writes: [PendingMealWrite]
     ) throws -> SyncBoxResult {
-        // キャッシュは種類ごとに保存する。食事があれば文もあると言えるよう、食事を最後に置く
-        SyncBoxResult(
-            enqueuing: try writes.map { try $0.entry() },
-            changes: (sentText.map {
+        let captionChanges: [SyncChange] =
+            sentText.map {
                 [
                     .sentText(SyncedSentText($0)),
                     .sentTextStatus(
                         SyncedSentTextStatus(
                             sentTextId: $0.id, classification: .meal, reply: .notRequested)),
                 ]
-            } ?? [])
-                + meals.map { .meal(SyncedMeal($0)) }
+            } ?? []
+        return SyncBoxResult(
+            enqueuing: try writes.map { try $0.entry() },
+            changes: captionChanges + meals.map { .meal(SyncedMeal($0)) }
         )
     }
 

@@ -120,7 +120,8 @@
                 var draft = ComposerDraft(
                     mealId: UUID(), sentTextId: UUID(), text: .empty,
                     photos: (0..<photoCount).map { _ in
-                        ComposerDraft.Photo(id: UUID(), exif: .none, entry: .captured)
+                        ComposerDraft.Photo(
+                            id: UUID(), exif: .none, entry: .captured, addedAt: .now)
                     })
                 for candidate in UsualDishCandidate.samples.prefix(usualDishCount) {
                     draft.attach(candidate)

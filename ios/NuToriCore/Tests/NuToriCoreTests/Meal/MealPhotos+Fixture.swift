@@ -65,7 +65,13 @@ extension ComposerDraft.Photo {
                 PhotoExif.WallClock(
                     year: 2026, month: 9, day: 22, hour: hour, minute: minute, second: second),
                 utcOffsetSeconds: utcOffsetSeconds),
-            entry: entry)
+            entry: entry, addedAt: .addedAt)
+    }
+
+    static func withoutTakenTime(
+        entry: MealDraft.Entry = .picked, addedAt: Date = .addedAt
+    ) -> ComposerDraft.Photo {
+        ComposerDraft.Photo(id: UUID(), exif: .none, entry: entry, addedAt: addedAt)
     }
 }
 
@@ -80,4 +86,9 @@ extension MealPhotos.Folders {
             drafts: root.appending(path: "drafts")
         )
     }
+}
+
+extension Date {
+    // 2026-09-22T13:00:00+09:00
+    static let addedAt = Date(timeIntervalSince1970: 1_790_049_600)
 }

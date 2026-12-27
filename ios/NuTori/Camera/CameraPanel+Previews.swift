@@ -34,7 +34,8 @@
                 case .taking: .taking
                 case .reviewing:
                     .reviewing(
-                        ComposerDraft.Photo(id: UUID(), exif: .none, entry: .captured))
+                        ComposerDraft.Photo(
+                            id: UUID(), exif: .none, entry: .captured, addedAt: .now))
                 case .failed: .failed
                 }
             }

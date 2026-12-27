@@ -133,15 +133,15 @@ struct MealDraftTests {
 
     @Suite("撮影時刻を読めない写真があるとき")
     struct WithoutTakenTime {
-        @Test("送った時刻に端末のタイムゾーンで撮ったものとして、ほかの写真と分けること")
-        func treatsAsTakenWhenSent() throws {
-            let unreadable = ComposerDraft.Photo(id: UUID(), exif: .none, entry: .picked)
+        @Test("入力欄に載せた時刻に端末のタイムゾーンで撮ったものとして、ほかの写真と分けること")
+        func treatsAsTakenWhenAdded() throws {
+            let unreadable = ComposerDraft.Photo.withoutTakenTime()
             let earlier = ComposerDraft.Photo.taken(at: 10, 0)
 
             let meals = try MealDraftTests.meals(from: [unreadable, earlier])
 
             #expect(meals.map(\.photoIds) == [[earlier.id], [unreadable.id]])
-            #expect(meals.last?.eatenAt == MealDraftTests.sentAt)
+            #expect(meals.last?.eatenAt == unreadable.addedAt)
             #expect(meals.last?.eatenUtcOffsetSeconds == 9 * 3600)
         }
     }

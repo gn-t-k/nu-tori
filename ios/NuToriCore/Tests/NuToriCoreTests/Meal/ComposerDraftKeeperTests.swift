@@ -13,7 +13,8 @@ struct ComposerDraftKeeperTests {
         photos: MealPhotos, errorReporting: ErrorReportingSessionMock = .ok()
     ) -> ComposerDraftKeeper {
         ComposerDraftKeeper(
-            photos: photos, isRecorded: { _ in false }, errorReporting: errorReporting)
+            photos: photos, isRecorded: { _ in false }, errorReporting: errorReporting,
+            now: { .addedAt })
     }
 
     static func original(_ byte: UInt8) -> MealPhotoOriginal {
@@ -355,6 +356,18 @@ struct ComposerDraftKeeperTests {
             #expect(keeper.draft == sent)
             #expect(await photos.draft() == sent)
             #expect(!keeper.isSending)
+        }
+
+        @Test("送っているあいだに選んだ写真は、送る下書きと一緒に消えないよう、載せないこと")
+        func refusesPhotosWhileSending() async {
+            var landing: Task<Bool, Never>?
+            _ = await send(.unwritten) {
+                landing = keeper.pickPhotos(count: 1) { [ComposerDraftKeeperTests.original(2)] }
+            }
+
+            #expect(await landing?.value == false)
+            #expect(keeper.draft.photos.count == 1)
+            #expect(keeper.loadingPhotoCount == 0)
         }
 
         @Test("送っているあいだに書き換えた文は、次の下書きに残すこと")

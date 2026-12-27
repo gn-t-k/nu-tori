@@ -27,11 +27,12 @@ public final class ComposerDraftKeeper {
 
     public init(
         photos: MealPhotos, isRecorded: @escaping @Sendable (_ mealId: UUID) async -> Bool,
-        errorReporting: any ErrorReportingSession
+        errorReporting: any ErrorReportingSession, now: @escaping @Sendable () -> Date
     ) {
         self.photos = photos
         self.isRecorded = isRecorded
         self.errorReporting = errorReporting
+        self.now = now
     }
 
     public func restore() async {
@@ -91,20 +92,22 @@ public final class ComposerDraftKeeper {
 
     public var canTakePhoto: Bool { canAddPhoto && !capture.awaitsPhoto && !isSending }
 
-    // 選んだ順に載せるため、先に選んだ分が載るのを待つ
     public func pickPhotos(
         count: Int, load: @escaping @MainActor () async -> [MealPhotoOriginal]
     ) -> Task<Bool, Never> {
+        guard !isSending else { return Task { false } }
         loadingPhotoCount += count
-        let previous = picking
+        let addedAt = now()
+        let earlierPicking = picking
         let next = Task {
             let picked = await load().map { original in
                 (
-                    photo: ComposerDraft.Photo(id: UUID(), exif: original.exif, entry: .picked),
+                    photo: ComposerDraft.Photo(
+                        id: UUID(), exif: original.exif, entry: .picked, addedAt: addedAt),
                     data: original.data
                 )
             }
-            _ = await previous?.value
+            _ = await earlierPicking?.value
             guard !picked.isEmpty else {
                 loadingPhotoCount -= count
                 return false
@@ -134,7 +137,7 @@ public final class ComposerDraftKeeper {
             do {
                 let original = try await take()
                 let photo = ComposerDraft.Photo(
-                    id: UUID(), exif: original.exif, entry: .captured)
+                    id: UUID(), exif: original.exif, entry: .captured, addedAt: now())
                 arrived.append(photo)
                 let kept = await save(adding: [photo.id: original.data]).value
                 arrived.removeAll { $0 == photo }
@@ -245,6 +248,7 @@ public final class ComposerDraftKeeper {
     private let photos: MealPhotos
     private let isRecorded: @Sendable (_ mealId: UUID) async -> Bool
     private let errorReporting: any ErrorReportingSession
+    private let now: @Sendable () -> Date
     @ObservationIgnored private var usesOnArrival = false
     @ObservationIgnored private var arrived: [ComposerDraft.Photo] = []
     @ObservationIgnored private var taking: Task<Void, Never>?

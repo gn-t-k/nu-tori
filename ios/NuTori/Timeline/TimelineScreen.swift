@@ -171,7 +171,7 @@ struct TimelineScreen: View {
         .photosPicker(
             isPresented: isPresenting(.photoPicker),
             selection: $pickedPhotos,
-            // 残りが 0 のときも読まれる。PHPicker の 0 は、上限が無いことを表す
+            // PHPicker の 0 は、上限が無いことを表す
             maxSelectionCount: max(1, composerDraft.remainingPhotoCount),
             matching: .images,
             preferredItemEncoding: .current
@@ -179,7 +179,6 @@ struct TimelineScreen: View {
         .onChange(of: pickedPhotos) { _, items in
             guard !items.isEmpty else { return }
             pickedPhotos = []
-            // 選ぶ画面が閉じきる前に載っても、書く欄へ移れるようにする
             send(.dismissed(.photoPicker))
             pickPhotos(count: items.count) { await PickedMealPhotos.originals(of: items) }
         }
