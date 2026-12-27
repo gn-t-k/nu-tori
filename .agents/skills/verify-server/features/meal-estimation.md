@@ -6,6 +6,7 @@
 
 - `meal-captured` 撮った写真の食事を送ると、写真を待っている → 推定中 → 推定できた、と進む
 - `meal-captioned` 写真に添えた文（`create_meal` の `sentText`）が、食事と読み分け済みの送った文章として食事につながり、推定に効く
+- `meal-captioned-split` 一度に送った写真が分かれた食事のどれにも同じ文を添えると、1つの送った文章に全部の食事がつながり、それぞれの推定に効く
 - `meal-picked` 撮っておいた写真の食事も同じく進む
 - `meal-written` 文章の食事（食事と読み分けた送った文章）が推定まで進む
 - `meal-awaiting-subscription` 無料体験の終わったアカウントの食事が、サブスクリプションを待っているになる
@@ -22,7 +23,8 @@
 ## How to get to it (user POV)
 
 - アプリで食事を撮る。端末は `create_meal`（`entryMethod` `captured`）を送り、続けて `PUT /v1/meal-photos/{photoId}` で写真の控えを送る
-- 入力欄の「食事を追加」のメニューの「写真を選ぶ」から、撮っておいた写真を選ぶ。`entryMethod` が `picked` の `create_meal` と写真の控え
+- 入力欄の「食事を追加」のメニューの「写真を選ぶ」から、撮っておいた写真を選んで送る。`entryMethod` が `picked` の `create_meal` と写真の控え
+- 入力欄に写真が載っているあいだに文を書いて送る。端末は、写真が分かれた食事ごとの `create_meal` に、同じ `sentText` を添えて送る
 - 入力欄に食事を書いて送る。端末は `create_sent_text` を送り、読み分けで食事になると文章の食事ができる（送った文章は [送った文章と返事](./reply.md)）
 - 食事の画面で時刻を直す（`update_meal`）、「料理を足す」（`create_dish`）、料理を消す（`delete_dish`）。料理の画面で名前を直す（`update_dish`）、量を直す（`update_dish` に `quantity` を添える）、材料の量を直す（`update_ingredient`）
 - 写真を持たない端末で食事を見る。端末は `GET /v1/meal-photos/{photoId}` を呼ぶ
@@ -44,6 +46,8 @@ Preconditions:
 - **推定が進む。** 写真の控えが届くと `estimating` になる。5 秒おきに `$D pull "$run" meal | jq -c --arg m "$m" '[.[] | select(.kind=="meal_estimation_status" and .record.mealId==$m) | .record.status] | last'` を読む。`estimating` を経て `estimated` になり、`dish` と `ingredient` の記録が `$m` に届く。鍵の無い回では、約16分は `estimating` のままで、そのあと `failed` になる
 - **推定の失敗の理由を読む。** `$D call "$run" meal GET /v1/e2e/meals/$m/last-estimation-attempt --e2e` を送る。鍵の無い回では `{"lastEndedAttempt":{"result":"provider_error","errorType":"authentication_error"}}`（Anthropic まで届いた）
 - **撮っておいた写真。** `entryMethod` を `picked` にして、食事と写真の控えを送る。同じく `estimating` に進む
+- **1つの文を、分かれた食事のどれにも添える。** `t=$($D uuid); now=$(date +%s)000; captioned() { echo "{\"type\":\"create_meal\",\"meal\":{\"id\":\"$1\",\"eatenAt\":$3,\"eatenAtUtcOffsetSeconds\":32400,\"sentAt\":$now,\"sentTimeZone\":\"Asia/Tokyo\",\"entryMethod\":\"picked\",\"photos\":[{\"id\":\"$2\"}]},\"sentText\":{\"id\":\"$t\",\"body\":\"$4\"}}"; }` として、`a=$($D uuid); b=$($D uuid); body=朝はご飯を半分残した。昼はゆで卵を1個のせた; $D push "$run" meal "[$(captioned $a $($D uuid) $((now-14400000)) $body),$(captioned $b $($D uuid) $((now-60000)) $body)]"` を送る。どちらも `applied` で、取りに行くと `$t` の `sent_text` が1つと、`classification` が `meal` の `sent_text_status` が届き、`$a` と `$b` の `meal` の `sentTextId` がどちらも `$t`
+  - 続けて `$D push "$run" meal "[$(captioned $($D uuid) $($D uuid) $now 味噌汁は飲んだ)]"` を送ると、`rejected`（`sent_text_already_used`）。`$D push "$run" meal "[{\"type\":\"resend_sent_text_as_conversation\",\"sentTextId\":\"$t\"}]"` は `rejected`（`not_classified_as_meal`）で、食事は消えない
 - **上限より長い名前に直す。** 推定できた料理の ID を `d`、`long=$(printf 'あ%.0s' $(seq 101))` として、`$D push "$run" meal "[{\"type\":\"update_dish\",\"dishId\":\"$d\",\"name\":\"$long\"}]"` を送る。`rejected` で理由が `out_of_range`、取りに行っても `$d` の名前は変わらない
 - **料理の名前を直す。** `$D push "$run" meal "[{\"type\":\"update_dish\",\"dishId\":\"$d\",\"name\":\"親子丼（大盛り）\"}]"` を送る。`applied` で、取りに行くと `$d` の最後の `dish` の名前が変わっている
 - **食べた時刻を直す。** `t=$(( $(date +%s) - 3600 ))000` として、`$D push "$run" meal "[{\"type\":\"update_meal\",\"mealId\":\"$m\",\"eatenAt\":$t}]"` を送る。`applied` で、取りに行くと `$m` の最後の `meal` の `eatenAt` が `$t`
@@ -63,6 +67,7 @@ Preconditions:
 - 24時間に受け取る写真の数の上限は、届くまでの要求が回数の歯止めで数分かかるので通さない。食事が届かないまま期限を過ぎた写真の控えの取り消しと、写真が届かないまま期限を過ぎた食事が `failed` になるところは、手元では時刻を動かせないので通せない
 - `429` は、アカウントごとの回数の歯止め（1分に 120 回）でも返る。「食事より先に届く写真の数の上限」の項目は、新しいアカウントで1回だけ通し、やり直すときは別の名前でサインインし直す。101 回目より前に `429` が出たら、回数の歯止めと読む
 - 推定は Durable Object のアラームで進むので、送った直後の取りに行く要求にはまだ出ない。固定の時間でなく、状態が変わるまで読む
+- 分かれた食事に添えた文のうち、写真に無く、どの食事で食べたか書かれていない料理（「バニラアイスも1個食べた」だけなど）は、指示では1番目の食事だけに頼んでいるが、モデルがどの食事にも入れることがある
 - 栄養成分表示の項目は、本物のモデルの読み取りに頼るので、1回の外れで壊れたと読まない。読み取りの揺れは `server/evals/nutrition-label/` の評価で見る
 - 推定できた料理を使う入口（料理の名前〈上限より長い名前を含む〉・量・材料の量を直す、料理を足す・消す、表示の料理の名前を直す）は、結果まで見るならどれも鍵が要る。鍵の無い回で通せるのは、食事が `failed` になったあとに料理を足し（`estimating` まで）、消すところだけ
 - 「上限より長い名前に直す」は「料理の名前を直す」より先に送る。名前を直して推定し直しを始めた料理（材料がすべて栄養成分表示の料理は始めない）は、推定し直しが終わるまで `awaiting_estimation` で断られ、`out_of_range` まで届かない
