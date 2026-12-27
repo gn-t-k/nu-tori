@@ -61,7 +61,7 @@ extension FakeSyncServerTests {
                         estimatedDishes: { _ in LearnedUsualDishes.withIngredient(dish) },
                         learnsUsualDishes: true))
                 _ = try await client.pushSyncWrites(
-                    [.createMeal(writeId: UUID(), meal: meal)], isFinalBatch: true,
+                    [.createMeal(writeId: UUID(), meal: meal, sentText: nil)], isFinalBatch: true,
                     clientState: .fixture())
             }
 

@@ -190,7 +190,7 @@ struct FakeSyncServerTests {
                     records: [], startedOn: FakeSyncServerTests.startedOn,
                     estimatedDishes: { _ in [.dish(dish)] }))
             _ = try await client.pushSyncWrites(
-                [.createMeal(writeId: UUID(), meal: meal)], isFinalBatch: true,
+                [.createMeal(writeId: UUID(), meal: meal, sentText: nil)], isFinalBatch: true,
                 clientState: .fixture())
         }
 
@@ -236,7 +236,7 @@ struct FakeSyncServerTests {
                     records: [], startedOn: FakeSyncServerTests.startedOn,
                     estimatedDishes: { _ in [.dish(dish)] }, mealEstimation: .afterPulls(2)))
             _ = try await client.pushSyncWrites(
-                [.createMeal(writeId: UUID(), meal: meal)], isFinalBatch: true,
+                [.createMeal(writeId: UUID(), meal: meal, sentText: nil)], isFinalBatch: true,
                 clientState: .fixture())
         }
 
@@ -281,7 +281,7 @@ struct FakeSyncServerTests {
                     estimatedDishes: { _ in [.dish(dish)] },
                     mealEstimation: .afterEatenAtCorrected))
             _ = try await client.pushSyncWrites(
-                [.createMeal(writeId: UUID(), meal: meal)], isFinalBatch: true,
+                [.createMeal(writeId: UUID(), meal: meal, sentText: nil)], isFinalBatch: true,
                 clientState: .fixture())
             _ = try await client.pullSyncChanges(afterSequence: 0, clientState: .fixture())
         }
@@ -340,7 +340,7 @@ struct FakeSyncServerTests {
                     records: [], startedOn: FakeSyncServerTests.startedOn,
                     estimatedDishes: { _ in [.dish(dish)] }))
             _ = try await client.pushSyncWrites(
-                [.createMeal(writeId: UUID(), meal: meal)], isFinalBatch: true,
+                [.createMeal(writeId: UUID(), meal: meal, sentText: nil)], isFinalBatch: true,
                 clientState: .fixture())
             _ = try await client.pullSyncChanges(afterSequence: 0, clientState: .fixture())
         }

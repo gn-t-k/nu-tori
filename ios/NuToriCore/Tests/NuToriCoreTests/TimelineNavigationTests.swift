@@ -211,7 +211,7 @@ struct TimelineNavigationTests {
                     usualDishes: NuToriCore.UsualDishes(
                         dishIds: card.contents.dishes.map(\.dish.id)))
                 navigation = TimelineNavigation()
-                _ = navigation.receive(.cameraTapped, on: snapshot)
+                _ = navigation.receive(.cameraTapped(canAddPhoto: true), on: snapshot)
                 _ = navigation.receive(.cameraNotPermitted, on: snapshot)
                 _ = navigation.receive(.usualDishesTapped, on: snapshot)
             }
@@ -256,7 +256,7 @@ struct TimelineNavigationTests {
         init() throws {
             snapshot = try .fixture()
             navigation = TimelineNavigation()
-            effects = navigation.receive(.cameraTapped, on: snapshot)
+            effects = navigation.receive(.cameraTapped(canAddPhoto: true), on: snapshot)
         }
 
         @Test("カメラを開く前に、許可を確かめるよう頼むこと")
@@ -265,11 +265,45 @@ struct TimelineNavigationTests {
             #expect(navigation.presentation == .camera(.preparing))
         }
 
+        @Test("用意できたら、カメラを出してキーボードを下げること")
+        mutating func showsCamera() {
+            let ready = navigation.receive(.cameraReady, on: snapshot)
+            #expect(navigation.presentation == .camera(.showing))
+            #expect(ready == [.dismissKeyboard])
+        }
+
         @Test("許可されていなければ、開かずに知らせを出し、出したことを送ること")
         mutating func showsNoticeWhenNotPermitted() {
             let notPermitted = navigation.receive(.cameraNotPermitted, on: snapshot)
             #expect(navigation.presentation == .cameraPermissionNotice)
             #expect(notPermitted == [.capture(.cameraPermissionNoticeShown)])
+        }
+    }
+
+    @Suite("食事の画面を開いているあいだに、ホーム画面の「撮る」から来たとき")
+    struct CameraFromHome {
+        var navigation: TimelineNavigation
+        let snapshot: TimelineSnapshot
+
+        init() throws {
+            snapshot = try .fixture()
+            navigation = TimelineNavigation()
+            _ = navigation.receive(.mealRequested(UUID()), on: snapshot)
+        }
+
+        @Test("タイムラインまで戻って、カメラを用意すること")
+        mutating func returnsToTimeline() {
+            let effects = navigation.receive(.cameraTapped(canAddPhoto: true), on: snapshot)
+            #expect(navigation.path.isEmpty)
+            #expect(effects == [.prepareCamera])
+        }
+
+        @Test("入力欄の写真がもう増やせなければ、カメラを出さずに書く欄へ戻すこと")
+        mutating func returnsToFullDraft() {
+            let effects = navigation.receive(.cameraTapped(canAddPhoto: false), on: snapshot)
+            #expect(navigation.path.isEmpty)
+            #expect(navigation.presentation == nil)
+            #expect(effects == [.focusComposer])
         }
     }
 
@@ -283,7 +317,7 @@ struct TimelineNavigationTests {
             day = CalendarDay(year: 2026, month: 10, day: 29)
             snapshot = try .fixture()
             navigation = TimelineNavigation()
-            _ = navigation.receive(.cameraTapped, on: snapshot)
+            _ = navigation.receive(.cameraTapped(canAddPhoto: true), on: snapshot)
             _ = navigation.receive(.cameraNotPermitted, on: snapshot)
         }
 
@@ -308,15 +342,40 @@ struct TimelineNavigationTests {
         init() throws {
             snapshot = try .fixture()
             navigation = TimelineNavigation()
-            _ = navigation.receive(.cameraTapped, on: snapshot)
+            _ = navigation.receive(.cameraTapped(canAddPhoto: true), on: snapshot)
             _ = navigation.receive(.cameraReady, on: snapshot)
         }
 
-        @Test("取り消すと、閉じて取り消したこととタイムラインを見たことを送ること")
+        @Test("取り消すと、閉じて取り消したことを送ること")
         mutating func cancels() {
             let cancelled = navigation.receive(.cameraCancelled, on: snapshot)
             #expect(navigation.presentation == nil)
-            #expect(cancelled == [.capture(.cameraCancelled), .capture(.screen(.timeline))])
+            #expect(cancelled == [.capture(.cameraCancelled)])
+        }
+
+        @Test("写真を使うと、閉じて書く欄に移ること")
+        mutating func movesToComposerAfterUsing() {
+            let used = navigation.receive(.photoUsed, on: snapshot)
+            #expect(navigation.presentation == nil)
+            #expect(used == [.focusComposer])
+        }
+
+        @Test("書く欄に移ると、閉じること")
+        mutating func closesOnComposerFocus() {
+            _ = navigation.receive(.composerFocused, on: snapshot)
+            #expect(navigation.presentation == nil)
+        }
+
+        @Test("ほかの画面へ潜ると、閉じること")
+        mutating func closesOnLeaving() {
+            _ = navigation.receive(.timelineLeft, on: snapshot)
+            #expect(navigation.presentation == nil)
+        }
+
+        @Test("タイムラインを動かしても、開いたままにすること")
+        mutating func staysOnScroll() {
+            _ = navigation.receive(.timelineScrolled, on: snapshot)
+            #expect(navigation.presentation == .camera(.showing))
         }
     }
 

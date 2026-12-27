@@ -65,7 +65,9 @@ extension TimelineTests {
                 timeline = Undelivered.timeline(
                     meals: [sent, created],
                     pending: [
-                        try PendingMealWrite(enqueuedAt: meal.sentAt, write: .create(meal)).entry()
+                        try PendingMealWrite(
+                            enqueuedAt: meal.sentAt, write: .create(meal, sentText: nil)
+                        ).entry()
                     ])
             }
 

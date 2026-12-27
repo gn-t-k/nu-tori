@@ -7,7 +7,9 @@ import Testing
 
 @Suite("食事のキャッシュの行")
 struct CachedMealCacheTests {
-    static func meal(id: UUID, entry: Meal.Entry, photoIds: [UUID]) throws -> Meal {
+    static func meal(
+        id: UUID, entry: Meal.Entry, photoIds: [UUID]
+    ) throws -> Meal {
         Meal(
             id: id, eatenAt: Date(timeIntervalSince1970: 1_790_046_600),
             eatenUtcOffsetSeconds: 32_400, sentAt: Date(timeIntervalSince1970: 1_790_046_660.25),
@@ -46,7 +48,7 @@ struct CachedMealCacheTests {
             (store, cache, picked, written) = try CachedMealCacheTests.filledCache()
         }
 
-        @Test("足した食事と同じ食事を、写真の並び順と入口を保って読めること")
+        @Test("足した食事と同じ食事を、写真の並び順と入口と添えた文を保って読めること")
         func readsBackSameRecords() throws {
             #expect(Set(try cache.savedRecords()) == [picked, written])
         }
@@ -69,7 +71,7 @@ struct CachedMealCacheTests {
                     eatenUtcOffsetSeconds: -14_400,
                     sentAt: Date(timeIntervalSince1970: 1_790_050_260),
                     sentTimeZone: try #require(TimeZone(identifier: "America/New_York")),
-                    entry: .captured, photoIds: [UUID()])
+                    entry: .captured(sentTextId: nil), photoIds: [UUID()])
             }
 
             @Test("行を増やさず、送った文章の ID も含めて値が替わること")
@@ -108,11 +110,12 @@ struct CachedMealCacheTests {
             store = try SwiftDataSyncStore(inMemory: true)
             let context = store.container.mainContext
             cache = SwiftDataKeyedRecordCache(context: context)
-            readable = try CachedMealCacheTests.meal(id: UUID(), entry: .captured, photoIds: [])
+            readable = try CachedMealCacheTests.meal(
+                id: UUID(), entry: .captured(sentTextId: nil), photoIds: [])
             let unknownTimeZone = try CachedMealCacheTests.meal(
-                id: UUID(), entry: .captured, photoIds: [])
+                id: UUID(), entry: .captured(sentTextId: nil), photoIds: [])
             let unknownEntry = try CachedMealCacheTests.meal(
-                id: UUID(), entry: .captured, photoIds: [])
+                id: UUID(), entry: .captured(sentTextId: nil), photoIds: [])
             let writtenWithoutSentText = try CachedMealCacheTests.meal(
                 id: UUID(), entry: .written(sentTextId: UUID()), photoIds: [])
             try cache.upsert(readable)

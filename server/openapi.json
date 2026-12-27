@@ -547,7 +547,7 @@
           },
           "sentTextId": {
             "type": "string",
-            "description": "文章の食事なら、作った送った文章の ID。写真の食事には無い"
+            "description": "つながる送った文章の ID。文章の食事と、写真に文を添えた食事にある"
           }
         },
         "required": [
@@ -1635,6 +1635,25 @@
               "entryMethod",
               "photos"
             ]
+          },
+          "sentText": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^[\\da-f]{8}-[\\da-f]{4}-[\\da-f]{4}-[\\da-f]{4}-[\\da-f]{12}$"
+              },
+              "body": {
+                "type": "string",
+                "example": "ご飯は半分残した"
+              }
+            },
+            "required": [
+              "id",
+              "body"
+            ],
+            "description": "写真に添えた文。食事と読み分け済みの送った文章として作り、料理と量の推定に使う。送った時刻とタイムゾーンは食事と同じ。body の受け付ける値は create_sent_text と同じ"
           }
         },
         "required": [

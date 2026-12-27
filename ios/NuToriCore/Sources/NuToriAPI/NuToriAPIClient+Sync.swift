@@ -159,9 +159,9 @@ extension SyncWriteResult.RejectionReason {
 
     private static let known: [Self] = [
         .outOfRange, .invalidTimeZone, .versionTooLow, .recordNotFound, .recordBeforeStartedOn,
-        .invalidEntryMethod, .duplicatePhotoIds, .photoAlreadyUsed, .invalidNoticeType,
-        .invalidTargetOn, .ingredientsReplaced, .awaitingEstimation, .notClassifiedAsMeal,
-        .replyNotFailed, .sourceChanged,
+        .invalidEntryMethod, .duplicatePhotoIds, .photoAlreadyUsed, .sentTextAlreadyUsed,
+        .invalidNoticeType, .invalidTargetOn, .ingredientsReplaced, .awaitingEstimation,
+        .notClassifiedAsMeal, .replyNotFailed, .sourceChanged,
     ]
 
     var serverName: String {
@@ -174,6 +174,7 @@ extension SyncWriteResult.RejectionReason {
         case .invalidEntryMethod: "invalid_entry_method"
         case .duplicatePhotoIds: "duplicate_photo_ids"
         case .photoAlreadyUsed: "photo_already_used"
+        case .sentTextAlreadyUsed: "sent_text_already_used"
         case .invalidNoticeType: "invalid_notice_type"
         case .invalidTargetOn: "invalid_target_on"
         case .ingredientsReplaced: "ingredients_replaced"

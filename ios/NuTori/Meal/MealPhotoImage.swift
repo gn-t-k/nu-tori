@@ -3,11 +3,10 @@ import ImageIO
 import UIKit
 
 nonisolated enum MealPhotoImage {
-    @concurrent static func thumbnail(at url: URL) async -> UIImage? {
+    @concurrent static func thumbnail(at url: URL, maxPixelSize: Int) async -> UIImage? {
         guard let source = CGImageSourceCreateWithURL(url as CFURL, nil) else {
             return nil
         }
-        let maxPixelSize = 900
         let options: [CFString: Any] = [
             kCGImageSourceCreateThumbnailFromImageAlways: true,
             kCGImageSourceCreateThumbnailWithTransform: true,

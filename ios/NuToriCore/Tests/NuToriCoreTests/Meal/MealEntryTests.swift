@@ -9,7 +9,7 @@ struct MealEntryTests {
         let entry: Meal.Entry
 
         init() {
-            entry = .captured
+            entry = .captured(sentTextId: nil)
         }
 
         @Test("写真の入口と判定すること")

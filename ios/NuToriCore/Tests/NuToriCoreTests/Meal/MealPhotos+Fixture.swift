@@ -25,8 +25,30 @@ extension MealPhotos {
         )
     }
 
+    func capturingLunch(_ originals: [Data] = [Data([0x01])], typed text: String = "")
+        throws -> UserEdit
+    {
+        let photos = originals.map { (photo: ComposerDraft.Photo.takenAtLunch(), data: $0) }
+        let draft = ComposerDraft(
+            mealId: UUID(), text: TextDraft(text: text), photos: photos.map(\.photo))
+        try keepDraft(
+            draft,
+            adding: Dictionary(uniqueKeysWithValues: photos.map { ($0.photo.id, $0.data) }))
+        return .recordCapturedMeal(draft, sentAt: Date(timeIntervalSince1970: 1_790_046_660))
+    }
+
     static func downscaled(_ original: Data) -> Data {
         Data("縮小版:".utf8) + original
+    }
+}
+
+extension ComposerDraft.Photo {
+    static func takenAtLunch() -> ComposerDraft.Photo {
+        ComposerDraft.Photo(
+            id: UUID(),
+            exif: .takenAt(
+                PhotoExif.WallClock(year: 2026, month: 9, day: 22, hour: 12, minute: 10, second: 0),
+                utcOffsetSeconds: 32_400))
     }
 }
 
@@ -37,7 +59,8 @@ extension MealPhotos.Folders {
         return MealPhotos.Folders(
             originals: root.appending(path: "originals"),
             uploads: root.appending(path: "uploads"),
-            fetched: root.appending(path: "fetched")
+            fetched: root.appending(path: "fetched"),
+            drafts: root.appending(path: "drafts")
         )
     }
 }

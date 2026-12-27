@@ -78,7 +78,7 @@ struct UserEditTests {
                 let card = try MealCard.fixture(status: .estimated)
                 let dish = Dish.fixture(mealId: card.meal.id)
                 let editedAt = try Date("2026-09-24T13:00:00+09:00", strategy: .iso8601)
-                recordCapturedMeal = .recordCapturedMeal(photo, sentAt: editedAt)
+                recordCapturedMeal = .recordCapturedMeal(.empty(), sentAt: editedAt)
                 recordPickedMeals = .recordPickedMeals([photo], pickedAt: editedAt)
                 correctMealTime = .correctMealTime(card, eatenAt: editedAt)
                 addDish = .addDish(named: "味噌汁", to: card)
@@ -143,6 +143,22 @@ struct UserEditTests {
             func skipsReplyResend() {
                 #expect(resendReply.healthExport == .none)
             }
+        }
+    }
+
+    @Suite("文を添えた2枚の写真で食事を記録する編集")
+    struct CaptionedMeal {
+        @Test("写真の枚数と添えたかの旗だけを観測に送り、文の中身と長さは載せないこと")
+        func reportsFlagOnly() throws {
+            let edit = UserEdit.recordCapturedMeal(
+                ComposerDraft(
+                    mealId: UUID(), text: TextDraft(text: "ご飯は半分残した"),
+                    photos: [.takenAtLunch(), .takenAtLunch()]),
+                sentAt: try Date("2026-09-24T13:00:00+09:00", strategy: .iso8601))
+
+            #expect(
+                edit.aftermath.usage
+                    == .mealRecorded(entry: .captured, photoCount: 2, captioned: true))
         }
     }
 

@@ -17,7 +17,7 @@ struct MealWireCoding: RecordKindWriteWireCoding {
     }
 
     func wire(of write: SyncWrite) -> SyncWrite.Wire? {
-        if case .createMeal(let writeId, let meal) = write {
+        if case .createMeal(let writeId, let meal, let sentText) = write {
             return .init(
                 recordId: meal.id,
                 body: .createMeal(
@@ -32,7 +32,10 @@ struct MealWireCoding: RecordKindWriteWireCoding {
                             sentTimeZone: meal.sentTimeZone.identifier,
                             entryMethod: meal.entryMethod.wireName,
                             photos: meal.photoIds.map { .init(id: $0.canonicalString) }
-                        )
+                        ),
+                        sentText: sentText.map {
+                            .init(id: $0.id.canonicalString, body: $0.body)
+                        }
                     )
                 ))
         }
@@ -96,9 +99,15 @@ struct MealWireCoding: RecordKindWriteWireCoding {
         func sentWrite(_ wire: Components.Schemas.SyncWrite) throws -> SyncWrite? {
             if case .createMeal(let write) = wire {
                 let meal = write.meal
+                let sentText = try write.sentText.map {
+                    SyncedSentText(
+                        id: try uuid($0.id), body: $0.body,
+                        sentAt: Date(millisecondsSince1970: meal.sentAt),
+                        timeZone: try knownTimeZone(meal.sentTimeZone))
+                }
                 guard
                     let entryMethod = SyncedMeal.EntryMethod(
-                        wireName: meal.entryMethod, sentTextId: nil)
+                        wireName: meal.entryMethod, sentTextId: sentText?.id)
                 else {
                     throw SentSyncWrites.MalformedBodyError(reason: "知らない入口 \(meal.entryMethod)")
                 }
@@ -112,7 +121,8 @@ struct MealWireCoding: RecordKindWriteWireCoding {
                         sentTimeZone: try knownTimeZone(meal.sentTimeZone),
                         entryMethod: entryMethod,
                         photoIds: try meal.photos.map { try uuid($0.id) }
-                    ))
+                    ),
+                    sentText: sentText)
             }
             if case .createUsualDishMeal(let write) = wire {
                 let meal = write.meal
@@ -198,13 +208,7 @@ extension SyncChange {
                 sentAt: meal.sentAt.millisecondsSince1970,
                 sentTimeZone: meal.sentTimeZone.identifier,
                 entryMethod: meal.entryMethod.wireName,
-                sentTextId: {
-                    if case .written(let sentTextId) = meal.entryMethod {
-                        sentTextId.canonicalString
-                    } else {
-                        nil
-                    }
-                }(),
+                sentTextId: meal.entryMethod.sentTextId?.canonicalString,
                 photos: meal.photoIds.map { .init(id: $0.canonicalString) }
             )
         }

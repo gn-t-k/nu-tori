@@ -20,11 +20,13 @@ public actor MealPhotos: BackgroundTransferStore {
         public let originals: URL
         public let uploads: URL
         public let fetched: URL
+        public let drafts: URL
 
-        public init(originals: URL, uploads: URL, fetched: URL) {
+        public init(originals: URL, uploads: URL, fetched: URL, drafts: URL) {
             self.originals = originals
             self.uploads = uploads
             self.fetched = fetched
+            self.drafts = drafts
         }
     }
 
@@ -124,13 +126,13 @@ public actor MealPhotos: BackgroundTransferStore {
 
     public func cancelAndDeleteAll() async throws {
         await uploader.cancelAllUploads()
-        for folder in [folders.originals, folders.uploads, folders.fetched]
+        for folder in [folders.originals, folders.uploads, folders.fetched, folders.drafts]
         where Self.exists(folder) {
             try FileManager.default.removeItem(at: folder)
         }
     }
 
-    private let folders: Folders
+    let folders: Folders
     private let uploader: any MealPhotoUploader
     private let downscale: @Sendable (Data) throws -> Data
     private let client: NuToriAPIClient
@@ -168,7 +170,7 @@ public actor MealPhotos: BackgroundTransferStore {
         }
     }
 
-    private static func exists(_ file: URL) -> Bool {
+    static func exists(_ file: URL) -> Bool {
         FileManager.default.fileExists(atPath: file.path(percentEncoded: false))
     }
 
@@ -210,7 +212,7 @@ public actor MealPhotos: BackgroundTransferStore {
         }
     }
 
-    private func write(_ data: Data, to file: URL) throws {
+    func write(_ data: Data, to file: URL) throws {
         try FileManager.default.createDirectory(
             at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
         try data.write(to: file, options: .atomic)

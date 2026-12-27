@@ -110,6 +110,11 @@ public actor RecordSync {
         return notices.contains { $0.id == noticeId }
     }
 
+    public func hasMeal(id mealId: UUID) async -> Bool {
+        let meals = (try? await store.meals()) ?? []
+        return meals.contains { $0.id == mealId }
+    }
+
     public func subscriptionStatus() async -> SubscriptionStatus? {
         try? await store.subscriptionStatus()
     }

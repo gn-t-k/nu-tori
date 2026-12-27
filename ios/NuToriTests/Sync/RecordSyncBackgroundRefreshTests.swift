@@ -68,7 +68,8 @@ private func makeRuntime(store: SwiftDataSyncStore, clock: DeviceClock) throws -
                     clock: clock),
                 startBackgroundDelivery: { _ in },
                 reminderCenter: UITestReminderCenter(),
-                subscriptionStore: UITestSubscriptionStore(purchaseResult: .cancels)
+                subscriptionStore: UITestSubscriptionStore(purchaseResult: .cancels),
+                camera: UITestCamera()
             ),
             appleCredentials: AuthorizedAppleCredentialChecker(),
             observation: ObservationSessions(
@@ -78,7 +79,8 @@ private func makeRuntime(store: SwiftDataSyncStore, clock: DeviceClock) throws -
             mealPhotoFolders: MealPhotos.Folders(
                 originals: photoRoot.appending(path: "originals"),
                 uploads: photoRoot.appending(path: "uploads"),
-                fetched: photoRoot.appending(path: "fetched")
+                fetched: photoRoot.appending(path: "fetched"),
+                drafts: photoRoot.appending(path: "drafts")
             ),
             mealPhotoUploader: photoUploader,
             finishedMealPhotoUploads: photoUploader.finishedUploads,

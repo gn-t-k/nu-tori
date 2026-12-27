@@ -11,10 +11,12 @@ import SwiftData
     let appLockout: AppLockout
     // 記録忘れの通知を押したことを受け取る。通知の置き場は受け取り手を強く持たないので、ここで持つ
     let reminderTaps: MissedWeightReminderTapReceiver
+    let camera: any CameraHardware
 
     init(
         container: ModelContainer, recordSync: RecordSync, syncTriggers: RecordSyncTriggers,
-        model: RootModel, appLockout: AppLockout, reminderTaps: MissedWeightReminderTapReceiver
+        model: RootModel, appLockout: AppLockout, reminderTaps: MissedWeightReminderTapReceiver,
+        camera: any CameraHardware
     ) {
         self.container = container
         self.recordSync = recordSync
@@ -22,6 +24,7 @@ import SwiftData
         self.model = model
         self.appLockout = appLockout
         self.reminderTaps = reminderTaps
+        self.camera = camera
     }
 
     static func forThisLaunch() -> AppRuntime? {
@@ -63,6 +66,7 @@ import SwiftData
         let startBackgroundDelivery: @Sendable (@escaping @Sendable () async -> Void) async -> Void
         let reminderCenter: any MissedWeightRecordReminderCenter
         let subscriptionStore: any SubscriptionStore
+        let camera: any CameraHardware
 
         static func live() -> DeviceParts {
             let healthStore = HealthKitHealthStore()
@@ -72,7 +76,8 @@ import SwiftData
                     await healthStore.startDeliveringUpdates(onWake: onWake)
                 },
                 reminderCenter: UserNotificationReminderCenter(),
-                subscriptionStore: StoreKitSubscriptionStore()
+                subscriptionStore: StoreKitSubscriptionStore(),
+                camera: BuiltInCamera()
             )
         }
     }
@@ -96,7 +101,8 @@ import SwiftData
                     originals: .applicationSupportDirectory.appending(
                         path: "meal-photos/originals"),
                     uploads: .applicationSupportDirectory.appending(path: "meal-photos/uploads"),
-                    fetched: .cachesDirectory.appending(path: "meal-photos")
+                    fetched: .cachesDirectory.appending(path: "meal-photos"),
+                    drafts: .applicationSupportDirectory.appending(path: "meal-photos/drafts")
                 ),
                 mealPhotoUploader: photoUploader,
                 finishedMealPhotoUploads: photoUploader.finishedUploads,
@@ -230,7 +236,11 @@ import SwiftData
         Task { await subscriptionPurchases.watchTransactionUpdates() }
         let model = RootModel(
             accountSession: session, recordSync: sync, reflector: reflector, health: health,
-            missedWeightRecordWatch: missedWeightRecordWatch, goalSetup: goalSetup,
+            missedWeightRecordWatch: missedWeightRecordWatch,
+            composerDraft: ComposerDraftKeeper(
+                photos: mealPhotos, isRecorded: { await sync.hasMeal(id: $0) },
+                errorReporting: observation.errorReporting),
+            goalSetup: goalSetup,
             termsAgreement: TermsAgreementPrompt(client: client, analytics: observation.analytics),
             subscriptionPurchases: subscriptionPurchases,
             clock: clock)
@@ -240,6 +250,6 @@ import SwiftData
         return AppRuntime(
             container: store.container, recordSync: sync,
             syncTriggers: RecordSyncTriggers(recordSync: sync, health: health), model: model,
-            appLockout: appLockout, reminderTaps: reminderTaps)
+            appLockout: appLockout, reminderTaps: reminderTaps, camera: parts.device.camera)
     }
 }

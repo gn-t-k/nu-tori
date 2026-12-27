@@ -30,7 +30,7 @@ struct SentSyncWritesTests {
                     writeId: UUID(), settingsId: UUID(), sendsUsageData: true),
                 .updateMealFeedbackSetting(
                     writeId: UUID(), settingsId: UUID(), showsMealFeedback: false),
-                .createMeal(writeId: UUID(), meal: try .fixture()),
+                .createMeal(writeId: UUID(), meal: try .fixture(), sentText: nil),
                 .createUsualDishMeal(writeId: UUID(), meal: try .fixture()),
                 .updateMeal(
                     writeId: UUID(), mealId: UUID(),

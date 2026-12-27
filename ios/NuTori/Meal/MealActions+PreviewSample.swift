@@ -14,7 +14,7 @@
             loadPhoto: @escaping (_ mealId: UUID, _ photoId: UUID) async -> UIImage?
         ) -> MealActions {
             MealActions(
-                prepareCamera: { .noCamera },
+                camera: UITestCamera(),
                 photoSelection: .picker,
                 loadPhoto: loadPhoto
             )

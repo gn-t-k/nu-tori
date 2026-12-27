@@ -16,6 +16,7 @@ struct RootModelDevice {
     let log: CallLog
     let reflector: RecordSyncReflector
     let todayGlances: PublishedTodayGlances
+    let mealPhotos: MealPhotos
     let model: RootModel
     let madeGoalSetupFlows: Tally
 
@@ -52,6 +53,7 @@ struct RootModelDevice {
         let analytics = AnalyticsSessionMock.ok(log: log)
         let errorReporting = ErrorReportingSessionMock.ok()
         let mealPhotos = MealPhotos.fixture()
+        self.mealPhotos = mealPhotos
         let healthEngine = HealthSyncEngine.fixture(
             healthStore: healthStore, store: store, now: { now })
         let health = HealthSyncSession(
@@ -130,6 +132,9 @@ struct RootModelDevice {
             reflector: reflector,
             health: health,
             missedWeightRecordWatch: missedWeightRecordWatch,
+            composerDraft: ComposerDraftKeeper(
+                photos: mealPhotos, isRecorded: { await recordSync.hasMeal(id: $0) },
+                errorReporting: errorReporting),
             goalSetup: GoalSetupSession(
                 today: deviceClock.today,
                 start: { try await recordSync.goalSetupStart(today: $0) },

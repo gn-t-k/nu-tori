@@ -60,11 +60,7 @@ export const beginEstimationAttempts = (
         photoIds: meal.photoIds,
         target: match(target)
           .returnType<BegunEstimationAttempt["target"]>()
-          .with({ type: "meal" }, () =>
-            meal.sentTextId === undefined
-              ? { type: "meal" }
-              : { type: "written_meal", sentText: findSentText(stores, meal.sentTextId) },
-          )
+          .with({ type: "meal" }, () => findMealTarget(stores, meal))
           .with({ type: "dish" }, ({ dishId }) => ({
             type: "dish",
             dish: computeDishToReestimate(stores, dishId),
@@ -145,13 +141,24 @@ const findScheduledMeal = (stores: Pick<RecordKindStores, "meal">, mealId: Recor
   return meal;
 };
 
+const findMealTarget = (
+  stores: Pick<RecordKindStores, "sentText">,
+  meal: Meal,
+): BegunEstimationAttempt["target"] => {
+  const sentText =
+    meal.sentTextId === undefined ? undefined : findSentText(stores, meal.sentTextId);
+  return sentText === undefined || meal.entryMethod !== "written"
+    ? { type: "meal", caption: sentText?.body }
+    : { type: "written_meal", sentText };
+};
+
 const findSentText = (
   stores: Pick<RecordKindStores, "sentText">,
   sentTextId: RecordId,
 ): SentText => {
   const sentText = stores.sentText.find(sentTextId);
   if (sentText === undefined) {
-    throw new Error(`文章の食事を作った送った文章が無い: ${sentTextId}`);
+    throw new Error(`食事につながる送った文章が無い: ${sentTextId}`);
   }
   return sentText;
 };

@@ -4,45 +4,24 @@ import SwiftUI
 import UIKit
 
 struct TimelineComposer: View {
+    let draft: ComposerDraft
+    let isSending: Bool
     let requiresSubscription: Bool
     let preparingWeightEntry: Bool
     let showsCameraNotice: Bool
     let showsUsualDishes: Bool
+    let focusRequests: Int
+    let loadPhoto: (_ photoId: UUID) async -> UIImage?
+    let onEdit: (_ change: (inout TextDraft) -> Void) -> Void
+    let onRemovePhoto: (_ photoId: UUID) -> Void
     let onCapture: () -> Void
     let onPickPhotos: () -> Void
     let onWeight: () -> Void
     let onUsualDishes: () -> Void
     let onPresetTapped: (TextPreset) -> Void
-    let onSendText: (TextDraft) -> Void
+    let onFocused: () -> Void
+    let onSend: () -> Void
     let onOpenPaywall: () -> Void
-
-    init(
-        requiresSubscription: Bool,
-        preparingWeightEntry: Bool,
-        showsCameraNotice: Bool,
-        showsUsualDishes: Bool,
-        initialDraft: TextDraft,
-        onCapture: @escaping () -> Void,
-        onPickPhotos: @escaping () -> Void,
-        onWeight: @escaping () -> Void,
-        onUsualDishes: @escaping () -> Void,
-        onPresetTapped: @escaping (TextPreset) -> Void,
-        onSendText: @escaping (TextDraft) -> Void,
-        onOpenPaywall: @escaping () -> Void
-    ) {
-        self.requiresSubscription = requiresSubscription
-        self.preparingWeightEntry = preparingWeightEntry
-        self.showsCameraNotice = showsCameraNotice
-        self.showsUsualDishes = showsUsualDishes
-        self.onCapture = onCapture
-        self.onPickPhotos = onPickPhotos
-        self.onWeight = onWeight
-        self.onUsualDishes = onUsualDishes
-        self.onPresetTapped = onPresetTapped
-        self.onSendText = onSendText
-        self.onOpenPaywall = onOpenPaywall
-        _draft = State(initialValue: initialDraft)
-    }
 
     var body: some View {
         VStack(spacing: 8) {
@@ -75,7 +54,14 @@ struct TimelineComposer: View {
                         field
                     }
                 }
-                .animation(composerMotion, value: draft.text.isEmpty)
+                .animation(Self.motion, value: draft.isBlank)
+                if !draft.canAddPhoto {
+                    Text("写真は1食に\(MealDraft.maxPhotosPerMeal)枚までです")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .accessibilityIdentifier("composer-photo-limit")
+                }
                 if let notice = draft.lengthNotice {
                     lengthNoticeText(notice)
                         .font(.footnote)
@@ -86,15 +72,26 @@ struct TimelineComposer: View {
                 }
                 aiReplyNote
             }
+            .animation(Self.motion, value: draft.photos)
             .padding(.horizontal)
             .padding(.vertical, 8)
             // 抜けるプリセットの行はバーが縮んだあとも元の位置で薄れるので、バーの外（タイムラインの上）に描かないよう切る。
             .clipped()
             .background(.bar)
         }
+        .onChange(of: focusRequests) { _, _ in
+            fieldFocused = true
+        }
+        .onChange(of: fieldFocused) { _, focused in
+            if focused {
+                onFocused()
+            }
+        }
     }
 
-    @State private var draft: TextDraft
+    // DESIGN.md の「動き」の「出入り」の既定（0.35 秒）に従わず短くする。1日に何度も触るので、気づかない程度にそろえる
+    static let motion: Animation = .smooth(duration: 0.2)
+
     @FocusState private var fieldFocused: Bool
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -114,6 +111,7 @@ struct TimelineComposer: View {
     @ViewBuilder private var circleButtons: some View {
         Menu {
             Button("写真を撮る", systemImage: "camera", action: onCapture)
+                .disabled(!draft.canAddPhoto)
                 .accessibilityIdentifier("composer-capture")
             Button("写真を選ぶ", systemImage: "photo.on.rectangle", action: onPickPhotos)
                 .accessibilityIdentifier("composer-photos")
@@ -143,7 +141,7 @@ struct TimelineComposer: View {
             HStack(spacing: 12) {
                 ForEach(TextPreset.allCases, id: \.self) { preset in
                     Button {
-                        updateDraft { $0.insert(preset) }
+                        edit { $0.insert(preset) }
                         fieldFocused = true
                         onPresetTapped(preset)
                     } label: {
@@ -195,10 +193,39 @@ struct TimelineComposer: View {
     }
 
     private var field: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            if draft.isMeal {
+                photos
+                    .transition(.opacity)
+            }
+            textRow
+        }
+        .background(Color(.secondarySystemGroupedBackground), in: fieldShape)
+        .overlay(fieldShape.stroke(Color(.separator), lineWidth: 0.5))
+    }
+
+    private var photos: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack {
+                ForEach(draft.photos) { photo in
+                    ComposerPhotoThumbnail(photo: photo, loadPhoto: loadPhoto) {
+                        onRemovePhoto(photo.id)
+                    }
+                    .disabled(isSending)
+                    .transition(.opacity)
+                }
+            }
+            // DESIGN.md（余白は標準に任せる）に従わず、写真の角と欄の角の丸み（18）の間をそろえる
+            .padding([.horizontal, .top], 8)
+        }
+    }
+
+    private var textRow: some View {
         HStack(alignment: .bottom, spacing: 8) {
             TextField(
-                "書く",
-                text: Binding(get: { draft.text }, set: { text in updateDraft { $0.text = text } }),
+                draft.isMeal ? "例：ごはん少なめ" : "書く",
+                text: Binding(
+                    get: { draft.text.text }, set: { text in edit { $0.text = text } }),
                 axis: .vertical
             )
             .font(.body)
@@ -208,8 +235,8 @@ struct TimelineComposer: View {
             .padding(.vertical, 7)
             .disabled(requiresSubscription)
             .accessibilityIdentifier("composer-field")
-            if !draft.text.isEmpty {
-                Button(action: send) {
+            if !draft.isBlank {
+                Button(action: onSend) {
                     Image(systemName: "arrow.up")
                         .fontWeight(.semibold)
                 }
@@ -228,10 +255,8 @@ struct TimelineComposer: View {
         }
         // DESIGN.md（余白は標準に任せる）に従わず、文字を角の丸み（18）の内側に収める。標準の .padding()（16）は角の丸みと合わないため
         .padding(.leading, 14)
-        .padding(.trailing, draft.text.isEmpty ? 14 : 0)
+        .padding(.trailing, draft.isBlank ? 14 : 0)
         .frame(minHeight: Self.fieldMinHeight)
-        .background(Color(.secondarySystemGroupedBackground), in: fieldShape)
-        .overlay(fieldShape.stroke(Color(.separator), lineWidth: 0.5))
     }
 
     private static let fieldMinHeight: CGFloat = 36
@@ -279,30 +304,16 @@ struct TimelineComposer: View {
         }
     }
 
-    private var canSend: Bool { draft.canSend && !requiresSubscription }
+    private var canSend: Bool { draft.canSend && !requiresSubscription && !isSending }
 
-    private func send() {
-        guard canSend else { return }
-        onSendText(draft)
-        clearField()
-    }
-
-    // 一度に空にしない。日本語のキーボードでひらがなを確定した直後に空にすると、欄に文字が残る（SwiftUI の TextField の不具合、FB16817300）。
-    // 空でない別の文に置き換えてから次の回で空にすると残らない。空白にするのは、「送る」が押せない文のため。
-    // 知られた回避策の「最後の1文字を消してから空にする」は、1文字の文でその場で空になり、残る
-    private func clearField() {
-        draft.text = " "
-        Task { updateDraft { $0 = TextDraft.empty } }
-    }
-
-    private func updateDraft(_ change: (inout TextDraft) -> Void) {
+    private func edit(_ change: (inout TextDraft) -> Void) {
         var next = draft
-        change(&next)
+        change(&next.text)
         guard next.showsPresets != draft.showsPresets else {
-            draft = next
+            onEdit(change)
             return
         }
-        withAnimation(composerMotion) { draft = next }
+        withAnimation(Self.motion) { onEdit(change) }
     }
 
     private var weightScaleIcon: some View {
@@ -342,6 +353,3 @@ private struct CircleButtonLabel<Icon: View>: View {
         return filled ? Color.white : Color.accentColor
     }
 }
-
-// DESIGN.md の「動き」の「出入り」の既定（0.35 秒）に従わず短くする。1日に何度も触るので、気づかない程度にそろえる
-private let composerMotion: Animation = .smooth(duration: 0.2)

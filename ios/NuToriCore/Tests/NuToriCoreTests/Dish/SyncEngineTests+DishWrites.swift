@@ -36,7 +36,7 @@ extension SyncEngineTests {
                 eatenUtcOffsetSeconds: 32_400,
                 sentAt: Date(timeIntervalSince1970: 1_790_046_660),
                 sentTimeZone: try #require(TimeZone(identifier: "Asia/Tokyo")),
-                entryMethod: .captured,
+                entryMethod: .captured(sentTextId: nil),
                 photoIds: [UUID()])
         }
 

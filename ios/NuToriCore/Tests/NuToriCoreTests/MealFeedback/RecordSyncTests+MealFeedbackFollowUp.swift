@@ -21,7 +21,7 @@ extension RecordSyncTests {
                     clock: clock),
                 goals: [try .maintaining()])
             _ = try await device.recordSync.perform(
-                .recordingCapturedAtLunch(Data("写真".utf8)), in: .gmt)
+                device.recordSync.mealPhotos.capturingLunch(), in: .gmt)
             for started in device.photoUploader.started {
                 device.photoUploader.finish(started.upload)
             }

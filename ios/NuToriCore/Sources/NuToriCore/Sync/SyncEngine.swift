@@ -171,19 +171,43 @@ public actor SyncEngine {
         }
     }
 
-    private func recordMeal(_ draft: MealDraft, originals: [UUID: Data]) async throws -> Meal {
-        let meal = Meal(id: UUID(), draft: draft)
+    private func recordMeal(
+        id mealId: UUID, _ draft: MealDraft, sentText: SentText?, originals: [UUID: Data]
+    ) async throws {
+        let meal = Meal(id: mealId, draft: draft, sentTextId: sentText?.id)
         try await mealPhotos.keep(originals, of: meal)
         do {
             try await writingCache {
                 try await store.apply(
-                    MealSyncing().recording(meal, enqueuing: pending(.create(meal))))
+                    MealSyncing().recording(
+                        meal, sentText: sentText,
+                        enqueuing: pending(.create(meal, sentText: sentText))))
             }
         } catch {
             await mealPhotos.discardPhotos(ofMeal: meal.id)
             throw error
         }
-        return meal
+    }
+
+    private func recordCapturedMeal(
+        _ draft: ComposerDraft, sentAt: Date, in timeZone: TimeZone
+    ) async throws -> Written {
+        guard draft.canSend, let firstPhoto = draft.photos.first else { return .unwritten }
+        guard try await !store.meals().contains(where: { $0.id == draft.mealId }) else {
+            return .written(recordCount: 1)
+        }
+        let takenAt = PhotoTakenTime(
+            exif: firstPhoto.exif, pickedAt: sentAt, deviceTimeZone: timeZone)
+        try await recordMeal(
+            id: draft.mealId,
+            MealDraft.captured(
+                photoIds: draft.photos.map(\.id),
+                takenAt: takenAt.instant, sentAt: sentAt, deviceTimeZone: timeZone),
+            sentText: draft.caption.map {
+                SentText(id: UUID(), body: $0, sentAt: sentAt, timeZone: timeZone)
+            },
+            originals: try await mealPhotos.draftOriginals(of: draft))
+        return .written(recordCount: 1)
     }
 
     private func recordUsualDishMeal(
@@ -354,14 +378,8 @@ public actor SyncEngine {
         case .saveWeight(let write):
             let record = try await save(write)
             return .weightSaved(record)
-        case .recordCapturedMeal(let photo, let sentAt):
-            let photoId = UUID()
-            let takenAt = PhotoTakenTime(
-                exif: photo.exif, pickedAt: sentAt, deviceTimeZone: timeZone)
-            let draft = MealDraft.captured(
-                photoId: photoId, takenAt: takenAt.instant, sentAt: sentAt,
-                deviceTimeZone: timeZone)
-            return try await recordMeals([draft], originals: [photoId: photo.data])
+        case .recordCapturedMeal(let draft, let sentAt):
+            return try await recordCapturedMeal(draft, sentAt: sentAt, in: timeZone)
         case .recordPickedMeals(let photos, let pickedAt):
             let identified = photos.map { (id: UUID(), photo: $0) }
             let picked = identified.map { photo in
@@ -422,7 +440,7 @@ public actor SyncEngine {
         _ drafts: [MealDraft], originals: [UUID: Data]
     ) async throws -> Written {
         for draft in drafts {
-            _ = try await recordMeal(draft, originals: originals)
+            try await recordMeal(id: UUID(), draft, sentText: nil, originals: originals)
         }
         return drafts.isEmpty ? .unwritten : .written(recordCount: drafts.count)
     }

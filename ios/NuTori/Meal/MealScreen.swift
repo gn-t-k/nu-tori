@@ -19,8 +19,8 @@ struct MealScreen: View {
             if !card.meal.photoIds.isEmpty {
                 Section {
                     photos
+                        .listRowInsets(EdgeInsets())
                 }
-                .listRowInsets(EdgeInsets())
             } else if let sentText {
                 Section {
                     Text(sentText.body)

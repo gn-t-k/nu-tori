@@ -22,7 +22,7 @@ extension FakeSyncServerTests {
                     records: [], startedOn: FakeSyncServerTests.startedOn,
                     mealFeedback: "ひとこと"))
             _ = try await client.pushSyncWrites(
-                [.createMeal(writeId: UUID(), meal: first)], isFinalBatch: true,
+                [.createMeal(writeId: UUID(), meal: first, sentText: nil)], isFinalBatch: true,
                 clientState: .fixture())
             _ = try await client.pullSyncChanges(afterSequence: 0, clientState: .fixture())
             _ = try await client.pullSyncChanges(afterSequence: 2, clientState: .fixture())
@@ -47,7 +47,7 @@ extension FakeSyncServerTests {
         func asksOnlyOnce() async throws {
             _ = try await client.pullSyncChanges(afterSequence: 3, clientState: .fixture())
             _ = try await client.pushSyncWrites(
-                [.createMeal(writeId: UUID(), meal: second)], isFinalBatch: true,
+                [.createMeal(writeId: UUID(), meal: second, sentText: nil)], isFinalBatch: true,
                 clientState: .fixture())
             _ = try await client.pullSyncChanges(afterSequence: 4, clientState: .fixture())
             _ = try await client.pullSyncChanges(afterSequence: 6, clientState: .fixture())

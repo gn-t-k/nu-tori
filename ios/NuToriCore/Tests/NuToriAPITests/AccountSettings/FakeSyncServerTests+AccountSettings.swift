@@ -44,7 +44,8 @@ extension FakeSyncServerTests {
         @Test("食事の推定が終わっても、ひとことを書かないこと")
         func writesNoFeedback() async throws {
             _ = try await client.pushSyncWrites(
-                [.createMeal(writeId: UUID(), meal: try .fixture())], isFinalBatch: true,
+                [.createMeal(writeId: UUID(), meal: try .fixture(), sentText: nil)],
+                isFinalBatch: true,
                 clientState: .fixture())
             _ = try await client.pullSyncChanges(afterSequence: 2, clientState: .fixture())
             _ = try await client.pullSyncChanges(afterSequence: 4, clientState: .fixture())

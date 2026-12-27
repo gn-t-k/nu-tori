@@ -2,7 +2,7 @@ public import Foundation
 public import NuToriAPI
 
 public enum MealWrite: PendingWriteBody {
-    case create(Meal)
+    case create(Meal, sentText: SentText?)
     // 写しに振った ID と元の ID の対だけを持ち、写す中身は持たない（#1254）
     case createUsualDishMeal(Meal, dishes: [NewUsualDishMeal.DishCopy])
     case update(mealId: UUID, eatenAt: Date)
@@ -19,14 +19,16 @@ public enum MealWrite: PendingWriteBody {
 
     // キーを足すときは、無くても読める形にする（`docs/agents/sync.md`「置き場の約束」）
     public enum Stored: Codable {
-        case create(StoredMeal)
+        case create(StoredMeal, sentText: SentTextWrite.StoredSentText?)
         case createUsualDishMeal(StoredMeal, dishes: [StoredDishCopy])
         case update(mealId: UUID, eatenAt: Date)
         case delete(mealId: UUID)
 
         init(_ write: MealWrite) {
             switch write {
-            case .create(let meal): self = .create(StoredMeal(meal))
+            case .create(let meal, let sentText):
+                self = .create(
+                    StoredMeal(meal), sentText: sentText.map(SentTextWrite.StoredSentText.init))
             case .createUsualDishMeal(let meal, let dishes):
                 self = .createUsualDishMeal(
                     StoredMeal(meal), dishes: dishes.map(StoredDishCopy.init))
@@ -37,7 +39,8 @@ public enum MealWrite: PendingWriteBody {
 
         func write() -> MealWrite? {
             switch self {
-            case .create(let stored): stored.meal().map { .create($0) }
+            case .create(let stored, let sentText):
+                stored.meal().map { .create($0, sentText: sentText?.sentText()) }
             case .createUsualDishMeal(let stored, let dishes):
                 stored.meal().map { .createUsualDishMeal($0, dishes: dishes.map(\.dishCopy)) }
             case .update(let mealId, let eatenAt): .update(mealId: mealId, eatenAt: eatenAt)

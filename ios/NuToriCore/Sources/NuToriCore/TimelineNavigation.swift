@@ -60,14 +60,19 @@ public struct TimelineNavigation: Equatable, Sendable {
             guard recordedInWeightEntry else { return [] }
             recordedInWeightEntry = false
             return [.requestNotificationPermission]
-        case .cameraTapped:
-            hideCameraNotice()
+        case .cameraTapped(let canAddPhoto):
+            path = []
+            guard canAddPhoto else {
+                presentation = nil
+                return [.focusComposer]
+            }
             guard !presentation.isCamera else { return [] }
             presentation = .camera(.preparing)
             return [.prepareCamera]
         case .cameraReady:
             guard presentation == .camera(.preparing) else { return [] }
             presentation = .camera(.showing)
+            return [.dismissKeyboard]
         case .cameraNotPermitted:
             guard presentation == .camera(.preparing) else { return [] }
             presentation = .cameraPermissionNotice
@@ -75,14 +80,14 @@ public struct TimelineNavigation: Equatable, Sendable {
         case .cameraUnavailable:
             guard presentation == .camera(.preparing) else { return [] }
             presentation = nil
-        case .photoTaken:
+        case .photoUsed:
             guard presentation == .camera(.showing) else { return [] }
             presentation = nil
-            return [.capture(.screen(.timeline))]
+            return [.focusComposer]
         case .cameraCancelled:
             guard presentation == .camera(.showing) else { return [] }
             presentation = nil
-            return [.capture(.cameraCancelled), .capture(.screen(.timeline))]
+            return [.capture(.cameraCancelled)]
         case .photoPickerTapped:
             presentation = .photoPicker
         case .usualDishesTapped:
@@ -93,7 +98,12 @@ public struct TimelineNavigation: Equatable, Sendable {
             guard presentation == .usualDishes else { return [] }
             presentation = nil
             return [.capture(.screen(.timeline))]
-        case .composerTapped, .timelineScrolled, .timelineLeft:
+        case .composerTapped, .timelineLeft:
+            hideCameraNotice()
+            closeCamera()
+        case .composerFocused:
+            closeCamera()
+        case .timelineScrolled:
             hideCameraNotice()
         }
         return []
@@ -121,9 +131,9 @@ public struct TimelineNavigation: Equatable, Sendable {
 
         fileprivate var returnsToTimeline: Bool {
             switch self {
-            case .weightEntry(.showing), .camera(.showing), .usualDishes: true
-            case .daySummary, .account, .paywall, .weightEntry(.preparing), .camera(.preparing),
-                .photoPicker, .cameraPermissionNotice:
+            case .weightEntry(.showing), .usualDishes: true
+            case .daySummary, .account, .paywall, .weightEntry(.preparing), .camera, .photoPicker,
+                .cameraPermissionNotice:
                 false
             }
         }
@@ -151,16 +161,17 @@ public struct TimelineNavigation: Equatable, Sendable {
         case weightEntryPrepared
         case weightRecordedInEntry
         case weightEntryDisappeared
-        case cameraTapped
+        case cameraTapped(canAddPhoto: Bool)
         case cameraReady
         case cameraNotPermitted
         case cameraUnavailable
-        case photoTaken
+        case photoUsed
         case cameraCancelled
         case photoPickerTapped
         case usualDishesTapped
         case usualDishMealRecorded
         case composerTapped
+        case composerFocused
         case timelineScrolled
         case timelineLeft
     }
@@ -168,6 +179,8 @@ public struct TimelineNavigation: Equatable, Sendable {
     public enum Effect: Equatable, Sendable {
         case prepareWeightEntry
         case prepareCamera
+        case dismissKeyboard
+        case focusComposer
         case openGoalSetup(GoalSetupObservation.Entry)
         case requestNotificationPermission
         case capture(ClientUsageEvent)
@@ -178,6 +191,12 @@ public struct TimelineNavigation: Equatable, Sendable {
     private mutating func push(_ route: Route) {
         presentation = nil
         path.append(route)
+    }
+
+    private mutating func closeCamera() {
+        if presentation.isCamera {
+            presentation = nil
+        }
     }
 
     private mutating func hideCameraNotice() {

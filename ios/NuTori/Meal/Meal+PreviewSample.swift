@@ -13,7 +13,7 @@
                 eatenUtcOffsetSeconds: sampleTimeZone.secondsFromGMT(for: eatenAt),
                 sentAt: eatenAt.addingTimeInterval(60),
                 sentTimeZone: sampleTimeZone,
-                entry: .captured,
+                entry: .captured(sentTextId: nil),
                 photoIds: (0..<photoCount).map { _ in UUID() }
             )
         }
@@ -31,6 +31,18 @@
                 sentTimeZone: sampleTimeZone,
                 entry: .picked,
                 photoIds: (0..<photoCount).map { _ in UUID() }
+            )
+        }
+
+        static func sampleCaptured(with sentText: SentText) -> Meal {
+            Meal(
+                id: UUID(),
+                eatenAt: sentText.sentAt,
+                eatenUtcOffsetSeconds: sampleTimeZone.secondsFromGMT(for: sentText.sentAt),
+                sentAt: sentText.sentAt,
+                sentTimeZone: sentText.timeZone,
+                entry: .captured(sentTextId: sentText.id),
+                photoIds: [UUID()]
             )
         }
 

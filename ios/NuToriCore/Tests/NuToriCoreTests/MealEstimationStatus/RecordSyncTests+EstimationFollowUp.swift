@@ -27,7 +27,7 @@ extension RecordSyncTests {
                                     sentAt: Date(timeIntervalSince1970: 1_790_046_660),
                                     sentTimeZone: try #require(
                                         TimeZone(identifier: "Asia/Tokyo")),
-                                    entryMethod: .captured, photoIds: [UUID()])),
+                                    entryMethod: .captured(sentTextId: nil), photoIds: [UUID()])),
                             .mealEstimationStatus(.init(mealId: mealId, status: .estimating)),
                         ],
                         startedOn: RecordSyncDevice.startedOn),
@@ -91,7 +91,7 @@ extension RecordSyncTests {
                     .init(records: [], startedOn: RecordSyncDevice.startedOn), clock: clock),
                 goals: [try .maintaining()])
             _ = try await device.recordSync.perform(
-                .recordingCapturedAtLunch(Data("写真".utf8)), in: .gmt)
+                device.recordSync.mealPhotos.capturingLunch(), in: .gmt)
             for started in device.photoUploader.started {
                 device.photoUploader.finish(started.upload)
             }

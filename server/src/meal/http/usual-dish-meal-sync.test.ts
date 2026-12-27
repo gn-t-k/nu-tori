@@ -509,6 +509,7 @@ describe("いつもの料理から食事を作る書き込みの同期", () => {
               entry_method: "usual_dish",
               minutes_from_eaten_to_sent: 0,
               meal_count_of_day: 1,
+              has_caption: false,
               dish_count: 2,
               $geoip_disable: true,
             },

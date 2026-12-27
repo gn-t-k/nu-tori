@@ -7,8 +7,8 @@
 - `widget-today-ring` 今日の1日の丸と、目安までの残り kcal が出る
 - `widget-weight-unrecorded` 今日の体重がまだなら「体重 未記録」と出る
 - `widget-quick-start-weight` 中くらいの「体重」から体重の入力が開く
-- `widget-quick-start-camera` 中くらいの「撮る」からカメラを始めようとする
-- `control-start-camera` コントロールの「撮る」を押すと、アプリが開いてカメラを始めようとする
+- `widget-quick-start-camera` 中くらいの「撮る」からカメラを出す
+- `control-start-camera` コントロールの「撮る」を押すと、アプリが開いてカメラを出す
 - `control-start-weight` コントロールの「体重」を押すと、アプリが開いて体重の入力が出る
 
 ## How to get to it (user POV)
@@ -33,7 +33,7 @@ Preconditions:
 
 ## Gotchas
 
-- シミュレーターにカメラは無いので、「撮る」を押してもカメラは出ない。体重の入力は出せる
+- 場面で開いたアプリでは、「撮る」を押すと差し替えたカメラ（`UITestCamera`）が出る。場面を渡さずに開いたアプリはシミュレーターにカメラが無いので、押しても何も出ない
 - ロック画面の丸は、ホーム画面と同じ `TodayWidget` の `accessoryCircular`。置く操作は UI テストから辿れないので、ロック画面を長押しして確かめる
 - ウィジェットの日付は端末の今なので、UI テストでは `now: .at(Date())` で場面の今日とそろえる
 - ロック画面を長押ししてもシミュレーターの UI テストでは「カスタマイズ」が出ない。ロック画面の下のボタンと、ロック中に押したときの動きは実機で確かめる

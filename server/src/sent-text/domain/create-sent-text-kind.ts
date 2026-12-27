@@ -1,12 +1,12 @@
 import { match } from "ts-pattern";
 import { isTimeZoneName } from "../../domain/is-time-zone-name";
-import { isWithinAcceptedRange } from "../../domain/is-within-accepted-range";
 import type { RecordId } from "../../domain/record-id";
 import type { RecordKindStores } from "../../domain/record-kind-stores";
 import type { CurrentRecord } from "../../domain/sync-ledger/current-record";
 import type { RecordChangeTarget } from "../../domain/sync-ledger/record-change-target";
 import type { RecordKind, WriteDecision } from "../../domain/sync-ledger/record-kind";
 import { rejectWrite } from "../../domain/sync-ledger/reject-write";
+import { isPhotoMealEntryMethod } from "../../meal/domain/meal-entry-method";
 import {
   type MealDeletionChangeType,
   type MealDeletionStores,
@@ -16,6 +16,7 @@ import type { SyncRequestContext } from "../../domain/sync-request-context";
 import { createReplyRequest } from "../../reply/domain/create-reply-request";
 import type { ReplyRequest } from "../../reply/domain/reply-request";
 import { computeSentTextReplyStatus } from "../../sent-text-status/domain/compute-sent-text-reply-status";
+import { isAcceptableSentTextBody } from "./is-acceptable-sent-text-body";
 import type { SentText } from "./sent-text";
 import { type SentTextWrite, sentTextWriteTypes } from "./sent-text-write";
 
@@ -57,10 +58,7 @@ const decideCreate = (
   stores: SentTextKindStores,
   { sentText, requestsPersonalNoteReading }: Extract<SentTextWrite, { type: "create_sent_text" }>,
 ): WriteDecision<AddedRecordType> => {
-  // 端末と同じ数になるよう、UTF-16 の単位でなくコードポイントで数える（docs/agents/shared-rules.md）
-  if (
-    !isWithinAcceptedRange("sentTextBodyTrimmedLength", Array.from(sentText.body.trim()).length)
-  ) {
+  if (!isAcceptableSentTextBody(sentText.body)) {
     return rejectWrite("create", sentText.id, "out_of_range");
   }
   // 知らないタイムゾーンは invalid_time_zone でなく out_of_range にする（#419 の「受け付ける値」）
@@ -103,9 +101,16 @@ const decideResendAsConversation = (
   if (classification === "conversation") {
     return { result: "unchanged", writeKind: "resend_as_conversation", recordId: sentTextId };
   }
-  const deletions = stores.sentText
-    .findMealIds(sentTextId)
-    .map((mealId) => ({ mealId, plan: planMealDeletion(stores, mealId, request.receivedAt) }));
+  const mealIds = stores.sentText.findMealIds(sentTextId);
+  if (
+    mealIds.some((mealId) => isPhotoMealEntryMethod(stores.meal.find(mealId)?.entryMethod ?? ""))
+  ) {
+    return rejectWrite("resend_as_conversation", sentTextId, "not_classified_as_meal");
+  }
+  const deletions = mealIds.map((mealId) => ({
+    mealId,
+    plan: planMealDeletion(stores, mealId, request.receivedAt),
+  }));
   return {
     result: "applied",
     writeKind: "resend_as_conversation",

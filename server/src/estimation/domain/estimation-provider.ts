@@ -31,7 +31,9 @@ export type EstimationProvider = {
   >;
 };
 
-export type IdentificationTarget = { type: "meal" } | { type: "dish"; dish: DishToReestimate };
+export type IdentificationTarget =
+  | { type: "meal"; caption: string | undefined }
+  | { type: "dish"; dish: DishToReestimate };
 
 export type DishToReestimate = {
   name: string;

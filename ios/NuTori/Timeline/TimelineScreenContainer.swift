@@ -20,6 +20,7 @@ struct TimelineScreenContainer: View {
     let accountActions: AccountActions
     let paywallActions: PaywallActions
     let mealActions: MealActions
+    let composerDraft: ComposerDraftKeeper
     let holdsMealOriginals: (_ mealId: UUID) async -> Bool
 
     var body: some View {
@@ -38,6 +39,7 @@ struct TimelineScreenContainer: View {
             accountActions: accountActions,
             paywallActions: paywallActions,
             mealActions: mealActions,
+            composerDraft: composerDraft,
             goalSetupFlow: GoalSetupNoticeCard.Flow(
                 goalSetup.flow, on: .timeline, openedOn: goalSetup.place),
             goalScreenGoalSetupFlow: GoalSetupNoticeCard.Flow(
