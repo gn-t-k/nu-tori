@@ -522,6 +522,15 @@ struct MealPhotosTests {
             let photoId = try #require(meal.photoIds.first)
             #expect(await photos.photoFile(mealId: meal.id, photoId: photoId) == nil)
         }
+
+        @Test("端末から消すときは、入力欄の下書きも消すこと")
+        func erasesDraft() async throws {
+            _ = try await photos.capturingLunch()
+
+            try await photos.cancelAndDeleteAll()
+
+            #expect(await photos.draft() == nil)
+        }
     }
 }
 
@@ -533,7 +542,7 @@ extension Meal {
             eatenUtcOffsetSeconds: 9 * 3600,
             sentAt: Date(timeIntervalSince1970: 1_790_046_660),
             sentTimeZone: try #require(TimeZone(identifier: "Asia/Tokyo")),
-            entry: .captured,
+            entry: .captured(sentTextId: nil),
             photoIds: (0..<count).map { _ in UUID() }
         )
     }

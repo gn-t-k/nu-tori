@@ -127,9 +127,13 @@ export const createPersonalNoteReadingStore = (
       .from(personalNoteChangeSettlements)
       .where(eq(personalNoteChangeSettlements.settlement, "declined"))
       .get() !== undefined,
-  insertSettlement: (changeId, settlement) => {
+  settle: (changeId, settlement) => {
     db.insert(personalNoteChangeSettlements)
       .values({ personalNoteChangeId: changeId, settlement })
+      .onConflictDoUpdate({
+        target: personalNoteChangeSettlements.personalNoteChangeId,
+        set: { settlement },
+      })
       .run();
   },
   removeChangeBody: (changeId) => {

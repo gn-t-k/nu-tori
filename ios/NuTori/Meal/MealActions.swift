@@ -4,7 +4,7 @@ import SwiftUI
 import UIKit
 
 struct MealActions {
-    let prepareCamera: () async -> CameraReadiness
+    let camera: any CameraHardware
     let photoSelection: MealPhotoSelection
     let loadPhoto: (_ mealId: UUID, _ photoId: UUID) async -> UIImage?
 }

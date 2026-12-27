@@ -74,6 +74,17 @@ extension SyncEngineTests {
                             writeId: write.writeId, personalNoteId: note.id, body: "夕飯は自炊"))
             }
 
+            @Test("直しているあいだに会話から消えていたら、新しく足すこと")
+            func addsWhenRemovedWhileEditing() async throws {
+                store.cache.personalNoteCache.removeAll()
+
+                let outcome = try await engine.apply(
+                    .rewritePersonalNote(note, to: "夕飯は自炊"), in: .gmt)
+
+                #expect(outcome == .written(recordCount: 1))
+                #expect(store.cache.personalNoteCache.all().map(\.body) == ["夕飯は自炊"])
+            }
+
             @Test("同じ文に書き換えても、書かないこと")
             func ignoresSameBody() async throws {
                 let outcome = try await engine.apply(

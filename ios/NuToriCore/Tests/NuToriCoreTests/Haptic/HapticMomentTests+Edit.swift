@@ -46,7 +46,7 @@ extension HapticMomentTests {
         @Test("撮った写真で食事を記録して書けたら、記録が書けたときになること")
         func mealCaptured() {
             #expect(
-                HapticMoment(.recordCapturedMeal(photo, sentAt: editedAt), outcome: written)
+                HapticMoment(.recordCapturedMeal(.empty(), sentAt: editedAt), outcome: written)
                     == .recordWritten)
         }
 

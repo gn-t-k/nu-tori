@@ -87,7 +87,7 @@ struct PersonalNotesScreen: View {
         if notes.canAdd {
             return "返事に使います。"
         }
-        return "上限の \(notes.items.count) 件です。使わないものを削除すると足せます。"
+        return "上限の \(PersonalNote.countLimit) 件です。使わないものを削除すると足せます。"
     }
 
     private var shownRemembersFromConversation: Binding<Bool> {

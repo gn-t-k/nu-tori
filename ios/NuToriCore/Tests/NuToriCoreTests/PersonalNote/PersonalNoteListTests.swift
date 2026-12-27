@@ -11,6 +11,14 @@ struct PersonalNoteListTests {
         }
     }
 
+    @Test("前に空白がある100字を貼っても、末尾の字を落とさないこと")
+    func keepsWholeBodyAfterLeadingSpace() {
+        let typed = " " + String(repeating: "あ", count: 100)
+
+        #expect(PersonalNote.bodyFieldText(typed: typed) == typed)
+        #expect(PersonalNote.bodyFieldText(typed: typed + "い") == typed)
+    }
+
     @Suite("あとに足したものから渡したとき")
     struct Unsorted {
         let list: PersonalNoteList

@@ -54,6 +54,21 @@ struct PersonalNoteReadingFollowUpTests {
             } == 2)
     }
 
+    @Test("待っているあいだに食事の文章を送っても、先の文章から覚えたことを取りに行くこと")
+    func keepsFollowingWhenMealTextFollows() async throws {
+        setReply(.init(classification: .conversation, reply: .replied))
+        let meal = try SentText.fixture("昼にカレー", sentAt: "2026-09-22T12:09:05+09:00")
+
+        #expect(
+            try await pullCount { _ in
+                store.cache.sentTextCache.upsert(meal)
+                store.cache.sentTextStatusCache.upsert(
+                    .init(
+                        sentTextId: meal.id,
+                        status: .init(classification: .meal, reply: .notRequested)))
+            } == 5)
+    }
+
     @Test("食事と読み分けられた文章のためには、取りに行かないこと")
     func doesNotFollowMealText() async throws {
         setReply(.init(classification: .meal, reply: .notRequested))

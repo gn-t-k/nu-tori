@@ -8,6 +8,7 @@ public final class RootModel {
     public private(set) var reminderLanding: ReminderLanding?
     public private(set) var quickStart: QuickStart?
     public let clock: DeviceClock
+    public let composerDraft: ComposerDraftKeeper
     public let goalSetup: GoalSetupSession
     public let subscriptionPurchases: SubscriptionPurchases
     public private(set) var pendingAppearance = PendingAppearance.none
@@ -24,6 +25,7 @@ public final class RootModel {
         reflector: RecordSyncReflector,
         health: HealthSyncSession,
         missedWeightRecordWatch: MissedWeightRecordWatch,
+        composerDraft: ComposerDraftKeeper,
         goalSetup: GoalSetupSession,
         termsAgreement: TermsAgreementPrompt,
         subscriptionPurchases: SubscriptionPurchases,
@@ -32,6 +34,7 @@ public final class RootModel {
         self.clock = clock
         self.subscriptionPurchases = subscriptionPurchases
         self.termsAgreement = termsAgreement
+        self.composerDraft = composerDraft
         self.goalSetup = goalSetup
         self.accountSession = accountSession
         self.recordSync = recordSync
@@ -57,7 +60,11 @@ public final class RootModel {
 
     public func open() async {
         do {
-            replaceScreen(with: try await accountSession.destinationOnOpen())
+            let destination = try await accountSession.destinationOnOpen()
+            if screen == .opening {
+                await restoreComposerDraft(showing: Screen(destination))
+            }
+            replaceScreen(with: destination)
         } catch is CancellationError {
             return
         } catch {
@@ -287,7 +294,9 @@ public final class RootModel {
             screen = .signIn(prompt, .failed(.other))
         case .authorized(let credential):
             screen = .signIn(prompt, .signingIn)
-            screen = await signInOutcomeScreen(prompt: prompt, credential: credential)
+            let outcome = await signInOutcomeScreen(prompt: prompt, credential: credential)
+            await restoreComposerDraft(showing: outcome)
+            screen = outcome
             await accountSession.beginObservationIfSignedIn()
             await syncIfShowingTimeline()
         }
@@ -341,6 +350,14 @@ public final class RootModel {
             break
         }
         screen = Screen(destination)
+    }
+
+    // アカウントが替わると置き場の下書きは消えているので、手元の下書きも置き場に合わせる
+    private func restoreComposerDraft(showing next: Screen) async {
+        switch next {
+        case .loadingTimeline, .timeline: await composerDraft.restore()
+        case .opening, .signIn: break
+        }
     }
 
     private func openFromReminderTappedWhileOpening(_ noticeId: UUID?) async {

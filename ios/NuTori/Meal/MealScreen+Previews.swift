@@ -109,7 +109,8 @@
             var holdsPhotos: Bool {
                 switch self {
                 case .awaitingPhotosOnAnotherDevice: false
-                case .notSent, .estimating, .estimated, .estimatedWithoutFoodComposition,
+                case .notSent, .estimating, .estimated,
+                    .estimatedWithoutFoodComposition,
                     .estimatedBeforeDishesArrive, .noDishes, .deferredToNextDay,
                     .awaitingSubscription,
                     .failed,

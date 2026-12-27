@@ -2,7 +2,7 @@ public import Foundation
 
 public enum UserEdit: Sendable {
     case saveWeight(WeightEntry.Write)
-    case recordCapturedMeal(MealPhotoOriginal, sentAt: Date)
+    case recordCapturedMeal(ComposerDraft, sentAt: Date)
     case recordPickedMeals([MealPhotoOriginal], pickedAt: Date)
     case recordUsualDishMeal(UsualDishSelection, recordedAt: Date)
     case correctMealTime(MealCard, eatenAt: Date)
@@ -32,15 +32,18 @@ public enum UserEdit: Sendable {
                 case .correct(let record): record.id
                 }
             return Aftermath(replacing: replacedRecordId, followUp: .weightRecorded, usage: .none)
-        case .recordCapturedMeal:
+        case .recordCapturedMeal(let draft, _):
             return Aftermath(
                 replacing: nil, followUp: .estimation,
-                usage: .mealRecorded(entry: .captured, photoCount: 1),
+                usage: .mealRecorded(
+                    entry: .captured, photoCount: draft.photos.count,
+                    captioned: draft.caption != nil),
                 requestsNutritionAuthorization: true)
         case .recordPickedMeals(let photos, _):
             return Aftermath(
                 replacing: nil, followUp: .estimation,
-                usage: .mealRecorded(entry: .picked, photoCount: photos.count),
+                usage: .mealRecorded(
+                    entry: .picked, photoCount: photos.count, captioned: false),
                 requestsNutritionAuthorization: true)
         case .recordUsualDishMeal(let selection, _):
             return Aftermath(
@@ -135,14 +138,16 @@ public enum UserEdit: Sendable {
     public enum Usage: Equatable, Sendable {
         case none
         case written(ClientUsageEvent)
-        case mealRecorded(entry: MealDraft.Entry, photoCount: Int)
+        case mealRecorded(entry: MealDraft.Entry, photoCount: Int, captioned: Bool)
 
         func event(recordCount: Int) -> ClientUsageEvent? {
             switch self {
             case .none: nil
             case .written(let event): event
-            case .mealRecorded(let entry, let photoCount):
-                .mealRecorded(entry: entry, photoCount: photoCount, mealCount: recordCount)
+            case .mealRecorded(let entry, let photoCount, let captioned):
+                .mealRecorded(
+                    entry: entry, photoCount: photoCount, mealCount: recordCount,
+                    captioned: captioned)
             }
         }
     }

@@ -27,7 +27,7 @@ extension RecordSyncTests {
                                     sentAt: Date(timeIntervalSince1970: 1_790_046_660),
                                     sentTimeZone: try #require(
                                         TimeZone(identifier: "Asia/Tokyo")),
-                                    entryMethod: .captured, photoIds: [UUID()])),
+                                    entryMethod: .captured(sentTextId: nil), photoIds: [UUID()])),
                             .dish(
                                 SyncedDish(
                                     id: dishId, mealId: mealId, name: "親子丼",

@@ -890,7 +890,7 @@ extension Components {
             ///
             /// - Remark: Generated from `#/components/schemas/MealRecord/photos`.
             internal var photos: Components.Schemas.MealRecord.PhotosPayload
-            /// 文章の食事なら、作った送った文章の ID。写真の食事には無い
+            /// つながる送った文章の ID。文章の食事と、写真に文を添えた食事にある
             ///
             /// - Remark: Generated from `#/components/schemas/MealRecord/sentTextId`.
             internal var sentTextId: Swift.String?
@@ -904,7 +904,7 @@ extension Components {
             ///   - sentTimeZone:
             ///   - entryMethod: 入口。撮った（captured）、選んだ（picked）、書いて送った（written）、いつもの料理を選んだ（usual_dish）
             ///   - photos: 写真の並び順
-            ///   - sentTextId: 文章の食事なら、作った送った文章の ID。写真の食事には無い
+            ///   - sentTextId: つながる送った文章の ID。文章の食事と、写真に文を添えた食事にある
             internal init(
                 id: Swift.String,
                 eatenAt: Swift.Int,
@@ -2781,25 +2781,58 @@ extension Components {
             }
             /// - Remark: Generated from `#/components/schemas/CreateMealWrite/meal`.
             internal var meal: Components.Schemas.CreateMealWrite.MealPayload
+            /// 写真に添えた文。食事と読み分け済みの送った文章として作り、料理と量の推定に使う。送った時刻とタイムゾーンは食事と同じ。body の受け付ける値は create_sent_text と同じ
+            ///
+            /// - Remark: Generated from `#/components/schemas/CreateMealWrite/sentText`.
+            internal struct SentTextPayload: Codable, Hashable, Sendable {
+                /// - Remark: Generated from `#/components/schemas/CreateMealWrite/sentText/id`.
+                internal var id: Swift.String
+                /// - Remark: Generated from `#/components/schemas/CreateMealWrite/sentText/body`.
+                internal var body: Swift.String
+                /// Creates a new `SentTextPayload`.
+                ///
+                /// - Parameters:
+                ///   - id:
+                ///   - body:
+                internal init(
+                    id: Swift.String,
+                    body: Swift.String
+                ) {
+                    self.id = id
+                    self.body = body
+                }
+                internal enum CodingKeys: String, CodingKey {
+                    case id
+                    case body
+                }
+            }
+            /// 写真に添えた文。食事と読み分け済みの送った文章として作り、料理と量の推定に使う。送った時刻とタイムゾーンは食事と同じ。body の受け付ける値は create_sent_text と同じ
+            ///
+            /// - Remark: Generated from `#/components/schemas/CreateMealWrite/sentText`.
+            internal var sentText: Components.Schemas.CreateMealWrite.SentTextPayload?
             /// Creates a new `CreateMealWrite`.
             ///
             /// - Parameters:
             ///   - id: 冪等の鍵
             ///   - _type:
             ///   - meal:
+            ///   - sentText: 写真に添えた文。食事と読み分け済みの送った文章として作り、料理と量の推定に使う。送った時刻とタイムゾーンは食事と同じ。body の受け付ける値は create_sent_text と同じ
             internal init(
                 id: Swift.String,
                 _type: Components.Schemas.CreateMealWrite._TypePayload,
-                meal: Components.Schemas.CreateMealWrite.MealPayload
+                meal: Components.Schemas.CreateMealWrite.MealPayload,
+                sentText: Components.Schemas.CreateMealWrite.SentTextPayload? = nil
             ) {
                 self.id = id
                 self._type = _type
                 self.meal = meal
+                self.sentText = sentText
             }
             internal enum CodingKeys: String, CodingKey {
                 case id
                 case _type = "type"
                 case meal
+                case sentText
             }
         }
         /// - Remark: Generated from `#/components/schemas/CreateUsualDishMealWrite`.

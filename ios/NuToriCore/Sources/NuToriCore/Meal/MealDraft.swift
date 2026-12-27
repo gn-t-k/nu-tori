@@ -20,7 +20,7 @@ public struct MealDraft: Hashable, Sendable {
     public static let maxPhotosPerSelection = 10
 
     public static func captured(
-        photoId: UUID,
+        photoIds: [UUID],
         takenAt: Date,
         sentAt: Date,
         deviceTimeZone: TimeZone
@@ -30,7 +30,7 @@ public struct MealDraft: Hashable, Sendable {
             sentAt: sentAt,
             sentTimeZone: deviceTimeZone,
             entry: .captured,
-            photoIds: [photoId]
+            photoIds: photoIds
         )
     }
 
@@ -54,7 +54,7 @@ public struct MealDraft: Hashable, Sendable {
     }
 
     private static let groupingInterval: TimeInterval = 30 * 60
-    private static let maxPhotosPerMeal = 4
+    public static let maxPhotosPerMeal = 4
 
     private init(
         eatenTime: PhotoTakenTime,

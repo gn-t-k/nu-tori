@@ -19,10 +19,12 @@ import { mockCreateEstimationProviderOk } from "../../estimation/durable-object/
 import { recordPhotographedMeal } from "../../estimation/http/testing/record-photographed-meal";
 import { runEstimationAlarm } from "../../estimation/http/testing/run-estimation-alarm";
 import { useFakeClock } from "../../estimation/http/testing/use-fake-clock";
+import { mockCreateConversationProviderOk } from "../../reply/durable-object/create-conversation-provider/create-conversation-provider.mock";
+import { resendSentTextAsConversationWrite } from "../../sent-text/http/testing/resend-sent-text-as-conversation-write";
 import { createMealWrite } from "./testing/create-meal-write";
 import { deleteMealWrite } from "./testing/delete-meal-write";
 import { updateMealWrite } from "./testing/update-meal-write";
-import { beforeEach, describe, expect, test } from "vitest";
+import { beforeEach, describe, expect, test, vi } from "vitest";
 
 describe("食事の同期", () => {
   let accountId: string;
@@ -86,6 +88,70 @@ describe("食事の同期", () => {
           record: { mealId, status: "awaiting_photos" },
         },
       ]);
+    });
+  });
+
+  describe("文を添えた食事を作る書き込みを送ったとき", () => {
+    let mealId: string;
+    let sentTextId: string;
+    let write: ReturnType<typeof createMealWrite>;
+    let conversationSpy: ReturnType<typeof mockCreateConversationProviderOk>;
+    beforeEach(async () => {
+      conversationSpy = mockCreateConversationProviderOk();
+      mealId = generateRecordId();
+      sentTextId = generateRecordId();
+      write = createMealWrite({
+        meal: { id: mealId },
+        sentText: { id: sentTextId, body: " ご飯は半分残した\n" },
+      });
+      await pushSyncWrites(sessionToken, { writes: [write] });
+    });
+
+    test("取りに行くと、送った文章につながる食事と、食事と読み分け済みの、端末が送ったままの文章が返ること", async () => {
+      const pulled = await (await pullSyncChanges(sessionToken)).json<PullResult>();
+      const recordOf = (name: string) => pulled.changes.find(({ kind }) => kind === name)?.record;
+      expect({
+        meal: recordOf("meal"),
+        sentText: recordOf("sent_text"),
+        status: recordOf("sent_text_status"),
+      }).toEqual({
+        meal: { ...write.meal, sentTextId },
+        sentText: {
+          id: sentTextId,
+          body: " ご飯は半分残した\n",
+          sentAt: write.meal["sentAt"],
+          timeZone: write.meal["sentTimeZone"],
+        },
+        status: { sentTextId, classification: "meal", replyStatus: "none" },
+      });
+    });
+
+    test("文章を AI で読み分けないこと", async () => {
+      await runEstimationAlarm(accountId);
+      const calls = conversationSpy.mock.results.flatMap(
+        ({ value }) => vi.mocked(value.classifySentText).mock.calls,
+      );
+      expect(calls).toEqual([]);
+    });
+
+    test("会話として送り直しても受け付けず、食事を残すこと", async () => {
+      const pushed = await pushSyncWrites(sessionToken, {
+        writes: [resendSentTextAsConversationWrite(sentTextId)],
+      });
+      const pulled = await (await pullSyncChanges(sessionToken)).json<PullResult>();
+      expect({
+        reason: (await pushed.json<PushResults>()).results[0]?.rejectionReason,
+        meals: pulled.changes.filter(({ kind }) => kind === "meal").map(({ recordId }) => recordId),
+      }).toEqual({ reason: "not_classified_as_meal", meals: [mealId] });
+    });
+
+    test("同じ文章の ID を別の食事に添えると、受け付けないこと", async () => {
+      const pushed = await pushSyncWrites(sessionToken, {
+        writes: [createMealWrite({ sentText: { id: sentTextId, body: "味噌汁は飲んだ" } })],
+      });
+      expect((await pushed.json<PushResults>()).results[0]?.rejectionReason).toBe(
+        "sent_text_already_used",
+      );
     });
   });
 
@@ -583,6 +649,7 @@ describe("食事の同期", () => {
               entry_method: "picked",
               minutes_from_eaten_to_sent: 25,
               meal_count_of_day: 1,
+              has_caption: false,
               $geoip_disable: true,
             },
           },
@@ -611,6 +678,22 @@ describe("食事の同期", () => {
         test("もう一度は送らないこと", () => {
           expect(readPostHogCapturedEvents(fetchSpy)).toEqual([]);
         });
+      });
+    });
+
+    describe("文を添えた食事を作る書き込みを送ったとき", () => {
+      beforeEach(async () => {
+        await pushSyncWrites(sessionToken, {
+          writes: [
+            createMealWrite({ sentText: { id: generateRecordId(), body: "ご飯は半分残した" } }),
+          ],
+        });
+      });
+
+      test("添えたことだけを PostHog に送り、文は送らないこと", () => {
+        const [received] = readPostHogCapturedEvents(fetchSpy);
+        expect(received?.properties["has_caption"]).toBe(true);
+        expect(JSON.stringify(fetchSpy.mock.calls)).not.toContain("半分残した");
       });
     });
 
@@ -820,6 +903,47 @@ describe("食事の同期", () => {
         status: response.status,
         reason: (await response.json<PushResults>()).results[0]?.rejectionReason,
       }).toEqual({ status: 200, reason: "out_of_range" });
+    });
+  });
+
+  describe("添えた文が空白だけの作る書き込みを送ったとき", () => {
+    let response: Response;
+    beforeEach(async () => {
+      response = await pushSyncWrites(sessionToken, {
+        writes: [createMealWrite({ sentText: { id: generateRecordId(), body: " 　\n" } })],
+      });
+    });
+
+    test("範囲の外として受け付けないこと", async () => {
+      expect((await response.json<PushResults>()).results[0]?.rejectionReason).toBe("out_of_range");
+    });
+  });
+
+  describe("添えた文が501字の作る書き込みを送ったとき", () => {
+    let response: Response;
+    beforeEach(async () => {
+      response = await pushSyncWrites(sessionToken, {
+        writes: [createMealWrite({ sentText: { id: generateRecordId(), body: "あ".repeat(501) } })],
+      });
+    });
+
+    test("範囲の外として受け付けないこと", async () => {
+      expect((await response.json<PushResults>()).results[0]?.rejectionReason).toBe("out_of_range");
+    });
+  });
+
+  describe("添えた文が、前後の空白を除いて絵文字500字の作る書き込みを送ったとき", () => {
+    let response: Response;
+    beforeEach(async () => {
+      response = await pushSyncWrites(sessionToken, {
+        writes: [
+          createMealWrite({ sentText: { id: generateRecordId(), body: ` ${"🍙".repeat(500)} ` } }),
+        ],
+      });
+    });
+
+    test("受け付けること", async () => {
+      expect((await response.json<PushResults>()).results[0]?.result).toBe("applied");
     });
   });
 

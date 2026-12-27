@@ -771,8 +771,16 @@
                                 remembersFromConversation: remembersFromConversation)))
                 case .createUsualDishMeal:
                     return
-                case .createMeal(_, let meal):
+                case .createMeal(_, let meal, let sentText):
                     guard entries[write.recordKey] == nil else { return }
+                    if let sentText {
+                        put(.sentText(sentText))
+                        put(
+                            .sentTextStatus(
+                                .init(
+                                    sentTextId: sentText.id, classification: .meal,
+                                    reply: .notRequested)))
+                    }
                     put(.meal(meal))
                     put(.mealEstimationStatus(.init(mealId: meal.id, status: .estimating)))
                     mealIdsAwaitingFeedback.append(meal.id)

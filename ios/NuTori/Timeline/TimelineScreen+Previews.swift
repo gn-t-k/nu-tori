@@ -40,6 +40,7 @@
             accountActions: .noop,
             paywallActions: .noop,
             mealActions: .noop,
+            composerDraft: .sampleEmpty(),
             goalSetupFlow: .notStarted,
             goalScreenGoalSetupFlow: .notStarted,
             openGoalSetupFlow: { _, _ in }

@@ -13,6 +13,7 @@
         let healthWriteAuthorized: Bool
         let pickedPhotos: PickedPhotos?
         let lockoutDefaultsName: String?
+        let composerDraftsName: String?
         let clock: DeviceClock
         let dayPassesOnReturn: Bool
         let cacheHoldsRecords: Bool
@@ -69,6 +70,7 @@
                             .flatMap(Double.init) ?? 0)
                 },
                 lockoutDefaultsName: environment["UI_TEST_LOCKOUT_DEFAULTS"],
+                composerDraftsName: environment["UI_TEST_COMPOSER_DRAFTS"],
                 clock: frozenClock(environment["UI_TEST_NOW"]),
                 dayPassesOnReturn: environment["UI_TEST_DAY_PASSES_ON_RETURN"] != nil,
                 cacheHoldsRecords: environment["UI_TEST_CACHE_HOLDS_RECORDS"] != nil,
@@ -180,7 +182,11 @@
                     mealPhotoFolders: MealPhotos.Folders(
                         originals: photoRoot.appending(path: "originals"),
                         uploads: photoRoot.appending(path: "uploads"),
-                        fetched: photoRoot.appending(path: "fetched")
+                        fetched: photoRoot.appending(path: "fetched"),
+                        drafts: composerDraftsName.map {
+                            FileManager.default.temporaryDirectory.appending(
+                                path: "ui-test-composer-drafts-\($0)")
+                        } ?? photoRoot.appending(path: "drafts")
                     ),
                     mealPhotoUploader: photoUploader,
                     finishedMealPhotoUploads: photoUploader.finishedUploads,
@@ -201,7 +207,8 @@
                         ) as any HealthStore : UnresponsiveHealthStore(),
                     startBackgroundDelivery: { _ in },
                     reminderCenter: UITestReminderCenter(),
-                    subscriptionStore: subscriptionStore
+                    subscriptionStore: subscriptionStore,
+                    camera: UITestCamera()
                 )
             case .live:
                 .live()

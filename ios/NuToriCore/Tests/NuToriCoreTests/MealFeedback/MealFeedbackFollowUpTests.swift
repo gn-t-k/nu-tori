@@ -20,7 +20,8 @@ struct MealFeedbackFollowUpTests {
     }
 
     private func addMeal(
-        sentAt: String = "2026-09-22T12:09:00+09:00", entry: Meal.Entry = .captured,
+        sentAt: String = "2026-09-22T12:09:00+09:00",
+        entry: Meal.Entry = .captured(sentTextId: nil),
         status: MealEstimationStatus?
     ) throws -> UUID {
         let meal = try Meal.fixture(

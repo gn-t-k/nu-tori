@@ -14,6 +14,10 @@ public struct SentTextBubble: Hashable, Sendable {
         self.rejectedLine = rejectedLine
     }
 
+    public var offersConversationResend: Bool {
+        !meals.contains { $0.meal.entry.isPhoto }
+    }
+
     public enum ReplyLine: Hashable, Sendable {
         case reading
         case halted(SentTextStatus.HaltReason)

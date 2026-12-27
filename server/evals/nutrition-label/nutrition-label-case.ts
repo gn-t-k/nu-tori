@@ -45,7 +45,7 @@ export const toIdentificationTarget = (
   target: NutritionLabelCase["target"],
 ): IdentificationTarget =>
   match(target)
-    .with({ type: "meal" }, (): IdentificationTarget => ({ type: "meal" }))
+    .with({ type: "meal" }, (): IdentificationTarget => ({ type: "meal", caption: undefined }))
     .with({ type: "dish" }, ({ name }): IdentificationTarget => ({
       type: "dish",
       dish: { name, correctedIngredients: [], correctedQuantity: undefined },

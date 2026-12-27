@@ -71,7 +71,8 @@
             var holdsPhotos: Bool {
                 switch self {
                 case .awaitingPhotosOnAnotherDevice, .fetchingOnAnotherDevice: false
-                case .notSent, .estimating, .estimated, .estimatedBeforeDishesArrive, .noDishes,
+                case .notSent, .estimating, .estimated,
+                    .estimatedBeforeDishesArrive, .noDishes,
                     .deferredToNextDay, .failed, .pickedFromEarlierDay:
                     true
                 }

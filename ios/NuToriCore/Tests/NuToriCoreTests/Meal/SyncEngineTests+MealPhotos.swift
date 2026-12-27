@@ -16,13 +16,13 @@ extension SyncEngineTests {
             let original: Data
             let edit: UserEdit
 
-            init() throws {
+            init() async throws {
                 uploader = .ok()
                 photos = .fixture(uploader: uploader)
                 store = try .ok()
                 engine = .fixture(store: store, transport: .sync(), mealPhotos: photos)
                 original = Data([0x0A, 0x0B])
-                edit = .recordingCapturedAtLunch(original)
+                edit = try await photos.capturingLunch([original])
             }
 
             @Test("元の大きさの写真をアプリの中に置き、食事の ID を添えて縮小版を裏で送り始めること")
@@ -57,14 +57,26 @@ extension SyncEngineTests {
 
             @Test("置いた元の写真と縮小版を消し、送り始めた縮小版を取り消すこと")
             func discardsKeptPhotos() async throws {
+                let edit = try await photos.capturingLunch()
+
                 await #expect(throws: SaveFailure.self) {
-                    _ = try await engine.apply(.recordingCapturedAtLunch(Data([0x01])), in: .gmt)
+                    _ = try await engine.apply(edit, in: .gmt)
                 }
 
                 let mealId = try #require(uploader.started.first?.upload.mealId)
                 #expect(await !photos.holdsOriginals(ofMeal: mealId))
                 #expect(await photos.pendingUploadCount() == 0)
                 #expect(uploader.cancelledMealIds == [mealId])
+            }
+
+            @Test("入力欄の下書きは、写真ごと残すこと")
+            func leavesDraft() async throws {
+                let edit = try await photos.capturingLunch(typed: "ご飯は半分残した")
+                guard case .recordCapturedMeal(let draft, _) = edit else { return }
+
+                _ = try? await engine.apply(edit, in: .gmt)
+
+                #expect(await photos.draft() == draft)
             }
         }
 
@@ -75,9 +87,10 @@ extension SyncEngineTests {
 
             init() async throws {
                 transport = .sync()
-                engine = .fixture(store: try .ok(), transport: transport, mealPhotos: .fixture())
+                let photos = MealPhotos.fixture()
+                engine = .fixture(store: try .ok(), transport: transport, mealPhotos: photos)
                 for _ in 0..<2 {
-                    _ = try await engine.apply(.recordingCapturedAtLunch(Data([0x01])), in: .gmt)
+                    _ = try await engine.apply(try await photos.capturingLunch(), in: .gmt)
                 }
             }
 
@@ -104,7 +117,7 @@ extension SyncEngineTests {
                 _ = try await SyncEngine.fixture(
                     store: store, transport: .error(URLError(.notConnectedToInternet)),
                     mealPhotos: photos
-                ).apply(.recordingCapturedAtLunch(Data([0x01])), in: .gmt)
+                ).apply(try await photos.capturingLunch(), in: .gmt)
                 meal = try #require(store.cache.meals.values.first)
                 engine = .fixture(
                     store: store,
@@ -144,7 +157,7 @@ extension SyncEngineTests {
                     store: store,
                     transport: .sync(rejectedWriteIndexes: [0], currents: [0: .absent]),
                     mealPhotos: photos)
-                _ = try await engine.apply(.recordingCapturedAtLunch(Data([0x01])), in: .gmt)
+                _ = try await engine.apply(try await photos.capturingLunch(), in: .gmt)
                 meal = try #require(store.cache.meals.values.first)
             }
 
@@ -174,7 +187,7 @@ extension SyncEngineTests {
                 engine = .fixture(
                     store: store, transport: .error(URLError(.notConnectedToInternet)),
                     mealPhotos: photos)
-                _ = try await engine.apply(.recordingCapturedAtLunch(Data([0x01])), in: .gmt)
+                _ = try await engine.apply(try await photos.capturingLunch(), in: .gmt)
                 meal = try #require(store.cache.meals.values.first)
                 card = MealCard(meal: meal, status: nil, recordedOnThisDevice: true)
             }

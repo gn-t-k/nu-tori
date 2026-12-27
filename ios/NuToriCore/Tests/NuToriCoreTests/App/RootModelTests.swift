@@ -37,6 +37,35 @@ struct RootModelTests {
     }
 
     @MainActor
+    @Suite("入力欄に写真を載せたまま終えたあと、開き直したとき")
+    struct DraftLeftBehind {
+        @Test("写真と文を、入力欄に戻すこと")
+        func restoresDraft() async throws {
+            let device = try RootModelDevice()
+            let edit = try await device.mealPhotos.capturingLunch(typed: "ご飯は半分残した")
+            guard case .recordCapturedMeal(let draft, _) = edit else { return }
+
+            await device.model.open()
+
+            #expect(device.model.composerDraft.draft == draft)
+        }
+
+        @Test("食事として書けていた下書きは、戻さずに消すこと")
+        func dropsRecordedDraft() async throws {
+            let device = try RootModelDevice()
+            let edit = try await device.mealPhotos.capturingLunch()
+            await device.model.open()
+            await device.model.perform(edit)
+
+            await device.model.composerDraft.restore()
+            await device.model.composerDraft.noteAppBackgrounded().value
+
+            #expect(device.model.composerDraft.draft.isBlank)
+            #expect(await device.mealPhotos.draft() == nil)
+        }
+    }
+
+    @MainActor
     @Suite("開いたときに規約への同意が要るとき")
     struct TermsAgreementRequired {
         let device: RootModelDevice

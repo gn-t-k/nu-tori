@@ -7,11 +7,12 @@ extension AcceptedBounds {
     }
 
     func fieldText(typed: String) -> String {
+        let leadingSpace = typed.prefix { $0.isWhitespace }
         var length = 0
-        return String(
-            typed.prefix { character in
-                length += character.unicodeScalars.count
-                return length <= Int(upperBound)
-            })
+        let limited = typed.dropFirst(leadingSpace.count).prefix { character in
+            length += character.unicodeScalars.count
+            return length <= Int(upperBound)
+        }
+        return String(leadingSpace + limited)
     }
 }

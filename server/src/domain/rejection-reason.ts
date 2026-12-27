@@ -7,6 +7,7 @@ export type RejectionReason =
   | "invalid_entry_method"
   | "duplicate_photo_ids"
   | "photo_already_used"
+  | "sent_text_already_used"
   | "invalid_notice_type"
   | "invalid_target_on"
   | "ingredients_replaced"

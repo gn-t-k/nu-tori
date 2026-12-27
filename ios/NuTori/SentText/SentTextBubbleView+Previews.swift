@@ -23,6 +23,7 @@
             case replied
             case oneMeal
             case oneMealUndelivered
+            case photoMeal
             case mealsAtDifferentTimes
             case failedRetriesExhausted
             case failedBadRequest
@@ -51,6 +52,11 @@
                     SentTextBubble(
                         sentText: Self.mealText, meals: [Self.lunch], replyLine: nil,
                         rejectedLine: nil)
+                case .photoMeal:
+                    SentTextBubble(
+                        sentText: Self.captionText,
+                        meals: [.sampleEstimated(.sampleCaptured(with: Self.captionText))],
+                        replyLine: nil, rejectedLine: nil)
                 case .mealsAtDifferentTimes:
                     SentTextBubble(
                         sentText: Self.mealText,
@@ -86,6 +92,7 @@
                 switch self {
                 case .haltedBySubscription, .oneMealWhileSubscriptionExpired: .unavailable
                 case .undelivered, .reading, .replied, .oneMeal, .oneMealUndelivered,
+                    .photoMeal,
                     .mealsAtDifferentTimes, .failedRetriesExhausted, .failedBadRequest, .halted,
                     .resendRejected:
                     .available(resend: { _ in }, resendAsConversation: {})
@@ -99,6 +106,9 @@
             var isMealUndelivered: Bool {
                 self == .oneMealUndelivered
             }
+
+            private static let captionText = SentText.sample(
+                "ご飯は大盛り。味噌汁は半分残した", on: .sampleToday, at: 12, 1)
 
             private static let mealText = SentText.sample(
                 "昨日の夜はカレー、朝はパン、昼はうどん", on: .sampleToday, at: 12, 0)

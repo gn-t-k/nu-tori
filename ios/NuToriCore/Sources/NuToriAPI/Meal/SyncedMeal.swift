@@ -28,7 +28,7 @@ public struct SyncedMeal: Sendable, Equatable {
     }
 
     public enum EntryMethod: Sendable, Equatable {
-        case captured
+        case captured(sentTextId: UUID?)
         case picked
         case written(sentTextId: UUID)
         case usualDish
@@ -42,9 +42,17 @@ public struct SyncedMeal: Sendable, Equatable {
             }
         }
 
+        public var sentTextId: UUID? {
+            switch self {
+            case .captured(let sentTextId): sentTextId
+            case .written(let sentTextId): sentTextId
+            case .picked, .usualDish: nil
+            }
+        }
+
         init?(wireName: String, sentTextId: UUID?) {
             switch (wireName, sentTextId) {
-            case ("captured", _): self = .captured
+            case ("captured", _): self = .captured(sentTextId: sentTextId)
             case ("picked", _): self = .picked
             case ("written", let sentTextId?): self = .written(sentTextId: sentTextId)
             case ("usual_dish", _): self = .usualDish

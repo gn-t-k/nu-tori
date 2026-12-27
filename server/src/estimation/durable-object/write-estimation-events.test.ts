@@ -65,8 +65,9 @@ const writeTwoAttempts = (writes: EstimationWrites) => {
 const seedWaitingSchedule = async (
   factory: ReturnType<typeof durableObjectFactory>,
   ids: { mealId: RecordId; scheduleId: string },
+  meal: { entryMethod?: "written" } = {},
 ) => {
-  await factory.meals.create({ id: ids.mealId });
+  await factory.meals.create({ id: ids.mealId, ...meal });
   await factory.estimationSchedules.create({ id: ids.scheduleId });
   await factory.mealEstimationSchedules.create({
     estimationScheduleId: ids.scheduleId,
@@ -93,8 +94,11 @@ const seedDeferredSchedule = async (factory: ReturnType<typeof durableObjectFact
   });
 };
 
-const seedStartedEstimation = async (factory: ReturnType<typeof durableObjectFactory>) => {
-  await seedWaitingSchedule(factory, { mealId: meal1, scheduleId: "schedule-1" });
+const seedStartedEstimation = async (
+  factory: ReturnType<typeof durableObjectFactory>,
+  meal: { entryMethod?: "written" } = {},
+) => {
+  await seedWaitingSchedule(factory, { mealId: meal1, scheduleId: "schedule-1" }, meal);
   await factory.estimations.create({ id: "estimation-1", estimationScheduleId: "schedule-1" });
 };
 
@@ -381,7 +385,7 @@ describe("推定の書き込みの口", () => {
           async (factory) => {
             const sentTextId = generateRecordId();
             await factory.sentTexts.create({ id: sentTextId });
-            await seedStartedEstimation(factory);
+            await seedStartedEstimation(factory, { entryMethod: "written" });
             await factory.sentTextMeals.create({ mealId: meal1, sentTextId });
           },
           (writes) =>

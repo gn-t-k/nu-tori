@@ -12,7 +12,8 @@ public enum ClientUsageEvent: Sendable, Equatable {
     case usageDataTurnedOff
     case initialPullDuration(Duration)
     case screen(Screen)
-    case mealRecorded(entry: MealDraft.Entry, photoCount: Int, mealCount: Int)
+    case mealRecorded(
+        entry: MealDraft.Entry, photoCount: Int, mealCount: Int, captioned: Bool)
     case usualDishMealRecorded(filtered: Bool, outsideInitiallyShownCount: Int)
     case cameraCancelled
     case cameraPermissionNoticeShown
@@ -236,11 +237,12 @@ public enum ClientUsageEvent: Sendable, Equatable {
             ["preset": .token(preset.token)]
         case .initialPullDuration(let duration):
             ["duration_seconds": .wholeSeconds(Self.wholeSeconds(duration))]
-        case .mealRecorded(let entry, let photoCount, let mealCount):
+        case .mealRecorded(let entry, let photoCount, let mealCount, let captioned):
             [
                 "entry": .token(entry.token),
                 "photo_count": .count(photoCount),
                 "meal_count": .count(mealCount),
+                "has_caption": .flag(captioned),
             ]
         case .usualDishMealRecorded(let filtered, let outsideInitiallyShownCount):
             [
