@@ -4,6 +4,7 @@ import SwiftUI
 struct GoalSetupNoticeCard: View {
     let currentGoal: CurrentGoal?
     let flow: Flow
+    let firstMeal: FirstMealEntry?
     let timeZone: () -> TimeZone
     let open: (GoalSetupObservation.Entry) -> Void
 
@@ -11,14 +12,23 @@ struct GoalSetupNoticeCard: View {
         // Group に付けた修飾子は中の形ごとに付き、形が替わると新しい形の修飾子が最初の値から始まって、弾みも触覚も起きない。入れ物1つに付ける
         ZStack {
             if let currentGoal {
-                GoalDecidedCard(goal: currentGoal.goal, dailyGuide: currentGoal.dailyGuide)
-                    .transition(decided)
+                GoalDecidedCard(
+                    goal: currentGoal.goal, dailyGuide: currentGoal.dailyGuide,
+                    firstMeal: firstMeal
+                )
+                .transition(decided)
             } else if case .expanded(let content, let actions) = flow {
                 GoalSetupFlowCard(content: content, actions: actions, timeZone: timeZone)
                     .transition(expansion)
             } else {
-                closedCard
-                    .transition(expansion)
+                VStack {
+                    closedCard
+                    if let firstMeal {
+                        FirstMealCard(entry: firstMeal)
+                            .transition(.opacity)
+                    }
+                }
+                .transition(expansion)
             }
         }
         .animation(animation(to: form), value: form)

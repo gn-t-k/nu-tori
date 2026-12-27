@@ -173,6 +173,30 @@ struct TimelineSnapshotTests {
         }
     }
 
+    @Suite("最初の食事をたずねるか")
+    struct AsksFirstMeal {
+        @Test("食事の記録が1件も無ければ、たずねること")
+        func asksWithoutMeals() throws {
+            #expect(try TimelineSnapshot.fixture().asksFirstMeal)
+        }
+
+        @Test("推定を待っている食事でも、1件あればたずねないこと")
+        func doesNotAskWithMeal() throws {
+            let snapshot = try TimelineSnapshot.fixture(
+                meals: [try MealCard.fixture(status: .estimating)])
+            #expect(!snapshot.asksFirstMeal)
+        }
+
+        @Test("サブスクリプションが要るあいだは、食事を送れないのでたずねないこと")
+        func doesNotAskWhenSubscriptionRequired() throws {
+            let snapshot = try TimelineSnapshot.fixture(
+                subscriptionStatus: .regular(
+                    freeTrial: .available(lastDay: CalendarDay(year: 2026, month: 11, day: 1)),
+                    subscription: .none))
+            #expect(!snapshot.asksFirstMeal)
+        }
+    }
+
     @Suite("いつもの料理")
     struct UsualDishes {
         @Suite("推定できた料理がいつもの料理に届いているとき")

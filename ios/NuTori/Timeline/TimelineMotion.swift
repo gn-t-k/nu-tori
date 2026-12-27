@@ -7,6 +7,7 @@ enum TimelineMotion {
     struct Key: Equatable {
         fileprivate let items: [ItemKey]
         fileprivate let hasGoal: Bool
+        fileprivate let asksFirstMeal: Bool
     }
 
     fileprivate struct ItemKey: Equatable {
@@ -21,8 +22,10 @@ enum TimelineMotion {
         let state: MealCardState
     }
 
-    static func key(of days: [Timeline.Day], hasGoal: Bool) -> Key {
-        Key(items: days.suffix(2).flatMap(itemKeys), hasGoal: hasGoal)
+    static func key(of days: [Timeline.Day], hasGoal: Bool, asksFirstMeal: Bool) -> Key {
+        Key(
+            items: days.suffix(2).flatMap(itemKeys), hasGoal: hasGoal,
+            asksFirstMeal: asksFirstMeal)
     }
 
     private static func itemKeys(of day: Timeline.Day) -> [ItemKey] {

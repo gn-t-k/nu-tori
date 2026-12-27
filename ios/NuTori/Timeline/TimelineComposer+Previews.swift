@@ -14,6 +14,7 @@
                 showsCameraNotice: sample.showsCameraNotice,
                 showsUsualDishes: true,
                 focusRequests: 0,
+                addMealMenuRequests: 0,
                 row: { draft, _ in sample.row(for: draft) },
                 loadPhoto: { photoId in UIImage.sampleMealPhoto(for: photoId) },
                 onEdit: { _ in },
