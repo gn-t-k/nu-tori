@@ -20,6 +20,7 @@ import { recordPhotographedMeal } from "../../estimation/http/testing/record-pho
 import { runEstimationAlarm } from "../../estimation/http/testing/run-estimation-alarm";
 import { useFakeClock } from "../../estimation/http/testing/use-fake-clock";
 import { mockCreateConversationProviderOk } from "../../reply/durable-object/create-conversation-provider/create-conversation-provider.mock";
+import { createSentTextWrite } from "../../sent-text/http/testing/create-sent-text-write";
 import { resendSentTextAsConversationWrite } from "../../sent-text/http/testing/resend-sent-text-as-conversation-write";
 import { createMealWrite } from "./testing/create-meal-write";
 import { deleteMealWrite } from "./testing/delete-meal-write";
@@ -145,13 +146,181 @@ describe("食事の同期", () => {
       }).toEqual({ reason: "not_classified_as_meal", meals: [mealId] });
     });
 
-    test("同じ文章の ID を別の食事に添えると、受け付けないこと", async () => {
+    describe("同じ文章の ID を、別の食事に添えたとき", () => {
+      let attachCaption: (overrides: {
+        meal?: Record<string, unknown>;
+        body?: string;
+      }) => Promise<string | undefined>;
+      beforeEach(() => {
+        attachCaption = async ({ meal, body = " ご飯は半分残した\n" }) => {
+          const { sentAt, sentTimeZone } = write.meal;
+          const pushed = await pushSyncWrites(sessionToken, {
+            writes: [
+              createMealWrite({
+                meal: { sentAt, sentTimeZone, ...meal },
+                sentText: { id: sentTextId, body },
+              }),
+            ],
+          });
+          return (await pushed.json<PushResults>()).results[0]?.rejectionReason;
+        };
+      });
+
+      test("本文が違えば、受け付けないこと", async () => {
+        expect(await attachCaption({ body: "味噌汁は飲んだ" })).toBe("sent_text_already_used");
+      });
+
+      test("送った時刻が違えば、受け付けないこと", async () => {
+        expect(await attachCaption({ meal: { sentAt: 1_790_000_000_000 } })).toBe(
+          "sent_text_already_used",
+        );
+      });
+
+      test("タイムゾーンが違えば、受け付けないこと", async () => {
+        expect(await attachCaption({ meal: { sentTimeZone: "Asia/Seoul" } })).toBe(
+          "sent_text_already_used",
+        );
+      });
+    });
+  });
+
+  describe("写真が2つの食事に分かれ、どちらにも同じ文を添えたとき", () => {
+    let sentAt: number;
+    let sentText: { id: string; body: string };
+    let mealIds: string[];
+    let writes: ReturnType<typeof createMealWrite>[];
+    let pullTextAndMeals: () => Promise<unknown>;
+    beforeEach(() => {
+      sentAt = 1_790_000_000_000;
+      sentText = { id: generateRecordId(), body: "朝のパンは半分残した" };
+      mealIds = [generateRecordId(), generateRecordId()];
+      writes = mealIds.map((id) => createMealWrite({ meal: { id, sentAt }, sentText }));
+      pullTextAndMeals = async () => {
+        const { changes } = await (await pullSyncChanges(sessionToken)).json<PullResult>();
+        const recordsOf = (name: string) =>
+          changes.filter(({ kind }) => kind === name).map(({ record }) => record);
+        return {
+          sentTexts: recordsOf("sent_text"),
+          statuses: recordsOf("sent_text_status"),
+          meals: recordsOf("meal").map(({ id, sentTextId }) => ({ id, sentTextId })),
+        };
+      };
+    });
+
+    const linkedTo = (ids: readonly (string | undefined)[]) => ({
+      sentTexts: [{ ...sentText, sentAt, timeZone: "Asia/Tokyo" }],
+      statuses: [{ sentTextId: sentText.id, classification: "meal", replyStatus: "none" }],
+      meals: ids.map((id) => ({ id, sentTextId: sentText.id })),
+    });
+
+    test("1回の要求で送ると、1つの文章に両方の食事がつながること", async () => {
+      const pushed = await pushSyncWrites(sessionToken, { writes });
+      expect((await pushed.json<PushResults>()).results.map(({ result }) => result)).toEqual([
+        "applied",
+        "applied",
+      ]);
+      expect(await pullTextAndMeals()).toEqual(linkedTo(mealIds));
+    });
+
+    test("2回の要求に分かれて届いても、1つの文章に両方の食事がつながること", async () => {
+      for (const write of writes) {
+        await pushSyncWrites(sessionToken, { writes: [write] });
+      }
+      expect(await pullTextAndMeals()).toEqual(linkedTo(mealIds));
+    });
+
+    test("先の食事を受け付けなくても、あとの食事に文章がつながること", async () => {
+      const rejected = createMealWrite({ meal: { sentAt, photos: [] }, sentText });
       const pushed = await pushSyncWrites(sessionToken, {
-        writes: [createMealWrite({ sentText: { id: sentTextId, body: "味噌汁は飲んだ" } })],
+        writes: [rejected, ...writes.slice(1)],
+      });
+      expect((await pushed.json<PushResults>()).results.map(({ result }) => result)).toEqual([
+        "rejected",
+        "applied",
+      ]);
+      expect(await pullTextAndMeals()).toEqual(linkedTo(mealIds.slice(1)));
+    });
+
+    test("先の食事を消したあとに届いた食事にも、文章がつながること", async () => {
+      await pushSyncWrites(sessionToken, { writes: writes.slice(0, 1) });
+      await pushSyncWrites(sessionToken, {
+        writes: mealIds.slice(0, 1).map((id) => deleteMealWrite(id)),
+      });
+      await pushSyncWrites(sessionToken, { writes: writes.slice(1) });
+      expect(await pullTextAndMeals()).toEqual(linkedTo(mealIds.slice(1)));
+    });
+
+    test("同じ書き込みと、同じ食事の別の書き込みが届き直しても、食事を増やさないこと", async () => {
+      await pushSyncWrites(sessionToken, { writes });
+      const pushed = await pushSyncWrites(sessionToken, {
+        writes: [...writes, ...writes.map((write) => ({ ...write, id: generateRecordId() }))],
+      });
+      expect((await pushed.json<PushResults>()).results.map(({ result }) => result)).toEqual([
+        "applied",
+        "applied",
+        "ignored_duplicate",
+        "ignored_duplicate",
+      ]);
+      expect(await pullTextAndMeals()).toEqual(linkedTo(mealIds));
+    });
+
+    test("会話として送り直しても受け付けず、どちらの食事も残すこと", async () => {
+      await pushSyncWrites(sessionToken, { writes });
+      const pushed = await pushSyncWrites(sessionToken, {
+        writes: [resendSentTextAsConversationWrite(sentText.id)],
       });
       expect((await pushed.json<PushResults>()).results[0]?.rejectionReason).toBe(
-        "sent_text_already_used",
+        "not_classified_as_meal",
       );
+      expect(await pullTextAndMeals()).toEqual(linkedTo(mealIds));
+    });
+  });
+
+  describe("文章だけで送った文の ID を、同じ中身のまま写真の食事に添えたとき", () => {
+    let sentTextWrite: ReturnType<typeof createSentTextWrite>;
+    let attachToMeal: () => Promise<string | undefined>;
+    beforeEach(() => {
+      useFakeClock(Date.now() + 86_400_000);
+      const sentText = { id: generateRecordId(), body: "昼に親子丼を食べた" };
+      sentTextWrite = createSentTextWrite({ sentText });
+      attachToMeal = async () => {
+        const pushed = await pushSyncWrites(sessionToken, {
+          writes: [
+            createMealWrite({ meal: { sentAt: sentTextWrite.sentText["sentAt"] }, sentText }),
+          ],
+        });
+        return (await pushed.json<PushResults>()).results[0]?.rejectionReason;
+      };
+    });
+
+    test("まだ読み分けていない文章なら、受け付けないこと", async () => {
+      await pushSyncWrites(sessionToken, { writes: [sentTextWrite] });
+      expect(await attachToMeal()).toBe("sent_text_already_used");
+    });
+
+    describe("会話として読み分けていたとき", () => {
+      beforeEach(async () => {
+        mockCreateConversationProviderOk({ classification: "conversation" });
+        await pushSyncWrites(sessionToken, { writes: [sentTextWrite] });
+        await runEstimationAlarm(accountId);
+      });
+
+      test("受け付けないこと", async () => {
+        expect(await attachToMeal()).toBe("sent_text_already_used");
+      });
+    });
+
+    describe("文章の食事になっていたとき", () => {
+      beforeEach(async () => {
+        mockCreateConversationProviderOk({ classification: "meal" });
+        mockCreateEstimationProviderOk();
+        await pushSyncWrites(sessionToken, { writes: [sentTextWrite] });
+        await runEstimationAlarm(accountId);
+      });
+
+      test("受け付けないこと", async () => {
+        expect(await attachToMeal()).toBe("sent_text_already_used");
+      });
     });
   });
 

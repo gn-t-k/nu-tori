@@ -29,7 +29,7 @@
                 eatenUtcOffsetSeconds: sampleTimeZone.secondsFromGMT(for: eatenAt),
                 sentAt: sampleInstant(on: sentOn, at: 8, 0),
                 sentTimeZone: sampleTimeZone,
-                entry: .picked,
+                entry: .picked(sentTextId: nil),
                 photoIds: (0..<photoCount).map { _ in UUID() }
             )
         }

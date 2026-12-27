@@ -134,7 +134,7 @@ struct RootModelDevice {
             missedWeightRecordWatch: missedWeightRecordWatch,
             composerDraft: ComposerDraftKeeper(
                 photos: mealPhotos, isRecorded: { await recordSync.hasMeal(id: $0) },
-                errorReporting: errorReporting),
+                errorReporting: errorReporting, now: { .addedAt }),
             goalSetup: GoalSetupSession(
                 today: deviceClock.today,
                 start: { try await recordSync.goalSetupStart(today: $0) },

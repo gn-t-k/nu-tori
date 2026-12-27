@@ -4,7 +4,7 @@ import UIKit
 // SwiftUI の Menu はコードから開けないので、UIButton のメニューを使う
 struct AddMealMenuButton: UIViewRepresentable {
     let size: CGFloat
-    let canCapture: Bool
+    let canAddPhoto: Bool
     let showsUsualDishes: Bool
     let openRequests: Int
     let onCapture: () -> Void
@@ -62,10 +62,10 @@ struct AddMealMenuButton: UIViewRepresentable {
         var items = [
             item(
                 "写真を撮る", systemImage: "camera", identifier: "composer-capture",
-                isEnabled: canCapture, action: onCapture),
+                isEnabled: canAddPhoto, action: onCapture),
             item(
                 "写真を選ぶ", systemImage: "photo.on.rectangle", identifier: "composer-photos",
-                action: onPickPhotos),
+                isEnabled: canAddPhoto, action: onPickPhotos),
         ]
         if showsUsualDishes {
             items.append(

@@ -11,7 +11,7 @@ final class AnswerMealFeedbackSettingUITests: XCTestCase {
             account: "signed-in", api: "meal-feedback", healthLatestKilograms: nil,
             pickedPhotos: UITestPickedPhotos(source: .solidColors(count: 1)),
             timeZone: "Asia/Tokyo")
-        XCTAssertTrue(app.chooseFromAddMealMenu("写真を選ぶ"))
+        XCTAssertTrue(app.recordPickedPhotos())
     }
 
     func test_最初のフィードバックで出さないと答えアカウント画面でオンに戻せること() {

@@ -37,7 +37,7 @@ final class ReopenTimelineAfterDayChangeUITests: XCTestCase {
         let cardMinHeight: CGFloat = 200
         for _ in 0..<Self.mealsPerDay {
             let height = section.frame.height
-            XCTAssertTrue(app.chooseFromAddMealMenu("写真を選ぶ"))
+            XCTAssertTrue(app.recordPickedPhotos())
             XCTAssertTrue(waitUntil { section.frame.height > height + cardMinHeight })
         }
         XCTAssertGreaterThan(section.frame.height, app.frame.height * 2)

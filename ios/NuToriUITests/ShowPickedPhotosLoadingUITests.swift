@@ -9,22 +9,25 @@ final class ShowPickedPhotosLoadingUITests: XCTestCase {
         continueAfterFailure = false
         app = .launched(
             account: "signed-in", api: "meal-estimation", healthLatestKilograms: nil,
-            pickedPhotos: UITestPickedPhotos(source: .solidColors(count: 3), loadingSeconds: 3),
+            pickedPhotos: UITestPickedPhotos(source: .solidColors(count: 3), loadingSeconds: 5),
             timeZone: "Asia/Tokyo")
         XCTAssertTrue(app.addMealButton.waitForExistence(timeout: 5))
     }
 
-    func test_写真を読んでいるあいだ仮のカードを出し食事のカードが出たら外すこと() {
+    func test_写真を読んでいるあいだ入力欄に枚数分の枠が出て送れず読み終えると写真が載ること() {
         XCTAssertTrue(app.chooseFromAddMealMenu("写真を選ぶ"))
 
-        let loading = app.descendants(matching: .any)["picked-photos-loading"]
+        let loading = app.descendants(matching: .any)["composer-photos-loading"]
         XCTAssertTrue(loading.waitForExistence(timeout: 2))
         XCTAssertTrue(loading.label.contains("3枚"))
-        XCTAssertFalse(app.buttons["meal-card"].exists)
-        attachScreenshot(of: app, named: "写真を読んでいるあいだの仮のカード")
+        XCTAssertFalse(app.buttons["composer-send"].isEnabled)
+        attachScreenshot(of: app, named: "写真を読んでいるあいだの入力欄の枠")
 
-        XCTAssertTrue(app.buttons["meal-card"].waitForExistence(timeout: 10))
-        XCTAssertTrue(loading.waitForNonExistence(timeout: 5))
-        attachScreenshot(of: app, named: "仮のカードが食事のカードに替わったタイムライン")
+        XCTAssertTrue(app.waitForPickedPhotos())
+        XCTAssertFalse(loading.exists)
+        XCTAssertEqual(app.composerPhotos.count, 3)
+        XCTAssertTrue(app.buttons["composer-send"].isEnabled)
+        XCTAssertFalse(app.buttons["meal-card"].exists)
+        attachScreenshot(of: app, named: "読み終えて写真が載った入力欄")
     }
 }

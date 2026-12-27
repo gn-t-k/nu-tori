@@ -1,6 +1,6 @@
 # 食事の記録と推定
 
-ユーザーが入力欄の「食事を追加」の丸のメニューの「写真を選ぶ」で写真を選ぶと、食事のカードがすぐタイムラインに出て、推定が届くと料理の名前と栄養が出る。カードを押すと食事の画面に潜り、時刻を直す、料理を足す、料理と食事を消すができる。料理の画面に潜ると、料理の量と名前を直せる。
+ユーザーが入力欄の「食事を追加」の丸のメニューの「写真を選ぶ」で写真を選ぶと入力欄に載り、送ると食事のカードがすぐタイムラインに出て、推定が届くと料理の名前と栄養が出る。カードを押すと食事の画面に潜り、時刻を直す、料理を足す、料理と食事を消すができる。料理の画面に潜ると、料理の量と名前を直せる。
 
 ## Sub-features
 
@@ -8,9 +8,11 @@
 - `meal-camera-caption` 「写真を撮る」で入力欄の下にカメラが出る。撮って「写真を使用」を押すと入力欄に写真が載り、文を添えて送ると、自分のメッセージの下に写真の食事が付く
 - `composer-photo-restore` 送る前の写真と文は、アプリを終了して開き直しても入力欄に残り、そのまま送れる
 - `composer-photo-unconfirmed` 撮って「写真を使用」を押さずにアプリを閉じても、開き直すと写真が入力欄に載っている
-- `meal-photo-record` 選んだ写真の食事のカードが出て、推定が届くと料理の名前になり、今日の丸が食事の記録ありになる
-- `meal-estimation-reopen` 写真を選んですぐ閉じても、閉じているあいだに推定を取りに行き、開き直した時点でまだ推定中なら開いたまま取りに行って、推定が届く
-- `meal-photo-loading` 写真を読んでいるあいだ仮のカードを出し、食事のカードが出たら外す
+- `meal-photo-record` 選んだ写真が入力欄に載り、送ると食事のカードが出て、推定が届くと料理の名前になり、今日の丸が食事の記録ありになる
+- `meal-photo-split-caption` 選んだ写真に文を添えて送ると、撮影時刻の離れた写真は別の食事に分かれ、どれも同じ1つのメッセージに付く
+- `meal-estimation-reopen` 写真を送ってすぐ閉じても、閉じているあいだに推定を取りに行き、開き直した時点でまだ推定中なら開いたまま取りに行って、推定が届く
+- `meal-photo-loading` 写真を読んでいるあいだ、入力欄に枚数分の枠が出て送れない。読み終えると写真に替わり、送れる
+- `composer-photo-limit` 写真が10枚載ると、「写真を撮る」と「写真を選ぶ」が押せなくなり、入力欄の下にわけが出る
 - `meal-open` 食事のカードから食事の画面へ、料理の行から料理の画面へ潜って戻る
 - `meal-edit` 食事の画面で時刻を直し、料理を足す・消す。料理の画面で料理の量と名前を直す。名前を直すと推定し直しが届き、直した量は残る
 - `meal-nutrition-label-badge` 料理の画面の材料の行で、栄養の出どころが栄養成分表示の材料にだけ「表示」の印が出る（食事の画面とカードには出ない）
@@ -21,7 +23,7 @@
 
 - 入力欄の「食事を追加」（`composer-add-meal`）を押し、メニューの「写真を選ぶ」（`composer-photos`）を押して写真を選ぶ
 - 「写真を撮る」（`composer-capture`）でカメラ（`camera-panel`）を出し、シャッター（`camera-shutter`）、「写真を使用」（`camera-use`）か「撮り直す」（`camera-retake`）の順に押す。つまみ（`camera-grabber`）で広げる・縮める、×（`camera-close`）で閉じる
-- 入力欄の写真（`composer-photo`）は右上の×（`composer-photo-remove`）で外し、文を書いて送る（`composer-send`）
+- 入力欄の写真（`composer-photo`）は、右上の×（`composer-photo-remove`）で外し、文を書いて送る（`composer-send`）
 - タイムラインの食事のカード（`meal-card`）を押して食事の画面に潜り、料理の行（`meal-dish`）を押して料理の画面に潜る
 - 食事の画面で時刻を直す、「料理を足す」を押す、料理の行を左へ送って消す
 - 料理の画面で量（`dish-quantity`）と名前（`dish-name`）を直す
@@ -40,16 +42,18 @@ Preconditions:
 - **送る前の写真と文が残る。** `$S/ui-test.sh RestoreComposerPhotoAfterRelaunchUITests`
 - **確かめる前に閉じた写真が残る。** `$S/ui-test.sh KeepUnconfirmedPhotoAfterRelaunchUITests`
 - **写真の食事が推定される・消す。** `$S/ui-test.sh RecordMealFromPickedPhotosUITests`
+- **選んだ写真に文を添えて送り、食事が分かれる。** `$S/ui-test.sh SendPickedPhotosWithCaptionUITests`
 - **読んでいるあいだ。** `$S/ui-test.sh ShowPickedPhotosLoadingUITests`
+- **10枚で足せなくなる（`composer-photo-limit`）。** UI テストは無い。`$S/launch.sh "$run" signed-in meal-estimation UI_TEST_PICKED_PHOTOS=10` で開き、写真を選ぶ。`composer-photo-limit` が出て、メニューの `composer-capture` と `composer-photos` が押せない
 - **直す・足す・消す。** `$S/ui-test.sh EditMealUITests`
 - **「表示」の印。** `$S/ui-test.sh DishNutritionLabelBadgeUITests`
 - **食後のフィードバックを出すかを答え、アカウント画面で変える。** `$S/ui-test.sh AnswerMealFeedbackSettingUITests`
 - **カードから潜る。** `$S/ui-test.sh OpenWrittenMealFromCardUITests`
-- **手で見るとき。** `$S/launch.sh "$run" signed-in meal-estimation UI_TEST_PICKED_PHOTOS=1` で開き、`composer-add-meal` を押してメニューの「写真を選ぶ」を押す（選ぶ画面を開かずに無地の写真を1枚選んだことになる）
+- **手で見るとき。** `$S/launch.sh "$run" signed-in meal-estimation UI_TEST_PICKED_PHOTOS=1` で開き、`composer-add-meal` を押してメニューの「写真を選ぶ」を押し（選ぶ画面を開かずに無地の写真を1枚選んだことになる）、写真が入力欄に載ったら `composer-send` を押す。撮影時刻を付けるときは、枚数の代わりに `UI_TEST_PICKED_PHOTOS_TAKEN_AT="2026:10:04 12:10:00,2026:10:04 19:30:00"` を渡す
 - **カメラを手で見るとき。** `$S/launch.sh "$run" signed-in meal-estimation UI_TEST_COMPOSER_DRAFTS=<名前>` で開き、「写真を撮る」を押す。同じ名前で開き直すと、送っていない写真と文が残っている（名前を渡さないと、起動のたびに空から始まる）
 - **閉じても開き直しても推定が届く。** UI テストは無い。上の「手で見るとき」に `UI_TEST_MEAL_ESTIMATION_PULLS=<回数>` を足して開く。推定中を返してから、その回数だけ取りに行くと推定が届く（取得は3秒おきなので、回数×3秒）
-  - 選んですぐ閉じる: 回数を 6（約18秒）にし、「写真を選ぶ」を押したらすぐホームに戻る（`button` の `home`）。30 秒待って開き直し、すぐ `shot.sh` で画面を撮る。`meal-card` に親子丼が出ている
-  - 開き直した時点で推定中: 回数を 25（約75秒）にし、「写真を選ぶ」を押して開いたまま 65 秒待つ（送ったあとに取りに行くのは 60 秒まで）。`shot.sh` で推定中のカードを撮り、ホームに戻ってすぐ開き直す。触らずに 20 秒待つと、`meal-card` に親子丼が出る
+  - 送ってすぐ閉じる: 回数を 6（約18秒）にし、写真を選んで `composer-send` を押したらすぐホームに戻る（`button` の `home`）。30 秒待って開き直し、すぐ `shot.sh` で画面を撮る。`meal-card` に親子丼が出ている
+  - 開き直した時点で推定中: 回数を 25（約75秒）にし、写真を選んで `composer-send` を押し、開いたまま 65 秒待つ（送ったあとに取りに行くのは 60 秒まで）。`shot.sh` で推定中のカードを撮り、ホームに戻ってすぐ開き直す。触らずに 20 秒待つと、`meal-card` に親子丼が出る
 
 ## Gotchas
 

@@ -4,7 +4,9 @@ import Testing
 @testable import NuToriAPI
 
 extension SyncedMeal {
-    static func fixture(entryMethod: SyncedMeal.EntryMethod = .picked) throws -> SyncedMeal {
+    static func fixture(entryMethod: SyncedMeal.EntryMethod = .picked(sentTextId: nil)) throws
+        -> SyncedMeal
+    {
         SyncedMeal(
             id: try #require(UUID(uuidString: NuToriAPIClientTests.MealSync.mealId)),
             eatenAt: Date(timeIntervalSince1970: 1_767_225_600.123),

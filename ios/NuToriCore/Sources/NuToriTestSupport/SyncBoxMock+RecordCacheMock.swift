@@ -37,4 +37,8 @@ extension SyncBoxMock where Cache == RecordCacheMock {
             kinds: .ok(), cache: cache, state: state,
             failure: writesOnly ? nil : error, writeFailure: writesOnly ? error : nil)
     }
+
+    public static func cacheSaveError(_ error: any Error) -> SyncBoxMock<RecordCacheMock> {
+        SyncBoxMock(kinds: .ok(), cache: RecordCacheMock(), cacheFailure: error)
+    }
 }

@@ -5,9 +5,11 @@ import type { identifiedDishSchema } from "./identified-dish-schema";
 export const toIdentifiedDishes = (output: {
   dishes: readonly z.output<typeof identifiedDishSchema>[];
 }): IdentifiedDishes => ({
-  dishes: output.dishes.map((dish) => ({
-    ...dish,
-    ingredients: dish.ingredients.map(({ nutritionLabel, ...ingredient }) => ({
+  dishes: output.dishes.map(({ name, quantity, unit, ingredients }) => ({
+    name,
+    quantity,
+    unit,
+    ingredients: ingredients.map(({ nutritionLabel, ...ingredient }) => ({
       ...ingredient,
       nutritionLabel:
         nutritionLabel === null

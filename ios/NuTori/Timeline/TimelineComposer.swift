@@ -5,6 +5,9 @@ import UIKit
 
 struct TimelineComposer: View {
     let draft: ComposerDraft
+    let loadingPhotoCount: Int
+    let canAddPhoto: Bool
+    let canSend: Bool
     let isSending: Bool
     let requiresSubscription: Bool
     let preparingWeightEntry: Bool
@@ -53,9 +56,9 @@ struct TimelineComposer: View {
                         field
                     }
                 }
-                .animation(Self.motion, value: draft.isBlank)
-                if !draft.canAddPhoto {
-                    Text("写真は1食に\(MealDraft.maxPhotosPerMeal)枚までです")
+                .animation(Self.motion, value: isEmpty)
+                if !canAddPhoto {
+                    Text("写真は一度に\(ComposerDraft.maxPhotos)枚までです")
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                         .frame(maxWidth: .infinity, alignment: .leading)
@@ -73,6 +76,7 @@ struct TimelineComposer: View {
             }
             .animation(Self.motion, value: row(draft, fieldFocused) == .hidden)
             .animation(Self.motion, value: draft.photos)
+            .animation(Self.motion, value: loadingPhotoCount)
             .animation(Self.motion, value: draft.usualDishes)
             .padding(.horizontal)
             .padding(.vertical, 8)
@@ -113,7 +117,7 @@ struct TimelineComposer: View {
     @ViewBuilder private var circleButtons: some View {
         AddMealMenuButton(
             size: buttonSize,
-            canCapture: draft.canAddPhoto,
+            canAddPhoto: canAddPhoto,
             showsUsualDishes: showsUsualDishes,
             openRequests: addMealMenuRequests,
             onCapture: onCapture,
@@ -213,7 +217,7 @@ struct TimelineComposer: View {
                 usualDishes
                     .transition(.opacity)
             }
-            if draft.hasPhotos {
+            if showsPhotos {
                 photos
                     .transition(.opacity)
             }
@@ -251,16 +255,22 @@ struct TimelineComposer: View {
                     .disabled(isSending)
                     .transition(.opacity)
                 }
+                if loadingPhotoCount > 0 {
+                    ComposerLoadingPhotos(count: loadingPhotoCount)
+                        .transition(.opacity)
+                }
             }
             // DESIGN.md（余白は標準に任せる）に従わず、写真の角と欄の角の丸み（18）の間をそろえる
             .padding([.horizontal, .top], 8)
         }
+        .defaultScrollAnchor(.trailing, for: .sizeChanges)
+        .keepsKeyboardWhileScrolling()
     }
 
     private var textRow: some View {
         HStack(alignment: .bottom, spacing: 8) {
             TextField(
-                (draft.hasPhotos ? ComposerExample.caption : example).text,
+                (showsPhotos ? ComposerExample.caption : example).text,
                 text: Binding(
                     get: { draft.text.text }, set: { text in onEdit { $0.text = text } }),
                 axis: .vertical
@@ -272,7 +282,7 @@ struct TimelineComposer: View {
             .padding(.vertical, 7)
             .disabled(requiresSubscription)
             .accessibilityIdentifier("composer-field")
-            if !draft.isBlank {
+            if !isEmpty {
                 Button(action: onSend) {
                     Image(systemName: "arrow.up")
                         .fontWeight(.semibold)
@@ -284,7 +294,7 @@ struct TimelineComposer: View {
                 .padding(4)
                 .contentShape(Rectangle())
                 .padding(-4)
-                .disabled(!canSend)
+                .disabled(!canSend || requiresSubscription)
                 .accessibilityLabel("送る")
                 .accessibilityIdentifier("composer-send")
                 .transition(buttonTransition)
@@ -292,7 +302,7 @@ struct TimelineComposer: View {
         }
         // DESIGN.md（余白は標準に任せる）に従わず、文字を角の丸み（18）の内側に収める。標準の .padding()（16）は角の丸みと合わないため
         .padding(.leading, 14)
-        .padding(.trailing, draft.isBlank ? 14 : 0)
+        .padding(.trailing, isEmpty ? 14 : 0)
         .frame(minHeight: Self.fieldMinHeight)
     }
 
@@ -341,7 +351,9 @@ struct TimelineComposer: View {
         }
     }
 
-    private var canSend: Bool { draft.canSend && !requiresSubscription && !isSending }
+    private var showsPhotos: Bool { draft.hasPhotos || loadingPhotoCount > 0 }
+
+    private var isEmpty: Bool { draft.isBlank && loadingPhotoCount == 0 }
 
     private var weightScaleIcon: some View {
         Image("WeightScale")

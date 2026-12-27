@@ -71,11 +71,46 @@ extension SyncEngineTests {
 
             @Test("入力欄の下書きは、写真ごと残すこと")
             func leavesDraft() async throws {
-                let edit = try await photos.capturingLunch(typed: "ご飯は半分残した")
-                guard case .recordCapturedMeal(let draft, _) = edit else { return }
+                let (edit, draft) = try await photos.recording(
+                    [(.takenAtLunch(), Data([0x01]))], typed: "ご飯は半分残した")
 
                 _ = try? await engine.apply(edit, in: .gmt)
 
+                #expect(await photos.draft() == draft)
+            }
+        }
+
+        @Suite("2食に分かれる下書きのうち、あとの食事の写真を置けなかったとき")
+        struct RecordingSplitMealsUnkept {
+            struct UnreadablePhoto: Error {}
+
+            @Test("どの食事も記録せず、先に置いた写真も消し、入力欄の下書きは残すこと")
+            func recordsNothing() async throws {
+                let uploader = MealPhotoUploaderMock.ok()
+                let photos = MealPhotos.fixture(
+                    uploader: uploader,
+                    downscale: { original in
+                        guard original != Data([0x02]) else { throw UnreadablePhoto() }
+                        return original
+                    })
+                let store = try SyncBoxMock<RecordCacheMock>.ok()
+                let engine = SyncEngine.fixture(
+                    store: store, transport: .sync(), mealPhotos: photos)
+                let (edit, draft) = try await photos.recording([
+                    (.taken(at: 7, 30, entry: .captured), Data([0x01])),
+                    (.taken(at: 12, 10, entry: .picked), Data([0x02])),
+                ])
+
+                await #expect(throws: UnreadablePhoto.self) {
+                    _ = try await engine.apply(edit, in: .gmt)
+                }
+
+                #expect(store.entries.isEmpty)
+                #expect(store.cache.meals.isEmpty)
+                #expect(uploader.started.map(\.upload.mealId) == [draft.mealId])
+                #expect(uploader.inFlight.isEmpty)
+                #expect(await photos.pendingUploadCount() == 0)
+                #expect(await !photos.holdsOriginals(ofMeal: draft.mealId))
                 #expect(await photos.draft() == draft)
             }
         }

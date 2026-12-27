@@ -36,8 +36,14 @@ export type EstimationProvider = {
 };
 
 export type IdentificationTarget =
-  | { type: "meal"; caption: string | undefined }
+  | { type: "meal"; caption: MealCaption | undefined }
   | { type: "dish"; dish: DishToReestimate };
+
+// mealEatenAts の並びは、送ったときの食べた時刻で決める。直した時刻で並べ直すと、推定し終えた食事と番が入れ替わり、1番目が2つになる
+export type MealCaption = {
+  body: string;
+  split: { mealEatenAts: readonly LocalDateTime[]; thisMealIndex: number } | undefined;
+};
 
 export type DishToReestimate = {
   name: string;

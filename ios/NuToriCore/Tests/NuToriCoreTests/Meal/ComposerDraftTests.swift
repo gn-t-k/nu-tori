@@ -6,7 +6,7 @@ import Testing
 struct ComposerDraftTests {
     static func draft(typed text: String, photoCount: Int) -> ComposerDraft {
         ComposerDraft(
-            mealId: UUID(), text: TextDraft(text: text),
+            mealId: UUID(), sentTextId: UUID(), text: TextDraft(text: text),
             photos: (0..<photoCount).map { _ in .takenAtLunch() })
     }
 
@@ -27,11 +27,6 @@ struct ComposerDraftTests {
         @Test("送れること")
         func canSend() {
             #expect(draft.canSend)
-        }
-
-        @Test("写真をまだ足せること")
-        func canAddPhoto() {
-            #expect(draft.canAddPhoto)
         }
 
         @Test("添えた文を持たないこと")
@@ -65,22 +60,6 @@ struct ComposerDraftTests {
                 typed: String(repeating: "あ", count: 501), photoCount: 1)
             #expect(!draft.canSend)
             #expect(draft.lengthNotice == .over(1))
-        }
-    }
-
-    @Suite("写真が4枚のとき")
-    struct Full {
-        var draft = ComposerDraftTests.draft(typed: "", photoCount: 4)
-
-        @Test("もう足せないこと")
-        func cannotAdd() {
-            #expect(!draft.canAddPhoto)
-        }
-
-        @Test("1枚外すと、また足せること")
-        mutating func canAddAfterRemoving() {
-            draft.removePhoto(id: draft.photos[0].id)
-            #expect(draft.canAddPhoto)
         }
     }
 

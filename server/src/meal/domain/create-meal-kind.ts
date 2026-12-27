@@ -17,8 +17,9 @@ import type { WriteReceiptId } from "../../domain/sync-ledger/create-sync-ledger
 import type { MealFeedbackStore } from "../../meal-feedback/domain/meal-feedback-store";
 import type { MealEstimationStatusStore } from "../../meal-estimation-status/domain/meal-estimation-status-store";
 import type { IngredientStore } from "../../ingredient/domain/ingredient-store";
-import { isAcceptableSentTextBody } from "../../sent-text/domain/is-acceptable-sent-text-body";
+import { planMealCaption } from "../../sent-text/domain/plan-meal-caption";
 import type { SentTextStore } from "../../sent-text/domain/sent-text-store";
+import type { SentTextStatusStore } from "../../sent-text-status/domain/sent-text-status-store";
 import { computeMealReceivedEvent } from "./compute-meal-received-event";
 import { decideCreateUsualDishMeal } from "./decide-create-usual-dish-meal";
 import type { Meal } from "./meal";
@@ -75,6 +76,7 @@ type MealKindStores = {
   mealEstimationStatus: MealEstimationStatusStore;
   ingredient: IngredientStore;
   sentText: SentTextStore;
+  sentTextStatus: SentTextStatusStore;
   mealFeedback: MealFeedbackStore;
 };
 
@@ -95,8 +97,7 @@ const decideCreate = (
   }
   if (
     !isWithinAcceptedRange("mealPhotoCount", photoIds.length) ||
-    !isWithinAcceptedRange("mealUtcOffsetSeconds", newMeal.eatenAtUtcOffsetSeconds) ||
-    (sentText !== undefined && !isAcceptableSentTextBody(sentText.body))
+    !isWithinAcceptedRange("mealUtcOffsetSeconds", newMeal.eatenAtUtcOffsetSeconds)
   ) {
     return discarded(store, newMeal, {
       result: "rejected",
@@ -125,10 +126,18 @@ const decideCreate = (
       redeliveredChanges: [],
     });
   }
-  if (sentText !== undefined && stores.sentText.find(sentText.id) !== undefined) {
+  const caption =
+    sentText === undefined
+      ? undefined
+      : planMealCaption(
+          stores,
+          { ...sentText, sentAt: newMeal.sentAt, timeZone: newMeal.sentTimeZone },
+          request.receivedAt,
+        );
+  if (caption?.result === "rejected") {
     return discarded(store, newMeal, {
       result: "rejected",
-      reason: "sent_text_already_used",
+      reason: caption.reason,
       redeliveredChanges: [],
     });
   }
@@ -146,27 +155,11 @@ const decideCreate = (
     recordId: meal.id,
     addedChanges: [
       { recordType: "meal_estimation_status", recordId: meal.id },
-      ...(sentText === undefined
-        ? []
-        : [
-            { recordType: "sent_text" as const, recordId: sentText.id },
-            { recordType: "sent_text_status" as const, recordId: sentText.id },
-          ]),
+      ...(caption?.addedChanges ?? []),
     ],
     usageEvents: [computeMealReceivedEvent(store, meal, { entryMethod })],
     commit: (_receiptId, addChange) => {
-      if (sentText !== undefined) {
-        stores.sentText.insert({
-          ...sentText,
-          sentAt: meal.sentAt,
-          timeZone: meal.sentTimeZone,
-        });
-        stores.sentText.insertClassification({
-          sentTextId: sentText.id,
-          classifiedAt: request.receivedAt,
-          result: "meal",
-        });
-      }
+      caption?.commit();
       store.insert(meal);
       stores.writeEstimationEvents(addChange, (writes) =>
         scheduleMealEstimation(stores, writes, meal, request.receivedAt, request.timeZone),

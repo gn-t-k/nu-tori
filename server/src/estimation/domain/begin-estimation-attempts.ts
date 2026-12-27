@@ -2,6 +2,7 @@ import { match } from "ts-pattern";
 import { generateRecordId, type RecordId } from "../../domain/record-id";
 import { findEarliest } from "../../domain/find-earliest";
 import { findLatestValidTimeZone } from "../../domain/find-latest-valid-time-zone";
+import { formatLocalDateTime } from "../../domain/format-local-date-time";
 import type { RecordChangeWriter } from "../../domain/record-change-writer";
 import type { RecordKindStores } from "../../domain/record-kind-stores";
 import type { UsageEvent } from "../../domain/usage-event";
@@ -14,7 +15,7 @@ import { abandonEstimation } from "./abandon-estimation";
 import { computeDishToReestimate } from "./compute-dish-to-reestimate";
 import { computeNextDayStart } from "./compute-next-day-start";
 import { computeNextEstimationAttemptAt } from "./compute-next-estimation-attempt-at";
-import type { IdentificationTarget } from "./estimation-provider";
+import type { IdentificationTarget, MealCaption } from "./estimation-provider";
 import type { EstimationTarget } from "./estimation-target";
 import { maximumDailyEstimations } from "./maximum-daily-estimations";
 import { maximumEstimationAttempts } from "./maximum-estimation-attempts";
@@ -145,14 +146,37 @@ const findScheduledMeal = (stores: Pick<RecordKindStores, "meal">, mealId: Recor
 };
 
 const findMealTarget = (
-  stores: Pick<RecordKindStores, "sentText">,
+  stores: Pick<RecordKindStores, "meal" | "sentText">,
   meal: Meal,
 ): BegunEstimationAttempt["target"] => {
-  const sentText =
-    meal.sentTextId === undefined ? undefined : findSentText(stores, meal.sentTextId);
-  return sentText === undefined || meal.entryMethod !== "written"
-    ? { type: "meal", caption: sentText?.body }
-    : { type: "written_meal", sentText };
+  if (meal.sentTextId === undefined) {
+    return { type: "meal", caption: undefined };
+  }
+  const sentText = findSentText(stores, meal.sentTextId);
+  return meal.entryMethod === "written"
+    ? { type: "written_meal", sentText }
+    : {
+        type: "meal",
+        caption: { body: sentText.body, split: findCaptionSplit(stores, meal, sentText.id) },
+      };
+};
+
+const findCaptionSplit = (
+  stores: Pick<RecordKindStores, "meal" | "sentText">,
+  meal: Meal,
+  sentTextId: RecordId,
+): MealCaption["split"] => {
+  const captionedMeals = stores.sentText
+    .findMealIdsInSentEatenOrder(sentTextId)
+    .flatMap((mealId) => stores.meal.find(mealId) ?? []);
+  return captionedMeals.length === 1
+    ? undefined
+    : {
+        mealEatenAts: captionedMeals.map(({ eatenAt, eatenAtUtcOffsetSeconds }) =>
+          formatLocalDateTime(eatenAt, eatenAtUtcOffsetSeconds),
+        ),
+        thisMealIndex: captionedMeals.findIndex(({ id }) => id === meal.id),
+      };
 };
 
 const findSentText = (

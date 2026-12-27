@@ -63,8 +63,7 @@ struct UserEditTests {
 
         @Suite("食事を作る・直す編集")
         struct MealEditing {
-            let recordCapturedMeal: UserEdit
-            let recordPickedMeals: UserEdit
+            let recordPhotoMeals: UserEdit
             let correctMealTime: UserEdit
             let addDish: UserEdit
             let renameDish: UserEdit
@@ -72,14 +71,10 @@ struct UserEditTests {
             let correctIngredientQuantity: UserEdit
 
             init() throws {
-                let photo = MealPhotoOriginal(
-                    data: Data([0xFF]),
-                    exif: PhotoExif(dateTimeOriginal: nil, offsetTimeOriginal: nil))
                 let card = try MealCard.fixture(status: .estimated)
                 let dish = Dish.fixture(mealId: card.meal.id)
                 let editedAt = try Date("2026-09-24T13:00:00+09:00", strategy: .iso8601)
-                recordCapturedMeal = .recordCapturedMeal(.empty(), sentAt: editedAt)
-                recordPickedMeals = .recordPickedMeals([photo], pickedAt: editedAt)
+                recordPhotoMeals = .recordPhotoMeals(.empty(), sentAt: editedAt)
                 correctMealTime = .correctMealTime(card, eatenAt: editedAt)
                 addDish = .addDish(named: "味噌汁", to: card)
                 renameDish = .renameDish(dish, to: "カツ丼")
@@ -88,14 +83,9 @@ struct UserEditTests {
                     Ingredient.fixture(dishId: dish.id), to: 150)
             }
 
-            @Test("撮った写真で食事を記録しても、書き出さないこと")
-            func skipsCapturedMeal() {
-                #expect(recordCapturedMeal.healthExport == .none)
-            }
-
-            @Test("選んだ写真で食事を記録しても、書き出さないこと")
-            func skipsPickedMeals() {
-                #expect(recordPickedMeals.healthExport == .none)
+            @Test("写真で食事を記録しても、書き出さないこと")
+            func skipsPhotoMeals() {
+                #expect(recordPhotoMeals.healthExport == .none)
             }
 
             @Test("食事の時刻を直しても、書き出さないこと")
@@ -150,15 +140,33 @@ struct UserEditTests {
     struct CaptionedMeal {
         @Test("写真の枚数と添えたかの旗だけを観測に送り、文の中身と長さは載せないこと")
         func reportsFlagOnly() throws {
-            let edit = UserEdit.recordCapturedMeal(
+            let edit = UserEdit.recordPhotoMeals(
                 ComposerDraft(
-                    mealId: UUID(), text: TextDraft(text: "ご飯は半分残した"),
+                    mealId: UUID(), sentTextId: UUID(), text: TextDraft(text: "ご飯は半分残した"),
                     photos: [.takenAtLunch(), .takenAtLunch()]),
                 sentAt: try Date("2026-09-24T13:00:00+09:00", strategy: .iso8601))
 
             #expect(
-                edit.aftermath.usage
+                edit.aftermath(in: .gmt).usage
                     == .mealRecorded(entry: .captured, photoCount: 2, captioned: true))
+        }
+    }
+
+    @Suite("2食に分かれる、撮った写真と選んだ写真で食事を記録する編集")
+    struct SplitMeals {
+        @Test("1食目の入口を観測に送ること")
+        func reportsEntryOfFirstMeal() throws {
+            let edit = UserEdit.recordPhotoMeals(
+                ComposerDraft(
+                    mealId: UUID(), sentTextId: UUID(), text: .empty,
+                    photos: [
+                        .taken(at: 12, 10, entry: .captured), .taken(at: 7, 30, entry: .picked),
+                    ]),
+                sentAt: try Date("2026-09-24T13:00:00+09:00", strategy: .iso8601))
+
+            #expect(
+                edit.aftermath(in: .gmt).usage
+                    == .mealRecorded(entry: .picked, photoCount: 2, captioned: false))
         }
     }
 
@@ -187,9 +195,9 @@ struct UserEditTests {
 
         @Test("食後のフィードバックが届くまで追いかけ、絞ったかと 20 件の外から選んだ数を観測に送ること")
         func reportsFilterUsage() {
-            #expect(edit.aftermath.followUp == .estimation)
+            #expect(edit.aftermath(in: .gmt).followUp == .estimation)
             #expect(
-                edit.aftermath.usage
+                edit.aftermath(in: .gmt).usage
                     == .written(
                         .usualDishMealRecorded(filtered: true, outsideInitiallyShownCount: 1)))
         }
@@ -197,7 +205,7 @@ struct UserEditTests {
         @Test("その場ではヘルスケアに書き出さず、栄養の書き出しの許可を求めること")
         func requestsNutritionAuthorization() {
             #expect(edit.healthExport == .none)
-            #expect(edit.aftermath.requestsNutritionAuthorization)
+            #expect(edit.aftermath(in: .gmt).requestsNutritionAuthorization)
         }
     }
 }

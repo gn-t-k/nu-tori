@@ -1,6 +1,7 @@
 import { and, asc, count, eq, gt, gte, isNull } from "drizzle-orm";
 import type { DrizzleSqliteDODatabase } from "drizzle-orm/durable-sqlite";
 import { syncLedgerTables } from "../../durable-object/sync-ledger-tables";
+import { mealTables } from "../../meal/durable-object/meal-tables";
 import type { SentTextStore } from "../domain/sent-text-store";
 import { sentTextTables } from "./sent-text-tables";
 
@@ -14,6 +15,7 @@ const {
   conversationResendMealDeletions,
 } = sentTextTables;
 const { syncWriteReceipts, syncRequestLogs } = syncLedgerTables;
+const { meals } = mealTables;
 
 const sentTextColumns = {
   id: sentTexts.id,
@@ -65,11 +67,13 @@ export const createSentTextStore = (db: DrizzleSqliteDODatabase): SentTextStore 
       .from(sentTextClassificationCalls)
       .where(gt(sentTextClassificationCalls.calledAt, after))
       .get()?.count ?? 0,
-  findMealIds: (sentTextId) =>
+  findMealIdsInSentEatenOrder: (sentTextId) =>
     db
       .select({ mealId: sentTextMeals.mealId })
       .from(sentTextMeals)
+      .innerJoin(meals, eq(meals.id, sentTextMeals.mealId))
       .where(eq(sentTextMeals.sentTextId, sentTextId))
+      .orderBy(asc(meals.eatenAt), asc(meals.id))
       .all()
       .map(({ mealId }) => mealId),
   insertConversationResend: (receiptId) => {
