@@ -96,8 +96,8 @@ struct UserEditTests {
 
             @Test("材料を足す推定を送ったら、推定が終わるまで追いかけ、名前を観測に送らないこと")
             func followsIngredientEstimation() {
-                #expect(estimateIngredient.aftermath.followUp == .estimation)
-                #expect(estimateIngredient.aftermath.usage == .written(.dishCorrected))
+                #expect(estimateIngredient.aftermath(in: .gmt).followUp == .estimation)
+                #expect(estimateIngredient.aftermath(in: .gmt).usage == .written(.dishCorrected))
             }
 
             @Test("写真で食事を記録しても、書き出さないこと")
