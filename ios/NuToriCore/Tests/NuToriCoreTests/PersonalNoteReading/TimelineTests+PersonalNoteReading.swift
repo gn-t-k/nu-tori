@@ -59,6 +59,40 @@ extension TimelineTests {
             #expect(items.last?.id == "personal-note-reading-\(sentText.id.uuidString)")
         }
 
+        @Test("覚えることの説明は、はじめて読み取った文章の下にだけ付けること")
+        func introducesOnce() throws {
+            let later = try SentText.fixture("お酒は飲まない", sentAt: "2026-11-02T11:00:00+09:00")
+            let snapshot = try TimelineSnapshot.fixture(
+                conversation: Timeline.Conversation(
+                    sentTexts: [later, sentText],
+                    statuses: Dictionary(
+                        uniqueKeysWithValues: [later, sentText].map {
+                            ($0.id, SentTextStatus(classification: .conversation, reply: .replied))
+                        }),
+                    replies: [later, sentText].map {
+                        AiUtterance(
+                            id: UUID(), body: "わかりました", sentTextId: $0.id, mealIds: [])
+                    },
+                    streams: [:]),
+                personalNoteReadings: [later, sentText].map {
+                    PersonalNoteReading(
+                        sentTextId: $0.id,
+                        changes: [
+                            .init(
+                                id: UUID(),
+                                kind: .asked(personalNoteId: UUID(), body: "痛風がある"))
+                        ])
+                })
+
+            let introduced = try #require(snapshot.timeline).days.flatMap(\.items).compactMap {
+                item -> UUID? in
+                guard case .personalNoteReading(let reading) = item, reading.introducesRemembering
+                else { return nil }
+                return reading.sentTextId
+            }
+            #expect(introduced == [sentText.id])
+        }
+
         @Test("返事が届くまでは並べないこと")
         func hiddenUntilReplied() throws {
             let items = try items(

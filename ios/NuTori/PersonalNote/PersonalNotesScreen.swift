@@ -26,7 +26,7 @@ struct PersonalNotesScreen: View {
                 Toggle("会話から覚える", isOn: shownRemembersFromConversation)
                     .disabled(requestedRemembersFromConversation != nil)
             } footer: {
-                Text("会話に出た好みや事情を覚えます。オフにしても、一覧にあるものは返事に使います。")
+                Text("会話に出た好みや事情を覚えます。オフにしても、一覧にあるものは提案に生かします。")
             }
         }
         .navigationTitle("覚えていること")
@@ -82,10 +82,10 @@ struct PersonalNotesScreen: View {
 
     private var listFooter: String {
         if notes.items.isEmpty {
-            return "食べられないものや、いつもの作り方などを書いておくと、返事に使います。"
+            return "食べられないものや、いつもの作り方などを書いておくと、次からの提案に生かします。"
         }
         if notes.canAdd {
-            return "返事に使います。"
+            return "次からの提案に生かします。"
         }
         return "上限の \(PersonalNote.countLimit) 件です。使わないものを削除すると足せます。"
     }

@@ -56,9 +56,9 @@ public struct TimelineSnapshot: Sendable {
                     mealFeedbacks: mealFeedbacks.map {
                         MealFeedbackItem($0, showsMealFeedback: showsMealFeedback)
                     },
-                    personalNoteReadings: personalNoteReadings.compactMap {
-                        PersonalNoteReadingItem($0, notes: personalNotes)
-                    }),
+                    personalNoteReadings: PersonalNoteReadingItem.items(
+                        personalNoteReadings, notes: personalNotes,
+                        sentTexts: conversation.sentTexts)),
                 firstDay: firstDay, today: today)
         }
     }

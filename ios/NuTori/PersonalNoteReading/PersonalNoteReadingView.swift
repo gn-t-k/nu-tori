@@ -13,6 +13,13 @@ struct PersonalNoteReadingView: View {
                 lineView(line)
                     .transition(.opacity)
             }
+            if reading.introducesRemembering {
+                Text("話してくれた好みや事情を覚えて、次からの提案に生かします。アカウントの「覚えていること」で、いつでもオフにできます。")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("personal-note-reading-introduction")
+            }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
@@ -87,9 +94,11 @@ struct PersonalNoteReadingView: View {
             VStack(alignment: .leading, spacing: 4) {
                 Text("「\(body)」と覚えておきますか？")
                     .font(.subheadline)
-                Text("次からの返事に使います。")
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
+                if !reading.introducesRemembering {
+                    Text("次からの提案に生かします。")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                }
             }
             .fixedSize(horizontal: false, vertical: true)
             HStack(spacing: 12) {

@@ -3,13 +3,29 @@ public import Foundation
 public struct PersonalNoteReadingItem: Hashable, Sendable {
     public let sentTextId: UUID
     public let lines: [Line]
+    public let introducesRemembering: Bool
 
-    public init(sentTextId: UUID, lines: [Line]) {
+    public init(sentTextId: UUID, lines: [Line], introducesRemembering: Bool) {
         self.sentTextId = sentTextId
         self.lines = lines
+        self.introducesRemembering = introducesRemembering
     }
 
-    init?(_ reading: PersonalNoteReading, notes: [PersonalNote]) {
+    static func items(
+        _ readings: [PersonalNoteReading], notes: [PersonalNote], sentTexts: [SentText]
+    ) -> [PersonalNoteReadingItem] {
+        let readIds = Set(readings.map(\.sentTextId))
+        let firstReadId = sentTexts.filter { readIds.contains($0.id) }
+            .min { $0.sentAt < $1.sentAt }?.id
+        return readings.compactMap {
+            PersonalNoteReadingItem(
+                $0, notes: notes, introducesRemembering: $0.sentTextId == firstReadId)
+        }
+    }
+
+    private init?(
+        _ reading: PersonalNoteReading, notes: [PersonalNote], introducesRemembering: Bool
+    ) {
         let bodies = Dictionary(
             notes.map { ($0.id, $0.body) }, uniquingKeysWith: { _, last in last })
         var lines: [Line] = []
@@ -20,7 +36,9 @@ public struct PersonalNoteReadingItem: Hashable, Sendable {
             lines.append(Line(changeId: change.id, content: content))
         }
         guard !lines.isEmpty else { return nil }
-        self.init(sentTextId: reading.sentTextId, lines: lines)
+        self.init(
+            sentTextId: reading.sentTextId, lines: lines,
+            introducesRemembering: introducesRemembering)
     }
 
     public struct Line: Hashable, Sendable, Identifiable {
