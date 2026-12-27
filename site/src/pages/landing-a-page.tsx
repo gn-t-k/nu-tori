@@ -16,8 +16,8 @@ import { MealPhotoPicker } from "./landing-a/meal-photo-picker";
 import { breakAtPhrases, removePhraseMarks } from "./landing-a/break-at-phrases";
 import { SoftwareApplicationJsonLd } from "./landing-a/software-application-json-ld";
 import stepShots from "./landing-a/step-shots.json";
-import { dailyGuideExample } from "./daily-guide/daily-guide-example";
-import { WeeksFigure } from "./daily-guide/weeks-figure";
+import { dailyGuideExample } from "../daily-guide-example/daily-guide-example";
+import { WeeksFigure } from "../daily-guide-example/weeks-figure";
 
 // 並びと見た目は #594 の解決コメントの1〜11、文は PR #809 で開発者と決めた本番の文言
 export const landingAPage = createLandingVariantPage({

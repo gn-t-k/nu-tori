@@ -1,5 +1,5 @@
-import { dailyGuideExample } from "./daily-guide-example";
-import { formatExampleValue } from "./format-example-value";
+import { dailyGuideExample } from "../../../daily-guide-example/daily-guide-example";
+import { formatExampleValue } from "../../../daily-guide-example/format-example-value";
 
 const { kcal, kg } = formatExampleValue;
 
@@ -15,15 +15,15 @@ export const ReviewEquation = () => {
         </span>
       </div>
       <div class="eq-row">
-        <span class="eq-label">そのうち動かす割合</span>
+        <span class="eq-label">そのうち反映する割合</span>
         <span class="eq-value">
           × {review.gain.toFixed(2)} ＝ 約 {kcal(review.adjustedKcal)}{" "}
-          kcal（最初の見直しで、推定がまだ確かでないので、ずれの大きな割合を直します）
+          kcal（最初の見直しで、推定がまだ確かでないので、ずれのうち大きめの割合を反映します）
         </span>
       </div>
       <div class="eq-row">
-        <span class="eq-label">1回で動かすのは 250 kcal まで</span>
-        <span class="eq-value">250 kcal を越えるので、250 kcal にします</span>
+        <span class="eq-label">1回で変えるのは 250 kcal まで</span>
+        <span class="eq-value">250 kcal を超えるので、250 kcal にします</span>
       </div>
       <div class="eq-row eq-result">
         <span class="eq-label">新しい推定消費カロリー</span>
