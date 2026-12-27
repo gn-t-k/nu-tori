@@ -14,7 +14,7 @@ final class ReturnToTimelineEndWhenScrolledBackUITests: XCTestCase {
             timeZone: "Asia/Tokyo")
         XCTAssertTrue(app.addMealButton.waitForExistence(timeout: 5))
         for index in 0..<Self.mealsFillingScreen {
-            XCTAssertTrue(app.chooseFromAddMealMenu("写真を選ぶ"))
+            XCTAssertTrue(app.recordPickedPhotos())
             XCTAssertTrue(mealCards.element(boundBy: index).waitForExistence(timeout: 10))
         }
         let newest = mealCards.element(boundBy: Self.mealsFillingScreen - 1)
@@ -25,13 +25,13 @@ final class ReturnToTimelineEndWhenScrolledBackUITests: XCTestCase {
         attachScreenshot(of: app, named: "遡ったタイムライン")
     }
 
-    func test_遡ってから写真を選ぶと足した食事のカードが見える位置に戻ること() async throws {
-        XCTAssertTrue(app.chooseFromAddMealMenu("写真を選ぶ"))
+    func test_遡ってから選んだ写真を送ると足した食事のカードが見える位置に戻ること() async throws {
+        XCTAssertTrue(app.recordPickedPhotos())
 
         let added = mealCards.element(boundBy: Self.mealsFillingScreen)
         XCTAssertTrue(added.waitForExistence(timeout: 10))
         let shown = try await waitUntil(added, isAbove: app.addMealButton)
-        attachScreenshot(of: app, named: "写真を足して一番下に戻ったタイムライン")
+        attachScreenshot(of: app, named: "選んだ写真を送って一番下に戻ったタイムライン")
         XCTAssertTrue(shown, "足した食事のカードが入力欄の下に隠れている")
     }
 

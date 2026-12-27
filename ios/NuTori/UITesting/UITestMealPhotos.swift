@@ -1,6 +1,8 @@
 #if DEBUG
     import Foundation
+    import ImageIO
     import UIKit
+    import UniformTypeIdentifiers
 
     enum UITestMealPhotos {
         static func jpegs(count: Int) -> [Data] {
@@ -16,6 +18,31 @@
                     context.fill(CGRect(origin: .zero, size: size))
                 }
             }
+        }
+
+        static func jpegs(takenAt exifDateTimes: [String]) -> [Data] {
+            zip(jpegs(count: exifDateTimes.count), exifDateTimes).map { jpeg($0, takenAt: $1) }
+        }
+
+        private static func jpeg(_ jpeg: Data, takenAt exifDateTime: String) -> Data {
+            let output = NSMutableData()
+            guard let source = CGImageSourceCreateWithData(jpeg as CFData, nil),
+                let destination = CGImageDestinationCreateWithData(
+                    output as CFMutableData, UTType.jpeg.identifier as CFString, 1, nil)
+            else {
+                preconditionFailure("UI テストの写真に撮影時刻を書けない")
+            }
+            let properties: [CFString: Any] = [
+                kCGImagePropertyExifDictionary: [
+                    kCGImagePropertyExifDateTimeOriginal: exifDateTime
+                ]
+            ]
+            CGImageDestinationAddImageFromSource(
+                destination, source, 0, properties as CFDictionary)
+            guard CGImageDestinationFinalize(destination) else {
+                preconditionFailure("UI テストの写真に撮影時刻を書けない")
+            }
+            return output as Data
         }
 
         static func jpegs(contentsOf files: [URL]) -> [Data] {
