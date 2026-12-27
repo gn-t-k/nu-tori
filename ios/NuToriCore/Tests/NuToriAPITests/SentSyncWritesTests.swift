@@ -57,6 +57,17 @@ struct SentSyncWritesTests {
                     writeId: UUID(),
                     correction: DishCorrection(id: UUID(), name: "味噌汁", quantity: nil)),
                 .updateIngredient(writeId: UUID(), ingredientId: UUID(), quantity: 150),
+                .enterIngredient(
+                    writeId: UUID(),
+                    ingredient: NewIngredient(
+                        id: UUID(), dishId: UUID(), name: "親子丼", quantity: 1, unit: "杯",
+                        nutrients: ["energy_kcal": 720, "protein_g": 30.5], positionInDish: 0,
+                        replacedIngredientIds: [UUID(), UUID()])),
+                .deleteIngredient(writeId: UUID(), ingredientId: UUID()),
+                .estimateDishIngredient(
+                    writeId: UUID(), dishId: UUID(), name: "ゆで卵", amount: "1個"),
+                .estimateDishIngredient(
+                    writeId: UUID(), dishId: UUID(), name: "ゆで卵", amount: nil),
                 .createNotice(
                     writeId: UUID(),
                     notice: NewNotice(
@@ -126,6 +137,9 @@ private enum SyncWriteCase: CaseIterable {
     case deleteDish
     case updateDish
     case updateIngredient
+    case enterIngredient
+    case deleteIngredient
+    case estimateDishIngredient
     case createNotice
     case respondNotice
     case createSentText
@@ -154,6 +168,9 @@ private enum SyncWriteCase: CaseIterable {
         case .deleteDish: self = .deleteDish
         case .updateDish: self = .updateDish
         case .updateIngredient: self = .updateIngredient
+        case .enterIngredient: self = .enterIngredient
+        case .deleteIngredient: self = .deleteIngredient
+        case .estimateDishIngredient: self = .estimateDishIngredient
         case .createNotice: self = .createNotice
         case .respondNotice: self = .respondNotice
         case .createSentText: self = .createSentText

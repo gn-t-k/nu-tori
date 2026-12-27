@@ -11,6 +11,7 @@ public struct Ingredient: Hashable, Sendable {
     public let positionInDish: Int
     public let nutrientSource: NutrientSource
     public let nutrients: [Nutrient: Double]
+    public let addedByUser: Bool
 
     public init(
         id: UUID,
@@ -22,7 +23,8 @@ public struct Ingredient: Hashable, Sendable {
         edibleGramsPerUnit: Double,
         positionInDish: Int,
         nutrientSource: NutrientSource,
-        nutrients: [Nutrient: Double]
+        nutrients: [Nutrient: Double],
+        addedByUser: Bool
     ) {
         self.id = id
         self.dishId = dishId
@@ -34,6 +36,7 @@ public struct Ingredient: Hashable, Sendable {
         self.positionInDish = positionInDish
         self.nutrientSource = nutrientSource
         self.nutrients = nutrients
+        self.addedByUser = addedByUser
     }
 
     public func amount(of nutrient: Nutrient) -> Double? {
@@ -45,10 +48,15 @@ extension Sequence<Ingredient> {
     func sortedInDishOrder() -> [Ingredient] {
         sorted { ($0.positionInDish, $0.id.uuidString) < ($1.positionInDish, $1.id.uuidString) }
     }
+
+    func nextPosition(inDish dishId: UUID) -> Int {
+        filter { $0.dishId == dishId }.map(\.positionInDish).max().map { $0 + 1 } ?? 0
+    }
 }
 
 public enum NutrientSource: Hashable, Sendable {
     case nutritionLabel(basisGrams: Double)
+    case entered(basisGrams: Double)
     // 成分表の食品番号（5 桁の文字列）
     case foodComposition(foodNumber: String)
     case estimated
@@ -56,7 +64,7 @@ public enum NutrientSource: Hashable, Sendable {
     // 成分表と推定の値は可食部 100 g あたり
     public var basisGrams: Double {
         switch self {
-        case .nutritionLabel(let basisGrams): basisGrams
+        case .nutritionLabel(let basisGrams), .entered(let basisGrams): basisGrams
         case .foodComposition, .estimated: 100
         }
     }
@@ -64,6 +72,7 @@ public enum NutrientSource: Hashable, Sendable {
     public var kind: Kind {
         switch self {
         case .nutritionLabel: .nutritionLabel
+        case .entered: .entered
         case .foodComposition: .foodComposition
         case .estimated: .estimated
         }
@@ -71,6 +80,7 @@ public enum NutrientSource: Hashable, Sendable {
 
     public enum Kind: Hashable, Sendable, CaseIterable {
         case nutritionLabel
+        case entered
         case foodComposition
         case estimated
     }

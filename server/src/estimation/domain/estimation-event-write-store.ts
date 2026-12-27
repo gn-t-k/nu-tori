@@ -1,8 +1,10 @@
+import type { RecordId } from "../../domain/record-id";
 import type { EstimationEvents } from "./estimation-events";
 
 export type EstimationEventWriteStore = {
   insertMealSchedule: (schedule: EstimationEvents["schedule"]) => void;
   insertDishSchedule: (schedule: EstimationEvents["dishSchedule"]) => void;
+  removeIngredientAdditions: (dishId: RecordId) => void;
   insertDeferral: (deferral: EstimationEvents["deferral"]) => void;
   insertHold: (hold: EstimationEvents["hold"]) => void;
   insertEstimation: (estimation: EstimationEvents["estimation"]) => void;

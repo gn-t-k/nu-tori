@@ -52,6 +52,18 @@ extension RecordSyncTests {
                         == [["ホエイプロテイン", "30.0", "\([Nutrient.energyKcal: 400.0])"]])
             }
 
+            @Test("入れた栄養は写し、使う人が足した材料であることは写さないこと")
+            func copiesEnteredNutrientsOnly() async throws {
+                _ = try await device.recordSync.perform(
+                    .recordUsualDishMeal(try device.selectingAll(), recordedAt: recordedAt),
+                    in: try #require(TimeZone(identifier: "Asia/Tokyo")))
+
+                let copy = try #require(
+                    device.store.cache.ingredients.values.first { $0.id != source.ingredientId })
+                #expect(copy.nutrientSource == .entered(basisGrams: 30))
+                #expect(!copy.addedByUser)
+            }
+
             @Test("推定の状態が届く前から、推定できた食事として元と同じ kcal を出すこと")
             func showsAsEstimated() async throws {
                 _ = try await device.recordSync.perform(

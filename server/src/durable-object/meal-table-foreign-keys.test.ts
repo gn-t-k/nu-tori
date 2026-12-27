@@ -203,6 +203,41 @@ describe("食事・推定・料理・材料の表の外部キー", () => {
     });
   });
 
+  describe("使う人が材料を足し、栄養を入れ、材料を足す予定がある料理があるとき", () => {
+    let account: Account;
+    beforeEach(async () => {
+      account = createAccount();
+      await runIn(account, seedDishWithIngredientEdits);
+    });
+
+    test("材料を消すと、足した経路と、入れた栄養の出どころが消えること", async () => {
+      expect(
+        await runIn(account, (sql) => {
+          sql.exec("DELETE FROM ingredients WHERE id = 'added-1'");
+          return {
+            added: countRows(sql, "added_ingredients"),
+            entered: countRows(sql, "entered_nutrient_ingredients"),
+          };
+        }),
+      ).toEqual({ added: 0, entered: 0 });
+    });
+
+    test("材料を消してから料理を消すと、足す予定の名前と量と、版を上げた控えが消えること", async () => {
+      expect(
+        await runIn(account, (sql) => {
+          sql.exec("DELETE FROM ingredients WHERE dish_id = 'dish-1'");
+          sql.exec("DELETE FROM dishes WHERE id = 'dish-1'");
+          return {
+            additionSchedules: countRows(sql, "dish_ingredient_addition_schedules"),
+            edits: countRows(sql, "dish_ingredient_edits"),
+            receipts: countRows(sql, "sync_write_receipts"),
+            schedules: countRows(sql, "estimation_schedules"),
+          };
+        }),
+      ).toEqual({ additionSchedules: 0, edits: 0, receipts: 1, schedules: 1 });
+    });
+  });
+
   describe("推定の予定の対象の食事があるとき", () => {
     test("食事を消すと、予定とのつなぎが消え、予定・推定・試みが残ること", async () => {
       const counts = await runInAccount((sql) => {
@@ -385,6 +420,27 @@ const seedCopiedDishWithProportion = (sql: Sql) => {
   );
   sql.exec(
     "INSERT INTO dish_quantity_correction_ingredients (sync_write_receipt_id, ingredient_id, quantity) VALUES ('receipt-1', 'copied-1', 300)",
+  );
+};
+
+const seedDishWithIngredientEdits = (sql: Sql) => {
+  seedDishWithEstimation(sql);
+  insertIngredientRow(sql, "added-1", "dish-1");
+  sql.exec(
+    "INSERT INTO added_ingredients (ingredient_id, quantity_source) VALUES ('added-1', 'corrected')",
+  );
+  sql.exec(
+    "INSERT INTO entered_nutrient_ingredients (ingredient_id, basis_grams) VALUES ('added-1', 1)",
+  );
+  sql.exec(
+    "INSERT INTO dish_estimation_schedules (estimation_schedule_id, dish_id) VALUES ('schedule-1', 'dish-1')",
+  );
+  sql.exec(
+    "INSERT INTO dish_ingredient_addition_schedules (estimation_schedule_id, name, amount) VALUES ('schedule-1', 'ゆで卵', '1個')",
+  );
+  insertReceipt(sql, "receipt-1", "ingredient", "deleted-1");
+  sql.exec(
+    "INSERT INTO dish_ingredient_edits (sync_write_receipt_id, dish_id, version_increment) VALUES ('receipt-1', 'dish-1', 2)",
   );
 };
 

@@ -13,6 +13,7 @@ export const isValidIdentifiedDishes = (
   target: Pick<IdentificationTarget, "type">,
 ): boolean =>
   (target.type === "meal" || dishes.length <= 1) &&
+  (target.type !== "ingredient" || dishes.every(({ ingredients }) => ingredients.length === 1)) &&
   dishes.every(
     (dish) =>
       isPresentText(dish.name) &&

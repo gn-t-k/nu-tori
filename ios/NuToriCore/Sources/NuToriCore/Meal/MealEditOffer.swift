@@ -36,6 +36,8 @@ public struct MealEditOffer: Hashable, Sendable {
             belowHeader: lines.belowHeader,
             ingredients: !mealAwaitsEstimation && contents.showsIngredientsAndNutrients
                 ? lines.ingredients : nil,
+            ingredientEdits: editable
+                ? .offered(deletesIngredients: contents.ingredients.count > 1) : .hidden,
             deletion: rowDeletion(of: dishId))
     }
 
@@ -50,9 +52,27 @@ public struct MealEditOffer: Hashable, Sendable {
         public let nameAndQuantity: NameAndQuantity
         public let belowHeader: [RejectedMealLine]
         public let ingredients: [RecordListItem<Ingredient>]?
+        public let ingredientEdits: IngredientEdits
         public let deletion: Deletion
 
-        public var progressNote: DishRow.Note? { contents.row.note }
+        public var progressNote: DishRow.Note? {
+            addingIngredient == nil ? contents.row.note : nil
+        }
+
+        public var addingIngredient: AddingIngredient? {
+            guard case .addingIngredient(let name, let wait) = contents.progress else { return nil }
+            return AddingIngredient(name: name, note: wait.note)
+        }
+
+        public var failedAdditionText: String? {
+            contents.failedAdditionName.map { "「\($0)」を推定できませんでした。" }
+        }
+
+        public var offersIngredientEdits: Bool { ingredientEdits != .hidden }
+
+        public var deletesIngredients: Bool {
+            ingredientEdits == .offered(deletesIngredients: true)
+        }
 
         public var editsNameAndQuantity: Bool {
             if case .editable = nameAndQuantity { true } else { false }
@@ -64,6 +84,16 @@ public struct MealEditOffer: Hashable, Sendable {
             return contents.dish.quantity?.source == .corrected
                 ? "名前を変えると、材料を推定し直します。量はそのままです。"
                 : "名前を変えると、量と材料を推定し直します。"
+        }
+
+        public enum IngredientEdits: Hashable, Sendable {
+            case hidden
+            case offered(deletesIngredients: Bool)
+        }
+
+        public struct AddingIngredient: Hashable, Sendable {
+            public let name: String
+            public let note: DishRow.Note?
         }
 
         public enum NameAndQuantity: Hashable, Sendable {

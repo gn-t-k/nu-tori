@@ -50,7 +50,7 @@ public struct DishEstimationStatusSyncing: CacheApplying {
         for change in changes {
             if case .dishEstimationStatus(let synced) = change {
                 statuses.append(
-                    Status(dishId: synced.dishId, status: DishEstimationStatus(synced.status)))
+                    Status(dishId: synced.dishId, status: DishEstimationStatus(synced)))
             } else if case .dishEstimationStatusDeletion(let dishId) = change {
                 removedDishIds.append(dishId)
             }
@@ -60,6 +60,16 @@ public struct DishEstimationStatusSyncing: CacheApplying {
 }
 
 extension DishEstimationStatus {
+    init(_ synced: SyncedDishEstimationStatus) {
+        self.init(
+            stage: Stage(synced.status),
+            ingredientAddition: synced.ingredientAddition.map {
+                IngredientAddition(name: $0.name, failed: $0.failed)
+            })
+    }
+}
+
+extension DishEstimationStatus.Stage {
     init(_ status: SyncedDishEstimationStatus.Status) {
         switch status {
         case .estimating: self = .estimating

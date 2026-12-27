@@ -12,7 +12,8 @@ extension Ingredient {
         edibleGramsPerUnit: Double = 1,
         positionInDish: Int = 0,
         nutrientSource: NutrientSource = .foodComposition(foodNumber: "11225"),
-        nutrients: [Nutrient: Double] = [:]
+        nutrients: [Nutrient: Double] = [:],
+        addedByUser: Bool = false
     ) -> Ingredient {
         Ingredient(
             id: id,
@@ -24,7 +25,8 @@ extension Ingredient {
             edibleGramsPerUnit: edibleGramsPerUnit,
             positionInDish: positionInDish,
             nutrientSource: nutrientSource,
-            nutrients: nutrients
+            nutrients: nutrients,
+            addedByUser: addedByUser
         )
     }
 }

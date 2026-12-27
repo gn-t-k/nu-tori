@@ -41,13 +41,18 @@ export const nutritionLabelCaseSchema = z.object({
   ]),
 });
 
-export const toIdentificationTarget = (
-  target: NutritionLabelCase["target"],
-): IdentificationTarget =>
+type DishesTarget = Exclude<IdentificationTarget, { type: "ingredient" }>;
+
+export const toIdentificationTarget = (target: NutritionLabelCase["target"]): DishesTarget =>
   match(target)
-    .with({ type: "meal" }, (): IdentificationTarget => ({ type: "meal", caption: undefined }))
-    .with({ type: "dish" }, ({ name }): IdentificationTarget => ({
+    .with({ type: "meal" }, (): DishesTarget => ({ type: "meal", caption: undefined }))
+    .with({ type: "dish" }, ({ name }): DishesTarget => ({
       type: "dish",
-      dish: { name, correctedIngredients: [], correctedQuantity: undefined },
+      dish: {
+        name,
+        separatelyRecordedIngredients: [],
+        correctedIngredients: [],
+        correctedQuantity: undefined,
+      },
     }))
     .exhaustive();

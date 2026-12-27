@@ -46,7 +46,7 @@ export type UsageEvent =
     }
   | {
       name: "estimation_ended";
-      trigger: "photo" | "text" | "dish_renamed" | "dish_added";
+      trigger: "photo" | "text" | "dish_renamed" | "dish_added" | "ingredient_added";
       finalStatus: "estimated" | "no_dishes" | "failed" | "meal_deleted" | "dish_deleted";
       retryCount: number;
       dishCount: number;

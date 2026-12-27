@@ -38,7 +38,7 @@
                     sampleIngredient(
                         misoSoup, 1, "わかめ", 2, "g", .estimated,
                         kcal: 20, protein: nil, fat: 0.4, carbohydrate: 5.6),
-                ], dishEstimationStatuses: [:], unsentDishIds: [])
+                ], dishEstimationStatuses: [:], unsentDishWrites: [:])
         }
 
         static func sampleBlackCoffee(_ meal: Meal) -> MealCard {
@@ -55,7 +55,7 @@
                     sampleIngredient(
                         coffee, 0, "コーヒー", 150, "ml", .estimated,
                         kcal: 4, protein: 0, fat: 0, carbohydrate: 0)
-                ], dishEstimationStatuses: [:], unsentDishIds: [])
+                ], dishEstimationStatuses: [:], unsentDishWrites: [:])
         }
 
         static let sampleWeeklyReviewedWeek: [MealCard] = [0, 1, 2, 4, 5].map {
@@ -76,7 +76,7 @@
                 id: UUID(), dishId: dish.id, name: name, quantity: quantity,
                 quantitySource: .estimated, unit: unit,
                 edibleGramsPerUnit: edibleGramsPerUnit, positionInDish: position,
-                nutrientSource: source, nutrients: nutrients)
+                nutrientSource: source, nutrients: nutrients, addedByUser: false)
         }
     }
 #endif

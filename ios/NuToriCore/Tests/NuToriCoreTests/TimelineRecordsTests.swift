@@ -29,20 +29,21 @@ struct TimelineRecordsTests {
             @Test("食事ごとに、状態と料理と材料を入れたカードにすること")
             func joinsIntoCard() {
                 #expect(
-                    records.mealCards(recordedOnThisDevice: [meal.id], unsentDishIds: [dish.id])
+                    records.mealCards(
+                        recordedOnThisDevice: [meal.id], unsentDishWrites: [dish.id: .estimation])
                         == [
                             MealCard(
                                 meal: meal, status: .estimated, recordedOnThisDevice: true,
                                 dishes: [dish], ingredients: [ingredient],
                                 dishEstimationStatuses: [dish.id: .estimating],
-                                unsentDishIds: [dish.id])
+                                unsentDishWrites: [dish.id: .estimation])
                         ])
             }
 
             @Test("この端末で記録していない食事は、ほかの端末の食事のカードにすること")
             func marksOtherDevice() {
                 #expect(
-                    records.mealCards(recordedOnThisDevice: [], unsentDishIds: []).map(
+                    records.mealCards(recordedOnThisDevice: [], unsentDishWrites: [:]).map(
                         \.recordedOnThisDevice) == [false])
             }
         }
@@ -65,7 +66,7 @@ struct TimelineRecordsTests {
 
             @Test("食事が届くまでカードを作らないこと")
             func makesNoCard() {
-                #expect(records.mealCards(recordedOnThisDevice: [], unsentDishIds: []).isEmpty)
+                #expect(records.mealCards(recordedOnThisDevice: [], unsentDishWrites: [:]).isEmpty)
             }
         }
 
@@ -85,7 +86,7 @@ struct TimelineRecordsTests {
             @Test("料理が届くまで材料を入れないこと")
             func leavesOutIngredient() {
                 #expect(
-                    records.mealCards(recordedOnThisDevice: [], unsentDishIds: []).map(
+                    records.mealCards(recordedOnThisDevice: [], unsentDishWrites: [:]).map(
                         \.contents.dishes.isEmpty) == [true])
             }
         }
@@ -112,7 +113,7 @@ struct TimelineRecordsTests {
 
             @Test("食事の順に、それぞれの食事の料理だけを入れること")
             func keepsDishesToTheirMeal() throws {
-                let cards = records.mealCards(recordedOnThisDevice: [], unsentDishIds: [])
+                let cards = records.mealCards(recordedOnThisDevice: [], unsentDishWrites: [:])
                 #expect(cards.map(\.meal.id) == [lunch.id, dinner.id])
                 let lunchCard = try #require(cards.first)
                 #expect(lunchCard.contents.dishes.map(\.dish.id) == [lunchDish.id])
@@ -139,7 +140,7 @@ struct TimelineRecordsTests {
             @Test("あとの状態を取ること")
             func takesLast() {
                 #expect(
-                    records.mealCards(recordedOnThisDevice: [], unsentDishIds: []).map(\.status)
+                    records.mealCards(recordedOnThisDevice: [], unsentDishWrites: [:]).map(\.status)
                         == [.estimated])
             }
         }

@@ -1,6 +1,6 @@
 # 食事の記録と推定
 
-ユーザーが食事を撮る、撮っておいた写真を選ぶ、文章で書いて送ると、サーバーで推定が進み、料理と材料が届く。推定の状態は、写真を待っている、推定中を経て、推定できた・推定できなかったなどになる。無料体験の終わったアカウントでは、推定を始めずサブスクリプションを待っているになる。食べた時刻、料理の名前と量、材料の量を直せる。料理を足す・消す、食事を消すこともできる。
+ユーザーが食事を撮る、撮っておいた写真を選ぶ、文章で書いて送ると、サーバーで推定が進み、料理と材料が届く。推定の状態は、写真を待っている、推定中を経て、推定できた・推定できなかったなどになる。無料体験の終わったアカウントでは、推定を始めずサブスクリプションを待っているになる。食べた時刻、料理の名前と量、材料の量を直せる。料理の栄養を数字で入れる、材料を足す・消す、料理を足す・消す、食事を消すこともできる。
 
 ## Sub-features
 
@@ -14,6 +14,11 @@
 - `meal-rename-dish` 推定でできた料理の名前を直す
 - `meal-correct-time` 食べた時刻を直す
 - `meal-correct-quantity` 料理の量と材料の量を直す。推定し直さない
+- `dish-enter-nutrients` 料理の材料を、数字を入れた材料1つに入れ替える。推定しない
+- `dish-add-ingredient-entered` 数字を入れた材料を足す。推定しない
+- `dish-add-ingredient-estimated` 名前と量から材料を1つ推定して足す。ほかの材料は変わらない
+- `dish-add-ingredient-failed` 足す材料を推定できないと、ほかの材料を変えずに、推定できなかった名前が届く
+- `dish-delete-ingredient` 材料を消す。最後の1つは消せない
 - `meal-add-dish` 料理を足すと、その料理が推定される
 - `meal-delete-dish` 料理を消す
 - `meal-nutrition-label` 栄養成分表示が写った食事が、表示の値で記録される
@@ -27,6 +32,7 @@
 - 入力欄に写真が載っているあいだに文を書いて送る。端末は、写真が分かれた食事ごとの `create_meal` に、同じ `sentText` を添えて送る
 - 入力欄に食事を書いて送る。端末は `create_sent_text` を送り、読み分けで食事になると文章の食事ができる（送った文章は [送った文章と返事](./reply.md)）
 - 食事の画面で時刻を直す（`update_meal`）、「料理を足す」（`create_dish`）、料理を消す（`delete_dish`）。料理の画面で名前を直す（`update_dish`）、量を直す（`update_dish` に `quantity` を添える）、材料の量を直す（`update_ingredient`）
+- 料理の画面で「栄養を数字で入れる」（今の材料ぜんぶを `replacedIngredientIds` に載せた `enter_ingredient`）、「材料を足す」（栄養を自分で入れるなら `replacedIngredientIds` が空の `enter_ingredient`、入れないなら `estimate_dish_ingredient`）、材料の行を左へ送って消す（`delete_ingredient`）
 - 写真を持たない端末で食事を見る。端末は `GET /v1/meal-photos/{photoId}` を呼ぶ
 - 食事を消す（`delete_meal`）
 - 市販品と栄養成分表示を撮る（1枚に並べる、または同じ食事の別の写真）。送るものは撮った食事と同じ
@@ -53,6 +59,11 @@ Preconditions:
 - **食べた時刻を直す。** `t=$(( $(date +%s) - 3600 ))000` として、`$D push "$run" meal "[{\"type\":\"update_meal\",\"mealId\":\"$m\",\"eatenAt\":$t}]"` を送る。`applied` で、取りに行くと `$m` の最後の `meal` の `eatenAt` が `$t`
 - **料理の量を直す。** 名前を直していない推定できた料理の ID を `q` とし、`ings=$($D pull "$run" meal | jq -c --arg q "$q" '[.[] | select(.kind=="ingredient" and .record.dishId==$q) | .record | {ingredientId:.id, quantity:(.quantity*2)}]')` で材料の量を倍にした組を作る。`$D push "$run" meal "[{\"type\":\"update_dish\",\"dishId\":\"$q\",\"name\":\"<今の名前>\",\"quantity\":{\"value\":2,\"proportionedIngredients\":$ings}}]"` を送る。`applied` で、取りに行くと `$q` の最後の `dish` の `quantity` が `2`、`quantitySource` が `corrected` で、`$q` の `dish_estimation_status` は届かない
 - **材料の量を直す。** `$q` の材料の ID を `i` として、`$D push "$run" meal "[{\"type\":\"update_ingredient\",\"ingredientId\":\"$i\",\"quantity\":200}]"` を送る。`applied` で、取りに行くと `$i` の最後の `ingredient` の `quantity` が `200`、`quantitySource` が `corrected`
+- **材料を足す（推定）。** 推定できた料理の ID を `q` として、`$D push "$run" meal "[{\"type\":\"estimate_dish_ingredient\",\"dishId\":\"$q\",\"name\":\"ゆで卵\",\"amount\":\"1個\"}]"` を送る。`applied` で、`$q` の `dish_estimation_status` が `ingredientAddition` `{"name":"ゆで卵","failed":false}` を添えた `estimating` を経て、`ingredientAddition` の無い `estimated` になる。`$q` の材料が1つ増え、`addedByUser` が `true`、`quantitySource` が `corrected` で、ほかの材料の ID は変わらない
+- **食べ物でない材料を足す。** 上の `name` を `aaaa` にして送る。`dish_estimation_status` が、`ingredientAddition` `{"name":"aaaa","failed":true}` を添えた `estimated` になり、材料は増えない
+- **材料を足す（数字）。** `e=$($D uuid)` として、`$D push "$run" meal "[{\"type\":\"enter_ingredient\",\"ingredientId\":\"$e\",\"dishId\":\"$q\",\"name\":\"ドレッシング\",\"quantity\":15,\"unit\":\"g\",\"nutrients\":{\"energy_kcal\":60},\"positionInDish\":10,\"replacedIngredientIds\":[]}]"` を送る。`applied` で、推定を待たずに `$e` の `ingredient` が `addedByUser` と `nutrientsEntered` が `true` で届き、`$q` の最後の `dish` の `version` が前より大きい
+- **栄養を数字で入れる。** `$q` の今の材料の ID をすべて並べた JSON の配列を `ids`、`w=$($D uuid)` として、`$D push "$run" meal "[{\"type\":\"enter_ingredient\",\"ingredientId\":\"$w\",\"dishId\":\"$q\",\"name\":\"親子丼\",\"quantity\":1,\"unit\":\"杯\",\"nutrients\":{\"energy_kcal\":720},\"positionInDish\":0,\"replacedIngredientIds\":$ids}]"` を送る。`applied` で、`ids` の材料が `ingredient_deletion` になり、`$q` の材料が `$w` だけになる
+- **材料を消す。** 材料が2つ以上の料理の材料の ID を `i` として、`$D push "$run" meal "[{\"type\":\"delete_ingredient\",\"ingredientId\":\"$i\"}]"` を送る。`applied` で、`$i` が `ingredient_deletion` になる。材料が1つだけの料理の材料なら `rejected` で理由が `last_ingredient`
 - **料理を足す。** `n=$($D uuid)` として、`$D push "$run" meal "[{\"type\":\"create_dish\",\"dishId\":\"$n\",\"mealId\":\"$m\",\"name\":\"味噌汁\",\"positionInMeal\":10}]"` を送る。`applied` で、`$n` の `dish_estimation_status` が `estimating` を経て `estimated` になり、`$n` の `dish` に `quantity` と `unit` が付き、`dishId` が `$n` の `ingredient` が届く
 - **料理を消す。** `$D push "$run" meal "[{\"type\":\"delete_dish\",\"dishId\":\"$n\"}]"` を送る。`applied` で、取りに行くと `$n` の変更が `dish_deletion` と `dish_estimation_status_deletion` になり、その材料の変更が `ingredient_deletion` になる
 - **栄養成分表示の写った食事。** 評価のケース（`server/.scratch/nutrition-label/<ケース>/`。無ければ `scripts/cloudflare evals get` で落とす。リポジトリには入れない）のうち、`expected.json` の `target.type` が `meal` で `expected.type` が `labeled` のものを選ぶ。フォルダの `photo-*.jpg` をすべて `create_meal` の `photos` に並べ、それぞれ写真の控えを送る。推定できたら `$D pull "$run" meal | jq -c --arg m "$m" '[.[] | select(.kind=="dish" and .record.mealId==$m) | .record.id] as $ds | [.[] | select(.kind=="ingredient" and (.record.dishId | IN($ds[]))) | .record | {name, quantity, edibleGramsPerUnit, nutrientSource, nutrients}]'` を読む。表示の材料の `nutrientSource.type` が `nutrition_label` で、その材料の栄養を `docs/agents/shared-rules.md` の「栄養の合計」の数え方で出した値と `expected.json` の値の差が、kcal・P・F・C で 1、食塩相当量で 0.1 以内（評価の `judge-nutrition-label-run.ts` の `allowedDifferences` と同じ）で、料理の名前に `nameIncludes` のどれかが入っている
@@ -68,5 +79,5 @@ Preconditions:
 - `429` は、アカウントごとの回数の歯止め（1分に 120 回）でも返る。「食事より先に届く写真の数の上限」の項目は、新しいアカウントで1回だけ通し、やり直すときは別の名前でサインインし直す。101 回目より前に `429` が出たら、回数の歯止めと読む
 - 推定は Durable Object のアラームで進むので、送った直後の取りに行く要求にはまだ出ない。固定の時間でなく、状態が変わるまで読む
 - 栄養成分表示の項目は、本物のモデルの読み取りに頼るので、1回の外れで壊れたと読まない。読み取りの揺れは `server/evals/nutrition-label/` の評価で見る
-- 推定できた料理を使う入口（料理の名前〈上限より長い名前を含む〉・量・材料の量を直す、料理を足す・消す、表示の料理の名前を直す）は、結果まで見るならどれも鍵が要る。鍵の無い回で通せるのは、食事が `failed` になったあとに料理を足し（`estimating` まで）、消すところだけ
+- 推定できた料理を使う入口（料理の名前〈上限より長い名前を含む〉・量・材料の量を直す、栄養を数字で入れる、材料を足す・消す、料理を足す・消す、表示の料理の名前を直す）は、結果まで見るならどれも鍵が要る。鍵の無い回で通せるのは、食事が `failed` になったあとに料理を足し（`estimating` まで）、消すところだけ
 - 「上限より長い名前に直す」は「料理の名前を直す」より先に送る。名前を直して推定し直しを始めた料理（材料がすべて栄養成分表示の料理は始めない）は、推定し直しが終わるまで `awaiting_estimation` で断られ、`out_of_range` まで届かない

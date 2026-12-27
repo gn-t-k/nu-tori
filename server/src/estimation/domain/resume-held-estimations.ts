@@ -37,8 +37,8 @@ export const resumeHeldEstimations = (
       .with({ type: "meal" }, ({ mealId }) => {
         writes.scheduleMeal({ ...schedule, mealId });
       })
-      .with({ type: "dish" }, ({ dishId }) => {
-        writes.scheduleDish({ ...schedule, dishId });
+      .with({ type: "dish" }, ({ dishId, addition }) => {
+        writes.scheduleDish({ ...schedule, dishId, addition });
       })
       .exhaustive();
     resumed.push(target);

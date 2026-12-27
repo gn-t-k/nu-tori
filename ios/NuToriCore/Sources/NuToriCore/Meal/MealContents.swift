@@ -17,7 +17,7 @@ public struct MealContents: Hashable, Sendable {
         dishes: [Dish],
         ingredients: [Ingredient],
         dishEstimationStatuses: [UUID: DishEstimationStatus],
-        unsentDishIds: Set<UUID>,
+        unsentDishWrites: [UUID: UnsentDishWrite],
         mealState: MealCardState
     ) {
         let ingredientsByDish = Dictionary(grouping: ingredients, by: \.dishId)
@@ -28,12 +28,17 @@ public struct MealContents: Hashable, Sendable {
                 ($0.positionInMeal, $0.id.uuidString) < ($1.positionInMeal, $1.id.uuidString)
             }
             .map { dish in
-                DishContents(
+                let status = dishEstimationStatuses[dish.id]
+                let unsent = unsentDishWrites[dish.id]
+                let failedAddition = status?.ingredientAddition.flatMap {
+                    $0.failed ? $0.name : nil
+                }
+                return DishContents(
                     dish: dish,
                     ingredientsInAnyOrder: ingredientsByDish[dish.id] ?? [],
                     progress: DishProgress(
-                        dish: dish, status: dishEstimationStatuses[dish.id],
-                        unsent: unsentDishIds.contains(dish.id), mealState: mealState))
+                        dish: dish, status: status, unsent: unsent, mealState: mealState),
+                    failedAdditionName: unsent == nil ? failedAddition : nil)
             }
         let combined = NutrientTotals(combining: self.dishes.compactMap(\.knownTotals))
         totals = Self.hasWaiting(self.dishes) ? combined.markingIncomplete() : combined

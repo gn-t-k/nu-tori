@@ -1,5 +1,5 @@
 import type { RecordId } from "../../../domain/record-id";
-import type { DishEstimationStatus } from "../../../dish-estimation-status/domain/dish-estimation-status";
+import type { ScheduledEstimationStatus } from "../../../estimation/domain/scheduled-estimation-status";
 import {
   isAwaitingMealEstimation,
   type MealEstimationStatus,
@@ -9,7 +9,7 @@ export type UsualDishSource = {
   dishId: RecordId;
   name: string;
   currentIngredientCount: number;
-  estimationStatus: DishEstimationStatus | undefined;
+  estimationStatus: ScheduledEstimationStatus | undefined;
   meal: { eatenAt: Date; sentAt: Date; estimationStatus: MealEstimationStatus };
 };
 

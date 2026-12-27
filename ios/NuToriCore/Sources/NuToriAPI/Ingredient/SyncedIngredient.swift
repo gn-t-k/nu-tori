@@ -11,6 +11,7 @@ public struct SyncedIngredient: Sendable, Equatable {
     public let positionInDish: Int
     public let nutrientSource: NutrientSource
     public let nutrients: [String: Double]
+    public let addedByUser: Bool
 
     public init(
         id: UUID,
@@ -22,7 +23,8 @@ public struct SyncedIngredient: Sendable, Equatable {
         edibleGramsPerUnit: Double,
         positionInDish: Int,
         nutrientSource: NutrientSource,
-        nutrients: [String: Double]
+        nutrients: [String: Double],
+        addedByUser: Bool = false
     ) {
         self.id = id
         self.dishId = dishId
@@ -34,10 +36,12 @@ public struct SyncedIngredient: Sendable, Equatable {
         self.positionInDish = positionInDish
         self.nutrientSource = nutrientSource
         self.nutrients = nutrients
+        self.addedByUser = addedByUser
     }
 
     public enum NutrientSource: Sendable, Equatable {
         case nutritionLabel(basisGrams: Double)
+        case entered(basisGrams: Double)
         // 成分表の食品番号（5 桁の文字列）
         case foodComposition(foodNumber: String)
         case estimated

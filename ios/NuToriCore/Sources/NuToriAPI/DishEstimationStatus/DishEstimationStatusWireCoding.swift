@@ -24,7 +24,10 @@ struct DishEstimationStatusWireCoding: RecordKindWireCoding {
                 return .value(
                     id: status.dishId,
                     record: SyncChange.DishEstimationStatusPayload(
-                        dishId: status.dishId.canonicalString, status: status.status.rawValue))
+                        dishId: status.dishId.canonicalString, status: status.status.rawValue,
+                        ingredientAddition: status.ingredientAddition.map {
+                            .init(name: $0.name, failed: $0.failed)
+                        }))
             }
             if case .dishEstimationStatusDeletion(let dishId) = change {
                 return .deletion(id: dishId)
@@ -38,6 +41,12 @@ extension SyncChange {
     struct DishEstimationStatusPayload: Decodable {
         let dishId: String
         let status: String
+        let ingredientAddition: IngredientAdditionPayload?
+
+        struct IngredientAdditionPayload: Decodable {
+            let name: String
+            let failed: Bool
+        }
 
         var syncedStatus: SyncedDishEstimationStatus? {
             guard let dishId = UUID(uuidString: dishId),
@@ -45,11 +54,16 @@ extension SyncChange {
             else {
                 return nil
             }
-            return SyncedDishEstimationStatus(dishId: dishId, status: status)
+            return SyncedDishEstimationStatus(
+                dishId: dishId, status: status,
+                ingredientAddition: ingredientAddition.map {
+                    .init(name: $0.name, failed: $0.failed)
+                })
         }
     }
 }
 
 #if DEBUG
     extension SyncChange.DishEstimationStatusPayload: Encodable {}
+    extension SyncChange.DishEstimationStatusPayload.IngredientAdditionPayload: Encodable {}
 #endif

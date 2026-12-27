@@ -61,7 +61,13 @@ export const createEstimationStore = (db: DrizzleSqliteDODatabase): EstimationSt
     findContinuingEstimations: () => {
       const targets = estimationScheduleTargets.subquery(db);
       return db
-        .select({ estimationId: estimations.id, mealId: targets.mealId, dishId: targets.dishId })
+        .select({
+          estimationId: estimations.id,
+          mealId: targets.mealId,
+          dishId: targets.dishId,
+          additionName: targets.additionName,
+          additionAmount: targets.additionAmount,
+        })
         .from(estimations)
         .innerJoin(targets, eq(targets.estimationScheduleId, estimations.estimationScheduleId))
         .leftJoin(estimationCompletions, eq(estimationCompletions.estimationId, estimations.id))
@@ -74,16 +80,21 @@ export const createEstimationStore = (db: DrizzleSqliteDODatabase): EstimationSt
         )
         .orderBy(isNotNull(targets.dishId))
         .all()
-        .map(({ estimationId, mealId, dishId }) => ({
+        .map(({ estimationId, ...target }) => ({
           estimationId,
-          target: estimationScheduleTargets.toTarget({ mealId, dishId }),
+          target: estimationScheduleTargets.toTarget(target),
           attempts: findAttempts(estimationId),
         }));
     },
     findTargetOfEstimation: (estimationId) => {
       const targets = estimationScheduleTargets.subquery(db);
       const found = db
-        .select({ mealId: targets.mealId, dishId: targets.dishId })
+        .select({
+          mealId: targets.mealId,
+          dishId: targets.dishId,
+          additionName: targets.additionName,
+          additionAmount: targets.additionAmount,
+        })
         .from(estimations)
         .innerJoin(targets, eq(targets.estimationScheduleId, estimations.estimationScheduleId))
         .where(eq(estimations.id, estimationId))

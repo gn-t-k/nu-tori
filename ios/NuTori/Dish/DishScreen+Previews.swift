@@ -26,6 +26,9 @@
             case estimating
             case deferredToNextDay
             case unestimable
+            case nutritionEntered
+            case addingIngredient
+            case ingredientNotAdded
             case added
             case rejectedQuantity
             case confirmingMealDeletion
@@ -33,7 +36,8 @@
             func shownDish(in base: MealCard) -> Dish {
                 let oyakodon = base.contents.dishes[0].dish
                 switch self {
-                case .estimated, .estimating, .deferredToNextDay, .unestimable, .rejectedQuantity,
+                case .estimated, .estimating, .deferredToNextDay, .unestimable, .nutritionEntered,
+                    .addingIngredient, .ingredientNotAdded, .rejectedQuantity,
                     .confirmingMealDeletion:
                     return oyakodon
                 case .quantityCorrected:
@@ -51,25 +55,47 @@
             func card(from base: MealCard, shown: Dish) -> MealCard {
                 let others = base.contents.dishes.filter { $0.dish.id != shown.id }
                 let kept = self == .confirmingMealDeletion ? [] : others
-                let shownIngredients =
-                    base.contents.dishes.first { $0.dish.id == shown.id }?.ingredients ?? []
+                let shownIngredients: [Ingredient] =
+                    switch self {
+                    case .unestimable: []
+                    case .nutritionEntered: [Self.entered(in: shown)]
+                    case .estimated, .quantityCorrected, .estimating, .deferredToNextDay,
+                        .addingIngredient, .ingredientNotAdded, .added, .rejectedQuantity,
+                        .confirmingMealDeletion:
+                        base.contents.dishes.first { $0.dish.id == shown.id }?.ingredients ?? []
+                    }
                 return MealCard(
                     meal: base.meal, status: .estimated, recordedOnThisDevice: true,
                     dishes: [shown] + kept.map(\.dish),
-                    ingredients: (self == .unestimable ? [] : shownIngredients)
-                        + kept.flatMap(\.ingredients),
+                    ingredients: shownIngredients + kept.flatMap(\.ingredients),
                     dishEstimationStatuses: dishEstimationStatus.map { [shown.id: $0] } ?? [:],
-                    unsentDishIds: self == .added ? [shown.id] : [])
+                    unsentDishWrites: self == .added ? [shown.id: .estimation] : [:])
+            }
+
+            private static func entered(in dish: Dish) -> Ingredient {
+                Ingredient(
+                    id: UUID(), dishId: dish.id, name: dish.name, quantity: 1,
+                    quantitySource: .corrected, unit: "杯", edibleGramsPerUnit: 1,
+                    positionInDish: 0, nutrientSource: .entered(basisGrams: 1),
+                    nutrients: [.energyKcal: 720, .proteinG: 30, .fatG: 18],
+                    addedByUser: true)
             }
 
             private var dishEstimationStatus: DishEstimationStatus? {
                 switch self {
-                case .estimated, .quantityCorrected, .added, .rejectedQuantity,
+                case .estimated, .quantityCorrected, .nutritionEntered, .added, .rejectedQuantity,
                     .confirmingMealDeletion:
                     nil
                 case .estimating: .estimating
                 case .deferredToNextDay: .deferredToNextDay
                 case .unestimable: .noDishes
+                case .addingIngredient:
+                    DishEstimationStatus(
+                        stage: .estimating,
+                        ingredientAddition: .init(name: "ゆで卵", failed: false))
+                case .ingredientNotAdded:
+                    DishEstimationStatus(
+                        stage: .estimated, ingredientAddition: .init(name: "ゆで卵", failed: true))
                 }
             }
 

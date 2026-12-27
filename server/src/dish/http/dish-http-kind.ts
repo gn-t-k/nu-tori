@@ -71,10 +71,30 @@ const updateDishWriteSchema = z
   })
   .openapi("UpdateDishWrite");
 
+const estimateDishIngredientWriteSchema = z
+  .object({
+    id: writeIdSchema,
+    type: z.literal("estimate_dish_ingredient"),
+    dishId: recordIdSchema,
+    name: z.string().openapi({
+      description:
+        "足す材料の名前。長さは shared/accepted-ranges.json の ingredientNameTrimmedLength",
+    }),
+    amount: z.string().optional().openapi({
+      description:
+        "使う人が書いた量（「1個」「150 g」「ひとつかみ」など）。書いていなければ省く。長さは shared/accepted-ranges.json の ingredientAmountTrimmedLength",
+    }),
+  })
+  .openapi("EstimateDishIngredientWrite", {
+    description:
+      "名前と量から推定して、料理に材料を1つ足す。材料の ID はサーバーが振る。待っているあいだと推定できなかったことは、dish_estimation_status の ingredientAddition で届く",
+  });
+
 const dishWriteSchemas = [
   deleteDishWriteSchema,
   updateDishWriteSchema,
   createDishWriteSchema,
+  estimateDishIngredientWriteSchema,
 ] as const;
 
 export const dishHttpKind: HttpRecordKind<
@@ -108,6 +128,13 @@ export const dishHttpKind: HttpRecordKind<
           dishId,
           name,
           quantity,
+        }))
+        .with({ type: "estimate_dish_ingredient" }, ({ id, dishId, name, amount }): SyncWrite => ({
+          id,
+          type: "estimate_dish_ingredient",
+          dishId,
+          name,
+          amount,
         }))
         .exhaustive(),
   },

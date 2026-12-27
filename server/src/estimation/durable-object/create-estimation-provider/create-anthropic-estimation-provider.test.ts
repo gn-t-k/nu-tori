@@ -356,6 +356,7 @@ describe("Anthropic の推定の提供元", () => {
             type: "dish",
             dish: {
               name: "カツ丼",
+              separatelyRecordedIngredients: [],
               correctedIngredients: [{ name: "ご飯", quantity: 150, unit: "g" }],
               correctedQuantity: { value: 1.5, unit: "杯" },
             },
@@ -393,7 +394,12 @@ describe("Anthropic の推定の提供元", () => {
           photos,
           target: {
             type: "dish",
-            dish: { name: "カツ丼", correctedIngredients: [], correctedQuantity: undefined },
+            dish: {
+              name: "カツ丼",
+              separatelyRecordedIngredients: [],
+              correctedIngredients: [],
+              correctedQuantity: undefined,
+            },
           },
           personalNotes: [],
         };
@@ -419,6 +425,131 @@ describe("Anthropic の推定の提供元", () => {
     });
   });
 
+  describe("① 使う人が足した材料のある料理を推定し直す", () => {
+    let requests: ReturnType<typeof stubAnthropicApi>["requests"];
+    beforeEach(async () => {
+      const stub = stubAnthropicApi(async () => replyWithText(JSON.stringify(oyakodonReply)));
+      requests = stub.requests;
+      await createAnthropicEstimationProvider(stub.client, "account-1").identifyDishes(
+        {
+          photos,
+          target: {
+            type: "dish",
+            dish: {
+              name: "カツ丼",
+              separatelyRecordedIngredients: [{ name: "温泉卵", quantity: 1, unit: "個" }],
+              correctedIngredients: [],
+              correctedQuantity: undefined,
+            },
+          },
+          personalNotes: [],
+        },
+        neverEnds(),
+      );
+    });
+
+    test("足した材料を、別に記録済みなので答えに含めないものとして渡すこと", () => {
+      expect(requests[0]).toMatchObject({
+        body: {
+          messages: [
+            {
+              content: [
+                { type: "image" },
+                { type: "image" },
+                {
+                  type: "text",
+                  text: expect.stringMatching(
+                    /別に記録済み[\s\S]*含めない[\s\S]*\["温泉卵 1 個"\]/,
+                  ),
+                },
+              ],
+            },
+          ],
+        },
+      });
+    });
+  });
+
+  describe("① 名前と量から材料を1つ推定する", () => {
+    let request: IdentifyDishesRequest;
+    beforeEach(() => {
+      request = {
+        photos: [],
+        personalNotes: [],
+        target: {
+          type: "ingredient",
+          ingredient: { dishName: "カツ丼", name: "ゆで卵", amount: "1個" },
+        },
+      };
+    });
+
+    describe("量を答えたとき", () => {
+      let requests: ReturnType<typeof stubAnthropicApi>["requests"];
+      let provider: EstimationProvider;
+      beforeEach(() => {
+        const stub = stubAnthropicApi(async () =>
+          replyWithText(
+            JSON.stringify({
+              ingredient: {
+                quantity: 1,
+                unit: "個",
+                edibleGrams: 50,
+                foodCompositionQuery: "鶏卵 全卵 ゆで",
+              },
+            }),
+          ),
+        );
+        requests = stub.requests;
+        provider = createAnthropicEstimationProvider(stub.client, "account-1");
+      });
+
+      test("料理の名前と、使う人が書いた名前と量を、JSON で渡すこと", async () => {
+        await provider.identifyDishes(request, neverEnds());
+
+        expect(requests[0]).toMatchObject({
+          body: {
+            messages: [
+              {
+                content: [
+                  { type: "text", text: '{"dishName":"カツ丼","name":"ゆで卵","amount":"1個"}' },
+                ],
+              },
+            ],
+          },
+        });
+      });
+
+      test("使う人が書いた名前の材料を1つ持つ料理1件にすること", async () => {
+        expect(await provider.identifyDishes(request, neverEnds())).toMatchObject({
+          value: {
+            output: {
+              dishes: [
+                {
+                  name: "カツ丼",
+                  ingredients: [{ name: "ゆで卵", quantity: 1, unit: "個", edibleGrams: 50 }],
+                },
+              ],
+            },
+          },
+        });
+      });
+    });
+
+    describe("食べ物と分からないと答えたとき", () => {
+      let provider: EstimationProvider;
+      beforeEach(() => {
+        const { client } = stubAnthropicApi(async () => replyWithText('{"ingredient":null}'));
+        provider = createAnthropicEstimationProvider(client, "account-1");
+      });
+
+      test("料理を0件にすること", async () => {
+        expect(await provider.identifyDishes(request, neverEnds())).toMatchObject({
+          value: { output: { dishes: [] } },
+        });
+      });
+    });
+  });
+
   describe("① 文章の食事の料理の名前を直して推定し直す（写真が無い）", () => {
     let requests: ReturnType<typeof stubAnthropicApi>["requests"];
     beforeEach(async () => {
@@ -429,7 +560,12 @@ describe("Anthropic の推定の提供元", () => {
           photos: [],
           target: {
             type: "dish",
-            dish: { name: "きつねうどん", correctedIngredients: [], correctedQuantity: undefined },
+            dish: {
+              name: "きつねうどん",
+              separatelyRecordedIngredients: [],
+              correctedIngredients: [],
+              correctedQuantity: undefined,
+            },
           },
           personalNotes: [],
         },

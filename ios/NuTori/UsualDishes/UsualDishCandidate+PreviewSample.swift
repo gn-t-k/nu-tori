@@ -21,13 +21,13 @@
                         quantitySource: $0.quantitySource, unit: $0.unit,
                         edibleGramsPerUnit: $0.edibleGramsPerUnit,
                         positionInDish: $0.positionInDish, nutrientSource: $0.nutrientSource,
-                        nutrients: $0.nutrients)
+                        nutrients: $0.nutrients, addedByUser: false)
                 }
             }
             let samples = MealCard(
                 meal: card.meal, status: .estimated, recordedOnThisDevice: true,
                 dishes: dishes, ingredients: ingredients, dishEstimationStatuses: [:],
-                unsentDishIds: [])
+                unsentDishWrites: [:])
             return UsualDishCandidate.candidates(
                 of: UsualDishes(dishIds: dishes.map(\.id)), among: [samples])
         }()

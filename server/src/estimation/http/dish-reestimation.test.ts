@@ -146,7 +146,12 @@ describe("名前を直したときの推定し直し", () => {
           photoCount: 1,
           target: {
             type: "dish",
-            dish: { name: "カツ丼", correctedIngredients: [], correctedQuantity: undefined },
+            dish: {
+              name: "カツ丼",
+              separatelyRecordedIngredients: [],
+              correctedIngredients: [],
+              correctedQuantity: undefined,
+            },
           },
         });
       });
@@ -412,7 +417,12 @@ describe("名前を直したときの推定し直し", () => {
           photoCount: 1,
           target: {
             type: "dish",
-            dish: { name: "味噌汁", correctedIngredients: [], correctedQuantity: undefined },
+            dish: {
+              name: "味噌汁",
+              separatelyRecordedIngredients: [],
+              correctedIngredients: [],
+              correctedQuantity: undefined,
+            },
           },
         },
       ]);
@@ -475,6 +485,7 @@ describe("名前を直したときの推定し直し", () => {
         type: "dish",
         dish: {
           name: "カツ丼",
+          separatelyRecordedIngredients: [],
           correctedIngredients: [{ name: "ご飯", quantity: 250, unit: "g" }],
           correctedQuantity: { value: 1.5, unit: "杯" },
         },

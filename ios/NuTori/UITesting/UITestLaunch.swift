@@ -344,6 +344,7 @@
             case mealFeedback = "meal-feedback"
             case mealEdit = "meal-edit"
             case mealNutritionLabel = "meal-nutrition-label"
+            case mealIngredientEdit = "meal-ingredient-edit"
             case conversation
             case personalNotes = "personal-notes"
             case accountDeletionRateLimited = "account-deletion-rate-limited"

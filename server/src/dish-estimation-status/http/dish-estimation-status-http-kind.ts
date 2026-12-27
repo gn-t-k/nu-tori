@@ -10,6 +10,10 @@ const dishEstimationStatusRecordSchema = z
         "推定中（estimating）、翌日に推定（deferred_to_next_day）、サブスクリプションを待っている（awaiting_subscription）、推定できた（estimated）、料理なし（no_dishes）、推定できなかった（failed）",
       example: "estimating",
     }),
+    ingredientAddition: z.object({ name: z.string(), failed: z.boolean() }).optional().openapi({
+      description:
+        "材料を1つ足す推定。待っているあいだ（status が推定中・翌日に推定・サブスクリプションを待っている）は failed が false。推定できなかったら failed が true で、status は材料を足す前のまま（推定できた など）。足せたとき、別の推定を始めたとき、栄養を自分で入れた材料を足したときは省く",
+    }),
   })
   .openapi({
     description:
@@ -23,5 +27,11 @@ export const dishEstimationStatusHttpKind: HttpRecordKind<
 > = {
   writes: undefined,
   recordSchema: dishEstimationStatusRecordSchema,
-  toRecord: (value, dishId) => ({ dishId, status: value }),
+  toRecord: (value, dishId) => ({
+    dishId,
+    status: value.status,
+    ...(value.ingredientAddition === undefined
+      ? {}
+      : { ingredientAddition: value.ingredientAddition }),
+  }),
 };

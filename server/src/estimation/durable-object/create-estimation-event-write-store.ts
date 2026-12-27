@@ -1,4 +1,4 @@
-import { eq } from "drizzle-orm";
+import { eq, inArray } from "drizzle-orm";
 import type { DrizzleSqliteDODatabase } from "drizzle-orm/durable-sqlite";
 import { match, P } from "ts-pattern";
 import type { EstimationEventWriteStore } from "../domain/estimation-event-write-store";
@@ -18,7 +18,7 @@ const {
   estimationCompletions,
   estimationAbandonments,
 } = estimationTables;
-const { dishEstimationSchedules } = dishTables;
+const { dishEstimationSchedules, dishIngredientAdditionSchedules } = dishTables;
 const { mealEatenAtEstimations, estimationCreatedMeals } = sentTextTables;
 
 export const createEstimationEventWriteStore = (
@@ -28,9 +28,27 @@ export const createEstimationEventWriteStore = (
     db.insert(estimationSchedules).values({ id, dueAt, countedOn }).run();
     db.insert(mealEstimationSchedules).values({ estimationScheduleId: id, mealId }).run();
   },
-  insertDishSchedule: ({ id, dueAt, countedOn, dishId }) => {
+  insertDishSchedule: ({ id, dueAt, countedOn, dishId, addition }) => {
     db.insert(estimationSchedules).values({ id, dueAt, countedOn }).run();
     db.insert(dishEstimationSchedules).values({ estimationScheduleId: id, dishId }).run();
+    if (addition !== undefined) {
+      db.insert(dishIngredientAdditionSchedules)
+        .values({ estimationScheduleId: id, ...addition })
+        .run();
+    }
+  },
+  removeIngredientAdditions: (dishId) => {
+    db.delete(dishIngredientAdditionSchedules)
+      .where(
+        inArray(
+          dishIngredientAdditionSchedules.estimationScheduleId,
+          db
+            .select({ id: dishEstimationSchedules.estimationScheduleId })
+            .from(dishEstimationSchedules)
+            .where(eq(dishEstimationSchedules.dishId, dishId)),
+        ),
+      )
+      .run();
   },
   insertDeferral: ({ scheduleId, deferredAt }) => {
     db.insert(estimationDeferrals).values({ estimationScheduleId: scheduleId, deferredAt }).run();

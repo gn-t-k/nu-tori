@@ -24,6 +24,10 @@ public struct DishSyncing: CacheApplying, RecordKindWrites {
             return .updateDish(writeId: pending.writeId, correction: correction)
         case .delete(let dishId):
             return .deleteDish(writeId: pending.writeId, dishId: dishId)
+        case .estimateIngredient(let request):
+            return .estimateDishIngredient(
+                writeId: pending.writeId, dishId: request.dishId, name: request.name,
+                amount: request.amount)
         }
     }
 
@@ -33,6 +37,8 @@ public struct DishSyncing: CacheApplying, RecordKindWrites {
         case .create(let dish): return [UndeliveredRecords.Record(kind: .meal, id: dish.mealId)]
         case .update(let correction), .rename(let correction):
             return [UndeliveredRecords.Record(kind: name, id: correction.id)]
+        case .estimateIngredient(let request):
+            return [UndeliveredRecords.Record(kind: name, id: request.dishId)]
         case .delete: return []
         }
     }
@@ -88,7 +94,31 @@ public struct DishSyncing: CacheApplying, RecordKindWrites {
                         $0.meal, .dishQuantity($0.place, attempted: quantity.value, unit: unit))
                 },
                 removingChanges: [])
-        case (.create, .value), (.create, .deleted), (.create, nil), (.update, nil),
+        case (.estimateIngredient(let request), .absent):
+            return KindRejection(
+                rejectedWrite: shown.dishPlace(of: request.dishId).map {
+                    rejected($0.meal, .goneDish($0.place))
+                },
+                removingChanges: [.dishDeletion(dishId: request.dishId)])
+        case (.estimateIngredient(let request), .deleted):
+            return KindRejection(
+                rejectedWrite: shown.dishPlace(of: request.dishId).map {
+                    rejected($0.meal, .goneDish($0.place))
+                },
+                removingChanges: [])
+        case (.estimateIngredient(let request), .value):
+            return KindRejection(
+                rejectedWrite: shown.dishPlace(of: request.dishId).map {
+                    rejected(
+                        $0.meal,
+                        .addedIngredient(
+                            name: request.name,
+                            positionInDish: shown.nextPosition(inDish: request.dishId),
+                            dish: $0.place))
+                },
+                removingChanges: [])
+        case (.estimateIngredient, nil), (.create, .value), (.create, .deleted), (.create, nil),
+            (.update, nil),
             (.rename, nil), (.delete, _):
             return KindRejection.none
         }
@@ -99,6 +129,10 @@ public struct DishSyncing: CacheApplying, RecordKindWrites {
             enqueuing: [try write.entry()],
             changes: [.dish(SyncedDish(dish))]
         )
+    }
+
+    public func estimatingIngredient(enqueuing write: PendingDishWrite) throws -> SyncBoxResult {
+        SyncBoxResult(enqueuing: [try write.entry()], changes: [])
     }
 
     public func correcting(_ edit: DishEdit, enqueuing write: PendingDishWrite) throws
@@ -182,17 +216,27 @@ extension SyncedDish {
     }
 }
 
-extension DishSyncing {
-    public static func unsentDishIds(in entries: [PendingEntry]) -> Set<UUID> {
-        Set(
-            entries.filter { $0.kind == DishSyncing.kindName }
-                .compactMap { try? PendingDishWrite(entry: $0) }
-                .compactMap { pending in
-                    switch pending.write {
-                    case .create(let dish): dish.id
-                    case .rename(let correction): correction.id
-                    case .update, .delete: nil
-                    }
-                })
+extension UnsentDishWrite {
+    public static func byDishId(in entries: [PendingEntry]) -> [UUID: UnsentDishWrite] {
+        Dictionary(entries.compactMap(unsent(in:)), uniquingKeysWith: { _, last in last })
+    }
+
+    private static func unsent(in entry: PendingEntry) -> (UUID, UnsentDishWrite)? {
+        if entry.kind == DishSyncing.kindName {
+            switch (try? PendingDishWrite(entry: entry))?.write {
+            case .create(let dish): return (dish.id, .estimation)
+            case .rename(let correction): return (correction.id, .estimation)
+            case .estimateIngredient(let addition):
+                return (addition.dishId, .ingredientAddition(name: addition.name))
+            case .update, .delete, nil: return nil
+            }
+        }
+        if entry.kind == IngredientSyncing.kindName {
+            switch (try? PendingIngredientWrite(entry: entry))?.write {
+            case .enter(let ingredient): return (ingredient.dishId, .ingredientEntry)
+            case .update, .delete, nil: return nil
+            }
+        }
+        return nil
     }
 }

@@ -48,6 +48,30 @@ extension HealthSyncEngineTests {
             }
         }
 
+        @Suite("量の無い料理に、栄養を数字で入れたとき")
+        struct EnteredWithoutQuantity {
+            let healthStore: HealthStoreMock
+            let engine: HealthSyncEngine
+
+            init() throws {
+                let store = try SyncBoxMock<RecordCacheMock>.withEstimatedDish()
+                store.cache.upsert(
+                    Dish.fixture(
+                        id: DishNutrition.dishId, mealId: DishNutrition.mealId, quantity: nil,
+                        version: 2))
+                store.cache.write(.estimated, forDishId: DishNutrition.dishId)
+                healthStore = .ok()
+                engine = .fixture(healthStore: healthStore, store: store)
+            }
+
+            @Test("書くこと")
+            func exports() async throws {
+                try await engine.exportNutrition()
+
+                #expect(healthStore.nutritionWrites.map(\.syncId) == [DishNutrition.dishId])
+            }
+        }
+
         @Suite("料理ごとの推定の状態が推定中のとき")
         struct DishEstimating {
             let healthStore: HealthStoreMock
@@ -273,6 +297,31 @@ extension HealthSyncEngineTests {
 
                     #expect(healthStore.nutritionDeletions == [DishNutrition.dishId])
                     #expect(store.healthDishWrites.isEmpty)
+                }
+            }
+
+            @Suite("推定し直しが通らず、自分で足した材料だけが残ったとき")
+            struct FailedKeepingAddedIngredient {
+                @Test("残った材料の値に、上がった版で書き直すこと")
+                func rewrites() async throws {
+                    let renamed = try await RenamedWrittenDish()
+                    let store = renamed.store
+                    store.cache.remove(ingredientId: DishNutrition.dishId)
+                    store.cache.upsert(
+                        Ingredient.fixture(
+                            dishId: DishNutrition.dishId, nutrientSource: .entered(basisGrams: 100),
+                            nutrients: [.energyKcal: 60], addedByUser: true))
+                    store.cache.upsert(
+                        Dish.fixture(
+                            id: DishNutrition.dishId,
+                            mealId: HealthSyncEngineTests.Nutrition.mealId,
+                            quantity: nil, version: 4))
+                    store.cache.write(.failed, forDishId: DishNutrition.dishId)
+
+                    try await renamed.engine.exportNutrition()
+
+                    #expect(renamed.healthStore.nutritionWrites.map(\.syncVersion) == [1, 4])
+                    #expect(store.healthDishWrites == [DishNutrition.dishId: 4])
                 }
             }
         }

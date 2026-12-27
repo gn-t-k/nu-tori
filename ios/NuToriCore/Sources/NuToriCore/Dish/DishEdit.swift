@@ -87,6 +87,6 @@ extension Ingredient {
         Ingredient(
             id: id, dishId: dishId, name: name, quantity: quantity, quantitySource: source,
             unit: unit, edibleGramsPerUnit: edibleGramsPerUnit, positionInDish: positionInDish,
-            nutrientSource: nutrientSource, nutrients: nutrients)
+            nutrientSource: nutrientSource, nutrients: nutrients, addedByUser: addedByUser)
     }
 }

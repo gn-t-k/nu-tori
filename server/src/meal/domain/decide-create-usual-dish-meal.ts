@@ -147,7 +147,8 @@ const copyDish = (
     if (sourceIngredient === undefined) {
       throw new Error(`料理の今の材料が読めない: ${sourceIngredientId}`);
     }
-    return { ...sourceIngredient, id: ingredientId, dishId, sourceIngredientId };
+    const { addedByUser: _, ...copied } = sourceIngredient;
+    return { ...copied, id: ingredientId, dishId, sourceIngredientId };
   });
   return {
     dish: {

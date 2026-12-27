@@ -22,7 +22,9 @@ public struct TimelineRecords: Sendable {
         self.replies = replies
     }
 
-    public func mealCards(recordedOnThisDevice: Set<UUID>, unsentDishIds: Set<UUID>) -> [MealCard] {
+    public func mealCards(
+        recordedOnThisDevice: Set<UUID>, unsentDishWrites: [UUID: UnsentDishWrite]
+    ) -> [MealCard] {
         let dishesByMeal = Dictionary(grouping: dishes, by: \.mealId)
         let ingredientsByDish = Dictionary(grouping: ingredients, by: \.dishId)
         return meals.map { meal in
@@ -34,7 +36,7 @@ public struct TimelineRecords: Sendable {
                 dishes: mealDishes,
                 ingredients: mealDishes.flatMap { ingredientsByDish[$0.id] ?? [] },
                 dishEstimationStatuses: dishEstimationStatuses,
-                unsentDishIds: unsentDishIds
+                unsentDishWrites: unsentDishWrites
             )
         }
     }

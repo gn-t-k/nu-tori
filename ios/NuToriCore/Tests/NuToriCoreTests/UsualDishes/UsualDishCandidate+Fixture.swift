@@ -11,7 +11,7 @@ extension UsualDishCandidate {
         let card = MealCard(
             meal: meal, status: .estimated, recordedOnThisDevice: false, dishes: dishes,
             ingredients: dishes.map { .fixture(dishId: $0.id, nutrients: [.energyKcal: 100]) },
-            dishEstimationStatuses: [:], unsentDishIds: [])
+            dishEstimationStatuses: [:], unsentDishWrites: [:])
         let candidates = candidates(of: UsualDishes(dishIds: dishes.map(\.id)), among: [card])
         try #require(candidates.count == names.count)
         return candidates

@@ -6,6 +6,7 @@ public enum DishWrite: PendingWriteBody {
     case update(DishCorrection)
     case rename(DishCorrection)
     case delete(dishId: UUID)
+    case estimateIngredient(IngredientEstimateRequest)
 
     public static var kindName: RecordKindName { DishSyncing.kindName }
 
@@ -21,6 +22,7 @@ public enum DishWrite: PendingWriteBody {
         case update(StoredCorrection)
         case rename(StoredCorrection)
         case delete(dishId: UUID)
+        case estimateIngredient(StoredIngredientEstimateRequest)
 
         init(_ write: DishWrite) {
             switch write {
@@ -28,6 +30,8 @@ public enum DishWrite: PendingWriteBody {
             case .update(let correction): self = .update(StoredCorrection(correction))
             case .rename(let correction): self = .rename(StoredCorrection(correction))
             case .delete(let dishId): self = .delete(dishId: dishId)
+            case .estimateIngredient(let request):
+                self = .estimateIngredient(StoredIngredientEstimateRequest(request))
             }
         }
 
@@ -37,6 +41,7 @@ public enum DishWrite: PendingWriteBody {
             case .update(let stored): .update(stored.correction())
             case .rename(let stored): .rename(stored.correction())
             case .delete(let dishId): .delete(dishId: dishId)
+            case .estimateIngredient(let stored): .estimateIngredient(stored.request())
             }
         }
     }
@@ -56,6 +61,22 @@ public enum DishWrite: PendingWriteBody {
 
         func newDish() -> NewDish {
             NewDish(id: id, mealId: mealId, name: name, positionInMeal: positionInMeal)
+        }
+    }
+
+    public struct StoredIngredientEstimateRequest: Codable {
+        let dishId: UUID
+        let name: String
+        let amount: String?
+
+        init(_ request: IngredientEstimateRequest) {
+            dishId = request.dishId
+            name = request.name
+            amount = request.amount
+        }
+
+        func request() -> IngredientEstimateRequest {
+            IngredientEstimateRequest(dishId: dishId, name: name, amount: amount)
         }
     }
 

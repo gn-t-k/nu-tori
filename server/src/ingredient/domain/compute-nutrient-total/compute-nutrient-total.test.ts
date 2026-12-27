@@ -21,6 +21,24 @@ describe("栄養の合計", () => {
       }
     },
   );
+
+  describe("自分で栄養を入れた材料の量を、入れたときの1.5倍に直してあるとき", () => {
+    test("入れた値を1.5倍にすること", () => {
+      expect(
+        computeNutrientTotal(
+          [
+            {
+              quantity: 3,
+              edibleGramsPerUnit: 1,
+              nutrientSource: { type: "entered", basisGrams: 2 },
+              nutrients: { energy_kcal: 720 },
+            },
+          ],
+          "energy_kcal",
+        ),
+      ).toEqual({ type: "exactly", value: 1080 });
+    });
+  });
 });
 
 const toNutrientSource = (source: {

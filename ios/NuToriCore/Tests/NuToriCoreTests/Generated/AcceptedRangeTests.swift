@@ -129,6 +129,50 @@ struct AcceptedRangeTests {
         }
     }
 
+    @Suite("材料の名前の、前後の空白を除いた文字数")
+    struct IngredientNameTrimmedLength {
+        // swiftlint:disable:next no_parameterized_test - 入力と期待値は shared/ の JSON にあり、サーバーのテストと同じ表を回す
+        @Test("受け付けるかを決めること", arguments: try TestCases.load().ingredientNameTrimmedLength)
+        func decidesWhetherToAccept(testCase: TestCase) {
+            #expect(
+                AcceptedRange.ingredientNameTrimmedLength.bounds.contains(testCase.value)
+                    == testCase.accepted)
+        }
+    }
+
+    @Suite("材料の単位の、前後の空白を除いた文字数")
+    struct IngredientUnitTrimmedLength {
+        // swiftlint:disable:next no_parameterized_test - 入力と期待値は shared/ の JSON にあり、サーバーのテストと同じ表を回す
+        @Test("受け付けるかを決めること", arguments: try TestCases.load().ingredientUnitTrimmedLength)
+        func decidesWhetherToAccept(testCase: TestCase) {
+            #expect(
+                AcceptedRange.ingredientUnitTrimmedLength.bounds.contains(testCase.value)
+                    == testCase.accepted)
+        }
+    }
+
+    @Suite("足す材料の量の書き方の、前後の空白を除いた文字数")
+    struct IngredientAmountTrimmedLength {
+        // swiftlint:disable:next no_parameterized_test - 入力と期待値は shared/ の JSON にあり、サーバーのテストと同じ表を回す
+        @Test("受け付けるかを決めること", arguments: try TestCases.load().ingredientAmountTrimmedLength)
+        func decidesWhetherToAccept(testCase: TestCase) {
+            #expect(
+                AcceptedRange.ingredientAmountTrimmedLength.bounds.contains(testCase.value)
+                    == testCase.accepted)
+        }
+    }
+
+    @Suite("自分で入れた栄養の値")
+    struct EnteredNutrientAmount {
+        // swiftlint:disable:next no_parameterized_test - 入力と期待値は shared/ の JSON にあり、サーバーのテストと同じ表を回す
+        @Test("受け付けるかを決めること", arguments: try TestCases.load().enteredNutrientAmount)
+        func decidesWhetherToAccept(testCase: TestCase) {
+            #expect(
+                AcceptedRange.enteredNutrientAmount.bounds.contains(testCase.value)
+                    == testCase.accepted)
+        }
+    }
+
     struct TestCases: Decodable {
         let weightKilograms: [TestCase]
         let bodyFatPercentage: [TestCase]
@@ -142,6 +186,10 @@ struct AcceptedRangeTests {
         let dishNameTrimmedLength: [TestCase]
         let sentTextBodyTrimmedLength: [TestCase]
         let personalNoteBodyTrimmedLength: [TestCase]
+        let ingredientNameTrimmedLength: [TestCase]
+        let ingredientUnitTrimmedLength: [TestCase]
+        let ingredientAmountTrimmedLength: [TestCase]
+        let enteredNutrientAmount: [TestCase]
 
         static func load() throws -> Self {
             try SharedTestCases.decode(Self.self, fromFileNamed: "accepted-ranges.test-cases.json")

@@ -2,9 +2,9 @@ import { match } from "ts-pattern";
 import { computeCalendarDay } from "../../domain/compute-calendar-day";
 import type { RecordId } from "../../domain/record-id";
 import type { RecordKindStores } from "../../domain/record-kind-stores";
-import { computeEstimationStatus } from "../../estimation/domain/compute-estimation-status";
+import { keepsOnlyAddedIngredients } from "../../dish-estimation-status/domain/keeps-only-added-ingredients";
+import { readDishEstimationStatus } from "../../dish-estimation-status/domain/read-dish-estimation-status";
 import { computeNutrientTotal } from "../../ingredient/domain/compute-nutrient-total";
-import type { Ingredient } from "../../ingredient/domain/ingredient";
 import type { NutrientAmount } from "../../ingredient/domain/nutrient-amount";
 import { computeMealEstimationStatus } from "../../meal-estimation-status/domain/compute-meal-estimation-status";
 import { isAwaitingMealEstimation } from "../../meal-estimation-status/domain/meal-estimation-status";
@@ -50,7 +50,11 @@ const readMealEnergy = (stores: RecordedEnergyIntakeStores, mealId: RecordId): N
   if (
     isAwaitingMealEstimation(status) ||
     (status === "failed" && dishes.length === 0) ||
-    dishes.some((dish) => isDishEnergyUnknown(stores, dish))
+    dishes.some(
+      ({ dishId, ingredients }) =>
+        isDishEnergyUnknown(stores, dishId) ||
+        keepsOnlyAddedIngredients(stores.dishEstimationStatus, dishId, ingredients.length),
+    )
   ) {
     return { type: "unknown" };
   }
@@ -60,12 +64,8 @@ const readMealEnergy = (stores: RecordedEnergyIntakeStores, mealId: RecordId): N
   );
 };
 
-const isDishEnergyUnknown = (
-  stores: RecordedEnergyIntakeStores,
-  { dishId, ingredients }: { dishId: RecordId; ingredients: readonly Ingredient[] },
-): boolean =>
-  match(computeEstimationStatus(stores.dishEstimationStatus.findSchedulesOfDish(dishId)))
-    .with("estimating", "deferred_to_next_day", "awaiting_subscription", () => true)
-    .with("failed", () => ingredients.length === 0)
+const isDishEnergyUnknown = (stores: RecordedEnergyIntakeStores, dishId: RecordId): boolean =>
+  match(readDishEstimationStatus(stores.dishEstimationStatus, dishId)?.status)
+    .with("estimating", "deferred_to_next_day", "awaiting_subscription", "failed", () => true)
     .with("estimated", "no_dishes", undefined, () => false)
     .exhaustive();

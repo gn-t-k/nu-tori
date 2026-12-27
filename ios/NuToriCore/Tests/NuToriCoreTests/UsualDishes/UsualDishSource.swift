@@ -29,8 +29,8 @@ struct UsualDishSource {
                 SyncedIngredient(
                     id: ingredientId, dishId: dishId, name: "ホエイプロテイン", quantity: 30,
                     quantitySource: .corrected, unit: "g", edibleGramsPerUnit: 1,
-                    positionInDish: 0, nutrientSource: .estimated,
-                    nutrients: ["energy_kcal": 400])),
+                    positionInDish: 0, nutrientSource: .entered(basisGrams: 30),
+                    nutrients: ["energy_kcal": 400], addedByUser: true)),
             .usualDishes(SyncedUsualDishes(dishIds: [dishId])),
         ]
     }

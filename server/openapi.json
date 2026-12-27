@@ -210,6 +210,22 @@
             "type": "string",
             "description": "推定中（estimating）、翌日に推定（deferred_to_next_day）、サブスクリプションを待っている（awaiting_subscription）、推定できた（estimated）、料理なし（no_dishes）、推定できなかった（failed）",
             "example": "estimating"
+          },
+          "ingredientAddition": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "failed": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "name",
+              "failed"
+            ],
+            "description": "材料を1つ足す推定。待っているあいだ（status が推定中・翌日に推定・サブスクリプションを待っている）は failed が false。推定できなかったら failed が true で、status は材料を足す前のまま（推定できた など）。足せたとき、別の推定を始めたとき、栄養を自分で入れた材料を足したときは省く"
           }
         },
         "required": [
@@ -489,6 +505,14 @@
                 ]
               }
             ]
+          },
+          "addedByUser": {
+            "type": "boolean",
+            "description": "使う人が足した材料なら true。推定かいつもの料理の写しで作った材料は省く。料理の名前を直したときの推定し直しで、足した材料は代わらない"
+          },
+          "nutrientsEntered": {
+            "type": "boolean",
+            "description": "栄養を使う人が自分で入れた材料なら true。ほかは省く。true のとき nutrientSource は nutrition_label で届く（前の版のアプリが、知らない種類の材料を合計から落とさないため）"
           },
           "nutrients": {
             "type": "object",
@@ -1168,7 +1192,7 @@
           },
           "rejectionReason": {
             "type": "string",
-            "description": "result が rejected のときだけ付く。値が増えても読めるよう文字列で持つ。ingredients_replaced は、推定し直しで料理の材料が置き換わっていた（料理の量の書き込みが前の材料を載せていた、前の材料の量を直そうとした）こと。awaiting_estimation は、推定を待っている食事（写真を待っている・推定中・翌日に推定）に料理を足そうとした、その料理と材料を直そうとした、または推定し直しを待っている料理（推定中・翌日に推定）とその材料を直そうとしたこと。source_changed は、いつもの料理の写す元の料理が消えていた、推定を待っていた、または今の材料の組が写そうとした組と違っていたこと",
+            "description": "result が rejected のときだけ付く。値が増えても読めるよう文字列で持つ。ingredients_replaced は、推定し直しで料理の材料が置き換わっていた（料理の量の書き込みが前の材料を載せていた、前の材料の量を直そうとした）、または材料を入れ替える書き込みが今の材料と違う組を載せていたこと。last_ingredient は、料理に1つだけ残った材料を消そうとしたこと。awaiting_estimation は、推定を待っている食事（写真を待っている・推定中・翌日に推定）に料理を足そうとした、その料理と材料を直そうとした、または推定し直しを待っている料理（推定中・翌日に推定）とその材料を直そうとした（材料を足す・入れ替える・消すを含む）こと。source_changed は、いつもの料理の写す元の料理が消えていた、推定を待っていた、または今の材料の組が写そうとした組と違っていたこと",
             "example": "ingredients_replaced"
           },
           "current": {
@@ -1240,7 +1264,16 @@
             "$ref": "#/components/schemas/CreateDishWrite"
           },
           {
+            "$ref": "#/components/schemas/EstimateDishIngredientWrite"
+          },
+          {
             "$ref": "#/components/schemas/UpdateIngredientWrite"
+          },
+          {
+            "$ref": "#/components/schemas/DeleteIngredientWrite"
+          },
+          {
+            "$ref": "#/components/schemas/EnterIngredientWrite"
           },
           {
             "$ref": "#/components/schemas/CreateMealWrite"
@@ -1304,7 +1337,10 @@
             "delete_dish": "#/components/schemas/DeleteDishWrite",
             "update_dish": "#/components/schemas/UpdateDishWrite",
             "create_dish": "#/components/schemas/CreateDishWrite",
+            "estimate_dish_ingredient": "#/components/schemas/EstimateDishIngredientWrite",
             "update_ingredient": "#/components/schemas/UpdateIngredientWrite",
+            "delete_ingredient": "#/components/schemas/DeleteIngredientWrite",
+            "enter_ingredient": "#/components/schemas/EnterIngredientWrite",
             "create_meal": "#/components/schemas/CreateMealWrite",
             "create_usual_dish_meal": "#/components/schemas/CreateUsualDishMealWrite",
             "delete_meal": "#/components/schemas/DeleteMealWrite",
@@ -1623,6 +1659,43 @@
           "positionInMeal"
         ]
       },
+      "EstimateDishIngredientWrite": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^[\\da-f]{8}-[\\da-f]{4}-[\\da-f]{4}-[\\da-f]{4}-[\\da-f]{12}$",
+            "description": "冪等の鍵"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "estimate_dish_ingredient"
+            ]
+          },
+          "dishId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^[\\da-f]{8}-[\\da-f]{4}-[\\da-f]{4}-[\\da-f]{4}-[\\da-f]{12}$"
+          },
+          "name": {
+            "type": "string",
+            "description": "足す材料の名前。長さは shared/accepted-ranges.json の ingredientNameTrimmedLength"
+          },
+          "amount": {
+            "type": "string",
+            "description": "使う人が書いた量（「1個」「150 g」「ひとつかみ」など）。書いていなければ省く。長さは shared/accepted-ranges.json の ingredientAmountTrimmedLength"
+          }
+        },
+        "required": [
+          "id",
+          "type",
+          "dishId",
+          "name"
+        ],
+        "description": "名前と量から推定して、料理に材料を1つ足す。材料の ID はサーバーが振る。待っているあいだと推定できなかったことは、dish_estimation_status の ingredientAddition で届く"
+      },
       "UpdateIngredientWrite": {
         "type": "object",
         "properties": {
@@ -1654,6 +1727,105 @@
           "ingredientId",
           "quantity"
         ]
+      },
+      "DeleteIngredientWrite": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^[\\da-f]{8}-[\\da-f]{4}-[\\da-f]{4}-[\\da-f]{4}-[\\da-f]{12}$",
+            "description": "冪等の鍵"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "delete_ingredient"
+            ]
+          },
+          "ingredientId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^[\\da-f]{8}-[\\da-f]{4}-[\\da-f]{4}-[\\da-f]{4}-[\\da-f]{12}$"
+          }
+        },
+        "required": [
+          "id",
+          "type",
+          "ingredientId"
+        ]
+      },
+      "EnterIngredientWrite": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^[\\da-f]{8}-[\\da-f]{4}-[\\da-f]{4}-[\\da-f]{4}-[\\da-f]{12}$",
+            "description": "冪等の鍵"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "enter_ingredient"
+            ]
+          },
+          "ingredientId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^[\\da-f]{8}-[\\da-f]{4}-[\\da-f]{4}-[\\da-f]{4}-[\\da-f]{12}$",
+            "description": "端末が振る UUID v4"
+          },
+          "dishId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^[\\da-f]{8}-[\\da-f]{4}-[\\da-f]{4}-[\\da-f]{4}-[\\da-f]{12}$"
+          },
+          "name": {
+            "type": "string",
+            "description": "長さは shared/accepted-ranges.json の ingredientNameTrimmedLength"
+          },
+          "quantity": {
+            "type": "number"
+          },
+          "unit": {
+            "type": "string",
+            "description": "長さは shared/accepted-ranges.json の ingredientUnitTrimmedLength"
+          },
+          "nutrients": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "number"
+            },
+            "description": "その量（quantity と unit）に入っている値。項目の名前は shared/nutrients.json で、1つは要る。不明の項目はキーを持たない"
+          },
+          "positionInDish": {
+            "type": "integer",
+            "description": "端末のキャッシュの、その料理の材料の最後の次の値。一意にせず、同じなら ID の順で並べる"
+          },
+          "replacedIngredientIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^[\\da-f]{8}-[\\da-f]{4}-[\\da-f]{4}-[\\da-f]{4}-[\\da-f]{12}$"
+            },
+            "description": "空なら材料を足す。料理の今の材料ぜんぶの ID を載せると、それらを消してこの材料に入れ替える。今の材料と違う組なら ingredients_replaced で断る"
+          }
+        },
+        "required": [
+          "id",
+          "type",
+          "ingredientId",
+          "dishId",
+          "name",
+          "quantity",
+          "unit",
+          "nutrients",
+          "positionInDish",
+          "replacedIngredientIds"
+        ],
+        "description": "栄養を自分で入れた材料を作る。推定しない"
       },
       "CreateMealWrite": {
         "type": "object",

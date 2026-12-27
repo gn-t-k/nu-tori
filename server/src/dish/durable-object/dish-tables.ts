@@ -107,6 +107,29 @@ const dishEstimationSchedules = sqliteTable(
   (table) => [index("dish_estimation_schedules_dish_id").on(table.dishId)],
 );
 
+const dishIngredientAdditionSchedules = sqliteTable("dish_ingredient_addition_schedules", {
+  estimationScheduleId: text("estimation_schedule_id")
+    .primaryKey()
+    .references(() => dishEstimationSchedules.estimationScheduleId, { onDelete: "cascade" }),
+  name: text("name").notNull(),
+  amount: text("amount"),
+});
+
+const dishIngredientEdits = sqliteTable(
+  "dish_ingredient_edits",
+  {
+    syncWriteReceiptId: text("sync_write_receipt_id")
+      .primaryKey()
+      .references(() => syncLedgerTables.syncWriteReceipts.id),
+    dishId: text("dish_id")
+      .$type<RecordId>()
+      .notNull()
+      .references(() => dishes.id, { onDelete: "cascade" }),
+    versionIncrement: integer("version_increment").notNull(),
+  },
+  (table) => [index("dish_ingredient_edits_dish_id").on(table.dishId)],
+);
+
 const dishDeletions = sqliteTable("dish_deletions", {
   dishId: text("dish_id").$type<RecordId>().primaryKey(),
   syncWriteReceiptId: text("sync_write_receipt_id")
@@ -144,6 +167,8 @@ export const dishTables = {
   dishQuantityCorrections,
   dishQuantityCorrectionIngredients,
   dishEstimationSchedules,
+  dishIngredientAdditionSchedules,
+  dishIngredientEdits,
   dishDeletions,
   dishCopies,
   dishCopyQuantities,

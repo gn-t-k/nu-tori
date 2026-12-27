@@ -60,6 +60,19 @@ struct DishWireCoding: RecordKindWriteWireCoding {
                     )
                 ))
         }
+        if case .estimateDishIngredient(let writeId, let dishId, let name, let amount) = write {
+            return .init(
+                recordId: dishId,
+                body: .estimateDishIngredient(
+                    .init(
+                        id: writeId.canonicalString,
+                        _type: .estimateDishIngredient,
+                        dishId: dishId.canonicalString,
+                        name: name,
+                        amount: amount
+                    )
+                ))
+        }
         return nil
     }
 
@@ -102,6 +115,11 @@ struct DishWireCoding: RecordKindWriteWireCoding {
                                         quantity: $0.quantity)
                                 })
                         }))
+            }
+            if case .estimateDishIngredient(let write) = wire {
+                return .estimateDishIngredient(
+                    writeId: try uuid(write.id), dishId: try uuid(write.dishId), name: write.name,
+                    amount: write.amount)
             }
             return nil
         }

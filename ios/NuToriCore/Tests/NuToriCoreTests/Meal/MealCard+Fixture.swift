@@ -13,13 +13,13 @@ extension MealCard {
         guard let nutrients else {
             return MealCard(
                 meal: meal, status: status, recordedOnThisDevice: recordedOnThisDevice,
-                dishes: [], ingredients: [], dishEstimationStatuses: [:], unsentDishIds: [])
+                dishes: [], ingredients: [], dishEstimationStatuses: [:], unsentDishWrites: [:])
         }
         let dish = Dish.fixture(mealId: meal.id)
         return MealCard(
             meal: meal, status: status, recordedOnThisDevice: recordedOnThisDevice,
             dishes: [dish],
             ingredients: [.fixture(dishId: dish.id, nutrients: nutrients)],
-            dishEstimationStatuses: [:], unsentDishIds: [])
+            dishEstimationStatuses: [:], unsentDishWrites: [:])
     }
 }

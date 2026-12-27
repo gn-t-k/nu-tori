@@ -1,5 +1,6 @@
 import { match } from "ts-pattern";
 import type { RecordId } from "../../domain/record-id";
+import { isAcceptableLabel } from "../../domain/is-acceptable-label";
 import { isSameIdSet } from "../../domain/is-same-id-set";
 import { isWithinAcceptedRange } from "../../domain/is-within-accepted-range";
 import { mealAwaitsEstimation } from "../../meal-estimation-status/domain/meal-awaits-estimation";
@@ -11,10 +12,11 @@ import type { RecordKind, WriteDecision } from "../../domain/sync-ledger/record-
 import type { RejectionReason } from "../../domain/rejection-reason";
 import { computeTargetDeletedEstimationEvents } from "../../estimation/domain/compute-target-deleted-estimation-events";
 import type { SyncRequestContext } from "../../domain/sync-request-context";
-import { scheduleDishReestimation } from "../../estimation/domain/schedule-dish-reestimation";
+import { scheduleDishEstimation } from "../../estimation/domain/schedule-dish-estimation";
 import { computeReestimatedDishEditedEvents } from "./compute-reestimated-dish-edited-events";
 import { dishAwaitsEstimation } from "./dish-awaits-estimation";
 import { deleteDishes } from "./delete-dishes";
+import type { IngredientNutrientSource } from "../../ingredient/domain/ingredient";
 import type { Dish } from "./dish";
 import { type DishQuantityCorrection, type DishWrite, dishWriteTypes } from "./dish-write";
 
@@ -32,6 +34,9 @@ export const createDishKind = (
           decideDelete(stores, dishId, request.receivedAt),
         )
         .with({ type: "update_dish" }, (update) => decideUpdate(stores, update, request))
+        .with({ type: "estimate_dish_ingredient" }, (estimate) =>
+          decideEstimateIngredient(stores, estimate, request),
+        )
         .exhaustive(),
   },
   follows: undefined,
@@ -81,7 +86,7 @@ const decideCreate = (
   if (mealAwaitsEstimation(stores.mealEstimationStatus, mealId)) {
     return rejectWrite("create", dishId, "awaiting_estimation");
   }
-  if (!isAcceptableName(name)) {
+  if (!isAcceptableLabel("dishNameTrimmedLength", name)) {
     return rejectWrite("create", dishId, "out_of_range");
   }
   return {
@@ -92,9 +97,9 @@ const decideCreate = (
     usageEvents: [],
     commit: (_receiptId, addChange) => {
       stores.dish.insert({ id: dishId, mealId, name, positionInMeal });
-      scheduleReestimation(
+      scheduleEstimation(
         stores,
-        { id: dishId, mealSentTimeZone: meal.sentTimeZone },
+        { id: dishId, mealSentTimeZone: meal.sentTimeZone, addition: undefined },
         request,
         addChange,
       );
@@ -168,7 +173,7 @@ const decideUpdate = (
   }
   const renamed = name !== current.name;
   if (
-    (renamed && !isAcceptableName(name)) ||
+    (renamed && !isAcceptableLabel("dishNameTrimmedLength", name)) ||
     (quantity !== undefined && !isAcceptableQuantity(current, quantity))
   ) {
     return reject("out_of_range");
@@ -178,7 +183,7 @@ const decideUpdate = (
   if (!renamed && quantityCorrection === undefined) {
     return { result: "unchanged", writeKind: "update", recordId: dishId };
   }
-  const reestimates = renamed && !hasOnlyNutritionLabelIngredients(stores, currentIngredientIds);
+  const reestimates = renamed && hasIngredientsToReestimate(stores, currentIngredientIds);
   return {
     result: "applied",
     writeKind: "update",
@@ -211,13 +216,13 @@ const decideUpdate = (
         stores.dish.insertNameCorrection(receiptId, name);
       }
       if (reestimates) {
-        const meal = stores.meal.find(current.mealId);
-        if (meal === undefined) {
-          throw new Error(`料理の食事が無い: ${current.mealId}`);
-        }
-        scheduleReestimation(
+        scheduleEstimation(
           stores,
-          { id: dishId, mealSentTimeZone: meal.sentTimeZone },
+          {
+            id: dishId,
+            mealSentTimeZone: findSentTimeZone(stores, current.mealId),
+            addition: undefined,
+          },
           request,
           addChange,
         );
@@ -226,32 +231,86 @@ const decideUpdate = (
   };
 };
 
-const hasOnlyNutritionLabelIngredients = (
+const decideEstimateIngredient = (
+  stores: DishKindStores,
+  { dishId, name, amount }: Extract<DishWrite, { type: "estimate_dish_ingredient" }>,
+  request: SyncRequestContext,
+): WriteDecision<AddedRecordType> => {
+  const dish = stores.dish.find(dishId);
+  if (dish === undefined) {
+    return rejectWrite("update", dishId, "record_not_found");
+  }
+  if (dishAwaitsEstimation(stores, dish)) {
+    return rejectWrite("update", dishId, "awaiting_estimation");
+  }
+  if (
+    !isAcceptableLabel("ingredientNameTrimmedLength", name) ||
+    (amount !== undefined && !isAcceptableLabel("ingredientAmountTrimmedLength", amount))
+  ) {
+    return rejectWrite("update", dishId, "out_of_range");
+  }
+  return {
+    result: "applied",
+    writeKind: "update",
+    recordId: dishId,
+    addedChanges: [{ recordType: "dish_estimation_status", recordId: dishId }],
+    usageEvents: computeReestimatedDishEditedEvents(
+      stores.dish,
+      dishId,
+      "corrected",
+      request.receivedAt,
+    ),
+    commit: (_receiptId, addChange) => {
+      scheduleEstimation(
+        stores,
+        {
+          id: dishId,
+          mealSentTimeZone: findSentTimeZone(stores, dish.mealId),
+          addition: { name, amount },
+        },
+        request,
+        addChange,
+      );
+    },
+  };
+};
+
+const hasIngredientsToReestimate = (
   stores: DishKindStores,
   currentIngredientIds: readonly RecordId[],
 ): boolean =>
-  currentIngredientIds.length > 0 &&
-  currentIngredientIds.every(
-    (id) => stores.ingredient.find(id)?.nutrientSource.type === "nutrition_label",
-  );
+  currentIngredientIds.length === 0 ||
+  currentIngredientIds
+    .map((id) => stores.ingredient.find(id))
+    .filter((ingredient) => ingredient !== undefined)
+    .some(
+      ({ addedByUser, nutrientSource }) => !addedByUser && !isNutrientSourceFixed(nutrientSource),
+    );
 
-const scheduleReestimation = (
+const isNutrientSourceFixed = ({ type }: IngredientNutrientSource): boolean =>
+  match(type)
+    .with("nutrition_label", "entered", () => true)
+    .with("food_composition", "estimated", () => false)
+    .exhaustive();
+
+const findSentTimeZone = (stores: DishKindStores, mealId: RecordId): string => {
+  const meal = stores.meal.find(mealId);
+  if (meal === undefined) {
+    throw new Error(`料理の食事が無い: ${mealId}`);
+  }
+  return meal.sentTimeZone;
+};
+
+const scheduleEstimation = (
   stores: DishKindStores,
-  dish: Parameters<typeof scheduleDishReestimation>[1],
+  dish: Parameters<typeof scheduleDishEstimation>[1],
   request: SyncRequestContext,
   addChange: (change: RecordChangeTarget<AddedRecordType>) => void,
 ): void => {
   stores.writeEstimationEvents(addChange, (writes) =>
-    scheduleDishReestimation(writes, dish, request.receivedAt, request.timeZone),
+    scheduleDishEstimation(writes, dish, request.receivedAt, request.timeZone),
   );
 };
-
-// 端末と同じ数え方（docs/agents/shared-rules.md）。対になっていないサロゲートは保存で別の字に置き換わるので受け付けない
-const isAcceptableName = (name: string): boolean =>
-  name.isWellFormed() &&
-  [name.trim(), name].every((counted) =>
-    isWithinAcceptedRange("dishNameTrimmedLength", Array.from(counted).length),
-  );
 
 const isAcceptableQuantity = (current: Dish, quantity: DishQuantityCorrection): boolean =>
   current.quantity !== undefined &&

@@ -22,6 +22,10 @@ export type DishStore = {
     receiptId: AppliedWriteReceiptId,
     correction: DishQuantityCorrection,
   ) => void;
+  insertIngredientEdit: (
+    receiptId: AppliedWriteReceiptId,
+    edit: { dishId: RecordId; versionIncrement: number },
+  ) => void;
   remove: (ids: readonly RecordId[]) => void;
   removeCorrections: (ids: readonly RecordId[]) => void;
   insertDeletions: (ids: readonly RecordId[], receiptId: WriteReceiptId) => void;

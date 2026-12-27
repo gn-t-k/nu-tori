@@ -13,7 +13,7 @@ export const abandonEstimation = (
 ): UsageEvent => {
   const ended = writes.abandon(abandonment);
   const { estimationId, target } = abandonment;
-  if (target.type === "dish") {
+  if (target.type === "dish" && target.addition === undefined) {
     applyDishEstimation(stores, addChange, {
       dishId: target.dishId,
       estimationId,

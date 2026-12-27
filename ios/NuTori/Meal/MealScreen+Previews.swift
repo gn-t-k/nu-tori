@@ -127,7 +127,7 @@
                 return MealCard(
                     meal: meal, status: .failed, recordedOnThisDevice: true, dishes: [dish],
                     ingredients: [], dishEstimationStatuses: [dish.id: .estimating],
-                    unsentDishIds: [])
+                    unsentDishWrites: [:])
             }
 
             private func lunch(photoCount: Int) -> Meal {

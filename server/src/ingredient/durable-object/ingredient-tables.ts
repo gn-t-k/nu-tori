@@ -67,6 +67,14 @@ const copiedIngredients = sqliteTable(
   (table) => [index("copied_ingredients_dish_id").on(table.dishId)],
 );
 
+const addedIngredients = sqliteTable("added_ingredients", {
+  ingredientId: text("ingredient_id")
+    .$type<RecordId>()
+    .primaryKey()
+    .references(() => ingredients.id, { onDelete: "cascade" }),
+  quantitySource: text("quantity_source", { enum: ["estimated", "corrected"] }).notNull(),
+});
+
 const foodCompositionIngredients = sqliteTable("food_composition_ingredients", {
   ingredientId: text("ingredient_id")
     .$type<RecordId>()
@@ -82,6 +90,14 @@ const nutritionLabelIngredients = sqliteTable("nutrition_label_ingredients", {
     .primaryKey()
     .references(() => ingredients.id, { onDelete: "cascade" }),
   labelBasisGrams: real("label_basis_grams").notNull(),
+});
+
+const enteredNutrientIngredients = sqliteTable("entered_nutrient_ingredients", {
+  ingredientId: text("ingredient_id")
+    .$type<RecordId>()
+    .primaryKey()
+    .references(() => ingredients.id, { onDelete: "cascade" }),
+  basisGrams: real("basis_grams").notNull(),
 });
 
 const ingredientNutrients = sqliteTable(
@@ -116,8 +132,10 @@ export const ingredientTables = {
   ingredients,
   estimatedIngredients,
   copiedIngredients,
+  addedIngredients,
   foodCompositionIngredients,
   nutritionLabelIngredients,
+  enteredNutrientIngredients,
   ingredientNutrients,
   ingredientQuantityCorrections,
   ingredientDeletions,

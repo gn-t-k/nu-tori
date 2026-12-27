@@ -15,7 +15,7 @@ extension RecordSyncDevice {
             sentTexts: [], sentTextStatuses: [], replies: []
         ).mealCards(
             recordedOnThisDevice: recordedOnThisDevice ? Set(cache.meals.keys) : [],
-            unsentDishIds: [])
+            unsentDishWrites: [:])
     }
 
     func selectingAll() throws -> UsualDishSelection {

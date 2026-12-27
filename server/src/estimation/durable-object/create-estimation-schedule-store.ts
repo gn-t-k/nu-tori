@@ -31,6 +31,8 @@ export const createEstimationScheduleStore = (
         countedOn: estimationSchedules.countedOn,
         mealId: targets.mealId,
         dishId: targets.dishId,
+        additionName: targets.additionName,
+        additionAmount: targets.additionAmount,
       })
       .from(estimationSchedules)
       .innerJoin(targets, eq(targets.estimationScheduleId, estimationSchedules.id))
@@ -55,11 +57,11 @@ export const createEstimationScheduleStore = (
       )
       .orderBy(asc(estimationSchedules.dueAt), isNotNull(targets.dishId))
       .all()
-      .map(({ scheduleId, dueAt, countedOn, mealId, dishId }) => ({
+      .map(({ scheduleId, dueAt, countedOn, ...target }) => ({
         scheduleId,
         dueAt,
         countedOn,
-        target: estimationScheduleTargets.toTarget({ mealId, dishId }),
+        target: estimationScheduleTargets.toTarget(target),
       }));
   },
   findHeldTargets: () => {
@@ -70,6 +72,8 @@ export const createEstimationScheduleStore = (
         dueAt: estimationSchedules.dueAt,
         mealId: targets.mealId,
         dishId: targets.dishId,
+        additionName: targets.additionName,
+        additionAmount: targets.additionAmount,
       })
       .from(estimationHolds)
       .innerJoin(
@@ -103,7 +107,7 @@ export const createEstimationScheduleStore = (
             .get() === undefined
         );
       })
-      .map(({ mealId, dishId }) => estimationScheduleTargets.toTarget({ mealId, dishId }));
+      .map(estimationScheduleTargets.toTarget);
   },
   findEarliestDueAtOfMeal: (mealId) =>
     db

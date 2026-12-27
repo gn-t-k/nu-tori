@@ -39,6 +39,7 @@ public struct SyncWriteResult: Sendable, Equatable {
         case invalidNoticeType
         case invalidTargetOn
         case ingredientsReplaced
+        case lastIngredient
         case awaitingEstimation
         case notClassifiedAsMeal
         case replyNotFailed

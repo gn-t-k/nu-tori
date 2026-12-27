@@ -33,11 +33,11 @@ struct UsualDishCandidateTests {
                     meal: estimatedMeal, status: .estimated, recordedOnThisDevice: false,
                     dishes: dishes, ingredients: ingredients,
                     dishEstimationStatuses: [reestimating.id: .estimating],
-                    unsentDishIds: [renamed.id]),
+                    unsentDishWrites: [renamed.id: .estimation]),
                 MealCard(
                     meal: awaitingMeal, status: .estimating, recordedOnThisDevice: false,
                     dishes: dishes, ingredients: ingredients, dishEstimationStatuses: [:],
-                    unsentDishIds: []),
+                    unsentDishWrites: [:]),
             ]
             candidates = UsualDishCandidate.candidates(
                 of: UsualDishes(dishIds: [

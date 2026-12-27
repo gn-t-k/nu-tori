@@ -339,7 +339,12 @@ describe("文章の食事の推定", () => {
           photoCount: 0,
           target: {
             type: "dish",
-            dish: { name: "きつねうどん", correctedIngredients: [], correctedQuantity: undefined },
+            dish: {
+              name: "きつねうどん",
+              separatelyRecordedIngredients: [],
+              correctedIngredients: [],
+              correctedQuantity: undefined,
+            },
           },
         },
       ]);

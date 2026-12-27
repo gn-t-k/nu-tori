@@ -267,7 +267,7 @@ struct PendingWriteEntryTests {
     @Suite("料理と材料の送り待ちを変換するとき")
     struct DishAndIngredientConversion {
         let dishWrites: [PendingDishWrite]
-        let ingredientWrite: PendingIngredientWrite
+        let ingredientWrites: [PendingIngredientWrite]
 
         init() throws {
             let dishId = try #require(UUID(uuidString: "00000000-0000-4000-8000-0000000000d1"))
@@ -292,26 +292,40 @@ struct PendingWriteEntryTests {
                                     .init(ingredientId: ingredientId, quantity: 120)
                                 ])))),
                 PendingDishWrite(enqueuedAt: SyncEngine.fixtureNow, write: .delete(dishId: dishId)),
+                PendingDishWrite(
+                    enqueuedAt: SyncEngine.fixtureNow,
+                    write: .estimateIngredient(
+                        IngredientEstimateRequest(dishId: dishId, name: "ゆで卵", amount: "1個"))),
+                PendingDishWrite(
+                    enqueuedAt: SyncEngine.fixtureNow,
+                    write: .estimateIngredient(
+                        IngredientEstimateRequest(dishId: dishId, name: "ゆで卵", amount: nil))),
             ]
-            ingredientWrite = PendingIngredientWrite(
-                enqueuedAt: SyncEngine.fixtureNow,
-                write: .update(ingredientId: ingredientId, quantity: 150))
+            ingredientWrites = [
+                IngredientWrite.update(ingredientId: ingredientId, quantity: 150),
+                .enter(
+                    NewIngredient(
+                        id: ingredientId, dishId: dishId, name: "豚汁", quantity: 1, unit: "杯",
+                        nutrients: ["energy_kcal": 720.5], positionInDish: 0,
+                        replacedIngredientIds: [UUID(), UUID()])),
+                .delete(ingredientId: ingredientId),
+            ].map { PendingIngredientWrite(enqueuedAt: SyncEngine.fixtureNow, write: $0) }
         }
 
         @Test("料理の種類の名前で入り、同じ書き込みとして読み戻せること")
         func roundTripsDishWrites() throws {
             let entries = try dishWrites.map { try $0.entry() }
 
-            #expect(entries.map(\.kind) == [.dish, .dish, .dish, .dish])
+            #expect(entries.allSatisfy { $0.kind == .dish })
             #expect(try entries.map { try PendingDishWrite(entry: $0) } == dishWrites)
         }
 
         @Test("材料の種類の名前で入り、同じ書き込みとして読み戻せること")
-        func roundTripsIngredientWrite() throws {
-            let entry = try ingredientWrite.entry()
+        func roundTripsIngredientWrites() throws {
+            let entries = try ingredientWrites.map { try $0.entry() }
 
-            #expect(entry.kind == .ingredient)
-            #expect(try PendingIngredientWrite(entry: entry) == ingredientWrite)
+            #expect(entries.allSatisfy { $0.kind == .ingredient })
+            #expect(try entries.map { try PendingIngredientWrite(entry: $0) } == ingredientWrites)
         }
     }
 

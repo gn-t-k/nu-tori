@@ -23,6 +23,14 @@ struct CachedDishEstimationStatusCacheTests {
             Status(dishId: UUID(), status: .estimated),
             Status(dishId: UUID(), status: .noDishes),
             Status(dishId: UUID(), status: .failed),
+            Status(
+                dishId: UUID(),
+                status: DishEstimationStatus(
+                    stage: .estimating, ingredientAddition: .init(name: "ゆで卵", failed: false))),
+            Status(
+                dishId: UUID(),
+                status: DishEstimationStatus(
+                    stage: .estimated, ingredientAddition: .init(name: "ゆで卵", failed: true))),
         ]
         try cache.upsert(estimating)
         for status in others {
@@ -32,7 +40,7 @@ struct CachedDishEstimationStatusCacheTests {
         return (store, cache, estimating, others)
     }
 
-    @Suite("すべての状態を、料理ごとに1つずつ足したとき")
+    @Suite("すべての状態と、材料を足す推定の状態を、料理ごとに1つずつ足したとき")
     @MainActor
     struct Filled {
         let store: SwiftDataSyncStore

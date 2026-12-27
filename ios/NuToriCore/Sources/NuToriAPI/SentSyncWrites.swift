@@ -54,6 +54,8 @@
                 .createDish(let writeId, _), .deleteDish(let writeId, _),
                 .updateDish(let writeId, _),
                 .updateIngredient(let writeId, _, _),
+                .enterIngredient(let writeId, _), .deleteIngredient(let writeId, _),
+                .estimateDishIngredient(let writeId, _, _, _),
                 .createNotice(let writeId, _), .respondNotice(let writeId, _, _),
                 .createSentText(let writeId, _), .resendSentTextAsConversation(let writeId, _),
                 .resendSentText(let writeId, _),
