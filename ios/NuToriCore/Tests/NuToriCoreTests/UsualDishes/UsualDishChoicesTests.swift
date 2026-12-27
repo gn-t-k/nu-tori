@@ -15,14 +15,14 @@ struct UsualDishChoicesTests {
 
         @Test("欄が空のあいだは、上から 20 件を並びの順に出すこと")
         func showsInitiallyShownCountWhenUnfiltered() {
-            let choices = UsualDishChoices(candidates: candidates)
+            let choices = UsualDishChoices.fixture(candidates: candidates)
 
             #expect(choices.shownCandidates == Array(candidates.prefix(20)))
         }
 
         @Test("空白だけを打っても、絞らないこと")
         func ignoresBlankFilter() {
-            var choices = UsualDishChoices(candidates: candidates)
+            var choices = UsualDishChoices.fixture(candidates: candidates)
             choices.filterText = "  "
 
             #expect(choices.shownCandidates == Array(candidates.prefix(20)))
@@ -57,7 +57,7 @@ struct UsualDishChoicesTests {
 
         @Test("絞っても、選んだ料理は選んだまま残ること")
         func keepsChosenWhileFiltering() throws {
-            var choices = UsualDishChoices(candidates: candidates)
+            var choices = UsualDishChoices.fixture(candidates: candidates)
             let first = try #require(candidates.first)
             choices.toggle(first)
             choices.filterText = "bcaa"
@@ -72,15 +72,16 @@ struct UsualDishChoicesTests {
 
         @Test("記録する選んだ料理に、絞ったことを添えること")
         func marksSelectionFiltered() throws {
-            var choices = UsualDishChoices(candidates: candidates)
+            var choices = UsualDishChoices.fixture(candidates: candidates)
             choices.filterText = "bcaa"
             choices.toggle(try #require(choices.shownCandidates.first))
             choices.filterText = ""
 
             #expect(choices.selection?.filtered == true)
         }
+
         private func shown(filteredBy filter: String) -> [String] {
-            var choices = UsualDishChoices(candidates: candidates)
+            var choices = UsualDishChoices.fixture(candidates: candidates)
             choices.filterText = filter
             return choices.shownCandidates.map(\.dish.name)
         }
@@ -96,12 +97,12 @@ struct UsualDishChoicesTests {
 
         @Test("何も選んでいないあいだは、記録する選んだ料理が無いこと")
         func hasNoSelectionUntilChosen() {
-            #expect(UsualDishChoices(candidates: candidates).selection == nil)
+            #expect(UsualDishChoices.fixture(candidates: candidates).selection == nil)
         }
 
         @Test("選んだ料理をもう一度押すと外れること")
         func togglesOff() throws {
-            var choices = UsualDishChoices(candidates: candidates)
+            var choices = UsualDishChoices.fixture(candidates: candidates)
             let first = try #require(candidates.first)
             choices.toggle(first)
             choices.toggle(first)
@@ -112,7 +113,7 @@ struct UsualDishChoicesTests {
 
         @Test("選んだ順でなく、シートの並びの順で記録し、絞っていないことを添えること")
         func selectsInSheetOrder() throws {
-            var choices = UsualDishChoices(candidates: candidates)
+            var choices = UsualDishChoices.fixture(candidates: candidates)
             choices.toggle(candidates[2])
             choices.toggle(candidates[0])
 
@@ -124,7 +125,7 @@ struct UsualDishChoicesTests {
 
         @Test("1回に記録できる 20 品を選んだら、ほかの料理は選べず、選んだ料理は外せること")
         func limitsChosenCount() throws {
-            var choices = UsualDishChoices(candidates: candidates)
+            var choices = UsualDishChoices.fixture(candidates: candidates)
             for candidate in candidates.prefix(20) {
                 choices.toggle(candidate)
             }
@@ -139,20 +140,8 @@ struct UsualDishChoicesTests {
     }
 }
 
-extension UsualDishCandidate {
-    // 推定できた1つの食事の料理を、名前の順にいつもの料理として並べる
-    fileprivate static func named(_ names: [String]) throws -> [UsualDishCandidate] {
-        let meal = try Meal.fixture(
-            eatenAt: "2026-09-22T07:00:00+09:00", sentAt: "2026-09-22T07:01:00+09:00")
-        let dishes = names.enumerated().map {
-            Dish.fixture(mealId: meal.id, name: $0.element, positionInMeal: $0.offset)
-        }
-        let card = MealCard(
-            meal: meal, status: .estimated, recordedOnThisDevice: false, dishes: dishes,
-            ingredients: dishes.map { .fixture(dishId: $0.id, nutrients: [.energyKcal: 100]) },
-            dishEstimationStatuses: [:], unsentDishIds: [])
-        let candidates = candidates(of: UsualDishes(dishIds: dishes.map(\.id)), among: [card])
-        try #require(candidates.count == names.count)
-        return candidates
+extension UsualDishChoices {
+    fileprivate static func fixture(candidates: [UsualDishCandidate]) -> UsualDishChoices {
+        UsualDishChoices(candidates: candidates, filter: UsualDishFilter(reading: { _ in nil }))
     }
 }

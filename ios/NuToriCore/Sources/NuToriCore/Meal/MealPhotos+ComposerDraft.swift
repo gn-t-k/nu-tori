@@ -2,7 +2,7 @@ public import Foundation
 
 extension MealPhotos {
     public func keepDraft(_ draft: ComposerDraft, adding originals: [UUID: Data]) throws {
-        guard draft.isMeal else {
+        guard draft.hasPhotos else {
             if Self.exists(folders.drafts) {
                 try FileManager.default.removeItem(at: folders.drafts)
             }
@@ -27,7 +27,7 @@ extension MealPhotos {
         for photo in draft.photos where draftPhotoFile(id: photo.id) == nil {
             draft.removePhoto(id: photo.id)
         }
-        return draft.isMeal ? draft : nil
+        return draft.hasPhotos ? draft : nil
     }
 
     public func draftPhotoFile(id photoId: UUID) -> URL? {

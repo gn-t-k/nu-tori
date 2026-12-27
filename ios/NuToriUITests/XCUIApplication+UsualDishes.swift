@@ -29,6 +29,18 @@ extension XCUIApplication {
         return row.exists
     }
 
+    @MainActor func usualDishSuggestion(_ name: String) -> XCUIElement {
+        buttons.matching(identifier: "composer-usual-dish-suggestion").matching(
+            NSPredicate(format: "label BEGINSWITH %@", name)
+        ).firstMatch
+    }
+
+    @MainActor func attachedUsualDish(_ name: String) -> XCUIElement {
+        staticTexts.matching(identifier: "composer-usual-dish").matching(
+            NSPredicate(format: "label CONTAINS %@", name)
+        ).firstMatch
+    }
+
     @MainActor func mealCard(containingAll texts: [String]) -> XCUIElement {
         buttons.matching(identifier: "meal-card").matching(
             NSCompoundPredicate(

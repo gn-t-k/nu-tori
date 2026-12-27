@@ -43,6 +43,11 @@ public struct TextDraft: Equatable, Sendable {
         insertedPreset = preset
     }
 
+    func left(afterSending sent: TextDraft) -> TextDraft {
+        guard !sent.text.isEmpty, text.hasPrefix(sent.text) else { return self }
+        return TextDraft(text: String(text.dropFirst(sent.text.count)))
+    }
+
     public enum LengthNotice: Equatable, Sendable {
         case remaining(Int)
         // 負の数では超えたことが伝わりにくいため、超えた字数を持つ（#454）

@@ -36,7 +36,7 @@ struct ComposerDraftKeeperTests {
 
         @Test("まだ入力欄には載せず、撮った写真を文と一緒に置き場に残すこと")
         func keepsOnDisk() async throws {
-            #expect(!keeper.draft.isMeal)
+            #expect(!keeper.draft.hasPhotos)
             guard case .reviewing(let photo) = keeper.capture else {
                 Issue.record("確かめる画面になっていない: \(keeper.capture)")
                 return
@@ -60,7 +60,7 @@ struct ComposerDraftKeeperTests {
             keeper.retake()
             await keeper.noteAppBackgrounded().value
 
-            #expect(!keeper.draft.isMeal)
+            #expect(!keeper.draft.hasPhotos)
             #expect(await photos.draft() == nil)
         }
 
@@ -178,14 +178,23 @@ struct ComposerDraftKeeperTests {
             #expect(!keeper.isSending)
         }
 
-        @Test("送っているあいだに書き足した文は、次の下書きに残すこと")
+        @Test("送っているあいだに書き換えた文は、次の下書きに残すこと")
         func keepsTextTypedWhileSending() async {
             _ = await send(.written(recordCount: 1)) {
                 keeper.edit { $0.text = "夜は外食" }
             }
 
             #expect(keeper.draft.text.text == "夜は外食")
-            #expect(!keeper.draft.isMeal)
+            #expect(!keeper.draft.hasPhotos)
+        }
+
+        @Test("送っているあいだに書き足した文は、書き足した分だけを残すこと")
+        func keepsOnlyAppendedText() async {
+            _ = await send(.written(recordCount: 1)) {
+                keeper.edit { $0.text += "夜は外食" }
+            }
+
+            #expect(keeper.draft.text.text == "夜は外食")
         }
     }
 
@@ -207,6 +216,184 @@ struct ComposerDraftKeeperTests {
 
             #expect(sentTexts == ["昼は親子丼"])
             #expect(keeper.draft.isBlank)
+        }
+    }
+
+    @MainActor
+    @Suite("いつもの料理を候補から載せたとき")
+    struct SendingUsualDishes {
+        let photos: MealPhotos
+        let keeper: ComposerDraftKeeper
+        let candidates: [UsualDishCandidate]
+
+        init() async throws {
+            photos = .fixture()
+            keeper = ComposerDraftKeeperTests.keeper(photos: photos)
+            candidates = try UsualDishCandidate.named(["プロテイン", "バナナ", "鮭のおにぎり"])
+            await keeper.attach(candidates[1], animating: ComposerDraftKeeperTests.animate)
+            keeper.edit { $0.text = "ぷろ" }
+            await keeper.attach(candidates[0], animating: ComposerDraftKeeperTests.animate)
+        }
+
+        private enum Sent: Equatable {
+            case usualDishes(UsualDishSelection, Date)
+            case photos([UUID], caption: String?)
+            case text(String)
+
+            init?(_ edit: UserEdit) {
+                if case .recordUsualDishMeal(let selection, let recordedAt) = edit {
+                    self = .usualDishes(selection, recordedAt)
+                } else if case .recordCapturedMeal(let draft, _) = edit {
+                    self = .photos(draft.photos.map(\.id), caption: draft.caption)
+                } else if case .sendText(let draft) = edit {
+                    self = .text(draft.text)
+                } else {
+                    return nil
+                }
+            }
+        }
+
+        private var bothDishes: Sent {
+            .usualDishes(
+                UsualDishSelection(candidates: [candidates[0], candidates[1]], filtered: true),
+                ComposerDraftKeeperTests.sentAt)
+        }
+
+        private func takePhoto() async throws -> UUID {
+            keeper.takePhoto { ComposerDraftKeeperTests.photo }
+            while keeper.capture == .taking { await Task.yield() }
+            keeper.useReviewed()
+            return try #require(keeper.draft.photos.first?.id)
+        }
+
+        private func send(
+            failing failed: Sent? = nil,
+            during: (Sent) async -> Void = { _ in }
+        ) async -> [Sent?] {
+            var sent: [Sent?] = []
+            await keeper.send(
+                at: ComposerDraftKeeperTests.sentAt, animating: ComposerDraftKeeperTests.animate
+            ) { edit in
+                let part = Sent(edit)
+                sent.append(part)
+                guard let part else { return .unwritten }
+                await during(part)
+                return part == failed ? .unwritten : .written(recordCount: 1)
+            }
+            await keeper.noteAppBackgrounded().value
+            return sent
+        }
+
+        @Test("絞るために打った文字を消し、端末には保存しないこと")
+        func attaches() async {
+            #expect(keeper.draft.usualDishes.map(\.candidate) == [candidates[1], candidates[0]])
+            #expect(keeper.draft.text == .empty)
+            #expect(await photos.draft() == nil)
+        }
+
+        @Test("送った時刻の1つの食事として記録し、入力欄を空にすること")
+        func recordsOneMeal() async {
+            let sent = await send()
+
+            #expect(sent == [bothDishes])
+            #expect(keeper.draft.isBlank)
+            #expect(!keeper.isSending)
+        }
+
+        @Test("絞ってから載せた料理を外して送ると、絞っていないと添えること")
+        func forgetsFilterOfRemovedDish() async {
+            keeper.removeUsualDish(id: candidates[0].dish.id)
+
+            #expect(
+                await send() == [
+                    .usualDishes(
+                        UsualDishSelection(candidates: [candidates[1]], filtered: false),
+                        ComposerDraftKeeperTests.sentAt)
+                ])
+        }
+
+        @Test("文も書いてあれば、料理の食事のあとに文章として送ること")
+        func sendsTextAfterMeal() async {
+            keeper.edit { $0.text = "おいしかった" }
+
+            #expect(await send() == [bothDishes, .text("おいしかった")])
+            #expect(keeper.draft.isBlank)
+        }
+
+        @Test("写真も載せていれば、料理の食事と、文を添えた写真の食事を分けて記録すること")
+        func recordsPhotoMealSeparately() async throws {
+            let photoId = try await takePhoto()
+            keeper.edit { $0.text = "ご飯は大盛り" }
+
+            #expect(await send() == [bothDishes, .photos([photoId], caption: "ご飯は大盛り")])
+            #expect(keeper.draft.isBlank)
+            #expect(await photos.draft() == nil)
+        }
+
+        @Test("料理を書けなかったら、続きを送らずに全部を残し、送り直すと1回ずつ記録すること")
+        func keepsAllWhenDishesUnwritten() async {
+            keeper.edit { $0.text = "おいしかった" }
+            let before = keeper.draft
+
+            #expect(await send(failing: bothDishes) == [bothDishes])
+            #expect(keeper.draft == before)
+            #expect(await send() == [bothDishes, .text("おいしかった")])
+        }
+
+        @Test("料理だけを書けたら、料理を外して文を残し、送り直しても料理を記録しないこと")
+        func keepsTextWhenOnlyDishesWritten() async {
+            keeper.edit { $0.text = "おいしかった" }
+
+            _ = await send(failing: .text("おいしかった"))
+            #expect(keeper.draft.usualDishes.isEmpty)
+            #expect(keeper.draft.text.text == "おいしかった")
+            #expect(await send() == [.text("おいしかった")])
+        }
+
+        @Test("料理だけを書けたら、料理を外して写真と文を残し、送り直しても料理を記録しないこと")
+        func keepsPhotoWhenOnlyDishesWritten() async throws {
+            let photoId = try await takePhoto()
+            keeper.edit { $0.text = "ご飯は大盛り" }
+            let photoMeal = Sent.photos([photoId], caption: "ご飯は大盛り")
+
+            _ = await send(failing: photoMeal)
+            #expect(keeper.draft.usualDishes.isEmpty)
+            #expect(await photos.draft() == keeper.draft)
+            #expect(await send() == [photoMeal])
+        }
+
+        @Test("料理を記録しているあいだに候補を押しても外しても、載せた料理と書いた文が変わらないこと")
+        func ignoresChangesWhileSending() async {
+            keeper.edit { $0.text = "おいしかった" }
+            let before = keeper.draft
+
+            _ = await send(failing: bothDishes) { _ in
+                await keeper.attach(candidates[2], animating: ComposerDraftKeeperTests.animate)
+                keeper.removeUsualDish(id: candidates[0].dish.id)
+            }
+
+            #expect(keeper.draft == before)
+        }
+
+        @Test("料理を記録しているあいだに打った文は、送らずに残すこと")
+        func keepsTextTypedWhileSending() async {
+            let sent = await send { _ in keeper.edit { $0.text = "ば" } }
+
+            #expect(sent == [bothDishes])
+            #expect(keeper.draft.text.text == "ば")
+            #expect(keeper.draft.usualDishes.isEmpty)
+        }
+
+        @Test("文を送っているあいだに書き足した文は、書き足した分だけを残すこと")
+        func keepsOnlyAppendedText() async {
+            keeper.edit { $0.text = "おいしかった" }
+
+            let sent = await send { part in
+                if part == bothDishes { keeper.edit { $0.text += "また作る" } }
+            }
+
+            #expect(sent == [bothDishes, .text("おいしかった")])
+            #expect(keeper.draft.text.text == "また作る")
         }
     }
 }

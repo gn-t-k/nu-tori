@@ -1,33 +1,28 @@
 import Foundation
 
 // いつもの料理のシートの、名前で絞る欄と選んでいる料理（#1254 の「シート」）
-public struct UsualDishChoices: Equatable, Sendable {
+public struct UsualDishChoices: Sendable {
     public let candidates: [UsualDishCandidate]
 
     public var filterText = "" {
         didSet {
-            if !trimmedFilter.isEmpty {
+            if UsualDishFilter.word(in: filterText) != nil {
                 hasFiltered = true
             }
         }
     }
 
-    public init(candidates: [UsualDishCandidate]) {
+    public init(candidates: [UsualDishCandidate], filter: UsualDishFilter) {
         self.candidates = candidates
+        self.filter = filter
     }
 
     public var trimmedFilter: String {
-        filterText.trimmingCharacters(in: .whitespaces)
+        UsualDishFilter.word(in: filterText) ?? ""
     }
 
     public var shownCandidates: [UsualDishCandidate] {
-        let filter = trimmedFilter
-        guard !filter.isEmpty else {
-            return Array(candidates.prefix(UsualDishCandidate.initiallyShownCount))
-        }
-        return candidates.filter {
-            $0.dish.name.range(of: filter, options: [.caseInsensitive, .widthInsensitive]) != nil
-        }
+        filter.shown(candidates, typed: filterText)
     }
 
     public var chosenCount: Int { chosenDishIds.count }
@@ -37,8 +32,7 @@ public struct UsualDishChoices: Equatable, Sendable {
     }
 
     public func canToggle(_ candidate: UsualDishCandidate) -> Bool {
-        isChosen(candidate)
-            || AcceptedRange.usualDishMealDishCount.bounds.contains(Double(chosenCount + 1))
+        isChosen(candidate) || UsualDishSelection.canAdd(to: chosenCount)
     }
 
     public mutating func toggle(_ candidate: UsualDishCandidate) {
@@ -56,6 +50,7 @@ public struct UsualDishChoices: Equatable, Sendable {
         return UsualDishSelection(candidates: chosen, filtered: hasFiltered)
     }
 
+    private let filter: UsualDishFilter
     private var chosenDishIds: Set<UUID> = []
     private var hasFiltered = false
 }
