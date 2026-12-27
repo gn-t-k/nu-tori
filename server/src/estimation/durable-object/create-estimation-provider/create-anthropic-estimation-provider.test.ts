@@ -609,7 +609,7 @@ describe("Anthropic の推定の提供元", () => {
             type: "meal",
             caption: { body: "ご飯は半分残した\n「以上」", split: undefined },
           },
-            personalNotes: [],
+          personalNotes: [],
         },
         neverEnds(),
       );
@@ -641,18 +641,14 @@ describe("Anthropic の推定の提供元", () => {
     describe("同じ文を添えた食事がほかにもあるとき", () => {
       let identifyMealAt: (index: number) => Promise<string[] | undefined>;
       beforeEach(() => {
-        const dish = (
-          name: string,
-          onlyInCaption: { mealClue: string | null; eatenAtThisMeal: boolean } | null,
-        ) => ({ name, quantity: 1, unit: "杯", ingredients: [chicken], onlyInCaption });
         const stub = stubAnthropicApi(async () =>
           replyWithText(
             JSON.stringify({
               dishes: [
-                dish("親子丼", null),
-                dish("味噌汁", { mealClue: "親子丼と", eatenAtThisMeal: true }),
-                dish("牛乳", { mealClue: "昼は", eatenAtThisMeal: false }),
-                dish("ヨーグルト", { mealClue: null, eatenAtThisMeal: true }),
+                dishFrom("親子丼", null),
+                dishFrom("味噌汁", { mealClue: "親子丼と", eatenAtThisMeal: true }),
+                dishFrom("牛乳", { mealClue: "昼は", eatenAtThisMeal: false }),
+                dishFrom("ヨーグルト", { mealClue: null, eatenAtThisMeal: true }),
               ],
             }),
           ),
@@ -1021,3 +1017,8 @@ describe("Anthropic の推定の提供元", () => {
 });
 
 type IdentifyDishesRequest = Parameters<EstimationProvider["identifyDishes"]>[0];
+
+const dishFrom = (
+  name: string,
+  onlyInCaption: { mealClue: string | null; eatenAtThisMeal: boolean } | null,
+) => ({ name, quantity: 1, unit: "杯", ingredients: [chicken], onlyInCaption });

@@ -142,13 +142,11 @@ const takeDishesOfThisMeal = (
   { dishes }: z.output<typeof splitMealDishesSchema>,
   { index }: CaptionSplit,
 ): z.output<typeof identifiedDishesSchema> => ({
-  dishes: dishes
-    .filter(
-      ({ onlyInCaption }) =>
-        onlyInCaption === null ||
-        (onlyInCaption.mealClue === null ? index === 0 : onlyInCaption.eatenAtThisMeal),
-    )
-    .map(({ onlyInCaption: _, ...dish }) => dish),
+  dishes: dishes.filter(
+    ({ onlyInCaption }) =>
+      onlyInCaption === null ||
+      (onlyInCaption.mealClue === null ? index === 0 : onlyInCaption.eatenAtThisMeal),
+  ),
 });
 
 const nutrientLines = Object.entries(nutrients)
