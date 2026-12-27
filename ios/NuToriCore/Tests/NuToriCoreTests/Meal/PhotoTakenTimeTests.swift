@@ -11,7 +11,7 @@ struct PhotoTakenTimeTests {
         init() throws {
             takenTime = try PhotoTakenTime(
                 exif: .takenAt(.september23(hour: 12, minute: 30), utcOffsetSeconds: -5 * 3600),
-                pickedAt: Date("2026-09-30T00:00:00Z", strategy: .iso8601),
+                sentAt: Date("2026-09-30T00:00:00Z", strategy: .iso8601),
                 deviceTimeZone: #require(TimeZone(identifier: "Asia/Tokyo"))
             )
         }
@@ -34,7 +34,7 @@ struct PhotoTakenTimeTests {
         init() throws {
             takenTime = try PhotoTakenTime(
                 exif: .takenAt(.september23(hour: 12, minute: 30), utcOffsetSeconds: nil),
-                pickedAt: Date("2026-09-30T00:00:00Z", strategy: .iso8601),
+                sentAt: Date("2026-09-30T00:00:00Z", strategy: .iso8601),
                 deviceTimeZone: #require(TimeZone(identifier: "Asia/Tokyo"))
             )
         }
@@ -54,7 +54,7 @@ struct PhotoTakenTimeTests {
             let newYork = try #require(TimeZone(identifier: "America/New_York"))
             let summer = try PhotoTakenTime(
                 exif: .takenAt(.september23(hour: 12, minute: 30), utcOffsetSeconds: nil),
-                pickedAt: Date("2026-09-30T00:00:00Z", strategy: .iso8601),
+                sentAt: Date("2026-09-30T00:00:00Z", strategy: .iso8601),
                 deviceTimeZone: newYork
             )
             let winter = try PhotoTakenTime(
@@ -62,7 +62,7 @@ struct PhotoTakenTimeTests {
                     PhotoExif.WallClock(
                         year: 2026, month: 12, day: 23, hour: 12, minute: 30, second: 0),
                     utcOffsetSeconds: nil),
-                pickedAt: Date("2026-12-30T00:00:00Z", strategy: .iso8601),
+                sentAt: Date("2026-12-30T00:00:00Z", strategy: .iso8601),
                 deviceTimeZone: newYork
             )
             #expect(summer.utcOffsetSeconds == -4 * 3600)
@@ -73,42 +73,42 @@ struct PhotoTakenTimeTests {
     @Suite("撮影時刻が無いとき")
     struct WithoutCaptureTime {
         let takenTime: PhotoTakenTime
-        let pickedAt: Date
+        let sentAt: Date
 
         init() throws {
-            pickedAt = try Date("2026-09-30T00:00:00Z", strategy: .iso8601)
+            sentAt = try Date("2026-09-30T00:00:00Z", strategy: .iso8601)
             takenTime = try PhotoTakenTime(
                 exif: .none,
-                pickedAt: pickedAt,
+                sentAt: sentAt,
                 deviceTimeZone: #require(TimeZone(identifier: "Asia/Tokyo"))
             )
         }
 
-        @Test("選んだ時刻にすること")
-        func usesPickedTime() {
-            #expect(takenTime.instant == pickedAt)
+        @Test("送った時刻にすること")
+        func usesSentTime() {
+            #expect(takenTime.instant == sentAt)
         }
 
-        @Test("時差を選んだときの端末のタイムゾーンでのその時刻の時差にすること")
-        func usesDeviceOffsetAtPickedTime() {
+        @Test("時差を、送ったときの端末のタイムゾーンでのその時刻の時差にすること")
+        func usesDeviceOffsetAtSentTime() {
             #expect(takenTime.utcOffsetSeconds == 9 * 3600)
         }
     }
 
     @Suite("撮影時刻の月日が暦に無いとき")
     struct WithImpossibleCaptureTime {
-        @Test("撮影時刻が無いものとして、選んだ時刻にすること")
-        func fallsBackToPickedTime() throws {
-            let pickedAt = try Date("2026-09-30T00:00:00Z", strategy: .iso8601)
+        @Test("撮影時刻が無いものとして、送った時刻にすること")
+        func fallsBackToSentTime() throws {
+            let sentAt = try Date("2026-09-30T00:00:00Z", strategy: .iso8601)
             let takenTime = try PhotoTakenTime(
                 exif: .takenAt(
                     PhotoExif.WallClock(
                         year: 2026, month: 2, day: 30, hour: 12, minute: 30, second: 0),
                     utcOffsetSeconds: -5 * 3600),
-                pickedAt: pickedAt,
+                sentAt: sentAt,
                 deviceTimeZone: #require(TimeZone(identifier: "Asia/Tokyo"))
             )
-            #expect(takenTime.instant == pickedAt)
+            #expect(takenTime.instant == sentAt)
             #expect(takenTime.utcOffsetSeconds == 9 * 3600)
         }
     }

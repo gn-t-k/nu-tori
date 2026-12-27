@@ -102,10 +102,6 @@ public struct TimelineViewport: Equatable, Sendable {
         return [.closeDaySummary]
     }
 
-    public mutating func pickedPhotosLoadingStarted() {
-        returnToEnd()
-    }
-
     public mutating func textResent() {
         followAgainIfAtEnd()
     }

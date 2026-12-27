@@ -42,8 +42,9 @@ struct RootModelTests {
         @Test("写真と文を、入力欄に戻すこと")
         func restoresDraft() async throws {
             let device = try RootModelDevice()
-            let edit = try await device.mealPhotos.capturingLunch(typed: "ご飯は半分残した")
-            guard case .recordCapturedMeal(let draft, _) = edit else { return }
+            let draft = try await device.mealPhotos.recording(
+                [(.takenAtLunch(), Data([0x01]))], typed: "ご飯は半分残した"
+            ).draft
 
             await device.model.open()
 

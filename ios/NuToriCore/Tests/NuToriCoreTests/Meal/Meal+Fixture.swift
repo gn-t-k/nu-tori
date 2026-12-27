@@ -9,7 +9,7 @@ extension Meal {
         sentAt: String,
         in sentTimeZoneIdentifier: String = "Asia/Tokyo",
         id: UUID = UUID(),
-        entry: Meal.Entry = .picked,
+        entry: Meal.Entry = .picked(sentTextId: nil),
         photoIds: [UUID] = [UUID()]
     ) throws -> Meal {
         try Meal(

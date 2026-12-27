@@ -13,7 +13,7 @@ final class OpenWeightAboveMealPhotoUITests: XCTestCase {
         XCTAssertTrue(app.addMealButton.waitForExistence(timeout: 5))
         app.recordWeightTwoTenthsLower()
         XCTAssertTrue(weightRow.waitForExistence(timeout: 5))
-        XCTAssertTrue(app.chooseFromAddMealMenu("写真を選ぶ"))
+        XCTAssertTrue(app.recordPickedPhotos())
         XCTAssertTrue(app.buttons["meal-card"].waitForExistence(timeout: 10))
         attachScreenshot(of: app, named: "体重の行のすぐ下の食事カード")
     }

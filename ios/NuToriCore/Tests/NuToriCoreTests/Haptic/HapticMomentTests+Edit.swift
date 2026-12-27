@@ -9,7 +9,6 @@ extension HapticMomentTests {
         let dish: Dish
         let ingredient: Ingredient
         let record: WeightRecord
-        let photo: MealPhotoOriginal
         let editedAt: Date
         let sentTextId: UUID
         let draft: TextDraft
@@ -21,8 +20,6 @@ extension HapticMomentTests {
             ingredient = Ingredient.fixture(dishId: dish.id)
             record = try WeightRecord.manual(
                 72.4, at: "2026-09-24T07:12:00+09:00", in: "Asia/Tokyo")
-            photo = MealPhotoOriginal(
-                data: Data([0xFF]), exif: PhotoExif(dateTimeOriginal: nil, offsetTimeOriginal: nil))
             editedAt = try Date("2026-09-24T13:00:00+09:00", strategy: .iso8601)
             sentTextId = UUID()
             draft = TextDraft(text: "昼は親子丼")
@@ -43,17 +40,10 @@ extension HapticMomentTests {
                 HapticMoment(.saveWeight(.correct(record)), outcome: written) == .recordWritten)
         }
 
-        @Test("撮った写真で食事を記録して書けたら、記録が書けたときになること")
-        func mealCaptured() {
+        @Test("写真で食事を記録して書けたら、記録が書けたときになること")
+        func photoMealsRecorded() {
             #expect(
-                HapticMoment(.recordCapturedMeal(.empty(), sentAt: editedAt), outcome: written)
-                    == .recordWritten)
-        }
-
-        @Test("選んだ写真で食事を記録して書けたら、記録が書けたときになること")
-        func mealsPicked() {
-            #expect(
-                HapticMoment(.recordPickedMeals([photo], pickedAt: editedAt), outcome: written)
+                HapticMoment(.recordPhotoMeals(.empty(), sentAt: editedAt), outcome: written)
                     == .recordWritten)
         }
 

@@ -1,8 +1,9 @@
 public import Foundation
 
 public struct ComposerDraft: Equatable, Sendable {
-    // 送ると、そのまま食事の ID になる。書けたかが分からないまま同じ下書きを送り直しても、1食にするため
+    // 送ると、そのまま1食目と文の ID になる。書けたかが分からないまま同じ下書きを送り直しても、増やさないため
     public let mealId: UUID
+    public let sentTextId: UUID
     public var text: TextDraft
     public private(set) var usualDishes: [AttachedUsualDish] = []
     public private(set) var photos: [Photo]
@@ -17,22 +18,27 @@ public struct ComposerDraft: Equatable, Sendable {
     public struct Photo: Identifiable, Hashable, Sendable {
         public let id: UUID
         public let exif: PhotoExif
+        public let entry: MealDraft.Entry
 
-        public init(id: UUID, exif: PhotoExif) {
+        public init(id: UUID, exif: PhotoExif, entry: MealDraft.Entry) {
             self.id = id
             self.exif = exif
+            self.entry = entry
         }
     }
 
-    public init(mealId: UUID, text: TextDraft, photos: [Photo]) {
+    public init(mealId: UUID, sentTextId: UUID, text: TextDraft, photos: [Photo]) {
         self.mealId = mealId
+        self.sentTextId = sentTextId
         self.text = text
         self.photos = photos
     }
 
     public static func empty() -> ComposerDraft {
-        ComposerDraft(mealId: UUID(), text: .empty, photos: [])
+        ComposerDraft(mealId: UUID(), sentTextId: UUID(), text: .empty, photos: [])
     }
+
+    public static let maxPhotos = 10
 
     public var hasPhotos: Bool { !photos.isEmpty }
 
@@ -43,8 +49,6 @@ public struct ComposerDraft: Equatable, Sendable {
     }
 
     public var lengthNotice: TextDraft.LengthNotice? { text.lengthNotice }
-
-    public var canAddPhoto: Bool { photos.count < MealDraft.maxPhotosPerMeal }
 
     public var caption: String? { SentText.acceptedBody(typed: text.text) }
 
@@ -85,6 +89,20 @@ public struct ComposerDraft: Equatable, Sendable {
 
     var recordsMeal: Bool { !usualDishes.isEmpty || hasPhotos }
 
+    func sentText(sentAt: Date, in timeZone: TimeZone) -> SentText? {
+        caption.map { SentText(id: sentTextId, body: $0, sentAt: sentAt, timeZone: timeZone) }
+    }
+
+    func meals(sentAt: Date, in timeZone: TimeZone) -> [Meal] {
+        let sentTextId = sentText(sentAt: sentAt, in: timeZone)?.id
+        return MealDraft.meals(from: photos, sentAt: sentAt, deviceTimeZone: timeZone)
+            .enumerated().map { index, meal in
+                Meal(
+                    id: index == 0 ? mealId : meal.photoIds[0], draft: meal,
+                    sentTextId: sentTextId)
+            }
+    }
+
     var usualDishSelection: UsualDishSelection? {
         guard !usualDishes.isEmpty else { return nil }
         return UsualDishSelection(
@@ -98,7 +116,7 @@ public struct ComposerDraft: Equatable, Sendable {
 
     func left(afterSending sent: ComposerDraft) -> ComposerDraft {
         ComposerDraft(
-            mealId: UUID(), text: text.left(afterSending: sent.text),
+            mealId: UUID(), sentTextId: UUID(), text: text.left(afterSending: sent.text),
             photos: photos.filter { !sent.photos.contains($0) })
     }
 }

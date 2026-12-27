@@ -16,7 +16,7 @@ final class DishNutritionLabelBadgeUITests: XCTestCase {
     }
 
     func test_料理の画面で栄養成分表示の材料の行にだけ表示の印が出ること() {
-        XCTAssertTrue(app.chooseFromAddMealMenu("写真を選ぶ"))
+        XCTAssertTrue(app.recordPickedPhotos())
         let card = app.buttons["meal-card"]
         XCTAssertTrue(card.waitForExistence(timeout: 10))
         XCTAssertTrue(waitUntil(card, matches: "label CONTAINS %@", "カレーライス"))

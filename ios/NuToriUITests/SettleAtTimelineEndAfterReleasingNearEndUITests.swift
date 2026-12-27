@@ -14,7 +14,7 @@ final class SettleAtTimelineEndAfterReleasingNearEndUITests: XCTestCase {
             timeZone: "Asia/Tokyo")
         XCTAssertTrue(app.addMealButton.waitForExistence(timeout: 5))
         for index in 0..<Self.mealsFillingScreen {
-            XCTAssertTrue(app.chooseFromAddMealMenu("写真を選ぶ"))
+            XCTAssertTrue(app.recordPickedPhotos())
             XCTAssertTrue(mealCards.element(boundBy: index).waitForExistence(timeout: 10))
         }
         let shown = try await waitUntil(newestMealCard, isAbove: app.addMealButton)

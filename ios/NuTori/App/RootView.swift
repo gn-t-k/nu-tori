@@ -64,13 +64,9 @@ struct RootView: View {
             if let picked = UITestLaunch.current?.pickedPhotos {
                 return .fixed(
                     photoCount: picked.count,
-                    record: { pickedAt in
+                    load: {
                         try? await Task.sleep(for: .seconds(picked.loadingSeconds))
-                        await model.perform(
-                            .recordPickedMeals(
-                                picked.jpegs.map(
-                                    PhotoMetadata.mealPhotoOriginal(readingExifOf:)),
-                                pickedAt: pickedAt))
+                        return picked.jpegs.map(PhotoMetadata.mealPhotoOriginal(readingExifOf:))
                     })
             }
         #endif

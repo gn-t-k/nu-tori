@@ -22,6 +22,8 @@ final class ShowUsualDishesAfterEstimationUITests: XCTestCase {
         attachScreenshot(of: app, named: "料理を記録する前の食事を追加のメニュー")
 
         pickPhotos.tap()
+        XCTAssertTrue(app.waitForPickedPhotos())
+        XCTAssertTrue(app.sendPickedPhotos())
         XCTAssertTrue(
             waitUntil(app.buttons["meal-card"], matches: "label CONTAINS %@", "親子丼"))
         app.addMealButton.tap()

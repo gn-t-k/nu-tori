@@ -172,11 +172,10 @@ public final class RootModel {
 
     @discardableResult
     public func perform(_ edit: UserEdit) async -> UserEdit.Outcome {
-        guard
-            case .written(let recordCount)? = try? await recordSync.perform(
-                edit, in: clock.timeZone())
+        let timeZone = clock.timeZone()
+        guard case .written(let recordCount)? = try? await recordSync.perform(edit, in: timeZone)
         else { return .unwritten }
-        let aftermath = edit.aftermath
+        let aftermath = edit.aftermath(in: timeZone)
         if let event = aftermath.usage.event(recordCount: recordCount) {
             await accountSession.capture(event)
         }

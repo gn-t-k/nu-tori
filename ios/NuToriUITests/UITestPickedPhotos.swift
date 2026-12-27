@@ -5,5 +5,6 @@ struct UITestPickedPhotos {
     enum Source {
         case solidColors(count: Int)
         case files([String])
+        case takenAt(exifDateTimes: [String])
     }
 }
