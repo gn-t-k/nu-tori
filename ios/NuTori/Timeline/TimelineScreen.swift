@@ -1,3 +1,4 @@
+import AVKit
 import Foundation
 import NuToriCore
 import PhotosUI
@@ -754,6 +755,17 @@ struct TimelineScreen: View {
                     .transition(reduceMotion ? .opacity : .move(edge: .bottom))
             }
         }
+        // 下から滑り込む cameraPanel に付けると、音量ボタンで撮れない
+        .onCameraCaptureEvent(isEnabled: isCameraShowing && composerDraft.canTakePhoto) { event in
+            if event.phase == .ended {
+                takePhoto()
+            }
+        }
+    }
+
+    private func takePhoto() {
+        let camera = mealActions.camera
+        composerDraft.takePhoto { try await camera.takePhoto() }
     }
 
     // キーボードが下がりきる前にカメラが出ても、大きさが変わらないようにする
@@ -770,10 +782,7 @@ struct TimelineScreen: View {
             canTakePhoto: composerDraft.canTakePhoto,
             area: cameraArea,
             loadPhoto: loadDraftPhoto,
-            onShutter: {
-                let camera = mealActions.camera
-                composerDraft.takePhoto { try await camera.takePhoto() }
-            },
+            onShutter: takePhoto,
             onRetake: { composerDraft.retake() },
             onUse: { composerDraft.useReviewed() },
             onClose: {
