@@ -11,7 +11,8 @@ extension TimelineSnapshot {
         conversation: Timeline.Conversation = .none,
         personalNoteReadings: [PersonalNoteReading] = [], personalNotes: [PersonalNote] = [],
         initialPull: InitialPull = .completed(
-            startedDay: CalendarDay(year: 2026, month: 10, day: 1))
+            startedDay: CalendarDay(year: 2026, month: 10, day: 1)),
+        now: String = "2026-11-02T12:00:00+09:00"
     ) throws -> TimelineSnapshot {
         TimelineSnapshot(
             weightRecords: weightRecords, weightTrend: nil, initialPull: initialPull,
@@ -21,7 +22,7 @@ extension TimelineSnapshot {
             subscriptionStatus: subscriptionStatus, undelivered: .none, conversation: conversation,
             mealFeedbacks: mealFeedbacks, showsMealFeedback: showsMealFeedback,
             personalNoteReadings: personalNoteReadings, personalNotes: personalNotes,
-            today: fixtureToday, now: try Date("2026-11-02T12:00:00+09:00", strategy: .iso8601),
+            today: fixtureToday, now: try Date(now, strategy: .iso8601),
             timeZone: try #require(TimeZone(identifier: "Asia/Tokyo")))
     }
 

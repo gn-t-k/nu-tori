@@ -12,7 +12,7 @@
 
 ## How to get to it (user POV)
 
-- 入力欄の書く欄（`composer-field`）に書くか、プリセットのチップ（`preset-chip`）を押して、送る（`composer-send`）を押す
+- 入力欄の書く欄（`composer-field`）に書いて、送る（`composer-send`）を押す
 - 食事のカードのつながった吹き出しの「会話として送り直す」（`resend-as-conversation`）を押す
 - 「返事を作れませんでした」の1行（`reply-failed-line`）の「送り直す」（`reply-resend`）を押す
 - 吹き出しか返事を長押しし、メニューの「コピー」か「テキストを選択」を押す
@@ -26,10 +26,10 @@ Preconditions:
 - **送ると返事が届く・送り直す。** `$S/ui-test.sh SendTextWithConversationScenarioUITests`
 - **ひらがなを確定して送る。** `$S/ui-test.sh SendConfirmedKanaTextUITests`
 - **コピーと選択。** `$S/ui-test.sh CopyAndSelectUtteranceUITests`。返事の「コピー」は、ボタンが出ることだけを見る（押して貼るのは吹き出しだけ）。全体が選ばれたかはテストが確かめないので、回のフォルダの `evidence/attachments/` の画面（「全体を選んだ返事」「全体を選んだ吹き出し」）で見る
-- **手で見るとき。** `$S/launch.sh "$run" signed-in conversation` で開き、プリセット（`preset-chip` の「ここまでの食事のフィードバック」）を押して書く欄に入れ、`composer-send` を押す。送ってから10秒ほどで返事（`reply`）が届く
+- **手で見るとき。** `$S/launch.sh "$run" signed-in conversation` で開き、書く欄（`composer-field`）に、画面のかなのキーボードのキーを押して変換しながら「ここまでの食事のフィードバックをください。」と入れ、`composer-send` を押す。1字でも違うと返事は届かない。送ってから10秒ほどで返事（`reply`）が届く
 
 ## Gotchas
 
 - 見守る要求で返事の本文が流れる様子は、偽の同期サーバーでは流れない（取りに行く要求で届く）
 - 偽の同期サーバーは、決まった本文にだけ答える（`UITestLaunch+SyncScenario.swift` の `answer(sentText:)`）。ほかの本文には返事も読み分けも返さない
-- 手で日本語を送るときは、プリセットを使うか、画面のかなのキーボードのキーを押す
+- `type_text` は日本語を打てない。画面のかなのキーボードのキーを押して入れる

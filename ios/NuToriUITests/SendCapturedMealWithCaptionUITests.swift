@@ -48,7 +48,7 @@ final class SendCapturedMealWithCaptionUITests: XCTestCase {
         XCTAssertFalse(card.label.contains("ご飯は大盛り"))
         XCTAssertFalse(app.buttons["resend-as-conversation"].exists)
         XCTAssertFalse(app.composerPhotos.firstMatch.exists)
-        XCTAssertTrue(waitUntil(app.composerField, matches: "value == %@", "書く"))
+        XCTAssertTrue(waitUntil(app.composerField, matches: "value BEGINSWITH %@", "例："))
         attachScreenshot(of: app, named: "自分のメッセージの下に付いた食事")
 
         dragTimelineDown()

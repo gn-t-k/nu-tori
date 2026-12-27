@@ -26,8 +26,7 @@ public enum ClientUsageEvent: Sendable, Equatable {
     case missedWeightReminderOpened(hadNotice: Bool)
     case notificationPermissionRequested(granted: Bool)
     case notificationSettingsOpened
-    case textSent(preset: TextPreset?, editedPreset: Bool, length: Int)
-    case presetTapped(TextPreset)
+    case textSent(length: Int)
     case resentAsConversation(deletedMealCount: Int)
     case replyRegenerateTapped(ReplyRegenerateReason)
     case replyFirstTextShown(sinceSent: Duration, watched: Bool)
@@ -146,7 +145,6 @@ public enum ClientUsageEvent: Sendable, Equatable {
         case .notificationPermissionRequested: "notification_permission_requested"
         case .notificationSettingsOpened: "notification_settings_opened"
         case .textSent: "text_sent"
-        case .presetTapped: "preset_tapped"
         case .resentAsConversation: "resent_as_conversation"
         case .replyRegenerateTapped: "reply_regenerate_tapped"
         case .replyFirstTextShown: "reply_first_text_shown"
@@ -176,7 +174,7 @@ public enum ClientUsageEvent: Sendable, Equatable {
             .unansweredNoticeLineTapped,
             .missedWeightReminderOpened,
             .notificationPermissionRequested, .notificationSettingsOpened, .textSent,
-            .presetTapped, .resentAsConversation, .replyRegenerateTapped, .replyFirstTextShown,
+            .resentAsConversation, .replyRegenerateTapped, .replyFirstTextShown,
             .replyMealOpened, .goalSetup, .weeklyReviewOpened, .goalScreenOpened,
             .termsAgreementSheetShown, .termsAgreed, .signedOut, .accountDeletionGuideOpened,
             .manageSubscriptionsOpened, .paywallOpened, .paywallClosed:
@@ -225,16 +223,8 @@ public enum ClientUsageEvent: Sendable, Equatable {
             ["had_notice": .flag(hadNotice)]
         case .notificationPermissionRequested(let granted):
             ["granted": .flag(granted)]
-        case .textSent(.none, let editedPreset, let length):
-            ["edited_preset": .flag(editedPreset), "length": .count(length)]
-        case .textSent(.some(let preset), let editedPreset, let length):
-            [
-                "preset": .token(preset.token),
-                "edited_preset": .flag(editedPreset),
-                "length": .count(length),
-            ]
-        case .presetTapped(let preset):
-            ["preset": .token(preset.token)]
+        case .textSent(let length):
+            ["length": .count(length)]
         case .initialPullDuration(let duration):
             ["duration_seconds": .wholeSeconds(Self.wholeSeconds(duration))]
         case .mealRecorded(let entry, let photoCount, let mealCount, let captioned):
@@ -308,15 +298,6 @@ extension ClientUsageEvent.ReplyRegenerateReason {
         case .failed(.retriesExhausted): "retries_exhausted"
         case .failed(.badRequest): "bad_request"
         case .halted: "halted"
-        }
-    }
-}
-
-extension TextPreset {
-    fileprivate var token: String {
-        switch self {
-        case .mealFeedbackSoFar: "meal_feedback_so_far"
-        case .nextMealAdvice: "next_meal_advice"
         }
     }
 }

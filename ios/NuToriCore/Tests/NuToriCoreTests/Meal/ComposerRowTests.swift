@@ -27,7 +27,7 @@ struct ComposerRowTests {
                 (1...20).map { "作り置き\($0)" } + ["プロテイン", "プロテインバー"])
         }
 
-        @Test("何も打っていなければ、プリセットの代わりに上から 20 件を出すこと")
+        @Test("何も打っていなければ、上から 20 件を出すこと")
         func showsTopCandidates() {
             #expect(
                 ComposerRowTests.row(for: .empty(), candidates: candidates)
@@ -83,15 +83,15 @@ struct ComposerRowTests {
             #expect(ComposerRowTests.row(for: draft, candidates: candidates) == .hidden)
         }
 
-        @Test("写真が届くのを待つあいだと確かめるあいだは、候補を出さずプリセットを出すこと")
-        func showsPresetsWhileCapturing() {
+        @Test("写真が届くのを待つあいだと確かめるあいだは、何も出さないこと")
+        func hidesWhileCapturing() {
             #expect(
                 ComposerRowTests.row(for: .empty(), candidates: candidates, capture: .taking)
-                    == .presets)
+                    == .hidden)
             #expect(
                 ComposerRowTests.row(
                     for: .empty(), candidates: candidates, capture: .reviewing(.takenAtLunch()))
-                    == .presets)
+                    == .hidden)
         }
 
         @Test("撮れなかったあとは、候補を出すこと")
@@ -104,13 +104,13 @@ struct ComposerRowTests {
 
     @Suite("書く欄に入力先が無いとき")
     struct NotFocused {
-        @Test("候補を出さず、欄が空のあいだだけプリセットを出すこと")
-        func showsPresets() throws {
+        @Test("何も出さないこと")
+        func hidesRow() throws {
             let candidates = try UsualDishCandidate.named(["プロテイン"])
 
             #expect(
                 ComposerRowTests.row(for: .empty(), candidates: candidates, fieldFocused: false)
-                    == .presets)
+                    == .hidden)
             #expect(
                 ComposerRowTests.row(
                     for: ComposerRowTests.draft(typed: "ぷろ"), candidates: candidates,
@@ -121,9 +121,9 @@ struct ComposerRowTests {
 
     @Suite("いつもの料理が無いとき")
     struct NoUsualDishes {
-        @Test("入力先があっても、プリセットを出すこと")
-        func showsPresets() {
-            #expect(ComposerRowTests.row(for: .empty(), candidates: []) == .presets)
+        @Test("入力先があっても、何も出さないこと")
+        func hidesRow() {
+            #expect(ComposerRowTests.row(for: .empty(), candidates: []) == .hidden)
         }
     }
 

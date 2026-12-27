@@ -294,7 +294,7 @@
             [
                 .sentText(
                     SyncedSentText(
-                        id: sentTextId, body: TextPreset.mealFeedbackSoFar.text,
+                        id: sentTextId, body: "ここまでの食事のフィードバックをください。",
                         sentAt: date(dayOffset: dayOffset, hour: 12, minute: 0),
                         timeZone: clock.timeZone())),
                 .sentTextStatus(
@@ -406,7 +406,7 @@
             .SentTextAnswer?
         {
             switch body {
-            case TextPreset.mealFeedbackSoFar.text:
+            case "ここまでの食事のフィードバックをください。":
                 .reply("今日は朝ごはんから **たんぱく質** がとれています。\n- 昼は野菜を足す\n- 夜は軽めに")
             case "昼は親子丼":
                 .meal(replyAsConversation: "親子丼の話ですね。卵と鶏肉でたんぱく質がとれます。")

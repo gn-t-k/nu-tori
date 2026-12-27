@@ -14,10 +14,9 @@ struct ComposerDraftTests {
     struct Empty {
         let draft = ComposerDraft.empty()
 
-        @Test("送れず、プリセットを出すこと")
-        func showsPresets() {
+        @Test("送れないこと")
+        func cannotSend() {
             #expect(!draft.canSend)
-            #expect(draft.showsPresets)
         }
     }
 
@@ -30,9 +29,8 @@ struct ComposerDraftTests {
             #expect(draft.canSend)
         }
 
-        @Test("プリセットを出さず、写真をまだ足せること")
-        func hidesPresets() {
-            #expect(!draft.showsPresets)
+        @Test("写真をまだ足せること")
+        func canAddPhoto() {
             #expect(draft.canAddPhoto)
         }
 

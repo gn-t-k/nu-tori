@@ -24,10 +24,6 @@ final class ShowUsualDishesAfterEstimationUITests: XCTestCase {
         pickPhotos.tap()
         XCTAssertTrue(
             waitUntil(app.buttons["meal-card"], matches: "label CONTAINS %@", "親子丼"))
-        XCTAssertFalse(
-            app.buttons.matching(identifier: "preset-chip").matching(
-                NSPredicate(format: "label == %@", "いつもの料理")
-            ).firstMatch.exists)
         app.addMealButton.tap()
         let usualDishes = app.buttons["いつもの料理を選ぶ"]
         XCTAssertTrue(usualDishes.waitForExistence(timeout: 10))
