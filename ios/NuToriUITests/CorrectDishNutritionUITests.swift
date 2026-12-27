@@ -74,7 +74,7 @@ final class CorrectDishNutritionUITests: XCTestCase {
     }
 
     private func openOyakodon() {
-        XCTAssertTrue(app.chooseFromAddMealMenu("写真を選ぶ"))
+        XCTAssertTrue(app.recordPickedPhotos())
         let card = app.buttons["meal-card"]
         XCTAssertTrue(card.waitForExistence(timeout: 10))
         XCTAssertTrue(waitUntil(card, matches: "label CONTAINS %@", "親子丼"))
