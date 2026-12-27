@@ -29,16 +29,6 @@ struct SentTextBubbleView: View {
                 .frame(maxWidth: .infinity, alignment: .trailing)
             } else {
                 joinedMeals
-                if bubble.offersConversationResend,
-                    case .available(_, let resendAsConversation) = regeneration
-                {
-                    Button("会話として送り直す", action: resendAsConversation)
-                        .font(.subheadline)
-                        .fontWeight(.semibold)
-                        .frame(minHeight: 44)
-                        .contentShape(Rectangle())
-                        .accessibilityIdentifier("resend-as-conversation")
-                }
             }
             if let rejected = bubble.rejectedLine {
                 RejectedLineText(text: rejected.text, subject: .sentText)
@@ -95,6 +85,18 @@ struct SentTextBubbleView: View {
                             .padding(.leading)
                     }
                     mealRow(card)
+                }
+                if bubble.offersConversationResend,
+                    case .available(_, let resendAsConversation) = regeneration
+                {
+                    Divider()
+                        .padding(.leading)
+                    Button("会話として送り直す", action: resendAsConversation)
+                        .font(.footnote)
+                        .frame(minHeight: 44)
+                        .contentShape(Rectangle())
+                        .padding(.horizontal)
+                        .accessibilityIdentifier("resend-as-conversation")
                 }
             }
             .background(Color.accentColor.opacity(OwnRecordCard.tintOpacity))
