@@ -55,7 +55,7 @@
           },
           "remembersFromConversation": {
             "type": "boolean",
-            "description": "会話から事情や好みを覚えるか。変えたことが無ければ無く、覚える"
+            "description": "会話から事情や好みを覚えるか。一度も変えていなければ欄が無く、覚えるものとして扱う"
           }
         },
         "required": [

@@ -21,7 +21,7 @@
 
 Preconditions:
 
-- なし（場面が、決めた本文から決めたことだけを読み取る偽の同期サーバーを作る）
+- なし（場面が、偽の同期サーバーを作る）
 
 - **自分で直す・止める。** `$S/ui-test.sh EditPersonalNotesUITests`
 - **会話から覚える・聞かれて答える・元に戻す。** `$S/ui-test.sh RememberFromConversationUITests`
@@ -29,4 +29,4 @@ Preconditions:
 
 ## Gotchas
 
-- 偽の同期サーバーは、決まった本文にだけ答えて読み取る（`UITestLaunch+SyncScenario.swift` の `replyAboutNote(to:)` と `readPersonalNote(in:)`）。病名と好みの見分けは、サーバーの地図の[覚えていること](../../verify-server/features/personal-notes.md)で確かめる
+- 偽の同期サーバーは、決まった本文にだけ答えて読み取る（`UITestLaunch+SyncScenario.swift` の `personalNoteTalks`）。病名と好みの見分けは、サーバーの地図の[覚えていること](../../verify-server/features/personal-notes.md)で確かめる

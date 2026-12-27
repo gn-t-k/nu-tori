@@ -46,12 +46,11 @@ final class EditPersonalNotesUITests: XCTestCase {
 
     func test_会話から覚えるのを止めると画面を開き直してもオフのままなこと() {
         let setting = app.switches["会話から覚える"]
-        // 行の真ん中を押してもスイッチは動かないので、右端を押す
-        setting.coordinate(withNormalizedOffset: CGVector(dx: 0.93, dy: 0.5)).tap()
+        setting.tapSwitch()
         XCTAssertTrue(waitUntil(setting, matches: "value == %@", "0"))
         app.tapBack(from: "覚えていること")
         app.buttons["personal-notes-row"].tap()
         XCTAssertTrue(waitUntil(setting, matches: "value == %@", "0"))
-        attachScreenshot(of: app, named: "会話から覚えるのを止めた覚えていること")
+        attachScreenshot(of: app, named: "「会話から覚える」がオフの画面")
     }
 }

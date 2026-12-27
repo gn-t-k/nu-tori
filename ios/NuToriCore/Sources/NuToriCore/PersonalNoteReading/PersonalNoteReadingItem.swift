@@ -15,8 +15,8 @@ public struct PersonalNoteReadingItem: Hashable, Sendable {
         var lines: [Line] = []
         for change in reading.changes {
             guard let content = Line.Content(change.kind, bodies: bodies) else { continue }
-            // 1つ断るとほかの問いも閉じる。同じ知らせを並べない
-            if content == .declined, lines.contains(where: { $0.content == .declined }) { continue }
+            let alreadyToldDeclined = lines.contains { $0.content == .declined }
+            if content == .declined, alreadyToldDeclined { continue }
             lines.append(Line(changeId: change.id, content: content))
         }
         guard !lines.isEmpty else { return nil }

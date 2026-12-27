@@ -33,7 +33,7 @@ Preconditions:
 - **聞いてから覚える。** 「痛風と言われました。お酒は控えたほうがいい？」を送る。`asked` が届き、`personal_note` は増えない。`{"type":"answer_personal_note_question","sentTextId":"$t","changeId":"$c","remembers":true}` で `added` になり、`personalNoteId` の `personal_note` が届く
 - **断る。** 新しいアカウントで同じ文章を送り、`remembers` を `false` にする。`declined` になり `body` が無い。続けて「高血圧の薬を飲んでいます」を送っても `asked` が届かない
 - **返事に使う。** 「えびは食べられない」を足したアカウントで「夕飯は海鮮がいいな。おすすめは？」を送る。返事が、えびの料理をすすめない
-- **止める。** `[{"type":"update_personal_note_reading_setting","accountSettings":{"id":"$($D uuid)","remembersFromConversation":false}}]` を push し、取りに行くと最後の `account_settings` の `remembersFromConversation` が `false`。「パクチーが苦手です。今夜は何がいい？」を送っても `personal_note_reading` が届かない
+- **止める。** `[{"type":"update_personal_note_reading_setting","accountSettings":{"id":"$($D uuid)","remembersFromConversation":false}}]` を push し、取りに行くと最後の `account_settings` の `remembersFromConversation` が `false`。「なすが苦手です。今夜は何がいい？」を送っても `personal_note_reading` が届かない
 
 ## Gotchas
 

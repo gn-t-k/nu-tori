@@ -85,7 +85,7 @@ struct PersonalNoteReadingView: View {
     private func question(_ body: String, changeId: UUID) -> some View {
         VStack(alignment: .leading, spacing: 12) {
             VStack(alignment: .leading, spacing: 4) {
-                Text("「\(body)」と、覚えておきますか？")
+                Text("「\(body)」と覚えておきますか？")
                     .font(.subheadline)
                 Text("次からの返事に使います。")
                     .font(.footnote)

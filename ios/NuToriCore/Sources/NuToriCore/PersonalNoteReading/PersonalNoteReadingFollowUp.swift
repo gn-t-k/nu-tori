@@ -1,4 +1,3 @@
-// 覚えたことは返事のあとに別に書かれる。変えることが無い文章には何も届かないので、15 秒でやめる
 public struct PersonalNoteReadingFollowUp: Sendable {
     public init(
         repliedAt: ContinuousClock.Instant,
@@ -13,13 +12,15 @@ public struct PersonalNoteReadingFollowUp: Sendable {
     }
 
     public func run(sync: () async throws -> SyncResult?) async throws {
-        let interval = Duration.seconds(3)
-        let deadline = repliedAt.advanced(by: .seconds(15))
-        while now() < deadline, try await isAwaitingReading() {
-            try await wait(interval)
+        let giveUpAt = repliedAt.advanced(by: Self.longestWait)
+        while now() < giveUpAt, try await isAwaitingReading() {
+            try await wait(Self.pullInterval)
             guard let result = try await sync(), result.ending == .finished else { return }
         }
     }
+
+    private static let pullInterval = Duration.seconds(3)
+    private static let longestWait = Duration.seconds(15)
 
     private let repliedAt: ContinuousClock.Instant
     private let cache: any RecordCacheReading

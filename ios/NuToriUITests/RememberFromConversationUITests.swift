@@ -49,7 +49,7 @@ final class RememberFromConversationUITests: XCTestCase {
                 .waitForExistence(timeout: 5))
     }
 
-    func test_病名を覚えないと答えられること() {
+    func test_病名を覚えるかの問いを断れること() {
         send("痛風と言われた")
         let decline = app.buttons["personal-note-reading-decline"]
         XCTAssertTrue(decline.waitForExistence(timeout: 30))

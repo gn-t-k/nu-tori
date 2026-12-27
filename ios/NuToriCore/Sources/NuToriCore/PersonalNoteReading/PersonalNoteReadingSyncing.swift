@@ -65,24 +65,29 @@ public struct PersonalNoteReadingSyncing: CacheApplying, RecordKindWrites {
         changeId: UUID, in reading: PersonalNoteReading, notes: [PersonalNote],
         enqueuing write: PendingPersonalNoteReadingWrite
     ) throws -> SyncBoxResult? {
-        var changes: [SyncChange] = [
-            .personalNoteReading(
-                SyncedPersonalNoteReading(
-                    reading.replacingKind(ofChange: changeId, with: .undone)))
-        ]
-        switch reading.change(id: changeId)?.kind {
-        case .replaced(let noteId, let previousBody?):
-            if let note = notes.first(where: { $0.id == noteId }) {
-                changes.append(
-                    .personalNote(.init(id: noteId, body: previousBody, addedAt: note.addedAt)))
-            }
-        case .removed(_, .some):
-            // 戻した文の ID はサーバーが決めるので、一覧には取りに行ってから出る
-            break
-        case .replaced(_, nil), .removed(_, nil), .added, .asked, .declined, .undone, nil:
-            return nil
+        guard let kind = reading.change(id: changeId)?.kind, kind.isUndoable else { return nil }
+        let undone = SyncChange.personalNoteReading(
+            SyncedPersonalNoteReading(reading.replacingKind(ofChange: changeId, with: .undone)))
+        return SyncBoxResult(
+            enqueuing: [try write.entry()],
+            changes: [undone] + [noteRestoredBeforeSync(kind, notes: notes)].compactMap(\.self))
+    }
+
+    private func noteRestoredBeforeSync(_ kind: PersonalNoteReading.Kind, notes: [PersonalNote])
+        -> SyncChange?
+    {
+        guard case .replaced(let noteId, let previousBody?) = kind,
+            let note = notes.first(where: { $0.id == noteId })
+        else { return nil }
+        return .personalNote(.init(id: noteId, body: previousBody, addedAt: note.addedAt))
+    }
+
+    static func forgettingPreviousBody(ofNote noteId: UUID, in readings: [PersonalNoteReading])
+        -> [SyncChange]
+    {
+        readings.compactMap { $0.forgettingPreviousBody(ofNote: noteId) }.map {
+            .personalNoteReading(SyncedPersonalNoteReading($0))
         }
-        return SyncBoxResult(enqueuing: [try write.entry()], changes: changes)
     }
 
     public func apply(

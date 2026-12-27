@@ -54,14 +54,17 @@ public struct PersonalNoteSyncing: CacheApplying, RecordKindWrites {
         }
     }
 
-    public func saving(_ note: PersonalNote, enqueuing write: PendingPersonalNoteWrite) throws
-        -> SyncBoxResult
-    {
+    public func saving(
+        _ note: PersonalNote, forgettingPreviousBodyIn readings: [PersonalNoteReading],
+        enqueuing write: PendingPersonalNoteWrite
+    ) throws -> SyncBoxResult {
         SyncBoxResult(
             enqueuing: [try write.entry()],
             changes: [
                 .personalNote(.init(id: note.id, body: note.body, addedAt: note.addedAt))
-            ])
+            ]
+                + PersonalNoteReadingSyncing.forgettingPreviousBody(
+                    ofNote: note.id, in: readings))
     }
 
     public func deleting(noteId: UUID, enqueuing write: PendingPersonalNoteWrite) throws

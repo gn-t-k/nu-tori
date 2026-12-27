@@ -44,7 +44,7 @@ extension Components {
             ///
             /// - Remark: Generated from `#/components/schemas/AccountSettingsRecord/showsMealFeedback`.
             internal var showsMealFeedback: Swift.Bool?
-            /// 会話から事情や好みを覚えるか。変えたことが無ければ無く、覚える
+            /// 会話から事情や好みを覚えるか。一度も変えていなければ欄が無く、覚えるものとして扱う
             ///
             /// - Remark: Generated from `#/components/schemas/AccountSettingsRecord/remembersFromConversation`.
             internal var remembersFromConversation: Swift.Bool?
@@ -54,7 +54,7 @@ extension Components {
             ///   - id:
             ///   - sendsUsageData:
             ///   - showsMealFeedback: 食事のあとにフィードバックを出すか。まだ答えていなければ無い
-            ///   - remembersFromConversation: 会話から事情や好みを覚えるか。変えたことが無ければ無く、覚える
+            ///   - remembersFromConversation: 会話から事情や好みを覚えるか。一度も変えていなければ欄が無く、覚えるものとして扱う
             internal init(
                 id: Swift.String,
                 sendsUsageData: Swift.Bool,

@@ -22,7 +22,7 @@ struct PersonalNoteEditScreen: View {
             }
             if let note {
                 Section {
-                    Button("「\(note.body)」を削除", role: .destructive) {
+                    Button("この項目を削除", role: .destructive) {
                         delete(note)
                     }
                     .accessibilityIdentifier("personal-note-delete")

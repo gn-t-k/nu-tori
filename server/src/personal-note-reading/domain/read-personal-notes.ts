@@ -24,7 +24,6 @@ export const readPersonalNotes = async (
   }
   // 途中で止まっても読み直さないよう、呼ぶ前に書く
   stores.personalNoteReading.insertReading(sentText.id, new Date());
-  // 止めているあいだの文章を、また覚えるようにしたときに読まないよう、読んだことにして返る
   if (stores.accountSettings.find()?.remembersFromConversation === false) {
     return { providerErrors: [] };
   }

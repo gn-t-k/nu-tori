@@ -3,7 +3,7 @@ import NuToriCore
 import Testing
 
 extension TimelineTests {
-    @Suite("会話から変えた覚えていることの置き場")
+    @Suite("会話から覚えたことを、タイムラインに並べる")
     struct PlacingPersonalNoteReading {
         let sentText: SentText
         let note = PersonalNote(id: UUID(), body: "えびは食べられない", addedAt: .distantPast)

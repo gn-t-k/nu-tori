@@ -160,7 +160,8 @@ public actor SyncEngine {
         try await writingCache {
             try await store.apply(
                 PersonalNoteSyncing().saving(
-                    note, enqueuing: pending(.create(id: note.id, body: body))))
+                    note, forgettingPreviousBodyIn: [],
+                    enqueuing: pending(.create(id: note.id, body: body))))
         }
         return .written(recordCount: 1)
     }
@@ -173,10 +174,12 @@ public actor SyncEngine {
         guard let body = PersonalNote.acceptedBody(typed: typedBody), body != note.body else {
             return .unwritten
         }
+        let readings = try await store.personalNoteReadings()
         try await writingCache {
             try await store.apply(
                 PersonalNoteSyncing().saving(
                     PersonalNote(id: noteId, body: body, addedAt: note.addedAt),
+                    forgettingPreviousBodyIn: readings,
                     enqueuing: pending(.update(id: noteId, body: body))))
         }
         return .written(recordCount: 1)

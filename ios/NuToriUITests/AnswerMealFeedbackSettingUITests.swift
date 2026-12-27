@@ -39,8 +39,7 @@ final class AnswerMealFeedbackSettingUITests: XCTestCase {
         XCTAssertTrue(waitUntil(setting, matches: "value == %@", "0"))
         attachScreenshot(of: app, named: "食後のフィードバックがオフのアカウント画面")
 
-        // 行の真ん中を押してもスイッチは動かないので、右端を押す
-        setting.coordinate(withNormalizedOffset: CGVector(dx: 0.93, dy: 0.5)).tap()
+        setting.tapSwitch()
         XCTAssertTrue(waitUntil(setting, matches: "value == %@", "1"))
         app.navigationBars["アカウント"].buttons["完了"].tap()
         XCTAssertTrue(

@@ -5,7 +5,7 @@ import NuToriTestSupport
 import Testing
 
 extension SyncEngineTests {
-    @Suite("会話から変えた覚えていることに答える")
+    @Suite("覚えるかの問いに答える・会話からの変更を元に戻す")
     struct SettlePersonalNoteChange {
         let store: SyncBoxMock<RecordCacheMock>
         let transport: ClientTransportMock
@@ -87,6 +87,17 @@ extension SyncEngineTests {
                 write
                     == .undoPersonalNoteChange(
                         writeId: write.writeId, sentTextId: sentTextId, changeId: changeId))
+        }
+
+        @Test("会話が書き換えたものを一覧で自分で直すと、その場で元に戻せなくすること")
+        func rewritingForgetsPreviousBody() async throws {
+            let note = PersonalNote(id: noteId, body: "コーヒーは飲まない", addedAt: .distantPast)
+            store.cache.personalNoteCache.upsert(note)
+            cache(.replaced(personalNoteId: noteId, previousBody: "コーヒーは朝だけ"))
+
+            _ = try await engine.apply(.rewritePersonalNote(note, to: "コーヒーは昼まで"), in: .gmt)
+
+            #expect(kinds == [.replaced(personalNoteId: noteId, previousBody: nil)])
         }
 
         @Test("もう元に戻せない変更は、戻そうとしても書かないこと")

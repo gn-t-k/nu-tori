@@ -13,7 +13,8 @@ const accountSettingsRecordSchema = z
       description: "食事のあとにフィードバックを出すか。まだ答えていなければ無い",
     }),
     remembersFromConversation: z.boolean().optional().openapi({
-      description: "会話から事情や好みを覚えるか。変えたことが無ければ無く、覚える",
+      description:
+        "会話から事情や好みを覚えるか。一度も変えていなければ欄が無く、覚えるものとして扱う",
     }),
   })
   .openapi({
