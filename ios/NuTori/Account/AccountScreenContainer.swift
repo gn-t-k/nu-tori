@@ -6,6 +6,7 @@ import SwiftUI
 struct AccountScreenContainer: View {
     let now: () -> Date
     let timeZone: () -> TimeZone
+    let undelivered: UndeliveredRecords
     let actions: AccountActions
     let paywallActions: PaywallActions
     let onClose: () -> Void
@@ -28,6 +29,10 @@ struct AccountScreenContainer: View {
                     entry: .accountRow, standing: standing,
                     today: CalendarDay(containing: now(), in: timeZone()))
             },
+            personalNotes: PersonalNoteList(
+                notes: cachedPersonalNotes.map { $0.personalNote() }, undelivered: undelivered),
+            remembersFromConversation: AccountSettings.remembersFromConversation(
+                cachedSettings.first?.accountSettings()),
             showsMealFeedback: AccountSettings.showsMealFeedback(
                 cachedSettings.first?.accountSettings()),
             sendsUsageData: UsageDataSetting.sendsUsageData(
@@ -54,6 +59,7 @@ struct AccountScreenContainer: View {
     }
 
     @Query private var cachedSettings: [CachedAccountSettings]
+    @Query private var cachedPersonalNotes: [CachedPersonalNote]
     @Query private var cachedSubscriptionStatuses: [CachedSubscriptionStatus]
     @Environment(\.scenePhase) private var scenePhase
     @State private var notificationPermission: NotificationPermission?

@@ -574,14 +574,16 @@ extension NuToriAPIClientTests {
                                         SyncedAccountSettings(
                                             id: UUID(
                                                 uuidString: "00000000-0000-4000-8000-0000000000e1")!,
-                                            sendsUsageData: false, showsMealFeedback: nil)),
+                                            sendsUsageData: false, showsMealFeedback: nil,
+                                            remembersFromConversation: nil)),
                                     .unknown(kind: "weight_record"),
                                     .unknown(kind: "account_settings"),
                                     .accountSettings(
                                         SyncedAccountSettings(
                                             id: UUID(
                                                 uuidString: "00000000-0000-4000-8000-0000000000e1")!,
-                                            sendsUsageData: true, showsMealFeedback: false)),
+                                            sendsUsageData: true, showsMealFeedback: false,
+                                            remembersFromConversation: nil)),
                                     .unknown(kind: "meal"),
                                 ],
                                 hasMore: true,

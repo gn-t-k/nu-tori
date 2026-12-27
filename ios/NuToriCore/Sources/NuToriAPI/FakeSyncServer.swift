@@ -667,14 +667,27 @@
                         .accountSettings(
                             .init(
                                 id: settingsId, sendsUsageData: sendsUsageData,
-                                showsMealFeedback: accountSettings?.showsMealFeedback)))
+                                showsMealFeedback: accountSettings?.showsMealFeedback,
+                                remembersFromConversation: accountSettings?
+                                    .remembersFromConversation)))
                 case .updateMealFeedbackSetting(_, let settingsId, let showsMealFeedback):
                     put(
                         .accountSettings(
                             .init(
                                 id: settingsId,
                                 sendsUsageData: accountSettings?.sendsUsageData ?? true,
-                                showsMealFeedback: showsMealFeedback)))
+                                showsMealFeedback: showsMealFeedback,
+                                remembersFromConversation: accountSettings?
+                                    .remembersFromConversation)))
+                case .updatePersonalNoteReadingSetting(
+                    _, let settingsId, let remembersFromConversation):
+                    put(
+                        .accountSettings(
+                            .init(
+                                id: settingsId,
+                                sendsUsageData: accountSettings?.sendsUsageData ?? true,
+                                showsMealFeedback: accountSettings?.showsMealFeedback,
+                                remembersFromConversation: remembersFromConversation)))
                 case .createUsualDishMeal:
                     return
                 case .createMeal(_, let meal):

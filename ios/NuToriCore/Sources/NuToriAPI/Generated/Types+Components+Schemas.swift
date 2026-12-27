@@ -44,25 +44,33 @@ extension Components {
             ///
             /// - Remark: Generated from `#/components/schemas/AccountSettingsRecord/showsMealFeedback`.
             internal var showsMealFeedback: Swift.Bool?
+            /// 会話から事情や好みを覚えるか。変えたことが無ければ無く、覚える
+            ///
+            /// - Remark: Generated from `#/components/schemas/AccountSettingsRecord/remembersFromConversation`.
+            internal var remembersFromConversation: Swift.Bool?
             /// Creates a new `AccountSettingsRecord`.
             ///
             /// - Parameters:
             ///   - id:
             ///   - sendsUsageData:
             ///   - showsMealFeedback: 食事のあとにフィードバックを出すか。まだ答えていなければ無い
+            ///   - remembersFromConversation: 会話から事情や好みを覚えるか。変えたことが無ければ無く、覚える
             internal init(
                 id: Swift.String,
                 sendsUsageData: Swift.Bool,
-                showsMealFeedback: Swift.Bool? = nil
+                showsMealFeedback: Swift.Bool? = nil,
+                remembersFromConversation: Swift.Bool? = nil
             ) {
                 self.id = id
                 self.sendsUsageData = sendsUsageData
                 self.showsMealFeedback = showsMealFeedback
+                self.remembersFromConversation = remembersFromConversation
             }
             internal enum CodingKeys: String, CodingKey {
                 case id
                 case sendsUsageData
                 case showsMealFeedback
+                case remembersFromConversation
             }
         }
         /// kind が ai_utterance の変更の record。返事は消えない
@@ -2132,6 +2140,8 @@ extension Components {
             case updateMealFeedbackSetting(Components.Schemas.UpdateMealFeedbackSettingWrite)
             /// - Remark: Generated from `#/components/schemas/SyncWrite/UpdatePersonalNoteWrite`.
             case updatePersonalNote(Components.Schemas.UpdatePersonalNoteWrite)
+            /// - Remark: Generated from `#/components/schemas/SyncWrite/UpdatePersonalNoteReadingSettingWrite`.
+            case updatePersonalNoteReadingSetting(Components.Schemas.UpdatePersonalNoteReadingSettingWrite)
             /// - Remark: Generated from `#/components/schemas/SyncWrite/UpdateWeightRecordWrite`.
             case updateWeightRecord(Components.Schemas.UpdateWeightRecordWrite)
             internal enum CodingKeys: String, CodingKey {
@@ -2188,6 +2198,8 @@ extension Components {
                     self = .updateMealFeedbackSetting(try .init(from: decoder))
                 case "update_personal_note":
                     self = .updatePersonalNote(try .init(from: decoder))
+                case "update_personal_note_reading_setting":
+                    self = .updatePersonalNoteReadingSetting(try .init(from: decoder))
                 case "update_weight_record":
                     self = .updateWeightRecord(try .init(from: decoder))
                 default:
@@ -2243,6 +2255,8 @@ extension Components {
                 case let .updateMealFeedbackSetting(value):
                     try value.encode(to: encoder)
                 case let .updatePersonalNote(value):
+                    try value.encode(to: encoder)
+                case let .updatePersonalNoteReadingSetting(value):
                     try value.encode(to: encoder)
                 case let .updateWeightRecord(value):
                     try value.encode(to: encoder)
@@ -2358,6 +2372,66 @@ extension Components {
                 id: Swift.String,
                 _type: Components.Schemas.UpdateMealFeedbackSettingWrite._TypePayload,
                 accountSettings: Components.Schemas.UpdateMealFeedbackSettingWrite.AccountSettingsPayload
+            ) {
+                self.id = id
+                self._type = _type
+                self.accountSettings = accountSettings
+            }
+            internal enum CodingKeys: String, CodingKey {
+                case id
+                case _type = "type"
+                case accountSettings
+            }
+        }
+        /// - Remark: Generated from `#/components/schemas/UpdatePersonalNoteReadingSettingWrite`.
+        internal struct UpdatePersonalNoteReadingSettingWrite: Codable, Hashable, Sendable {
+            /// 冪等の鍵
+            ///
+            /// - Remark: Generated from `#/components/schemas/UpdatePersonalNoteReadingSettingWrite/id`.
+            internal var id: Swift.String
+            /// - Remark: Generated from `#/components/schemas/UpdatePersonalNoteReadingSettingWrite/type`.
+            internal enum _TypePayload: String, Codable, Hashable, Sendable, CaseIterable {
+                case updatePersonalNoteReadingSetting = "update_personal_note_reading_setting"
+            }
+            /// - Remark: Generated from `#/components/schemas/UpdatePersonalNoteReadingSettingWrite/type`.
+            internal var _type: Components.Schemas.UpdatePersonalNoteReadingSettingWrite._TypePayload
+            /// - Remark: Generated from `#/components/schemas/UpdatePersonalNoteReadingSettingWrite/accountSettings`.
+            internal struct AccountSettingsPayload: Codable, Hashable, Sendable {
+                /// 端末で振ったアカウントの設定の ID。アカウント ID から名前空間を分けた UUID v5 で出す。サーバーは ID では探さず、アカウントに1件の記録として持つ
+                ///
+                /// - Remark: Generated from `#/components/schemas/UpdatePersonalNoteReadingSettingWrite/accountSettings/id`.
+                internal var id: Swift.String
+                /// - Remark: Generated from `#/components/schemas/UpdatePersonalNoteReadingSettingWrite/accountSettings/remembersFromConversation`.
+                internal var remembersFromConversation: Swift.Bool
+                /// Creates a new `AccountSettingsPayload`.
+                ///
+                /// - Parameters:
+                ///   - id: 端末で振ったアカウントの設定の ID。アカウント ID から名前空間を分けた UUID v5 で出す。サーバーは ID では探さず、アカウントに1件の記録として持つ
+                ///   - remembersFromConversation:
+                internal init(
+                    id: Swift.String,
+                    remembersFromConversation: Swift.Bool
+                ) {
+                    self.id = id
+                    self.remembersFromConversation = remembersFromConversation
+                }
+                internal enum CodingKeys: String, CodingKey {
+                    case id
+                    case remembersFromConversation
+                }
+            }
+            /// - Remark: Generated from `#/components/schemas/UpdatePersonalNoteReadingSettingWrite/accountSettings`.
+            internal var accountSettings: Components.Schemas.UpdatePersonalNoteReadingSettingWrite.AccountSettingsPayload
+            /// Creates a new `UpdatePersonalNoteReadingSettingWrite`.
+            ///
+            /// - Parameters:
+            ///   - id: 冪等の鍵
+            ///   - _type:
+            ///   - accountSettings:
+            internal init(
+                id: Swift.String,
+                _type: Components.Schemas.UpdatePersonalNoteReadingSettingWrite._TypePayload,
+                accountSettings: Components.Schemas.UpdatePersonalNoteReadingSettingWrite.AccountSettingsPayload
             ) {
                 self.id = id
                 self._type = _type

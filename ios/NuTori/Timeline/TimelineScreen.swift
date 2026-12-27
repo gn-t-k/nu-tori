@@ -84,7 +84,8 @@ struct TimelineScreen: View {
             .sheet(isPresented: isPresenting(.account)) {
                 NavigationStack {
                     AccountScreenContainer(
-                        now: now, timeZone: timeZone, actions: accountActions,
+                        now: now, timeZone: timeZone, undelivered: snapshot.undelivered,
+                        actions: accountActions,
                         paywallActions: paywallActions
                     ) {
                         send(.dismissed(.account))

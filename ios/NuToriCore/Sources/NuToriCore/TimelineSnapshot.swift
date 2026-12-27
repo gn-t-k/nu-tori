@@ -11,6 +11,7 @@ public struct TimelineSnapshot: Sendable {
     public let currentGoal: CurrentGoal?
     public let subscriptionStanding: SubscriptionStanding?
     public let usualDishCandidates: [UsualDishCandidate]
+    public let undelivered: UndeliveredRecords
 
     public init(
         weightRecords: [WeightRecord], weightTrend: WeightTrend?, initialPull: InitialPull,
@@ -28,6 +29,7 @@ public struct TimelineSnapshot: Sendable {
         let firstDay = Timeline.firstDay(
             startedDay: initialPull.startedDay, weightRecords: weightRecords, today: today)
         self.today = today
+        self.undelivered = undelivered
         self.firstDay = firstDay
         self.rejectedLines = rejectedLines
         self.meals = meals

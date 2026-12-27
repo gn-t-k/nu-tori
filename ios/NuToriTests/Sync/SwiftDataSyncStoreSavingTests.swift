@@ -19,7 +19,7 @@ struct SwiftDataSyncStoreSavingTests {
             store = try SwiftDataSyncStore(inMemory: true)
             settings = AccountSettings(
                 id: UUID(uuidString: "00000000-0000-4000-8000-0000000000a1")!,
-                sendsUsageData: false, showsMealFeedback: nil
+                sendsUsageData: false, showsMealFeedback: nil, remembersFromConversation: nil
             )
             write = PendingAccountSettingsWrite(
                 writeId: UUID(uuidString: "00000000-0000-4000-8000-0000000000b1")!,
@@ -134,7 +134,7 @@ struct SwiftDataSyncStoreSavingTests {
             )
             settings = AccountSettings(
                 id: UUID(uuidString: "00000000-0000-4000-8000-0000000000a2")!,
-                sendsUsageData: true, showsMealFeedback: nil
+                sendsUsageData: true, showsMealFeedback: nil, remembersFromConversation: nil
             )
             try await store.save(
                 kept,
@@ -160,7 +160,8 @@ struct SwiftDataSyncStoreSavingTests {
                             .accountSettings(
                                 SyncedAccountSettings(
                                     id: settings.id, sendsUsageData: settings.sendsUsageData,
-                                    showsMealFeedback: settings.showsMealFeedback))
+                                    showsMealFeedback: settings.showsMealFeedback,
+                                    remembersFromConversation: settings.remembersFromConversation))
                         ]),
                     KindChanges.owned(
                         by: WeightRecordSyncing.kindName,
@@ -202,7 +203,7 @@ struct SwiftDataSyncStoreSavingTests {
             )
             let settings = AccountSettings(
                 id: UUID(uuidString: "00000000-0000-4000-8000-0000000000a3")!,
-                sendsUsageData: false, showsMealFeedback: nil
+                sendsUsageData: false, showsMealFeedback: nil, remembersFromConversation: nil
             )
             try await store.save(
                 record,

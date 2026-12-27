@@ -66,7 +66,8 @@ public actor SyncEngine {
         try await save(
             AccountSettings(
                 id: id, sendsUsageData: sendsUsageData,
-                showsMealFeedback: current?.showsMealFeedback),
+                showsMealFeedback: current?.showsMealFeedback,
+                remembersFromConversation: current?.remembersFromConversation),
             enqueuing: .updateAccountSettings(id: id, sendsUsageData: sendsUsageData))
     }
 
@@ -125,8 +126,21 @@ public actor SyncEngine {
         try await save(
             AccountSettings(
                 id: id, sendsUsageData: UsageDataSetting.sendsUsageData(current),
-                showsMealFeedback: showsMealFeedback),
+                showsMealFeedback: showsMealFeedback,
+                remembersFromConversation: current?.remembersFromConversation),
             enqueuing: .updateMealFeedbackSetting(id: id, showsMealFeedback: showsMealFeedback))
+    }
+
+    private func setRemembersFromConversation(_ remembersFromConversation: Bool) async throws {
+        let id = AccountSettings.id(forAccountId: accountId)
+        let current = try await store.accountSettings()
+        try await save(
+            AccountSettings(
+                id: id, sendsUsageData: UsageDataSetting.sendsUsageData(current),
+                showsMealFeedback: current?.showsMealFeedback,
+                remembersFromConversation: remembersFromConversation),
+            enqueuing: .updatePersonalNoteReadingSetting(
+                id: id, remembersFromConversation: remembersFromConversation))
     }
 
     private func save(_ settings: AccountSettings, enqueuing write: AccountSettingsWrite)
@@ -452,6 +466,9 @@ public actor SyncEngine {
             return .written(recordCount: 1)
         case .setShowsMealFeedback(let showsMealFeedback):
             try await setShowsMealFeedback(showsMealFeedback)
+            return .written(recordCount: 1)
+        case .setRemembersFromConversation(let remembersFromConversation):
+            try await setRemembersFromConversation(remembersFromConversation)
             return .written(recordCount: 1)
         case .addPersonalNote(let typedBody):
             return try await addPersonalNote(typedBody)

@@ -30,6 +30,8 @@ struct SentSyncWritesTests {
                     writeId: UUID(), settingsId: UUID(), sendsUsageData: true),
                 .updateMealFeedbackSetting(
                     writeId: UUID(), settingsId: UUID(), showsMealFeedback: false),
+                .updatePersonalNoteReadingSetting(
+                    writeId: UUID(), settingsId: UUID(), remembersFromConversation: false),
                 .createMeal(writeId: UUID(), meal: try .fixture()),
                 .createUsualDishMeal(writeId: UUID(), meal: try .fixture()),
                 .updateMeal(
@@ -69,6 +71,11 @@ struct SentSyncWritesTests {
                         sentAt: Date(timeIntervalSince1970: 1_767_229_200), timeZone: tokyo)),
                 .resendSentTextAsConversation(writeId: UUID(), sentTextId: recordId),
                 .resendSentText(writeId: UUID(), sentTextId: recordId),
+                .createPersonalNote(
+                    writeId: UUID(), personalNoteId: recordId, body: "えびは食べられない"),
+                .updatePersonalNote(
+                    writeId: UUID(), personalNoteId: recordId, body: "えびは苦手"),
+                .deletePersonalNote(writeId: UUID(), personalNoteId: recordId),
             ]
             transport = .sync()
             client = NuToriAPIClient(
@@ -103,6 +110,7 @@ private enum SyncWriteCase: CaseIterable {
     case sourceDeletedWeightRecord
     case updateAccountSettings
     case updateMealFeedbackSetting
+    case updatePersonalNoteReadingSetting
     case createMeal
     case createUsualDishMeal
     case updateMeal
@@ -116,6 +124,9 @@ private enum SyncWriteCase: CaseIterable {
     case createSentText
     case resendSentTextAsConversation
     case resendSentText
+    case createPersonalNote
+    case updatePersonalNote
+    case deletePersonalNote
 
     init(_ write: SyncWrite) {
         switch write {
@@ -124,6 +135,7 @@ private enum SyncWriteCase: CaseIterable {
         case .sourceDeletedWeightRecord: self = .sourceDeletedWeightRecord
         case .updateAccountSettings: self = .updateAccountSettings
         case .updateMealFeedbackSetting: self = .updateMealFeedbackSetting
+        case .updatePersonalNoteReadingSetting: self = .updatePersonalNoteReadingSetting
         case .createMeal: self = .createMeal
         case .createUsualDishMeal: self = .createUsualDishMeal
         case .updateMeal: self = .updateMeal
@@ -137,6 +149,9 @@ private enum SyncWriteCase: CaseIterable {
         case .createSentText: self = .createSentText
         case .resendSentTextAsConversation: self = .resendSentTextAsConversation
         case .resendSentText: self = .resendSentText
+        case .createPersonalNote: self = .createPersonalNote
+        case .updatePersonalNote: self = .updatePersonalNote
+        case .deletePersonalNote: self = .deletePersonalNote
         }
     }
 }

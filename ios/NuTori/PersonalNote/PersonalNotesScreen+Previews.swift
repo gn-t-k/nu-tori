@@ -1,0 +1,32 @@
+#if DEBUG
+    import NuToriCore
+    import SwiftUI
+
+    #Preview("状態ごと", arguments: PersonalNotesScreen.Sample.allCases) { sample in
+        NavigationStack {
+            PersonalNotesScreen(
+                notes: sample.notes,
+                remembersFromConversation: sample != .notRemembering,
+                performEdit: { _ in .written(recordCount: 1) })
+        }
+    }
+
+    extension PersonalNotesScreen {
+        fileprivate enum Sample: CaseIterable {
+            case some
+            case undelivered
+            case none
+            case full
+            case notRemembering
+
+            var notes: PersonalNoteList {
+                switch self {
+                case .some, .notRemembering: .sample
+                case .undelivered: .sample(bodies: ["えびは食べられない", "お酒は週末だけ飲む"], undeliveredCount: 1)
+                case .none: .empty
+                case .full: .sample(bodies: (1...50).map { "覚えていること \($0)" })
+                }
+            }
+        }
+    }
+#endif

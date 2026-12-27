@@ -48,7 +48,7 @@ public struct UndeliveredRecords: Hashable, Sendable {
         contains(.sentText, id: sentTextId)
     }
 
-    public func containsPersonalNote(id noteId: UUID) -> Bool {
+    func containsPersonalNote(id noteId: UUID) -> Bool {
         contains(.personalNote, id: noteId)
     }
 

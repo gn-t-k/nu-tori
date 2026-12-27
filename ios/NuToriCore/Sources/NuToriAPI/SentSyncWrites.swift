@@ -46,6 +46,7 @@
                 .sourceDeletedWeightRecord(let writeId, _),
                 .updateAccountSettings(let writeId, _, _),
                 .updateMealFeedbackSetting(let writeId, _, _),
+                .updatePersonalNoteReadingSetting(let writeId, _, _),
                 .createMeal(let writeId, _), .createUsualDishMeal(let writeId, _),
                 .updateMeal(let writeId, _, _),
                 .deleteMeal(let writeId, _),

@@ -19,6 +19,10 @@ public struct AccountSettingsSyncKind: CacheApplying, RecordKindWrites {
         case .updateMealFeedbackSetting(let id, let showsMealFeedback):
             return .updateMealFeedbackSetting(
                 writeId: pending.writeId, settingsId: id, showsMealFeedback: showsMealFeedback)
+        case .updatePersonalNoteReadingSetting(let id, let remembersFromConversation):
+            return .updatePersonalNoteReadingSetting(
+                writeId: pending.writeId, settingsId: id,
+                remembersFromConversation: remembersFromConversation)
         }
     }
 
@@ -45,7 +49,8 @@ public struct AccountSettingsSyncKind: CacheApplying, RecordKindWrites {
                 .accountSettings(
                     SyncedAccountSettings(
                         id: settings.id, sendsUsageData: settings.sendsUsageData,
-                        showsMealFeedback: settings.showsMealFeedback))
+                        showsMealFeedback: settings.showsMealFeedback,
+                        remembersFromConversation: settings.remembersFromConversation))
             ]
         )
     }
@@ -67,7 +72,8 @@ public struct AccountSettingsSyncKind: CacheApplying, RecordKindWrites {
             if case .accountSettings(let settings) = change {
                 AccountSettings(
                     id: settings.id, sendsUsageData: settings.sendsUsageData,
-                    showsMealFeedback: settings.showsMealFeedback)
+                    showsMealFeedback: settings.showsMealFeedback,
+                    remembersFromConversation: settings.remembersFromConversation)
             } else {
                 latest
             }
