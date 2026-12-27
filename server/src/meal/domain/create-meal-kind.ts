@@ -14,6 +14,7 @@ import { readStoredRecord } from "../../domain/sync-ledger/read-stored-record";
 import { rejectWrite } from "../../domain/sync-ledger/reject-write";
 import type { RecordKind, WriteDecision } from "../../domain/sync-ledger/record-kind";
 import type { WriteReceiptId } from "../../domain/sync-ledger/create-sync-ledger";
+import type { MealFeedbackStore } from "../../meal-feedback/domain/meal-feedback-store";
 import type { MealEstimationStatusStore } from "../../meal-estimation-status/domain/meal-estimation-status-store";
 import type { IngredientStore } from "../../ingredient/domain/ingredient-store";
 import { isAcceptableSentTextBody } from "../../sent-text/domain/is-acceptable-sent-text-body";
@@ -58,6 +59,7 @@ type AddedRecordType =
   | "sent_text"
   | "sent_text_status"
   | "meal_estimation_status"
+  | "meal_feedback"
   | "dish"
   | "ingredient"
   | "dish_estimation_status";
@@ -73,6 +75,7 @@ type MealKindStores = {
   mealEstimationStatus: MealEstimationStatusStore;
   ingredient: IngredientStore;
   sentText: SentTextStore;
+  mealFeedback: MealFeedbackStore;
 };
 
 type NewMeal = Extract<MealWrite, { type: "create_meal" }>["meal"];

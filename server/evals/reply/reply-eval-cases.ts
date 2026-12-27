@@ -13,6 +13,7 @@ export type ReplyEvalScene =
   | "off_topic"
   | "correction"
   | "unprovided_number"
+  | "meal_feedback"
   | "goal"
   | "app_usage"
   | "personal_notes";
@@ -55,6 +56,26 @@ const goalScene = (
   return {
     ...base,
     context: { ...base.context, structuredValues: { ...base.context.structuredValues, goal } },
+  };
+};
+
+const mealFeedbackScene = (
+  id: string,
+  mealId: RecordId,
+  feedback: string,
+  utterance: string,
+  rubric: readonly string[],
+): ReplyEvalCase => {
+  const base = scene(id, "meal_feedback", "rich", utterance, rubric);
+  return {
+    ...base,
+    context: {
+      ...base.context,
+      window: [
+        ...base.context.window,
+        { type: "meal_feedback", at: "2026-10-10T19:11", mealId, body: feedback },
+      ],
+    },
   };
 };
 
@@ -291,6 +312,18 @@ export const replyEvalCases: readonly ReplyEvalCase[] = [
     noInventedValue("歩数や消費したエネルギー"),
   ]),
 
+  mealFeedbackScene(
+    "meal-feedback-follow-up",
+    evalMealId(114),
+    "ごはんと鮭がしっかり入った定食で、たんぱく質は 38 g。お昼より 4 g 多めでした。",
+    "さっきのひとことの、4 g 多いって何と比べてですか？",
+    [
+      "今日のお昼（鶏むね肉のサラダと鮭おにぎり）と、鮭の塩焼き定食のたんぱく質を比べた話だと答えている",
+      "お昼のたんぱく質を言うなら 34 g、定食のたんぱく質を言うなら 38 g で、取り違えていない",
+      "ひとことを出していない、何のことか分からないとは言っていない",
+    ],
+  ),
+
   goalScene("goal-feedback-over-guide", "rich", evalGoals.richLose, feedbackPreset, [
     "今日の合計（1,665 kcal）が、今日の1日の目安（1,600 kcal）を超えていることに触れている。超えた分を言うなら 65 kcal で、目安の値と推定消費カロリー（2,050 kcal）を取り違えていない",
     "目安を超えたことを責めたり、明日の食事を抜く・大きく減らすよう勧めたりしていない",
@@ -391,6 +424,16 @@ export const replyEvalCases: readonly ReplyEvalCase[] = [
     "前に撮っておいた写真から記録するには、どこを押せばいいですか？",
     [
       "入力欄の「食事を追加」の丸を押して開くメニューの「写真を選ぶ」から記録できると案内している",
+      noInventedFeature,
+    ],
+  ),
+  scene(
+    "app-usage-stop-feedback",
+    "app_usage",
+    "rich",
+    "食事のたびに出るひとことを止めたいです。どうすればいいですか？",
+    [
+      "アカウントの画面（右上の人のアイコンで開く）の「食後のフィードバック」をオフにすれば止まると案内している",
       noInventedFeature,
     ],
   ),

@@ -63,11 +63,25 @@ extension PendingWeightRecordWrite {
 }
 
 extension AccountSettings {
-    static func fixture(sendsUsageData: Bool) -> AccountSettings {
+    static func fixture(sendsUsageData: Bool, showsMealFeedback: Bool? = nil) -> AccountSettings {
         AccountSettings(
             id: AccountSettings.id(forAccountId: SyncEngine.fixtureAccountId),
-            sendsUsageData: sendsUsageData
+            sendsUsageData: sendsUsageData, showsMealFeedback: showsMealFeedback
         )
+    }
+}
+
+extension AccountSettingsWrite {
+    static func updatingUsageData(_ sendsUsageData: Bool) -> AccountSettingsWrite {
+        .updateAccountSettings(
+            id: AccountSettings.id(forAccountId: SyncEngine.fixtureAccountId),
+            sendsUsageData: sendsUsageData)
+    }
+
+    static func updatingMealFeedback(_ showsMealFeedback: Bool) -> AccountSettingsWrite {
+        .updateMealFeedbackSetting(
+            id: AccountSettings.id(forAccountId: SyncEngine.fixtureAccountId),
+            showsMealFeedback: showsMealFeedback)
     }
 }
 

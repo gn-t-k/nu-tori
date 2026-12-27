@@ -5,8 +5,14 @@ import { signInTestAccount } from "../../http/testing";
 import { pullSyncChanges, type PullResult } from "../../http/sync-routes/testing/pull-sync-changes";
 import { withoutAccountWideChanges } from "../../http/sync-routes/testing/without-account-wide-changes";
 import { pushSyncWrites, type PushResults } from "../../http/sync-routes/testing/push-sync-writes";
+import { enableUsageEventSending } from "../../http/sync-routes/testing/enable-usage-event-sending";
 import { readRows } from "../../http/sync-routes/testing/read-rows";
+import {
+  mockPostHogCaptureEndpointOk,
+  readPostHogCapturedEvents,
+} from "../../observability/testing";
 import { updateAccountSettingsWrite } from "./testing/update-account-settings-write";
+import { updateMealFeedbackSettingWrite } from "./testing/update-meal-feedback-setting-write";
 import { beforeEach, describe, expect, test } from "vitest";
 
 const settingsId = generateRecordId();
@@ -101,4 +107,94 @@ describe("アカウントの設定の同期", () => {
       ).toEqual([{ id: firstDevice, sends_usage_data: 1 }]);
     });
   });
+
+  const pullSettings = async () =>
+    (await (await pullSyncChanges(sessionToken)).json<PullResult>()).changes
+      .filter(({ kind }) => kind === "account_settings")
+      .map(({ record }) => record);
+
+  describe("記録が無いときに、食後のフィードバックの設定を送ったとき", () => {
+    let write: ReturnType<typeof updateMealFeedbackSettingWrite>;
+    let response: Response;
+    let captureSpy: ReturnType<typeof mockPostHogCaptureEndpointOk>;
+    beforeEach(async () => {
+      captureSpy = mockPostHogCaptureEndpointOk();
+      await enableUsageEventSending(accountId);
+      write = updateMealFeedbackSettingWrite(false, { accountSettingsId: settingsId });
+      response = await pushSyncWrites(sessionToken, { writes: [write] });
+    });
+
+    test("当てたと返すこと", async () => {
+      expect((await response.json<PushResults>()).results).toEqual([
+        { writeId: write.id, result: "applied" },
+      ]);
+    });
+
+    test("利用状況を送る既定のまま、設定が届くこと", async () => {
+      expect(await pullSettings()).toEqual([
+        { id: settingsId, sendsUsageData: true, showsMealFeedback: false },
+      ]);
+    });
+
+    test("初めて答えた出来事を送ること", () => {
+      expect(readSettingEvents(captureSpy)).toEqual([
+        { shows_meal_feedback: false, was_answered: false, $geoip_disable: true },
+      ]);
+    });
+
+    test("同じ値をもう一度送っても、変更と出来事を足さないこと", async () => {
+      await pushSyncWrites(sessionToken, { writes: [updateMealFeedbackSettingWrite(false)] });
+      expect({
+        changes: await readRows(
+          accountId,
+          "SELECT shows_meal_feedback FROM meal_feedback_setting_changes",
+        ),
+        eventCount: readSettingEvents(captureSpy).length,
+      }).toEqual({ changes: [{ shows_meal_feedback: 0 }], eventCount: 1 });
+    });
+
+    test("答えを変えると、あとの値が届き、答え直した出来事を送ること", async () => {
+      await pushSyncWrites(sessionToken, { writes: [updateMealFeedbackSettingWrite(true)] });
+      expect({
+        settings: await pullSettings(),
+        lastEvent: readSettingEvents(captureSpy).at(-1),
+      }).toEqual({
+        settings: [{ id: settingsId, sendsUsageData: true, showsMealFeedback: true }],
+        lastEvent: { shows_meal_feedback: true, was_answered: true, $geoip_disable: true },
+      });
+    });
+  });
+
+  describe("利用状況をオフにしたあとに、食後のフィードバックの設定を送ったとき", () => {
+    beforeEach(async () => {
+      await pushSyncWrites(sessionToken, {
+        writes: [
+          updateAccountSettingsWrite({
+            accountSettings: { id: settingsId, sendsUsageData: false },
+          }),
+          updateMealFeedbackSettingWrite(true),
+        ],
+      });
+    });
+
+    test("利用状況のオフを残すこと", async () => {
+      expect(await pullSettings()).toEqual([
+        { id: settingsId, sendsUsageData: false, showsMealFeedback: true },
+      ]);
+    });
+
+    test("そのあと利用状況を切り替えても、食後のフィードバックの設定を残すこと", async () => {
+      await pushSyncWrites(sessionToken, {
+        writes: [updateAccountSettingsWrite({ accountSettings: { sendsUsageData: true } })],
+      });
+      expect(await pullSettings()).toEqual([
+        { id: settingsId, sendsUsageData: true, showsMealFeedback: true },
+      ]);
+    });
+  });
 });
+
+const readSettingEvents = (captureSpy: ReturnType<typeof mockPostHogCaptureEndpointOk>) =>
+  readPostHogCapturedEvents(captureSpy)
+    .filter(({ event }) => event === "meal_feedback_setting_changed")
+    .map(({ properties }) => properties);

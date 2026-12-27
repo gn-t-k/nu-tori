@@ -43,7 +43,9 @@
         public var writeId: UUID {
             switch self {
             case .createWeightRecord(let writeId, _), .updateWeightRecord(let writeId, _),
-                .sourceDeletedWeightRecord(let writeId, _), .updateAccountSettings(let writeId, _),
+                .sourceDeletedWeightRecord(let writeId, _),
+                .updateAccountSettings(let writeId, _, _),
+                .updateMealFeedbackSetting(let writeId, _, _),
                 .createMeal(let writeId, _, _), .createUsualDishMeal(let writeId, _),
                 .updateMeal(let writeId, _, _),
                 .deleteMeal(let writeId, _),

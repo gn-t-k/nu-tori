@@ -185,9 +185,9 @@ struct UserEditTests {
                 recordedAt: meal.sentAt)
         }
 
-        @Test("同期を起こし、絞ったかと 20 件の外から選んだ数を観測に送ること")
+        @Test("食後のフィードバックが届くまで追いかけ、絞ったかと 20 件の外から選んだ数を観測に送ること")
         func reportsFilterUsage() {
-            #expect(edit.aftermath.followUp == .sync)
+            #expect(edit.aftermath.followUp == .estimation)
             #expect(
                 edit.aftermath.usage
                     == .written(

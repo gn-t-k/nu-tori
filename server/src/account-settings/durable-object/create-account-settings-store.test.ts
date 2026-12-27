@@ -57,5 +57,14 @@ describe("アカウントの設定の置き場", () => {
       });
       expect(found).toEqual({ id: settings1, sendsUsageData: true });
     });
+
+    test("食後のフィードバックの設定を2回入れると、あとの値を読めること", async () => {
+      const found = await withStore(seed, (store) => {
+        store.saveMealFeedbackSetting({ id: settings1, showsMealFeedback: true });
+        store.saveMealFeedbackSetting({ id: settings1, showsMealFeedback: false });
+        return store.find();
+      });
+      expect(found).toEqual({ id: settings1, sendsUsageData: false, showsMealFeedback: false });
+    });
   });
 });

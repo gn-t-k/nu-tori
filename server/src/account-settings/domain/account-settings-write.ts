@@ -1,7 +1,14 @@
 import type { AccountSettings } from "./account-settings";
 
-export type AccountSettingsWrite = {
-  id: string;
-  type: "update_account_settings";
-  accountSettings: AccountSettings;
-};
+export type AccountSettingsWrite =
+  | {
+      id: string;
+      type: "update_account_settings";
+      accountSettings: Pick<AccountSettings, "id" | "sendsUsageData">;
+    }
+  // 端末が古い sendsUsageData を持ったまま送っても、利用状況の設定を巻き戻さないよう、書き込みを分ける
+  | {
+      id: string;
+      type: "update_meal_feedback_setting";
+      accountSettings: { id: AccountSettings["id"]; showsMealFeedback: boolean };
+    };

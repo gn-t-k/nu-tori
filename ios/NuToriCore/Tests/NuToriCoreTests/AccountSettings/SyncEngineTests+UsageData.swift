@@ -26,7 +26,7 @@ extension SyncEngineTests {
                 let pending = try #require(store.pendingAccountSettings.first)
                 #expect(store.settings == expectedSettings)
                 #expect(store.pendingAccountSettings.count == 1)
-                #expect(pending.write == .updateAccountSettings(expectedSettings))
+                #expect(pending.write == .updatingUsageData(false))
                 #expect(pending.enqueuedAt == SyncEngine.fixtureNow)
             }
         }
@@ -43,8 +43,8 @@ extension SyncEngineTests {
                 engine = .fixture(store: store, transport: .sync())
                 expectedSettings = .fixture(sendsUsageData: true)
                 expectedWrites = [
-                    .updateAccountSettings(.fixture(sendsUsageData: false)),
-                    .updateAccountSettings(.fixture(sendsUsageData: true)),
+                    .updatingUsageData(false),
+                    .updatingUsageData(true),
                 ]
             }
 
@@ -66,20 +66,15 @@ extension SyncEngineTests {
             let store: SyncBoxMock<RecordCacheMock>
             let transport: ClientTransportMock
             let engine: SyncEngine
-            let expectedSettings: SyncedAccountSettings
 
             init() throws {
-                expectedSettings = SyncedAccountSettings(
-                    id: AccountSettings.id(forAccountId: SyncEngine.fixtureAccountId),
-                    sendsUsageData: false
-                )
                 store = try .ok(
                     accountSettings: .fixture(sendsUsageData: false),
                     pendingEntries: [
                         try PendingAccountSettingsWrite(
                             writeId: UUID(),
                             enqueuedAt: SyncEngine.fixtureNow,
-                            write: .updateAccountSettings(.fixture(sendsUsageData: false))
+                            write: .updatingUsageData(false)
                         ).entry()
                     ]
                 )
@@ -95,7 +90,10 @@ extension SyncEngineTests {
                 #expect(
                     write
                         == .updateAccountSettings(
-                            writeId: write.writeId, settings: expectedSettings))
+                            writeId: write.writeId,
+                            settingsId: AccountSettings.id(
+                                forAccountId: SyncEngine.fixtureAccountId),
+                            sendsUsageData: false))
                 #expect(store.pendingAccountSettings.isEmpty)
                 #expect(result == SyncResult(rejectedWrites: [], ending: .finished))
             }
@@ -115,7 +113,7 @@ extension SyncEngineTests {
                         try PendingAccountSettingsWrite(
                             writeId: UUID(),
                             enqueuedAt: SyncEngine.fixtureNow,
-                            write: .updateAccountSettings(.fixture(sendsUsageData: false))
+                            write: .updatingUsageData(false)
                         ).entry()
                     ]
                 )

@@ -78,7 +78,7 @@ struct PendingWriteEntryTests {
         init() {
             write = PendingAccountSettingsWrite(
                 writeId: UUID(), enqueuedAt: SyncEngine.fixtureNow,
-                write: .updateAccountSettings(.fixture(sendsUsageData: false)))
+                write: .updatingUsageData(false))
         }
 
         @Test("種類の名前を account-settings にすること")
@@ -141,8 +141,7 @@ struct PendingWriteEntryTests {
             #expect(entry.kind == .accountSettings)
             #expect(
                 try PendingAccountSettingsWrite(entry: entry).write
-                    == .updateAccountSettings(
-                        AccountSettings(id: settingsId, sendsUsageData: false)))
+                    == .updateAccountSettings(id: settingsId, sendsUsageData: false))
         }
     }
 

@@ -7,7 +7,7 @@ nu-tori のサーバー。TypeScript で書き、Cloudflare で動かす（ADR-0
 - D1 と R2 は、`wrangler.jsonc` に書く前に、開発者に場所のヒント（`--location apac`）を付けて手で作ってもらう。デプロイのときの自動作成は場所のヒントを渡せず、CI が作ると CI の近くに置かれる。`wrangler.jsonc` には名前だけを書き、CI は名前で見つける
 - Workers で動かないライブラリが要る処理が出たら、その部分だけ別の基盤に置く
 - 秘密の値は `wrangler secret` に置き、`wrangler.jsonc` の `secrets.required`（使う環境に。本番だけの値は本番だけ）に名前を書く。GitHub Actions の秘密の値を足すときは `docs/agents/ci.md` を読む
-- 推定・読み分け・返事（LLM の提供元、その鍵と費用の上限、Workers AI と AI Gateway、成分表のデータファイル）に触るときは、`docs/agents/server-llm.md` を読む
+- 推定・読み分け・返事・食後のフィードバック（LLM の提供元、その鍵と費用の上限、Workers AI と AI Gateway、成分表のデータファイル）に触るときは、`docs/agents/server-llm.md` を読む
 
 ## 層
 

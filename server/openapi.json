@@ -25,6 +25,7 @@
           "ingredient",
           "meal",
           "meal_estimation_status",
+          "meal_feedback",
           "notice",
           "personal_note",
           "personal_note_reading",
@@ -47,6 +48,10 @@
           },
           "sendsUsageData": {
             "type": "boolean"
+          },
+          "showsMealFeedback": {
+            "type": "boolean",
+            "description": "食事のあとにフィードバックを出すか。まだ答えていなければ無い"
           }
         },
         "required": [
@@ -573,6 +578,27 @@
           "status"
         ],
         "description": "kind が meal_estimation_status の変更の record。recordId は食事の ID。食事が消えたら kind が meal_estimation_status_deletion で record が空の変更が届く"
+      },
+      "MealFeedbackRecord": {
+        "type": "object",
+        "properties": {
+          "mealId": {
+            "type": "string"
+          },
+          "body": {
+            "type": "string"
+          },
+          "asksSetting": {
+            "type": "boolean",
+            "description": "この文の下で、食事のたびにフィードバックを出すかを聞くか。アカウントで1つの食事だけが true。答えたあとも true のまま"
+          }
+        },
+        "required": [
+          "mealId",
+          "body",
+          "asksSetting"
+        ],
+        "description": "kind が meal_feedback の変更の record。食事のあとに AI が書いたフィードバック。recordId は食事の ID。食事が消えたら kind が meal_feedback_deletion で record が空の変更が届く"
       },
       "NoticeRecord": {
         "type": "object",
@@ -1188,6 +1214,9 @@
             "$ref": "#/components/schemas/UpdateAccountSettingsWrite"
           },
           {
+            "$ref": "#/components/schemas/UpdateMealFeedbackSettingWrite"
+          },
+          {
             "$ref": "#/components/schemas/DeleteDishWrite"
           },
           {
@@ -1255,6 +1284,7 @@
           "propertyName": "type",
           "mapping": {
             "update_account_settings": "#/components/schemas/UpdateAccountSettingsWrite",
+            "update_meal_feedback_setting": "#/components/schemas/UpdateMealFeedbackSettingWrite",
             "delete_dish": "#/components/schemas/DeleteDishWrite",
             "update_dish": "#/components/schemas/UpdateDishWrite",
             "create_dish": "#/components/schemas/CreateDishWrite",
@@ -1311,6 +1341,46 @@
             "required": [
               "id",
               "sendsUsageData"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "type",
+          "accountSettings"
+        ]
+      },
+      "UpdateMealFeedbackSettingWrite": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^[\\da-f]{8}-[\\da-f]{4}-[\\da-f]{4}-[\\da-f]{4}-[\\da-f]{12}$",
+            "description": "冪等の鍵"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "update_meal_feedback_setting"
+            ]
+          },
+          "accountSettings": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^[\\da-f]{8}-[\\da-f]{4}-[\\da-f]{4}-[\\da-f]{4}-[\\da-f]{12}$",
+                "description": "端末で振ったアカウントの設定の ID。アカウント ID から名前空間を分けた UUID v5 で出す。サーバーは ID では探さず、アカウントに1件の記録として持つ"
+              },
+              "showsMealFeedback": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "id",
+              "showsMealFeedback"
             ]
           }
         },
@@ -1583,7 +1653,7 @@
               "id",
               "body"
             ],
-            "description": "写真に添えた文。食事と一緒に、食事と読み分け済みの送った文章として作り、料理と量の推定に使う。送った時刻とタイムゾーンは食事と同じ。body の受け付ける値は create_sent_text と同じ"
+            "description": "写真に添えた文。食事と読み分け済みの送った文章として作り、料理と量の推定に使う。送った時刻とタイムゾーンは食事と同じ。body の受け付ける値は create_sent_text と同じ"
           }
         },
         "required": [

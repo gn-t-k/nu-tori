@@ -124,18 +124,21 @@ extension SyncEngineTests {
                 try await store.apply(
                     SyncBoxResult(changes: [
                         .mealEstimationStatus(
-                            SyncedMealEstimationStatus(mealId: meal.id, status: .awaitingPhotos))
+                            SyncedMealEstimationStatus(mealId: meal.id, status: .awaitingPhotos)),
+                        .mealFeedback(
+                            .init(mealId: meal.id, body: "消える食事のひとこと", asksSetting: false)),
                     ]))
                 card = MealCard(meal: meal, status: .awaitingPhotos, recordedOnThisDevice: true)
             }
 
-            @Test("その場で食事と推定の状態をキャッシュから消すこと")
+            @Test("その場で食事と推定の状態とひとことをキャッシュから消すこと")
             func removesFromCacheAtOnce() async throws {
                 _ = try await engine.apply(
                     .deleteMeal(card, deletedAt: SyncEngine.fixtureNow), in: .gmt)
 
                 #expect(store.cache.meals[meal.id] == nil)
                 #expect(store.cache.estimationStatuses[meal.id] == nil)
+                #expect(store.cache.mealFeedbacks[meal.id] == nil)
             }
 
             @Test("その場で、その食事の料理・材料・料理の推定の状態をキャッシュから消し、ほかの食事のものは残すこと")

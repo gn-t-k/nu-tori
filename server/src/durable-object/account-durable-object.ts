@@ -16,6 +16,7 @@ import type { SyncClientState } from "../domain/sync-client-state";
 import type { SyncWrite } from "../domain/sync-write";
 import { createEstimationProvider } from "../estimation/durable-object/create-estimation-provider";
 import { createMealPhotoArchive } from "../meal/durable-object/create-meal-photo-archive";
+import { createMealFeedbackProvider } from "../meal-feedback/durable-object/create-meal-feedback-provider";
 import { createReplyWatchers } from "../reply/domain/create-reply-watchers";
 import { createConversationProvider } from "../reply/durable-object/create-conversation-provider";
 import { createReplyStream } from "../reply/durable-object/create-reply-stream";
@@ -272,6 +273,7 @@ export const AccountDurableObject = instrumentDurableObjectWithSentry(
         mealPhotoArchive: createMealPhotoArchive(this.env.PHOTOS, accountId),
         estimationProvider: createEstimationProvider(this.env, accountId),
         conversationProvider: createConversationProvider(this.env, accountId),
+        mealFeedbackProvider: createMealFeedbackProvider(this.env, accountId),
         replyWatchers: this.replyWatchers,
         armAlarmAt: (alarmAt) => this.ctx.storage.setAlarm(alarmAt),
       });
@@ -293,6 +295,7 @@ export const AccountDurableObject = instrumentDurableObjectWithSentry(
         classifications: ran.classifications,
         estimationAttempts: ran.attempts,
         replyAttempts: ran.replyAttempts,
+        mealFeedbacks: ran.mealFeedbacks,
         durationMs: Date.now() - startedAt,
       });
       // Sentry に届け、Cloudflare のアラームのやり直しに任せる

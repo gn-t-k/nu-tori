@@ -4,6 +4,7 @@ import type { TokenUsage } from "./token-usage";
 import type { IngredientNutrientSource } from "../ingredient/domain/ingredient";
 import type { MealReceivedEntry } from "../meal/domain/meal-received-entry";
 import type { MealPhotoReceiptFailedError } from "./receive-meal-photo";
+import type { MealFeedbackOutcome } from "../meal-feedback/domain/meal-feedback-outcome";
 import type { DailyGuideLimitType, DailyGuideMainReason } from "../daily-guide/domain/daily-guide";
 import type { InitialExpenditureSource } from "../expenditure-estimate/domain/expenditure-estimate";
 import type { GoalDirection } from "../goal/domain/goal-direction";
@@ -155,6 +156,18 @@ export type UsageEvent =
   | {
       name: "goal_moved_to_maintenance";
       daysAfterDeadline: number;
+    }
+  | {
+      // 本文・話題・すすめの理由は含めない（ADR-0017）
+      name: "meal_feedback_ended";
+      result: MealFeedbackOutcome["result"];
+      usage: TokenUsage | undefined;
+      providerErrorType: string | undefined;
+    }
+  | {
+      name: "meal_feedback_setting_changed";
+      showsMealFeedback: boolean;
+      wasAnswered: boolean;
     }
   | {
       name: "sync_pending_writes_reported";

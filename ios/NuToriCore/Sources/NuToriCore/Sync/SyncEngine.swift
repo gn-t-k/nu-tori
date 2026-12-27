@@ -61,15 +61,13 @@ public actor SyncEngine {
     }
 
     public func setSendsUsageData(_ sendsUsageData: Bool) async throws {
-        let settings = AccountSettings(
-            id: AccountSettings.id(forAccountId: accountId),
-            sendsUsageData: sendsUsageData
-        )
-        try await writingCache {
-            try await store.apply(
-                AccountSettingsSyncKind().saving(
-                    settings, enqueuing: pending(.updateAccountSettings(settings))))
-        }
+        let id = AccountSettings.id(forAccountId: accountId)
+        let current = try await store.accountSettings()
+        try await save(
+            AccountSettings(
+                id: id, sendsUsageData: sendsUsageData,
+                showsMealFeedback: current?.showsMealFeedback),
+            enqueuing: .updateAccountSettings(id: id, sendsUsageData: sendsUsageData))
     }
 
     public func usageDataSetting() async throws -> UsageDataSetting {
@@ -120,6 +118,25 @@ public actor SyncEngine {
     private let weightHealthExport: any WeightHealthExport
     private let nutritionHealthExport: any NutritionHealthExport
     private let mealPhotos: MealPhotos
+
+    private func setShowsMealFeedback(_ showsMealFeedback: Bool) async throws {
+        let id = AccountSettings.id(forAccountId: accountId)
+        let current = try await store.accountSettings()
+        try await save(
+            AccountSettings(
+                id: id, sendsUsageData: UsageDataSetting.sendsUsageData(current),
+                showsMealFeedback: showsMealFeedback),
+            enqueuing: .updateMealFeedbackSetting(id: id, showsMealFeedback: showsMealFeedback))
+    }
+
+    private func save(_ settings: AccountSettings, enqueuing write: AccountSettingsWrite)
+        async throws
+    {
+        try await writingCache {
+            try await store.apply(
+                AccountSettingsSyncKind().saving(settings, enqueuing: pending(write)))
+        }
+    }
 
     private func save(_ write: WeightEntry.Write) async throws -> WeightRecord {
         switch write {
@@ -412,6 +429,9 @@ public actor SyncEngine {
             return .written(recordCount: 1)
         case .resendReply(let sentTextId, _):
             try await resend(sentTextId: sentTextId)
+            return .written(recordCount: 1)
+        case .setShowsMealFeedback(let showsMealFeedback):
+            try await setShowsMealFeedback(showsMealFeedback)
             return .written(recordCount: 1)
         }
     }

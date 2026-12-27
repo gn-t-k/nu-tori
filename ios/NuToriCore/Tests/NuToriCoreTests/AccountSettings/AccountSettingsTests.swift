@@ -4,6 +4,22 @@ import Testing
 
 @Suite("アカウントの設定")
 struct AccountSettingsTests {
+    @Suite("食後のフィードバックを出すか")
+    struct ShowsMealFeedback {
+        @Test("設定が無いか、まだ答えていなければ、出すとみなすこと")
+        func defaultsToOn() {
+            #expect(AccountSettings.showsMealFeedback(nil))
+            #expect(AccountSettings.showsMealFeedback(.fixture(sendsUsageData: true)))
+        }
+
+        @Test("出さないと答えていれば、出さないこと")
+        func followsAnswer() {
+            #expect(
+                !AccountSettings.showsMealFeedback(
+                    .fixture(sendsUsageData: true, showsMealFeedback: false)))
+        }
+    }
+
     @Suite("アカウント ID から設定の ID を出すとき")
     struct DeriveId {
         let accountId: String
