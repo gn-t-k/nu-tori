@@ -307,7 +307,7 @@ describe("材料を足す・消す・入れ替える書き込みの同期", () =
         entered: await readRows(accountId, "SELECT * FROM entered_nutrient_ingredients"),
       }).toEqual({
         versions: [3, 4],
-        leftoverRowsByTable: { dish_ingredient_edits: 1 },
+        leftoverRowsByTable: { dish_ingredient_edits: 2 },
         added: [],
         entered: [],
       });

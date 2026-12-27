@@ -104,7 +104,13 @@ const toSourceContents = (
   dishes: MealContents["dishes"],
 ): MealFeedbackSourceContents | undefined => {
   const nutrition = computeKnownNutrition(dishes.flatMap(({ ingredients }) => ingredients));
-  if (nutrition === undefined || dishes.some(({ ingredients }) => ingredients.length === 0)) {
+  if (
+    nutrition === undefined ||
+    dishes.some(
+      ({ ingredients, keepsOnlyAddedIngredients }) =>
+        ingredients.length === 0 || keepsOnlyAddedIngredients,
+    )
+  ) {
     return undefined;
   }
   return {

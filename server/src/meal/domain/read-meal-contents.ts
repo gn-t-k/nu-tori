@@ -1,5 +1,6 @@
 import { match } from "ts-pattern";
 import { dishAwaitsReestimation } from "../../dish-estimation-status/domain/dish-awaits-reestimation";
+import { keepsOnlyAddedIngredients } from "../../dish-estimation-status/domain/keeps-only-added-ingredients";
 import type { RecordId } from "../../domain/record-id";
 import type { RecordKindStores } from "../../domain/record-kind-stores";
 import { computeMealEstimationStatus } from "../../meal-estimation-status/domain/compute-meal-estimation-status";
@@ -24,16 +25,24 @@ export const readMealContents = (
       return dish === undefined ? [] : [dish];
     })
     .toSorted((a, b) => a.positionInMeal - b.positionInMeal || a.id.localeCompare(b.id))
-    .map((dish) => ({
-      dish,
-      ingredients: stores.ingredient
+    .map((dish) => {
+      const ingredients = stores.ingredient
         .findCurrentIdsOfDish(dish.id)
         .flatMap((ingredientId) => {
           const ingredient = stores.ingredient.find(ingredientId);
           return ingredient === undefined ? [] : [ingredient];
         })
-        .toSorted((a, b) => a.positionInDish - b.positionInDish || a.id.localeCompare(b.id)),
-    }));
+        .toSorted((a, b) => a.positionInDish - b.positionInDish || a.id.localeCompare(b.id));
+      return {
+        dish,
+        ingredients,
+        keepsOnlyAddedIngredients: keepsOnlyAddedIngredients(
+          stores.dishEstimationStatus,
+          dish.id,
+          ingredients.length,
+        ),
+      };
+    });
   const awaitsDish = dishes.some(({ dish }) =>
     dishAwaitsReestimation(stores.dishEstimationStatus, dish.id),
   );

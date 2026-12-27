@@ -26,7 +26,7 @@ struct HealthDishChanges {
             dishes
             .compactMap { dish -> (dish: Dish, meal: Meal)? in
                 guard let meal = mealsById[dish.mealId],
-                    dish.quantity != nil || statuses[dish.id]?.stage == .estimated,
+                    dish.quantity != nil || Self.endedEstimation(statuses[dish.id]),
                     ingredientsByDish[dish.id] != nil,
                     !Self.awaitsEstimation(statuses[dish.id]),
                     dish.version > (written[dish.id] ?? 0)
@@ -46,6 +46,10 @@ struct HealthDishChanges {
                         progress: .settled, failedAdditionName: nil),
                     meal: $0.meal)
             }
+    }
+
+    private static func endedEstimation(_ status: DishEstimationStatus?) -> Bool {
+        status != nil && !awaitsEstimation(status)
     }
 
     private static func awaitsEstimation(_ status: DishEstimationStatus?) -> Bool {

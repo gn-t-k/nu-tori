@@ -2,6 +2,7 @@ import { match } from "ts-pattern";
 import { computeCalendarDay } from "../../domain/compute-calendar-day";
 import type { RecordId } from "../../domain/record-id";
 import type { RecordKindStores } from "../../domain/record-kind-stores";
+import { keepsOnlyAddedIngredients } from "../../dish-estimation-status/domain/keeps-only-added-ingredients";
 import { readDishEstimationStatus } from "../../dish-estimation-status/domain/read-dish-estimation-status";
 import { computeNutrientTotal } from "../../ingredient/domain/compute-nutrient-total";
 import type { NutrientAmount } from "../../ingredient/domain/nutrient-amount";
@@ -49,7 +50,11 @@ const readMealEnergy = (stores: RecordedEnergyIntakeStores, mealId: RecordId): N
   if (
     isAwaitingMealEstimation(status) ||
     (status === "failed" && dishes.length === 0) ||
-    dishes.some(({ dishId }) => isDishEnergyUnknown(stores, dishId))
+    dishes.some(
+      ({ dishId, ingredients }) =>
+        isDishEnergyUnknown(stores, dishId) ||
+        keepsOnlyAddedIngredients(stores.dishEstimationStatus, dishId, ingredients.length),
+    )
   ) {
     return { type: "unknown" };
   }

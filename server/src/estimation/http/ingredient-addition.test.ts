@@ -1,4 +1,4 @@
-import { runDurableObjectAlarm } from "cloudflare:test";
+import { runDurableObjectAlarm, runInDurableObject } from "cloudflare:test";
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, test } from "vitest";
 import { mockExchangeAppleAuthorizationCodeOk } from "../../auth/exchange-apple-authorization-code/exchange-apple-authorization-code.mock";
@@ -10,7 +10,10 @@ import { updateDishWrite } from "../../dish/http/testing/update-dish-write";
 import { addDays } from "../../domain/add-days";
 import { computeCalendarDayInTimeZone } from "../../domain/compute-calendar-day-in-time-zone";
 import { LlmCallBadRequestError } from "../../domain/llm-call-bad-request-error";
-import { generateRecordId } from "../../domain/record-id";
+import { generateRecordId, recordIdSchema } from "../../domain/record-id";
+import { createRecordKindStores } from "../../durable-object/create-record-kind-stores";
+import { readRecordedEnergyIntakes } from "../../expenditure-estimate/domain/read-recorded-energy-intakes";
+import { readMealFeedbackSource } from "../../meal-feedback/domain/read-meal-feedback-source";
 import { getAccountDurableObject } from "../../durable-object/get-account-durable-object";
 import { enableUsageEventSending } from "../../http/sync-routes/testing/enable-usage-event-sending";
 import { pushSyncWrites, type PushResults } from "../../http/sync-routes/testing/push-sync-writes";
@@ -236,12 +239,20 @@ describe("名前と量から材料を足す推定", () => {
     });
 
     describe("そのあと数字を入れて足したとき", () => {
+      let enteredId: string;
       beforeEach(async () => {
         clock.advance(1000);
-        await pushApplied(enterIngredientWrite(dishId));
+        const enter = enterIngredientWrite(dishId);
+        enteredId = enter.ingredientId;
+        await pushApplied(enter);
       });
 
       test("推定できなかった知らせが消えること", async () => {
+        expect((await readContents()).status).toEqual({ dishId, status: "estimated" });
+      });
+
+      test("足した材料を消しても、消えた知らせが戻らないこと", async () => {
+        await pushApplied(deleteIngredientWrite(enteredId));
         expect((await readContents()).status).toEqual({ dishId, status: "estimated" });
       });
     });
@@ -291,6 +302,53 @@ describe("名前と量から材料を足す推定", () => {
       });
     });
   });
+
+  describe.each(["failed", "no_dishes"])(
+    "数字を入れて足したあと、名前を直した推定し直しが %s で終わったとき",
+    (status) => {
+      beforeEach(async () => {
+        await pushApplied(enterIngredientWrite(dishId));
+        clock.advance(1000);
+        if (status === "failed") {
+          mockCreateEstimationProviderError(
+            new LlmCallBadRequestError({ errorType: "invalid_request_error" }),
+          );
+        } else {
+          mockCreateEstimationProviderOk({ identifiedDishes: { dishes: [] } });
+        }
+        await pushApplied(updateDishWrite(dishId, { name: "謎の料理" }));
+        await runEstimationAlarm(accountId);
+      });
+
+      test("足した材料だけの栄養を、食べた分のすべてとして数えないこと", async () => {
+        const { recorded, contents } = await runInDurableObject(
+          getAccountDurableObject(env, accountId),
+          (_, state) => {
+            const stores = createRecordKindStores(state.storage, {
+              isTestUser: false,
+              billingStartedOn: "2026-01-01",
+            });
+            const mealId = stores.dish.find(recordIdSchema.parse(dishId))?.mealId;
+            const meal = mealId === undefined ? undefined : stores.meal.find(mealId);
+            if (meal === undefined) {
+              throw new Error("料理の食事が無い");
+            }
+            return {
+              recorded: readRecordedEnergyIntakes(stores, new Date(0)),
+              contents: readMealFeedbackSource(stores, meal, new Date()).meals.map(
+                (source) => source.contents,
+              ),
+            };
+          },
+        );
+        expect({ status: (await readContents()).status, recorded, contents }).toEqual({
+          status: { dishId, status },
+          recorded: [],
+          contents: [undefined],
+        });
+      });
+    },
+  );
 
   describe("名前を直して推定できなくなった、材料の無い料理に足したとき", () => {
     beforeEach(async () => {

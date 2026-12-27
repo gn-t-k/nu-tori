@@ -171,13 +171,16 @@ const assembleStructuredValues = (
       mealId: meal.id,
       eatenAt: formatEatenAt(meal),
       estimation,
-      dishes: dishes.map(({ dish, ingredients }) => ({
+      dishes: dishes.map(({ dish, ingredients, keepsOnlyAddedIngredients }) => ({
         name: dish.name,
         quantity:
           dish.quantity === undefined
             ? undefined
             : { value: dish.quantity.value, unit: dish.quantity.unit },
-        nutrients: computeNutrients(ingredients),
+        nutrients: computeNutrients(
+          ingredients,
+          keepsOnlyAddedIngredients ? markIncomplete : undefined,
+        ),
       })),
     })),
     todayNutrients: todayMeals.length === 0 ? undefined : computeDayNutrients(todayMeals),
@@ -345,7 +348,13 @@ const computeNutrients = (
 const computeDayNutrients = (meals: readonly MealContents[]): ReplyContextNutrients =>
   computeNutrients(
     meals.flatMap(({ dishes }) => dishes.flatMap(({ ingredients }) => ingredients)),
-    meals.every(({ estimation }) => estimation === "settled") ? undefined : markIncomplete,
+    meals.every(
+      ({ estimation, dishes }) =>
+        estimation === "settled" &&
+        !dishes.some(({ keepsOnlyAddedIngredients }) => keepsOnlyAddedIngredients),
+    )
+      ? undefined
+      : markIncomplete,
   );
 
 const markIncomplete = (amount: NutrientAmount): NutrientAmount =>

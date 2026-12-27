@@ -5,7 +5,11 @@ import type { Meal } from "./meal";
 export type MealContents = {
   meal: Meal;
   estimation: MealEstimationProgress;
-  dishes: readonly { dish: Dish; ingredients: readonly Ingredient[] }[];
+  dishes: readonly {
+    dish: Dish;
+    ingredients: readonly Ingredient[];
+    keepsOnlyAddedIngredients: boolean;
+  }[];
 };
 
 export type MealEstimationProgress = "awaiting" | "failed" | "settled";

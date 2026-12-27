@@ -1,15 +1,13 @@
-import { and, eq, inArray, max } from "drizzle-orm";
+import { and, eq, max } from "drizzle-orm";
 import type { DrizzleSqliteDODatabase } from "drizzle-orm/durable-sqlite";
 import { dishTables } from "../../dish/durable-object/dish-tables";
 import { syncLedgerTables } from "../../durable-object/sync-ledger-tables";
 import { toEstimationSchedule } from "../../estimation/domain/to-estimation-schedule";
 import { estimationTables } from "../../estimation/durable-object/estimation-tables";
 import { toIngredientAddition } from "../../estimation/domain/to-ingredient-addition";
-import { ingredientTables } from "../../ingredient/durable-object/ingredient-tables";
 import type { DishEstimationStatusStore } from "../domain/dish-estimation-status-store";
 
-const { dishEstimationSchedules, dishIngredientAdditionSchedules } = dishTables;
-const { ingredients, addedIngredients } = ingredientTables;
+const { dishEstimationSchedules, dishIngredientAdditionSchedules, dishIngredientEdits } = dishTables;
 const { syncRequestLogs, syncWriteReceipts } = syncLedgerTables;
 const {
   estimationSchedules,
@@ -71,22 +69,9 @@ export const createDishEstimationStatusStore = (
   findLatestIngredientEnteredAt: (dishId) =>
     db
       .select({ receivedAt: max(syncRequestLogs.receivedAt) })
-      .from(syncWriteReceipts)
+      .from(dishIngredientEdits)
+      .innerJoin(syncWriteReceipts, eq(syncWriteReceipts.id, dishIngredientEdits.syncWriteReceiptId))
       .innerJoin(syncRequestLogs, eq(syncRequestLogs.id, syncWriteReceipts.syncRequestLogId))
-      .where(
-        and(
-          eq(syncWriteReceipts.recordType, "ingredient"),
-          eq(syncWriteReceipts.kind, "create"),
-          eq(syncWriteReceipts.result, "applied"),
-          inArray(
-            syncWriteReceipts.recordId,
-            db
-              .select({ id: addedIngredients.ingredientId })
-              .from(addedIngredients)
-              .innerJoin(ingredients, eq(ingredients.id, addedIngredients.ingredientId))
-              .where(eq(ingredients.dishId, dishId)),
-          ),
-        ),
-      )
+      .where(and(eq(dishIngredientEdits.dishId, dishId), eq(syncWriteReceipts.kind, "create")))
       .get()?.receivedAt ?? undefined,
 });

@@ -254,10 +254,10 @@ const changeIngredientsOfDish = (
     before.id,
   );
   change();
-  const versionIncrement = before.version + 1 - findDish(stores, before.id).version;
-  if (versionIncrement > 0) {
-    stores.dish.insertIngredientEdit(receiptId, { dishId: before.id, versionIncrement });
-  }
+  stores.dish.insertIngredientEdit(receiptId, {
+    dishId: before.id,
+    versionIncrement: Math.max(0, before.version + 1 - findDish(stores, before.id).version),
+  });
   statuses.addChanges();
 };
 

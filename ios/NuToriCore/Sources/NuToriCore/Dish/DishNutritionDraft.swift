@@ -64,7 +64,9 @@ public struct DishNutritionDraft: Hashable, Sendable {
         guard !nutrients.isEmpty else { return .unacceptable }
         return .entry(
             IngredientEntry(
-                dish: contents.dish, name: contents.dish.name, amount: amount,
+                dish: contents.dish,
+                name: AcceptedRange.ingredientNameTrimmedLength.bounds.fieldText(
+                    typed: contents.dish.name), amount: amount,
                 nutrients: nutrients, replacedIngredientIds: contents.ingredients.map(\.id)))
     }
 

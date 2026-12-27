@@ -66,6 +66,15 @@ struct DishNutritionDraftTests {
             #expect(entry.replacedIngredientIds == contents.ingredients.map(\.id))
         }
 
+        @Test("料理の名前が材料の名前の上限より長ければ、上限までにすること")
+        func shortensLongName() throws {
+            let contents = contents(name: String(repeating: "あ", count: 101))
+            let entry = try #require(
+                DishNutritionDraft(contents: contents, typed: [.energyKcal: "720"]).entry)
+
+            #expect(entry.name == String(repeating: "あ", count: 100))
+        }
+
         @Test("直していない項目とシートに出さない栄養は、丸める前の今の合計を使うこと")
         func keepsOtherTotals() throws {
             let entry = try #require(
