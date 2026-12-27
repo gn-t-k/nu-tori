@@ -57,7 +57,9 @@
                 .createSentText(let writeId, _), .resendSentTextAsConversation(let writeId, _),
                 .resendSentText(let writeId, _),
                 .createPersonalNote(let writeId, _, _), .updatePersonalNote(let writeId, _, _),
-                .deletePersonalNote(let writeId, _):
+                .deletePersonalNote(let writeId, _),
+                .answerPersonalNoteQuestion(let writeId, _, _, _),
+                .undoPersonalNoteChange(let writeId, _, _):
                 writeId
             }
         }

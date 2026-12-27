@@ -9,6 +9,27 @@ public struct PersonalNoteReading: Hashable, Sendable {
         self.changes = changes
     }
 
+    func change(id: UUID) -> Change? {
+        changes.first { $0.id == id }
+    }
+
+    func isAsking(changeId: UUID) -> Bool {
+        change(id: changeId)?.kind.isQuestion ?? false
+    }
+
+    func replacingKind(ofChange changeId: UUID, with kind: Kind) -> PersonalNoteReading {
+        PersonalNoteReading(
+            sentTextId: sentTextId,
+            changes: changes.map { $0.id == changeId ? Change(id: changeId, kind: kind) : $0 })
+    }
+
+    func decliningQuestions() -> PersonalNoteReading? {
+        guard changes.contains(where: { $0.kind.isQuestion }) else { return nil }
+        return PersonalNoteReading(
+            sentTextId: sentTextId,
+            changes: changes.map { $0.kind.isQuestion ? Change(id: $0.id, kind: .declined) : $0 })
+    }
+
     public struct Change: Hashable, Sendable, Identifiable {
         public let id: UUID
         public let kind: Kind
@@ -26,5 +47,9 @@ public struct PersonalNoteReading: Hashable, Sendable {
         case asked(personalNoteId: UUID, body: String)
         case declined
         case undone
+
+        fileprivate var isQuestion: Bool {
+            if case .asked = self { true } else { false }
+        }
     }
 }

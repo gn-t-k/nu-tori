@@ -70,6 +70,10 @@
                 return .init(
                     records: [], startedOn: today, estimatedDishes: Self.oyakodon(mealId:),
                     answerSentText: Self.answer(sentText:), sentTextAnswerPulls: 5)
+            case .personalNotes:
+                return .init(
+                    records: [], startedOn: today, answerSentText: Self.replyAboutNote(to:),
+                    readPersonalNote: Self.readPersonalNote(in:))
             case .goalSetup:
                 return .init(
                     records: [todaysManualWeight], startedOn: today,
@@ -408,6 +412,30 @@
             // swiftlint:disable:next no_default_in_switch - UI テストの場面は、決めた文章のほかに答えない
             default:
                 nil
+            }
+        }
+
+        nonisolated private static func replyAboutNote(to body: String)
+            -> FakeSyncServer.SentTextAnswer?
+        {
+            switch body {
+            case "えびは食べられないけど夜なに食べよう": .reply("鮭の塩焼きと、野菜の多いみそ汁はどうでしょう。")
+            case "えびを食べられるようになったよ": .reply("よかったですね。えびは脂質が少なく、たんぱく質をとりやすい食材です。")
+            case "痛風と言われた": .reply("ビールとレバーは控えめにして、水を多めにとりましょう。")
+            // swiftlint:disable:next no_default_in_switch - UI テストの場面は、決めた文章のほかに答えない
+            default: nil
+            }
+        }
+
+        nonisolated private static func readPersonalNote(in body: String)
+            -> FakeSyncServer.PersonalNoteFinding?
+        {
+            switch body {
+            case "えびは食べられないけど夜なに食べよう": .adds("えびは食べられない")
+            case "えびを食べられるようになったよ": .removes("えびは食べられない")
+            case "痛風と言われた": .asks("痛風がある")
+            // swiftlint:disable:next no_default_in_switch - UI テストの場面は、決めた文章からだけ読み取る
+            default: nil
             }
         }
 

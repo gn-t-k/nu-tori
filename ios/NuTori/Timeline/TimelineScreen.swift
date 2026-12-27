@@ -93,6 +93,15 @@ struct TimelineScreen: View {
                 }
                 .accessibilityIdentifier("account-screen")
             }
+            .sheet(isPresented: isPresenting(.personalNotes)) {
+                NavigationStack {
+                    PersonalNotesScreenContainer(
+                        undelivered: snapshot.undelivered, performEdit: performEdit
+                    ) {
+                        send(.dismissed(.personalNotes))
+                    }
+                }
+            }
             .paywallSheet(paywallRequest, actions: paywallActions)
             .sheet(isPresented: summaryPresented) {
                 if case .daySummary(let summaryDay) = navigation.presentation, let loaded {
@@ -502,6 +511,21 @@ struct TimelineScreen: View {
                     Task { await capture(.replyMealOpened) }
                 },
                 loadPhoto: mealActions.loadPhoto
+            )
+            .id(item.id)
+        case .personalNoteReading(let reading):
+            PersonalNoteReadingView(
+                reading: reading,
+                answer: { changeId, remembers in
+                    Task {
+                        await commit(
+                            .answerPersonalNoteQuestion(changeId: changeId, remembers: remembers))
+                    }
+                },
+                undo: { changeId in
+                    Task { await commit(.undoPersonalNoteChange(changeId: changeId)) }
+                },
+                openPersonalNotes: { send(.personalNotesTapped) }
             )
             .id(item.id)
         case .mealFeedback(let feedback):

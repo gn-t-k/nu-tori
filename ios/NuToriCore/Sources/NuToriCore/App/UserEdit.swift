@@ -20,6 +20,8 @@ public enum UserEdit: Sendable {
     case addPersonalNote(String)
     case rewritePersonalNote(PersonalNote, to: String)
     case deletePersonalNote(PersonalNote)
+    case answerPersonalNoteQuestion(changeId: UUID, remembers: Bool)
+    case undoPersonalNoteChange(changeId: UUID)
 
     public var aftermath: Aftermath {
         switch self {
@@ -78,7 +80,8 @@ public enum UserEdit: Sendable {
                 replacing: sentTextId, followUp: .replies,
                 usage: .written(.replyRegenerateTapped(reason)))
         case .setShowsMealFeedback, .setRemembersFromConversation, .addPersonalNote,
-            .rewritePersonalNote, .deletePersonalNote:
+            .rewritePersonalNote, .deletePersonalNote, .answerPersonalNoteQuestion,
+            .undoPersonalNoteChange:
             return Aftermath(replacing: nil, followUp: .sync, usage: .none)
         }
     }
@@ -93,7 +96,8 @@ public enum UserEdit: Sendable {
             .addDish, .renameDish,
             .correctDishQuantity, .correctIngredientQuantity, .sendText, .resendReply,
             .setShowsMealFeedback, .setRemembersFromConversation, .addPersonalNote,
-            .rewritePersonalNote, .deletePersonalNote:
+            .rewritePersonalNote, .deletePersonalNote, .answerPersonalNoteQuestion,
+            .undoPersonalNoteChange:
             .none
         }
     }

@@ -21,6 +21,7 @@ public struct TimelineSnapshot: Sendable {
         expenditureEstimates: [ExpenditureEstimate], subscriptionStatus: SubscriptionStatus?,
         undelivered: UndeliveredRecords, conversation: Timeline.Conversation,
         mealFeedbacks: [MealFeedback], showsMealFeedback: Bool?,
+        personalNoteReadings: [PersonalNoteReading], personalNotes: [PersonalNote],
         today: CalendarDay, now: Date, timeZone: TimeZone
     ) {
         let goalRecords = GoalRecords(
@@ -54,6 +55,9 @@ public struct TimelineSnapshot: Sendable {
                     } ?? [],
                     mealFeedbacks: mealFeedbacks.map {
                         MealFeedbackItem($0, showsMealFeedback: showsMealFeedback)
+                    },
+                    personalNoteReadings: personalNoteReadings.compactMap {
+                        PersonalNoteReadingItem($0, notes: personalNotes)
                     }),
                 firstDay: firstDay, today: today)
         }

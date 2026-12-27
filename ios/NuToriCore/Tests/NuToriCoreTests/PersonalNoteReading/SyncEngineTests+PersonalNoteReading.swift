@@ -1,0 +1,102 @@
+import Foundation
+import NuToriAPI
+import NuToriCore
+import NuToriTestSupport
+import Testing
+
+extension SyncEngineTests {
+    @Suite("会話から変えた覚えていることに答える")
+    struct SettlePersonalNoteChange {
+        let store: SyncBoxMock<RecordCacheMock>
+        let transport: ClientTransportMock
+        let engine: SyncEngine
+        let sentTextId = UUID()
+        let changeId = UUID()
+        let noteId = UUID()
+
+        init() throws {
+            store = try .ok()
+            transport = .sync()
+            engine = .fixture(store: store, transport: transport)
+        }
+
+        private func cache(_ kind: PersonalNoteReading.Kind) {
+            store.cache.personalNoteReadingCache.upsert(
+                PersonalNoteReading(
+                    sentTextId: sentTextId, changes: [.init(id: changeId, kind: kind)]))
+        }
+
+        private var kinds: [PersonalNoteReading.Kind] {
+            store.cache.personalNoteReadingCache.all().flatMap { $0.changes.map(\.kind) }
+        }
+
+        @Test("「覚える」と答えると、その場で一覧に足し、答えを送ること")
+        func remembers() async throws {
+            cache(.asked(personalNoteId: noteId, body: "痛風がある"))
+
+            _ = try await engine.apply(
+                .answerPersonalNoteQuestion(changeId: changeId, remembers: true), in: .gmt)
+            _ = try await engine.sync()
+
+            let write = try #require(transport.pushBodies.first?.writes.first)
+            #expect(kinds == [.added(personalNoteId: noteId)])
+            #expect(
+                store.cache.personalNoteCache.all().map { [$0.id.uuidString, $0.body] }
+                    == [[noteId.uuidString, "痛風がある"]])
+            #expect(
+                write
+                    == .answerPersonalNoteQuestion(
+                        writeId: write.writeId, sentTextId: sentTextId, changeId: changeId,
+                        remembers: true))
+        }
+
+        @Test("「覚えない」と答えると、ほかの文章で聞いていることも閉じて、何も覚えないこと")
+        func declinesAll() async throws {
+            cache(.asked(personalNoteId: noteId, body: "痛風がある"))
+            store.cache.personalNoteReadingCache.upsert(
+                PersonalNoteReading(
+                    sentTextId: UUID(),
+                    changes: [
+                        .init(id: UUID(), kind: .asked(personalNoteId: UUID(), body: "薬を飲んでいる"))
+                    ]))
+
+            _ = try await engine.apply(
+                .answerPersonalNoteQuestion(changeId: changeId, remembers: false), in: .gmt)
+
+            #expect(kinds == [.declined, .declined])
+            #expect(store.cache.personalNoteCache.all().isEmpty)
+            #expect(store.entries.count == 1)
+        }
+
+        @Test("書き換えを元に戻すと、その場で前の文にすること")
+        func undoesReplacement() async throws {
+            store.cache.personalNoteCache.upsert(
+                PersonalNote(id: noteId, body: "コーヒーは飲まない", addedAt: .distantPast))
+            cache(.replaced(personalNoteId: noteId, previousBody: "コーヒーは朝だけ"))
+
+            _ = try await engine.apply(.undoPersonalNoteChange(changeId: changeId), in: .gmt)
+            _ = try await engine.sync()
+
+            let write = try #require(transport.pushBodies.first?.writes.first)
+            #expect(kinds == [.undone])
+            #expect(
+                store.cache.personalNoteCache.all() == [
+                    PersonalNote(id: noteId, body: "コーヒーは朝だけ", addedAt: .distantPast)
+                ])
+            #expect(
+                write
+                    == .undoPersonalNoteChange(
+                        writeId: write.writeId, sentTextId: sentTextId, changeId: changeId))
+        }
+
+        @Test("もう元に戻せない変更は、戻そうとしても書かないこと")
+        func ignoresUndoWithoutPreviousBody() async throws {
+            cache(.removed(personalNoteId: noteId, previousBody: nil))
+
+            #expect(
+                try await engine.apply(.undoPersonalNoteChange(changeId: changeId), in: .gmt)
+                    == .unwritten)
+            #expect(store.entries.isEmpty)
+        }
+    }
+}

@@ -12,6 +12,8 @@ public struct TimelineNavigation: Equatable, Sendable {
             presentation = .daySummary(day)
         case .accountTapped:
             presentation = .account
+        case .personalNotesTapped:
+            presentation = .personalNotes
         case .paywallRequested(let entry):
             hideCameraNotice()
             if let request = snapshot.paywallRequest(from: entry) {
@@ -112,6 +114,7 @@ public struct TimelineNavigation: Equatable, Sendable {
     public enum Presentation: Equatable, Sendable {
         case daySummary(CalendarDay)
         case account
+        case personalNotes
         case paywall(PaywallRequest)
         case weightEntry(Phase)
         case camera(Phase)
@@ -122,7 +125,8 @@ public struct TimelineNavigation: Equatable, Sendable {
         fileprivate var returnsToTimeline: Bool {
             switch self {
             case .weightEntry(.showing), .camera(.showing), .usualDishes: true
-            case .daySummary, .account, .paywall, .weightEntry(.preparing), .camera(.preparing),
+            case .daySummary, .account, .personalNotes, .paywall, .weightEntry(.preparing),
+                .camera(.preparing),
                 .photoPicker, .cameraPermissionNotice:
                 false
             }
@@ -137,6 +141,7 @@ public struct TimelineNavigation: Equatable, Sendable {
     public enum Event: Equatable, Sendable {
         case dayRingTapped(CalendarDay)
         case accountTapped
+        case personalNotesTapped
         case paywallRequested(ClientUsageEvent.PaywallEntry)
         case goalSetupRequested(GoalSetupObservation.Entry)
         case goalScreenRequested(ClientUsageEvent.GoalScreenEntry)

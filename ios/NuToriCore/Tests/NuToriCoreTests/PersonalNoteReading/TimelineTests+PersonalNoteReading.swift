@@ -1,0 +1,109 @@
+import Foundation
+import NuToriCore
+import Testing
+
+extension TimelineTests {
+    @Suite("会話から変えた覚えていることの置き場")
+    struct PlacingPersonalNoteReading {
+        let sentText: SentText
+        let note = PersonalNote(id: UUID(), body: "えびは食べられない", addedAt: .distantPast)
+
+        init() throws {
+            sentText = try .fixture("えびは食べられない", sentAt: "2026-11-02T10:00:00+09:00")
+        }
+
+        private func items(
+            _ kinds: [PersonalNoteReading.Kind], notes: [PersonalNote] = [], replied: Bool = true
+        ) throws -> [Timeline.Item] {
+            let snapshot = try TimelineSnapshot.fixture(
+                conversation: Timeline.Conversation(
+                    sentTexts: [sentText],
+                    statuses: [
+                        sentText.id: SentTextStatus(
+                            classification: .conversation, reply: replied ? .replied : .awaiting)
+                    ],
+                    replies: replied
+                        ? [
+                            AiUtterance(
+                                id: UUID(), body: "鮭はどうでしょう", sentTextId: sentText.id, mealIds: [])
+                        ]
+                        : [],
+                    streams: [:]),
+                personalNoteReadings: [
+                    PersonalNoteReading(
+                        sentTextId: sentText.id,
+                        changes: kinds.map { .init(id: UUID(), kind: $0) })
+                ],
+                personalNotes: notes)
+            return try #require(snapshot.timeline).days.flatMap(\.items)
+        }
+
+        private func contents(
+            _ kinds: [PersonalNoteReading.Kind], notes: [PersonalNote] = []
+        ) throws -> [PersonalNoteReadingItem.Line.Content] {
+            try items(kinds, notes: notes).flatMap {
+                item -> [PersonalNoteReadingItem.Line.Content] in
+                if case .personalNoteReading(let reading) = item {
+                    reading.lines.map(\.content)
+                } else {
+                    []
+                }
+            }
+        }
+
+        @Test("返事のすぐ下に、AI の発言として並べること")
+        func belowReply() throws {
+            let items = try items([.added(personalNoteId: note.id)], notes: [note])
+
+            #expect(items.map(\.speaker) == [.me, .ai, .ai])
+            #expect(items.last?.id == "personal-note-reading-\(sentText.id.uuidString)")
+        }
+
+        @Test("返事が届くまでは並べないこと")
+        func hiddenUntilReplied() throws {
+            let items = try items(
+                [.added(personalNoteId: note.id)], notes: [note], replied: false)
+
+            #expect(items.map(\.speaker) == [.me])
+        }
+
+        @Test("覚えたことは、一覧の今の文で出すこと")
+        func remembered() throws {
+            #expect(
+                try contents([.added(personalNoteId: note.id)], notes: [note])
+                    == [.remembered("えびは食べられない")])
+        }
+
+        @Test("覚えたあとに消したものは、並べないこと")
+        func deletedNote() throws {
+            #expect(try items([.added(personalNoteId: note.id)]).map(\.speaker) == [.me, .ai])
+        }
+
+        @Test("書き換えと削除は、元に戻せるあいだは前の文を出すこと")
+        func undoable() throws {
+            #expect(
+                try contents(
+                    [
+                        .replaced(personalNoteId: note.id, previousBody: "えびは苦手"),
+                        .removed(personalNoteId: UUID(), previousBody: "お酒は飲まない"),
+                    ], notes: [note])
+                    == [.replaced(from: "えびは苦手", to: "えびは食べられない"), .removed("お酒は飲まない")])
+        }
+
+        @Test("元に戻せなくなったら、書き換えは今の文だけを出し、削除は並べないこと")
+        func noLongerUndoable() throws {
+            #expect(
+                try contents(
+                    [
+                        .replaced(personalNoteId: note.id, previousBody: nil),
+                        .removed(personalNoteId: UUID(), previousBody: nil),
+                    ], notes: [note])
+                    == [.remembered("えびは食べられない")])
+        }
+
+        @Test("2つ聞いて断ったら、断った知らせは1つだけ出すこと")
+        func declinedOnce() throws {
+            #expect(try contents([.declined, .declined]) == [.declined])
+        }
+    }
+}

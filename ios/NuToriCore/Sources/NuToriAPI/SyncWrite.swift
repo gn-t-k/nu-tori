@@ -24,4 +24,7 @@ public enum SyncWrite: Sendable, Equatable {
     case createPersonalNote(writeId: UUID, personalNoteId: UUID, body: String)
     case updatePersonalNote(writeId: UUID, personalNoteId: UUID, body: String)
     case deletePersonalNote(writeId: UUID, personalNoteId: UUID)
+    case answerPersonalNoteQuestion(
+        writeId: UUID, sentTextId: UUID, changeId: UUID, remembers: Bool)
+    case undoPersonalNoteChange(writeId: UUID, sentTextId: UUID, changeId: UUID)
 }

@@ -1,0 +1,32 @@
+# 覚えていること
+
+使う人の事情や好みの一覧。アカウントの画面から開き、自分で足す・書き換える・消す。会話で伝えたことは、返事の下に「覚えました」と出て一覧に入る。病名などは「覚えておきますか？」と聞き、「覚える」を押したものだけが入る。
+
+## Sub-features
+
+- `note-edit` 一覧で足す・書き換える・消す
+- `note-off` 「会話から覚える」を止める
+- `note-read` 返事の下に、覚えたこと・書き換えたこと・消したことが出る
+- `note-ask` 病名などを聞き、「覚える」「覚えない」で答える
+- `note-undo` 会話からの書き換えと削除を元に戻す
+
+## How to get to it (user POV)
+
+- タイムラインの右上のアカウント（`account`）を押し、「覚えていること」（`personal-notes-row`）を押す。「追加」（`personal-note-add`）か行（`personal-note`）を押す。行を左へ送ると「削除」が出る
+- 同じ画面の「会話から覚える」を切り替える
+- 事情を書いて送り、返事の下の「覚えました」（`personal-note-reading-remembered`）を押すと、一覧が開く
+- 返事の下の「覚える」（`personal-note-reading-remember`）・「覚えない」（`personal-note-reading-decline`）・「元に戻す」（`personal-note-reading-undo`）を押す
+
+## Driving it with verify-ios
+
+Preconditions:
+
+- なし（場面が、決めた本文から決めたことだけを読み取る偽の同期サーバーを作る）
+
+- **自分で直す・止める。** `$S/ui-test.sh EditPersonalNotesUITests`
+- **会話から覚える・聞かれて答える・元に戻す。** `$S/ui-test.sh RememberFromConversationUITests`
+- **手で見るとき。** `$S/launch.sh "$run" signed-in personal-notes` で開き、「痛風と言われた」を送る。返事が届いて数秒で「覚えておきますか？」が出る
+
+## Gotchas
+
+- 偽の同期サーバーは、決まった本文にだけ答えて読み取る（`UITestLaunch+SyncScenario.swift` の `replyAboutNote(to:)` と `readPersonalNote(in:)`）。病名と好みの見分けは、サーバーの地図の[覚えていること](../../verify-server/features/personal-notes.md)で確かめる

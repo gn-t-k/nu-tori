@@ -311,7 +311,15 @@ public actor RecordSync {
             awaiting: { try await engine.sentTextsAwaitingResponse() },
             watching: { await self.replyWatches.connectedSentTextIds },
             sync: { try await self.sync() })
+        Task { try? await followPersonalNoteReading() }
         followEstimationInBackground(startedAt: sentAt)
+    }
+
+    private func followPersonalNoteReading() async throws {
+        let followUp = PersonalNoteReadingFollowUp(
+            repliedAt: clock.monotonicNow(), cache: store, now: clock.monotonicNow,
+            wait: clock.wait)
+        try await followUp.run { try await self.sync() }
     }
 
     private func followReplies(_ engine: SyncEngine) async {
