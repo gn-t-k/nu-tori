@@ -257,7 +257,7 @@
                 return [
                     .sentText(
                         SyncedSentText(
-                            id: sentTextId, body: TextPreset.mealFeedbackSoFar.text,
+                            id: sentTextId, body: "ここまでの食事のフィードバックをください。",
                             sentAt: date(day.calendarDay, hour: 21, minute: 0), timeZone: timeZone)),
                     .sentTextStatus(
                         SyncedSentTextStatus(

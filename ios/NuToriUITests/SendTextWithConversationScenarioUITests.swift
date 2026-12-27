@@ -14,9 +14,9 @@ final class SendTextWithConversationScenarioUITests: XCTestCase {
     }
 
     func test_書いて送ると返事が届き食事の文章を会話として送り直し作れなかった文章を送り直せること() {
-        app.buttons.matching(identifier: "preset-chip").element(boundBy: 0).tap()
-        XCTAssertTrue(app.buttons["composer-send"].waitForExistence(timeout: 5))
-        app.buttons["composer-send"].tap()
+        XCTAssertEqual(app.composerField.value as? String, "例：昼にカレー食べた")
+        attachScreenshot(of: app, named: "まだ何も記録していない日の入力欄")
+        send("ここまでの食事のフィードバックをください。")
         XCTAssertTrue(element("reply-reading").waitForExistence(timeout: 10))
         XCTAssertTrue(app.element("sent-text-bubble", containing: "フィードバック").exists)
         attachScreenshot(of: app, named: "読んでいます")

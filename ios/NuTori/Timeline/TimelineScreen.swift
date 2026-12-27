@@ -655,6 +655,7 @@ struct TimelineScreen: View {
             preparingWeightEntry: navigation.presentation == .weightEntry(.preparing),
             showsCameraNotice: navigation.presentation == .cameraPermissionNotice,
             showsUsualDishes: !snapshot.usualDishCandidates.isEmpty,
+            example: snapshot.composerExample,
             focusRequests: composerFocusRequests,
             addMealMenuRequests: addMealMenuRequests,
             row: { draft, fieldFocused in
@@ -692,10 +693,6 @@ struct TimelineScreen: View {
             },
             onWeight: { send(.weightEntryTapped) },
             onUsualDishes: { send(.usualDishesTapped) },
-            onPresetTapped: { preset in
-                send(.composerTapped)
-                Task { await capture(.presetTapped(preset)) }
-            },
             onFocused: { send(.composerFocused) },
             onSend: {
                 // 確かめている途中の写真も、いっしょに送る

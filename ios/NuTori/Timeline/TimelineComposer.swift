@@ -10,6 +10,7 @@ struct TimelineComposer: View {
     let preparingWeightEntry: Bool
     let showsCameraNotice: Bool
     let showsUsualDishes: Bool
+    let example: ComposerExample
     let focusRequests: Int
     let addMealMenuRequests: Int
     let row: (_ draft: ComposerDraft, _ fieldFocused: Bool) -> ComposerRow
@@ -22,7 +23,6 @@ struct TimelineComposer: View {
     let onPickPhotos: () -> Void
     let onWeight: () -> Void
     let onUsualDishes: () -> Void
-    let onPresetTapped: (TextPreset) -> Void
     let onFocused: () -> Void
     let onSend: () -> Void
     let onOpenPaywall: () -> Void
@@ -71,11 +71,12 @@ struct TimelineComposer: View {
                 }
                 aiReplyNote
             }
+            .animation(Self.motion, value: row(draft, fieldFocused) == .hidden)
             .animation(Self.motion, value: draft.photos)
             .animation(Self.motion, value: draft.usualDishes)
             .padding(.horizontal)
             .padding(.vertical, 8)
-            // 抜けるプリセットの行はバーが縮んだあとも元の位置で薄れるので、バーの外（タイムラインの上）に描かないよう切る。
+            // 抜ける行（いつもの料理の候補、写真）はバーが縮んだあとも元の位置で薄れるので、バーの外（タイムラインの上）に描かないよう切る。
             .clipped()
             .background(.bar)
         }
@@ -136,9 +137,6 @@ struct TimelineComposer: View {
         case .usualDishes(let candidates):
             suggestions(candidates)
                 .transition(.opacity)
-        case .presets:
-            presets
-                .transition(.opacity)
         case .hidden:
             EmptyView()
         }
@@ -172,25 +170,6 @@ struct TimelineComposer: View {
         .disabled(isSending)
     }
 
-    private var presets: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 12) {
-                ForEach(TextPreset.allCases, id: \.self) { preset in
-                    Button {
-                        edit { $0.insert(preset) }
-                        fieldFocused = true
-                        onPresetTapped(preset)
-                    } label: {
-                        chipLabel(Text(preset.title))
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityIdentifier("preset-chip")
-                }
-            }
-        }
-        .scrollClipDisabled()
-    }
-
     private func chipLabel(_ text: Text) -> some View {
         text
             .font(.footnote)
@@ -214,7 +193,7 @@ struct TimelineComposer: View {
             .font(.footnote)
             // 課金画面を開くので、ほかの画面を開く文字のボタンと同じ Primary の文字と › で見分けさせる
             .foregroundStyle(Color.accentColor)
-            // DESIGN.md（余白は標準に任せる）に従わず、プリセットのチップと同じ高さ 32、左右 12 にそろえる
+            // DESIGN.md（余白は標準に任せる）に従わず、チップを高さ 32、左右 12 にする。標準の .padding()（16）では高さが 32 を超えるため
             .padding(.horizontal, 12)
             .padding(.vertical, 6)
             .background(Color(.secondarySystemGroupedBackground), in: Capsule())
@@ -281,9 +260,9 @@ struct TimelineComposer: View {
     private var textRow: some View {
         HStack(alignment: .bottom, spacing: 8) {
             TextField(
-                draft.hasPhotos ? "例：ごはん少なめ" : "書く",
+                (draft.hasPhotos ? ComposerExample.caption : example).text,
                 text: Binding(
-                    get: { draft.text.text }, set: { text in edit { $0.text = text } }),
+                    get: { draft.text.text }, set: { text in onEdit { $0.text = text } }),
                 axis: .vertical
             )
             .font(.body)
@@ -363,18 +342,6 @@ struct TimelineComposer: View {
     }
 
     private var canSend: Bool { draft.canSend && !requiresSubscription && !isSending }
-
-    private func edit(_ change: (inout TextDraft) -> Void) {
-        var next = draft
-        change(&next.text)
-        let wasHidden = row(draft, fieldFocused) == .hidden
-        let becomesHidden = row(next, fieldFocused) == .hidden
-        guard wasHidden != becomesHidden else {
-            onEdit(change)
-            return
-        }
-        withAnimation(Self.motion) { onEdit(change) }
-    }
 
     private var weightScaleIcon: some View {
         Image("WeightScale")

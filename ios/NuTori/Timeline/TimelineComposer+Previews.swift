@@ -13,6 +13,7 @@
                 preparingWeightEntry: sample.preparingWeightEntry,
                 showsCameraNotice: sample.showsCameraNotice,
                 showsUsualDishes: true,
+                example: .eatenMeal,
                 focusRequests: 0,
                 addMealMenuRequests: 0,
                 row: { draft, _ in sample.row(for: draft) },
@@ -25,7 +26,6 @@
                 onPickPhotos: {},
                 onWeight: {},
                 onUsualDishes: {},
-                onPresetTapped: { _ in },
                 onFocused: {},
                 onSend: {},
                 onOpenPaywall: {}
@@ -40,7 +40,6 @@
             case preparingWeightEntry
             case cameraNotPermitted
             case writing
-            case presetInserted
             case onlyWhitespace
             case nearLimit
             case overLimit
@@ -57,7 +56,7 @@
             var requiresSubscription: Bool {
                 switch self {
                 case .subscriptionExpired, .subscriptionExpiredWhileWriting: true
-                case .idle, .preparingWeightEntry, .cameraNotPermitted, .writing, .presetInserted,
+                case .idle, .preparingWeightEntry, .cameraNotPermitted, .writing,
                     .onlyWhitespace, .nearLimit, .overLimit, .photo, .captioned, .fullOfPhotos,
                     .suggestingUsualDishes, .filteringUsualDishes, .usualDishesAttached,
                     .usualDishesAndPhoto:
@@ -68,7 +67,7 @@
             var preparingWeightEntry: Bool {
                 switch self {
                 case .preparingWeightEntry: true
-                case .idle, .cameraNotPermitted, .writing, .presetInserted, .onlyWhitespace,
+                case .idle, .cameraNotPermitted, .writing, .onlyWhitespace,
                     .nearLimit, .overLimit, .photo, .captioned, .fullOfPhotos,
                     .suggestingUsualDishes, .filteringUsualDishes, .usualDishesAttached,
                     .usualDishesAndPhoto,
@@ -80,7 +79,7 @@
             var showsCameraNotice: Bool {
                 switch self {
                 case .cameraNotPermitted: true
-                case .idle, .preparingWeightEntry, .writing, .presetInserted, .onlyWhitespace,
+                case .idle, .preparingWeightEntry, .writing, .onlyWhitespace,
                     .nearLimit, .overLimit, .photo, .captioned, .fullOfPhotos,
                     .suggestingUsualDishes, .filteringUsualDishes, .usualDishesAttached,
                     .usualDishesAndPhoto,
@@ -115,7 +114,7 @@
                 case .suggestingUsualDishes, .filteringUsualDishes, .usualDishesAttached,
                     .usualDishesAndPhoto:
                     true
-                case .idle, .preparingWeightEntry, .cameraNotPermitted, .writing, .presetInserted,
+                case .idle, .preparingWeightEntry, .cameraNotPermitted, .writing,
                     .onlyWhitespace, .nearLimit, .overLimit, .photo, .captioned, .fullOfPhotos,
                     .subscriptionExpired, .subscriptionExpiredWhileWriting:
                     false
@@ -125,7 +124,7 @@
             private var usualDishCount: Int {
                 switch self {
                 case .usualDishesAttached, .usualDishesAndPhoto: 2
-                case .idle, .preparingWeightEntry, .cameraNotPermitted, .writing, .presetInserted,
+                case .idle, .preparingWeightEntry, .cameraNotPermitted, .writing,
                     .onlyWhitespace, .nearLimit, .overLimit, .photo, .captioned, .fullOfPhotos,
                     .suggestingUsualDishes, .filteringUsualDishes, .subscriptionExpired,
                     .subscriptionExpiredWhileWriting:
@@ -137,7 +136,7 @@
                 switch self {
                 case .photo, .captioned, .usualDishesAndPhoto: 1
                 case .fullOfPhotos: MealDraft.maxPhotosPerMeal
-                case .idle, .preparingWeightEntry, .cameraNotPermitted, .writing, .presetInserted,
+                case .idle, .preparingWeightEntry, .cameraNotPermitted, .writing,
                     .onlyWhitespace, .nearLimit, .overLimit, .suggestingUsualDishes,
                     .filteringUsualDishes, .usualDishesAttached, .subscriptionExpired,
                     .subscriptionExpiredWhileWriting:
@@ -156,8 +155,6 @@
                     TextDraft(text: "夜は定食屋で生姜焼き定食。ご飯は半分残して、味噌汁は全部飲んだ")
                 case .captioned, .usualDishesAndPhoto:
                     TextDraft(text: "ご飯は大盛り。味噌汁は半分残した")
-                case .presetInserted:
-                    TextDraft(text: TextPreset.mealFeedbackSoFar.text)
                 case .onlyWhitespace:
                     TextDraft(text: "  ")
                 case .nearLimit:

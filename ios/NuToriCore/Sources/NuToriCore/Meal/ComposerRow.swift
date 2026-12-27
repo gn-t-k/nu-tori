@@ -1,7 +1,6 @@
 public enum ComposerRow: Equatable, Sendable {
     case subscriptionRequired
     case usualDishes([UsualDishCandidate])
-    case presets
     case hidden
 
     public init(
@@ -21,7 +20,7 @@ public enum ComposerRow: Equatable, Sendable {
                 return
             }
         }
-        self = draft.showsPresets ? .presets : .hidden
+        self = .hidden
     }
 }
 

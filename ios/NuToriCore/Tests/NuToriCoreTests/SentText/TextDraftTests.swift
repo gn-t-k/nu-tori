@@ -17,11 +17,6 @@ struct TextDraftTests {
             #expect(!draft.canSend)
         }
 
-        @Test("プリセットを出すこと")
-        func showsPresets() {
-            #expect(draft.showsPresets)
-        }
-
         @Test("残りの字数を出さないこと")
         func hidesRemaining() {
             #expect(draft.lengthNotice == nil)
@@ -39,11 +34,6 @@ struct TextDraftTests {
         @Test("送れないこと")
         func cannotSend() {
             #expect(!draft.canSend)
-        }
-
-        @Test("プリセットを隠すこと")
-        func hidesPresets() {
-            #expect(!draft.showsPresets)
         }
     }
 
@@ -138,70 +128,8 @@ struct TextDraftTests {
         }
     }
 
-    @Suite("プリセットを押したとき")
-    struct PresetInserted {
-        var draft: TextDraft
-
-        init() {
-            draft = TextDraft.empty
-            draft.insert(.nextMealAdvice)
-        }
-
-        @Test("プリセットの文面を書く欄に入れること")
-        func insertsText() {
-            #expect(draft.text == "次の食事のアドバイスをください。")
-        }
-
-        @Test("プリセットを隠すこと")
-        func hidesPresets() {
-            #expect(!draft.showsPresets)
-        }
-
-        @Test("送ったときの出来事に、プリセットの種類と書き換えていないことと字数を載せること")
-        func sentEventCarriesPreset() {
-            #expect(
-                draft.sentEvent
-                    == .textSent(preset: .nextMealAdvice, editedPreset: false, length: 16))
-        }
-    }
-
-    @Suite("プリセットの文面に書き足したとき")
-    struct PresetEdited {
-        var draft: TextDraft
-
-        init() {
-            draft = TextDraft.empty
-            draft.insert(.mealFeedbackSoFar)
-            draft.text += "夜は外食です。"
-        }
-
-        @Test("送ったときの出来事に、書き換えたことを載せること")
-        func sentEventMarksEdited() {
-            #expect(
-                draft.sentEvent
-                    == .textSent(preset: .mealFeedbackSoFar, editedPreset: true, length: 28))
-        }
-    }
-
-    @Suite("プリセットを押したあと、書く欄を空にして書き直したとき")
-    struct PresetClearedAndRewritten {
-        var draft: TextDraft
-
-        init() {
-            draft = TextDraft.empty
-            draft.insert(.mealFeedbackSoFar)
-            draft.text = ""
-            draft.text = "朝はトースト"
-        }
-
-        @Test("送ったときの出来事に、プリセットを載せないこと")
-        func sentEventForgetsPreset() {
-            #expect(draft.sentEvent == .textSent(preset: nil, editedPreset: false, length: 6))
-        }
-    }
-
-    @Suite("プリセットを使わずに書いたとき")
-    struct WrittenWithoutPreset {
+    @Suite("前後に空白のある文を書いたとき")
+    struct WrittenWithWhitespace {
         let draft: TextDraft
 
         init() {
@@ -210,7 +138,7 @@ struct TextDraftTests {
 
         @Test("送ったときの出来事に、前後の空白を除いた字数だけを載せること")
         func sentEventCarriesLength() {
-            #expect(draft.sentEvent == .textSent(preset: nil, editedPreset: false, length: 6))
+            #expect(draft.sentEvent == .textSent(length: 6))
         }
     }
 }
