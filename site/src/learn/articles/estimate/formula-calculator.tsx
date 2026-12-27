@@ -26,7 +26,7 @@ export const FormulaCalculator = () => (
                 <strong data-expenditure />
               </span>
               <span class="activity-intake" data-loss>
-                痩せるなら <b data-intake />
+                痩せるために食べる量 <b data-intake />
               </span>
             </li>
           ))}
