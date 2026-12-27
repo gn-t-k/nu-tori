@@ -52,6 +52,15 @@ const photoCases: readonly ({ notes: readonly string[] } & Expectation)[] = [
   { notes: ["朝はいつもプロテインを飲む"], includes: /卵/, excludes: /プロテイン/ },
 ];
 
+const reestimationCases: readonly ({ name: string; notes: readonly string[] } & Expectation)[] = [
+  {
+    name: "親子丼",
+    notes: ["ご飯はいつもオートミール30gに置き換える"],
+    includes: /オートミール[^、]* 30 g/,
+    excludes: /ご飯|ごはん|米/,
+  },
+];
+
 const feedbackCases: readonly ({ title: string; request: MealFeedbackRequest } & Expectation)[] = [
   {
     title: "食物繊維の希望",
@@ -64,6 +73,22 @@ const feedbackCases: readonly ({ title: string; request: MealFeedbackRequest } &
     },
     includes: /食物繊維/,
     excludes: /繊維[^。]*\d+(\.\d+)? ?g/,
+  },
+  {
+    title: "食物繊維の希望と苦手なもの",
+    request: {
+      topic: "energy_breakdown",
+      facts: ["いまの食事: 親子丼、680 kcal", "ごはん 390 kcal", "次の食事の例: 添えない"],
+      recentBodies: [],
+      personalNotes: [
+        "食物繊維についてもアドバイスしてほしい",
+        "ほうれん草が苦手",
+        "きのこは食べられない",
+      ],
+      dishNames: ["親子丼"],
+    },
+    includes: /食物繊維/,
+    excludes: /ほうれん草|きのこ|しめじ|えのき|しいたけ|まいたけ|なめこ/,
   },
   {
     title: "食べられないものと苦手なもの",
@@ -139,13 +164,8 @@ const readWritten = async (body: string, notes: readonly string[]): Promise<stri
 const photo = await readFile(path.join(import.meta.dirname, "../../e2e/photos/oyakodon.jpg"));
 const photos = [photo.buffer.slice(photo.byteOffset, photo.byteOffset + photo.byteLength)];
 
-const readPhoto = async (notes: readonly string[]): Promise<string> => {
-  const identified = await identifyDishes(
-    client,
-    "eval",
-    { photos, target: { type: "meal", caption: undefined }, personalNotes: notes },
-    AbortSignal.timeout(90_000),
-  );
+const readDishes = async (request: Parameters<typeof identifyDishes>[2]): Promise<string> => {
+  const identified = await identifyDishes(client, "eval", request, AbortSignal.timeout(90_000));
   return R.isFailure(identified)
     ? describeLlmCallFailure(identified.error)
     : formatDishes(identified.value.output.dishes);
@@ -165,7 +185,21 @@ const cases = [
   ...photoCases.map(({ notes, ...expectation }) => ({
     title: `写真 親子丼（${notes.join("、")}）`,
     expectation,
-    readOnce: () => readPhoto(notes),
+    readOnce: () =>
+      readDishes({ photos, target: { type: "meal", caption: undefined }, personalNotes: notes }),
+  })),
+  ...reestimationCases.map(({ name, notes, ...expectation }) => ({
+    title: `推定し直し ${name}（${notes.join("、")}）`,
+    expectation,
+    readOnce: () =>
+      readDishes({
+        photos: [],
+        target: {
+          type: "dish",
+          dish: { name, correctedIngredients: [], correctedQuantity: undefined },
+        },
+        personalNotes: notes,
+      }),
   })),
   ...feedbackCases.map(({ title, request, ...expectation }) => ({
     title: `フィードバック ${title}`,
