@@ -156,6 +156,7 @@ extension SyncEngineTests {
         @Test("そのあとほかの設定を変えても、残すこと")
         func isKeptByOtherSettings() async throws {
             _ = try await engine.apply(.setRemembersFromConversation(false), in: .gmt)
+            _ = try await engine.apply(.setRemembersHealthConditions(false), in: .gmt)
             _ = try await engine.apply(.setShowsMealFeedback(true), in: .gmt)
             try await engine.setSendsUsageData(true)
 
@@ -163,7 +164,20 @@ extension SyncEngineTests {
                 store.settings
                     == .fixture(
                         sendsUsageData: true, showsMealFeedback: true,
-                        remembersFromConversation: false))
+                        remembersFromConversation: false, remembersHealthConditions: false))
+        }
+
+        @Test("病名なども覚えるかは、ほかの設定を残してその場で置き、この設定だけを送り待ちに足すこと")
+        func savesHealthConditions() async throws {
+            _ = try await engine.apply(.setRemembersHealthConditions(false), in: .gmt)
+
+            #expect(
+                store.settings
+                    == .fixture(
+                        sendsUsageData: false, showsMealFeedback: false,
+                        remembersHealthConditions: false))
+            #expect(
+                store.pendingAccountSettings.map(\.write) == [.updatingHealthConditionNote(false)])
         }
     }
 }

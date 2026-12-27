@@ -12,7 +12,7 @@ struct RecordKindMock: RecordKind {
     static let change = SyncChange.accountSettings(
         SyncedAccountSettings(
             id: UUID(uuidString: "00000000-0000-4000-8000-0000000000a1")!, sendsUsageData: true,
-            showsMealFeedback: nil, remembersFromConversation: nil))
+            showsMealFeedback: nil, remembersFromConversation: nil, remembersHealthConditions: nil))
 
     let failure: Failure?
 

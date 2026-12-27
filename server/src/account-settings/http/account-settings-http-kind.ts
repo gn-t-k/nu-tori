@@ -16,6 +16,10 @@ const accountSettingsRecordSchema = z
       description:
         "会話から事情や好みを覚えるか。一度も変えていなければ欄が無く、覚えるものとして扱う",
     }),
+    remembersHealthConditions: z.boolean().optional().openapi({
+      description:
+        "会話に出た病名・薬・妊娠・授乳も、聞いてから覚えるか。問いに「覚えない」と答えると false になる。一度も決まっていなければ欄が無く、覚えるものとして扱う",
+    }),
   })
   .openapi({
     description: "kind が account_settings の変更の record。アカウントに1つで、削除の印は無い",
@@ -53,10 +57,22 @@ const updatePersonalNoteReadingSettingWriteSchema = z
   })
   .openapi("UpdatePersonalNoteReadingSettingWrite");
 
+const updateHealthConditionNoteSettingWriteSchema = z
+  .object({
+    id: writeIdSchema,
+    type: z.literal("update_health_condition_note_setting"),
+    accountSettings: z.object({
+      id: accountSettingsIdSchema,
+      remembersHealthConditions: z.boolean(),
+    }),
+  })
+  .openapi("UpdateHealthConditionNoteSettingWrite");
+
 const accountSettingsWriteSchemas = [
   updateAccountSettingsWriteSchema,
   updateMealFeedbackSettingWriteSchema,
   updatePersonalNoteReadingSettingWriteSchema,
+  updateHealthConditionNoteSettingWriteSchema,
 ] as const;
 
 export const accountSettingsHttpKind: HttpRecordKind<
@@ -95,13 +111,31 @@ export const accountSettingsHttpKind: HttpRecordKind<
             },
           }),
         )
+        .with(
+          { type: "update_health_condition_note_setting" },
+          ({ id, type, accountSettings }) => ({
+            id,
+            type,
+            accountSettings: {
+              id: accountSettings.id,
+              remembersHealthConditions: accountSettings.remembersHealthConditions,
+            },
+          }),
+        )
         .exhaustive(),
   },
   recordSchema: accountSettingsRecordSchema,
-  toRecord: ({ id, sendsUsageData, showsMealFeedback, remembersFromConversation }) => ({
+  toRecord: ({
     id,
     sendsUsageData,
     showsMealFeedback,
     remembersFromConversation,
+    remembersHealthConditions,
+  }) => ({
+    id,
+    sendsUsageData,
+    showsMealFeedback,
+    remembersFromConversation,
+    remembersHealthConditions,
   }),
 };

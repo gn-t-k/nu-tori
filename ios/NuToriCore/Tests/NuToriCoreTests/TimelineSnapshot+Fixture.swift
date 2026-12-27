@@ -10,6 +10,7 @@ extension TimelineSnapshot {
         showsMealFeedback: Bool? = nil, subscriptionStatus: SubscriptionStatus? = nil,
         conversation: Timeline.Conversation = .none,
         personalNoteReadings: [PersonalNoteReading] = [], personalNotes: [PersonalNote] = [],
+        remembering: RememberingSetting = RememberingSetting(nil),
         initialPull: InitialPull = .completed(
             startedDay: CalendarDay(year: 2026, month: 10, day: 1)),
         now: String = "2026-11-02T12:00:00+09:00"
@@ -22,6 +23,7 @@ extension TimelineSnapshot {
             subscriptionStatus: subscriptionStatus, undelivered: .none, conversation: conversation,
             mealFeedbacks: mealFeedbacks, showsMealFeedback: showsMealFeedback,
             personalNoteReadings: personalNoteReadings, personalNotes: personalNotes,
+            remembering: remembering,
             today: fixtureToday, now: try Date(now, strategy: .iso8601),
             timeZone: try #require(TimeZone(identifier: "Asia/Tokyo")))
     }

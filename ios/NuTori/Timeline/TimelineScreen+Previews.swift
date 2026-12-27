@@ -24,6 +24,7 @@
                 showsMealFeedback: nil,
                 personalNoteReadings: [],
                 personalNotes: [],
+                remembering: RememberingSetting(nil),
                 today: .sampleToday,
                 now: DeviceClock.live.now(),
                 timeZone: DeviceClock.live.timeZone()),

@@ -121,12 +121,6 @@ export const createPersonalNoteReadingStore = (
       )
       .where(eq(personalNoteChanges.changeType, "asked"))
       .all(),
-  hasDeclinedQuestion: () =>
-    db
-      .select({ id: personalNoteChangeSettlements.personalNoteChangeId })
-      .from(personalNoteChangeSettlements)
-      .where(eq(personalNoteChangeSettlements.settlement, "declined"))
-      .get() !== undefined,
   settle: (changeId, settlement) => {
     db.insert(personalNoteChangeSettlements)
       .values({ personalNoteChangeId: changeId, settlement })

@@ -2,7 +2,8 @@ extension SyncWrite {
     var recordKind: Components.Schemas.RecordKindName {
         switch self {
         case .createWeightRecord, .updateWeightRecord, .sourceDeletedWeightRecord: .weightRecord
-        case .updateAccountSettings, .updateMealFeedbackSetting, .updatePersonalNoteReadingSetting:
+        case .updateAccountSettings, .updateMealFeedbackSetting, .updatePersonalNoteReadingSetting,
+            .updateHealthConditionNoteSetting:
             .accountSettings
         case .createMeal, .createUsualDishMeal, .updateMeal, .deleteMeal: .meal
         case .createDish, .deleteDish, .updateDish: .dish

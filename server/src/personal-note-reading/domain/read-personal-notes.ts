@@ -41,7 +41,7 @@ export const readPersonalNotes = async (
       givenNotes,
       currentNotes: stores.personalNote.findAll(),
       openQuestionBodies: stores.personalNoteReading.findOpenQuestions().map(({ body }) => body),
-      hasDeclinedQuestion: stores.personalNoteReading.hasDeclinedQuestion(),
+      asksHealthConditions: stores.accountSettings.find()?.remembersHealthConditions !== false,
     });
     if (planned.length === 0) {
       return;

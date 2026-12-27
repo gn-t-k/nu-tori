@@ -16,4 +16,9 @@ export type AccountSettingsWrite =
       id: string;
       type: "update_personal_note_reading_setting";
       accountSettings: { id: AccountSettings["id"]; remembersFromConversation: boolean };
+    }
+  | {
+      id: string;
+      type: "update_health_condition_note_setting";
+      accountSettings: { id: AccountSettings["id"]; remembersHealthConditions: boolean };
     };

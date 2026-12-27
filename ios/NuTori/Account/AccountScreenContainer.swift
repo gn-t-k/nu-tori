@@ -31,8 +31,7 @@ struct AccountScreenContainer: View {
             },
             personalNotes: PersonalNoteList(
                 notes: cachedPersonalNotes.map { $0.personalNote() }, undelivered: undelivered),
-            remembersFromConversation: AccountSettings.remembersFromConversation(
-                cachedSettings.first?.accountSettings()),
+            remembering: RememberingSetting(cachedSettings.first?.accountSettings()),
             showsMealFeedback: AccountSettings.showsMealFeedback(
                 cachedSettings.first?.accountSettings()),
             sendsUsageData: UsageDataSetting.sendsUsageData(

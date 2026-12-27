@@ -50,15 +50,17 @@ public struct PersonalNoteReadingSyncing: CacheApplying, RecordKindWrites {
     }
 
     public func declining(
-        changeId: UUID, in readings: [PersonalNoteReading],
+        changeId: UUID, in readings: [PersonalNoteReading], settings: AccountSettings,
         enqueuing write: PendingPersonalNoteReadingWrite
     ) throws -> SyncBoxResult? {
         guard readings.contains(where: { $0.isAsking(changeId: changeId) }) else { return nil }
+        var declinedSettings = settings
+        declinedSettings.remembersHealthConditions = false
         return SyncBoxResult(
             enqueuing: [try write.entry()],
             changes: readings.compactMap { $0.decliningQuestions() }.map {
                 .personalNoteReading(SyncedPersonalNoteReading($0))
-            })
+            } + [.accountSettings(SyncedAccountSettings(declinedSettings))])
     }
 
     public func undoing(

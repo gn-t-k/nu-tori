@@ -534,6 +534,7 @@
                     put(.personalNoteDeletion(personalNoteId: note.id))
                     return .removed(personalNoteId: note.id, previousBody: body)
                 case .asks(let body):
+                    guard accountSettings?.remembersHealthConditions != false else { return nil }
                     return .asked(personalNoteId: UUID(), body: body)
                 }
             }
@@ -744,31 +745,21 @@
                 case .sourceDeletedWeightRecord(_, let weightRecordId):
                     put(.weightRecordDeletion(recordId: weightRecordId))
                 case .updateAccountSettings(_, let settingsId, let sendsUsageData):
-                    put(
-                        .accountSettings(
-                            .init(
-                                id: settingsId, sendsUsageData: sendsUsageData,
-                                showsMealFeedback: accountSettings?.showsMealFeedback,
-                                remembersFromConversation: accountSettings?
-                                    .remembersFromConversation)))
+                    changeAccountSettings(id: settingsId) { $0.sendsUsageData = sendsUsageData }
                 case .updateMealFeedbackSetting(_, let settingsId, let showsMealFeedback):
-                    put(
-                        .accountSettings(
-                            .init(
-                                id: settingsId,
-                                sendsUsageData: accountSettings?.sendsUsageData ?? true,
-                                showsMealFeedback: showsMealFeedback,
-                                remembersFromConversation: accountSettings?
-                                    .remembersFromConversation)))
+                    changeAccountSettings(id: settingsId) {
+                        $0.showsMealFeedback = showsMealFeedback
+                    }
                 case .updatePersonalNoteReadingSetting(
                     _, let settingsId, let remembersFromConversation):
-                    put(
-                        .accountSettings(
-                            .init(
-                                id: settingsId,
-                                sendsUsageData: accountSettings?.sendsUsageData ?? true,
-                                showsMealFeedback: accountSettings?.showsMealFeedback,
-                                remembersFromConversation: remembersFromConversation)))
+                    changeAccountSettings(id: settingsId) {
+                        $0.remembersFromConversation = remembersFromConversation
+                    }
+                case .updateHealthConditionNoteSetting(
+                    _, let settingsId, let remembersHealthConditions):
+                    changeAccountSettings(id: settingsId) {
+                        $0.remembersHealthConditions = remembersHealthConditions
+                    }
                 case .createUsualDishMeal:
                     return
                 case .createMeal(_, let meal, let sentText):
@@ -887,6 +878,10 @@
                     else { return }
                     if remembers {
                         addPersonalNote(body, id: noteId)
+                    } else {
+                        changeAccountSettings(id: accountSettings?.id ?? UUID()) {
+                            $0.remembersHealthConditions = false
+                        }
                     }
                     settlePersonalNoteChange(
                         changeId, inReadingOf: sentTextId,
@@ -909,6 +904,19 @@
                                 issuedAt: notice.issuedAt, timeZone: notice.timeZone,
                                 response: response)))
                 }
+            }
+
+            private mutating func changeAccountSettings(
+                id: UUID, _ change: (inout SyncedAccountSettings) -> Void
+            ) {
+                var settings =
+                    accountSettings
+                    ?? SyncedAccountSettings(
+                        id: id, sendsUsageData: true, showsMealFeedback: nil,
+                        remembersFromConversation: nil, remembersHealthConditions: nil)
+                settings.id = id
+                change(&settings)
+                put(.accountSettings(settings))
             }
 
             private var accountSettings: SyncedAccountSettings? {

@@ -12,6 +12,7 @@ import {
   readPostHogCapturedEvents,
 } from "../../observability/testing";
 import { updateAccountSettingsWrite } from "./testing/update-account-settings-write";
+import { updateHealthConditionNoteSettingWrite } from "./testing/update-health-condition-note-setting-write";
 import { updateMealFeedbackSettingWrite } from "./testing/update-meal-feedback-setting-write";
 import { updatePersonalNoteReadingSettingWrite } from "./testing/update-personal-note-reading-setting-write";
 import { beforeEach, describe, expect, test } from "vitest";
@@ -227,6 +228,46 @@ describe("アカウントの設定の同期", () => {
           sendsUsageData: true,
           showsMealFeedback: true,
           remembersFromConversation: false,
+        },
+      ]);
+    });
+  });
+
+  describe("記録が無いときに、病名なども覚えるかの設定を送ったとき", () => {
+    beforeEach(async () => {
+      await pushSyncWrites(sessionToken, {
+        writes: [updateHealthConditionNoteSettingWrite(false, { accountSettingsId: settingsId })],
+      });
+    });
+
+    test("利用状況を送る既定のまま、設定が届くこと", async () => {
+      expect(await pullSettings()).toEqual([
+        { id: settingsId, sendsUsageData: true, remembersHealthConditions: false },
+      ]);
+    });
+
+    test("同じ値をもう一度送っても、変更を足さないこと", async () => {
+      await pushSyncWrites(sessionToken, {
+        writes: [updateHealthConditionNoteSettingWrite(false)],
+      });
+      expect(
+        await readRows(
+          accountId,
+          "SELECT remembers_health_conditions FROM health_condition_note_setting_changes",
+        ),
+      ).toEqual([{ remembers_health_conditions: 0 }]);
+    });
+
+    test("そのあと会話から覚えるかの設定を変えても、残すこと", async () => {
+      await pushSyncWrites(sessionToken, {
+        writes: [updatePersonalNoteReadingSettingWrite(false)],
+      });
+      expect(await pullSettings()).toEqual([
+        {
+          id: settingsId,
+          sendsUsageData: true,
+          remembersFromConversation: false,
+          remembersHealthConditions: false,
         },
       ]);
     });

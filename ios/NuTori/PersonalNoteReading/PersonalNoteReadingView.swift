@@ -14,11 +14,13 @@ struct PersonalNoteReadingView: View {
                     .transition(.opacity)
             }
             if reading.introducesRemembering {
-                Text("話してくれた好みや事情を覚えて、次からの提案に生かします。アカウントの「覚えていること」で、いつでもオフにできます。")
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .accessibilityIdentifier("personal-note-reading-introduction")
+                Text(
+                    "話してくれた好みや事情を覚えて、次からの提案に生かします。アカウントの「\(PersonalNotesScreen.title)」で、いつでもオフにできます。"
+                )
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityIdentifier("personal-note-reading-introduction")
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -38,9 +40,12 @@ struct PersonalNoteReadingView: View {
             }
         case .question(let body):
             question(body, changeId: line.changeId)
-        case .declined:
-            told("覚えません。「覚えていること」には、いつでも自分で書けます。") {
-                actionButton("覚えていることを開く", action: openPersonalNotes)
+        case .declined(let remembersOnlyPreferences):
+            told(
+                remembersOnlyPreferences
+                    ? "覚えません。病名や薬などは、これから聞きません。好みは今までどおり覚えます。" : "覚えません。"
+            ) {
+                actionButton("設定を開く", action: openPersonalNotes)
                     .accessibilityIdentifier("personal-note-reading-open-notes")
             }
         case .undone:

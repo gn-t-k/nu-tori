@@ -23,13 +23,15 @@
             case removed
             case question
             case declined
+            case declinedThenRemembersAgain
             case undone
             case several
 
             var introducesRemembering: Bool {
                 switch self {
                 case .firstRemembered, .firstQuestion: true
-                case .remembered, .replaced, .removed, .question, .declined, .undone, .several:
+                case .remembered, .replaced, .removed, .question, .declined,
+                    .declinedThenRemembersAgain, .undone, .several:
                     false
                 }
             }
@@ -40,7 +42,9 @@
                 case .replaced: [.replaced(from: "コーヒーは朝だけ", to: "コーヒーは飲まない")]
                 case .removed: [.removed("えびは食べられない")]
                 case .firstQuestion, .question: [.question("痛風がある")]
-                case .declined: [.declined]
+                case .declined: [.declined(remembersOnlyPreferences: true)]
+                case .declinedThenRemembersAgain:
+                    [.declined(remembersOnlyPreferences: false)]
                 case .undone: [.undone]
                 case .several: [.question("腎臓の病気がある"), .remembered("生野菜を控えている")]
                 }

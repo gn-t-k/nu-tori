@@ -18,7 +18,7 @@ const plan = (
     givenNotes: overrides.currentNotes ?? [],
     currentNotes: [],
     openQuestionBodies: [],
-    hasDeclinedQuestion: false,
+    asksHealthConditions: true,
     ...overrides,
   });
 
@@ -104,11 +104,11 @@ describe("読み取った変更を、今の覚えていることに照らす", (
     ).toEqual([]);
   });
 
-  test("もう聞いていることと、断られたあとは、聞かないこと", () => {
+  test("もう聞いていることと、病名などを覚えない設定のあいだは、聞かないこと", () => {
     const ask = [{ type: "ask", body: "痛風がある" }] as const;
 
     expect(plan(ask)).toEqual([{ type: "asked", body: "痛風がある" }]);
     expect(plan(ask, { openQuestionBodies: ["痛風がある"] })).toEqual([]);
-    expect(plan(ask, { hasDeclinedQuestion: true })).toEqual([]);
+    expect(plan(ask, { asksHealthConditions: false })).toEqual([]);
   });
 });

@@ -9,9 +9,9 @@ final class EditPersonalNotesUITests: XCTestCase {
         continueAfterFailure = false
         app = .launched(account: "signed-in", healthLatestKilograms: nil, timeZone: nil)
         app.openAccountScreen()
-        attachScreenshot(of: app, named: "覚えていることの行があるアカウントの画面")
+        attachScreenshot(of: app, named: "「あなたについて覚えること」の行があるアカウントの画面")
         app.buttons["personal-notes-row"].tap()
-        XCTAssertTrue(app.navigationBars["覚えていること"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.navigationBars["あなたについて覚えること"].waitForExistence(timeout: 5))
     }
 
     func test_覚えていることを足して書き換えて消せること() {
@@ -46,11 +46,14 @@ final class EditPersonalNotesUITests: XCTestCase {
 
     func test_会話から覚えるのを止めると画面を開き直してもオフのままなこと() {
         let setting = app.switches["会話から覚える"]
+        let healthConditions = app.switches["personal-note-remembers-health-conditions"]
+        XCTAssertTrue(healthConditions.exists)
         setting.tapSwitch()
         XCTAssertTrue(waitUntil(setting, matches: "value == %@", "0"))
-        app.tapBack(from: "覚えていること")
+        app.tapBack(from: "あなたについて覚えること")
         app.buttons["personal-notes-row"].tap()
         XCTAssertTrue(waitUntil(setting, matches: "value == %@", "0"))
+        XCTAssertFalse(healthConditions.exists)
         attachScreenshot(of: app, named: "「会話から覚える」がオフの画面")
     }
 }

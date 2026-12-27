@@ -10,6 +10,8 @@ const {
   mealFeedbackSettingChanges,
   personalNoteReadingSettings,
   personalNoteReadingSettingChanges,
+  healthConditionNoteSettings,
+  healthConditionNoteSettingChanges,
 } = accountSettingsTables;
 
 export const createAccountSettingsStore = (db: DrizzleSqliteDODatabase): AccountSettingsStore => ({
@@ -20,6 +22,7 @@ export const createAccountSettingsStore = (db: DrizzleSqliteDODatabase): Account
         sendsUsageData: accountSettings.sendsUsageData,
         showsMealFeedback: mealFeedbackSettings.showsMealFeedback,
         remembersFromConversation: personalNoteReadingSettings.remembersFromConversation,
+        remembersHealthConditions: healthConditionNoteSettings.remembersHealthConditions,
       })
       .from(accountSettings)
       .leftJoin(
@@ -30,6 +33,10 @@ export const createAccountSettingsStore = (db: DrizzleSqliteDODatabase): Account
         personalNoteReadingSettings,
         eq(personalNoteReadingSettings.accountSettingsId, accountSettings.id),
       )
+      .leftJoin(
+        healthConditionNoteSettings,
+        eq(healthConditionNoteSettings.accountSettingsId, accountSettings.id),
+      )
       .get();
     return row === undefined
       ? undefined
@@ -37,6 +44,7 @@ export const createAccountSettingsStore = (db: DrizzleSqliteDODatabase): Account
           ...row,
           showsMealFeedback: row.showsMealFeedback ?? undefined,
           remembersFromConversation: row.remembersFromConversation ?? undefined,
+          remembersHealthConditions: row.remembersHealthConditions ?? undefined,
         };
   },
   insert: ({ id, sendsUsageData }) => {
@@ -76,6 +84,20 @@ export const createAccountSettingsStore = (db: DrizzleSqliteDODatabase): Account
   insertPersonalNoteReadingSettingChange: ({ receiptId, remembersFromConversation }) => {
     db.insert(personalNoteReadingSettingChanges)
       .values({ syncWriteReceiptId: receiptId.value, remembersFromConversation })
+      .run();
+  },
+  saveHealthConditionNoteSetting: ({ id, remembersHealthConditions }) => {
+    db.insert(healthConditionNoteSettings)
+      .values({ accountSettingsId: id, remembersHealthConditions })
+      .onConflictDoUpdate({
+        target: healthConditionNoteSettings.accountSettingsId,
+        set: { remembersHealthConditions },
+      })
+      .run();
+  },
+  insertHealthConditionNoteSettingChange: ({ receiptId, remembersHealthConditions }) => {
+    db.insert(healthConditionNoteSettingChanges)
+      .values({ syncWriteReceiptId: receiptId.value, remembersHealthConditions })
       .run();
   },
 });

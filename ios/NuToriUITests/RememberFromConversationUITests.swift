@@ -25,8 +25,8 @@ final class RememberFromConversationUITests: XCTestCase {
         remembered.tap()
         XCTAssertTrue(
             app.element("personal-note", containing: "えびは食べられない").waitForExistence(timeout: 5))
-        attachScreenshot(of: app, named: "返事の下から開いた覚えていること")
-        app.navigationBars["覚えていること"].buttons["完了"].tap()
+        attachScreenshot(of: app, named: "返事の下から開いた「あなたについて覚えること」")
+        app.navigationBars["あなたについて覚えること"].buttons["完了"].tap()
 
         send("えびを食べられるようになったよ")
         let undo = app.buttons["personal-note-reading-undo"]
@@ -53,7 +53,7 @@ final class RememberFromConversationUITests: XCTestCase {
                 .waitForExistence(timeout: 5))
     }
 
-    func test_病名を覚えるかの問いを断れること() {
+    func test_病名を覚えるかの問いを断ると設定がオフになり設定からまた聞くように戻せること() {
         send("痛風と言われた")
         let decline = app.buttons["personal-note-reading-decline"]
         XCTAssertTrue(decline.waitForExistence(timeout: 30))
@@ -66,8 +66,17 @@ final class RememberFromConversationUITests: XCTestCase {
         XCTAssertTrue(waitUntilHittable(open))
         attachScreenshot(of: app, named: "覚えないと答えたあと")
         open.tap()
-        XCTAssertTrue(app.navigationBars["覚えていること"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.navigationBars["あなたについて覚えること"].waitForExistence(timeout: 5))
         XCTAssertFalse(app.descendants(matching: .any)["personal-note"].exists)
+        let setting = app.switches["personal-note-remembers-health-conditions"]
+        XCTAssertTrue(waitUntil(setting, matches: "value == %@", "0"))
+        attachScreenshot(of: app, named: "「病名や薬なども覚える」がオフの画面")
+        setting.tapSwitch()
+        XCTAssertTrue(waitUntil(setting, matches: "value == %@", "1"))
+        app.navigationBars["あなたについて覚えること"].buttons["完了"].tap()
+
+        send("痛風と言われた")
+        XCTAssertTrue(decline.waitForExistence(timeout: 30))
     }
 
     private func send(_ text: String) {

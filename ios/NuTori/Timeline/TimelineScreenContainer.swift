@@ -100,6 +100,7 @@ struct TimelineScreenContainer: View {
             showsMealFeedback: cachedAccountSettings.first?.showsMealFeedback,
             personalNoteReadings: cachedPersonalNoteReadings.map { $0.personalNoteReading() },
             personalNotes: cachedPersonalNotes.map { $0.personalNote() },
+            remembering: RememberingSetting(cachedAccountSettings.first?.accountSettings()),
             today: clock.today(), now: clock.now(), timeZone: clock.timeZone())
     }
 

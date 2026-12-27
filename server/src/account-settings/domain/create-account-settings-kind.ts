@@ -3,6 +3,7 @@ import type { RecordKind, WriteDecision } from "../../domain/sync-ledger/record-
 import type { AccountSettings } from "./account-settings";
 import type { AccountSettingsStore } from "./account-settings-store";
 import type { AccountSettingsWrite } from "./account-settings-write";
+import { changeHealthConditionNoteSetting } from "./change-health-condition-note-setting";
 import { sendsUsageDataByDefault } from "./sends-usage-data-by-default";
 
 export const createAccountSettingsKind = (
@@ -13,7 +14,8 @@ export const createAccountSettingsKind = (
     isWrite: (write): write is AccountSettingsWrite =>
       write.type === "update_account_settings" ||
       write.type === "update_meal_feedback_setting" ||
-      write.type === "update_personal_note_reading_setting",
+      write.type === "update_personal_note_reading_setting" ||
+      write.type === "update_health_condition_note_setting",
     decide: (write) =>
       match(write)
         .with({ type: "update_account_settings" }, ({ accountSettings }) =>
@@ -24,6 +26,9 @@ export const createAccountSettingsKind = (
         )
         .with({ type: "update_personal_note_reading_setting" }, ({ accountSettings }) =>
           decideUpdatePersonalNoteReadingSetting(store, accountSettings),
+        )
+        .with({ type: "update_health_condition_note_setting" }, ({ accountSettings }) =>
+          decideUpdateHealthConditionNoteSetting(store, accountSettings),
         )
         .exhaustive(),
   },
@@ -112,6 +117,30 @@ const decideUpdatePersonalNoteReadingSetting = (
       }
       store.savePersonalNoteReadingSetting({ id: recordId, remembersFromConversation });
       store.insertPersonalNoteReadingSettingChange({ receiptId, remembersFromConversation });
+    },
+  };
+};
+
+const decideUpdateHealthConditionNoteSetting = (
+  store: AccountSettingsStore,
+  {
+    id,
+    remembersHealthConditions,
+  }: { id: AccountSettings["id"]; remembersHealthConditions: boolean },
+): WriteDecision => {
+  const current = store.find();
+  const recordId = current?.id ?? id;
+  if (current?.remembersHealthConditions === remembersHealthConditions) {
+    return { result: "unchanged", writeKind: "update", recordId };
+  }
+  return {
+    result: "applied",
+    writeKind: "update",
+    recordId,
+    addedChanges: [],
+    usageEvents: [],
+    commit: (receiptId) => {
+      changeHealthConditionNoteSetting(store, { id, remembersHealthConditions, receiptId });
     },
   };
 };

@@ -23,6 +23,10 @@ public struct AccountSettingsSyncKind: CacheApplying, RecordKindWrites {
             return .updatePersonalNoteReadingSetting(
                 writeId: pending.writeId, settingsId: id,
                 remembersFromConversation: remembersFromConversation)
+        case .updateHealthConditionNoteSetting(let id, let remembersHealthConditions):
+            return .updateHealthConditionNoteSetting(
+                writeId: pending.writeId, settingsId: id,
+                remembersHealthConditions: remembersHealthConditions)
         }
     }
 
@@ -45,13 +49,7 @@ public struct AccountSettingsSyncKind: CacheApplying, RecordKindWrites {
     {
         SyncBoxResult(
             enqueuing: [try write.entry()],
-            changes: [
-                .accountSettings(
-                    SyncedAccountSettings(
-                        id: settings.id, sendsUsageData: settings.sendsUsageData,
-                        showsMealFeedback: settings.showsMealFeedback,
-                        remembersFromConversation: settings.remembersFromConversation))
-            ]
+            changes: [.accountSettings(SyncedAccountSettings(settings))]
         )
     }
 
@@ -73,10 +71,21 @@ public struct AccountSettingsSyncKind: CacheApplying, RecordKindWrites {
                 AccountSettings(
                     id: settings.id, sendsUsageData: settings.sendsUsageData,
                     showsMealFeedback: settings.showsMealFeedback,
-                    remembersFromConversation: settings.remembersFromConversation)
+                    remembersFromConversation: settings.remembersFromConversation,
+                    remembersHealthConditions: settings.remembersHealthConditions)
             } else {
                 latest
             }
         }
+    }
+}
+
+extension SyncedAccountSettings {
+    init(_ settings: AccountSettings) {
+        self.init(
+            id: settings.id, sendsUsageData: settings.sendsUsageData,
+            showsMealFeedback: settings.showsMealFeedback,
+            remembersFromConversation: settings.remembersFromConversation,
+            remembersHealthConditions: settings.remembersHealthConditions)
     }
 }

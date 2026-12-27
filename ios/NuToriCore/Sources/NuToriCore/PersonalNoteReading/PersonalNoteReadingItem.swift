@@ -12,27 +12,34 @@ public struct PersonalNoteReadingItem: Hashable, Sendable {
     }
 
     static func items(
-        _ readings: [PersonalNoteReading], notes: [PersonalNote], sentTexts: [SentText]
+        _ readings: [PersonalNoteReading], notes: [PersonalNote], sentTexts: [SentText],
+        remembering: RememberingSetting
     ) -> [PersonalNoteReadingItem] {
         let readIds = Set(readings.map(\.sentTextId))
         let firstReadId = sentTexts.filter { readIds.contains($0.id) }
             .min { $0.sentAt < $1.sentAt }?.id
         return readings.compactMap {
             PersonalNoteReadingItem(
-                $0, notes: notes, introducesRemembering: $0.sentTextId == firstReadId)
+                $0, notes: notes, introducesRemembering: $0.sentTextId == firstReadId,
+                remembering: remembering)
         }
     }
 
     private init?(
-        _ reading: PersonalNoteReading, notes: [PersonalNote], introducesRemembering: Bool
+        _ reading: PersonalNoteReading, notes: [PersonalNote], introducesRemembering: Bool,
+        remembering: RememberingSetting
     ) {
         let bodies = Dictionary(
             notes.map { ($0.id, $0.body) }, uniquingKeysWith: { _, last in last })
         var lines: [Line] = []
         for change in reading.changes {
-            guard let content = Line.Content(change.kind, bodies: bodies) else { continue }
-            let alreadyToldDeclined = lines.contains { $0.content == .declined }
-            if content == .declined, alreadyToldDeclined { continue }
+            guard
+                let content = Line.Content(
+                    change.kind, bodies: bodies, remembering: remembering)
+            else { continue }
+            if case .declined = content, lines.contains(where: { $0.content == content }) {
+                continue
+            }
             lines.append(Line(changeId: change.id, content: content))
         }
         guard !lines.isEmpty else { return nil }
@@ -57,10 +64,13 @@ public struct PersonalNoteReadingItem: Hashable, Sendable {
             case replaced(from: String, to: String)
             case removed(String)
             case question(String)
-            case declined
+            case declined(remembersOnlyPreferences: Bool)
             case undone
 
-            init?(_ kind: PersonalNoteReading.Kind, bodies: [UUID: String]) {
+            init?(
+                _ kind: PersonalNoteReading.Kind, bodies: [UUID: String],
+                remembering: RememberingSetting
+            ) {
                 switch kind {
                 case .added(let noteId), .replaced(let noteId, nil):
                     guard let body = bodies[noteId] else { return nil }
@@ -72,7 +82,10 @@ public struct PersonalNoteReadingItem: Hashable, Sendable {
                     guard let previousBody else { return nil }
                     self = .removed(previousBody)
                 case .asked(_, let body): self = .question(body)
-                case .declined: self = .declined
+                case .declined:
+                    self = .declined(
+                        remembersOnlyPreferences: remembering.remembersFromConversation
+                            && !remembering.remembersHealthConditions)
                 case .undone: self = .undone
                 }
             }

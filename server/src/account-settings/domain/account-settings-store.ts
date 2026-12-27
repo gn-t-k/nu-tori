@@ -20,4 +20,12 @@ export type AccountSettingsStore = {
     receiptId: WriteReceiptId;
     remembersFromConversation: boolean;
   }) => void;
+  saveHealthConditionNoteSetting: (setting: {
+    id: RecordId;
+    remembersHealthConditions: boolean;
+  }) => void;
+  insertHealthConditionNoteSettingChange: (change: {
+    receiptId: WriteReceiptId;
+    remembersHealthConditions: boolean;
+  }) => void;
 };
