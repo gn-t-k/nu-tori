@@ -44,6 +44,20 @@ struct IngredientSyncingTests {
         #expect(ingredient.nutrientSource == .nutritionLabel(basisGrams: 250))
     }
 
+    @Test("自分で入れた栄養と、使う人が足したことを、そのまま持つこと")
+    func keepsEnteredAndAdded() throws {
+        let synced = SyncedIngredient.fixture(
+            nutrientSource: .entered(basisGrams: 80), nutrients: ["energy_kcal": 90],
+            addedByUser: true)
+
+        let ingredient = try #require(
+            syncing.current(from: [.ingredient(synced)]).ingredients.first)
+
+        #expect(ingredient.addedByUser)
+        #expect(ingredient.nutrientSource == .entered(basisGrams: 80))
+        #expect(ingredient.amount(of: .energyKcal) == 90)
+    }
+
     @Test("削除の印の材料の ID を、届いた順に返すこと")
     func returnsRemovedIds() {
         let other = UUID()
@@ -84,6 +98,7 @@ struct IngredientSyncingTests {
             let nutrientSource: SyncedIngredient.NutrientSource =
                 switch ingredient.nutrientSource {
                 case .nutritionLabel(let basisGrams): .nutritionLabel(basisGrams: basisGrams)
+                case .entered(let basisGrams): .entered(basisGrams: basisGrams)
                 case .foodComposition(let foodNumber): .foodComposition(foodNumber: foodNumber)
                 case .estimated: .estimated
                 }
@@ -94,7 +109,8 @@ struct IngredientSyncingTests {
                 unit: ingredient.unit, edibleGramsPerUnit: ingredient.edibleGramsPerUnit,
                 positionInDish: ingredient.positionInDish, nutrientSource: nutrientSource,
                 nutrients: Dictionary(
-                    uniqueKeysWithValues: ingredient.nutrients.map { ($0.key.rawValue, $0.value) }))
+                    uniqueKeysWithValues: ingredient.nutrients.map { ($0.key.rawValue, $0.value) }),
+                addedByUser: ingredient.addedByUser)
         }
 
         @Test("親の料理が無くても、届いた材料が今の値でキャッシュに入ること")
@@ -165,13 +181,15 @@ struct IngredientSyncingTests {
 extension SyncedIngredient {
     fileprivate static func fixture(
         nutrientSource: NutrientSource = .foodComposition(foodNumber: "11225"),
-        nutrients: [String: Double]
+        nutrients: [String: Double],
+        addedByUser: Bool = false
     ) -> SyncedIngredient {
         SyncedIngredient(
             id: IngredientSyncingTests.ingredientId, dishId: IngredientSyncingTests.dishId,
             name: "鶏もも肉", quantity: 80, quantitySource: .corrected, unit: "g",
             edibleGramsPerUnit: 1, positionInDish: 3,
-            nutrientSource: nutrientSource, nutrients: nutrients)
+            nutrientSource: nutrientSource, nutrients: nutrients,
+            addedByUser: addedByUser)
     }
 }
 

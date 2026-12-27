@@ -48,6 +48,30 @@ extension HealthSyncEngineTests {
             }
         }
 
+        @Suite("量の無い料理に、栄養を数字で入れたとき")
+        struct EnteredWithoutQuantity {
+            let healthStore: HealthStoreMock
+            let engine: HealthSyncEngine
+
+            init() throws {
+                let store = try SyncBoxMock<RecordCacheMock>.withEstimatedDish()
+                store.cache.upsert(
+                    Dish.fixture(
+                        id: DishNutrition.dishId, mealId: DishNutrition.mealId, quantity: nil,
+                        version: 2))
+                store.cache.write(.estimated, forDishId: DishNutrition.dishId)
+                healthStore = .ok()
+                engine = .fixture(healthStore: healthStore, store: store)
+            }
+
+            @Test("書くこと")
+            func exports() async throws {
+                try await engine.exportNutrition()
+
+                #expect(healthStore.nutritionWrites.map(\.syncId) == [DishNutrition.dishId])
+            }
+        }
+
         @Suite("料理ごとの推定の状態が推定中のとき")
         struct DishEstimating {
             let healthStore: HealthStoreMock

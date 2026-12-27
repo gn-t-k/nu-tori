@@ -63,6 +63,7 @@ extension NutrientSource.Kind {
     fileprivate var name: String {
         switch self {
         case .nutritionLabel: "栄養成分表示"
+        case .entered: "入力"
         case .foodComposition: "成分表"
         case .estimated: "推定"
         }

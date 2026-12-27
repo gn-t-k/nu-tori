@@ -5,41 +5,68 @@ public struct DishContents: Hashable, Sendable {
     public let ingredients: [Ingredient]
     public let totals: NutrientTotals
     public let progress: DishProgress
+    public let failedAdditionName: String?
 
-    public init(dish: Dish, ingredients: [Ingredient], progress: DishProgress) {
+    public init(
+        dish: Dish, ingredients: [Ingredient], progress: DishProgress, failedAdditionName: String?
+    ) {
         self.dish = dish
-        self.ingredients = ingredients
         self.progress = progress
-        totals = NutrientTotals(ingredients: ingredients)
+        self.failedAdditionName = failedAdditionName
+        switch progress {
+        case .settled, .notSent, .estimating, .deferredToNextDay, .awaitingSubscription:
+            self.ingredients = ingredients
+            totals = NutrientTotals(ingredients: ingredients)
+        case .addingIngredient:
+            self.ingredients = ingredients
+            totals = NutrientTotals(ingredients: ingredients).markingIncomplete()
+        case .unestimable:
+            self.ingredients = ingredients.filter(\.addedByUser)
+            totals = NutrientTotals(ingredients: self.ingredients).markingIncomplete()
+        }
     }
 
     public init(
-        dish: Dish, ingredientsInAnyOrder ingredients: [Ingredient], progress: DishProgress
+        dish: Dish, ingredientsInAnyOrder ingredients: [Ingredient], progress: DishProgress,
+        failedAdditionName: String?
     ) {
         self.init(
             dish: dish,
             ingredients: ingredients.sortedInDishOrder(),
-            progress: progress
+            progress: progress,
+            failedAdditionName: failedAdditionName
         )
     }
 
     public var row: DishRow { DishRow(contents: self) }
 
     var reestimatesOnRename: Bool {
-        ingredients.isEmpty || !ingredients.allSatisfy { $0.nutrientSource.kind == .nutritionLabel }
+        ingredients.isEmpty
+            || ingredients.contains { ingredient in
+                switch ingredient.nutrientSource.kind {
+                case .nutritionLabel, .entered: false
+                case .foodComposition, .estimated: !ingredient.addedByUser
+                }
+            }
     }
 
     var shownQuantity: Dish.Quantity? {
-        progress.isWaiting && dish.quantity?.source == .estimated ? nil : dish.quantity
+        progress.awaitsWholeDish && dish.quantity?.source == .estimated ? nil : dish.quantity
     }
 
-    public var showsIngredientsAndNutrients: Bool { progress == .settled }
+    public var showsIngredientsAndNutrients: Bool {
+        switch progress {
+        case .settled: true
+        case .addingIngredient, .unestimable: !ingredients.isEmpty
+        case .notSent, .estimating, .deferredToNextDay, .awaitingSubscription: false
+        }
+    }
 
     var knownTotals: NutrientTotals? {
         switch progress {
         case .notSent, .estimating, .deferredToNextDay, .awaitingSubscription: nil
-        case .unestimable: .knownZero
-        case .settled: ingredients.isEmpty ? .knownZero : totals
+        case .addingIngredient: ingredients.isEmpty ? nil : totals
+        case .unestimable, .settled: ingredients.isEmpty ? .knownZero : totals
         }
     }
 }

@@ -34,7 +34,7 @@ struct UsualDishMealCopy: Sendable, Equatable {
                         unit: ingredient.unit, edibleGramsPerUnit: ingredient.edibleGramsPerUnit,
                         positionInDish: ingredient.positionInDish,
                         nutrientSource: ingredient.nutrientSource,
-                        nutrients: ingredient.nutrients)
+                        nutrients: ingredient.nutrients, addedByUser: false)
                 )
             }
             dishes.append(dish)

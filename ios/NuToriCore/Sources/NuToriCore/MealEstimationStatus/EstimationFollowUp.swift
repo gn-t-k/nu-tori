@@ -66,6 +66,8 @@ public struct EstimationFollowUp: Sendable {
         if try await cache.mealEstimationStatuses().values.contains(.estimating) {
             return true
         }
-        return try await cache.dishEstimationStatuses().values.contains(.estimating)
+        return try await cache.dishEstimationStatuses().values.contains {
+            $0.stage == .estimating
+        }
     }
 }

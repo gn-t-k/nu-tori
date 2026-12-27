@@ -13,6 +13,11 @@ public struct DishRow: Hashable, Sendable {
         case .settled:
             kilocalories = NutritionText.amount(contents.totals[.energyKcal], of: .energyKcal)
             note = nil
+        case .addingIngredient(_, let wait):
+            kilocalories =
+                contents.ingredients.isEmpty
+                ? "—" : NutritionText.amount(contents.totals[.energyKcal], of: .energyKcal)
+            note = wait.note
         case .notSent:
             kilocalories = "—"
             note = nil
@@ -26,7 +31,9 @@ public struct DishRow: Hashable, Sendable {
             kilocalories = "—"
             note = .awaitingSubscription
         case .unestimable:
-            kilocalories = NutritionText.amount(.exactly(0), of: .energyKcal)
+            kilocalories = NutritionText.amount(
+                contents.ingredients.isEmpty ? .exactly(0) : contents.totals[.energyKcal],
+                of: .energyKcal)
             note = .unestimable
         }
     }

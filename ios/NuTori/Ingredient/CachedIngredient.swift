@@ -17,6 +17,8 @@ nonisolated final class CachedIngredient {
     var foodNumber: String?
     var nutrientNames: [String]
     var nutrientValues: [Double]
+    // 欄を足す前の版が書いた行では nil になる
+    var addedByUser: Bool?
 
     init(_ ingredient: Ingredient) {
         ingredientId = ingredient.id
@@ -48,6 +50,7 @@ nonisolated final class CachedIngredient {
         let nutrients = Self.stored(ingredient.nutrients)
         nutrientNames = nutrients.names
         nutrientValues = nutrients.values
+        addedByUser = ingredient.addedByUser
     }
 
     func ingredient() -> Ingredient? {
@@ -70,13 +73,15 @@ nonisolated final class CachedIngredient {
             edibleGramsPerUnit: edibleGramsPerUnit,
             positionInDish: positionInDish,
             nutrientSource: source,
-            nutrients: nutrients
+            nutrients: nutrients,
+            addedByUser: addedByUser == true
         )
     }
 
     private func nutrientSource() -> NutrientSource? {
         switch sourceType {
         case "nutrition_label": labelBasisGrams.map { .nutritionLabel(basisGrams: $0) }
+        case "entered": labelBasisGrams.map { .entered(basisGrams: $0) }
         case "food_composition": foodNumber.map { .foodComposition(foodNumber: $0) }
         case "estimated": .estimated
         // swiftlint:disable:next no_default_in_switch - 置き場の文字列は、知らない値を読めないとみなす
@@ -89,6 +94,7 @@ nonisolated final class CachedIngredient {
     ) {
         switch source {
         case .nutritionLabel(let basisGrams): ("nutrition_label", basisGrams, nil)
+        case .entered(let basisGrams): ("entered", basisGrams, nil)
         case .foodComposition(let foodNumber): ("food_composition", nil, foodNumber)
         case .estimated: ("estimated", nil, nil)
         }

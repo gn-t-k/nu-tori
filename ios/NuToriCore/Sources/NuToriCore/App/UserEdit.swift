@@ -11,6 +11,9 @@ public enum UserEdit: Sendable {
     case renameDish(Dish, to: String)
     case correctDishQuantity(Dish, to: Double)
     case correctIngredientQuantity(Ingredient, to: Double)
+    case enterIngredient(IngredientEntry)
+    case estimateIngredient(IngredientEstimateRequest)
+    case deleteIngredient(Ingredient)
     case deleteDish(Dish)
     case sendText(TextDraft)
     case resendAsConversation(sentTextId: UUID, deletedMealCount: Int)
@@ -71,6 +74,15 @@ public enum UserEdit: Sendable {
         case .correctIngredientQuantity(let ingredient, _):
             return Aftermath(
                 replacing: ingredient.id, followUp: .sync, usage: .written(.dishCorrected))
+        case .enterIngredient(let entry):
+            return Aftermath(
+                replacing: entry.dish.id, followUp: .sync, usage: .written(.dishCorrected))
+        case .estimateIngredient(let request):
+            return Aftermath(
+                replacing: request.dishId, followUp: .estimation, usage: .written(.dishCorrected))
+        case .deleteIngredient(let ingredient):
+            return Aftermath(
+                replacing: ingredient.id, followUp: .sync, usage: .written(.dishCorrected))
         case .deleteDish(let dish):
             return Aftermath(replacing: dish.id, followUp: .sync, usage: .written(.dishDeleted))
         case .sendText(let draft):
@@ -99,7 +111,8 @@ public enum UserEdit: Sendable {
             .nutrition
         case .recordCapturedMeal, .recordPickedMeals, .recordUsualDishMeal, .correctMealTime,
             .addDish, .renameDish,
-            .correctDishQuantity, .correctIngredientQuantity, .sendText, .resendReply,
+            .correctDishQuantity, .correctIngredientQuantity, .enterIngredient,
+            .estimateIngredient, .deleteIngredient, .sendText, .resendReply,
             .setShowsMealFeedback, .setRemembersFromConversation,
             .setRemembersHealthConditions, .addPersonalNote,
             .rewritePersonalNote, .deletePersonalNote, .answerPersonalNoteQuestion,

@@ -18,19 +18,46 @@ struct IngredientWireCoding: RecordKindWriteWireCoding {
     }
 
     func wire(of write: SyncWrite) -> SyncWrite.Wire? {
-        guard case .updateIngredient(let writeId, let ingredientId, let quantity) = write else {
-            return nil
+        if case .updateIngredient(let writeId, let ingredientId, let quantity) = write {
+            return .init(
+                recordId: ingredientId,
+                body: .updateIngredient(
+                    .init(
+                        id: writeId.canonicalString,
+                        _type: .updateIngredient,
+                        ingredientId: ingredientId.canonicalString,
+                        quantity: quantity
+                    )
+                ))
         }
-        return .init(
-            recordId: ingredientId,
-            body: .updateIngredient(
-                .init(
-                    id: writeId.canonicalString,
-                    _type: .updateIngredient,
-                    ingredientId: ingredientId.canonicalString,
-                    quantity: quantity
-                )
-            ))
+        if case .enterIngredient(let writeId, let ingredient) = write {
+            return .init(
+                recordId: ingredient.id,
+                body: .enterIngredient(
+                    .init(
+                        id: writeId.canonicalString,
+                        _type: .enterIngredient,
+                        ingredientId: ingredient.id.canonicalString,
+                        dishId: ingredient.dishId.canonicalString,
+                        name: ingredient.name,
+                        quantity: ingredient.quantity,
+                        unit: ingredient.unit,
+                        nutrients: .init(additionalProperties: ingredient.nutrients),
+                        positionInDish: ingredient.positionInDish,
+                        replacedIngredientIds: ingredient.replacedIngredientIds.map(
+                            \.canonicalString)
+                    )
+                ))
+        }
+        if case .deleteIngredient(let writeId, let ingredientId) = write {
+            return .init(
+                recordId: ingredientId,
+                body: .deleteIngredient(
+                    .init(
+                        id: writeId.canonicalString, _type: .deleteIngredient,
+                        ingredientId: ingredientId.canonicalString)))
+        }
+        return nil
     }
 
     #if DEBUG
@@ -45,11 +72,31 @@ struct IngredientWireCoding: RecordKindWriteWireCoding {
         }
 
         func sentWrite(_ wire: Components.Schemas.SyncWrite) throws -> SyncWrite? {
-            guard case .updateIngredient(let write) = wire else { return nil }
-            return .updateIngredient(
-                writeId: try uuid(write.id),
-                ingredientId: try uuid(write.ingredientId),
-                quantity: write.quantity)
+            if case .updateIngredient(let write) = wire {
+                return .updateIngredient(
+                    writeId: try uuid(write.id),
+                    ingredientId: try uuid(write.ingredientId),
+                    quantity: write.quantity)
+            }
+            if case .enterIngredient(let write) = wire {
+                return .enterIngredient(
+                    writeId: try uuid(write.id),
+                    ingredient: NewIngredient(
+                        id: try uuid(write.ingredientId),
+                        dishId: try uuid(write.dishId),
+                        name: write.name,
+                        quantity: write.quantity,
+                        unit: write.unit,
+                        nutrients: write.nutrients.additionalProperties,
+                        positionInDish: write.positionInDish,
+                        replacedIngredientIds: try write.replacedIngredientIds.map { try uuid($0) }
+                    ))
+            }
+            if case .deleteIngredient(let write) = wire {
+                return .deleteIngredient(
+                    writeId: try uuid(write.id), ingredientId: try uuid(write.ingredientId))
+            }
+            return nil
         }
     #endif
 }
@@ -66,16 +113,20 @@ extension SyncChange {
         let positionInDish: Int
         let nutrientSource: NutrientSourcePayload
         let nutrients: [String: Double]
+        let addedByUser: Bool?
+        let nutrientsEntered: Bool?
 
         struct NutrientSourcePayload: Decodable {
             let type: String
             let labelBasisGrams: Double?
             let foodNumber: String?
 
-            var syncedSource: SyncedIngredient.NutrientSource? {
+            func syncedSource(entered: Bool) -> SyncedIngredient.NutrientSource? {
                 switch type {
                 case "nutrition_label":
-                    labelBasisGrams.map { .nutritionLabel(basisGrams: $0) }
+                    labelBasisGrams.map {
+                        entered ? .entered(basisGrams: $0) : .nutritionLabel(basisGrams: $0)
+                    }
                 case "food_composition":
                     foodNumber.map { .foodComposition(foodNumber: $0) }
                 case "estimated":
@@ -89,7 +140,7 @@ extension SyncChange {
 
         var syncedIngredient: SyncedIngredient? {
             guard let id = UUID(uuidString: id), let dishId = UUID(uuidString: dishId),
-                let source = nutrientSource.syncedSource,
+                let source = nutrientSource.syncedSource(entered: nutrientsEntered == true),
                 let quantitySource = SyncedQuantitySource(rawValue: quantitySource)
             else {
                 return nil
@@ -98,7 +149,7 @@ extension SyncChange {
                 id: id, dishId: dishId, name: name, quantity: quantity,
                 quantitySource: quantitySource, unit: unit,
                 edibleGramsPerUnit: edibleGramsPerUnit, positionInDish: positionInDish,
-                nutrientSource: source, nutrients: nutrients)
+                nutrientSource: source, nutrients: nutrients, addedByUser: addedByUser == true)
         }
     }
 }
@@ -110,18 +161,23 @@ extension SyncChange {
                 switch ingredient.nutrientSource {
                 case .nutritionLabel(let basisGrams):
                     .init(type: "nutrition_label", labelBasisGrams: basisGrams, foodNumber: nil)
+                case .entered(let basisGrams):
+                    .init(type: "nutrition_label", labelBasisGrams: basisGrams, foodNumber: nil)
                 case .foodComposition(let foodNumber):
                     .init(type: "food_composition", labelBasisGrams: nil, foodNumber: foodNumber)
                 case .estimated:
                     .init(type: "estimated", labelBasisGrams: nil, foodNumber: nil)
                 }
+            let nutrientsEntered: Bool? =
+                if case .entered = ingredient.nutrientSource { true } else { nil }
             self.init(
                 id: ingredient.id.canonicalString, dishId: ingredient.dishId.canonicalString,
                 name: ingredient.name, quantity: ingredient.quantity,
                 quantitySource: ingredient.quantitySource.rawValue, unit: ingredient.unit,
                 edibleGramsPerUnit: ingredient.edibleGramsPerUnit,
                 positionInDish: ingredient.positionInDish, nutrientSource: source,
-                nutrients: ingredient.nutrients)
+                nutrients: ingredient.nutrients, addedByUser: ingredient.addedByUser ? true : nil,
+                nutrientsEntered: nutrientsEntered)
         }
     }
     extension SyncChange.IngredientPayload.NutrientSourcePayload: Encodable {}

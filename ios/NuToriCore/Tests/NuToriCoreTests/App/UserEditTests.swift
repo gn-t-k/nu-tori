@@ -70,6 +70,8 @@ struct UserEditTests {
             let renameDish: UserEdit
             let correctDishQuantity: UserEdit
             let correctIngredientQuantity: UserEdit
+            let estimateIngredient: UserEdit
+            let deleteIngredient: UserEdit
 
             init() throws {
                 let photo = MealPhotoOriginal(
@@ -86,6 +88,21 @@ struct UserEditTests {
                 correctDishQuantity = .correctDishQuantity(dish, to: 2)
                 correctIngredientQuantity = .correctIngredientQuantity(
                     Ingredient.fixture(dishId: dish.id), to: 150)
+                estimateIngredient = .estimateIngredient(
+                    IngredientEstimateRequest(dishId: dish.id, name: "ゆで卵", amount: nil))
+                deleteIngredient = .deleteIngredient(.fixture(dishId: dish.id))
+            }
+
+            @Test("材料を足す推定を送っても、材料を消しても、その場では書き出さないこと")
+            func skipsIngredientEdits() {
+                #expect(estimateIngredient.healthExport == .none)
+                #expect(deleteIngredient.healthExport == .none)
+            }
+
+            @Test("材料を足す推定を送ったら、推定が終わるまで追いかけ、名前を観測に送らないこと")
+            func followsIngredientEstimation() {
+                #expect(estimateIngredient.aftermath.followUp == .estimation)
+                #expect(estimateIngredient.aftermath.usage == .written(.dishCorrected))
             }
 
             @Test("撮った写真で食事を記録しても、書き出さないこと")
@@ -175,7 +192,7 @@ struct UserEditTests {
             let card = MealCard(
                 meal: meal, status: .estimated, recordedOnThisDevice: false, dishes: dishes,
                 ingredients: dishes.map { Ingredient.fixture(dishId: $0.id) },
-                dishEstimationStatuses: [:], unsentDishIds: [])
+                dishEstimationStatuses: [:], unsentDishWrites: [:])
             let candidates = UsualDishCandidate.candidates(
                 of: UsualDishes(dishIds: dishes.map(\.id)), among: [card])
             try #require(candidates.count == 22)

@@ -6,6 +6,8 @@ import SwiftData
 nonisolated final class CachedDishEstimationStatus {
     @Attribute(.unique) var dishId: UUID
     var status: String
+    var ingredientAdditionName: String?
+    var ingredientAdditionFailed: Bool?
 
     init(_ record: DishEstimationStatusSyncing.Status) {
         dishId = record.dishId
@@ -14,10 +16,22 @@ nonisolated final class CachedDishEstimationStatus {
     }
 
     func apply(_ record: DishEstimationStatusSyncing.Status) {
-        status = Self.stored(record.status)
+        status = Self.stored(record.status.stage)
+        ingredientAdditionName = record.status.ingredientAddition?.name
+        ingredientAdditionFailed = record.status.ingredientAddition?.failed
     }
 
     func estimationStatus() -> DishEstimationStatus? {
+        stage.map { stage in
+            DishEstimationStatus(
+                stage: stage,
+                ingredientAddition: ingredientAdditionName.map {
+                    .init(name: $0, failed: ingredientAdditionFailed == true)
+                })
+        }
+    }
+
+    private var stage: DishEstimationStatus.Stage? {
         switch status {
         case "estimating": .estimating
         case "deferred_to_next_day": .deferredToNextDay
@@ -30,8 +44,8 @@ nonisolated final class CachedDishEstimationStatus {
         }
     }
 
-    private static func stored(_ status: DishEstimationStatus) -> String {
-        switch status {
+    private static func stored(_ stage: DishEstimationStatus.Stage) -> String {
+        switch stage {
         case .estimating: "estimating"
         case .deferredToNextDay: "deferred_to_next_day"
         case .awaitingSubscription: "awaiting_subscription"

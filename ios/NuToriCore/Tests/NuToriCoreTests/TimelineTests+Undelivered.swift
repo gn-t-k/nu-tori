@@ -91,7 +91,7 @@ extension TimelineTests {
                 let ingredient = Ingredient.fixture(dishId: dish.id)
                 let card = MealCard(
                     meal: meal, status: .estimated, recordedOnThisDevice: true, dishes: [dish],
-                    ingredients: [ingredient], dishEstimationStatuses: [:], unsentDishIds: [])
+                    ingredients: [ingredient], dishEstimationStatuses: [:], unsentDishWrites: [:])
                 return (card, dish, ingredient)
             }
 
@@ -120,7 +120,7 @@ extension TimelineTests {
                 let withAdded = MealCard(
                     meal: card.meal, status: .estimated, recordedOnThisDevice: true,
                     dishes: card.contents.dishes.map(\.dish) + [added], ingredients: [],
-                    dishEstimationStatuses: [:], unsentDishIds: [added.id])
+                    dishEstimationStatuses: [:], unsentDishWrites: [added.id: .estimation])
                 let timeline = Undelivered.timeline(
                     meals: [withAdded],
                     pending: [

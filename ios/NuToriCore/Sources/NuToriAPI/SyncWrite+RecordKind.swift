@@ -6,8 +6,8 @@ extension SyncWrite {
             .updateHealthConditionNoteSetting:
             .accountSettings
         case .createMeal, .createUsualDishMeal, .updateMeal, .deleteMeal: .meal
-        case .createDish, .deleteDish, .updateDish: .dish
-        case .updateIngredient: .ingredient
+        case .createDish, .deleteDish, .updateDish, .estimateDishIngredient: .dish
+        case .updateIngredient, .enterIngredient, .deleteIngredient: .ingredient
         case .createNotice, .respondNotice: .notice
         case .createSentText, .resendSentTextAsConversation, .resendSentText: .sentText
         case .createPersonalNote, .updatePersonalNote, .deletePersonalNote: .personalNote

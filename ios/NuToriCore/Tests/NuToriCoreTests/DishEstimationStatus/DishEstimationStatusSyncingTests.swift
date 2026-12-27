@@ -31,6 +31,22 @@ struct DishEstimationStatusSyncingTests {
                 ])
         }
 
+        @Test("足している材料の名前と、推定できなかったことを、そのまま持つこと")
+        func keepsIngredientAddition() throws {
+            try syncing.apply(
+                [
+                    .dishEstimationStatus(
+                        .init(
+                            dishId: keptDishId, status: .estimated,
+                            ingredientAddition: .init(name: "ゆで卵", failed: true)))
+                ], to: cache)
+
+            #expect(
+                cache.all().first { $0.dishId == keptDishId }?.status
+                    == DishEstimationStatus(
+                        stage: .estimated, ingredientAddition: .init(name: "ゆで卵", failed: true)))
+        }
+
         @Test("同じ料理の状態が続けて届いたら、あとに届いた状態にすること")
         func keepsLatestStatus() throws {
             try syncing.apply(

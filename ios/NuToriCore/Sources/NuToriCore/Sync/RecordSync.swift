@@ -424,7 +424,7 @@ public actor RecordSync {
         guard try await store.syncState()?.hasCompletedInitialPull == true else { return nil }
         return try await TodayGlance(
             reading: store, today: clock.today(),
-            unsentDishIds: DishSyncing.unsentDishIds(in: try await store.pendingEntries()))
+            unsentDishWrites: UnsentDishWrite.byDishId(in: try await store.pendingEntries()))
     }
 
     private func publishFromPending(_ engine: SyncEngine) async {

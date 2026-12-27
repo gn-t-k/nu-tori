@@ -21,6 +21,10 @@ public struct IngredientSyncing: CacheApplying, RecordKindWrites {
         case .update(let ingredientId, let quantity):
             return .updateIngredient(
                 writeId: pending.writeId, ingredientId: ingredientId, quantity: quantity)
+        case .enter(let ingredient):
+            return .enterIngredient(writeId: pending.writeId, ingredient: ingredient)
+        case .delete(let ingredientId):
+            return .deleteIngredient(writeId: pending.writeId, ingredientId: ingredientId)
         }
     }
 
@@ -29,6 +33,10 @@ public struct IngredientSyncing: CacheApplying, RecordKindWrites {
         switch pending.write {
         case .update(let ingredientId, _):
             return [UndeliveredRecords.Record(kind: name, id: ingredientId)]
+        case .enter(let ingredient):
+            return [UndeliveredRecords.Record(kind: name, id: ingredient.id)]
+        case .delete:
+            return []
         }
     }
 
@@ -61,7 +69,54 @@ public struct IngredientSyncing: CacheApplying, RecordKindWrites {
                     removingChanges: [.ingredientDeletion(ingredientId: ingredientId)])
             }
             return KindRejection(rejectedWrite: rejectedWrite, removingChanges: [])
+        case .enter(let entered):
+            return KindRejection(
+                rejectedWrite: shown.dishPlace(of: entered.dishId).map { meal, dish in
+                    RejectedWrite(
+                        writeId: pending.writeId, reason: reason,
+                        record: .mealEdit(
+                            RejectedMealLine(
+                                meal: meal,
+                                subject: entered.replacedIngredientIds.isEmpty
+                                    ? .addedIngredient(
+                                        name: entered.name, positionInDish: entered.positionInDish,
+                                        dish: dish)
+                                    : .enteredNutrition(dish))))
+                },
+                removingChanges: [.ingredientDeletion(ingredientId: entered.id)])
+        case .delete:
+            guard case .value(.ingredient(let synced)) = current else { return KindRejection.none }
+            return KindRejection(
+                rejectedWrite: shown.place(of: Ingredient(synced)).map { meal, place in
+                    RejectedWrite(
+                        writeId: pending.writeId, reason: reason,
+                        record: .mealEdit(
+                            RejectedMealLine(
+                                meal: meal,
+                                subject: reason == .lastIngredient
+                                    ? .lastIngredientDeletion(place) : .ingredientDeletion(place))))
+                },
+                removingChanges: [])
         }
+    }
+
+    public func entering(_ entered: NewIngredient, enqueuing write: PendingIngredientWrite) throws
+        -> SyncBoxResult
+    {
+        SyncBoxResult(
+            enqueuing: [try write.entry()],
+            changes: entered.replacedIngredientIds.map { .ingredientDeletion(ingredientId: $0) }
+                + [.ingredient(SyncedIngredient(Ingredient(entered)))]
+        )
+    }
+
+    public func deleting(ingredientId: UUID, enqueuing write: PendingIngredientWrite) throws
+        -> SyncBoxResult
+    {
+        SyncBoxResult(
+            enqueuing: [try write.entry()],
+            changes: [.ingredientDeletion(ingredientId: ingredientId)]
+        )
     }
 
     public func correcting(
@@ -108,6 +163,25 @@ public struct IngredientSyncing: CacheApplying, RecordKindWrites {
 }
 
 extension Ingredient {
+    init(_ entered: NewIngredient) {
+        self.init(
+            id: entered.id,
+            dishId: entered.dishId,
+            name: entered.name,
+            quantity: entered.quantity,
+            quantitySource: .corrected,
+            unit: entered.unit,
+            edibleGramsPerUnit: 1,
+            positionInDish: entered.positionInDish,
+            nutrientSource: .entered(basisGrams: entered.quantity),
+            nutrients: Dictionary(
+                uniqueKeysWithValues: entered.nutrients.compactMap { name, value in
+                    Nutrient(rawValue: name).map { ($0, value) }
+                }),
+            addedByUser: true
+        )
+    }
+
     init(_ ingredient: SyncedIngredient) {
         self.init(
             id: ingredient.id,
@@ -122,7 +196,8 @@ extension Ingredient {
             nutrients: Dictionary(
                 uniqueKeysWithValues: ingredient.nutrients.compactMap { name, value in
                     Nutrient(rawValue: name).map { ($0, value) }
-                })
+                }),
+            addedByUser: ingredient.addedByUser
         )
     }
 }
@@ -158,7 +233,8 @@ extension SyncedIngredient {
             positionInDish: ingredient.positionInDish,
             nutrientSource: SyncedIngredient.NutrientSource(ingredient.nutrientSource),
             nutrients: Dictionary(
-                uniqueKeysWithValues: ingredient.nutrients.map { ($0.key.rawValue, $0.value) })
+                uniqueKeysWithValues: ingredient.nutrients.map { ($0.key.rawValue, $0.value) }),
+            addedByUser: ingredient.addedByUser
         )
     }
 }
@@ -167,6 +243,7 @@ extension SyncedIngredient.NutrientSource {
     init(_ source: NutrientSource) {
         switch source {
         case .nutritionLabel(let basisGrams): self = .nutritionLabel(basisGrams: basisGrams)
+        case .entered(let basisGrams): self = .entered(basisGrams: basisGrams)
         case .foodComposition(let foodNumber): self = .foodComposition(foodNumber: foodNumber)
         case .estimated: self = .estimated
         }
@@ -177,6 +254,7 @@ extension NutrientSource {
     init(_ source: SyncedIngredient.NutrientSource) {
         switch source {
         case .nutritionLabel(let basisGrams): self = .nutritionLabel(basisGrams: basisGrams)
+        case .entered(let basisGrams): self = .entered(basisGrams: basisGrams)
         case .foodComposition(let foodNumber): self = .foodComposition(foodNumber: foodNumber)
         case .estimated: self = .estimated
         }

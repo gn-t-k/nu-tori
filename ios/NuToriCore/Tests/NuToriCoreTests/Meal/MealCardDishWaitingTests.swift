@@ -13,7 +13,7 @@ struct MealCardDishWaitingTests {
         recordedOnThisDevice: Bool = true,
         soupQuantity: Dish.Quantity? = Dish.Quantity(value: 1, unit: "杯", source: .estimated),
         dishStatuses: [UUID: DishEstimationStatus] = [:],
-        unsentDishIds: Set<UUID> = [],
+        unsentDishWrites: [UUID: UnsentDishWrite] = [:],
         withCurry: Bool = true
     ) throws -> MealCard {
         let curry = Dish.fixture(
@@ -37,7 +37,7 @@ struct MealCardDishWaitingTests {
                     nutrients: [.energyKcal: 40, .proteinG: 3, .fatG: 1, .carbohydrateG: 5]),
             ],
             dishEstimationStatuses: dishStatuses,
-            unsentDishIds: unsentDishIds
+            unsentDishWrites: unsentDishWrites
         )
     }
 
@@ -235,7 +235,8 @@ struct MealCardDishWaitingTests {
 
             init() throws {
                 row = try MealCardDishWaitingTests.soup(
-                    of: card(dishStatuses: [soupId: .estimated], unsentDishIds: [soupId])
+                    of: card(
+                        dishStatuses: [soupId: .estimated], unsentDishWrites: [soupId: .estimation])
                 ).row
             }
 
@@ -585,7 +586,7 @@ struct MealCardDishWaitingTests {
 }
 
 extension MealNutrition {
-    fileprivate var estimatedTotals: NutrientTotals? {
+    var estimatedTotals: NutrientTotals? {
         switch self {
         case .estimated(let totals): totals
         case .pending, .noFood: nil

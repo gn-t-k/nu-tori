@@ -24,6 +24,10 @@ public struct RejectedMealLine: Hashable, Sendable {
         case ingredientQuantity(IngredientPlace, attempted: Double)
         case replacedIngredient(IngredientPlace, attempted: Double)
         case goneIngredient(IngredientPlace)
+        case addedIngredient(name: String, positionInDish: Int, dish: DishPlace)
+        case enteredNutrition(DishPlace)
+        case ingredientDeletion(IngredientPlace)
+        case lastIngredientDeletion(IngredientPlace)
     }
 
     public struct DishPlace: Hashable, Sendable {
@@ -58,10 +62,11 @@ public struct RejectedMealLine: Hashable, Sendable {
         switch subject {
         case .meal, .eatenAt: meal.id
         case .addedDish(let dish), .dishName(let dish, _), .dishQuantity(let dish, _, _),
-            .goneDish(let dish):
+            .goneDish(let dish), .addedIngredient(_, _, let dish), .enteredNutrition(let dish):
             dish.id
         case .ingredientQuantity(let ingredient, _), .replacedIngredient(let ingredient, _),
-            .goneIngredient(let ingredient):
+            .goneIngredient(let ingredient), .ingredientDeletion(let ingredient),
+            .lastIngredientDeletion(let ingredient):
             ingredient.id
         }
     }
@@ -91,6 +96,14 @@ public struct RejectedMealLine: Hashable, Sendable {
         case .goneIngredient(let ingredient):
             return
                 "\(mealTime) の食事の \(ingredient.dish.name) の \(ingredient.name) は、記録できませんでした。"
+        case .addedIngredient(let name, _, _):
+            return "「\(name)」を足せませんでした。"
+        case .enteredNutrition:
+            return "栄養を直せませんでした。"
+        case .ingredientDeletion(let ingredient):
+            return "「\(ingredient.name)」を削除できませんでした。"
+        case .lastIngredientDeletion(let ingredient):
+            return "「\(ingredient.name)」は最後の材料なので、削除できませんでした。"
         }
     }
 
@@ -101,15 +114,14 @@ public struct RejectedMealLine: Hashable, Sendable {
             dishes.contains { $0.dish.id == dish.id }
                 ? .belowDish(dish.id) : .inDishList(positionInMeal: dish.positionInMeal)
         }
-        func ingredientListPlacement(_ ingredient: IngredientPlace) -> Placement {
-            guard let contents = dishes.first(where: { $0.dish.id == ingredient.dish.id }) else {
-                return .inDishList(positionInMeal: ingredient.dish.positionInMeal)
+        func ingredientListPlacement(position: Int, dish: DishPlace) -> Placement {
+            guard let contents = dishes.first(where: { $0.dish.id == dish.id }) else {
+                return .inDishList(positionInMeal: dish.positionInMeal)
             }
             guard contents.showsIngredientsAndNutrients, !contents.ingredients.isEmpty else {
-                return .belowDish(ingredient.dish.id)
+                return .belowDish(dish.id)
             }
-            return .inIngredientList(
-                dishId: ingredient.dish.id, positionInDish: ingredient.positionInDish)
+            return .inIngredientList(dishId: dish.id, positionInDish: position)
         }
         switch subject {
         case .meal:
@@ -118,18 +130,23 @@ public struct RejectedMealLine: Hashable, Sendable {
             return .belowEatenAt
         case .addedDish(let dish), .goneDish(let dish):
             return .inDishList(positionInMeal: dish.positionInMeal)
-        case .dishName(let dish, _), .dishQuantity(let dish, _, _):
+        case .dishName(let dish, _), .dishQuantity(let dish, _, _), .enteredNutrition(let dish):
             return dishPlacement(dish)
-        case .ingredientQuantity(let ingredient, _):
+        case .ingredientQuantity(let ingredient, _), .ingredientDeletion(let ingredient),
+            .lastIngredientDeletion(let ingredient):
             let contents = dishes.first { $0.dish.id == ingredient.dish.id }
             if contents?.ingredients.contains(where: { $0.id == ingredient.id }) == true,
                 contents?.showsIngredientsAndNutrients == true
             {
                 return .belowIngredient(ingredient.id)
             }
-            return ingredientListPlacement(ingredient)
+            return ingredientListPlacement(
+                position: ingredient.positionInDish, dish: ingredient.dish)
         case .replacedIngredient(let ingredient, _), .goneIngredient(let ingredient):
-            return ingredientListPlacement(ingredient)
+            return ingredientListPlacement(
+                position: ingredient.positionInDish, dish: ingredient.dish)
+        case .addedIngredient(_, let position, let dish):
+            return ingredientListPlacement(position: position, dish: dish)
         }
     }
 

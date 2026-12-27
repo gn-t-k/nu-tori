@@ -35,7 +35,7 @@ struct MealEditOfferTests {
                     notSentId: .estimated, estimatingId: .estimating,
                     deferredId: .deferredToNextDay, notWaitingId: .estimated,
                 ],
-                unsentDishIds: [notSentId])
+                unsentDishWrites: [notSentId: .estimation])
             let offer = MealEditOffer(card: card)
             func screen(_ id: UUID) throws -> MealEditOffer.DishScreenOffer {
                 try #require(offer.dishScreen(dishId: id, rejectedLines: []))
@@ -309,7 +309,7 @@ struct MealEditOfferTests {
             let card = MealCard(
                 meal: meal, status: .estimated, recordedOnThisDevice: true, dishes: [dish],
                 ingredients: [], dishEstimationStatuses: dishStatus.map { [dish.id: $0] } ?? [:],
-                unsentDishIds: dishStatus == nil ? [dish.id] : [])
+                unsentDishWrites: dishStatus == nil ? [dish.id: .estimation] : [:])
             return try #require(
                 MealEditOffer(card: card).dishScreen(dishId: dish.id, rejectedLines: []))
         }
@@ -464,7 +464,7 @@ struct MealEditOfferTests {
     static func offer(
         status: MealEstimationStatus, dishes: (_ mealId: UUID) -> [Dish],
         dishEstimationStatuses: (_ dishes: [Dish]) -> [UUID: DishEstimationStatus] = { _ in [:] },
-        unsentDishIds: (_ dishes: [Dish]) -> Set<UUID> = { _ in [] },
+        unsentDishWrites: (_ dishes: [Dish]) -> [UUID: UnsentDishWrite] = { _ in [:] },
         ingredients: (_ dishes: [Dish]) -> [Ingredient] = { _ in [] }
     ) throws -> MealEditOffer {
         let meal = try Meal.fixture(
@@ -475,7 +475,7 @@ struct MealEditOfferTests {
                 meal: meal, status: status, recordedOnThisDevice: true, dishes: dishes,
                 ingredients: ingredients(dishes),
                 dishEstimationStatuses: dishEstimationStatuses(dishes),
-                unsentDishIds: unsentDishIds(dishes)))
+                unsentDishWrites: unsentDishWrites(dishes)))
     }
 
     static func screen(
@@ -732,7 +732,7 @@ struct MealEditOfferTests {
                                 id: addedDishId, mealId: $0, name: "味噌汁", quantity: nil,
                                 positionInMeal: 1),
                         ]
-                    }, unsentDishIds: { _ in [addedDishId] })
+                    }, unsentDishWrites: { _ in [addedDishId: .estimation] })
                 self.estimatedDishId = estimatedDishId
                 self.addedDishId = addedDishId
             }

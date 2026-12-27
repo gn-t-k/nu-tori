@@ -84,6 +84,8 @@
             public let accountDeletion: AccountDeletion
             public let estimatedDishes: @Sendable (UUID) -> [SyncChange]
             public let estimateDish: @Sendable (_ dishId: UUID, _ name: String) -> DishEstimate?
+            public let estimateIngredient:
+                @Sendable (_ dishId: UUID, _ name: String, _ amount: String?) -> IngredientEstimate
             public let mealEstimation: MealEstimation
             public let answerSentText: @Sendable (_ body: String) -> SentTextAnswer?
             public let sentTextAnswerPulls: Int
@@ -105,6 +107,9 @@
                 estimateDish:
                     @escaping @Sendable (_ dishId: UUID, _ name: String) -> DishEstimate? =
                     { _, _ in nil },
+                estimateIngredient:
+                    @escaping @Sendable (_ dishId: UUID, _ name: String, _ amount: String?) ->
+                    IngredientEstimate = { _, _, _ in .fails },
                 mealEstimation: MealEstimation = .afterPulls(1),
                 answerSentText: @escaping @Sendable (_ body: String) -> SentTextAnswer? = { _ in nil
                 },
@@ -129,6 +134,7 @@
                 self.accountDeletion = accountDeletion
                 self.estimatedDishes = estimatedDishes
                 self.estimateDish = estimateDish
+                self.estimateIngredient = estimateIngredient
                 self.mealEstimation = mealEstimation
                 self.answerSentText = answerSentText
                 self.sentTextAnswerPulls = sentTextAnswerPulls
@@ -166,6 +172,12 @@
                 self.quantity = quantity
                 self.ingredients = ingredients
             }
+        }
+
+        public enum IngredientEstimate: Sendable {
+            case adds(SyncedIngredient)
+            case fails
+            case keepsWaiting
         }
 
         public enum Connection: Sendable {
@@ -308,6 +320,7 @@
             private var estimatingMeals: [EstimatingMeal] = []
             private var eatenAtCorrectedMealIds: Set<UUID> = []
             private var estimatingDishIds: [UUID] = []
+            private var ingredientAdditions: [UUID: IngredientAdditionRequest] = [:]
             private var awaitingSentTexts: [UUID: Int] = [:]
             private var failedSentTextIds: Set<UUID> = []
             private var sentTextIdsAwaitingPersonalNoteReading: [UUID] = []
@@ -317,6 +330,11 @@
             struct Entry {
                 let sequence: Int
                 let change: SyncChange
+            }
+
+            struct IngredientAdditionRequest {
+                let amount: String?
+                let statusBefore: SyncedDishEstimationStatus.Status
             }
 
             struct EstimatingMeal {
@@ -368,7 +386,13 @@
                     }
                 }
                 for dishId in estimatingDishIds {
-                    reestimate(dishId: dishId, estimateDish: scenario.estimateDish)
+                    if let addition = awaitedIngredientAddition(dishId: dishId) {
+                        settle(
+                            addition, dishId: dishId,
+                            estimateIngredient: scenario.estimateIngredient)
+                    } else {
+                        reestimate(dishId: dishId, estimateDish: scenario.estimateDish)
+                    }
                 }
                 if scenario.learnsUsualDishes {
                     learnUsualDishes()
@@ -577,7 +601,7 @@
                 guard case .dish(let dish) = entries[.init(kind: .dish, id: dishId)]?.change else {
                     return
                 }
-                for ingredient in ingredients(ofDish: dishId) {
+                for ingredient in ingredients(ofDish: dishId) where !ingredient.addedByUser {
                     put(.ingredientDeletion(ingredientId: ingredient.id))
                 }
                 guard let estimate = estimateDish(dishId, dish.name) else {
@@ -593,11 +617,137 @@
                 put(.dishEstimationStatus(.init(dishId: dishId, status: .estimated)))
             }
 
-            private func hasOnlyNutritionLabelIngredients(dishId: UUID) -> Bool {
+            private func awaitedIngredientAddition(dishId: UUID) -> String? {
+                guard let addition = estimationStatus(dishId: dishId)?.ingredientAddition,
+                    !addition.failed
+                else { return nil }
+                return addition.name
+            }
+
+            private mutating func settle(
+                _ name: String, dishId: UUID,
+                estimateIngredient: (UUID, String, String?) -> IngredientEstimate
+            ) {
+                let request = ingredientAdditions[dishId]
+                switch estimateIngredient(dishId, name, request?.amount) {
+                case .adds(let ingredient):
+                    put(.ingredient(ingredient))
+                    raiseVersion(dishId: dishId)
+                    put(.dishEstimationStatus(.init(dishId: dishId, status: .estimated)))
+                case .fails:
+                    put(
+                        .dishEstimationStatus(
+                            .init(
+                                dishId: dishId, status: request?.statusBefore ?? .estimated,
+                                ingredientAddition: .init(name: name, failed: true))))
+                case .keepsWaiting:
+                    return
+                }
+                ingredientAdditions[dishId] = nil
+            }
+
+            private func estimationStatus(dishId: UUID) -> SyncedDishEstimationStatus? {
+                guard
+                    case .dishEstimationStatus(let status) = entries[
+                        .init(kind: .dishEstimationStatus, id: dishId)]?.change
+                else { return nil }
+                return status
+            }
+
+            private mutating func raiseVersion(dishId: UUID) {
+                guard case .dish(let dish) = entries[.init(kind: .dish, id: dishId)]?.change else {
+                    return
+                }
+                put(.dish(dish.replacing(name: dish.name, quantity: dish.quantity)))
+            }
+
+            private mutating func enter(_ entered: NewIngredient) -> WriteOutcome {
+                guard entries[.init(kind: .ingredient, id: entered.id)] == nil else {
+                    return .applied
+                }
+                let current = ingredients(ofDish: entered.dishId)
+                if let reason = rejectionReason(entering: entered, current: current) {
+                    for id in entered.replacedIngredientIds {
+                        put(
+                            entries[.init(kind: .ingredient, id: id)]?.change
+                                ?? .ingredientDeletion(ingredientId: id))
+                    }
+                    return .rejected(reason)
+                }
+                for id in entered.replacedIngredientIds {
+                    put(.ingredientDeletion(ingredientId: id))
+                }
+                put(.ingredient(SyncedIngredient(entered)))
+                raiseVersion(dishId: entered.dishId)
+                if let status = estimationStatus(dishId: entered.dishId),
+                    status.status != .estimated || status.ingredientAddition != nil
+                {
+                    put(.dishEstimationStatus(.init(dishId: entered.dishId, status: .estimated)))
+                }
+                return .applied
+            }
+
+            private func rejectionReason(
+                entering entered: NewIngredient, current: [SyncedIngredient]
+            ) -> SyncWriteResult.RejectionReason? {
+                guard case .dish = entries[.init(kind: .dish, id: entered.dishId)]?.change else {
+                    return .recordNotFound
+                }
+                if !entered.replacedIngredientIds.isEmpty,
+                    Set(entered.replacedIngredientIds) != Set(current.map(\.id))
+                {
+                    return .ingredientsReplaced
+                }
+                return isEstimating(dishId: entered.dishId) ? .awaitingEstimation : nil
+            }
+
+            private mutating func deleteIngredient(_ ingredientId: UUID) -> WriteOutcome {
+                guard
+                    case .ingredient(let ingredient) = entries[
+                        .init(kind: .ingredient, id: ingredientId)]?.change
+                else {
+                    put(.ingredientDeletion(ingredientId: ingredientId))
+                    return .applied
+                }
+                if isEstimating(dishId: ingredient.dishId) {
+                    return .rejected(.awaitingEstimation)
+                }
+                guard ingredients(ofDish: ingredient.dishId).count > 1 else {
+                    return .rejected(.lastIngredient)
+                }
+                put(.ingredientDeletion(ingredientId: ingredientId))
+                raiseVersion(dishId: ingredient.dishId)
+                return .applied
+            }
+
+            private mutating func startIngredientAddition(
+                dishId: UUID, name: String, amount: String?
+            ) -> WriteOutcome {
+                guard case .dish = entries[.init(kind: .dish, id: dishId)]?.change else {
+                    return .rejected(.recordNotFound)
+                }
+                if isEstimating(dishId: dishId) {
+                    return .rejected(.awaitingEstimation)
+                }
+                ingredientAdditions[dishId] = IngredientAdditionRequest(
+                    amount: amount,
+                    statusBefore: estimationStatus(dishId: dishId)?.status ?? .estimated)
+                put(
+                    .dishEstimationStatus(
+                        .init(
+                            dishId: dishId, status: .estimating,
+                            ingredientAddition: .init(name: name, failed: false))))
+                return .applied
+            }
+
+            private func reestimatesOnRename(dishId: UUID) -> Bool {
                 let current = ingredients(ofDish: dishId)
-                return !current.isEmpty
-                    && current.allSatisfy {
-                        if case .nutritionLabel = $0.nutrientSource { true } else { false }
+                return current.isEmpty
+                    || current.contains {
+                        switch $0.nutrientSource {
+                        case .nutritionLabel, .entered: false
+                        case .foodComposition, .estimated: !$0.addedByUser
+                        }
                     }
             }
 
@@ -646,17 +796,26 @@
                                 quantity: proportioned.quantity, source: ingredient.quantitySource)
                         ))
                 }
-                if renamed && !hasOnlyNutritionLabelIngredients(dishId: dish.id) {
+                if renamed && reestimatesOnRename(dishId: dish.id) {
                     put(.dishEstimationStatus(.init(dishId: dish.id, status: .estimating)))
                 }
             }
 
             mutating func apply(_ write: SyncWrite) -> WriteOutcome {
-                if case .createUsualDishMeal(_, let meal) = write {
+                switch write {
+                case .createUsualDishMeal(_, let meal):
                     return copy(meal)
+                case .enterIngredient(_, let ingredient):
+                    return enter(ingredient)
+                case .deleteIngredient(_, let ingredientId):
+                    return deleteIngredient(ingredientId)
+                case .estimateDishIngredient(_, let dishId, let name, let amount):
+                    return startIngredientAddition(dishId: dishId, name: name, amount: amount)
+                // swiftlint:disable:next no_default_in_switch - 断ることのある書き込みだけを分け、残りは applyAccepted が網羅する
+                default:
+                    applyAccepted(write)
+                    return .applied
                 }
-                applyAccepted(write)
-                return .applied
             }
 
             private mutating func copy(_ meal: NewUsualDishMeal) -> WriteOutcome {
@@ -717,11 +876,7 @@
             }
 
             private func isEstimating(dishId: UUID) -> Bool {
-                guard
-                    case .dishEstimationStatus(let status) = entries[
-                        .init(kind: .dishEstimationStatus, id: dishId)]?.change
-                else { return false }
-                return status.status == .estimating
+                estimationStatus(dishId: dishId)?.status == .estimating
             }
 
             private mutating func applyAccepted(_ write: SyncWrite) {
@@ -760,7 +915,8 @@
                     changeAccountSettings(id: settingsId) {
                         $0.remembersHealthConditions = remembersHealthConditions
                     }
-                case .createUsualDishMeal:
+                case .createUsualDishMeal, .enterIngredient, .deleteIngredient,
+                    .estimateDishIngredient:
                     return
                 case .createMeal(_, let meal, let sentText):
                     guard entries[write.recordKey] == nil else { return }
@@ -962,7 +1118,16 @@
             SyncedIngredient(
                 id: id, dishId: dishId, name: name, quantity: quantity, quantitySource: source,
                 unit: unit, edibleGramsPerUnit: edibleGramsPerUnit, positionInDish: positionInDish,
-                nutrientSource: nutrientSource, nutrients: nutrients)
+                nutrientSource: nutrientSource, nutrients: nutrients, addedByUser: addedByUser)
+        }
+
+        fileprivate init(_ entered: NewIngredient) {
+            self.init(
+                id: entered.id, dishId: entered.dishId, name: entered.name,
+                quantity: entered.quantity, quantitySource: .corrected, unit: entered.unit,
+                edibleGramsPerUnit: 1, positionInDish: entered.positionInDish,
+                nutrientSource: .entered(basisGrams: entered.quantity),
+                nutrients: entered.nutrients, addedByUser: true)
         }
     }
 #endif

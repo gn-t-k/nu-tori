@@ -13,7 +13,7 @@ struct CachedIngredientCacheTests {
         Ingredient(
             id: id, dishId: UUID(), name: "鶏もも肉", quantity: 80, quantitySource: .estimated,
             unit: "g", edibleGramsPerUnit: 1, positionInDish: 0, nutrientSource: nutrientSource,
-            nutrients: nutrients)
+            nutrients: nutrients, addedByUser: false)
     }
 
     @MainActor static func filledCache() throws -> (
@@ -32,7 +32,7 @@ struct CachedIngredientCacheTests {
         let estimated = Ingredient(
             id: UUID(), dishId: UUID(), name: "ご飯", quantity: 1.5, quantitySource: .corrected,
             unit: "膳", edibleGramsPerUnit: 150, positionInDish: 2, nutrientSource: .estimated,
-            nutrients: [:])
+            nutrients: [:], addedByUser: false)
         try cache.upsert(labeled)
         try cache.upsert(composed)
         try cache.upsert(estimated)
@@ -78,7 +78,7 @@ struct CachedIngredientCacheTests {
                     id: filled.labeled.id, dishId: UUID(), name: "牛乳", quantity: 0.8,
                     quantitySource: .corrected, unit: "杯", edibleGramsPerUnit: 200,
                     positionInDish: 3, nutrientSource: .foodComposition(foodNumber: "13003"),
-                    nutrients: [.calciumMg: 110])
+                    nutrients: [.calciumMg: 110], addedByUser: false)
             }
 
             @Test("行を増やさず、栄養の出どころと栄養の値も含めて値が替わること")
@@ -103,6 +103,40 @@ struct CachedIngredientCacheTests {
             try cache.removeAll()
 
             #expect(try cache.savedRecords().isEmpty)
+        }
+    }
+
+    @Suite("使う人が数字を入れて足した材料のとき")
+    @MainActor
+    struct Entered {
+        let store: SwiftDataSyncStore
+        let cache: SwiftDataKeyedRecordCache<CachedIngredient>
+        let entered: Ingredient
+
+        init() throws {
+            store = try SwiftDataSyncStore(inMemory: true)
+            cache = SwiftDataKeyedRecordCache(context: store.container.mainContext)
+            entered = Ingredient(
+                id: UUID(), dishId: UUID(), name: "ゆで卵", quantity: 1, quantitySource: .corrected,
+                unit: "個", edibleGramsPerUnit: 1, positionInDish: 2,
+                nutrientSource: .entered(basisGrams: 1), nutrients: [.energyKcal: 76],
+                addedByUser: true)
+            try cache.upsert(entered)
+            try cache.context.save()
+        }
+
+        @Test("入れた値であることと、使う人が足したことを保って読めること")
+        func readsBack() throws {
+            #expect(try cache.savedRecords() == [entered])
+        }
+
+        @Test("足した印の欄が無い前の版の行を、使う人が足していない材料として読めること")
+        func readsRowWithoutFlag() throws {
+            try #require(try CachedIngredient.find(id: entered.id, in: cache.context))
+                .addedByUser = nil
+            try cache.context.save()
+
+            #expect(try cache.savedRecords().map(\.addedByUser) == [false])
         }
     }
 

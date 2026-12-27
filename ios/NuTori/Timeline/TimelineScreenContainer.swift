@@ -84,7 +84,7 @@ struct TimelineScreenContainer: View {
             rejectedLines: rejectedLines,
             meals: timeline.mealCards(
                 recordedOnThisDevice: mealsRecordedHere,
-                unsentDishIds: pendingAppearance.unsentDishIds),
+                unsentDishWrites: pendingAppearance.unsentDishWrites),
             usualDishes: cachedUsualDishes.first?.usualDishes(),
             notices: cachedNotices.compactMap { $0.notice() },
             goals: cachedGoals.compactMap { $0.goal() },

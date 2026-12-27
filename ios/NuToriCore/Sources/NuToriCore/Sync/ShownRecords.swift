@@ -23,11 +23,19 @@ public struct ShownRecords: Sendable {
         )
     }
 
+    func nextPosition(inDish dishId: UUID) -> Int {
+        ingredients.values.nextPosition(inDish: dishId)
+    }
+
     func ingredientPlace(of ingredientId: UUID)
         -> (meal: Meal, place: RejectedMealLine.IngredientPlace)?
     {
-        guard let ingredient = ingredients[ingredientId],
-            let (meal, dish) = dishPlace(of: ingredient.dishId)
+        ingredients[ingredientId].flatMap(place(of:))
+    }
+
+    func place(of ingredient: Ingredient) -> (meal: Meal, place: RejectedMealLine.IngredientPlace)?
+    {
+        guard let (meal, dish) = dishPlace(of: ingredient.dishId)
         else { return nil }
         return (
             meal,

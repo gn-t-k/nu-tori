@@ -13,7 +13,7 @@ public struct MealCard: Hashable, Sendable {
         dishes: [Dish],
         ingredients: [Ingredient],
         dishEstimationStatuses: [UUID: DishEstimationStatus],
-        unsentDishIds: Set<UUID>
+        unsentDishWrites: [UUID: UnsentDishWrite]
     ) {
         let status = status ?? meal.estimationStatusBeforeArrival
         self.meal = meal
@@ -21,14 +21,14 @@ public struct MealCard: Hashable, Sendable {
         self.recordedOnThisDevice = recordedOnThisDevice
         contents = MealContents(
             mealId: meal.id, dishes: dishes, ingredients: ingredients,
-            dishEstimationStatuses: dishEstimationStatuses, unsentDishIds: unsentDishIds,
+            dishEstimationStatuses: dishEstimationStatuses, unsentDishWrites: unsentDishWrites,
             mealState: MealCardState(status: status, recordedOnThisDevice: recordedOnThisDevice))
     }
 
     public init(meal: Meal, status: MealEstimationStatus?, recordedOnThisDevice: Bool) {
         self.init(
             meal: meal, status: status, recordedOnThisDevice: recordedOnThisDevice, dishes: [],
-            ingredients: [], dishEstimationStatuses: [:], unsentDishIds: [])
+            ingredients: [], dishEstimationStatuses: [:], unsentDishWrites: [:])
     }
 
     public var state: MealCardState {

@@ -419,6 +419,45 @@ public actor SyncEngine {
         return try await store.ingredients().first(where: { $0.id == ingredientId }) ?? ingredient
     }
 
+    private func enterIngredient(_ entry: IngredientEntry) async throws {
+        _ = try await cachedDish(id: entry.dish.id)
+        let kept = try await store.ingredients().filter {
+            !entry.replacedIngredientIds.contains($0.id)
+        }
+        let entered = NewIngredient(
+            id: UUID(), dishId: entry.dish.id, name: entry.name, quantity: entry.amount.quantity,
+            unit: entry.amount.unit,
+            nutrients: Dictionary(
+                uniqueKeysWithValues: entry.nutrients.map { ($0.key.rawValue, $0.value) }),
+            positionInDish: kept.nextPosition(inDish: entry.dish.id),
+            replacedIngredientIds: entry.replacedIngredientIds)
+        try await writingCache {
+            try await store.apply(
+                IngredientSyncing().entering(entered, enqueuing: pending(.enter(entered))))
+        }
+    }
+
+    private func estimateIngredient(_ request: IngredientEstimateRequest) async throws {
+        _ = try await cachedDish(id: request.dishId)
+        try await writingCache {
+            try await store.apply(
+                DishSyncing().estimatingIngredient(
+                    enqueuing: pending(.estimateIngredient(request))))
+        }
+    }
+
+    private func deleteIngredient(id ingredientId: UUID) async throws {
+        guard try await store.ingredients().contains(where: { $0.id == ingredientId }) else {
+            throw UnknownRecordError(recordId: ingredientId)
+        }
+        try await writingCache {
+            try await store.apply(
+                IngredientSyncing().deleting(
+                    ingredientId: ingredientId,
+                    enqueuing: pending(.delete(ingredientId: ingredientId))))
+        }
+    }
+
     private func deleteDish(id dishId: UUID) async throws {
         let ingredientIds = try await store.ingredients().filter { $0.dishId == dishId }.map(\.id)
         try await writingCache {
@@ -522,6 +561,15 @@ public actor SyncEngine {
             let corrected = try await correctIngredientQuantity(
                 id: ingredient.id, to: quantity)
             return corrected == ingredient ? .unwritten : .written(recordCount: 1)
+        case .enterIngredient(let entry):
+            try await enterIngredient(entry)
+            return .written(recordCount: 1)
+        case .estimateIngredient(let request):
+            try await estimateIngredient(request)
+            return .written(recordCount: 1)
+        case .deleteIngredient(let ingredient):
+            try await deleteIngredient(id: ingredient.id)
+            return .written(recordCount: 1)
         case .deleteDish(let dish):
             try await deleteDish(id: dish.id)
             return .written(recordCount: 1)
@@ -692,7 +740,7 @@ public actor SyncEngine {
                 continue
             }
             guard case .rejected(let reason) = result.outcome else {
-                if DishSyncing.unsentDishIds(in: [entry]).isEmpty {
+                if UnsentDishWrite.byDishId(in: [entry]).isEmpty {
                     resolvedWriteIds.append(entry.writeId)
                 } else {
                     awaitingPullWriteIds.append(entry.writeId)

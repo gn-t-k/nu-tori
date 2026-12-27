@@ -100,7 +100,10 @@ public struct TodayGlance: Codable, Hashable, Sendable {
 }
 
 extension TodayGlance {
-    init(reading cache: any RecordCacheReading, today: CalendarDay, unsentDishIds: Set<UUID>)
+    init(
+        reading cache: any RecordCacheReading, today: CalendarDay,
+        unsentDishWrites: [UUID: UnsentDishWrite]
+    )
         async throws
     {
         let records = TimelineRecords(
@@ -117,7 +120,7 @@ extension TodayGlance {
         self.init(
             today: today,
             weightRecords: try await cache.weightRecords(),
-            meals: records.mealCards(recordedOnThisDevice: [], unsentDishIds: unsentDishIds),
+            meals: records.mealCards(recordedOnThisDevice: [], unsentDishWrites: unsentDishWrites),
             goals: try await cache.goals(),
             dailyGuides: try await cache.dailyGuides())
     }

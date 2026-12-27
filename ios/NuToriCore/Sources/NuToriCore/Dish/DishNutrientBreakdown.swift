@@ -13,10 +13,12 @@ public struct DishNutrientBreakdown: Hashable, Sendable {
         }
     }
 
+    var hasLowerBound: Bool { groups.flatMap(\.rows).contains { $0.amount.isLowerBound } }
+
     public var note: String? {
         let rows = groups.flatMap(\.rows)
         let sentences = [
-            rows.contains { $0.amount.isLowerBound }
+            hasLowerBound
                 ? "「以上」は、一部の材料の値が分からず、分かる分だけを足した値です。" : nil,
             rows.contains(where: \.isUnknown) ? "「不明」は、どの材料も値が分からない栄養です。" : nil,
         ].compactMap(\.self)
@@ -42,7 +44,7 @@ public struct DishNutrientBreakdown: Hashable, Sendable {
 
         public var isUnknown: Bool { amount == .unknown }
 
-        private static func number(_ value: Double, unit: String) -> String {
+        static func number(_ value: Double, unit: String) -> String {
             let posix = Locale(identifier: "en_US_POSIX")
             switch unit {
             case "kcal":
@@ -73,7 +75,7 @@ public struct DishNutrientBreakdown: Hashable, Sendable {
 }
 
 extension Nutrient {
-    fileprivate var breakdownName: String {
+    var breakdownName: String {
         switch self {
         case .energyKcal: "エネルギー"
         case .proteinG: "たんぱく質"
