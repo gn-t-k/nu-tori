@@ -8,7 +8,10 @@ import { createGoalKind } from "../goal/domain/create-goal-kind";
 import { createIngredientKind } from "../ingredient/domain/create-ingredient-kind";
 import { createMealKind } from "../meal/domain/create-meal-kind";
 import { createMealEstimationStatusKind } from "../meal-estimation-status/domain/create-meal-estimation-status-kind";
+import { createMealFeedbackKind } from "../meal-feedback/domain/create-meal-feedback-kind";
 import { createNoticeKind } from "../notice/domain/create-notice-kind";
+import { createPersonalNoteKind } from "../personal-note/domain/create-personal-note-kind";
+import { createPersonalNoteReadingKind } from "../personal-note-reading/domain/create-personal-note-reading-kind";
 import { createSentTextKind } from "../sent-text/domain/create-sent-text-kind";
 import { createSentTextStatusKind } from "../sent-text-status/domain/create-sent-text-status-kind";
 import { createSubscriptionStatusKind } from "../subscription-status/domain/create-subscription-status-kind";
@@ -35,7 +38,10 @@ export const createRecordKinds = (stores: RecordKindStores, request: SyncRequest
     createIngredientKind(stores, request.receivedAt),
     createMealKind(stores, request),
     createMealEstimationStatusKind(stores.meal, stores.mealEstimationStatus),
+    createMealFeedbackKind(stores.meal, stores.mealFeedback),
     createNoticeKind(stores.notice),
+    createPersonalNoteKind(stores, request.receivedAt),
+    createPersonalNoteReadingKind(stores, request.receivedAt),
     createSentTextKind(stores, request),
     createSentTextStatusKind(stores.sentText, stores.sentTextStatus),
     createSubscriptionStatusKind(stores.subscriptionStatus),

@@ -26,12 +26,6 @@ struct MealCardView: View {
                         .foregroundStyle(.secondary)
                         .monospacedDigit()
                     }
-                    if let caption = card.meal.caption {
-                        Text(caption)
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                            .lineLimit(3)
-                    }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .fixedSize(horizontal: false, vertical: true)
@@ -116,7 +110,7 @@ struct MealCardView: View {
         let nutrition = nutritionText.map { ([$0.kilocalories] + $0.pfc).joined(separator: " ") }
         let place = card.namePlace
         return [
-            "食事", place.dishNames, place.statusLine, eatenTimeText, nutrition, card.meal.caption,
+            "食事", place.dishNames, place.statusLine, eatenTimeText, nutrition,
         ]
         .compactMap(\.self).joined(separator: "、")
     }

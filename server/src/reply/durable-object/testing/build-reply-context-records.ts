@@ -8,7 +8,7 @@ import type { Meal } from "../../../meal/domain/meal";
 import type { SentText } from "../../../sent-text/domain/sent-text";
 import type { WeeklyReview } from "../../../weekly-review/domain/weekly-review";
 import type { WeightRecord } from "../../../weight-record/domain/weight-record";
-import type { MealEstimationProgress } from "../../domain/reply-context";
+import type { MealEstimationProgress } from "../../../meal/domain/meal-contents";
 
 export const buildReplyContextRecords = {
   id: (n: number): RecordId =>
@@ -19,6 +19,7 @@ export const buildReplyContextRecords = {
   ): ReplyContextRecords => ({
     sentTexts: [],
     meals: [],
+    mealFeedbacks: [],
     weightRecords: [],
     goals: [],
     dailyGuides: [],
@@ -59,7 +60,6 @@ export const buildReplyContextRecords = {
       entryMethod: "captured",
       photoIds: [buildReplyContextRecords.id(n + 5000)],
       sentTextId: undefined,
-      caption: undefined,
     },
     estimation: "settled",
     dishes,
@@ -155,6 +155,16 @@ export const buildReplyContextRecords = {
     initialSource: undefined,
   }),
 
+  mealFeedback: (
+    mealN: number,
+    writtenAt: string,
+    body: string,
+  ): ReplyContextRecords["mealFeedbacks"][number] => ({
+    mealId: buildReplyContextRecords.id(mealN),
+    body,
+    writtenAt: new Date(writtenAt),
+  }),
+
   weeklyReview: (
     n: number,
     effectiveOn: string,
@@ -172,6 +182,7 @@ type ReplyContextRecords = {
   sentText: SentText;
   sentTexts: readonly RecordedSentText[];
   meals: readonly RecordedMeal[];
+  mealFeedbacks: readonly { mealId: RecordId; body: string; writtenAt: Date }[];
   weightRecords: readonly WeightRecord[];
   goals: readonly Goal[];
   dailyGuides: readonly DailyGuide[];

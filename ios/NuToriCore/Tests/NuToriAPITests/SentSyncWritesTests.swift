@@ -27,9 +27,10 @@ struct SentSyncWritesTests {
                 .updateWeightRecord(writeId: UUID(), correction: .fixture()),
                 .sourceDeletedWeightRecord(writeId: UUID(), weightRecordId: recordId),
                 .updateAccountSettings(
-                    writeId: UUID(),
-                    settings: SyncedAccountSettings(id: UUID(), sendsUsageData: true)),
-                .createMeal(writeId: UUID(), meal: try .fixture()),
+                    writeId: UUID(), settingsId: UUID(), sendsUsageData: true),
+                .updateMealFeedbackSetting(
+                    writeId: UUID(), settingsId: UUID(), showsMealFeedback: false),
+                .createMeal(writeId: UUID(), meal: try .fixture(), sentText: nil),
                 .createUsualDishMeal(writeId: UUID(), meal: try .fixture()),
                 .updateMeal(
                     writeId: UUID(), mealId: UUID(),
@@ -101,6 +102,7 @@ private enum SyncWriteCase: CaseIterable {
     case updateWeightRecord
     case sourceDeletedWeightRecord
     case updateAccountSettings
+    case updateMealFeedbackSetting
     case createMeal
     case createUsualDishMeal
     case updateMeal
@@ -121,6 +123,7 @@ private enum SyncWriteCase: CaseIterable {
         case .updateWeightRecord: self = .updateWeightRecord
         case .sourceDeletedWeightRecord: self = .sourceDeletedWeightRecord
         case .updateAccountSettings: self = .updateAccountSettings
+        case .updateMealFeedbackSetting: self = .updateMealFeedbackSetting
         case .createMeal: self = .createMeal
         case .createUsualDishMeal: self = .createUsualDishMeal
         case .updateMeal: self = .updateMeal

@@ -21,11 +21,7 @@ const mealRecordSchema = z
     }),
     photos: z.array(z.object({ id: z.string() })).openapi({ description: "写真の並び順" }),
     sentTextId: z.string().optional().openapi({
-      description: "文章の食事なら、作った送った文章の ID。写真の食事には無い",
-    }),
-    caption: z.string().optional().openapi({
-      description: "写真に添えた文。端末が送ったままの文字列。添えていない食事には無い",
-      example: "ご飯は半分残した",
+      description: "つながる送った文章の ID。文章の食事と、写真に文を添えた食事にある",
     }),
   })
   .openapi({
@@ -53,12 +49,17 @@ const createMealWriteSchema = z
       photos: z
         .array(z.object({ id: recordIdSchema }))
         .openapi({ description: "並びが写真の並び順" }),
-      caption: z.string().optional().openapi({
-        description:
-          "写真に添えた文。料理と量の推定に使う。無ければキーごと送らない。前後の空白を除いて 1〜500 字で、外れたら out_of_range で受け付けない",
-        example: "ご飯は半分残した",
-      }),
     }),
+    sentText: z
+      .object({
+        id: recordIdSchema,
+        body: z.string().openapi({ example: "ご飯は半分残した" }),
+      })
+      .optional()
+      .openapi({
+        description:
+          "写真に添えた文。食事と読み分け済みの送った文章として作り、料理と量の推定に使う。送った時刻とタイムゾーンは食事と同じ。body の受け付ける値は create_sent_text と同じ",
+      }),
   })
   .openapi("CreateMealWrite");
 
@@ -134,7 +135,7 @@ export const mealHttpKind: HttpRecordKind<
     schemas: mealWriteSchemas,
     toWrite: (write) =>
       match(write)
-        .with({ type: "create_meal" }, ({ id, meal }): SyncWrite => ({
+        .with({ type: "create_meal" }, ({ id, meal, sentText }): SyncWrite => ({
           id,
           type: "create_meal",
           meal: {
@@ -145,8 +146,8 @@ export const mealHttpKind: HttpRecordKind<
             sentTimeZone: meal.sentTimeZone,
             entryMethod: meal.entryMethod,
             photoIds: meal.photos.map((photo) => photo.id),
-            caption: meal.caption,
           },
+          sentText,
         }))
         .with({ type: "create_usual_dish_meal" }, ({ id, meal, dishes }): SyncWrite => ({
           id,
@@ -183,6 +184,5 @@ export const mealHttpKind: HttpRecordKind<
     entryMethod: value.entryMethod,
     photos: value.photoIds.map((id) => ({ id })),
     ...(value.sentTextId === undefined ? {} : { sentTextId: value.sentTextId }),
-    ...(value.caption === undefined ? {} : { caption: value.caption }),
   }),
 };

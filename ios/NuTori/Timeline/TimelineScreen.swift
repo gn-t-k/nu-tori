@@ -514,6 +514,13 @@ struct TimelineScreen: View {
                 loadPhoto: mealActions.loadPhoto
             )
             .id(item.id)
+        case .mealFeedback(let feedback):
+            MealFeedbackView(
+                feedback: feedback,
+                answer: { shows in Task { await commit(.setShowsMealFeedback(shows)) } },
+                openAccount: { send(.accountTapped) }
+            )
+            .id(item.id)
         case .notice(let card):
             WeightNoticeCard(
                 card: card,

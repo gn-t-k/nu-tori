@@ -20,6 +20,8 @@
                 subscriptionStatus: sample.subscriptionStatus,
                 undelivered: sample.undeliveredRecords,
                 conversation: sample.conversation,
+                mealFeedbacks: sample.mealFeedbacks,
+                showsMealFeedback: nil,
                 today: .sampleToday,
                 now: DeviceClock.live.now(),
                 timeZone: DeviceClock.live.timeZone()),
@@ -59,6 +61,7 @@
             case writtenMeals
             case weeklyReviewed
             case subscriptionExpired
+            case mealFeedback
 
             var subscriptionStatus: SubscriptionStatus? {
                 switch self {
@@ -68,7 +71,7 @@
                         subscription: .none)
                 case .loading, .firstDay, .unrecordedToday, .recordedToday, .startedDayUndecided,
                     .rejected, .meals, .goalDecided, .awaitingNotice, .answeredNotice,
-                    .undelivered, .writtenMeals, .weeklyReviewed:
+                    .undelivered, .writtenMeals, .weeklyReviewed, .mealFeedback:
                     nil
                 }
             }
@@ -94,7 +97,8 @@
                 case .firstDay: .completed(startedDay: .sampleToday)
                 case .unrecordedToday, .recordedToday, .rejected, .meals, .goalDecided,
                     .awaitingNotice,
-                    .answeredNotice, .undelivered, .writtenMeals, .subscriptionExpired:
+                    .answeredNotice, .undelivered, .writtenMeals, .subscriptionExpired,
+                    .mealFeedback:
                     .completed(startedDay: Self.startedDay)
                 case .startedDayUndecided: .completed(startedDay: nil)
                 case .weeklyReviewed:
@@ -107,7 +111,7 @@
                 case .loading, .firstDay: []
                 case .unrecordedToday, .startedDayUndecided, .awaitingNotice, .subscriptionExpired:
                     Self.pastRecords
-                case .recordedToday, .meals, .goalDecided, .writtenMeals:
+                case .recordedToday, .meals, .goalDecided, .writtenMeals, .mealFeedback:
                     Self.pastRecords + [.sample(71.8, on: .sampleToday, at: 7, 5, from: .manual)]
                 case .answeredNotice:
                     Self.pastRecords + [.sample(71.8, on: .sampleToday, at: 9, 30, from: .manual)]
@@ -121,7 +125,7 @@
                 switch self {
                 case .loading, .firstDay, .unrecordedToday, .recordedToday, .startedDayUndecided,
                     .meals, .goalDecided, .awaitingNotice, .answeredNotice, .undelivered,
-                    .writtenMeals, .weeklyReviewed, .subscriptionExpired:
+                    .writtenMeals, .weeklyReviewed, .subscriptionExpired, .mealFeedback:
                     []
                 case .rejected:
                     [
@@ -151,6 +155,7 @@
                     .rejected, .awaitingNotice, .answeredNotice:
                     []
                 case .weeklyReviewed: MealCard.sampleWeeklyReviewedWeek
+                case .mealFeedback: [Self.mealWithFeedback]
                 case .subscriptionExpired:
                     [
                         MealCard(
@@ -196,7 +201,7 @@
                 switch self {
                 case .loading, .firstDay, .unrecordedToday, .recordedToday, .startedDayUndecided,
                     .rejected, .meals, .goalDecided, .awaitingNotice, .answeredNotice, .undelivered,
-                    .weeklyReviewed, .subscriptionExpired:
+                    .weeklyReviewed, .subscriptionExpired, .mealFeedback:
                     .none
                 case .writtenMeals:
                     Timeline.Conversation(
@@ -211,11 +216,21 @@
                 }
             }
 
+            var mealFeedbacks: [MealFeedback] {
+                self == .mealFeedback
+                    ? [
+                        MealFeedback(
+                            mealId: Self.mealWithFeedback.meal.id,
+                            body: "記録した分では、今日はあと約 1,400 kcal 使えます。いまの親子丼 2 杯半ほどの量です。",
+                            asksSetting: true)
+                    ] : []
+            }
+
             var notices: [Notice] {
                 switch self {
                 case .loading, .unrecordedToday, .recordedToday, .startedDayUndecided,
                     .rejected, .meals, .undelivered, .writtenMeals, .weeklyReviewed,
-                    .subscriptionExpired:
+                    .subscriptionExpired, .mealFeedback:
                     []
                 case .firstDay:
                     [.sampleGoalSetup(on: .sampleToday, answered: false)]
@@ -241,7 +256,7 @@
                 case .weeklyReviewed: [Goal.sampleWeeklyReviewed]
                 case .loading, .firstDay, .unrecordedToday, .recordedToday, .startedDayUndecided,
                     .rejected, .meals, .awaitingNotice, .answeredNotice, .undelivered,
-                    .writtenMeals, .subscriptionExpired:
+                    .writtenMeals, .subscriptionExpired, .mealFeedback:
                     []
                 }
             }
@@ -253,7 +268,7 @@
                     [DailyGuide.sampleFirst, DailyGuide.sampleReviewed]
                 case .loading, .firstDay, .unrecordedToday, .recordedToday, .startedDayUndecided,
                     .rejected, .meals, .awaitingNotice, .answeredNotice, .undelivered,
-                    .writtenMeals, .subscriptionExpired:
+                    .writtenMeals, .subscriptionExpired, .mealFeedback:
                     []
                 }
             }
@@ -264,7 +279,7 @@
                 switch self {
                 case .loading, .firstDay, .unrecordedToday, .recordedToday, .startedDayUndecided,
                     .rejected, .meals, .goalDecided, .awaitingNotice, .answeredNotice,
-                    .writtenMeals, .weeklyReviewed, .subscriptionExpired:
+                    .writtenMeals, .weeklyReviewed, .subscriptionExpired, .mealFeedback:
                     .none
                 case .undelivered:
                     UndeliveredRecords(records: [
@@ -274,6 +289,9 @@
                     ])
                 }
             }
+
+            private static let mealWithFeedback = MealCard.sampleEstimated(
+                .sample(on: .sampleToday, at: 12, 10))
 
             private static let startedDay = CalendarDay.sampleToday.advanced(by: -10)
 

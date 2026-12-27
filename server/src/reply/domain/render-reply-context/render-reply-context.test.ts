@@ -21,6 +21,7 @@ describe("返事に渡す文脈の文", () => {
           eatenAt: "2026-10-10T12:30",
           dishNames: ["親子丼", "味噌汁"],
         },
+        { type: "meal_feedback", at: "2026-10-10T12:41", mealId, body: "ごはんが6割くらいです。" },
       ],
       structuredValues: {
         sentAt: { at: "2026-10-10T13:00", dayOfWeek: "saturday" },
@@ -54,6 +55,7 @@ describe("返事に渡す文脈の文", () => {
         weeklyWeightTrend: [{ firstDay: "2026-10-04", lastDay: "2026-10-10", trendKg: 72.45 }],
         lastWeightRecord: { at: "2026-10-10T07:50", weightKg: 72.4 },
         goal: undefined,
+        personalNotes: [],
       },
       newUtterance: { at: "2026-10-10T13:00", body: "このあと何を食べたらいい？" },
     };
@@ -79,6 +81,12 @@ describe("返事に渡す文脈の文", () => {
       );
     });
 
+    test("食事へのひとことを、出した時刻と食事の ID と本文の1行にすること", () => {
+      expect(blocks[0]?.text).toContain(
+        "10/10(土) 12:41 あなた（記録した食事へのひとこと。食事 ID: 00000000-0000-4000-8000-000000000004）: ごはんが6割くらいです。",
+      );
+    });
+
     test("料理ごとの栄養を、以上と不明を書き分けて丸めること", () => {
       expect(blocks[1]?.text).toContain("親子丼（1 杯）: 650 kcal、P 30.3 g、F 18 g 以上、C 不明");
     });
@@ -94,6 +102,20 @@ describe("返事に渡す文脈の文", () => {
     test("目標が無いとき、目標の節を書かないこと", () => {
       expect(blocks[1]?.text).not.toContain("目標");
     });
+  });
+
+  test("事情や好みがあるとき、記録の値の終わりに1つずつ並べること", () => {
+    const text = renderReplyContext({
+      ...context,
+      structuredValues: {
+        ...context.structuredValues,
+        personalNotes: ["えびは食べられない", "夕飯はコンビニで買うことが多い"],
+      },
+    })[1]?.text;
+
+    expect(text).toMatch(
+      /\n\n## この人の事情や好み\n- えびは食べられない\n- 夕飯はコンビニで買うことが多い$/,
+    );
   });
 
   describe("減量の目標があるとき", () => {

@@ -130,6 +130,7 @@ const spyOnAccountRequests = (
         classifications: [],
         attempts: [],
         replyAttempts: [],
+        mealFeedbacks: [],
         nextAlarmAt: undefined,
       },
       usageEvents,

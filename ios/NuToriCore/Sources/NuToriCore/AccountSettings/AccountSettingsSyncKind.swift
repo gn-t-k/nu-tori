@@ -13,8 +13,12 @@ public struct AccountSettingsSyncKind: CacheApplying, RecordKindWrites {
     public func syncWrite(for entry: PendingEntry) throws -> SyncWrite {
         let pending = try PendingAccountSettingsWrite(entry: entry)
         switch pending.write {
-        case .updateAccountSettings(let settings):
-            return Self.syncWrite(writeId: pending.writeId, settings: settings)
+        case .updateAccountSettings(let id, let sendsUsageData):
+            return .updateAccountSettings(
+                writeId: pending.writeId, settingsId: id, sendsUsageData: sendsUsageData)
+        case .updateMealFeedbackSetting(let id, let showsMealFeedback):
+            return .updateMealFeedbackSetting(
+                writeId: pending.writeId, settingsId: id, showsMealFeedback: showsMealFeedback)
         }
     }
 
@@ -39,7 +43,9 @@ public struct AccountSettingsSyncKind: CacheApplying, RecordKindWrites {
             enqueuing: [try write.entry()],
             changes: [
                 .accountSettings(
-                    SyncedAccountSettings(id: settings.id, sendsUsageData: settings.sendsUsageData))
+                    SyncedAccountSettings(
+                        id: settings.id, sendsUsageData: settings.sendsUsageData,
+                        showsMealFeedback: settings.showsMealFeedback))
             ]
         )
     }
@@ -59,18 +65,12 @@ public struct AccountSettingsSyncKind: CacheApplying, RecordKindWrites {
     public static func latestSettings(in changes: [SyncChange]) -> AccountSettings? {
         changes.reduce(nil) { latest, change in
             if case .accountSettings(let settings) = change {
-                AccountSettings(id: settings.id, sendsUsageData: settings.sendsUsageData)
+                AccountSettings(
+                    id: settings.id, sendsUsageData: settings.sendsUsageData,
+                    showsMealFeedback: settings.showsMealFeedback)
             } else {
                 latest
             }
         }
-    }
-
-    static func syncWrite(writeId: UUID, settings: AccountSettings) -> SyncWrite {
-        .updateAccountSettings(
-            writeId: writeId,
-            settings: SyncedAccountSettings(
-                id: settings.id, sendsUsageData: settings.sendsUsageData)
-        )
     }
 }

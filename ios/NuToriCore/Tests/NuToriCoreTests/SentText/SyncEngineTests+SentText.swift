@@ -193,6 +193,10 @@ extension SyncEngineTests {
                             + writtenMealIds.map {
                                 .mealEstimationStatus(.init(mealId: $0, status: .estimated))
                             }
+                            + writtenMealIds.map {
+                                .mealFeedback(
+                                    .init(mealId: $0, body: "消える食事のひとこと", asksSetting: false))
+                            }
                             + [
                                 .dish(
                                     SyncedDish(
@@ -203,7 +207,7 @@ extension SyncEngineTests {
                             ]))
             }
 
-            @Test("その場で、その文章から作った食事と、その料理・材料・推定の状態をキャッシュから消すこと")
+            @Test("その場で、その文章から作った食事と、その料理・材料・推定の状態・ひとことをキャッシュから消すこと")
             func removesWrittenMealsAtOnce() async throws {
                 _ = try await engine.apply(
                     .resendAsConversation(
@@ -212,6 +216,7 @@ extension SyncEngineTests {
 
                 #expect(Set(store.cache.meals.keys) == [otherMealId])
                 #expect(store.cache.estimationStatuses.isEmpty)
+                #expect(store.cache.mealFeedbacks.isEmpty)
                 #expect(store.cache.dishes.isEmpty)
                 #expect(store.cache.dishEstimationStatuses.isEmpty)
                 #expect(store.cache.ingredients.isEmpty)
@@ -515,8 +520,7 @@ extension SyncedMeal {
             sentAt: Date(timeIntervalSince1970: 1_790_046_660),
             sentTimeZone: try #require(TimeZone(identifier: "Asia/Tokyo")),
             entryMethod: .written(sentTextId: sentTextId),
-            photoIds: [],
-            caption: nil
+            photoIds: []
         )
     }
 }

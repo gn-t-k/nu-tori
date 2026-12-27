@@ -29,7 +29,9 @@ struct SentTextBubbleView: View {
                 .frame(maxWidth: .infinity, alignment: .trailing)
             } else {
                 joinedMeals
-                if case .available(_, let resendAsConversation) = regeneration {
+                if bubble.offersConversationResend,
+                    case .available(_, let resendAsConversation) = regeneration
+                {
                     Button("会話として送り直す", action: resendAsConversation)
                         .font(.subheadline)
                         .fontWeight(.semibold)

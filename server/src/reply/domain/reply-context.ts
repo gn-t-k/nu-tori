@@ -8,6 +8,7 @@ import type { RecordId } from "../../domain/record-id";
 import type { Pace } from "../../goal/domain/compute-pace";
 import type { GoalDirection } from "../../goal/domain/goal-direction";
 import type { NutrientAmount } from "../../ingredient/domain/nutrient-amount";
+import type { MealEstimationProgress } from "../../meal/domain/meal-contents";
 import type { WeeklyReviewDeferralReason } from "../../weekly-review/domain/weekly-review";
 
 // 返事を作るときに AI に渡す文脈。並べる順は、変わらない指示 → 文脈の窓 → 構造化した値 → 新しい発言（キャッシュが効く順）。
@@ -27,6 +28,7 @@ export type ReplyContextWindowEntry =
       eatenAt: string;
       dishNames: readonly string[];
     }
+  | { type: "meal_feedback"; at: string; mealId: RecordId; body: string }
   | { type: "weight_recorded"; at: string; weightKg: number };
 
 export type ReplyContextStructuredValues = {
@@ -46,6 +48,7 @@ export type ReplyContextStructuredValues = {
   weeklyWeightTrend: readonly { firstDay: string; lastDay: string; trendKg: number | undefined }[];
   lastWeightRecord: { at: string; weightKg: number } | undefined;
   goal: ReplyContextGoal | undefined;
+  personalNotes: readonly string[];
 };
 
 export type ReplyContextGoal = {
@@ -81,5 +84,3 @@ export type MainNutrients = {
   fatG: NutrientAmount;
   carbohydrateG: NutrientAmount;
 };
-
-export type MealEstimationProgress = "awaiting" | "failed" | "settled";

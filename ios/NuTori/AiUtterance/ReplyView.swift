@@ -21,46 +21,23 @@ struct ReplyView: View {
 
     var body: some View {
         VStack(alignment: .leading) {
-            if isSelecting {
-                SelectableText(text: .reply(ReplyText(reply.body)), tint: nil) {
-                    isSelecting = false
-                }
-            } else {
-                replyText
-                    .contentShape(Rectangle())
-                    .modifier(
-                        MessageTextMenu(
-                            copyText: { ReplyText(reply.body).plainText }, isEnabled: !isRevealing,
-                            isSelecting: $isSelecting))
-            }
+            AiMessageText(
+                text: reply.body, shownCount: shownCount, isMenuEnabled: !isRevealing,
+                identifier: "reply")
             ForEach(Array(reply.referencedMeals.enumerated()), id: \.offset) { _, card in
                 ReferencedMealRow(card: card, open: openMeal, loadPhoto: loadPhoto)
             }
         }
-        .containerRelativeFrame(.horizontal, alignment: .leading) { width, _ in
-            let widthRatio: CGFloat = 0.92
-            return width * widthRatio
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .aiMessageWidth()
         .task(id: reply.body) {
             await reveal()
         }
     }
 
     @State private var shownCount: Int?
-    @State private var isSelecting = false
 
     private var isRevealing: Bool {
         reply.isGrowing || shownCount.map { $0 < reply.body.count } ?? false
-    }
-
-    private var replyText: some View {
-        ReplyTextView(
-            text: ReplyText(String(reply.body.prefix(shownCount ?? reply.body.count)))
-        )
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(reply.body)
-        .accessibilityIdentifier("reply")
     }
 
     private func reveal() async {
@@ -73,46 +50,6 @@ struct ReplyView: View {
             let behind = reply.body.count - shown
             let catchUpSteps = 10
             shownCount = shown + max(1, behind / catchUpSteps)
-        }
-    }
-}
-
-private struct ReplyTextView: View {
-    let text: ReplyText
-
-    var body: some View {
-        VStack(alignment: .leading) {
-            ForEach(Array(text.lines.enumerated()), id: \.offset) { _, line in
-                if let marker = line.marker {
-                    item(marker: marker, runs: line.runs)
-                } else {
-                    Text(Self.attributed(line.runs))
-                }
-            }
-        }
-        .font(.body)
-        .foregroundStyle(.primary)
-        .fixedSize(horizontal: false, vertical: true)
-    }
-
-    private func item(marker: String, runs: [ReplyText.Run]) -> some View {
-        HStack(alignment: .firstTextBaseline) {
-            Text(marker)
-                .monospacedDigit()
-            Text(Self.attributed(runs))
-        }
-    }
-
-    private static func attributed(_ runs: [ReplyText.Run]) -> AttributedString {
-        runs.reduce(into: AttributedString()) { text, run in
-            switch run {
-            case .plain(let part):
-                text += AttributedString(part)
-            case .bold(let part):
-                var bold = AttributedString(part)
-                bold.inlinePresentationIntent = .stronglyEmphasized
-                text += bold
-            }
         }
     }
 }

@@ -18,14 +18,6 @@ const meals = sqliteTable(
   (table) => [index("meals_eaten_at").on(table.eatenAt)],
 );
 
-const mealCaptions = sqliteTable("meal_captions", {
-  mealId: text("meal_id")
-    .$type<RecordId>()
-    .primaryKey()
-    .references(() => meals.id, { onDelete: "cascade" }),
-  body: text("body").notNull(),
-});
-
 const mealDeletions = sqliteTable("meal_deletions", {
   syncWriteReceiptId: text("sync_write_receipt_id")
     .primaryKey()
@@ -45,7 +37,6 @@ const mealEatenAtCorrections = sqliteTable(
 
 export const mealTables = {
   meals,
-  mealCaptions,
   mealEatenAtCorrections,
   mealDeletions,
 };

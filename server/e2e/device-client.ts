@@ -53,7 +53,7 @@ export const createDeviceClient = (connection: DeviceConnection): DeviceClient =
   const clientState = {
     deviceId: connection.deviceId,
     timeZone,
-    appVersion: "1.0.0",
+    appVersion: "1.4.0",
     osVersion: "26.0",
     pendingWriteCount: 1,
     oldestPendingWriteAgeSeconds: 0,

@@ -1,14 +1,16 @@
 import type { RecordId } from "../../domain/record-id";
+import type { SentText } from "../../sent-text/domain/sent-text";
 import type { Meal } from "./meal";
 
 export type MealWrite = { id: RecordId } & (
   | {
       type: "create_meal";
       meal: Omit<Meal, "entryMethod" | "sentTextId"> & { entryMethod: string };
+      sentText: Pick<SentText, "id" | "body"> | undefined;
     }
   | {
       type: "create_usual_dish_meal";
-      meal: Omit<Meal, "entryMethod" | "sentTextId" | "photoIds" | "caption">;
+      meal: Omit<Meal, "entryMethod" | "sentTextId" | "photoIds">;
       dishes: readonly UsualDishCopyRequest[];
     }
   | { type: "delete_meal"; mealId: RecordId }

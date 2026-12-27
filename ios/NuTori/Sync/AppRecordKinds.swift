@@ -47,8 +47,20 @@ nonisolated enum AppRecordKinds {
             SwiftDataKeyedRecordCache<CachedMealEstimationStatus>(context: context)
         }
 
+        func mealFeedback(in context: ModelContext) -> MealFeedbackSyncing.Cache {
+            SwiftDataKeyedRecordCache<CachedMealFeedback>(context: context)
+        }
+
         func notice(in context: ModelContext) -> NoticeSyncing.Cache {
             SwiftDataKeyedRecordCache<CachedNotice>(context: context)
+        }
+
+        func personalNote(in context: ModelContext) -> PersonalNoteSyncing.Cache {
+            SwiftDataKeyedRecordCache<CachedPersonalNote>(context: context)
+        }
+
+        func personalNoteReading(in context: ModelContext) -> PersonalNoteReadingSyncing.Cache {
+            SwiftDataKeyedRecordCache<CachedPersonalNoteReading>(context: context)
         }
 
         func sentText(in context: ModelContext) -> SentTextSyncing.Cache {

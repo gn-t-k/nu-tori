@@ -29,7 +29,7 @@ final class RestoreComposerPhotoAfterRelaunchUITests: XCTestCase {
         app.buttons["composer-send"].tap()
         let card = app.buttons["meal-card"]
         XCTAssertTrue(card.waitForExistence(timeout: 10))
-        XCTAssertTrue(card.label.contains("ご飯は大盛り"))
+        XCTAssertTrue(app.element("sent-text-bubble", containing: "ご飯は大盛り").exists)
         XCTAssertTrue(app.composerPhotos.firstMatch.waitForNonExistence(timeout: 5))
         attachScreenshot(of: app, named: "開き直してから送った食事のカード")
     }

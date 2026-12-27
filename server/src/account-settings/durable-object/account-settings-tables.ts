@@ -14,4 +14,24 @@ const accountSettingChanges = sqliteTable("account_setting_changes", {
   sendsUsageData: integer("sends_usage_data", { mode: "boolean" }).notNull(),
 });
 
-export const accountSettingsTables = { accountSettings, accountSettingChanges };
+const mealFeedbackSettings = sqliteTable("meal_feedback_settings", {
+  accountSettingsId: text("account_settings_id")
+    .$type<RecordId>()
+    .primaryKey()
+    .references(() => accountSettings.id),
+  showsMealFeedback: integer("shows_meal_feedback", { mode: "boolean" }).notNull(),
+});
+
+const mealFeedbackSettingChanges = sqliteTable("meal_feedback_setting_changes", {
+  syncWriteReceiptId: text("sync_write_receipt_id")
+    .primaryKey()
+    .references(() => syncLedgerTables.syncWriteReceipts.id),
+  showsMealFeedback: integer("shows_meal_feedback", { mode: "boolean" }).notNull(),
+});
+
+export const accountSettingsTables = {
+  accountSettings,
+  accountSettingChanges,
+  mealFeedbackSettings,
+  mealFeedbackSettingChanges,
+};

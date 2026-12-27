@@ -10,5 +10,4 @@ export type Meal = {
   entryMethod: MealEntryMethod;
   photoIds: readonly RecordId[];
   sentTextId: RecordId | undefined;
-  caption: string | undefined;
 };

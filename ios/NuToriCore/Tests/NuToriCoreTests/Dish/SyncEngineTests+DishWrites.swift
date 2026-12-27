@@ -36,8 +36,8 @@ extension SyncEngineTests {
                 eatenUtcOffsetSeconds: 32_400,
                 sentAt: Date(timeIntervalSince1970: 1_790_046_660),
                 sentTimeZone: try #require(TimeZone(identifier: "Asia/Tokyo")),
-                entryMethod: .captured,
-                photoIds: [UUID()], caption: nil)
+                entryMethod: .captured(sentTextId: nil),
+                photoIds: [UUID()])
         }
 
         static func ingredient(id: UUID, name: String, quantity: Double, position: Int)

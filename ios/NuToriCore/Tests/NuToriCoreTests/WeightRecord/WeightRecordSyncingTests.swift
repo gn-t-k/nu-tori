@@ -97,7 +97,7 @@ struct WeightRecordSyncingTests {
         func rejectsAccountSettings() throws {
             let entry = try PendingAccountSettingsWrite(
                 writeId: UUID(), enqueuedAt: SyncEngine.fixtureNow,
-                write: .updateAccountSettings(.fixture(sendsUsageData: true))
+                write: .updatingUsageData(true)
             ).entry()
 
             #expect(throws: PendingEntry.InvalidContentError(kind: .accountSettings)) {

@@ -4,6 +4,7 @@ struct AccountActions {
     let signedInAccountId: () async -> String?
     let turnOnUsageData: () async -> Void
     let turnOffUsageData: () async -> Void
+    let setShowsMealFeedback: (Bool) async -> Void
     let signOut: () async -> Void
     let hasPendingWrites: () async -> Bool
     let deleteAccount: () async -> AccountDeletionFailure?

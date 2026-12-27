@@ -35,6 +35,7 @@ public struct SyncWriteResult: Sendable, Equatable {
         case invalidEntryMethod
         case duplicatePhotoIds
         case photoAlreadyUsed
+        case sentTextAlreadyUsed
         case invalidNoticeType
         case invalidTargetOn
         case ingredientsReplaced

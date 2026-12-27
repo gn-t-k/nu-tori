@@ -50,8 +50,22 @@ extension RecordCacheMock {
             cache.mealEstimationStatusCache
         }
 
+        public func mealFeedback(in cache: RecordCacheMock) -> MealFeedbackSyncing.Cache {
+            cache.mealFeedbackCache
+        }
+
         public func notice(in cache: RecordCacheMock) -> NoticeSyncing.Cache {
             cache.noticeCache
+        }
+
+        public func personalNote(in cache: RecordCacheMock) -> PersonalNoteSyncing.Cache {
+            cache.personalNoteCache
+        }
+
+        public func personalNoteReading(in cache: RecordCacheMock)
+            -> PersonalNoteReadingSyncing.Cache
+        {
+            cache.personalNoteReadingCache
         }
 
         public func sentText(in cache: RecordCacheMock) -> SentTextSyncing.Cache {

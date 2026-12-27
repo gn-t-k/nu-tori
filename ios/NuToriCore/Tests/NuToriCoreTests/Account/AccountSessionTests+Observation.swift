@@ -88,7 +88,7 @@ extension AccountSessionTests {
                         enqueuing: PendingAccountSettingsWrite(
                             writeId: UUID(),
                             enqueuedAt: .now,
-                            write: .updateAccountSettings(settings)
+                            write: .updatingUsageData(false)
                         )
                     )
                 )

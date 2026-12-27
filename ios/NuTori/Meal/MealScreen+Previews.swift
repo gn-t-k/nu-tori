@@ -26,7 +26,6 @@
     extension MealScreen {
         fileprivate enum Sample: CaseIterable {
             case notSent
-            case captioned
             case awaitingPhotosOnAnotherDevice
             case estimating
             case estimated
@@ -46,8 +45,6 @@
                 switch self {
                 case .notSent:
                     MealCard(meal: lunch(photoCount: 1), status: nil, recordedOnThisDevice: true)
-                case .captioned:
-                    .sampleEstimated(lunch(photoCount: 1).captioned("ご飯は大盛り。味噌汁は半分残した"))
                 case .awaitingPhotosOnAnotherDevice:
                     MealCard(
                         meal: lunch(photoCount: 1), status: .awaitingPhotos,
@@ -112,7 +109,7 @@
             var holdsPhotos: Bool {
                 switch self {
                 case .awaitingPhotosOnAnotherDevice: false
-                case .notSent, .captioned, .estimating, .estimated,
+                case .notSent, .estimating, .estimated,
                     .estimatedWithoutFoodComposition,
                     .estimatedBeforeDishesArrive, .noDishes, .deferredToNextDay,
                     .awaitingSubscription,

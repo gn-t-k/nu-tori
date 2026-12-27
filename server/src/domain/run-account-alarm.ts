@@ -21,5 +21,6 @@ export const runAccountAlarm = async (
     classifications: reports.flatMap(({ classifications }) => classifications),
     attempts: reports.flatMap(({ attempts }) => attempts),
     replyAttempts: reports.flatMap(({ replyAttempts }) => replyAttempts),
+    mealFeedbacks: reports.flatMap(({ mealFeedbacks }) => mealFeedbacks),
   };
 };

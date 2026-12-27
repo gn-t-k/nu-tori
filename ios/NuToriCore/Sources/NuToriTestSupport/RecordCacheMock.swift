@@ -20,7 +20,11 @@ public final class RecordCacheMock: Sendable {
     public let mealEstimationStatusCache = MemoryKeyedRecordCache<
         MealEstimationStatusSyncing.Status, UUID
     >(id: \.mealId)
+    public let mealFeedbackCache = MemoryKeyedRecordCache<MealFeedback, UUID>(id: \.mealId)
     public let noticeCache = MemoryKeyedRecordCache<Notice, UUID>(id: \.id)
+    public let personalNoteCache = MemoryKeyedRecordCache<PersonalNote, UUID>(id: \.id)
+    public let personalNoteReadingCache = MemoryKeyedRecordCache<PersonalNoteReading, UUID>(
+        id: \.sentTextId)
     public let sentTextCache = MemoryKeyedRecordCache<SentText, UUID>(id: \.id)
     public let sentTextStatusCache = MemoryKeyedRecordCache<SentTextStatusSyncing.Status, UUID>(
         id: \.sentTextId)
@@ -48,6 +52,8 @@ public final class RecordCacheMock: Sendable {
     }
 
     public var ingredients: [UUID: Ingredient] { Self.byId(ingredientCache.all(), \.id) }
+
+    public var mealFeedbacks: [UUID: MealFeedback] { Self.byId(mealFeedbackCache.all(), \.mealId) }
 
     public var notices: [UUID: Notice] { Self.byId(noticeCache.all(), \.id) }
 

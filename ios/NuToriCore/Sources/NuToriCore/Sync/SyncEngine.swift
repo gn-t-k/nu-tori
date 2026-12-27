@@ -61,15 +61,13 @@ public actor SyncEngine {
     }
 
     public func setSendsUsageData(_ sendsUsageData: Bool) async throws {
-        let settings = AccountSettings(
-            id: AccountSettings.id(forAccountId: accountId),
-            sendsUsageData: sendsUsageData
-        )
-        try await writingCache {
-            try await store.apply(
-                AccountSettingsSyncKind().saving(
-                    settings, enqueuing: pending(.updateAccountSettings(settings))))
-        }
+        let id = AccountSettings.id(forAccountId: accountId)
+        let current = try await store.accountSettings()
+        try await save(
+            AccountSettings(
+                id: id, sendsUsageData: sendsUsageData,
+                showsMealFeedback: current?.showsMealFeedback),
+            enqueuing: .updateAccountSettings(id: id, sendsUsageData: sendsUsageData))
     }
 
     public func usageDataSetting() async throws -> UsageDataSetting {
@@ -121,6 +119,25 @@ public actor SyncEngine {
     private let nutritionHealthExport: any NutritionHealthExport
     private let mealPhotos: MealPhotos
 
+    private func setShowsMealFeedback(_ showsMealFeedback: Bool) async throws {
+        let id = AccountSettings.id(forAccountId: accountId)
+        let current = try await store.accountSettings()
+        try await save(
+            AccountSettings(
+                id: id, sendsUsageData: UsageDataSetting.sendsUsageData(current),
+                showsMealFeedback: showsMealFeedback),
+            enqueuing: .updateMealFeedbackSetting(id: id, showsMealFeedback: showsMealFeedback))
+    }
+
+    private func save(_ settings: AccountSettings, enqueuing write: AccountSettingsWrite)
+        async throws
+    {
+        try await writingCache {
+            try await store.apply(
+                AccountSettingsSyncKind().saving(settings, enqueuing: pending(write)))
+        }
+    }
+
     private func save(_ write: WeightEntry.Write) async throws -> WeightRecord {
         switch write {
         case .create(let kilograms, let instant, let timeZone):
@@ -154,15 +171,17 @@ public actor SyncEngine {
         }
     }
 
-    private func recordMeal(id mealId: UUID, _ draft: MealDraft, originals: [UUID: Data])
-        async throws
-    {
-        let meal = Meal(id: mealId, draft: draft)
+    private func recordMeal(
+        id mealId: UUID, _ draft: MealDraft, sentText: SentText?, originals: [UUID: Data]
+    ) async throws {
+        let meal = Meal(id: mealId, draft: draft, sentTextId: sentText?.id)
         try await mealPhotos.keep(originals, of: meal)
         do {
             try await writingCache {
                 try await store.apply(
-                    MealSyncing().recording(meal, enqueuing: pending(.create(meal))))
+                    MealSyncing().recording(
+                        meal, sentText: sentText,
+                        enqueuing: pending(.create(meal, sentText: sentText))))
             }
         } catch {
             await mealPhotos.discardPhotos(ofMeal: meal.id)
@@ -182,8 +201,11 @@ public actor SyncEngine {
         try await recordMeal(
             id: draft.mealId,
             MealDraft.captured(
-                photoIds: draft.photos.map(\.id), caption: draft.caption,
+                photoIds: draft.photos.map(\.id),
                 takenAt: takenAt.instant, sentAt: sentAt, deviceTimeZone: timeZone),
+            sentText: draft.caption.map {
+                SentText(id: UUID(), body: $0, sentAt: sentAt, timeZone: timeZone)
+            },
             originals: try await mealPhotos.draftOriginals(of: draft))
         return .written(recordCount: 1)
     }
@@ -408,6 +430,9 @@ public actor SyncEngine {
         case .resendReply(let sentTextId, _):
             try await resend(sentTextId: sentTextId)
             return .written(recordCount: 1)
+        case .setShowsMealFeedback(let showsMealFeedback):
+            try await setShowsMealFeedback(showsMealFeedback)
+            return .written(recordCount: 1)
         }
     }
 
@@ -415,7 +440,7 @@ public actor SyncEngine {
         _ drafts: [MealDraft], originals: [UUID: Data]
     ) async throws -> Written {
         for draft in drafts {
-            try await recordMeal(id: UUID(), draft, originals: originals)
+            try await recordMeal(id: UUID(), draft, sentText: nil, originals: originals)
         }
         return drafts.isEmpty ? .unwritten : .written(recordCount: drafts.count)
     }

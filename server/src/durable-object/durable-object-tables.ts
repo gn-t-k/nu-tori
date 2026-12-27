@@ -8,7 +8,10 @@ import { goalTables } from "../goal/durable-object/goal-tables";
 import { ingredientTables } from "../ingredient/durable-object/ingredient-tables";
 import { mealPhotoTables } from "../meal/durable-object/meal-photo-tables";
 import { mealTables } from "../meal/durable-object/meal-tables";
+import { mealFeedbackTables } from "../meal-feedback/durable-object/meal-feedback-tables";
 import { noticeTables } from "../notice/durable-object/notice-tables";
+import { personalNoteTables } from "../personal-note/durable-object/personal-note-tables";
+import { personalNoteReadingTables } from "../personal-note-reading/durable-object/personal-note-reading-tables";
 import { replyTables } from "../reply/durable-object/reply-tables";
 import { sentTextTables } from "../sent-text/durable-object/sent-text-tables";
 import { subscriptionTables } from "../subscription/durable-object/subscription-tables";
@@ -27,6 +30,7 @@ export const durableObjectTables = {
   ...accountSettingsTables,
   ...mealTables,
   ...mealPhotoTables,
+  ...mealFeedbackTables,
   ...estimationTables,
   ...dishTables,
   ...ingredientTables,
@@ -42,4 +46,6 @@ export const durableObjectTables = {
   ...subscriptionTables,
   ...subscriptionStatusTables,
   ...termsAgreementTables,
+  ...personalNoteTables,
+  ...personalNoteReadingTables,
 };

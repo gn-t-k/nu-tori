@@ -12,7 +12,7 @@ export const computeMealReceivedEvent = (
   name: "meal_received",
   minutesFromEatenToSent: Math.round((meal.sentAt.getTime() - meal.eatenAt.getTime()) / 60_000),
   mealCountOfDay: countMealsOnEatenDay(store, meal) + 1,
-  hasCaption: meal.caption !== undefined,
+  hasCaption: meal.photoIds.length > 0 && meal.sentTextId !== undefined,
   ...entry,
 });
 

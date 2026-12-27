@@ -19,7 +19,7 @@ struct AccountSessionTests {
                 session = device.session()
             }
 
-            @Test("キーチェーンに残ったセッションを捨てて、説明のひとことの版のサインインの画面にすること")
+            @Test("キーチェーンに残ったセッションを捨てて、初めて開いた人のサインインの画面にすること")
             func discardsSessionAndShowsIntroduction() async throws {
                 let destination = try await session.destinationOnOpen()
 
@@ -37,7 +37,7 @@ struct AccountSessionTests {
                 session = try AccountDevice.signedOut().session()
             }
 
-            @Test("説明のひとことの版のサインインの画面にすること")
+            @Test("初めて開いた人のサインインの画面にすること")
             func showsIntroduction() async throws {
                 let destination = try await session.destinationOnOpen()
 
@@ -569,7 +569,7 @@ struct AccountSessionTests {
                 #expect(device.remainingItems.isEmpty)
             }
 
-            @Test("そのあと開くと、説明のひとことの版のサインインの画面になること")
+            @Test("そのあと開くと、初めて開いた人のサインインの画面になること")
             func showsIntroductionAfterwards() async throws {
                 _ = try await session.deleteAccount()
 

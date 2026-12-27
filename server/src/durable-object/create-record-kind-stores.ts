@@ -8,11 +8,15 @@ import { createExpenditureEstimateStore } from "../expenditure-estimate/durable-
 import { createGoalStore } from "../goal/durable-object/create-goal-store";
 import { createIngredientStore } from "../ingredient/durable-object/create-ingredient-store";
 import { createMealPhotoStore } from "../meal/durable-object/create-meal-photo-store";
+import { createMealFeedbackStore } from "../meal-feedback/durable-object/create-meal-feedback-store";
 import { createNoticeStore } from "../notice/durable-object/create-notice-store";
+import { createPersonalNoteStore } from "../personal-note/durable-object/create-personal-note-store";
+import { createPersonalNoteReadingStore } from "../personal-note-reading/durable-object/create-personal-note-reading-store";
 import { writeReplyEvents } from "../reply/domain/write-reply-events";
 import { createReplyStore } from "../reply/durable-object/create-reply-store";
 import { createEventWriteStores } from "./create-event-write-stores";
 import { createFirstSignInStore } from "./create-first-sign-in-store";
+import { createLatestAppVersionStore } from "./create-latest-app-version-store";
 import { createLatestTimeZoneStore } from "./create-latest-time-zone-store";
 import { createSubscriptionStatusStore } from "../subscription-status/durable-object/create-subscription-status-store";
 import { createUsualWeighingTimeStore } from "../usual-weighing-time/durable-object/create-usual-weighing-time-store";
@@ -47,7 +51,10 @@ export const createRecordKindStores = (
     ingredient: createIngredientStore(db),
     meal,
     mealEstimationStatus,
+    mealFeedback: createMealFeedbackStore(db),
     notice: createNoticeStore(db),
+    personalNote: createPersonalNoteStore(db),
+    personalNoteReading: createPersonalNoteReadingStore(db),
     sentText,
     sentTextStatus,
     subscriptionStatus: createSubscriptionStatusStore(db, account),
@@ -55,6 +62,7 @@ export const createRecordKindStores = (
     weeklyReview: createWeeklyReviewStore(db),
     weightRecord: createWeightRecordStore(db),
     firstSignIn: createFirstSignInStore(db),
+    latestAppVersion: createLatestAppVersionStore(db),
     latestTimeZone: createLatestTimeZoneStore(db),
     mealPhoto: createMealPhotoStore(db),
     estimationSchedule,

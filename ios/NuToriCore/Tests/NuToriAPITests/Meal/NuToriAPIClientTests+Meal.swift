@@ -23,7 +23,14 @@ extension NuToriAPIClientTests {
                 deleteWriteId = try #require(
                     UUID(uuidString: "00000000-0000-4000-8000-0000000000a2"))
                 writes = [
-                    .createMeal(writeId: createWriteId, meal: try .fixture(caption: "ご飯は半分残した")),
+                    .createMeal(
+                        writeId: createWriteId, meal: try .fixture(),
+                        sentText: SyncedSentText(
+                            id: try #require(
+                                UUID(uuidString: "00000000-0000-4000-8000-0000000000d1")),
+                            body: "ご飯は半分残した",
+                            sentAt: Date(timeIntervalSince1970: 1_767_225_660),
+                            timeZone: try #require(TimeZone(identifier: "Asia/Tokyo")))),
                     .deleteMeal(
                         writeId: deleteWriteId,
                         mealId: try #require(UUID(uuidString: MealSync.mealId))),
@@ -44,7 +51,7 @@ extension NuToriAPIClientTests {
                 )
             }
 
-            @Test("作る書き込みは食事の時刻・時差・送った時刻・タイムゾーン・入口・写真の並び・添えた文を、消す書き込みは食事の ID を送ること")
+            @Test("作る書き込みは食事の時刻・時差・送った時刻・タイムゾーン・入口・写真の並びと、添えた文の ID と本文を、消す書き込みは食事の ID を送ること")
             func sendsMealWrites() async throws {
                 _ = try await client.pushSyncWrites(
                     writes, isFinalBatch: true, clientState: .fixture())
@@ -66,8 +73,11 @@ extension NuToriAPIClientTests {
                                     photos: [
                                         .init(id: "00000000-0000-4000-8000-0000000000c1"),
                                         .init(id: "00000000-0000-4000-8000-0000000000c2"),
-                                    ],
-                                    caption: "ご飯は半分残した"
+                                    ]
+                                ),
+                                sentText: .init(
+                                    id: "00000000-0000-4000-8000-0000000000d1",
+                                    body: "ご飯は半分残した"
                                 ))
                         ),
                         .deleteMeal(
@@ -103,9 +113,9 @@ extension NuToriAPIClientTests {
                             {"changes":[
                               {"sequence":1,"kind":"meal","recordId":"\(id)",
                                "record":{"id":"\(id)","eatenAt":1767225600123,"eatenAtUtcOffsetSeconds":32400,
-                                 "sentAt":1767225660000,"sentTimeZone":"Asia/Tokyo","entryMethod":"picked",
-                                 "photos":[{"id":"00000000-0000-4000-8000-0000000000c1"},{"id":"00000000-0000-4000-8000-0000000000c2"}],
-                                 "caption":"ご飯は半分残した"}},
+                                 "sentAt":1767225660000,"sentTimeZone":"Asia/Tokyo","entryMethod":"captured",
+                                 "sentTextId":"00000000-0000-4000-8000-0000000000d1",
+                                 "photos":[{"id":"00000000-0000-4000-8000-0000000000c1"},{"id":"00000000-0000-4000-8000-0000000000c2"}]}},
                               {"sequence":2,"kind":"meal_estimation_status","recordId":"\(id)",
                                "record":{"mealId":"\(id)","status":"deferred_to_next_day"}},
                               {"sequence":3,"kind":"meal_estimation_status","recordId":"\(id)",
@@ -114,8 +124,13 @@ extension NuToriAPIClientTests {
                                "record":{"id":"\(id)","eatenAt":1767225600123,"eatenAtUtcOffsetSeconds":32400,
                                  "sentAt":1767225660000,"sentTimeZone":"Asia/Tokyo","entryMethod":"drawn","photos":[]}},
                               {"sequence":5,"kind":"meal_deletion","recordId":"\(id)","record":{}},
-                              {"sequence":6,"kind":"meal_estimation_status_deletion","recordId":"\(id)","record":{}}
-                            ],"hasMore":false,"nextAfterSequence":6,"startedOn":"2026-09-29"}
+                              {"sequence":6,"kind":"meal_estimation_status_deletion","recordId":"\(id)","record":{}},
+                              {"sequence":7,"kind":"meal_feedback","recordId":"\(id)",
+                               "record":{"mealId":"\(id)","body":"今日はあと約 1,400 kcal 使えます。","asksSetting":true}},
+                              {"sequence":8,"kind":"meal_feedback","recordId":"\(id)",
+                               "record":{"mealId":"\(id)"}},
+                              {"sequence":9,"kind":"meal_feedback_deletion","recordId":"\(id)","record":{}}
+                            ],"hasMore":false,"nextAfterSequence":9,"startedOn":"2026-09-29"}
                             """
                     ),
                     appBuildGate: .sample,
@@ -123,18 +138,22 @@ extension NuToriAPIClientTests {
                 )
             }
 
-            @Test("食事・推定の状態・それぞれの削除の印を解き、知らない状態と入口は読み飛ばせる形で返すこと")
+            @Test("食事・推定の状態・ひとこと・それぞれの削除の印を解き、知らない状態と入口と中身の足りないひとことは読み飛ばせる形で返すこと")
             func returnsMealChanges() async throws {
                 let result = try await client.pullSyncChanges(
                     afterSequence: 0, clientState: .fixture())
 
                 let mealId = try #require(UUID(uuidString: MealSync.mealId))
+                let sentTextId = try #require(
+                    UUID(uuidString: "00000000-0000-4000-8000-0000000000d1"))
                 #expect(
                     result
                         == .pulled(
                             SyncChangesPage(
                                 changes: [
-                                    .meal(try .fixture(caption: "ご飯は半分残した")),
+                                    .meal(
+                                        try .fixture(
+                                            entryMethod: .captured(sentTextId: sentTextId))),
                                     .mealEstimationStatus(
                                         SyncedMealEstimationStatus(
                                             mealId: mealId, status: .deferredToNextDay)),
@@ -142,9 +161,16 @@ extension NuToriAPIClientTests {
                                     .unknown(kind: "meal"),
                                     .mealDeletion(mealId: mealId),
                                     .mealEstimationStatusDeletion(mealId: mealId),
+                                    .mealFeedback(
+                                        SyncedMealFeedback(
+                                            mealId: mealId,
+                                            body: "今日はあと約 1,400 kcal 使えます。",
+                                            asksSetting: true)),
+                                    .unknown(kind: "meal_feedback"),
+                                    .mealFeedbackDeletion(mealId: mealId),
                                 ],
                                 hasMore: false,
-                                nextAfterSequence: 6,
+                                nextAfterSequence: 9,
                                 startedOn: "2026-09-29"
                             )))
             }

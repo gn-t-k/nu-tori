@@ -19,12 +19,13 @@ struct SwiftDataSyncStoreSavingTests {
             store = try SwiftDataSyncStore(inMemory: true)
             settings = AccountSettings(
                 id: UUID(uuidString: "00000000-0000-4000-8000-0000000000a1")!,
-                sendsUsageData: false
+                sendsUsageData: false, showsMealFeedback: nil
             )
             write = PendingAccountSettingsWrite(
                 writeId: UUID(uuidString: "00000000-0000-4000-8000-0000000000b1")!,
                 enqueuedAt: Date(timeIntervalSince1970: 1_700_000_000),
-                write: .updateAccountSettings(settings)
+                write: .updateAccountSettings(
+                    id: settings.id, sendsUsageData: settings.sendsUsageData)
             )
         }
 
@@ -133,7 +134,7 @@ struct SwiftDataSyncStoreSavingTests {
             )
             settings = AccountSettings(
                 id: UUID(uuidString: "00000000-0000-4000-8000-0000000000a2")!,
-                sendsUsageData: true
+                sendsUsageData: true, showsMealFeedback: nil
             )
             try await store.save(
                 kept,
@@ -158,7 +159,8 @@ struct SwiftDataSyncStoreSavingTests {
                         in: [
                             .accountSettings(
                                 SyncedAccountSettings(
-                                    id: settings.id, sendsUsageData: settings.sendsUsageData))
+                                    id: settings.id, sendsUsageData: settings.sendsUsageData,
+                                    showsMealFeedback: settings.showsMealFeedback))
                         ]),
                     KindChanges.owned(
                         by: WeightRecordSyncing.kindName,
@@ -200,7 +202,7 @@ struct SwiftDataSyncStoreSavingTests {
             )
             let settings = AccountSettings(
                 id: UUID(uuidString: "00000000-0000-4000-8000-0000000000a3")!,
-                sendsUsageData: false
+                sendsUsageData: false, showsMealFeedback: nil
             )
             try await store.save(
                 record,
@@ -215,7 +217,8 @@ struct SwiftDataSyncStoreSavingTests {
                 enqueuing: PendingAccountSettingsWrite(
                     writeId: UUID(uuidString: "00000000-0000-4000-8000-0000000000b4")!,
                     enqueuedAt: record.instant,
-                    write: .updateAccountSettings(settings)
+                    write: .updateAccountSettings(
+                        id: settings.id, sendsUsageData: settings.sendsUsageData)
                 )
             )
             try await store.saveSyncState(

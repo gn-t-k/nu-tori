@@ -19,8 +19,10 @@ struct SyncChangeKindNameTests {
             #expect(SyncChange.dishDeletion(dishId: id).kindName == .dish)
             #expect(SyncChange.ingredientDeletion(ingredientId: id).kindName == .ingredient)
             #expect(
-                SyncChange.accountSettings(SyncedAccountSettings(id: id, sendsUsageData: true))
-                    .kindName == .accountSettings)
+                SyncChange.accountSettings(
+                    SyncedAccountSettings(id: id, sendsUsageData: true, showsMealFeedback: nil)
+                )
+                .kindName == .accountSettings)
         }
     }
 

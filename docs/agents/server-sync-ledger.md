@@ -20,6 +20,7 @@
 `sync_request_logs`・`sync_push_logs`・`sync_pull_logs` は正本の一部で、アカウントの削除まで残す（プライバシーポリシーの「5. 保存する期間と削除」）。行を消さない。消す決まりを足すときは、先に次の使い道を別の置き場へ移す。
 
 - `time_zone`: 最後に受け取った同期の要求の値が「ユーザーのタイムゾーン」（`src/durable-object/create-latest-time-zone-store.ts`）。同期の外の要求（目標の設定、サインイン）もタイムゾーンを持つが、ここに書かない
+- `app_version`: 最後に受け取った同期の要求の値を「使っているアプリの版」とし、表示できない版の人に食後のフィードバックを作らない（`src/durable-object/create-latest-app-version-store.ts`）
 - `received_at`:
   - いつもの時刻の学び直しの順（`src/usual-weighing-time/durable-object/create-usual-weighing-time-store.ts`）
   - 送った文を受け取った時刻。読み分けのアラームの時刻に使う（`src/sent-text/durable-object/create-sent-text-store.ts` の `findUnclassified`）
