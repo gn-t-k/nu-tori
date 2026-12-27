@@ -185,6 +185,7 @@ struct TimelineScreen: View {
     @State private var replyFirstText = ReplyFirstTextWatch()
     @State private var goalSetupScrollRequests = 0
     @State private var composerFocusRequests = 0
+    @State private var addMealMenuRequests = 0
     @State private var cameraArea: CGFloat = 0
 
     private func send(_ event: TimelineNavigation.Event) {
@@ -214,6 +215,8 @@ struct TimelineScreen: View {
                 dismissKeyboard()
             case .focusComposer:
                 composerFocusRequests += 1
+            case .openAddMealMenu:
+                addMealMenuRequests += 1
             case .openGoalSetup(let entry):
                 Task {
                     await openGoalSetupFlow(entry, .timeline)
@@ -323,7 +326,8 @@ struct TimelineScreen: View {
                 .animation(
                     TimelineMotion.animation,
                     value: TimelineMotion.key(
-                        of: timeline.days, hasGoal: snapshot.currentGoal != nil)
+                        of: timeline.days, hasGoal: snapshot.currentGoal != nil,
+                        asksFirstMeal: snapshot.asksFirstMeal)
                 )
                 .animation(TimelineMotion.animation, value: finishedPickedPhotosLoadings)
                 .scrollDismissesKeyboard(.never)
@@ -554,6 +558,7 @@ struct TimelineScreen: View {
             GoalSetupNoticeCard(
                 currentGoal: snapshot.currentGoal,
                 flow: goalSetupFlow,
+                firstMeal: firstMealEntry,
                 timeZone: timeZone,
                 open: { entry in send(.goalSetupRequested(entry)) }
             )
@@ -646,6 +651,7 @@ struct TimelineScreen: View {
             showsCameraNotice: navigation.presentation == .cameraPermissionNotice,
             showsUsualDishes: !snapshot.usualDishCandidates.isEmpty,
             focusRequests: composerFocusRequests,
+            addMealMenuRequests: addMealMenuRequests,
             loadPhoto: loadDraftPhoto,
             onEdit: { composerDraft.edit($0) },
             onRemovePhoto: { composerDraft.removePhoto(id: $0) },
@@ -689,6 +695,13 @@ struct TimelineScreen: View {
             },
             onOpenPaywall: { send(.paywallRequested(.composerChip)) }
         )
+    }
+
+    private var firstMealEntry: FirstMealEntry? {
+        guard snapshot.asksFirstMeal else { return nil }
+        return FirstMealEntry(
+            sendPhoto: { send(.mealPhotoRequested) },
+            write: { send(.mealWritingRequested) })
     }
 
     private var isCameraShowing: Bool { navigation.presentation.isShowingCamera }

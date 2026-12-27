@@ -4,8 +4,27 @@ import SwiftUI
 struct GoalDecidedCard: View {
     let goal: Goal
     let dailyGuide: DailyGuide?
+    let firstMeal: FirstMealEntry?
 
     var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            decided
+            if let firstMeal {
+                VStack(alignment: .leading, spacing: 12) {
+                    Divider()
+                    firstMealQuestion(firstMeal)
+                }
+                .transition(.opacity)
+            }
+        }
+        .padding()
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(
+            Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 12)
+        )
+    }
+
+    private var decided: some View {
         VStack(alignment: .leading, spacing: 12) {
             Text("目標を決めました")
                 .font(.subheadline.weight(.semibold))
@@ -31,13 +50,18 @@ struct GoalDecidedCard: View {
                 .monospacedDigit()
             }
         }
-        .padding()
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(
-            Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 12)
-        )
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("goal-decided")
+    }
+
+    @ViewBuilder private func firstMealQuestion(_ entry: FirstMealEntry) -> some View {
+        Text("最後に食べたものは何ですか？")
+            .font(.subheadline.weight(.semibold))
+            .fixedSize(horizontal: false, vertical: true)
+        Text("食べ終わったものは、文章だけで大丈夫です。")
+            .font(.subheadline)
+            .fixedSize(horizontal: false, vertical: true)
+        FirstMealButtons(entry: entry, prominence: .primary)
     }
 
     private var goalLine: String {

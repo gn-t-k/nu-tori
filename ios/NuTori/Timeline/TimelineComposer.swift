@@ -11,6 +11,7 @@ struct TimelineComposer: View {
     let showsCameraNotice: Bool
     let showsUsualDishes: Bool
     let focusRequests: Int
+    let addMealMenuRequests: Int
     let loadPhoto: (_ photoId: UUID) async -> UIImage?
     let onEdit: (_ change: (inout TextDraft) -> Void) -> Void
     let onRemovePhoto: (_ photoId: UUID) -> Void
@@ -109,26 +110,18 @@ struct TimelineComposer: View {
     @Environment(\.openURL) private var openURL
 
     @ViewBuilder private var circleButtons: some View {
-        Menu {
-            Button("写真を撮る", systemImage: "camera", action: onCapture)
-                .disabled(!draft.canAddPhoto)
-                .accessibilityIdentifier("composer-capture")
-            Button("写真を選ぶ", systemImage: "photo.on.rectangle", action: onPickPhotos)
-                .accessibilityIdentifier("composer-photos")
-            if showsUsualDishes {
-                Button("いつもの料理を選ぶ", systemImage: "clock.arrow.circlepath", action: onUsualDishes)
-                    .accessibilityIdentifier("composer-usual-dishes")
-            }
-        } label: {
-            circle(systemName: "plus", filled: true)
-        }
-        .menuOrder(.fixed)
-        .buttonStyle(.plain)
+        AddMealMenuButton(
+            size: buttonSize,
+            canCapture: draft.canAddPhoto,
+            showsUsualDishes: showsUsualDishes,
+            openRequests: addMealMenuRequests,
+            onCapture: onCapture,
+            onPickPhotos: onPickPhotos,
+            onUsualDishes: onUsualDishes
+        )
         .disabled(requiresSubscription)
-        .accessibilityLabel("食事を追加")
-        .accessibilityIdentifier("composer-add-meal")
         Button(action: onWeight) {
-            circle(filled: false) { weightScaleIcon }
+            WeightCircleLabel(size: buttonSize, icon: weightScaleIcon)
         }
         .buttonStyle(.plain)
         .disabled(preparingWeightEntry)
@@ -322,34 +315,18 @@ struct TimelineComposer: View {
             .scaledToFit()
             .frame(width: weightScaleIconSize, height: weightScaleIconSize)
     }
-
-    private func circle(systemName: String, filled: Bool) -> some View {
-        circle(filled: filled) { Image(systemName: systemName) }
-    }
-
-    private func circle(filled: Bool, @ViewBuilder icon: () -> some View) -> some View {
-        CircleButtonLabel(filled: filled, size: buttonSize, icon: icon())
-    }
 }
 
-private struct CircleButtonLabel<Icon: View>: View {
-    let filled: Bool
+private struct WeightCircleLabel<Icon: View>: View {
     let size: CGFloat
     let icon: Icon
 
     var body: some View {
         icon
             .frame(width: size, height: size)
-            .background(
-                filled && isEnabled ? Color.accentColor : Color(.tertiarySystemFill), in: Circle()
-            )
-            .foregroundStyle(foreground)
+            .background(Color(.tertiarySystemFill), in: Circle())
+            .foregroundStyle(isEnabled ? Color.accentColor : Color(.tertiaryLabel))
     }
 
     @Environment(\.isEnabled) private var isEnabled
-
-    private var foreground: Color {
-        if !isEnabled { return Color(.tertiaryLabel) }
-        return filled ? Color.white : Color.accentColor
-    }
 }

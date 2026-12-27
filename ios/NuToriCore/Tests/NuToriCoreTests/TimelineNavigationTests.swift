@@ -280,6 +280,38 @@ struct TimelineNavigationTests {
         }
     }
 
+    @Suite("最初の食事を写真で送るとき")
+    struct MealPhotoRequested {
+        @Test("カメラの知らせを隠して、食事を追加するメニューを開くよう頼むこと")
+        func opensAddMealMenu() throws {
+            let snapshot = try TimelineSnapshot.fixture()
+            var navigation = TimelineNavigation()
+            _ = navigation.receive(.cameraTapped(canAddPhoto: true), on: snapshot)
+            _ = navigation.receive(.cameraNotPermitted, on: snapshot)
+
+            let effects = navigation.receive(.mealPhotoRequested, on: snapshot)
+
+            #expect(navigation.presentation == nil)
+            #expect(effects == [.openAddMealMenu])
+        }
+    }
+
+    @Suite("最初の食事を文章で書くとき")
+    struct MealWritingRequested {
+        @Test("カメラの知らせを隠して、書く欄へ移るよう頼むこと")
+        func focusesComposer() throws {
+            let snapshot = try TimelineSnapshot.fixture()
+            var navigation = TimelineNavigation()
+            _ = navigation.receive(.cameraTapped(canAddPhoto: true), on: snapshot)
+            _ = navigation.receive(.cameraNotPermitted, on: snapshot)
+
+            let effects = navigation.receive(.mealWritingRequested, on: snapshot)
+
+            #expect(navigation.presentation == nil)
+            #expect(effects == [.focusComposer])
+        }
+    }
+
     @Suite("食事の画面を開いているあいだに、ホーム画面の「撮る」から来たとき")
     struct CameraFromHome {
         var navigation: TimelineNavigation
