@@ -1,4 +1,5 @@
 import { match } from "ts-pattern";
+import nutrientUnits from "../../../../../shared/nutrients.json";
 import type { Pace } from "../../../goal/domain/compute-pace";
 import type { NutrientAmount } from "../../../ingredient/domain/nutrient-amount";
 import { computeDayOfWeek } from "../../../domain/compute-day-of-week";
@@ -8,10 +9,13 @@ import type {
   MainNutrients,
   ReplyContext,
   ReplyContextGoal,
+  ReplyContextNutrients,
   ReplyContextStructuredValues,
   ReplyContextWeeklyReview,
   ReplyContextWindowEntry,
+  SupplementaryNutrientName,
 } from "../reply-context";
+import { dishScreenSupplementaryNutrientNames } from "../dish-screen-supplementary-nutrient-names";
 import { maintenanceBandKg } from "../../../goal/domain/maintenance-band-kg";
 import { paceWindowDays } from "../../../goal/domain/pace-window-days";
 import { maximumWeeklyChangeKcal } from "../../../daily-guide/domain/maximum-weekly-change-kcal";
@@ -81,12 +85,14 @@ const renderStructuredValues = (values: ReplyContextStructuredValues): string =>
             .exhaustive()}`,
           ...dishes.map(
             ({ name, quantity, nutrients }) =>
-              `  - ${name}${quantity === undefined ? "" : `（${formatNumber(quantity.value, 1)} ${quantity.unit}）`}: ${formatNutrients(nutrients)}`,
+              `  - ${name}${quantity === undefined ? "" : `（${formatNumber(quantity.value, 1)} ${quantity.unit}）`}: ${formatNutrients(nutrients)}。${formatSupplementaryNutrients(nutrients)}`,
           ),
         ])),
     ...(values.todayNutrients === undefined
       ? []
-      : [`今日の合計: ${formatNutrients(values.todayNutrients)}`]),
+      : [
+          `今日の合計: ${formatNutrients(values.todayNutrients)}。${formatSupplementaryNutrients(values.todayNutrients)}`,
+        ]),
     "",
     "## 昨日の食事",
     ...(values.yesterdayMeals.length === 0
@@ -99,7 +105,7 @@ const renderStructuredValues = (values: ReplyContextStructuredValues): string =>
     `## 前の ${replyContextSpan.previousDayCount} 日の合計`,
     ...values.previousDays.map((day) =>
       day.recorded
-        ? `- ${formatDate(day.calendarDay)}: ${formatNutrients(day.nutrients)}`
+        ? `- ${formatDate(day.calendarDay)}: ${formatNutrients(day.nutrients)}。${formatSupplementaryNutrients(day.nutrients)}`
         : `- ${formatDate(day.calendarDay)}: 記録なし`,
     ),
     "",
@@ -229,6 +235,45 @@ const formatNutrients = ({ energyKcal, proteinG, fatG, carbohydrateG }: MainNutr
     formatAmount(fatG, "F ", " g", 1),
     formatAmount(carbohydrateG, "C ", " g", 1),
   ].join("、");
+
+const formatSupplementaryNutrients = ({
+  supplementary,
+}: Pick<ReplyContextNutrients, "supplementary">): string => {
+  const isUnknown = (name: SupplementaryNutrientName) => supplementary[name].type === "unknown";
+  const unknownLabels = dishScreenSupplementaryNutrientNames
+    .filter(isUnknown)
+    .map((name) => supplementaryNutrientFormats[name].label);
+  return [
+    ...dishScreenSupplementaryNutrientNames
+      .filter((name) => !isUnknown(name))
+      .map((name) => {
+        const { label, fractionDigits } = supplementaryNutrientFormats[name];
+        return formatAmount(
+          supplementary[name],
+          `${label} `,
+          ` ${nutrientUnits[name].unit}`,
+          fractionDigits,
+        );
+      }),
+    ...(unknownLabels.length === 0 ? [] : [`不明（${unknownLabels.join("・")}）`]),
+  ].join("、");
+};
+
+const supplementaryNutrientFormats: Readonly<
+  Record<SupplementaryNutrientName, { label: string; fractionDigits: number }>
+> = {
+  fiber_g: { label: "食物繊維", fractionDigits: 1 },
+  salt_equivalent_g: { label: "食塩相当量", fractionDigits: 1 },
+  calcium_mg: { label: "カルシウム", fractionDigits: 0 },
+  iron_mg: { label: "鉄", fractionDigits: 1 },
+  potassium_mg: { label: "カリウム", fractionDigits: 0 },
+  magnesium_mg: { label: "マグネシウム", fractionDigits: 0 },
+  vitamin_a_ug: { label: "ビタミンA", fractionDigits: 0 },
+  vitamin_b1_mg: { label: "ビタミンB1", fractionDigits: 2 },
+  vitamin_b2_mg: { label: "ビタミンB2", fractionDigits: 2 },
+  vitamin_c_mg: { label: "ビタミンC", fractionDigits: 0 },
+  vitamin_d_ug: { label: "ビタミンD", fractionDigits: 1 },
+};
 
 const formatAmount = (
   amount: NutrientAmount,

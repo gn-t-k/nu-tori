@@ -1,3 +1,4 @@
+import type { NutrientName } from "../../../domain/food-composition/nutrient-name";
 import { findDailyGuideForDay } from "../../../daily-guide/domain/find-daily-guide-for-day";
 import { addDays } from "../../../domain/add-days";
 import { computeCalendarDay } from "../../../domain/compute-calendar-day";
@@ -14,7 +15,7 @@ import { computeGoalDirection } from "../../../goal/domain/compute-goal-directio
 import { computeGoalPace } from "../../../goal/domain/compute-goal-pace";
 import { computeDayOfWeek } from "../../../domain/compute-day-of-week";
 import type {
-  MainNutrients,
+  ReplyContextNutrients,
   ReplyContext,
   ReplyContextGoal,
   ReplyContextStructuredValues,
@@ -176,7 +177,7 @@ const assembleStructuredValues = (
           dish.quantity === undefined
             ? undefined
             : { value: dish.quantity.value, unit: dish.quantity.unit },
-        nutrients: computeMainNutrients(ingredients),
+        nutrients: computeNutrients(ingredients),
       })),
     })),
     todayNutrients: todayMeals.length === 0 ? undefined : computeDayNutrients(todayMeals),
@@ -315,27 +316,37 @@ const assembleLatestWeeklyReview = (
   };
 };
 
-const computeMainNutrients = (ingredients: readonly Ingredient[]): MainNutrients => ({
-  energyKcal: computeNutrientTotal(ingredients, "energy_kcal"),
-  proteinG: computeNutrientTotal(ingredients, "protein_g"),
-  fatG: computeNutrientTotal(ingredients, "fat_g"),
-  carbohydrateG: computeNutrientTotal(ingredients, "carbohydrate_g"),
-});
-
-const computeDayNutrients = (meals: readonly MealContents[]): MainNutrients => {
-  const nutrients = computeMainNutrients(
-    meals.flatMap(({ dishes }) => dishes.flatMap(({ ingredients }) => ingredients)),
-  );
-  if (meals.every(({ estimation }) => estimation === "settled")) {
-    return nutrients;
-  }
+const computeNutrients = (
+  ingredients: readonly Ingredient[],
+  adjust: (amount: NutrientAmount) => NutrientAmount = (amount) => amount,
+): ReplyContextNutrients => {
+  const compute = (nutrient: NutrientName) => adjust(computeNutrientTotal(ingredients, nutrient));
   return {
-    energyKcal: markIncomplete(nutrients.energyKcal),
-    proteinG: markIncomplete(nutrients.proteinG),
-    fatG: markIncomplete(nutrients.fatG),
-    carbohydrateG: markIncomplete(nutrients.carbohydrateG),
+    energyKcal: compute("energy_kcal"),
+    proteinG: compute("protein_g"),
+    fatG: compute("fat_g"),
+    carbohydrateG: compute("carbohydrate_g"),
+    supplementary: {
+      fiber_g: compute("fiber_g"),
+      salt_equivalent_g: compute("salt_equivalent_g"),
+      calcium_mg: compute("calcium_mg"),
+      iron_mg: compute("iron_mg"),
+      potassium_mg: compute("potassium_mg"),
+      magnesium_mg: compute("magnesium_mg"),
+      vitamin_a_ug: compute("vitamin_a_ug"),
+      vitamin_b1_mg: compute("vitamin_b1_mg"),
+      vitamin_b2_mg: compute("vitamin_b2_mg"),
+      vitamin_c_mg: compute("vitamin_c_mg"),
+      vitamin_d_ug: compute("vitamin_d_ug"),
+    },
   };
 };
+
+const computeDayNutrients = (meals: readonly MealContents[]): ReplyContextNutrients =>
+  computeNutrients(
+    meals.flatMap(({ dishes }) => dishes.flatMap(({ ingredients }) => ingredients)),
+    meals.every(({ estimation }) => estimation === "settled") ? undefined : markIncomplete,
+  );
 
 const markIncomplete = (amount: NutrientAmount): NutrientAmount =>
   amount.type === "exactly" ? { type: "at_least", value: amount.value } : amount;
