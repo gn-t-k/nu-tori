@@ -1,3 +1,4 @@
+import { R } from "@praha/byethrow";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import type {
   EstimationProvider,
@@ -633,28 +634,50 @@ describe("Anthropic の推定の提供元", () => {
     });
 
     describe("同じ文を添えた食事がほかにもあるとき", () => {
-      let requestAt: (index: number) => Promise<unknown>;
+      let identifyMealAt: (index: number) => Promise<string[] | undefined>;
       beforeEach(() => {
-        requestAt = async (index) => {
-          await provider.identifyDishes(
+        const dish = (
+          name: string,
+          onlyInCaption: { mealClue: string | null; eatenAtThisMeal: boolean } | null,
+        ) => ({ name, quantity: 1, unit: "杯", ingredients: [chicken], onlyInCaption });
+        const stub = stubAnthropicApi(async () =>
+          replyWithText(
+            JSON.stringify({
+              dishes: [
+                dish("親子丼", null),
+                dish("味噌汁", { mealClue: "親子丼と", eatenAtThisMeal: true }),
+                dish("牛乳", { mealClue: "昼は", eatenAtThisMeal: false }),
+                dish("ヨーグルト", { mealClue: null, eatenAtThisMeal: true }),
+              ],
+            }),
+          ),
+        );
+        requests = stub.requests;
+        provider = createAnthropicEstimationProvider(stub.client, "account-1");
+        identifyMealAt = async (index) => {
+          const identified = await provider.identifyDishes(
             {
               photos,
               target: {
                 type: "meal",
                 caption: {
-                  body: "お茶も飲んだ",
+                  body: "ヨーグルトも食べた",
                   split: { eatenAts: ["2026-10-10T08:10", "2026-10-10T12:30"], index },
                 },
               },
+              personalNotes: [],
             },
             neverEnds(),
           );
-          return requests.at(-1)?.body;
+          return R.isSuccess(identified)
+            ? identified.value.output.dishes.map(({ name }) => name)
+            : undefined;
         };
       });
 
       test("食事ごとの食べた日時と、写真が何番目の食事かと、文を渡すこと", async () => {
-        expect(await requestAt(1)).toMatchObject({
+        await identifyMealAt(1);
+        expect(requests[0]?.body).toMatchObject({
           messages: [
             {
               content: [
@@ -663,7 +686,7 @@ describe("Anthropic の推定の提供元", () => {
                 {
                   type: "text",
                   text: expect.stringMatching(
-                    /1番目 2026-10-10 08:10、2番目 2026-10-10 12:30[^]*この写真は2番目の食事[^]*"お茶も飲んだ"$/,
+                    /1番目 2026-10-10 08:10、2番目 2026-10-10 12:30[^]*この写真は2番目の食事[^]*"ヨーグルトも食べた"$/,
                   ),
                 },
               ],
@@ -672,42 +695,12 @@ describe("Anthropic の推定の提供元", () => {
         });
       });
 
-      test("1番目の食事には、写真に無くどの食事のことか分からない料理も答えるよう頼むこと", async () => {
-        expect(await requestAt(0)).toMatchObject({
-          messages: [
-            {
-              content: [
-                { type: "image" },
-                { type: "image" },
-                {
-                  type: "text",
-                  text: expect.stringContaining(
-                    "どの食事のことか分からない料理も、ここで答えてください",
-                  ),
-                },
-              ],
-            },
-          ],
-        });
+      test("写真に無い料理は、1番目の食事では、この食事のものと、どの食事のものか書かれていないものを入れること", async () => {
+        expect(await identifyMealAt(0)).toEqual(["親子丼", "味噌汁", "ヨーグルト"]);
       });
 
-      test("2番目からの食事には、写真に無くどの食事のことか分からない料理を答えないよう頼むこと", async () => {
-        expect(await requestAt(1)).toMatchObject({
-          messages: [
-            {
-              content: [
-                { type: "image" },
-                { type: "image" },
-                {
-                  type: "text",
-                  text: expect.stringContaining(
-                    "どの食事のことか分からない料理は、1番目の食事で答えるので、ここでは答えないでください",
-                  ),
-                },
-              ],
-            },
-          ],
-        });
+      test("写真に無い料理は、2番目からの食事では、この食事のものだけを入れること", async () => {
+        expect(await identifyMealAt(1)).toEqual(["親子丼", "味噌汁"]);
       });
     });
   });

@@ -25,40 +25,45 @@ export const identifyDishes = async (
   R.InferFailure<EstimationProvider["identifyDishes"]>
 > => {
   const timeLimitMs = 90_000;
-  const requested = await requestStructuredOutput(
-    client,
-    {
-      system,
-      content: [
-        ...request.photos.map((photo): Anthropic.ImageBlockParam => ({
-          type: "image",
-          source: {
-            type: "base64",
-            media_type: "image/jpeg",
-            data: Buffer.from(photo).toString("base64"),
-          },
-        })),
-        {
-          type: "text",
-          text: match(request.target)
-            .with({ type: "meal" }, ({ caption }) => toMealInstruction(caption))
-            .with({ type: "dish" }, ({ dish }) =>
-              toReestimationInstruction(dish, { hasPhotos: request.photos.length > 0 }),
-            )
-            .exhaustive(),
+  const call = {
+    system,
+    content: [
+      ...request.photos.map((photo): Anthropic.ImageBlockParam => ({
+        type: "image",
+        source: {
+          type: "base64",
+          media_type: "image/jpeg",
+          data: Buffer.from(photo).toString("base64"),
         },
-      ],
-      schema: identifiedDishesSchema,
-      userId,
-      timeLimitMs,
-    },
-    signal,
-  );
+      })),
+      {
+        type: "text" as const,
+        text: match(request.target)
+          .with({ type: "meal" }, ({ caption }) => toMealInstruction(caption))
+          .with({ type: "dish" }, ({ dish }) =>
+            toReestimationInstruction(dish, { hasPhotos: request.photos.length > 0 }),
+          )
+          .exhaustive(),
+      },
+    ],
+    userId,
+    timeLimitMs,
+  };
+  const split = request.target.type === "meal" ? request.target.caption?.split : undefined;
+  const requested =
+    split === undefined
+      ? await requestStructuredOutput(client, { ...call, schema: identifiedDishesSchema }, signal)
+      : R.pipe(
+          await requestStructuredOutput(client, { ...call, schema: splitMealDishesSchema }, signal),
+          R.map(({ output, usage }) => ({ output: takeDishesOfThisMeal(output, split), usage })),
+        );
   return R.pipe(
     requested,
     R.map(({ output, usage }) => ({ output: toIdentifiedDishes(output), usage })),
   );
 };
+
+type CaptionSplit = NonNullable<MealCaption["split"]>;
 
 // 小鉢を名指すのと表示の例は、無いと、文があるだけで小鉢が落ち、半分食べた商品の表示の値まで半分になったため
 const toMealInstruction = (caption: MealCaption | undefined): string =>
@@ -80,23 +85,14 @@ const toMealInstruction = (caption: MealCaption | undefined): string =>
         ]),
   ].join("\n");
 
-// 写真に無くどの食事のことか書かれていない料理は、2番目からの食事で断っても、モデルが答えて二重に数えることがある
-const toSplitInstructions = ({
-  eatenAts,
-  index,
-}: NonNullable<MealCaption["split"]>): readonly string[] => [
+const toSplitInstructions = ({ eatenAts, index }: CaptionSplit): readonly string[] => [
   `- この文は、一緒に送った${eatenAts.length}つの食事に、1つだけ添えたものです。食事は食べた時刻の早い順に、${eatenAts
     .map((eatenAt, position) => `${position + 1}番目 ${eatenAt.replace("T", " ")}`)
-    .join(
-      "、",
-    )}で、この写真は${index + 1}番目の食事です。ほかの食事は、その食事の写真と同じ文から別に答えるので、二重に数えないように、この食事の分だけを答えてください。`,
-  "- 文のうち、ほかの食事のことだと分かるところ（「朝は」「昼の」のような言葉と食べた時刻、書かれた料理と写真の料理から見分ける）は使わないでください。",
-  "- どの食事のことか分からない量や材料は、この写真に写った料理に当てはめてください。",
-  `- 写真に写っていない料理は、文からこの食事で食べたと分かれば答えてください。${
-    index === 0
-      ? "どの食事のことか分からない料理も、ここで答えてください（ほかの食事では答えません）。"
-      : "どの食事のことか分からない料理は、1番目の食事で答えるので、ここでは答えないでください。"
-  }`,
+    .join("、")}で、この写真は${index + 1}番目の食事です。`,
+  "- 写真に写った料理の量や材料には、文のうち、ほかの食事のことだと分かるところ（「朝は」「昼の」のような言葉と食べた時刻、書かれた料理と写真の料理から見分ける）を使わないでください。どの食事のことか分からない量や材料は、この写真に写った料理に当てはめてください。",
+  "- 写真に写っていなくても、文から食べたと分かる料理は、どの食事のものでも答え、onlyInCaption でどの食事のものかを見分けてください。写真に写った料理の onlyInCaption は null です。",
+  "  - mealClue: その料理をどの食事で食べたかを示す言葉を、文からそのまま抜き出す（「昼は」「カレーと一緒に」など）。「お茶も飲んだ」のように示す言葉が無ければ null",
+  "  - eatenAtThisMeal: mealClue がこの写真の食事を指すなら true。ほかの食事を指すか、mealClue が null なら false",
 ];
 
 // 推定し直しでは、使う人が直した材料と料理の量だけを渡す（#332 の「① に渡すもの」）
@@ -126,6 +122,30 @@ const toReestimationInstruction = (
   ].join("\n");
 
 const identifiedDishesSchema = z.object({ dishes: z.array(identifiedDishSchema) });
+
+const splitMealDishesSchema = z.object({
+  dishes: z.array(
+    identifiedDishSchema.extend({
+      onlyInCaption: z
+        .object({ mealClue: z.string().nullable(), eatenAtThisMeal: z.boolean() })
+        .nullable(),
+    }),
+  ),
+});
+
+// 「2番目からの食事では答えない」と頼んでも、モデルはどの食事でも答えて二重に数えたので、見分ける手がかりだけを答えさせて外す
+const takeDishesOfThisMeal = (
+  { dishes }: z.output<typeof splitMealDishesSchema>,
+  { index }: CaptionSplit,
+): z.output<typeof identifiedDishesSchema> => ({
+  dishes: dishes
+    .filter(
+      ({ onlyInCaption }) =>
+        onlyInCaption === null ||
+        (onlyInCaption.mealClue === null ? index === 0 : onlyInCaption.eatenAtThisMeal),
+    )
+    .map(({ onlyInCaption: _, ...dish }) => dish),
+});
 
 const nutrientLines = Object.entries(nutrients)
   .map(([name, { unit }]) => `- ${name}（${unit}）`)
