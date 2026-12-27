@@ -62,6 +62,29 @@
     { "name": "上限の 100 文字", "value": 100, "accepted": true },
     { "name": "上限より 1 文字多い 101 文字", "value": 101, "accepted": false }
   ],
+  "ingredientNameTrimmedLength": [
+    { "name": "前後の空白を除いて 1 文字", "value": 1, "accepted": true },
+    { "name": "空か空白だけ（前後の空白を除いて 0 文字）", "value": 0, "accepted": false },
+    { "name": "上限の 100 文字", "value": 100, "accepted": true },
+    { "name": "上限より 1 文字多い 101 文字", "value": 101, "accepted": false }
+  ],
+  "ingredientUnitTrimmedLength": [
+    { "name": "前後の空白を除いて 1 文字", "value": 1, "accepted": true },
+    { "name": "空か空白だけ（前後の空白を除いて 0 文字）", "value": 0, "accepted": false },
+    { "name": "上限の 100 文字", "value": 100, "accepted": true },
+    { "name": "上限より 1 文字多い 101 文字", "value": 101, "accepted": false }
+  ],
+  "ingredientAmountTrimmedLength": [
+    { "name": "前後の空白を除いて 1 文字", "value": 1, "accepted": true },
+    { "name": "空か空白だけ（前後の空白を除いて 0 文字）", "value": 0, "accepted": false },
+    { "name": "上限の 50 文字", "value": 50, "accepted": true },
+    { "name": "上限より 1 文字多い 51 文字", "value": 51, "accepted": false }
+  ],
+  "enteredNutrientAmount": [
+    { "name": "入っていない 0", "value": 0, "accepted": true },
+    { "name": "負の -0.1", "value": -0.1, "accepted": false },
+    { "name": "上限の無い 100000", "value": 100000, "accepted": true }
+  ],
   "sentTextBodyTrimmedLength": [
     { "name": "前後の空白を除いて 1 字", "value": 1, "accepted": true },
     { "name": "空か空白だけ（前後の空白を除いて 0 字）", "value": 0, "accepted": false },
