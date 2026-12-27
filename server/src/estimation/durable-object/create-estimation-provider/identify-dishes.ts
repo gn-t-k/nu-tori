@@ -89,14 +89,14 @@ const toMealInstruction = (caption: MealCaption | undefined): string =>
         ]),
   ].join("\n");
 
-const toSplitInstructions = ({ eatenAts, index }: CaptionSplit): readonly string[] => [
-  `- この文は、一緒に送った${eatenAts.length}つの食事に、1つだけ添えたものです。食事は食べた時刻の早い順に、${eatenAts
+const toSplitInstructions = ({ mealEatenAts, thisMealIndex }: CaptionSplit): readonly string[] => [
+  `- この文は、一緒に送った${mealEatenAts.length}つの食事に、1つだけ添えたものです。食事は、${mealEatenAts
     .map((eatenAt, position) => `${position + 1}番目 ${eatenAt.replace("T", " ")}`)
-    .join("、")}で、この写真は${index + 1}番目の食事です。`,
+    .join("、")}で、この写真は${thisMealIndex + 1}番目の食事です。`,
   "- 写真に写った料理の量や材料には、文のうち、ほかの食事のことだと分かるところ（「朝は」「昼の」のような言葉と食べた時刻、書かれた料理と写真の料理から見分ける）を使わないでください。どの食事のことか分からない量や材料は、この写真に写った料理に当てはめてください。",
   "- 写真に写っていなくても、文から食べたと分かる料理は、どの食事のものでも答え、onlyInCaption でどの食事のものかを見分けてください。写真に写った料理の onlyInCaption は null です。",
-  "  - mealClue: その料理をどの食事で食べたかを示す言葉を、文からそのまま抜き出す（「昼は」「カレーと一緒に」など）。「お茶も飲んだ」のように示す言葉が無ければ null",
-  "  - eatenAtThisMeal: mealClue がこの写真の食事を指すなら true。ほかの食事を指すか、mealClue が null なら false",
+  "  - mealClue: 文が、その料理をどの食事で食べたと書いているか。「朝」「昼」「夜」や時刻の言葉があれば meal_time、「カレーと一緒に」のように、一緒に食べた別の料理の名前があれば eaten_with_another_dish、料理と量と「食べた」「飲んだ」だけなら（「お茶も飲んだ」など）none",
+  "  - eatenAtThisMeal: その言葉がこの写真の食事を指すなら true。ほかの食事を指すか、mealClue が none なら false",
 ];
 
 // 推定し直しでは、使う人が直した材料と料理の量だけを渡す（#332 の「① に渡すもの」）
@@ -131,7 +131,10 @@ const splitMealDishesSchema = z.object({
   dishes: z.array(
     identifiedDishSchema.extend({
       onlyInCaption: z
-        .object({ mealClue: z.string().nullable(), eatenAtThisMeal: z.boolean() })
+        .object({
+          mealClue: z.enum(["meal_time", "eaten_with_another_dish", "none"]),
+          eatenAtThisMeal: z.boolean(),
+        })
         .nullable(),
     }),
   ),
@@ -140,12 +143,12 @@ const splitMealDishesSchema = z.object({
 // 「2番目からの食事では答えない」と頼んでも、モデルはどの食事でも答えて二重に数えたので、見分ける手がかりだけを答えさせて外す
 const takeDishesOfThisMeal = (
   { dishes }: z.output<typeof splitMealDishesSchema>,
-  { index }: CaptionSplit,
+  { thisMealIndex }: CaptionSplit,
 ): z.output<typeof identifiedDishesSchema> => ({
   dishes: dishes.filter(
     ({ onlyInCaption }) =>
       onlyInCaption === null ||
-      (onlyInCaption.mealClue === null ? index === 0 : onlyInCaption.eatenAtThisMeal),
+      (onlyInCaption.mealClue === "none" ? thisMealIndex === 0 : onlyInCaption.eatenAtThisMeal),
   ),
 });
 

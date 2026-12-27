@@ -39,10 +39,10 @@ export type IdentificationTarget =
   | { type: "meal"; caption: MealCaption | undefined }
   | { type: "dish"; dish: DishToReestimate };
 
-// split は、同じ文を添えた食事がほかにもあるときだけ持つ。eatenAts はこの食事も含めた時刻の早い順で、index はその中のこの食事の位置
+// mealEatenAts の並びは、送ったときの食べた時刻で決める。直した時刻で並べ直すと、推定し終えた食事と番が入れ替わり、1番目が2つになる
 export type MealCaption = {
   body: string;
-  split: { eatenAts: readonly LocalDateTime[]; index: number } | undefined;
+  split: { mealEatenAts: readonly LocalDateTime[]; thisMealIndex: number } | undefined;
 };
 
 export type DishToReestimate = {

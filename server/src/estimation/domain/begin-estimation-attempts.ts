@@ -167,16 +167,15 @@ const findCaptionSplit = (
   sentTextId: RecordId,
 ): MealCaption["split"] => {
   const captionedMeals = stores.sentText
-    .findMealIds(sentTextId)
-    .flatMap((mealId) => stores.meal.find(mealId) ?? [])
-    .toSorted((a, b) => a.eatenAt.getTime() - b.eatenAt.getTime() || a.id.localeCompare(b.id));
+    .findMealIdsInSentEatenOrder(sentTextId)
+    .flatMap((mealId) => stores.meal.find(mealId) ?? []);
   return captionedMeals.length === 1
     ? undefined
     : {
-        eatenAts: captionedMeals.map(({ eatenAt, eatenAtUtcOffsetSeconds }) =>
+        mealEatenAts: captionedMeals.map(({ eatenAt, eatenAtUtcOffsetSeconds }) =>
           formatLocalDateTime(eatenAt, eatenAtUtcOffsetSeconds),
         ),
-        index: captionedMeals.findIndex(({ id }) => id === meal.id),
+        thisMealIndex: captionedMeals.findIndex(({ id }) => id === meal.id),
       };
 };
 

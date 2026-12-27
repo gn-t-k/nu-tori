@@ -639,23 +639,23 @@ describe("Anthropic の推定の提供元", () => {
     });
 
     describe("同じ文を添えた食事がほかにもあるとき", () => {
-      let identifyMealAt: (index: number) => Promise<string[] | undefined>;
+      let identifyMealAt: (thisMealIndex: number) => Promise<string[] | undefined>;
       beforeEach(() => {
         const stub = stubAnthropicApi(async () =>
           replyWithText(
             JSON.stringify({
               dishes: [
                 dishFrom("親子丼", null),
-                dishFrom("味噌汁", { mealClue: "親子丼と", eatenAtThisMeal: true }),
-                dishFrom("牛乳", { mealClue: "昼は", eatenAtThisMeal: false }),
-                dishFrom("ヨーグルト", { mealClue: null, eatenAtThisMeal: true }),
+                dishFrom("味噌汁", { mealClue: "eaten_with_another_dish", eatenAtThisMeal: true }),
+                dishFrom("牛乳", { mealClue: "meal_time", eatenAtThisMeal: false }),
+                dishFrom("ヨーグルト", { mealClue: "none", eatenAtThisMeal: true }),
               ],
             }),
           ),
         );
         requests = stub.requests;
         provider = createAnthropicEstimationProvider(stub.client, "account-1");
-        identifyMealAt = async (index) => {
+        identifyMealAt = async (thisMealIndex) => {
           const identified = await provider.identifyDishes(
             {
               photos,
@@ -663,7 +663,10 @@ describe("Anthropic の推定の提供元", () => {
                 type: "meal",
                 caption: {
                   body: "ヨーグルトも食べた",
-                  split: { eatenAts: ["2026-10-10T08:10", "2026-10-10T12:30"], index },
+                  split: {
+                    mealEatenAts: ["2026-10-10T08:10", "2026-10-10T12:30"],
+                    thisMealIndex,
+                  },
                 },
               },
               personalNotes: [],
@@ -1020,5 +1023,5 @@ type IdentifyDishesRequest = Parameters<EstimationProvider["identifyDishes"]>[0]
 
 const dishFrom = (
   name: string,
-  onlyInCaption: { mealClue: string | null; eatenAtThisMeal: boolean } | null,
+  onlyInCaption: { mealClue: string; eatenAtThisMeal: boolean } | null,
 ) => ({ name, quantity: 1, unit: "杯", ingredients: [chicken], onlyInCaption });

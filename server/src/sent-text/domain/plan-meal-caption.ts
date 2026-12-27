@@ -11,7 +11,6 @@ export type MealCaptionPlan =
     }
   | { result: "rejected"; reason: "out_of_range" | "sent_text_already_used" };
 
-// 一度に送った写真が分かれた食事は、食事ごとの書き込みに同じ文を持って届く。先に届いた食事が文章を作り、あとの食事はつなぐだけ
 export const planMealCaption = (
   stores: Pick<RecordKindStores, "meal" | "sentText" | "sentTextStatus">,
   caption: SentText,
@@ -20,8 +19,8 @@ export const planMealCaption = (
   if (!isAcceptableSentTextBody(caption.body)) {
     return { result: "rejected", reason: "out_of_range" };
   }
-  const existing = stores.sentText.find(caption.id);
-  if (existing === undefined) {
+  const textFromEarlierMeal = stores.sentText.find(caption.id);
+  if (textFromEarlierMeal === undefined) {
     return {
       result: "accepted",
       addedChanges: [
@@ -38,7 +37,7 @@ export const planMealCaption = (
       },
     };
   }
-  return isSameText(existing, caption) && isMealCaption(stores, existing.id)
+  return isSameText(textFromEarlierMeal, caption) && isMealCaption(stores, textFromEarlierMeal.id)
     ? { result: "accepted", addedChanges: [], commit: () => undefined }
     : { result: "rejected", reason: "sent_text_already_used" };
 };
@@ -52,5 +51,5 @@ const isMealCaption = (
 ): boolean =>
   stores.sentTextStatus.findClassification(sentTextId) === "meal" &&
   stores.sentText
-    .findMealIds(sentTextId)
+    .findMealIdsInSentEatenOrder(sentTextId)
     .every((mealId) => stores.meal.find(mealId)?.entryMethod !== "written");
