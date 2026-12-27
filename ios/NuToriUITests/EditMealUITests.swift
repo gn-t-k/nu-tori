@@ -38,10 +38,10 @@ final class EditMealUITests: XCTestCase {
         app.mealDish(named: "親子丼").tap()
         XCTAssertTrue(app.navigationBars["親子丼"].waitForExistence(timeout: 5))
         let quantity = app.textFields["dish-quantity"]
-        replaceText(of: quantity, with: "2", length: 1)
+        quantity.replaceText(with: "2", length: 1)
         app.buttons["完了"].firstMatch.tap()
         let name = app.textFields["dish-name"]
-        replaceText(of: name, with: "カツ丼", length: 3)
+        name.replaceText(with: "カツ丼", length: 3)
         app.tapBack(from: "親子丼")
         XCTAssertTrue(app.navigationBars["食事"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.mealDish(named: "カツ丼").waitForExistence(timeout: 5))
@@ -125,14 +125,5 @@ final class EditMealUITests: XCTestCase {
             app.otherElements["PopoverDismissRegion"]
                 .coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.08)).tap()
         }
-    }
-
-    private func replaceText(of field: XCUIElement, with text: String, length: Int) {
-        XCTAssertTrue(field.waitForExistence(timeout: 5))
-        let afterLastCharacter = field.coordinate(withNormalizedOffset: CGVector(dx: 0, dy: 0.5))
-            .withOffset(CGVector(dx: field.frame.width - 1, dy: 0))
-        afterLastCharacter.tap()
-        field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: length + 2))
-        field.typeText(text)
     }
 }

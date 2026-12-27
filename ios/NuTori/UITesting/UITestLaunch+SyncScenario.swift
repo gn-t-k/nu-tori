@@ -66,6 +66,10 @@
                 return .init(
                     records: [], startedOn: today,
                     estimatedDishes: Self.curryWithRetortPouch(mealId:))
+            case .mealIngredientEdit:
+                return .init(
+                    records: [], startedOn: today, estimatedDishes: Self.oyakodon(mealId:),
+                    estimateIngredient: { _, _, _ in .keepsWaiting })
             case .conversation:
                 return .init(
                     records: [], startedOn: today, estimatedDishes: Self.oyakodon(mealId:),
