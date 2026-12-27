@@ -13,7 +13,7 @@ export const Calculator = ({
   name: string;
   title: string;
   note: string;
-  privacyNote?: string;
+  privacyNote: string;
   incompleteMessage: string;
   invalidMessage: string;
   answer: Child;
@@ -32,7 +32,7 @@ export const Calculator = ({
         {answer}
       </div>
     </output>
-    {privacyNote === undefined ? null : <small>{privacyNote}</small>}
+    <small>{privacyNote}</small>
   </fieldset>
 );
 

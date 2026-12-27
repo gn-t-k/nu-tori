@@ -80,8 +80,6 @@ const readers = { formula: readFormula, record: readRecord };
 
 const calculators = [...document.querySelectorAll("[data-calculator]")];
 
-const sharedFields = ["sex", "height"];
-
 const update = () => {
   for (const calculator of calculators) {
     const field = (name) => calculator.querySelector(`[data-field="${name}"]`);
@@ -93,14 +91,7 @@ const update = () => {
 };
 
 for (const calculator of calculators) {
-  calculator.addEventListener("input", ({ target }) => {
-    if (sharedFields.includes(target.dataset.field)) {
-      for (const other of document.querySelectorAll(`[data-field="${target.dataset.field}"]`)) {
-        if (other !== target) other.value = target.value;
-      }
-    }
-    update();
-  });
+  calculator.addEventListener("input", update);
   calculator.addEventListener("focusin", ({ target }) => {
     if (target instanceof HTMLInputElement) target.select();
   });

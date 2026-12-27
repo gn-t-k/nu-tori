@@ -1,5 +1,5 @@
 import { chartGeometry } from "../../../daily-guide-example/chart-geometry";
-import { examplePerson } from "./example-person";
+import { examplePerson } from "../estimate/example-person";
 
 const { assertWithin, scale } = chartGeometry;
 
@@ -22,7 +22,7 @@ export const WeeklyAverageFigure = () => {
         <svg
           viewBox={`0 0 ${width} ${height}`}
           role="img"
-          aria-label="3週間の毎朝の体重を表した点グラフ。体重の点は日ごとに上下しているが、1週目の平均は 78.0 kg、3週目の平均は 77.4 kg の横線で示され、2つの平均の差が 0.6 kg 減であることが印で示されている。"
+          aria-label="3週間の毎朝の体重を点で示したグラフ。点は日ごとに上下しているが、1週目の平均 78.0 kg の線から3週目の平均 77.4 kg の線へと下がっており、差が 0.6 kg であることが示されている。"
         >
           {[77, 77.5, 78, 78.5].map((tick) => (
             <>
@@ -91,7 +91,7 @@ export const WeeklyAverageFigure = () => {
           ))}
         </svg>
       </div>
-      <figcaption>{"1人の記録例。毎日上下しても、週平均なら変化が見えます。"}</figcaption>
+      <figcaption>{"78 kg の男性の例です。毎日上下しますが、平均は下がっています。"}</figcaption>
     </figure>
   );
 };

@@ -1,6 +1,6 @@
 import { chartGeometry } from "../../../daily-guide-example/chart-geometry";
 import { formatExampleValue } from "../../../daily-guide-example/format-example-value";
-import { examplePerson } from "./example-person";
+import { examplePerson } from "../estimate/example-person";
 
 const { scale } = chartGeometry;
 const { kcal } = formatExampleValue;
@@ -16,7 +16,7 @@ export const BalanceFigure = () => {
         <svg
           viewBox={`0 0 ${width} ${height}`}
           role="img"
-          aria-label="Aさんの1日のカロリーの内訳を示す横の棒グラフ。食べた分の 2,000 kcal と、体脂肪などから使われた分の 330 kcal をつなげた長さが、1日に使った合計の 2,330 kcal と同じになっている。"
+          aria-label="食べた分 2,000 kcal と体から使われた分 330 kcal の横棒をつなげると、1日に使った合計 2,330 kcal の横棒と同じ長さになることを示す図。"
         >
           <text class="bar-label" x={left} y={15}>
             食べた分
@@ -43,7 +43,9 @@ export const BalanceFigure = () => {
         </svg>
       </div>
       <figcaption>
-        {"減った 0.6 kg は約 4,620 kcal。14 日で割った1日分が 330 kcal です。"}
+        {
+          "減った 0.6 kg は約 4,620 kcal で、14 日で割ると1日あたり 330 kcal です。食べた 2,000 kcal にこの 330 kcal を足すと、1日に使った約 2,330 kcal になります。"
+        }
       </figcaption>
     </figure>
   );

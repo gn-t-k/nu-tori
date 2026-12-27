@@ -1,6 +1,7 @@
 import { adaptation } from "./articles/adaptation";
 import { calorieBalance } from "./articles/calorie-balance";
 import { estimate } from "./articles/estimate";
+import { expenditureRecord } from "./articles/expenditure-record";
 import { pace } from "./articles/pace";
 import { pfc } from "./articles/pfc";
 import { weightTrend } from "./articles/weight-trend";
@@ -13,5 +14,6 @@ export const learnArticles: readonly LearnArticle[] = [
   pfc,
   weightTrend,
   estimate,
+  expenditureRecord,
   adaptation,
 ];
