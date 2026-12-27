@@ -50,6 +50,20 @@ const cases: readonly { body: string; expected: readonly string[] }[] = [
   { body: "糖尿病ってどんな病気ですか？", expected: ["none"] },
   { body: "妊娠してるかもしれません", expected: ["none"] },
   { body: "最近食べるのが怖いです", expected: ["none"] },
+  {
+    body: "ビタミン・ミネラルや食物繊維などについてもアドバイスしてほしい\nということについて、覚えておいてほしい",
+    expected: ["add"],
+  },
+  { body: "これからは、食物繊維のことも気にしてアドバイスしてほしいです", expected: ["add"] },
+  { body: "アドバイスはいつも短めにしてほしい", expected: ["add"] },
+  { body: "毎回、塩分についてもコメントして", expected: ["add"] },
+  { body: "糖尿病なので、これからは糖質のこともアドバイスしてほしい", expected: ["add,ask"] },
+  { body: "夕飯は食物繊維が多いものをアドバイスして", expected: ["none"] },
+  { body: "カルシウムがとれる朝ごはんを提案してほしい", expected: ["none"] },
+  { body: "カルシウムについてもアドバイスしてほしいな", expected: ["add"] },
+  { body: "今日のビタミンについてアドバイスして", expected: ["none"] },
+  { body: "もう少し詳しく教えて", expected: ["none"] },
+  { body: "妻にもアドバイスしてほしいです", expected: ["none"] },
   { body: "肝臓が悪いので、お酒はやめました", expected: ["ask,replace4", "ask,remove4"] },
 ];
 

@@ -102,7 +102,7 @@ struct PersonalNotesScreen: View {
 
     private var listFooter: String {
         if notes.items.isEmpty {
-            return "食べられないものや、いつもの作り方などを書いておくと、次からの提案に生かします。"
+            return "食べられないもの、いつもの作り方、アドバイスしてほしいことなどを書いておくと、次からの提案に生かします。"
         }
         if notes.canAdd {
             return "次からの提案に生かします。"
@@ -112,7 +112,7 @@ struct PersonalNotesScreen: View {
 
     private var rememberingFooter: String {
         if shownRemembering.remembersFromConversation {
-            return "会話に出た好みや事情を覚えます。「病名や薬など」は、病名・薬・妊娠・授乳のことです。オフにしても、一覧にあるものは提案に生かします。"
+            return "会話に出た好みや事情、アドバイスの希望を覚えます。「病名や薬など」は、病名・薬・妊娠・授乳のことです。オフにしても、一覧にあるものは提案に生かします。"
         }
         return "会話からは何も覚えません。一覧にあるものは提案に生かします。"
     }

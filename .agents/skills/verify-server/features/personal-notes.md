@@ -29,6 +29,7 @@ Preconditions:
 
 - **自分で直す。** `n=$($D uuid)` として、`{"type":"create_personal_note","personalNote":{"id":"$n","body":"魚は苦手"}}`、同じ ID の `update_personal_note`（`body` は `青魚は苦手`）、`{"type":"delete_personal_note","personalNoteId":"$n"}` を1つずつ push し、そのたびに取りに行く。`personal_note` の値が替わり、消すと `personal_note_deletion` が届く
 - **会話から覚える。** 「パクチーが苦手です。今夜は何がいい？」を送る。`added` が1つ届き、その `personalNoteId` の `personal_note` がある
+- **返事への希望を覚える。** 「食物繊維のこともアドバイスしてほしい。覚えておいて」を送ると `added` が届く。続けて「ここまでの食事のフィードバックをください。」を送ると、返事が食物繊維に触れる
 - **書き換えと取り消し。** 続けて「パクチーを食べられるようになりました」を送る。`removed`（元の文が `body`）と `personal_note_deletion` が届く。その `id` を `c` として `{"type":"undo_personal_note_change","sentTextId":"$t","changeId":"$c"}` を push すると `undone` になり、同じ文の `personal_note` が新しい ID で届く
 - **聞いてから覚える。** 「痛風と言われました。お酒は控えたほうがいい？」を送る。`asked` が届き、`personal_note` は増えない。`{"type":"answer_personal_note_question","sentTextId":"$t","changeId":"$c","remembers":true}` で `added` になり、`personalNoteId` の `personal_note` が届く
 - **断る。** 新しいアカウントで同じ文章を送り、`remembers` を `false` にする。`declined` になり `body` が無い。最後の `account_settings` の `remembersHealthConditions` が `false`。続けて「高血圧の薬を飲んでいます」を送っても `asked` が届かない
