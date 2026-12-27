@@ -4,7 +4,7 @@
 const { existsSync, readdirSync, readFileSync, statSync } = require("node:fs");
 const { join, relative } = require("node:path");
 
-const allowedPublicScripts = ["landing-a.js"];
+const allowedPublicScripts = ["landing-a.js", "learn-calculator.js"];
 const jsonScriptTypes = ["application/json", "application/ld+json"];
 
 const main = () => {
@@ -70,7 +70,7 @@ const findPublicScripts = (site) =>
     .filter((path) => /\.[cm]?js$/.test(path) && !allowedPublicScripts.includes(path))
     .map(
       (path) =>
-        `site/public/${path}: ページに JavaScript を足さない。例外は LP の版 a の見本を動かす public/landing-a.js だけ（#660）で、中身と文は書き出しで作る`,
+        `site/public/${path}: ページに JavaScript を足さない。例外は、LP の版 a の見本を動かす public/landing-a.js（#660）と、考え方のページの計算の欄を動かす public/learn-calculator.js だけで、文は書き出しで作る`,
     );
 
 const findScreenshotImports = (site) => {

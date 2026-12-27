@@ -8,6 +8,7 @@
 2. `createSitePages`（`src/create-site-pages.ts`）の並びに足す。それだけで書き出し・`sitemap.xml`・足のリンクに出る
 
 - `public/landing-a.js`（LP の版 a の見本、#660）は、書き出しで作った中身から選んだものを見せて文を入れ替えるだけにする
+- `public/learn-calculator.js`（考え方のページの計算の欄）は、入れた数字をページの中で計算して見せるだけにし、保存も送信もしない
 - 計測は外枠（`src/site-layout.tsx`）の Cloudflare Web Analytics のビーコンだけにし、LP に PostHog・Sentry は入れない
 
 ### 考え方のページを足す

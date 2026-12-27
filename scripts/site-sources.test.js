@@ -60,7 +60,7 @@ describe("site/ のソースの決まりを見る", () => {
     });
   });
 
-  describe("public/ に landing-a.js のほかの JavaScript があるとき", () => {
+  describe("public/ に、許したもののほかの JavaScript があるとき", () => {
     let site;
     let result;
     before(() => {
@@ -153,6 +153,7 @@ describe("site/ のソースの決まりを見る", () => {
         "src/site-layout.tsx": "<script\n  defer\n  src={url}\n/>",
         "src/a.test.ts": 'import { env } from "cloudflare:test";\nconst body = \'<p style="x">\';',
         "public/landing-a.js": "a()",
+        "public/learn-calculator.js": "a()",
         "src/app-store-screenshots.ts": 'import type { A } from "./a.ts";\nexport const a = 1;\n',
         "src/announcements/2026-11-03-sync-outage.tsx": 'export const announcement: Announcement = { publishedOn: "2026-11-03" };',
       }));

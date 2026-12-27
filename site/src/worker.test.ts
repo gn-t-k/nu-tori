@@ -211,6 +211,13 @@ describe("nu-tori.app の配信", () => {
         ).toEqual(articlePaths.map((path) => ({ path, hasDisclaimer: true })));
       });
 
+      test("計算の欄を持つページのスクリプトが 200 で返ること", async () => {
+        const withCalculator = pages.filter(({ body }) => body.includes("data-calculator="));
+        expect(withCalculator.map(({ path }) => path)).toEqual(["/learn/estimate"]);
+        expect(withCalculator[0]?.body).toContain('src="/learn-calculator.js"');
+        expect((await fetchSite("/learn-calculator.js")).status).toBe(200);
+      });
+
       describe("最後でないページ", () => {
         test("並びの次のページへリンクすること", () => {
           const notLast = pages.slice(0, -1);
