@@ -70,6 +70,13 @@
                 return .init(
                     records: [], startedOn: today, estimatedDishes: Self.oyakodon(mealId:),
                     answerSentText: Self.answer(sentText:), sentTextAnswerPulls: 5)
+            case .personalNotes:
+                return .init(
+                    records: [], startedOn: today,
+                    answerSentText: { body in
+                        Self.personalNoteTalks[body].map { .reply($0.reply) }
+                    },
+                    readPersonalNote: { Self.personalNoteTalks[$0]?.finding })
             case .goalSetup:
                 return .init(
                     records: [todaysManualWeight], startedOn: today,
@@ -410,6 +417,19 @@
                 nil
             }
         }
+
+        nonisolated private static let personalNoteTalks:
+            [String: (reply: String, finding: FakeSyncServer.PersonalNoteFinding)] = [
+                "えびは食べられないけど夜なに食べよう": (
+                    "鮭の塩焼きと、野菜の多いみそ汁はどうでしょう。", .adds("えびは食べられない")
+                ),
+                "えびを食べられるようになったよ": (
+                    "よかったですね。えびは脂質が少なく、たんぱく質をとりやすい食材です。", .removes("えびは食べられない")
+                ),
+                "痛風と言われた": (
+                    "ビールとレバーは控えめにして、水を多めにとりましょう。", .asks("痛風がある")
+                ),
+            ]
 
         nonisolated private static func reestimate(dishId: UUID, name: String)
             -> FakeSyncServer.DishEstimate?

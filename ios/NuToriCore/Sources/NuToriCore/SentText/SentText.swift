@@ -14,8 +14,6 @@ public struct SentText: Hashable, Sendable {
     }
 
     static func acceptedBody(typed: String) -> String? {
-        let body = typed.trimmingCharacters(in: .whitespacesAndNewlines)
-        return AcceptedRange.sentTextBodyTrimmedLength.bounds.contains(
-            Double(body.unicodeScalars.count)) ? body : nil
+        AcceptedRange.sentTextBodyTrimmedLength.bounds.acceptedText(typed: typed)
     }
 }

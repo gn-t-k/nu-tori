@@ -57,6 +57,8 @@ struct TimelineScreenContainer: View {
     @Query private var cachedEstimationStatuses: [CachedMealEstimationStatus]
     @Query private var cachedMealFeedbacks: [CachedMealFeedback]
     @Query private var cachedAccountSettings: [CachedAccountSettings]
+    @Query private var cachedPersonalNotes: [CachedPersonalNote]
+    @Query private var cachedPersonalNoteReadings: [CachedPersonalNoteReading]
     @Query private var cachedDishes: [CachedDish]
     @Query private var cachedDishEstimationStatuses: [CachedDishEstimationStatus]
     @Query private var cachedIngredients: [CachedIngredient]
@@ -96,6 +98,8 @@ struct TimelineScreenContainer: View {
             conversation: timeline.conversation(streams: replyStreams),
             mealFeedbacks: cachedMealFeedbacks.map { $0.mealFeedback() },
             showsMealFeedback: cachedAccountSettings.first?.showsMealFeedback,
+            personalNoteReadings: cachedPersonalNoteReadings.map { $0.personalNoteReading() },
+            personalNotes: cachedPersonalNotes.map { $0.personalNote() },
             today: clock.today(), now: clock.now(), timeZone: clock.timeZone())
     }
 

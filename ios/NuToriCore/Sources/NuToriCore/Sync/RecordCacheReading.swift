@@ -48,6 +48,14 @@ extension RecordCacheReading {
         try await read(IngredientSyncing.self) { try $0.all() }
     }
 
+    public func personalNotes() async throws -> [PersonalNote] {
+        try await read(PersonalNoteSyncing.self) { try $0.all() }
+    }
+
+    public func personalNoteReadings() async throws -> [PersonalNoteReading] {
+        try await read(PersonalNoteReadingSyncing.self) { try $0.all() }
+    }
+
     public func notices() async throws -> [Notice] {
         try await read(NoticeSyncing.self) { try $0.all() }
     }

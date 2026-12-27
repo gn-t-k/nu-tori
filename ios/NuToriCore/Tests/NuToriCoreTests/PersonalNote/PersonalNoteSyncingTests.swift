@@ -56,4 +56,28 @@ struct PersonalNoteSyncingTests {
             #expect(cache.all().isEmpty)
         }
     }
+
+    @Suite("サーバーが書き込みを受け付けず、記録も無いと返したとき")
+    struct RejectedWithoutRecord {
+        let noteId = UUID()
+
+        func rejection(of write: PersonalNoteWrite) throws -> KindRejection {
+            try PersonalNoteSyncing().rejection(
+                of: PendingPersonalNoteWrite(
+                    writeId: UUID(), enqueuedAt: Date(timeIntervalSince1970: 1_792_368_000),
+                    write: write
+                ).entry(),
+                reason: .outOfRange, current: .absent, shown: .none)
+        }
+
+        @Test("足したものと書き換えたものは、端末からも消すこと")
+        func removesFromDevice() throws {
+            let removing = KindRejection(
+                rejectedWrite: nil, removingChanges: [.personalNoteDeletion(personalNoteId: noteId)]
+            )
+
+            #expect(try rejection(of: .create(id: noteId, body: "魚は苦手")) == removing)
+            #expect(try rejection(of: .update(id: noteId, body: "魚は苦手")) == removing)
+        }
+    }
 }

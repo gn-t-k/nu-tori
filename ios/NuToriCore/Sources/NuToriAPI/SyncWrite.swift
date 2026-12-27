@@ -6,6 +6,8 @@ public enum SyncWrite: Sendable, Equatable {
     case sourceDeletedWeightRecord(writeId: UUID, weightRecordId: UUID)
     case updateAccountSettings(writeId: UUID, settingsId: UUID, sendsUsageData: Bool)
     case updateMealFeedbackSetting(writeId: UUID, settingsId: UUID, showsMealFeedback: Bool)
+    case updatePersonalNoteReadingSetting(
+        writeId: UUID, settingsId: UUID, remembersFromConversation: Bool)
     case createMeal(writeId: UUID, meal: SyncedMeal, sentText: SyncedSentText?)
     case createUsualDishMeal(writeId: UUID, meal: NewUsualDishMeal)
     case updateMeal(writeId: UUID, mealId: UUID, eatenAt: Date)
@@ -19,4 +21,10 @@ public enum SyncWrite: Sendable, Equatable {
     case createSentText(writeId: UUID, sentText: SyncedSentText)
     case resendSentTextAsConversation(writeId: UUID, sentTextId: UUID)
     case resendSentText(writeId: UUID, sentTextId: UUID)
+    case createPersonalNote(writeId: UUID, personalNoteId: UUID, body: String)
+    case updatePersonalNote(writeId: UUID, personalNoteId: UUID, body: String)
+    case deletePersonalNote(writeId: UUID, personalNoteId: UUID)
+    case answerPersonalNoteQuestion(
+        writeId: UUID, sentTextId: UUID, changeId: UUID, remembers: Bool)
+    case undoPersonalNoteChange(writeId: UUID, sentTextId: UUID, changeId: UUID)
 }

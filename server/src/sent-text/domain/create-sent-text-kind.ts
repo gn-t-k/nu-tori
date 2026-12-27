@@ -51,7 +51,7 @@ type AddedRecordType = "sent_text_status" | "meal" | MealDeletionChangeType;
 type SentTextKindStores = MealDeletionStores &
   Pick<
     RecordKindStores,
-    "sentText" | "sentTextStatus" | "writeReplyEvents" | "personalNoteReading"
+    "sentText" | "sentTextStatus" | "writeReplyEvents" | "personalNoteReading" | "accountSettings"
   >;
 
 const decideCreate = (
@@ -76,7 +76,8 @@ const decideCreate = (
     usageEvents: [],
     commit: () => {
       stores.sentText.insert(sentText);
-      if (requestsPersonalNoteReading) {
+      const isStopped = stores.accountSettings.find()?.remembersFromConversation === false;
+      if (requestsPersonalNoteReading && !isStopped) {
         stores.personalNoteReading.insertRequest(sentText.id);
       }
     },

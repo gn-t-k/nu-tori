@@ -46,14 +46,22 @@ struct AccountSettingsSyncKindTests {
         @Test("複数届いたら、最後の設定を選び、無ければ nil にすること")
         func picksLast() {
             let changes: [SyncChange] = [
-                .accountSettings(.init(id: id, sendsUsageData: true, showsMealFeedback: nil)),
+                .accountSettings(
+                    .init(
+                        id: id, sendsUsageData: true, showsMealFeedback: nil,
+                        remembersFromConversation: nil)),
                 .unknown(kind: "note"),
-                .accountSettings(.init(id: id, sendsUsageData: false, showsMealFeedback: nil)),
+                .accountSettings(
+                    .init(
+                        id: id, sendsUsageData: false, showsMealFeedback: nil,
+                        remembersFromConversation: nil)),
             ]
 
             #expect(
                 AccountSettingsSyncKind.latestSettings(in: changes)
-                    == AccountSettings(id: id, sendsUsageData: false, showsMealFeedback: nil))
+                    == AccountSettings(
+                        id: id, sendsUsageData: false, showsMealFeedback: nil,
+                        remembersFromConversation: nil))
             #expect(AccountSettingsSyncKind.latestSettings(in: []) == nil)
         }
     }
@@ -67,18 +75,30 @@ struct AccountSettingsSyncKindTests {
         @Test("届いた設定がキャッシュに入ること")
         func storesArrivedSettings() throws {
             try kind.apply(
-                [.accountSettings(.init(id: id, sendsUsageData: true, showsMealFeedback: nil))],
+                [
+                    .accountSettings(
+                        .init(
+                            id: id, sendsUsageData: true, showsMealFeedback: nil,
+                            remembersFromConversation: nil))
+                ],
                 to: cache)
 
             #expect(
                 cache.read()
-                    == AccountSettings(id: id, sendsUsageData: true, showsMealFeedback: nil))
+                    == AccountSettings(
+                        id: id, sendsUsageData: true, showsMealFeedback: nil,
+                        remembersFromConversation: nil))
         }
 
         @Test("食後のフィードバックを出すかの答えも、キャッシュに入ること")
         func storesMealFeedbackAnswer() throws {
             try kind.apply(
-                [.accountSettings(.init(id: id, sendsUsageData: true, showsMealFeedback: false))],
+                [
+                    .accountSettings(
+                        .init(
+                            id: id, sendsUsageData: true, showsMealFeedback: false,
+                            remembersFromConversation: nil))
+                ],
                 to: cache)
 
             #expect(cache.read()?.showsMealFeedback == false)
@@ -88,13 +108,21 @@ struct AccountSettingsSyncKindTests {
         func keepsLatestSettings() throws {
             try kind.apply(
                 [
-                    .accountSettings(.init(id: id, sendsUsageData: true, showsMealFeedback: nil)),
-                    .accountSettings(.init(id: id, sendsUsageData: false, showsMealFeedback: nil)),
+                    .accountSettings(
+                        .init(
+                            id: id, sendsUsageData: true, showsMealFeedback: nil,
+                            remembersFromConversation: nil)),
+                    .accountSettings(
+                        .init(
+                            id: id, sendsUsageData: false, showsMealFeedback: nil,
+                            remembersFromConversation: nil)),
                 ], to: cache)
 
             #expect(
                 cache.read()
-                    == AccountSettings(id: id, sendsUsageData: false, showsMealFeedback: nil))
+                    == AccountSettings(
+                        id: id, sendsUsageData: false, showsMealFeedback: nil,
+                        remembersFromConversation: nil))
         }
 
     }
@@ -107,7 +135,12 @@ struct AccountSettingsSyncKindTests {
 
         init() throws {
             try kind.apply(
-                [.accountSettings(.init(id: id, sendsUsageData: true, showsMealFeedback: nil))],
+                [
+                    .accountSettings(
+                        .init(
+                            id: id, sendsUsageData: true, showsMealFeedback: nil,
+                            remembersFromConversation: nil))
+                ],
                 to: cache)
         }
 
@@ -117,7 +150,9 @@ struct AccountSettingsSyncKindTests {
 
             #expect(
                 cache.read()
-                    == AccountSettings(id: id, sendsUsageData: true, showsMealFeedback: nil))
+                    == AccountSettings(
+                        id: id, sendsUsageData: true, showsMealFeedback: nil,
+                        remembersFromConversation: nil))
         }
 
         @Test("空にすると、設定がキャッシュから無くなること")

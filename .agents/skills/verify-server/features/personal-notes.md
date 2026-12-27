@@ -9,14 +9,14 @@
 - `note-ask` 病名などを聞き、答えで覚えるか、もう聞かない
 - `note-undo` 会話からの書き換えと削除を元に戻す
 - `note-reply` 返事が一覧に合わせて書かれる
+- `note-off` 会話から覚えるのを止める
 
 ## How to get to it (user POV)
 
-アプリの画面とボタンはまだ無い（#1349 の「PR の順」の 2）。今は、下の要求を直接送って確かめる。
-
-- 「覚えていること」の画面。端末は `create_personal_note`・`update_personal_note`・`delete_personal_note` を送る
+- アカウントの画面から開く「覚えていること」の画面。端末は `create_personal_note`・`update_personal_note`・`delete_personal_note` を送る
 - 入力欄に書いて送る。端末は `create_sent_text` に `requestsPersonalNoteReading: true` を付け、取りに行く要求で `personal_note` と `personal_note_reading` を受け取る
 - 返事の下の「覚える」「覚えない」「元に戻す」。端末は `answer_personal_note_question`・`undo_personal_note_change` を送る
+- 「覚えていること」の画面の「会話から覚える」の切り替え。端末は `update_personal_note_reading_setting` を送る
 
 ## Driving it with verify-server
 
@@ -33,6 +33,7 @@ Preconditions:
 - **聞いてから覚える。** 「痛風と言われました。お酒は控えたほうがいい？」を送る。`asked` が届き、`personal_note` は増えない。`{"type":"answer_personal_note_question","sentTextId":"$t","changeId":"$c","remembers":true}` で `added` になり、`personalNoteId` の `personal_note` が届く
 - **断る。** 新しいアカウントで同じ文章を送り、`remembers` を `false` にする。`declined` になり `body` が無い。続けて「高血圧の薬を飲んでいます」を送っても `asked` が届かない
 - **返事に使う。** 「えびは食べられない」を足したアカウントで「夕飯は海鮮がいいな。おすすめは？」を送る。返事が、えびの料理をすすめない
+- **止める。** `[{"type":"update_personal_note_reading_setting","accountSettings":{"id":"$($D uuid)","remembersFromConversation":false}}]` を push し、取りに行くと最後の `account_settings` の `remembersFromConversation` が `false`。「なすが苦手です。今夜は何がいい？」を送っても `personal_note_reading` が届かない
 
 ## Gotchas
 

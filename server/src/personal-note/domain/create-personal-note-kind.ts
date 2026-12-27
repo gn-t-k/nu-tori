@@ -5,7 +5,7 @@ import { readStoredRecord } from "../../domain/sync-ledger/read-stored-record";
 import type { RecordKind, WriteDecision } from "../../domain/sync-ledger/record-kind";
 import { rejectWrite } from "../../domain/sync-ledger/reject-write";
 import { editPersonalNotes } from "./edit-personal-notes";
-import { maximumPersonalNotes } from "./maximum-personal-notes";
+import { canAddPersonalNote } from "./can-add-personal-note";
 import type { PersonalNote } from "./personal-note";
 import { type PersonalNoteWrite, personalNoteWriteTypes } from "./personal-note-write";
 import { toPersonalNoteBody } from "./to-personal-note-body";
@@ -51,7 +51,7 @@ const decideCreate = (
     return { result: "ignored_duplicate", writeKind: "create", recordId: id };
   }
   const body = toPersonalNoteBody(text);
-  if (body === undefined || stores.personalNote.findAll().length >= maximumPersonalNotes) {
+  if (body === undefined || !canAddPersonalNote(stores.personalNote.findAll().length)) {
     return rejectWrite("create", id, "out_of_range");
   }
   return {

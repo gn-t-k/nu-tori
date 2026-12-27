@@ -10,6 +10,7 @@ import { enableUsageEventSending } from "../../http/sync-routes/testing/enable-u
 import { pullSyncChanges, type PullResult } from "../../http/sync-routes/testing/pull-sync-changes";
 import { pushSyncWrites, type PushResults } from "../../http/sync-routes/testing/push-sync-writes";
 import { readRows } from "../../http/sync-routes/testing/read-rows";
+import { updatePersonalNoteReadingSettingWrite } from "../../account-settings/http/testing/update-personal-note-reading-setting-write";
 import { signInTestAccount } from "../../http/testing";
 import { mockCaptureExceptionOk } from "../../observability/capture-exception.mock";
 import {
@@ -50,6 +51,7 @@ const readAs = (
 describe("送った文章から、覚えていることを読み取る", () => {
   let accountId: string;
   let push: (...writes: unknown[]) => Promise<PushResults["results"]>;
+  let pull: () => Promise<{ kind: string; recordId: string; record: Record<string, unknown> }[]>;
   let pullRecordsOf: (kind: string) => Promise<Record<string, unknown>[]>;
   let readNotes: () => Promise<unknown[]>;
   let readChanges: (sentTextId: string) => Promise<Change[] | undefined>;
@@ -64,8 +66,7 @@ describe("送った文章から、覚えていることを読み取る", () => {
     const clock = useFakeClock(Date.now() + 86_400_000);
     push = async (...writes) =>
       (await (await pushSyncWrites(sessionToken, { writes })).json<PushResults>()).results;
-    const pull = async () =>
-      (await (await pullSyncChanges(sessionToken)).json<PullResult>()).changes;
+    pull = async () => (await (await pullSyncChanges(sessionToken)).json<PullResult>()).changes;
     pullRecordsOf = async (kind) =>
       (await pull()).filter((change) => change.kind === kind).map(({ record }) => record);
     readNotes = async () => (await pullRecordsOf("personal_note")).map((record) => record["body"]);
@@ -144,6 +145,39 @@ describe("送った文章から、覚えていることを読み取る", () => {
     await send("魚が苦手です", false);
 
     expect(await readNotes()).toEqual([]);
+  });
+
+  describe("会話から覚えるのを止めているとき", () => {
+    beforeEach(async () => {
+      readAs(({ body }) => [{ type: "add", body }]);
+      await push(updatePersonalNoteReadingSettingWrite(false));
+      await send("魚が苦手です");
+    });
+
+    test("読み取らないこと", async () => {
+      expect(await readNotes()).toEqual([]);
+    });
+
+    test("また覚えるようにしても、止めているあいだの文章は読まず、あとの文章から読むこと", async () => {
+      await push(updatePersonalNoteReadingSettingWrite(true));
+      await send("肉が苦手です");
+      await runEstimationAlarm(accountId);
+
+      expect(await readNotes()).toEqual(["肉が苦手です"]);
+    });
+
+    test("止めているあいだの文章が、また覚えるようにしたことと一緒に届いても、読まないこと", async () => {
+      await push(
+        {
+          ...createSentTextWrite({ sentText: { body: "肉が苦手です" } }),
+          requestsPersonalNoteReading: true,
+        },
+        updatePersonalNoteReadingSettingWrite(true),
+      );
+      await runEstimationAlarm(accountId);
+
+      expect(await readNotes()).toEqual([]);
+    });
   });
 
   describe("食事に読み分けた文章を送ったとき", () => {
@@ -350,7 +384,7 @@ describe("送った文章から、覚えていることを読み取る", () => {
       expect(await readChanges(await send("腎臓が悪い"))).toBeUndefined();
     });
 
-    test("先に届いた答えを採り、あとの答えも断らずに受け取ること", async () => {
+    test("断ったあとに別の端末から「覚える」が届いても断らずに受け取り、覚えず、その端末から外す変更を届けること", async () => {
       const results = await push(
         answer(firstSentTextId, question.id, false),
         answer(firstSentTextId, question.id, true),
@@ -359,6 +393,23 @@ describe("送った文章から、覚えていることを読み取る", () => {
 
       expect(results.map(({ result }) => result)).toEqual(["applied", "applied", "applied"]);
       expect(await readNotes()).toEqual([]);
+      expect(await pull()).toContainEqual(
+        expect.objectContaining({
+          kind: "personal_note_deletion",
+          recordId: question.personalNoteId,
+        }),
+      );
+    });
+
+    test("「覚える」のあとに別の端末から断ると、覚えたものを消し、ほかの問いも閉じること", async () => {
+      await push(
+        answer(firstSentTextId, question.id, true),
+        answer(firstSentTextId, question.id, false),
+      );
+
+      expect(await readNotes()).toEqual([]);
+      expect(await readChanges(firstSentTextId)).toEqual([{ id: question.id, type: "declined" }]);
+      expect((await readChanges(secondSentTextId))?.map(({ type }) => type)).toEqual(["declined"]);
     });
   });
 

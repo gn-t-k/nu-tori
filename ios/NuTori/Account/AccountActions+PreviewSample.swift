@@ -8,6 +8,7 @@
                 turnOnUsageData: {},
                 turnOffUsageData: {},
                 setShowsMealFeedback: { _ in },
+                performPersonalNoteEdit: { _ in .written(recordCount: 1) },
                 signOut: {},
                 hasPendingWrites: { false },
                 deleteAccount: { nil },

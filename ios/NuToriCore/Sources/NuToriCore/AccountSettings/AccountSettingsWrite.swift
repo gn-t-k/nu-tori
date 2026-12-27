@@ -3,6 +3,7 @@ public import Foundation
 public enum AccountSettingsWrite: PendingWriteBody {
     case updateAccountSettings(id: UUID, sendsUsageData: Bool)
     case updateMealFeedbackSetting(id: UUID, showsMealFeedback: Bool)
+    case updatePersonalNoteReadingSetting(id: UUID, remembersFromConversation: Bool)
 
     public static var kindName: RecordKindName { AccountSettingsSyncKind.kindName }
 
@@ -12,6 +13,9 @@ public enum AccountSettingsWrite: PendingWriteBody {
             .updateAccountSettings(id: id, sendsUsageData: sendsUsageData)
         case .updateMealFeedbackSetting(let id, let showsMealFeedback):
             .updateMealFeedbackSetting(id: id, showsMealFeedback: showsMealFeedback)
+        case .updatePersonalNoteReadingSetting(let id, let remembersFromConversation):
+            .updatePersonalNoteReadingSetting(
+                id: id, remembersFromConversation: remembersFromConversation)
         }
     }
 
@@ -21,12 +25,16 @@ public enum AccountSettingsWrite: PendingWriteBody {
             self = .updateAccountSettings(id: id, sendsUsageData: sendsUsageData)
         case .updateMealFeedbackSetting(let id, let showsMealFeedback):
             self = .updateMealFeedbackSetting(id: id, showsMealFeedback: showsMealFeedback)
+        case .updatePersonalNoteReadingSetting(let id, let remembersFromConversation):
+            self = .updatePersonalNoteReadingSetting(
+                id: id, remembersFromConversation: remembersFromConversation)
         }
     }
 
     public enum Stored: Codable {
         case updateAccountSettings(id: UUID, sendsUsageData: Bool)
         case updateMealFeedbackSetting(id: UUID, showsMealFeedback: Bool)
+        case updatePersonalNoteReadingSetting(id: UUID, remembersFromConversation: Bool)
     }
 }
 

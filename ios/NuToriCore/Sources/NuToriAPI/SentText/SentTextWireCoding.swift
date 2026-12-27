@@ -29,7 +29,8 @@ struct SentTextWireCoding: RecordKindWriteWireCoding {
                             body: sentText.body,
                             sentAt: sentText.sentAt.millisecondsSince1970,
                             timeZone: sentText.timeZone.identifier
-                        )
+                        ),
+                        requestsPersonalNoteReading: true
                     )
                 ))
         }

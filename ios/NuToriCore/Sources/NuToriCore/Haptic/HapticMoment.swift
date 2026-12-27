@@ -25,9 +25,12 @@ public enum HapticMoment: Sendable {
         case .saveWeight, .recordCapturedMeal, .recordPickedMeals, .recordUsualDishMeal,
             .correctMealTime, .deleteMeal, .addDish, .renameDish, .correctDishQuantity,
             .correctIngredientQuantity, .deleteDish,
-            .sendText, .resendAsConversation:
+            .sendText, .resendAsConversation, .addPersonalNote, .rewritePersonalNote,
+            .deletePersonalNote, .answerPersonalNoteQuestion(_, remembers: true),
+            .undoPersonalNoteChange:
             self = .recordWritten
-        case .resendReply, .setShowsMealFeedback:
+        case .resendReply, .setShowsMealFeedback, .setRemembersFromConversation,
+            .answerPersonalNoteQuestion(_, remembers: false):
             return nil
         }
     }

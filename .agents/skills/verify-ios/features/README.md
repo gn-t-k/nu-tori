@@ -14,6 +14,7 @@ iPhone アプリの、ユーザーから見た機能の索引。確かめる前�
 - [食事の記録と推定](./meal-estimation.md)
 - [いつもの料理](./usual-dishes.md)
 - [送った文章と返事](./reply.md)
+- [覚えていること](./personal-notes.md)
 - [目標と週の振り返り](./goal.md)
 - [サブスクリプションの課金画面](./subscription.md)
 - [ウィジェット](./widget.md)

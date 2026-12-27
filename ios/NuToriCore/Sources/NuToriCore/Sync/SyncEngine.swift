@@ -66,7 +66,8 @@ public actor SyncEngine {
         try await save(
             AccountSettings(
                 id: id, sendsUsageData: sendsUsageData,
-                showsMealFeedback: current?.showsMealFeedback),
+                showsMealFeedback: current?.showsMealFeedback,
+                remembersFromConversation: current?.remembersFromConversation),
             enqueuing: .updateAccountSettings(id: id, sendsUsageData: sendsUsageData))
     }
 
@@ -125,8 +126,21 @@ public actor SyncEngine {
         try await save(
             AccountSettings(
                 id: id, sendsUsageData: UsageDataSetting.sendsUsageData(current),
-                showsMealFeedback: showsMealFeedback),
+                showsMealFeedback: showsMealFeedback,
+                remembersFromConversation: current?.remembersFromConversation),
             enqueuing: .updateMealFeedbackSetting(id: id, showsMealFeedback: showsMealFeedback))
+    }
+
+    private func setRemembersFromConversation(_ remembersFromConversation: Bool) async throws {
+        let id = AccountSettings.id(forAccountId: accountId)
+        let current = try await store.accountSettings()
+        try await save(
+            AccountSettings(
+                id: id, sendsUsageData: UsageDataSetting.sendsUsageData(current),
+                showsMealFeedback: current?.showsMealFeedback,
+                remembersFromConversation: remembersFromConversation),
+            enqueuing: .updatePersonalNoteReadingSetting(
+                id: id, remembersFromConversation: remembersFromConversation))
     }
 
     private func save(_ settings: AccountSettings, enqueuing write: AccountSettingsWrite)
@@ -136,6 +150,84 @@ public actor SyncEngine {
             try await store.apply(
                 AccountSettingsSyncKind().saving(settings, enqueuing: pending(write)))
         }
+    }
+
+    private func addPersonalNote(_ typedBody: String) async throws -> Written {
+        guard let body = PersonalNote.acceptedBody(typed: typedBody),
+            PersonalNote.canAdd(toCount: try await store.personalNotes().count)
+        else { return .unwritten }
+        let note = PersonalNote(id: UUID(), body: body, addedAt: now())
+        try await writingCache {
+            try await store.apply(
+                PersonalNoteSyncing().saving(
+                    note, forgettingPreviousBodyIn: [],
+                    enqueuing: pending(.create(id: note.id, body: body))))
+        }
+        return .written(recordCount: 1)
+    }
+
+    private func rewritePersonalNote(id noteId: UUID, to typedBody: String) async throws -> Written
+    {
+        guard let note = try await store.personalNotes().first(where: { $0.id == noteId }) else {
+            return try await addPersonalNote(typedBody)
+        }
+        guard let body = PersonalNote.acceptedBody(typed: typedBody), body != note.body else {
+            return .unwritten
+        }
+        let readings = try await store.personalNoteReadings()
+        try await writingCache {
+            try await store.apply(
+                PersonalNoteSyncing().saving(
+                    PersonalNote(id: noteId, body: body, addedAt: note.addedAt),
+                    forgettingPreviousBodyIn: readings,
+                    enqueuing: pending(.update(id: noteId, body: body))))
+        }
+        return .written(recordCount: 1)
+    }
+
+    private func deletePersonalNote(id noteId: UUID) async throws {
+        try await writingCache {
+            try await store.apply(
+                PersonalNoteSyncing().deleting(
+                    noteId: noteId, enqueuing: pending(.delete(id: noteId))))
+        }
+    }
+
+    private func answerPersonalNoteQuestion(changeId: UUID, remembers: Bool) async throws
+        -> Written
+    {
+        let readings = try await store.personalNoteReadings()
+        guard let reading = readings.first(where: { $0.change(id: changeId) != nil }) else {
+            throw UnknownRecordError(recordId: changeId)
+        }
+        let write = pending(
+            PersonalNoteReadingWrite.answerQuestion(
+                sentTextId: reading.sentTextId, changeId: changeId, remembers: remembers))
+        return try await apply(
+            remembers
+                ? PersonalNoteReadingSyncing().remembering(
+                    changeId: changeId, in: reading, at: now(), enqueuing: write)
+                : PersonalNoteReadingSyncing().declining(
+                    changeId: changeId, in: readings, enqueuing: write))
+    }
+
+    private func undoPersonalNoteChange(changeId: UUID) async throws -> Written {
+        guard
+            let reading = try await store.personalNoteReadings().first(where: {
+                $0.change(id: changeId) != nil
+            })
+        else { throw UnknownRecordError(recordId: changeId) }
+        return try await apply(
+            PersonalNoteReadingSyncing().undoing(
+                changeId: changeId, in: reading, notes: try await store.personalNotes(),
+                enqueuing: pending(
+                    .undoChange(sentTextId: reading.sentTextId, changeId: changeId))))
+    }
+
+    private func apply(_ result: SyncBoxResult?) async throws -> Written {
+        guard let result else { return .unwritten }
+        try await writingCache { try await store.apply(result) }
+        return .written(recordCount: 1)
     }
 
     private func save(_ write: WeightEntry.Write) async throws -> WeightRecord {
@@ -433,6 +525,20 @@ public actor SyncEngine {
         case .setShowsMealFeedback(let showsMealFeedback):
             try await setShowsMealFeedback(showsMealFeedback)
             return .written(recordCount: 1)
+        case .setRemembersFromConversation(let remembersFromConversation):
+            try await setRemembersFromConversation(remembersFromConversation)
+            return .written(recordCount: 1)
+        case .addPersonalNote(let typedBody):
+            return try await addPersonalNote(typedBody)
+        case .rewritePersonalNote(let note, let typedBody):
+            return try await rewritePersonalNote(id: note.id, to: typedBody)
+        case .deletePersonalNote(let note):
+            try await deletePersonalNote(id: note.id)
+            return .written(recordCount: 1)
+        case .answerPersonalNoteQuestion(let changeId, let remembers):
+            return try await answerPersonalNoteQuestion(changeId: changeId, remembers: remembers)
+        case .undoPersonalNoteChange(let changeId):
+            return try await undoPersonalNoteChange(changeId: changeId)
         }
     }
 

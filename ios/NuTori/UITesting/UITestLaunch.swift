@@ -339,6 +339,7 @@
             case mealEdit = "meal-edit"
             case mealNutritionLabel = "meal-nutrition-label"
             case conversation
+            case personalNotes = "personal-notes"
             case accountDeletionRateLimited = "account-deletion-rate-limited"
             case appBuildUnsupported = "app-build-unsupported"
             case goalSetup = "goal-setup"

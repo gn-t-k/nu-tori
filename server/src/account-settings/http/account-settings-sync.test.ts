@@ -13,6 +13,7 @@ import {
 } from "../../observability/testing";
 import { updateAccountSettingsWrite } from "./testing/update-account-settings-write";
 import { updateMealFeedbackSettingWrite } from "./testing/update-meal-feedback-setting-write";
+import { updatePersonalNoteReadingSettingWrite } from "./testing/update-personal-note-reading-setting-write";
 import { beforeEach, describe, expect, test } from "vitest";
 
 const settingsId = generateRecordId();
@@ -189,6 +190,44 @@ describe("アカウントの設定の同期", () => {
       });
       expect(await pullSettings()).toEqual([
         { id: settingsId, sendsUsageData: true, showsMealFeedback: true },
+      ]);
+    });
+  });
+
+  describe("記録が無いときに、会話から覚えるかの設定を送ったとき", () => {
+    beforeEach(async () => {
+      await pushSyncWrites(sessionToken, {
+        writes: [updatePersonalNoteReadingSettingWrite(false, { accountSettingsId: settingsId })],
+      });
+    });
+
+    test("利用状況を送る既定のまま、設定が届くこと", async () => {
+      expect(await pullSettings()).toEqual([
+        { id: settingsId, sendsUsageData: true, remembersFromConversation: false },
+      ]);
+    });
+
+    test("同じ値をもう一度送っても、変更を足さないこと", async () => {
+      await pushSyncWrites(sessionToken, {
+        writes: [updatePersonalNoteReadingSettingWrite(false)],
+      });
+      expect(
+        await readRows(
+          accountId,
+          "SELECT remembers_from_conversation FROM personal_note_reading_setting_changes",
+        ),
+      ).toEqual([{ remembers_from_conversation: 0 }]);
+    });
+
+    test("そのあと食後のフィードバックの設定を変えても、残すこと", async () => {
+      await pushSyncWrites(sessionToken, { writes: [updateMealFeedbackSettingWrite(true)] });
+      expect(await pullSettings()).toEqual([
+        {
+          id: settingsId,
+          sendsUsageData: true,
+          showsMealFeedback: true,
+          remembersFromConversation: false,
+        },
       ]);
     });
   });

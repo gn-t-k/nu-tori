@@ -24,6 +24,9 @@ export const readPersonalNotes = async (
   }
   // 途中で止まっても読み直さないよう、呼ぶ前に書く
   stores.personalNoteReading.insertReading(sentText.id, new Date());
+  if (stores.accountSettings.find()?.remembersFromConversation === false) {
+    return { providerErrors: [] };
+  }
   const givenNotes = stores.personalNote.findAll();
   // SDK が投げるエラーの文には応答の一部が載る。Sentry に送らないよう、型だけの失敗にする
   const read = await deps.provider
@@ -57,7 +60,10 @@ export const readPersonalNotes = async (
   return { providerErrors: [] };
 };
 
-type PersonalNoteReadingStores = Pick<RecordKindStores, "personalNote" | "personalNoteReading">;
+type PersonalNoteReadingStores = Pick<
+  RecordKindStores,
+  "accountSettings" | "personalNote" | "personalNoteReading"
+>;
 
 type AppliedChange = { noteId: RecordId } & (
   | Pick<Extract<NewPersonalNoteChange, { type: "added" }>, "type" | "body">

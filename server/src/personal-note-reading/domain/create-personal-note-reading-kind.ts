@@ -56,15 +56,24 @@ const decideAnswer = (
   }: Extract<PersonalNoteReadingWrite, { type: "answer_personal_note_question" }>,
   receivedAt: Date,
 ): WriteDecision<AddedRecordType> => {
-  const question = findChangeStillHoldingBody(stores, sentTextId, changeId);
+  const question = stores.personalNoteReading
+    .findChanges(sentTextId)
+    .find(({ id }) => id === changeId);
   if (question?.type !== "asked") {
     return unchanged("answer", sentTextId);
   }
-  const { noteId, body } = question;
+  const { noteId, body, settlement } = question;
+  if (settlement === (remembers ? "remembered" : "declined")) {
+    return unchanged("answer", sentTextId);
+  }
   return applied("answer", sentTextId, (addChange) => {
     const notes = editPersonalNotes(stores, addChange);
     if (remembers) {
-      stores.personalNoteReading.insertSettlement(changeId, "remembered");
+      if (body === undefined) {
+        notes.remove(noteId, receivedAt);
+        return;
+      }
+      stores.personalNoteReading.settle(changeId, "remembered");
       stores.personalNoteReading.removeChangeBody(changeId);
       if (
         stores.personalNote.find(noteId) === undefined &&
@@ -74,9 +83,14 @@ const decideAnswer = (
       }
       return;
     }
+    if (settlement === "remembered") {
+      notes.remove(noteId, receivedAt);
+      stores.personalNoteReading.settle(changeId, "declined");
+      addChange({ recordType: "personal_note_reading", recordId: sentTextId });
+    }
     // 何を断ったかを残さないので、断った種類だけを避けて聞くことができない
     for (const open of stores.personalNoteReading.findOpenQuestions()) {
-      stores.personalNoteReading.insertSettlement(open.id, "declined");
+      stores.personalNoteReading.settle(open.id, "declined");
       stores.personalNoteReading.removeChangeBody(open.id);
       notes.forgetBody(open.body);
       addChange({ recordType: "personal_note_reading", recordId: open.sentTextId });
@@ -99,7 +113,7 @@ const decideUndo = (
   const { type, noteId, body } = change;
   return applied("undo", sentTextId, (addChange) => {
     const notes = editPersonalNotes(stores, addChange);
-    stores.personalNoteReading.insertSettlement(changeId, "undone");
+    stores.personalNoteReading.settle(changeId, "undone");
     stores.personalNoteReading.removeChangeBody(changeId);
     match(type)
       .with("replaced", () => {

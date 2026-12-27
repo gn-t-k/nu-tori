@@ -8,6 +8,7 @@ nonisolated final class CachedAccountSettings {
     var settingsId: UUID
     var sendsUsageData: Bool
     var showsMealFeedback: Bool?
+    var remembersFromConversation: Bool?
 
     init(_ settings: AccountSettings) {
         singletonKey = Self.onlyKey
@@ -18,13 +19,15 @@ nonisolated final class CachedAccountSettings {
 
     func accountSettings() -> AccountSettings {
         AccountSettings(
-            id: settingsId, sendsUsageData: sendsUsageData, showsMealFeedback: showsMealFeedback)
+            id: settingsId, sendsUsageData: sendsUsageData, showsMealFeedback: showsMealFeedback,
+            remembersFromConversation: remembersFromConversation)
     }
 
     func apply(_ settings: AccountSettings) {
         settingsId = settings.id
         sendsUsageData = settings.sendsUsageData
         showsMealFeedback = settings.showsMealFeedback
+        remembersFromConversation = settings.remembersFromConversation
     }
 
     static let onlyKey = "account-settings"

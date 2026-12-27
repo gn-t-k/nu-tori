@@ -22,6 +22,8 @@
                 conversation: sample.conversation,
                 mealFeedbacks: sample.mealFeedbacks,
                 showsMealFeedback: nil,
+                personalNoteReadings: [],
+                personalNotes: [],
                 today: .sampleToday,
                 now: DeviceClock.live.now(),
                 timeZone: DeviceClock.live.timeZone()),

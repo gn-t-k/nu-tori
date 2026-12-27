@@ -29,9 +29,26 @@ const mealFeedbackSettingChanges = sqliteTable("meal_feedback_setting_changes", 
   showsMealFeedback: integer("shows_meal_feedback", { mode: "boolean" }).notNull(),
 });
 
+const personalNoteReadingSettings = sqliteTable("personal_note_reading_settings", {
+  accountSettingsId: text("account_settings_id")
+    .$type<RecordId>()
+    .primaryKey()
+    .references(() => accountSettings.id),
+  remembersFromConversation: integer("remembers_from_conversation", { mode: "boolean" }).notNull(),
+});
+
+const personalNoteReadingSettingChanges = sqliteTable("personal_note_reading_setting_changes", {
+  syncWriteReceiptId: text("sync_write_receipt_id")
+    .primaryKey()
+    .references(() => syncLedgerTables.syncWriteReceipts.id),
+  remembersFromConversation: integer("remembers_from_conversation", { mode: "boolean" }).notNull(),
+});
+
 export const accountSettingsTables = {
   accountSettings,
   accountSettingChanges,
   mealFeedbackSettings,
   mealFeedbackSettingChanges,
+  personalNoteReadingSettings,
+  personalNoteReadingSettingChanges,
 };

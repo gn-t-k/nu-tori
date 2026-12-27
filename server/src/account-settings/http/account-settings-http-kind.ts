@@ -12,6 +12,10 @@ const accountSettingsRecordSchema = z
     showsMealFeedback: z.boolean().optional().openapi({
       description: "食事のあとにフィードバックを出すか。まだ答えていなければ無い",
     }),
+    remembersFromConversation: z.boolean().optional().openapi({
+      description:
+        "会話から事情や好みを覚えるか。一度も変えていなければ欄が無く、覚えるものとして扱う",
+    }),
   })
   .openapi({
     description: "kind が account_settings の変更の record。アカウントに1つで、削除の印は無い",
@@ -38,9 +42,21 @@ const updateMealFeedbackSettingWriteSchema = z
   })
   .openapi("UpdateMealFeedbackSettingWrite");
 
+const updatePersonalNoteReadingSettingWriteSchema = z
+  .object({
+    id: writeIdSchema,
+    type: z.literal("update_personal_note_reading_setting"),
+    accountSettings: z.object({
+      id: accountSettingsIdSchema,
+      remembersFromConversation: z.boolean(),
+    }),
+  })
+  .openapi("UpdatePersonalNoteReadingSettingWrite");
+
 const accountSettingsWriteSchemas = [
   updateAccountSettingsWriteSchema,
   updateMealFeedbackSettingWriteSchema,
+  updatePersonalNoteReadingSettingWriteSchema,
 ] as const;
 
 export const accountSettingsHttpKind: HttpRecordKind<
@@ -68,12 +84,24 @@ export const accountSettingsHttpKind: HttpRecordKind<
             showsMealFeedback: accountSettings.showsMealFeedback,
           },
         }))
+        .with(
+          { type: "update_personal_note_reading_setting" },
+          ({ id, type, accountSettings }) => ({
+            id,
+            type,
+            accountSettings: {
+              id: accountSettings.id,
+              remembersFromConversation: accountSettings.remembersFromConversation,
+            },
+          }),
+        )
         .exhaustive(),
   },
   recordSchema: accountSettingsRecordSchema,
-  toRecord: ({ id, sendsUsageData, showsMealFeedback }) => ({
+  toRecord: ({ id, sendsUsageData, showsMealFeedback, remembersFromConversation }) => ({
     id,
     sendsUsageData,
     showsMealFeedback,
+    remembersFromConversation,
   }),
 };

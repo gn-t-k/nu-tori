@@ -3,8 +3,14 @@ import type { DrizzleSqliteDODatabase } from "drizzle-orm/durable-sqlite";
 import type { AccountSettingsStore } from "../domain/account-settings-store";
 import { accountSettingsTables } from "./account-settings-tables";
 
-const { accountSettings, accountSettingChanges, mealFeedbackSettings, mealFeedbackSettingChanges } =
-  accountSettingsTables;
+const {
+  accountSettings,
+  accountSettingChanges,
+  mealFeedbackSettings,
+  mealFeedbackSettingChanges,
+  personalNoteReadingSettings,
+  personalNoteReadingSettingChanges,
+} = accountSettingsTables;
 
 export const createAccountSettingsStore = (db: DrizzleSqliteDODatabase): AccountSettingsStore => ({
   find: () => {
@@ -13,16 +19,25 @@ export const createAccountSettingsStore = (db: DrizzleSqliteDODatabase): Account
         id: accountSettings.id,
         sendsUsageData: accountSettings.sendsUsageData,
         showsMealFeedback: mealFeedbackSettings.showsMealFeedback,
+        remembersFromConversation: personalNoteReadingSettings.remembersFromConversation,
       })
       .from(accountSettings)
       .leftJoin(
         mealFeedbackSettings,
         eq(mealFeedbackSettings.accountSettingsId, accountSettings.id),
       )
+      .leftJoin(
+        personalNoteReadingSettings,
+        eq(personalNoteReadingSettings.accountSettingsId, accountSettings.id),
+      )
       .get();
     return row === undefined
       ? undefined
-      : { ...row, showsMealFeedback: row.showsMealFeedback ?? undefined };
+      : {
+          ...row,
+          showsMealFeedback: row.showsMealFeedback ?? undefined,
+          remembersFromConversation: row.remembersFromConversation ?? undefined,
+        };
   },
   insert: ({ id, sendsUsageData }) => {
     db.insert(accountSettings).values({ id, sendsUsageData }).run();
@@ -47,6 +62,20 @@ export const createAccountSettingsStore = (db: DrizzleSqliteDODatabase): Account
   insertMealFeedbackSettingChange: ({ receiptId, showsMealFeedback }) => {
     db.insert(mealFeedbackSettingChanges)
       .values({ syncWriteReceiptId: receiptId.value, showsMealFeedback })
+      .run();
+  },
+  savePersonalNoteReadingSetting: ({ id, remembersFromConversation }) => {
+    db.insert(personalNoteReadingSettings)
+      .values({ accountSettingsId: id, remembersFromConversation })
+      .onConflictDoUpdate({
+        target: personalNoteReadingSettings.accountSettingsId,
+        set: { remembersFromConversation },
+      })
+      .run();
+  },
+  insertPersonalNoteReadingSettingChange: ({ receiptId, remembersFromConversation }) => {
+    db.insert(personalNoteReadingSettingChanges)
+      .values({ syncWriteReceiptId: receiptId.value, remembersFromConversation })
       .run();
   },
 });

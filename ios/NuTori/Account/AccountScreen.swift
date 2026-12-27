@@ -7,6 +7,8 @@ struct AccountScreen: View {
     let subscription: AccountSubscriptionRow?
     let deletionMessage: String
     let openPaywall: () -> Void
+    let personalNotes: PersonalNoteList
+    let remembersFromConversation: Bool
     let showsMealFeedback: Bool
     let sendsUsageData: Bool
     let cameraAccess: CameraAccess
@@ -20,6 +22,17 @@ struct AccountScreen: View {
         List {
             if let subscription {
                 subscriptionSection(subscription)
+            }
+            Section {
+                NavigationLink {
+                    PersonalNotesScreen(
+                        notes: personalNotes,
+                        remembersFromConversation: remembersFromConversation,
+                        performEdit: actions.performPersonalNoteEdit)
+                } label: {
+                    LabeledContent("覚えていること", value: "\(personalNotes.items.count)件")
+                }
+                .accessibilityIdentifier("personal-notes-row")
             }
             Section {
                 NavigationLink {
@@ -163,6 +176,8 @@ struct AccountScreen: View {
         subscription: AccountSubscriptionRow?,
         deletionMessage: String,
         openPaywall: @escaping () -> Void,
+        personalNotes: PersonalNoteList,
+        remembersFromConversation: Bool,
         showsMealFeedback: Bool,
         sendsUsageData: Bool,
         cameraAccess: CameraAccess,
@@ -177,6 +192,8 @@ struct AccountScreen: View {
         self.subscription = subscription
         self.deletionMessage = deletionMessage
         self.openPaywall = openPaywall
+        self.personalNotes = personalNotes
+        self.remembersFromConversation = remembersFromConversation
         self.showsMealFeedback = showsMealFeedback
         self.sendsUsageData = sendsUsageData
         self.cameraAccess = cameraAccess

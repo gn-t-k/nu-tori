@@ -54,6 +54,17 @@ struct AcceptedRangeTests {
         }
     }
 
+    @Suite("覚えていることの数")
+    struct PersonalNoteCount {
+        // swiftlint:disable:next no_parameterized_test - 入力と期待値は shared/ の JSON にあり、サーバーのテストと同じ表を回す
+        @Test("受け付けるかを決めること", arguments: try TestCases.load().personalNoteCount)
+        func decidesWhetherToAccept(testCase: TestCase) {
+            #expect(
+                AcceptedRange.personalNoteCount.bounds.contains(testCase.value)
+                    == testCase.accepted)
+        }
+    }
+
     @Suite("食事の時差")
     struct MealUtcOffsetSeconds {
         // swiftlint:disable:next no_parameterized_test - 入力と期待値は shared/ の JSON にあり、サーバーのテストと同じ表を回す
@@ -124,6 +135,7 @@ struct AcceptedRangeTests {
         let heightCentimeters: [TestCase]
         let ageYears: [TestCase]
         let mealPhotoCount: [TestCase]
+        let personalNoteCount: [TestCase]
         let mealUtcOffsetSeconds: [TestCase]
         let dishQuantity: [TestCase]
         let ingredientQuantity: [TestCase]

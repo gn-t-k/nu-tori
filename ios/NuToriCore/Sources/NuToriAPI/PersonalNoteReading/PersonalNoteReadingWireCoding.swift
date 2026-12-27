@@ -1,9 +1,9 @@
 import Foundation
 
-struct PersonalNoteReadingWireCoding: RecordKindWireCoding {
+struct PersonalNoteReadingWireCoding: RecordKindWriteWireCoding {
     let kind = Components.Schemas.RecordKindName.personalNoteReading
 
-    var writes: (any RecordKindWriteWireCoding)? { nil }
+    var writes: (any RecordKindWriteWireCoding)? { self }
 
     func change(_ form: SyncChange.WireForm, recordId: String, record: some Encodable)
         -> SyncChange?
@@ -16,7 +16,44 @@ struct PersonalNoteReadingWireCoding: RecordKindWireCoding {
                 sentTextId: sentTextId, changes: payload.changes.compactMap(\.syncedChange)))
     }
 
+    func wire(of write: SyncWrite) -> SyncWrite.Wire? {
+        if case .answerPersonalNoteQuestion(
+            let writeId, let sentTextId, let changeId, let remembers) = write
+        {
+            return .init(
+                recordId: sentTextId,
+                body: .answerPersonalNoteQuestion(
+                    .init(
+                        id: writeId.canonicalString, sentTextId: sentTextId.canonicalString,
+                        changeId: changeId.canonicalString, _type: .answerPersonalNoteQuestion,
+                        remembers: remembers)))
+        }
+        if case .undoPersonalNoteChange(let writeId, let sentTextId, let changeId) = write {
+            return .init(
+                recordId: sentTextId,
+                body: .undoPersonalNoteChange(
+                    .init(
+                        id: writeId.canonicalString, sentTextId: sentTextId.canonicalString,
+                        changeId: changeId.canonicalString, _type: .undoPersonalNoteChange)))
+        }
+        return nil
+    }
+
     #if DEBUG
+        func sentWrite(_ wire: Components.Schemas.SyncWrite) throws -> SyncWrite? {
+            if case .answerPersonalNoteQuestion(let write) = wire {
+                return .answerPersonalNoteQuestion(
+                    writeId: try uuid(write.id), sentTextId: try uuid(write.sentTextId),
+                    changeId: try uuid(write.changeId), remembers: write.remembers)
+            }
+            if case .undoPersonalNoteChange(let write) = wire {
+                return .undoPersonalNoteChange(
+                    writeId: try uuid(write.id), sentTextId: try uuid(write.sentTextId),
+                    changeId: try uuid(write.changeId))
+            }
+            return nil
+        }
+
         func wire(of change: SyncChange) -> SyncChange.Wire? {
             guard case .personalNoteReading(let reading) = change else { return nil }
             return .value(

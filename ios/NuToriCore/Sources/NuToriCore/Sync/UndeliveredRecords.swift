@@ -39,13 +39,17 @@ public struct UndeliveredRecords: Hashable, Sendable {
         case .sentText(let bubble): containsSentText(id: bubble.sentText.id)
         case .rejectedWeightLine, .rejectedMealLine, .notice, .goalSetupNotice,
             .rejectedSentTextLine, .weeklyReviewCard, .dailyGuideChangeNotice, .goalNotice,
-            .reply, .mealFeedback, .subscriptionNotice:
+            .reply, .personalNoteReading, .mealFeedback, .subscriptionNotice:
             false
         }
     }
 
     func containsSentText(id sentTextId: UUID) -> Bool {
         contains(.sentText, id: sentTextId)
+    }
+
+    func containsPersonalNote(id noteId: UUID) -> Bool {
+        contains(.personalNote, id: noteId)
     }
 
     private let records: Set<Record>

@@ -123,6 +123,7 @@ struct RootView: View {
                     turnOnUsageData: { await model.turnOnUsageData() },
                     turnOffUsageData: { await model.turnOffUsageData() },
                     setShowsMealFeedback: { _ = await model.perform(.setShowsMealFeedback($0)) },
+                    performPersonalNoteEdit: { await model.perform($0) },
                     signOut: { await model.signOut() },
                     hasPendingWrites: { await model.hasPendingWrites() },
                     deleteAccount: { await model.deleteAccount() },

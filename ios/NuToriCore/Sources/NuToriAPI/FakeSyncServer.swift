@@ -92,6 +92,7 @@
             public let appAccountToken: AppAccountToken
             public let learnsUsualDishes: Bool
             public let mealFeedback: String?
+            public let readPersonalNote: @Sendable (_ body: String) -> PersonalNoteFinding?
 
             public init(
                 records: [SyncChange],
@@ -112,7 +113,9 @@
                 subscription: SubscriptionAnswers? = nil,
                 appAccountToken: AppAccountToken = .issues,
                 learnsUsualDishes: Bool = false,
-                mealFeedback: String? = nil
+                mealFeedback: String? = nil,
+                readPersonalNote:
+                    @escaping @Sendable (_ body: String) -> PersonalNoteFinding? = { _ in nil }
             ) {
                 if case .afterPulls(let pulls) = mealEstimation {
                     precondition(pulls >= 1, "推定を終えるまでの取得は1回以上")
@@ -134,6 +137,7 @@
                 self.appAccountToken = appAccountToken
                 self.learnsUsualDishes = learnsUsualDishes
                 self.mealFeedback = mealFeedback
+                self.readPersonalNote = readPersonalNote
             }
         }
 
@@ -146,6 +150,12 @@
             case meal(replyAsConversation: String)
             case reply(String)
             case failsThenReply(String)
+        }
+
+        public enum PersonalNoteFinding: Sendable {
+            case adds(String)
+            case removes(String)
+            case asks(String)
         }
 
         public struct DishEstimate: Sendable {
@@ -300,6 +310,7 @@
             private var estimatingDishIds: [UUID] = []
             private var awaitingSentTexts: [UUID: Int] = [:]
             private var failedSentTextIds: Set<UUID> = []
+            private var sentTextIdsAwaitingPersonalNoteReading: [UUID] = []
             private var mealIdsAwaitingFeedback: [UUID] = []
             private var hasAskedMealFeedbackSetting = false
 
@@ -341,6 +352,7 @@
                 if let body = scenario.mealFeedback {
                     writeMealFeedbacks(body, afterDelivered: afterSequence)
                 }
+                readPersonalNotes(scenario: scenario)
                 answerSentTexts(scenario: scenario)
                 var stillEstimating: [EstimatingMeal] = []
                 for meal in estimatingMeals {
@@ -487,6 +499,75 @@
                         .init(
                             sentTextId: sentTextId, classification: .conversation, reply: .replied))
                 )
+                sentTextIdsAwaitingPersonalNoteReading.append(sentTextId)
+            }
+
+            private mutating func readPersonalNotes(scenario: Scenario) {
+                let reading = sentTextIdsAwaitingPersonalNoteReading
+                sentTextIdsAwaitingPersonalNoteReading = []
+                guard accountSettings?.remembersFromConversation != false else { return }
+                for sentTextId in reading {
+                    guard
+                        case .sentText(let sentText) = entries[
+                            .init(kind: .sentText, id: sentTextId)]?.change,
+                        let finding = scenario.readPersonalNote(sentText.body),
+                        let kind = applyFinding(finding)
+                    else { continue }
+                    put(
+                        .personalNoteReading(
+                            .init(sentTextId: sentTextId, changes: [.init(id: UUID(), kind: kind)]))
+                    )
+                }
+            }
+
+            private mutating func applyFinding(_ finding: PersonalNoteFinding)
+                -> SyncedPersonalNoteReading.Kind?
+            {
+                switch finding {
+                case .adds(let body):
+                    return .added(personalNoteId: addPersonalNote(body))
+                case .removes(let body):
+                    let note = entries.values.lazy.compactMap { entry -> SyncedPersonalNote? in
+                        if case .personalNote(let note) = entry.change { note } else { nil }
+                    }.first { $0.body == body }
+                    guard let note else { return nil }
+                    put(.personalNoteDeletion(personalNoteId: note.id))
+                    return .removed(personalNoteId: note.id, previousBody: body)
+                case .asks(let body):
+                    return .asked(personalNoteId: UUID(), body: body)
+                }
+            }
+
+            @discardableResult
+            private mutating func addPersonalNote(_ body: String, id: UUID = UUID()) -> UUID {
+                put(
+                    .personalNote(
+                        .init(
+                            id: id, body: body,
+                            addedAt: Date(timeIntervalSince1970: 1_792_368_000))))
+                return id
+            }
+
+            private func personalNoteReading(of sentTextId: UUID) -> SyncedPersonalNoteReading? {
+                guard
+                    case .personalNoteReading(let reading) = entries[
+                        .init(kind: .personalNoteReading, id: sentTextId)]?.change
+                else { return nil }
+                return reading
+            }
+
+            private mutating func settlePersonalNoteChange(
+                _ changeId: UUID, inReadingOf sentTextId: UUID,
+                as kind: SyncedPersonalNoteReading.Kind
+            ) {
+                guard let reading = personalNoteReading(of: sentTextId) else { return }
+                put(
+                    .personalNoteReading(
+                        .init(
+                            sentTextId: sentTextId,
+                            changes: reading.changes.map {
+                                $0.id == changeId ? .init(id: changeId, kind: kind) : $0
+                            })))
             }
 
             private mutating func reestimate(
@@ -667,14 +748,27 @@
                         .accountSettings(
                             .init(
                                 id: settingsId, sendsUsageData: sendsUsageData,
-                                showsMealFeedback: accountSettings?.showsMealFeedback)))
+                                showsMealFeedback: accountSettings?.showsMealFeedback,
+                                remembersFromConversation: accountSettings?
+                                    .remembersFromConversation)))
                 case .updateMealFeedbackSetting(_, let settingsId, let showsMealFeedback):
                     put(
                         .accountSettings(
                             .init(
                                 id: settingsId,
                                 sendsUsageData: accountSettings?.sendsUsageData ?? true,
-                                showsMealFeedback: showsMealFeedback)))
+                                showsMealFeedback: showsMealFeedback,
+                                remembersFromConversation: accountSettings?
+                                    .remembersFromConversation)))
+                case .updatePersonalNoteReadingSetting(
+                    _, let settingsId, let remembersFromConversation):
+                    put(
+                        .accountSettings(
+                            .init(
+                                id: settingsId,
+                                sendsUsageData: accountSettings?.sendsUsageData ?? true,
+                                showsMealFeedback: accountSettings?.showsMealFeedback,
+                                remembersFromConversation: remembersFromConversation)))
                 case .createUsualDishMeal:
                     return
                 case .createMeal(_, let meal, let sentText):
@@ -776,6 +870,34 @@
                     case .notRequested, .awaiting, .replied:
                         return
                     }
+                case .createPersonalNote(_, let personalNoteId, let body):
+                    guard entries[write.recordKey] == nil else { return }
+                    addPersonalNote(body, id: personalNoteId)
+                case .updatePersonalNote(_, _, let body):
+                    guard case .personalNote(let note) = entries[write.recordKey]?.change else {
+                        return
+                    }
+                    put(.personalNote(.init(id: note.id, body: body, addedAt: note.addedAt)))
+                case .deletePersonalNote(_, let personalNoteId):
+                    put(.personalNoteDeletion(personalNoteId: personalNoteId))
+                case .answerPersonalNoteQuestion(_, let sentTextId, let changeId, let remembers):
+                    guard
+                        case .asked(let noteId, let body) = personalNoteReading(of: sentTextId)?
+                            .changes.first(where: { $0.id == changeId })?.kind
+                    else { return }
+                    if remembers {
+                        addPersonalNote(body, id: noteId)
+                    }
+                    settlePersonalNoteChange(
+                        changeId, inReadingOf: sentTextId,
+                        as: remembers ? .added(personalNoteId: noteId) : .declined)
+                case .undoPersonalNoteChange(_, let sentTextId, let changeId):
+                    guard
+                        case .removed(_, let previousBody?) = personalNoteReading(of: sentTextId)?
+                            .changes.first(where: { $0.id == changeId })?.kind
+                    else { return }
+                    addPersonalNote(previousBody)
+                    settlePersonalNoteChange(changeId, inReadingOf: sentTextId, as: .undone)
                 case .respondNotice(_, _, let response):
                     guard case .notice(let notice) = entries[write.recordKey]?.change else {
                         return
