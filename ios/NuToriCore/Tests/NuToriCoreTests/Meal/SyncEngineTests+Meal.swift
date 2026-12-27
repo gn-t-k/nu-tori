@@ -80,9 +80,9 @@ extension SyncEngineTests {
                 store = try .ok()
                 let photos = MealPhotos.fixture()
                 engine = .fixture(store: store, transport: .sync(), mealPhotos: photos)
-                edit = try await photos.capturingLunch([Data([0x01]), Data([0x02])], typed: " \n")
-                guard case .recordCapturedMeal(let draft, _) = edit else { fatalError() }
-                self.draft = draft
+                (edit, draft) = try await photos.recording(
+                    [(.takenAtLunch(), Data([0x01])), (.takenAtLunch(), Data([0x02]))],
+                    typed: " \n")
             }
 
             @Test("下書きの食事の ID と写真の並びのまま、添えた文の無い1食にすること")
@@ -104,6 +104,120 @@ extension SyncEngineTests {
                 #expect(again == .written(recordCount: 1))
                 #expect(store.cache.meals.count == 1)
                 #expect(store.entries.count == 1)
+            }
+        }
+
+        @Suite("撮った写真と選んだ写真の、2食に分かれる下書きに文を添えて記録したとき")
+        struct RecordingSplitMeals {
+            let store: SyncBoxMock<RecordCacheMock>
+            let transport: ClientTransportMock
+            let engine: SyncEngine
+            let edit: UserEdit
+            let draft: ComposerDraft
+            let timeZone: TimeZone
+
+            init() async throws {
+                store = try .ok()
+                transport = .sync()
+                let photos = MealPhotos.fixture()
+                engine = .fixture(store: store, transport: transport, mealPhotos: photos)
+                (edit, draft) = try await photos.recording(
+                    [
+                        (.taken(at: 12, 20, entry: .captured), Data([0x01])),
+                        (.taken(at: 12, 10, entry: .picked), Data([0x02])),
+                        (.taken(at: 7, 30, entry: .captured), Data([0x03])),
+                    ], typed: "どちらも半分残した")
+                timeZone = try #require(TimeZone(identifier: "Asia/Tokyo"))
+            }
+
+            @Test("食事の数だけの送り待ちを一度に入れ、同じ文を添えた食事と、文を1つだけキャッシュに置くこと")
+            func writesAllMealsAtOnce() async throws {
+                let outcome = try await engine.apply(edit, in: timeZone)
+
+                #expect(outcome == .written(recordCount: 2))
+                #expect(
+                    store.saves == [
+                        .pending(added: 2, removed: 0), .cache(changes: 1, afterSequence: nil),
+                        .cache(changes: 1, afterSequence: nil),
+                        .cache(changes: 2, afterSequence: nil),
+                    ])
+                #expect(store.cache.sentTexts.values.map(\.id) == [draft.sentTextId])
+                #expect(
+                    store.cache.meals.values.map(\.sentTextId)
+                        == [draft.sentTextId, draft.sentTextId])
+            }
+
+            @Test("1食目の ID を下書きの食事の ID、2食目の ID をその食事の最初の写真の ID にし、入口も最初の写真のものにすること")
+            func takesIdsFromDraft() async throws {
+                _ = try await engine.apply(edit, in: timeZone)
+
+                let breakfast = try #require(store.cache.meals[draft.mealId])
+                #expect(breakfast.photoIds == [draft.photos[2].id])
+                #expect(breakfast.entry == .captured(sentTextId: draft.sentTextId))
+                let lunch = try #require(store.cache.meals[draft.photos[1].id])
+                #expect(lunch.photoIds == [draft.photos[1].id, draft.photos[0].id])
+                #expect(lunch.entry == .picked(sentTextId: draft.sentTextId))
+            }
+
+            @Test("同じ下書きをもう一度記録しても、食事の数を書けたと返し、食事も送り待ちも増やさないこと")
+            func recordsOnce() async throws {
+                _ = try await engine.apply(edit, in: timeZone)
+                let again = try await engine.apply(edit, in: timeZone)
+
+                #expect(again == .written(recordCount: 2))
+                #expect(store.cache.meals.count == 2)
+                #expect(store.entries.count == 2)
+            }
+
+            @Test("送ると、どの食事を作る書き込みにも、同じ文を入れること")
+            func sendsSameTextWithEveryMeal() async throws {
+                _ = try await engine.apply(edit, in: timeZone)
+
+                _ = try await engine.sync()
+
+                let writes = try #require(transport.pushBodies.first).writes
+                let sentTextIds = writes.map { write -> UUID? in
+                    if case .createMeal(_, _, let sentText) = write { sentText?.id } else { nil }
+                }
+                #expect(sentTextIds == [draft.sentTextId, draft.sentTextId])
+            }
+        }
+
+        @Suite("2食に分かれる下書きを記録して、送り待ちに入れたあとキャッシュに書けなかったとき")
+        struct ResendingAfterCacheFailure {
+            struct SaveFailure: Error {}
+
+            @Test("同じ下書きをもう一度送っても、送り待ちの食事と文の ID が増えないこと")
+            func keepsIds() async throws {
+                let photos = MealPhotos.fixture()
+                let (edit, draft) = try await photos.recording(
+                    [
+                        (.taken(at: 7, 30, entry: .captured), Data([0x01])),
+                        (.taken(at: 12, 10, entry: .picked), Data([0x02])),
+                    ], typed: "どちらも半分残した")
+                let failing = SyncBoxMock<RecordCacheMock>.cacheError(SaveFailure())
+                await #expect(throws: SaveFailure.self) {
+                    _ = try await SyncEngine.fixture(
+                        store: failing, transport: .sync(), mealPhotos: photos
+                    ).apply(edit, in: .gmt)
+                }
+                #expect(failing.entries.count == 2)
+
+                let store = try SyncBoxMock<RecordCacheMock>.ok(pendingEntries: failing.entries)
+                let outcome = try await SyncEngine.fixture(
+                    store: store, transport: .sync(), mealPhotos: photos
+                ).apply(edit, in: .gmt)
+
+                #expect(outcome == .written(recordCount: 2))
+                #expect(store.cache.meals.count == 2)
+                let created = try store.entries.compactMap { entry -> Meal? in
+                    guard case .create(let meal, _) = try PendingMealWrite(entry: entry).write
+                    else { return nil }
+                    return meal
+                }
+                #expect(created.count == 4)
+                #expect(Set(created.map(\.id)) == Set(store.cache.meals.keys))
+                #expect(Set(created.map(\.sentTextId)) == [draft.sentTextId])
             }
         }
 
@@ -255,7 +369,7 @@ extension SyncEngineTests {
             init() throws {
                 let meal = Meal(
                     id: try #require(UUID(uuidString: "00000000-0000-4000-8000-0000000000f1")),
-                    draft: try .lunch(photoId: UUID()), sentTextId: nil)
+                    draft: try .lunch(), sentTextId: nil)
                 engine = .fixture(
                     store: try .ok(pendingEntries: [
                         try PendingMealWrite(
@@ -390,7 +504,7 @@ extension SyncEngineTests {
                     engine = base.engine
                     correctedEatenAt = base.correctedEatenAt
                     unknownCard = MealCard(
-                        meal: Meal(id: UUID(), draft: try .lunch(photoId: UUID()), sentTextId: nil),
+                        meal: Meal(id: UUID(), draft: try .lunch(), sentTextId: nil),
                         status: nil,
                         recordedOnThisDevice: true)
                 }
@@ -426,13 +540,15 @@ extension SyncEngineTests {
                         ]))
                 meal = Meal(
                     id: try #require(UUID(uuidString: "00000000-0000-4000-8000-0000000000f1")),
-                    draft: try .lunch(photoId: UUID()), sentTextId: nil)
+                    draft: try .lunch(), sentTextId: nil)
                 try await store.apply(
                     MealSyncing().recording(
-                        meal, sentText: nil,
-                        enqueuing: PendingMealWrite(
-                            enqueuedAt: SyncEngine.fixtureNow, write: .create(meal, sentText: nil)))
-                )
+                        [meal], sentText: nil,
+                        enqueuing: [
+                            PendingMealWrite(
+                                enqueuedAt: SyncEngine.fixtureNow,
+                                write: .create(meal, sentText: nil))
+                        ]))
                 _ = try await engine.apply(
                     .correctMealTime(
                         MealCard(meal: meal, status: nil, recordedOnThisDevice: true),
@@ -572,12 +688,11 @@ extension SyncEngine {
 }
 
 extension MealDraft {
-    fileprivate static func lunch(photoId: UUID) throws -> MealDraft {
-        MealDraft.captured(
-            photoIds: [photoId],
-            takenAt: Date(timeIntervalSince1970: 1_790_046_600),
-            sentAt: Date(timeIntervalSince1970: 1_790_046_660),
+    fileprivate static func lunch() throws -> MealDraft {
+        let meals = MealDraft.meals(
+            from: [.takenAtLunch()], sentAt: Date(timeIntervalSince1970: 1_790_046_660),
             deviceTimeZone: try #require(TimeZone(identifier: "Asia/Tokyo")))
+        return try #require(meals.first)
     }
 }
 

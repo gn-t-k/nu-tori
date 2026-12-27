@@ -155,7 +155,7 @@ struct ComposerDraftKeeperTests {
 
             let edits = await send(.written(recordCount: 1))
 
-            guard case .recordCapturedMeal(let recorded, let sentAt)? = edits.first else {
+            guard case .recordPhotoMeals(let recorded, let sentAt)? = edits.first else {
                 Issue.record("食事の記録になっていない: \(edits)")
                 return
             }
@@ -243,7 +243,7 @@ struct ComposerDraftKeeperTests {
             init?(_ edit: UserEdit) {
                 if case .recordUsualDishMeal(let selection, let recordedAt) = edit {
                     self = .usualDishes(selection, recordedAt)
-                } else if case .recordCapturedMeal(let draft, _) = edit {
+                } else if case .recordPhotoMeals(let draft, _) = edit {
                     self = .photos(draft.photos.map(\.id), caption: draft.caption)
                 } else if case .sendText(let draft) = edit {
                     self = .text(draft.text)

@@ -6,7 +6,7 @@ import Testing
 struct ComposerDraftTests {
     static func draft(typed text: String, photoCount: Int) -> ComposerDraft {
         ComposerDraft(
-            mealId: UUID(), text: TextDraft(text: text),
+            mealId: UUID(), sentTextId: UUID(), text: TextDraft(text: text),
             photos: (0..<photoCount).map { _ in .takenAtLunch() })
     }
 
@@ -68,9 +68,9 @@ struct ComposerDraftTests {
         }
     }
 
-    @Suite("写真が4枚のとき")
+    @Suite("写真が10枚のとき")
     struct Full {
-        var draft = ComposerDraftTests.draft(typed: "", photoCount: 4)
+        var draft = ComposerDraftTests.draft(typed: "", photoCount: 10)
 
         @Test("もう足せないこと")
         func cannotAdd() {

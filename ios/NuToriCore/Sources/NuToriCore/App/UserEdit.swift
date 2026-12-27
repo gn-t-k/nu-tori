@@ -2,8 +2,7 @@ public import Foundation
 
 public enum UserEdit: Sendable {
     case saveWeight(WeightEntry.Write)
-    case recordCapturedMeal(ComposerDraft, sentAt: Date)
-    case recordPickedMeals([MealPhotoOriginal], pickedAt: Date)
+    case recordPhotoMeals(ComposerDraft, sentAt: Date)
     case recordUsualDishMeal(UsualDishSelection, recordedAt: Date)
     case correctMealTime(MealCard, eatenAt: Date)
     case deleteMeal(MealCard, deletedAt: Date)
@@ -24,7 +23,7 @@ public enum UserEdit: Sendable {
     case answerPersonalNoteQuestion(changeId: UUID, remembers: Bool)
     case undoPersonalNoteChange(changeId: UUID)
 
-    public var aftermath: Aftermath {
+    public func aftermath(in timeZone: TimeZone) -> Aftermath {
         switch self {
         case .saveWeight(let write):
             let replacedRecordId: UUID? =
@@ -33,18 +32,17 @@ public enum UserEdit: Sendable {
                 case .correct(let record): record.id
                 }
             return Aftermath(replacing: replacedRecordId, followUp: .weightRecorded, usage: .none)
-        case .recordCapturedMeal(let draft, _):
+        case .recordPhotoMeals(let draft, let sentAt):
+            let firstMeal = MealDraft.meals(
+                from: draft.photos, sentAt: sentAt, deviceTimeZone: timeZone
+            ).first
             return Aftermath(
                 replacing: nil, followUp: .estimation,
-                usage: .mealRecorded(
-                    entry: .captured, photoCount: draft.photos.count,
-                    captioned: draft.caption != nil),
-                requestsNutritionAuthorization: true)
-        case .recordPickedMeals(let photos, _):
-            return Aftermath(
-                replacing: nil, followUp: .estimation,
-                usage: .mealRecorded(
-                    entry: .picked, photoCount: photos.count, captioned: false),
+                usage: firstMeal.map {
+                    .mealRecorded(
+                        entry: $0.entry, photoCount: draft.photos.count,
+                        captioned: draft.caption != nil)
+                } ?? Usage.none,
                 requestsNutritionAuthorization: true)
         case .recordUsualDishMeal(let selection, _):
             return Aftermath(
@@ -97,7 +95,7 @@ public enum UserEdit: Sendable {
             .weightRecord
         case .deleteMeal, .deleteDish, .resendAsConversation:
             .nutrition
-        case .recordCapturedMeal, .recordPickedMeals, .recordUsualDishMeal, .correctMealTime,
+        case .recordPhotoMeals, .recordUsualDishMeal, .correctMealTime,
             .addDish, .renameDish,
             .correctDishQuantity, .correctIngredientQuantity, .sendText, .resendReply,
             .setShowsMealFeedback, .setRemembersFromConversation,

@@ -15,7 +15,7 @@ struct ComposerRowTests {
     }
 
     private static func draft(typed text: String) -> ComposerDraft {
-        ComposerDraft(mealId: UUID(), text: TextDraft(text: text), photos: [])
+        ComposerDraft(mealId: UUID(), sentTextId: UUID(), text: TextDraft(text: text), photos: [])
     }
 
     @Suite("いつもの料理が 22 件あり、書く欄に入力先があるとき")
@@ -78,7 +78,7 @@ struct ComposerRowTests {
         @Test("写真が載っていれば、何も出さないこと")
         func hidesWithPhoto() {
             let draft = ComposerDraft(
-                mealId: UUID(), text: .empty, photos: [.takenAtLunch()])
+                mealId: UUID(), sentTextId: UUID(), text: .empty, photos: [.takenAtLunch()])
 
             #expect(ComposerRowTests.row(for: draft, candidates: candidates) == .hidden)
         }

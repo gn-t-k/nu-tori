@@ -85,7 +85,8 @@ public final class ComposerDraftKeeper {
         taking = Task {
             do {
                 let original = try await take()
-                let photo = ComposerDraft.Photo(id: UUID(), exif: original.exif)
+                let photo = ComposerDraft.Photo(
+                    id: UUID(), exif: original.exif, entry: .captured)
                 arrived = photo
                 let kept = await save(adding: [photo.id: original.data]).value
                 arrived = nil
@@ -161,7 +162,7 @@ public final class ComposerDraftKeeper {
             animate { draft.removeAllUsualDishes() }
         }
         if sent.hasPhotos {
-            guard case .written = await perform(.recordCapturedMeal(sent, sentAt: sentAt)) else {
+            guard case .written = await perform(.recordPhotoMeals(sent, sentAt: sentAt)) else {
                 return
             }
         } else if sent.text.canSend {
