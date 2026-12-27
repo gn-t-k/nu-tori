@@ -123,7 +123,8 @@ struct TimelineScreen: View {
         }
         .sheet(isPresented: isPresenting(.usualDishes)) {
             UsualDishesSheet(
-                choices: UsualDishChoices(candidates: snapshot.usualDishCandidates)
+                choices: UsualDishChoices(
+                    candidates: snapshot.usualDishCandidates, filter: usualDishFilter)
             ) { selection in
                 let recordedAt = now()
                 send(.usualDishMealRecorded)
@@ -143,6 +144,9 @@ struct TimelineScreen: View {
         }
         .onChange(of: composerDraft.usedPhotoCount) { _, _ in
             send(.photoUsed)
+        }
+        .onChange(of: snapshot.usualDishCandidates) { _, candidates in
+            composerDraft.usualDishesChanged(to: candidates)
         }
         .haptic(writeHaptic)
         .mealEstimationHaptics(for: snapshot.meals)
@@ -186,6 +190,7 @@ struct TimelineScreen: View {
     @State private var goalSetupScrollRequests = 0
     @State private var composerFocusRequests = 0
     @State private var addMealMenuRequests = 0
+    @State private var usualDishFilter = UsualDishFilter(reading: DishNameReading.hiragana(of:))
     @State private var cameraArea: CGFloat = 0
 
     private func send(_ event: TimelineNavigation.Event) {
@@ -652,8 +657,21 @@ struct TimelineScreen: View {
             showsUsualDishes: !snapshot.usualDishCandidates.isEmpty,
             focusRequests: composerFocusRequests,
             addMealMenuRequests: addMealMenuRequests,
+            row: { draft, fieldFocused in
+                ComposerRow(
+                    for: draft, fieldFocused: fieldFocused, capture: composerDraft.capture,
+                    usualDishes: snapshot.usualDishCandidates, filter: usualDishFilter,
+                    requiresSubscription: snapshot.requiresSubscription)
+            },
             loadPhoto: loadDraftPhoto,
             onEdit: { composerDraft.edit($0) },
+            onAttachUsualDish: { candidate in
+                send(.composerTapped)
+                Task {
+                    await composerDraft.attach(candidate, animating: Self.animateComposer)
+                }
+            },
+            onRemoveUsualDish: { composerDraft.removeUsualDish(id: $0) },
             onRemovePhoto: { composerDraft.removePhoto(id: $0) },
             onCapture: {
                 send(.cameraTapped(canAddPhoto: composerDraft.draft.canAddPhoto))
@@ -686,11 +704,7 @@ struct TimelineScreen: View {
                 let sentAt = now()
                 Task {
                     await composerDraft.send(
-                        at: sentAt,
-                        animating: { change in
-                            withAnimation(TimelineComposer.motion) { change() }
-                        },
-                        perform: outcome(of:))
+                        at: sentAt, animating: Self.animateComposer, perform: outcome(of:))
                 }
             },
             onOpenPaywall: { send(.paywallRequested(.composerChip)) }
@@ -702,6 +716,10 @@ struct TimelineScreen: View {
         return FirstMealEntry(
             sendPhoto: { send(.mealPhotoRequested) },
             write: { send(.mealWritingRequested) })
+    }
+
+    private static func animateComposer(_ change: () -> Void) {
+        withAnimation(TimelineComposer.motion) { change() }
     }
 
     private var isCameraShowing: Bool { navigation.presentation.isShowingCamera }
