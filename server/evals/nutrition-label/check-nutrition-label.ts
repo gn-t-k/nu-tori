@@ -76,7 +76,11 @@ const judgedCases = await Promise.all(
       const identified = await identifyDishes(
         client,
         "eval",
-        { photos, target: toIdentificationTarget(nutritionLabelCase.target) },
+        {
+          photos,
+          target: toIdentificationTarget(nutritionLabelCase.target),
+          personalNotes: [],
+        },
         AbortSignal.timeout(90_000),
       );
       verdicts.push(

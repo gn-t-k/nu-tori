@@ -26,6 +26,7 @@ export type BegunEstimationAttempt = {
   estimationId: string;
   photoIds: readonly RecordId[];
   target: IdentificationTarget | WrittenMealTarget;
+  personalNotes: readonly string[];
 };
 
 export type WrittenMealTarget = {
@@ -43,6 +44,7 @@ export const beginEstimationAttempts = (
     | "ingredient"
     | "latestTimeZone"
     | "meal"
+    | "personalNote"
     | "sentText"
     | "subscriptionStatus"
   >,
@@ -59,6 +61,7 @@ export const beginEstimationAttempts = (
         attemptId,
         estimationId,
         photoIds: meal.photoIds,
+        personalNotes: stores.personalNote.findAll().map(({ body }) => body),
         target: match(target)
           .returnType<BegunEstimationAttempt["target"]>()
           .with({ type: "meal" }, () => findMealTarget(stores, meal))

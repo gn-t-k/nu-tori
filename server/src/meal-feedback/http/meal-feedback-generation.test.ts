@@ -29,6 +29,7 @@ import {
   mockPostHogCaptureEndpointOk,
   readPostHogCapturedEvents,
 } from "../../observability/testing";
+import { createPersonalNoteWrite } from "../../personal-note/http/testing/create-personal-note-write";
 import { placeFreeTrialLastDay } from "../../subscription-status/http/testing/place-free-trial-last-day";
 import { mockDecideMealFeedbackError } from "../domain/decide-meal-feedback/decide-meal-feedback.mock";
 import {
@@ -158,6 +159,8 @@ describe("食後のフィードバックを作る", () => {
             "次の食事の例: 添えない",
           ],
           recentBodies: [],
+          personalNotes: [],
+          dishNames: ["親子丼"],
         },
       ]);
     });
@@ -203,6 +206,26 @@ describe("食後のフィードバックを作る", () => {
       test("前のひとことを、最近出したものとして提供元に渡すこと", () => {
         expect(writeFeedback.mock.lastCall?.[0].recentBodies).toEqual(["ごはんが6割くらいです。"]);
       });
+    });
+  });
+
+  describe("覚えていることがあるとき", () => {
+    let writeFeedback: ReturnType<typeof mockCreateMealFeedbackProviderOk>;
+    let createEstimationProvider: ReturnType<typeof mockCreateEstimationProviderOk>;
+    beforeEach(async () => {
+      writeFeedback = mockCreateMealFeedbackProviderOk();
+      createEstimationProvider = mockCreateEstimationProviderOk({ identifiedDishes: oyakodon });
+      await push([createPersonalNoteWrite({ id: generateRecordId(), body: "ご飯はいつも玄米" })]);
+      await recordMeal();
+      await runEstimationAlarm(accountId);
+    });
+
+    test("食事の推定と食後のフィードバックの提供元に渡すこと", () => {
+      const [provider] = createEstimationProvider.mock.results.map(({ value }) => value);
+      expect(vi.mocked(provider.identifyDishes).mock.lastCall?.[0].personalNotes).toEqual([
+        "ご飯はいつも玄米",
+      ]);
+      expect(writeFeedback.mock.lastCall?.[0].personalNotes).toEqual(["ご飯はいつも玄米"]);
     });
   });
 

@@ -7,6 +7,8 @@ export const createSonnetFeedbackRequest = ({
   topic,
   facts,
   recentBodies,
+  personalNotes,
+  dishNames,
 }: MealFeedbackRequest): Anthropic.MessageCreateParamsNonStreaming => ({
   model: "claude-sonnet-5-6",
   max_tokens: 2048,
@@ -20,6 +22,12 @@ export const createSonnetFeedbackRequest = ({
         ...(recentBodies.length === 0
           ? []
           : [`最近出したひとこと（同じ言い回しは避ける）:\n${toBullets(recentBodies)}`]),
+        ...(personalNotes.length === 0
+          ? []
+          : [
+              `いまの食事の料理: ${dishNames.join("、")}`,
+              `この人の事情や好み:\n${toBullets(personalNotes)}`,
+            ]),
       ].join("\n\n"),
     },
   ],

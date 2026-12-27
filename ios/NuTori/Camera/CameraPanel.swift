@@ -1,4 +1,3 @@
-import AVKit
 import NuToriCore
 import SwiftUI
 import UIKit
@@ -46,11 +45,6 @@ struct CameraPanel: View {
         }
         // 映像の上に置くので、端末の明るさの設定によらず暗い地に白の見た目にする
         .environment(\.colorScheme, .dark)
-        .onCameraCaptureEvent(isEnabled: canTakePhoto) { event in
-            if event.phase == .ended {
-                onShutter()
-            }
-        }
         .task(id: reviewingPhotoId) {
             reviewed = nil
             guard let reviewingPhotoId else { return }

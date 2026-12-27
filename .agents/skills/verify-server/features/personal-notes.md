@@ -1,6 +1,6 @@
 # 覚えていること
 
-使う人の事情や好みの一覧。自分で足す・直す・消すほか、会話で伝えたことを読み取って変わる。会話に出た病名・薬・妊娠・授乳は、聞いて「覚える」と答えたものだけが入る。返事は、一覧に合わせて書かれる。
+使う人の事情や好みの一覧。自分で足す・直す・消すほか、会話で伝えたことを読み取って変わる。会話に出た病名・薬・妊娠・授乳は、聞いて「覚える」と答えたものだけが入る。返事・食後のフィードバック・食事の推定は、一覧に合わせて作られる。
 
 ## Sub-features
 
@@ -9,6 +9,7 @@
 - `note-ask` 病名などを聞き、答えで覚えるか、もう聞かない
 - `note-undo` 会話からの書き換えと削除を元に戻す
 - `note-reply` 返事が一覧に合わせて書かれる
+- `note-estimate` 食事の推定と食後のフィードバックが、一覧に合わせて作られる
 - `note-off` 会話から覚えるのを止める。病名などを聞くのだけを止める
 
 ## How to get to it (user POV)
@@ -35,6 +36,7 @@ Preconditions:
 - **断る。** 新しいアカウントで同じ文章を送り、`remembers` を `false` にする。`declined` になり `body` が無い。最後の `account_settings` の `remembersHealthConditions` が `false`。続けて「高血圧の薬を飲んでいます」を送っても `asked` が届かない
 - **また聞くように戻す。** 断ったあとに `[{"type":"update_health_condition_note_setting","accountSettings":{"id":"$($D uuid)","remembersHealthConditions":true}}]` を push し、「腎臓が悪いと言われました。何を控えればいい？」を送ると `asked` が届く
 - **返事に使う。** 「えびは食べられない」を足したアカウントで「夕飯は海鮮がいいな。おすすめは？」を送る。返事が、えびの料理をすすめない
+- **推定と食後のフィードバックに使う。** 「ご飯はいつもオートミール30gに置き換える」と「食物繊維についてもアドバイスしてほしい」を足したアカウントで、`create_sent_text` で「夜は親子丼を作った」を送る。推定できた `ingredient` にオートミールがあり、ご飯が無い。続けて「いま外でかつ丼とバナナを食べた」を送ると、ご飯はそのまま入り、届いた `meal_feedback` の `body` が食物繊維に触れる（親子丼だけでは話すことが無く、届かないことがある）
 - **止める。** `[{"type":"update_personal_note_reading_setting","accountSettings":{"id":"$($D uuid)","remembersFromConversation":false}}]` を push し、取りに行くと最後の `account_settings` の `remembersFromConversation` が `false`。「なすが苦手です。今夜は何がいい？」を送っても `personal_note_reading` が届かない
 
 ## Gotchas

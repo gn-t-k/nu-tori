@@ -10,6 +10,7 @@ export type MealFeedbackSource = {
   dailyGuide: MainNutrition | undefined;
   previousFeedbacks: readonly PreviousMealFeedback[];
   callCountInLastDay: number;
+  personalNotes: readonly string[];
 };
 
 export type MealFeedbackSourceMeal = {

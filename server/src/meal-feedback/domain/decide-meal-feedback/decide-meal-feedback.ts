@@ -39,6 +39,8 @@ export const decideMealFeedback = (source: MealFeedbackSource): DecidedMealFeedb
           topic: choice.topic,
           facts: choice.facts,
           recentBodies: source.previousFeedbacks.slice(-3).map(({ body }) => body),
+          personalNotes: source.personalNotes,
+          dishNames: situation.meal.dishes.map(({ name }) => name),
         },
         nutrient: choice.nutrient,
         suggestionReason: choice.suggestionReason,

@@ -79,6 +79,7 @@ const source = (
     dailyGuide: { energyKcal: 1900, protein: 110, fat: 55, carbohydrate: 241 },
     previousFeedbacks: [],
     callCountInLastDay: 0,
+    personalNotes: [],
     ...overrides,
   };
 };

@@ -9,7 +9,11 @@ import type { LlmCallTimedOutError } from "../../domain/llm-call-timed-out-error
 
 export type EstimationProvider = {
   identifyDishes: (
-    request: { photos: readonly ArrayBuffer[]; target: IdentificationTarget },
+    request: {
+      photos: readonly ArrayBuffer[];
+      target: IdentificationTarget;
+      personalNotes: readonly string[];
+    },
     signal: AbortSignal,
   ) => R.ResultAsync<
     EstimationProviderReply<IdentifiedDishes>,
@@ -51,6 +55,7 @@ export type DishToReestimate = {
 export type WrittenMealsRequest = {
   body: string;
   sentAt: { localDateTime: LocalDateTime; dayOfWeek: DayOfWeek };
+  personalNotes: readonly string[];
 };
 
 export type LocalDateTime = string;

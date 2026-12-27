@@ -6,6 +6,7 @@ import type { WrittenMealsRequest } from "./estimation-provider";
 
 export const toWrittenMealsRequest = (
   sentText: Pick<SentText, "body" | "sentAt" | "timeZone">,
+  personalNotes: readonly string[],
 ): WrittenMealsRequest => {
   const localDateTime = formatLocalDateTime(
     sentText.sentAt,
@@ -17,5 +18,6 @@ export const toWrittenMealsRequest = (
       localDateTime,
       dayOfWeek: computeDayOfWeek(localDateTime.slice(0, "YYYY-MM-DD".length)),
     },
+    personalNotes,
   };
 };
