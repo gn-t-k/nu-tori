@@ -21,7 +21,7 @@ final class DecideGoalFromNoticeBackCalculatedUITests: XCTestCase {
         XCTAssertTrue(app.buttons["写真を撮る"].waitForExistence(timeout: 10))
         XCTAssertTrue(app.buttons["写真を選ぶ"].exists)
         attachScreenshot(of: app, named: "写真で送るを押して開いたメニュー")
-        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.05)).tap()
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.25)).tap()
         XCTAssertTrue(app.buttons["写真を撮る"].waitForNonExistence(timeout: 5))
         start.tap()
 
