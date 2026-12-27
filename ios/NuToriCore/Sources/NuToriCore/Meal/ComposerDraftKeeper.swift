@@ -9,12 +9,20 @@ public final class ComposerDraftKeeper {
     public private(set) var capture = Capture.live
     public private(set) var isSending = false
     public private(set) var usedPhotoCount = 0
+    public private(set) var loadingPhotoCount = 0
 
     public enum Capture: Equatable, Sendable {
         case live
         case taking
         case reviewing(ComposerDraft.Photo)
         case failed
+
+        fileprivate var awaitsPhoto: Bool {
+            switch self {
+            case .taking, .reviewing: true
+            case .live, .failed: false
+            }
+        }
     }
 
     public init(
@@ -70,12 +78,53 @@ public final class ComposerDraftKeeper {
         save()
     }
 
-    public var canTakePhoto: Bool {
-        guard draft.canAddPhoto, !isSending else { return false }
-        return switch capture {
-        case .live, .failed: true
-        case .taking, .reviewing: false
+    public var remainingPhotoCount: Int {
+        let awaited = loadingPhotoCount + (capture.awaitsPhoto ? 1 : 0)
+        return max(0, ComposerDraft.maxPhotos - draft.photos.count - awaited)
+    }
+
+    public var canAddPhoto: Bool { remainingPhotoCount > 0 }
+
+    public var awaitsPhoto: Bool { loadingPhotoCount > 0 || capture.awaitsPhoto }
+
+    public var canSend: Bool { draft.canSend && loadingPhotoCount == 0 && !isSending }
+
+    public var canTakePhoto: Bool { canAddPhoto && !capture.awaitsPhoto && !isSending }
+
+    // 選んだ順に載せるため、先に選んだ分が載るのを待つ
+    @discardableResult
+    public func pickPhotos(
+        count: Int, load: @escaping @MainActor () async -> [MealPhotoOriginal]
+    ) -> Task<Bool, Never> {
+        loadingPhotoCount += count
+        let previous = picking
+        let next = Task {
+            let picked = await load().map { original in
+                (
+                    photo: ComposerDraft.Photo(id: UUID(), exif: original.exif, entry: .picked),
+                    data: original.data
+                )
+            }
+            _ = await previous?.value
+            guard !picked.isEmpty else {
+                loadingPhotoCount -= count
+                return false
+            }
+            let photos = picked.map(\.photo)
+            arrived += photos
+            let kept = await save(
+                adding: Dictionary(uniqueKeysWithValues: picked.map { ($0.photo.id, $0.data) })
+            ).value
+            arrived.removeAll { photos.contains($0) }
+            loadingPhotoCount -= count
+            guard kept else { return false }
+            for photo in photos {
+                draft.add(photo)
+            }
+            return true
         }
+        picking = next
+        return next
     }
 
     public func takePhoto(_ take: @escaping @MainActor () async throws -> MealPhotoOriginal) {
@@ -87,9 +136,9 @@ public final class ComposerDraftKeeper {
                 let original = try await take()
                 let photo = ComposerDraft.Photo(
                     id: UUID(), exif: original.exif, entry: .captured)
-                arrived = photo
+                arrived.append(photo)
                 let kept = await save(adding: [photo.id: original.data]).value
-                arrived = nil
+                arrived.removeAll { $0 == photo }
                 guard kept else {
                     capture = .failed
                     return
@@ -131,6 +180,7 @@ public final class ComposerDraftKeeper {
         cameraClosed()
         return Task {
             await taking?.value
+            _ = await picking?.value
             _ = await saving?.value
         }
     }
@@ -144,7 +194,7 @@ public final class ComposerDraftKeeper {
         animating animate: @escaping @MainActor (_ change: () -> Void) -> Void,
         perform: (UserEdit) async -> UserEdit.Outcome
     ) async {
-        guard draft.canSend, !isSending else { return }
+        guard canSend else { return }
         let sent = draft
         guard sent.recordsMeal else {
             await clear(leaving: .empty(), animating: animate)
@@ -197,15 +247,17 @@ public final class ComposerDraftKeeper {
     private let isRecorded: @Sendable (_ mealId: UUID) async -> Bool
     private let errorReporting: any ErrorReportingSession
     @ObservationIgnored private var usesOnArrival = false
-    @ObservationIgnored private var arrived: ComposerDraft.Photo?
+    @ObservationIgnored private var arrived: [ComposerDraft.Photo] = []
     @ObservationIgnored private var taking: Task<Void, Never>?
+    @ObservationIgnored private var picking: Task<Bool, Never>?
     @ObservationIgnored private var saving: Task<Bool, Never>?
 
     private var draftToKeep: ComposerDraft {
         var kept = draft
-        if let arrived {
-            kept.add(arrived)
-        } else if case .reviewing(let photo) = capture {
+        for photo in arrived {
+            kept.add(photo)
+        }
+        if case .reviewing(let photo) = capture {
             kept.add(photo)
         }
         return kept

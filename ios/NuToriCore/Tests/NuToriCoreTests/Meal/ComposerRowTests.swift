@@ -6,10 +6,11 @@ import Testing
 struct ComposerRowTests {
     private static func row(
         for draft: ComposerDraft, candidates: [UsualDishCandidate], fieldFocused: Bool = true,
-        capture: ComposerDraftKeeper.Capture = .live, requiresSubscription: Bool = false
+        awaitsPhoto: Bool = false, requiresSubscription: Bool = false
     ) -> ComposerRow {
         ComposerRow(
-            for: draft, fieldFocused: fieldFocused, capture: capture, usualDishes: candidates,
+            for: draft, fieldFocused: fieldFocused, awaitsPhoto: awaitsPhoto,
+            usualDishes: candidates,
             filter: UsualDishFilter(reading: { _ in nil }),
             requiresSubscription: requiresSubscription)
     }
@@ -83,22 +84,11 @@ struct ComposerRowTests {
             #expect(ComposerRowTests.row(for: draft, candidates: candidates) == .hidden)
         }
 
-        @Test("写真が届くのを待つあいだと確かめるあいだは、何も出さないこと")
-        func hidesWhileCapturing() {
+        @Test("写真が載るのを待つあいだは、何も出さないこと")
+        func hidesWhileAwaitingPhoto() {
             #expect(
-                ComposerRowTests.row(for: .empty(), candidates: candidates, capture: .taking)
+                ComposerRowTests.row(for: .empty(), candidates: candidates, awaitsPhoto: true)
                     == .hidden)
-            #expect(
-                ComposerRowTests.row(
-                    for: .empty(), candidates: candidates, capture: .reviewing(.takenAtLunch()))
-                    == .hidden)
-        }
-
-        @Test("撮れなかったあとは、候補を出すこと")
-        func showsAfterFailedCapture() {
-            #expect(
-                ComposerRowTests.row(for: .empty(), candidates: candidates, capture: .failed)
-                    == .usualDishes(Array(candidates.prefix(20))))
         }
     }
 

@@ -50,8 +50,6 @@ public struct ComposerDraft: Equatable, Sendable {
 
     public var lengthNotice: TextDraft.LengthNotice? { text.lengthNotice }
 
-    public var canAddPhoto: Bool { photos.count < Self.maxPhotos }
-
     public var caption: String? { SentText.acceptedBody(typed: text.text) }
 
     public var canAttachUsualDish: Bool { UsualDishSelection.canAdd(to: usualDishes.count) }

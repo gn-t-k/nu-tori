@@ -9,11 +9,15 @@ struct ComposerDraftKeeperTests {
     static let photo = MealPhotoOriginal(data: Data([0x01]), exif: .none)
     static let sentAt = Date(timeIntervalSince1970: 1_790_046_660)
 
-    static func keeper(photos: MealPhotos) -> ComposerDraftKeeper {
+    static func keeper(
+        photos: MealPhotos, errorReporting: ErrorReportingSessionMock = .ok()
+    ) -> ComposerDraftKeeper {
         ComposerDraftKeeper(
-            photos: photos, isRecorded: { _ in false },
-            errorReporting: ErrorReportingSessionMock.ok()
-        )
+            photos: photos, isRecorded: { _ in false }, errorReporting: errorReporting)
+    }
+
+    static func original(_ byte: UInt8) -> MealPhotoOriginal {
+        MealPhotoOriginal(data: Data([byte]), exif: .none)
     }
 
     static func animate(_ change: () -> Void) {
@@ -46,11 +50,11 @@ struct ComposerDraftKeeperTests {
             #expect(kept.text.text == "定食")
         }
 
-        @Test("使うと、入力欄に載ってカメラに戻ること")
+        @Test("使うと、撮った写真として入力欄に載ってカメラに戻ること")
         func usesPhoto() {
             keeper.useReviewed()
 
-            #expect(keeper.draft.photos.count == 1)
+            #expect(keeper.draft.photos.map(\.entry) == [.captured])
             #expect(keeper.usedPhotoCount == 1)
             #expect(keeper.capture == .live)
         }
@@ -116,6 +120,181 @@ struct ComposerDraftKeeperTests {
 
             #expect(keeper.capture == .failed)
             #expect(keeper.canTakePhoto)
+            #expect(!keeper.awaitsPhoto)
+        }
+    }
+
+    @MainActor
+    @Suite("ライブラリから2枚選んで、読み込んでいるとき")
+    struct PickingPhotos {
+        let photos: MealPhotos
+        let keeper: ComposerDraftKeeper
+        let loaded: AsyncStream<[MealPhotoOriginal]>.Continuation
+        let picking: Task<Bool, Never>
+
+        init() {
+            photos = .fixture()
+            keeper = ComposerDraftKeeperTests.keeper(photos: photos)
+            keeper.edit { $0.text = "定食" }
+            let (originals, loaded) = AsyncStream.makeStream(of: [MealPhotoOriginal].self)
+            self.loaded = loaded
+            picking = keeper.pickPhotos(count: 2) {
+                for await loaded in originals { return loaded }
+                return []
+            }
+        }
+
+        @Test("選んだ枚数を残りの枚数から引き、写真を待っていることにして、送れなくすること")
+        func reservesPlaces() {
+            #expect(keeper.loadingPhotoCount == 2)
+            #expect(keeper.remainingPhotoCount == 8)
+            #expect(keeper.awaitsPhoto)
+            #expect(!keeper.canSend)
+            #expect(!keeper.draft.hasPhotos)
+        }
+
+        @Test("読めたら、選んだ順に、選んだ写真として載せ、文と一緒に置き場に残すこと")
+        func lands() async throws {
+            loaded.yield([
+                ComposerDraftKeeperTests.original(1), ComposerDraftKeeperTests.original(2),
+            ])
+
+            #expect(await picking.value)
+
+            let draft = keeper.draft
+            #expect(draft.photos.map(\.entry) == [.picked, .picked])
+            var kept: [Data] = []
+            for photo in draft.photos {
+                kept.append(
+                    try Data(contentsOf: try #require(await keeper.photoFile(id: photo.id))))
+            }
+            #expect(kept == [Data([1]), Data([2])])
+            #expect(await photos.draft() == draft)
+            #expect(keeper.loadingPhotoCount == 0)
+            #expect(keeper.remainingPhotoCount == 8)
+            #expect(keeper.canSend)
+        }
+
+        @Test("読めない写真は載せず、空けていた枚数を戻すこと")
+        func skipsUnreadable() async {
+            loaded.yield([ComposerDraftKeeperTests.original(1)])
+
+            #expect(await picking.value)
+
+            #expect(keeper.draft.photos.count == 1)
+            #expect(keeper.remainingPhotoCount == 9)
+        }
+
+        @Test("1枚も読めなければ、何も載せずに、載らなかったと返すこと")
+        func landsNothing() async {
+            loaded.yield([])
+
+            #expect(await !picking.value)
+
+            #expect(!keeper.draft.hasPhotos)
+            #expect(keeper.canSend)
+        }
+
+        @Test("アプリが裏に回ったら、読み終えて置き場に残すまで待つこと")
+        func waitsInBackground() async {
+            let unfinished = keeper.noteAppBackgrounded()
+            loaded.yield([ComposerDraftKeeperTests.original(1)])
+            await unfinished.value
+
+            #expect(keeper.draft.photos.count == 1)
+            #expect(await photos.draft() == keeper.draft)
+        }
+
+        @Test("読み込んでいるあいだに撮った写真も、選んだ写真も、置き場に残すこと")
+        func keepsPhotoTakenWhileLoading() async throws {
+            keeper.takePhoto { ComposerDraftKeeperTests.original(3) }
+            loaded.yield([
+                ComposerDraftKeeperTests.original(1), ComposerDraftKeeperTests.original(2),
+            ])
+            _ = await picking.value
+            while keeper.capture == .taking { await Task.yield() }
+            keeper.useReviewed()
+            await keeper.noteAppBackgrounded().value
+
+            #expect(keeper.draft.photos.count == 3)
+            #expect(await photos.draft() == keeper.draft)
+        }
+
+        @Test("続けて選んだ写真が先に読めても、選んだ順に載せること")
+        func landsInPickedOrder() async throws {
+            let later = keeper.pickPhotos(count: 1) { [ComposerDraftKeeperTests.original(3)] }
+            #expect(keeper.loadingPhotoCount == 3)
+            loaded.yield([ComposerDraftKeeperTests.original(1)])
+            _ = await later.value
+
+            var kept: [Data] = []
+            for photo in keeper.draft.photos {
+                kept.append(
+                    try Data(contentsOf: try #require(await keeper.photoFile(id: photo.id))))
+            }
+            #expect(kept == [Data([1]), Data([3])])
+        }
+    }
+
+    @MainActor
+    @Suite("選んだ写真を、下書きの置き場に書けなかったとき")
+    struct PickedPhotosUnsaved {
+        @Test("載せずに、置けなかったことを知らせること")
+        func landsNothing() async throws {
+            let folders = MealPhotos.Folders.temporary()
+            try FileManager.default.createDirectory(
+                at: folders.drafts.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try Data().write(to: folders.drafts)
+            let errorReporting = ErrorReportingSessionMock.ok()
+            let keeper = ComposerDraftKeeperTests.keeper(
+                photos: .fixture(folders: folders), errorReporting: errorReporting)
+
+            let landed = await keeper.pickPhotos(count: 1) {
+                [ComposerDraftKeeperTests.original(1)]
+            }.value
+
+            #expect(!landed)
+            #expect(!keeper.draft.hasPhotos)
+            #expect(keeper.loadingPhotoCount == 0)
+            #expect(errorReporting.reported == [.composerDraftSave])
+        }
+    }
+
+    @MainActor
+    @Suite("写真を9枚選んで載せたとき")
+    struct NinePhotos {
+        let keeper: ComposerDraftKeeper
+
+        init() async {
+            keeper = ComposerDraftKeeperTests.keeper(photos: .fixture())
+            _ = await keeper.pickPhotos(count: 9) {
+                (1...9).map { ComposerDraftKeeperTests.original($0) }
+            }.value
+        }
+
+        @Test("あと1枚だけ足せること")
+        func leavesOnePlace() {
+            #expect(keeper.remainingPhotoCount == 1)
+            #expect(keeper.canAddPhoto)
+        }
+
+        @Test("撮って確かめている写真も数えて、もう足せないこと")
+        func countsReviewedPhoto() async {
+            keeper.takePhoto { ComposerDraftKeeperTests.photo }
+            #expect(!keeper.canAddPhoto)
+            while keeper.capture == .taking { await Task.yield() }
+            #expect(!keeper.canAddPhoto)
+            keeper.useReviewed()
+
+            #expect(!keeper.canAddPhoto)
+            #expect(!keeper.canTakePhoto)
+        }
+
+        @Test("外すと、また足せること")
+        func canAddAfterRemoving() {
+            keeper.removePhoto(id: keeper.draft.photos[0].id)
+
+            #expect(keeper.remainingPhotoCount == 2)
         }
     }
 

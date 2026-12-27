@@ -29,11 +29,6 @@ struct ComposerDraftTests {
             #expect(draft.canSend)
         }
 
-        @Test("写真をまだ足せること")
-        func canAddPhoto() {
-            #expect(draft.canAddPhoto)
-        }
-
         @Test("添えた文を持たないこと")
         func hasNoCaption() {
             #expect(draft.caption == nil)
@@ -65,22 +60,6 @@ struct ComposerDraftTests {
                 typed: String(repeating: "あ", count: 501), photoCount: 1)
             #expect(!draft.canSend)
             #expect(draft.lengthNotice == .over(1))
-        }
-    }
-
-    @Suite("写真が10枚のとき")
-    struct Full {
-        var draft = ComposerDraftTests.draft(typed: "", photoCount: 10)
-
-        @Test("もう足せないこと")
-        func cannotAdd() {
-            #expect(!draft.canAddPhoto)
-        }
-
-        @Test("1枚外すと、また足せること")
-        mutating func canAddAfterRemoving() {
-            draft.removePhoto(id: draft.photos[0].id)
-            #expect(draft.canAddPhoto)
         }
     }
 

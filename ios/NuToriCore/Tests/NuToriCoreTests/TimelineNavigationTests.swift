@@ -280,6 +280,41 @@ struct TimelineNavigationTests {
         }
     }
 
+    @Suite("選んだ写真が入力欄に載ったとき")
+    struct PickedPhotosLanded {
+        var navigation = TimelineNavigation()
+        let snapshot: TimelineSnapshot
+
+        init() throws {
+            snapshot = try .fixture()
+        }
+
+        @Test("選ぶ画面を閉じてタイムラインに戻っていれば、書く欄へ移るよう頼むこと")
+        mutating func focusesComposer() {
+            _ = navigation.receive(.photoPickerTapped, on: snapshot)
+            _ = navigation.receive(.dismissed(.photoPicker), on: snapshot)
+
+            #expect(navigation.receive(.pickedPhotosLanded, on: snapshot) == [.focusComposer])
+        }
+
+        @Test("読み込んでいるあいだに食事の画面を開いていれば、そのままにすること")
+        mutating func staysOnMeal() {
+            _ = navigation.receive(.mealRequested(UUID()), on: snapshot)
+
+            #expect(navigation.receive(.pickedPhotosLanded, on: snapshot).isEmpty)
+            #expect(navigation.path.count == 1)
+        }
+
+        @Test("読み込んでいるあいだにカメラを開いていれば、開いたままにすること")
+        mutating func keepsCamera() {
+            _ = navigation.receive(.cameraTapped(canAddPhoto: true), on: snapshot)
+            _ = navigation.receive(.cameraReady, on: snapshot)
+
+            #expect(navigation.receive(.pickedPhotosLanded, on: snapshot).isEmpty)
+            #expect(navigation.presentation == .camera(.showing))
+        }
+    }
+
     @Suite("最初の食事を写真で送るとき")
     struct MealPhotoRequested {
         @Test("カメラの知らせを隠して、食事を追加するメニューを開くよう頼むこと")
