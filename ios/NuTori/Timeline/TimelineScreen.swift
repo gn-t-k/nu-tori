@@ -755,7 +755,7 @@ struct TimelineScreen: View {
                     .transition(reduceMotion ? .opacity : .move(edge: .bottom))
             }
         }
-        // 下から滑り込む cameraPanel に付けると、iOS がボタンを渡す先に選ばず、音量が変わる
+        // 下から滑り込む cameraPanel に付けると、音量ボタンで撮れない
         .onCameraCaptureEvent(isEnabled: isCameraShowing && composerDraft.canTakePhoto) { event in
             if event.phase == .ended {
                 takePhoto()

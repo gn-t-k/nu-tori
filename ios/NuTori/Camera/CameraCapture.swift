@@ -139,7 +139,7 @@ nonisolated final class CameraCapture: NSObject, @unchecked Sendable {
     // 撮っている途中で止めると、写真を受け取れない
     private func stopWhenDone() {
         guard !isWanted, receivers.isEmpty else { return }
-        // アプリが裏にいるあいだは isRunning が false でも、止めなければ、前面に戻ったときに iOS がカメラを再び動かす
+        // 裏にいるあいだは isRunning が false でも、止めないと前面に戻ったときにカメラが再開する
         session.stopRunning()
     }
 
