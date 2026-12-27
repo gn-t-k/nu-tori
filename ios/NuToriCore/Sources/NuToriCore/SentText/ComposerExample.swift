@@ -29,7 +29,6 @@ public enum ComposerExample: Hashable, Sendable {
         }
     }
 
-    // サーバーが食後のフィードバックで使う食事の時間帯（compute-meal-slot.ts）とそろえる
     private static let lunchStart = ClockTime(hour: 10, minute: 30).minuteOfDay
     private static let lunchEnd = ClockTime(hour: 15, minute: 0).minuteOfDay
     private static let dinnerStart = ClockTime(hour: 17, minute: 0).minuteOfDay

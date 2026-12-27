@@ -9,6 +9,10 @@ public struct UsualDishSelection: Hashable, Sendable {
         self.filtered = filtered
     }
 
+    static func canAdd(to dishCount: Int) -> Bool {
+        AcceptedRange.usualDishMealDishCount.bounds.contains(Double(dishCount + 1))
+    }
+
     var outsideInitiallyShownCount: Int {
         candidates.count { $0.positionAmongCandidates >= UsualDishCandidate.initiallyShownCount }
     }

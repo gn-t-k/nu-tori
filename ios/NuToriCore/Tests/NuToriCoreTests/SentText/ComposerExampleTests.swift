@@ -53,9 +53,9 @@ struct ComposerExampleTests {
         }
     }
 
-    @Suite("夕食のあとに朝食を記録し足したとき")
+    @Suite("夕食を記録したあとに、朝食をさかのぼって記録したとき")
     struct AfterDinner {
-        @Test("1日をたずねる例を出すこと")
+        @Test("その日がどうだったかを聞く例を出すこと")
         func asksAboutTheDay() throws {
             #expect(
                 try ComposerExampleTests.example(

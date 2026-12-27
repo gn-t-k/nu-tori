@@ -11,6 +11,10 @@ public struct UsualDishCandidate: Hashable, Sendable {
 
     public static let initiallyShownCount = 20
 
+    func isSameUsualDish(as other: UsualDishCandidate) -> Bool {
+        dish.name == other.dish.name
+    }
+
     public static func candidates(of usualDishes: UsualDishes?, among cards: [MealCard])
         -> [UsualDishCandidate]
     {

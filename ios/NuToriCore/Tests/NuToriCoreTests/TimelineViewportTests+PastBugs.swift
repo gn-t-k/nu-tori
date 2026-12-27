@@ -76,7 +76,7 @@ extension TimelineViewportTests {
             }
         }
 
-        @Suite("一番下を追っているときに、入力欄の行が動きながら増えて、見える高さが縮んだとき（#1143）")
+        @Suite("一番下を追っているときに、入力欄が動きながら高くなって、見える高さが縮んだとき（#1143）")
         struct VisibleHeightShrinkingWhileFollowing {
             var viewport: TimelineViewport
 

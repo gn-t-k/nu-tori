@@ -12,8 +12,11 @@ struct TimelineComposer: View {
     let showsUsualDishes: Bool
     let example: ComposerExample
     let focusRequests: Int
+    let row: (_ draft: ComposerDraft, _ fieldFocused: Bool) -> ComposerRow
     let loadPhoto: (_ photoId: UUID) async -> UIImage?
     let onEdit: (_ change: (inout TextDraft) -> Void) -> Void
+    let onAttachUsualDish: (UsualDishCandidate) -> Void
+    let onRemoveUsualDish: (_ dishId: UUID) -> Void
     let onRemovePhoto: (_ photoId: UUID) -> Void
     let onCapture: () -> Void
     let onPickPhotos: () -> Void
@@ -30,9 +33,7 @@ struct TimelineComposer: View {
                     .padding(.horizontal)
             }
             VStack(spacing: 8) {
-                if requiresSubscription {
-                    subscriptionChip
-                }
+                rowAboveField
                 Group {
                     if dynamicTypeSize.isAccessibilitySize {
                         HStack(spacing: Self.circleSpacing) {
@@ -69,10 +70,12 @@ struct TimelineComposer: View {
                 }
                 aiReplyNote
             }
+            .animation(Self.motion, value: row(draft, fieldFocused) == .hidden)
             .animation(Self.motion, value: draft.photos)
+            .animation(Self.motion, value: draft.usualDishes)
             .padding(.horizontal)
             .padding(.vertical, 8)
-            // 抜ける写真の行はバーが縮んだあとも元の位置で薄れるので、バーの外（タイムラインの上）に描かないよう切る。
+            // 抜ける行（いつもの料理の候補、写真）はバーが縮んだあとも元の位置で薄れるので、バーの外（タイムラインの上）に描かないよう切る。
             .clipped()
             .background(.bar)
         }
@@ -90,6 +93,7 @@ struct TimelineComposer: View {
     static let motion: Animation = .smooth(duration: 0.2)
 
     @FocusState private var fieldFocused: Bool
+    @State private var suggestionPosition = ScrollPosition(edge: .leading)
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -133,6 +137,59 @@ struct TimelineComposer: View {
         .accessibilityIdentifier("composer-weight")
     }
 
+    @ViewBuilder private var rowAboveField: some View {
+        switch row(draft, fieldFocused) {
+        case .subscriptionRequired:
+            subscriptionChip
+        case .usualDishes(let candidates):
+            suggestions(candidates)
+                .transition(.opacity)
+        case .hidden:
+            EmptyView()
+        }
+    }
+
+    private func suggestions(_ candidates: [UsualDishCandidate]) -> some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 12) {
+                ForEach(candidates, id: \.dish.id) { candidate in
+                    let name = candidate.dish.name
+                    let quantity = candidate.row.quantity
+                    Button {
+                        onAttachUsualDish(candidate)
+                    } label: {
+                        chipLabel(
+                            Text("\(name) \(Text(quantity).foregroundStyle(.secondary))"))
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("\(name)、\(quantity)")
+                    .accessibilityHint("いつもの料理を入力欄に載せます")
+                    .accessibilityIdentifier("composer-usual-dish-suggestion")
+                }
+            }
+        }
+        .scrollClipDisabled()
+        .scrollPosition($suggestionPosition)
+        .keepsKeyboardWhileScrolling()
+        .onChange(of: draft.text.text) { _, _ in
+            suggestionPosition.scrollTo(edge: .leading)
+        }
+        .disabled(isSending)
+    }
+
+    private func chipLabel(_ text: Text) -> some View {
+        text
+            .font(.footnote)
+            .foregroundStyle(.primary)
+            // DESIGN.md（余白は標準に任せる）に従わず、チップを高さ 32、左右 12 にする。標準の .padding()（16）では高さが 32 を超えるため
+            .padding(.horizontal, 12)
+            .padding(.vertical, 6)
+            .background(Color(.secondarySystemGroupedBackground), in: Capsule())
+            .overlay(Capsule().stroke(Color(.separator), lineWidth: 0.5))
+            .frame(minHeight: 44)
+            .contentShape(Rectangle())
+    }
+
     private var subscriptionChip: some View {
         Button(action: onOpenPaywall) {
             HStack(spacing: 4) {
@@ -159,7 +216,11 @@ struct TimelineComposer: View {
 
     private var field: some View {
         VStack(alignment: .leading, spacing: 0) {
-            if draft.isMeal {
+            if !draft.usualDishes.isEmpty {
+                usualDishes
+                    .transition(.opacity)
+            }
+            if draft.hasPhotos {
                 photos
                     .transition(.opacity)
             }
@@ -167,6 +228,24 @@ struct TimelineComposer: View {
         }
         .background(Color(.secondarySystemGroupedBackground), in: fieldShape)
         .overlay(fieldShape.stroke(Color(.separator), lineWidth: 0.5))
+    }
+
+    private var usualDishes: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 12) {
+                ForEach(draft.usualDishes) { dish in
+                    ComposerUsualDishChip(dish: dish) {
+                        onRemoveUsualDish(dish.id)
+                    }
+                    .disabled(isSending)
+                    .transition(.opacity)
+                }
+            }
+            // DESIGN.md（余白は標準に任せる）に従わず、下に並ぶ写真と左右の端をそろえる
+            .padding(.horizontal, 8)
+        }
+        .defaultScrollAnchor(.trailing, for: .sizeChanges)
+        .keepsKeyboardWhileScrolling()
     }
 
     private var photos: some View {
@@ -188,7 +267,7 @@ struct TimelineComposer: View {
     private var textRow: some View {
         HStack(alignment: .bottom, spacing: 8) {
             TextField(
-                (draft.isMeal ? ComposerExample.caption : example).text,
+                (draft.hasPhotos ? ComposerExample.caption : example).text,
                 text: Binding(
                     get: { draft.text.text }, set: { text in onEdit { $0.text = text } }),
                 axis: .vertical
@@ -284,6 +363,12 @@ struct TimelineComposer: View {
 
     private func circle(filled: Bool, @ViewBuilder icon: () -> some View) -> some View {
         CircleButtonLabel(filled: filled, size: buttonSize, icon: icon())
+    }
+}
+
+extension View {
+    fileprivate func keepsKeyboardWhileScrolling() -> some View {
+        scrollDismissesKeyboard(.never)
     }
 }
 
