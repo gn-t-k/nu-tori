@@ -103,6 +103,7 @@ describe("文章の食事の推定", () => {
         {
           body: "朝はパン、昼はうどん",
           sentAt: { localDateTime: "2026-10-10T08:30", dayOfWeek: "saturday" },
+          personalNotes: [],
         },
       ]);
     });
