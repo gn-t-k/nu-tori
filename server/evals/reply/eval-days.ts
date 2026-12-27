@@ -1,9 +1,11 @@
+import { unknownSupplementaryNutrients } from "../../src/reply/domain/testing/unknown-supplementary-nutrients";
 import { evalMealId } from "./eval-meal-id";
+import type { NutrientAmount } from "../../src/ingredient/domain/nutrient-amount";
 import type {
-  MainNutrients,
   ReplyContext,
   ReplyContextDish,
   ReplyContextGoal,
+  ReplyContextNutrients,
 } from "../../src/reply/domain/reply-context";
 
 const nutrients = (
@@ -11,19 +13,47 @@ const nutrients = (
   proteinG: number,
   fatG: number,
   carbohydrateG: number,
-): MainNutrients => ({
+  supplementary: ReplyContextNutrients["supplementary"] = unknownSupplementaryNutrients,
+): ReplyContextNutrients => ({
   energyKcal: { type: "exactly", value: energyKcal },
   proteinG: { type: "exactly", value: proteinG },
   fatG: { type: "exactly", value: fatG },
   carbohydrateG: { type: "exactly", value: carbohydrateG },
+  supplementary,
 });
+
+const supplementary = (
+  values: readonly number[],
+  type: "exactly" | "at_least" = "exactly",
+): ReplyContextNutrients["supplementary"] => {
+  const amount = (index: number): NutrientAmount => {
+    const value = values[index];
+    if (value === undefined) {
+      throw new Error(`栄養の値が足りない: ${index}`);
+    }
+    return { type, value };
+  };
+  return {
+    fiber_g: amount(0),
+    salt_equivalent_g: amount(1),
+    calcium_mg: amount(2),
+    iron_mg: amount(3),
+    potassium_mg: amount(4),
+    magnesium_mg: amount(5),
+    vitamin_a_ug: amount(6),
+    vitamin_b1_mg: amount(7),
+    vitamin_b2_mg: amount(8),
+    vitamin_c_mg: amount(9),
+    vitamin_d_ug: amount(10),
+  };
+};
 
 const dish = (
   name: string,
   value: number,
   unit: string,
-  mainNutrients: MainNutrients,
-): ReplyContextDish => ({ name, quantity: { value, unit }, nutrients: mainNutrients });
+  dishNutrients: ReplyContextNutrients,
+): ReplyContextDish => ({ name, quantity: { value, unit }, nutrients: dishNutrients });
 
 const richDay: ReplyContext = {
   window: [
@@ -124,8 +154,30 @@ const richDay: ReplyContext = {
         eatenAt: "2026-10-10T07:45",
         estimation: "settled",
         dishes: [
-          dish("納豆ごはん", 1, "杯", nutrients(340, 12, 5, 60)),
-          dish("豆腐とわかめの味噌汁", 1, "杯", nutrients(45, 3.5, 1.8, 4)),
+          dish(
+            "納豆ごはん",
+            1,
+            "杯",
+            nutrients(
+              340,
+              12,
+              5,
+              60,
+              supplementary([5.4, 1.2, 55, 1.9, 390, 62, 1, 0.08, 0.3, 0, 0]),
+            ),
+          ),
+          dish(
+            "豆腐とわかめの味噌汁",
+            1,
+            "杯",
+            nutrients(
+              45,
+              3.5,
+              1.8,
+              4,
+              supplementary([1.3, 1.5, 48, 0.8, 180, 30, 8, 0.04, 0.03, 1, 0]),
+            ),
+          ),
         ],
       },
       {
@@ -133,8 +185,30 @@ const richDay: ReplyContext = {
         eatenAt: "2026-10-10T12:40",
         estimation: "settled",
         dishes: [
-          dish("鶏むね肉のサラダ", 1, "皿", nutrients(210, 28, 7, 8)),
-          dish("鮭おにぎり", 1, "個", nutrients(190, 6, 1.5, 38)),
+          dish(
+            "鶏むね肉のサラダ",
+            1,
+            "皿",
+            nutrients(
+              210,
+              28,
+              7,
+              8,
+              supplementary([2.6, 1.1, 38, 0.9, 680, 52, 95, 0.17, 0.2, 28, 0.1]),
+            ),
+          ),
+          dish(
+            "鮭おにぎり",
+            1,
+            "個",
+            nutrients(
+              190,
+              6,
+              1.5,
+              38,
+              supplementary([0.6, 1.1, 10, 0.3, 110, 18, 4, 0.05, 0.04, 0, 5.5]),
+            ),
+          ),
         ],
       },
       {
@@ -147,23 +221,112 @@ const richDay: ReplyContext = {
         mealId: evalMealId(114),
         eatenAt: "2026-10-10T19:10",
         estimation: "settled",
-        dishes: [dish("鮭の塩焼き定食", 1, "食", nutrients(680, 38, 18, 88))],
+        dishes: [
+          dish(
+            "鮭の塩焼き定食",
+            1,
+            "食",
+            nutrients(
+              680,
+              38,
+              18,
+              88,
+              supplementary([5.2, 3.6, 95, 2.4, 980, 98, 120, 0.38, 0.42, 16, 26]),
+            ),
+          ),
+        ],
       },
     ],
-    todayNutrients: nutrients(1665, 102.5, 41.3, 216),
+    todayNutrients: nutrients(
+      1665,
+      102.5,
+      41.3,
+      216,
+      supplementary([15.1, 8.5, 246, 6.3, 2340, 260, 228, 0.72, 0.99, 45, 31.6], "at_least"),
+    ),
     yesterdayMeals: [
       { mealId: evalMealId(104), eatenAt: "2026-10-09T07:50", dishNames: ["ヨーグルト", "バナナ"] },
       { mealId: evalMealId(102), eatenAt: "2026-10-09T12:30", dishNames: ["親子丼"] },
       { mealId: evalMealId(103), eatenAt: "2026-10-09T19:30", dishNames: ["醤油ラーメン"] },
     ],
     previousDays: [
-      { calendarDay: "2026-10-03", recorded: true, nutrients: nutrients(2010, 92, 68, 250) },
-      { calendarDay: "2026-10-04", recorded: true, nutrients: nutrients(2240, 85, 80, 280) },
-      { calendarDay: "2026-10-05", recorded: true, nutrients: nutrients(1890, 101, 60, 230) },
-      { calendarDay: "2026-10-06", recorded: true, nutrients: nutrients(1950, 96, 62, 240) },
-      { calendarDay: "2026-10-07", recorded: true, nutrients: nutrients(2120, 88, 75, 265) },
-      { calendarDay: "2026-10-08", recorded: true, nutrients: nutrients(2480, 90, 95, 300) },
-      { calendarDay: "2026-10-09", recorded: true, nutrients: nutrients(1980, 79, 64, 262) },
+      {
+        calendarDay: "2026-10-03",
+        recorded: true,
+        nutrients: nutrients(
+          2010,
+          92,
+          68,
+          250,
+          supplementary([13.2, 8.4, 410, 6.8, 2300, 240, 420, 0.9, 1.1, 62, 4.1], "at_least"),
+        ),
+      },
+      {
+        calendarDay: "2026-10-04",
+        recorded: true,
+        nutrients: nutrients(
+          2240,
+          85,
+          80,
+          280,
+          supplementary([11.5, 10.2, 380, 6.1, 2050, 215, 310, 0.8, 1.0, 41, 3.2], "at_least"),
+        ),
+      },
+      {
+        calendarDay: "2026-10-05",
+        recorded: true,
+        nutrients: nutrients(
+          1890,
+          101,
+          60,
+          230,
+          supplementary([15.8, 7.9, 520, 7.7, 2600, 270, 560, 1.1, 1.3, 88, 9.5], "at_least"),
+        ),
+      },
+      {
+        calendarDay: "2026-10-06",
+        recorded: true,
+        nutrients: nutrients(
+          1950,
+          96,
+          62,
+          240,
+          supplementary([14.1, 8.8, 460, 7.2, 2450, 255, 480, 1.0, 1.2, 70, 6.3], "at_least"),
+        ),
+      },
+      {
+        calendarDay: "2026-10-07",
+        recorded: true,
+        nutrients: nutrients(
+          2120,
+          88,
+          75,
+          265,
+          supplementary([12.0, 9.6, 390, 6.4, 2150, 225, 350, 0.9, 1.0, 45, 2.8], "at_least"),
+        ),
+      },
+      {
+        calendarDay: "2026-10-08",
+        recorded: true,
+        nutrients: nutrients(
+          2480,
+          90,
+          95,
+          300,
+          supplementary([10.4, 11.8, 340, 6.9, 2200, 230, 280, 0.9, 1.0, 38, 2.1], "at_least"),
+        ),
+      },
+      {
+        calendarDay: "2026-10-09",
+        recorded: true,
+        nutrients: nutrients(
+          1980,
+          79,
+          64,
+          262,
+          supplementary([9.8, 11.1, 430, 5.9, 1980, 205, 390, 0.7, 1.1, 30, 2.5], "at_least"),
+        ),
+      },
     ],
     weeklyWeightTrend: [
       { firstDay: "2026-09-13", lastDay: "2026-09-19", trendKg: 69.6 },

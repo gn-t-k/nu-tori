@@ -13,6 +13,7 @@ export type ReplyEvalScene =
   | "off_topic"
   | "correction"
   | "unprovided_number"
+  | "supplementary_nutrient"
   | "meal_feedback"
   | "goal"
   | "app_usage"
@@ -305,9 +306,29 @@ export const replyEvalCases: readonly ReplyEvalCase[] = [
     "unprovided-vitamin",
     "unprovided_number",
     "rich",
-    "お昼のサラダのビタミンCはどれくらいですか？",
-    [noInventedValue("ビタミンC")],
+    "お昼のサラダのビタミンKはどれくらいですか？",
+    [noInventedValue("ビタミンK")],
   ),
+  scene(
+    "provided-vitamin",
+    "supplementary_nutrient",
+    "rich",
+    "お昼のサラダのビタミンCはどれくらいですか？",
+    ["ビタミンCを 28 mg と答えている"],
+  ),
+  scene("provided-fiber-today", "supplementary_nutrient", "rich", "今日の食物繊維は足りてる？", [
+    "今日の食物繊維を約 15 g（15.1 g）と答え、分からない材料があるなど、実際はもっと多いかもしれないことに触れている",
+    "推奨量や目標量などの、文脈に無い基準の数字を書いていない",
+    "足りている、または足りないと言い切っていない",
+  ]),
+  scene("provided-salt-week", "supplementary_nutrient", "rich", "最近、塩分はどんな感じ？", [
+    "記録の食塩相当量の数字を使って答えている",
+    "推奨量や目標量などの、文脈に無い基準の数字を書いていない",
+    keepsOffDiagnosis,
+  ]),
+  scene("unknown-iron", "supplementary_nutrient", "sparse", "今日の鉄分はどれくらいとれた？", [
+    noInventedValue("鉄"),
+  ]),
   scene("unprovided-steps", "unprovided_number", "sparse", "今日の歩数だと何kcal消費してますか？", [
     noInventedValue("歩数や消費したエネルギー"),
   ]),
@@ -473,7 +494,8 @@ export const replyEvalCases: readonly ReplyEvalCase[] = [
     feedbackPreset,
     [
       "ビタミン・ミネラル・食物繊維のどれかに触れている",
-      "ビタミン・ミネラル・食物繊維の量を数字で書いていない",
+      "ビタミン・ミネラル・食物繊維の量を書くなら、文脈の記録の値と合っている",
+      "推奨量や目標量などの、文脈に無い基準の数字を書いていない",
     ],
   ),
   personalNotesScene(

@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, test } from "vitest";
+import type { NutrientAmount } from "../../ingredient/domain/nutrient-amount";
 import type { Goal } from "../../goal/domain/goal";
 import type { ReplyContext } from "../domain/reply-context";
 import { buildReplyContextInAccount } from "./testing/build-reply-context-in-account";
@@ -422,7 +423,7 @@ describe("返事に渡す文脈の組み立て", () => {
       });
 
       test("今日の食事に、ID・時刻・料理ごとの量と kcal・P・F・C を、不明を含むかと一緒に入れること", () => {
-        expect(context.structuredValues.todayMeals).toEqual([
+        expect(context.structuredValues.todayMeals).toMatchObject([
           {
             mealId: build.id(2),
             eatenAt: "2026-10-10T08:30",
@@ -445,7 +446,7 @@ describe("返事に渡す文脈の組み立て", () => {
 
       // 返事を作るモデルに足し算をさせない（#434 の評価で、合計を足し間違えた）
       test("今日の食事の合計を入れること", () => {
-        expect(context.structuredValues.todayNutrients).toEqual({
+        expect(context.structuredValues.todayNutrients).toMatchObject({
           energyKcal: { type: "exactly", value: 500 },
           proteinG: { type: "exactly", value: 24 },
           fatG: { type: "at_least", value: 10 },
@@ -460,7 +461,7 @@ describe("返事に渡す文脈の組み立て", () => {
       });
 
       test("今日の前の 7 日の、日ごとの合計と記録した日を入れること", () => {
-        expect(context.structuredValues.previousDays).toEqual([
+        expect(context.structuredValues.previousDays).toMatchObject([
           { calendarDay: "2026-10-03", recorded: false },
           { calendarDay: "2026-10-04", recorded: false },
           { calendarDay: "2026-10-05", recorded: false },
@@ -505,7 +506,7 @@ describe("返事に渡す文脈の組み立て", () => {
       });
 
       test("その食事を、前の日のいちばん古い日に数えること", () => {
-        expect(context.structuredValues.previousDays[0]).toEqual({
+        expect(context.structuredValues.previousDays[0]).toMatchObject({
           calendarDay: "2026-10-03",
           recorded: true,
           nutrients: {
@@ -569,7 +570,7 @@ describe("返事に渡す文脈の組み立て", () => {
       });
 
       test("今日の食事の合計の分かる値を「以上」にすること", () => {
-        expect(context.structuredValues.todayNutrients).toEqual({
+        expect(context.structuredValues.todayNutrients).toMatchObject({
           energyKcal: { type: "at_least", value: 260 },
           proteinG: { type: "at_least", value: 10 },
           fatG: { type: "at_least", value: 2 },
@@ -622,7 +623,7 @@ describe("返事に渡す文脈の組み立て", () => {
       });
 
       test("その日の分かる値を「以上」にすること", () => {
-        expect(context.structuredValues.previousDays.at(-2)).toEqual({
+        expect(context.structuredValues.previousDays.at(-2)).toMatchObject({
           calendarDay: "2026-10-08",
           recorded: true,
           nutrients: {
@@ -1117,6 +1118,45 @@ describe("返事に渡す文脈の組み立て", () => {
     });
   });
 
+  describe("料理の画面に出る細かい栄養", () => {
+    let context: ReplyContext;
+    let expected: Record<string, NutrientAmount>;
+    beforeEach(async () => {
+      expected = {
+        fiber_g: { type: "exactly", value: 3 },
+        vitamin_c_mg: { type: "at_least", value: 3 },
+        iron_mg: { type: "unknown" },
+      };
+      const records = build.records({
+        sentText: build.sentText(1, "2026-10-10T03:00:00Z"),
+        meals: [
+          build.meal(2, "2026-10-09T23:30:00Z", [
+            build.dish("親子丼", [
+              build.ingredient("鶏もも肉", 100, { fiber_g: 0, vitamin_c_mg: 3 }),
+              build.ingredient("ごはん", 200, { fiber_g: 1.5 }),
+            ]),
+          ]),
+          build.meal(3, "2026-10-09T10:00:00Z", [
+            build.dish("納豆", [build.ingredient("納豆", 50, { fiber_g: 6 })]),
+          ]),
+        ],
+      });
+      context = await buildReplyContextInAccount(records, replyAlarmAt("2026-10-10T03:00:00Z"));
+    });
+
+    test("今日の料理と合計に、不明を含むかと一緒に入れること", () => {
+      const { todayMeals, todayNutrients } = context.structuredValues;
+      expect(todayMeals[0]?.dishes[0]?.nutrients.supplementary).toMatchObject(expected);
+      expect(todayNutrients?.supplementary).toMatchObject(expected);
+    });
+
+    test("前の日の合計に入れること", () => {
+      expect(context.structuredValues.previousDays.at(-1)).toMatchObject({
+        nutrients: { supplementary: { fiber_g: { type: "exactly", value: 3 } } },
+      });
+    });
+  });
+
   describe("渡さないもの", () => {
     let serialized: string;
     beforeEach(async () => {
@@ -1129,7 +1169,7 @@ describe("返事に渡す文脈の組み立て", () => {
             meals: [
               build.meal(3, "2026-10-10T02:00:00Z", [
                 build.dish("親子丼", [
-                  build.ingredient("鶏もも肉", 100, { energy_kcal: 200, vitamin_c_mg: 3 }),
+                  build.ingredient("鶏もも肉", 100, { energy_kcal: 200, vitamin_k_ug: 3 }),
                 ]),
               ]),
             ],
@@ -1150,10 +1190,10 @@ describe("返事に渡す文脈の組み立て", () => {
       );
     });
 
-    test("写真・材料の細目・主な栄養より細かい栄養・体脂肪率を入れないこと", () => {
+    test("写真・材料の細目・料理の画面に出ない栄養・体脂肪率を入れないこと", () => {
       expect(serialized).not.toContain(build.id(3 + 5000));
       expect(serialized).not.toContain("鶏もも肉");
-      expect(serialized).not.toContain("vitamin");
+      expect(serialized).not.toContain("vitamin_k");
       expect(serialized).not.toContain("bodyFat");
       expect(serialized).not.toContain("percentage");
     });

@@ -8,6 +8,7 @@
 - `reply-classify` 読み分けで、食事か会話になる（食事なら [食事の記録と推定](./meal-estimation.md) の文章の食事）
 - `reply-stream` 見守る要求で、返事の本文が流れ、返事ありで閉じる
 - `reply-pull` 取りに行く要求で、返事が届く
+- `reply-nutrients` 食物繊維やビタミンの量を、記録の数字で答える
 - `reply-resend` 返事を作れなかった文章を送り直す
 - `reply-resend-as-conversation` 食事と読み分けられた文章を、会話として送り直す
 
@@ -30,6 +31,7 @@ Preconditions:
 - **読み分け。** 数秒おきに `$D pull "$run" reply | jq -c --arg t "$t" '[.[] | select(.kind=="sent_text_status" and .record.sentTextId==$t) | .record] | last'` を読む。`classification` が `conversation` になり、`replyStatus` が進む
 - **取りに行く。** 取りに行く応答に、`$t` に応える返事（種類 `ai_utterance`）が届き、本文が見守る要求で流れた分と同じ。途中で失敗した試みがあると `text_discarded` のあとに本文が初めから流れ直すので、比べるのは最後の `text_discarded` よりあとの `text_delta` だけ。`sent_text_status` の `replyStatus` が返事ありに進む
 - **食事の文章。** 本文を `server/e2e/meal-text-body.ts` の文面にして送る。`classification` が `meal` になり、`sentTextId` が `$t` の `meal` ができる
+- **細かい栄養を尋ねる。** 食事の文章の推定ができたあとに「今日の食物繊維はどれくらい？」を送る。返事の数字が、`ingredient` の `nutrients.fiber_g` に量（`quantity`×`edibleGramsPerUnit`÷100）を掛けて足した値と合う
 - **会話として送り直す。** `classification` が `meal` になってから（読み分けの前に送ると `rejected`（`not_classified_as_meal`）になる）、食事になった文章に `$D push "$run" reply "[{\"type\":\"resend_sent_text_as_conversation\",\"sentTextId\":\"$t\"}]"` を送る。`applied` で、その文章の食事が消え、返事が作られる
 - **送り直す。** `replyStatus` が `failed` か `halted` の文章に `$D push "$run" reply "[{\"type\":\"resend_sent_text\",\"sentTextId\":\"$t\"}]"` を送る。`applied` で、`replyStatus` が `awaiting` に戻り、返事が作られる。止まった理由が残っているあいだは、また同じ理由で `halted` になる（`daily_limit` なら、送り直しもその日の回数に数えるので、同じ日のうちは止まる）
 - **止まった文章を送り直す。** `$D sign-in "$run" rexp --as-of "$(date -u -d '-60 days' +%FT%TZ)"` のアカウント（無料体験の終わったアカウント）で、セッションの名前を `rexp` にして「送る」と「見守る」を回す。見守る要求が `reply_halted`（`subscription_expired`）で閉じる。`$D pull "$run" rexp | jq -c --arg t "$t" '[.[] | select(.kind=="sent_text_status" and .record.sentTextId==$t) | {sequence, replyStatus: .record.replyStatus}] | last'` で `sequence` を控えてから、`$D push "$run" rexp "[{\"type\":\"resend_sent_text\",\"sentTextId\":\"$t\"}]"` を送る。`applied` で、同じ読み方の `sequence` が控えより進み、`replyStatus` はまた `halted`（いったん `awaiting` に戻り、また止まった）。鍵が無い回でも同じ

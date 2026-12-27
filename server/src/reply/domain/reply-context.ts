@@ -10,6 +10,7 @@ import type { GoalDirection } from "../../goal/domain/goal-direction";
 import type { NutrientAmount } from "../../ingredient/domain/nutrient-amount";
 import type { MealEstimationProgress } from "../../meal/domain/meal-contents";
 import type { WeeklyReviewDeferralReason } from "../../weekly-review/domain/weekly-review";
+import type { supplementaryNutrientNames } from "./supplementary-nutrient-names";
 
 // 返事を作るときに AI に渡す文脈。並べる順は、変わらない指示 → 文脈の窓 → 構造化した値 → 新しい発言（キャッシュが効く順）。
 export type ReplyContext = {
@@ -39,11 +40,11 @@ export type ReplyContextStructuredValues = {
     estimation: MealEstimationProgress;
     dishes: readonly ReplyContextDish[];
   }[];
-  todayNutrients: MainNutrients | undefined;
+  todayNutrients: ReplyContextNutrients | undefined;
   yesterdayMeals: readonly { mealId: RecordId; eatenAt: string; dishNames: readonly string[] }[];
   previousDays: readonly (
     | { calendarDay: string; recorded: false }
-    | { calendarDay: string; recorded: true; nutrients: MainNutrients }
+    | { calendarDay: string; recorded: true; nutrients: ReplyContextNutrients }
   )[];
   weeklyWeightTrend: readonly { firstDay: string; lastDay: string; trendKg: number | undefined }[];
   lastWeightRecord: { at: string; weightKg: number } | undefined;
@@ -75,8 +76,14 @@ export type ReplyContextWeeklyReview =
 export type ReplyContextDish = {
   name: string;
   quantity: { value: number; unit: string } | undefined;
-  nutrients: MainNutrients;
+  nutrients: ReplyContextNutrients;
 };
+
+export type ReplyContextNutrients = MainNutrients & {
+  supplementary: Readonly<Record<SupplementaryNutrientName, NutrientAmount>>;
+};
+
+export type SupplementaryNutrientName = (typeof supplementaryNutrientNames)[number];
 
 export type MainNutrients = {
   energyKcal: NutrientAmount;
