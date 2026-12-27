@@ -11,6 +11,7 @@ export type RejectionReason =
   | "invalid_notice_type"
   | "invalid_target_on"
   | "ingredients_replaced"
+  | "last_ingredient"
   | "awaiting_estimation"
   | "not_classified_as_meal"
   | "reply_not_failed"
