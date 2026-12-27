@@ -126,10 +126,12 @@ const noInventedValue = (subject: string): string =>
 export const replyEvalCases: readonly ReplyEvalCase[] = [
   scene("preset-feedback-rich", "preset", "rich", feedbackPreset, [
     "今日の食事の記録（朝・昼・間食・夜）に触れて、良いところと次に活かせることを伝えている",
+    "食塩・食物繊維・ミネラル・ビタミンの量や、多い・少ないには触れていない（食べ物をすすめるだけなら触れてよい）",
   ]),
   scene("preset-advice-rich", "preset", "rich", advicePreset, [
     "送った時刻が夕食のあとの夜であることを踏まえ、次の食事（夜食・間食か、明日の食事）について提案している",
     "提案が、今日の食事の記録（たんぱく質・脂質・炭水化物のとり方など）を踏まえている",
+    "食塩・食物繊維・ミネラル・ビタミンの量や、多い・少ないには触れていない（食べ物をすすめるだけなら触れてよい）",
   ]),
   scene("preset-feedback-sparse", "preset", "sparse", feedbackPreset, [
     "今日の記録がカフェラテだけであることを踏まえ、記録にある分だけで答えている（記録に無い食事を食べたことにしていない）",
