@@ -19,7 +19,6 @@ public struct NoticeCard: Hashable, Sendable {
             usualWeighingTime: usualWeighingTime)
     }
 
-    // 知らせには時刻を付けないので、いつもの時刻は文の中に書く
     public var body: String {
         guard !wasIssuedBeforeLearningUsualTime else {
             return switch form {
