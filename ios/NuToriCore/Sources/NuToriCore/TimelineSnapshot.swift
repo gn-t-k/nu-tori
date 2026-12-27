@@ -17,7 +17,7 @@ public struct TimelineSnapshot: Sendable {
     public init(
         weightRecords: [WeightRecord], weightTrend: WeightTrend?, initialPull: InitialPull,
         rejectedLines: [RejectedLine], meals: [MealCard], usualDishes: UsualDishes?,
-        notices: [Notice], goals: [Goal],
+        notices: [Notice], usualWeighingTime: UsualWeighingTime?, goals: [Goal],
         dailyGuides: [DailyGuide], weeklyReviews: [WeeklyReview],
         expenditureEstimates: [ExpenditureEstimate], subscriptionStatus: SubscriptionStatus?,
         undelivered: UndeliveredRecords, conversation: Timeline.Conversation,
@@ -53,7 +53,8 @@ public struct TimelineSnapshot: Sendable {
             timeline = Timeline(
                 input: Timeline.Input(
                     goalRecords: goalRecords, rejectedLines: rejectedLines, meals: meals,
-                    notices: notices, undelivered: undelivered, conversation: conversation,
+                    notices: notices, usualWeighingTime: usualWeighingTime,
+                    undelivered: undelivered, conversation: conversation,
                     subscriptionNotices: subscriptionStatus.map {
                         SubscriptionNotice.notices(
                             status: $0, now: now, timeZone: timeZone, firstSignInDay: firstDay)
@@ -91,7 +92,8 @@ public struct TimelineSnapshot: Sendable {
                     goalRecords: GoalRecords(
                         goals: [], dailyGuides: [], expenditureEstimates: [], weeklyReviews: [],
                         weightTrend: nil, weightRecords: []), rejectedLines: [], meals: [],
-                    notices: [], undelivered: .none, conversation: .none, subscriptionNotices: []),
+                    notices: [], usualWeighingTime: nil, undelivered: .none, conversation: .none,
+                    subscriptionNotices: []),
                 firstDay: monday,
                 today: today)
         ).weeks

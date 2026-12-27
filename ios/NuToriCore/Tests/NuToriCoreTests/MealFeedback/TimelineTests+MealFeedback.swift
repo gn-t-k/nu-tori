@@ -20,7 +20,8 @@ extension TimelineTests {
             Timeline(
                 input: Timeline.Input(
                     goalRecords: .fixture(weightRecords: weightRecords), rejectedLines: [],
-                    meals: meals, notices: [], undelivered: .none, conversation: conversation,
+                    meals: meals, notices: [], usualWeighingTime: nil, undelivered: .none,
+                    conversation: conversation,
                     subscriptionNotices: [], mealFeedbacks: mealFeedbacks),
                 firstDay: day, today: day)
         }

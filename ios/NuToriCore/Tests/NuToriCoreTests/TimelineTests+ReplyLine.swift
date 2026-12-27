@@ -18,7 +18,7 @@ extension TimelineTests {
             let timeline = Timeline(
                 input: Timeline.Input(
                     goalRecords: .fixture(), rejectedLines: [], meals: [],
-                    notices: [],
+                    notices: [], usualWeighingTime: nil,
                     undelivered: UndeliveredRecords(
                         pendingEntries: try pending.map {
                             try PendingSentTextWrite(enqueuedAt: sentText.sentAt, write: $0).entry()

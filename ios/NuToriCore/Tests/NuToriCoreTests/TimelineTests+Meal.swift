@@ -20,7 +20,8 @@ extension TimelineTests {
                 timeline = Timeline(
                     input: Timeline.Input(
                         goalRecords: .fixture(), rejectedLines: [], meals: [meal],
-                        notices: [], undelivered: .none, conversation: .none,
+                        notices: [], usualWeighingTime: nil, undelivered: .none,
+                        conversation: .none,
                         subscriptionNotices: []),
                     firstDay: CalendarDay(year: 2026, month: 9, day: 23),
                     today: PlacingMeals.day
@@ -45,7 +46,8 @@ extension TimelineTests {
                 timeline = Timeline(
                     input: Timeline.Input(
                         goalRecords: .fixture(), rejectedLines: [], meals: [meal],
-                        notices: [], undelivered: .none, conversation: .none,
+                        notices: [], usualWeighingTime: nil, undelivered: .none,
+                        conversation: .none,
                         subscriptionNotices: []),
                     firstDay: PlacingMeals.day,
                     today: PlacingMeals.day
@@ -75,7 +77,8 @@ extension TimelineTests {
                 timeline = Timeline(
                     input: Timeline.Input(
                         goalRecords: .fixture(weightRecords: [evening, morning]), rejectedLines: [],
-                        meals: [lunch], notices: [], undelivered: .none, conversation: .none,
+                        meals: [lunch], notices: [], usualWeighingTime: nil, undelivered: .none,
+                        conversation: .none,
                         subscriptionNotices: []),
                     firstDay: PlacingMeals.day,
                     today: PlacingMeals.day
@@ -112,7 +115,8 @@ extension TimelineTests {
                 timeline = Timeline(
                     input: Timeline.Input(
                         goalRecords: .fixture(), rejectedLines: [],
-                        meals: [dinner, breakfast, lunch], notices: [], undelivered: .none,
+                        meals: [dinner, breakfast, lunch], notices: [], usualWeighingTime: nil,
+                        undelivered: .none,
                         conversation: .none, subscriptionNotices: []),
                     firstDay: PlacingMeals.day,
                     today: PlacingMeals.day
@@ -148,6 +152,7 @@ extension TimelineTests {
                     input: Timeline.Input(
                         goalRecords: .fixture(weightRecords: [morning]),
                         rejectedLines: [.meal(line)], meals: [before], notices: [],
+                        usualWeighingTime: nil,
                         undelivered: .none, conversation: .none, subscriptionNotices: []),
                     firstDay: PlacingMeals.day,
                     today: PlacingMeals.day
@@ -177,6 +182,7 @@ extension TimelineTests {
                     input: Timeline.Input(
                         goalRecords: .fixture(),
                         rejectedLines: lines.map { .meal($0) }, meals: meals, notices: [],
+                        usualWeighingTime: nil,
                         undelivered: .none, conversation: .none, subscriptionNotices: []),
                     firstDay: PlacingMeals.day,
                     today: PlacingMeals.day
@@ -252,7 +258,8 @@ extension TimelineTests {
                 timeline = Timeline(
                     input: Timeline.Input(
                         goalRecords: .fixture(), rejectedLines: [.weight(line)],
-                        meals: [lunch], notices: [], undelivered: .none, conversation: .none,
+                        meals: [lunch], notices: [], usualWeighingTime: nil, undelivered: .none,
+                        conversation: .none,
                         subscriptionNotices: []),
                     firstDay: PlacingMeals.day,
                     today: PlacingMeals.day

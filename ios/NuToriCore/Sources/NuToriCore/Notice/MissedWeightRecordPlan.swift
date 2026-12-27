@@ -11,8 +11,10 @@ public struct MissedWeightRecordPlan: Sendable {
         let recordedDays = Set(weightRecords.map(\.day))
         let clockTime = Self.clockTime(after: usualWeighingTime)
         let today = CalendarDay(containing: now, in: timeZone)
+        let body =
+            usualWeighingTime == nil ? "量ったら、アプリで記録できます。" : "いつもはこの時間までに記録しています。"
         let week = (0...6).compactMap {
-            Self.reminder(on: today.advanced(by: $0), at: clockTime, in: timeZone)
+            Self.reminder(on: today.advanced(by: $0), at: clockTime, in: timeZone, body: body)
         }
         let unrecordedWeek = week.filter { !recordedDays.contains($0.day) }
 
@@ -61,7 +63,7 @@ public struct MissedWeightRecordPlan: Sendable {
     }
 
     private static func reminder(
-        on day: CalendarDay, at clockTime: ClockTime, in timeZone: TimeZone
+        on day: CalendarDay, at clockTime: ClockTime, in timeZone: TimeZone, body: String
     ) -> MissedWeightRecordReminder? {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = timeZone
@@ -75,10 +77,10 @@ public struct MissedWeightRecordPlan: Sendable {
             return nil
         }
         return MissedWeightRecordReminder(
-            id: id(on: day), day: day, clockTime: clockTime, fireDate: fireDate)
+            id: id(on: day), day: day, clockTime: clockTime, fireDate: fireDate, body: body)
     }
 
-    private static func clockTime(after usualWeighingTime: UsualWeighingTime?) -> ClockTime {
+    static func clockTime(after usualWeighingTime: UsualWeighingTime?) -> ClockTime {
         let firstUseMinuteOfDay = 7 * 60
         let minuteOfDay = (usualWeighingTime?.minuteOfDay ?? firstUseMinuteOfDay) + 60
         guard minuteOfDay < 24 * 60 else {

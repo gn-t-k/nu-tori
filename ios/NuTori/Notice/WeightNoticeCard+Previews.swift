@@ -1,4 +1,5 @@
 #if DEBUG
+    import Foundation
     import NuToriCore
     import SwiftUI
 
@@ -27,13 +28,22 @@
                 case .awaitingAnswer, .awaitingAnswerWithoutPreviousRecord:
                     NoticeCard(
                         notice: .sampleMissedWeightRecord(on: .sampleToday, respondedAt: nil),
-                        form: .awaitingAnswer)
+                        form: .awaitingAnswer, usualWeighingTime: usualWeighingTime)
                 case .unansweredPastDay:
                     NoticeCard(
                         notice: .sampleMissedWeightRecord(
                             on: CalendarDay.sampleToday.advanced(by: -1), respondedAt: nil),
                         form: .unansweredPastDay(
-                            targetDay: CalendarDay.sampleToday.advanced(by: -1)))
+                            targetDay: CalendarDay.sampleToday.advanced(by: -1)),
+                        usualWeighingTime: usualWeighingTime)
+                }
+            }
+
+            private var usualWeighingTime: UsualWeighingTime? {
+                switch self {
+                case .awaitingAnswer, .unansweredPastDay:
+                    UsualWeighingTime(id: UUID(), minuteOfDay: 7 * 60)
+                case .awaitingAnswerWithoutPreviousRecord: nil
                 }
             }
 

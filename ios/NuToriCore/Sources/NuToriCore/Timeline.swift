@@ -82,7 +82,9 @@ public struct Timeline: Sendable {
                         meals: mealsByDay[day] ?? [],
                         rejectedMealLines: rejectedMealLines.filter { $0.meal.cardDay == day },
                         notices: (noticesByDay[day] ?? []).compactMap {
-                            NoticeCard(unanswered: $0.notice, today: today)
+                            NoticeCard(
+                                unanswered: $0.notice, today: today,
+                                usualWeighingTime: input.usualWeighingTime)
                         },
                         goalSetupNotice: goalSetupNoticeDay == day ? goalSetupNotice : nil,
                         weeklyReviews: weeklyReviewsByDay[day] ?? [],
@@ -171,6 +173,7 @@ public struct Timeline: Sendable {
         public let rejectedLines: [RejectedLine]
         public let meals: [MealCard]
         public let notices: [Notice]
+        public let usualWeighingTime: UsualWeighingTime?
         public let undelivered: UndeliveredRecords
         public let conversation: Conversation
         public let subscriptionNotices: [SubscriptionNotice]
@@ -182,6 +185,7 @@ public struct Timeline: Sendable {
             rejectedLines: [RejectedLine],
             meals: [MealCard],
             notices: [Notice],
+            usualWeighingTime: UsualWeighingTime?,
             undelivered: UndeliveredRecords,
             conversation: Conversation,
             subscriptionNotices: [SubscriptionNotice],
@@ -195,6 +199,7 @@ public struct Timeline: Sendable {
             self.rejectedLines = rejectedLines
             self.meals = meals
             self.notices = notices
+            self.usualWeighingTime = usualWeighingTime
             self.undelivered = undelivered
             self.conversation = conversation
         }

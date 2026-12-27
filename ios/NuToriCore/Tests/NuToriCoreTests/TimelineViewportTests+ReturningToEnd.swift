@@ -19,6 +19,7 @@ extension TimelineViewportTests {
                         input: Timeline.Input(
                             goalRecords: .fixture(),
                             rejectedLines: [], meals: Array(meals.prefix(added)), notices: [],
+                            usualWeighingTime: nil,
                             undelivered: .none,
                             conversation: Timeline.Conversation(
                                 sentTexts: [], statuses: [:], replies: [], streams: [:]),
@@ -242,10 +243,12 @@ extension TimelineViewportTests {
                 let timeline = Timeline(
                     input: Timeline.Input(
                         goalRecords: .fixture(), rejectedLines: [], meals: [],
-                        notices: [notice], undelivered: .none, conversation: .none,
+                        notices: [notice], usualWeighingTime: nil, undelivered: .none,
+                        conversation: .none,
                         subscriptionNotices: []),
                     firstDay: TimelineViewportTests.yesterday, today: TimelineViewportTests.today)
-                card = .notice(NoticeCard(notice: notice, form: .awaitingAnswer))
+                card = .notice(
+                    NoticeCard(notice: notice, form: .awaitingAnswer, usualWeighingTime: nil))
                 viewport = TimelineViewportTests.scrolledAway()
                 instructions = viewport.reminderOpened(.notice(id: notice.id), in: timeline)
             }
@@ -271,7 +274,8 @@ extension TimelineViewportTests {
                 let timeline = Timeline(
                     input: Timeline.Input(
                         goalRecords: .fixture(), rejectedLines: [], meals: [],
-                        notices: [], undelivered: .none, conversation: .none,
+                        notices: [], usualWeighingTime: nil, undelivered: .none,
+                        conversation: .none,
                         subscriptionNotices: []),
                     firstDay: TimelineViewportTests.yesterday, today: TimelineViewportTests.today)
                 viewport = TimelineViewportTests.scrolledAway()

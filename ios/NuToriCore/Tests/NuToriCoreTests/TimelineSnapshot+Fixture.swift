@@ -18,6 +18,7 @@ extension TimelineSnapshot {
         TimelineSnapshot(
             weightRecords: weightRecords, weightTrend: nil, initialPull: initialPull,
             rejectedLines: [], meals: meals, usualDishes: usualDishes, notices: notices,
+            usualWeighingTime: nil,
             goals: goals,
             dailyGuides: dailyGuides, weeklyReviews: [], expenditureEstimates: [],
             subscriptionStatus: subscriptionStatus, undelivered: .none, conversation: conversation,

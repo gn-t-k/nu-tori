@@ -13,6 +13,7 @@
                 meals: sample.meals,
                 usualDishes: nil,
                 notices: sample.notices,
+                usualWeighingTime: nil,
                 goals: sample.goals,
                 dailyGuides: sample.dailyGuides,
                 weeklyReviews: sample.weeklyReviews,
