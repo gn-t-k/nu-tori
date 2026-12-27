@@ -44,7 +44,7 @@ export const BalanceFigure = () => {
       </div>
       <figcaption>
         {
-          "Aさんの1日あたりの内訳。食べた 2,000 kcal に、体脂肪などから使われた 330 kcal を足すと、1日に使った 2,330 kcal になります。"
+          "減った 0.6 kg（約 4,620 kcal）を 14 日で割ると1日 330 kcal。食べた分に足します（Aさん）。"
         }
       </figcaption>
     </figure>

@@ -91,11 +91,7 @@ export const WeeklyAverageFigure = () => {
           ))}
         </svg>
       </div>
-      <figcaption>
-        {
-          "Aさんの3週間の毎朝の体重。日々上下していますが、1週目の平均（78.0 kg）と3週目の平均（77.4 kg）を比べると 0.6 kg 減っています。"
-        }
-      </figcaption>
+      <figcaption>{"水分などで上下しても、週平均なら変化が見えます（Aさん）。"}</figcaption>
     </figure>
   );
 };
