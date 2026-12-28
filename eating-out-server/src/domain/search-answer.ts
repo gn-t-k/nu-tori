@@ -59,5 +59,8 @@ export type Nutrition = {
   fat: number | null;
   carbohydrate: number | null;
   salt: number | null;
-  others: { nutrient: string; amount: number; unit: string }[];
+  others: { nutrient: string; amount: number; unit: NutrientUnit }[];
 };
+
+export const nutrientUnits = ["g", "mg", "µg", "μg", "kcal", "kJ", "ml", "%"] as const;
+export type NutrientUnit = (typeof nutrientUnits)[number];

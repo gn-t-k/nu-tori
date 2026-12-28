@@ -1,11 +1,13 @@
-export const findDates = (text: string): Date[] => {
+export type WrittenDate = { firstDay: string; lastDay: string };
+
+export const findDates = (text: string): WrittenDate[] => {
   const readable = text.normalize("NFKC");
   return [
     ...[...readable.matchAll(japaneseDate)].map(({ groups: { year, reiwa, month, day } = {} }) =>
-      toDate(year ?? toYearOfReiwa(reiwa), month, day),
+      toWrittenDate(year ?? toYearOfReiwa(reiwa), month, day),
     ),
     ...[...readable.matchAll(separatedDate)].map(({ groups: { year, month, day } = {} }) =>
-      toDate(year, month, day),
+      toWrittenDate(year, month, day),
     ),
   ].filter((date) => date !== undefined);
 };
@@ -26,14 +28,17 @@ const dateWithoutYear = /\d{1,2}\s*月\s*\d{1,2}\s*日/gu;
 const toYearOfReiwa = (reiwa: string | undefined): number =>
   2018 + (reiwa === "元" ? 1 : Number(reiwa));
 
-const toDate = (
+const toWrittenDate = (
   year: string | number | undefined,
   monthText: string | undefined,
   dayText: string | undefined,
-): Date | undefined => {
+): WrittenDate | undefined => {
   const month = Number(monthText);
-  const endOfMonth = new Date(Date.UTC(Number(year), month, 0));
-  const day = dayText === undefined ? endOfMonth.getUTCDate() : Number(dayText);
-  const isOnCalendar = month >= 1 && month <= 12 && day >= 1 && day <= endOfMonth.getUTCDate();
-  return isOnCalendar ? new Date(Date.UTC(Number(year), month - 1, day)) : undefined;
+  const endOfMonth = new Date(Date.UTC(Number(year), month, 0)).getUTCDate();
+  const toDay = (day: number): string =>
+    new Date(Date.UTC(Number(year), month - 1, day)).toISOString().slice(0, 10);
+  if (month < 1 || month > 12) return undefined;
+  if (dayText === undefined) return { firstDay: toDay(1), lastDay: toDay(endOfMonth) };
+  const day = Number(dayText);
+  return day >= 1 && day <= endOfMonth ? { firstDay: toDay(day), lastDay: toDay(day) } : undefined;
 };

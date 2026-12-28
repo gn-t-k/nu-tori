@@ -1,4 +1,4 @@
-import type { RejectedRow } from "../domain/check-menu-rows";
+import type { RememberedRow } from "../domain/check-menu-rows";
 import type { MenuItem } from "../domain/menu";
 import type { CatalogDatabase } from "./catalog-database";
 import { catalogTables } from "./catalog-tables";
@@ -10,16 +10,16 @@ export const insertMenu = (
   db: CatalogDatabase,
   {
     items,
-    rejectedRows,
+    rememberedRows,
     ...menu
   }: Omit<typeof menus.$inferInsert, "id"> & {
     items: readonly MenuItem[];
-    rejectedRows: readonly RejectedRow[];
+    rememberedRows: readonly RememberedRow[];
   },
 ): number => {
   const { id: menuId } = db.insert(menus).values(menu).returning().get();
   for (const [position, item] of items.entries()) insertItem(db, { menuId, position, item });
-  for (const { name, size, reason } of rejectedRows) {
+  for (const { name, size, reason } of rememberedRows) {
     db.insert(menuRejectedSizes).values({ menuId, name, size, reason }).run();
   }
   return menuId;

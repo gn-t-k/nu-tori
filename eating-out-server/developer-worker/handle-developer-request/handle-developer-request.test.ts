@@ -119,6 +119,16 @@ describe("開発者の入口", () => {
       expect(fetchSpy).not.toHaveBeenCalled();
     });
 
+    test("長すぎる文字列と、多すぎる栄養と、知らない単位の登録を 400 にすること", async () => {
+      const responses = await Promise.all(
+        oversizedRows.map((row) =>
+          send("test-grow-key", "register", { ...registrationInput, rows: [row] }),
+        ),
+      );
+      expect(responses.map(({ status }) => status)).toEqual([400, 400, 400, 400, 400, 400]);
+      expect(fetchSpy).not.toHaveBeenCalled();
+    });
+
     test("形の違う登録を 400 にすること（行が無い、負の値、指紋の形、知らない欄）", async () => {
       const [row] = sampleTable.rows;
       const responses = await Promise.all(
@@ -183,6 +193,16 @@ const registrationInput = {
   contentHash: "0".repeat(64),
   rows: sampleTable.rows,
 };
+
+const fiber = { nutrient: "食物繊維", amount: 1, unit: "g" };
+const oversizedRows = [
+  { section: "見".repeat(201) },
+  { name: "見".repeat(201) },
+  { size: "見".repeat(201) },
+  { others: [{ ...fiber, nutrient: "見".repeat(201) }] },
+  { others: Array.from({ length: 51 }, () => fiber) },
+  { others: [{ ...fiber, unit: "グラム" }] },
+].map((change) => ({ ...sampleTable.rows[0], ...change }));
 
 const searchReason = async (): Promise<string | undefined> => {
   const answer = await exports.default.search({ shop: "テスト食堂", item: "見本丼" });

@@ -1,7 +1,9 @@
 export {
   checkMenuRows,
+  isRememberedRow,
   type MenuCheck,
   type RejectedRow,
+  type RememberedRow,
   type TableRejection,
 } from "./check-menu-rows";
-export { rowRejectionReasons, type RowRejectionReason } from "./row-rejection-reason";
+export { reasonsOfRememberedRows, type RowRejectionReason } from "./row-rejection-reason";

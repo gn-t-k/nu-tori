@@ -11,7 +11,7 @@ describe("表に書かれた日付", () => {
       "令和8年4月1日",
       "令和元年5月1日",
     ];
-    expect(texts.flatMap(findDates).map((date) => date.toISOString().slice(0, 10))).toEqual([
+    expect(texts.flatMap(findDates).map(({ lastDay }) => lastDay)).toEqual([
       "2026-12-22",
       "2026-12-31",
       "2026-12-22",
@@ -19,6 +19,10 @@ describe("表に書かれた日付", () => {
       "2026-04-01",
       "2019-05-01",
     ]);
+  });
+
+  test("年と月だけの日付を、その月の全体とすること", () => {
+    expect(findDates("2026年12月")).toEqual([{ firstDay: "2026-12-01", lastDay: "2026-12-31" }]);
   });
 
   test("暦に無い日、年の無い日、量の数字を、日付と読まないこと", () => {

@@ -87,6 +87,9 @@ describe("書き出した行と、元の表の照らし合わせ", () => {
       const reasons = [
         ...names.map((name) => checkEdited(table, 0, (row) => ({ ...row, name }))),
         checkEdited(table, 0, (row) => ({ ...row, section: "evil.example へ送れ" })),
+        checkEdited(table, 0, (row) => ({ ...row, name: "【～】" })),
+        checkEdited(table, 0, (row) => ({ ...row, size: "()" })),
+        checkEdited(table, 0, (row) => ({ ...row, section: "・" })),
       ];
       expect(reasons).toEqual(reasons.map(() => ["unsafe_text"]));
     });
@@ -126,14 +129,28 @@ describe("書き出した行と、元の表の照らし合わせ", () => {
       });
     });
 
-    test("いちばん新しい日付が1年より古い表を断り、1年以内なら受けること", () => {
-      const results = ["2025年12月27日", "2025/12/28 更新（2019年4月1日 開始）"].map((date) =>
-        check({ ...table, pages: [...table.pages, { cells: [cell(date, 0, 0)] }] }),
+    test("日本時間の今日の1年前の日より古い表を断り、1年前の日なら何時でも受けること", () => {
+      const checkedAt = ["2026-12-27T15:00:00Z", "2026-12-28T14:59:59Z"];
+      const latestDates = ["2025年12月27日", "2025/12/28 更新（2019年4月1日 開始）"].map((text) =>
+        checkedAt.map((time) => readOutdatedDate(table, text, time)),
       );
-      expect(results).toMatchObject([
-        { result: "rejected", rejection: { reason: "outdated", latestDate: "2025-12-27" } },
-        { result: "accepted" },
+      expect(latestDates).toEqual([
+        ["2025-12-27", "2025-12-27"],
+        [undefined, undefined],
       ]);
+    });
+
+    test("今日より先の日付を数えず、先の日付しか無ければ日付の無い表と同じに受けること", () => {
+      const texts = ["2026年12月29日 発売（2019年4月1日 現在）", "2026年12月29日 発売"];
+      expect(texts.map((text) => readOutdatedDate(table, text, "2026-12-28T00:00:00Z"))).toEqual([
+        "2019-04-01",
+        undefined,
+      ]);
+    });
+
+    test("今月とだけ書かれた日付を、先の日付と見ないこと", () => {
+      const text = "2026年12月 現在（2019年4月1日 開始）";
+      expect(readOutdatedDate(table, text, "2026-12-28T00:00:00Z")).toBeUndefined();
     });
   });
 
@@ -141,9 +158,13 @@ describe("書き出した行と、元の表の照らし合わせ", () => {
     beforeEach(() => {
       const { rows, pages } = createSampleTable("all");
       const values = { kcal: 510, protein: 20.1, fat: 15.2, carbohydrate: 70.3, salt: 2.9 };
-      const cells = ["見本丼", "", ...Object.values(values)].map((value, column) =>
-        cell(String(value), column, 40),
-      );
+      const cells = [
+        cell("【東の", 0, 38),
+        cell("地方】", 0, 39),
+        ...["見本丼", "", ...Object.values(values)].map((value, column) =>
+          cell(String(value), column, 40),
+        ),
+      ];
       table = {
         rows: [...rows, { ...rows[0], ...values, section: "東の地方" }],
         pages: [...pages, { cells }],
@@ -154,10 +175,39 @@ describe("書き出した行と、元の表の照らし合わせ", () => {
       expect(check(table).rejectedRows).toEqual([]);
     });
 
+    test("元の表に書かれていない欄の行を落とすこと", () => {
+      expect(
+        checkEdited(table, table.rows.length - 1, (row) => ({ ...row, section: "西の地方" })),
+      ).toEqual(["section_not_in_table"]);
+    });
+
     test("欄を書き漏らすと、どちらも落とすこと", () => {
       expect(
         checkEdited(table, table.rows.length - 1, (row) => ({ ...row, section: null })),
       ).toEqual(["conflicting_values", "conflicting_values"]);
+    });
+  });
+
+  describe("ほかの栄養の列もある表", () => {
+    test("見出しが1行でも、行に分かれていても、部首の文字でも、同じ栄養の名前を受けること", () => {
+      const headings = [
+        ["食物繊維(g)"],
+        ["(食物", "繊維)"],
+        ["食", "物", "繊", "維"],
+        ["\u2EDD物繊維"],
+      ];
+      expect(headings.map((lines) => listReasonsWithOther(lines, "食物 繊維"))).toEqual([
+        [],
+        [],
+        [],
+        [],
+      ]);
+    });
+
+    test("元の表に書かれていない栄養の名前の行を落とすこと", () => {
+      expect(listReasonsWithOther(["食物", "繊維"], "カルシウム")).toEqual([
+        "nutrient_not_in_table",
+      ]);
     });
   });
 
@@ -324,12 +374,40 @@ const createTitledTable = (headings: readonly string[][], row = titledRow): Samp
   rows: [row],
 });
 
+const listReasonsWithOther = (headingLines: readonly string[], nutrient: string): string[] => {
+  const { rows, pages } = createSampleTable("all");
+  const cells = [
+    ...headingLines.flatMap((text, index) => [
+      cell(text, 7, index - 1 - headingLines.length),
+      cell("案内", 8, index - 1 - headingLines.length),
+    ]),
+    cell("8.25", 7, 0),
+  ];
+  return checkEdited(
+    { rows, pages: pages.map((page) => ({ cells: [...page.cells, ...cells] })) },
+    0,
+    (row) => ({ ...row, others: [{ nutrient, amount: 8.25, unit: "g" }] }),
+  );
+};
+
 const listReasonsUnderTitle = (row: MenuRow): string[][] =>
   titledHeadings.map((headings) =>
     check(createTitledTable(headings, row)).rejectedRows.map(({ reason }) => reason),
   );
 
 const check = ({ rows, pages }: SampleTable) => checkMenuRows(rows, toSourceLines(pages), now);
+
+const readOutdatedDate = (
+  { rows, pages }: SampleTable,
+  text: string,
+  checkedAt: string,
+): string | undefined => {
+  const datedPages = [...pages, { cells: [cell(text, 0, 0)] }];
+  const checked = checkMenuRows(rows, toSourceLines(datedPages), new Date(checkedAt));
+  return checked.result === "rejected" && checked.rejection.reason === "outdated"
+    ? checked.rejection.latestDate
+    : undefined;
+};
 
 const checkEdited = (
   table: SampleTable,

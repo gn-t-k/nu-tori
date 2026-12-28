@@ -1,6 +1,7 @@
 import { env, runInDurableObject } from "cloudflare:test";
 import { drizzle } from "drizzle-orm/durable-sqlite";
 import type { FailureReason } from "../domain/failure-reason";
+import type { Nutrition } from "../domain/search-answer";
 import { normalizeName } from "../domain/normalize-name";
 import { catalogTables } from "../durable-object/catalog-tables";
 import { getCatalogDurableObject } from "../durable-object/get-catalog-durable-object";
@@ -17,7 +18,7 @@ type SeedSize = {
   size: string | null;
   kcal: number;
   others?: [number, number, number, number];
-  nutrients?: { nutrient: string; amount: number; unit: string }[];
+  nutrients?: Nutrition["others"];
 };
 
 export type SeedShop = {

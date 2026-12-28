@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
 import { match } from "ts-pattern";
-import type { MenuCheck, RejectedRow } from "../domain/check-menu-rows";
+import { isRememberedRow, type MenuCheck, type RememberedRow } from "../domain/check-menu-rows";
 import type { Menu, MenuItem } from "../domain/menu";
 import { normalizeName } from "../domain/normalize-name";
 import type { Domain } from "../domain/parse-domain";
@@ -51,9 +51,9 @@ export const saveRegistration = (
       return { result: "table_rejected", rejection, rejectedRows };
     })
     .with({ result: "accepted" }, ({ items, rejectedRows }): RegisterAnswer => {
-      const sameMenuId = findSameCurrentMenu(db, shopId, { contentHash, items, rejectedRows });
-      const menuId =
-        sameMenuId ?? insertMenu(db, { shopId, contentHash, readAt: now, items, rejectedRows });
+      const menu = { contentHash, items, rememberedRows: rejectedRows.filter(isRememberedRow) };
+      const sameMenuId = findSameCurrentMenu(db, shopId, menu);
+      const menuId = sameMenuId ?? insertMenu(db, { ...menu, shopId, readAt: now });
       db.insert(checkConfirmations).values({ checkId, shopId, menuId, confirmedAt: now }).run();
       return {
         result: "registered",
@@ -93,7 +93,7 @@ const saveShop = (
 const findSameCurrentMenu = (
   db: CatalogDatabase,
   shopId: number,
-  checked: { contentHash: string; items: MenuItem[]; rejectedRows: RejectedRow[] },
+  checked: { contentHash: string; items: MenuItem[]; rememberedRows: RememberedRow[] },
 ): number | undefined => {
   const current = findCurrentMenu(db, shopId);
   if (current === undefined) return undefined;
@@ -106,7 +106,7 @@ const findSameCurrentMenu = (
   const isSame =
     saved?.contentHash === checked.contentHash &&
     writeMenuKey(readMenu(db, menuId)) ===
-      writeMenuKey({ items: checked.items, rejectedSizes: checked.rejectedRows });
+      writeMenuKey({ items: checked.items, rejectedSizes: checked.rememberedRows });
   return isSame ? menuId : undefined;
 };
 

@@ -10,6 +10,7 @@ import type { MenuRow, NonEmpty } from "../menu-row";
 import type { SourceLine } from "../to-source-lines";
 import { createEnergyCheck } from "./create-energy-check";
 import { createLabelMatcher } from "./create-label-matcher";
+import { createTextFinder } from "./create-text-finder";
 import { indexLines } from "./index-lines";
 import { lineRules, type PlacedTable } from "./line-rules";
 import { type PlacedRow, placeRows, type RowPlacement } from "./place-rows";
@@ -17,6 +18,11 @@ import type { RowRejectionReason } from "./row-rejection-reason";
 import { toLabel } from "./to-label";
 
 export type RejectedRow = Pick<MenuRow, "name" | "size"> & { reason: RowRejectionReason };
+
+export type RememberedRow = RejectedRow & { reason: Exclude<RowRejectionReason, "unsafe_text"> };
+
+export const isRememberedRow = (row: RejectedRow): row is RememberedRow =>
+  row.reason !== "unsafe_text";
 
 export type TableRejection =
   | { reason: "outdated"; latestDate: string }
@@ -62,7 +68,7 @@ const findRejectionReason = (
   table: PlacedTable,
   conflictingKeys: ReadonlySet<string>,
 ): RowRejectionReason | undefined => {
-  if (!isRowOfPlainText(placement.row)) return "unsafe_text";
+  if (!isRowOfReadableText(placement.row)) return "unsafe_text";
   if (conflictingKeys.has(toSizeKey(placement.row))) return "conflicting_values";
   if (placement.line === undefined) return "numbers_not_on_line";
   return lineRules.find(({ isBroken }) => isBroken(placement, table))?.reason;
@@ -73,7 +79,8 @@ const placeTable = (rows: readonly MenuRow[], lines: readonly SourceLine[]): Pla
     name: createLabelMatcher(rows.map(({ name }) => name)),
     size: createLabelMatcher(rows.flatMap(({ size }) => size ?? [])),
   };
-  const placements = placeRows(rows, indexLines(lines), labels);
+  const index = indexLines(lines);
+  const placements = placeRows(rows, index, labels);
   const rowsByItemName = Map.groupBy(rows, ({ name }) => toLabel(name));
   return {
     placements,
@@ -87,21 +94,20 @@ const placeTable = (rows: readonly MenuRow[], lines: readonly SourceLine[]): Pla
       ]),
     ),
     isEnergyLabeled: createEnergyCheck(placements.filter(isPlaced)),
+    isWritten: createTextFinder(index.lines),
   };
 };
 
 const isPlaced = (placement: RowPlacement): placement is PlacedRow => placement.line !== undefined;
 
-const isRowOfPlainText = ({ section, name, size, others }: MenuRow): boolean =>
-  isPlainText(name, maximumNameLength) &&
-  (section === null || isPlainText(section, maximumNameLength)) &&
-  (size === null || isPlainText(size, maximumSizeLength)) &&
-  others.every(
-    ({ nutrient, unit }) =>
-      isPlainText(nutrient, maximumNutrientLength) && isPlainText(unit, maximumUnitLength),
-  );
+const isRowOfReadableText = ({ section, name, size, others }: MenuRow): boolean =>
+  isReadableText(name, maximumNameLength) &&
+  (section === null || isReadableText(section, maximumNameLength)) &&
+  (size === null || isReadableText(size, maximumSizeLength)) &&
+  others.every(({ nutrient }) => isReadableText(nutrient, maximumNutrientLength));
 
-const maximumUnitLength = 10;
+const isReadableText = (text: string, maximumLength: number): boolean =>
+  isPlainText(text, maximumLength) && toLabel(text) !== "";
 
 const findConflictingKeys = (rows: readonly MenuRow[]): ReadonlySet<string> =>
   new Set(
@@ -120,37 +126,60 @@ const toValuesKey = ({ kcal, protein, fat, carbohydrate, salt, others }: MenuRow
   ]);
 
 const rejectOutdated = (lines: readonly SourceLine[], now: Date): TableRejection | undefined => {
-  const dates = lines.flatMap(({ text }) => findDates(text)).map((date) => date.getTime());
-  if (dates.length === 0) return undefined;
-  const latest = new Date(Math.max(...dates));
-  const oneYearAgo = new Date(now);
-  oneYearAgo.setUTCFullYear(now.getUTCFullYear() - 1);
-  return latest < oneYearAgo
-    ? { reason: "outdated", latestDate: latest.toISOString().slice(0, 10) }
+  const today = toDayInJapan(now);
+  const latestDate = lines
+    .flatMap(({ text }) => findDates(text))
+    .filter(({ firstDay }) => firstDay <= today)
+    .map(({ lastDay }) => lastDay)
+    .toSorted()
+    .at(-1);
+  return latestDate !== undefined && latestDate < toSameDayLastYear(today)
+    ? { reason: "outdated", latestDate }
     : undefined;
 };
+
+const toDayInJapan = (time: Date): string =>
+  new Date(time.getTime() + 9 * 3_600_000).toISOString().slice(0, 10);
+
+const toSameDayLastYear = (day: string): string => `${Number(day.slice(0, 4)) - 1}${day.slice(4)}`;
 
 const rejectManyRejectedRows = (
   rejectedCount: number,
   rowCount: number,
 ): TableRejection | undefined =>
-  rejectedCount > rowCount * 0.3
+  rejectedCount > rowCount * maximumRejectedShare
     ? { reason: "too_many_rejected_rows", rejectedCount, rowCount }
     : undefined;
+
+const maximumRejectedShare = 0.3;
 
 const rejectEnergyMismatch = (rows: readonly MenuRow[]): TableRejection | undefined => {
   const energies = rows.flatMap(({ kcal, protein, fat, carbohydrate }) =>
     protein === null || fat === null || carbohydrate === null
       ? []
-      : [{ kcal, computed: protein * 4 + fat * 9 + carbohydrate * 4 }],
+      : [
+          {
+            kcal,
+            computed:
+              protein * kcalPerGram.protein +
+              fat * kcalPerGram.fat +
+              carbohydrate * kcalPerGram.carbohydrate,
+          },
+        ],
   );
   const mismatchedCount = energies.filter(
-    ({ kcal, computed }) => Math.abs(computed - kcal) > Math.max(kcal * 0.15, 15),
+    ({ kcal, computed }) =>
+      Math.abs(computed - kcal) > Math.max(kcal * toleratedEnergyShare, toleratedKcal),
   ).length;
-  return mismatchedCount > energies.length * 0.1
+  return mismatchedCount > energies.length * maximumMismatchedShare
     ? { reason: "energy_mismatch", mismatchedCount, rowCount: energies.length }
     : undefined;
 };
+
+const kcalPerGram = { protein: 4, fat: 9, carbohydrate: 4 };
+const toleratedEnergyShare = 0.15;
+const toleratedKcal = 15;
+const maximumMismatchedShare = 0.1;
 
 const groupIntoItems = (rows: readonly MenuRow[]): MenuItem[] =>
   [...Map.groupBy(rows, ({ section, name }) => JSON.stringify([section, name])).values()].flatMap(

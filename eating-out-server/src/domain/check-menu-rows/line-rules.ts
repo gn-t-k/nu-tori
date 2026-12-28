@@ -16,6 +16,7 @@ export type PlacedTable = {
   sizes: ReadonlySet<string>;
   sizesByItemName: ReadonlyMap<string, readonly string[]>;
   isEnergyLabeled: (placed: PlacedRow) => boolean;
+  isWritten: (text: string) => boolean;
 };
 
 export type LineRule = {
@@ -59,12 +60,14 @@ const isLineOfAnotherItem: LineRule["isBroken"] = ({ row, line }, { itemNames })
     !line.label.includes(toLabel(row.name)) &&
     itemNames.some(
       (other) =>
-        other.length > 2 &&
+        other.length >= shortestDistinctiveNameLength &&
         !own.some((label) => label.includes(other)) &&
         line.label.startsWith(other),
     )
   );
 };
+
+const shortestDistinctiveNameLength = 3;
 
 const countMacronutrients = ({ protein, fat, carbohydrate }: MenuRow): number =>
   [protein, fat, carbohydrate].filter((amount) => amount !== null).length;
@@ -75,13 +78,21 @@ const areMacronutrientsPartlyOmitted: LineRule["isBroken"] = ({ row }) =>
 const areMacronutrientsOmitted: LineRule["isBroken"] = ({ row, line }) => {
   if (countMacronutrients(row) > 0) return false;
   const written = new Set([row.kcal, row.salt, ...row.others.map(({ amount }) => amount)]);
-  const leftNumbers = line.cells
+  const numbersMissingFromRow = line.cells
     .map(({ text }) => /^(\d+(?:\.\d+)?)(?:m?g|kcal)?$/iu.exec(withoutDigitSeparators(text).trim()))
     .filter((matched) => matched !== null && !written.has(Number(matched[1])));
-  return leftNumbers.length >= 3;
+  return numbersMissingFromRow.length >= macronutrientCount;
 };
 
+const macronutrientCount = 3;
+
 const isEnergyUnlabeled: LineRule["isBroken"] = (placed, table) => !table.isEnergyLabeled(placed);
+
+const isSectionUnwritten: LineRule["isBroken"] = ({ row }, { isWritten }) =>
+  row.section !== null && !isWritten(row.section);
+
+const isNutrientUnwritten: LineRule["isBroken"] = ({ row }, { isWritten }) =>
+  row.others.some(({ nutrient }) => !isWritten(nutrient));
 
 export const lineRules: readonly LineRule[] = [
   { reason: "name_not_on_line", isBroken: isNameMisplaced },
@@ -91,6 +102,8 @@ export const lineRules: readonly LineRule[] = [
   { reason: "macronutrients_partly_omitted", isBroken: areMacronutrientsPartlyOmitted },
   { reason: "macronutrients_omitted", isBroken: areMacronutrientsOmitted },
   { reason: "energy_not_labeled", isBroken: isEnergyUnlabeled },
+  { reason: "section_not_in_table", isBroken: isSectionUnwritten },
+  { reason: "nutrient_not_in_table", isBroken: isNutrientUnwritten },
 ];
 
 const findRunOnPage = (

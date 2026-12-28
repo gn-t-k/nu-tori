@@ -120,6 +120,17 @@ describe("店の表の登録", () => {
       expect(await search("見本カレー")).toMatchObject({ answer: "found" });
     });
 
+    test("使う側に渡せない品名の行は、答えで返すだけで保存せず、登録し直しても表が増えないこと", async () => {
+      const [first, ...rest] = table.rows;
+      const rows: NonEmpty<MenuRow> = [{ ...first, name: "見本丼 https://evil.example/" }, ...rest];
+      const answer = await exports.DeveloperOperations.register({ ...registration, rows });
+      expect(answer).toMatchObject({ menu: "added", rejectedRows: [{ reason: "unsafe_text" }] });
+      expect(await countRows()).toMatchObject({ menu_rejected_sizes: 0 });
+      expect(await exports.DeveloperOperations.register({ ...registration, rows })).toMatchObject({
+        menu: "unchanged",
+      });
+    });
+
     test("3割を超えて落ちたら、表は入れず、受け入れなかった中身を記録すること", async () => {
       const [first, ...rest] = table.rows;
       const rows: NonEmpty<MenuRow> = [

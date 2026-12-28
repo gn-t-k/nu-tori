@@ -4,6 +4,7 @@ import { z } from "zod";
 import type { DeveloperOperations } from "../src";
 import type { MenuRow } from "../src/domain/menu-row";
 import type { SourceRequest } from "../src/domain/registration";
+import { nutrientUnits } from "../src/domain/search-answer";
 import { isShopName } from "../src/domain/is-shop-name";
 import { parseDomain } from "../src/domain/parse-domain";
 import { parseOfficialUrl } from "../src/domain/parse-official-url";
@@ -37,13 +38,24 @@ const define = <Schema extends z.ZodType>(definition: {
   },
 });
 
+const maximumRowCount = 5000;
+const maximumCalledNameCount = 20;
+const maximumDomainCount = 20;
+const maximumOtherNutrientCount = 50;
+const maximumTextLength = 200;
+const maximumDomainLength = 253;
+const maximumUrlLength = 2000;
+
 const shop = z.string().refine(isShopName, "店の名前として読めない");
-const domain = z.string().transform((text, context) => {
-  const parsed = parseDomain(text);
-  if (parsed !== undefined) return parsed;
-  context.addIssue({ code: "custom", message: "ドメインとして読めない" });
-  return z.NEVER;
-});
+const domain = z
+  .string()
+  .max(maximumDomainLength)
+  .transform((text, context) => {
+    const parsed = parseDomain(text);
+    if (parsed !== undefined) return parsed;
+    context.addIssue({ code: "custom", message: "ドメインとして読めない" });
+    return z.NEVER;
+  });
 const target = z.discriminatedUnion("scope", [
   z.strictObject({ scope: z.literal("service") }),
   z.strictObject({ scope: z.literal("domain"), domain }),
@@ -52,28 +64,27 @@ const target = z.discriminatedUnion("scope", [
 const targetInput = z.strictObject({ target });
 const shopInput = z.strictObject({ shop });
 
-const maximumRowCount = 5000;
-const maximumCalledNameCount = 20;
-const maximumDomainCount = 20;
-
 const requestFields = {
   shop,
   domains: z.tuple([domain], domain).refine((domains) => domains.length <= maximumDomainCount, {
     message: `公式のドメインは${maximumDomainCount}個まで`,
   }),
-  url: z.string(),
+  url: z.string().max(maximumUrlLength),
 };
+const text = z.string().max(maximumTextLength);
 const amount = z.number().nonnegative();
 const row = z.strictObject({
-  section: z.string().nullable(),
-  name: z.string(),
-  size: z.string().nullable(),
+  section: text.nullable(),
+  name: text,
+  size: text.nullable(),
   kcal: amount,
   protein: amount.nullable(),
   fat: amount.nullable(),
   carbohydrate: amount.nullable(),
   salt: amount.nullable(),
-  others: z.array(z.strictObject({ nutrient: z.string(), amount, unit: z.string() })),
+  others: z
+    .array(z.strictObject({ nutrient: text, amount, unit: z.enum(nutrientUnits) }))
+    .max(maximumOtherNutrientCount),
 }) satisfies z.ZodType<MenuRow>;
 
 const readOfficialUrl = <Fields extends { url: string; domains: SourceRequest["domains"] }>(
