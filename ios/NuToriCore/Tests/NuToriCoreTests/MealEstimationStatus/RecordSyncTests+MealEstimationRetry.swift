@@ -115,6 +115,31 @@ extension RecordSyncTests {
         }
     }
 
+    @Suite("やり直せるかを読まない前の版で、推定できなかった食事を受け取っていて、更新したとき")
+    struct MealEstimationFailedBeforeUpdate {
+        @Test("はじめから取り直し、やり直せる状態にすること。次の同期では取り直さないこと")
+        func becomesRetryable() async throws {
+            let mealId = MealEstimationRetry.mealId
+            let device = try await MealEstimationRetry.device()
+            let saved = try #require(device.store.state)
+            device.store.cache.write(.failed, forMealId: mealId)
+            try await device.store.apply(
+                SyncBoxResult(
+                    syncState: SyncState(
+                        afterSequence: saved.afterSequence, hasCompletedInitialPull: true,
+                        readableKinds: saved.readableKinds, startedOn: saved.startedOn,
+                        readingVersion: 0)))
+
+            _ = try await device.recordSync.sync()
+            let afterUpdate = MealEstimationRetry.status(on: device)
+            device.store.cache.write(.failed, forMealId: mealId)
+            _ = try await device.recordSync.sync()
+
+            #expect(afterUpdate == .failedRetryable)
+            #expect(MealEstimationRetry.status(on: device) == .failed)
+        }
+    }
+
     @Suite("サーバーに無い食事の推定をやり直したとき")
     struct MealEstimationRetryOfMissingMeal {
         @Test("食事と推定の状態を外し、記録できなかったと出すこと")

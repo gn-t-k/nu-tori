@@ -111,7 +111,9 @@ public struct RejectedMealLine: Hashable, Sendable {
     }
 
     public func placement(in card: MealCard?) -> Placement {
-        guard let card else { return .timeline }
+        guard let card else {
+            return subject == .estimationRetry ? .belowEstimationRetry : .timeline
+        }
         let dishes = card.contents.dishes
         func dishPlacement(_ dish: DishPlace) -> Placement {
             dishes.contains { $0.dish.id == dish.id }

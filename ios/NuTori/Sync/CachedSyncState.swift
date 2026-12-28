@@ -9,6 +9,7 @@ nonisolated final class CachedSyncState {
     var hasCompletedInitialPull: Bool
     var readableKinds: [String]
     var startedOn: String?
+    var readingVersion: Int = 0
 
     init(_ state: SyncState) {
         singletonKey = Self.onlyKey
@@ -23,7 +24,8 @@ nonisolated final class CachedSyncState {
             afterSequence: afterSequence,
             hasCompletedInitialPull: hasCompletedInitialPull,
             readableKinds: Set(readableKinds.compactMap(RecordKindName.init(rawValue:))),
-            startedOn: startedOn
+            startedOn: startedOn,
+            readingVersion: readingVersion
         )
     }
 
@@ -32,6 +34,7 @@ nonisolated final class CachedSyncState {
         hasCompletedInitialPull = state.hasCompletedInitialPull
         readableKinds = Self.names(of: state.readableKinds)
         startedOn = state.startedOn
+        readingVersion = state.readingVersion
     }
 
     private static func names(of kinds: Set<RecordKindName>) -> [String] {

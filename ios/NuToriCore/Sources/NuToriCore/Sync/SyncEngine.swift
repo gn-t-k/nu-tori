@@ -849,7 +849,9 @@ public actor SyncEngine {
                 startedOn: nil
             )
         }
-        if readableKinds.isSubset(of: saved.readableKinds) {
+        if readableKinds.isSubset(of: saved.readableKinds),
+            saved.readingVersion >= SyncState.currentReadingVersion
+        {
             return saved
         }
         let restarted = SyncState(
