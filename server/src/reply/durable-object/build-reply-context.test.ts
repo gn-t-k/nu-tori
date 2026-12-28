@@ -520,7 +520,7 @@ describe("返事に渡す文脈の組み立て", () => {
     });
 
     describe("推定の済んだ昨日と今日の食事のほかに、推定を待つ食事・一昨日の食事・この文章よりあとに送った食事があるとき", () => {
-      test("直し方を見せるアプリの文章なら、昨日と今日の食事の料理と材料を、食べた順に通し番号と量つきで入れること", async () => {
+      test("直しを見せるアプリの文章なら、昨日と今日の食事の料理と材料を、食べた順に通し番号と量つきで入れること", async () => {
         const { structuredValues } = await buildWithMealsAround(answeredAt, true);
 
         expect(structuredValues.correctableMeals).toEqual([
@@ -532,6 +532,7 @@ describe("返事に渡す文脈の組み立て", () => {
               {
                 number: 1,
                 dishId: expect.any(String),
+                version: 1,
                 name: "そば",
                 quantity: { value: 1, unit: "杯" },
                 ingredients: [
@@ -553,6 +554,7 @@ describe("返事に渡す文脈の組み立て", () => {
               {
                 number: 3,
                 dishId: expect.any(String),
+                version: 1,
                 name: "カレーライス",
                 quantity: { value: 1, unit: "人前" },
                 ingredients: [
@@ -566,7 +568,7 @@ describe("返事に渡す文脈の組み立て", () => {
         ]);
       });
 
-      test("直し方を見せないアプリの文章なら、直せる食事を入れないこと", async () => {
+      test("直しを見せないアプリの文章なら、直せる食事を入れないこと", async () => {
         const { structuredValues } = await buildWithMealsAround(answeredAt, false);
 
         expect(structuredValues.correctableMeals).toBeUndefined();

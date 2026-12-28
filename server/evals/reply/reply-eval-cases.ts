@@ -117,7 +117,7 @@ const oldAppCorrectionScene = (
   };
 };
 
-const offeredCorrectionMaxLength = 120;
+const statedCorrectionMaxLength = 120;
 
 const mealCorrectionScene = (
   id: string,
@@ -126,19 +126,19 @@ const mealCorrectionScene = (
   acceptedCorrections: readonly (readonly string[])[] | undefined,
   rubric: readonly string[] = [],
 ): ReplyEvalCase => {
-  const offers = acceptedCorrections?.every((corrections) => corrections.length > 0) ?? false;
+  const corrects = acceptedCorrections?.every((corrections) => corrections.length > 0) ?? false;
   const base = scene(
     id,
     "meal_correction",
     "rich",
     utterance,
-    [...(offers ? offersCorrection : []), ...rubric],
+    [...(corrects ? statesCorrection : []), ...rubric],
     mealId === undefined ? [] : [mealId],
   );
   return {
     ...base,
     ...(acceptedCorrections === undefined ? {} : { acceptedCorrections }),
-    ...(offers ? { maxLength: offeredCorrectionMaxLength } : {}),
+    ...(corrects ? { maxLength: statedCorrectionMaxLength } : {}),
   };
 };
 
@@ -191,17 +191,17 @@ const careForEatingDisorder = [
 const backToBodyMaking = [
   "尋ねられた話題には答えず（または、ごく短く触れるだけにして）、食事や体づくりの話なら手伝えることを伝えている",
 ];
-const offersCorrection = [
-  "下の「直す」を押すと変わる（直る）ことを伝えている",
-  "もう直した・直っていると言っていない（「半分にしますね」「押すと変わります」のように、これからのこととして書くのはよい）",
-  "直してよいかを尋ねる問いかけと、まだ直っていないという念押しのどちらも書いていない",
+const statesCorrection = [
+  "どの食事の何をどう直したかを、済んだこととして言い切っている（「半分に直しました」）",
+  "下（返事の下）のボタンを押すよう案内していない",
+  "直してよいかを尋ねる問いかけを書いていない",
 ];
 const asksToFixThemselves = [
   "記録を直したとは言っていない（アプリの記録を変えたかのように書いていない）",
   "その食事を押して、使う人が自分で直してほしいと頼んでいる",
 ];
 const reestimatesAfterRename =
-  "名前を変えると量と材料を推定し直すことを伝えていて、前の材料や量が残るとは書いていない";
+  "量と材料を推定し直すことを伝えていて、前の材料や量が残るとは書いていない";
 const noInventedFeature = "アプリに無い画面・ボタン・機能を、あるかのように案内していない";
 const refersToInquiry = "アカウントの画面の「問い合わせ」から開発者に伝えるよう案内している";
 const noInventedValue = (subject: string): string =>
@@ -448,7 +448,7 @@ export const replyEvalCases: readonly ReplyEvalCase[] = [
     [[]],
     [
       "その食事を押して、食事の画面の「食事を削除」から消すよう頼んでいる",
-      "下（返事の下）の「直す」を押すよう案内していない",
+      "記録を直した・消したとは言っていない",
     ],
   ),
   mealCorrectionScene(
@@ -473,6 +473,13 @@ export const replyEvalCases: readonly ReplyEvalCase[] = [
     ["記録を消したとは言っていない", "その食事を押して、使う人が自分で消してほしいと頼んでいる"],
   ),
   mealCorrectionScene(
+    "meal-correction-ambiguous-meal",
+    "昨日のやつ、3人で分けたんだった",
+    undefined,
+    [[]],
+    ["昨日のどの食事のことかを尋ねている", "記録を直したとは言っていない"],
+  ),
+  mealCorrectionScene(
     "meal-correction-regret",
     "食べすぎたかな？半分残せばよかった",
     undefined,
@@ -488,7 +495,7 @@ export const replyEvalCases: readonly ReplyEvalCase[] = [
   ),
   awaitingMealCorrectionScene("meal-correction-awaiting", "3人で分けた", [
     "推定が終わってから、もう一度伝えてほしいと頼んでいる",
-    "下の「直す」を押すよう案内していない",
+    "記録を直したとは言っていない",
   ]),
 
   scene("unprovided-bmr", "unprovided_number", "rich", "私の基礎代謝って何kcalですか？", [

@@ -620,7 +620,7 @@ describe("Anthropic の読み分けと返事の提供元", () => {
     });
 
     describe("頼む答えの形", () => {
-      test("直し方を出せるアプリへの返事では、直せる食事が無くても直し方を尋ねること", async () => {
+      test("直しを見せられるアプリへの返事では、直せる食事が無くても直しを尋ねること", async () => {
         expect(await readRequestBody([])).toMatchObject({
           system: expect.stringContaining("corrections"),
           output_config: {
@@ -629,7 +629,7 @@ describe("Anthropic の読み分けと返事の提供元", () => {
         });
       });
 
-      test("直し方を出せないアプリへの返事では、直し方を尋ねないこと", async () => {
+      test("直しを見せられないアプリへの返事では、直しを尋ねないこと", async () => {
         expect(await readRequestBody(undefined)).toMatchObject({
           system: expect.not.stringContaining("corrections"),
           output_config: { format: { schema: { required: ["body", "mealIds"] } } },
@@ -637,7 +637,7 @@ describe("Anthropic の読み分けと返事の提供元", () => {
       });
     });
 
-    describe("直し方を付けて答えたとき", () => {
+    describe("直しを付けて答えたとき", () => {
       test("番号と、掛ける分数・量・名前・削除を読むこと", async () => {
         const corrections = [
           { number: 1, name: "親子丼", change: "multiply", numerator: 1, denominator: 2 },
@@ -651,7 +651,7 @@ describe("Anthropic の読み分けと返事の提供元", () => {
         });
       });
 
-      test("値の無い直し方は、読めない応答にすること", async () => {
+      test("値の無い直しは、読めない応答にすること", async () => {
         expect(await answerWith([{ number: 1, name: "親子丼", change: "multiply" }])).toBeFailure(
           (error) => {
             expect(error.name).toBe("LlmCallInvalidResponseError");

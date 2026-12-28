@@ -233,7 +233,7 @@ describe("返事に渡す文脈の文", () => {
     expect(text?.endsWith("\n## 直せる料理と材料\n無し")).toBe(true);
   });
 
-  test("直し方を出せないアプリへの返事のとき、直せる料理と材料の節を書かないこと", () => {
+  test("直しを見せられないアプリへの返事のとき、直せる料理と材料の節を書かないこと", () => {
     const text = renderReplyContext(context)[1]?.text;
 
     expect(text).not.toContain("直せる料理と材料");

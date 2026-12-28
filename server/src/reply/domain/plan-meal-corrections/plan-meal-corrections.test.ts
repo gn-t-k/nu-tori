@@ -25,7 +25,7 @@ const curryToHalf: MealCorrection = {
   toQuantity: 0.5,
 };
 
-describe("返事の答えから、食事の直し方を作る", () => {
+describe("返事の答えから、食事の直しを作る", () => {
   let meals: CorrectableMeal[];
   beforeEach(() => {
     meals = [
