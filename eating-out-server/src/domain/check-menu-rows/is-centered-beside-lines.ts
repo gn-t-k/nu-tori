@@ -10,9 +10,10 @@ export const isCenteredBesideLines = (text: string, lines: NonEmpty<IndexedLine>
   const middle = (top + bottom) / 2;
   const pitch =
     lines.length > 1 ? (bottom - top) / (lines.length - 1) : lines[0].height * singleLinePitch;
+  const margin = pitch * searchedMarginInPitches;
   const numbersStart = Math.min(...lines.map(findNumbersStart));
   const fragments = lines[0].page.cells
-    .filter(({ x, y }) => x < numbersStart && y > top - pitch * 0.9 && y < bottom + pitch * 0.9)
+    .filter(({ x, y }) => x < numbersStart && y > top - margin && y < bottom + margin)
     .filter((cell) => isFragmentOf(cell, label));
   const [whole] = fragments
     .filter((cell) => toLabelParts(cell.text).join("") === label)
@@ -22,12 +23,17 @@ export const isCenteredBesideLines = (text: string, lines: NonEmpty<IndexedLine>
     (length, { text: part }) => length + toLabel(part).length,
     0,
   );
-  if (writtenLength < label.length * 0.8) return false;
+  if (writtenLength < label.length * minimumWrittenShare) return false;
   const ys = written.map(({ y }) => y);
-  return Math.abs((Math.min(...ys) + Math.max(...ys)) / 2 - middle) <= pitch * 0.4;
+  return (
+    Math.abs((Math.min(...ys) + Math.max(...ys)) / 2 - middle) <= pitch * toleratedOffsetInPitches
+  );
 };
 
 const singleLinePitch = 1.6;
+const searchedMarginInPitches = 0.9;
+const minimumWrittenShare = 0.8;
+const toleratedOffsetInPitches = 0.4;
 
 const findNumbersStart = ({ cells }: IndexedLine): number =>
   cells.find(({ text }) => /^[\d,.]+$/u.test(text.normalize("NFKC").trim()))?.x ?? Infinity;

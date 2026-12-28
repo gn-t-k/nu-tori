@@ -7,6 +7,6 @@ describe("名前の字のそろえ方", () => {
   });
 
   test("部首の文字を、同じ形の漢字にそろえること", () => {
-    expect(normalizeName("\u2EE8とろ\u2EDDパン\u2F2F")).toBe("麦とろ食パン工");
+    expect(normalizeName("\u2EE8とろ\u2EDDパン\u2F2F\u2E9F")).toBe("麦とろ食パン工母");
   });
 });

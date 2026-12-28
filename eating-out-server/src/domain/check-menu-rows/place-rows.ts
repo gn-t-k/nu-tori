@@ -12,7 +12,7 @@ export const placeRows = (
 ): RowPlacement[] => {
   let previousIndex = -1;
   return rows.map((row) => {
-    const candidates = findLinesInNutritionLabelOrder(row, index);
+    const candidates = findLinesWithRowNumbers(row, index);
     const named = candidates.filter((line) => labels.name.isOnLine(row.name, line));
     const sized = named.filter((line) => row.size === null || labels.size.isOnLine(row.size, line));
     const [closest = []] = [sized, named, candidates].filter((lines) => lines.length > 0);
@@ -21,7 +21,8 @@ export const placeRows = (
     return { row, line };
   });
 };
-const findLinesInNutritionLabelOrder = (
+
+const findLinesWithRowNumbers = (
   { kcal, protein, fat, carbohydrate, salt, others }: MenuRow,
   { linesByNumber }: LineIndex,
 ): IndexedLine[] => {
