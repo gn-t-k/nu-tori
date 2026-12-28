@@ -2,13 +2,14 @@ import { openEstimationEventWrites } from "../estimation/domain/open-estimation-
 import { writeReplyEvents } from "../reply/domain/write-reply-events";
 import { usualDishesRecordId } from "../usual-dishes/domain/usual-dishes-record-id";
 import { usualDishesSourceRecordTypes } from "../usual-dishes/domain/usual-dishes-source-record-types";
+import { createRecordLedger } from "./create-record-ledger";
 import type { RecordChangeWrites } from "./record-change-writes";
 import type { RecordType } from "./record-type";
 import type { LedgerStore } from "./sync-ledger/ledger-store";
 import type { RecordChangeTarget } from "./sync-ledger/record-change-target";
 
 export const writeRecordChangesToStores = <T>(
-  ledgerStore: Pick<LedgerStore<RecordType>, "transaction" | "insertRecordChange">,
+  ledgerStore: LedgerStore<RecordType>,
   stores: Parameters<typeof openEstimationEventWrites>[0] & Parameters<typeof writeReplyEvents>[0],
   run: (writes: RecordChangeWrites) => T,
 ): T => {
@@ -21,7 +22,13 @@ export const writeRecordChangesToStores = <T>(
   return ledgerStore.transaction(() => {
     const estimation = openEstimationEventWrites(stores, addChange);
     const result = writeReplyEvents(stores, addChange, (reply) =>
-      run({ addChange, estimation: estimation.writes, reply }),
+      run({
+        addChange,
+        appendSyncWrites: (records, context, ...append) =>
+          createRecordLedger(ledgerStore, records, context).appendToCreatingRequest(...append),
+        estimation: estimation.writes,
+        reply,
+      }),
     );
     estimation.addStatusChanges();
     if (changedUsualDishesSource) {

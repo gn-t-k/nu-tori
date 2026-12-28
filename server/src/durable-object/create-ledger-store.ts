@@ -1,4 +1,4 @@
-import { count, desc, eq, gt, sql } from "drizzle-orm";
+import { and, count, desc, eq, gt, max, sql } from "drizzle-orm";
 import { drizzle, type DrizzleSqliteDODatabase } from "drizzle-orm/durable-sqlite";
 import type { RecordType } from "../domain/record-type";
 import type { SyncClientState } from "../domain/sync-client-state";
@@ -88,6 +88,31 @@ export const createLedgerStore = (storage: DurableObjectStorage): LedgerStore<Re
           .values({ syncWriteReceiptId: writeId, reason: outcome.reason })
           .run();
       }
+    },
+    findCreatingRequest: ({ recordType, recordId }) => {
+      const creating = db
+        .select({ requestLogId: syncWriteReceipts.syncRequestLogId })
+        .from(syncWriteReceipts)
+        .where(
+          and(
+            eq(syncWriteReceipts.recordType, recordType),
+            eq(syncWriteReceipts.recordId, recordId),
+            eq(syncWriteReceipts.kind, "create"),
+            eq(syncWriteReceipts.result, "applied"),
+          ),
+        )
+        .get();
+      const last =
+        creating &&
+        db
+          .select({ position: max(syncWriteReceipts.positionInRequest) })
+          .from(syncWriteReceipts)
+          .where(eq(syncWriteReceipts.syncRequestLogId, creating.requestLogId))
+          .get();
+      if (creating === undefined || typeof last?.position !== "number") {
+        throw new Error(`記録を作った書き込みの控えが無い: ${recordType} ${recordId}`);
+      }
+      return { requestLogId: creating.requestLogId, nextPosition: last.position + 1 };
     },
     insertRecordChange: ({ recordType, recordId, writeId }) => {
       const change = db
