@@ -1,11 +1,11 @@
-import { count, eq } from "drizzle-orm";
+import { and, count, eq } from "drizzle-orm";
 import type { MenuOutline, RetractAnswer } from "../domain/retract-answer";
 import type { CatalogDatabase } from "./catalog-database";
 import { catalogTables } from "./catalog-tables";
 import { type CurrentMenu, findCurrentMenu } from "./find-current-menu";
 import { findShops } from "./find-shops";
 
-const { menuItems, menuRetractions } = catalogTables;
+const { menuItems, menuRetractions, menus } = catalogTables;
 
 export const retractMenu = (
   db: CatalogDatabase,
@@ -16,9 +16,16 @@ export const retractMenu = (
   if (shop === undefined) return { result: "unknown_shop" };
   const current = findCurrentMenu(db, shop.id);
   if (current === undefined) return { result: "no_menu", shop: shop.name };
-  const next = findCurrentMenu(db, shop.id, current.menuId);
+  const next = findCurrentMenu(db, shop.id, current.contentHash);
   if (!isPreview) {
-    db.insert(menuRetractions).values({ menuId: current.menuId, retractedAt: now }).run();
+    const sameContents = db
+      .select({ menuId: menus.id })
+      .from(menus)
+      .where(and(eq(menus.shopId, shop.id), eq(menus.contentHash, current.contentHash)))
+      .all();
+    for (const { menuId } of sameContents) {
+      db.insert(menuRetractions).values({ menuId, retractedAt: now }).onConflictDoNothing().run();
+    }
   }
   return {
     result: "retracted",

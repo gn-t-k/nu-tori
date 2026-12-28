@@ -177,6 +177,61 @@ describe("表の取り消し", () => {
     });
   });
 
+  describe("同じ中身を読み直して、違う値で登録し直していたとき", () => {
+    beforeEach(async () => {
+      await registerServedMenu(700);
+      vi.advanceTimersByTime(day);
+      await registerServedMenu(710);
+    });
+
+    test("読み直す前の表も一緒に取り消し、代わりに返さないこと", async () => {
+      expect(await exports.DeveloperOperations.previewRetraction("見本食堂")).toMatchObject({
+        next: null,
+      });
+      expect(await retract()).toMatchObject({
+        retracted: { registeredAt: "2040-10-02T00:00:00.000Z" },
+        next: null,
+      });
+      expect(await search()).toMatchObject({ answer: "not_found", reason: "value_rejected" });
+    });
+
+    test("もう一度読み直して登録した表も、取り消せること", async () => {
+      await retract();
+      vi.advanceTimersByTime(day);
+      await registerServedMenu(720);
+      expect(await retract()).toMatchObject({ result: "retracted", next: null });
+      expect(await search()).toMatchObject({ reason: "value_rejected" });
+    });
+
+    test("ほかの店の表は、同じ中身でも取り消さないこと", async () => {
+      const contentHash = await readContentHash("見本食堂", menuUrl);
+      await registerMenu({ shop: "見本亭", url: "https://tei.example/", contentHash, kcal: 900 });
+      await retract();
+      const answer = await exports.default.search({ shop: "見本亭", item: "見本丼" });
+      expect(answer).toMatchObject(found(900));
+    });
+  });
+
+  describe("サイトが前の中身に戻り、同じ表を登録し直していたとき", () => {
+    beforeEach(async () => {
+      for (const kcal of [700, 800, 700]) {
+        site[menuUrl] = page(kcal);
+        await registerServedMenu(kcal);
+        vi.advanceTimersByTime(day);
+      }
+    });
+
+    test("あいだの表だけを代わりに返し、続けて取り消しても、いちばん古い表を返さないこと", async () => {
+      expect(await retract()).toMatchObject({
+        retracted: { registeredAt: "2040-10-03T00:00:00.000Z" },
+        next: { registeredAt: "2040-10-02T00:00:00.000Z" },
+      });
+      expect(await search()).toMatchObject({ ...found(800), stale: true });
+      expect(await retract()).toMatchObject({ result: "retracted", next: null });
+      expect(await search()).toMatchObject({ reason: "value_rejected" });
+    });
+  });
+
   describe("確かめ直しが取っているあいだに取り消したとき", () => {
     let release: () => void;
     let finishWork: () => Promise<void>;

@@ -16,7 +16,7 @@ export type CurrentMenu = {
 export const findCurrentMenu = (
   db: CatalogDatabase,
   shopId: number,
-  retractingMenuId?: number,
+  retractingContentHash?: string,
 ): CurrentMenu | undefined =>
   db
     .select({
@@ -34,7 +34,9 @@ export const findCurrentMenu = (
       and(
         eq(checkConfirmations.shopId, shopId),
         isNull(menuRetractions.menuId),
-        retractingMenuId === undefined ? undefined : ne(menus.id, retractingMenuId),
+        retractingContentHash === undefined
+          ? undefined
+          : ne(menus.contentHash, retractingContentHash),
       ),
     )
     .orderBy(desc(checkConfirmations.confirmedAt), desc(checkConfirmations.checkId))

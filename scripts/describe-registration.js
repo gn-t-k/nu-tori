@@ -19,7 +19,7 @@ const REFUSALS = new Map([
   ["source_error", ({ cause }) => `サイトから取れなかった: ${SOURCE_ERRORS.get(cause.type)?.(cause) ?? cause.type}`],
   ["unreadable", () => "文字を読めない表だった（画像だけの PDF など）"],
   ["content_changed", () => "表が変わった。read-source からやり直す"],
-  ["retracted", () => "取り消した表と、中身も読み取った行も同じ。行を読み直してから登録する"],
+  ["retracted", () => "取り消した表と、中身も読み取った行も同じ。行を読み直してから登録する。取り消しのほうが間違いなら、erase、resume shop、register の順に打つ"],
   ["name_of_another_shop", ({ names }) => `ほかの店の名前になっている: ${names.join("、")}`],
 ]);
 

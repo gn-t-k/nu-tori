@@ -350,7 +350,7 @@ describe("外食サーバーを開発者が操作するコマンド", () => {
       reply.body = { result: "refused", failure: { reason: "retracted" } };
       const result = await run(args);
       assert.equal(result.status, 1);
-      assert.match(result.stdout, /何も保存していない。取り消した表/u);
+      assert.match(result.stdout, /何も保存していない。取り消した表.*erase、resume shop、register の順/u);
     });
 
     it("JSON として読めないファイルを、送らずに落とすこと", async () => {
