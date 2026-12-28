@@ -1,17 +1,24 @@
 # サインインとアカウント
 
-初めて開いたユーザーは、同意の文を読み、Apple でサインインしてタイムラインに入る。アカウントの画面からサインアウトするとサインインし直しの画面に、アカウントを削除するとサインインの画面に戻る。
+初めて開いたユーザーは、同意の文を読み、Apple でサインインしてタイムラインに入る。アカウントの画面からサインアウトするとサインインし直しの画面に、アカウントを削除するとサインインの画面に戻る。アカウントの画面では、ヘルスケア・通知・カメラの許可を確かめ、利用状況を送るかを変えられる。使えなくなった版では、更新を求める画面だけが出る。
 
 ## Sub-features
 
 - `account-sign-in` Apple でサインインすると、サインインの画面がタイムラインに置き換わり、戻れない
 - `account-sign-in-failed` サインインを取り消すと画面はそのまま、失敗すると理由の1行が出る
+- `account-sign-in-again` セッションが切れると、サインインし直しの1行が出る。送り待ちの記録があれば、それも送ると添える
+- `account-terms` 規約に同意していないアカウントで開くと、同意のシートが出て、同意するまで閉じられない
+- `account-settings` ヘルスケアで読み書きするもの、記録忘れの通知とカメラの許可、「利用状況を送る」のスイッチが並ぶ
+- `account-app-lockout` 使えなくなった版では「アップデートしてください」の画面だけが出る。電波が無いときに開き直しても出て、使える版だと分かると消える
 - `account-sign-out` アカウントの画面のサインアウトで、サインインし直しの画面に戻る
-- `account-delete` アカウントの画面のアカウントを削除で、確かめてからサインインの画面に戻る
+- `account-delete` アカウントの画面のアカウントを削除で、確かめてからサインインの画面に戻る。削除できなければ、アカウントの画面のまま理由の1行が出る
 
 ## How to get to it (user POV)
 
 - 初めて開く。サインインの画面の「Appleで続ける」（`appleSignInButton`）を押す
+- 規約の同意のシート（`termsAgreementSheet`）の「同意して続ける」（`agreeToTerms`）を押す
+- アカウントの画面の「ヘルスケア」「iPhone の設定を開く」「利用状況を送る」を押す
+- 更新を求める画面（`app-lockout`）の「更新する」を押す
 - タイムラインの右上のアカウント（`account`）を押し、アカウントの画面の下の「サインアウト」を押す。送り待ちの記録があると、先に「サインアウトしますか？」の確かめが出る
 - アカウントの画面のいちばん下の「アカウントを削除」を押し、確かめの「アカウントを削除」を押す
 
@@ -22,9 +29,14 @@ Preconditions:
 - なし（場面が、サインインしていない・サインイン済みのアカウントを作る）
 
 - **サインインの画面・サインイン。** `$S/ui-test.sh SignInFirstLaunchUITests`
-- **取り消す・失敗する。** `$S/ui-test.sh SignInAppleCancelledUITests SignInAppleFailedUITests`
+- **取り消す・失敗する。** `$S/ui-test.sh SignInAppleCancelledUITests SignInAppleFailedUITests SignInOfflineUITests`
+- **サインインし直す。** `$S/ui-test.sh SignInAgainUITests SignInAgainWithPendingWritesUITests`
+- **規約の同意。** UI テストは無い。偽の同期サーバーでは出ないので、手元のサーバーにつないで開く（`../SKILL.md` の「手元のサーバーにつないで動かす」）
+- **アカウントの画面とヘルスケアの行。** `$S/ui-test.sh OpenAccountFromTimelineUITests`
+- **利用状況を送る。** UI テストは無い。`$S/launch.sh "$run" signed-in online` で開いてアカウントの画面でオフにする。「完了」で閉じて `account` からもう一度開いても、オフのまま
+- **使えなくなった版。** `$S/ui-test.sh AppBuildUnsupportedUITests AppLockoutRememberedOfflineUITests AppLockoutLiftedUITests`
 - **サインアウト。** `$S/ui-test.sh SignOutWithoutPendingWritesUITests`
-- **削除。** `$S/ui-test.sh DeleteAccountUITests`
+- **削除。** `$S/ui-test.sh DeleteAccountUITests`。できなかったときは `$S/ui-test.sh DeleteAccountOfflineUITests DeleteAccountRateLimitedUITests`
 - **手で見るとき。** `$S/launch.sh "$run" signed-out online` でサインインの画面、`$S/launch.sh "$run" signed-in online` で `account` を押してアカウントの画面を開く
 
 ## Gotchas
