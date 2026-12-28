@@ -5,8 +5,8 @@ import PackageDescription
 let package = Package(
     name: "AppDependencies",
     dependencies: [
-        .package(url: "https://github.com/PostHog/posthog-ios.git", exact: "4.6.1"),
-        .package(url: "https://github.com/getsentry/sentry-cocoa.git", exact: "9.37.1"),
+        .package(url: "https://github.com/PostHog/posthog-ios.git", exact: "4.8.0"),
+        .package(url: "https://github.com/getsentry/sentry-cocoa.git", exact: "9.38.0"),
     ],
     targets: []
 )
