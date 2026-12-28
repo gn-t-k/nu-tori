@@ -1,5 +1,6 @@
 import { env, runInDurableObject } from "cloudflare:test";
 import { drizzle } from "drizzle-orm/durable-sqlite";
+import type { CheckFailureReason } from "../domain/check-failure-reason";
 import type { FailureReason } from "../domain/failure-reason";
 import type { Nutrition } from "../domain/search-answer";
 import { normalizeName } from "../domain/normalize-name";
@@ -26,7 +27,7 @@ export type SeedShop = {
   domains?: string[];
   calledNames?: string[];
   menus?: SeedMenu[];
-  failures?: { reason: FailureReason; failedAt: string }[];
+  failures?: { reason: CheckFailureReason; failedAt: string }[];
   misses?: { reason: FailureReason; missedAt: string }[];
 };
 

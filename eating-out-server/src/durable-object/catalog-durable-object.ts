@@ -11,6 +11,7 @@ import { answerFromCatalog } from "./answer-from-catalog";
 import { applyDurableObjectMigrations } from "./apply-durable-object-migrations";
 import { catalogMigrations } from "./catalog-migrations";
 import { catalogTables } from "./catalog-tables";
+import { createMenuRechecker, type MenuRechecker } from "./create-menu-rechecker";
 import { type AnswerUnknownShop, createUnknownShopAnswerer } from "./create-unknown-shop-answerer";
 import { gatherStoppableShop } from "./gather-stoppable-shop";
 import { listShops } from "./list-shops";
@@ -22,11 +23,13 @@ const { checks, menus, searches } = catalogTables;
 
 export class CatalogDurableObject extends DurableObject<Env & AnthropicKey> {
   readonly #answerUnknownShop: AnswerUnknownShop;
+  readonly #menuRechecker: MenuRechecker;
 
   constructor(ctx: DurableObjectState, env: Env & AnthropicKey) {
     super(ctx, env);
     applyDurableObjectMigrations(ctx.storage, catalogMigrations);
     this.#answerUnknownShop = createUnknownShopAnswerer(ctx, createShopIdentifier(env));
+    this.#menuRechecker = createMenuRechecker(ctx, env);
   }
 
   async search(query: SearchQuery): Promise<SearchAnswer> {
@@ -37,7 +40,11 @@ export class CatalogDurableObject extends DurableObject<Env & AnthropicKey> {
     return answerFromCatalog(
       drizzle(this.ctx.storage),
       query,
-      { stopChecks, answerUnknownShop: this.#answerUnknownShop },
+      {
+        stopChecks,
+        answerUnknownShop: this.#answerUnknownShop,
+        menuRechecker: this.#menuRechecker,
+      },
       new Date(),
     );
   }

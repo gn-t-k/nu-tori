@@ -1,6 +1,11 @@
 import type { FailureReason } from "./failure-reason";
+import { freshDays } from "./fresh-days";
 
-export type RetryReason = Exclude<FailureReason, "value_rejected"> | "unknown_shop";
+export type RetryReason =
+  | Exclude<FailureReason, "value_rejected">
+  | "unknown_shop"
+  | "content_changed"
+  | "robots_disallowed";
 
 export const computeRetryAfterSeconds = (
   failure: { reason: RetryReason; consecutiveCount: number; failedAt: Date },
@@ -21,4 +26,6 @@ const intervalDaysByReason: Record<RetryReason, (consecutiveCount: number) => nu
   not_published: unpublishedDays,
   unreadable: unpublishedDays,
   source_error: sourceErrorDays,
+  content_changed: () => freshDays,
+  robots_disallowed: thirtyDays,
 };

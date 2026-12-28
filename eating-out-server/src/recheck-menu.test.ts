@@ -1,0 +1,369 @@
+import { abortAllDurableObjects, env, reset, runInDurableObject } from "cloudflare:test";
+import { exports } from "cloudflare:workers";
+import { beforeEach, describe, expect, type MockInstance, test, vi } from "vitest";
+import type { SearchAnswer } from "./domain/search-answer";
+import type { StopTarget } from "./domain/stop-target";
+import { getCatalogDurableObject } from "./durable-object/get-catalog-durable-object";
+import { countRows } from "./testing/count-rows";
+import { readContentHash, registerMenu } from "./testing/register-menu";
+import {
+  html,
+  listRequestedUrls,
+  redirect,
+  serveSites,
+  type Site,
+  status,
+} from "./testing/serve-sites";
+
+describe("登録した店の表の確かめ直し", () => {
+  let site: Site;
+  let fetchSpy: MockInstance<typeof fetch>;
+  beforeEach(async () => {
+    await reset();
+    vi.useFakeTimers({ toFake: ["Date"], now: new Date("2040-10-01T00:00:00Z") });
+    site = { [menuUrl]: page(700) };
+    fetchSpy = serveSites(site);
+    await registerServedMenu(700);
+    return () => vi.useRealTimers();
+  });
+
+  describe("最後に確かめてから7日ちょうどのとき", () => {
+    test("取りに行かず、期限内の値を返すこと", async () => {
+      vi.advanceTimersByTime(7 * day);
+      expect(await search()).toMatchObject({ ...found(700), stale: false, working: false });
+      expect(countMenuRequests(fetchSpy)).toBe(0);
+    });
+  });
+
+  describe("期限内に、登録し直そうとした表が検査に落ちたとき", () => {
+    test("取りに行かず、前の値を期限内として返すこと", async () => {
+      await registerMenu({
+        shop: "見本食堂",
+        url: menuUrl,
+        kcal: 800,
+        check: {
+          result: "rejected",
+          rejection: { reason: "too_many_rejected_rows", rejectedCount: 1, rowCount: 1 },
+          rejectedRows: [],
+        },
+      });
+      expect(await search()).toMatchObject({ ...found(700), stale: false, working: false });
+      expect(countMenuRequests(fetchSpy)).toBe(0);
+    });
+  });
+
+  describe("最後に確かめてから7日を過ぎたとき", () => {
+    beforeEach(() => {
+      vi.advanceTimersByTime(7 * day + 1);
+    });
+
+    test("9回同時に聞かれても取りに行くのは1回で、終わるまで working と古い値を返すこと", async () => {
+      const held = holdPage(site, page(700));
+      const answers = await Promise.all(Array.from({ length: 9 }, search));
+      expect(answers).toMatchObject(
+        answers.map(() => ({ ...found(700), stale: true, working: true })),
+      );
+      held.release();
+      expect(await settle()).toMatchObject({ stale: false, working: false });
+      expect(countMenuRequests(fetchSpy)).toBe(1);
+    });
+
+    test("表に無い品を聞かれても、確かめ直すこと", async () => {
+      expect(await exports.default.search({ shop: "見本食堂", item: "見本うどん" })).toMatchObject({
+        reason: "not_on_menu",
+      });
+      expect(await settle()).toMatchObject({ stale: false });
+    });
+
+    test("日付だけが違う同じ中身なら、表を増やさずに期限を7日延ばすこと", async () => {
+      site[menuUrl] = page(700, "2040年10月8日");
+      const before = await countRows();
+      expect(await recheck()).toMatchObject({
+        ...found(700),
+        stale: false,
+        source: {
+          checkedAt: "2040-10-08T00:00:00.001Z",
+          expiresAt: "2040-10-15T00:00:00.001Z",
+        },
+      });
+      expect(await countRows()).toEqual({ ...before, checks: 2, check_confirmations: 2 });
+    });
+
+    test("中身が変わっていたら古い値を返し続け、次は7日後に見て、元に戻っていれば期限を延ばすこと", async () => {
+      site[menuUrl] = page(800);
+      expect(await recheck()).toMatchObject({ ...found(700), stale: true, working: false });
+      site[menuUrl] = page(700);
+      vi.advanceTimersByTime(7 * day - 1);
+      expect(await search()).toMatchObject({ stale: true, working: false });
+      vi.advanceTimersByTime(1);
+      expect(await recheck()).toMatchObject({ ...found(700), stale: false });
+      expect(countMenuRequests(fetchSpy)).toBe(2);
+    });
+
+    describe("取っているあいだに、書いてはいけなくなったとき", () => {
+      let held: ReturnType<typeof holdPage>;
+      let finishRecheck: () => Promise<void>;
+      let before: Record<string, number>;
+      beforeEach(async () => {
+        finishRecheck = await watchBackgroundWork();
+        held = holdPage(site, page(700));
+        await search();
+        await waitForMenuRequest(fetchSpy);
+        before = await countRows();
+      });
+
+      test("店を止めたら、書かないこと", async () => {
+        await stop({ scope: "shop", shop: "見本食堂" });
+        held.release();
+        await finishRecheck();
+        expect(await countRows()).toEqual(before);
+        expect(await search()).toMatchObject({ reason: "stopped" });
+      });
+
+      test("止めてすぐ再開しても書かず、次に聞かれたときに確かめ直すこと", async () => {
+        await stop({ scope: "domain", domain: "sample.example" });
+        vi.advanceTimersByTime(1000);
+        await exports.DeveloperOperations.resume({ scope: "domain", domain: "sample.example" });
+        vi.advanceTimersByTime(1000);
+        held.release();
+        await finishRecheck();
+        expect(await countRows()).toEqual(before);
+        site[menuUrl] = page(700);
+        expect(await recheck()).toMatchObject({ stale: false });
+      });
+
+      test("値を消して再開したら、書かないこと", async () => {
+        await exports.DeveloperOperations.erase("見本食堂");
+        await exports.DeveloperOperations.resume({ scope: "shop", shop: "見本食堂" });
+        const erased = await countRows();
+        held.release();
+        await finishRecheck();
+        expect(erased).toMatchObject({ checks: 0, menus: 0 });
+        expect(await countRows()).toEqual(erased);
+      });
+
+      test("新しい表が登録されたら、古い表に戻さないこと", async () => {
+        site[menuUrl] = page(800);
+        await registerServedMenu(800);
+        const registered = await countRows();
+        vi.advanceTimersByTime(1000);
+        held.release();
+        await finishRecheck();
+        expect(await countRows()).toEqual(registered);
+        expect(await search()).toMatchObject({ ...found(800), stale: false });
+      });
+
+      test("値を消して再開し、登録し直したら、古い結果を書かないこと", async () => {
+        await exports.DeveloperOperations.erase("見本食堂");
+        await exports.DeveloperOperations.resume({ scope: "shop", shop: "見本食堂" });
+        vi.advanceTimersByTime(1000);
+        site[menuUrl] = page(800);
+        await registerServedMenu(800);
+        const registered = await countRows();
+        held.release();
+        await finishRecheck();
+        expect(await countRows()).toEqual(registered);
+        expect(await search()).toMatchObject({ ...found(800), stale: false });
+      });
+    });
+
+    describe("転送の途中で通ったホストが、取っているあいだに止まったとき", () => {
+      test("書かないこと", async () => {
+        const finishRecheck = await watchBackgroundWork();
+        site[menuUrl] = redirect("https://hop.www.sample.example/menu");
+        site["https://hop.www.sample.example/menu"] = async () => {
+          await stop({ scope: "domain", domain: "hop.www.sample.example" });
+          return page(700)();
+        };
+        await search();
+        await finishRecheck();
+        expect(await countRows()).toMatchObject({ check_confirmations: 1, check_failures: 0 });
+      });
+    });
+
+    describe("止めてあるホストへ転送されるとき", () => {
+      test("そこへ取りに行かず、値は返し続けること", async () => {
+        const hopUrl = "https://hop.www.sample.example/menu";
+        site[menuUrl] = redirect(hopUrl);
+        site[hopUrl] = page(700);
+        await stop({ scope: "domain", domain: "hop.www.sample.example" });
+        const finishRecheck = await watchBackgroundWork();
+        await search();
+        await finishRecheck();
+        expect(listRequestedUrls(fetchSpy)).not.toContainEqual(expect.stringContaining("hop."));
+        expect(await countRows()).toMatchObject({ check_confirmations: 1, check_failures: 0 });
+        expect(await search()).toMatchObject(found(700));
+      });
+    });
+
+    describe("止めてあるとき", () => {
+      test("取りに行かないこと", async () => {
+        await stop({ scope: "shop", shop: "見本食堂" });
+        expect(await search()).toMatchObject({ reason: "stopped" });
+        expect(listRequestedUrls(fetchSpy)).toEqual([]);
+        expect(await countRows()).toMatchObject({ checks: 1 });
+      });
+    });
+
+    describe("取れないとき", () => {
+      test("1日、2日、4日と間を空けて古い値を返し続け、取れたら期限と間隔が戻ること", async () => {
+        site[menuUrl] = status(503);
+        for (const days of [1, 2, 4]) {
+          expect(await recheck()).toMatchObject({ ...found(700), stale: true, working: false });
+          vi.advanceTimersByTime(days * day - 1);
+          expect(await search()).toMatchObject({ working: false });
+          vi.advanceTimersByTime(1);
+        }
+        site[menuUrl] = page(700);
+        expect(await recheck()).toMatchObject({ stale: false });
+        vi.advanceTimersByTime(7 * day + 1);
+        site[menuUrl] = status(503);
+        await recheck();
+        vi.advanceTimersByTime(day);
+        expect(await search()).toMatchObject({ working: true });
+      });
+    });
+
+    describe("robots.txt が断っているとき", () => {
+      beforeEach(async () => {
+        site[robotsUrl] = html("User-agent: *\nDisallow: /menu");
+        const finishRecheck = await watchBackgroundWork();
+        await search();
+        await finishRecheck();
+      });
+
+      test("表を取らず、30日は値を返さずに待ち、許されたら値を返すこと", async () => {
+        site[robotsUrl] = status(404);
+        vi.advanceTimersByTime(30 * day - 1);
+        expect(await search()).toEqual(stopped);
+        expect(countMenuRequests(fetchSpy)).toBe(0);
+        vi.advanceTimersByTime(1);
+        expect(await search()).toEqual(stopped);
+        await vi.waitFor(async () => {
+          expect(await search()).toMatchObject({ ...found(700), stale: false });
+        });
+      });
+
+      test("30日後に robots.txt を読めなければ、値を返さないままにすること", async () => {
+        site[robotsUrl] = status(503);
+        vi.advanceTimersByTime(30 * day);
+        const finishRecheck = await watchBackgroundWork();
+        await search();
+        await finishRecheck();
+        expect(await search()).toEqual(stopped);
+        expect(await countRows()).toMatchObject({ check_failures: 2 });
+      });
+    });
+
+    describe("確かめ直しの途中で落ちたとき", () => {
+      beforeEach(() => crashWhileRechecking(site));
+
+      test("次に聞かれたときに確かめ直すこと", async () => {
+        site[menuUrl] = page(700);
+        expect(await recheck()).toMatchObject({ stale: false });
+      });
+
+      test("続けて2回切れたら、1日待ってから確かめ直すこと", async () => {
+        await crashWhileRechecking(site);
+        site[menuUrl] = page(700);
+        expect(await search()).toMatchObject({ ...found(700), stale: true, working: false });
+        vi.advanceTimersByTime(day);
+        expect(await recheck()).toMatchObject({ stale: false });
+      });
+    });
+  });
+
+  describe("4つの店が続けて期限切れになったとき", () => {
+    test("4つめは始めずに working を false で返し、空いてから聞かれたら始めること", async () => {
+      const others = ["見本亭", "見本屋", "見本カフェ"];
+      for (const [index, shop] of others.entries()) {
+        const url = `https://other${index}.example/menu`;
+        site[url] = page(700);
+        await registerMenu({ shop, url, kcal: 700, contentHash: await readContentHash(shop, url) });
+      }
+      vi.advanceTimersByTime(7 * day + 1);
+      const held = holdPage(site, page(700));
+      holdPage(site, page(700), "https://other0.example/menu");
+      holdPage(site, page(700), "https://other1.example/menu");
+      const answers = [
+        await search(),
+        ...(await Promise.all(
+          others.map((shop) => exports.default.search({ shop, item: "見本丼" })),
+        )),
+      ];
+      expect(answers).toMatchObject([true, true, true, false].map((working) => ({ working })));
+      expect(await countRows()).toMatchObject({ checks: 7 });
+      held.release();
+      await settle();
+      expect(await exports.default.search({ shop: "見本カフェ", item: "見本丼" })).toMatchObject({
+        working: true,
+      });
+    });
+  });
+});
+
+const day = 86_400_000;
+const menuUrl = "https://www.sample.example/menu";
+const robotsUrl = "https://www.sample.example/robots.txt";
+const stopped = {
+  answer: "not_found",
+  reason: "stopped",
+  shop: "見本食堂",
+  retryAfterSeconds: null,
+};
+
+const found = (kcal: number) => ({ answer: "found", items: [{ sizes: [{ kcal }] }] });
+
+const page = (kcal: number, date = "2040年10月1日") =>
+  html(`<p>${date} 現在</p>${"<p>見本の案内の文</p>".repeat(8)}<p>見本丼 ${kcal}</p>`);
+
+const holdPage = (site: Site, respond: () => Response, url = menuUrl) => {
+  const held = Promise.withResolvers<void>();
+  site[url] = async () => {
+    await held.promise;
+    return respond();
+  };
+  return { release: held.resolve };
+};
+
+const registerServedMenu = async (kcal: number) => {
+  const contentHash = await readContentHash("見本食堂", menuUrl);
+  vi.mocked(fetch).mockClear();
+  return registerMenu({ shop: "見本食堂", url: menuUrl, contentHash, kcal });
+};
+
+const countMenuRequests = (spy: MockInstance<typeof fetch>): number =>
+  listRequestedUrls(spy).filter((url) => url === menuUrl).length;
+
+const waitForMenuRequest = (spy: MockInstance<typeof fetch>): Promise<void> =>
+  vi.waitFor(() => expect(countMenuRequests(spy)).toBe(1));
+
+const search = async (): Promise<SearchAnswer> =>
+  exports.default.search({ shop: "見本食堂", item: "見本丼" });
+
+const settle = async (): Promise<SearchAnswer> => {
+  const answer = await search();
+  return "working" in answer && answer.working ? settle() : answer;
+};
+
+const recheck = async (): Promise<SearchAnswer> => {
+  expect(await search()).toMatchObject({ working: true });
+  return settle();
+};
+
+const crashWhileRechecking = async (site: Site): Promise<void> => {
+  holdPage(site, page(700));
+  expect(await search()).toMatchObject({ working: true });
+  await abortAllDurableObjects();
+};
+
+const watchBackgroundWork = (): Promise<() => Promise<void>> =>
+  runInDurableObject(getCatalogDurableObject(env), (_, state) => {
+    const waitUntilSpy = vi.spyOn(state, "waitUntil");
+    return () =>
+      runInDurableObject(getCatalogDurableObject(env), async () => {
+        await Promise.all(waitUntilSpy.mock.calls.map(([work]) => work));
+      });
+  });
+
+const stop = (target: StopTarget) => exports.DeveloperOperations.stop(target, "requested");

@@ -8,6 +8,7 @@ import {
   text,
   unique,
 } from "drizzle-orm/sqlite-core";
+import { checkFailureReasons } from "../domain/check-failure-reason";
 import { reasonsOfRememberedRows } from "../domain/check-menu-rows";
 import { evidences } from "../domain/evidence";
 import { failureReasons } from "../domain/failure-reason";
@@ -197,7 +198,7 @@ const checkFailures = sqliteTable("check_failures", {
   checkId: integer("check_id")
     .primaryKey()
     .references(() => checks.id, { onDelete: "cascade" }),
-  reason: text("reason", { enum: failureReasons }).notNull(),
+  reason: text("reason", { enum: checkFailureReasons }).notNull(),
   failedAt: integer("failed_at", { mode: "timestamp_ms" }).notNull(),
 });
 
