@@ -9,6 +9,7 @@ import type {
   SourceFailure,
   SourceRequest,
 } from "./domain/registration";
+import type { ShopStatus } from "./domain/shop-status";
 import type { StopChange, StopPreview, StopReason, StopTarget } from "./domain/stop-target";
 import { getCatalogDurableObject } from "./durable-object/get-catalog-durable-object";
 import { getStopsDurableObject } from "./durable-object/get-stops-durable-object";
@@ -34,6 +35,10 @@ export class DeveloperOperations extends WorkerEntrypoint<Env> {
 
   previewStop(target: StopTarget): Promise<StopPreview> {
     return previewStop(this.env, target);
+  }
+
+  async status(): Promise<{ shops: ShopStatus[] }> {
+    return { shops: await getCatalogDurableObject(this.env).listShopStatuses() };
   }
 
   async readSource(request: SourceRequest): Promise<ReadSourceAnswer> {

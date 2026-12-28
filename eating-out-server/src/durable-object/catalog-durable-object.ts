@@ -6,6 +6,7 @@ import { isHitByStop, type StoppableShop } from "../domain/is-hit-by-stop";
 import { isShopName } from "../domain/is-shop-name";
 import type { RegisterAnswer } from "../domain/registration";
 import type { SearchAnswer, SearchQuery } from "../domain/search-answer";
+import type { ShopStatus } from "../domain/shop-status";
 import type { StopTarget } from "../domain/stop-target";
 import { answerFromCatalog } from "./answer-from-catalog";
 import { applyDurableObjectMigrations } from "./apply-durable-object-migrations";
@@ -14,6 +15,7 @@ import { catalogTables } from "./catalog-tables";
 import { createMenuRechecker, type MenuRechecker } from "./create-menu-rechecker";
 import { type AnswerUnknownShop, createUnknownShopAnswerer } from "./create-unknown-shop-answerer";
 import { gatherStoppableShop } from "./gather-stoppable-shop";
+import { listShopStatuses } from "./list-shop-statuses";
 import { listShops } from "./list-shops";
 import { readStoppableShop } from "./read-stoppable-shop";
 import { readStops, readStopsSince } from "./read-stops";
@@ -54,6 +56,10 @@ export class CatalogDurableObject extends DurableObject<Env & AnthropicKey> {
     return listShops(db)
       .filter((shop) => isHitByStop(target, readStoppableShop(db, shop)))
       .map(({ name }) => name);
+  }
+
+  listShopStatuses(): ShopStatus[] {
+    return listShopStatuses(drizzle(this.ctx.storage), new Date());
   }
 
   gatherStoppableShop(known: StoppableShop): StoppableShop {

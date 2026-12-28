@@ -7,6 +7,7 @@ const { tmpdir } = require("node:os");
 const { join } = require("node:path");
 const { parseArgs } = require("node:util");
 const { describeRefusal, describeRegistration } = require("./describe-registration.js");
+const { describeShopStatuses } = require("./describe-shop-statuses.js");
 const { ExpectedFailure } = require("./expected-failure.js");
 
 const USAGE = [
@@ -16,10 +17,11 @@ const USAGE = [
   "  stop-all                全体を止める",
   "  erase <店> --confirm <店>  止めたうえで、値と確かめた記録を消す",
   "  resume shop <店> | resume site <ドメイン> | resume all  止めた単位ごとに再開する。別の停止が残っていれば止まったまま",
+  "  status                  表のある店ごとに、最後に確かめた日、期限切れか、読み直しが要るか、確かめ直せていない理由を出す",
   "  --dry-run               止める・消す・再開するとき、何も変えず、当たる登録済みの店だけを出す",
   "  read-source <店> --domain <公式のドメイン> --url <表の URL>  表を文字にし、register の JSON のひな形を作る。--domain は何度でも書ける",
   "  register <JSON のファイル>  rows を書き足した JSON を、取り直した表と照らして登録する",
-  "鍵: NU_TORI_EATING_OUT_STOP_KEY_<DEVELOPMENT|PRODUCTION>（止める・消す）と NU_TORI_EATING_OUT_GROW_KEY_<DEVELOPMENT|PRODUCTION>（全部）。",
+  "鍵: NU_TORI_EATING_OUT_STOP_KEY_<DEVELOPMENT|PRODUCTION>（止める・消す・状態を見る）と NU_TORI_EATING_OUT_GROW_KEY_<DEVELOPMENT|PRODUCTION>（全部）。",
   "    Mac の scripts/eating-out-keys-wizard で作る。環境変数、Mac のキーチェーンの順に読む",
 ].join("\n");
 
@@ -101,6 +103,12 @@ const registerCommand = (rest, values) => {
   return { operation: "register", input: registration, describe: (answer) => `${registration.shop}: ${describeRegistration(answer)}` };
 };
 
+const statusCommand = (rest, values, env) => {
+  if (rest.length > 0 || Object.keys(values).length > 0) return undefined;
+  if (process.env.GITHUB_ACTIONS) throw new ExpectedFailure("店の名前が公開のログに残るので、GitHub Actions では出さない");
+  return { operation: "status", input: {}, describe: ({ shops }) => describeShopStatuses(shops, env) };
+};
+
 const shopTarget = (rest) => (rest.length === 1 ? { scope: "shop", shop: rest[0] } : undefined);
 const domainTarget = (rest) => (rest.length === 1 ? { scope: "domain", domain: rest[0] } : undefined);
 const serviceTarget = (rest) => (rest.length === 0 ? { scope: "service" } : undefined);
@@ -113,6 +121,7 @@ const COMMANDS = new Map([
   ["resume shop", targetCommand("resume", shopTarget, "再開した")],
   ["resume site", targetCommand("resume", domainTarget, "再開した")],
   ["resume all", targetCommand("resume", serviceTarget, "再開した")],
+  ["status", statusCommand],
   ["read-source", readSourceCommand],
   ["register", registerCommand],
 ]);
@@ -158,6 +167,7 @@ const OPERATION_KEYS = {
   stop: ["stop", "grow"],
   erase: ["stop", "grow"],
   previewStop: ["stop", "grow"],
+  status: ["stop", "grow"],
   resume: ["grow"],
   readSource: ["grow"],
   register: ["grow"],

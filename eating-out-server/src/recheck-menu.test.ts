@@ -6,6 +6,7 @@ import type { StopTarget } from "./domain/stop-target";
 import { getCatalogDurableObject } from "./durable-object/get-catalog-durable-object";
 import { countRows } from "./testing/count-rows";
 import { readContentHash, registerMenu } from "./testing/register-menu";
+import { seedShop } from "./testing/seed-shop";
 import {
   html,
   listRequestedUrls,
@@ -300,6 +301,39 @@ describe("登録した店の表の確かめ直し", () => {
       });
     });
   });
+
+  describe("開発者が状態を見たとき", () => {
+    test("期限内の店は確かめた日と表の場所だけが付き、表の無い店は出ないこと", async () => {
+      await seedShop({ name: "表の無い食堂" });
+      expect(await readStatuses()).toEqual([fresh]);
+    });
+
+    test("中身が変わった店は、次に取れなくても読み直しが要ると出続け、登録すると消えること", async () => {
+      vi.advanceTimersByTime(7 * day + 1);
+      site[menuUrl] = page(800);
+      await recheck();
+      expect(await readStatuses()).toEqual([
+        { ...needingReading, failureReason: "content_changed" },
+      ]);
+      vi.advanceTimersByTime(7 * day);
+      site[menuUrl] = status(503);
+      await recheck();
+      expect(await readStatuses()).toEqual([{ ...needingReading, failureReason: "source_error" }]);
+      site[menuUrl] = page(800);
+      await registerServedMenu(800);
+      expect(await readStatuses()).toEqual([{ ...fresh, checkedAt: new Date().toISOString() }]);
+    });
+
+    test("元の中身に戻ったら、読み直しが要ると出なくなること", async () => {
+      vi.advanceTimersByTime(7 * day + 1);
+      site[menuUrl] = page(800);
+      await recheck();
+      vi.advanceTimersByTime(7 * day);
+      site[menuUrl] = page(700);
+      await recheck();
+      expect(await readStatuses()).toMatchObject([{ needsReading: false, failureReason: null }]);
+    });
+  });
 });
 
 const day = 86_400_000;
@@ -311,6 +345,18 @@ const stopped = {
   shop: "見本食堂",
   retryAfterSeconds: null,
 };
+
+const fresh = {
+  shop: "見本食堂",
+  domains: ["www.sample.example"],
+  url: menuUrl,
+  checkedAt: "2040-10-01T00:00:00.000Z",
+  isStale: false,
+  needsReading: false,
+  failureReason: null,
+};
+
+const needingReading = { ...fresh, isStale: true, needsReading: true };
 
 const found = (kcal: number) => ({ answer: "found", items: [{ sizes: [{ kcal }] }] });
 
@@ -340,6 +386,8 @@ const waitForMenuRequest = (spy: MockInstance<typeof fetch>): Promise<void> =>
 
 const search = async (): Promise<SearchAnswer> =>
   exports.default.search({ shop: "見本食堂", item: "見本丼" });
+
+const readStatuses = async () => (await exports.DeveloperOperations.status()).shops;
 
 const settle = async (): Promise<SearchAnswer> => {
   const answer = await search();

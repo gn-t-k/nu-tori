@@ -1,7 +1,7 @@
 "use strict";
 
 const assert = require("node:assert/strict");
-const { spawn } = require("node:child_process");
+const { spawn, spawnSync } = require("node:child_process");
 const { createServer } = require("node:http");
 const { mkdtempSync, readFileSync, rmSync, writeFileSync } = require("node:fs");
 const { tmpdir } = require("node:os");
@@ -194,6 +194,51 @@ describe("外食サーバーを開発者が操作するコマンド", () => {
         await run(["stop", "見本食堂", "--domain", "sample.example", "--env", "development"]),
       ];
       assert.deepEqual([results.map(({ status }) => status), requests.length], [[1, 1, 1, 1], 0]);
+    });
+  });
+
+  describe("店ごとの状態を見るとき", () => {
+    const status = {
+      shop: "見本食堂",
+      domains: ["sample.example", "files.example"],
+      url: "https://sample.example/menu?a=1&b=2",
+      checkedAt: "2040-10-01T15:00:00.000Z",
+      isStale: false,
+      needsReading: false,
+      failureReason: null,
+    };
+
+    it("止める鍵で送り、確かめた日、期限切れ、確かめ直せていない理由を店ごとに出すこと", async () => {
+      reply.body = {
+        shops: [status, { ...status, shop: "見本亭", isStale: true, failureReason: "source_error" }, { ...status, shop: "見本屋", failureReason: "あとから増えた理由" }],
+      };
+      const result = await run(["status", "--env", "development"]);
+      assert.equal(result.status, 0, result.stderr);
+      assert.deepEqual([requests[0].authorization, requests[0].body], ["Bearer stop-key", { operation: "status", input: {} }]);
+      assert.equal(
+        result.stdout,
+        [
+          "development 表のある店 3件（期限切れ 1件、読み直しが要る 0件）",
+          "見本食堂: 最後に確かめた日 2040-10-02",
+          "見本亭: 最後に確かめた日 2040-10-02、期限切れ、確かめ直せていない理由: サイトから取れなかった",
+          "見本屋: 最後に確かめた日 2040-10-02、確かめ直せていない理由: あとから増えた理由",
+          "",
+        ].join("\n"),
+      );
+    });
+
+    it("読み直しが要る店には、そのまま打てる read-source を付けること", async () => {
+      reply.body = { shops: [{ ...status, shop: "見本's 食堂", isStale: true, needsReading: true, failureReason: "content_changed" }] };
+      const result = await run(["status", "--env", "development"]);
+      const command = result.stdout.trimEnd().split("\n").at(-1).trim();
+      assert.match(command, /^scripts\/eating-out read-source /u);
+      const parsed = spawnSync("sh", ["-c", `printf '%s\\n' ${command}`], { encoding: "utf8" }).stdout.trimEnd().split("\n");
+      assert.deepEqual(parsed.slice(1), ["read-source", "見本's 食堂", "--domain", "sample.example", "--domain", "files.example", "--url", status.url, "--env", "development"]);
+    });
+
+    it("公開のログに残る GitHub Actions では、送らずに落とすこと", async () => {
+      const result = await run(["status", "--env", "development"], { ...KEYS, GITHUB_ACTIONS: "true" });
+      assert.deepEqual([result.status, requests.length], [1, 0]);
     });
   });
 
