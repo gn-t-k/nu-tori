@@ -338,6 +338,20 @@ describe("登録した店の表の確かめ直し", () => {
       expect(await readStatuses()).toEqual([fresh]);
     });
 
+    test("店・ドメイン・全体のどれで止めても、止めていると出し、再開すると消えること", async () => {
+      const targets: StopTarget[] = [
+        { scope: "shop", shop: "見本食堂" },
+        { scope: "domain", domain: "sample.example" },
+        { scope: "service" },
+      ];
+      for (const target of targets) {
+        await stop(target);
+        expect(await readStatuses()).toEqual([{ ...fresh, isStopped: true }]);
+        await exports.DeveloperOperations.resume(target);
+        expect(await readStatuses()).toEqual([fresh]);
+      }
+    });
+
     test("中身が変わった店は、次に取れなくても読み直しが要ると出続け、登録すると消えること", async () => {
       vi.advanceTimersByTime(7 * day + 1);
       site[menuUrl] = page(800);
@@ -382,6 +396,7 @@ const fresh = {
   url: menuUrl,
   checkedAt: "2040-10-01T00:00:00.000Z",
   isStale: false,
+  isStopped: false,
   needsReading: false,
   failureReason: null,
 };

@@ -6,6 +6,7 @@ export type ShopStatus = {
   url: string;
   checkedAt: string;
   isStale: boolean;
+  isStopped: boolean;
   needsReading: boolean;
   failureReason: UnconfirmedCheck["reason"] | null;
 };

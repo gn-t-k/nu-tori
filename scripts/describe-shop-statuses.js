@@ -6,10 +6,11 @@ const describeShopStatuses = (shops, env) =>
     ...shops.flatMap((status) => [describeShopStatus(status), ...(status.needsReading ? [`  ${writeReadSourceCommand(status, env)}`] : [])]),
   ].join("\n");
 
-const describeShopStatus = ({ shop, checkedAt, isStale, needsReading, failureReason }) => {
+const describeShopStatus = ({ shop, checkedAt, isStale, isStopped, needsReading, failureReason }) => {
   const day = new Date(checkedAt).toLocaleDateString("sv-SE", { timeZone: "Asia/Tokyo" });
   return [
     `${shop}: 最後に確かめた日 ${day}`,
+    ...(isStopped ? ["止めている"] : []),
     ...(isStale ? ["期限切れ"] : []),
     ...(needsReading ? ["読み直しが要る"] : []),
     ...(failureReason === null ? [] : [`確かめ直せていない理由: ${FAILURES.get(failureReason) ?? failureReason}`]),

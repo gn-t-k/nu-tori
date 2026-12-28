@@ -1,4 +1,4 @@
-import { computeExpiresAt } from "../domain/compute-expires-at";
+import { isStale } from "../domain/is-stale";
 import type { ShopStatus } from "../domain/shop-status";
 import { summarizeUnconfirmedChecks } from "../domain/summarize-unconfirmed-checks";
 import type { CatalogDatabase } from "./catalog-database";
@@ -6,9 +6,16 @@ import { findCurrentMenu } from "./find-current-menu";
 import { listDomains } from "./list-domains";
 import { listShops } from "./list-shops";
 import { listUnconfirmedChecks } from "./list-unconfirmed-checks";
+import { readStoppableShop } from "./read-stoppable-shop";
+import type { StopChecks } from "./read-stops";
 
-export const listShopStatuses = (db: CatalogDatabase, now: Date): ShopStatus[] =>
-  listShops(db).flatMap(({ id, name }) => {
+export const listShopStatuses = (
+  db: CatalogDatabase,
+  stopChecks: StopChecks,
+  now: Date,
+): ShopStatus[] =>
+  listShops(db).flatMap((shop) => {
+    const { id, name } = shop;
     const current = findCurrentMenu(db, id);
     if (current === undefined) return [];
     const { hasChangedContent, latestReason } = summarizeUnconfirmedChecks(
@@ -21,7 +28,8 @@ export const listShopStatuses = (db: CatalogDatabase, now: Date): ShopStatus[] =
         domains: listDomains(db, id),
         url: current.sourceUrl,
         checkedAt: current.checkedAt.toISOString(),
-        isStale: now > computeExpiresAt(current.checkedAt),
+        isStale: isStale(current.checkedAt, now),
+        isStopped: stopChecks.isShopStopped(readStoppableShop(db, shop)),
         needsReading: hasChangedContent,
         failureReason: latestReason ?? null,
       },

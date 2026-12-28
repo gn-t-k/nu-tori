@@ -204,13 +204,14 @@ describe("外食サーバーを開発者が操作するコマンド", () => {
       url: "https://sample.example/menu?a=1&b=2",
       checkedAt: "2040-10-01T15:00:00.000Z",
       isStale: false,
+      isStopped: false,
       needsReading: false,
       failureReason: null,
     };
 
-    it("止める鍵で送り、確かめた日、期限切れ、確かめ直せていない理由を店ごとに出すこと", async () => {
+    it("止める鍵で送り、確かめた日、止めていること、期限切れ、確かめ直せていない理由を店ごとに出すこと", async () => {
       reply.body = {
-        shops: [status, { ...status, shop: "見本亭", isStale: true, failureReason: "source_error" }, { ...status, shop: "見本屋", failureReason: "あとから増えた理由" }],
+        shops: [status, { ...status, shop: "見本亭", isStale: true, isStopped: true, failureReason: "source_error" }, { ...status, shop: "見本屋", failureReason: "あとから増えた理由" }],
       };
       const result = await run(["status", "--env", "development"]);
       assert.equal(result.status, 0, result.stderr);
@@ -220,7 +221,7 @@ describe("外食サーバーを開発者が操作するコマンド", () => {
         [
           "development 表のある店 3件（期限切れ 1件、読み直しが要る 0件）",
           "見本食堂: 最後に確かめた日 2040-10-02",
-          "見本亭: 最後に確かめた日 2040-10-02、期限切れ、確かめ直せていない理由: サイトから取れなかった",
+          "見本亭: 最後に確かめた日 2040-10-02、止めている、期限切れ、確かめ直せていない理由: サイトから取れなかった",
           "見本屋: 最後に確かめた日 2040-10-02、確かめ直せていない理由: あとから増えた理由",
           "",
         ].join("\n"),

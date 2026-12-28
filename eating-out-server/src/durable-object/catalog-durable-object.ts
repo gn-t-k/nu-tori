@@ -58,8 +58,9 @@ export class CatalogDurableObject extends DurableObject<Env & AnthropicKey> {
       .map(({ name }) => name);
   }
 
-  listShopStatuses(): ShopStatus[] {
-    return listShopStatuses(drizzle(this.ctx.storage), new Date());
+  async listShopStatuses(): Promise<ShopStatus[]> {
+    const stopChecks = await readStops(this.env);
+    return listShopStatuses(drizzle(this.ctx.storage), stopChecks, new Date());
   }
 
   gatherStoppableShop(known: StoppableShop): StoppableShop {

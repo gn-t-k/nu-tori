@@ -3,6 +3,7 @@ import { composeAnswerWithoutMenu } from "../domain/compose-answer-without-menu"
 import { computeExpiresAt } from "../domain/compute-expires-at";
 import { computeValueDates } from "../domain/compute-value-dates";
 import { findMenuItems } from "../domain/find-menu-items";
+import { isStale } from "../domain/is-stale";
 import type { SearchAnswer } from "../domain/search-answer";
 import { summarizeUnconfirmedChecks } from "../domain/summarize-unconfirmed-checks";
 import type { CatalogDatabase } from "./catalog-database";
@@ -30,8 +31,7 @@ export const answerFromShop = (
     listUnconfirmedChecks(db, shop.id, current),
     now,
   );
-  const expiresAt = computeExpiresAt(current.checkedAt);
-  const stale = now > expiresAt;
+  const stale = isStale(current.checkedAt, now);
   if (stale && retryAfterSeconds === 0) {
     menuRechecker.start({ shop, current, stopChecks, startedAt: now });
   }
@@ -62,7 +62,7 @@ export const answerFromShop = (
           shop: shop.name,
           url: current.sourceUrl,
           checkedAt: current.checkedAt.toISOString(),
-          expiresAt: expiresAt.toISOString(),
+          expiresAt: computeExpiresAt(current.checkedAt).toISOString(),
         },
         stale,
         working: menuRechecker.isRunning(shop.id),
