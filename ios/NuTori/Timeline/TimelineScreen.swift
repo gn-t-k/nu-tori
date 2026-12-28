@@ -71,10 +71,17 @@ struct TimelineScreen: View {
                     }
                 }
                 ToolbarItem(placement: .principal) {
-                    ShownDayLabel(day: shownDay)
-                        .opacity(shownDay == snapshot.today ? 0 : 1)
-                        .animation(TimelineMotion.animation, value: shownDay == snapshot.today)
-                        .accessibilityHidden(shownDay == snapshot.today)
+                    ZStack {
+                        ShownDayLabel(day: shownDay)
+                            .hidden()
+                        if shownDay < snapshot.today {
+                            ShownDayLabel(day: shownDay)
+                                .accessibilityShowsLargeContentViewer()
+                                .accessibilityIdentifier("shown-day")
+                                .transition(.opacity)
+                        }
+                    }
+                    .animation(TimelineMotion.animation, value: shownDay < snapshot.today)
                 }
                 ToolbarItem(placement: .topBarTrailing) {
                     Button {
@@ -1106,23 +1113,16 @@ private struct ShownDayLabel: View {
     let day: CalendarDay
 
     var body: some View {
-        ViewThatFits(in: .horizontal) {
-            Text(TimelineDayText.label(for: day))
-            Text(TimelineDayText.monthDay(for: day))
-                .minimumScaleFactor(0.7)
-        }
-        .lineLimit(1)
-        .font(.subheadline.weight(.semibold))
-        .monospacedDigit()
-        .foregroundStyle(.secondary)
-        .padding(.horizontal)
-        .frame(minHeight: 44)
-        .glassEffect()
-        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
-        .accessibilityShowsLargeContentViewer()
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(TimelineDayText.label(for: day))
-        .accessibilityIdentifier("shown-day")
+        Text(TimelineDayText.label(for: day))
+            .lineLimit(1)
+            .minimumScaleFactor(0.7)
+            .font(.subheadline.weight(.semibold))
+            .monospacedDigit()
+            .foregroundStyle(.secondary)
+            .padding(.horizontal)
+            .frame(minHeight: 44)
+            .glassEffect()
+            .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
     }
 }
 
