@@ -325,6 +325,24 @@ describe("書き出した行と、元の表の照らし合わせ", () => {
       expect(check(table)).toMatchObject({ result: "accepted", rejectedRows: [] });
     });
 
+    test("題に「カロリー」があり、kcal の見出しの下に大きさが並ぶ表でも受けること", () => {
+      const [first, second] = table.rows;
+      const cells = [
+        { ...cell("カロリー・栄養成分一覧", 0, -1), width: 400 },
+        { ...cell("エネルギー(kcal)", 1, 0), width: 160 },
+        cell("食塩相当量(g)", 3, 0),
+        ...["温", "冷"].map((text, column) => cell(text, column + 1, 1)),
+        ...["見本そば", "410", "380", "2.5"].map((text, column) => cell(text, column, 2)),
+      ];
+      expect(
+        [first, second, { ...first, kcal: 2.5 }].map((row) =>
+          row === undefined
+            ? undefined
+            : check({ pages: [{ cells }], rows: [row] }).rejectedRows.map(({ reason }) => reason),
+        ),
+      ).toEqual([[], [], ["size_not_on_line"]]);
+    });
+
     test("隣の列の見出しの大きさを書いた行を落とすこと", () => {
       const swapped = check({
         ...table,
