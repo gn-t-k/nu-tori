@@ -17,25 +17,26 @@ export const fetchSource = (
   { url, domains }: Pick<SourceRequest, "url" | "domains">,
   isHostStopped: (host: string) => boolean,
 ): R.ResultAsync<FetchedSource, SourceFailure> => {
-  const trip: Trip = {
+  const permitUnstopped: Trip["permit"] = async (next) =>
+    isHostStopped(new URL(next).hostname) ? R.fail({ reason: "stopped" }) : R.succeed();
+  const robotsTrip: Trip = {
     domains,
     signal: AbortSignal.timeout(maximumMilliseconds),
-    permit: async (next) =>
-      isHostStopped(new URL(next).hostname) ? R.fail({ reason: "stopped" }) : R.succeed(),
+    permit: permitUnstopped,
   };
-  const readRobots = createRobotsReader(trip);
-  const permit: Trip["permit"] = (next) =>
+  const readRobots = createRobotsReader(robotsTrip);
+  const permitUnstoppedAndAllowedByRobots: Trip["permit"] = (next) =>
     R.pipe(
-      trip.permit(next),
+      permitUnstopped(next),
       R.andThen(() => readRobots(new URL(next).hostname)),
-      R.andThen((robots) =>
-        isAllowedByRobots(robots, robotsAgent, next)
+      R.andThen((robotsText) =>
+        isAllowedByRobots({ robotsText, agent: robotsAgent, url: next })
           ? R.succeed()
           : R.fail({ reason: "robots_disallowed" as const, host: new URL(next).hostname }),
       ),
     );
   return R.pipe(
-    followRedirects(url, { ...trip, permit }),
+    followRedirects(url, { ...robotsTrip, permit: permitUnstoppedAndAllowedByRobots }),
     R.andThen(({ response, url: finalUrl, passedHosts }) => {
       if (response.status !== 200) {
         const cause = { type: "status", status: response.status } as const;

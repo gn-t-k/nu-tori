@@ -1,7 +1,17 @@
+import type { OfficialUrl } from "../parse-official-url";
+
 type Rule = { type: "allow" | "disallow"; path: string };
 type Group = { agents: string[]; rules: Rule[] };
 
-export const isAllowedByRobots = (robotsText: string, agent: string, url: string): boolean => {
+export const isAllowedByRobots = ({
+  robotsText,
+  agent,
+  url,
+}: {
+  robotsText: string;
+  agent: string;
+  url: OfficialUrl;
+}): boolean => {
   const { pathname, search } = new URL(url);
   const path = normalizeOctets(pathname + search);
   const [strongest] = findRulesFor(readGroups(robotsText), agent.toLowerCase())
@@ -19,8 +29,10 @@ const findRulesFor = (groups: readonly Group[], agent: string): Rule[] => {
 const readGroups = (text: string): Group[] => {
   const groups: Group[] = [];
   for (const line of text.replace(/^\uFEFF/u, "").split(/\r\n|\r|\n/u)) {
-    const [, field = "", value = ""] = /^\s*([^:#]+?)\s*:\s*([^#]*?)\s*(?:#.*)?$/u.exec(line) ?? [];
-    const type = field.toLowerCase();
+    const [written = ""] = line.split("#", 1);
+    const [field = "", ...values] = written.split(":");
+    const type = field.trim().toLowerCase();
+    const value = values.join(":").trim();
     const group = groups.at(-1);
     if (type === "user-agent") {
       const agent = value === "*" ? "*" : (/^[a-z_-]+/iu.exec(value)?.[0].toLowerCase() ?? "");

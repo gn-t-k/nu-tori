@@ -62,7 +62,7 @@ const readPages = async (
       },
     );
   }
-  return contentType.includes("html")
+  return contentType.toLowerCase().includes("html")
     ? R.succeed(readHtmlPages(decodeHtml(body, contentType)))
     : R.fail({ reason: "unreadable" });
 };

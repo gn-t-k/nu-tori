@@ -42,6 +42,12 @@ describe("店の表を文字にすること", () => {
     ]);
   });
 
+  test("Content-Type が大文字で書かれていても、HTML として読むこと", async () => {
+    expect(await readMenu(htmlWithUppercaseType)).toMatchObject({
+      text: expect.stringContaining("見本の案内"),
+    });
+  });
+
   test("読めないものを unreadable にすること（画像、壊れた PDF、文字の無い PDF、文字がほとんど無いページ）", async () => {
     const readings = [
       await readMenu(image),
@@ -55,6 +61,11 @@ describe("店の表を文字にすること", () => {
 
 const page = (kcal: number, date: string) =>
   html(`<p>${date} 現在</p>${"<p>見本の案内の文</p>".repeat(8)}<p>見本丼 ${kcal}</p>`);
+
+const htmlWithUppercaseType = () =>
+  new Response("<p>見本の案内の文</p>".repeat(8), {
+    headers: { "Content-Type": "Text/HTML; Charset=UTF-8" },
+  });
 
 const image = () => new Response("画像".repeat(100), { headers: { "Content-Type": "image/png" } });
 

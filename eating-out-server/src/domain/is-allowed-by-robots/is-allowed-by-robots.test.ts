@@ -1,4 +1,6 @@
 import { describe, expect, test } from "vitest";
+import { parseDomain } from "../parse-domain";
+import { parseOfficialUrl } from "../parse-official-url";
 import { isAllowedByRobots } from "./index";
 
 describe("robots.txt の読み方", () => {
@@ -56,10 +58,23 @@ describe("robots.txt の読み方", () => {
     expect(texts.filter((robots) => !isAllowed(robots, "/menu"))).toEqual([]);
   });
 
+  test("空白だけの長い行があっても、止まらずに読むこと", () => {
+    const robots = `User-agent: *\n${" ".repeat(500 * 1024)}\nDisallow: /menu`;
+    expect(isAllowed(robots, "/menu")).toBe(false);
+  });
+
+  test("値の中のコロンを残すこと", () => {
+    expect(isAllowed("User-agent: *\nDisallow : /a:b", "/a:b")).toBe(false);
+  });
+
   test("BOM と CRLF のある文も読むこと", () => {
     expect(isAllowed("\uFEFFUser-agent: *\r\nDisallow: /menu\r\n", "/menu")).toBe(false);
   });
 });
 
-const isAllowed = (robots: string, path: string): boolean =>
-  isAllowedByRobots(robots, "nu-tori", `https://group.example${path}`);
+const isAllowed = (robotsText: string, path: string): boolean => {
+  const domain = parseDomain("group.example");
+  const url = domain && parseOfficialUrl(`https://group.example${path}`, { domains: [domain] });
+  if (url === undefined) throw new Error("公式の URL でない");
+  return isAllowedByRobots({ robotsText, agent: "nu-tori", url });
+};

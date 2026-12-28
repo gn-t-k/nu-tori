@@ -31,6 +31,22 @@ describe("HTML の表の読み方", () => {
     expect(findColumn("エネルギー")).toMatchObject({ x: findColumn("温")?.x, width: 3 });
   });
 
+  test("rowspan が 0 のセルを、行のまとまりの終わりまで置き、次のまとまりに続けないこと", () => {
+    expect(
+      readLines(
+        "<table><tbody><tr><td rowspan=0>見本丼</td><td>650</td></tr><tr><td>820</td></tr><tr><td>990</td></tr></tbody><tbody><tr><td>410</td></tr></tbody></table>",
+      ),
+    ).toEqual(["見本丼   650", "見本丼   820", "見本丼   990", "410"]);
+  });
+
+  test("上付きと下付きの文字を、前の数字につながず、行も分けないこと", () => {
+    expect(
+      readLines(
+        "<p>値は 2.5<sup>1</sup> から</p><table><tr><td>見本丼</td><td>2.5<sup>1</sup></td><td>650<sub>2</sub></td></tr></table>",
+      ),
+    ).toEqual(["値は 2.5 1 から", "見本丼   2.5 1   650 2"]);
+  });
+
   test("見えない文字（スクリプト、スタイル、動かないときの案内）を読まないこと", () => {
     expect(
       readLines(

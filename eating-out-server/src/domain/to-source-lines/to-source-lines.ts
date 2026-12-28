@@ -31,7 +31,6 @@ const groupByBaseline = (cells: readonly SourceCell[]): Baseline[] => {
   return lines;
 };
 
-// 1文字ずつ、または数字の途中で分かれた文字のかたまりを持つ PDF がある
 const joinTouchingCells = (cells: readonly SourceCell[]): SourceCell[] => {
   const joined: SourceCell[] = [];
   for (const cell of cells) {

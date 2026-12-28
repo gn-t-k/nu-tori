@@ -21,10 +21,13 @@ export const readHtmlPages = (html: string): SourcePage[] => {
       finishTextPage();
       pages.push({ cells: readTableCells(node) });
     } else if (isTag(node) && !unreadTags.has(node.name)) {
-      const breaksLine = !inlineTags.has(node.name);
-      if (breaksLine) lines.push("");
+      const startNextText = () => {
+        if (shiftedTextTags.has(node.name)) lines[lines.length - 1] += " ";
+        else if (!inlineTags.has(node.name)) lines.push("");
+      };
+      startNextText();
       node.children.forEach(visit);
-      if (breaksLine) lines.push("");
+      startNextText();
     }
   };
   parseDocument(html).children.forEach(visit);
@@ -34,10 +37,10 @@ export const readHtmlPages = (html: string): SourcePage[] => {
 
 const unreadTags = new Set(["head", "script", "style", "noscript", "template", "svg", "iframe"]);
 const inlineTags = new Set(
-  "a abbr b bdi em font i img label mark rp rt ruby s small span strong sub sup time u wbr".split(
-    " ",
-  ),
+  "a abbr b bdi em font i img label mark rp rt ruby s small span strong time u wbr".split(" "),
 );
+
+const shiftedTextTags = new Set(["sub", "sup"]);
 
 const findTags = (parent: Element, names: readonly string[]): Element[] =>
   DomUtils.getElementsByTagName((name) => names.includes(name), parent.children);
@@ -58,7 +61,6 @@ const readTableCells = (table: Element): SourceCell[] => {
     section = row.parent;
     const cells = [...spanning];
     let column = 0;
-    // 閉じていない tr の中に、次の tr が入ることがある
     for (const element of row.children.filter(isTableCell)) {
       const columnSpan = readSpan(element, "colspan");
       column = skipOccupiedColumns(spanning, column);
@@ -84,10 +86,11 @@ const skipOccupiedColumns = (spanning: readonly SpannedCell[], from: number): nu
     : skipOccupiedColumns(spanning, occupying.column + occupying.columnSpan);
 };
 
-// rowspan の 0 は、表のまとまりの終わりまでを指す
+const untilRowGroupEnd = Infinity;
+
 const readSpan = (element: Element, name: "colspan" | "rowspan"): number => {
   const span = Number.parseInt(element.attribs[name] ?? "1", 10);
-  if (name === "rowspan" && span === 0) return Infinity;
+  if (name === "rowspan" && span === 0) return untilRowGroupEnd;
   return span > 0 ? span : 1;
 };
 
@@ -106,4 +109,13 @@ const collapseSpaces = (text: string): string => text.replaceAll(/\s+/gu, " ").t
 const toCell = (
   text: string,
   { column, columnSpan, line }: { column: number; columnSpan: number; line: number },
-): SourceCell => ({ text, x: column * 2, y: line, width: columnSpan * 2 - 1, height: 1 });
+): SourceCell => ({
+  text,
+  x: column * columnPitch,
+  y: line,
+  width: columnSpan * columnPitch - gapBetweenColumns,
+  height: 1,
+});
+
+const columnPitch = 2;
+const gapBetweenColumns = 1;
