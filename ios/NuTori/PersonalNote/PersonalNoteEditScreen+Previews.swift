@@ -5,7 +5,7 @@
     #Preview("状態ごと", arguments: PersonalNoteEditScreen.Sample.allCases) { sample in
         NavigationStack {
             PersonalNoteEditScreen(
-                note: sample.note, save: { _ in }, delete: { _ in }, cancel: {})
+                subject: sample.subject, notes: sample.notes, save: { _ in }, cancel: {})
         }
     }
 
@@ -13,11 +13,24 @@
         fileprivate enum Sample: CaseIterable {
             case new
             case existing
+            case long
+            // 直しているあいだに会話から消えていると、足すのと同じに数える
+            case overTotalLength
 
-            var note: PersonalNote? {
+            var subject: Subject {
                 switch self {
-                case .new: nil
-                case .existing: PersonalNoteList.sample.items.first?.note
+                case .new: .new
+                case .existing, .overTotalLength:
+                    .existing(PersonalNoteList.sample.items[0].note, delete: {})
+                case .long: .existing(notes.items[0].note, delete: {})
+                }
+            }
+
+            var notes: PersonalNoteList {
+                switch self {
+                case .new, .existing: .sample
+                case .long: .sampleOfLongBodies(1)
+                case .overTotalLength: .sampleOfLongBodies(11)
                 }
             }
         }

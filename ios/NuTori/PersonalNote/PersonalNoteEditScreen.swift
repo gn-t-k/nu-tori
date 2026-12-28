@@ -2,9 +2,9 @@ import NuToriCore
 import SwiftUI
 
 struct PersonalNoteEditScreen: View {
-    let note: PersonalNote?
+    let subject: Subject
+    let notes: PersonalNoteList
     let save: (String) -> Void
-    let delete: (PersonalNote) -> Void
     let cancel: () -> Void
 
     var body: some View {
@@ -19,13 +19,16 @@ struct PersonalNoteEditScreen: View {
                             typedBody = limited
                         }
                     }
+            } footer: {
+                if let exceededLimit {
+                    Text(exceededLimit.reason)
+                        .accessibilityIdentifier("personal-note-exceeded-limit")
+                }
             }
-            if let note {
+            if case .existing(_, let delete) = subject {
                 Section {
-                    Button("この項目を削除", role: .destructive) {
-                        delete(note)
-                    }
-                    .accessibilityIdentifier("personal-note-delete")
+                    Button("この項目を削除", role: .destructive, action: delete)
+                        .accessibilityIdentifier("personal-note-delete")
                 }
             }
         }
@@ -39,25 +42,42 @@ struct PersonalNoteEditScreen: View {
                 Button("保存") {
                     save(typedBody)
                 }
-                .disabled(PersonalNote.acceptedBody(typed: typedBody) == nil)
+                .disabled(
+                    PersonalNote.acceptedBody(typed: typedBody) == nil || exceededLimit != nil)
             }
         }
         .onAppear { isFocused = true }
     }
 
     init(
-        note: PersonalNote?,
+        subject: Subject,
+        notes: PersonalNoteList,
         save: @escaping (String) -> Void,
-        delete: @escaping (PersonalNote) -> Void,
         cancel: @escaping () -> Void
     ) {
-        self.note = note
+        self.subject = subject
+        self.notes = notes
         self.save = save
-        self.delete = delete
         self.cancel = cancel
-        _typedBody = State(initialValue: note?.body ?? "")
+        _typedBody = State(initialValue: subject.note?.body ?? "")
+    }
+
+    enum Subject {
+        case new
+        case existing(PersonalNote, delete: () -> Void)
+
+        fileprivate var note: PersonalNote? {
+            switch self {
+            case .existing(let note, delete: _): note
+            case .new: nil
+            }
+        }
     }
 
     @State private var typedBody: String
     @FocusState private var isFocused: Bool
+
+    private var exceededLimit: PersonalNoteLimit? {
+        notes.exceededLimit(saving: typedBody, over: subject.note)
+    }
 }

@@ -164,27 +164,30 @@ public actor SyncEngine {
     }
 
     private func addPersonalNote(_ typedBody: String) async throws -> Written {
+        try await apply(adding(personalNote: typedBody, to: try await store.personalNotes()))
+    }
+
+    private func adding(personalNote typedBody: String, to notes: [PersonalNote]) throws
+        -> SyncBoxResult?
+    {
         guard let body = PersonalNote.acceptedBody(typed: typedBody),
-            PersonalNote.canAdd(toCount: try await store.personalNotes().count)
-        else { return .unwritten }
+            PersonalNoteLimit.exceeded(saving: body, over: nil, in: notes) == nil
+        else { return nil }
         let note = PersonalNote(id: UUID(), body: body, addedAt: now())
-        try await writingCache {
-            try await store.apply(
-                PersonalNoteSyncing().saving(
-                    note, forgettingPreviousBodyIn: [],
-                    enqueuing: pending(.create(id: note.id, body: body))))
-        }
-        return .written(recordCount: 1)
+        return try PersonalNoteSyncing().saving(
+            note, forgettingPreviousBodyIn: [],
+            enqueuing: pending(.create(id: note.id, body: body)))
     }
 
     private func rewritePersonalNote(id noteId: UUID, to typedBody: String) async throws -> Written
     {
-        guard let note = try await store.personalNotes().first(where: { $0.id == noteId }) else {
+        let notes = try await store.personalNotes()
+        guard let note = notes.first(where: { $0.id == noteId }) else {
             return try await addPersonalNote(typedBody)
         }
-        guard let body = PersonalNote.acceptedBody(typed: typedBody), body != note.body else {
-            return .unwritten
-        }
+        guard let body = PersonalNote.acceptedBody(typed: typedBody), body != note.body,
+            PersonalNoteLimit.exceeded(saving: body, over: noteId, in: notes) == nil
+        else { return .unwritten }
         let readings = try await store.personalNoteReadings()
         try await writingCache {
             try await store.apply(

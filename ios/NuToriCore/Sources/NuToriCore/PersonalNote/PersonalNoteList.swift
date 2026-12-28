@@ -15,5 +15,13 @@ public struct PersonalNoteList: Sendable {
         public let isUndelivered: Bool
     }
 
-    public var canAdd: Bool { PersonalNote.canAdd(toCount: items.count) }
+    public var exceededLimitForAdding: PersonalNoteLimit? { exceededLimit(saving: "", over: nil) }
+
+    public func exceededLimit(saving typedBody: String, over note: PersonalNote?)
+        -> PersonalNoteLimit?
+    {
+        PersonalNoteLimit.exceeded(
+            saving: typedBody.trimmingCharacters(in: .whitespacesAndNewlines), over: note?.id,
+            in: items.map(\.note))
+    }
 }
