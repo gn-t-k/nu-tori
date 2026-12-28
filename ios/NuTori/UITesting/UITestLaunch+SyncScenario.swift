@@ -130,7 +130,7 @@
             }
         }
 
-        // 推定し直しているあいだの画面を、画面の読み取りが遅い CI でも見られるよう、推定を終えるまでの取得を多めにする
+        // 画面の読み取りが遅い CI でも、推定し直しているあいだの画面を見られる回数にする
         private func mealEstimationRetry(maximumRetries: Int) -> FakeSyncServer.Scenario {
             .init(
                 records: [], startedOn: TimelineDayText.startedOn(for: clock.today()),

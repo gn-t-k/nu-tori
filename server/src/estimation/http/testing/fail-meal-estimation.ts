@@ -3,7 +3,6 @@ import { mockCreateEstimationProviderError } from "../../durable-object/create-e
 import { runEstimationAlarm } from "./run-estimation-alarm";
 import type { useFakeClock } from "./use-fake-clock";
 
-// やり直しの間隔（15秒、30秒）のとおりに進めるので、手動のやり直しを数える10分の中に何回も収まる
 export const failMealEstimation = async (
   accountId: string,
   clock: ReturnType<typeof useFakeClock>,

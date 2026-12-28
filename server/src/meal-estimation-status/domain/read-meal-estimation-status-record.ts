@@ -49,7 +49,6 @@ const hasFailedAttempt = (
   return attempts.length > 1 || attempts.some(({ ended }) => ended !== undefined);
 };
 
-// 写真が届かないまま期限を過ぎた食事は、予定が無い
 const canRetry = (stores: MealEstimationStatusRecordStores, mealId: RecordId): boolean =>
   stores.mealEstimationStatus.findSchedulesOfMeal(mealId).length > 0 &&
   stores.dish.findIdsOfMeal(mealId).length === 0;

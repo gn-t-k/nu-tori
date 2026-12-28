@@ -41,7 +41,6 @@ export const decideRetryMealEstimation = (
       redeliveredChanges: [statusChange],
     };
   }
-  // 端末は「推定し直しています」を先に当てているので、やり直さないときも unchanged にせず、今の状態を届け直す
   return {
     result: "applied",
     writeKind: "retry_estimation",

@@ -62,10 +62,10 @@ public struct EstimationFollowUp: Sendable {
     private let now: @Sendable () -> ContinuousClock.Instant
     private let wait: @Sendable (Duration) async throws -> Void
 
-    // サーバーは、食事の推定を間を空けて3回まで試みる。最後の失敗でやり直しのボタンを出せるよう、やり直しているあいだは期限を延ばす
     private func isWithinDeadline() async throws -> Bool {
         guard let deadline, now() >= deadline else { return true }
-        guard now() < deadline.advanced(by: .seconds(120)) else { return false }
+        let extensionWhileRetrying = Duration.seconds(120)
+        guard now() < deadline.advanced(by: extensionWhileRetrying) else { return false }
         return try await cache.mealEstimationStatuses().values.contains(.retrying)
     }
 

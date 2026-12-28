@@ -51,8 +51,7 @@ describe("開発用の環境で主な流れを確かめる流れ", () => {
     };
   });
 
-  // 推定をやり直す間隔を待たずに、取りに行くたびに時計とアラームを進める
-  const skipRetryWaits = () => {
+  const advanceEstimationOnEachPull = () => {
     const clock = useFakeClock(Date.now() + 86_400_000);
     const { send } = flowOptions;
     flowOptions = {
@@ -212,7 +211,7 @@ describe("開発用の環境で主な流れを確かめる流れ", () => {
       mockCreateEstimationProviderError(
         new LlmCallBadRequestError({ errorType: "invalid_request_error" }),
       );
-      skipRetryWaits();
+      advanceEstimationOnEachPull();
     });
 
     test("最後の試みの結果とエラーの種類を知らせて失敗し、アカウントは消すこと", async () => {
@@ -228,7 +227,7 @@ describe("開発用の環境で主な流れを確かめる流れ", () => {
       mockCreateEstimationProviderError(
         new LlmCallBadRequestError({ errorType: "invalid_request_error" }),
       );
-      skipRetryWaits();
+      advanceEstimationOnEachPull();
       const { send } = flowOptions;
       flowOptions = {
         ...flowOptions,

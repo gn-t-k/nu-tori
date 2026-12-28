@@ -96,7 +96,7 @@ const decideCreate = (
     recordId: dishId,
     addedChanges: [
       { recordType: "dish_estimation_status", recordId: dishId },
-      ...findMealStatusChanges(stores, mealId),
+      ...findRetryAvailabilityChanges(stores, mealId),
     ],
     usageEvents: [],
     commit: (_receiptId, addChange) => {
@@ -130,7 +130,7 @@ const decideDelete = (
     addedChanges: [
       ...ingredientIds.map((recordId) => ({ recordType: "ingredient" as const, recordId })),
       ...(hasSchedule ? [{ recordType: "dish_estimation_status" as const, recordId: dishId }] : []),
-      ...(dish === undefined ? [] : findMealStatusChanges(stores, dish.mealId)),
+      ...(dish === undefined ? [] : findRetryAvailabilityChanges(stores, dish.mealId)),
     ],
     usageEvents:
       dish === undefined
@@ -150,8 +150,7 @@ const decideDelete = (
   };
 };
 
-// 推定できなかった食事をやり直せるかは、料理の有無で変わる
-const findMealStatusChanges = (
+const findRetryAvailabilityChanges = (
   stores: DishKindStores,
   mealId: RecordId,
 ): RecordChangeTarget<"meal_estimation_status">[] =>
