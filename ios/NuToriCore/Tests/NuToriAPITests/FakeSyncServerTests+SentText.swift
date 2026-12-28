@@ -73,6 +73,44 @@ extension FakeSyncServerTests {
         }
     }
 
+    @Suite("食事を直したい文章を受け付けたとき")
+    struct CorrectionText {
+        @Test("指し示す食事と直し方を付けた返事を返すこと")
+        func repliesWithMealCorrections() async throws {
+            let mealId = UUID()
+            let corrections: [MealCorrection] = [
+                .dishQuantity(
+                    dishId: UUID(), name: "カレーライス", change: .init(unit: "人前", from: 1, to: 0.5)),
+                .dishName(dishId: UUID(), name: "納豆ごはん", toName: "卵かけごはん"),
+                .dishDeletion(dishId: UUID(), name: "味噌汁"),
+                .ingredientQuantity(
+                    ingredientId: UUID(), name: "ご飯", change: .init(unit: "g", from: 200, to: 250)),
+                .ingredientDeletion(ingredientId: UUID(), name: "ドレッシング"),
+            ]
+            let client = FakeSyncServerTests.client(
+                .init(
+                    records: [], startedOn: FakeSyncServerTests.startedOn,
+                    answerSentText: { _ in
+                        .replyWithMealCorrections("直しますね。", mealIds: [mealId], corrections)
+                    }))
+            _ = try await client.pushSyncWrites(
+                [
+                    .createSentText(
+                        writeId: UUID(), sentText: FakeSyncServerTests.sentText("半分残した"))
+                ], isFinalBatch: true, clientState: .fixture())
+
+            let pulled = try await client.pullSyncChanges(
+                afterSequence: 0, clientState: .fixture())
+
+            let replies = FakeSyncServerTests.changes(pulled).compactMap { change in
+                if case .aiUtterance(let reply) = change { reply } else { nil }
+            }
+            #expect(replies.map(\.body) == ["直しますね。"])
+            #expect(replies.map(\.mealIds) == [[mealId]])
+            #expect(replies.map(\.mealCorrections) == [corrections])
+        }
+    }
+
     @Suite("食事の文章を受け付けたとき")
     struct MealText {
         @Test("送った時刻の文章の食事を推定中で作り、会話として送り直すと食事を消して返事を返すこと")

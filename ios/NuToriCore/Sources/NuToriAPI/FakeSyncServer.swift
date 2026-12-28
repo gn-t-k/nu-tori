@@ -155,6 +155,7 @@
         public enum SentTextAnswer: Sendable {
             case meal(replyAsConversation: String)
             case reply(String)
+            case replyWithMealCorrections(String, mealIds: [UUID], [MealCorrection])
             case failsThenReply(String)
         }
 
@@ -495,6 +496,9 @@
                     case (.pending, .reply(let body)), (.conversation, .reply(let body)),
                         (.conversation, .meal(let body)):
                         reply(body, to: sentTextId)
+                    case (_, .replyWithMealCorrections(let body, let mealIds, let corrections)):
+                        reply(
+                            body, to: sentTextId, mealIds: mealIds, mealCorrections: corrections)
                     case (.pending, .failsThenReply(let body)),
                         (.conversation, .failsThenReply(let body)):
                         if failedSentTextIds.contains(sentTextId) {
@@ -513,11 +517,15 @@
                 }
             }
 
-            private mutating func reply(_ body: String, to sentTextId: UUID) {
+            private mutating func reply(
+                _ body: String, to sentTextId: UUID, mealIds: [UUID] = [],
+                mealCorrections: [MealCorrection] = []
+            ) {
                 put(
                     .aiUtterance(
                         SyncedAiUtterance(
-                            id: UUID(), body: body, sentTextId: sentTextId, mealIds: [])))
+                            id: UUID(), body: body, sentTextId: sentTextId, mealIds: mealIds,
+                            mealCorrections: mealCorrections)))
                 put(
                     .sentTextStatus(
                         .init(
