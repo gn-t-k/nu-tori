@@ -89,10 +89,9 @@ struct CameraPanel: View {
                                 .scaledToFill()
                                 // はみ出した分は、切り抜いても触れる範囲に残り、入力欄を押せなくする
                                 .allowsHitTesting(false)
+                                .accessibilityLabel("撮った写真")
+                                .accessibilityIdentifier("camera-reviewed-photo")
                         }
-                        .accessibilityElement(children: .ignore)
-                        .accessibilityLabel("撮った写真")
-                        .accessibilityIdentifier("camera-reviewed-photo")
                 }
             }
             .animation(.easeOut(duration: 0.1), value: isAwaitingPicture)

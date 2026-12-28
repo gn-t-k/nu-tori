@@ -30,8 +30,11 @@ final class SendCapturedMealWithCaptionUITests: XCTestCase {
 
         shutter.tap()
         XCTAssertTrue(app.buttons["camera-use"].waitForExistence(timeout: 10))
-        XCTAssertTrue(
-            app.descendants(matching: .any)["camera-reviewed-photo"].waitForExistence(timeout: 5))
+        let photo = app.descendants(matching: .any)["camera-reviewed-photo"]
+        XCTAssertTrue(photo.waitForExistence(timeout: 5))
+        XCTAssertGreaterThan(photo.frame.width, photo.frame.height)
+        XCTAssertGreaterThanOrEqual(photo.frame.minX, app.frame.minX)
+        XCTAssertLessThanOrEqual(photo.frame.maxX, app.frame.maxX)
         attachScreenshot(of: app, named: "撮った写真の確かめ")
 
         XCTAssertTrue(app.usePhoto())
