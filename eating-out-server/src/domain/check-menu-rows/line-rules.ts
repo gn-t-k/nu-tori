@@ -78,8 +78,7 @@ const areMacronutrientsOmitted: LineRule["isBroken"] = ({ row, line }) => {
   return leftNumbers.length >= 3;
 };
 
-const isEnergyUnlabeled: LineRule["isBroken"] = (placed, table) =>
-  countMacronutrients(placed.row) === 0 && !table.isEnergyLabeled(placed);
+const isEnergyUnlabeled: LineRule["isBroken"] = (placed, table) => !table.isEnergyLabeled(placed);
 
 export const lineRules: readonly LineRule[] = [
   { reason: "name_not_on_line", isBroken: isNameMisplaced },
