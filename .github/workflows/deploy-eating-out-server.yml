@@ -50,8 +50,8 @@ jobs:
       - run: pnpm install --frozen-lockfile
       # CI の cf deploy は、秘密の値をウィザードで置いたあとのように、最後の変更が API からだと止まる。--force で進める（置いた秘密の値は残る）
       # 本体がつなぐので、本体の前に出す
-      - name: PDF を文字にする Worker を出す
-        working-directory: eating-out-server/pdf-worker
+      - name: 店のサイトを取って読む Worker を出す
+        working-directory: eating-out-server/source-worker
         run: pnpm exec cf deploy --mode "$MODE" --force
       - name: 本体の Worker を出す
         run: pnpm exec cf deploy --mode "$MODE" --force
@@ -88,8 +88,8 @@ jobs:
       - run: pnpm install --frozen-lockfile
       # CI の cf deploy は、秘密の値をウィザードで置いたあとのように、最後の変更が API からだと止まる。--force で進める（置いた秘密の値は残る）
       # 本体がつなぐので、本体の前に出す
-      - name: PDF を文字にする Worker を出す
-        working-directory: eating-out-server/pdf-worker
+      - name: 店のサイトを取って読む Worker を出す
+        working-directory: eating-out-server/source-worker
         run: pnpm exec cf deploy --mode "$MODE" --force
       - name: 本体の Worker を出す
         run: pnpm exec cf deploy --mode "$MODE" --force

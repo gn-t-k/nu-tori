@@ -1,10 +1,9 @@
-import { env } from "cloudflare:test";
 import { R } from "@praha/byethrow";
 import { describe, expect, test } from "vitest";
-import { createSampleTable } from "../../domain/check-menu-rows/testing/create-sample-table";
-import { parseDomain } from "../../domain/parse-domain";
-import { parseOfficialUrl } from "../../domain/parse-official-url";
-import { html, pdf, serveSites, type Site } from "../../testing/serve-sites";
+import { createSampleTable } from "../../src/domain/check-menu-rows/testing/create-sample-table";
+import { parseDomain } from "../../src/domain/parse-domain";
+import { parseOfficialUrl } from "../../src/domain/parse-official-url";
+import { html, pdf, serveSites, type Site } from "../../src/testing/serve-sites";
 import { readSource } from "./index";
 
 describe("店の表を文字にすること", () => {
@@ -74,7 +73,7 @@ const readMenu = async (respond: Site[string]) => {
   const domain = parseDomain("group.example");
   const url = domain && parseOfficialUrl("https://group.example/menu", { domains: [domain] });
   if (domain === undefined || url === undefined) throw new Error("公式の URL でない");
-  const reading = await readSource({ url, domains: [domain] }, () => false, env.PDF_READER);
+  const reading = await readSource({ url, domains: [domain], stoppedDomains: [] });
   spy.mockRestore();
   return R.isSuccess(reading) ? reading.value : reading.error;
 };

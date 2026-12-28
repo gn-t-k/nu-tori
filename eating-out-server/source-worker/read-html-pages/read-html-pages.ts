@@ -1,8 +1,13 @@
+import { R } from "@praha/byethrow";
 import { type ChildNode, type Element, isTag, isText } from "domhandler";
 import { DomUtils, parseDocument } from "htmlparser2";
-import type { SourceCell, SourcePage } from "../../domain/source-page";
+import type { SourceCell, SourcePage } from "../../src/domain/source-page";
 
-export const readHtmlPages = (html: string): SourcePage[] => {
+export const readHtmlPages = (html: string): R.Result<SourcePage[], { reason: "unreadable" }> => {
+  const { children } = parseDocument(html);
+  if (countSpannedCharacters(children) > maximumSpannedCharacters) {
+    return R.fail({ reason: "unreadable" });
+  }
   const pages: SourcePage[] = [];
   const lines: string[] = [""];
   const finishTextPage = () => {
@@ -30,9 +35,9 @@ export const readHtmlPages = (html: string): SourcePage[] => {
       startNextText();
     }
   };
-  parseDocument(html).children.forEach(visit);
+  children.forEach(visit);
   finishTextPage();
-  return pages;
+  return R.succeed(pages);
 };
 
 const unreadTags = new Set(["head", "script", "style", "noscript", "template", "svg", "iframe"]);
@@ -93,6 +98,29 @@ const readSpan = (element: Element, name: "colspan" | "rowspan"): number => {
   if (name === "rowspan" && span === 0) return untilRowGroupEnd;
   return span > 0 ? span : 1;
 };
+
+const countSpannedCharacters = (nodes: ChildNode[]): number =>
+  DomUtils.getElementsByTagName("table", nodes)
+    .filter(isDataTable)
+    .flatMap((table) =>
+      findTags(table, ["tr"]).map((row, line, { length }) => ({
+        row,
+        linesBelow: length - line - 1,
+      })),
+    )
+    .flatMap(({ row, linesBelow }) =>
+      row.children
+        .filter(isTableCell)
+        .map((cell) => ({ cell, copies: Math.min(readSpan(cell, "rowspan") - 1, linesBelow) })),
+    )
+    .reduce(
+      (total, { cell, copies }) =>
+        copies === 0 ? total : total + copies * (readText(cell).length + charactersPerCell),
+      0,
+    );
+
+const maximumSpannedCharacters = 2_000_000;
+const charactersPerCell = 20;
 
 const readText = (element: Element): string =>
   collapseSpaces(element.children.map(readNode).join(""));

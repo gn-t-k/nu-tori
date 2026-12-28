@@ -1,12 +1,13 @@
 import { R } from "@praha/byethrow";
-import { removeDates } from "../../domain/find-dates";
-import type { OfficialUrl } from "../../domain/parse-official-url";
-import type { SourceFailure, SourceRequest } from "../../domain/registration";
-import type { SourcePage } from "../../domain/source-page";
-import { type SourceLine, toSourceLines } from "../../domain/to-source-lines";
+import { removeDates } from "../../src/domain/find-dates";
+import type { OfficialUrl } from "../../src/domain/parse-official-url";
+import type { SourceFailure } from "../../src/domain/registration";
+import type { SourcePage } from "../../src/domain/source-page";
+import { type SourceLine, toSourceLines } from "../../src/domain/to-source-lines";
 import { decodeHtml } from "../decode-html";
-import { type FetchedSource, fetchSource } from "../fetch-source";
+import { type FetchedSource, fetchSource, type SourceToRead } from "../fetch-source";
 import { readHtmlPages } from "../read-html-pages";
+import { readPdfPages } from "../read-pdf-pages";
 
 export type SourceReading = {
   lines: SourceLine[];
@@ -16,16 +17,14 @@ export type SourceReading = {
   passedHosts: string[];
 };
 
-export const readSource = (
-  request: Pick<SourceRequest, "url" | "domains">,
-  isHostStopped: (host: string) => boolean,
-  pdfReader: Env["PDF_READER"],
-): R.ResultAsync<SourceReading, SourceFailure> =>
+export type SourceFingerprint = Pick<SourceReading, "contentHash" | "passedHosts">;
+
+export const readSource = (source: SourceToRead): R.ResultAsync<SourceReading, SourceFailure> =>
   R.pipe(
-    fetchSource(request, isHostStopped),
+    fetchSource(source),
     R.andThen((fetched) =>
       R.pipe(
-        readPages(fetched, pdfReader),
+        readPages(fetched),
         R.andThen((pages) => composeReading(pages, fetched)),
       ),
     ),
@@ -48,22 +47,13 @@ const composeReading = async (
       });
 };
 
-const readPages = async (
-  { body, contentType }: FetchedSource,
-  pdfReader: Env["PDF_READER"],
-): R.ResultAsync<SourcePage[], SourceFailure> => {
-  if (isPdf(body)) {
-    return pdfReader.readPages(body).then(
-      (reading) =>
-        reading.result === "read" ? R.succeed(reading.pages) : R.fail({ reason: "unreadable" }),
-      (error: unknown) => {
-        console.error("PDF を文字にする Worker が失敗した", error);
-        return R.fail({ reason: "source_error", cause: { type: "pdf_reader" } });
-      },
-    );
-  }
+const readPages = ({
+  body,
+  contentType,
+}: FetchedSource): R.ResultMaybeAsync<SourcePage[], SourceFailure> => {
+  if (isPdf(body)) return readPdfPages(body);
   return contentType.toLowerCase().includes("html")
-    ? R.succeed(readHtmlPages(decodeHtml(body, contentType)))
+    ? readHtmlPages(decodeHtml(body, contentType))
     : R.fail({ reason: "unreadable" });
 };
 

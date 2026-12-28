@@ -23,7 +23,7 @@ export type SourceErrorCause =
   | { type: "timeout" }
   | { type: "too_large" }
   | { type: "too_many_redirects" }
-  | { type: "pdf_reader" };
+  | { type: "source_reader" };
 
 export type ReadSourceAnswer =
   | { result: "read"; text: string; contentHash: string }

@@ -1,9 +1,9 @@
 import { R } from "@praha/byethrow";
 import { drizzle } from "drizzle-orm/durable-sqlite";
-import { parseDomain } from "../domain/parse-domain";
-import { parseOfficialUrl } from "../domain/parse-official-url";
-import type { SourceFailure, SourceRequest } from "../domain/registration";
-import { readSource, type SourceReading } from "../source/read-source";
+import type { SourceToRead } from "../../source-worker/fetch-source";
+import type { SourceFingerprint } from "../../source-worker/read-source";
+import type { SourceFailure } from "../domain/registration";
+import { settleReaderCall } from "../settle-reader-call";
 import { catalogTables } from "./catalog-tables";
 import { createBackgroundRunner } from "./create-background-runner";
 import type { CurrentMenu } from "./find-current-menu";
@@ -33,13 +33,10 @@ export const createMenuRechecker = (ctx: DurableObjectState, env: Env): MenuRech
 
   const recheck = async (
     checkId: number,
-    { shop, current, stopChecks, startedAt }: RecheckTarget,
+    source: SourceToRead,
+    { shop, current, startedAt }: RecheckTarget,
   ): Promise<void> => {
-    const reading = await readSource(
-      composeRequest(listDomains(db, shop.id), current.sourceUrl),
-      (host) => stopChecks.isShopStopped({ names: [], domains: [host] }),
-      env.PDF_READER,
-    );
+    const reading = await settleReaderCall(env.SOURCE_READER.readFingerprint(source));
     const stopsSinceStart = await readStopsSince(env, startedAt);
     const { names, domains } = readStoppableShop(db, shop);
     const passedHosts = R.isSuccess(reading) ? reading.value.passedHosts : [];
@@ -63,33 +60,26 @@ export const createMenuRechecker = (ctx: DurableObjectState, env: Env): MenuRech
   return {
     isRunning: runner.isRunning,
     start: (target) => {
-      const { shop, current, startedAt } = target;
+      const { shop, current, stopChecks, startedAt } = target;
       runner.start(shop.id, () => {
+        const source = {
+          url: current.sourceUrl,
+          domains: listDomains(db, shop.id),
+          stoppedDomains: stopChecks.stoppedDomains,
+        };
         const { id: checkId } = db
           .insert(checks)
           .values({ shopId: shop.id, sourceUrl: current.sourceUrl, startedAt })
           .returning()
           .get();
-        return recheck(checkId, target);
+        return recheck(checkId, source, target);
       });
     },
   };
 };
 
-const composeRequest = (
-  domainTexts: readonly string[],
-  sourceUrl: string,
-): Pick<SourceRequest, "url" | "domains"> => {
-  const [first, ...rest] = domainTexts.flatMap((text) => parseDomain(text) ?? []);
-  const url = first && parseOfficialUrl(sourceUrl, { domains: [first, ...rest] });
-  if (first === undefined || url === undefined) {
-    throw new Error("今の表の URL が、店の公式のドメインの中に無い");
-  }
-  return { url, domains: [first, ...rest] };
-};
-
 const findFailureReason = (
-  reading: R.Result<SourceReading, SourceFailure>,
+  reading: R.Result<SourceFingerprint, SourceFailure>,
   { contentHash }: CurrentMenu,
 ): SourceFailure["reason"] | "content_changed" | undefined => {
   if (R.isFailure(reading)) return reading.error.reason;

@@ -5,6 +5,7 @@ import { getStopsDurableObject } from "./get-stops-durable-object";
 export type StopChecks = {
   isServiceStopped: boolean;
   isShopStopped: (shop: StoppableShop) => boolean;
+  stoppedDomains: string[];
 };
 
 type StopsEnv = Pick<Env, "ALL_STOPPED" | "STOPS">;
@@ -28,7 +29,12 @@ const createStopChecks = async (
   return {
     isServiceStopped: targets.some(({ scope }) => scope === "service"),
     isShopStopped: (shop) => targets.some((target) => isHitByStop(target, shop)),
+    stoppedDomains: targets.flatMap((target) => (target.scope === "domain" ? [target.domain] : [])),
   };
 };
 
-const everythingStopped: StopChecks = { isServiceStopped: true, isShopStopped: () => true };
+const everythingStopped: StopChecks = {
+  isServiceStopped: true,
+  isShopStopped: () => true,
+  stoppedDomains: [],
+};

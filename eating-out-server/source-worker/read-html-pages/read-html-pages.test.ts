@@ -1,5 +1,7 @@
+import { R } from "@praha/byethrow";
 import { describe, expect, test } from "vitest";
-import { toSourceLines } from "../../domain/to-source-lines";
+import type { SourcePage } from "../../src/domain/source-page";
+import { toSourceLines } from "../../src/domain/to-source-lines";
 import { readHtmlPages } from "./index";
 
 describe("HTML の表の読み方", () => {
@@ -20,7 +22,7 @@ describe("HTML の表の読み方", () => {
   });
 
   test("列をまたぐ見出しと、行をまたぐセルがあっても、数字を見出しの真下に置くこと", () => {
-    const [page] = readHtmlPages(
+    const [page] = readPages(
       "<table><tr><th rowspan=2>品名</th><th colspan=2>エネルギー</th></tr><tr><th>温</th><th>冷</th></tr><tr><td>見本そば</td><td>410</td><td>380</td></tr></table>",
     );
     const findColumn = (text: string) => page?.cells.find((cell) => cell.text === text);
@@ -79,6 +81,18 @@ describe("HTML の表の読み方", () => {
     ).toEqual(["品名   熱量", "見本丼   650"]);
   });
 
+  test("小さなページでも、rowspan で文字が大きく膨らむ表は、広げずに unreadable にすること", () => {
+    const pages = [
+      spanningTable("見本丼", 100, 1000),
+      spanningTable("見".repeat(10_000), 1, 1000),
+      spanningTable("見本丼", 1, 1000).repeat(100),
+    ];
+    expect(pages.map(readHtmlPages)).toEqual(
+      pages.map(() => R.fail({ reason: "unreadable" as const })),
+    );
+    expect(readLines(spanningTable("見本丼", 3, 2000))).toHaveLength(2001);
+  });
+
   test("文字の参照と全角の空白を、文字に直すこと", () => {
     expect(
       readLines("<table><tr><td>見本&amp;&#x4E3C;&nbsp;</td><td>650</td></tr></table>"),
@@ -86,5 +100,14 @@ describe("HTML の表の読み方", () => {
   });
 });
 
+const spanningTable = (text: string, spans: number, rows: number): string =>
+  `<table><tr>${`<td rowspan=0>${text}</td>`.repeat(spans)}</tr>${"<tr><td>650</td></tr>".repeat(rows)}</table>`;
+
+const readPages = (html: string): SourcePage[] => {
+  const reading = readHtmlPages(html);
+  if (R.isFailure(reading)) throw new Error(reading.error.reason);
+  return reading.value;
+};
+
 const readLines = (html: string): string[] =>
-  toSourceLines(readHtmlPages(html)).map(({ text }) => text);
+  toSourceLines(readPages(html)).map(({ text }) => text);

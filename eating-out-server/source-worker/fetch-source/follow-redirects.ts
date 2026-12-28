@@ -1,10 +1,11 @@
 import { R } from "@praha/byethrow";
-import { type OfficialUrl, parseOfficialUrl } from "../../domain/parse-official-url";
-import type { SourceFailure, SourceRequest } from "../../domain/registration";
+import { type OfficialUrl, parseOfficialUrl } from "../../src/domain/parse-official-url";
+import type { Domain } from "../../src/domain/parse-domain";
+import type { SourceFailure } from "../../src/domain/registration";
 import { toSourceFailure } from "./to-source-failure";
 
 export type Trip = {
-  domains: SourceRequest["domains"];
+  domains: readonly Domain[];
   signal: AbortSignal;
   permit: (url: OfficialUrl) => R.ResultAsync<void, SourceFailure>;
 };

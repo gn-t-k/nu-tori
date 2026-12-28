@@ -20,6 +20,7 @@ import { countRows } from "./testing/count-rows";
 import { seedShop } from "./testing/seed-shop";
 import {
   listRequestedUrls,
+  nestedTooDeep,
   pdf,
   redirect,
   serveSites,
@@ -244,6 +245,21 @@ describe("店の表の登録", () => {
     });
   });
 
+  describe("サイトを取って読む Worker が、深すぎる入れ子のページで落ちるとき", () => {
+    beforeEach(() => {
+      vi.spyOn(console, "error").mockReturnValue();
+      serveSites({ [menuUrl]: nestedTooDeep });
+    });
+
+    test("取れなかったと伝え、何も保存しないこと", async () => {
+      expect([
+        await exports.DeveloperOperations.readSource(request),
+        await exports.DeveloperOperations.register(createRegistration(table.rows)),
+      ]).toEqual([crashed, crashed]);
+      expect(await countRows()).toEqual(emptyRows);
+    });
+  });
+
   describe("止めてあるとき", () => {
     test("未登録の店の名前・ドメイン・全体のどれで止めても、取りに行かず保存もしないこと", async () => {
       const spy = serveSites({ [menuUrl]: pdf(table.pages) });
@@ -391,6 +407,10 @@ const menuUrl = "https://www.sample.example/menu.pdf";
 const redirectedOutside = {
   result: "refused",
   failure: { reason: "unofficial_redirect", location: "https://elsewhere.example/menu.pdf" },
+};
+const crashed = {
+  result: "refused",
+  failure: { reason: "source_error", cause: { type: "source_reader" } },
 };
 const stopped = { result: "refused", failure: { reason: "stopped" } };
 

@@ -1,4 +1,4 @@
-import type { SourceFailure } from "../../domain/registration";
+import type { SourceFailure } from "../../src/domain/registration";
 
 export const toSourceFailure = (error: unknown): SourceFailure => ({
   reason: "source_error",

@@ -9,5 +9,5 @@
     "noEmit": true,
     "types": ["./.cloudflare/types/index.d.ts", "@cloudflare/vitest-plugin/types"]
   },
-  "include": ["src", "developer-worker", "pdf-worker", "*.config.ts", "read-environment"]
+  "include": ["src", "developer-worker", "source-worker", "*.config.ts", "read-environment"]
 }

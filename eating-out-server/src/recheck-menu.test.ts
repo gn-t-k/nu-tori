@@ -10,6 +10,7 @@ import { seedShop } from "./testing/seed-shop";
 import {
   html,
   listRequestedUrls,
+  nestedTooDeep,
   redirect,
   serveSites,
   type Site,
@@ -221,6 +222,22 @@ describe("登録した店の表の確かめ直し", () => {
         site[menuUrl] = status(503);
         await recheck();
         vi.advanceTimersByTime(day);
+        expect(await search()).toMatchObject({ working: true });
+      });
+    });
+
+    describe("サイトを取って読む Worker が、深すぎる入れ子のページで落ちるとき", () => {
+      beforeEach(() => {
+        vi.spyOn(console, "error").mockReturnValue();
+        site[menuUrl] = nestedTooDeep;
+      });
+
+      test("切れたのでなく取れなかったと記録し、1日待ってから確かめ直すこと", async () => {
+        expect(await recheck()).toMatchObject({ ...found(700), stale: true, working: false });
+        expect(await readStatuses()).toMatchObject([{ failureReason: "source_error" }]);
+        vi.advanceTimersByTime(day - 1);
+        expect(await search()).toMatchObject({ working: false });
+        vi.advanceTimersByTime(1);
         expect(await search()).toMatchObject({ working: true });
       });
     });

@@ -1,6 +1,6 @@
 import { R } from "@praha/byethrow";
-import { parseOfficialUrl } from "../../domain/parse-official-url";
-import type { SourceFailure } from "../../domain/registration";
+import { parseOfficialUrl } from "../../src/domain/parse-official-url";
+import type { SourceFailure } from "../../src/domain/registration";
 import { followRedirects, type Trip } from "./follow-redirects";
 import { readBodyUpTo } from "./read-body-up-to";
 

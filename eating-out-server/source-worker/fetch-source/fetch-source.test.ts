@@ -1,9 +1,15 @@
 import { R } from "@praha/byethrow";
 import { beforeEach, describe, expect, type MockInstance, test, vi } from "vitest";
-import type { NonEmpty } from "../../domain/menu-row";
-import { type Domain, parseDomain } from "../../domain/parse-domain";
-import { parseOfficialUrl } from "../../domain/parse-official-url";
-import { html, listRequestedUrls, redirect, serveSites, status } from "../../testing/serve-sites";
+import type { NonEmpty } from "../../src/domain/menu-row";
+import { type Domain, parseDomain } from "../../src/domain/parse-domain";
+import { parseOfficialUrl } from "../../src/domain/parse-official-url";
+import {
+  html,
+  listRequestedUrls,
+  redirect,
+  serveSites,
+  status,
+} from "../../src/testing/serve-sites";
 import { fetchSource } from "./index";
 
 describe("店のサイトから取ること", () => {
@@ -73,9 +79,9 @@ describe("店のサイトから取ること", () => {
         "https://group.example/menu": redirect("https://files.group.example/a"),
         "https://files.group.example/a": html("見本"),
       });
-      expect(
-        await fetchMenu("https://group.example/menu", (host) => host === "files.group.example"),
-      ).toEqual({ reason: "stopped" });
+      expect(await fetchMenu("https://group.example/menu", ["files.group.example"])).toEqual({
+        reason: "stopped",
+      });
       expect(listRequestedUrls(spy)).not.toContainEqual(expect.stringContaining("files."));
     });
   });
@@ -203,11 +209,11 @@ describe("店のサイトから取ること", () => {
 
   const fetchMenu = async (
     text = "https://group.example/menu",
-    isHostStopped: (host: string) => boolean = () => false,
+    stoppedDomains: string[] = [],
   ): Promise<unknown> => {
     const url = parseOfficialUrl(text, { domains });
     if (url === undefined) throw new Error("公式の URL でない");
-    const fetched = await fetchSource({ url, domains }, isHostStopped);
+    const fetched = await fetchSource({ url, domains, stoppedDomains });
     return R.isSuccess(fetched) ? new TextDecoder().decode(fetched.value.body) : fetched.error;
   };
 });

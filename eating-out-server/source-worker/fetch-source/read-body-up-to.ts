@@ -1,5 +1,5 @@
 import { R } from "@praha/byethrow";
-import type { SourceFailure } from "../../domain/registration";
+import type { SourceFailure } from "../../src/domain/registration";
 import { toSourceFailure } from "./to-source-failure";
 
 export type ReadBody = { bytes: Uint8Array; isWhole: boolean };

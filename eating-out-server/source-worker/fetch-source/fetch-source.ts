@@ -1,10 +1,18 @@
 import { R } from "@praha/byethrow";
-import { isAllowedByRobots } from "../../domain/is-allowed-by-robots";
-import type { OfficialUrl } from "../../domain/parse-official-url";
-import type { SourceFailure, SourceRequest } from "../../domain/registration";
+import { isAllowedByRobots } from "../../src/domain/is-allowed-by-robots";
+import { isWithinDomain } from "../../src/domain/is-within-domain";
+import type { Domain } from "../../src/domain/parse-domain";
+import type { OfficialUrl } from "../../src/domain/parse-official-url";
+import type { SourceFailure } from "../../src/domain/registration";
 import { followRedirects, type Trip } from "./follow-redirects";
 import { readBodyUpTo } from "./read-body-up-to";
 import { createRobotsReader } from "./create-robots-reader";
+
+export type SourceToRead = {
+  url: OfficialUrl;
+  domains: readonly Domain[];
+  stoppedDomains: readonly string[];
+};
 
 export type FetchedSource = {
   body: Uint8Array;
@@ -13,12 +21,15 @@ export type FetchedSource = {
   passedHosts: string[];
 };
 
-export const fetchSource = (
-  { url, domains }: Pick<SourceRequest, "url" | "domains">,
-  isHostStopped: (host: string) => boolean,
-): R.ResultAsync<FetchedSource, SourceFailure> => {
+export const fetchSource = ({
+  url,
+  domains,
+  stoppedDomains,
+}: SourceToRead): R.ResultAsync<FetchedSource, SourceFailure> => {
   const permitUnstopped: Trip["permit"] = async (next) =>
-    isHostStopped(new URL(next).hostname) ? R.fail({ reason: "stopped" }) : R.succeed();
+    stoppedDomains.some((domain) => isWithinDomain(new URL(next).hostname, domain))
+      ? R.fail({ reason: "stopped" })
+      : R.succeed();
   const robotsTrip: Trip = {
     domains,
     signal: AbortSignal.timeout(maximumMilliseconds),

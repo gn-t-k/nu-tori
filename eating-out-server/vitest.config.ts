@@ -7,22 +7,25 @@ import { z } from "zod";
 const workerOutputSchema = z.object({ name: z.string(), compatibilityDate: z.string() });
 
 export default defineConfig(({ mode }) => {
-  execFileSync("cf", ["build", "--mode", mode], { cwd: "pdf-worker", stdio: "pipe" });
-  const pdfWorkerOutput = "pdf-worker/.cloudflare/output/v1/workers/default";
+  execFileSync("cf", ["build", "--mode", mode], { cwd: "source-worker", stdio: "pipe" });
+  const sourceWorkerOutput = "source-worker/.cloudflare/output/v1/workers/default";
   const { name, compatibilityDate } = workerOutputSchema.parse(
-    JSON.parse(readFileSync(`${pdfWorkerOutput}/worker.config.json`, "utf8")),
+    JSON.parse(readFileSync(`${sourceWorkerOutput}/worker.config.json`, "utf8")),
   );
   return {
     plugins: [
       cloudflareTest({
         config: true,
+        main: "src/testing/served-sites.ts",
         miniflare: {
           workers: [
             {
               name,
               compatibilityDate,
               modules: true,
-              scriptPath: `${pdfWorkerOutput}/bundle/index.js`,
+              scriptPath: `${sourceWorkerOutput}/bundle/index.js`,
+              // vitest-plugin-runner- は、cloudflareTest がテストを動かす Worker に付ける名前
+              outboundService: { name: "vitest-plugin-runner-", entrypoint: "ServedSites" },
             },
           ],
         },

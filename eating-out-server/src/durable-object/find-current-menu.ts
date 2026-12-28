@@ -1,4 +1,5 @@
 import { desc, eq, isNull, and } from "drizzle-orm";
+import type { OfficialUrl } from "../domain/parse-official-url";
 import type { CatalogDatabase } from "./catalog-database";
 import { catalogTables } from "./catalog-tables";
 
@@ -8,7 +9,7 @@ export type CurrentMenu = {
   menuId: number;
   contentHash: string;
   checkId: number;
-  sourceUrl: string;
+  sourceUrl: OfficialUrl;
   checkedAt: Date;
 };
 

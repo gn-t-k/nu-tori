@@ -1,15 +1,16 @@
+import { R } from "@praha/byethrow";
 import { getDocumentProxy } from "unpdf";
 import { z } from "zod";
 import type { SourceCell, SourcePage } from "../../src/domain/source-page";
 
-export type PdfReading = { result: "read"; pages: SourcePage[] } | { result: "unreadable" };
-
-export const readPdfPages = async (pdf: Uint8Array): Promise<PdfReading> => {
+export const readPdfPages = async (
+  pdf: Uint8Array,
+): R.ResultAsync<SourcePage[], { reason: "unreadable" }> => {
   const document = await getDocumentProxy(pdf).catch((error: unknown) => {
     if (isUnreadablePdfError(error)) return undefined;
     throw error;
   });
-  if (document === undefined) return { result: "unreadable" };
+  if (document === undefined) return R.fail({ reason: "unreadable" });
   try {
     const pages: SourcePage[] = [];
     for (let number = 1; number <= document.numPages; number++) {
@@ -17,7 +18,7 @@ export const readPdfPages = async (pdf: Uint8Array): Promise<PdfReading> => {
       pages.push({ cells: await readCells(page) });
       page.cleanup();
     }
-    return { result: "read", pages };
+    return R.succeed(pages);
   } finally {
     await document.loadingTask.destroy();
   }

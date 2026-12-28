@@ -28,7 +28,7 @@ const SOURCE_ERRORS = new Map([
   ["timeout", () => "時間内に終わらない"],
   ["too_large", () => "大きすぎる"],
   ["too_many_redirects", () => "転送が多すぎる"],
-  ["pdf_reader", () => "PDF を読む Worker が落ちた"],
+  ["source_reader", () => "サイトを取って読む Worker が落ちた"],
 ]);
 
 const describeRejection = (rejection) => REJECTIONS.get(rejection.reason)?.(rejection) ?? rejection.reason;
