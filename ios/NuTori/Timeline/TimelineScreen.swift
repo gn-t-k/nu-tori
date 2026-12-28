@@ -37,7 +37,7 @@ struct TimelineScreen: View {
                     today: snapshot.today,
                     openableDays: loaded?.dayRange
                 ) { day in
-                    send(.dayRingTapped(day))
+                    send(.daySummaryRequested(day))
                 }
                 Divider()
                 content(loaded: loaded)

@@ -99,6 +99,13 @@ public struct TimelineSnapshot: Sendable {
         ).weeks
     }
 
+    public func todayIntake(adding dishes: [UsualDishCandidate]) -> DayIntake? {
+        timeline?.days.first { $0.day == today }.map {
+            DayIntake(
+                food: $0.food, dailyGuide: $0.dailyGuide, adding: dishes.map(\.contents))
+        }
+    }
+
     public var weightRecords: [WeightRecord] { goalRecords.weightRecords }
 
     public var weightTrend: WeightTrend? { goalRecords.weightTrend }
