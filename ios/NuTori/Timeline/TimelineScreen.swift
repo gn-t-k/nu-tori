@@ -169,6 +169,9 @@ struct TimelineScreen: View {
         .onChange(of: snapshot.usualDishCandidates) { _, candidates in
             composerDraft.usualDishesChanged(to: candidates)
         }
+        .onChange(of: snapshot.meals) { _, meals in
+            composerDraft.mealsChanged(to: meals)
+        }
         .haptic(writeHaptic)
         .mealEstimationHaptics(for: snapshot.meals)
         .replyHaptics(for: loaded?.days.flatMap(\.items) ?? [])
@@ -644,8 +647,8 @@ struct TimelineScreen: View {
     private func repeatMeal(of card: MealCard) -> (() -> Void)? {
         guard let mealRepeat = snapshot.mealRepeat(of: card) else { return nil }
         return {
-            let recordedAt = now()
-            Task { await commit(.repeatMeal(mealRepeat, recordedAt: recordedAt)) }
+            send(.composerTapped)
+            Self.animateComposer { composerDraft.attach(mealRepeat) }
         }
     }
 
@@ -716,7 +719,7 @@ struct TimelineScreen: View {
             isSending: composerDraft.isSending,
             requiresSubscription: snapshot.requiresSubscription,
             intake: snapshot.todayIntake(
-                adding: composerDraft.usualDishesAwaitingSend),
+                adding: composerDraft.dishesAwaitingSend),
             intakeOpensDayList: navigation.opensDayListFromTodayIntake(on: snapshot),
             preparingWeightEntry: navigation.presentation == .weightEntry(.preparing),
             showsCameraNotice: navigation.presentation == .cameraPermissionNotice,
@@ -740,7 +743,7 @@ struct TimelineScreen: View {
                     await composerDraft.attach(candidate, animating: Self.animateComposer)
                 }
             },
-            onRemoveUsualDish: { composerDraft.removeUsualDish(id: $0) },
+            onRemoveDish: { composerDraft.removeDish(id: $0) },
             onRemovePhoto: { composerDraft.removePhoto(id: $0) },
             onCapture: {
                 send(.cameraTapped(canAddPhoto: composerDraft.canAddPhoto))

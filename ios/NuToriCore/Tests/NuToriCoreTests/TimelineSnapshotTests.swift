@@ -201,7 +201,8 @@ struct TimelineSnapshotTests {
 
         @Test("いつもの料理を足すと、足したあとの残りを添えること")
         func addsUsualDishes() {
-            let addition = snapshot.todayIntake(adding: snapshot.usualDishCandidates)?.addition
+            let addition = snapshot.todayIntake(
+                adding: snapshot.usualDishCandidates.map(\.contents))?.addition
 
             #expect(addition?.kilocalories == .exactly(600))
             #expect(addition?.remainder == .init(lead: "あと", number: "650", unit: "kcal"))
@@ -294,7 +295,7 @@ struct TimelineSnapshotTests {
             let snapshot = try TimelineSnapshot.fixture(meals: [card])
 
             #expect(
-                snapshot.mealRepeat(of: card)?.sourceDishIds == card.contents.dishes.map(\.dish.id))
+                snapshot.mealRepeat(of: card)?.dishes == card.contents.dishes)
         }
 
         @Test("サブスクリプションを求めているあいだは、出さないこと")

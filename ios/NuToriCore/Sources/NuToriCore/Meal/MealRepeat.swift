@@ -1,7 +1,5 @@
-public import Foundation
-
 public struct MealRepeat: Hashable, Sendable {
-    public let sourceDishIds: [UUID]
+    public let dishes: [DishContents]
 
     public init?(of card: MealCard) {
         let dishes = card.contents.dishes
@@ -9,6 +7,6 @@ public struct MealRepeat: Hashable, Sendable {
             AcceptedRange.usualDishMealDishCount.bounds.contains(Double(dishes.count)),
             dishes.allSatisfy(\.isCopyable)
         else { return nil }
-        sourceDishIds = dishes.map(\.dish.id)
+        self.dishes = dishes
     }
 }

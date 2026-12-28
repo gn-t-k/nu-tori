@@ -478,7 +478,11 @@ struct ComposerDraftKeeperTests {
 
         @Test("絞るために打った文字を消し、端末には保存しないこと")
         func attaches() async {
-            #expect(keeper.draft.usualDishes.map(\.candidate) == [candidates[1], candidates[0]])
+            #expect(
+                keeper.draft.dishes == [
+                    .usualDish(candidates[1], filtered: false),
+                    .usualDish(candidates[0], filtered: true),
+                ])
             #expect(keeper.draft.text == .empty)
             #expect(await photos.draft() == nil)
         }
@@ -494,17 +498,17 @@ struct ComposerDraftKeeperTests {
 
         @Test("書いた記録と2回数えられないよう、送っているあいだは送るのを待つ料理が無いこと")
         func awaitsNoDishWhileSending() async {
-            #expect(keeper.usualDishesAwaitingSend == [candidates[1], candidates[0]])
-            var whileSending: [UsualDishCandidate]?
+            #expect(keeper.dishesAwaitingSend == [candidates[1].contents, candidates[0].contents])
+            var whileSending: [DishContents]?
 
-            _ = await send { _ in whileSending = keeper.usualDishesAwaitingSend }
+            _ = await send { _ in whileSending = keeper.dishesAwaitingSend }
 
             #expect(whileSending == [])
         }
 
         @Test("絞ってから載せた料理を外して送ると、絞っていないと添えること")
         func forgetsFilterOfRemovedDish() async {
-            keeper.removeUsualDish(id: candidates[0].dish.id)
+            keeper.removeDish(id: candidates[0].dish.id)
 
             #expect(
                 await send() == [
@@ -512,6 +516,23 @@ struct ComposerDraftKeeperTests {
                         UsualDishSelection(candidates: [candidates[1]], filtered: false),
                         ComposerDraftKeeperTests.sentAt)
                 ])
+        }
+
+        @Test("過去の食事と同じものも載せて送ると、その料理も合わせた1つの食事として記録すること")
+        func recordsRepeatedDishesTogether() async throws {
+            let card = try MealCard.fixture(status: .estimated, nutrients: [.energyKcal: 100])
+            let mealRepeat = try #require(MealRepeat(of: card))
+            keeper.attach(mealRepeat)
+
+            #expect(
+                await send() == [
+                    .usualDishes(
+                        UsualDishSelection(
+                            candidates: [candidates[0], candidates[1]], filtered: true,
+                            repeated: mealRepeat.dishes),
+                        ComposerDraftKeeperTests.sentAt)
+                ])
+            #expect(keeper.draft.isBlank)
         }
 
         @Test("文も書いてあれば、料理の食事のあとに文章として送ること")
@@ -547,7 +568,7 @@ struct ComposerDraftKeeperTests {
             keeper.edit { $0.text = "おいしかった" }
 
             _ = await send(failing: .text("おいしかった"))
-            #expect(keeper.draft.usualDishes.isEmpty)
+            #expect(keeper.draft.dishes.isEmpty)
             #expect(keeper.draft.text.text == "おいしかった")
             #expect(await send() == [.text("おいしかった")])
         }
@@ -559,19 +580,22 @@ struct ComposerDraftKeeperTests {
             let photoMeal = Sent.photos([photoId], caption: "ご飯は大盛り")
 
             _ = await send(failing: photoMeal)
-            #expect(keeper.draft.usualDishes.isEmpty)
+            #expect(keeper.draft.dishes.isEmpty)
             #expect(await photos.draft() == keeper.draft)
             #expect(await send() == [photoMeal])
         }
 
-        @Test("料理を記録しているあいだに候補を押しても外しても、載せた料理と書いた文が変わらないこと")
-        func ignoresChangesWhileSending() async {
+        @Test("料理を記録しているあいだに候補や「同じものを記録」を押しても外しても、載せた料理と書いた文が変わらないこと")
+        func ignoresChangesWhileSending() async throws {
+            let card = try MealCard.fixture(status: .estimated, nutrients: [.energyKcal: 100])
+            let mealRepeat = try #require(MealRepeat(of: card))
             keeper.edit { $0.text = "おいしかった" }
             let before = keeper.draft
 
             _ = await send(failing: bothDishes) { _ in
                 await keeper.attach(candidates[2], animating: ComposerDraftKeeperTests.animate)
-                keeper.removeUsualDish(id: candidates[0].dish.id)
+                keeper.attach(mealRepeat)
+                keeper.removeDish(id: candidates[0].dish.id)
             }
 
             #expect(keeper.draft == before)
@@ -583,7 +607,7 @@ struct ComposerDraftKeeperTests {
 
             #expect(sent == [bothDishes])
             #expect(keeper.draft.text.text == "ば")
-            #expect(keeper.draft.usualDishes.isEmpty)
+            #expect(keeper.draft.dishes.isEmpty)
         }
 
         @Test("文を送っているあいだに書き足した文は、書き足した分だけを残すこと")

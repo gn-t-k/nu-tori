@@ -102,7 +102,11 @@ extension RecordSyncDevice {
         let card = try #require(
             mealCards(recordedOnThisDevice: false).first { $0.meal.id == mealId })
         return try await recordSync.perform(
-            .repeatMeal(try #require(MealRepeat(of: card)), recordedAt: recordedAt),
+            .recordUsualDishMeal(
+                UsualDishSelection(
+                    candidates: [], filtered: false,
+                    repeated: try #require(MealRepeat(of: card)).dishes),
+                recordedAt: recordedAt),
             in: try #require(TimeZone(identifier: "Asia/Tokyo")))
     }
 }

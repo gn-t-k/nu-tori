@@ -13,7 +13,7 @@ final class RepeatMealUITests: XCTestCase {
         XCTAssertTrue(app.mealCard(containingAll: Self.newestMeal).waitForExistence(timeout: 10))
     }
 
-    func test_過去の食事のカードを長押しして同じものを記録すると同じ食事のカードが一番下に出ること() throws {
+    func test_過去の食事のカードを長押しして同じものを入力欄に載せて送ると同じ食事のカードが一番下に出ること() throws {
         let original = app.mealCard(containingAll: Self.newestMeal)
         XCTAssertTrue(waitUntilHittable(original))
         XCTAssertEqual(mealCards.count, 1)
@@ -22,8 +22,16 @@ final class RepeatMealUITests: XCTestCase {
         attachScreenshot(of: app, named: "過去の食事のカードの長押しのメニュー")
 
         repeatButton.tap()
-        XCTAssertTrue(repeatButton.waitForNonExistence(timeout: 5))
+        XCTAssertTrue(app.attachedUsualDish("トマト").waitForExistence(timeout: 5))
+        XCTAssertTrue(
+            waitUntil(
+                app.buttons["today-intake"], matches: "label CONTAINS %@", "+1,450 kcal"))
+        XCTAssertEqual(mealCards.count, 1)
+        attachScreenshot(of: app, named: "過去の食事の料理を載せた入力欄")
+
+        app.buttons["composer-send"].tap()
         XCTAssertTrue(waitUntil { self.mealCards.count == 2 })
+        XCTAssertTrue(app.attachedUsualDish("トマト").waitForNonExistence(timeout: 5))
         let lastLabel = try XCTUnwrap(
             app.buttons.matching(identifier: "meal-card").allElementsBoundByIndex.last?.label)
         XCTAssertTrue(Self.newestMeal.allSatisfy(lastLabel.contains))

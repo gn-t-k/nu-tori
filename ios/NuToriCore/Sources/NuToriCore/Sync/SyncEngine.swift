@@ -363,12 +363,12 @@ public actor SyncEngine {
     }
 
     private func recordUsualDishMeal(
-        copying sourceDishIds: [UUID], recordedAt: Date, in timeZone: TimeZone
+        _ selection: UsualDishSelection, recordedAt: Date, in timeZone: TimeZone
     ) async throws -> Written {
         let dishes = try await store.dishes()
         let ingredientsByDish = Dictionary(
             grouping: try await store.ingredients(), by: \.dishId)
-        let sources = sourceDishIds.compactMap { sourceDishId in
+        let sources = selection.sourceDishIds.compactMap { sourceDishId in
             dishes.first { $0.id == sourceDishId }.map {
                 (dish: $0, ingredients: ingredientsByDish[$0.id] ?? [])
             }
@@ -582,11 +582,7 @@ public actor SyncEngine {
         case .recordPhotoMeals(let draft, let sentAt):
             return try await recordPhotoMeals(draft, sentAt: sentAt, in: timeZone)
         case .recordUsualDishMeal(let selection, let recordedAt):
-            return try await recordUsualDishMeal(
-                copying: selection.candidates.map(\.dish.id), recordedAt: recordedAt, in: timeZone)
-        case .repeatMeal(let mealRepeat, let recordedAt):
-            return try await recordUsualDishMeal(
-                copying: mealRepeat.sourceDishIds, recordedAt: recordedAt, in: timeZone)
+            return try await recordUsualDishMeal(selection, recordedAt: recordedAt, in: timeZone)
         case .correctMealTime(let card, let eatenAt):
             try await correctMealTime(mealId: card.meal.id, eatenAt: eatenAt)
             return .written(recordCount: 1)

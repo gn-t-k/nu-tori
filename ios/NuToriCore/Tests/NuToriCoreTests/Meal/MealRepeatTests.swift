@@ -19,7 +19,7 @@ struct MealRepeatTests {
     func keepsDishesInMealOrder() {
         let card = card(dishes: [soup, rice])
 
-        #expect(MealRepeat(of: card)?.sourceDishIds == [rice.id, soup.id])
+        #expect(MealRepeat(of: card)?.dishes.map(\.dish.id) == [rice.id, soup.id])
     }
 
     @Test("写真の推定を待っている食事は、料理が届いていても写せないこと")
@@ -69,7 +69,7 @@ struct MealRepeatTests {
             Dish.fixture(mealId: meal.id, name: "料理\($0)", positionInMeal: $0)
         }
 
-        #expect(MealRepeat(of: card(dishes: Array(dishes.prefix(20))))?.sourceDishIds.count == 20)
+        #expect(MealRepeat(of: card(dishes: Array(dishes.prefix(20))))?.dishes.count == 20)
         #expect(MealRepeat(of: card(dishes: dishes)) == nil)
     }
 

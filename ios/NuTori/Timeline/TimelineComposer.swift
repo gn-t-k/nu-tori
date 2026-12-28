@@ -23,7 +23,7 @@ struct TimelineComposer: View {
     let onIntake: () -> Void
     let onEdit: (_ change: (inout TextDraft) -> Void) -> Void
     let onAttachUsualDish: (UsualDishCandidate) -> Void
-    let onRemoveUsualDish: (_ dishId: UUID) -> Void
+    let onRemoveDish: (_ dishId: UUID) -> Void
     let onRemovePhoto: (_ photoId: UUID) -> Void
     let onCapture: () -> Void
     let onPickPhotos: () -> Void
@@ -88,7 +88,7 @@ struct TimelineComposer: View {
             .animation(Self.motion, value: row(draft, fieldFocused) == .hidden)
             .animation(Self.motion, value: draft.photos)
             .animation(Self.motion, value: loadingPhotoCount)
-            .animation(Self.motion, value: draft.usualDishes)
+            .animation(Self.motion, value: draft.dishes)
             .padding(.horizontal)
             .padding(.vertical, 8)
             // 抜ける行（いつもの料理の候補、写真）はバーが縮んだあとも元の位置で薄れるので、バーの外（タイムラインの上）に描かないよう切る。
@@ -228,8 +228,8 @@ struct TimelineComposer: View {
 
     private var field: some View {
         VStack(alignment: .leading, spacing: 0) {
-            if !draft.usualDishes.isEmpty {
-                usualDishes
+            if !draft.dishes.isEmpty {
+                attachedDishes
                     .transition(.opacity)
             }
             if showsPhotos {
@@ -242,12 +242,12 @@ struct TimelineComposer: View {
         .overlay(fieldShape.stroke(Color(.separator), lineWidth: 0.5))
     }
 
-    private var usualDishes: some View {
+    private var attachedDishes: some View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 12) {
-                ForEach(draft.usualDishes) { dish in
-                    ComposerUsualDishChip(dish: dish) {
-                        onRemoveUsualDish(dish.id)
+                ForEach(draft.dishes) { dish in
+                    ComposerDishChip(dish: dish) {
+                        onRemoveDish(dish.id)
                     }
                     .disabled(isSending)
                     .transition(.opacity)

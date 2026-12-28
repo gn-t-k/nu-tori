@@ -4,14 +4,21 @@ public struct ComposerDraft: Equatable, Sendable {
     public let mealId: UUID
     public let sentTextId: UUID
     public var text: TextDraft
-    public private(set) var usualDishes: [AttachedUsualDish] = []
+    public private(set) var dishes: [AttachedDish] = []
     public private(set) var photos: [Photo]
 
-    public struct AttachedUsualDish: Identifiable, Hashable, Sendable {
-        public let candidate: UsualDishCandidate
-        public let filtered: Bool
+    public enum AttachedDish: Identifiable, Hashable, Sendable {
+        case usualDish(UsualDishCandidate, filtered: Bool)
+        case repeated(DishContents)
 
-        public var id: UUID { candidate.dish.id }
+        public var contents: DishContents {
+            switch self {
+            case .usualDish(let candidate, _): candidate.contents
+            case .repeated(let contents): contents
+            }
+        }
+
+        public var id: UUID { contents.dish.id }
     }
 
     public struct Photo: Identifiable, Hashable, Sendable {
@@ -53,31 +60,47 @@ public struct ComposerDraft: Equatable, Sendable {
 
     public var caption: String? { SentText.acceptedBody(typed: text.text) }
 
-    public var canAttachUsualDish: Bool { UsualDishSelection.canAdd(to: usualDishes.count) }
+    public var canAttachUsualDish: Bool { UsualDishSelection.canAdd(1, to: dishes.count) }
 
     public func isAttached(_ candidate: UsualDishCandidate) -> Bool {
-        usualDishes.contains { $0.candidate.isSameUsualDish(as: candidate) }
+        dishes.contains { $0.contents.dish.name == candidate.dish.name }
     }
 
     public mutating func updateUsualDishes(to candidates: [UsualDishCandidate]) {
-        usualDishes = usualDishes.compactMap { attached in
+        let repeatedDishIds = Set(dishes.filter(\.isRepeated).map(\.id))
+        dishes = dishes.compactMap { attached in
+            guard case .usualDish(let candidate, let filtered) = attached else { return attached }
             let current =
                 candidates.first { $0.dish.id == attached.id }
-                ?? candidates.first { $0.isSameUsualDish(as: attached.candidate) }
-            return current.map { AttachedUsualDish(candidate: $0, filtered: attached.filtered) }
+                ?? candidates.first { $0.dish.name == candidate.dish.name }
+            guard let current, !repeatedDishIds.contains(current.dish.id) else { return nil }
+            return .usualDish(current, filtered: filtered)
+        }
+    }
+
+    public mutating func updateRepeatedDishes(among cards: [MealCard]) {
+        guard dishes.contains(where: \.isRepeated) else { return }
+        let copyable = DishContents.copyable(among: cards)
+        dishes = dishes.compactMap { attached in
+            attached.isRepeated ? copyable[attached.id].map { .repeated($0) } : attached
         }
     }
 
     public mutating func attach(_ candidate: UsualDishCandidate) {
         guard canAttachUsualDish, !isAttached(candidate) else { return }
-        usualDishes.append(
-            AttachedUsualDish(
-                candidate: candidate, filtered: UsualDishFilter.word(in: text.text) != nil))
+        dishes.append(
+            .usualDish(candidate, filtered: UsualDishFilter.word(in: text.text) != nil))
         text = .empty
     }
 
-    public mutating func removeUsualDish(id: UUID) {
-        usualDishes.removeAll { $0.id == id }
+    public mutating func attach(_ mealRepeat: MealRepeat) {
+        let added = mealRepeat.dishes.filter { dish in !dishes.contains { $0.id == dish.dish.id } }
+        guard UsualDishSelection.canAdd(added.count, to: dishes.count) else { return }
+        dishes += added.map { .repeated($0) }
+    }
+
+    public mutating func removeDish(id: UUID) {
+        dishes.removeAll { $0.id == id }
     }
 
     public mutating func add(_ photo: Photo) {
@@ -88,7 +111,7 @@ public struct ComposerDraft: Equatable, Sendable {
         photos.removeAll { $0.id == id }
     }
 
-    var recordsMeal: Bool { !usualDishes.isEmpty || hasPhotos }
+    var recordsMeal: Bool { !dishes.isEmpty || hasPhotos }
 
     func sentText(sentAt: Date, in timeZone: TimeZone) -> SentText? {
         caption.map { SentText(id: sentTextId, body: $0, sentAt: sentAt, timeZone: timeZone) }
@@ -105,19 +128,39 @@ public struct ComposerDraft: Equatable, Sendable {
     }
 
     var usualDishSelection: UsualDishSelection? {
-        guard !usualDishes.isEmpty else { return nil }
+        guard !dishes.isEmpty else { return nil }
+        var candidates: [UsualDishCandidate] = []
+        var hasFiltered = false
+        var repeated: [DishContents] = []
+        for dish in dishes {
+            switch dish {
+            case .usualDish(let candidate, let filtered):
+                candidates.append(candidate)
+                hasFiltered = hasFiltered || filtered
+            case .repeated(let contents):
+                repeated.append(contents)
+            }
+        }
         return UsualDishSelection(
-            candidates: usualDishes.map(\.candidate),
-            filtered: usualDishes.contains(where: \.filtered))
+            candidates: candidates, filtered: hasFiltered, repeated: repeated)
     }
 
-    mutating func removeAllUsualDishes() {
-        usualDishes = []
+    mutating func removeAllDishes() {
+        dishes = []
     }
 
     func left(afterSending sent: ComposerDraft) -> ComposerDraft {
         ComposerDraft(
             mealId: UUID(), sentTextId: UUID(), text: text.left(afterSending: sent.text),
             photos: photos.filter { !sent.photos.contains($0) })
+    }
+}
+
+extension ComposerDraft.AttachedDish {
+    fileprivate var isRepeated: Bool {
+        switch self {
+        case .usualDish: false
+        case .repeated: true
+        }
     }
 }
