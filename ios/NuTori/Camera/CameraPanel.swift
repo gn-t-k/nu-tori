@@ -86,9 +86,7 @@ struct CameraPanel: View {
                         .overlay {
                             Image(uiImage: reviewed)
                                 .resizable()
-                                .scaledToFill()
-                                // はみ出した分は、切り抜いても触れる範囲に残り、入力欄を押せなくする
-                                .allowsHitTesting(false)
+                                .scaledToFit()
                                 .accessibilityLabel("撮った写真")
                                 .accessibilityIdentifier("camera-reviewed-photo")
                         }
