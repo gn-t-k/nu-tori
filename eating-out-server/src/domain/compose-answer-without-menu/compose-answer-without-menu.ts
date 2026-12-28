@@ -1,5 +1,6 @@
 import { match } from "ts-pattern";
 import { computeRetryAfterSeconds } from "../compute-retry-after-seconds";
+import { countLeading } from "../count-leading";
 import type { FailureReason } from "../failure-reason";
 import type { FailedAnswer, NotFoundAnswer } from "../search-answer";
 
@@ -15,7 +16,10 @@ export const composeAnswerWithoutMenu = (
     computeRetryAfterSeconds(
       {
         reason,
-        consecutiveCount: countConsecutive(failuresNewestFirst, reason),
+        consecutiveCount: Math.max(
+          1,
+          countLeading(failuresNewestFirst, (failure) => sharesInterval(failure.reason, reason)),
+        ),
         failedAt: latest.failedAt,
       },
       now,
@@ -39,16 +43,6 @@ export const composeAnswerWithoutMenu = (
       retryAfterSeconds: retryAfterSeconds(reason),
     }))
     .exhaustive();
-};
-
-const countConsecutive = (
-  failuresNewestFirst: readonly Failure[],
-  reason: FailureReason,
-): number => {
-  const firstOther = failuresNewestFirst.findIndex(
-    (failure) => !sharesInterval(failure.reason, reason),
-  );
-  return Math.max(1, firstOther === -1 ? failuresNewestFirst.length : firstOther);
 };
 
 const sharesInterval = (a: FailureReason, b: FailureReason): boolean =>
