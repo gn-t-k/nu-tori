@@ -4,22 +4,64 @@ import Testing
 
 @Suite("タイムラインの画面の移り方")
 struct TimelineNavigationTests {
-    @Suite("帯の日を押したとき")
-    struct DayRingTapped {
-        var navigation: TimelineNavigation
-        let snapshot: TimelineSnapshot
-        let day: CalendarDay
+    @Suite("今日の残りを押したとき")
+    struct TodayIntakeTapped {
+        @Suite("過去の日があるとき")
+        struct WithPastDays {
+            var navigation: TimelineNavigation
+            let snapshot: TimelineSnapshot
+            let effects: [TimelineNavigation.Effect]
 
-        init() throws {
-            day = CalendarDay(year: 2026, month: 10, day: 29)
-            snapshot = try .fixture()
-            navigation = TimelineNavigation()
+            init() throws {
+                snapshot = try .fixture()
+                navigation = TimelineNavigation()
+                effects = navigation.receive(.todayIntakeTapped, on: snapshot)
+            }
+
+            @Test("過去の日の一覧を出し、キーボードを下げること")
+            func showsDayList() {
+                #expect(navigation.presentation == .dayList)
+                #expect(effects == [.dismissKeyboard])
+            }
+
+            @Test("もう一度押すと、今日のまとめを出すこと")
+            mutating func showsTodaySummary() {
+                _ = navigation.receive(.todayIntakeTapped, on: snapshot)
+                #expect(navigation.presentation == .daySummary(snapshot.today))
+            }
+
+            @Test("一覧の日を押すと、その日のまとめを出すこと")
+            mutating func showsChosenDaySummary() {
+                let day = snapshot.today.advanced(by: -3)
+                _ = navigation.receive(.daySummaryRequested(day), on: snapshot)
+                #expect(navigation.presentation == .daySummary(day))
+            }
+
+            @Test("閉じると、タイムラインを見たことを送り直さずに戻ること")
+            mutating func dismisses() {
+                let effects = navigation.receive(.dismissed(.dayList), on: snapshot)
+                #expect(navigation.presentation == nil)
+                #expect(effects.isEmpty)
+            }
+
+            @Test("書く欄に移ると、一覧を閉じること")
+            mutating func closesOnComposerFocus() {
+                _ = navigation.receive(.composerFocused, on: snapshot)
+                #expect(navigation.presentation == nil)
+            }
         }
 
-        @Test("その日の日のまとめを出すこと")
-        mutating func showsDaySummary() {
-            _ = navigation.receive(.dayRingTapped(day), on: snapshot)
-            #expect(navigation.presentation == .daySummary(day))
+        @Suite("使い始めた日のとき")
+        struct OnFirstDay {
+            @Test("一覧を挟まずに、今日のまとめを出すこと")
+            func showsTodaySummary() throws {
+                let today = try TimelineSnapshot.fixture().today
+                let snapshot = try TimelineSnapshot.fixture(
+                    initialPull: .completed(startedDay: today))
+                var navigation = TimelineNavigation()
+                _ = navigation.receive(.todayIntakeTapped, on: snapshot)
+                #expect(navigation.presentation == .daySummary(today))
+            }
         }
     }
 
@@ -35,7 +77,7 @@ struct TimelineNavigationTests {
                 day = CalendarDay(year: 2026, month: 10, day: 29)
                 snapshot = try .fixture(goals: [try Goal.losing()])
                 navigation = TimelineNavigation()
-                _ = navigation.receive(.dayRingTapped(day), on: snapshot)
+                _ = navigation.receive(.daySummaryRequested(day), on: snapshot)
             }
 
             @Test("目標の画面を求めると、日のまとめを閉じて目標の画面へ潜ること")
@@ -79,7 +121,7 @@ struct TimelineNavigationTests {
                     try Notice.goalSetup(issuedAt: "2026-10-01T09:00:00+09:00")
                 ])
                 navigation = TimelineNavigation()
-                _ = navigation.receive(.dayRingTapped(day), on: snapshot)
+                _ = navigation.receive(.daySummaryRequested(day), on: snapshot)
             }
 
             @Test("目標の画面を求めても、日のまとめを出したまま潜らないこと")
@@ -394,9 +436,9 @@ struct TimelineNavigationTests {
             #expect(navigation.presentation == nil)
         }
 
-        @Test("帯の日を押すと、知らせを消して日のまとめを出すこと")
+        @Test("今日の残りを押すと、知らせを消して日のまとめを出すこと")
         mutating func replacedByDaySummary() {
-            _ = navigation.receive(.dayRingTapped(day), on: snapshot)
+            _ = navigation.receive(.daySummaryRequested(day), on: snapshot)
             #expect(navigation.presentation == .daySummary(day))
         }
     }

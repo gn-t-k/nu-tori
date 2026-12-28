@@ -97,6 +97,20 @@ extension XCUIApplication {
             .matching(NSPredicate(format: "label CONTAINS %@", text)).firstMatch
     }
 
+    @MainActor var shownDay: XCUIElement {
+        descendants(matching: .any)["shown-day"]
+    }
+
+    @MainActor func openTodaySummary() -> Bool {
+        let intake = buttons["today-intake"]
+        guard intake.waitForExistence(timeout: 5) else { return false }
+        intake.tap()
+        if buttons["day-list-dismiss"].waitForExistence(timeout: 2) {
+            intake.tap()
+        }
+        return otherElements["day-summary"].waitForExistence(timeout: 5)
+    }
+
     @MainActor func recordWeightTwoTenthsLower() {
         buttons["composer-weight"].tap()
         let decrease = otherElements["weight-entry-sheet"].buttons["0.1 kg 減らす"]

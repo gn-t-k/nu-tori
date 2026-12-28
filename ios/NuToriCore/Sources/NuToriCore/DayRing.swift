@@ -9,10 +9,6 @@ public struct DayRing: Hashable, Sendable {
         self.dailyGuide = dailyGuide
     }
 
-    public init(hasWeightRecord: Bool) {
-        self.init(hasWeightRecord: hasWeightRecord, food: .noMeals, dailyGuide: nil)
-    }
-
     public var shares: PFCShares? {
         food.figures?.shares
     }

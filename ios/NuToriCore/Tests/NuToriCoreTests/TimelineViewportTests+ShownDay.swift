@@ -3,7 +3,7 @@ import Testing
 
 extension TimelineViewportTests {
     /// 見えている高さは 468（iPhone 18 Pro の、入力欄より上）
-    @Suite("題と1日の丸の帯に出す日")
+    @Suite("上の日付に出す日")
     struct ShownDay {
         static let viewportHeight = 468.0
         static let twoDaysAgo = CalendarDay(year: 2026, month: 10, day: 11)

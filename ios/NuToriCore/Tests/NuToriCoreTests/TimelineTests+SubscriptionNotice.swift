@@ -49,7 +49,7 @@ extension TimelineTests {
             #expect(item.speaker == .app)
         }
 
-        @Test("帯の下の答えていない知らせの1行に数えないこと")
+        @Test("上端の答えていない知らせの1行に数えないこと")
         func isNotInUnansweredLines() {
             #expect(timeline.unansweredNoticeLines.isEmpty)
         }

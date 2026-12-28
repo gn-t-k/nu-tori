@@ -36,6 +36,8 @@ public struct NutrientTotals: Hashable, Sendable {
                 ($0, Entry(sum: 0, hasKnown: true, hasUnknown: false))
             }))
 
+    static let unknown = NutrientTotals(ingredients: []).markingIncomplete()
+
     func markingIncomplete() -> NutrientTotals {
         NutrientTotals(
             entries: Dictionary(

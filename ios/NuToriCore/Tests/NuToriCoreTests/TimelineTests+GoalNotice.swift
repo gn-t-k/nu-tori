@@ -43,7 +43,7 @@ extension TimelineTests {
                 #expect(notice.unavailableText == nil)
             }
 
-            @Test("帯の下の1行に出さないこと")
+            @Test("上端の1行に出さないこと")
             func isNotInUnansweredLines() {
                 #expect(timeline.unansweredNoticeLines.isEmpty)
             }

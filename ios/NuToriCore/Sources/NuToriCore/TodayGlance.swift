@@ -63,29 +63,13 @@ public struct TodayGlance: Codable, Hashable, Sendable {
         }
 
         public var remainder: EatenAgainstGuide.Remainder {
-            guard let remainingKilocalories else {
-                return EatenAgainstGuide.Remainder(
-                    lead: eatenKilocalories.map { _ in "食べた" },
-                    number: eatenKilocalories.map {
-                        NutritionText.number(.exactly(Double($0)), of: .energyKcal)
-                    } ?? "—",
-                    unit: Nutrient.energyKcal.unit)
-            }
-            let isOver = remainingKilocalories < 0
-            return EatenAgainstGuide.Remainder(
-                lead: isOver ? "超過" : "あと",
-                number: NutritionText.number(
-                    .exactly(Double(abs(remainingKilocalories))), of: .energyKcal),
-                unit: Nutrient.energyKcal.unit)
+            EatenAgainstGuide.Remainder(
+                remaining: remainingKilocalories,
+                eaten: eatenKilocalories.map { .exactly(Double($0)) } ?? .unknown, of: .energyKcal)
         }
 
         init(_ dayRing: DayRing) {
-            let eaten: NutrientAmount =
-                switch dayRing.food {
-                case .noMeals: .exactly(0)
-                case .figures(let figures): figures.totals[.energyKcal]
-                case .allPending, .unavailable: .unknown
-                }
+            let eaten = dayRing.food.eatenKilocalories
             self.init(
                 arcs: dayRing.arcs, exceedsDailyGuide: dayRing.exceedsDailyGuide,
                 remainingKilocalories: dayRing.dailyGuide.flatMap {
