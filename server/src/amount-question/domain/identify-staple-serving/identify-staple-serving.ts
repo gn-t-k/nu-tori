@@ -33,8 +33,7 @@ export const identifyStapleServing = (
   return { portion: matched, servingCount: 1 };
 };
 
-// 握る・詰める・はさむ・水で煮る料理は、軽め・ふつう・大盛りの g が合わない
 const hasFixedPortion =
   /おにぎり|おむすび|寿司|ずし|すし|鮨|弁当|粥|がゆ|雑炊|おじや|リゾット|サンド|バーガー|カップ/;
 
-const namedAfterRice = /^(ご飯|ごはん|白米|白飯|玄米|雑穀米|麦ご飯|ライス)/;
+const namedAfterRice = /^(ご飯|ごはん|白米|白飯|玄米|雑穀米|麦ご飯|ライス)|(ご飯|ごはん)$/;

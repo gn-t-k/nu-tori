@@ -9,7 +9,9 @@ describe("材料が、量を聞ける主食か", () => {
     expect([
       identifyIn("白米", 1, cookedRice()),
       identifyIn("ご飯（ふりかけ）", 2, cookedRice()),
+      identifyIn("卵かけご飯", 3, cookedRice()),
     ]).toEqual([
+      { portion: "rice_in_bowl", servingCount: 1 },
       { portion: "rice_in_bowl", servingCount: 1 },
       { portion: "rice_in_bowl", servingCount: 1 },
     ]);

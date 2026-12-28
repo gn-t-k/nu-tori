@@ -49,7 +49,6 @@ type AmountQuestionKindStores = Pick<
   "accountSettings" | "amountQuestion" | "meal" | "personalNote" | "personalNoteReading"
 >;
 
-// 材料の量は、端末が同じ操作で送る update_ingredient が直す
 const decideAnswer = (
   stores: AmountQuestionKindStores,
   { mealId, grams }: AmountQuestionWrite,

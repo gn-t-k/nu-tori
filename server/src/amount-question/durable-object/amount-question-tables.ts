@@ -36,7 +36,6 @@ const amountQuestionRememberedNotes = sqliteTable("amount_question_remembered_no
   personalNoteId: text("personal_note_id").$type<RecordId>().notNull(),
 });
 
-// 食事を消しても残し、同じ日にもう一度聞くことと、覚え直すことを防ぐ
 const amountQuestionAsks = sqliteTable("amount_question_asks", {
   askedAt: integer("asked_at", { mode: "timestamp_ms" }).primaryKey(),
 });

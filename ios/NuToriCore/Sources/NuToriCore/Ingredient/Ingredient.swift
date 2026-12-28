@@ -45,7 +45,6 @@ public struct Ingredient: Hashable, Sendable {
 
     var grams: Double { quantity * edibleGramsPerUnit }
 
-    // 1合・1人前などは割り算の端数がずれるので、今と同じ g は今の量のまま返す
     func quantity(ofGrams grams: Double) -> Double {
         abs(grams - self.grams) < 0.01 ? quantity : grams / edibleGramsPerUnit
     }

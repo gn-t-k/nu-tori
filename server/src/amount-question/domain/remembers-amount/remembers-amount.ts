@@ -7,12 +7,13 @@ export const remembersAmount = (body: string, portion: StaplePortionName): boole
     return false;
   }
   const { subject, rememberedSubject } = staplePortions[portion];
-  // 「焼きそばの麺」は「そばの麺」も含むので、いちばん長く合う呼び名で見る
-  const [named] = staplePortionNames
+  const [longestNamed] = staplePortionNames
     .map((name) => staplePortions[name].rememberedSubject)
     .filter((name) => noteBody.includes(name))
     .toSorted((a, b) => b.length - a.length);
-  return named === undefined ? noteBody.includes(subject) : named === rememberedSubject;
+  return longestNamed === undefined
+    ? noteBody.includes(subject)
+    : longestNamed === rememberedSubject;
 };
 
 const unifyRiceNames = (body: string): string =>
