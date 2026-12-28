@@ -269,6 +269,46 @@ describe("店の表の登録", () => {
     });
   });
 
+  describe("正式な名前と呼び名のある店を、片方の名前で止めてあるとき", () => {
+    let requestByCalledName: SourceRequest;
+    let spy: ReturnType<typeof serveSites>;
+    beforeEach(async () => {
+      spy = serveSites({ [menuUrl]: pdf(table.pages) });
+      requestByCalledName = { ...request, shop: "みほん" };
+      await seedShop({ name: "見本食堂", calledNames: ["みほん"] });
+    });
+
+    test("正式な名前で止めたら、呼び名を書いても取りに行かないこと", async () => {
+      await exports.DeveloperOperations.stop({ scope: "shop", shop: "見本食堂" }, "requested");
+      expect(await exports.DeveloperOperations.readSource(requestByCalledName)).toEqual(stopped);
+      expect(listRequestedUrls(spy)).toEqual([]);
+    });
+
+    test("呼び名で止めたら、正式な名前を書いても取りに行かず保存もしないこと", async () => {
+      await exports.DeveloperOperations.stop({ scope: "shop", shop: "みほん" }, "requested");
+      expect([
+        await exports.DeveloperOperations.readSource(request),
+        await exports.DeveloperOperations.register({
+          ...createRegistration(table.rows),
+          calledNames: [],
+        }),
+      ]).toEqual([stopped, stopped]);
+      expect(listRequestedUrls(spy)).toEqual([]);
+    });
+  });
+
+  describe("まだ登録の無い店を、登録に書いた呼び名で止めてあるとき", () => {
+    test("取りに行かず、保存もしないこと", async () => {
+      const spy = serveSites({ [menuUrl]: pdf(table.pages) });
+      await exports.DeveloperOperations.stop({ scope: "shop", shop: "みほん" }, "requested");
+      expect(await exports.DeveloperOperations.register(createRegistration(table.rows))).toEqual(
+        stopped,
+      );
+      expect(listRequestedUrls(spy)).toEqual([]);
+      expect(await countRows()).toEqual(emptyRows);
+    });
+  });
+
   describe("表を取っているあいだに止めたとき", () => {
     let registration: Registration;
     beforeEach(async () => {
@@ -287,6 +327,51 @@ describe("店の表の登録", () => {
       serveSites(stopWhileServing(table, { scope: "domain", domain: "sample.example" }));
       expect(await exports.DeveloperOperations.register(registration)).toEqual(stopped);
       expect(await countRows()).toEqual(emptyRows);
+    });
+
+    test("ドメインを書いた店の、通ったサブドメインのどれを止めても、保存しないこと", async () => {
+      const passedHosts = ["www.sample.example", "hop.sample.example", "files.sample.example"];
+      const answers: RegisterAnswer[] = [];
+      for (const domain of passedHosts) {
+        const target: StopTarget = { scope: "domain", domain };
+        serveSites({
+          [menuUrl]: redirect("https://hop.sample.example/menu"),
+          "https://hop.sample.example/menu": redirect("https://files.sample.example/menu.pdf"),
+          "https://files.sample.example/menu.pdf": async () => {
+            await exports.DeveloperOperations.stop(target, "requested");
+            return pdf(table.pages)();
+          },
+        });
+        answers.push(await exports.DeveloperOperations.register(registration));
+        await exports.DeveloperOperations.resume(target);
+        vi.advanceTimersByTime(1000);
+      }
+      expect(answers).toEqual(passedHosts.map(() => stopped));
+      expect(await countRows()).toEqual(emptyRows);
+    });
+
+    test("通っていないサブドメインを止めても、保存すること", async () => {
+      serveSites(stopWhileServing(table, { scope: "domain", domain: "other.sample.example" }));
+      expect(await exports.DeveloperOperations.register(registration)).toMatchObject({
+        menu: "added",
+      });
+    });
+
+    test("呼び名で止めたら、保存しないこと", async () => {
+      serveSites(stopWhileServing(table, { scope: "shop", shop: "みほん" }));
+      expect(await exports.DeveloperOperations.register(registration)).toEqual(stopped);
+      expect(await countRows()).toEqual(emptyRows);
+    });
+
+    test("止めてすぐ再開しても保存せず、そのあとに登録し直せば保存すること", async () => {
+      serveSites(stopAndResumeWhileServing(table, { scope: "shop", shop: "見本食堂" }));
+      expect(await exports.DeveloperOperations.register(registration)).toEqual(stopped);
+      expect(await countRows()).toEqual(emptyRows);
+      vi.advanceTimersByTime(1000);
+      serveSites({ [menuUrl]: pdf(table.pages) });
+      expect(await exports.DeveloperOperations.register(registration)).toMatchObject({
+        menu: "added",
+      });
     });
 
     test("値を消したら、消したあとに保存しないこと", async () => {
@@ -347,6 +432,15 @@ const prepareRegistration = async (
 const stopWhileServing = (table: SampleTable, target: StopTarget): Site => ({
   [menuUrl]: async () => {
     await exports.DeveloperOperations.stop(target, "requested");
+    return pdf(table.pages)();
+  },
+});
+
+const stopAndResumeWhileServing = (table: SampleTable, target: StopTarget): Site => ({
+  [menuUrl]: async () => {
+    await exports.DeveloperOperations.stop(target, "requested");
+    vi.advanceTimersByTime(1000);
+    await exports.DeveloperOperations.resume(target);
     return pdf(table.pages)();
   },
 });

@@ -45,6 +45,38 @@ describe("開発者の操作", () => {
     });
   });
 
+  describe("呼び名で止めたとき", () => {
+    beforeEach(async () => {
+      await seedShop({
+        name: "正式な見本食堂",
+        domains: ["group.example"],
+        calledNames: ["みほん"],
+        menus: [sampleMenu()],
+      });
+    });
+
+    test("どの名前で聞いても stopped を返し、同じドメインの別の店は値を返すこと", async () => {
+      expect(await stop({ scope: "shop", shop: "みほん" })).toEqual({
+        changed: true,
+        affectedShops: ["正式な見本食堂"],
+      });
+      expect(await search("正式な見本食堂")).toMatchObject({ reason: "stopped" });
+      expect(await search("みほん")).toMatchObject({ reason: "stopped" });
+      expect(await search("見本亭")).toMatchObject({ answer: "found" });
+    });
+
+    test("呼び名で消しても、当たると見せた店の値だけが無くなること", async () => {
+      const before = await countRows();
+      expect(await exports.DeveloperOperations.erase("みほん")).toEqual({
+        changed: true,
+        affectedShops: ["正式な見本食堂"],
+      });
+      await exports.DeveloperOperations.resume({ scope: "shop", shop: "みほん" });
+      expect(await search("正式な見本食堂")).toMatchObject({ reason: "not_published" });
+      expect(await countRows()).toMatchObject({ menus: (before["menus"] ?? 0) - 1 });
+    });
+  });
+
   describe("まだ登録の無い店を止めたとき", () => {
     beforeEach(async () => {
       await stop({ scope: "shop", shop: "これからの食堂" });

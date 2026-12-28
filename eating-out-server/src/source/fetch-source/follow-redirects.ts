@@ -9,20 +9,21 @@ export type Trip = {
   permit: (url: OfficialUrl) => R.ResultAsync<void, SourceFailure>;
 };
 
-export type Arrival = { response: Response; url: OfficialUrl };
+export type Arrival = { response: Response; url: OfficialUrl; passedHosts: string[] };
 
 export const followRedirects = (
   url: OfficialUrl,
   trip: Trip,
   redirectsLeft = maximumRedirects,
-): R.ResultAsync<Arrival, SourceFailure> =>
-  R.pipe(
+): R.ResultAsync<Arrival, SourceFailure> => {
+  const { hostname } = new URL(url);
+  return R.pipe(
     trip.permit(url),
     R.andThen(() => send(url, trip.signal)),
     R.andThen(async (response): R.ResultAsync<Arrival, SourceFailure> => {
       const location = response.headers.get("Location");
       if (!redirectStatuses.has(response.status) || location === null) {
-        return R.succeed({ response, url });
+        return R.succeed({ response, url, passedHosts: [hostname] });
       }
       await response.body?.cancel();
       if (redirectsLeft === 0) {
@@ -31,9 +32,16 @@ export const followRedirects = (
       const next = parseOfficialUrl(location, { base: url, domains: trip.domains });
       return next === undefined
         ? R.fail({ reason: "unofficial_redirect", location })
-        : followRedirects(next, trip, redirectsLeft - 1);
+        : R.pipe(
+            followRedirects(next, trip, redirectsLeft - 1),
+            R.map((arrival) => ({
+              ...arrival,
+              passedHosts: [hostname, ...arrival.passedHosts],
+            })),
+          );
     }),
   );
+};
 
 const send = (url: OfficialUrl, signal: AbortSignal): R.ResultAsync<Response, SourceFailure> =>
   fetch(url, {

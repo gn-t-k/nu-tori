@@ -28,7 +28,7 @@ const {
 export type CheckedRegistration = Pick<
   Registration,
   "shop" | "calledNames" | "url" | "contentHash"
-> & { domains: Domain[]; startedAt: Date; check: MenuCheck };
+> & { domains: Domain[]; passedHosts: string[]; startedAt: Date; check: MenuCheck };
 
 export const saveRegistration = (
   db: CatalogDatabase,

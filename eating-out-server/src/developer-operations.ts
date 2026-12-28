@@ -37,7 +37,7 @@ export class DeveloperOperations extends WorkerEntrypoint<Env> {
   }
 
   async readSource(request: SourceRequest): Promise<ReadSourceAnswer> {
-    const reading = await readUnstoppedSource(this.env, request);
+    const reading = await readUnstoppedSource(this.env, { ...request, calledNames: [] });
     return R.isSuccess(reading)
       ? { result: "read", text: reading.value.text, contentHash: reading.value.contentHash }
       : { result: "refused", failure: reading.error };
@@ -47,7 +47,7 @@ export class DeveloperOperations extends WorkerEntrypoint<Env> {
     const startedAt = new Date();
     const reading = await readUnstoppedSource(this.env, registration);
     if (R.isFailure(reading)) return { result: "refused", failure: reading.error };
-    const { lines, contentHash, finalUrl } = reading.value;
+    const { lines, contentHash, finalUrl, passedHosts } = reading.value;
     if (contentHash !== registration.contentHash) {
       return { result: "refused", failure: { reason: "content_changed" } };
     }
@@ -63,6 +63,7 @@ export class DeveloperOperations extends WorkerEntrypoint<Env> {
         ...registration.domains,
         ...(redirectedDomain === undefined ? [] : [redirectedDomain]),
       ],
+      passedHosts,
       startedAt,
       check: checkMenuRows(registration.rows, lines, startedAt),
     });
@@ -71,17 +72,17 @@ export class DeveloperOperations extends WorkerEntrypoint<Env> {
 
 const readUnstoppedSource = async (
   env: Env,
-  request: SourceRequest,
+  request: SourceRequest & Pick<Registration, "calledNames">,
 ): R.ResultAsync<SourceReading, SourceFailure> => {
-  const [stopChecks, registeredDomains] = await Promise.all([
+  const [stopChecks, { names, domains }] = await Promise.all([
     readStops(env),
-    getCatalogDurableObject(env).listShopDomains(request.shop),
+    getCatalogDurableObject(env).gatherStoppableShop({
+      names: [request.shop, ...request.calledNames],
+      domains: request.domains,
+    }),
   ]);
   const isHostStopped = (host: string): boolean =>
-    stopChecks.isShopStopped({
-      name: request.shop,
-      domains: [...request.domains, ...registeredDomains, host],
-    });
+    stopChecks.isShopStopped({ names, domains: [...domains, host] });
   return readSource(request, isHostStopped, env.PDF_READER);
 };
 

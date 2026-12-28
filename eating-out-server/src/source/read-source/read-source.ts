@@ -13,6 +13,7 @@ export type SourceReading = {
   text: string;
   contentHash: string;
   finalUrl: OfficialUrl;
+  passedHosts: string[];
 };
 
 export const readSource = (
@@ -25,20 +26,26 @@ export const readSource = (
     R.andThen((fetched) =>
       R.pipe(
         readPages(fetched, pdfReader),
-        R.andThen((pages) => composeReading(pages, fetched.url)),
+        R.andThen((pages) => composeReading(pages, fetched)),
       ),
     ),
   );
 
 const composeReading = async (
   pages: readonly SourcePage[],
-  finalUrl: OfficialUrl,
+  { url: finalUrl, passedHosts }: FetchedSource,
 ): R.ResultAsync<SourceReading, SourceFailure> => {
   const lines = toSourceLines(pages);
   const text = writeText(lines);
   return countCharacters(text) < minimumCharacters
     ? R.fail({ reason: "unreadable" })
-    : R.succeed({ lines, text, contentHash: await computeContentHash(text), finalUrl });
+    : R.succeed({
+        lines,
+        text,
+        contentHash: await computeContentHash(text),
+        finalUrl,
+        passedHosts,
+      });
 };
 
 const readPages = async (

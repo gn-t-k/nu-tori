@@ -6,7 +6,12 @@ import { followRedirects, type Trip } from "./follow-redirects";
 import { readBodyUpTo } from "./read-body-up-to";
 import { createRobotsReader } from "./create-robots-reader";
 
-export type FetchedSource = { body: Uint8Array; contentType: string; url: OfficialUrl };
+export type FetchedSource = {
+  body: Uint8Array;
+  contentType: string;
+  url: OfficialUrl;
+  passedHosts: string[];
+};
 
 export const fetchSource = (
   { url, domains }: Pick<SourceRequest, "url" | "domains">,
@@ -31,7 +36,7 @@ export const fetchSource = (
     );
   return R.pipe(
     followRedirects(url, { ...trip, permit }),
-    R.andThen(({ response, url: finalUrl }) => {
+    R.andThen(({ response, url: finalUrl, passedHosts }) => {
       if (response.status !== 200) {
         const cause = { type: "status", status: response.status } as const;
         return R.fail({ reason: "source_error" as const, cause });
@@ -44,6 +49,7 @@ export const fetchSource = (
                 body: bytes,
                 contentType: response.headers.get("Content-Type") ?? "",
                 url: finalUrl,
+                passedHosts,
               })
             : R.fail({ reason: "source_error" as const, cause: { type: "too_large" as const } }),
         ),
