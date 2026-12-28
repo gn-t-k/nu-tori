@@ -114,7 +114,7 @@ extension TimelineTests {
                         == "推定消費カロリーが 2,190 から 2,140 kcal に下がったので、1日の目安も合わせて変えました。")
             }
 
-            @Test("帯の下の1行に出さないこと")
+            @Test("上端の1行に出さないこと")
             func isNotInUnansweredLines() {
                 #expect(timeline.unansweredNoticeLines.isEmpty)
             }
