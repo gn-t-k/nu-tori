@@ -12,12 +12,22 @@ struct TodayIntakeButton: View {
                     HStack(alignment: .firstTextBaseline, spacing: 12) {
                         remainder
                         Spacer(minLength: 0)
-                        additionOrLegend
+                        addition
+                        PFCLegend()
+                    }
+                    VStack(alignment: .leading, spacing: 4) {
+                        HStack(alignment: .firstTextBaseline, spacing: 12) {
+                            remainder
+                            Spacer(minLength: 0)
+                            addition
+                        }
+                        PFCLegend()
                     }
                     VStack(alignment: .leading, spacing: 4) {
                         remainder
                             .fixedSize(horizontal: false, vertical: true)
-                        additionOrLegend
+                        addition
+                        PFCLegend()
                     }
                 }
                 IntakeBarView(bar: intake.bar)
@@ -58,7 +68,7 @@ struct TodayIntakeButton: View {
         return Text("\(lead) \(number)")
     }
 
-    @ViewBuilder private var additionOrLegend: some View {
+    @ViewBuilder private var addition: some View {
         if let addition = intake.addition {
             Text(addition.text)
                 .font(.footnote)
@@ -66,23 +76,7 @@ struct TodayIntakeButton: View {
                 .monospacedDigit()
                 .contentTransition(.numericText())
                 .transition(.opacity)
-        } else {
-            legend
-                .transition(.opacity)
         }
-    }
-
-    private var legend: some View {
-        HStack(spacing: 12) {
-            ForEach(PFC.allCases, id: \.self) { pfc in
-                HStack(spacing: 4) {
-                    pfc.key
-                    Text(pfc.letter)
-                }
-            }
-        }
-        .font(.footnote)
-        .foregroundStyle(.secondary)
     }
 
     private var spokenIntake: String {

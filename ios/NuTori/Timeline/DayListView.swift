@@ -8,16 +8,26 @@ struct DayListView: View {
     let choose: (CalendarDay) -> Void
 
     var body: some View {
-        ScrollView {
-            LazyVStack(spacing: 0) {
-                ForEach(days, id: \.day) { day in
-                    row(day)
+        VStack(spacing: 0) {
+            PFCLegend()
+                .frame(maxWidth: .infinity, alignment: .trailing)
+                .padding([.horizontal, .top])
+            ScrollView {
+                LazyVStack(spacing: 0) {
+                    ForEach(days, id: \.day) { day in
+                        VStack(alignment: .leading, spacing: 0) {
+                            if day.day.day == 1 || day.day == days.first?.day {
+                                monthHeading(day.day)
+                            }
+                            row(day)
+                        }
+                    }
                 }
+                .scrollTargetLayout()
+                .padding(.vertical)
             }
-            .scrollTargetLayout()
-            .padding(.vertical)
+            .scrollPosition(id: $scrolledDay, anchor: .center)
         }
-        .scrollPosition(id: $scrolledDay, anchor: .center)
         .frame(idealWidth: 360, maxHeight: maxHeight)
     }
 
@@ -35,6 +45,14 @@ struct DayListView: View {
     @State private var scrolledDay: CalendarDay?
     @ScaledMetric(relativeTo: .subheadline) private var maxHeight: CGFloat = 8 * 44
 
+    private func monthHeading(_ day: CalendarDay) -> some View {
+        Text("\(day.month)月")
+            .font(.footnote)
+            .foregroundStyle(.secondary)
+            .padding([.horizontal, .top])
+            .accessibilityAddTraits(.isHeader)
+    }
+
     private func row(_ day: Timeline.Day) -> some View {
         let weight = day.representativeWeight.map {
             WeightAmountText.kilograms($0.record.kilograms)
@@ -43,7 +61,7 @@ struct DayListView: View {
             day.food == .noMeals
             ? nil : NutritionText.amount(day.food.eatenKilocalories, of: .energyKcal)
         let bar = day.intake.bar
-        let name = Text(day.day == today ? "今日" : TimelineDayText.label(for: day.day))
+        let name = Text(day.day == today ? "今日" : TimelineDayText.dayOfMonth(for: day.day))
         let eatenText = Text(kilocalories ?? "記録なし")
         let weightText = Text(weight ?? "体重なし")
             .font(.footnote)
@@ -53,7 +71,7 @@ struct DayListView: View {
         } label: {
             ViewThatFits(in: .horizontal) {
                 HStack {
-                    column(name, asWideAs: Text("12月30日（水）"), alignment: .leading)
+                    column(name, asWideAs: Text("30日（水）"), alignment: .leading)
                     IntakeBarView(bar: bar)
                         .frame(minWidth: 44)
                     column(eatenText, asWideAs: Text("9,999 kcal"), alignment: .trailing)
@@ -78,7 +96,7 @@ struct DayListView: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(name)
+        .accessibilityLabel(day.day == today ? "今日" : TimelineDayText.label(for: day.day))
         .accessibilityValue(
             [
                 "食べた量 \(kilocalories ?? "記録なし")",

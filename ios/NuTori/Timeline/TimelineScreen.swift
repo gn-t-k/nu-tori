@@ -673,7 +673,9 @@ struct TimelineScreen: View {
             isSending: composerDraft.isSending,
             requiresSubscription: snapshot.requiresSubscription,
             intake: snapshot.todayIntake(
-                adding: composerDraft.draft.usualDishes.map(\.candidate)),
+                // 送ると、入力欄が空くより先に記録が届くことがあり、同じ料理を2回数える
+                adding: composerDraft.isSending
+                    ? [] : composerDraft.draft.usualDishes.map(\.candidate)),
             preparingWeightEntry: navigation.presentation == .weightEntry(.preparing),
             showsCameraNotice: navigation.presentation == .cameraPermissionNotice,
             showsUsualDishes: !snapshot.usualDishCandidates.isEmpty,

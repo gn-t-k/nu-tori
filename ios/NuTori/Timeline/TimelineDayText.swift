@@ -14,6 +14,10 @@ nonisolated enum TimelineDayText {
         "\(day.month)月\(day.day)日"
     }
 
+    static func dayOfMonth(for day: CalendarDay) -> String {
+        "\(day.day)日（\(weekdaySymbol(for: day))）"
+    }
+
     static func weekdaySymbol(for day: CalendarDay) -> String {
         let symbols = ["日", "月", "火", "水", "木", "金", "土"]
         var utcCalendar = Calendar(identifier: .gregorian)
