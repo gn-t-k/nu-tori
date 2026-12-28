@@ -25,17 +25,17 @@ const REFUSALS = new Map([
 const SOURCE_ERRORS = new Map([
   ["status", ({ status }) => `${status} が返った`],
   ["network", () => "つながらない"],
-  ["timeout", () => "30秒で終わらない"],
-  ["too_large", () => "20MB を超える"],
-  ["too_many_redirects", () => "転送が5回を超える"],
+  ["timeout", () => "時間内に終わらない"],
+  ["too_large", () => "大きすぎる"],
+  ["too_many_redirects", () => "転送が多すぎる"],
   ["pdf_reader", () => "PDF を読む Worker が落ちた"],
 ]);
 
 const describeRejection = (rejection) => REJECTIONS.get(rejection.reason)?.(rejection) ?? rejection.reason;
 
 const REJECTIONS = new Map([
-  ["outdated", ({ latestDate }) => `表の日付（${latestDate}）が1年より古い`],
-  ["too_many_rejected_rows", ({ rejectedCount, rowCount }) => `落ちた行が3割を超えた（${rowCount}行のうち${rejectedCount}行）`],
+  ["outdated", ({ latestDate }) => `表の日付（${latestDate}）が古すぎる`],
+  ["too_many_rejected_rows", ({ rejectedCount, rowCount }) => `落ちた行が多すぎる（${rowCount}行のうち${rejectedCount}行）`],
   ["energy_mismatch", ({ mismatchedCount, rowCount }) => `PFC から計算した kcal と合わない行が多い（${rowCount}行のうち${mismatchedCount}行）`],
 ]);
 
@@ -45,7 +45,7 @@ const describeRejectedRows = (rows) =>
     : [`落とした行 ${rows.length}件:`, ...rows.map(({ name, size, reason }) => `  ${[name, size].filter(Boolean).join(" ")}: ${ROW_REASONS.get(reason) ?? reason}`)];
 
 const ROW_REASONS = new Map([
-  ["unsafe_text", "品名などが空か、長すぎるか、URL を含む"],
+  ["unsafe_text", "品名などが空か、長すぎるか、URL か見えない文字を含む"],
   ["conflicting_values", "同じ品と大きさで、違う値の行がある"],
   ["numbers_not_on_line", "元の表の1行に、この値が並んでいない"],
   ["name_not_on_line", "値のある行に、この品名が無い"],
@@ -55,6 +55,8 @@ const ROW_REASONS = new Map([
   ["macronutrients_partly_omitted", "PFC の一部だけが抜けている"],
   ["macronutrients_omitted", "元の表には PFC があるのに、書かれていない"],
   ["energy_not_labeled", "kcal が、熱量の列の値ではない"],
+  ["section_not_in_table", "この欄が、元の表に書かれていない"],
+  ["nutrient_not_in_table", "ほかの栄養の名前が、元の表に書かれていない"],
 ]);
 
 module.exports = { describeRefusal, describeRegistration };
