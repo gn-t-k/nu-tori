@@ -162,4 +162,9 @@ export const operationDefinitions: Record<OperationName, OperationDefinition> = 
     input: registrationInput,
     run: (operations, input) => operations.register(input),
   }),
+  forgetName: define({
+    allowedKeys: growing,
+    input: z.strictObject({ name: shop }),
+    run: (operations, input) => operations.forgetName(input.name),
+  }),
 };

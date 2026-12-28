@@ -2,6 +2,7 @@ import { WorkerEntrypoint } from "cloudflare:workers";
 import { R } from "@praha/byethrow";
 import type { SourceReading } from "../source-worker/read-source";
 import { checkMenuRows } from "./domain/check-menu-rows";
+import type { ForgetNameAnswer } from "./domain/forget-name-answer";
 import { parseDomain } from "./domain/parse-domain";
 import type {
   ReadSourceAnswer,
@@ -45,6 +46,10 @@ export class DeveloperOperations extends WorkerEntrypoint<Env> {
 
   previewRetraction(shop: string): Promise<RetractAnswer> {
     return getCatalogDurableObject(this.env).retract({ shop, isPreview: true });
+  }
+
+  forgetName(name: string): Promise<ForgetNameAnswer> {
+    return getCatalogDurableObject(this.env).forgetName(name);
   }
 
   async status(): Promise<{ shops: ShopStatus[] }> {

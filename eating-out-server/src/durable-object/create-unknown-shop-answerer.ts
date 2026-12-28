@@ -12,6 +12,7 @@ import { startDayInJapan } from "../domain/to-day-in-japan";
 import type { CatalogDatabase } from "./catalog-database";
 import { catalogTables } from "./catalog-tables";
 import { createBackgroundRunner } from "./create-background-runner";
+import { isLookupForgotten, type StartedLookup } from "./is-lookup-forgotten";
 import { listLookupOutcomes } from "./list-lookup-outcomes";
 import { lookUpShops } from "./look-up-shops";
 import type { StopChecks } from "./read-stops";
@@ -28,15 +29,15 @@ export const createUnknownShopAnswerer = (
   const db = drizzle(ctx.storage);
   const runner = createBackgroundRunner<string>(ctx, maximumRunningLookups);
 
-  const run = async (lookup: { lookupId: number; words: string }): Promise<void> => {
-    const { lookupId } = lookup;
+  const run = async (lookup: StartedLookup): Promise<void> => {
     const outcome = await lookUpShops(ctx.storage, identifier, lookup).catch((error: unknown) =>
       R.fail({ errorType: error instanceof Error ? error.name : typeof error }),
     );
     if (R.isSuccess(outcome)) return;
     console.error("店の見分けに失敗した", outcome.error.errorType);
+    if (isLookupForgotten(db, lookup)) return;
     db.insert(lookupMisses)
-      .values({ lookupId, reason: "source_error", missedAt: new Date() })
+      .values({ lookupId: lookup.lookupId, reason: "source_error", missedAt: new Date() })
       .run();
   };
 

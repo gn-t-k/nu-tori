@@ -4,6 +4,7 @@ import { match } from "ts-pattern";
 import { acceptAnsweredShops } from "../domain/accept-answered-shops";
 import type { ShopIdentifier } from "../domain/shop-identifier";
 import { catalogTables } from "./catalog-tables";
+import { isLookupForgotten, type StartedLookup } from "./is-lookup-forgotten";
 import { listShopsWithDomain } from "./list-shops";
 import { saveIdentifiedShops } from "./save-identified-shops";
 
@@ -12,7 +13,7 @@ const { aiCalls, aiCallUsages } = catalogTables;
 export const lookUpShops = async (
   storage: DurableObjectStorage,
   { model, identify }: ShopIdentifier,
-  { lookupId, words }: { lookupId: number; words: string },
+  { lookupId, words }: StartedLookup,
 ): R.ResultAsync<void, { errorType: string }> => {
   const db = drizzle(storage);
   const signal = AbortSignal.timeout(timeLimitMs);
@@ -34,9 +35,10 @@ export const lookUpShops = async (
       const identified = acceptAnsweredShops(shops);
       if (identified === undefined) return R.fail({ errorType: "unacceptable_shops" });
       signal.throwIfAborted();
-      storage.transactionSync(() =>
-        saveIdentifiedShops(db, { lookupId, words, identified }, new Date()),
-      );
+      storage.transactionSync(() => {
+        if (isLookupForgotten(db, { lookupId, words })) return;
+        saveIdentifiedShops(db, { lookupId, words, identified }, new Date());
+      });
       return R.succeed();
     })
     .exhaustive();

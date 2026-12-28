@@ -9,6 +9,7 @@ import { getCatalogDurableObject } from "./durable-object/get-catalog-durable-ob
 import { countRows } from "./testing/count-rows";
 import { registerMenu } from "./testing/register-menu";
 import { type SeedMenu, seedShop } from "./testing/seed-shop";
+import { watchBackgroundWork } from "./testing/watch-background-work";
 
 describe("知らない呼び名の見分け", () => {
   let identify: Mock<ShopIdentifier["identify"]>;
@@ -329,7 +330,7 @@ describe("知らない呼び名の見分け", () => {
 
   describe("AI の呼び出しが失敗したとき", () => {
     test("1日、2日、4日と間を空け、うまくいけば店を返すこと", async () => {
-      identify.mockResolvedValue({ result: "failed", errorType: "test", usage: undefined });
+      identify.mockResolvedValue(failed);
       for (const days of [1, 2, 4]) {
         expect(await lookUp("みほん")).toEqual(failedFor(days));
         vi.advanceTimersByTime(days * day);
@@ -342,6 +343,89 @@ describe("知らない呼び名の見分け", () => {
       identify.mockRejectedValue(new Error("みほん を読めない"));
       expect(await lookUp("みほん")).toEqual(failedFor(1));
       expect(logSpy.mock.calls).toEqual([["店の見分けに失敗した", "Error"]]);
+    });
+  });
+
+  describe("覚えた呼び名を忘れさせたとき", () => {
+    test("見分けの記録ごと消し、次に聞かれたら見分け直した店を返すこと", async () => {
+      await seedShop({ name: "見本食堂", menus: [sampleMenu] });
+      await seedShop({ name: "見本カフェ", domains: ["cafe.example"], menus: [sampleMenu] });
+      identify.mockResolvedValue(answered([otherShop]));
+      expect(await lookUp("みほん")).toMatchObject(foundAt("見本カフェ"));
+      expect(await forgetName("み ほん")).toEqual({ result: "forgotten" });
+      expect(await countRows()).toMatchObject({ shop_names: 0, lookups: 0, lookup_shops: 0 });
+      identify.mockResolvedValue(answered([sampleShop]));
+      expect(await lookUp("みほん")).toMatchObject(foundAt("見本食堂"));
+    });
+
+    test("2つの店を並べた呼び名と、見つからなかった呼び名も、見分け直せるようにすること", async () => {
+      identify.mockResolvedValueOnce(answered([sampleShop, otherShop]));
+      await lookUp("みほん");
+      await lookUp("見本屋");
+      expect([await forgetName("みほん"), await forgetName("見本屋")]).toEqual([
+        { result: "forgotten" },
+        { result: "forgotten" },
+      ]);
+      expect([await search("みほん"), await search("見本屋")]).toEqual([pending, pending]);
+    });
+
+    test("ほかの呼び名の見分けを消さないこと", async () => {
+      identify.mockResolvedValue(answered([sampleShop]));
+      await lookUp("みほん");
+      await lookUp("みほ");
+      await forgetName("みほん");
+      expect(await search("みほ")).toEqual(notPublished);
+      expect(await countRows()).toMatchObject({ shop_names: 1, lookups: 1, lookup_shops: 1 });
+    });
+
+    test("正式な名前と開発者が登録した呼び名は、消さずに断ること", async () => {
+      await seedShop({ name: "見本食堂", calledNames: ["みほん"], menus: [sampleMenu] });
+      const before = await countRows();
+      expect([await forgetName("見本 食堂"), await forgetName("み ほん")]).toEqual([
+        { result: "refused", reason: "formal_name" },
+        { result: "refused", reason: "registered_name" },
+      ]);
+      expect(await countRows()).toEqual(before);
+    });
+
+    test("覚えていない呼び名は、覚えていないと答えること", async () => {
+      expect(await forgetName("みほん")).toEqual({ result: "unknown_name" });
+    });
+  });
+
+  describe("見分けているあいだに、その呼び名を忘れさせたとき", () => {
+    let held: ReturnType<typeof holdAnswer>;
+    let finishWork: () => Promise<void>;
+    beforeEach(async () => {
+      finishWork = await watchBackgroundWork();
+      held = holdAnswer(identify);
+      await search("みほん");
+      await forgetName("みほん");
+    });
+
+    test("届いた店を覚えず、次に聞かれたら見分け直すこと", async () => {
+      held.resolve(answered([sampleShop]));
+      await finishWork();
+      expect(await countRows()).toMatchObject({ shops: 0, shop_names: 0, lookups: 0 });
+      expect(logSpy).not.toHaveBeenCalled();
+      expect(await lookUp("みほん")).toEqual(unknownFor(30));
+    });
+
+    test("失敗も記録しないこと", async () => {
+      held.resolve(failed);
+      await finishWork();
+      expect(await countRows()).toMatchObject({ lookups: 0, lookup_misses: 0 });
+      expect(await search("みほん")).toEqual(pending);
+    });
+
+    test("消した記録と同じ番号が別の呼び名に付いても、その呼び名の結果にしないこと", async () => {
+      const heldOther = holdAnswer(identify);
+      await search("見本屋");
+      held.resolve(answered([sampleShop]));
+      heldOther.resolve(answered([]));
+      await finishWork();
+      expect(await settle("見本屋")).toEqual(unknownFor(30));
+      expect(await countRows()).toMatchObject({ shops: 0, lookup_shops: 0 });
     });
   });
 
@@ -436,6 +520,8 @@ const answered = (shops: AnsweredShop[]): Identification => ({
   usage: { inputTokens: 1200, outputTokens: 80 },
 });
 
+const failed: Identification = { result: "failed", errorType: "test", usage: undefined };
+
 const holdAnswer = (identify: Mock<ShopIdentifier["identify"]>) => {
   const held = Promise.withResolvers<Identification>();
   identify.mockReturnValueOnce(held.promise);
@@ -465,6 +551,8 @@ const crashWhileLookingUp = async (
 };
 
 const stop = (target: StopTarget) => exports.DeveloperOperations.stop(target, "requested");
+
+const forgetName = (name: string) => exports.DeveloperOperations.forgetName(name);
 
 const register = (shop: string, calledNames: string[]) =>
   registerMenu({ shop, calledNames, url: "https://registered.example/menu", kcal: 800 });

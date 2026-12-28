@@ -3,6 +3,7 @@ import { drizzle } from "drizzle-orm/durable-sqlite";
 import { DurableObject } from "cloudflare:workers";
 import { type AnthropicKey, createShopIdentifier } from "../anthropic/create-shop-identifier";
 import { isHitByStop, type StoppableShop } from "../domain/is-hit-by-stop";
+import type { ForgetNameAnswer } from "../domain/forget-name-answer";
 import { isShopName } from "../domain/is-shop-name";
 import type { RegisterAnswer } from "../domain/registration";
 import type { RetractAnswer } from "../domain/retract-answer";
@@ -15,6 +16,7 @@ import { catalogMigrations } from "./catalog-migrations";
 import { catalogTables } from "./catalog-tables";
 import { createMenuRechecker, type MenuRechecker } from "./create-menu-rechecker";
 import { type AnswerUnknownShop, createUnknownShopAnswerer } from "./create-unknown-shop-answerer";
+import { forgetName } from "./forget-name";
 import { gatherStoppableShop } from "./gather-stoppable-shop";
 import { listShopStatuses } from "./list-shop-statuses";
 import { listShops } from "./list-shops";
@@ -90,6 +92,10 @@ export class CatalogDurableObject extends DurableObject<Env & AnthropicKey> {
     return this.ctx.storage.transactionSync(() =>
       retractMenu(drizzle(this.ctx.storage), request, new Date()),
     );
+  }
+
+  forgetName(name: string): ForgetNameAnswer {
+    return this.ctx.storage.transactionSync(() => forgetName(drizzle(this.ctx.storage), name));
   }
 
   eraseShopValues(name: string): boolean {

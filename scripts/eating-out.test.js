@@ -361,6 +361,26 @@ describe("外食サーバーを開発者が操作するコマンド", () => {
     });
   });
 
+  describe("呼び名を忘れさせるとき", () => {
+    it("増やす鍵で送り、見分け直すことを出すこと", async () => {
+      reply.body = { result: "forgotten" };
+      const result = await run(["forget-name", "みほん", "--env", "development"]);
+      assert.deepEqual([requests[0].authorization, requests[0].body], ["Bearer grow-key", { operation: "forgetName", input: { name: "みほん" } }]);
+      assert.equal(result.stdout, "development みほん: 忘れた。次に聞かれたら見分け直す\n");
+      assert.equal(result.status, 0, result.stderr);
+    });
+
+    it("消せない名前なら、理由を出して落ちること", async () => {
+      reply.body = { result: "refused", reason: "registered_name" };
+      const refused = await run(["forget-name", "みほん", "--env", "development"]);
+      reply.body = { result: "unknown_name" };
+      const unknown = await run(["forget-name", "みほん", "--env", "development"]);
+      assert.deepEqual([refused.status, unknown.status], [1, 1]);
+      assert.match(refused.stdout, /消していない。register で登録した/u);
+      assert.match(unknown.stdout, /綴りを確かめて/u);
+    });
+  });
+
   describe("返事が、いつもと違うとき", () => {
     it("当たる店が無ければ、綴りを確かめるよう出すこと", async () => {
       reply.body = { changed: true, affectedShops: [] };
@@ -402,6 +422,7 @@ describe("外食サーバーを開発者が操作するコマンド", () => {
         ["resume", "all"],
         ["read-source", "テスト食堂", "--domain", "sample.example", "--url", "https://sample.example/"],
         ["register", path],
+        ["forget-name", "テスト食堂"],
       ];
       const results = await Promise.all(commands.map((command) => run([...command, "--env", "development"], { ...KEYS, GITHUB_ACTIONS: "true" })));
       assert.deepEqual([results.map(({ status }) => status), requests.length], [commands.map(() => 1), 0]);

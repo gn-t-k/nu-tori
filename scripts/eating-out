@@ -23,6 +23,7 @@ const USAGE = [
   "  --dry-run               何も変えず、止める・消す・再開するときは当たる登録済みの店を、取り消すときは取り消す表と代わりに返る表を出す",
   "  read-source <店> --domain <公式のドメイン> --url <表の URL>  表を文字にし、register の JSON のひな形を作る。--domain は何度でも書ける",
   "  register <JSON のファイル>  rows を書き足した JSON を、取り直した表と照らして登録する",
+  "  forget-name <呼び名>    AI が覚えた呼び名と、その見分けの記録を消す。次に聞かれたら見分け直す",
   "鍵: NU_TORI_EATING_OUT_STOP_KEY_<DEVELOPMENT|PRODUCTION>（止める・消す・取り消す・状態を見る）と NU_TORI_EATING_OUT_GROW_KEY_<DEVELOPMENT|PRODUCTION>（全部）。",
   "    Mac の scripts/eating-out-keys-wizard で作る。環境変数、Mac のキーチェーンの順に読む",
 ].join("\n");
@@ -41,7 +42,7 @@ const main = async () => {
   if (result.result !== undefined && !SUCCESSES.includes(result.result)) process.exitCode = 1;
 };
 
-const SUCCESSES = ["read", "registered", "retracted"];
+const SUCCESSES = ["read", "registered", "retracted", "forgotten"];
 
 const parseCommand = (args) => {
   const { positionals, values: { env, ...values } } = parseOptions(args);
@@ -117,6 +118,19 @@ const registerCommand = (rest, values) => {
   return { operation: "register", input: registration, describe: (answer) => `${registration.shop}: ${describeRegistration(answer)}` };
 };
 
+const forgetNameCommand = (rest, values) => {
+  const [name] = rest;
+  if (rest.length !== 1 || Object.keys(values).length > 0) return undefined;
+  return { operation: "forgetName", input: { name }, describe: ({ result, reason }) => `${name}: ${FORGET_NAME_ANSWERS.get(reason ?? result) ?? reason ?? result}` };
+};
+
+const FORGET_NAME_ANSWERS = new Map([
+  ["forgotten", "忘れた。次に聞かれたら見分け直す"],
+  ["unknown_name", "覚えていない名前。綴りを確かめて"],
+  ["formal_name", "消していない。店の正式な名前になっている"],
+  ["registered_name", "消していない。register で登録した呼び名になっている"],
+]);
+
 const statusCommand = (rest, values, env) => {
   if (rest.length > 0 || Object.keys(values).length > 0) return undefined;
   return { operation: "status", input: {}, describe: ({ shops }) => describeShopStatuses(shops, env) };
@@ -138,6 +152,7 @@ const COMMANDS = new Map([
   ["status", statusCommand],
   ["read-source", readSourceCommand],
   ["register", registerCommand],
+  ["forget-name", forgetNameCommand],
 ]);
 
 const readJson = (path) => {
@@ -187,6 +202,7 @@ const OPERATION_KEYS = {
   resume: ["grow"],
   readSource: ["grow"],
   register: ["grow"],
+  forgetName: ["grow"],
 };
 
 const findKey = (names, env) => {

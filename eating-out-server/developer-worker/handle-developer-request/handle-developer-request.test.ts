@@ -121,6 +121,16 @@ describe("開発者の入口", () => {
       expect(fetchSpy).not.toHaveBeenCalled();
     });
 
+    test("増やす鍵でだけ、呼び名を忘れさせられること", async () => {
+      expect(await send("test-stop-key", "forgetName", { name: "みほん" })).toMatchObject({
+        status: 403,
+      });
+      expect(await send("test-grow-key", "forgetName", { name: "みほん" })).toEqual({
+        status: 200,
+        body: { result: "unknown_name" },
+      });
+    });
+
     test("増やす鍵で、表を文字にして登録し、検索で返せること", async () => {
       const read = await send("test-grow-key", "readSource", sourceInput);
       const { contentHash } = z.object({ contentHash: z.string() }).parse(read.body);
