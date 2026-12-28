@@ -8,10 +8,13 @@ import { readerVersion } from "../domain/reader-version";
 import type { RegisterAnswer, Registration } from "../domain/registration";
 import type { CatalogDatabase } from "./catalog-database";
 import { catalogTables } from "./catalog-tables";
+import { deleteModelNames } from "./delete-model-names";
+import { deleteModelShop } from "./delete-model-shop";
 import { findCurrentMenu } from "./find-current-menu";
 import { findNameConflict } from "./find-name-conflict";
-import { findShopByFormalName } from "./find-shop";
+import { findShopByFormalName } from "./find-shops";
 import { insertMenu } from "./insert-menu";
+import { listShops } from "./list-shops";
 import { readMenu } from "./read-menu";
 
 const {
@@ -37,6 +40,7 @@ export const saveRegistration = (
 ): RegisterAnswer => {
   const conflict = findNameConflict(db, registration);
   if (conflict !== undefined) return { result: "refused", failure: conflict };
+  takeNamesFromModel(db, registration);
   const shopId = saveShop(db, registration, now);
   const { id: checkId } = db
     .insert(checks)
@@ -65,6 +69,18 @@ export const saveRegistration = (
     .exhaustive();
 };
 
+const takeNamesFromModel = (
+  db: CatalogDatabase,
+  { shop, calledNames }: Pick<CheckedRegistration, "shop" | "calledNames">,
+): void => {
+  deleteModelNames(db, [shop, ...calledNames]);
+  const ownKey = normalizeName(shop);
+  const calledKeys = calledNames.map(normalizeName).filter((key) => key !== ownKey);
+  for (const { id, name } of listShops(db)) {
+    if (calledKeys.includes(normalizeName(name))) deleteModelShop(db, id);
+  }
+};
+
 const saveShop = (
   db: CatalogDatabase,
   { shop, domains, calledNames }: CheckedRegistration,
@@ -83,7 +99,7 @@ const saveShop = (
   }
   for (const name of calledNames) {
     db.insert(shopNames)
-      .values({ nameKey: normalizeName(name), shopId, learnedAt })
+      .values({ nameKey: normalizeName(name), shopId, evidence: "developer", learnedAt })
       .onConflictDoNothing()
       .run();
   }

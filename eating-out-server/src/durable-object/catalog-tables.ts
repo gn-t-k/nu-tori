@@ -9,7 +9,9 @@ import {
   unique,
 } from "drizzle-orm/sqlite-core";
 import { reasonsOfRememberedRows } from "../domain/check-menu-rows";
+import { evidences } from "../domain/evidence";
 import { failureReasons } from "../domain/failure-reason";
+import { lookupMissReasons } from "../domain/lookup-miss-reason";
 import { nutrientUnits } from "../domain/search-answer";
 
 const shops = sqliteTable("shops", {
@@ -24,7 +26,7 @@ const shopDomains = sqliteTable(
       .notNull()
       .references(() => shops.id),
     domain: text("domain").notNull(),
-    evidence: text("evidence", { enum: ["developer", "model"] }).notNull(),
+    evidence: text("evidence", { enum: evidences }).notNull(),
     learnedAt: integer("learned_at", { mode: "timestamp_ms" }).notNull(),
   },
   (table) => [primaryKey({ columns: [table.shopId, table.domain] })],
@@ -37,6 +39,7 @@ const shopNames = sqliteTable(
     shopId: integer("shop_id")
       .notNull()
       .references(() => shops.id),
+    evidence: text("evidence", { enum: evidences }).notNull(),
     learnedAt: integer("learned_at", { mode: "timestamp_ms" }).notNull(),
   },
   (table) => [index("shop_names_shop_id").on(table.shopId)],
@@ -206,6 +209,56 @@ const checkRejectedContents = sqliteTable("check_rejected_contents", {
   readerVersion: integer("reader_version").notNull(),
 });
 
+const lookups = sqliteTable(
+  "lookups",
+  {
+    id: integer("id").primaryKey(),
+    nameKey: text("name_key").notNull(),
+    startedAt: integer("started_at", { mode: "timestamp_ms" }).notNull(),
+  },
+  (table) => [index("lookups_name_key").on(table.nameKey)],
+);
+
+const lookupShops = sqliteTable(
+  "lookup_shops",
+  {
+    lookupId: integer("lookup_id")
+      .notNull()
+      .references(() => lookups.id, { onDelete: "cascade" }),
+    shopId: integer("shop_id")
+      .notNull()
+      .references(() => shops.id),
+  },
+  (table) => [primaryKey({ columns: [table.lookupId, table.shopId] })],
+);
+
+const lookupMisses = sqliteTable("lookup_misses", {
+  lookupId: integer("lookup_id")
+    .primaryKey()
+    .references(() => lookups.id),
+  reason: text("reason", { enum: lookupMissReasons }).notNull(),
+  missedAt: integer("missed_at", { mode: "timestamp_ms" }).notNull(),
+});
+
+const aiCalls = sqliteTable(
+  "ai_calls",
+  {
+    id: integer("id").primaryKey(),
+    purpose: text("purpose", { enum: ["identify_shop"] }).notNull(),
+    model: text("model").notNull(),
+    calledAt: integer("called_at", { mode: "timestamp_ms" }).notNull(),
+  },
+  (table) => [index("ai_calls_called_at").on(table.calledAt)],
+);
+
+const aiCallUsages = sqliteTable("ai_call_usages", {
+  aiCallId: integer("ai_call_id")
+    .primaryKey()
+    .references(() => aiCalls.id),
+  inputTokens: integer("input_tokens").notNull(),
+  outputTokens: integer("output_tokens").notNull(),
+});
+
 export const catalogTables = {
   shops,
   shopDomains,
@@ -223,4 +276,9 @@ export const catalogTables = {
   checkConfirmations,
   checkFailures,
   checkRejectedContents,
+  lookups,
+  lookupShops,
+  lookupMisses,
+  aiCalls,
+  aiCallUsages,
 };

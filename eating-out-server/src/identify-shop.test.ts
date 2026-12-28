@@ -1,0 +1,505 @@
+import { abortAllDurableObjects, env, reset, runInDurableObject } from "cloudflare:test";
+import { exports } from "cloudflare:workers";
+import { beforeEach, describe, expect, type Mock, type MockInstance, test, vi } from "vitest";
+import { mockCreateShopIdentifierOk } from "./anthropic/create-shop-identifier/create-shop-identifier.mock";
+import { parseDomain } from "./domain/parse-domain";
+import { parseOfficialUrl } from "./domain/parse-official-url";
+import type { RegisterAnswer } from "./domain/registration";
+import type { SearchAnswer } from "./domain/search-answer";
+import type { AnsweredShop, Identification, ShopIdentifier } from "./domain/shop-identifier";
+import type { StopTarget } from "./domain/stop-target";
+import { getCatalogDurableObject } from "./durable-object/get-catalog-durable-object";
+import { countRows } from "./testing/count-rows";
+import { type SeedMenu, seedShop } from "./testing/seed-shop";
+
+describe("知らない呼び名の見分け", () => {
+  let identify: Mock<ShopIdentifier["identify"]>;
+  let logSpy: MockInstance<typeof console.error>;
+  beforeEach(async () => {
+    await reset();
+    vi.useFakeTimers({ toFake: ["Date"], now: noonInJapan });
+    logSpy = vi.spyOn(console, "error").mockReturnValue();
+    identify = vi.fn<ShopIdentifier["identify"]>().mockResolvedValue(answered([]));
+    mockCreateShopIdentifierOk({ identify });
+    return () => vi.useRealTimers();
+  });
+
+  describe("同時に聞かれたとき", () => {
+    test("同じ呼び名なら、書き方が違っても AI を1回だけ呼び、終わるまで pending を返すこと", async () => {
+      const held = holdAnswer(identify);
+      const words = ["ミホン", "ﾐﾎﾝ", "ミ ホン"].flatMap((name) => [name, name, name]);
+      expect(await Promise.all(words.map(search))).toEqual(words.map(() => pending));
+      held.resolve(answered([sampleShop]));
+      expect(await settle("ミホン")).toEqual(notPublished);
+      expect(identify).toHaveBeenCalledTimes(1);
+    });
+
+    test("6つめの呼び名は pending を返すだけにし、空いてから聞き直されたら見分けること", async () => {
+      const held = holdAnswer(identify);
+      for (const index of [2, 3, 4, 5]) {
+        holdAnswer(identify);
+        await search(`見本屋${index}`);
+      }
+      await search("見本屋1");
+      expect(await search("みほん")).toEqual(pending);
+      expect(identify).toHaveBeenCalledTimes(5);
+      held.resolve(answered([]));
+      await settle("見本屋2");
+      expect(await lookUp("みほん")).toEqual(unknownFor(30));
+      expect(identify).toHaveBeenCalledTimes(6);
+    });
+  });
+
+  describe("止めてあるとき", () => {
+    test("止めた名前そのものなら、AI を呼ばずに stopped を返すこと", async () => {
+      await stop({ scope: "shop", shop: "見本食堂" });
+      expect(await search("見本 食堂")).toEqual(stopped);
+      expect(identify).not.toHaveBeenCalled();
+    });
+
+    test("止めた店やドメインに当たったら stopped を返し、再開したら AI を呼ばずに返すこと", async () => {
+      identify.mockResolvedValue(answered([sampleShop]));
+      const targets: StopTarget[] = [
+        { scope: "shop", shop: "見本食堂" },
+        { scope: "domain", domain: "sample.example" },
+      ];
+      for (const [index, target] of targets.entries()) {
+        await stop(target);
+        expect(await lookUp(`みほん${index}`)).toEqual({ ...stopped, shop: "見本食堂" });
+        await exports.DeveloperOperations.resume(target);
+        expect(await search(`みほん${index}`)).toEqual(notPublished);
+      }
+      expect(identify).toHaveBeenCalledTimes(targets.length);
+    });
+  });
+
+  describe("時間の上限を過ぎたとき", () => {
+    let limit: AbortController;
+    let timeoutSpy: MockInstance<typeof AbortSignal.timeout>;
+    beforeEach(() => {
+      limit = new AbortController();
+      timeoutSpy = vi.spyOn(AbortSignal, "timeout").mockReturnValue(limit.signal);
+    });
+
+    test("合図を AI の呼び出しに渡し、遅れて来た答えは書かずに失敗と記録すること", async () => {
+      const held = holdAnswer(identify);
+      const before = await countShopRows();
+      await search("みほん");
+      expect(timeoutSpy).toHaveBeenCalledWith(120_000);
+      expect(identify.mock.calls[0]?.[1]).toBe(limit.signal);
+      limit.abort(new DOMException("timed out", "TimeoutError"));
+      held.resolve(answered([sampleShop]));
+      expect(await settle("みほん")).toEqual(failedFor(1));
+      expect(await countShopRows()).toEqual(before);
+    });
+  });
+
+  describe("見分けの途中で落ちたとき", () => {
+    beforeEach(() => crashWhileLookingUp(identify, "みほん"));
+
+    test("次に聞かれたときに、もう1回だけ見分けること", async () => {
+      identify.mockResolvedValue(answered([sampleShop]));
+      expect(await lookUp("みほん")).toEqual(notPublished);
+      expect(identify).toHaveBeenCalledTimes(2);
+    });
+
+    test("2回切れたら、1日たつまで呼び直さないこと", async () => {
+      await crashWhileLookingUp(identify, "みほん");
+      expect(await search("みほん")).toEqual(failedFor(1));
+      expect(identify).toHaveBeenCalledTimes(2);
+      vi.advanceTimersByTime(day);
+      expect(await lookUp("みほん")).toEqual(unknownFor(30));
+    });
+
+    test("やり直しも1日の上限に数えること", async () => {
+      await seedAiCalls(98);
+      await crashWhileLookingUp(identify, "見本屋");
+      expect(await search("みほん")).toEqual(overDailyLimit);
+      expect(identify).toHaveBeenCalledTimes(2);
+    });
+  });
+
+  describe("登録済みの店に当たったとき", () => {
+    beforeEach(async () => {
+      await seedShop({ name: "見本カフェ", domains: ["cafe.example"], menus: [sampleMenu] });
+      await seedShop({ name: "見本食堂", calledNames: ["みほ"], menus: [sampleMenu] });
+    });
+
+    test("字の幅が違う答えでも同じ店として呼び名を覚え、次から AI を呼ばずに値を返すこと", async () => {
+      identify.mockResolvedValue(answered([{ name: "見本 ｶﾌｪ", domains: ["new.example"] }]));
+      const { shops, shop_domains } = await countRows();
+      const answers = [await lookUp("カフェ"), await search("ｶﾌｪ")];
+      expect(answers).toMatchObject([foundAt("見本カフェ"), foundAt("見本カフェ")]);
+      expect(identify).toHaveBeenCalledTimes(1);
+      expect(await countRows()).toMatchObject({ shops, shop_domains });
+    });
+
+    test("開発者が確かめた呼び名を正式な名前として答えられても、新しい店を作らないこと", async () => {
+      identify.mockResolvedValue(answered([{ name: "みほ", domains: [] }]));
+      expect(await lookUp("みほん")).toMatchObject(foundAt("見本食堂"));
+    });
+
+    test("AI には、公式のドメインがある店の正式な名前と、聞かれた言葉だけを渡すこと", async () => {
+      await lookUp("カフェ 駅前店");
+      expect(identify).toHaveBeenCalledWith(
+        { registeredNames: ["見本カフェ"], words: "カフェ 駅前店" },
+        expect.any(AbortSignal),
+      );
+    });
+  });
+
+  describe("登録の無い1店に当たったとき", () => {
+    beforeEach(() => {
+      identify.mockResolvedValue(answered([sampleShop]));
+    });
+
+    test("店・ドメイン・呼び名を足し、どちらの名前でも表が無い店として答えること", async () => {
+      const answers = [await lookUp("みほん"), await search("見本食堂")];
+      expect(answers).toEqual([notPublished, notPublished]);
+      expect(identify).toHaveBeenCalledTimes(1);
+      expect(await readRows("SELECT domain, evidence FROM shop_domains")).toEqual([
+        { domain: "www.sample.example", evidence: "model" },
+      ]);
+    });
+
+    test("保存の途中で失敗したら、店もドメインも残さず、店の名前を出さずに失敗と記録すること", async () => {
+      const before = await countShopRows();
+      await readRows(
+        "CREATE TRIGGER fail_name BEFORE INSERT ON shop_names BEGIN SELECT RAISE(ABORT, 'わざと失敗させる'); END",
+      );
+      expect(await lookUp("みほん")).toEqual(failedFor(1));
+      expect(await countShopRows()).toEqual(before);
+      expect(logSpy.mock.calls).toEqual([["店の見分けに失敗した", "Error"]]);
+    });
+  });
+
+  describe("見分けているあいだに、聞かれた言葉を正式な名前とする店が登録されたとき", () => {
+    test("AI の答えでなく、登録した店を返すこと", async () => {
+      const held = holdAnswer(identify);
+      await search("みほん");
+      await seedShop({ name: "みほん", menus: [sampleMenu] });
+      held.resolve(answered([sampleShop]));
+      await vi.waitFor(async () => expect(await countRows()).toMatchObject({ lookup_shops: 1 }));
+      expect(await search("みほん")).toMatchObject(foundAt("みほん"));
+    });
+  });
+
+  describe("AI が、別の店の正式な名前を、登録済みの店の呼び名として誤って覚えたとき", () => {
+    beforeEach(async () => {
+      await seedShop({ name: "見本屋", domains: ["ya.example"], menus: [sampleMenu] });
+      identify.mockResolvedValueOnce(answered([wrongShop]));
+      await lookUp("見本屋レストラン");
+    });
+
+    test("別の聞き方に正しく答えられたら、誤って覚えた店の値を返さないこと", async () => {
+      expect(await search("見本屋レストラン")).toMatchObject(foundAt("見本屋"));
+      identify.mockResolvedValue(answered([restaurant]));
+      const answers = [await lookUp("見本屋レス"), await search("見本屋レストラン")];
+      expect(answers).toEqual([restaurantNotPublished, restaurantNotPublished]);
+    });
+
+    test("別の聞き方に2店を答えられたら、1店にまとめずに選ばせること", async () => {
+      identify.mockResolvedValue(answered([wrongShop, restaurant]));
+      expect(await lookUp("見本屋レス")).toEqual({
+        answer: "choose_shop",
+        shops: ["見本屋", "見本屋レストラン"],
+      });
+    });
+
+    test("開発者がその名前の店を登録でき、登録した店の値を返すこと", async () => {
+      expect(await register("見本屋レストラン", [])).toMatchObject({ result: "registered" });
+      expect(await search("見本屋レストラン")).toMatchObject(foundAt("見本屋レストラン"));
+    });
+
+    test("開発者がその名前を呼び名にして登録でき、登録した店の値を返すこと", async () => {
+      expect(await register("見本屋食堂", ["見本屋レストラン"])).toMatchObject({
+        result: "registered",
+      });
+      expect(await search("見本屋レストラン")).toMatchObject(foundAt("見本屋食堂"));
+    });
+
+    test("誤って覚えた先の店が止まっていても、開発者がその名前の店を登録できること", async () => {
+      await stop({ scope: "shop", shop: "見本屋" });
+      expect(await register("見本屋レストラン", [])).toMatchObject({ result: "registered" });
+    });
+
+    test("ほかの理由で登録を断ったら、覚えた呼び名を消さないこと", async () => {
+      const before = await countRows();
+      expect(await register("見本屋食堂", ["見本屋レストラン", "見本屋"])).toEqual({
+        result: "refused",
+        failure: { reason: "name_of_another_shop", names: ["見本屋"] },
+      });
+      expect(await countRows()).toEqual(before);
+    });
+  });
+
+  describe("AI が足しただけの店の名前を、開発者が別の店の呼び名として登録したとき", () => {
+    beforeEach(async () => {
+      identify.mockResolvedValueOnce(answered([restaurant]));
+      await lookUp("見本屋レス");
+      identify.mockResolvedValueOnce(answered([restaurant, otherShop]));
+      await lookUp("見本屋カフェ");
+      await register("見本屋食堂", ["見本屋レストラン"]);
+    });
+
+    test("足しただけの店でなく、登録した店の値を返すこと", async () => {
+      expect(await search("見本屋レストラン")).toMatchObject(foundAt("見本屋食堂"));
+      expect(await readRows("SELECT name FROM shops ORDER BY id")).toEqual([
+        { name: "見本カフェ" },
+        { name: "見本屋食堂" },
+      ]);
+    });
+
+    test("その店に当てていた呼び名は、古い記録で答えずに見分け直すこと", async () => {
+      identify.mockResolvedValue(answered([{ name: "見本屋食堂", domains: [] }]));
+      const answers = [await lookUp("見本屋レス"), await lookUp("見本屋カフェ")];
+      expect(answers).toMatchObject([foundAt("見本屋食堂"), foundAt("見本屋食堂")]);
+    });
+
+    test("古い記録を、途中で切れた見分けに数えないこと", async () => {
+      await crashWhileLookingUp(identify, "見本屋レス");
+      expect(await lookUp("見本屋レス")).toEqual(unknownFor(30));
+    });
+  });
+
+  describe("AI が覚えた呼び名を、開発者が同じ店の呼び名として登録したとき", () => {
+    test("開発者が確かめた呼び名に替わること", async () => {
+      identify.mockResolvedValue(answered([sampleShop]));
+      await lookUp("みほん");
+      await register("見本食堂", ["みほん"]);
+      expect(await readRows("SELECT name_key, evidence FROM shop_names")).toEqual([
+        { name_key: "みほん", evidence: "developer" },
+      ]);
+    });
+  });
+
+  describe("2店以上に当たったとき", () => {
+    test("登録の無い店も含めて choose_shop を返し続け、選んだ名前では AI を呼ばないこと", async () => {
+      await seedShop({ name: "見本カフェ", menus: [sampleMenu] });
+      identify.mockResolvedValue(answered([sampleShop, otherShop]));
+      expect(await lookUp("みほん")).toEqual(chooseShop);
+      vi.advanceTimersByTime(365 * day);
+      expect(await search("みほん")).toEqual(chooseShop);
+      expect(await search("見本カフェ")).toMatchObject({ answer: "found" });
+      expect(await search("見本食堂")).toEqual(notPublished);
+      expect(identify).toHaveBeenCalledTimes(1);
+    });
+
+    test("同じ店を2つの書き方で答えられたら、1店として扱うこと", async () => {
+      identify.mockResolvedValue(answered([sampleShop, { name: "見本 食堂", domains: [] }]));
+      expect(await lookUp("みほん")).toEqual(notPublished);
+    });
+  });
+
+  describe("当たる店が無いとき", () => {
+    test("30日は AI を呼ばずに unknown_shop を返し、30日たったら見分け直すこと", async () => {
+      expect(await lookUp("見本屋")).toEqual(unknownFor(30));
+      vi.advanceTimersByTime(29 * day);
+      expect(await search("見本屋")).toEqual(unknownFor(1));
+      expect(identify).toHaveBeenCalledTimes(1);
+      vi.advanceTimersByTime(day);
+      expect(await lookUp("見本屋")).toEqual(unknownFor(30));
+    });
+  });
+
+  describe("店の名前として読めない答えが混ざったとき", () => {
+    test("残った店に決めず、失敗と記録すること", async () => {
+      identify.mockResolvedValue(
+        answered([sampleShop, { name: "https://evil.example/", domains: [] }]),
+      );
+      const before = await countShopRows();
+      expect(await lookUp("みほん")).toEqual(failedFor(1));
+      expect(await countShopRows()).toEqual(before);
+    });
+  });
+
+  describe("AI の呼び出しが失敗したとき", () => {
+    test("1日、2日、4日と間を空け、うまくいけば店を返すこと", async () => {
+      identify.mockResolvedValue({ result: "failed", errorType: "test", usage: undefined });
+      for (const days of [1, 2, 4]) {
+        expect(await lookUp("みほん")).toEqual(failedFor(days));
+        vi.advanceTimersByTime(days * day);
+      }
+      identify.mockResolvedValue(answered([sampleShop]));
+      expect(await lookUp("みほん")).toEqual(notPublished);
+    });
+
+    test("想定していない例外でも失敗と記録し、ログに店の名前を出さないこと", async () => {
+      identify.mockRejectedValue(new Error("みほん を読めない"));
+      expect(await lookUp("みほん")).toEqual(failedFor(1));
+      expect(logSpy.mock.calls).toEqual([["店の見分けに失敗した", "Error"]]);
+    });
+  });
+
+  describe("1日の上限まで見分けたとき", () => {
+    beforeEach(() => seedAiCalls(99));
+
+    test("日本時間の翌日まで新しい見分けを断り、もう見分けた呼び名と登録済みの店には答えること", async () => {
+      await seedShop({ name: "見本食堂", menus: [sampleMenu] });
+      expect(await lookUp("見本屋")).toEqual(unknownFor(30));
+      expect(await search("みほん")).toEqual(overDailyLimit);
+      expect(await search("見本屋")).toEqual(unknownFor(30));
+      expect(await search("見本食堂")).toMatchObject({ answer: "found" });
+      expect(identify).toHaveBeenCalledTimes(1);
+      vi.advanceTimersByTime(day / 2);
+      expect(await lookUp("みほん")).toEqual(unknownFor(30));
+    });
+  });
+
+  describe("AI を呼んだとき", () => {
+    test("時刻・目的・モデル・トークンの数を残し、答えが来なかった呼び出しも残すこと", async () => {
+      await lookUp("見本屋");
+      identify.mockRejectedValue(new Error("つながらない"));
+      await lookUp("みほん");
+      expect(
+        await readRows(
+          "SELECT purpose, model, called_at, input_tokens, output_tokens FROM ai_calls LEFT JOIN ai_call_usages ON ai_call_id = id ORDER BY id",
+        ),
+      ).toEqual([
+        { ...aiCall, input_tokens: 1200, output_tokens: 80 },
+        { ...aiCall, input_tokens: null, output_tokens: null },
+      ]);
+    });
+  });
+});
+
+describe("AI の鍵が置かれていないとき", () => {
+  beforeEach(() => reset());
+
+  test("知らない呼び名には、止めてあっても unknown_shop を返し、何も記録しないこと", async () => {
+    const before = await countRows();
+    await stop({ scope: "shop", shop: "見本屋" });
+    expect([await search("みほん"), await search("見本屋")]).toEqual([
+      unknownFor(30),
+      unknownFor(30),
+    ]);
+    expect(await countRows()).toEqual(before);
+  });
+});
+
+const day = 86_400_000;
+const noonInJapan = new Date("2040-10-08T12:00:00+09:00");
+const pending = { answer: "pending", retryAfterSeconds: 60 };
+const stopped = { answer: "not_found", reason: "stopped", retryAfterSeconds: null };
+const overDailyLimit = {
+  answer: "failed",
+  reason: "daily_limit",
+  retryAfterSeconds: 12 * 3600,
+};
+const notPublished = {
+  answer: "not_found",
+  reason: "not_published",
+  shop: "見本食堂",
+  retryAfterSeconds: 86_400,
+};
+const restaurantNotPublished = { ...notPublished, shop: "見本屋レストラン" };
+const chooseShop = { answer: "choose_shop", shops: ["見本カフェ", "見本食堂"] };
+const aiCall = { purpose: "identify_shop", model: "test-model", called_at: noonInJapan.getTime() };
+const sampleShop: AnsweredShop = { name: "見本食堂", domains: ["www.sample.example"] };
+const otherShop: AnsweredShop = { name: "見本カフェ", domains: ["cafe.example"] };
+const wrongShop: AnsweredShop = { name: "見本屋", domains: ["ya.example"] };
+const restaurant: AnsweredShop = { name: "見本屋レストラン", domains: ["restaurant.example"] };
+const sampleMenu: SeedMenu = {
+  readAt: "2040-10-07T00:00:00Z",
+  items: [{ name: "見本丼", sizes: [{ size: null, kcal: 700 }] }],
+};
+
+const foundAt = (shop: string) => ({ answer: "found", source: { shop } });
+const unknownFor = (days: number) => ({
+  answer: "not_found",
+  reason: "unknown_shop",
+  retryAfterSeconds: days * 86_400,
+});
+const failedFor = (days: number) => ({
+  answer: "failed",
+  reason: "source_error",
+  retryAfterSeconds: days * 86_400,
+});
+
+const answered = (shops: AnsweredShop[]): Identification => ({
+  result: "answered",
+  shops,
+  usage: { inputTokens: 1200, outputTokens: 80 },
+});
+
+const holdAnswer = (identify: Mock<ShopIdentifier["identify"]>) => {
+  const held = Promise.withResolvers<Identification>();
+  identify.mockReturnValueOnce(held.promise);
+  return held;
+};
+
+const search = async (shop: string): Promise<SearchAnswer> =>
+  exports.default.search({ shop, item: "見本丼" });
+
+const settle = async (shop: string): Promise<SearchAnswer> => {
+  const answer = await search(shop);
+  return answer.answer === "pending" ? settle(shop) : answer;
+};
+
+const lookUp = async (shop: string): Promise<SearchAnswer> => {
+  expect(await search(shop)).toEqual(pending);
+  return settle(shop);
+};
+
+const crashWhileLookingUp = async (
+  identify: Mock<ShopIdentifier["identify"]>,
+  shop: string,
+): Promise<void> => {
+  holdAnswer(identify);
+  expect(await search(shop)).toEqual(pending);
+  await abortAllDurableObjects();
+};
+
+const stop = (target: StopTarget) => exports.DeveloperOperations.stop(target, "requested");
+
+const register = async (shop: string, calledNames: string[]): Promise<RegisterAnswer> => {
+  const domain = parseDomain("registered.example");
+  const url = domain && parseOfficialUrl("https://registered.example/menu", { domains: [domain] });
+  if (domain === undefined || url === undefined) throw new Error("公式の URL ではない");
+  return getCatalogDurableObject(env).register({
+    shop,
+    calledNames,
+    url,
+    contentHash: "0".repeat(64),
+    domains: [domain],
+    passedHosts: [],
+    startedAt: new Date(),
+    check: {
+      result: "accepted",
+      items: [
+        {
+          section: null,
+          name: "見本丼",
+          sizes: [
+            {
+              size: null,
+              kcal: 800,
+              protein: null,
+              fat: null,
+              carbohydrate: null,
+              salt: null,
+              others: [],
+            },
+          ],
+        },
+      ],
+      rejectedRows: [],
+    },
+  });
+};
+
+const seedAiCalls = async (count: number): Promise<void> => {
+  await readRows(
+    `WITH RECURSIVE numbers (n) AS (SELECT 1 UNION ALL SELECT n + 1 FROM numbers WHERE n < ${count}) INSERT INTO ai_calls (purpose, model, called_at) SELECT 'identify_shop', 'test-model', ${Date.now()} FROM numbers`,
+  );
+};
+
+const countShopRows = async () => {
+  const { shops, shop_domains, shop_names, lookup_shops } = await countRows();
+  return { shops, shop_domains, shop_names, lookup_shops };
+};
+
+const readRows = (query: string) =>
+  runInDurableObject(getCatalogDurableObject(env), (_, { storage }) =>
+    storage.sql.exec(query).toArray(),
+  );
