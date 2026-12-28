@@ -4,7 +4,7 @@
 const { existsSync, readFileSync } = require("node:fs");
 const { join } = require("node:path");
 
-const PACKAGES = ["server", "site"];
+const PACKAGES = ["server", "site", "eating-out-server"];
 // @praha/byethrow-oxlint は peer 依存で @praha/byethrow の版を固定する
 const SAME_VERSION_FAMILIES = [/^@praha\/byethrow(-.+)?$/u];
 
@@ -21,20 +21,20 @@ const main = () => {
 };
 
 const findProblems = (root) => {
-  const [a, b] = PACKAGES.map((name) => readPackage(root, name));
+  const packages = PACKAGES.map((name) => readPackage(root, name));
   const problems = [];
-  const differ = (what, left, right) =>
-    problems.push(`${what}: ${a.name} は ${left ?? "（無い）"}、${b.name} は ${right ?? "（無い）"}。両方を同じ版にそろえて一緒に上げる`);
-  if (a.node !== b.node) differ(".node-version", a.node, b.node);
-  if (a.manifest.packageManager !== b.manifest.packageManager) {
-    differ("package.json の packageManager", a.manifest.packageManager, b.manifest.packageManager);
+  const compare = (what, versions) => {
+    if (new Set(versions.map(({ version }) => version)).size <= 1) return;
+    const listed = versions.map(({ name, version }) => `${name} は ${version ?? "（無い）"}`).join("、");
+    problems.push(`${what}: ${listed}。すべてを同じ版にそろえて一緒に上げる`);
+  };
+  compare(".node-version", packages.map(({ name, node }) => ({ name, version: node })));
+  compare("package.json の packageManager", packages.map(({ name, manifest }) => ({ name, version: manifest.packageManager })));
+  for (const dependency of new Set(packages.flatMap(({ manifest }) => Object.keys(dependencies(manifest))))) {
+    const users = packages.filter(({ manifest }) => dependency in dependencies(manifest));
+    compare(`package.json の ${dependency}`, users.map(({ name, manifest }) => ({ name, version: dependencies(manifest)[dependency] })));
   }
-  const left = dependencies(a.manifest);
-  const right = dependencies(b.manifest);
-  for (const [name, version] of Object.entries(left)) {
-    if (name in right && right[name] !== version) differ(`package.json の ${name}`, version, right[name]);
-  }
-  for (const { name, manifest } of [a, b]) {
+  for (const { name, manifest } of packages) {
     for (const family of SAME_VERSION_FAMILIES) {
       const members = Object.entries(dependencies(manifest)).filter(([dependency]) => family.test(dependency));
       if (new Set(members.map(([, version]) => version)).size > 1) {

@@ -65,6 +65,43 @@ describe("scripts/check --pick-targets", () => {
     });
   });
 
+  describe("外食サーバーを選ぶとき", () => {
+    describe("外食サーバーのファイルが変わったとき", () => {
+      let result;
+      before(() => {
+        result = pickTargets("eating-out-server/src/index.ts");
+      });
+
+      it("eating-out-server を選び、名前の終わりが同じ server は選ばないこと", () => {
+        assert.match(result.stdout, /^eating-out-server=true$/m);
+        assert.match(result.stdout, /^server=false$/m);
+      });
+    });
+
+    describe("外食サーバーが借りている Lint の規則が変わったとき", () => {
+      let result;
+      before(() => {
+        result = pickTargets("server/oxlint-plugin.js");
+      });
+
+      it("eating-out-server も選ぶこと", () => {
+        assert.match(result.stdout, /^eating-out-server=true$/m);
+      });
+    });
+
+    describe("server のファイルだけが変わったとき", () => {
+      let result;
+      before(() => {
+        result = pickTargets("server/src/index.ts");
+      });
+
+      it("eating-out-server を選ばないこと", () => {
+        assert.match(result.stdout, /^eating-out-server=false$/m);
+        assert.match(result.stdout, /^server=true$/m);
+      });
+    });
+  });
+
   describe("scripts を選ばないとき", () => {
     describe("エージェントが読む文書でない文書だけが変わったとき", () => {
       let result;
