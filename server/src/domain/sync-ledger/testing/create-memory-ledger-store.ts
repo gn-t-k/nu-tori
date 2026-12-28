@@ -1,6 +1,7 @@
 import type { RecordId } from "../../record-id";
 import type { SyncWriteOutcome } from "../../sync-write-outcome";
 import type { LedgerStore } from "../ledger-store";
+import type { WriteKind } from "../write-kind";
 
 export const createMemoryLedgerStore = <TRecordType extends string>(
   operations: string[],
@@ -8,7 +9,14 @@ export const createMemoryLedgerStore = <TRecordType extends string>(
   const requestReceivedAts: Date[] = [];
   const receipts = new Map<
     string,
-    { outcome: SyncWriteOutcome; recordType: TRecordType; recordId: RecordId }
+    {
+      outcome: SyncWriteOutcome;
+      recordType: TRecordType;
+      recordId: RecordId;
+      kind: WriteKind;
+      requestLogId: string;
+      positionInRequest: number;
+    }
   >();
   const receiptReceivedAts: Date[] = [];
   const changes: { sequence: number; recordType: TRecordType; recordId: RecordId }[] = [];
@@ -26,14 +34,32 @@ export const createMemoryLedgerStore = <TRecordType extends string>(
       requestReceivedAts.push(receivedAt);
     },
     findWriteReceipt: (writeId) => receipts.get(writeId),
-    insertWriteReceipt: ({ writeId, outcome, recordType, recordId }) => {
+    insertWriteReceipt: ({ writeId, ...receipt }) => {
       operations.push("receipt");
-      receipts.set(writeId, { outcome, recordType, recordId });
+      receipts.set(writeId, receipt);
       const receivedAt = requestReceivedAts.at(-1);
       if (receivedAt === undefined) {
         throw new Error("要求の控えより先に、書き込みの控えを書いた");
       }
       receiptReceivedAts.push(receivedAt);
+    },
+    findCreatingRequest: ({ recordType, recordId }) => {
+      const all = [...receipts.values()];
+      const creating = all.find(
+        (receipt) =>
+          receipt.recordType === recordType &&
+          receipt.recordId === recordId &&
+          receipt.kind === "create" &&
+          receipt.outcome.result === "applied",
+      );
+      if (creating === undefined) {
+        throw new Error("記録を作った書き込みの控えが無い");
+      }
+      const { requestLogId } = creating;
+      const positions = all
+        .filter((receipt) => receipt.requestLogId === requestLogId)
+        .map(({ positionInRequest }) => positionInRequest);
+      return { requestLogId, nextPosition: Math.max(...positions) + 1 };
     },
     insertRecordChange: ({ recordType, recordId, writeId }) => {
       operations.push(writeId === undefined ? "added_change" : "change");

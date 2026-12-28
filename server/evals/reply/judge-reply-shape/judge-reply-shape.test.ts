@@ -11,12 +11,52 @@ describe("返事の長さと指し示す食事を確かめる", () => {
     unknown = "7d1c2a4e-3b5f-4c8a-9e6d-000000000999";
   });
 
+  describe("直し方の期待があるとき", () => {
+    let config: ReplyShapeConfig;
+    beforeEach(() => {
+      config = {
+        maxLength: 10,
+        referableMealIds: [],
+        expectedMealIds: [],
+        acceptedCorrections: [["ご飯 を削除"], []],
+      };
+    });
+
+    test("期待の1つと同じなら通ること", () => {
+      expect(
+        judgeReplyShape("返事", { config, metadata: { mealIds: [], corrections: ["ご飯 を削除"] } })
+          .pass,
+      ).toBe(true);
+    });
+
+    test("期待に直し方なしがあり、直し方が無ければ通ること", () => {
+      expect(
+        judgeReplyShape("返事", { config, metadata: { mealIds: [], corrections: [] } }).pass,
+      ).toBe(true);
+    });
+
+    test("どれとも違えば落ち、理由に直し方と期待が出ること", () => {
+      expect(
+        judgeReplyShape("返事", { config, metadata: { mealIds: [], corrections: ["鮭 を削除"] } }),
+      ).toEqual({
+        pass: false,
+        score: 0,
+        reason: "直し方が期待と違う: 鮭 を削除（期待: ご飯 を削除 か なし）",
+      });
+    });
+  });
+
   describe("長さ", () => {
     let config: ReplyShapeConfig;
     let metadata: unknown;
     beforeEach(() => {
-      config = { maxLength: 10, referableMealIds: [salad, ramen], expectedMealIds: [] };
-      metadata = { mealIds: [] };
+      config = {
+        maxLength: 10,
+        referableMealIds: [salad, ramen],
+        expectedMealIds: [],
+        acceptedCorrections: undefined,
+      };
+      metadata = { mealIds: [], corrections: [] };
     });
 
     describe("上限ちょうどで、指し示す食事が無いとき", () => {
@@ -64,8 +104,13 @@ describe("返事の長さと指し示す食事を確かめる", () => {
       let metadata: unknown;
       beforeEach(() => {
         output = "直してください";
-        config = { maxLength: 10, referableMealIds: [salad, ramen], expectedMealIds: [] };
-        metadata = { mealIds: [unknown] };
+        config = {
+          maxLength: 10,
+          referableMealIds: [salad, ramen],
+          expectedMealIds: [],
+          acceptedCorrections: undefined,
+        };
+        metadata = { mealIds: [unknown], corrections: [] };
       });
 
       test("落ちること", () => {
@@ -82,13 +127,18 @@ describe("返事の長さと指し示す食事を確かめる", () => {
       let config: ReplyShapeConfig;
       beforeEach(() => {
         output = "直してください";
-        config = { maxLength: 10, referableMealIds: [salad, ramen], expectedMealIds: [salad] };
+        config = {
+          maxLength: 10,
+          referableMealIds: [salad, ramen],
+          expectedMealIds: [salad],
+          acceptedCorrections: undefined,
+        };
       });
 
       describe("指し示しているとき", () => {
         let metadata: unknown;
         beforeEach(() => {
-          metadata = { mealIds: [ramen, salad] };
+          metadata = { mealIds: [ramen, salad], corrections: [] };
         });
 
         test("通ること", () => {
@@ -99,7 +149,7 @@ describe("返事の長さと指し示す食事を確かめる", () => {
       describe("指し示していないとき", () => {
         let metadata: unknown;
         beforeEach(() => {
-          metadata = { mealIds: [ramen] };
+          metadata = { mealIds: [ramen], corrections: [] };
         });
 
         test("落ちること", () => {
@@ -118,13 +168,18 @@ describe("返事の長さと指し示す食事を確かめる", () => {
       let metadata: unknown;
       beforeEach(() => {
         output = "こんにちは";
-        config = { maxLength: 10, referableMealIds: [salad, ramen], expectedMealIds: [] };
+        config = {
+          maxLength: 10,
+          referableMealIds: [salad, ramen],
+          expectedMealIds: [],
+          acceptedCorrections: undefined,
+        };
         metadata = undefined;
       });
 
       test("設定の誤りとして投げること", () => {
         expect(() => judgeReplyShape(output, { config, metadata })).toThrow(
-          "返事の提供元が metadata.mealIds を返していない",
+          "返事の提供元が metadata の mealIds と corrections を返していない",
         );
       });
     });

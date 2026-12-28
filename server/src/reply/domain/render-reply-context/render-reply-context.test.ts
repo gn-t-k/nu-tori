@@ -69,6 +69,7 @@ describe("返事に渡す文脈の文", () => {
         lastWeightRecord: { at: "2026-10-10T07:50", weightKg: 72.4 },
         goal: undefined,
         personalNotes: [],
+        correctableMeals: undefined,
       },
       newUtterance: { at: "2026-10-10T13:00", body: "このあと何を食べたらいい？" },
     };
@@ -135,6 +136,107 @@ describe("返事に渡す文脈の文", () => {
     expect(text).toMatch(
       /\n\n## この人の事情や好み\n- えびは食べられない\n- 夕飯はコンビニで買うことが多い$/,
     );
+  });
+
+  test("直せる食事があるとき、料理と材料を番号と量つきで記録の値の終わりに並べること", () => {
+    const text = renderReplyContext({
+      ...context,
+      structuredValues: {
+        ...context.structuredValues,
+        correctableMeals: [
+          {
+            mealId,
+            day: "yesterday",
+            eatenAt: "2026-10-09T19:30",
+            dishes: [
+              {
+                number: 1,
+                dishId: mealId,
+                version: 1,
+                name: "親子丼",
+                quantity: { value: 0.33, unit: "人前" },
+                ingredients: [
+                  {
+                    number: 2,
+                    ingredientId: mealId,
+                    name: "ご飯",
+                    quantity: { value: 66.6667, unit: "g" },
+                  },
+                ],
+              },
+              {
+                number: 3,
+                dishId: mealId,
+                version: 1,
+                name: "漬物",
+                quantity: undefined,
+                ingredients: [],
+              },
+            ],
+          },
+        ],
+      },
+    })[1]?.text;
+
+    expect(
+      text?.endsWith(
+        [
+          "",
+          "## 直せる料理と材料",
+          "- 昨日 19:30 の食事（食事 ID: 00000000-0000-4000-8000-000000000004）",
+          "  - 1. 親子丼 0.33 人前",
+          "    - 2. ご飯 66.67 g",
+          "  - 3. 漬物",
+        ].join("\n"),
+      ),
+    ).toBe(true);
+  });
+
+  test("直せる食事に料理が1つしか無いとき、食べていないなら食事ごと消すと添えること", () => {
+    const text = renderReplyContext({
+      ...context,
+      structuredValues: {
+        ...context.structuredValues,
+        correctableMeals: [
+          {
+            mealId,
+            day: "today",
+            eatenAt: "2026-10-10T15:20",
+            dishes: [
+              {
+                number: 1,
+                dishId: mealId,
+                version: 1,
+                name: "プロテインバー",
+                quantity: { value: 1, unit: "本" },
+                ingredients: [],
+              },
+            ],
+          },
+        ],
+      },
+    })[1]?.text;
+
+    expect(
+      text?.endsWith(
+        "  - 1. プロテインバー 1 本（この食事の料理はこれだけ。食べていないなら食事ごと消す）",
+      ),
+    ).toBe(true);
+  });
+
+  test("直せる食事が1つも無いとき、直せる料理と材料は無しと書くこと", () => {
+    const text = renderReplyContext({
+      ...context,
+      structuredValues: { ...context.structuredValues, correctableMeals: [] },
+    })[1]?.text;
+
+    expect(text?.endsWith("\n## 直せる料理と材料\n無し")).toBe(true);
+  });
+
+  test("直しを見せられないアプリへの返事のとき、直せる料理と材料の節を書かないこと", () => {
+    const text = renderReplyContext(context)[1]?.text;
+
+    expect(text).not.toContain("直せる料理と材料");
   });
 
   describe("減量の目標があるとき", () => {

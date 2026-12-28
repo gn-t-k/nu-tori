@@ -15,6 +15,13 @@ const sentTexts = sqliteTable(
   (table) => [index("sent_texts_sent_at").on(table.sentAt)],
 );
 
+const mealCorrectionRequests = sqliteTable("meal_correction_requests", {
+  sentTextId: text("sent_text_id")
+    .$type<RecordId>()
+    .primaryKey()
+    .references(() => sentTexts.id),
+});
+
 const sentTextClassifications = sqliteTable("sent_text_classifications", {
   sentTextId: text("sent_text_id")
     .$type<RecordId>()
@@ -98,6 +105,7 @@ const mealEatenAtEstimations = sqliteTable(
 
 export const sentTextTables = {
   sentTexts,
+  mealCorrectionRequests,
   sentTextClassifications,
   sentTextClassificationCalls,
   sentTextConversationResends,

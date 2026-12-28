@@ -11,11 +11,12 @@ const config: Partial<UnifiedConfig> = {
   description: "返事の指示の評価（Claude Sonnet 5.5）",
   prompts: ["{{caseId}}"],
   providers: [{ id: "file://sonnet-reply-provider.ts", label: "sonnet" }],
-  tests: replyEvalCases.map(({ id, context, rubric, expectedMealIds }) => {
+  tests: replyEvalCases.map(({ id, context, rubric, expectedMealIds, ...expected }) => {
     const shape: ReplyShapeConfig = {
-      maxLength: replyMaxLength,
+      maxLength: expected.maxLength ?? replyMaxLength,
       referableMealIds: [...listReferableMealIds(context)],
       expectedMealIds,
+      acceptedCorrections: expected.acceptedCorrections,
     };
     const judged: ReplyRubricConfig = { rubric: [...commonRubric, ...rubric] };
     return {

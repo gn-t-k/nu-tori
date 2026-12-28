@@ -2,8 +2,11 @@ import type Anthropic from "@anthropic-ai/sdk";
 import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import type { ReplyContext } from "../../domain/reply-context";
 import { renderReplyContext } from "../../domain/render-reply-context";
-import { replyInstructions } from "./reply-instructions";
-import { sonnetReplyOutputSchema } from "./sonnet-reply-output-schema";
+import { replyInstructions, replyInstructionsWithMealCorrections } from "./reply-instructions";
+import {
+  sonnetReplyOutputSchema,
+  sonnetReplyOutputSchemaWithMealCorrections,
+} from "./sonnet-reply-output-schema";
 
 // 窓の塊のあとにキャッシュの印を付け、指示と窓をキャッシュから読ませる（窓は末尾にだけ足していくので、次の返事でも前が同じになる）。
 export const createSonnetReplyRequest = (
@@ -13,7 +16,7 @@ export const createSonnetReplyRequest = (
   max_tokens: 4096,
   // 思考は明示して切る。Sonnet 5.5 は disabled を受け付けず、between_tools が一番低い（effort が high 以下のときだけ）
   thinking: { type: "between_tools" },
-  system: replyInstructions,
+  system: showsMealCorrections(context) ? replyInstructionsWithMealCorrections : replyInstructions,
   messages: [
     {
       role: "user",
@@ -24,6 +27,16 @@ export const createSonnetReplyRequest = (
       ),
     },
   ],
-  output_config: { effort: "low", format: zodOutputFormat(sonnetReplyOutputSchema) },
+  output_config: {
+    effort: "low",
+    format: zodOutputFormat(
+      showsMealCorrections(context)
+        ? sonnetReplyOutputSchemaWithMealCorrections
+        : sonnetReplyOutputSchema,
+    ),
+  },
   stream: true,
 });
+
+const showsMealCorrections = ({ structuredValues }: ReplyContext): boolean =>
+  structuredValues.correctableMeals !== undefined;

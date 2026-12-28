@@ -519,6 +519,62 @@ describe("返事に渡す文脈の組み立て", () => {
       });
     });
 
+    describe("推定の済んだ昨日と今日の食事のほかに、推定を待つ食事・一昨日の食事・この文章よりあとに送った食事があるとき", () => {
+      test("直しを見せるアプリの文章なら、昨日と今日の食事の料理と材料を、食べた順に通し番号と量つきで入れること", async () => {
+        const { structuredValues } = await buildWithMealsAround(answeredAt, true);
+
+        expect(structuredValues.correctableMeals).toEqual([
+          {
+            mealId: build.id(3),
+            day: "yesterday",
+            eatenAt: "2026-10-09T19:00",
+            dishes: [
+              {
+                number: 1,
+                dishId: expect.any(String),
+                version: 1,
+                name: "そば",
+                quantity: { value: 1, unit: "杯" },
+                ingredients: [
+                  {
+                    number: 2,
+                    ingredientId: expect.any(String),
+                    name: "そば",
+                    quantity: { value: 150, unit: "g" },
+                  },
+                ],
+              },
+            ],
+          },
+          {
+            mealId: build.id(2),
+            day: "today",
+            eatenAt: "2026-10-10T10:00",
+            dishes: [
+              {
+                number: 3,
+                dishId: expect.any(String),
+                version: 1,
+                name: "カレーライス",
+                quantity: { value: 1, unit: "人前" },
+                ingredients: [
+                  expect.objectContaining({ number: 4, name: "ご飯" }),
+                  expect.objectContaining({ number: 5, name: "カレー" }),
+                ],
+              },
+              expect.objectContaining({ number: 6, name: "水", ingredients: [] }),
+            ],
+          },
+        ]);
+      });
+
+      test("直しを見せないアプリの文章なら、直せる食事を入れないこと", async () => {
+        const { structuredValues } = await buildWithMealsAround(answeredAt, false);
+
+        expect(structuredValues.correctableMeals).toBeUndefined();
+      });
+    });
+
     describe("今日の食事がまだ無いとき", () => {
       let context: ReplyContext;
       beforeEach(async () => {
@@ -1199,3 +1255,28 @@ describe("返事に渡す文脈の組み立て", () => {
     });
   });
 });
+
+const buildWithMealsAround = (answeredAt: string, showsMealCorrections: boolean) =>
+  buildReplyContextInAccount(
+    build.records({
+      sentText: build.sentText(1, answeredAt),
+      showsMealCorrections,
+      meals: [
+        build.meal(2, "2026-10-10T01:00:00Z", [
+          build.dish(
+            "カレーライス",
+            [build.ingredient("ご飯", 200, {}), build.ingredient("カレー", 180, {})],
+            { quantity: 1, unit: "人前" },
+          ),
+          build.dish("水", []),
+        ]),
+        build.meal(3, "2026-10-09T10:00:00Z", [
+          build.dish("そば", [build.ingredient("そば", 150, {})]),
+        ]),
+        build.meal(4, "2026-10-08T10:00:00Z", [build.dish("うどん", [])]),
+        { ...build.meal(5, "2026-10-10T02:00:00Z"), estimation: "awaiting" },
+        build.meal(6, "2026-10-10T00:00:00Z", [build.dish("パン", [])], "2026-10-10T03:30:00Z"),
+      ],
+    }),
+    replyAlarmAt(answeredAt),
+  );

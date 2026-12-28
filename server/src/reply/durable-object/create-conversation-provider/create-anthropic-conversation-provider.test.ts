@@ -33,7 +33,7 @@ describe("Anthropic の読み分けと返事の提供元", () => {
         );
         requests = stub.requests;
         provider = createAnthropicConversationProvider(stub.client, "account-1");
-        request = { body: "お昼に親子丼" };
+        request = { body: "お昼に親子丼", recentMeals: [] };
       });
 
       test("食事と、使ったトークンを返すこと", async () => {
@@ -71,6 +71,57 @@ describe("Anthropic の読み分けと返事の提供元", () => {
       });
     });
 
+    describe("直近の食事があるとき", () => {
+      test("食事の時刻と料理と材料を文章の前に並べ、推定しているところの食事はそう分かる形で渡すこと", async () => {
+        const stub = stubAnthropicApi(async () =>
+          replyWithText(JSON.stringify({ label: "conversation" })),
+        );
+        await createAnthropicConversationProvider(stub.client, "account-1").classifySentText({
+          body: "カレー半分残した",
+          recentMeals: [
+            {
+              day: "yesterday",
+              eatenAt: "2026-10-09T19:30",
+              estimation: "settled",
+              dishes: [{ name: "醤油ラーメン", ingredientNames: [] }],
+            },
+            {
+              day: "today",
+              eatenAt: "2026-10-10T12:20",
+              estimation: "settled",
+              dishes: [
+                { name: "カレーライス", ingredientNames: ["ご飯", "カレー"] },
+                { name: "ポテトサラダ", ingredientNames: ["じゃがいも"] },
+              ],
+            },
+            {
+              day: "today",
+              eatenAt: "2026-10-10T15:00",
+              estimation: "awaiting",
+              dishes: [],
+            },
+          ],
+        });
+
+        expect(stub.requests[0]?.body).toMatchObject({
+          messages: [
+            {
+              role: "user",
+              content: [
+                "直近に記録した食事:",
+                "- 昨日 19:30 醤油ラーメン",
+                "- 今日 12:20 カレーライス（ご飯、カレー）、ポテトサラダ（じゃがいも）",
+                "- 今日 15:00 料理を推定しているところ",
+                "",
+                "送った文章:",
+                "カレー半分残した",
+              ].join("\n"),
+            },
+          ],
+        });
+      });
+    });
+
     describe("会話と答えたとき", () => {
       let provider: ConversationProvider;
       let request: ClassificationRequest;
@@ -79,7 +130,7 @@ describe("Anthropic の読み分けと返事の提供元", () => {
           replyWithText(JSON.stringify({ label: "conversation" })),
         );
         provider = createAnthropicConversationProvider(stub.client, "account-1");
-        request = { body: "今日は何を食べようかな" };
+        request = { body: "今日は何を食べようかな", recentMeals: [] };
       });
 
       test("その答えを返すこと", async () => {
@@ -99,7 +150,7 @@ describe("Anthropic の読み分けと返事の提供元", () => {
           replyWithText(JSON.stringify({ label: "unsure" })),
         );
         provider = createAnthropicConversationProvider(stub.client, "account-1");
-        request = { body: "今日は何を食べようかな" };
+        request = { body: "今日は何を食べようかな", recentMeals: [] };
       });
 
       test("その答えを返すこと", async () => {
@@ -117,7 +168,7 @@ describe("Anthropic の読み分けと返事の提供元", () => {
       beforeEach(() => {
         const stub = stubAnthropicApi(async () => replyWithText("食事です"));
         provider = createAnthropicConversationProvider(stub.client, "account-1");
-        request = { body: "お昼に親子丼" };
+        request = { body: "お昼に親子丼", recentMeals: [] };
       });
 
       test("invalid_response の失敗で返すこと", async () => {
@@ -140,7 +191,7 @@ describe("Anthropic の読み分けと返事の提供元", () => {
           replyWithText(JSON.stringify({ label: "snack" })),
         );
         provider = createAnthropicConversationProvider(stub.client, "account-1");
-        request = { body: "お昼に親子丼" };
+        request = { body: "お昼に親子丼", recentMeals: [] };
       });
 
       test("invalid_response の失敗で返すこと", async () => {
@@ -163,7 +214,7 @@ describe("Anthropic の読み分けと返事の提供元", () => {
           replyWithText('{"label":', { stopReason: "max_tokens" }),
         );
         provider = createAnthropicConversationProvider(stub.client, "account-1");
-        request = { body: "お昼に親子丼" };
+        request = { body: "お昼に親子丼", recentMeals: [] };
       });
 
       test("invalid_response の失敗で返すこと", async () => {
@@ -184,7 +235,7 @@ describe("Anthropic の読み分けと返事の提供元", () => {
       beforeEach(() => {
         const stub = stubAnthropicApi(async () => replyWithText("", { stopReason: "refusal" }));
         provider = createAnthropicConversationProvider(stub.client, "account-1");
-        request = { body: "お昼に親子丼" };
+        request = { body: "お昼に親子丼", recentMeals: [] };
       });
 
       test("invalid_response の失敗で返すこと", async () => {
@@ -209,7 +260,7 @@ describe("Anthropic の読み分けと返事の提供元", () => {
             replyWithError(400, "invalid_request_error", "Your credit balance is too low"),
           );
           provider = createAnthropicConversationProvider(stub.client, "account-1");
-          request = { body: "お昼に親子丼" };
+          request = { body: "お昼に親子丼", recentMeals: [] };
         });
 
         test("提供元のエラーの種類と、応答のエラーを持つ失敗で返すこと", async () => {
@@ -232,7 +283,7 @@ describe("Anthropic の読み分けと返事の提供元", () => {
             replyWithError(529, "overloaded_error", "Overloaded"),
           );
           provider = createAnthropicConversationProvider(stub.client, "account-1");
-          request = { body: "お昼に親子丼" };
+          request = { body: "お昼に親子丼", recentMeals: [] };
         });
 
         test("提供元のエラーの種類と、応答のエラーを持つ失敗で返すこと", async () => {
@@ -253,7 +304,7 @@ describe("Anthropic の読み分けと返事の提供元", () => {
         beforeEach(() => {
           const stub = stubAnthropicApi(async () => new Response("Bad Gateway", { status: 502 }));
           provider = createAnthropicConversationProvider(stub.client, "account-1");
-          request = { body: "お昼に親子丼" };
+          request = { body: "お昼に親子丼", recentMeals: [] };
         });
 
         test("提供元のエラーの種類と、応答のエラーを持つ失敗で返すこと", async () => {
@@ -276,7 +327,7 @@ describe("Anthropic の読み分けと返事の提供元", () => {
             throw new TypeError("fetch failed");
           });
           provider = createAnthropicConversationProvider(stub.client, "account-1");
-          request = { body: "お昼に親子丼" };
+          request = { body: "お昼に親子丼", recentMeals: [] };
         });
 
         test("connection_error の失敗で返すこと", async () => {
@@ -295,7 +346,7 @@ describe("Anthropic の読み分けと返事の提供元", () => {
           vi.useFakeTimers();
           const stub = stubAnthropicApi(() => new Promise(() => {}));
           provider = createAnthropicConversationProvider(stub.client, "account-1");
-          request = { body: "お昼に親子丼" };
+          request = { body: "お昼に親子丼", recentMeals: [] };
         });
 
         afterEach(() => {
@@ -476,7 +527,11 @@ describe("Anthropic の読み分けと返事の提供元", () => {
       beforeEach(() => {
         const stub = stubAnthropicApi(async (signal) =>
           replyWithTextStream(
-            ['{"body":"お昼の', "親子丼、", `いいですね。","mealIds":["${mealId}"]}`],
+            [
+              '{"body":"お昼の',
+              "親子丼、",
+              `いいですね。","mealIds":["${mealId}"],"corrections":[]}`,
+            ],
             {
               type: "stop",
               stopReason: "end_turn",
@@ -501,6 +556,7 @@ describe("Anthropic の読み分けと返事の提供元", () => {
           expect(reply).toEqual({
             body: "お昼の親子丼、いいですね。",
             mealIds: [mealId],
+            corrections: [],
             usage: {
               type: "cached",
               inputTokens: 2400,
@@ -563,6 +619,47 @@ describe("Anthropic の読み分けと返事の提供元", () => {
       });
     });
 
+    describe("頼む答えの形", () => {
+      test("直しを見せられるアプリへの返事では、直せる食事が無くても直しを尋ねること", async () => {
+        expect(await readRequestBody([])).toMatchObject({
+          system: expect.stringContaining("corrections"),
+          output_config: {
+            format: { schema: { required: ["body", "mealIds", "corrections"] } },
+          },
+        });
+      });
+
+      test("直しを見せられないアプリへの返事では、直しを尋ねないこと", async () => {
+        expect(await readRequestBody(undefined)).toMatchObject({
+          system: expect.not.stringContaining("corrections"),
+          output_config: { format: { schema: { required: ["body", "mealIds"] } } },
+        });
+      });
+    });
+
+    describe("直しを付けて答えたとき", () => {
+      test("番号と、掛ける分数・量・名前・削除を読むこと", async () => {
+        const corrections = [
+          { number: 1, name: "親子丼", change: "multiply", numerator: 1, denominator: 2 },
+          { number: 2, name: "ご飯", change: "set", quantity: 250 },
+          { number: 3, name: "唐揚げ", change: "rename", toName: "竜田揚げ" },
+          { number: 4, name: "漬物", change: "remove" },
+        ];
+
+        expect(await answerWith(corrections)).toBeSuccess((reply) => {
+          expect(reply.corrections).toEqual(corrections);
+        });
+      });
+
+      test("値の無い直しは、読めない応答にすること", async () => {
+        expect(await answerWith([{ number: 1, name: "親子丼", change: "multiply" }])).toBeFailure(
+          (error) => {
+            expect(error.name).toBe("LlmCallInvalidResponseError");
+          },
+        );
+      });
+    });
+
     describe("本文を少しずつ流したとき", () => {
       let provider: ConversationProvider;
       let texts: string[];
@@ -578,7 +675,7 @@ describe("Anthropic の読み分けと返事の提供元", () => {
               "です\\u30",
               "42\\ud83c",
               "\\udf5a",
-              '","mealIds":[]}',
+              '","mealIds":[],"corrections":[]}',
             ],
             endTurn,
             signal,
@@ -607,7 +704,7 @@ describe("Anthropic の読み分けと返事の提供元", () => {
       beforeEach(() => {
         const stub = stubAnthropicApi(async (signal) =>
           replyWithTextStream(
-            [`{"mealIds":["${mealId}"],`, '"body":"親子丼、', 'いいですね。"}'],
+            [`{"mealIds":["${mealId}"],`, '"body":"親子丼、', 'いいですね。","corrections":[]}'],
             endTurn,
             signal,
           ),
@@ -985,6 +1082,40 @@ const context: ReplyContext = {
     lastWeightRecord: undefined,
     goal: undefined,
     personalNotes: [],
+    correctableMeals: undefined,
   },
   newUtterance: { at: "2026-10-10T13:00", body: "お昼は親子丼にしたよ" },
+};
+
+const readRequestBody = async (
+  correctableMeals: ReplyContext["structuredValues"]["correctableMeals"],
+) => {
+  const { client, requests } = stubAnthropicApi(async (signal) =>
+    replyWithTextStream(['{"body":"いいですね。","mealIds":[],"corrections":[]}'], endTurn, signal),
+  );
+  await createAnthropicConversationProvider(client, "account-1").generateReply(
+    {
+      context: {
+        ...context,
+        structuredValues: { ...context.structuredValues, correctableMeals },
+      },
+      onText: () => {},
+    },
+    neverEnds(),
+  );
+  return requests[0]?.body;
+};
+
+const answerWith = (corrections: unknown) => {
+  const stub = stubAnthropicApi(async (signal) =>
+    replyWithTextStream(
+      [JSON.stringify({ body: "半分にしますね。", mealIds: [mealId], corrections })],
+      endTurn,
+      signal,
+    ),
+  );
+  return createAnthropicConversationProvider(stub.client, "account-1").generateReply(
+    { context, onText: () => {} },
+    neverEnds(),
+  );
 };

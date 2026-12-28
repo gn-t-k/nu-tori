@@ -5,6 +5,7 @@ import type { SentText } from "../../sent-text/domain/sent-text";
 import { buildReplyContext } from "./build-reply-context";
 import type { ConversationProvider, GeneratedReply } from "./conversation-provider";
 import { listReferableMealIds } from "./list-referable-meal-ids";
+import { planMealCorrections } from "./plan-meal-corrections";
 import type { ReplyAttemptOutcome } from "./reply-attempt-outcome";
 import { replyAttemptTimeLimitMs } from "./reply-attempt-time-limit-ms";
 import type { ReplyContext } from "./reply-context";
@@ -23,9 +24,18 @@ export const runReplyAttempt = async (
   if (R.isFailure(generated)) {
     return toFailedOutcome(generated.error);
   }
-  const { body, mealIds, usage } = generated.value;
-  return isValidReply(generated.value, context, stores)
-    ? { result: "succeeded", body, mealIds, usage }
+  const { body, mealIds, corrections, usage } = generated.value;
+  const { correctableMeals = [] } = context.structuredValues;
+  const planned = planMealCorrections(correctableMeals, corrections);
+  return R.isSuccess(planned) && isValidReply(generated.value, context, stores)
+    ? {
+        result: "succeeded",
+        body,
+        mealIds,
+        mealCorrections: planned.value,
+        correctableMeals,
+        usage,
+      }
     : { result: "invalid_response", usage };
 };
 

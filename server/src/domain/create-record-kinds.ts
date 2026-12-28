@@ -29,7 +29,7 @@ import type { WriteBase } from "./sync-ledger/write-base";
 export const createRecordKinds = (stores: RecordKindStores, request: SyncRequestContext) =>
   coveringRecordTypes([
     createAccountSettingsKind(stores.accountSettings),
-    createAiUtteranceKind(stores.aiUtterance),
+    createAiUtteranceKind(stores, request.receivedAt),
     createDailyGuideKind(stores.dailyGuide),
     createDishKind(stores, request),
     createDishEstimationStatusKind(stores.dish, stores.dishEstimationStatus),

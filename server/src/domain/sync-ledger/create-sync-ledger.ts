@@ -1,3 +1,5 @@
+import { R } from "@praha/byethrow";
+import { ErrorFactory } from "@praha/error-factory";
 import { match } from "ts-pattern";
 import { generateRecordId, type RecordId } from "../record-id";
 import type { SyncClientState } from "../sync-client-state";
@@ -42,71 +44,10 @@ export const createSyncLedger = <
         clientState: request.clientState,
         isFinalBatch: request.isFinalBatch,
       });
-      const rejectedWrites: RejectedWrite<TRecordType>[] = [];
-      const usageEvents: UsageEvent[] = [];
-      const settled = request.writes.map((write, positionInRequest) => {
-        const previousReceipt = store.findWriteReceipt(write.id);
-        if (previousReceipt !== undefined) {
-          return settle(write.id, previousReceipt.outcome, () => ({
-            owner: findOwner(previousReceipt.recordType, "登録簿に無い種類の控え"),
-            recordId: previousReceipt.recordId,
-          }));
-        }
-        const owner = kinds.find((kind) => kind.writes?.isWrite(write) === true);
-        if (owner?.writes === undefined) {
-          throw new Error(`登録簿に無い書き込み: ${write.type}`);
-        }
-        const decision = owner.writes.decide(write);
-        const outcome = toOutcome(decision);
-        store.insertWriteReceipt({
-          writeId: write.id,
-          requestLogId,
-          positionInRequest,
-          kind: decision.writeKind,
-          recordType: owner.name,
-          recordId: decision.recordId,
-          outcome,
-        });
-        const { changedRecordId, addedChanges } = commitDecision(decision, write.id);
-        const changedKeys = new Set<string>();
-        if (changedRecordId !== undefined) {
-          changedKeys.add(`${owner.name}:${changedRecordId}`);
-          store.insertRecordChange({
-            recordType: owner.name,
-            recordId: changedRecordId,
-            writeId: write.id,
-          });
-        }
-        for (const added of addedChanges) {
-          const key = `${added.recordType}:${added.recordId}`;
-          if (!changedKeys.has(key)) {
-            changedKeys.add(key);
-            store.insertRecordChange({ ...added, writeId: undefined });
-          }
-        }
-        if (decision.result === "applied") {
-          for (const follower of kinds) {
-            if (follower.follows?.sources.includes(owner.name) !== true) {
-              continue;
-            }
-            for (const recordId of follower.follows.afterSourceApplied(
-              WriteReceiptId.issue(write.id),
-            )) {
-              store.insertRecordChange({ recordType: follower.name, recordId, writeId: undefined });
-            }
-          }
-          usageEvents.push(...decision.usageEvents);
-        }
-        if (decision.result === "rejected") {
-          rejectedWrites.push({
-            writeKind: decision.writeKind,
-            recordType: owner.name,
-            reason: decision.reason,
-          });
-        }
-        return settle(write.id, outcome, () => ({ owner, recordId: decision.recordId }));
-      });
-      const results = settled.map(
+      const applied = request.writes.map((write, positionInRequest) =>
+        applyWrite(write, { requestLogId, positionInRequest }),
+      );
+      const results = applied.map(
         ({ writeId, outcome, rejectedTarget }): PushedResult<TRecordType, TValue> => ({
           writeId,
           outcome,
@@ -120,8 +61,112 @@ export const createSyncLedger = <
                 },
         }),
       );
-      return { results, rejectedWrites, usageEvents, previousRequestReceivedAt };
+      return {
+        results,
+        rejectedWrites: applied.flatMap(({ rejectedWrite }) => rejectedWrite ?? []),
+        usageEvents: applied.flatMap(({ usageEvents }) => usageEvents),
+        previousRequestReceivedAt,
+      };
     });
+
+  const appendToCreatingRequest = (
+    created: RecordChangeTarget<TRecordType>,
+    writes: readonly TWrite[],
+  ): R.Result<UsageEvent[], AppendedWriteRejectedError> => {
+    try {
+      return R.succeed(
+        store.transaction(() => {
+          const { requestLogId, nextPosition } = store.findCreatingRequest(created);
+          return writes.flatMap((write, index) => {
+            const { rejectedWrite, usageEvents } = applyWrite(write, {
+              requestLogId,
+              positionInRequest: nextPosition + index,
+            });
+            if (rejectedWrite !== undefined) {
+              throw new AppendedWriteRejectedError({ reason: rejectedWrite.reason });
+            }
+            return usageEvents;
+          });
+        }),
+      );
+    } catch (error) {
+      if (isAppendedWriteRejectedError(error)) {
+        return R.fail(error);
+      }
+      throw error;
+    }
+  };
+
+  const applyWrite = (
+    write: TWrite,
+    placement: { requestLogId: string; positionInRequest: number },
+  ): ReturnType<typeof settle> & {
+    rejectedWrite: RejectedWrite<TRecordType> | undefined;
+    usageEvents: readonly UsageEvent[];
+  } => {
+    const previousReceipt = store.findWriteReceipt(write.id);
+    if (previousReceipt !== undefined) {
+      return {
+        ...settle(write.id, previousReceipt.outcome, () => ({
+          owner: findOwner(previousReceipt.recordType, "登録簿に無い種類の控え"),
+          recordId: previousReceipt.recordId,
+        })),
+        rejectedWrite: undefined,
+        usageEvents: [],
+      };
+    }
+    const owner = kinds.find((kind) => kind.writes?.isWrite(write) === true);
+    if (owner?.writes === undefined) {
+      throw new Error(`登録簿に無い書き込み: ${write.type}`);
+    }
+    const decision = owner.writes.decide(write);
+    const outcome = toOutcome(decision);
+    store.insertWriteReceipt({
+      writeId: write.id,
+      ...placement,
+      kind: decision.writeKind,
+      recordType: owner.name,
+      recordId: decision.recordId,
+      outcome,
+    });
+    const { changedRecordId, addedChanges } = commitDecision(decision, write.id);
+    const changedKeys = new Set<string>();
+    if (changedRecordId !== undefined) {
+      changedKeys.add(`${owner.name}:${changedRecordId}`);
+      store.insertRecordChange({
+        recordType: owner.name,
+        recordId: changedRecordId,
+        writeId: write.id,
+      });
+    }
+    for (const added of addedChanges) {
+      const key = `${added.recordType}:${added.recordId}`;
+      if (!changedKeys.has(key)) {
+        changedKeys.add(key);
+        store.insertRecordChange({ ...added, writeId: undefined });
+      }
+    }
+    if (decision.result === "applied") {
+      for (const follower of kinds) {
+        if (follower.follows?.sources.includes(owner.name) !== true) {
+          continue;
+        }
+        for (const recordId of follower.follows.afterSourceApplied(
+          WriteReceiptId.issue(write.id),
+        )) {
+          store.insertRecordChange({ recordType: follower.name, recordId, writeId: undefined });
+        }
+      }
+    }
+    return {
+      ...settle(write.id, outcome, () => ({ owner, recordId: decision.recordId })),
+      rejectedWrite:
+        decision.result === "rejected"
+          ? { writeKind: decision.writeKind, recordType: owner.name, reason: decision.reason }
+          : undefined,
+      usageEvents: decision.result === "applied" ? decision.usageEvents : [],
+    };
+  };
 
   const pull = (request: {
     clientState: SyncClientState;
@@ -220,8 +265,17 @@ export const createSyncLedger = <
     return current;
   };
 
-  return { push, pull };
+  return { push, appendToCreatingRequest, pull };
 };
+
+export class AppendedWriteRejectedError extends ErrorFactory({
+  name: "AppendedWriteRejectedError",
+  message: "要求に続けて当てる書き込みを、帳簿が受け付けなかった",
+  fields: ErrorFactory.fields<{ reason: RejectionReason }>(),
+}) {}
+
+const isAppendedWriteRejectedError = (error: unknown): error is AppendedWriteRejectedError =>
+  error instanceof Error && error.name === "AppendedWriteRejectedError";
 
 const toOutcome = (decision: WriteDecision<string>): SyncWriteOutcome =>
   match(decision)

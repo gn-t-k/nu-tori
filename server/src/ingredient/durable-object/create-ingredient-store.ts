@@ -4,13 +4,14 @@ import type { QuantitySource } from "../../domain/quantity-source";
 import { generateRecordId, type RecordId } from "../../domain/record-id";
 import { dishTables } from "../../dish/durable-object/dish-tables";
 import { findNewestDishEstimationId } from "../../dish/durable-object/find-newest-dish-estimation-id";
-import { isNutrientName } from "../../domain/food-composition/nutrient-name";
 import { findLatestCorrection } from "../../durable-object/find-latest-correction";
 import { removeCorrectionsOfRecord } from "../../durable-object/remove-corrections-of-record";
 import { syncLedgerTables } from "../../durable-object/sync-ledger-tables";
-import type { Ingredient, IngredientNutrientSource } from "../domain/ingredient";
+import type { Ingredient } from "../domain/ingredient";
 import type { IngredientStore } from "../domain/ingredient-store";
 import { ingredientTables } from "./ingredient-tables";
+import { toNutrientSource } from "./to-nutrient-source";
+import { toNutrients } from "./to-nutrients";
 
 const { dishes, dishQuantityCorrectionIngredients } = dishTables;
 const { syncWriteRecordChanges } = syncLedgerTables;
@@ -232,13 +233,6 @@ const toUncorrectedQuantitySource = ({
   throw new Error(`材料の作られた経路が無い: ${ingredient.id}`);
 };
 
-const toNutrients = (
-  rows: readonly { nutrient: string; amount: number }[],
-): Ingredient["nutrients"] =>
-  Object.fromEntries(
-    rows.flatMap(({ nutrient, amount }) => (isNutrientName(nutrient) ? [[nutrient, amount]] : [])),
-  );
-
 const findCurrentQuantity = (
   db: DrizzleSqliteDODatabase,
   ingredient: { id: RecordId; quantity: number },
@@ -277,25 +271,4 @@ const findCurrentQuantity = (
     quantity: latest?.quantity ?? ingredient.quantity,
     quantitySource: corrected === undefined ? uncorrectedSource : "corrected",
   };
-};
-
-const toNutrientSource = ({
-  foodNumber,
-  labelBasisGrams,
-  enteredBasisGrams,
-}: {
-  foodNumber: string | null;
-  labelBasisGrams: number | null;
-  enteredBasisGrams: number | null;
-}): IngredientNutrientSource => {
-  if (enteredBasisGrams !== null) {
-    return { type: "entered", basisGrams: enteredBasisGrams };
-  }
-  if (labelBasisGrams !== null) {
-    return { type: "nutrition_label", labelBasisGrams };
-  }
-  if (foodNumber !== null) {
-    return { type: "food_composition", foodNumber };
-  }
-  return { type: "estimated" };
 };
