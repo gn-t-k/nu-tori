@@ -45,11 +45,11 @@ extension NuToriAPIClientTests {
             MealCorrection(mealId: mealId, dishId: dishId, name: name, change: change)
         }
 
-        @Test("5つの直しと、元に戻した印を、届いた順に読むこと")
+        @Test("5つの直しを、届いた順に読むこと")
         func readsEveryType() async throws {
             let reply = try await Self.pulledReply(
                 """
-                ,"mealCorrectionsUndone":true,"mealCorrections":[
+                ,"mealCorrections":[
                   {"type":"dish_quantity",\(Self.place),
                    "name":"カレーライス","unit":"人前","fromQuantity":1,"toQuantity":0.5},
                   {"type":"dish_name",\(Self.place),"name":"納豆ごはん","toName":"卵かけごはん"},
@@ -63,7 +63,6 @@ extension NuToriAPIClientTests {
                 ]
                 """)
 
-            #expect(reply.mealCorrectionsUndone)
             #expect(
                 reply.mealCorrections == [
                     Self.correction(
@@ -80,6 +79,24 @@ extension NuToriAPIClientTests {
                         .ingredientDeletion(
                             .init(ingredientId: Self.ingredientId, dishName: "サラダ"))),
                 ])
+        }
+
+        private func undo(serverName: String) async throws -> MealCorrectionsUndo {
+            try await Self.pulledReply(
+                #","mealCorrections":[],"mealCorrectionsUndo":"\#(serverName)""#
+            ).mealCorrectionsUndo
+        }
+
+        @Test("元に戻せるか、戻せないか、もう戻したかを読むこと")
+        func readsUndo() async throws {
+            #expect(try await undo(serverName: "available") == .available)
+            #expect(try await undo(serverName: "unavailable") == .unavailable)
+            #expect(try await undo(serverName: "undone") == .undone)
+        }
+
+        @Test("元に戻せるかの知らない値は、戻せないとすること")
+        func readsUnknownUndo() async throws {
+            #expect(try await undo(serverName: "expired") == .unavailable)
         }
 
         @Test("知らない種類と、欄が足りないか型の違うものだけを読み飛ばし、本文と残りの直しを読むこと")
@@ -127,13 +144,13 @@ extension NuToriAPIClientTests {
             #expect(write.showsMealCorrections == true)
         }
 
-        @Test("古いサーバーの、直しの欄が無い返事は、直しが無く、元に戻していない返事として読むこと")
+        @Test("古いサーバーの、直しの欄が無い返事は、直しが無く、元に戻せない返事として読むこと")
         func readsReplyWithoutCorrections() async throws {
             let reply = try await Self.pulledReply("")
 
             #expect(reply.body == "半分に直しました。")
             #expect(reply.mealCorrections.isEmpty)
-            #expect(!reply.mealCorrectionsUndone)
+            #expect(reply.mealCorrectionsUndo == .unavailable)
         }
     }
 }

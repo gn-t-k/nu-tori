@@ -33,7 +33,7 @@ struct CachedAiUtteranceCacheTests {
                 correction(
                     "ドレッシング",
                     .ingredientDeletion(.init(ingredientId: UUID(), dishName: "サラダ"))),
-            ], mealCorrectionsUndone: true)
+            ], mealCorrectionsUndo: .undone)
         let plain = AiUtterance(
             id: UUID(), body: "今週は目安に届いています。", sentTextId: UUID(), mealIds: [])
         try cache.upsert(pointing)

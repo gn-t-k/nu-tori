@@ -28,7 +28,7 @@ struct AiUtteranceSyncingTests {
                 mealCorrections: [
                     MealCorrection(
                         mealId: UUID(), dishId: UUID(), name: "味噌汁", change: .dishDeletion)
-                ], mealCorrectionsUndone: true)
+                ], mealCorrectionsUndo: .available)
             try AiUtteranceSyncing().apply(
                 [first, second].map { .aiUtterance(synced($0)) }, to: cache)
             return (cache, first, second)
@@ -38,7 +38,7 @@ struct AiUtteranceSyncingTests {
             SyncedAiUtterance(
                 id: utterance.id, body: utterance.body, sentTextId: utterance.sentTextId,
                 mealIds: utterance.mealIds, mealCorrections: utterance.mealCorrections,
-                mealCorrectionsUndone: utterance.mealCorrectionsUndone)
+                mealCorrectionsUndo: utterance.mealCorrectionsUndo)
         }
 
         @Test("送った文章が無くても、届いた返事が今の値でキャッシュに入ること")

@@ -10,7 +10,7 @@ nonisolated final class CachedAiUtterance {
     var sentTextId: UUID
     var mealIds: [UUID]
     var mealCorrections: [StoredMealCorrection]
-    var mealCorrectionsUndone: Bool
+    var mealCorrectionsUndo: String
 
     init(_ utterance: AiUtterance) {
         utteranceId = utterance.id
@@ -18,7 +18,7 @@ nonisolated final class CachedAiUtterance {
         sentTextId = UUID()
         mealIds = []
         mealCorrections = []
-        mealCorrectionsUndone = false
+        mealCorrectionsUndo = ""
         apply(utterance)
     }
 
@@ -27,14 +27,14 @@ nonisolated final class CachedAiUtterance {
         sentTextId = utterance.sentTextId
         mealIds = utterance.mealIds
         mealCorrections = utterance.mealCorrections.map(StoredMealCorrection.init)
-        mealCorrectionsUndone = utterance.mealCorrectionsUndone
+        mealCorrectionsUndo = utterance.mealCorrectionsUndo.rawValue
     }
 
     func aiUtterance() -> AiUtterance {
         AiUtterance(
             id: utteranceId, body: body, sentTextId: sentTextId, mealIds: mealIds,
             mealCorrections: mealCorrections.compactMap { $0.mealCorrection() },
-            mealCorrectionsUndone: mealCorrectionsUndone)
+            mealCorrectionsUndo: MealCorrectionsUndo(serverName: mealCorrectionsUndo))
     }
 
     nonisolated struct StoredMealCorrection: Codable {
