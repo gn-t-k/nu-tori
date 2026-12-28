@@ -27,7 +27,7 @@ export const indexLines = (sourceLines: readonly SourceLine[]): LineIndex => {
 };
 
 const readNumbers = (text: string): number[] =>
-  (withoutDigitSeparators(text).match(/\d+(?:\.\d+)?/gu) ?? []).map(Number);
+  (withoutDigitSeparators(text).match(/(?<![-−][\d.]*)\d+(?:\.\d+)?/gu) ?? []).map(Number);
 
 export const withoutDigitSeparators = (text: string): string =>
   text.normalize("NFKC").replaceAll(/(\d),(?=\d{3}(?!\d))/gu, "$1");

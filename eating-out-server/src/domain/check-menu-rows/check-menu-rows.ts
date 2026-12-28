@@ -14,15 +14,15 @@ import { createTextFinder } from "./create-text-finder";
 import { indexLines } from "./index-lines";
 import { lineRules, type PlacedTable } from "./line-rules";
 import { type PlacedRow, placeRows, type RowPlacement } from "./place-rows";
-import type { RowRejectionReason } from "./row-rejection-reason";
+import { reasonsOfRememberedRows, type RowRejectionReason } from "./row-rejection-reason";
 import { toLabel } from "./to-label";
 
 export type RejectedRow = Pick<MenuRow, "name" | "size"> & { reason: RowRejectionReason };
 
-export type RememberedRow = RejectedRow & { reason: Exclude<RowRejectionReason, "unsafe_text"> };
+export type RememberedRow = RejectedRow & { reason: (typeof reasonsOfRememberedRows)[number] };
 
 export const isRememberedRow = (row: RejectedRow): row is RememberedRow =>
-  row.reason !== "unsafe_text";
+  reasonsOfRememberedRows.some((reason) => reason === row.reason);
 
 export type TableRejection =
   | { reason: "outdated"; latestDate: string }
@@ -55,12 +55,18 @@ export const checkMenuRows = (
 type JudgedRow = { row: MenuRow; reason: RowRejectionReason | undefined };
 
 const judgeRows = (rows: readonly MenuRow[], lines: readonly SourceLine[]): JudgedRow[] => {
-  const table = placeTable(rows, lines);
-  const conflictingKeys = findConflictingKeys(rows);
-  return table.placements.map((placement) => ({
-    row: placement.row,
-    reason: findRejectionReason(placement, table, conflictingKeys),
-  }));
+  const { dishes = [], adjustments = [] } = Object.groupBy(rows, (row) =>
+    hasNegativeValue(row) ? "adjustments" : "dishes",
+  );
+  const table = placeTable(dishes, lines);
+  const conflictingKeys = findConflictingKeys(dishes);
+  return [
+    ...table.placements.map((placement) => ({
+      row: placement.row,
+      reason: findRejectionReason(placement, table, conflictingKeys),
+    })),
+    ...adjustments.map((row): JudgedRow => ({ row, reason: "negative_value" })),
+  ];
 };
 
 const findRejectionReason = (
@@ -105,6 +111,11 @@ const isRowOfReadableText = ({ section, name, size, others }: MenuRow): boolean 
   (section === null || isReadableText(section, maximumNameLength)) &&
   (size === null || isReadableText(size, maximumSizeLength)) &&
   others.every(({ nutrient }) => isReadableText(nutrient, maximumNutrientLength));
+
+const hasNegativeValue = ({ kcal, protein, fat, carbohydrate, salt, others }: MenuRow): boolean =>
+  [kcal, protein, fat, carbohydrate, salt, ...others.map(({ amount }) => amount)].some(
+    (value) => value !== null && value < 0,
+  );
 
 const isReadableText = (text: string, maximumLength: number): boolean =>
   isPlainText(text, maximumLength) && toLabel(text) !== "";
