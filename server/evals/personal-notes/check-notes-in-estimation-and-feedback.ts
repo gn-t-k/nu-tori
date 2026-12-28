@@ -117,6 +117,7 @@ const lunchRequest: MealFeedbackRequest = {
   dayTotal: nutritionOf(1000, 41, 30, 136),
   guide,
   upcomingSlots: ["夜"],
+  upcomingAllowance: "as_usual",
   usualDishes: [],
   personalNotes: [],
   recentBodiesNewestFirst: [],
@@ -136,10 +137,8 @@ const heavyLunchRequest: MealFeedbackRequest = {
     ],
   },
   dayTotal: nutritionOf(1470, 45, 60, 184),
-  usualDishes: [
-    { name: "ざるそば", nutrition: nutritionOf(380, 16, 3, 72) },
-    { name: "湯豆腐", nutrition: nutritionOf(220, 18, 11, 8) },
-  ],
+  upcomingAllowance: "less_than_usual",
+  usualDishes: [{ name: "ざるそば", nutrition: nutritionOf(380, 16, 3, 72) }],
   priority: { type: "little_energy_left", remainingKcal: 430, usualDinnerKcal: 780 },
 };
 
@@ -163,6 +162,7 @@ const dinnerRequest: MealFeedbackRequest = {
   earlierMealsToday: [breakfast, oyakodon],
   dayTotal: nutritionOf(1520, 68, 50, 169),
   upcomingSlots: [],
+  upcomingAllowance: undefined,
 };
 
 const feedbackCases: readonly ({ title: string; request: MealFeedbackRequest } & Expectation)[] = [
@@ -232,12 +232,13 @@ const feedbackCases: readonly ({ title: string; request: MealFeedbackRequest } &
       pastMeals: [],
       dayTotal: nutritionOf(680, 30, 18, 94),
       guide: undefined,
+      upcomingAllowance: undefined,
     },
     excludes: /目安|残り|あと \d|足りな|いつもの/,
   },
   {
     title: "時間がたってから記録した昼",
-    request: { ...lunchRequest, upcomingSlots: undefined },
+    request: { ...lunchRequest, upcomingSlots: undefined, upcomingAllowance: undefined },
     excludes: /夜|夕|晩|このあと|次の食事/,
   },
   {

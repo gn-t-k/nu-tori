@@ -10,11 +10,14 @@ export type MealFeedbackRequest = {
   dayTotal: MainNutrition | undefined;
   guide: MainNutrition | undefined;
   upcomingSlots: readonly MealSlot[] | undefined;
+  upcomingAllowance: UpcomingAllowance | undefined;
   usualDishes: readonly UsualDish[];
   personalNotes: readonly string[];
   recentBodiesNewestFirst: readonly string[];
   priority: MealFeedbackPriority | undefined;
 };
+
+export type UpcomingAllowance = "less_than_usual" | "as_usual" | "amply_enough" | "unknown";
 
 export type TodayMeal = {
   slot: MealSlot;

@@ -21,6 +21,11 @@ export const sumMealNutrition = (
       });
 };
 
+export const sumByDay = (meals: readonly FeedbackMeal[]): MainNutrition[] =>
+  [...Map.groupBy(meals, ({ daysAgo }) => daysAgo).values()].flatMap(
+    (dayMeals) => sumMealNutrition(dayMeals) ?? [],
+  );
+
 export const roundNutrition = (nutrition: MainNutrition): MainNutrition => ({
   energyKcal: Math.round(nutrition.energyKcal),
   protein: Math.round(nutrition.protein),
