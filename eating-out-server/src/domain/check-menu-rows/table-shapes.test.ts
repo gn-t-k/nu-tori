@@ -390,6 +390,64 @@ describe("店の表の形ごとの、照らし合わせ", () => {
       ]);
     });
 
+    test("ほかの欄の名前を含むだけの文を、欄の見出しと見ないこと", () => {
+      const html = bandedHtml.replace(
+        "<tr><td>見本そば",
+        "<tr><td colspan=2>丼ものと一緒にどうぞ</tr><tr><td>見本そば",
+      );
+      expect(listReasons(html, sectionedRows)).toEqual([]);
+      expect(listReasons(html, swapSections(sectionedRows))).toEqual([
+        "section_of_another_row",
+        "section_of_another_row",
+      ]);
+    });
+
+    test("欄の見出しに言葉が足されていても、その前の欄の行と見ないこと", () => {
+      const html = bandedHtml.replace("麺類", "麺類(温・冷)");
+      expect(listReasons(html, sectionedRows)).toEqual([]);
+      const rows: [MenuRow, MenuRow] = [
+        sectionedRows[0],
+        createRow({ section: "麺類(温・冷)", name: "見本そば", kcal: 410 }),
+      ];
+      expect(listReasons(html, rows)).toEqual([]);
+      expect(listReasons(html, swapSections(rows))).toEqual([
+        "section_of_another_row",
+        "section_of_another_row",
+      ]);
+    });
+
+    test("品名と大きさが1つのセルにある行を、そのセルの上の欄の見出しと照らすこと", () => {
+      const pages = [
+        {
+          cells: [
+            ...lineOf(["品名", "", "熱量"], 0),
+            ...lineOf(["丼もの"], 1),
+            ...lineOf(["見本丼並盛", "", "650"], 2),
+            ...lineOf(["麺類"], 3),
+            ...lineOf(["見本そば並盛", "", "410"], 4),
+          ],
+        },
+      ];
+      expect(listReasons(pages, sectionedRows)).toEqual([]);
+      expect(listReasons(pages, swapSections(sectionedRows))).toEqual([
+        "section_of_another_row",
+        "section_of_another_row",
+      ]);
+    });
+
+    test("欄の見出しが2段続くとき、どちらの欄の名前でも受け、離れた欄の名前は落とすこと", () => {
+      const html = bandedHtml.replace(
+        "<tr><td>見本そば",
+        "<tr><td colspan=2>冬の品</tr><tr><td>見本うどん<td>380</tr><tr><td>見本そば",
+      );
+      const [rice, noodle] = sectionedRows;
+      const winter = createRow({ section: "冬の品", name: "見本うどん", kcal: 380 });
+      expect(listReasons(html, [rice, noodle, winter])).toEqual([]);
+      expect(listReasons(html, [rice, { ...noodle, section: "丼もの" }, winter])).toEqual([
+        "section_of_another_row",
+      ]);
+    });
+
     test("欄が行をまたぐセルにあれば、その行の欄と違う行を落とすこと", () => {
       const html = `<table><tr><th>欄<th>品名<th>熱量</tr>
         <tr><td rowspan=2>丼もの<td>見本丼<td>650</tr><tr><td>見本カツ丼<td>890</tr>

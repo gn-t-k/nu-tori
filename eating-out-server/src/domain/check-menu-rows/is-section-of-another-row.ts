@@ -1,4 +1,4 @@
-import type { SourcePage } from "../source-page";
+import type { SourceCell, SourcePage } from "../source-page";
 import { type IndexedLine, isNumberCell } from "./index-lines";
 import { overlapsHorizontally } from "./list-cells-above";
 import type { PlacedRow } from "./place-rows";
@@ -25,7 +25,7 @@ const listSectionsOnLine = ({ row, cells }: PlacedRow, { sections }: SectionedTa
   const numbersStart = cells.find(isNumberCell)?.x ?? Infinity;
   return cells
     .filter(({ x }) => x < numbersStart)
-    .map(({ text }) => toLabel(text))
+    .flatMap(toHeadingLabels)
     .filter((label) => sections.has(label) && !own.includes(label));
 };
 
@@ -33,21 +33,23 @@ const listSectionsAbove = (
   { row, line, cells }: PlacedRow,
   { sections, linesByPage }: SectionedTable,
 ): string[] => {
-  const nameCell = cells.find(({ text }) => toLabel(text) === toLabel(row.name));
+  const nameCell = cells.find(({ text }) => toLabel(text).includes(toLabel(row.name)));
   const ownCells =
     nameCell === undefined ? cells.filter(isNumberCell) : cells.slice(cells.indexOf(nameCell));
-  const [closest = []] = (linesByPage.get(line.page) ?? [])
-    .filter((above) => above.y < line.y && !above.hasNumberCell)
-    .toReversed()
-    .map((above) => {
-      const label = above.cells
-        .filter((cell) => ownCells.some((own) => overlapsHorizontally(cell, own)))
-        .map(({ text }) => toLabel(text))
-        .join("");
-      return [...sections].filter((section) => label.includes(section));
-    })
-    .filter((found) => found.length > 0);
-  return closest;
+  const listWritten = (above: IndexedLine): string[] =>
+    above.cells
+      .filter((cell) => ownCells.some((own) => overlapsHorizontally(cell, own)))
+      .flatMap(toHeadingLabels)
+      .filter((label) => sections.has(label));
+  const lines = linesByPage.get(line.page) ?? [];
+  const linesAbove = lines.slice(0, lines.indexOf(line)).toReversed();
+  const closest = linesAbove.findIndex(
+    (above) => !above.hasNumberCell && listWritten(above).length > 0,
+  );
+  if (closest === -1) return [];
+  const headings = linesAbove.slice(closest);
+  const end = headings.findIndex(({ hasNumberCell }) => hasNumberCell);
+  return headings.slice(0, end === -1 ? undefined : end).flatMap(listWritten);
 };
 
 const listSectionsBeforeTable = (
@@ -57,7 +59,11 @@ const listSectionsBeforeTable = (
   const pages = [...linesByPage.keys()];
   const linesBefore = linesByPage.get(pages[pages.indexOf(line.page) - 1] ?? line.page) ?? [];
   if (linesBefore.some(({ hasNumberCell }) => hasNumberCell)) return [];
-  const labels = linesBefore.flatMap(({ cells }) => cells.map(({ text }) => toLabel(text)));
+  const labels = linesBefore.flatMap(({ cells }) => cells.flatMap(toHeadingLabels));
   const found = [...new Set(labels)].filter((label) => sections.has(label));
   return found.length === 1 ? found : [];
 };
+
+// 「麺類(温・冷)」や「麺類 ※数量限定」のように、欄の名前のうしろに注が付く
+const toHeadingLabels = ({ text }: SourceCell): string[] =>
+  [/※/u, /[※(（]/u].map((note) => toLabel(text.split(note)[0] ?? ""));
