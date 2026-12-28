@@ -3,6 +3,8 @@ import type { CheckFailureReason } from "../check-failure-reason";
 import { computeRetryAfterSeconds } from "../compute-retry-after-seconds";
 import { countLeading } from "../count-leading";
 import { dropRetriableInterruptions } from "../drop-retriable-interruptions";
+import { freshDays } from "../fresh-days";
+import { retryDays } from "../retry-days";
 
 export type UnconfirmedCheck = {
   reason: CheckFailureReason | "interrupted";
@@ -28,16 +30,15 @@ export const summarizeUnconfirmedChecks = (
     hasChangedContent: newestFirst.some(({ reason }) => reason === "content_changed"),
     retryAfterSeconds: match(latest)
       .with(undefined, { reason: "value_rejected" }, () => 0)
-      .with({ reason: P.union("content_changed", "robots_disallowed") }, ({ reason, failedAt }) =>
-        computeRetryAfterSeconds({ reason, consecutiveCount: 1, failedAt }, now),
+      .with({ reason: "content_changed" }, ({ failedAt }) =>
+        computeRetryAfterSeconds({ days: freshDays, failedAt }, now),
+      )
+      .with({ reason: "robots_disallowed" }, ({ failedAt }) =>
+        computeRetryAfterSeconds({ days: retryDays.refusedByRobots, failedAt }, now),
       )
       .with(unavailable, ({ failedAt }) =>
         computeRetryAfterSeconds(
-          {
-            reason: "source_error",
-            consecutiveCount: countLeading(settled, isMatching(unavailable)),
-            failedAt,
-          },
+          { days: retryDays.failed(countLeading(settled, isMatching(unavailable))), failedAt },
           now,
         ),
       )

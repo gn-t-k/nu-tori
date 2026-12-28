@@ -5,6 +5,7 @@ import { composeAnswerFromLookups } from "../domain/compose-answer-from-lookups"
 import { composeDailyLimitAnswer } from "../domain/compose-daily-limit-answer";
 import { computeRetryAfterSeconds } from "../domain/compute-retry-after-seconds";
 import { normalizeName } from "../domain/normalize-name";
+import { retryDays } from "../domain/retry-days";
 import type { SearchAnswer } from "../domain/search-answer";
 import type { ShopIdentifier } from "../domain/shop-identifier";
 import { startDayInJapan } from "../domain/to-day-in-japan";
@@ -61,15 +62,11 @@ export const createUnknownShopAnswerer = (
   };
 };
 
-const composeUnknownShop = (now: Date): SearchAnswer => {
-  const reason = "unknown_shop";
-  const failure = { reason, consecutiveCount: 1, failedAt: now } as const;
-  return {
-    answer: "not_found",
-    reason,
-    retryAfterSeconds: computeRetryAfterSeconds(failure, now),
-  };
-};
+const composeUnknownShop = (now: Date): SearchAnswer => ({
+  answer: "not_found",
+  reason: "unknown_shop",
+  retryAfterSeconds: computeRetryAfterSeconds({ days: retryDays.unknownShop, failedAt: now }, now),
+});
 
 const countCallsToday = (db: CatalogDatabase, now: Date): number =>
   db
