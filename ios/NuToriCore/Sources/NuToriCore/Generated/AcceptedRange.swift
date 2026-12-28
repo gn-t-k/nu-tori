@@ -15,6 +15,7 @@ public enum AcceptedRange {
     case mealUtcOffsetSeconds
     case personalNoteBodyTrimmedLength
     case personalNoteCount
+    case personalNoteTotalLength
     case sentTextBodyTrimmedLength
     case usualDishMealDishCount
     case weightKilograms
@@ -59,10 +60,13 @@ public enum AcceptedRange {
                 lowerBound: -43200.0, includesLowerBound: true, upperBound: 50400.0)
         case .personalNoteBodyTrimmedLength:
             AcceptedBounds(
-                lowerBound: 1.0, includesLowerBound: true, upperBound: 100.0)
+                lowerBound: 1.0, includesLowerBound: true, upperBound: 500.0)
         case .personalNoteCount:
             AcceptedBounds(
                 lowerBound: 0.0, includesLowerBound: true, upperBound: 50.0)
+        case .personalNoteTotalLength:
+            AcceptedBounds(
+                lowerBound: 0.0, includesLowerBound: true, upperBound: 5000.0)
         case .sentTextBodyTrimmedLength:
             AcceptedBounds(
                 lowerBound: 1.0, includesLowerBound: true, upperBound: 500.0)
