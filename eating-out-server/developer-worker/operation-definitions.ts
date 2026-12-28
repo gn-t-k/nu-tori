@@ -132,6 +132,11 @@ export const operationDefinitions: Record<OperationName, OperationDefinition> = 
     input: targetInput,
     run: (operations, input) => operations.previewStop(input.target),
   }),
+  status: define({
+    allowedKeys: stopping,
+    input: z.strictObject({}),
+    run: (operations) => operations.status(),
+  }),
   resume: define({
     allowedKeys: growing,
     input: targetInput,

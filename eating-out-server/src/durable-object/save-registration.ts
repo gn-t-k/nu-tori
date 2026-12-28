@@ -22,7 +22,6 @@ const {
   checkFailures,
   checkRejectedContents,
   checks,
-  menus,
   shopDomains,
   shopNames,
   shops,
@@ -113,14 +112,9 @@ const findSameCurrentMenu = (
 ): number | undefined => {
   const current = findCurrentMenu(db, shopId);
   if (current === undefined) return undefined;
-  const { menuId } = current;
-  const saved = db
-    .select({ contentHash: menus.contentHash })
-    .from(menus)
-    .where(eq(menus.id, menuId))
-    .get();
+  const { menuId, contentHash } = current;
   const isSame =
-    saved?.contentHash === checked.contentHash &&
+    contentHash === checked.contentHash &&
     writeMenuKey(readMenu(db, menuId)) ===
       writeMenuKey({ items: checked.items, rejectedSizes: checked.rememberedRows });
   return isSame ? menuId : undefined;

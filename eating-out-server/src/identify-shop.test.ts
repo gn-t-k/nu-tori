@@ -2,14 +2,12 @@ import { abortAllDurableObjects, env, reset, runInDurableObject } from "cloudfla
 import { exports } from "cloudflare:workers";
 import { beforeEach, describe, expect, type Mock, type MockInstance, test, vi } from "vitest";
 import { mockCreateShopIdentifierOk } from "./anthropic/create-shop-identifier/create-shop-identifier.mock";
-import { parseDomain } from "./domain/parse-domain";
-import { parseOfficialUrl } from "./domain/parse-official-url";
-import type { RegisterAnswer } from "./domain/registration";
 import type { SearchAnswer } from "./domain/search-answer";
 import type { AnsweredShop, Identification, ShopIdentifier } from "./domain/shop-identifier";
 import type { StopTarget } from "./domain/stop-target";
 import { getCatalogDurableObject } from "./durable-object/get-catalog-durable-object";
 import { countRows } from "./testing/count-rows";
+import { registerMenu } from "./testing/register-menu";
 import { type SeedMenu, seedShop } from "./testing/seed-shop";
 
 describe("知らない呼び名の見分け", () => {
@@ -294,10 +292,10 @@ describe("知らない呼び名の見分け", () => {
       await seedShop({ name: "見本カフェ", menus: [sampleMenu] });
       identify.mockResolvedValue(answered([sampleShop, otherShop]));
       expect(await lookUp("みほん")).toEqual(chooseShop);
-      vi.advanceTimersByTime(365 * day);
-      expect(await search("みほん")).toEqual(chooseShop);
       expect(await search("見本カフェ")).toMatchObject({ answer: "found" });
       expect(await search("見本食堂")).toEqual(notPublished);
+      vi.advanceTimersByTime(365 * day);
+      expect(await search("みほん")).toEqual(chooseShop);
       expect(identify).toHaveBeenCalledTimes(1);
     });
 
@@ -468,41 +466,8 @@ const crashWhileLookingUp = async (
 
 const stop = (target: StopTarget) => exports.DeveloperOperations.stop(target, "requested");
 
-const register = async (shop: string, calledNames: string[]): Promise<RegisterAnswer> => {
-  const domain = parseDomain("registered.example");
-  const url = domain && parseOfficialUrl("https://registered.example/menu", { domains: [domain] });
-  if (domain === undefined || url === undefined) throw new Error("公式の URL ではない");
-  return getCatalogDurableObject(env).register({
-    shop,
-    calledNames,
-    url,
-    contentHash: "0".repeat(64),
-    domains: [domain],
-    passedHosts: [],
-    startedAt: new Date(),
-    check: {
-      result: "accepted",
-      items: [
-        {
-          section: null,
-          name: "見本丼",
-          sizes: [
-            {
-              size: null,
-              kcal: 800,
-              protein: null,
-              fat: null,
-              carbohydrate: null,
-              salt: null,
-              others: [],
-            },
-          ],
-        },
-      ],
-      rejectedRows: [],
-    },
-  });
-};
+const register = (shop: string, calledNames: string[]) =>
+  registerMenu({ shop, calledNames, url: "https://registered.example/menu", kcal: 800 });
 
 const seedAiCalls = async (count: number): Promise<void> => {
   await readRows(

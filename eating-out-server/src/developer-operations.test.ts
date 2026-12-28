@@ -9,6 +9,7 @@ import { type SeedMenu, seedShop } from "./testing/seed-shop";
 describe("開発者の操作", () => {
   beforeEach(async () => {
     await reset();
+    vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-10-08T00:00:00Z") });
     await seedShop({ name: "テスト食堂", domains: ["group.example"], menus: [sampleMenu()] });
     await seedShop({ name: "見本亭", domains: ["group.example"], menus: [sampleMenu()] });
     await seedShop({
@@ -16,6 +17,7 @@ describe("開発者の操作", () => {
       domains: ["other.example"],
       menus: [sampleMenu("https://files.cdn.example/menu.pdf")],
     });
+    return () => vi.useRealTimers();
   });
 
   describe("店を止めたとき", () => {

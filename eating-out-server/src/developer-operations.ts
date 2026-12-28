@@ -1,5 +1,6 @@
 import { WorkerEntrypoint } from "cloudflare:workers";
 import { R } from "@praha/byethrow";
+import type { SourceReading } from "../source-worker/read-source";
 import { checkMenuRows } from "./domain/check-menu-rows";
 import { parseDomain } from "./domain/parse-domain";
 import type {
@@ -9,11 +10,12 @@ import type {
   SourceFailure,
   SourceRequest,
 } from "./domain/registration";
+import type { ShopStatus } from "./domain/shop-status";
 import type { StopChange, StopPreview, StopReason, StopTarget } from "./domain/stop-target";
 import { getCatalogDurableObject } from "./durable-object/get-catalog-durable-object";
 import { getStopsDurableObject } from "./durable-object/get-stops-durable-object";
 import { readStops } from "./durable-object/read-stops";
-import { readSource, type SourceReading } from "./source/read-source";
+import { settleReaderCall } from "./settle-reader-call";
 
 export class DeveloperOperations extends WorkerEntrypoint<Env> {
   async stop(target: StopTarget, reason: StopReason): Promise<StopChange> {
@@ -34,6 +36,10 @@ export class DeveloperOperations extends WorkerEntrypoint<Env> {
 
   previewStop(target: StopTarget): Promise<StopPreview> {
     return previewStop(this.env, target);
+  }
+
+  async status(): Promise<{ shops: ShopStatus[] }> {
+    return { shops: await getCatalogDurableObject(this.env).listShopStatuses() };
   }
 
   async readSource(request: SourceRequest): Promise<ReadSourceAnswer> {
@@ -74,16 +80,17 @@ const readUnstoppedSource = async (
   env: Env,
   request: SourceRequest & Pick<Registration, "calledNames">,
 ): R.ResultAsync<SourceReading, SourceFailure> => {
-  const [stopChecks, { names, domains }] = await Promise.all([
+  const [stopChecks, stoppable] = await Promise.all([
     readStops(env),
     getCatalogDurableObject(env).gatherStoppableShop({
       names: [request.shop, ...request.calledNames],
       domains: request.domains,
     }),
   ]);
-  const isHostStopped = (host: string): boolean =>
-    stopChecks.isShopStopped({ names, domains: [...domains, host] });
-  return readSource(request, isHostStopped, env.PDF_READER);
+  if (stopChecks.isShopStopped(stoppable)) return R.fail({ reason: "stopped" });
+  const { url, domains } = request;
+  const { stoppedDomains } = stopChecks;
+  return settleReaderCall(env.SOURCE_READER.read({ url, domains, stoppedDomains }));
 };
 
 const previewStop = (env: Env, target: StopTarget): Promise<StopPreview> =>

@@ -28,6 +28,8 @@ export const redirect = (location: string) => () =>
 
 export const status = (code: number) => () => new Response("", { status: code });
 
+export const nestedTooDeep = html("<div>".repeat(20_000));
+
 const raceWithAbort = (
   respond: Site[string],
   signal: AbortSignal | null | undefined,
