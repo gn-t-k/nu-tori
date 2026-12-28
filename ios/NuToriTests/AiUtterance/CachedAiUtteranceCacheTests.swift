@@ -1,4 +1,5 @@
 import Foundation
+import NuToriAPI
 import NuToriCore
 import SwiftData
 import Testing
@@ -19,13 +20,32 @@ struct CachedAiUtteranceCacheTests {
             mealIds: [
                 try #require(UUID(uuidString: "00000000-0000-4000-8000-0000000000f2")),
                 try #require(UUID(uuidString: "00000000-0000-4000-8000-0000000000f1")),
-            ])
+            ],
+            mealCorrections: [
+                correction("カレーライス", .dishQuantity(.init(unit: "人前", from: 1, to: 0.5))),
+                correction("納豆ごはん", .dishName(to: "卵かけごはん")),
+                correction("味噌汁", .dishDeletion),
+                correction(
+                    "ご飯",
+                    .ingredientQuantity(
+                        .init(ingredientId: UUID(), dishName: "親子丼"),
+                        .init(unit: "g", from: 200, to: 250))),
+                correction(
+                    "ドレッシング",
+                    .ingredientDeletion(.init(ingredientId: UUID(), dishName: "サラダ"))),
+            ], mealCorrectionsUndone: true)
         let plain = AiUtterance(
             id: UUID(), body: "今週は目安に届いています。", sentTextId: UUID(), mealIds: [])
         try cache.upsert(pointing)
         try cache.upsert(plain)
         try cache.context.save()
         return (store, cache, pointing, plain)
+    }
+
+    nonisolated static func correction(_ name: String, _ change: MealCorrection.Change)
+        -> MealCorrection
+    {
+        MealCorrection(mealId: UUID(), dishId: UUID(), name: name, change: change)
     }
 
     @Suite("食事を指し示す返事と、指し示さない返事を足したとき")
@@ -40,7 +60,7 @@ struct CachedAiUtteranceCacheTests {
             (store, cache, pointing, plain) = try CachedAiUtteranceCacheTests.filledCache()
         }
 
-        @Test("足した返事と同じ返事を、指し示す食事の並び順を保って読めること")
+        @Test("足した返事と同じ返事を、指し示す食事と直しの並び順を保って読めること")
         func readsBackSameRecords() throws {
             #expect(Set(try cache.savedRecords()) == [pointing, plain])
         }
@@ -60,7 +80,8 @@ struct CachedAiUtteranceCacheTests {
                 plain = filled.plain
                 revised = AiUtterance(
                     id: filled.pointing.id, body: "脂質が多かったのは、この食事です。",
-                    sentTextId: UUID(), mealIds: [UUID()])
+                    sentTextId: UUID(), mealIds: [UUID()],
+                    mealCorrections: [CachedAiUtteranceCacheTests.correction("味噌汁", .dishDeletion)])
             }
 
             @Test("行を増やさず値が替わること")

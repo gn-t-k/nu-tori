@@ -29,6 +29,7 @@ public struct ReplyStream: Hashable, Sendable {
     func growingReply(sentTextId: UUID) -> TimelineReply? {
         guard let replyId, !text.isEmpty else { return nil }
         return TimelineReply(
-            id: replyId, sentTextId: sentTextId, body: text, isGrowing: true, referencedMeals: [])
+            id: replyId, sentTextId: sentTextId, body: text, isGrowing: true, referencedMeals: [],
+            mealCorrections: nil)
     }
 }

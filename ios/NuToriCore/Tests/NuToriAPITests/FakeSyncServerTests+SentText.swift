@@ -73,6 +73,92 @@ extension FakeSyncServerTests {
         }
     }
 
+    @Suite("食事の直しを伝える文章を受け付けたとき")
+    struct CorrectionText {
+        let mealId = UUID()
+        let dishId = UUID()
+        let client: NuToriAPIClient
+
+        init() {
+            let mealId = mealId
+            let corrections = Self.corrections(mealId: mealId, dishId: dishId)
+            let halved = Self.curry(id: dishId, mealId: mealId, quantity: 0.5)
+            client = FakeSyncServerTests.client(
+                .init(
+                    records: [.dish(Self.curry(id: dishId, mealId: mealId, quantity: 1))],
+                    startedOn: FakeSyncServerTests.startedOn,
+                    answerSentText: { _ in
+                        .replyCorrectingMeals(
+                            "直しました。", mealIds: [mealId], corrections, changes: [.dish(halved)])
+                    }))
+        }
+
+        private static func corrections(mealId: UUID, dishId: UUID) -> [MealCorrection] {
+            func correction(_ name: String, _ change: MealCorrection.Change) -> MealCorrection {
+                MealCorrection(mealId: mealId, dishId: dishId, name: name, change: change)
+            }
+            let ingredient = MealCorrection.IngredientPlace(ingredientId: dishId, dishName: "親子丼")
+            return [
+                correction("カレーライス", .dishQuantity(.init(unit: "人前", from: 1, to: 0.5))),
+                correction("納豆ごはん", .dishName(to: "卵かけごはん")),
+                correction("味噌汁", .dishDeletion),
+                correction(
+                    "ご飯", .ingredientQuantity(ingredient, .init(unit: "g", from: 200, to: 250))),
+                correction("ドレッシング", .ingredientDeletion(ingredient)),
+            ]
+        }
+
+        private static func curry(id: UUID, mealId: UUID, quantity: Double) -> SyncedDish {
+            SyncedDish(
+                id: id, mealId: mealId, name: "カレーライス",
+                quantity: .init(value: quantity, unit: "人前", source: .estimated),
+                positionInMeal: 0, version: 1)
+        }
+
+        private func sendCorrection() async throws -> [SyncChange] {
+            _ = try await client.pushSyncWrites(
+                [
+                    .createSentText(
+                        writeId: UUID(), sentText: FakeSyncServerTests.sentText("半分残した"))
+                ], isFinalBatch: true, clientState: .fixture())
+            return FakeSyncServerTests.changes(
+                try await client.pullSyncChanges(afterSequence: 0, clientState: .fixture()))
+        }
+
+        private func replies(in changes: [SyncChange]) -> [SyncedAiUtterance] {
+            changes.compactMap { if case .aiUtterance(let reply) = $0 { reply } else { nil } }
+        }
+
+        @Test("直した料理と、当てた直しを付けた返事を、一緒に返すこと")
+        func correctsWithReply() async throws {
+            let changes = try await sendCorrection()
+
+            #expect(changes.contains(.dish(Self.curry(id: dishId, mealId: mealId, quantity: 0.5))))
+            let reply = try #require(replies(in: changes).first)
+            #expect(reply.body == "直しました。")
+            #expect(reply.mealIds == [mealId])
+            #expect(reply.mealCorrections == Self.corrections(mealId: mealId, dishId: dishId))
+            #expect(!reply.mealCorrectionsUndone)
+        }
+
+        @Test("元に戻す書き込みを受け付けると、返事を元に戻した返事にすること")
+        func marksUndone() async throws {
+            let reply = try #require(replies(in: try await sendCorrection()).first)
+
+            _ = try await client.pushSyncWrites(
+                [.undoMealCorrections(writeId: UUID(), aiUtteranceId: reply.id)],
+                isFinalBatch: true, clientState: .fixture())
+
+            let changes = FakeSyncServerTests.changes(
+                try await client.pullSyncChanges(afterSequence: 0, clientState: .fixture()))
+            #expect(replies(in: changes).map(\.mealCorrectionsUndone) == [true])
+            #expect(
+                replies(in: changes).map(\.mealCorrections) == [
+                    Self.corrections(mealId: mealId, dishId: dishId)
+                ])
+        }
+    }
+
     @Suite("食事の文章を受け付けたとき")
     struct MealText {
         @Test("送った時刻の文章の食事を推定中で作り、会話として送り直すと食事を消して返事を返すこと")

@@ -25,7 +25,9 @@ export const planDishDeletion = (
   dishId: RecordId,
   deletedAt: Date,
 ): {
-  addedChanges: RecordChangeTarget<"ingredient" | "dish_estimation_status" | "meal_estimation_status">[];
+  addedChanges: RecordChangeTarget<
+    "ingredient" | "dish_estimation_status" | "meal_estimation_status"
+  >[];
   usageEvents: UsageEvent[];
   commit: (receiptId: WriteReceiptId) => void;
 } => {

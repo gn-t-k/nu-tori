@@ -164,6 +164,8 @@
         public enum SentTextAnswer: Sendable {
             case meal(replyAsConversation: String)
             case reply(String)
+            case replyCorrectingMeals(
+                String, mealIds: [UUID], [MealCorrection], changes: [SyncChange])
             case failsThenReply(String)
         }
 
@@ -518,6 +520,16 @@
                     case (.pending, .reply(let body)), (.conversation, .reply(let body)),
                         (.conversation, .meal(let body)):
                         reply(body, to: sentTextId)
+                    case (
+                        _,
+                        .replyCorrectingMeals(
+                            let body, let mealIds, let corrections, let changes)
+                    ):
+                        for change in changes {
+                            put(change)
+                        }
+                        reply(
+                            body, to: sentTextId, mealIds: mealIds, mealCorrections: corrections)
                     case (.pending, .failsThenReply(let body)),
                         (.conversation, .failsThenReply(let body)):
                         if failedSentTextIds.contains(sentTextId) {
@@ -536,11 +548,15 @@
                 }
             }
 
-            private mutating func reply(_ body: String, to sentTextId: UUID) {
+            private mutating func reply(
+                _ body: String, to sentTextId: UUID, mealIds: [UUID] = [],
+                mealCorrections: [MealCorrection] = []
+            ) {
                 put(
                     .aiUtterance(
                         SyncedAiUtterance(
-                            id: UUID(), body: body, sentTextId: sentTextId, mealIds: [])))
+                            id: UUID(), body: body, sentTextId: sentTextId, mealIds: mealIds,
+                            mealCorrections: mealCorrections)))
                 put(
                     .sentTextStatus(
                         .init(
@@ -1099,6 +1115,17 @@
                     else { return }
                     addPersonalNote(previousBody)
                     settlePersonalNoteChange(changeId, inReadingOf: sentTextId, as: .undone)
+                case .undoMealCorrections(_, let aiUtteranceId):
+                    guard
+                        case .aiUtterance(let reply) = entries[
+                            .init(kind: .aiUtterance, id: aiUtteranceId)]?.change
+                    else { return }
+                    put(
+                        .aiUtterance(
+                            SyncedAiUtterance(
+                                id: reply.id, body: reply.body, sentTextId: reply.sentTextId,
+                                mealIds: reply.mealIds, mealCorrections: reply.mealCorrections,
+                                mealCorrectionsUndone: true)))
                 case .respondNotice(_, _, let response):
                     guard case .notice(let notice) = entries[write.recordKey]?.change else {
                         return
