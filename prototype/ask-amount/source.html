@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<title>ご飯の量を聞く試作</title>
+<meta name="claude:search" content="食事管理アプリ nu-tori の試作。写真で記録したあとに「ご飯の量は？」と聞く出し方を3案、アプリの画面で触って比べる。どの食材で聞くと効くかの棒グラフ、案を切り替えるタブ、1日目から3日目までの場面がある。">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+:root{color-scheme:light dark;
+--page:light-dark(#fff,#161618);--ink:light-dark(#111114,#f2f2f5);--sub:light-dark(#5b5b63,#a9a9b2);
+--bg:light-dark(#f2f2f7,#000);--card:light-dark(#fff,#1c1c1e);--bar:light-dark(#f9f9fb,#121214);
+--track:light-dark(#dedee4,#36363a);--fill:light-dark(#e4e4ea,#2c2c30);--line:light-dark(#d3d3d9,#38383c);
+--pri:light-dark(#6155f5,#a29bff);--own:light-dark(#dcdafb,#2f2c57);--ownline:light-dark(#bdb9ee,#4b4780);
+--P:light-dark(#f07f1a,#e8903a);--F:light-dark(#15803d,#228c48);--C:light-dark(#2c7be5,#4290f4)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--page);color:var(--ink);font:16px/1.5 -apple-system,BlinkMacSystemFont,"Hiragino Sans","Noto Sans JP",sans-serif;-webkit-text-size-adjust:100%}
+button,input{font:inherit;color:inherit}button{background:none;border:0;padding:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
+:focus-visible{outline:2px solid var(--pri);outline-offset:2px}
+[hidden]{display:none!important}
+#top{position:sticky;top:0;z-index:9;background:var(--page);border-bottom:1px solid var(--line)}
+#tabs{display:flex;max-width:620px;margin:auto;padding:4px 8px}
+#tabs button{flex:1;min-height:44px;font-weight:600;color:var(--sub);border-radius:10px}
+#tabs button[aria-pressed=true]{background:var(--ink);color:var(--page)}
+
+#all{max-width:1120px;margin:auto;padding:28px 16px 56px}
+#all h1{font-size:clamp(26px,5vw,38px);line-height:1.25;margin:0 0 8px;text-wrap:balance}
+#all h2{font-size:21px;line-height:1.35;margin:44px 0 6px}
+#all p{margin:0 0 16px;color:var(--sub);max-width:42em}
+.bars{margin:22px 0 10px;display:grid;gap:7px}
+.bars div{display:grid;grid-template-columns:8.5em 1fr;gap:12px;align-items:center;font-size:15px}
+.bars span:first-child{text-align:right}
+.bars i{display:flex;align-items:center;gap:8px;font-style:normal;font-variant-numeric:tabular-nums}
+.bars i::before{content:"";height:24px;border-radius:0 5px 5px 0;background:var(--track);width:calc(var(--v)*2.4%)}
+.bars .on i::before{background:var(--pri)}.bars .on{font-weight:600}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;margin-top:18px}
+.cell{display:block;width:100%;text-align:left}
+.cell h3{font-size:17px;line-height:1.35;margin:0 0 8px}.cell h3 small{color:var(--pri);font-size:14px;display:block;min-height:1.4em}
+.cell p{font-size:14px!important;margin:10px 0 0!important}
+.thumb{display:block;position:relative;overflow:hidden;border:1px solid var(--line);border-radius:16px;aspect-ratio:390/700}
+.thumb .ph{position:absolute;inset:0 auto auto 0;width:390px;height:700px;transform-origin:0 0;pointer-events:none}
+@media(max-width:680px){.grid{grid-template-columns:1fr;gap:32px}.thumb{aspect-ratio:390/470}.thumb .ph{top:auto;bottom:0;transform-origin:0 100%}}
+#rules{margin:12px 0 0;padding:0;list-style:none;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:18px 32px}
+#rules b{display:block}#rules li{font-size:15px;color:var(--sub)}#rules b{color:var(--ink);font-size:16px}
+
+#one{display:flex;flex-direction:column;height:calc(100dvh - 53px);max-width:1000px;margin:auto}
+#info{padding:8px 16px}#info h1{font-size:17px;line-height:1.35;margin:0}#info p{margin:2px 0 0;font-size:14px;line-height:1.45;color:var(--sub);min-height:2.9em}
+#info dl{display:none}
+#stage{flex:1;min-height:0;border-block:1px solid var(--line);overflow:hidden}
+#st{display:flex;gap:2px;padding:4px 6px;overflow-x:auto;scrollbar-width:none}
+#st button{flex:1 0 auto;min-height:44px;padding:0 11px;border-radius:10px;color:var(--sub);font-size:14px;white-space:nowrap}
+#st button[aria-pressed=true]{background:var(--fill);color:var(--ink);font-weight:600}
+@media(min-width:800px){#one{display:grid;grid-template-columns:390px 1fr;grid-template-rows:1fr auto;gap:0 40px;padding:24px}
+#info{grid-column:2;grid-row:1;align-self:center}#info h1{font-size:28px}#info p{font-size:17px;margin-top:10px}
+#info dl{display:block;margin:20px 0 0}#info dt{color:var(--sub);font-size:14px}#info dd{margin:0 0 12px}
+#stage{grid-column:1;grid-row:1/3;border:1px solid var(--line);border-radius:28px;max-height:800px}#st{grid-column:2;flex-wrap:wrap}#st button{flex:none}}
+
+.ph{display:flex;flex-direction:column;height:100%;background:var(--bg);overflow:hidden;font-variant-numeric:tabular-nums;line-height:1.4;text-align:left;font-weight:400;color:var(--ink)}
+.nav{flex:none;display:flex;justify-content:space-between;align-items:center;padding:8px 16px;font-size:13px}
+.nav span{background:var(--card);border-radius:20px;padding:7px 12px;font-weight:600;color:var(--pri)}
+.nav svg{color:var(--ink)}
+.list{flex:1;overflow-y:auto;overscroll-behavior:contain;padding:0 16px 20px;scrollbar-width:none;display:flex;flex-direction:column}
+.list::before{content:"";flex:1}
+.dl{text-align:center;font-size:13px;color:var(--sub);margin:20px 0 4px}
+.it{display:flex;justify-content:flex-end;align-items:flex-end;gap:6px;margin-top:10px}
+.it time{font-size:11px;color:var(--sub)}
+.mc{width:290px;background:var(--own);border-radius:14px;overflow:hidden}
+.mc img{display:block;width:100%;height:150px;object-fit:cover}.old .mc img{height:84px}
+.mt{padding:12px 14px}.mt b{display:block;font-size:15px}.mt small{display:block;font-size:12px;color:var(--sub)}
+.mt span{font-size:13px;color:var(--sub);margin-right:8px;white-space:nowrap}.mt span:first-of-type{font-weight:600}
+.me{background:#6155f5;color:#fff;border-radius:14px;padding:10px 14px;font-size:15px;max-width:290px}
+.say{font-size:15px;margin:16px 0 4px;max-width:92%}
+.did{font-size:14px;color:var(--sub);max-width:92%}
+.lk{color:var(--pri);font-weight:600;font-size:14px;min-height:44px;padding:0 2px}
+
+.q{padding:10px 14px 12px;border-top:1px solid var(--ownline)}
+.q>div:first-child{font-size:14px;margin-bottom:8px}
+.q>div:first-child small{font-size:12px;color:var(--sub);margin-left:4px}
+.ch{display:flex;gap:8px}
+.ch button{flex:1;min-height:48px;border-radius:10px;background:var(--card);color:var(--pri);font-size:14px;font-weight:600;line-height:1.25;text-align:center}
+.ch button small{display:block;font-size:12px;font-weight:400;color:var(--sub)}
+.q .lk{font-weight:400;margin-bottom:-10px}
+.num{display:flex;gap:8px;align-items:center}
+.num input{width:90px;height:44px;border:1px solid var(--line);border-radius:10px;background:var(--card);padding:0 10px;font-size:16px;text-align:right}
+.num button{min-height:44px;padding:0 16px;border-radius:10px;background:#6155f5;color:#fff;font-weight:600;font-size:15px;margin-left:auto}
+.a{display:flex;justify-content:space-between;align-items:center;padding:0 14px;border-top:1px solid var(--ownline);min-height:44px;font-size:14px}
+.bq{background:var(--card);border-radius:14px;width:300px;margin-top:12px}.bq .q,.bq .a{border:0}.bq .ch button{background:var(--fill)}
+.old .a .lk{display:none}
+
+.bot{flex:none;background:var(--bar);border-top:1px solid var(--line);padding:8px 16px 12px}
+.cq{padding-bottom:8px;margin-bottom:8px;border-bottom:1px solid var(--line)}.cq .q,.cq .a{border:0;padding:0}.cq .ch button{background:var(--fill)}
+.l{display:flex;justify-content:space-between;align-items:baseline;font-size:13px;color:var(--sub)}.l b{font-size:21px;color:var(--ink);font-weight:600}
+.lg i{display:inline-block;width:8px;height:8px;border-radius:2px;margin:0 4px 0 10px}
+.b{display:flex;height:10px;background:var(--track);border-radius:9px;overflow:hidden;margin:3px 0 10px}
+.b i{height:100%;transition:width .35s ease}
+.co{display:flex;gap:10px;align-items:flex-end}
+.co>i{flex:none;width:40px;height:40px;border-radius:50%;background:#6155f5;color:#fff;display:grid;place-items:center}
+.box{flex:1;border:1px solid var(--line);border-radius:20px;background:var(--card);display:flex;flex-wrap:wrap;align-items:center;padding:0 4px 0 14px}
+.box span{flex:0 0 100%;padding:10px 0 2px}.box img{display:block;width:56px;height:56px;border-radius:10px;object-fit:cover}.thumb *{animation:none!important}
+.box input{flex:1 1 150px;border:0;background:none;height:42px;font-size:16px;outline:0;padding:0}.box input::placeholder{color:var(--sub);opacity:1}
+.box button{width:34px;height:34px;border-radius:50%;background:#6155f5;color:#fff;display:grid;place-items:center;position:relative}
+.box button::after{content:"";position:absolute;inset:-5px}
+.in{animation:in .35s ease}@keyframes in{from{opacity:0}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style></head><body>
+<div id="top"><div id="tabs" role="group" aria-label="案を選ぶ">
+<button data-t="all">まとめ</button><button data-t="a">案 A</button><button data-t="b">案 B</button><button data-t="c">案 C</button></div></div>
+
+<main id="all">
+<h1>聞くのは、ご飯・麺・パンの量だけでいい</h1>
+<p>1食のカロリーのずれに、どの食材がどれだけ響くかです。油はずれても小さく、聞かれても答えられません。肉は響きますが、何 g かは食べた人にも分かりにくいので外しました。</p>
+<div class="bars" id="bars"></div>
+<p style="font-size:14px">手元にある52の食事（写真20枚、文32通。外食が中心）の推定から計算。どの材料も同じ割合でずれると仮定したもので、写真の実際のずれを測った値ではありません。パンは、手元の食事に少ないので小さく出ています。</p>
+
+<h2>聞き方は3つ。おすすめは案 A</h2>
+<p>どれも、先に記録が済んでいて、答えなくても困りません。画面を押すと、その案を触れます。</p>
+<div class="grid" id="grid"></div>
+
+<h2>うるさくしない決まり（3案共通）</h2>
+<ul id="rules">
+<li><b>200 kcal 以上あるときだけ</b>おにぎり1個や食パン1枚では聞きません。</li>
+<li><b>量が分かっていれば聞かない</b>文に量がある、栄養成分表示が写っている、いつもの料理から選んだ、自分で直した食事です。</li>
+<li><b>1日に1回まで、1食に1つだけ</b>いちばん響くもの1つに絞ります。次の食事を記録したら、前の質問は消えます。</li>
+<li><b>同じ答えが2回続いたら覚える</b>次からはその量で見積もり、もう聞きません。「覚えていること」に入るので、直すのも消すのもそこからできます。</li>
+<li><b>3回続けて答えなければやめる</b>設定を探さなくても止まります。</li>
+</ul>
+</main>
+
+<main id="one" hidden>
+<section id="info"><h1></h1><p aria-live="polite"></p><dl></dl></section>
+<div id="stage"></div>
+<div id="st" role="group" aria-label="場面を選ぶ"></div>
+</main>
+
+<script>{
+const CURRY='@@CURRY@@',OYAKO='@@OYAKO@@';
+const $=(s,r=document)=>r.querySelector(s),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt()+';');
+const RICE={k:1.56,p:.025,f:.003,c:.371},BASE=200,GOAL=1750;
+const DISH={curry:{n:'カレーライス',i:CURRY,k:242,p:11,f:11.4,c:14.8},oyako:{n:'親子丼',i:OYAKO,k:310,p:24,f:14,c:22}};
+const SIZE=[['軽め',150],['ふつう',200],['大盛り',300]];
+const PLAN={
+ a:{n:'食事のカードの中で聞く',good:'会話の流れに何も増えません。答えると1行に縮み、いつでも「変える」で直せます。',bad:'カードが少し縦に伸びます。上へ流れると見えなくなります。'},
+ b:{n:'会話で聞く（なるたんの形）',good:'いちばん気づきやすく、話しかけられている感じがします。',bad:'食後のひとことの下に、もう1つ発言が増えます。答えたあとも会話に残ります。'},
+ c:{n:'入力欄の上で聞く',good:'親指に近く、すぐ下の「あと何 kcal」が変わるのが見えます。',bad:'今日の残りと入力欄に重なり、答えるまで記録の見える所が狭くなります。'}};
+const SC=[['d1','1日目'],['d2','2日目'],['d3','3日目'],['w','量を書いて送る'],['m','直しと並ぶ']];
+let tab='all',scene='d1',ans={},S;
+
+const meal=(dish,g,x={})=>({t:'meal',dish,g,...x});
+const sum=m=>{const d=DISH[m.dish],r=m.r??1;return{k:Math.round((d.k+m.g*RICE.k)*r),p:Math.round((d.p+m.g*RICE.p)*r),f:Math.round((d.f+m.g*RICE.f)*r),c:Math.round((d.c+m.g*RICE.c)*r)}};
+const FB={curry:'カレーで、午後に動くぶんの炭水化物はとれています。夜は豆腐や魚を足すと、たんぱく質もそろいます。',oyako:'卵と鶏肉で、たんぱく質がしっかりとれる昼ですね。'};
+
+function start(sc){
+ const g1=ans.d1??300,g2=ans.d2??300;
+ const s={old:[],now:[],rem:false,note:null,draft:null,edit:false};
+ if(sc==='d1'){s.now=[meal('curry',BASE,{q:1}),{t:'say',x:FB.curry}]}
+ if(sc==='d2'){s.old=[meal('curry',g1,{done:1})];s.prev=g1;s.now=[meal('oyako',BASE,{q:1}),{t:'say',x:FB.oyako}]}
+ if(sc==='d3'){s.old=[meal('oyako',g2,{done:1})];const known=g1===g2;s.known=known;s.now=[meal('curry',known?g1:BASE,{q:!known}),{t:'say',x:FB.curry}]}
+ if(sc==='w'){s.draft='curry'}
+ if(sc==='m'){s.now=[meal('curry',BASE,{q:1}),{t:'say',x:FB.curry}];s.type='半分残した'}
+ return s}
+
+const TXT={
+ d1:s=>q(s)?.done?'答えました。上の kcal と、下の「あと」が変わっています。次は「2日目」へ。':'カレーの写真を送った直後です。もう記録は済んでいます。量を押すか、放っておいてください。',
+ d2:s=>s.note?'同じ量が2回続いたので覚えました。「3日目」では、もう聞きません。':q(s)?.done?'前の日と違う量なので、まだ覚えません。':'次の日の親子丼です。前の日の答えは '+s.prev+' g。同じ量を押すと覚えます。',
+ d3:s=>s.known?'もう聞きません。覚えたご飯 '+s.now[0].g+' g で、はじめから見積もっています。':'答えが日によって違うので、まだ聞きます。同じ量が2回続くと聞かなくなります。',
+ w:s=>s.draft?'送る前の画面です。「ご飯300g」のように書いて送ると、質問は出ません。空のまま送ると出ます。':q(s)?.q&&!q(s).done?'量が書かれていないので聞きました。':'書いた量で見積もったので、聞きません。次から書くだけで済みます。',
+ m:s=>s.type?'「半分残した」を送ると、言葉での直しが動きます。質問がどうなるか見てください。':'言葉で直したので、質問は引っ込みました。1つの食事に、直しと質問を同時に出しません。'};
+const q=s=>s.now.find(i=>i.t==='meal');
+
+const Q=s=>`ご飯の量は？ <small>今は ${q(s).g} g で見積もり</small>`;
+const ask=s=>s.edit?`<div class="q in"><div>${Q(s)}</div><form class="num"><input id="g" inputmode="numeric" maxlength="4" aria-label="ご飯の量（g）" value="${q(s).g}"> g<button>記録</button></form></div>`
+ :`<div class="q in"><div>${Q(s)}</div><div class="ch">${SIZE.map(([n,g])=>`<button data-g="${g}">${n}<small>${g} g</small></button>`).join('')}</div><button class="lk" data-e>数字で入れる</button></div>`;
+const told=m=>{const d=Math.round((m.g-BASE)*RICE.k);return`<div class="a in"><span>ご飯 ${m.g} g${d&&m.asked?`（${d>0?'+':'−'}${Math.abs(d)} kcal）`:''}</span><button class="lk" data-c>変える</button></div>`};
+const slot=(m,s)=>m.done?told(m):m.q?ask(s):'';
+const card=(m,v,s,old)=>{const n=sum(m);return`<div class="it"><time>12:20</time><div class="mc"><img src="${DISH[m.dish].i}" alt=""><div class="mt"><b>${DISH[m.dish].n}</b><small>12:20</small><span>${n.k} kcal</span><span>P ${n.p} g</span><span>F ${n.f} g</span><span>C ${n.c} g</span></div>${v==='a'?slot(m,s):''}</div></div>`};
+const item=(i,v,s)=>i.t==='meal'?card(i,v,s):i.t==='say'?`<div class="say">${esc(i.x)}</div>${v==='b'&&i===s.now.find(x=>x.t==='say')&&slot(q(s),s)?`<div class="bq">${slot(q(s),s)}</div>`:''}`
+ :i.t==='me'?`<div class="it"><time>12:31</time><div class="me">${esc(i.x)}</div></div>`
+ :`<div class="say">${i.undone?'元に戻しました。':'12:20 のカレーライスを半分に直しました。'}</div>${i.undone?'':'<div class="did">カレーライス 1皿 → 0.5皿</div><button class="lk" style="align-self:flex-start" data-u>元に戻す</button>'}`;
+
+function phone(v,s){
+ const m=q(s),n=m?sum(m):{k:0,p:0,f:0,c:0},w=x=>Math.min(100,x/GOAL*100);
+ return`<div class="ph"><div class="nav"><span>あと 3.8 kg</span><svg width="30" height="30" viewBox="0 0 30 30" fill="none" stroke="currentColor" stroke-width="2" role="img" aria-label="アカウント"><circle cx="15" cy="15" r="13"/><circle cx="15" cy="12" r="4.5"/><path d="M6.5 24c2-5 15-5 17 0"/></svg></div>
+<div class="list">${s.old.length?`<div class="dl">昨日</div><div class="old">${s.old.map(i=>card(i,v==='a'?'a':'x',s,1)).join('')}</div>`:''}<div class="dl">今日</div>${s.now.map(i=>item(i,v,s)).join('')}${s.note?`<div class="say did in">覚えました：家の丼やカレーのご飯は ${s.note} g</div><button class="lk in" style="align-self:flex-start" data-n>元に戻す</button>`:''}</div>
+<div class="bot">${v==='c'&&m&&slot(m,s)?`<div class="cq">${slot(m,s)}</div>`:''}<div class="l"><span>今日　あと <b>${(GOAL-n.k).toLocaleString()}</b> kcal</span><span class="lg">${['P','F','C'].map(k=>`<i style="background:var(--${k})"></i>${k}`).join('')}</span></div>
+<div class="b"><i style="background:var(--P);width:${w(n.p*4)}%"></i><i style="background:var(--F);width:${w(n.f*9)}%"></i><i style="background:var(--C);width:${w(n.k-n.p*4-n.f*9)}%"></i></div>
+<form class="co"><i><svg width="18" height="18" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M9 2v14M2 9h14"/></svg></i><div class="box">${s.draft?`<span><img src="${DISH[s.draft].i}" alt="送る写真"></span>`:''}<input id="msg" aria-label="メッセージ" autocomplete="off" placeholder="${s.draft?'例：ご飯300g':'例：昼にカレー食べた'}" value="${esc(s.type??'')}"><button aria-label="送る"><svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M8 14V2M3 7l5-5 5 5"/></svg></button></div></form></div></div>`}
+
+function draw(keep){
+ const st=$('#stage'),old=[...st.querySelectorAll('.b i')].map(e=>e.style.width);
+ st.innerHTML=phone(tab,S);
+ const bs=st.querySelectorAll('.b i');if(keep&&old.length===3){const to=[...bs].map(b=>b.style.width);bs.forEach((b,i)=>b.style.width=old[i]);st.offsetWidth;bs.forEach((b,i)=>b.style.width=to[i])}
+ const l=$('.list',st);l.scrollTop=l.scrollHeight;
+ $('#info p').textContent=TXT[scene](S);
+ document.querySelectorAll('#st button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.s===scene))}
+function setG(g){const m=q(S);m.g=g;m.done=1;m.asked=1;S.edit=false;
+ if(scene==='d1'||scene==='d2')ans[scene]=g;
+ if(scene==='d2')S.note=g===S.prev?g:null;draw(1)}
+$('#stage').onclick=e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+ if(d.g)setG(+d.g);
+ else if('e'in d){S.edit=true;draw(1);$('#g').focus();$('#g').select()}
+ else if('c'in d){q(S).done=0;q(S).q=1;S.note=null;draw(1)}
+ else if('n'in d){S.note=null;draw(1)}
+ else if('u'in d){S.now.find(i=>i.t==='fix').undone=1;q(S).r=1;draw(1)}};
+$('#stage').onsubmit=e=>{e.preventDefault();
+ if(e.target.className==='num'){const g=Math.round(+$('#g').value.normalize('NFKC'));if(g>0&&g<=2000)setG(g);else $('#g').focus();return}
+ const x=$('#msg').value.trim();
+ if(S.draft){const m=x.normalize('NFKC').match(/(\d+)\s*(g|グラム)/i),g=m&&+m[1]>0&&+m[1]<=2000?+m[1]:null;
+  S.now=[...(x?[{t:'me',x}]:[]),meal(S.draft,g??BASE,g?{}:{q:1}),{t:'say',x:FB.curry}];S.draft=null}
+ else if(x&&q(S)&&/半分/.test(x)){S.type=null;Object.assign(q(S),{q:0,r:.5});S.now.push({t:'me',x},{t:'fix'})}
+ else return;draw(1)};
+$('#st').innerHTML=SC.map(([k,n])=>`<button data-s="${k}">${n}</button>`).join('');
+$('#st').onclick=e=>{const k=e.target.dataset.s;if(k){scene=k;S=start(k);draw()}};
+const open=t=>{tab=PLAN[t]?t:'all';$('#all').hidden=tab!=='all';$('#one').hidden=tab==='all';
+ document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===tab));
+ if(tab!=='all'){const p=PLAN[tab];$('#info h1').textContent=`案 ${tab.toUpperCase()}　${p.n}`;$('#info dl').innerHTML=`<dt>よいところ</dt><dd>${p.good}</dd><dt>弱いところ</dt><dd>${p.bad}</dd>`;S=start(scene);draw()}else size();scrollTo(0,0)};
+const go=t=>{if(location.hash.slice(1)===t)open(t);else location.hash=t};
+$('#tabs').onclick=e=>e.target.dataset.t&&go(e.target.dataset.t);
+addEventListener('hashchange',()=>open(location.hash.slice(1)));
+$('#bars').innerHTML=[['ご飯',32,1],['麺',21,1],['肉',20],['汁・ソース・衣',6],['飲みもの',6],['油・マヨネーズ',3],['いも',3],['パン',2,1],['そのほか',7]].map(([n,v,o])=>`<div class="${o?'on':''}"><span>${n}</span><i style="--v:${v}">${v}%</i></div>`).join('');
+$('#grid').innerHTML=Object.entries(PLAN).map(([k,p])=>`<div class="cell" role="link" tabindex="0" data-t="${k}" style="cursor:pointer"><h3><small>${k==='a'?'おすすめ':''}</small>案 ${k.toUpperCase()}　${p.n}</h3><span class="thumb" inert>${phone(k,start('d1')).replaceAll(/ id="\w+"/g,'')}</span><p>${p.good}${p.bad}</p></div>`).join('');
+$('#grid').onclick=e=>{const c=e.target.closest('.cell');c&&go(c.dataset.t)};
+$('#grid').onkeydown=e=>{if(e.key==='Enter'&&e.target.dataset.t)go(e.target.dataset.t)};
+const size=()=>document.querySelectorAll('.thumb').forEach(t=>{$('.ph',t).style.transform=`scale(${t.clientWidth/390})`;const l=$('.list',t);l.scrollTop=l.scrollHeight});
+const ro=new ResizeObserver(size);ro.observe($('#grid'));
+open(location.hash.slice(1));
+}</script></body></html>
