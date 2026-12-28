@@ -11,8 +11,8 @@
 ## How to get to it (user POV)
 
 - 無料体験が終わった日のタイムラインで、入力欄の上のチップ（`composer-subscription-chip`）を押す
-- タイムラインの右上のアカウント（`account`）を押し、アカウントの画面の「サブスクリプション」（`subscription-row`）を押す。UI テストは無い
-- 無料体験の終わりが近い日と最後の日のタイムラインの知らせの「サブスクリプションを見る」（`subscription-notice-open-paywall`）を押す。UI テストは無い
+- タイムラインの右上のアカウント（`account`）を押し、アカウントの画面の「サブスクリプション」（`subscription-row`）を押す
+- 無料体験の終わりが近い日と最後の日のタイムラインの知らせの「サブスクリプションを見る」（`subscription-notice-open-paywall`）を押す
 - 食事の画面の、サブスクリプションを待っている推定の行の「サブスクリプションを見る」（`meal-open-paywall`）を押す。UI テストは無く、この行を出す偽の同期サーバーの場面も無い
 
 ## Driving it with verify-ios
@@ -24,6 +24,9 @@ Preconditions:
 - **トークンを待つ。** `$S/ui-test.sh PaywallWaitsForAppAccountTokenUITests`
 - **買う。** `$S/ui-test.sh SubscribeFromComposerChipAfterFreeTrialUITests`
 - **購入を復元。** `$S/ui-test.sh RestoreFromPaywallWithoutPurchaseUITests`
+- **アカウントの画面から開く。** UI テストは無い。`$S/launch.sh "$run" signed-in subscription-expired` で開き、`account` → `subscription-row` を押す。課金画面が開く（`online` の場面には、この行が出ない）
+- **最後の日の知らせから開く。** UI テストは無い。同じ場面で、「無料体験は今日まで」の知らせの `subscription-notice-open-paywall` を押す。課金画面が開く
+- **終わりが近い日の知らせから開く。** UI テストは無い。`../SKILL.md` の「手元のサーバーにつないで動かす」の新しいアカウントで、`launch-local-server.sh` に `UI_TEST_NOW=<最後の日の2日前>T09:00` を足して開く（最後の日は、使い始めの日を1日目として30日目）。「無料体験はあと 3 日」の知らせの `subscription-notice-open-paywall` を押すと、課金画面が開く。`subscription-expired` の場面にも同じ知らせが出るが、ボタンが画面の上の帯に隠れて押せない
 - **手で見るとき。** `$S/launch.sh "$run" signed-in subscription-expired` で `composer-subscription-chip` を押す。`subscription-expired-token-pending` にすると、トークンを待つ画面のままになる
 
 ## Gotchas
