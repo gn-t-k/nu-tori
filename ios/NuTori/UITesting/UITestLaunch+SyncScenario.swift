@@ -74,6 +74,8 @@
                 return .init(
                     records: [], startedOn: today, estimatedDishes: Self.oyakodon(mealId:),
                     answerSentText: Self.answer(sentText:), sentTextAnswerPulls: 5)
+            case .mealCorrection:
+                return mealCorrection()
             case .personalNotes:
                 return .init(
                     records: [], startedOn: today,
@@ -422,6 +424,39 @@
             default:
                 nil
             }
+        }
+
+        private func mealCorrection() -> FakeSyncServer.Scenario {
+            let mealId = Self.fixedId("66666666-6666-4666-8666-666666666666")
+            let eatenAt = date(dayOffset: -1, hour: 19, minute: 30)
+            let dishes = Self.curryWithRetortPouch(mealId: mealId)
+            let halved = dishes.compactMap { change -> MealCorrection? in
+                guard case .dish(let dish) = change, let quantity = dish.quantity else {
+                    return nil
+                }
+                return .dishQuantity(
+                    dishId: dish.id, name: dish.name,
+                    change: .init(
+                        unit: quantity.unit, from: quantity.value, to: quantity.value / 2))
+            }
+            return .init(
+                records: [
+                    .meal(
+                        SyncedMeal(
+                            id: mealId, eatenAt: eatenAt,
+                            eatenUtcOffsetSeconds: clock.timeZone().secondsFromGMT(for: eatenAt),
+                            sentAt: eatenAt, sentTimeZone: clock.timeZone(),
+                            entryMethod: .usualDish, photoIds: [])),
+                    .mealEstimationStatus(.init(mealId: mealId, status: .estimated)),
+                ] + dishes,
+                startedOn: TimelineDayText.startedOn(for: clock.today().advanced(by: -1)),
+                answerSentText: { body in
+                    body == "カレー半分残しちゃった"
+                        ? .replyWithMealCorrections(
+                            "昨日 19:30 のカレーライスを半分に直しますね。下の「直す」を押すと変わります。",
+                            mealIds: [mealId], halved)
+                        : nil
+                })
         }
 
         private static let personalNotesAtTotalLength: [SyncChange] = {

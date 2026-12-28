@@ -516,6 +516,7 @@ struct TimelineScreen: View {
                     send(.mealRequested(card.meal.id))
                     Task { await capture(.replyMealOpened) }
                 },
+                applyMealCorrections: { await commit(.applyMealCorrections($0)) },
                 loadPhoto: mealActions.loadPhoto
             )
             .id(item.id)

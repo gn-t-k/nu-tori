@@ -1,4 +1,5 @@
 import Foundation
+import NuToriAPI
 import NuToriCore
 import SwiftUI
 import UIKit
@@ -6,17 +7,21 @@ import UIKit
 struct ReplyView: View {
     let reply: TimelineReply
     let openMeal: (MealCard) -> Void
+    let applyMealCorrections: ([MealCorrection]) async -> Void
     let loadPhoto: (_ mealId: UUID, _ photoId: UUID) async -> UIImage?
 
     init(
         reply: TimelineReply,
         openMeal: @escaping (MealCard) -> Void,
+        applyMealCorrections: @escaping ([MealCorrection]) async -> Void,
         loadPhoto: @escaping (_ mealId: UUID, _ photoId: UUID) async -> UIImage?
     ) {
         self.reply = reply
         self.openMeal = openMeal
+        self.applyMealCorrections = applyMealCorrections
         self.loadPhoto = loadPhoto
         _shownCount = State(initialValue: reply.isGrowing ? 0 : nil)
+        _showsMealCorrections = State(initialValue: !reply.isGrowing)
     }
 
     var body: some View {
@@ -24,6 +29,12 @@ struct ReplyView: View {
             AiMessageText(
                 text: reply.body, shownCount: shownCount, isMenuEnabled: !isRevealing,
                 identifier: "reply")
+            if showsMealCorrections, let offer = reply.mealCorrections {
+                MealCorrectionView(offer: offer) {
+                    await applyMealCorrections(offer.applicableCorrections)
+                }
+                .transition(.opacity)
+            }
             ForEach(Array(reply.referencedMeals.enumerated()), id: \.offset) { _, card in
                 ReferencedMealRow(card: card, open: openMeal, loadPhoto: loadPhoto)
             }
@@ -32,9 +43,15 @@ struct ReplyView: View {
         .task(id: reply.body) {
             await reveal()
         }
+        .onChange(of: isRevealing) { _, isRevealing in
+            withAnimation(TimelineMotion.animation) {
+                showsMealCorrections = !isRevealing
+            }
+        }
     }
 
     @State private var shownCount: Int?
+    @State private var showsMealCorrections: Bool
 
     private var isRevealing: Bool {
         reply.isGrowing || shownCount.map { $0 < reply.body.count } ?? false
