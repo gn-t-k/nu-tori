@@ -41,7 +41,12 @@
                             id: UUID(), dishId: dish.id, name: dish.sample.name, quantity: 100,
                             quantitySource: .estimated, unit: "g", edibleGramsPerUnit: 1,
                             positionInDish: 0, nutrientSource: .estimated,
-                            nutrients: ["energy_kcal": dish.sample.kilocalories])),
+                            nutrients: [
+                                "energy_kcal": dish.sample.kilocalories,
+                                "protein_g": dish.sample.kilocalories * 0.05,
+                                "fat_g": dish.sample.kilocalories * 0.03,
+                                "carbohydrate_g": dish.sample.kilocalories * 0.13,
+                            ])),
                 ]
             }
             let usualDishes = SyncChange.usualDishes(

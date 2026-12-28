@@ -3,16 +3,14 @@ import XCTest
 @MainActor
 final class RecordMealFromPickedPhotosUITests: XCTestCase {
     private var app = XCUIApplication()
-    private var todayIdentifier = ""
 
     override func setUp() async throws {
         try await super.setUp()
         continueAfterFailure = false
-        todayIdentifier = try Self.todayIdentifier()
         app = .launched(
             account: "signed-in", api: "meal-estimation", healthLatestKilograms: nil,
-            pickedPhotos: UITestPickedPhotos(source: .solidColors(count: 1)), now: Self.now,
-            timeZone: Self.timeZoneIdentifier)
+            pickedPhotos: UITestPickedPhotos(source: .solidColors(count: 1)), timeZone: "Asia/Tokyo"
+        )
         XCTAssertTrue(app.addMealButton.waitForExistence(timeout: 5))
     }
 
@@ -22,7 +20,7 @@ final class RecordMealFromPickedPhotosUITests: XCTestCase {
         let card = app.buttons["meal-card"]
         XCTAssertTrue(card.waitForExistence(timeout: 10))
         XCTAssertTrue(element(containing: "親子丼").waitForExistence(timeout: 30))
-        XCTAssertTrue(waitUntil(todayRing, matches: "value CONTAINS %@", "食事の記録あり"))
+        XCTAssertTrue(waitUntil(todayIntake, matches: "label CONTAINS %@", "食べた 464 kcal"))
         attachScreenshot(of: app, named: "推定された食事のカード")
 
         card.tap()
@@ -49,31 +47,16 @@ final class RecordMealFromPickedPhotosUITests: XCTestCase {
 
         XCTAssertTrue(app.navigationBars["食事"].waitForNonExistence(timeout: 5))
         XCTAssertTrue(card.waitForNonExistence(timeout: 5))
-        XCTAssertTrue(waitUntil(todayRing, matches: "NOT (value CONTAINS %@)", "食事の記録あり"))
+        XCTAssertTrue(waitUntil(todayIntake, matches: "label CONTAINS %@", "食べた 0 kcal"))
         attachScreenshot(of: app, named: "食事を消したタイムライン")
     }
 
-    private static let now = UITestNow.morningBeforeNotice
-    private static let timeZoneIdentifier = "Asia/Tokyo"
-
-    private var todayRing: XCUIElement {
-        app.buttons["ring-\(todayIdentifier)"]
+    private var todayIntake: XCUIElement {
+        app.buttons["today-intake"]
     }
 
     private func element(containing text: String) -> XCUIElement {
         app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", text))
             .firstMatch
-    }
-
-    private static func todayIdentifier() throws -> String {
-        var calendar = Calendar(identifier: .gregorian)
-        let timeZone = try XCTUnwrap(TimeZone(identifier: timeZoneIdentifier))
-        calendar.timeZone = timeZone
-        let parts = calendar.dateComponents(
-            [.year, .month, .day],
-            from: try now.date(in: timeZone))
-        return String(
-            format: "%04d-%02d-%02d", try XCTUnwrap(parts.year), try XCTUnwrap(parts.month),
-            try XCTUnwrap(parts.day))
     }
 }

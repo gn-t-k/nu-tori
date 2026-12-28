@@ -74,9 +74,9 @@ final class OpenGoalFromDaySummaryAndWeightScreenUITests: XCTestCase {
     }
 
     private func openTodaySummary() {
-        let ring = app.buttons["ring-2026-10-05"]
-        XCTAssertTrue(ring.waitForExistence(timeout: 5))
-        ring.tap()
+        let intake = app.buttons["today-intake"]
+        XCTAssertTrue(intake.waitForExistence(timeout: 5))
+        intake.tap()
         XCTAssertTrue(app.otherElements["day-summary"].waitForExistence(timeout: 5))
     }
 }
