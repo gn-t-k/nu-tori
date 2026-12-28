@@ -111,6 +111,19 @@ extension HapticMomentTests {
             #expect(HapticMoment(.setShowsMealFeedback(false), outcome: written) == nil)
         }
 
+        @Test("知りたいことを答えると、覚えていることが増えるので、記録が書けたときになること")
+        func mealFeedbackInterestAnswered() {
+            #expect(
+                HapticMoment(.answerMealFeedbackQuestion(.interest(.energy)), outcome: written)
+                    == .recordWritten)
+        }
+
+        @Test("何も出さないと答えても、記録は変わらないので、鳴らすときにならないこと")
+        func mealFeedbackDeclined() {
+            #expect(
+                HapticMoment(.answerMealFeedbackQuestion(.nothing), outcome: written) == nil)
+        }
+
         @Test("覚えていることを足す・書き換える・消すのが書けたら、記録が書けたときになること")
         func personalNoteEdited() {
             let note = PersonalNote(id: UUID(), body: "魚は苦手", addedAt: .distantPast)

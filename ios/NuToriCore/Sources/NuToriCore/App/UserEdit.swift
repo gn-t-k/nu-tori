@@ -17,6 +17,7 @@ public enum UserEdit: Sendable {
     case sendText(TextDraft)
     case resendAsConversation(sentTextId: UUID, deletedMealCount: Int)
     case resendReply(sentTextId: UUID, reason: ClientUsageEvent.ReplyRegenerateReason)
+    case answerMealFeedbackQuestion(MealFeedbackAnswer)
     case setShowsMealFeedback(Bool)
     case setRemembersFromConversation(Bool)
     case setRemembersHealthConditions(Bool)
@@ -93,7 +94,7 @@ public enum UserEdit: Sendable {
             return Aftermath(
                 replacing: sentTextId, followUp: .replies,
                 usage: .written(.replyRegenerateTapped(reason)))
-        case .setShowsMealFeedback, .setRemembersFromConversation,
+        case .answerMealFeedbackQuestion, .setShowsMealFeedback, .setRemembersFromConversation,
             .setRemembersHealthConditions, .addPersonalNote,
             .rewritePersonalNote, .deletePersonalNote, .answerPersonalNoteQuestion,
             .undoPersonalNoteChange:
@@ -111,7 +112,7 @@ public enum UserEdit: Sendable {
             .addDish, .renameDish,
             .correctDishQuantity, .correctIngredientQuantity, .enterIngredient,
             .estimateIngredient, .deleteIngredient, .sendText, .resendReply,
-            .setShowsMealFeedback, .setRemembersFromConversation,
+            .answerMealFeedbackQuestion, .setShowsMealFeedback, .setRemembersFromConversation,
             .setRemembersHealthConditions, .addPersonalNote,
             .rewritePersonalNote, .deletePersonalNote, .answerPersonalNoteQuestion,
             .undoPersonalNoteChange:

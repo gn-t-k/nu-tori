@@ -19,7 +19,8 @@
 - `meal-dish-enter-nutrition` 料理の画面の「栄養を数字で入れる」で数字を直すと、材料が料理の名前の1つにまとまり、「入力」の印が出る
 - `meal-ingredient-add` 「材料を足す」で名前と量だけ入れると、足した名前の行で推定を待つ。「栄養を自分で入れる」をオンにすると、推定を待たずに「入力」の印つきで足す
 - `meal-ingredient-delete` 材料の行を左へ送って消す。材料が1つだけのときは消す操作が出ない
-- `meal-feedback` 推定が届いたあと、食事のカードのすぐ下に食後のフィードバックが出る。最初の1つの下でだけ、これからも出すかを聞き、答えるとアカウント画面への入口に変わる。アカウント画面のスイッチでも変えられる
+- `meal-feedback` 推定が届いたあと、食事のカードのすぐ下に食後のフィードバックが出る。最初の1つの下でだけ、どんなことを知りたいかを聞き、答えるとアカウント画面への入口に変わる。「何も出さない」を選ぶと出なくなり、アカウント画面のスイッチでも変えられる
+- `meal-feedback-interest` 最初のひとことの下で選ぶか書くと、覚えていることに足され、次の食事のひとことがそのテーマになる
 - `meal-delete` 食事を削除すると、カードが消え、今日の丸の食事の記録ありが外れる
 
 ## How to get to it (user POV)
@@ -32,7 +33,7 @@
 - 料理の画面で量（`dish-quantity`）と名前（`dish-name`）を直す
 - 料理の画面で「栄養を数字で入れる」（`dish-enter-nutrition`）か「材料を足す」（`dish-add-ingredient`）を押し、シートで入れて「保存」を押す。材料の行を左へ送って「削除」を押す
 - 食事の画面のいちばん下の「食事を削除」（`meal-delete`）を押し、確かめの「食事を削除」を押す
-- 食後のフィードバック（`meal-feedback`）の下の問い（`meal-feedback-question`）で「出さない」か「出す」を押し、「アカウントを開く」（`meal-feedback-open-account`）を押す
+- 食後のフィードバック（`meal-feedback`）の下の問い（`meal-feedback-question`）で「どれくらい食べていいか」「たんぱく質・脂質・炭水化物のバランス」「体調や腸活、ビタミンなど細かい栄養」「何も出さない」（`meal-feedback-answer-energy`・`-balance`・`-micronutrients`・`-nothing`）のどれかを押すか、「自分で書く」（`meal-feedback-answer-write`）を押してシートに書き「保存」を押す。答えたあとは「アカウントを開く」（`meal-feedback-open-account`）を押す
 - 文章の食事は [送った文章と返事](./reply.md) から入る
 
 ## Driving it with verify-ios
@@ -52,7 +53,7 @@ Preconditions:
 - **直す・足す・消す。** `$S/ui-test.sh EditMealUITests`
 - **「表示」の印。** `$S/ui-test.sh DishNutritionLabelBadgeUITests`
 - **栄養を数字で入れる・材料を足す・消す。** `$S/ui-test.sh CorrectDishNutritionUITests`。手で見るときは、下の「手で見るとき」の場面を `meal-ingredient-edit` に替える（足した材料の推定は終わらない）
-- **食後のフィードバックを出すかを答え、アカウント画面で変える。** `$S/ui-test.sh AnswerMealFeedbackSettingUITests`
+- **知りたいことを選ぶ・書く（`meal-feedback-interest`）。食後のフィードバックを止め、アカウント画面で戻す。** `$S/ui-test.sh AnswerMealFeedbackSettingUITests`。次の食事のひとことがそのテーマになるかは、サーバーの地図の[食後のフィードバック](../../verify-server/features/meal-feedback.md)で確かめる
 - **カードから潜る。** `$S/ui-test.sh OpenWrittenMealFromCardUITests`
 - **手で見るとき。** `$S/launch.sh "$run" signed-in meal-estimation UI_TEST_PICKED_PHOTOS=1` で開き、`composer-add-meal` を押してメニューの「写真を選ぶ」を押し（選ぶ画面を開かずに無地の写真を1枚選んだことになる）、写真が入力欄に載ったら `composer-send` を押す。撮影時刻を付けるときは、枚数の代わりに `UI_TEST_PICKED_PHOTOS_TAKEN_AT="2026:10:04 12:10:00,2026:10:04 19:30:00"` を渡す
 - **カメラを手で見るとき。** `$S/launch.sh "$run" signed-in meal-estimation UI_TEST_COMPOSER_DRAFTS=<名前>` で開き、「写真を撮る」を押す。同じ名前で開き直すと、送っていない写真と文が残っている（名前を渡さないと、起動のたびに空から始まる）

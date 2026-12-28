@@ -16,6 +16,7 @@
             case some
             case undelivered
             case none
+            case long
             case full
             case notRememberingHealthConditions
             case notRemembering
@@ -31,6 +32,7 @@
                 case .some, .notRememberingHealthConditions, .notRemembering: .sample
                 case .undelivered: .sample(bodies: ["えびは食べられない", "お酒は週末だけ飲む"], undeliveredCount: 1)
                 case .none: .empty
+                case .long: .sampleOfLongBodies(3)
                 case .full: .sample(bodies: (1...50).map { "覚えていること \($0)" })
                 }
             }

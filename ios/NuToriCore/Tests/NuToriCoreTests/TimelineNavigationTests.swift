@@ -439,6 +439,15 @@ struct TimelineNavigationTests {
             #expect(navigation.presentation == nil)
         }
 
+        @Test("食後のフィードバックの「自分で書く」を押すと、カメラを閉じて書くシートを出し、キャンセルでタイムラインに戻ること")
+        mutating func replacedByMealFeedbackInterest() {
+            _ = navigation.receive(.mealFeedbackInterestTapped, on: snapshot)
+            #expect(navigation.presentation == .mealFeedbackInterest)
+
+            _ = navigation.receive(.dismissed(.mealFeedbackInterest), on: snapshot)
+            #expect(navigation.presentation == nil)
+        }
+
         @Test("タイムラインを動かしても、開いたままにすること")
         mutating func staysOnScroll() {
             _ = navigation.receive(.timelineScrolled, on: snapshot)
