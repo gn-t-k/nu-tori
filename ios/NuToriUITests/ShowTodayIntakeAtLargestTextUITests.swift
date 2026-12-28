@@ -29,4 +29,13 @@ final class ShowTodayIntakeAtLargestTextUITests: XCTestCase {
         XCTAssertGreaterThanOrEqual(intake.minY, day.maxY)
         XCTAssertLessThanOrEqual(intake.maxY, app.addMealButton.frame.minY)
     }
+
+    func test_いちばん大きな文字でキーボードが出ているあいだは今日の残りを引っ込めて記録の見える所を残すこと() {
+        app.composerField.tap()
+        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["today-intake"].waitForNonExistence(timeout: 5))
+        XCTAssertGreaterThan(
+            app.addMealButton.frame.minY, app.buttons["day-list-button"].frame.maxY)
+        attachScreenshot(of: app, named: "いちばん大きな文字でキーボードを出したタイムライン")
+    }
 }

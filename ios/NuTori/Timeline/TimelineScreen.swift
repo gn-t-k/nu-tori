@@ -327,6 +327,7 @@ struct TimelineScreen: View {
                         of: timeline.days, hasGoal: snapshot.currentGoal != nil,
                         asksFirstMeal: snapshot.asksFirstMeal)
                 )
+                .scrollEdgeEffectStyle(.soft, for: .top)
                 .scrollDismissesKeyboard(.never)
                 .defaultScrollAnchor(.bottom, for: .initialOffset)
                 .defaultScrollAnchor(.bottom, for: .alignment)

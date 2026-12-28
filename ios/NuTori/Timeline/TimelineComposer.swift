@@ -39,7 +39,7 @@ struct TimelineComposer: View {
                     .padding(.horizontal)
             }
             VStack(spacing: 8) {
-                if let intake {
+                if let intake, !leavesOnlyFieldAboveKeyboard {
                     TodayIntakeButton(intake: intake, open: onIntake)
                         .transition(.opacity)
                 }
@@ -81,6 +81,7 @@ struct TimelineComposer: View {
                 aiReplyNote
             }
             .animation(Self.motion, value: intake)
+            .animation(Self.motion, value: leavesOnlyFieldAboveKeyboard)
             .animation(Self.motion, value: row(draft, fieldFocused) == .hidden)
             .animation(Self.motion, value: draft.photos)
             .animation(Self.motion, value: loadingPhotoCount)
@@ -120,6 +121,10 @@ struct TimelineComposer: View {
     @ScaledMetric(relativeTo: .body) private var weightScaleIconSize: CGFloat = 24
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.openURL) private var openURL
+
+    private var leavesOnlyFieldAboveKeyboard: Bool {
+        dynamicTypeSize.isAccessibilitySize && fieldFocused
+    }
 
     @ViewBuilder private var circleButtons: some View {
         AddMealMenuButton(

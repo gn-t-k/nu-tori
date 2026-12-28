@@ -70,7 +70,7 @@ struct DayListView: View {
             choose(day.day)
         } label: {
             ViewThatFits(in: .horizontal) {
-                HStack {
+                HStack(spacing: 8) {
                     column(name, asWideAs: Text("30日（水）"), alignment: .leading)
                     IntakeBarView(bar: bar)
                         .frame(minWidth: 44)
