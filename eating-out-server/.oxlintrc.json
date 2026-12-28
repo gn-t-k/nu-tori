@@ -49,7 +49,6 @@
     "vitest/require-top-level-describe": "error",
     "vitest/no-duplicate-hooks": "error"
   },
-  "ignorePatterns": ["worker-configuration.d.ts"],
   "overrides": [
     {
       "files": [

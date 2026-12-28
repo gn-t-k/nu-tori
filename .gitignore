@@ -5,6 +5,7 @@ DerivedData/
 xcuserdata/
 node_modules/
 .wrangler/
+.cloudflare/
 site/dist/
 worker-configuration.d.ts
 .scratch/

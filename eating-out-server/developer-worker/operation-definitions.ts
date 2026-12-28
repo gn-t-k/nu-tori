@@ -72,7 +72,7 @@ const requestFields = {
   url: z.string().max(maximumUrlLength),
 };
 const text = z.string().max(maximumTextLength);
-const amount = z.number().nonnegative();
+const amount = z.number();
 const row = z.strictObject({
   section: text.nullable(),
   name: text,

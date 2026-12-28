@@ -5,12 +5,9 @@
     "lib": ["ES2024"],
     "module": "Preserve",
     "moduleResolution": "Bundler",
+    "allowImportingTsExtensions": true,
     "noEmit": true,
-    "types": [
-      "./worker-configuration.d.ts",
-      "./developer-worker/worker-configuration.d.ts",
-      "@cloudflare/vitest-plugin/types"
-    ]
+    "types": ["./.cloudflare/types/index.d.ts", "@cloudflare/vitest-plugin/types"]
   },
-  "include": ["src", "developer-worker", "pdf-worker", "vitest.config.ts"]
+  "include": ["src", "developer-worker", "pdf-worker", "*.config.ts", "read-environment"]
 }

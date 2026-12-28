@@ -11,4 +11,7 @@ export const reasonsOfRememberedRows = [
   "section_not_in_table",
   "nutrient_not_in_table",
 ] as const;
-export type RowRejectionReason = "unsafe_text" | (typeof reasonsOfRememberedRows)[number];
+
+type ReasonOfForgottenRow = "unsafe_text" | "negative_value";
+
+export type RowRejectionReason = ReasonOfForgottenRow | (typeof reasonsOfRememberedRows)[number];

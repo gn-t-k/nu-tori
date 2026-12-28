@@ -54,16 +54,17 @@ describe("秘密の値が、本番で起きたときの手順の鍵の表に載�
     let result;
     before(() => {
       ({ root, result } = run({
-        "eating-out-server/wrangler.jsonc": '{ "secrets": { "required": ["NEW_MAIN_KEY"] } }',
-        "eating-out-server/developer-worker/wrangler.jsonc": '{ "secrets": { "required": ["NEW_DEVELOPER_KEY"] } }',
+        "eating-out-server/cloudflare.config.ts": "env: { ALL_STOPPED: bindings.text<string>(\"false\"), NEW_MAIN_KEY: bindings.secret() }",
+        "eating-out-server/developer-worker/cloudflare.config.ts": "env: {\n  NEW_DEVELOPER_KEY: bindings.secret(),\n}",
       }));
     });
     after(() => rmSync(root, { recursive: true, force: true }));
 
-    it("それぞれの宣言した場所と名前を出して落ちること", () => {
+    it("秘密の値だけを、それぞれの宣言した場所と名前を出して落ちること", () => {
       assert.equal(result.status, 1);
-      assert.match(result.stderr, /^eating-out-server\/wrangler\.jsonc: 秘密の値 NEW_MAIN_KEY が/m);
-      assert.match(result.stderr, /^eating-out-server\/developer-worker\/wrangler\.jsonc: 秘密の値 NEW_DEVELOPER_KEY が/m);
+      assert.match(result.stderr, /^eating-out-server\/cloudflare\.config\.ts: 秘密の値 NEW_MAIN_KEY が/m);
+      assert.match(result.stderr, /^eating-out-server\/developer-worker\/cloudflare\.config\.ts: 秘密の値 NEW_DEVELOPER_KEY が/m);
+      assert.doesNotMatch(result.stderr, /ALL_STOPPED/);
     });
   });
 
