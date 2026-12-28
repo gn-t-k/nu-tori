@@ -63,4 +63,5 @@ const createAcceptedCheck = (kcal: number): CheckedRegistration["check"] => ({
   rejectedRows: [],
   unreadRows: { count: 0, examples: [] },
   tableDate: null,
+  hasNotePer100: false,
 });

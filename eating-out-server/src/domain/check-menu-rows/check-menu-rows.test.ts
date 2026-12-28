@@ -153,7 +153,7 @@ describe("書き出した行と、元の表の照らし合わせ", () => {
           check({
             ...table,
             rows: mapRows(table.rows, (row, index) =>
-              index < count ? { ...row, kcal: 9999 } : row,
+              index < count ? { ...row, fat: null } : row,
             ),
           }).result,
       );

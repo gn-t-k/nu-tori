@@ -12,12 +12,14 @@ import type { SourceLine } from "../to-source-lines";
 import { assignOwnCells } from "./assign-own-cells";
 import { type Column, createColumn } from "./create-column";
 import { createLabelMatcher } from "./create-label-matcher";
+import { createPortionReader, isNotePer100 } from "./create-portion-reader";
 import { createTextFinder } from "./create-text-finder";
 import { findUnreadLines, type UnreadLines } from "./find-unread-lines";
-import { indexLines, isNumberCell, readNumbers } from "./index-lines";
-import { lineRules, type PlacedTable } from "./line-rules";
+import { indexLines, isNumberCell, type LineIndex, readNumbers } from "./index-lines";
+import { lineRules } from "./line-rules";
 import { headingWords, type HeadingWords, toHeadingWords } from "./heading-words";
 import { isPlaced, placeRows, type RowPlacement } from "./place-rows";
+import type { PlacedTable } from "./placed-table";
 import { reasonsOfRememberedRows, type RowRejectionReason } from "./row-rejection-reason";
 import { toLabel } from "./to-label";
 
@@ -39,6 +41,7 @@ export type CheckReport = {
   rejectedRows: RejectedRow[];
   unreadRows: { count: number; examples: string[] } | null;
   tableDate: string | null;
+  hasNotePer100: boolean;
 };
 
 export type MenuCheck = CheckReport &
@@ -49,7 +52,7 @@ export const checkMenuRows = (
   lines: readonly SourceLine[],
   now: Date,
 ): MenuCheck => {
-  const { checked, unread } = judgeRows(rows, lines);
+  const { checked, unread, hasNotePer100 } = judgeRows(rows, lines);
   const rejectedRows = checked.flatMap(({ row: { name, size }, reason }) =>
     reason === undefined ? [] : [{ name, size, reason }],
   );
@@ -59,6 +62,7 @@ export const checkMenuRows = (
     rejectedRows,
     unreadRows: unread && { count: unread.count, examples: unread.examples },
     tableDate: tableDate ?? null,
+    hasNotePer100,
   };
   const rejection =
     rejectOutdated(tableDate, now) ??
@@ -75,11 +79,12 @@ type JudgedRow = { row: MenuRow; reason: RowRejectionReason | undefined };
 const judgeRows = (
   rows: readonly MenuRow[],
   lines: readonly SourceLine[],
-): { checked: JudgedRow[]; unread: UnreadLines | null } => {
+): { checked: JudgedRow[]; unread: UnreadLines | null; hasNotePer100: boolean } => {
   const { dishes = [], adjustments = [] } = Object.groupBy(rows, (row) =>
     hasNegativeValue(row) ? "adjustments" : "dishes",
   );
-  const table = placeTable(dishes, lines);
+  const index = indexLines(lines);
+  const table = placeTable(dishes, index);
   const conflictingKeys = findConflictingKeys(dishes);
   return {
     checked: [
@@ -89,7 +94,10 @@ const judgeRows = (
       })),
       ...adjustments.map((row): JudgedRow => ({ row, reason: "negative_value" })),
     ],
-    unread: findUnreadLines(table.lines, table.placements, table.columns.kcal),
+    unread: findUnreadLines(index.lines, table),
+    hasNotePer100: index.lines.some(
+      ({ hasNumberCell, cells }) => !hasNumberCell && cells.some(({ text }) => isNotePer100(text)),
+    ),
   };
 };
 
@@ -104,12 +112,11 @@ const findRejectionReason = (
   return lineRules.find(({ isBroken }) => isBroken(placement, table))?.reason;
 };
 
-const placeTable = (rows: readonly MenuRow[], lines: readonly SourceLine[]): PlacedTable => {
+const placeTable = (rows: readonly MenuRow[], index: LineIndex): PlacedTable => {
   const labels = {
     name: createLabelMatcher(rows.map(({ name }) => name)),
     size: createLabelMatcher(rows.flatMap(({ size }) => size ?? [])),
   };
-  const index = indexLines(lines);
   const itemNames = new Set(rows.map(({ name }) => toLabel(name)));
   const energyColumn = createColumn(
     index.lines.flatMap((line) => line.cells.filter(isNumberCell).map((cell) => ({ line, cell }))),
@@ -139,7 +146,6 @@ const placeTable = (rows: readonly MenuRow[], lines: readonly SourceLine[]): Pla
   );
   const rowsByItemName = Map.groupBy(rows, ({ name }) => toLabel(name));
   return {
-    lines: index.lines,
     linesByPage: Map.groupBy(index.lines, ({ page }) => page),
     placements,
     labels,
@@ -169,6 +175,7 @@ const placeTable = (rows: readonly MenuRow[], lines: readonly SourceLine[]): Pla
         sameItem.flatMap(({ size }) => (size === null ? [] : [toLabel(size)])),
       ]),
     ),
+    readPortion: createPortionReader(index.lines),
     isWritten: createTextFinder(index.lines),
   };
 };
@@ -233,12 +240,13 @@ const maximumRejectedShare = 0.3;
 const rejectManyUnreadRows = (unread: UnreadLines | null): TableRejection | undefined => {
   if (unread === null) return undefined;
   const rowCount = unread.count + unread.readCount;
-  return unread.count > rowCount * maximumUnreadShare
+  return unread.count > Math.max(rowCount * maximumUnreadShare, toleratedUnreadCount)
     ? { reason: "too_many_unread_rows", unreadCount: unread.count, rowCount }
     : undefined;
 };
 
 const maximumUnreadShare = 0.1;
+const toleratedUnreadCount = 1;
 
 const rejectEnergyMismatch = (rows: readonly MenuRow[]): TableRejection | undefined => {
   const energies = rows.flatMap(({ kcal, protein, fat, carbohydrate }) =>

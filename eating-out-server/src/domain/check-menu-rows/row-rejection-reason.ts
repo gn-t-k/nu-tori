@@ -8,7 +8,7 @@ export const reasonsOfRememberedRows = [
   "macronutrients_partly_omitted",
   "macronutrients_omitted",
   "energy_not_labeled",
-  "energy_per_100",
+  "amount_per_100",
   "protein_not_labeled",
   "fat_not_labeled",
   "carbohydrate_not_labeled",

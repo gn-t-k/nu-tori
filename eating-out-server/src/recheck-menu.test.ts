@@ -49,6 +49,7 @@ describe("登録した店の表の確かめ直し", () => {
           rejectedRows: [],
           unreadRows: null,
           tableDate: null,
+          hasNotePer100: false,
         },
       });
       expect(await search()).toMatchObject({ ...found(700), stale: false, working: false });

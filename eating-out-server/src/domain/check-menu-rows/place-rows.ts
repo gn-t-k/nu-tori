@@ -46,6 +46,10 @@ export const hasRowNumbers = (
   );
 };
 
+export const countAmounts = ({ kcal, protein, fat, carbohydrate, salt, others }: MenuRow): number =>
+  [kcal, protein, fat, carbohydrate, salt].filter((amount) => amount !== null).length +
+  others.length;
+
 const includesInOrder = (numbers: readonly number[], wanted: readonly number[]): boolean => {
   let from = 0;
   return wanted.every((amount) => {

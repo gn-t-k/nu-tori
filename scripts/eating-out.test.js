@@ -342,6 +342,13 @@ describe("外食サーバーを開発者が操作するコマンド", () => {
       reply.body = { result: "registered", menu: "added", savedSizeCount: 1, rejectedRows: [], unreadRows: null, tableDate: null };
       const result = await run(args);
       assert.match(result.stdout, /表の日付: 書かれていない\n書き出していない行: .*数えられない/u);
+      assert.doesNotMatch(result.stdout, /100g/u);
+    });
+
+    it("100g あたりの文があれば、あると出すこと", async () => {
+      reply.body = { result: "registered", menu: "added", savedSizeCount: 1, rejectedRows: [], unreadRows: null, tableDate: null, hasNotePer100: true };
+      const result = await run(args);
+      assert.match(result.stdout, /100g あたりの文がある/u);
     });
 
     it("前の表との違いが大きければ、両方の表と --replace を出して落ち、付ければ確かめたと伝えること", async () => {

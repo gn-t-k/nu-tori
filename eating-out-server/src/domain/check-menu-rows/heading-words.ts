@@ -5,6 +5,7 @@ export type Nutrient = "kcal" | "protein" | "fat" | "carbohydrate" | "salt";
 export type HeadingWords = {
   isAnyNutrient: (text: string) => boolean;
   isOwn: (text: string) => boolean;
+  isExactlyOwn: (cellText: string) => boolean;
 };
 
 export const energyWord = /[(]?kcal[)]?|カロリー|エネルギー|熱量/u;
@@ -27,31 +28,51 @@ const nutrientName = new RegExp(
     .join("|"),
   "u",
 );
+const nutrientNames = new RegExp(nutrientName, "gu");
 const unitInParentheses = /[(](?:m|μ)?g[)]/u;
+const decoration = /相当量|質|総量|[(](?:kcal|kj|(?:m|μ)?g)[)]|[()・:/※*]/gu;
 
-const isNutrientName = (text: string): boolean => nutrientName.test(text);
+export const isNutrientName = (text: string): boolean => nutrientName.test(text);
+
+export const removeNutrientNames = (text: string): string =>
+  text.replaceAll(nutrientNames, "").replaceAll(decoration, "");
+
+export const isOnlyNutrientName = (text: string): boolean =>
+  /^\d*$/u.test(removeNutrientNames(text));
+
+const fullNames = new Map([
+  ["p", "たんぱく質"],
+  ["f", "脂質"],
+  ["c", "炭水化物"],
+  ["塩", "食塩"],
+]);
+
+export const spellOutNutrient = (text: string): string =>
+  text.replace(/^[pfc塩](?=(?:[([]?g[)\]]?)?$)/u, (short) => fullNames.get(short) ?? short);
+
+const createHeadingWords = (
+  isOwn: HeadingWords["isOwn"],
+  isAnyNutrient = isNutrientName,
+): HeadingWords => ({ isAnyNutrient, isOwn, isExactlyOwn: () => true });
 
 export const headingWords: Record<Nutrient, HeadingWords> = {
-  kcal: {
-    isAnyNutrient: (text) => isNutrientName(text) || unitInParentheses.test(text),
-    isOwn: (text) => energyWord.test(text) && (text.includes("kcal") || !text.includes("kj")),
-  },
-  protein: { isAnyNutrient: isNutrientName, isOwn: (text) => ownWords.protein.test(text) },
-  fat: { isAnyNutrient: isNutrientName, isOwn: (text) => ownWords.fat.test(text) },
-  carbohydrate: {
-    isAnyNutrient: isNutrientName,
-    isOwn: (text) => ownWords.carbohydrate.test(text),
-  },
-  salt: { isAnyNutrient: isNutrientName, isOwn: (text) => ownWords.salt.test(text) },
+  kcal: createHeadingWords(
+    (text) => energyWord.test(text) && (text.includes("kcal") || !text.includes("kj")),
+    (text) => isNutrientName(text) || unitInParentheses.test(text),
+  ),
+  protein: createHeadingWords((text) => ownWords.protein.test(text)),
+  fat: createHeadingWords((text) => ownWords.fat.test(text)),
+  carbohydrate: createHeadingWords((text) => ownWords.carbohydrate.test(text)),
+  salt: createHeadingWords((text) => ownWords.salt.test(text)),
 };
 
 export const toHeadingWords = (nutrient: string): HeadingWords => {
   const label = toLabel(nutrient);
   const isOwn = (text: string): boolean => toLabel(text).includes(label);
-  return { isAnyNutrient: (text) => isNutrientName(text) || isOwn(text), isOwn };
+  return {
+    isAnyNutrient: (text) => isNutrientName(text) || isOwn(text),
+    isOwn,
+    isExactlyOwn: (cellText) =>
+      toLabel(cellText.replace(/[([](?:kcal|kj|(?:m|μ)?g|ml|%)[)\]]$/u, "")) === label,
+  };
 };
-
-const decoration = /相当量|質|総量|[(](?:kcal|kj|(?:m|μ)?g)[)]|[()・:/※*\d]/gu;
-
-export const isOnlyNutrientName = (text: string): boolean =>
-  text.replaceAll(new RegExp(nutrientName, "gu"), "").replaceAll(decoration, "") === "";

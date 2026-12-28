@@ -3,13 +3,13 @@ import type { IndexedLine } from "./index-lines";
 import { listCellsAbove, overlapsHorizontally } from "./list-cells-above";
 import { type HeadingWords, isOnlyNutrientName } from "./heading-words";
 
-export type Heading = Pick<SourceCell, "text" | "y">;
+export type Heading = { start: SourceCell; text: string };
 export type NumberCell = { line: IndexedLine; cell: SourceCell };
 export type HeadedCell = NumberCell & { heading: Heading };
 
 // 見出しの真下にある数字の列。2ページ目からのように見出しの無い所では、前のページの列の位置で決める
 export type Column = {
-  listHeadedCells: (line: IndexedLine) => readonly HeadedCell[];
+  listHeadedPlaces: (line: IndexedLine) => readonly HeadedCell[];
   findHeadedCell: (found: NumberCell) => HeadedCell | undefined;
 };
 
@@ -19,38 +19,61 @@ export const createColumn = (numberCells: readonly NumberCell[], words: HeadingW
   );
   const headed = numberCells.flatMap((found) => {
     const heading = headings.get(found.cell);
-    return heading !== undefined && words.isOwn(heading.text) ? [{ ...found, heading }] : [];
+    return heading !== undefined && isOwnHeading(heading, found.line, words)
+      ? [{ ...found, heading }]
+      : [];
   });
   const headedByCell = new Map(headed.map((found) => [found.cell, found]));
-  const headedByPage = Map.groupBy(headed, ({ line }) => line.page);
-  const listHeadedCells = (line: IndexedLine): readonly HeadedCell[] => {
-    const page = headedByPage.has(line.page)
+  const placesByPage = new Map(
+    [...Map.groupBy(headed, ({ line }) => line.page)].map(([page, onPage]) => [
+      page,
+      listDistinctPlaces(onPage),
+    ]),
+  );
+  const listHeadedPlaces = (line: IndexedLine): readonly HeadedCell[] => {
+    const page = placesByPage.has(line.page)
       ? line.page
       : headed.findLast((other) => other.line.index < line.index)?.line.page;
-    return page === undefined ? [] : (headedByPage.get(page) ?? []);
+    return page === undefined ? [] : (placesByPage.get(page) ?? []);
   };
   return {
-    listHeadedCells,
+    listHeadedPlaces,
     findHeadedCell: ({ line, cell }) => {
       const heading = headings.get(cell);
       return (
         headedByCell.get(cell) ??
         (heading !== undefined && isOnlyNutrientName(heading.text)
           ? undefined
-          : listHeadedCells(line).find((headedCell) => overlapsHorizontally(headedCell.cell, cell)))
+          : listHeadedPlaces(line).find((place) => overlapsHorizontally(place.cell, cell)))
       );
     },
   };
 };
 
+const listDistinctPlaces = (headed: readonly HeadedCell[]): HeadedCell[] =>
+  [...Map.groupBy(headed, ({ cell }) => `${cell.x} ${cell.width}`).values()].flatMap(
+    ([first]) => first ?? [],
+  );
+
+const isOwnHeading = (
+  { start, text }: Heading,
+  { textCellsOnPage }: IndexedLine,
+  { isOwn, isExactlyOwn }: HeadingWords,
+): boolean =>
+  isOwn(text) &&
+  (isExactlyOwn(start.text) ||
+    !textCellsOnPage.some(
+      (other) => Math.abs(other.y - start.y) < start.height && isExactlyOwn(other.text),
+    ));
+
 const findClosestHeading = ({ line, cell }: NumberCell, words: HeadingWords): Heading | undefined =>
   [
-    listCellsAbove(line, cell, (above) => overlapsHorizontally(above, cell)),
+    listCellsAbove(line, cell),
     listCellsAbove(line, cell, (above) => isSlightlyOffColumn(above, cell, line)),
   ]
     .map((cellsAbove) => findLastNutrient(cellsAbove, words))
     .filter((heading) => heading !== undefined)
-    .toSorted((a, b) => b.y - a.y)[0];
+    .toSorted((a, b) => b.start.y - a.start.y)[0];
 
 const findLastNutrient = (
   cellsAbove: readonly SourceCell[],
@@ -63,7 +86,7 @@ const findLastNutrient = (
       .join("");
   const index = cellsAbove.findLastIndex((_, position) => isAnyNutrient(readDownward(position)));
   const start = cellsAbove[index];
-  return start === undefined ? undefined : { y: start.y, text: readDownward(index) };
+  return start === undefined ? undefined : { start, text: readDownward(index) };
 };
 
 const maximumVerticalWordLength = 8;

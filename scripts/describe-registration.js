@@ -9,8 +9,9 @@ const describeRegistration = (answer) => {
   return [outcome, `入れた値 ${answer.savedSizeCount}件（品と大きさの組）`, ...describeReport(answer)].join("\n");
 };
 
-const describeReport = ({ tableDate, unreadRows, rejectedRows }) => [
+const describeReport = ({ tableDate, hasNotePer100, unreadRows, rejectedRows }) => [
   tableDate === null ? "表の日付: 書かれていない" : `表の日付: ${tableDate}`,
+  ...(hasNotePer100 ? ["100g あたりの文がある。1食の値の表か確かめる"] : []),
   ...describeUnreadRows(unreadRows),
   ...describeRejectedRows(rejectedRows),
 ];
@@ -67,13 +68,13 @@ const ROW_REASONS = new Map([
   ["conflicting_values", "同じ品と大きさで、違う値の行がある"],
   ["numbers_not_on_line", "元の表の1行に、この値が並んでいない"],
   ["name_not_on_line", "値のある行に、この品名が無い"],
-  ["size_not_on_line", "値のある行に、この大きさが無い"],
+  ["size_not_on_line", "値のある行と列の見出しに、この大きさが無い"],
   ["size_omitted", "元の表には大きさがあるのに、書かれていない"],
   ["line_of_another_item", "別の品の行の値になっている"],
   ["macronutrients_partly_omitted", "PFC の一部だけが抜けている"],
   ["macronutrients_omitted", "元の表には PFC があるのに、書かれていない"],
   ["energy_not_labeled", "kcal が、熱量の列の値ではない"],
-  ["energy_per_100", "kcal が、100g か 100ml あたりの値になっている。1食あたりの列が無ければ、大きさに 100g などと書く"],
+  ["amount_per_100", "kcal か栄養の値が、100g か 100ml あたりになっている。1食あたりの列が無ければ、大きさに 100g などと書く"],
   ["protein_not_labeled", "たんぱく質が、たんぱく質の列の値ではない"],
   ["fat_not_labeled", "脂質が、脂質の列の値ではない"],
   ["carbohydrate_not_labeled", "炭水化物が、炭水化物の列の値ではない（糖質と食物繊維は others に書く）"],
