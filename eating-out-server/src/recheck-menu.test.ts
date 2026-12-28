@@ -199,7 +199,7 @@ describe("登録した店の表の確かめ直し", () => {
     });
 
     describe("止めてあるホストへ転送されるとき", () => {
-      test("そこへ取りに行かず、値は返し続けること", async () => {
+      test("そこへ取りに行かず、値は返し続け、1日待ってから確かめ直すこと", async () => {
         const hopUrl = "https://hop.www.sample.example/menu";
         site[menuUrl] = redirect(hopUrl);
         site[hopUrl] = page(700);
@@ -208,8 +208,9 @@ describe("登録した店の表の確かめ直し", () => {
         await search();
         await finishRecheck();
         expect(listRequestedUrls(fetchSpy)).not.toContainEqual(expect.stringContaining("hop."));
-        expect(await countRows()).toMatchObject({ check_confirmations: 1, check_failures: 0 });
-        expect(await search()).toMatchObject(found(700));
+        expect(await search()).toMatchObject({ ...found(700), stale: true, working: false });
+        vi.advanceTimersByTime(day);
+        expect(await search()).toMatchObject({ working: true });
       });
     });
 

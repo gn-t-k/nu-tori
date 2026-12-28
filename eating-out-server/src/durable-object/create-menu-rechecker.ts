@@ -55,7 +55,7 @@ export const createMenuRechecker = (ctx: DurableObjectState, env: Env): MenuRech
       domains: [...domains, ...passedHosts],
     });
     const reason = findFailureReason(reading, current);
-    if (isStopped || reason === "stopped" || findLastCheck(db, shop.id)?.id !== checkId) {
+    if (isStopped || findLastCheck(db, shop.id)?.id !== checkId) {
       deleteCheck(checkId, shop.id, startedAt);
       return;
     }
@@ -94,8 +94,10 @@ export const createMenuRechecker = (ctx: DurableObjectState, env: Env): MenuRech
 const findFailureReason = (
   reading: R.Result<SourceFingerprint, SourceFailure>,
   { contentHash }: CurrentMenu,
-): SourceFailure["reason"] | "content_changed" | undefined => {
-  if (R.isFailure(reading)) return reading.error.reason;
+): Exclude<SourceFailure["reason"], "stopped"> | "content_changed" | undefined => {
+  if (R.isFailure(reading)) {
+    return reading.error.reason === "stopped" ? "source_error" : reading.error.reason;
+  }
   return reading.value.contentHash === contentHash ? undefined : "content_changed";
 };
 
