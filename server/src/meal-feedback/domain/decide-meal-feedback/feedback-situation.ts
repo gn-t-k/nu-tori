@@ -3,18 +3,20 @@ import { compareEatenOrder } from "../compare-eaten-order";
 import type { MainNutrition } from "../main-nutrition";
 import type {
   MealFeedbackSource,
-  MealFeedbackSourceContents,
+  MealFeedbackSourceDish,
   MealFeedbackSourceMeal,
   PreviousMealFeedback,
 } from "../meal-feedback-source";
-import { computeMealSlot, type MealSlot } from "./compute-meal-slot";
+import { computeMealSlot, type MealSlot } from "../meal-slot";
+import { roundNutrition, sumMealNutrition } from "./sum-meal-nutrition";
 
 export type FeedbackSituation = {
   meal: FeedbackMeal;
-  todayMeals: readonly FeedbackMeal[];
+  earlierMealsToday: readonly FeedbackMeal[];
+  // 新しい順
   pastMeals: readonly FeedbackMeal[];
-  fullyRecordedPastDays: readonly RecordedDay[];
-  dayBalance: { guide: MainNutrition; total: MainNutrition } | undefined;
+  dayTotal: MainNutrition | undefined;
+  guide: MainNutrition | undefined;
   isRecordedLate: boolean;
   previousFeedbacks: readonly (PreviousMealFeedback & { daysAgo: number })[];
 };
@@ -22,112 +24,40 @@ export type FeedbackSituation = {
 export type FeedbackMeal = {
   daysAgo: number;
   slot: MealSlot;
-  name: string;
-  dishKey: string;
-  nutrition: MainNutrition;
-  dishes: MealFeedbackSourceContents["dishes"];
-};
-
-export type RecordedDay = {
-  daysAgo: number;
-  meals: readonly FeedbackMeal[];
-  total: MainNutrition;
+  dishes: readonly MealFeedbackSourceDish[] | undefined;
 };
 
 export const createFeedbackSituation = (
   source: MealFeedbackSource,
   current: MealFeedbackSourceMeal,
-): FeedbackSituation | undefined => {
-  const daysAgoOf = (calendarDay: string) => countDaysBetween(calendarDay, current.calendarDay);
-  const toFeedbackMeals = (meals: readonly MealFeedbackSourceMeal[]): FeedbackMeal[] =>
-    meals.flatMap((meal) =>
-      meal.contents === undefined
-        ? []
-        : [toFeedbackMeal(meal, meal.contents, daysAgoOf(meal.calendarDay))],
-    );
-  const [meal] = toFeedbackMeals([current]);
-  if (meal === undefined) {
-    return undefined;
-  }
-  const meals = source.meals.toSorted(compareEatenOrder);
-  const today = meals.filter(({ calendarDay }) => calendarDay === current.calendarDay);
-  const past = meals.filter(({ calendarDay }) => calendarDay < current.calendarDay);
+): FeedbackSituation => {
+  const toFeedbackMeal = ({
+    calendarDay,
+    localTime,
+    dishes,
+  }: MealFeedbackSourceMeal): FeedbackMeal => ({
+    daysAgo: countDaysBetween(calendarDay, current.calendarDay),
+    slot: computeMealSlot(localTime),
+    dishes,
+  });
+  const meal = toFeedbackMeal(current);
+  const others = source.meals
+    .filter(({ id }) => id !== current.id)
+    .toSorted(compareEatenOrder)
+    .map(toFeedbackMeal);
+  const earlierMealsToday = others.filter(({ daysAgo }) => daysAgo === 0);
   return {
     meal,
-    todayMeals: toFeedbackMeals(today),
-    pastMeals: toFeedbackMeals(past),
-    fullyRecordedPastDays: [...Map.groupBy(past, ({ calendarDay }) => calendarDay).entries()]
-      .toReversed()
-      .flatMap(([calendarDay, dayMeals]) => {
-        const recorded = toFeedbackMeals(dayMeals);
-        return recorded.length === dayMeals.length && coversMainMeals(recorded)
-          ? [{ daysAgo: daysAgoOf(calendarDay), meals: recorded, total: sumNutrition(dayMeals) }]
-          : [];
-      }),
-    dayBalance:
-      source.dailyGuide === undefined || today.some(({ contents }) => contents === undefined)
-        ? undefined
-        : { guide: roundNutrition(source.dailyGuide), total: sumNutrition(today) },
+    earlierMealsToday,
+    pastMeals: others.filter(({ daysAgo }) => daysAgo > 0).toReversed(),
+    dayTotal: sumMealNutrition([...earlierMealsToday, meal]),
+    guide: source.dailyGuide === undefined ? undefined : roundNutrition(source.dailyGuide),
     isRecordedLate: current.sentAt.getTime() - current.eatenAt.getTime() > lateRecordMilliseconds,
     previousFeedbacks: source.previousFeedbacks.map((feedback) => ({
       ...feedback,
-      daysAgo: daysAgoOf(feedback.calendarDay),
+      daysAgo: countDaysBetween(feedback.calendarDay, current.calendarDay),
     })),
   };
 };
 
 const lateRecordMilliseconds = 4 * 60 * 60 * 1000;
-
-const coversMainMeals = (meals: readonly FeedbackMeal[]): boolean =>
-  (["朝", "昼", "夜"] as const).every((slot) => meals.some((meal) => meal.slot === slot));
-
-const toFeedbackMeal = (
-  { localTime }: MealFeedbackSourceMeal,
-  { nutrition, dishes }: MealFeedbackSourceContents,
-  daysAgo: number,
-): FeedbackMeal => ({
-  daysAgo,
-  slot: computeMealSlot(localTime),
-  name: composeMealName(dishes),
-  dishKey: [...new Set(dishes.map(({ name }) => name))].toSorted().join("\n"),
-  nutrition: roundNutrition(nutrition),
-  dishes,
-});
-
-const composeMealName = (dishes: MealFeedbackSourceContents["dishes"]): string =>
-  dishes.length <= 2
-    ? dishes.map(({ name }) => name).join("と")
-    : `${dishes
-        .toSorted((a, b) => b.energyKcal - a.energyKcal)
-        .slice(0, 2)
-        .map(({ name }) => name)
-        .join("と")}など`;
-
-// アプリの1日の合計と同じ数になるよう、足してから丸める
-const sumNutrition = (meals: readonly MealFeedbackSourceMeal[]): MainNutrition =>
-  roundNutrition(
-    meals.reduce<MainNutrition>(
-      (sum, { contents }) =>
-        contents === undefined
-          ? sum
-          : {
-              energyKcal: sum.energyKcal + contents.nutrition.energyKcal,
-              protein: sum.protein + contents.nutrition.protein,
-              fat: sum.fat + contents.nutrition.fat,
-              carbohydrate: sum.carbohydrate + contents.nutrition.carbohydrate,
-            },
-      { energyKcal: 0, protein: 0, fat: 0, carbohydrate: 0 },
-    ),
-  );
-
-const roundNutrition = ({
-  energyKcal,
-  protein,
-  fat,
-  carbohydrate,
-}: MainNutrition): MainNutrition => ({
-  energyKcal: Math.round(energyKcal),
-  protein: Math.round(protein),
-  fat: Math.round(fat),
-  carbohydrate: Math.round(carbohydrate),
-});

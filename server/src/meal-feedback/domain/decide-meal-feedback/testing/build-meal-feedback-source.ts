@@ -1,57 +1,30 @@
 import { generateRecordId } from "../../../../domain/record-id";
 import type {
   MealFeedbackSource,
-  MealFeedbackSourceContents,
+  MealFeedbackSourceDish,
   MealFeedbackSourceMeal,
 } from "../../meal-feedback-source";
-
-type SourceDish = MealFeedbackSourceContents["dishes"][number] & {
-  protein: number;
-  fat: number;
-  carbohydrate: number;
-};
 
 const dish = (
   name: string,
   [energyKcal, protein, fat, carbohydrate]: readonly [number, number, number, number],
-  ingredients: readonly (readonly [string, number])[] = [],
-): SourceDish => ({
+  ingredientNames: readonly string[] = [],
+): MealFeedbackSourceDish => ({
   name,
-  energyKcal,
-  protein,
-  fat,
-  carbohydrate,
-  ingredients: ingredients.map(([ingredientName, kcal]) => ({
-    name: ingredientName,
-    energyKcal: kcal,
-  })),
+  nutrition: { energyKcal, protein, fat, carbohydrate },
+  ingredientNames,
+});
+
+const unknownDish = (name: string): MealFeedbackSourceDish => ({
+  name,
+  nutrition: undefined,
+  ingredientNames: [],
 });
 
 const meal = (
   calendarDay: string,
   localTime: string,
-  dishes: readonly SourceDish[],
-  { recordedAfterMinutes = 0 }: { recordedAfterMinutes?: number } = {},
-): MealFeedbackSourceMeal => {
-  const total = (key: "energyKcal" | "protein" | "fat" | "carbohydrate") =>
-    dishes.reduce((sum, item) => sum + item[key], 0);
-  return {
-    ...unknownMeal(calendarDay, localTime, { recordedAfterMinutes }),
-    contents: {
-      nutrition: {
-        energyKcal: total("energyKcal"),
-        protein: total("protein"),
-        fat: total("fat"),
-        carbohydrate: total("carbohydrate"),
-      },
-      dishes,
-    },
-  };
-};
-
-const unknownMeal = (
-  calendarDay: string,
-  localTime: string,
+  dishes: readonly MealFeedbackSourceDish[] | undefined,
   { recordedAfterMinutes = 0 }: { recordedAfterMinutes?: number } = {},
 ): MealFeedbackSourceMeal => {
   const eatenAt = new Date(`${calendarDay}T${localTime}:00Z`);
@@ -61,7 +34,7 @@ const unknownMeal = (
     sentAt: new Date(eatenAt.getTime() + recordedAfterMinutes * 60_000),
     calendarDay,
     localTime,
-    contents: undefined,
+    dishes,
   };
 };
 
@@ -84,4 +57,4 @@ const source = (
   };
 };
 
-export const buildMealFeedbackSource = { dish, meal, unknownMeal, source };
+export const buildMealFeedbackSource = { dish, unknownDish, meal, source };

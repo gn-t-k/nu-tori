@@ -72,6 +72,17 @@ const oyakodon: IdentifiedDishes = {
   ],
 };
 
+const toast: IdentifiedDishes = {
+  dishes: [
+    {
+      name: "トースト",
+      quantity: 1,
+      unit: "枚",
+      ingredients: [ingredient("食パン", [230, 6, 9, 31])],
+    },
+  ],
+};
+
 const appVersion = "1.4.0";
 
 describe("食後のフィードバックを作る", () => {
@@ -102,6 +113,17 @@ describe("食後のフィードバックを作る", () => {
     );
     await putMealPhoto(sessionToken, photoId);
     return mealId;
+  };
+
+  const recordAfterEatingTwice = async (firstDaysAgo: number) => {
+    for (const daysAgo of [firstDaysAgo, 1]) {
+      const eatenAt = Date.parse(`${addDays(today, -daysAgo)}T12:00:00+09:00`);
+      await recordMeal({ meal: { eatenAt, sentAt: eatenAt } });
+    }
+    await runEstimationAlarm(accountId);
+    mockCreateEstimationProviderOk({ identifiedDishes: toast });
+    await recordMeal();
+    await runEstimationAlarm(accountId);
   };
 
   const pullRecordChanges = async () =>
@@ -148,24 +170,40 @@ describe("食後のフィードバックを作る", () => {
       ]);
     });
 
-    test("提供元に、選んだ話題と記録から出した事実を渡すこと", () => {
+    test("提供元に、記録から出した材料を渡すこと", () => {
       expect(writeFeedback.mock.calls.map(([request]) => request)).toEqual([
         {
-          topic: "energy_breakdown",
-          facts: [
-            "いまの食事: 親子丼、680 kcal",
-            "ごはん: 400 kcal（この食事の約59%）",
-            "鶏もも肉: 280 kcal（この食事の約41%）",
-            "次の食事の例: 添えない",
-          ],
-          recentBodies: [],
+          meal: {
+            slot: "昼",
+            dishes: [
+              {
+                name: "親子丼",
+                mainIngredients: ["ごはん", "鶏もも肉"],
+                nutrition: { energyKcal: 680, protein: 30, fat: 18, carbohydrate: 94 },
+              },
+            ],
+          },
+          earlierMealsToday: [],
+          unrecordedSlots: ["朝"],
+          pastMeals: [],
+          dayTotal: { energyKcal: 680, protein: 30, fat: 18, carbohydrate: 94 },
+          guide: undefined,
+          upcomingSlots: ["夜"],
+          usualDishes: [],
           personalNotes: [],
-          dishNames: ["親子丼"],
+          recentBodies: [],
+          priority: undefined,
         },
       ]);
     });
 
-    test("話題と本文を含めず、結果と使ったトークンを利用の出来事で送ること", () => {
+    test("先に伝えることが無ければ、知りたいことに合わせて書いたと残すこと", async () => {
+      expect(await readRows(accountId, "SELECT meal_id, topic FROM meal_feedback_topics")).toEqual([
+        { meal_id: mealId, topic: "interest" },
+      ]);
+    });
+
+    test("先に伝えたことと本文を含めず、結果と使ったトークンを利用の出来事で送ること", () => {
       expect(
         readPostHogCapturedEvents(captureSpy).filter(
           ({ event }) => event === "meal_feedback_ended",
@@ -229,22 +267,23 @@ describe("食後のフィードバックを作る", () => {
     });
   });
 
-  describe("1日の目安があるとき", () => {
+  describe("昼までで、夜に使える分が少なくなったとき", () => {
     let writeFeedback: ReturnType<typeof mockCreateMealFeedbackProviderOk>;
     beforeEach(async () => {
       writeFeedback = mockCreateMealFeedbackProviderOk();
-      await createDailyGuide({ energyKcal: 1900 });
+      await createDailyGuide({ energyKcal: 800 });
       await recordMeal();
       await runEstimationAlarm(accountId);
     });
 
-    test("残りのカロリーを話題にすること", () => {
-      expect(writeFeedback.mock.calls.map(([request]) => request)).toEqual([
-        expect.objectContaining({
-          topic: "remaining_energy",
-          facts: expect.arrayContaining(["1日の目安 1900 kcal のうち、残りは 1220 kcal"]),
-        }),
-      ]);
+    test("先に伝えることとして提供元に渡し、その種類を残すこと", async () => {
+      expect({
+        priorities: writeFeedback.mock.calls.map(([{ priority }]) => priority),
+        topics: await readRows(accountId, "SELECT topic FROM meal_feedback_topics"),
+      }).toEqual({
+        priorities: [{ type: "little_energy_left", remainingKcal: 120, usualDinnerKcal: 280 }],
+        topics: [{ topic: "little_energy_left" }],
+      });
     });
   });
 
@@ -363,7 +402,7 @@ describe("食後のフィードバックを作る", () => {
     });
   });
 
-  describe("話題を決める処理がエラーを投げたとき", () => {
+  describe("伝えることを決める処理がエラーを投げたとき", () => {
     let mealId: string;
     beforeEach(async () => {
       mockCreateMealFeedbackProviderOk();
@@ -480,28 +519,24 @@ describe("食後のフィードバックを作る", () => {
     });
   });
 
-  describe("15日前とおとといと昨日に記録があり、朝に記録したとき", () => {
+  describe("昨日も食べた料理があり、違う料理を記録したとき", () => {
     let writeFeedback: ReturnType<typeof mockCreateMealFeedbackProviderOk>;
-    beforeEach(async () => {
+    beforeEach(() => {
       writeFeedback = mockCreateMealFeedbackProviderOk();
-      vi.setSystemTime(Date.parse(`${today}T09:00:00+09:00`));
-      await createDailyGuide({ energyKcal: 1900, proteinG: 118 });
-      const pastMeals = [
-        { daysAgo: 15, times: ["08:00", "09:30", "12:00", "19:00"] },
-        { daysAgo: 2, times: ["08:00", "12:00", "19:00"] },
-        { daysAgo: 1, times: ["08:00", "12:00", "19:00"] },
-      ].flatMap(({ daysAgo, times }) =>
-        times.map((time) => Date.parse(`${addDays(today, -daysAgo)}T${time}:00+09:00`)),
-      );
-      for (const eatenAt of pastMeals) {
-        await recordMeal({ meal: { eatenAt, sentAt: eatenAt } });
-      }
-      await recordMeal();
-      await runEstimationAlarm(accountId);
     });
 
-    test("15日前を、途中の時刻からの食事だけで1日と数えないこと", () => {
-      expect(writeFeedback.mock.calls.map(([{ topic }]) => topic)).toEqual(["remaining_energy"]);
+    test("1回目が14日前なら、いつもの料理として渡すこと", async () => {
+      await recordAfterEatingTwice(14);
+
+      expect(writeFeedback.mock.lastCall?.[0].usualDishes.map(({ name }) => name)).toEqual([
+        "親子丼",
+      ]);
+    });
+
+    test("1回目が15日前なら、いつもの料理としないこと", async () => {
+      await recordAfterEatingTwice(15);
+
+      expect(writeFeedback.mock.lastCall?.[0].usualDishes).toEqual([]);
     });
   });
 });

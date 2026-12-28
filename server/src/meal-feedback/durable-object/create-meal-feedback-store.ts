@@ -6,8 +6,6 @@ import { mealFeedbackTables } from "./meal-feedback-tables";
 const {
   mealFeedbackDecisions,
   mealFeedbackTopics,
-  mealFeedbackTopicNutrients,
-  mealFeedbackSuggestions,
   mealFeedbacks,
   mealFeedbackCalls,
   mealFeedbackSettingQuestions,
@@ -39,29 +37,14 @@ export const createMealFeedbackStore = (db: DrizzleSqliteDODatabase): MealFeedba
       .select({
         decidedAt: mealFeedbackDecisions.decidedAt,
         topic: mealFeedbackTopics.topic,
-        nutrient: mealFeedbackTopicNutrients.nutrient,
-        suggestionReason: mealFeedbackSuggestions.reason,
         body: mealFeedbacks.body,
       })
       .from(mealFeedbackDecisions)
       .innerJoin(mealFeedbackTopics, eq(mealFeedbackTopics.mealId, mealFeedbackDecisions.mealId))
       .innerJoin(mealFeedbacks, eq(mealFeedbacks.mealId, mealFeedbackDecisions.mealId))
-      .leftJoin(
-        mealFeedbackTopicNutrients,
-        eq(mealFeedbackTopicNutrients.mealId, mealFeedbackDecisions.mealId),
-      )
-      .leftJoin(
-        mealFeedbackSuggestions,
-        eq(mealFeedbackSuggestions.mealId, mealFeedbackDecisions.mealId),
-      )
       .where(gte(mealFeedbackDecisions.decidedAt, from))
       .orderBy(asc(mealFeedbackDecisions.decidedAt), asc(mealFeedbackDecisions.mealId))
-      .all()
-      .map(({ nutrient, suggestionReason, ...row }) => ({
-        ...row,
-        nutrient: nutrient ?? undefined,
-        suggestionReason: suggestionReason ?? undefined,
-      })),
+      .all(),
   findWrittenSince: (from) =>
     db.select().from(mealFeedbacks).where(gte(mealFeedbacks.writtenAt, from)).all(),
   countCallsAfter: (after) =>
@@ -76,18 +59,10 @@ export const createMealFeedbackStore = (db: DrizzleSqliteDODatabase): MealFeedba
       .from(mealFeedbackSettingQuestions)
       .limit(1)
       .get() !== undefined,
-  insertDecision: ({ mealId, decidedAt, chosen }) => {
+  insertDecision: ({ mealId, decidedAt, topic }) => {
     db.insert(mealFeedbackDecisions).values({ mealId, decidedAt }).run();
-    if (chosen === undefined) {
-      return;
-    }
-    const { topic, nutrient, suggestionReason } = chosen;
-    db.insert(mealFeedbackTopics).values({ mealId, topic }).run();
-    if (nutrient !== undefined) {
-      db.insert(mealFeedbackTopicNutrients).values({ mealId, nutrient }).run();
-    }
-    if (suggestionReason !== undefined) {
-      db.insert(mealFeedbackSuggestions).values({ mealId, reason: suggestionReason }).run();
+    if (topic !== undefined) {
+      db.insert(mealFeedbackTopics).values({ mealId, topic }).run();
     }
   },
   insertCall: (call) => {

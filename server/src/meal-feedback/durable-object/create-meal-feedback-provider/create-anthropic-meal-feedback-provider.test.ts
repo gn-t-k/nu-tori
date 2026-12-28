@@ -12,11 +12,26 @@ describe("Anthropic の食後のフィードバックの提供元", () => {
   let signal: AbortSignal;
   beforeEach(() => {
     request = {
-      topic: "energy_breakdown",
-      facts: ["いまの食事: 親子丼、680 kcal", "次の食事の例: 添えない"],
-      recentBodies: [],
+      meal: {
+        slot: "昼",
+        dishes: [
+          {
+            name: "親子丼",
+            mainIngredients: ["ごはん", "鶏もも肉"],
+            nutrition: { energyKcal: 680, protein: 30, fat: 18, carbohydrate: 94 },
+          },
+        ],
+      },
+      earlierMealsToday: [],
+      unrecordedSlots: ["朝"],
+      pastMeals: [],
+      dayTotal: { energyKcal: 680, protein: 30, fat: 18, carbohydrate: 94 },
+      guide: undefined,
+      upcomingSlots: ["夜"],
+      usualDishes: [],
       personalNotes: [],
-      dishNames: ["親子丼"],
+      recentBodies: [],
+      priority: undefined,
     };
     signal = new AbortController().signal;
   });
@@ -47,7 +62,7 @@ describe("Anthropic の食後のフィードバックの提供元", () => {
     });
   });
 
-  test("Sonnet 5.6 に、アカウント ID のハッシュを添えて、話題と事実を渡すこと", async () => {
+  test("Sonnet 5.6 に、アカウント ID のハッシュを添えて、材料を渡すこと", async () => {
     const { requests, written } = writeWith(async () => replyWithText("ひとこと"));
     await written;
 
@@ -60,60 +75,31 @@ describe("Anthropic の食後のフィードバックの提供元", () => {
         messages: [
           {
             role: "user",
-            content:
-              "話題: カロリーの出どころ\n\n事実:\n- いまの食事: 親子丼、680 kcal\n- 次の食事の例: 添えない",
+            content: `この人について覚えていること:
+- まだ無い
+
+これまでの食事（料理と主な材料）:
+- まだ無い
+
+今日の食事:
+- 昼 親子丼（680 kcal、たんぱく質30 g、脂質18 g、炭水化物94 g。材料: ごはん、鶏もも肉）  ←いま記録した食事
+- 朝は記録が無い（食べていないとは限らない）
+
+今日の合計と目安（合計は、記録した食事の分だけ）:
+- カロリー: 680 kcal
+- たんぱく質: 30 g
+- 脂質: 18 g
+- 炭水化物: 94 g
+- この人の1日の目安は、まだ無い
+
+このあとの食事: 夜
+
+これまでに出したひとこと（新しい順。同じ話をしない）:
+- まだ無い`,
           },
         ],
       }),
     ]);
-  });
-
-  describe("最近出したひとことがあるとき", () => {
-    beforeEach(() => {
-      request = { ...request, recentBodies: ["前のひとこと", "その次のひとこと"] };
-    });
-
-    test("事実のあとに、同じ言い回しを避けるために渡すこと", async () => {
-      const { requests, written } = writeWith(async () => replyWithText("ひとこと"));
-      await written;
-
-      expect(requests.map(({ body }) => body)).toEqual([
-        expect.objectContaining({
-          messages: [
-            {
-              role: "user",
-              content: expect.stringMatching(
-                /添えない\n\n最近出したひとこと（同じ言い回しは避ける）:\n- 前のひとこと\n- その次のひとこと$/,
-              ),
-            },
-          ],
-        }),
-      ]);
-    });
-  });
-
-  describe("覚えていることがあるとき", () => {
-    beforeEach(() => {
-      request = { ...request, personalNotes: ["えびは食べられない", "朝はパン"] };
-    });
-
-    test("いまの食事の料理の名前と一緒に、最後に渡すこと", async () => {
-      const { requests, written } = writeWith(async () => replyWithText("ひとこと"));
-      await written;
-
-      expect(requests.map(({ body }) => body)).toEqual([
-        expect.objectContaining({
-          messages: [
-            {
-              role: "user",
-              content: expect.stringMatching(
-                /添えない\n\nいまの食事の料理: 親子丼\n\nこの人の事情や好み:\n- えびは食べられない\n- 朝はパン$/,
-              ),
-            },
-          ],
-        }),
-      ]);
-    });
   });
 
   test("出力の上限で切れた応答は、使ったトークンを添えて読めない応答にすること", async () => {

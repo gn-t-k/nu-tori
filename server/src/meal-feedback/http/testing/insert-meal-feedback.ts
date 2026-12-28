@@ -15,10 +15,7 @@ export const insertMealFeedback = (
       mealId,
       now,
     );
-    sql.exec(
-      "INSERT INTO meal_feedback_topics (meal_id, topic) VALUES (?, 'energy_breakdown')",
-      mealId,
-    );
+    sql.exec("INSERT INTO meal_feedback_topics (meal_id, topic) VALUES (?, 'interest')", mealId);
     sql.exec(
       "INSERT INTO meal_feedbacks (meal_id, body, written_at) VALUES (?, ?, ?)",
       mealId,

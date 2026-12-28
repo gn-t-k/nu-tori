@@ -3,5 +3,5 @@ import * as module from "./index";
 
 export const mockDecideMealFeedbackError = () =>
   vi.spyOn(module, "decideMealFeedback").mockImplementation(() => {
-    throw new Error("話題を決められない");
+    throw new Error("伝えることを決められない");
   });

@@ -12,7 +12,7 @@ import { readMealContents } from "../../meal/domain/read-meal-contents";
 import type { MainNutrition } from "./main-nutrition";
 import type {
   MealFeedbackSource,
-  MealFeedbackSourceContents,
+  MealFeedbackSourceDish,
   MealFeedbackSourceMeal,
 } from "./meal-feedback-source";
 
@@ -96,35 +96,22 @@ const toSourceMeals = ({ meal, estimation, dishes }: MealContents): MealFeedback
           localTime: formatLocalDateTime(meal.eatenAt, meal.eatenAtUtcOffsetSeconds).slice(
             "YYYY-MM-DDT".length,
           ),
-          contents: estimation === "settled" ? toSourceContents(dishes) : undefined,
+          dishes: estimation === "settled" ? dishes.map(toSourceDish) : undefined,
         },
       ];
 
-const toSourceContents = (
-  dishes: MealContents["dishes"],
-): MealFeedbackSourceContents | undefined => {
-  const nutrition = computeKnownNutrition(dishes.flatMap(({ ingredients }) => ingredients));
-  if (
-    nutrition === undefined ||
-    dishes.some(
-      ({ ingredients, keepsOnlyAddedIngredients }) =>
-        ingredients.length === 0 || keepsOnlyAddedIngredients,
-    )
-  ) {
-    return undefined;
-  }
-  return {
-    nutrition,
-    dishes: dishes.map(({ dish, ingredients }) => ({
-      name: dish.name,
-      energyKcal: computeKnownTotal(ingredients, "energy_kcal") ?? 0,
-      ingredients: ingredients.map((ingredient) => ({
-        name: ingredient.name,
-        energyKcal: computeKnownTotal([ingredient], "energy_kcal") ?? 0,
-      })),
-    })),
-  };
-};
+const toSourceDish = ({
+  dish,
+  ingredients,
+  keepsOnlyAddedIngredients,
+}: MealContents["dishes"][number]): MealFeedbackSourceDish => ({
+  name: dish.name,
+  nutrition:
+    ingredients.length === 0 || keepsOnlyAddedIngredients
+      ? undefined
+      : computeKnownNutrition(ingredients),
+  ingredientNames: ingredients.map(({ name }) => name),
+});
 
 const computeKnownNutrition = (ingredients: readonly Ingredient[]): MainNutrition | undefined => {
   const energyKcal = computeKnownTotal(ingredients, "energy_kcal");

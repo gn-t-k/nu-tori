@@ -1,8 +1,6 @@
 import type { RecordId } from "../../domain/record-id";
-import type { FeedbackNutrient } from "./feedback-nutrient";
 import type { MainNutrition } from "./main-nutrition";
-import type { MealFeedbackTopic } from "./meal-feedback-topic";
-import type { MealSuggestionReason } from "./meal-suggestion-reason";
+import type { MealFeedbackTopic, RetiredMealFeedbackTopic } from "./meal-feedback-topic";
 
 export type MealFeedbackSource = {
   mealId: RecordId;
@@ -19,20 +17,17 @@ export type MealFeedbackSourceMeal = {
   sentAt: Date;
   calendarDay: string;
   localTime: string;
-  contents: MealFeedbackSourceContents | undefined;
+  dishes: readonly MealFeedbackSourceDish[] | undefined;
 };
 
-export type MealFeedbackSourceContents = {
-  nutrition: MainNutrition;
-  dishes: readonly (EnergyPart & { ingredients: readonly EnergyPart[] })[];
+export type MealFeedbackSourceDish = {
+  name: string;
+  nutrition: MainNutrition | undefined;
+  ingredientNames: readonly string[];
 };
-
-type EnergyPart = { name: string; energyKcal: number };
 
 export type PreviousMealFeedback = {
   calendarDay: string;
-  topic: MealFeedbackTopic;
-  nutrient: FeedbackNutrient | undefined;
-  suggestionReason: MealSuggestionReason | undefined;
+  topic: MealFeedbackTopic | RetiredMealFeedbackTopic;
   body: string;
 };
