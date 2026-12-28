@@ -2,6 +2,8 @@ import { eq } from "drizzle-orm";
 import type { DrizzleSqliteDODatabase } from "drizzle-orm/durable-sqlite";
 import { match } from "ts-pattern";
 import { aiUtteranceTables } from "../../ai-utterance/durable-object/ai-utterance-tables";
+import type { MealCorrection } from "../../ai-utterance/domain/meal-correction";
+import type { RecordId } from "../../domain/record-id";
 import type { ReplyEventWriteStore } from "../domain/reply-event-write-store";
 import { replyTables } from "./reply-tables";
 
@@ -18,7 +20,14 @@ const {
   replyGenerationAttemptErrors,
   replyGenerationAbandonments,
 } = replyTables;
-const { aiUtterances, aiUtteranceMeals } = aiUtteranceTables;
+const {
+  aiUtterances,
+  aiUtteranceMeals,
+  aiUtteranceMealCorrections,
+  aiUtteranceMealCorrectionQuantities,
+  aiUtteranceMealCorrectionNames,
+  aiUtteranceMealCorrectionIngredients,
+} = aiUtteranceTables;
 
 export const createReplyEventWriteStore = (db: DrizzleSqliteDODatabase): ReplyEventWriteStore => ({
   insertRequest: ({ id, sentTextId, countedOn, trigger }) => {
@@ -72,12 +81,15 @@ export const createReplyEventWriteStore = (db: DrizzleSqliteDODatabase): ReplyEv
       })
       .exhaustive();
   },
-  insertUtterance: ({ generationId, body, mealIds }) => {
+  insertUtterance: ({ generationId, body, mealIds, mealCorrections }) => {
     db.insert(aiUtterances).values({ replyGenerationId: generationId, body }).run();
     mealIds.forEach((mealId, positionInUtterance) => {
       db.insert(aiUtteranceMeals)
         .values({ aiUtteranceId: generationId, mealId, positionInUtterance })
         .run();
+    });
+    mealCorrections.forEach((correction, positionInUtterance) => {
+      insertMealCorrection(db, { aiUtteranceId: generationId, positionInUtterance }, correction);
     });
   },
   insertAbandonment: ({ generationId, abandonedAt }) => {
@@ -128,3 +140,45 @@ export const createReplyEventWriteStore = (db: DrizzleSqliteDODatabase): ReplyEv
       .where(eq(replyGenerationAbandonments.replyGenerationId, generationId))
       .get() !== undefined,
 });
+
+const insertMealCorrection = (
+  db: DrizzleSqliteDODatabase,
+  key: { aiUtteranceId: RecordId; positionInUtterance: number },
+  correction: MealCorrection,
+): void => {
+  db.insert(aiUtteranceMealCorrections)
+    .values({
+      ...key,
+      correctionType: correction.type,
+      mealId: correction.mealId,
+      dishId: correction.dishId,
+      targetName: correction.name,
+    })
+    .run();
+  if ("ingredientId" in correction) {
+    db.insert(aiUtteranceMealCorrectionIngredients)
+      .values({
+        ...key,
+        ingredientId: correction.ingredientId,
+        dishName: correction.dishName,
+      })
+      .run();
+  }
+  match(correction)
+    .with(
+      { type: "dish_quantity" },
+      { type: "ingredient_quantity" },
+      ({ unit, fromQuantity, toQuantity }) => {
+        db.insert(aiUtteranceMealCorrectionQuantities)
+          .values({ ...key, unit, fromQuantity, toQuantity })
+          .run();
+      },
+    )
+    .with({ type: "dish_name" }, ({ toName }) => {
+      db.insert(aiUtteranceMealCorrectionNames)
+        .values({ ...key, toName })
+        .run();
+    })
+    .with({ type: "dish_deletion" }, { type: "ingredient_deletion" }, () => {})
+    .exhaustive();
+};

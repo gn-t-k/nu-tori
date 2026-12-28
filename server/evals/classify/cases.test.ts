@@ -1,14 +1,18 @@
 import { beforeEach, describe, expect, test } from "vitest";
 import cases from "./cases.json";
+import { classificationEvalCases } from "./classification-eval-cases";
+import { describeClassificationCase } from "./describe-classification-case";
 
 describe("読み分けの評価の組", () => {
   describe("組の全体", () => {
     test("決めた数だけあること", () => {
-      expect(cases).toHaveLength(85);
+      expect(cases).toHaveLength(121);
     });
 
-    test("文章が重ならないこと", () => {
-      expect(new Set(cases.map(({ vars }) => vars.text)).size).toBe(cases.length);
+    test("文章と直近の食事の組が重ならないこと", () => {
+      expect(
+        new Set(classificationEvalCases.map(({ vars }) => describeClassificationCase(vars))).size,
+      ).toBe(classificationEvalCases.length);
     });
 
     test("文章が、受け付ける送った文章と同じく、前後の空白を除いて 1〜500 字であること", () => {
@@ -141,6 +145,53 @@ describe("読み分けの評価の組", () => {
 
       test("正解がすべて会話であること", () => {
         expect(boundaryCases.every(({ vars }) => vars.expected === "chat")).toBe(true);
+      });
+    });
+  });
+
+  describe("食べた量や割合を伝えるもの", () => {
+    describe("直近の食事のもの", () => {
+      let boundaryCases: typeof cases;
+      beforeEach(() => {
+        boundaryCases = cases.filter(({ vars }) => vars.boundary === "portion_of_recent_meal");
+      });
+
+      test("決めた数だけあること", () => {
+        expect(boundaryCases).toHaveLength(21);
+      });
+
+      test("正解がすべて会話であること", () => {
+        expect(boundaryCases.every(({ vars }) => vars.expected === "chat")).toBe(true);
+      });
+    });
+
+    describe("直近の食事に無い料理のもの", () => {
+      let boundaryCases: typeof cases;
+      beforeEach(() => {
+        boundaryCases = cases.filter(({ vars }) => vars.boundary === "portion_beside_recent_meal");
+      });
+
+      test("決めた数だけあること", () => {
+        expect(boundaryCases).toHaveLength(11);
+      });
+
+      test("正解がすべて食事であること", () => {
+        expect(boundaryCases.every(({ vars }) => vars.expected === "meal")).toBe(true);
+      });
+    });
+
+    describe("直近の食事が無いときのもの", () => {
+      let boundaryCases: typeof cases;
+      beforeEach(() => {
+        boundaryCases = cases.filter(({ vars }) => vars.boundary === "portion_without_recent_meal");
+      });
+
+      test("決めた数だけあること", () => {
+        expect(boundaryCases).toHaveLength(4);
+      });
+
+      test("正解がすべて食事であること", () => {
+        expect(boundaryCases.every(({ vars }) => vars.expected === "meal")).toBe(true);
       });
     });
   });

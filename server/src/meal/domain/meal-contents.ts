@@ -9,6 +9,7 @@ export type MealContents = {
     dish: Dish;
     ingredients: readonly Ingredient[];
     keepsOnlyAddedIngredients: boolean;
+    hasFailedEstimation: boolean;
   }[];
 };
 

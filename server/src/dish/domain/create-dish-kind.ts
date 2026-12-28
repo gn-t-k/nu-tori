@@ -1,9 +1,10 @@
 import { match } from "ts-pattern";
+import { closeMealCorrectionUndo } from "../../ai-utterance/domain/close-meal-correction-undo";
 import type { RecordId } from "../../domain/record-id";
 import { isAcceptableLabel } from "../../domain/is-acceptable-label";
 import { isSameIdSet } from "../../domain/is-same-id-set";
 import { isWithinAcceptedRange } from "../../domain/is-within-accepted-range";
-import { computeMealEstimationStatus } from "../../meal-estimation-status/domain/compute-meal-estimation-status";
+import { findRetryAvailabilityChanges } from "../../meal-estimation-status/domain/find-retry-availability-changes";
 import { mealAwaitsEstimation } from "../../meal-estimation-status/domain/meal-awaits-estimation";
 import type { RecordKindStores } from "../../domain/record-kind-stores";
 import { readStoredRecord } from "../../domain/sync-ledger/read-stored-record";
@@ -11,12 +12,11 @@ import type { RecordChangeTarget } from "../../domain/sync-ledger/record-change-
 import { rejectWrite } from "../../domain/sync-ledger/reject-write";
 import type { RecordKind, WriteDecision } from "../../domain/sync-ledger/record-kind";
 import type { RejectionReason } from "../../domain/rejection-reason";
-import { computeTargetDeletedEstimationEvents } from "../../estimation/domain/compute-target-deleted-estimation-events";
 import type { SyncRequestContext } from "../../domain/sync-request-context";
 import { scheduleDishEstimation } from "../../estimation/domain/schedule-dish-estimation";
 import { computeReestimatedDishEditedEvents } from "./compute-reestimated-dish-edited-events";
 import { dishAwaitsEstimation } from "./dish-awaits-estimation";
-import { deleteDishes } from "./delete-dishes";
+import { planDishDeletion } from "./plan-dish-deletion";
 import type { IngredientNutrientSource } from "../../ingredient/domain/ingredient";
 import type { Dish } from "./dish";
 import { type DishQuantityCorrection, type DishWrite, dishWriteTypes } from "./dish-write";
@@ -45,7 +45,11 @@ export const createDishKind = (
   readCurrent: (dishId) => readStoredRecord(stores.dish, dishId),
 });
 
-type AddedRecordType = "ingredient" | "dish_estimation_status" | "meal_estimation_status";
+type AddedRecordType =
+  | "ai_utterance"
+  | "ingredient"
+  | "dish_estimation_status"
+  | "meal_estimation_status";
 
 type DishKindStores = Pick<
   RecordKindStores,
@@ -57,6 +61,7 @@ type DishKindStores = Pick<
   | "estimationSchedule"
   | "estimation"
   | "writeEstimationEvents"
+  | "correctedDishSnapshot"
 >;
 
 const decideCreate = (
@@ -120,43 +125,13 @@ const decideDelete = (
   if (stores.dish.hasDeletion(dishId)) {
     return { result: "ignored_tombstone", writeKind: "delete", recordId: dishId };
   }
-  const dish = stores.dish.find(dishId);
-  const ingredientIds = stores.ingredient.findIdsOfDish(dishId);
-  const hasSchedule = stores.dishEstimationStatus.findSchedulesOfDish(dishId).length > 0;
   return {
     result: "applied",
     writeKind: "delete",
     recordId: dishId,
-    addedChanges: [
-      ...ingredientIds.map((recordId) => ({ recordType: "ingredient" as const, recordId })),
-      ...(hasSchedule ? [{ recordType: "dish_estimation_status" as const, recordId: dishId }] : []),
-      ...(dish === undefined ? [] : findRetryAvailabilityChanges(stores, dish.mealId)),
-    ],
-    usageEvents:
-      dish === undefined
-        ? []
-        : [
-            ...computeTargetDeletedEstimationEvents(
-              stores,
-              { type: "dish", dishId, mealId: dish.mealId },
-              "dish_deleted",
-              receivedAt,
-            ),
-            ...computeReestimatedDishEditedEvents(stores.dish, dishId, "deleted", receivedAt),
-          ],
-    commit: (receiptId) => {
-      deleteDishes(stores, { dishIds: [dishId], ingredientIds }, receiptId);
-    },
+    ...planDishDeletion(stores, dishId, receivedAt),
   };
 };
-
-const findRetryAvailabilityChanges = (
-  stores: DishKindStores,
-  mealId: RecordId,
-): RecordChangeTarget<"meal_estimation_status">[] =>
-  computeMealEstimationStatus(stores.mealEstimationStatus, mealId) === "failed"
-    ? [{ recordType: "meal_estimation_status", recordId: mealId }]
-    : [];
 
 const decideUpdate = (
   stores: DishKindStores,
@@ -222,6 +197,7 @@ const decideUpdate = (
       ...computeReestimatedDishEditedEvents(stores.dish, dishId, "corrected", request.receivedAt),
     ],
     commit: (receiptId, addChange) => {
+      closeMealCorrectionUndo(stores, { type: "dish", dishId }, addChange);
       if (quantityCorrection !== undefined) {
         stores.dish.insertQuantityCorrection(receiptId, quantityCorrection);
       }
@@ -274,6 +250,7 @@ const decideEstimateIngredient = (
       request.receivedAt,
     ),
     commit: (_receiptId, addChange) => {
+      closeMealCorrectionUndo(stores, { type: "dish", dishId }, addChange);
       scheduleEstimation(
         stores,
         {

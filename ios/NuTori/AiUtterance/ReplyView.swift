@@ -6,17 +6,21 @@ import UIKit
 struct ReplyView: View {
     let reply: TimelineReply
     let openMeal: (MealCard) -> Void
+    let undoMealCorrections: () async -> Void
     let loadPhoto: (_ mealId: UUID, _ photoId: UUID) async -> UIImage?
 
     init(
         reply: TimelineReply,
         openMeal: @escaping (MealCard) -> Void,
+        undoMealCorrections: @escaping () async -> Void,
         loadPhoto: @escaping (_ mealId: UUID, _ photoId: UUID) async -> UIImage?
     ) {
         self.reply = reply
         self.openMeal = openMeal
+        self.undoMealCorrections = undoMealCorrections
         self.loadPhoto = loadPhoto
         _shownCount = State(initialValue: reply.isGrowing ? 0 : nil)
+        _showsMealCorrections = State(initialValue: !reply.isGrowing)
     }
 
     var body: some View {
@@ -24,6 +28,10 @@ struct ReplyView: View {
             AiMessageText(
                 text: reply.body, shownCount: shownCount, isMenuEnabled: !isRevealing,
                 identifier: "reply")
+            if showsMealCorrections, let corrections = reply.mealCorrections {
+                ReplyMealCorrectionsView(corrections: corrections, undo: undoMealCorrections)
+                    .transition(.opacity)
+            }
             ForEach(Array(reply.referencedMeals.enumerated()), id: \.offset) { _, card in
                 ReferencedMealRow(card: card, open: openMeal, loadPhoto: loadPhoto)
             }
@@ -32,9 +40,15 @@ struct ReplyView: View {
         .task(id: reply.body) {
             await reveal()
         }
+        .onChange(of: isRevealing) { _, isRevealing in
+            withAnimation(TimelineMotion.animation) {
+                showsMealCorrections = !isRevealing
+            }
+        }
     }
 
     @State private var shownCount: Int?
+    @State private var showsMealCorrections: Bool
 
     private var isRevealing: Bool {
         reply.isGrowing || shownCount.map { $0 < reply.body.count } ?? false

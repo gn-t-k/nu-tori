@@ -1,4 +1,8 @@
 import { z } from "zod";
+import {
+  classificationCaseVarsSchema,
+  describeClassificationCase,
+} from "../describe-classification-case";
 import type { ClassificationErrorKind } from "../judge-classification-error";
 
 export const readClassificationResults = (
@@ -14,7 +18,9 @@ export const readClassificationResults = (
   const { testErrorCount, namedScores } = haiku.metrics;
   if (testErrorCount > 0) {
     const failures = rows.flatMap(({ vars, error }) =>
-      error == null ? [] : [{ text: vars.text, reason: error.split("\n")[0] ?? "" }],
+      error == null
+        ? []
+        : [{ text: describeClassificationCase(vars), reason: error.split("\n")[0] ?? "" }],
     );
     return { status: "incomplete", errorCount: testErrorCount, failures };
   }
@@ -36,9 +42,7 @@ const resultsSchema = z.object({
         }),
       }),
     ),
-    results: z.array(
-      z.object({ vars: z.object({ text: z.string() }), error: z.string().nullish() }),
-    ),
+    results: z.array(z.object({ vars: classificationCaseVarsSchema, error: z.string().nullish() })),
   }),
 });
 

@@ -88,13 +88,75 @@
               "type": "string"
             },
             "description": "指し示す食事の ID。並びが返事の中の並び。食事が消えても残る"
+          },
+          "mealCorrections": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "type": {
+                  "type": "string",
+                  "description": "dish_quantity（料理の量）、dish_name（料理の名前）、dish_deletion（料理の削除）、ingredient_quantity（材料の量）、ingredient_deletion（材料の削除）。知らない値は読み飛ばす",
+                  "example": "dish_quantity"
+                },
+                "mealId": {
+                  "type": "string"
+                },
+                "dishId": {
+                  "type": "string",
+                  "description": "ingredient_ で始まる type では、材料の料理"
+                },
+                "ingredientId": {
+                  "type": "string",
+                  "description": "ingredient_ で始まる type に付く"
+                },
+                "dishName": {
+                  "type": "string",
+                  "description": "ingredient_ で始まる type に付く。材料の料理の、直す前の名前"
+                },
+                "name": {
+                  "type": "string",
+                  "description": "直す前の、料理か材料の名前"
+                },
+                "unit": {
+                  "type": "string",
+                  "description": "量の直しに付く"
+                },
+                "fromQuantity": {
+                  "type": "number",
+                  "description": "量の直しに付く。直す前の量"
+                },
+                "toQuantity": {
+                  "type": "number",
+                  "description": "量の直しに付く。直したあとの量"
+                },
+                "toName": {
+                  "type": "string",
+                  "description": "dish_name に付く。直したあとの名前"
+                }
+              },
+              "required": [
+                "type",
+                "mealId",
+                "dishId",
+                "name"
+              ]
+            },
+            "description": "この返事を書いたときに、サーバーが当てた食事の直し。記録が消えても変わっても、元に戻しても残る"
+          },
+          "mealCorrectionsUndo": {
+            "type": "string",
+            "description": "mealCorrections を undo_meal_corrections で元に戻せるか。available（戻せる）、unavailable（戻せない。直しが無いか、直した料理がどれもそのあとに変わった）、undone（元に戻した）。知らない値は unavailable とみなす",
+            "example": "available"
           }
         },
         "required": [
           "id",
           "body",
           "sentTextId",
-          "mealIds"
+          "mealIds",
+          "mealCorrections",
+          "mealCorrectionsUndo"
         ],
         "description": "kind が ai_utterance の変更の record。返事は消えない"
       },
@@ -1264,6 +1326,9 @@
             "$ref": "#/components/schemas/UpdateHealthConditionNoteSettingWrite"
           },
           {
+            "$ref": "#/components/schemas/UndoMealCorrectionsWrite"
+          },
+          {
             "$ref": "#/components/schemas/DeleteDishWrite"
           },
           {
@@ -1346,6 +1411,7 @@
             "update_meal_feedback_setting": "#/components/schemas/UpdateMealFeedbackSettingWrite",
             "update_personal_note_reading_setting": "#/components/schemas/UpdatePersonalNoteReadingSettingWrite",
             "update_health_condition_note_setting": "#/components/schemas/UpdateHealthConditionNoteSettingWrite",
+            "undo_meal_corrections": "#/components/schemas/UndoMealCorrectionsWrite",
             "delete_dish": "#/components/schemas/DeleteDishWrite",
             "update_dish": "#/components/schemas/UpdateDishWrite",
             "create_dish": "#/components/schemas/CreateDishWrite",
@@ -1534,6 +1600,34 @@
           "type",
           "accountSettings"
         ]
+      },
+      "UndoMealCorrectionsWrite": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^[\\da-f]{8}-[\\da-f]{4}-[\\da-f]{4}-[\\da-f]{4}-[\\da-f]{12}$",
+            "description": "冪等の鍵"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "undo_meal_corrections"
+            ]
+          },
+          "aiUtteranceId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^[\\da-f]{8}-[\\da-f]{4}-[\\da-f]{4}-[\\da-f]{4}-[\\da-f]{12}$"
+          }
+        },
+        "required": [
+          "id",
+          "type",
+          "aiUtteranceId"
+        ],
+        "description": "返事が当てた食事の直しを元に戻す。直した料理を消し、直す前の料理を新しい ID で同じ食事に作る。直したあとに変わった料理は戻さない。戻せる料理が残っていなければ記録を変えず、返事の今の状態を ai_utterance の変更で届け直す。断らない"
       },
       "DeleteDishWrite": {
         "type": "object",
@@ -2478,6 +2572,10 @@
           "requestsPersonalNoteReading": {
             "type": "boolean",
             "description": "true なら、返事ができたあとに、この文章から使う人の事情や好みを読み取って覚える。覚えたことを見せられる版のアプリが付ける"
+          },
+          "showsMealCorrections": {
+            "type": "boolean",
+            "description": "true なら、文章が食事の直しを伝えていれば、返事（ai_utterance）を書くときに記録を直し、mealCorrections に載せる。直したことを見せ、元に戻せる版のアプリが付ける"
           }
         },
         "required": [

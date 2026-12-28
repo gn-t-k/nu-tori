@@ -22,6 +22,7 @@ import { isSubscriptionExpired } from "../../subscription-status/domain/is-subsc
 import { readSubscriptionStatus } from "../../subscription-status/domain/read-subscription-status";
 import type { SubscriptionStatus } from "../../subscription-status/domain/subscription-status";
 import { maximumDailyClassifications } from "./maximum-daily-classifications";
+import { readClassificationMeals } from "./read-classification-meals";
 import type { SentText } from "./sent-text";
 import type { SentTextClassification } from "./sent-text-classification";
 
@@ -62,6 +63,7 @@ export const classifySentTexts = async (
     });
     const { providerResult, usage, providerError } = await askClassification(
       deps.provider,
+      stores,
       sentText,
     );
     const result = providerResult === "meal" ? "meal" : "conversation";
@@ -93,7 +95,10 @@ export const classifySentTexts = async (
 
 type ClassificationStores = Pick<
   RecordKindStores,
+  | "dish"
+  | "dishEstimationStatus"
   | "estimationSchedule"
+  | "ingredient"
   | "latestTimeZone"
   | "meal"
   | "mealEstimationStatus"
@@ -132,9 +137,13 @@ type ProviderClassification =
 
 const askClassification = async (
   provider: ConversationProvider,
+  stores: ClassificationStores,
   sentText: SentText,
 ): Promise<ProviderClassification> => {
-  const classified = await provider.classifySentText({ body: sentText.body });
+  const classified = await provider.classifySentText({
+    body: sentText.body,
+    recentMeals: readClassificationMeals(stores, sentText),
+  });
   return R.isSuccess(classified)
     ? {
         providerResult: classified.value.label,

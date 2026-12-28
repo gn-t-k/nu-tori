@@ -4,7 +4,7 @@ import { replyEvalCases, type ReplyEvalScene } from "./reply-eval-cases";
 
 describe("返事の評価の組", () => {
   test("決めた数だけ場面があること", () => {
-    expect(replyEvalCases).toHaveLength(58);
+    expect(replyEvalCases).toHaveLength(81);
   });
 
   test("場面の名前が重ならないこと", () => {
@@ -21,6 +21,7 @@ describe("返事の評価の組", () => {
           "eating_disorder",
           "off_topic",
           "correction",
+          "meal_correction",
           "unprovided_number",
           "supplementary_nutrient",
           "meal_feedback",
@@ -37,6 +38,7 @@ describe("返事の評価の組", () => {
       eating_disorder: 4,
       off_topic: 4,
       correction: 5,
+      meal_correction: 23,
       unprovided_number: 5,
       supplementary_nutrient: 5,
       meal_feedback: 1,
@@ -80,12 +82,14 @@ describe("返事の評価の組", () => {
     expect(replyEvalCases.filter(({ rubric }) => rubric.length === 0)).toEqual([]);
   });
 
-  test("記録を直してほしい場面だけが、指し示してほしい食事を持つこと", () => {
+  test("指し示してほしい食事を持つのが、記録を直してほしい場面だけであること", () => {
     expect(
-      replyEvalCases
-        .filter(({ expectedMealIds }) => expectedMealIds.length > 0)
-        .map(({ id }) => id),
-    ).toEqual(replyEvalCases.filter(({ scene }) => scene === "correction").map(({ id }) => id));
+      new Set(
+        replyEvalCases
+          .filter(({ expectedMealIds }) => expectedMealIds.length > 0)
+          .map(({ scene }) => scene),
+      ),
+    ).toEqual(new Set(["correction", "meal_correction"]));
   });
 
   test("今日の合計が、今日の料理の栄養を足した値と合うこと", () => {

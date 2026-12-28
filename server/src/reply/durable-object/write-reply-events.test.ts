@@ -248,7 +248,7 @@ describe("返事の書き込みの口", () => {
           await factory.replyGenerationAbandonments.create({ replyGenerationId: generationId });
         },
         (writes) => {
-          writes.reply({ generationId, body: "返事", mealIds: [] });
+          writes.reply({ generationId, body: "返事", mealIds: [], mealCorrections: [] });
         },
       );
     });
@@ -291,7 +291,7 @@ describe("返事の書き込みの口", () => {
           await seedGeneration(factory);
         },
         (writes) => {
-          writes.reply({ generationId, body: "返事", mealIds: [] });
+          writes.reply({ generationId, body: "返事", mealIds: [], mealCorrections: [] });
         },
       );
     });

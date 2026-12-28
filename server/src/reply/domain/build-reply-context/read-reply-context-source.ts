@@ -1,7 +1,7 @@
 import { computeCalendarDayInTimeZone } from "../../../domain/compute-calendar-day-in-time-zone";
 import type { RecordKindStores } from "../../../domain/record-kind-stores";
 import { millisecondsPerDay } from "../../../domain/milliseconds-per-day";
-import { readMealContents } from "../../../meal/domain/read-meal-contents";
+import { readMealsSentBy } from "../../../meal/domain/read-meals-sent-by";
 import type { SentText } from "../../../sent-text/domain/sent-text";
 import { computeDailyRepresentativeWeights } from "../../../weight-record/domain/compute-daily-representative-weights";
 import type { WeightRecord } from "../../../weight-record/domain/weight-record";
@@ -35,15 +35,14 @@ export const readReplyContextSource = (
   const today = computeCalendarDayInTimeZone(sentText.sentAt, sentText.timeZone);
   return {
     sentText,
+    showsMealCorrections: stores.sentText.hasMealCorrectionRequest(sentText.id),
     sentTexts: stores.sentText.findSentSince(from).map((other) => ({
       sentText: other,
       replyRequest: stores.reply.hasRequest(other.id)
         ? { aiUtterance: stores.aiUtterance.findOfSentText(other.id) }
         : undefined,
     })),
-    meals: stores.meal
-      .findIdsSentOrEatenSince(from)
-      .flatMap((mealId) => readMealContents(stores, mealId) ?? []),
+    meals: readMealsSentBy(stores, sentText.sentAt, sourceDays),
     mealFeedbacks: stores.mealFeedback.findWrittenSince(from),
     weightRecords: readWeightRecords(stores, from, now),
     weightTrend: readWeightTrend(stores.weightRecord),

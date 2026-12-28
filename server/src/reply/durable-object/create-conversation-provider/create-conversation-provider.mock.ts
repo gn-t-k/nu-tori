@@ -9,15 +9,21 @@ import type {
   ReadPersonalNoteChange,
 } from "../../domain/conversation-provider";
 import type { LlmCallError } from "../../../domain/llm-call-error";
+import type { MealCorrectionAnswer } from "../../domain/meal-correction-answer";
 import type { ReplyContext } from "../../domain/reply-context";
 import * as module from "./index";
 
-type FakeReply = { body: string; mealIds: readonly RecordId[]; textDeltas?: readonly string[] };
+type FakeReply = {
+  body: string;
+  mealIds: readonly RecordId[];
+  corrections?: readonly MealCorrectionAnswer[];
+  textDeltas?: readonly string[];
+};
 
 type FakeReplies = {
   classification: ClassificationLabel | ((body: string) => ClassificationLabel);
   classificationUsage: TokenUsage;
-  reply: FakeReply | ((context: ReplyContext) => FakeReply);
+  reply: FakeReply | ((context: ReplyContext) => FakeReply | Promise<FakeReply>);
   replyUsage: CachedTokenUsage;
   personalNoteChanges: (request: {
     body: string;
@@ -45,12 +51,16 @@ export const mockCreateConversationProviderOk = (overrides?: Partial<FakeReplies
         }),
     ),
     generateReply: vi.fn<ConversationProvider["generateReply"]>(async ({ context, onText }) => {
-      const { body, mealIds, textDeltas } =
-        typeof replies.reply === "function" ? replies.reply(context) : replies.reply;
+      const {
+        body,
+        mealIds,
+        corrections = [],
+        textDeltas,
+      } = typeof replies.reply === "function" ? await replies.reply(context) : replies.reply;
       for (const text of textDeltas ?? [body]) {
         onText(text);
       }
-      return R.succeed({ body, mealIds, usage: replies.replyUsage });
+      return R.succeed({ body, mealIds, corrections, usage: replies.replyUsage });
     }),
   };
   return vi.spyOn(module, "createConversationProvider").mockReturnValue(provider);
@@ -77,7 +87,7 @@ export const mockCreateConversationProviderError = (
     generateReply: async ({ onText }) => {
       if (failure.failingCall !== "generate_reply") {
         onText(defaultReply.body);
-        return R.succeed({ ...defaultReply, usage: defaultReplies.replyUsage });
+        return R.succeed({ ...defaultReply, corrections: [], usage: defaultReplies.replyUsage });
       }
       for (const text of failure.textDeltasBeforeFailure ?? []) {
         onText(text);

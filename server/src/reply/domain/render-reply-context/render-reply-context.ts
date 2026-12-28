@@ -4,6 +4,7 @@ import type { Pace } from "../../../goal/domain/compute-pace";
 import type { NutrientAmount } from "../../../ingredient/domain/nutrient-amount";
 import { computeDayOfWeek } from "../../../domain/compute-day-of-week";
 import type { DayOfWeek } from "../../../domain/day-of-week";
+import type { CorrectableMeal, CorrectableQuantity } from "../correctable-meal";
 import { replyContextSpan } from "../build-reply-context";
 import type {
   MainNutrients,
@@ -124,7 +125,39 @@ const renderStructuredValues = (values: ReplyContextStructuredValues): string =>
     ...(values.personalNotes.length === 0
       ? []
       : ["", "## この人の事情や好み", ...values.personalNotes.map((note) => `- ${note}`)]),
+    ...(values.correctableMeals === undefined
+      ? []
+      : [
+          "",
+          "## 直せる料理と材料",
+          ...(values.correctableMeals.length === 0
+            ? ["無し"]
+            : values.correctableMeals.flatMap(renderCorrectableMeal)),
+        ]),
   ].join("\n");
+
+const renderCorrectableMeal = ({
+  mealId,
+  day,
+  eatenAt,
+  dishes,
+  dishVersions,
+}: CorrectableMeal): string[] => [
+  `- ${match(day)
+    .with("yesterday", () => "昨日")
+    .with("today", () => "今日")
+    .exhaustive()} ${formatTime(eatenAt)} の食事（食事 ID: ${mealId}）`,
+  ...dishes.flatMap(({ number, name, quantity, ingredients }) => [
+    `  - ${number}. ${name} ${formatCorrectableQuantity(quantity)}${dishVersions.length === 1 ? "（この食事の料理はこれだけ。食べていないなら食事ごと消す）" : ""}`,
+    ...ingredients.map(
+      (ingredient) =>
+        `    - ${ingredient.number}. ${ingredient.name} ${formatCorrectableQuantity(ingredient.quantity)}`,
+    ),
+  ]),
+];
+
+const formatCorrectableQuantity = ({ value, unit }: CorrectableQuantity): string =>
+  `${formatNumber(value, 2)} ${unit}`;
 
 const renderGoal = ({
   direction,

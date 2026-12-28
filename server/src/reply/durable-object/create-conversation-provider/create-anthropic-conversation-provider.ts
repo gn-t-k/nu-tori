@@ -13,7 +13,7 @@ export const createAnthropicConversationProvider = (
   // 提供元の濫用の検知に使う識別子。アカウント ID は元に戻せない形（SHA-256）にして渡す
   const userId = computeSha256Hex(accountId);
   return {
-    classifySentText: async ({ body }) => classifyWithHaiku(client, await userId, body),
+    classifySentText: async (request) => classifyWithHaiku(client, await userId, request),
     readPersonalNoteChanges: async (request) =>
       readPersonalNoteChangesWithHaiku(client, await userId, request),
     generateReply: async (request, signal) =>

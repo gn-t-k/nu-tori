@@ -175,6 +175,17 @@ struct UserEditTests {
         }
     }
 
+    @Suite("返事と一緒に当たった食事の直しを、元に戻す編集")
+    struct MealCorrectionsUndo {
+        @Test("観測に送らず、そのまま同期すること")
+        func reportsNothing() {
+            let aftermath = UserEdit.undoMealCorrections(aiUtteranceId: UUID()).aftermath(in: .gmt)
+
+            #expect(aftermath.usage == .none)
+            #expect(aftermath.followUp == .sync)
+        }
+    }
+
     @Suite("文を添えた2枚の写真で食事を記録する編集")
     struct CaptionedMeal {
         @Test("写真の枚数と添えたかの旗だけを観測に送り、文の中身と長さは載せないこと")

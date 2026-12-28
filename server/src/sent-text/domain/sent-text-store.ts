@@ -6,6 +6,8 @@ import type { SentTextClassification } from "./sent-text-classification";
 export type SentTextStore = {
   find: (id: RecordId) => SentText | undefined;
   insert: (sentText: SentText) => void;
+  insertMealCorrectionRequest: (sentTextId: RecordId) => void;
+  hasMealCorrectionRequest: (sentTextId: RecordId) => boolean;
   findSentSince: (from: Date) => SentText[];
   findUnclassified: () => { sentText: SentText; receivedAt: Date }[];
   insertClassification: (classification: {

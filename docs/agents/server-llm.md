@@ -46,6 +46,8 @@
 - 返事の流れの出来事は、返事の書き込みの口を通して書く。表で守らない決まりは口が書く前に確かめて投げ、送った文章の状態と返事の変更は口が足す
 - 回数切れとサブスクリプション切れで止めた依頼は、翌日に回さず、買っても再開しない。テストは `src/reply/http/testing/insert-counted-reply-requests.ts` で回数を満たす
 - 返事の指示の文面（`reply-instructions.ts`）・文脈の文面・要求（`create-sonnet-reply-request.ts`）を変えたら `pnpm run evals:reply` を回し直し、すべて通るまで直す。提供元そのものは SDK の `fetch` を差し替え、流す応答は `testing/reply-with-text-stream.ts` で作って確かめる
+- 直したことを見せられる版かどうかは、指示の文面ごと分ける。1つの文面に「節が無ければ直さない」と書くと、出ていないボタンを案内する返事が残った（#1396）
+- 直す対象は、番号だけでなく名前も答えさせる。番号だけだと、本文では正しい料理を挙げながら、別の料理の番号を答えることがあった（#1396）
 - 見守る要求（`GET /v1/sent-texts/{sentTextId}/reply-stream`）がつないでいる要求と、試みが流している途中の文は、Durable Object の実体のメモリ（`src/reply/domain/create-reply-watchers.ts`）にだけ持ち、記録に残さない。返事はアラームが作るので、端末が切れても最後まで作る
 
 ## 食後のフィードバック

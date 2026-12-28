@@ -12,12 +12,12 @@ export const createUsualDishesKind = (
   never,
   UsualDishes,
   never,
-  (typeof usualDishesSourceRecordTypes)[number]
+  (typeof usualDishesSourceRecordTypes)[number] | "ai_utterance"
 > =>
   createServerOnlyKind({
     name: "usual_dishes",
     follows: {
-      sources: usualDishesSourceRecordTypes,
+      sources: [...usualDishesSourceRecordTypes, "ai_utterance"],
       afterSourceApplied: () => [usualDishesRecordId],
     },
     whenGone: "absence",

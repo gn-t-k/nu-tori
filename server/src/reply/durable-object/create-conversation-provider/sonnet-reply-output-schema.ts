@@ -6,3 +6,26 @@ export const sonnetReplyOutputSchema = z.object({
   body: z.string(),
   mealIds: z.array(recordIdSchema),
 });
+
+const correctionTargetSchema = z.object({ name: z.string(), number: z.int() });
+
+const correctionsSchema = z.array(
+  z.discriminatedUnion("change", [
+    correctionTargetSchema.extend({
+      change: z.literal("multiply"),
+      numerator: z.int(),
+      denominator: z.int(),
+    }),
+    correctionTargetSchema.extend({ change: z.literal("set"), quantity: z.number() }),
+    correctionTargetSchema.extend({ change: z.literal("rename"), toName: z.string() }),
+    correctionTargetSchema.extend({ change: z.literal("remove") }),
+  ]),
+);
+
+export const sonnetReplyOutputSchemaWithMealCorrections = sonnetReplyOutputSchema.extend({
+  corrections: correctionsSchema,
+});
+
+export const sonnetReplyAnswerSchema = sonnetReplyOutputSchema.extend({
+  corrections: correctionsSchema.default([]),
+});

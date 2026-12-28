@@ -7,6 +7,7 @@ import { sentTextTables } from "./sent-text-tables";
 
 const {
   sentTexts,
+  mealCorrectionRequests,
   sentTextClassifications,
   sentTextClassificationCalls,
   sentTextMeals,
@@ -29,6 +30,15 @@ export const createSentTextStore = (db: DrizzleSqliteDODatabase): SentTextStore 
   insert: ({ id, body, sentAt, timeZone }) => {
     db.insert(sentTexts).values({ id, body, sentAt, sentTimeZone: timeZone }).run();
   },
+  insertMealCorrectionRequest: (sentTextId) => {
+    db.insert(mealCorrectionRequests).values({ sentTextId }).run();
+  },
+  hasMealCorrectionRequest: (sentTextId) =>
+    db
+      .select()
+      .from(mealCorrectionRequests)
+      .where(eq(mealCorrectionRequests.sentTextId, sentTextId))
+      .get() !== undefined,
   findSentSince: (from) =>
     db
       .select(sentTextColumns)
