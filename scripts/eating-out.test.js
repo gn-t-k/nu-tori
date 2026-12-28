@@ -156,12 +156,27 @@ describe("外食サーバーを開発者が操作するコマンド", () => {
       assert.ok(result.stdout.includes(`${base()}.txt`) && result.stdout.includes(`${base()}.json`));
     });
 
-    it("同じ表をもう一度文字にしても、行を書き足した JSON を上書きしないこと", async () => {
+    it("同じ中身の表をやり直したら、書き足した行と呼び名を引き継ぎ、ほかは新しく書いた値にすること", async () => {
       await run(args);
-      writeFileSync(`${base()}.json`, "書き足した");
+      const written = { calledNames: ["みほん"], rows: [{ name: "見本丼", kcal: 700 }] };
+      writeFileSync(`${base()}.json`, JSON.stringify({ ...skeleton, ...written }));
+      const result = await run(["read-source", "見本/食堂", "--domain", "moved.example", "--url", "https://moved.example/menu", "--env", "development"]);
+      assert.deepEqual(JSON.parse(readFileSync(`${base()}.json`, "utf8")), {
+        ...skeleton,
+        ...written,
+        domains: ["moved.example"],
+        url: "https://moved.example/menu",
+      });
+      assert.match(result.stdout, /引き継いだ/u);
+    });
+
+    it("前の JSON を読めなければ、上書きせずに落ちること", async () => {
+      await run(args);
+      writeFileSync(`${base()}.json`, "書きかけ");
       const result = await run(args);
-      assert.equal(readFileSync(`${base()}.json`, "utf8"), "書き足した");
-      assert.match(result.stdout, /前に作ったものを残した/u);
+      assert.equal(result.status, 1);
+      assert.match(result.stderr, /JSON として読めない/u);
+      assert.equal(readFileSync(`${base()}.json`, "utf8"), "書きかけ");
     });
 
     it("取れなかったら、理由を出して落ちること", async () => {

@@ -17,10 +17,10 @@ const USAGE = [
   "  erase <店> --confirm <店>  止めたうえで、値と確かめた記録を消す",
   "  resume shop <店> | resume site <ドメイン> | resume all  止めた単位ごとに再開する。別の停止が残っていれば止まったまま",
   "  --dry-run               止める・消す・再開するとき、何も変えず、当たる登録済みの店だけを出す",
-  "  read-source <店> --domain <公式のドメイン> --url <表の URL>  表を取って文字にし、register の JSON のひな形と一緒にファイルに出す。--domain は何度でも書ける",
+  "  read-source <店> --domain <公式のドメイン> --url <表の URL>  表を文字にし、register の JSON のひな形を作る。--domain は何度でも書ける",
   "  register <JSON のファイル>  rows を書き足した JSON を、取り直した表と照らして登録する",
-  "鍵: 環境変数 NU_TORI_EATING_OUT_STOP_KEY_<DEVELOPMENT|PRODUCTION>（止める・消す）と NU_TORI_EATING_OUT_GROW_KEY_<DEVELOPMENT|PRODUCTION>（全部）。",
-  "    Mac ではキーチェーンの nu-tori-eating-out からも読む。作るのは scripts/eating-out-keys-wizard",
+  "鍵: NU_TORI_EATING_OUT_STOP_KEY_<DEVELOPMENT|PRODUCTION>（止める・消す）と NU_TORI_EATING_OUT_GROW_KEY_<DEVELOPMENT|PRODUCTION>（全部）。",
+  "    Mac の scripts/eating-out-keys-wizard で作る。環境変数、Mac のキーチェーンの順に読む",
 ].join("\n");
 
 const ORIGINS = {
@@ -97,7 +97,7 @@ const readSourceCommand = (rest, { domain: domains, url, ...others }) => {
 
 const registerCommand = (rest, values) => {
   if (rest.length !== 1 || Object.keys(values).length > 0) return undefined;
-  const registration = readRegistration(rest[0]);
+  const registration = readJson(rest[0]);
   return { operation: "register", input: registration, describe: (answer) => `${registration.shop}: ${describeRegistration(answer)}` };
 };
 
@@ -117,7 +117,7 @@ const COMMANDS = new Map([
   ["register", registerCommand],
 ]);
 
-const readRegistration = (path) => {
+const readJson = (path) => {
   try {
     return JSON.parse(readFileSync(path, "utf8"));
   } catch (error) {
@@ -131,14 +131,13 @@ const writeSource = ({ shop, domains, url }, { text, contentHash }) => {
   const base = join(directory, `${shop.replaceAll(/[^\p{L}\p{N}]/gu, "_")}-${contentHash.slice(0, 12)}`);
   const [textPath, registrationPath] = [`${base}.txt`, `${base}.json`];
   writeFileSync(textPath, text);
-  const isKept = existsSync(registrationPath);
-  if (!isKept) {
-    writeFileSync(registrationPath, `${JSON.stringify({ shop, domains, calledNames: [], url, contentHash, rows: [] }, null, 2)}\n`);
-  }
+  const isRewritten = existsSync(registrationPath);
+  const { calledNames = [], rows = [] } = isRewritten ? readJson(registrationPath) : {};
+  writeFileSync(registrationPath, `${JSON.stringify({ shop, domains, calledNames, url, contentHash, rows }, null, 2)}\n`);
   return [
     `表を文字にした（サーバーには何も保存していない）`,
     `文字: ${textPath}`,
-    `登録の JSON: ${registrationPath}${isKept ? "（前に作ったものを残した）" : ""}`,
+    `登録の JSON: ${registrationPath}${isRewritten ? "（前に書いた rows と calledNames を引き継いだ）" : ""}`,
     `rows に1行ずつ ${ROW_EXAMPLE} の形で書き足し、scripts/eating-out register に渡す`,
   ].join("\n");
 };
