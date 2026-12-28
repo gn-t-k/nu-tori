@@ -1,20 +1,21 @@
 import { createServerOnlyKind } from "../../domain/sync-ledger/create-server-only-kind";
 import type { RecordKind } from "../../domain/sync-ledger/record-kind";
 import type { MealStore } from "../../meal/domain/meal-store";
-import { computeMealEstimationStatus } from "./compute-meal-estimation-status";
-import type { MealEstimationStatus } from "./meal-estimation-status";
-import type { MealEstimationStatusStore } from "./meal-estimation-status-store";
+import type { MealEstimationStatusRecord } from "./meal-estimation-status";
+import {
+  type MealEstimationStatusRecordStores,
+  readMealEstimationStatusRecord,
+} from "./read-meal-estimation-status-record";
 
 export const createMealEstimationStatusKind = (
-  mealStore: MealStore,
-  store: MealEstimationStatusStore,
-): RecordKind<"meal_estimation_status", never, MealEstimationStatus> =>
+  stores: MealEstimationStatusRecordStores & { meal: MealStore },
+): RecordKind<"meal_estimation_status", never, MealEstimationStatusRecord> =>
   createServerOnlyKind({
     name: "meal_estimation_status",
     whenGone: "deletion_mark",
     parent: {
-      exists: (mealId) => mealStore.find(mealId) !== undefined,
-      hasDeletion: mealStore.hasDeletion,
+      exists: (mealId) => stores.meal.find(mealId) !== undefined,
+      hasDeletion: stores.meal.hasDeletion,
     },
-    find: (mealId) => computeMealEstimationStatus(store, mealId),
+    find: (mealId) => readMealEstimationStatusRecord(stores, mealId),
   });

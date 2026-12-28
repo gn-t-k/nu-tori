@@ -18,7 +18,7 @@ import { computeNextEstimationAttemptAt } from "./compute-next-estimation-attemp
 import type { IdentificationTarget, MealCaption } from "./estimation-provider";
 import type { EstimationTarget } from "./estimation-target";
 import { maximumDailyEstimations } from "./maximum-daily-estimations";
-import { maximumEstimationAttempts } from "./maximum-estimation-attempts";
+import { hasExhaustedEstimationAttempts } from "./has-exhausted-estimation-attempts";
 import { resumeHeldEstimations } from "./resume-held-estimations";
 
 export type BegunEstimationAttempt = {
@@ -56,7 +56,7 @@ export const beginEstimationAttempts = (
     const beginAttempt = (estimationId: string, target: EstimationTarget) => {
       const meal = findScheduledMeal(stores, target.mealId);
       const attemptId = generateRecordId();
-      writes.beginAttempt({ id: attemptId, estimationId, attemptedAt: now });
+      writes.beginAttempt({ id: attemptId, estimationId, target, attemptedAt: now });
       attempts.push({
         attemptId,
         estimationId,
@@ -127,7 +127,7 @@ export const beginEstimationAttempts = (
       if (computeNextEstimationAttemptAt(previous).getTime() > now.getTime()) {
         continue;
       }
-      if (previous.length < maximumEstimationAttempts) {
+      if (!hasExhaustedEstimationAttempts(target, previous)) {
         beginAttempt(estimationId, target);
         continue;
       }

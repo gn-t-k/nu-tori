@@ -10,6 +10,7 @@ import {
 } from "../../estimation/durable-object/create-estimation-provider/create-estimation-provider.mock";
 import { recordEstimatedMeal } from "../../estimation/http/testing/record-estimated-meal";
 import { recordPhotographedMeal } from "../../estimation/http/testing/record-photographed-meal";
+import { failMealEstimation } from "../../estimation/http/testing/fail-meal-estimation";
 import { runEstimationAlarm } from "../../estimation/http/testing/run-estimation-alarm";
 import { useFakeClock } from "../../estimation/http/testing/use-fake-clock";
 import { pullSyncChanges, type PullResult } from "../../http/sync-routes/testing/pull-sync-changes";
@@ -148,15 +149,12 @@ describe("いつもの料理の同期", () => {
         await markTestUser(accountId);
         clock.advance(29 * 24 * hourMs);
         mockCreateConversationProviderOk({ classification: "meal" });
-        mockCreateEstimationProviderError(
-          new LlmCallBadRequestError({ errorType: "invalid_request_error" }),
-        );
         await pushSyncWrites(sessionToken, { writes: [createSentTextWrite()] });
         sequenceBeforeClassification = (
           await (await pullSyncChanges(sessionToken)).json<PullResult>()
         ).nextAfterSequence;
         clock.advance(1000);
-        await runEstimationAlarm(accountId);
+        await failMealEstimation(accountId, clock);
       });
 
       test("前の食事の料理が入らず、無くなったことが届くこと", async () => {

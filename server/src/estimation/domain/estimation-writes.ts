@@ -16,8 +16,10 @@ export type EstimationWrites = {
   beginEstimation: (
     estimation: EstimationEvents["estimation"] & { target: EstimationTarget },
   ) => void;
-  beginAttempt: (attempt: EstimationEvents["attempt"]) => void;
-  recordAttemptResult: (attemptResult: EstimationEvents["attemptResult"]) => void;
+  beginAttempt: (attempt: EstimationEvents["attempt"] & { target: EstimationTarget }) => void;
+  recordAttemptResult: (
+    attemptResult: EstimationEvents["attemptResult"] & { target: EstimationTarget | undefined },
+  ) => void;
   complete: (
     completion: Omit<EstimationEvents["completion"], "result"> & {
       target: EstimationTarget;

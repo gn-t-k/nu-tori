@@ -332,6 +332,7 @@ describe("推定", () => {
     let setUserSpy: ReturnType<typeof mockSetUserOk>;
     let captureExceptionSpy: ReturnType<typeof mockCaptureExceptionOk>;
     let logSpy: ReturnType<typeof vi.spyOn>;
+    let sequenceBeforeAlarm: number;
     beforeEach(async () => {
       providerResponseError = new Error("Overloaded");
       mockCreateEstimationProviderError(
@@ -341,14 +342,19 @@ describe("推定", () => {
         }),
       );
       mealId = await recordPhotographedMeal(sessionToken);
+      sequenceBeforeAlarm = await pullLastSequence();
       setUserSpy = mockSetUserOk();
       captureExceptionSpy = mockCaptureExceptionOk();
       logSpy = vi.spyOn(console, "log");
       await runEstimationAlarm(accountId);
     });
 
-    test("推定中のまま、やり直しを待つこと", async () => {
-      expect(await pullStatus(mealId)).toEqual({ mealId, status: "estimating" });
+    test("推定し直していると届くこと", async () => {
+      expect(
+        (await pullChangesAfter(sequenceBeforeAlarm)).filter(
+          ({ kind }) => kind === "meal_estimation_status",
+        ),
+      ).toMatchObject([{ record: { mealId, status: "estimating", retry: "retrying" } }]);
     });
 
     test("試みの結果と、提供元のエラーの種類を書くこと", async () => {
@@ -383,20 +389,20 @@ describe("推定", () => {
       );
     });
 
-    describe("6回やり直しても通らなかったとき", () => {
+    describe("2回やり直しても通らなかったとき", () => {
       beforeEach(async () => {
-        for (let retry = 0; retry < 6; retry += 1) {
+        for (let retry = 0; retry < 2; retry += 1) {
           await runAlarmLater();
         }
       });
 
-      test("推定できなかったにすること", async () => {
-        expect(await pullStatus(mealId)).toEqual({ mealId, status: "failed" });
+      test("やり直せる推定できなかったにすること", async () => {
+        expect(await pullStatus(mealId)).toEqual({ mealId, status: "failed", retry: "available" });
       });
 
-      test("試みを7つで止めること", async () => {
+      test("試みを3つで止めること", async () => {
         await runAlarmLater();
-        expect(await readRows(accountId, "SELECT id FROM estimation_attempts")).toHaveLength(7);
+        expect(await readRows(accountId, "SELECT id FROM estimation_attempts")).toHaveLength(3);
       });
     });
 
@@ -420,14 +426,24 @@ describe("推定", () => {
       );
       mealId = await recordPhotographedMeal(sessionToken);
       await runEstimationAlarm(accountId);
-      await runAlarmLater();
     });
 
-    test("やり直さずに推定できなかったにすること", async () => {
+    test("すぐ断念せず、推定し直していること", async () => {
+      expect(await pullStatus(mealId)).toEqual({
+        mealId,
+        status: "estimating",
+        retry: "retrying",
+      });
+    });
+
+    test("3つの試みで推定できなかったにすること", async () => {
+      await runAlarmLater();
+      await runAlarmLater();
+      await runAlarmLater();
       expect({
         status: await pullStatus(mealId),
-        attempts: await readRows(accountId, "SELECT id FROM estimation_attempts"),
-      }).toEqual({ status: { mealId, status: "failed" }, attempts: [{ id: expect.any(String) }] });
+        attempts: (await readRows(accountId, "SELECT id FROM estimation_attempts")).length,
+      }).toEqual({ status: { mealId, status: "failed", retry: "available" }, attempts: 3 });
     });
   });
 
@@ -439,15 +455,18 @@ describe("推定", () => {
       await runEstimationAlarm(accountId);
     });
 
-    test("時間切れを試みの結果に書き、推定中のままやり直しを待つこと", async () => {
+    test("時間切れを試みの結果に書き、推定し直していること", async () => {
       expect({
         status: await pullStatus(mealId),
         results: await readRows(accountId, "SELECT result FROM estimation_attempt_results"),
-      }).toEqual({ status: { mealId, status: "estimating" }, results: [{ result: "timed_out" }] });
+      }).toEqual({
+        status: { mealId, status: "estimating", retry: "retrying" },
+        results: [{ result: "timed_out" }],
+      });
     });
   });
 
-  describe("応答が確かめに通らないまま、試みが7つになったとき", () => {
+  describe("応答が確かめに通らないまま、試みが3つになったとき", () => {
     let mealId: string;
     beforeEach(async () => {
       mockCreateEstimationProviderOk({
@@ -457,7 +476,7 @@ describe("推定", () => {
       });
       mealId = await recordPhotographedMeal(sessionToken);
       await runEstimationAlarm(accountId);
-      for (let retry = 0; retry < 6; retry += 1) {
+      for (let retry = 0; retry < 2; retry += 1) {
         await runAlarmLater();
       }
     });
@@ -470,7 +489,7 @@ describe("推定", () => {
           "SELECT DISTINCT result FROM estimation_attempt_results",
         ),
       }).toEqual({
-        status: { mealId, status: "failed" },
+        status: { mealId, status: "failed", retry: "available" },
         results: [{ result: "invalid_response" }],
       });
     });
@@ -535,19 +554,17 @@ describe("推定", () => {
     });
   });
 
-  describe("6回の試みが提供元のエラーで、7つ目の試みの呼び出し中に止まったとき", () => {
+  describe("2回の試みが提供元のエラーで、3つ目の試みの呼び出し中に止まったとき", () => {
     let mealId: string;
     beforeEach(async () => {
       mockCreateEstimationProviderError(new LlmCallError({ errorType: "api_error" }));
       mealId = await recordPhotographedMeal(sessionToken);
       await runEstimationAlarm(accountId);
-      for (let retry = 0; retry < 5; retry += 1) {
-        await runAlarmLater();
-      }
+      await runAlarmLater();
       mockCreateEstimationProviderOk({ replyAfter: new Promise(() => undefined) });
       clock.advance(3_600_000);
       void runDurableObjectAlarm(getAccountDurableObject(env, accountId));
-      await waitForEstimationAttempts(accountId, 7);
+      await waitForEstimationAttempts(accountId, 3);
       mockCreateEstimationProviderOk();
       await runAlarmLater();
     });
@@ -556,7 +573,7 @@ describe("推定", () => {
       expect({
         status: await pullStatus(mealId),
         attempts: (await readRows(accountId, "SELECT id FROM estimation_attempts")).length,
-      }).toEqual({ status: { mealId, status: "failed" }, attempts: 7 });
+      }).toEqual({ status: { mealId, status: "failed", retry: "available" }, attempts: 3 });
     });
   });
 

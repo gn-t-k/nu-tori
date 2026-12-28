@@ -91,8 +91,8 @@ describe("推定の状態の同期", () => {
       });
     });
 
-    test("推定できなかったこと", async () => {
-      expect(await pullStatus()).toEqual({ mealId, status: "failed" });
+    test("やり直せる推定できなかったであること", async () => {
+      expect(await pullStatus()).toEqual({ mealId, status: "failed", retry: "available" });
     });
   });
 

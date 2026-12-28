@@ -17,6 +17,7 @@ import { getAccountDurableObject } from "../../durable-object/get-account-durabl
 import { durableObjectFactory } from "../../durable-object/testing/durable-object-factory";
 import type { IdentifiedDishes } from "../../estimation/domain/estimation-provider";
 import { mockCreateEstimationProviderOk } from "../../estimation/durable-object/create-estimation-provider/create-estimation-provider.mock";
+import { failMealEstimation } from "../../estimation/http/testing/fail-meal-estimation";
 import { runEstimationAlarm } from "../../estimation/http/testing/run-estimation-alarm";
 import { useFakeClock } from "../../estimation/http/testing/use-fake-clock";
 import { putMealPhoto } from "../../http/meal-photo-routes/testing/put-meal-photo";
@@ -28,6 +29,7 @@ import { signInTestAccount } from "../../http/testing";
 import { updateIngredientWrite } from "../../ingredient/http/testing/update-ingredient-write";
 import { createMealWrite } from "../../meal/http/testing/create-meal-write";
 import { deleteMealWrite } from "../../meal/http/testing/delete-meal-write";
+import { retryMealEstimationWrite } from "../../meal/http/testing/retry-meal-estimation-write";
 import {
   mockPostHogCaptureEndpointOk,
   readPostHogCapturedEvents,
@@ -154,6 +156,27 @@ describe("食後のフィードバックを作る", () => {
       const goal = await factory.goals.create({ startedOn: today });
       await factory.dailyGuides.create({ goalId: goal.id, effectiveOn: today, ...guide });
     });
+
+  describe("推定できなかった食事をやり直して、推定できたとき", () => {
+    let mealId: string;
+    let feedbacksBeforeRetry: unknown[];
+    beforeEach(async () => {
+      mockCreateMealFeedbackProviderOk({ body: "ごはんが6割くらいです。" });
+      mealId = await recordMeal();
+      await failMealEstimation(accountId, clock);
+      feedbacksBeforeRetry = await pullFeedbacks();
+      await push([retryMealEstimationWrite(mealId)]);
+      mockCreateEstimationProviderOk({ identifiedDishes: oyakodon });
+      await runEstimationAlarm(accountId);
+    });
+
+    test("失敗したときには出さず、推定できたあとにひとことが届くこと", async () => {
+      expect({ before: feedbacksBeforeRetry, after: await pullFeedbacks() }).toEqual({
+        before: [],
+        after: [{ mealId, body: "ごはんが6割くらいです。", asksSetting: true }],
+      });
+    });
+  });
 
   describe("食事の推定が終わったとき", () => {
     let mealId: string;

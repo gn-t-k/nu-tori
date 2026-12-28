@@ -15,7 +15,7 @@ import { applyDishEstimation } from "./apply-dish-estimation";
 import type { EstimatedDish } from "./estimated-dish";
 import type { EstimatedWrittenMeals, EstimationAttemptOutcome } from "./estimation-attempt-outcome";
 import type { EstimationWrites } from "./estimation-writes";
-import { maximumEstimationAttempts } from "./maximum-estimation-attempts";
+import { hasExhaustedEstimationAttempts } from "./has-exhausted-estimation-attempts";
 
 export const recordEstimationAttemptOutcome = (
   writeRecordChanges: RecordChangeWriter,
@@ -26,14 +26,19 @@ export const recordEstimationAttemptOutcome = (
 ): UsageEvent[] =>
   writeRecordChanges(({ addChange, estimation: writes }) => {
     const { estimationId } = attempt;
-    writes.recordAttemptResult({ attemptId: attempt.attemptId, endedAt, conclusion: outcome });
+    const target = stores.estimation.findTargetOfEstimation(estimationId);
+    writes.recordAttemptResult({
+      attemptId: attempt.attemptId,
+      target,
+      endedAt,
+      conclusion: outcome,
+    });
     const attemptEnded: UsageEvent = {
       name: "estimation_attempt_ended",
       result: outcome.result,
       identifyDishesUsage: outcome.usage.identifyDishes,
       matchIngredientsUsage: outcome.usage.matchIngredients,
     };
-    const target = stores.estimation.findTargetOfEstimation(estimationId);
     if (target === undefined) {
       return [attemptEnded];
     }
@@ -83,10 +88,7 @@ export const recordEstimationAttemptOutcome = (
       }
       return [attemptEnded, ended];
     }
-    if (
-      outcome.result === "bad_request" ||
-      stores.estimation.findAttempts(estimationId).length >= maximumEstimationAttempts
-    ) {
+    if (hasExhaustedEstimationAttempts(target, stores.estimation.findAttempts(estimationId))) {
       return [
         attemptEnded,
         abandonEstimation(stores, writes, addChange, {

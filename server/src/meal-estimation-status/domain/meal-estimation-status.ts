@@ -3,6 +3,11 @@ import type { ScheduledEstimationStatus } from "../../estimation/domain/schedule
 
 export type MealEstimationStatus = "awaiting_photos" | ScheduledEstimationStatus;
 
+export type MealEstimationStatusRecord = {
+  status: MealEstimationStatus;
+  retry: "retrying" | "available" | undefined;
+};
+
 export const isAwaitingMealEstimation = (status: MealEstimationStatus): boolean =>
   match(status)
     .with(

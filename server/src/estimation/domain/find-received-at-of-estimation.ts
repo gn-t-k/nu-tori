@@ -1,5 +1,5 @@
-import type { EstimationSchedule } from "../../estimation/domain/estimation-schedule";
-import { sortSchedulesNewestFirst } from "../../estimation/domain/sort-schedules-newest-first";
+import type { EstimationSchedule } from "./estimation-schedule";
+import { sortSchedulesNewestFirst } from "./sort-schedules-newest-first";
 
 export const findReceivedAtOfEstimation = (
   schedules: readonly EstimationSchedule[],
@@ -9,7 +9,7 @@ export const findReceivedAtOfEstimation = (
     (schedule) => "estimationId" in schedule && schedule.estimationId === estimationId,
   );
   if (own === undefined) {
-    throw new Error(`推定を始めた料理の予定が無い: ${estimationId}`);
+    throw new Error(`推定を始めた予定が無い: ${estimationId}`);
   }
   return findReceivedAtOfSchedule(schedules, own.scheduleId);
 };
@@ -22,7 +22,7 @@ const findReceivedAtOfSchedule = (
   const ownIndex = sorted.findIndex((schedule) => schedule.scheduleId === scheduleId);
   const own = sorted[ownIndex];
   if (own === undefined) {
-    throw new Error(`料理の予定が無い: ${scheduleId}`);
+    throw new Error(`予定が無い: ${scheduleId}`);
   }
   let receivedAt = own.dueAt;
   for (const previous of sorted.slice(ownIndex + 1)) {

@@ -27,7 +27,7 @@ export const openEstimationEventWrites = (
   },
   addChange: (change: RecordChangeTarget<EstimationAddedRecordType>) => void,
 ): { writes: EstimationWrites; addStatusChanges: () => void } => {
-  const mealStatusKind = createMealEstimationStatusKind(stores.meal, stores.mealEstimationStatus);
+  const mealStatusKind = createMealEstimationStatusKind(stores);
   const dishStatusKind = createDishEstimationStatusKind(stores.dish, stores.dishEstimationStatus);
   const store = stores.estimationEventWrite;
   const statuses = watchCurrentRecords(addChange);
@@ -75,10 +75,14 @@ export const openEstimationEventWrites = (
       rememberTarget(target);
       store.insertEstimation(estimation);
     },
-    beginAttempt: (attempt) => {
+    beginAttempt: ({ target, ...attempt }) => {
+      rememberTarget(target);
       store.insertAttempt(attempt);
     },
-    recordAttemptResult: (attemptResult) => {
+    recordAttemptResult: ({ target, ...attemptResult }) => {
+      if (target !== undefined) {
+        rememberTarget(target);
+      }
       store.insertAttemptResult(attemptResult);
     },
     complete: ({ target, dishCount, ingredients, ...completion }) => {

@@ -32,6 +32,7 @@ export const reportSubscriptionTransaction = (
     subscriptionTransaction: SubscriptionTransactionStore;
     records: Pick<
       RecordKindStores,
+      | "estimation"
       | "estimationSchedule"
       | "latestTimeZone"
       | "meal"
@@ -88,7 +89,7 @@ export const reportSubscriptionTransaction = (
 const readResumedStatus = (
   records: Pick<
     RecordKindStores,
-    "meal" | "mealEstimationStatus" | "dish" | "dishEstimationStatus"
+    "estimation" | "meal" | "mealEstimationStatus" | "dish" | "dishEstimationStatus"
   >,
   target: EstimationTarget,
 ): ReportedRecord =>
@@ -97,10 +98,7 @@ const readResumedStatus = (
     .with({ type: "meal" }, ({ mealId }) => ({
       recordType: "meal_estimation_status",
       recordId: mealId,
-      current: createMealEstimationStatusKind(
-        records.meal,
-        records.mealEstimationStatus,
-      ).readCurrent(mealId),
+      current: createMealEstimationStatusKind(records).readCurrent(mealId),
     }))
     .with({ type: "dish" }, ({ dishId }) => ({
       recordType: "dish_estimation_status",

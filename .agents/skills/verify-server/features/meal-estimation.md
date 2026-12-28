@@ -10,6 +10,7 @@
 - `meal-picked` 撮っておいた写真の食事も同じく進む
 - `meal-written` 文章の食事（食事と読み分けた送った文章）が推定まで進む
 - `meal-awaiting-subscription` 無料体験の終わったアカウントの食事が、サブスクリプションを待っているになる
+- `meal-estimation-retry` 推定に失敗すると自動でやり直し、それでもできなかった食事を、写真を送り直さずに手動でやり直せる
 - `meal-photo-backup` 写真の控えを送り、ほかの端末から取りに行ける
 - `meal-rename-dish` 推定でできた料理の名前を直す
 - `meal-correct-time` 食べた時刻を直す
@@ -33,6 +34,7 @@
 - 入力欄に食事を書いて送る。端末は `create_sent_text` を送り、読み分けで食事になると文章の食事ができる（送った文章は [送った文章と返事](./reply.md)）
 - 食事の画面で時刻を直す（`update_meal`）、「料理を足す」（`create_dish`）、料理を消す（`delete_dish`）。料理の画面で名前を直す（`update_dish`）、量を直す（`update_dish` に `quantity` を添える）、材料の量を直す（`update_ingredient`）
 - 料理の画面で「栄養を数字で入れる」（今の材料ぜんぶを `replacedIngredientIds` に載せた `enter_ingredient`）、「材料を足す」（栄養を自分で入れるなら `replacedIngredientIds` が空の `enter_ingredient`、入れないなら `estimate_dish_ingredient`）、材料の行を左へ送って消す（`delete_ingredient`）
+- 推定できなかった食事で「推定をやり直す」を押す（`retry_meal_estimation`）
 - 写真を持たない端末で食事を見る。端末は `GET /v1/meal-photos/{photoId}` を呼ぶ
 - 食事を消す（`delete_meal`）
 - 市販品と栄養成分表示を撮る（1枚に並べる、または同じ食事の別の写真）。送るものは撮った食事と同じ
@@ -49,8 +51,9 @@ Preconditions:
 - **写真の控えを取りに行く。** `$D call "$run" meal GET /v1/meal-photos/$p --out "$run/evidence/photo.jpg"` を送る。状態コード `200` で、`file "$run/evidence/photo.jpg"` が JPEG（端末が送った縮小版のまま）
 - **JPEG でない中身を断る。** `printf 'JPEG ではない' > "$run/evidence/not-jpeg.bin"` として、`$D call "$run" meal PUT /v1/meal-photos/$($D uuid) --body-file "$run/evidence/not-jpeg.bin" --content-type image/jpeg` を送る。状態コード `415`
 - **食事より先に届く写真の数の上限。** `$D sign-in "$run" photos` のアカウントで、`for i in $(seq 100); do $D call "$run" photos PUT /v1/meal-photos/$($D uuid) --body-file server/e2e/photos/oyakodon.jpg --content-type image/jpeg; done` を送る。どれも `204`。続けて同じ要求をもう1回送ると `429`。そのあと `create_meal` を先に送った写真の控えを送ると `204`
-- **推定が進む。** 写真の控えが届くと `estimating` になる。5 秒おきに `$D pull "$run" meal | jq -c --arg m "$m" '[.[] | select(.kind=="meal_estimation_status" and .record.mealId==$m) | .record.status] | last'` を読む。`estimating` を経て `estimated` になり、`dish` と `ingredient` の記録が `$m` に届く。鍵の無い回では、約16分は `estimating` のままで、そのあと `failed` になる
+- **推定が進む。** 写真の控えが届くと `estimating` になる。5 秒おきに `$D pull "$run" meal | jq -c --arg m "$m" '[.[] | select(.kind=="meal_estimation_status" and .record.mealId==$m) | .record.status] | last'` を読む。`estimating` を経て `estimated` になり、`dish` と `ingredient` の記録が `$m` に届く。鍵の無い回では、はじめの試みが失敗すると `retry` が `retrying` の `estimating` になり、1分ほどで `retry` が `available` の `failed` になる
 - **推定の失敗の理由を読む。** `$D call "$run" meal GET /v1/e2e/meals/$m/last-estimation-attempt --e2e` を送る。鍵の無い回では `{"lastEndedAttempt":{"result":"provider_error","errorType":"authentication_error"}}`（Anthropic まで届いた）
+- **推定をやり直す。** 鍵の無い回で、`$m` が `failed`（`retry` が `available`）になってから、`$D push "$run" meal "[{\"type\":\"retry_meal_estimation\",\"mealId\":\"$m\"}]"` を送る。`applied` で、取りに行くと `$m` の最後の `meal_estimation_status` が `retry` `retrying` の `estimating`。続けてもう1回送っても `applied` で、状態は変わらない。`failed` に戻るのを待って送ることを合わせて3回くり返し、はじめのやり直しから10分のうちに4回目を送ると、`rejected`（`retried_too_often`）で、`$m` の `meal_estimation_status` が `failed`（`retry` が `available`）で届き直す。料理を足した（`create_dish`）あとは `retry` の無い `failed` になり、送っても推定は始まらない
 - **撮っておいた写真。** `entryMethod` を `picked` にして、食事と写真の控えを送る。同じく `estimating` に進む
 - **1つの文を、分かれた食事のどれにも添える。** `t=$($D uuid); now=$(date +%s)000; captioned() { echo "{\"type\":\"create_meal\",\"meal\":{\"id\":\"$1\",\"eatenAt\":$3,\"eatenAtUtcOffsetSeconds\":32400,\"sentAt\":$now,\"sentTimeZone\":\"Asia/Tokyo\",\"entryMethod\":\"picked\",\"photos\":[{\"id\":\"$2\"}]},\"sentText\":{\"id\":\"$t\",\"body\":\"$4\"}}"; }` として、`a=$($D uuid); b=$($D uuid); body=朝はご飯を半分残した。昼はゆで卵を1個のせた; $D push "$run" meal "[$(captioned $a $($D uuid) $((now-14400000)) $body),$(captioned $b $($D uuid) $((now-60000)) $body)]"` を送る。どちらも `applied` で、取りに行くと `$t` の `sent_text` が1つと、`classification` が `meal` の `sent_text_status` が届き、`$a` と `$b` の `meal` の `sentTextId` がどちらも `$t`
   - 続けて `$D push "$run" meal "[$(captioned $($D uuid) $($D uuid) $now 味噌汁は飲んだ)]"` を送ると、`rejected`（`sent_text_already_used`）。`$D push "$run" meal "[{\"type\":\"resend_sent_text_as_conversation\",\"sentTextId\":\"$t\"}]"` は `rejected`（`not_classified_as_meal`）で、食事は消えない
@@ -73,11 +76,11 @@ Preconditions:
 
 ## Gotchas
 
-- 鍵の無い回の推定は、`authentication_error` の失敗を繰り返すあいだ `estimating` のまま止まって見え、約16分で `failed` になる。どちらも壊れたと読まない
+- 鍵の無い回の食事の推定は、`authentication_error` の失敗を繰り返して1分ほどで `failed` になる。料理の推定（料理を足す・名前を直す・材料を足す）は、約16分は `estimating` のまま止まって見え、そのあと `failed` になる。どちらも壊れたと読まない
 - 写真の控えは、食事より先に届いてもよく、消した食事の写真にも `204` を返す。`204` だけで写真が食事についたと読まず、推定の状態が `estimating` に進むかを見る
 - 24時間に受け取る写真の数の上限は、届くまでの要求が回数の歯止めで数分かかるので通さない。食事が届かないまま期限を過ぎた写真の控えの取り消しと、写真が届かないまま期限を過ぎた食事が `failed` になるところは、手元では時刻を動かせないので通せない
 - `429` は、アカウントごとの回数の歯止め（1分に 120 回）でも返る。「食事より先に届く写真の数の上限」の項目は、新しいアカウントで1回だけ通し、やり直すときは別の名前でサインインし直す。101 回目より前に `429` が出たら、回数の歯止めと読む
 - 推定は Durable Object のアラームで進むので、送った直後の取りに行く要求にはまだ出ない。固定の時間でなく、状態が変わるまで読む
 - 栄養成分表示の項目は、本物のモデルの読み取りに頼るので、1回の外れで壊れたと読まない。読み取りの揺れは `server/evals/nutrition-label/` の評価で見る
-- 推定できた料理を使う入口（料理の名前〈上限より長い名前を含む〉・量・材料の量を直す、栄養を数字で入れる、材料を足す・消す、料理を足す・消す、表示の料理の名前を直す）は、結果まで見るならどれも鍵が要る。鍵の無い回で通せるのは、食事が `failed` になったあとに料理を足し（`estimating` まで）、消すところだけ
+- 推定できた料理を使う入口（料理の名前〈上限より長い名前を含む〉・量・材料の量を直す、栄養を数字で入れる、材料を足す・消す、料理を足す・消す、表示の料理の名前を直す）は、結果まで見るならどれも鍵が要る。鍵の無い回で通せるのは、食事が `failed` になったあとに推定をやり直すところと、料理を足し（`estimating` まで）、消すところだけ
 - 「上限より長い名前に直す」は「料理の名前を直す」より先に送る。名前を直して推定し直しを始めた料理（材料がすべて栄養成分表示の料理は始めない）は、推定し直しが終わるまで `awaiting_estimation` で断られ、`out_of_range` まで届かない

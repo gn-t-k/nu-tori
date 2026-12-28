@@ -22,6 +22,7 @@ import type { SentTextStore } from "../../sent-text/domain/sent-text-store";
 import type { SentTextStatusStore } from "../../sent-text-status/domain/sent-text-status-store";
 import { computeMealReceivedEvent } from "./compute-meal-received-event";
 import { decideCreateUsualDishMeal } from "./decide-create-usual-dish-meal";
+import { decideRetryMealEstimation } from "./decide-retry-meal-estimation";
 import type { Meal } from "./meal";
 import { isPhotoMealEntryMethod } from "./meal-entry-method";
 import type { MealPhotoStore } from "./meal-photo-store";
@@ -47,6 +48,9 @@ export const createMealKind = (
         )
         .with({ type: "update_meal" }, ({ mealId, eatenAt }) =>
           decideUpdate(stores, mealId, eatenAt),
+        )
+        .with({ type: "retry_meal_estimation" }, ({ mealId }) =>
+          decideRetryMealEstimation(stores, mealId, request),
         )
         .exhaustive(),
   },
