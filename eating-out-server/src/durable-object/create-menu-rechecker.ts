@@ -3,13 +3,16 @@ import { and, eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/durable-sqlite";
 import type { SourceToRead } from "../../source-worker/fetch-source";
 import type { SourceFingerprint } from "../../source-worker/read-source";
+import { findAlarmingRecheck } from "../domain/find-alarming-recheck";
 import type { SourceFailure } from "../domain/registration";
+import { reportProblem } from "../observability/report-problem";
 import { settleReaderCall } from "../settle-reader-call";
 import { catalogTables } from "./catalog-tables";
 import { createBackgroundRunner } from "./create-background-runner";
 import { type CurrentMenu, findCurrentMenu } from "./find-current-menu";
 import { findLastCheck } from "./find-last-check";
 import { listDomains } from "./list-domains";
+import { listRechecksToday } from "./list-rechecks-today";
 import type { Shop } from "./list-shops";
 import { readStoppableShop } from "./read-stoppable-shop";
 import { readStopsSince, type StopChecks } from "./read-stops";
@@ -70,6 +73,9 @@ export const createMenuRechecker = (ctx: DurableObjectState, env: Env): MenuRech
         .run();
     } else {
       db.insert(checkFailures).values({ checkId, reason, failedAt: now }).run();
+      if (findAlarmingRecheck(listRechecksToday(db, now))?.checkId === checkId) {
+        reportProblem("EatingOutRechecksFailing");
+      }
     }
   };
 

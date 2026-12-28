@@ -1,3 +1,4 @@
+import { withSentry } from "@sentry/cloudflare";
 import { WorkerEntrypoint } from "cloudflare:workers";
 import { R } from "@praha/byethrow";
 import type { SourceReading } from "../source-worker/read-source";
@@ -17,9 +18,11 @@ import type { StopChange, StopPreview, StopReason, StopTarget } from "./domain/s
 import { getCatalogDurableObject } from "./durable-object/get-catalog-durable-object";
 import { getStopsDurableObject } from "./durable-object/get-stops-durable-object";
 import { readStops } from "./durable-object/read-stops";
+import { reportException } from "./observability/report-exception";
 import { settleReaderCall } from "./settle-reader-call";
+import { createSentryOptions } from "./observability/create-sentry-options";
 
-export class DeveloperOperations extends WorkerEntrypoint<Env> {
+class DeveloperOperationsBase extends WorkerEntrypoint<Env> {
   async stop(target: StopTarget, reason: StopReason): Promise<StopChange> {
     const changed = await getStopsDurableObject(this.env).stop(target, reason);
     return { changed, ...(await previewStop(this.env, target)) };
@@ -90,6 +93,9 @@ export class DeveloperOperations extends WorkerEntrypoint<Env> {
   }
 }
 
+export const DeveloperOperations = withSentry(createSentryOptions, DeveloperOperationsBase);
+export type DeveloperOperations = DeveloperOperationsBase;
+
 const readUnstoppedSource = async (
   env: Env,
   request: SourceRequest & Pick<Registration, "calledNames">,
@@ -113,7 +119,7 @@ const previewStop = (env: Env, target: StopTarget): Promise<StopPreview> =>
     .then(
       (affectedShops) => ({ affectedShops }),
       (error: unknown) => {
-        console.error("停止に当たる店を読めない", error);
+        reportException("停止に当たる店を読めない", error);
         return { affectedShops: null };
       },
     );

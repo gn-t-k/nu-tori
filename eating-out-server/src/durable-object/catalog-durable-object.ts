@@ -1,3 +1,4 @@
+import { instrumentDurableObjectWithSentry } from "@sentry/cloudflare";
 import { eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/durable-sqlite";
 import { DurableObject } from "cloudflare:workers";
@@ -24,10 +25,11 @@ import { readStoppableShop } from "./read-stoppable-shop";
 import { readStops, readStopsSince } from "./read-stops";
 import { retractMenu } from "./retract-menu";
 import { type CheckedRegistration, saveRegistration } from "./save-registration";
+import { createSentryOptions } from "../observability/create-sentry-options";
 
 const { checks, menus, searches } = catalogTables;
 
-export class CatalogDurableObject extends DurableObject<Env & AnthropicKey> {
+class CatalogDurableObjectBase extends DurableObject<Env & AnthropicKey> {
   readonly #answerUnknownShop: AnswerUnknownShop;
   readonly #menuRechecker: MenuRechecker;
 
@@ -112,3 +114,8 @@ export class CatalogDurableObject extends DurableObject<Env & AnthropicKey> {
     );
   }
 }
+
+export const CatalogDurableObject = instrumentDurableObjectWithSentry(
+  createSentryOptions,
+  CatalogDurableObjectBase,
+);

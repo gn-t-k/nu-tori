@@ -1,6 +1,6 @@
 import { R } from "@praha/byethrow";
-import { count, gte } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/durable-sqlite";
+import { isAccountError } from "../anthropic/is-account-error";
 import { composeAnswerFromLookups } from "../domain/compose-answer-from-lookups";
 import { composeDailyLimitAnswer } from "../domain/compose-daily-limit-answer";
 import { computeRetryAfterSeconds } from "../domain/compute-retry-after-seconds";
@@ -8,16 +8,17 @@ import { normalizeName } from "../domain/normalize-name";
 import { retryDays } from "../domain/retry-days";
 import type { SearchAnswer } from "../domain/search-answer";
 import type { ShopIdentifier } from "../domain/shop-identifier";
-import { startDayInJapan } from "../domain/to-day-in-japan";
-import type { CatalogDatabase } from "./catalog-database";
+import { reportException } from "../observability/report-exception";
+import { reportProblem } from "../observability/report-problem";
 import { catalogTables } from "./catalog-tables";
+import { countCallsToday } from "./count-calls-today";
 import { createBackgroundRunner } from "./create-background-runner";
 import { isLookupForgotten, type StartedLookup } from "./is-lookup-forgotten";
 import { listLookupOutcomes } from "./list-lookup-outcomes";
 import { lookUpShops } from "./look-up-shops";
 import type { StopChecks } from "./read-stops";
 
-const { aiCalls, lookupMisses, lookups } = catalogTables;
+const { lookupMisses, lookups } = catalogTables;
 
 export type AnswerUnknownShop = (words: string, stopChecks: StopChecks, now: Date) => SearchAnswer;
 
@@ -30,11 +31,17 @@ export const createUnknownShopAnswerer = (
   const runner = createBackgroundRunner<string>(ctx, maximumRunningLookups);
 
   const run = async (lookup: StartedLookup): Promise<void> => {
-    const outcome = await lookUpShops(ctx.storage, identifier, lookup).catch((error: unknown) =>
-      R.fail({ errorType: error instanceof Error ? error.name : typeof error }),
+    const outcome = await lookUpShops(ctx.storage, identifier, lookup).then(
+      R.inspectError(({ errorType }) => {
+        console.error(failureLabel, errorType);
+        if (isAccountError(errorType)) reportProblem("EatingOutAiAccountRefused");
+      }),
+      (error: unknown) => {
+        reportException(failureLabel, error);
+        return R.fail({ errorType: "unexpected" });
+      },
     );
     if (R.isSuccess(outcome)) return;
-    console.error("店の見分けに失敗した", outcome.error.errorType);
     if (isLookupForgotten(db, lookup)) return;
     db.insert(lookupMisses)
       .values({ lookupId: lookup.lookupId, reason: "source_error", missedAt: new Date() })
@@ -69,12 +76,6 @@ const composeUnknownShop = (now: Date): SearchAnswer => ({
   retryAfterSeconds: computeRetryAfterSeconds({ days: retryDays.unknownShop, failedAt: now }, now),
 });
 
-const countCallsToday = (db: CatalogDatabase, now: Date): number =>
-  db
-    .select({ count: count() })
-    .from(aiCalls)
-    .where(gte(aiCalls.calledAt, startDayInJapan(now)))
-    .get()?.count ?? 0;
-
 const pending: SearchAnswer = { answer: "pending", retryAfterSeconds: 60 };
+const failureLabel = "店の見分けに失敗した";
 const maximumRunningLookups = 5;

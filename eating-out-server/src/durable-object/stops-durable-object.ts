@@ -1,3 +1,4 @@
+import { instrumentDurableObjectWithSentry } from "@sentry/cloudflare";
 import { and, eq, gte, isNull, notExists, or } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/durable-sqlite";
 import { DurableObject } from "cloudflare:workers";
@@ -7,10 +8,11 @@ import type { StopReason, StopTarget } from "../domain/stop-target";
 import { applyDurableObjectMigrations } from "./apply-durable-object-migrations";
 import { stopsMigrations } from "./stops-migrations";
 import { stopsTables } from "./stops-tables";
+import { createSentryOptions } from "../observability/create-sentry-options";
 
 const { stops, stopEnds } = stopsTables;
 
-export class StopsDurableObject extends DurableObject<Env> {
+class StopsDurableObjectBase extends DurableObject<Env> {
   constructor(ctx: DurableObjectState, env: Env) {
     super(ctx, env);
     applyDurableObjectMigrations(ctx.storage, stopsMigrations);
@@ -57,6 +59,11 @@ export class StopsDurableObject extends DurableObject<Env> {
     return true;
   }
 }
+
+export const StopsDurableObject = instrumentDurableObjectWithSentry(
+  createSentryOptions,
+  StopsDurableObjectBase,
+);
 
 type Database = ReturnType<typeof drizzle>;
 type StopRow = Pick<typeof stops.$inferSelect, "scope" | "target">;

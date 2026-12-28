@@ -47,6 +47,17 @@ describe("AI への店の見分けの頼み方", () => {
     });
   });
 
+  test("月の上限で断られたら、混んでいるときの断りと分けて伝えること", async () => {
+    fetchSpy
+      .mockImplementationOnce(async () => limitRate("enforced_spend_limit_reached"))
+      .mockImplementationOnce(async () => limitRate("enforced_spend_limit_reached"))
+      .mockImplementation(async () => limitRate("ramp_limit_exceeded"));
+    expect([await identify(), await identify()]).toMatchObject([
+      { errorType: "enforced_spend_limit_reached" },
+      { errorType: "rate_limit_error" },
+    ]);
+  });
+
   test("混んでいて断られたら、1回だけ送り直すこと", async () => {
     fetchSpy.mockImplementation(async () => overload());
     expect(await identify()).toMatchObject({ result: "failed", errorType: "overloaded_error" });
@@ -111,6 +122,15 @@ const refuse = () =>
   Response.json(
     { type: "error", error: { type: "invalid_request_error", message: "上限" } },
     { status: 400 },
+  );
+
+const limitRate = (errorCode: string) =>
+  Response.json(
+    {
+      type: "error",
+      error: { type: "rate_limit_error", message: "上限", details: { error_code: errorCode } },
+    },
+    { status: 429, headers: { "retry-after-ms": "1" } },
   );
 
 const overload = () =>

@@ -1,3 +1,4 @@
+import { maximumCallsPerDay } from "./maximum-calls-per-day";
 import type { FailedAnswer } from "./search-answer";
 import { startDayInJapan } from "./to-day-in-japan";
 
@@ -13,5 +14,3 @@ export const composeDailyLimitAnswer = (
     retryAfterSeconds: Math.ceil(86_400 - elapsedSeconds),
   };
 };
-
-const maximumCallsPerDay = 100;
