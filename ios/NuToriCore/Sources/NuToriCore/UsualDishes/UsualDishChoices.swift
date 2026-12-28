@@ -32,7 +32,7 @@ public struct UsualDishChoices: Sendable {
     }
 
     public func canToggle(_ candidate: UsualDishCandidate) -> Bool {
-        isChosen(candidate) || UsualDishSelection.canAdd(to: chosenCount)
+        isChosen(candidate) || UsualDishSelection.canAdd(1, to: chosenCount)
     }
 
     public mutating func toggle(_ candidate: UsualDishCandidate) {

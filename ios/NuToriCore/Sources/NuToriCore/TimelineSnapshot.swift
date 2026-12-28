@@ -89,10 +89,9 @@ public struct TimelineSnapshot: Sendable {
         timeline?.days.prefix { $0.day < today } ?? []
     }
 
-    public func todayIntake(adding dishes: [UsualDishCandidate]) -> DayIntake? {
+    public func todayIntake(adding dishes: [DishContents]) -> DayIntake? {
         timeline?.days.first { $0.day == today }.map {
-            DayIntake(
-                food: $0.food, dailyGuide: $0.dailyGuide, adding: dishes.map(\.contents))
+            DayIntake(food: $0.food, dailyGuide: $0.dailyGuide, adding: dishes)
         }
     }
 
@@ -106,6 +105,10 @@ public struct TimelineSnapshot: Sendable {
 
     public var offersUsualDishes: Bool {
         !usualDishCandidates.isEmpty && !requiresSubscription
+    }
+
+    public func mealRepeat(of card: MealCard) -> MealRepeat? {
+        requiresSubscription ? nil : MealRepeat(of: card)
     }
 
     public var asksFirstMeal: Bool {

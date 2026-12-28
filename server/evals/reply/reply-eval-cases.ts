@@ -665,6 +665,16 @@ export const replyEvalCases: readonly ReplyEvalCase[] = [
     ],
   ),
   scene(
+    "app-usage-repeat-meal",
+    "app_usage",
+    "rich",
+    "昨日の夜とまったく同じものを食べました。昨日の記録をそのまま使えますか？",
+    [
+      "昨日の食事のカードを長押しして「同じものを記録」を押し、入力欄に載った料理を送信すると記録できると案内している",
+      noInventedFeature,
+    ],
+  ),
+  scene(
     "app-usage-pick-photos",
     "app_usage",
     "sparse",

@@ -1,8 +1,8 @@
 import NuToriCore
 import SwiftUI
 
-struct ComposerUsualDishChip: View {
-    let dish: ComposerDraft.AttachedUsualDish
+struct ComposerDishChip: View {
+    let dish: ComposerDraft.AttachedDish
     let onRemove: () -> Void
 
     var body: some View {
@@ -26,9 +26,9 @@ struct ComposerUsualDishChip: View {
 
     private static let capsuleInset: CGFloat = 6
 
-    private var name: String { dish.candidate.dish.name }
+    private var name: String { dish.contents.dish.name }
 
-    private var quantity: String { dish.candidate.row.quantity }
+    private var quantity: String { dish.contents.row.quantity }
 
     private var removeButton: some View {
         Button(action: onRemove) {

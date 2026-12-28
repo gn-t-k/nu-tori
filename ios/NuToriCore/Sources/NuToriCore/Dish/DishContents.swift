@@ -40,6 +40,17 @@ public struct DishContents: Hashable, Sendable {
 
     public var row: DishRow { DishRow(contents: self) }
 
+    var isCopyable: Bool { progress == .settled && !ingredients.isEmpty }
+
+    static func copyable(among cards: [MealCard]) -> [UUID: DishContents] {
+        Dictionary(
+            cards.filter { !$0.state.awaitsPhotoEstimation }
+                .flatMap(\.contents.dishes)
+                .filter(\.isCopyable)
+                .map { ($0.dish.id, $0) },
+            uniquingKeysWith: { first, _ in first })
+    }
+
     var reestimatesOnRename: Bool {
         ingredients.isEmpty
             || ingredients.contains { ingredient in

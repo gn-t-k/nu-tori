@@ -10,6 +10,7 @@
             regeneration: sample.regeneration,
             isMealUndelivered: { _ in sample.isMealUndelivered },
             openMeal: { _ in },
+            repeatMeal: { sample.repeatMeal(of: $0) },
             amountQuestion: { _ in nil },
             loadPhoto: { _, photoId in UIImage.sampleMealPhoto(for: photoId) }
         )
@@ -98,6 +99,13 @@
                     .resendRejected:
                     .available(resend: { _ in }, resendAsConversation: {})
                 }
+            }
+
+            func repeatMeal(of card: MealCard) -> (() -> Void)? {
+                guard self != .oneMealWhileSubscriptionExpired, MealRepeat(of: card) != nil else {
+                    return nil
+                }
+                return {}
             }
 
             var isUndelivered: Bool {

@@ -201,7 +201,8 @@ struct TimelineSnapshotTests {
 
         @Test("いつもの料理を足すと、足したあとの残りを添えること")
         func addsUsualDishes() {
-            let addition = snapshot.todayIntake(adding: snapshot.usualDishCandidates)?.addition
+            let addition = snapshot.todayIntake(
+                adding: snapshot.usualDishCandidates.map(\.contents))?.addition
 
             #expect(addition?.kilocalories == .exactly(600))
             #expect(addition?.remainder == .init(lead: "あと", number: "650", unit: "kcal"))
@@ -278,6 +279,34 @@ struct TimelineSnapshotTests {
                 #expect(snapshot.usualDishCandidates.isEmpty)
                 #expect(!snapshot.offersUsualDishes)
             }
+        }
+    }
+
+    @Suite("過去の食事と同じものを記録する操作")
+    struct RepeatingMeal {
+        let card: MealCard
+
+        init() throws {
+            card = try MealCard.fixture(status: .estimated, nutrients: [.energyKcal: 100])
+        }
+
+        @Test("全部の料理を写せる食事に出すこと")
+        func offersForCopyableMeal() throws {
+            let snapshot = try TimelineSnapshot.fixture(meals: [card])
+
+            #expect(
+                snapshot.mealRepeat(of: card)?.dishes == card.contents.dishes)
+        }
+
+        @Test("サブスクリプションを求めているあいだは、出さないこと")
+        func withholdsWhileSubscriptionRequired() throws {
+            let snapshot = try TimelineSnapshot.fixture(
+                meals: [card],
+                subscriptionStatus: .regular(
+                    freeTrial: .available(lastDay: CalendarDay(year: 2026, month: 11, day: 1)),
+                    subscription: .none))
+
+            #expect(snapshot.mealRepeat(of: card) == nil)
         }
     }
 }

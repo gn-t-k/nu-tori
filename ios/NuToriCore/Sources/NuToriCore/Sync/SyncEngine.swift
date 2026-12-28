@@ -368,8 +368,8 @@ public actor SyncEngine {
         let dishes = try await store.dishes()
         let ingredientsByDish = Dictionary(
             grouping: try await store.ingredients(), by: \.dishId)
-        let sources = selection.candidates.compactMap { candidate in
-            dishes.first { $0.id == candidate.dish.id }.map {
+        let sources = selection.sourceDishIds.compactMap { sourceDishId in
+            dishes.first { $0.id == sourceDishId }.map {
                 (dish: $0, ingredients: ingredientsByDish[$0.id] ?? [])
             }
         }

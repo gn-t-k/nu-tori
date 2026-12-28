@@ -55,9 +55,11 @@ public enum UserEdit: Sendable {
             return Aftermath(
                 replacing: nil, followUp: .estimation,
                 usage: .written(
-                    .usualDishMealRecorded(
-                        filtered: selection.filtered,
-                        outsideInitiallyShownCount: selection.outsideInitiallyShownCount)),
+                    selection.repeated.isEmpty
+                        ? .usualDishMealRecorded(
+                            filtered: selection.filtered,
+                            outsideInitiallyShownCount: selection.outsideInitiallyShownCount)
+                        : .mealRepeated),
                 requestsNutritionAuthorization: true)
         case .correctMealTime(let card, _):
             return Aftermath(

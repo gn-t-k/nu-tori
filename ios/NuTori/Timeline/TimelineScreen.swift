@@ -169,6 +169,9 @@ struct TimelineScreen: View {
         .onChange(of: snapshot.usualDishCandidates) { _, candidates in
             composerDraft.usualDishesChanged(to: candidates)
         }
+        .onChange(of: snapshot.meals) { _, meals in
+            composerDraft.mealsChanged(to: meals)
+        }
         .haptic(writeHaptic)
         .mealEstimationHaptics(for: snapshot.meals)
         .replyHaptics(for: loaded?.days.flatMap(\.items) ?? [])
@@ -505,6 +508,7 @@ struct TimelineScreen: View {
                 regeneration: replyRegeneration(of: bubble),
                 isMealUndelivered: { timeline.isUndelivered(.meal($0)) },
                 openMeal: { send(.mealRequested($0.meal.id)) },
+                repeatMeal: { repeatMeal(of: $0) },
                 amountQuestion: { amountQuestion(of: $0) },
                 loadPhoto: mealActions.loadPhoto
             )
@@ -629,6 +633,7 @@ struct TimelineScreen: View {
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
+            .modifier(RepeatMealMenu(repeatMeal: repeatMeal(of: card)))
             .undeliveredLabel(isUndelivered)
             .accessibilityValue("\(card.sentTimeText)に送った")
             .accessibilityIdentifier("meal-card")
@@ -637,6 +642,14 @@ struct TimelineScreen: View {
         .modifier(OwnRecordCard())
         .undeliveredOpacity(isUndelivered)
         .ownRecordTime(card.sentTimeText)
+    }
+
+    private func repeatMeal(of card: MealCard) -> (() -> Void)? {
+        guard let mealRepeat = snapshot.mealRepeat(of: card) else { return nil }
+        return {
+            send(.composerTapped)
+            Self.animateComposer { composerDraft.attach(mealRepeat) }
+        }
     }
 
     private func amountQuestion(of card: MealCard) -> AmountQuestionView? {
@@ -706,7 +719,7 @@ struct TimelineScreen: View {
             isSending: composerDraft.isSending,
             requiresSubscription: snapshot.requiresSubscription,
             intake: snapshot.todayIntake(
-                adding: composerDraft.usualDishesAwaitingSend),
+                adding: composerDraft.dishesAwaitingSend),
             intakeOpensDayList: navigation.opensDayListFromTodayIntake(on: snapshot),
             preparingWeightEntry: navigation.presentation == .weightEntry(.preparing),
             showsCameraNotice: navigation.presentation == .cameraPermissionNotice,
@@ -730,7 +743,7 @@ struct TimelineScreen: View {
                     await composerDraft.attach(candidate, animating: Self.animateComposer)
                 }
             },
-            onRemoveUsualDish: { composerDraft.removeUsualDish(id: $0) },
+            onRemoveDish: { composerDraft.removeDish(id: $0) },
             onRemovePhoto: { composerDraft.removePhoto(id: $0) },
             onCapture: {
                 send(.cameraTapped(canAddPhoto: composerDraft.canAddPhoto))

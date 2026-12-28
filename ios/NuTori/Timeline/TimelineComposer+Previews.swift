@@ -28,7 +28,7 @@
                 onIntake: {},
                 onEdit: { _ in },
                 onAttachUsualDish: { _ in },
-                onRemoveUsualDish: { _ in },
+                onRemoveDish: { _ in },
                 onRemovePhoto: { _ in },
                 onCapture: {},
                 onPickPhotos: {},

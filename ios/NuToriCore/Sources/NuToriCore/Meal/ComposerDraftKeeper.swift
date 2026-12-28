@@ -68,9 +68,18 @@ public final class ComposerDraftKeeper {
         draft.updateUsualDishes(to: candidates)
     }
 
-    public func removeUsualDish(id: UUID) {
+    public func attach(_ mealRepeat: MealRepeat) {
         guard !isSending else { return }
-        draft.removeUsualDish(id: id)
+        draft.attach(mealRepeat)
+    }
+
+    public func mealsChanged(to cards: [MealCard]) {
+        draft.updateRepeatedDishes(among: cards)
+    }
+
+    public func removeDish(id: UUID) {
+        guard !isSending else { return }
+        draft.removeDish(id: id)
     }
 
     public func removePhoto(id: UUID) {
@@ -90,8 +99,8 @@ public final class ComposerDraftKeeper {
 
     public var canSend: Bool { draft.canSend && loadingPhotoCount == 0 && !isSending }
 
-    public var usualDishesAwaitingSend: [UsualDishCandidate] {
-        isSending ? [] : draft.usualDishes.map(\.candidate)
+    public var dishesAwaitingSend: [DishContents] {
+        isSending ? [] : draft.dishes.map(\.contents)
     }
 
     public var canTakePhoto: Bool { canAddPhoto && !capture.awaitsPhoto && !isSending }
@@ -215,7 +224,7 @@ public final class ComposerDraftKeeper {
                 case .written = await perform(
                     .recordUsualDishMeal(usualDishes, recordedAt: sentAt))
             else { return }
-            animate { draft.removeAllUsualDishes() }
+            animate { draft.removeAllDishes() }
         }
         if sent.hasPhotos {
             guard case .written = await perform(.recordPhotoMeals(sent, sentAt: sentAt)) else {

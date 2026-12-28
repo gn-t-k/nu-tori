@@ -11,20 +11,11 @@ public struct UsualDishCandidate: Hashable, Sendable {
 
     public static let initiallyShownCount = 20
 
-    func isSameUsualDish(as other: UsualDishCandidate) -> Bool {
-        dish.name == other.dish.name
-    }
-
     public static func candidates(of usualDishes: UsualDishes?, among cards: [MealCard])
         -> [UsualDishCandidate]
     {
         guard let usualDishes else { return [] }
-        let shownDishes = Dictionary(
-            cards.filter { !$0.state.awaitsPhotoEstimation }
-                .flatMap(\.contents.dishes)
-                .filter { $0.progress == .settled && !$0.ingredients.isEmpty }
-                .map { ($0.dish.id, $0) },
-            uniquingKeysWith: { first, _ in first })
+        let shownDishes = DishContents.copyable(among: cards)
         return usualDishes.dishIds.compactMap { shownDishes[$0] }.enumerated().map {
             UsualDishCandidate(positionAmongCandidates: $0.offset, contents: $0.element)
         }
