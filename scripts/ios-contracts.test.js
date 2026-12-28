@@ -2,7 +2,13 @@
 
 const assert = require("node:assert/strict");
 const { describe, it, before } = require("node:test");
-const { bundleIdProblems, projectFileListProblems, screenNameProblems, missingUiTestsInVerifyIosMap } = require("./ios-contracts");
+const {
+  bundleIdProblems,
+  projectFileListProblems,
+  screenNameProblems,
+  missingUiTestsInVerifyIosMap,
+  uiTestsAbsentFromVerifyIosMap,
+} = require("./ios-contracts");
 
 const project = (...ids) => ids.map((id) => `\t\t\t\tPRODUCT_BUNDLE_IDENTIFIER = "${id}";\n`).join("");
 const wrangler = (...ids) => ids.map((id) => `    "APPLE_BUNDLE_ID": "${id}",\n`).join("");
@@ -155,6 +161,29 @@ describe("アプリのプロジェクトとほかの置き場との約束", () =
       it("無いメソッドを言うこと", () => {
         assert.equal(problems.length, 1);
         assert.match(problems[0], /test_消えたこと/);
+      });
+    });
+
+    describe("UI テストのクラスがどれかのファイルにあるとき", () => {
+      let problems;
+      before(() => {
+        problems = uiTestsAbsentFromVerifyIosMap({ "a.md": "", "b.md": "`$S/ui-test.sh RecordWeightUITests`" }, uiTestSource);
+      });
+
+      it("何も言わないこと", () => {
+        assert.deepEqual(problems, []);
+      });
+    });
+
+    describe("名前が続きだけ違うクラスしか地図に無いとき", () => {
+      let problems;
+      before(() => {
+        problems = uiTestsAbsentFromVerifyIosMap({ "a.md": "`$S/ui-test.sh CorrectRecordWeightUITests`" }, uiTestSource);
+      });
+
+      it("地図に無いクラスと、行を足すことを言うこと", () => {
+        assert.equal(problems.length, 1);
+        assert.match(problems[0], /RecordWeightUITests が.*行を足す/);
       });
     });
   });

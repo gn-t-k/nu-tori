@@ -21,14 +21,14 @@ const main = () => {
   const root = args[0] ?? join(__dirname, "..");
   const read = (path) => readFileSync(join(root, path), "utf8");
   const project = read(PROJECT);
+  const maps = Object.fromEntries(listFiles(root, MAP, ".md").map((path) => [path, read(path)]));
+  const uiTestSource = listFiles(root, UI_TESTS, ".swift").map(read).join("\n");
   const problems = [
     ...bundleIdProblems(project, read(WRANGLER)),
     ...projectFileListProblems(project),
     ...screenNameProblems(read(LISTING_SCENE), read(RAW_SCREENS)),
-    ...missingUiTestsInVerifyIosMap(
-      Object.fromEntries(listFiles(root, MAP, ".md").map((path) => [path, read(path)])),
-      listFiles(root, UI_TESTS, ".swift").map(read).join("\n"),
-    ),
+    ...missingUiTestsInVerifyIosMap(maps, uiTestSource),
+    ...uiTestsAbsentFromVerifyIosMap(maps, uiTestSource),
   ];
   for (const problem of problems) console.error(problem);
   return problems.length === 0 ? 0 : 1;
@@ -97,6 +97,17 @@ const missingUiTestsInVerifyIosMap = (maps, uiTestSource) => {
   return problems.map((problem) => `${problem}。UI テストを足した・名前を変えた・消したら、地図の行も直す`);
 };
 
+const uiTestsAbsentFromVerifyIosMap = (maps, uiTestSource) => {
+  const named = new Set(Object.values(maps).flatMap((text) => text.match(/\b[A-Z]\w*UITests\b/g) ?? []));
+  return [...uiTestSource.matchAll(/\bclass\s+(\w+UITests)\b/g)]
+    .map((match) => match[1])
+    .filter((name) => !named.has(name))
+    .map(
+      (name) =>
+        `${UI_TESTS} の ${name} が ${MAP} のどのファイルにも無い。確かめる機能のファイルに行を足す（形は .agents/skills/verify-ios/MAP-FORMAT.md）`,
+    );
+};
+
 if (require.main === module) process.exitCode = main();
 
-module.exports = { bundleIdProblems, projectFileListProblems, screenNameProblems, missingUiTestsInVerifyIosMap };
+module.exports = { bundleIdProblems, projectFileListProblems, screenNameProblems, missingUiTestsInVerifyIosMap, uiTestsAbsentFromVerifyIosMap };

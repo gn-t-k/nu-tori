@@ -27,6 +27,7 @@ Preconditions:
 
 - なし（場面が、サインイン済みのアカウントと記録を作る）
 
+- **起動する。** `$S/ui-test.sh LaunchUITests`
 - **開く。** `$S/ui-test.sh SignedInUITests SignedInFetchingUITests OpenTimelineWithUnevenDaysUITests ReopenTimelineAfterDayChangeUITests`
 - **遡る。** `$S/ui-test.sh ListOlderDaysAfterScrollingToStartUITests`
 - **一番下に戻る。** `$S/ui-test.sh ReturnToTimelineEndWhenScrolledBackUITests FollowTimelineEndAfterPickedPhotosInRowUITests SettleAtTimelineEndAfterReleasingNearEndUITests KeepKeyboardWhenReturningToTimelineEndUITests`
