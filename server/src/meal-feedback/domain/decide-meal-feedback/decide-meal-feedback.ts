@@ -19,7 +19,8 @@ export const decideMealFeedback = (source: MealFeedbackSource): MealFeedbackRequ
     return undefined;
   }
   const situation = createFeedbackSituation(source, current);
-  const { meal, earlierMealsToday, pastMeals, dayTotal, guide, isRecordedLate } = situation;
+  const { meal, earlierMealsToday, pastMealsNewestFirst, dayTotal, guide, isRecordedLate } =
+    situation;
   const upcomingSlots = isRecordedLate ? undefined : findUpcomingMainSlots(current.localTime);
   return {
     meal: toTodayMeal(meal),
@@ -27,7 +28,7 @@ export const decideMealFeedback = (source: MealFeedbackSource): MealFeedbackRequ
     unrecordedSlots: findPassedMainSlots(current.localTime).filter(
       (passed) => !earlierMealsToday.some(({ slot }) => slot === passed),
     ),
-    pastMeals: pastMeals
+    pastMeals: pastMealsNewestFirst
       .filter(({ daysAgo }) => daysAgo <= pastDaysToTell)
       .toReversed()
       .map(toPastMeal),
@@ -37,7 +38,7 @@ export const decideMealFeedback = (source: MealFeedbackSource): MealFeedbackRequ
     usualDishes:
       upcomingSlots === undefined || upcomingSlots.length === 0 ? [] : selectUsualDishes(situation),
     personalNotes: source.personalNotes,
-    recentBodies: source.previousFeedbacks
+    recentBodiesNewestFirst: source.previousFeedbacks
       .slice(-maximumRecentBodies)
       .toReversed()
       .map(({ body }) => body),

@@ -11,7 +11,6 @@ const runs = 5;
 type EvalCase = {
   body: string;
   expected: readonly string[];
-  // replace の文に、一字も変えずに残るところと、残ってはいけないところ
   keeps?: readonly string[];
   excludes?: RegExp;
 };

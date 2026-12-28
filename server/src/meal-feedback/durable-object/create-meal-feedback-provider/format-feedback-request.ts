@@ -5,7 +5,7 @@ import type { MealFeedbackRequest, PastMeal, TodayMeal } from "../../domain/meal
 
 export const formatFeedbackRequest = (request: MealFeedbackRequest): string => {
   const { meal, earlierMealsToday, unrecordedSlots, pastMeals, upcomingSlots } = request;
-  const { personalNotes, recentBodies, priority, usualDishes } = request;
+  const { personalNotes, recentBodiesNewestFirst, priority, usualDishes } = request;
   return [
     formatSection(
       "この人について覚えていること",
@@ -20,7 +20,11 @@ export const formatFeedbackRequest = (request: MealFeedbackRequest): string => {
     ]),
     formatDayTotal(request),
     `このあとの食事: ${formatUpcomingSlots(upcomingSlots)}`,
-    formatSection("これまでに出したひとこと（新しい順。同じ話をしない）", recentBodies, "まだ無い"),
+    formatSection(
+      "これまでに出したひとこと（新しい順。同じ話をしない）",
+      recentBodiesNewestFirst,
+      "まだ無い",
+    ),
     ...(priority === undefined
       ? []
       : [formatSection("先に伝えること", [describePriority(priority)])]),

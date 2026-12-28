@@ -1,7 +1,7 @@
 import type { MainNutrition } from "../main-nutrition";
 import type { FeedbackMeal } from "./feedback-situation";
 
-// アプリの1日の合計と同じ数になるよう、足してから丸める。分からないものが混じれば undefined
+// アプリの1日の合計と同じ数になるよう、足してから丸める
 export const sumMealNutrition = (
   meals: readonly Pick<FeedbackMeal, "dishes">[],
 ): MainNutrition | undefined => {

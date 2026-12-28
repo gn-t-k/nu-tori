@@ -5,7 +5,7 @@ import { roundNutrition } from "./sum-meal-nutrition";
 export const selectUsualDishes = ({
   meal,
   earlierMealsToday,
-  pastMeals,
+  pastMealsNewestFirst,
   dayTotal,
   guide,
 }: FeedbackSituation): UsualDish[] => {
@@ -16,7 +16,7 @@ export const selectUsualDishes = ({
   const namesEatenToday = new Set(
     [...earlierMealsToday, meal].flatMap(({ dishes }) => dishes?.map(({ name }) => name) ?? []),
   );
-  const servings = pastMeals.flatMap((pastMeal) =>
+  const servings = pastMealsNewestFirst.flatMap((pastMeal) =>
     (pastMeal.dishes ?? []).map((dish) => ({ ...dish, meal: pastMeal })),
   );
   return [...Map.groupBy(servings, ({ name }) => name)]

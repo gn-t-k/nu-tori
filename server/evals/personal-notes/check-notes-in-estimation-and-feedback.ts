@@ -119,7 +119,7 @@ const lunchRequest: MealFeedbackRequest = {
   upcomingSlots: ["夜"],
   usualDishes: [],
   personalNotes: [],
-  recentBodies: [],
+  recentBodiesNewestFirst: [],
   priority: undefined,
 };
 

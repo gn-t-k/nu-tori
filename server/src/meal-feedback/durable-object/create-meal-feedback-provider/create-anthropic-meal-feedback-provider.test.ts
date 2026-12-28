@@ -30,7 +30,7 @@ describe("Anthropic の食後のフィードバックの提供元", () => {
       upcomingSlots: ["夜"],
       usualDishes: [],
       personalNotes: [],
-      recentBodies: [],
+      recentBodiesNewestFirst: [],
       priority: undefined,
     };
     signal = new AbortController().signal;

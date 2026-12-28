@@ -431,7 +431,7 @@ describe("食後のひとことを決める", () => {
       upcomingSlots: ["夜"],
       usualDishes: [],
       personalNotes: ["えびは食べられない"],
-      recentBodies: [],
+      recentBodiesNewestFirst: [],
       priority: undefined,
     });
   });
@@ -445,7 +445,7 @@ describe("食後のひとことを決める", () => {
       })),
     });
 
-    expect(decided?.recentBodies).toEqual([
+    expect(decided?.recentBodiesNewestFirst).toEqual([
       "11つ目",
       "10つ目",
       "9つ目",

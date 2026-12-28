@@ -13,8 +13,7 @@ import { roundNutrition, sumMealNutrition } from "./sum-meal-nutrition";
 export type FeedbackSituation = {
   meal: FeedbackMeal;
   earlierMealsToday: readonly FeedbackMeal[];
-  // 新しい順
-  pastMeals: readonly FeedbackMeal[];
+  pastMealsNewestFirst: readonly FeedbackMeal[];
   dayTotal: MainNutrition | undefined;
   guide: MainNutrition | undefined;
   isRecordedLate: boolean;
@@ -49,7 +48,7 @@ export const createFeedbackSituation = (
   return {
     meal,
     earlierMealsToday,
-    pastMeals: others.filter(({ daysAgo }) => daysAgo > 0).toReversed(),
+    pastMealsNewestFirst: others.filter(({ daysAgo }) => daysAgo > 0).toReversed(),
     dayTotal: sumMealNutrition([...earlierMealsToday, meal]),
     guide: source.dailyGuide === undefined ? undefined : roundNutrition(source.dailyGuide),
     isRecordedLate: current.sentAt.getTime() - current.eatenAt.getTime() > lateRecordMilliseconds,

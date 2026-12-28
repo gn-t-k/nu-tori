@@ -194,7 +194,7 @@ describe("食後のフィードバックを作る", () => {
           upcomingSlots: ["夜"],
           usualDishes: [],
           personalNotes: [],
-          recentBodies: [],
+          recentBodiesNewestFirst: [],
           priority: undefined,
         },
       ]);
@@ -245,7 +245,9 @@ describe("食後のフィードバックを作る", () => {
       });
 
       test("前のひとことを、最近出したものとして提供元に渡すこと", () => {
-        expect(writeFeedback.mock.lastCall?.[0].recentBodies).toEqual(["ごはんが6割くらいです。"]);
+        expect(writeFeedback.mock.lastCall?.[0].recentBodiesNewestFirst).toEqual([
+          "ごはんが6割くらいです。",
+        ]);
       });
     });
   });
@@ -427,7 +429,7 @@ describe("食後のフィードバックを作る", () => {
     let mealId: string;
     beforeEach(async () => {
       mockCreateMealFeedbackProviderOk({
-        first: R.fail(new LlmCallError({ errorType: "overloaded_error" })),
+        firstResult: R.fail(new LlmCallError({ errorType: "overloaded_error" })),
         body: "書き直したひとこと",
       });
       mealId = await recordMeal();
@@ -446,7 +448,7 @@ describe("食後のフィードバックを作る", () => {
     let captureSpy: ReturnType<typeof mockPostHogCaptureEndpointOk>;
     beforeEach(async () => {
       mockCreateMealFeedbackProviderOk({
-        first: R.succeed({ body: "あ".repeat(201) }),
+        firstResult: R.succeed({ body: "あ".repeat(201) }),
         body: "𠮷".repeat(200),
       });
       await enableUsageEventSending(accountId);

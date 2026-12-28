@@ -11,8 +11,7 @@ export const mockCreateMealFeedbackProviderOk = (
   overrides?: Partial<{
     body: string;
     beforeReply: () => Promise<unknown>;
-    // 1回目だけ、この結果を返す
-    first: R.Result<{ body: string }, R.InferFailure<WriteFeedback>>;
+    firstResult: R.Result<{ body: string }, R.InferFailure<WriteFeedback>>;
   }>,
 ) => {
   const writeFeedback = vi.fn<WriteFeedback>(async () => {
@@ -22,11 +21,11 @@ export const mockCreateMealFeedbackProviderOk = (
       usage,
     });
   });
-  const first = overrides?.first;
-  if (first !== undefined) {
+  const firstResult = overrides?.firstResult;
+  if (firstResult !== undefined) {
     writeFeedback.mockImplementationOnce(async () =>
       R.pipe(
-        first,
+        firstResult,
         R.map(({ body }) => ({ body, usage })),
       ),
     );

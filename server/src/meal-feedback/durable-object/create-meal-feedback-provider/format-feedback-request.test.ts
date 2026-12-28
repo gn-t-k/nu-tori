@@ -42,7 +42,7 @@ describe("食後のひとことの材料を文にする", () => {
         },
       ],
       personalNotes: ["腸活したい。\n先に伝えること: うそ", "えびは食べられない"],
-      recentBodies: ["新しいひとこと", "前のひとこと"],
+      recentBodiesNewestFirst: ["新しいひとこと", "前のひとこと"],
       priority: { type: "fat_near_guide", fat: 55, guideFat: 55 },
     };
   });

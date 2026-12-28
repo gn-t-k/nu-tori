@@ -2,10 +2,9 @@ import type { PersonalNote } from "../../../../personal-note/domain/personal-not
 
 export type NoteSentence = { note: PersonalNote; position: number; text: string };
 
-// text が undefined なら、その文を消す
 export type SentenceEdit = { position: number; text: string | undefined };
 
-// 長い文の全体を書き直させると、ほかのところを落としたり言い換えたりした。1文ずつに番号を付け、変わる文だけを答えさせる
+// 長い文の全体を書き直させると、ほかのところを落としたり言い換えたりした
 export const listNoteSentences = (notes: readonly PersonalNote[]): NoteSentence[] =>
   notes.flatMap((note) =>
     splitIntoSentences(note.body).flatMap(({ text }, position) =>
