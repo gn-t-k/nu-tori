@@ -3,6 +3,7 @@ import { exports } from "cloudflare:workers";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import { getCatalogDurableObject } from "./durable-object/get-catalog-durable-object";
 import { getStopsDurableObject } from "./durable-object/get-stops-durable-object";
+import { countRows } from "./testing/count-rows";
 import { type SeedMenu, seedShop } from "./testing/seed-shop";
 
 describe("開発者の操作", () => {
@@ -41,6 +42,38 @@ describe("開発者の操作", () => {
       expect(await stop({ scope: "shop", shop: "テスト食堂" })).toMatchObject({ changed: false });
       await exports.DeveloperOperations.resume({ scope: "shop", shop: "テスト食堂" });
       expect(await search("テスト食堂")).toMatchObject({ answer: "found" });
+    });
+  });
+
+  describe("呼び名で止めたとき", () => {
+    beforeEach(async () => {
+      await seedShop({
+        name: "正式な見本食堂",
+        domains: ["group.example"],
+        calledNames: ["みほん"],
+        menus: [sampleMenu()],
+      });
+    });
+
+    test("どの名前で聞いても stopped を返し、同じドメインの別の店は値を返すこと", async () => {
+      expect(await stop({ scope: "shop", shop: "みほん" })).toEqual({
+        changed: true,
+        affectedShops: ["正式な見本食堂"],
+      });
+      expect(await search("正式な見本食堂")).toMatchObject({ reason: "stopped" });
+      expect(await search("みほん")).toMatchObject({ reason: "stopped" });
+      expect(await search("見本亭")).toMatchObject({ answer: "found" });
+    });
+
+    test("呼び名で消しても、当たると見せた店の値だけが無くなること", async () => {
+      const before = await countRows();
+      expect(await exports.DeveloperOperations.erase("みほん")).toEqual({
+        changed: true,
+        affectedShops: ["正式な見本食堂"],
+      });
+      await exports.DeveloperOperations.resume({ scope: "shop", shop: "みほん" });
+      expect(await search("正式な見本食堂")).toMatchObject({ reason: "not_published" });
+      expect(await countRows()).toMatchObject({ menus: (before["menus"] ?? 0) - 1 });
     });
   });
 
@@ -290,18 +323,3 @@ const sampleMenu = (url = "https://www.group.example/menu"): SeedMenu => ({
   url,
   items: [{ name: "見本丼", sizes: [{ size: null, kcal: 700 }] }],
 });
-
-const countRows = (): Promise<Record<string, number>> =>
-  runInDurableObject(getCatalogDurableObject(env), (_, { storage: { sql } }) => {
-    const names = sql
-      .exec<{ name: string }>(
-        "SELECT name FROM sqlite_schema WHERE type = 'table' AND name NOT LIKE '\\_cf\\_%' ESCAPE '\\' AND name <> 'durable_object_migrations'",
-      )
-      .toArray();
-    return Object.fromEntries(
-      names.map(({ name }) => [
-        name,
-        sql.exec<{ count: number }>(`SELECT count(*) AS count FROM ${name}`).one().count,
-      ]),
-    );
-  });

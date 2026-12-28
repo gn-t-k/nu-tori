@@ -12,5 +12,5 @@
       "@cloudflare/vitest-plugin/types"
     ]
   },
-  "include": ["src", "developer-worker", "vitest.config.ts"]
+  "include": ["src", "developer-worker", "pdf-worker", "vitest.config.ts"]
 }

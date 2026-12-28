@@ -1,1 +1,1 @@
-export { parseDomain } from "./parse-domain";
+export { type Domain, parseDomain } from "./parse-domain";

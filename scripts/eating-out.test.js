@@ -3,15 +3,23 @@
 const assert = require("node:assert/strict");
 const { spawn } = require("node:child_process");
 const { createServer } = require("node:http");
+const { mkdtempSync, readFileSync, rmSync, writeFileSync } = require("node:fs");
+const { tmpdir } = require("node:os");
 const { join } = require("node:path");
-const { describe, it, before, after, beforeEach } = require("node:test");
+const { describe, it, before, after, beforeEach, afterEach } = require("node:test");
 
-const KEYS = { NU_TORI_EATING_OUT_STOP_KEY: "stop-key", NU_TORI_EATING_OUT_GROW_KEY: "grow-key" };
+const KEYS = {
+  NU_TORI_EATING_OUT_STOP_KEY_DEVELOPMENT: "stop-key",
+  NU_TORI_EATING_OUT_GROW_KEY_DEVELOPMENT: "grow-key",
+  NU_TORI_EATING_OUT_STOP_KEY_PRODUCTION: "production-stop-key",
+  NU_TORI_EATING_OUT_GROW_KEY_PRODUCTION: "production-grow-key",
+};
 
-describe("外食サーバーを止めるコマンド", () => {
+describe("外食サーバーを開発者が操作するコマンド", () => {
   let server;
   let requests;
   let reply;
+  let directory;
   before(async () => {
     server = createServer(async (request, response) => {
       let body = "";
@@ -23,14 +31,17 @@ describe("外食サーバーを止めるコマンド", () => {
   });
   after(() => server.close());
   beforeEach(() => {
+    directory = mkdtempSync(join(tmpdir(), "eating-out-test-"));
     requests = [];
     reply = { status: 200, body: { changed: true, affectedShops: ["テスト食堂"] } };
   });
 
+  afterEach(() => rmSync(directory, { recursive: true }));
+
   const run = (args, keys = KEYS) =>
     new Promise((resolve) => {
       const child = spawn(process.execPath, [join(__dirname, "eating-out"), ...args], {
-        env: { PATH: process.env.PATH, NU_TORI_EATING_OUT_DEVELOPER_ORIGIN: `http://127.0.0.1:${server.address().port}`, ...keys },
+        env: { PATH: process.env.PATH, TMPDIR: directory, NU_TORI_EATING_OUT_DEVELOPER_ORIGIN: `http://127.0.0.1:${server.address().port}`, ...keys },
       });
       const output = { stdout: "", stderr: "" };
       child.stdout.on("data", (chunk) => (output.stdout += chunk));
@@ -61,8 +72,18 @@ describe("外食サーバーを止めるコマンド", () => {
       );
     });
 
+    it("本番には、本番の鍵で送ること", async () => {
+      await run(["stop-all", "--env", "production"]);
+      const missing = await run(["stop-all", "--env", "production"], { NU_TORI_EATING_OUT_STOP_KEY_DEVELOPMENT: "stop-key" });
+      assert.deepEqual(
+        requests.map(({ authorization }) => authorization),
+        ["Bearer production-stop-key"],
+      );
+      assert.equal(missing.status, 1);
+    });
+
     it("増やす鍵しか無ければ、増やす鍵で送ること", async () => {
-      await run(["stop-all", "--env", "development"], { NU_TORI_EATING_OUT_GROW_KEY: "grow-key" });
+      await run(["stop-all", "--env", "development"], { NU_TORI_EATING_OUT_GROW_KEY_DEVELOPMENT: "grow-key" });
       assert.equal(requests[0].authorization, "Bearer grow-key");
     });
 
@@ -101,9 +122,132 @@ describe("外食サーバーを止めるコマンド", () => {
     });
 
     it("増やす鍵が無ければ、止める鍵では送らないこと", async () => {
-      const result = await run(["resume", "all", "--env", "development"], { NU_TORI_EATING_OUT_STOP_KEY: "stop-key" });
+      const result = await run(["resume", "all", "--env", "development"], { NU_TORI_EATING_OUT_STOP_KEY_DEVELOPMENT: "stop-key" });
       assert.deepEqual([result.status, requests.length], [1, 0]);
-      assert.match(result.stderr, /NU_TORI_EATING_OUT_GROW_KEY が無い/u);
+      assert.match(result.stderr, /NU_TORI_EATING_OUT_GROW_KEY_DEVELOPMENT が無い/u);
+    });
+  });
+
+  describe("表を文字にするとき", () => {
+    const args = ["read-source", "見本/食堂", "--domain", "sample.example", "--domain", "files.example", "--url", "https://sample.example/menu", "--env", "development"];
+    const skeleton = {
+      shop: "見本/食堂",
+      domains: ["sample.example", "files.example"],
+      calledNames: [],
+      url: "https://sample.example/menu",
+      contentHash: "0123456789abcdef",
+      rows: [],
+    };
+    const base = () => join(directory, "nu-tori-eating-out", "見本_食堂-0123456789ab");
+    beforeEach(() => {
+      reply.body = { result: "read", text: "見本丼 700", contentHash: "0123456789abcdef" };
+    });
+
+    it("増やす鍵で送り、文字と、register にそのまま渡せる形の JSON をファイルに出すこと", async () => {
+      const result = await run(args);
+      assert.equal(result.status, 0, result.stderr);
+      assert.equal(requests[0].authorization, "Bearer grow-key");
+      assert.deepEqual(requests[0].body, {
+        operation: "readSource",
+        input: { shop: skeleton.shop, domains: skeleton.domains, url: skeleton.url },
+      });
+      assert.equal(readFileSync(`${base()}.txt`, "utf8"), "見本丼 700");
+      assert.deepEqual(JSON.parse(readFileSync(`${base()}.json`, "utf8")), skeleton);
+      assert.ok(result.stdout.includes(`${base()}.txt`) && result.stdout.includes(`${base()}.json`));
+    });
+
+    it("同じ中身の表をやり直したら、書き足した行と呼び名を引き継ぎ、ほかは新しく書いた値にすること", async () => {
+      await run(args);
+      const written = { calledNames: ["みほん"], rows: [{ name: "見本丼", kcal: 700 }] };
+      writeFileSync(`${base()}.json`, JSON.stringify({ ...skeleton, ...written }));
+      const result = await run(["read-source", "見本/食堂", "--domain", "moved.example", "--url", "https://moved.example/menu", "--env", "development"]);
+      assert.deepEqual(JSON.parse(readFileSync(`${base()}.json`, "utf8")), {
+        ...skeleton,
+        ...written,
+        domains: ["moved.example"],
+        url: "https://moved.example/menu",
+      });
+      assert.match(result.stdout, /引き継いだ/u);
+    });
+
+    it("前の JSON を読めなければ、上書きせずに落ちること", async () => {
+      await run(args);
+      writeFileSync(`${base()}.json`, "書きかけ");
+      const result = await run(args);
+      assert.equal(result.status, 1);
+      assert.match(result.stderr, /JSON として読めない/u);
+      assert.equal(readFileSync(`${base()}.json`, "utf8"), "書きかけ");
+    });
+
+    it("取れなかったら、理由を出して落ちること", async () => {
+      reply.body = { result: "refused", failure: { reason: "robots_disallowed", host: "sample.example" } };
+      const result = await run(args);
+      assert.equal(result.status, 1);
+      assert.match(result.stdout, /sample\.example の robots\.txt が断っている/u);
+    });
+
+    it("ドメインか URL が無いとき、ほかのコマンドの指定が付いているときは、送らずに落とすこと", async () => {
+      const results = [
+        await run(["read-source", "見本食堂", "--url", "https://sample.example/", "--env", "development"]),
+        await run(["read-source", "見本食堂", "--domain", "sample.example", "--env", "development"]),
+        await run([...args, "--dry-run"]),
+        await run(["stop", "見本食堂", "--domain", "sample.example", "--env", "development"]),
+      ];
+      assert.deepEqual([results.map(({ status }) => status), requests.length], [[1, 1, 1, 1], 0]);
+    });
+  });
+
+  describe("登録するとき", () => {
+    let args;
+    beforeEach(() => {
+      const path = join(directory, "registration.json");
+      writeFileSync(path, JSON.stringify({ shop: "見本食堂", rows: [] }));
+      args = ["register", path, "--env", "development"];
+    });
+
+    it("ファイルの中身を増やす鍵で送り、入れた件数と、落とした行と理由を出すこと", async () => {
+      reply.body = {
+        result: "registered",
+        menu: "added",
+        savedSizeCount: 21,
+        rejectedRows: [
+          { name: "見本丼", size: "大盛", reason: "numbers_not_on_line" },
+          { name: "見本うどん", size: null, reason: "あとから増えた理由" },
+        ],
+      };
+      const result = await run(args);
+      assert.equal(result.status, 0, result.stderr);
+      assert.deepEqual(requests[0], {
+        path: "/operations",
+        authorization: "Bearer grow-key",
+        body: { operation: "register", input: { shop: "見本食堂", rows: [] } },
+      });
+      assert.match(result.stdout, /表を登録した\n入れた値 21件.*\n落とした行 2件:\n {2}見本丼 大盛: 元の表の1行に.*\n {2}見本うどん: あとから増えた理由/u);
+    });
+
+    it("表ごと入らなかったら、理由と落とした行を出して落ちること", async () => {
+      reply.body = {
+        result: "table_rejected",
+        rejection: { reason: "too_many_rejected_rows", rejectedCount: 1, rowCount: 2 },
+        rejectedRows: [{ name: "見本丼", size: null, reason: "name_not_on_line" }],
+      };
+      const result = await run(args);
+      assert.equal(result.status, 1);
+      assert.match(result.stdout, /2行のうち1行.*\n落とした行 1件/u);
+    });
+
+    it("表が変わっていたら、read-source からやり直すよう出して落ちること", async () => {
+      reply.body = { result: "refused", failure: { reason: "content_changed" } };
+      const result = await run(args);
+      assert.equal(result.status, 1);
+      assert.match(result.stdout, /何も保存していない.*read-source/u);
+    });
+
+    it("JSON として読めないファイルを、送らずに落とすこと", async () => {
+      writeFileSync(args[1], "{");
+      const result = await run(args);
+      assert.deepEqual([result.status, requests.length], [1, 0]);
+      assert.match(result.stderr, /JSON として読めない/u);
     });
   });
 

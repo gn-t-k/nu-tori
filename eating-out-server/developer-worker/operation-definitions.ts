@@ -2,9 +2,12 @@ import { R } from "@praha/byethrow";
 import type { WorkerEntrypoint } from "cloudflare:workers";
 import { z } from "zod";
 import type { DeveloperOperations } from "../src";
-import type { StopChange, StopPreview } from "../src/domain/stop-target";
+import type { MenuRow } from "../src/domain/menu-row";
+import type { SourceRequest } from "../src/domain/registration";
+import { nutrientUnits } from "../src/domain/search-answer";
 import { isShopName } from "../src/domain/is-shop-name";
 import { parseDomain } from "../src/domain/parse-domain";
+import { parseOfficialUrl } from "../src/domain/parse-official-url";
 import type { DeveloperRequestError } from "./developer-request-error";
 import type { KeyName } from "./list-held-keys";
 
@@ -15,18 +18,16 @@ export type OperationDefinition = {
   run: (
     operations: OperationsBinding,
     input: unknown,
-  ) => R.ResultAsync<StopPreview | StopChange, DeveloperRequestError>;
+  ) => R.ResultAsync<OperationAnswer, DeveloperRequestError>;
 };
 
 type OperationName = Exclude<keyof DeveloperOperations, keyof WorkerEntrypoint>;
+type OperationAnswer = Awaited<ReturnType<DeveloperOperations[OperationName]>>;
 
 const define = <Schema extends z.ZodType>(definition: {
   allowedKeys: readonly KeyName[];
   input: Schema;
-  run: (
-    operations: OperationsBinding,
-    input: z.output<Schema>,
-  ) => Promise<StopPreview | StopChange>;
+  run: (operations: OperationsBinding, input: z.output<Schema>) => Promise<OperationAnswer>;
 }): OperationDefinition => ({
   allowedKeys: definition.allowedKeys,
   run: async (operations, input) => {
@@ -37,13 +38,24 @@ const define = <Schema extends z.ZodType>(definition: {
   },
 });
 
+const maximumRowCount = 5000;
+const maximumCalledNameCount = 20;
+const maximumDomainCount = 20;
+const maximumOtherNutrientCount = 50;
+const maximumTextLength = 200;
+const maximumDomainLength = 253;
+const maximumUrlLength = 2000;
+
 const shop = z.string().refine(isShopName, "店の名前として読めない");
-const domain = z.string().transform((text, context) => {
-  const parsed = parseDomain(text);
-  if (parsed !== undefined) return parsed;
-  context.addIssue({ code: "custom", message: "ドメインとして読めない" });
-  return z.NEVER;
-});
+const domain = z
+  .string()
+  .max(maximumDomainLength)
+  .transform((text, context) => {
+    const parsed = parseDomain(text);
+    if (parsed !== undefined) return parsed;
+    context.addIssue({ code: "custom", message: "ドメインとして読めない" });
+    return z.NEVER;
+  });
 const target = z.discriminatedUnion("scope", [
   z.strictObject({ scope: z.literal("service") }),
   z.strictObject({ scope: z.literal("domain"), domain }),
@@ -51,6 +63,55 @@ const target = z.discriminatedUnion("scope", [
 ]);
 const targetInput = z.strictObject({ target });
 const shopInput = z.strictObject({ shop });
+
+const requestFields = {
+  shop,
+  domains: z.tuple([domain], domain).refine((domains) => domains.length <= maximumDomainCount, {
+    message: `公式のドメインは${maximumDomainCount}個まで`,
+  }),
+  url: z.string().max(maximumUrlLength),
+};
+const text = z.string().max(maximumTextLength);
+const amount = z.number().nonnegative();
+const row = z.strictObject({
+  section: text.nullable(),
+  name: text,
+  size: text.nullable(),
+  kcal: amount,
+  protein: amount.nullable(),
+  fat: amount.nullable(),
+  carbohydrate: amount.nullable(),
+  salt: amount.nullable(),
+  others: z
+    .array(z.strictObject({ nutrient: text, amount, unit: z.enum(nutrientUnits) }))
+    .max(maximumOtherNutrientCount),
+}) satisfies z.ZodType<MenuRow>;
+
+const readOfficialUrl = <Fields extends { url: string; domains: SourceRequest["domains"] }>(
+  fields: Fields,
+  context: z.core.$RefinementCtx,
+): Omit<Fields, "url"> & Pick<SourceRequest, "url"> => {
+  const url = parseOfficialUrl(fields.url, fields);
+  if (url !== undefined) return { ...fields, url };
+  context.addIssue({
+    code: "custom",
+    path: ["url"],
+    message: "公式のドメインの https の URL ではない",
+  });
+  return z.NEVER;
+};
+
+const sourceInput = z.strictObject(requestFields).transform(readOfficialUrl);
+const registrationInput = z
+  .strictObject({
+    ...requestFields,
+    calledNames: z.array(shop).max(maximumCalledNameCount),
+    contentHash: z.string().regex(/^[\da-f]{64}$/u),
+    rows: z.tuple([row], row).refine((rows) => rows.length <= maximumRowCount, {
+      message: `行は${maximumRowCount}行まで`,
+    }),
+  })
+  .transform(readOfficialUrl);
 
 const stopping = ["stop", "grow"] as const;
 const growing = ["grow"] as const;
@@ -75,5 +136,15 @@ export const operationDefinitions: Record<OperationName, OperationDefinition> = 
     allowedKeys: growing,
     input: targetInput,
     run: (operations, input) => operations.resume(input.target),
+  }),
+  readSource: define({
+    allowedKeys: growing,
+    input: sourceInput,
+    run: (operations, input) => operations.readSource(input),
+  }),
+  register: define({
+    allowedKeys: growing,
+    input: registrationInput,
+    run: (operations, input) => operations.register(input),
   }),
 };

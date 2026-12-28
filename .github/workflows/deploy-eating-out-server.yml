@@ -45,6 +45,9 @@ jobs:
           cache: pnpm
           cache-dependency-path: eating-out-server/pnpm-lock.yaml
       - run: pnpm install --frozen-lockfile
+      # 本体がつなぐので、本体の前に出す
+      - name: PDF を文字にする Worker を出す
+        run: pnpm exec wrangler deploy --config pdf-worker/wrangler.jsonc --env "$WRANGLER_ENV"
       - name: 本体の Worker を出す
         run: pnpm exec wrangler deploy --env "$WRANGLER_ENV"
       # 本体の entrypoint につなぐので、本体のあとに出す
@@ -77,6 +80,9 @@ jobs:
           cache: pnpm
           cache-dependency-path: eating-out-server/pnpm-lock.yaml
       - run: pnpm install --frozen-lockfile
+      # 本体がつなぐので、本体の前に出す
+      - name: PDF を文字にする Worker を出す
+        run: pnpm exec wrangler deploy --config pdf-worker/wrangler.jsonc --env "$WRANGLER_ENV"
       - name: 本体の Worker を出す
         run: pnpm exec wrangler deploy --env "$WRANGLER_ENV"
       # 本体の entrypoint につなぐので、本体のあとに出す

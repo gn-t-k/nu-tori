@@ -19,3 +19,6 @@ export const findShop = (db: CatalogDatabase, words: string): Shop | undefined =
   );
   return others.length === 0 ? shop : undefined;
 };
+
+export const findShopByFormalName = (db: CatalogDatabase, formalName: string): Shop | undefined =>
+  listShops(db).find(({ name }) => normalizeName(name) === normalizeName(formalName));
