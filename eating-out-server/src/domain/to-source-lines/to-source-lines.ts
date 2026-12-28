@@ -9,19 +9,20 @@ export type SourceLine = {
 };
 
 export const toSourceLines = (pages: readonly SourcePage[]): SourceLine[] =>
-  pages.map(removeVariationSelectors).flatMap((page) =>
+  pages.map(removeInvisibleCharacters).flatMap((page) =>
     groupByBaseline(page.cells).map(({ y, height, cells }) => {
       const joined = joinTouchingCells(cells.toSorted((a, b) => a.x - b.x));
       return { page, y, height, cells: joined, text: writeLine(joined) };
     }),
   );
 
-const removeVariationSelectors = ({ cells }: SourcePage): SourcePage => ({
-  cells: cells.map((cell) => ({
-    ...cell,
-    text: cell.text.replaceAll(/\p{Variation_Selector}/gu, ""),
-  })),
+const removeInvisibleCharacters = ({ cells }: SourcePage): SourcePage => ({
+  cells: cells
+    .map((cell) => ({ ...cell, text: cell.text.replaceAll(invisibleCharacter, "") }))
+    .filter(({ text }) => text !== ""),
 });
+
+const invisibleCharacter = /\p{Variation_Selector}|[\u200B-\u200D\u2060\uFEFF]/gu;
 
 type Baseline = { y: number; height: number; cells: SourceCell[] };
 

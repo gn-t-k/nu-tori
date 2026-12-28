@@ -47,6 +47,15 @@ describe("店の表を文字にすること", () => {
     });
   });
 
+  test("置き換えの文字が1%を超えたら unreadable にし、1%までは読むこと", async () => {
+    const [accepted, refused] = [
+      await readMenu(html(`<p>${"見".repeat(297)}${"\uFFFD".repeat(3)}</p>`)),
+      await readMenu(html(`<p>${"見".repeat(296)}${"\uFFFD".repeat(4)}</p>`)),
+    ];
+    expect(accepted).toMatchObject({ text: expect.stringContaining("見") });
+    expect(refused).toEqual({ reason: "unreadable" });
+  });
+
   test("読めないものを unreadable にすること（画像、壊れた PDF、文字の無い PDF、文字がほとんど無いページ）", async () => {
     const readings = [
       await readMenu(image),
