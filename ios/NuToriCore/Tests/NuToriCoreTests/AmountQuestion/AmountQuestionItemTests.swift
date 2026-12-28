@@ -61,6 +61,20 @@ struct AmountQuestionItemTests {
             #expect(!item.offersChange)
         }
 
+        @Test("食パンは、何枚切りかを聞くこと")
+        func asksSliceThickness() throws {
+            let bread = AmountQuestion(
+                mealId: AmountQuestionItemTests.mealId,
+                ingredientId: AmountQuestionItemTests.riceId, subject: "食パン",
+                estimatedGrams: 200,
+                choices: [
+                    .init(label: "4枚切り", grams: 200), .init(label: "6枚切り", grams: 120),
+                ],
+                answer: nil)
+
+            #expect(try AmountQuestionItemTests.item(bread)?.title == "食パンは何枚切り？")
+        }
+
         @Test("単位が g でない材料は、g に直した量で比べること")
         func comparesInGrams() throws {
             let item = try AmountQuestionItemTests.item(

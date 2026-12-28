@@ -56,7 +56,11 @@ public struct AmountQuestionItem: Hashable, Sendable {
         self.init(question: question, amount: amount, rememberedNote: rememberedNote)
     }
 
-    public var title: String { "\(question.subject)の量は？" }
+    public var title: String {
+        let choosesSliceThickness = question.choices.contains { $0.label.hasSuffix("枚切り") }
+        return choosesSliceThickness
+            ? "\(question.subject)は何枚切り？" : "\(question.subject)の量は？"
+    }
 
     public var currentAmountText: String? {
         switch amount {
