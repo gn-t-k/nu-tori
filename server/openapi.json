@@ -1718,7 +1718,7 @@
           },
           "grams": {
             "type": "number",
-            "description": "食べた量。材料の量も、この g に直る。答え直すときも同じ書き込みを送る"
+            "description": "食べた量。材料の量は変えないので、材料の量を直す update_ingredient も一緒に送る。答え直すときも同じ"
           }
         },
         "required": [

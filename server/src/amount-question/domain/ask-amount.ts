@@ -104,9 +104,10 @@ const hasAskedEnough = (
   now: Date,
 ): boolean => {
   const latest = amountQuestion.findLatest(maximumIgnoredInARow);
+  const latestAskedAt = amountQuestion.findLatestAskedAt();
   const toDay = (instant: Date) => computeCalendarDayInTimeZone(instant, sentTimeZone);
   return (
-    latest.some(({ askedAt }) => toDay(askedAt) === toDay(now)) ||
+    (latestAskedAt !== undefined && toDay(latestAskedAt) === toDay(now)) ||
     (latest.length === maximumIgnoredInARow &&
       latest.every(({ answeredGrams }) => answeredGrams === undefined))
   );

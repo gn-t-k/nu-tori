@@ -1,10 +1,16 @@
 import { and, desc, eq, lt } from "drizzle-orm";
 import type { DrizzleSqliteDODatabase } from "drizzle-orm/durable-sqlite";
+import type { RecordId } from "../../domain/record-id";
 import type { AmountQuestionStore, StoredAmountQuestion } from "../domain/amount-question-store";
 import { amountQuestionTables } from "./amount-question-tables";
 
-const { amountQuestions, amountQuestionAnswers, amountQuestionRememberedNotes } =
-  amountQuestionTables;
+const {
+  amountQuestions,
+  amountQuestionAnswers,
+  amountQuestionRememberedNotes,
+  amountQuestionAsks,
+  amountQuestionRememberedPortions,
+} = amountQuestionTables;
 
 export const createAmountQuestionStore = (db: DrizzleSqliteDODatabase): AmountQuestionStore => {
   const selectQuestions = () =>
@@ -20,6 +26,11 @@ export const createAmountQuestionStore = (db: DrizzleSqliteDODatabase): AmountQu
         amountQuestionRememberedNotes,
         eq(amountQuestionRememberedNotes.mealId, amountQuestions.mealId),
       );
+  const detachRememberedNote = (mealId: RecordId): void => {
+    db.delete(amountQuestionRememberedNotes)
+      .where(eq(amountQuestionRememberedNotes.mealId, mealId))
+      .run();
+  };
   return {
     find: (mealId) => {
       const row = selectQuestions().where(eq(amountQuestions.mealId, mealId)).get();
@@ -31,6 +42,9 @@ export const createAmountQuestionStore = (db: DrizzleSqliteDODatabase): AmountQu
         .limit(count)
         .all()
         .map(toStoredQuestion),
+    findLatestAskedAt: () =>
+      db.select().from(amountQuestionAsks).orderBy(desc(amountQuestionAsks.askedAt)).limit(1).get()
+        ?.askedAt,
     findPreviousAnswer: ({ serving, askedAt }) =>
       db
         .select({ grams: amountQuestionAnswers.grams })
@@ -44,18 +58,17 @@ export const createAmountQuestionStore = (db: DrizzleSqliteDODatabase): AmountQu
         .get()?.grams,
     hasRemembered: (portion) =>
       db
-        .select({ mealId: amountQuestions.mealId })
-        .from(amountQuestions)
-        .innerJoin(
-          amountQuestionRememberedNotes,
-          eq(amountQuestionRememberedNotes.mealId, amountQuestions.mealId),
-        )
-        .where(eq(amountQuestions.portion, portion))
-        .limit(1)
+        .select()
+        .from(amountQuestionRememberedPortions)
+        .where(eq(amountQuestionRememberedPortions.portion, portion))
         .get() !== undefined,
     insert: ({ serving, ...question }) => {
       db.insert(amountQuestions)
         .values({ ...question, ...serving })
+        .run();
+      db.insert(amountQuestionAsks)
+        .values({ askedAt: question.askedAt })
+        .onConflictDoNothing()
         .run();
     },
     saveAnswer: (mealId, answer) => {
@@ -64,14 +77,17 @@ export const createAmountQuestionStore = (db: DrizzleSqliteDODatabase): AmountQu
         .onConflictDoUpdate({ target: amountQuestionAnswers.mealId, set: answer })
         .run();
     },
-    insertRememberedNote: (mealId, personalNoteId) => {
+    remember: ({ mealId, serving: { portion } }, personalNoteId) => {
       db.insert(amountQuestionRememberedNotes).values({ mealId, personalNoteId }).run();
+      db.insert(amountQuestionRememberedPortions).values({ portion }).run();
     },
-    removeRememberedNote: (mealId) => {
-      db.delete(amountQuestionRememberedNotes)
-        .where(eq(amountQuestionRememberedNotes.mealId, mealId))
+    forget: ({ mealId, serving: { portion } }) => {
+      detachRememberedNote(mealId);
+      db.delete(amountQuestionRememberedPortions)
+        .where(eq(amountQuestionRememberedPortions.portion, portion))
         .run();
     },
+    detachRememberedNote,
   };
 };
 

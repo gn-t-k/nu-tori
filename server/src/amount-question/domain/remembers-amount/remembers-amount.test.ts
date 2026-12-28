@@ -15,6 +15,16 @@ describe("覚えていることから、主食の量が分かるか", () => {
     expect(remembersAmount("ご飯はいつも150g", "rice_in_bowl")).toBe(true);
   });
 
+  test("ご飯をほかの呼び名で書いていても、分かること", () => {
+    expect(remembersAmount("ごはんはいつも200g", "rice_on_plate")).toBe(true);
+    expect(remembersAmount("白米は1食200g", "rice_on_plate")).toBe(true);
+  });
+
+  test("食事の時間を指す「昼ご飯」だけなら、分からないこと", () => {
+    expect(remembersAmount("昼ご飯は軽めにしたい", "rice_in_bowl")).toBe(false);
+    expect(remembersAmount("晩ごはんのあとにビールを1杯飲む", "rice_in_bowl")).toBe(false);
+  });
+
   test("量のない好みだけなら、分からないこと", () => {
     expect(remembersAmount("ご飯は玄米が好き", "rice_in_bowl")).toBe(false);
   });

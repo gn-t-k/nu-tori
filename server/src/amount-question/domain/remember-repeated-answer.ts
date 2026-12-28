@@ -30,8 +30,10 @@ export const rememberRepeatedAnswer = (
       stores.personalNote.find(rememberedNoteId)?.body === formatNoteBody(answeredGrams);
     if (isUntouched) {
       notes.remove(rememberedNoteId, receivedAt);
+      stores.amountQuestion.forget(question);
+    } else {
+      stores.amountQuestion.detachRememberedNote(mealId);
     }
-    stores.amountQuestion.removeRememberedNote(mealId);
   }
   const body = formatNoteBody(grams);
   const currentNotes = stores.personalNote.findAll();
@@ -45,5 +47,5 @@ export const rememberRepeatedAnswer = (
   }
   const noteId = generateRecordId();
   notes.add({ id: noteId, body }, receivedAt);
-  stores.amountQuestion.insertRememberedNote(mealId, noteId);
+  stores.amountQuestion.remember(question, noteId);
 };

@@ -14,6 +14,7 @@ import { updateIngredientWrite } from "../../ingredient/http/testing/update-ingr
 import { deleteMealWrite } from "../../meal/http/testing/delete-meal-write";
 import { createPersonalNoteWrite } from "../../personal-note/http/testing/create-personal-note-write";
 import { deletePersonalNoteWrite } from "../../personal-note/http/testing/delete-personal-note-write";
+import { updatePersonalNoteWrite } from "../../personal-note/http/testing/update-personal-note-write";
 import { answerAmountQuestionWrite } from "./testing/answer-amount-question-write";
 
 const oneDay = 86_400_000;
@@ -175,6 +176,12 @@ describe("推定した食事の主食の量を聞く", () => {
       expect(await readQuestion(await recordMeal())).toBeUndefined();
     });
 
+    test("聞いた食事を消しても、同じ日の次の食事では聞かないこと", async () => {
+      await push(deleteMealWrite(mealId));
+
+      expect(await readQuestion(await recordMeal())).toBeUndefined();
+    });
+
     test("次の日の食事では、また聞くこと", async () => {
       clock.advance(oneDay);
 
@@ -255,6 +262,45 @@ describe("推定した食事の主食の量を聞く", () => {
       await recordMealsOnSeparateDays([300, 300]);
 
       expect(await readNotes()).toEqual([]);
+    });
+
+    test("元に戻したあとは、答えを変えて戻しても覚え直さないこと", async () => {
+      const [note] = await readNotes();
+      await push(deletePersonalNoteWrite(String(note?.id)));
+
+      await push(answerAmountQuestionWrite(String(mealIds[1]), 150));
+      await push(answerAmountQuestionWrite(String(mealIds[1]), 300));
+
+      expect(await readNotes()).toEqual([]);
+    });
+
+    test("元に戻してから食事を消しても、覚え直さないこと", async () => {
+      const [note] = await readNotes();
+      await push(deletePersonalNoteWrite(String(note?.id)));
+      await push(deleteMealWrite(String(mealIds[1])));
+
+      await recordMealsOnSeparateDays([300]);
+
+      expect(await readNotes()).toEqual([]);
+    });
+
+    test("覚えた文を書き直してあれば、答えを変えて戻しても2つ目を足さないこと", async () => {
+      const [note] = await readNotes();
+      const body = "丼やカレーのご飯は 320 g";
+      await push(updatePersonalNoteWrite({ id: String(note?.id), body }));
+
+      await push(answerAmountQuestionWrite(String(mealIds[1]), 150));
+      await push(answerAmountQuestionWrite(String(mealIds[1]), 300));
+
+      expect((await readNotes()).map((remembered) => remembered.body)).toEqual([body]);
+    });
+
+    test("自分で直した別の量が続けば、その量を覚えること", async () => {
+      await push(answerAmountQuestionWrite(String(mealIds[1]), 150));
+
+      await recordMealsOnSeparateDays([150]);
+
+      expect((await readNotes()).map(({ body }) => body)).toEqual(["丼やカレーのご飯は 150 g"]);
     });
   });
 

@@ -75,6 +75,19 @@ extension SyncEngineTests {
                         == .init(grams: 200, rememberedNoteId: nil))
             }
 
+            @Test("合で数えたご飯に見積もりと同じ g を選んでも、材料の量を直さないこと")
+            func answersWithEstimateInAnotherUnit() async throws {
+                store.cache.upsert(
+                    Ingredient.fixture(
+                        id: DishWrites.riceId, dishId: DishWrites.dishId, name: "ご飯",
+                        quantity: 0.9, unit: "合", edibleGramsPerUnit: 120 / 0.9))
+
+                _ = try await engine.apply(.answerAmountQuestion(question, grams: 120), in: .gmt)
+
+                #expect(store.entries.map(\.kind) == [.amountQuestion])
+                #expect(try DishWrites.rice(in: store).quantitySource == .estimated)
+            }
+
             @Test("受け付けない量なら、何も書かないこと")
             func ignoresOutOfRange() async throws {
                 let outcome = try await engine.apply(

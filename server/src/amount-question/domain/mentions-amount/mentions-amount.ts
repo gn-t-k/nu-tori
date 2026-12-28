@@ -1,4 +1,13 @@
-export const mentionsAmount = (text: string): boolean => amount.test(text.normalize("NFKC"));
+export const mentionsAmount = (text: string): boolean => {
+  const normalized = text.normalize("NFKC");
+  return [countWithUnit, heap, bareGrams].some((pattern) => pattern.test(normalized));
+};
 
-const amount =
-  /[0-9一二三四五六七八九十半](\.[0-9]+)?\s*(g|グラム|kg|キロ|枚|玉|合|杯|膳|束|人前|切り)|大盛|中盛|小盛|並盛|特盛|普通盛|山盛|少なめ|少な目|多め|多目|軽め|軽く|控えめ|半分|半ライス|替え玉|おかわり/i;
+const countWithUnit =
+  /[0-9〇一二三四五六七八九十百半](\.[0-9]+)?\s*(g|グラム|kg|キロ|枚|玉|合|杯|膳|束|人前|切り|パック)/i;
+
+const heap =
+  /(大|中|小|並|特|普通|山|おお)(盛|もり)|少なめ|少な目|多め|多目|軽め|軽く|控えめ|半分|半量|半ライス|替え玉|おかわり/;
+
+const bareGrams =
+  /(ご飯|ごはん|ライス|麺|うどん|そば|そうめん|パスタ|パン)[はを]?\s*[0-9]{2,4}(?![0-9:時分月日年円])/;

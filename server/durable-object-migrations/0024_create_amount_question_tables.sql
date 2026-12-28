@@ -19,3 +19,11 @@ CREATE TABLE amount_question_remembered_notes (
   meal_id TEXT PRIMARY KEY REFERENCES amount_question_answers (meal_id) ON DELETE CASCADE,
   personal_note_id TEXT NOT NULL
 );
+
+CREATE TABLE amount_question_asks (
+  asked_at INTEGER PRIMARY KEY
+);
+
+CREATE TABLE amount_question_remembered_portions (
+  portion TEXT PRIMARY KEY
+);

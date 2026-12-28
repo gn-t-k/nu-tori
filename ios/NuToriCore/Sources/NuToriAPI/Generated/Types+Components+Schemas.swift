@@ -2873,7 +2873,7 @@ extension Components {
             internal var _type: Components.Schemas.AnswerAmountQuestionWrite._TypePayload
             /// - Remark: Generated from `#/components/schemas/AnswerAmountQuestionWrite/mealId`.
             internal var mealId: Swift.String
-            /// 食べた量。材料の量も、この g に直る。答え直すときも同じ書き込みを送る
+            /// 食べた量。材料の量は変えないので、材料の量を直す update_ingredient も一緒に送る。答え直すときも同じ
             ///
             /// - Remark: Generated from `#/components/schemas/AnswerAmountQuestionWrite/grams`.
             internal var grams: Swift.Double
@@ -2883,7 +2883,7 @@ extension Components {
             ///   - id: 冪等の鍵
             ///   - _type:
             ///   - mealId:
-            ///   - grams: 食べた量。材料の量も、この g に直る。答え直すときも同じ書き込みを送る
+            ///   - grams: 食べた量。材料の量は変えないので、材料の量を直す update_ingredient も一緒に送る。答え直すときも同じ
             internal init(
                 id: Swift.String,
                 _type: Components.Schemas.AnswerAmountQuestionWrite._TypePayload,
