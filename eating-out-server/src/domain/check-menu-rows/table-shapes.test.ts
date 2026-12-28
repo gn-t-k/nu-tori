@@ -459,6 +459,25 @@ describe("店の表の形ごとの、照らし合わせ", () => {
       ).toEqual([[], ["amount_per_100"]]);
     });
 
+    test("PDF で、まとまりの見出しが左端にあっても、1食の栄養をどれも受け、100g の栄養は落とすこと", () => {
+      const nutrients = ["熱量", "たんぱく質", "脂質", "炭水化物", "食塩"];
+      const createPages = (per100: readonly string[]) => [
+        {
+          cells: [
+            cell("1食あたり", 1, 0),
+            cell("100gあたり", 6, 0),
+            ...lineOf(["品名", ...nutrients, ...nutrients.slice(0, per100.length)], 1),
+            ...lineOf(["見本丼", "650", "20.1", "15.2", "88.3", "2.5", ...per100], 2),
+          ],
+        },
+      ];
+      const tables = [createPages(["162"]), createPages(["162", "5.0", "3.8", "22.1", "0.6"])];
+      expect(tables.map((pages) => listReasons(pages, [fullRow]))).toEqual([[], []]);
+      expect(
+        listReasons(createPages(["162", "5.0", "3.8", "22.1", "0.6"]), [{ ...fullRow, salt: 0.6 }]),
+      ).toEqual(["amount_per_100"]);
+    });
+
     test("100g の値しか無い表では、大きさに 100g か 100ml と書いた行だけを受けること", () => {
       const sources: [string, string][] = [
         ["100g", table(["品名", "熱量(kcal/100g)"], ["見本丼", "162"])],
@@ -559,6 +578,16 @@ describe("店の表の形ごとの、照らし合わせ", () => {
         carbohydrate: 3.2,
       });
       expect(listReasons(sizedHtml, [regularRow, largeRow, soup])).toEqual([]);
+    });
+
+    test("大きさの見出しの下に欄の帯があっても、自分の大きさの列の値だけを受けること", () => {
+      const html = `<table><tr><td>品名<td>S(kcal)<td>M(kcal)</tr>
+        <tr><td colspan=3>飲み物</tr><tr><td>見本茶<td>120<td>180</tr></table>`;
+      expect(listReasons(html, [createTea("S", 120), createTea("M", 180)])).toEqual([]);
+      expect(listReasons(html, [createTea("S", 180), createTea("M", 120)])).toEqual([
+        "size_not_on_line",
+        "size_not_on_line",
+      ]);
     });
 
     test("別の大きさの列の値が、kcal でもほかの栄養でも混ざった行を落とすこと", () => {
@@ -662,6 +691,13 @@ describe("店の表の形ごとの、照らし合わせ", () => {
         "section_of_another_row",
         "section_of_another_row",
       ]);
+    });
+
+    test("一部の見出しだけに飾りや言葉が足されていても、その前の欄の行と見ないこと", () => {
+      const headings = ["麺類メニュー", "■麺類", "【期間限定】麺類", "麺類 Noodles"];
+      expect(
+        headings.map((heading) => listReasons(bandedHtml.replace("麺類", heading), sectionedRows)),
+      ).toEqual(headings.map(() => []));
     });
 
     test("品名と大きさが1つのセルにある行を、そのセルの上の欄の見出しと照らすこと", () => {
@@ -845,6 +881,9 @@ const createRow = (values: Partial<MenuRow>): MenuRow => ({
   others: [],
   ...values,
 });
+
+const createTea = (size: string, kcal: number): MenuRow =>
+  createRow({ section: "飲み物", name: "見本茶", size, kcal });
 
 const fullRow = createRow({
   kcal: 650,

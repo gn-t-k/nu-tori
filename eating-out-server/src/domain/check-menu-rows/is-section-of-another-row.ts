@@ -43,13 +43,17 @@ const listSectionsAbove = (
       .filter((label) => sections.has(label));
   const lines = linesByPage.get(line.page) ?? [];
   const linesAbove = lines.slice(0, lines.indexOf(line)).toReversed();
+  const ownSection = toLabel(row.section ?? "");
   const closest = linesAbove.findIndex(
-    (above) => !above.hasNumberCell && listWritten(above).length > 0,
+    (above) =>
+      !above.hasNumberCell && (above.label.includes(ownSection) || listWritten(above).length > 0),
   );
   if (closest === -1) return [];
   const headings = linesAbove.slice(closest);
   const end = headings.findIndex(({ hasNumberCell }) => hasNumberCell);
-  return headings.slice(0, end === -1 ? undefined : end).flatMap(listWritten);
+  const written = headings.slice(0, end === -1 ? undefined : end).flatMap(listWritten);
+  // 「麺類メニュー」のように言葉の足された見出しでは、どの欄かを決められない
+  return written.length > 0 ? written : [ownSection];
 };
 
 const listSectionsBeforeTable = (

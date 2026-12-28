@@ -8,7 +8,8 @@ import { overlapsHorizontally } from "./list-cells-above";
 // kind が size なのは、「100g・200g」のように、大きさの見出しとして並ぶもの
 export type Portion = { kind: "serving" } | { kind: "per" | "size"; amount: string };
 
-export type PortionReader = (headed: HeadedCell) => Portion | undefined;
+// PDF では「1食あたり」がまとまりの左端に置かれ、塩の列は隣の「100gあたり」に近い。同じまとまりの kcal のセルから近さを測る
+export type PortionReader = (headed: HeadedCell, energyCell?: SourceCell) => Portion | undefined;
 
 type HeadingLine = Pick<IndexedLine, "y" | "cells"> & { portions: PortionCell[] };
 type PortionCell = { cell: SourceCell; portion: Portion };
@@ -29,7 +30,7 @@ export const createPortionReader = (lines: readonly IndexedLine[]): PortionReade
       ];
     }),
   );
-  return ({ line, cell, heading }) => {
+  return ({ line, cell, heading }, energyCell = cell) => {
     const titles = titlesByPage.get(line.page) ?? [];
     const headings = headingsByPage.get(line.page) ?? [];
     if (titles.length + headings.length === 0) return undefined;
@@ -39,7 +40,7 @@ export const createPortionReader = (lines: readonly IndexedLine[]): PortionReade
         ?.find(({ y, hasNumberCell }) => y > heading.start.y && hasNumberCell)?.y ?? Infinity;
     return [...titles, ...headings.filter(({ y }) => y < firstNumberY)]
       .toReversed()
-      .flatMap((headingLine) => findPortion(headingLine, cell) ?? [])[0];
+      .flatMap((headingLine) => findPortion(headingLine, cell, energyCell) ?? [])[0];
   };
 };
 
@@ -53,12 +54,16 @@ const toHeadingLine = ({ y, cells }: IndexedLine): HeadingLine[] => {
   return portions.length === 0 ? [] : [{ y, cells, portions }];
 };
 
-const findPortion = ({ cells, portions }: HeadingLine, below: SourceCell): Portion | undefined => {
+const findPortion = (
+  { cells, portions }: HeadingLine,
+  below: SourceCell,
+  energyCell: SourceCell,
+): Portion | undefined => {
   const above = cells.filter((cell) => overlapsHorizontally(cell, below));
   if (above.length > 0) return portions.find(({ cell }) => above.includes(cell))?.portion;
   const [nearest] = portions
     .filter(({ portion }) => portion.kind !== "size")
-    .toSorted((a, b) => measureDistance(a.cell, below) - measureDistance(b.cell, below));
+    .toSorted((a, b) => measureDistance(a.cell, energyCell) - measureDistance(b.cell, energyCell));
   return nearest?.portion;
 };
 

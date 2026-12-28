@@ -1,5 +1,5 @@
 import { match } from "ts-pattern";
-import type { NumberCell } from "./create-column";
+import type { HeadedCell, NumberCell } from "./create-column";
 import { normalizePortion, type Portion } from "./create-portion-reader";
 import { findRunOnPage } from "./find-run-on-page";
 import { energyWord, removeNutrientNames } from "./heading-words";
@@ -26,11 +26,14 @@ const isSizeMisplaced: RowCheck = (placed, table) => {
     const joined = listCellsAbove(line, cell)
       .map(({ text }) => text)
       .join("");
-    return toLabel(joined.split(energyWord).join("")).endsWith(label);
+    return (
+      toLabel(joined.split(energyWord).join("")).endsWith(label) ||
+      listSizesAbove({ line, cell }, table).at(-1) === label
+    );
   });
   const isPortionHeading = (): boolean =>
     findHeadedCells(placed, { amount: row.kcal, column: table.columns.kcal })
-      .map(table.readPortion)
+      .map((headed) => table.readPortion(headed))
       .some(
         (portion) =>
           portion !== undefined &&
@@ -86,22 +89,24 @@ const listHeadedEnergies = ({ line, cells }: PlacedRow, { columns }: PlacedTable
 
 const isPer100: RowCheck = (placed, table) => {
   const size = normalizePortion(placed.row.size ?? "");
-  const hasPortion = (isSought: (portion: Portion | undefined) => boolean): boolean =>
-    listHeadedEnergies(placed, table).map(table.readPortion).some(isSought);
+  const energies = listHeadedEnergies(placed, table);
+  const kindsOnLine = energies.map((energy) => table.readPortion(energy)?.kind);
+  const readOwnPortion = (headed: HeadedCell): Portion | undefined =>
+    table.readPortion(headed, energies.findLast(({ cell }) => cell.x <= headed.cell.x)?.cell);
   const isOwn = (portion: Portion | undefined): boolean =>
     match(portion)
       .with(undefined, { kind: "serving" }, () => true)
       .with(
         { kind: "per" },
-        ({ amount }) => size.includes(amount) && !hasPortion((other) => other?.kind !== "per"),
+        ({ amount }) => size.includes(amount) && kindsOnLine.every((kind) => kind === "per"),
       )
       .with(
         { kind: "size" },
-        ({ amount }) => size.includes(amount) && !hasPortion((other) => other?.kind === "serving"),
+        ({ amount }) => size.includes(amount) && !kindsOnLine.includes("serving"),
       )
       .exhaustive();
   return listAmounts(placed, table).some((amount) => {
-    const portions = findHeadedCells(placed, amount).map(table.readPortion);
+    const portions = findHeadedCells(placed, amount).map(readOwnPortion);
     return portions.length > 0 && !portions.some(isOwn);
   });
 };
