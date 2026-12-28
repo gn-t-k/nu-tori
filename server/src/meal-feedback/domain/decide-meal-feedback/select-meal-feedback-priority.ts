@@ -1,9 +1,10 @@
-import { computeMedian } from "../../../domain/compute-median";
 import type { MainNutrition } from "../main-nutrition";
 import type { MealFeedbackPriority } from "../meal-feedback-priority";
 import type { MealSlot } from "../meal-slot";
+import { computeUsualKcal } from "./compute-usual-kcal";
 import type { FeedbackMeal, FeedbackSituation } from "./feedback-situation";
-import { sumMealNutrition } from "./sum-meal-nutrition";
+import { lessThanUsualBelow } from "./judge-upcoming-allowance";
+import { sumByDay, sumMealNutrition } from "./sum-meal-nutrition";
 
 export const selectMealFeedbackPriority = ({
   meal,
@@ -18,10 +19,11 @@ export const selectMealFeedbackPriority = ({
   }
   const [first] = rulesMostImportantFirst
     .filter(
-      ({ slot, appliesWhenLate }) => slot === meal.slot && (appliesWhenLate || !isRecordedLate),
+      ({ slot, appliesWhenLate }) =>
+        (slot === undefined || slot === meal.slot) && (appliesWhenLate || !isRecordedLate),
     )
     .flatMap(({ detect, restDays }) => {
-      const priority = detect({ dayTotal, guide, pastMealsNewestFirst });
+      const priority = detect({ meal, dayTotal, guide, pastMealsNewestFirst });
       return priority === undefined ||
         previousFeedbacks.some(
           ({ topic, daysAgo }) => topic === priority.type && daysAgo <= restDays,
@@ -33,11 +35,12 @@ export const selectMealFeedbackPriority = ({
 };
 
 type PriorityRule = {
-  slot: MealSlot;
+  slot: MealSlot | undefined;
   restDays: number;
   // 食べてから時間がたって記録した食事では、次の食事をもう済ませていることがある
   appliesWhenLate: boolean;
   detect: (numbers: {
+    meal: FeedbackMeal;
     dayTotal: MainNutrition;
     guide: MainNutrition;
     pastMealsNewestFirst: readonly FeedbackMeal[];
@@ -51,8 +54,8 @@ const rulesMostImportantFirst: readonly PriorityRule[] = [
     appliesWhenLate: false,
     detect: ({ dayTotal, guide, pastMealsNewestFirst }) => {
       const remainingKcal = guide.energyKcal - dayTotal.energyKcal;
-      const usualDinnerKcal = computeUsualDinnerKcal(pastMealsNewestFirst, guide);
-      return remainingKcal / usualDinnerKcal < 0.8
+      const usualDinnerKcal = computeUsualKcal({ slot: "夜", pastMealsNewestFirst, guide });
+      return remainingKcal / usualDinnerKcal < lessThanUsualBelow
         ? { type: "little_energy_left", remainingKcal, usualDinnerKcal }
         : undefined;
     },
@@ -76,6 +79,17 @@ const rulesMostImportantFirst: readonly PriorityRule[] = [
         : undefined,
   },
   {
+    slot: undefined,
+    restDays: 3,
+    appliesWhenLate: true,
+    detect: ({ meal, guide }) => {
+      const share = (sumMealNutrition([meal])?.protein ?? 0) / guide.protein;
+      return share >= 0.35
+        ? { type: "protein_rich_meal", guideTenths: Math.round(share * 10) }
+        : undefined;
+    },
+  },
+  {
     slot: "朝",
     restDays: 3,
     appliesWhenLate: false,
@@ -88,18 +102,6 @@ const rulesMostImportantFirst: readonly PriorityRule[] = [
   },
 ];
 
-const computeUsualDinnerKcal = (
-  pastMealsNewestFirst: readonly FeedbackMeal[],
-  guide: MainNutrition,
-): number => {
-  const dinners = sumByDay(pastMealsNewestFirst.filter(({ slot }) => slot === "夜"));
-  return Math.round(
-    dinners.length < 2
-      ? guide.energyKcal * 0.35
-      : computeMedian(dinners.map(({ energyKcal }) => energyKcal)),
-  );
-};
-
 const findFullyRecordedDays = (pastMealsNewestFirst: readonly FeedbackMeal[]): MainNutrition[] => {
   const recentMeals = pastMealsNewestFirst.filter(({ daysAgo }) => daysAgo <= 7);
   return sumByDay(
@@ -110,8 +112,3 @@ const findFullyRecordedDays = (pastMealsNewestFirst: readonly FeedbackMeal[]): M
     ),
   );
 };
-
-const sumByDay = (meals: readonly FeedbackMeal[]): MainNutrition[] =>
-  [...Map.groupBy(meals, ({ daysAgo }) => daysAgo).values()].flatMap(
-    (dayMeals) => sumMealNutrition(dayMeals) ?? [],
-  );

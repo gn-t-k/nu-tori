@@ -1,10 +1,16 @@
 import { match } from "ts-pattern";
 import type { MainNutrition } from "../../domain/main-nutrition";
 import type { MealFeedbackPriority } from "../../domain/meal-feedback-priority";
-import type { MealFeedbackRequest, PastMeal, TodayMeal } from "../../domain/meal-feedback-request";
+import type {
+  MealFeedbackRequest,
+  PastMeal,
+  TodayMeal,
+  UpcomingAllowance,
+} from "../../domain/meal-feedback-request";
 
 export const formatFeedbackRequest = (request: MealFeedbackRequest): string => {
-  const { meal, earlierMealsToday, unrecordedSlots, pastMeals, upcomingSlots } = request;
+  const { meal, earlierMealsToday, unrecordedSlots, pastMeals, upcomingSlots, upcomingAllowance } =
+    request;
   const { personalNotes, recentBodiesNewestFirst, priority, usualDishes } = request;
   return [
     formatSection(
@@ -20,6 +26,9 @@ export const formatFeedbackRequest = (request: MealFeedbackRequest): string => {
     ]),
     formatDayTotal(request),
     `このあとの食事: ${formatUpcomingSlots(upcomingSlots)}`,
+    ...(upcomingAllowance === undefined
+      ? []
+      : [`このあとの食事に使える量: ${allowanceTexts[upcomingAllowance]}`]),
     formatSection(
       "これまでに出したひとこと（新しい順。同じ話をしない）",
       recentBodiesNewestFirst,
@@ -33,7 +42,7 @@ export const formatFeedbackRequest = (request: MealFeedbackRequest): string => {
       : [
           formatSection(
             hasKnownRemaining(request)
-              ? "いつもの料理（このあとの食事に収まるもの。よく食べる順）"
+              ? "いつもの料理（このあとの1食に収まるもの。よく食べる順）"
               : "いつもの料理（よく食べる順）",
             usualDishes.map(
               ({ name, nutrition: { energyKcal, protein, fat } }) =>
@@ -126,6 +135,13 @@ const formatUpcomingSlots = (upcomingSlots: MealFeedbackRequest["upcomingSlots"]
   return upcomingSlots.length === 0 ? "今日はもう無い" : upcomingSlots.join("と");
 };
 
+const allowanceTexts: Record<UpcomingAllowance, string> = {
+  less_than_usual: "ふだんより少ない。軽めにするとちょうどよい",
+  as_usual: "ふだんどおりの量でちょうどよい。ゆとりは無い",
+  amply_enough: "ふだんどおりの量に、ゆとりをもって足りる。ふだんより多く食べることはすすめない",
+  unknown: "記録の無い食事があるので、分からない",
+};
+
 const describePriority = (priority: MealFeedbackPriority): string =>
   match(priority)
     .with({ type: "little_energy_left" }, ({ remainingKcal, usualDinnerKcal }) =>
@@ -147,5 +163,10 @@ const describePriority = (priority: MealFeedbackPriority): string =>
       { type: "protein_short_for_days" },
       ({ guideProtein }) =>
         `記録がそろった直近3日とも、たんぱく質が1日の目安（${guideProtein} g）の8割に届いていない。今日の昼と夜で増やすとよい`,
+    )
+    .with({ type: "protein_rich_meal" }, ({ guideTenths }) =>
+      guideTenths < 10
+        ? `この1食で、たんぱく質が1日の目安の約${guideTenths}割とれた`
+        : "この1食で、たんぱく質が1日の目安に届いた",
     )
     .exhaustive();

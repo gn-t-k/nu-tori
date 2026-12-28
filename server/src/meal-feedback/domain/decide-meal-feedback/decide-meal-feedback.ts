@@ -3,6 +3,7 @@ import type { MealFeedbackRequest, PastMeal, TodayMeal } from "../meal-feedback-
 import type { MealFeedbackSource, MealFeedbackSourceDish } from "../meal-feedback-source";
 import { findPassedMainSlots, findUpcomingMainSlots } from "../meal-slot";
 import { createFeedbackSituation, type FeedbackMeal } from "./feedback-situation";
+import { judgeUpcomingAllowance } from "./judge-upcoming-allowance";
 import { selectMealFeedbackPriority } from "./select-meal-feedback-priority";
 import { selectUsualDishes } from "./select-usual-dishes";
 import { roundNutrition } from "./sum-meal-nutrition";
@@ -22,12 +23,18 @@ export const decideMealFeedback = (source: MealFeedbackSource): MealFeedbackRequ
   const { meal, earlierMealsToday, pastMealsNewestFirst, dayTotal, guide, isRecordedLate } =
     situation;
   const upcomingSlots = isRecordedLate ? undefined : findUpcomingMainSlots(current.localTime);
+  const unrecordedSlots = findPassedMainSlots(current.localTime).filter(
+    (passed) => !earlierMealsToday.some(({ slot }) => slot === passed),
+  );
+  const upcomingAllowance = judgeUpcomingAllowance({
+    ...situation,
+    upcomingSlots,
+    unrecordedSlots,
+  });
   return {
     meal: toTodayMeal(meal),
     earlierMealsToday: earlierMealsToday.map(toTodayMeal),
-    unrecordedSlots: findPassedMainSlots(current.localTime).filter(
-      (passed) => !earlierMealsToday.some(({ slot }) => slot === passed),
-    ),
+    unrecordedSlots,
     pastMeals: pastMealsNewestFirst
       .filter(({ daysAgo }) => daysAgo <= pastDaysToTell)
       .toReversed()
@@ -35,8 +42,8 @@ export const decideMealFeedback = (source: MealFeedbackSource): MealFeedbackRequ
     dayTotal,
     guide,
     upcomingSlots,
-    usualDishes:
-      upcomingSlots === undefined || upcomingSlots.length === 0 ? [] : selectUsualDishes(situation),
+    upcomingAllowance,
+    usualDishes: selectUsualDishes({ ...situation, upcomingSlots, upcomingAllowance }),
     personalNotes: source.personalNotes,
     recentBodiesNewestFirst: source.previousFeedbacks
       .slice(-maximumRecentBodies)

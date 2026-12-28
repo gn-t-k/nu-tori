@@ -7,7 +7,8 @@
 - `feedback-first` 推定が終わった食事に、設定を聞く印の付いたひとことが届く
 - `feedback-next` 次の食事のひとことには、設定を聞く印が付かない
 - `meal-feedback-every-meal` 設定がオンなら、100 kcal 未満の食事にもひとことが届く
-- `meal-feedback-priority` 先に伝えることの4つ（夜に使える分が少ない、目安を超えた、脂質が目安に近い、たんぱく質が足りない日が続く）が、1つだけ選ばれ、あける間隔を守る
+- `meal-feedback-priority` 先に伝えることの5つ（夜に使える分が少ない、目安を超えた、脂質が目安に近い、1食でたんぱく質が多くとれた、たんぱく質が足りない日が続く）が、1つだけ選ばれ、あける間隔を守る
+- `meal-feedback-allowance` このあとの食事に使える量がふだんより少なければ、朝でも軽めをすすめ、「ゆとり」と書かない
 - `meal-feedback-interest` 最初のひとことの下で選ぶか書くと、覚えていることに足され、次の食事のひとことがそのテーマになる
 - `meal-feedback-retry` 1回目が失敗しても、2回目が書ければ届く。2回とも失敗したら届かず、アラームは止まる
 - `feedback-setting` 出すかの設定が届き、オフのあとの食事にはひとことが届かない
@@ -34,6 +35,7 @@ Preconditions:
 - **小さい食事。** `create_sent_text` で「ブラックコーヒーを1杯飲んだ」を送る。推定できた `ingredient` の合計が 100 kcal に届かず、`meal_feedback` が届く
 - **知りたいことを選ぶ。** 最初のひとことが届いたあとに `$D push "$run" feedback "[{\"type\":\"create_personal_note\",\"personalNote\":{\"id\":\"$($D uuid)\",\"body\":\"食後は、体調や腸活、ビタミンなどの細かい栄養について知りたい\"}},{\"type\":\"update_meal_feedback_setting\",\"accountSettings\":{\"id\":\"$($D uuid)\",\"showsMealFeedback\":true}}]"` を送る。`personal_note` に足され、最後の `account_settings` の `showsMealFeedback` が `true`。次の食事のひとことが、ビタミン・食物繊維・発酵食品などに触れる
 - **先に伝えること。** 続けて、送る場所が昼（10:30〜15:00）になる `timeZone` を選び（東京が朝なら `Pacific/Auckland` など）、`create_sent_text` で「お昼にカツカレーの大盛りを食べた」を送る。ひとことの1文目が、夜は軽めがよいと伝え、2文目が、選んだ知りたいことに触れる。昼の残りのカロリーが足りる目安なら、もう1食を先に送る
+- **朝に食べすぎたとき。** 目標を決めた別のアカウントで、送る場所が朝（4:00〜10:30）になる `timeZone` を選び、`create_sent_text` で「朝にサラダチキン2つとカツサンド2つを食べた」を送る。ひとことが、たんぱく質が1日の目安の何割とれたかと、昼と夜は軽めがよいことを伝え、「ゆとり」「余裕」と書かない
 - **ひとことについて尋ねる。** `create_sent_text` で「さっきのひとことは、何の話ですか？」を送る。届いた返事が、ひとことの中身に沿っている
 - **オフにする。** `$D push "$run" feedback "[{\"type\":\"update_meal_feedback_setting\",\"accountSettings\":{\"id\":\"$($D uuid)\",\"showsMealFeedback\":false}}]"` を送る。`applied` で、取りに行くと最後の `account_settings` の `showsMealFeedback` が `false`。そのあと食事を送ると、`estimated` になって 20 秒たっても `meal_feedback` は届かない
 - **消す。** ひとことのある食事に `$D push "$run" feedback "[{\"type\":\"delete_meal\",\"mealId\":\"$m\"}]"` を送る。`applied` で、取りに行くと `$m` の最後の変更に `meal_feedback_deletion`（`record` は空）がある

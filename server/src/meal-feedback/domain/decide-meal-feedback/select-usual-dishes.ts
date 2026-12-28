@@ -1,4 +1,5 @@
-import type { UsualDish } from "../meal-feedback-request";
+import type { UpcomingAllowance, UsualDish } from "../meal-feedback-request";
+import type { MealSlot } from "../meal-slot";
 import type { FeedbackSituation } from "./feedback-situation";
 import { roundNutrition } from "./sum-meal-nutrition";
 
@@ -8,11 +9,20 @@ export const selectUsualDishes = ({
   pastMealsNewestFirst,
   dayTotal,
   guide,
-}: FeedbackSituation): UsualDish[] => {
-  const remainingKcal =
+  upcomingSlots,
+  upcomingAllowance,
+}: FeedbackSituation & {
+  upcomingSlots: readonly MealSlot[] | undefined;
+  upcomingAllowance: UpcomingAllowance | undefined;
+}): UsualDish[] => {
+  if (upcomingSlots === undefined || upcomingSlots.length === 0) {
+    return [];
+  }
+  const kcalForOneMeal =
     dayTotal === undefined || guide === undefined
       ? Number.POSITIVE_INFINITY
-      : guide.energyKcal - dayTotal.energyKcal;
+      : (guide.energyKcal - dayTotal.energyKcal) / upcomingSlots.length;
+  const minimumKcal = upcomingAllowance === "less_than_usual" ? fullMealKcal : 0;
   const namesEatenToday = new Set(
     [...earlierMealsToday, meal].flatMap(({ dishes }) => dishes?.map(({ name }) => name) ?? []),
   );
@@ -26,7 +36,8 @@ export const selectUsualDishes = ({
         ({ nutrition }) => nutrition !== undefined,
       )?.nutrition;
       return newestNutrition === undefined ||
-        newestNutrition.energyKcal > remainingKcal ||
+        newestNutrition.energyKcal > kcalForOneMeal ||
+        newestNutrition.energyKcal < minimumKcal ||
         mealCount < 2 ||
         namesEatenToday.has(name) ||
         !dishServings.some(({ meal: { slot } }) => slot === "昼" || slot === "夜")
@@ -39,3 +50,4 @@ export const selectUsualDishes = ({
 };
 
 const maximumUsualDishes = 8;
+const fullMealKcal = 300;
