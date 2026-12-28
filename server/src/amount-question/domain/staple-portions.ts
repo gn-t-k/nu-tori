@@ -1,19 +1,19 @@
 export const staplePortionNames = [
   "rice_in_bowl",
   "rice_on_plate",
-  "udon",
+  "boiled_udon",
   "raw_udon",
   "dried_udon",
-  "soba",
+  "boiled_soba",
   "raw_soba",
   "dried_soba",
-  "ramen",
+  "boiled_ramen",
   "raw_ramen",
   "dried_ramen",
   "steamed_noodles",
-  "somen",
+  "boiled_somen",
   "dried_somen",
-  "pasta",
+  "boiled_pasta",
   "raw_pasta",
   "dried_pasta",
   "sliced_bread",
@@ -79,7 +79,6 @@ const ramenNames = { subject: "麺", rememberedSubject: "ラーメンの麺" };
 const somenNames = { subject: "そうめん", rememberedSubject: "そうめんの麺" };
 const pastaNames = { subject: "パスタ", rememberedSubject: "パスタの麺" };
 
-// 成分表は同じ麺を、生・乾麺・ゆでの別の食品に分ける。1玉の g は、結びついた食品の状態で違う
 export const staplePortions: Readonly<Record<StaplePortionName, StaplePortion>> = {
   rice_in_bowl: {
     subject: "ご飯",
@@ -95,13 +94,18 @@ export const staplePortions: Readonly<Record<StaplePortionName, StaplePortion>> 
     foodNumbers: cookedRiceFoodNumbers,
     choicesPerServing: heaps([150, 200, 300]),
   },
-  udon: noodles(udonNames, undefined, ["01039", "01042"], [100, 200, 300]),
+  boiled_udon: noodles(udonNames, undefined, ["01039", "01042"], [100, 200, 300]),
   raw_udon: noodles(udonNames, "生", ["01038", "01186"], [55, 110, 165]),
   dried_udon: noodles(udonNames, "乾麺", ["01041"], [40, 80, 120]),
-  soba: noodles(sobaNames, undefined, ["01128", "01130"], [90, 180, 270]),
+  boiled_soba: noodles(sobaNames, undefined, ["01128", "01130"], [90, 180, 270]),
   raw_soba: noodles(sobaNames, "生", ["01127", "01197"], [50, 100, 150]),
   dried_soba: noodles(sobaNames, "乾麺", ["01129"], [35, 70, 105]),
-  ramen: noodles(ramenNames, undefined, ["01048", "01051", "01053", "01055"], [115, 230, 345]),
+  boiled_ramen: noodles(
+    ramenNames,
+    undefined,
+    ["01048", "01051", "01053", "01055"],
+    [115, 230, 345],
+  ),
   raw_ramen: noodles(ramenNames, "生", ["01047", "01052", "01187"], [60, 120, 180]),
   dried_ramen: noodles(ramenNames, "乾麺", ["01050", "01054"], [45, 90, 135]),
   steamed_noodles: noodles(
@@ -110,7 +114,7 @@ export const staplePortions: Readonly<Record<StaplePortionName, StaplePortion>> 
     ["01049", "01188"],
     [75, 150, 225],
   ),
-  somen: {
+  boiled_somen: {
     ...somenNames,
     weighedState: undefined,
     foodNumbers: ["01044", "01046"],
@@ -122,7 +126,7 @@ export const staplePortions: Readonly<Record<StaplePortionName, StaplePortion>> 
     foodNumbers: ["01043", "01045"],
     choicesPerServing: bundles(50),
   },
-  pasta: {
+  boiled_pasta: {
     ...pastaNames,
     weighedState: undefined,
     foodNumbers: ["01064", "01173"],

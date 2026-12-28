@@ -8,7 +8,7 @@ describe("覚えていることから、主食の量が分かるか", () => {
 
   test("ほかの盛り方の量だけを覚えていれば、分からないこと", () => {
     expect(remembersAmount("茶碗のご飯は 150 g", "rice_on_plate")).toBe(false);
-    expect(remembersAmount("焼きそばの麺は 150 g", "soba")).toBe(false);
+    expect(remembersAmount("焼きそばの麺は 150 g", "boiled_soba")).toBe(false);
   });
 
   test("盛り方を言わない主食の量を覚えていれば、分かること", () => {
