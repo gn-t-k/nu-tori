@@ -474,6 +474,10 @@
                 if case .mealFeedback = entries[.init(kind: .mealFeedback, id: mealId)]?.change {
                     put(.mealFeedbackDeletion(mealId: mealId))
                 }
+                if case .amountQuestion = entries[.init(kind: .amountQuestion, id: mealId)]?.change
+                {
+                    put(.amountQuestionDeletion(mealId: mealId))
+                }
                 estimatingMeals.removeAll { $0.mealId == mealId }
                 mealIdsAwaitingFeedback.removeAll { $0 == mealId }
             }
@@ -1167,6 +1171,29 @@
                                 id: reply.id, body: reply.body, sentTextId: reply.sentTextId,
                                 mealIds: reply.mealIds, mealCorrections: reply.mealCorrections,
                                 mealCorrectionsUndo: .undone)))
+                case .answerAmountQuestion(_, let mealId, let grams):
+                    guard
+                        case .amountQuestion(let question) = entries[write.recordKey]?.change,
+                        question.answer?.grams != grams
+                    else { return }
+                    let repeatsAnswer = entries.values.contains {
+                        if case .amountQuestion(let other) = $0.change {
+                            other.mealId != mealId && other.answer?.grams == grams
+                        } else {
+                            false
+                        }
+                    }
+                    let noteId =
+                        repeatsAnswer
+                        ? addPersonalNote("\(question.subject)は \(Int(grams)) g") : nil
+                    put(
+                        .amountQuestion(
+                            SyncedAmountQuestion(
+                                mealId: mealId, ingredientId: question.ingredientId,
+                                subject: question.subject,
+                                estimatedGrams: question.estimatedGrams,
+                                choices: question.choices,
+                                answer: .init(grams: grams, rememberedNoteId: noteId))))
                 case .respondNotice(_, _, let response):
                     guard case .notice(let notice) = entries[write.recordKey]?.change else {
                         return

@@ -6,6 +6,7 @@ enum RecordKindWireCodings {
         switch kind {
         case .accountSettings: AccountSettingsWireCoding()
         case .aiUtterance: AiUtteranceWireCoding()
+        case .amountQuestion: AmountQuestionWireCoding()
         case .dailyGuide: DailyGuideWireCoding()
         case .dish: DishWireCoding()
         case .dishEstimationStatus: DishEstimationStatusWireCoding()

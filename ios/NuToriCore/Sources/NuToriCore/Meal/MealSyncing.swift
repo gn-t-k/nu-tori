@@ -175,6 +175,7 @@ public struct MealSyncing: CacheApplying, RecordKindWrites {
             changes: [.mealDeletion(mealId: mealId)]
                 + MealEstimationStatusSyncing.removing(mealId: mealId)
                 + MealFeedbackSyncing.removing(mealId: mealId)
+                + AmountQuestionSyncing.removing(mealId: mealId)
                 + dishIds.map { .dishDeletion(dishId: $0) }
                 + dishIds.flatMap { DishEstimationStatusSyncing.removing(dishId: $0) }
                 + ingredientIds.map { .ingredientDeletion(ingredientId: $0) }

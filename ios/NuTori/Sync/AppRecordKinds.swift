@@ -15,6 +15,10 @@ nonisolated enum AppRecordKinds {
             SwiftDataKeyedRecordCache<CachedAiUtterance>(context: context)
         }
 
+        func amountQuestion(in context: ModelContext) -> AmountQuestionSyncing.Cache {
+            SwiftDataKeyedRecordCache<CachedAmountQuestion>(context: context)
+        }
+
         func dailyGuide(in context: ModelContext) -> DailyGuideSyncing.Cache {
             SwiftDataKeyedRecordCache<CachedDailyGuide>(context: context)
         }

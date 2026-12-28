@@ -11,6 +11,7 @@ extension Components {
         internal enum RecordKindName: String, Codable, Hashable, Sendable, CaseIterable {
             case accountSettings = "account_settings"
             case aiUtterance = "ai_utterance"
+            case amountQuestion = "amount_question"
             case dailyGuide = "daily_guide"
             case dish = "dish"
             case dishEstimationStatus = "dish_estimation_status"
@@ -231,6 +232,100 @@ extension Components {
                 case mealIds
                 case mealCorrections
                 case mealCorrectionsUndo
+            }
+        }
+        /// kind が amount_question の変更の record。推定した食事の主食の量を聞く質問。recordId は食事の ID。食事が消えたら kind が amount_question_deletion で record が空の変更が届く
+        ///
+        /// - Remark: Generated from `#/components/schemas/AmountQuestionRecord`.
+        internal struct AmountQuestionRecord: Codable, Hashable, Sendable {
+            /// - Remark: Generated from `#/components/schemas/AmountQuestionRecord/mealId`.
+            internal var mealId: Swift.String
+            /// 量を聞く材料の ID
+            ///
+            /// - Remark: Generated from `#/components/schemas/AmountQuestionRecord/ingredientId`.
+            internal var ingredientId: Swift.String
+            /// 聞く食べ物の呼び名
+            ///
+            /// - Remark: Generated from `#/components/schemas/AmountQuestionRecord/subject`.
+            internal var subject: Swift.String
+            /// 聞いたときの見積もり。材料の今の量がこれと違えば、答えのほかの道で直っているので、聞かない
+            ///
+            /// - Remark: Generated from `#/components/schemas/AmountQuestionRecord/estimatedGrams`.
+            internal var estimatedGrams: Swift.Double
+            /// - Remark: Generated from `#/components/schemas/AmountQuestionRecord/ChoicesPayload`.
+            internal struct ChoicesPayloadPayload: Codable, Hashable, Sendable {
+                /// - Remark: Generated from `#/components/schemas/AmountQuestionRecord/ChoicesPayload/label`.
+                internal var label: Swift.String
+                /// - Remark: Generated from `#/components/schemas/AmountQuestionRecord/ChoicesPayload/grams`.
+                internal var grams: Swift.Double
+                /// Creates a new `ChoicesPayloadPayload`.
+                ///
+                /// - Parameters:
+                ///   - label:
+                ///   - grams:
+                internal init(
+                    label: Swift.String,
+                    grams: Swift.Double
+                ) {
+                    self.label = label
+                    self.grams = grams
+                }
+                internal enum CodingKeys: String, CodingKey {
+                    case label
+                    case grams
+                }
+            }
+            /// 選ぶ量。並びの順に出す
+            ///
+            /// - Remark: Generated from `#/components/schemas/AmountQuestionRecord/choices`.
+            internal typealias ChoicesPayload = [Components.Schemas.AmountQuestionRecord.ChoicesPayloadPayload]
+            /// 選ぶ量。並びの順に出す
+            ///
+            /// - Remark: Generated from `#/components/schemas/AmountQuestionRecord/choices`.
+            internal var choices: Components.Schemas.AmountQuestionRecord.ChoicesPayload
+            /// 答えた量。答える前は省く
+            ///
+            /// - Remark: Generated from `#/components/schemas/AmountQuestionRecord/answeredGrams`.
+            internal var answeredGrams: Swift.Double?
+            /// この答えで足した、覚えていることの ID。同じ答えが続いて覚えたときだけ付く。元に戻すときは、覚えていることを消す
+            ///
+            /// - Remark: Generated from `#/components/schemas/AmountQuestionRecord/rememberedNoteId`.
+            internal var rememberedNoteId: Swift.String?
+            /// Creates a new `AmountQuestionRecord`.
+            ///
+            /// - Parameters:
+            ///   - mealId:
+            ///   - ingredientId: 量を聞く材料の ID
+            ///   - subject: 聞く食べ物の呼び名
+            ///   - estimatedGrams: 聞いたときの見積もり。材料の今の量がこれと違えば、答えのほかの道で直っているので、聞かない
+            ///   - choices: 選ぶ量。並びの順に出す
+            ///   - answeredGrams: 答えた量。答える前は省く
+            ///   - rememberedNoteId: この答えで足した、覚えていることの ID。同じ答えが続いて覚えたときだけ付く。元に戻すときは、覚えていることを消す
+            internal init(
+                mealId: Swift.String,
+                ingredientId: Swift.String,
+                subject: Swift.String,
+                estimatedGrams: Swift.Double,
+                choices: Components.Schemas.AmountQuestionRecord.ChoicesPayload,
+                answeredGrams: Swift.Double? = nil,
+                rememberedNoteId: Swift.String? = nil
+            ) {
+                self.mealId = mealId
+                self.ingredientId = ingredientId
+                self.subject = subject
+                self.estimatedGrams = estimatedGrams
+                self.choices = choices
+                self.answeredGrams = answeredGrams
+                self.rememberedNoteId = rememberedNoteId
+            }
+            internal enum CodingKeys: String, CodingKey {
+                case mealId
+                case ingredientId
+                case subject
+                case estimatedGrams
+                case choices
+                case answeredGrams
+                case rememberedNoteId
             }
         }
         /// kind が daily_guide の変更の record。1日の目安は消えない
@@ -2278,6 +2373,8 @@ extension Components {
         ///
         /// - Remark: Generated from `#/components/schemas/SyncWrite`.
         internal enum SyncWrite: Codable, Hashable, Sendable {
+            /// - Remark: Generated from `#/components/schemas/SyncWrite/AnswerAmountQuestionWrite`.
+            case answerAmountQuestion(Components.Schemas.AnswerAmountQuestionWrite)
             /// - Remark: Generated from `#/components/schemas/SyncWrite/AnswerPersonalNoteQuestionWrite`.
             case answerPersonalNoteQuestion(Components.Schemas.AnswerPersonalNoteQuestionWrite)
             /// - Remark: Generated from `#/components/schemas/SyncWrite/CreateDishWrite`.
@@ -2348,6 +2445,8 @@ extension Components {
                     forKey: ._type
                 )
                 switch discriminator {
+                case "answer_amount_question":
+                    self = .answerAmountQuestion(try .init(from: decoder))
                 case "answer_personal_note_question":
                     self = .answerPersonalNoteQuestion(try .init(from: decoder))
                 case "create_dish":
@@ -2418,6 +2517,8 @@ extension Components {
             }
             internal func encode(to encoder: any Swift.Encoder) throws {
                 switch self {
+                case let .answerAmountQuestion(value):
+                    try value.encode(to: encoder)
                 case let .answerPersonalNoteQuestion(value):
                     try value.encode(to: encoder)
                 case let .createDish(value):
@@ -2756,6 +2857,49 @@ extension Components {
                 case id
                 case _type = "type"
                 case aiUtteranceId
+            }
+        }
+        /// - Remark: Generated from `#/components/schemas/AnswerAmountQuestionWrite`.
+        internal struct AnswerAmountQuestionWrite: Codable, Hashable, Sendable {
+            /// 冪等の鍵
+            ///
+            /// - Remark: Generated from `#/components/schemas/AnswerAmountQuestionWrite/id`.
+            internal var id: Swift.String
+            /// - Remark: Generated from `#/components/schemas/AnswerAmountQuestionWrite/type`.
+            internal enum _TypePayload: String, Codable, Hashable, Sendable, CaseIterable {
+                case answerAmountQuestion = "answer_amount_question"
+            }
+            /// - Remark: Generated from `#/components/schemas/AnswerAmountQuestionWrite/type`.
+            internal var _type: Components.Schemas.AnswerAmountQuestionWrite._TypePayload
+            /// - Remark: Generated from `#/components/schemas/AnswerAmountQuestionWrite/mealId`.
+            internal var mealId: Swift.String
+            /// 食べた量。材料の量も、この g に直る。答え直すときも同じ書き込みを送る
+            ///
+            /// - Remark: Generated from `#/components/schemas/AnswerAmountQuestionWrite/grams`.
+            internal var grams: Swift.Double
+            /// Creates a new `AnswerAmountQuestionWrite`.
+            ///
+            /// - Parameters:
+            ///   - id: 冪等の鍵
+            ///   - _type:
+            ///   - mealId:
+            ///   - grams: 食べた量。材料の量も、この g に直る。答え直すときも同じ書き込みを送る
+            internal init(
+                id: Swift.String,
+                _type: Components.Schemas.AnswerAmountQuestionWrite._TypePayload,
+                mealId: Swift.String,
+                grams: Swift.Double
+            ) {
+                self.id = id
+                self._type = _type
+                self.mealId = mealId
+                self.grams = grams
+            }
+            internal enum CodingKeys: String, CodingKey {
+                case id
+                case _type = "type"
+                case mealId
+                case grams
             }
         }
         /// - Remark: Generated from `#/components/schemas/DeleteDishWrite`.
