@@ -56,7 +56,11 @@ type SentTextKindStores = MealDeletionStores &
 
 const decideCreate = (
   stores: SentTextKindStores,
-  { sentText, requestsPersonalNoteReading }: Extract<SentTextWrite, { type: "create_sent_text" }>,
+  {
+    sentText,
+    requestsPersonalNoteReading,
+    showsMealCorrections,
+  }: Extract<SentTextWrite, { type: "create_sent_text" }>,
 ): WriteDecision<AddedRecordType> => {
   if (!isAcceptableSentTextBody(sentText.body)) {
     return rejectWrite("create", sentText.id, "out_of_range");
@@ -79,6 +83,9 @@ const decideCreate = (
       const isStopped = stores.accountSettings.find()?.remembersFromConversation === false;
       if (requestsPersonalNoteReading && !isStopped) {
         stores.personalNoteReading.insertRequest(sentText.id);
+      }
+      if (showsMealCorrections) {
+        stores.sentText.insertMealCorrectionRequest(sentText.id);
       }
     },
   };

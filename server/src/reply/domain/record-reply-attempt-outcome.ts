@@ -31,7 +31,12 @@ export const recordReplyAttemptOutcome = (
     const attempts = stores.reply.findAttempts(generationId);
     const ended = { attempts, requestedAt: attempt.requestedAt, endedAt };
     if (outcome.result === "succeeded") {
-      writes.reply({ generationId, body: outcome.body, mealIds: outcome.mealIds });
+      writes.reply({
+        generationId,
+        body: outcome.body,
+        mealIds: outcome.mealIds,
+        mealCorrections: outcome.mealCorrections,
+      });
       return [
         attemptEnded,
         computeReplyGenerationEndedEvent({

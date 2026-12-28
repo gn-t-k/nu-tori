@@ -39,6 +39,10 @@ const createSentTextWriteSchema = z
       description:
         "true なら、返事ができたあとに、この文章から使う人の事情や好みを読み取って覚える。覚えたことを見せられる版のアプリが付ける",
     }),
+    showsMealCorrections: z.boolean().optional().openapi({
+      description:
+        "true なら、返事（ai_utterance）に食事の直し方（mealCorrections）を付ける。直し方を見せられる版のアプリが付ける",
+    }),
   })
   .openapi("CreateSentTextWrite");
 
@@ -79,7 +83,7 @@ export const sentTextHttpKind: HttpRecordKind<
       match(write)
         .with(
           { type: "create_sent_text" },
-          ({ id, sentText, requestsPersonalNoteReading }): SyncWrite => ({
+          ({ id, sentText, requestsPersonalNoteReading, showsMealCorrections }): SyncWrite => ({
             id,
             type: "create_sent_text",
             sentText: {
@@ -89,6 +93,7 @@ export const sentTextHttpKind: HttpRecordKind<
               timeZone: sentText.timeZone,
             },
             requestsPersonalNoteReading: requestsPersonalNoteReading ?? false,
+            showsMealCorrections: showsMealCorrections ?? false,
           }),
         )
         .with({ type: "resend_sent_text_as_conversation" }, ({ id, sentTextId }): SyncWrite => ({

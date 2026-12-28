@@ -5,6 +5,9 @@ import type { LlmCallBadRequestError } from "../../domain/llm-call-bad-request-e
 import type { LlmCallError } from "../../domain/llm-call-error";
 import type { LlmCallInvalidResponseError } from "../../domain/llm-call-invalid-response-error";
 import type { LlmCallTimedOutError } from "../../domain/llm-call-timed-out-error";
+import type { MealEstimationProgress } from "../../meal/domain/meal-contents";
+import type { RecentMealDay } from "../../meal/domain/select-recent-meals";
+import type { MealCorrectionAnswer } from "./meal-correction-answer";
 import type { ReplyContext } from "./reply-context";
 
 import type { PersonalNote } from "../../personal-note/domain/personal-note";
@@ -12,6 +15,7 @@ import type { PersonalNote } from "../../personal-note/domain/personal-note";
 export type ConversationProvider = {
   classifySentText: (request: {
     body: string;
+    recentMeals: readonly ClassificationMeal[];
   }) => R.ResultAsync<ClassificationResult, LlmCallError>;
   readPersonalNoteChanges: (request: {
     body: string;
@@ -24,6 +28,13 @@ export type ConversationProvider = {
     GeneratedReply,
     LlmCallError | LlmCallBadRequestError | LlmCallTimedOutError | LlmCallInvalidResponseError
   >;
+};
+
+export type ClassificationMeal = {
+  day: RecentMealDay;
+  eatenAt: string;
+  estimation: MealEstimationProgress;
+  dishes: readonly { name: string; ingredientNames: readonly string[] }[];
 };
 
 export type ClassificationResult = {
@@ -47,5 +58,6 @@ export type ReadPersonalNoteChange =
 export type GeneratedReply = {
   body: string;
   mealIds: readonly RecordId[];
+  corrections: readonly MealCorrectionAnswer[];
   usage: CachedTokenUsage;
 };

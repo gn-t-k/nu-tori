@@ -96,6 +96,7 @@ describe("返事を作る", () => {
           body: "お昼はしっかり食べられていますね。",
           sentTextId,
           mealIds: [],
+          mealCorrections: [],
         },
       ]);
     });
