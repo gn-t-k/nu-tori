@@ -15,15 +15,11 @@ struct GoalLinkCapsuleButton: View {
                     .lineLimit(1)
             }
             .foregroundStyle(Color.accentColor)
-            .padding(.leading, 6)
-            .padding(.trailing, 10)
-            .frame(minHeight: 30)
-            .background(Color(.tertiarySystemFill), in: Capsule())
-            .contentShape(Capsule())
             // ナビゲーションバーの左は狭く割り当てられるので、1行を縮めずに出す
             .fixedSize()
         }
-        .buttonStyle(.plain)
+        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+        .accessibilityShowsLargeContentViewer()
         .accessibilityLabel("目標、\(capsule.text)")
         .accessibilityValue("進み具合 \(capsule.progressPercent)%")
         .accessibilityHint("目標の画面を開きます")

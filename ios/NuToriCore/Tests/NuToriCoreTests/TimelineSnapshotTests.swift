@@ -23,19 +23,6 @@ struct TimelineSnapshotTests {
                 #expect(snapshot.timeline == nil)
             }
 
-            @Test("帯には、今日の週だけを空の丸で出すこと")
-            func showsEmptyWeekOfToday() {
-                #expect(
-                    snapshot.ringWeeks == [
-                        RingStrip.Week(
-                            slots: (0..<7).map { offset in
-                                .ring(
-                                    CalendarDay(year: 2026, month: 11, day: 2 + offset),
-                                    DayRing(hasWeightRecord: false))
-                            })
-                    ])
-            }
-
             @Test("今日の残りを出さないこと")
             func hasNoTodayIntake() {
                 #expect(snapshot.todayIntake(adding: []) == nil)

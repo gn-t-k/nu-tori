@@ -5,9 +5,13 @@ nonisolated enum TimelineDayText {
     static func label(for day: CalendarDay) -> String {
         let weekday = weekdaySymbol(for: day)
         if weekday.isEmpty {
-            return "\(day.month)月\(day.day)日"
+            return monthDay(for: day)
         }
-        return "\(day.month)月\(day.day)日（\(weekday)）"
+        return "\(monthDay(for: day))（\(weekday)）"
+    }
+
+    static func monthDay(for day: CalendarDay) -> String {
+        "\(day.month)月\(day.day)日"
     }
 
     static func weekdaySymbol(for day: CalendarDay) -> String {

@@ -46,6 +46,14 @@ enum PFC: CaseIterable {
         }
     }
 
+    func length(in segments: DayIntake.Segments) -> Double {
+        switch self {
+        case .protein: segments.protein
+        case .fat: segments.fat
+        case .carbohydrate: segments.carbohydrate
+        }
+    }
+
     func grams(in dailyGuide: DailyGuide) -> Int {
         switch self {
         case .protein: dailyGuide.proteinGrams

@@ -81,24 +81,6 @@ public struct TimelineSnapshot: Sendable {
         }
     }
 
-    public var ringWeeks: [RingStrip.Week] {
-        if let timeline {
-            return RingStrip(timeline: timeline).weeks
-        }
-        let monday = today.startOfWeek
-        return RingStrip(
-            timeline: Timeline(
-                input: Timeline.Input(
-                    goalRecords: GoalRecords(
-                        goals: [], dailyGuides: [], expenditureEstimates: [], weeklyReviews: [],
-                        weightTrend: nil, weightRecords: []), rejectedLines: [], meals: [],
-                    notices: [], usualWeighingTime: nil, undelivered: .none, conversation: .none,
-                    subscriptionNotices: []),
-                firstDay: monday,
-                today: today)
-        ).weeks
-    }
-
     public func todayIntake(adding dishes: [UsualDishCandidate]) -> DayIntake? {
         timeline?.days.first { $0.day == today }.map {
             DayIntake(

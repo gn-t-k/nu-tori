@@ -30,23 +30,12 @@ struct TimelineScreen: View {
         let shownDay =
             loaded.flatMap { viewport.shownDay(newestDay: $0.newestDay) } ?? snapshot.today
         NavigationStack(path: path) {
-            VStack(spacing: 0) {
-                DayRingStrip(
-                    weeks: snapshot.ringWeeks,
-                    selectedDay: shownDay,
-                    today: snapshot.today,
-                    openableDays: loaded?.dayRange
-                ) { day in
-                    send(.daySummaryRequested(day))
-                }
-                Divider()
+            ZStack(alignment: .top) {
                 content(loaded: loaded)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .overlay(alignment: .top) {
-                        if let loaded {
-                            unansweredNoticeLines(in: loaded)
-                        }
-                    }
+                if let loaded {
+                    unansweredNoticeLines(in: loaded)
+                }
             }
             // 行き先の中身を body に書き並べると、式の型を決めきれずにビルドが止まるので、関数に分ける
             .navigationDestination(for: TimelineNavigation.Route.self) { route in
@@ -74,7 +63,17 @@ struct TimelineScreen: View {
                             send(.goalScreenRequested(.goalLink))
                         }
                     }
-                    .sharedBackgroundVisibility(.hidden)
+                }
+                ToolbarItem(placement: .principal) {
+                    DayListButton(shownDay: shownDay) {
+                        send(.dayListTapped)
+                    }
+                    .disabled(loaded == nil)
+                    .popover(isPresented: isPresenting(.dayList)) {
+                        if let loaded {
+                            dayList(shownDay: shownDay, loaded: loaded)
+                        }
+                    }
                 }
                 ToolbarItem(placement: .topBarTrailing) {
                     Button {
@@ -390,7 +389,6 @@ struct TimelineScreen: View {
                         Task { await capture(event) }
                     }
                 }
-                .coordinateSpace(.named("timeline"))
                 .onPreferenceChange(TimelineDayPositionsKey.self) { positions in
                     var moved = viewport
                     moved.dayPositionsChanged(
@@ -430,6 +428,8 @@ struct TimelineScreen: View {
                 }
             }
         }
+        // ScrollView はバーの下まで広がるので、バーの下端を 0 とする外側に付ける
+        .coordinateSpace(.named("timeline"))
     }
 
     private func daySection(_ day: Timeline.Day, in timeline: Timeline) -> some View {
@@ -672,6 +672,8 @@ struct TimelineScreen: View {
             canSend: composerDraft.canSend,
             isSending: composerDraft.isSending,
             requiresSubscription: snapshot.requiresSubscription,
+            intake: snapshot.todayIntake(
+                adding: composerDraft.draft.usualDishes.map(\.candidate)),
             preparingWeightEntry: navigation.presentation == .weightEntry(.preparing),
             showsCameraNotice: navigation.presentation == .cameraPermissionNotice,
             showsUsualDishes: !snapshot.usualDishCandidates.isEmpty,
@@ -686,6 +688,7 @@ struct TimelineScreen: View {
                     requiresSubscription: snapshot.requiresSubscription)
             },
             loadPhoto: loadDraftPhoto,
+            onIntake: { send(.daySummaryRequested(snapshot.today)) },
             onEdit: { composerDraft.edit($0) },
             onAttachUsualDish: { candidate in
                 send(.composerTapped)
@@ -888,6 +891,14 @@ struct TimelineScreen: View {
         }
     }
 
+    private func dayList(shownDay: CalendarDay, loaded: Timeline) -> some View {
+        DayListView(days: loaded.days, today: snapshot.today, shownDay: shownDay) { day in
+            send(.dismissed(.dayList))
+            viewport.dayChosen(day, in: loaded.days)
+        }
+        .presentationCompactAdaptation(.popover)
+    }
+
     private func daySummarySheet(on day: CalendarDay, loaded: Timeline) -> some View {
         let startGoalSetup: (() -> Void)? =
             snapshot.offersGoalSetup ? { send(.goalSetupRequested(.daySummary)) } : nil
@@ -1070,6 +1081,35 @@ private struct MealDestination: View {
     }
 
     @Environment(\.dismiss) private var dismiss
+}
+
+private struct DayListButton: View {
+    let shownDay: CalendarDay
+    let open: () -> Void
+
+    var body: some View {
+        Button(action: open) {
+            HStack(spacing: 4) {
+                ViewThatFits(in: .horizontal) {
+                    Text(TimelineDayText.label(for: shownDay))
+                    Text(TimelineDayText.monthDay(for: shownDay))
+                        .minimumScaleFactor(0.7)
+                }
+                .lineLimit(1)
+                Image(systemName: "chevron.down")
+                    .imageScale(.small)
+            }
+            .font(.subheadline.weight(.semibold))
+            .monospacedDigit()
+            .frame(minHeight: 30)
+        }
+        .buttonStyle(.glass)
+        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+        .accessibilityShowsLargeContentViewer()
+        .accessibilityLabel(TimelineDayText.label(for: shownDay))
+        .accessibilityHint("過去の日を開きます")
+        .accessibilityIdentifier("day-list-button")
+    }
 }
 
 private struct TimelineDayPositionsKey: PreferenceKey {
