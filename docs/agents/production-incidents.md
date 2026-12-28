@@ -87,6 +87,8 @@
 | `POSTHOG_PERSONAL_API_KEY` | Worker（本番だけ） | PostHog の個人の API キー（`person:write`） | 利用の数の人を消せる・読める | 新しいキーを置いてから古いキーを消す。無効なキーのあいだは、アカウントの削除が 500 になる |
 | `BETTER_AUTH_SECRET` | Worker（両方の環境） | 自分で作る乱数 | 小さい。今の設定では、セッションも保存したデータも、この値では守っていない | 替えるだけ。セッションは切れない |
 | `E2E_SIGN_IN_SECRET` | 開発用の Worker と、GitHub の Environment `development` | 自分で作る 32 文字以上の乱数 | 開発用の環境に誰でもアカウントを作れる（本番には置かない） | 2か所を同じ値に替える。食い違うと `main-flow-on-development` が 401 で落ちる |
+| `EATING_OUT_STOP_KEY` | 外食サーバーの開発者の入口の Worker（両方の環境）。`scripts/eating-out` を使う Mac のキーチェーンと、環境 `nu-tori` の `NU_TORI_EATING_OUT_STOP_KEY_DEVELOPMENT`・`NU_TORI_EATING_OUT_STOP_KEY_PRODUCTION` | 自分で作る 32 バイトの乱数（`scripts/eating-out-keys-wizard`） | 外食サーバーを止められ、店の値を消せる（記録は続けられる） | Mac で `scripts/eating-out-keys-wizard` を回し、作り直すほうを選ぶ。`scripts/eating-out resume` で、知らないうちに止められたものを再開する |
+| `EATING_OUT_GROW_KEY` | 外食サーバーの開発者の入口の Worker（両方の環境）と、Mac のキーチェーンだけ | 自分で作る 32 バイトの乱数（`scripts/eating-out-keys-wizard`） | `EATING_OUT_STOP_KEY` でできることの全部と、店に頼まれて止めたものの再開と、店の表の登録 | Mac で `scripts/eating-out-keys-wizard` を回し、作り直すほうを選ぶ。覚えの無い再開と登録を見て戻す。頼まれて止めた店は `scripts/eating-out stop` をもう一度打つと、再開されていたときだけ止まり直す。登録された店は `scripts/eating-out stop-all --dry-run` に並ぶので、覚えの無い店を `erase` で消す |
 | `DEPENDENCY_APP_PRIVATE_KEY` | GitHub の Environment `dependency-updates` | このリポジトリ用の GitHub App の設定 | リポジトリに書ける | 新しい秘密鍵を作って置いてから、古い秘密鍵を消す |
 | `NU_TORI_SENTRY_READ_TOKEN` | GitHub の Environment `production-alerts` と、エージェントの環境 | Sentry の個人のトークン | 本番の例外を読める | 作り直して両方に置く |
 | `NU_TORI_SENTRY_RESOLVE_TOKEN` | GitHub の Environment `production-alerts` だけ | Sentry の個人のトークン | 本番の例外を読め、課題を解決・アーカイブ・統合できる（課題を消すのは `event:admin` が要るのでできない） | 同じスコープ（`docs/agents/production-alerts.md`）で作り直して置く。入れ替えたら Sentry の課題の履歴で、漏れていたあいだに状態を変えられた課題が無いか見る |

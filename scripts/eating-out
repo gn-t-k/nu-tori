@@ -1,0 +1,218 @@
+#!/usr/bin/env node
+"use strict";
+
+const { spawnSync } = require("node:child_process");
+const { existsSync, mkdirSync, readFileSync, writeFileSync } = require("node:fs");
+const { tmpdir } = require("node:os");
+const { join } = require("node:path");
+const { parseArgs } = require("node:util");
+const { describeRefusal, describeRegistration } = require("./describe-registration.js");
+const { ExpectedFailure } = require("./expected-failure.js");
+
+const USAGE = [
+  "使い方: scripts/eating-out <コマンド> --env <development|production> [--dry-run]",
+  "  stop <店>               店を止める。値を返さず、取りにも行かない。まだ登録の無い店も止められる",
+  "  stop-site <ドメイン>    そのドメイン（サブドメインを含む）の店をすべて止める",
+  "  stop-all                全体を止める",
+  "  erase <店> --confirm <店>  止めたうえで、値と確かめた記録を消す",
+  "  resume shop <店> | resume site <ドメイン> | resume all  止めた単位ごとに再開する。別の停止が残っていれば止まったまま",
+  "  --dry-run               止める・消す・再開するとき、何も変えず、当たる登録済みの店だけを出す",
+  "  read-source <店> --domain <公式のドメイン> --url <表の URL>  表を文字にし、register の JSON のひな形を作る。--domain は何度でも書ける",
+  "  register <JSON のファイル>  rows を書き足した JSON を、取り直した表と照らして登録する",
+  "鍵: NU_TORI_EATING_OUT_STOP_KEY_<DEVELOPMENT|PRODUCTION>（止める・消す）と NU_TORI_EATING_OUT_GROW_KEY_<DEVELOPMENT|PRODUCTION>（全部）。",
+  "    Mac の scripts/eating-out-keys-wizard で作る。環境変数、Mac のキーチェーンの順に読む",
+].join("\n");
+
+const ORIGINS = {
+  development: "https://eating-out-developer-dev.nu-tori.app",
+  production: "https://eating-out-developer.nu-tori.app",
+};
+
+const main = async () => {
+  const { command, env } = parseCommand(process.argv.slice(2));
+  const { operation, input } = command;
+  const result = await send(env, findKey(OPERATION_KEYS[operation], env), { operation, input });
+  console.log(`${env} ${command.describe(result)}`);
+  if (result.result !== undefined && !SUCCESSES.includes(result.result)) process.exitCode = 1;
+};
+
+const SUCCESSES = ["read", "registered"];
+
+const parseCommand = (args) => {
+  const { positionals, values: { env, ...values } } = parseOptions(args);
+  if (!Object.hasOwn(ORIGINS, env ?? "")) throw new ExpectedFailure(`--env に development か production を書く\n\n${USAGE}`);
+  const nameLength = positionals[0] === "resume" ? 2 : 1;
+  const definition = COMMANDS.get(positionals.slice(0, nameLength).join(" "));
+  const command = definition?.(positionals.slice(nameLength), values, env);
+  if (command === undefined) throw new ExpectedFailure(USAGE);
+  return { command, env };
+};
+
+const parseOptions = (args) => {
+  try {
+    return parseArgs({
+      args,
+      allowPositionals: true,
+      options: {
+        env: { type: "string" },
+        "dry-run": { type: "boolean" },
+        confirm: { type: "string" },
+        domain: { type: "string", multiple: true },
+        url: { type: "string" },
+      },
+    });
+  } catch (error) {
+    throw new ExpectedFailure(`${error.message}\n\n${USAGE}`);
+  }
+};
+
+const targetCommand = (operation, toTarget, done) => (rest, { "dry-run": dryRun, ...others }) => {
+  const target = toTarget(rest);
+  if (target === undefined || Object.keys(others).length > 0) return undefined;
+  return dryRun
+    ? { operation: "previewStop", input: { target }, describe: describeTarget(target, () => "何も変えていない（--dry-run）") }
+    : { operation, input: { target }, describe: describeTarget(target, describeChange(done)) };
+};
+
+const eraseCommand = (rest, { confirm, ...others }, env) => {
+  const preview = targetCommand("previewStop", shopTarget)(rest, others);
+  if (preview === undefined || others["dry-run"]) return preview;
+  const { target } = preview.input;
+  if (confirm !== target.shop) {
+    throw new ExpectedFailure(`${env} の「${target.shop}」の値を消す。よければ --confirm に同じ店の名前を書く`);
+  }
+  return { operation: "erase", input: { shop: target.shop }, describe: describeTarget(target, describeChange("止めて値を消した")) };
+};
+
+const readSourceCommand = (rest, { domain: domains, url, ...others }) => {
+  const [shop] = rest;
+  if (rest.length !== 1 || domains === undefined || url === undefined || Object.keys(others).length > 0) return undefined;
+  const request = { shop, domains, url };
+  return {
+    operation: "readSource",
+    input: request,
+    describe: (answer) => (answer.result === "read" ? `${shop}: ${writeSource(request, answer)}` : `${shop}: ${describeRefusal(answer.failure)}`),
+  };
+};
+
+const registerCommand = (rest, values) => {
+  if (rest.length !== 1 || Object.keys(values).length > 0) return undefined;
+  const registration = readJson(rest[0]);
+  return { operation: "register", input: registration, describe: (answer) => `${registration.shop}: ${describeRegistration(answer)}` };
+};
+
+const shopTarget = (rest) => (rest.length === 1 ? { scope: "shop", shop: rest[0] } : undefined);
+const domainTarget = (rest) => (rest.length === 1 ? { scope: "domain", domain: rest[0] } : undefined);
+const serviceTarget = (rest) => (rest.length === 0 ? { scope: "service" } : undefined);
+
+const COMMANDS = new Map([
+  ["stop", targetCommand("stop", shopTarget, "止めた")],
+  ["stop-site", targetCommand("stop", domainTarget, "止めた")],
+  ["stop-all", targetCommand("stop", serviceTarget, "止めた")],
+  ["erase", eraseCommand],
+  ["resume shop", targetCommand("resume", shopTarget, "再開した")],
+  ["resume site", targetCommand("resume", domainTarget, "再開した")],
+  ["resume all", targetCommand("resume", serviceTarget, "再開した")],
+  ["read-source", readSourceCommand],
+  ["register", registerCommand],
+]);
+
+const readJson = (path) => {
+  try {
+    return JSON.parse(readFileSync(path, "utf8"));
+  } catch (error) {
+    throw new ExpectedFailure(`${path} を JSON として読めない: ${error.message}`);
+  }
+};
+
+const writeSource = ({ shop, domains, url }, { text, contentHash }) => {
+  const directory = join(tmpdir(), "nu-tori-eating-out");
+  mkdirSync(directory, { recursive: true });
+  const base = join(directory, `${shop.replaceAll(/[^\p{L}\p{N}]/gu, "_")}-${contentHash.slice(0, 12)}`);
+  const [textPath, registrationPath] = [`${base}.txt`, `${base}.json`];
+  writeFileSync(textPath, text);
+  const isRewritten = existsSync(registrationPath);
+  const { calledNames = [], rows = [] } = isRewritten ? readJson(registrationPath) : {};
+  writeFileSync(registrationPath, `${JSON.stringify({ shop, domains, calledNames, url, contentHash, rows }, null, 2)}\n`);
+  return [
+    `表を文字にした（サーバーには何も保存していない）`,
+    `文字: ${textPath}`,
+    `登録の JSON: ${registrationPath}${isRewritten ? "（前に書いた rows と calledNames を引き継いだ）" : ""}`,
+    `rows に1行ずつ ${ROW_EXAMPLE} の形で書き足し、scripts/eating-out register に渡す`,
+  ].join("\n");
+};
+
+const ROW_EXAMPLE = JSON.stringify({
+  section: null,
+  name: "品名",
+  size: null,
+  kcal: 0,
+  protein: null,
+  fat: null,
+  carbohydrate: null,
+  salt: null,
+  others: [{ nutrient: "食物繊維", amount: 0, unit: "g" }],
+});
+
+const OPERATION_KEYS = {
+  stop: ["stop", "grow"],
+  erase: ["stop", "grow"],
+  previewStop: ["stop", "grow"],
+  resume: ["grow"],
+  readSource: ["grow"],
+  register: ["grow"],
+};
+
+const findKey = (names, env) => {
+  const variables = names.map((name) => `NU_TORI_EATING_OUT_${name}_KEY_${env}`.toUpperCase());
+  for (const [index, name] of names.entries()) {
+    const key = process.env[variables[index]] || readKeychain(`${name}-${env}`);
+    if (key) return key;
+  }
+  throw new ExpectedFailure(`Not authenticated: ${variables.join(" か ")} が無い。作るのは scripts/eating-out-keys-wizard`);
+};
+
+const readKeychain = (account) => {
+  if (process.platform !== "darwin") return undefined;
+  const keychain = spawnSync("security", ["find-generic-password", "-s", "nu-tori-eating-out", "-a", account, "-w"], { encoding: "utf8" });
+  return keychain.status === 0 ? keychain.stdout.trim() : undefined;
+};
+
+const send = async (env, key, body) => {
+  const origin = process.env.NU_TORI_EATING_OUT_DEVELOPER_ORIGIN ?? ORIGINS[env];
+  const response = await fetch(`${origin}/operations`, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  }).catch((error) => {
+    throw new ExpectedFailure(`${origin} につながらない: ${error.cause?.message ?? error.message}`);
+  });
+  const text = await response.text();
+  if (response.status >= 500) {
+    throw new ExpectedFailure(`${response.status} ${text}\n途中まで済んでいることがある。同じコマンドをもう一度打つと、残りだけが進む`);
+  }
+  if (!response.ok) throw new ExpectedFailure(`${response.status} ${text}`);
+  return JSON.parse(text);
+};
+
+const describeTarget = (target, describeOutcome) => (result) => {
+  const name = { service: "全体", domain: target.domain, shop: target.shop }[target.scope];
+  return [`${name}: ${describeOutcome(result)}`, describeAffectedShops(target, result.affectedShops)].join("\n");
+};
+
+const describeChange =
+  (done) =>
+  ({ changed }) =>
+    changed ? done : "変わりなし（もう済んでいる）";
+
+const describeAffectedShops = ({ scope }, shops) => {
+  if (shops === null) return "当たる店: 値のデータベースを読めず、分からない";
+  if (shops.length > 0) return `当たる店 ${shops.length}件: ${shops.join("、")}`;
+  return scope === "service" ? "当たる店 0件" : "当たる店 0件: 登録の無い名前。綴りを確かめて";
+};
+
+// process.exit は、パイプに書きかけの stderr を切ることがあるので、終了コードだけを決めて抜ける
+main().catch((error) => {
+  console.error(error instanceof ExpectedFailure ? error.message : error);
+  process.exitCode = 1;
+});

@@ -1,0 +1,101 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "plugins": ["eslint", "typescript", "unicorn", "oxc", "import", "vitest"],
+  "jsPlugins": ["@praha/byethrow-oxlint", "../server/oxlint-plugin.js"],
+  "categories": {
+    "correctness": "error",
+    "suspicious": "error"
+  },
+  "options": {
+    "typeAware": true,
+    "denyWarnings": true,
+    "reportUnusedDisableDirectives": "error"
+  },
+  "rules": {
+    "func-style": ["error", "expression"],
+    "typescript/consistent-type-assertions": [
+      "error",
+      {
+        "assertionStyle": "never"
+      }
+    ],
+    "typescript/consistent-return": "off",
+    "typescript/no-non-null-assertion": "error",
+    "byethrow/consistent-namespace": ["error", "R"],
+    "byethrow/no-ambiguous-error-type": "error",
+    "byethrow/no-ambiguous-success-type": "error",
+    "byethrow/no-negated-type-guards": "error",
+    "byethrow/no-throw-in-callback": "error",
+    "byethrow/no-try-catch-in-callback": "error",
+    "byethrow/prefer-result-async": "error",
+    "byethrow/prefer-result-matchers": "error",
+    "byethrow/prefer-result-maybe-async": "error",
+    "nu-tori/no-switch-statement": "error",
+    "nu-tori/no-random-uuid": "error",
+    "nu-tori/no-extends-error": "error",
+    "nu-tori/error-factory-requires-name": "error",
+    "nu-tori/no-setup-in-describe": "error",
+    "nu-tori/no-mock-in-test": "error",
+    "nu-tori/no-object-in-test": "error",
+    "nu-tori/test-title-ends-with-koto": "error",
+    "nu-tori/japanese-describe-title": "error",
+    "nu-tori/filename-matches-export": "error",
+    "nu-tori/import-through-index": "error",
+    "nu-tori/no-wrapped-comment": "error",
+    "nu-tori/no-parameterized-test": "error",
+    "nu-tori/no-otherwise": "error",
+    "nu-tori/no-instanceof-own-class": "error",
+    "nu-tori/no-raw-sql": "error",
+    "vitest/require-top-level-describe": "error",
+    "vitest/no-duplicate-hooks": "error"
+  },
+  "ignorePatterns": ["worker-configuration.d.ts"],
+  "overrides": [
+    {
+      "files": [
+        "src/durable-object/apply-durable-object-migrations/apply-durable-object-migrations.ts",
+        "**/testing/**",
+        "**/*.test.ts"
+      ],
+      "rules": {
+        "nu-tori/no-raw-sql": "off"
+      }
+    },
+    {
+      "files": ["src/domain/**/*.ts"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": ["**/durable-object", "**/durable-object/**"],
+                "message": "ドメイン層から Durable Object を import しない。ドメイン層は、Durable Object・実行基盤の型や API に触れない（server/AGENTS.md の「層」）"
+              },
+              {
+                "group": ["cloudflare:*"],
+                "message": "ドメイン層から cloudflare:* を import しない。ドメイン層は、Durable Object・実行基盤の型や API に触れない（server/AGENTS.md の「層」）"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["src/domain/search-answer.ts"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": ["*"],
+                "message": "問い合わせと返事の形は、使う側の Worker が型だけを読み込むので、ほかのファイルを import しない"
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

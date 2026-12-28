@@ -1,0 +1,90 @@
+name: deploy-eating-out-server
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "eating-out-server/**"
+      - ".github/workflows/deploy-eating-out-server.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-eating-out-server
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  development:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: development
+      url: https://eating-out-developer-dev.nu-tori.app
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+      WRANGLER_ENV: ""
+    defaults:
+      run:
+        shell: bash
+        working-directory: eating-out-server
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          package_json_file: eating-out-server/package.json
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: eating-out-server/.node-version
+          cache: pnpm
+          cache-dependency-path: eating-out-server/pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile
+      # 本体がつなぐので、本体の前に出す
+      - name: PDF を文字にする Worker を出す
+        run: pnpm exec wrangler deploy --config pdf-worker/wrangler.jsonc --env "$WRANGLER_ENV"
+      - name: 本体の Worker を出す
+        run: pnpm exec wrangler deploy --env "$WRANGLER_ENV"
+      # 本体の entrypoint につなぐので、本体のあとに出す
+      - name: 開発者の入口の Worker を出す
+        run: pnpm exec wrangler deploy --config developer-worker/wrangler.jsonc --env "$WRANGLER_ENV"
+
+  production:
+    needs: development
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: production
+      url: https://eating-out-developer.nu-tori.app
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+      WRANGLER_ENV: production
+    defaults:
+      run:
+        shell: bash
+        working-directory: eating-out-server
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          package_json_file: eating-out-server/package.json
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: eating-out-server/.node-version
+          cache: pnpm
+          cache-dependency-path: eating-out-server/pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile
+      # 本体がつなぐので、本体の前に出す
+      - name: PDF を文字にする Worker を出す
+        run: pnpm exec wrangler deploy --config pdf-worker/wrangler.jsonc --env "$WRANGLER_ENV"
+      - name: 本体の Worker を出す
+        run: pnpm exec wrangler deploy --env "$WRANGLER_ENV"
+      # 本体の entrypoint につなぐので、本体のあとに出す
+      - name: 開発者の入口の Worker を出す
+        run: pnpm exec wrangler deploy --config developer-worker/wrangler.jsonc --env "$WRANGLER_ENV"

@@ -1,0 +1,34 @@
+import { isHitByStop, type StoppableShop } from "../domain/is-hit-by-stop";
+import type { StopTarget } from "../domain/stop-target";
+import { getStopsDurableObject } from "./get-stops-durable-object";
+
+export type StopChecks = {
+  isServiceStopped: boolean;
+  isShopStopped: (shop: StoppableShop) => boolean;
+};
+
+type StopsEnv = Pick<Env, "ALL_STOPPED" | "STOPS">;
+
+export const readStops = (env: StopsEnv): Promise<StopChecks> =>
+  createStopChecks(env, (stops) => stops.listOpenStops());
+
+export const readStopsSince = (env: StopsEnv, since: Date): Promise<StopChecks> =>
+  createStopChecks(env, (stops) => stops.listStopsInEffectSince(since));
+
+const createStopChecks = async (
+  env: StopsEnv,
+  list: (stops: ReturnType<typeof getStopsDurableObject>) => Promise<StopTarget[]>,
+): Promise<StopChecks> => {
+  if (env.ALL_STOPPED !== "false") return everythingStopped;
+  const targets = await list(getStopsDurableObject(env)).catch((error: unknown) => {
+    console.error("停止を読めないので、すべて止まっているとみなす", error);
+    return undefined;
+  });
+  if (targets === undefined) return everythingStopped;
+  return {
+    isServiceStopped: targets.some(({ scope }) => scope === "service"),
+    isShopStopped: (shop) => targets.some((target) => isHitByStop(target, shop)),
+  };
+};
+
+const everythingStopped: StopChecks = { isServiceStopped: true, isShopStopped: () => true };

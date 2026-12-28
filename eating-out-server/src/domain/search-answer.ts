@@ -1,0 +1,66 @@
+export type SearchQuery = {
+  shop: string;
+  // 品の言葉。大きさもここに入れる
+  item: string;
+};
+
+export type SearchAnswer =
+  | {
+      answer: "found";
+      match: "exact" | "name" | "similar";
+      items: FoundItem[];
+      omittedItems: number;
+      source: { shop: string; url: string; checkedAt: string; expiresAt: string };
+      stale: boolean;
+      working: boolean;
+    }
+  | { answer: "choose_shop"; shops: string[] }
+  | { answer: "pending"; retryAfterSeconds: number }
+  | NotFoundAnswer
+  | FailedAnswer;
+
+// retryAfterSeconds の null は、いつ聞き直せばよいかを秒で言えないこと
+export type NotFoundAnswer =
+  | { answer: "not_found"; reason: "unknown_shop"; retryAfterSeconds: number }
+  | {
+      answer: "not_found";
+      reason: "unverified_site" | "not_published" | "unreadable";
+      shop: string;
+      retryAfterSeconds: number;
+    }
+  | {
+      answer: "not_found";
+      reason: "value_rejected" | "not_on_menu";
+      shop: string;
+      retryAfterSeconds: null;
+    }
+  | { answer: "not_found"; reason: "stopped"; shop?: string; retryAfterSeconds: null };
+
+export type FailedAnswer =
+  | { answer: "failed"; reason: "invalid_shop"; retryAfterSeconds: null }
+  | {
+      answer: "failed";
+      reason: "source_error" | "daily_limit" | "monthly_limit";
+      retryAfterSeconds: number;
+    };
+
+export type FoundItem = { name: string; section: string | null; sizes: FoundSize[] };
+
+export type FoundSize = Nutrition & {
+  size: string | null;
+  firstRegisteredAt: string;
+  valuesChangedAt: string;
+};
+
+// null は、店が公表していないこと。0 とは違う
+export type Nutrition = {
+  kcal: number;
+  protein: number | null;
+  fat: number | null;
+  carbohydrate: number | null;
+  salt: number | null;
+  others: { nutrient: string; amount: number; unit: NutrientUnit }[];
+};
+
+export const nutrientUnits = ["g", "mg", "µg", "μg", "kcal", "kJ", "ml", "%"] as const;
+export type NutrientUnit = (typeof nutrientUnits)[number];

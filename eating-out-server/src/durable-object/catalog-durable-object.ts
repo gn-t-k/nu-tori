@@ -1,0 +1,76 @@
+import { eq } from "drizzle-orm";
+import { drizzle } from "drizzle-orm/durable-sqlite";
+import { DurableObject } from "cloudflare:workers";
+import { isHitByStop, type StoppableShop } from "../domain/is-hit-by-stop";
+import { isShopName } from "../domain/is-shop-name";
+import type { RegisterAnswer } from "../domain/registration";
+import type { SearchAnswer, SearchQuery } from "../domain/search-answer";
+import type { StopTarget } from "../domain/stop-target";
+import { answerFromCatalog } from "./answer-from-catalog";
+import { applyDurableObjectMigrations } from "./apply-durable-object-migrations";
+import { catalogMigrations } from "./catalog-migrations";
+import { catalogTables } from "./catalog-tables";
+import { gatherStoppableShop } from "./gather-stoppable-shop";
+import { listShops } from "./list-shops";
+import { readStoppableShop } from "./read-stoppable-shop";
+import { readStops, readStopsSince } from "./read-stops";
+import { type CheckedRegistration, saveRegistration } from "./save-registration";
+
+const { checks, menus, searches } = catalogTables;
+
+export class CatalogDurableObject extends DurableObject<Env> {
+  constructor(ctx: DurableObjectState, env: Env) {
+    super(ctx, env);
+    applyDurableObjectMigrations(ctx.storage, catalogMigrations);
+  }
+
+  async search(query: SearchQuery): Promise<SearchAnswer> {
+    if (!isShopName(query.shop)) {
+      return { answer: "failed", reason: "invalid_shop", retryAfterSeconds: null };
+    }
+    const stopChecks = await readStops(this.env);
+    return answerFromCatalog(drizzle(this.ctx.storage), query, stopChecks, new Date());
+  }
+
+  listAffectedShops(target: StopTarget): string[] {
+    const db = drizzle(this.ctx.storage);
+    return listShops(db)
+      .filter((shop) => isHitByStop(target, readStoppableShop(db, shop)))
+      .map(({ name }) => name);
+  }
+
+  gatherStoppableShop(known: StoppableShop): StoppableShop {
+    return gatherStoppableShop(drizzle(this.ctx.storage), known);
+  }
+
+  // Durable Object は、ほかの Durable Object の答えを待つあいだに次の呼び出し（eraseShopValues など）を始める
+  register(registration: CheckedRegistration): Promise<RegisterAnswer> {
+    return this.ctx.blockConcurrencyWhile(async () => {
+      const { shop, calledNames, domains, passedHosts, startedAt } = registration;
+      const stopChecks = await readStopsSince(this.env, startedAt);
+      const db = drizzle(this.ctx.storage);
+      const stoppable = gatherStoppableShop(db, {
+        names: [shop, ...calledNames],
+        domains: [...domains, ...passedHosts],
+      });
+      if (stopChecks.isShopStopped(stoppable)) {
+        return { result: "refused", failure: { reason: "stopped" } };
+      }
+      return this.ctx.storage.transactionSync(() => saveRegistration(db, registration, new Date()));
+    });
+  }
+
+  eraseShopValues(name: string): boolean {
+    const db = drizzle(this.ctx.storage);
+    return this.ctx.storage.transactionSync(
+      () =>
+        listShops(db)
+          .filter((shop) => isHitByStop({ scope: "shop", shop: name }, readStoppableShop(db, shop)))
+          .flatMap(({ id }) =>
+            [checks, searches, menus].flatMap((table) =>
+              db.delete(table).where(eq(table.shopId, id)).returning({ id: table.id }).all(),
+            ),
+          ).length > 0,
+    );
+  }
+}
