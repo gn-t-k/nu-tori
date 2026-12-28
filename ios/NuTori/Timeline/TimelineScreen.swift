@@ -37,7 +37,7 @@ struct TimelineScreen: View {
                     unansweredNoticeLines(in: loaded)
                 }
             }
-            .accessibilityHidden(isShowingDayList)
+            .accessibilityHidden(isShowingDayList || (isCameraShowing && isCameraExpanded))
             .overlay {
                 ZStack(alignment: .bottom) {
                     dayList
@@ -50,6 +50,13 @@ struct TimelineScreen: View {
             .background(Color(.systemGroupedBackground))
             .safeAreaInset(edge: .bottom, spacing: 0) {
                 composerAndCamera
+            }
+            // 広げた分は safeAreaInset の場所の外に出る。safeAreaInset の中に置くと、そこを押してもタイムラインが受け取る
+            .overlay(alignment: .bottom) {
+                if isCameraShowing {
+                    cameraPanel
+                        .transition(reduceMotion ? .opacity : .move(edge: .bottom))
+                }
             }
             .background { cameraAreaReader }
             .onAppear {
@@ -211,6 +218,7 @@ struct TimelineScreen: View {
     @State private var addMealMenuRequests = 0
     @State private var usualDishFilter = UsualDishFilter(reading: DishNameReading.hiragana(of:))
     @State private var cameraArea: CGFloat = 0
+    @State private var isCameraExpanded = false
 
     private func send(_ event: TimelineNavigation.Event) {
         var next = navigation
@@ -722,6 +730,7 @@ struct TimelineScreen: View {
                 adding: composerDraft.dishesAwaitingSend),
             intakeOpensDayList: navigation.opensDayListFromTodayIntake(on: snapshot),
             preparingWeightEntry: navigation.presentation == .weightEntry(.preparing),
+            isWeightEntryOnScreen: navigation.isWeightEntryOnScreen,
             showsCameraNotice: navigation.presentation == .cameraPermissionNotice,
             showsUsualDishes: !snapshot.usualDishCandidates.isEmpty,
             example: snapshot.composerExample,
@@ -795,8 +804,8 @@ struct TimelineScreen: View {
         VStack(spacing: 0) {
             composer()
             if isCameraShowing {
-                cameraPanel
-                    .transition(reduceMotion ? .opacity : .move(edge: .bottom))
+                Color.clear
+                    .frame(height: CGFloat(CameraPanelSize.collapsedHeight(inArea: cameraArea)))
             }
         }
         // 下から滑り込む cameraPanel に付けると、音量ボタンで撮れない
@@ -832,12 +841,14 @@ struct TimelineScreen: View {
             onClose: {
                 composerDraft.retake()
                 send(.cameraCancelled)
-            }
+            },
+            onExpandedChanged: { isCameraExpanded = $0 }
         )
     }
 
     private func cameraShowingChanged(to showing: Bool) {
         if showing {
+            isCameraExpanded = false
             mealActions.camera.start()
         } else {
             closeCamera()

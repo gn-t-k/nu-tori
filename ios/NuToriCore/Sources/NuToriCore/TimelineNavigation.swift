@@ -3,6 +3,7 @@ public import Foundation
 public struct TimelineNavigation: Equatable, Sendable {
     public private(set) var path: [Route] = []
     public private(set) var presentation: Presentation?
+    public private(set) var isWeightEntryOnScreen = false
 
     public init() {}
 
@@ -62,12 +63,14 @@ public struct TimelineNavigation: Equatable, Sendable {
         case .weightEntryPrepared:
             guard presentation == .weightEntry(.preparing) else { return [] }
             presentation = .weightEntry(.showing)
+            isWeightEntryOnScreen = true
         case .weightRecordedInEntry:
             guard presentation == .weightEntry(.showing) else { return [] }
             recordedInWeightEntry = true
             presentation = nil
             return [.capture(.screen(.timeline))]
         case .weightEntryDisappeared:
+            isWeightEntryOnScreen = presentation == .weightEntry(.showing)
             guard recordedInWeightEntry else { return [] }
             recordedInWeightEntry = false
             return [.requestNotificationPermission]

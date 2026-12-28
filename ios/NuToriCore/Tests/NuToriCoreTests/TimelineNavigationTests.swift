@@ -237,6 +237,24 @@ struct TimelineNavigationTests {
             #expect(dismissed == [.capture(.screen(.timeline))])
             #expect(disappeared.isEmpty)
         }
+
+        @Test("閉じても、消え終えるまでは画面にあるとみなすこと")
+        mutating func staysOnScreenUntilDisappeared() {
+            #expect(navigation.isWeightEntryOnScreen)
+            _ = navigation.receive(.dismissed(.weightEntry(.showing)), on: snapshot)
+            #expect(navigation.isWeightEntryOnScreen)
+            _ = navigation.receive(.weightEntryDisappeared, on: snapshot)
+            #expect(!navigation.isWeightEntryOnScreen)
+        }
+
+        @Test("消え終える前に開き直したら、前のシートが消えても画面にあるとみなすこと")
+        mutating func staysOnScreenWhenReopened() {
+            _ = navigation.receive(.dismissed(.weightEntry(.showing)), on: snapshot)
+            _ = navigation.receive(.weightEntryTapped, on: snapshot)
+            _ = navigation.receive(.weightEntryPrepared, on: snapshot)
+            _ = navigation.receive(.weightEntryDisappeared, on: snapshot)
+            #expect(navigation.isWeightEntryOnScreen)
+        }
     }
 
     @Suite("入力欄のいつもの料理を押したとき")
