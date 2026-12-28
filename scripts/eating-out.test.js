@@ -333,7 +333,7 @@ describe("外食サーバーを開発者が操作するコマンド", () => {
       assert.deepEqual(requests[0], {
         path: "/operations",
         authorization: "Bearer grow-key",
-        body: { operation: "register", input: { shop: "見本食堂", rows: [] } },
+        body: { operation: "register", input: { shop: "見本食堂", rows: [], isReplacement: false } },
       });
       assert.match(result.stdout, /表を登録した\n入れた値 21件.*\n表の日付: 2040-10-01\n書き出していない行 12件.*\n {2}見本カレー 800\n落とした行 2件:\n {2}見本丼 大盛: 元の表の1行に.*\n {2}見本うどん: あとから増えた理由/u);
     });
@@ -342,6 +342,27 @@ describe("外食サーバーを開発者が操作するコマンド", () => {
       reply.body = { result: "registered", menu: "added", savedSizeCount: 1, rejectedRows: [], unreadRows: null, tableDate: null };
       const result = await run(args);
       assert.match(result.stdout, /表の日付: 書かれていない\n書き出していない行: .*数えられない/u);
+    });
+
+    it("前の表との違いが大きければ、両方の表と --replace を出して落ち、付ければ確かめたと伝えること", async () => {
+      reply.body = {
+        result: "refused",
+        failure: {
+          reason: "unconfirmed_replacement",
+          current: { itemCount: 10, url: "https://sample.example/menu" },
+          next: { itemCount: 7, url: "https://sample.example/new" },
+        },
+      };
+      const result = await run(args);
+      assert.equal(result.status, 1);
+      assert.match(result.stdout, /何も保存していない。前の表 10品（https:\/\/sample\.example\/menu） → 7品（https:\/\/sample\.example\/new）.*--replace/u);
+      await run([...args, "--replace"]);
+      assert.equal(requests[1].body.input.isReplacement, true);
+    });
+
+    it("ほかのコマンドに --replace を付けたら、送らずに落とすこと", async () => {
+      const result = await run(["status", "--replace", "--env", "development"]);
+      assert.deepEqual([result.status, requests.length], [1, 0]);
     });
 
     it("書き出していない行が多くて入らなかったら、数と行の例を出して落ちること", async () => {

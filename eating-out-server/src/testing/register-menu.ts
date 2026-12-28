@@ -27,6 +27,7 @@ export const registerMenu = async ({
     shop,
     calledNames,
     ...source,
+    isReplacement: false,
     contentHash,
     passedHosts: [],
     startedAt: new Date(),

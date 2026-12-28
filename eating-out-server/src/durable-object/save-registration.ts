@@ -13,6 +13,7 @@ import { deleteModelShop } from "./delete-model-shop";
 import { findCurrentMenu } from "./find-current-menu";
 import { findNameConflict } from "./find-name-conflict";
 import { findShopByFormalName } from "./find-shops";
+import { findUnconfirmedReplacement } from "./find-unconfirmed-replacement";
 import { insertMenu } from "./insert-menu";
 import { listShops } from "./list-shops";
 import { readMenu } from "./read-menu";
@@ -31,7 +32,7 @@ const {
 
 export type CheckedRegistration = Pick<
   Registration,
-  "shop" | "calledNames" | "url" | "contentHash"
+  "shop" | "calledNames" | "url" | "contentHash" | "isReplacement"
 > & { domains: Domain[]; passedHosts: string[]; startedAt: Date; check: MenuCheck };
 
 export const saveRegistration = (
@@ -43,6 +44,11 @@ export const saveRegistration = (
   if (conflict !== undefined) return { result: "refused", failure: conflict };
   if (isRetracted(db, registration)) {
     return { result: "refused", failure: { reason: "retracted" } };
+  }
+  if (registration.check.result === "accepted" && !registration.isReplacement) {
+    const { shop, url, check } = registration;
+    const failure = findUnconfirmedReplacement(db, { shop, url, items: check.items });
+    if (failure !== undefined) return { result: "refused", failure };
   }
   takeNamesFromModel(db, registration);
   const shopId = saveShop(db, registration, now);

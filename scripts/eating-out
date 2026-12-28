@@ -22,7 +22,7 @@ const USAGE = [
   "  status                  表を登録した店ごとに、最後に確かめた日、取り消したか、止めているか、期限切れか、読み直しが要るか、確かめ直せていない理由を出す",
   "  --dry-run               何も変えず、止める・消す・再開するときは当たる登録済みの店を、取り消すときは取り消す表と代わりに返る表を出す",
   "  read-source <店> --domain <公式のドメイン> --url <表の URL>  表を文字にし、register の JSON のひな形を作る。--domain は何度でも書ける",
-  "  register <JSON のファイル>  rows を書き足した JSON を、取り直した表と照らして登録する",
+  "  register <JSON のファイル> [--replace]  rows を書き足した JSON を、取り直した表と照らして登録する。今の表と URL が違うか、品が2割を超えて減るときは、--replace を付ける",
   "  forget-name <呼び名>    AI が覚えた呼び名と、その見分けの記録を消す。AI が足した店の正式な名前なら、店ごと消す。次に聞かれたら見分け直す",
   "鍵: NU_TORI_EATING_OUT_STOP_KEY_<DEVELOPMENT|PRODUCTION>（止める・消す・取り消す・状態を見る）と NU_TORI_EATING_OUT_GROW_KEY_<DEVELOPMENT|PRODUCTION>（全部）。",
   "    Mac の scripts/eating-out-keys-wizard で作る。環境変数、Mac のキーチェーンの順に読む",
@@ -65,6 +65,7 @@ const parseOptions = (args) => {
         confirm: { type: "string" },
         domain: { type: "string", multiple: true },
         url: { type: "string" },
+        replace: { type: "boolean" },
       },
     });
   } catch (error) {
@@ -112,9 +113,9 @@ const readSourceCommand = (rest, { domain: domains, url, ...others }) => {
   };
 };
 
-const registerCommand = (rest, values) => {
-  if (rest.length !== 1 || Object.keys(values).length > 0) return undefined;
-  const registration = readJson(rest[0]);
+const registerCommand = (rest, { replace: isReplacement = false, ...others }) => {
+  if (rest.length !== 1 || Object.keys(others).length > 0) return undefined;
+  const registration = { ...readJson(rest[0]), isReplacement };
   return { operation: "register", input: registration, describe: (answer) => `${registration.shop}: ${describeRegistration(answer)}` };
 };
 

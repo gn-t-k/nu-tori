@@ -74,13 +74,14 @@ class DeveloperOperationsBase extends WorkerEntrypoint<Env> {
     if (contentHash !== registration.contentHash) {
       return { result: "refused", failure: { reason: "content_changed" } };
     }
-    const { shop, calledNames, url } = registration;
+    const { shop, calledNames, url, isReplacement } = registration;
     const { hostname } = new URL(finalUrl);
     const redirectedDomain = hostname === new URL(url).hostname ? undefined : parseDomain(hostname);
     return getCatalogDurableObject(this.env).register({
       shop,
       calledNames,
       url,
+      isReplacement,
       contentHash,
       domains: [
         ...registration.domains,

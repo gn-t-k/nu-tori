@@ -113,6 +113,7 @@ const registrationInput = z
   .strictObject({
     ...requestFields,
     calledNames: z.array(shop).max(maximumCalledNameCount),
+    isReplacement: z.boolean().default(false),
     contentHash: z.string().regex(/^[\da-f]{64}$/u),
     rows: z.tuple([row], row).refine((rows) => rows.length <= maximumRowCount, {
       message: `行は${maximumRowCount}行まで`,

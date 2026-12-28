@@ -31,6 +31,7 @@ export type ReadSourceAnswer =
 
 export type Registration = SourceRequest & {
   calledNames: string[];
+  isReplacement: boolean;
   contentHash: string;
   rows: NonEmpty<MenuRow>;
 };
@@ -47,8 +48,17 @@ export type RegisterAnswer =
         | SourceFailure
         | { reason: "content_changed" }
         | { reason: "retracted" }
-        | NameConflict;
+        | NameConflict
+        | UnconfirmedReplacement;
     }
   | ({ result: "table_rejected"; rejection: TableRejection } & CheckReport);
 
 export type NameConflict = { reason: "name_of_another_shop"; names: string[] };
+
+export type UnconfirmedReplacement = {
+  reason: "unconfirmed_replacement";
+  current: MenuOutline;
+  next: MenuOutline;
+};
+
+type MenuOutline = { itemCount: number; url: OfficialUrl };

@@ -26,8 +26,11 @@ const REFUSALS = new Map([
   ["unreadable", () => "文字を読めない表だった（画像だけの PDF など）"],
   ["content_changed", () => "表が変わった。read-source からやり直す"],
   ["retracted", () => "取り消した表と、中身も読み取った行も同じ。行を読み直してから登録する。取り消しのほうが間違いなら、erase、resume shop、register の順に打つ"],
+  ["unconfirmed_replacement", ({ current, next }) => `前の表 ${describeOutline(current)} → ${describeOutline(next)}。置き換えてよければ --replace を付けて登録する`],
   ["name_of_another_shop", ({ names }) => `ほかの店の名前になっている: ${names.join("、")}`],
 ]);
+
+const describeOutline = ({ itemCount, url }) => `${itemCount}品（${url}）`;
 
 const SOURCE_ERRORS = new Map([
   ["status", ({ status }) => `${status} が返った`],
