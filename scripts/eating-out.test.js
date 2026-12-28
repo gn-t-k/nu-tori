@@ -236,11 +236,6 @@ describe("外食サーバーを開発者が操作するコマンド", () => {
       const parsed = spawnSync("sh", ["-c", `printf '%s\\n' ${command}`], { encoding: "utf8" }).stdout.trimEnd().split("\n");
       assert.deepEqual(parsed.slice(1), ["read-source", "見本's 食堂", "--domain", "sample.example", "--domain", "files.example", "--url", status.url, "--env", "development"]);
     });
-
-    it("公開のログに残る GitHub Actions では、送らずに落とすこと", async () => {
-      const result = await run(["status", "--env", "development"], { ...KEYS, GITHUB_ACTIONS: "true" });
-      assert.deepEqual([result.status, requests.length], [1, 0]);
-    });
   });
 
   describe("登録するとき", () => {
@@ -321,6 +316,26 @@ describe("外食サーバーを開発者が操作するコマンド", () => {
       const result = await run(["stop-all", "--env", "development"]);
       assert.equal(result.status, 1);
       assert.match(result.stderr, /401.*鍵が合わない/u);
+    });
+  });
+
+  describe("ログが公開される GitHub Actions の中のとき", () => {
+    it("どのコマンドも送らずに落とし、書かれた店の名前も出さないこと", async () => {
+      const path = join(directory, "registration.json");
+      writeFileSync(path, JSON.stringify({ shop: "テスト食堂", rows: [] }));
+      const commands = [
+        ["status"],
+        ["stop", "テスト食堂"],
+        ["stop", "テスト食堂", "--dry-run"],
+        ["stop-site", "group.example", "--dry-run"],
+        ["erase", "テスト食堂"],
+        ["resume", "all"],
+        ["read-source", "テスト食堂", "--domain", "sample.example", "--url", "https://sample.example/"],
+        ["register", path],
+      ];
+      const results = await Promise.all(commands.map((command) => run([...command, "--env", "development"], { ...KEYS, GITHUB_ACTIONS: "true" })));
+      assert.deepEqual([results.map(({ status }) => status), requests.length], [commands.map(() => 1), 0]);
+      assert.ok(results.every(({ stdout, stderr }) => !`${stdout}${stderr}`.includes("テスト食堂")));
     });
   });
 
