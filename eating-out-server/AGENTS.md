@@ -1,0 +1,11 @@
+# eating-out-server
+
+お店が公表する栄養の値を返す「外食サーバー」。`server/AGENTS.md` の「層」と、`docs/agents/languages/typescript.md`・`docs/agents/table-design.md` に従う。ここには、この置き場だけの決まりを書く。
+
+- **店の名前、URL、集めた値を、コード・テスト・コミット・PR・Issue・ログに書かない。** リポジトリが公開で、頼まれたらすぐやめられるようにするため。テストの店と品は「テスト食堂」のような作り物、ドメインは `*.example` にする
+- nu-tori の Worker と分けるのは、店に頼まれたとき、記録に触れずに止める・消すためと、利用者の記録を店のサイトや AI の近くに置かないため
+- Worker は2つ。本体（`src/`）はインターネットに出さず、つなぎ（service binding）だけで呼ぶ。開発者の入口（`developer-worker/`）は、鍵を確かめて本体を呼ぶだけにする
+- 本体の entrypoint も2つ。使う側に渡す `EatingOut` に止める・消す・増やす操作を足さず、`DeveloperOperations` に足す
+- Durable Object は、値（`CatalogDurableObject`）と停止（`StopsDurableObject`）に分ける。値を前の時点に戻しても、止めたことが消えないようにするため
+- 止まっているかの判定は `src/durable-object/read-stops.ts` だけで作る。値を返す前、取りに行く前、書く前に見る
+- 止める・消す・再開するのは `scripts/eating-out`（使い方は引数なしで出る）。コマンドが効かないときは、`wrangler.jsonc` の `ALL_STOPPED` を `"true"` にして出す。上の `vars` は開発用で、本番は `env.production.vars`。消すのは値と確かめた記録だけで、店の名前・呼び名・ドメインは、止めた店を見分け直すために残す

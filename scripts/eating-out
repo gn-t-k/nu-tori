@@ -1,0 +1,138 @@
+#!/usr/bin/env node
+"use strict";
+
+const { spawnSync } = require("node:child_process");
+const { parseArgs } = require("node:util");
+const { ExpectedFailure } = require("./expected-failure.js");
+
+const USAGE = [
+  "使い方: scripts/eating-out <コマンド> --env <development|production> [--dry-run]",
+  "  stop <店>               店を止める。値を返さず、取りにも行かない。まだ登録の無い店も止められる",
+  "  stop-site <ドメイン>    そのドメイン（サブドメインを含む）の店をすべて止める",
+  "  stop-all                全体を止める",
+  "  erase <店> --confirm <店>  止めたうえで、値と確かめた記録を消す",
+  "  resume shop <店> | resume site <ドメイン> | resume all  止めた単位ごとに再開する。別の停止が残っていれば止まったまま",
+  "  --dry-run               何も変えず、当たる登録済みの店だけを出す",
+  "鍵: 環境変数 NU_TORI_EATING_OUT_STOP_KEY（止める・消す）と NU_TORI_EATING_OUT_GROW_KEY（再開を含む全部）。",
+  "    Mac ではキーチェーン（security add-generic-password -s nu-tori-eating-out -a <stop|grow> -w）でもよい",
+].join("\n");
+
+const ORIGINS = {
+  development: "https://eating-out-developer-dev.nu-tori.app",
+  production: "https://eating-out-developer.nu-tori.app",
+};
+
+const main = async () => {
+  const { command, env, dryRun } = parseCommand(process.argv.slice(2));
+  const key = findKey(command.keys);
+  const { operation, input } = dryRun ? { operation: "previewStop", input: { target: command.target } } : command;
+  const result = await send(env, key, { operation, input });
+  console.log(describe({ command, env, dryRun, result }));
+};
+
+const parseCommand = (args) => {
+  const { positionals, values } = parseOptions(args);
+  const env = values.env;
+  if (!Object.hasOwn(ORIGINS, env ?? "")) throw new ExpectedFailure(`--env に development か production を書く\n\n${USAGE}`);
+  const command = findCommand(positionals);
+  if (command === undefined) throw new ExpectedFailure(USAGE);
+  const dryRun = values["dry-run"] ?? false;
+  if (command.operation === "erase" && !dryRun && values.confirm !== command.input.shop) {
+    throw new ExpectedFailure(`${env} の「${command.input.shop}」の値を消す。よければ --confirm に同じ店の名前を書く`);
+  }
+  if (values.confirm !== undefined && command.operation !== "erase") throw new ExpectedFailure(USAGE);
+  return { command, env, dryRun };
+};
+
+const parseOptions = (args) => {
+  try {
+    return parseArgs({
+      args,
+      allowPositionals: true,
+      options: { env: { type: "string" }, "dry-run": { type: "boolean" }, confirm: { type: "string" } },
+    });
+  } catch (error) {
+    throw new ExpectedFailure(`${error.message}\n\n${USAGE}`);
+  }
+};
+
+const findCommand = (words) => {
+  const nameLength = words[0] === "resume" ? 2 : 1;
+  const definition = COMMANDS.get(words.slice(0, nameLength).join(" "));
+  const target = definition?.toTarget(words.slice(nameLength));
+  if (target === undefined) return undefined;
+  const { operation } = definition;
+  return { operation, input: operation === "erase" ? { shop: target.shop } : { target }, target, ...OPERATIONS[operation] };
+};
+
+const shopTarget = (rest) => (rest.length === 1 ? { scope: "shop", shop: rest[0] } : undefined);
+const domainTarget = (rest) => (rest.length === 1 ? { scope: "domain", domain: rest[0] } : undefined);
+const serviceTarget = (rest) => (rest.length === 0 ? { scope: "service" } : undefined);
+
+const COMMANDS = new Map([
+  ["stop", { operation: "stop", toTarget: shopTarget }],
+  ["stop-site", { operation: "stop", toTarget: domainTarget }],
+  ["stop-all", { operation: "stop", toTarget: serviceTarget }],
+  ["erase", { operation: "erase", toTarget: shopTarget }],
+  ["resume shop", { operation: "resume", toTarget: shopTarget }],
+  ["resume site", { operation: "resume", toTarget: domainTarget }],
+  ["resume all", { operation: "resume", toTarget: serviceTarget }],
+]);
+
+const STOP_KEY = { variable: "NU_TORI_EATING_OUT_STOP_KEY", account: "stop" };
+const GROW_KEY = { variable: "NU_TORI_EATING_OUT_GROW_KEY", account: "grow" };
+
+const OPERATIONS = {
+  stop: { keys: [STOP_KEY, GROW_KEY], done: "止めた" },
+  erase: { keys: [STOP_KEY, GROW_KEY], done: "止めて値を消した" },
+  resume: { keys: [GROW_KEY], done: "再開した" },
+};
+
+const findKey = (candidates) => {
+  for (const candidate of candidates) {
+    const key = process.env[candidate.variable] || readKeychain(candidate.account);
+    if (key) return key;
+  }
+  throw new ExpectedFailure(`Not authenticated: ${candidates.map(({ variable }) => variable).join(" か ")} が無い`);
+};
+
+const readKeychain = (account) => {
+  if (process.platform !== "darwin") return undefined;
+  const keychain = spawnSync("security", ["find-generic-password", "-s", "nu-tori-eating-out", "-a", account, "-w"], { encoding: "utf8" });
+  return keychain.status === 0 ? keychain.stdout.trim() : undefined;
+};
+
+const send = async (env, key, body) => {
+  const origin = process.env.NU_TORI_EATING_OUT_DEVELOPER_ORIGIN ?? ORIGINS[env];
+  const response = await fetch(`${origin}/operations`, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  }).catch((error) => {
+    throw new ExpectedFailure(`${origin} につながらない: ${error.cause?.message ?? error.message}`);
+  });
+  const text = await response.text();
+  if (response.status >= 500) {
+    throw new ExpectedFailure(`${response.status} ${text}\n途中まで済んでいることがある。同じコマンドをもう一度打つと、残りだけが進む`);
+  }
+  if (!response.ok) throw new ExpectedFailure(`${response.status} ${text}`);
+  return JSON.parse(text);
+};
+
+const describe = ({ command, env, dryRun, result }) => {
+  const name = { service: "全体", domain: command.target.domain, shop: command.target.shop }[command.target.scope];
+  const outcome = dryRun ? "何も変えていない（--dry-run）" : result.changed ? command.done : "変わりなし（もう済んでいる）";
+  return [`${env} ${name}: ${outcome}`, describeAffectedShops(command.target, result.affectedShops)].join("\n");
+};
+
+const describeAffectedShops = ({ scope }, shops) => {
+  if (shops === null) return "当たる店: 値のデータベースを読めず、分からない";
+  if (shops.length > 0) return `当たる店 ${shops.length}件: ${shops.join("、")}`;
+  return scope === "service" ? "当たる店 0件" : "当たる店 0件: 登録の無い名前。綴りを確かめて";
+};
+
+// process.exit は、パイプに書きかけの stderr を切ることがあるので、終了コードだけを決めて抜ける
+main().catch((error) => {
+  console.error(error instanceof ExpectedFailure ? error.message : error);
+  process.exitCode = 1;
+});

@@ -14,11 +14,14 @@ const SERVER = {
 };
 const SITE = { packageManager: "pnpm@12.6.0", dependencies: { hono: "4.13.19" }, devDependencies: { typescript: "7.0.2" } };
 
-const run = ({ server = SERVER, site = SITE, serverNode = "26.12.1", siteNode = "26.12.1" } = {}) => {
+const EATING_OUT_SERVER = { packageManager: "pnpm@12.6.0", dependencies: { "@praha/byethrow": "0.13.0" }, devDependencies: { wrangler: "4.177.0" } };
+
+const run = ({ server = SERVER, site = SITE, eatingOutServer = EATING_OUT_SERVER, serverNode = "26.12.1", siteNode = "26.12.1" } = {}) => {
   const root = mkdtempSync(join(tmpdir(), "package-versions-"));
   for (const [name, manifest, node] of [
     ["server", server, serverNode],
     ["site", site, siteNode],
+    ["eating-out-server", eatingOutServer, "26.12.1"],
   ]) {
     mkdirSync(join(root, name));
     writeFileSync(join(root, name, "package.json"), JSON.stringify(manifest));
@@ -28,7 +31,7 @@ const run = ({ server = SERVER, site = SITE, serverNode = "26.12.1", siteNode = 
   return { root, result };
 };
 
-describe("server と site の依存と Node・pnpm の版がそろっているか", () => {
+describe("server と site と eating-out-server の依存と Node・pnpm の版がそろっているか", () => {
   describe("そろっているとき", () => {
     let root;
     let result;
@@ -66,6 +69,20 @@ describe("server と site の依存と Node・pnpm の版がそろっている�
     it("依存の名前と両方の版を出して落とすこと", () => {
       assert.equal(result.status, 1);
       assert.match(result.stderr, /package\.json の hono: server は 4\.13\.19、site は 4\.13\.20/u);
+    });
+  });
+
+  describe("server と eating-out-server の両方にある依存の版が違うとき", () => {
+    let root;
+    let result;
+    before(() => {
+      ({ root, result } = run({ eatingOutServer: { ...EATING_OUT_SERVER, devDependencies: { typescript: "7.0.3" } } }));
+    });
+    after(() => rmSync(root, { recursive: true, force: true }));
+
+    it("持っているパッケージの版を並べて落とすこと", () => {
+      assert.equal(result.status, 1);
+      assert.match(result.stderr, /package\.json の typescript: server は 7\.0\.2、site は 7\.0\.2、eating-out-server は 7\.0\.3/u);
     });
   });
 

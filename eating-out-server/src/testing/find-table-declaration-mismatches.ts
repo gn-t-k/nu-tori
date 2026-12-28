@@ -1,0 +1,56 @@
+import { getTableConfig, type SQLiteTable } from "drizzle-orm/sqlite-core";
+
+export type ActualColumn = { name: string; type: string; notnull: number; pk: number };
+
+export const findTableDeclarationMismatches = (
+  table: SQLiteTable,
+  actualColumns: readonly ActualColumn[],
+): string[] => {
+  const { name: tableName, columns, primaryKeys } = getTableConfig(table);
+  // 組の主キー（primaryKey({ columns })）の列は、列の primary が立たないので、組から拾う
+  const compositeKeyColumnNames = new Set(
+    primaryKeys.flatMap((key) => key.columns.map((column) => column.name)),
+  );
+  const declared = new Map(
+    columns.map((column) => [
+      column.name,
+      {
+        type: column.getSQLType().toLowerCase(),
+        notNull: column.notNull,
+        primaryKey: column.primary || compositeKeyColumnNames.has(column.name),
+      },
+    ]),
+  );
+  const actual = new Map(
+    actualColumns.map((column) => [
+      column.name,
+      {
+        type: column.type.toLowerCase(),
+        notNull: column.notnull === 1 || column.pk > 0,
+        primaryKey: column.pk > 0,
+      },
+    ]),
+  );
+
+  const mismatches: string[] = [];
+  for (const [name, declaredColumn] of declared) {
+    const actualColumn = actual.get(name);
+    if (actualColumn === undefined) {
+      mismatches.push(`${tableName}.${name}: 宣言にあるが DB に無い`);
+      continue;
+    }
+    for (const attribute of ["type", "notNull", "primaryKey"] as const) {
+      if (declaredColumn[attribute] !== actualColumn[attribute]) {
+        mismatches.push(
+          `${tableName}.${name}: ${attribute} が違う（宣言 ${String(declaredColumn[attribute])}、DB ${String(actualColumn[attribute])}）`,
+        );
+      }
+    }
+  }
+  for (const name of actual.keys()) {
+    if (!declared.has(name)) {
+      mismatches.push(`${tableName}.${name}: DB にあるが宣言に無い`);
+    }
+  }
+  return mismatches;
+};

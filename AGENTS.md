@@ -46,7 +46,7 @@ PR を出す前と PR に push する前は、`docs/agents/review.md`（変更�
 
 ### リポジトリ全体の決定
 
-- アプリは `ios/`、サーバーは `server/`、`nu-tori.app` のページは `site/` に置く（モノレポ）。`ios/`・`server/`・`site/` のファイルを読み書きする前に、そのディレクトリの `AGENTS.md` を読む
+- アプリは `ios/`、サーバーは `server/`、外食サーバーは `eating-out-server/`、`nu-tori.app` のページは `site/` に置く（モノレポ）。`ios/`・`server/`・`eating-out-server/`・`site/` のファイルを読み書きする前に、そのディレクトリの `AGENTS.md` を読む
 - 確かめる手順の入口は `scripts/check` の1本にし（対象と引数は `scripts/check --help`）、エージェントも人も CI も同じものを呼ぶ。エージェントは、変えたらコミットの前に `scripts/check --fix` を回し、0 で終わるまで直す。数分かかるときの待ち方は `docs/agents/agent-orchestration.md` を読む
 - スキル・サブエージェントの定義、hook・許可のルール・MCP の設定を足す・直すときは、`docs/agents/agent-config.md` を読む
 - サブエージェントを立てるとき（worktree で立てるときを含む）、worktree やセッションを並べるとき、子のセッションの様子を読むときは、`docs/agents/agent-orchestration.md` を読む

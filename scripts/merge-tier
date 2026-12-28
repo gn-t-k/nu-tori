@@ -105,6 +105,8 @@ const GATES = [
       ".github/workflows/dependency-pr.yml",
       "ios/.swift-format",
       "ios/.swiftlint.yml",
+      "eating-out-server/.oxfmtrc.json",
+      "eating-out-server/.oxlintrc.json",
       "server/.oxfmtrc.json",
       "server/.oxlintrc.json",
       "server/oxlint-plugin.js",
@@ -165,8 +167,8 @@ const GATES = [
   },
   {
     name: "本番へ出すもの",
-    reason: "フェーズ1は本番へ出るもの（サーバーと site）を変えない前提で revert で戻すので、merge すると本番へ出す道具は入れない",
-    paths: [".github/workflows/deploy-worker.yml", ".github/workflows/deploy-site.yml"],
+    reason: "フェーズ1は本番へ出るもの（サーバーと外食サーバーと site）を変えない前提で revert で戻すので、merge すると本番へ出す道具は入れない",
+    paths: [".github/workflows/deploy-worker.yml", ".github/workflows/deploy-site.yml", ".github/workflows/deploy-eating-out-server.yml"],
   },
   {
     name: "見た目・覆しにくい決定",

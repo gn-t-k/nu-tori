@@ -49,6 +49,24 @@ describe("秘密の値が、本番で起きたときの手順の鍵の表に載�
     });
   });
 
+  describe("外食サーバーの2つの Worker の秘密の値が表に無いとき", () => {
+    let root;
+    let result;
+    before(() => {
+      ({ root, result } = run({
+        "eating-out-server/wrangler.jsonc": '{ "secrets": { "required": ["NEW_MAIN_KEY"] } }',
+        "eating-out-server/developer-worker/wrangler.jsonc": '{ "secrets": { "required": ["NEW_DEVELOPER_KEY"] } }',
+      }));
+    });
+    after(() => rmSync(root, { recursive: true, force: true }));
+
+    it("それぞれの宣言した場所と名前を出して落ちること", () => {
+      assert.equal(result.status, 1);
+      assert.match(result.stderr, /^eating-out-server\/wrangler\.jsonc: 秘密の値 NEW_MAIN_KEY が/m);
+      assert.match(result.stderr, /^eating-out-server\/developer-worker\/wrangler\.jsonc: 秘密の値 NEW_DEVELOPER_KEY が/m);
+    });
+  });
+
   describe("ワークフローの秘密の値が表に無いとき", () => {
     let root;
     let result;

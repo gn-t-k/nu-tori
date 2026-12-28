@@ -24,6 +24,7 @@ jobs:
     outputs:
       ios: ${{ steps.changed.outputs.ios }}
       server: ${{ steps.changed.outputs.server }}
+      eating-out-server: ${{ steps.changed.outputs.eating-out-server }}
       site: ${{ steps.changed.outputs.site }}
       scripts: ${{ steps.changed.outputs.scripts }}
     steps:
@@ -35,7 +36,7 @@ jobs:
           BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
         run: |
           if ! files="$(git diff --name-only --no-renames "$BASE" "$GITHUB_SHA")"; then
-            printf '%s=true\n' ios server site scripts >> "$GITHUB_OUTPUT"
+            printf '%s=true\n' ios server eating-out-server site scripts >> "$GITHUB_OUTPUT"
             exit 0
           fi
           scripts/check --pick-targets <<< "$files" >> "$GITHUB_OUTPUT"
@@ -102,6 +103,23 @@ jobs:
           cache: pnpm
           cache-dependency-path: server/pnpm-lock.yaml
       - run: scripts/check server
+
+  eating-out-server:
+    needs: changes
+    if: needs.changes.outputs.eating-out-server == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          package_json_file: eating-out-server/package.json
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: eating-out-server/.node-version
+          cache: pnpm
+          cache-dependency-path: eating-out-server/pnpm-lock.yaml
+      - run: scripts/check eating-out-server
 
   site:
     needs: changes

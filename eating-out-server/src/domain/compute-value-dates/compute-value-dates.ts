@@ -1,0 +1,32 @@
+import { normalizeName } from "../normalize-name";
+
+export type ReadMenu = { readAt: Date; sizes: ReadMenuSize[] };
+
+export type ReadMenuSize = {
+  name: string;
+  size: string | null;
+  values: (number | null)[];
+};
+
+export type ValueDates = { firstRegisteredAt: Date; valuesChangedAt: Date };
+
+export const computeValueDates = (
+  menus: readonly ReadMenu[],
+): ((name: string, size: string | null) => ValueDates | undefined) => {
+  const known = new Map<string, ValueDates & { values: string }>();
+  for (const { readAt, sizes } of menus) {
+    for (const [key, rows] of Map.groupBy(sizes, ({ name, size }) => toValueKey(name, size))) {
+      const values = JSON.stringify(rows.map((row) => JSON.stringify(row.values)).toSorted());
+      const before = known.get(key);
+      known.set(key, {
+        firstRegisteredAt: before?.firstRegisteredAt ?? readAt,
+        valuesChangedAt: before?.values === values ? before.valuesChangedAt : readAt,
+        values,
+      });
+    }
+  }
+  return (name, size) => known.get(toValueKey(name, size));
+};
+
+const toValueKey = (name: string, size: string | null): string =>
+  JSON.stringify([normalizeName(name), normalizeName(size ?? "")]);
