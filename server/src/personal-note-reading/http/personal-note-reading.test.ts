@@ -429,20 +429,14 @@ describe("送った文章から、覚えていることを読み取る", () => {
       expect(await readNotes()).toEqual(["塩分は控えめ"]);
     });
 
-    test("合わせて 5,000 字あるときの「覚える」は、断らずに受け取って聞いたままにし、空けてから答えると覚えること", async () => {
-      const id = generateRecordId();
+    test("聞いたあとに合わせて 5,000 字まで足しても、「覚える」と答えたものは覚えること", async () => {
       await push(
-        createPersonalNoteWrite({ id, body: "い".repeat(500) }),
-        ...Array.from({ length: 9 }, () =>
+        ...Array.from({ length: 10 }, () =>
           createPersonalNoteWrite({ id: generateRecordId(), body: "あ".repeat(500) }),
         ),
+        answer(firstSentTextId, question.id, true),
       );
-      const results = await push(answer(firstSentTextId, question.id, true));
-      expect(results.map(({ result }) => result)).toEqual(["applied"]);
-      expect(await readNotes()).not.toContain("痛風がある");
-      expect(await readChanges(firstSentTextId)).toEqual([question]);
 
-      await push(deletePersonalNoteWrite(id), answer(firstSentTextId, question.id, true));
       expect(await readNotes()).toContain("痛風がある");
     });
 

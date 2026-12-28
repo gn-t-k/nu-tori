@@ -39,6 +39,24 @@ describe("覚えていることを1文ずつに分ける", () => {
     ).toBe("朝はパン\n夜は鍋");
   });
 
+  test("1行の文をすべて消しても、空の行を残さないこと", () => {
+    expect(
+      editNoteSentences("朝はパン\n昼はそば。夜は鍋\n酒は飲まない", [
+        { position: 1, text: undefined },
+        { position: 2, text: undefined },
+      ]),
+    ).toBe("朝はパン\n酒は飲まない");
+  });
+
+  test("行の先頭の文だけを消すと、行頭の印を残すこと", () => {
+    expect(
+      editNoteSentences("・朝はパン。牛乳を飲む。\n2. お酒は週末だけ。ビールが好き。", [
+        { position: 0, text: undefined },
+        { position: 2, text: undefined },
+      ]),
+    ).toBe("・牛乳を飲む。\n2. ビールが好き。");
+  });
+
   test("直すところが無ければ元のままで、すべて消せば空になること", () => {
     expect(editNoteSentences(longBody, [])).toBe(longBody);
     expect(editNoteSentences("魚は苦手", [{ position: 0, text: undefined }])).toBe("");

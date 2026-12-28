@@ -13,21 +13,32 @@ export const listNoteSentences = (notes: readonly PersonalNote[]): NoteSentence[
   );
 
 export const editNoteSentences = (body: string, edits: readonly SentenceEdit[]): string =>
-  splitIntoSentences(body)
-    .map(({ marker, text, ending }, position, sentences) => {
-      const edit = edits.find((candidate) => candidate.position === position);
-      if (edit === undefined) {
-        return `${marker}${text}${ending}`;
-      }
-      if (edit.text === undefined) {
-        const startsLine = sentences[position - 1]?.ending.includes("\n") ?? true;
-        return startsLine ? "" : ending.replace(/^[^\n]*/u, "");
-      }
-      const isPunctuated = /[。！？!?]/u.test(ending);
-      return `${marker}${isPunctuated ? edit.text.replace(/[。！？!?\s]+$/u, "") : edit.text}${ending}`;
+  splitIntoLines(body)
+    .map((line) => {
+      const edited = line.map((sentence) => ({
+        ...sentence,
+        edit: edits.find(({ position }) => position === sentence.position),
+      }));
+      const isRemoved = edited.every(
+        ({ text, edit }) => text === "" || (edit !== undefined && edit.text === undefined),
+      );
+      return isRemoved && edited.some(({ edit }) => edit !== undefined)
+        ? ""
+        : edited
+            .map(({ edit, ...sentence }, index) =>
+              edit === undefined
+                ? `${sentence.marker}${sentence.text}${sentence.ending}`
+                : edit.text === undefined
+                  ? `${index === 0 ? sentence.marker : ""}${sentence.ending.replace(/^[^\n]*/u, "")}`
+                  : rewriteSentence(sentence, edit.text),
+            )
+            .join("");
     })
     .join("")
     .trim();
+
+const rewriteSentence = ({ marker, ending }: SentenceParts, text: string): string =>
+  `${marker}${/[。！？!?]/u.test(ending) ? text.replace(/[。！？!?\s]+$/u, "") : text}${ending}`;
 
 type SentenceParts = { marker: string; text: string; ending: string };
 
@@ -41,3 +52,15 @@ const splitIntoSentences = (body: string): SentenceParts[] =>
       ending,
     };
   });
+
+const splitIntoLines = (body: string): (SentenceParts & { position: number })[][] =>
+  splitIntoSentences(body).reduce<(SentenceParts & { position: number })[][]>(
+    (lines, sentence, position) => {
+      const line = lines.at(-1);
+      const positioned = { ...sentence, position };
+      return line === undefined || line.at(-1)?.ending.includes("\n") === true
+        ? [...lines, [positioned]]
+        : [...lines.slice(0, -1), [...line, positioned]];
+    },
+    [],
+  );

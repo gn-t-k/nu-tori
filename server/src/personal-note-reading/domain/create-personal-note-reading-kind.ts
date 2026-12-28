@@ -6,7 +6,6 @@ import type { WriteReceiptId } from "../../domain/sync-ledger/create-sync-ledger
 import type { RecordChangeTarget } from "../../domain/sync-ledger/record-change-target";
 import type { RecordKind, WriteDecision } from "../../domain/sync-ledger/record-kind";
 import type { WriteKind } from "../../domain/sync-ledger/write-kind";
-import { canChangePersonalNotes } from "../../personal-note/domain/can-change-personal-notes";
 import { editPersonalNotes } from "../../personal-note/domain/edit-personal-notes";
 import type { PersonalNoteChange, PersonalNoteReading } from "./personal-note-reading";
 import type { StoredPersonalNoteChange } from "./personal-note-reading-store";
@@ -77,18 +76,6 @@ const decideAnswer = (
   if (isAlreadyAnswered) {
     return unchanged("answer", sentTextId);
   }
-  const addsNote =
-    remembers &&
-    stores.personalNote.find(noteId) === undefined &&
-    !stores.personalNote.hasDeletion(noteId);
-  const currentNotes = stores.personalNote.findAll();
-  if (
-    addsNote &&
-    body !== undefined &&
-    !canChangePersonalNotes(currentNotes, [...currentNotes, { body }])
-  ) {
-    return unchanged("answer", sentTextId);
-  }
   return applied("answer", sentTextId, (addChange, receiptId) => {
     const notes = editPersonalNotes(stores, addChange);
     if (remembers) {
@@ -98,7 +85,10 @@ const decideAnswer = (
       }
       stores.personalNoteReading.settle(changeId, "remembered");
       stores.personalNoteReading.removeChangeBody(changeId);
-      if (addsNote) {
+      if (
+        stores.personalNote.find(noteId) === undefined &&
+        !stores.personalNote.hasDeletion(noteId)
+      ) {
         notes.add({ id: noteId, body }, receivedAt);
       }
       return;

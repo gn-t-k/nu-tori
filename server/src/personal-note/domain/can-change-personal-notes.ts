@@ -3,7 +3,7 @@ import type { PersonalNote } from "./personal-note";
 
 type NoteBody = Pick<PersonalNote, "body">;
 
-// 元に戻すと上限を超えることがある。そのあとも、増やさない書き換えは受け付ける
+// 元に戻すか「覚える」と答えると、上限を超えることがある。そのあとも、増やさない書き換えは受け付ける
 export const canChangePersonalNotes = (
   currentNotes: readonly NoteBody[],
   nextNotes: readonly NoteBody[],

@@ -376,8 +376,8 @@ describe("Anthropic の読み分けと返事の提供元", () => {
 
         expect(result).toBeSuccess((read) => {
           expect(read.changes).toEqual([
-            { type: "replace", noteId: personalNotes[1]?.id, body: "夕飯は自炊" },
             { type: "remove", noteId: personalNotes[0]?.id },
+            { type: "replace", noteId: personalNotes[1]?.id, body: "夕飯は自炊" },
             { type: "add", body: "肉は苦手" },
             { type: "ask", body: "痛風がある" },
           ]);

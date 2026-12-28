@@ -9,12 +9,7 @@ import type {
   ReadPersonalNoteChange,
 } from "../../domain/conversation-provider";
 import { haikuPersonalNoteChangesOutputSchema } from "./haiku-personal-note-changes-output-schema";
-import {
-  editNoteSentences,
-  listNoteSentences,
-  type NoteSentence,
-  type SentenceEdit,
-} from "./list-note-sentences";
+import { editNoteSentences, listNoteSentences, type NoteSentence } from "./list-note-sentences";
 
 export const readHaikuPersonalNoteChanges = (
   message: Anthropic.Message,
@@ -59,19 +54,21 @@ const toReadChanges = (
       : [{ ...sentence, text: kind === "replace" ? text : undefined }];
   });
   return [
-    ...[...Map.groupBy(edits, ({ note }) => note)].map(([note, noteEdits]) =>
-      toNoteChange(note, noteEdits),
-    ),
+    // 合計の上限は順に確かめるので、先に空ける
+    ...[...Map.groupBy(edits, ({ note }) => note)]
+      .map(([note, noteEdits]) => ({ note, body: editNoteSentences(note.body, noteEdits) }))
+      .toSorted((a, b) => computeGrowth(a) - computeGrowth(b))
+      .map(toNoteChange),
     ...changes.flatMap(({ kind, text }) =>
       kind === "add" || kind === "ask" ? [{ type: kind, body: text }] : [],
     ),
   ];
 };
 
-const toNoteChange = (
-  { id: noteId, body }: PersonalNote,
-  edits: readonly SentenceEdit[],
-): ReadPersonalNoteChange => {
-  const edited = editNoteSentences(body, edits);
-  return edited === "" ? { type: "remove", noteId } : { type: "replace", noteId, body: edited };
-};
+type EditedNote = { note: PersonalNote; body: string };
+
+const computeGrowth = ({ note, body }: EditedNote): number =>
+  Array.from(body).length - Array.from(note.body).length;
+
+const toNoteChange = ({ note: { id: noteId }, body }: EditedNote): ReadPersonalNoteChange =>
+  body === "" ? { type: "remove", noteId } : { type: "replace", noteId, body };
