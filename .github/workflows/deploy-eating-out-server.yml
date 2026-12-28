@@ -19,6 +19,9 @@ defaults:
   run:
     shell: bash
 
+env:
+  CF_SEND_TELEMETRY: "false"
+
 jobs:
   development:
     runs-on: ubuntu-latest
@@ -29,7 +32,7 @@ jobs:
     env:
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
-      WRANGLER_ENV: ""
+      MODE: development
     defaults:
       run:
         shell: bash
@@ -45,14 +48,17 @@ jobs:
           cache: pnpm
           cache-dependency-path: eating-out-server/pnpm-lock.yaml
       - run: pnpm install --frozen-lockfile
+      # CI の cf deploy は、秘密の値をウィザードで置いたあとのように、最後の変更が API からだと止まる。--force で進める（置いた秘密の値は残る）
       # 本体がつなぐので、本体の前に出す
       - name: PDF を文字にする Worker を出す
-        run: pnpm exec wrangler deploy --config pdf-worker/wrangler.jsonc --env "$WRANGLER_ENV"
+        working-directory: eating-out-server/pdf-worker
+        run: pnpm exec cf deploy --mode "$MODE" --force
       - name: 本体の Worker を出す
-        run: pnpm exec wrangler deploy --env "$WRANGLER_ENV"
+        run: pnpm exec cf deploy --mode "$MODE" --force
       # 本体の entrypoint につなぐので、本体のあとに出す
       - name: 開発者の入口の Worker を出す
-        run: pnpm exec wrangler deploy --config developer-worker/wrangler.jsonc --env "$WRANGLER_ENV"
+        working-directory: eating-out-server/developer-worker
+        run: pnpm exec cf deploy --mode "$MODE" --force
 
   production:
     needs: development
@@ -64,7 +70,7 @@ jobs:
     env:
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
-      WRANGLER_ENV: production
+      MODE: production
     defaults:
       run:
         shell: bash
@@ -80,11 +86,14 @@ jobs:
           cache: pnpm
           cache-dependency-path: eating-out-server/pnpm-lock.yaml
       - run: pnpm install --frozen-lockfile
+      # CI の cf deploy は、秘密の値をウィザードで置いたあとのように、最後の変更が API からだと止まる。--force で進める（置いた秘密の値は残る）
       # 本体がつなぐので、本体の前に出す
       - name: PDF を文字にする Worker を出す
-        run: pnpm exec wrangler deploy --config pdf-worker/wrangler.jsonc --env "$WRANGLER_ENV"
+        working-directory: eating-out-server/pdf-worker
+        run: pnpm exec cf deploy --mode "$MODE" --force
       - name: 本体の Worker を出す
-        run: pnpm exec wrangler deploy --env "$WRANGLER_ENV"
+        run: pnpm exec cf deploy --mode "$MODE" --force
       # 本体の entrypoint につなぐので、本体のあとに出す
       - name: 開発者の入口の Worker を出す
-        run: pnpm exec wrangler deploy --config developer-worker/wrangler.jsonc --env "$WRANGLER_ENV"
+        working-directory: eating-out-server/developer-worker
+        run: pnpm exec cf deploy --mode "$MODE" --force

@@ -1,3 +1,8 @@
+packages:
+  # cf は、自分のフォルダが packages に無いワークスペースの根では動かない
+  - .
+  - pdf-worker
+  - developer-worker
 allowBuilds:
   esbuild: true
   workerd: true

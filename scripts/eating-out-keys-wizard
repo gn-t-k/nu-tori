@@ -236,18 +236,18 @@ choose_key() {
   step "${label}: 新しく作り、キーチェーンに入れた"
 }
 
-run_wrangler() {
-  (cd "${REPO_ROOT}/eating-out-server" && pnpm exec wrangler "$@" --config developer-worker/wrangler.jsonc)
+run_cf() {
+  (cd "${REPO_ROOT}/eating-out-server/developer-worker" && CF_SEND_TELEMETRY=false pnpm exec cf "$@")
 }
 
-wrangler_env() {
-  if [[ "$1" == "production" ]]; then printf 'production'; fi
+worker_exists() {
+  run_cf workers secrets list --worker "nu-tori-eating-out-developer-$1" </dev/null >/dev/null
 }
 
 put_key() {
   local account="$1" secret="$2" environment="$3" label="$4"
-  until read_key "$account" | tr -d '\n' | run_wrangler secret put "$secret" --env "$(wrangler_env "$environment")"; do
-    warn "${label}: Worker に置けなかった（上に wrangler の理由が出ている）"
+  until read_key "$account" | tr -d '\n' | run_cf workers secrets update "$secret" --worker "nu-tori-eating-out-developer-${environment}" --type secret_text; do
+    warn "${label}: Worker に置けなかった（上に cf の理由が出ている）"
     confirm "もう一度やる？（N で止める。回し直すと、今の鍵のまま続けられる）" || exit 1
   done
   step "${label}: 開発者の入口の Worker に置いた"
@@ -287,15 +287,15 @@ TOTAL_STAGES=4
 
 banner "nu-tori: 外食サーバーを操作する鍵（止める鍵と増やす鍵）を作り、Worker と Mac とクラウドに置く"
 
-stage "この Mac から wrangler を使えるようにする"
+stage "この Mac から cf（Cloudflare の CLI）を使えるようにする"
 for tool in security pbcopy openssl pnpm node; do
   command -v "$tool" >/dev/null 2>&1 || { warn "${tool} が無い。このウィザードは Mac で回す"; exit 1; }
 done
 (cd "${REPO_ROOT}/eating-out-server" && pnpm install --frozen-lockfile)
-until run_wrangler secret list --env "" >/dev/null && run_wrangler secret list --env production >/dev/null; do
-  warn "開発者の入口の Worker を見られない（まだログインしていないか、main の deploy-eating-out-server が終わっていない）"
+until worker_exists development && worker_exists production; do
+  warn "開発者の入口の Worker を見られない（上に cf の理由が出ている。CLOUDFLARE_ACCOUNT_ID が要ると出たら、N で止め、付けて回し直す）"
   confirm "Cloudflare にログインする？（ブラウザが開く。N で止める）" || exit 1
-  run_wrangler login || true
+  run_cf auth login --force || true
 done
 step "開発用と本番の Worker が見えた"
 pause "Enter で次へ"
