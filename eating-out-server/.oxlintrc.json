@@ -30,6 +30,17 @@
     "byethrow/prefer-result-async": "error",
     "byethrow/prefer-result-matchers": "error",
     "byethrow/prefer-result-maybe-async": "error",
+    "no-restricted-imports": [
+      "error",
+      {
+        "patterns": [
+          {
+            "group": ["@anthropic-ai/sdk", "@anthropic-ai/sdk/**"],
+            "message": "Anthropic の SDK は src/anthropic/ の中だけで import し、外からは src/anthropic/ の関数を呼ぶ"
+          }
+        ]
+      }
+    ],
     "nu-tori/no-switch-statement": "error",
     "nu-tori/no-random-uuid": "error",
     "nu-tori/no-extends-error": "error",
@@ -51,6 +62,13 @@
   },
   "overrides": [
     {
+      "files": ["**/*.mock.ts"],
+      "rules": {
+        "nu-tori/filename-matches-export": "off",
+        "nu-tori/mock-export-name": "error"
+      }
+    },
+    {
       "files": [
         "src/durable-object/apply-durable-object-migrations/apply-durable-object-migrations.ts",
         "**/testing/**",
@@ -58,6 +76,12 @@
       ],
       "rules": {
         "nu-tori/no-raw-sql": "off"
+      }
+    },
+    {
+      "files": ["src/anthropic/**/*.ts"],
+      "rules": {
+        "no-restricted-imports": "off"
       }
     },
     {
@@ -70,6 +94,15 @@
               {
                 "group": ["**/durable-object", "**/durable-object/**"],
                 "message": "ドメイン層から Durable Object を import しない。ドメイン層は、Durable Object・実行基盤の型や API に触れない（server/AGENTS.md の「層」）"
+              },
+              {
+                "group": [
+                  "**/anthropic",
+                  "**/anthropic/**",
+                  "@anthropic-ai/sdk",
+                  "@anthropic-ai/sdk/**"
+                ],
+                "message": "ドメイン層から AI の口と SDK を import しない。AI の口は ShopIdentifier の形で引数に渡す"
               },
               {
                 "group": ["cloudflare:*"],

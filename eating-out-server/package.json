@@ -3,11 +3,13 @@
   "private": true,
   "type": "module",
   "dependencies": {
+    "@anthropic-ai/sdk": "1.25.0",
     "@praha/byethrow": "0.13.0",
     "domhandler": "6.0.1",
     "drizzle-orm": "0.45.4",
     "htmlparser2": "12.0.0",
-    "ts-pattern": "5.9.2"
+    "ts-pattern": "5.9.2",
+    "zod": "4.6.7"
   },
   "devDependencies": {
     "@cloudflare/vitest-plugin": "1.13.2",
@@ -19,8 +21,7 @@
     "oxlint-tsgolint": "7.1.2000",
     "typescript": "7.1.2",
     "vitest": "4.1.12",
-    "wrangler": "4.177.0",
-    "zod": "4.6.7"
+    "wrangler": "4.177.0"
   },
   "packageManager": "pnpm@12.6.0"
 }
