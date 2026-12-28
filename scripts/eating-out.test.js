@@ -25,6 +25,8 @@ describe("外食サーバーを開発者が操作するコマンド", () => {
       let body = "";
       for await (const chunk of request) body += chunk;
       requests.push({ path: request.url, authorization: request.headers.authorization, body: JSON.parse(body) });
+      if (reply.isCutBeforeHeaders) return request.socket.destroy();
+      if (reply.isCutInBody) return response.writeHead(200, { "Content-Length": 100 }).write("{", () => request.socket.destroy());
       response.writeHead(reply.status).end(JSON.stringify(reply.body));
     });
     await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
@@ -104,6 +106,60 @@ describe("外食サーバーを開発者が操作するコマンド", () => {
       assert.deepEqual(requests[0].body, { operation: "previewStop", input: { target: { scope: "shop", shop: "テスト食堂" } } });
       assert.match(result.stdout, /何も変えていない.*\n当たる店 2件: テスト食堂、見本亭/u);
     });
+  });
+
+  describe("表を取り消すとき", () => {
+    const menu = { registeredAt: "2040-10-01T15:00:00.000Z", checkedAt: "2040-10-08T15:00:00.000Z", itemCount: 12 };
+    const args = ["retract", "テスト食堂", "--env", "development"];
+    beforeEach(() => {
+      reply.body = { result: "retracted", shop: "テスト食堂", retracted: menu, next: null };
+    });
+
+    it("止める鍵で送り、取り消した表と、代わりの表が無いことを出すこと", async () => {
+      const result = await run(args);
+      assert.deepEqual([requests[0].authorization, requests[0].body], ["Bearer stop-key", { operation: "retract", input: { shop: "テスト食堂" } }]);
+      assert.equal(
+        result.stdout,
+        [
+          "development テスト食堂: 表を取り消した",
+          "取り消す表: 2040-10-02 に登録、2040-10-09 に最後に確かめた、12品",
+          "代わりに返る表は無い。登録し直すまで、値を返さない",
+          "",
+        ].join("\n"),
+      );
+      assert.equal(result.status, 0, result.stderr);
+    });
+
+    it("--dry-run では、見るだけの操作を送り、代わりに返る表を出すこと", async () => {
+      reply.body.next = { ...menu, itemCount: 9 };
+      const result = await run([...args, "--dry-run"]);
+      assert.deepEqual(requests[0].body, { operation: "previewRetraction", input: { shop: "テスト食堂" } });
+      assert.match(result.stdout, /何も変えていない.*\n取り消す表: .*12品\n代わりに返る表.*9品/u);
+    });
+
+    it("取り消せる表が無ければ、理由を出して落ちること", async () => {
+      reply.body = { result: "unknown_shop" };
+      const unknown = await run(args);
+      reply.body = { result: "no_menu", shop: "テスト食堂" };
+      const empty = await run(args);
+      assert.deepEqual([unknown.status, empty.status], [1, 1]);
+      assert.match(unknown.stdout, /綴りを確かめて/u);
+      assert.match(empty.stdout, /取り消す表が無い/u);
+    });
+
+    for (const [when, cutReply] of [
+      ["サーバーが落ちた", { status: 500, body: {} }],
+      ["返事の前に切れた", { isCutBeforeHeaders: true }],
+      ["返事の途中で切れた", { isCutInBody: true }],
+    ]) {
+      it(`${when}ら、同じコマンドの前に --dry-run を勧めること`, async () => {
+        reply = cutReply;
+        const result = await run(args);
+        assert.deepEqual([requests.length, result.status], [1, 1]);
+        assert.match(result.stderr, /先に --dry-run/u);
+        assert.doesNotMatch(result.stderr, /残りだけが進む|\n {4}at /u);
+      });
+    }
   });
 
   describe("再開するとき", () => {
@@ -205,6 +261,7 @@ describe("外食サーバーを開発者が操作するコマンド", () => {
       checkedAt: "2040-10-01T15:00:00.000Z",
       isStale: false,
       isStopped: false,
+      isRetracted: false,
       needsReading: false,
       failureReason: null,
     };
@@ -219,13 +276,26 @@ describe("外食サーバーを開発者が操作するコマンド", () => {
       assert.equal(
         result.stdout,
         [
-          "development 表のある店 3件（期限切れ 1件、読み直しが要る 0件）",
+          "development 表を登録した店 3件（期限切れ 1件、取り消した 0件、読み直しが要る 0件）",
           "見本食堂: 最後に確かめた日 2040-10-02",
           "見本亭: 最後に確かめた日 2040-10-02、止めている、期限切れ、確かめ直せていない理由: サイトから取れなかった",
           "見本屋: 最後に確かめた日 2040-10-02、確かめ直せていない理由: あとから増えた理由",
           "",
         ].join("\n"),
       );
+    });
+
+    it("取り消した店には、取り消したことと、返す表が残っていないことを出すこと", async () => {
+      reply.body = {
+        shops: [
+          { ...status, isRetracted: true, checkedAt: null, needsReading: true },
+          { ...status, shop: "見本亭", isRetracted: true, isStale: true, needsReading: true },
+        ],
+      };
+      const result = await run(["status", "--env", "development"]);
+      assert.match(result.stdout, /取り消した 2件/u);
+      assert.match(result.stdout, /^見本食堂: 返す表が無い、取り消した、読み直しが要る$/mu);
+      assert.match(result.stdout, /^見本亭: 最後に確かめた日 2040-10-02、取り消した、期限切れ、読み直しが要る$/mu);
     });
 
     it("読み直しが要る店には、そのまま打てる read-source を付けること", async () => {
@@ -284,6 +354,13 @@ describe("外食サーバーを開発者が操作するコマンド", () => {
       assert.match(result.stdout, /何も保存していない.*read-source/u);
     });
 
+    it("取り消した表と同じなら、行を読み直すよう出して落ちること", async () => {
+      reply.body = { result: "refused", failure: { reason: "retracted" } };
+      const result = await run(args);
+      assert.equal(result.status, 1);
+      assert.match(result.stdout, /何も保存していない。取り消した表.*erase、resume shop、register の順/u);
+    });
+
     it("JSON として読めないファイルを、送らずに落とすこと", async () => {
       writeFileSync(args[1], "{");
       const result = await run(args);
@@ -292,7 +369,34 @@ describe("外食サーバーを開発者が操作するコマンド", () => {
     });
   });
 
+  describe("呼び名を忘れさせるとき", () => {
+    it("増やす鍵で送り、見分け直すことを出すこと", async () => {
+      reply.body = { result: "forgotten" };
+      const result = await run(["forget-name", "みほん", "--env", "development"]);
+      assert.deepEqual([requests[0].authorization, requests[0].body], ["Bearer grow-key", { operation: "forgetName", input: { name: "みほん" } }]);
+      assert.equal(result.stdout, "development みほん: 忘れた。次に聞かれたら見分け直す\n");
+      assert.equal(result.status, 0, result.stderr);
+    });
+
+    it("消せない名前なら、理由を出して落ちること", async () => {
+      reply.body = { result: "refused", reason: "registered_name" };
+      const refused = await run(["forget-name", "みほん", "--env", "development"]);
+      reply.body = { result: "unknown_name" };
+      const unknown = await run(["forget-name", "みほん", "--env", "development"]);
+      assert.deepEqual([refused.status, unknown.status], [1, 1]);
+      assert.match(refused.stdout, /消していない。register で登録した/u);
+      assert.match(unknown.stdout, /綴りを確かめて/u);
+    });
+  });
+
   describe("返事が、いつもと違うとき", () => {
+    it("つながりが切れたら、もう一度打てば残りが進むと出すこと", async () => {
+      reply = { isCutBeforeHeaders: true };
+      const result = await run(["stop", "テスト食堂", "--env", "development"]);
+      assert.equal(result.status, 1);
+      assert.match(result.stderr, /つながらない.*\n.*残りだけが進む/u);
+    });
+
     it("当たる店が無ければ、綴りを確かめるよう出すこと", async () => {
       reply.body = { changed: true, affectedShops: [] };
       const result = await run(["stop", "テスト食道", "--env", "development"]);
@@ -329,9 +433,11 @@ describe("外食サーバーを開発者が操作するコマンド", () => {
         ["stop", "テスト食堂", "--dry-run"],
         ["stop-site", "group.example", "--dry-run"],
         ["erase", "テスト食堂"],
+        ["retract", "テスト食堂"],
         ["resume", "all"],
         ["read-source", "テスト食堂", "--domain", "sample.example", "--url", "https://sample.example/"],
         ["register", path],
+        ["forget-name", "テスト食堂"],
       ];
       const results = await Promise.all(commands.map((command) => run([...command, "--env", "development"], { ...KEYS, GITHUB_ACTIONS: "true" })));
       assert.deepEqual([results.map(({ status }) => status), requests.length], [commands.map(() => 1), 0]);

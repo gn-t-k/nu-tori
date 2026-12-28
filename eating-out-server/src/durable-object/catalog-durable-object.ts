@@ -1,10 +1,13 @@
+import { instrumentDurableObjectWithSentry } from "@sentry/cloudflare";
 import { eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/durable-sqlite";
 import { DurableObject } from "cloudflare:workers";
 import { type AnthropicKey, createShopIdentifier } from "../anthropic/create-shop-identifier";
 import { isHitByStop, type StoppableShop } from "../domain/is-hit-by-stop";
+import type { ForgetNameAnswer } from "../domain/forget-name-answer";
 import { isShopName } from "../domain/is-shop-name";
 import type { RegisterAnswer } from "../domain/registration";
+import type { RetractAnswer } from "../domain/retract-answer";
 import type { SearchAnswer, SearchQuery } from "../domain/search-answer";
 import type { ShopStatus } from "../domain/shop-status";
 import type { StopTarget } from "../domain/stop-target";
@@ -14,16 +17,19 @@ import { catalogMigrations } from "./catalog-migrations";
 import { catalogTables } from "./catalog-tables";
 import { createMenuRechecker, type MenuRechecker } from "./create-menu-rechecker";
 import { type AnswerUnknownShop, createUnknownShopAnswerer } from "./create-unknown-shop-answerer";
+import { forgetName } from "./forget-name";
 import { gatherStoppableShop } from "./gather-stoppable-shop";
 import { listShopStatuses } from "./list-shop-statuses";
 import { listShops } from "./list-shops";
 import { readStoppableShop } from "./read-stoppable-shop";
 import { readStops, readStopsSince } from "./read-stops";
+import { retractMenu } from "./retract-menu";
 import { type CheckedRegistration, saveRegistration } from "./save-registration";
+import { createSentryOptions } from "../observability/create-sentry-options";
 
 const { checks, menus, searches } = catalogTables;
 
-export class CatalogDurableObject extends DurableObject<Env & AnthropicKey> {
+class CatalogDurableObjectBase extends DurableObject<Env & AnthropicKey> {
   readonly #answerUnknownShop: AnswerUnknownShop;
   readonly #menuRechecker: MenuRechecker;
 
@@ -84,6 +90,16 @@ export class CatalogDurableObject extends DurableObject<Env & AnthropicKey> {
     });
   }
 
+  retract(request: { shop: string; isPreview: boolean }): RetractAnswer {
+    return this.ctx.storage.transactionSync(() =>
+      retractMenu(drizzle(this.ctx.storage), request, new Date()),
+    );
+  }
+
+  forgetName(name: string): ForgetNameAnswer {
+    return this.ctx.storage.transactionSync(() => forgetName(drizzle(this.ctx.storage), name));
+  }
+
   eraseShopValues(name: string): boolean {
     const db = drizzle(this.ctx.storage);
     return this.ctx.storage.transactionSync(
@@ -98,3 +114,8 @@ export class CatalogDurableObject extends DurableObject<Env & AnthropicKey> {
     );
   }
 }
+
+export const CatalogDurableObject = instrumentDurableObjectWithSentry(
+  createSentryOptions,
+  CatalogDurableObjectBase,
+);

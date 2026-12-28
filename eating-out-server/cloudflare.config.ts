@@ -12,6 +12,8 @@ export default defineConfig({
       name: `nu-tori-eating-out-${environment}`,
       entrypoint,
       compatibilityDate: "2026-08-22",
+      // Sentry の SDK が AsyncLocalStorage を使う
+      compatibilityFlags: ["nodejs_compat"],
       workersDev: false,
       previewUrls: false,
       observability: { enabled: true },
@@ -28,6 +30,7 @@ export default defineConfig({
         STOPS: bindings.durableObject({ worker, exportName: "StopsDurableObject" }),
         SOURCE_READER: bindings.worker({ worker: sourceWorkerConfig.worker }),
         ALL_STOPPED: bindings.text(allStopped[environment]),
+        SENTRY_ENVIRONMENT: bindings.text(environment),
       },
     };
   },

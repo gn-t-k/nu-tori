@@ -69,6 +69,29 @@ describe("nu-tori.app の配信", () => {
     });
   });
 
+  describe("お店の方へのページ", () => {
+    let response: Response;
+    beforeEach(async () => {
+      response = await fetchSite("/for-restaurants");
+    });
+
+    test("/for-restaurants が 200 で返ること（お店のサイトを読むときの User-Agent が指す URL）", () => {
+      expect(response.status).toBe(200);
+    });
+
+    test("断りと誤りの連絡先として、問い合わせのフォームとメールの窓口へリンクすること", async () => {
+      const body = await response.text();
+      expect(body).toContain('<a href="https://forms.gle/FVJZQyoeTYeM3AFk7">');
+      expect(body).toContain('<a href="mailto:support@nu-tori.app">');
+    });
+
+    test("検索に載せず、外枠の足と sitemap.xml に並べないこと", async () => {
+      expect(await response.text()).toContain('<meta name="robots" content="noindex"/>');
+      expect(await (await fetchSite("/privacy")).text()).not.toContain('href="/for-restaurants"');
+      expect(await (await fetchSite("/sitemap.xml")).text()).not.toContain("/for-restaurants");
+    });
+  });
+
   describe("告知のページ", () => {
     let response: Response;
     beforeEach(async () => {

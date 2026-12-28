@@ -3,6 +3,7 @@ import { APIConnectionError, APIError, APIUserAbortError } from "@anthropic-ai/s
 import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import { z } from "zod";
 import type { Identification, ShopIdentifier } from "../../domain/shop-identifier";
+import { isAccountError } from "../is-account-error";
 
 export const model = "claude-sonnet-5-6";
 
@@ -61,5 +62,6 @@ const parseJson = (text: string): unknown => {
 const readErrorType = (error: InstanceType<typeof APIError>): string => {
   if (error instanceof APIUserAbortError) return "aborted";
   if (error instanceof APIConnectionError) return "connection_error";
+  if (error.errorCode !== null && isAccountError(error.errorCode)) return error.errorCode;
   return error.type ?? `http_${error.status}`;
 };

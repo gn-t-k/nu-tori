@@ -1,5 +1,6 @@
 import { isHitByStop, type StoppableShop } from "../domain/is-hit-by-stop";
 import type { StopTarget } from "../domain/stop-target";
+import { reportException } from "../observability/report-exception";
 import { getStopsDurableObject } from "./get-stops-durable-object";
 
 export type StopChecks = {
@@ -22,7 +23,7 @@ const createStopChecks = async (
 ): Promise<StopChecks> => {
   if (env.ALL_STOPPED !== "false") return everythingStopped;
   const targets = await list(getStopsDurableObject(env)).catch((error: unknown) => {
-    console.error("停止を読めないので、すべて止まっているとみなす", error);
+    reportException("停止を読めないので、すべて止まっているとみなす", error);
     return undefined;
   });
   if (targets === undefined) return everythingStopped;

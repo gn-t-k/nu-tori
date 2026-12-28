@@ -5,6 +5,7 @@
   "dependencies": {
     "@anthropic-ai/sdk": "1.25.0",
     "@praha/byethrow": "0.13.0",
+    "@sentry/cloudflare": "11.29.0",
     "drizzle-orm": "0.45.4",
     "ts-pattern": "5.9.2",
     "zod": "4.6.7"

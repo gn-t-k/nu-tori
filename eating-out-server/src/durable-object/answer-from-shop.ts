@@ -9,6 +9,7 @@ import { summarizeUnconfirmedChecks } from "../domain/summarize-unconfirmed-chec
 import type { CatalogDatabase } from "./catalog-database";
 import type { MenuRechecker } from "./create-menu-rechecker";
 import { findCurrentMenu } from "./find-current-menu";
+import { findLastConfirmation } from "./find-last-confirmation";
 import { listFailures } from "./list-failures";
 import type { Shop } from "./list-shops";
 import { listUnconfirmedChecks } from "./list-unconfirmed-checks";
@@ -24,14 +25,16 @@ export const answerFromShop = (
   now: Date,
 ): SearchAnswer => {
   const current = findCurrentMenu(db, shop.id);
-  if (current === undefined) {
+  const lastConfirmation = findLastConfirmation(db, shop.id);
+  if (current === undefined || lastConfirmation === undefined) {
     return composeAnswerWithoutMenu(shop.name, listFailures(db, shop.id), now);
   }
   const { isRefusedByRobots, retryAfterSeconds } = summarizeUnconfirmedChecks(
-    listUnconfirmedChecks(db, shop.id, current),
+    listUnconfirmedChecks(db, shop.id, lastConfirmation),
     now,
   );
-  const stale = isStale(current.checkedAt, now);
+  const { retractedAt } = lastConfirmation;
+  const stale = isStale(current.checkedAt, retractedAt, now);
   if (stale && retryAfterSeconds === 0) {
     menuRechecker.start({ shop, current, stopChecks, startedAt: now });
   }
@@ -62,7 +65,7 @@ export const answerFromShop = (
           shop: shop.name,
           url: current.sourceUrl,
           checkedAt: current.checkedAt.toISOString(),
-          expiresAt: computeExpiresAt(current.checkedAt).toISOString(),
+          expiresAt: computeExpiresAt(current.checkedAt, retractedAt).toISOString(),
         },
         stale,
         working: menuRechecker.isRunning(shop.id),

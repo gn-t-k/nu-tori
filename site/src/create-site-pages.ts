@@ -1,5 +1,6 @@
 import { announcementsPage } from "./pages/announcements-page";
 import { dailyGuidePage } from "./pages/daily-guide-page";
+import { forRestaurantsPage } from "./pages/for-restaurants-page";
 import { landingAPage } from "./pages/landing-a-page";
 import { landingPlaceholderPage } from "./pages/landing-placeholder-page";
 import { legalPage } from "./pages/legal-page";
@@ -16,6 +17,7 @@ export const createSitePages = (learnPages: readonly SitePage[]): readonly SiteP
   termsPage,
   legalPage,
   supportPage,
+  forRestaurantsPage,
   ...learnPages,
   dailyGuidePage,
   announcementsPage,

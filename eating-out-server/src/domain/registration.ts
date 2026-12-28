@@ -42,7 +42,14 @@ export type RegisterAnswer =
       savedSizeCount: number;
       rejectedRows: RejectedRow[];
     }
-  | { result: "refused"; failure: SourceFailure | { reason: "content_changed" } | NameConflict }
+  | {
+      result: "refused";
+      failure:
+        | SourceFailure
+        | { reason: "content_changed" }
+        | { reason: "retracted" }
+        | NameConflict;
+    }
   | { result: "table_rejected"; rejection: TableRejection; rejectedRows: RejectedRow[] };
 
 export type NameConflict = { reason: "name_of_another_shop"; names: string[] };
