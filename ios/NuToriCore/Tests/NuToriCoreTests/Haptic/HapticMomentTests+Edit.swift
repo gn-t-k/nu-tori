@@ -100,6 +100,17 @@ extension HapticMomentTests {
                     == .recordWritten)
         }
 
+        @Test("主食の量を答えて書けたら、記録が書けたときになること")
+        func amountQuestionAnswered() {
+            let question = AmountQuestion(
+                mealId: card.meal.id, ingredientId: ingredient.id, subject: "ご飯",
+                estimatedGrams: 200, choices: [], answer: nil)
+
+            #expect(
+                HapticMoment(.answerAmountQuestion(question, grams: 300), outcome: written)
+                    == .recordWritten)
+        }
+
         @Test("今と同じ名前のように、書いたものが無い編集は、鳴らすときにならないこと")
         func unwritten() {
             #expect(HapticMoment(.renameDish(dish, to: dish.name), outcome: .unwritten) == nil)

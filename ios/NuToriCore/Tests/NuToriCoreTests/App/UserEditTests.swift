@@ -186,6 +186,21 @@ struct UserEditTests {
         }
     }
 
+    @Suite("主食の量に答える編集")
+    struct AmountQuestionAnswer {
+        @Test("観測に送らず、そのまま同期し、ヘルスケアへその場では書き出さないこと")
+        func reportsNothing() {
+            let edit = UserEdit.answerAmountQuestion(
+                AmountQuestion(
+                    mealId: UUID(), ingredientId: UUID(), subject: "ご飯", estimatedGrams: 200,
+                    choices: [], answer: nil), grams: 300)
+
+            #expect(edit.aftermath(in: .gmt).usage == .none)
+            #expect(edit.aftermath(in: .gmt).followUp == .sync)
+            #expect(edit.healthExport == .none)
+        }
+    }
+
     @Suite("文を添えた2枚の写真で食事を記録する編集")
     struct CaptionedMeal {
         @Test("写真の枚数と添えたかの旗だけを観測に送り、文の中身と長さは載せないこと")
