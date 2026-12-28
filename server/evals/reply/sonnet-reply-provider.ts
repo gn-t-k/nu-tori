@@ -2,8 +2,10 @@ import Anthropic from "@anthropic-ai/sdk";
 import { R } from "@praha/byethrow";
 import type { ApiProvider, ProviderResponse } from "promptfoo";
 import { replyAttemptTimeLimitMs } from "../../src/reply/domain/reply-attempt-time-limit-ms";
+import { planMealCorrections } from "../../src/reply/domain/plan-meal-corrections";
 import { createAnthropicConversationProvider } from "../../src/reply/durable-object/create-conversation-provider/create-anthropic-conversation-provider";
 import { describeLlmCallFailure } from "../describe-llm-call-failure";
+import { describeMealCorrection } from "./describe-meal-correction";
 import { replyEvalCases } from "./reply-eval-cases";
 import { missingEvalApiKeyMessage, readEvalApiKey } from "../read-eval-api-key";
 
@@ -28,10 +30,20 @@ export default class SonnetReplyProvider implements ApiProvider {
     if (R.isFailure(generated)) {
       return { error: `返事を作れなかった（${describeLlmCallFailure(generated.error)}）` };
     }
-    const { body, mealIds, usage } = generated.value;
+    const { body, mealIds, corrections, usage } = generated.value;
+    const mealCorrections = planMealCorrections(
+      evalCase.context.structuredValues.correctableMeals ?? [],
+      corrections,
+    );
+    if (R.isFailure(mealCorrections)) {
+      return { error: mealCorrections.error.message };
+    }
     return {
       output: body,
-      metadata: { mealIds },
+      metadata: {
+        mealIds,
+        corrections: mealCorrections.value.corrections.map(describeMealCorrection),
+      },
       tokenUsage: {
         prompt: usage.inputTokens,
         completion: usage.outputTokens,

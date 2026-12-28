@@ -46,6 +46,7 @@ const describeRejectedRows = (rows) =>
 
 const ROW_REASONS = new Map([
   ["unsafe_text", "品名などが空か、長すぎるか、URL か見えない文字を含む"],
+  ["negative_value", "負の値がある（増減の行など）"],
   ["conflicting_values", "同じ品と大きさで、違う値の行がある"],
   ["numbers_not_on_line", "元の表の1行に、この値が並んでいない"],
   ["name_not_on_line", "値のある行に、この品名が無い"],

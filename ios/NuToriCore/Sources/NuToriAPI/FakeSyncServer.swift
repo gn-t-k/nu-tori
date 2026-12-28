@@ -164,6 +164,8 @@
         public enum SentTextAnswer: Sendable {
             case meal(replyAsConversation: String)
             case reply(String)
+            case replyCorrectingMeals(
+                String, mealIds: [UUID], [MealCorrection], changes: [SyncChange])
             case failsThenReply(String)
         }
 
@@ -337,10 +339,16 @@
             private var sentTextIdsAwaitingPersonalNoteReading: [UUID] = []
             private var mealIdsAwaitingFeedback: [UUID] = []
             private var hasAskedMealFeedbackSetting = false
+            private var dishesBeforeCorrection: [UUID: [DishRecords]] = [:]
 
             struct Entry {
                 let sequence: Int
                 let change: SyncChange
+            }
+
+            struct DishRecords {
+                let dish: SyncedDish
+                let ingredients: [SyncedIngredient]
             }
 
             struct IngredientAdditionRequest {
@@ -518,6 +526,19 @@
                     case (.pending, .reply(let body)), (.conversation, .reply(let body)),
                         (.conversation, .meal(let body)):
                         reply(body, to: sentTextId)
+                    case (
+                        _,
+                        .replyCorrectingMeals(
+                            let body, let mealIds, let corrections, let changes)
+                    ):
+                        let replyId = UUID()
+                        dishesBeforeCorrection[replyId] = dishRecords(of: corrections)
+                        for change in changes {
+                            put(change)
+                        }
+                        reply(
+                            body, to: sentTextId, id: replyId, mealIds: mealIds,
+                            mealCorrections: corrections)
                     case (.pending, .failsThenReply(let body)),
                         (.conversation, .failsThenReply(let body)):
                         if failedSentTextIds.contains(sentTextId) {
@@ -536,17 +557,59 @@
                 }
             }
 
-            private mutating func reply(_ body: String, to sentTextId: UUID) {
+            private mutating func reply(
+                _ body: String, to sentTextId: UUID, id: UUID = UUID(), mealIds: [UUID] = [],
+                mealCorrections: [MealCorrection] = []
+            ) {
                 put(
                     .aiUtterance(
                         SyncedAiUtterance(
-                            id: UUID(), body: body, sentTextId: sentTextId, mealIds: [])))
+                            id: id, body: body, sentTextId: sentTextId, mealIds: mealIds,
+                            mealCorrections: mealCorrections,
+                            mealCorrectionsUndo: mealCorrections.isEmpty
+                                ? .unavailable : .available)))
                 put(
                     .sentTextStatus(
                         .init(
                             sentTextId: sentTextId, classification: .conversation, reply: .replied))
                 )
                 sentTextIdsAwaitingPersonalNoteReading.append(sentTextId)
+            }
+
+            private func dishRecords(of corrections: [MealCorrection]) -> [DishRecords] {
+                Set(corrections.map(\.dishId)).compactMap { dishId in
+                    guard case .dish(let dish) = entries[.init(kind: .dish, id: dishId)]?.change
+                    else { return nil }
+                    return DishRecords(dish: dish, ingredients: ingredients(ofDish: dishId))
+                }
+            }
+
+            private mutating func restore(_ records: DishRecords) {
+                deleteDish(records.dish.id)
+                let dish = records.dish
+                let dishId = UUID()
+                put(
+                    .dish(
+                        SyncedDish(
+                            id: dishId, mealId: dish.mealId, name: dish.name,
+                            quantity: dish.quantity, positionInMeal: dish.positionInMeal,
+                            version: 1)))
+                for ingredient in records.ingredients {
+                    put(.ingredient(ingredient.copied(id: UUID(), dishId: dishId)))
+                }
+            }
+
+            private mutating func deleteDish(_ dishId: UUID) {
+                put(.dishDeletion(dishId: dishId))
+                for ingredient in ingredients(ofDish: dishId) {
+                    put(.ingredientDeletion(ingredientId: ingredient.id))
+                }
+                if case .dishEstimationStatus = entries[
+                    .init(kind: .dishEstimationStatus, id: dishId)]?.change
+                {
+                    put(.dishEstimationStatusDeletion(dishId: dishId))
+                }
+                estimatingDishIds.removeAll { $0 == dishId }
             }
 
             private mutating func readPersonalNotes(scenario: Scenario) {
@@ -994,16 +1057,7 @@
                 case .deleteMeal(_, let mealId):
                     deleteMeal(mealId)
                 case .deleteDish(_, let dishId):
-                    put(.dishDeletion(dishId: dishId))
-                    for ingredient in ingredients(ofDish: dishId) {
-                        put(.ingredientDeletion(ingredientId: ingredient.id))
-                    }
-                    if case .dishEstimationStatus = entries[
-                        .init(kind: .dishEstimationStatus, id: dishId)]?.change
-                    {
-                        put(.dishEstimationStatusDeletion(dishId: dishId))
-                    }
-                    estimatingDishIds.removeAll { $0 == dishId }
+                    deleteDish(dishId)
                 case .createDish(_, let newDish):
                     guard entries[write.recordKey] == nil else { return }
                     put(
@@ -1099,6 +1153,20 @@
                     else { return }
                     addPersonalNote(previousBody)
                     settlePersonalNoteChange(changeId, inReadingOf: sentTextId, as: .undone)
+                case .undoMealCorrections(_, let aiUtteranceId):
+                    guard
+                        case .aiUtterance(let reply) = entries[
+                            .init(kind: .aiUtterance, id: aiUtteranceId)]?.change
+                    else { return }
+                    for records in dishesBeforeCorrection.removeValue(forKey: aiUtteranceId) ?? [] {
+                        restore(records)
+                    }
+                    put(
+                        .aiUtterance(
+                            SyncedAiUtterance(
+                                id: reply.id, body: reply.body, sentTextId: reply.sentTextId,
+                                mealIds: reply.mealIds, mealCorrections: reply.mealCorrections,
+                                mealCorrectionsUndo: .undone)))
                 case .respondNotice(_, _, let response):
                     guard case .notice(let notice) = entries[write.recordKey]?.change else {
                         return

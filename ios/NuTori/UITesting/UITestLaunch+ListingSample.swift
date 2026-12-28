@@ -6,7 +6,8 @@
     extension UITestLaunch {
         // 値は `site/src/pages/daily-guide/daily-guide-example.json` から写し、P・F・C はサーバーの `computeMacronutrientGuides`（目標体重 74.4 kg）で出す
         func listingSampleScenario(
-            _ estimation: ListingSampleEstimation, weighedToday: Bool = true
+            _ estimation: ListingSampleEstimation, weighedToday: Bool = true,
+            learnsUsualDishes: Bool = false
         ) -> FakeSyncServer.Scenario {
             let today = clock.today()
             let sample = ListingSample(timeZone: clock.timeZone())
@@ -39,7 +40,8 @@
                 startedOn: ListingSample.goalStartedOn,
                 estimatedDishes: estimation.estimatedDishes,
                 mealEstimation: estimation.mealEstimation,
-                answerSentText: estimation.answerSentText)
+                answerSentText: estimation.answerSentText,
+                learnsUsualDishes: learnsUsualDishes)
         }
 
         func listingSampleBeforeGoalScenario() -> FakeSyncServer.Scenario {

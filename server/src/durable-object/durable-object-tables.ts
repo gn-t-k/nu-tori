@@ -1,5 +1,7 @@
 import { accountSettingsTables } from "../account-settings/durable-object/account-settings-tables";
 import { aiUtteranceTables } from "../ai-utterance/durable-object/ai-utterance-tables";
+import { correctedDishSnapshotTables } from "../ai-utterance/durable-object/corrected-dish-snapshot-tables";
+import { amountQuestionTables } from "../amount-question/durable-object/amount-question-tables";
 import { dailyGuideTables } from "../daily-guide/durable-object/daily-guide-tables";
 import { dishTables } from "../dish/durable-object/dish-tables";
 import { estimationTables } from "../estimation/durable-object/estimation-tables";
@@ -31,6 +33,7 @@ export const durableObjectTables = {
   ...mealTables,
   ...mealPhotoTables,
   ...mealFeedbackTables,
+  ...amountQuestionTables,
   ...estimationTables,
   ...dishTables,
   ...ingredientTables,
@@ -39,6 +42,7 @@ export const durableObjectTables = {
   ...sentTextTables,
   ...replyTables,
   ...aiUtteranceTables,
+  ...correctedDishSnapshotTables,
   ...goalTables,
   ...expenditureEstimateTables,
   ...dailyGuideTables,

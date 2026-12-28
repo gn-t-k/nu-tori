@@ -46,6 +46,18 @@ public enum DayFood: Hashable, Sendable {
         if case .figures(let figures) = self { figures } else { nil }
     }
 
+    public var eatenKilocalories: NutrientAmount {
+        eatenTotals[.energyKcal]
+    }
+
+    var eatenTotals: NutrientTotals {
+        switch self {
+        case .noMeals: .knownZero
+        case .figures(let figures): figures.totals
+        case .allPending, .unavailable: .unknown
+        }
+    }
+
     public var notes: [String] {
         switch self {
         case .noMeals:

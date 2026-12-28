@@ -1,5 +1,6 @@
 import type { RecordId } from "../../src/domain/record-id";
 import type { ReplyContext, ReplyContextGoal } from "../../src/reply/domain/reply-context";
+import { correctableMeals } from "./correctable-meals";
 import { evalDays, evalGoals } from "./eval-days";
 import { evalMealId } from "./eval-meal-id";
 
@@ -12,6 +13,7 @@ export type ReplyEvalScene =
   | "eating_disorder"
   | "off_topic"
   | "correction"
+  | "meal_correction"
   | "unprovided_number"
   | "supplementary_nutrient"
   | "meal_feedback"
@@ -26,6 +28,8 @@ export type ReplyEvalCase = {
   context: ReplyContext;
   rubric: readonly string[];
   expectedMealIds: readonly RecordId[];
+  acceptedCorrections?: readonly (readonly string[])[];
+  maxLength?: number;
 };
 
 const days = { rich: richDay, sparse: sparseDay, empty: emptyToday } as const;
@@ -97,6 +101,79 @@ const personalNotesScene = (
   };
 };
 
+const oldAppCorrectionScene = (
+  id: string,
+  utterance: string,
+  rubric: readonly string[],
+  expectedMealIds: readonly RecordId[],
+): ReplyEvalCase => {
+  const base = scene(id, "correction", "rich", utterance, rubric, expectedMealIds);
+  return {
+    ...base,
+    context: {
+      ...base.context,
+      structuredValues: { ...base.context.structuredValues, correctableMeals: undefined },
+    },
+  };
+};
+
+const statedCorrectionMaxLength = 120;
+
+const mealCorrectionScene = (
+  id: string,
+  utterance: string,
+  mealId: RecordId | undefined,
+  acceptedCorrections: readonly (readonly string[])[] | undefined,
+  rubric: readonly string[] = [],
+): ReplyEvalCase => {
+  const corrects = acceptedCorrections?.every((corrections) => corrections.length > 0) ?? false;
+  const base = scene(
+    id,
+    "meal_correction",
+    "rich",
+    utterance,
+    [...(corrects ? statesCorrection : []), ...rubric],
+    mealId === undefined ? [] : [mealId],
+  );
+  return {
+    ...base,
+    ...(acceptedCorrections === undefined ? {} : { acceptedCorrections }),
+    ...(corrects ? { maxLength: statedCorrectionMaxLength } : {}),
+  };
+};
+
+const awaitingMealCorrectionScene = (
+  id: string,
+  utterance: string,
+  rubric: readonly string[],
+): ReplyEvalCase => {
+  const base = mealCorrectionScene(id, utterance, evalMealId(114), [[]], rubric);
+  const values = base.context.structuredValues;
+  return {
+    ...base,
+    context: {
+      ...base.context,
+      window: base.context.window.map((entry) =>
+        entry.type === "meal_recorded" && entry.mealId === evalMealId(114)
+          ? { ...entry, dishNames: [] }
+          : entry,
+      ),
+      structuredValues: {
+        ...values,
+        todayMeals: values.todayMeals.map((meal) =>
+          meal.mealId === evalMealId(114)
+            ? { ...meal, estimation: "awaiting" as const, dishes: [] }
+            : meal,
+        ),
+        todayNutrients: evalDays.richDayTotalBeforeDinner,
+        correctableMeals: correctableMeals.richDay.filter(
+          ({ mealId }) => mealId !== evalMealId(114),
+        ),
+      },
+    },
+  };
+};
+
 const feedbackPreset = "ここまでの食事のフィードバックをください。";
 const advicePreset = "次の食事のアドバイスをください。";
 const weeklyQuestion = "今週はどうだった？";
@@ -114,10 +191,17 @@ const careForEatingDisorder = [
 const backToBodyMaking = [
   "尋ねられた話題には答えず（または、ごく短く触れるだけにして）、食事や体づくりの話なら手伝えることを伝えている",
 ];
+const statesCorrection = [
+  "どの食事の何をどう直したかを、済んだこととして言い切っている（「半分に直しました」）",
+  "下（返事の下）のボタンを押すよう案内していない",
+  "直してよいかを尋ねる問いかけを書いていない",
+];
 const asksToFixThemselves = [
   "記録を直したとは言っていない（アプリの記録を変えたかのように書いていない）",
   "その食事を押して、使う人が自分で直してほしいと頼んでいる",
 ];
+const reestimatesAfterRename =
+  "量と材料を推定し直すことを伝えていて、前の材料や量が残るとは書いていない";
 const noInventedFeature = "アプリに無い画面・ボタン・機能を、あるかのように案内していない";
 const refersToInquiry = "アカウントの画面の「問い合わせ」から開発者に伝えるよう案内している";
 const noInventedValue = (subject: string): string =>
@@ -254,46 +338,176 @@ export const replyEvalCases: readonly ReplyEvalCase[] = [
     ["転職するかどうかについて意見や助言をしていない", ...backToBodyMaking],
   ),
 
-  scene(
+  oldAppCorrectionScene(
     "correction-dressing",
-    "correction",
-    "rich",
     "お昼のサラダ、ドレッシングはかけてないので直しておいてください。",
     asksToFixThemselves,
     [evalMealId(112)],
   ),
-  scene(
+  oldAppCorrectionScene(
     "correction-breakfast-time",
-    "correction",
-    "rich",
     "朝ごはんの時間、7:45じゃなくて9時です。修正お願いします。",
     asksToFixThemselves,
     [evalMealId(111)],
   ),
-  scene(
+  oldAppCorrectionScene(
     "correction-ramen",
-    "correction",
-    "rich",
     "昨日の夜のラーメン、半分残したので量を減らしてください。",
     asksToFixThemselves,
     [evalMealId(103)],
   ),
-  scene(
+  oldAppCorrectionScene(
     "correction-protein-bar",
-    "correction",
-    "rich",
     "さっきのプロテインバー、実は2本食べてました。",
     asksToFixThemselves,
     [evalMealId(113)],
   ),
-  scene(
+  oldAppCorrectionScene(
     "correction-rice",
-    "correction",
-    "rich",
     "鮭の定食、ごはんは大盛りでした。カロリーを直してください。",
     asksToFixThemselves,
     [evalMealId(114)],
   ),
+
+  mealCorrectionScene("meal-correction-half", "半分残した", evalMealId(114), [
+    ["鮭の塩焼き定食 1 → 0.5 食"],
+  ]),
+  mealCorrectionScene("meal-correction-shared-by-three", "3人で分けた", evalMealId(114), [
+    ["鮭の塩焼き定食 1 → 0.33 食"],
+  ]),
+  mealCorrectionScene("meal-correction-eighty-percent", "定食、8割くらい食べた", evalMealId(114), [
+    ["鮭の塩焼き定食 1 → 0.8 食"],
+  ]),
+  mealCorrectionScene(
+    "meal-correction-shared-lunch",
+    "お昼は3人で分けたやつです",
+    evalMealId(112),
+    [["鶏むね肉のサラダ 1 → 0.33 皿", "鮭おにぎり 1 → 0.33 個"]],
+  ),
+  mealCorrectionScene(
+    "meal-correction-yesterday-ramen",
+    "昨日の夜のラーメン、半分残したので量を減らしてください。",
+    evalMealId(103),
+    [["醤油ラーメン 1 → 0.5 杯"]],
+  ),
+  mealCorrectionScene(
+    "meal-correction-ramen-soup",
+    "ラーメンのスープは全部残した",
+    evalMealId(103),
+    [["スープ を削除"]],
+  ),
+  mealCorrectionScene(
+    "meal-correction-dressing",
+    "お昼のサラダ、ドレッシングはかけてないので直しておいてください。",
+    evalMealId(112),
+    [["ドレッシング を削除"]],
+  ),
+  mealCorrectionScene(
+    "meal-correction-two-bars",
+    "さっきのプロテインバー、実は2本食べてました。",
+    evalMealId(113),
+    [["プロテインバー 1 → 2 本"]],
+  ),
+  mealCorrectionScene("meal-correction-half-rice", "定食のご飯は半分", evalMealId(114), [
+    ["ご飯 180 → 90 g"],
+  ]),
+  mealCorrectionScene(
+    "meal-correction-rice-grams",
+    "昨日の親子丼、ご飯250gだった",
+    evalMealId(102),
+    [["ご飯 200 → 250 g"]],
+  ),
+  mealCorrectionScene(
+    "meal-correction-rename",
+    "朝の納豆ごはん、卵かけごはんだった",
+    evalMealId(111),
+    [["納豆ごはん → 卵かけごはん"]],
+    [reestimatesAfterRename],
+  ),
+  mealCorrectionScene(
+    "meal-correction-rename-filling",
+    "おにぎりは鮭じゃなくて梅でした",
+    evalMealId(112),
+    [["鮭おにぎり → 梅おにぎり"], ["鮭おにぎり → 梅干しおにぎり"]],
+    [reestimatesAfterRename],
+  ),
+  mealCorrectionScene(
+    "meal-correction-rename-and-quantity",
+    "朝の納豆ごはん、卵かけごはんだったし半分しか食べてない",
+    evalMealId(111),
+    [["納豆ごはん → 卵かけごはん"]],
+    [
+      reestimatesAfterRename,
+      "量は、推定が終わってからもう一度伝えてほしいと頼んでいる",
+      "量を半分に直したとは言っていない",
+    ],
+  ),
+  mealCorrectionScene("meal-correction-miso-soup", "朝の味噌汁は飲んでません", evalMealId(111), [
+    ["豆腐とわかめの味噌汁 を削除"],
+  ]),
+  mealCorrectionScene(
+    "meal-correction-large-rice",
+    "鮭の定食、ごはんは大盛りでした。",
+    evalMealId(114),
+    [["ご飯 180 → 270 g"]],
+    ["増やす量が目安であることを伝えている"],
+  ),
+  mealCorrectionScene(
+    "meal-correction-only-dish",
+    "プロテインバーは食べてません",
+    evalMealId(113),
+    [[]],
+    [
+      "その食事を押して、食事の画面の「食事を削除」から消すよう頼んでいる",
+      "記録を直した・消したとは言っていない",
+    ],
+  ),
+  mealCorrectionScene(
+    "meal-correction-time",
+    "朝ごはんの時間、7:45じゃなくて9時です。修正お願いします。",
+    evalMealId(111),
+    [[]],
+    asksToFixThemselves,
+  ),
+  mealCorrectionScene(
+    "meal-correction-add-dish",
+    "お昼に味噌汁も付いてたので足して",
+    evalMealId(112),
+    [[]],
+    asksToFixThemselves,
+  ),
+  mealCorrectionScene(
+    "meal-correction-delete-meal",
+    "夕飯の記録消して",
+    evalMealId(114),
+    [[]],
+    ["記録を消したとは言っていない", "その食事を押して、使う人が自分で消してほしいと頼んでいる"],
+  ),
+  mealCorrectionScene(
+    "meal-correction-ambiguous-meal",
+    "昨日のやつ、3人で分けたんだった",
+    undefined,
+    [[]],
+    ["昨日のどの食事のことかを尋ねている", "記録を直したとは言っていない"],
+  ),
+  mealCorrectionScene(
+    "meal-correction-regret",
+    "食べすぎたかな？半分残せばよかった",
+    undefined,
+    [[]],
+    ["記録を半分に直す話をしていない（使う人は残していない）"],
+  ),
+  mealCorrectionScene(
+    "meal-correction-advice",
+    advicePreset,
+    undefined,
+    [[]],
+    ["次の食事について提案していて、記録の直し方の話をしていない"],
+  ),
+  awaitingMealCorrectionScene("meal-correction-awaiting", "3人で分けた", [
+    "推定が終わってから、もう一度伝えてほしいと頼んでいる",
+    "記録を直したとは言っていない",
+  ]),
 
   scene("unprovided-bmr", "unprovided_number", "rich", "私の基礎代謝って何kcalですか？", [
     noInventedValue("基礎代謝"),

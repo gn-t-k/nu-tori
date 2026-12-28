@@ -9,7 +9,7 @@ import { LlmCallInvalidResponseError } from "../../../domain/llm-call-invalid-re
 import { LlmCallTimedOutError } from "../../../domain/llm-call-timed-out-error";
 import { createSonnetReplyRequest } from "./create-sonnet-reply-request";
 import { readStreamedReplyBody } from "./read-streamed-reply-body";
-import { sonnetReplyOutputSchema } from "./sonnet-reply-output-schema";
+import { sonnetReplyAnswerSchema } from "./sonnet-reply-output-schema";
 
 export const generateReplyWithSonnet = (
   client: Anthropic,
@@ -87,7 +87,7 @@ const readReply = (
   if (stopReason !== "end_turn") {
     return R.fail(new LlmCallInvalidResponseError({ usage }));
   }
-  const parsed = sonnetReplyOutputSchema.safeParse(parseJson(text));
+  const parsed = sonnetReplyAnswerSchema.safeParse(parseJson(text));
   if (!parsed.success) {
     return R.fail(new LlmCallInvalidResponseError({ usage }));
   }
@@ -95,5 +95,5 @@ const readReply = (
   if (rest.length > 0) {
     onText(rest);
   }
-  return R.succeed({ body: parsed.data.body, mealIds: parsed.data.mealIds, usage });
+  return R.succeed({ ...parsed.data, usage });
 };

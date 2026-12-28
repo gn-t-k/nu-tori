@@ -76,6 +76,10 @@ extension RecordCacheReading {
         try await read(UsualWeighingTimeSyncing.self) { try $0.read() }
     }
 
+    public func aiUtterance(id: UUID) async throws -> AiUtterance? {
+        try await read(AiUtteranceSyncing.self) { try $0.record(id: id) }
+    }
+
     public func sentTexts() async throws -> [SentText] {
         try await read(SentTextSyncing.self) { try $0.all() }
     }

@@ -2,7 +2,7 @@ import Foundation
 import NuToriCore
 import Testing
 
-@Suite("帯の下に示す、答えていない知らせ")
+@Suite("上端に示す、答えていない知らせ")
 struct UnansweredNoticeLineTests {
     static let today = CalendarDay(year: 2026, month: 9, day: 24)
 

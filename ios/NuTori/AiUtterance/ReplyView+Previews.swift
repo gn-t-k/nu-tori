@@ -6,7 +6,7 @@
 
     #Preview("状態ごと", arguments: ReplyView.Sample.allCases) { sample in
         ReplyView(
-            reply: sample.reply, openMeal: { _ in },
+            reply: sample.reply, openMeal: { _ in }, undoMealCorrections: {},
             loadPhoto: { _, photoId in UIImage.sampleMealPhoto(for: photoId) }
         )
         .padding()
@@ -18,6 +18,7 @@
             case formatted
             case growing
             case referencingMeals
+            case correctingMeal
 
             var reply: TimelineReply {
                 switch self {
@@ -33,11 +34,11 @@
                             1. 野菜から食べる
                             2. 汁物を足す
                             """,
-                        isGrowing: false, referencedMeals: [])
+                        isGrowing: false, referencedMeals: [], mealCorrections: nil)
                 case .growing:
                     TimelineReply(
                         id: UUID(), sentTextId: UUID(), body: "野菜の多い定食はどうでしょう。鮭の塩焼きなら",
-                        isGrowing: true, referencedMeals: [])
+                        isGrowing: true, referencedMeals: [], mealCorrections: nil)
                 case .referencingMeals:
                     TimelineReply(
                         id: UUID(), sentTextId: UUID(), body: "この2つの食事のことですね。",
@@ -48,7 +49,15 @@
                                 .sampleWritten(
                                     from: .sample("夜は焼き魚定食", on: .sampleToday, at: 20, 0),
                                     eatenOn: .sampleToday, at: 19, 0)),
-                        ])
+                        ], mealCorrections: nil)
+                case .correctingMeal:
+                    TimelineReply(
+                        id: UUID(), sentTextId: UUID(),
+                        body: "12:20 のカレーライスを半分に直しました。",
+                        isGrowing: false,
+                        referencedMeals: [
+                            .sampleEstimated(.sample(on: .sampleToday, at: 12, 20))
+                        ], mealCorrections: .corrected([.sampleHalvedCurry], canUndo: true))
                 }
             }
         }

@@ -17,6 +17,7 @@ export const buildReplyContextRecords = {
   records: (
     overrides: Partial<ReplyContextRecords> & Pick<ReplyContextRecords, "sentText">,
   ): ReplyContextRecords => ({
+    showsMealCorrections: false,
     sentTexts: [],
     meals: [],
     mealFeedbacks: [],
@@ -180,6 +181,7 @@ export const buildReplyContextRecords = {
 
 type ReplyContextRecords = {
   sentText: SentText;
+  showsMealCorrections: boolean;
   sentTexts: readonly RecordedSentText[];
   meals: readonly RecordedMeal[];
   mealFeedbacks: readonly { mealId: RecordId; body: string; writtenAt: Date }[];

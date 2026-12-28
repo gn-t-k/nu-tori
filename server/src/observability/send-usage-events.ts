@@ -221,6 +221,11 @@ const toCapturedEvent = (accountId: string, event: UsageEvent) => {
         was_answered: changed.wasAnswered,
       },
     }))
+    .with({ name: "amount_question_asked" }, (asked) => ({ name: asked.name, properties: {} }))
+    .with({ name: "amount_question_answered" }, (answered) => ({
+      name: answered.name,
+      properties: { ratio: answered.ratio },
+    }))
     .with({ name: "sync_pending_writes_reported" }, (reported) => ({
       name: reported.name,
       properties: {

@@ -1,6 +1,7 @@
 import type { RecordId } from "../record-id";
 import type { SyncClientState } from "../sync-client-state";
 import type { SyncWriteOutcome } from "../sync-write-outcome";
+import type { RecordChangeTarget } from "./record-change-target";
 import type { WriteKind } from "./write-kind";
 
 export type LedgerStore<TRecordType extends string> = {
@@ -31,6 +32,10 @@ export type LedgerStore<TRecordType extends string> = {
     recordId: RecordId;
     outcome: SyncWriteOutcome;
   }) => void;
+  findCreatingRequest: (created: RecordChangeTarget<TRecordType>) => {
+    requestLogId: string;
+    nextPosition: number;
+  };
   insertRecordChange: (change: {
     recordType: TRecordType;
     recordId: RecordId;

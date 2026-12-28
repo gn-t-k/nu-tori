@@ -93,6 +93,13 @@ extension HapticMomentTests {
             #expect(HapticMoment(.deleteDish(dish), outcome: written) == .recordWritten)
         }
 
+        @Test("返事と一緒に当たった食事の直しを元に戻せたら、記録が書けたときになること")
+        func mealCorrectionsUndone() {
+            #expect(
+                HapticMoment(.undoMealCorrections(aiUtteranceId: UUID()), outcome: written)
+                    == .recordWritten)
+        }
+
         @Test("今と同じ名前のように、書いたものが無い編集は、鳴らすときにならないこと")
         func unwritten() {
             #expect(HapticMoment(.renameDish(dish, to: dish.name), outcome: .unwritten) == nil)

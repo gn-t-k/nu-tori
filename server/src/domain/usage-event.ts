@@ -170,6 +170,13 @@ export type UsageEvent =
       wasAnswered: boolean;
     }
   | {
+      name: "amount_question_asked";
+    }
+  | {
+      name: "amount_question_answered";
+      ratio: number;
+    }
+  | {
       name: "sync_pending_writes_reported";
       pendingWriteCount: number;
       oldestPendingWriteAgeSeconds: number;

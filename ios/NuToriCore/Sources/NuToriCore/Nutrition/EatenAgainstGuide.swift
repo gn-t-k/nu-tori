@@ -14,14 +14,7 @@ public struct EatenAgainstGuide: Hashable, Sendable {
     }
 
     public var remainder: Remainder {
-        guard let remaining else {
-            return Remainder(lead: nil, number: "—", unit: nutrient.unit)
-        }
-        let isOver = remaining < 0
-        let number = NutritionText.number(.exactly(Double(abs(remaining))), of: nutrient)
-        let bound = eaten.isLowerBound ? (isOver ? " 以上" : " 以下") : ""
-        return Remainder(
-            lead: isOver ? "超過" : "あと", number: number, unit: nutrient.unit + bound)
+        Remainder(remaining: remaining, eaten: eaten, of: nutrient)
     }
 
     public var filledFraction: Double {
@@ -47,6 +40,22 @@ public struct EatenAgainstGuide: Hashable, Sendable {
             self.lead = lead
             self.number = number
             self.unit = unit
+        }
+
+        init(remaining: Int?, eaten: NutrientAmount, of nutrient: Nutrient) {
+            guard let remaining else {
+                self.init(
+                    lead: eaten.value.map { _ in "食べた" },
+                    number: NutritionText.number(eaten, of: nutrient),
+                    unit: NutritionText.unit(eaten, of: nutrient))
+                return
+            }
+            let isOver = remaining < 0
+            let bound = eaten.isLowerBound ? (isOver ? " 以上" : " 以下") : ""
+            self.init(
+                lead: isOver ? "超過" : "あと",
+                number: NutritionText.number(.exactly(Double(abs(remaining))), of: nutrient),
+                unit: nutrient.unit + bound)
         }
     }
 }

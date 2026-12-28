@@ -390,6 +390,30 @@ describe("同期の帳簿", () => {
     });
   });
 
+  describe("記録を作った要求に続けて当てるとき", () => {
+    let appended: ReturnType<TestLedger["appendToCreatingRequest"]>;
+
+    beforeEach(() => {
+      ledger.push(pushRequest([create("write-1", record1), create("write-2", record2)]));
+      operations.length = 0;
+      appended = ledger.appendToCreatingRequest({ recordType: "test_record", recordId: record1 }, [
+        { id: "write-3", type: "update_test_record", recordId: record2, value: 2 },
+      ]);
+    });
+
+    test("要求の控えを書かず、書き込みの控えと変更の並びを書くこと", () => {
+      expect(appended).toBeSuccess();
+      expect(operations).toEqual(["receipt", "record", "change"]);
+    });
+
+    test("続きの位置が、その要求の最後の書き込みの次になること", () => {
+      expect(
+        ledgerStore.findCreatingRequest({ recordType: "test_record", recordId: record1 })
+          .nextPosition,
+      ).toBe(3);
+    });
+  });
+
   describe("変更を取りに行くとき", () => {
     describe("同じ記録に書き込みが重なっているとき", () => {
       let pulled: ReturnType<TestLedger["pull"]>;

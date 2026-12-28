@@ -1,12 +1,12 @@
 public struct WeeklyReviewCard: Hashable, Sendable {
     public let review: WeeklyReview
     public let days: ClosedRange<CalendarDay>
-    public let rings: [RingStrip.Slot]
+    public let rings: [Slot]
     public let pace: PaceLine?
     public let otherReviewedWeekCount: Int
 
     public init(
-        review: WeeklyReview, days: ClosedRange<CalendarDay>, rings: [RingStrip.Slot],
+        review: WeeklyReview, days: ClosedRange<CalendarDay>, rings: [Slot],
         pace: PaceLine?, otherReviewedWeekCount: Int
     ) {
         self.review = review
@@ -34,6 +34,17 @@ public struct WeeklyReviewCard: Hashable, Sendable {
     public var batchText: String? {
         otherReviewedWeekCount > 0
             ? "ほかに \(otherReviewedWeekCount) 週を見直しました。" : nil
+    }
+
+    public enum Slot: Hashable, Sendable {
+        case beforeFirstDay(CalendarDay)
+        case ring(CalendarDay, DayRing)
+
+        public var day: CalendarDay {
+            switch self {
+            case .beforeFirstDay(let day), .ring(let day, _): day
+            }
+        }
     }
 
     public enum PaceLine: Hashable, Sendable {

@@ -70,9 +70,9 @@ enum ListingScene: String, CaseIterable {
         case .todaySummary:
             // 今日は記録が無いと日のまとめに食べた量が出ないので、昼のカレーライスを撮って送ってから開く（LP の動画と同じ流れ）
             guard Self.pickPhoto(app, until: "カレーライス") else { return false }
-            return Self.openSummary(app, ring: "ring-2026-01-21")
+            return Self.openTodaysSummary(app) && Self.showsFoodAgainstGuide(app)
         case .daySummary:
-            return Self.openSummary(app, ring: "ring-2026-01-20")
+            return Self.openYesterdaysSummary(app)
         case .weekFood:
             return Self.openLastWeeksFood(app)
         case .weightTrend:
@@ -162,12 +162,18 @@ enum ListingScene: String, CaseIterable {
         return standard.isHittable && app.buttons["goal-setup-proposal-start"].isHittable
     }
 
-    @MainActor private static func openSummary(_ app: XCUIApplication, ring id: String) -> Bool {
+    @MainActor private static func openTodaysSummary(_ app: XCUIApplication) -> Bool {
         guard waitForTodaysWeight(app) else { return false }
-        let ring = app.buttons[id]
-        guard ring.waitForExistence(timeout: 5) else { return false }
-        ring.tap()
-        guard app.otherElements["day-summary"].waitForExistence(timeout: 5) else { return false }
+        return app.openTodaySummary()
+    }
+
+    @MainActor private static func openYesterdaysSummary(_ app: XCUIApplication) -> Bool {
+        guard openTodaysSummary(app) else { return false }
+        app.buttons["前の日"].tap()
+        return showsFoodAgainstGuide(app)
+    }
+
+    @MainActor private static func showsFoodAgainstGuide(_ app: XCUIApplication) -> Bool {
         let food = app.descendants(matching: .any)["day-food"]
         guard food.waitForExistence(timeout: 5),
             food.label.contains("/ 1,750 kcal")
@@ -177,7 +183,7 @@ enum ListingScene: String, CaseIterable {
     }
 
     @MainActor private static func openLastWeeksFood(_ app: XCUIApplication) -> Bool {
-        guard openSummary(app, ring: "ring-2026-01-20") else { return false }
+        guard openYesterdaysSummary(app) else { return false }
         let weekRow = app.buttons["day-summary-weekly-review"]
         guard weekRow.waitForExistence(timeout: 5) else { return false }
         weekRow.tap()
@@ -244,10 +250,7 @@ enum ListingScene: String, CaseIterable {
     }
 
     @MainActor private static func openTodaysWeightScreen(_ app: XCUIApplication) -> Bool {
-        guard waitForTodaysWeight(app) else { return false }
-        let ring = app.buttons["ring-2026-01-21"]
-        guard ring.waitForExistence(timeout: 5) else { return false }
-        ring.tap()
+        guard openTodaysSummary(app) else { return false }
         let weightRow = app.buttons["day-summary-weight"]
         guard weightRow.waitForExistence(timeout: 5) else { return false }
         weightRow.tap()

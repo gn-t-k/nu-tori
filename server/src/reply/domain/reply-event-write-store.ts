@@ -1,3 +1,4 @@
+import type { MealCorrection } from "../../ai-utterance/domain/meal-correction";
 import type { RecordId } from "../../domain/record-id";
 import type { ReplyAttemptConclusion } from "./reply-attempt";
 import type { ReplyHaltReason } from "../../sent-text-status/domain/sent-text-status";
@@ -17,6 +18,7 @@ export type ReplyEventWriteStore = {
     generationId: RecordId;
     body: string;
     mealIds: readonly RecordId[];
+    mealCorrections: readonly MealCorrection[];
   }) => void;
   insertAbandonment: (abandonment: { generationId: RecordId; abandonedAt: Date }) => void;
   findSentTextIdOfRequest: (requestId: RecordId) => RecordId | undefined;

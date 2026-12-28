@@ -251,6 +251,10 @@ public struct Timeline: Sendable {
                 food: food, dailyGuide: dailyGuide)
         }
 
+        public var intake: DayIntake {
+            DayIntake(food: food, dailyGuide: dailyGuide)
+        }
+
         private let isToday: Bool
     }
 

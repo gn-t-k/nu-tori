@@ -34,10 +34,7 @@ final class ListingPreviewVideo: XCTestCase {
         app.tapBack(from: "食事")
         XCTAssertTrue(app.navigationBars["食事"].waitForNonExistence(timeout: 5))
         Self.show(1)
-        let ring = app.buttons["ring-2026-01-21"]
-        XCTAssertTrue(ring.waitForExistence(timeout: 5))
-        ring.tap()
-        XCTAssertTrue(app.otherElements["day-summary"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.openTodaySummary())
         XCTAssertTrue(app.descendants(matching: .any)["day-food"].waitForExistence(timeout: 5))
         Self.show(4)
     }

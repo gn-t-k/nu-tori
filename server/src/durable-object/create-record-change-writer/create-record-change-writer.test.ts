@@ -1,15 +1,22 @@
+import { R } from "@praha/byethrow";
 import { env, runInDurableObject } from "cloudflare:test";
 import { drizzle } from "drizzle-orm/durable-sqlite";
 import { beforeEach, describe, expect, test } from "vitest";
 import { generateRecordId } from "../../domain/record-id";
+import { regularSubscriptionAccount } from "../testing/regular-subscription-account";
 import { usualDishesRecordId } from "../../usual-dishes/domain/usual-dishes-record-id";
 import type { RecordChangeWriter } from "../../domain/record-change-writer";
 import { createRecordChangeWriter } from "./index";
+import type { RecordKindStores } from "../../domain/record-kind-stores";
+import { createRecordKindStores } from "../create-record-kind-stores";
 import { durableObjectTables } from "../durable-object-tables";
 import { durableObjectFactory } from "../testing/durable-object-factory";
 
 type Seed = (factory: ReturnType<typeof durableObjectFactory>) => Promise<void>;
-type Run = Parameters<RecordChangeWriter>[0];
+type Run = (
+  writes: Parameters<Parameters<RecordChangeWriter>[0]>[0],
+  stores: RecordKindStores,
+) => unknown;
 
 type Written = {
   returned: unknown;
@@ -24,7 +31,9 @@ const writeInAccount = (seed: Seed, run: Run): Promise<Written> =>
     let returned: unknown;
     let error: string | undefined;
     try {
-      returned = createRecordChangeWriter(state.storage)(run);
+      returned = createRecordChangeWriter(state.storage)((writes) =>
+        run(writes, createRecordKindStores(state.storage, regularSubscriptionAccount)),
+      );
     } catch (thrown) {
       error = thrown instanceof Error ? thrown.message : String(thrown);
     }
@@ -36,6 +45,8 @@ const writeInAccount = (seed: Seed, run: Run): Promise<Written> =>
       rows: {
         changesOfReceipts: read("SELECT record_change_sequence FROM sync_write_record_changes"),
         schedules: read("SELECT id FROM estimation_schedules"),
+        receipts: read("SELECT record_type, kind FROM sync_write_receipts ORDER BY id"),
+        eatenAtCorrections: read("SELECT * FROM meal_eaten_at_corrections"),
         requests: read("SELECT id FROM reply_requests"),
       },
     };
@@ -135,6 +146,44 @@ describe("記録の変化を書く入口", () => {
 
     test("変わった送った文章の状態の変更が載ること", () => {
       expect(written.changes).toEqual([{ record_type: "sent_text_status", record_id: sentTextId }]);
+    });
+  });
+
+  describe("続けて当てる書き込みの2つ目が断られたとき", () => {
+    let written: Written;
+    beforeEach(async () => {
+      written = await writeInAccount(
+        async (factory) => {
+          await factory.meals.create({ id: mealId });
+          await factory.syncWriteReceipts.create({ recordType: "sent_text", recordId: sentTextId });
+        },
+        ({ addChange, appendSyncWrites }, stores) => {
+          const appended = appendSyncWrites(
+            stores,
+            { receivedAt: scheduledAt, timeZone: "Asia/Tokyo" },
+            { recordType: "sent_text", recordId: sentTextId },
+            [
+              { id: generateRecordId(), type: "update_meal", mealId, eatenAt: scheduledAt },
+              {
+                id: generateRecordId(),
+                type: "update_dish",
+                dishId,
+                name: "x",
+                quantity: undefined,
+              },
+            ],
+          );
+          addChange({ recordType: "sent_text_status", recordId: sentTextId });
+          return R.isFailure(appended) ? appended.error.message : undefined;
+        },
+      );
+    });
+
+    test("失敗を返し、続けて当てた分だけが巻き戻ること", () => {
+      expect(written.returned).toBe("要求に続けて当てる書き込みを、帳簿が受け付けなかった");
+      expect(written.changes).toEqual([{ record_type: "sent_text_status", record_id: sentTextId }]);
+      expect(written.rows["receipts"]).toEqual([{ record_type: "sent_text", kind: "create" }]);
+      expect(written.rows["eatenAtCorrections"]).toEqual([]);
     });
   });
 

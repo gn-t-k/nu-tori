@@ -27,6 +27,7 @@ public enum UserEdit: Sendable {
     case deletePersonalNote(PersonalNote)
     case answerPersonalNoteQuestion(changeId: UUID, remembers: Bool)
     case undoPersonalNoteChange(changeId: UUID)
+    case undoMealCorrections(aiUtteranceId: UUID)
 
     public func aftermath(in timeZone: TimeZone) -> Aftermath {
         switch self {
@@ -100,7 +101,7 @@ public enum UserEdit: Sendable {
         case .answerMealFeedbackQuestion, .setShowsMealFeedback, .setRemembersFromConversation,
             .setRemembersHealthConditions, .addPersonalNote,
             .rewritePersonalNote, .deletePersonalNote, .answerPersonalNoteQuestion,
-            .undoPersonalNoteChange:
+            .undoPersonalNoteChange, .undoMealCorrections:
             return Aftermath(replacing: nil, followUp: .sync, usage: .none)
         }
     }
@@ -118,7 +119,7 @@ public enum UserEdit: Sendable {
             .answerMealFeedbackQuestion, .setShowsMealFeedback, .setRemembersFromConversation,
             .setRemembersHealthConditions, .addPersonalNote,
             .rewritePersonalNote, .deletePersonalNote, .answerPersonalNoteQuestion,
-            .undoPersonalNoteChange:
+            .undoPersonalNoteChange, .undoMealCorrections:
             .none
         }
     }

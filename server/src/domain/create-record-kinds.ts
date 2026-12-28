@@ -1,5 +1,6 @@
 import { createAccountSettingsKind } from "../account-settings/domain/create-account-settings-kind";
 import { createAiUtteranceKind } from "../ai-utterance/domain/create-ai-utterance-kind";
+import { createAmountQuestionKind } from "../amount-question/domain/create-amount-question-kind";
 import { createDailyGuideKind } from "../daily-guide/domain/create-daily-guide-kind";
 import { createDishKind } from "../dish/domain/create-dish-kind";
 import { createDishEstimationStatusKind } from "../dish-estimation-status/domain/create-dish-estimation-status-kind";
@@ -29,7 +30,8 @@ import type { WriteBase } from "./sync-ledger/write-base";
 export const createRecordKinds = (stores: RecordKindStores, request: SyncRequestContext) =>
   coveringRecordTypes([
     createAccountSettingsKind(stores.accountSettings),
-    createAiUtteranceKind(stores.aiUtterance),
+    createAiUtteranceKind(stores, request.receivedAt),
+    createAmountQuestionKind(stores, request.receivedAt),
     createDailyGuideKind(stores.dailyGuide),
     createDishKind(stores, request),
     createDishEstimationStatusKind(stores.dish, stores.dishEstimationStatus),

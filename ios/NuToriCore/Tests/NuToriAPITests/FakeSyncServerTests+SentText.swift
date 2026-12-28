@@ -73,6 +73,113 @@ extension FakeSyncServerTests {
         }
     }
 
+    @Suite("食事の直しを伝える文章を受け付けたとき")
+    struct CorrectionText {
+        let mealId = UUID()
+        let dishId = UUID()
+        let riceId = UUID()
+        let client: NuToriAPIClient
+
+        init() {
+            let mealId = mealId
+            let halvedRice = Self.rice(id: riceId, dishId: dishId, quantity: 100)
+            let corrections = Self.corrections(mealId: mealId, dishId: dishId)
+            let halved = Self.curry(id: dishId, mealId: mealId, quantity: 0.5)
+            client = FakeSyncServerTests.client(
+                .init(
+                    records: [
+                        .dish(Self.curry(id: dishId, mealId: mealId, quantity: 1)),
+                        .ingredient(Self.rice(id: riceId, dishId: dishId, quantity: 200)),
+                    ],
+                    startedOn: FakeSyncServerTests.startedOn,
+                    answerSentText: { _ in
+                        .replyCorrectingMeals(
+                            "直しました。", mealIds: [mealId], corrections,
+                            changes: [.dish(halved), .ingredient(halvedRice)])
+                    }))
+        }
+
+        private static func corrections(mealId: UUID, dishId: UUID) -> [MealCorrection] {
+            func correction(_ name: String, _ change: MealCorrection.Change) -> MealCorrection {
+                MealCorrection(mealId: mealId, dishId: dishId, name: name, change: change)
+            }
+            let ingredient = MealCorrection.IngredientPlace(ingredientId: dishId, dishName: "親子丼")
+            return [
+                correction("カレーライス", .dishQuantity(.init(unit: "人前", from: 1, to: 0.5))),
+                correction("納豆ごはん", .dishName(to: "卵かけごはん")),
+                correction("味噌汁", .dishDeletion),
+                correction(
+                    "ご飯", .ingredientQuantity(ingredient, .init(unit: "g", from: 200, to: 250))),
+                correction("ドレッシング", .ingredientDeletion(ingredient)),
+            ]
+        }
+
+        private static func curry(id: UUID, mealId: UUID, quantity: Double) -> SyncedDish {
+            SyncedDish(
+                id: id, mealId: mealId, name: "カレーライス",
+                quantity: .init(value: quantity, unit: "人前", source: .estimated),
+                positionInMeal: 0, version: 1)
+        }
+
+        private static func rice(id: UUID, dishId: UUID, quantity: Double) -> SyncedIngredient {
+            SyncedIngredient(
+                id: id, dishId: dishId, name: "ご飯", quantity: quantity,
+                quantitySource: .estimated, unit: "g", edibleGramsPerUnit: 1, positionInDish: 0,
+                nutrientSource: .estimated, nutrients: ["energy_kcal": 150])
+        }
+
+        private func sendCorrection() async throws -> [SyncChange] {
+            _ = try await client.pushSyncWrites(
+                [
+                    .createSentText(
+                        writeId: UUID(), sentText: FakeSyncServerTests.sentText("半分残した"))
+                ], isFinalBatch: true, clientState: .fixture())
+            return FakeSyncServerTests.changes(
+                try await client.pullSyncChanges(afterSequence: 0, clientState: .fixture()))
+        }
+
+        private func replies(in changes: [SyncChange]) -> [SyncedAiUtterance] {
+            changes.compactMap { if case .aiUtterance(let reply) = $0 { reply } else { nil } }
+        }
+
+        @Test("直した料理と、当てた直しを付けた返事を、一緒に返すこと")
+        func correctsWithReply() async throws {
+            let changes = try await sendCorrection()
+
+            #expect(changes.contains(.dish(Self.curry(id: dishId, mealId: mealId, quantity: 0.5))))
+            let reply = try #require(replies(in: changes).first)
+            #expect(reply.body == "直しました。")
+            #expect(reply.mealIds == [mealId])
+            #expect(reply.mealCorrections == Self.corrections(mealId: mealId, dishId: dishId))
+            #expect(reply.mealCorrectionsUndo == .available)
+        }
+
+        @Test("元に戻す書き込みを受け付けると、直す前の料理と材料を新しい ID で作り直し、返事を元に戻した返事にすること")
+        func restoresUnderNewId() async throws {
+            let corrected = try await sendCorrection()
+            let reply = try #require(replies(in: corrected).first)
+
+            _ = try await client.pushSyncWrites(
+                [.undoMealCorrections(writeId: UUID(), aiUtteranceId: reply.id)],
+                isFinalBatch: true, clientState: .fixture())
+
+            let changes = FakeSyncServerTests.changes(
+                try await client.pullSyncChanges(afterSequence: 0, clientState: .fixture()))
+            #expect(replies(in: changes).map(\.mealCorrectionsUndo) == [.undone])
+            #expect(changes.contains(.dishDeletion(dishId: dishId)))
+            #expect(changes.contains(.ingredientDeletion(ingredientId: riceId)))
+            let dishes = changes.compactMap { if case .dish(let dish) = $0 { dish } else { nil } }
+            let restored = try #require(dishes.first)
+            #expect(dishes == [Self.curry(id: restored.id, mealId: mealId, quantity: 1)])
+            #expect(restored.id != dishId)
+            let ingredients = changes.compactMap {
+                if case .ingredient(let ingredient) = $0 { ingredient } else { nil }
+            }
+            #expect(ingredients.map(\.dishId) == [restored.id])
+            #expect(ingredients.map(\.quantity) == [200])
+        }
+    }
+
     @Suite("食事の文章を受け付けたとき")
     struct MealText {
         @Test("送った時刻の文章の食事を推定中で作り、会話として送り直すと食事を消して返事を返すこと")

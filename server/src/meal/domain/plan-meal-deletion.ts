@@ -1,3 +1,4 @@
+import { closeMealCorrectionUndo } from "../../ai-utterance/domain/close-meal-correction-undo";
 import type { RecordId } from "../../domain/record-id";
 import type { RecordKindStores } from "../../domain/record-kind-stores";
 import type { RecordChangeTarget } from "../../domain/sync-ledger/record-change-target";
@@ -8,6 +9,8 @@ import { computeTargetDeletedEstimationEvents } from "../../estimation/domain/co
 
 export type MealDeletionStores = Pick<
   RecordKindStores,
+  | "amountQuestion"
+  | "correctedDishSnapshot"
   | "meal"
   | "mealFeedback"
   | "dish"
@@ -18,6 +21,8 @@ export type MealDeletionStores = Pick<
 >;
 
 export type MealDeletionChangeType =
+  | "ai_utterance"
+  | "amount_question"
   | "meal_estimation_status"
   | "meal_feedback"
   | "dish"
@@ -27,7 +32,11 @@ export type MealDeletionChangeType =
 export type MealDeletionPlan = {
   addedChanges: RecordChangeTarget<MealDeletionChangeType>[];
   usageEvents: UsageEvent[];
-  commit: (receiptId: WriteReceiptId, insertDeletion: () => void) => void;
+  commit: (
+    receiptId: WriteReceiptId,
+    addChange: (change: RecordChangeTarget<"ai_utterance">) => void,
+    insertDeletion: () => void,
+  ) => void;
 };
 
 export const planMealDeletion = (
@@ -47,6 +56,9 @@ export const planMealDeletion = (
       ...(stores.mealFeedback.find(mealId) === undefined
         ? []
         : [{ recordType: "meal_feedback" as const, recordId: mealId }]),
+      ...(stores.amountQuestion.find(mealId) === undefined
+        ? []
+        : [{ recordType: "amount_question" as const, recordId: mealId }]),
       ...dishIds.map((recordId) => ({ recordType: "dish" as const, recordId })),
       ...ingredientIds.map((recordId) => ({ recordType: "ingredient" as const, recordId })),
       ...scheduledDishIds.map((recordId) => ({
@@ -71,7 +83,8 @@ export const planMealDeletion = (
       ),
     ],
     // #332 の「消す順」: 料理ごとの中身、食事の時刻の修正、食事の削除の印、食事の順
-    commit: (receiptId, insertDeletion) => {
+    commit: (receiptId, addChange, insertDeletion) => {
+      closeMealCorrectionUndo(stores, { type: "meal", mealId }, addChange);
       deleteDishes(stores, { dishIds, ingredientIds }, receiptId);
       stores.meal.removeCorrections(mealId);
       insertDeletion();
