@@ -7,6 +7,7 @@
 - `usual-dish-meal-create` いつもの料理を選ぶと、推定せずに写しの食事のカードがタイムラインの一番下に出る
 - `usual-dishes-filter` 名前で絞ると、上から 20 件の外の料理も出る
 - `usual-dishes-composer-record` 書く欄を押して出る候補を押すと入力欄に載り、「×」で外せて、送ると1つの食事のカードが出る。載せているあいだは、入力欄の上の今日の残り（`today-intake`）に、足す kcal と送ったあとの残りが出る。打つと、名前と読みで絞れる
+- `meal-repeat` 食事のカードを長押しして「同じものを記録」を押すと、その食事の料理を全部写した食事のカードが一番下に出る。写せない料理がある食事と、サブスクリプション切れのあいだは出ない
 - `usual-dishes-item-hidden` 候補が無いあいだは、メニューに出ない
 - `usual-dishes-unavailable` サブスクリプション切れのあいだは、「食事を追加」の丸が押せず選べない
 
@@ -15,6 +16,7 @@
 - 入力欄の「食事を追加」（`composer-add-meal`）を押してメニューの「いつもの料理を選ぶ」（`composer-usual-dishes`）を押し、シートで行（`usual-dish-row`）を選んで「記録（n品）」（`usual-dishes-record`）を押す
 - シートの検索欄「名前で絞る」を押して打つ
 - 書く欄（`composer-field`）を押し、上に並ぶ候補（`composer-usual-dish-suggestion`）を押して入力欄に載せ、「送る」（`composer-send`）を押す。載せた料理（`composer-usual-dish`）は、右の「×」（`composer-usual-dish-remove`）で外す
+- タイムラインの食事のカード（`meal-card`）を長押しし、「同じものを記録」を押す
 - 「食事を追加」のメニューの並びを見る
 
 ## Driving it with verify-ios
@@ -27,6 +29,8 @@ Preconditions:
 - **電波が無くても出る（`usual-dish-meal-create`）。** `$S/ui-test.sh RecordUsualDishMealOfflineUITests`
 - **名前で絞る（`usual-dishes-filter`）。** `$S/ui-test.sh FilterUsualDishesUITests`
 - **入力欄の候補から記録する（`usual-dishes-composer-record`）。** `$S/ui-test.sh RecordUsualDishesFromComposerUITests`
+- **同じ食事を記録する（`meal-repeat`）。** `$S/ui-test.sh RepeatMealUITests`
+- **サブスクリプション切れでは出ない（`meal-repeat`）。** `$S/ui-test.sh HideRepeatMealWhileSubscriptionExpiredUITests`
 - **メニューに出ない（`usual-dishes-item-hidden`）。** `$S/ui-test.sh ShowUsualDishesAfterEstimationUITests`
 - **選べない（`usual-dishes-unavailable`）。** `$S/ui-test.sh DisableUsualDishesWhileSubscriptionExpiredUITests`
 - **いちばん大きな文字（`usual-dish-meal-create`）。** `$S/ui-test.sh OpenUsualDishesAtLargestTextUITests`

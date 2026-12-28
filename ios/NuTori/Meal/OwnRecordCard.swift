@@ -6,12 +6,18 @@ struct OwnRecordCard: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .background(Color.accentColor.opacity(Self.tintOpacity))
-            .background(Color(.secondarySystemGroupedBackground))
+            .ownRecordGround()
             .clipShape(RoundedRectangle(cornerRadius: 12))
             .containerRelativeFrame(.horizontal) { width, _ in
                 let widthRatio: CGFloat = 0.72
                 return width * widthRatio
             }
+    }
+}
+
+extension View {
+    func ownRecordGround() -> some View {
+        background(Color.accentColor.opacity(OwnRecordCard.tintOpacity))
+            .background(Color(.secondarySystemGroupedBackground))
     }
 }

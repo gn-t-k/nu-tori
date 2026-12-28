@@ -9,6 +9,7 @@ struct SentTextBubbleView: View {
     let regeneration: Regeneration
     let isMealUndelivered: (MealCard) -> Bool
     let openMeal: (MealCard) -> Void
+    let repeatMeal: (MealCard) -> (() -> Void)?
     let amountQuestion: (MealCard) -> AmountQuestionView?
     let loadPhoto: (_ mealId: UUID, _ photoId: UUID) async -> UIImage?
 
@@ -102,8 +103,7 @@ struct SentTextBubbleView: View {
                         .accessibilityIdentifier("resend-as-conversation")
                 }
             }
-            .background(Color.accentColor.opacity(OwnRecordCard.tintOpacity))
-            .background(Color(.secondarySystemGroupedBackground))
+            .ownRecordGround()
         }
         .clipShape(RoundedRectangle(cornerRadius: 18))
         .modifier(BubbleWidth())
@@ -126,6 +126,7 @@ struct SentTextBubbleView: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .modifier(RepeatMealMenu(repeatMeal: repeatMeal(card)))
         .undeliveredRecord(isMealUndelivered(card))
         .accessibilityIdentifier("meal-card")
     }

@@ -40,6 +40,8 @@ public struct DishContents: Hashable, Sendable {
 
     public var row: DishRow { DishRow(contents: self) }
 
+    var isCopyable: Bool { progress == .settled && !ingredients.isEmpty }
+
     var reestimatesOnRename: Bool {
         ingredients.isEmpty
             || ingredients.contains { ingredient in

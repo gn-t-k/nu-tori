@@ -22,7 +22,7 @@ public enum HapticMoment: Sendable {
     public init?(_ edit: UserEdit, outcome: UserEdit.Outcome) {
         guard case .written = outcome else { return nil }
         switch edit {
-        case .saveWeight, .recordPhotoMeals, .recordUsualDishMeal,
+        case .saveWeight, .recordPhotoMeals, .recordUsualDishMeal, .repeatMeal,
             .correctMealTime, .deleteMeal, .addDish, .renameDish, .correctDishQuantity,
             .correctIngredientQuantity, .enterIngredient, .estimateIngredient, .deleteIngredient,
             .deleteDish,

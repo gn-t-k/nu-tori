@@ -22,7 +22,7 @@ public struct UsualDishCandidate: Hashable, Sendable {
         let shownDishes = Dictionary(
             cards.filter { !$0.state.awaitsPhotoEstimation }
                 .flatMap(\.contents.dishes)
-                .filter { $0.progress == .settled && !$0.ingredients.isEmpty }
+                .filter(\.isCopyable)
                 .map { ($0.dish.id, $0) },
             uniquingKeysWith: { first, _ in first })
         return usualDishes.dishIds.compactMap { shownDishes[$0] }.enumerated().map {

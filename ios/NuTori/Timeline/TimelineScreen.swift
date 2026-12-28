@@ -505,6 +505,7 @@ struct TimelineScreen: View {
                 regeneration: replyRegeneration(of: bubble),
                 isMealUndelivered: { timeline.isUndelivered(.meal($0)) },
                 openMeal: { send(.mealRequested($0.meal.id)) },
+                repeatMeal: { repeatMeal(of: $0) },
                 amountQuestion: { amountQuestion(of: $0) },
                 loadPhoto: mealActions.loadPhoto
             )
@@ -629,6 +630,7 @@ struct TimelineScreen: View {
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
+            .modifier(RepeatMealMenu(repeatMeal: repeatMeal(of: card)))
             .undeliveredLabel(isUndelivered)
             .accessibilityValue("\(card.sentTimeText)に送った")
             .accessibilityIdentifier("meal-card")
@@ -637,6 +639,14 @@ struct TimelineScreen: View {
         .modifier(OwnRecordCard())
         .undeliveredOpacity(isUndelivered)
         .ownRecordTime(card.sentTimeText)
+    }
+
+    private func repeatMeal(of card: MealCard) -> (() -> Void)? {
+        guard let mealRepeat = snapshot.mealRepeat(of: card) else { return nil }
+        return {
+            let recordedAt = now()
+            Task { await commit(.repeatMeal(mealRepeat, recordedAt: recordedAt)) }
+        }
     }
 
     private func amountQuestion(of card: MealCard) -> AmountQuestionView? {

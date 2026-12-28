@@ -273,4 +273,26 @@ struct UserEditTests {
             #expect(edit.aftermath(in: .gmt).requestsNutritionAuthorization)
         }
     }
+
+    @Suite("過去の食事と同じものを記録する編集")
+    struct RepeatingMeal {
+        let edit: UserEdit
+
+        init() throws {
+            let card = try MealCard.fixture(status: .estimated, nutrients: [.energyKcal: 100])
+            edit = .repeatMeal(try #require(MealRepeat(of: card)), recordedAt: card.meal.sentAt)
+        }
+
+        @Test("食後のフィードバックが届くまで追いかけ、くり返したことだけを観測に送ること")
+        func followsFeedbackAndReportsRepeat() {
+            #expect(edit.aftermath(in: .gmt).followUp == .estimation)
+            #expect(edit.aftermath(in: .gmt).usage == .written(.mealRepeated))
+        }
+
+        @Test("その場ではヘルスケアに書き出さず、栄養の書き出しの許可を求めること")
+        func requestsNutritionAuthorization() {
+            #expect(edit.healthExport == .none)
+            #expect(edit.aftermath(in: .gmt).requestsNutritionAuthorization)
+        }
+    }
 }

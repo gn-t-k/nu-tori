@@ -108,6 +108,10 @@ public struct TimelineSnapshot: Sendable {
         !usualDishCandidates.isEmpty && !requiresSubscription
     }
 
+    public func mealRepeat(of card: MealCard) -> MealRepeat? {
+        requiresSubscription ? nil : MealRepeat(of: card)
+    }
+
     public var asksFirstMeal: Bool {
         meals.isEmpty && !requiresSubscription
     }

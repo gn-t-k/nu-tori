@@ -15,6 +15,7 @@ public enum ClientUsageEvent: Sendable, Equatable {
     case mealRecorded(
         entry: MealDraft.Entry, photoCount: Int, mealCount: Int, captioned: Bool)
     case usualDishMealRecorded(filtered: Bool, outsideInitiallyShownCount: Int)
+    case mealRepeated
     case cameraCancelled
     case cameraPermissionNoticeShown
     case mealDeleted(status: MealEstimationStatus, sinceRecorded: Duration)
@@ -133,6 +134,7 @@ public enum ClientUsageEvent: Sendable, Equatable {
         case .screen: "screen"
         case .mealRecorded: "meal_recorded"
         case .usualDishMealRecorded: "usual_dish_meal_recorded"
+        case .mealRepeated: "meal_repeated"
         case .cameraCancelled: "camera_cancelled"
         case .cameraPermissionNoticeShown: "camera_permission_notice_shown"
         case .mealDeleted: "meal_deleted"
@@ -168,7 +170,8 @@ public enum ClientUsageEvent: Sendable, Equatable {
     public var screenToken: String? {
         switch self {
         case .weightRecorded, .weightCorrected, .weightInputCancelled, .usageDataTurnedOff,
-            .initialPullDuration, .mealRecorded, .usualDishMealRecorded, .cameraCancelled,
+            .initialPullDuration, .mealRecorded, .usualDishMealRecorded, .mealRepeated,
+            .cameraCancelled,
             .cameraPermissionNoticeShown,
             .mealDeleted, .mealTimeCorrected, .dishCorrected, .dishAdded, .dishDeleted,
             .unansweredNoticeLineTapped,
@@ -203,7 +206,7 @@ public enum ClientUsageEvent: Sendable, Equatable {
             ]
         case .weightCorrected(let place):
             ["place": .token(place.token)]
-        case .weightInputCancelled, .usageDataTurnedOff, .screen, .cameraCancelled,
+        case .weightInputCancelled, .usageDataTurnedOff, .screen, .mealRepeated, .cameraCancelled,
             .cameraPermissionNoticeShown, .mealTimeCorrected, .dishCorrected, .dishAdded,
             .dishDeleted,
             .unansweredNoticeLineTapped,

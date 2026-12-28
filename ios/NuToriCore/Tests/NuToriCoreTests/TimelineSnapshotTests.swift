@@ -280,4 +280,32 @@ struct TimelineSnapshotTests {
             }
         }
     }
+
+    @Suite("過去の食事と同じものを記録する操作")
+    struct RepeatingMeal {
+        let card: MealCard
+
+        init() throws {
+            card = try MealCard.fixture(status: .estimated, nutrients: [.energyKcal: 100])
+        }
+
+        @Test("全部の料理を写せる食事に出すこと")
+        func offersForCopyableMeal() throws {
+            let snapshot = try TimelineSnapshot.fixture(meals: [card])
+
+            #expect(
+                snapshot.mealRepeat(of: card)?.sourceDishIds == card.contents.dishes.map(\.dish.id))
+        }
+
+        @Test("サブスクリプションを求めているあいだは、出さないこと")
+        func withholdsWhileSubscriptionRequired() throws {
+            let snapshot = try TimelineSnapshot.fixture(
+                meals: [card],
+                subscriptionStatus: .regular(
+                    freeTrial: .available(lastDay: CalendarDay(year: 2026, month: 11, day: 1)),
+                    subscription: .none))
+
+            #expect(snapshot.mealRepeat(of: card) == nil)
+        }
+    }
 }

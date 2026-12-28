@@ -112,6 +112,18 @@ struct ClientUsageEventTests {
         }
     }
 
+    @Suite("過去の食事と同じものを記録したとき")
+    struct MealRepeated {
+        @Test("名前だけを送り、中身を持たないこと")
+        func hasNoFields() {
+            let event = ClientUsageEvent.mealRepeated
+
+            #expect(event.name == "meal_repeated")
+            #expect(event.fields.isEmpty)
+            #expect(event.screenToken == nil)
+        }
+    }
+
     @Suite("撮って食事を記録したとき")
     struct MealRecordedFromCamera {
         let event: ClientUsageEvent
