@@ -6,7 +6,7 @@
 
     #Preview("状態ごと", arguments: ReplyView.Sample.allCases) { sample in
         ReplyView(
-            reply: sample.reply, openMeal: { _ in }, applyMealCorrections: { _ in },
+            reply: sample.reply, openMeal: { _ in }, undoMealCorrections: {},
             loadPhoto: { _, photoId in UIImage.sampleMealPhoto(for: photoId) }
         )
         .padding()
@@ -53,11 +53,11 @@
                 case .correctingMeal:
                     TimelineReply(
                         id: UUID(), sentTextId: UUID(),
-                        body: "12:20 のカレーライスを半分に直しますね。下の「直す」を押すと変わります。",
+                        body: "12:20 のカレーライスを半分に直しました。",
                         isGrowing: false,
                         referencedMeals: [
                             .sampleEstimated(.sample(on: .sampleToday, at: 12, 20))
-                        ], mealCorrections: .sampleHalvedCurry(isApplied: false))
+                        ], mealCorrections: .corrected([.sampleHalvedCurry], canUndo: true))
                 }
             }
         }

@@ -430,14 +430,14 @@
             let mealId = Self.fixedId("66666666-6666-4666-8666-666666666666")
             let eatenAt = date(dayOffset: -1, hour: 19, minute: 30)
             let dishes = Self.curryWithRetortPouch(mealId: mealId)
-            let halved = dishes.compactMap { change -> MealCorrection? in
+            let corrections = dishes.compactMap { change -> MealCorrection? in
                 guard case .dish(let dish) = change, let quantity = dish.quantity else {
                     return nil
                 }
-                return .dishQuantity(
-                    dishId: dish.id, name: dish.name,
-                    change: .init(
-                        unit: quantity.unit, from: quantity.value, to: quantity.value / 2))
+                return MealCorrection(
+                    mealId: mealId, dishId: dish.id, name: dish.name,
+                    change: .dishQuantity(
+                        .init(unit: quantity.unit, from: quantity.value, to: quantity.value / 2)))
             }
             return .init(
                 records: [
@@ -452,11 +452,36 @@
                 startedOn: TimelineDayText.startedOn(for: clock.today().advanced(by: -1)),
                 answerSentText: { body in
                     body == "カレー半分残しちゃった"
-                        ? .replyWithMealCorrections(
-                            "昨日 19:30 のカレーライスを半分に直しますね。下の「直す」を押すと変わります。",
-                            mealIds: [mealId], halved)
+                        ? .replyCorrectingMeals(
+                            "昨日 19:30 のカレーライスを半分に直しました。",
+                            mealIds: [mealId], corrections, changes: dishes.map(Self.halved))
                         : nil
                 })
+        }
+
+        nonisolated private static func halved(_ change: SyncChange) -> SyncChange {
+            switch change {
+            case .dish(let dish):
+                .dish(
+                    SyncedDish(
+                        id: dish.id, mealId: dish.mealId, name: dish.name,
+                        quantity: dish.quantity.map {
+                            .init(value: $0.value / 2, unit: $0.unit, source: .corrected)
+                        },
+                        positionInMeal: dish.positionInMeal, version: dish.version + 1))
+            case .ingredient(let ingredient):
+                .ingredient(
+                    SyncedIngredient(
+                        id: ingredient.id, dishId: ingredient.dishId, name: ingredient.name,
+                        quantity: ingredient.quantity / 2,
+                        quantitySource: ingredient.quantitySource, unit: ingredient.unit,
+                        edibleGramsPerUnit: ingredient.edibleGramsPerUnit,
+                        positionInDish: ingredient.positionInDish,
+                        nutrientSource: ingredient.nutrientSource,
+                        nutrients: ingredient.nutrients))
+            // swiftlint:disable:next no_default_in_switch - 料理と材料のほかの変更は、量を持たない
+            default: change
+            }
         }
 
         private static let personalNotesAtTotalLength: [SyncChange] = {
