@@ -117,6 +117,10 @@
                 return listingSampleScenario(.estimatesPhoto)
             case .listingSampleTextMeal:
                 return listingSampleScenario(.estimatesText)
+            case .listingSampleNutritionLabel:
+                return listingSampleScenario(
+                    .estimatesNutritionLabel,
+                    mealFeedback: "朝が軽いぶん、昼にいつもの親子丼を食べても、夜はしっかりめで大丈夫です。")
             case .listingSampleBeforeWeighing:
                 return listingSampleScenario(.waitsForCorrection, weighedToday: false)
             case .listingSampleBeforeGoal:

@@ -15,6 +15,7 @@ enum ListingScene: String, CaseIterable {
     case weightTrend = "weight-trend"
     case dailyGuide = "daily-guide"
     case photoMeal = "photo-meal"
+    case nutritionLabel = "nutrition-label"
 
     @MainActor func launch() -> XCUIApplication {
         switch self {
@@ -28,12 +29,17 @@ enum ListingScene: String, CaseIterable {
             open(api: "listing-sample-before-weighing", now: .listingSampleMondayBeforeWeighing)
         case .stepPhoto:
             // 写真は LP の見本と同じ Wikimedia Commons の CC0（Ocdp）のおにぎりで、nu-tori の利用者の食事ではない。
-            open(api: "listing-sample", photo: "onigiri")
+            open(api: "listing-sample", photo: Self.sitePhoto("onigiri"))
         case .photoEstimated, .dish, .photoMeal, .todaySummary:
             // 写真と推定の結果は LP の見本のカレーライスと同じ（出どころは stepPhoto と同じ）
-            open(api: "listing-sample-photo-estimated", photo: "curry")
+            open(api: "listing-sample-photo-estimated", photo: Self.sitePhoto("curry"))
         case .textMeal:
             open(api: "listing-sample-text-meal")
+        case .nutritionLabel:
+            open(
+                api: "listing-sample-nutrition-label",
+                photo: Self.repositoryRoot.appending(
+                    path: "ios/NuToriUITests/ListingPhotos/onigiri-label.webp"))
         }
     }
 
@@ -52,6 +58,10 @@ enum ListingScene: String, CaseIterable {
                 && !app.otherElements["weight-notice"].exists
         case .photoEstimated:
             return Self.pickPhoto(app, until: "カレーライス")
+        case .nutritionLabel:
+            return Self.pickPhoto(app, until: "おにぎり")
+                && app.element("meal-feedback", containing: "夜はしっかりめ")
+                    .waitForExistence(timeout: 30)
         case .dish:
             guard Self.openTodaysPhotoMeal(app) else { return false }
             app.mealDish(named: "カレーライス").tap()
@@ -103,19 +113,19 @@ enum ListingScene: String, CaseIterable {
         case .stepWeigh, .photoEstimated: 5
         case .stepPhoto, .stepGuide: 2
         case .dish, .weeklyReview, .todaySummary, .goalProposals, .daySummary, .weekFood,
-            .weightTrend, .dailyGuide, .photoMeal:
+            .weightTrend, .dailyGuide, .photoMeal, .nutritionLabel:
             0
         }
     }
 
     @MainActor private func open(
-        api: String, now: UITestNow = .listingSampleWednesday, photo: String? = nil
+        api: String, now: UITestNow = .listingSampleWednesday, photo: URL? = nil
     ) -> XCUIApplication {
         let timeZone = "Asia/Tokyo"
         return .launched(
             account: "signed-in", api: api, healthLatestKilograms: nil,
             pickedPhotos: photo.map {
-                UITestPickedPhotos(source: .files([Self.photoPath($0)]))
+                UITestPickedPhotos(source: .files([$0.path(percentEncoded: false)]))
             },
             now: now,
             cacheHoldsRecords: true, timeZone: timeZone, japaneseLocale: true,
@@ -284,12 +294,12 @@ enum ListingScene: String, CaseIterable {
         return true
     }
 
-    private static func photoPath(_ name: String) -> String {
-        URL(filePath: #filePath)
-            .deletingLastPathComponent()
-            .deletingLastPathComponent()
-            .deletingLastPathComponent()
-            .appending(path: "site/public/landing-a/\(name).webp")
-            .path(percentEncoded: false)
+    private static func sitePhoto(_ name: String) -> URL {
+        repositoryRoot.appending(path: "site/public/landing-a/\(name).webp")
     }
+
+    private static let repositoryRoot = URL(filePath: #filePath)
+        .deletingLastPathComponent()
+        .deletingLastPathComponent()
+        .deletingLastPathComponent()
 }

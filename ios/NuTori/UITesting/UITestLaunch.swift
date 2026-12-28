@@ -363,6 +363,7 @@
             case listingSample = "listing-sample"
             case listingSamplePhotoEstimated = "listing-sample-photo-estimated"
             case listingSampleTextMeal = "listing-sample-text-meal"
+            case listingSampleNutritionLabel = "listing-sample-nutrition-label"
             case listingSampleBeforeWeighing = "listing-sample-before-weighing"
             case listingSampleBeforeGoal = "listing-sample-before-goal"
         }

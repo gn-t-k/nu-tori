@@ -94,6 +94,16 @@
             "チョコレート", quantity: 1, unit: "枚", ingredient: "ミルクチョコレート", grams: 50,
             foodNumber: "15116", nutrients(550, 5.8, 32.8, 56.5))
 
+        // 値は写真 `NuToriUITests/ListingPhotos/onigiri-label.webp` に写る、架空の栄養成分表示と同じ
+        static let labeledOnigiri = ListingSampleDish(
+            name: "おにぎり", quantityValue: 2, quantityUnit: "個",
+            ingredients: [
+                .init(
+                    name: "おにぎり", quantity: 2, unit: "個", edibleGramsPerUnit: 105,
+                    source: .nutritionLabel(basisGrams: 105),
+                    nutrients: nutrients(178, 3.1, 1.2, 38.6))
+            ])
+
         func changes(mealId: UUID, position: Int, id: (Int) -> UUID) -> [SyncChange] {
             let dishId = id(0)
             return [
