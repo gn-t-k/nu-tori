@@ -196,10 +196,10 @@ extension Components {
             ///
             /// - Remark: Generated from `#/components/schemas/AiUtteranceRecord/mealCorrections`.
             internal var mealCorrections: Components.Schemas.AiUtteranceRecord.MealCorrectionsPayload
-            /// undo_meal_corrections が届いたか
+            /// mealCorrections を undo_meal_corrections で元に戻せるか。available（戻せる）、unavailable（戻せない。直しが無いか、直した料理がどれもそのあとに変わった）、undone（元に戻した）。知らない値は unavailable とみなす
             ///
-            /// - Remark: Generated from `#/components/schemas/AiUtteranceRecord/mealCorrectionsUndone`.
-            internal var mealCorrectionsUndone: Swift.Bool
+            /// - Remark: Generated from `#/components/schemas/AiUtteranceRecord/mealCorrectionsUndo`.
+            internal var mealCorrectionsUndo: Swift.String
             /// Creates a new `AiUtteranceRecord`.
             ///
             /// - Parameters:
@@ -208,21 +208,21 @@ extension Components {
             ///   - sentTextId: 応える送った文章の ID。時刻とタイムゾーンはこの文章のものを使う
             ///   - mealIds: 指し示す食事の ID。並びが返事の中の並び。食事が消えても残る
             ///   - mealCorrections: この返事を書いたときに、サーバーが当てた食事の直し。記録が消えても変わっても、元に戻しても残る
-            ///   - mealCorrectionsUndone: undo_meal_corrections が届いたか
+            ///   - mealCorrectionsUndo: mealCorrections を undo_meal_corrections で元に戻せるか。available（戻せる）、unavailable（戻せない。直しが無いか、直した料理がどれもそのあとに変わった）、undone（元に戻した）。知らない値は unavailable とみなす
             internal init(
                 id: Swift.String,
                 body: Swift.String,
                 sentTextId: Swift.String,
                 mealIds: [Swift.String],
                 mealCorrections: Components.Schemas.AiUtteranceRecord.MealCorrectionsPayload,
-                mealCorrectionsUndone: Swift.Bool
+                mealCorrectionsUndo: Swift.String
             ) {
                 self.id = id
                 self.body = body
                 self.sentTextId = sentTextId
                 self.mealIds = mealIds
                 self.mealCorrections = mealCorrections
-                self.mealCorrectionsUndone = mealCorrectionsUndone
+                self.mealCorrectionsUndo = mealCorrectionsUndo
             }
             internal enum CodingKeys: String, CodingKey {
                 case id
@@ -230,7 +230,7 @@ extension Components {
                 case sentTextId
                 case mealIds
                 case mealCorrections
-                case mealCorrectionsUndone
+                case mealCorrectionsUndo
             }
         }
         /// kind が daily_guide の変更の record。1日の目安は消えない
@@ -2721,7 +2721,7 @@ extension Components {
                 case accountSettings
             }
         }
-        /// 返事が当てた食事の直しを元に戻す。サーバーが戻すのは、dish_name・dish_deletion・ingredient_deletion のどれかがある料理で、直す前の料理を新しい ID で同じ食事に作る。量だけを直した料理は、端末が update_dish と update_ingredient で戻す。直したあとに変えた料理は戻さない。断らない
+        /// 返事が当てた食事の直しを元に戻す。直した料理を消し、直す前の料理を新しい ID で同じ食事に作る。直したあとに変わった料理は戻さない。戻せる料理が残っていなければ記録を変えず、返事の今の状態を ai_utterance の変更で届け直す。断らない
         ///
         /// - Remark: Generated from `#/components/schemas/UndoMealCorrectionsWrite`.
         internal struct UndoMealCorrectionsWrite: Codable, Hashable, Sendable {
