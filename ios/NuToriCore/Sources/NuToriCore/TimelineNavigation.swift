@@ -8,8 +8,15 @@ public struct TimelineNavigation: Equatable, Sendable {
 
     public mutating func receive(_ event: Event, on snapshot: TimelineSnapshot) -> [Effect] {
         switch event {
-        case .dayRingTapped(let day):
+        case .daySummaryRequested(let day):
             presentation = .daySummary(day)
+        case .todayIntakeTapped:
+            guard opensDayListFromTodayIntake(on: snapshot) else {
+                presentation = .daySummary(snapshot.today)
+                return []
+            }
+            presentation = .dayList
+            return [.dismissKeyboard]
         case .accountTapped:
             presentation = .account
         case .personalNotesTapped:
@@ -116,12 +123,18 @@ public struct TimelineNavigation: Equatable, Sendable {
         case .composerTapped, .timelineLeft:
             hideCameraNotice()
             closeCamera()
+            closeDayList()
         case .composerFocused:
             closeCamera()
+            closeDayList()
         case .timelineScrolled:
             hideCameraNotice()
         }
         return []
+    }
+
+    public func opensDayListFromTodayIntake(on snapshot: TimelineSnapshot) -> Bool {
+        presentation != .dayList && !snapshot.pastDays.isEmpty
     }
 
     public enum Route: Hashable, Sendable {
@@ -136,6 +149,7 @@ public struct TimelineNavigation: Equatable, Sendable {
 
     public enum Presentation: Equatable, Sendable {
         case daySummary(CalendarDay)
+        case dayList
         case account
         case personalNotes
         case mealFeedbackInterest
@@ -149,8 +163,9 @@ public struct TimelineNavigation: Equatable, Sendable {
         fileprivate var returnsToTimeline: Bool {
             switch self {
             case .weightEntry(.showing), .usualDishes: true
-            case .daySummary, .account, .personalNotes, .mealFeedbackInterest, .paywall,
-                .weightEntry(.preparing), .camera, .photoPicker, .cameraPermissionNotice:
+            case .daySummary, .dayList, .account, .personalNotes, .mealFeedbackInterest,
+                .paywall, .weightEntry(.preparing), .camera, .photoPicker,
+                .cameraPermissionNotice:
                 false
             }
         }
@@ -162,7 +177,8 @@ public struct TimelineNavigation: Equatable, Sendable {
     }
 
     public enum Event: Equatable, Sendable {
-        case dayRingTapped(CalendarDay)
+        case daySummaryRequested(CalendarDay)
+        case todayIntakeTapped
         case accountTapped
         case personalNotesTapped
         case mealFeedbackInterestTapped
@@ -218,6 +234,12 @@ public struct TimelineNavigation: Equatable, Sendable {
 
     private mutating func closeCamera() {
         if presentation.isCamera {
+            presentation = nil
+        }
+    }
+
+    private mutating func closeDayList() {
+        if presentation == .dayList {
             presentation = nil
         }
     }

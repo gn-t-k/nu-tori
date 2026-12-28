@@ -10,6 +10,8 @@ struct TimelineComposer: View {
     let canSend: Bool
     let isSending: Bool
     let requiresSubscription: Bool
+    let intake: DayIntake?
+    let intakeOpensDayList: Bool
     let preparingWeightEntry: Bool
     let showsCameraNotice: Bool
     let showsUsualDishes: Bool
@@ -18,6 +20,7 @@ struct TimelineComposer: View {
     let addMealMenuRequests: Int
     let row: (_ draft: ComposerDraft, _ fieldFocused: Bool) -> ComposerRow
     let loadPhoto: (_ photoId: UUID) async -> UIImage?
+    let onIntake: () -> Void
     let onEdit: (_ change: (inout TextDraft) -> Void) -> Void
     let onAttachUsualDish: (UsualDishCandidate) -> Void
     let onRemoveUsualDish: (_ dishId: UUID) -> Void
@@ -37,6 +40,12 @@ struct TimelineComposer: View {
                     .padding(.horizontal)
             }
             VStack(spacing: 8) {
+                if let intake, !leavesOnlyFieldAboveKeyboard {
+                    TodayIntakeButton(
+                        intake: intake, opensDayList: intakeOpensDayList, open: onIntake
+                    )
+                    .transition(.opacity)
+                }
                 rowAboveField
                 Group {
                     if dynamicTypeSize.isAccessibilitySize {
@@ -74,6 +83,8 @@ struct TimelineComposer: View {
                 }
                 aiReplyNote
             }
+            .animation(Self.motion, value: intake)
+            .animation(Self.motion, value: leavesOnlyFieldAboveKeyboard)
             .animation(Self.motion, value: row(draft, fieldFocused) == .hidden)
             .animation(Self.motion, value: draft.photos)
             .animation(Self.motion, value: loadingPhotoCount)
@@ -113,6 +124,10 @@ struct TimelineComposer: View {
     @ScaledMetric(relativeTo: .body) private var weightScaleIconSize: CGFloat = 24
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.openURL) private var openURL
+
+    private var leavesOnlyFieldAboveKeyboard: Bool {
+        dynamicTypeSize.isAccessibilitySize && fieldFocused
+    }
 
     @ViewBuilder private var circleButtons: some View {
         AddMealMenuButton(

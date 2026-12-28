@@ -90,6 +90,10 @@ public final class ComposerDraftKeeper {
 
     public var canSend: Bool { draft.canSend && loadingPhotoCount == 0 && !isSending }
 
+    public var usualDishesAwaitingSend: [UsualDishCandidate] {
+        isSending ? [] : draft.usualDishes.map(\.candidate)
+    }
+
     public var canTakePhoto: Bool { canAddPhoto && !capture.awaitsPhoto && !isSending }
 
     public func pickPhotos(

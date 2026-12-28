@@ -306,10 +306,7 @@ struct TimelineTests {
 
             @Test("体重を記録した日だけ、記録したことを持つこと")
             func marksOnlyDayOfRecord() {
-                #expect(
-                    timeline.days.map(\.ring) == [
-                        DayRing(hasWeightRecord: false), DayRing(hasWeightRecord: true),
-                    ])
+                #expect(timeline.days.map(\.ring.hasWeightRecord) == [false, true])
             }
         }
 
@@ -335,7 +332,7 @@ struct TimelineTests {
 
             @Test("記録したことにしないこと")
             func doesNotMarkRing() {
-                #expect(timeline.days.first?.ring == DayRing(hasWeightRecord: false))
+                #expect(timeline.days.first?.ring.hasWeightRecord == false)
             }
         }
     }
