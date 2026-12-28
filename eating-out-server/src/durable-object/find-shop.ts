@@ -6,7 +6,6 @@ import { listShops, type Shop } from "./list-shops";
 
 const { shopNames } = catalogTables;
 
-// 別の店の値を返さないよう、正式な名前と呼び名が違う店に当たるときも、店を決めない
 export const findShop = (db: CatalogDatabase, words: string): Shop | undefined => {
   const nameKey = normalizeName(words);
   const calledShopIds = db

@@ -1,7 +1,6 @@
 export type KeyName = "stop" | "grow";
 export type ConfiguredKeys = Record<KeyName, string | undefined>;
 
-// 渡された鍵と合う鍵の名前を返す。置かれていない鍵は、誰にも合わない
 export const listHeldKeys = async (
   request: Request,
   configured: ConfiguredKeys,

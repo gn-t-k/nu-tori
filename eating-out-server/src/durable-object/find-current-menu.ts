@@ -6,7 +6,6 @@ const { checkConfirmations, checks, menuRetractions } = catalogTables;
 
 export type CurrentMenu = { menuId: number; sourceUrl: string; checkedAt: Date };
 
-// 今の表は、取り消していない表のうち、最後に確かめたもの
 export const findCurrentMenu = (db: CatalogDatabase, shopId: number): CurrentMenu | undefined =>
   db
     .select({

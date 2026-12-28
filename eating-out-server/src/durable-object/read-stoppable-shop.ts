@@ -7,7 +7,6 @@ import type { Shop } from "./list-shops";
 
 const { checks, shopDomains } = catalogTables;
 
-// 最後の確かめが別の URL で失敗していても、返している値を取ったサイトの停止に当たるよう、今の表の URL も見る
 export const readStoppableShop = (db: CatalogDatabase, shop: Shop): StoppableShop => {
   const domains = db
     .select({ domain: shopDomains.domain })

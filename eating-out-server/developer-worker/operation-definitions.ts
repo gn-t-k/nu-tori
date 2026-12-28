@@ -11,7 +11,6 @@ import type { KeyName } from "./list-held-keys";
 export type OperationsBinding = Service<typeof DeveloperOperations>;
 
 export type OperationDefinition = {
-  // どれか1つを持っていればよい
   allowedKeys: readonly KeyName[];
   run: (
     operations: OperationsBinding,
@@ -19,7 +18,6 @@ export type OperationDefinition = {
   ) => R.ResultAsync<StopPreview | StopChange, DeveloperRequestError>;
 };
 
-// DeveloperOperations に操作を足したら、下の表に足すまで型検査が通らない
 type OperationName = Exclude<keyof DeveloperOperations, keyof WorkerEntrypoint>;
 
 const define = <Schema extends z.ZodType>(definition: {

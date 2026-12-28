@@ -5,16 +5,19 @@ import type { FailedAnswer, NotFoundAnswer } from "../search-answer";
 
 export type Failure = { reason: FailureReason; failedAt: Date };
 
-// failures は新しい順。表も失敗の記録も無い店は、まだ公表を見つけていない店として答える
 export const composeAnswerWithoutMenu = (
   shop: string,
-  failures: readonly Failure[],
+  failuresNewestFirst: readonly Failure[],
   now: Date,
 ): NotFoundAnswer | FailedAnswer => {
-  const latest = failures[0] ?? { reason: "not_published", failedAt: now };
+  const latest = failuresNewestFirst[0] ?? { reason: "not_published", failedAt: now };
   const retryAfterSeconds = (reason: Exclude<FailureReason, "value_rejected">) =>
     computeRetryAfterSeconds(
-      { reason, consecutiveCount: countConsecutive(failures, reason), failedAt: latest.failedAt },
+      {
+        reason,
+        consecutiveCount: countConsecutive(failuresNewestFirst, reason),
+        failedAt: latest.failedAt,
+      },
       now,
     );
   return match(latest.reason)
@@ -38,9 +41,14 @@ export const composeAnswerWithoutMenu = (
     .exhaustive();
 };
 
-const countConsecutive = (failures: readonly Failure[], reason: FailureReason): number => {
-  const firstOther = failures.findIndex((failure) => !sharesInterval(failure.reason, reason));
-  return Math.max(1, firstOther === -1 ? failures.length : firstOther);
+const countConsecutive = (
+  failuresNewestFirst: readonly Failure[],
+  reason: FailureReason,
+): number => {
+  const firstOther = failuresNewestFirst.findIndex(
+    (failure) => !sharesInterval(failure.reason, reason),
+  );
+  return Math.max(1, firstOther === -1 ? failuresNewestFirst.length : firstOther);
 };
 
 const sharesInterval = (a: FailureReason, b: FailureReason): boolean =>

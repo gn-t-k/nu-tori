@@ -1,4 +1,3 @@
--- target は、scope が service なら空、domain ならそろえたドメイン、shop ならそろえた店の正式な名前
 CREATE TABLE stops (
   id INTEGER PRIMARY KEY,
   scope TEXT NOT NULL,

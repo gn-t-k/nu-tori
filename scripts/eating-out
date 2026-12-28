@@ -103,7 +103,6 @@ const readKeychain = (account) => {
 };
 
 const send = async (env, key, body) => {
-  // 手元の wrangler dev とテストのためだけに、送り先を差し替えられる
   const origin = process.env.NU_TORI_EATING_OUT_DEVELOPER_ORIGIN ?? ORIGINS[env];
   const response = await fetch(`${origin}/operations`, {
     method: "POST",

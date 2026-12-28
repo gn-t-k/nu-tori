@@ -5,7 +5,6 @@ import { catalogTables } from "./catalog-tables";
 
 const { menuItems, menuItemSizes, menuRetractions, menus } = catalogTables;
 
-// 取り消していない表を、読んだ順に並べる
 export const readValueHistory = (db: CatalogDatabase, shopId: number): ReadMenu[] => {
   const sizesByMenu = Map.groupBy(
     db

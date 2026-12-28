@@ -14,10 +14,9 @@ export class DeveloperOperations extends WorkerEntrypoint<Env> {
     return { changed, ...(await previewStop(this.env, target)) };
   }
 
-  // 途中で落ちても値が返らないよう、先に止める
   async erase(shop: string): Promise<StopChange> {
     const { changed, affectedShops } = await this.stop({ scope: "shop", shop }, "operator");
-    const erased = await getCatalogDurableObject(this.env).eraseShop(shop);
+    const erased = await getCatalogDurableObject(this.env).eraseShopValues(shop);
     return { changed: changed || erased, affectedShops };
   }
 
@@ -26,7 +25,6 @@ export class DeveloperOperations extends WorkerEntrypoint<Env> {
   }
 }
 
-// 値のデータベースが壊れていても、止める・再開するは済ませて返す
 const previewStop = (env: Env, target: StopTarget): Promise<StopPreview> =>
   getCatalogDurableObject(env)
     .listAffectedShops(target)

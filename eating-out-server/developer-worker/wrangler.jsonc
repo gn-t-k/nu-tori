@@ -1,6 +1,5 @@
 {
   "$schema": "../node_modules/wrangler/config-schema.json",
-  // 開発者の入口。上の階層は開発用で、本番は env.production
   "name": "nu-tori-eating-out-developer-development",
   "main": "index.ts",
   "compatibility_date": "2026-08-22",

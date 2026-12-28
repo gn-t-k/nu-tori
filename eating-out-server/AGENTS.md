@@ -8,4 +8,4 @@
 - 本体の entrypoint も2つ。使う側に渡す `EatingOut` に止める・消す・増やす操作を足さず、`DeveloperOperations` に足す
 - Durable Object は、値（`CatalogDurableObject`）と停止（`StopsDurableObject`）に分ける。値を前の時点に戻しても、止めたことが消えないようにするため。止める操作は、停止を先に書く
 - 止まっているかの判定は `src/durable-object/read-stops.ts` だけで作る。値を返す前、取りに行く前、書く前に見る
-- 止める・消す・再開するのは `scripts/eating-out`（使い方は引数なしで出る）。コマンドが効かないときは、`wrangler.jsonc` の `ALL_STOPPED` を `"true"` にして出す
+- 止める・消す・再開するのは `scripts/eating-out`（使い方は引数なしで出る）。コマンドが効かないときは、`wrangler.jsonc` の `ALL_STOPPED` を `"true"` にして出す（`"false"` のほかは、どの値でも止まる）。消すのは値と確かめた記録だけで、店の名前・呼び名・ドメインは、止めた店を見分け直すために残す

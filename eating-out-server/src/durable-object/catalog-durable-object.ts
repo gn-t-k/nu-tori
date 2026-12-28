@@ -54,8 +54,7 @@ export class CatalogDurableObject extends DurableObject<Env> {
     return findAffectedShops(drizzle(this.ctx.storage), target).map(({ name }) => name);
   }
 
-  // 消したかを返す。止めた店を見分け直せるよう、shops・shop_domains・shop_names は残す
-  eraseShop(name: string): boolean {
+  eraseShopValues(name: string): boolean {
     const db = drizzle(this.ctx.storage);
     return this.ctx.storage.transactionSync(
       () =>

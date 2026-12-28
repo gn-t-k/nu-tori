@@ -1,8 +1,6 @@
 import { isHitByStop, type StoppableShop } from "../domain/is-hit-by-stop";
 import { getStopsDurableObject } from "./get-stops-durable-object";
 
-// 止まっているかの判定はここだけで作る。店を渡さないときは、全体が止まっているかを答える。
-// 停止を読めないときは、止まっているとみなす
 export const readStops = async (
   env: Pick<Env, "ALL_STOPPED" | "STOPS">,
 ): Promise<(shop?: StoppableShop) => boolean> => {

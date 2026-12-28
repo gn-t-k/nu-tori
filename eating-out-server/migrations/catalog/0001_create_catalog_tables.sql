@@ -1,4 +1,3 @@
--- どの表も足すだけで、書き換えない。店の値を消すのは erase だけで、checks・searches・menus の店の行を消すと、子孫は外部キーの CASCADE で消える
 CREATE TABLE shops (
   id INTEGER PRIMARY KEY,
   name TEXT NOT NULL UNIQUE
@@ -101,7 +100,6 @@ CREATE TABLE checks (
 );
 CREATE INDEX checks_shop_id_started_at ON checks (shop_id, started_at);
 
--- shop_id は、別の店の表を指せないようにするため
 CREATE TABLE check_confirmations (
   check_id INTEGER PRIMARY KEY,
   shop_id INTEGER NOT NULL,

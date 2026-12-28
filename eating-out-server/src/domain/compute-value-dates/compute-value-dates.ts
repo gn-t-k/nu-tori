@@ -5,13 +5,11 @@ export type ReadMenu = { readAt: Date; sizes: ReadMenuSize[] };
 export type ReadMenuSize = {
   name: string;
   size: string | null;
-  // 比べる値。並び順は、どの表でも同じにそろえて渡す
   values: (number | null)[];
 };
 
 export type ValueDates = { firstRegisteredAt: Date; valuesChangedAt: Date };
 
-// 品名と大きさの字をそろえた鍵ごとに、表から表への値の組を比べる。同じ鍵の行が1つの表に2つ以上あっても、組として比べる
 export const computeValueDates = (
   menus: readonly ReadMenu[],
 ): ((name: string, size: string | null) => ValueDates | undefined) => {

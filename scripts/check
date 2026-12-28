@@ -192,7 +192,6 @@ $(git -C "$root" ls-files --others --exclude-standard)"
     done
 }
 
-# server=true は eating-out-server=true の一部でもあるので、行ごと比べる
 is_picked() {
     grep -qxF "$1=true" <<< "$2"
 }

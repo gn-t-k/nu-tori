@@ -22,11 +22,11 @@ export const findMenuItems = (menu: Menu, words: string): MenuSearchResult => {
     : toResult(hitsWithoutAskedSize, "name");
 };
 
-// 店の品名は80字までなので、大きさを足してもこれを超える言葉は、どの品とも文字が同じにならない
-const maximumWordsLength = 100;
+const maximumNameLength = 80;
+const maximumSizeLength = 20;
+const maximumWordsLength = maximumNameLength + maximumSizeLength;
 
-// item が無いのは、値の検査で落とした行。「1件に決まった」かは、落とした行も数えて決める
-type Candidate = { name: string; sizes: (string | null)[]; item: MenuItem | undefined };
+type Candidate = { name: string; sizes: (string | null)[]; item: MenuItem | "rejected" };
 
 type SizePicker = (
   sizes: Candidate["sizes"],
@@ -39,7 +39,11 @@ const toCandidates = (menu: Menu): Candidate[] => [
     sizes: item.sizes.map(({ size }) => size),
     item,
   })),
-  ...menu.rejectedSizes.map(({ name, size }) => ({ name, sizes: [size], item: undefined })),
+  ...menu.rejectedSizes.map(({ name, size }) => ({
+    name,
+    sizes: [size],
+    item: "rejected" as const,
+  })),
 ];
 
 const findLongest = (
@@ -98,7 +102,7 @@ const toItemKeyWithoutBrackets = (name: string): string =>
 
 const toResult = (hits: readonly Candidate[], matchOfOne: "exact" | "name"): MenuSearchResult => {
   const items = hits.flatMap(({ item, sizes }) =>
-    item === undefined
+    item === "rejected"
       ? []
       : [{ ...item, sizes: item.sizes.filter(({ size }) => sizes.includes(size)) }],
   );

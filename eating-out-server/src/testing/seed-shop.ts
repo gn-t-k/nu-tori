@@ -16,7 +16,6 @@ export type SeedMenu = {
 type SeedSize = {
   size: string | null;
   kcal: number;
-  // たんぱく質、脂質、炭水化物、食塩。無ければ、kcal だけを公表している店
   others?: [number, number, number, number];
   nutrients?: { nutrient: string; amount: number; unit: string }[];
 };

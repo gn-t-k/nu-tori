@@ -27,7 +27,6 @@ export class StopsDurableObject extends DurableObject<Env> {
       .map(toStopTarget);
   }
 
-  // 止めたかを返す。もう止まっていれば何もしない
   stop(target: StopTarget, reason: StopReason): boolean {
     const db = drizzle(this.ctx.storage);
     const row = toStopRow(target);
@@ -38,7 +37,6 @@ export class StopsDurableObject extends DurableObject<Env> {
     return true;
   }
 
-  // 再開したかを返す。終えるのは同じ単位の停止だけ
   resume(target: StopTarget): boolean {
     const db = drizzle(this.ctx.storage);
     const openStops = findOpenStops(db, toStopRow(target));
