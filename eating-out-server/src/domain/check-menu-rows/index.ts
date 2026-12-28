@@ -1,4 +1,5 @@
 export {
+  type CheckReport,
   checkMenuRows,
   isRememberedRow,
   type MenuCheck,

@@ -56,6 +56,8 @@ describe("店の表の登録", () => {
         menu: "added",
         savedSizeCount: table.rows.length,
         rejectedRows: [],
+        unreadRows: { count: 0, examples: [] },
+        tableDate: null,
       });
       expect(await search("見本丼")).toMatchObject({
         answer: "found",
@@ -116,6 +118,8 @@ describe("店の表の登録", () => {
         menu: "added",
         savedSizeCount: table.rows.length - 1,
         rejectedRows: [{ name: "見本丼", size: null, reason: "numbers_not_on_line" }],
+        unreadRows: { count: 0, examples: [] },
+        tableDate: null,
       });
       expect(await search("見本丼")).toMatchObject({ reason: "value_rejected" });
       expect(await search("見本カレー")).toMatchObject({ answer: "found" });

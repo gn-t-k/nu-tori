@@ -1,18 +1,29 @@
 import type { MenuRow } from "../menu-row";
-import type { IndexedLine, LineIndex } from "./index-lines";
+import type { SourceCell } from "../source-page";
 import type { LabelMatcher } from "./create-label-matcher";
+import type { IndexedLine, LineIndex } from "./index-lines";
 
-export type PlacedRow = { row: MenuRow; line: IndexedLine };
-export type RowPlacement = PlacedRow | { row: MenuRow; line: undefined };
+export type RowOnLine = { row: MenuRow; line: IndexedLine };
+
+// 左右2段の表では、cells と label は、行のうち自分の段だけを指す
+export type PlacedRow = RowOnLine & { cells: SourceCell[]; label: string };
+export type UnplacedRow = { row: MenuRow; line: undefined };
+export type RowPlacement = PlacedRow | UnplacedRow;
+
+export const isPlaced = <Placed extends RowOnLine>(
+  placement: Placed | UnplacedRow,
+): placement is Placed => placement.line !== undefined;
 
 export const placeRows = (
   rows: readonly MenuRow[],
   index: LineIndex,
   labels: { name: LabelMatcher; size: LabelMatcher },
-): RowPlacement[] => {
+): (RowOnLine | UnplacedRow)[] => {
   let previousIndex = -1;
   return rows.map((row) => {
-    const candidates = findLinesWithRowNumbers(row, index);
+    const candidates = (index.linesByNumber.get(row.kcal) ?? []).filter(({ numbers }) =>
+      hasRowNumbers(numbers, row),
+    );
     const named = candidates.filter((line) => labels.name.isOnLine(row.name, line));
     const sized = named.filter((line) => row.size === null || labels.size.isOnLine(row.size, line));
     const [closest = []] = [sized, named, candidates].filter((lines) => lines.length > 0);
@@ -22,17 +33,16 @@ export const placeRows = (
   });
 };
 
-const findLinesWithRowNumbers = (
+export const hasRowNumbers = (
+  numbers: readonly number[],
   { kcal, protein, fat, carbohydrate, salt, others }: MenuRow,
-  { linesByNumber }: LineIndex,
-): IndexedLine[] => {
+): boolean => {
   const nutritionLabelOrder = [kcal, protein, fat, carbohydrate, salt].filter(
     (amount) => amount !== null,
   );
-  return (linesByNumber.get(kcal) ?? []).filter(
-    ({ numbers }) =>
-      includesInOrder(numbers, nutritionLabelOrder) &&
-      others.every(({ amount }) => numbers.includes(amount)),
+  return (
+    includesInOrder(numbers, nutritionLabelOrder) &&
+    others.every(({ amount }) => numbers.includes(amount))
   );
 };
 

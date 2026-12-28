@@ -147,13 +147,16 @@ describe("書き出した行と、元の表の照らし合わせ", () => {
     });
 
     test("落ちた行が3割ちょうどなら残りを受け、3割を超えたら表ごと断ること", () => {
-      const rows = table.rows.slice(3, 13);
-      const results = [3, 4].map((count) => {
-        const [first, ...rest] = rows.map((row, index) =>
-          index < count ? { ...row, kcal: 9999 } : row,
-        );
-        return first && check({ ...table, rows: [first, ...rest] }).result;
-      });
+      const total = table.rows.length;
+      const results = [Math.floor(total * 0.3), Math.floor(total * 0.3) + 1].map(
+        (count) =>
+          check({
+            ...table,
+            rows: mapRows(table.rows, (row, index) =>
+              index < count ? { ...row, kcal: 9999 } : row,
+            ),
+          }).result,
+      );
       expect(results).toEqual(["accepted", "rejected"]);
     });
 
@@ -249,7 +252,7 @@ describe("書き出した行と、元の表の照らし合わせ", () => {
 
     test("元の表に書かれていない栄養の名前の行を落とすこと", () => {
       expect(listReasonsWithOther(["食物", "繊維"], "カルシウム")).toEqual([
-        "nutrient_not_in_table",
+        "nutrient_not_labeled",
       ]);
     });
   });

@@ -1,4 +1,4 @@
-import type { RejectedRow, TableRejection } from "./check-menu-rows";
+import type { CheckReport, TableRejection } from "./check-menu-rows";
 import type { MenuRow, NonEmpty } from "./menu-row";
 import type { Domain } from "./parse-domain";
 import type { OfficialUrl } from "./parse-official-url";
@@ -36,12 +36,11 @@ export type Registration = SourceRequest & {
 };
 
 export type RegisterAnswer =
-  | {
+  | ({
       result: "registered";
       menu: "added" | "unchanged";
       savedSizeCount: number;
-      rejectedRows: RejectedRow[];
-    }
+    } & CheckReport)
   | {
       result: "refused";
       failure:
@@ -50,6 +49,6 @@ export type RegisterAnswer =
         | { reason: "retracted" }
         | NameConflict;
     }
-  | { result: "table_rejected"; rejection: TableRejection; rejectedRows: RejectedRow[] };
+  | ({ result: "table_rejected"; rejection: TableRejection } & CheckReport);
 
 export type NameConflict = { reason: "name_of_another_shop"; names: string[] };

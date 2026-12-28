@@ -1,19 +1,18 @@
-import type { SourceCell } from "../source-page";
 import type { NonEmpty } from "../menu-row";
-import type { IndexedLine } from "./index-lines";
+import type { SourceCell } from "../source-page";
+import { measureRun } from "./measure-run";
+import type { PlacedRow } from "./place-rows";
 import { toLabel, toLabelParts } from "./to-label";
 
-export const isCenteredBesideLines = (text: string, lines: NonEmpty<IndexedLine>): boolean => {
+export const isCenteredBesideLines = (
+  text: string,
+  [first, ...rest]: NonEmpty<PlacedRow>,
+): boolean => {
   const label = toLabelParts(text).join("");
-  const top = Math.min(...lines.map(({ y }) => y));
-  const bottom = Math.max(...lines.map(({ y }) => y));
-  const middle = (top + bottom) / 2;
-  const pitch =
-    lines.length > 1 ? (bottom - top) / (lines.length - 1) : lines[0].height * singleLinePitch;
-  const margin = pitch * searchedMarginInPitches;
-  const numbersStart = Math.min(...lines.map(findNumbersStart));
-  const fragments = lines[0].page.cells
-    .filter(({ x, y }) => x < numbersStart && y > top - margin && y < bottom + margin)
+  const { middle, pitch, isBeside } = measureRun([first.line, ...rest.map(({ line }) => line)]);
+  const numbersStart = Math.min(...[first, ...rest].map(findNumbersStart));
+  const fragments = first.line.page.cells
+    .filter((cell) => cell.x < numbersStart && isBeside(cell))
     .filter((cell) => isFragmentOf(cell, label));
   const [whole] = fragments
     .filter((cell) => toLabelParts(cell.text).join("") === label)
@@ -30,12 +29,10 @@ export const isCenteredBesideLines = (text: string, lines: NonEmpty<IndexedLine>
   );
 };
 
-const singleLinePitch = 1.6;
-const searchedMarginInPitches = 0.9;
 const minimumWrittenShare = 0.8;
 const toleratedOffsetInPitches = 0.4;
 
-const findNumbersStart = ({ cells }: IndexedLine): number =>
+const findNumbersStart = ({ cells }: PlacedRow): number =>
   cells.find(({ text }) => /^[\d,.]+$/u.test(text.normalize("NFKC").trim()))?.x ?? Infinity;
 
 const isFragmentOf = (cell: SourceCell, label: string): boolean => {

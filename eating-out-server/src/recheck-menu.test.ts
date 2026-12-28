@@ -47,6 +47,8 @@ describe("登録した店の表の確かめ直し", () => {
           result: "rejected",
           rejection: { reason: "too_many_rejected_rows", rejectedCount: 1, rowCount: 1 },
           rejectedRows: [],
+          unreadRows: null,
+          tableDate: null,
         },
       });
       expect(await search()).toMatchObject({ ...found(700), stale: false, working: false });

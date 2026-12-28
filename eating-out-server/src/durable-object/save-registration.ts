@@ -53,13 +53,13 @@ export const saveRegistration = (
     .get();
   const { contentHash } = registration;
   return match(registration.check)
-    .with({ result: "rejected" }, ({ rejection, rejectedRows }): RegisterAnswer => {
+    .with({ result: "rejected" }, ({ result: _result, rejection, ...report }): RegisterAnswer => {
       db.insert(checkFailures).values({ checkId, reason: "value_rejected", failedAt: now }).run();
       db.insert(checkRejectedContents).values({ checkId, contentHash, readerVersion }).run();
-      return { result: "table_rejected", rejection, rejectedRows };
+      return { result: "table_rejected", rejection, ...report };
     })
     .with({ result: "accepted" }, (check): RegisterAnswer => {
-      const { items, rejectedRows } = check;
+      const { result: _result, items, ...report } = check;
       const menu = toCheckedMenu(contentHash, check);
       const sameMenuId = findSameCurrentMenu(db, shopId, menu);
       const menuId = sameMenuId ?? insertMenu(db, { ...menu, shopId, readAt: now });
@@ -68,7 +68,7 @@ export const saveRegistration = (
         result: "registered",
         menu: sameMenuId === undefined ? "added" : "unchanged",
         savedSizeCount: items.reduce((count, { sizes }) => count + sizes.length, 0),
-        rejectedRows,
+        ...report,
       };
     })
     .exhaustive();
