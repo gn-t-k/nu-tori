@@ -26,7 +26,7 @@ Preconditions:
 
 - **自分で直す・止める。** `$S/ui-test.sh EditPersonalNotesUITests`
 - **全部の字数の上限（`personal-note-long`）。** `$S/ui-test.sh EditPersonalNotesAtTotalLengthUITests`
-- **1つの字数の上限（`personal-note-long`）。** UI テストは無い。`$S/launch.sh "$run" signed-in online` で開いて「追加」（`personal-note-add`）を押し、501 字を貼る。欄（`personal-note-body`）に 500 字だけ残り、「保存」を押すと一覧の行に出る
+- **1つの字数の上限（`personal-note-long`）。** UI テストは無い。`$S/launch.sh "$run" signed-in online` で開き、`account` →「あなたについて覚えること」（`personal-notes-row`）→「追加」（`personal-note-add`）を押す。501 字を `xcrun simctl pbcopy <UDID>` で端末に入れ、欄を長押しして「ペースト」で貼る。欄（`personal-note-body`）に 500 字だけ残り、「保存」を押すと一覧の行に出る
 - **会話から覚える・聞かれて答える・元に戻す。** `$S/ui-test.sh RememberFromConversationUITests`
 - **手で見るとき。** `$S/launch.sh "$run" signed-in personal-notes` で開き、「痛風と言われた」を送る。返事が届いて数秒で「覚えておきますか？」が出る
 

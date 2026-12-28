@@ -34,7 +34,7 @@ Preconditions:
 - **過去の日の一覧。** `$S/ui-test.sh ChooseDayFromDayListUITests`
 - **送ったあとの残り。** `$S/ui-test.sh PreviewUsualDishesAgainstGuideUITests`
 - **日のまとめと、体重の画面・すべての記録。** `$S/ui-test.sh DaySummaryFromTodayIntakeUITests`。目標へは [目標と週の振り返り](./goal.md) の「目標の画面へのほかの入口」
-- **日のまとめから週の振り返りを開く。** UI テストは無い。`$S/launch.sh "$run" signed-in goal-achieved UI_TEST_NOW=2026-10-05T09:00` で開き、日のまとめの `day-summary-weekly-review` を押す。「週の振り返り」の画面が出る
+- **日のまとめから週の振り返りを開く。** UI テストは無い。`$S/launch.sh "$run" signed-in goal-achieved UI_TEST_NOW=2026-10-05T09:00` で開き、`today-intake` を2回押して今日のまとめを開き（1回目は過去の日の一覧が開く）、`day-summary-weekly-review` を押す。「週の振り返り」の画面が出る
 - **食べたものを送るカード。** `$S/ui-test.sh DecideGoalFromNoticeBackCalculatedUITests` の `test_知らせから減量の標準の案で目標を決めると最初の食事をたずね送ると目安と比べた残りになること`
 - **いちばん大きな文字。** `$S/ui-test.sh ShowTodayIntakeAtLargestTextUITests`
 - **手で見るとき。** `$S/launch.sh "$run" signed-in day-ring` で開くと、21日前からの記録がある

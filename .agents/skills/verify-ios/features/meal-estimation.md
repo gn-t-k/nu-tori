@@ -63,9 +63,9 @@ Preconditions:
 - **カードから潜る。** `$S/ui-test.sh OpenWrittenMealFromCardUITests`
 - **手で見るとき。** `$S/launch.sh "$run" signed-in meal-estimation UI_TEST_PICKED_PHOTOS=1` で開き、`composer-add-meal` を押してメニューの「写真を選ぶ」を押し（選ぶ画面を開かずに無地の写真を1枚選んだことになる）、写真が入力欄に載ったら `composer-send` を押す。撮影時刻を付けるときは、枚数の代わりに `UI_TEST_PICKED_PHOTOS_TAKEN_AT="2026:10:04 12:10:00,2026:10:04 19:30:00"` を渡す
 - **カメラを手で見るとき。** `$S/launch.sh "$run" signed-in meal-estimation UI_TEST_COMPOSER_DRAFTS=<名前>` で開き、「写真を撮る」を押す。同じ名前で開き直すと、送っていない写真と文が残っている（名前を渡さないと、起動のたびに空から始まる）
-- **閉じても開き直しても推定が届く。** UI テストは無い。上の「手で見るとき」に `UI_TEST_MEAL_ESTIMATION_PULLS=<回数>` を足して開く。推定中を返してから、その回数だけ取りに行くと推定が届く（取得は3秒おきなので、回数×3秒）
+- **閉じても開き直しても推定が届く。** UI テストは無い。上の「手で見るとき」に `UI_TEST_MEAL_ESTIMATION_PULLS=<回数>` を足して開く。推定中を返してから、その回数だけ取りに行くと推定が届く（取得は3秒おきなので、回数×3秒）。開き直すときは、ホームに戻って2秒ほど置いてから `xcrun simctl launch <UDID> app.nu-tori` を呼ぶ（すぐ呼ぶとホームのまま残ることがある。`launch.sh` は場面の始めに戻る）
   - 送ってすぐ閉じる: 回数を 6（約18秒）にし、写真を選んで `composer-send` を押したらすぐホームに戻る（`button` の `home`）。30 秒待って開き直し、すぐ `shot.sh` で画面を撮る。`meal-card` に親子丼が出ている
-  - 開き直した時点で推定中: 回数を 25（約75秒）にし、写真を選んで `composer-send` を押し、開いたまま 65 秒待つ（送ったあとに取りに行くのは 60 秒まで）。`shot.sh` で推定中のカードを撮り、ホームに戻ってすぐ開き直す。触らずに 20 秒待つと、`meal-card` に親子丼が出る
+  - 開き直した時点で推定中: 回数を 25（約75秒）にし、写真を選んで `composer-send` を押し、開いたまま 65 秒待つ（送ったあとに取りに行くのは 60 秒まで）。`shot.sh` で推定中のカードを撮り（もう推定が届いていたら、`launch.sh` からやり直す）、ホームに戻って開き直す。触らずに 20 秒待つと、`meal-card` に親子丼が出る
 
 ## Gotchas
 
