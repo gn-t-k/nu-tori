@@ -13,6 +13,7 @@ struct TimelineComposer: View {
     let intake: DayIntake?
     let intakeOpensDayList: Bool
     let preparingWeightEntry: Bool
+    let isWeightEntryOnScreen: Bool
     let showsCameraNotice: Bool
     let showsUsualDishes: Bool
     let example: ComposerExample
@@ -40,7 +41,7 @@ struct TimelineComposer: View {
                     .padding(.horizontal)
             }
             VStack(spacing: 8) {
-                if let intake, !leavesOnlyFieldAboveKeyboard {
+                if let intake, !hidesIntakeForKeyboard {
                     TodayIntakeButton(
                         intake: intake, opensDayList: intakeOpensDayList, open: onIntake
                     )
@@ -84,7 +85,7 @@ struct TimelineComposer: View {
                 aiReplyNote
             }
             .animation(Self.motion, value: intake)
-            .animation(Self.motion, value: leavesOnlyFieldAboveKeyboard)
+            .animation(Self.motion, value: hidesIntakeForKeyboard)
             .animation(Self.motion, value: row(draft, fieldFocused) == .hidden)
             .animation(Self.motion, value: draft.photos)
             .animation(Self.motion, value: loadingPhotoCount)
@@ -125,8 +126,9 @@ struct TimelineComposer: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.openURL) private var openURL
 
-    private var leavesOnlyFieldAboveKeyboard: Bool {
-        dynamicTypeSize.isAccessibilitySize && fieldFocused
+    // 大きな文字で残りを出したままキーボードが出ると、タイムラインの高さがほとんど残らず、配置の計算が止まらなくなって固まる
+    private var hidesIntakeForKeyboard: Bool {
+        dynamicTypeSize.isAccessibilitySize && (fieldFocused || isWeightEntryOnScreen)
     }
 
     @ViewBuilder private var circleButtons: some View {

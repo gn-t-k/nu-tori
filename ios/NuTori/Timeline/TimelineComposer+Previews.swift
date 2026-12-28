@@ -18,6 +18,7 @@
                     addingDishCount: sample.usualDishCount),
                 intakeOpensDayList: true,
                 preparingWeightEntry: sample.preparingWeightEntry,
+                isWeightEntryOnScreen: false,
                 showsCameraNotice: sample.showsCameraNotice,
                 showsUsualDishes: true,
                 example: .eatenMeal,

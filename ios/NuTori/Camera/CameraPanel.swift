@@ -12,6 +12,7 @@ struct CameraPanel: View {
     let onRetake: () -> Void
     let onUse: () -> Void
     let onClose: () -> Void
+    let onExpandedChanged: (Bool) -> Void
 
     var body: some View {
         // 広げるたびにタイムラインが縮んで動かないよう、広げた分は場所を取らずに上に重ねる
@@ -20,6 +21,9 @@ struct CameraPanel: View {
             .overlay(alignment: .bottom) {
                 panel
                     .frame(height: CGFloat(size.height(inArea: area, draggedUp: draggedUp)))
+            }
+            .onChange(of: size.isExpanded) { _, isExpanded in
+                onExpandedChanged(isExpanded)
             }
     }
 
