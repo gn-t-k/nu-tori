@@ -116,6 +116,7 @@ public actor SyncEngine {
     private let weightHealthExport: any WeightHealthExport
     private let nutritionHealthExport: any NutritionHealthExport
     private let mealPhotos: MealPhotos
+    private var retryingMealIds: Set<UUID> = []
 
     private func accountSettings() async throws -> AccountSettings {
         let current = try await store.accountSettings()
@@ -381,6 +382,17 @@ public actor SyncEngine {
         await mealPhotos.discardPhotos(ofMeal: mealId)
     }
 
+    private func retryMealEstimation(mealId: UUID) async throws -> Written {
+        guard retryingMealIds.insert(mealId).inserted else { return .unwritten }
+        defer { retryingMealIds.remove(mealId) }
+        guard try await store.mealEstimationStatuses()[mealId] == .failedRetryable else {
+            return .unwritten
+        }
+        return try await apply(
+            MealSyncing().retryingEstimation(
+                mealId: mealId, enqueuing: pending(.retryEstimation(mealId: mealId))))
+    }
+
     private func addDish(named typedName: String, toMeal mealId: UUID) async throws -> Dish? {
         guard try await store.meals().contains(where: { $0.id == mealId }) else {
             throw UnknownRecordError(recordId: mealId)
@@ -549,6 +561,8 @@ public actor SyncEngine {
         case .deleteMeal(let card, _):
             try await deleteMeal(id: card.meal.id)
             return .written(recordCount: 1)
+        case .retryMealEstimation(let card):
+            return try await retryMealEstimation(mealId: card.meal.id)
         case .addDish(let typedName, let card):
             let dish = try await addDish(named: typedName, toMeal: card.meal.id)
             return dish == nil ? .unwritten : .written(recordCount: 1)

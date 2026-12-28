@@ -41,9 +41,10 @@ public struct MealCard: Hashable, Sendable {
 
     public var namePlace: NamePlace {
         switch state {
-        case .notSent, .awaitingPhotos, .estimating, .deferredToNextDay, .awaitingSubscription:
+        case .notSent, .awaitingPhotos, .estimating, .retrying, .deferredToNextDay,
+            .awaitingSubscription:
             return NamePlace(dishNames: nil, statusLine: state.statusLine)
-        case .estimated, .noDishes, .failed:
+        case .estimated, .noDishes, .failed, .failedRetryable:
             guard let names = contents.name else {
                 return NamePlace(dishNames: nil, statusLine: state.statusLine)
             }
@@ -55,10 +56,12 @@ public struct MealCard: Hashable, Sendable {
         switch state {
         case .notSent, .awaitingPhotos, .estimated: nil
         case .estimating: .estimating
+        case .retrying: .retrying
         case .deferredToNextDay: .deferredToNextDay
         case .awaitingSubscription: .awaitingSubscription
         case .noDishes: contents.dishes.isEmpty ? .noDishes : nil
         case .failed: contents.dishes.isEmpty ? .failed : nil
+        case .failedRetryable: contents.dishes.isEmpty ? .failedRetryable : nil
         }
     }
 
@@ -69,24 +72,27 @@ public struct MealCard: Hashable, Sendable {
 
     public enum DishListNote: Hashable, Sendable {
         case estimating
+        case retrying
         case deferredToNextDay
         case awaitingSubscription
         case noDishes
         case failed
+        case failedRetryable
 
         public var title: String {
             switch self {
             case .estimating: "推定しています…"
+            case .retrying: "推定し直しています…"
             case .deferredToNextDay: "今日はもう推定できません"
             case .awaitingSubscription: "サブスクリプションを待っている"
             case .noDishes: "写真に料理が見つかりませんでした"
-            case .failed: "料理を推定できませんでした"
+            case .failed, .failedRetryable: "料理を推定できませんでした"
             }
         }
 
         public var detail: String? {
             switch self {
-            case .estimating, .failed: nil
+            case .estimating, .retrying, .failed, .failedRetryable: nil
             case .deferredToNextDay: "明日、この写真を推定します。"
             case .awaitingSubscription:
                 "サブスクリプション切れのあいだに届いたので、まだ推定していません。サブスクリプションを始めると、その日の回数の範囲で推定します。"
@@ -96,8 +102,8 @@ public struct MealCard: Hashable, Sendable {
 
         public var addDishHint: String? {
             switch self {
-            case .estimating, .deferredToNextDay, .awaitingSubscription: nil
-            case .noDishes, .failed: "料理の名前を入れると、量と材料を推定します。"
+            case .estimating, .retrying, .deferredToNextDay, .awaitingSubscription: nil
+            case .noDishes, .failed, .failedRetryable: "料理の名前を入れると、量と材料を推定します。"
             }
         }
     }
@@ -139,11 +145,12 @@ public struct MealCard: Hashable, Sendable {
 extension MealNutrition {
     fileprivate init(state: MealCardState, contents: MealContents) {
         switch state {
-        case .notSent, .awaitingPhotos, .estimating, .deferredToNextDay, .awaitingSubscription:
+        case .notSent, .awaitingPhotos, .estimating, .retrying, .deferredToNextDay,
+            .awaitingSubscription:
             self = .pending
         case .estimated:
             self = contents.dishes.isEmpty ? .pending : .estimated(contents.totals)
-        case .noDishes, .failed:
+        case .noDishes, .failed, .failedRetryable:
             self = contents.dishes.isEmpty ? .noFood : .estimated(contents.totals)
         }
     }

@@ -75,7 +75,7 @@ struct MealCardView: View {
         }
         if let statusLine = place.statusLine {
             HStack(spacing: 6) {
-                if card.state == .estimating {
+                if card.state == .estimating || card.state == .retrying {
                     ProgressView()
                         .controlSize(.small)
                 }

@@ -29,6 +29,10 @@ public struct MealEstimationStatusSyncing: CacheApplying {
         [.mealEstimationStatusDeletion(mealId: mealId)]
     }
 
+    static func retrying(mealId: UUID) -> [SyncChange] {
+        [.mealEstimationStatus(SyncedMealEstimationStatus(mealId: mealId, status: .retrying))]
+    }
+
     public func apply(_ changes: [SyncChange], to cache: any KeyedRecordCache<Status, UUID>) throws
     {
         let current = current(from: changes)
@@ -64,11 +68,13 @@ extension MealEstimationStatus {
         switch status {
         case .awaitingPhotos: self = .awaitingPhotos
         case .estimating: self = .estimating
+        case .retrying: self = .retrying
         case .estimated: self = .estimated
         case .noDishes: self = .noDishes
         case .deferredToNextDay: self = .deferredToNextDay
         case .awaitingSubscription: self = .awaitingSubscription
         case .failed: self = .failed
+        case .failedRetryable: self = .failedRetryable
         }
     }
 }

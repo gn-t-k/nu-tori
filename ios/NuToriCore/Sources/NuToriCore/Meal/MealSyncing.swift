@@ -33,6 +33,8 @@ public struct MealSyncing: CacheApplying, RecordKindWrites {
             return .updateMeal(writeId: pending.writeId, mealId: mealId, eatenAt: eatenAt)
         case .delete(let mealId):
             return .deleteMeal(writeId: pending.writeId, mealId: mealId)
+        case .retryEstimation(let mealId):
+            return .retryMealEstimation(writeId: pending.writeId, mealId: mealId)
         }
     }
 
@@ -41,7 +43,8 @@ public struct MealSyncing: CacheApplying, RecordKindWrites {
         switch pending.write {
         case .create(let meal, _), .createUsualDishMeal(let meal, _):
             return [UndeliveredRecords.Record(kind: name, id: meal.id)]
-        case .update(let mealId, _): return [UndeliveredRecords.Record(kind: name, id: mealId)]
+        case .update(let mealId, _), .retryEstimation(let mealId):
+            return [UndeliveredRecords.Record(kind: name, id: mealId)]
         case .delete: return []
         }
     }
@@ -98,7 +101,21 @@ public struct MealSyncing: CacheApplying, RecordKindWrites {
                     )
                 },
                 removingChanges: [])
-        case (.create, .value), (.create, .deleted), (.create, nil), (.update, nil), (.delete, _):
+        case (.retryEstimation(let mealId), .absent), (.retryEstimation(let mealId), .deleted):
+            return KindRejection(
+                rejectedWrite: shown.meals[mealId].map {
+                    rejected(.mealEdit(RejectedMealLine(meal: $0)))
+                },
+                removingChanges: [.mealDeletion(mealId: mealId)]
+                    + MealEstimationStatusSyncing.removing(mealId: mealId))
+        case (.retryEstimation(let mealId), .value):
+            return KindRejection(
+                rejectedWrite: shown.meals[mealId].map {
+                    rejected(.mealEdit(RejectedMealLine(meal: $0, subject: .estimationRetry)))
+                },
+                removingChanges: [])
+        case (.create, .value), (.create, .deleted), (.create, nil), (.update, nil), (.delete, _),
+            (.retryEstimation, nil):
             return KindRejection.none
         }
     }
@@ -144,6 +161,14 @@ public struct MealSyncing: CacheApplying, RecordKindWrites {
             enqueuing: [try write.entry()],
             changes: [.meal(SyncedMeal(corrected))]
         )
+    }
+
+    public func retryingEstimation(mealId: UUID, enqueuing write: PendingMealWrite) throws
+        -> SyncBoxResult
+    {
+        SyncBoxResult(
+            enqueuing: [try write.entry()],
+            changes: MealEstimationStatusSyncing.retrying(mealId: mealId))
     }
 
     public func deleting(

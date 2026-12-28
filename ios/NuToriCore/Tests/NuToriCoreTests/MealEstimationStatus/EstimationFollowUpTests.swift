@@ -145,6 +145,49 @@ struct EstimationFollowUpTests {
         }
     }
 
+    @Suite("推定し直しているまま、送ってから1分を過ぎたとき")
+    struct RetryingAfterAMinute {
+        static func followUp(estimatedAtPull estimatedPull: Int) async throws -> (
+            clock: WaitingClock, engine: SyncEngine, followUp: EstimationFollowUp
+        ) {
+            let clock = WaitingClock()
+            let store = try SyncBoxMock.ok()
+            let engine = SyncEngine.fixture(
+                store: store,
+                transport: .sync(
+                    pullPages: (1..<estimatedPull).map {
+                        EstimationFollowUpTests.statusPage(
+                            #"estimating","retry":"retrying"#, sequence: $0)
+                    } + [
+                        EstimationFollowUpTests.statusPage(
+                            #"failed","retry":"available"#, sequence: estimatedPull)
+                    ]))
+            _ = try await engine.sync()
+            return (
+                clock, engine,
+                .whileOpen(startedAt: clock.now(), cache: store, now: clock.now, wait: clock.wait)
+            )
+        }
+
+        @Test("1分でやめず、最後の失敗が届くまで取りに行くこと")
+        func pollsUntilLastFailure() async throws {
+            let (clock, engine, followUp) = try await Self.followUp(estimatedAtPull: 30)
+
+            try await followUp.run { try await engine.sync() }
+
+            #expect(clock.waits.count == 29)
+        }
+
+        @Test("やり直しが終わらなければ、送ってから3分でやめること")
+        func stopsAfterThreeMinutes() async throws {
+            let (clock, engine, followUp) = try await Self.followUp(estimatedAtPull: 100)
+
+            try await followUp.run { try await engine.sync() }
+
+            #expect(clock.waits.count == 60)
+        }
+    }
+
     @Suite("翌日に推定の食事だけがあるとき")
     struct DeferredOnly {
         let clock: WaitingClock

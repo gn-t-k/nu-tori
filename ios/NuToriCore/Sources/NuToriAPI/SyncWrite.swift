@@ -14,6 +14,7 @@ public enum SyncWrite: Sendable, Equatable {
     case createUsualDishMeal(writeId: UUID, meal: NewUsualDishMeal)
     case updateMeal(writeId: UUID, mealId: UUID, eatenAt: Date)
     case deleteMeal(writeId: UUID, mealId: UUID)
+    case retryMealEstimation(writeId: UUID, mealId: UUID)
     case createDish(writeId: UUID, dish: NewDish)
     case deleteDish(writeId: UUID, dishId: UUID)
     case updateDish(writeId: UUID, correction: DishCorrection)

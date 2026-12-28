@@ -137,7 +137,8 @@ private struct RejectedLinesOnDishScreen {
             case .belowIngredient(let ingredientId):
                 belowIngredient[ingredientId, default: []].append(line)
             case .inIngredientList(dishId, let position): inList.append((position, line))
-            case .timeline, .belowEatenAt, .belowDish, .inDishList, .inIngredientList:
+            case .timeline, .belowEatenAt, .belowEstimationRetry, .belowDish, .inDishList,
+                .inIngredientList:
                 break
             }
         }

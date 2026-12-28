@@ -274,21 +274,54 @@ struct MealScreen: View {
                 Text(note.title)
                     .foregroundStyle(.secondary)
             }
-        case .deferredToNextDay, .awaitingSubscription, .noDishes, .failed:
-            VStack(spacing: 6) {
-                Text(note.title)
-                    .fontWeight(.semibold)
-                ForEach([note.detail, note.addDishHint].compactMap(\.self), id: \.self) { line in
-                    Text(line)
-                        .font(.footnote)
+        case .retrying:
+            VStack(spacing: 12) {
+                HStack(spacing: 8) {
+                    ProgressView()
+                    Text(note.title)
                         .foregroundStyle(.secondary)
                 }
+                retryButton
+                    .disabled(true)
+            }
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, 12)
+        case .failedRetryable:
+            VStack(spacing: 12) {
+                dishListNoteText(note)
+                retryButton
+                RejectedMealLinesText(lines: screenList.belowEstimationRetry)
             }
             .multilineTextAlignment(.center)
             .frame(maxWidth: .infinity)
             .padding(.vertical, 12)
-            .accessibilityElement(children: .combine)
+        case .deferredToNextDay, .awaitingSubscription, .noDishes, .failed:
+            dishListNoteText(note)
+                .multilineTextAlignment(.center)
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 12)
         }
+    }
+
+    private func dishListNoteText(_ note: MealCard.DishListNote) -> some View {
+        VStack(spacing: 6) {
+            Text(note.title)
+                .fontWeight(.semibold)
+            ForEach([note.detail, note.addDishHint].compactMap(\.self), id: \.self) { line in
+                Text(line)
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+            }
+        }
+        .accessibilityElement(children: .combine)
+    }
+
+    private var retryButton: some View {
+        Button("推定をやり直す") {
+            Task { await performEdit(.retryMealEstimation(card)) }
+        }
+        .buttonStyle(.bordered)
+        .accessibilityIdentifier("meal-retry-estimation")
     }
 
     @ViewBuilder private func dishDeletionButton(_ contents: DishContents) -> some View {

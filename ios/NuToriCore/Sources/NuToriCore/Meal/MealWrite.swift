@@ -7,6 +7,7 @@ public enum MealWrite: PendingWriteBody {
     case createUsualDishMeal(Meal, dishes: [NewUsualDishMeal.DishCopy])
     case update(mealId: UUID, eatenAt: Date)
     case delete(mealId: UUID)
+    case retryEstimation(mealId: UUID)
 
     public static var kindName: RecordKindName { MealSyncing.kindName }
 
@@ -23,6 +24,7 @@ public enum MealWrite: PendingWriteBody {
         case createUsualDishMeal(StoredMeal, dishes: [StoredDishCopy])
         case update(mealId: UUID, eatenAt: Date)
         case delete(mealId: UUID)
+        case retryEstimation(mealId: UUID)
 
         init(_ write: MealWrite) {
             switch write {
@@ -34,6 +36,7 @@ public enum MealWrite: PendingWriteBody {
                     StoredMeal(meal), dishes: dishes.map(StoredDishCopy.init))
             case .update(let mealId, let eatenAt): self = .update(mealId: mealId, eatenAt: eatenAt)
             case .delete(let mealId): self = .delete(mealId: mealId)
+            case .retryEstimation(let mealId): self = .retryEstimation(mealId: mealId)
             }
         }
 
@@ -45,6 +48,7 @@ public enum MealWrite: PendingWriteBody {
                 stored.meal().map { .createUsualDishMeal($0, dishes: dishes.map(\.dishCopy)) }
             case .update(let mealId, let eatenAt): .update(mealId: mealId, eatenAt: eatenAt)
             case .delete(let mealId): .delete(mealId: mealId)
+            case .retryEstimation(let mealId): .retryEstimation(mealId: mealId)
             }
         }
     }

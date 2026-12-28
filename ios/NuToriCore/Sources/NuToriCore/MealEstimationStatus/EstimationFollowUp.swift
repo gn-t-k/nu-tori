@@ -31,7 +31,7 @@ public struct EstimationFollowUp: Sendable {
     public func run(sync: () async throws -> SyncResult?) async throws {
         let interval = Duration.seconds(3)
         var wasSendingBeforeSync = false
-        while deadline.map({ now() < $0 }) ?? true {
+        while try await isWithinDeadline() {
             let sending = await isSending()
             if !sending, !wasSendingBeforeSync, try await !hasEstimating() {
                 return
@@ -62,8 +62,17 @@ public struct EstimationFollowUp: Sendable {
     private let now: @Sendable () -> ContinuousClock.Instant
     private let wait: @Sendable (Duration) async throws -> Void
 
+    // サーバーは、食事の推定を間を空けて3回まで試みる。最後の失敗でやり直しのボタンを出せるよう、やり直しているあいだは期限を延ばす
+    private func isWithinDeadline() async throws -> Bool {
+        guard let deadline, now() >= deadline else { return true }
+        guard now() < deadline.advanced(by: .seconds(120)) else { return false }
+        return try await cache.mealEstimationStatuses().values.contains(.retrying)
+    }
+
     private func hasEstimating() async throws -> Bool {
-        if try await cache.mealEstimationStatuses().values.contains(.estimating) {
+        if try await cache.mealEstimationStatuses().values.contains(where: {
+            $0 == .estimating || $0 == .retrying
+        }) {
             return true
         }
         return try await cache.dishEstimationStatuses().values.contains {

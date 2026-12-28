@@ -100,6 +100,15 @@ struct UserEditTests {
                 #expect(estimateIngredient.aftermath(in: .gmt).usage == .written(.dishCorrected))
             }
 
+            @Test("食事の推定をやり直したら、その食事の断られた1行を消し、推定が終わるまで追いかけること")
+            func followsRetriedEstimation() throws {
+                let card = try MealCard.fixture(status: .failedRetryable)
+                let aftermath = UserEdit.retryMealEstimation(card).aftermath(in: .gmt)
+
+                #expect(aftermath.replacedRecordId == card.meal.id)
+                #expect(aftermath.followUp == .estimation)
+            }
+
             @Test("写真で食事を記録しても、書き出さないこと")
             func skipsPhotoMeals() {
                 #expect(recordPhotoMeals.healthExport == .none)

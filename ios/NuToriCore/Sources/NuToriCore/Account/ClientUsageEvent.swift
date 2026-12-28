@@ -315,12 +315,12 @@ extension MealEstimationStatus {
     fileprivate var token: String {
         switch self {
         case .awaitingPhotos: "awaiting_photos"
-        case .estimating: "estimating"
+        case .estimating, .retrying: "estimating"
         case .estimated: "estimated"
         case .noDishes: "no_dishes"
         case .deferredToNextDay: "deferred_to_next_day"
         case .awaitingSubscription: "awaiting_subscription"
-        case .failed: "failed"
+        case .failed, .failedRetryable: "failed"
         }
     }
 }

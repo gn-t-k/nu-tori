@@ -341,6 +341,8 @@
             case dayRing = "day-ring"
             case unevenDays = "uneven-days"
             case mealEstimation = "meal-estimation"
+            case mealEstimationRetry = "meal-estimation-retry"
+            case mealEstimationRetryLimited = "meal-estimation-retry-limited"
             case mealFeedback = "meal-feedback"
             case mealEdit = "meal-edit"
             case mealNutritionLabel = "meal-nutrition-label"

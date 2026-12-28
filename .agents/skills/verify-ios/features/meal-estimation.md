@@ -11,6 +11,7 @@
 - `meal-photo-record` 選んだ写真が入力欄に載り、送ると食事のカードが出て、推定が届くと料理の名前になり、今日の丸が食事の記録ありになる
 - `meal-photo-split-caption` 選んだ写真に文を添えて送ると、撮影時刻の離れた写真は別の食事に分かれ、どれも同じ1つのメッセージに付く
 - `meal-estimation-reopen` 写真を送ってすぐ閉じても、閉じているあいだに推定を取りに行き、開き直した時点でまだ推定中なら開いたまま取りに行って、推定が届く
+- `meal-estimation-retry` 推定できなかった食事の画面で「推定をやり直す」を押すと、すぐに「推定し直しています…」に変わり（カードも同じ）、推定が届くと料理が出る。サーバーが自動でやり直しているあいだも同じ表示で、ボタンは押せない。短い時間に押しすぎると「少し時間をおいてもう一度お試しください。」がボタンの下に出て、もう一度押すと消える
 - `meal-photo-loading` 写真を読んでいるあいだ、入力欄に枚数分の枠が出て送れない。読み終えると写真に替わり、送れる
 - `composer-photo-limit` 写真が10枚載ると、「写真を撮る」と「写真を選ぶ」が押せなくなり、入力欄の下にわけが出る
 - `meal-open` 食事のカードから食事の画面へ、料理の行から料理の画面へ潜って戻る
@@ -30,6 +31,7 @@
 - 入力欄の写真（`composer-photo`）は、右上の×（`composer-photo-remove`）で外し、文を書いて送る（`composer-send`）
 - タイムラインの食事のカード（`meal-card`）を押して食事の画面に潜り、料理の行（`meal-dish`）を押して料理の画面に潜る
 - 食事の画面で時刻を直す、「料理を足す」を押す、料理の行を左へ送って消す
+- 推定できなかった食事の画面で「推定をやり直す」（`meal-retry-estimation`）を押す
 - 料理の画面で量（`dish-quantity`）と名前（`dish-name`）を直す
 - 料理の画面で「栄養を数字で入れる」（`dish-enter-nutrition`）か「材料を足す」（`dish-add-ingredient`）を押し、シートで入れて「保存」を押す。材料の行を左へ送って「削除」を押す
 - 食事の画面のいちばん下の「食事を削除」（`meal-delete`）を押し、確かめの「食事を削除」を押す
@@ -51,6 +53,7 @@ Preconditions:
 - **読んでいるあいだ。** `$S/ui-test.sh ShowPickedPhotosLoadingUITests`
 - **10枚で足せなくなる（`composer-photo-limit`）。** UI テストは無い。`$S/launch.sh "$run" signed-in meal-estimation UI_TEST_PICKED_PHOTOS=10` で開き、写真を選ぶ。`composer-photo-limit` が出て、メニューの `composer-capture` と `composer-photos` が押せない
 - **直す・足す・消す。** `$S/ui-test.sh EditMealUITests`
+- **推定をやり直す（`meal-estimation-retry`）。** `$S/ui-test.sh RetryFailedMealEstimationUITests`。押しすぎで断られるときは `$S/ui-test.sh RetryMealEstimationTooOftenUITests`。手で見るときは、下の「手で見るとき」の場面を `meal-estimation-retry`（1回目の推定に失敗し、やり直すと推定できる）か `meal-estimation-retry-limited`（やり直しをいつも断る）に替える
 - **「表示」の印。** `$S/ui-test.sh DishNutritionLabelBadgeUITests`
 - **栄養を数字で入れる・材料を足す・消す。** `$S/ui-test.sh CorrectDishNutritionUITests`。手で見るときは、下の「手で見るとき」の場面を `meal-ingredient-edit` に替える（足した材料の推定は終わらない）
 - **知りたいことを選ぶ・書く（`meal-feedback-interest`）。食後のフィードバックを止め、アカウント画面で戻す。** `$S/ui-test.sh AnswerMealFeedbackSettingUITests`。次の食事のひとことがそのテーマになるかは、サーバーの地図の[食後のフィードバック](../../verify-server/features/meal-feedback.md)で確かめる
@@ -59,7 +62,7 @@ Preconditions:
 - **カメラを手で見るとき。** `$S/launch.sh "$run" signed-in meal-estimation UI_TEST_COMPOSER_DRAFTS=<名前>` で開き、「写真を撮る」を押す。同じ名前で開き直すと、送っていない写真と文が残っている（名前を渡さないと、起動のたびに空から始まる）
 - **閉じても開き直しても推定が届く。** UI テストは無い。上の「手で見るとき」に `UI_TEST_MEAL_ESTIMATION_PULLS=<回数>` を足して開く。推定中を返してから、その回数だけ取りに行くと推定が届く（取得は3秒おきなので、回数×3秒）
   - 送ってすぐ閉じる: 回数を 6（約18秒）にし、写真を選んで `composer-send` を押したらすぐホームに戻る（`button` の `home`）。30 秒待って開き直し、すぐ `shot.sh` で画面を撮る。`meal-card` に親子丼が出ている
-  - 開き直した時点で推定中: 回数を 25（約75秒）にし、写真を選んで `composer-send` を押し、開いたまま 65 秒待つ（送ったあとに取りに行くのは 60 秒まで）。`shot.sh` で推定中のカードを撮り、ホームに戻ってすぐ開き直す。触らずに 20 秒待つと、`meal-card` に親子丼が出る
+  - 開き直した時点で推定中: 回数を 25（約75秒）にし、写真を選んで `composer-send` を押し、開いたまま 65 秒待つ（送ったあとに取りに行くのは 60 秒まで。推定し直しているあいだだけ 180 秒まで）。`shot.sh` で推定中のカードを撮り、ホームに戻ってすぐ開き直す。触らずに 20 秒待つと、`meal-card` に親子丼が出る
 
 ## Gotchas
 

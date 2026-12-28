@@ -24,6 +24,8 @@ struct CachedMealEstimationStatusCacheTests {
             Status(mealId: UUID(), status: .deferredToNextDay),
             Status(mealId: UUID(), status: .awaitingSubscription),
             Status(mealId: UUID(), status: .failed),
+            Status(mealId: UUID(), status: .retrying),
+            Status(mealId: UUID(), status: .failedRetryable),
         ]
         try cache.upsert(awaitingPhotos)
         for status in others {

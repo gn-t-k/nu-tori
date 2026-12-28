@@ -5,7 +5,7 @@ public struct MealEstimationProgress: Equatable, Sendable {
     public init(meals: [MealCard]) {
         waiting = ids(of: meals, where: \.isAwaitingEstimateNow)
         estimated = ids(of: meals) { $0 == .estimated }
-        failed = ids(of: meals) { $0 == .failed }
+        failed = ids(of: meals) { $0 == .failed || $0 == .failedRetryable }
         withoutDishes = ids(of: meals) { $0 == .noDishes }
     }
 
