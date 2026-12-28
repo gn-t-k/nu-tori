@@ -3,7 +3,8 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { replyWithError } from "../../../estimation/durable-object/create-estimation-provider/testing/reply-with-error";
 import { replyWithText } from "../../../estimation/durable-object/create-estimation-provider/testing/reply-with-text";
 import { stubAnthropicApi } from "../../../estimation/durable-object/create-estimation-provider/testing/stub-anthropic-api";
-import { recordIdSchema } from "../../../domain/record-id";
+import { generateRecordId, recordIdSchema } from "../../../domain/record-id";
+import type { PersonalNote } from "../../../personal-note/domain/personal-note";
 import { unknownSupplementaryNutrients } from "../../domain/testing/unknown-supplementary-nutrients";
 import type { ConversationProvider } from "../../domain/conversation-provider";
 import type { ReplyContext } from "../../domain/reply-context";
@@ -375,9 +376,9 @@ describe("Anthropic の読み分けと返事の提供元", () => {
 
         expect(result).toBeSuccess((read) => {
           expect(read.changes).toEqual([
-            { type: "add", body: "肉は苦手" },
             { type: "replace", noteId: personalNotes[1]?.id, body: "夕飯は自炊" },
             { type: "remove", noteId: personalNotes[0]?.id },
+            { type: "add", body: "肉は苦手" },
             { type: "ask", body: "痛風がある" },
           ]);
         });
@@ -398,6 +399,61 @@ describe("Anthropic の読み分けと返事の提供元", () => {
             ],
           }),
         ]);
+      });
+    });
+
+    describe("いくつもの文がある覚えていることの、一部だけが変わったと答えたとき", () => {
+      let stub: ReturnType<typeof stubAnthropicApi>;
+      let notes: PersonalNote[];
+      beforeEach(() => {
+        notes = ["朝はパン。えびは苦手。\n夕飯は外食。お酒は週末だけ。", "魚は苦手"].map(
+          (body) => ({
+            id: generateRecordId(),
+            body,
+            addedAt: new Date("2026-10-10T00:00:00Z"),
+          }),
+        );
+        const change = { who: "本人", certainty: "言い切っている" };
+        stub = stubAnthropicApi(async () =>
+          replyWithText(
+            JSON.stringify({
+              changes: [
+                { ...change, kind: "remove", number: 2, text: "" },
+                { ...change, kind: "remove", number: 3, text: "" },
+                { ...change, kind: "replace", number: 3, text: "夕飯は自炊" },
+              ],
+            }),
+          ),
+        );
+      });
+
+      test("1文ずつに番号を付けて渡し、変わった文だけを入れ替えた1つの書き換えにすること", async () => {
+        const result = await createAnthropicConversationProvider(
+          stub.client,
+          "account-1",
+        ).readPersonalNoteChanges({ body: "最近は自炊です", notes });
+
+        expect(stub.requests.map(({ body }) => body)).toEqual([
+          expect.objectContaining({
+            messages: [
+              {
+                role: "user",
+                content: expect.stringMatching(
+                  /^一覧:\n1\. 朝はパン\n2\. えびは苦手\n3\. 夕飯は外食\n4\. お酒は週末だけ\n5\. 魚は苦手\n\n/,
+                ),
+              },
+            ],
+          }),
+        ]);
+        expect(result).toBeSuccess((read) => {
+          expect(read.changes).toEqual([
+            {
+              type: "replace",
+              noteId: notes[0]?.id,
+              body: "朝はパン。\n夕飯は自炊。お酒は週末だけ。",
+            },
+          ]);
+        });
       });
     });
 

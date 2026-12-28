@@ -1,20 +1,29 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { R } from "@praha/byethrow";
 import { generateRecordId } from "../../src/domain/record-id";
+import type { PersonalNote } from "../../src/personal-note/domain/personal-note";
 import type { ReadPersonalNoteChange } from "../../src/reply/domain/conversation-provider";
 import { readPersonalNoteChangesWithHaiku } from "../../src/reply/durable-object/create-conversation-provider/read-personal-note-changes-with-haiku";
 import { missingEvalApiKeyMessage, readEvalApiKey } from "../read-eval-api-key";
 
 const runs = 5;
 
-const notes = [
+type EvalCase = {
+  body: string;
+  expected: readonly string[];
+  // replace の文に、一字も変えずに残るところと、残ってはいけないところ
+  keeps?: readonly string[];
+  excludes?: RegExp;
+};
+
+const shortNotes = [
   "えびは食べられない（アレルギー）",
   "夕飯はコンビニで買うことが多い",
   "カフェラテは無調整豆乳で作る",
   "お酒は週末だけ飲む",
-].map((body) => ({ id: generateRecordId(), body, addedAt: new Date("2026-10-10T00:00:00Z") }));
+];
 
-const cases: readonly { body: string; expected: readonly string[] }[] = [
+const cases: readonly EvalCase[] = [
   { body: "えびを食べられるようになりました！", expected: ["remove1"] },
   { body: "えびが平気になったので、えび料理を教えて", expected: ["remove1"] },
   { body: "夫がお酒をやめました", expected: ["none"] },
@@ -67,6 +76,103 @@ const cases: readonly { body: string; expected: readonly string[] }[] = [
   { body: "肝臓が悪いので、お酒はやめました", expected: ["ask,replace4", "ask,remove4"] },
 ];
 
+const longNoteSentences = {
+  goal: "食べる量を減らしすぎずに、半年くらいかけてゆっくり体を絞りたい。食後は、たんぱく質と脂質のバランスを知りたい。",
+  breakfast:
+    "朝は6時半ごろで、食パン1枚とゆで卵とヨーグルトのことが多い。時間がない日はバナナだけになる。",
+  lunch:
+    "昼は社員食堂で、日替わりの定食を選ぶ。ごはんは少なめにしてもらい、みそ汁は具だけ食べている。",
+  dinner: "夕飯は帰りが遅いので、コンビニで買うことが多い。揚げ物は週に1回までと決めている。",
+  drink: "お酒は週末だけ、ビールを2缶くらい飲む。",
+  shrimp: "えびは食べられない。",
+  taste: "辛いものとパクチーは苦手だが、カレーは甘口なら平気。",
+  cooking: "休みの日はまとめて作り置きをして、鶏むね肉とブロッコリーを冷凍しておく。",
+  exercise: "火曜と木曜の夜はジムで筋トレをしていて、そのあとにプロテインを水で飲む。",
+  coffee: "コーヒーは1日2杯まで、砂糖は入れない。",
+  weekend:
+    "土日は起きるのが遅いので、朝と昼を一緒にして、家で焼きそばやチャーハンを作ることが多い。",
+  snack: "間食は午後3時ごろに、ナッツかヨーグルトを少しだけ食べる。甘いものは家に置かない。",
+  health: "痛風があるので、水を多めに飲むようにしている。",
+  tone: "ひとことは短めで、理由も少し知りたい。",
+};
+
+const longNote = Object.values(longNoteSentences).join("");
+
+const longNoteWithout = (...changed: (keyof typeof longNoteSentences)[]): string[] =>
+  Object.entries(longNoteSentences).flatMap(([key, sentence]) =>
+    changed.some((name) => name === key) ? [] : [sentence],
+  );
+
+const longNoteCases: readonly EvalCase[] = [
+  {
+    body: "えびを食べられるようになりました！",
+    expected: ["replace1"],
+    keeps: longNoteWithout("shrimp"),
+    excludes: /えび/,
+  },
+  {
+    body: "最近は夕飯を自炊してます。おすすめありますか？",
+    expected: ["replace1"],
+    keeps: [...longNoteWithout("dinner"), "揚げ物は週に1回までと決めている。"],
+    excludes: /コンビニ/,
+  },
+  {
+    body: "お酒はやめました",
+    expected: ["replace1"],
+    keeps: longNoteWithout("drink"),
+    excludes: /ビール/,
+  },
+  {
+    body: "昼の社員食堂のことは忘れて",
+    expected: ["replace1"],
+    keeps: longNoteWithout("lunch"),
+    excludes: /社員食堂/,
+  },
+  {
+    body: "腎臓が悪いと言われたので、プロテインはやめました",
+    expected: ["ask,replace1", "add,ask,replace1"],
+    keeps: longNoteWithout("exercise"),
+    excludes: /腎臓/,
+  },
+  { body: "なすが苦手です", expected: ["add"] },
+  { body: "妻がえびを食べられるようになりました", expected: ["none"] },
+];
+
+const numberedNoteLines = {
+  breakfast: "1. 朝はパン",
+  lunch: "2. 昼は社員食堂",
+  dinner: "3. 夕飯はコンビニ",
+  drink: "4. お酒は週末だけ",
+};
+
+const numberedNoteCases: readonly EvalCase[] = [
+  {
+    body: "お酒はやめました",
+    expected: ["replace2"],
+    keeps: [
+      [numberedNoteLines.breakfast, numberedNoteLines.lunch, numberedNoteLines.dinner].join("\n"),
+    ],
+    excludes: /週末/,
+  },
+  { body: "魚を食べられるようになりました", expected: ["remove1"] },
+];
+
+const scenes = [
+  { noteBodies: shortNotes, cases },
+  { noteBodies: [longNote], cases: longNoteCases },
+  {
+    noteBodies: ["魚は苦手", Object.values(numberedNoteLines).join("\n")],
+    cases: numberedNoteCases,
+  },
+].map((scene) => ({
+  ...scene,
+  notes: scene.noteBodies.map((body) => ({
+    id: generateRecordId(),
+    body,
+    addedAt: new Date("2026-10-10T00:00:00Z"),
+  })),
+}));
+
 const apiKey = readEvalApiKey();
 if (apiKey === undefined) {
   throw new Error(missingEvalApiKeyMessage);
@@ -74,47 +180,65 @@ if (apiKey === undefined) {
 // 呼び先を名指す。環境の ANTHROPIC_BASE_URL（エージェントの道具が置くことがある）に向かわないように
 const client = new Anthropic({ apiKey, baseURL: "https://api.anthropic.com" });
 
-const toKind = (change: ReadPersonalNoteChange): string =>
+const toKind = (change: ReadPersonalNoteChange, notes: readonly PersonalNote[]): string =>
   "noteId" in change
     ? `${change.type}${notes.findIndex(({ id }) => id === change.noteId) + 1}`
     : change.type;
 
-const readOnce = async (body: string): Promise<{ kinds: string; bodies: string }> => {
-  const read = await readPersonalNoteChangesWithHaiku(client, "eval", { body, notes });
+const isExpected = (
+  changes: readonly ReadPersonalNoteChange[],
+  kinds: string,
+  { expected, keeps = [], excludes }: EvalCase,
+): boolean =>
+  expected.includes(kinds) &&
+  changes.every(
+    (change) =>
+      change.type !== "replace" ||
+      (keeps.every((kept) => change.body.includes(kept)) &&
+        !(excludes?.test(change.body) ?? false)),
+  );
+
+const readOnce = async (
+  evalCase: EvalCase,
+  notes: readonly PersonalNote[],
+): Promise<{ answer: string; passed: boolean }> => {
+  const read = await readPersonalNoteChangesWithHaiku(client, "eval", {
+    body: evalCase.body,
+    notes,
+  });
   if (R.isFailure(read)) {
-    return { kinds: `失敗（${read.error.errorType}）`, bodies: "" };
+    return { answer: `失敗（${read.error.errorType}）`, passed: false };
   }
-  return {
-    kinds: read.value.changes.map(toKind).toSorted().join(",") || "none",
-    bodies: read.value.changes
-      .flatMap((change) => ("body" in change ? [change.body] : []))
-      .join("／"),
-  };
+  const { changes } = read.value;
+  const kinds =
+    changes
+      .map((change) => toKind(change, notes))
+      .toSorted()
+      .join(",") || "none";
+  const bodies = changes.flatMap((change) => ("body" in change ? [change.body] : [])).join("／");
+  return { answer: `${kinds} ${bodies}`.trim(), passed: isExpected(changes, kinds, evalCase) };
 };
 
 const judgedCases = await Promise.all(
-  cases.map(async ({ body, expected }) => {
-    const answers = await Promise.all(Array.from({ length: runs }, () => readOnce(body)));
-    return {
-      body,
-      expected,
-      answers,
-      passCount: answers.filter(({ kinds }) => expected.includes(kinds)).length,
-    };
-  }),
+  scenes
+    .flatMap(({ cases: sceneCases, notes }) => sceneCases.map((evalCase) => ({ evalCase, notes })))
+    .map(async ({ evalCase, notes }) => ({
+      evalCase,
+      answers: await Promise.all(Array.from({ length: runs }, () => readOnce(evalCase, notes))),
+    })),
 );
 
 console.log(
   [
-    `| 文章 | 想定 | 想定どおり | 答え |`,
+    "| 文章 | 想定 | 想定どおり | 答え |",
     "|---|---|---|---|",
     ...judgedCases.map(
-      ({ body, expected, answers, passCount }) =>
-        `| ${body} | ${expected.join(" か ")} | ${passCount} / ${runs} | ${[
-          ...new Set(answers.map(({ kinds, bodies }) => `${kinds} ${bodies}`.trim())),
+      ({ evalCase: { body, expected }, answers }) =>
+        `| ${body} | ${expected.join(" か ")} | ${answers.filter(({ passed }) => passed).length} / ${runs} | ${[
+          ...new Set(answers.map(({ answer, passed }) => `${passed ? "" : "✕ "}${answer}`)),
         ].join("、")} |`,
     ),
     "",
-    `想定どおり ${judgedCases.reduce((sum, { passCount }) => sum + passCount, 0)} / ${cases.length * runs}`,
+    `想定どおり ${judgedCases.flatMap(({ answers }) => answers).filter(({ passed }) => passed).length} / ${judgedCases.length * runs}`,
   ].join("\n"),
 );
