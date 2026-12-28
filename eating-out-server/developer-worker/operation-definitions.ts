@@ -5,6 +5,7 @@ import type { DeveloperOperations } from "../src";
 import type { MenuRow } from "../src/domain/menu-row";
 import type { SourceRequest } from "../src/domain/registration";
 import { nutrientUnits } from "../src/domain/search-answer";
+import { isSharedDomain } from "../src/domain/is-shared-domain";
 import { isShopName } from "../src/domain/is-shop-name";
 import { parseDomain } from "../src/domain/parse-domain";
 import { parseOfficialUrl } from "../src/domain/parse-official-url";
@@ -56,6 +57,10 @@ const domain = z
     context.addIssue({ code: "custom", message: "ドメインとして読めない" });
     return z.NEVER;
   });
+const officialDomain = domain.refine(
+  (official) => !isSharedDomain(official),
+  "店のドメインではない（広すぎるか、だれでもページを作れる所）",
+);
 const target = z.discriminatedUnion("scope", [
   z.strictObject({ scope: z.literal("service") }),
   z.strictObject({ scope: z.literal("domain"), domain }),
@@ -66,9 +71,11 @@ const shopInput = z.strictObject({ shop });
 
 const requestFields = {
   shop,
-  domains: z.tuple([domain], domain).refine((domains) => domains.length <= maximumDomainCount, {
-    message: `公式のドメインは${maximumDomainCount}個まで`,
-  }),
+  domains: z
+    .tuple([officialDomain], officialDomain)
+    .refine((domains) => domains.length <= maximumDomainCount, {
+      message: `公式のドメインは${maximumDomainCount}個まで`,
+    }),
   url: z.string().max(maximumUrlLength),
 };
 const text = z.string().max(maximumTextLength);

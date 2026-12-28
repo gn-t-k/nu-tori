@@ -13,6 +13,14 @@ describe("AI が答えた店の受け入れ", () => {
     ).toEqual([{ name: "見本食堂", domains: ["sample.example"] }]);
   });
 
+  test("だれでもページを作れる所のドメインを捨て、店のドメインだけを残すこと", () => {
+    expect(
+      acceptAnsweredShops([
+        { name: "見本食堂", domains: ["www.instagram.com", "co.jp", "sample.example"] },
+      ]),
+    ).toEqual([{ name: "見本食堂", domains: ["sample.example"] }]);
+  });
+
   test("ドメインは1店につき4つまで受け入れること", () => {
     const domains = [1, 2, 3, 4, 5].map((number) => `sample${number}.example`);
     expect(acceptAnsweredShops([{ name: "見本食堂", domains }])).toEqual([
