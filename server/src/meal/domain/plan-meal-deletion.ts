@@ -9,6 +9,7 @@ import { computeTargetDeletedEstimationEvents } from "../../estimation/domain/co
 
 export type MealDeletionStores = Pick<
   RecordKindStores,
+  | "amountQuestion"
   | "correctedDishSnapshot"
   | "meal"
   | "mealFeedback"
@@ -21,6 +22,7 @@ export type MealDeletionStores = Pick<
 
 export type MealDeletionChangeType =
   | "ai_utterance"
+  | "amount_question"
   | "meal_estimation_status"
   | "meal_feedback"
   | "dish"
@@ -54,6 +56,9 @@ export const planMealDeletion = (
       ...(stores.mealFeedback.find(mealId) === undefined
         ? []
         : [{ recordType: "meal_feedback" as const, recordId: mealId }]),
+      ...(stores.amountQuestion.find(mealId) === undefined
+        ? []
+        : [{ recordType: "amount_question" as const, recordId: mealId }]),
       ...dishIds.map((recordId) => ({ recordType: "dish" as const, recordId })),
       ...ingredientIds.map((recordId) => ({ recordType: "ingredient" as const, recordId })),
       ...scheduledDishIds.map((recordId) => ({

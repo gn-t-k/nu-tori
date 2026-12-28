@@ -273,6 +273,27 @@ public actor SyncEngine {
                 of: reply, enqueuing: pending(.undoMealCorrections(aiUtteranceId: aiUtteranceId))))
     }
 
+    private func answerAmountQuestion(ofMeal mealId: UUID, grams: Double) async throws -> Written {
+        guard
+            let question = try await store.amountQuestions().first(where: { $0.mealId == mealId }),
+            let ingredient = try await store.ingredients().first(where: {
+                $0.id == question.ingredientId
+            })
+        else { throw UnknownRecordError(recordId: mealId) }
+        let quantity = ingredient.quantity(ofGrams: grams)
+        guard AcceptedRange.ingredientQuantity.bounds.contains(quantity) else { return .unwritten }
+        let correction = try IngredientSyncing().correcting(
+            ingredient, to: quantity,
+            enqueuing: pending(.update(ingredientId: ingredient.id, quantity: quantity)))
+        guard correction != nil || question.answer?.grams != grams else { return .unwritten }
+        let answer = try AmountQuestionSyncing().answering(
+            question, grams: grams, enqueuing: pending(.answer(mealId: mealId, grams: grams)))
+        return try await apply(
+            SyncBoxResult(
+                enqueuing: (correction?.enqueuing ?? []) + answer.enqueuing,
+                kindChanges: (correction?.kindChanges ?? []) + answer.kindChanges))
+    }
+
     private func apply(_ result: SyncBoxResult?) async throws -> Written {
         guard let result else { return .unwritten }
         try await writingCache { try await store.apply(result) }
@@ -627,6 +648,8 @@ public actor SyncEngine {
             return try await undoPersonalNoteChange(changeId: changeId)
         case .undoMealCorrections(let aiUtteranceId):
             return try await undoMealCorrections(aiUtteranceId: aiUtteranceId)
+        case .answerAmountQuestion(let question, let grams):
+            return try await answerAmountQuestion(ofMeal: question.mealId, grams: grams)
         }
     }
 

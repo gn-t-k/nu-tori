@@ -5,6 +5,8 @@ public protocol RecordCachePorts<Cache>: Sendable {
 
     func aiUtterance(in cache: Cache) -> AiUtteranceSyncing.Cache
 
+    func amountQuestion(in cache: Cache) -> AmountQuestionSyncing.Cache
+
     func dailyGuide(in cache: Cache) -> DailyGuideSyncing.Cache
 
     func dish(in cache: Cache) -> DishSyncing.Cache
@@ -51,6 +53,7 @@ extension RecordKindRegistry {
         self.init([
             PortedRecordKind(AccountSettingsSyncKind()) { ports.accountSettings(in: $0) },
             PortedRecordKind(AiUtteranceSyncing()) { ports.aiUtterance(in: $0) },
+            PortedRecordKind(AmountQuestionSyncing()) { ports.amountQuestion(in: $0) },
             PortedRecordKind(DailyGuideSyncing()) { ports.dailyGuide(in: $0) },
             PortedRecordKind(DishSyncing()) { ports.dish(in: $0) },
             PortedRecordKind(DishEstimationStatusSyncing()) { ports.dishEstimationStatus(in: $0) },

@@ -9,6 +9,7 @@ struct SentTextBubbleView: View {
     let regeneration: Regeneration
     let isMealUndelivered: (MealCard) -> Bool
     let openMeal: (MealCard) -> Void
+    let amountQuestion: (MealCard) -> AmountQuestionView?
     let loadPhoto: (_ mealId: UUID, _ photoId: UUID) async -> UIImage?
 
     var body: some View {
@@ -85,6 +86,8 @@ struct SentTextBubbleView: View {
                             .padding(.leading)
                     }
                     mealRow(card)
+                    amountQuestion(card)
+                        .undeliveredOpacity(isMealUndelivered(card))
                 }
                 if bubble.offersConversationResend,
                     case .available(_, let resendAsConversation) = regeneration

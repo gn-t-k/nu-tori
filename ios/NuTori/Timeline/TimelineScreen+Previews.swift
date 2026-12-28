@@ -23,6 +23,7 @@
                 conversation: sample.conversation,
                 mealFeedbacks: sample.mealFeedbacks,
                 showsMealFeedback: nil,
+                amountQuestions: [],
                 personalNoteReadings: [],
                 personalNotes: [],
                 remembering: RememberingSetting(nil),

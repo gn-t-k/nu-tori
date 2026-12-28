@@ -42,6 +42,12 @@ public struct Ingredient: Hashable, Sendable {
     public func amount(of nutrient: Nutrient) -> Double? {
         nutrients[nutrient].map { $0 * quantity * edibleGramsPerUnit / nutrientSource.basisGrams }
     }
+
+    var grams: Double { quantity * edibleGramsPerUnit }
+
+    func quantity(ofGrams grams: Double) -> Double {
+        abs(grams - self.grams) < 0.01 ? quantity : grams / edibleGramsPerUnit
+    }
 }
 
 extension Sequence<Ingredient> {

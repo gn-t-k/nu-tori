@@ -1,4 +1,5 @@
 import { generateRecordId, type RecordId } from "../../domain/record-id";
+import { askAmount } from "../../amount-question/domain/ask-amount";
 import type { DishEstimationApplication, NewDish } from "../../dish/domain/dish";
 import { computeUtcOffsetSeconds } from "../../domain/compute-utc-offset-seconds";
 import type { RecordChangeWriter } from "../../domain/record-change-writer";
@@ -19,7 +20,8 @@ import { hasExhaustedEstimationAttempts } from "./has-exhausted-estimation-attem
 
 export const recordEstimationAttemptOutcome = (
   writeRecordChanges: RecordChangeWriter,
-  stores: Pick<RecordKindStores, "dish" | "estimation" | "ingredient" | "meal">,
+  stores: Pick<RecordKindStores, "dish" | "estimation" | "ingredient" | "meal"> &
+    Parameters<typeof askAmount>[0],
   attempt: BegunEstimationAttempt,
   outcome: EstimationAttemptOutcome,
   endedAt: Date,
@@ -79,14 +81,20 @@ export const recordEstimationAttemptOutcome = (
         ingredients: estimatedDishes.flatMap(({ ingredients }) => ingredients),
       });
       insertEstimatedDishes(stores, addChange, target.mealId, estimationId, outcome.dishes);
-      if (outcome.writtenMeals !== undefined) {
-        recordWrittenMeals(stores, writes, addChange, {
-          mealId: target.mealId,
-          estimationId,
-          writtenMeals: outcome.writtenMeals,
-        });
-      }
-      return [attemptEnded, ended];
+      const laterMealIds =
+        outcome.writtenMeals === undefined
+          ? []
+          : recordWrittenMeals(stores, writes, addChange, {
+              mealId: target.mealId,
+              estimationId,
+              writtenMeals: outcome.writtenMeals,
+            });
+      const asked = [target.mealId, ...laterMealIds]
+        .toReversed()
+        .some((mealId) => askAmount(stores, addChange, mealId, endedAt));
+      return asked
+        ? [attemptEnded, ended, { name: "amount_question_asked" }]
+        : [attemptEnded, ended];
     }
     if (hasExhaustedEstimationAttempts(target, stores.estimation.findAttempts(estimationId))) {
       return [
@@ -135,7 +143,7 @@ const recordWrittenMeals = (
     estimationId,
     writtenMeals,
   }: { mealId: RecordId; estimationId: string; writtenMeals: EstimatedWrittenMeals },
-): void => {
+): RecordId[] => {
   const first = stores.meal.find(mealId);
   if (first === undefined) {
     throw new Error(`推定の予定につながっている食事が無い: ${mealId}`);
@@ -144,7 +152,7 @@ const recordWrittenMeals = (
   if (stores.meal.find(mealId)?.eatenAt.getTime() !== first.eatenAt.getTime()) {
     addChange({ recordType: "meal", recordId: mealId });
   }
-  for (const { eatenAt, dishes } of writtenMeals.laterMeals) {
+  return writtenMeals.laterMeals.map(({ eatenAt, dishes }) => {
     const meal: Meal = {
       id: generateRecordId(),
       eatenAt,
@@ -159,7 +167,8 @@ const recordWrittenMeals = (
     addChange({ recordType: "meal", recordId: meal.id });
     writes.recordCreatedMeal({ mealId: meal.id, estimationId });
     insertEstimatedDishes(stores, addChange, meal.id, estimationId, dishes);
-  }
+    return meal.id;
+  });
 };
 
 const toRecords = (

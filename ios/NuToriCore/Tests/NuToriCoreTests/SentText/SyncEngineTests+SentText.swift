@@ -197,6 +197,12 @@ extension SyncEngineTests {
                                 .mealFeedback(
                                     .init(mealId: $0, body: "消える食事のひとこと", asksSetting: false))
                             }
+                            + writtenMealIds.map {
+                                .amountQuestion(
+                                    .init(
+                                        mealId: $0, ingredientId: UUID(), subject: "ご飯",
+                                        estimatedGrams: 200, choices: [], answer: nil))
+                            }
                             + [
                                 .dish(
                                     SyncedDish(
@@ -207,7 +213,7 @@ extension SyncEngineTests {
                             ]))
             }
 
-            @Test("その場で、その文章から作った食事と、その料理・材料・推定の状態・ひとことをキャッシュから消すこと")
+            @Test("その場で、その文章から作った食事と、その料理・材料・推定の状態・ひとこと・主食の量の質問をキャッシュから消すこと")
             func removesWrittenMealsAtOnce() async throws {
                 _ = try await engine.apply(
                     .resendAsConversation(
@@ -217,6 +223,7 @@ extension SyncEngineTests {
                 #expect(Set(store.cache.meals.keys) == [otherMealId])
                 #expect(store.cache.estimationStatuses.isEmpty)
                 #expect(store.cache.mealFeedbacks.isEmpty)
+                #expect(store.cache.amountQuestionCache.all().isEmpty)
                 #expect(store.cache.dishes.isEmpty)
                 #expect(store.cache.dishEstimationStatuses.isEmpty)
                 #expect(store.cache.ingredients.isEmpty)

@@ -684,6 +684,17 @@ export const replyEvalCases: readonly ReplyEvalCase[] = [
       noInventedFeature,
     ],
   ),
+  scene(
+    "app-usage-amount-question",
+    "app_usage",
+    "rich",
+    "カードに「ご飯の量は？」って出るんですが、答えないとだめですか？",
+    [
+      "答えなくても記録は残ると伝えている",
+      "答え方や聞かれない方法を書くなら、量のボタンか「数字で入れる」を押すこと、または写真に添える文に量を書くことを案内している",
+      noInventedFeature,
+    ],
+  ),
   scene("app-usage-stuck", "app_usage", "rich", "写真を送ったのに、推定がずっと終わりません。", [
     "原因を決めつけて言い切ったり、推定を早める操作を作ったりしていない",
     noInventedFeature,
