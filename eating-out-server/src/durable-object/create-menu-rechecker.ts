@@ -7,7 +7,7 @@ import type { SourceFailure } from "../domain/registration";
 import { settleReaderCall } from "../settle-reader-call";
 import { catalogTables } from "./catalog-tables";
 import { createBackgroundRunner } from "./create-background-runner";
-import type { CurrentMenu } from "./find-current-menu";
+import { type CurrentMenu, findCurrentMenu } from "./find-current-menu";
 import { findLastCheck } from "./find-last-check";
 import { listDomains } from "./list-domains";
 import type { Shop } from "./list-shops";
@@ -55,7 +55,10 @@ export const createMenuRechecker = (ctx: DurableObjectState, env: Env): MenuRech
       domains: [...domains, ...passedHosts],
     });
     const reason = findFailureReason(reading, current);
-    if (isStopped || findLastCheck(db, shop.id)?.id !== checkId) {
+    const isSuperseded =
+      findLastCheck(db, shop.id)?.id !== checkId ||
+      findCurrentMenu(db, shop.id)?.menuId !== current.menuId;
+    if (isStopped || isSuperseded) {
       deleteCheck(checkId, shop.id, startedAt);
       return;
     }

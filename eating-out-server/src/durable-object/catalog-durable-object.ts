@@ -5,6 +5,7 @@ import { type AnthropicKey, createShopIdentifier } from "../anthropic/create-sho
 import { isHitByStop, type StoppableShop } from "../domain/is-hit-by-stop";
 import { isShopName } from "../domain/is-shop-name";
 import type { RegisterAnswer } from "../domain/registration";
+import type { RetractAnswer } from "../domain/retract-answer";
 import type { SearchAnswer, SearchQuery } from "../domain/search-answer";
 import type { ShopStatus } from "../domain/shop-status";
 import type { StopTarget } from "../domain/stop-target";
@@ -19,6 +20,7 @@ import { listShopStatuses } from "./list-shop-statuses";
 import { listShops } from "./list-shops";
 import { readStoppableShop } from "./read-stoppable-shop";
 import { readStops, readStopsSince } from "./read-stops";
+import { retractMenu } from "./retract-menu";
 import { type CheckedRegistration, saveRegistration } from "./save-registration";
 
 const { checks, menus, searches } = catalogTables;
@@ -82,6 +84,12 @@ export class CatalogDurableObject extends DurableObject<Env & AnthropicKey> {
       }
       return this.ctx.storage.transactionSync(() => saveRegistration(db, registration, new Date()));
     });
+  }
+
+  retract(request: { shop: string; isPreview: boolean }): RetractAnswer {
+    return this.ctx.storage.transactionSync(() =>
+      retractMenu(drizzle(this.ctx.storage), request, new Date()),
+    );
   }
 
   eraseShopValues(name: string): boolean {

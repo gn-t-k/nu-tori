@@ -1,9 +1,8 @@
-import { abortAllDurableObjects, env, reset, runInDurableObject } from "cloudflare:test";
+import { abortAllDurableObjects, reset } from "cloudflare:test";
 import { exports } from "cloudflare:workers";
 import { beforeEach, describe, expect, type MockInstance, test, vi } from "vitest";
 import type { SearchAnswer } from "./domain/search-answer";
 import type { StopTarget } from "./domain/stop-target";
-import { getCatalogDurableObject } from "./durable-object/get-catalog-durable-object";
 import { countRows } from "./testing/count-rows";
 import { readContentHash, registerMenu } from "./testing/register-menu";
 import { seedShop } from "./testing/seed-shop";
@@ -16,6 +15,7 @@ import {
   type Site,
   status,
 } from "./testing/serve-sites";
+import { watchBackgroundWork } from "./testing/watch-background-work";
 
 describe("登録した店の表の確かめ直し", () => {
   let site: Site;
@@ -166,6 +166,14 @@ describe("登録した店の表の確かめ直し", () => {
           check_confirmations: 2,
         });
         expect(await search()).toMatchObject({ ...found(800), stale: false });
+      });
+
+      test("同じ表が登録し直されたら、確かめた記録を重ねないこと", async () => {
+        site[menuUrl] = page(700);
+        await registerServedMenu(700);
+        held.release();
+        await finishRecheck();
+        expect(await countRows()).toEqual({ ...before, checks: 2, check_confirmations: 2 });
       });
 
       test("値を消して再開し、登録し直したら、古い結果を書かないこと", async () => {
@@ -398,6 +406,7 @@ const fresh = {
   checkedAt: "2040-10-01T00:00:00.000Z",
   isStale: false,
   isStopped: false,
+  isRetracted: false,
   needsReading: false,
   failureReason: null,
 };
@@ -447,16 +456,5 @@ const crashWhileRechecking = async (site: Site): Promise<void> => {
   expect(await search()).toMatchObject({ working: true });
   await abortAllDurableObjects();
 };
-
-const watchBackgroundWork = (): Promise<() => Promise<void>> =>
-  runInDurableObject(getCatalogDurableObject(env), (_, state) => {
-    const waitUntilSpy = vi.spyOn(state, "waitUntil");
-    return () =>
-      runInDurableObject(getCatalogDurableObject(env), async () => {
-        const works = waitUntilSpy.mock.calls.map(([work]) => work);
-        if (works.length === 0) throw new Error("裏の作業が1つも始まっていない");
-        await Promise.all(works);
-      });
-  });
 
 const stop = (target: StopTarget) => exports.DeveloperOperations.stop(target, "requested");

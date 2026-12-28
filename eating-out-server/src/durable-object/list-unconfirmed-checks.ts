@@ -2,14 +2,14 @@ import { and, desc, eq, gt } from "drizzle-orm";
 import type { UnconfirmedCheck } from "../domain/summarize-unconfirmed-checks";
 import type { CatalogDatabase } from "./catalog-database";
 import { catalogTables } from "./catalog-tables";
-import type { CurrentMenu } from "./find-current-menu";
+import type { LastConfirmation } from "./find-last-confirmation";
 
 const { checkFailures, checks } = catalogTables;
 
 export const listUnconfirmedChecks = (
   db: CatalogDatabase,
   shopId: number,
-  { checkId }: CurrentMenu,
+  { checkId }: LastConfirmation,
 ): UnconfirmedCheck[] =>
   db
     .select({ startedAt: checks.startedAt, failure: checkFailures })

@@ -10,6 +10,7 @@ import type {
   SourceFailure,
   SourceRequest,
 } from "./domain/registration";
+import type { RetractAnswer } from "./domain/retract-answer";
 import type { ShopStatus } from "./domain/shop-status";
 import type { StopChange, StopPreview, StopReason, StopTarget } from "./domain/stop-target";
 import { getCatalogDurableObject } from "./durable-object/get-catalog-durable-object";
@@ -36,6 +37,14 @@ export class DeveloperOperations extends WorkerEntrypoint<Env> {
 
   previewStop(target: StopTarget): Promise<StopPreview> {
     return previewStop(this.env, target);
+  }
+
+  retract(shop: string): Promise<RetractAnswer> {
+    return getCatalogDurableObject(this.env).retract({ shop, isPreview: false });
+  }
+
+  previewRetraction(shop: string): Promise<RetractAnswer> {
+    return getCatalogDurableObject(this.env).retract({ shop, isPreview: true });
   }
 
   async status(): Promise<{ shops: ShopStatus[] }> {

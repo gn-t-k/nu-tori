@@ -3,6 +3,7 @@ import type { ShopStatus } from "../domain/shop-status";
 import { summarizeUnconfirmedChecks } from "../domain/summarize-unconfirmed-checks";
 import type { CatalogDatabase } from "./catalog-database";
 import { findCurrentMenu } from "./find-current-menu";
+import { findLastConfirmation } from "./find-last-confirmation";
 import { listDomains } from "./list-domains";
 import { listShops } from "./list-shops";
 import { listUnconfirmedChecks } from "./list-unconfirmed-checks";
@@ -16,21 +17,24 @@ export const listShopStatuses = (
 ): ShopStatus[] =>
   listShops(db).flatMap((shop) => {
     const { id, name } = shop;
+    const lastConfirmation = findLastConfirmation(db, id);
+    if (lastConfirmation === undefined) return [];
+    const { retractedAt } = lastConfirmation;
     const current = findCurrentMenu(db, id);
-    if (current === undefined) return [];
     const { hasChangedContent, latestReason } = summarizeUnconfirmedChecks(
-      listUnconfirmedChecks(db, id, current),
+      listUnconfirmedChecks(db, id, lastConfirmation),
       now,
     );
     return [
       {
         shop: name,
         domains: listDomains(db, id),
-        url: current.sourceUrl,
-        checkedAt: current.checkedAt.toISOString(),
-        isStale: isStale(current.checkedAt, now),
+        url: (current ?? lastConfirmation).sourceUrl,
+        checkedAt: current?.checkedAt.toISOString() ?? null,
+        isStale: current !== undefined && isStale(current.checkedAt, retractedAt, now),
         isStopped: stopChecks.isShopStopped(readStoppableShop(db, shop)),
-        needsReading: hasChangedContent,
+        isRetracted: retractedAt !== null,
+        needsReading: hasChangedContent || retractedAt !== null,
         failureReason: latestReason ?? null,
       },
     ];

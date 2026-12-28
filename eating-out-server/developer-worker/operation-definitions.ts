@@ -132,6 +132,16 @@ export const operationDefinitions: Record<OperationName, OperationDefinition> = 
     input: targetInput,
     run: (operations, input) => operations.previewStop(input.target),
   }),
+  retract: define({
+    allowedKeys: stopping,
+    input: shopInput,
+    run: (operations, input) => operations.retract(input.shop),
+  }),
+  previewRetraction: define({
+    allowedKeys: stopping,
+    input: shopInput,
+    run: (operations, input) => operations.previewRetraction(input.shop),
+  }),
   status: define({
     allowedKeys: stopping,
     input: z.strictObject({}),

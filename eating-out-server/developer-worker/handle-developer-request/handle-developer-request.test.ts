@@ -41,6 +41,22 @@ describe("開発者の入口", () => {
       });
     });
 
+    test("止める鍵で、表を取り消すことと、取り消す表を見ることができること", async () => {
+      await seedShop({
+        name: "見本食堂",
+        menus: [{ readAt: "2026-10-01T00:00:00Z", items: [{ name: "見本丼", sizes: [] }] }],
+      });
+      const previewed = await send("test-stop-key", "previewRetraction", { shop: "見本食堂" });
+      expect(previewed).toMatchObject({
+        status: 200,
+        body: { result: "retracted", retracted: { itemCount: 1 } },
+      });
+      expect(await send("test-stop-key", "retract", { shop: "見本食堂" })).toEqual(previewed);
+      expect(await send("test-stop-key", "retract", { shop: "見本食堂" })).toMatchObject({
+        body: { result: "no_menu" },
+      });
+    });
+
     test("止める鍵で、店ごとの状態を見ることができること", async () => {
       expect(await send("test-stop-key", "status", {})).toEqual({
         status: 200,
