@@ -17,12 +17,16 @@ describe("1つの店のものと見なせないドメイン", () => {
     expect(
       judge(["jimdofree.com", "www.jimdofree.com", "sample.jimdofree.com", "sample.web.fc2.com"]),
     ).toEqual([true, true, false, false]);
+    const parents = ["hatenablog.jp", "exblog.jp", "seesaa.net", "business.site", "crayonsite.net"];
+    expect(judge(parents)).toEqual(parents.map(() => true));
+    expect(judge(parents.map((parent) => `sample.${parent}`))).toEqual(parents.map(() => false));
   });
 
   test("だれでも同じドメインの下にページを作れる所は、サブドメインも断り、似た名前は受けること", () => {
     expect(
       judge(["instagram.com", "www.instagram.com", "sites.google.com", "sample-x.com"]),
     ).toEqual([true, true, true, false]);
+    expect(judge(["blog.livedoor.jp", "linktr.ee", "www.threads.net"])).toEqual([true, true, true]);
   });
 });
 

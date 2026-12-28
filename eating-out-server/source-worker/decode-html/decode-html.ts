@@ -19,10 +19,13 @@ const createDecoder = (label: string | undefined): TextDecoder | undefined => {
 
 // EUC-JP の文字は Shift_JIS としても読めてしまうので、EUC-JP を先に試す
 const decodeUndeclared = (bytes: Uint8Array): string => {
-  const [best = ""] = ["utf-8", "euc-jp", "shift_jis"]
-    .map((label) => new TextDecoder(label).decode(bytes))
-    .toSorted((a, b) => countUndecoded(a) - countUndecoded(b));
-  return best;
+  const text = new TextDecoder().decode(bytes);
+  if (countUndecoded(text) === 0) return text;
+  const others = ["euc-jp", "shift_jis"].map((label) => new TextDecoder(label).decode(bytes));
+  return others.reduce(
+    (best, other) => (countUndecoded(other) < countUndecoded(best) ? other : best),
+    text,
+  );
 };
 
 const countUndecoded = (text: string): number => text.split("\uFFFD").length - 1;
