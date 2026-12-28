@@ -378,10 +378,31 @@ describe("知らない呼び名の見分け", () => {
       expect(await countRows()).toMatchObject({ shop_names: 1, lookups: 1, lookup_shops: 1 });
     });
 
-    test("正式な名前と開発者が登録した呼び名は、消さずに断ること", async () => {
+    test("AI が足した店の正式な名前なら、店ごと消し、どの呼び名も見分け直せるようにすること", async () => {
+      await lookUp("見本食堂");
+      identify.mockResolvedValue(answered([sampleShop]));
+      await lookUp("みほん");
+      expect(await forgetName("見本 食堂")).toEqual({ result: "forgotten" });
+      expect(await countRows()).toMatchObject({ lookups: 0, lookup_misses: 0 });
+      expect(await countShopRows()).toEqual({
+        shops: 0,
+        shop_domains: 0,
+        shop_names: 0,
+        lookup_shops: 0,
+      });
+      expect([await search("見本食堂"), await search("みほん")]).toEqual([pending, pending]);
+    });
+
+    test("開発者の店の正式な名前と、開発者が登録した呼び名は、消さずに断ること", async () => {
       await seedShop({ name: "見本食堂", calledNames: ["みほん"], menus: [sampleMenu] });
+      await seedShop({ name: "見本カフェ", domains: ["cafe.example"] });
       const before = await countRows();
-      expect([await forgetName("見本 食堂"), await forgetName("み ほん")]).toEqual([
+      expect([
+        await forgetName("見本 食堂"),
+        await forgetName("見本カフェ"),
+        await forgetName("み ほん"),
+      ]).toEqual([
+        { result: "refused", reason: "formal_name" },
         { result: "refused", reason: "formal_name" },
         { result: "refused", reason: "registered_name" },
       ]);
