@@ -16,8 +16,7 @@ export const findTableDeclarationMismatches = (
       column.name,
       {
         type: column.getSQLType().toLowerCase(),
-        // 主キーの列は、SQLite が NOT NULL と書いていなくても値を必ず持つものとして宣言している
-        notNull: column.notNull || column.primary,
+        notNull: column.notNull,
         primaryKey: column.primary || compositeKeyColumnNames.has(column.name),
       },
     ]),

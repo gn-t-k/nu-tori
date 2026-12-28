@@ -1077,7 +1077,6 @@ lint_eating_out_server() {
     node "$root/scripts/incident-secrets" "$root"
 }
 
-# 開発者の入口の Env に本体のつなぎを混ぜないよう、設定ごとに別の名前で書き出す。
 # 2つめの --config は、つなぎの先の entrypoint の型を引くため
 generate_eating_out_worker_types() {
     pnpm exec wrangler types --strict-vars=false

@@ -80,6 +80,22 @@
           }
         ]
       }
+    },
+    {
+      "files": ["src/domain/search-answer.ts"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": ["*"],
+                "message": "問い合わせと返事の形は、使う側の Worker が型だけを読み込むので、ほかのファイルを import しない"
+              }
+            ]
+          }
+        ]
+      }
     }
   ]
 }

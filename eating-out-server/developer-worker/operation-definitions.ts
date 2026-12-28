@@ -4,7 +4,7 @@ import { z } from "zod";
 import type { DeveloperOperations } from "../src";
 import type { StopChange, StopPreview } from "../src/domain/stop-target";
 import { isShopName } from "../src/domain/is-shop-name";
-import { normalizeDomain } from "../src/domain/normalize-domain";
+import { parseDomain } from "../src/domain/parse-domain";
 import type { DeveloperRequestError } from "./developer-request-error";
 import type { KeyName } from "./list-held-keys";
 
@@ -38,10 +38,12 @@ const define = <Schema extends z.ZodType>(definition: {
 });
 
 const shop = z.string().refine(isShopName, "店の名前として読めない");
-const domain = z
-  .string()
-  .transform(normalizeDomain)
-  .refine((name) => /^[^.]+(?:\.[^.]+)+$/u.test(name), "ドメインとして読めない");
+const domain = z.string().transform((text, context) => {
+  const parsed = parseDomain(text);
+  if (parsed !== undefined) return parsed;
+  context.addIssue({ code: "custom", message: "ドメインとして読めない" });
+  return z.NEVER;
+});
 const target = z.discriminatedUnion("scope", [
   z.strictObject({ scope: z.literal("service") }),
   z.strictObject({ scope: z.literal("domain"), domain }),

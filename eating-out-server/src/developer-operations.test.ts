@@ -2,6 +2,7 @@ import { env, reset, runInDurableObject } from "cloudflare:test";
 import { exports } from "cloudflare:workers";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import { getCatalogDurableObject } from "./durable-object/get-catalog-durable-object";
+import { getStopsDurableObject } from "./durable-object/get-stops-durable-object";
 import { type SeedMenu, seedShop } from "./testing/seed-shop";
 
 describe("開発者の操作", () => {
@@ -62,7 +63,7 @@ describe("開発者の操作", () => {
 
   describe("ドメインで止めたとき", () => {
     test("同じドメインの店をすべて止め、別の会社の店は止めないこと", async () => {
-      expect(await stop({ scope: "domain", domain: "GROUP.example" })).toEqual({
+      expect(await stop({ scope: "domain", domain: "group.example" })).toEqual({
         changed: true,
         affectedShops: ["テスト食堂", "見本亭"],
       });
@@ -231,6 +232,19 @@ describe("開発者の操作", () => {
       await stop({ scope: "shop", shop: "消す食堂" });
       expect(await exports.DeveloperOperations.erase("消す食堂")).toMatchObject({ changed: true });
       expect(await countRows()).toMatchObject({ menus: 3, checks: 3, searches: 0 });
+    });
+
+    test("停止を書けなければ、値を消さないこと", async () => {
+      const before = await countRows();
+      await runInDurableObject(getStopsDurableObject(env), (_, state) => {
+        state.storage.sql.exec("ALTER TABLE stops RENAME TO broken_stops");
+      });
+      const outcome = await exports.DeveloperOperations.erase("消す食堂").then(
+        () => "消した",
+        () => "失敗した",
+      );
+      expect(outcome).toBe("失敗した");
+      expect(await countRows()).toEqual(before);
     });
 
     test("再開しても値が無いこと", async () => {

@@ -105,6 +105,8 @@ const GATES = [
       ".github/workflows/dependency-pr.yml",
       "ios/.swift-format",
       "ios/.swiftlint.yml",
+      "eating-out-server/.oxfmtrc.json",
+      "eating-out-server/.oxlintrc.json",
       "server/.oxfmtrc.json",
       "server/.oxlintrc.json",
       "server/oxlint-plugin.js",

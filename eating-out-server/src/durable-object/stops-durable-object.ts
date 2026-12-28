@@ -2,7 +2,6 @@ import { and, eq, notExists } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/durable-sqlite";
 import { DurableObject } from "cloudflare:workers";
 import { match } from "ts-pattern";
-import { normalizeDomain } from "../domain/normalize-domain";
 import { normalizeName } from "../domain/normalize-name";
 import type { StopReason, StopTarget } from "../domain/stop-target";
 import { applyDurableObjectMigrations } from "./apply-durable-object-migrations";
@@ -65,7 +64,7 @@ const isOpen = (db: Database) =>
 const toStopRow = (target: StopTarget): StopRow =>
   match(target)
     .with({ scope: "service" }, ({ scope }) => ({ scope, target: "" }))
-    .with({ scope: "domain" }, ({ scope, domain }) => ({ scope, target: normalizeDomain(domain) }))
+    .with({ scope: "domain" }, ({ scope, domain }) => ({ scope, target: domain }))
     .with({ scope: "shop" }, ({ scope, shop }) => ({ scope, target: normalizeName(shop) }))
     .exhaustive();
 

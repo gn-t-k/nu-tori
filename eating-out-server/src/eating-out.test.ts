@@ -174,14 +174,11 @@ describe("外食サーバーの検索", () => {
 
     describe("設定のスイッチで全体を止めたとき", () => {
       test("登録済みの店にも知らない店にも stopped を返すこと", async () => {
-        const answers = await runInDurableObject(getCatalogDurableObject(env), (_, state) => {
-          const stopped = new CatalogDurableObject(state, { ...env, ALL_STOPPED: "true" });
-          return Promise.all([
-            stopped.search({ shop: "テスト食堂", item: "見本丼" }),
-            stopped.search({ shop: "知らない食堂", item: "見本丼" }),
-          ]);
-        });
-        expect(answers).toEqual([allStopped, allStopped]);
+        expect(await searchWithSwitch("true")).toEqual([allStopped, allStopped]);
+      });
+
+      test("値を書き間違えていても、止まっているとみなすこと", async () => {
+        expect(await searchWithSwitch("on")).toEqual([allStopped, allStopped]);
       });
     });
 
@@ -330,3 +327,12 @@ const rejected = {
   shop: "テスト食堂",
   retryAfterSeconds: null,
 };
+
+const searchWithSwitch = (value: string): Promise<SearchAnswer[]> =>
+  runInDurableObject(getCatalogDurableObject(env), (_, state) => {
+    const catalog = new CatalogDurableObject(state, { ...env, ALL_STOPPED: value });
+    return Promise.all([
+      catalog.search({ shop: "テスト食堂", item: "見本丼" }),
+      catalog.search({ shop: "知らない食堂", item: "見本丼" }),
+    ]);
+  });

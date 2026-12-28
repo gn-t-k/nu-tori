@@ -66,10 +66,14 @@ describe("開発者の入口", () => {
       const responses = [
         await send("test-grow-key", "constructor", {}),
         await send("test-grow-key", "stop", { target: { scope: "shop" } }),
-        await send("test-grow-key", "stop", { target: { scope: "domain", domain: "example" } }),
+        ...(await Promise.all(
+          ["example", "exa mple.example", "group.example:99999"].map((domain) =>
+            send("test-grow-key", "stop", { target: { scope: "domain", domain } }),
+          ),
+        )),
         await send("test-grow-key", "erase", { shop: "" }),
       ];
-      expect(responses.map(({ status }) => status)).toEqual([400, 400, 400, 400]);
+      expect(responses.map(({ status }) => status)).toEqual([400, 400, 400, 400, 400, 400]);
     });
 
     test("ドメインを URL の形で渡しても、ホストだけを止めること", async () => {
