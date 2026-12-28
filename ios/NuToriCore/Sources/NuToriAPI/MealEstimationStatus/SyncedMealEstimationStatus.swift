@@ -9,13 +9,15 @@ public struct SyncedMealEstimationStatus: Sendable, Equatable {
         self.status = status
     }
 
-    public enum Status: String, Sendable, Equatable {
-        case awaitingPhotos = "awaiting_photos"
+    public enum Status: Sendable, Equatable {
+        case awaitingPhotos
         case estimating
+        case retrying
         case estimated
-        case noDishes = "no_dishes"
-        case deferredToNextDay = "deferred_to_next_day"
-        case awaitingSubscription = "awaiting_subscription"
+        case noDishes
+        case deferredToNextDay
+        case awaitingSubscription
         case failed
+        case failedRetryable(notBefore: Date?)
     }
 }

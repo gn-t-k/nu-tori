@@ -7,6 +7,8 @@ import {
   mockCreateEstimationProviderOk,
 } from "../src/estimation/durable-object/create-estimation-provider/create-estimation-provider.mock";
 import { LlmCallBadRequestError } from "../src/domain/llm-call-bad-request-error";
+import { runEstimationAlarm } from "../src/estimation/http/testing/run-estimation-alarm";
+import { useFakeClock } from "../src/estimation/http/testing/use-fake-clock";
 import { mockCreateConversationProviderOk } from "../src/reply/durable-object/create-conversation-provider/create-conversation-provider.mock";
 import { mealTextBody } from "./meal-text-body";
 import { runMainFlow } from "./run-main-flow";
@@ -48,6 +50,23 @@ describe("開発用の環境で主な流れを確かめる流れ", () => {
       log: (message) => messages.push(message),
     };
   });
+
+  const advanceEstimationOnEachPull = () => {
+    const clock = useFakeClock(Date.now() + 86_400_000);
+    const { send } = flowOptions;
+    flowOptions = {
+      ...flowOptions,
+      estimationTimeoutMs: 3_600_000,
+      send: async (url, init) => {
+        const accountId = createdAccountIds.at(-1);
+        if (url.includes("/v1/sync/changes") && accountId !== undefined) {
+          clock.advance(60_000);
+          await runEstimationAlarm(accountId);
+        }
+        return send(url, init);
+      },
+    };
+  };
 
   describe("写真と文章の食事が推定でき、会話の文章に返事が作れるとき", () => {
     beforeEach(() => {
@@ -192,6 +211,7 @@ describe("開発用の環境で主な流れを確かめる流れ", () => {
       mockCreateEstimationProviderError(
         new LlmCallBadRequestError({ errorType: "invalid_request_error" }),
       );
+      advanceEstimationOnEachPull();
     });
 
     test("最後の試みの結果とエラーの種類を知らせて失敗し、アカウントは消すこと", async () => {
@@ -207,6 +227,7 @@ describe("開発用の環境で主な流れを確かめる流れ", () => {
       mockCreateEstimationProviderError(
         new LlmCallBadRequestError({ errorType: "invalid_request_error" }),
       );
+      advanceEstimationOnEachPull();
       const { send } = flowOptions;
       flowOptions = {
         ...flowOptions,

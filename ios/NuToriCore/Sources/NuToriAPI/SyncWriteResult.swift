@@ -44,6 +44,7 @@ public struct SyncWriteResult: Sendable, Equatable {
         case notClassifiedAsMeal
         case replyNotFailed
         case sourceChanged
+        case retriedTooOften
         case unknown(reason: String)
     }
 }

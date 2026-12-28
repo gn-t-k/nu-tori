@@ -77,6 +77,11 @@ struct MealCardTests {
             #expect(MealCardState.estimating.statusLine == "推定しています…")
         }
 
+        @Test("推定し直しているあいだは、推定し直していることを書くこと")
+        func retrying() {
+            #expect(MealCardState.retrying.statusLine == "推定し直しています…")
+        }
+
         @Test("料理なしは、料理が見つからなかったことを書くこと")
         func noDishes() {
             #expect(MealCardState.noDishes.statusLine == "写真に料理が見つかりませんでした")
@@ -91,6 +96,7 @@ struct MealCardTests {
         @Test("推定できなかったは、推定できなかったことを書くこと")
         func failed() {
             #expect(MealCardState.failed.statusLine == "推定できませんでした")
+            #expect(MealCardState.failedRetryable(notBefore: nil).statusLine == "推定できませんでした")
         }
 
         @Test("まだ送れていない・写真を待っているは、何も置かないこと")

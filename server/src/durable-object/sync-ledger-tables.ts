@@ -51,6 +51,7 @@ const syncWriteReceipts = sqliteTable(
         "resend",
         "answer",
         "undo",
+        "retry_estimation",
       ],
     }).notNull(),
     recordType: text("record_type", { enum: recordTypes }).notNull(),
@@ -88,6 +89,7 @@ const syncWriteRejections = sqliteTable("sync_write_rejections", {
       "not_classified_as_meal",
       "reply_not_failed",
       "source_changed",
+      "retried_too_often",
     ],
   }).notNull(),
 });

@@ -434,6 +434,11 @@ struct MealCardDishWaitingTests {
             }
         }
 
+        @Test("推定をやり直せる食事でも、料理を足したあとは、やり直しを出す1行を置かないこと")
+        func hidesRetryAfterAdding() throws {
+            #expect(try Self.addedCard(.failedRetryable(notBefore: nil)).dishListNote == nil)
+        }
+
         @Suite("食事が推定できたとき")
         struct MealEstimated {
             let card: MealCard
@@ -565,6 +570,42 @@ struct MealCardDishWaitingTests {
             @Test("食事の画面の料理の一覧の上に、推定できなかったの1行を置くこと")
             func showsMealNote() {
                 #expect(card.dishListNote == .failed)
+            }
+        }
+
+        @Suite("推定し直しているとき")
+        struct Retrying {
+            let card: MealCard
+
+            init() throws {
+                card = try cardWithoutDishes(.retrying)
+            }
+
+            @Test("カードと食事の画面に「推定し直しています…」を置き、栄養と料理を足すのを待つこと")
+            func waitsForRetry() {
+                #expect(card.namePlace.statusLine == "推定し直しています…")
+                #expect(card.dishListNote == .retrying)
+                #expect(card.dishListNote?.title == "推定し直しています…")
+                #expect(card.nutrition == .pending)
+                #expect(MealEditOffer(card: card).addDishWaitNote == "推定が終わると足せます。")
+            }
+        }
+
+        @Suite("推定できず、やり直せるとき")
+        struct FailedRetryable {
+            let card: MealCard
+
+            init() throws {
+                card = try cardWithoutDishes(.failedRetryable(notBefore: nil))
+            }
+
+            @Test("推定できなかったことと、料理を足す添え書きを置き、料理も足せること")
+            func offersRetryAndAddingDish() {
+                #expect(card.dishListNote == .failedRetryable(notBefore: nil))
+                #expect(card.dishListNote?.title == "料理を推定できませんでした")
+                #expect(card.dishListNote?.addDishHint == "料理の名前を入れると、量と材料を推定します。")
+                #expect(card.nutrition == .noFood)
+                #expect(MealEditOffer(card: card).addDishWaitNote == nil)
             }
         }
 

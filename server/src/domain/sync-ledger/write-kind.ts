@@ -7,4 +7,5 @@ export type WriteKind =
   | "resend_as_conversation"
   | "resend"
   | "answer"
-  | "undo";
+  | "undo"
+  | "retry_estimation";

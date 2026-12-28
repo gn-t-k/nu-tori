@@ -37,7 +37,7 @@ export const createRecordKinds = (stores: RecordKindStores, request: SyncRequest
     createGoalKind(stores.goal),
     createIngredientKind(stores, request.receivedAt),
     createMealKind(stores, request),
-    createMealEstimationStatusKind(stores.meal, stores.mealEstimationStatus),
+    createMealEstimationStatusKind(stores),
     createMealFeedbackKind(stores.meal, stores.mealFeedback),
     createNoticeKind(stores.notice),
     createPersonalNoteKind(stores, request.receivedAt),

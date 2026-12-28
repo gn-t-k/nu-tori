@@ -1,0 +1,57 @@
+import { computeCalendarDayInTimeZone } from "../../domain/compute-calendar-day-in-time-zone";
+import { generateRecordId, type RecordId } from "../../domain/record-id";
+import type { RecordKindStores } from "../../domain/record-kind-stores";
+import type { WriteDecision } from "../../domain/sync-ledger/record-kind";
+import { rejectWrite } from "../../domain/sync-ledger/reject-write";
+import type { SyncRequestContext } from "../../domain/sync-request-context";
+import type { EstimationAddedRecordType } from "../../estimation/domain/estimation-added-record-type";
+import { readMealEstimationStatusRecord } from "../../meal-estimation-status/domain/read-meal-estimation-status-record";
+
+export const decideRetryMealEstimation = (
+  stores: Pick<
+    RecordKindStores,
+    "dish" | "estimation" | "meal" | "mealEstimationStatus" | "writeEstimationEvents"
+  >,
+  mealId: RecordId,
+  { receivedAt, timeZone }: SyncRequestContext,
+): WriteDecision<EstimationAddedRecordType> => {
+  if (stores.meal.hasDeletion(mealId)) {
+    return { result: "ignored_tombstone", writeKind: "retry_estimation", recordId: mealId };
+  }
+  const meal = stores.meal.find(mealId);
+  if (meal === undefined) {
+    return rejectWrite("retry_estimation", mealId, "record_not_found");
+  }
+  const statusChange = { recordType: "meal_estimation_status" as const, recordId: mealId };
+  const { retry } = readMealEstimationStatusRecord(stores, mealId);
+  if (
+    retry?.type === "available" &&
+    retry.retryableAt !== undefined &&
+    receivedAt < retry.retryableAt
+  ) {
+    return {
+      ...rejectWrite("retry_estimation", mealId, "retried_too_often"),
+      redeliveredChanges: [statusChange],
+    };
+  }
+  return {
+    result: "applied",
+    writeKind: "retry_estimation",
+    recordId: mealId,
+    addedChanges: [statusChange],
+    usageEvents: [],
+    commit: (_receiptId, addChange) => {
+      if (retry?.type !== "available") {
+        return;
+      }
+      stores.writeEstimationEvents(addChange, (writes) => {
+        writes.scheduleMeal({
+          id: generateRecordId(),
+          mealId,
+          dueAt: receivedAt,
+          countedOn: computeCalendarDayInTimeZone(receivedAt, timeZone ?? meal.sentTimeZone),
+        });
+      });
+    },
+  };
+};

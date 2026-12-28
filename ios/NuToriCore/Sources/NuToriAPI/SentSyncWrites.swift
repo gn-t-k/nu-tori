@@ -50,7 +50,7 @@
                 .updateHealthConditionNoteSetting(let writeId, _, _),
                 .createMeal(let writeId, _, _), .createUsualDishMeal(let writeId, _),
                 .updateMeal(let writeId, _, _),
-                .deleteMeal(let writeId, _),
+                .deleteMeal(let writeId, _), .retryMealEstimation(let writeId, _),
                 .createDish(let writeId, _), .deleteDish(let writeId, _),
                 .updateDish(let writeId, _),
                 .updateIngredient(let writeId, _, _),

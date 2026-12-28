@@ -106,6 +106,11 @@ extension HapticMomentTests {
                     == nil)
         }
 
+        @Test("食事の推定をやり直しても、記録は変わらないので、鳴らすときにならないこと")
+        func mealEstimationRetried() {
+            #expect(HapticMoment(.retryMealEstimation(card), outcome: written) == nil)
+        }
+
         @Test("食後のフィードバックを出すかを変えても、記録は変わらないので、鳴らすときにならないこと")
         func mealFeedbackSettingChanged() {
             #expect(HapticMoment(.setShowsMealFeedback(false), outcome: written) == nil)

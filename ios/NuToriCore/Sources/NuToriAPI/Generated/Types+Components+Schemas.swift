@@ -1002,21 +1002,37 @@ extension Components {
             ///
             /// - Remark: Generated from `#/components/schemas/MealEstimationStatusRecord/status`.
             internal var status: Swift.String
+            /// 推定のやり直し。値が増えても読めるよう文字列で持つ。status が estimating のときの retrying は、前の試みが失敗して自動か手動でやり直していること。status が failed のときの available は、retry_meal_estimation でやり直せること（写真が届かなかった食事と、料理のある食事には付かない）。ほかでは付かない
+            ///
+            /// - Remark: Generated from `#/components/schemas/MealEstimationStatusRecord/retry`.
+            internal var retry: Swift.String?
+            /// 短い時間に何度もやり直した食事を、またやり直せるようになる時刻。UNIX 時刻のミリ秒（UTC）。retry が available のときだけ付き、過ぎた時刻のこともある
+            ///
+            /// - Remark: Generated from `#/components/schemas/MealEstimationStatusRecord/retryableAt`.
+            internal var retryableAt: Swift.Int?
             /// Creates a new `MealEstimationStatusRecord`.
             ///
             /// - Parameters:
             ///   - mealId:
             ///   - status: 写真を待っている（awaiting_photos）、推定中（estimating）、翌日に推定（deferred_to_next_day）、サブスクリプションを待っている（awaiting_subscription）、推定できた（estimated）、料理なし（no_dishes）、推定できなかった（failed）
+            ///   - retry: 推定のやり直し。値が増えても読めるよう文字列で持つ。status が estimating のときの retrying は、前の試みが失敗して自動か手動でやり直していること。status が failed のときの available は、retry_meal_estimation でやり直せること（写真が届かなかった食事と、料理のある食事には付かない）。ほかでは付かない
+            ///   - retryableAt: 短い時間に何度もやり直した食事を、またやり直せるようになる時刻。UNIX 時刻のミリ秒（UTC）。retry が available のときだけ付き、過ぎた時刻のこともある
             internal init(
                 mealId: Swift.String,
-                status: Swift.String
+                status: Swift.String,
+                retry: Swift.String? = nil,
+                retryableAt: Swift.Int? = nil
             ) {
                 self.mealId = mealId
                 self.status = status
+                self.retry = retry
+                self.retryableAt = retryableAt
             }
             internal enum CodingKeys: String, CodingKey {
                 case mealId
                 case status
+                case retry
+                case retryableAt
             }
         }
         /// kind が meal_feedback の変更の record。食事のあとに AI が書いたフィードバック。recordId は食事の ID。食事が消えたら kind が meal_feedback_deletion で record が空の変更が届く
@@ -2040,7 +2056,7 @@ extension Components {
             ///
             /// - Remark: Generated from `#/components/schemas/SyncWriteResult/result`.
             internal var result: Swift.String
-            /// result が rejected のときだけ付く。値が増えても読めるよう文字列で持つ。ingredients_replaced は、推定し直しで料理の材料が置き換わっていた（料理の量の書き込みが前の材料を載せていた、前の材料の量を直そうとした）、または材料を入れ替える書き込みが今の材料と違う組を載せていたこと。last_ingredient は、料理に1つだけ残った材料を消そうとしたこと。awaiting_estimation は、推定を待っている食事（写真を待っている・推定中・翌日に推定）に料理を足そうとした、その料理と材料を直そうとした、または推定し直しを待っている料理（推定中・翌日に推定）とその材料を直そうとした（材料を足す・入れ替える・消すを含む）こと。source_changed は、いつもの料理の写す元の料理が消えていた、推定を待っていた、または今の材料の組が写そうとした組と違っていたこと
+            /// result が rejected のときだけ付く。値が増えても読めるよう文字列で持つ。ingredients_replaced は、推定し直しで料理の材料が置き換わっていた（料理の量の書き込みが前の材料を載せていた、前の材料の量を直そうとした）、または材料を入れ替える書き込みが今の材料と違う組を載せていたこと。last_ingredient は、料理に1つだけ残った材料を消そうとしたこと。awaiting_estimation は、推定を待っている食事（写真を待っている・推定中・翌日に推定）に料理を足そうとした、その料理と材料を直そうとした、または推定し直しを待っている料理（推定中・翌日に推定）とその材料を直そうとした（材料を足す・入れ替える・消すを含む）こと。source_changed は、いつもの料理の写す元の料理が消えていた、推定を待っていた、または今の材料の組が写そうとした組と違っていたこと。retried_too_often は、食事の推定を短い時間に何度もやり直そうとしたこと
             ///
             /// - Remark: Generated from `#/components/schemas/SyncWriteResult/rejectionReason`.
             internal var rejectionReason: Swift.String?
@@ -2051,7 +2067,7 @@ extension Components {
             /// - Parameters:
             ///   - writeId:
             ///   - result: 値が増えても古い版のアプリが読めるよう文字列で持つ。知らない値は端末が知らない結果として扱う
-            ///   - rejectionReason: result が rejected のときだけ付く。値が増えても読めるよう文字列で持つ。ingredients_replaced は、推定し直しで料理の材料が置き換わっていた（料理の量の書き込みが前の材料を載せていた、前の材料の量を直そうとした）、または材料を入れ替える書き込みが今の材料と違う組を載せていたこと。last_ingredient は、料理に1つだけ残った材料を消そうとしたこと。awaiting_estimation は、推定を待っている食事（写真を待っている・推定中・翌日に推定）に料理を足そうとした、その料理と材料を直そうとした、または推定し直しを待っている料理（推定中・翌日に推定）とその材料を直そうとした（材料を足す・入れ替える・消すを含む）こと。source_changed は、いつもの料理の写す元の料理が消えていた、推定を待っていた、または今の材料の組が写そうとした組と違っていたこと
+            ///   - rejectionReason: result が rejected のときだけ付く。値が増えても読めるよう文字列で持つ。ingredients_replaced は、推定し直しで料理の材料が置き換わっていた（料理の量の書き込みが前の材料を載せていた、前の材料の量を直そうとした）、または材料を入れ替える書き込みが今の材料と違う組を載せていたこと。last_ingredient は、料理に1つだけ残った材料を消そうとしたこと。awaiting_estimation は、推定を待っている食事（写真を待っている・推定中・翌日に推定）に料理を足そうとした、その料理と材料を直そうとした、または推定し直しを待っている料理（推定中・翌日に推定）とその材料を直そうとした（材料を足す・入れ替える・消すを含む）こと。source_changed は、いつもの料理の写す元の料理が消えていた、推定を待っていた、または今の材料の組が写そうとした組と違っていたこと。retried_too_often は、食事の推定を短い時間に何度もやり直そうとしたこと
             ///   - current:
             internal init(
                 writeId: Swift.String,
@@ -2187,6 +2203,8 @@ extension Components {
             case resendSentTextAsConversation(Components.Schemas.ResendSentTextAsConversationWrite)
             /// - Remark: Generated from `#/components/schemas/SyncWrite/RespondNoticeWrite`.
             case respondNotice(Components.Schemas.RespondNoticeWrite)
+            /// - Remark: Generated from `#/components/schemas/SyncWrite/RetryMealEstimationWrite`.
+            case retryMealEstimation(Components.Schemas.RetryMealEstimationWrite)
             /// - Remark: Generated from `#/components/schemas/SyncWrite/SourceDeletedWeightRecordWrite`.
             case sourceDeletedWeightRecord(Components.Schemas.SourceDeletedWeightRecordWrite)
             /// - Remark: Generated from `#/components/schemas/SyncWrite/UndoPersonalNoteChangeWrite`.
@@ -2253,6 +2271,8 @@ extension Components {
                     self = .resendSentTextAsConversation(try .init(from: decoder))
                 case "respond_notice":
                     self = .respondNotice(try .init(from: decoder))
+                case "retry_meal_estimation":
+                    self = .retryMealEstimation(try .init(from: decoder))
                 case "source_deleted_weight_record":
                     self = .sourceDeletedWeightRecord(try .init(from: decoder))
                 case "undo_personal_note_change":
@@ -2318,6 +2338,8 @@ extension Components {
                 case let .resendSentTextAsConversation(value):
                     try value.encode(to: encoder)
                 case let .respondNotice(value):
+                    try value.encode(to: encoder)
+                case let .retryMealEstimation(value):
                     try value.encode(to: encoder)
                 case let .sourceDeletedWeightRecord(value):
                     try value.encode(to: encoder)
@@ -3411,6 +3433,43 @@ extension Components {
                 case _type = "type"
                 case mealId
                 case eatenAt
+            }
+        }
+        /// - Remark: Generated from `#/components/schemas/RetryMealEstimationWrite`.
+        internal struct RetryMealEstimationWrite: Codable, Hashable, Sendable {
+            /// 冪等の鍵
+            ///
+            /// - Remark: Generated from `#/components/schemas/RetryMealEstimationWrite/id`.
+            internal var id: Swift.String
+            /// - Remark: Generated from `#/components/schemas/RetryMealEstimationWrite/type`.
+            internal enum _TypePayload: String, Codable, Hashable, Sendable, CaseIterable {
+                case retryMealEstimation = "retry_meal_estimation"
+            }
+            /// - Remark: Generated from `#/components/schemas/RetryMealEstimationWrite/type`.
+            internal var _type: Components.Schemas.RetryMealEstimationWrite._TypePayload
+            /// 推定をやり直す食事の ID。もう推定できなかった状態でない食事と、料理のある食事は、推定をやり直さず、今の meal_estimation_status を届け直す
+            ///
+            /// - Remark: Generated from `#/components/schemas/RetryMealEstimationWrite/mealId`.
+            internal var mealId: Swift.String
+            /// Creates a new `RetryMealEstimationWrite`.
+            ///
+            /// - Parameters:
+            ///   - id: 冪等の鍵
+            ///   - _type:
+            ///   - mealId: 推定をやり直す食事の ID。もう推定できなかった状態でない食事と、料理のある食事は、推定をやり直さず、今の meal_estimation_status を届け直す
+            internal init(
+                id: Swift.String,
+                _type: Components.Schemas.RetryMealEstimationWrite._TypePayload,
+                mealId: Swift.String
+            ) {
+                self.id = id
+                self._type = _type
+                self.mealId = mealId
+            }
+            internal enum CodingKeys: String, CodingKey {
+                case id
+                case _type = "type"
+                case mealId
             }
         }
         /// - Remark: Generated from `#/components/schemas/CreateNoticeWrite`.

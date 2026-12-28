@@ -48,15 +48,28 @@ const endInAccount = (seed: Seed, end: (writes: EstimationWrites) => UsageEvent)
   });
 
 const writeTwoAttempts = (writes: EstimationWrites) => {
-  writes.beginAttempt({ id: "attempt-1", estimationId: "estimation-1", attemptedAt: startedAt });
+  const target = { type: "meal" as const, mealId: meal1 };
+  writes.beginAttempt({
+    id: "attempt-1",
+    estimationId: "estimation-1",
+    target,
+    attemptedAt: startedAt,
+  });
   writes.recordAttemptResult({
     attemptId: "attempt-1",
+    target,
     endedAt: startedAt,
     conclusion: { result: "provider_error", errorType: "overloaded_error" },
   });
-  writes.beginAttempt({ id: "attempt-2", estimationId: "estimation-1", attemptedAt: startedAt });
+  writes.beginAttempt({
+    id: "attempt-2",
+    estimationId: "estimation-1",
+    target,
+    attemptedAt: startedAt,
+  });
   writes.recordAttemptResult({
     attemptId: "attempt-2",
+    target,
     endedAt: endedAt,
     conclusion: { result: "succeeded" },
   });
@@ -190,6 +203,7 @@ describe("推定の書き込みの口", () => {
         writes.beginAttempt({
           id: "attempt-1",
           estimationId: "estimation-1",
+          target: { type: "meal", mealId: meal1 },
           attemptedAt: startedAt,
         });
       };
@@ -197,6 +211,62 @@ describe("推定の書き込みの口", () => {
 
     test("推定の状態の変更を足さないこと（推定中のまま）", async () => {
       expect(await writeInAccount(seed, run)).toEqual([]);
+    });
+  });
+
+  describe("はじめの試みが失敗したとき", () => {
+    let seed: Seed;
+    let run: Run;
+    beforeEach(() => {
+      seed = seedStartedEstimation;
+      run = (writes) => {
+        writes.beginAttempt({
+          id: "attempt-1",
+          estimationId: "estimation-1",
+          target: { type: "meal", mealId: meal1 },
+          attemptedAt: startedAt,
+        });
+        writes.recordAttemptResult({
+          attemptId: "attempt-1",
+          target: { type: "meal", mealId: meal1 },
+          endedAt,
+          conclusion: { result: "timed_out" },
+        });
+      };
+    });
+
+    test("推定の状態の変更を足すこと（推定中 → 推定し直している）", async () => {
+      expect(await writeInAccount(seed, run)).toEqual([
+        { recordType: "meal_estimation_status", recordId: meal1 },
+      ]);
+    });
+  });
+
+  describe("途中で止まった試みのあとに、次の試みを始めるとき", () => {
+    let seed: Seed;
+    let run: Run;
+    beforeEach(() => {
+      seed = seedStartedEstimation;
+      run = (writes) => {
+        writes.beginAttempt({
+          id: "attempt-1",
+          estimationId: "estimation-1",
+          target: { type: "meal", mealId: meal1 },
+          attemptedAt: startedAt,
+        });
+        writes.beginAttempt({
+          id: "attempt-2",
+          estimationId: "estimation-1",
+          target: { type: "meal", mealId: meal1 },
+          attemptedAt: endedAt,
+        });
+      };
+    });
+
+    test("推定の状態の変更を足すこと（推定中 → 推定し直している）", async () => {
+      expect(await writeInAccount(seed, run)).toEqual([
+        { recordType: "meal_estimation_status", recordId: meal1 },
+      ]);
     });
   });
 

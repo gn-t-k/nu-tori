@@ -19,11 +19,8 @@ import {
   mockPostHogCaptureEndpointOk,
   readPostHogCapturedEvents,
 } from "../../observability/testing";
-import { LlmCallBadRequestError } from "../../domain/llm-call-bad-request-error";
-import {
-  mockCreateEstimationProviderError,
-  mockCreateEstimationProviderOk,
-} from "../durable-object/create-estimation-provider/create-estimation-provider.mock";
+import { mockCreateEstimationProviderOk } from "../durable-object/create-estimation-provider/create-estimation-provider.mock";
+import { failMealEstimation } from "./testing/fail-meal-estimation";
 import { insertCountedEstimations } from "./testing/insert-counted-estimations";
 import { readEarliestCountedOn } from "./testing/read-earliest-counted-on";
 import { recordEstimatedMeal } from "./testing/record-estimated-meal";
@@ -34,6 +31,7 @@ import { beforeEach, describe, expect, test } from "vitest";
 
 describe("推定を待っている食事への書き込み", () => {
   let accountId: string;
+  let clock: ReturnType<typeof useFakeClock>;
   let sessionToken: string;
   let pullChangesAfter: (afterSequence: number) => Promise<PullResult["changes"]>;
   let pushWrites: (writes: unknown[]) => Promise<PushResults["results"]>;
@@ -41,7 +39,7 @@ describe("推定を待っている食事への書き込み", () => {
     mockAppleKeysEndpointOk();
     mockExchangeAppleAuthorizationCodeOk();
     ({ accountId, sessionToken } = await signInTestAccount(generateRecordId()));
-    useFakeClock(Date.now() + 86_400_000);
+    clock = useFakeClock(Date.now() + 86_400_000);
     pullChangesAfter = async (afterSequence) =>
       (await (await pullSyncChanges(sessionToken, { afterSequence })).json<PullResult>()).changes;
     pushWrites = async (writes) =>
@@ -159,11 +157,8 @@ describe("推定を待っている食事への書き込み", () => {
   describe("推定できなかった食事に、料理を足す書き込みを送ったとき", () => {
     let mealId: string;
     beforeEach(async () => {
-      mockCreateEstimationProviderError(
-        new LlmCallBadRequestError({ errorType: "invalid_request_error" }),
-      );
       mealId = await recordPhotographedMeal(sessionToken);
-      await runEstimationAlarm(accountId);
+      await failMealEstimation(accountId, clock);
     });
 
     test("当てたと返すこと", async () => {

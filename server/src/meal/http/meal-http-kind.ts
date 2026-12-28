@@ -119,11 +119,23 @@ const updateMealWriteSchema = z
   })
   .openapi("UpdateMealWrite");
 
+const retryMealEstimationWriteSchema = z
+  .object({
+    id: writeIdSchema,
+    type: z.literal("retry_meal_estimation"),
+    mealId: recordIdSchema.meta({
+      description:
+        "推定をやり直す食事の ID。もう推定できなかった状態でない食事と、料理のある食事は、推定をやり直さず、今の meal_estimation_status を届け直す",
+    }),
+  })
+  .openapi("RetryMealEstimationWrite");
+
 const mealWriteSchemas = [
   createMealWriteSchema,
   createUsualDishMealWriteSchema,
   deleteMealWriteSchema,
   updateMealWriteSchema,
+  retryMealEstimationWriteSchema,
 ] as const;
 
 export const mealHttpKind: HttpRecordKind<
@@ -171,6 +183,11 @@ export const mealHttpKind: HttpRecordKind<
           type: "update_meal",
           mealId,
           eatenAt: new Date(eatenAt),
+        }))
+        .with({ type: "retry_meal_estimation" }, ({ id, mealId }): SyncWrite => ({
+          id,
+          type: "retry_meal_estimation",
+          mealId,
         }))
         .exhaustive(),
   },

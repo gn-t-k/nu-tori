@@ -3,6 +3,7 @@ import type { RecordId } from "../../domain/record-id";
 import { isAcceptableLabel } from "../../domain/is-acceptable-label";
 import { isSameIdSet } from "../../domain/is-same-id-set";
 import { isWithinAcceptedRange } from "../../domain/is-within-accepted-range";
+import { computeMealEstimationStatus } from "../../meal-estimation-status/domain/compute-meal-estimation-status";
 import { mealAwaitsEstimation } from "../../meal-estimation-status/domain/meal-awaits-estimation";
 import type { RecordKindStores } from "../../domain/record-kind-stores";
 import { readStoredRecord } from "../../domain/sync-ledger/read-stored-record";
@@ -93,7 +94,10 @@ const decideCreate = (
     result: "applied",
     writeKind: "create",
     recordId: dishId,
-    addedChanges: [{ recordType: "dish_estimation_status", recordId: dishId }],
+    addedChanges: [
+      { recordType: "dish_estimation_status", recordId: dishId },
+      ...findRetryAvailabilityChanges(stores, mealId),
+    ],
     usageEvents: [],
     commit: (_receiptId, addChange) => {
       stores.dish.insert({ id: dishId, mealId, name, positionInMeal });
@@ -126,6 +130,7 @@ const decideDelete = (
     addedChanges: [
       ...ingredientIds.map((recordId) => ({ recordType: "ingredient" as const, recordId })),
       ...(hasSchedule ? [{ recordType: "dish_estimation_status" as const, recordId: dishId }] : []),
+      ...(dish === undefined ? [] : findRetryAvailabilityChanges(stores, dish.mealId)),
     ],
     usageEvents:
       dish === undefined
@@ -144,6 +149,14 @@ const decideDelete = (
     },
   };
 };
+
+const findRetryAvailabilityChanges = (
+  stores: DishKindStores,
+  mealId: RecordId,
+): RecordChangeTarget<"meal_estimation_status">[] =>
+  computeMealEstimationStatus(stores.mealEstimationStatus, mealId) === "failed"
+    ? [{ recordType: "meal_estimation_status", recordId: mealId }]
+    : [];
 
 const decideUpdate = (
   stores: DishKindStores,

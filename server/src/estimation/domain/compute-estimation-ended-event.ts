@@ -4,8 +4,8 @@ import type { DishEstimationStatusStore } from "../../dish-estimation-status/dom
 import type { UsageEvent } from "../../domain/usage-event";
 import type { Ingredient } from "../../ingredient/domain/ingredient";
 import type { MealStore } from "../../meal/domain/meal-store";
+import type { MealEstimationStatusStore } from "../../meal-estimation-status/domain/meal-estimation-status-store";
 import type { EstimationEvents } from "./estimation-events";
-import type { EstimationScheduleStore } from "./estimation-schedule-store";
 import type { EstimationStore } from "./estimation-store";
 import type { EstimationTarget } from "./estimation-target";
 import { findEstimationOrigin } from "./find-estimation-origin";
@@ -48,7 +48,7 @@ export const computeEstimationEndedEvent = (
 
 type EstimationEndedEventStores = {
   estimation: EstimationStore;
-  estimationSchedule: EstimationScheduleStore;
+  mealEstimationStatus: MealEstimationStatusStore;
   dishEstimationStatus: DishEstimationStatusStore;
   dish: DishStore;
   meal: MealStore;

@@ -82,6 +82,14 @@ struct MealWireCoding: RecordKindWriteWireCoding {
                         id: writeId.canonicalString, _type: .deleteMeal,
                         mealId: mealId.canonicalString)))
         }
+        if case .retryMealEstimation(let writeId, let mealId) = write {
+            return .init(
+                recordId: mealId,
+                body: .retryMealEstimation(
+                    .init(
+                        id: writeId.canonicalString, _type: .retryMealEstimation,
+                        mealId: mealId.canonicalString)))
+        }
         return nil
     }
 
@@ -152,6 +160,10 @@ struct MealWireCoding: RecordKindWriteWireCoding {
             }
             if case .deleteMeal(let write) = wire {
                 return .deleteMeal(writeId: try uuid(write.id), mealId: try uuid(write.mealId))
+            }
+            if case .retryMealEstimation(let write) = wire {
+                return .retryMealEstimation(
+                    writeId: try uuid(write.id), mealId: try uuid(write.mealId))
             }
             return nil
         }

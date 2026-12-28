@@ -28,6 +28,7 @@
             case notSent
             case awaitingPhotosOnAnotherDevice
             case estimating
+            case retrying
             case estimated
             case estimatedWithoutFoodComposition
             case estimatedBeforeDishesArrive
@@ -35,6 +36,8 @@
             case deferredToNextDay
             case awaitingSubscription
             case failed
+            case failedRetryable
+            case retriedTooOften
             case failedWithAddedDish
             case confirmingDeletion
             case confirmingLastDishDeletion
@@ -53,6 +56,9 @@
                     MealCard(
                         meal: lunch(photoCount: 1), status: .estimating,
                         recordedOnThisDevice: true)
+                case .retrying:
+                    MealCard(
+                        meal: lunch(photoCount: 1), status: .retrying, recordedOnThisDevice: true)
                 case .estimated:
                     .sampleEstimated(lunch(photoCount: 2))
                 case .estimatedWithoutFoodComposition:
@@ -75,6 +81,13 @@
                 case .failed:
                     MealCard(
                         meal: lunch(photoCount: 1), status: .failed, recordedOnThisDevice: true)
+                case .failedRetryable, .retriedTooOften:
+                    MealCard(
+                        meal: lunch(photoCount: 1),
+                        status: .failedRetryable(
+                            notBefore: self == .retriedTooOften
+                                ? Date(timeIntervalSinceNow: 600) : nil),
+                        recordedOnThisDevice: true)
                 case .failedWithAddedDish:
                     addedMisoSoup(to: lunch(photoCount: 1))
                 case .confirmingDeletion, .addingDish, .rejectedDishName:
@@ -109,11 +122,11 @@
             var holdsPhotos: Bool {
                 switch self {
                 case .awaitingPhotosOnAnotherDevice: false
-                case .notSent, .estimating, .estimated,
+                case .notSent, .estimating, .retrying, .estimated,
                     .estimatedWithoutFoodComposition,
                     .estimatedBeforeDishesArrive, .noDishes, .deferredToNextDay,
                     .awaitingSubscription,
-                    .failed,
+                    .failed, .failedRetryable, .retriedTooOften,
                     .failedWithAddedDish, .confirmingDeletion, .confirmingLastDishDeletion,
                     .addingDish, .rejectedDishName:
                     true

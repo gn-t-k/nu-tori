@@ -40,6 +40,7 @@ struct SentSyncWritesTests {
                     writeId: UUID(), mealId: UUID(),
                     eatenAt: Date(timeIntervalSince1970: 1_767_229_200)),
                 .deleteMeal(writeId: UUID(), mealId: UUID()),
+                .retryMealEstimation(writeId: UUID(), mealId: UUID()),
                 .createDish(
                     writeId: UUID(),
                     dish: NewDish(id: UUID(), mealId: UUID(), name: "味噌汁", positionInMeal: 2)),
@@ -133,6 +134,7 @@ private enum SyncWriteCase: CaseIterable {
     case createUsualDishMeal
     case updateMeal
     case deleteMeal
+    case retryMealEstimation
     case createDish
     case deleteDish
     case updateDish
@@ -164,6 +166,7 @@ private enum SyncWriteCase: CaseIterable {
         case .createUsualDishMeal: self = .createUsualDishMeal
         case .updateMeal: self = .updateMeal
         case .deleteMeal: self = .deleteMeal
+        case .retryMealEstimation: self = .retryMealEstimation
         case .createDish: self = .createDish
         case .deleteDish: self = .deleteDish
         case .updateDish: self = .updateDish

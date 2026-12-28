@@ -52,6 +52,10 @@
                 return .init(
                     records: [], startedOn: today, estimatedDishes: Self.oyakodon(mealId:),
                     mealEstimation: .afterPulls(pullsUntilMealEstimated))
+            case .mealEstimationRetry:
+                return mealEstimationRetry(maximumRetries: 1)
+            case .mealEstimationRetryLimited:
+                return mealEstimationRetry(maximumRetries: 0)
             case .mealFeedback:
                 return .init(
                     records: [], startedOn: today, estimatedDishes: Self.oyakodon(mealId:),
@@ -124,6 +128,15 @@
             case .accountDeletionRateLimited:
                 return .init(records: [], startedOn: today, accountDeletion: .rateLimited)
             }
+        }
+
+        // 画面の読み取りが遅い CI でも、推定し直しているあいだの画面を見られる回数にする
+        private func mealEstimationRetry(maximumRetries: Int) -> FakeSyncServer.Scenario {
+            .init(
+                records: [], startedOn: TimelineDayText.startedOn(for: clock.today()),
+                estimatedDishes: Self.oyakodon(mealId:), mealEstimation: .afterPulls(6),
+                failedMealEstimations: 1, maximumMealEstimationRetries: maximumRetries,
+                mealEstimationRetryableAt: clock.now().addingTimeInterval(600))
         }
 
         private func subscriptionExpired(

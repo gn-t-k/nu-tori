@@ -6,6 +6,7 @@ import { mockAppleKeysEndpointOk } from "../../auth/testing";
 import { generateRecordId } from "../../domain/record-id";
 import { getAccountDurableObject } from "../../durable-object/get-account-durable-object";
 import { mockCreateEstimationProviderOk } from "../../estimation/durable-object/create-estimation-provider/create-estimation-provider.mock";
+import { failMealEstimation } from "../../estimation/http/testing/fail-meal-estimation";
 import { insertCountedEstimations } from "../../estimation/http/testing/insert-counted-estimations";
 import { readIdentifyDishesRequests } from "../../estimation/http/testing/read-identify-dishes-requests";
 import { readIdentifyWrittenMealsRequests } from "../../estimation/http/testing/read-identify-written-meals-requests";
@@ -24,6 +25,7 @@ import {
   mockPostHogCaptureEndpointOk,
   readPostHogCapturedEvents,
 } from "../../observability/testing";
+import { retryMealEstimationWrite } from "../../meal/http/testing/retry-meal-estimation-write";
 import { updateMealWrite } from "../../meal/http/testing/update-meal-write";
 import type { IdentifiedDishes } from "../../estimation/domain/estimation-provider";
 import { mockCreateConversationProviderOk } from "../../reply/durable-object/create-conversation-provider/create-conversation-provider.mock";
@@ -106,6 +108,36 @@ describe("文章の食事の推定", () => {
           personalNotes: [],
         },
       ]);
+    });
+  });
+
+  describe("推定できなかった文章の食事をやり直して、推定できたとき", () => {
+    let provider: ReturnType<typeof mockCreateEstimationProviderOk>;
+    beforeEach(async () => {
+      await sendText({
+        body: "朝はパン",
+        sentAt: saturdayMorningInTokyo,
+        timeZone: "Asia/Tokyo",
+      });
+      await failMealEstimation(accountId, clock);
+      const [meal] = await pullRecordsOf("meal");
+      await pushSyncWrites(sessionToken, {
+        writes: [retryMealEstimationWrite(String(meal?.["id"]))],
+      });
+      provider = mockCreateEstimationProviderOk();
+      await runEstimationAlarm(accountId);
+    });
+
+    test("① に同じ文章を渡して推定できたにし、文章は返事の無い食事のままにすること", async () => {
+      expect({
+        bodies: readIdentifyWrittenMealsRequests(provider).map(({ body }) => body),
+        statuses: (await pullRecordsOf("meal_estimation_status")).map(({ status }) => status),
+        sentTexts: await pullRecordsOf("sent_text_status"),
+      }).toEqual({
+        bodies: ["朝はパン"],
+        statuses: ["estimated"],
+        sentTexts: [expect.objectContaining({ classification: "meal", replyStatus: "none" })],
+      });
     });
   });
 

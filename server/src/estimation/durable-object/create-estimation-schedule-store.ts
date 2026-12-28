@@ -1,4 +1,4 @@
-import { and, asc, eq, gte, isNotNull, isNull, lte, min, ne } from "drizzle-orm";
+import { and, asc, eq, gte, isNotNull, isNull, lte, ne } from "drizzle-orm";
 import type { DrizzleSqliteDODatabase } from "drizzle-orm/durable-sqlite";
 import type { EstimationScheduleStore } from "../domain/estimation-schedule-store";
 import { estimationScheduleTargets } from "./estimation-schedule-targets";
@@ -109,14 +109,4 @@ export const createEstimationScheduleStore = (
       })
       .map(estimationScheduleTargets.toTarget);
   },
-  findEarliestDueAtOfMeal: (mealId) =>
-    db
-      .select({ dueAt: min(estimationSchedules.dueAt) })
-      .from(estimationSchedules)
-      .innerJoin(
-        mealEstimationSchedules,
-        eq(mealEstimationSchedules.estimationScheduleId, estimationSchedules.id),
-      )
-      .where(eq(mealEstimationSchedules.mealId, mealId))
-      .get()?.dueAt ?? undefined,
 });

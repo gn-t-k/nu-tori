@@ -15,6 +15,7 @@ export type MealWrite = { id: RecordId } & (
     }
   | { type: "delete_meal"; mealId: RecordId }
   | { type: "update_meal"; mealId: RecordId; eatenAt: Date }
+  | { type: "retry_meal_estimation"; mealId: RecordId }
 );
 
 // 写す中身は端末が送らず、サーバーが元の今の値から写す。端末が送るのは元の ID と写しに振った ID の対だけ（#1254）
@@ -29,4 +30,5 @@ export const mealWriteTypes: readonly string[] = Object.keys({
   create_usual_dish_meal: true,
   delete_meal: true,
   update_meal: true,
+  retry_meal_estimation: true,
 } satisfies Record<MealWrite["type"], true>);

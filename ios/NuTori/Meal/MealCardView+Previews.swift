@@ -18,6 +18,7 @@
             case notSent
             case awaitingPhotosOnAnotherDevice
             case estimating
+            case retrying
             case estimated
             case estimatedBeforeDishesArrive
             case noDishes
@@ -38,6 +39,9 @@
                     MealCard(
                         meal: lunch(photoCount: 2), status: .estimating,
                         recordedOnThisDevice: true)
+                case .retrying:
+                    MealCard(
+                        meal: lunch(photoCount: 1), status: .retrying, recordedOnThisDevice: true)
                 case .estimated:
                     .sampleEstimated(lunch(photoCount: 1))
                 case .estimatedBeforeDishesArrive:
@@ -71,7 +75,7 @@
             var holdsPhotos: Bool {
                 switch self {
                 case .awaitingPhotosOnAnotherDevice, .fetchingOnAnotherDevice: false
-                case .notSent, .estimating, .estimated,
+                case .notSent, .estimating, .retrying, .estimated,
                     .estimatedBeforeDishesArrive, .noDishes,
                     .deferredToNextDay, .failed, .pickedFromEarlierDay:
                     true

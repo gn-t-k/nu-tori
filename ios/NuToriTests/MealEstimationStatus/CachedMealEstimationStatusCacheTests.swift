@@ -24,6 +24,11 @@ struct CachedMealEstimationStatusCacheTests {
             Status(mealId: UUID(), status: .deferredToNextDay),
             Status(mealId: UUID(), status: .awaitingSubscription),
             Status(mealId: UUID(), status: .failed),
+            Status(mealId: UUID(), status: .retrying),
+            Status(mealId: UUID(), status: .failedRetryable(notBefore: nil)),
+            Status(
+                mealId: UUID(),
+                status: .failedRetryable(notBefore: Date(timeIntervalSince1970: 1_790_000_000))),
         ]
         try cache.upsert(awaitingPhotos)
         for status in others {

@@ -14,7 +14,7 @@ export type MealDeletionStores = Pick<
   | "dishEstimationStatus"
   | "ingredient"
   | "estimation"
-  | "estimationSchedule"
+  | "mealEstimationStatus"
 >;
 
 export type MealDeletionChangeType =

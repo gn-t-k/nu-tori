@@ -162,6 +162,7 @@ extension SyncWriteResult.RejectionReason {
         .invalidEntryMethod, .duplicatePhotoIds, .photoAlreadyUsed, .sentTextAlreadyUsed,
         .invalidNoticeType, .invalidTargetOn, .ingredientsReplaced, .lastIngredient,
         .awaitingEstimation, .notClassifiedAsMeal, .replyNotFailed, .sourceChanged,
+        .retriedTooOften,
     ]
 
     var serverName: String {
@@ -183,6 +184,7 @@ extension SyncWriteResult.RejectionReason {
         case .notClassifiedAsMeal: "not_classified_as_meal"
         case .replyNotFailed: "reply_not_failed"
         case .sourceChanged: "source_changed"
+        case .retriedTooOften: "retried_too_often"
         case .unknown(let reason): reason
         }
     }

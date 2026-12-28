@@ -274,21 +274,46 @@ struct MealScreen: View {
                 Text(note.title)
                     .foregroundStyle(.secondary)
             }
-        case .deferredToNextDay, .awaitingSubscription, .noDishes, .failed:
-            VStack(spacing: 6) {
-                Text(note.title)
-                    .fontWeight(.semibold)
-                ForEach([note.detail, note.addDishHint].compactMap(\.self), id: \.self) { line in
-                    Text(line)
-                        .font(.footnote)
+        case .retrying:
+            VStack(spacing: 12) {
+                HStack(spacing: 8) {
+                    ProgressView()
+                    Text(note.title)
                         .foregroundStyle(.secondary)
+                }
+                RetryMealEstimationButton(isDisabled: true) {}
+            }
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, 12)
+        case .failedRetryable(let notBefore):
+            VStack(spacing: 12) {
+                dishListNoteText(note)
+                RetryMealEstimationOffer(notBefore: notBefore, now: now) {
+                    Task { await performEdit(.retryMealEstimation(card)) }
                 }
             }
             .multilineTextAlignment(.center)
             .frame(maxWidth: .infinity)
             .padding(.vertical, 12)
-            .accessibilityElement(children: .combine)
+        case .deferredToNextDay, .awaitingSubscription, .noDishes, .failed:
+            dishListNoteText(note)
+                .multilineTextAlignment(.center)
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 12)
         }
+    }
+
+    private func dishListNoteText(_ note: MealCard.DishListNote) -> some View {
+        VStack(spacing: 6) {
+            Text(note.title)
+                .fontWeight(.semibold)
+            ForEach([note.detail, note.addDishHint].compactMap(\.self), id: \.self) { line in
+                Text(line)
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+            }
+        }
+        .accessibilityElement(children: .combine)
     }
 
     @ViewBuilder private func dishDeletionButton(_ contents: DishContents) -> some View {

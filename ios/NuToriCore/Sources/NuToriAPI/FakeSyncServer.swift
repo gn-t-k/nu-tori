@@ -87,6 +87,9 @@
             public let estimateIngredient:
                 @Sendable (_ dishId: UUID, _ name: String, _ amount: String?) -> IngredientEstimate
             public let mealEstimation: MealEstimation
+            public let failedMealEstimations: Int
+            public let maximumMealEstimationRetries: Int
+            public let mealEstimationRetryableAt: Date?
             public let answerSentText: @Sendable (_ body: String) -> SentTextAnswer?
             public let sentTextAnswerPulls: Int
             public let goalSetup: GoalSetupAnswers?
@@ -111,6 +114,9 @@
                     @escaping @Sendable (_ dishId: UUID, _ name: String, _ amount: String?) ->
                     IngredientEstimate = { _, _, _ in .fails },
                 mealEstimation: MealEstimation = .afterPulls(1),
+                failedMealEstimations: Int = 0,
+                maximumMealEstimationRetries: Int = 3,
+                mealEstimationRetryableAt: Date? = nil,
                 answerSentText: @escaping @Sendable (_ body: String) -> SentTextAnswer? = { _ in nil
                 },
                 sentTextAnswerPulls: Int = 1,
@@ -136,6 +142,9 @@
                 self.estimateDish = estimateDish
                 self.estimateIngredient = estimateIngredient
                 self.mealEstimation = mealEstimation
+                self.failedMealEstimations = failedMealEstimations
+                self.maximumMealEstimationRetries = maximumMealEstimationRetries
+                self.mealEstimationRetryableAt = mealEstimationRetryableAt
                 self.answerSentText = answerSentText
                 self.sentTextAnswerPulls = sentTextAnswerPulls
                 self.goalSetup = goalSetup
@@ -238,7 +247,8 @@
             }
             let results = try ledger.withLock { ledger in
                 let outcomes = zip(writes, rejects).map { write, rejected in
-                    rejected ? .rejected(.outOfRange) : ledger.apply(write)
+                    rejected
+                        ? .rejected(.outOfRange) : ledger.apply(write, scenario: scenario)
                 }
                 return try zip(writes, outcomes).map { write, outcome in
                     switch outcome {
@@ -319,6 +329,7 @@
             private var entries: [RecordKey: Entry] = [:]
             private var estimatingMeals: [EstimatingMeal] = []
             private var eatenAtCorrectedMealIds: Set<UUID> = []
+            private var mealEstimationRetries: [UUID: Int] = [:]
             private var estimatingDishIds: [UUID] = []
             private var ingredientAdditions: [UUID: IngredientAdditionRequest] = [:]
             private var awaitingSentTexts: [UUID: Int] = [:]
@@ -380,6 +391,18 @@
                         stillEstimating.append(pulled)
                         continue
                     }
+                    let retries = mealEstimationRetries[meal.mealId, default: 0]
+                    if retries < scenario.failedMealEstimations {
+                        let retriedTooOften = retries >= scenario.maximumMealEstimationRetries
+                        put(
+                            .mealEstimationStatus(
+                                .init(
+                                    mealId: meal.mealId,
+                                    status: .failedRetryable(
+                                        notBefore: retriedTooOften
+                                            ? scenario.mealEstimationRetryableAt : nil))))
+                        continue
+                    }
                     put(.mealEstimationStatus(.init(mealId: meal.mealId, status: .estimated)))
                     for change in scenario.estimatedDishes(meal.mealId) {
                         put(change)
@@ -401,7 +424,7 @@
                     .sorted { $0.sequence < $1.sequence }
                 let newlyEstimating = page.compactMap { entry -> EstimatingMeal? in
                     guard case .mealEstimationStatus(let status) = entry.change,
-                        status.status == .estimating,
+                        status.status == .estimating || status.status == .retrying,
                         !stillEstimating.contains(where: { $0.mealId == status.mealId })
                     else { return nil }
                     return EstimatingMeal(mealId: status.mealId, remaining: scenario.mealEstimation)
@@ -801,8 +824,11 @@
                 }
             }
 
-            mutating func apply(_ write: SyncWrite) -> WriteOutcome {
+            mutating func apply(_ write: SyncWrite, scenario: Scenario) -> WriteOutcome {
                 switch write {
+                case .retryMealEstimation(_, let mealId):
+                    return retryEstimation(
+                        ofMeal: mealId, maximumRetries: scenario.maximumMealEstimationRetries)
                 case .createUsualDishMeal(_, let meal):
                     return copy(meal)
                 case .enterIngredient(_, let ingredient):
@@ -816,6 +842,30 @@
                     applyAccepted(write)
                     return .applied
                 }
+            }
+
+            private mutating func retryEstimation(ofMeal mealId: UUID, maximumRetries: Int)
+                -> WriteOutcome
+            {
+                guard let meal = entries[.init(kind: .meal, id: mealId)]?.change else {
+                    return .rejected(.recordNotFound)
+                }
+                guard !meal.isDeletion,
+                    case .mealEstimationStatus(let current) = entries[
+                        .init(kind: .mealEstimationStatus, id: mealId)]?.change
+                else { return .applied }
+                let retries = mealEstimationRetries[mealId, default: 0]
+                guard case .failedRetryable = current.status else {
+                    put(.mealEstimationStatus(current))
+                    return .applied
+                }
+                guard retries < maximumRetries else {
+                    put(.mealEstimationStatus(current))
+                    return .rejected(.retriedTooOften)
+                }
+                mealEstimationRetries[mealId] = retries + 1
+                put(.mealEstimationStatus(.init(mealId: mealId, status: .retrying)))
+                return .applied
             }
 
             private mutating func copy(_ meal: NewUsualDishMeal) -> WriteOutcome {
@@ -916,7 +966,7 @@
                         $0.remembersHealthConditions = remembersHealthConditions
                     }
                 case .createUsualDishMeal, .enterIngredient, .deleteIngredient,
-                    .estimateDishIngredient:
+                    .estimateDishIngredient, .retryMealEstimation:
                     return
                 case .createMeal(_, let meal, let sentText):
                     guard entries[write.recordKey] == nil else { return }

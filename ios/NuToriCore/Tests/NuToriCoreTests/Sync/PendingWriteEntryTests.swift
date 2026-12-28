@@ -206,6 +206,16 @@ struct PendingWriteEntryTests {
         }
     }
 
+    @Test("食事の推定をやり直す送り待ちを、残した形から読めること")
+    func readsMealEstimationRetry() throws {
+        let mealId = try #require(UUID(uuidString: "00000000-0000-4000-8000-0000000000f1"))
+        let entry = PendingEntry(
+            writeId: UUID(), enqueuedAt: SyncEngine.fixtureNow, kind: .meal,
+            content: Data(#"{"retryEstimation":{"mealId":"\#(mealId.uuidString)"}}"#.utf8))
+
+        #expect(try PendingMealWrite(entry: entry).write == .retryEstimation(mealId: mealId))
+    }
+
     @Suite("いつもの料理から食事を作る送り待ちを読むとき")
     struct UsualDishMealContent {
         let entry: PendingEntry
