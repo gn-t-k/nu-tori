@@ -23,17 +23,9 @@ struct TimelineSnapshotTests {
                 #expect(snapshot.timeline == nil)
             }
 
-            @Test("帯には、今日の週だけを空の丸で出すこと")
-            func showsEmptyWeekOfToday() {
-                #expect(
-                    snapshot.ringWeeks == [
-                        RingStrip.Week(
-                            slots: (0..<7).map { offset in
-                                .ring(
-                                    CalendarDay(year: 2026, month: 11, day: 2 + offset),
-                                    DayRing(hasWeightRecord: false))
-                            })
-                    ])
+            @Test("今日の残りを出さないこと")
+            func hasNoTodayIntake() {
+                #expect(snapshot.todayIntake(adding: []) == nil)
             }
         }
 
@@ -170,6 +162,49 @@ struct TimelineSnapshotTests {
                 #expect(!snapshot.requiresSubscription)
                 #expect(snapshot.paywallRequest(from: .composerChip) == nil)
             }
+        }
+    }
+
+    @Suite("今日の残り")
+    struct TodayIntake {
+        let snapshot: TimelineSnapshot
+
+        init() throws {
+            let goal = try Goal.losing()
+            let todaysMeal = try MealCard.fixture(
+                eatenAt: "2026-11-02T08:00:00+09:00", status: .estimated,
+                nutrients: [.energyKcal: 600])
+            snapshot = try .fixture(
+                meals: [
+                    try .fixture(
+                        eatenAt: "2026-11-01T12:00:00+09:00", status: .estimated,
+                        nutrients: [.energyKcal: 700]),
+                    todaysMeal,
+                ],
+                usualDishes: NuToriCore.UsualDishes(
+                    dishIds: todaysMeal.contents.dishes.map(\.dish.id)),
+                goals: [goal],
+                dailyGuides: [
+                    DailyGuide(
+                        id: UUID(), goalId: goal.id, expenditureEstimateId: UUID(),
+                        effectiveDay: goal.startedDay, energyKilocalories: 1850,
+                        proteinGrams: 130, fatGrams: 50, carbohydrateGrams: 220, limitHits: [])
+                ])
+        }
+
+        @Test("今日の食事だけを、今日の目安から引くこと")
+        func subtractsTodaysMeals() {
+            #expect(
+                snapshot.todayIntake(adding: [])?.remainder
+                    == .init(lead: "あと", number: "1,250", unit: "kcal"))
+        }
+
+        @Test("いつもの料理を足すと、足したあとの残りを添えること")
+        func addsUsualDishes() {
+            let addition = snapshot.todayIntake(adding: snapshot.usualDishCandidates)?.addition
+
+            #expect(addition?.kilocalories == .exactly(600))
+            #expect(addition?.remainder == .init(lead: "あと", number: "650", unit: "kcal"))
         }
     }
 

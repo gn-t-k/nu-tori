@@ -44,6 +44,10 @@ final class RecordUsualDishesFromComposerUITests: XCTestCase {
 
         protein.tap()
         XCTAssertTrue(app.attachedUsualDish("プロテイン").waitForExistence(timeout: 5))
+        XCTAssertTrue(
+            waitUntil(
+                app.buttons["today-intake"], matches: "label CONTAINS %@",
+                "+\(proteinKilocalories + onigiriKilocalories) kcal"))
         attachScreenshot(of: app, named: "2品を載せた入力欄")
 
         app.buttons["composer-send"].tap()

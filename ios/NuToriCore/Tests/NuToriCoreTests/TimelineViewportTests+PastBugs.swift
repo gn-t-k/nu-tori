@@ -19,7 +19,7 @@ extension TimelineViewportTests {
                 viewport.endPositionChanged(to: .shown)
             }
 
-            @Test("題と1日の丸の帯が、前の日ではなく、いちばん新しい日を示すこと")
+            @Test("上の日付が、前の日ではなく、いちばん新しい日を示すこと")
             func showsNewestDay() {
                 #expect(
                     viewport.shownDay(newestDay: TimelineViewportTests.today)

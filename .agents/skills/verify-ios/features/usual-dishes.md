@@ -6,7 +6,7 @@
 
 - `usual-dish-meal-create` いつもの料理を選ぶと、推定せずに写しの食事のカードがタイムラインの一番下に出る
 - `usual-dishes-filter` 名前で絞ると、上から 20 件の外の料理も出る
-- `usual-dishes-composer-record` 書く欄を押して出る候補を押すと入力欄に載り、「×」で外せて、送ると1つの食事のカードが出る。打つと、名前と読みで絞れる
+- `usual-dishes-composer-record` 書く欄を押して出る候補を押すと入力欄に載り、「×」で外せて、送ると1つの食事のカードが出る。載せているあいだは、入力欄の上の今日の残り（`today-intake`）に、足す kcal と送ったあとの残りが出る。打つと、名前と読みで絞れる
 - `usual-dishes-item-hidden` 候補が無いあいだは、メニューに出ない
 - `usual-dishes-unavailable` サブスクリプション切れのあいだは、「食事を追加」の丸が押せず選べない
 

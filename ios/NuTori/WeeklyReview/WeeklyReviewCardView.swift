@@ -53,7 +53,7 @@ struct WeeklyReviewCardView: View {
         [card.paceText, card.deferralText, card.batchText].compactMap(\.self)
     }
 
-    private func miniRing(_ slot: RingStrip.Slot) -> some View {
+    private func miniRing(_ slot: WeeklyReviewCard.Slot) -> some View {
         let diameter: CGFloat = 22
         return VStack(spacing: 4) {
             switch slot {
@@ -80,7 +80,7 @@ struct WeeklyReviewCardView: View {
         .frame(maxWidth: .infinity)
     }
 
-    private func ringDescription(_ slot: RingStrip.Slot) -> String {
+    private func ringDescription(_ slot: WeeklyReviewCard.Slot) -> String {
         let label = TimelineDayText.label(for: slot.day)
         switch slot {
         case .beforeFirstDay:

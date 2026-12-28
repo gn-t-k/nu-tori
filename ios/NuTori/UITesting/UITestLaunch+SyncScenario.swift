@@ -122,7 +122,7 @@
             case .listingSamplePhotoEstimated:
                 return listingSampleScenario(.estimatesPhoto)
             case .listingSampleTextMeal:
-                return listingSampleScenario(.estimatesText)
+                return listingSampleScenario(.estimatesText, learnsUsualDishes: true)
             case .listingSampleBeforeWeighing:
                 return listingSampleScenario(.waitsForCorrection, weighedToday: false)
             case .listingSampleBeforeGoal:

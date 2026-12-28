@@ -211,7 +211,7 @@ struct DaySummarySheet: View {
         let food = day.food
         let dailyGuide = day.dailyGuide
         let dayRing = day.ring
-        let eatenKilocalories = food.figures?.totals[.energyKcal] ?? .unknown
+        let eatenKilocalories = food.eatenKilocalories
         let ring = DayRingView(
             arcs: dayRing.arcs, exceedsDailyGuide: dayRing.exceedsDailyGuide,
             diameter: ringDiameter, lineWidth: ringLineWidth,

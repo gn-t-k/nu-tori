@@ -492,6 +492,16 @@ struct ComposerDraftKeeperTests {
             #expect(!keeper.isSending)
         }
 
+        @Test("書いた記録と2回数えられないよう、送っているあいだは送るのを待つ料理が無いこと")
+        func awaitsNoDishWhileSending() async {
+            #expect(keeper.usualDishesAwaitingSend == [candidates[1], candidates[0]])
+            var whileSending: [UsualDishCandidate]?
+
+            _ = await send { _ in whileSending = keeper.usualDishesAwaitingSend }
+
+            #expect(whileSending == [])
+        }
+
         @Test("絞ってから載せた料理を外して送ると、絞っていないと添えること")
         func forgetsFilterOfRemovedDish() async {
             keeper.removeUsualDish(id: candidates[0].dish.id)
