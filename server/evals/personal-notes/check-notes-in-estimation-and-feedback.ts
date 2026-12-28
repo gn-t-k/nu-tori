@@ -11,7 +11,7 @@ import type {
   MealFeedbackRequest,
   TodayMeal,
 } from "../../src/meal-feedback/domain/meal-feedback-request";
-import { createSonnetFeedbackRequest } from "../../src/meal-feedback/durable-object/create-meal-feedback-provider/create-sonnet-feedback-request";
+import { createHaikuFeedbackRequest } from "../../src/meal-feedback/durable-object/create-meal-feedback-provider/create-haiku-feedback-request";
 import { describeLlmCallFailure } from "../describe-llm-call-failure";
 import { missingEvalApiKeyMessage, readEvalApiKey } from "../read-eval-api-key";
 
@@ -313,7 +313,7 @@ const readDishes = async (request: Parameters<typeof identifyDishes>[2]): Promis
 };
 
 const writeFeedback = async (request: MealFeedbackRequest): Promise<string> => {
-  const { content } = await client.messages.create(createSonnetFeedbackRequest(request));
+  const { content } = await client.messages.create(createHaikuFeedbackRequest(request));
   const body = content
     .map((block) => (block.type === "text" ? block.text : ""))
     .join("")

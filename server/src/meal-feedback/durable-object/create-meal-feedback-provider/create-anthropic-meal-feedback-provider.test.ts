@@ -62,15 +62,15 @@ describe("Anthropic の食後のフィードバックの提供元", () => {
     });
   });
 
-  test("Sonnet 5.6 に、アカウント ID のハッシュを添えて、材料を渡すこと", async () => {
+  test("Haiku 5.5 に、アカウント ID のハッシュを添えて、材料を渡すこと", async () => {
     const { requests, written } = writeWith(async () => replyWithText("ひとこと"));
     await written;
 
     expect(requests.map(({ body }) => body)).toEqual([
       expect.objectContaining({
-        model: "claude-sonnet-5-6",
-        max_tokens: 2048,
-        output_config: { effort: "low" },
+        model: "claude-haiku-5-5",
+        max_tokens: 4096,
+        output_config: { effort: "medium" },
         metadata: { user_id: hashOfAccount1 },
         messages: [
           {
@@ -106,14 +106,14 @@ describe("Anthropic の食後のフィードバックの提供元", () => {
     const { written } = writeWith(async () =>
       replyWithText("途中まで", {
         stopReason: "max_tokens",
-        usage: { input_tokens: 900, output_tokens: 2048 },
+        usage: { input_tokens: 900, output_tokens: 4096 },
       }),
     );
 
     expect(await written).toBeFailure((error) => {
       expect(error).toMatchObject({
         name: "LlmCallInvalidResponseError",
-        usage: { type: "uncached", inputTokens: 900, outputTokens: 2048 },
+        usage: { type: "uncached", inputTokens: 900, outputTokens: 4096 },
       });
     });
   });
