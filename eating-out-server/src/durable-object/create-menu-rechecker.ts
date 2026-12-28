@@ -1,4 +1,5 @@
 import { R } from "@praha/byethrow";
+import { and, eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/durable-sqlite";
 import type { SourceToRead } from "../../source-worker/fetch-source";
 import type { SourceFingerprint } from "../../source-worker/read-source";
@@ -31,6 +32,15 @@ export const createMenuRechecker = (ctx: DurableObjectState, env: Env): MenuRech
   const db = drizzle(ctx.storage);
   const runner = createBackgroundRunner<number>(ctx, maximumRunningRechecks);
 
+  // 値を消したあとの登録は、消した記録と同じ id になりうるので、始めた時刻まで照らす
+  const deleteCheck = (checkId: number, shopId: number, startedAt: Date): void => {
+    db.delete(checks)
+      .where(
+        and(eq(checks.id, checkId), eq(checks.shopId, shopId), eq(checks.startedAt, startedAt)),
+      )
+      .run();
+  };
+
   const recheck = async (
     checkId: number,
     source: SourceToRead,
@@ -45,7 +55,10 @@ export const createMenuRechecker = (ctx: DurableObjectState, env: Env): MenuRech
       domains: [...domains, ...passedHosts],
     });
     const reason = findFailureReason(reading, current);
-    if (isStopped || reason === "stopped" || findLastCheck(db, shop.id)?.id !== checkId) return;
+    if (isStopped || reason === "stopped" || findLastCheck(db, shop.id)?.id !== checkId) {
+      deleteCheck(checkId, shop.id, startedAt);
+      return;
+    }
     const now = new Date();
     if (reason === undefined) {
       const { menuId } = current;

@@ -107,14 +107,14 @@ describe("登録した店の表の確かめ直し", () => {
       let finishRecheck: () => Promise<void>;
       let before: Record<string, number>;
       beforeEach(async () => {
+        before = await countRows();
         finishRecheck = await watchBackgroundWork();
         held = holdPage(site, page(700));
         await search();
         await waitForMenuRequest(fetchSpy);
-        before = await countRows();
       });
 
-      test("店を止めたら、書かないこと", async () => {
+      test("店を止めたら、確かめた記録を残さないこと", async () => {
         await stop({ scope: "shop", shop: "見本食堂" });
         held.release();
         await finishRecheck();
@@ -134,6 +134,13 @@ describe("登録した店の表の確かめ直し", () => {
         expect(await recheck()).toMatchObject({ stale: false });
       });
 
+      test("店のドメインを止めて 503 が返っても、取れなかったと記録しないこと", async () => {
+        await stop({ scope: "domain", domain: "sample.example" });
+        held.release(status(503));
+        await finishRecheck();
+        expect(await countRows()).toEqual(before);
+      });
+
       test("値を消して再開したら、書かないこと", async () => {
         await exports.DeveloperOperations.erase("見本食堂");
         await exports.DeveloperOperations.resume({ scope: "shop", shop: "見本食堂" });
@@ -147,11 +154,17 @@ describe("登録した店の表の確かめ直し", () => {
       test("新しい表が登録されたら、古い表に戻さないこと", async () => {
         site[menuUrl] = page(800);
         await registerServedMenu(800);
-        const registered = await countRows();
         vi.advanceTimersByTime(1000);
         held.release();
         await finishRecheck();
-        expect(await countRows()).toEqual(registered);
+        expect(await countRows()).toEqual({
+          ...before,
+          menus: 2,
+          menu_items: 2,
+          menu_item_sizes: 2,
+          checks: 2,
+          check_confirmations: 2,
+        });
         expect(await search()).toMatchObject({ ...found(800), stale: false });
       });
 
@@ -160,6 +173,8 @@ describe("登録した店の表の確かめ直し", () => {
         await exports.DeveloperOperations.resume({ scope: "shop", shop: "見本食堂" });
         vi.advanceTimersByTime(1000);
         site[menuUrl] = page(800);
+        await registerServedMenu(800);
+        // 確かめ直しの記録と同じ id になるまで登録する
         await registerServedMenu(800);
         const registered = await countRows();
         held.release();
@@ -381,12 +396,9 @@ const page = (kcal: number, date = "2040年10月1日") =>
   html(`<p>${date} 現在</p>${"<p>見本の案内の文</p>".repeat(8)}<p>見本丼 ${kcal}</p>`);
 
 const holdPage = (site: Site, respond: () => Response, url = menuUrl) => {
-  const held = Promise.withResolvers<void>();
-  site[url] = async () => {
-    await held.promise;
-    return respond();
-  };
-  return { release: held.resolve };
+  const held = Promise.withResolvers<() => Response>();
+  site[url] = async () => (await held.promise)();
+  return { release: (released = respond) => held.resolve(released) };
 };
 
 const registerServedMenu = async (kcal: number) => {
