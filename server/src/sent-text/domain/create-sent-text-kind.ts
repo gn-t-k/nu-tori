@@ -134,7 +134,7 @@ const decideResendAsConversation = (
     commit: (receiptId, addChange) => {
       stores.sentText.insertConversationResend(receiptId);
       for (const { mealId, plan } of deletions) {
-        plan.commit(receiptId, () => {
+        plan.commit(receiptId, addChange, () => {
           stores.sentText.insertConversationResendMealDeletion(receiptId, mealId);
         });
       }

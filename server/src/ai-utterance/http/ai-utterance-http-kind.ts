@@ -41,8 +41,10 @@ const aiUtteranceRecordSchema = z
       description:
         "この返事を書いたときに、サーバーが当てた食事の直し。記録が消えても変わっても、元に戻しても残る",
     }),
-    mealCorrectionsUndone: z.boolean().openapi({
-      description: "undo_meal_corrections が届いたか",
+    mealCorrectionsUndo: z.string().openapi({
+      description:
+        "mealCorrections を undo_meal_corrections で元に戻せるか。available（戻せる）、unavailable（戻せない。直しが無いか、直した料理がどれもそのあとに変わった）、undone（元に戻した）。知らない値は unavailable とみなす",
+      example: "available",
     }),
   })
   .openapi({
@@ -57,7 +59,7 @@ const undoMealCorrectionsWriteSchema = z
   })
   .openapi("UndoMealCorrectionsWrite", {
     description:
-      "返事が当てた食事の直しを元に戻す。サーバーが戻すのは、dish_name・dish_deletion・ingredient_deletion のどれかがある料理で、直す前の料理を新しい ID で同じ食事に作る。量だけを直した料理は、端末が update_dish と update_ingredient で戻す。直したあとに変えた料理は戻さない。断らない",
+      "返事が当てた食事の直しを元に戻す。直した料理を消し、直す前の料理を新しい ID で同じ食事に作る。直したあとに変わった料理は戻さない。戻せる料理が残っていなければ記録を変えず、返事の今の状態を ai_utterance の変更で届け直す。断らない",
   });
 
 export const aiUtteranceHttpKind: HttpRecordKind<
@@ -76,6 +78,6 @@ export const aiUtteranceHttpKind: HttpRecordKind<
     sentTextId: value.sentTextId,
     mealIds: value.mealIds,
     mealCorrections: value.mealCorrections,
-    mealCorrectionsUndone: value.mealCorrectionsUndone,
+    mealCorrectionsUndo: value.mealCorrectionsUndo,
   }),
 };

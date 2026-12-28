@@ -1,6 +1,4 @@
 import { type DishDeletionStores, planDishDeletion } from "../../dish/domain/plan-dish-deletion";
-import { dishAwaitsReestimation } from "../../dish-estimation-status/domain/dish-awaits-reestimation";
-import { readDishEstimationStatus } from "../../dish-estimation-status/domain/read-dish-estimation-status";
 import { findRetryAvailabilityChanges } from "../../meal-estimation-status/domain/find-retry-availability-changes";
 import { generateRecordId } from "../../domain/record-id";
 import type { AppliedWriteReceiptId } from "../../domain/sync-ledger/create-sync-ledger";
@@ -11,6 +9,7 @@ import type { CorrectedDishSnapshot } from "./corrected-dish-snapshot";
 export type CorrectedDishRestorationStores = DishDeletionStores;
 
 export type RestoredRecordType =
+  | "ai_utterance"
   | "dish"
   | "ingredient"
   | "dish_estimation_status"
@@ -18,25 +17,21 @@ export type RestoredRecordType =
 
 export const planCorrectedDishRestoration = (
   stores: CorrectedDishRestorationStores,
-  snapshot: CorrectedDishSnapshot,
+  { dish, ingredients: snapshotIngredients }: CorrectedDishSnapshot,
   restoredAt: Date,
-):
-  | {
-      addedChanges: RecordChangeTarget<RestoredRecordType>[];
-      usageEvents: UsageEvent[];
-      commit: (receiptId: AppliedWriteReceiptId) => void;
-    }
-  | undefined => {
-  if (wasEditedAfterCorrection(stores, snapshot)) {
-    return undefined;
-  }
-  const { dish, afterCorrection } = snapshot;
-  const deletion =
-    afterCorrection.state === "remaining"
-      ? planDishDeletion(stores, dish.id, restoredAt)
-      : undefined;
+): {
+  addedChanges: RecordChangeTarget<RestoredRecordType>[];
+  usageEvents: UsageEvent[];
+  commit: (
+    receiptId: AppliedWriteReceiptId,
+    addChange: (change: RecordChangeTarget<RestoredRecordType>) => void,
+  ) => void;
+} => {
+  const deletion = stores.dish.exists(dish.id)
+    ? planDishDeletion(stores, dish.id, restoredAt)
+    : undefined;
   const dishId = generateRecordId();
-  const ingredients = snapshot.ingredients.map((ingredient) => ({
+  const ingredients = snapshotIngredients.map((ingredient) => ({
     ...ingredient,
     dishId,
     id: generateRecordId(),
@@ -51,8 +46,8 @@ export const planCorrectedDishRestoration = (
       ...findRetryAvailabilityChanges(stores, dish.mealId),
     ],
     usageEvents: deletion?.usageEvents ?? [],
-    commit: (receiptId) => {
-      deletion?.commit(receiptId);
+    commit: (receiptId, addChange) => {
+      deletion?.commit(receiptId, addChange);
       stores.dish.insertCopy(receiptId, { ...dish, id: dishId, sourceDishId: dish.id });
       for (const { addedByUser, sourceIngredientId, ...ingredient } of ingredients) {
         if (addedByUser) {
@@ -64,14 +59,3 @@ export const planCorrectedDishRestoration = (
     },
   };
 };
-
-// 名前の直しで始まった推定し直しは、使う人の編集に数えない
-const wasEditedAfterCorrection = (
-  stores: CorrectedDishRestorationStores,
-  { dish: { id: dishId }, afterCorrection }: CorrectedDishSnapshot,
-): boolean =>
-  afterCorrection.state === "remaining" &&
-  (stores.dish.countEdits(dishId) !== afterCorrection.editCount ||
-    (dishAwaitsReestimation(stores.dishEstimationStatus, dishId) &&
-      readDishEstimationStatus(stores.dishEstimationStatus, dishId)?.ingredientAddition !==
-        undefined));

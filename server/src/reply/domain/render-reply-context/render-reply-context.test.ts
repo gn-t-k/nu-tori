@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, test } from "vitest";
 import { type RecordId, recordIdSchema } from "../../../domain/record-id";
 import type { Pace } from "../../../goal/domain/compute-pace";
 import type { ReplyContext, ReplyContextWeeklyReview } from "../reply-context";
+import type { CorrectableMeal } from "../correctable-meal";
 import { unknownSupplementaryNutrients } from "../testing/unknown-supplementary-nutrients";
 import { type ReplyContextBlock, renderReplyContext } from "./index";
 
@@ -138,6 +139,31 @@ describe("返事に渡す文脈の文", () => {
     );
   });
 
+  const renderWithDishVersions = (dishVersions: CorrectableMeal["dishVersions"]) =>
+    renderReplyContext({
+      ...context,
+      structuredValues: {
+        ...context.structuredValues,
+        correctableMeals: [
+          {
+            mealId,
+            day: "today",
+            eatenAt: "2026-10-10T15:20",
+            dishes: [
+              {
+                number: 1,
+                dishId: mealId,
+                name: "プロテインバー",
+                quantity: { value: 1, unit: "本" },
+                ingredients: [],
+              },
+            ],
+            dishVersions,
+          },
+        ],
+      },
+    })[1]?.text;
+
   test("直せる食事があるとき、料理と材料を番号と量つきで記録の値の終わりに並べること", () => {
     const text = renderReplyContext({
       ...context,
@@ -152,7 +178,6 @@ describe("返事に渡す文脈の文", () => {
               {
                 number: 1,
                 dishId: mealId,
-                version: 1,
                 name: "親子丼",
                 quantity: { value: 0.33, unit: "人前" },
                 ingredients: [
@@ -167,11 +192,14 @@ describe("返事に渡す文脈の文", () => {
               {
                 number: 3,
                 dishId: mealId,
-                version: 1,
                 name: "漬物",
-                quantity: undefined,
+                quantity: { value: 1, unit: "皿" },
                 ingredients: [],
               },
+            ],
+            dishVersions: [
+              { dishId: mealId, version: 1 },
+              { dishId: mealId, version: 1 },
             ],
           },
         ],
@@ -186,42 +214,29 @@ describe("返事に渡す文脈の文", () => {
           "- 昨日 19:30 の食事（食事 ID: 00000000-0000-4000-8000-000000000004）",
           "  - 1. 親子丼 0.33 人前",
           "    - 2. ご飯 66.67 g",
-          "  - 3. 漬物",
+          "  - 3. 漬物 1 皿",
         ].join("\n"),
       ),
     ).toBe(true);
   });
 
-  test("直せる食事に料理が1つしか無いとき、食べていないなら食事ごと消すと添えること", () => {
-    const text = renderReplyContext({
-      ...context,
-      structuredValues: {
-        ...context.structuredValues,
-        correctableMeals: [
-          {
-            mealId,
-            day: "today",
-            eatenAt: "2026-10-10T15:20",
-            dishes: [
-              {
-                number: 1,
-                dishId: mealId,
-                version: 1,
-                name: "プロテインバー",
-                quantity: { value: 1, unit: "本" },
-                ingredients: [],
-              },
-            ],
-          },
-        ],
-      },
-    })[1]?.text;
+  describe("直せる料理が1つだけの食事があるとき", () => {
+    test("ほかに料理が無ければ、食べていないなら食事ごと消すと添えること", () => {
+      expect(
+        renderWithDishVersions([{ dishId: mealId, version: 1 }])?.endsWith(
+          "  - 1. プロテインバー 1 本（この食事の料理はこれだけ。食べていないなら食事ごと消す）",
+        ),
+      ).toBe(true);
+    });
 
-    expect(
-      text?.endsWith(
-        "  - 1. プロテインバー 1 本（この食事の料理はこれだけ。食べていないなら食事ごと消す）",
-      ),
-    ).toBe(true);
+    test("直せない料理がほかにあれば、何も添えないこと", () => {
+      expect(
+        renderWithDishVersions([
+          { dishId: mealId, version: 1 },
+          { dishId: mealId, version: 1 },
+        ])?.endsWith("  - 1. プロテインバー 1 本"),
+      ).toBe(true);
+    });
   });
 
   test("直せる食事が1つも無いとき、直せる料理と材料は無しと書くこと", () => {

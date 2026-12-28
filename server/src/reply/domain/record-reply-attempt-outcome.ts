@@ -88,11 +88,11 @@ const applyCorrections = (
   if (outcome.result !== "succeeded") {
     return { outcome, corrected: nothingCorrected };
   }
-  const { mealCorrections: corrections, correctableMeals, usage } = outcome;
+  const { mealCorrections: corrections, answeredMeals, usage } = outcome;
   const applied = applyMealCorrections(appendSyncWrites, stores, {
     sentText,
     corrections,
-    correctableMeals,
+    answeredMeals,
     appliedAt,
   });
   return R.isSuccess(applied)

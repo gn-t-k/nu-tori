@@ -5,9 +5,11 @@ import { mockRevokeAppleRefreshTokenOk } from "../../auth/revoke-apple-refresh-t
 import { mockAppleKeysEndpointOk } from "../../auth/testing";
 import { generateRecordId } from "../../domain/record-id";
 import { mockCreateEstimationProviderOk } from "../../estimation/durable-object/create-estimation-provider/create-estimation-provider.mock";
+import { createDishWrite } from "../../dish/http/testing/create-dish-write";
 import { deleteDishWrite } from "../../dish/http/testing/delete-dish-write";
 import { estimateDishIngredientWrite } from "../../dish/http/testing/estimate-dish-ingredient-write";
 import { reestimateRenamedDish } from "../../dish/http/testing/reestimate-renamed-dish";
+import { updateDishWrite } from "../../dish/http/testing/update-dish-write";
 import { recordEstimatedMeal } from "../../estimation/http/testing/record-estimated-meal";
 import { runEstimationAlarm } from "../../estimation/http/testing/run-estimation-alarm";
 import { useFakeClock } from "../../estimation/http/testing/use-fake-clock";
@@ -16,10 +18,13 @@ import { pullSyncChanges, type PullResult } from "../../http/sync-routes/testing
 import { type PushResults, pushSyncWrites } from "../../http/sync-routes/testing/push-sync-writes";
 import { readRows } from "../../http/sync-routes/testing/read-rows";
 import { signInTestAccount } from "../../http/testing";
+import { deleteIngredientWrite } from "../../ingredient/http/testing/delete-ingredient-write";
 import { enterIngredientWrite } from "../../ingredient/http/testing/enter-ingredient-write";
 import { updateIngredientWrite } from "../../ingredient/http/testing/update-ingredient-write";
 import { deleteMealWrite } from "../../meal/http/testing/delete-meal-write";
+import { updateMealWrite } from "../../meal/http/testing/update-meal-write";
 import { createSentTextWrite } from "../../sent-text/http/testing/create-sent-text-write";
+import { resendSentTextAsConversationWrite } from "../../sent-text/http/testing/resend-sent-text-as-conversation-write";
 import { mockCreateConversationProviderOk } from "../durable-object/create-conversation-provider/create-conversation-provider.mock";
 import type { CorrectableMeal } from "../domain/correctable-meal";
 import type { MealCorrectionAnswer } from "../domain/meal-correction-answer";
@@ -91,28 +96,79 @@ describe("書いて伝えた食事の直しを、返事と一緒に当てる", (
       }));
   };
 
-  const undoLatest = async () => {
-    const latest = (await pull()).findLast(({ kind }) => kind === "ai_utterance");
-    return push(undoMealCorrectionsWrite(latest?.recordId));
+  const pullContents = async () => {
+    const dishIds = (await pullRecordsOf("dish")).map(({ id }) => id);
+    return [...(await pullRecordsOf("dish")), ...(await pullRecordsOf("ingredient"))]
+      .filter(({ id, dishId }) => dishIds.includes(dishId ?? id))
+      .map((record) => ({ ...record, id: undefined, dishId: undefined, version: undefined }))
+      .toSorted((a, b) => JSON.stringify(a).localeCompare(JSON.stringify(b)));
   };
+
+  const readUndoStates = async (afterSequence = 0) =>
+    (await pull(afterSequence))
+      .filter(({ kind }) => kind === "ai_utterance")
+      .map(({ record }) => record["mealCorrectionsUndo"]);
+
+  const findLastSequence = async () => Math.max(...(await pull()).map(({ sequence }) => sequence));
+
+  const findLatestReplyId = async () =>
+    (await pull()).findLast(({ kind }) => kind === "ai_utterance")?.recordId;
+
+  const undoLatest = async () => push(undoMealCorrectionsWrite(await findLatestReplyId()));
 
   const readSnapshotCount = async () =>
     (await readRows(accountId, "SELECT count(*) AS total FROM corrected_dish_snapshots"))[0]?.[
       "total"
     ];
 
-  const undoAfter = async (edit: unknown) => {
-    await send(removeChicken);
-    await push(edit);
+  const editThenUndo = async (edit: unknown) => {
+    await send(halve);
+    const beforeEdit = await findLastSequence();
+    const editResults = await push(edit);
+    const statesAfterEdit = await readUndoStates(beforeEdit);
+    const snapshotCount = await readSnapshotCount();
     const edited = await pullDishes();
-    const results = await undoLatest();
+    const beforeUndo = await findLastSequence();
+    const undoResults = await undoLatest();
     return {
-      results,
+      editResults,
+      statesAfterEdit,
+      snapshotCount,
+      undoResults,
+      statesAfterUndo: await readUndoStates(beforeUndo),
       isKept: JSON.stringify(await pullDishes()) === JSON.stringify(edited),
-      undone: (await pullRecordsOf("ai_utterance")).map(
-        ({ mealCorrectionsUndone }) => mealCorrectionsUndone,
-      ),
     };
+  };
+
+  const answerWhileEditing = async (
+    corrections: (meals: readonly CorrectableMeal[]) => MealCorrectionAnswer[],
+  ) => {
+    mockCreateConversationProviderOk({
+      classification: "conversation",
+      reply: async ({ structuredValues }) => {
+        await pushSyncWrites(sessionToken, {
+          writes: [updateIngredientWrite(meal.ingredientId("ご飯"), 160)],
+        });
+        return {
+          body: "ご飯を200gに直しました。",
+          mealIds: [],
+          corrections: corrections(structuredValues.correctableMeals ?? []),
+        };
+      },
+    });
+    await push({ ...createSentTextWrite(), showsMealCorrections: true });
+    await runEstimationAlarm(accountId);
+  };
+
+  const listCorrectableDishNames = async () => {
+    clock.advance(60_000);
+    const spy = await send(() => []);
+    return readGenerateReplyContexts(spy).flatMap(
+      ({ structuredValues }) =>
+        structuredValues.correctableMeals?.flatMap(({ dishes }) =>
+          dishes.map(({ name }) => name),
+        ) ?? [],
+    );
   };
 
   describe("返事が届いたとき", () => {
@@ -143,7 +199,7 @@ describe("書いて伝えた食事の直しを、返事と一緒に当てる", (
               toQuantity: 0.5,
             },
           ],
-          mealCorrectionsUndone: false,
+          mealCorrectionsUndo: "available",
         }),
       ]);
     });
@@ -240,7 +296,7 @@ describe("書いて伝えた食事の直しを、返事と一緒に当てる", (
     ).toEqual([undefined]);
     expect(await pullDishes()).toEqual(before);
     expect(await pullRecordsOf("ai_utterance")).toEqual([
-      expect.objectContaining({ mealCorrections: [], mealCorrectionsUndone: false }),
+      expect.objectContaining({ mealCorrections: [], mealCorrectionsUndo: "unavailable" }),
     ]);
   });
 
@@ -323,17 +379,50 @@ describe("書いて伝えた食事の直しを、返事と一緒に当てる", (
     });
   });
 
+  describe("今と同じ値の直しを答えるあいだに、端末がその食事を直したとき", () => {
+    test("当てる直しが1つも無くても、返事にしないこと", async () => {
+      await answerWhileEditing(keepRice);
+
+      expect(await pullRecordsOf("ai_utterance")).toEqual([]);
+    });
+
+    test("ほかの食事に当てる直しがあっても、返事にも記録にもしないこと", async () => {
+      const other = await recordEstimatedMeal(accountId, sessionToken);
+      clock.advance(60_000);
+      await answerWhileEditing((meals) => [
+        ...keepRice(meals.filter(({ mealId }) => mealId === meal.mealId)),
+        ...halve(meals.filter(({ mealId }) => mealId === other.mealId)),
+      ]);
+
+      expect(await pullRecordsOf("ai_utterance")).toEqual([]);
+      expect((await pullDishes()).map(({ quantity }) => quantity)).toEqual([1, 1, 1, 1]);
+    });
+  });
+
+  test("同じ料理の名前と量を答えたら、名前だけが当たること", async () => {
+    await send((meals) => [...halve(meals), ...rename(meals)]);
+
+    expect(await pullDishes()).toMatchObject([{ name: "かつ丼", quantity: 1 }, oneGreenTea]);
+    expect(await pullRecordsOf("ai_utterance")).toEqual([
+      expect.objectContaining({
+        mealCorrections: [expect.objectContaining({ type: "dish_name", toName: "かつ丼" })],
+      }),
+    ]);
+  });
+
   describe("元に戻す書き込みが届いたとき", () => {
-    test("量だけの直しは、記録に触らず、返事に印だけ付くこと", async () => {
+    test("量だけの直しが、使う人が直してあった材料の量と量の出どころまで元に戻ること", async () => {
+      await push(updateIngredientWrite(meal.ingredientId("ご飯"), 66.67));
+      const before = await pullContents();
       await send(halve);
       const corrected = await pullDishes();
       const results = await undoLatest();
 
+      expect(corrected).toMatchObject([{ quantity: 0.5 }, oneGreenTea]);
       expect(results).toEqual(["applied"]);
-      expect(await pullDishes()).toEqual(corrected);
-      expect(await pullRecordsOf("ai_utterance")).toEqual([
-        expect.objectContaining({ mealCorrectionsUndone: true }),
-      ]);
+      expect(await pullContents()).toEqual(before);
+      expect(await readUndoStates()).toEqual(["undone"]);
+      expect(await readSnapshotCount()).toBe(0);
     });
 
     test("推定し直しの終わった名前の直しが、新しい ID の料理で元に戻ること", async () => {
@@ -390,19 +479,17 @@ describe("書いて伝えた食事の直しを、返事と一緒に当てる", (
       expect(await pullDishes()).toEqual(before);
     });
 
-    test("量だけの料理と消した料理が混ざっていたら、消した料理だけを戻すこと", async () => {
+    test("量を直した料理と消した料理を、両方とも戻すこと", async () => {
+      const before = await pullDishes();
       await send((meals) => [...halve(meals), ...removeTea(meals)]);
       await undoLatest();
 
-      expect(await pullDishes()).toMatchObject([
-        { name: "親子丼", quantity: 0.5 },
-        { ...oneGreenTea, quantity: 1 },
-      ]);
+      expect(await pullDishes()).toEqual(before);
     });
 
     test("変わった料理・材料・いつもの料理と返事が、変更の並びに載ること", async () => {
       await send(removeTea);
-      const lastSequence = Math.max(...(await pull()).map(({ sequence }) => sequence));
+      const lastSequence = await findLastSequence();
       await undoLatest();
 
       expect((await pull(lastSequence)).map(({ kind }) => kind).toSorted()).toEqual([
@@ -426,50 +513,247 @@ describe("書いて伝えた食事の直しを、返事と一緒に当てる", (
       expect(await push(undoMealCorrectionsWrite(generateRecordId()))).toEqual(["applied"]);
     });
 
-    describe("直したあとに使う人が変えていたとき", () => {
-      test("量を直した料理は、戻さずに印だけ付けること", async () => {
-        expect(await undoAfter(updateIngredientWrite(meal.ingredientId("ご飯"), 120))).toEqual(
-          keptAndMarked,
-        );
-      });
+    test("戻したあとの料理を、使う人が名前も量も直せること", async () => {
+      await send(removeTea);
+      await undoLatest();
+      const tea = (await pull()).find(
+        ({ kind, record }) => kind === "dish" && record["name"] === "緑茶",
+      );
+      const teaIngredient = (await pull()).find(
+        ({ kind, record }) => kind === "ingredient" && record["dishId"] === tea?.recordId,
+      );
 
-      test("材料を足した料理は、戻さずに印だけ付けること", async () => {
-        expect(await undoAfter(enterIngredientWrite(oyakodonId))).toEqual(keptAndMarked);
-      });
-
-      test("材料を推定で足している料理は、戻さずに印だけ付けること", async () => {
-        expect(await undoAfter(estimateDishIngredientWrite(oyakodonId))).toEqual(keptAndMarked);
-      });
-
-      test("消した料理は、戻さずに印だけ付けること", async () => {
-        expect(await undoAfter(deleteDishWrite(oyakodonId))).toEqual(keptAndMarked);
-      });
-
-      test("食事ごと消した料理は、戻さずに印だけ付けること", async () => {
-        expect(await undoAfter(deleteMealWrite(meal.mealId))).toEqual(keptAndMarked);
-      });
+      expect(tea?.record["quantity"]).toBe(1);
+      expect(
+        await push(
+          updateDishWrite(String(tea?.recordId), {
+            name: "麦茶",
+            quantity: {
+              value: 2,
+              proportionedIngredients: [
+                { ingredientId: String(teaIngredient?.recordId), quantity: 2 },
+              ],
+            },
+          }),
+        ),
+      ).toEqual(["applied"]);
     });
   });
 
-  describe("直す前の控えがあるとき", () => {
-    beforeEach(async () => {
-      await send(removeChicken);
+  describe("直したあとに料理が変わったとき", () => {
+    test("使う人が料理の名前を直したら、戻せないことが届き、元に戻す書き込みで何も変わらないこと", async () => {
+      expect(await editThenUndo(updateDishWrite(oyakodonId, { name: "かつ丼" }))).toEqual(
+        closedByEdit,
+      );
     });
 
-    test("控えが、直した料理の分だけあること", async () => {
-      expect(await readSnapshotCount()).toBe(1);
+    test("使う人が料理の量を直したら、戻せないことが届き、元に戻す書き込みで何も変わらないこと", async () => {
+      expect(
+        await editThenUndo(
+          updateDishWrite(oyakodonId, {
+            name: "親子丼",
+            quantity: {
+              value: 2,
+              proportionedIngredients: ["ご飯", "鶏もも肉"].map((name) => ({
+                ingredientId: meal.ingredientId(name),
+                quantity: 300,
+              })),
+            },
+          }),
+        ),
+      ).toEqual(closedByEdit);
     });
 
-    test("直した料理を使う人が消したら、控えも消えること", async () => {
-      await push(deleteDishWrite(oyakodonId));
-
-      expect(await readSnapshotCount()).toBe(0);
+    test("使う人が料理を消したら、戻せないことが届き、元に戻す書き込みで何も変わらないこと", async () => {
+      expect(await editThenUndo(deleteDishWrite(oyakodonId))).toEqual(closedByEdit);
     });
 
-    test("食事を使う人が消したら、控えも消えること", async () => {
+    test("使う人が材料を推定で足したら、戻せないことが届き、元に戻す書き込みで何も変わらないこと", async () => {
+      expect(await editThenUndo(estimateDishIngredientWrite(oyakodonId))).toEqual(closedByEdit);
+    });
+
+    test("使う人が材料の量を直したら、戻せないことが届き、元に戻す書き込みで何も変わらないこと", async () => {
+      expect(await editThenUndo(updateIngredientWrite(meal.ingredientId("ご飯"), 120))).toEqual(
+        closedByEdit,
+      );
+    });
+
+    test("使う人が材料を消したら、戻せないことが届き、元に戻す書き込みで何も変わらないこと", async () => {
+      expect(await editThenUndo(deleteIngredientWrite(meal.ingredientId("ご飯")))).toEqual(
+        closedByEdit,
+      );
+    });
+
+    test("使う人が材料を入力で足したら、戻せないことが届き、元に戻す書き込みで何も変わらないこと", async () => {
+      expect(await editThenUndo(enterIngredientWrite(oyakodonId))).toEqual(closedByEdit);
+    });
+
+    test("使う人が食事を消したら、戻せないことが届き、元に戻す書き込みで何も変わらないこと", async () => {
+      expect(await editThenUndo(deleteMealWrite(meal.mealId))).toEqual(closedByEdit);
+    });
+
+    test("返事が消した料理の食事を使う人が消しても、戻せないことが届くこと", async () => {
+      await send(removeTea);
+      const beforeEdit = await findLastSequence();
       await push(deleteMealWrite(meal.mealId));
 
+      expect(await readUndoStates(beforeEdit)).toEqual(["unavailable"]);
       expect(await readSnapshotCount()).toBe(0);
+    });
+
+    describe("直した食事が、文章から作った食事のとき", () => {
+      let mealSentTextId: string;
+      beforeEach(async () => {
+        await push(deleteMealWrite(meal.mealId));
+        mockCreateConversationProviderOk({ classification: "meal" });
+        mealSentTextId = generateRecordId();
+        await push(createSentTextWrite({ sentText: { id: mealSentTextId } }));
+        await runEstimationAlarm(accountId);
+        clock.advance(60_000);
+        await send(halve);
+      });
+
+      test("その文章を会話として送り直すと、戻せないことが届くこと", async () => {
+        const states = await readUndoStates();
+        await push(resendSentTextAsConversationWrite(mealSentTextId));
+
+        expect(states).toEqual(["available"]);
+        expect(await readUndoStates()).toEqual(["unavailable"]);
+      });
+    });
+
+    test("1つの返事が直した2つの料理の片方だけが変わったら、もう片方だけが戻ること", async () => {
+      await send((meals) => [...halve(meals), ...removeTea(meals)]);
+      await push(updateIngredientWrite(meal.ingredientId("ご飯"), 120));
+      const states = await readUndoStates();
+      await undoLatest();
+
+      expect(states).toEqual(["available"]);
+      expect(await pullDishes()).toEqual([
+        {
+          name: "親子丼",
+          quantity: 0.5,
+          ingredients: [
+            ["鶏もも肉", 40],
+            ["ご飯", 120],
+          ],
+        },
+        oneGreenTea,
+      ]);
+      expect(await readUndoStates()).toEqual(["undone"]);
+    });
+
+    test("ほかの料理だけが変わったら、戻せるままであること", async () => {
+      await send(halve);
+      await push(deleteDishWrite(greenTeaId));
+
+      expect(await readUndoStates()).toEqual(["available"]);
+    });
+
+    test("食事の時刻だけが変わったら、戻せるままで、料理が元に戻ること", async () => {
+      const before = await pullDishes();
+      await send(halve);
+      await push(updateMealWrite(meal.mealId, Date.now() - 3_600_000));
+      const states = await readUndoStates();
+      await undoLatest();
+
+      expect(states).toEqual(["available"]);
+      expect(await pullDishes()).toEqual(before);
+    });
+
+    test("今と同じ値の書き込みでは、戻せるままであること", async () => {
+      await send(halve);
+      await push(updateIngredientWrite(meal.ingredientId("ご飯"), 100));
+
+      expect(await readUndoStates()).toEqual(["available"]);
+    });
+
+    test("名前の直しで始まった推定し直しが当たっただけなら、戻せるままであること", async () => {
+      await send(rename);
+      await reestimateRenamedDish(accountId, sessionToken, oyakodonId);
+
+      expect(await readUndoStates()).toEqual(["available"]);
+    });
+  });
+
+  describe("続けて2つの返事が同じ料理を直したとき", () => {
+    let firstReplyId: string | undefined;
+    let betweenReplies: Awaited<ReturnType<typeof pullDishes>>;
+    let beforeSecond: number;
+    beforeEach(async () => {
+      await send(removeChicken);
+      firstReplyId = await findLatestReplyId();
+      betweenReplies = await pullDishes();
+      beforeSecond = await findLastSequence();
+      clock.advance(60_000);
+      await send((meals) => [{ ...targetNamed(meals, "ご飯"), change: "set", quantity: 100 }]);
+    });
+
+    test("先の返事が戻せなくなって届き、あとの返事が戻せること", async () => {
+      expect(await readUndoStates(beforeSecond)).toEqual(["unavailable", "available"]);
+    });
+
+    test("先の返事を元に戻しても、あとの直しが残ること", async () => {
+      const corrected = await pullDishes();
+      await push(undoMealCorrectionsWrite(firstReplyId));
+
+      expect(await pullDishes()).toEqual(corrected);
+    });
+
+    test("あとの返事を元に戻すと、先の返事が直したところまで戻り、先の返事は戻せないままであること", async () => {
+      await undoLatest();
+      await push(undoMealCorrectionsWrite(firstReplyId));
+
+      expect(await pullDishes()).toEqual(betweenReplies);
+      expect(await readUndoStates()).toEqual(expect.arrayContaining(["undone", "unavailable"]));
+    });
+  });
+
+  describe("推定できなかった料理が食事にあるとき", () => {
+    let unknownDishId: string;
+    beforeEach(async () => {
+      mockCreateEstimationProviderOk({ identifiedDishes: { dishes: [] } });
+      unknownDishId = generateRecordId();
+      await push(createDishWrite(meal.mealId, { dishId: unknownDishId, name: "謎の料理" }));
+      await runEstimationAlarm(accountId);
+    });
+
+    test("その料理だけを、直せる料理に入れないこと", async () => {
+      expect(await listCorrectableDishNames()).toEqual(["親子丼", "緑茶"]);
+    });
+
+    test("材料を自分で足して量の無いままの料理も、直せる料理に入れないこと", async () => {
+      await push(enterIngredientWrite(unknownDishId));
+
+      expect(await listCorrectableDishNames()).toEqual(["親子丼", "緑茶"]);
+    });
+
+    test("名前を直した推定し直しでも推定できなかった料理を、直せる料理に入れないこと", async () => {
+      await push(updateDishWrite(oyakodonId, { name: "謎の丼" }));
+      await runEstimationAlarm(accountId);
+
+      expect(await listCorrectableDishNames()).toEqual(["緑茶"]);
+    });
+
+    test("材料の追加に失敗した料理を、直せる料理に入れないこと", async () => {
+      await push(estimateDishIngredientWrite(oyakodonId));
+      await runEstimationAlarm(accountId);
+
+      expect(await listCorrectableDishNames()).toEqual(["緑茶"]);
+    });
+
+    test("ほかの料理が全部消える直しを当て、元に戻せること", async () => {
+      clock.advance(60_000);
+      const before = await pullDishes();
+      await send((meals) => [
+        { ...targetNamed(meals, "親子丼"), change: "remove" },
+        ...removeTea(meals),
+      ]);
+      const corrected = await pullDishes();
+      await undoLatest();
+
+      expect(corrected).toMatchObject([{ name: "謎の料理" }]);
+      expect(await pullDishes()).toEqual(before);
     });
   });
 
@@ -511,7 +795,14 @@ describe("書いて伝えた食事の直しを、返事と一緒に当てる", (
 
 const oneGreenTea = { name: "緑茶", quantity: 1, ingredients: [["緑茶", 1]] };
 
-const keptAndMarked = { results: ["applied"], isKept: true, undone: [true] };
+const closedByEdit = {
+  editResults: ["applied"],
+  statesAfterEdit: ["unavailable"],
+  snapshotCount: 0,
+  undoResults: ["applied"],
+  statesAfterUndo: ["unavailable"],
+  isKept: true,
+};
 
 const undoMealCorrectionsWrite = (aiUtteranceId: string | undefined) => ({
   id: generateRecordId(),
@@ -541,6 +832,10 @@ const targetNamed = (meals: readonly CorrectableMeal[], name: string) => {
 
 const halve = (meals: readonly CorrectableMeal[]): MealCorrectionAnswer[] => [
   { ...targetNamed(meals, "親子丼"), change: "multiply", numerator: 1, denominator: 2 },
+];
+
+const keepRice = (meals: readonly CorrectableMeal[]): MealCorrectionAnswer[] => [
+  { ...targetNamed(meals, "ご飯"), change: "set", quantity: 200 },
 ];
 
 const rename = (meals: readonly CorrectableMeal[]): MealCorrectionAnswer[] => [

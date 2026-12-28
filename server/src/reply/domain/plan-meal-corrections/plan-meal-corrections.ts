@@ -19,7 +19,7 @@ export const planMealCorrections = (
   meals: readonly CorrectableMeal[],
   answers: readonly MealCorrectionAnswer[],
 ): R.Result<
-  MealCorrection[],
+  { corrections: MealCorrection[]; answeredMeals: CorrectableMeal[] },
   UnknownMealCorrectionTargetError | UnacceptableMealCorrectionsError
 > => {
   const targets = new Map(
@@ -32,16 +32,23 @@ export const planMealCorrections = (
   if (answers.some(({ number, name }) => targets.get(number)?.name !== name)) {
     return R.fail(new UnknownMealCorrectionTargetError());
   }
-  const changes: Changes = new Map(
-    answers.toReversed().map((answer) => [answer.number, treatZeroAsRemoval(answer)]),
-  );
+  const changes = chooseChangePerTarget(targets, answers);
   const corrections = meals.flatMap((meal) => planMeal(meal, changes));
   const alreadyMatches = [...changes].every(([number, change]) =>
     isAlreadySo(targets.get(number), change),
   );
   return corrections.length === 0 && !alreadyMatches
     ? R.fail(new UnacceptableMealCorrectionsError())
-    : R.succeed(corrections);
+    : R.succeed({
+        corrections,
+        answeredMeals: meals.filter(({ dishes }) =>
+          dishes.some(({ number, ingredients }) =>
+            [number, ...ingredients.map((ingredient) => ingredient.number)].some((target) =>
+              changes.has(target),
+            ),
+          ),
+        ),
+      });
 };
 
 export class UnknownMealCorrectionTargetError extends ErrorFactory({
@@ -56,29 +63,49 @@ export class UnacceptableMealCorrectionsError extends ErrorFactory({
 
 type Changes = ReadonlyMap<number, MealCorrectionChange>;
 
+type Target = Pick<CorrectableDish, "name" | "quantity">;
+
+// 名前を直すと量も推定し直すので、同じ料理の名前と量なら名前を採る
+const chooseChangePerTarget = (
+  targets: ReadonlyMap<number, Target>,
+  answers: readonly MealCorrectionAnswer[],
+): Changes => {
+  const isRenaming = (answer: MealCorrectionAnswer): boolean =>
+    answer.change === "rename" && !isAlreadySo(targets.get(answer.number), answer);
+  const inPriorityOrder = [
+    ...answers.filter(isRenaming),
+    ...answers.filter(({ change }) => change !== "rename"),
+    ...answers.filter(({ change }) => change === "rename"),
+  ];
+  return new Map(
+    inPriorityOrder
+      .toReversed()
+      .map((answer) => [answer.number, treatZeroAsRemoval(answer)] as const),
+  );
+};
+
 const treatZeroAsRemoval = (change: MealCorrectionChange): MealCorrectionChange =>
   change.change === "set" && change.quantity === 0 ? { change: "remove" } : change;
 
-const isAlreadySo = (
-  target: Pick<CorrectableDish, "name" | "quantity"> | undefined,
-  change: MealCorrectionChange,
-): boolean =>
+const isAlreadySo = (target: Target | undefined, change: MealCorrectionChange): boolean =>
   match(change)
-    .with({ change: "remove" }, () => false)
+    .with({ change: "remove" }, { change: "multiply" }, () => false)
     .with({ change: "rename" }, ({ toName }) => toName.trim() === target?.name)
     .with(
-      { change: "multiply" },
       { change: "set" },
-      (quantityChange) =>
-        target?.quantity !== undefined &&
-        computeQuantity(target.quantity.value, quantityChange) ===
-          roundToHundredth(target.quantity.value),
+      ({ quantity }) =>
+        target !== undefined &&
+        roundToHundredth(quantity) === roundToHundredth(target.quantity.value),
     )
     .exhaustive();
 
-const planMeal = ({ mealId, dishes }: CorrectableMeal, changes: Changes): MealCorrection[] => {
+const planMeal = (
+  { mealId, dishes, dishVersions }: CorrectableMeal,
+  changes: Changes,
+): MealCorrection[] => {
   const corrections = dishes.map((dish) => planDish(mealId, dish, changes));
-  const removesEveryDish = corrections.every(([first]) => first?.type === "dish_deletion");
+  const deletions = corrections.filter(([first]) => first?.type === "dish_deletion");
+  const removesEveryDish = deletions.length === dishVersions.length;
   return removesEveryDish ? [] : corrections.flat();
 };
 
@@ -134,7 +161,7 @@ const correctDish = (
         : undefined;
     })
     .with({ change: "multiply" }, { change: "set" }, (quantityChange) => {
-      const changed = quantity && changeQuantity(quantity, quantityChange, "dishQuantity");
+      const changed = changeQuantity(quantity, quantityChange, "dishQuantity");
       return changed && { type: "dish_quantity", ...target, ...changed };
     })
     .exhaustive();

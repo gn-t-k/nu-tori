@@ -1,4 +1,6 @@
 import { match } from "ts-pattern";
+import { closeMealCorrectionUndo } from "../../ai-utterance/domain/close-meal-correction-undo";
+import type { CorrectedDishSnapshotStore } from "../../ai-utterance/domain/corrected-dish-snapshot-store";
 import type { RecordId } from "../../domain/record-id";
 import { isNutrientName } from "../../domain/food-composition/nutrient-name";
 import { isAcceptableLabel } from "../../domain/is-acceptable-label";
@@ -45,9 +47,10 @@ export const createIngredientKind = (
   readCurrent: (ingredientId) => readStoredRecord(stores.ingredient, ingredientId),
 });
 
-type AddedRecordType = "dish" | "dish_estimation_status";
+type AddedRecordType = "ai_utterance" | "dish" | "dish_estimation_status";
 
 type IngredientKindStores = {
+  correctedDishSnapshot: CorrectedDishSnapshotStore;
   ingredient: IngredientStore;
   dish: DishStore;
   dishEstimationStatus: DishEstimationStatusStore;
@@ -98,7 +101,8 @@ const decideUpdate = (
         : []),
       ...computeReestimatedDishEditedEvents(stores.dish, current.dishId, "corrected", receivedAt),
     ],
-    commit: (receiptId) => {
+    commit: (receiptId, addChange) => {
+      closeMealCorrectionUndo(stores, { type: "dish", dishId: current.dishId }, addChange);
       store.insertQuantityCorrection(receiptId, quantity);
     },
   };
@@ -248,6 +252,7 @@ const changeIngredientsOfDish = (
   },
   change: () => void,
 ): void => {
+  closeMealCorrectionUndo(stores, { type: "dish", dishId: before.id }, addChange);
   const statuses = watchCurrentRecords(addChange);
   statuses.watch(
     createDishEstimationStatusKind(stores.dish, stores.dishEstimationStatus),

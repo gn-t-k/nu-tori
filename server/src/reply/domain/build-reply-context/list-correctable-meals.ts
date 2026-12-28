@@ -9,23 +9,31 @@ export const listCorrectableMeals = (recentMeals: readonly RecentMeal[]): Correc
     return lastNumber;
   };
   return recentMeals
-    .filter(({ contents }) => contents.estimation === "settled" && contents.dishes.length > 0)
+    .filter(({ contents }) => contents.estimation === "settled")
     .map(({ day, contents: { meal, dishes } }) => ({
       mealId: meal.id,
       day,
       eatenAt: formatEatenAt(meal),
-      dishes: dishes.map(({ dish, ingredients }) => ({
-        number: nextNumber(),
-        dishId: dish.id,
-        version: dish.version,
-        name: dish.name,
-        quantity: dish.quantity && { value: dish.quantity.value, unit: dish.quantity.unit },
-        ingredients: ingredients.map(({ id, name, quantity, unit }) => ({
-          number: nextNumber(),
-          ingredientId: id,
-          name,
-          quantity: { value: quantity, unit },
-        })),
-      })),
-    }));
+      // 元に戻した料理は推定の状態を持たない。失敗の印は消え、量が無ければ端末が推定の前と読むので、どちらも入れない
+      dishes: dishes.flatMap(({ dish: { id: dishId, name, quantity }, ...contents }) =>
+        contents.hasFailedEstimation || quantity === undefined
+          ? []
+          : [
+              {
+                number: nextNumber(),
+                dishId,
+                name,
+                quantity: { value: quantity.value, unit: quantity.unit },
+                ingredients: contents.ingredients.map((ingredient) => ({
+                  number: nextNumber(),
+                  ingredientId: ingredient.id,
+                  name: ingredient.name,
+                  quantity: { value: ingredient.quantity, unit: ingredient.unit },
+                })),
+              },
+            ],
+      ),
+      dishVersions: dishes.map(({ dish }) => ({ dishId: dish.id, version: dish.version })),
+    }))
+    .filter(({ dishes }) => dishes.length > 0);
 };

@@ -32,8 +32,8 @@ export const runReplyAttempt = async (
         result: "succeeded",
         body,
         mealIds,
-        mealCorrections: planned.value,
-        correctableMeals,
+        mealCorrections: planned.value.corrections,
+        answeredMeals: planned.value.answeredMeals,
         usage,
       }
     : { result: "invalid_response", usage };

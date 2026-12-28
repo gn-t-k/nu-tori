@@ -1,3 +1,4 @@
+import { closeMealCorrectionUndo } from "../../ai-utterance/domain/close-meal-correction-undo";
 import type { RecordId } from "../../domain/record-id";
 import type { RecordKindStores } from "../../domain/record-kind-stores";
 import type { WriteReceiptId } from "../../domain/sync-ledger/create-sync-ledger";
@@ -29,7 +30,10 @@ export const planDishDeletion = (
     "ingredient" | "dish_estimation_status" | "meal_estimation_status"
   >[];
   usageEvents: UsageEvent[];
-  commit: (receiptId: WriteReceiptId) => void;
+  commit: (
+    receiptId: WriteReceiptId,
+    addChange: (change: RecordChangeTarget<"ai_utterance">) => void,
+  ) => void;
 } => {
   const dish = stores.dish.find(dishId);
   const ingredientIds = stores.ingredient.findIdsOfDish(dishId);
@@ -52,9 +56,9 @@ export const planDishDeletion = (
             ),
             ...computeReestimatedDishEditedEvents(stores.dish, dishId, "deleted", deletedAt),
           ],
-    commit: (receiptId) => {
+    commit: (receiptId, addChange) => {
       deleteDishes(stores, { dishIds: [dishId], ingredientIds }, receiptId);
-      stores.correctedDishSnapshot.removeOfDish(dishId);
+      closeMealCorrectionUndo(stores, { type: "dish", dishId }, addChange);
     },
   };
 };

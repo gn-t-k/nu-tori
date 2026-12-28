@@ -28,33 +28,31 @@ export const createAiUtteranceKind = (
 
 type AiUtteranceKindStores = CorrectedDishRestorationStores & Pick<RecordKindStores, "aiUtterance">;
 
-// 受け付けられないことが無い書き込み（docs/agents/sync.md）
+// 受け付けられないことが無い書き込み（docs/agents/sync.md）。端末は押した時点で戻ったと見せるので、戻す料理が無くても返事を届け直す
 const decideUndo = (
   stores: AiUtteranceKindStores,
   aiUtteranceId: RecordId,
   receivedAt: Date,
 ): WriteDecision<RestoredRecordType> => {
-  const utterance = stores.aiUtterance.find(aiUtteranceId);
-  if (
-    utterance === undefined ||
-    utterance.mealCorrections.length === 0 ||
-    utterance.mealCorrectionsUndone
-  ) {
+  if (stores.aiUtterance.find(aiUtteranceId) === undefined) {
     return { result: "unchanged", writeKind: "undo", recordId: aiUtteranceId };
   }
   const restorations = stores.correctedDishSnapshot
     .findOfUtterance(aiUtteranceId)
-    .flatMap((snapshot) => planCorrectedDishRestoration(stores, snapshot, receivedAt) ?? []);
+    .map((snapshot) => planCorrectedDishRestoration(stores, snapshot, receivedAt));
   return {
     result: "applied",
     writeKind: "undo",
     recordId: aiUtteranceId,
     addedChanges: restorations.flatMap(({ addedChanges }) => addedChanges),
     usageEvents: restorations.flatMap(({ usageEvents }) => usageEvents),
-    commit: (receiptId) => {
+    commit: (receiptId, addChange) => {
+      if (restorations.length === 0) {
+        return;
+      }
       stores.aiUtterance.insertMealCorrectionUndo(receiptId, aiUtteranceId);
       for (const { commit } of restorations) {
-        commit(receiptId);
+        commit(receiptId, addChange);
       }
       stores.correctedDishSnapshot.removeOfUtterance(aiUtteranceId);
     },

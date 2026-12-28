@@ -96,7 +96,6 @@ export const createDishStore = (db: DrizzleSqliteDODatabase): DishStore => ({
         ),
       )
       .get() !== undefined,
-  countEdits: (id) => countEdits(db, id),
   findIdsOfMeal: (mealId) =>
     db
       .select({ id: dishes.id })
@@ -169,9 +168,13 @@ export const createDishStore = (db: DrizzleSqliteDODatabase): DishStore => ({
 });
 
 // 修正は控えの索引 sync_write_receipts_record (record_type, record_id) で引く。材料の分を材料と控えの結合で書くと、統計の無い DB では控えの record_type だけで引き、材料への書き込みの控えを全部読むので、材料の ID の副問い合わせで書く
-const countEdits = (db: DrizzleSqliteDODatabase, dishId: RecordId): number =>
-  countCorrections(db, dishNameCorrections, receiptOfDish(dishId)) +
-  countCorrections(db, dishQuantityCorrections, receiptOfDish(dishId)) +
+const countVersion = (
+  db: DrizzleSqliteDODatabase,
+  dish: { id: RecordId; mealId: RecordId },
+): number =>
+  1 +
+  countCorrections(db, dishNameCorrections, receiptOfDish(dish.id)) +
+  countCorrections(db, dishQuantityCorrections, receiptOfDish(dish.id)) +
   countCorrections(
     db,
     ingredientQuantityCorrections,
@@ -179,30 +182,10 @@ const countEdits = (db: DrizzleSqliteDODatabase, dishId: RecordId): number =>
       eq(syncWriteReceipts.recordType, "ingredient"),
       inArray(
         syncWriteReceipts.recordId,
-        db.select({ id: ingredients.id }).from(ingredients).where(eq(ingredients.dishId, dishId)),
+        db.select({ id: ingredients.id }).from(ingredients).where(eq(ingredients.dishId, dish.id)),
       ),
     ),
   ) +
-  (db
-    .select({ total: count() })
-    .from(addedIngredients)
-    .innerJoin(ingredients, eq(ingredients.id, addedIngredients.ingredientId))
-    .where(eq(ingredients.dishId, dishId))
-    .get()?.total ?? 0) +
-  Number(
-    db
-      .select({ total: sum(dishIngredientEdits.versionIncrement) })
-      .from(dishIngredientEdits)
-      .where(eq(dishIngredientEdits.dishId, dishId))
-      .get()?.total ?? 0,
-  );
-
-const countVersion = (
-  db: DrizzleSqliteDODatabase,
-  dish: { id: RecordId; mealId: RecordId },
-): number =>
-  1 +
-  countEdits(db, dish.id) +
   countCorrections(
     db,
     mealEatenAtCorrections,
@@ -217,7 +200,20 @@ const countVersion = (
       eq(dishEstimationSchedules.estimationScheduleId, estimations.estimationScheduleId),
     )
     .where(eq(dishEstimationApplications.dishId, dish.id))
-    .get()?.total ?? 0);
+    .get()?.total ?? 0) +
+  (db
+    .select({ total: count() })
+    .from(addedIngredients)
+    .innerJoin(ingredients, eq(ingredients.id, addedIngredients.ingredientId))
+    .where(eq(ingredients.dishId, dish.id))
+    .get()?.total ?? 0) +
+  Number(
+    db
+      .select({ total: sum(dishIngredientEdits.versionIncrement) })
+      .from(dishIngredientEdits)
+      .where(eq(dishIngredientEdits.dishId, dish.id))
+      .get()?.total ?? 0,
+  );
 
 // 当てた推定の量があればそれ、無ければ写したときの量（#1254 の「今の値の出し方」）
 const findBaseQuantity = (

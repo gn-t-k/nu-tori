@@ -55,18 +55,6 @@ const correctedDishSnapshotQuantities = sqliteTable(
   ],
 );
 
-const correctedDishSnapshotEditCounts = sqliteTable(
-  "corrected_dish_snapshot_edit_counts",
-  { ...snapshotKey, correctedEditCount: integer("corrected_edit_count").notNull() },
-  (table) => [
-    primaryKey({ columns: [table.aiUtteranceId, table.dishId] }),
-    foreignKey({
-      columns: [table.aiUtteranceId, table.dishId],
-      foreignColumns: [correctedDishSnapshots.aiUtteranceId, correctedDishSnapshots.dishId],
-    }).onDelete("cascade"),
-  ],
-);
-
 const correctedDishSnapshotIngredients = sqliteTable(
   "corrected_dish_snapshot_ingredients",
   {
@@ -162,7 +150,6 @@ const correctedDishSnapshotIngredientNutrients = sqliteTable(
 export const correctedDishSnapshotTables = {
   correctedDishSnapshots,
   correctedDishSnapshotQuantities,
-  correctedDishSnapshotEditCounts,
   correctedDishSnapshotIngredients,
   correctedDishSnapshotFoodCompositionIngredients,
   correctedDishSnapshotNutritionLabelIngredients,

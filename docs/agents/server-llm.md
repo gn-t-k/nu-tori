@@ -46,7 +46,7 @@
 - 返事の流れの出来事は、返事の書き込みの口を通して書く。表で守らない決まりは口が書く前に確かめて投げ、送った文章の状態と返事の変更は口が足す
 - 回数切れとサブスクリプション切れで止めた依頼は、翌日に回さず、買っても再開しない。テストは `src/reply/http/testing/insert-counted-reply-requests.ts` で回数を満たす
 - 返事の指示の文面（`reply-instructions.ts`）・文脈の文面・要求（`create-sonnet-reply-request.ts`）を変えたら `pnpm run evals:reply` を回し直し、すべて通るまで直す。提供元そのものは SDK の `fetch` を差し替え、流す応答は `testing/reply-with-text-stream.ts` で作って確かめる
-- 食事の直しは、返事を書く取引の中で、帳簿の `appendToCreatingRequest` を通して当てる（`src/reply/domain/apply-meal-corrections.ts`、ADR-0027）。文脈を作ったあとに食事の料理の版か並びが変わっていたら、返事も書かずに `invalid_response` の試みにし、やり直しで今の値から作り直す
+- 食事の直しは、返事を書く取引の中で、帳簿の `appendToCreatingRequest` を通して当てる（`src/reply/domain/apply-meal-corrections.ts`、ADR-0027）。答えに出た食事（言われた値が今と同じで、当てる直しが残らない食事も含む）の料理の版か並びが、文脈を作ったあとに変わっていたら、返事も書かずに `invalid_response` の試みにし、やり直しで今の値から作り直す
 - 直したことを見せられる版かどうかは、文脈に節があるかでなく、指示の文面ごと分ける。1つの文面で「節が無ければ直さない」と書くと、節が無くても、出ていないボタンを案内する返事が残った（#1396）
 - 直す対象は、番号に加えて名前も答えさせ、組が一覧と合わなければ返事にしない。番号だけだと、本文では正しい料理を挙げながら、別の料理の番号を答えることがあった（#1396）
 - 見守る要求（`GET /v1/sent-texts/{sentTextId}/reply-stream`）がつないでいる要求と、試みが流している途中の文は、Durable Object の実体のメモリ（`src/reply/domain/create-reply-watchers.ts`）にだけ持ち、記録に残さない。返事はアラームが作るので、端末が切れても最後まで作る

@@ -3,10 +3,11 @@ import type { DrizzleSqliteDODatabase } from "drizzle-orm/durable-sqlite";
 import { match } from "ts-pattern";
 import type { RecordId } from "../../domain/record-id";
 import { replyTables } from "../../reply/durable-object/reply-tables";
-import type { AiUtterance } from "../domain/ai-utterance";
+import type { AiUtterance, MealCorrectionsUndo } from "../domain/ai-utterance";
 import type { AiUtteranceStore } from "../domain/ai-utterance-store";
 import type { MealCorrection } from "../domain/meal-correction";
 import { aiUtteranceTables } from "./ai-utterance-tables";
+import { correctedDishSnapshotTables } from "./corrected-dish-snapshot-tables";
 
 const {
   aiUtterances,
@@ -17,6 +18,7 @@ const {
   aiUtteranceMealCorrectionIngredients,
   aiUtteranceMealCorrectionUndos,
 } = aiUtteranceTables;
+const { correctedDishSnapshots } = correctedDishSnapshotTables;
 const { replyGenerations, replyRequests } = replyTables;
 
 export const createAiUtteranceStore = (db: DrizzleSqliteDODatabase): AiUtteranceStore => {
@@ -52,7 +54,7 @@ export const createAiUtteranceStore = (db: DrizzleSqliteDODatabase): AiUtterance
       ...utterance,
       mealIds: meals.map(({ mealId }) => mealId),
       mealCorrections: findMealCorrections(db, row.id),
-      mealCorrectionsUndone: undoReceiptId !== null,
+      mealCorrectionsUndo: findUndoState(db, row.id, undoReceiptId),
     };
   };
   return {
@@ -65,6 +67,23 @@ export const createAiUtteranceStore = (db: DrizzleSqliteDODatabase): AiUtterance
         .run();
     },
   };
+};
+
+const findUndoState = (
+  db: DrizzleSqliteDODatabase,
+  aiUtteranceId: RecordId,
+  undoReceiptId: string | null,
+): MealCorrectionsUndo => {
+  if (undoReceiptId !== null) {
+    return "undone";
+  }
+  const snapshot = db
+    .select({ dishId: correctedDishSnapshots.dishId })
+    .from(correctedDishSnapshots)
+    .where(eq(correctedDishSnapshots.aiUtteranceId, aiUtteranceId))
+    .limit(1)
+    .get();
+  return snapshot === undefined ? "unavailable" : "available";
 };
 
 const findMealCorrections = (

@@ -71,15 +71,6 @@ CREATE TABLE corrected_dish_snapshot_quantities (
     REFERENCES corrected_dish_snapshots (ai_utterance_id, dish_id) ON DELETE CASCADE
 );
 
-CREATE TABLE corrected_dish_snapshot_edit_counts (
-  ai_utterance_id TEXT NOT NULL,
-  dish_id TEXT NOT NULL,
-  corrected_edit_count INTEGER NOT NULL,
-  PRIMARY KEY (ai_utterance_id, dish_id),
-  FOREIGN KEY (ai_utterance_id, dish_id)
-    REFERENCES corrected_dish_snapshots (ai_utterance_id, dish_id) ON DELETE CASCADE
-);
-
 CREATE TABLE corrected_dish_snapshot_ingredients (
   ai_utterance_id TEXT NOT NULL,
   ingredient_id TEXT NOT NULL,

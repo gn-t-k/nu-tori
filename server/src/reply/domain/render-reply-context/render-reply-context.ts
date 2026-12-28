@@ -136,13 +136,19 @@ const renderStructuredValues = (values: ReplyContextStructuredValues): string =>
         ]),
   ].join("\n");
 
-const renderCorrectableMeal = ({ mealId, day, eatenAt, dishes }: CorrectableMeal): string[] => [
+const renderCorrectableMeal = ({
+  mealId,
+  day,
+  eatenAt,
+  dishes,
+  dishVersions,
+}: CorrectableMeal): string[] => [
   `- ${match(day)
     .with("yesterday", () => "昨日")
     .with("today", () => "今日")
     .exhaustive()} ${formatTime(eatenAt)} の食事（食事 ID: ${mealId}）`,
   ...dishes.flatMap(({ number, name, quantity, ingredients }) => [
-    `  - ${number}. ${name}${quantity === undefined ? "" : ` ${formatCorrectableQuantity(quantity)}`}${dishes.length === 1 ? "（この食事の料理はこれだけ。食べていないなら食事ごと消す）" : ""}`,
+    `  - ${number}. ${name} ${formatCorrectableQuantity(quantity)}${dishVersions.length === 1 ? "（この食事の料理はこれだけ。食べていないなら食事ごと消す）" : ""}`,
     ...ingredients.map(
       (ingredient) =>
         `    - ${ingredient.number}. ${ingredient.name} ${formatCorrectableQuantity(ingredient.quantity)}`,

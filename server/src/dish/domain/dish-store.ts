@@ -13,7 +13,6 @@ export type DishStore = {
   hasDeletion: (id: RecordId) => boolean;
   wasAddedByUser: (id: RecordId) => boolean;
   findNewestReestimationEndedAt: (id: RecordId) => Date | undefined;
-  countEdits: (id: RecordId) => number;
   findIdsOfMeal: (mealId: RecordId) => RecordId[];
   insert: (dish: NewDish) => void;
   insertCopy: (receiptId: AppliedWriteReceiptId, copy: DishCopy) => void;

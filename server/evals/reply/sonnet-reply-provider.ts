@@ -40,7 +40,10 @@ export default class SonnetReplyProvider implements ApiProvider {
     }
     return {
       output: body,
-      metadata: { mealIds, corrections: mealCorrections.value.map(describeMealCorrection) },
+      metadata: {
+        mealIds,
+        corrections: mealCorrections.value.corrections.map(describeMealCorrection),
+      },
       tokenUsage: {
         prompt: usage.inputTokens,
         completion: usage.outputTokens,

@@ -1,4 +1,4 @@
-import { and, asc, eq } from "drizzle-orm";
+import { and, asc, eq, type SQL } from "drizzle-orm";
 import type { DrizzleSqliteDODatabase } from "drizzle-orm/durable-sqlite";
 import type { RecordId } from "../../domain/record-id";
 import { toNutrientSource } from "../../ingredient/durable-object/to-nutrient-source";
@@ -10,7 +10,6 @@ import { correctedDishSnapshotTables } from "./corrected-dish-snapshot-tables";
 const {
   correctedDishSnapshots: snapshots,
   correctedDishSnapshotQuantities: quantities,
-  correctedDishSnapshotEditCounts: editCounts,
   correctedDishSnapshotIngredients: ingredients,
   correctedDishSnapshotFoodCompositionIngredients: foodCompositionIngredients,
   correctedDishSnapshotNutritionLabelIngredients: nutritionLabelIngredients,
@@ -33,7 +32,6 @@ export const createCorrectedDishSnapshotStore = (
           unit: quantities.unit,
           source: quantities.quantitySource,
         },
-        editCount: editCounts.correctedEditCount,
       })
       .from(snapshots)
       .leftJoin(
@@ -43,23 +41,14 @@ export const createCorrectedDishSnapshotStore = (
           eq(quantities.dishId, snapshots.dishId),
         ),
       )
-      .leftJoin(
-        editCounts,
-        and(
-          eq(editCounts.aiUtteranceId, snapshots.aiUtteranceId),
-          eq(editCounts.dishId, snapshots.dishId),
-        ),
-      )
       .where(eq(snapshots.aiUtteranceId, aiUtteranceId))
       .orderBy(asc(snapshots.mealId), asc(snapshots.positionInMeal), asc(snapshots.dishId))
       .all()
-      .map(({ editCount, quantity, ...dish }) => ({
+      .map(({ quantity, ...dish }) => ({
         dish: { ...dish, quantity: quantity ?? undefined },
         ingredients: findIngredients(db, { aiUtteranceId, dishId: dish.id }),
-        afterCorrection:
-          editCount === null ? { state: "deleted" } : { state: "remaining", editCount },
       })),
-  insert: (aiUtteranceId, { dish, ingredients: snapshotIngredients, afterCorrection }) => {
+  insert: (aiUtteranceId, { dish, ingredients: snapshotIngredients }) => {
     const key = { aiUtteranceId, dishId: dish.id };
     db.insert(snapshots)
       .values({
@@ -75,11 +64,6 @@ export const createCorrectedDishSnapshotStore = (
         .values({ ...key, quantity: value, unit, quantitySource: source })
         .run();
     }
-    if (afterCorrection.state === "remaining") {
-      db.insert(editCounts)
-        .values({ ...key, correctedEditCount: afterCorrection.editCount })
-        .run();
-    }
     for (const ingredient of snapshotIngredients) {
       insertIngredient(db, key, ingredient);
     }
@@ -87,9 +71,20 @@ export const createCorrectedDishSnapshotStore = (
   removeOfUtterance: (aiUtteranceId) => {
     db.delete(snapshots).where(eq(snapshots.aiUtteranceId, aiUtteranceId)).run();
   },
-  removeOfDish: (dishId) => {
-    db.delete(snapshots).where(eq(snapshots.dishId, dishId)).run();
-  },
+  removeOfDish: (dishId) => removeWhere(db, eq(snapshots.dishId, dishId)),
+  removeOfMeal: (mealId) => removeWhere(db, eq(snapshots.mealId, mealId)),
+});
+
+const removeWhere = (
+  db: DrizzleSqliteDODatabase,
+  condition: SQL,
+): { aiUtteranceIds: RecordId[] } => ({
+  aiUtteranceIds: db
+    .delete(snapshots)
+    .where(condition)
+    .returning({ aiUtteranceId: snapshots.aiUtteranceId })
+    .all()
+    .map(({ aiUtteranceId }) => aiUtteranceId),
 });
 
 type SnapshotKey = { aiUtteranceId: RecordId; dishId: RecordId };

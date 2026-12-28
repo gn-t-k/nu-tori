@@ -6,14 +6,14 @@ export type CorrectableMeal = {
   day: RecentMealDay;
   eatenAt: string;
   dishes: readonly CorrectableDish[];
+  dishVersions: readonly { dishId: RecordId; version: number }[];
 };
 
 export type CorrectableDish = {
   number: number;
   dishId: RecordId;
-  version: number;
   name: string;
-  quantity: CorrectableQuantity | undefined;
+  quantity: CorrectableQuantity;
   ingredients: readonly CorrectableIngredient[];
 };
 

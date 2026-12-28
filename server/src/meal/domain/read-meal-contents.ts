@@ -1,5 +1,6 @@
 import { match } from "ts-pattern";
 import { dishAwaitsReestimation } from "../../dish-estimation-status/domain/dish-awaits-reestimation";
+import { hasFailedDishEstimation } from "../../dish-estimation-status/domain/has-failed-dish-estimation";
 import { keepsOnlyAddedIngredients } from "../../dish-estimation-status/domain/keeps-only-added-ingredients";
 import type { RecordId } from "../../domain/record-id";
 import type { RecordKindStores } from "../../domain/record-kind-stores";
@@ -41,6 +42,7 @@ export const readMealContents = (
           dish.id,
           ingredients.length,
         ),
+        hasFailedEstimation: hasFailedDishEstimation(stores.dishEstimationStatus, dish.id),
       };
     });
   const awaitsDish = dishes.some(({ dish }) =>

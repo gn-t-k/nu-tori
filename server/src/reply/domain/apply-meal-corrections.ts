@@ -20,35 +20,32 @@ export const applyMealCorrections = (
   {
     sentText,
     corrections,
-    correctableMeals,
+    answeredMeals,
     appliedAt,
   }: {
     sentText: Pick<SentText, "id" | "timeZone">;
     corrections: readonly MealCorrection[];
-    correctableMeals: readonly CorrectableMeal[];
+    answeredMeals: readonly CorrectableMeal[];
     appliedAt: Date;
   },
 ): R.Result<
   { usageEvents: UsageEvent[]; snapshots: CorrectedDishSnapshot[] },
   MealsChangedSinceContextError | AppendedWriteRejectedError
 > => {
+  const currentMeals = answeredMeals.map((meal) => ({
+    meal,
+    contents: readMealContents(stores, meal.mealId),
+  }));
+  if (!currentMeals.every(({ meal, contents }) => isUnchanged(meal, contents))) {
+    return R.fail(new MealsChangedSinceContextError());
+  }
   if (corrections.length === 0) {
     return R.succeed({ usageEvents: [], snapshots: [] });
   }
-  const correctedMealIds = new Set(corrections.map(({ mealId }) => mealId));
-  const correctedMeals = correctableMeals
-    .filter(({ mealId }) => correctedMealIds.has(mealId))
-    .map((meal) => ({ meal, contents: readMealContents(stores, meal.mealId) }));
-  if (!correctedMeals.every(({ meal, contents }) => isUnchanged(meal, contents))) {
-    return R.fail(new MealsChangedSinceContextError());
-  }
   const dishes: DishContentsById = new Map(
-    correctedMeals.flatMap(({ contents }) =>
+    currentMeals.flatMap(({ contents }) =>
       (contents?.dishes ?? []).map((dish) => [dish.dish.id, dish] as const),
     ),
-  );
-  const restoredByServer = new Set(
-    corrections.filter(isRestoredByServer).map(({ dishId }) => dishId),
   );
   return R.pipe(
     appendSyncWrites(
@@ -59,8 +56,8 @@ export const applyMealCorrections = (
     ),
     R.map((usageEvents) => ({
       usageEvents,
-      snapshots: [...restoredByServer].map((dishId) =>
-        takeSnapshot(stores, findDishContents(dishes, dishId)),
+      snapshots: [...new Set(corrections.map(({ dishId }) => dishId))].map((dishId) =>
+        findDishContents(dishes, dishId),
       ),
     })),
   );
@@ -68,7 +65,7 @@ export const applyMealCorrections = (
 
 export class MealsChangedSinceContextError extends ErrorFactory({
   name: "MealsChangedSinceContextError",
-  message: "返事を作るあいだに、直す食事の料理か材料が変わった",
+  message: "返事を作るあいだに、答えに出た食事の料理か材料が変わった",
 }) {}
 
 type DishContents = MealContents["dishes"][number];
@@ -76,22 +73,15 @@ type DishContents = MealContents["dishes"][number];
 type DishContentsById = ReadonlyMap<RecordId, DishContents>;
 
 const isUnchanged = (
-  { dishes }: CorrectableMeal,
+  { dishVersions }: CorrectableMeal,
   contents: MealContents | undefined,
 ): contents is MealContents =>
   contents?.estimation === "settled" &&
-  contents.dishes.length === dishes.length &&
+  contents.dishes.length === dishVersions.length &&
   contents.dishes.every(({ dish }, index) => {
-    const known = dishes[index];
+    const known = dishVersions[index];
     return known?.dishId === dish.id && known.version === dish.version;
   });
-
-// 量だけを直した料理は端末が戻す（docs/agents/shared-rules.md）
-const isRestoredByServer = ({ type }: MealCorrection): boolean =>
-  match(type)
-    .with("dish_name", "dish_deletion", "ingredient_deletion", () => true)
-    .with("dish_quantity", "ingredient_quantity", () => false)
-    .exhaustive();
 
 const toWrite = (correction: MealCorrection, dishes: DishContentsById): SyncWrite => {
   const id = generateRecordId();
@@ -138,17 +128,6 @@ const toWrite = (correction: MealCorrection, dishes: DishContentsById): SyncWrit
     }))
     .exhaustive();
 };
-
-const takeSnapshot = (
-  stores: Pick<RecordKindStores, "dish">,
-  { dish, ingredients }: DishContents,
-): CorrectedDishSnapshot => ({
-  dish,
-  ingredients,
-  afterCorrection: stores.dish.exists(dish.id)
-    ? { state: "remaining", editCount: stores.dish.countEdits(dish.id) }
-    : { state: "deleted" },
-});
 
 const findDishContents = (dishes: DishContentsById, dishId: RecordId): DishContents => {
   const contents = dishes.get(dishId);

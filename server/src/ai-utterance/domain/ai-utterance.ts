@@ -7,5 +7,7 @@ export type AiUtterance = {
   sentTextId: RecordId;
   mealIds: RecordId[];
   mealCorrections: MealCorrection[];
-  mealCorrectionsUndone: boolean;
+  mealCorrectionsUndo: MealCorrectionsUndo;
 };
+
+export type MealCorrectionsUndo = "available" | "unavailable" | "undone";

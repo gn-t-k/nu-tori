@@ -19,14 +19,12 @@ const numbered = (meals: readonly Meal[]): CorrectableMeal[] => {
       ),
     };
   };
-  return meals.map(({ dishes, ...meal }) => ({
-    ...meal,
-    dishes: dishes.map(({ dish: [name, value, unit], ingredients }) => {
+  return meals.map(({ dishes: quantifiedDishes, ...meal }) => {
+    const dishes = quantifiedDishes.map(({ dish: [name, value, unit], ingredients }) => {
       const { number, id: dishId } = next();
       return {
         number,
         dishId,
-        version: 1,
         name,
         quantity: { value, unit },
         ingredients: ingredients.map(([ingredientName, ingredientValue, ingredientUnit]) => {
@@ -39,8 +37,9 @@ const numbered = (meals: readonly Meal[]): CorrectableMeal[] => {
           };
         }),
       };
-    }),
-  }));
+    });
+    return { ...meal, dishes, dishVersions: dishes.map(({ dishId }) => ({ dishId, version: 1 })) };
+  });
 };
 
 const richDay: readonly CorrectableMeal[] = numbered([

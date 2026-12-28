@@ -532,7 +532,6 @@ describe("返事に渡す文脈の組み立て", () => {
               {
                 number: 1,
                 dishId: expect.any(String),
-                version: 1,
                 name: "そば",
                 quantity: { value: 1, unit: "杯" },
                 ingredients: [
@@ -545,6 +544,7 @@ describe("返事に渡す文脈の組み立て", () => {
                 ],
               },
             ],
+            dishVersions: [{ dishId: expect.any(String), version: 1 }],
           },
           {
             mealId: build.id(2),
@@ -554,7 +554,6 @@ describe("返事に渡す文脈の組み立て", () => {
               {
                 number: 3,
                 dishId: expect.any(String),
-                version: 1,
                 name: "カレーライス",
                 quantity: { value: 1, unit: "人前" },
                 ingredients: [
@@ -564,6 +563,7 @@ describe("返事に渡す文脈の組み立て", () => {
               },
               expect.objectContaining({ number: 6, name: "水", ingredients: [] }),
             ],
+            dishVersions: [1, 2].map(() => ({ dishId: expect.any(String), version: 1 })),
           },
         ]);
       });

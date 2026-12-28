@@ -9,7 +9,7 @@ export type ReplyAttemptOutcome =
       body: string;
       mealIds: readonly RecordId[];
       mealCorrections: readonly MealCorrection[];
-      correctableMeals: readonly CorrectableMeal[];
+      answeredMeals: readonly CorrectableMeal[];
       usage: CachedTokenUsage;
     }
   | { result: "timed_out"; usage: undefined }

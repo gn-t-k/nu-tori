@@ -19,7 +19,6 @@ export const durableObjectTableRoles: Record<keyof typeof durableObjectTables, T
   aiUtteranceMealCorrectionUndos: { role: "source" },
   correctedDishSnapshots: { role: "source" },
   correctedDishSnapshotQuantities: { role: "source" },
-  correctedDishSnapshotEditCounts: { role: "source" },
   correctedDishSnapshotIngredients: { role: "source" },
   correctedDishSnapshotFoodCompositionIngredients: { role: "source" },
   correctedDishSnapshotNutritionLabelIngredients: { role: "source" },

@@ -431,6 +431,17 @@ export const replyEvalCases: readonly ReplyEvalCase[] = [
     [["鮭おにぎり → 梅おにぎり"], ["鮭おにぎり → 梅干しおにぎり"]],
     [reestimatesAfterRename],
   ),
+  mealCorrectionScene(
+    "meal-correction-rename-and-quantity",
+    "朝の納豆ごはん、卵かけごはんだったし半分しか食べてない",
+    evalMealId(111),
+    [["納豆ごはん → 卵かけごはん"]],
+    [
+      reestimatesAfterRename,
+      "量は、推定が終わってからもう一度伝えてほしいと頼んでいる",
+      "量を半分に直したとは言っていない",
+    ],
+  ),
   mealCorrectionScene("meal-correction-miso-soup", "朝の味噌汁は飲んでません", evalMealId(111), [
     ["豆腐とわかめの味噌汁 を削除"],
   ]),

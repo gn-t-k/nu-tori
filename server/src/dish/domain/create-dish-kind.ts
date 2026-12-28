@@ -1,4 +1,5 @@
 import { match } from "ts-pattern";
+import { closeMealCorrectionUndo } from "../../ai-utterance/domain/close-meal-correction-undo";
 import type { RecordId } from "../../domain/record-id";
 import { isAcceptableLabel } from "../../domain/is-acceptable-label";
 import { isSameIdSet } from "../../domain/is-same-id-set";
@@ -44,7 +45,11 @@ export const createDishKind = (
   readCurrent: (dishId) => readStoredRecord(stores.dish, dishId),
 });
 
-type AddedRecordType = "ingredient" | "dish_estimation_status" | "meal_estimation_status";
+type AddedRecordType =
+  | "ai_utterance"
+  | "ingredient"
+  | "dish_estimation_status"
+  | "meal_estimation_status";
 
 type DishKindStores = Pick<
   RecordKindStores,
@@ -192,6 +197,7 @@ const decideUpdate = (
       ...computeReestimatedDishEditedEvents(stores.dish, dishId, "corrected", request.receivedAt),
     ],
     commit: (receiptId, addChange) => {
+      closeMealCorrectionUndo(stores, { type: "dish", dishId }, addChange);
       if (quantityCorrection !== undefined) {
         stores.dish.insertQuantityCorrection(receiptId, quantityCorrection);
       }
@@ -244,6 +250,7 @@ const decideEstimateIngredient = (
       request.receivedAt,
     ),
     commit: (_receiptId, addChange) => {
+      closeMealCorrectionUndo(stores, { type: "dish", dishId }, addChange);
       scheduleEstimation(
         stores,
         {
