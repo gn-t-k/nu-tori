@@ -107,7 +107,7 @@ const seedMenu = (db: Database, shopId: number, menu: SeedMenu): void => {
   }
   for (const rejected of menu.rejectedSizes ?? []) {
     db.insert(catalogTables.menuRejectedSizes)
-      .values({ menuId, ...rejected, reason: "number_not_in_source" })
+      .values({ menuId, ...rejected, reason: "numbers_not_on_line" })
       .run();
   }
   const checkId = seedCheck(db, shopId, menu.url ?? "https://test.example/menu", menu.readAt);

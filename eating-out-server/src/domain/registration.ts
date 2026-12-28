@@ -45,4 +45,4 @@ export type RegisterAnswer =
   | { result: "refused"; failure: SourceFailure | { reason: "content_changed" } | NameConflict }
   | { result: "table_rejected"; rejection: TableRejection; rejectedRows: RejectedRow[] };
 
-export type NameConflict = { reason: "name_of_another_shop"; names: NonEmpty<string> };
+export type NameConflict = { reason: "name_of_another_shop"; names: string[] };

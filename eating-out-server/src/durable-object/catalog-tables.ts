@@ -8,6 +8,7 @@ import {
   text,
   unique,
 } from "drizzle-orm/sqlite-core";
+import { rowRejectionReasons } from "../domain/check-menu-rows";
 import { failureReasons } from "../domain/failure-reason";
 
 const shops = sqliteTable("shops", {
@@ -139,7 +140,7 @@ const menuRejectedSizes = sqliteTable(
       .references(() => menus.id, { onDelete: "cascade" }),
     name: text("name").notNull(),
     size: text("size"),
-    reason: text("reason").notNull(),
+    reason: text("reason", { enum: rowRejectionReasons }).notNull(),
   },
   (table) => [index("menu_rejected_sizes_menu_id").on(table.menuId)],
 );

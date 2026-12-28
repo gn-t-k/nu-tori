@@ -3,6 +3,7 @@ import { exports } from "cloudflare:workers";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import { getCatalogDurableObject } from "./durable-object/get-catalog-durable-object";
 import { getStopsDurableObject } from "./durable-object/get-stops-durable-object";
+import { countRows } from "./testing/count-rows";
 import { type SeedMenu, seedShop } from "./testing/seed-shop";
 
 describe("開発者の操作", () => {
@@ -290,18 +291,3 @@ const sampleMenu = (url = "https://www.group.example/menu"): SeedMenu => ({
   url,
   items: [{ name: "見本丼", sizes: [{ size: null, kcal: 700 }] }],
 });
-
-const countRows = (): Promise<Record<string, number>> =>
-  runInDurableObject(getCatalogDurableObject(env), (_, { storage: { sql } }) => {
-    const names = sql
-      .exec<{ name: string }>(
-        "SELECT name FROM sqlite_schema WHERE type = 'table' AND name NOT LIKE '\\_cf\\_%' ESCAPE '\\' AND name <> 'durable_object_migrations'",
-      )
-      .toArray();
-    return Object.fromEntries(
-      names.map(({ name }) => [
-        name,
-        sql.exec<{ count: number }>(`SELECT count(*) AS count FROM ${name}`).one().count,
-      ]),
-    );
-  });

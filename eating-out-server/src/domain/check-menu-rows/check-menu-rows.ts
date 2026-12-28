@@ -4,7 +4,6 @@ import {
   maximumNameLength,
   maximumNutrientLength,
   maximumSizeLength,
-  type Menu,
   type MenuItem,
 } from "../menu";
 import type { MenuRow, NonEmpty } from "../menu-row";
@@ -25,7 +24,7 @@ export type TableRejection =
   | { reason: "energy_mismatch"; mismatchedCount: number; rowCount: number };
 
 export type MenuCheck =
-  | { result: "accepted"; menu: Menu; rejectedRows: RejectedRow[] }
+  | { result: "accepted"; items: MenuItem[]; rejectedRows: RejectedRow[] }
   | { result: "rejected"; rejection: TableRejection; rejectedRows: RejectedRow[] };
 
 export const checkMenuRows = (
@@ -43,14 +42,7 @@ export const checkMenuRows = (
     rejectManyRejectedRows(rejectedRows.length, rows.length) ??
     rejectEnergyMismatch(acceptedRows);
   return rejection === undefined
-    ? {
-        result: "accepted",
-        menu: {
-          items: groupIntoItems(acceptedRows),
-          rejectedSizes: rejectedRows.map(({ name, size }) => ({ name, size })),
-        },
-        rejectedRows,
-      }
+    ? { result: "accepted", items: groupIntoItems(acceptedRows), rejectedRows }
     : { result: "rejected", rejection, rejectedRows };
 };
 
@@ -104,7 +96,12 @@ const isRowOfPlainText = ({ section, name, size, others }: MenuRow): boolean =>
   isPlainText(name, maximumNameLength) &&
   (section === null || isPlainText(section, maximumNameLength)) &&
   (size === null || isPlainText(size, maximumSizeLength)) &&
-  others.every(({ nutrient }) => isPlainText(nutrient, maximumNutrientLength));
+  others.every(
+    ({ nutrient, unit }) =>
+      isPlainText(nutrient, maximumNutrientLength) && isPlainText(unit, maximumUnitLength),
+  );
+
+const maximumUnitLength = 10;
 
 const findConflictingKeys = (rows: readonly MenuRow[]): ReadonlySet<string> =>
   new Set(

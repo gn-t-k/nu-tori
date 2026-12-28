@@ -16,18 +16,16 @@ describe("書き出した行と、元の表の照らし合わせ", () => {
       expect(check(table)).toMatchObject({
         result: "accepted",
         rejectedRows: [],
-        menu: {
-          items: expect.arrayContaining([
-            expect.objectContaining({
-              name: "チーズ見本丼",
-              sizes: [
-                expect.objectContaining({ size: "並盛", protein: 13.8 }),
-                expect.objectContaining({ size: "大盛" }),
-                expect.objectContaining({ size: "特盛" }),
-              ],
-            }),
-          ]),
-        },
+        items: expect.arrayContaining([
+          expect.objectContaining({
+            name: "チーズ見本丼",
+            sizes: [
+              expect.objectContaining({ size: "並盛", protein: 13.8 }),
+              expect.objectContaining({ size: "大盛" }),
+              expect.objectContaining({ size: "特盛" }),
+            ],
+          }),
+        ]),
       });
     });
 
@@ -172,7 +170,13 @@ describe("書き出した行と、元の表の照らし合わせ", () => {
       expect(check(table)).toMatchObject({
         result: "accepted",
         rejectedRows: [],
-        menu: { items: expect.arrayContaining([expect.objectContaining({ name: "見本丼" })]) },
+        items: expect.arrayContaining([
+          {
+            section: null,
+            name: "見本丼",
+            sizes: [expect.objectContaining({ kcal: 375, protein: null, salt: 1.6 })],
+          },
+        ]),
       });
     });
 
