@@ -1,3 +1,4 @@
+import { isSharedDomain } from "../is-shared-domain";
 import { isShopName } from "../is-shop-name";
 import { type Domain, parseDomain } from "../parse-domain";
 import type { AnsweredShop } from "../shop-identifier";
@@ -12,6 +13,7 @@ export const acceptAnsweredShops = (shops: readonly AnsweredShop[]): IdentifiedS
 const acceptDomains = (domains: readonly string[]): Domain[] =>
   [...new Set(domains.map(parseDomain))]
     .filter((domain) => domain !== undefined)
+    .filter((domain) => !isSharedDomain(domain))
     .slice(0, maximumDomainsPerShop);
 
 const maximumShops = 5;

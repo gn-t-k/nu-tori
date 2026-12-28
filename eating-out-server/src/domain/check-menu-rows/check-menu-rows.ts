@@ -9,12 +9,17 @@ import {
 import type { MenuRow, NonEmpty } from "../menu-row";
 import { toDayInJapan } from "../to-day-in-japan";
 import type { SourceLine } from "../to-source-lines";
-import { createEnergyCheck } from "./create-energy-check";
+import { assignOwnCells } from "./assign-own-cells";
+import { type Column, createColumn } from "./create-column";
 import { createLabelMatcher } from "./create-label-matcher";
+import { createPortionReader, isNotePer100 } from "./create-portion-reader";
 import { createTextFinder } from "./create-text-finder";
-import { indexLines } from "./index-lines";
-import { lineRules, type PlacedTable } from "./line-rules";
-import { type PlacedRow, placeRows, type RowPlacement } from "./place-rows";
+import { findUnreadLines, type UnreadLines } from "./find-unread-lines";
+import { indexLines, isNumberCell, type LineIndex, readNumbers } from "./index-lines";
+import { lineRules } from "./line-rules";
+import { headingWords, type HeadingWords, toHeadingWords } from "./heading-words";
+import { isPlaced, placeRows, type RowPlacement } from "./place-rows";
+import type { PlacedTable } from "./placed-table";
 import { reasonsOfRememberedRows, type RowRejectionReason } from "./row-rejection-reason";
 import { toLabel } from "./to-label";
 
@@ -28,46 +33,72 @@ export const isRememberedRow = (row: RejectedRow): row is RememberedRow =>
 export type TableRejection =
   | { reason: "outdated"; latestDate: string }
   | { reason: "too_many_rejected_rows"; rejectedCount: number; rowCount: number }
+  | { reason: "too_many_unread_rows"; unreadCount: number; rowCount: number }
   | { reason: "energy_mismatch"; mismatchedCount: number; rowCount: number };
 
-export type MenuCheck =
-  | { result: "accepted"; items: MenuItem[]; rejectedRows: RejectedRow[] }
-  | { result: "rejected"; rejection: TableRejection; rejectedRows: RejectedRow[] };
+// unreadRows が null なのは、kcal の列が分からず、書き漏らしを数えられなかったとき
+export type CheckReport = {
+  rejectedRows: RejectedRow[];
+  unreadRows: { count: number; examples: string[] } | null;
+  tableDate: string | null;
+  hasNotePer100: boolean;
+};
+
+export type MenuCheck = CheckReport &
+  ({ result: "accepted"; items: MenuItem[] } | { result: "rejected"; rejection: TableRejection });
 
 export const checkMenuRows = (
   rows: NonEmpty<MenuRow>,
   lines: readonly SourceLine[],
   now: Date,
 ): MenuCheck => {
-  const checked = judgeRows(rows, lines);
+  const { checked, unread, hasNotePer100 } = judgeRows(rows, lines);
   const rejectedRows = checked.flatMap(({ row: { name, size }, reason }) =>
     reason === undefined ? [] : [{ name, size, reason }],
   );
   const acceptedRows = checked.flatMap(({ row, reason }) => (reason === undefined ? [row] : []));
+  const tableDate = findLatestDate(lines, now);
+  const report: CheckReport = {
+    rejectedRows,
+    unreadRows: unread && { count: unread.count, examples: unread.examples },
+    tableDate: tableDate ?? null,
+    hasNotePer100,
+  };
   const rejection =
-    rejectOutdated(lines, now) ??
+    rejectOutdated(tableDate, now) ??
     rejectManyRejectedRows(rejectedRows.length, rows.length) ??
+    rejectManyUnreadRows(unread) ??
     rejectEnergyMismatch(acceptedRows);
   return rejection === undefined
-    ? { result: "accepted", items: groupIntoItems(acceptedRows), rejectedRows }
-    : { result: "rejected", rejection, rejectedRows };
+    ? { ...report, result: "accepted", items: groupIntoItems(acceptedRows) }
+    : { ...report, result: "rejected", rejection };
 };
 
 type JudgedRow = { row: MenuRow; reason: RowRejectionReason | undefined };
 
-const judgeRows = (rows: readonly MenuRow[], lines: readonly SourceLine[]): JudgedRow[] => {
+const judgeRows = (
+  rows: readonly MenuRow[],
+  lines: readonly SourceLine[],
+): { checked: JudgedRow[]; unread: UnreadLines | null; hasNotePer100: boolean } => {
   const { dishes = [], adjustments = [] } = Object.groupBy(rows, (row) =>
     hasNegativeValue(row) ? "adjustments" : "dishes",
   );
-  const table = placeTable(dishes, lines);
+  const index = indexLines(lines);
+  const table = placeTable(dishes, index);
   const conflictingKeys = findConflictingKeys(dishes);
-  return [
-    ...table.placements.map((placement) => ({
-      row: placement.row,
-      reason: findRejectionReason(placement, table, conflictingKeys),
-    })),
-    ...adjustments.map((row): JudgedRow => ({ row, reason: "negative_value" })),
-  ];
+  return {
+    checked: [
+      ...table.placements.map((placement) => ({
+        row: placement.row,
+        reason: findRejectionReason(placement, table, conflictingKeys),
+      })),
+      ...adjustments.map((row): JudgedRow => ({ row, reason: "negative_value" })),
+    ],
+    unread: findUnreadLines(index.lines, table),
+    hasNotePer100: index.lines.some(
+      ({ hasNumberCell, cells }) => !hasNumberCell && cells.some(({ text }) => isNotePer100(text)),
+    ),
+  };
 };
 
 const findRejectionReason = (
@@ -77,22 +108,66 @@ const findRejectionReason = (
 ): RowRejectionReason | undefined => {
   if (!isRowOfReadableText(placement.row)) return "unsafe_text";
   if (conflictingKeys.has(toSizeKey(placement.row))) return "conflicting_values";
-  if (placement.line === undefined) return "numbers_not_on_line";
+  if (!isPlaced(placement)) return "numbers_not_on_line";
   return lineRules.find(({ isBroken }) => isBroken(placement, table))?.reason;
 };
 
-const placeTable = (rows: readonly MenuRow[], lines: readonly SourceLine[]): PlacedTable => {
+const placeTable = (rows: readonly MenuRow[], index: LineIndex): PlacedTable => {
   const labels = {
     name: createLabelMatcher(rows.map(({ name }) => name)),
     size: createLabelMatcher(rows.flatMap(({ size }) => size ?? [])),
   };
-  const index = indexLines(lines);
-  const placements = placeRows(rows, index, labels);
+  const itemNames = new Set(rows.map(({ name }) => toLabel(name)));
+  const energyColumn = createColumn(
+    index.lines.flatMap((line) => line.cells.filter(isNumberCell).map((cell) => ({ line, cell }))),
+    headingWords.kcal,
+  );
+  const placements = assignOwnCells(placeRows(rows, index, labels), {
+    lines: index.lines,
+    itemNames,
+    nameLabels: labels.name,
+    energyColumn,
+  });
+  const createAmountColumn = (
+    words: HeadingWords,
+    readAmounts: (row: MenuRow) => readonly (number | null)[],
+  ): Column =>
+    createColumn(
+      placements.filter(isPlaced).flatMap(({ row, line, cells }) => {
+        const amounts = readAmounts(row);
+        return cells
+          .filter(({ text }) => readNumbers(text).some((number) => amounts.includes(number)))
+          .map((cell) => ({ line, cell }));
+      }),
+      words,
+    );
+  const otherNutrients = new Set(
+    rows.flatMap(({ others }) => others.map(({ nutrient }) => nutrient)),
+  );
   const rowsByItemName = Map.groupBy(rows, ({ name }) => toLabel(name));
   return {
+    linesByPage: Map.groupBy(index.lines, ({ page }) => page),
     placements,
     labels,
-    itemNames: [...rowsByItemName.keys()],
+    itemNames,
+    sections: new Set(rows.flatMap(({ section }) => (section === null ? [] : [toLabel(section)]))),
+    columns: {
+      kcal: energyColumn,
+      protein: createAmountColumn(headingWords.protein, ({ protein }) => [protein]),
+      fat: createAmountColumn(headingWords.fat, ({ fat }) => [fat]),
+      carbohydrate: createAmountColumn(headingWords.carbohydrate, ({ carbohydrate }) => [
+        carbohydrate,
+      ]),
+      salt: createAmountColumn(headingWords.salt, ({ salt }) => [salt]),
+    },
+    otherColumns: new Map(
+      [...otherNutrients].map((nutrient) => [
+        nutrient,
+        createAmountColumn(toHeadingWords(nutrient), ({ others }) =>
+          others.filter((other) => other.nutrient === nutrient).map(({ amount }) => amount),
+        ),
+      ]),
+    ),
     sizes: new Set(rows.flatMap(({ size }) => (size === null ? [] : [toLabel(size)]))),
     sizesByItemName: new Map(
       [...rowsByItemName].map(([name, sameItem]) => [
@@ -100,12 +175,10 @@ const placeTable = (rows: readonly MenuRow[], lines: readonly SourceLine[]): Pla
         sameItem.flatMap(({ size }) => (size === null ? [] : [toLabel(size)])),
       ]),
     ),
-    isEnergyLabeled: createEnergyCheck(placements.filter(isPlaced)),
+    readPortion: createPortionReader(index.lines),
     isWritten: createTextFinder(index.lines),
   };
 };
-
-const isPlaced = (placement: RowPlacement): placement is PlacedRow => placement.line !== undefined;
 
 const isRowOfReadableText = ({ section, name, size, others }: MenuRow): boolean =>
   isReadableText(name, maximumNameLength) &&
@@ -137,18 +210,20 @@ const toValuesKey = ({ kcal, protein, fat, carbohydrate, salt, others }: MenuRow
     others.map(({ nutrient, amount, unit }) => `${nutrient} ${amount} ${unit}`).toSorted(),
   ]);
 
-const rejectOutdated = (lines: readonly SourceLine[], now: Date): TableRejection | undefined => {
+const findLatestDate = (lines: readonly SourceLine[], now: Date): string | undefined => {
   const today = toDayInJapan(now);
-  const latestDate = lines
+  return lines
     .flatMap(({ text }) => findDates(text))
     .filter(({ firstDay }) => firstDay <= today)
     .map(({ lastDay }) => lastDay)
     .toSorted()
     .at(-1);
-  return latestDate !== undefined && latestDate < toSameDayLastYear(today)
+};
+
+const rejectOutdated = (latestDate: string | undefined, now: Date): TableRejection | undefined =>
+  latestDate !== undefined && latestDate < toSameDayLastYear(toDayInJapan(now))
     ? { reason: "outdated", latestDate }
     : undefined;
-};
 
 const toSameDayLastYear = (day: string): string => `${Number(day.slice(0, 4)) - 1}${day.slice(4)}`;
 
@@ -161,6 +236,17 @@ const rejectManyRejectedRows = (
     : undefined;
 
 const maximumRejectedShare = 0.3;
+
+const rejectManyUnreadRows = (unread: UnreadLines | null): TableRejection | undefined => {
+  if (unread === null) return undefined;
+  const rowCount = unread.count + unread.readCount;
+  return unread.count > Math.max(rowCount * maximumUnreadShare, toleratedUnreadCount)
+    ? { reason: "too_many_unread_rows", unreadCount: unread.count, rowCount }
+    : undefined;
+};
+
+const maximumUnreadShare = 0.1;
+const toleratedUnreadCount = 1;
 
 const rejectEnergyMismatch = (rows: readonly MenuRow[]): TableRejection | undefined => {
   const energies = rows.flatMap(({ kcal, protein, fat, carbohydrate }) =>

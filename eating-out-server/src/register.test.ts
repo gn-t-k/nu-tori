@@ -19,6 +19,7 @@ import { getCatalogDurableObject } from "./durable-object/get-catalog-durable-ob
 import { countRows } from "./testing/count-rows";
 import { seedShop } from "./testing/seed-shop";
 import {
+  html,
   listRequestedUrls,
   nestedTooDeep,
   pdf,
@@ -56,6 +57,9 @@ describe("店の表の登録", () => {
         menu: "added",
         savedSizeCount: table.rows.length,
         rejectedRows: [],
+        unreadRows: { count: 0, examples: [] },
+        tableDate: null,
+        hasNotePer100: false,
       });
       expect(await search("見本丼")).toMatchObject({
         answer: "found",
@@ -116,6 +120,9 @@ describe("店の表の登録", () => {
         menu: "added",
         savedSizeCount: table.rows.length - 1,
         rejectedRows: [{ name: "見本丼", size: null, reason: "numbers_not_on_line" }],
+        unreadRows: { count: 1, examples: ["見本丼 375 11.2 9.4 61.5 1.6"] },
+        tableDate: null,
+        hasNotePer100: false,
       });
       expect(await search("見本丼")).toMatchObject({ reason: "value_rejected" });
       expect(await search("見本カレー")).toMatchObject({ answer: "found" });
@@ -186,6 +193,65 @@ describe("店の表の登録", () => {
     });
   });
 
+  describe("10品の表を登録してあるとき", () => {
+    beforeEach(async () => {
+      await registerItems(10);
+    });
+
+    test("同じ URL の表の品が2割ちょうど減っても、そのまま登録すること", async () => {
+      expect(await registerItems(8)).toMatchObject({ result: "registered", menu: "added" });
+    });
+
+    test("品が2割を超えて減ったら、何も保存せずに前と次の表を返し、確かめたと書けば登録すること", async () => {
+      const before = await countRows();
+      expect(await registerItems(7)).toEqual({
+        result: "refused",
+        failure: {
+          reason: "unconfirmed_replacement",
+          current: { itemCount: 10, url: menuUrl },
+          next: { itemCount: 7, url: menuUrl },
+        },
+      });
+      expect(await countRows()).toEqual(before);
+      expect(await registerItems(7, { isReplacement: true })).toMatchObject({ menu: "added" });
+    });
+
+    test("URL が違えば、品が減らなくても断り、確かめたと書けば登録すること", async () => {
+      const before = await countRows();
+      expect(await registerItems(10, { from: otherMenuRequest })).toMatchObject({
+        failure: {
+          reason: "unconfirmed_replacement",
+          current: { url: menuUrl },
+          next: { itemCount: 10, url: otherMenuRequest.url },
+        },
+      });
+      expect(await countRows()).toEqual(before);
+      expect(
+        await registerItems(10, { from: otherMenuRequest, isReplacement: true }),
+      ).toMatchObject({ result: "registered" });
+    });
+
+    test("今の表の URL を robots.txt が断ったら、表を文字にするだけでも記録し、値を返さないこと", async () => {
+      serveSites({ [robotsUrl]: disallowMenu });
+      expect(await exports.DeveloperOperations.readSource(request)).toEqual(disallowed);
+      expect(await search("見本の品1")).toMatchObject({ reason: "stopped" });
+    });
+
+    test("登録し直そうとして robots.txt に断られても、記録し、値を返さないこと", async () => {
+      serveSites({ [robotsUrl]: disallowMenu });
+      expect(await exports.DeveloperOperations.register(createRegistration(table.rows))).toEqual(
+        disallowed,
+      );
+      expect(await search("見本の品1")).toMatchObject({ reason: "stopped" });
+    });
+
+    test("今の表と違う URL を robots.txt が断っても、今の表の値を返し続けること", async () => {
+      serveSites({ [robotsUrl]: () => new Response("User-agent: *\nDisallow: /other") });
+      expect(await exports.DeveloperOperations.readSource(otherMenuRequest)).toEqual(disallowed);
+      expect(await search("見本の品1")).toMatchObject({ answer: "found" });
+    });
+  });
+
   describe("公式のドメインの外へ転送されるとき", () => {
     test("転送先に取りに行かず、保存もしないこと", async () => {
       const spy = serveSites({
@@ -222,15 +288,12 @@ describe("店の表の登録", () => {
   describe("robots.txt が断っているとき", () => {
     test("表を取りに行かないこと", async () => {
       const spy = serveSites({
-        "https://www.sample.example/robots.txt": () =>
-          new Response("User-agent: *\nDisallow: /menu"),
+        [robotsUrl]: disallowMenu,
         [menuUrl]: pdf(table.pages),
       });
-      expect(await exports.DeveloperOperations.readSource(request)).toEqual({
-        result: "refused",
-        failure: { reason: "robots_disallowed", host: "www.sample.example" },
-      });
-      expect(listRequestedUrls(spy)).toEqual(["https://www.sample.example/robots.txt"]);
+      expect(await exports.DeveloperOperations.readSource(request)).toEqual(disallowed);
+      expect(listRequestedUrls(spy)).toEqual([robotsUrl]);
+      expect(await countRows()).toEqual(emptyRows);
     });
   });
 
@@ -404,6 +467,12 @@ describe("店の表の登録", () => {
 });
 
 const menuUrl = "https://www.sample.example/menu.pdf";
+const robotsUrl = "https://www.sample.example/robots.txt";
+const disallowMenu = () => new Response("User-agent: *\nDisallow: /menu");
+const disallowed = {
+  result: "refused",
+  failure: { reason: "robots_disallowed", host: "www.sample.example" },
+};
 const redirectedOutside = {
   result: "refused",
   failure: { reason: "unofficial_redirect", location: "https://elsewhere.example/menu.pdf" },
@@ -420,13 +489,14 @@ const readDomain = (text: string): Domain => {
   return domain;
 };
 
-const createRequest = (): SourceRequest => {
+const createRequest = (sourceUrl: string): SourceRequest => {
   const domains: SourceRequest["domains"] = [readDomain("sample.example")];
-  const url = parseOfficialUrl(menuUrl, { domains });
+  const url = parseOfficialUrl(sourceUrl, { domains });
   if (url === undefined) throw new Error("公式の URL ではない");
   return { shop: "見本食堂", domains, url };
 };
-const request = createRequest();
+const request = createRequest(menuUrl);
+const otherMenuRequest = createRequest("https://www.sample.example/other.pdf");
 
 const requestWithFilesDomain: SourceRequest = {
   ...request,
@@ -436,6 +506,7 @@ const requestWithFilesDomain: SourceRequest = {
 const createRegistration = (rows: NonEmpty<MenuRow>): Registration => ({
   ...request,
   calledNames: ["みほん"],
+  isReplacement: false,
   contentHash: "0".repeat(64),
   rows,
 });
@@ -447,6 +518,36 @@ const prepareRegistration = async (
   const answer = await exports.DeveloperOperations.readSource(sourceRequest);
   if (answer.result === "refused") throw new Error(`表を取れない: ${answer.failure.reason}`);
   return { ...createRegistration(rows), ...sourceRequest, contentHash: answer.contentHash };
+};
+
+const createItem = (number: number): MenuRow => ({
+  section: null,
+  name: `見本の品${number}`,
+  size: null,
+  kcal: 500 + number,
+  protein: null,
+  fat: null,
+  carbohydrate: null,
+  salt: null,
+  others: [],
+});
+
+const registerItems = async (
+  count: number,
+  { from = request, isReplacement = false }: { from?: SourceRequest; isReplacement?: boolean } = {},
+): Promise<RegisterAnswer> => {
+  const rows: NonEmpty<MenuRow> = [
+    createItem(1),
+    ...Array.from({ length: count - 1 }, (_, index) => createItem(index + 2)),
+  ];
+  const lines = rows.map(({ name, kcal }) => `<tr><td>${name}<td>${kcal}</tr>`).join("");
+  serveSites({
+    [from.url]: html(
+      `<p>${"見本の案内".repeat(10)}</p><table><tr><th>品名<th>熱量</tr>${lines}</table>`,
+    ),
+  });
+  const registration = await prepareRegistration(rows, from);
+  return exports.DeveloperOperations.register({ ...registration, isReplacement });
 };
 
 const stopWhileServing = (table: SampleTable, target: StopTarget): Site => ({

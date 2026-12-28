@@ -36,7 +36,10 @@ const composeReading = async (
 ): R.ResultAsync<SourceReading, SourceFailure> => {
   const lines = toSourceLines(pages);
   const text = writeText(lines);
-  return countCharacters(text) < minimumCharacters
+  const characterCount = countCharacters(text);
+  const undecodedCount = text.split("\uFFFD").length - 1;
+  return characterCount < minimumCharacters ||
+    undecodedCount > characterCount * maximumUndecodedShare
     ? R.fail({ reason: "unreadable" })
     : R.succeed({
         lines,
@@ -68,6 +71,7 @@ const writeText = (lines: readonly SourceLine[]): string =>
 const countCharacters = (text: string): number => text.replaceAll(/\s/gu, "").length;
 
 const minimumCharacters = 50;
+const maximumUndecodedShare = 0.01;
 
 const computeContentHash = async (text: string): Promise<string> => {
   const undated = removeDates(text).replaceAll(/\s+/gu, " ");

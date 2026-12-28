@@ -23,6 +23,7 @@ import { listShopStatuses } from "./list-shop-statuses";
 import { listShops } from "./list-shops";
 import { readStoppableShop } from "./read-stoppable-shop";
 import { readStops, readStopsSince } from "./read-stops";
+import { recordRobotsRefusal, type RobotsRefusal } from "./record-robots-refusal";
 import { retractMenu } from "./retract-menu";
 import { type CheckedRegistration, saveRegistration } from "./save-registration";
 import { createSentryOptions } from "../observability/create-sentry-options";
@@ -88,6 +89,12 @@ class CatalogDurableObjectBase extends DurableObject<Env & AnthropicKey> {
       }
       return this.ctx.storage.transactionSync(() => saveRegistration(db, registration, new Date()));
     });
+  }
+
+  recordRobotsRefusal(refusal: RobotsRefusal): void {
+    this.ctx.storage.transactionSync(() =>
+      recordRobotsRefusal(drizzle(this.ctx.storage), refusal, new Date()),
+    );
   }
 
   retract(request: { shop: string; isPreview: boolean }): RetractAnswer {

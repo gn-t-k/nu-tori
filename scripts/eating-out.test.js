@@ -321,6 +321,8 @@ describe("外食サーバーを開発者が操作するコマンド", () => {
         result: "registered",
         menu: "added",
         savedSizeCount: 21,
+        tableDate: "2040-10-01",
+        unreadRows: { count: 12, examples: ["見本カレー 800"] },
         rejectedRows: [
           { name: "見本丼", size: "大盛", reason: "numbers_not_on_line" },
           { name: "見本うどん", size: null, reason: "あとから増えた理由" },
@@ -331,9 +333,56 @@ describe("外食サーバーを開発者が操作するコマンド", () => {
       assert.deepEqual(requests[0], {
         path: "/operations",
         authorization: "Bearer grow-key",
-        body: { operation: "register", input: { shop: "見本食堂", rows: [] } },
+        body: { operation: "register", input: { shop: "見本食堂", rows: [], isReplacement: false } },
       });
-      assert.match(result.stdout, /表を登録した\n入れた値 21件.*\n落とした行 2件:\n {2}見本丼 大盛: 元の表の1行に.*\n {2}見本うどん: あとから増えた理由/u);
+      assert.match(result.stdout, /表を登録した\n入れた値 21件.*\n表の日付: 2040-10-01\n書き出していない行 12件.*\n {2}見本カレー 800\n落とした行 2件:\n {2}見本丼 大盛: 元の表の1行に.*\n {2}見本うどん: あとから増えた理由/u);
+    });
+
+    it("日付が無いことと、書き漏らしを数えられなかったことを出すこと", async () => {
+      reply.body = { result: "registered", menu: "added", savedSizeCount: 1, rejectedRows: [], unreadRows: null, tableDate: null };
+      const result = await run(args);
+      assert.match(result.stdout, /表の日付: 書かれていない\n書き出していない行: .*数えられない/u);
+      assert.doesNotMatch(result.stdout, /100g/u);
+    });
+
+    it("100g あたりの文があれば、あると出すこと", async () => {
+      reply.body = { result: "registered", menu: "added", savedSizeCount: 1, rejectedRows: [], unreadRows: null, tableDate: null, hasNotePer100: true };
+      const result = await run(args);
+      assert.match(result.stdout, /100g あたりの文がある/u);
+    });
+
+    it("前の表との違いが大きければ、両方の表と --replace を出して落ち、付ければ確かめたと伝えること", async () => {
+      reply.body = {
+        result: "refused",
+        failure: {
+          reason: "unconfirmed_replacement",
+          current: { itemCount: 10, url: "https://sample.example/menu" },
+          next: { itemCount: 7, url: "https://sample.example/new" },
+        },
+      };
+      const result = await run(args);
+      assert.equal(result.status, 1);
+      assert.match(result.stdout, /何も保存していない。前の表 10品（https:\/\/sample\.example\/menu） → 7品（https:\/\/sample\.example\/new）.*--replace/u);
+      await run([...args, "--replace"]);
+      assert.equal(requests[1].body.input.isReplacement, true);
+    });
+
+    it("ほかのコマンドに --replace を付けたら、送らずに落とすこと", async () => {
+      const result = await run(["status", "--replace", "--env", "development"]);
+      assert.deepEqual([result.status, requests.length], [1, 0]);
+    });
+
+    it("書き出していない行が多くて入らなかったら、数と行の例を出して落ちること", async () => {
+      reply.body = {
+        result: "table_rejected",
+        rejection: { reason: "too_many_unread_rows", unreadCount: 2, rowCount: 10 },
+        rejectedRows: [],
+        unreadRows: { count: 2, examples: ["見本丼 650", "見本そば 410"] },
+        tableDate: null,
+      };
+      const result = await run(args);
+      assert.equal(result.status, 1);
+      assert.match(result.stdout, /10行のうち2行.*\n.*\n書き出していない行 2件.*\n {2}見本丼 650\n {2}見本そば 410/u);
     });
 
     it("表ごと入らなかったら、理由と落とした行を出して落ちること", async () => {
@@ -341,10 +390,12 @@ describe("外食サーバーを開発者が操作するコマンド", () => {
         result: "table_rejected",
         rejection: { reason: "too_many_rejected_rows", rejectedCount: 1, rowCount: 2 },
         rejectedRows: [{ name: "見本丼", size: null, reason: "name_not_on_line" }],
+        unreadRows: { count: 0, examples: [] },
+        tableDate: null,
       };
       const result = await run(args);
       assert.equal(result.status, 1);
-      assert.match(result.stdout, /2行のうち1行.*\n落とした行 1件/u);
+      assert.match(result.stdout, /2行のうち1行.*\n.*\n落とした行 1件/u);
     });
 
     it("表が変わっていたら、read-source からやり直すよう出して落ちること", async () => {

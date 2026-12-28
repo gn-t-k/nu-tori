@@ -1,7 +1,9 @@
 import type { IndexedLine } from "./index-lines";
 import { toLabel, toLabelParts } from "./to-label";
 
-export type LabelMatcher = { isOnLine: (text: string, line: IndexedLine) => boolean };
+type Labeled = Pick<IndexedLine, "label">;
+
+export type LabelMatcher = { isOnLine: (text: string, line: Labeled) => boolean };
 
 export const createLabelMatcher = (texts: readonly string[]): LabelMatcher => {
   const labels = [...new Set(texts.map(toLabel))].filter((label) => label !== "");

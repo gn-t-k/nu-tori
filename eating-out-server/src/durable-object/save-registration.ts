@@ -13,6 +13,7 @@ import { deleteModelShop } from "./delete-model-shop";
 import { findCurrentMenu } from "./find-current-menu";
 import { findNameConflict } from "./find-name-conflict";
 import { findShopByFormalName } from "./find-shops";
+import { findUnconfirmedReplacement } from "./find-unconfirmed-replacement";
 import { insertMenu } from "./insert-menu";
 import { listShops } from "./list-shops";
 import { readMenu } from "./read-menu";
@@ -31,7 +32,7 @@ const {
 
 export type CheckedRegistration = Pick<
   Registration,
-  "shop" | "calledNames" | "url" | "contentHash"
+  "shop" | "calledNames" | "url" | "contentHash" | "isReplacement"
 > & { domains: Domain[]; passedHosts: string[]; startedAt: Date; check: MenuCheck };
 
 export const saveRegistration = (
@@ -44,6 +45,11 @@ export const saveRegistration = (
   if (isRetracted(db, registration)) {
     return { result: "refused", failure: { reason: "retracted" } };
   }
+  if (registration.check.result === "accepted" && !registration.isReplacement) {
+    const { shop, url, check } = registration;
+    const failure = findUnconfirmedReplacement(db, { shop, url, items: check.items });
+    if (failure !== undefined) return { result: "refused", failure };
+  }
   takeNamesFromModel(db, registration);
   const shopId = saveShop(db, registration, now);
   const { id: checkId } = db
@@ -53,13 +59,13 @@ export const saveRegistration = (
     .get();
   const { contentHash } = registration;
   return match(registration.check)
-    .with({ result: "rejected" }, ({ rejection, rejectedRows }): RegisterAnswer => {
+    .with({ result: "rejected" }, ({ result: _result, rejection, ...report }): RegisterAnswer => {
       db.insert(checkFailures).values({ checkId, reason: "value_rejected", failedAt: now }).run();
       db.insert(checkRejectedContents).values({ checkId, contentHash, readerVersion }).run();
-      return { result: "table_rejected", rejection, rejectedRows };
+      return { result: "table_rejected", rejection, ...report };
     })
     .with({ result: "accepted" }, (check): RegisterAnswer => {
-      const { items, rejectedRows } = check;
+      const { result: _result, items, ...report } = check;
       const menu = toCheckedMenu(contentHash, check);
       const sameMenuId = findSameCurrentMenu(db, shopId, menu);
       const menuId = sameMenuId ?? insertMenu(db, { ...menu, shopId, readAt: now });
@@ -68,7 +74,7 @@ export const saveRegistration = (
         result: "registered",
         menu: sameMenuId === undefined ? "added" : "unchanged",
         savedSizeCount: items.reduce((count, { sizes }) => count + sizes.length, 0),
-        rejectedRows,
+        ...report,
       };
     })
     .exhaustive();

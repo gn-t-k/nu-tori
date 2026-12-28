@@ -165,6 +165,23 @@ describe("開発者の入口", () => {
       expect(fetchSpy).not.toHaveBeenCalled();
     });
 
+    test("だれでもページを作れる所と広すぎるドメインを、公式のドメインとしては 400 にし、止めることはできること", async () => {
+      const responses = await Promise.all(
+        ["instagram.com", "co.jp"].flatMap((domain) =>
+          [sourceInput.domains, []].map((domains) =>
+            send("test-grow-key", "readSource", { ...sourceInput, domains: [...domains, domain] }),
+          ),
+        ),
+      );
+      expect(responses.map(({ status }) => status)).toEqual([400, 400, 400, 400]);
+      expect(fetchSpy).not.toHaveBeenCalled();
+      expect(
+        await send("test-stop-key", "stop", {
+          target: { scope: "domain", domain: "instagram.com" },
+        }),
+      ).toMatchObject({ status: 200 });
+    });
+
     test("長すぎる文字列と、多すぎる栄養と、知らない単位の登録を 400 にすること", async () => {
       const responses = await Promise.all(
         oversizedRows.map((row) =>
