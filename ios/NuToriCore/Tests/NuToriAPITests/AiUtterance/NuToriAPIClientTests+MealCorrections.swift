@@ -104,6 +104,29 @@ extension NuToriAPIClientTests {
             #expect(reply.mealCorrections == [Self.correction("漬物", .dishDeletion)])
         }
 
+        @Test("送る文章に、当てた直しを見せて元に戻せるアプリである印を付けること")
+        func marksSentText() async throws {
+            let transport = ClientTransportMock.sync()
+            let client = NuToriAPIClient(
+                serverURL: URL(string: "https://api.example")!, transport: transport,
+                appBuildGate: .sample, sessionToken: { "session-1" })
+
+            _ = try await client.pushSyncWrites(
+                [
+                    .createSentText(
+                        writeId: UUID(),
+                        sentText: SyncedSentText(
+                            id: UUID(), body: "半分残した",
+                            sentAt: Date(timeIntervalSince1970: 1_767_229_200), timeZone: .gmt))
+                ], isFinalBatch: true, clientState: .fixture())
+
+            let payload = try PushSyncWritesPayload(sentBody: transport.requests.first?.body)
+            guard case .createSentText(let write) = try #require(payload.writes.first) else {
+                throw UnexpectedChange()
+            }
+            #expect(write.showsMealCorrections == true)
+        }
+
         @Test("古いサーバーの、直しの欄が無い返事は、直しが無く、元に戻していない返事として読むこと")
         func readsReplyWithoutCorrections() async throws {
             let reply = try await Self.pulledReply("")
