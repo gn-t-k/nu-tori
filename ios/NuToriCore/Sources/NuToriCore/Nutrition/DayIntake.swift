@@ -34,26 +34,25 @@ public struct DayIntake: Hashable, Sendable {
         public let remainder: EatenAgainstGuide.Remainder
     }
 
-    // 長さと位置は、棒の幅を 1 とした割合
     public struct Bar: Hashable, Sendable {
-        public let eaten: Segments?
-        public let added: Segments?
-        public let guidePosition: Double?
+        public let eaten: WidthFractions?
+        public let added: WidthFractions?
+        public let guideFraction: Double?
 
         fileprivate init(
             eaten: NutrientTotals, added: NutrientTotals, sum: NutrientAmount, guide: Int?
         ) {
             let width = max(guide.map(Double.init) ?? 0, sum.value ?? 0)
-            self.eaten = Segments(of: eaten, width: width)
-            self.added = Segments(of: added, width: width)
-            guidePosition = guide.flatMap {
+            self.eaten = WidthFractions(of: eaten, width: width)
+            self.added = WidthFractions(of: added, width: width)
+            guideFraction = guide.flatMap {
                 EatenAgainstGuide(eaten: sum, guide: $0, of: .energyKcal).exceedsGuide
                     ? Double($0) / width : nil
             }
         }
     }
 
-    public struct Segments: Hashable, Sendable {
+    public struct WidthFractions: Hashable, Sendable {
         public let protein: Double
         public let fat: Double
         public let carbohydrate: Double

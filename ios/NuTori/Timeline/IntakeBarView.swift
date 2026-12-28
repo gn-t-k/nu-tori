@@ -21,11 +21,11 @@ struct IntakeBarView: View {
                             .clipped()
                     }
                 }
-                if let guidePosition = bar.guidePosition {
+                if let guideFraction = bar.guideFraction {
                     Rectangle()
                         .fill(Color.primary)
                         .frame(width: 2)
-                        .offset(x: barWidth * CGFloat(guidePosition) - 1)
+                        .offset(x: barWidth * CGFloat(guideFraction) - 1)
                         .transition(.opacity)
                 }
             }
@@ -36,11 +36,11 @@ struct IntakeBarView: View {
         .accessibilityHidden(true)
     }
 
-    private func width(of pfc: PFC, in segments: DayIntake.Segments?, barWidth: CGFloat)
+    private func width(of pfc: PFC, in fractions: DayIntake.WidthFractions?, barWidth: CGFloat)
         -> CGFloat
     {
-        guard let segments else { return 0 }
-        return barWidth * CGFloat(pfc.length(in: segments))
+        guard let fractions else { return 0 }
+        return barWidth * CGFloat(pfc.length(in: fractions))
     }
 }
 

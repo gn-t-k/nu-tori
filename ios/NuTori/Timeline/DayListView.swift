@@ -100,7 +100,7 @@ struct DayListView: View {
         .accessibilityValue(
             [
                 "食べた量 \(kilocalories ?? "記録なし")",
-                bar.guidePosition.map { _ in "1日の目安を超えた" },
+                bar.guideFraction.map { _ in "1日の目安を超えた" },
                 "体重 \(weight ?? "記録なし")",
             ].compactMap(\.self).joined(separator: "、")
         )

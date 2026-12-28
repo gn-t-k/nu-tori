@@ -65,15 +65,7 @@ struct TimelineScreen: View {
                     }
                 }
                 ToolbarItem(placement: .principal) {
-                    DayListButton(shownDay: shownDay) {
-                        send(.dayListTapped)
-                    }
-                    .disabled(loaded == nil)
-                    .popover(isPresented: isPresenting(.dayList)) {
-                        if let loaded {
-                            dayList(shownDay: shownDay, loaded: loaded)
-                        }
-                    }
+                    dayListButton(shownDay: shownDay, loaded: loaded)
                 }
                 ToolbarItem(placement: .topBarTrailing) {
                     Button {
@@ -673,9 +665,7 @@ struct TimelineScreen: View {
             isSending: composerDraft.isSending,
             requiresSubscription: snapshot.requiresSubscription,
             intake: snapshot.todayIntake(
-                // 送ると、入力欄が空くより先に記録が届くことがあり、同じ料理を2回数える
-                adding: composerDraft.isSending
-                    ? [] : composerDraft.draft.usualDishes.map(\.candidate)),
+                adding: composerDraft.usualDishesAwaitingSend),
             preparingWeightEntry: navigation.presentation == .weightEntry(.preparing),
             showsCameraNotice: navigation.presentation == .cameraPermissionNotice,
             showsUsualDishes: !snapshot.usualDishCandidates.isEmpty,
@@ -890,6 +880,18 @@ struct TimelineScreen: View {
             GoalSetupFlowCard(content: content, actions: actions, timeZone: timeZone)
                 .padding(.top, 24)
                 .transition(.opacity)
+        }
+    }
+
+    private func dayListButton(shownDay: CalendarDay, loaded: Timeline?) -> some View {
+        DayListButton(shownDay: shownDay) {
+            send(.dayListTapped)
+        }
+        .disabled(loaded == nil)
+        .popover(isPresented: isPresenting(.dayList)) {
+            if let loaded {
+                dayList(shownDay: shownDay, loaded: loaded)
+            }
         }
     }
 
