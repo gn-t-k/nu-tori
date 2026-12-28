@@ -9,7 +9,7 @@ export const gatherStoppableShop = (
 ): StoppableShop => {
   const registered = names
     .flatMap((name) => findShops(db, name, ["developer"]))
-    .map((shop) => readStoppableShop(db, shop));
+    .map((shop) => readStoppableShop(db, shop, ["developer"]));
   return {
     names: [...names, ...registered.flatMap((shop) => shop.names)],
     domains: [...domains, ...registered.flatMap((shop) => shop.domains)],

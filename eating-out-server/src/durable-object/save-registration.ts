@@ -1,4 +1,4 @@
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { match } from "ts-pattern";
 import { isRememberedRow, type MenuCheck, type RememberedRow } from "../domain/check-menu-rows";
 import type { Menu, MenuItem } from "../domain/menu";
@@ -88,13 +88,13 @@ const saveShop = (
 ): number => {
   const { id: shopId } =
     findShopByFormalName(db, shop) ?? db.insert(shops).values({ name: shop }).returning().get();
+  db.delete(shopDomains)
+    .where(and(eq(shopDomains.shopId, shopId), eq(shopDomains.evidence, "model")))
+    .run();
   for (const domain of domains) {
     db.insert(shopDomains)
       .values({ shopId, domain, evidence: "developer", learnedAt })
-      .onConflictDoUpdate({
-        target: [shopDomains.shopId, shopDomains.domain],
-        set: { evidence: "developer" },
-      })
+      .onConflictDoNothing()
       .run();
   }
   for (const name of calledNames) {

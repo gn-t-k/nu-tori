@@ -23,7 +23,8 @@ export const answerFromCatalog = (
   if (others.length > 0) {
     return { answer: "choose_shop", shops: [shop, ...others].map(({ name }) => name) };
   }
-  if (stopChecks.isShopStopped(readStoppableShop(db, shop))) {
+  const { names, domains } = readStoppableShop(db, shop);
+  if (stopChecks.isShopStopped({ names: [words, ...names], domains })) {
     return { answer: "not_found", reason: "stopped", shop: shop.name, retryAfterSeconds: null };
   }
   return answerFromShop(db, shop, item, now);

@@ -1,5 +1,6 @@
 import { R } from "@praha/byethrow";
 import { drizzle } from "drizzle-orm/durable-sqlite";
+import { match } from "ts-pattern";
 import { acceptAnsweredShops } from "../domain/accept-answered-shops";
 import type { ShopIdentifier } from "../domain/shop-identifier";
 import { catalogTables } from "./catalog-tables";
@@ -27,14 +28,18 @@ export const lookUpShops = async (
       .values({ aiCallId, ...identification.usage })
       .run();
   }
-  if (identification.result === "failed") return R.fail({ errorType: identification.errorType });
-  const identified = acceptAnsweredShops(identification.shops);
-  if (identified === undefined) return R.fail({ errorType: "unacceptable_shops" });
-  signal.throwIfAborted();
-  storage.transactionSync(() =>
-    saveIdentifiedShops(db, { lookupId, words, identified }, new Date()),
-  );
-  return R.succeed();
+  return match(identification)
+    .with({ result: "failed" }, ({ errorType }) => R.fail({ errorType }))
+    .with({ result: "answered" }, ({ shops }) => {
+      const identified = acceptAnsweredShops(shops);
+      if (identified === undefined) return R.fail({ errorType: "unacceptable_shops" });
+      signal.throwIfAborted();
+      storage.transactionSync(() =>
+        saveIdentifiedShops(db, { lookupId, words, identified }, new Date()),
+      );
+      return R.succeed();
+    })
+    .exhaustive();
 };
 
 const timeLimitMs = 120_000;

@@ -223,6 +223,12 @@ describe("知らない呼び名の見分け", () => {
       expect(await register("見本屋レストラン", [])).toMatchObject({ result: "registered" });
     });
 
+    test("開発者がその名前を止めたり消したりしても、登録済みの店の値を残すこと", async () => {
+      await exports.DeveloperOperations.erase("見本屋レストラン");
+      expect(await search("見本屋")).toMatchObject(foundAt("見本屋"));
+      expect(await search("見本屋レストラン")).toEqual({ ...stopped, shop: "見本屋" });
+    });
+
     test("ほかの理由で登録を断ったら、覚えた呼び名を消さないこと", async () => {
       const before = await countRows();
       expect(await register("見本屋食堂", ["見本屋レストラン", "見本屋"])).toEqual({
@@ -259,6 +265,16 @@ describe("知らない呼び名の見分け", () => {
     test("古い記録を、途中で切れた見分けに数えないこと", async () => {
       await crashWhileLookingUp(identify, "見本屋レス");
       expect(await lookUp("見本屋レス")).toEqual(unknownFor(30));
+    });
+  });
+
+  describe("AI が足した店に、別の会社のドメインを付けていたとき", () => {
+    test("そのドメインが止まっていても、開発者がその店を登録でき、登録した店の値を返すこと", async () => {
+      identify.mockResolvedValue(answered([{ name: "見本食堂", domains: ["stranger.example"] }]));
+      await lookUp("みほん");
+      await stop({ scope: "domain", domain: "stranger.example" });
+      expect(await register("見本食堂", [])).toMatchObject({ result: "registered" });
+      expect(await search("見本食堂")).toMatchObject(foundAt("見本食堂"));
     });
   });
 

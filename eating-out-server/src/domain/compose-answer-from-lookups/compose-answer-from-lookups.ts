@@ -1,4 +1,4 @@
-import { match } from "ts-pattern";
+import { isMatching, match, P } from "ts-pattern";
 import { computeRetryAfterSeconds } from "../compute-retry-after-seconds";
 import type { LookupMissReason } from "../lookup-miss-reason";
 import type { SearchAnswer } from "../search-answer";
@@ -38,12 +38,13 @@ export const composeAnswerFromLookups = (
     .exhaustive();
 };
 
-const isInterrupted = (outcome: LookupOutcome | undefined): boolean =>
-  outcome?.result === "missed" && outcome.reason === "interrupted";
+const isInterrupted = isMatching({ result: "missed", reason: "interrupted" });
+const isFailure = isMatching({
+  result: "missed",
+  reason: P.union("source_error", "interrupted"),
+});
 
 const countConsecutiveFailures = (outcomesNewestFirst: readonly LookupOutcome[]): number => {
-  const firstOther = outcomesNewestFirst.findIndex(
-    (outcome) => outcome.result === "identified" || outcome.reason === "unknown_shop",
-  );
+  const firstOther = outcomesNewestFirst.findIndex((outcome) => !isFailure(outcome));
   return firstOther === -1 ? outcomesNewestFirst.length : firstOther;
 };

@@ -26,15 +26,10 @@ export const createUnknownShopAnswerer = (
   const db = drizzle(ctx.storage);
   const runningNameKeys = new Set<string>();
 
-  const run = async (words: string, startedAt: Date): Promise<void> => {
-    const { id: lookupId } = db
-      .insert(lookups)
-      .values({ nameKey: normalizeName(words), startedAt })
-      .returning()
-      .get();
-    const outcome = await lookUpShops(ctx.storage, identifier, { lookupId, words }).catch(
-      // Drizzle の例外の文は、書こうとした値を含む
-      (error: unknown) => R.fail({ errorType: error instanceof Error ? error.name : typeof error }),
+  const run = async (lookup: { lookupId: number; words: string }): Promise<void> => {
+    const { lookupId } = lookup;
+    const outcome = await lookUpShops(ctx.storage, identifier, lookup).catch((error: unknown) =>
+      R.fail({ errorType: error instanceof Error ? error.name : typeof error }),
     );
     if (R.isSuccess(outcome)) return;
     console.error("店の見分けに失敗した", outcome.error.errorType);
@@ -54,8 +49,13 @@ export const createUnknownShopAnswerer = (
       composeDailyLimitAnswer(countCallsToday(db, now), now);
     if (known !== undefined) return known;
     if (runningNameKeys.size < maximumRunningLookups) {
+      const { id: lookupId } = db
+        .insert(lookups)
+        .values({ nameKey, startedAt: now })
+        .returning()
+        .get();
       runningNameKeys.add(nameKey);
-      ctx.waitUntil(run(words, now).finally(() => runningNameKeys.delete(nameKey)));
+      ctx.waitUntil(run({ lookupId, words }).finally(() => runningNameKeys.delete(nameKey)));
     }
     return pending;
   };
