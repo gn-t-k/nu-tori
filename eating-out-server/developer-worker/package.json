@@ -1,0 +1,13 @@
+{
+  "name": "nu-tori-eating-out-developer-worker",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@praha/byethrow": "catalog:",
+    "zod": "catalog:"
+  },
+  "devDependencies": {
+    "cf": "catalog:",
+    "wrangler": "catalog:"
+  }
+}

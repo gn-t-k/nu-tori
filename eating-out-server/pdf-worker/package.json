@@ -1,0 +1,13 @@
+{
+  "name": "nu-tori-eating-out-pdf-worker",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "unpdf": "3.1.0",
+    "zod": "catalog:"
+  },
+  "devDependencies": {
+    "cf": "catalog:",
+    "wrangler": "catalog:"
+  }
+}

@@ -1062,12 +1062,11 @@ check_eating_out_server() {
     step "型検査（tsc）"
     (cd "$eating_out_server" && pnpm exec tsc)
 
-    step "Worker の束ね（wrangler deploy --dry-run）"
-    (cd "$eating_out_server" && pnpm exec wrangler deploy --config pdf-worker/wrangler.jsonc --dry-run --outdir .wrangler/check-pdf-worker > /dev/null)
-    (cd "$eating_out_server" && pnpm exec wrangler deploy --dry-run --outdir .wrangler/check > /dev/null)
-    (cd "$eating_out_server" && pnpm exec wrangler deploy --config developer-worker/wrangler.jsonc --dry-run --outdir .wrangler/check-developer-worker > /dev/null)
+    step "本体と開発者の入口の Worker の束ね（cf deploy --dry-run）"
+    (cd "$eating_out_server" && pnpm exec cf deploy --dry-run > /dev/null)
+    (cd "$eating_out_server/developer-worker" && pnpm exec cf deploy --dry-run > /dev/null)
 
-    step "テスト（Vitest）"
+    step "PDF を文字にする Worker の束ねと、テスト（Vitest）"
     (cd "$eating_out_server" && pnpm exec vitest run)
 }
 
@@ -1078,12 +1077,8 @@ lint_eating_out_server() {
     node "$root/scripts/incident-secrets" "$root"
 }
 
-# 2つめからの --config は、つなぎの先の entrypoint の型を引くため
 generate_eating_out_worker_types() {
-    pnpm exec wrangler types --strict-vars=false --config wrangler.jsonc --config pdf-worker/wrangler.jsonc
-    pnpm exec wrangler types developer-worker/worker-configuration.d.ts \
-        --config developer-worker/wrangler.jsonc --config wrangler.jsonc --config pdf-worker/wrangler.jsonc \
-        --env-interface DeveloperWorkerEnv --include-runtime=false --include-main-module=false
+    pnpm exec cf workers types
 }
 
 generate_worker_types() {
@@ -1110,7 +1105,7 @@ lint_worker_package() {
     fi
     (cd "$directory" && pnpm exec oxfmt --check)
 
-    step "Worker の型の宣言（wrangler types）"
+    step "Worker の型の宣言（wrangler types か cf workers types）"
     (cd "$directory" && "$generate_types" > /dev/null)
 
     step "Lint（oxlint）"
@@ -1580,6 +1575,7 @@ root="$(cd "$(dirname "$0")/.." && pwd)"
 ios="$root/ios"
 server="$root/server"
 eating_out_server="$root/eating-out-server"
+export CF_SEND_TELEMETRY=false
 site="$root/site"
 derived_data="$ios/.build/DerivedData"
 swiftlint_version=0.65.1
