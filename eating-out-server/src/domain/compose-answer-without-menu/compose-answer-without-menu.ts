@@ -1,6 +1,8 @@
-import { match } from "ts-pattern";
+import { isMatching, match, P } from "ts-pattern";
 import { computeRetryAfterSeconds } from "../compute-retry-after-seconds";
+import { countLeading } from "../count-leading";
 import type { FailureReason } from "../failure-reason";
+import { retryDays } from "../retry-days";
 import type { FailedAnswer, NotFoundAnswer } from "../search-answer";
 
 export type Failure = { reason: FailureReason; failedAt: Date };
@@ -10,49 +12,38 @@ export const composeAnswerWithoutMenu = (
   failuresNewestFirst: readonly Failure[],
   now: Date,
 ): NotFoundAnswer | FailedAnswer => {
-  const latest = failuresNewestFirst[0] ?? { reason: "not_published", failedAt: now };
-  const retryAfterSeconds = (reason: Exclude<FailureReason, "value_rejected">) =>
-    computeRetryAfterSeconds(
-      {
-        reason,
-        consecutiveCount: countConsecutive(failuresNewestFirst, reason),
-        failedAt: latest.failedAt,
-      },
-      now,
-    );
+  const [latest = { reason: "not_published", failedAt: now }, ...older] = failuresNewestFirst;
+  const countConsecutive = (isCounted: (failure: Failure) => boolean): number =>
+    countLeading([latest, ...older], isCounted);
+  const retryAfter = (days: number): number =>
+    computeRetryAfterSeconds({ days, failedAt: latest.failedAt }, now);
   return match(latest.reason)
+    .returnType<NotFoundAnswer | FailedAnswer>()
     .with("source_error", (reason) => ({
-      answer: "failed" as const,
+      answer: "failed",
       reason,
-      retryAfterSeconds: retryAfterSeconds(reason),
+      retryAfterSeconds: retryAfter(retryDays.failed(countConsecutive(isSourceError))),
     }))
     .with("value_rejected", (reason) => ({
-      answer: "not_found" as const,
+      answer: "not_found",
       reason,
       shop,
       retryAfterSeconds: null,
     }))
-    .with("unverified_site", "not_published", "unreadable", (reason) => ({
-      answer: "not_found" as const,
+    .with("unverified_site", (reason) => ({
+      answer: "not_found",
       reason,
       shop,
-      retryAfterSeconds: retryAfterSeconds(reason),
+      retryAfterSeconds: retryAfter(retryDays.unverifiedSite),
+    }))
+    .with("not_published", "unreadable", (reason) => ({
+      answer: "not_found",
+      reason,
+      shop,
+      retryAfterSeconds: retryAfter(retryDays.unpublished(countConsecutive(isUnpublished))),
     }))
     .exhaustive();
 };
 
-const countConsecutive = (
-  failuresNewestFirst: readonly Failure[],
-  reason: FailureReason,
-): number => {
-  const firstOther = failuresNewestFirst.findIndex(
-    (failure) => !sharesInterval(failure.reason, reason),
-  );
-  return Math.max(1, firstOther === -1 ? failuresNewestFirst.length : firstOther);
-};
-
-const sharesInterval = (a: FailureReason, b: FailureReason): boolean =>
-  a === b || (isUnpublished(a) && isUnpublished(b));
-
-const isUnpublished = (reason: FailureReason): boolean =>
-  reason === "not_published" || reason === "unreadable";
+const isSourceError = isMatching({ reason: "source_error" });
+const isUnpublished = isMatching({ reason: P.union("not_published", "unreadable") });

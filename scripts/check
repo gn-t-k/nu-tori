@@ -1066,7 +1066,7 @@ check_eating_out_server() {
     (cd "$eating_out_server" && pnpm exec cf deploy --dry-run > /dev/null)
     (cd "$eating_out_server/developer-worker" && pnpm exec cf deploy --dry-run > /dev/null)
 
-    step "PDF を文字にする Worker の束ねと、テスト（Vitest）"
+    step "店のサイトを取って読む Worker の束ねと、テスト（Vitest）"
     (cd "$eating_out_server" && pnpm exec vitest run)
 }
 

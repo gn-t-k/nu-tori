@@ -1,10 +1,12 @@
 import { env, runInDurableObject } from "cloudflare:test";
 import { drizzle } from "drizzle-orm/durable-sqlite";
+import type { CheckFailureReason } from "../domain/check-failure-reason";
 import type { FailureReason } from "../domain/failure-reason";
 import type { Nutrition } from "../domain/search-answer";
 import { normalizeName } from "../domain/normalize-name";
 import { catalogTables } from "../durable-object/catalog-tables";
 import { getCatalogDurableObject } from "../durable-object/get-catalog-durable-object";
+import { createSource } from "./create-source";
 
 export type SeedMenu = {
   readAt: string;
@@ -26,7 +28,7 @@ export type SeedShop = {
   domains?: string[];
   calledNames?: string[];
   menus?: SeedMenu[];
-  failures?: { reason: FailureReason; failedAt: string }[];
+  failures?: { reason: CheckFailureReason; failedAt: string }[];
   misses?: { reason: FailureReason; missedAt: string }[];
 };
 
@@ -39,7 +41,8 @@ export const seedShop = (shop: SeedShop): Promise<void> =>
       .values({ name: shop.name })
       .returning()
       .get();
-    for (const domain of shop.domains ?? []) {
+    for (const text of shop.domains ?? []) {
+      const [domain] = createSource(`https://${text}/`).domains;
       db.insert(catalogTables.shopDomains)
         .values({ shopId, domain, evidence: "developer", learnedAt })
         .run();
@@ -123,6 +126,6 @@ const seedMenu = (db: Database, shopId: number, menu: SeedMenu): void => {
 const seedCheck = (db: Database, shopId: number, sourceUrl: string, startedAt: string): number =>
   db
     .insert(catalogTables.checks)
-    .values({ shopId, sourceUrl, startedAt: new Date(startedAt) })
+    .values({ shopId, sourceUrl: createSource(sourceUrl).url, startedAt: new Date(startedAt) })
     .returning()
     .get().id;

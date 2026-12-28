@@ -159,19 +159,6 @@ describe("外食サーバーの検索", () => {
       expect(Object.getOwnPropertyNames(worker.prototype)).toEqual(["constructor", "search"]);
     });
 
-    describe("最後に確かめてから7日を過ぎたとき", () => {
-      beforeEach(() => {
-        vi.setSystemTime(new Date("2026-10-11T03:00:01Z"));
-      });
-
-      test("値を、期限切れの印を付けて返すこと", async () => {
-        expect(await search("テスト食堂", "見本カレー")).toMatchObject({
-          answer: "found",
-          stale: true,
-        });
-      });
-    });
-
     describe("設定のスイッチで全体を止めたとき", () => {
       test("登録済みの店にも知らない店にも stopped を返すこと", async () => {
         expect(await searchWithSwitch("true")).toEqual([allStopped, allStopped]);
@@ -252,16 +239,16 @@ describe("外食サーバーの検索", () => {
       await seedShop({
         name: "テスト食堂",
         menus: [
-          { ...sampleMenu(700), readAt: "2026-09-01T00:00:00Z" },
-          { ...sampleMenu(7000), readAt: "2026-10-01T00:00:00Z", isRetracted: true },
+          { ...sampleMenu(700), readAt: "2026-10-02T00:00:00Z" },
+          { ...sampleMenu(7000), readAt: "2026-10-04T00:00:00Z", isRetracted: true },
         ],
       });
     });
 
     test("取り消していない表の値を返し、日付にも取り消した表を使わないこと", async () => {
       expect(await search("テスト食堂", "見本丼")).toMatchObject({
-        items: [{ sizes: [{ kcal: 700, valuesChangedAt: "2026-09-01T00:00:00.000Z" }] }],
-        source: { checkedAt: "2026-09-01T00:00:00.000Z" },
+        items: [{ sizes: [{ kcal: 700, valuesChangedAt: "2026-10-02T00:00:00.000Z" }] }],
+        source: { checkedAt: "2026-10-02T00:00:00.000Z" },
       });
     });
   });

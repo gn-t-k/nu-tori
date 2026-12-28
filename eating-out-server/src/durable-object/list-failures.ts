@@ -1,5 +1,6 @@
 import { eq } from "drizzle-orm";
 import type { Failure } from "../domain/compose-answer-without-menu";
+import { isFailureReason } from "../domain/failure-reason";
 import type { CatalogDatabase } from "./catalog-database";
 import { catalogTables } from "./catalog-tables";
 
@@ -17,6 +18,7 @@ export const listFailures = (db: CatalogDatabase, shopId: number): Failure[] => 
     .from(checkFailures)
     .innerJoin(checks, eq(checks.id, checkFailures.checkId))
     .where(eq(checks.shopId, shopId))
-    .all();
+    .all()
+    .flatMap(({ reason, failedAt }) => (isFailureReason(reason) ? [{ reason, failedAt }] : []));
   return [...misses, ...failures].toSorted((a, b) => b.failedAt.getTime() - a.failedAt.getTime());
 };

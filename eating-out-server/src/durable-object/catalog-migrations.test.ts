@@ -1,6 +1,6 @@
 import { abortAllDurableObjects, env, reset, runInDurableObject } from "cloudflare:test";
 import { exports } from "cloudflare:workers";
-import { beforeEach, describe, expect, test } from "vitest";
+import { beforeEach, describe, expect, test, vi } from "vitest";
 import { applyDurableObjectMigrations } from "./apply-durable-object-migrations";
 import { catalogMigrations } from "./catalog-migrations";
 import { getCatalogDurableObject } from "./get-catalog-durable-object";
@@ -10,6 +10,7 @@ describe("値のデータベースの移行", () => {
     let before: Record<string, Record<string, unknown>[]>;
     beforeEach(async () => {
       await reset();
+      vi.useFakeTimers({ toFake: ["Date"], now: 1 });
       await runInDurableObject(getCatalogDurableObject(env), async (_, { storage }) => {
         await storage.deleteAll();
         applyDurableObjectMigrations(storage, catalogMigrations.slice(0, 1));
@@ -17,6 +18,7 @@ describe("値のデータベースの移行", () => {
       });
       before = await readRows();
       await abortAllDurableObjects();
+      return () => vi.useRealTimers();
     });
 
     test("行を変えず、今ある呼び名を開発者が確かめたものとし、値を返すこと", async () => {

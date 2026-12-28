@@ -1,6 +1,9 @@
 import { isMatching, match, P } from "ts-pattern";
 import { computeRetryAfterSeconds } from "../compute-retry-after-seconds";
+import { countLeading } from "../count-leading";
+import { dropRetriableInterruptions } from "../drop-retriable-interruptions";
 import type { LookupMissReason } from "../lookup-miss-reason";
+import { retryDays } from "../retry-days";
 import type { SearchAnswer } from "../search-answer";
 
 export type LookupOutcome =
@@ -11,16 +14,14 @@ export const composeAnswerFromLookups = (
   outcomesNewestFirst: readonly LookupOutcome[],
   now: Date,
 ): SearchAnswer | undefined => {
-  const settled = outcomesNewestFirst.filter(
-    (outcome, index) => !isInterrupted(outcome) || isInterrupted(outcomesNewestFirst[index + 1]),
-  );
+  const settled = dropRetriableInterruptions(outcomesNewestFirst, isInterrupted);
   return match(settled[0])
     .returnType<SearchAnswer | undefined>()
     .with(undefined, () => undefined)
     .with({ result: "identified" }, ({ shops }) => ({ answer: "choose_shop", shops }))
     .with({ result: "missed", reason: "unknown_shop" }, ({ reason, missedAt }) => {
       const retryAfterSeconds = computeRetryAfterSeconds(
-        { reason, consecutiveCount: 1, failedAt: missedAt },
+        { days: retryDays.unknownShop, failedAt: missedAt },
         now,
       );
       return retryAfterSeconds === 0
@@ -28,12 +29,13 @@ export const composeAnswerFromLookups = (
         : { answer: "not_found", reason, retryAfterSeconds };
     })
     .with({ result: "missed" }, ({ missedAt }) => {
-      const reason = "source_error";
       const retryAfterSeconds = computeRetryAfterSeconds(
-        { reason, consecutiveCount: countConsecutiveFailures(settled), failedAt: missedAt },
+        { days: retryDays.failed(countLeading(settled, isFailure)), failedAt: missedAt },
         now,
       );
-      return retryAfterSeconds === 0 ? undefined : { answer: "failed", reason, retryAfterSeconds };
+      return retryAfterSeconds === 0
+        ? undefined
+        : { answer: "failed", reason: "source_error", retryAfterSeconds };
     })
     .exhaustive();
 };
@@ -43,8 +45,3 @@ const isFailure = isMatching({
   result: "missed",
   reason: P.union("source_error", "interrupted"),
 });
-
-const countConsecutiveFailures = (outcomesNewestFirst: readonly LookupOutcome[]): number => {
-  const firstOther = outcomesNewestFirst.findIndex((outcome) => !isFailure(outcome));
-  return firstOther === -1 ? outcomesNewestFirst.length : firstOther;
-};

@@ -6,13 +6,16 @@ import { isHitByStop, type StoppableShop } from "../domain/is-hit-by-stop";
 import { isShopName } from "../domain/is-shop-name";
 import type { RegisterAnswer } from "../domain/registration";
 import type { SearchAnswer, SearchQuery } from "../domain/search-answer";
+import type { ShopStatus } from "../domain/shop-status";
 import type { StopTarget } from "../domain/stop-target";
 import { answerFromCatalog } from "./answer-from-catalog";
 import { applyDurableObjectMigrations } from "./apply-durable-object-migrations";
 import { catalogMigrations } from "./catalog-migrations";
 import { catalogTables } from "./catalog-tables";
+import { createMenuRechecker, type MenuRechecker } from "./create-menu-rechecker";
 import { type AnswerUnknownShop, createUnknownShopAnswerer } from "./create-unknown-shop-answerer";
 import { gatherStoppableShop } from "./gather-stoppable-shop";
+import { listShopStatuses } from "./list-shop-statuses";
 import { listShops } from "./list-shops";
 import { readStoppableShop } from "./read-stoppable-shop";
 import { readStops, readStopsSince } from "./read-stops";
@@ -22,11 +25,13 @@ const { checks, menus, searches } = catalogTables;
 
 export class CatalogDurableObject extends DurableObject<Env & AnthropicKey> {
   readonly #answerUnknownShop: AnswerUnknownShop;
+  readonly #menuRechecker: MenuRechecker;
 
   constructor(ctx: DurableObjectState, env: Env & AnthropicKey) {
     super(ctx, env);
     applyDurableObjectMigrations(ctx.storage, catalogMigrations);
     this.#answerUnknownShop = createUnknownShopAnswerer(ctx, createShopIdentifier(env));
+    this.#menuRechecker = createMenuRechecker(ctx, env);
   }
 
   async search(query: SearchQuery): Promise<SearchAnswer> {
@@ -37,7 +42,11 @@ export class CatalogDurableObject extends DurableObject<Env & AnthropicKey> {
     return answerFromCatalog(
       drizzle(this.ctx.storage),
       query,
-      { stopChecks, answerUnknownShop: this.#answerUnknownShop },
+      {
+        stopChecks,
+        answerUnknownShop: this.#answerUnknownShop,
+        menuRechecker: this.#menuRechecker,
+      },
       new Date(),
     );
   }
@@ -47,6 +56,11 @@ export class CatalogDurableObject extends DurableObject<Env & AnthropicKey> {
     return listShops(db)
       .filter((shop) => isHitByStop(target, readStoppableShop(db, shop)))
       .map(({ name }) => name);
+  }
+
+  async listShopStatuses(): Promise<ShopStatus[]> {
+    const stopChecks = await readStops(this.env);
+    return listShopStatuses(drizzle(this.ctx.storage), stopChecks, new Date());
   }
 
   gatherStoppableShop(known: StoppableShop): StoppableShop {

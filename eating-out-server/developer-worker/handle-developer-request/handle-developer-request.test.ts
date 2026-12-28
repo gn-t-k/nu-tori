@@ -41,6 +41,13 @@ describe("開発者の入口", () => {
       });
     });
 
+    test("止める鍵で、店ごとの状態を見ることができること", async () => {
+      expect(await send("test-stop-key", "status", {})).toEqual({
+        status: 200,
+        body: { shops: [] },
+      });
+    });
+
     test("止める鍵では再開できず、止まったままになること", async () => {
       await send("test-stop-key", "stop", { target: { scope: "service" } });
       expect(await send("test-stop-key", "resume", { target: { scope: "service" } })).toMatchObject(

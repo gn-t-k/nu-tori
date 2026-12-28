@@ -5,11 +5,13 @@ import { composeAnswerFromLookups } from "../domain/compose-answer-from-lookups"
 import { composeDailyLimitAnswer } from "../domain/compose-daily-limit-answer";
 import { computeRetryAfterSeconds } from "../domain/compute-retry-after-seconds";
 import { normalizeName } from "../domain/normalize-name";
+import { retryDays } from "../domain/retry-days";
 import type { SearchAnswer } from "../domain/search-answer";
 import type { ShopIdentifier } from "../domain/shop-identifier";
 import { startDayInJapan } from "../domain/to-day-in-japan";
 import type { CatalogDatabase } from "./catalog-database";
 import { catalogTables } from "./catalog-tables";
+import { createBackgroundRunner } from "./create-background-runner";
 import { listLookupOutcomes } from "./list-lookup-outcomes";
 import { lookUpShops } from "./look-up-shops";
 import type { StopChecks } from "./read-stops";
@@ -24,7 +26,7 @@ export const createUnknownShopAnswerer = (
 ): AnswerUnknownShop => {
   if (identifier === undefined) return (_words, _stopChecks, now) => composeUnknownShop(now);
   const db = drizzle(ctx.storage);
-  const runningNameKeys = new Set<string>();
+  const runner = createBackgroundRunner<string>(ctx, maximumRunningLookups);
 
   const run = async (lookup: { lookupId: number; words: string }): Promise<void> => {
     const { lookupId } = lookup;
@@ -43,33 +45,28 @@ export const createUnknownShopAnswerer = (
       return { answer: "not_found", reason: "stopped", retryAfterSeconds: null };
     }
     const nameKey = normalizeName(words);
-    if (runningNameKeys.has(nameKey)) return pending;
+    if (runner.isRunning(nameKey)) return pending;
     const known =
       composeAnswerFromLookups(listLookupOutcomes(db, nameKey), now) ??
       composeDailyLimitAnswer(countCallsToday(db, now), now);
     if (known !== undefined) return known;
-    if (runningNameKeys.size < maximumRunningLookups) {
+    runner.start(nameKey, () => {
       const { id: lookupId } = db
         .insert(lookups)
         .values({ nameKey, startedAt: now })
         .returning()
         .get();
-      runningNameKeys.add(nameKey);
-      ctx.waitUntil(run({ lookupId, words }).finally(() => runningNameKeys.delete(nameKey)));
-    }
+      return run({ lookupId, words });
+    });
     return pending;
   };
 };
 
-const composeUnknownShop = (now: Date): SearchAnswer => {
-  const reason = "unknown_shop";
-  const failure = { reason, consecutiveCount: 1, failedAt: now } as const;
-  return {
-    answer: "not_found",
-    reason,
-    retryAfterSeconds: computeRetryAfterSeconds(failure, now),
-  };
-};
+const composeUnknownShop = (now: Date): SearchAnswer => ({
+  answer: "not_found",
+  reason: "unknown_shop",
+  retryAfterSeconds: computeRetryAfterSeconds({ days: retryDays.unknownShop, failedAt: now }, now),
+});
 
 const countCallsToday = (db: CatalogDatabase, now: Date): number =>
   db

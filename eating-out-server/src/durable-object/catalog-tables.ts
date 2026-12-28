@@ -8,10 +8,13 @@ import {
   text,
   unique,
 } from "drizzle-orm/sqlite-core";
+import { checkFailureReasons } from "../domain/check-failure-reason";
 import { reasonsOfRememberedRows } from "../domain/check-menu-rows";
 import { evidences } from "../domain/evidence";
 import { failureReasons } from "../domain/failure-reason";
 import { lookupMissReasons } from "../domain/lookup-miss-reason";
+import type { Domain } from "../domain/parse-domain";
+import type { OfficialUrl } from "../domain/parse-official-url";
 import { nutrientUnits } from "../domain/search-answer";
 
 const shops = sqliteTable("shops", {
@@ -25,7 +28,7 @@ const shopDomains = sqliteTable(
     shopId: integer("shop_id")
       .notNull()
       .references(() => shops.id),
-    domain: text("domain").notNull(),
+    domain: text("domain").$type<Domain>().notNull(),
     evidence: text("evidence", { enum: evidences }).notNull(),
     learnedAt: integer("learned_at", { mode: "timestamp_ms" }).notNull(),
   },
@@ -163,7 +166,7 @@ const checks = sqliteTable(
     shopId: integer("shop_id")
       .notNull()
       .references(() => shops.id),
-    sourceUrl: text("source_url").notNull(),
+    sourceUrl: text("source_url").$type<OfficialUrl>().notNull(),
     startedAt: integer("started_at", { mode: "timestamp_ms" }).notNull(),
   },
   (table) => [
@@ -197,7 +200,7 @@ const checkFailures = sqliteTable("check_failures", {
   checkId: integer("check_id")
     .primaryKey()
     .references(() => checks.id, { onDelete: "cascade" }),
-  reason: text("reason", { enum: failureReasons }).notNull(),
+  reason: text("reason", { enum: checkFailureReasons }).notNull(),
   failedAt: integer("failed_at", { mode: "timestamp_ms" }).notNull(),
 });
 

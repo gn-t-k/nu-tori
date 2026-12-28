@@ -1,0 +1,16 @@
+{
+  "name": "nu-tori-eating-out-source-worker",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@praha/byethrow": "0.13.0",
+    "domhandler": "6.0.1",
+    "htmlparser2": "12.0.0",
+    "unpdf": "3.1.0",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "cf": "1.4.0",
+    "wrangler": "4.177.0"
+  }
+}
