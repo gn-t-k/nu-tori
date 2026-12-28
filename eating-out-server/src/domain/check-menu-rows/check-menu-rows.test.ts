@@ -94,6 +94,18 @@ describe("書き出した行と、元の表の照らし合わせ", () => {
       expect(reasons).toEqual(reasons.map(() => ["unsafe_text"]));
     });
 
+    test("増減の行のように負の値がある行だけを落とすこと", () => {
+      const reasons = [
+        checkEdited(table, 0, (row) => ({ ...row, kcal: -120 })),
+        checkEdited(table, 0, (row) => ({ ...row, salt: -0.1 })),
+        checkEdited(table, 0, (row) => ({
+          ...row,
+          others: [{ nutrient: "食物繊維", amount: -1, unit: "g" }],
+        })),
+      ];
+      expect(reasons).toEqual(reasons.map(() => ["negative_value"]));
+    });
+
     test("同じ品名と大きさで値の違う行は、どちらも落とすこと", () => {
       const [first] = table.rows;
       const checked = check({ ...table, rows: [...table.rows, { ...first, kcal: 999 }] });

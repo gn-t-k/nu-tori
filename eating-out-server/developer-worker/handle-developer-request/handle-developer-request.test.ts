@@ -109,6 +109,19 @@ describe("開発者の入口", () => {
       });
     });
 
+    test("負の値の行があっても、その行だけを落として登録すること", async () => {
+      const read = await send("test-grow-key", "readSource", sourceInput);
+      const { contentHash } = z.object({ contentHash: z.string() }).parse(read.body);
+      const [row] = sampleTable.rows;
+      const rows = [...sampleTable.rows, { ...row, name: "小盛に変えたときの増減", kcal: -120 }];
+      expect(
+        await send("test-grow-key", "register", { ...registrationInput, contentHash, rows }),
+      ).toMatchObject({
+        status: 200,
+        body: { result: "registered", rejectedRows: [{ reason: "negative_value" }] },
+      });
+    });
+
     test("公式のドメインの https の URL でなければ、表を取らずに 400 にすること", async () => {
       const responses = await Promise.all(
         ["http://sample.example/", "https://other.example/", "https://192.0.2.1/", "menu"].map(
@@ -129,17 +142,13 @@ describe("開発者の入口", () => {
       expect(fetchSpy).not.toHaveBeenCalled();
     });
 
-    test("形の違う登録を 400 にすること（行が無い、負の値、指紋の形、知らない欄）", async () => {
-      const [row] = sampleTable.rows;
+    test("形の違う登録を 400 にすること（行が無い、指紋の形、知らない欄）", async () => {
       const responses = await Promise.all(
-        [
-          { rows: [] },
-          { rows: [{ ...row, kcal: -1 }] },
-          { contentHash: "abc" },
-          { confirmedBy: "だれか" },
-        ].map((change) => send("test-grow-key", "register", { ...registrationInput, ...change })),
+        [{ rows: [] }, { contentHash: "abc" }, { confirmedBy: "だれか" }].map((change) =>
+          send("test-grow-key", "register", { ...registrationInput, ...change }),
+        ),
       );
-      expect(responses.map(({ status }) => status)).toEqual([400, 400, 400, 400]);
+      expect(responses.map(({ status }) => status)).toEqual([400, 400, 400]);
     });
 
     test("ほかの経路を 404 にすること", async () => {

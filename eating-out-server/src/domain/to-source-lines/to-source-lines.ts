@@ -10,11 +10,16 @@ export type SourceLine = {
 
 export const toSourceLines = (pages: readonly SourcePage[]): SourceLine[] =>
   pages.flatMap((page) =>
-    groupByBaseline(page.cells).map(({ y, height, cells }) => {
+    groupByBaseline(page.cells.map(removeVariationSelectors)).map(({ y, height, cells }) => {
       const joined = joinTouchingCells(cells.toSorted((a, b) => a.x - b.x));
       return { page, y, height, cells: joined, text: writeLine(joined) };
     }),
   );
+
+const removeVariationSelectors = (cell: SourceCell): SourceCell => ({
+  ...cell,
+  text: cell.text.replaceAll(/\p{Variation_Selector}/gu, ""),
+});
 
 type Baseline = { y: number; height: number; cells: SourceCell[] };
 

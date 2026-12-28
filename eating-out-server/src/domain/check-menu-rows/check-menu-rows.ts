@@ -14,15 +14,15 @@ import { createTextFinder } from "./create-text-finder";
 import { indexLines } from "./index-lines";
 import { lineRules, type PlacedTable } from "./line-rules";
 import { type PlacedRow, placeRows, type RowPlacement } from "./place-rows";
-import type { RowRejectionReason } from "./row-rejection-reason";
+import { reasonsOfRememberedRows, type RowRejectionReason } from "./row-rejection-reason";
 import { toLabel } from "./to-label";
 
 export type RejectedRow = Pick<MenuRow, "name" | "size"> & { reason: RowRejectionReason };
 
-export type RememberedRow = RejectedRow & { reason: Exclude<RowRejectionReason, "unsafe_text"> };
+export type RememberedRow = RejectedRow & { reason: (typeof reasonsOfRememberedRows)[number] };
 
 export const isRememberedRow = (row: RejectedRow): row is RememberedRow =>
-  row.reason !== "unsafe_text";
+  reasonsOfRememberedRows.some((reason) => reason === row.reason);
 
 export type TableRejection =
   | { reason: "outdated"; latestDate: string }
@@ -69,6 +69,7 @@ const findRejectionReason = (
   conflictingKeys: ReadonlySet<string>,
 ): RowRejectionReason | undefined => {
   if (!isRowOfReadableText(placement.row)) return "unsafe_text";
+  if (hasNegativeValue(placement.row)) return "negative_value";
   if (conflictingKeys.has(toSizeKey(placement.row))) return "conflicting_values";
   if (placement.line === undefined) return "numbers_not_on_line";
   return lineRules.find(({ isBroken }) => isBroken(placement, table))?.reason;
@@ -105,6 +106,11 @@ const isRowOfReadableText = ({ section, name, size, others }: MenuRow): boolean 
   (section === null || isReadableText(section, maximumNameLength)) &&
   (size === null || isReadableText(size, maximumSizeLength)) &&
   others.every(({ nutrient }) => isReadableText(nutrient, maximumNutrientLength));
+
+const hasNegativeValue = ({ kcal, protein, fat, carbohydrate, salt, others }: MenuRow): boolean =>
+  [kcal, protein, fat, carbohydrate, salt, ...others.map(({ amount }) => amount)].some(
+    (value) => value !== null && value < 0,
+  );
 
 const isReadableText = (text: string, maximumLength: number): boolean =>
   isPlainText(text, maximumLength) && toLabel(text) !== "";

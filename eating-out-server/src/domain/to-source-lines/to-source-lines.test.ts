@@ -9,6 +9,10 @@ describe("文字のかたまりを行にすること", () => {
   test("間のあいた文字を、別のセルのままにすること", () => {
     expect(listCellTexts(["見本丼", " ", "650", " ", "11.2"])).toEqual([["見本丼", "650", "11.2"]]);
   });
+
+  test("記号や漢字の字形を選ぶだけの、見えない文字を除くこと", () => {
+    expect(listCellTexts(["見本®\u{FE0E}丼", " ", "葛\u{E0100}湯"])).toEqual([["見本®丼", "葛湯"]]);
+  });
 });
 
 const listCellTexts = (parts: readonly string[]): string[][] => {
