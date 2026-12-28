@@ -23,7 +23,7 @@ type FakeReply = {
 type FakeReplies = {
   classification: ClassificationLabel | ((body: string) => ClassificationLabel);
   classificationUsage: TokenUsage;
-  reply: FakeReply | ((context: ReplyContext) => FakeReply);
+  reply: FakeReply | ((context: ReplyContext) => FakeReply | Promise<FakeReply>);
   replyUsage: CachedTokenUsage;
   personalNoteChanges: (request: {
     body: string;
@@ -56,7 +56,7 @@ export const mockCreateConversationProviderOk = (overrides?: Partial<FakeReplies
         mealIds,
         corrections = [],
         textDeltas,
-      } = typeof replies.reply === "function" ? replies.reply(context) : replies.reply;
+      } = typeof replies.reply === "function" ? await replies.reply(context) : replies.reply;
       for (const text of textDeltas ?? [body]) {
         onText(text);
       }

@@ -152,6 +152,7 @@ describe("返事に渡す文脈の文", () => {
               {
                 number: 1,
                 dishId: mealId,
+                version: 1,
                 name: "親子丼",
                 quantity: { value: 0.33, unit: "人前" },
                 ingredients: [
@@ -163,7 +164,14 @@ describe("返事に渡す文脈の文", () => {
                   },
                 ],
               },
-              { number: 3, dishId: mealId, name: "漬物", quantity: undefined, ingredients: [] },
+              {
+                number: 3,
+                dishId: mealId,
+                version: 1,
+                name: "漬物",
+                quantity: undefined,
+                ingredients: [],
+              },
             ],
           },
         ],
@@ -198,6 +206,7 @@ describe("返事に渡す文脈の文", () => {
               {
                 number: 1,
                 dishId: mealId,
+                version: 1,
                 name: "プロテインバー",
                 quantity: { value: 1, unit: "本" },
                 ingredients: [],

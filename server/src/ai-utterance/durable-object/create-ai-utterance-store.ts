@@ -14,6 +14,8 @@ const {
   aiUtteranceMealCorrections,
   aiUtteranceMealCorrectionQuantities,
   aiUtteranceMealCorrectionNames,
+  aiUtteranceMealCorrectionIngredients,
+  aiUtteranceMealCorrectionUndos,
 } = aiUtteranceTables;
 const { replyGenerations, replyRequests } = replyTables;
 
@@ -24,12 +26,17 @@ export const createAiUtteranceStore = (db: DrizzleSqliteDODatabase): AiUtterance
         id: aiUtterances.replyGenerationId,
         body: aiUtterances.body,
         sentTextId: replyRequests.sentTextId,
+        undoReceiptId: aiUtteranceMealCorrectionUndos.syncWriteReceiptId,
       })
       .from(aiUtterances)
       .innerJoin(replyGenerations, eq(replyGenerations.id, aiUtterances.replyGenerationId))
-      .innerJoin(replyRequests, eq(replyRequests.id, replyGenerations.replyRequestId));
+      .innerJoin(replyRequests, eq(replyRequests.id, replyGenerations.replyRequestId))
+      .leftJoin(
+        aiUtteranceMealCorrectionUndos,
+        eq(aiUtteranceMealCorrectionUndos.aiUtteranceId, aiUtterances.replyGenerationId),
+      );
   const withMeals = (
-    row: Omit<AiUtterance, "mealIds" | "mealCorrections"> | undefined,
+    row: ReturnType<ReturnType<typeof utterances>["get"]>,
   ): AiUtterance | undefined => {
     if (row === undefined) {
       return undefined;
@@ -40,16 +47,23 @@ export const createAiUtteranceStore = (db: DrizzleSqliteDODatabase): AiUtterance
       .where(eq(aiUtteranceMeals.aiUtteranceId, row.id))
       .orderBy(asc(aiUtteranceMeals.positionInUtterance))
       .all();
+    const { undoReceiptId, ...utterance } = row;
     return {
-      ...row,
+      ...utterance,
       mealIds: meals.map(({ mealId }) => mealId),
       mealCorrections: findMealCorrections(db, row.id),
+      mealCorrectionsUndone: undoReceiptId !== null,
     };
   };
   return {
     find: (id) => withMeals(utterances().where(eq(aiUtterances.replyGenerationId, id)).get()),
     findOfSentText: (sentTextId) =>
       withMeals(utterances().where(eq(replyRequests.sentTextId, sentTextId)).get()),
+    insertMealCorrectionUndo: (receiptId, aiUtteranceId) => {
+      db.insert(aiUtteranceMealCorrectionUndos)
+        .values({ aiUtteranceId, syncWriteReceiptId: receiptId.value })
+        .run();
+    },
   };
 };
 
@@ -60,7 +74,12 @@ const findMealCorrections = (
   db
     .select({
       type: aiUtteranceMealCorrections.correctionType,
-      targetId: aiUtteranceMealCorrections.targetId,
+      mealId: aiUtteranceMealCorrections.mealId,
+      dishId: aiUtteranceMealCorrections.dishId,
+      ingredient: {
+        ingredientId: aiUtteranceMealCorrectionIngredients.ingredientId,
+        dishName: aiUtteranceMealCorrectionIngredients.dishName,
+      },
       name: aiUtteranceMealCorrections.targetName,
       quantity: {
         unit: aiUtteranceMealCorrectionQuantities.unit,
@@ -70,6 +89,19 @@ const findMealCorrections = (
       toName: aiUtteranceMealCorrectionNames.toName,
     })
     .from(aiUtteranceMealCorrections)
+    .leftJoin(
+      aiUtteranceMealCorrectionIngredients,
+      and(
+        eq(
+          aiUtteranceMealCorrectionIngredients.aiUtteranceId,
+          aiUtteranceMealCorrections.aiUtteranceId,
+        ),
+        eq(
+          aiUtteranceMealCorrectionIngredients.positionInUtterance,
+          aiUtteranceMealCorrections.positionInUtterance,
+        ),
+      ),
+    )
     .leftJoin(
       aiUtteranceMealCorrectionQuantities,
       and(
@@ -96,39 +128,38 @@ const findMealCorrections = (
     .where(eq(aiUtteranceMealCorrections.aiUtteranceId, aiUtteranceId))
     .orderBy(asc(aiUtteranceMealCorrections.positionInUtterance))
     .all()
-    .map(({ type, targetId, name, quantity, toName }) =>
-      match(type)
+    .map(({ type, mealId, dishId, name, ingredient, quantity, toName }) => {
+      const target = { mealId, dishId, name };
+      return match(type)
         .returnType<MealCorrection>()
         .with("dish_quantity", (matched) => ({
           type: matched,
-          dishId: targetId,
-          name,
+          ...target,
           ...requireStored(quantity),
         }))
         .with("dish_name", (matched) => ({
           type: matched,
-          dishId: targetId,
-          name,
+          ...target,
           toName: requireStored(toName),
         }))
-        .with("dish_deletion", (matched) => ({ type: matched, dishId: targetId, name }))
+        .with("dish_deletion", (matched) => ({ type: matched, ...target }))
         .with("ingredient_quantity", (matched) => ({
           type: matched,
-          ingredientId: targetId,
-          name,
+          ...target,
+          ...requireStored(ingredient),
           ...requireStored(quantity),
         }))
         .with("ingredient_deletion", (matched) => ({
           type: matched,
-          ingredientId: targetId,
-          name,
+          ...target,
+          ...requireStored(ingredient),
         }))
-        .exhaustive(),
-    );
+        .exhaustive();
+    });
 
 const requireStored = <T>(value: T | null): T => {
   if (value === null) {
-    throw new Error("食事の直し方に、直したあとの値が無い");
+    throw new Error("食事の直しに、種類に要る値が無い");
   }
   return value;
 };

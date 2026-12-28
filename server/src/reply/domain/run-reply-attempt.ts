@@ -25,9 +25,17 @@ export const runReplyAttempt = async (
     return toFailedOutcome(generated.error);
   }
   const { body, mealIds, corrections, usage } = generated.value;
-  const planned = planMealCorrections(context.structuredValues.correctableMeals ?? [], corrections);
+  const { correctableMeals = [] } = context.structuredValues;
+  const planned = planMealCorrections(correctableMeals, corrections);
   return R.isSuccess(planned) && isValidReply(generated.value, context, stores)
-    ? { result: "succeeded", body, mealIds, mealCorrections: planned.value, usage }
+    ? {
+        result: "succeeded",
+        body,
+        mealIds,
+        mealCorrections: planned.value,
+        correctableMeals,
+        usage,
+      }
     : { result: "invalid_response", usage };
 };
 

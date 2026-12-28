@@ -11,6 +11,7 @@ export type CorrectableMeal = {
 export type CorrectableDish = {
   number: number;
   dishId: RecordId;
+  version: number;
   name: string;
   quantity: CorrectableQuantity | undefined;
   ingredients: readonly CorrectableIngredient[];

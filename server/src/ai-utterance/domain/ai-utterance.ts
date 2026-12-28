@@ -7,4 +7,5 @@ export type AiUtterance = {
   sentTextId: RecordId;
   mealIds: RecordId[];
   mealCorrections: MealCorrection[];
+  mealCorrectionsUndone: boolean;
 };

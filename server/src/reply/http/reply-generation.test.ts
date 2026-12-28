@@ -97,6 +97,7 @@ describe("返事を作る", () => {
           sentTextId,
           mealIds: [],
           mealCorrections: [],
+          mealCorrectionsUndone: false,
         },
       ]);
     });

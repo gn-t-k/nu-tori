@@ -41,7 +41,7 @@ const createSentTextWriteSchema = z
     }),
     showsMealCorrections: z.boolean().optional().openapi({
       description:
-        "true なら、返事（ai_utterance）に食事の直し方（mealCorrections）を付ける。直し方を見せられる版のアプリが付ける",
+        "true なら、文章が食事の直しを伝えていれば、返事（ai_utterance）を書くときに記録を直し、mealCorrections に載せる。直したことを見せ、元に戻せる版のアプリが付ける",
     }),
   })
   .openapi("CreateSentTextWrite");

@@ -26,6 +26,7 @@ const {
   aiUtteranceMealCorrections,
   aiUtteranceMealCorrectionQuantities,
   aiUtteranceMealCorrectionNames,
+  aiUtteranceMealCorrectionIngredients,
 } = aiUtteranceTables;
 
 export const createReplyEventWriteStore = (db: DrizzleSqliteDODatabase): ReplyEventWriteStore => ({
@@ -149,10 +150,20 @@ const insertMealCorrection = (
     .values({
       ...key,
       correctionType: correction.type,
-      targetId: "dishId" in correction ? correction.dishId : correction.ingredientId,
+      mealId: correction.mealId,
+      dishId: correction.dishId,
       targetName: correction.name,
     })
     .run();
+  if ("ingredientId" in correction) {
+    db.insert(aiUtteranceMealCorrectionIngredients)
+      .values({
+        ...key,
+        ingredientId: correction.ingredientId,
+        dishName: correction.dishName,
+      })
+      .run();
+  }
   match(correction)
     .with(
       { type: "dish_quantity" },

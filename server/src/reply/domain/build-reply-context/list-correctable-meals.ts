@@ -17,6 +17,7 @@ export const listCorrectableMeals = (recentMeals: readonly RecentMeal[]): Correc
       dishes: dishes.map(({ dish, ingredients }) => ({
         number: nextNumber(),
         dishId: dish.id,
+        version: dish.version,
         name: dish.name,
         quantity: dish.quantity && { value: dish.quantity.value, unit: dish.quantity.unit },
         ingredients: ingredients.map(({ id, name, quantity, unit }) => ({

@@ -17,6 +17,7 @@ const ingredient = (number: number, name: string, value: number, unit = "g") => 
 
 const curryToHalf: MealCorrection = {
   type: "dish_quantity",
+  mealId: id(100),
   dishId: id(1),
   name: "カレーライス",
   unit: "人前",
@@ -36,6 +37,7 @@ describe("返事の答えから、食事の直し方を作る", () => {
           {
             number: 1,
             dishId: id(1),
+            version: 1,
             name: "カレーライス",
             quantity: { value: 1, unit: "人前" },
             ingredients: [ingredient(2, "ご飯", 200), ingredient(3, "カレー", 180)],
@@ -43,6 +45,7 @@ describe("返事の答えから、食事の直し方を作る", () => {
           {
             number: 4,
             dishId: id(4),
+            version: 1,
             name: "ポテトサラダ",
             quantity: { value: 1, unit: "皿" },
             ingredients: [ingredient(5, "じゃがいも", 60)],
@@ -57,6 +60,7 @@ describe("返事の答えから、食事の直し方を作る", () => {
           {
             number: 6,
             dishId: id(6),
+            version: 1,
             name: "クッキー",
             quantity: undefined,
             ingredients: [ingredient(7, "クッキー", 3, "枚"), ingredient(8, "ジャム", 10)],
@@ -102,17 +106,33 @@ describe("返事の答えから、食事の直し方を作る", () => {
     ).toEqual([
       {
         type: "ingredient_quantity",
+        mealId: id(100),
+        dishId: id(1),
+        dishName: "カレーライス",
         ingredientId: id(2),
         name: "ご飯",
         unit: "g",
         fromQuantity: 200,
         toQuantity: 250,
       },
-      { type: "dish_name", dishId: id(4), name: "ポテトサラダ", toName: "マカロニサラダ" },
-      { type: "ingredient_deletion", ingredientId: id(7), name: "クッキー" },
+      {
+        type: "dish_name",
+        mealId: id(100),
+        dishId: id(4),
+        name: "ポテトサラダ",
+        toName: "マカロニサラダ",
+      },
+      {
+        type: "ingredient_deletion",
+        mealId: id(101),
+        dishId: id(6),
+        dishName: "クッキー",
+        ingredientId: id(7),
+        name: "クッキー",
+      },
     ]);
     expect(planned([{ number: 4, name: "ポテトサラダ", change: "remove" }])).toEqual([
-      { type: "dish_deletion", dishId: id(4), name: "ポテトサラダ" },
+      { type: "dish_deletion", mealId: id(100), dishId: id(4), name: "ポテトサラダ" },
     ]);
   });
 
@@ -194,7 +214,7 @@ describe("返事の答えから、食事の直し方を作る", () => {
         { number: 2, name: "ご飯", change: "remove" },
         { number: 3, name: "カレー", change: "set", quantity: 0 },
       ]),
-    ).toEqual([{ type: "dish_deletion", dishId: id(1), name: "カレーライス" }]);
+    ).toEqual([{ type: "dish_deletion", mealId: id(100), dishId: id(1), name: "カレーライス" }]);
   });
 
   test("食事の料理が全部消える削除を捨て、ほかの食事の直しは残すこと", () => {
@@ -204,76 +224,109 @@ describe("返事の答えから、食事の直し方を作る", () => {
         { number: 5, name: "じゃがいも", change: "remove" },
         { number: 8, name: "ジャム", change: "remove" },
       ]),
-    ).toEqual([{ type: "ingredient_deletion", ingredientId: id(8), name: "ジャム" }]);
+    ).toEqual([
+      {
+        type: "ingredient_deletion",
+        mealId: id(101),
+        dishId: id(6),
+        dishName: "クッキー",
+        ingredientId: id(8),
+        name: "ジャム",
+      },
+    ]);
   });
 
   describe("直しにできない答え", () => {
-    test("今と同じ量を捨てること", () => {
+    test("ほかに当てられる直しがあれば、捨てて残りを直しにすること", () => {
+      expect(
+        planned([
+          { number: 1, name: "カレーライス", change: "multiply", numerator: 1, denominator: 2 },
+          { number: 5, name: "じゃがいも", change: "set", quantity: -1 },
+        ]),
+      ).toEqual([curryToHalf]);
+    });
+
+    test("食事の料理が全部消える削除だけなら、失敗にすること", () => {
+      expect(
+        plan([
+          { number: 1, name: "カレーライス", change: "remove" },
+          { number: 4, name: "ポテトサラダ", change: "remove" },
+        ]),
+      ).toBeFailure(expectUnacceptable);
+    });
+
+    test("今と同じ量だけなら、直しの無い成功にすること", () => {
       expect(planned([{ number: 1, name: "カレーライス", change: "set", quantity: 1 }])).toEqual(
         [],
       );
     });
 
-    test("今と同じ名前を捨てること", () => {
+    test("今と同じ名前だけなら、直しの無い成功にすること", () => {
       expect(
         planned([{ number: 1, name: "カレーライス", change: "rename", toName: "カレーライス" }]),
       ).toEqual([]);
     });
 
-    test("空の名前を捨てること", () => {
-      expect(planned([{ number: 1, name: "カレーライス", change: "rename", toName: " " }])).toEqual(
-        [],
+    test("空の名前をだけなら、失敗にすること", () => {
+      expect(
+        plan([{ number: 1, name: "カレーライス", change: "rename", toName: " " }]),
+      ).toBeFailure(expectUnacceptable);
+    });
+
+    test("101 文字の名前をだけなら、失敗にすること", () => {
+      expect(
+        plan([{ number: 1, name: "カレーライス", change: "rename", toName: "あ".repeat(101) }]),
+      ).toBeFailure(expectUnacceptable);
+    });
+
+    test("材料の名前をだけなら、失敗にすること", () => {
+      expect(plan([{ number: 2, name: "ご飯", change: "rename", toName: "玄米" }])).toBeFailure(
+        expectUnacceptable,
       );
     });
 
-    test("101 文字の名前を捨てること", () => {
-      expect(
-        planned([{ number: 1, name: "カレーライス", change: "rename", toName: "あ".repeat(101) }]),
-      ).toEqual([]);
-    });
-
-    test("材料の名前を捨てること", () => {
-      expect(planned([{ number: 2, name: "ご飯", change: "rename", toName: "玄米" }])).toEqual([]);
-    });
-
-    test("負の量を捨てること", () => {
-      expect(planned([{ number: 1, name: "カレーライス", change: "set", quantity: -1 }])).toEqual(
-        [],
+    test("負の量をだけなら、失敗にすること", () => {
+      expect(plan([{ number: 1, name: "カレーライス", change: "set", quantity: -1 }])).toBeFailure(
+        expectUnacceptable,
       );
     });
 
-    test("丸めて 0 になる量を捨てること", () => {
+    test("丸めて 0 になる量をだけなら、失敗にすること", () => {
       expect(
-        planned([{ number: 1, name: "カレーライス", change: "set", quantity: 0.004 }]),
-      ).toEqual([]);
+        plan([{ number: 1, name: "カレーライス", change: "set", quantity: 0.004 }]),
+      ).toBeFailure(expectUnacceptable);
     });
 
-    test("分母が 0 の分数を捨てること", () => {
+    test("分母が 0 の分数をだけなら、失敗にすること", () => {
       expect(
-        planned([
+        plan([
           { number: 1, name: "カレーライス", change: "multiply", numerator: 1, denominator: 0 },
         ]),
-      ).toEqual([]);
+      ).toBeFailure(expectUnacceptable);
     });
 
-    test("分母も分子も負の分数を捨てること", () => {
+    test("分母も分子も負の分数をだけなら、失敗にすること", () => {
       expect(
-        planned([
+        plan([
           { number: 1, name: "カレーライス", change: "multiply", numerator: -1, denominator: -2 },
         ]),
-      ).toEqual([]);
+      ).toBeFailure(expectUnacceptable);
     });
 
-    test("量を持たない料理の分数を捨てること", () => {
+    test("量を持たない料理の分数をだけなら、失敗にすること", () => {
       expect(
-        planned([
-          { number: 6, name: "クッキー", change: "multiply", numerator: 1, denominator: 2 },
-        ]),
-      ).toEqual([]);
+        plan([{ number: 6, name: "クッキー", change: "multiply", numerator: 1, denominator: 2 }]),
+      ).toBeFailure(expectUnacceptable);
     });
 
-    test("量を持たない料理の量を捨てること", () => {
-      expect(planned([{ number: 6, name: "クッキー", change: "set", quantity: 2 }])).toEqual([]);
+    test("量を持たない料理の量をだけなら、失敗にすること", () => {
+      expect(plan([{ number: 6, name: "クッキー", change: "set", quantity: 2 }])).toBeFailure(
+        expectUnacceptable,
+      );
     });
   });
 });
+
+const expectUnacceptable = (error: { name: string }) => {
+  expect(error.name).toBe("UnacceptableMealCorrectionsError");
+};

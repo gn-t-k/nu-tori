@@ -1,11 +1,11 @@
 import type { RecordId } from "../../domain/record-id";
 
 export type MealCorrection =
-  | ({ type: "dish_quantity"; dishId: RecordId } & Named & QuantityChange)
-  | ({ type: "dish_name"; dishId: RecordId; toName: string } & Named)
-  | ({ type: "dish_deletion"; dishId: RecordId } & Named)
-  | ({ type: "ingredient_quantity"; ingredientId: RecordId } & Named & QuantityChange)
-  | ({ type: "ingredient_deletion"; ingredientId: RecordId } & Named);
+  | ({ type: "dish_quantity" } & DishTarget & QuantityChange)
+  | ({ type: "dish_name"; toName: string } & DishTarget)
+  | ({ type: "dish_deletion" } & DishTarget)
+  | ({ type: "ingredient_quantity" } & IngredientTarget & QuantityChange)
+  | ({ type: "ingredient_deletion" } & IngredientTarget);
 
 export const mealCorrectionTypes = [
   "dish_quantity",
@@ -15,6 +15,8 @@ export const mealCorrectionTypes = [
   "ingredient_deletion",
 ] as const satisfies readonly MealCorrection["type"][];
 
-type Named = { name: string };
+type DishTarget = { mealId: RecordId; dishId: RecordId; name: string };
+
+type IngredientTarget = DishTarget & { ingredientId: RecordId; dishName: string };
 
 type QuantityChange = { unit: string; fromQuantity: number; toQuantity: number };
