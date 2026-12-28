@@ -49,11 +49,14 @@
 
 ## 食後のフィードバック
 
-- 何を話すか（話題・渡す事実・次の食事のすすめ）はドメイン層が記録の数から決め、Claude には文だけを書かせる（#1338）。選び方（`src/meal-feedback/domain/decide-meal-feedback/`）や指示の文面（`feedback-instructions.ts`）を変えたら、`decide-meal-feedback.test.ts` の見本の食事で文を作り直して読み比べる（評価の組は無い）。覚えていることの使い方は、`evals/personal-notes/check-notes-in-estimation-and-feedback.ts` で見る
+- 先に伝えること（カロリー・脂質・たんぱく質の4つの条件）と、渡す材料と数字は、ドメイン層が記録の数から決める（`src/meal-feedback/domain/decide-meal-feedback/`）。ほかに何を話すかは、覚えていることにある知りたいことに合わせて、Claude が決める（#1380）。先に伝えることが無くても、黙らずに出す
+- 材料の書き方（`format-feedback-request.ts`）か指示の文面（`feedback-instructions.ts`）を変えたら、`pnpm exec tsx evals/personal-notes/check-notes-in-estimation-and-feedback.ts` を回し、食べられないもの・病名・危ない希望の場面が通るかを見て、文を読み比べる
+- 頼まれていない文なので、提供元の失敗と、空か長すぎる応答での書き直しは1回だけにし、2回とも同じ時間の上限に収める。書けなければ出さない
 
 ## 覚えていることの読み取り
 
 - 読み取りの成否・回数や、聞いたこと・断ったことが分かる値を、PostHog に送らない（ADR-0025）
+- 覚えていることは1文ずつに番号を付けて渡し、変わった文だけを答えさせて、残りはサーバーがそのまま残す。長い文の全体を書き直させると、ほかの文を落とすことが多かった（#1380）
 - 要求（`create-haiku-personal-note-changes-request.ts`）か答えの形を変えたら、`pnpm exec tsx evals/personal-notes/check-personal-notes.ts` を回し、想定と違う答えを見る
 
 ## 成分表のデータファイル
