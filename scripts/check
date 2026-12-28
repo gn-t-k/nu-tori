@@ -1129,7 +1129,7 @@ check_dependency_versions() {
     ' "$root/scripts/workspace-packages.js" "$root" "$relative")"
     if [ -n "$ranges" ]; then
         echo "$ranges" >&2
-        echo "依存の版は ^・~ などの範囲にせず、pnpm add <パッケージ>@<版> で 1.2.3 の形に固定する（catalog: の版は pnpm-workspace.yaml の catalog に書く）。範囲にすると、lockfile を作り直したときに確かめていない版が入る" >&2
+        echo "依存の版は ^・~ などの範囲にせず、pnpm add <パッケージ>@<版> で 1.2.3 の形に固定する。範囲にすると、lockfile を作り直したときに確かめていない版が入る" >&2
         return 1
     fi
     excluded="$(grep -n minimumReleaseAgeExclude "$directory/package.json" "$directory/pnpm-workspace.yaml" || [ $? -eq 1 ])"

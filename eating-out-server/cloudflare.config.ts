@@ -3,10 +3,13 @@ import pdfWorkerConfig from "./pdf-worker/cloudflare.config.ts";
 import { readEnvironment } from "./read-environment/index.ts";
 import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
 
+const allStopped = { development: "false", production: "false", test: "false" };
+
 export default defineConfig({
   worker: (context) => {
+    const environment = readEnvironment(context);
     const worker = {
-      name: `nu-tori-eating-out-${readEnvironment(context)}`,
+      name: `nu-tori-eating-out-${environment}`,
       entrypoint,
       compatibilityDate: "2026-08-22",
       workersDev: false,
@@ -24,7 +27,7 @@ export default defineConfig({
         CATALOG: bindings.durableObject({ worker, exportName: "CatalogDurableObject" }),
         STOPS: bindings.durableObject({ worker, exportName: "StopsDurableObject" }),
         PDF_READER: bindings.worker({ worker: pdfWorkerConfig.worker }),
-        ALL_STOPPED: bindings.text<string>("false"),
+        ALL_STOPPED: bindings.text(allStopped[environment]),
       },
     };
   },

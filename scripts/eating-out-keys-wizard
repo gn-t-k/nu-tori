@@ -241,7 +241,7 @@ run_cf() {
 }
 
 worker_exists() {
-  run_cf workers secrets list --worker "nu-tori-eating-out-developer-$1" >/dev/null
+  run_cf workers secrets list --worker "nu-tori-eating-out-developer-$1" </dev/null >/dev/null
 }
 
 put_key() {
@@ -293,9 +293,9 @@ for tool in security pbcopy openssl pnpm node; do
 done
 (cd "${REPO_ROOT}/eating-out-server" && pnpm install --frozen-lockfile)
 until worker_exists development && worker_exists production; do
-  warn "開発者の入口の Worker を見られない（まだログインしていないか、main の deploy-eating-out-server が終わっていない）"
+  warn "開発者の入口の Worker を見られない（上に cf の理由が出ている。CLOUDFLARE_ACCOUNT_ID が要ると出たら、N で止め、付けて回し直す）"
   confirm "Cloudflare にログインする？（ブラウザが開く。N で止める）" || exit 1
-  run_cf auth login || true
+  run_cf auth login --force || true
 done
 step "開発用と本番の Worker が見えた"
 pause "Enter で次へ"

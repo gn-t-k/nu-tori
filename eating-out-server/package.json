@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "dependencies": {
-    "@praha/byethrow": "catalog:",
+    "@praha/byethrow": "0.13.0",
     "domhandler": "6.0.1",
     "drizzle-orm": "0.45.4",
     "htmlparser2": "12.0.0",
@@ -13,13 +13,14 @@
     "@cloudflare/vitest-plugin": "1.13.2",
     "@praha/byethrow-oxlint": "0.13.0",
     "@tsconfig/strictest": "2.0.9",
-    "cf": "catalog:",
+    "cf": "1.4.0",
     "oxfmt": "0.84.0",
     "oxlint": "1.99.0",
     "oxlint-tsgolint": "7.1.2000",
     "typescript": "7.1.2",
     "vitest": "4.1.12",
-    "wrangler": "catalog:"
+    "wrangler": "4.177.0",
+    "zod": "4.6.7"
   },
   "packageManager": "pnpm@12.6.0"
 }

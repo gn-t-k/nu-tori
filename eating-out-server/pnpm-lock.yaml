@@ -162,27 +162,12 @@ settings:
   autoInstallPeers: true
   excludeLinksFromLockfile: false
 
-catalogs:
-  default:
-    '@praha/byethrow':
-      specifier: 0.13.0
-      version: 0.13.0
-    cf:
-      specifier: 1.4.0
-      version: 1.4.0
-    wrangler:
-      specifier: 4.177.0
-      version: 4.177.0
-    zod:
-      specifier: 4.6.7
-      version: 4.6.7
-
 importers:
 
   .:
     dependencies:
       '@praha/byethrow':
-        specifier: 'catalog:'
+        specifier: 0.13.0
         version: 0.13.0(typescript@7.1.2)
       domhandler:
         specifier: 6.0.1
@@ -207,7 +192,7 @@ importers:
         specifier: 2.0.9
         version: 2.0.9
       cf:
-        specifier: 'catalog:'
+        specifier: 1.4.0
         version: 1.4.0(@types/node@26.6.12)
       oxfmt:
         specifier: 0.84.0
@@ -225,23 +210,26 @@ importers:
         specifier: 4.1.12
         version: 4.1.12(@types/node@26.6.12)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2))
       wrangler:
-        specifier: 'catalog:'
+        specifier: 4.177.0
         version: 4.177.0(@types/node@26.6.12)(vitest@4.1.12(@types/node@26.6.12)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)))
+      zod:
+        specifier: 4.6.7
+        version: 4.6.7
 
   developer-worker:
     dependencies:
       '@praha/byethrow':
-        specifier: 'catalog:'
+        specifier: 0.13.0
         version: 0.13.0(typescript@7.1.2)
       zod:
-        specifier: 'catalog:'
+        specifier: 4.6.7
         version: 4.6.7
     devDependencies:
       cf:
-        specifier: 'catalog:'
+        specifier: 1.4.0
         version: 1.4.0(@types/node@26.6.12)
       wrangler:
-        specifier: 'catalog:'
+        specifier: 4.177.0
         version: 4.177.0(@types/node@26.6.12)(vitest@4.1.12(@types/node@26.6.12)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)))
 
   pdf-worker:
@@ -250,14 +238,14 @@ importers:
         specifier: 3.1.0
         version: 3.1.0
       zod:
-        specifier: 'catalog:'
+        specifier: 4.6.7
         version: 4.6.7
     devDependencies:
       cf:
-        specifier: 'catalog:'
+        specifier: 1.4.0
         version: 1.4.0(@types/node@26.6.12)
       wrangler:
-        specifier: 'catalog:'
+        specifier: 4.177.0
         version: 4.177.0(@types/node@26.6.12)(vitest@4.1.12(@types/node@26.6.12)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)))
 
 packages:

@@ -4,7 +4,7 @@ import { handleDeveloperRequest } from "./handle-developer-request";
 
 type DeclaredEnv = InferEnv<UnwrapConfig<(typeof config)["worker"]>>;
 
-// まだ置いていない秘密の値。bindings.secret() で宣言すると、無いときにデプロイが失敗する
+// bindings.secret() で宣言すると、値が置かれていないときにデプロイが失敗する
 type OptionalKeys = { EATING_OUT_STOP_KEY?: string; EATING_OUT_GROW_KEY?: string };
 
 export default {

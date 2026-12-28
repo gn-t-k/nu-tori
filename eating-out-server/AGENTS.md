@@ -10,4 +10,4 @@
 - 本体の entrypoint も分ける。使う側に渡す `EatingOut` に止める・消す・増やす操作を足さず、`DeveloperOperations` に足す
 - Durable Object は、値（`CatalogDurableObject`）と停止（`StopsDurableObject`）に分ける。値を前の時点に戻しても、止めたことが消えないようにするため
 - 止まっているかの判定は `src/durable-object/read-stops.ts` だけで作る。値を返す前、取りに行く前、書く前に見る
-- 止める・消す・再開するのは `scripts/eating-out`（使い方は引数なしで出る）。コマンドが効かないときは、`cloudflare.config.ts` の `ALL_STOPPED` を `"true"` にして出す（開発用と本番の両方が止まる）。消すのは値と確かめた記録だけで、店の名前・呼び名・ドメインは、止めた店を見分け直すために残す
+- 止める・消す・再開するのは `scripts/eating-out`（使い方は引数なしで出る）。コマンドが効かないときは、`cloudflare.config.ts` の `allStopped` の、止める環境を `"true"` にして出す。消すのは値と確かめた記録だけで、店の名前・呼び名・ドメインは、止めた店を見分け直すために残す
