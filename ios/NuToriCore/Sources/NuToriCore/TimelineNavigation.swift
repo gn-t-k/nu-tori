@@ -35,13 +35,13 @@ public struct TimelineNavigation: Equatable, Sendable {
         case .goalScreenRequested(let entry):
             hideCameraNotice()
             guard snapshot.goalOverview != nil else { return [] }
-            push(.goalScreen(entry))
+            return push(.goalScreen(entry))
         case .weeklyReviewRequested(let day, let entry):
-            push(.weeklyReview(monday: day.startOfWeek, entry: entry))
+            return push(.weeklyReview(monday: day.startOfWeek, entry: entry))
         case .weightScreenRequested(let day):
-            push(.weightScreen(day))
+            return push(.weightScreen(day))
         case .mealRequested(let mealId):
-            push(.meal(mealId))
+            return push(.meal(mealId))
         case .returnedToTimeline:
             path = []
         case .pathChanged(let changed):
@@ -227,9 +227,11 @@ public struct TimelineNavigation: Equatable, Sendable {
 
     private var recordedInWeightEntry = false
 
-    private mutating func push(_ route: Route) {
+    // キーボードを出したまま画面を積むと、戻ったときに、入力欄と会話の下のほうがキーボードの裏に隠れる
+    private mutating func push(_ route: Route) -> [Effect] {
         presentation = nil
         path.append(route)
+        return [.dismissKeyboard]
     }
 
     private mutating func closeCamera() {
