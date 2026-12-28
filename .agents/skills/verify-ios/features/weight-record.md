@@ -5,11 +5,14 @@
 ## Sub-features
 
 - `weight-record-composer` 入力欄の体重のシートで記録すると、タイムラインに出る
+- `weight-record-initial-value` シートは、前回の体重か、ヘルスケアの最新の体重から始まる。どちらも無ければキーボードが出て、打って記録できる
 - `weight-record-notice` 知らせの時刻を過ぎて今日の記録が無いと、タイムラインに体重の知らせが出て、その中で記録できる
 - `weight-correct` 体重の画面で直すと、タイムラインの値が変わる
+- `weight-history` 体重の画面の「すべての記録」（`weight-history-link`）で、使い始めた日までの記録が並ぶ
 - `weight-screen-entries` 目標の画面の体重の傾向のカードと、週の振り返りの「体重」の節の「体重の記録 ›」から体重の画面を開く
 - `weight-offline` 電波が無くても記録した体重がタイムラインに出て、送信待ちと読み上げる
 - `weight-rejected` サーバーが受け付けなかった記録について1行出る
+- `weight-health-unavailable` ヘルスケアの書き込みを断っても、ヘルスケアが返事をしなくても、体重を記録できる
 - `weight-health-import` ヘルスケアの体重が、取り込み元の名前つきでタイムラインに出る
 
 ## How to get to it (user POV)
@@ -27,15 +30,21 @@ Preconditions:
 - なし（アカウント `signed-in` と、行ごとの API の場面が、サインイン済みの状態と記録を作る）
 
 - **入力欄から記録する。** `$S/ui-test.sh RecordWeightFromComposerUITests`
+- **シートの始めの値。** `$S/ui-test.sh RecordFirstWeightUITests HealthWeightInitialValueUITests`
+- **シートの高さ。** `$S/ui-test.sh WeightEntrySheetHeightWithPreviousWeightUITests WeightEntrySheetHeightAfterChangingValueUITests WeightEntrySheetHeightAfterExpandingUITests`
+- **いちばん大きな文字。** `$S/ui-test.sh RecordWeightAtLargestTextUITests WeightEntrySheetHeightAtLargestTextUITests`
 - **知らせから記録する。** `$S/ui-test.sh WeightNoticeAfterNoticeTimeUITests`。記録がタイムラインに出るかはテストが見ないので、回のフォルダの `evidence/attachments/` の画面「知らせの中で記録した」で見る
+- **体重の行が並ぶ・行から潜る。** `$S/ui-test.sh TimelineWeightRecordsUITests OpenWeightAboveMealPhotoUITests`
 - **直す。** `$S/ui-test.sh CorrectWeightFromWeightScreenUITests`
+- **すべての記録。** `$S/ui-test.sh DaySummaryFromTodayIntakeUITests` の `test_日のまとめの体重の行から体重の画面とすべての記録へ潜れること`
 - **目標の画面と週の振り返りから開く。** `$S/ui-test.sh OpenGoalFromDaySummaryAndWeightScreenUITests` の `test_目標の画面の体重の記録から体重の画面を開き戻ると目標の画面に戻ること`。`$S/ui-test.sh OpenWeeklyReviewAndGoalFromMondayTimelineUITests` の `test_週の振り返りの体重の記録からその週の日曜の体重の画面を開くこと`
 - **電波が無いとき。** `$S/ui-test.sh RecordWeightOfflineUITests`
-- **受け付けなかったとき。** `$S/ui-test.sh RejectedWeightRecordUITests`
+- **受け付けなかったとき。** `$S/ui-test.sh RejectedWeightRecordUITests CorrectWeightFromWeightScreenRejectedUITests`
+- **ヘルスケアが使えないとき。** `$S/ui-test.sh RecordWeightWhenHealthDeniedUITests RecordWeightWhileHealthUnresponsiveUITests`
 - **ヘルスケアの取り込み。** `$S/ui-test.sh ImportedHealthWeightAfterPullUITests`。体重と取り込み元の名前が同じ行に出るかはテストが見ないので、回のフォルダの `evidence/attachments/` の画面「初回の取得のあとに取り込んだ体重」で見る
 - **手で見るとき。** `$S/launch.sh "$run" signed-in previous-day` で開き、`composer-weight` を押す
 
 ## Gotchas
 
 - タイムラインの体重の知らせ（知らせの時刻を過ぎた場面）にもステッパーと「記録」があるので、手で押すときは `snapshot_ui` の並びでシートの中のものを選ぶ。`snapshot_ui` には、シートの入れ物の `weight-entry-sheet` は出ない
-- 本物のヘルスケアへの書き込みと読み取りは差し替えている。ヘルスケアに触れた PR は `docs/agents/ios-release.md` のとおり実機で確かめる
+- 本物のヘルスケアへの書き込みと読み取りは差し替えている。ヘルスケアに触れた PR は `docs/agents/ios-release.md` のとおり実機で確かめる。`RecordWeightToHealthOnDeviceUITests` は本物のヘルスケアを使う実機のためのテストなので、`ui-test.sh` では回さない
