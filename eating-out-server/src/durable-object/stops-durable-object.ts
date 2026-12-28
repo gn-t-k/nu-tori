@@ -1,4 +1,4 @@
-import { and, eq, notExists } from "drizzle-orm";
+import { and, eq, gte, isNull, notExists, or } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/durable-sqlite";
 import { DurableObject } from "cloudflare:workers";
 import { match } from "ts-pattern";
@@ -22,6 +22,16 @@ export class StopsDurableObject extends DurableObject<Env> {
       .select({ scope: stops.scope, target: stops.target })
       .from(stops)
       .where(isOpen(db))
+      .all()
+      .map(toStopTarget);
+  }
+
+  listStopsInEffectSince(since: Date): StopTarget[] {
+    return drizzle(this.ctx.storage)
+      .select({ scope: stops.scope, target: stops.target })
+      .from(stops)
+      .leftJoin(stopEnds, eq(stopEnds.stopId, stops.id))
+      .where(or(isNull(stopEnds.stopId), gte(stopEnds.endedAt, since)))
       .all()
       .map(toStopTarget);
   }

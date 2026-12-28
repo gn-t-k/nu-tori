@@ -8,7 +8,9 @@ import {
   text,
   unique,
 } from "drizzle-orm/sqlite-core";
+import { reasonsOfRememberedRows } from "../domain/check-menu-rows";
 import { failureReasons } from "../domain/failure-reason";
+import { nutrientUnits } from "../domain/search-answer";
 
 const shops = sqliteTable("shops", {
   id: integer("id").primaryKey(),
@@ -125,7 +127,7 @@ const menuItemSizeNutrients = sqliteTable(
       .references(() => menuItemSizes.id, { onDelete: "cascade" }),
     nutrient: text("nutrient").notNull(),
     amount: real("amount").notNull(),
-    unit: text("unit").notNull(),
+    unit: text("unit", { enum: nutrientUnits }).notNull(),
   },
   (table) => [index("menu_item_size_nutrients_menu_item_size_id").on(table.menuItemSizeId)],
 );
@@ -139,7 +141,7 @@ const menuRejectedSizes = sqliteTable(
       .references(() => menus.id, { onDelete: "cascade" }),
     name: text("name").notNull(),
     size: text("size"),
-    reason: text("reason").notNull(),
+    reason: text("reason", { enum: reasonsOfRememberedRows }).notNull(),
   },
   (table) => [index("menu_rejected_sizes_menu_id").on(table.menuId)],
 );

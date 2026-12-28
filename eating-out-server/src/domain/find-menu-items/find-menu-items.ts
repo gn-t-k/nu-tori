@@ -1,5 +1,5 @@
 import { normalizeName } from "../normalize-name";
-import type { Menu, MenuItem } from "../menu";
+import { maximumNameLength, maximumSizeLength, type Menu, type MenuItem } from "../menu";
 
 export type MenuSearchResult =
   | { result: "matched"; match: "exact" | "name"; items: MenuItem[] }
@@ -22,8 +22,6 @@ export const findMenuItems = (menu: Menu, words: string): MenuSearchResult => {
     : toResult(hitsWithoutAskedSize, "name");
 };
 
-const maximumNameLength = 80;
-const maximumSizeLength = 20;
 const maximumWordsLength = maximumNameLength + maximumSizeLength;
 
 type Candidate = { name: string; sizes: (string | null)[]; item: MenuItem | "rejected" };
