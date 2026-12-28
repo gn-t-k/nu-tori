@@ -7,9 +7,9 @@
         MealFeedbackView(
             feedback: MealFeedbackItem(
                 mealId: UUID(),
-                body: "記録した分では、今日はあと約 1,400 kcal 使えます。いまのカレーライス 2 杯半ほどの量です。",
+                body: "カレーは脂質が多めなので、夜は焼き魚や豆腐にすると、バランスがとれます。",
                 prompt: sample.prompt),
-            answer: { _ in }, openAccount: {}
+            answer: { _ in }, writeInterest: {}, openAccount: {}
         )
         .padding()
         .background(Color(.systemGroupedBackground))

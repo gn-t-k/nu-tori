@@ -10,7 +10,7 @@ struct PersonalNoteEditScreen: View {
     var body: some View {
         List {
             Section {
-                TextField("例：えびは食べられない", text: $typedBody, axis: .vertical)
+                TextField("例：\(subject.example)", text: $typedBody, axis: .vertical)
                     .focused($isFocused)
                     .accessibilityIdentifier("personal-note-body")
                     .onChange(of: typedBody) { _, typed in
@@ -20,9 +20,14 @@ struct PersonalNoteEditScreen: View {
                         }
                     }
             } footer: {
-                if let exceededLimit {
-                    Text(exceededLimit.reason)
-                        .accessibilityIdentifier("personal-note-exceeded-limit")
+                VStack(alignment: .leading) {
+                    if let explanation = subject.explanation {
+                        Text(explanation)
+                    }
+                    if let exceededLimit {
+                        Text(exceededLimit.reason)
+                            .accessibilityIdentifier("personal-note-exceeded-limit")
+                    }
                 }
             }
             if case .existing(_, let delete) = subject {
@@ -32,7 +37,7 @@ struct PersonalNoteEditScreen: View {
                 }
             }
         }
-        .navigationTitle("覚えていること")
+        .navigationTitle(subject.title)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .cancellationAction) {
@@ -65,11 +70,34 @@ struct PersonalNoteEditScreen: View {
     enum Subject {
         case new
         case existing(PersonalNote, delete: () -> Void)
+        case mealFeedbackInterest
 
         fileprivate var note: PersonalNote? {
             switch self {
             case .existing(let note, delete: _): note
-            case .new: nil
+            case .new, .mealFeedbackInterest: nil
+            }
+        }
+
+        fileprivate var title: String {
+            switch self {
+            case .new, .existing: "覚えていること"
+            case .mealFeedbackInterest: "知りたいこと"
+            }
+        }
+
+        fileprivate var example: String {
+            switch self {
+            case .new, .existing: "えびは食べられない"
+            case .mealFeedbackInterest: "腸活したい。鉄分も気になる"
+            }
+        }
+
+        fileprivate var explanation: String? {
+            switch self {
+            case .new, .existing: nil
+            case .mealFeedbackInterest:
+                "「\(PersonalNotesScreen.title)」に入り、いつでも直したり消したりできます。"
             }
         }
     }

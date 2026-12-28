@@ -225,7 +225,7 @@
                     ? [
                         MealFeedback(
                             mealId: Self.mealWithFeedback.meal.id,
-                            body: "記録した分では、今日はあと約 1,400 kcal 使えます。いまの親子丼 2 杯半ほどの量です。",
+                            body: "親子丼は卵と鶏肉でたんぱく質がしっかりとれるので、次は野菜の多い汁物が合います。",
                             asksSetting: true)
                     ] : []
             }
