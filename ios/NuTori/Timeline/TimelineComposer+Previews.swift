@@ -13,6 +13,10 @@
                 canSend: sample.draft.canSend && sample.loadingPhotoCount == 0,
                 isSending: false,
                 requiresSubscription: sample.requiresSubscription,
+                intake: DayIntake.sample(
+                    of: .sample(mealCount: 1), againstGuide: true,
+                    addingDishCount: sample.usualDishCount),
+                intakeOpensDayList: true,
                 preparingWeightEntry: sample.preparingWeightEntry,
                 showsCameraNotice: sample.showsCameraNotice,
                 showsUsualDishes: true,
@@ -21,6 +25,7 @@
                 addMealMenuRequests: 0,
                 row: { draft, _ in sample.row(for: draft) },
                 loadPhoto: { photoId in UIImage.sampleMealPhoto(for: photoId) },
+                onIntake: {},
                 onEdit: { _ in },
                 onAttachUsualDish: { _ in },
                 onRemoveUsualDish: { _ in },
@@ -143,7 +148,7 @@
                 }
             }
 
-            private var usualDishCount: Int {
+            var usualDishCount: Int {
                 switch self {
                 case .usualDishesAttached, .usualDishesAndPhoto: 2
                 case .idle, .preparingWeightEntry, .cameraNotPermitted, .writing,

@@ -78,7 +78,7 @@ extension TimelineTests {
                         == [.goalSetupNotice(notice)])
             }
 
-            @Test("帯の下の1行に出さないこと")
+            @Test("上端の1行に出さないこと")
             func hasNoUnansweredLine() {
                 #expect(timeline.unansweredNoticeLines.isEmpty)
             }
