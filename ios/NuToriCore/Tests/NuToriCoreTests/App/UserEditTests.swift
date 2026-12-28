@@ -1,5 +1,4 @@
 import Foundation
-import NuToriAPI
 import NuToriCore
 import Testing
 
@@ -168,52 +167,14 @@ struct UserEditTests {
         }
     }
 
-    @Suite("返事が示した食事の直し方をまとめて当てる編集")
-    struct MealCorrections {
-        static let curryId = UUID()
-        static let dressingId = UUID()
+    @Suite("返事と一緒に当たった食事の直しを、元に戻す編集")
+    struct MealCorrectionsUndo {
+        @Test("観測に送らず、そのまま同期すること")
+        func reportsNothing() {
+            let aftermath = UserEdit.undoMealCorrections(aiUtteranceId: UUID()).aftermath(in: .gmt)
 
-        let quantity = MealCorrection.dishQuantity(
-            dishId: curryId, name: "カレーライス", change: .init(unit: "人前", from: 1, to: 0.5))
-        let name = MealCorrection.dishName(dishId: UUID(), name: "納豆ごはん", toName: "卵かけごはん")
-        let dishDeletion = MealCorrection.dishDeletion(dishId: UUID(), name: "味噌汁")
-        let ingredientDeletion = MealCorrection.ingredientDeletion(
-            ingredientId: dressingId, name: "ドレッシング")
-
-        @Test("名前の直しを含むときだけ、推定が終わるまで追いかけること")
-        func followsEstimationOnlyAfterRename() {
-            #expect(
-                UserEdit.applyMealCorrections([quantity, name]).aftermath(in: .gmt).followUp
-                    == .estimation)
-            #expect(
-                UserEdit.applyMealCorrections([quantity, dishDeletion]).aftermath(in: .gmt).followUp
-                    == .sync)
-        }
-
-        @Test("料理の削除を含むときだけ、栄養を書き出し直すこと")
-        func exportsOnlyAfterDeletingDish() {
-            #expect(
-                UserEdit.applyMealCorrections([quantity, dishDeletion]).healthExport == .nutrition)
-            #expect(
-                UserEdit.applyMealCorrections([quantity, name, ingredientDeletion]).healthExport
-                    == .none)
-        }
-
-        @Test("料理を消すだけなら料理を消したこと、ほかは料理を直したことだけを観測に送ること")
-        func reportsExistingEvents() {
-            #expect(
-                UserEdit.applyMealCorrections([dishDeletion]).aftermath(in: .gmt).usage
-                    == .written(.dishDeleted))
-            #expect(
-                UserEdit.applyMealCorrections([quantity, dishDeletion]).aftermath(in: .gmt).usage
-                    == .written(.dishCorrected))
-        }
-
-        @Test("直すすべての料理と材料の、前に受け付けられなかった行を置き換えること")
-        func replacesEveryRecord() {
-            #expect(
-                UserEdit.applyMealCorrections([quantity, ingredientDeletion]).aftermath(in: .gmt)
-                    .replacedRecordIds == [Self.curryId, Self.dressingId])
+            #expect(aftermath.usage == .none)
+            #expect(aftermath.followUp == .sync)
         }
     }
 

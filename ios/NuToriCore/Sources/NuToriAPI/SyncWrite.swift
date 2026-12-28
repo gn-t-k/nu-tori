@@ -32,4 +32,5 @@ public enum SyncWrite: Sendable, Equatable {
     case answerPersonalNoteQuestion(
         writeId: UUID, sentTextId: UUID, changeId: UUID, remembers: Bool)
     case undoPersonalNoteChange(writeId: UUID, sentTextId: UUID, changeId: UUID)
+    case undoMealCorrections(writeId: UUID, aiUtteranceId: UUID)
 }

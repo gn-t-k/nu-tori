@@ -6,11 +6,11 @@ public struct TimelineReply: Hashable, Sendable {
     public let body: String
     public let isGrowing: Bool
     public let referencedMeals: [MealCard]
-    public let mealCorrections: MealCorrectionOffer?
+    public let mealCorrections: ReplyMealCorrections?
 
     public init(
         id: UUID, sentTextId: UUID, body: String, isGrowing: Bool,
-        referencedMeals: [MealCard], mealCorrections: MealCorrectionOffer?
+        referencedMeals: [MealCard], mealCorrections: ReplyMealCorrections?
     ) {
         self.id = id
         self.sentTextId = sentTextId

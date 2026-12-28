@@ -10,6 +10,7 @@ nonisolated final class CachedAiUtterance {
     var sentTextId: UUID
     var mealIds: [UUID]
     var mealCorrections: [StoredMealCorrection]
+    var mealCorrectionsUndone: Bool
 
     init(_ utterance: AiUtterance) {
         utteranceId = utterance.id
@@ -17,6 +18,7 @@ nonisolated final class CachedAiUtterance {
         sentTextId = UUID()
         mealIds = []
         mealCorrections = []
+        mealCorrectionsUndone = false
         apply(utterance)
     }
 
@@ -25,60 +27,76 @@ nonisolated final class CachedAiUtterance {
         sentTextId = utterance.sentTextId
         mealIds = utterance.mealIds
         mealCorrections = utterance.mealCorrections.map(StoredMealCorrection.init)
+        mealCorrectionsUndone = utterance.mealCorrectionsUndone
     }
 
     func aiUtterance() -> AiUtterance {
         AiUtterance(
             id: utteranceId, body: body, sentTextId: sentTextId, mealIds: mealIds,
-            mealCorrections: mealCorrections.compactMap { $0.mealCorrection() })
+            mealCorrections: mealCorrections.compactMap { $0.mealCorrection() },
+            mealCorrectionsUndone: mealCorrectionsUndone)
     }
 
     nonisolated struct StoredMealCorrection: Codable {
         var type: String
-        var recordId: UUID
+        var mealId: UUID
+        var dishId: UUID
         var name: String
+        var ingredientId: UUID?
+        var dishName: String?
         var toName: String?
         var unit: String?
         var fromQuantity: Double?
         var toQuantity: Double?
 
         init(_ correction: MealCorrection) {
-            switch correction {
-            case .dishQuantity(let dishId, let name, let change):
-                (type, recordId, self.name) = ("dish_quantity", dishId, name)
-                (unit, fromQuantity, toQuantity) = (change.unit, change.from, change.to)
-            case .dishName(let dishId, let name, let toName):
-                (type, recordId, self.name) = ("dish_name", dishId, name)
+            mealId = correction.mealId
+            dishId = correction.dishId
+            name = correction.name
+            switch correction.change {
+            case .dishQuantity(let quantity):
+                type = "dish_quantity"
+                (unit, fromQuantity, toQuantity) = (quantity.unit, quantity.from, quantity.to)
+            case .dishName(let toName):
+                type = "dish_name"
                 self.toName = toName
-            case .dishDeletion(let dishId, let name):
-                (type, recordId, self.name) = ("dish_deletion", dishId, name)
-            case .ingredientQuantity(let ingredientId, let name, let change):
-                (type, recordId, self.name) = ("ingredient_quantity", ingredientId, name)
-                (unit, fromQuantity, toQuantity) = (change.unit, change.from, change.to)
-            case .ingredientDeletion(let ingredientId, let name):
-                (type, recordId, self.name) = ("ingredient_deletion", ingredientId, name)
+            case .dishDeletion:
+                type = "dish_deletion"
+            case .ingredientQuantity(let ingredient, let quantity):
+                type = "ingredient_quantity"
+                (ingredientId, dishName) = (ingredient.ingredientId, ingredient.dishName)
+                (unit, fromQuantity, toQuantity) = (quantity.unit, quantity.from, quantity.to)
+            case .ingredientDeletion(let ingredient):
+                type = "ingredient_deletion"
+                (ingredientId, dishName) = (ingredient.ingredientId, ingredient.dishName)
             }
         }
 
         func mealCorrection() -> MealCorrection? {
-            switch (type, toName, quantityChange) {
-            case ("dish_quantity", _, let change?):
-                .dishQuantity(dishId: recordId, name: name, change: change)
-            case ("dish_name", let toName?, _):
-                .dishName(dishId: recordId, name: name, toName: toName)
-            case ("dish_deletion", _, _): .dishDeletion(dishId: recordId, name: name)
-            case ("ingredient_quantity", _, let change?):
-                .ingredientQuantity(ingredientId: recordId, name: name, change: change)
-            case ("ingredient_deletion", _, _):
-                .ingredientDeletion(ingredientId: recordId, name: name)
+            change.map { MealCorrection(mealId: mealId, dishId: dishId, name: name, change: $0) }
+        }
+
+        private var change: MealCorrection.Change? {
+            switch (type, ingredient, quantity) {
+            case ("dish_quantity", _, let quantity?): .dishQuantity(quantity)
+            case ("dish_name", _, _): toName.map { .dishName(to: $0) }
+            case ("dish_deletion", _, _): .dishDeletion
+            case ("ingredient_quantity", let ingredient?, let quantity?):
+                .ingredientQuantity(ingredient, quantity)
+            case ("ingredient_deletion", let ingredient?, _): .ingredientDeletion(ingredient)
             // swiftlint:disable:next no_default_in_switch - 置き場の文字列は、知らない値を読めないとみなす
             default: nil
             }
         }
 
-        private var quantityChange: MealCorrection.QuantityChange? {
+        private var quantity: MealCorrection.Quantity? {
             guard let unit, let fromQuantity, let toQuantity else { return nil }
             return .init(unit: unit, from: fromQuantity, to: toQuantity)
+        }
+
+        private var ingredient: MealCorrection.IngredientPlace? {
+            guard let ingredientId, let dishName else { return nil }
+            return .init(ingredientId: ingredientId, dishName: dishName)
         }
     }
 }

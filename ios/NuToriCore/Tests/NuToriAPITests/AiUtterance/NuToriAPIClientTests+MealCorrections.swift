@@ -5,12 +5,16 @@ import Testing
 @testable import NuToriAPI
 
 extension NuToriAPIClientTests {
-    @Suite("返事に付く食事の直し方")
+    @Suite("返事に付く、当てた食事の直し")
     struct MealCorrections {
+        static let mealId = UUID(uuidString: "00000000-0000-4000-8000-0000000000f1")!
         static let dishId = UUID(uuidString: "00000000-0000-4000-8000-0000000000d1")!
         static let ingredientId = UUID(uuidString: "00000000-0000-4000-8000-0000000000e1")!
+        static let place = """
+            "mealId":"\(mealId.canonicalString)","dishId":"\(dishId.canonicalString)"
+            """
 
-        static func pulledReply(mealCorrections: String) async throws -> SyncedAiUtterance {
+        static func pulledReply(_ correctionFields: String) async throws -> SyncedAiUtterance {
             let replyId = "00000000-0000-4000-8000-0000000000a1"
             let client = NuToriAPIClient(
                 serverURL: URL(string: "https://api.example")!,
@@ -18,9 +22,9 @@ extension NuToriAPIClientTests {
                     json: """
                         {"changes":[
                           {"sequence":1,"kind":"ai_utterance","recordId":"\(replyId)",
-                           "record":{"id":"\(replyId)","body":"半分に直しますね。",
+                           "record":{"id":"\(replyId)","body":"半分に直しました。",
                              "sentTextId":"00000000-0000-4000-8000-0000000000b1",
-                             "mealIds":[]\(mealCorrections)}}
+                             "mealIds":[]\(correctionFields)}}
                         ],"hasMore":false,"nextAfterSequence":1,"startedOn":"2026-09-29"}
                         """),
                 appBuildGate: .sample,
@@ -37,66 +41,76 @@ extension NuToriAPIClientTests {
 
         struct UnexpectedChange: Error {}
 
-        @Test("5つの直し方を、届いた順に読むこと")
+        static func correction(_ name: String, _ change: MealCorrection.Change) -> MealCorrection {
+            MealCorrection(mealId: mealId, dishId: dishId, name: name, change: change)
+        }
+
+        @Test("5つの直しと、元に戻した印を、届いた順に読むこと")
         func readsEveryType() async throws {
             let reply = try await Self.pulledReply(
-                mealCorrections: """
-                    ,"mealCorrections":[
-                      {"type":"dish_quantity","dishId":"\(Self.dishId.canonicalString)",
-                       "name":"カレーライス","unit":"人前","fromQuantity":1,"toQuantity":0.5},
-                      {"type":"dish_name","dishId":"\(Self.dishId.canonicalString)",
-                       "name":"納豆ごはん","toName":"卵かけごはん"},
-                      {"type":"dish_deletion","dishId":"\(Self.dishId.canonicalString)","name":"味噌汁"},
-                      {"type":"ingredient_quantity","ingredientId":"\(Self.ingredientId.canonicalString)",
-                       "name":"ご飯","unit":"g","fromQuantity":200,"toQuantity":250},
-                      {"type":"ingredient_deletion",
-                       "ingredientId":"\(Self.ingredientId.canonicalString)","name":"ドレッシング"}
-                    ]
-                    """)
+                """
+                ,"mealCorrectionsUndone":true,"mealCorrections":[
+                  {"type":"dish_quantity",\(Self.place),
+                   "name":"カレーライス","unit":"人前","fromQuantity":1,"toQuantity":0.5},
+                  {"type":"dish_name",\(Self.place),"name":"納豆ごはん","toName":"卵かけごはん"},
+                  {"type":"dish_deletion",\(Self.place),"name":"味噌汁"},
+                  {"type":"ingredient_quantity",\(Self.place),
+                   "ingredientId":"\(Self.ingredientId.canonicalString)","dishName":"親子丼",
+                   "name":"ご飯","unit":"g","fromQuantity":200,"toQuantity":250},
+                  {"type":"ingredient_deletion",\(Self.place),
+                   "ingredientId":"\(Self.ingredientId.canonicalString)","dishName":"サラダ",
+                   "name":"ドレッシング"}
+                ]
+                """)
 
+            #expect(reply.mealCorrectionsUndone)
             #expect(
                 reply.mealCorrections == [
-                    .dishQuantity(
-                        dishId: Self.dishId, name: "カレーライス",
-                        change: .init(unit: "人前", from: 1, to: 0.5)),
-                    .dishName(dishId: Self.dishId, name: "納豆ごはん", toName: "卵かけごはん"),
-                    .dishDeletion(dishId: Self.dishId, name: "味噌汁"),
-                    .ingredientQuantity(
-                        ingredientId: Self.ingredientId, name: "ご飯",
-                        change: .init(unit: "g", from: 200, to: 250)),
-                    .ingredientDeletion(ingredientId: Self.ingredientId, name: "ドレッシング"),
+                    Self.correction(
+                        "カレーライス", .dishQuantity(.init(unit: "人前", from: 1, to: 0.5))),
+                    Self.correction("納豆ごはん", .dishName(to: "卵かけごはん")),
+                    Self.correction("味噌汁", .dishDeletion),
+                    Self.correction(
+                        "ご飯",
+                        .ingredientQuantity(
+                            .init(ingredientId: Self.ingredientId, dishName: "親子丼"),
+                            .init(unit: "g", from: 200, to: 250))),
+                    Self.correction(
+                        "ドレッシング",
+                        .ingredientDeletion(
+                            .init(ingredientId: Self.ingredientId, dishName: "サラダ"))),
                 ])
         }
 
-        @Test("知らない種類と、欄が足りないか型の違うものだけを読み飛ばし、本文と残りの直し方を読むこと")
+        @Test("知らない種類と、欄が足りないか型の違うものだけを読み飛ばし、本文と残りの直しを読むこと")
         func skipsUnreadableElements() async throws {
             let reply = try await Self.pulledReply(
-                mealCorrections: """
-                    ,"mealCorrections":[
-                      {"type":"meal_time","mealId":"00000000-0000-4000-8000-0000000000f1","name":"昼"},
-                      {"type":"dish_quantity","dishId":"\(Self.dishId.canonicalString)",
-                       "name":"カレーライス","unit":"人前","fromQuantity":1},
-                      {"type":"dish_quantity","dishId":"\(Self.dishId.canonicalString)",
-                       "name":"カレーライス","unit":"人前","fromQuantity":"1","toQuantity":0.5},
-                      {"type":"dish_deletion","dishId":"not-a-uuid","name":"味噌汁"},
-                      {"type":"ingredient_deletion",
-                       "ingredientId":"\(Self.ingredientId.canonicalString)","name":"ドレッシング"}
-                    ]
-                    """)
+                """
+                ,"mealCorrections":[
+                  {"type":"meal_time",\(Self.place),"name":"昼"},
+                  {"type":"dish_quantity",\(Self.place),
+                   "name":"カレーライス","unit":"人前","fromQuantity":1},
+                  {"type":"dish_quantity",\(Self.place),
+                   "name":"カレーライス","unit":"人前","fromQuantity":"1","toQuantity":0.5},
+                  {"type":"dish_name",\(Self.place),"name":"納豆ごはん"},
+                  {"type":"dish_deletion","dishId":"\(Self.dishId.canonicalString)","name":"味噌汁"},
+                  {"type":"ingredient_deletion",\(Self.place),
+                   "ingredientId":"not-a-uuid","dishName":"サラダ","name":"レタス"},
+                  {"type":"dish_deletion",\(Self.place),"name":"漬物"}
+                ]
+                """)
 
-            #expect(reply.body == "半分に直しますね。")
-            #expect(
-                reply.mealCorrections == [
-                    .ingredientDeletion(ingredientId: Self.ingredientId, name: "ドレッシング")
-                ])
+            #expect(reply.body == "半分に直しました。")
+            #expect(reply.mealCorrections == [Self.correction("漬物", .dishDeletion)])
         }
 
-        @Test("直し方の欄が無い返事は、直し方の無い返事として読むこと")
+        @Test("古いサーバーの、直しの欄が無い返事は、直しが無く、元に戻していない返事として読むこと")
         func readsReplyWithoutCorrections() async throws {
-            let reply = try await Self.pulledReply(mealCorrections: "")
+            let reply = try await Self.pulledReply("")
 
-            #expect(reply.body == "半分に直しますね。")
+            #expect(reply.body == "半分に直しました。")
             #expect(reply.mealCorrections.isEmpty)
+            #expect(!reply.mealCorrectionsUndone)
         }
     }
 }

@@ -357,6 +357,21 @@ struct PendingWriteEntryTests {
         }
     }
 
+    @Suite("食事の直しを元に戻す送り待ちを変換するとき")
+    struct MealCorrectionsUndoConversion {
+        @Test("返事の種類の名前で入り、同じ書き込みとして読み戻せること")
+        func roundTrips() throws {
+            let write = PendingAiUtteranceWrite(
+                enqueuedAt: SyncEngine.fixtureNow,
+                write: .undoMealCorrections(aiUtteranceId: UUID()))
+
+            let entry = try write.entry()
+
+            #expect(entry.kind == .aiUtterance)
+            #expect(try PendingAiUtteranceWrite(entry: entry) == write)
+        }
+    }
+
     @Suite("対象の日付を知らせがじかに持っていた版が残した、記録忘れの知らせの送り待ちを読むとき")
     struct LeftoverMissedWeightRecordNotice {
         let entry: PendingEntry

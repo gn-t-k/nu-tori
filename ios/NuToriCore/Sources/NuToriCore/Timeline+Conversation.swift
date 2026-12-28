@@ -82,15 +82,12 @@ extension Timeline {
                 uniquingKeysWith: { _, latest in latest })
             separateLines = rejectedLines.filter { linesBelowBubble[$0.sentText.id] != $0 }
             let replyIds = Set(conversation.replies.map(\.id))
-            let correctionTargets = MealCorrectionTargets(
-                cardsByMealId: conversation.replies.contains { !$0.mealCorrections.isEmpty }
-                    ? cardsByMealId : [:])
             let records = conversation.replies.filter { sentTextIds.contains($0.sentTextId) }.map {
                 TimelineReply(
                     id: $0.id, sentTextId: $0.sentTextId, body: $0.body, isGrowing: false,
                     // 消えた食事は並べない。跡を残すと、消したつもりのものが残る（#452）
                     referencedMeals: $0.mealIds.compactMap { cardsByMealId[$0] },
-                    mealCorrections: correctionTargets.offer(of: $0))
+                    mealCorrections: ReplyMealCorrections(of: $0, in: cardsByMealId))
             }
             let growing = conversation.streams.compactMap { sentTextId, stream in
                 sentTextIds.contains(sentTextId)

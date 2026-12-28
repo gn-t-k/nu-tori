@@ -1,13 +1,27 @@
 public import Foundation
 
-public enum MealCorrection: Hashable, Sendable {
-    case dishQuantity(dishId: UUID, name: String, change: QuantityChange)
-    case dishName(dishId: UUID, name: String, toName: String)
-    case dishDeletion(dishId: UUID, name: String)
-    case ingredientQuantity(ingredientId: UUID, name: String, change: QuantityChange)
-    case ingredientDeletion(ingredientId: UUID, name: String)
+public struct MealCorrection: Hashable, Sendable {
+    public let mealId: UUID
+    public let dishId: UUID
+    public let name: String
+    public let change: Change
 
-    public struct QuantityChange: Hashable, Sendable {
+    public init(mealId: UUID, dishId: UUID, name: String, change: Change) {
+        self.mealId = mealId
+        self.dishId = dishId
+        self.name = name
+        self.change = change
+    }
+
+    public enum Change: Hashable, Sendable {
+        case dishQuantity(Quantity)
+        case dishName(to: String)
+        case dishDeletion
+        case ingredientQuantity(IngredientPlace, Quantity)
+        case ingredientDeletion(IngredientPlace)
+    }
+
+    public struct Quantity: Hashable, Sendable {
         public let unit: String
         public let from: Double
         public let to: Double
@@ -16,6 +30,16 @@ public enum MealCorrection: Hashable, Sendable {
             self.unit = unit
             self.from = from
             self.to = to
+        }
+    }
+
+    public struct IngredientPlace: Hashable, Sendable {
+        public let ingredientId: UUID
+        public let dishName: String
+
+        public init(ingredientId: UUID, dishName: String) {
+            self.ingredientId = ingredientId
+            self.dishName = dishName
         }
     }
 }

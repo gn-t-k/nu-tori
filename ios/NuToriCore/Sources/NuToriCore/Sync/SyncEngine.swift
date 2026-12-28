@@ -264,6 +264,50 @@ public actor SyncEngine {
                     .undoChange(sentTextId: reading.sentTextId, changeId: changeId))))
     }
 
+    private func undoMealCorrections(aiUtteranceId: UUID) async throws -> Written {
+        guard let reply = try await store.aiUtterance(id: aiUtteranceId) else {
+            throw UnknownRecordError(recordId: aiUtteranceId)
+        }
+        let ingredients = try await store.ingredients()
+        guard !reply.mealCorrectionsUndone,
+            let undo = MealCorrectionUndo(
+                of: reply.mealCorrections, in: try await mealCardsById(ingredients: ingredients))
+        else { return .unwritten }
+        let restorations = try undo.quantities.compactMap { quantity -> SyncBoxResult? in
+            switch quantity {
+            case .dish(let dish, let value):
+                try DishEdit.correctingQuantity(of: dish, ingredients: ingredients, to: value).map {
+                    try DishSyncing().correcting($0, enqueuing: pending($0.write))
+                }
+            case .ingredient(let ingredient, let value):
+                try IngredientSyncing().correcting(
+                    ingredient, to: value,
+                    enqueuing: pending(.update(ingredientId: ingredient.id, quantity: value)))
+            }
+        }
+        return try await apply(
+            AiUtteranceSyncing().undoingMealCorrections(
+                of: reply, restoring: restorations,
+                enqueuing: pending(.undoMealCorrections(aiUtteranceId: aiUtteranceId))))
+    }
+
+    private func mealCardsById(ingredients: [Ingredient]) async throws -> [UUID: MealCard] {
+        let records = TimelineRecords(
+            meals: try await store.meals(),
+            mealEstimationStatuses: try await store.read(MealEstimationStatusSyncing.self) {
+                try $0.all()
+            },
+            dishes: try await store.dishes(),
+            dishEstimationStatuses: try await store.read(DishEstimationStatusSyncing.self) {
+                try $0.all()
+            },
+            ingredients: ingredients, sentTexts: [], sentTextStatuses: [], replies: [])
+        let cards = records.mealCards(
+            recordedOnThisDevice: [],
+            unsentDishWrites: UnsentDishWrite.byDishId(in: try await store.pendingEntries()))
+        return Dictionary(cards.map { ($0.meal.id, $0) }, uniquingKeysWith: { first, _ in first })
+    }
+
     private func apply(_ result: SyncBoxResult?) async throws -> Written {
         guard let result else { return .unwritten }
         try await writingCache { try await store.apply(result) }
@@ -574,8 +618,6 @@ public actor SyncEngine {
         case .deleteDish(let dish):
             try await deleteDish(id: dish.id)
             return .written(recordCount: 1)
-        case .applyMealCorrections(let corrections):
-            return await applyMealCorrections(corrections, in: timeZone)
         case .sendText(let draft):
             let sentText = try await sendText(draft.text)
             return sentText == nil ? .unwritten : .written(recordCount: 1)
@@ -606,40 +648,9 @@ public actor SyncEngine {
             return try await answerPersonalNoteQuestion(changeId: changeId, remembers: remembers)
         case .undoPersonalNoteChange(let changeId):
             return try await undoPersonalNoteChange(changeId: changeId)
+        case .undoMealCorrections(let aiUtteranceId):
+            return try await undoMealCorrections(aiUtteranceId: aiUtteranceId)
         }
-    }
-
-    private func applyMealCorrections(_ corrections: [MealCorrection], in timeZone: TimeZone)
-        async -> Written
-    {
-        var writtenCount = 0
-        for correction in corrections {
-            guard let edit = try? await mealCorrectionTargets().edit(applying: correction),
-                case .written? = try? await write(edit, in: timeZone)
-            else { continue }
-            writtenCount += 1
-        }
-        return writtenCount == 0 ? .unwritten : .written(recordCount: writtenCount)
-    }
-
-    private func mealCorrectionTargets() async throws -> MealCorrectionTargets {
-        let records = TimelineRecords(
-            meals: try await store.meals(),
-            mealEstimationStatuses: try await store.read(MealEstimationStatusSyncing.self) {
-                try $0.all()
-            },
-            dishes: try await store.dishes(),
-            dishEstimationStatuses: try await store.read(DishEstimationStatusSyncing.self) {
-                try $0.all()
-            },
-            ingredients: try await store.ingredients(), sentTexts: [], sentTextStatuses: [],
-            replies: [])
-        let cards = records.mealCards(
-            recordedOnThisDevice: [],
-            unsentDishWrites: UnsentDishWrite.byDishId(in: try await store.pendingEntries()))
-        return MealCorrectionTargets(
-            cardsByMealId: Dictionary(
-                cards.map { ($0.meal.id, $0) }, uniquingKeysWith: { first, _ in first }))
     }
 
     private func cachedDish(id dishId: UUID) async throws -> Dish {

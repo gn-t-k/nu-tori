@@ -1,5 +1,4 @@
 public import Foundation
-public import NuToriAPI
 
 public enum UserEdit: Sendable {
     case saveWeight(WeightEntry.Write)
@@ -15,7 +14,6 @@ public enum UserEdit: Sendable {
     case estimateIngredient(IngredientEstimateRequest)
     case deleteIngredient(Ingredient)
     case deleteDish(Dish)
-    case applyMealCorrections([MealCorrection])
     case sendText(TextDraft)
     case resendAsConversation(sentTextId: UUID, deletedMealCount: Int)
     case resendReply(sentTextId: UUID, reason: ClientUsageEvent.ReplyRegenerateReason)
@@ -28,6 +26,7 @@ public enum UserEdit: Sendable {
     case deletePersonalNote(PersonalNote)
     case answerPersonalNoteQuestion(changeId: UUID, remembers: Bool)
     case undoPersonalNoteChange(changeId: UUID)
+    case undoMealCorrections(aiUtteranceId: UUID)
 
     public func aftermath(in timeZone: TimeZone) -> Aftermath {
         switch self {
@@ -86,12 +85,6 @@ public enum UserEdit: Sendable {
                 replacing: ingredient.id, followUp: .sync, usage: .written(.dishCorrected))
         case .deleteDish(let dish):
             return Aftermath(replacing: dish.id, followUp: .sync, usage: .written(.dishDeleted))
-        case .applyMealCorrections(let corrections):
-            return Aftermath(
-                replacingEvery: corrections.map(\.recordId),
-                followUp: corrections.contains(where: \.renamesDish) ? .estimation : .sync,
-                usage: .written(
-                    corrections.allSatisfy(\.deletesDish) ? .dishDeleted : .dishCorrected))
         case .sendText(let draft):
             return Aftermath(replacing: nil, followUp: .replies, usage: .written(draft.sentEvent))
         case .resendAsConversation(let sentTextId, let deletedMealCount):
@@ -105,7 +98,7 @@ public enum UserEdit: Sendable {
         case .answerMealFeedbackQuestion, .setShowsMealFeedback, .setRemembersFromConversation,
             .setRemembersHealthConditions, .addPersonalNote,
             .rewritePersonalNote, .deletePersonalNote, .answerPersonalNoteQuestion,
-            .undoPersonalNoteChange:
+            .undoPersonalNoteChange, .undoMealCorrections:
             return Aftermath(replacing: nil, followUp: .sync, usage: .none)
         }
     }
@@ -116,8 +109,6 @@ public enum UserEdit: Sendable {
             .weightRecord
         case .deleteMeal, .deleteDish, .resendAsConversation:
             .nutrition
-        case .applyMealCorrections(let corrections):
-            corrections.contains(where: \.deletesDish) ? .nutrition : .none
         case .recordPhotoMeals, .recordUsualDishMeal, .correctMealTime,
             .addDish, .renameDish,
             .correctDishQuantity, .correctIngredientQuantity, .enterIngredient,
@@ -125,7 +116,7 @@ public enum UserEdit: Sendable {
             .answerMealFeedbackQuestion, .setShowsMealFeedback, .setRemembersFromConversation,
             .setRemembersHealthConditions, .addPersonalNote,
             .rewritePersonalNote, .deletePersonalNote, .answerPersonalNoteQuestion,
-            .undoPersonalNoteChange:
+            .undoPersonalNoteChange, .undoMealCorrections:
             .none
         }
     }
@@ -137,7 +128,7 @@ public enum UserEdit: Sendable {
     }
 
     public struct Aftermath: Equatable, Sendable {
-        public let replacedRecordIds: [UUID]
+        public let replacedRecordId: UUID?
         public let followUp: FollowUp
         public let usage: Usage
         public let requestsNutritionAuthorization: Bool
@@ -146,16 +137,7 @@ public enum UserEdit: Sendable {
             replacing replacedRecordId: UUID?, followUp: FollowUp, usage: Usage,
             requestsNutritionAuthorization: Bool = false
         ) {
-            self.init(
-                replacingEvery: [replacedRecordId].compactMap(\.self), followUp: followUp,
-                usage: usage, requestsNutritionAuthorization: requestsNutritionAuthorization)
-        }
-
-        init(
-            replacingEvery replacedRecordIds: [UUID], followUp: FollowUp, usage: Usage,
-            requestsNutritionAuthorization: Bool = false
-        ) {
-            self.replacedRecordIds = replacedRecordIds
+            self.replacedRecordId = replacedRecordId
             self.followUp = followUp
             self.usage = usage
             self.requestsNutritionAuthorization = requestsNutritionAuthorization
@@ -189,25 +171,5 @@ public enum UserEdit: Sendable {
     public enum Outcome: Equatable, Sendable {
         case unwritten
         case written(recordCount: Int)
-    }
-}
-
-extension MealCorrection {
-    fileprivate var recordId: UUID {
-        switch self {
-        case .dishQuantity(let dishId, _, _), .dishName(let dishId, _, _),
-            .dishDeletion(let dishId, _):
-            dishId
-        case .ingredientQuantity(let ingredientId, _, _), .ingredientDeletion(let ingredientId, _):
-            ingredientId
-        }
-    }
-
-    fileprivate var renamesDish: Bool {
-        if case .dishName = self { true } else { false }
-    }
-
-    fileprivate var deletesDish: Bool {
-        if case .dishDeletion = self { true } else { false }
     }
 }
