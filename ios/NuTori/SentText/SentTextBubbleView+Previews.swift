@@ -10,6 +10,7 @@
             regeneration: sample.regeneration,
             isMealUndelivered: { _ in sample.isMealUndelivered },
             openMeal: { _ in },
+            amountQuestion: { _ in nil },
             loadPhoto: { _, photoId in UIImage.sampleMealPhoto(for: photoId) }
         )
         .padding()

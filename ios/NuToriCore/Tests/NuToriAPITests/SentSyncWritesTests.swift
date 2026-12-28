@@ -95,6 +95,7 @@ struct SentSyncWritesTests {
                 .undoPersonalNoteChange(
                     writeId: UUID(), sentTextId: recordId, changeId: UUID()),
                 .undoMealCorrections(writeId: UUID(), aiUtteranceId: recordId),
+                .answerAmountQuestion(writeId: UUID(), mealId: UUID(), grams: 300),
             ]
             transport = .sync()
             client = NuToriAPIClient(
@@ -154,6 +155,7 @@ private enum SyncWriteCase: CaseIterable {
     case answerPersonalNoteQuestion
     case undoPersonalNoteChange
     case undoMealCorrections
+    case answerAmountQuestion
 
     init(_ write: SyncWrite) {
         switch write {
@@ -187,6 +189,7 @@ private enum SyncWriteCase: CaseIterable {
         case .answerPersonalNoteQuestion: self = .answerPersonalNoteQuestion
         case .undoPersonalNoteChange: self = .undoPersonalNoteChange
         case .undoMealCorrections: self = .undoMealCorrections
+        case .answerAmountQuestion: self = .answerAmountQuestion
         }
     }
 }

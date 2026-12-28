@@ -12,6 +12,10 @@ extension RecordCacheMock {
             cache.aiUtteranceCache
         }
 
+        public func amountQuestion(in cache: RecordCacheMock) -> AmountQuestionSyncing.Cache {
+            cache.amountQuestionCache
+        }
+
         public func dailyGuide(in cache: RecordCacheMock) -> DailyGuideSyncing.Cache {
             cache.dailyGuideCache
         }

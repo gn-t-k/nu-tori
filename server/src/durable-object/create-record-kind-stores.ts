@@ -2,6 +2,7 @@ import { drizzle } from "drizzle-orm/durable-sqlite";
 import { createAccountSettingsStore } from "../account-settings/durable-object/create-account-settings-store";
 import { createAiUtteranceStore } from "../ai-utterance/durable-object/create-ai-utterance-store";
 import { createCorrectedDishSnapshotStore } from "../ai-utterance/durable-object/create-corrected-dish-snapshot-store";
+import { createAmountQuestionStore } from "../amount-question/durable-object/create-amount-question-store";
 import { createDailyGuideStore } from "../daily-guide/durable-object/create-daily-guide-store";
 import type { RecordKindStores } from "../domain/record-kind-stores";
 import { writeEstimationEvents } from "../estimation/domain/write-estimation-events";
@@ -44,6 +45,7 @@ export const createRecordKindStores = (
   return {
     accountSettings: createAccountSettingsStore(db),
     aiUtterance: createAiUtteranceStore(db),
+    amountQuestion: createAmountQuestionStore(db),
     correctedDishSnapshot: createCorrectedDishSnapshotStore(db),
     dailyGuide: createDailyGuideStore(db),
     dish,

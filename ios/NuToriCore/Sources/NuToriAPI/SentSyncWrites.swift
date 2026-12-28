@@ -63,7 +63,8 @@
                 .deletePersonalNote(let writeId, _),
                 .answerPersonalNoteQuestion(let writeId, _, _, _),
                 .undoPersonalNoteChange(let writeId, _, _),
-                .undoMealCorrections(let writeId, _):
+                .undoMealCorrections(let writeId, _),
+                .answerAmountQuestion(let writeId, _, _):
                 writeId
             }
         }

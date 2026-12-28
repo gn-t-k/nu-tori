@@ -5,6 +5,8 @@ public enum SyncChange: Sendable, Equatable {
     case weightRecordDeletion(recordId: UUID)
     case accountSettings(SyncedAccountSettings)
     case aiUtterance(SyncedAiUtterance)
+    case amountQuestion(SyncedAmountQuestion)
+    case amountQuestionDeletion(mealId: UUID)
     case dailyGuide(SyncedDailyGuide)
     case dish(SyncedDish)
     case dishDeletion(dishId: UUID)

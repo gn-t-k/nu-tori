@@ -20,6 +20,7 @@
 - `meal-dish-enter-nutrition` 料理の画面の「栄養を数字で入れる」で数字を直すと、材料が料理の名前の1つにまとまり、「入力」の印が出る
 - `meal-ingredient-add` 「材料を足す」で名前と量だけ入れると、足した名前の行で推定を待つ。「栄養を自分で入れる」をオンにすると、推定を待たずに「入力」の印つきで足す
 - `meal-ingredient-delete` 材料の行を左へ送って消す。材料が1つだけのときは消す操作が出ない
+- `amount-question` 推定が届いた食事のカードの中で、ご飯・麺・食パンの量を聞く。答えるとカードのカロリーと今日の残りが変わり、質問は答えの1行に縮む。同じ答えが続くと「覚えました」と「元に戻す」が出る
 - `meal-feedback` 推定が届いたあと、食事のカードのすぐ下に食後のフィードバックが出る。最初の1つの下でだけ、どんなことを知りたいかを聞き、答えるとアカウント画面への入口に変わる。「何も出さない」を選ぶと出なくなり、アカウント画面のスイッチでも変えられる
 - `meal-feedback-interest` 最初のひとことの下で選んだか書いたことが、「あなたについて覚えること」の一覧に出る
 - `meal-delete` 食事を削除すると、カードが消え、今日の残りから食べた量が外れる
@@ -35,6 +36,7 @@
 - 料理の画面で量（`dish-quantity`）と名前（`dish-name`）を直す
 - 料理の画面で「栄養を数字で入れる」（`dish-enter-nutrition`）か「材料を足す」（`dish-add-ingredient`）を押し、シートで入れて「保存」を押す。材料の行を左へ送って「削除」を押す
 - 食事の画面のいちばん下の「食事を削除」（`meal-delete`）を押し、確かめの「食事を削除」を押す
+- 食事のカードの質問（`amount-question`）で、量のボタン（`amount-question-choice`）か「数字で入れる」（`amount-question-type`）を押す。答えたあとは「変える」（`amount-question-change`）、覚えたあとは「元に戻す」（`amount-question-undo`）を押す
 - 食後のフィードバック（`meal-feedback`）の下の問い（`meal-feedback-question`）で「どれくらい食べていいか」「たんぱく質・脂質・炭水化物のバランス」「体調や腸活、ビタミンなど細かい栄養」「何も出さない」（`meal-feedback-answer-energy`・`-balance`・`-micronutrients`・`-nothing`）のどれかを押すか、「自分で書く」（`meal-feedback-answer-write`）を押してシートに書き「保存」を押す。答えたあとは「アカウントを開く」（`meal-feedback-open-account`）を押す
 - 文章の食事は [送った文章と返事](./reply.md) から入る
 
@@ -57,12 +59,13 @@ Preconditions:
 - **「表示」の印。** `$S/ui-test.sh DishNutritionLabelBadgeUITests`
 - **栄養を数字で入れる・材料を足す・消す。** `$S/ui-test.sh CorrectDishNutritionUITests`。手で見るときは、下の「手で見るとき」の場面を `meal-ingredient-edit` に替える（足した材料の推定は終わらない）
 - **知りたいことを選ぶ・書く（`meal-feedback-interest`）。食後のフィードバックを止め、アカウント画面で戻す。** `$S/ui-test.sh AnswerMealFeedbackSettingUITests`。次の食事のひとことがそのテーマになるかは、サーバーの地図の[食後のフィードバック](../../verify-server/features/meal-feedback.md)で確かめる
+- **主食の量に答える・変える・元に戻す（`amount-question`）。** `$S/ui-test.sh AnswerAmountQuestionUITests`
 - **カードから潜る。** `$S/ui-test.sh OpenWrittenMealFromCardUITests`
 - **手で見るとき。** `$S/launch.sh "$run" signed-in meal-estimation UI_TEST_PICKED_PHOTOS=1` で開き、`composer-add-meal` を押してメニューの「写真を選ぶ」を押し（選ぶ画面を開かずに無地の写真を1枚選んだことになる）、写真が入力欄に載ったら `composer-send` を押す。撮影時刻を付けるときは、枚数の代わりに `UI_TEST_PICKED_PHOTOS_TAKEN_AT="2026:10:04 12:10:00,2026:10:04 19:30:00"` を渡す
 - **カメラを手で見るとき。** `$S/launch.sh "$run" signed-in meal-estimation UI_TEST_COMPOSER_DRAFTS=<名前>` で開き、「写真を撮る」を押す。同じ名前で開き直すと、送っていない写真と文が残っている（名前を渡さないと、起動のたびに空から始まる）
-- **閉じても開き直しても推定が届く。** UI テストは無い。上の「手で見るとき」に `UI_TEST_MEAL_ESTIMATION_PULLS=<回数>` を足して開く。推定中を返してから、その回数だけ取りに行くと推定が届く（取得は3秒おきなので、回数×3秒）
+- **閉じても開き直しても推定が届く。** UI テストは無い。上の「手で見るとき」に `UI_TEST_MEAL_ESTIMATION_PULLS=<回数>` を足して開く。推定中を返してから、その回数だけ取りに行くと推定が届く（取得は3秒おきなので、回数×3秒）。開き直すときは、ホームに戻って2秒ほど置いてから `xcrun simctl launch <UDID> app.nu-tori` を呼ぶ（すぐ呼ぶとホームのまま残ることがある。`launch.sh` は場面の始めに戻る）
   - 送ってすぐ閉じる: 回数を 6（約18秒）にし、写真を選んで `composer-send` を押したらすぐホームに戻る（`button` の `home`）。30 秒待って開き直し、すぐ `shot.sh` で画面を撮る。`meal-card` に親子丼が出ている
-  - 開き直した時点で推定中: 回数を 25（約75秒）にし、写真を選んで `composer-send` を押し、開いたまま 65 秒待つ（送ったあとに取りに行くのは 60 秒まで）。`shot.sh` で推定中のカードを撮り、ホームに戻ってすぐ開き直す。触らずに 20 秒待つと、`meal-card` に親子丼が出る
+  - 開き直した時点で推定中: 回数を 25（約75秒）にし、写真を選んで `composer-send` を押し、開いたまま 65 秒待つ（送ったあとに取りに行くのは 60 秒まで）。`shot.sh` で推定中のカードを撮り（もう推定が届いていたら、`launch.sh` からやり直す）、ホームに戻って開き直す。触らずに 20 秒待つと、`meal-card` に親子丼が出る
 
 ## Gotchas
 

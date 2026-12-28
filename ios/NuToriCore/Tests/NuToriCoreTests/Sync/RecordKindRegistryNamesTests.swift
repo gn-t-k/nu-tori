@@ -12,7 +12,7 @@ struct RecordKindRegistryNamesTests {
         #expect(deviceNames == ServerRecordKindNames.names)
         #expect(
             deviceNames == [
-                "account_settings", "ai_utterance", "daily_guide", "dish",
+                "account_settings", "ai_utterance", "amount_question", "daily_guide", "dish",
                 "dish_estimation_status", "expenditure_estimate", "goal", "ingredient", "meal",
                 "meal_estimation_status", "meal_feedback", "notice", "personal_note",
                 "personal_note_reading", "sent_text", "sent_text_status",

@@ -12,6 +12,7 @@ public struct TimelineSnapshot: Sendable {
     public let subscriptionStanding: SubscriptionStanding?
     public let usualDishCandidates: [UsualDishCandidate]
     public let undelivered: UndeliveredRecords
+    public let amountQuestionsByMealId: [UUID: AmountQuestionItem]
     public let composerExample: ComposerExample
 
     public init(
@@ -22,6 +23,7 @@ public struct TimelineSnapshot: Sendable {
         expenditureEstimates: [ExpenditureEstimate], subscriptionStatus: SubscriptionStatus?,
         undelivered: UndeliveredRecords, conversation: Timeline.Conversation,
         mealFeedbacks: [MealFeedback], showsMealFeedback: Bool?,
+        amountQuestions: [AmountQuestion],
         personalNoteReadings: [PersonalNoteReading], personalNotes: [PersonalNote],
         remembering: RememberingSetting,
         today: CalendarDay, now: Date, timeZone: TimeZone
@@ -36,6 +38,8 @@ public struct TimelineSnapshot: Sendable {
         self.firstDay = firstDay
         self.rejectedLines = rejectedLines
         self.meals = meals
+        amountQuestionsByMealId = AmountQuestionItem.itemsByMealId(
+            amountQuestions, meals: meals, notes: personalNotes)
         usualDishCandidates = UsualDishCandidate.candidates(of: usualDishes, among: meals)
         composerExample = ComposerExample(
             mealTimes: meals.map(\.meal).filter { $0.day == today }.map(\.eatenClockTime),

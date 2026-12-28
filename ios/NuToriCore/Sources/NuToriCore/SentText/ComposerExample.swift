@@ -11,7 +11,7 @@ public enum ComposerExample: Hashable, Sendable {
         case .lunchIdea: "例：昼なに食べよう？"
         case .dinnerIdea: "例：夜なに食べよう？"
         case .dayReview: "例：今日どうだった？"
-        case .caption: "例：ごはん少なめ"
+        case .caption: "例：ご飯300g"
         }
     }
 

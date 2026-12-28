@@ -8,6 +8,7 @@ extension SyncChange {
         case .weightRecord, .weightRecordDeletion: .weightRecord
         case .accountSettings: .accountSettings
         case .aiUtterance: .aiUtterance
+        case .amountQuestion, .amountQuestionDeletion: .amountQuestion
         case .dailyGuide: .dailyGuide
         case .dish, .dishDeletion: .dish
         case .dishEstimationStatus, .dishEstimationStatusDeletion: .dishEstimationStatus

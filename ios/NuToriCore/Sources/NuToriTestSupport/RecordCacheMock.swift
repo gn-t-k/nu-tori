@@ -7,6 +7,7 @@ public final class RecordCacheMock: Sendable {
 
     public let accountSettingsCache = MemorySingleRecordCache<AccountSettings>()
     public let aiUtteranceCache = MemoryKeyedRecordCache<AiUtterance, UUID>(id: \.id)
+    public let amountQuestionCache = MemoryKeyedRecordCache<AmountQuestion, UUID>(id: \.mealId)
     public let dailyGuideCache = MemoryKeyedRecordCache<DailyGuide, UUID>(id: \.id)
     public let dishCache = MemoryKeyedRecordCache<Dish, UUID>(id: \.id)
     public let dishEstimationStatusCache = MemoryKeyedRecordCache<

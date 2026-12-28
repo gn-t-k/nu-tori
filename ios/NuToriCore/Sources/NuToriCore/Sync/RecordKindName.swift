@@ -1,6 +1,7 @@
 public enum RecordKindName: String, Sendable, CaseIterable, Comparable {
     case accountSettings = "account-settings"
     case aiUtterance = "ai-utterance"
+    case amountQuestion = "amount-question"
     case dailyGuide = "daily-guide"
     case dish = "dish"
     case dishEstimationStatus = "dish-estimation-status"
@@ -26,6 +27,7 @@ public enum RecordKindName: String, Sendable, CaseIterable, Comparable {
         switch self {
         case .accountSettings: "account_settings"
         case .aiUtterance: "ai_utterance"
+        case .amountQuestion: "amount_question"
         case .dailyGuide: "daily_guide"
         case .dish: "dish"
         case .dishEstimationStatus: "dish_estimation_status"

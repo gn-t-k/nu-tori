@@ -344,6 +344,7 @@
             case mealEstimationRetry = "meal-estimation-retry"
             case mealEstimationRetryLimited = "meal-estimation-retry-limited"
             case mealFeedback = "meal-feedback"
+            case amountQuestion = "amount-question"
             case mealEdit = "meal-edit"
             case mealNutritionLabel = "meal-nutrition-label"
             case mealIngredientEdit = "meal-ingredient-edit"

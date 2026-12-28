@@ -10,6 +10,7 @@ iPhone アプリの、ユーザーから見た機能の索引。確かめる前�
 ## 機能
 
 - [サインインとアカウント](./account.md)
+- [タイムラインと今日の残り](./timeline.md)
 - [体重記録](./weight-record.md)
 - [食事の記録と推定](./meal-estimation.md)
 - [いつもの料理](./usual-dishes.md)

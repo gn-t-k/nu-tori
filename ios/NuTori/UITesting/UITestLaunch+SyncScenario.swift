@@ -60,6 +60,10 @@
                 return .init(
                     records: [], startedOn: today, estimatedDishes: Self.oyakodon(mealId:),
                     mealFeedback: "親子丼は卵と鶏肉でたんぱく質がしっかりとれるので、次は野菜の多い汁物が合います。")
+            case .amountQuestion:
+                return .init(
+                    records: [Self.riceQuestion(mealId: UUID(), ingredientId: UUID(), answer: 300)],
+                    startedOn: today, estimatedDishes: Self.oyakodonAskingRice(mealId:))
             case .mealEdit:
                 // 推定中の食事の画面を、画面の読み取りが遅い CI でも見られるよう、推定を時刻を直すまで終えない。推定が届く時機を、テストが時刻を直す操作で決める（#513）
                 return .init(
@@ -361,6 +365,31 @@
                 preconditionFailure("止めた時計から \(dayOffset) 日後の \(hour):\(minute) を作れない")
             }
             return date
+        }
+
+        nonisolated private static func oyakodonAskingRice(mealId: UUID) -> [SyncChange] {
+            let dishes = oyakodon(mealId: mealId)
+            let questions = dishes.compactMap { change -> SyncChange? in
+                guard case .ingredient(let ingredient) = change, ingredient.name == "ご飯" else {
+                    return nil
+                }
+                return riceQuestion(mealId: mealId, ingredientId: ingredient.id, answer: nil)
+            }
+            return dishes + questions
+        }
+
+        nonisolated private static func riceQuestion(
+            mealId: UUID, ingredientId: UUID, answer grams: Double?
+        ) -> SyncChange {
+            .amountQuestion(
+                SyncedAmountQuestion(
+                    mealId: mealId, ingredientId: ingredientId, subject: "ご飯",
+                    estimatedGrams: 200,
+                    choices: [
+                        .init(label: "軽め", grams: 150), .init(label: "ふつう", grams: 200),
+                        .init(label: "大盛り", grams: 300),
+                    ],
+                    answer: grams.map { .init(grams: $0, rememberedNoteId: nil) }))
         }
 
         nonisolated private static func oyakodon(mealId: UUID) -> [SyncChange] {

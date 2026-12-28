@@ -1,5 +1,6 @@
 import { accountSettingsHttpKind } from "../../account-settings/http/account-settings-http-kind";
 import { aiUtteranceHttpKind } from "../../ai-utterance/http/ai-utterance-http-kind";
+import { amountQuestionHttpKind } from "../../amount-question/http/amount-question-http-kind";
 import { dailyGuideHttpKind } from "../../daily-guide/http/daily-guide-http-kind";
 import { dishHttpKind } from "../../dish/http/dish-http-kind";
 import { dishEstimationStatusHttpKind } from "../../dish-estimation-status/http/dish-estimation-status-http-kind";
@@ -26,6 +27,7 @@ import type { HttpRecordKind } from "./http-record-kind";
 export const httpRecordKinds = {
   account_settings: accountSettingsHttpKind,
   ai_utterance: aiUtteranceHttpKind,
+  amount_question: amountQuestionHttpKind,
   daily_guide: dailyGuideHttpKind,
   dish: dishHttpKind,
   dish_estimation_status: dishEstimationStatusHttpKind,
