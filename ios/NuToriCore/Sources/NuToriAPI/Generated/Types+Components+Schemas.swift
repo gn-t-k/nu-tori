@@ -3577,7 +3577,7 @@ extension Components {
             internal struct PersonalNotePayload: Codable, Hashable, Sendable {
                 /// - Remark: Generated from `#/components/schemas/CreatePersonalNoteWrite/personalNote/id`.
                 internal var id: Swift.String
-                /// 覚えていること。前後の空白を除いて 1〜100 のコードポイント（範囲はサーバーのドメイン層で確かめる）
+                /// 覚えていること。前後の空白を除いて 1〜500 のコードポイント。一覧の全部を合わせて 5,000 まで（範囲はサーバーのドメイン層で確かめる）
                 ///
                 /// - Remark: Generated from `#/components/schemas/CreatePersonalNoteWrite/personalNote/body`.
                 internal var body: Swift.String
@@ -3585,7 +3585,7 @@ extension Components {
                 ///
                 /// - Parameters:
                 ///   - id:
-                ///   - body: 覚えていること。前後の空白を除いて 1〜100 のコードポイント（範囲はサーバーのドメイン層で確かめる）
+                ///   - body: 覚えていること。前後の空白を除いて 1〜500 のコードポイント。一覧の全部を合わせて 5,000 まで（範囲はサーバーのドメイン層で確かめる）
                 internal init(
                     id: Swift.String,
                     body: Swift.String
@@ -3637,7 +3637,7 @@ extension Components {
             internal struct PersonalNotePayload: Codable, Hashable, Sendable {
                 /// - Remark: Generated from `#/components/schemas/UpdatePersonalNoteWrite/personalNote/id`.
                 internal var id: Swift.String
-                /// 覚えていること。前後の空白を除いて 1〜100 のコードポイント（範囲はサーバーのドメイン層で確かめる）
+                /// 覚えていること。前後の空白を除いて 1〜500 のコードポイント。一覧の全部を合わせて 5,000 まで（範囲はサーバーのドメイン層で確かめる）
                 ///
                 /// - Remark: Generated from `#/components/schemas/UpdatePersonalNoteWrite/personalNote/body`.
                 internal var body: Swift.String
@@ -3645,7 +3645,7 @@ extension Components {
                 ///
                 /// - Parameters:
                 ///   - id:
-                ///   - body: 覚えていること。前後の空白を除いて 1〜100 のコードポイント（範囲はサーバーのドメイン層で確かめる）
+                ///   - body: 覚えていること。前後の空白を除いて 1〜500 のコードポイント。一覧の全部を合わせて 5,000 まで（範囲はサーバーのドメイン層で確かめる）
                 internal init(
                     id: Swift.String,
                     body: Swift.String

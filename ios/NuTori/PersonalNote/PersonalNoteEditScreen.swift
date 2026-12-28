@@ -2,15 +2,15 @@ import NuToriCore
 import SwiftUI
 
 struct PersonalNoteEditScreen: View {
-    let note: PersonalNote?
+    let subject: Subject
+    let notes: PersonalNoteList
     let save: (String) -> Void
-    let delete: (PersonalNote) -> Void
     let cancel: () -> Void
 
     var body: some View {
         List {
             Section {
-                TextField("例：えびは食べられない", text: $typedBody, axis: .vertical)
+                TextField("例：\(subject.example)", text: $typedBody, axis: .vertical)
                     .focused($isFocused)
                     .accessibilityIdentifier("personal-note-body")
                     .onChange(of: typedBody) { _, typed in
@@ -19,17 +19,25 @@ struct PersonalNoteEditScreen: View {
                             typedBody = limited
                         }
                     }
-            }
-            if let note {
-                Section {
-                    Button("この項目を削除", role: .destructive) {
-                        delete(note)
+            } footer: {
+                VStack(alignment: .leading) {
+                    if let explanation = subject.explanation {
+                        Text(explanation)
                     }
-                    .accessibilityIdentifier("personal-note-delete")
+                    if let exceededLimit {
+                        Text(exceededLimit.reason)
+                            .accessibilityIdentifier("personal-note-exceeded-limit")
+                    }
+                }
+            }
+            if case .existing(_, let delete) = subject {
+                Section {
+                    Button("この項目を削除", role: .destructive, action: delete)
+                        .accessibilityIdentifier("personal-note-delete")
                 }
             }
         }
-        .navigationTitle("覚えていること")
+        .navigationTitle(subject.title)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .cancellationAction) {
@@ -39,25 +47,65 @@ struct PersonalNoteEditScreen: View {
                 Button("保存") {
                     save(typedBody)
                 }
-                .disabled(PersonalNote.acceptedBody(typed: typedBody) == nil)
+                .disabled(
+                    PersonalNote.acceptedBody(typed: typedBody) == nil || exceededLimit != nil)
             }
         }
         .onAppear { isFocused = true }
     }
 
     init(
-        note: PersonalNote?,
+        subject: Subject,
+        notes: PersonalNoteList,
         save: @escaping (String) -> Void,
-        delete: @escaping (PersonalNote) -> Void,
         cancel: @escaping () -> Void
     ) {
-        self.note = note
+        self.subject = subject
+        self.notes = notes
         self.save = save
-        self.delete = delete
         self.cancel = cancel
-        _typedBody = State(initialValue: note?.body ?? "")
+        _typedBody = State(initialValue: subject.note?.body ?? "")
+    }
+
+    enum Subject {
+        case new
+        case existing(PersonalNote, delete: () -> Void)
+        case mealFeedbackInterest
+
+        fileprivate var note: PersonalNote? {
+            switch self {
+            case .existing(let note, delete: _): note
+            case .new, .mealFeedbackInterest: nil
+            }
+        }
+
+        fileprivate var title: String {
+            switch self {
+            case .new, .existing: "覚えていること"
+            case .mealFeedbackInterest: "知りたいこと"
+            }
+        }
+
+        fileprivate var example: String {
+            switch self {
+            case .new, .existing: "えびは食べられない"
+            case .mealFeedbackInterest: "腸活したい。鉄分も気になる"
+            }
+        }
+
+        fileprivate var explanation: String? {
+            switch self {
+            case .new, .existing: nil
+            case .mealFeedbackInterest:
+                "「\(PersonalNotesScreen.title)」に入り、いつでも直したり消したりできます。"
+            }
+        }
     }
 
     @State private var typedBody: String
     @FocusState private var isFocused: Bool
+
+    private var exceededLimit: PersonalNoteLimit? {
+        notes.exceededLimit(saving: typedBody, over: subject.note)
+    }
 }

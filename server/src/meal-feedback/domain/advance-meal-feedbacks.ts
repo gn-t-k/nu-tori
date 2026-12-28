@@ -7,7 +7,7 @@ import { writeMealFeedback } from "./write-meal-feedback";
 
 const timeLimitMs = 20_000;
 
-// 頼まれていない文なので、失敗しても試み直さず、後ろの仕事も止めない。遅れて出すより出さないほうがよい
+// 頼まれていない文なので、書き直しも同じ時間の上限の中の1回だけにし、後ろの仕事を止めない。遅れて出すより出さないほうがよい
 export const advanceMealFeedbacks = async (
   writeRecordChanges: RecordChangeWriter,
   stores: Parameters<typeof decideMealFeedbacks>[1] & Parameters<typeof writeMealFeedback>[1],
@@ -33,7 +33,7 @@ export const advanceMealFeedbacks = async (
     usageEvents: outcomes.map((outcome) => ({
       name: "meal_feedback_ended",
       result: outcome.result,
-      usage: "usage" in outcome ? outcome.usage : undefined,
+      usage: outcome.usage,
       providerErrorType: "errorType" in outcome ? outcome.errorType : undefined,
     })),
     mealFeedbacks: outcomes.map((outcome) => ({

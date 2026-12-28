@@ -3,7 +3,8 @@ import SwiftUI
 
 struct MealFeedbackView: View {
     let feedback: MealFeedbackItem
-    let answer: (_ showsMealFeedback: Bool) -> Void
+    let answer: (MealFeedbackAnswer) async -> Void
+    let writeInterest: () -> Void
     let openAccount: () -> Void
 
     var body: some View {
@@ -27,15 +28,27 @@ struct MealFeedbackView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
+    @State private var isAnswering = false
+
     private var question: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("食事を記録するたびに、こうしたひとことを出しますか？")
+            Text("食事のあとに、どんなことを知りたいですか？")
                 .font(.subheadline)
                 .fixedSize(horizontal: false, vertical: true)
-            HStack(spacing: 12) {
-                answerButton("出さない", shows: false)
-                answerButton("出す", shows: true)
+            interestButton("どれくらい食べていいか", identifier: "meal-feedback-answer-energy") {
+                send(.interest(.energy))
             }
+            interestButton("たんぱく質・脂質・炭水化物のバランス", identifier: "meal-feedback-answer-balance") {
+                send(.interest(.balance))
+            }
+            interestButton(
+                "体調や腸活、ビタミンなど細かい栄養", identifier: "meal-feedback-answer-micronutrients"
+            ) {
+                send(.interest(.micronutrients))
+            }
+            interestButton(
+                "自分で書く", identifier: "meal-feedback-answer-write", action: writeInterest)
+            nothingButton
         }
         .padding()
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -46,24 +59,51 @@ struct MealFeedbackView: View {
         .accessibilityIdentifier("meal-feedback-question")
     }
 
-    private func answerButton(_ title: String, shows: Bool) -> some View {
-        Button {
-            answer(shows)
-        } label: {
-            Text(title)
-                .frame(maxWidth: .infinity)
+    private func interestButton(
+        _ title: String, identifier: String, action: @escaping () -> Void
+    ) -> some View {
+        Button(action: action) {
+            choiceLabel(title)
         }
         .buttonStyle(.bordered)
+        .buttonBorderShape(.roundedRectangle)
         .controlSize(.large)
-        .accessibilityIdentifier(
-            shows ? "meal-feedback-answer-show" : "meal-feedback-answer-hide")
+        .accessibilityIdentifier(identifier)
+    }
+
+    private var nothingButton: some View {
+        Button {
+            send(.nothing)
+        } label: {
+            choiceLabel("何も出さない")
+                .frame(minHeight: 44)
+                .contentShape(Rectangle())
+        }
+        .accessibilityIdentifier("meal-feedback-answer-nothing")
+    }
+
+    private func choiceLabel(_ title: String) -> some View {
+        Text(title)
+            .font(.subheadline)
+            .multilineTextAlignment(.center)
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: .infinity)
+    }
+
+    private func send(_ chosen: MealFeedbackAnswer) {
+        guard !isAnswering else { return }
+        isAnswering = true
+        Task {
+            await answer(chosen)
+            isAnswering = false
+        }
     }
 
     private func answered(shows: Bool) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             Text(
                 shows
-                    ? "これからも、食事のあとにフィードバックを出します。アカウント画面でいつでも変えられます。"
+                    ? "知りたいことに合わせて出します。「短めがいい」「詳しく知りたい」なども、いつでも話しかけてください。"
                     : "これからは、食事のあとのフィードバックを出しません。アカウント画面でいつでも変えられます。"
             )
             .foregroundStyle(.secondary)

@@ -54,6 +54,15 @@ describe("受け付ける値の範囲", () => {
     );
   });
 
+  describe("覚えていることを合わせたコードポイントの数", () => {
+    test.for(testCases.personalNoteTotalLength)(
+      "$name を受け付けるかを決めること",
+      ({ value, accepted }) => {
+        expect(isWithinAcceptedRange("personalNoteTotalLength", value)).toBe(accepted);
+      },
+    );
+  });
+
   describe("食事の時差", () => {
     test.for(testCases.mealUtcOffsetSeconds)(
       "$name を受け付けるかを決めること",

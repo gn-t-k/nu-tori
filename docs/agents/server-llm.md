@@ -49,7 +49,8 @@
 
 ## 食後のフィードバック
 
-- 何を話すか（話題・渡す事実・次の食事のすすめ）はドメイン層が記録の数から決め、Claude には文だけを書かせる（#1338）。選び方（`src/meal-feedback/domain/decide-meal-feedback/`）や指示の文面（`feedback-instructions.ts`）を変えたら、`decide-meal-feedback.test.ts` の見本の食事で文を作り直して読み比べる（評価の組は無い）。覚えていることの使い方は、`evals/personal-notes/check-notes-in-estimation-and-feedback.ts` で見る
+- 先に伝えること（カロリー・脂質・たんぱく質の4つの条件）と、渡す材料と数字は、ドメイン層が記録の数から決める（`src/meal-feedback/domain/decide-meal-feedback/`）。ほかに何を話すかは、覚えていることにある知りたいことに合わせて、Claude が決める（#1380）。先に伝えることが無くても、黙らずに出す
+- 材料の書き方（`format-feedback-request.ts`）か指示の文面（`feedback-instructions.ts`）を変えたら、`pnpm exec tsx evals/personal-notes/check-notes-in-estimation-and-feedback.ts` を回し、食べられないもの・病名・危ない希望の場面が通るかを見て、文を読み比べる
 
 ## 覚えていることの読み取り
 

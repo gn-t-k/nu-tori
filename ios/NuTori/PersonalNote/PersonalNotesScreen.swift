@@ -17,7 +17,7 @@ struct PersonalNotesScreen: View {
                 } label: {
                     Label("追加", systemImage: "plus")
                 }
-                .disabled(!notes.canAdd)
+                .disabled(notes.exceededLimitForAdding != nil)
                 .accessibilityIdentifier("personal-note-add")
             } header: {
                 Text("覚えていること")
@@ -52,14 +52,11 @@ struct PersonalNotesScreen: View {
         .sheet(item: $editing) { target in
             NavigationStack {
                 PersonalNoteEditScreen(
-                    note: target.note,
+                    subject: subject(of: target),
+                    notes: notes,
                     save: { body in
                         editing = nil
                         Task { await commit(target.saving(body)) }
-                    },
-                    delete: { note in
-                        editing = nil
-                        Task { await commit(.deletePersonalNote(note)) }
                     },
                     cancel: { editing = nil }
                 )
@@ -81,13 +78,6 @@ struct PersonalNotesScreen: View {
             }
         }
 
-        var note: PersonalNote? {
-            switch self {
-            case .new: nil
-            case .existing(let note): note
-            }
-        }
-
         func saving(_ body: String) -> UserEdit {
             switch self {
             case .new: .addPersonalNote(body)
@@ -104,10 +94,7 @@ struct PersonalNotesScreen: View {
         if notes.items.isEmpty {
             return "食べられないもの、いつもの作り方、アドバイスしてほしいことなどを書いておくと、次からの提案に生かします。"
         }
-        if notes.canAdd {
-            return "次からの提案に生かします。"
-        }
-        return "上限の \(PersonalNote.countLimit) 件です。使わないものを削除すると足せます。"
+        return notes.exceededLimitForAdding?.reason ?? "次からの提案に生かします。"
     }
 
     private var rememberingFooter: String {
@@ -137,6 +124,20 @@ struct PersonalNotesScreen: View {
         )
     }
 
+    private func subject(of target: EditTarget) -> PersonalNoteEditScreen.Subject {
+        switch target {
+        case .new:
+            .new
+        case .existing(let note):
+            .existing(
+                note,
+                delete: {
+                    editing = nil
+                    Task { await commit(.deletePersonalNote(note)) }
+                })
+        }
+    }
+
     private func row(_ item: PersonalNoteList.Item) -> some View {
         Button {
             editing = .existing(item.note)
@@ -144,6 +145,7 @@ struct PersonalNotesScreen: View {
             HStack {
                 Text(item.note.body)
                     .multilineTextAlignment(.leading)
+                    .lineLimit(3)
                 Spacer(minLength: 0)
                 Image(systemName: "chevron.right")
                     .font(.footnote.weight(.semibold))

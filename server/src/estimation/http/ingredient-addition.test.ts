@@ -96,9 +96,10 @@ describe("名前と量から材料を足す推定", () => {
       }
       return {
         recordedIntakes: readRecordedEnergyIntakes(stores, new Date(0)),
-        feedbackContents: readMealFeedbackSource(stores, meal, new Date()).meals.map(
-          ({ contents }) => contents,
-        ),
+        feedbackNutritions: readMealFeedbackSource(stores, meal, new Date())
+          .meals.flatMap(({ dishes }) => dishes ?? [])
+          .filter(({ name }) => name === "謎の料理")
+          .map(({ nutrition }) => nutrition),
       };
     });
 
@@ -341,7 +342,7 @@ describe("名前と量から材料を足す推定", () => {
         expect({ status: (await readContents()).status, ...(await readCounted()) }).toEqual({
           status: { dishId, status: "failed" },
           recordedIntakes: [],
-          feedbackContents: [undefined],
+          feedbackNutritions: [undefined],
         });
       });
     });
@@ -357,7 +358,7 @@ describe("名前と量から材料を足す推定", () => {
         expect({ status: (await readContents()).status, ...(await readCounted()) }).toEqual({
           status: { dishId, status: "no_dishes" },
           recordedIntakes: [],
-          feedbackContents: [undefined],
+          feedbackNutritions: [undefined],
         });
       });
     });

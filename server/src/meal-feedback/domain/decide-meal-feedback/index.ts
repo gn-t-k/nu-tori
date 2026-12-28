@@ -1,1 +1,1 @@
-export { decideMealFeedback, type DecidedMealFeedback } from "./decide-meal-feedback";
+export { decideMealFeedback } from "./decide-meal-feedback";

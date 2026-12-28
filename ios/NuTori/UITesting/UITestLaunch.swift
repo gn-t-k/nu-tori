@@ -347,6 +347,7 @@
             case mealIngredientEdit = "meal-ingredient-edit"
             case conversation
             case personalNotes = "personal-notes"
+            case personalNotesAtTotalLength = "personal-notes-at-total-length"
             case accountDeletionRateLimited = "account-deletion-rate-limited"
             case appBuildUnsupported = "app-build-unsupported"
             case goalSetup = "goal-setup"

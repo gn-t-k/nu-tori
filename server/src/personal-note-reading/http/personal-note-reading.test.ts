@@ -248,6 +248,38 @@ describe("送った文章から、覚えていることを読み取る", () => {
     });
   });
 
+  describe("会話から短く書き換えたあと、合わせて 5,000 字まで足したとき", () => {
+    let sentTextId: string;
+    let change: Change;
+    beforeEach(async () => {
+      const noteId = generateRecordId();
+      await push(createPersonalNoteWrite({ id: noteId, body: "い".repeat(500) }));
+      readAs(({ notes }) => notes.map(({ id }) => ({ type: "replace", noteId: id, body: "い" })));
+      sentTextId = await send("最近は夕飯を自炊してます");
+      change = await firstChangeOf(sentTextId);
+      await push(
+        ...Array.from({ length: 9 }, () =>
+          createPersonalNoteWrite({ id: generateRecordId(), body: "あ".repeat(500) }),
+        ),
+        createPersonalNoteWrite({ id: generateRecordId(), body: "う".repeat(499) }),
+      );
+    });
+
+    test("元に戻すと、上限を超えても前の文に戻り、そのあと短くする書き換えは受け付けること", async () => {
+      await push(undo(sentTextId, change.id));
+      expect(await readNotes()).toContain("い".repeat(500));
+
+      const results = await push(
+        updatePersonalNoteWrite({ id: String(change.personalNoteId), body: "い".repeat(499) }),
+        createPersonalNoteWrite({ id: generateRecordId(), body: "え" }),
+      );
+      expect(results.map(({ rejectionReason }) => rejectionReason)).toEqual([
+        undefined,
+        "out_of_range",
+      ]);
+    });
+  });
+
   describe("会話から消したとき", () => {
     let noteId: string;
     let sentTextId: string;
@@ -395,6 +427,17 @@ describe("送った文章から、覚えていることを読み取る", () => {
 
       expect(results.map(({ result }) => result)).toEqual(["applied", "applied"]);
       expect(await readNotes()).toEqual(["塩分は控えめ"]);
+    });
+
+    test("聞いたあとに合わせて 5,000 字まで足しても、「覚える」と答えたものは覚えること", async () => {
+      await push(
+        ...Array.from({ length: 10 }, () =>
+          createPersonalNoteWrite({ id: generateRecordId(), body: "あ".repeat(500) }),
+        ),
+        answer(firstSentTextId, question.id, true),
+      );
+
+      expect(await readNotes()).toContain("痛風がある");
     });
 
     test("断ると、ほかの問いも閉じ、聞いていた文を残さず、もう聞かないこと", async () => {

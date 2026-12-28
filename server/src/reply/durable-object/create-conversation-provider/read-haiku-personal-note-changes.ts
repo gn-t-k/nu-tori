@@ -1,6 +1,6 @@
 import type Anthropic from "@anthropic-ai/sdk";
 import { R } from "@praha/byethrow";
-import { match } from "ts-pattern";
+import type { z } from "zod";
 import { parseJson } from "../../../durable-object/anthropic/parse-json";
 import { LlmCallError } from "../../../domain/llm-call-error";
 import type { PersonalNote } from "../../../personal-note/domain/personal-note";
@@ -9,6 +9,7 @@ import type {
   ReadPersonalNoteChange,
 } from "../../domain/conversation-provider";
 import { haikuPersonalNoteChangesOutputSchema } from "./haiku-personal-note-changes-output-schema";
+import { editNoteSentences, listNoteSentences, type NoteSentence } from "./list-note-sentences";
 
 export const readHaikuPersonalNoteChanges = (
   message: Anthropic.Message,
@@ -21,9 +22,12 @@ export const readHaikuPersonalNoteChanges = (
   const parsed = haikuPersonalNoteChangesOutputSchema.safeParse(parseJson(text));
   return parsed.success
     ? R.succeed({
-        changes: parsed.data.changes
-          .filter(({ who, certainty }) => who === "本人" && certainty === "言い切っている")
-          .flatMap((change) => toReadChange(change, notes[change.number - 1])),
+        changes: toReadChanges(
+          parsed.data.changes.filter(
+            ({ who, certainty }) => who === "本人" && certainty === "言い切っている",
+          ),
+          listNoteSentences(notes),
+        ),
         usage: {
           type: "uncached",
           inputTokens: message.usage.input_tokens,
@@ -33,13 +37,38 @@ export const readHaikuPersonalNoteChanges = (
     : R.fail(new LlmCallError({ errorType: "invalid_response" }));
 };
 
-const toReadChange = (
-  { kind, text }: { kind: "add" | "replace" | "remove" | "ask"; text: string },
-  note: PersonalNote | undefined,
-): ReadPersonalNoteChange[] =>
-  match(kind)
-    .returnType<ReadPersonalNoteChange[]>()
-    .with("add", "ask", (type) => [{ type, body: text }])
-    .with("replace", (type) => (note === undefined ? [] : [{ type, noteId: note.id, body: text }]))
-    .with("remove", (type) => (note === undefined ? [] : [{ type, noteId: note.id }]))
-    .exhaustive();
+type HaikuChange = z.infer<typeof haikuPersonalNoteChangesOutputSchema>["changes"][number];
+
+const toReadChanges = (
+  changes: readonly HaikuChange[],
+  sentences: readonly NoteSentence[],
+): ReadPersonalNoteChange[] => {
+  // 同じ文に両方が付いたら、残る中身の多い replace を採る
+  const edits = [
+    ...changes.filter(({ kind, text }) => kind === "replace" && text.trim() !== ""),
+    ...changes.filter(({ kind }) => kind === "remove"),
+  ].flatMap(({ kind, number, text }) => {
+    const sentence = sentences[number - 1];
+    return sentence === undefined
+      ? []
+      : [{ ...sentence, text: kind === "replace" ? text : undefined }];
+  });
+  return [
+    // 合計の上限は順に確かめるので、先に空ける
+    ...[...Map.groupBy(edits, ({ note }) => note)]
+      .map(([note, noteEdits]) => ({ note, body: editNoteSentences(note.body, noteEdits) }))
+      .toSorted((a, b) => computeGrowth(a) - computeGrowth(b))
+      .map(toNoteChange),
+    ...changes.flatMap(({ kind, text }) =>
+      kind === "add" || kind === "ask" ? [{ type: kind, body: text }] : [],
+    ),
+  ];
+};
+
+type EditedNote = { note: PersonalNote; body: string };
+
+const computeGrowth = ({ note, body }: EditedNote): number =>
+  Array.from(body).length - Array.from(note.body).length;
+
+const toNoteChange = ({ note: { id: noteId }, body }: EditedNote): ReadPersonalNoteChange =>
+  body === "" ? { type: "remove", noteId } : { type: "replace", noteId, body };

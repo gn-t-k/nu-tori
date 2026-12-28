@@ -69,8 +69,16 @@ export const durableObjectTableRoles: Record<keyof typeof durableObjectTables, T
   mealPhotoWaitExpirations: { role: "source" },
   mealFeedbackDecisions: { role: "source" },
   mealFeedbackTopics: { role: "source" },
-  mealFeedbackTopicNutrients: { role: "source" },
-  mealFeedbackSuggestions: { role: "source" },
+  mealFeedbackTopicNutrients: {
+    role: "compatibility",
+    removableWhen:
+      "この表を読み書きしない版（#1380）が本番に出たあと。前の版のコードは、食後のフィードバックを決めるたびに読む",
+  },
+  mealFeedbackSuggestions: {
+    role: "compatibility",
+    removableWhen:
+      "この表を読み書きしない版（#1380）が本番に出たあと。前の版のコードは、食後のフィードバックを決めるたびに読む",
+  },
   mealFeedbacks: { role: "source" },
   mealFeedbackCalls: { role: "source" },
   mealFeedbackSettingQuestions: { role: "source" },

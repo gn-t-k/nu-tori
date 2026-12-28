@@ -94,12 +94,17 @@
   "personalNoteBodyTrimmedLength": [
     { "name": "空の 0 字", "value": 0, "accepted": false },
     { "name": "下限の 1 字", "value": 1, "accepted": true },
-    { "name": "上限の 100 字", "value": 100, "accepted": true },
-    { "name": "上限より長い 101 字", "value": 101, "accepted": false }
+    { "name": "上限の 500 字", "value": 500, "accepted": true },
+    { "name": "上限より長い 501 字", "value": 501, "accepted": false }
   ],
   "personalNoteCount": [
     { "name": "1つも無い 0 個", "value": 0, "accepted": true },
     { "name": "上限の 50 個", "value": 50, "accepted": true },
     { "name": "上限より 1 つ多い 51 個", "value": 51, "accepted": false }
+  ],
+  "personalNoteTotalLength": [
+    { "name": "1つも無い 0 字", "value": 0, "accepted": true },
+    { "name": "上限の 5000 字", "value": 5000, "accepted": true },
+    { "name": "上限より 1 字多い 5001 字", "value": 5001, "accepted": false }
   ]
 }

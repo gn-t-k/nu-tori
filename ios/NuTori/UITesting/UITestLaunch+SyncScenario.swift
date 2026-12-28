@@ -55,7 +55,7 @@
             case .mealFeedback:
                 return .init(
                     records: [], startedOn: today, estimatedDishes: Self.oyakodon(mealId:),
-                    mealFeedback: "記録した分では、今日はあと約 1,400 kcal 使えます。いまの親子丼 2 杯半ほどの量です。")
+                    mealFeedback: "親子丼は卵と鶏肉でたんぱく質がしっかりとれるので、次は野菜の多い汁物が合います。")
             case .mealEdit:
                 // 推定中の食事の画面を、画面の読み取りが遅い CI でも見られるよう、推定を時刻を直すまで終えない。推定が届く時機を、テストが時刻を直す操作で決める（#513）
                 return .init(
@@ -81,6 +81,8 @@
                         Self.personalNoteTalks[body].map { .reply($0.reply) }
                     },
                     readPersonalNote: { Self.personalNoteTalks[$0]?.finding })
+            case .personalNotesAtTotalLength:
+                return .init(records: Self.personalNotesAtTotalLength, startedOn: today)
             case .goalSetup:
                 return .init(
                     records: [todaysManualWeight], startedOn: today,
@@ -421,6 +423,19 @@
                 nil
             }
         }
+
+        private static let personalNotesAtTotalLength: [SyncChange] = {
+            func long(_ sentenceCount: Int) -> String {
+                String(repeating: "夜は軽め。", count: sentenceCount)
+            }
+            let bodies = ["えびは食べられない。", long(98)] + Array(repeating: long(100), count: 9)
+            return bodies.enumerated().map { index, body in
+                .personalNote(
+                    .init(
+                        id: UUID(), body: body,
+                        addedAt: Date(timeIntervalSince1970: Double(1_792_368_000 + index))))
+            }
+        }()
 
         nonisolated private static let personalNoteTalks:
             [String: (reply: String, finding: FakeSyncServer.PersonalNoteFinding)] = [

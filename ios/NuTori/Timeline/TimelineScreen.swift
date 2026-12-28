@@ -107,6 +107,9 @@ struct TimelineScreen: View {
                     }
                 }
             }
+            .sheet(isPresented: isPresenting(.mealFeedbackInterest)) {
+                mealFeedbackInterestSheet
+            }
             .paywallSheet(paywallRequest, actions: paywallActions)
             .sheet(isPresented: summaryPresented) {
                 if case .daySummary(let summaryDay) = navigation.presentation, let loaded {
@@ -534,7 +537,8 @@ struct TimelineScreen: View {
         case .mealFeedback(let feedback):
             MealFeedbackView(
                 feedback: feedback,
-                answer: { shows in Task { await commit(.setShowsMealFeedback(shows)) } },
+                answer: { await commit(.answerMealFeedbackQuestion($0)) },
+                writeInterest: { send(.mealFeedbackInterestTapped) },
                 openAccount: { send(.accountTapped) }
             )
             .id(item.id)
@@ -906,6 +910,21 @@ struct TimelineScreen: View {
                 send(.daySummaryClosed)
                 viewport.dayChosen(chosen, in: loaded.days)
             })
+    }
+
+    private var mealFeedbackInterestSheet: some View {
+        NavigationStack {
+            PersonalNoteEditScreenContainer(
+                subject: .mealFeedbackInterest,
+                save: { body in
+                    send(.dismissed(.mealFeedbackInterest))
+                    Task {
+                        await commit(.answerMealFeedbackQuestion(.interest(.written(body))))
+                    }
+                },
+                cancel: { send(.dismissed(.mealFeedbackInterest)) }
+            )
+        }
     }
 
     @ViewBuilder private func destination(_ route: TimelineNavigation.Route) -> some View {

@@ -5,6 +5,7 @@
 ## Sub-features
 
 - `note-edit` 一覧で足す・書き換える・消す
+- `personal-note-long` 欄に入るのは 500 字まで。保存すると合計が 5,000 字を超えるときは「保存」を押せず、理由が出る
 - `note-off` 「会話から覚える」を止める。「病名や薬なども覚える」だけを止める
 - `note-read` 返事の下に、覚えたこと・書き換えたこと・消したことが出る
 - `note-ask` 病名などを聞き、「覚える」「覚えない」で答える
@@ -24,6 +25,8 @@ Preconditions:
 - なし（場面が、偽の同期サーバーを作る）
 
 - **自分で直す・止める。** `$S/ui-test.sh EditPersonalNotesUITests`
+- **全部の字数の上限（`personal-note-long`）。** `$S/ui-test.sh EditPersonalNotesAtTotalLengthUITests`
+- **1つの字数の上限（`personal-note-long`）。** UI テストは無い。`$S/launch.sh "$run" signed-in online` で開いて「追加」（`personal-note-add`）を押し、501 字を貼る。欄（`personal-note-body`）に 500 字だけ残り、「保存」を押すと一覧の行に出る
 - **会話から覚える・聞かれて答える・元に戻す。** `$S/ui-test.sh RememberFromConversationUITests`
 - **手で見るとき。** `$S/launch.sh "$run" signed-in personal-notes` で開き、「痛風と言われた」を送る。返事が届いて数秒で「覚えておきますか？」が出る
 

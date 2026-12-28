@@ -127,6 +127,42 @@ extension SyncEngineTests {
                 #expect(store.entries.isEmpty)
             }
         }
+
+        @Suite("全部で 5,000 字あるとき")
+        struct FullTotalLength {
+            let notes = PersonalNoteListTests.notes(
+                lengths: [400, 100] + Array(repeating: 500, count: 9))
+            let store: SyncBoxMock<RecordCacheMock>
+            let engine: SyncEngine
+
+            init() throws {
+                store = try .ok()
+                for note in notes {
+                    store.cache.personalNoteCache.upsert(note)
+                }
+                engine = .fixture(store: store, transport: .sync())
+            }
+
+            @Test("足そうとしても、書かないこと")
+            func ignoresAdding() async throws {
+                #expect(try await engine.apply(.addPersonalNote("魚"), in: .gmt) == .unwritten)
+                #expect(store.entries.isEmpty)
+            }
+
+            @Test("長くする書き換えは書かず、短くする書き換えは書くこと")
+            func rewritesOnlyShorter() async throws {
+                let longer = String(repeating: "い", count: 401)
+                #expect(
+                    try await engine.apply(.rewritePersonalNote(notes[0], to: longer), in: .gmt)
+                        == .unwritten)
+                #expect(store.entries.isEmpty)
+
+                #expect(
+                    try await engine.apply(.rewritePersonalNote(notes[0], to: "魚は苦手"), in: .gmt)
+                        == .written(recordCount: 1))
+                #expect(store.cache.personalNoteCache.all().map(\.body).contains("魚は苦手"))
+            }
+        }
     }
 
     @Suite("会話から覚えるかを保存する")

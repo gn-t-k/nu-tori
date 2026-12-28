@@ -1,6 +1,6 @@
 import { match } from "ts-pattern";
 import type { RecordId } from "../../../domain/record-id";
-import { canAddPersonalNote } from "../../../personal-note/domain/can-add-personal-note";
+import { canChangePersonalNotes } from "../../../personal-note/domain/can-change-personal-notes";
 import type { PersonalNote } from "../../../personal-note/domain/personal-note";
 import { toPersonalNoteBody } from "../../../personal-note/domain/to-personal-note-body";
 import type { ReadPersonalNoteChange } from "../../../reply/domain/conversation-provider";
@@ -27,7 +27,7 @@ export const planPersonalNoteChanges = ({
   const planned: PlannedPersonalNoteChange[] = [];
   const knownBodies = new Set([...currentNotes.map(({ body }) => body), ...openQuestionBodies]);
   const touchedNoteIds = new Set<RecordId>();
-  let noteCount = currentNotes.length;
+  let plannedNotes: readonly { id?: RecordId; body: string }[] = currentNotes;
 
   const claimNewBody = (text: string): string | undefined => {
     const body = toPersonalNoteBody(text);
@@ -50,30 +50,43 @@ export const planPersonalNoteChanges = ({
   for (const change of readChanges) {
     match(change)
       .with({ type: "add" }, ({ body: text }) => {
-        const body = canAddPersonalNote(noteCount) ? claimNewBody(text) : undefined;
-        if (body !== undefined) {
-          noteCount += 1;
+        const body = claimNewBody(text);
+        if (body === undefined) {
+          return;
+        }
+        const nextNotes = [...plannedNotes, { body }];
+        if (canChangePersonalNotes(plannedNotes, nextNotes)) {
+          plannedNotes = nextNotes;
           planned.push({ type: "added", body });
         }
       })
       .with({ type: "replace" }, ({ noteId, body: text }) => {
         const body = claimNewBody(text);
         const note = body === undefined ? undefined : claimNote(noteId);
-        if (body !== undefined && note !== undefined) {
+        if (body === undefined || note === undefined) {
+          return;
+        }
+        const nextNotes = plannedNotes.map((held) =>
+          held.id === noteId ? { ...held, body } : held,
+        );
+        if (canChangePersonalNotes(plannedNotes, nextNotes)) {
+          plannedNotes = nextNotes;
           planned.push({ type: "replaced", noteId, previousBody: note.body, body });
         }
       })
       .with({ type: "remove" }, ({ noteId }) => {
         const note = claimNote(noteId);
         if (note !== undefined) {
-          noteCount -= 1;
+          plannedNotes = plannedNotes.filter(({ id }) => id !== noteId);
           planned.push({ type: "removed", noteId, previousBody: note.body });
         }
       })
       .with({ type: "ask" }, ({ body: text }) => {
-        const body =
-          !asksHealthConditions || !canAddPersonalNote(noteCount) ? undefined : claimNewBody(text);
-        if (body !== undefined) {
+        const body = asksHealthConditions ? claimNewBody(text) : undefined;
+        if (
+          body !== undefined &&
+          canChangePersonalNotes(plannedNotes, [...plannedNotes, { body }])
+        ) {
           planned.push({ type: "asked", body });
         }
       })

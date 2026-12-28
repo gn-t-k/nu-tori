@@ -153,6 +153,20 @@ struct UserEditTests {
         }
     }
 
+    @Suite("食後のフィードバックで知りたいことを答える編集")
+    struct MealFeedbackQuestion {
+        @Test("何を選んでも、書いた文も選んだものも観測に送らず、そのまま同期すること")
+        func reportsNothing() {
+            let written = UserEdit.answerMealFeedbackQuestion(.interest(.written("腸活したい")))
+            let nothing = UserEdit.answerMealFeedbackQuestion(.nothing)
+
+            #expect(written.aftermath(in: .gmt).usage == .none)
+            #expect(written.aftermath(in: .gmt).followUp == .sync)
+            #expect(nothing.aftermath(in: .gmt).usage == .none)
+            #expect(nothing.aftermath(in: .gmt).followUp == .sync)
+        }
+    }
+
     @Suite("文を添えた2枚の写真で食事を記録する編集")
     struct CaptionedMeal {
         @Test("写真の枚数と添えたかの旗だけを観測に送り、文の中身と長さは載せないこと")

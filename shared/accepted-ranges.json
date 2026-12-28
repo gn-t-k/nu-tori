@@ -13,7 +13,8 @@
   "ingredientAmountTrimmedLength": { "minimum": 1, "maximum": 50 },
   "enteredNutrientAmount": { "minimum": 0 },
   "sentTextBodyTrimmedLength": { "minimum": 1, "maximum": 500 },
-  "personalNoteBodyTrimmedLength": { "minimum": 1, "maximum": 100 },
+  "personalNoteBodyTrimmedLength": { "minimum": 1, "maximum": 500 },
   "personalNoteCount": { "minimum": 0, "maximum": 50 },
+  "personalNoteTotalLength": { "minimum": 0, "maximum": 5000 },
   "usualDishMealDishCount": { "minimum": 1, "maximum": 20 }
 }

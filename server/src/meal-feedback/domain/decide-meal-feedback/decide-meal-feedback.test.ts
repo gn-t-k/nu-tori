@@ -1,787 +1,488 @@
-import { beforeEach, describe, expect, test } from "vitest";
-import type {
-  MealFeedbackSource,
-  MealFeedbackSourceMeal,
-  PreviousMealFeedback,
-} from "../meal-feedback-source";
+import { describe, expect, test } from "vitest";
+import type { MealFeedbackSource, MealFeedbackSourceMeal } from "../meal-feedback-source";
 import { decideMealFeedback } from "./index";
 import { buildMealFeedbackSource as build } from "./testing/build-meal-feedback-source";
 
-const dishes = {
-  toast: build.dish("トースト", [230, 6, 9, 31]),
-  yogurt: build.dish("ヨーグルト", [90, 5, 3, 11]),
-  natto: build.dish(
-    "納豆ごはん",
-    [340, 12, 5, 60],
-    [
-      ["ごはん", 250],
-      ["納豆", 90],
-    ],
-  ),
-  sandwich: build.dish("サンドイッチ", [380, 14, 18, 40]),
-  oyakodon: build.dish(
-    "親子丼",
-    [680, 30, 18, 94],
-    [
-      ["ごはん", 390],
-      ["鶏もも肉", 170],
-      ["卵", 95],
-      ["つゆと玉ねぎ", 25],
-    ],
-  ),
-  smallOyakodon: build.dish("親子丼", [620, 28, 17, 88]),
-  karaage: build.dish("から揚げ弁当", [860, 32, 42, 88]),
-  soba: build.dish(
-    "ざるそば",
-    [380, 16, 3, 72],
-    [
-      ["そば", 340],
-      ["つゆ", 40],
-    ],
-  ),
-  udon: build.dish("かけうどん", [420, 14, 4, 80]),
-  curry: build.dish(
-    "カレーライス",
-    [790, 20, 27, 114],
-    [
-      ["ごはん", 390],
-      ["カレールウ", 190],
-      ["豚肉", 150],
-      ["野菜", 60],
-    ],
-  ),
-  salmon: build.dish(
-    "焼き鮭定食",
-    [650, 36, 17, 86],
-    [
-      ["ごはん", 330],
-      ["焼き鮭", 200],
-      ["味噌汁", 50],
-      ["小鉢", 70],
-    ],
-  ),
-  shogayaki: build.dish(
-    "しょうが焼き定食",
-    [820, 34, 32, 96],
-    [
-      ["ごはん", 330],
-      ["豚のしょうが焼き", 400],
-      ["味噌汁", 40],
-      ["キャベツ", 50],
-    ],
-  ),
-  teriyaki: build.dish("てりやきチキン", [520, 34, 28, 30]),
-  coffee: build.dish("カフェラテ", [80, 4, 4, 6]),
-};
+const today = "2026-10-16";
 
-const sampleMeals: readonly MealFeedbackSourceMeal[] = [
-  build.meal("2026-10-12", "07:30", [dishes.toast, dishes.yogurt]),
-  build.meal("2026-10-12", "12:20", [dishes.oyakodon]),
-  build.meal("2026-10-12", "19:30", [dishes.curry]),
-  build.meal("2026-10-13", "07:40", [dishes.natto]),
-  build.meal("2026-10-13", "12:30", [dishes.karaage]),
-  build.meal("2026-10-13", "19:20", [dishes.salmon]),
-  build.meal("2026-10-14", "07:30", [dishes.toast, dishes.yogurt]),
-  build.meal("2026-10-14", "12:15", [dishes.soba]),
-  build.meal("2026-10-14", "19:40", [dishes.shogayaki]),
-  build.meal("2026-10-15", "07:30", [dishes.sandwich]),
-  build.meal("2026-10-15", "12:30", [dishes.udon]),
-  build.meal("2026-10-15", "19:30", [dishes.teriyaki]),
-  build.meal("2026-10-16", "07:40", [dishes.natto]),
-  build.meal("2026-10-16", "12:20", [dishes.smallOyakodon]),
-  build.meal("2026-10-16", "19:30", [dishes.udon]),
-];
-
-const recordInOrder = (
+const decide = (
   meals: readonly MealFeedbackSourceMeal[],
   overrides: Partial<MealFeedbackSource> = {},
-) => {
-  const previousFeedbacks: PreviousMealFeedback[] = [];
-  return meals.map((meal, index) => {
-    const decided = decideMealFeedback(
-      build.source(meals.slice(0, index + 1), { ...overrides, previousFeedbacks }),
+) => decideMealFeedback(build.source(meals, overrides));
+
+const kcalMeal = (day: string, localTime: string, energyKcal: number) =>
+  build.meal(day, localTime, [build.dish(`${energyKcal} kcal の料理`, [energyKcal, 40, 10, 50])]);
+
+const saidOn = (
+  calendarDay: string,
+  topic: MealFeedbackSource["previousFeedbacks"][number]["topic"],
+) => [{ calendarDay, topic, body: "前のひとこと" }];
+
+const fatLunch = (fat: number, energyKcal = 700) =>
+  build.meal(today, "12:20", [build.dish("から揚げ弁当", [energyKcal, 30, fat, 80])]);
+
+const fullDay = (day: string, protein: number) => [
+  proteinMeal(day, "07:30", 10),
+  proteinMeal(day, "12:20", 30),
+  proteinMeal(day, "19:30", protein - 40),
+];
+
+const proteinMeal = (day: string, localTime: string, protein: number) =>
+  build.meal(day, localTime, [build.dish("料理", [500, protein, 10, 60])]);
+
+const breakfast = () => build.meal(today, "07:30", [build.dish("トースト", [230, 6, 9, 31])]);
+
+const mealOf = (day: string, localTime: string, names: readonly string[], energyKcal = 500) =>
+  build.meal(
+    day,
+    localTime,
+    names.map((name) => build.dish(name, [energyKcal, 30, 10, 60])),
+  );
+
+const usualNames = (decided: ReturnType<typeof decide>) =>
+  decided?.usualDishes.map(({ name }) => name);
+
+describe("食後のひとことを決める", () => {
+  describe("先に伝えること", () => {
+    describe("昼の食事で、夜に使える分", () => {
+      test("ふつうの夜の1食の8割に1 kcal でも満たなければ、少ないと伝えること", () => {
+        const decided = decide([kcalMeal(today, "07:30", 400), kcalMeal(today, "12:20", 969)]);
+
+        expect(decided?.priority).toEqual({
+          type: "little_energy_left",
+          remainingKcal: 531,
+          usualDinnerKcal: 665,
+        });
+      });
+
+      test("ふつうの夜の1食の8割ちょうどなら、伝えないこと", () => {
+        const decided = decide([kcalMeal(today, "07:30", 400), kcalMeal(today, "12:20", 968)]);
+
+        expect(decided?.priority).toBeUndefined();
+      });
+
+      test("朝の記録が無くても、昼だけで使いすぎていれば伝えること", () => {
+        const decided = decide([kcalMeal(today, "12:20", 2000)]);
+
+        expect(decided?.priority).toEqual({
+          type: "little_energy_left",
+          remainingKcal: -100,
+          usualDinnerKcal: 665,
+        });
+      });
+
+      test("夜の記録が2日分あれば、その日ごとの合計の中央値を、ふつうの夜の1食とすること", () => {
+        const decided = decide([
+          kcalMeal("2026-10-13", "18:00", 600),
+          kcalMeal("2026-10-13", "20:00", 200),
+          kcalMeal("2026-10-15", "19:00", 1000),
+          kcalMeal(today, "12:20", 1181),
+        ]);
+
+        expect(decided?.priority).toEqual({
+          type: "little_energy_left",
+          remainingKcal: 719,
+          usualDinnerKcal: 900,
+        });
+      });
+
+      test("夜の記録が1日分しか無ければ、目安の35%を、ふつうの夜の1食とすること", () => {
+        const decided = decide([
+          kcalMeal("2026-10-15", "19:00", 1000),
+          kcalMeal(today, "12:20", 1181),
+        ]);
+
+        expect(decided?.priority).toBeUndefined();
+      });
+
+      test("朝や間食では、判断しないこと", () => {
+        const decided = [
+          decide([kcalMeal(today, "07:30", 1500)]),
+          decide([kcalMeal(today, "15:30", 1500)]),
+        ];
+
+        expect(decided.map((request) => request?.priority)).toEqual([undefined, undefined]);
+      });
+    });
+
+    describe("夜の食事で、今日の合計", () => {
+      test("目安を1割より多く超えたら、超えた分を伝えること", () => {
+        const decided = decide([kcalMeal(today, "12:20", 1000), kcalMeal(today, "19:30", 1091)]);
+
+        expect(decided?.priority).toEqual({ type: "energy_over_guide", overKcal: 191 });
+      });
+
+      test("目安をちょうど1割超えただけなら、伝えないこと", () => {
+        const decided = decide([kcalMeal(today, "12:20", 1000), kcalMeal(today, "19:30", 1090)]);
+
+        expect(decided?.priority).toBeUndefined();
+      });
+
+      test("目安を超えたと同じ日にもう伝えていれば、夜の2つ目の食事では伝えないこと", () => {
+        const decided = decide([kcalMeal(today, "18:30", 2200), kcalMeal(today, "20:30", 200)], {
+          previousFeedbacks: saidOn(today, "energy_over_guide"),
+        });
+
+        expect(decided?.priority).toBeUndefined();
+      });
+
+      test("目安を超えたと昨日伝えていても、今日も超えたら伝えること", () => {
+        const decided = decide([kcalMeal(today, "19:30", 2200)], {
+          previousFeedbacks: saidOn("2026-10-15", "energy_over_guide"),
+        });
+
+        expect(decided?.priority).toEqual({ type: "energy_over_guide", overKcal: 300 });
+      });
+    });
+
+    describe("昼の食事で、今日の脂質", () => {
+      test("目安の8割に届いたら、伝えること", () => {
+        expect(decide([fatLunch(44)])?.priority).toEqual({
+          type: "fat_near_guide",
+          fat: 44,
+          guideFat: 55,
+        });
+      });
+
+      test("目安の8割に届かなければ、伝えないこと", () => {
+        expect(decide([fatLunch(43)])?.priority).toBeUndefined();
+      });
+
+      test("3日前に伝えていれば、伝えないこと", () => {
+        const decided = decide([fatLunch(44)], {
+          previousFeedbacks: saidOn("2026-10-13", "fat_near_guide"),
+        });
+
+        expect(decided?.priority).toBeUndefined();
+      });
+
+      test("4日前に伝えていても、また伝えること", () => {
+        const decided = decide([fatLunch(44)], {
+          previousFeedbacks: saidOn("2026-10-12", "fat_near_guide"),
+        });
+
+        expect(decided?.priority?.type).toBe("fat_near_guide");
+      });
+
+      test("夜に使える分も少なければ、カロリーを先に伝えること", () => {
+        expect(decide([fatLunch(44, 1400)])?.priority?.type).toBe("little_energy_left");
+      });
+
+      test("夜に使える分が少ないと同じ日にもう伝えていれば、脂質を伝えること", () => {
+        const decided = decide([fatLunch(44, 1400)], {
+          previousFeedbacks: saidOn(today, "little_energy_left"),
+        });
+
+        expect(decided?.priority?.type).toBe("fat_near_guide");
+      });
+    });
+
+    describe("朝の食事で、直近のたんぱく質", () => {
+      test("朝昼夜がそろった直近3日とも目安の8割に届かなければ、伝えること", () => {
+        const decided = decide([
+          ...fullDay("2026-10-13", 87),
+          ...fullDay("2026-10-14", 87),
+          ...fullDay("2026-10-15", 87),
+          breakfast(),
+        ]);
+
+        expect(decided?.priority).toEqual({ type: "protein_short_for_days", guideProtein: 110 });
+      });
+
+      test("3日のうち1日でも目安の8割に届いていれば、伝えないこと", () => {
+        const decided = decide([
+          ...fullDay("2026-10-13", 87),
+          ...fullDay("2026-10-14", 88),
+          ...fullDay("2026-10-15", 87),
+          breakfast(),
+        ]);
+
+        expect(decided?.priority).toBeUndefined();
+      });
+
+      test("朝昼夜がそろわない日を飛ばし、7日前までのそろった3日で判断すること", () => {
+        const decided = decide([
+          ...fullDay("2026-10-09", 87),
+          ...fullDay("2026-10-12", 87),
+          ...fullDay("2026-10-14", 87),
+          kcalMeal("2026-10-15", "12:20", 500),
+          breakfast(),
+        ]);
+
+        expect(decided?.priority?.type).toBe("protein_short_for_days");
+      });
+
+      test("8日前の記録は、数えないこと", () => {
+        const decided = decide([
+          ...fullDay("2026-10-08", 87),
+          ...fullDay("2026-10-12", 87),
+          ...fullDay("2026-10-14", 87),
+          breakfast(),
+        ]);
+
+        expect(decided?.priority).toBeUndefined();
+      });
+
+      test("3日前に伝えていれば、伝えないこと", () => {
+        const decided = decide(
+          [
+            ...fullDay("2026-10-13", 87),
+            ...fullDay("2026-10-14", 87),
+            ...fullDay("2026-10-15", 87),
+            breakfast(),
+          ],
+          { previousFeedbacks: saidOn("2026-10-13", "protein_short_for_days") },
+        );
+
+        expect(decided?.priority).toBeUndefined();
+      });
+    });
+
+    test("1日の目安が無ければ、何も伝えず、目安が無いと渡すこと", () => {
+      expect(decide([kcalMeal(today, "12:20", 2000)], { dailyGuide: undefined })).toMatchObject({
+        priority: undefined,
+        guide: undefined,
+        dayTotal: { energyKcal: 2000 },
+      });
+    });
+
+    test("今日の食事に推定できていないものがあれば、合計を出さず、何も伝えないこと", () => {
+      const decided = decide([
+        build.meal(today, "07:30", undefined),
+        kcalMeal(today, "12:20", 2000),
+      ]);
+
+      expect(decided).toMatchObject({
+        priority: undefined,
+        dayTotal: undefined,
+        earlierMealsToday: [{ slot: "朝", dishes: undefined }],
+      });
+    });
+
+    test("今日の料理に栄養の分からないものがあれば、合計を出さず、何も伝えないこと", () => {
+      const decided = decide([
+        build.meal(today, "12:20", [
+          build.dish("から揚げ弁当", [2000, 30, 50, 80]),
+          build.unknownDish("スープ"),
+        ]),
+      ]);
+
+      expect(decided).toMatchObject({ priority: undefined, dayTotal: undefined });
+    });
+  });
+
+  describe("食べてから4時間より後に記録した食事", () => {
+    test("昼なら、夜に使える分を判断せず、このあとの食事を分からないとすること", () => {
+      const decided = decide([
+        build.meal(today, "12:20", [build.dish("から揚げ弁当", [1800, 30, 60, 80])], {
+          recordedAfterMinutes: 241,
+        }),
+      ]);
+
+      expect(decided).toMatchObject({
+        priority: undefined,
+        upcomingSlots: undefined,
+        usualDishes: [],
+      });
+    });
+
+    test("夜なら、目安を超えたことを伝えること", () => {
+      const decided = decide([
+        build.meal(today, "18:20", [build.dish("から揚げ弁当", [2200, 30, 60, 80])], {
+          recordedAfterMinutes: 241,
+        }),
+      ]);
+
+      expect(decided?.priority?.type).toBe("energy_over_guide");
+    });
+
+    test("ちょうど4時間なら、すぐ記録した食事と同じに扱うこと", () => {
+      const decided = decide([
+        build.meal(today, "12:20", [build.dish("から揚げ弁当", [1800, 30, 60, 80])], {
+          recordedAfterMinutes: 240,
+        }),
+      ]);
+
+      expect(decided).toMatchObject({
+        priority: { type: "little_energy_left" },
+        upcomingSlots: ["夜"],
+      });
+    });
+  });
+
+  describe("いつもの料理", () => {
+    test("2回以上食べた料理を、食べた回数の多い順に、いちばん新しい栄養で渡すこと", () => {
+      const decided = decide([
+        mealOf("2026-10-02", "12:20", ["ざるそば"], 380),
+        mealOf("2026-10-08", "19:30", ["親子丼"], 700),
+        mealOf("2026-10-10", "19:30", ["親子丼", "冷やっこ"], 650),
+        mealOf("2026-10-12", "19:30", ["ざるそば"], 400),
+        mealOf("2026-10-14", "12:20", ["親子丼"], 680),
+        mealOf(today, "07:30", ["トースト"]),
+      ]);
+
+      expect(decided?.usualDishes).toEqual([
+        { name: "親子丼", nutrition: { energyKcal: 680, protein: 30, fat: 10, carbohydrate: 60 } },
+        {
+          name: "ざるそば",
+          nutrition: { energyKcal: 400, protein: 30, fat: 10, carbohydrate: 60 },
+        },
+      ]);
+    });
+
+    test("1回の食事に同じ料理が2つあっても、1回と数えること", () => {
+      const decided = decide([
+        mealOf("2026-10-14", "12:20", ["おにぎり", "おにぎり"]),
+        mealOf(today, "07:30", ["トースト"]),
+      ]);
+
+      expect(usualNames(decided)).toEqual([]);
+    });
+
+    test("朝と間食にしか食べていない料理と、今日もう食べた料理を外すこと", () => {
+      const decided = decide([
+        mealOf("2026-10-13", "07:30", ["ヨーグルト", "納豆ごはん"]),
+        mealOf("2026-10-14", "15:30", ["ヨーグルト"]),
+        mealOf("2026-10-14", "19:30", ["納豆ごはん", "親子丼"]),
+        mealOf("2026-10-15", "19:30", ["親子丼"]),
+        mealOf(today, "12:20", ["親子丼"]),
+      ]);
+
+      expect(usualNames(decided)).toEqual(["納豆ごはん"]);
+    });
+
+    test("残りのカロリーに収まらない料理を外すこと", () => {
+      const decided = decide([
+        mealOf("2026-10-13", "12:20", ["カレーライス"], 701),
+        mealOf("2026-10-13", "19:30", ["焼き鮭定食"], 700),
+        mealOf("2026-10-15", "12:20", ["カレーライス"], 701),
+        mealOf("2026-10-15", "19:30", ["焼き鮭定食"], 700),
+        mealOf(today, "12:20", ["から揚げ弁当"], 1200),
+      ]);
+
+      expect(usualNames(decided)).toEqual(["焼き鮭定食"]);
+    });
+
+    test("8つまでにすること", () => {
+      const names = ["あ", "い", "う", "え", "お", "か", "き", "く", "け"];
+      const decided = decide([
+        mealOf("2026-10-13", "12:20", names),
+        mealOf("2026-10-14", "12:20", names),
+        mealOf(today, "07:30", ["トースト"]),
+      ]);
+
+      expect(usualNames(decided)).toHaveLength(8);
+    });
+
+    test("このあとの食事が無い夜には、渡さないこと", () => {
+      const decided = decide([
+        mealOf("2026-10-13", "19:30", ["親子丼"]),
+        mealOf("2026-10-14", "19:30", ["親子丼"]),
+        mealOf(today, "19:30", ["ざるそば"]),
+      ]);
+
+      expect(decided).toMatchObject({ upcomingSlots: [], usualDishes: [] });
+    });
+  });
+
+  test("今日の食事は栄養つき、前の7日の食事は料理と主な材料だけで渡すこと", () => {
+    const ingredientNames = ["ごはん", "鶏もも肉", "卵", "玉ねぎ", "つゆ", "三つ葉", "のり"];
+    const decided = decide(
+      [
+        build.meal("2026-10-08", "12:20", [build.dish("古い料理", [500, 20, 10, 60])]),
+        build.meal("2026-10-09", "19:30", [
+          build.dish("親子丼", [680, 30, 18, 94], ingredientNames),
+        ]),
+        build.meal("2026-10-15", "12:20", undefined),
+        build.meal(today, "12:20", [build.dish("ざるそば", [380.4, 16, 3, 72], ["そば", "つゆ"])]),
+        build.meal(today, "15:30", [build.unknownDish("クッキー")]),
+      ],
+      { personalNotes: ["えびは食べられない"] },
     );
-    if (decided === undefined) {
-      return "出さない";
-    }
-    const { request, nutrient, suggestionReason } = decided;
-    previousFeedbacks.push({
-      calendarDay: meal.calendarDay,
-      topic: request.topic,
-      nutrient,
-      suggestionReason,
-      body: `${index + 1}食目のひとこと`,
-    });
-    return suggestionReason === undefined ? request.topic : `${request.topic}+${suggestionReason}`;
-  });
-};
 
-const previous = (overrides: Partial<PreviousMealFeedback>): PreviousMealFeedback => ({
-  calendarDay: "2026-10-15",
-  topic: "energy_breakdown",
-  nutrient: undefined,
-  suggestionReason: undefined,
-  body: "前のひとこと",
-  ...overrides,
-});
-
-const lowFatDish = (name: string) => build.dish(name, [400, 20, 5, 60]);
-
-const breakfast = () => build.meal("2026-10-16", "07:30", [dishes.toast, dishes.yogurt]);
-const lunch = (dish: ReturnType<typeof build.dish>, recorded = { recordedAfterMinutes: 0 }) =>
-  build.meal("2026-10-16", "12:30", [dish], recorded);
-const dinner = (dish: ReturnType<typeof build.dish>) => build.meal("2026-10-16", "19:30", [dish]);
-
-const withLaterMeal = (later: MealFeedbackSourceMeal) => {
-  const current = breakfast();
-  return build.source([current, later], { mealId: current.id });
-};
-
-const sandwichNextDay = (recorded = { recordedAfterMinutes: 0 }) =>
-  build.meal("2026-10-15", "07:30", [dishes.sandwich], recorded);
-
-const topicOf = (source: MealFeedbackSource) => decideMealFeedback(source)?.request.topic;
-const factsOf = (source: MealFeedbackSource) => decideMealFeedback(source)?.request.facts;
-const suggestionReasonOf = (source: MealFeedbackSource) =>
-  decideMealFeedback(source)?.suggestionReason;
-
-describe("食後のフィードバックの話題と事実", () => {
-  describe("見本の5日15食を順に記録したとき", () => {
-    test("目標があってもなくても、見本と同じ順の話題とすすめを選ぶこと", () => {
-      expect({
-        withGoal: recordInOrder(sampleMeals),
-        withoutGoal: recordInOrder(sampleMeals, { dailyGuide: undefined }),
-      }).toEqual({
-        withGoal: [
-          "remaining_energy",
-          "energy_breakdown",
-          "day_summary",
-          "previous_meal_comparison",
-          "remaining_energy+high_fat",
-          "day_summary",
-          "energy_breakdown",
-          "previous_meal_comparison",
-          "day_summary",
-          "persistent_imbalance+low_protein",
-          "remaining_energy",
-          "day_summary",
-          "energy_breakdown",
-          "previous_meal_comparison",
-          "day_summary",
-        ],
-        withoutGoal: [
-          "energy_breakdown",
-          "energy_breakdown",
-          "出さない",
-          "previous_meal_comparison",
-          "previous_meal_comparison",
-          "energy_breakdown",
-          "energy_breakdown",
-          "previous_meal_comparison",
-          "energy_breakdown",
-          "previous_meal_comparison",
-          "previous_meal_comparison",
-          "出さない",
-          "energy_breakdown",
-          "previous_meal_comparison",
-          "出さない",
-        ],
-      });
-    });
-  });
-
-  describe("フィードバックを出すかを決めるとき", () => {
-    let source: MealFeedbackSource;
-
-    describe("食事が 100 kcal に満たないとき", () => {
-      beforeEach(() => {
-        source = build.source([build.meal("2026-10-16", "15:30", [dishes.coffee])]);
-      });
-
-      test("出さないこと", () => {
-        expect(decideMealFeedback(source)).toBeUndefined();
-      });
-    });
-
-    describe("食事の栄養が分からないとき", () => {
-      beforeEach(() => {
-        source = build.source([breakfast(), build.unknownMeal("2026-10-16", "12:30")]);
-      });
-
-      test("出さないこと", () => {
-        expect(decideMealFeedback(source)).toBeUndefined();
-      });
-    });
-
-    describe("直近 24 時間に 9 回呼んでいるとき", () => {
-      beforeEach(() => {
-        source = build.source([breakfast()], { callCountInLastDay: 9 });
-      });
-
-      test("出すこと", () => {
-        expect(topicOf(source)).toBe("remaining_energy");
-      });
-    });
-
-    describe("直近 24 時間に 10 回呼んでいるとき", () => {
-      beforeEach(() => {
-        source = build.source([breakfast()], { callCountInLastDay: 10 });
-      });
-
-      test("出さないこと", () => {
-        expect(decideMealFeedback(source)).toBeUndefined();
-      });
-    });
-
-    describe("同じ日に、より後に食べた食事があるとき", () => {
-      beforeEach(() => {
-        source = withLaterMeal(build.unknownMeal("2026-10-16", "12:30"));
-      });
-
-      test("出さないこと", () => {
-        expect(decideMealFeedback(source)).toBeUndefined();
-      });
-    });
-
-    describe("より後の食事が、別の日のものだけのとき", () => {
-      beforeEach(() => {
-        source = withLaterMeal(build.meal("2026-10-17", "07:30", [dishes.natto]));
-      });
-
-      test("出すこと", () => {
-        expect(topicOf(source)).toBe("remaining_energy");
-      });
-    });
-  });
-
-  describe("同じ時刻に食べて一緒に送った食事が2つあるとき", () => {
-    let meals: MealFeedbackSourceMeal[];
-    beforeEach(() => {
-      meals = [breakfast(), breakfast()];
-    });
-
-    test("片方だけに出すこと", () => {
-      expect(
-        meals
-          .map(({ id }) => topicOf(build.source(meals, { mealId: id })))
-          .filter((topic) => topic !== undefined),
-      ).toEqual(["remaining_energy"]);
-    });
-  });
-
-  describe("今日の食事に、値の分からないものがあるとき", () => {
-    let source: MealFeedbackSource;
-
-    describe("朝の値が分からず、夜の食事を記録したとき", () => {
-      beforeEach(() => {
-        source = build.source([
-          build.unknownMeal("2026-10-16", "07:30"),
-          lunch(dishes.oyakodon),
-          dinner(dishes.shogayaki),
-        ]);
-      });
-
-      test("1日のまとめでなく、その食事だけで言える話題にすること", () => {
-        expect(topicOf(source)).toBe("energy_breakdown");
-      });
-    });
-
-    describe("朝の値が分からず、脂質の多い昼の食事を記録したとき", () => {
-      beforeEach(() => {
-        source = build.source([build.unknownMeal("2026-10-16", "07:30"), lunch(dishes.karaage)]);
-      });
-
-      test("次の食事をすすめないこと", () => {
-        expect(suggestionReasonOf(source)).toBe(undefined);
-      });
-    });
-  });
-
-  describe("過去3日とも、たんぱく質が目安を2割より多く下回ったとき", () => {
-    let source: MealFeedbackSource;
-
-    describe("朝の食事を記録したとき", () => {
-      beforeEach(() => {
-        source = build.source([...sampleMeals.slice(0, 9), sandwichNextDay()]);
-      });
-
-      test("続いている偏りを選び、すすめの理由と一緒に事実を渡すこと", () => {
-        expect(decideMealFeedback(source)).toEqual({
-          request: {
-            topic: "persistent_imbalance",
-            facts: [
-              "記録がそろった直近3日とも、たんぱく質が1日の目安（110 g）を下回った",
-              "3日前: 61 g",
-              "おととい: 80 g",
-              "昨日: 61 g",
-              "3日とも、いちばん多くたんぱく質をとったのは 親子丼、焼き鮭定食、しょうが焼き定食",
-              "例を選ぶ理由: たんぱく質が多い",
-              "次の食事の例: 1つ添える",
-            ],
-            recentBodies: [],
-            personalNotes: [],
-            dishNames: ["サンドイッチ"],
-          },
-          nutrient: "protein",
-          suggestionReason: "low_protein",
-        });
-      });
-    });
-
-    describe("3日のうちに、値の分からない食事があるとき", () => {
-      beforeEach(() => {
-        source = build.source([
-          ...sampleMeals.slice(0, 9),
-          build.unknownMeal("2026-10-13", "15:30"),
-          sandwichNextDay(),
-        ]);
-      });
-
-      test("続いている偏りを選ばないこと", () => {
-        expect(topicOf(source)).toBe("remaining_energy");
-      });
-    });
-
-    describe("3日のうちに、夜の代わりに間食だけの日があるとき", () => {
-      beforeEach(() => {
-        source = build.source([
-          ...sampleMeals.slice(0, 8),
-          build.meal("2026-10-14", "15:30", [dishes.sandwich]),
-          sandwichNextDay(),
-        ]);
-      });
-
-      test("続いている偏りを選ばないこと", () => {
-        expect(topicOf(source)).toBe("remaining_energy");
-      });
-    });
-
-    describe("食べてから4時間を過ぎて記録したとき", () => {
-      beforeEach(() => {
-        source = build.source([
-          ...sampleMeals.slice(0, 9),
-          sandwichNextDay({ recordedAfterMinutes: 241 }),
-        ]);
-      });
-
-      test("続いている偏りを選ばないこと", () => {
-        expect(topicOf(source)).toBe("previous_meal_comparison");
-      });
-    });
-
-    describe("同じ栄養素の偏りを 13 日前に出したとき", () => {
-      beforeEach(() => {
-        source = build.source([...sampleMeals.slice(0, 9), sandwichNextDay()], {
-          previousFeedbacks: [
-            previous({
-              calendarDay: "2026-10-02",
-              topic: "persistent_imbalance",
-              nutrient: "protein",
-              suggestionReason: "low_protein",
-            }),
+    expect(decided).toEqual({
+      meal: {
+        slot: "間食",
+        dishes: [{ name: "クッキー", mainIngredients: [], nutrition: undefined }],
+      },
+      earlierMealsToday: [
+        {
+          slot: "昼",
+          dishes: [
+            {
+              name: "ざるそば",
+              mainIngredients: ["そば", "つゆ"],
+              nutrition: { energyKcal: 380, protein: 16, fat: 3, carbohydrate: 72 },
+            },
           ],
-        });
-      });
-
-      test("続いている偏りを選ばないこと", () => {
-        expect(topicOf(source)).toBe("remaining_energy");
-      });
-    });
-
-    describe("同じ栄養素の偏りを 14 日前に出したとき", () => {
-      beforeEach(() => {
-        source = build.source([...sampleMeals.slice(0, 9), sandwichNextDay()], {
-          previousFeedbacks: [
-            previous({
-              calendarDay: "2026-10-01",
-              topic: "persistent_imbalance",
-              nutrient: "protein",
-              suggestionReason: "low_protein",
-            }),
-          ],
-        });
-      });
-
-      test("続いている偏りをまた選ぶこと", () => {
-        expect(topicOf(source)).toBe("persistent_imbalance");
-      });
-    });
-
-    describe("昨日、ほかの理由ですすめを出したとき", () => {
-      beforeEach(() => {
-        source = build.source([...sampleMeals.slice(0, 9), sandwichNextDay()], {
-          previousFeedbacks: [
-            previous({ calendarDay: "2026-10-14", suggestionReason: "high_fat" }),
-          ],
-        });
-      });
-
-      test("続いている偏りを選ばないこと", () => {
-        expect(topicOf(source)).toBe("remaining_energy");
-      });
+        },
+      ],
+      unrecordedSlots: ["朝"],
+      pastMeals: [
+        {
+          daysAgo: 7,
+          slot: "夜",
+          dishes: [{ name: "親子丼", mainIngredients: ingredientNames.slice(0, 6) }],
+        },
+        { daysAgo: 1, slot: "昼", dishes: undefined },
+      ],
+      dayTotal: undefined,
+      guide: { energyKcal: 1900, protein: 110, fat: 55, carbohydrate: 241 },
+      upcomingSlots: ["夜"],
+      usualDishes: [],
+      personalNotes: ["えびは食べられない"],
+      recentBodiesNewestFirst: [],
+      priority: undefined,
     });
   });
 
-  describe("朝の記録がある日の、昼の食事を記録したとき", () => {
-    let source: MealFeedbackSource;
-
-    describe("夜に使える量が、いつもの夜の8割に満たないとき", () => {
-      beforeEach(() => {
-        source = build.source([
-          build.meal("2026-10-14", "19:30", [dishes.curry]),
-          build.meal("2026-10-15", "19:30", [dishes.shogayaki]),
-          build.meal("2026-10-16", "07:30", [build.dish("朝の定食", [860, 60, 20, 100])]),
-          lunch(dishes.udon),
-        ]);
-      });
-
-      test("残りが少なめの理由ですすめること", () => {
-        expect(factsOf(source)).toEqual([
-          "夜に使えるのは 620 kcal。いつもの夜（約 820 kcal）より 200 kcal 少ない",
-          "このあとの食事: 夜",
-          "例を選ぶ理由: 軽めの量",
-          "この人の記録に条件に合う料理はまだ無い",
-          "次の食事の例: 1つ添える",
-        ]);
-      });
+  test("これまでのひとことを、新しい順に10個まで渡すこと", () => {
+    const decided = decide([kcalMeal(today, "12:20", 500)], {
+      previousFeedbacks: Array.from({ length: 11 }, (_, index) => ({
+        calendarDay: "2026-10-15",
+        topic: "interest",
+        body: `${index + 1}つ目`,
+      })),
     });
 
-    describe("夜の食事をいつも2回に分けて記録しているとき", () => {
-      beforeEach(() => {
-        source = build.source([
-          ...["2026-10-14", "2026-10-15"].flatMap((day) => [
-            build.meal(day, "19:00", [build.dish("焼き魚とごはん", [400, 24, 8, 52])]),
-            build.meal(day, "19:30", [build.dish("唐揚げ", [420, 25, 9, 54])]),
-          ]),
-          build.meal("2026-10-16", "07:30", [build.dish("朝の定食", [860, 60, 20, 100])]),
-          lunch(dishes.udon),
-        ]);
-      });
-
-      test("いつもの夜を、夜の合計で見ること", () => {
-        expect(factsOf(source)?.[0]).toBe(
-          "夜に使えるのは 620 kcal。いつもの夜（約 820 kcal）より 200 kcal 少ない",
-        );
-      });
-    });
-
-    describe("脂質が昼までで目安の8割に届いたとき", () => {
-      beforeEach(() => {
-        source = build.source([breakfast(), lunch(dishes.karaage)]);
-      });
-
-      test("脂質が多めの理由ですすめること", () => {
-        expect(suggestionReasonOf(source)).toBe("high_fat");
-      });
-    });
-
-    describe("たんぱく質が昼までで目安の 35% に満たないとき", () => {
-      beforeEach(() => {
-        source = build.source([breakfast(), lunch(dishes.udon)]);
-      });
-
-      test("たんぱく質が少なめの理由ですすめること", () => {
-        expect(suggestionReasonOf(source)).toBe("low_protein");
-      });
-    });
-
-    describe("夜に使える量が、夜の1食の見当の 1.4 倍を超えるとき", () => {
-      beforeEach(() => {
-        source = build.source([
-          build.meal("2026-10-16", "07:30", [build.dish("朝の定食", [320, 30, 5, 40])]),
-          lunch(dishes.soba),
-        ]);
-      });
-
-      test("残りが多めの理由ですすめること", () => {
-        expect(suggestionReasonOf(source)).toBe("much_remaining");
-      });
-    });
-
-    describe("すすめる理由が無いとき", () => {
-      beforeEach(() => {
-        source = build.source([breakfast(), lunch(dishes.oyakodon)]);
-      });
-
-      test("すすめずに、ほかの話題を選ぶこと", () => {
-        expect([topicOf(source), suggestionReasonOf(source)]).toEqual([
-          "remaining_energy",
-          undefined,
-        ]);
-      });
-    });
-
-    describe("朝の記録が無いとき", () => {
-      beforeEach(() => {
-        source = build.source([lunch(dishes.karaage)]);
-      });
-
-      test("すすめず、記録した分だけの値だと渡すこと", () => {
-        expect(factsOf(source)).toEqual([
-          "1日の目安 1900 kcal のうち、残りは 1040 kcal",
-          "このあとの食事: 夜",
-          "大きさの見当: いま食べたから揚げ弁当は 860 kcal",
-          "今日の朝の記録は無い。残りは記録した分だけで計算した値なので「記録した分では」と添える",
-          "次の食事の例: 添えない",
-        ]);
-      });
-    });
-
-    describe("食べてから4時間ちょうどに記録したとき", () => {
-      beforeEach(() => {
-        source = build.source([breakfast(), lunch(dishes.karaage, { recordedAfterMinutes: 240 })]);
-      });
-
-      test("すすめること", () => {
-        expect(suggestionReasonOf(source)).toBe("high_fat");
-      });
-    });
-
-    describe("食べてから4時間を過ぎて記録したとき", () => {
-      beforeEach(() => {
-        source = build.source([breakfast(), lunch(dishes.soba, { recordedAfterMinutes: 241 })]);
-      });
-
-      test("すすめず、次の食事に使える量も選ばないこと", () => {
-        expect(topicOf(source)).toBe("energy_breakdown");
-      });
-    });
-
-    describe("昨日、ほかの理由ですすめを出したとき", () => {
-      beforeEach(() => {
-        source = build.source([breakfast(), lunch(dishes.karaage)], {
-          previousFeedbacks: [
-            previous({ calendarDay: "2026-10-15", suggestionReason: "low_protein" }),
-          ],
-        });
-      });
-
-      test("すすめないこと", () => {
-        expect(suggestionReasonOf(source)).toBe(undefined);
-      });
-    });
-
-    describe("おととい、ほかの理由ですすめを出したとき", () => {
-      beforeEach(() => {
-        source = build.source([breakfast(), lunch(dishes.karaage)], {
-          previousFeedbacks: [
-            previous({ calendarDay: "2026-10-14", suggestionReason: "low_protein" }),
-          ],
-        });
-      });
-
-      test("すすめること", () => {
-        expect(suggestionReasonOf(source)).toBe("high_fat");
-      });
-    });
-
-    describe("3日前に、同じ理由ですすめを出したとき", () => {
-      beforeEach(() => {
-        source = build.source([breakfast(), lunch(dishes.karaage)], {
-          previousFeedbacks: [
-            previous({ calendarDay: "2026-10-13", suggestionReason: "high_fat" }),
-          ],
-        });
-      });
-
-      test("すすめないこと", () => {
-        expect(suggestionReasonOf(source)).toBe(undefined);
-      });
-    });
-
-    describe("条件に合う料理が記録にいくつもあるとき", () => {
-      beforeEach(() => {
-        source = build.source(
-          [
-            build.meal("2026-10-12", "19:30", [lowFatDish("四番目")]),
-            build.meal("2026-10-13", "12:30", [lowFatDish("三番目"), dishes.coffee]),
-            build.meal("2026-10-13", "19:30", [lowFatDish("今朝の料理")]),
-            build.meal("2026-10-14", "07:30", [lowFatDish("朝だけの料理")]),
-            build.meal("2026-10-14", "12:30", [lowFatDish("a"), lowFatDish("b"), lowFatDish("c")]),
-            build.meal("2026-10-14", "19:30", [lowFatDish("二番目")]),
-            build.meal("2026-10-15", "12:30", [lowFatDish("すすめたばかりの料理")]),
-            build.meal("2026-10-15", "19:30", [lowFatDish("一番目")]),
-            build.meal("2026-10-16", "07:30", [lowFatDish("今朝の料理")]),
-            lunch(build.dish("揚げ物", [600, 40, 40, 50])),
-          ],
-          {
-            previousFeedbacks: [
-              previous({
-                calendarDay: "2026-10-13",
-                suggestionReason: "low_protein",
-                body: "夜はすすめたばかりの料理もよさそうです。",
-              }),
-            ],
-          },
-        );
-      });
-
-      test("昼と夜の2品までの食事から、近いものを3つまで渡すこと", () => {
-        expect(factsOf(source)).toEqual([
-          "今日の脂質は昼までで 45 g。1日の目安は 55 g",
-          "夜に使えるのは 900 kcal",
-          "このあとの食事: 夜",
-          "例を選ぶ理由: 脂質が少ない",
-          "この人がよく記録する、条件に合う料理: 一番目、二番目、三番目とカフェラテ",
-          "次の食事の例: 1つ添える",
-        ]);
-      });
-    });
+    expect(decided?.recentBodiesNewestFirst).toEqual([
+      "11つ目",
+      "10つ目",
+      "9つ目",
+      "8つ目",
+      "7つ目",
+      "6つ目",
+      "5つ目",
+      "4つ目",
+      "3つ目",
+      "2つ目",
+    ]);
   });
 
-  describe("朝と昼の記録がある日の、夜の食事を記録したとき", () => {
-    let source: MealFeedbackSource;
-
-    describe("まだまとめを出していないとき", () => {
-      beforeEach(() => {
-        source = build.source([breakfast(), lunch(dishes.oyakodon), dinner(dishes.shogayaki)]);
-      });
-
-      test("合計と、目安からいちばん離れた栄養素を渡すこと", () => {
-        expect(factsOf(source)).toEqual([
-          "今日の記録は 3 食",
-          "今日の合計は 1820 kcal。目安とほぼ同じ（目安 1900 kcal）",
-          "たんぱく質は合計 75 g。目安より 35 g 少ない（目安 110 g）",
-          "次の食事の例: 添えない",
-        ]);
+  describe("出すかどうか", () => {
+    test("100 kcal に満たない食事にも出すこと", () => {
+      expect(decide([kcalMeal(today, "15:30", 8)])).toMatchObject({
+        meal: { slot: "間食" },
+        priority: undefined,
       });
     });
 
-    describe("前のまとめでたんぱく質を取り上げたとき", () => {
-      beforeEach(() => {
-        source = build.source([breakfast(), lunch(dishes.oyakodon), dinner(dishes.shogayaki)], {
-          previousFeedbacks: [previous({ topic: "day_summary", nutrient: "protein" })],
-        });
-      });
-
-      test("ほかの栄養素を取り上げること", () => {
-        expect(decideMealFeedback(source)?.nutrient).toBe("fat");
-      });
+    test("何を食べたか分からない食事には、出さないこと", () => {
+      expect(decide([build.meal(today, "12:20", undefined)])).toBeUndefined();
     });
 
-    describe("同じ日にまとめを出しているとき", () => {
-      beforeEach(() => {
-        source = build.source([breakfast(), lunch(dishes.oyakodon), dinner(dishes.shogayaki)], {
-          previousFeedbacks: [
-            previous({ calendarDay: "2026-10-16", topic: "day_summary", nutrient: "protein" }),
-          ],
-        });
-      });
+    test("その日により後の食事があれば、出さないこと", () => {
+      const lunch = kcalMeal(today, "12:20", 500);
 
-      test("ほかの話題にすること", () => {
-        expect(topicOf(source)).toBe("energy_breakdown");
-      });
-    });
-  });
-
-  describe("前の食事と比べるとき", () => {
-    let source: MealFeedbackSource;
-
-    describe("料理の並びだけが違う食事が、同じ時間帯の食事より前にあるとき", () => {
-      beforeEach(() => {
-        source = build.source(
-          [
-            build.meal("2026-10-15", "12:30", [dishes.yogurt, dishes.toast]),
-            build.meal("2026-10-15", "19:30", [dishes.curry]),
-            build.meal("2026-10-16", "19:30", [
-              build.dish("トースト", [460, 12, 18, 62]),
-              dishes.yogurt,
-            ]),
-          ],
-          { previousFeedbacks: [previous({ topic: "energy_breakdown" })] },
-        );
-      });
-
-      test("同じ料理の食事と比べること", () => {
-        expect(factsOf(source)).toEqual([
-          "いまの食事: トーストとヨーグルト",
-          "比べる食事: 昨日の昼のヨーグルトとトースト",
-          "カロリー: 550 kcal と 320 kcal。いまのほうが 230 kcal 多い",
-          "いちばん違うのは脂質: 21 g と 12 g。いまのほうが 9 g 多い",
-          "次の食事の例: 添えない",
-        ]);
-      });
-    });
-  });
-
-  describe("食べた時刻が時間帯の境目のとき", () => {
-    let source: MealFeedbackSource;
-
-    describe("3:59 に食べたとき", () => {
-      beforeEach(() => {
-        source = build.source([build.meal("2026-10-16", "03:59", [dishes.natto])]);
-      });
-
-      test("間食として話題を選ぶこと", () => {
-        expect(topicOf(source)).toBe("energy_breakdown");
-      });
+      expect(decide([lunch, kcalMeal(today, "15:30", 100)], { mealId: lunch.id })).toBeUndefined();
     });
 
-    describe("4:00 に食べたとき", () => {
-      beforeEach(() => {
-        source = build.source([build.meal("2026-10-16", "04:00", [dishes.natto])]);
-      });
+    test("24時間に10回呼んでいれば出さず、9回なら出すこと", () => {
+      const decided = [10, 9].map((callCountInLastDay) =>
+        decide([kcalMeal(today, "12:20", 500)], { callCountInLastDay }),
+      );
 
-      test("朝として話題を選ぶこと", () => {
-        expect(topicOf(source)).toBe("remaining_energy");
-      });
-    });
-
-    describe("14:59 に食べたとき", () => {
-      beforeEach(() => {
-        source = build.source([build.meal("2026-10-16", "14:59", [dishes.natto])]);
-      });
-
-      test("昼として話題を選ぶこと", () => {
-        expect(topicOf(source)).toBe("remaining_energy");
-      });
-    });
-
-    describe("15:00 に食べたとき", () => {
-      beforeEach(() => {
-        source = build.source([build.meal("2026-10-16", "15:00", [dishes.natto])]);
-      });
-
-      test("間食として話題を選ぶこと", () => {
-        expect(topicOf(source)).toBe("energy_breakdown");
-      });
-    });
-  });
-
-  describe("事実の書き方", () => {
-    let source: MealFeedbackSource;
-
-    describe("3品の食事を記録したとき", () => {
-      beforeEach(() => {
-        source = build.source([
-          build.meal("2026-10-16", "19:30", [
-            build.dish("小鉢", [50.4, 2, 1, 5]),
-            build.dish("ごはん", [330.4, 5, 1, 73]),
-            build.dish("焼き鮭", [199.8, 22, 11, 0]),
-          ]),
-        ]);
-      });
-
-      test("カロリーの多い2品の名前に「など」を付け、整数に丸めた値を渡すこと", () => {
-        expect(factsOf(source)).toEqual([
-          "いまの食事: ごはんと焼き鮭など、581 kcal",
-          "ごはん: 330 kcal（この食事の約57%）",
-          "焼き鮭: 200 kcal（この食事の約34%）",
-          "次の食事の例: 添えない",
-        ]);
-      });
-    });
-
-    describe("前のひとことが4つあるとき", () => {
-      beforeEach(() => {
-        source = build.source([breakfast()], {
-          previousFeedbacks: ["1", "2", "3", "4"].map((body) => previous({ body })),
-        });
-      });
-
-      test("新しいほうの3つの本文を渡すこと", () => {
-        expect(decideMealFeedback(source)?.request.recentBodies).toEqual(["2", "3", "4"]);
-      });
+      expect(decided.map((request) => request !== undefined)).toEqual([false, true]);
     });
   });
 });

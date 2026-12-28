@@ -1,21 +1,16 @@
 import { compareEatenOrder } from "../compare-eaten-order";
-import type { MealFeedbackRequest } from "../meal-feedback-request";
-import type { MealFeedbackSource } from "../meal-feedback-source";
-import { createFeedbackSituation } from "./feedback-situation";
-import type { FeedbackTopicChoice } from "./feedback-topic-choice";
-import { selectDaySummary } from "./select-day-summary";
-import { selectPersistentImbalance } from "./select-persistent-imbalance";
-import { selectRotatingTopic } from "./select-rotating-topic";
-import { suggestNextMeal } from "./suggest-next-meal";
+import type { MealFeedbackRequest, PastMeal, TodayMeal } from "../meal-feedback-request";
+import type { MealFeedbackSource, MealFeedbackSourceDish } from "../meal-feedback-source";
+import { findPassedMainSlots, findUpcomingMainSlots } from "../meal-slot";
+import { createFeedbackSituation, type FeedbackMeal } from "./feedback-situation";
+import { selectMealFeedbackPriority } from "./select-meal-feedback-priority";
+import { selectUsualDishes } from "./select-usual-dishes";
+import { roundNutrition } from "./sum-meal-nutrition";
 
-export type DecidedMealFeedback = {
-  request: MealFeedbackRequest;
-} & Pick<FeedbackTopicChoice, "nutrient" | "suggestionReason">;
-
-export const decideMealFeedback = (source: MealFeedbackSource): DecidedMealFeedback | undefined => {
+export const decideMealFeedback = (source: MealFeedbackSource): MealFeedbackRequest | undefined => {
   const current = source.meals.find(({ id }) => id === source.mealId);
   if (
-    current === undefined ||
+    current?.dishes === undefined ||
     source.callCountInLastDay >= maximumDailyMealFeedbacks ||
     source.meals.some(
       (meal) => meal.calendarDay === current.calendarDay && compareEatenOrder(meal, current) > 0,
@@ -24,27 +19,53 @@ export const decideMealFeedback = (source: MealFeedbackSource): DecidedMealFeedb
     return undefined;
   }
   const situation = createFeedbackSituation(source, current);
-  if (situation === undefined || situation.meal.nutrition.energyKcal < 100) {
-    return undefined;
-  }
-  const choice =
-    suggestNextMeal(situation) ??
-    selectPersistentImbalance(situation) ??
-    selectDaySummary(situation) ??
-    selectRotatingTopic(situation);
-  return choice === undefined
-    ? undefined
-    : {
-        request: {
-          topic: choice.topic,
-          facts: choice.facts,
-          recentBodies: source.previousFeedbacks.slice(-3).map(({ body }) => body),
-          personalNotes: source.personalNotes,
-          dishNames: situation.meal.dishes.map(({ name }) => name),
-        },
-        nutrient: choice.nutrient,
-        suggestionReason: choice.suggestionReason,
-      };
+  const { meal, earlierMealsToday, pastMealsNewestFirst, dayTotal, guide, isRecordedLate } =
+    situation;
+  const upcomingSlots = isRecordedLate ? undefined : findUpcomingMainSlots(current.localTime);
+  return {
+    meal: toTodayMeal(meal),
+    earlierMealsToday: earlierMealsToday.map(toTodayMeal),
+    unrecordedSlots: findPassedMainSlots(current.localTime).filter(
+      (passed) => !earlierMealsToday.some(({ slot }) => slot === passed),
+    ),
+    pastMeals: pastMealsNewestFirst
+      .filter(({ daysAgo }) => daysAgo <= pastDaysToTell)
+      .toReversed()
+      .map(toPastMeal),
+    dayTotal,
+    guide,
+    upcomingSlots,
+    usualDishes:
+      upcomingSlots === undefined || upcomingSlots.length === 0 ? [] : selectUsualDishes(situation),
+    personalNotes: source.personalNotes,
+    recentBodiesNewestFirst: source.previousFeedbacks
+      .slice(-maximumRecentBodies)
+      .toReversed()
+      .map(({ body }) => body),
+    priority: selectMealFeedbackPriority(situation),
+  };
 };
 
 const maximumDailyMealFeedbacks = 10;
+const pastDaysToTell = 7;
+const maximumRecentBodies = 10;
+const maximumMainIngredients = 6;
+
+const toTodayMeal = ({ slot, dishes }: FeedbackMeal): TodayMeal => ({
+  slot,
+  dishes: dishes?.map((dish) => ({
+    ...toNamedDish(dish),
+    nutrition: dish.nutrition === undefined ? undefined : roundNutrition(dish.nutrition),
+  })),
+});
+
+const toPastMeal = ({ daysAgo, slot, dishes }: FeedbackMeal): PastMeal => ({
+  daysAgo,
+  slot,
+  dishes: dishes?.map(toNamedDish),
+});
+
+const toNamedDish = ({ name, ingredientNames }: MealFeedbackSourceDish) => ({
+  name,
+  mainIngredients: ingredientNames.slice(0, maximumMainIngredients),
+});

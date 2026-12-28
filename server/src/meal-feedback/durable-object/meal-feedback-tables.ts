@@ -21,6 +21,11 @@ const mealFeedbackTopics = sqliteTable("meal_feedback_topics", {
     .references(() => mealFeedbackDecisions.mealId, { onDelete: "cascade" }),
   topic: text("topic", {
     enum: [
+      "little_energy_left",
+      "energy_over_guide",
+      "fat_near_guide",
+      "protein_short_for_days",
+      "interest",
       "persistent_imbalance",
       "day_summary",
       "remaining_energy",
