@@ -114,7 +114,7 @@ extension TimelineTests {
             Timeline.Item.reply(
                 TimelineReply(
                     id: reply.id, sentTextId: reply.sentTextId, body: reply.body, isGrowing: false,
-                    referencedMeals: [])
+                    referencedMeals: [], mealCorrections: nil)
             ).id
         }
 

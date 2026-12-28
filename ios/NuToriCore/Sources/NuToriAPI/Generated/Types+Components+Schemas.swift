@@ -99,6 +99,107 @@ extension Components {
             ///
             /// - Remark: Generated from `#/components/schemas/AiUtteranceRecord/mealIds`.
             internal var mealIds: [Swift.String]
+            /// - Remark: Generated from `#/components/schemas/AiUtteranceRecord/MealCorrectionsPayload`.
+            internal struct MealCorrectionsPayloadPayload: Codable, Hashable, Sendable {
+                /// dish_quantity（料理の量）、dish_name（料理の名前）、dish_deletion（料理の削除）、ingredient_quantity（材料の量）、ingredient_deletion（材料の削除）。知らない値は読み飛ばす
+                ///
+                /// - Remark: Generated from `#/components/schemas/AiUtteranceRecord/MealCorrectionsPayload/type`.
+                internal var _type: Swift.String
+                /// - Remark: Generated from `#/components/schemas/AiUtteranceRecord/MealCorrectionsPayload/mealId`.
+                internal var mealId: Swift.String
+                /// ingredient_ で始まる type では、材料の料理
+                ///
+                /// - Remark: Generated from `#/components/schemas/AiUtteranceRecord/MealCorrectionsPayload/dishId`.
+                internal var dishId: Swift.String
+                /// ingredient_ で始まる type に付く
+                ///
+                /// - Remark: Generated from `#/components/schemas/AiUtteranceRecord/MealCorrectionsPayload/ingredientId`.
+                internal var ingredientId: Swift.String?
+                /// ingredient_ で始まる type に付く。材料の料理の、直す前の名前
+                ///
+                /// - Remark: Generated from `#/components/schemas/AiUtteranceRecord/MealCorrectionsPayload/dishName`.
+                internal var dishName: Swift.String?
+                /// 直す前の、料理か材料の名前
+                ///
+                /// - Remark: Generated from `#/components/schemas/AiUtteranceRecord/MealCorrectionsPayload/name`.
+                internal var name: Swift.String
+                /// 量の直しに付く
+                ///
+                /// - Remark: Generated from `#/components/schemas/AiUtteranceRecord/MealCorrectionsPayload/unit`.
+                internal var unit: Swift.String?
+                /// 量の直しに付く。直す前の量
+                ///
+                /// - Remark: Generated from `#/components/schemas/AiUtteranceRecord/MealCorrectionsPayload/fromQuantity`.
+                internal var fromQuantity: Swift.Double?
+                /// 量の直しに付く。直したあとの量
+                ///
+                /// - Remark: Generated from `#/components/schemas/AiUtteranceRecord/MealCorrectionsPayload/toQuantity`.
+                internal var toQuantity: Swift.Double?
+                /// dish_name に付く。直したあとの名前
+                ///
+                /// - Remark: Generated from `#/components/schemas/AiUtteranceRecord/MealCorrectionsPayload/toName`.
+                internal var toName: Swift.String?
+                /// Creates a new `MealCorrectionsPayloadPayload`.
+                ///
+                /// - Parameters:
+                ///   - _type: dish_quantity（料理の量）、dish_name（料理の名前）、dish_deletion（料理の削除）、ingredient_quantity（材料の量）、ingredient_deletion（材料の削除）。知らない値は読み飛ばす
+                ///   - mealId:
+                ///   - dishId: ingredient_ で始まる type では、材料の料理
+                ///   - ingredientId: ingredient_ で始まる type に付く
+                ///   - dishName: ingredient_ で始まる type に付く。材料の料理の、直す前の名前
+                ///   - name: 直す前の、料理か材料の名前
+                ///   - unit: 量の直しに付く
+                ///   - fromQuantity: 量の直しに付く。直す前の量
+                ///   - toQuantity: 量の直しに付く。直したあとの量
+                ///   - toName: dish_name に付く。直したあとの名前
+                internal init(
+                    _type: Swift.String,
+                    mealId: Swift.String,
+                    dishId: Swift.String,
+                    ingredientId: Swift.String? = nil,
+                    dishName: Swift.String? = nil,
+                    name: Swift.String,
+                    unit: Swift.String? = nil,
+                    fromQuantity: Swift.Double? = nil,
+                    toQuantity: Swift.Double? = nil,
+                    toName: Swift.String? = nil
+                ) {
+                    self._type = _type
+                    self.mealId = mealId
+                    self.dishId = dishId
+                    self.ingredientId = ingredientId
+                    self.dishName = dishName
+                    self.name = name
+                    self.unit = unit
+                    self.fromQuantity = fromQuantity
+                    self.toQuantity = toQuantity
+                    self.toName = toName
+                }
+                internal enum CodingKeys: String, CodingKey {
+                    case _type = "type"
+                    case mealId
+                    case dishId
+                    case ingredientId
+                    case dishName
+                    case name
+                    case unit
+                    case fromQuantity
+                    case toQuantity
+                    case toName
+                }
+            }
+            /// この返事を書いたときに、サーバーが当てた食事の直し。記録が消えても変わっても、元に戻しても残る
+            ///
+            /// - Remark: Generated from `#/components/schemas/AiUtteranceRecord/mealCorrections`.
+            internal typealias MealCorrectionsPayload = [Components.Schemas.AiUtteranceRecord.MealCorrectionsPayloadPayload]
+            /// この返事を書いたときに、サーバーが当てた食事の直し。記録が消えても変わっても、元に戻しても残る
+            ///
+            /// - Remark: Generated from `#/components/schemas/AiUtteranceRecord/mealCorrections`.
+            internal var mealCorrections: Components.Schemas.AiUtteranceRecord.MealCorrectionsPayload
+            /// mealCorrections を undo_meal_corrections で元に戻せるか。available（戻せる）、unavailable（戻せない。直しが無いか、直した料理がどれもそのあとに変わった）、undone（元に戻した）。知らない値は unavailable とみなす
+            ///
+            /// - Remark: Generated from `#/components/schemas/AiUtteranceRecord/mealCorrectionsUndo`.
+            internal var mealCorrectionsUndo: Swift.String
             /// Creates a new `AiUtteranceRecord`.
             ///
             /// - Parameters:
@@ -106,22 +207,30 @@ extension Components {
             ///   - body:
             ///   - sentTextId: 応える送った文章の ID。時刻とタイムゾーンはこの文章のものを使う
             ///   - mealIds: 指し示す食事の ID。並びが返事の中の並び。食事が消えても残る
+            ///   - mealCorrections: この返事を書いたときに、サーバーが当てた食事の直し。記録が消えても変わっても、元に戻しても残る
+            ///   - mealCorrectionsUndo: mealCorrections を undo_meal_corrections で元に戻せるか。available（戻せる）、unavailable（戻せない。直しが無いか、直した料理がどれもそのあとに変わった）、undone（元に戻した）。知らない値は unavailable とみなす
             internal init(
                 id: Swift.String,
                 body: Swift.String,
                 sentTextId: Swift.String,
-                mealIds: [Swift.String]
+                mealIds: [Swift.String],
+                mealCorrections: Components.Schemas.AiUtteranceRecord.MealCorrectionsPayload,
+                mealCorrectionsUndo: Swift.String
             ) {
                 self.id = id
                 self.body = body
                 self.sentTextId = sentTextId
                 self.mealIds = mealIds
+                self.mealCorrections = mealCorrections
+                self.mealCorrectionsUndo = mealCorrectionsUndo
             }
             internal enum CodingKeys: String, CodingKey {
                 case id
                 case body
                 case sentTextId
                 case mealIds
+                case mealCorrections
+                case mealCorrectionsUndo
             }
         }
         /// kind が daily_guide の変更の record。1日の目安は消えない
@@ -2207,6 +2316,8 @@ extension Components {
             case retryMealEstimation(Components.Schemas.RetryMealEstimationWrite)
             /// - Remark: Generated from `#/components/schemas/SyncWrite/SourceDeletedWeightRecordWrite`.
             case sourceDeletedWeightRecord(Components.Schemas.SourceDeletedWeightRecordWrite)
+            /// - Remark: Generated from `#/components/schemas/SyncWrite/UndoMealCorrectionsWrite`.
+            case undoMealCorrections(Components.Schemas.UndoMealCorrectionsWrite)
             /// - Remark: Generated from `#/components/schemas/SyncWrite/UndoPersonalNoteChangeWrite`.
             case undoPersonalNoteChange(Components.Schemas.UndoPersonalNoteChangeWrite)
             /// - Remark: Generated from `#/components/schemas/SyncWrite/UpdateAccountSettingsWrite`.
@@ -2275,6 +2386,8 @@ extension Components {
                     self = .retryMealEstimation(try .init(from: decoder))
                 case "source_deleted_weight_record":
                     self = .sourceDeletedWeightRecord(try .init(from: decoder))
+                case "undo_meal_corrections":
+                    self = .undoMealCorrections(try .init(from: decoder))
                 case "undo_personal_note_change":
                     self = .undoPersonalNoteChange(try .init(from: decoder))
                 case "update_account_settings":
@@ -2342,6 +2455,8 @@ extension Components {
                 case let .retryMealEstimation(value):
                     try value.encode(to: encoder)
                 case let .sourceDeletedWeightRecord(value):
+                    try value.encode(to: encoder)
+                case let .undoMealCorrections(value):
                     try value.encode(to: encoder)
                 case let .undoPersonalNoteChange(value):
                     try value.encode(to: encoder)
@@ -2604,6 +2719,43 @@ extension Components {
                 case id
                 case _type = "type"
                 case accountSettings
+            }
+        }
+        /// 返事が当てた食事の直しを元に戻す。直した料理を消し、直す前の料理を新しい ID で同じ食事に作る。直したあとに変わった料理は戻さない。戻せる料理が残っていなければ記録を変えず、返事の今の状態を ai_utterance の変更で届け直す。断らない
+        ///
+        /// - Remark: Generated from `#/components/schemas/UndoMealCorrectionsWrite`.
+        internal struct UndoMealCorrectionsWrite: Codable, Hashable, Sendable {
+            /// 冪等の鍵
+            ///
+            /// - Remark: Generated from `#/components/schemas/UndoMealCorrectionsWrite/id`.
+            internal var id: Swift.String
+            /// - Remark: Generated from `#/components/schemas/UndoMealCorrectionsWrite/type`.
+            internal enum _TypePayload: String, Codable, Hashable, Sendable, CaseIterable {
+                case undoMealCorrections = "undo_meal_corrections"
+            }
+            /// - Remark: Generated from `#/components/schemas/UndoMealCorrectionsWrite/type`.
+            internal var _type: Components.Schemas.UndoMealCorrectionsWrite._TypePayload
+            /// - Remark: Generated from `#/components/schemas/UndoMealCorrectionsWrite/aiUtteranceId`.
+            internal var aiUtteranceId: Swift.String
+            /// Creates a new `UndoMealCorrectionsWrite`.
+            ///
+            /// - Parameters:
+            ///   - id: 冪等の鍵
+            ///   - _type:
+            ///   - aiUtteranceId:
+            internal init(
+                id: Swift.String,
+                _type: Components.Schemas.UndoMealCorrectionsWrite._TypePayload,
+                aiUtteranceId: Swift.String
+            ) {
+                self.id = id
+                self._type = _type
+                self.aiUtteranceId = aiUtteranceId
+            }
+            internal enum CodingKeys: String, CodingKey {
+                case id
+                case _type = "type"
+                case aiUtteranceId
             }
         }
         /// - Remark: Generated from `#/components/schemas/DeleteDishWrite`.
@@ -3928,6 +4080,10 @@ extension Components {
             ///
             /// - Remark: Generated from `#/components/schemas/CreateSentTextWrite/requestsPersonalNoteReading`.
             internal var requestsPersonalNoteReading: Swift.Bool?
+            /// true なら、文章が食事の直しを伝えていれば、返事（ai_utterance）を書くときに記録を直し、mealCorrections に載せる。直したことを見せ、元に戻せる版のアプリが付ける
+            ///
+            /// - Remark: Generated from `#/components/schemas/CreateSentTextWrite/showsMealCorrections`.
+            internal var showsMealCorrections: Swift.Bool?
             /// Creates a new `CreateSentTextWrite`.
             ///
             /// - Parameters:
@@ -3935,22 +4091,26 @@ extension Components {
             ///   - _type:
             ///   - sentText:
             ///   - requestsPersonalNoteReading: true なら、返事ができたあとに、この文章から使う人の事情や好みを読み取って覚える。覚えたことを見せられる版のアプリが付ける
+            ///   - showsMealCorrections: true なら、文章が食事の直しを伝えていれば、返事（ai_utterance）を書くときに記録を直し、mealCorrections に載せる。直したことを見せ、元に戻せる版のアプリが付ける
             internal init(
                 id: Swift.String,
                 _type: Components.Schemas.CreateSentTextWrite._TypePayload,
                 sentText: Components.Schemas.CreateSentTextWrite.SentTextPayload,
-                requestsPersonalNoteReading: Swift.Bool? = nil
+                requestsPersonalNoteReading: Swift.Bool? = nil,
+                showsMealCorrections: Swift.Bool? = nil
             ) {
                 self.id = id
                 self._type = _type
                 self.sentText = sentText
                 self.requestsPersonalNoteReading = requestsPersonalNoteReading
+                self.showsMealCorrections = showsMealCorrections
             }
             internal enum CodingKeys: String, CodingKey {
                 case id
                 case _type = "type"
                 case sentText
                 case requestsPersonalNoteReading
+                case showsMealCorrections
             }
         }
         /// - Remark: Generated from `#/components/schemas/ResendSentTextAsConversationWrite`.

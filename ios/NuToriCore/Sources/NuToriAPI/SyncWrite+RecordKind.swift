@@ -13,6 +13,7 @@ extension SyncWrite {
         case .createSentText, .resendSentTextAsConversation, .resendSentText: .sentText
         case .createPersonalNote, .updatePersonalNote, .deletePersonalNote: .personalNote
         case .answerPersonalNoteQuestion, .undoPersonalNoteChange: .personalNoteReading
+        case .undoMealCorrections: .aiUtterance
         }
     }
 

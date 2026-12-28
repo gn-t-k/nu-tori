@@ -46,9 +46,18 @@ export const buildReplyContextInAccount = (
           }
           const generationId = generateRecordId();
           reply.beginGeneration({ id: generationId, requestId, startedAt: sentText.sentAt });
-          reply.reply({ generationId, body: classification.replyBody, mealIds: [] });
+          reply.reply({
+            generationId,
+            body: classification.replyBody,
+            mealIds: [],
+            mealCorrections: [],
+          });
         });
       }
+    }
+
+    if (records.showsMealCorrections) {
+      stores.sentText.insertMealCorrectionRequest(records.sentText.id);
     }
 
     for (const { meal, estimation, dishes } of records.meals) {

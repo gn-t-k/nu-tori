@@ -264,6 +264,15 @@ public actor SyncEngine {
                     .undoChange(sentTextId: reading.sentTextId, changeId: changeId))))
     }
 
+    private func undoMealCorrections(aiUtteranceId: UUID) async throws -> Written {
+        guard let reply = try await store.aiUtterance(id: aiUtteranceId) else {
+            throw UnknownRecordError(recordId: aiUtteranceId)
+        }
+        return try await apply(
+            AiUtteranceSyncing().undoingMealCorrections(
+                of: reply, enqueuing: pending(.undoMealCorrections(aiUtteranceId: aiUtteranceId))))
+    }
+
     private func apply(_ result: SyncBoxResult?) async throws -> Written {
         guard let result else { return .unwritten }
         try await writingCache { try await store.apply(result) }
@@ -616,6 +625,8 @@ public actor SyncEngine {
             return try await answerPersonalNoteQuestion(changeId: changeId, remembers: remembers)
         case .undoPersonalNoteChange(let changeId):
             return try await undoPersonalNoteChange(changeId: changeId)
+        case .undoMealCorrections(let aiUtteranceId):
+            return try await undoMealCorrections(aiUtteranceId: aiUtteranceId)
         }
     }
 

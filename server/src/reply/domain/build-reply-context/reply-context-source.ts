@@ -12,6 +12,7 @@ import type { WeightTrend } from "../../../weight-trend/domain/weight-trend";
 
 export type ReplyContextSource = {
   sentText: SentText;
+  showsMealCorrections: boolean;
   sentTexts: readonly {
     sentText: SentText;
     replyRequest: { aiUtterance: AiUtterance | undefined } | undefined;

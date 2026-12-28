@@ -15,7 +15,7 @@ struct ReplyProgressTests {
         .reply(
             TimelineReply(
                 id: UUID(), sentTextId: sentText.id, body: body, isGrowing: true,
-                referencedMeals: []))
+                referencedMeals: [], mealCorrections: nil))
     }
 
     @Suite("返事を待っていた文章")

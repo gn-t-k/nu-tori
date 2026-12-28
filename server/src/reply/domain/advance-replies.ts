@@ -13,7 +13,7 @@ import { runReplyAttempt } from "./run-reply-attempt";
 // armAlarm は試みを書いたあと、呼ぶ前に呼ぶ。呼び出し中に Durable Object が止まっても、次に試みる時刻にアラームが動くため
 export const advanceReplies = async (
   writeRecordChanges: RecordChangeWriter,
-  stores: ReplyAdvanceStores,
+  stores: RecordKindStores,
   deps: { provider: ConversationProvider; armAlarm: () => Promise<void>; watchers: ReplyWatchers },
   now: Date,
 ): Promise<{
@@ -55,27 +55,23 @@ export const advanceReplies = async (
   };
 };
 
-type ReplyAdvanceStores = Pick<RecordKindStores, "reply" | "subscriptionStatus"> &
-  Parameters<typeof runReplyAttempt>[1] &
-  Parameters<ReplyWatchers["refresh"]>[0];
-
 type ReplyAttemptReport = ReplyAttemptConclusion | { result: undefined };
 
 const endReplyAttempt = (
   writeRecordChanges: RecordChangeWriter,
-  stores: ReplyAdvanceStores,
+  stores: RecordKindStores,
   watchers: ReplyWatchers,
   attempt: BegunReplyAttempt,
   outcome: ReplyAttemptOutcome,
 ): ReturnType<typeof concludeReplyAttempt> & { usageEvents: UsageEvent[] } => {
-  watchers.endAttempt(attempt.sentText.id, outcome.result === "succeeded");
-  const usageEvents = recordReplyAttemptOutcome(
+  const { recordedOutcome, usageEvents } = recordReplyAttemptOutcome(
     writeRecordChanges,
     stores,
     attempt,
     outcome,
     new Date(),
   );
+  watchers.endAttempt(attempt.sentText.id, recordedOutcome.result === "succeeded");
   watchers.refresh(stores);
-  return { ...concludeReplyAttempt(outcome), usageEvents };
+  return { ...concludeReplyAttempt(recordedOutcome), usageEvents };
 };

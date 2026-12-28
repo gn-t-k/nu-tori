@@ -3,6 +3,7 @@ import { createRecordLedger } from "./create-record-ledger";
 import type { RecordKindStores } from "./record-kind-stores";
 import type { RecordType } from "./record-type";
 import type { SyncClientState } from "./sync-client-state";
+import { toSyncRequestContext } from "./sync-request-context";
 import type { LedgerStore } from "./sync-ledger/ledger-store";
 import type { PushedResult } from "./sync-ledger/pushed-result";
 import type { SyncWrite } from "./sync-write";
@@ -21,7 +22,9 @@ export const applySyncWrites = (
   results: PushedResult<RecordType, unknown>[];
   usageEvents: UsageEvent[];
 } => {
-  const pushed = createRecordLedger(ledgerStore, stores, request).push(request);
+  const pushed = createRecordLedger(ledgerStore, stores, toSyncRequestContext(request)).push(
+    request,
+  );
   return {
     results: pushed.results,
     usageEvents: computeUsageEvents({

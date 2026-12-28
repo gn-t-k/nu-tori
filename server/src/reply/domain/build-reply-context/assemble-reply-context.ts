@@ -9,8 +9,9 @@ import { formatLocalDateTime } from "../../../domain/format-local-date-time";
 import { computeNutrientTotal } from "../../../ingredient/domain/compute-nutrient-total";
 import type { Ingredient } from "../../../ingredient/domain/ingredient";
 import type { NutrientAmount } from "../../../ingredient/domain/nutrient-amount";
-import type { Meal } from "../../../meal/domain/meal";
+import { formatEatenAt } from "../../../meal/domain/format-eaten-at";
 import type { MealContents } from "../../../meal/domain/meal-contents";
+import { type RecentMealDay, selectRecentMeals } from "../../../meal/domain/select-recent-meals";
 import { computeGoalDirection } from "../../../goal/domain/compute-goal-direction";
 import { computeGoalPace } from "../../../goal/domain/compute-goal-pace";
 import { computeDayOfWeek } from "../../../domain/compute-day-of-week";
@@ -22,6 +23,7 @@ import type {
   ReplyContextWeeklyReview,
   ReplyContextWindowEntry,
 } from "../reply-context";
+import { listCorrectableMeals } from "./list-correctable-meals";
 import type { ReplyContextSource } from "./reply-context-source";
 import { replyContextSpan } from "./reply-context-span";
 
@@ -30,13 +32,11 @@ export const assembleReplyContext = (source: ReplyContextSource): ReplyContext =
   const toWallClock = (instant: Date): string =>
     formatLocalDateTime(instant, computeUtcOffsetSeconds(instant, sentText.timeZone));
   const sentByThen = (instant: Date): boolean => instant.getTime() <= sentText.sentAt.getTime();
-  const meals = source.meals.filter(({ meal }) => sentByThen(meal.sentAt));
   return {
-    window: assembleWindow({ ...source, meals }, toWallClock),
+    window: assembleWindow(source, toWallClock),
     structuredValues: assembleStructuredValues(
       {
         ...source,
-        meals,
         weightRecords: source.weightRecords.filter(({ measuredAt }) => sentByThen(measuredAt)),
       },
       toWallClock,
@@ -147,20 +147,27 @@ const assembleWindow = (
 };
 
 const assembleStructuredValues = (
-  { sentText, meals, weightRecords, weightTrend, personalNotes, ...goalSource }: ReplyContextSource,
+  {
+    sentText,
+    showsMealCorrections,
+    meals,
+    weightRecords,
+    weightTrend,
+    personalNotes,
+    ...goalSource
+  }: ReplyContextSource,
   toWallClock: (instant: Date) => string,
 ): ReplyContextStructuredValues => {
   const today = computeCalendarDayInTimeZone(sentText.sentAt, sentText.timeZone);
-  const yesterday = addDays(today, -1);
   const mealsOn = (calendarDay: string): readonly MealContents[] =>
-    meals
-      .filter(
-        ({ meal }) =>
-          computeCalendarDay(meal.eatenAt, meal.eatenAtUtcOffsetSeconds) === calendarDay,
-      )
-      .toSorted((a, b) => a.meal.eatenAt.getTime() - b.meal.eatenAt.getTime());
+    meals.filter(
+      ({ meal }) => computeCalendarDay(meal.eatenAt, meal.eatenAtUtcOffsetSeconds) === calendarDay,
+    );
+  const recentMeals = selectRecentMeals(meals, sentText);
+  const recentMealsOn = (wantedDay: RecentMealDay): readonly MealContents[] =>
+    recentMeals.filter(({ day }) => day === wantedDay).map(({ contents }) => contents);
 
-  const todayMeals = mealsOn(today);
+  const todayMeals = recentMealsOn("today");
   const lastWeightRecord = weightRecords
     .toSorted((a, b) => a.measuredAt.getTime() - b.measuredAt.getTime())
     .at(-1);
@@ -184,7 +191,7 @@ const assembleStructuredValues = (
       })),
     })),
     todayNutrients: todayMeals.length === 0 ? undefined : computeDayNutrients(todayMeals),
-    yesterdayMeals: mealsOn(yesterday).map(({ meal, dishes }) => ({
+    yesterdayMeals: recentMealsOn("yesterday").map(({ meal, dishes }) => ({
       mealId: meal.id,
       eatenAt: formatEatenAt(meal),
       dishNames: dishes.map(({ dish }) => dish.name),
@@ -217,6 +224,7 @@ const assembleStructuredValues = (
         : { at: toWallClock(lastWeightRecord.measuredAt), weightKg: lastWeightRecord.weightKg },
     goal: assembleGoal({ ...goalSource, weightTrend }, today),
     personalNotes: personalNotes.map(({ body }) => body),
+    correctableMeals: showsMealCorrections ? listCorrectableMeals(recentMeals) : undefined,
   };
 };
 
@@ -359,6 +367,3 @@ const computeDayNutrients = (meals: readonly MealContents[]): ReplyContextNutrie
 
 const markIncomplete = (amount: NutrientAmount): NutrientAmount =>
   amount.type === "exactly" ? { type: "at_least", value: amount.value } : amount;
-
-const formatEatenAt = (meal: Meal): string =>
-  formatLocalDateTime(meal.eatenAt, meal.eatenAtUtcOffsetSeconds);

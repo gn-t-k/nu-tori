@@ -24,7 +24,11 @@ struct AiUtteranceSyncingTests {
             let first = AiUtterance(
                 id: UUID(), body: "よく食べました", sentTextId: UUID(), mealIds: [])
             let second = AiUtterance(
-                id: UUID(), body: "昼はこちらです", sentTextId: UUID(), mealIds: [UUID(), UUID()])
+                id: UUID(), body: "昼はこちらです", sentTextId: UUID(), mealIds: [UUID(), UUID()],
+                mealCorrections: [
+                    MealCorrection(
+                        mealId: UUID(), dishId: UUID(), name: "味噌汁", change: .dishDeletion)
+                ], mealCorrectionsUndo: .available)
             try AiUtteranceSyncing().apply(
                 [first, second].map { .aiUtterance(synced($0)) }, to: cache)
             return (cache, first, second)
@@ -33,7 +37,8 @@ struct AiUtteranceSyncingTests {
         static func synced(_ utterance: AiUtterance) -> SyncedAiUtterance {
             SyncedAiUtterance(
                 id: utterance.id, body: utterance.body, sentTextId: utterance.sentTextId,
-                mealIds: utterance.mealIds)
+                mealIds: utterance.mealIds, mealCorrections: utterance.mealCorrections,
+                mealCorrectionsUndo: utterance.mealCorrectionsUndo)
         }
 
         @Test("送った文章が無くても、届いた返事が今の値でキャッシュに入ること")

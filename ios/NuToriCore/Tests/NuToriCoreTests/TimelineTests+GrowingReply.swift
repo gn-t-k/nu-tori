@@ -48,7 +48,7 @@ extension TimelineTests {
                     .reply(
                         TimelineReply(
                             id: replyId, sentTextId: sentText.id, body: "野菜の多い", isGrowing: true,
-                            referencedMeals: [])),
+                            referencedMeals: [], mealCorrections: nil)),
                 ])
         }
 
@@ -85,7 +85,7 @@ extension TimelineTests {
                 } == [
                     TimelineReply(
                         id: reply.id, sentTextId: sentText.id, body: reply.body, isGrowing: false,
-                        referencedMeals: [])
+                        referencedMeals: [], mealCorrections: nil)
                 ])
         }
 

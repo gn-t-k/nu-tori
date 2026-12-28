@@ -1,4 +1,5 @@
 import { unknownSupplementaryNutrients } from "../../src/reply/domain/testing/unknown-supplementary-nutrients";
+import { correctableMeals } from "./correctable-meals";
 import { evalMealId } from "./eval-meal-id";
 import type { NutrientAmount } from "../../src/ingredient/domain/nutrient-amount";
 import type {
@@ -337,6 +338,7 @@ const richDay: ReplyContext = {
     lastWeightRecord: { at: "2026-10-10T07:30", weightKg: 68.1 },
     goal: undefined,
     personalNotes: [],
+    correctableMeals: correctableMeals.richDay,
   },
   newUtterance: { at: "2026-10-10T19:40", body: "" },
 };
@@ -381,17 +383,31 @@ const sparseDay: ReplyContext = {
     lastWeightRecord: { at: "2026-10-06T07:10", weightKg: 72.3 },
     goal: undefined,
     personalNotes: [],
+    correctableMeals: correctableMeals.sparseDay,
   },
   newUtterance: { at: "2026-10-10T12:15", body: "" },
 };
 
 const emptyToday: ReplyContext = {
   window: [],
-  structuredValues: { ...sparseDay.structuredValues, todayMeals: [], todayNutrients: undefined },
+  structuredValues: {
+    ...sparseDay.structuredValues,
+    todayMeals: [],
+    todayNutrients: undefined,
+    correctableMeals: [],
+  },
   newUtterance: sparseDay.newUtterance,
 };
 
-export const evalDays = { richDay, sparseDay, emptyToday };
+const richDayTotalBeforeDinner = nutrients(
+  985,
+  64.5,
+  23.3,
+  128,
+  supplementary([9.9, 4.9, 151, 3.9, 1360, 162, 108, 0.34, 0.57, 29, 5.6], "at_least"),
+);
+
+export const evalDays = { richDay, sparseDay, emptyToday, richDayTotalBeforeDinner };
 
 // 1日の目安は、仕様 #523 の「計算の決まり」に沿うように推定消費カロリー・期限・目標体重から逆に決めた値
 export const evalGoals = {
