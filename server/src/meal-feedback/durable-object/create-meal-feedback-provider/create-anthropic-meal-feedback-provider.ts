@@ -5,7 +5,7 @@ import { LlmCallInvalidResponseError } from "../../../domain/llm-call-invalid-re
 import type { TokenUsage } from "../../../domain/token-usage";
 import { catchAnthropicFailure } from "../../../durable-object/anthropic/catch-anthropic-failure";
 import type { MealFeedbackProvider } from "../../domain/meal-feedback-provider";
-import { createSonnetFeedbackRequest } from "./create-sonnet-feedback-request";
+import { createHaikuFeedbackRequest } from "./create-haiku-feedback-request";
 
 export const createAnthropicMealFeedbackProvider = (
   client: Anthropic,
@@ -18,7 +18,7 @@ export const createAnthropicMealFeedbackProvider = (
       const metadata = { user_id: await userId };
       return R.pipe(
         catchAnthropicFailure(
-          client.messages.create({ ...createSonnetFeedbackRequest(request), metadata }, { signal }),
+          client.messages.create({ ...createHaikuFeedbackRequest(request), metadata }, { signal }),
         ),
         R.andThen(readFeedback),
       );

@@ -50,6 +50,7 @@
 ## 食後のフィードバック
 
 - 先に伝えること（カロリー・脂質・たんぱく質の4つの条件）と、渡す材料と数字は、ドメイン層が記録の数から決める（`src/meal-feedback/domain/decide-meal-feedback/`）。ほかに何を話すかは、覚えていることにある知りたいことに合わせて、Claude が決める（#1380）。先に伝えることが無くても、黙らずに出す
+- 文は Claude Haiku 5.5 に書かせ、数字を書かせず、よい文の例を渡す。Sonnet 5.6 の約1.7円が約0.14円になる（1食、2026-12-28 に同じ48食で比べた）。数字の禁止と例を外すと、渡した数字を読み上げるだけの文に戻る
 - 材料の書き方（`format-feedback-request.ts`）か指示の文面（`feedback-instructions.ts`）を変えたら、`pnpm exec tsx evals/personal-notes/check-notes-in-estimation-and-feedback.ts` を回し、食べられないもの・病名・危ない希望の場面が通るかを見て、文を読み比べる
 
 ## 覚えていることの読み取り
