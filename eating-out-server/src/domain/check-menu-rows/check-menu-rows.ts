@@ -7,6 +7,7 @@ import {
   type MenuItem,
 } from "../menu";
 import type { MenuRow, NonEmpty } from "../menu-row";
+import { toDayInJapan } from "../to-day-in-japan";
 import type { SourceLine } from "../to-source-lines";
 import { createEnergyCheck } from "./create-energy-check";
 import { createLabelMatcher } from "./create-label-matcher";
@@ -148,9 +149,6 @@ const rejectOutdated = (lines: readonly SourceLine[], now: Date): TableRejection
     ? { reason: "outdated", latestDate }
     : undefined;
 };
-
-const toDayInJapan = (time: Date): string =>
-  new Date(time.getTime() + 9 * 3_600_000).toISOString().slice(0, 10);
 
 const toSameDayLastYear = (day: string): string => `${Number(day.slice(0, 4)) - 1}${day.slice(4)}`;
 

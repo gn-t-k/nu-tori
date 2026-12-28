@@ -245,6 +245,11 @@ describe("開発者の操作", () => {
         check_confirmations: 3,
         check_failures: 0,
         check_rejected_contents: 0,
+        lookups: 0,
+        lookup_shops: 0,
+        lookup_misses: 0,
+        ai_calls: 0,
+        ai_call_usages: 0,
       });
     });
 
