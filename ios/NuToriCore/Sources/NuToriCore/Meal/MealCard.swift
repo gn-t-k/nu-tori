@@ -61,7 +61,8 @@ public struct MealCard: Hashable, Sendable {
         case .awaitingSubscription: .awaitingSubscription
         case .noDishes: contents.dishes.isEmpty ? .noDishes : nil
         case .failed: contents.dishes.isEmpty ? .failed : nil
-        case .failedRetryable: contents.dishes.isEmpty ? .failedRetryable : nil
+        case .failedRetryable(let notBefore):
+            contents.dishes.isEmpty ? .failedRetryable(notBefore: notBefore) : nil
         }
     }
 
@@ -77,7 +78,7 @@ public struct MealCard: Hashable, Sendable {
         case awaitingSubscription
         case noDishes
         case failed
-        case failedRetryable
+        case failedRetryable(notBefore: Date?)
 
         public var title: String {
             switch self {

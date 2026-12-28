@@ -133,14 +133,22 @@ describe("食事の推定を手動でやり直す", () => {
   describe("10分のうちに3回やり直したとき", () => {
     let mealId: string;
     let sequenceBeforeRetry: number;
+    let retryableAt: number;
     beforeEach(async () => {
       mealId = await recordPhotographedMeal(sessionToken);
       await failMealEstimation(accountId, clock);
+      retryableAt = Date.now() + 600_000;
       for (let count = 0; count < 3; count += 1) {
         await retry(mealId);
         await failMealEstimation(accountId, clock);
       }
       sequenceBeforeRetry = (await pull()).nextAfterSequence;
+    });
+
+    test("またやり直せるようになる時刻が、推定できなかったと一緒に届くこと", async () => {
+      expect(await pullStatuses()).toEqual([
+        { mealId, status: "failed", retry: "available", retryableAt },
+      ]);
     });
 
     test("4回目を断り、やり直せる推定できなかったを届け直すこと", async () => {
@@ -153,7 +161,7 @@ describe("食事の推定を手動でやり直す", () => {
       }).toEqual({
         result: "rejected",
         reason: "retried_too_often",
-        statuses: [{ mealId, status: "failed", retry: "available" }],
+        statuses: [{ mealId, status: "failed", retry: "available", retryableAt }],
         schedules: 4,
       });
     });

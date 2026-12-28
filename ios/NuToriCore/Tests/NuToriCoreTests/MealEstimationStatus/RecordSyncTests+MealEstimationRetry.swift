@@ -10,7 +10,7 @@ extension RecordSyncTests {
         static let mealId = UUID(uuidString: "00000000-0000-4000-8000-0000000000f1")!
 
         static func device(
-            status: SyncedMealEstimationStatus.Status = .failedRetryable,
+            status: SyncedMealEstimationStatus.Status = .failedRetryable(notBefore: nil),
             connection: FakeSyncServer.Connection = .online,
             maximumRetries: Int = 3
         ) async throws -> RecordSyncDevice {
@@ -44,7 +44,7 @@ extension RecordSyncTests {
         static func retry(on device: RecordSyncDevice) async throws -> UserEdit.Outcome {
             let meal = try #require(device.store.cache.meals[mealId])
             let card = MealCard(
-                meal: meal, status: .failedRetryable, recordedOnThisDevice: true)
+                meal: meal, status: .failedRetryable(notBefore: nil), recordedOnThisDevice: true)
             return try await device.recordSync.perform(.retryMealEstimation(card), in: .gmt)
         }
 
@@ -94,24 +94,28 @@ extension RecordSyncTests {
             #expect(try await device.store.pendingEntries().isEmpty)
         }
 
-        @Test("押しすぎで断られたら、推定できなかった状態に戻し、時間をおくよう伝える1行をボタンの下に出すこと", .timeLimit(.minutes(1)))
+        @Test("押しすぎで断られたら、推定できなかった状態に戻し、行を出さないこと", .timeLimit(.minutes(1)))
         func returnsToFailedWhenRetriedTooOften() async throws {
             let device = try await Self.device(maximumRetries: 0)
 
             _ = try await Self.retry(on: device)
             await device.reflection.finishedSyncs.reaches(2)
 
-            var lines = RejectedLines()
-            lines.add(device.reflection.rejectedWrites)
-            let line = try #require(lines.lines.compactMap(\.mealLine).first)
-            let meal = try #require(device.store.cache.meals[Self.mealId])
-            let list = MealScreenList(
-                card: MealCard(
-                    meal: meal, status: Self.status(on: device), recordedOnThisDevice: true),
-                rejectedLines: lines.lines)
-            #expect(Self.status(on: device) == .failedRetryable)
-            #expect(line.text == "少し時間をおいてもう一度お試しください。")
-            #expect(list.belowEstimationRetry == [line])
+            #expect(Self.status(on: device) == .failedRetryable(notBefore: nil))
+            #expect(device.reflection.rejectedWrites.isEmpty)
+        }
+
+        @Test("またやり直せる時刻の前は書き込まず、その時刻になったら書き込むこと")
+        func waitsUntilRetryable() async throws {
+            let now = try Date("2026-09-22T07:00:00+09:00", strategy: .iso8601)
+            let early = try await Self.device(
+                status: .failedRetryable(notBefore: now.addingTimeInterval(1)),
+                connection: .offline)
+            let onTime = try await Self.device(
+                status: .failedRetryable(notBefore: now), connection: .offline)
+
+            #expect(try await Self.retry(on: early) == .unwritten)
+            #expect(try await Self.retry(on: onTime) == .written(recordCount: 1))
         }
     }
 
@@ -135,7 +139,7 @@ extension RecordSyncTests {
             device.store.cache.write(.failed, forMealId: mealId)
             _ = try await device.recordSync.sync()
 
-            #expect(afterUpdate == .failedRetryable)
+            #expect(afterUpdate == .failedRetryable(notBefore: nil))
             #expect(MealEstimationRetry.status(on: device) == .failed)
         }
     }
@@ -153,14 +157,15 @@ extension RecordSyncTests {
                     id: mealId, eatenAt: meal.eatenAt,
                     eatenUtcOffsetSeconds: meal.eatenUtcOffsetSeconds, sentAt: meal.sentAt,
                     sentTimeZone: meal.sentTimeZone, entry: meal.entry, photoIds: meal.photoIds))
-            store.cache.write(.failedRetryable, forMealId: mealId)
+            store.cache.write(.failedRetryable(notBefore: nil), forMealId: mealId)
             let engine = SyncEngine.fixture(
                 store: store,
                 transport: .sync(
                     rejectedWriteIndexes: [0], currents: [0: .absent],
                     rejectionReasons: [0: "record_not_found"]))
             let card = MealCard(
-                meal: try #require(store.cache.meals[mealId]), status: .failedRetryable,
+                meal: try #require(store.cache.meals[mealId]),
+                status: .failedRetryable(notBefore: nil),
                 recordedOnThisDevice: true)
             _ = try await engine.apply(.retryMealEstimation(card), in: .gmt)
 

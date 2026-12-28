@@ -15,6 +15,10 @@ const mealEstimationStatusRecordSchema = z
         "推定のやり直し。値が増えても読めるよう文字列で持つ。status が estimating のときの retrying は、前の試みが失敗して自動か手動でやり直していること。status が failed のときの available は、retry_meal_estimation でやり直せること（写真が届かなかった食事と、料理のある食事には付かない）。ほかでは付かない",
       example: "retrying",
     }),
+    retryableAt: z.number().int().optional().openapi({
+      description:
+        "短い時間に何度もやり直した食事を、またやり直せるようになる時刻。UNIX 時刻のミリ秒（UTC）。retry が available のときだけ付き、過ぎた時刻のこともある",
+    }),
   })
   .openapi({
     description:
@@ -31,6 +35,9 @@ export const mealEstimationStatusHttpKind: HttpRecordKind<
   toRecord: ({ status, retry }, mealId) => ({
     mealId,
     status,
-    ...(retry === undefined ? {} : { retry }),
+    ...(retry === undefined ? {} : { retry: retry.type }),
+    ...(retry?.type === "available" && retry.retryableAt !== undefined
+      ? { retryableAt: retry.retryableAt.getTime() }
+      : {}),
   }),
 };

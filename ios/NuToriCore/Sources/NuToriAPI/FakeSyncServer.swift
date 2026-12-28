@@ -89,6 +89,7 @@
             public let mealEstimation: MealEstimation
             public let failedMealEstimations: Int
             public let maximumMealEstimationRetries: Int
+            public let mealEstimationRetryableAt: Date?
             public let answerSentText: @Sendable (_ body: String) -> SentTextAnswer?
             public let sentTextAnswerPulls: Int
             public let goalSetup: GoalSetupAnswers?
@@ -115,6 +116,7 @@
                 mealEstimation: MealEstimation = .afterPulls(1),
                 failedMealEstimations: Int = 0,
                 maximumMealEstimationRetries: Int = 3,
+                mealEstimationRetryableAt: Date? = nil,
                 answerSentText: @escaping @Sendable (_ body: String) -> SentTextAnswer? = { _ in nil
                 },
                 sentTextAnswerPulls: Int = 1,
@@ -142,6 +144,7 @@
                 self.mealEstimation = mealEstimation
                 self.failedMealEstimations = failedMealEstimations
                 self.maximumMealEstimationRetries = maximumMealEstimationRetries
+                self.mealEstimationRetryableAt = mealEstimationRetryableAt
                 self.answerSentText = answerSentText
                 self.sentTextAnswerPulls = sentTextAnswerPulls
                 self.goalSetup = goalSetup
@@ -388,12 +391,16 @@
                         stillEstimating.append(pulled)
                         continue
                     }
-                    if mealEstimationRetries[meal.mealId, default: 0]
-                        < scenario.failedMealEstimations
-                    {
+                    let retries = mealEstimationRetries[meal.mealId, default: 0]
+                    if retries < scenario.failedMealEstimations {
+                        let retriedTooOften = retries >= scenario.maximumMealEstimationRetries
                         put(
                             .mealEstimationStatus(
-                                .init(mealId: meal.mealId, status: .failedRetryable)))
+                                .init(
+                                    mealId: meal.mealId,
+                                    status: .failedRetryable(
+                                        notBefore: retriedTooOften
+                                            ? scenario.mealEstimationRetryableAt : nil))))
                         continue
                     }
                     put(.mealEstimationStatus(.init(mealId: meal.mealId, status: .estimated)))
@@ -848,10 +855,13 @@
                         .init(kind: .mealEstimationStatus, id: mealId)]?.change
                 else { return .applied }
                 let retries = mealEstimationRetries[mealId, default: 0]
-                guard current.status == .failedRetryable, retries < maximumRetries else {
+                guard case .failedRetryable = current.status else {
                     put(.mealEstimationStatus(current))
-                    return current.status == .failedRetryable
-                        ? .rejected(.retriedTooOften) : .applied
+                    return .applied
+                }
+                guard retries < maximumRetries else {
+                    put(.mealEstimationStatus(current))
+                    return .rejected(.retriedTooOften)
                 }
                 mealEstimationRetries[mealId] = retries + 1
                 put(.mealEstimationStatus(.init(mealId: mealId, status: .retrying)))

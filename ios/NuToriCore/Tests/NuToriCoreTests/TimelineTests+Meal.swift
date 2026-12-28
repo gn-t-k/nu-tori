@@ -238,16 +238,6 @@ extension TimelineTests {
                     #expect(items.count == 2)
                     #expect(Set(items.map(\.id)).count == 2)
                 }
-
-                @Test("推定をやり直しすぎた行は、押したボタンが無いので置かないこと")
-                func dropsEstimationRetryLine() throws {
-                    let meal = try RejectedDishEdit.lunch().meal
-                    let timeline = RejectedDishEdit.timeline(
-                        meals: [],
-                        lines: [RejectedMealLine(meal: meal, subject: .estimationRetry)])
-
-                    #expect(timeline.days.flatMap(\.items).isEmpty)
-                }
             }
         }
 

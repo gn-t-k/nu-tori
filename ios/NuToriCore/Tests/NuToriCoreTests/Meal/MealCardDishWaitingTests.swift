@@ -436,7 +436,7 @@ struct MealCardDishWaitingTests {
 
         @Test("推定をやり直せる食事でも、料理を足したあとは、やり直しを出す1行を置かないこと")
         func hidesRetryAfterAdding() throws {
-            #expect(try Self.addedCard(.failedRetryable).dishListNote == nil)
+            #expect(try Self.addedCard(.failedRetryable(notBefore: nil)).dishListNote == nil)
         }
 
         @Suite("食事が推定できたとき")
@@ -596,12 +596,12 @@ struct MealCardDishWaitingTests {
             let card: MealCard
 
             init() throws {
-                card = try cardWithoutDishes(.failedRetryable)
+                card = try cardWithoutDishes(.failedRetryable(notBefore: nil))
             }
 
             @Test("推定できなかったことと、料理を足す添え書きを置き、料理も足せること")
             func offersRetryAndAddingDish() {
-                #expect(card.dishListNote == .failedRetryable)
+                #expect(card.dishListNote == .failedRetryable(notBefore: nil))
                 #expect(card.dishListNote?.title == "料理を推定できませんでした")
                 #expect(card.dishListNote?.addDishHint == "料理の名前を入れると、量と材料を推定します。")
                 #expect(card.nutrition == .noFood)

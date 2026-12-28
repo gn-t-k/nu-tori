@@ -41,7 +41,7 @@ struct MealEstimationProgressTests {
         @Test("やり直せる形で推定できなかったら、推定できなかったとすること")
         func retryableFailureIsFailure() {
             #expect(
-                MealEstimationProgressTests.progress(meal, .failedRetryable)
+                MealEstimationProgressTests.progress(meal, .failedRetryable(notBefore: nil))
                     .hasFailed(since: earlier))
         }
 

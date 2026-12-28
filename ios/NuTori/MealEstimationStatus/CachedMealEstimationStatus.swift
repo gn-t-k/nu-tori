@@ -6,6 +6,7 @@ import SwiftData
 nonisolated final class CachedMealEstimationStatus {
     @Attribute(.unique) var mealId: UUID
     var status: String
+    var retryableAt: Date?
 
     init(_ record: MealEstimationStatusSyncing.Status) {
         mealId = record.mealId
@@ -15,6 +16,8 @@ nonisolated final class CachedMealEstimationStatus {
 
     func apply(_ record: MealEstimationStatusSyncing.Status) {
         status = Self.stored(record.status)
+        retryableAt =
+            if case .failedRetryable(let notBefore) = record.status { notBefore } else { nil }
     }
 
     func estimationStatus() -> MealEstimationStatus? {
@@ -27,7 +30,7 @@ nonisolated final class CachedMealEstimationStatus {
         case "deferred_to_next_day": .deferredToNextDay
         case "awaiting_subscription": .awaitingSubscription
         case "failed": .failed
-        case "failed_retryable": .failedRetryable
+        case "failed_retryable": .failedRetryable(notBefore: retryableAt)
         // swiftlint:disable:next no_default_in_switch - 置き場の文字列は、知らない値を読めないとみなす
         default: nil
         }

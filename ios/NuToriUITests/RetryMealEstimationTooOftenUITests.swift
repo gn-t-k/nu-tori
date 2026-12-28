@@ -22,14 +22,10 @@ final class RetryMealEstimationTooOftenUITests: XCTestCase {
         XCTAssertTrue(app.scrollUntilExists(app.buttons["meal-retry-estimation"]))
     }
 
-    func test_押しすぎで断られると時間をおくよう伝えてまたやり直せる形に戻ること() {
-        let retry = app.buttons["meal-retry-estimation"]
-        retry.tap()
-
-        let line = app.staticTexts["rejected-meal-line"]
-        XCTAssertTrue(line.waitForExistence(timeout: 10))
-        XCTAssertEqual(line.label, "少し時間をおいてもう一度お試しください。")
-        XCTAssertTrue(retry.isEnabled)
-        attachScreenshot(of: app, named: "やり直しを断られた食事の画面")
+    func test_やり直しすぎた食事では時間をおくよう伝えてボタンを押せなくすること() {
+        XCTAssertEqual(
+            app.staticTexts["meal-retry-estimation-wait"].label, "少し時間をおいてもう一度お試しください。")
+        XCTAssertFalse(app.buttons["meal-retry-estimation"].isEnabled)
+        attachScreenshot(of: app, named: "やり直しすぎた食事の画面")
     }
 }

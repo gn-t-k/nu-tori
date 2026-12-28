@@ -11,7 +11,7 @@
 - `meal-photo-record` 選んだ写真が入力欄に載り、送ると食事のカードが出て、推定が届くと料理の名前になり、今日の丸が食事の記録ありになる
 - `meal-photo-split-caption` 選んだ写真に文を添えて送ると、撮影時刻の離れた写真は別の食事に分かれ、どれも同じ1つのメッセージに付く
 - `meal-estimation-reopen` 写真を送ってすぐ閉じても、閉じているあいだに推定を取りに行き、開き直した時点でまだ推定中なら開いたまま取りに行って、推定が届く
-- `meal-estimation-retry` 推定できなかった食事の画面で「推定をやり直す」を押すと、すぐに「推定し直しています…」に変わり（カードも同じ）、推定が届くと料理が出る。サーバーが自動でやり直しているあいだも同じ表示で、ボタンは押せない。短い時間に押しすぎると「少し時間をおいてもう一度お試しください。」がボタンの下に出て、もう一度押すと消える
+- `meal-estimation-retry` 推定できなかった食事の画面で「推定をやり直す」を押すと、すぐに「推定し直しています…」に変わり（カードも同じ）、推定が届くと料理が出る。サーバーが自動でやり直しているあいだも同じ表示で、ボタンは押せない。短い時間にやり直しすぎた食事では、ボタンが押せなくなって下に「少し時間をおいてもう一度お試しください。」が出て、やり直せる時刻になると押せるように戻る
 - `meal-photo-loading` 写真を読んでいるあいだ、入力欄に枚数分の枠が出て送れない。読み終えると写真に替わり、送れる
 - `composer-photo-limit` 写真が10枚載ると、「写真を撮る」と「写真を選ぶ」が押せなくなり、入力欄の下にわけが出る
 - `meal-open` 食事のカードから食事の画面へ、料理の行から料理の画面へ潜って戻る
@@ -53,7 +53,7 @@ Preconditions:
 - **読んでいるあいだ。** `$S/ui-test.sh ShowPickedPhotosLoadingUITests`
 - **10枚で足せなくなる（`composer-photo-limit`）。** UI テストは無い。`$S/launch.sh "$run" signed-in meal-estimation UI_TEST_PICKED_PHOTOS=10` で開き、写真を選ぶ。`composer-photo-limit` が出て、メニューの `composer-capture` と `composer-photos` が押せない
 - **直す・足す・消す。** `$S/ui-test.sh EditMealUITests`
-- **推定をやり直す（`meal-estimation-retry`）。** `$S/ui-test.sh RetryFailedMealEstimationUITests`。押しすぎで断られるときは `$S/ui-test.sh RetryMealEstimationTooOftenUITests`。手で見るときは、下の「手で見るとき」の場面を `meal-estimation-retry`（1回目の推定に失敗し、やり直すと推定できる）か `meal-estimation-retry-limited`（やり直しをいつも断る）に替える
+- **推定をやり直す（`meal-estimation-retry`）。** `$S/ui-test.sh RetryFailedMealEstimationUITests`。やり直しすぎたときは `$S/ui-test.sh RetryMealEstimationTooOftenUITests`。手で見るときは、下の「手で見るとき」の場面を `meal-estimation-retry`（1回目の推定に失敗し、やり直すと推定できる）か `meal-estimation-retry-limited`（はじめからやり直しすぎた形。10分たつと押せる）に替える
 - **「表示」の印。** `$S/ui-test.sh DishNutritionLabelBadgeUITests`
 - **栄養を数字で入れる・材料を足す・消す。** `$S/ui-test.sh CorrectDishNutritionUITests`。手で見るときは、下の「手で見るとき」の場面を `meal-ingredient-edit` に替える（足した材料の推定は終わらない）
 - **知りたいことを選ぶ・書く（`meal-feedback-interest`）。食後のフィードバックを止め、アカウント画面で戻す。** `$S/ui-test.sh AnswerMealFeedbackSettingUITests`。次の食事のひとことがそのテーマになるかは、サーバーの地図の[食後のフィードバック](../../verify-server/features/meal-feedback.md)で確かめる

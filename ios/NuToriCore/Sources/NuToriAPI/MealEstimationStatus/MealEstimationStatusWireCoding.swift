@@ -21,11 +21,12 @@ struct MealEstimationStatusWireCoding: RecordKindWireCoding {
     #if DEBUG
         func wire(of change: SyncChange) -> SyncChange.Wire? {
             if case .mealEstimationStatus(let status) = change {
-                let (name, retry) = status.status.wireNames
+                let (name, retry, retryableAt) = status.status.wireValues
                 return .value(
                     id: status.mealId,
                     record: SyncChange.MealEstimationStatusPayload(
-                        mealId: status.mealId.canonicalString, status: name, retry: retry))
+                        mealId: status.mealId.canonicalString, status: name, retry: retry,
+                        retryableAt: retryableAt))
             }
             if case .mealEstimationStatusDeletion(let mealId) = change {
                 return .deletion(id: mealId)
@@ -40,11 +41,13 @@ extension SyncChange {
         let mealId: String
         let status: String
         let retry: String?
+        let retryableAt: Int?
 
         var syncedStatus: SyncedMealEstimationStatus? {
             guard let mealId = UUID(uuidString: mealId),
                 let status = SyncedMealEstimationStatus.Status(
-                    wireName: status, retry: retry)
+                    wireName: status, retry: retry,
+                    retryableAt: retryableAt.map({ Date(millisecondsSince1970: $0) }))
             else {
                 return nil
             }
@@ -54,7 +57,7 @@ extension SyncChange {
 }
 
 extension SyncedMealEstimationStatus.Status {
-    fileprivate init?(wireName: String, retry: String?) {
+    fileprivate init?(wireName: String, retry: String?, retryableAt: Date?) {
         switch (wireName, retry) {
         case ("awaiting_photos", _): self = .awaitingPhotos
         case ("estimating", "retrying"): self = .retrying
@@ -63,7 +66,7 @@ extension SyncedMealEstimationStatus.Status {
         case ("no_dishes", _): self = .noDishes
         case ("deferred_to_next_day", _): self = .deferredToNextDay
         case ("awaiting_subscription", _): self = .awaitingSubscription
-        case ("failed", "available"): self = .failedRetryable
+        case ("failed", "available"): self = .failedRetryable(notBefore: retryableAt)
         case ("failed", _): self = .failed
         // swiftlint:disable:next no_default_in_switch - サーバーの名前は文字列で、知らない値が来る
         default: return nil
@@ -73,17 +76,18 @@ extension SyncedMealEstimationStatus.Status {
 
 #if DEBUG
     extension SyncedMealEstimationStatus.Status {
-        fileprivate var wireNames: (status: String, retry: String?) {
+        fileprivate var wireValues: (status: String, retry: String?, retryableAt: Int?) {
             switch self {
-            case .awaitingPhotos: ("awaiting_photos", nil)
-            case .estimating: ("estimating", nil)
-            case .retrying: ("estimating", "retrying")
-            case .estimated: ("estimated", nil)
-            case .noDishes: ("no_dishes", nil)
-            case .deferredToNextDay: ("deferred_to_next_day", nil)
-            case .awaitingSubscription: ("awaiting_subscription", nil)
-            case .failed: ("failed", nil)
-            case .failedRetryable: ("failed", "available")
+            case .awaitingPhotos: ("awaiting_photos", nil, nil)
+            case .estimating: ("estimating", nil, nil)
+            case .retrying: ("estimating", "retrying", nil)
+            case .estimated: ("estimated", nil, nil)
+            case .noDishes: ("no_dishes", nil, nil)
+            case .deferredToNextDay: ("deferred_to_next_day", nil, nil)
+            case .awaitingSubscription: ("awaiting_subscription", nil, nil)
+            case .failed: ("failed", nil, nil)
+            case .failedRetryable(let notBefore):
+                ("failed", "available", notBefore?.millisecondsSince1970)
             }
         }
     }

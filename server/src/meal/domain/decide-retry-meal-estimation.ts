@@ -5,12 +5,7 @@ import type { WriteDecision } from "../../domain/sync-ledger/record-kind";
 import { rejectWrite } from "../../domain/sync-ledger/reject-write";
 import type { SyncRequestContext } from "../../domain/sync-request-context";
 import type { EstimationAddedRecordType } from "../../estimation/domain/estimation-added-record-type";
-import type { EstimationSchedule } from "../../estimation/domain/estimation-schedule";
-import { sortSchedulesNewestFirst } from "../../estimation/domain/sort-schedules-newest-first";
 import { readMealEstimationStatusRecord } from "../../meal-estimation-status/domain/read-meal-estimation-status-record";
-
-const maximumRecentRetries = 3;
-const recentRetryWindowMs = 10 * 60 * 1000;
 
 export const decideRetryMealEstimation = (
   stores: Pick<
@@ -28,13 +23,11 @@ export const decideRetryMealEstimation = (
     return rejectWrite("retry_estimation", mealId, "record_not_found");
   }
   const statusChange = { recordType: "meal_estimation_status" as const, recordId: mealId };
-  const canRetry = readMealEstimationStatusRecord(stores, mealId).retry === "available";
+  const { retry } = readMealEstimationStatusRecord(stores, mealId);
   if (
-    canRetry &&
-    countRetriesAfter(
-      stores.mealEstimationStatus.findSchedulesOfMeal(mealId),
-      new Date(receivedAt.getTime() - recentRetryWindowMs),
-    ) >= maximumRecentRetries
+    retry?.type === "available" &&
+    retry.retryableAt !== undefined &&
+    receivedAt < retry.retryableAt
   ) {
     return {
       ...rejectWrite("retry_estimation", mealId, "retried_too_often"),
@@ -48,7 +41,7 @@ export const decideRetryMealEstimation = (
     addedChanges: [statusChange],
     usageEvents: [],
     commit: (_receiptId, addChange) => {
-      if (!canRetry) {
+      if (retry?.type !== "available") {
         return;
       }
       stores.writeEstimationEvents(addChange, (writes) => {
@@ -62,8 +55,3 @@ export const decideRetryMealEstimation = (
     },
   };
 };
-
-const countRetriesAfter = (schedules: readonly EstimationSchedule[], after: Date): number =>
-  sortSchedulesNewestFirst(schedules).filter(
-    ({ dueAt }, index, sorted) => dueAt > after && sorted[index + 1]?.progress === "abandoned",
-  ).length;

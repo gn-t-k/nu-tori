@@ -108,14 +108,8 @@ public struct MealSyncing: CacheApplying, RecordKindWrites {
                 },
                 removingChanges: [.mealDeletion(mealId: mealId)]
                     + MealEstimationStatusSyncing.removing(mealId: mealId))
-        case (.retryEstimation(let mealId), .value):
-            return KindRejection(
-                rejectedWrite: shown.meals[mealId].map {
-                    rejected(.mealEdit(RejectedMealLine(meal: $0, subject: .estimationRetry)))
-                },
-                removingChanges: [])
         case (.create, .value), (.create, .deleted), (.create, nil), (.update, nil), (.delete, _),
-            (.retryEstimation, nil):
+            (.retryEstimation, .value), (.retryEstimation, nil):
             return KindRejection.none
         }
     }

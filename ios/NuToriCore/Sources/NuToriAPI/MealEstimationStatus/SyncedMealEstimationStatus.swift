@@ -18,6 +18,6 @@ public struct SyncedMealEstimationStatus: Sendable, Equatable {
         case deferredToNextDay
         case awaitingSubscription
         case failed
-        case failedRetryable
+        case failedRetryable(notBefore: Date?)
     }
 }

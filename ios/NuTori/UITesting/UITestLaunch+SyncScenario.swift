@@ -135,7 +135,8 @@
             .init(
                 records: [], startedOn: TimelineDayText.startedOn(for: clock.today()),
                 estimatedDishes: Self.oyakodon(mealId:), mealEstimation: .afterPulls(6),
-                failedMealEstimations: 1, maximumMealEstimationRetries: maximumRetries)
+                failedMealEstimations: 1, maximumMealEstimationRetries: maximumRetries,
+                mealEstimationRetryableAt: clock.now().addingTimeInterval(600))
         }
 
         private func subscriptionExpired(

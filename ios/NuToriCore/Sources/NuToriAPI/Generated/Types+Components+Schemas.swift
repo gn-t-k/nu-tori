@@ -1006,25 +1006,33 @@ extension Components {
             ///
             /// - Remark: Generated from `#/components/schemas/MealEstimationStatusRecord/retry`.
             internal var retry: Swift.String?
+            /// 短い時間に何度もやり直した食事を、またやり直せるようになる時刻。UNIX 時刻のミリ秒（UTC）。retry が available のときだけ付き、過ぎた時刻のこともある
+            ///
+            /// - Remark: Generated from `#/components/schemas/MealEstimationStatusRecord/retryableAt`.
+            internal var retryableAt: Swift.Int?
             /// Creates a new `MealEstimationStatusRecord`.
             ///
             /// - Parameters:
             ///   - mealId:
             ///   - status: 写真を待っている（awaiting_photos）、推定中（estimating）、翌日に推定（deferred_to_next_day）、サブスクリプションを待っている（awaiting_subscription）、推定できた（estimated）、料理なし（no_dishes）、推定できなかった（failed）
             ///   - retry: 推定のやり直し。値が増えても読めるよう文字列で持つ。status が estimating のときの retrying は、前の試みが失敗して自動か手動でやり直していること。status が failed のときの available は、retry_meal_estimation でやり直せること（写真が届かなかった食事と、料理のある食事には付かない）。ほかでは付かない
+            ///   - retryableAt: 短い時間に何度もやり直した食事を、またやり直せるようになる時刻。UNIX 時刻のミリ秒（UTC）。retry が available のときだけ付き、過ぎた時刻のこともある
             internal init(
                 mealId: Swift.String,
                 status: Swift.String,
-                retry: Swift.String? = nil
+                retry: Swift.String? = nil,
+                retryableAt: Swift.Int? = nil
             ) {
                 self.mealId = mealId
                 self.status = status
                 self.retry = retry
+                self.retryableAt = retryableAt
             }
             internal enum CodingKeys: String, CodingKey {
                 case mealId
                 case status
                 case retry
+                case retryableAt
             }
         }
         /// kind が meal_feedback の変更の record。食事のあとに AI が書いたフィードバック。recordId は食事の ID。食事が消えたら kind が meal_feedback_deletion で record が空の変更が届く

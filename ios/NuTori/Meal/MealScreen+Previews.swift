@@ -83,7 +83,10 @@
                         meal: lunch(photoCount: 1), status: .failed, recordedOnThisDevice: true)
                 case .failedRetryable, .retriedTooOften:
                     MealCard(
-                        meal: lunch(photoCount: 1), status: .failedRetryable,
+                        meal: lunch(photoCount: 1),
+                        status: .failedRetryable(
+                            notBefore: self == .retriedTooOften
+                                ? Date(timeIntervalSinceNow: 600) : nil),
                         recordedOnThisDevice: true)
                 case .failedWithAddedDish:
                     addedMisoSoup(to: lunch(photoCount: 1))
@@ -101,9 +104,6 @@
             var addingDish: Bool { self == .addingDish }
 
             func rejectedLines(in card: MealCard) -> [RejectedLine] {
-                if self == .retriedTooOften {
-                    return [.meal(RejectedMealLine(meal: card.meal, subject: .estimationRetry))]
-                }
                 guard self == .rejectedDishName, let dish = card.contents.dishes.first?.dish else {
                     return []
                 }

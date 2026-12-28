@@ -382,9 +382,10 @@ public actor SyncEngine {
     }
 
     private func retryMealEstimation(mealId: UUID) async throws -> Written {
-        guard try await store.mealEstimationStatuses()[mealId] == .failedRetryable else {
-            return .unwritten
-        }
+        guard
+            case .failedRetryable(let notBefore) = try await store.mealEstimationStatuses()[mealId],
+            notBefore.map({ $0 <= now() }) ?? true
+        else { return .unwritten }
         return try await apply(
             MealSyncing().retryingEstimation(
                 mealId: mealId, enqueuing: pending(.retryEstimation(mealId: mealId))))

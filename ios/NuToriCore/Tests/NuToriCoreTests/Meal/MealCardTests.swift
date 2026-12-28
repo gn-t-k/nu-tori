@@ -96,7 +96,7 @@ struct MealCardTests {
         @Test("推定できなかったは、推定できなかったことを書くこと")
         func failed() {
             #expect(MealCardState.failed.statusLine == "推定できませんでした")
-            #expect(MealCardState.failedRetryable.statusLine == "推定できませんでした")
+            #expect(MealCardState.failedRetryable(notBefore: nil).statusLine == "推定できませんでした")
         }
 
         @Test("まだ送れていない・写真を待っているは、何も置かないこと")

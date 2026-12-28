@@ -2,6 +2,7 @@ import { match } from "ts-pattern";
 import type { RecordId } from "../../domain/record-id";
 import type { RecordKindStores } from "../../domain/record-kind-stores";
 import { computeMealEstimationStatus } from "./compute-meal-estimation-status";
+import { findMealRetryableAt } from "./find-meal-retryable-at";
 import type { MealEstimationStatusRecord } from "./meal-estimation-status";
 
 export type MealEstimationStatusRecordStores = Pick<
@@ -18,8 +19,8 @@ export const readMealEstimationStatusRecord = (
     status,
     retry: match(status)
       .returnType<MealEstimationStatusRecord["retry"]>()
-      .with("estimating", () => (isRetrying(stores, mealId) ? "retrying" : undefined))
-      .with("failed", () => (canRetry(stores, mealId) ? "available" : undefined))
+      .with("estimating", () => (isRetrying(stores, mealId) ? { type: "retrying" } : undefined))
+      .with("failed", () => findAvailableRetry(stores, mealId))
       .with(
         "awaiting_photos",
         "deferred_to_next_day",
@@ -49,6 +50,12 @@ const hasFailedAttempt = (
   return attempts.length > 1 || attempts.some(({ ended }) => ended !== undefined);
 };
 
-const canRetry = (stores: MealEstimationStatusRecordStores, mealId: RecordId): boolean =>
-  stores.mealEstimationStatus.findSchedulesOfMeal(mealId).length > 0 &&
-  stores.dish.findIdsOfMeal(mealId).length === 0;
+const findAvailableRetry = (
+  stores: MealEstimationStatusRecordStores,
+  mealId: RecordId,
+): MealEstimationStatusRecord["retry"] => {
+  const schedules = stores.mealEstimationStatus.findSchedulesOfMeal(mealId);
+  return schedules.length > 0 && stores.dish.findIdsOfMeal(mealId).length === 0
+    ? { type: "available", retryableAt: findMealRetryableAt(schedules) }
+    : undefined;
+};

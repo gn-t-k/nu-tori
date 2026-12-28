@@ -64,8 +64,8 @@ public enum UserEdit: Sendable {
             return Aftermath(
                 replacing: card.meal.id, followUp: .sync,
                 usage: .written(.mealDeleted(card, at: deletedAt)))
-        case .retryMealEstimation(let card):
-            return Aftermath(replacing: card.meal.id, followUp: .estimation, usage: .none)
+        case .retryMealEstimation:
+            return Aftermath(replacing: nil, followUp: .estimation, usage: .none)
         case .addDish:
             return Aftermath(replacing: nil, followUp: .estimation, usage: .written(.dishAdded))
         case .renameDish(let dish, _):

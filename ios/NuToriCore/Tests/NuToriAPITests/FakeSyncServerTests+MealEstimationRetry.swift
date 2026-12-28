@@ -51,7 +51,7 @@ extension FakeSyncServerTests {
         func estimatesAfterRetry() async throws {
             _ = try await pull(after: 0)
 
-            #expect(try await pull(after: 2) == [status(.failedRetryable)])
+            #expect(try await pull(after: 2) == [status(.failedRetryable(notBefore: nil))])
             #expect(try await retry(mealId: meal.id) == [.applied])
             #expect(try await pull(after: 3) == [status(.retrying)])
             #expect(try await pull(after: 4) == [status(.estimated), .dish(dish)])
@@ -75,7 +75,7 @@ extension FakeSyncServerTests {
         func rejectsAndRedelivers() async throws {
             let meal = try SyncedMeal.fixture()
             let failed = SyncChange.mealEstimationStatus(
-                .init(mealId: meal.id, status: .failedRetryable))
+                .init(mealId: meal.id, status: .failedRetryable(notBefore: nil)))
             let client = FakeSyncServerTests.client(
                 .init(
                     records: [.meal(meal), failed], startedOn: FakeSyncServerTests.startedOn,

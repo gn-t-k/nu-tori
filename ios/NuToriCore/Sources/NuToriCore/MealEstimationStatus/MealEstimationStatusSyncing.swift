@@ -74,7 +74,7 @@ extension MealEstimationStatus {
         case .deferredToNextDay: self = .deferredToNextDay
         case .awaitingSubscription: self = .awaitingSubscription
         case .failed: self = .failed
-        case .failedRetryable: self = .failedRetryable
+        case .failedRetryable(let notBefore): self = .failedRetryable(notBefore: notBefore)
         }
     }
 }

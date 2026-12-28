@@ -5,7 +5,7 @@ export type MealEstimationStatus = "awaiting_photos" | ScheduledEstimationStatus
 
 export type MealEstimationStatusRecord = {
   status: MealEstimationStatus;
-  retry: "retrying" | "available" | undefined;
+  retry: { type: "retrying" } | { type: "available"; retryableAt: Date | undefined } | undefined;
 };
 
 export const isAwaitingMealEstimation = (status: MealEstimationStatus): boolean =>

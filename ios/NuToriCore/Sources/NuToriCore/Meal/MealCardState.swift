@@ -1,3 +1,5 @@
+public import Foundation
+
 public enum MealCardState: Hashable, Sendable {
     case notSent
     case awaitingPhotos
@@ -8,7 +10,7 @@ public enum MealCardState: Hashable, Sendable {
     case deferredToNextDay
     case awaitingSubscription
     case failed
-    case failedRetryable
+    case failedRetryable(notBefore: Date?)
 
     init(status: MealEstimationStatus?, recordedOnThisDevice: Bool) {
         switch status {
@@ -21,7 +23,7 @@ public enum MealCardState: Hashable, Sendable {
         case .deferredToNextDay: self = .deferredToNextDay
         case .awaitingSubscription: self = .awaitingSubscription
         case .failed: self = .failed
-        case .failedRetryable: self = .failedRetryable
+        case .failedRetryable(let notBefore): self = .failedRetryable(notBefore: notBefore)
         }
     }
 }

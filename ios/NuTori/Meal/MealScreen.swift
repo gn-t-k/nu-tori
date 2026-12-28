@@ -281,16 +281,16 @@ struct MealScreen: View {
                     Text(note.title)
                         .foregroundStyle(.secondary)
                 }
-                retryButton
-                    .disabled(true)
+                RetryMealEstimationButton(isDisabled: true) {}
             }
             .frame(maxWidth: .infinity)
             .padding(.vertical, 12)
-        case .failedRetryable:
+        case .failedRetryable(let notBefore):
             VStack(spacing: 12) {
                 dishListNoteText(note)
-                retryButton
-                RejectedMealLinesText(lines: screenList.belowEstimationRetry)
+                RetryMealEstimationOffer(notBefore: notBefore, now: now) {
+                    Task { await performEdit(.retryMealEstimation(card)) }
+                }
             }
             .multilineTextAlignment(.center)
             .frame(maxWidth: .infinity)
@@ -314,14 +314,6 @@ struct MealScreen: View {
             }
         }
         .accessibilityElement(children: .combine)
-    }
-
-    private var retryButton: some View {
-        Button("推定をやり直す") {
-            Task { await performEdit(.retryMealEstimation(card)) }
-        }
-        .buttonStyle(.bordered)
-        .accessibilityIdentifier("meal-retry-estimation")
     }
 
     @ViewBuilder private func dishDeletionButton(_ contents: DishContents) -> some View {

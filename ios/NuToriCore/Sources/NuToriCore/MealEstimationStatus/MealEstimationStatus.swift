@@ -1,3 +1,5 @@
+public import Foundation
+
 public enum MealEstimationStatus: Hashable, Sendable {
     case awaitingPhotos
     case estimating
@@ -7,5 +9,5 @@ public enum MealEstimationStatus: Hashable, Sendable {
     case deferredToNextDay
     case awaitingSubscription
     case failed
-    case failedRetryable
+    case failedRetryable(notBefore: Date?)
 }

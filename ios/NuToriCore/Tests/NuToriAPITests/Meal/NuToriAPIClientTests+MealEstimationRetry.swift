@@ -89,9 +89,14 @@ extension NuToriAPIClientTests {
                 let statuses = try await Self.statuses([
                     #""status":"estimating","retry":"retrying""#,
                     #""status":"failed","retry":"available""#,
+                    #""status":"failed","retry":"available","retryableAt":1790000000000"#,
                 ])
 
-                #expect(statuses == [.retrying, .failedRetryable])
+                #expect(
+                    statuses == [
+                        .retrying, .failedRetryable(notBefore: nil),
+                        .failedRetryable(notBefore: Date(timeIntervalSince1970: 1_790_000_000)),
+                    ])
             }
 
             @Test("やり直しの値が無いか知らなければ、やり直しの無い状態と読むこと")

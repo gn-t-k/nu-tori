@@ -17,7 +17,6 @@ public struct RejectedMealLine: Hashable, Sendable {
     public enum Subject: Hashable, Sendable {
         case meal
         case eatenAt(attempted: Date)
-        case estimationRetry
         case addedDish(DishPlace)
         case dishName(DishPlace, attempted: String)
         case dishQuantity(DishPlace, attempted: Double, unit: String)
@@ -61,7 +60,7 @@ public struct RejectedMealLine: Hashable, Sendable {
 
     public var recordId: UUID {
         switch subject {
-        case .meal, .eatenAt, .estimationRetry: meal.id
+        case .meal, .eatenAt: meal.id
         case .addedDish(let dish), .dishName(let dish, _), .dishQuantity(let dish, _, _),
             .goneDish(let dish), .addedIngredient(_, _, let dish), .enteredNutrition(let dish):
             dish.id
@@ -81,8 +80,6 @@ public struct RejectedMealLine: Hashable, Sendable {
             let clock = ClockTime(
                 containing: attempted, utcOffsetSeconds: meal.eatenUtcOffsetSeconds)
             return "\(WeightAmountText.clock(clock)) に直せませんでした。"
-        case .estimationRetry:
-            return "少し時間をおいてもう一度お試しください。"
         case .addedDish(let dish):
             return "\(mealTime) の食事に足した\(dish.name)は、記録できませんでした。"
         case .dishName(_, let attempted):
@@ -111,9 +108,7 @@ public struct RejectedMealLine: Hashable, Sendable {
     }
 
     public func placement(in card: MealCard?) -> Placement {
-        guard let card else {
-            return subject == .estimationRetry ? .belowEstimationRetry : .timeline
-        }
+        guard let card else { return .timeline }
         let dishes = card.contents.dishes
         func dishPlacement(_ dish: DishPlace) -> Placement {
             dishes.contains { $0.dish.id == dish.id }
@@ -133,8 +128,6 @@ public struct RejectedMealLine: Hashable, Sendable {
             return .timeline
         case .eatenAt:
             return .belowEatenAt
-        case .estimationRetry:
-            return .belowEstimationRetry
         case .addedDish(let dish), .goneDish(let dish):
             return .inDishList(positionInMeal: dish.positionInMeal)
         case .dishName(let dish, _), .dishQuantity(let dish, _, _), .enteredNutrition(let dish):
@@ -160,7 +153,6 @@ public struct RejectedMealLine: Hashable, Sendable {
     public enum Placement: Hashable, Sendable {
         case timeline
         case belowEatenAt
-        case belowEstimationRetry
         case belowDish(UUID)
         case inDishList(positionInMeal: Int)
         case belowIngredient(UUID)
