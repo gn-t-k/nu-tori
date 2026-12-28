@@ -1,0 +1,34 @@
+{
+  "$schema": "../node_modules/wrangler/config-schema.json",
+  // 開発者の入口。上の階層は開発用で、本番は env.production
+  "name": "nu-tori-eating-out-developer-development",
+  "main": "index.ts",
+  "compatibility_date": "2026-08-22",
+  "services": [
+    {
+      "binding": "OPERATIONS",
+      "service": "nu-tori-eating-out-development",
+      "entrypoint": "DeveloperOperations",
+    },
+  ],
+  "routes": [{ "pattern": "eating-out-developer-dev.nu-tori.app", "custom_domain": true }],
+  "workers_dev": false,
+  "preview_urls": false,
+  // 本番にも受け継がれる
+  "observability": { "enabled": true },
+  "env": {
+    "production": {
+      "name": "nu-tori-eating-out-developer-production",
+      "services": [
+        {
+          "binding": "OPERATIONS",
+          "service": "nu-tori-eating-out-production",
+          "entrypoint": "DeveloperOperations",
+        },
+      ],
+      "routes": [{ "pattern": "eating-out-developer.nu-tori.app", "custom_domain": true }],
+      "workers_dev": false,
+      "preview_urls": false,
+    },
+  },
+}
