@@ -210,6 +210,51 @@ describe("書き出した行と、元の表の照らし合わせ", () => {
     });
   });
 
+  describe("題に「カロリー」のある表", () => {
+    test("熱量の列の数字を、2段の見出しでも縦書きの見出しでも受けること", () => {
+      expect(listReasonsUnderTitle(titledRow)).toEqual(titledHeadings.map(() => []));
+    });
+
+    test("食塩の数字を kcal に書いた行を落とすこと", () => {
+      expect(listReasonsUnderTitle({ ...titledRow, kcal: 2.5, salt: null })).toEqual(
+        titledHeadings.map(() => ["energy_not_labeled"]),
+      );
+    });
+
+    test("脂質の数字を kcal に書いた行を落とすこと", () => {
+      expect(listReasonsUnderTitle({ ...titledRow, kcal: 9.4 })).toEqual(
+        titledHeadings.map(() => ["energy_not_labeled"]),
+      );
+    });
+
+    test("見出しが数字の真上から少しずれていても、題でなくその見出しで決めること", () => {
+      const { pages, rows } = createTitledTable([["カロリー"], ["脂質"], ["食塩相当量"]]);
+      const shifted = pages.map(({ cells }) => ({
+        cells: cells.map((source) =>
+          source.text === "9.4" ? { ...source, x: source.x - 25, width: 20 } : source,
+        ),
+      }));
+      const reasons = [410, 9.4].map((kcal) =>
+        check({ pages: shifted, rows: [{ ...rows[0], kcal }] }).rejectedRows.map(
+          ({ reason }) => reason,
+        ),
+      );
+      expect(reasons).toEqual([[], ["energy_not_labeled"]]);
+    });
+
+    test("見出しに kcal の無い kJ の列を、kcal の列と見ないこと", () => {
+      const columns = [
+        ["エネルギー", "(kJ)"],
+        ["エネルギー(kJ)"],
+        ["エネルギー(kcal/kJ)"],
+        ["エネルギー", "kJ(kcal)"],
+      ].map((energy) => createTitledTable([energy, ["脂質"], ["食塩"]]));
+      expect(
+        columns.map((titled) => check(titled).rejectedRows.map(({ reason }) => reason)),
+      ).toEqual([["energy_not_labeled"], ["energy_not_labeled"], [], []]);
+    });
+  });
+
   describe("大きさが列の見出しにある表", () => {
     beforeEach(() => {
       table = {
@@ -244,6 +289,45 @@ describe("書き出した行と、元の表の照らし合わせ", () => {
 });
 
 const now = new Date("2026-12-28T00:00:00Z");
+
+const titledHeadings: [string[], string[], string[]][] = [
+  [["カロリー"], ["脂質"], ["食塩相当量"]],
+  [
+    ["エネルギー", "(kcal)"],
+    ["脂質", "(g)"],
+    ["食塩相当量", "(g)"],
+  ],
+  [
+    ["栄養成分", "熱量"],
+    ["栄養成分", "脂質"],
+    ["栄養成分", "食塩"],
+  ],
+  [
+    ["カ", "ロ", "リ", "ー"],
+    ["脂", "質"],
+    ["食", "塩", "相", "当", "量"],
+  ],
+];
+
+const createTitledTable = (headings: readonly string[][], row = titledRow): SampleTable => ({
+  pages: [
+    {
+      cells: [
+        { ...cell("カロリー・アレルギー一覧", 0, 0), width: 400 },
+        ...headings.flatMap((texts, column) =>
+          texts.map((text, index) => cell(text, column + 1, 6 - texts.length + index)),
+        ),
+        ...["見本そば", "410", "9.4", "2.5"].map((text, column) => cell(text, column, 6)),
+      ],
+    },
+  ],
+  rows: [row],
+});
+
+const listReasonsUnderTitle = (row: MenuRow): string[][] =>
+  titledHeadings.map((headings) =>
+    check(createTitledTable(headings, row)).rejectedRows.map(({ reason }) => reason),
+  );
 
 const check = ({ rows, pages }: SampleTable) => checkMenuRows(rows, toSourceLines(pages), now);
 
@@ -328,6 +412,18 @@ const splitIntoTwoPages = (table: SampleTable): SampleTable => {
 };
 
 const isOnFirstPage = ({ y }: { y: number }) => y < 205;
+
+const titledRow: MenuRow = {
+  section: null,
+  name: "見本そば",
+  size: null,
+  kcal: 410,
+  protein: null,
+  fat: null,
+  carbohydrate: null,
+  salt: 2.5,
+  others: [],
+};
 
 const energyRow = (name: string, size: string, kcal: number): MenuRow => ({
   section: null,

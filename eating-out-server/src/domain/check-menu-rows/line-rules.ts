@@ -1,10 +1,11 @@
 import type { MenuRow, NonEmpty } from "../menu-row";
 import type { LabelMatcher } from "./create-label-matcher";
-import { energyWord, findNumberCells } from "./create-energy-check";
+import { findNumberCells } from "./create-energy-check";
 import { type IndexedLine, withoutDigitSeparators } from "./index-lines";
 import { isCenteredBesideLines } from "./is-centered-beside-lines";
+import { energyWord } from "./is-under-energy-heading";
+import { listCellsAbove, overlapsHorizontally } from "./list-cells-above";
 import type { PlacedRow, RowPlacement } from "./place-rows";
-import { readColumnAbove } from "./read-column-above";
 import type { RowRejectionReason } from "./row-rejection-reason";
 import { toLabel } from "./to-label";
 
@@ -33,9 +34,11 @@ const isSizeMisplaced: LineRule["isBroken"] = (placed, table) => {
   const { row, line } = placed;
   const { size } = row;
   if (size === null || table.labels.size.isOnLine(size, line)) return false;
-  const isColumnHeading = findNumberCells(line, row.kcal).some((cell) =>
-    toLabel(readColumnAbove(line.page, cell).split(energyWord).join("")).endsWith(toLabel(size)),
-  );
+  const isColumnHeading = findNumberCells(line, row.kcal).some((cell) => {
+    const headings = listCellsAbove(line.page, cell, (above) => overlapsHorizontally(above, cell));
+    const joined = headings.map(({ text }) => text).join("");
+    return toLabel(joined.split(energyWord).join("")).endsWith(toLabel(size));
+  });
   return (
     !isColumnHeading &&
     !isCenteredBesideLines(
