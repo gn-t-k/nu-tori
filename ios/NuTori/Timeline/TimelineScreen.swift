@@ -32,7 +32,9 @@ struct TimelineScreen: View {
         NavigationStack(path: path) {
             ZStack(alignment: .top) {
                 content(loaded: loaded)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .frame(
+                        maxWidth: .infinity, minHeight: Self.heightKeptBySafeAreaInset,
+                        maxHeight: .infinity)
                 if let loaded {
                     unansweredNoticeLines(in: loaded)
                 }
@@ -205,6 +207,10 @@ struct TimelineScreen: View {
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("timeline")
     }
+
+    // 大きな文字とキーボードで入力欄が高くなると、safeAreaInset は入力欄を縮めてタイムラインに 60 を残そうとする。
+    // 60 より低くなれるままだと、入力欄を縮めた配置と縮めない配置を行き来して固まる
+    private static let heightKeptBySafeAreaInset: CGFloat = 60
 
     @State private var navigation = TimelineNavigation()
     @State private var writeHaptic = HapticPulse()
