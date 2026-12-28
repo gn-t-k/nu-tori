@@ -6,17 +6,18 @@ public struct SyncedAiUtterance: Sendable, Equatable {
     public let sentTextId: UUID
     public let mealIds: [UUID]
     public let mealCorrections: [MealCorrection]
-    public let mealCorrectionsUndone: Bool
+    public let mealCorrectionsUndo: MealCorrectionsUndo
 
     public init(
         id: UUID, body: String, sentTextId: UUID, mealIds: [UUID],
-        mealCorrections: [MealCorrection] = [], mealCorrectionsUndone: Bool = false
+        mealCorrections: [MealCorrection] = [],
+        mealCorrectionsUndo: MealCorrectionsUndo = .unavailable
     ) {
         self.id = id
         self.body = body
         self.sentTextId = sentTextId
         self.mealIds = mealIds
         self.mealCorrections = mealCorrections
-        self.mealCorrectionsUndone = mealCorrectionsUndone
+        self.mealCorrectionsUndo = mealCorrectionsUndo
     }
 }

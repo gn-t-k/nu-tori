@@ -69,6 +69,7 @@ extension RecordSyncTests {
             let device = try await Self.deviceAfterReply(
                 .dishQuantity(.init(unit: "杯", from: 1, to: 0.5)),
                 changes: [Self.dish("納豆ごはん", quantity: 0.5), Self.rice(quantity: 100)])
+            await device.todayGlances.publications.reaches(1)
 
             #expect(device.store.cache.aiUtterances.values.map(\.body) == ["直しました。"])
             #expect(device.store.cache.dishes[Self.dishId]?.quantity?.value == 0.5)
@@ -96,8 +97,8 @@ extension RecordSyncTests {
             #expect(device.store.cache.dishEstimationStatuses[Self.dishId]?.stage == .estimated)
         }
 
-        @Test("元に戻すと、量を戻す書き込みと元に戻す書き込みがサーバーに届くこと", .timeLimit(.minutes(1)))
-        func sendsUndo() async throws {
+        @Test("元に戻すと、サーバーが作り直した料理が届いて前の量になり、今日の合計も戻ること", .timeLimit(.minutes(1)))
+        func receivesRestoredDish() async throws {
             let device = try await Self.deviceAfterReply(
                 .dishQuantity(.init(unit: "杯", from: 1, to: 0.5)),
                 changes: [Self.dish("納豆ごはん", quantity: 0.5), Self.rice(quantity: 100)])
@@ -109,8 +110,12 @@ extension RecordSyncTests {
             _ = try await device.recordSync.sync()
 
             #expect(device.store.entries.isEmpty)
-            #expect(device.store.cache.dishes[Self.dishId]?.quantity?.value == 1)
-            #expect(device.store.cache.aiUtterances[replyId]?.mealCorrectionsUndone == true)
+            #expect(device.store.cache.dishes[Self.dishId] == nil)
+            #expect(device.store.cache.dishes.values.map(\.quantity?.value) == [1])
+            #expect(device.store.cache.ingredients.values.map(\.quantity) == [200])
+            #expect(device.store.cache.aiUtterances[replyId]?.mealCorrectionsUndo == .undone)
+            let today = CalendarDay(year: 2026, month: 9, day: 22)
+            #expect(device.todayGlances.latest?.ring(on: today)?.eatenKilocalories == 300)
         }
     }
 }

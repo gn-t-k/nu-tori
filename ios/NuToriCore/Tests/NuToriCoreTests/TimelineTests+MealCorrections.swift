@@ -1,6 +1,7 @@
 import Foundation
 import NuToriAPI
 import NuToriCore
+import NuToriTestSupport
 import Testing
 
 extension TimelineTests {
@@ -56,25 +57,26 @@ extension TimelineTests {
             MealCorrection(mealId: meal.id, dishId: dish.id, name: dish.name, change: change)
         }
 
-        private func card(
-            dishes: [Dish]? = nil, ingredients: [Ingredient]? = nil,
-            unsentDishWrites: [UUID: UnsentDishWrite] = [:]
-        ) -> MealCard {
+        private func card(dishes: [Dish]) -> MealCard {
             MealCard(
                 meal: meal, status: .estimated, recordedOnThisDevice: true,
-                dishes: dishes ?? [curry, salad], ingredients: ingredients ?? [rice, lettuce],
-                dishEstimationStatuses: [:], unsentDishWrites: unsentDishWrites)
+                dishes: dishes, ingredients: [rice, lettuce],
+                dishEstimationStatuses: [:], unsentDishWrites: [:])
         }
 
         private func shown(
-            _ corrections: [MealCorrection], cards: [MealCard], undone: Bool = false
+            _ corrections: [MealCorrection], _ undo: MealCorrectionsUndo, dishes: [Dish]? = nil,
+            deletesMeal: Bool = false, pending: [PendingEntry] = []
         ) throws -> ReplyMealCorrections? {
             let sentText = try SentText.fixture("半分残した", sentAt: "2026-09-24T13:00:00+09:00")
             let today = CalendarDay(year: 2026, month: 9, day: 24)
             let timeline = Timeline(
                 input: Timeline.Input(
-                    goalRecords: .fixture(), rejectedLines: [], meals: cards, notices: [],
-                    usualWeighingTime: nil, undelivered: .none,
+                    goalRecords: .fixture(), rejectedLines: [],
+                    meals: deletesMeal ? [] : [card(dishes: dishes ?? [curry, salad])], notices: [],
+                    usualWeighingTime: nil,
+                    undelivered: UndeliveredRecords(
+                        pendingEntries: pending, kinds: RecordKindRegistry.ok().synced),
                     conversation: Timeline.Conversation(
                         sentTexts: [sentText],
                         statuses: [
@@ -85,7 +87,7 @@ extension TimelineTests {
                             AiUtterance(
                                 id: UUID(), body: "直しました。", sentTextId: sentText.id,
                                 mealIds: [meal.id], mealCorrections: corrections,
-                                mealCorrectionsUndone: undone)
+                                mealCorrectionsUndo: undo)
                         ], streams: [:]), subscriptionNotices: []),
                 firstDay: today, today: today)
             let replies = timeline.days.flatMap(\.items).compactMap { item in
@@ -94,25 +96,64 @@ extension TimelineTests {
             return try #require(replies.first).mealCorrections
         }
 
-        private func curry(quantity: Double, unit: String = "人前") -> Dish {
-            Dish.fixture(
-                id: curry.id, mealId: meal.id, name: "カレーライス",
-                quantity: .init(value: quantity, unit: unit, source: .corrected))
+        private func pending(_ write: DishWrite) throws -> [PendingEntry] {
+            [try PendingDishWrite(enqueuedAt: meal.sentAt, write: write).entry()]
         }
 
-        @Test("当てた直しを届いた順に出し、どの直しも、直した値のままなら元に戻せること")
-        func undoesEveryStandingCorrection() throws {
+        private func pending(_ write: IngredientWrite) throws -> [PendingEntry] {
+            [try PendingIngredientWrite(enqueuedAt: meal.sentAt, write: write).entry()]
+        }
+
+        @Test("当てた直しを届いた順に出し、サーバーがまだ戻せるという返事だけを元に戻せること")
+        func undoesWhenServerCan() throws {
             let corrections = [
                 halvedCurry, moreRice, renamedSalad, deletedDressing, deletedMisoSoup,
             ]
 
             #expect(
-                try shown(corrections, cards: [card()]) == .corrected(corrections, canUndo: true))
-            for correction in corrections {
+                try shown(corrections, .available) == .corrected(corrections, canUndo: true))
+            #expect(
+                try shown(corrections, .unavailable) == .corrected(corrections, canUndo: false))
+        }
+
+        @Test("直した料理かその材料への、まだ送っていない書き込みがあるあいだは、元に戻せないこと")
+        func waitsForUnsentEdits() throws {
+            let corrections = [halvedCurry, renamedSalad]
+            let quantity = DishCorrection.Quantity(value: 0.8, proportionedIngredients: [])
+            let edits = [
+                try pending(.update(.init(id: curry.id, name: curry.name, quantity: quantity))),
+                try pending(.rename(.init(id: salad.id, name: "シーザーサラダ", quantity: nil))),
+                try pending(
+                    .estimateIngredient(.init(dishId: curry.id, name: "福神漬け", amount: nil))),
+                try pending(.update(ingredientId: rice.id, quantity: 300)),
+            ]
+
+            for edit in edits {
                 #expect(
-                    try shown([correction], cards: [card()])
-                        == .corrected([correction], canUndo: true))
+                    try shown(corrections, .available, pending: edit)
+                        == .corrected(corrections, canUndo: false))
             }
+            #expect(
+                try shown(
+                    corrections, .available, dishes: [curry],
+                    pending: try pending(.delete(dishId: salad.id)))
+                    == .corrected(corrections, canUndo: false))
+        }
+
+        @Test("直した食事を消したなら、サーバーの返事を待たずに、元に戻せないこと")
+        func keepsMealDeleted() throws {
+            #expect(
+                try shown([halvedCurry], .available, deletesMeal: true)
+                    == .corrected([halvedCurry], canUndo: false))
+        }
+
+        @Test("返事が直していない料理への、まだ送っていない書き込みがあっても、元に戻せること")
+        func ignoresUnrelatedUnsentEdits() throws {
+            #expect(
+                try shown(
+                    [halvedCurry], .available,
+                    pending: try pending(.update(ingredientId: lettuce.id, quantity: 20)))
+                    == .corrected([halvedCurry], canUndo: true))
         }
 
         @Test("変えたことを、材料には料理の名前を添えて、目と耳に同じ中身で伝えること")
@@ -136,95 +177,14 @@ extension TimelineTests {
                 ])
         }
 
-        @Test("あとから全部を別の値に変えたなら、行だけを出し、元に戻せないこと")
-        func keepsValuesChangedLater() throws {
-            let renamed = Dish.fixture(
-                id: salad.id, mealId: meal.id, name: "シーザーサラダ", positionInMeal: 1)
-            let moreRiceLater = Ingredient.fixture(
-                id: rice.id, dishId: curry.id, name: "ご飯", quantity: 300)
-
-            #expect(
-                try shown(
-                    [halvedCurry, moreRice, renamedSalad],
-                    cards: [
-                        card(
-                            dishes: [curry(quantity: 0.8), renamed],
-                            ingredients: [moreRiceLater, lettuce])
-                    ])
-                    == .corrected([halvedCurry, moreRice, renamedSalad], canUndo: false))
-            #expect(
-                try shown([halvedCurry], cards: [card(dishes: [curry(quantity: 0.5, unit: "皿")])])
-                    == .corrected([halvedCurry], canUndo: false))
-        }
-
-        @Test("一部だけをあとから変えたなら、残りを元に戻せること")
-        func undoesRemaining() throws {
-            #expect(
-                try shown(
-                    [halvedCurry, renamedSalad],
-                    cards: [card(dishes: [curry(quantity: 0.8), salad])])
-                    == .corrected([halvedCurry, renamedSalad], canUndo: true))
-        }
-
-        @Test("直した値との差が丸めの誤差なら元に戻せ、直す前の値のほうに近ければ戻せないこと")
-        func toleratesRounding() throws {
-            let third = correction(
-                curry, .dishQuantity(.init(unit: "人前", from: 1, to: 0.33)))
-            let slightly = correction(
-                curry, .dishQuantity(.init(unit: "人前", from: 0.5, to: 0.504)))
-
-            #expect(
-                try shown([third], cards: [card(dishes: [curry(quantity: 1.0 / 3)])])
-                    == .corrected([third], canUndo: true))
-            #expect(
-                try shown([third], cards: [card(dishes: [curry(quantity: 0.34)])])
-                    == .corrected([third], canUndo: false))
-            #expect(
-                try shown([slightly], cards: [card(dishes: [curry(quantity: 0.5)])])
-                    == .corrected([slightly], canUndo: false))
-        }
-
-        @Test("食事が無いあいだは元に戻せず、食事が届けば戻せること")
-        func waitsForMeal() throws {
-            let corrections = [halvedCurry, renamedSalad, deletedMisoSoup]
-
-            #expect(
-                try shown(corrections, cards: []) == .corrected(corrections, canUndo: false))
-            #expect(
-                try shown(corrections, cards: [card()]) == .corrected(corrections, canUndo: true))
-        }
-
-        @Test("直した料理をあとから消したなら、元に戻せないこと")
-        func keepsDishDeletedLater() throws {
-            let corrections = [renamedSalad, deletedDressing]
-
-            #expect(
-                try shown(corrections, cards: [card(dishes: [curry], ingredients: [rice])])
-                    == .corrected(corrections, canUndo: false))
-        }
-
-        @Test("量を戻す料理を推定し直しているあいだは、サーバーが量の直しを断るので、元に戻せないこと")
-        func waitsForReestimation() throws {
-            #expect(
-                try shown(
-                    [halvedCurry, renamedSalad],
-                    cards: [card(unsentDishWrites: [curry.id: .estimation])])
-                    == .corrected([halvedCurry, renamedSalad], canUndo: false))
-            #expect(
-                try shown(
-                    [halvedCurry, renamedSalad],
-                    cards: [card(unsentDishWrites: [salad.id: .estimation])])
-                    == .corrected([halvedCurry, renamedSalad], canUndo: true))
-        }
-
         @Test("元に戻した返事は、元に戻したことだけを出すこと")
         func showsUndone() throws {
-            #expect(try shown([halvedCurry], cards: [card()], undone: true) == .undone)
+            #expect(try shown([halvedCurry], .undone) == .undone)
         }
 
         @Test("直しの無い返事には、何も付けないこと")
         func addsNothingWithoutCorrections() throws {
-            #expect(try shown([], cards: [card()]) == nil)
+            #expect(try shown([], .unavailable) == nil)
         }
     }
 }

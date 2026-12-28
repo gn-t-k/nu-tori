@@ -28,17 +28,15 @@ public struct AiUtteranceSyncing: CacheApplying, RecordKindWrites {
     ) throws -> KindRejection { .none }
 
     public func undoingMealCorrections(
-        of reply: AiUtterance, restoring restorations: [SyncBoxResult],
-        enqueuing write: PendingAiUtteranceWrite
-    ) throws -> SyncBoxResult {
+        of reply: AiUtterance, enqueuing write: PendingAiUtteranceWrite
+    ) throws -> SyncBoxResult? {
+        guard reply.mealCorrectionsUndo == .available else { return nil }
         let undone = SyncChange.aiUtterance(
             SyncedAiUtterance(
                 id: reply.id, body: reply.body, sentTextId: reply.sentTextId,
                 mealIds: reply.mealIds, mealCorrections: reply.mealCorrections,
-                mealCorrectionsUndone: true))
-        return SyncBoxResult(
-            enqueuing: restorations.flatMap(\.enqueuing) + [try write.entry()],
-            kindChanges: restorations.flatMap(\.kindChanges) + KindChanges.grouping([undone]))
+                mealCorrectionsUndo: .undone))
+        return SyncBoxResult(enqueuing: [try write.entry()], changes: [undone])
     }
 
     public func apply(_ changes: [SyncChange], to cache: any KeyedRecordCache<AiUtterance, UUID>)
@@ -59,7 +57,7 @@ public struct AiUtteranceSyncing: CacheApplying, RecordKindWrites {
             return AiUtterance(
                 id: synced.id, body: synced.body, sentTextId: synced.sentTextId,
                 mealIds: synced.mealIds, mealCorrections: synced.mealCorrections,
-                mealCorrectionsUndone: synced.mealCorrectionsUndone)
+                mealCorrectionsUndo: synced.mealCorrectionsUndo)
         }
     }
 }

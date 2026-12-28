@@ -5,14 +5,21 @@ public enum ReplyMealCorrections: Hashable, Sendable {
     case corrected([MealCorrection], canUndo: Bool)
     case undone
 
-    init?(of reply: AiUtterance, in cardsByMealId: [UUID: MealCard]) {
-        guard !reply.mealCorrections.isEmpty else { return nil }
-        self =
-            reply.mealCorrectionsUndone
-            ? .undone
-            : .corrected(
-                reply.mealCorrections,
-                canUndo: MealCorrectionUndo(of: reply.mealCorrections, in: cardsByMealId) != nil)
+    init?(
+        of reply: AiUtterance, in cardsByMealId: [UUID: MealCard], undelivered: UndeliveredRecords
+    ) {
+        let corrections = reply.mealCorrections
+        guard !corrections.isEmpty else { return nil }
+        switch reply.mealCorrectionsUndo {
+        case .undone: self = .undone
+        case .unavailable: self = .corrected(corrections, canUndo: false)
+        case .available:
+            let hasMeal = corrections.contains { cardsByMealId[$0.mealId] != nil }
+            let hasUnsentEdit = corrections.contains {
+                undelivered.containsDish(id: $0.dishId, in: cardsByMealId[$0.mealId])
+            }
+            self = .corrected(corrections, canUndo: hasMeal && !hasUnsentEdit)
+        }
     }
 }
 

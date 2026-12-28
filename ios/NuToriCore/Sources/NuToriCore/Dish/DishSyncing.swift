@@ -39,7 +39,7 @@ public struct DishSyncing: CacheApplying, RecordKindWrites {
             return [UndeliveredRecords.Record(kind: name, id: correction.id)]
         case .estimateIngredient(let request):
             return [UndeliveredRecords.Record(kind: name, id: request.dishId)]
-        case .delete: return []
+        case .delete(let dishId): return [UndeliveredRecords.Record(kind: name, id: dishId)]
         }
     }
 

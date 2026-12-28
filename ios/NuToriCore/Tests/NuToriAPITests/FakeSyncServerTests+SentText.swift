@@ -77,19 +77,25 @@ extension FakeSyncServerTests {
     struct CorrectionText {
         let mealId = UUID()
         let dishId = UUID()
+        let riceId = UUID()
         let client: NuToriAPIClient
 
         init() {
             let mealId = mealId
+            let halvedRice = Self.rice(id: riceId, dishId: dishId, quantity: 100)
             let corrections = Self.corrections(mealId: mealId, dishId: dishId)
             let halved = Self.curry(id: dishId, mealId: mealId, quantity: 0.5)
             client = FakeSyncServerTests.client(
                 .init(
-                    records: [.dish(Self.curry(id: dishId, mealId: mealId, quantity: 1))],
+                    records: [
+                        .dish(Self.curry(id: dishId, mealId: mealId, quantity: 1)),
+                        .ingredient(Self.rice(id: riceId, dishId: dishId, quantity: 200)),
+                    ],
                     startedOn: FakeSyncServerTests.startedOn,
                     answerSentText: { _ in
                         .replyCorrectingMeals(
-                            "直しました。", mealIds: [mealId], corrections, changes: [.dish(halved)])
+                            "直しました。", mealIds: [mealId], corrections,
+                            changes: [.dish(halved), .ingredient(halvedRice)])
                     }))
         }
 
@@ -115,6 +121,13 @@ extension FakeSyncServerTests {
                 positionInMeal: 0, version: 1)
         }
 
+        private static func rice(id: UUID, dishId: UUID, quantity: Double) -> SyncedIngredient {
+            SyncedIngredient(
+                id: id, dishId: dishId, name: "ご飯", quantity: quantity,
+                quantitySource: .estimated, unit: "g", edibleGramsPerUnit: 1, positionInDish: 0,
+                nutrientSource: .estimated, nutrients: ["energy_kcal": 150])
+        }
+
         private func sendCorrection() async throws -> [SyncChange] {
             _ = try await client.pushSyncWrites(
                 [
@@ -138,12 +151,13 @@ extension FakeSyncServerTests {
             #expect(reply.body == "直しました。")
             #expect(reply.mealIds == [mealId])
             #expect(reply.mealCorrections == Self.corrections(mealId: mealId, dishId: dishId))
-            #expect(!reply.mealCorrectionsUndone)
+            #expect(reply.mealCorrectionsUndo == .available)
         }
 
-        @Test("元に戻す書き込みを受け付けると、返事を元に戻した返事にすること")
-        func marksUndone() async throws {
-            let reply = try #require(replies(in: try await sendCorrection()).first)
+        @Test("元に戻す書き込みを受け付けると、直す前の料理と材料を新しい ID で作り直し、返事を元に戻した返事にすること")
+        func restoresUnderNewId() async throws {
+            let corrected = try await sendCorrection()
+            let reply = try #require(replies(in: corrected).first)
 
             _ = try await client.pushSyncWrites(
                 [.undoMealCorrections(writeId: UUID(), aiUtteranceId: reply.id)],
@@ -151,11 +165,18 @@ extension FakeSyncServerTests {
 
             let changes = FakeSyncServerTests.changes(
                 try await client.pullSyncChanges(afterSequence: 0, clientState: .fixture()))
-            #expect(replies(in: changes).map(\.mealCorrectionsUndone) == [true])
-            #expect(
-                replies(in: changes).map(\.mealCorrections) == [
-                    Self.corrections(mealId: mealId, dishId: dishId)
-                ])
+            #expect(replies(in: changes).map(\.mealCorrectionsUndo) == [.undone])
+            #expect(changes.contains(.dishDeletion(dishId: dishId)))
+            #expect(changes.contains(.ingredientDeletion(ingredientId: riceId)))
+            let dishes = changes.compactMap { if case .dish(let dish) = $0 { dish } else { nil } }
+            let restored = try #require(dishes.first)
+            #expect(dishes == [Self.curry(id: restored.id, mealId: mealId, quantity: 1)])
+            #expect(restored.id != dishId)
+            let ingredients = changes.compactMap {
+                if case .ingredient(let ingredient) = $0 { ingredient } else { nil }
+            }
+            #expect(ingredients.map(\.dishId) == [restored.id])
+            #expect(ingredients.map(\.quantity) == [200])
         }
     }
 

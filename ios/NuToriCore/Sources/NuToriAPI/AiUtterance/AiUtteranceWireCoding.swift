@@ -42,7 +42,7 @@ struct AiUtteranceWireCoding: RecordKindWriteWireCoding {
                     sentTextId: utterance.sentTextId.canonicalString,
                     mealIds: utterance.mealIds.map(\.canonicalString),
                     mealCorrections: utterance.mealCorrections.map(MealCorrectionPayload.init),
-                    mealCorrectionsUndone: utterance.mealCorrectionsUndone))
+                    mealCorrectionsUndo: utterance.mealCorrectionsUndo.rawValue))
         }
     #endif
 }
@@ -54,7 +54,7 @@ extension SyncChange {
         let sentTextId: String
         let mealIds: [String]
         let mealCorrections: [MealCorrectionPayload]?
-        let mealCorrectionsUndone: Bool?
+        let mealCorrectionsUndo: String?
 
         var syncedAiUtterance: SyncedAiUtterance? {
             guard let id = UUID(uuidString: id), let sentTextId = UUID(uuidString: sentTextId)
@@ -66,7 +66,7 @@ extension SyncChange {
             return SyncedAiUtterance(
                 id: id, body: body, sentTextId: sentTextId, mealIds: mealUUIDs,
                 mealCorrections: (mealCorrections ?? []).compactMap(\.correction),
-                mealCorrectionsUndone: mealCorrectionsUndone ?? false)
+                mealCorrectionsUndo: MealCorrectionsUndo(serverName: mealCorrectionsUndo))
         }
     }
 }

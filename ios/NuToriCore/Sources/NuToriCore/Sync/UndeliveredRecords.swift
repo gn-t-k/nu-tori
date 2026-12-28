@@ -32,10 +32,7 @@ public struct UndeliveredRecords: Hashable, Sendable {
         case .weightRecord(let record): contains(.weightRecord, id: record.id)
         case .meal(let card):
             contains(.meal, id: card.meal.id)
-                || card.contents.dishes.contains { contents in
-                    contains(.dish, id: contents.dish.id)
-                        || contents.ingredients.contains { contains(.ingredient, id: $0.id) }
-                }
+                || card.contents.dishes.contains { containsDish(id: $0.dish.id, in: card) }
         case .sentText(let bubble): containsSentText(id: bubble.sentText.id)
         case .rejectedWeightLine, .rejectedMealLine, .notice, .goalSetupNotice,
             .rejectedSentTextLine, .weeklyReviewCard, .dailyGuideChangeNotice, .goalNotice,
@@ -46,6 +43,12 @@ public struct UndeliveredRecords: Hashable, Sendable {
 
     func containsSentText(id sentTextId: UUID) -> Bool {
         contains(.sentText, id: sentTextId)
+    }
+
+    func containsDish(id dishId: UUID, in card: MealCard?) -> Bool {
+        contains(.dish, id: dishId)
+            || (card?.contents.dishes.first { $0.dish.id == dishId }?.ingredients ?? [])
+                .contains { contains(.ingredient, id: $0.id) }
     }
 
     func containsPersonalNote(id noteId: UUID) -> Bool {
