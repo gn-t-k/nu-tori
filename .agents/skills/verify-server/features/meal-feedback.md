@@ -1,11 +1,15 @@
 # 食後のフィードバック
 
-ユーザーが食事を記録し、推定が終わると、その食事の下に AI の短いひとことが届く。最初のひとことには、これからも出すかを聞く印が付く。アカウントの画面の「食後のフィードバック」をオフにすると、そのあとの食事には届かない。
+ユーザーが食事を記録し、推定が終わると、その食事の下に AI の短いひとことが届く。話は、覚えていることにある知りたいことに合わせ、カロリー・脂質・たんぱく質で先に伝えることがあれば、それを先に書く。最初のひとことには、知りたいことを聞く印が付く。アカウントの画面の「食後のフィードバック」をオフにすると、そのあとの食事には届かない。
 
 ## Sub-features
 
 - `feedback-first` 推定が終わった食事に、設定を聞く印の付いたひとことが届く
 - `feedback-next` 次の食事のひとことには、設定を聞く印が付かない
+- `meal-feedback-every-meal` 設定がオンなら、100 kcal 未満の食事にもひとことが届く
+- `meal-feedback-priority` 先に伝えることの4つ（夜に使える分が少ない、目安を超えた、脂質が目安に近い、たんぱく質が足りない日が続く）が、1つだけ選ばれ、あける間隔を守る
+- `meal-feedback-interest` 最初のひとことの下で選ぶか書くと、覚えていることに足され、次の食事のひとことがそのテーマになる
+- `meal-feedback-retry` 1回目が失敗しても、2回目が書ければ届く。2回とも失敗したら届かず、アラームは止まる
 - `feedback-setting` 出すかの設定が届き、オフのあとの食事にはひとことが届かない
 - `feedback-delete` 食事を消すと、ひとことも消える
 - `feedback-follow-up` ひとことについて尋ねると、その話だと分かった返事が届く
@@ -13,7 +17,8 @@
 ## How to get to it (user POV)
 
 - 食事を記録する（[食事の記録と推定](./meal-estimation.md) の「撮った食事を送る」「写真の控えを送る」）。端末は推定が終わったあと `GET /v1/sync/changes` で `meal_feedback` を取りに行く
-- 最初のひとことの下の「出さない」「出す」、またはアカウントの画面の「食後のフィードバック」の切り替え。端末は `update_meal_feedback_setting` を送る
+- 最初のひとことの下の5つの選択肢。端末は `create_personal_note` と `update_meal_feedback_setting` を送る
+- 前の版のアプリで、最初のひとことの下の「出さない」「出す」、またはアカウントの画面の「食後のフィードバック」の切り替え。端末は `update_meal_feedback_setting` を送る
 - 食事を消す（`delete_meal`）
 - 入力欄に「さっきのひとこと…」と書いて送る（[送った文章と返事](./reply.md)）
 
@@ -25,14 +30,18 @@ Preconditions:
 - `VERIFY_SERVER_ANTHROPIC_API_KEY` に鍵を渡して立てた回
 
 - **最初のひとこと。** 目標を決めた `feedback` のアカウントで、撮った食事と写真の控えを送る。食事の ID を `m` とする。`$D pull "$run" feedback | jq -c --arg m "$m" '[.[] | select(.kind=="meal_feedback" and .recordId==$m) | .record] | last'` を 5 秒おきに読む。`meal_estimation_status` が `estimated` になってから 20 秒以内に、`{"mealId":"<m>","body":"<ひとこと>","asksSetting":true}` が届く
-- **次のひとこと。** ひとことが届いたあと、食べた時刻が前より新しい、別の料理の食事をもう1つ送る（同じ写真では話すことが無く、届かないことがある）。届いた `asksSetting` が `false` で、前の食事のひとことは変わらない
+- **次のひとこと。** ひとことが届いたあと、食べた時刻が前より新しい食事をもう1つ送る。届いた `asksSetting` が `false` で、前の食事のひとことは変わらない
+- **小さい食事。** `create_sent_text` で「ブラックコーヒーを1杯飲んだ」を送る。推定できた `ingredient` の合計が 100 kcal に届かず、`meal_feedback` が届く
+- **知りたいことを選ぶ。** 最初のひとことが届いたあとに `$D push "$run" feedback "[{\"type\":\"create_personal_note\",\"personalNote\":{\"id\":\"$($D uuid)\",\"body\":\"食後は、体調や腸活、ビタミンなどの細かい栄養について知りたい\"}},{\"type\":\"update_meal_feedback_setting\",\"accountSettings\":{\"id\":\"$($D uuid)\",\"showsMealFeedback\":true}}]"` を送る。`personal_note` に足され、最後の `account_settings` の `showsMealFeedback` が `true`。次の食事のひとことが、ビタミン・食物繊維・発酵食品などに触れる
+- **先に伝えること。** 続けて、送る場所が昼（10:30〜15:00）になる `timeZone` を選び（東京が朝なら `Pacific/Auckland` など）、`create_sent_text` で「お昼にカツカレーの大盛りを食べた」を送る。ひとことの1文目が、夜は軽めがよいと伝え、2文目が、選んだ知りたいことに触れる。昼の残りのカロリーが足りる目安なら、もう1食を先に送る
 - **ひとことについて尋ねる。** `create_sent_text` で「さっきのひとことは、何の話ですか？」を送る。届いた返事が、ひとことの中身に沿っている
 - **オフにする。** `$D push "$run" feedback "[{\"type\":\"update_meal_feedback_setting\",\"accountSettings\":{\"id\":\"$($D uuid)\",\"showsMealFeedback\":false}}]"` を送る。`applied` で、取りに行くと最後の `account_settings` の `showsMealFeedback` が `false`。そのあと食事を送ると、`estimated` になって 20 秒たっても `meal_feedback` は届かない
 - **消す。** ひとことのある食事に `$D push "$run" feedback "[{\"type\":\"delete_meal\",\"mealId\":\"$m\"}]"` を送る。`applied` で、取りに行くと `$m` の最後の変更に `meal_feedback_deletion`（`record` は空）がある
 
 ## Gotchas
 
-- ひとことの無い食事もある。目標の無い新しいアカウントの1つ目の食事では、カロリーの半分以上を占める料理や材料が無いと話すことが無く、届かない。`wrangler.log` のアラームの行の `mealFeedbacks` が空なら、呼んでいない
+- `wrangler.log` のアラームの行の `mealFeedbacks` が空なら、呼んでいない。`written` でなければ、書けなかった理由が読める
+- 書き直し（`meal-feedback-retry`）と、先に伝えることのあける間隔は、手元で通さない。`server/src/meal-feedback/http/meal-feedback-generation.test.ts` と `decide-meal-feedback.test.ts` が確かめている
 - 同じ日の、食べた時刻がより後の食事があると、前の食事には届かない。後の食事の推定が終わって食べ物が無いと分かれば、届く
 - 端末の代わりが送るアプリの版は `server/e2e/device-client.ts` にある。1.4.0 より前にすると、ひとことは作られない
 - 鍵の無い回では届かない。壊れたと読まない
