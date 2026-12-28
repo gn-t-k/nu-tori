@@ -55,12 +55,18 @@ export const checkMenuRows = (
 type JudgedRow = { row: MenuRow; reason: RowRejectionReason | undefined };
 
 const judgeRows = (rows: readonly MenuRow[], lines: readonly SourceLine[]): JudgedRow[] => {
-  const table = placeTable(rows, lines);
-  const conflictingKeys = findConflictingKeys(rows);
-  return table.placements.map((placement) => ({
-    row: placement.row,
-    reason: findRejectionReason(placement, table, conflictingKeys),
-  }));
+  const { dishes = [], adjustments = [] } = Object.groupBy(rows, (row) =>
+    hasNegativeValue(row) ? "adjustments" : "dishes",
+  );
+  const table = placeTable(dishes, lines);
+  const conflictingKeys = findConflictingKeys(dishes);
+  return [
+    ...table.placements.map((placement) => ({
+      row: placement.row,
+      reason: findRejectionReason(placement, table, conflictingKeys),
+    })),
+    ...adjustments.map((row): JudgedRow => ({ row, reason: "negative_value" })),
+  ];
 };
 
 const findRejectionReason = (
@@ -69,7 +75,6 @@ const findRejectionReason = (
   conflictingKeys: ReadonlySet<string>,
 ): RowRejectionReason | undefined => {
   if (!isRowOfReadableText(placement.row)) return "unsafe_text";
-  if (hasNegativeValue(placement.row)) return "negative_value";
   if (conflictingKeys.has(toSizeKey(placement.row))) return "conflicting_values";
   if (placement.line === undefined) return "numbers_not_on_line";
   return lineRules.find(({ isBroken }) => isBroken(placement, table))?.reason;

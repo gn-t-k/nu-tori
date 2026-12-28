@@ -106,6 +106,37 @@ describe("書き出した行と、元の表の照らし合わせ", () => {
       expect(reasons).toEqual(reasons.map(() => ["negative_value"]));
     });
 
+    test("負の値の行があっても、同じ品や隣の大きさの正しい行を落とさないこと", () => {
+      const [first, ...rest] = table.rows;
+      const adjustments = [first, ...rest].map((row) => ({ ...row, kcal: -row.kcal }));
+      const missed = adjustments.filter((adjustment, index) => {
+        const rows: NonEmpty<MenuRow> = [first, ...rest];
+        rows.splice(index + 1, 0, adjustment);
+        return check({ ...table, rows }).rejectedRows.length !== 1;
+      });
+      expect(missed).toEqual([]);
+    });
+
+    test("元の表の負の値から、符号を落として書き出した行を落とすこと", () => {
+      const reasons = ["-120", "−120", "-120kcal"].map((written) =>
+        check({
+          pages: [...table.pages, { cells: [cell("小盛の増減", 0, 0), cell(written, 2, 0)] }],
+          rows: [...table.rows, energyRow("小盛の増減", null, 120)],
+        }).rejectedRows.map(({ reason }) => reason),
+      );
+      expect(reasons).toEqual(reasons.map(() => ["numbers_not_on_line"]));
+    });
+
+    test("品名と見出しに見えない字形の指定が混じっていても、正しい行をすべて受けること", () => {
+      const pages = table.pages.map(({ cells }) => ({
+        cells: cells.map((source) => ({
+          ...source,
+          text: source.text.replace(/^\p{Script=Han}/u, "$&\u{E0100}"),
+        })),
+      }));
+      expect(check({ ...table, pages }).rejectedRows).toEqual([]);
+    });
+
     test("同じ品名と大きさで値の違う行は、どちらも落とすこと", () => {
       const [first] = table.rows;
       const checked = check({ ...table, rows: [...table.rows, { ...first, kcal: 999 }] });
@@ -533,7 +564,7 @@ const titledRow: MenuRow = {
   others: [],
 };
 
-const energyRow = (name: string, size: string, kcal: number): MenuRow => ({
+const energyRow = (name: string, size: string | null, kcal: number): MenuRow => ({
   section: null,
   name,
   size,
