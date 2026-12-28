@@ -168,7 +168,8 @@ describe("知らない呼び名の見分け", () => {
       );
       expect(await lookUp("みほん")).toEqual(failedFor(1));
       expect(await countShopRows()).toEqual(before);
-      expect(logSpy.mock.calls).toEqual([["店の見分けに失敗した", "Error"]]);
+      expect(logSpy.mock.calls).toMatchObject([["店の見分けに失敗した", { type: "Error" }]]);
+      expect(JSON.stringify(logSpy.mock.calls)).not.toMatch(/見本|みほん/u);
     });
   });
 
@@ -342,7 +343,8 @@ describe("知らない呼び名の見分け", () => {
     test("想定していない例外でも失敗と記録し、ログに店の名前を出さないこと", async () => {
       identify.mockRejectedValue(new Error("みほん を読めない"));
       expect(await lookUp("みほん")).toEqual(failedFor(1));
-      expect(logSpy.mock.calls).toEqual([["店の見分けに失敗した", "Error"]]);
+      expect(logSpy.mock.calls).toMatchObject([["店の見分けに失敗した", { type: "Error" }]]);
+      expect(JSON.stringify(logSpy.mock.calls)).not.toMatch(/見本|みほん/u);
     });
   });
 

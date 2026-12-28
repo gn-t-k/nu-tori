@@ -42,23 +42,22 @@ describe("開発者に知らせること", () => {
   });
 
   const readEvents = () => readSentEvents(fetchSpy);
-  const waitForEvents = () =>
-    vi.waitFor(async () => {
-      const sent = await readEvents();
-      expect(sent.events).not.toEqual([]);
-      return sent;
-    });
 
   describe("店の名前と URL を含む、想定していない例外が起きたとき", () => {
     test("検索と開発者の操作の途中なら、種類と場所だけを1回送ること", async () => {
       await seedShop({ name: "見本食堂", menus: [oldMenu] });
       await execSql(failingTrigger("menu_retractions"));
-      const outcome = await exports.DeveloperOperations.retract("見本食堂").then(
+      const finishWork = await watchBackgroundWork();
+      const context = createExecutionContext();
+      const operations = new DeveloperOperations(context, env);
+      const outcome = await operations.retract("見本食堂").then(
         () => "取り消した",
         () => "失敗した",
       );
       expect(outcome).toBe("失敗した");
-      const { text, events } = await waitForEvents();
+      await finishWork();
+      await waitOnExecutionContext(context);
+      const { text, events } = await readEvents();
       expect(events).toMatchObject([
         {
           environment: "test",
@@ -78,7 +77,19 @@ describe("開発者に知らせること", () => {
       const { text, events } = await readEvents();
       expect(events).toHaveLength(1);
       expectNoSecrets(text);
-      expect(logSpy.mock.calls).toEqual([["裏の作業の途中で落ちた", "Error"]]);
+      expect(logSpy.mock.calls).toEqual([
+        [
+          "裏の作業の途中で落ちた",
+          {
+            type: "Error",
+            sqliteCode: "SQLITE_CONSTRAINT_TRIGGER",
+            places: expect.arrayContaining([
+              expect.stringMatching(/^recheck \(.+\.ts:\d+:\d+\)$/u),
+            ]),
+          },
+        ],
+      ]);
+      expectNoSecrets(JSON.stringify(logSpy.mock.calls));
     });
 
     test("見分けの途中なら、終わるまでに送ること", async () => {
@@ -87,7 +98,16 @@ describe("開発者に知らせること", () => {
       const { text, events } = await readEvents();
       expect(events).toMatchObject([{ exception: { values: [{ type: "TypeError" }] } }]);
       expectNoSecrets(text);
-      expect(logSpy.mock.calls).toEqual([["店の見分けに失敗した", "TypeError"]]);
+      expect(logSpy.mock.calls).toEqual([
+        [
+          "店の見分けに失敗した",
+          {
+            type: "TypeError",
+            places: expect.arrayContaining([expect.stringMatching(/^createLeakyError \(/u)]),
+          },
+        ],
+      ]);
+      expectNoSecrets(JSON.stringify(logSpy.mock.calls));
     });
 
     test("店のサイトを取って読む Worker の中なら、本体から送ること", async () => {
@@ -99,7 +119,7 @@ describe("開発者に知らせること", () => {
       const { text, events } = await readEvents();
       expect(events).toMatchObject([{ exception: { values: [{ type: "RangeError" }] } }]);
       expectNoSecrets(text);
-      expect(JSON.stringify(logSpy.mock.calls)).not.toMatch(secrets);
+      expectNoSecrets(JSON.stringify(logSpy.mock.calls));
     });
   });
 
@@ -228,8 +248,8 @@ const otherUrl = "https://tei.example/menu";
 const page = html(`${"<p>見本の案内の文</p>".repeat(8)}<p>見本丼 700</p>`);
 const usage = { inputTokens: 1200, outputTokens: 80 };
 const oldMenu = { readAt: "2040-10-01T00:00:00Z", items: [] };
-const secrets = /見本|sample|tei\.|menu\.js/u;
-const leakyMessage = `見本食堂 を読めない: ${menuUrl}\n    at 見本食堂 (${menuUrl}:1:2)\n    at sample (${menuUrl}:1:2)`;
+const secrets = /見本|sample|tei\.|menu\.js/iu;
+const leakyMessage = `見本食堂 を読めない: ${menuUrl}\n    at 見本食堂 (${menuUrl}:1:2)\n    at SampleShop (www.sample.example/menu/list.js:1:2)`;
 const createLeakyError = () => new TypeError(leakyMessage);
 const accountErrorTypes = [
   "authentication_error",

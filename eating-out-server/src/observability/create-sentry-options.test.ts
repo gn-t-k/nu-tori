@@ -3,8 +3,24 @@ import { describe, expect, test } from "vitest";
 import { createSentryOptions } from "./create-sentry-options";
 
 describe("Sentry に送る文", () => {
+  test("例外の文の途中と終わりに、呼び出しの場所の形の行があっても送らないこと", () => {
+    const message = `${placeInMessage}\n読めない\n${placeInMessage}`;
+    const originalException = createError(message);
+    const sent = options.beforeSend(collected, { originalException });
+    expect(JSON.stringify(sent)).not.toMatch(/sample/iu);
+    expect(sent.exception?.values?.[0]?.stacktrace?.frames).toEqual(realFrames);
+  });
+
+  test("例外の文が、場所を書き出したあとで変わっていたら、場所を送らないこと", () => {
+    const originalException = createError(placeInMessage);
+    originalException.message = "別の文";
+    const sent = options.beforeSend(collected, { originalException });
+    expect(sent.exception?.values?.[0]?.stacktrace?.frames).toEqual([]);
+  });
+
   test("例外の種類と、束ねたファイルの場所のほかを落とし、外食サーバーの環境ごとにまとめること", () => {
-    expect(options.beforeSend(collected)).toEqual({
+    const sent = options.beforeSend(collected, { originalException: createError("見本食堂") });
+    expect(sent).toEqual({
       type: undefined,
       event_id: "event",
       timestamp: 1,
@@ -14,22 +30,29 @@ describe("Sentry に送る文", () => {
       fingerprint: ["{{ default }}", "production", "eating-out"],
       exception: {
         values: [
-          {
-            type: "TypeError",
-            stacktrace: {
-              frames: [
-                { filename: "index.js", function: "readMenu", lineno: 1, colno: 2 },
-                { filename: "index.js", function: "?", lineno: 3, colno: 4 },
-              ],
-            },
-          },
-          { type: "Error", stacktrace: { frames: [] } },
+          { type: "TypeError", stacktrace: { frames: realFrames } },
+          { type: "Error", stacktrace: { frames: realFrames } },
         ],
       },
     });
   });
 });
 
+const placeInMessage = "    at SampleShop (www.sample.example/menu/list.js:1:2)";
+const createError = (message: string) =>
+  Object.assign(new TypeError(message), {
+    stack: [
+      `TypeError: ${message}`,
+      "    at readMenu (index.js:1:2)",
+      "    at async Promise.all (index 0)",
+      "    at async 見本食堂 (file:///app/index.js:3:4)",
+      "    at https://sample.example/menu.js:5:6",
+    ].join("\n"),
+  });
+const realFrames = [
+  { filename: "/app/index.js", function: "?", lineno: 3, colno: 4 },
+  { filename: "index.js", function: "readMenu", lineno: 1, colno: 2 },
+];
 const options = createSentryOptions({ SENTRY_ENVIRONMENT: "production" });
 const collected: ErrorEvent = {
   type: undefined,
