@@ -1,4 +1,4 @@
-import { and, eq } from "drizzle-orm";
+import { and, desc, eq } from "drizzle-orm";
 import { match } from "ts-pattern";
 import { isRememberedRow, type MenuCheck, type RememberedRow } from "../domain/check-menu-rows";
 import type { Menu, MenuItem } from "../domain/menu";
@@ -126,13 +126,17 @@ const isRetracted = (
 ): boolean => {
   const shopId = findShopByFormalName(db, shop)?.id;
   if (shopId === undefined || check.result === "rejected") return false;
-  return db
+  const lastRetracted = db
     .select({ menuId: menus.id, contentHash: menus.contentHash })
     .from(menuRetractions)
     .innerJoin(menus, eq(menus.id, menuRetractions.menuId))
-    .where(eq(menus.shopId, shopId))
-    .all()
-    .some((retracted) => isSameMenu(db, retracted, toCheckedMenu(contentHash, check)));
+    .where(and(eq(menus.shopId, shopId), eq(menus.contentHash, contentHash)))
+    .orderBy(desc(menus.id))
+    .limit(1)
+    .get();
+  return (
+    lastRetracted !== undefined && isSameMenu(db, lastRetracted, toCheckedMenu(contentHash, check))
+  );
 };
 
 type CheckedMenu = { contentHash: string; items: MenuItem[]; rememberedRows: RememberedRow[] };

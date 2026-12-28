@@ -10,6 +10,6 @@
 - 本体の entrypoint も分ける。使う側に渡す `EatingOut` に止める・消す・増やす操作を足さず、`DeveloperOperations` に足す
 - Durable Object は、値（`CatalogDurableObject`）と停止（`StopsDurableObject`）に分ける。値を前の時点に戻しても、止めたことが消えないようにするため
 - 止まっているかの判定は `src/durable-object/read-stops.ts` だけで作る。値を返す前、取りに行く前、AI に聞く前、値を書く前に見る
-- 止める・消す・取り消す・再開するのは `scripts/eating-out`（使い方は引数なしで出る）。コマンドが効かないときは、`cloudflare.config.ts` の `allStopped` の、止める環境を `"true"` にして出す。消すのは値と確かめた記録だけで、店の名前・呼び名・ドメインは、止めた店を見分け直すために残す
+- 止める・消す・取り消す・再開するのは `scripts/eating-out`（使い方は引数なしで出る）。コマンドが効かないときは、`cloudflare.config.ts` の `allStopped` の、止める環境を `"true"` にして出す。`erase` が消すのは値と確かめた記録だけで、店の名前・呼び名・ドメインは、止めた店を見分け直すために残す
 - Sentry に知らせるのは、想定していない例外（`reportException`）と、`src/observability/report-problem.ts` の `Problem` だけにする。店ごとの失敗、停止、robots.txt の断りは知らせない。例外の文には店の名前や URL が入るので、送るのは例外の種類と場所だけ（`src/observability/create-sentry-options.ts`）、捕まえた例外のログに書くのは種類・SQLite の符号・場所だけ（`reportException`）にする。捕まえずに投げた例外は、Workers が文ごとログに残す
 - 裏の作業は `createBackgroundRunner` で始める。Sentry の SDK は、応答のあとの知らせもすぐ送り始めるが、送り終わるのを待つのは `flush` だけのため

@@ -195,6 +195,12 @@ describe("表の取り消し", () => {
       expect(await search()).toMatchObject({ answer: "not_found", reason: "value_rejected" });
     });
 
+    test("一緒に取り消した前の表は登録し直せて、取り消した読み間違いは断ること", async () => {
+      await retract();
+      expect(await registerServedMenu(710)).toMatchObject({ failure: { reason: "retracted" } });
+      expect(await registerServedMenu(700)).toMatchObject({ result: "registered" });
+    });
+
     test("もう一度読み直して登録した表も、取り消せること", async () => {
       await retract();
       vi.advanceTimersByTime(day);
