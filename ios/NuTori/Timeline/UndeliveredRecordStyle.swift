@@ -5,20 +5,28 @@ private struct UndeliveredRecordStyle: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .animation(.easeInOut(duration: 0.25)) {
-                $0.opacity(undelivered ? 0.55 : 1)
-            }
-            .accessibilityLabel { label in
-                label
-                if undelivered {
-                    Text("送信待ち")
-                }
-            }
+            .undeliveredOpacity(undelivered)
+            .undeliveredLabel(undelivered)
     }
 }
 
 extension View {
     func undeliveredRecord(_ undelivered: Bool) -> some View {
         modifier(UndeliveredRecordStyle(undelivered: undelivered))
+    }
+
+    func undeliveredOpacity(_ undelivered: Bool) -> some View {
+        animation(.easeInOut(duration: 0.25)) {
+            $0.opacity(undelivered ? 0.55 : 1)
+        }
+    }
+
+    func undeliveredLabel(_ undelivered: Bool) -> some View {
+        accessibilityLabel { label in
+            label
+            if undelivered {
+                Text("送信待ち")
+            }
+        }
     }
 }

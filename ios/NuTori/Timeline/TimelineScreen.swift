@@ -341,7 +341,8 @@ struct TimelineScreen: View {
                     TimelineMotion.animation,
                     value: TimelineMotion.key(
                         of: timeline.days, hasGoal: snapshot.currentGoal != nil,
-                        asksFirstMeal: snapshot.asksFirstMeal)
+                        asksFirstMeal: snapshot.asksFirstMeal,
+                        amountQuestions: snapshot.amountQuestionsByMealId)
                 )
                 .scrollEdgeEffectStyle(.soft, for: .top)
                 .scrollDismissesKeyboard(.never)
@@ -495,17 +496,7 @@ struct TimelineScreen: View {
         case .rejectedWeightLine(let line):
             RejectedLineText(text: line.text, subject: .weightRecord)
         case .meal(let card):
-            NavigationLink(value: TimelineNavigation.Route.meal(card.meal.id)) {
-                MealCardView(card: card) { photoId in
-                    await mealActions.loadPhoto(card.meal.id, photoId)
-                }
-                .modifier(OwnRecordCard())
-            }
-            .buttonStyle(.plain)
-            .undeliveredRecord(timeline.isUndelivered(item))
-            .accessibilityValue("\(card.sentTimeText)に送った")
-            .accessibilityIdentifier("meal-card")
-            .ownRecordTime(card.sentTimeText)
+            mealItem(card, isUndelivered: timeline.isUndelivered(item))
         case .rejectedMealLine(let line):
             RejectedLineText(text: line.text, subject: .meal)
         case .sentText(let bubble):
@@ -514,6 +505,7 @@ struct TimelineScreen: View {
                 regeneration: replyRegeneration(of: bubble),
                 isMealUndelivered: { timeline.isUndelivered(.meal($0)) },
                 openMeal: { send(.mealRequested($0.meal.id)) },
+                amountQuestion: { amountQuestion(of: $0) },
                 loadPhoto: mealActions.loadPhoto
             )
         case .rejectedSentTextLine(let line):
@@ -625,6 +617,35 @@ struct TimelineScreen: View {
                 send(.goalSetupRequested(entry))
             }
             .id(item.id)
+        }
+    }
+
+    private func mealItem(_ card: MealCard, isUndelivered: Bool) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            NavigationLink(value: TimelineNavigation.Route.meal(card.meal.id)) {
+                MealCardView(card: card) { photoId in
+                    await mealActions.loadPhoto(card.meal.id, photoId)
+                }
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .undeliveredLabel(isUndelivered)
+            .accessibilityValue("\(card.sentTimeText)に送った")
+            .accessibilityIdentifier("meal-card")
+            amountQuestion(of: card)
+        }
+        .modifier(OwnRecordCard())
+        .undeliveredOpacity(isUndelivered)
+        .ownRecordTime(card.sentTimeText)
+    }
+
+    private func amountQuestion(of card: MealCard) -> AmountQuestionView? {
+        snapshot.amountQuestionsByMealId[card.meal.id].map { item in
+            AmountQuestionView(
+                item: item,
+                answer: { await commit(.answerAmountQuestion(item.question, grams: $0)) },
+                forget: { await commit(.deletePersonalNote($0)) }
+            )
         }
     }
 

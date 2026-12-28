@@ -21,11 +21,15 @@ public struct MealEditOffer: Hashable, Sendable {
             ? .mealAfterConfirmation : .dish
     }
 
+    func offersEdits(of ingredient: Ingredient) -> Bool {
+        card.contents.dishes.contains { $0.dish.id == ingredient.dishId && isEditable($0) }
+    }
+
     public func dishScreen(dishId: UUID, rejectedLines: [RejectedLine]) -> DishScreenOffer? {
         guard let contents = card.contents.dishes.first(where: { $0.dish.id == dishId }) else {
             return nil
         }
-        let editable = !mealAwaitsEstimation && !contents.progress.isWaiting
+        let editable = isEditable(contents)
         let quantity = quantityField(of: contents)
         let lines = RejectedLinesOnDishScreen(
             contents: contents, in: card, rejectedLines: rejectedLines)
@@ -111,6 +115,10 @@ public struct MealEditOffer: Hashable, Sendable {
     }
 
     private var mealAwaitsEstimation: Bool { card.state.awaitsPhotoEstimation }
+
+    private func isEditable(_ contents: DishContents) -> Bool {
+        !mealAwaitsEstimation && !contents.progress.isWaiting
+    }
 
     private func quantityField(of contents: DishContents) -> DishScreenOffer.QuantityField? {
         contents.dish.quantity.map { quantity in
