@@ -222,19 +222,21 @@ const readKeychain = (account) => {
 
 const send = async (env, key, body, nextStep = "途中まで済んでいることがある。同じコマンドをもう一度打つと、残りだけが進む") => {
   const origin = process.env.NU_TORI_EATING_OUT_DEVELOPER_ORIGIN ?? ORIGINS[env];
+  const { status, text } = await post(origin, key, body).catch((error) => {
+    throw new ExpectedFailure(`${origin} につながらないか、途中で切れた: ${error.cause?.message ?? error.message}\n${nextStep}`);
+  });
+  if (status >= 500) throw new ExpectedFailure(`${status} ${text}\n${nextStep}`);
+  if (status !== 200) throw new ExpectedFailure(`${status} ${text}`);
+  return JSON.parse(text);
+};
+
+const post = async (origin, key, body) => {
   const response = await fetch(`${origin}/operations`, {
     method: "POST",
     headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
     body: JSON.stringify(body),
-  }).catch((error) => {
-    throw new ExpectedFailure(`${origin} につながらない: ${error.cause?.message ?? error.message}`);
   });
-  const text = await response.text();
-  if (response.status >= 500) {
-    throw new ExpectedFailure(`${response.status} ${text}\n${nextStep}`);
-  }
-  if (!response.ok) throw new ExpectedFailure(`${response.status} ${text}`);
-  return JSON.parse(text);
+  return { status: response.status, text: await response.text() };
 };
 
 const describeTarget = (target, describeOutcome) => (result) => {

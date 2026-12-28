@@ -25,6 +25,8 @@ describe("外食サーバーを開発者が操作するコマンド", () => {
       let body = "";
       for await (const chunk of request) body += chunk;
       requests.push({ path: request.url, authorization: request.headers.authorization, body: JSON.parse(body) });
+      if (reply.isCutBeforeHeaders) return request.socket.destroy();
+      if (reply.isCutInBody) return response.writeHead(200, { "Content-Length": 100 }).write("{", () => request.socket.destroy());
       response.writeHead(reply.status).end(JSON.stringify(reply.body));
     });
     await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
@@ -145,13 +147,19 @@ describe("外食サーバーを開発者が操作するコマンド", () => {
       assert.match(empty.stdout, /取り消す表が無い/u);
     });
 
-    it("返事の途中で落ちたら、同じコマンドの前に --dry-run を勧めること", async () => {
-      reply = { status: 500, body: {} };
-      const result = await run(args);
-      assert.equal(result.status, 1);
-      assert.match(result.stderr, /先に --dry-run/u);
-      assert.doesNotMatch(result.stderr, /残りだけが進む/u);
-    });
+    for (const [when, cutReply] of [
+      ["サーバーが落ちた", { status: 500, body: {} }],
+      ["返事の前に切れた", { isCutBeforeHeaders: true }],
+      ["返事の途中で切れた", { isCutInBody: true }],
+    ]) {
+      it(`${when}ら、同じコマンドの前に --dry-run を勧めること`, async () => {
+        reply = cutReply;
+        const result = await run(args);
+        assert.deepEqual([requests.length, result.status], [1, 1]);
+        assert.match(result.stderr, /先に --dry-run/u);
+        assert.doesNotMatch(result.stderr, /残りだけが進む|\n {4}at /u);
+      });
+    }
   });
 
   describe("再開するとき", () => {
@@ -382,6 +390,13 @@ describe("外食サーバーを開発者が操作するコマンド", () => {
   });
 
   describe("返事が、いつもと違うとき", () => {
+    it("つながりが切れたら、もう一度打てば残りが進むと出すこと", async () => {
+      reply = { isCutBeforeHeaders: true };
+      const result = await run(["stop", "テスト食堂", "--env", "development"]);
+      assert.equal(result.status, 1);
+      assert.match(result.stderr, /つながらない.*\n.*残りだけが進む/u);
+    });
+
     it("当たる店が無ければ、綴りを確かめるよう出すこと", async () => {
       reply.body = { changed: true, affectedShops: [] };
       const result = await run(["stop", "テスト食道", "--env", "development"]);
