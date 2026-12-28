@@ -154,6 +154,15 @@ public actor RecordSync {
     }
 
     public func perform(_ edit: UserEdit, in timeZone: TimeZone) async throws -> UserEdit.Outcome {
+        guard case .retryMealEstimation(let card) = edit else {
+            return try await write(edit, in: timeZone)
+        }
+        guard retryingMealIds.insert(card.meal.id).inserted else { return .unwritten }
+        defer { retryingMealIds.remove(card.meal.id) }
+        return try await write(edit, in: timeZone)
+    }
+
+    private func write(_ edit: UserEdit, in timeZone: TimeZone) async throws -> UserEdit.Outcome {
         guard let engine = await engineIfSignedIn() else { return .unwritten }
         let aftermath = edit.aftermath(in: timeZone)
         if let recordId = aftermath.replacedRecordId {
@@ -235,6 +244,7 @@ public actor RecordSync {
     private let publishTodayGlance: @Sendable (TodayGlance?) async -> Void
     private var initialPullStartedAt: Date?
     private let syncRun = SharedRun<SyncResult?>()
+    private var retryingMealIds: Set<UUID> = []
     private var isSendingIssuedGoalSetupNotice = false
     private var followingWhileClosed: Task<Void, Never>?
     private let noticeTimer = Mutex(NoticeTimer.stopped)

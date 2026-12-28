@@ -116,7 +116,6 @@ public actor SyncEngine {
     private let weightHealthExport: any WeightHealthExport
     private let nutritionHealthExport: any NutritionHealthExport
     private let mealPhotos: MealPhotos
-    private var retryingMealIds: Set<UUID> = []
 
     private func accountSettings() async throws -> AccountSettings {
         let current = try await store.accountSettings()
@@ -383,8 +382,6 @@ public actor SyncEngine {
     }
 
     private func retryMealEstimation(mealId: UUID) async throws -> Written {
-        guard retryingMealIds.insert(mealId).inserted else { return .unwritten }
-        defer { retryingMealIds.remove(mealId) }
         guard try await store.mealEstimationStatuses()[mealId] == .failedRetryable else {
             return .unwritten
         }
