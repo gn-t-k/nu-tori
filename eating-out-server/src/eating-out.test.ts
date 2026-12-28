@@ -202,8 +202,11 @@ describe("外食サーバーの検索", () => {
       await seedShop({ name: "見本亭", menus: [sampleMenu(800)] });
     });
 
-    test("どちらの値も返さないこと", async () => {
-      expect(await search("見本亭", "見本丼")).toMatchObject({ reason: "unknown_shop" });
+    test("どちらの値も返さず、店を選ばせること", async () => {
+      expect(await search("見本亭", "見本丼")).toEqual({
+        answer: "choose_shop",
+        shops: ["テスト食堂", "見本亭"],
+      });
     });
   });
 

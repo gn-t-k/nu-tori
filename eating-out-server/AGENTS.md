@@ -5,9 +5,9 @@
 - **店の名前、URL、集めた値を、コード・テスト・コミット・PR・Issue・ログに書かない。** リポジトリが公開で、頼まれたらすぐやめられるようにするため。テストの店と品は「テスト食堂」のような作り物、ドメインは `*.example` にする
 - nu-tori の Worker と分けるのは、店に頼まれたとき、記録に触れずに止める・消すためと、利用者の記録を店のサイトや AI の近くに置かないため
 - Worker は、本体と、開発者の入口と、PDF を文字にするものに分ける。本体（`src/`）はインターネットに出さず、つなぎ（service binding）だけで呼ぶ。開発者の入口（`developer-worker/`）は、鍵を確かめて本体を呼ぶだけにする。PDF を文字にする Worker（`pdf-worker/`）を分けるのは、大きな PDF でメモリを使い切っても、本体と停止を巻き込まないため
-- サーバーは AI を呼ばない。表の文字を行に書き出すのは、`scripts/eating-out` を使う Mac の側で行う（API の費用を抑えるため）
+- サーバーが AI を呼ぶのは、知らない呼び名がどの店かを見分けるときだけにする。表の文字を行に書き出すのは、`scripts/eating-out` を使う Mac の側で行う（API の費用を抑えるため）
 - 表の読み方か照らし方を変えたら、`src/domain/reader-version.ts` の `readerVersion` を上げる
 - 本体の entrypoint も分ける。使う側に渡す `EatingOut` に止める・消す・増やす操作を足さず、`DeveloperOperations` に足す
 - Durable Object は、値（`CatalogDurableObject`）と停止（`StopsDurableObject`）に分ける。値を前の時点に戻しても、止めたことが消えないようにするため
-- 止まっているかの判定は `src/durable-object/read-stops.ts` だけで作る。値を返す前、取りに行く前、書く前に見る
+- 止まっているかの判定は `src/durable-object/read-stops.ts` だけで作る。値を返す前、取りに行く前、AI に聞く前、値を書く前に見る
 - 止める・消す・再開するのは `scripts/eating-out`（使い方は引数なしで出る）。コマンドが効かないときは、`cloudflare.config.ts` の `allStopped` の、止める環境を `"true"` にして出す。消すのは値と確かめた記録だけで、店の名前・呼び名・ドメインは、止めた店を見分け直すために残す

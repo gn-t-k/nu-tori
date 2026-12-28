@@ -1,6 +1,7 @@
 import { eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/durable-sqlite";
 import { DurableObject } from "cloudflare:workers";
+import { type AnthropicKey, createShopIdentifier } from "../anthropic/create-shop-identifier";
 import { isHitByStop, type StoppableShop } from "../domain/is-hit-by-stop";
 import { isShopName } from "../domain/is-shop-name";
 import type { RegisterAnswer } from "../domain/registration";
@@ -10,6 +11,7 @@ import { answerFromCatalog } from "./answer-from-catalog";
 import { applyDurableObjectMigrations } from "./apply-durable-object-migrations";
 import { catalogMigrations } from "./catalog-migrations";
 import { catalogTables } from "./catalog-tables";
+import { type AnswerUnknownShop, createUnknownShopAnswerer } from "./create-unknown-shop-answerer";
 import { gatherStoppableShop } from "./gather-stoppable-shop";
 import { listShops } from "./list-shops";
 import { readStoppableShop } from "./read-stoppable-shop";
@@ -18,10 +20,13 @@ import { type CheckedRegistration, saveRegistration } from "./save-registration"
 
 const { checks, menus, searches } = catalogTables;
 
-export class CatalogDurableObject extends DurableObject<Env> {
-  constructor(ctx: DurableObjectState, env: Env) {
+export class CatalogDurableObject extends DurableObject<Env & AnthropicKey> {
+  readonly #answerUnknownShop: AnswerUnknownShop;
+
+  constructor(ctx: DurableObjectState, env: Env & AnthropicKey) {
     super(ctx, env);
     applyDurableObjectMigrations(ctx.storage, catalogMigrations);
+    this.#answerUnknownShop = createUnknownShopAnswerer(ctx, createShopIdentifier(env));
   }
 
   async search(query: SearchQuery): Promise<SearchAnswer> {
@@ -29,7 +34,12 @@ export class CatalogDurableObject extends DurableObject<Env> {
       return { answer: "failed", reason: "invalid_shop", retryAfterSeconds: null };
     }
     const stopChecks = await readStops(this.env);
-    return answerFromCatalog(drizzle(this.ctx.storage), query, stopChecks, new Date());
+    return answerFromCatalog(
+      drizzle(this.ctx.storage),
+      query,
+      { stopChecks, answerUnknownShop: this.#answerUnknownShop },
+      new Date(),
+    );
   }
 
   listAffectedShops(target: StopTarget): string[] {

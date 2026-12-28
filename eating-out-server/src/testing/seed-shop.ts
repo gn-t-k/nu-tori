@@ -46,7 +46,7 @@ export const seedShop = (shop: SeedShop): Promise<void> =>
     }
     for (const name of shop.calledNames ?? []) {
       db.insert(catalogTables.shopNames)
-        .values({ nameKey: normalizeName(name), shopId, learnedAt })
+        .values({ nameKey: normalizeName(name), shopId, evidence: "developer", learnedAt })
         .run();
     }
     for (const menu of shop.menus ?? []) seedMenu(db, shopId, menu);

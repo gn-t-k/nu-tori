@@ -1,31 +1,30 @@
-import { computeRetryAfterSeconds } from "../domain/compute-retry-after-seconds";
 import type { SearchAnswer, SearchQuery } from "../domain/search-answer";
 import { answerFromShop } from "./answer-from-shop";
 import type { CatalogDatabase } from "./catalog-database";
-import { findShop } from "./find-shop";
-import type { StopChecks } from "./read-stops";
+import type { AnswerUnknownShop } from "./create-unknown-shop-answerer";
+import { findShops } from "./find-shops";
 import { readStoppableShop } from "./read-stoppable-shop";
+import type { StopChecks } from "./read-stops";
 
 export const answerFromCatalog = (
   db: CatalogDatabase,
   { shop: words, item }: SearchQuery,
-  stopChecks: StopChecks,
+  {
+    stopChecks,
+    answerUnknownShop,
+  }: { stopChecks: StopChecks; answerUnknownShop: AnswerUnknownShop },
   now: Date,
 ): SearchAnswer => {
   if (stopChecks.isServiceStopped) {
     return { answer: "not_found", reason: "stopped", retryAfterSeconds: null };
   }
-  const shop = findShop(db, words);
-  if (shop === undefined) {
-    const reason = "unknown_shop";
-    const failure = { reason, consecutiveCount: 1, failedAt: now } as const;
-    return {
-      answer: "not_found",
-      reason,
-      retryAfterSeconds: computeRetryAfterSeconds(failure, now),
-    };
+  const [shop, ...others] = findShops(db, words);
+  if (shop === undefined) return answerUnknownShop(words, stopChecks, now);
+  if (others.length > 0) {
+    return { answer: "choose_shop", shops: [shop, ...others].map(({ name }) => name) };
   }
-  if (stopChecks.isShopStopped(readStoppableShop(db, shop))) {
+  const { names, domains } = readStoppableShop(db, shop);
+  if (stopChecks.isShopStopped({ names: [words, ...names], domains })) {
     return { answer: "not_found", reason: "stopped", shop: shop.name, retryAfterSeconds: null };
   }
   return answerFromShop(db, shop, item, now);

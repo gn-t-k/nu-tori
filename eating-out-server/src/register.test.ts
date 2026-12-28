@@ -154,7 +154,7 @@ describe("店の表の登録", () => {
     });
 
     test("ほかの店の呼び名や正式な名前を呼び名にすると、何も保存しないこと", async () => {
-      await seedShop({ name: "別の食堂", calledNames: ["べつ"] });
+      await seedShop({ name: "別の食堂", domains: ["other.example"], calledNames: ["べつ"] });
       const before = await countRows();
       expect(
         await exports.DeveloperOperations.register({

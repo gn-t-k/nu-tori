@@ -1,4 +1,5 @@
-import { desc, eq } from "drizzle-orm";
+import { and, desc, eq, inArray } from "drizzle-orm";
+import { type Evidence, evidences } from "../domain/evidence";
 import type { StoppableShop } from "../domain/is-hit-by-stop";
 import type { CatalogDatabase } from "./catalog-database";
 import { catalogTables } from "./catalog-tables";
@@ -7,17 +8,21 @@ import type { Shop } from "./list-shops";
 
 const { checks, shopDomains, shopNames } = catalogTables;
 
-export const readStoppableShop = (db: CatalogDatabase, shop: Shop): StoppableShop => {
+export const readStoppableShop = (
+  db: CatalogDatabase,
+  shop: Shop,
+  domainEvidences: readonly Evidence[] = evidences,
+): StoppableShop => {
   const calledNames = db
     .select({ nameKey: shopNames.nameKey })
     .from(shopNames)
-    .where(eq(shopNames.shopId, shop.id))
+    .where(and(eq(shopNames.shopId, shop.id), eq(shopNames.evidence, "developer")))
     .all()
     .map(({ nameKey }) => nameKey);
   const domains = db
     .select({ domain: shopDomains.domain })
     .from(shopDomains)
-    .where(eq(shopDomains.shopId, shop.id))
+    .where(and(eq(shopDomains.shopId, shop.id), inArray(shopDomains.evidence, domainEvidences)))
     .all()
     .map(({ domain }) => domain);
   const lastCheck = db
