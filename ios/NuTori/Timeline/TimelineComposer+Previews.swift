@@ -16,6 +16,7 @@
                 intake: DayIntake.sample(
                     of: .sample(mealCount: 1), againstGuide: true,
                     addingDishCount: sample.usualDishCount),
+                intakeOpensDayList: true,
                 preparingWeightEntry: sample.preparingWeightEntry,
                 showsCameraNotice: sample.showsCameraNotice,
                 showsUsualDishes: true,
