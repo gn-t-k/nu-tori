@@ -574,6 +574,8 @@ public actor SyncEngine {
         case .deleteDish(let dish):
             try await deleteDish(id: dish.id)
             return .written(recordCount: 1)
+        case .applyMealCorrections(let corrections):
+            return await applyMealCorrections(corrections, in: timeZone)
         case .sendText(let draft):
             let sentText = try await sendText(draft.text)
             return sentText == nil ? .unwritten : .written(recordCount: 1)
@@ -605,6 +607,39 @@ public actor SyncEngine {
         case .undoPersonalNoteChange(let changeId):
             return try await undoPersonalNoteChange(changeId: changeId)
         }
+    }
+
+    private func applyMealCorrections(_ corrections: [MealCorrection], in timeZone: TimeZone)
+        async -> Written
+    {
+        var writtenCount = 0
+        for correction in corrections {
+            guard let edit = try? await mealCorrectionTargets().edit(applying: correction),
+                case .written? = try? await write(edit, in: timeZone)
+            else { continue }
+            writtenCount += 1
+        }
+        return writtenCount == 0 ? .unwritten : .written(recordCount: writtenCount)
+    }
+
+    private func mealCorrectionTargets() async throws -> MealCorrectionTargets {
+        let records = TimelineRecords(
+            meals: try await store.meals(),
+            mealEstimationStatuses: try await store.read(MealEstimationStatusSyncing.self) {
+                try $0.all()
+            },
+            dishes: try await store.dishes(),
+            dishEstimationStatuses: try await store.read(DishEstimationStatusSyncing.self) {
+                try $0.all()
+            },
+            ingredients: try await store.ingredients(), sentTexts: [], sentTextStatuses: [],
+            replies: [])
+        let cards = records.mealCards(
+            recordedOnThisDevice: [],
+            unsentDishWrites: UnsentDishWrite.byDishId(in: try await store.pendingEntries()))
+        return MealCorrectionTargets(
+            cardsByMealId: Dictionary(
+                cards.map { ($0.meal.id, $0) }, uniquingKeysWith: { first, _ in first }))
     }
 
     private func cachedDish(id dishId: UUID) async throws -> Dish {

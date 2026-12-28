@@ -91,6 +91,8 @@ extension HapticMomentTests {
         @Test("料理を消して書けたら、記録が書けたときになること")
         func dishDeleted() {
             #expect(HapticMoment(.deleteDish(dish), outcome: written) == .recordWritten)
+            #expect(
+                HapticMoment(.applyMealCorrections([]), outcome: written) == .recordWritten)
         }
 
         @Test("今と同じ名前のように、書いたものが無い編集は、鳴らすときにならないこと")

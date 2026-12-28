@@ -156,7 +156,7 @@ public actor RecordSync {
     public func perform(_ edit: UserEdit, in timeZone: TimeZone) async throws -> UserEdit.Outcome {
         guard let engine = await engineIfSignedIn() else { return .unwritten }
         let aftermath = edit.aftermath(in: timeZone)
-        if let recordId = aftermath.replacedRecordId {
+        for recordId in aftermath.replacedRecordIds {
             await reflection.recordReplacing(id: recordId)
         }
         let outcome = try await engine.apply(edit, in: timeZone)

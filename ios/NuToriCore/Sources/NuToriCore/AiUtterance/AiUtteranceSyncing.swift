@@ -27,7 +27,7 @@ public struct AiUtteranceSyncing: CacheApplying {
             guard case .aiUtterance(let synced) = change else { return nil }
             return AiUtterance(
                 id: synced.id, body: synced.body, sentTextId: synced.sentTextId,
-                mealIds: synced.mealIds)
+                mealIds: synced.mealIds, mealCorrections: synced.mealCorrections)
         }
     }
 }
