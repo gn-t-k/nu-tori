@@ -71,12 +71,12 @@ struct DayListView: View {
         } label: {
             ViewThatFits(in: .horizontal) {
                 HStack(spacing: 8) {
-                    column(name, asWideAs: Text("30日（水）"), alignment: .leading)
+                    column(name, asWideAs: Text(verbatim: "30日（水）"), alignment: .leading)
                     IntakeBarView(bar: bar)
                         .frame(minWidth: 44)
-                    column(eatenText, asWideAs: Text("9,999 kcal"), alignment: .trailing)
+                    column(eatenText, asWideAs: Text(verbatim: "9,999 kcal"), alignment: .trailing)
                     column(
-                        weightText, asWideAs: Text("100.0 kg").font(.footnote),
+                        weightText, asWideAs: Text(verbatim: "100.0 kg").font(.footnote),
                         alignment: .trailing)
                 }
                 .lineLimit(1)
