@@ -1,6 +1,7 @@
 export const recordTypes = [
   "account_settings",
   "ai_utterance",
+  "amount_question",
   "daily_guide",
   "dish",
   "dish_estimation_status",

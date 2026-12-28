@@ -1,4 +1,5 @@
 import { match } from "ts-pattern";
+import type { AmountQuestionStore } from "../../amount-question/domain/amount-question-store";
 import type { CorrectedDishSnapshotStore } from "../../ai-utterance/domain/corrected-dish-snapshot-store";
 import type { RecordId } from "../../domain/record-id";
 import type { DishStore } from "../../dish/domain/dish-store";
@@ -62,6 +63,7 @@ export const createMealKind = (
 
 type AddedRecordType =
   | "ai_utterance"
+  | "amount_question"
   | "meal"
   | "sent_text"
   | "sent_text_status"
@@ -72,6 +74,7 @@ type AddedRecordType =
   | "dish_estimation_status";
 
 type MealKindStores = {
+  amountQuestion: AmountQuestionStore;
   correctedDishSnapshot: CorrectedDishSnapshotStore;
   meal: MealStore;
   mealPhoto: MealPhotoStore;

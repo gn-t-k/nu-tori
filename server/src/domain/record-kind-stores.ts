@@ -1,6 +1,7 @@
 import type { AccountSettingsStore } from "../account-settings/domain/account-settings-store";
 import type { AiUtteranceStore } from "../ai-utterance/domain/ai-utterance-store";
 import type { CorrectedDishSnapshotStore } from "../ai-utterance/domain/corrected-dish-snapshot-store";
+import type { AmountQuestionStore } from "../amount-question/domain/amount-question-store";
 import type { DailyGuideStore } from "../daily-guide/domain/daily-guide-store";
 import type { DishStore } from "../dish/domain/dish-store";
 import type { DishEstimationStatusStore } from "../dish-estimation-status/domain/dish-estimation-status-store";
@@ -34,6 +35,7 @@ import type { EstimationAddedRecordType } from "../estimation/domain/estimation-
 export type RecordKindStores = {
   accountSettings: AccountSettingsStore;
   aiUtterance: AiUtteranceStore;
+  amountQuestion: AmountQuestionStore;
   correctedDishSnapshot: CorrectedDishSnapshotStore;
   dailyGuide: DailyGuideStore;
   dish: DishStore;

@@ -21,6 +21,7 @@ import createPersonalNoteReadingSettings from "../../durable-object-migrations/0
 import createHealthConditionNoteSettings from "../../durable-object-migrations/0021_create_health_condition_note_settings.sql";
 import createDishIngredientEditTables from "../../durable-object-migrations/0022_create_dish_ingredient_edit_tables.sql";
 import createMealCorrectionTables from "../../durable-object-migrations/0023_create_meal_correction_tables.sql";
+import createAmountQuestionTables from "../../durable-object-migrations/0024_create_amount_question_tables.sql";
 import type { DurableObjectMigration } from "./apply-durable-object-migrations";
 
 export const durableObjectMigrations: readonly DurableObjectMigration[] = [
@@ -47,4 +48,5 @@ export const durableObjectMigrations: readonly DurableObjectMigration[] = [
   { version: 21, sql: createHealthConditionNoteSettings },
   { version: 22, sql: createDishIngredientEditTables },
   { version: 23, sql: createMealCorrectionTables },
+  { version: 24, sql: createAmountQuestionTables },
 ];

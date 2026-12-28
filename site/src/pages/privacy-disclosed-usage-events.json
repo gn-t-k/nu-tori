@@ -1,4 +1,6 @@
 [
+  "amount_question_answered",
+  "amount_question_asked",
   "estimated_quantity_corrected",
   "estimation_attempt_ended",
   "estimation_deferred",
