@@ -3,6 +3,7 @@
 
 const { existsSync, readFileSync } = require("node:fs");
 const { join } = require("node:path");
+const { readWorkspacePackages } = require("./workspace-packages.js");
 
 const PACKAGES = ["server", "site", "eating-out-server"];
 // @praha/byethrow-oxlint は peer 依存で @praha/byethrow の版を固定する
@@ -21,15 +22,16 @@ const main = () => {
 };
 
 const findProblems = (root) => {
-  const packages = PACKAGES.map((name) => readPackage(root, name));
+  const workspaces = PACKAGES.map((name) => readWorkspace(root, name));
+  const packages = workspaces.flatMap((workspace) => workspace.packages);
   const problems = [];
   const compare = (what, versions) => {
     if (new Set(versions.map(({ version }) => version)).size <= 1) return;
     const listed = versions.map(({ name, version }) => `${name} は ${version ?? "（無い）"}`).join("、");
     problems.push(`${what}: ${listed}。すべてを同じ版にそろえて一緒に上げる`);
   };
-  compare(".node-version", packages.map(({ name, node }) => ({ name, version: node })));
-  compare("package.json の packageManager", packages.map(({ name, manifest }) => ({ name, version: manifest.packageManager })));
+  compare(".node-version", workspaces.map(({ name, node }) => ({ name, version: node })));
+  compare("package.json の packageManager", workspaces.map(({ name, packages: [{ manifest }] }) => ({ name, version: manifest.packageManager })));
   for (const dependency of new Set(packages.flatMap(({ manifest }) => Object.keys(dependencies(manifest))))) {
     const users = packages.filter(({ manifest }) => dependency in dependencies(manifest));
     compare(`package.json の ${dependency}`, users.map(({ name, manifest }) => ({ name, version: dependencies(manifest)[dependency] })));
@@ -47,11 +49,11 @@ const findProblems = (root) => {
   return problems;
 };
 
-const readPackage = (root, name) => {
+const readWorkspace = (root, name) => {
   const nodeVersionPath = join(root, name, ".node-version");
   return {
     name,
-    manifest: JSON.parse(readFileSync(join(root, name, "package.json"), "utf8")),
+    packages: readWorkspacePackages(root, name),
     node: existsSync(nodeVersionPath) ? readFileSync(nodeVersionPath, "utf8").trim() : undefined,
   };
 };
