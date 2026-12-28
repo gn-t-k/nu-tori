@@ -1,5 +1,6 @@
 import { runInDurableObject } from "cloudflare:test";
 import { env } from "cloudflare:workers";
+import { R } from "@praha/byethrow";
 import { drizzle } from "drizzle-orm/durable-sqlite";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import { updateMealFeedbackSettingWrite } from "../../account-settings/http/testing/update-meal-feedback-setting-write";
@@ -7,7 +8,9 @@ import { mockExchangeAppleAuthorizationCodeOk } from "../../auth/exchange-apple-
 import { mockAppleKeysEndpointOk } from "../../auth/testing";
 import { addDays } from "../../domain/add-days";
 import { computeCalendarDayInTimeZone } from "../../domain/compute-calendar-day-in-time-zone";
+import { LlmCallBadRequestError } from "../../domain/llm-call-bad-request-error";
 import { LlmCallError } from "../../domain/llm-call-error";
+import { LlmCallTimedOutError } from "../../domain/llm-call-timed-out-error";
 import { generateRecordId } from "../../domain/record-id";
 import { durableObjectTables } from "../../durable-object/durable-object-tables";
 import { getAccountDurableObject } from "../../durable-object/get-account-durable-object";
@@ -354,7 +357,7 @@ describe("食後のフィードバックを作る", () => {
     });
   });
 
-  describe("提供元が失敗したとき", () => {
+  describe("提供元が2回とも失敗したとき", () => {
     let writeFeedback: ReturnType<typeof mockCreateMealFeedbackProviderError>;
     let mealId: string;
     let captureSpy: ReturnType<typeof mockPostHogCaptureEndpointOk>;
@@ -391,14 +394,14 @@ describe("食後のフィードバックを作る", () => {
       ]);
     });
 
-    test("同じ食事で試み直さず、すぐ動くアラームも張らないこと", async () => {
+    test("2回で諦めて、すぐ動くアラームも張らないこと", async () => {
       await push([]);
 
       expect({
         hasAlarm: await hasAlarmWithinHour(),
         calls: writeFeedback.mock.calls.length,
         decisions: await readRows(accountId, "SELECT meal_id FROM meal_feedback_decisions"),
-      }).toEqual({ hasAlarm: false, calls: 1, decisions: [{ meal_id: mealId }] });
+      }).toEqual({ hasAlarm: false, calls: 2, decisions: [{ meal_id: mealId }] });
     });
   });
 
@@ -420,18 +423,94 @@ describe("食後のフィードバックを作る", () => {
     });
   });
 
-  describe("120字を超える応答のとき", () => {
+  describe("1回目が失敗し、2回目が書けたとき", () => {
+    let mealId: string;
     beforeEach(async () => {
-      mockCreateMealFeedbackProviderOk({ body: "あ".repeat(121) });
+      mockCreateMealFeedbackProviderOk({
+        first: R.fail(new LlmCallError({ errorType: "overloaded_error" })),
+        body: "書き直したひとこと",
+      });
+      mealId = await recordMeal();
+      await runEstimationAlarm(accountId);
+    });
+
+    test("書けたひとことが届くこと", async () => {
+      expect(await pullFeedbacks()).toEqual([
+        { mealId, body: "書き直したひとこと", asksSetting: true },
+      ]);
+    });
+  });
+
+  describe("1回目が長すぎ、2回目が200字ちょうどのとき", () => {
+    let mealId: string;
+    let captureSpy: ReturnType<typeof mockPostHogCaptureEndpointOk>;
+    beforeEach(async () => {
+      mockCreateMealFeedbackProviderOk({
+        first: R.succeed({ body: "あ".repeat(201) }),
+        body: "𠮷".repeat(200),
+      });
+      await enableUsageEventSending(accountId);
+      captureSpy = mockPostHogCaptureEndpointOk();
+      mealId = await recordMeal();
+      await runEstimationAlarm(accountId);
+    });
+
+    test("2回目のひとことが届き、2回分のトークンを利用の出来事で送ること", async () => {
+      expect({
+        feedbacks: await pullFeedbacks(),
+        events: readPostHogCapturedEvents(captureSpy)
+          .filter(({ event }) => event === "meal_feedback_ended")
+          .map(({ properties }) => properties),
+      }).toEqual({
+        feedbacks: [{ mealId, body: "𠮷".repeat(200), asksSetting: true }],
+        events: [
+          { result: "written", input_tokens: 1800, output_tokens: 120, $geoip_disable: true },
+        ],
+      });
+    });
+  });
+
+  describe("2回とも空の応答のとき", () => {
+    beforeEach(async () => {
+      mockCreateMealFeedbackProviderOk({ body: " \n" });
       await recordMeal();
       await runEstimationAlarm(accountId);
     });
 
-    test("何も届かず、聞いたことにもしないこと", async () => {
+    test("何も届かず、聞いたことにもせず、すぐ動くアラームも張らないこと", async () => {
       expect({
         feedbacks: await pullFeedbacks(),
         questions: await readRows(accountId, "SELECT meal_id FROM meal_feedback_setting_questions"),
-      }).toEqual({ feedbacks: [], questions: [] });
+        hasAlarm: await hasAlarmWithinHour(),
+      }).toEqual({ feedbacks: [], questions: [], hasAlarm: false });
+    });
+  });
+
+  describe("要求の形の誤りで失敗したとき", () => {
+    let writeFeedback: ReturnType<typeof mockCreateMealFeedbackProviderError>;
+    beforeEach(async () => {
+      writeFeedback = mockCreateMealFeedbackProviderError(
+        new LlmCallBadRequestError({ errorType: "invalid_request_error" }),
+      );
+      await recordMeal();
+      await runEstimationAlarm(accountId);
+    });
+
+    test("書き直させないこと", () => {
+      expect(writeFeedback).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  describe("時間切れで失敗したとき", () => {
+    let writeFeedback: ReturnType<typeof mockCreateMealFeedbackProviderError>;
+    beforeEach(async () => {
+      writeFeedback = mockCreateMealFeedbackProviderError(new LlmCallTimedOutError());
+      await recordMeal();
+      await runEstimationAlarm(accountId);
+    });
+
+    test("書き直させないこと", () => {
+      expect(writeFeedback).toHaveBeenCalledTimes(1);
     });
   });
 
