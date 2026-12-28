@@ -127,13 +127,38 @@ public actor SyncEngine {
             remembersHealthConditions: current?.remembersHealthConditions)
     }
 
-    private func setShowsMealFeedback(_ showsMealFeedback: Bool) async throws {
+    private func settingShowsMealFeedback(_ showsMealFeedback: Bool) async throws -> SyncBoxResult {
         var settings = try await accountSettings()
         settings.showsMealFeedback = showsMealFeedback
-        try await save(
+        return try AccountSettingsSyncKind().saving(
             settings,
-            enqueuing: .updateMealFeedbackSetting(
-                id: settings.id, showsMealFeedback: showsMealFeedback))
+            enqueuing: pending(
+                .updateMealFeedbackSetting(
+                    id: settings.id, showsMealFeedback: showsMealFeedback)))
+    }
+
+    private func answeringMealFeedbackQuestion(_ answer: MealFeedbackAnswer) async throws
+        -> SyncBoxResult
+    {
+        switch answer {
+        case .nothing:
+            return try await settingShowsMealFeedback(false)
+        case .interest(let interest):
+            let note = try await addingPersonalNote(for: interest)
+            let setting = try await settingShowsMealFeedback(true)
+            return SyncBoxResult(
+                enqueuing: (note?.enqueuing ?? []) + setting.enqueuing,
+                kindChanges: (note?.kindChanges ?? []) + setting.kindChanges)
+        }
+    }
+
+    private func addingPersonalNote(for interest: MealFeedbackInterest) async throws
+        -> SyncBoxResult?
+    {
+        let notes = try await store.personalNotes()
+        let body = PersonalNote.acceptedBody(typed: interest.personalNoteBody)
+        guard !notes.contains(where: { $0.body == body }) else { return nil }
+        return try adding(personalNote: interest.personalNoteBody, to: notes)
     }
 
     private func setRemembersFromConversation(_ remembersFromConversation: Bool) async throws {
@@ -558,9 +583,10 @@ public actor SyncEngine {
         case .resendReply(let sentTextId, _):
             try await resend(sentTextId: sentTextId)
             return .written(recordCount: 1)
+        case .answerMealFeedbackQuestion(let answer):
+            return try await apply(answeringMealFeedbackQuestion(answer))
         case .setShowsMealFeedback(let showsMealFeedback):
-            try await setShowsMealFeedback(showsMealFeedback)
-            return .written(recordCount: 1)
+            return try await apply(settingShowsMealFeedback(showsMealFeedback))
         case .setRemembersFromConversation(let remembersFromConversation):
             try await setRemembersFromConversation(remembersFromConversation)
             return .written(recordCount: 1)
