@@ -101,6 +101,7 @@ const readUnstoppedSource = async (
   env: Env,
   request: SourceRequest & Pick<Registration, "calledNames">,
 ): R.ResultAsync<SourceReading, SourceFailure> => {
+  const startedAt = new Date();
   const [stopChecks, stoppable] = await Promise.all([
     readStops(env),
     getCatalogDurableObject(env).gatherStoppableShop({
@@ -109,9 +110,13 @@ const readUnstoppedSource = async (
     }),
   ]);
   if (stopChecks.isShopStopped(stoppable)) return R.fail({ reason: "stopped" });
-  const { url, domains } = request;
+  const { shop, url, domains } = request;
   const { stoppedDomains } = stopChecks;
-  return settleReaderCall(env.SOURCE_READER.read({ url, domains, stoppedDomains }));
+  const reading = await settleReaderCall(env.SOURCE_READER.read({ url, domains, stoppedDomains }));
+  if (R.isFailure(reading) && reading.error.reason === "robots_disallowed") {
+    await getCatalogDurableObject(env).recordRobotsRefusal({ shop, url, startedAt });
+  }
+  return reading;
 };
 
 const previewStop = (env: Env, target: StopTarget): Promise<StopPreview> =>

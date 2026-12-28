@@ -228,6 +228,26 @@ describe("店の表の登録", () => {
         await registerItems(10, { from: otherMenuRequest, isReplacement: true }),
       ).toMatchObject({ result: "registered" });
     });
+
+    test("今の表の URL を robots.txt が断ったら、表を文字にするだけでも記録し、値を返さないこと", async () => {
+      serveSites({ [robotsUrl]: disallowMenu });
+      expect(await exports.DeveloperOperations.readSource(request)).toEqual(disallowed);
+      expect(await search("見本の品1")).toMatchObject({ reason: "stopped" });
+    });
+
+    test("登録し直そうとして robots.txt に断られても、記録し、値を返さないこと", async () => {
+      serveSites({ [robotsUrl]: disallowMenu });
+      expect(await exports.DeveloperOperations.register(createRegistration(table.rows))).toEqual(
+        disallowed,
+      );
+      expect(await search("見本の品1")).toMatchObject({ reason: "stopped" });
+    });
+
+    test("今の表と違う URL を robots.txt が断っても、今の表の値を返し続けること", async () => {
+      serveSites({ [robotsUrl]: () => new Response("User-agent: *\nDisallow: /other") });
+      expect(await exports.DeveloperOperations.readSource(otherMenuRequest)).toEqual(disallowed);
+      expect(await search("見本の品1")).toMatchObject({ answer: "found" });
+    });
   });
 
   describe("公式のドメインの外へ転送されるとき", () => {
