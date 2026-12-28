@@ -4,23 +4,14 @@
 
     #Preview("状態ごと", arguments: DayListView.Sample.allCases) { sample in
         DayListView(
-            days: sample.timeline.days, today: .sampleToday, shownDay: sample.shownDay,
-            choose: { _ in })
+            days: sample.timeline.days.prefix { $0.day < .sampleToday }, choose: { _ in })
     }
 
     extension DayListView {
         fileprivate enum Sample: CaseIterable {
-            case firstDay
-            case showingToday
-            case showingPastDay
+            case secondDay
+            case twoWeeks
             case withoutGoal
-
-            var shownDay: CalendarDay {
-                switch self {
-                case .firstDay, .showingToday, .withoutGoal: .sampleToday
-                case .showingPastDay: Self.startedDay.advanced(by: 2)
-                }
-            }
 
             var timeline: Timeline {
                 Timeline(
@@ -32,14 +23,15 @@
                         rejectedLines: [], meals: Self.meals, notices: [],
                         usualWeighingTime: nil, undelivered: .none, conversation: .none,
                         subscriptionNotices: []),
-                    firstDay: self == .firstDay ? .sampleToday : Self.startedDay,
+                    firstDay: self == .secondDay
+                        ? CalendarDay.sampleToday.advanced(by: -1) : Self.startedDay,
                     today: .sampleToday)
             }
 
             private var goals: [Goal] {
                 switch self {
-                case .firstDay, .withoutGoal: []
-                case .showingToday, .showingPastDay: [.sampleLosing(startedOn: Self.startedDay)]
+                case .withoutGoal: []
+                case .secondDay, .twoWeeks: [.sampleLosing(startedOn: Self.startedDay)]
                 }
             }
 

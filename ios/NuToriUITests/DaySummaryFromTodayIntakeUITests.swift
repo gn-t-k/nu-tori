@@ -15,10 +15,8 @@ final class DaySummaryFromTodayIntakeUITests: XCTestCase {
         XCTAssertTrue(app.staticText(containing: "72.4 kg").waitForExistence(timeout: 5))
     }
 
-    func test_今日の残りを押すと日のまとめが開いてタイムラインのその日へ移ること() {
-        app.buttons["today-intake"].tap()
-
-        XCTAssertTrue(app.otherElements["day-summary"].waitForExistence(timeout: 5))
+    func test_今日の残りから日のまとめが開いてタイムラインのその日へ移ること() {
+        XCTAssertTrue(app.openTodaySummary())
         let weightRow = app.buttons["day-summary-weight"]
         XCTAssertTrue(waitUntil(weightRow, matches: "label CONTAINS %@", "72.4 kg"))
         for _ in 0..<21 {
@@ -40,15 +38,14 @@ final class DaySummaryFromTodayIntakeUITests: XCTestCase {
                 timeout: 5))
         XCTAssertTrue(app.staticTexts[started.label].firstMatch.waitForExistence(timeout: 5))
         XCTAssertTrue(
-            waitUntil(app.buttons["day-list-button"], matches: "label == %@", started.label))
+            waitUntil(app.shownDay, matches: "label == %@", started.label))
         XCTAssertTrue(app.staticText(containing: "70.0 kg").isHittable)
         XCTAssertFalse(app.staticText(containing: "72.4 kg").isHittable)
         attachScreenshot(of: app, named: "タイムラインで使い始めた日を見た")
     }
 
     func test_日のまとめの体重の行から体重の画面とすべての記録へ潜れること() {
-        app.buttons["today-intake"].tap()
-        XCTAssertTrue(app.otherElements["day-summary"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.openTodaySummary())
 
         app.buttons["day-summary-weight"].tap()
         XCTAssertTrue(app.otherElements["day-summary"].waitForNonExistence(timeout: 5))

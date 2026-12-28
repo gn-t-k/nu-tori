@@ -11,6 +11,7 @@ struct TimelineComposer: View {
     let isSending: Bool
     let requiresSubscription: Bool
     let intake: DayIntake?
+    let intakeOpensDayList: Bool
     let preparingWeightEntry: Bool
     let showsCameraNotice: Bool
     let showsUsualDishes: Bool
@@ -40,8 +41,10 @@ struct TimelineComposer: View {
             }
             VStack(spacing: 8) {
                 if let intake, !leavesOnlyFieldAboveKeyboard {
-                    TodayIntakeButton(intake: intake, open: onIntake)
-                        .transition(.opacity)
+                    TodayIntakeButton(
+                        intake: intake, opensDayList: intakeOpensDayList, open: onIntake
+                    )
+                    .transition(.opacity)
                 }
                 rowAboveField
                 Group {

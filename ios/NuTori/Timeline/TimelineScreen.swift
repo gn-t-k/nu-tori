@@ -37,6 +37,12 @@ struct TimelineScreen: View {
                     unansweredNoticeLines(in: loaded)
                 }
             }
+            .accessibilityHidden(isShowingDayList)
+            .overlay {
+                ZStack(alignment: .bottom) {
+                    dayList
+                }
+            }
             // 行き先の中身を body に書き並べると、式の型を決めきれずにビルドが止まるので、関数に分ける
             .navigationDestination(for: TimelineNavigation.Route.self) { route in
                 destination(route)
@@ -65,7 +71,10 @@ struct TimelineScreen: View {
                     }
                 }
                 ToolbarItem(placement: .principal) {
-                    dayListButton(shownDay: shownDay, loaded: loaded)
+                    ShownDayLabel(day: shownDay)
+                        .opacity(shownDay == snapshot.today ? 0 : 1)
+                        .animation(TimelineMotion.animation, value: shownDay == snapshot.today)
+                        .accessibilityHidden(shownDay == snapshot.today)
                 }
                 ToolbarItem(placement: .topBarTrailing) {
                     Button {
@@ -196,7 +205,7 @@ struct TimelineScreen: View {
     private func send(_ event: TimelineNavigation.Event) {
         var next = navigation
         let effects = next.receive(event, on: snapshot)
-        if next.presentation.isShowingCamera != navigation.presentation.isShowingCamera {
+        if next.presentation.panelAroundComposer != navigation.presentation.panelAroundComposer {
             withAnimation(TimelineMotion.animation) { navigation = next }
         } else {
             navigation = next
@@ -667,6 +676,7 @@ struct TimelineScreen: View {
             requiresSubscription: snapshot.requiresSubscription,
             intake: snapshot.todayIntake(
                 adding: composerDraft.usualDishesAwaitingSend),
+            intakeOpensDayList: navigation.opensDayListFromTodayIntake(on: snapshot),
             preparingWeightEntry: navigation.presentation == .weightEntry(.preparing),
             showsCameraNotice: navigation.presentation == .cameraPermissionNotice,
             showsUsualDishes: !snapshot.usualDishCandidates.isEmpty,
@@ -681,7 +691,7 @@ struct TimelineScreen: View {
                     requiresSubscription: snapshot.requiresSubscription)
             },
             loadPhoto: loadDraftPhoto,
-            onIntake: { send(.daySummaryRequested(snapshot.today)) },
+            onIntake: { send(.todayIntakeTapped) },
             onEdit: { composerDraft.edit($0) },
             onAttachUsualDish: { candidate in
                 send(.composerTapped)
@@ -732,6 +742,8 @@ struct TimelineScreen: View {
     private static func animateComposer(_ change: () -> Void) {
         withAnimation(TimelineComposer.motion) { change() }
     }
+
+    private var isShowingDayList: Bool { navigation.presentation == .dayList }
 
     private var isCameraShowing: Bool { navigation.presentation.isShowingCamera }
 
@@ -884,24 +896,22 @@ struct TimelineScreen: View {
         }
     }
 
-    private func dayListButton(shownDay: CalendarDay, loaded: Timeline?) -> some View {
-        DayListButton(shownDay: shownDay) {
-            send(.dayListTapped)
-        }
-        .disabled(loaded == nil)
-        .popover(isPresented: isPresenting(.dayList)) {
-            if let loaded {
-                dayList(shownDay: shownDay, loaded: loaded)
+    @ViewBuilder private var dayList: some View {
+        if isShowingDayList {
+            Button {
+                send(.dismissed(.dayList))
+            } label: {
+                Color.black.opacity(0.2)
             }
+            .buttonStyle(.plain)
+            .ignoresSafeArea(edges: .top)
+            .accessibilityLabel("過去の日を閉じる")
+            .accessibilityIdentifier("day-list-dismiss")
+            .transition(.opacity)
+            DayListView(days: snapshot.pastDays) { send(.daySummaryRequested($0)) }
+                .transition(
+                    reduceMotion ? .opacity : .move(edge: .bottom).combined(with: .opacity))
         }
-    }
-
-    private func dayList(shownDay: CalendarDay, loaded: Timeline) -> some View {
-        DayListView(days: loaded.days, today: snapshot.today, shownDay: shownDay) { day in
-            send(.dismissed(.dayList))
-            viewport.dayChosen(day, in: loaded.days)
-        }
-        .presentationCompactAdaptation(.popover)
     }
 
     private func daySummarySheet(on day: CalendarDay, loaded: Timeline) -> some View {
@@ -1055,6 +1065,10 @@ struct TimelineScreen: View {
 
 extension TimelineNavigation.Presentation? {
     fileprivate var isShowingCamera: Bool { self == .camera(.showing) }
+
+    fileprivate var panelAroundComposer: Self {
+        self == .dayList || isShowingCamera ? self : nil
+    }
 }
 
 extension TimelineViewport.ScrollPhase {
@@ -1088,32 +1102,27 @@ private struct MealDestination: View {
     @Environment(\.dismiss) private var dismiss
 }
 
-private struct DayListButton: View {
-    let shownDay: CalendarDay
-    let open: () -> Void
+private struct ShownDayLabel: View {
+    let day: CalendarDay
 
     var body: some View {
-        Button(action: open) {
-            HStack(spacing: 4) {
-                ViewThatFits(in: .horizontal) {
-                    Text(TimelineDayText.label(for: shownDay))
-                    Text(TimelineDayText.monthDay(for: shownDay))
-                        .minimumScaleFactor(0.7)
-                }
-                .lineLimit(1)
-                Image(systemName: "chevron.down")
-                    .imageScale(.small)
-            }
-            .font(.subheadline.weight(.semibold))
-            .monospacedDigit()
-            .frame(minHeight: 30)
+        ViewThatFits(in: .horizontal) {
+            Text(TimelineDayText.label(for: day))
+            Text(TimelineDayText.monthDay(for: day))
+                .minimumScaleFactor(0.7)
         }
-        .buttonStyle(.glass)
+        .lineLimit(1)
+        .font(.subheadline.weight(.semibold))
+        .monospacedDigit()
+        .foregroundStyle(.secondary)
+        .padding(.horizontal)
+        .frame(minHeight: 44)
+        .glassEffect()
         .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
         .accessibilityShowsLargeContentViewer()
-        .accessibilityLabel(TimelineDayText.label(for: shownDay))
-        .accessibilityHint("過去の日を開きます")
-        .accessibilityIdentifier("day-list-button")
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(TimelineDayText.label(for: day))
+        .accessibilityIdentifier("shown-day")
     }
 }
 

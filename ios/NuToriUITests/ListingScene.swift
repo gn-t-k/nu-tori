@@ -164,10 +164,7 @@ enum ListingScene: String, CaseIterable {
 
     @MainActor private static func openTodaysSummary(_ app: XCUIApplication) -> Bool {
         guard waitForTodaysWeight(app) else { return false }
-        let intake = app.buttons["today-intake"]
-        guard intake.waitForExistence(timeout: 5) else { return false }
-        intake.tap()
-        return app.otherElements["day-summary"].waitForExistence(timeout: 5)
+        return app.openTodaySummary()
     }
 
     @MainActor private static func openYesterdaysSummary(_ app: XCUIApplication) -> Bool {

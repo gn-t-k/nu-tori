@@ -3,8 +3,11 @@
     import SwiftUI
 
     #Preview("状態ごと", arguments: TodayIntakeButton.Sample.allCases) { sample in
-        TodayIntakeButton(intake: sample.intake, open: {})
-            .padding()
+        VStack {
+            TodayIntakeButton(intake: sample.intake, opensDayList: true, open: {})
+            TodayIntakeButton(intake: sample.intake, opensDayList: false, open: {})
+        }
+        .padding()
     }
 
     extension TodayIntakeButton {

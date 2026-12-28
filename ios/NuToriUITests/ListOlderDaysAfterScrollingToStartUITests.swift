@@ -25,7 +25,7 @@ final class ListOlderDaysAfterScrollingToStartUITests: XCTestCase {
         XCTAssertTrue(started.waitForExistence(timeout: 5))
         XCTAssertTrue(waitUntilHittable(app.otherElements["day-section-2026-09-21"]))
         XCTAssertTrue(
-            waitUntil(app.buttons["day-list-button"], matches: "label == %@", "9月21日（月）"))
+            waitUntil(app.shownDay, matches: "label == %@", "9月21日（月）"))
         attachScreenshot(of: app, named: "上端まで遡って前の日が足されたタイムライン")
     }
 }

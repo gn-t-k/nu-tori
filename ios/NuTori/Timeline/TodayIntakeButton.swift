@@ -3,32 +3,40 @@ import SwiftUI
 
 struct TodayIntakeButton: View {
     let intake: DayIntake
+    let opensDayList: Bool
     let open: () -> Void
 
     var body: some View {
         Button(action: open) {
             VStack(alignment: .leading, spacing: 4) {
-                ViewThatFits(in: .horizontal) {
-                    HStack(alignment: .firstTextBaseline, spacing: 12) {
-                        remainder
-                        Spacer(minLength: 0)
-                        addition
-                        PFCLegend()
-                    }
-                    VStack(alignment: .leading, spacing: 4) {
+                HStack(alignment: .firstTextBaseline, spacing: 12) {
+                    ViewThatFits(in: .horizontal) {
                         HStack(alignment: .firstTextBaseline, spacing: 12) {
                             remainder
                             Spacer(minLength: 0)
                             addition
+                            PFCLegend()
                         }
-                        PFCLegend()
+                        VStack(alignment: .leading, spacing: 4) {
+                            HStack(alignment: .firstTextBaseline, spacing: 12) {
+                                remainder
+                                Spacer(minLength: 0)
+                                addition
+                            }
+                            PFCLegend()
+                        }
+                        VStack(alignment: .leading, spacing: 4) {
+                            remainder
+                                .fixedSize(horizontal: false, vertical: true)
+                            addition
+                            PFCLegend()
+                        }
                     }
-                    VStack(alignment: .leading, spacing: 4) {
-                        remainder
-                            .fixedSize(horizontal: false, vertical: true)
-                        addition
-                        PFCLegend()
-                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    Image(systemName: opensDayList ? "chevron.up" : "chevron.right")
+                        .font(.footnote.weight(.semibold))
+                        .foregroundStyle(.secondary)
+                        .contentTransition(.symbolEffect(.replace))
                 }
                 IntakeBarView(bar: intake.bar)
             }
@@ -37,7 +45,7 @@ struct TodayIntakeButton: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel(spokenIntake)
-        .accessibilityHint("日のまとめを開きます")
+        .accessibilityHint(opensDayList ? "過去の日を開きます" : "今日のまとめを開きます")
         .accessibilityIdentifier("today-intake")
     }
 

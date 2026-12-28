@@ -81,6 +81,10 @@ public struct TimelineSnapshot: Sendable {
         }
     }
 
+    public var pastDays: ArraySlice<Timeline.Day> {
+        timeline?.days.prefix { $0.day < today } ?? []
+    }
+
     public func todayIntake(adding dishes: [UsualDishCandidate]) -> DayIntake? {
         timeline?.days.first { $0.day == today }.map {
             DayIntake(

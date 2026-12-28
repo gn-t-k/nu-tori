@@ -2,48 +2,30 @@ import NuToriCore
 import SwiftUI
 
 struct DayListView: View {
-    let days: [Timeline.Day]
-    let today: CalendarDay
-    let shownDay: CalendarDay
+    let days: ArraySlice<Timeline.Day>
     let choose: (CalendarDay) -> Void
 
     var body: some View {
-        VStack(spacing: 0) {
-            PFCLegend()
-                .frame(maxWidth: .infinity, alignment: .trailing)
-                .padding([.horizontal, .top])
-            ScrollView {
-                LazyVStack(spacing: 0) {
-                    ForEach(days, id: \.day) { day in
-                        VStack(alignment: .leading, spacing: 0) {
-                            if day.day.day == 1 || day.day == days.first?.day {
-                                monthHeading(day.day)
-                            }
-                            row(day)
-                        }
+        ScrollView {
+            LazyVStack(alignment: .leading, spacing: 0) {
+                ForEach(days, id: \.day) { day in
+                    if day.day.day == 1 || day.day == days.first?.day {
+                        monthHeading(day.day)
                     }
+                    row(day)
                 }
-                .scrollTargetLayout()
-                .padding(.vertical)
             }
-            .scrollPosition(id: $scrolledDay, anchor: .center)
+            .padding(.vertical, 8)
+            .onGeometryChange(for: CGFloat.self, of: \.size.height) { contentHeight = $0 }
         }
-        .frame(idealWidth: 360, maxHeight: maxHeight)
+        .defaultScrollAnchor(.bottom)
+        .frame(maxHeight: min(maxHeight, contentHeight))
+        .background(Color(.secondarySystemGroupedBackground))
+        .clipShape(UnevenRoundedRectangle(topLeadingRadius: 20, topTrailingRadius: 20))
     }
 
-    init(
-        days: [Timeline.Day], today: CalendarDay, shownDay: CalendarDay,
-        choose: @escaping (CalendarDay) -> Void
-    ) {
-        self.days = days
-        self.today = today
-        self.shownDay = shownDay
-        self.choose = choose
-        _scrolledDay = State(initialValue: shownDay)
-    }
-
-    @State private var scrolledDay: CalendarDay?
-    @ScaledMetric(relativeTo: .subheadline) private var maxHeight: CGFloat = 8 * 44
+    @State private var contentHeight = CGFloat.infinity
+    @ScaledMetric(relativeTo: .subheadline) private var maxHeight: CGFloat = 6.5 * 52
 
     private func monthHeading(_ day: CalendarDay) -> some View {
         Text("\(day.month)月")
@@ -61,7 +43,7 @@ struct DayListView: View {
             day.food == .noMeals
             ? nil : NutritionText.amount(day.food.eatenKilocalories, of: .energyKcal)
         let bar = day.intake.bar
-        let name = Text(day.day == today ? "今日" : TimelineDayText.dayOfMonth(for: day.day))
+        let name = Text(TimelineDayText.dayOfMonth(for: day.day))
         let eatenText = Text(kilocalories ?? "記録なし")
         let weightText = Text(weight ?? "体重なし")
             .font(.footnote)
@@ -69,34 +51,41 @@ struct DayListView: View {
         return Button {
             choose(day.day)
         } label: {
-            ViewThatFits(in: .horizontal) {
-                HStack(spacing: 8) {
-                    column(name, asWideAs: Text(verbatim: "30日（水）"), alignment: .leading)
-                    IntakeBarView(bar: bar)
-                        .frame(minWidth: 44)
-                    column(eatenText, asWideAs: Text(verbatim: "9,999 kcal"), alignment: .trailing)
-                    column(
-                        weightText, asWideAs: Text(verbatim: "100.0 kg").font(.footnote),
-                        alignment: .trailing)
+            VStack(alignment: .leading, spacing: 4) {
+                HStack(alignment: .firstTextBaseline, spacing: 12) {
+                    ViewThatFits(in: .horizontal) {
+                        HStack(alignment: .firstTextBaseline, spacing: 12) {
+                            name
+                            Spacer(minLength: 0)
+                            eatenText
+                            ZStack(alignment: .trailing) {
+                                widestWeight.hidden()
+                                weightText
+                            }
+                        }
+                        .lineLimit(1)
+                        VStack(alignment: .leading, spacing: 4) {
+                            name
+                            eatenText
+                            weightText
+                        }
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    Image(systemName: "chevron.right")
+                        .font(.footnote.weight(.semibold))
+                        .foregroundStyle(.secondary)
                 }
-                .lineLimit(1)
-                VStack(alignment: .leading, spacing: 4) {
-                    name
-                    IntakeBarView(bar: bar)
-                    eatenText
-                    weightText
-                }
-                .padding(.vertical, 8)
+                IntakeBarView(bar: bar)
             }
             .font(.subheadline)
             .monospacedDigit()
             .padding(.horizontal)
-            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
-            .background(day.day == shownDay ? Color(.tertiarySystemFill) : .clear)
+            .padding(.vertical, 6)
+            .frame(minHeight: 52)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(day.day == today ? "今日" : TimelineDayText.label(for: day.day))
+        .accessibilityLabel(TimelineDayText.label(for: day.day))
         .accessibilityValue(
             [
                 "食べた量 \(kilocalories ?? "記録なし")",
@@ -104,15 +93,11 @@ struct DayListView: View {
                 "体重 \(weight ?? "記録なし")",
             ].compactMap(\.self).joined(separator: "、")
         )
-        .accessibilityAddTraits(day.day == shownDay ? .isSelected : [])
+        .accessibilityHint("日のまとめを開きます")
         .accessibilityIdentifier("day-row-\(TimelineDayText.startedOn(for: day.day))")
     }
 
-    // 行ごとに作る LazyVStack では列の幅が行をまたいでそろわず、棒の長さを比べられないので、いちばん長い見本の幅を取っておく
-    private func column(_ text: Text, asWideAs sample: Text, alignment: Alignment) -> some View {
-        ZStack(alignment: alignment) {
-            sample.hidden()
-            text
-        }
+    private var widestWeight: Text {
+        Text(verbatim: "100.0 kg").font(.footnote)
     }
 }

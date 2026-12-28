@@ -10,8 +10,13 @@ public struct TimelineNavigation: Equatable, Sendable {
         switch event {
         case .daySummaryRequested(let day):
             presentation = .daySummary(day)
-        case .dayListTapped:
+        case .todayIntakeTapped:
+            guard opensDayListFromTodayIntake(on: snapshot) else {
+                presentation = .daySummary(snapshot.today)
+                return []
+            }
             presentation = .dayList
+            return [.dismissKeyboard]
         case .accountTapped:
             presentation = .account
         case .personalNotesTapped:
@@ -118,12 +123,18 @@ public struct TimelineNavigation: Equatable, Sendable {
         case .composerTapped, .timelineLeft:
             hideCameraNotice()
             closeCamera()
+            closeDayList()
         case .composerFocused:
             closeCamera()
+            closeDayList()
         case .timelineScrolled:
             hideCameraNotice()
         }
         return []
+    }
+
+    public func opensDayListFromTodayIntake(on snapshot: TimelineSnapshot) -> Bool {
+        presentation != .dayList && !snapshot.pastDays.isEmpty
     }
 
     public enum Route: Hashable, Sendable {
@@ -167,7 +178,7 @@ public struct TimelineNavigation: Equatable, Sendable {
 
     public enum Event: Equatable, Sendable {
         case daySummaryRequested(CalendarDay)
-        case dayListTapped
+        case todayIntakeTapped
         case accountTapped
         case personalNotesTapped
         case mealFeedbackInterestTapped
@@ -223,6 +234,12 @@ public struct TimelineNavigation: Equatable, Sendable {
 
     private mutating func closeCamera() {
         if presentation.isCamera {
+            presentation = nil
+        }
+    }
+
+    private mutating func closeDayList() {
+        if presentation == .dayList {
             presentation = nil
         }
     }

@@ -31,8 +31,8 @@ final class PreviewUsualDishesAgainstGuideUITests: XCTestCase {
         attachScreenshot(of: app, named: "いつもの料理を載せて目安を超える残り")
     }
 
-    func test_日付から開いた一覧に日ごとの食べた量と体重が並ぶこと() {
-        app.buttons["day-list-button"].tap()
+    func test_今日の残りから開いた一覧に日ごとの食べた量と体重が並ぶこと() {
+        app.buttons["today-intake"].tap()
         let yesterday = app.buttons["day-row-2026-01-20"]
         XCTAssertTrue(yesterday.waitForExistence(timeout: 5))
         XCTAssertTrue(waitUntil(yesterday, matches: "value CONTAINS %@", "体重 77.7 kg"))

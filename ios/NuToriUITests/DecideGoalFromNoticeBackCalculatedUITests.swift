@@ -55,8 +55,7 @@ final class DecideGoalFromNoticeBackCalculatedUITests: XCTestCase {
         XCTAssertTrue(
             app.staticTexts["最後に食べたものは何ですか？"].waitForNonExistence(timeout: 5))
         attachScreenshot(of: app, named: "時刻をカードの外に置いた吹き出しと食事")
-        app.buttons["today-intake"].tap()
-        XCTAssertTrue(app.otherElements["day-summary"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.openTodaySummary())
         XCTAssertTrue(
             waitUntil(
                 app.descendants(matching: .any)["day-food"], matches: "label CONTAINS %@",

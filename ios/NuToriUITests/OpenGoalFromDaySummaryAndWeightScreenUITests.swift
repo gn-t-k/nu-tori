@@ -14,7 +14,7 @@ final class OpenGoalFromDaySummaryAndWeightScreenUITests: XCTestCase {
     }
 
     func test_日のまとめの目標の行から目標の画面を開き次の目標を選ぶで目標の設定を広げること() {
-        openTodaySummary()
+        XCTAssertTrue(app.openTodaySummary())
         let goalRow = app.buttons["day-summary-goal"]
         XCTAssertTrue(goalRow.exists)
         XCTAssertTrue(app.buttons["day-summary-next-goal"].exists)
@@ -28,7 +28,7 @@ final class OpenGoalFromDaySummaryAndWeightScreenUITests: XCTestCase {
 
         app.tapBack(from: "目標")
         XCTAssertTrue(app.buttons["goal-link"].waitForExistence(timeout: 5))
-        openTodaySummary()
+        XCTAssertTrue(app.openTodaySummary())
         app.buttons["day-summary-next-goal"].tap()
         XCTAssertTrue(app.otherElements["day-summary"].waitForNonExistence(timeout: 5))
         XCTAssertTrue(
@@ -71,12 +71,5 @@ final class OpenGoalFromDaySummaryAndWeightScreenUITests: XCTestCase {
 
         back.tap()
         XCTAssertTrue(app.navigationBars["目標"].waitForExistence(timeout: 5))
-    }
-
-    private func openTodaySummary() {
-        let intake = app.buttons["today-intake"]
-        XCTAssertTrue(intake.waitForExistence(timeout: 5))
-        intake.tap()
-        XCTAssertTrue(app.otherElements["day-summary"].waitForExistence(timeout: 5))
     }
 }
