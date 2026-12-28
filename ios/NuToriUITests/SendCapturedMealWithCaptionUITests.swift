@@ -59,6 +59,20 @@ final class SendCapturedMealWithCaptionUITests: XCTestCase {
         attachScreenshot(of: app, named: "文を添えて記録した食事の画面")
     }
 
+    func test_広げたカメラを閉じるボタンで閉じられること() {
+        XCTAssertTrue(app.chooseFromAddMealMenu("写真を撮る"))
+        XCTAssertTrue(waitUntilHittable(app.buttons["camera-shutter"]))
+        let grabber = app.descendants(matching: .any)["camera-grabber"]
+        grabber.tap()
+        XCTAssertTrue(waitUntil(grabber, matches: "value == %@", "広げている"))
+        let close = app.buttons["camera-close"]
+        XCTAssertTrue(waitUntilHittable(close))
+        close.tap()
+        XCTAssertTrue(close.waitForNonExistence(timeout: 5))
+        XCTAssertTrue(waitUntilHittable(app.composerField))
+        attachScreenshot(of: app, named: "広げたカメラを閉じたあとのタイムライン")
+    }
+
     private func dragTimelineDown() {
         app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.32)).press(
             forDuration: 0.1,

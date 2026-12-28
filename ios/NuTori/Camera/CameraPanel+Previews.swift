@@ -15,7 +15,8 @@
                 onShutter: {},
                 onRetake: {},
                 onUse: {},
-                onClose: {}
+                onClose: {},
+                onExpandedChanged: { _ in }
             )
         }
         .background(Color(.systemGroupedBackground))
