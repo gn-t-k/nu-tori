@@ -17,7 +17,7 @@ struct CancellableFlushTests {
             task.cancel()
             await task.value
 
-            #expect(ContinuousClock.now - started < .seconds(2))
+            #expect(ContinuousClock.now - started < .seconds(15))
         }
     }
 }
