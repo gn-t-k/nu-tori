@@ -45,7 +45,6 @@ final class RepeatMealUITests: XCTestCase {
         app.buttons["同じものを記録"]
     }
 
-    // 長押しは、CI でまれにメニューが出ない（#750）
     private func pressUntilMenuAppears(_ element: XCUIElement) -> Bool {
         for attempt in 1...5 {
             element.press(forDuration: 1)
