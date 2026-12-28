@@ -318,12 +318,10 @@ describe("登録した店の表の確かめ直し", () => {
       const held = holdPage(site, page(700));
       holdPage(site, page(700), "https://other0.example/menu");
       holdPage(site, page(700), "https://other1.example/menu");
-      const answers = [
-        await search(),
-        ...(await Promise.all(
-          others.map((shop) => exports.default.search({ shop, item: "見本丼" })),
-        )),
-      ];
+      const answers = [await search()];
+      for (const shop of others) {
+        answers.push(await exports.default.search({ shop, item: "見本丼" }));
+      }
       expect(answers).toMatchObject([true, true, true, false].map((working) => ({ working })));
       expect(await countRows()).toMatchObject({ checks: 7 });
       held.release();
@@ -439,7 +437,9 @@ const watchBackgroundWork = (): Promise<() => Promise<void>> =>
     const waitUntilSpy = vi.spyOn(state, "waitUntil");
     return () =>
       runInDurableObject(getCatalogDurableObject(env), async () => {
-        await Promise.all(waitUntilSpy.mock.calls.map(([work]) => work));
+        const works = waitUntilSpy.mock.calls.map(([work]) => work);
+        if (works.length === 0) throw new Error("裏の作業が1つも始まっていない");
+        await Promise.all(works);
       });
   });
 
