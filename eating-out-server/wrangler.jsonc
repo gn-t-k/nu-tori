@@ -1,0 +1,43 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  // 本体。上の階層は開発用で、本番は env.production。インターネットには出さず、つなぎ（service binding）だけで呼ぶので routes を置かない
+  "name": "nu-tori-eating-out-development",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-08-22",
+  "rules": [{ "type": "Text", "globs": ["**/*.sql"], "fallthrough": true }],
+  "exports": {
+    "CatalogDurableObject": { "type": "durable-object", "storage": "sqlite" },
+    "StopsDurableObject": { "type": "durable-object", "storage": "sqlite" },
+  },
+  // 場所のヒントはここに書けないので、src/durable-object/ の get-*-durable-object.ts で渡す
+  "durable_objects": {
+    "bindings": [
+      { "name": "CATALOG", "class_name": "CatalogDurableObject" },
+      { "name": "STOPS", "class_name": "StopsDurableObject" },
+    ],
+  },
+  "workers_dev": false,
+  "preview_urls": false,
+  // 本番にも受け継がれる
+  "observability": { "enabled": true },
+  // 停止のコマンドが効かないときに、デプロイで全体を止めるスイッチ。"false" のほかは、どの値でも止まる
+  "vars": { "ALL_STOPPED": "false" },
+  "env": {
+    "production": {
+      "name": "nu-tori-eating-out-production",
+      "exports": {
+        "CatalogDurableObject": { "type": "durable-object", "storage": "sqlite" },
+        "StopsDurableObject": { "type": "durable-object", "storage": "sqlite" },
+      },
+      "durable_objects": {
+        "bindings": [
+          { "name": "CATALOG", "class_name": "CatalogDurableObject" },
+          { "name": "STOPS", "class_name": "StopsDurableObject" },
+        ],
+      },
+      "workers_dev": false,
+      "preview_urls": false,
+      "vars": { "ALL_STOPPED": "false" },
+    },
+  },
+}
