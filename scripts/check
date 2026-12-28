@@ -1062,7 +1062,8 @@ check_eating_out_server() {
     step "型検査（tsc）"
     (cd "$eating_out_server" && pnpm exec tsc)
 
-    step "2つの Worker の束ね（wrangler deploy --dry-run）"
+    step "3つの Worker の束ね（wrangler deploy --dry-run）"
+    (cd "$eating_out_server" && pnpm exec wrangler deploy --config pdf-worker/wrangler.jsonc --dry-run --outdir .wrangler/check-pdf-worker > /dev/null)
     (cd "$eating_out_server" && pnpm exec wrangler deploy --dry-run --outdir .wrangler/check > /dev/null)
     (cd "$eating_out_server" && pnpm exec wrangler deploy --config developer-worker/wrangler.jsonc --dry-run --outdir .wrangler/check-developer-worker > /dev/null)
 
@@ -1077,11 +1078,11 @@ lint_eating_out_server() {
     node "$root/scripts/incident-secrets" "$root"
 }
 
-# 2つめの --config は、つなぎの先の entrypoint の型を引くため
+# 2つめからの --config は、つなぎの先の entrypoint の型を引くため
 generate_eating_out_worker_types() {
-    pnpm exec wrangler types --strict-vars=false
+    pnpm exec wrangler types --strict-vars=false --config wrangler.jsonc --config pdf-worker/wrangler.jsonc
     pnpm exec wrangler types developer-worker/worker-configuration.d.ts \
-        --config developer-worker/wrangler.jsonc --config wrangler.jsonc \
+        --config developer-worker/wrangler.jsonc --config wrangler.jsonc --config pdf-worker/wrangler.jsonc \
         --env-interface DeveloperWorkerEnv --include-runtime=false --include-main-module=false
 }
 
@@ -1267,7 +1268,7 @@ print_usage() {
   ios-pr-screens  アプリのビルドに続けて、見本の場面と --only の UI テストの画面を撮り、添付と落ちたテストの要約を
                ios/.build/pr-screens/ に書き出す（macOS だけ）。引数なしでは回さない。CI が PR に載せる画面を撮るのに使う（docs/agents/ci.md）
   server       整形、Lint、サーバーを正本にする定数の値、shared/ の JSON を両側が読むか、型検査、OpenAPI の文書と byethrow の instruction の写しが最新か、テスト
-  eating-out-server  外食サーバーの2つの Worker の整形、Lint、型検査、束ね、テスト
+  eating-out-server  外食サーバーの3つの Worker の整形、Lint、型検査、束ね、テスト
   site         公開のページ（nu-tori.app）の整形、Lint、型検査、書き出しと、書き出したページを載せた Worker のテストと、合成のコマンドのテスト
   scripts      scripts/ と .claude/hooks/ と検証スキルの道具と ios/ci_scripts/ のシェルの Lint（ShellCheck）と、
                ワークフローの Lint（actionlint と、run が pipefail の効く shell で動くか）と、node のスクリプトのテスト（scripts/*.test.js）と、

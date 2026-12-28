@@ -1,0 +1,17 @@
+{
+  "$schema": "../node_modules/wrangler/config-schema.json",
+  "name": "nu-tori-eating-out-pdf-development",
+  "main": "index.ts",
+  "compatibility_date": "2026-08-22",
+  "workers_dev": false,
+  "preview_urls": false,
+  // 本番にも受け継がれる
+  "observability": { "enabled": true },
+  "env": {
+    "production": {
+      "name": "nu-tori-eating-out-pdf-production",
+      "workers_dev": false,
+      "preview_urls": false,
+    },
+  },
+}
