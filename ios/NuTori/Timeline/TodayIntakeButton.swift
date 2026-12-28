@@ -15,7 +15,7 @@ struct TodayIntakeButton: View {
                             remainder
                             Spacer(minLength: 0)
                             addition
-                            PFCLegend()
+                            legend
                         }
                         VStack(alignment: .leading, spacing: 4) {
                             HStack(alignment: .firstTextBaseline, spacing: 12) {
@@ -23,13 +23,13 @@ struct TodayIntakeButton: View {
                                 Spacer(minLength: 0)
                                 addition
                             }
-                            PFCLegend()
+                            legend
                         }
                         VStack(alignment: .leading, spacing: 4) {
                             remainder
                                 .fixedSize(horizontal: false, vertical: true)
                             addition
-                            PFCLegend()
+                            legend
                         }
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -38,7 +38,11 @@ struct TodayIntakeButton: View {
                         .foregroundStyle(.secondary)
                         .contentTransition(.symbolEffect(.replace))
                 }
-                IntakeBarView(bar: intake.bar)
+                switch intake.breakdown {
+                case .bar(let bar): IntakeBarView(bar: bar)
+                case .amounts(let eaten, let afterAdding):
+                    PFCAmountsView(eaten: eaten, afterAdding: afterAdding)
+                }
             }
             .frame(maxWidth: .infinity, minHeight: 44)
             .contentShape(Rectangle())
@@ -87,10 +91,25 @@ struct TodayIntakeButton: View {
         }
     }
 
+    @ViewBuilder private var legend: some View {
+        switch intake.breakdown {
+        case .bar: PFCLegend()
+        case .amounts: EmptyView()
+        }
+    }
+
     private var spokenIntake: String {
-        let before = "今日、\(intake.remainder.text)"
-        guard let addition = intake.addition else { return before }
-        return "\(before)、載せた料理 \(addition.text)、送ると \(addition.remainder.text)"
+        let macros: (before: String?, after: String?) =
+            switch intake.breakdown {
+            case .bar: (nil, nil)
+            case .amounts(let eaten, let afterAdding):
+                (eaten.spokenPFC, afterAdding?.spokenPFC)
+            }
+        return [
+            "今日", intake.remainder.text, macros.before,
+            intake.addition.map { "載せた料理 \($0.text)" },
+            intake.addition.map { "送ると \($0.remainder.text)" }, macros.after,
+        ].compactMap(\.self).joined(separator: "、")
     }
 }
 
