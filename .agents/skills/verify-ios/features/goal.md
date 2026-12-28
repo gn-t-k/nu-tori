@@ -35,6 +35,7 @@ Preconditions:
 - **目標の画面へのほかの入口。** `$S/ui-test.sh OpenGoalFromDaySummaryAndWeightScreenUITests` の `test_日のまとめの目標の行から目標の画面を開き次の目標を選ぶで目標の設定を広げること` と `test_体重の画面の目標から目標の画面を開き戻ると体重の画面に戻ること`
 - **目標を切り替える。** `$S/ui-test.sh SwitchGoalOnGoalScreenUITests`
 - **出典を開く。** `$S/ui-test.sh OpenDailyGuideCitationFromGoalScreenUITests`。出典の文言はテストが見ていない
+- **いちばん大きな文字。** `$S/ui-test.sh ReadGoalAndWeeklyReviewAtLargestTextUITests`
 - **手で見るとき。** 目標を決める流れは `$S/launch.sh "$run" signed-in goal-setup`、足りない値のページは `$S/launch.sh "$run" signed-in goal-setup-missing-values`、週の振り返りと目標の画面は `$S/launch.sh "$run" signed-in weekly-review UI_TEST_NOW=2026-10-05T09:00`
 
 ## Gotchas
