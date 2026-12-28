@@ -14,11 +14,11 @@ public enum ReplyMealCorrections: Hashable, Sendable {
         case .undone: self = .undone
         case .unavailable: self = .corrected(corrections, canUndo: false)
         case .available:
-            let hasMeal = corrections.contains { cardsByMealId[$0.mealId] != nil }
-            let hasUnsentEdit = corrections.contains {
-                undelivered.containsDish(id: $0.dishId, in: cardsByMealId[$0.mealId])
+            let canUndo = corrections.contains {
+                guard let card = cardsByMealId[$0.mealId] else { return false }
+                return !undelivered.containsDish(id: $0.dishId, in: card)
             }
-            self = .corrected(corrections, canUndo: hasMeal && !hasUnsentEdit)
+            self = .corrected(corrections, canUndo: canUndo)
         }
     }
 }

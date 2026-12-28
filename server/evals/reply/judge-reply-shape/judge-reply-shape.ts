@@ -32,7 +32,7 @@ export const judgeReplyShape = (
     acceptedCorrections.some((accepted) => accepted.join("、") === corrections.join("、"))
       ? []
       : [
-          `直し方が期待と違う: ${describe(corrections)}（期待: ${acceptedCorrections.map(describe).join(" か ")}）`,
+          `直しが期待と違う: ${describe(corrections)}（期待: ${acceptedCorrections.map(describe).join(" か ")}）`,
         ]),
   ];
   return failures.length === 0

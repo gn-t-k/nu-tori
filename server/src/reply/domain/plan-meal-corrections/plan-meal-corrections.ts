@@ -32,7 +32,7 @@ export const planMealCorrections = (
   if (answers.some(({ number, name }) => targets.get(number)?.name !== name)) {
     return R.fail(new UnknownMealCorrectionTargetError());
   }
-  const changes = chooseChangePerTarget(targets, answers);
+  const changes = preferRenamePerTarget(targets, answers);
   const corrections = meals.flatMap((meal) => planMeal(meal, changes));
   const alreadyMatches = [...changes].every(([number, change]) =>
     isAlreadySo(targets.get(number), change),
@@ -65,15 +65,14 @@ type Changes = ReadonlyMap<number, MealCorrectionChange>;
 
 type Target = Pick<CorrectableDish, "name" | "quantity">;
 
-// 名前を直すと量も推定し直すので、同じ料理の名前と量なら名前を採る
-const chooseChangePerTarget = (
+const preferRenamePerTarget = (
   targets: ReadonlyMap<number, Target>,
   answers: readonly MealCorrectionAnswer[],
 ): Changes => {
-  const isRenaming = (answer: MealCorrectionAnswer): boolean =>
+  const startsReestimation = (answer: MealCorrectionAnswer): boolean =>
     answer.change === "rename" && !isAlreadySo(targets.get(answer.number), answer);
   const inPriorityOrder = [
-    ...answers.filter(isRenaming),
+    ...answers.filter(startsReestimation),
     ...answers.filter(({ change }) => change !== "rename"),
     ...answers.filter(({ change }) => change === "rename"),
   ];

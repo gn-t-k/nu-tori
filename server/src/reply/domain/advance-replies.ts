@@ -64,14 +64,14 @@ const endReplyAttempt = (
   attempt: BegunReplyAttempt,
   outcome: ReplyAttemptOutcome,
 ): ReturnType<typeof concludeReplyAttempt> & { usageEvents: UsageEvent[] } => {
-  const { outcome: recorded, usageEvents } = recordReplyAttemptOutcome(
+  const { recordedOutcome, usageEvents } = recordReplyAttemptOutcome(
     writeRecordChanges,
     stores,
     attempt,
     outcome,
     new Date(),
   );
-  watchers.endAttempt(attempt.sentText.id, recorded.result === "succeeded");
+  watchers.endAttempt(attempt.sentText.id, recordedOutcome.result === "succeeded");
   watchers.refresh(stores);
-  return { ...concludeReplyAttempt(recorded), usageEvents };
+  return { ...concludeReplyAttempt(recordedOutcome), usageEvents };
 };

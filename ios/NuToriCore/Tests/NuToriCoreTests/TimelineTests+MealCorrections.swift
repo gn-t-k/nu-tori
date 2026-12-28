@@ -118,26 +118,30 @@ extension TimelineTests {
 
         @Test("直した料理かその材料への、まだ送っていない書き込みがあるあいだは、元に戻せないこと")
         func waitsForUnsentEdits() throws {
-            let corrections = [halvedCurry, renamedSalad]
             let quantity = DishCorrection.Quantity(value: 0.8, proportionedIngredients: [])
             let edits = [
                 try pending(.update(.init(id: curry.id, name: curry.name, quantity: quantity))),
-                try pending(.rename(.init(id: salad.id, name: "シーザーサラダ", quantity: nil))),
                 try pending(
                     .estimateIngredient(.init(dishId: curry.id, name: "福神漬け", amount: nil))),
                 try pending(.update(ingredientId: rice.id, quantity: 300)),
+                try pending(.delete(dishId: curry.id)),
             ]
 
             for edit in edits {
                 #expect(
-                    try shown(corrections, .available, pending: edit)
-                        == .corrected(corrections, canUndo: false))
+                    try shown([halvedCurry], .available, pending: edit)
+                        == .corrected([halvedCurry], canUndo: false))
             }
+        }
+
+        @Test("直した料理の一部だけに、まだ送っていない書き込みがあるなら、元に戻せること")
+        func undoesRemainingDishes() throws {
+            let corrections = [halvedCurry, renamedSalad]
+
             #expect(
                 try shown(
-                    corrections, .available, dishes: [curry],
-                    pending: try pending(.delete(dishId: salad.id)))
-                    == .corrected(corrections, canUndo: false))
+                    corrections, .available, pending: try pending(.delete(dishId: salad.id)))
+                    == .corrected(corrections, canUndo: true))
         }
 
         @Test("直した食事を消したなら、サーバーの返事を待たずに、元に戻せないこと")

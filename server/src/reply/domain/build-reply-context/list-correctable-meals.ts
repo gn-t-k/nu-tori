@@ -14,7 +14,7 @@ export const listCorrectableMeals = (recentMeals: readonly RecentMeal[]): Correc
       mealId: meal.id,
       day,
       eatenAt: formatEatenAt(meal),
-      // 元に戻した料理は推定の状態を持たない。失敗の印は消え、量が無ければ端末が推定の前と読むので、どちらも入れない
+      // 元に戻した料理は推定の状態を持たない。端末は、量の無い料理を推定の前と読む
       dishes: dishes.flatMap(({ dish: { id: dishId, name, quantity }, ...contents }) =>
         contents.hasFailedEstimation || quantity === undefined
           ? []

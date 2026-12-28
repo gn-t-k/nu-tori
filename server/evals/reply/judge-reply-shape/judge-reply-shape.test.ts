@@ -11,7 +11,7 @@ describe("返事の長さと指し示す食事を確かめる", () => {
     unknown = "7d1c2a4e-3b5f-4c8a-9e6d-000000000999";
   });
 
-  describe("直し方の期待があるとき", () => {
+  describe("直しの期待があるとき", () => {
     let config: ReplyShapeConfig;
     beforeEach(() => {
       config = {
@@ -29,19 +29,19 @@ describe("返事の長さと指し示す食事を確かめる", () => {
       ).toBe(true);
     });
 
-    test("期待に直し方なしがあり、直し方が無ければ通ること", () => {
+    test("期待に直しなしがあり、直しが無ければ通ること", () => {
       expect(
         judgeReplyShape("返事", { config, metadata: { mealIds: [], corrections: [] } }).pass,
       ).toBe(true);
     });
 
-    test("どれとも違えば落ち、理由に直し方と期待が出ること", () => {
+    test("どれとも違えば落ち、理由に直しと期待が出ること", () => {
       expect(
         judgeReplyShape("返事", { config, metadata: { mealIds: [], corrections: ["鮭 を削除"] } }),
       ).toEqual({
         pass: false,
         score: 0,
-        reason: "直し方が期待と違う: 鮭 を削除（期待: ご飯 を削除 か なし）",
+        reason: "直しが期待と違う: 鮭 を削除（期待: ご飯 を削除 か なし）",
       });
     });
   });

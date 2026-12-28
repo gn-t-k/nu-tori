@@ -12,14 +12,13 @@ import { maximumReplyAttempts } from "./maximum-reply-attempts";
 import { findProviderErrorType } from "./reply-attempt";
 import type { ReplyAttemptOutcome } from "./reply-attempt-outcome";
 
-// 直しを当てられなかった試みは失敗に変わるので、書いた結果を返す
 export const recordReplyAttemptOutcome = (
   writeRecordChanges: RecordChangeWriter,
   stores: RecordKindStores,
   attempt: BegunReplyAttempt,
   generated: ReplyAttemptOutcome,
   endedAt: Date,
-): { outcome: ReplyAttemptOutcome; usageEvents: UsageEvent[] } =>
+): { recordedOutcome: ReplyAttemptOutcome; usageEvents: UsageEvent[] } =>
   writeRecordChanges(({ reply: writes, appendSyncWrites }) => {
     const { generationId } = attempt;
     const hasEnded = stores.reply.hasEnded(generationId);
@@ -35,7 +34,7 @@ export const recordReplyAttemptOutcome = (
       providerErrorType: findProviderErrorType(conclusion),
     };
     if (hasEnded) {
-      return { outcome, usageEvents: [attemptEnded] };
+      return { recordedOutcome: outcome, usageEvents: [attemptEnded] };
     }
     const attempts = stores.reply.findAttempts(generationId);
     const ended = { attempts, requestedAt: attempt.requestedAt, endedAt };
@@ -50,7 +49,7 @@ export const recordReplyAttemptOutcome = (
         stores.correctedDishSnapshot.insert(generationId, snapshot);
       }
       return {
-        outcome,
+        recordedOutcome: outcome,
         usageEvents: [
           ...corrected.usageEvents,
           attemptEnded,
@@ -64,14 +63,14 @@ export const recordReplyAttemptOutcome = (
     if (outcome.result === "bad_request" || attempts.length >= maximumReplyAttempts) {
       writes.abandon({ generationId, abandonedAt: endedAt });
       return {
-        outcome,
+        recordedOutcome: outcome,
         usageEvents: [
           attemptEnded,
           computeReplyGenerationEndedEvent({ ...ended, final: { status: "failed" } }),
         ],
       };
     }
-    return { outcome, usageEvents: [attemptEnded] };
+    return { recordedOutcome: outcome, usageEvents: [attemptEnded] };
   });
 
 type Corrected = { usageEvents: UsageEvent[]; snapshots: CorrectedDishSnapshot[] };
