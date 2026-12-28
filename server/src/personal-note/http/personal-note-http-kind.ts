@@ -18,7 +18,7 @@ const personalNoteValueSchema = z.object({
   id: recordIdSchema,
   body: z.string().openapi({
     description:
-      "覚えていること。前後の空白を除いて 1〜100 のコードポイント（範囲はサーバーのドメイン層で確かめる）",
+      "覚えていること。前後の空白を除いて 1〜500 のコードポイント。一覧の全部を合わせて 5,000 まで（範囲はサーバーのドメイン層で確かめる）",
   }),
 });
 

@@ -89,12 +89,51 @@ describe("覚えていることの同期", () => {
     expect(results.map(({ rejectionReason }) => rejectionReason)).toEqual(["out_of_range"]);
   });
 
-  test("100 字より長い文は断ること", async () => {
+  test("500 字の文は受け付け、501 字の文は断ること", async () => {
     const results = await push(
-      createPersonalNoteWrite({ id: generateRecordId(), body: "あ".repeat(101) }),
+      createPersonalNoteWrite({ id: generateRecordId(), body: "あ".repeat(500) }),
+      createPersonalNoteWrite({ id: generateRecordId(), body: "あ".repeat(501) }),
     );
 
-    expect(results.map(({ rejectionReason }) => rejectionReason)).toEqual(["out_of_range"]);
+    expect(results.map(({ result, rejectionReason }) => [result, rejectionReason])).toEqual([
+      ["applied", undefined],
+      ["rejected", "out_of_range"],
+    ]);
+  });
+
+  describe("合わせて 5,000 字あるとき", () => {
+    let id: string;
+    beforeEach(async () => {
+      id = generateRecordId();
+      await push(
+        createPersonalNoteWrite({ id, body: "い".repeat(100) }),
+        createPersonalNoteWrite({ id: generateRecordId(), body: "う".repeat(400) }),
+        ...Array.from({ length: 9 }, () =>
+          createPersonalNoteWrite({ id: generateRecordId(), body: "あ".repeat(500) }),
+        ),
+      );
+    });
+
+    test("1 字も足せず、1 字長くする書き換えも断ること", async () => {
+      const results = await push(
+        createPersonalNoteWrite({ id: generateRecordId(), body: "え" }),
+        updatePersonalNoteWrite({ id, body: "い".repeat(101) }),
+      );
+
+      expect(results.map(({ rejectionReason }) => rejectionReason)).toEqual([
+        "out_of_range",
+        "out_of_range",
+      ]);
+    });
+
+    test("短くする書き換えは受け付け、空いた分だけ足せること", async () => {
+      const results = await push(
+        updatePersonalNoteWrite({ id, body: "い".repeat(90) }),
+        createPersonalNoteWrite({ id: generateRecordId(), body: "え".repeat(10) }),
+      );
+
+      expect(results.map(({ result }) => result)).toEqual(["applied", "applied"]);
+    });
   });
 
   test("50 件あるときは、足すのを断ること", async () => {

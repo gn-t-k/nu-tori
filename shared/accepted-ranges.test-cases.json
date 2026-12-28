@@ -80,11 +80,6 @@
     { "name": "上限の 50 文字", "value": 50, "accepted": true },
     { "name": "上限より 1 文字多い 51 文字", "value": 51, "accepted": false }
   ],
-  "personalNoteTotalLength": [
-    { "name": "1つも無い 0 字", "value": 0, "accepted": true },
-    { "name": "上限の 5000 字", "value": 5000, "accepted": true },
-    { "name": "上限より 1 字多い 5001 字", "value": 5001, "accepted": false }
-  ],
   "enteredNutrientAmount": [
     { "name": "入っていない 0", "value": 0, "accepted": true },
     { "name": "負の -0.1", "value": -0.1, "accepted": false },

@@ -5,7 +5,7 @@ import { readStoredRecord } from "../../domain/sync-ledger/read-stored-record";
 import type { RecordKind, WriteDecision } from "../../domain/sync-ledger/record-kind";
 import { rejectWrite } from "../../domain/sync-ledger/reject-write";
 import { editPersonalNotes } from "./edit-personal-notes";
-import { canAddPersonalNote } from "./can-add-personal-note";
+import { canChangePersonalNotes } from "./can-change-personal-notes";
 import type { PersonalNote } from "./personal-note";
 import { type PersonalNoteWrite, personalNoteWriteTypes } from "./personal-note-write";
 import { toPersonalNoteBody } from "./to-personal-note-body";
@@ -51,7 +51,8 @@ const decideCreate = (
     return { result: "ignored_duplicate", writeKind: "create", recordId: id };
   }
   const body = toPersonalNoteBody(text);
-  if (body === undefined || !canAddPersonalNote(stores.personalNote.findAll().length)) {
+  const notes = stores.personalNote.findAll();
+  if (body === undefined || !canChangePersonalNotes(notes, [...notes, { body }])) {
     return rejectWrite("create", id, "out_of_range");
   }
   return {
@@ -78,7 +79,11 @@ const decideUpdate = (
     return rejectWrite("update", id, "record_not_found");
   }
   const body = toPersonalNoteBody(text);
-  if (body === undefined) {
+  const notes = stores.personalNote.findAll();
+  if (
+    body === undefined ||
+    !canChangePersonalNotes(notes, [...notes.filter((note) => note.id !== id), { body }])
+  ) {
     return rejectWrite("update", id, "out_of_range");
   }
   return {
@@ -88,13 +93,13 @@ const decideUpdate = (
     addedChanges: [],
     usageEvents: [],
     commit: (_receiptId, addChange) => {
-      const notes = editPersonalNotes(stores, addChange);
+      const edits = editPersonalNotes(stores, addChange);
       if (wasRemovedByConversation) {
-        notes.remove(id, receivedAt);
-        notes.addWithNewId(body, receivedAt);
+        edits.remove(id, receivedAt);
+        edits.addWithNewId(body, receivedAt);
         return;
       }
-      notes.replace(id, body);
+      edits.replace(id, body);
     },
   };
 };
