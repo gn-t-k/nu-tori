@@ -280,6 +280,22 @@ struct TimelineNavigationTests {
         }
     }
 
+    @Suite("タイムラインから食事の画面を開いたとき")
+    struct MealRequested {
+        var navigation = TimelineNavigation()
+        let snapshot: TimelineSnapshot
+
+        init() throws {
+            snapshot = try .fixture()
+        }
+
+        @Test("キーボードを閉じること")
+        mutating func dismissesKeyboard() {
+            #expect(
+                navigation.receive(.mealRequested(UUID()), on: snapshot) == [.dismissKeyboard])
+        }
+    }
+
     @Suite("選んだ写真が入力欄に載ったとき")
     struct PickedPhotosLanded {
         var navigation = TimelineNavigation()
