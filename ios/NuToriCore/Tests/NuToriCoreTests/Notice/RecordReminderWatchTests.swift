@@ -609,6 +609,41 @@ struct RecordReminderWatchTests {
             #expect(await later.noteAppOpened() == first)
         }
 
+        @Test("8時の通知が届いたあとに組み直しても、その日の体重の通知を戻さないこと")
+        func keepsWeightSuppressedAfterFiring() async throws {
+            store.cache.usualWeighingTimeCache.write(
+                UsualWeighingTime(id: UUID(), minuteOfDay: 21 * 60))
+            let later = try RecordReminderWatchTests.watch(
+                store: store, center: center, history: history,
+                now: "2026-09-22T09:00:00+09:00")
+
+            await later.refresh(after: .healthImported)
+
+            #expect(!center.scheduled.contains(RecordReminderWatchTests.id(22)))
+        }
+
+        @Test("8時を過ぎて初めて開いた日は、食事の通知が届いていないので、体重の通知を予約すること")
+        func schedulesWeightWhenHabitNeverFired() async throws {
+            store.cache.usualWeighingTimeCache.write(
+                UsualWeighingTime(id: UUID(), minuteOfDay: 21 * 60))
+            let opened = try RecordReminderWatchTests.watch(
+                store: store, center: center, now: "2026-09-22T09:00:00+09:00")
+            await opened.noteAppOpened()
+
+            await opened.refresh(after: .synced)
+
+            #expect(center.scheduled.contains(RecordReminderWatchTests.id(22)))
+        }
+
+        @Test("届く前に通知の許可を切っていたら、届いたことにしないこと")
+        func ignoresFireWithoutPermission() async throws {
+            let later = try RecordReminderWatchTests.watch(
+                store: store, center: .ok(permission: .notPermitted), history: history,
+                now: "2026-09-22T09:00:00+09:00")
+
+            #expect(await later.noteAppOpened() == nil)
+        }
+
         @Test("サインアウトで片付けると、食事の通知も、届いた覚えも残さないこと")
         func forgetsOnRemoval() async {
             await watch.removeAll()

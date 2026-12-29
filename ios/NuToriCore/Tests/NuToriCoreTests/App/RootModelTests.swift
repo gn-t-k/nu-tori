@@ -67,7 +67,9 @@ struct RootModelTests {
             device = try RootModelDevice(
                 reminderHistory: .ok(
                     MealReminderHistory(
-                        lastOpenedAt: notifiedAt, nextFireDate: notifiedAt, firstNotifiedAt: nil)))
+                        lastOpenedAt: notifiedAt, scheduledFireDates: [notifiedAt],
+                        firstNotifiedAt: nil,
+                        lastNotifiedAt: nil)))
             await device.model.open()
         }
 

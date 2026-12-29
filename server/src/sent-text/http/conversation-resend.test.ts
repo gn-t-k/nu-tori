@@ -17,6 +17,7 @@ import { readRows } from "../../http/sync-routes/testing/read-rows";
 import { signInTestAccount } from "../../http/testing";
 import { deleteMealWrite } from "../../meal/http/testing/delete-meal-write";
 import { mockCreateConversationProviderOk } from "../../reply/durable-object/create-conversation-provider/create-conversation-provider.mock";
+import { usualMealTimesRecordId } from "../../usual-meal-times/domain/usual-meal-times-record-id";
 import { createSentTextWrite } from "./testing/create-sent-text-write";
 import { resendSentTextAsConversationWrite } from "./testing/resend-sent-text-as-conversation-write";
 
@@ -96,6 +97,11 @@ describe("会話として送り直す", () => {
 
     test("当てたと返すこと", () => {
       expect(result?.result).toBe("applied");
+    });
+
+    test("食事が消えたあとのいつもの食事の時刻も、一緒に届くこと", async () => {
+      const { changes } = await pullChangesAfter(beforeResend.nextAfterSequence);
+      expect(recordIdsOf(changes, "usual_meal_times_absence")).toEqual([usualMealTimesRecordId]);
     });
 
     test("食事・料理・材料の削除の印と、会話になった文章の状態が一緒に届くこと", async () => {

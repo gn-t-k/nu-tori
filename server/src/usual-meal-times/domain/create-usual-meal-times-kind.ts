@@ -7,10 +7,10 @@ import { usualMealTimesRecordId } from "./usual-meal-times-record-id";
 
 export const createUsualMealTimesKind = (
   store: Pick<MealStore, "findLatestEatenAt" | "findEatenBetween">,
-): RecordKind<"usual_meal_times", never, UsualMealTimes, never, "meal"> =>
+): RecordKind<"usual_meal_times", never, UsualMealTimes, never, "meal" | "sent_text"> =>
   createServerOnlyKind({
     name: "usual_meal_times",
-    follows: { sources: ["meal"], afterSourceApplied: () => [usualMealTimesRecordId] },
+    follows: { sources: ["meal", "sent_text"], afterSourceApplied: () => [usualMealTimesRecordId] },
     whenGone: "absence",
     find: (recordId) =>
       recordId === usualMealTimesRecordId ? readUsualMealTimes(store) : undefined,

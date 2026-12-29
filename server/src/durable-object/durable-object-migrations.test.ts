@@ -5,6 +5,7 @@ import { recordIdSchema } from "../domain/record-id";
 import { createDishStore } from "../dish/durable-object/create-dish-store";
 import { createIngredientStore } from "../ingredient/durable-object/create-ingredient-store";
 import { createWeightRecordStore } from "../weight-record/durable-object/create-weight-record-store";
+import { usualMealTimesRecordId } from "../usual-meal-times/domain/usual-meal-times-record-id";
 import { applyDurableObjectMigrations } from "./apply-durable-object-migrations";
 import { durableObjectMigrations } from "./durable-object-migrations";
 
@@ -12,6 +13,34 @@ type Sql = DurableObjectStorage["sql"];
 
 const dish1 = recordIdSchema.parse("d1000000-0000-4000-8000-000000000000");
 const meal1 = recordIdSchema.parse("a1000000-0000-4000-8000-000000000000");
+
+const migrateFromVersion6 = async (seed: (sql: Sql) => void) => {
+  const account = env.ACCOUNT.get(env.ACCOUNT.newUniqueId());
+  return runInDurableObject(account, async (_, state) => {
+    await state.storage.deleteAll();
+    applyDurableObjectMigrations(
+      state.storage,
+      durableObjectMigrations.filter(({ version }) => version <= 6),
+    );
+    seed(state.storage.sql);
+    applyDurableObjectMigrations(state.storage, durableObjectMigrations);
+    return state.storage.sql
+      .exec("SELECT record_id FROM record_changes WHERE record_type = 'usual_meal_times'")
+      .toArray();
+  });
+};
+
+describe("Durable Object の移行の版 26（いつもの食事の時刻の変更を足す）", () => {
+  test("食事のあるアカウントに、取り直しで届く変更が1つできること", async () => {
+    expect(await migrateFromVersion6(seedVersion6Rows)).toEqual([
+      { record_id: usualMealTimesRecordId },
+    ]);
+  });
+
+  test("食事の無いアカウントには足さないこと", async () => {
+    expect(await migrateFromVersion6(() => undefined)).toEqual([]);
+  });
+});
 
 describe("Durable Object の移行の版 7（料理と材料の表の作り直し）", () => {
   describe("版 6 までの形の食事・推定・料理・材料・削除の印があるとき", () => {

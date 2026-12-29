@@ -105,7 +105,7 @@ public enum UserEdit: Sendable {
                 replacing: sentTextId, followUp: .replies,
                 usage: .written(.replyRegenerateTapped(reason)))
         case .setRemindsMeals:
-            return Aftermath(replacing: nil, followUp: .mealReminderSettingChanged, usage: .none)
+            return Aftermath(replacing: nil, followUp: .sync, usage: .none)
         case .answerMealFeedbackQuestion, .setShowsMealFeedback, .setRemembersFromConversation,
             .setRemembersHealthConditions, .addPersonalNote,
             .rewritePersonalNote, .deletePersonalNote, .answerPersonalNoteQuestion,
@@ -158,7 +158,6 @@ public enum UserEdit: Sendable {
     public enum FollowUp: Equatable, Sendable {
         case sync
         case weightRecorded
-        case mealReminderSettingChanged
         case estimation
         case replies
     }

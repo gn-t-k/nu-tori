@@ -9,7 +9,7 @@ import SwiftData
     let syncTriggers: RecordSyncTriggers
     let model: RootModel
     let appLockout: AppLockout
-    // 記録を促す通知を押したことを受け取る。通知の置き場は受け取り手を強く持たないので、ここで持つ
+    // 通知の置き場は受け取り手を強く持たないので、ここで持つ
     let reminderTaps: ReminderTapReceiver
     let camera: any CameraHardware
 

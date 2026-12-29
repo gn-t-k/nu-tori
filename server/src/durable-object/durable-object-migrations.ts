@@ -23,6 +23,7 @@ import createDishIngredientEditTables from "../../durable-object-migrations/0022
 import createMealCorrectionTables from "../../durable-object-migrations/0023_create_meal_correction_tables.sql";
 import createAmountQuestionTables from "../../durable-object-migrations/0024_create_amount_question_tables.sql";
 import createMealReminderSettings from "../../durable-object-migrations/0025_create_meal_reminder_settings.sql";
+import addUsualMealTimesChanges from "../../durable-object-migrations/0026_add_usual_meal_times_changes.sql";
 import type { DurableObjectMigration } from "./apply-durable-object-migrations";
 
 export const durableObjectMigrations: readonly DurableObjectMigration[] = [
@@ -51,4 +52,5 @@ export const durableObjectMigrations: readonly DurableObjectMigration[] = [
   { version: 23, sql: createMealCorrectionTables },
   { version: 24, sql: createAmountQuestionTables },
   { version: 25, sql: createMealReminderSettings },
+  { version: 26, sql: addUsualMealTimesChanges },
 ];

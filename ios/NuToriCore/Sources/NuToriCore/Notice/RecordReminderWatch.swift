@@ -26,7 +26,7 @@ public actor RecordReminderWatch {
         case weightEntryOpening
         case clockChanged
         case healthImported
-        case mealReminderSettingChanged
+        case recordsEdited
     }
 
     @discardableResult
@@ -146,12 +146,13 @@ public actor RecordReminderWatch {
             enqueued = await enqueueNoticeWrites(
                 responding: plan.noticesToRespond, issuing: nil, now: now, timeZone: timeZone)
         }
+        let permitted = await noteFiredMealReminders(by: now)
         let mealPlan = MealReminderPlan(
             meals: materials.meals, usualMealTimes: materials.usualMealTimes,
             settings: materials.accountSettings, subscriptionStatus: materials.subscriptionStatus,
-            lastOpenedAt: materials.hasCompletedInitialPull ? history.read().lastOpenedAt : nil,
+            history: materials.hasCompletedInitialPull ? history.read() : .empty,
             now: now, timeZone: timeZone)
-        await replaceReminders(with: plan, and: mealPlan, now: now)
+        await replaceReminders(with: plan, and: mealPlan, permitted: permitted)
         decidedNoticeTime = plan.nextNoticeTime
         return enqueued
     }
@@ -186,7 +187,7 @@ public actor RecordReminderWatch {
     }
 
     private func replaceReminders(
-        with weightPlan: MissedWeightRecordPlan, and mealPlan: MealReminderPlan, now: Date
+        with weightPlan: MissedWeightRecordPlan, and mealPlan: MealReminderPlan, permitted: Bool
     ) async {
         await center.removeScheduled(ids: await center.scheduledIds())
         let delivered = await center.deliveredIds()
@@ -196,11 +197,8 @@ public actor RecordReminderWatch {
         if !deliveredToRemove.isEmpty {
             await center.removeDelivered(ids: deliveredToRemove)
         }
-        guard await center.permission() == .permitted else {
-            updateHistory { $0.noteScheduled(next: nil, at: now) }
-            return
-        }
-        updateHistory { $0.noteScheduled(next: mealPlan.reminders.first?.fireDate, at: now) }
+        guard permitted else { return }
+        updateHistory { $0.noteScheduled(at: mealPlan.reminders.map(\.fireDate)) }
         let weightReminders = weightPlan.reminders.filter {
             !mealPlan.daysCoveringWeight.contains($0.day)
         }
@@ -214,9 +212,23 @@ public actor RecordReminderWatch {
         }
     }
 
-    private func firstMealNotificationTime(openedAt now: Date) -> Date? {
+    private func firstMealNotificationTime(openedAt now: Date) async -> Date? {
+        await noteFiredMealReminders(by: now)
         updateHistory { $0.noteOpened(at: now) }
         return history.read().firstNotifiedAt
+    }
+
+    @discardableResult
+    private func noteFiredMealReminders(by now: Date) async -> Bool {
+        let permitted = await center.permission() == .permitted
+        updateHistory { history in
+            if permitted {
+                history.noteFired(by: now)
+            } else {
+                history.noteScheduled(at: [])
+            }
+        }
+        return permitted
     }
 
     private func updateHistory(_ change: (inout MealReminderHistory) -> Void) {
@@ -239,7 +251,7 @@ extension RecordReminderWatch.Event {
         case .reminderTapped, .noticeTimeReached, .weightRecorded, .syncStarting, .synced:
             .issueOrRespond
         case .weightEntryOpening: .respondOnly
-        case .clockChanged, .healthImported, .mealReminderSettingChanged: .rescheduleOnly
+        case .clockChanged, .healthImported, .recordsEdited: .rescheduleOnly
         }
     }
 }

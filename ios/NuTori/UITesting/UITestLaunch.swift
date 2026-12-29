@@ -389,8 +389,8 @@
             if mealReminderNotified {
                 store.write(
                     MealReminderHistory(
-                        lastOpenedAt: nil, nextFireDate: nil,
-                        firstNotifiedAt: clock.now().addingTimeInterval(-60)))
+                        lastOpenedAt: nil, scheduledFireDates: [],
+                        firstNotifiedAt: clock.now().addingTimeInterval(-60), lastNotifiedAt: nil))
             }
             return store
         }

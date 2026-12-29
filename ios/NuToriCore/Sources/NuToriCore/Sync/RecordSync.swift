@@ -173,14 +173,13 @@ public actor RecordSync {
         await publishFromPending(engine)
         switch aftermath.followUp {
         case .sync:
+            _ = await noteToRecordReminderWatch(after: .recordsEdited)
             syncInBackground()
         case .weightRecorded:
             _ = await noteToRecordReminderWatch(after: .weightRecorded)
             syncInBackground()
-        case .mealReminderSettingChanged:
-            _ = await noteToRecordReminderWatch(after: .mealReminderSettingChanged)
-            syncInBackground()
         case .estimation:
+            _ = await noteToRecordReminderWatch(after: .recordsEdited)
             Task { await self.followEstimationAfterSending() }
         case .replies:
             Task { await self.followRepliesAfterSending() }
@@ -407,7 +406,9 @@ public actor RecordSync {
         if completedAfter {
             initialPullStartedAt = nil
         }
-        _ = await noteToRecordReminderWatch(after: .synced)
+        if await isSignedIn() {
+            _ = await noteToRecordReminderWatch(after: .synced)
+        }
         if result.ending == .finished {
             if !sendsIssuedGoalSetupNotice, await goalSetupNoticeKeeper.issueIfNoGoal() {
                 isSendingIssuedGoalSetupNotice = true

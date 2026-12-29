@@ -9,14 +9,16 @@ nonisolated struct UserDefaultsMealReminderHistoryStore: MealReminderHistoryStor
 
     func read() -> MealReminderHistory {
         MealReminderHistory(
-            lastOpenedAt: date(Key.lastOpenedAt), nextFireDate: date(Key.nextFireDate),
-            firstNotifiedAt: date(Key.firstNotifiedAt))
+            lastOpenedAt: date(Key.lastOpenedAt),
+            scheduledFireDates: defaults.array(forKey: Key.scheduledFireDates) as? [Date] ?? [],
+            firstNotifiedAt: date(Key.firstNotifiedAt), lastNotifiedAt: date(Key.lastNotifiedAt))
     }
 
     func write(_ history: MealReminderHistory) {
         defaults.set(history.lastOpenedAt, forKey: Key.lastOpenedAt)
-        defaults.set(history.nextFireDate, forKey: Key.nextFireDate)
+        defaults.set(history.scheduledFireDates, forKey: Key.scheduledFireDates)
         defaults.set(history.firstNotifiedAt, forKey: Key.firstNotifiedAt)
+        defaults.set(history.lastNotifiedAt, forKey: Key.lastNotifiedAt)
     }
 
     private func date(_ key: String) -> Date? {
@@ -25,7 +27,8 @@ nonisolated struct UserDefaultsMealReminderHistoryStore: MealReminderHistoryStor
 
     enum Key {
         static let lastOpenedAt = "mealReminder.lastOpenedAt"
-        static let nextFireDate = "mealReminder.nextFireDate"
+        static let scheduledFireDates = "mealReminder.scheduledFireDates"
         static let firstNotifiedAt = "mealReminder.firstNotifiedAt"
+        static let lastNotifiedAt = "mealReminder.lastNotifiedAt"
     }
 }

@@ -16,7 +16,9 @@ struct MealReminderPlanTests {
             meals: try eatenAts.map { try .fixture(eatenAt: $0, sentAt: $0) },
             usualMealTimes: usualMealTimes, settings: settings,
             subscriptionStatus: subscriptionStatus,
-            lastOpenedAt: try lastOpenedAt.map { try Date($0, strategy: .iso8601) },
+            history: MealReminderHistory(
+                lastOpenedAt: try lastOpenedAt.map { try Date($0, strategy: .iso8601) },
+                scheduledFireDates: [], firstNotifiedAt: nil, lastNotifiedAt: nil),
             now: try Date(now, strategy: .iso8601),
             timeZone: try #require(TimeZone(identifier: "Asia/Tokyo")))
     }
@@ -164,13 +166,13 @@ struct MealReminderPlanTests {
             #expect(after.deliveredIdsToRemove(from: todays) == [todays[0]])
         }
 
-        @Test("前の日の通知は、記録が無くても消すこと")
+        @Test("前の日までの通知は、記録が無くても、何日もあとに開いても全部消すこと")
         func removesStale() throws {
-            let yesterdays = try MealReminderPlanTests.plan().reminders.prefix(1).map(\.id)
+            let delivered = try MealReminderPlanTests.plan().reminders.map(\.id)
 
-            let today = try MealReminderPlanTests.plan(now: "2026-09-23T07:00:00+09:00")
+            let later = try MealReminderPlanTests.plan(now: "2026-09-30T07:00:00+09:00")
 
-            #expect(today.deliveredIdsToRemove(from: yesterdays) == yesterdays)
+            #expect(later.deliveredIdsToRemove(from: delivered) == delivered)
         }
     }
 }

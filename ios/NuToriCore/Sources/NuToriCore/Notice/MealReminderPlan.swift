@@ -6,7 +6,7 @@ public struct MealReminderPlan: Sendable {
         usualMealTimes: UsualMealTimes?,
         settings: AccountSettings?,
         subscriptionStatus: SubscriptionStatus?,
-        lastOpenedAt: Date?,
+        history: MealReminderHistory,
         now: Date,
         timeZone: TimeZone
     ) {
@@ -15,7 +15,7 @@ public struct MealReminderPlan: Sendable {
         let times = usualMealTimes?.times ?? []
 
         settledIds = Set(
-            (-Self.daysAfterLastOpen...0).flatMap { offset in
+            (-Self.daysDeliveredRemindersLinger...0).flatMap { offset in
                 let day = today.advanced(by: offset)
                 return MealReminderPrompt.allCases.filter { prompt in
                     day < today
@@ -23,13 +23,18 @@ public struct MealReminderPlan: Sendable {
                 }.map { Self.id(of: $0, on: day) }
             })
 
-        guard let lastOpenedAt, AccountSettings.remindsMeals(settings) else {
+        let habitNotifiedDay: CalendarDay? =
+            times.isEmpty
+            ? history.lastNotifiedAt.map { CalendarDay(containing: $0, in: timeZone) } : nil
+
+        guard let lastOpenedAt = history.lastOpenedAt, AccountSettings.remindsMeals(settings) else {
             reminders = []
+            daysCoveringWeight = Set([habitNotifiedDay].compactMap(\.self))
             return
         }
         let lastFireDate = lastOpenedAt.addingTimeInterval(
             TimeInterval(Self.daysAfterLastOpen * 24 * 60 * 60))
-        reminders = (0...Self.daysAfterLastOpen)
+        let planned = (0...Self.daysAfterLastOpen)
             .flatMap { offset -> [RecordReminder] in
                 let day = today.advanced(by: offset)
                 guard !times.isEmpty else {
@@ -49,14 +54,15 @@ public struct MealReminderPlan: Sendable {
                     && standing?.isExpired != true
             }
             .sorted { $0.fireDate < $1.fireDate }
+        reminders = planned
+        daysCoveringWeight = Set(
+            planned.filter { $0.kind == .meal(.habit) }.map(\.day)
+                + [habitNotifiedDay].compactMap(\.self))
     }
 
     public let reminders: [RecordReminder]
 
-    // 使い始めの人への通知は体重の記録にも触れるので、同じ日に体重の通知を重ねない
-    public var daysCoveringWeight: Set<CalendarDay> {
-        Set(reminders.filter { $0.kind == .meal(.habit) }.map(\.day))
-    }
+    public let daysCoveringWeight: Set<CalendarDay>
 
     public func deliveredIdsToRemove(from delivered: [UUID]) -> [UUID] {
         delivered.filter(settledIds.contains)
@@ -65,6 +71,7 @@ public struct MealReminderPlan: Sendable {
     private let settledIds: Set<UUID>
 
     private static let daysAfterLastOpen = 3
+    private static let daysDeliveredRemindersLinger = 30
     private static let habitClockTime = ClockTime(hour: 8, minute: 0)
 
     private struct RecordedMeals {

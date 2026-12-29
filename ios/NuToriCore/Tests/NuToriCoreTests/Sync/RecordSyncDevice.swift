@@ -56,7 +56,10 @@ struct RecordSyncDevice {
         self.todayGlances = todayGlances
         recordSync = RecordSync(
             store: store,
-            engines: SyncEngineSourceMock.ok(accountId: account.accountId) { accountId in
+            engines: SyncEngineSourceMock.ok(
+                accountId: account.accountId,
+                keychain: .ok(token: FakeSyncServer.sessionToken)
+            ) { accountId in
                 SyncEngine(
                     store: store,
                     client: client,

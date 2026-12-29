@@ -15,7 +15,7 @@ nu-tori の iPhone アプリ（SwiftUI、ADR-0004）。
   - セッションのトークン: キーチェーン（`app.nu-tori.session`、`AfterFirstUnlockThisDeviceOnly`）にだけ置く。キーチェーンはアプリを消しても残るので、入れ直した最初の起動で消す。サインインし直す印を立てるとき（401、サインアウト、Apple の資格の取り消し）と全消去でも消す
   - UserDefaults のサインインの記憶（`UserDefaultsSignInDeviceStore`）: 開いたかの印は入れ直しを見分けるためのもので、消さない。アカウント ID と Apple の利用者 ID、サインインし直す印、同期の端末 ID は、全消去（`docs/agents/sync.md` の原則2）で消す。サインインし直す印は、サインインでも消す。全消去するかは、サインインで受け取ったアカウント ID がこのアカウント ID と違うかだけで決める
   - 締め出しの記憶（`UserDefaultsAppLockoutStore`）: 締め出された版の番号。サーバーが受け付けたときと、版が変わった最初の起動で消す。全消去では消さない
-- 食事の通知の控え（`UserDefaultsMealReminderHistoryStore`）: 最後に開いた時刻と、最初に届いた通知の時刻。サインアウトで消す
+- 食事の通知の控え（`UserDefaultsMealReminderHistoryStore`）: サインアウトで消す
 - `ios` の下を探すときは、Grep の道具か `git grep` を使う。`NuToriCore/.build` などのビルドの置き場が数 GB ある
 
 ## 端末で行うもの
@@ -26,7 +26,7 @@ nu-tori の iPhone アプリ（SwiftUI、ADR-0004）。
 - その日の1日の目安の引き方（`DailyGuideForDay`）: 基準1。電波が無くても1日の丸・1日の残り・日のまとめを目安と比べて見せるため。手順と入力と期待値はサーバーと同じ（`docs/agents/shared-rules.md` の「その日の1日の目安」）
 - ペース（`Pace`）: 基準1。電波が無くても1日の丸・日のまとめ・目標の画面・週の振り返りで見せるため。手順と入力と期待値はサーバーと同じ（`docs/agents/shared-rules.md` の「ペース」）
 - 記録忘れの通知の予約と、体重の知らせを出すか・答えるかの判断（`MissedWeightRecordPlan`）: 基準3。アプリが開かれていないときや電波が無いときにも、ローカル通知で届け、取り消すため。判断は NuToriCore の1か所に置き、アプリのターゲットは出来事を知らせるだけにする
-- 食事の通知の予約（`MealReminderPlan`）: 基準3。体重の通知と重ねないよう、体重の通知と同じ `RecordReminderWatch` がまとめて予約し直す。いつもの食事の時刻はサーバーが学ぶ
+- 食事の通知の予約（`MealReminderPlan`）: 基準3。体重の通知と重ねないよう、体重の通知と同じ `RecordReminderWatch` がまとめて予約し直す
 - 目標を立てる知らせを出すか・答えるかの判断（`GoalSetupNoticeKeeper`）: 基準1。電波が無くても、目標が無いことをその場で知らせるため
 - 目標の設定の流れ（`GoalSetupFlow`）: 基準1・2。電波が無くても向きと期限に答えて止まり、目標体重の答えを待つあいだも動かせるため。期限の幅の正本は `shared/accepted-deadline-days.json`（`docs/agents/shared-rules.md` の「受け付ける期限」）
 - 入力の検証: 受け付ける値の範囲、体重の打ち間違いの判定
