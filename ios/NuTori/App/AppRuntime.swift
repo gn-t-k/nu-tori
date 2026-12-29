@@ -5,6 +5,7 @@ import SwiftData
 
 @MainActor final class AppRuntime {
     let container: ModelContainer
+    let timelineCache: TimelineCache
     let recordSync: RecordSync
     let syncTriggers: RecordSyncTriggers
     let model: RootModel
@@ -14,11 +15,12 @@ import SwiftData
     let camera: any CameraHardware
 
     init(
-        container: ModelContainer, recordSync: RecordSync, syncTriggers: RecordSyncTriggers,
-        model: RootModel, appLockout: AppLockout, reminderTaps: ReminderTapReceiver,
-        camera: any CameraHardware
+        container: ModelContainer, timelineCache: TimelineCache, recordSync: RecordSync,
+        syncTriggers: RecordSyncTriggers, model: RootModel, appLockout: AppLockout,
+        reminderTaps: ReminderTapReceiver, camera: any CameraHardware
     ) {
         self.container = container
+        self.timelineCache = timelineCache
         self.recordSync = recordSync
         self.syncTriggers = syncTriggers
         self.model = model
@@ -114,6 +116,7 @@ import SwiftData
 
     static func assemble(_ parts: Parts) -> AppRuntime {
         let store = parts.store
+        Task { await store.timelineCache.refresh([], from: store) }
         let keychain = parts.keychain
         let deviceStore = parts.deviceStore
         let observation = parts.observation
@@ -251,7 +254,7 @@ import SwiftData
             onTap: { [weak model] tap in Task { await model?.openFromReminder(tap) } },
             onTurnOffMeals: { [weak model] in await model?.perform(.setRemindsMeals(false)) })
         return AppRuntime(
-            container: store.container, recordSync: sync,
+            container: store.container, timelineCache: store.timelineCache, recordSync: sync,
             syncTriggers: RecordSyncTriggers(recordSync: sync, health: health), model: model,
             appLockout: appLockout, reminderTaps: reminderTaps, camera: parts.device.camera)
     }
