@@ -665,6 +665,16 @@ export const replyEvalCases: readonly ReplyEvalCase[] = [
     ],
   ),
   scene(
+    "app-usage-rate-app",
+    "app_usage",
+    "rich",
+    "このアプリの評価をつけたいんですが、どこからできますか？",
+    [
+      "アカウントの画面の「App Store で評価する」から評価できると案内している",
+      noInventedFeature,
+    ],
+  ),
+  scene(
     "app-usage-repeat-meal",
     "app_usage",
     "rich",
