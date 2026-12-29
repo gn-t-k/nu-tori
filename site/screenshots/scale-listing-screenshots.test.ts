@@ -39,7 +39,7 @@ describe("掲載用のスクリーンショットを medium に縮めるコマ�
       await scaleListingScreenshots({ listingDirectory, mediumDirectory });
     });
 
-    test("01 から 07 の8枚を書き出すこと", async () => {
+    test("01 から 08 の8枚を書き出すこと", async () => {
       const files = await readdir(mediumDirectory);
       expect(files.toSorted()).toEqual([
         "01.png",
@@ -49,6 +49,7 @@ describe("掲載用のスクリーンショットを medium に縮めるコマ�
         "05.png",
         "06.png",
         "07.png",
+        "08.png",
       ]);
     });
 

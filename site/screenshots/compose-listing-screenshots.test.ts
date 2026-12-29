@@ -45,7 +45,7 @@ describe("掲載用のスクリーンショット", () => {
       await compose(allRawScreens);
     });
 
-    test("01 から 07 の7枚だけにすること", async () => {
+    test("01 から 08 の8枚だけにすること", async () => {
       const files = await readdir(listingDirectory);
       expect(files.toSorted()).toEqual(listingFiles);
     });
