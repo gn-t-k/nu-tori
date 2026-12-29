@@ -63,10 +63,7 @@ export const createEstimationStore = (db: DrizzleSqliteDODatabase): EstimationSt
       return db
         .select({
           estimationId: estimations.id,
-          mealId: targets.mealId,
-          dishId: targets.dishId,
-          additionName: targets.additionName,
-          additionAmount: targets.additionAmount,
+          ...estimationScheduleTargets.columns(targets),
         })
         .from(estimations)
         .innerJoin(targets, eq(targets.estimationScheduleId, estimations.estimationScheduleId))
@@ -89,12 +86,7 @@ export const createEstimationStore = (db: DrizzleSqliteDODatabase): EstimationSt
     findTargetOfEstimation: (estimationId) => {
       const targets = estimationScheduleTargets.subquery(db);
       const found = db
-        .select({
-          mealId: targets.mealId,
-          dishId: targets.dishId,
-          additionName: targets.additionName,
-          additionAmount: targets.additionAmount,
-        })
+        .select(estimationScheduleTargets.columns(targets))
         .from(estimations)
         .innerJoin(targets, eq(targets.estimationScheduleId, estimations.estimationScheduleId))
         .where(eq(estimations.id, estimationId))
