@@ -1,4 +1,4 @@
-import { eq } from "drizzle-orm";
+import { and, eq, gt } from "drizzle-orm";
 import { maximumCallsPerDay } from "../domain/maximum-calls-per-day";
 import { reportProblem } from "../observability/report-problem";
 import type { CatalogDatabase } from "./catalog-database";
@@ -19,7 +19,7 @@ export const beginIdentification = (
   now: Date,
 ): BegunIdentification | undefined => {
   const nameKey = findUnfinishedNameKey(db, started);
-  if (nameKey === undefined) return undefined;
+  if (nameKey === undefined || hasNewerLookup(db, started.lookupId, nameKey)) return undefined;
   const callCount = countCallsToday(db, now);
   if (
     callCount >= maximumCallsPerDay ||
@@ -37,3 +37,10 @@ export const beginIdentification = (
   const registeredNames = listShopsWithDomain(db, ["developer", "model"]).map(({ name }) => name);
   return { aiCallId, nameKey, registeredNames };
 };
+
+const hasNewerLookup = (db: CatalogDatabase, lookupId: number, nameKey: string): boolean =>
+  db
+    .select({ id: lookups.id })
+    .from(lookups)
+    .where(and(eq(lookups.nameKey, nameKey), gt(lookups.id, lookupId)))
+    .get() !== undefined;

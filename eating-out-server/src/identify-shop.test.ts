@@ -5,6 +5,7 @@ import { mockCreateShopIdentifierOk } from "./anthropic/create-shop-identifier/c
 import type { SearchAnswer } from "./domain/search-answer";
 import type { AnsweredShop, Identification, ShopIdentifier } from "./domain/shop-identifier";
 import type { StopTarget } from "./domain/stop-target";
+import type { StartedLookup } from "./durable-object/find-unfinished-name-key";
 import { getCatalogDurableObject } from "./durable-object/get-catalog-durable-object";
 import { abortCatalogDurableObject } from "./testing/abort-catalog-durable-object";
 import { countRows } from "./testing/count-rows";
@@ -155,6 +156,49 @@ describe("知らない呼び名の見分け", () => {
       expect(logSpy.mock.calls).toMatchObject([["裏の作業を始められなかった", { type: "Error" }]]);
       vi.advanceTimersByTime(1);
       expect(await lookUp("みほん")).toEqual(unknownFor(30));
+    });
+  });
+
+  describe("始めた見分けの Workflow が、遅れて動いたとき", () => {
+    beforeEach(async () => {
+      vi.spyOn(env.LOOK_UP_SHOP, "create").mockRejectedValueOnce(new Error("まだ動かない"));
+      await search("みほん");
+    });
+
+    test("同じ呼び名の新しい見分けが始まっていたら、AI を呼ばずに終えること", async () => {
+      vi.advanceTimersByTime(10 * minute);
+      const held = holdAnswer(identify);
+      await startLookingUp(identify, "みほん");
+      await runLookup(firstLookup);
+      expect(identify).toHaveBeenCalledTimes(1);
+      held.resolve(answered([sampleShop]));
+      expect(await settle("みほん")).toEqual(notPublished);
+    });
+
+    test("始めたあとに止められていたら、AI を呼ばずに見分けの記録を消すこと", async () => {
+      await stop({ scope: "shop", shop: "みほん" });
+      await runLookup(firstLookup);
+      expect(identify).not.toHaveBeenCalled();
+      expect(await countRows()).toMatchObject({ lookups: 0, lookup_misses: 0, ai_calls: 0 });
+    });
+  });
+
+  describe("終わった見分けが、もう1度動いたとき", () => {
+    test("店が見つかっていたら、AI を呼び直さず、記録を変えないこと", async () => {
+      identify.mockResolvedValue(answered([sampleShop]));
+      await lookUp("みほん");
+      const before = await countRows();
+      await runFirstLookupAgain();
+      expect(identify).toHaveBeenCalledTimes(1);
+      expect(await countRows()).toEqual(before);
+    });
+
+    test("店が見つからなかったと書いてあれば、AI を呼び直さず、記録を変えないこと", async () => {
+      await lookUp("みほん");
+      const before = await countRows();
+      await runFirstLookupAgain();
+      expect(identify).toHaveBeenCalledTimes(1);
+      expect(await countRows()).toEqual(before);
     });
   });
 
@@ -521,6 +565,18 @@ describe("知らない呼び名の見分け", () => {
       expect(await settle("見本屋")).toEqual(unknownFor(30));
       expect(await countRows()).toMatchObject({ shops: 0, lookup_shops: 0 });
     });
+
+    test("同じ呼び名をすぐ聞き直されて同じ番号が付いても、忘れさせた見分けの答えを使わないこと", async () => {
+      vi.advanceTimersByTime(1);
+      const heldAgain = holdAnswer(identify);
+      await startLookingUp(identify, "みほん");
+      held.resolve(answered([sampleShop]));
+      await vi.waitFor(async () => expect(await countRows()).toMatchObject({ ai_call_usages: 1 }));
+      expect(await search("みほん")).toEqual(pending);
+      heldAgain.resolve(answered([]));
+      await finishWork();
+      expect(await search("みほん")).toEqual(unknownFor(30));
+    });
   });
 
   describe("1日の上限まで見分けたとき", () => {
@@ -581,6 +637,7 @@ const day = 86_400_000;
 const askingStep = { name: "AI に聞いて店を書く" };
 const stepError = new Error("切れた");
 const noonInJapan = new Date("2040-10-08T12:00:00+09:00");
+const firstLookup: StartedLookup = { lookupId: 1, startedAt: noonInJapan.getTime() };
 const pending = { answer: "pending", retryAfterSeconds: 60 };
 const stopped = { answer: "not_found", reason: "stopped", retryAfterSeconds: null };
 const overDailyLimit = {
@@ -659,6 +716,18 @@ const interruptLookup = (identify: Mock<ShopIdentifier["identify"]>, shop: strin
     holdAnswer(identify);
     await startLookingUp(identify, shop);
   });
+
+const runLookup = async (started: StartedLookup): Promise<void> => {
+  const instance = await env.LOOK_UP_SHOP.create({ params: started });
+  await vi.waitFor(async () =>
+    expect(await instance.status()).toMatchObject({ status: "complete" }),
+  );
+};
+
+const runFirstLookupAgain = async (): Promise<void> => {
+  await runLookup(firstLookup);
+  await getCatalogDurableObject(env).recordLookupFailure(firstLookup);
+};
 
 const stop = (target: StopTarget) => exports.DeveloperOperations.stop(target, "requested");
 
