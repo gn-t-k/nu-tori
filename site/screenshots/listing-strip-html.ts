@@ -40,12 +40,12 @@ const stripCss = (count: number) => `
   h1 span { color: var(--primary); white-space: nowrap; }
   .meal-time { position: absolute; background: #dcdafd; color: #7c7b8d; font-family: "MealTime", sans-serif; font-weight: 400; }
   .lines { left: 0; top: 0; }
-  .source { left: 100px; width: 1150px; height: 200px; }
-  .source .icon { left: 0; top: 10px; width: 180px; stroke: var(--primary); }
-  .source p { position: absolute; left: 250px; margin: 0; white-space: nowrap; }
-  .source .name { top: 0; font-size: 82px; font-weight: 900; line-height: 1.3; }
-  .source .role { top: 108px; font-size: 56px; font-weight: 700; line-height: 1.5; color: #55555c; }
-  h2 { left: 100px; top: 1428px; margin: 0; font-size: 58px; font-weight: 700; line-height: 1.3; color: var(--primary); }
+  h2 { left: 100px; top: 760px; margin: 0; font-size: 72px; font-weight: 700; line-height: 1.3; color: var(--primary); }
+  .source { left: 100px; width: 1150px; height: 260px; }
+  .source .icon { left: 0; top: 10px; width: 240px; stroke: var(--primary); }
+  .source p { position: absolute; left: 310px; margin: 0; white-space: nowrap; }
+  .source .name { top: 20px; font-size: 90px; font-weight: 900; line-height: 1.3; }
+  .source .role { top: 140px; font-size: 62px; font-weight: 700; line-height: 1.5; color: #55555c; }
 `;
 
 type Box = { x: number; y: number; width: number; height: number };
@@ -84,7 +84,7 @@ const ochazukeTime = { x: 291, y: 2038, text: "7:30" };
 
 const changedGuide = {
   from: { x: 48, y: 1748, width: 1224, height: 559 },
-  to: { left: 70, top: 2100, width: 1180, radius: 56 },
+  to: { left: 70, top: 860, width: 1180, radius: 56 },
   pfcRowY: 1999,
 };
 
@@ -121,15 +121,15 @@ const scenes: Record<AppStoreScreenshot["scene"], (images: ListingImages) => str
     ].join(""),
   sources: ({ screens }) =>
     [
-      ...nutritionSources.map(
-        ({ icon, name, role }, index) =>
-          `<div class="source" style="top: ${715 + index * 230}px"><svg class="icon" viewBox="0 0 100 100" fill="none" stroke-width="6" stroke-linecap="round" stroke-linejoin="round">${icon}</svg><p class="name">${name}</p><p class="role">${role}</p></div>`,
-      ),
       "<h2>AI が材料と量を見積もる</h2>",
       cutScreen(
         screens.dish,
-        { x: 60, y: 946, width: 1200, height: 1245 },
-        { left: 70, top: 1525, width: 1180, radius: 72 },
+        { x: 60, y: 946, width: 1200, height: 462 },
+        { left: 70, top: 890, width: 1180, radius: 72 },
+      ),
+      ...nutritionSources.map(
+        ({ icon, name, role }, index) =>
+          `<div class="source" style="top: ${1500 + index * 400}px"><svg class="icon" viewBox="0 0 100 100" fill="none" stroke-width="6" stroke-linecap="round" stroke-linejoin="round">${icon}</svg><p class="name">${name}</p><p class="role">${role}</p></div>`,
       ),
     ].join(""),
   "today-left": ({ screens }) =>
@@ -143,7 +143,7 @@ const scenes: Record<AppStoreScreenshot["scene"], (images: ListingImages) => str
       cutScreen(
         screens["daily-guide"],
         { x: 48, y: 1404, width: 1224, height: 1262 },
-        { left: 70, top: 760, width: 1180, radius: 56 },
+        { left: 70, top: 1480, width: 1180, radius: 56 },
       ),
       cutScreen(screens["step-guide"], changedGuide.from, changedGuide.to),
     ].join(""),
@@ -215,7 +215,7 @@ const flowLines = () => {
       const halfWidth = 26 + 50 * rough ** 0.7;
       const y =
         startY +
-        (guidePfcY - startY) * Math.min(1, x / 2500) ** 1.3 +
+        (guidePfcY - startY) * Math.min(1, x / settledAt) ** 1.3 +
         (order - 1) * (2 * halfWidth - 1) +
         Math.sin(x / 200 + order * 2.73) * 520 * rough ** 1.2;
       upper.push(`${x},${Math.round(y - halfWidth)}`);
