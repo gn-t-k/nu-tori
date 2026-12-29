@@ -1,10 +1,10 @@
 import type { SourcePage } from "../source-page";
-import { isKnownSize } from "./compare-sizes";
 import type { IndexedLine } from "./index-lines";
 import { overlapsHorizontally } from "./list-cells-above";
 import {
   fallingLayouts,
   listPossibleOwners,
+  listRowsOfFirstItem,
   type Owner,
   risingLayouts,
   topLayouts,
@@ -48,6 +48,15 @@ export const createOwnerFinder = (
     listPossibleOwners(tables, isLinked, layouts),
   );
   const sizes = new Map(tables.flatMap(({ rows }) => rows.map(({ line, size }) => [line, size])));
+  const linesMaybeOfMissedName = new Set(
+    tables
+      .filter(({ mayContinueSection }) => mayContinueSection)
+      .flatMap(({ names, rows }) =>
+        listRowsOfFirstItem(rows)
+          .filter(({ y }) => names.every(({ top }) => y < top))
+          .map(({ line }) => line),
+      ),
+  );
   const linesNamedOnRows = new Set(
     tables
       .filter(({ names }) => names.every(({ lines }) => lines.some((line) => sizes.has(line))))
@@ -55,6 +64,7 @@ export const createOwnerFinder = (
   );
   const findOwnerInTable = ({ row, line }: RowOnLine): WrittenName | undefined => {
     if (row.size === null || toLabel(row.size) !== sizes.get(line)) return undefined;
+    if (linesMaybeOfMissedName.has(line)) return undefined;
     const [rising, falling, top] = orderedOwners.map((owners) => owners.get(line));
     const risen = findOnly(rising);
     if (risen !== undefined && [falling, top].every((found) => !found || findOnly(found) === risen))
@@ -132,9 +142,11 @@ const isNoteOnlyOnSize = (note: LineText, itemNames: ReadonlySet<string>): boole
   return (
     amountInNote.test(before) &&
     ![...itemNames].some((name) => toLabel(before).includes(name)) &&
-    isKnownSize(toLabel(size))
+    regularSize.test(toLabel(size))
   );
 };
+
+const regularSize = /^(?:並|普通)(?:盛り?|サイズ)?(?:\d+g)?$/u;
 
 const amountInNote =
   /^(?:(?:(?:ソース|ルー|たれ|スープ|具|ご飯|ごはん|ライス|麺)[、・と]?)+の?量)?\s*[「『]?$/u;

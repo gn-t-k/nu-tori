@@ -151,13 +151,9 @@ const readOwners = (
       layout.isCentered && ((cut.head && index === 0) || (cut.tail && index === names.length - 1));
     const groups = starts
       .flatMap((start) => listGroups(rows, start, layout.order))
-      .filter((group) => {
-        const reachesCut =
-          layout.order === undefined ||
-          (cut.head && group.start === 0) ||
-          (cut.tail && group.end === rows.length);
-        return (isCut && reachesCut) || isAligned(name, group, layout, pitch);
-      });
+      .filter(
+        (group) => (isCut && layout.order === undefined) || isAligned(name, group, layout, pitch),
+      );
     starts = [...new Set(groups.map(({ end }) => end))];
     return { name, groups };
   });
@@ -199,6 +195,12 @@ const listGroups = (
   }
   return groups;
 };
+
+export const listRowsOfFirstItem = (rows: readonly SizeRow[]): readonly SizeRow[] =>
+  rows.slice(
+    0,
+    Math.max(...(["rising", "falling"] as const).map((order) => listGroups(rows, 0, order).length)),
+  );
 
 const isAligned = (
   { top, bottom, bottomWithNotes }: WrittenName,

@@ -494,6 +494,18 @@ describe("品名の無い行を、どの品の行と読むか", () => {
       ).toEqual([]);
     });
 
+    test("注記の大きさが並・普通でなければ、大きさを書いていない行を受けないこと", () => {
+      expect(["並", "並盛", "普通", "普通(300g)"].map(listReasonsWithoutSize)).toEqual([
+        [],
+        [],
+        [],
+        [],
+      ]);
+      expect(["大盛", "特盛", "小", "S"].map(listReasonsWithoutSize)).toEqual(
+        Array.from({ length: 4 }, () => ["name_not_on_line"]),
+      );
+    });
+
     test("注記の行がほかにあるか、注記に大きさのほかの品があれば、大きさを書いていない行を受けないこと", () => {
       const large = ["※大盛の場合", "900"];
       const sources = [
@@ -525,6 +537,9 @@ describe("品名の無い行を、どの品の行と読むか", () => {
     });
   });
 });
+
+const listReasonsWithoutSize = (sizeInNote: string) =>
+  listNoteReasons([[`※${sizeInNote}の場合`, "700"]], null);
 
 const placeRight = (texts: readonly string[], line: number) =>
   lineOf(texts, line).map((moved) => ({ ...moved, x: moved.x + 300 }));
