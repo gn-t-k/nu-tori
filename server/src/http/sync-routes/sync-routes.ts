@@ -199,6 +199,7 @@ const routes = new OpenAPIHono<{ Bindings: Env; Variables: RequestLogVariables }
             )
             .openapi({
               type: "array",
+              minItems: 1,
               items: { type: "string" },
               param: { required: true },
               description: "取りに行く記録の種類。サーバーの知らない種類は読み飛ばす",
