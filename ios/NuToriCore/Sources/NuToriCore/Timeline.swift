@@ -296,15 +296,30 @@ public struct Timeline: Sendable {
             }
         }
 
-        fileprivate var mealIds: [UUID] {
+        public enum OwnRecord: Sendable {
+            case weight(WeightRecord)
+            case meal(MealCard)
+            case sentText(SentTextBubble)
+        }
+
+        var ownRecord: OwnRecord? {
             switch self {
+            case .weightRecord(let record): .weight(record)
+            case .meal(let card): .meal(card)
+            case .sentText(let bubble): .sentText(bubble)
+            case .rejectedWeightLine, .rejectedMealLine, .rejectedSentTextLine, .notice,
+                .goalSetupNotice, .weeklyReviewCard, .dailyGuideChangeNotice, .goalNotice, .reply,
+                .personalNoteReading, .mealFeedback, .subscriptionNotice, .reminderGuide,
+                .missingMealQuestion:
+                nil
+            }
+        }
+
+        fileprivate var mealIds: [UUID] {
+            switch ownRecord {
             case .meal(let card): [card.meal.id]
             case .sentText(let bubble): bubble.meals.map(\.meal.id)
-            case .weightRecord, .rejectedWeightLine, .rejectedMealLine, .notice, .goalSetupNotice,
-                .weeklyReviewCard, .dailyGuideChangeNotice, .goalNotice, .rejectedSentTextLine,
-                .reply, .personalNoteReading, .mealFeedback, .subscriptionNotice,
-                .reminderGuide, .missingMealQuestion:
-                []
+            case .weight, nil: []
             }
         }
 
