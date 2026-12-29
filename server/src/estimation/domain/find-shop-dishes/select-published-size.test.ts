@@ -51,6 +51,38 @@ describe("公表値を使う大きさを1つに決める", () => {
     });
   });
 
+  describe("返った品名に、かっこで添えた言葉があるとき", () => {
+    test("聞いた言葉にその中身が無ければ使わないこと", () => {
+      expect(
+        ["見本丼（お子様用）", "見本丼【お子様用】", "見本丼[お子様用]"].map((name) =>
+          selectSizeOf({ size: "並盛" }, { items: [createItem(["並盛"], { name })] }),
+        ),
+      ).toEqual([undefined, undefined, undefined]);
+    });
+
+    test("大きさが書かれず、ふつうの大きさがあっても使わないこと", () => {
+      expect(
+        selectSizeOf(
+          {},
+          { match: "name", items: [createItem(["並盛", "大盛"], { name: "見本丼（お子様用）" })] },
+        ),
+      ).toBeUndefined();
+    });
+
+    test("聞いた品か大きさの言葉にその中身があれば使うこと", () => {
+      expect([
+        selectSizeOf(
+          { item: "見本丼 おこさま用" },
+          { items: [createItem(["並盛"], { name: "見本丼（オコサマ用）" })] },
+        ),
+        selectSizeOf(
+          { size: "並盛" },
+          { items: [createItem(["並盛"], { name: "見本丼（並盛）" })] },
+        ),
+      ]).toEqual(["並盛", "並盛"]);
+    });
+  });
+
   describe("大きさが書かれず、品だけが決まって返ったとき", () => {
     test("ふつうの大きさがちょうど1つなら、それを使うこと", () => {
       expect(

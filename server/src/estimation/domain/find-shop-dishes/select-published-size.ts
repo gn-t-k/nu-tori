@@ -12,7 +12,12 @@ export const selectPublishedSize = (
   found: FoundShopItems,
 ): PublishedSize | undefined => {
   const [item, ...otherItems] = found.items;
-  if (item === undefined || otherItems.length > 0 || found.omittedItems > 0) {
+  if (
+    item === undefined ||
+    otherItems.length > 0 ||
+    found.omittedItems > 0 ||
+    !wasAskedWithBrackets(asked, item)
+  ) {
     return undefined;
   }
   const size = selectSize(asked, found.match, item);
@@ -31,6 +36,15 @@ export const selectPublishedSize = (
         nutrients: size.nutrients,
       };
 };
+
+// 外食サーバーは、かっこの中を除いて合えば、「（お子様用）」のような別の品も exact で返す
+const wasAskedWithBrackets = (
+  { item, size = "" }: Pick<IdentifiedShopItem, "item" | "size">,
+  { name }: ShopItem,
+): boolean =>
+  [...name.normalize("NFKC").matchAll(/[([<〈【](.*?)[)\]>〉】]/gu)].every(([, bracketed = ""]) =>
+    toKey(`${item}${size}`).includes(toKey(bracketed)),
+  );
 
 const selectSize = (
   asked: Pick<IdentifiedShopItem, "item" | "size">,
