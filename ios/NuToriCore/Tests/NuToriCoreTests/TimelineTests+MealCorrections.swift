@@ -70,26 +70,22 @@ extension TimelineTests {
         ) throws -> ReplyMealCorrections? {
             let sentText = try SentText.fixture("半分残した", sentAt: "2026-09-24T13:00:00+09:00")
             let today = CalendarDay(year: 2026, month: 9, day: 24)
-            let timeline = Timeline(
-                input: Timeline.Input(
-                    goalRecords: .fixture(), rejectedLines: [],
-                    meals: deletesMeal ? [] : [card(dishes: dishes ?? [curry, salad])], notices: [],
-                    usualWeighingTime: nil,
-                    undelivered: UndeliveredRecords(
-                        pendingEntries: pending, kinds: RecordKindRegistry.ok().synced),
-                    conversation: Timeline.Conversation(
-                        sentTexts: [sentText],
-                        statuses: [
-                            sentText.id: SentTextStatus(
-                                classification: .conversation, reply: .replied)
-                        ],
-                        replies: [
-                            AiUtterance(
-                                id: UUID(), body: "直しました。", sentTextId: sentText.id,
-                                mealIds: [meal.id], mealCorrections: corrections,
-                                mealCorrectionsUndo: undo)
-                        ], streams: [:]), subscriptionNotices: [], reminderGuides: []),
-                firstDay: today, today: today)
+            let timeline = Timeline.fixture(
+                meals: deletesMeal ? [] : [card(dishes: dishes ?? [curry, salad])],
+                undelivered: UndeliveredRecords(
+                    pendingEntries: pending, kinds: RecordKindRegistry.ok().synced),
+                conversation: Timeline.Conversation(
+                    sentTexts: [sentText],
+                    statuses: [
+                        sentText.id: SentTextStatus(
+                            classification: .conversation, reply: .replied)
+                    ],
+                    replies: [
+                        AiUtterance(
+                            id: UUID(), body: "直しました。", sentTextId: sentText.id,
+                            mealIds: [meal.id], mealCorrections: corrections,
+                            mealCorrectionsUndo: undo)
+                    ], streams: [:]), firstDay: today, today: today)
             let replies = timeline.days.flatMap(\.items).compactMap { item in
                 if case .reply(let reply) = item { reply } else { nil }
             }

@@ -37,24 +37,20 @@ extension TimelineTests {
             night = try .manual(72.6, at: "2026-09-24T22:00:00+09:00", in: "Asia/Tokyo")
             afterWeight = try .fixture("体重が減った", sentAt: "2026-09-24T22:10:00+09:00")
             let replied = SentTextStatus(classification: .conversation, reply: .replied)
-            timeline = Timeline(
-                input: Timeline.Input(
-                    goalRecords: .fixture(weightRecords: [morning, evening, night]),
-                    rejectedLines: [], meals: [breakfast, snack], notices: [notice],
-                    usualWeighingTime: nil,
-                    undelivered: .none,
-                    conversation: Timeline.Conversation(
-                        sentTexts: [
-                            question, thanks, lunchText, snackQuestion, afterWeight,
-                        ],
-                        statuses: [
-                            question.id: replied, thanks.id: replied,
-                            lunchText.id: SentTextStatus(
-                                classification: .meal, reply: .notRequested),
-                            snackQuestion.id: replied, afterWeight.id: replied,
-                        ],
-                        replies: [reply, snackReply], streams: [:]), subscriptionNotices: [],
-                    reminderGuides: []),
+            timeline = Timeline.fixture(
+                goalRecords: .fixture(weightRecords: [morning, evening, night]),
+                meals: [breakfast, snack], notices: [notice],
+                conversation: Timeline.Conversation(
+                    sentTexts: [
+                        question, thanks, lunchText, snackQuestion, afterWeight,
+                    ],
+                    statuses: [
+                        question.id: replied, thanks.id: replied,
+                        lunchText.id: SentTextStatus(
+                            classification: .meal, reply: .notRequested),
+                        snackQuestion.id: replied, afterWeight.id: replied,
+                    ],
+                    replies: [reply, snackReply], streams: [:]),
                 firstDay: CalendarDay(year: 2026, month: 9, day: 24),
                 today: CalendarDay(year: 2026, month: 9, day: 24))
         }

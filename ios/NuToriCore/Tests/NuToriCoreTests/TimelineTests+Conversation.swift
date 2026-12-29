@@ -13,13 +13,9 @@ extension TimelineTests {
             conversation: Timeline.Conversation,
             firstDay: CalendarDay = day
         ) -> Timeline {
-            Timeline(
-                input: Timeline.Input(
-                    goalRecords: .fixture(weightRecords: weightRecords), rejectedLines: [],
-                    meals: meals, notices: [], usualWeighingTime: nil, undelivered: .none,
-                    conversation: conversation,
-                    subscriptionNotices: [], reminderGuides: []),
-                firstDay: firstDay, today: day)
+            Timeline.fixture(
+                goalRecords: .fixture(weightRecords: weightRecords), meals: meals,
+                conversation: conversation, firstDay: firstDay, today: day)
         }
 
         static func writtenMeal(

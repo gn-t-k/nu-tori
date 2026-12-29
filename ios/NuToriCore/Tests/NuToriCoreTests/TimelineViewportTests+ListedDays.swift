@@ -25,12 +25,8 @@ extension TimelineViewportTests {
                             inputSource: .manual, version: 1))
                 }
             }
-            return Timeline(
-                input: Timeline.Input(
-                    goalRecords: .fixture(weightRecords: records), rejectedLines: [], meals: [],
-                    notices: [], usualWeighingTime: nil, undelivered: .none, conversation: .none,
-                    subscriptionNotices: [], reminderGuides: []),
-                firstDay: firstDay, today: today
+            return Timeline.fixture(
+                goalRecords: .fixture(weightRecords: records), firstDay: firstDay, today: today
             ).days
         }
 

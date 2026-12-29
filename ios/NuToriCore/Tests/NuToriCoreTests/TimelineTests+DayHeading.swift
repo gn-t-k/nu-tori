@@ -6,16 +6,11 @@ extension TimelineTests {
     @Suite("日の見出し")
     struct DayHeading {
         static func day(_ day: Int) throws -> Timeline.Day {
-            let timeline = Timeline(
-                input: Timeline.Input(
-                    goalRecords: .fixture(weightRecords: [
-                        try .manual(72.4, at: "2026-09-23T07:12:00+09:00", in: "Asia/Tokyo")
-                    ]), rejectedLines: [], meals: [], notices: [], usualWeighingTime: nil,
-                    undelivered: .none,
-                    conversation: .none, subscriptionNotices: [], reminderGuides: []),
-                firstDay: CalendarDay(year: 2026, month: 9, day: 23),
-                today: CalendarDay(year: 2026, month: 9, day: 25)
-            )
+            let timeline = Timeline.fixture(
+                goalRecords: .fixture(weightRecords: [
+                    try .manual(72.4, at: "2026-09-23T07:12:00+09:00", in: "Asia/Tokyo")
+                ]), firstDay: CalendarDay(year: 2026, month: 9, day: 23),
+                today: CalendarDay(year: 2026, month: 9, day: 25))
             return try #require(
                 timeline.days.first { $0.day == CalendarDay(year: 2026, month: 9, day: day) })
         }

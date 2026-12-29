@@ -14,19 +14,14 @@ extension TimelineTests {
 
         init() throws {
             record = try .manual(67.9, at: "2026-11-19T07:00:00+09:00", in: "Asia/Tokyo")
-            timeline = Timeline(
-                input: Timeline.Input(
-                    goalRecords: .fixture(goals: [], weightRecords: [record]),
-                    rejectedLines: [], meals: [], notices: [], usualWeighingTime: nil,
-                    undelivered: .none,
-                    conversation: .none,
-                    subscriptionNotices: [
-                        SubscriptionNotice(
-                            kind: .freeTrialEndsSoon,
-                            day: Self.threeDaysLeftDay),
-                        SubscriptionNotice(kind: .freeTrialLastDay, day: Self.lastDay),
-                    ], reminderGuides: []),
-                firstDay: Self.firstDay, today: Self.lastDay)
+            timeline = Timeline.fixture(
+                goalRecords: .fixture(goals: [], weightRecords: [record]),
+                subscriptionNotices: [
+                    SubscriptionNotice(
+                        kind: .freeTrialEndsSoon,
+                        day: Self.threeDaysLeftDay),
+                    SubscriptionNotice(kind: .freeTrialLastDay, day: Self.lastDay),
+                ], firstDay: Self.firstDay, today: Self.lastDay)
         }
 
         @Test("その日の記録より上の、タイムラインの先頭に置くこと")

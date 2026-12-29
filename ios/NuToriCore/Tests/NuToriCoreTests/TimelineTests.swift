@@ -12,15 +12,9 @@ struct TimelineTests {
             let timeline: Timeline
 
             init() {
-                timeline = Timeline(
-                    input: Timeline.Input(
-                        goalRecords: .fixture(), rejectedLines: [], meals: [],
-                        notices: [], usualWeighingTime: nil, undelivered: .none,
-                        conversation: .none,
-                        subscriptionNotices: [], reminderGuides: []),
+                timeline = Timeline.fixture(
                     firstDay: CalendarDay(year: 2026, month: 9, day: 23),
-                    today: CalendarDay(year: 2026, month: 9, day: 25)
-                )
+                    today: CalendarDay(year: 2026, month: 9, day: 25))
             }
 
             @Test("使い始めた日から今日まで1日ずつ並べること")
@@ -48,16 +42,11 @@ struct TimelineTests {
             let timeline: Timeline
 
             init() throws {
-                timeline = Timeline(
-                    input: Timeline.Input(
-                        goalRecords: .fixture(weightRecords: [
-                            try .manual(72.4, at: "2026-09-25T07:12:00+09:00", in: "Asia/Tokyo")
-                        ]), rejectedLines: [], meals: [], notices: [], usualWeighingTime: nil,
-                        undelivered: .none,
-                        conversation: .none, subscriptionNotices: [], reminderGuides: []),
-                    firstDay: CalendarDay(year: 2026, month: 9, day: 23),
-                    today: CalendarDay(year: 2026, month: 9, day: 24)
-                )
+                timeline = Timeline.fixture(
+                    goalRecords: .fixture(weightRecords: [
+                        try .manual(72.4, at: "2026-09-25T07:12:00+09:00", in: "Asia/Tokyo")
+                    ]), firstDay: CalendarDay(year: 2026, month: 9, day: 23),
+                    today: CalendarDay(year: 2026, month: 9, day: 24))
             }
 
             @Test("記録のある先の日まで並べること")
@@ -76,17 +65,12 @@ struct TimelineTests {
             let timeline: Timeline
 
             init() throws {
-                timeline = Timeline(
-                    input: Timeline.Input(
-                        goalRecords: .fixture(weightRecords: [
-                            try .imported(
-                                73.0, at: "2026-09-20T06:48:00+09:00", in: "Asia/Tokyo")
-                        ]), rejectedLines: [], meals: [], notices: [], usualWeighingTime: nil,
-                        undelivered: .none,
-                        conversation: .none, subscriptionNotices: [], reminderGuides: []),
-                    firstDay: CalendarDay(year: 2026, month: 9, day: 23),
-                    today: CalendarDay(year: 2026, month: 9, day: 23)
-                )
+                timeline = Timeline.fixture(
+                    goalRecords: .fixture(weightRecords: [
+                        try .imported(
+                            73.0, at: "2026-09-20T06:48:00+09:00", in: "Asia/Tokyo")
+                    ]), firstDay: CalendarDay(year: 2026, month: 9, day: 23),
+                    today: CalendarDay(year: 2026, month: 9, day: 23))
             }
 
             @Test("使い始める前の記録を並べないこと")
@@ -101,15 +85,9 @@ struct TimelineTests {
             let timeline: Timeline
 
             init() {
-                timeline = Timeline(
-                    input: Timeline.Input(
-                        goalRecords: .fixture(), rejectedLines: [], meals: [],
-                        notices: [], usualWeighingTime: nil, undelivered: .none,
-                        conversation: .none,
-                        subscriptionNotices: [], reminderGuides: []),
+                timeline = Timeline.fixture(
                     firstDay: CalendarDay(year: 2026, month: 9, day: 24),
-                    today: CalendarDay(year: 2026, month: 9, day: 23)
-                )
+                    today: CalendarDay(year: 2026, month: 9, day: 23))
             }
 
             @Test("使い始めた日だけを並べること")
@@ -131,15 +109,10 @@ struct TimelineTests {
                 tokyoMorning = try .manual(72.4, at: "2026-09-24T08:00:00+09:00", in: "Asia/Tokyo")
                 losAngelesMorning = try .manual(
                     72.6, at: "2026-09-24T07:00:00-07:00", in: "America/Los_Angeles")
-                timeline = Timeline(
-                    input: Timeline.Input(
-                        goalRecords: .fixture(weightRecords: [losAngelesMorning, tokyoMorning]),
-                        rejectedLines: [], meals: [], notices: [], usualWeighingTime: nil,
-                        undelivered: .none,
-                        conversation: .none, subscriptionNotices: [], reminderGuides: []),
+                timeline = Timeline.fixture(
+                    goalRecords: .fixture(weightRecords: [losAngelesMorning, tokyoMorning]),
                     firstDay: CalendarDay(year: 2026, month: 9, day: 23),
-                    today: CalendarDay(year: 2026, month: 9, day: 24)
-                )
+                    today: CalendarDay(year: 2026, month: 9, day: 24))
             }
 
             @Test("記録したときのタイムゾーンでの日に入れること")
@@ -174,15 +147,10 @@ struct TimelineTests {
                 let rejected = try WeightRecord.manual(
                     72.4, at: "2026-09-24T07:12:00+09:00", in: "Asia/Tokyo", version: 1)
                 line = RejectedWeightLine(record: rejected, serverHasValue: false)
-                timeline = Timeline(
-                    input: Timeline.Input(
-                        goalRecords: .fixture(weightRecords: [after, before]),
-                        rejectedLines: [.weight(line)], meals: [], notices: [],
-                        usualWeighingTime: nil, undelivered: .none,
-                        conversation: .none, subscriptionNotices: [], reminderGuides: []),
-                    firstDay: PlacingRejectedLines.day,
-                    today: PlacingRejectedLines.day
-                )
+                timeline = Timeline.fixture(
+                    goalRecords: .fixture(weightRecords: [after, before]),
+                    rejectedLines: [.weight(line)], firstDay: PlacingRejectedLines.day,
+                    today: PlacingRejectedLines.day)
             }
 
             @Test("作った記録の時刻の位置に、行を置くこと")
@@ -206,15 +174,10 @@ struct TimelineTests {
                 restored = try .manual(
                     72.4, at: "2026-09-24T07:12:00+09:00", in: "Asia/Tokyo", version: 2)
                 line = RejectedWeightLine(record: restored, serverHasValue: true)
-                timeline = Timeline(
-                    input: Timeline.Input(
-                        goalRecords: .fixture(weightRecords: [restored, first]),
-                        rejectedLines: [.weight(line)], meals: [], notices: [],
-                        usualWeighingTime: nil, undelivered: .none,
-                        conversation: .none, subscriptionNotices: [], reminderGuides: []),
-                    firstDay: PlacingRejectedLines.day,
-                    today: PlacingRejectedLines.day
-                )
+                timeline = Timeline.fixture(
+                    goalRecords: .fixture(weightRecords: [restored, first]),
+                    rejectedLines: [.weight(line)], firstDay: PlacingRejectedLines.day,
+                    today: PlacingRejectedLines.day)
             }
 
             @Test("その値の記録のすぐ下に、行を置くこと")
@@ -239,15 +202,10 @@ struct TimelineTests {
                 let corrected = try WeightRecord.manual(
                     72.4, at: "2026-09-24T07:12:00+09:00", in: "Asia/Tokyo", version: 2)
                 line = RejectedWeightLine(record: corrected, serverHasValue: false)
-                timeline = Timeline(
-                    input: Timeline.Input(
-                        goalRecords: .fixture(weightRecords: [after, before]),
-                        rejectedLines: [.weight(line)], meals: [], notices: [],
-                        usualWeighingTime: nil, undelivered: .none,
-                        conversation: .none, subscriptionNotices: [], reminderGuides: []),
-                    firstDay: PlacingRejectedLines.day,
-                    today: PlacingRejectedLines.day
-                )
+                timeline = Timeline.fixture(
+                    goalRecords: .fixture(weightRecords: [after, before]),
+                    rejectedLines: [.weight(line)], firstDay: PlacingRejectedLines.day,
+                    today: PlacingRejectedLines.day)
             }
 
             @Test("版でなく、サーバーの値の有無で決めて、記録の時刻の位置に行を置くこと")
@@ -267,15 +225,9 @@ struct TimelineTests {
                 let rejected = try WeightRecord.manual(
                     72.4, at: "2026-09-25T07:12:00+09:00", in: "Asia/Tokyo", version: 1)
                 let line = RejectedWeightLine(record: rejected, serverHasValue: false)
-                timeline = Timeline(
-                    input: Timeline.Input(
-                        goalRecords: .fixture(), rejectedLines: [.weight(line)],
-                        meals: [], notices: [], usualWeighingTime: nil, undelivered: .none,
-                        conversation: .none,
-                        subscriptionNotices: [], reminderGuides: []),
-                    firstDay: PlacingRejectedLines.day,
-                    today: CalendarDay(year: 2026, month: 9, day: 25)
-                )
+                timeline = Timeline.fixture(
+                    rejectedLines: [.weight(line)], firstDay: PlacingRejectedLines.day,
+                    today: CalendarDay(year: 2026, month: 9, day: 25))
             }
 
             @Test("その日にだけ置くこと")
@@ -292,16 +244,11 @@ struct TimelineTests {
             let timeline: Timeline
 
             init() throws {
-                timeline = Timeline(
-                    input: Timeline.Input(
-                        goalRecords: .fixture(weightRecords: [
-                            try .manual(72.4, at: "2026-09-24T07:12:00+09:00", in: "Asia/Tokyo")
-                        ]), rejectedLines: [], meals: [], notices: [], usualWeighingTime: nil,
-                        undelivered: .none,
-                        conversation: .none, subscriptionNotices: [], reminderGuides: []),
-                    firstDay: CalendarDay(year: 2026, month: 9, day: 23),
-                    today: CalendarDay(year: 2026, month: 9, day: 24)
-                )
+                timeline = Timeline.fixture(
+                    goalRecords: .fixture(weightRecords: [
+                        try .manual(72.4, at: "2026-09-24T07:12:00+09:00", in: "Asia/Tokyo")
+                    ]), firstDay: CalendarDay(year: 2026, month: 9, day: 23),
+                    today: CalendarDay(year: 2026, month: 9, day: 24))
             }
 
             @Test("体重を記録した日だけ、記録したことを持つこと")
@@ -317,17 +264,11 @@ struct TimelineTests {
             init() throws {
                 let rejected = try WeightRecord.manual(
                     72.4, at: "2026-09-24T07:12:00+09:00", in: "Asia/Tokyo", version: 1)
-                timeline = Timeline(
-                    input: Timeline.Input(
-                        goalRecords: .fixture(),
-                        rejectedLines: [
-                            .weight(RejectedWeightLine(record: rejected, serverHasValue: false))
-                        ], meals: [], notices: [], usualWeighingTime: nil, undelivered: .none,
-                        conversation: .none,
-                        subscriptionNotices: [], reminderGuides: []),
-                    firstDay: CalendarDay(year: 2026, month: 9, day: 24),
-                    today: CalendarDay(year: 2026, month: 9, day: 24)
-                )
+                timeline = Timeline.fixture(
+                    rejectedLines: [
+                        .weight(RejectedWeightLine(record: rejected, serverHasValue: false))
+                    ], firstDay: CalendarDay(year: 2026, month: 9, day: 24),
+                    today: CalendarDay(year: 2026, month: 9, day: 24))
             }
 
             @Test("記録したことにしないこと")
@@ -344,15 +285,9 @@ struct TimelineTests {
             let timeline: Timeline
 
             init() {
-                timeline = Timeline(
-                    input: Timeline.Input(
-                        goalRecords: .fixture(), rejectedLines: [], meals: [],
-                        notices: [], usualWeighingTime: nil, undelivered: .none,
-                        conversation: .none,
-                        subscriptionNotices: [], reminderGuides: []),
+                timeline = Timeline.fixture(
                     firstDay: CalendarDay(year: 2026, month: 9, day: 24),
-                    today: CalendarDay(year: 2026, month: 9, day: 24)
-                )
+                    today: CalendarDay(year: 2026, month: 9, day: 24))
             }
 
             @Test("代表値が無いこと")
@@ -368,20 +303,15 @@ struct TimelineTests {
 
             init() throws {
                 earliest = try .imported(72.3, at: "2026-09-24T06:48:00+09:00", in: "Asia/Tokyo")
-                timeline = Timeline(
-                    input: Timeline.Input(
-                        goalRecords: .fixture(weightRecords: [
-                            try .manual(
-                                72.4, at: "2026-09-24T07:12:00+09:00", in: "Asia/Tokyo"),
-                            earliest,
-                            try .manual(
-                                72.9, at: "2026-09-24T21:30:00+09:00", in: "Asia/Tokyo"),
-                        ]), rejectedLines: [], meals: [], notices: [], usualWeighingTime: nil,
-                        undelivered: .none,
-                        conversation: .none, subscriptionNotices: [], reminderGuides: []),
-                    firstDay: CalendarDay(year: 2026, month: 9, day: 24),
-                    today: CalendarDay(year: 2026, month: 9, day: 24)
-                )
+                timeline = Timeline.fixture(
+                    goalRecords: .fixture(weightRecords: [
+                        try .manual(
+                            72.4, at: "2026-09-24T07:12:00+09:00", in: "Asia/Tokyo"),
+                        earliest,
+                        try .manual(
+                            72.9, at: "2026-09-24T21:30:00+09:00", in: "Asia/Tokyo"),
+                    ]), firstDay: CalendarDay(year: 2026, month: 9, day: 24),
+                    today: CalendarDay(year: 2026, month: 9, day: 24))
             }
 
             @Test("その日の最初の記録を代表にすること")

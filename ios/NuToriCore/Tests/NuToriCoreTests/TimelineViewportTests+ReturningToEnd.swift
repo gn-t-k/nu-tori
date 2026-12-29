@@ -15,15 +15,10 @@ extension TimelineViewportTests {
                         eatenAt: "2026-10-13T12:\(10 + minute):00+09:00", status: nil)
                 }
                 days = (0...count).map { added in
-                    Timeline(
-                        input: Timeline.Input(
-                            goalRecords: .fixture(),
-                            rejectedLines: [], meals: Array(meals.prefix(added)), notices: [],
-                            usualWeighingTime: nil,
-                            undelivered: .none,
-                            conversation: Timeline.Conversation(
-                                sentTexts: [], statuses: [:], replies: [], streams: [:]),
-                            subscriptionNotices: [], reminderGuides: []),
+                    Timeline.fixture(
+                        meals: Array(meals.prefix(added)),
+                        conversation: Timeline.Conversation(
+                            sentTexts: [], statuses: [:], replies: [], streams: [:]),
                         firstDay: TimelineViewportTests.today, today: TimelineViewportTests.today
                     ).days
                 }
@@ -220,13 +215,9 @@ extension TimelineViewportTests {
 
             init() throws {
                 let notice = try Notice.missedWeightRecord(issuedAt: "2026-10-13T08:15:00+09:00")
-                let timeline = Timeline(
-                    input: Timeline.Input(
-                        goalRecords: .fixture(), rejectedLines: [], meals: [],
-                        notices: [notice], usualWeighingTime: nil, undelivered: .none,
-                        conversation: .none,
-                        subscriptionNotices: [], reminderGuides: []),
-                    firstDay: TimelineViewportTests.yesterday, today: TimelineViewportTests.today)
+                let timeline = Timeline.fixture(
+                    notices: [notice], firstDay: TimelineViewportTests.yesterday,
+                    today: TimelineViewportTests.today)
                 card = .notice(
                     NoticeCard(notice: notice, form: .awaitingAnswer, usualWeighingTime: nil))
                 viewport = TimelineViewportTests.scrolledAway()
@@ -251,12 +242,7 @@ extension TimelineViewportTests {
             let instructions: [TimelineViewport.Instruction]
 
             init() {
-                let timeline = Timeline(
-                    input: Timeline.Input(
-                        goalRecords: .fixture(), rejectedLines: [], meals: [],
-                        notices: [], usualWeighingTime: nil, undelivered: .none,
-                        conversation: .none,
-                        subscriptionNotices: [], reminderGuides: []),
+                let timeline = Timeline.fixture(
                     firstDay: TimelineViewportTests.yesterday, today: TimelineViewportTests.today)
                 viewport = TimelineViewportTests.scrolledAway()
                 instructions = viewport.reminderOpened(.timelineEnd, in: timeline)

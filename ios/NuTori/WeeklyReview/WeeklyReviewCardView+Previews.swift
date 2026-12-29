@@ -16,19 +16,15 @@
             case deferred
 
             var card: WeeklyReviewCard? {
-                let timeline = Timeline(
-                    input: Timeline.Input(
-                        goalRecords: GoalRecords(
-                            goals: [.sampleWeeklyReviewed],
-                            dailyGuides: [.sampleFirst, .sampleReviewed],
-                            expenditureEstimates: [.sampleFirst, .sampleReviewed],
-                            weeklyReviews: [review], weightTrend: .sampleWeeklyReviewed,
-                            weightRecords: WeightRecord.sampleWeeklyReviewedWeek),
-                        rejectedLines: [], meals: MealCard.sampleWeeklyReviewedWeek, notices: [],
-                        usualWeighingTime: nil,
-                        undelivered: .none, conversation: .none, subscriptionNotices: [],
-                        reminderGuides: []),
-                    firstDay: Goal.sampleWeeklyReviewed.startedDay, today: .sampleToday)
+                let timeline = Timeline.sample(
+                    goalRecords: GoalRecords(
+                        goals: [.sampleWeeklyReviewed],
+                        dailyGuides: [.sampleFirst, .sampleReviewed],
+                        expenditureEstimates: [.sampleFirst, .sampleReviewed],
+                        weeklyReviews: [review], weightTrend: .sampleWeeklyReviewed,
+                        weightRecords: WeightRecord.sampleWeeklyReviewedWeek),
+                    meals: MealCard.sampleWeeklyReviewedWeek,
+                    firstDay: Goal.sampleWeeklyReviewed.startedDay)
                 return timeline.days.lazy.flatMap(\.items).compactMap { item in
                     if case .weeklyReviewCard(let card) = item { card } else { nil }
                 }.first

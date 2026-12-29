@@ -14,18 +14,13 @@
             case withoutGoal
 
             var timeline: Timeline {
-                Timeline(
-                    input: Timeline.Input(
-                        goalRecords: GoalRecords(
-                            goals: goals, dailyGuides: goals.map { .sample(for: $0) },
-                            expenditureEstimates: [], weeklyReviews: [], weightTrend: nil,
-                            weightRecords: Self.weightRecords),
-                        rejectedLines: [], meals: Self.meals, notices: [],
-                        usualWeighingTime: nil, undelivered: .none, conversation: .none,
-                        subscriptionNotices: [], reminderGuides: []),
+                Timeline.sample(
+                    goalRecords: GoalRecords(
+                        goals: goals, dailyGuides: goals.map { .sample(for: $0) },
+                        expenditureEstimates: [], weeklyReviews: [], weightTrend: nil,
+                        weightRecords: Self.weightRecords), meals: Self.meals,
                     firstDay: self == .secondDay
-                        ? CalendarDay.sampleToday.advanced(by: -1) : Self.startedDay,
-                    today: .sampleToday)
+                        ? CalendarDay.sampleToday.advanced(by: -1) : Self.startedDay)
             }
 
             private var goals: [Goal] {

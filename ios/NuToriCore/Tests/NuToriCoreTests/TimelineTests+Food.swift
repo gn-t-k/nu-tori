@@ -14,20 +14,14 @@ extension TimelineTests {
             let timeline: Timeline
 
             init() throws {
-                timeline = Timeline(
-                    input: Timeline.Input(
-                        goalRecords: .fixture(), rejectedLines: [],
-                        meals: [
-                            try .fixture(
-                                eatenAt: "2026-09-23T19:40:00+09:00",
-                                sentAt: "2026-09-24T08:00:00+09:00", status: .estimated,
-                                nutrients: FoodOfDay.nutrients)
-                        ], notices: [], usualWeighingTime: nil, undelivered: .none,
-                        conversation: .none,
-                        subscriptionNotices: [], reminderGuides: []),
-                    firstDay: CalendarDay(year: 2026, month: 9, day: 23),
-                    today: CalendarDay(year: 2026, month: 9, day: 24)
-                )
+                timeline = Timeline.fixture(
+                    meals: [
+                        try .fixture(
+                            eatenAt: "2026-09-23T19:40:00+09:00",
+                            sentAt: "2026-09-24T08:00:00+09:00", status: .estimated,
+                            nutrients: FoodOfDay.nutrients)
+                    ], firstDay: CalendarDay(year: 2026, month: 9, day: 23),
+                    today: CalendarDay(year: 2026, month: 9, day: 24))
             }
 
             @Test("カードは送った日に置き、食べた量は撮った日に入れること")
@@ -48,20 +42,14 @@ extension TimelineTests {
             let timeline: Timeline
 
             init() throws {
-                timeline = Timeline(
-                    input: Timeline.Input(
-                        goalRecords: .fixture(), rejectedLines: [],
-                        meals: [
-                            try .fixture(
-                                eatenAt: "2026-09-22T19:40:00+09:00",
-                                sentAt: "2026-09-23T08:00:00+09:00", status: .estimated,
-                                nutrients: FoodOfDay.nutrients)
-                        ], notices: [], usualWeighingTime: nil, undelivered: .none,
-                        conversation: .none,
-                        subscriptionNotices: [], reminderGuides: []),
-                    firstDay: CalendarDay(year: 2026, month: 9, day: 23),
-                    today: CalendarDay(year: 2026, month: 9, day: 23)
-                )
+                timeline = Timeline.fixture(
+                    meals: [
+                        try .fixture(
+                            eatenAt: "2026-09-22T19:40:00+09:00",
+                            sentAt: "2026-09-23T08:00:00+09:00", status: .estimated,
+                            nutrients: FoodOfDay.nutrients)
+                    ], firstDay: CalendarDay(year: 2026, month: 9, day: 23),
+                    today: CalendarDay(year: 2026, month: 9, day: 23))
             }
 
             @Test("カードは並べても、日の食べた量にも丸にも入れないこと")
@@ -77,20 +65,14 @@ extension TimelineTests {
             let timeline: Timeline
 
             init() throws {
-                timeline = Timeline(
-                    input: Timeline.Input(
-                        goalRecords: .fixture(), rejectedLines: [],
-                        meals: [
-                            try .fixture(
-                                eatenAt: "2026-09-24T08:00:00+09:00", status: .estimated,
-                                nutrients: FoodOfDay.nutrients),
-                            try .fixture(eatenAt: "2026-09-24T12:00:00+09:00", status: .estimating),
-                        ], notices: [], usualWeighingTime: nil, undelivered: .none,
-                        conversation: .none,
-                        subscriptionNotices: [], reminderGuides: []),
-                    firstDay: CalendarDay(year: 2026, month: 9, day: 24),
-                    today: CalendarDay(year: 2026, month: 9, day: 24)
-                )
+                timeline = Timeline.fixture(
+                    meals: [
+                        try .fixture(
+                            eatenAt: "2026-09-24T08:00:00+09:00", status: .estimated,
+                            nutrients: FoodOfDay.nutrients),
+                        try .fixture(eatenAt: "2026-09-24T12:00:00+09:00", status: .estimating),
+                    ], firstDay: CalendarDay(year: 2026, month: 9, day: 24),
+                    today: CalendarDay(year: 2026, month: 9, day: 24))
             }
 
             @Test("済んだ食事の分を出し、済んでいない食事の数を持つこと")
@@ -106,21 +88,16 @@ extension TimelineTests {
         struct WithWeightRecord {
             @Test("体重の印と食べた量の丸を、それぞれ持つこと")
             func keepsWeightAndFood() throws {
-                let timeline = Timeline(
-                    input: Timeline.Input(
-                        goalRecords: .fixture(weightRecords: [
-                            try .manual(72.4, at: "2026-09-24T07:12:00+09:00", in: "Asia/Tokyo")
-                        ]), rejectedLines: [],
-                        meals: [
-                            try .fixture(
-                                eatenAt: "2026-09-24T08:00:00+09:00", status: .estimated,
-                                nutrients: FoodOfDay.nutrients)
-                        ], notices: [], usualWeighingTime: nil, undelivered: .none,
-                        conversation: .none,
-                        subscriptionNotices: [], reminderGuides: []),
-                    firstDay: CalendarDay(year: 2026, month: 9, day: 24),
-                    today: CalendarDay(year: 2026, month: 9, day: 24)
-                )
+                let timeline = Timeline.fixture(
+                    goalRecords: .fixture(weightRecords: [
+                        try .manual(72.4, at: "2026-09-24T07:12:00+09:00", in: "Asia/Tokyo")
+                    ]),
+                    meals: [
+                        try .fixture(
+                            eatenAt: "2026-09-24T08:00:00+09:00", status: .estimated,
+                            nutrients: FoodOfDay.nutrients)
+                    ], firstDay: CalendarDay(year: 2026, month: 9, day: 24),
+                    today: CalendarDay(year: 2026, month: 9, day: 24))
 
                 let ring = try #require(timeline.days.first?.ring)
 
