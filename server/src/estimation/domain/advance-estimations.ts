@@ -1,4 +1,5 @@
 import { match, P } from "ts-pattern";
+import { concludeLlmAttempt } from "../../domain/conclude-llm-attempt";
 import type { RecordChangeWriter } from "../../domain/record-change-writer";
 import type { UsageEvent } from "../../domain/usage-event";
 import type { MealPhotoArchive } from "../../meal/domain/meal-photo-archive";
@@ -55,7 +56,9 @@ export const advanceEstimations = async (
     usageEvents,
     attempts: settled.map(toAttemptReport),
     providerErrors: settled.flatMap((attempt) =>
-      attempt.status === "fulfilled" ? toProviderErrors(attempt.value.outcome) : [],
+      attempt.status === "fulfilled"
+        ? concludeLlmAttempt(attempt.value.outcome).providerErrors
+        : [],
     ),
     stoppedError: settled.find((attempt) => attempt.status === "rejected")?.reason,
   };
@@ -73,15 +76,6 @@ type AttemptReport =
       errorType: string;
     }
   | { result: undefined; failedStage: string | undefined };
-
-const toProviderErrors = (outcome: EstimationAttemptOutcome): unknown[] =>
-  match(outcome)
-    .returnType<unknown[]>()
-    .with({ result: P.union("succeeded", "timed_out", "invalid_response") }, () => [])
-    .with({ result: P.union("provider_error", "bad_request") }, ({ providerError }) => [
-      providerError,
-    ])
-    .exhaustive();
 
 const toAttemptReport = (
   settled: PromiseSettledResult<{ outcome: EstimationAttemptOutcome }>,

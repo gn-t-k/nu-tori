@@ -2,10 +2,11 @@ import { and, asc, count, eq, isNotNull, isNull, or, sql } from "drizzle-orm";
 import type { DrizzleSqliteDODatabase } from "drizzle-orm/durable-sqlite";
 import { match } from "ts-pattern";
 import { aiUtteranceTables } from "../../ai-utterance/durable-object/ai-utterance-tables";
+import type { LlmAttemptConclusion } from "../../domain/llm-attempt-conclusion";
 import type { RecordId } from "../../domain/record-id";
 import { syncLedgerTables } from "../../durable-object/sync-ledger-tables";
 import { sentTextTables } from "../../sent-text/durable-object/sent-text-tables";
-import type { ReplyAttempt, ReplyAttemptConclusion } from "../domain/reply-attempt";
+import type { ReplyAttempt } from "../domain/reply-attempt";
 import type { ReplyStore } from "../domain/reply-store";
 import { replyTables } from "./reply-tables";
 
@@ -218,9 +219,9 @@ const selectRequestTimes = (db: DrizzleSqliteDODatabase) => {
 const toConclusion = (
   result: (typeof replyGenerationAttemptResults.$inferSelect)["result"],
   errorType: string | null,
-): ReplyAttemptConclusion =>
+): LlmAttemptConclusion =>
   match(result)
-    .returnType<ReplyAttemptConclusion>()
+    .returnType<LlmAttemptConclusion>()
     .with("succeeded", "timed_out", "invalid_response", (other) => ({ result: other }))
     .with("provider_error", "bad_request", (failed) => {
       if (errorType === null) {
