@@ -140,7 +140,7 @@ const renderStructuredValues = (values: ReplyContextStructuredValues): string =>
           ...(values.correctableMeals.some(({ dishes }) =>
             dishes.some(({ isShopPublished }) => isShopPublished),
           )
-            ? [howToCorrectShopPublishedDish]
+            ? howToCorrectShopPublishedDish
             : []),
           ...values.todayMeals
             .filter(({ estimation }) => estimation === "awaiting")
@@ -214,8 +214,10 @@ const renderCorrectableMeal = ({
 ];
 
 // 店の値は大きさごとに別にあるので、大盛りを量に掛けず、名前を直して引き直させる。返事の指示に書くと、店の値の無い返事の文面まで変わる
-const howToCorrectShopPublishedDish =
-  "- 「お店の公表値」と添えた料理の大きさの違い（「大盛だった」「Lサイズだった」など）は、量に掛けず、rename で名前の大きさだけを変える（「牛丼 並盛（店の名前）」は「牛丼 大盛（店の名前）」に。名前に大きさが無ければ、品の名前のあとに足す）。かっこの店の名前は残す。食べた割合（「半分残した」など）と数は、ほかの料理と同じく量を直す";
+const howToCorrectShopPublishedDish = [
+  "- 「お店の公表値」と添えた料理の大きさの違い（「大盛だった」「Lサイズだった」など）は、量に掛けず、rename で名前の大きさだけを変える（「牛丼 並盛（店の名前）」は「牛丼 大盛（店の名前）」に。名前に大きさが無ければ、品の名前のあとに足す）。かっこの店の名前は残す。食べた割合（「半分残した」など）と数は、ほかの料理と同じく量を直す",
+  "- その料理の大きさの違いと、食べた割合か数を一緒に伝えられたとき（「大盛で、半分残した」）は、ほかの料理と違い、同じ料理に rename と量の直しの両方を入れる。量をもう一度教えてほしいとは頼まない",
+];
 
 const formatCorrectableQuantity = ({ value, unit }: CorrectableQuantity): string =>
   `${formatNumber(value, 2)} ${unit}`;
