@@ -2,8 +2,7 @@ import { mkdir, mkdtemp, readdir, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, test } from "vitest";
-import { composeScreenshots } from "./compose-screenshots.ts";
-import { readPngSize } from "./testing/read-png-size.ts";
+import { composeLandingSteps } from "./compose-landing-steps.ts";
 import { readWebpSize } from "./testing/read-webp-size.ts";
 import { writePng } from "./testing/write-png.ts";
 
@@ -58,12 +57,11 @@ describe("合成のコマンド", () => {
         rawDirectory = await writeRawScreens(["step-weigh", "step-photo", "step-guide"]);
         bezelPath = await writeSubstituteBezel();
         publicDirectory = path.join(workDirectory, "public");
-        await composeScreenshots({
+        await composeLandingSteps({
           rawDirectory,
           bezelPath,
           publicDirectory,
           stepShotsPath: path.join(workDirectory, "step-shots.json"),
-          listingDirectory: undefined,
         });
       });
 
@@ -94,12 +92,11 @@ describe("合成のコマンド", () => {
 
         beforeEach(async () => {
           againDirectory = path.join(workDirectory, "again");
-          await composeScreenshots({
+          await composeLandingSteps({
             rawDirectory,
             bezelPath,
             publicDirectory: againDirectory,
             stepShotsPath: path.join(againDirectory, "step-shots.json"),
-            listingDirectory: undefined,
           });
         });
 
@@ -121,12 +118,11 @@ describe("合成のコマンド", () => {
         const rawDirectory = await writeRawScreens(["step-weigh"]);
         const bezelPath = await writeSubstituteBezel();
         compose = () =>
-          composeScreenshots({
+          composeLandingSteps({
             rawDirectory,
             bezelPath,
             publicDirectory: path.join(workDirectory, "public"),
             stepShotsPath: path.join(workDirectory, "step-shots.json"),
-            listingDirectory: undefined,
           });
       });
 
@@ -135,77 +131,4 @@ describe("合成のコマンド", () => {
       });
     });
   });
-
-  describe("掲載用のスクリーンショット", () => {
-    describe("生の画面が8つそろっているとき", () => {
-      let listingDirectory: string;
-
-      beforeEach(async () => {
-        const rawDirectory = await writeRawScreens(allRawScreens);
-        const bezelPath = await writeSubstituteBezel();
-        listingDirectory = path.join(workDirectory, "listing");
-        await composeScreenshots({
-          rawDirectory,
-          bezelPath,
-          publicDirectory: path.join(workDirectory, "public"),
-          stepShotsPath: path.join(workDirectory, "step-shots.json"),
-          listingDirectory,
-        });
-      });
-
-      test("01 から 06 の6枚を書き出すこと", async () => {
-        const files = await readdir(listingDirectory);
-        expect(files.toSorted()).toEqual([
-          "01.png",
-          "02.png",
-          "03.png",
-          "04.png",
-          "05.png",
-          "06.png",
-        ]);
-      });
-
-      // App Store の iPhone の 6.9 インチの大きさで、アルファのチャンネルを持たない PNG
-      test("1320×2868 の透過なしで書き出すこと", async () => {
-        for (const name of ["01", "02", "03", "04", "05", "06"]) {
-          const size = await readPngSize(path.join(listingDirectory, `${name}.png`));
-          expect(size).toEqual({ width: 1320, height: 2868, hasAlpha: false });
-        }
-      });
-    });
-
-    describe("掲載用だけに使う生の画面が足りないとき", () => {
-      let compose: () => Promise<void>;
-
-      beforeEach(async () => {
-        const rawDirectory = await writeRawScreens(
-          allRawScreens.filter((name) => name !== "text-meal" && name !== "weekly-review"),
-        );
-        const bezelPath = await writeSubstituteBezel();
-        compose = () =>
-          composeScreenshots({
-            rawDirectory,
-            bezelPath,
-            publicDirectory: path.join(workDirectory, "public"),
-            stepShotsPath: path.join(workDirectory, "step-shots.json"),
-            listingDirectory: path.join(workDirectory, "listing"),
-          });
-      });
-
-      test("足りない名前を挙げて止まること", async () => {
-        await expect(compose()).rejects.toThrow(/text-meal, weekly-review/u);
-      });
-    });
-  });
 });
-
-const allRawScreens = [
-  "step-weigh",
-  "step-photo",
-  "step-guide",
-  "photo-estimated",
-  "text-meal",
-  "dish",
-  "weekly-review",
-  "today-summary",
-];

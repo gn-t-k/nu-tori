@@ -1,0 +1,220 @@
+import type { AppStoreScreenshot, RawScreenName } from "../src/app-store-screenshots.ts";
+
+export type ListingPhotoName = "curry" | "onigiri" | "oyakodon";
+
+export type ListingImages = {
+  screens: Record<RawScreenName, string>;
+  photos: Record<ListingPhotoName, string>;
+};
+
+// App Store の iPhone の 6.9 インチの大きさ
+export const listingScreenshotWidth = 1320;
+export const listingScreenshotHeight = 2868;
+
+// 全部の枚を横に並べた1枚の絵にして、書き出すときに1枚ずつ切る。1枚目から3枚目は、3色の線が切れ目をまたいでつながって見える。
+// 字と画面は切れ目に掛けない。検索の結果やプロダクトページでは、1枚ずつ離れて見えるため
+export const listingStripHtml = ({
+  screenshots,
+  images,
+  siteCss,
+  fontCss,
+}: {
+  screenshots: readonly AppStoreScreenshot[];
+  images: ListingImages;
+  siteCss: string;
+  fontCss: string;
+}): string =>
+  [
+    "<!doctype html>",
+    `<style>${fontCss}${siteCss}${stripCss(screenshots.length)}</style>`,
+    flowLines(),
+    ...screenshots.map(
+      (screenshot, index) =>
+        `<section style="left: ${index * listingScreenshotWidth}px"><h1 lang="ja">${headlineHtml(screenshot)}</h1>${scenes[screenshot.scene](images)}</section>`,
+    ),
+  ].join("");
+
+const stripCss = (count: number) => `
+  html, body { margin: 0; width: ${count * listingScreenshotWidth}px; height: ${listingScreenshotHeight}px; overflow: hidden; }
+  body { position: relative; background: color-mix(in srgb, var(--primary) 15%, #fff); color: #1c1c1e; font-family: "Listing", "Hiragino Sans", sans-serif; }
+  section { position: absolute; top: 0; width: ${listingScreenshotWidth}px; height: ${listingScreenshotHeight}px; overflow: hidden; }
+  section > *, .lines, .icon { position: absolute; }
+  h1 { left: 80px; right: 80px; top: 170px; margin: 0; font-weight: 900; line-height: 1.3; text-align: center; word-break: auto-phrase; text-wrap: balance; }
+  h1 span { color: var(--primary); white-space: nowrap; }
+  .lines { left: 0; top: 0; }
+  .sources { left: 70px; top: 760px; width: 1180px; height: 1960px; border-radius: 72px; background: #fff; box-shadow: 0 30px 80px #0002; }
+  .sources > * { position: absolute; left: 60px; width: 1060px; }
+  .sources h2 { top: 44px; margin: 0; font-size: 58px; font-weight: 700; color: var(--primary); }
+  .source { height: 380px; border-radius: 52px; background: color-mix(in srgb, var(--primary) 9%, #fff); }
+  .source .icon { left: 44px; top: 85px; width: 210px; stroke: var(--primary); }
+  .source p { position: absolute; left: 300px; margin: 0; white-space: nowrap; }
+  .source .name { top: 92px; font-size: 78px; font-weight: 900; line-height: 1.3; }
+  .source .role { top: 194px; font-size: 58px; font-weight: 700; line-height: 1.5; color: #55555c; }
+`;
+
+type Box = { x: number; y: number; width: number; height: number };
+
+const cutScreen = (
+  image: string,
+  from: Box,
+  to: { left: number; top: number; width: number; radius: number; shadow?: boolean },
+) => {
+  const scale = to.width / from.width;
+  return `<div style="left: ${to.left}px; top: ${to.top}px; width: ${to.width}px; height: ${from.height * scale}px; border-radius: ${to.radius}px; ${to.shadow === false ? "" : "box-shadow: 0 30px 80px #0003;"} background: url(${image}) ${-from.x * scale}px ${-from.y * scale}px / ${listingScreenshotWidth * scale}px no-repeat"></div>`;
+};
+
+// 写真（800×600）から器の形に切り抜く
+const cutDish = (
+  image: string,
+  dish: { centerX: number; centerY: number; radiusX: number; radiusY: number },
+  to: { centerX: number; centerY: number; width: number },
+) => {
+  const scale = to.width / (dish.radiusX * 2);
+  const height = dish.radiusY * 2 * scale;
+  return `<div style="left: ${to.centerX - to.width / 2}px; top: ${to.centerY - height / 2}px; width: ${to.width}px; height: ${height}px; border-radius: 50%; box-shadow: 0 40px 90px #0004; background: url(${image}) ${-(dish.centerX - dish.radiusX) * scale}px ${-(dish.centerY - dish.radiusY) * scale}px / ${800 * scale}px no-repeat"></div>`;
+};
+
+const curryPlate = { centerX: 402, centerY: 305, radiusX: 316, radiusY: 294 };
+const onigiriPlate = { centerX: 290, centerY: 300, radiusX: 270, radiusY: 270 };
+const oyakodonBowl = { centerX: 400, centerY: 278, radiusX: 392, radiusY: 214 };
+
+// 切り出す四角は 1320×2868 の生の画面の座標。画面の作りが変わって撮り直したら、書き出した絵を見て合わせ直す
+const scenes: Record<AppStoreScreenshot["scene"], (images: ListingImages) => string> = {
+  "rough-records": ({ screens, photos }) =>
+    [
+      cutDish(photos.curry, curryPlate, { centerX: 440, centerY: 1090, width: 760 }),
+      cutDish(photos.onigiri, onigiriPlate, { centerX: 940, centerY: 1640, width: 560 }),
+      cutScreen(
+        screens["text-meal"],
+        { x: 252, y: 1799, width: 560, height: 129 },
+        { left: 80, top: 2010, width: 850, radius: 70 },
+      ),
+      cutScreen(
+        screens["meal-correction"],
+        { x: 664, y: 720, width: 606, height: 129 },
+        { left: 350, top: 2340, width: 900, radius: 70 },
+      ),
+    ].join(""),
+  sources: ({ screens }) =>
+    `<div class="sources"><h2>材料と量に分ける</h2>${cutScreen(
+      screens.dish,
+      { x: 100, y: 946, width: 1120, height: 468 },
+      { left: 60, top: 146, width: 1060, radius: 0, shadow: false },
+    )}${nutritionSources
+      .map(
+        ({ icon, name, role }, index) =>
+          `<div class="source" style="top: ${670 + index * 420}px"><svg class="icon" viewBox="0 0 100 100" fill="none" stroke-width="6" stroke-linecap="round" stroke-linejoin="round">${icon}</svg><p class="name">${name}</p><p class="role">${role}</p></div>`,
+      )
+      .join("")}</div>`,
+  "today-left": ({ screens }) =>
+    cutScreen(
+      screens["photo-estimated"],
+      { x: 0, y: 1130, width: 1320, height: 1720 },
+      { left: 90, top: 900, width: 1140, radius: 72 },
+    ),
+  "tailored-guide": ({ screens }) =>
+    [
+      cutScreen(
+        screens["step-guide"],
+        { x: 48, y: 1740, width: 1224, height: 576 },
+        { left: 70, top: 760, width: 1180, radius: 56 },
+      ),
+      cutScreen(
+        screens["daily-guide"],
+        { x: 48, y: 1404, width: 1224, height: 1262 },
+        { left: 70, top: 1390, width: 1180, radius: 56 },
+      ),
+    ].join(""),
+  feedback: ({ screens, photos }) =>
+    [
+      cutDish(photos.oyakodon, oyakodonBowl, { centerX: 660, centerY: 1260, width: 1120 }),
+      cutScreen(
+        screens["meal-feedback"],
+        { x: 322, y: 1582, width: 950, height: 252 },
+        { left: 170, top: 1510, width: 980, radius: 48 },
+      ),
+      cutScreen(
+        screens["meal-feedback"],
+        { x: 0, y: 1876, width: 1240, height: 330 },
+        { left: 70, top: 1890, width: 1180, radius: 56 },
+      ),
+    ].join(""),
+  "written-meal": ({ screens, photos }) =>
+    [
+      cutScreen(
+        screens["text-meal"],
+        { x: 242, y: 1798, width: 1030, height: 512 },
+        { left: 130, top: 780, width: 1060, radius: 56 },
+      ),
+      cutScreen(
+        screens["meal-correction"],
+        { x: 0, y: 670, width: 1320, height: 700 },
+        { left: 70, top: 1420, width: 1180, radius: 56 },
+      ),
+      cutDish(photos.curry, curryPlate, { centerX: 660, centerY: 2700, width: 1080 }),
+    ].join(""),
+  goal: ({ screens }) =>
+    cutScreen(
+      screens["weekly-review"],
+      { x: 0, y: 372, width: 1320, height: 1330 },
+      { left: 60, top: 960, width: 1200, radius: 72 },
+    ),
+};
+
+const nutritionSources = [
+  {
+    icon: '<path d="M18 12h52a10 10 0 0 1 10 10v66H28a10 10 0 0 1-10-10zM32 32h34M32 48h34M32 64h20"/>',
+    name: "日本食品標準成分表",
+    role: "材料ごとに栄養を引く",
+  },
+  {
+    icon: '<rect x="16" y="10" width="68" height="80" rx="8"/><path d="M28 28h44M28 44h20M62 44h10M28 58h20M62 58h10M28 72h20M62 72h10"/>',
+    name: "栄養成分表示",
+    role: "パッケージの数字を読む",
+  },
+  {
+    icon: '<rect x="12" y="12" width="76" height="76" rx="16"/><path d="M30 42a26 26 0 0 1 40 0l-10 10H40zM50 50l6-14"/>',
+    name: "毎週の体重",
+    role: "食べていい量を見直す",
+  },
+];
+
+// 1枚目でうねる3色（P・F・C）の線が、2枚目でまとまり、3枚目の「今日の残り」の棒の高さで画面の裏に入る
+const flowLines = () => {
+  const end = 2 * listingScreenshotWidth + 160;
+  const settledAt = 1700;
+  const startY = 1600;
+  const todayBarY = 2077;
+  const polygons = ["--protein", "--fat", "--carbohydrate"].map((color, order) => {
+    const upper: string[] = [];
+    const lower: string[] = [];
+    for (let x = 0; x <= end; x += 20) {
+      const rough = Math.max(0, 1 - x / settledAt);
+      const halfWidth = 26 + 50 * rough ** 0.7;
+      const y =
+        startY +
+        (todayBarY - startY) * Math.min(1, x / 2500) ** 1.3 +
+        (order - 1) * (2 * halfWidth - 1) +
+        Math.sin(x / 200 + order * 2.73) * 520 * rough ** 1.2;
+      upper.push(`${x},${Math.round(y - halfWidth)}`);
+      lower.unshift(`${x},${Math.round(y + halfWidth)}`);
+    }
+    return `<polygon points="${[...upper, ...lower].join(" ")}" fill="var(${color})"/>`;
+  });
+  return `<svg class="lines" width="${end}" height="${listingScreenshotHeight}">${polygons.join("")}</svg>`;
+};
+
+const headlineHtml = ({ headline, emphasis }: AppStoreScreenshot) => {
+  const at = headline.text.indexOf(emphasis);
+  if (emphasis === "" || at === -1) {
+    throw new Error(`見出しに要の語が無い: 「${emphasis}」（${headline.text}）`);
+  }
+  return [
+    escapeHtml(headline.text.slice(0, at)),
+    `<span>${escapeHtml(emphasis)}</span>`,
+    escapeHtml(headline.text.slice(at + emphasis.length)),
+  ].join("");
+};
+
+const escapeHtml = (text: string) =>
+  text.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
