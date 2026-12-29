@@ -10,7 +10,7 @@ import { LlmCallTimedOutError } from "../../../domain/llm-call-timed-out-error";
 import type { ReplyLookups } from "../../domain/reply-lookups";
 import { createSonnetReplyRequest } from "./create-sonnet-reply-request";
 import { readStreamedReplyBody } from "./read-streamed-reply-body";
-import { runReplyTool } from "./reply-tools";
+import { runReplyTool } from "./run-reply-tool";
 import { sonnetReplyAnswerSchema } from "./sonnet-reply-output-schema";
 
 export const generateReplyWithSonnet = (
@@ -19,7 +19,7 @@ export const generateReplyWithSonnet = (
   { context, lookups, onText }: Parameters<ConversationProvider["generateReply"]>[0],
   signal: AbortSignal,
 ): GeneratingReply => {
-  const request = { ...createSonnetReplyRequest(context), metadata: { user_id: userId } };
+  const request = { ...createSonnetReplyRequest(context, lookups), metadata: { user_id: userId } };
   const converse = (
     messages: readonly Anthropic.MessageParam[],
     lookupRounds: number,
@@ -39,14 +39,18 @@ export const generateReplyWithSonnet = (
           )
           .then(async (stream) => readStream(stream, onText)),
       ),
-      R.andThen((streamed) => {
+      R.andThen(async (streamed) => {
         // 流している途中で signal が切れると、SDK は失敗にせず流れを終える
         if (signal.aborted) {
           return R.fail(new LlmCallTimedOutError());
         }
         const usage = addUsage(spent, streamed.usage);
         return streamed.stopReason === "tool_use" && streamed.passedBody === ""
-          ? converse([...messages, ...lookUp(lookups, streamed.content)], lookupRounds + 1, usage)
+          ? converse(
+              [...messages, ...(await lookUp(lookups, streamed.content))],
+              lookupRounds + 1,
+              usage,
+            )
           : readReply({ ...streamed, usage }, onText);
       }),
     );
@@ -60,10 +64,10 @@ type GeneratingReply = R.ResultAsync<
 
 const maximumLookupRounds = 3;
 
-const lookUp = (
+const lookUp = async (
   lookups: ReplyLookups,
   content: readonly Anthropic.ContentBlock[],
-): Anthropic.MessageParam[] => [
+): Promise<Anthropic.MessageParam[]> => [
   // 思考の塊は変えずに返す。空の文の塊は提供元が受け付けない
   {
     role: "assistant",
@@ -71,9 +75,11 @@ const lookUp = (
   },
   {
     role: "user",
-    content: content
-      .filter((block) => block.type === "tool_use")
-      .map((toolUse) => runReplyTool(lookups, toolUse)),
+    content: await Promise.all(
+      content
+        .filter((block) => block.type === "tool_use")
+        .map((toolUse) => runReplyTool(lookups, toolUse)),
+    ),
   },
 ];
 

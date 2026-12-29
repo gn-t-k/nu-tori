@@ -5,6 +5,9 @@ import { summarizeIntake } from "../../meal/domain/summarize-intake";
 import type { SentText } from "../../sent-text/domain/sent-text";
 import { readDailyWeights } from "../../weight-trend/domain/read-daily-weights";
 import { summarizeWeightHistory } from "../../weight-trend/domain/summarize-weight-history";
+import { findShopItems } from "./find-shop-items";
+import type { ListShopMenu } from "./list-shop-menu";
+import type { ReplyContextDaySituation } from "./reply-context";
 import type { ReplyLookups } from "./reply-lookups";
 
 export const createReplyLookups = (
@@ -12,10 +15,16 @@ export const createReplyLookups = (
     Parameters<typeof summarizeIntake>[0] &
     Pick<RecordKindStores, "weightRecord">,
   { sentAt, timeZone }: Pick<SentText, "sentAt" | "timeZone">,
+  daySituation: ReplyContextDaySituation,
+  listShopMenu: ListShopMenu | undefined,
 ): ReplyLookups => ({
   searchMeals: (query) => searchMeals(stores, query, sentAt),
   summarizeIntake: (query) =>
     summarizeIntake(stores, query, computeCalendarDayInTimeZone(sentAt, timeZone)),
   readWeightHistory: (query) =>
     summarizeWeightHistory(readDailyWeights(stores.weightRecord), query),
+  findShopItems:
+    listShopMenu === undefined
+      ? undefined
+      : (query) => findShopItems(listShopMenu, daySituation, query),
 });

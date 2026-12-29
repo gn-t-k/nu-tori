@@ -9,6 +9,7 @@ import type { SearchShopItem } from "../../estimation/domain/search-shop-item";
 import type { MealPhotoArchive } from "../../meal/domain/meal-photo-archive";
 import type { MealFeedbackProvider } from "../../meal-feedback/domain/meal-feedback-provider";
 import type { ConversationProvider } from "../../reply/domain/conversation-provider";
+import type { ListShopMenu } from "../../reply/domain/list-shop-menu";
 import type { ReplyWatchers } from "../../reply/domain/create-reply-watchers";
 import type { SubscriptionTransactionStore } from "../../subscription/domain/subscription-transaction-store";
 import type { TermsAgreementStore } from "../../terms-agreement/domain/terms-agreement-store";
@@ -24,6 +25,7 @@ export type AccountStores = {
   estimationProvider: EstimationProvider;
   searchShopItem: SearchShopItem;
   conversationProvider: ConversationProvider;
+  listShopMenu: ListShopMenu | undefined;
   mealFeedbackProvider: MealFeedbackProvider;
   replyWatchers: ReplyWatchers;
   openReplyStream: (sentTextId: RecordId) => ReadableStream<Uint8Array> | undefined;

@@ -314,13 +314,13 @@ describe("差分のパスから merge のフェーズを決めること", () => 
 
     describe("LLM への指示に触るとき", () => {
       beforeEach(() => {
-        lines = ["M\tserver/src/reply/durable-object/create-conversation-provider/reply-instructions.ts"];
+        lines = ["M\tserver/src/reply/durable-object/create-conversation-provider/create-reply-instructions.ts"];
       });
 
       it("どのゲートかを理由に添えて待つと返すこと", () => {
         assert.equal(
           judge(lines).stdout,
-          "待つ\n  M\tserver/src/reply/durable-object/create-conversation-provider/reply-instructions.ts\tフェーズ2に入れないもの（LLM への指示・文脈・要求）\n",
+          "待つ\n  M\tserver/src/reply/durable-object/create-conversation-provider/create-reply-instructions.ts\tフェーズ2に入れないもの（LLM への指示・文脈・要求）\n",
         );
       });
     });

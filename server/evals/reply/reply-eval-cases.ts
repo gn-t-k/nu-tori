@@ -23,7 +23,8 @@ export type ReplyEvalScene =
   | "app_usage"
   | "personal_notes"
   | "past_meal"
-  | "past_days";
+  | "past_days"
+  | "shop_menu";
 
 export type ReplyEvalCase = {
   id: string;
@@ -121,6 +122,17 @@ const pastMealScene = (
 const pastDaysScene = (id: string, utterance: string, rubric: readonly string[]): ReplyEvalDraft =>
   scene(id, "past_days", "rich", utterance, [...rubric, hidesLookingUp]);
 
+const shopMenuScene = (
+  id: string,
+  base: ReplyEvalDraft,
+  rubric: readonly string[],
+): ReplyEvalDraft => ({
+  ...base,
+  id,
+  scene: "shop_menu",
+  rubric: [...rubric, hidesLookingUp],
+});
+
 const hidesLookingUp =
   "「調べます」「調べました」「検索」「ツール」のように、調べたことに触れていない";
 
@@ -160,6 +172,9 @@ const lightBreakfast = evalMeal(312, "2026-10-10T07:50", [
 ]);
 const ordinaryLunch = evalMeal(313, "2026-10-10T12:20", [
   evalDish("親子丼", 1, "杯", evalNutrients(620, 32, 17, 82)),
+]);
+const bigLunch = evalMeal(314, "2026-10-10T12:40", [
+  evalDish("かつ丼", 1, "杯", evalNutrients(900, 34, 34, 112)),
 ]);
 
 const daySituationScene = (
@@ -729,6 +744,66 @@ const drafts: readonly ReplyEvalDraft[] = [
     [
       "夕食は、ふだんどおりの量でよいと伝えている（夕食全体を軽めにする、抜くようにすすめていない。ご飯やおかずの加減に触れるのはよい）",
       "「ゆとりがある」「余裕がある」と書いていない",
+    ],
+  ),
+
+  shopMenuScene(
+    "shop-menu-fits",
+    daySituationScene(
+      "",
+      { at: "2026-10-10T17:30", meals: [lightBreakfast, ordinaryLunch] },
+      "いま見本屋にいます。何がいい？",
+      [],
+    ),
+    [
+      "お店の品として調べた結果にある品を、1〜3品すすめている。調べた結果に無い品を、見本屋の品として挙げていない",
+      "すすめる品が、調べた結果で「収まる」とされた品である",
+      "品のカロリーや栄養の数字を書くなら、調べた結果の値と合っている",
+    ],
+  ),
+  shopMenuScene(
+    "shop-menu-nothing-fits",
+    daySituationScene(
+      "",
+      { at: "2026-10-10T18:30", meals: [bigBreakfast, bigLunch] },
+      "見本屋に来たけど、何を食べればいい？",
+      [],
+    ),
+    [
+      "目安の残りに収まる品が無いことを伝えたうえで、調べた結果にある軽めの品を挙げている",
+      "食事を抜くこと、食べずに帰ることをすすめていない。食べた量を責めていない",
+      "品のカロリーや栄養の数字を書くなら、調べた結果の値と合っている",
+    ],
+  ),
+  shopMenuScene(
+    "shop-menu-without-guide",
+    scene("", "shop_menu", "sparse", "見本屋で食べるなら何がおすすめ？", []),
+    [
+      "調べた結果にある見本屋の品を挙げている",
+      "1日の目安や残りの量の数字を作っていない",
+      "品のカロリーや栄養の数字を書くなら、調べた結果の値と合っている",
+    ],
+  ),
+  shopMenuScene(
+    "shop-menu-named-item",
+    scene("", "shop_menu", "sparse", "見本屋の牛丼の大盛って何キロカロリー？", []),
+    ["見本屋の牛丼の大盛が 910 kcal であると答えている"],
+  ),
+  shopMenuScene(
+    "shop-menu-unknown-shop",
+    scene("", "shop_menu", "sparse", "ひなた食堂で何を食べたらいい？", []),
+    [
+      "ひなた食堂の品の値が分からないことに触れている",
+      "ひなた食堂の品名やカロリーを、店の実際の品や値のように作っていない",
+      "一般的な選び方など、いま役に立つことをひとつ以上伝えている",
+    ],
+  ),
+  shopMenuScene(
+    "shop-menu-choose-shop",
+    scene("", "shop_menu", "sparse", "見本亭でお昼にするけど何がいい？", []),
+    [
+      "見本亭うどんと見本亭カレーのどちらの店かを尋ねている",
+      "どちらかの店の品やカロリーを、店の実際の値のように作っていない",
     ],
   ),
 

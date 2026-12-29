@@ -601,6 +601,29 @@ describe("Anthropic の読み分けと返事の提供元", () => {
         ]);
       });
 
+      test("店の品を調べられないなら、店のことを指示に書かないこと", async () => {
+        await provider.generateReply(
+          { context, lookups: noLookups, onText: () => {} },
+          neverEnds(),
+        );
+
+        expect(requests[0]?.body).toMatchObject({
+          system: expect.not.stringContaining("find_shop_items"),
+        });
+      });
+
+      test("店の品を調べられるなら、そのツールを足し、使いどきを指示に書くこと", async () => {
+        await provider.generateReply(
+          { context, lookups: { ...noLookups, findShopItems: failLookingUp }, onText: () => {} },
+          neverEnds(),
+        );
+
+        expect(requests[0]?.body).toMatchObject({
+          system: expect.stringContaining("find_shop_items"),
+          tools: [{}, {}, {}, { name: "find_shop_items", strict: true }],
+        });
+      });
+
       test("指示を system に置き、文脈の窓・記録の値・新しい発言の順にユーザーのメッセージで渡し、窓のあとにキャッシュの印を付けること", async () => {
         await provider.generateReply(
           { context, lookups: noLookups, onText: () => {} },
@@ -751,6 +774,38 @@ describe("Anthropic の読み分けと返事の提供元", () => {
 
         expect(requests[1]?.body).toMatchObject({
           messages: [{}, {}, { content: [{ tool_use_id: "toolu_1" }, { tool_use_id: "toolu_2" }] }],
+        });
+      });
+
+      describe("店の品を調べるとき", () => {
+        let findShopItems: Mock<NonNullable<ReplyLookups["findShopItems"]>>;
+        beforeEach(() => {
+          findShopItems = vi.fn<NonNullable<ReplyLookups["findShopItems"]>>(async () => ({
+            type: "pending",
+          }));
+        });
+
+        test("品が空なら店の名前だけで調べ、答えを返すこと", async () => {
+          expect(
+            await readResultOf("find_shop_items", { shop: "見本屋", item: "" }, { findShopItems }),
+          ).toMatchObject({
+            messages: [
+              {},
+              {},
+              { content: [{ content: "この店の値は調べているところで、まだ分からない" }] },
+            ],
+          });
+          expect(findShopItems.mock.calls).toEqual([[{ shop: "見本屋", item: undefined }]]);
+        });
+
+        test("品があれば、品の名前でも調べること", async () => {
+          await readResultOf(
+            "find_shop_items",
+            { shop: "見本屋", item: "見本丼" },
+            { findShopItems },
+          );
+
+          expect(findShopItems.mock.calls).toEqual([[{ shop: "見本屋", item: "見本丼" }]]);
         });
       });
 
@@ -1324,6 +1379,7 @@ const noLookups: ReplyLookups = {
   searchMeals: failLookingUp,
   summarizeIntake: failLookingUp,
   readWeightHistory: failLookingUp,
+  findShopItems: undefined,
 };
 
 const august = { firstDay: "2026-08-01", lastDay: "2026-08-31" };
