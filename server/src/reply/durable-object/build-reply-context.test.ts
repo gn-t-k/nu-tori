@@ -571,13 +571,13 @@ describe("返事に渡す文脈の組み立て", () => {
                 number: 1,
                 dishId: expect.any(String),
                 name: "そば",
-                quantity: { value: 1, unit: "杯" },
+                quantity: { value: 1, unit: "杯", gramsPerUnit: 150 },
                 ingredients: [
                   {
                     number: 2,
                     ingredientId: expect.any(String),
                     name: "そば",
-                    quantity: { value: 150, unit: "g" },
+                    quantity: { value: 150, unit: "g", gramsPerUnit: 1 },
                   },
                 ],
               },
@@ -593,7 +593,7 @@ describe("返事に渡す文脈の組み立て", () => {
                 number: 3,
                 dishId: expect.any(String),
                 name: "カレーライス",
-                quantity: { value: 1, unit: "人前" },
+                quantity: { value: 1, unit: "人前", gramsPerUnit: 380 },
                 ingredients: [
                   expect.objectContaining({ number: 4, name: "ご飯" }),
                   expect.objectContaining({ number: 5, name: "カレー" }),

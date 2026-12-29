@@ -223,7 +223,7 @@ describe("書いて伝えた食事の直しを、返事と一緒に当てる", (
     test("材料の量・材料の削除・料理の名前・料理の削除が当たり、一覧の順に返事へ付くこと", async () => {
       await send((meals) => [
         { ...targetNamed(meals, "緑茶"), change: "rename", toName: "麦茶" },
-        { ...targetNamed(meals, "ご飯"), change: "set", quantity: 100 },
+        { ...targetNamed(meals, "ご飯"), change: "set", quantity: 100, unit: "g" },
         ...removeChicken(meals),
       ]);
       const renamed = await pullDishes();
@@ -472,7 +472,7 @@ describe("書いて伝えた食事の直しを、返事と一緒に当てる", (
     test("同じ料理の材料の量と削除を、両方とも戻すこと", async () => {
       const before = await pullDishes();
       await send((meals) => [
-        { ...targetNamed(meals, "ご飯"), change: "set", quantity: 100 },
+        { ...targetNamed(meals, "ご飯"), change: "set", quantity: 100, unit: "g" },
         ...removeChicken(meals),
       ]);
       await undoLatest();
@@ -687,7 +687,9 @@ describe("書いて伝えた食事の直しを、返事と一緒に当てる", (
       betweenReplies = await pullDishes();
       beforeSecond = await findLastSequence();
       clock.advance(60_000);
-      await send((meals) => [{ ...targetNamed(meals, "ご飯"), change: "set", quantity: 100 }]);
+      await send((meals) => [
+        { ...targetNamed(meals, "ご飯"), change: "set", quantity: 100, unit: "g" },
+      ]);
     });
 
     test("先の返事が戻せなくなって届き、あとの返事が戻せること", async () => {
@@ -836,7 +838,7 @@ const halve = (meals: readonly CorrectableMeal[]): MealCorrectionAnswer[] => [
 ];
 
 const keepRice = (meals: readonly CorrectableMeal[]): MealCorrectionAnswer[] => [
-  { ...targetNamed(meals, "ご飯"), change: "set", quantity: 200 },
+  { ...targetNamed(meals, "ご飯"), change: "set", quantity: 200, unit: "g" },
 ];
 
 const rename = (meals: readonly CorrectableMeal[]): MealCorrectionAnswer[] => [
