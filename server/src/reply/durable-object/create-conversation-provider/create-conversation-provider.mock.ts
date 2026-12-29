@@ -11,6 +11,7 @@ import type {
 import type { LlmCallError } from "../../../domain/llm-call-error";
 import type { MealCorrectionAnswer } from "../../domain/meal-correction-answer";
 import type { ReplyContext } from "../../domain/reply-context";
+import type { ReplyLookups } from "../../domain/reply-lookups";
 import * as module from "./index";
 
 type FakeReply = {
@@ -23,7 +24,9 @@ type FakeReply = {
 type FakeReplies = {
   classification: ClassificationLabel | ((body: string) => ClassificationLabel);
   classificationUsage: TokenUsage;
-  reply: FakeReply | ((context: ReplyContext) => FakeReply | Promise<FakeReply>);
+  reply:
+    | FakeReply
+    | ((context: ReplyContext, lookups: ReplyLookups) => FakeReply | Promise<FakeReply>);
   replyUsage: CachedTokenUsage;
   personalNoteChanges: (request: {
     body: string;
@@ -50,18 +53,22 @@ export const mockCreateConversationProviderOk = (overrides?: Partial<FakeReplies
           usage: replies.classificationUsage,
         }),
     ),
-    generateReply: vi.fn<ConversationProvider["generateReply"]>(async ({ context, onText }) => {
-      const {
-        body,
-        mealIds,
-        corrections = [],
-        textDeltas,
-      } = typeof replies.reply === "function" ? await replies.reply(context) : replies.reply;
-      for (const text of textDeltas ?? [body]) {
-        onText(text);
-      }
-      return R.succeed({ body, mealIds, corrections, usage: replies.replyUsage });
-    }),
+    generateReply: vi.fn<ConversationProvider["generateReply"]>(
+      async ({ context, lookups, onText }) => {
+        const {
+          body,
+          mealIds,
+          corrections = [],
+          textDeltas,
+        } = typeof replies.reply === "function"
+          ? await replies.reply(context, lookups)
+          : replies.reply;
+        for (const text of textDeltas ?? [body]) {
+          onText(text);
+        }
+        return R.succeed({ body, mealIds, corrections, usage: replies.replyUsage });
+      },
+    ),
   };
   return vi.spyOn(module, "createConversationProvider").mockReturnValue(provider);
 };

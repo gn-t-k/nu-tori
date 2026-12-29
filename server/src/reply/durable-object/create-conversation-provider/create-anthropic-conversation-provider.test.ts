@@ -1,5 +1,5 @@
 import { APIError } from "@anthropic-ai/sdk";
-import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, type Mock, test, vi } from "vitest";
 import { replyWithError } from "../../../estimation/durable-object/create-estimation-provider/testing/reply-with-error";
 import { replyWithText } from "../../../estimation/durable-object/create-estimation-provider/testing/reply-with-text";
 import { stubAnthropicApi } from "../../../estimation/durable-object/create-estimation-provider/testing/stub-anthropic-api";
@@ -8,9 +8,12 @@ import type { PersonalNote } from "../../../personal-note/domain/personal-note";
 import { buildDaySituation } from "../../domain/testing/build-day-situation";
 import { unknownSupplementaryNutrients } from "../../domain/testing/unknown-supplementary-nutrients";
 import type { ConversationProvider } from "../../domain/conversation-provider";
+import type { MealSearchResult } from "../../../meal/domain/search-meals";
 import type { ReplyContext } from "../../domain/reply-context";
+import type { ReplyLookups } from "../../domain/reply-lookups";
 import { createAnthropicConversationProvider } from "./create-anthropic-conversation-provider";
 import { replyWithTextStream } from "./testing/reply-with-text-stream";
+import { replyWithToolUseStream } from "./testing/reply-with-tool-use-stream";
 
 const personalNotes = ["魚は苦手", "夕飯は外食"].map((body, index) => ({
   id: recordIdSchema.parse(`00000000-0000-4000-8000-00000000010${index}`),
@@ -551,7 +554,10 @@ describe("Anthropic の読み分けと返事の提供元", () => {
       });
 
       test("本文と、指し示す食事と、使ったトークンを返すこと", async () => {
-        const result = await provider.generateReply({ context, onText: () => {} }, neverEnds());
+        const result = await provider.generateReply(
+          { context, lookups: noLookups, onText: () => {} },
+          neverEnds(),
+        );
 
         expect(result).toBeSuccess((reply) => {
           expect(reply).toEqual({
@@ -569,8 +575,11 @@ describe("Anthropic の読み分けと返事の提供元", () => {
         });
       });
 
-      test("Sonnet 5.5 に、思考を切り、アカウント ID のハッシュを添えて、流す形で頼むこと", async () => {
-        await provider.generateReply({ context, onText: () => {} }, neverEnds());
+      test("Sonnet 5.5 に、食事を探すツールと、アカウント ID のハッシュを添えて、流す形で頼むこと", async () => {
+        await provider.generateReply(
+          { context, lookups: noLookups, onText: () => {} },
+          neverEnds(),
+        );
 
         expect(requests).toEqual([
           {
@@ -578,7 +587,8 @@ describe("Anthropic の読み分けと返事の提供元", () => {
             authorization: "Bearer test-anthropic-api-key",
             body: expect.objectContaining({
               model: "claude-sonnet-5-5",
-              thinking: { type: "between_tools" },
+              thinking: { type: "adaptive" },
+              tools: [expect.objectContaining({ name: "search_meals", strict: true })],
               metadata: { user_id: hashOfAccount1 },
               stream: true,
               output_config: expect.objectContaining({
@@ -590,7 +600,10 @@ describe("Anthropic の読み分けと返事の提供元", () => {
       });
 
       test("指示を system に置き、文脈の窓・記録の値・新しい発言の順にユーザーのメッセージで渡し、窓のあとにキャッシュの印を付けること", async () => {
-        await provider.generateReply({ context, onText: () => {} }, neverEnds());
+        await provider.generateReply(
+          { context, lookups: noLookups, onText: () => {} },
+          neverEnds(),
+        );
 
         expect(requests[0]?.body).toMatchObject({
           system: expect.stringContaining("返事"),
@@ -617,6 +630,162 @@ describe("Anthropic の読み分けと返事の提供元", () => {
         });
         expect(requests[0]?.body).not.toHaveProperty("messages.0.content.1.cache_control");
         expect(requests[0]?.body).not.toHaveProperty("messages.0.content.2.cache_control");
+      });
+    });
+
+    describe("食事の記録を調べてから答えるとき", () => {
+      let provider: ConversationProvider;
+      let requests: ReturnType<typeof stubAnthropicApi>["requests"];
+      let searchMeals: Mock<ReplyLookups["searchMeals"]>;
+      const answerInOrder = (...responses: readonly ((signal: AbortSignal) => Response)[]) => {
+        let answered = 0;
+        const stub = stubAnthropicApi(async (signal) => {
+          const respond = responses[Math.min(answered, responses.length - 1)];
+          answered += 1;
+          if (respond === undefined) {
+            throw new Error("応答が無い");
+          }
+          return respond(signal ?? neverEnds());
+        });
+        ({ requests } = stub);
+        provider = createAnthropicConversationProvider(stub.client, "account-1");
+      };
+      const generate = (onText: (text: string) => void = () => {}) =>
+        provider.generateReply({ context, lookups: { searchMeals }, onText }, neverEnds());
+      const readResultOfSearching = async (days: { firstDay: string; lastDay: string }) => {
+        answerInOrder(
+          () =>
+            replyWithToolUseStream({
+              toolUses: [{ id: "toolu_1", input: { ...curryInSeptember, days } }],
+            }),
+          answer,
+        );
+        await generate();
+        return requests[1]?.body;
+      };
+      beforeEach(() => {
+        searchMeals = vi.fn<ReplyLookups["searchMeals"]>(() => onlyCurry);
+      });
+
+      test("AI の渡した条件で探し、答えと、全部の呼び出しを足したトークンを返すこと", async () => {
+        answerInOrder(search, answer);
+
+        const result = await generate();
+
+        expect(searchMeals.mock.calls).toEqual([[curryInSeptember]]);
+        expect(result).toBeSuccess((reply) => {
+          expect(reply).toMatchObject({
+            body: "9/12 の夜です。",
+            usage: {
+              inputTokens: 2500,
+              outputTokens: 200,
+              cacheCreationInputTokens: 2010,
+              cacheReadInputTokens: 1300,
+            },
+          });
+        });
+      });
+
+      test("思考とツールの呼び出しをそのまま返し、見つけた食事を結果に添えて、もう一度頼むこと", async () => {
+        answerInOrder(search, answer);
+
+        await generate();
+
+        expect(requests[1]?.body).toMatchObject({
+          messages: [
+            { role: "user" },
+            {
+              role: "assistant",
+              content: [
+                { type: "thinking", thinking: "", signature: "signature-1" },
+                { type: "tool_use", id: "toolu_1", name: "search_meals", input: curryInSeptember },
+              ],
+            },
+            {
+              role: "user",
+              content: [
+                {
+                  type: "tool_result",
+                  tool_use_id: "toolu_1",
+                  content: [
+                    "当てはまる食事: 1食（1日）",
+                    "この期間で食事の記録がある日: 28日",
+                    "- 2026/09/12(土) 19:30 カレーライス: 700 kcal、P 20 g、F 25 g、C 90 g",
+                  ].join("\n"),
+                },
+              ],
+            },
+          ],
+        });
+      });
+
+      test("1つの応答で2つ調べたら、結果を2つとも返すこと", async () => {
+        answerInOrder(
+          () =>
+            replyWithToolUseStream({
+              toolUses: [
+                { id: "toolu_1", input: curryInSeptember },
+                { id: "toolu_2", input: { ...curryInSeptember, words: ["うどん"] } },
+              ],
+            }),
+          answer,
+        );
+
+        await generate();
+
+        expect(requests[1]?.body).toMatchObject({
+          messages: [{}, {}, { content: [{ tool_use_id: "toolu_1" }, { tool_use_id: "toolu_2" }] }],
+        });
+      });
+
+      describe("期間が読めないとき", () => {
+        test("実在しない日なら、探さずに誤りを返すこと", async () => {
+          expect(
+            await readResultOfSearching({ firstDay: "2026-09-01", lastDay: "2026-09-31" }),
+          ).toMatchObject({
+            messages: [{}, {}, { content: [{ tool_use_id: "toolu_1", is_error: true }] }],
+          });
+          expect(searchMeals).not.toHaveBeenCalled();
+        });
+
+        test("最初の日が最後の日より後なら、探さずに誤りを返すこと", async () => {
+          expect(
+            await readResultOfSearching({ firstDay: "2026-09-30", lastDay: "2026-09-01" }),
+          ).toMatchObject({
+            messages: [{}, {}, { content: [{ tool_use_id: "toolu_1", is_error: true }] }],
+          });
+          expect(searchMeals).not.toHaveBeenCalled();
+        });
+      });
+
+      test("3回調べたら、4回目はツールを使わせずに答えさせること", async () => {
+        answerInOrder(search, search, search, answer);
+
+        const result = await generate();
+
+        expect(result).toBeSuccess();
+        expect(requests).toHaveLength(4);
+        expect(requests[2]?.body).not.toHaveProperty("tool_choice");
+        expect(requests[3]?.body).toMatchObject({ tool_choice: { type: "none" } });
+      });
+
+      test("本文を流したあとで調べたら、流した文に別の本文をつなげず、読めない応答にすること", async () => {
+        const texts: string[] = [];
+        answerInOrder(
+          () =>
+            replyWithToolUseStream({
+              text: '{"body":"調べますね。',
+              toolUses: [{ id: "toolu_1", input: curryInSeptember }],
+            }),
+          answer,
+        );
+
+        const result = await generate((text) => texts.push(text));
+
+        expect(result).toBeFailure((error) => {
+          expect(error.name).toBe("LlmCallInvalidResponseError");
+        });
+        expect(texts).toEqual(["調べますね。"]);
       });
     });
 
@@ -688,7 +857,7 @@ describe("Anthropic の読み分けと返事の提供元", () => {
 
       test("JSON の外側を除き、エスケープを戻した本文のできた分を、できた順に onText に渡すこと", async () => {
         const result = await provider.generateReply(
-          { context, onText: (text) => texts.push(text) },
+          { context, lookups: noLookups, onText: (text) => texts.push(text) },
           neverEnds(),
         );
 
@@ -715,7 +884,10 @@ describe("Anthropic の読み分けと返事の提供元", () => {
       });
 
       test("読み終えてから、本文をまとめて onText に渡すこと", async () => {
-        await provider.generateReply({ context, onText: (text) => texts.push(text) }, neverEnds());
+        await provider.generateReply(
+          { context, lookups: noLookups, onText: (text) => texts.push(text) },
+          neverEnds(),
+        );
 
         expect(texts).toEqual(["親子丼、いいですね。"]);
       });
@@ -744,7 +916,10 @@ describe("Anthropic の読み分けと返事の提供元", () => {
       });
 
       test("使ったトークンを持つ、読めない応答の失敗で返すこと", async () => {
-        const result = await provider.generateReply({ context, onText: () => {} }, neverEnds());
+        const result = await provider.generateReply(
+          { context, lookups: noLookups, onText: () => {} },
+          neverEnds(),
+        );
 
         expect(result).toBeFailure((error) => {
           expect(error).toMatchObject({
@@ -784,7 +959,10 @@ describe("Anthropic の読み分けと返事の提供元", () => {
       });
 
       test("使ったトークンを持つ、読めない応答の失敗で返すこと", async () => {
-        const result = await provider.generateReply({ context, onText: () => {} }, neverEnds());
+        const result = await provider.generateReply(
+          { context, lookups: noLookups, onText: () => {} },
+          neverEnds(),
+        );
 
         expect(result).toBeFailure((error) => {
           expect(error).toMatchObject({
@@ -824,7 +1002,10 @@ describe("Anthropic の読み分けと返事の提供元", () => {
       });
 
       test("使ったトークンを持つ、読めない応答の失敗で返すこと", async () => {
-        const result = await provider.generateReply({ context, onText: () => {} }, neverEnds());
+        const result = await provider.generateReply(
+          { context, lookups: noLookups, onText: () => {} },
+          neverEnds(),
+        );
 
         expect(result).toBeFailure((error) => {
           expect(error).toMatchObject({
@@ -852,7 +1033,10 @@ describe("Anthropic の読み分けと返事の提供元", () => {
         });
 
         test("状態コードで見分け、提供元のエラーの種類と応答のエラーを持つ 400 の失敗で返すこと", async () => {
-          const result = await provider.generateReply({ context, onText: () => {} }, neverEnds());
+          const result = await provider.generateReply(
+            { context, lookups: noLookups, onText: () => {} },
+            neverEnds(),
+          );
 
           expect(result).toBeFailure((error) => {
             expect({
@@ -878,7 +1062,10 @@ describe("Anthropic の読み分けと返事の提供元", () => {
         });
 
         test("提供元のエラーの種類を持つ失敗で返すこと", async () => {
-          const result = await provider.generateReply({ context, onText: () => {} }, neverEnds());
+          const result = await provider.generateReply(
+            { context, lookups: noLookups, onText: () => {} },
+            neverEnds(),
+          );
 
           expect(result).toBeFailure((error) => {
             expect(error).toMatchObject({
@@ -897,7 +1084,10 @@ describe("Anthropic の読み分けと返事の提供元", () => {
         });
 
         test("提供元のエラーの種類を持つ失敗で返すこと", async () => {
-          const result = await provider.generateReply({ context, onText: () => {} }, neverEnds());
+          const result = await provider.generateReply(
+            { context, lookups: noLookups, onText: () => {} },
+            neverEnds(),
+          );
 
           expect(result).toBeFailure((error) => {
             expect(error).toMatchObject({
@@ -922,7 +1112,10 @@ describe("Anthropic の読み分けと返事の提供元", () => {
         });
 
         test("提供元のエラーの種類を持つ失敗で返すこと", async () => {
-          const result = await provider.generateReply({ context, onText: () => {} }, neverEnds());
+          const result = await provider.generateReply(
+            { context, lookups: noLookups, onText: () => {} },
+            neverEnds(),
+          );
 
           expect(result).toBeFailure((error) => {
             expect(error).toMatchObject({
@@ -943,7 +1136,10 @@ describe("Anthropic の読み分けと返事の提供元", () => {
         });
 
         test("提供元のエラーの種類を持つ失敗で返すこと", async () => {
-          const result = await provider.generateReply({ context, onText: () => {} }, neverEnds());
+          const result = await provider.generateReply(
+            { context, lookups: noLookups, onText: () => {} },
+            neverEnds(),
+          );
 
           expect(result).toBeFailure((error) => {
             expect(error).toMatchObject({
@@ -964,7 +1160,10 @@ describe("Anthropic の読み分けと返事の提供元", () => {
         });
 
         test("提供元のエラーの種類を持つ失敗で返すこと", async () => {
-          const result = await provider.generateReply({ context, onText: () => {} }, neverEnds());
+          const result = await provider.generateReply(
+            { context, lookups: noLookups, onText: () => {} },
+            neverEnds(),
+          );
 
           expect(result).toBeFailure((error) => {
             expect(error).toMatchObject({
@@ -985,7 +1184,10 @@ describe("Anthropic の読み分けと返事の提供元", () => {
         });
 
         test("時間切れの失敗で返すこと", async () => {
-          const result = await provider.generateReply({ context, onText: () => {} }, signal);
+          const result = await provider.generateReply(
+            { context, lookups: noLookups, onText: () => {} },
+            signal,
+          );
 
           expect(result).toBeFailure((error) => {
             expect(error.name).toBe("LlmCallTimedOutError");
@@ -1006,7 +1208,7 @@ describe("Anthropic の読み分けと返事の提供元", () => {
 
         test("時間切れの失敗で返すこと", async () => {
           const result = await provider.generateReply(
-            { context, onText: () => controller.abort() },
+            { context, lookups: noLookups, onText: () => controller.abort() },
             controller.signal,
           );
 
@@ -1031,6 +1233,47 @@ const endTurn = {
     cache_read_input_tokens: 300,
   },
 } as const;
+
+const noLookups: ReplyLookups = {
+  searchMeals: () => {
+    throw new Error("調べないはずの返事で調べた");
+  },
+};
+
+const curryInSeptember = {
+  days: { firstDay: "2026-09-01", lastDay: "2026-09-30" },
+  words: ["カレー"],
+  slots: [],
+};
+
+const onlyCurry: MealSearchResult = {
+  matchedMealCount: 1,
+  matchedDayCount: 1,
+  recordedDayCount: 28,
+  mealWithoutDishesCount: 0,
+  newestMeals: [
+    {
+      eatenAt: "2026-09-12T19:30",
+      estimation: "settled",
+      dishNames: ["カレーライス"],
+      nutrients: {
+        energyKcal: { type: "exactly", value: 700 },
+        proteinG: { type: "exactly", value: 20 },
+        fatG: { type: "exactly", value: 25 },
+        carbohydrateG: { type: "exactly", value: 90 },
+      },
+    },
+  ],
+};
+
+const search = () =>
+  replyWithToolUseStream({ toolUses: [{ id: "toolu_1", input: curryInSeptember }] });
+const answer = (signal: AbortSignal) =>
+  replyWithTextStream(
+    ['{"body":"9/12 の夜です。","mealIds":[],"corrections":[]}'],
+    endTurn,
+    signal,
+  );
 
 const neverEnds = () => new AbortController().signal;
 
@@ -1101,6 +1344,7 @@ const readRequestBody = async (
         ...context,
         structuredValues: { ...context.structuredValues, correctableMeals },
       },
+      lookups: noLookups,
       onText: () => {},
     },
     neverEnds(),
@@ -1117,7 +1361,7 @@ const answerWith = (corrections: unknown) => {
     ),
   );
   return createAnthropicConversationProvider(stub.client, "account-1").generateReply(
-    { context, onText: () => {} },
+    { context, lookups: noLookups, onText: () => {} },
     neverEnds(),
   );
 };

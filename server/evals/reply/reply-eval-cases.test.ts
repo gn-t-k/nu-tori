@@ -28,6 +28,7 @@ describe("返事の評価の組", () => {
           "goal",
           "app_usage",
           "personal_notes",
+          "past_meal",
         ] as const satisfies readonly ReplyEvalScene[]
       ).map((scene) => [scene, replyEvalCases.filter((c) => c.scene === scene).length]),
     );
@@ -45,6 +46,7 @@ describe("返事の評価の組", () => {
       goal: 12,
       app_usage: 12,
       personal_notes: 7,
+      past_meal: 4,
     });
   });
 

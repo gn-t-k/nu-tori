@@ -4,6 +4,7 @@ import { toLlmAttemptFailure } from "../../domain/to-llm-attempt-failure";
 import type { SentText } from "../../sent-text/domain/sent-text";
 import { buildReplyContext } from "./build-reply-context";
 import type { ConversationProvider, GeneratedReply } from "./conversation-provider";
+import { createReplyLookups } from "./create-reply-lookups";
 import { listReferableMealIds } from "./list-referable-meal-ids";
 import { planMealCorrections } from "./plan-meal-corrections";
 import type { ReplyAttemptOutcome } from "./reply-attempt-outcome";
@@ -18,7 +19,7 @@ export const runReplyAttempt = async (
 ): Promise<ReplyAttemptOutcome> => {
   const context = buildReplyContext(stores, sentText, new Date());
   const generated = await provider.generateReply(
-    { context, onText },
+    { context, lookups: createReplyLookups(stores, sentText), onText },
     AbortSignal.timeout(replyAttemptTimeLimitMs),
   );
   if (R.isFailure(generated)) {
