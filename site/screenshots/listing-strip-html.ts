@@ -149,11 +149,25 @@ const scenes: Record<AppStoreScreenshot["scene"], (images: ListingImages) => str
         { x: 60, y: 847, width: 1200, height: 736 },
         { left: 70, top: 890, width: 1180, radius: 72 },
       ),
-      '<svg style="left: 600px; top: 1650px; width: 120px" viewBox="0 0 100 130" fill="none" stroke="var(--primary)" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"><path d="M50 10v104M14 80l36 36 36-36"/></svg>',
+      downArrow(1650),
       cutScreen(
         screens["step-guide"],
         { x: 48, y: 1748, width: 1224, height: 559 },
         { left: 70, top: 1840, width: 1180, radius: 56 },
+      ),
+    ].join(""),
+  "personal-notes": ({ screens }) =>
+    [
+      cutScreen(
+        screens["personal-note-remembered"],
+        { x: 0, y: 700, width: 1320, height: 510 },
+        { left: 70, top: 800, width: 1180, radius: 56 },
+      ),
+      downArrow(1330),
+      cutScreen(
+        screens["personal-notes"],
+        { x: 0, y: 410, width: 1320, height: 830 },
+        { left: 70, top: 1540, width: 1180, radius: 56 },
       ),
     ].join(""),
   feedback: ({ screens, oyakodonPhoto }) =>
@@ -191,6 +205,9 @@ const scenes: Record<AppStoreScreenshot["scene"], (images: ListingImages) => str
       { left: 60, top: 960, width: 1200, radius: 72 },
     ),
 };
+
+const downArrow = (top: number) =>
+  `<svg style="left: 600px; top: ${top}px; width: 120px" viewBox="0 0 100 130" fill="none" stroke="var(--primary)" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"><path d="M50 10v104M14 80l36 36 36-36"/></svg>`;
 
 const nutritionSources = [
   {

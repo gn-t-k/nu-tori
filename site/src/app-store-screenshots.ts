@@ -22,24 +22,30 @@ export const appStoreScreenshots: readonly AppStoreScreenshot[] = [
   },
   {
     name: "04",
+    headline: { status: "draft", text: "あなたの食べ方を覚えてくれる" },
+    emphasis: "覚えてくれる",
+    scene: "personal-notes",
+  },
+  {
+    name: "05",
     headline: { status: "final", text: "今日あとどれだけ食べていいか分かる" },
     emphasis: "あとどれだけ",
     scene: "today-left",
   },
   {
-    name: "05",
+    name: "06",
     headline: { status: "final", text: "食べたらひとこと返ってくる" },
     emphasis: "ひとこと",
     scene: "feedback",
   },
   {
-    name: "06",
+    name: "07",
     headline: { status: "final", text: "撮り忘れたら書いて送るだけ" },
     emphasis: "書いて送る",
     scene: "written-meal",
   },
   {
-    name: "07",
+    name: "08",
     headline: { status: "final", text: "このままで目標に届くかが見える" },
     emphasis: "目標に届くか",
     scene: "goal",
@@ -55,6 +61,7 @@ export type AppStoreScreenshot = {
     | "sources"
     | "today-left"
     | "tailored-guide"
+    | "personal-notes"
     | "feedback"
     | "written-meal"
     | "goal";
@@ -73,11 +80,19 @@ export const listingRawScreens = [
   "meal-feedback",
   "amount-question",
   "usual-dishes",
+  "personal-note-remembered",
+  "personal-notes",
 ] as const satisfies readonly (RawScreenName | UiTestScreenshotName)[];
 
 export type ListingRawScreenName = (typeof listingRawScreens)[number];
 
-type UiTestScreenshotName = "meal-correction" | "meal-feedback" | "amount-question" | "usual-dishes";
+type UiTestScreenshotName =
+  | "meal-correction"
+  | "meal-feedback"
+  | "amount-question"
+  | "usual-dishes"
+  | "personal-note-remembered"
+  | "personal-notes";
 
 // 名前は撮る UI テストとの約束（仕様 #853 の「撮る画面」）。goal-proposals から下は、考え方のページに載せる画面（#1118）
 type RawScreenName =

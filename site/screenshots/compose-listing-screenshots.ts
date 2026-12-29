@@ -44,6 +44,8 @@ export const composeListingScreenshots = async ({
         "meal-feedback": await readScreen("meal-feedback"),
         "amount-question": await readScreen("amount-question"),
         "usual-dishes": await readScreen("usual-dishes"),
+        "personal-note-remembered": await readScreen("personal-note-remembered"),
+        "personal-notes": await readScreen("personal-notes"),
       },
       oyakodonPhoto: await readPhoto("oyakodon"),
     },
