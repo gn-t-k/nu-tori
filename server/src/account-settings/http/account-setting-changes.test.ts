@@ -13,6 +13,7 @@ import { updateHealthConditionNoteSettingWrite } from "./testing/update-health-c
 import { updateMealFeedbackSettingWrite } from "./testing/update-meal-feedback-setting-write";
 import { updateMealReminderSettingWrite } from "./testing/update-meal-reminder-setting-write";
 import { updatePersonalNoteReadingSettingWrite } from "./testing/update-personal-note-reading-setting-write";
+import { updateWeightReminderSettingWrite } from "./testing/update-weight-reminder-setting-write";
 
 type Pushed = ReturnType<typeof switchBackAndForth>;
 
@@ -40,12 +41,13 @@ describe("アカウントの設定の控え", () => {
       ).map((row) => [row["sync_write_receipt_id"], row[column]]);
   });
 
-  describe("4つの設定を、それぞれ切り替え、同じ値を送り、元に戻したとき", () => {
+  describe("5つの設定を、それぞれ切り替え、同じ値を送り、元に戻したとき", () => {
     let settingsId: string;
     let mealFeedback: Pushed;
     let personalNoteReading: Pushed;
     let healthConditionNote: Pushed;
     let mealReminder: Pushed;
+    let weightReminder: Pushed;
     beforeEach(async () => {
       settingsId = generateRecordId();
       mealFeedback = switchBackAndForth((value) =>
@@ -54,7 +56,14 @@ describe("アカウントの設定の控え", () => {
       personalNoteReading = switchBackAndForth(updatePersonalNoteReadingSettingWrite);
       healthConditionNote = switchBackAndForth(updateHealthConditionNoteSettingWrite);
       mealReminder = switchBackAndForth(updateMealReminderSettingWrite);
-      await push(...mealFeedback, ...personalNoteReading, ...healthConditionNote, ...mealReminder);
+      weightReminder = switchBackAndForth(updateWeightReminderSettingWrite);
+      await push(
+        ...mealFeedback,
+        ...personalNoteReading,
+        ...healthConditionNote,
+        ...mealReminder,
+        ...weightReminder,
+      );
     });
 
     test("食後のフィードバックの設定は、値が変わった書き込みだけを控えること", async () => {
@@ -89,16 +98,24 @@ describe("アカウントの設定の控え", () => {
       ]);
     });
 
+    test("体重の記録忘れの通知の設定は、値が変わった書き込みだけを控えること", async () => {
+      expect(await readChanges("weight_reminder_setting_changes", "reminds_weight")).toEqual([
+        [weightReminder[0].id, 0],
+        [weightReminder[2].id, 1],
+      ]);
+    });
+
     test("設定は、最初の書き込みが振った ID の1件のまま、あとの値を持つこと", async () => {
       expect(
         await readRows(
           accountId,
-          `SELECT id, sends_usage_data, shows_meal_feedback, remembers_from_conversation, remembers_health_conditions, reminds_meals
+          `SELECT id, sends_usage_data, shows_meal_feedback, remembers_from_conversation, remembers_health_conditions, reminds_meals, reminds_weight
            FROM account_settings
            JOIN meal_feedback_settings ON meal_feedback_settings.account_settings_id = id
            JOIN personal_note_reading_settings ON personal_note_reading_settings.account_settings_id = id
            JOIN health_condition_note_settings ON health_condition_note_settings.account_settings_id = id
-           JOIN meal_reminder_settings ON meal_reminder_settings.account_settings_id = id`,
+           JOIN meal_reminder_settings ON meal_reminder_settings.account_settings_id = id
+           JOIN weight_reminder_settings ON weight_reminder_settings.account_settings_id = id`,
         ),
       ).toEqual([
         {
@@ -108,6 +125,7 @@ describe("アカウントの設定の控え", () => {
           remembers_from_conversation: 1,
           remembers_health_conditions: 1,
           reminds_meals: 1,
+          reminds_weight: 1,
         },
       ]);
     });
