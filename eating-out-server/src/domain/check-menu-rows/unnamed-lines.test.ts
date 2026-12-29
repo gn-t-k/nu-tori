@@ -30,23 +30,198 @@ describe("品名の無い行を、どの品の行と読むか", () => {
       expect(missed).toEqual([]);
     });
 
-    test("大きさを書き漏らした行と、行に無い言葉が書かれた行を、受けないこと", () => {
-      const html = table(
-        ["品名", "種類", "大きさ", "熱量"],
-        ["見本カレー", "ポーク", "小", "700"],
-        ["", "", "大", "900"],
-        ["", "チキン", "特大", "720"],
-        ["見本そば", "", "小", "410"],
-        ["", "", "大", "560"],
+    test("大きさを書き漏らした行を受けないこと", () => {
+      const [small, medium, large, ...others] = udonRows;
+      const missed = topAlignedSources.flatMap((source) =>
+        [medium, large].flatMap((row) =>
+          row === undefined
+            ? []
+            : [
+                isAccepted(source, [small, { ...row, size: null }, ...others], {
+                  ...row,
+                  size: null,
+                }),
+              ],
+        ),
       );
-      const [small, curry, ...soba] = curryRows;
-      expect(listReasons(html, [small, curry, ...soba])).toEqual([]);
-      expect(listReasons(html, [{ ...curry, size: null }, small, ...soba])).toEqual([
-        "name_not_on_line",
-      ]);
+      expect(missed).toEqual([false, false, false, false]);
+    });
+
+    test("品名の行からその行までに、行に書かれていない言葉があれば受けないこと", () => {
+      const html = table(
+        ["品名", "温冷", "大きさ", "熱量"],
+        ["見本そば", "温", "小", "500"],
+        ["", "", "中", "600"],
+        ["", "冷", "並", "410"],
+        ["", "", "大", "520"],
+      );
+      const pages = [
+        {
+          cells: [
+            ...lineOf(["品名", "大きさ", "熱量"], 0),
+            ...lineOf(["見本丼", "小", "500"], 1),
+            ...lineOf(["", "並", "410"], 2),
+            { ...cell("ハーフ", 0, 2), x: 62, width: 30 },
+            ...lineOf(["", "中", "520"], 3),
+          ],
+        },
+      ];
+      const [small, ...unsaid] = createSizes("見本そば", { 小: 500, 中: 600, 大: 520 });
+      expect(unsaid.filter((row) => isAccepted(html, [small, ...unsaid], row))).toEqual([]);
+      const half = createRow({ name: "ハーフ", size: "並", kcal: 410 });
+      const [regular, ...stolen] = createSizes("見本丼", { 小: 500, 中: 520 });
       expect(
-        listReasons(html, [{ ...curry, size: "特大", kcal: 720 }, small, curry, ...soba]),
-      ).toEqual(["name_not_on_line"]);
+        [[], [half]].flatMap((others) =>
+          stolen.filter((row) => isAccepted(pages, [regular, row, ...others], row)),
+        ),
+      ).toEqual([]);
+    });
+
+    test("品名の行に書かれた言葉が欄の名前なら、下の行も受けること", () => {
+      const html = table(
+        ["欄", "品名", "大きさ", "熱量"],
+        ["麺類", "見本そば", "小", "500"],
+        ["", "", "中", "600"],
+      );
+      const rows = createSizes("見本そば", { 小: 500, 中: 600 });
+      const [small, medium = small] = rows;
+      expect(
+        listReasons(html, [
+          { ...small, section: "麺類" },
+          { ...medium, section: "麺類" },
+        ]),
+      ).toEqual([]);
+      expect(listReasons(html, rows)).toEqual(["name_not_on_line"]);
+    });
+
+    test("欄の名前だけの行をはさんでも、上の品名の行として受け、別の欄の品の行としないこと", () => {
+      const lines = [
+        ["品名", "大きさ", "熱量"],
+        ["見本丼", "小", "500"],
+        ["", "大", "700"],
+        ["麺類"],
+        ["見本そば", "小", "410"],
+        ["", "大", "520"],
+        ["飲み物"],
+        ["見本茶", "並", "5"],
+      ];
+      const rows: NonEmpty<MenuRow> = [
+        ...createSizes("見本丼", { 小: 500, 大: 700 }),
+        ...createSizes("見本そば", { 小: 410, 大: 520 }),
+        ...createSizes("見本茶", { 並: 5 }),
+      ];
+      const sources = [table(...lines), [{ cells: lines.flatMap(lineOf) }]];
+      expect(sources.map((source) => listReasons(source, rows))).toEqual([[], []]);
+      expect(sources.flatMap((source) => listMissedMistakes(source, rows))).toEqual([]);
+    });
+
+    test("ページをまたいでも、最後の行に品名が無ければ、上の品名の行として受けること", () => {
+      const pages = splitPages(topAlignedLines, [9]);
+      expect(listReasons(pages, udonRows)).toEqual([]);
+      expect(listMissedMistakes(pages, udonRows)).toEqual([]);
+      expect(listReasons(splitPages(topAlignedLines, [3]), udonRows)).toEqual(["name_not_on_line"]);
+    });
+
+    test("書き出していない言葉のすぐ下の品名は、折り返した品名の続きかもしれないので、下の行を受けないこと", () => {
+      const lines = [
+        ["品名", "大きさ", "熱量"],
+        ["チーズ", "並", "300"],
+        ["見本丼", "中", "400"],
+        ["", "大", "500"],
+      ];
+      const rows = createSizes("見本丼", { 中: 400, 大: 500, 並: 700 });
+      expect(isAccepted(table(...lines), rows, rows[1] ?? rows[0])).toBe(false);
+    });
+
+    test("書き出していない大きさの行を、品名と読み違えないこと", () => {
+      const lines = [
+        ["品名", "大きさ", "熱量"],
+        ["見本汁", "並", "300"],
+        ["", "小", "500"],
+        ["見本丼", "中", "600"],
+        ["", "特盛", "700"],
+        ["", "大", "800"],
+        ["", "超特", "900"],
+        ["見本そば", "並", "410"],
+        ["", "大", "520"],
+      ];
+      const rows: NonEmpty<MenuRow> = [
+        ...createSizes("見本汁", { 並: 300, 小: 500 }),
+        ...createSizes("見本丼", { 中: 600, 大: 800, 超特: 900 }),
+        ...createSizes("見本そば", { 並: 410, 大: 520 }),
+      ];
+      expect(isAccepted(table(...lines), rows, rows[1] ?? rows[0])).toBe(false);
+    });
+
+    test("書き出していない大きさの行のあるページの前で、上の品の行と決めないこと", () => {
+      const lines = [
+        ["品名", "大きさ", "熱量"],
+        ["見本丼", "小", "500"],
+        ["", "中", "600"],
+        ["", "特盛", "700"],
+        ["見本汁", "並", "300"],
+      ];
+      const rows: NonEmpty<MenuRow> = [
+        ...createSizes("見本丼", { 小: 500, 中: 600 }),
+        ...createSizes("見本汁", { 並: 300 }),
+      ];
+      expect(isAccepted(splitPages(lines, [3]), rows, rows[1] ?? rows[0])).toBe(false);
+    });
+
+    test("上の品名と同じ言葉を並べた別の品の行を、上の品の行から受けないこと", () => {
+      const html = table(
+        ["品名", "大きさ", "熱量"],
+        ["丼(豚)", "並", "400"],
+        ["豚丼", "小", "500"],
+        ["", "中", "600"],
+      );
+      const [small, ...others] = createSizes("豚丼", { 小: 500, 中: 600 });
+      const regular = createRow({ name: "丼(豚)", size: "並", kcal: 400 });
+      expect(listReasons(html, [small, ...others, regular])).toEqual([]);
+      const stolen = createRow({ name: "丼(豚)", size: "中", kcal: 600 });
+      expect(isAccepted(html, [small, stolen, regular], stolen)).toBe(false);
+    });
+
+    test("書き出していない品名の行に、栄養の名前に似た言葉か数字があっても、見出しと読み違えないこと", () => {
+      const rows = createSizes("見本丼", { 小: 500, 中: 600, 大: 700 });
+      const lines = [
+        ["品名", "大きさ", "熱量"],
+        ["見本丼", "小", "500"],
+        ["", "中", "600"],
+        ["", "大", "700"],
+      ];
+      const accepted = [["カロリーオフ丼"], ["新作丼", "", "", "3"]].map((texts) =>
+        isAccepted(
+          [{ cells: [...lines.flatMap(lineOf), ...lineOf(texts, 2.5)] }],
+          rows,
+          rows[1] ?? rows[0],
+        ),
+      );
+      expect(accepted).toEqual([false, false]);
+    });
+
+    test("値に単位が付いていても、値が「ー」でも、値の右に備考があっても、受けること", () => {
+      const lines = [
+        ["品名", "大きさ", "熱量", "脂質", "カリウム", "食塩相当量", "備考"],
+        ["見本丼", "小", "500kcal", "ー", "90mg", "2.1g", "辛口"],
+        ["", "中", "600kcal", "ー", "91mg", "2.6g", ""],
+        ["", "大", "700kcal", "ー", "92mg", "3.1g", ""],
+        ["見本汁", "小", "50kcal", "ー", "93mg", "1.1g", ""],
+        ["", "中", "60kcal", "ー", "94mg", "1.2g", ""],
+        ["", "大", "70kcal", "ー", "95mg", "1.3g", ""],
+      ];
+      const rows: NonEmpty<MenuRow> = [
+        ...createSizes("見本丼", { 小: 500, 中: 600, 大: 700 }),
+        ...createSizes("見本汁", { 小: 50, 中: 60, 大: 70 }),
+      ];
+      const salted = rows.map((row, index) => ({
+        ...row,
+        salt: [2.1, 2.6, 3.1, 1.1, 1.2, 1.3][index] ?? null,
+      }));
+      const [first = rows[0], ...rest] = salted;
+      const sources = [table(...lines), [{ cells: lines.flatMap(lineOf) }]];
+      expect(sources.map((source) => listReasons(source, [first, ...rest]))).toEqual([[], []]);
+      expect(sources.flatMap((source) => listMissedMistakes(source, [first, ...rest]))).toEqual([]);
     });
 
     test("左右2段の表で、隣の段の値を受けないこと", () => {
@@ -62,6 +237,61 @@ describe("品名の無い行を、どの品の行と読むか", () => {
         createRow({ name: "見本そば", size: "中", kcal: 1095 }),
       ];
       expect(listReasons(html, rows)).toEqual(["line_of_another_item", "line_of_another_item"]);
+    });
+
+    test("左右の段の高さがずれた PDF で、隣の段の値を受けないこと", () => {
+      const pages = [
+        {
+          cells: [
+            ...lineOf(["品名", "大きさ", "熱量"], 0),
+            ...placeRight(["品名", "大きさ", "熱量"], 0),
+            ...lineOf(["見本丼", "小", "500"], 1),
+            ...placeRight(["見本そば", "小", "410"], 1.6),
+            ...lineOf(["", "中", "600"], 2.2),
+          ],
+        },
+      ];
+      const [large, regular] = [
+        createRow({ size: "小", kcal: 500 }),
+        createRow({ name: "見本そば", size: "小", kcal: 410 }),
+      ];
+      const stolen = createRow({ name: "見本そば", size: "中", kcal: 600 });
+      expect(isAccepted(pages, [large, regular, stolen], stolen)).toBe(false);
+    });
+  });
+
+  describe("品名が、大きさの行の最後の行にだけある表", () => {
+    test("品名の無い行を、上の品名の行として書き出したら、すべて落とすこと", () => {
+      const misread = bottomAlignedRows.map((row, index) => {
+        const above = bottomAlignedRows.slice(0, index).findLast((_, at) => isLastSize(at));
+        return isLastSize(index) || above === undefined ? row : { ...row, name: above.name };
+      });
+      const stolen = misread.filter((row, index) => row !== bottomAlignedRows[index]);
+      const [first, ...others] = misread;
+      expect(stolen).toHaveLength(3);
+      expect(
+        bottomAlignedSources.flatMap((source) =>
+          stolen.filter((row) => isAccepted(source, [first ?? row, ...others], row)),
+        ),
+      ).toEqual([]);
+    });
+
+    test("大きさの行がページをまたいでも、上の品名の行と読まないこと", () => {
+      const lines = [
+        ["品名", "大きさ", "熱量"],
+        ["見本丼", "並", "300"],
+        ["", "小", "500"],
+        ["見本そば", "大", "700"],
+      ];
+      const rows: NonEmpty<MenuRow> = [
+        ...createSizes("見本丼", { 並: 300, 小: 500 }),
+        ...createSizes("見本そば", { 大: 700 }),
+      ];
+      const sources = [[], [3]].flatMap((cuts) => [splitPages(lines, cuts)]);
+      expect(sources.map((pages) => listReasons(pages, rows))).toEqual([
+        ["name_not_on_line"],
+        ["name_not_on_line"],
+      ]);
     });
   });
 
@@ -91,6 +321,51 @@ describe("品名の無い行を、どの品の行と読むか", () => {
         ["name_not_on_line"],
       ]);
     });
+
+    test("偶数の行のまとまりで、品名が中央のすぐ上の行にあっても、上の品の行としないこと", () => {
+      const lines = [
+        ["品名", "大きさ", "熱量"],
+        ["見本汁", "並", "300"],
+        ["", "小", "500"],
+        ["見本丼", "中", "600"],
+        ["", "大", "700"],
+        ["", "特", "800"],
+      ];
+      const rows = createSizes("見本汁", { 並: 300, 小: 500 });
+      const others = createSizes("見本丼", { 中: 600, 大: 700, 特: 800 });
+      expect(listReasons(table(...lines), [...rows, ...others]).length).toBeGreaterThan(0);
+      expect(isAccepted(table(...lines), [...rows, ...others], rows[1] ?? rows[0])).toBe(false);
+    });
+
+    test("品名の隣の列に、品名にも行にも無い言葉があっても、中央の品名の行として受けること", () => {
+      const lines = [
+        ["品名", "温冷", "大きさ", "熱量"],
+        ["", "温", "並", "500"],
+        ["見本そば", "冷", "中", "600"],
+        ["", "", "特", "700"],
+      ];
+      const rows = createSizes("見本そば", { 並: 500, 中: 600, 特: 700 });
+      expect(listReasons([{ cells: lines.flatMap(lineOf) }], rows)).toEqual([]);
+    });
+
+    test("中央の品名の行がページをまたいでも、上の品の行としないこと", () => {
+      const lines = [
+        ["品名", "大きさ", "熱量"],
+        ["見本汁", "並", "300"],
+        ["", "小", "500"],
+        ["見本丼", "中", "600"],
+        ["", "大", "700"],
+        ["", "小", "410"],
+        ["見本そば", "中", "520"],
+        ["", "大", "630"],
+      ];
+      const rows: NonEmpty<MenuRow> = [
+        ...createSizes("見本汁", { 並: 300, 小: 500 }),
+        ...createSizes("見本丼", { 中: 600, 大: 700, 小: 410 }),
+        ...createSizes("見本そば", { 中: 520, 大: 630 }),
+      ];
+      expect(isAccepted(splitPages(lines, [6]), rows, rows[1] ?? rows[0])).toBe(false);
+    });
   });
 
   describe("見出しの行をはさんで、品名の置き方が変わる表", () => {
@@ -110,6 +385,49 @@ describe("品名の無い行を、どの品の行と読むか", () => {
 
     test("ほかの行の値か、ほかの行の品名か大きさを書いた行を、どこでもすべて落とすこと", () => {
       expect(listMissedMistakes(wrappedSource, wrappedRows)).toEqual([]);
+    });
+
+    test("折り返した2行目が値の行に重なり、ほかの品名と同じでも、その品の行としないこと", () => {
+      const pages = createWrappedPages([
+        ["サラダ", 1],
+        ["チーズ", 2.05],
+        ["見本丼", 2.95],
+        ["見本丼", 5],
+      ]);
+      const rows: NonEmpty<MenuRow> = [
+        ...createSizes("サラダ", { 並: 100 }),
+        ...createSizes("チーズ見本丼", { 並: 300, 中: 400 }),
+        ...createSizes("見本丼", { 大: 500, 並: 700 }),
+      ];
+      const large = createRow({ size: "大", kcal: 500 });
+      expect(isAccepted(pages, rows, large)).toBe(false);
+    });
+
+    test("行が1つだけの表でも、折り返した品名の行として受けること", () => {
+      const lines = [
+        ["品名", "大きさ", "熱量"],
+        ["見本", "超特", "900"],
+      ];
+      const pages = [{ cells: [...lines.flatMap(lineOf), cell("カレー", 0, 1.5)] }];
+      expect(listReasons(pages, createSizes("見本カレー", { 超特: 900 }))).toEqual([]);
+    });
+
+    test("折り返した品名の両側の行を、その品の行として受けること", () => {
+      const pages = createWrappedPages(
+        [
+          ["サラダ", 1],
+          ["チーズ", 3.05],
+          ["見本丼", 3.95],
+          ["見本丼", 6],
+        ],
+        [200],
+      );
+      const rows: NonEmpty<MenuRow> = [
+        ...createSizes("サラダ", { 並: 100 }),
+        ...createSizes("チーズ見本丼", { 小: 200, 並: 300, 中: 400, 大: 500 }),
+        ...createSizes("見本丼", { 並: 700 }),
+      ];
+      expect(listReasons(pages, rows)).toEqual([]);
     });
   });
 
@@ -148,21 +466,35 @@ describe("品名の無い行を、どの品の行と読むか", () => {
       ).toEqual([]);
     });
 
-    test("注記の印の無い行と、間に別の品名がある行を、上の品名の行としないこと", () => {
-      const sources = ["とんかつの場合", "見本カレー(辛口) ＊並の場合"].map((text) =>
-        table(["品名", "熱量"], ["チキン見本カレー", ""], [text, "1,255"], ["見本そば", "410"]),
-      );
-      expect(
-        sources.map((html) =>
-          listReasons(html, [
-            createRow({ name: "チキン見本カレー", kcal: 1255 }),
-            createRow({ name: "見本そば", kcal: 410 }),
-          ]),
-        ),
-      ).toEqual([["name_not_on_line"], ["name_not_on_line"]]);
+    test("大きさを書いていない行と、大きさの場合の値でない注記の行を、受けないこと", () => {
+      const [regular, large] = [
+        ["※並盛の場合", "700"],
+        ["※大盛の場合", "900"],
+      ];
+      expect(listNoteReasons([regular, large], "並盛")).toEqual([]);
+      expect([
+        listNoteReasons([regular, large], null),
+        listNoteReasons([["※温泉卵", "700"]], null),
+        listNoteReasons([["※温泉卵(並盛)", "700"]], "並盛"),
+        listNoteReasons([["※特大盛の場合", "700"]], "大盛"),
+        listNoteReasons([["※大盛の場合", "900"], regular], "並盛"),
+        listNoteReasons([["とんかつ並盛の場合", "700"]], "並盛"),
+        listNoteReasons([["見本カレー ※並盛の場合", "700"]], "並盛"),
+      ]).toEqual(Array.from({ length: 7 }, () => ["name_not_on_line"]));
+    });
+
+    test("品名が折り返しの続きかもしれないときは、受けないこと", () => {
+      const html = table(["品名", "熱量"], ["チーズ"], ["見本丼"], ["※並盛の場合", "700"]);
+      expect(listReasons(html, createSizes("見本丼", { 並盛: 700 }))).toEqual(["name_not_on_line"]);
     });
   });
 });
+
+const placeRight = (texts: readonly string[], line: number) =>
+  lineOf(texts, line).map((moved) => ({ ...moved, x: moved.x + 300 }));
+
+const listNoteReasons = (notes: readonly (readonly string[])[], size: string | null): string[] =>
+  listReasons(table(["品名", "熱量"], ["見本丼"], ...notes), [createRow({ size, kcal: 700 })]);
 
 const listMissedMistakes = (source: string | SourcePage[], rows: NonEmpty<MenuRow>): string[] =>
   rows.flatMap((row, index) =>
@@ -197,6 +529,42 @@ const isAccepted = (
 ): boolean =>
   !checkTable(source, rows).rejectedRows.some((row) => row.name === name && row.size === size);
 
+const createSizes = (name: string, sizes: Record<string, number>): [MenuRow, ...MenuRow[]] => {
+  const [first, ...rest] = Object.entries(sizes).map(([size, kcal]) =>
+    createRow({ name, size, kcal }),
+  );
+  if (first === undefined) throw new Error("見本の大きさが無い");
+  return [first, ...rest];
+};
+
+const splitPages = (lines: readonly (readonly string[])[], cuts: readonly number[]): SourcePage[] =>
+  [0, ...cuts].map((from, page) => ({
+    cells: lines.slice(from, cuts[page]).flatMap((texts, index) => lineOf(texts, index)),
+  }));
+
+const createWrappedPages = (
+  names: readonly (readonly [string, number])[],
+  smallEnergies: readonly number[] = [],
+): SourcePage[] => {
+  const lines = [
+    ["並", "100"],
+    ...smallEnergies.map((kcal) => ["小", `${kcal}`]),
+    ["並", "300"],
+    ["中", "400"],
+    ["大", "500"],
+    ["並", "700"],
+  ];
+  return [
+    {
+      cells: [
+        ...lineOf(["品名", "大きさ", "熱量"], 0),
+        ...lines.flatMap((texts, index) => lineOf(["", ...texts], index + 1)),
+        ...names.map(([name, line]) => cell(name, 0, line)),
+      ],
+    },
+  ];
+};
+
 type Item = { name: string; sizes: readonly string[] };
 
 const createRows = (items: readonly Item[]): NonEmpty<MenuRow> => {
@@ -228,11 +596,20 @@ const topAlignedLines = [
 ];
 const topAlignedSources = [table(...topAlignedLines), [{ cells: topAlignedLines.flatMap(lineOf) }]];
 
-const curryRows: [MenuRow, MenuRow, ...MenuRow[]] = [
-  createRow({ name: "見本カレー", size: "小", kcal: 700 }),
-  createRow({ name: "見本カレー", size: "大", kcal: 900 }),
-  createRow({ name: "見本そば", size: "小", kcal: 410 }),
-  createRow({ name: "見本そば", size: "大", kcal: 560 }),
+const bottomAlignedRows = createRows([
+  { name: "見本汁", sizes: ["並"] },
+  { name: "見本丼", sizes: ["小", "大"] },
+  { name: "見本そば", sizes: ["中", "特", "並"] },
+]);
+const isLastSize = (index: number): boolean =>
+  bottomAlignedRows[index]?.name !== bottomAlignedRows[index + 1]?.name;
+const bottomAlignedLines = [
+  headings,
+  ...bottomAlignedRows.map((row, index) => [isLastSize(index) ? row.name : "", ...toValues(row)]),
+];
+const bottomAlignedSources = [
+  table(...bottomAlignedLines),
+  [{ cells: bottomAlignedLines.flatMap(lineOf) }],
 ];
 
 const centeredItems = [
@@ -284,9 +661,9 @@ const wrappedSource: SourcePage[] = [
 ];
 
 const allDashedRows = createRows([
+  { name: "見本汁", sizes: ["並"] },
   { name: "見本うどん", sizes: ["小", "並", "大", "特"] },
   { name: "見本丼", sizes: ["小", "並", "大"] },
-  { name: "見本汁", sizes: ["小"] },
 ]);
 const isDashed = ({ name, size }: MenuRow): boolean => name === "見本うどん" && size === "並";
 const [firstDashedRow, ...restDashedRows] = allDashedRows;
@@ -321,7 +698,7 @@ const notedSources: SourcePage[][] = [
     ["見本丼", 3.6, 5.4],
     ["チーズ見本丼", 9.7, 11.3],
   ],
-].map((noted) => [
+].map((noted, index) => [
   {
     cells: [
       ...lineOf(headings, 0),
@@ -330,7 +707,7 @@ const notedSources: SourcePage[][] = [
       cell("見本そば", 0, 8),
       ...noted.flatMap(([name, nameLine, noteLine]) => [
         cell(String(name), 0, Number(nameLine)),
-        cell("※ご飯の量", 0, Number(noteLine)),
+        cell(index === 0 ? "※ご飯の量" : "＊ご飯の量", 0, Number(noteLine)),
       ]),
     ],
   },
@@ -340,7 +717,7 @@ const belowNameRows: NonEmpty<MenuRow> = [
   createRow({ name: "見本カレー", kcal: 900, salt: 3.1 }),
   createRow({ name: "チキン見本カレー", size: "普通(300g)", kcal: 1255, salt: 4.2 }),
   createRow({ name: "見本そば", kcal: 410, salt: 2.5 }),
-  createRow({ name: "ロース見本カレー", kcal: 1320, salt: 4.6 }),
+  createRow({ name: "ロース見本カレー", size: "並盛", kcal: 1320, salt: 4.6 }),
 ];
 const noteWithSize = "＊ソース、ライス量「普通(300g)」の場合";
 const belowNameLines = [
@@ -350,6 +727,6 @@ const belowNameLines = [
   [noteWithSize, "1,255", "4.2"],
   ["見本そば", "410", "2.5"],
   ["ロース見本カレー"],
-  ["＊ソースをかけた場合", "1,320", "4.6"],
+  ["＊並盛の場合", "1,320", "4.6"],
 ];
 const belowNameSources = [table(...belowNameLines), [{ cells: belowNameLines.flatMap(lineOf) }]];

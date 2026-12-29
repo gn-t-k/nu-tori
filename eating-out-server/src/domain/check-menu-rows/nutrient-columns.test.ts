@@ -161,6 +161,72 @@ describe("栄養の列の並びと、照らし合わせ", () => {
       expect(listReasons(html, [sugarRow])).toEqual(["macronutrients_partly_omitted"]);
     });
 
+    test("何の列か分からない数字があれば、炭水化物の列かもしれないと見て落とすこと", () => {
+      const unknown = [
+        ["カーボ"],
+        ["※炭水化物"],
+        ["糖質+食物繊維"],
+        ["糖質+", "食物繊維"],
+        ["炭", "水", "化", "物"],
+        ["価格"],
+      ].flatMap((heading) =>
+        ["88.3", "-"].map((value) =>
+          table(
+            [...sugarHeadings, heading[0] ?? ""],
+            ...heading.slice(1).map((text) => [...sugarHeadings.map(() => ""), text]),
+            [...sugarValues, value],
+          ),
+        ),
+      );
+      expect(unknown.map((source) => listReasons(source, [sugarRow]))).toEqual(
+        unknown.map(() => ["macronutrients_partly_omitted"]),
+      );
+    });
+
+    test("糖質と食物繊維の和の列を、食物繊維の値として書いた行を落とすこと", () => {
+      expect(
+        [["糖質+食物繊維"], ["糖質+", "食物繊維"]].map(([upper = "", lower = ""]) =>
+          listReasons(
+            table(
+              ["品名", "熱量", "たんぱく質", "脂質", "糖質", upper, "食塩相当量"],
+              ["", "", "", "", "", lower, ""],
+              ["見本丼", "650", "20.1", "15.2", "80.2", "88.3", "2.5"],
+            ),
+            [withSumAsFiber],
+          ),
+        ),
+      ).toEqual([["macronutrients_partly_omitted"], ["macronutrients_partly_omitted"]]);
+    });
+
+    test("品名か注記か、数字のある行に「炭水化物」と書かれていても、列が無ければ受けること", () => {
+      const others = [
+        ["炭水化物ひかえめ丼", "410", "15.3", "9.4", "61.2", "5.1", "3.1"],
+        ["※炭水化物は公表していません"],
+        ["炭水化物", "1日の目安", "300"],
+      ];
+      const sources = others.flatMap((line) => [
+        table(sugarHeadings, sugarValues, line),
+        table(line, sugarHeadings, sugarValues),
+        [{ cells: [sugarHeadings, sugarValues, line].flatMap(lineOf) }],
+      ]);
+      expect(sources.map((source) => listReasons(source, [sugarRow]))).toEqual(
+        sources.map(() => []),
+      );
+    });
+
+    test("大きさが数字で書かれていても、何の列か分からない数字に数えないこと", () => {
+      expect(listReasons(createSizedSugarTable("300g"), [sizedSugarRow])).toEqual([]);
+    });
+
+    test("炭水化物の見出しがあれば、値が書かれていなくても落とすこと", () => {
+      const sources = ["炭水化物(g)", "C(g)", "※炭水化物", "炭水<br>化物"].map((heading) =>
+        table([...sugarHeadings, heading], sugarValues),
+      );
+      expect(sources.map((source) => listReasons(source, [sugarRow]))).toEqual(
+        sources.map(() => ["macronutrients_partly_omitted"]),
+      );
+    });
+
     test("PDF で、見出しの無い2ページ目の行も、前のページの見出しで決めること", () => {
       expect(listReasons(createSugarPages(""), [sugarRow, nextPageRow])).toEqual([]);
       expect(listReasons(createSugarPages("炭水化物"), [nextPageRow])).toEqual([
@@ -260,6 +326,18 @@ const sugarRow = createRow({
     { nutrient: "食物繊維", amount: 8.1, unit: "g" },
   ],
 });
+
+const withSumAsFiber: MenuRow = {
+  ...sugarRow,
+  others: [
+    { nutrient: "糖質", amount: 80.2, unit: "g" },
+    { nutrient: "食物繊維", amount: 88.3, unit: "g" },
+  ],
+};
+
+const sizedSugarRow = { ...sugarRow, size: "300g" };
+const createSizedSugarTable = (size: string): string =>
+  table(sugarHeadings.toSpliced(1, 0, "大きさ"), sugarValues.toSpliced(1, 0, size));
 
 const nextPageRow = createRow({
   name: "見本そば",

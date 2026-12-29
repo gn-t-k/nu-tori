@@ -1,7 +1,7 @@
 import type { SourceCell, SourcePage } from "../source-page";
 import type { Column } from "./create-column";
 import type { LabelMatcher } from "./create-label-matcher";
-import type { NameColumn } from "./create-name-column";
+import type { OwnerFinder } from "./create-owner-finder";
 import type { RowMatcher } from "./create-row-matcher";
 import { findRunOnPage } from "./find-run-on-page";
 import { hasKcalUnit, type IndexedLine, isValueCell, joinCells, readNumbers } from "./index-lines";
@@ -18,13 +18,13 @@ export const assignOwnCells = (
     nameLabels: LabelMatcher;
     energyColumn: Column;
     matchesRow: RowMatcher;
-    nameColumn: NameColumn;
+    ownerFinder: OwnerFinder;
   },
 ): RowPlacement[] => {
   const findOwnCells = (placed: RowOnLine): SourceCell[] => {
     const { row, line } = placed;
     if (!table.nameLabels.isOnLine(row.name, line)) {
-      const name = table.nameColumn.findCarriedName(placed);
+      const name = table.ownerFinder.findOwner(placed);
       if (name !== undefined) return [...name.cells, ...line.cells];
     }
     const [first, ...rest] = findRunOnPage(placed, placements, ({ name }) => name === row.name);

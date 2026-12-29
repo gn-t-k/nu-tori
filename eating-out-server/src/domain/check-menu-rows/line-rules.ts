@@ -22,9 +22,9 @@ import { toLabel } from "./to-label";
 const isOutsideOwnCells: RowCheck = ({ row, line, cells }, { matchesRow }) =>
   !matchesRow(row, { line, numbers: readNumbers(joinCells(cells)) });
 
-const isNameMisplaced: RowCheck = (placed, { labels, placements, nameColumn }) =>
+const isNameMisplaced: RowCheck = (placed, { labels, placements, ownerFinder }) =>
   !labels.name.isOnLine(placed.row.name, placed) &&
-  (nameColumn.isLineOfAnotherName(placed) ||
+  (ownerFinder.isOwnedByOthers(placed) ||
     !isCenteredBesideLines(
       placed.row.name,
       findRunOnPage(placed, placements, (other) => other.name === placed.row.name),

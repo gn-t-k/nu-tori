@@ -1,32 +1,42 @@
-import type { SourceCell } from "../source-page";
-import type { HeadedCell } from "./create-column";
+import { normalizeName } from "../normalize-name";
+import { normalizeUnits } from "../normalize-units";
+import { headingWords, isOnlyNutrientName, spellOutNutrient } from "./heading-words";
+import { isDash, isValueCell } from "./index-lines";
 import type { PlacedRow } from "./place-rows";
 import { findHeadedCells, type PlacedTable } from "./placed-table";
 import { toLabel } from "./to-label";
 
-export const isCarbohydrateUnpublished = (
-  placed: PlacedRow,
-  { otherColumns, valueColumns }: PlacedTable,
-): boolean => {
-  const hasCarbohydrateHeading = ({ line: { page, textCellsOnPage } }: HeadedCell): boolean =>
-    textCellsOnPage.some(isCarbohydrateHeading) ||
-    valueColumns.carbohydrate
-      .listHeadedPlaces({ page, index: Infinity })
-      .some(({ line }) => line.page === page);
-  return placed.row.others
-    .filter(({ nutrient }) => toLabel(nutrient) === sugar)
-    .flatMap(({ nutrient, amount }) => {
-      const column = otherColumns.get(nutrient);
-      return column === undefined ? [] : findHeadedCells(placed, { amount, column });
-    })
-    .some((sugarCell) => !hasCarbohydrateHeading(sugarCell));
+// 糖質の列があり、炭水化物の列も、何の列か分からない数字も無い表だけを、炭水化物を公表していない表と見る
+export const isCarbohydrateUnpublished = (placed: PlacedRow, table: PlacedTable): boolean => {
+  const { row, line, cells } = placed;
+  const { linesByPage, otherColumns, sizes, valueColumns } = table;
+  const { kcal, protein, fat, salt } = valueColumns;
+  const sugar = row.others.find(({ nutrient }) => toLabel(nutrient) === "糖質");
+  const sugarColumn = sugar && otherColumns.get(sugar.nutrient);
+  if (sugar === undefined || sugarColumn === undefined) return false;
+  const sugarCells = findHeadedCells(placed, { amount: sugar.amount, column: sugarColumn });
+  const isKnown = (cell: (typeof cells)[number]): boolean =>
+    sizes.has(toLabel(cell.text)) ||
+    [kcal, protein, fat, salt, ...otherColumns.values()].some(({ words, findHeadedCell }) => {
+      const heading = findHeadedCell({ line, cell })?.heading;
+      return (
+        heading !== undefined &&
+        !heading.textAbove.endsWith("+") &&
+        (words.isWholeName?.(heading.text) ?? true)
+      );
+    });
+  return (
+    cells.filter((cell) => isValueCell(cell) || isDash(cell)).every(isKnown) &&
+    !sugarCells.some(({ line: { page } }) =>
+      (linesByPage.get(page) ?? []).some(
+        ({ hasNumberCell, cells: headings }) =>
+          !hasNumberCell && headings.some(({ text }) => isCarbohydrateHeading(text)),
+      ),
+    )
+  );
 };
 
-const sugar = "糖質";
-
-const isCarbohydrateHeading = ({ text }: SourceCell): boolean =>
-  /炭水|carbohydrate/u.test(text) &&
-  text.length <= maximumHeadingLength &&
-  !/^[※*]|。|です|ます/u.test(text);
-
-const maximumHeadingLength = 20;
+const isCarbohydrateHeading = (text: string): boolean => {
+  const label = spellOutNutrient(normalizeName(normalizeUnits(text)));
+  return headingWords.carbohydrate.isOwn(label) && isOnlyNutrientName(label);
+};

@@ -12,7 +12,7 @@ import type { SourceLine } from "../to-source-lines";
 import { assignOwnCells } from "./assign-own-cells";
 import { type Column, createColumn } from "./create-column";
 import { createLabelMatcher } from "./create-label-matcher";
-import { createNameColumn } from "./create-name-column";
+import { createOwnerFinder } from "./create-owner-finder";
 import { createPortionReader, isNotePer100 } from "./create-portion-reader";
 import { createRowMatcher } from "./create-row-matcher";
 import { createTextFinder } from "./create-text-finder";
@@ -145,10 +145,9 @@ const placeTable = (rows: readonly MenuRow[], index: LineIndex): PlacedTable => 
     salt: createColumn(valueCells, headingWords.salt),
   };
   const matchesRow = createRowMatcher(valueColumns);
-  const nameColumn = createNameColumn(linesByPage, {
+  const ownerFinder = createOwnerFinder(linesByPage, {
     itemNames,
     sizes,
-    sizeLabels: labels.size,
     hasEnergy: (line) =>
       line.cells.some(
         (cell) =>
@@ -163,7 +162,7 @@ const placeTable = (rows: readonly MenuRow[], index: LineIndex): PlacedTable => 
     nameLabels: labels.name,
     energyColumn,
     matchesRow,
-    nameColumn,
+    ownerFinder,
   });
   const createAmountColumn = (
     words: HeadingWords,
@@ -215,7 +214,7 @@ const placeTable = (rows: readonly MenuRow[], index: LineIndex): PlacedTable => 
     readPortion: createPortionReader(index.lines),
     matchesRow,
     valueColumns,
-    nameColumn,
+    ownerFinder,
     isWritten: createTextFinder(index.lines),
   };
 };
