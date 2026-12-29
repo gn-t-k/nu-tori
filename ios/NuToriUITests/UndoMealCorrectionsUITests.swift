@@ -8,7 +8,7 @@ final class UndoMealCorrectionsUITests: XCTestCase {
         try await super.setUp()
         continueAfterFailure = false
         app = .launched(
-            account: "signed-in", api: "meal-correction", healthLatestKilograms: nil,
+            account: .signedIn, api: .mealCorrection, healthLatestKilograms: nil,
             now: .morningBeforeNotice, timeZone: "Asia/Tokyo")
         XCTAssertTrue(app.composerField.waitForExistence(timeout: 5))
     }

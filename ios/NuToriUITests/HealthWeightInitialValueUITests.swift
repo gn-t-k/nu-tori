@@ -8,9 +8,9 @@ final class HealthWeightInitialValueUITests: XCTestCase {
         try await super.setUp()
         continueAfterFailure = false
         app = .launched(
-            account: "signed-in",
-            healthAuthorization: "not-yet-requested",
-            healthLatestKilograms: "71.25",
+            account: .signedIn,
+            healthAuthorization: .notYetRequested,
+            healthLatestKilograms: 71.25,
             timeZone: nil
         )
     }

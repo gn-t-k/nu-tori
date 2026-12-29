@@ -8,7 +8,7 @@ final class OpenTimelineWithUnevenDaysUITests: XCTestCase {
         try await super.setUp()
         continueAfterFailure = false
         app = .launched(
-            account: "signed-in", api: "uneven-days", healthLatestKilograms: nil,
+            account: .signedIn, api: .unevenDays, healthLatestKilograms: nil,
             now: .morningBeforeNotice, cacheHoldsRecords: true, timeZone: "Asia/Tokyo")
     }
 

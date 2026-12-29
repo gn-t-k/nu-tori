@@ -5,7 +5,7 @@ final class WriteTextWithUsualDishUITests: XCTestCase {
     func test_今日の記録があるときにいつもの料理を載せたまま文を書き足せること() {
         continueAfterFailure = false
         let app = XCUIApplication.launched(
-            account: "signed-in", api: "listing-sample-before-dinner", healthLatestKilograms: nil,
+            account: .signedIn, api: .listingSampleBeforeDinner, healthLatestKilograms: nil,
             now: .listingSampleWednesdayBeforeDinner, cacheHoldsRecords: true,
             timeZone: "Asia/Tokyo")
         let intake = app.buttons["today-intake"]

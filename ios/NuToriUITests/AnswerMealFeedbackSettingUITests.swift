@@ -8,8 +8,8 @@ final class AnswerMealFeedbackSettingUITests: XCTestCase {
         try await super.setUp()
         continueAfterFailure = false
         app = .launched(
-            account: "signed-in", api: "meal-feedback", healthLatestKilograms: nil,
-            pickedPhotos: UITestPickedPhotos(source: .solidColors(count: 1)),
+            account: .signedIn, api: .mealFeedback, healthLatestKilograms: nil,
+            pickedPhotos: UITestLaunchValues.PickedPhotos(source: .solidColors(count: 1)),
             timeZone: "Asia/Tokyo")
         XCTAssertTrue(app.recordPickedPhotos())
         let feedback = app.element("meal-feedback", containing: "たんぱく質がしっかりとれる")

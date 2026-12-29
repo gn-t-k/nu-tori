@@ -8,7 +8,7 @@ final class DeleteAccountRateLimitedUITests: XCTestCase {
         try await super.setUp()
         continueAfterFailure = false
         app = .launched(
-            account: "signed-in", api: "account-deletion-rate-limited",
+            account: .signedIn, api: .accountDeletionRateLimited,
             healthLatestKilograms: nil, timeZone: nil)
         app.openAccountScreen()
     }

@@ -8,7 +8,7 @@ final class ShowTodayIntakeAtLargestTextUITests: XCTestCase {
         try await super.setUp()
         continueAfterFailure = false
         app = .launched(
-            account: "signed-in", api: "listing-sample", healthLatestKilograms: nil,
+            account: .signedIn, api: .listingSample, healthLatestKilograms: nil,
             now: .listingSampleWednesday, cacheHoldsRecords: true, timeZone: "Asia/Tokyo",
             textSize: .accessibility5)
         XCTAssertTrue(app.buttons["today-intake"].waitForExistence(timeout: 10))

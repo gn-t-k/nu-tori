@@ -8,8 +8,9 @@ final class RecordMealFromPickedPhotosUITests: XCTestCase {
         try await super.setUp()
         continueAfterFailure = false
         app = .launched(
-            account: "signed-in", api: "meal-estimation", healthLatestKilograms: nil,
-            pickedPhotos: UITestPickedPhotos(source: .solidColors(count: 1)), timeZone: "Asia/Tokyo"
+            account: .signedIn, api: .mealEstimation, healthLatestKilograms: nil,
+            pickedPhotos: UITestLaunchValues.PickedPhotos(source: .solidColors(count: 1)),
+            timeZone: "Asia/Tokyo"
         )
         XCTAssertTrue(app.addMealButton.waitForExistence(timeout: 5))
     }

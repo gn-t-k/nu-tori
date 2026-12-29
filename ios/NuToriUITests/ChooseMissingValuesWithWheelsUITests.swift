@@ -8,7 +8,7 @@ final class ChooseMissingValuesWithWheelsUITests: XCTestCase {
         try await super.setUp()
         continueAfterFailure = false
         app = .launched(
-            account: "signed-in", api: "goal-setup-missing-values", healthLatestKilograms: nil,
+            account: .signedIn, api: .goalSetupMissingValues, healthLatestKilograms: nil,
             timeZone: nil)
         let start = app.buttons["goal-setup-start"]
         XCTAssertTrue(start.waitForExistence(timeout: 5))

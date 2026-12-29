@@ -8,7 +8,7 @@ final class WeightEntrySheetHeightAtLargestTextUITests: XCTestCase {
         try await super.setUp()
         continueAfterFailure = false
         app = .launched(
-            account: "signed-in", api: "previous-day", healthLatestKilograms: nil, timeZone: nil,
+            account: .signedIn, api: .previousDay, healthLatestKilograms: nil, timeZone: nil,
             textSize: .accessibility5)
         XCTAssertTrue(app.buttons["composer-weight"].waitForExistence(timeout: 5))
         app.buttons["composer-weight"].tap()

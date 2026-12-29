@@ -8,7 +8,7 @@ final class AppBuildUnsupportedUITests: XCTestCase {
         try await super.setUp()
         continueAfterFailure = false
         app = .launched(
-            account: "signed-in", api: "app-build-unsupported", healthLatestKilograms: nil,
+            account: .signedIn, api: .appBuildUnsupported, healthLatestKilograms: nil,
             timeZone: nil)
     }
 

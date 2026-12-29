@@ -7,7 +7,7 @@ final class SignInFirstLaunchUITests: XCTestCase {
     override func setUp() async throws {
         try await super.setUp()
         continueAfterFailure = false
-        app = .launched(account: "signed-out", healthLatestKilograms: nil, timeZone: nil)
+        app = .launched(account: .signedOut, healthLatestKilograms: nil, timeZone: nil)
     }
 
     func test_同意の文とAppleのボタンが出ること() {

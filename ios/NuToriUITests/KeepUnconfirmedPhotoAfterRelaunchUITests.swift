@@ -26,7 +26,7 @@ final class KeepUnconfirmedPhotoAfterRelaunchUITests: XCTestCase {
 
     private func launch() -> XCUIApplication {
         .launched(
-            account: "signed-in", api: "meal-estimation", healthLatestKilograms: nil,
+            account: .signedIn, api: .mealEstimation, healthLatestKilograms: nil,
             composerDrafts: drafts, timeZone: "Asia/Tokyo")
     }
 }

@@ -8,8 +8,9 @@ final class OpenWeightAboveMealPhotoUITests: XCTestCase {
         try await super.setUp()
         continueAfterFailure = false
         app = .launched(
-            account: "signed-in", api: "meal-estimation", healthLatestKilograms: "72.6",
-            pickedPhotos: UITestPickedPhotos(source: .solidColors(count: 1)), timeZone: nil)
+            account: .signedIn, api: .mealEstimation, healthLatestKilograms: 72.6,
+            pickedPhotos: UITestLaunchValues.PickedPhotos(source: .solidColors(count: 1)),
+            timeZone: nil)
         XCTAssertTrue(app.addMealButton.waitForExistence(timeout: 5))
         app.recordWeightTwoTenthsLower()
         XCTAssertTrue(weightRow.waitForExistence(timeout: 5))

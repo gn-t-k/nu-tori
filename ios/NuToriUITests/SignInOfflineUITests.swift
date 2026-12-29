@@ -8,7 +8,7 @@ final class SignInOfflineUITests: XCTestCase {
         try await super.setUp()
         continueAfterFailure = false
         app = .launched(
-            account: "signed-out", api: "offline", healthLatestKilograms: nil, timeZone: nil)
+            account: .signedOut, api: .offline, healthLatestKilograms: nil, timeZone: nil)
         app.buttons["appleSignInButton"].tap()
     }
 

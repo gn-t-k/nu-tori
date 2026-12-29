@@ -9,7 +9,7 @@ final class OpenWeightEntryFromControlCenterUITests: XCTestCase {
         try await super.setUp()
         continueAfterFailure = false
         app = .launched(
-            account: "signed-in", api: "previous-day", healthLatestKilograms: nil, timeZone: nil)
+            account: .signedIn, api: .previousDay, healthLatestKilograms: nil, timeZone: nil)
         XCTAssertTrue(app.buttons["composer-weight"].waitForExistence(timeout: 5))
     }
 

@@ -8,7 +8,7 @@ final class CorrectWeightFromWeightScreenUITests: XCTestCase {
         try await super.setUp()
         continueAfterFailure = false
         app = .launched(
-            account: "signed-in", api: "weight-screen", healthLatestKilograms: nil, timeZone: nil)
+            account: .signedIn, api: .weightScreen, healthLatestKilograms: nil, timeZone: nil)
     }
 
     func test_体重の画面で直すとタイムラインの値が変わること() {

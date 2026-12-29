@@ -8,7 +8,7 @@ final class EditPersonalNotesAtTotalLengthUITests: XCTestCase {
         try await super.setUp()
         continueAfterFailure = false
         app = .launched(
-            account: "signed-in", api: "personal-notes-at-total-length",
+            account: .signedIn, api: .personalNotesAtTotalLength,
             healthLatestKilograms: nil, timeZone: nil)
         app.openAccountScreen()
         app.buttons["personal-notes-row"].tap()

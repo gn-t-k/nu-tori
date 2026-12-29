@@ -8,7 +8,7 @@ final class RecordFirstWeightUITests: XCTestCase {
         try await super.setUp()
         continueAfterFailure = false
         app = .launched(
-            account: "signed-in", api: "online", healthLatestKilograms: nil, timeZone: nil)
+            account: .signedIn, api: .online, healthLatestKilograms: nil, timeZone: nil)
     }
 
     func test_前回の体重が無くてもシートを開くとキーボードで入れて記録できること() {

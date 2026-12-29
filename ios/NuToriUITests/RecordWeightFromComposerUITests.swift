@@ -8,7 +8,7 @@ final class RecordWeightFromComposerUITests: XCTestCase {
         try await super.setUp()
         continueAfterFailure = false
         app = .launched(
-            account: "signed-in", api: "previous-day", healthLatestKilograms: nil, timeZone: nil)
+            account: .signedIn, api: .previousDay, healthLatestKilograms: nil, timeZone: nil)
     }
 
     func test_未記録でも入力欄の体重から記録するとタイムラインに出ること() {

@@ -10,7 +10,7 @@ final class AppLockoutLiftedUITests: XCTestCase {
         let lockoutDefaults = "app.nu-tori.ui-test.lockout.\(UUID().uuidString)"
         XCUIApplication.rememberLockout(in: lockoutDefaults)
         app = .launched(
-            account: "signed-in", healthLatestKilograms: nil, lockoutDefaults: lockoutDefaults,
+            account: .signedIn, healthLatestKilograms: nil, lockoutDefaults: lockoutDefaults,
             timeZone: nil)
     }
 

@@ -8,8 +8,8 @@ final class DishNutritionLabelBadgeUITests: XCTestCase {
         try await super.setUp()
         continueAfterFailure = false
         app = .launched(
-            account: "signed-in", api: "meal-nutrition-label", healthLatestKilograms: nil,
-            pickedPhotos: UITestPickedPhotos(source: .solidColors(count: 1)),
+            account: .signedIn, api: .mealNutritionLabel, healthLatestKilograms: nil,
+            pickedPhotos: UITestLaunchValues.PickedPhotos(source: .solidColors(count: 1)),
             now: .morningBeforeNotice,
             timeZone: "Asia/Tokyo")
         XCTAssertTrue(app.addMealButton.waitForExistence(timeout: 5))

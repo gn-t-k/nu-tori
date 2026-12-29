@@ -8,7 +8,7 @@ final class ListOlderDaysAfterScrollingToStartUITests: XCTestCase {
         try await super.setUp()
         continueAfterFailure = false
         app = .launched(
-            account: "signed-in", api: "day-ring", healthLatestKilograms: nil,
+            account: .signedIn, api: .dayRing, healthLatestKilograms: nil,
             now: .morningBeforeNotice, timeZone: "Asia/Tokyo")
         XCTAssertTrue(app.staticText(containing: "72.4 kg").waitForExistence(timeout: 5))
     }

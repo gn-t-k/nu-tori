@@ -4,7 +4,8 @@
 
     nonisolated final class UITestHealthStore: HealthStore, @unchecked Sendable {
         init(
-            authorization: Authorization, latestKilograms: Double?, writeAuthorized: Bool,
+            authorization: UITestLaunchValues.HealthAuthorization, latestKilograms: Double?,
+            writeAuthorized: Bool,
             clock: DeviceClock
         ) {
             self.authorization = authorization
@@ -103,12 +104,7 @@
 
         func readBiologicalSex() async throws -> BiologicalSex? { nil }
 
-        enum Authorization {
-            case notYetRequested
-            case alreadyRequested
-        }
-
-        private var authorization: Authorization
+        private var authorization: UITestLaunchValues.HealthAuthorization
         private let latestKilograms: Double?
         private let writeAuthorized: Bool
         private let clock: DeviceClock
