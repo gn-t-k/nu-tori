@@ -160,7 +160,6 @@ export const reviewUnreviewedWeeks = (
           askMissingMeal(stores, addChange, {
             reviewedMonday,
             startedUsingOn,
-            recordedEnergyIntakes,
           }),
       };
     });

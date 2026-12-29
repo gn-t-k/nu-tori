@@ -1,22 +1,22 @@
 import { addDays } from "../../../domain/add-days";
-import type { RecordedEnergyIntake } from "../../../expenditure-estimate/domain/recorded-energy-intake";
 import type { MainMealSlot } from "../../../meal/domain/meal-slot";
 import type { MissingMealQuestion } from "../missing-meal-question";
+import type { RecordedMealSlots } from "../read-recorded-meal-slots";
 
 export const chooseMissingMealQuestion = ({
   reviewedMonday,
   startedUsingOn,
-  recordedEnergyIntakes,
+  recordedMealSlots,
   askedQuestions,
 }: {
   reviewedMonday: string;
   startedUsingOn: string | undefined;
-  recordedEnergyIntakes: readonly RecordedEnergyIntake[];
+  recordedMealSlots: readonly RecordedMealSlots[];
   askedQuestions: readonly Pick<MissingMealQuestion, "slot" | "askedOn">[];
 }): Pick<MissingMealQuestion, "slot" | "missingDayCount"> | undefined => {
   const twoWeeksAgo = addDays(reviewedMonday, -14);
   const fourWeeksAgo = addDays(reviewedMonday, -28);
-  const recordedDays = recordedEnergyIntakes.filter(
+  const recordedDays = recordedMealSlots.filter(
     ({ calendarDay }) => fourWeeksAgo <= calendarDay && calendarDay < reviewedMonday,
   );
   if (
@@ -50,5 +50,5 @@ const minimumRecordedDays = 10;
 
 const slotsInAskingOrder: readonly MainMealSlot[] = ["昼", "夜", "朝"];
 
-const countMissingDays = (days: readonly RecordedEnergyIntake[], slot: MainMealSlot): number =>
-  days.filter(({ kcalOfMainSlots }) => kcalOfMainSlots[slot] === undefined).length;
+const countMissingDays = (days: readonly RecordedMealSlots[], slot: MainMealSlot): number =>
+  days.filter(({ slots }) => !slots.includes(slot)).length;

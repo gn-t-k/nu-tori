@@ -168,6 +168,15 @@ describe("記録の無い日が多い食事を聞く", () => {
     });
   });
 
+  test("昼の量を推定できなかった日も、昼を記録した日に数えること", async () => {
+    await markTestUser(accountId);
+    const days = daysFrom(addDays(monday, -14), 14);
+    await recordBreakfastAndDinner(days);
+    await recordMealEnergies(accountId, days.slice(0, 5), undefined, "12:00");
+    await useLatestVersionBefore(monday);
+    expect(await pullOn(monday)).toMatchObject([{ slot: "lunch", missingDayCount: 9 }]);
+  });
+
   test("質問を出せない版のアプリの人には聞かず、上げたあとの月曜に聞くこと", async () => {
     await markTestUser(accountId);
     await recordBreakfastAndDinner(daysFrom(addDays(monday, -14), 21));

@@ -1,24 +1,15 @@
 import { computeMedian } from "../../../domain/compute-median";
 import type { RecordedEnergyIntake } from "../../../expenditure-estimate/domain/recorded-energy-intake";
 import { mainMealSlots } from "../../../meal/domain/meal-slot";
-import type { MissingMealAnswerOfSlots } from "../../../missing-meal-question/domain/missing-meal-question";
 
 export const excludeDaysMissingUsualMeal = (
-  recordedDays: readonly RecordedEnergyIntake[],
-  missingMealAnswers: MissingMealAnswerOfSlots,
+  days: readonly RecordedEnergyIntake[],
 ): RecordedEnergyIntake[] => {
-  const days = recordedDays.filter(({ kcalOfMainSlots }) =>
-    mainMealSlots.every(
-      ({ slot }) => missingMealAnswers[slot] !== "forgotten" || kcalOfMainSlots[slot] !== undefined,
-    ),
-  );
   const minimumDaysToExclude = 7;
   if (days.length < minimumDaysToExclude) {
-    return days;
+    return [...days];
   }
-  const usualMeals = findUsualMeals(days).filter(
-    ({ slot }) => missingMealAnswers[slot] !== "skipped",
-  );
+  const usualMeals = findUsualMeals(days);
   const daysWithAllUsualMeals = days.filter(({ kcalOfMainSlots }) =>
     usualMeals.every(({ slot }) => kcalOfMainSlots[slot] !== undefined),
   );
