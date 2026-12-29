@@ -16,7 +16,7 @@ export const selectPublishedSize = (
     item === undefined ||
     otherItems.length > 0 ||
     found.omittedItems > 0 ||
-    !wasAskedWithBrackets(asked, item)
+    !wasAskedForVariantInBrackets(asked, item)
   ) {
     return undefined;
   }
@@ -37,8 +37,7 @@ export const selectPublishedSize = (
       };
 };
 
-// 外食サーバーは、かっこの中を除いて合えば、「（お子様用）」のような別の品も exact で返す
-const wasAskedWithBrackets = (
+const wasAskedForVariantInBrackets = (
   { item, size = "" }: Pick<IdentifiedShopItem, "item" | "size">,
   { name }: ShopItem,
 ): boolean =>

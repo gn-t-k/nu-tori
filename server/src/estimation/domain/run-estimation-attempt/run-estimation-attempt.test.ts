@@ -1213,7 +1213,10 @@ describe("推定の試み", () => {
       provider = mockEstimationProviderOk({ identifiedDishes: { dishes: [bowlOfShop] } });
     });
 
-    const reestimate = (correctedQuantity: { value: number; unit: string }) =>
+    const reestimate = (
+      correctedQuantity: { value: number; unit: string } | undefined,
+      correctedIngredients: { name: string; quantity: number; unit: string }[] = [],
+    ) =>
       runEstimationAttempt(
         { archive, provider, searchShopItem },
         {
@@ -1224,7 +1227,7 @@ describe("推定の試み", () => {
             dish: {
               name: "見本丼 並盛（見本屋）",
               separatelyRecordedIngredients: [],
-              correctedIngredients: [],
+              correctedIngredients,
               correctedQuantity,
             },
           },
@@ -1248,6 +1251,16 @@ describe("推定の試み", () => {
 
     test("杯で直してあれば、店の値を使わず推定すること", async () => {
       expect(await reestimate({ value: 0.5, unit: "杯" })).toMatchObject({
+        result: "succeeded",
+        dishes: [{ ingredients: bowlOfShop.ingredients.map(({ name }) => ({ name })) }],
+      });
+      expect(searchShopItem).not.toHaveBeenCalled();
+    });
+
+    test("材料の量だけをグラムで直してあれば、店の値を使わず推定すること", async () => {
+      expect(
+        await reestimate(undefined, [{ name: "ごはん", quantity: 125, unit: "g" }]),
+      ).toMatchObject({
         result: "succeeded",
         dishes: [{ ingredients: bowlOfShop.ingredients.map(({ name }) => ({ name })) }],
       });
