@@ -4,11 +4,20 @@ import { drizzle } from "drizzle-orm/durable-sqlite";
 import { DurableObject } from "cloudflare:workers";
 import { type AnthropicKey, createShopIdentifier } from "../anthropic/create-shop-identifier";
 import { isHitByStop, type StoppableShop } from "../domain/is-hit-by-stop";
+import { composeMenuAnswer } from "../domain/compose-menu-answer";
+import { composeSearchAnswer } from "../domain/compose-search-answer";
 import type { ForgetNameAnswer } from "../domain/forget-name-answer";
 import { isShopName } from "../domain/is-shop-name";
 import type { RegisterAnswer } from "../domain/registration";
 import type { RetractAnswer } from "../domain/retract-answer";
-import type { SearchAnswer, SearchQuery } from "../domain/search-answer";
+import type { OpenedMenu } from "../domain/opened-menu";
+import type {
+  AnswerWithoutItems,
+  MenuAnswer,
+  MenuQuery,
+  SearchAnswer,
+  SearchQuery,
+} from "../domain/search-answer";
 import type { ShopStatus } from "../domain/shop-status";
 import type { StopTarget } from "../domain/stop-target";
 import { answerFromCatalog } from "./answer-from-catalog";
@@ -41,21 +50,12 @@ class CatalogDurableObjectBase extends DurableObject<Env & AnthropicKey> {
     this.#menuRechecker = createMenuRechecker(ctx, env);
   }
 
-  async search(query: SearchQuery): Promise<SearchAnswer> {
-    if (!isShopName(query.shop)) {
-      return { answer: "failed", reason: "invalid_shop", retryAfterSeconds: null };
-    }
-    const stopChecks = await readStops(this.env);
-    return answerFromCatalog(
-      drizzle(this.ctx.storage),
-      query,
-      {
-        stopChecks,
-        answerUnknownShop: this.#answerUnknownShop,
-        menuRechecker: this.#menuRechecker,
-      },
-      new Date(),
-    );
+  search({ shop, item }: SearchQuery): Promise<SearchAnswer> {
+    return this.#answer(shop, (opened) => composeSearchAnswer(opened, item));
+  }
+
+  listMenu({ shop, item }: MenuQuery): Promise<MenuAnswer> {
+    return this.#answer(shop, (opened) => composeMenuAnswer(opened, item));
   }
 
   listAffectedShops(target: StopTarget): string[] {
@@ -118,6 +118,27 @@ class CatalogDurableObjectBase extends DurableObject<Env & AnthropicKey> {
               db.delete(table).where(eq(table.shopId, id)).returning({ id: table.id }).all(),
             ),
           ).length > 0,
+    );
+  }
+
+  async #answer<TAnswer>(
+    shopWords: string,
+    composeAnswer: (opened: OpenedMenu) => TAnswer,
+  ): Promise<TAnswer | AnswerWithoutItems> {
+    if (!isShopName(shopWords)) {
+      return { answer: "failed", reason: "invalid_shop", retryAfterSeconds: null };
+    }
+    const stopChecks = await readStops(this.env);
+    return answerFromCatalog(
+      drizzle(this.ctx.storage),
+      shopWords,
+      composeAnswer,
+      {
+        stopChecks,
+        answerUnknownShop: this.#answerUnknownShop,
+        menuRechecker: this.#menuRechecker,
+      },
+      new Date(),
     );
   }
 }
