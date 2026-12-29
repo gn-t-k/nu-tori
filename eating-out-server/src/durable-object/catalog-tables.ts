@@ -172,6 +172,7 @@ const checks = sqliteTable(
   (table) => [
     unique().on(table.id, table.shopId),
     index("checks_shop_id_started_at").on(table.shopId, table.startedAt),
+    index("checks_started_at").on(table.startedAt),
   ],
 );
 

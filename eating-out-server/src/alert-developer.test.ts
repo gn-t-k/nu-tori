@@ -84,7 +84,7 @@ describe("開発者に知らせること", () => {
             type: "Error",
             sqliteCode: "SQLITE_CONSTRAINT_TRIGGER",
             places: expect.arrayContaining([
-              expect.stringMatching(/^recheck \(.+\.ts:\d+:\d+\)$/u),
+              expect.stringMatching(/^recordRecheck \(.+\.ts:\d+:\d+\)$/u),
             ]),
           },
         ],

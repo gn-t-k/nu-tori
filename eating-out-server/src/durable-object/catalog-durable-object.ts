@@ -8,6 +8,7 @@ import { composeMenuAnswer } from "../domain/compose-menu-answer";
 import { composeSearchAnswer } from "../domain/compose-search-answer";
 import type { ForgetNameAnswer } from "../domain/forget-name-answer";
 import { isShopName } from "../domain/is-shop-name";
+import type { RecheckOutcome } from "../domain/recheck-outcome";
 import type { RegisterAnswer } from "../domain/registration";
 import type { RetractAnswer } from "../domain/retract-answer";
 import type { OpenedMenu } from "../domain/opened-menu";
@@ -26,16 +27,20 @@ import { catalogMigrations } from "./catalog-migrations";
 import { catalogTables } from "./catalog-tables";
 import { createMenuRechecker, type MenuRechecker } from "./create-menu-rechecker";
 import { type AnswerUnknownShop, createUnknownShopAnswerer } from "./create-unknown-shop-answerer";
+import type { StartedRecheck } from "./find-unfinished-recheck";
 import { forgetName } from "./forget-name";
 import { gatherStoppableShop } from "./gather-stoppable-shop";
 import { listShopStatuses } from "./list-shop-statuses";
 import { listShops } from "./list-shops";
+import { readRecheckSource, type RecheckSource } from "./read-recheck-source";
 import { readStoppableShop } from "./read-stoppable-shop";
 import { readStops, readStopsSince } from "./read-stops";
+import { recordRecheck } from "./record-recheck";
 import { recordRobotsRefusal, type RobotsRefusal } from "./record-robots-refusal";
 import { retractMenu } from "./retract-menu";
 import { type CheckedRegistration, saveRegistration } from "./save-registration";
 import { createSentryOptions } from "../observability/create-sentry-options";
+import { reportException } from "../observability/report-exception";
 
 const { checks, menus, searches } = catalogTables;
 
@@ -89,6 +94,23 @@ class CatalogDurableObjectBase extends DurableObject<Env & AnthropicKey> {
       }
       return this.ctx.storage.transactionSync(() => saveRegistration(db, registration, new Date()));
     });
+  }
+
+  async readRecheckSource(started: StartedRecheck): Promise<RecheckSource | undefined> {
+    const stopChecks = await readStopsSince(this.env, new Date(started.startedAt));
+    return readRecheckSource(drizzle(this.ctx.storage), started, stopChecks);
+  }
+
+  async recordRecheck(started: StartedRecheck, outcome: RecheckOutcome): Promise<void> {
+    const stopChecks = await readStopsSince(this.env, new Date(started.startedAt));
+    const record = (recorded: RecheckOutcome): void =>
+      recordRecheck(drizzle(this.ctx.storage), started, recorded, stopChecks, new Date());
+    try {
+      record(outcome);
+    } catch (error) {
+      reportException("裏の作業の途中で落ちた", error);
+      record("source_error");
+    }
   }
 
   recordRobotsRefusal(refusal: RobotsRefusal): void {

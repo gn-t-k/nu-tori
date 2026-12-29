@@ -1,14 +1,22 @@
-import { env, runInDurableObject } from "cloudflare:test";
+import { env, introspectWorkflow, runInDurableObject } from "cloudflare:test";
 import { vi } from "vitest";
 import { getCatalogDurableObject } from "../durable-object/get-catalog-durable-object";
 
-export const watchBackgroundWork = (): Promise<() => Promise<void>> =>
-  runInDurableObject(getCatalogDurableObject(env), (_, state) => {
-    const waitUntilSpy = vi.spyOn(state, "waitUntil");
-    return () =>
-      runInDurableObject(getCatalogDurableObject(env), async () => {
-        const works = waitUntilSpy.mock.calls.map(([work]) => work);
-        if (works.length === 0) throw new Error("裏の作業が1つも始まっていない");
-        await Promise.all(works);
-      });
-  });
+export const watchBackgroundWork = async (): Promise<() => Promise<void>> => {
+  const introspector = await introspectWorkflow(env.RECHECK_MENU);
+  const waitUntilSpy = await runInDurableObject(getCatalogDurableObject(env), (_, state) =>
+    vi.spyOn(state, "waitUntil"),
+  );
+  const finishWaitUntil = () =>
+    runInDurableObject(getCatalogDurableObject(env), async () => {
+      const works = waitUntilSpy.mock.calls.map(([work]) => work);
+      if (works.length === 0) throw new Error("裏の作業が1つも始まっていない");
+      await Promise.all(works);
+    });
+  return async () => {
+    await finishWaitUntil();
+    for (const instance of await introspector.get()) await instance.waitForStatus("complete");
+    await finishWaitUntil();
+    await introspector.dispose();
+  };
+};

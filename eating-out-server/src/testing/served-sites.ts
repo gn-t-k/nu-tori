@@ -1,6 +1,12 @@
 import { WorkerEntrypoint } from "cloudflare:workers";
 
-export { CatalogDurableObject, default, DeveloperOperations, StopsDurableObject } from "../index";
+export {
+  CatalogDurableObject,
+  default,
+  DeveloperOperations,
+  RecheckMenuWorkflow,
+  StopsDurableObject,
+} from "../index";
 
 // 店のサイトを取って読む Worker の通信を、テストが serveSites で差し替えた fetch に渡す
 export class ServedSites extends WorkerEntrypoint {
