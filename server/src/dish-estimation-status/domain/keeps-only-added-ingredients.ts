@@ -1,12 +1,7 @@
-import type { RecordId } from "../../domain/record-id";
-import type { DishEstimationStatusStore } from "./dish-estimation-status-store";
-import { readDishEstimationStatus } from "./read-dish-estimation-status";
+import type { DishEstimationStatus } from "./dish-estimation-status";
 
 export const keepsOnlyAddedIngredients = (
-  store: DishEstimationStatusStore,
-  dishId: RecordId,
+  status: DishEstimationStatus | undefined,
   ingredientCount: number,
-): boolean => {
-  const status = readDishEstimationStatus(store, dishId)?.status;
-  return ingredientCount > 0 && (status === "failed" || status === "no_dishes");
-};
+): boolean =>
+  ingredientCount > 0 && (status?.status === "failed" || status?.status === "no_dishes");

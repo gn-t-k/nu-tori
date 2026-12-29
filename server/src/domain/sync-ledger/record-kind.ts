@@ -18,6 +18,7 @@ export type RecordKind<
   writes: KindWrites<TWrite, TAddedName> | undefined;
   follows: KindFollows<TSourceName> | undefined;
   readCurrent(recordId: RecordId): CurrentRecord<TValue>;
+  findValues?(recordIds: readonly RecordId[]): ReadonlyMap<RecordId, TValue>;
   whenGone: WhenGone;
 };
 

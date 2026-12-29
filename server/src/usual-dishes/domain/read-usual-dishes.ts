@@ -11,9 +11,9 @@ import type { UsualDishes } from "./usual-dishes";
 export type UsualDishesReadStores = {
   meal: Pick<MealStore, "findLatestEatenAt" | "findEatenBetween">;
   mealEstimationStatus: MealEstimationStatusStore;
-  dish: Pick<DishStore, "findIdsOfMeal" | "findName">;
+  dish: Pick<DishStore, "findIdsOfMeal" | "findNames">;
   dishEstimationStatus: DishEstimationStatusStore;
-  ingredient: Pick<IngredientStore, "findCurrentIdsOfDish">;
+  ingredient: Pick<IngredientStore, "countCurrentOfDishes">;
 };
 
 // 表を持たず、読むたびに今の食事・料理・材料から出す。今の時刻を持たないので、いちばん新しい食事の時刻から 28 × 24 時間を範囲にする（#1254）
@@ -27,29 +27,35 @@ export const readUsualDishes = (stores: UsualDishesReadStores): UsualDishes | un
     new Date(latestMealEatenAt.getTime() - rangeMs),
     latestMealEatenAt,
   );
+  const mealsWithDishIds = meals.map((meal) => ({
+    meal: {
+      eatenAt: meal.eatenAt,
+      sentAt: meal.sentAt,
+      estimationStatus: computeMealEstimationStatus(stores.mealEstimationStatus, meal.id),
+    },
+    dishIds: stores.dish.findIdsOfMeal(meal.id),
+  }));
+  const readDishIds = mealsWithDishIds.flatMap((meal) => meal.dishIds);
+  const names = stores.dish.findNames(readDishIds);
+  const currentIngredientCounts = stores.ingredient.countCurrentOfDishes(readDishIds);
   const dishIds = selectUsualDishes(
-    meals.flatMap((meal) => {
-      const mealWithStatus = {
-        eatenAt: meal.eatenAt,
-        sentAt: meal.sentAt,
-        estimationStatus: computeMealEstimationStatus(stores.mealEstimationStatus, meal.id),
-      };
-      return stores.dish.findIdsOfMeal(meal.id).flatMap((dishId) => {
-        const name = stores.dish.findName(dishId);
+    mealsWithDishIds.flatMap(({ meal, dishIds: dishIdsOfMeal }) =>
+      dishIdsOfMeal.flatMap((dishId) => {
+        const name = names.get(dishId);
         return name === undefined
           ? []
           : [
               {
                 dishId,
                 name,
-                currentIngredientCount: stores.ingredient.findCurrentIdsOfDish(dishId).length,
+                currentIngredientCount: currentIngredientCounts.get(dishId) ?? 0,
                 estimationStatus: readDishEstimationStatus(stores.dishEstimationStatus, dishId)
                   ?.status,
-                meal: mealWithStatus,
+                meal,
               },
             ];
-      });
-    }),
+      }),
+    ),
   );
   return dishIds.length === 0 ? undefined : { dishIds };
 };
