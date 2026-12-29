@@ -33,7 +33,7 @@ describe("掲載用のスクリーンショット", () => {
     await rm(workDirectory, { recursive: true, force: true });
   });
 
-  describe("生の画面が8つそろい、前の並びの08が残っているとき", () => {
+  describe("生の画面がそろい、前の並びの08が残っているとき", () => {
     beforeEach(async () => {
       await mkdir(listingDirectory);
       await writePng({
@@ -75,6 +75,7 @@ const allRawScreens = [
   "photo-estimated",
   "text-meal",
   "dish",
+  "step-weigh",
   "step-guide",
   "daily-guide",
   "weekly-review",

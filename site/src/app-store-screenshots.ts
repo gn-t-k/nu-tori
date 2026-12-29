@@ -64,6 +64,7 @@ export const listingRawScreens = [
   "photo-estimated",
   "text-meal",
   "dish",
+  "step-weigh",
   "step-guide",
   "daily-guide",
   "weekly-review",

@@ -90,22 +90,22 @@ const scenes: Record<AppStoreScreenshot["scene"], (images: ListingImages) => str
       cutScreen(
         screens["photo-estimated"],
         { x: 322, y: 1364, width: 950, height: 938 },
-        { left: 490, top: 1010, width: 760, radius: 56 },
-      ),
-      cutScreen(
-        screens["photo-estimated"],
-        { x: 968, y: 1176, width: 304, height: 150 },
-        { left: 70, top: 1230, width: 360, radius: 56 },
+        { left: 530, top: 990, width: 720, radius: 52 },
       ),
       cutScreen(
         screens["meal-correction"],
         { x: 664, y: 720, width: 606, height: 129 },
-        { left: 70, top: 1850, width: 900, radius: 70 },
+        { left: 70, top: 1735, width: 860, radius: 70 },
+      ),
+      cutScreen(
+        screens["step-weigh"],
+        { x: 276, y: 1858, width: 768, height: 223 },
+        { left: 390, top: 1970, width: 860, radius: 56 },
       ),
       cutScreen(
         screens["step-guide"],
         { x: 48, y: 1338, width: 1224, height: 276 },
-        { left: 70, top: 2270, width: 1180, radius: 56 },
+        { left: 70, top: 2300, width: 1180, radius: 56 },
       ),
     ].join(""),
   sources: ({ screens }) =>
