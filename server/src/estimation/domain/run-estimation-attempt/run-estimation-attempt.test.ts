@@ -1206,34 +1206,52 @@ describe("推定の試み", () => {
     });
   });
 
-  describe("料理の名前が店の品に直され、量が食数で直してあるとき", () => {
+  describe("料理の名前が店の品に直され、量も直してあるとき", () => {
     let provider: EstimationProvider;
-    let renamedToShopItem: Parameters<typeof runEstimationAttempt>[1];
     beforeEach(() => {
       searchShopItem = mockSearchShopItemOk();
       provider = mockEstimationProviderOk({ identifiedDishes: { dishes: [bowlOfShop] } });
-      renamedToShopItem = {
-        photoIds: [],
-        personalNotes: [],
-        target: {
-          type: "dish",
-          dish: {
-            name: "見本丼 並盛（見本屋）",
-            separatelyRecordedIngredients: [],
-            correctedIngredients: [],
-            correctedQuantity: { value: 0.5, unit: "食" },
-          },
-        },
-      };
     });
 
-    test("名前に書かれた店の言葉で引き、直した食数を量にすること", async () => {
-      expect(
-        await runEstimationAttempt({ archive, provider, searchShopItem }, renamedToShopItem),
-      ).toMatchObject({
+    const reestimate = (correctedQuantity: { value: number; unit: string }) =>
+      runEstimationAttempt(
+        { archive, provider, searchShopItem },
+        {
+          photoIds: [],
+          personalNotes: [],
+          target: {
+            type: "dish",
+            dish: {
+              name: "見本丼 並盛（見本屋）",
+              separatelyRecordedIngredients: [],
+              correctedIngredients: [],
+              correctedQuantity,
+            },
+          },
+        },
+      );
+
+    test("食数で直してあれば、名前に書かれた店の言葉で引き、その食数を量にすること", async () => {
+      expect(await reestimate({ value: 0.5, unit: "食" })).toMatchObject({
         result: "succeeded",
         dishes: [{ quantity: 0.5, ingredients: [{ nutrientSource: { type: "shop_published" } }] }],
       });
+    });
+
+    test("人前で直してあれば、店の値を使わず推定すること", async () => {
+      expect(await reestimate({ value: 0.5, unit: "人前" })).toMatchObject({
+        result: "succeeded",
+        dishes: [{ ingredients: bowlOfShop.ingredients.map(({ name }) => ({ name })) }],
+      });
+      expect(searchShopItem).not.toHaveBeenCalled();
+    });
+
+    test("杯で直してあれば、店の値を使わず推定すること", async () => {
+      expect(await reestimate({ value: 0.5, unit: "杯" })).toMatchObject({
+        result: "succeeded",
+        dishes: [{ ingredients: bowlOfShop.ingredients.map(({ name }) => ({ name })) }],
+      });
+      expect(searchShopItem).not.toHaveBeenCalled();
     });
   });
 

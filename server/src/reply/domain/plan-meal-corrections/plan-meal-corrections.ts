@@ -33,7 +33,11 @@ export const planMealCorrections = (
     return R.fail(new UnknownMealCorrectionTargetError());
   }
   const changes = preferRenamePerTarget(targets, answers);
-  const corrections = meals.flatMap((meal) => planMeal(meal, changes));
+  const quantityChanges = preferRenamePerTarget(
+    targets,
+    answers.filter(({ change }) => change === "multiply" || change === "set"),
+  );
+  const corrections = meals.flatMap((meal) => planMeal(meal, changes, quantityChanges));
   const alreadyMatches = [...changes].every(([number, change]) =>
     isAlreadySo(targets.get(number), change),
   );
@@ -101,12 +105,22 @@ const isAlreadySo = (target: Target | undefined, change: MealCorrectionChange): 
 const planMeal = (
   { mealId, dishes, dishVersions }: CorrectableMeal,
   changes: Changes,
+  quantityChanges: Changes,
 ): MealCorrection[] => {
-  const corrections = dishes.map((dish) => planDish(mealId, dish, changes));
+  const corrections = dishes.map((dish) => {
+    const planned = planDish(mealId, dish, changes);
+    // 店の値は食数を引き継いで引き直すので、名前と一緒に答えた量も捨てない。名前を直すと推定し終えるまで量を直せないので、量を先に当てる
+    return dish.isShopPublished && planned[0]?.type === "dish_name"
+      ? [...planDish(mealId, dish, quantityChanges).filter(isQuantityCorrection), ...planned]
+      : planned;
+  });
   const deletions = corrections.filter(([first]) => first?.type === "dish_deletion");
   const removesEveryDish = deletions.length === dishVersions.length;
   return removesEveryDish ? [] : corrections.flat();
 };
+
+const isQuantityCorrection = ({ type }: MealCorrection): boolean =>
+  type === "dish_quantity" || type === "ingredient_quantity";
 
 const planDish = (
   mealId: CorrectableMeal["mealId"],

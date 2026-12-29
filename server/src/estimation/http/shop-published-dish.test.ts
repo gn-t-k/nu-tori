@@ -17,10 +17,12 @@ import {
   mockCreateShopItemSearchError,
   mockCreateShopItemSearchOk,
 } from "../durable-object/create-shop-item-search/create-shop-item-search.mock";
+import { readIdentifyDishesRequests } from "./testing/read-identify-dishes-requests";
 import { runEstimationAlarm } from "./testing/run-estimation-alarm";
 import { useFakeClock } from "./testing/use-fake-clock";
+import { updateIngredientWrite } from "../../ingredient/http/testing/update-ingredient-write";
 
-const createShopDish = (size: string): IdentifiedDish => ({
+const createShopDish = (size: string, servings = 1): IdentifiedDish => ({
   name: "見本丼",
   quantity: 1,
   unit: "杯",
@@ -34,8 +36,24 @@ const createShopDish = (size: string): IdentifiedDish => ({
       nutritionLabel: undefined,
     },
   ],
-  shopItem: { shop: "見本屋", item: "見本丼", size, servings: 1 },
+  shopItem: { shop: "見本屋", item: "見本丼", size, servings },
 });
+
+const mockLargeSizeFound = () =>
+  mockCreateShopItemSearchOk({
+    items: [
+      {
+        name: "見本丼",
+        section: undefined,
+        sizes: [
+          createShopItemSize({
+            size: "大盛",
+            nutrients: { energy_kcal: 900, protein_g: 28, fat_g: 20, carbohydrate_g: 125 },
+          }),
+        ],
+      },
+    ],
+  });
 
 describe("店の公表値の料理", () => {
   let accountId: string;
@@ -137,20 +155,7 @@ describe("店の公表値の料理", () => {
 
     describe("料理の名前を別の大きさに直したとき", () => {
       beforeEach(async () => {
-        mockCreateShopItemSearchOk({
-          items: [
-            {
-              name: "見本丼",
-              section: undefined,
-              sizes: [
-                createShopItemSize({
-                  size: "大盛",
-                  nutrients: { energy_kcal: 900, protein_g: 28, fat_g: 20, carbohydrate_g: 125 },
-                }),
-              ],
-            },
-          ],
-        });
+        mockLargeSizeFound();
         await push(updateDishWrite(await readId("dish"), { name: "見本丼 大盛（見本屋）" }));
         await runEstimationAlarm(accountId);
       });
@@ -162,6 +167,58 @@ describe("店の公表値の料理", () => {
             publishedBy: { size: "大盛" },
             nutrients: { energy_kcal: 900 },
           },
+        ]);
+      });
+    });
+
+    describe("材料の量だけを半分に直してから、料理の名前を別の大きさに直したとき", () => {
+      beforeEach(async () => {
+        await push(updateIngredientWrite(await readId("ingredient"), 0.5));
+        mockLargeSizeFound();
+        await push(updateDishWrite(await readId("dish"), { name: "見本丼 大盛（見本屋）" }));
+        await runEstimationAlarm(accountId);
+      });
+
+      test("直した食数を、引き直した大きさの量にすること", async () => {
+        expect(await pullRecordsOf("dish")).toMatchObject([{ quantity: 0.5, unit: "食" }]);
+        expect(await pullRecordsOf("ingredient")).toMatchObject([
+          { name: "見本丼 大盛", quantity: 0.5, nutrients: { energy_kcal: 900 } },
+        ]);
+      });
+    });
+
+    describe("会話で、大きさの違いと半分残したことを一緒に伝えたとき", () => {
+      beforeEach(async () => {
+        clock.advance(60_000);
+        mockLargeSizeFound();
+        mockCreateConversationProviderOk({
+          classification: "conversation",
+          reply: ({ structuredValues }) => ({
+            body: "見本丼の大盛を半分に直しました。",
+            mealIds: [],
+            corrections: (structuredValues.correctableMeals ?? []).flatMap(({ dishes }) =>
+              dishes.flatMap(({ number, name }) => [
+                { number, name, change: "rename" as const, toName: "見本丼 大盛（見本屋）" },
+                { number, name, change: "multiply" as const, numerator: 1, denominator: 2 },
+              ]),
+            ),
+          }),
+        });
+        await push({
+          ...createSentTextWrite({ sentText: { body: "見本丼は大盛で、半分残した" } }),
+          showsMealCorrections: true,
+        });
+        await runEstimationAlarm(accountId);
+        clock.advance(1000);
+        await runEstimationAlarm(accountId);
+      });
+
+      test("引き直した大きさの、半分の量にすること", async () => {
+        expect(await pullRecordsOf("dish")).toMatchObject([
+          { name: "見本丼 大盛（見本屋）", quantity: 0.5, unit: "食" },
+        ]);
+        expect(await pullRecordsOf("ingredient")).toMatchObject([
+          { name: "見本丼 大盛", quantity: 0.5, nutrients: { energy_kcal: 900 } },
         ]);
       });
     });
@@ -221,6 +278,50 @@ describe("店の公表値の料理", () => {
             nutrients: { energy_kcal: 650 },
           },
         ]);
+      });
+    });
+  });
+
+  describe("半分だけ食べたと書いて送った店の品があるとき", () => {
+    let provider: ReturnType<typeof mockCreateEstimationProviderOk>;
+    beforeEach(async () => {
+      provider = mockCreateEstimationProviderOk({
+        identifiedWrittenMeals: ({ sentAt }) => ({
+          meals: [{ eatenAt: sentAt.localDateTime, dishes: [createShopDish("並盛", 0.5)] }],
+        }),
+        identifiedDishes: { dishes: [createShopDish("大盛")] },
+      });
+      mockCreateShopItemSearchOk();
+      await sendShopMeal();
+    });
+
+    describe("名前を別の大きさに直したとき", () => {
+      beforeEach(async () => {
+        mockLargeSizeFound();
+        await push(updateDishWrite(await readId("dish"), { name: "見本丼 大盛（見本屋）" }));
+        await runEstimationAlarm(accountId);
+      });
+
+      test("半分のまま、引き直した値にすること", async () => {
+        expect(await pullRecordsOf("dish")).toMatchObject([{ quantity: 0.5, unit: "食" }]);
+        expect(await pullRecordsOf("ingredient")).toMatchObject([
+          { name: "見本丼 大盛", quantity: 0.5, nutrients: { energy_kcal: 900 } },
+        ]);
+      });
+    });
+
+    describe("名前を直して、店の品が引けなかったとき", () => {
+      beforeEach(async () => {
+        mockCreateShopItemSearchError();
+        await push(updateDishWrite(await readId("dish"), { name: "家の見本丼" }));
+        await runEstimationAlarm(accountId);
+      });
+
+      test("半分に決まった量として推定し直すこと", () => {
+        expect(readIdentifyDishesRequests(provider).at(-1)?.target).toMatchObject({
+          type: "dish",
+          dish: { name: "家の見本丼", correctedQuantity: { value: 0.5, unit: "食" } },
+        });
       });
     });
   });

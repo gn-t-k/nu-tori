@@ -86,10 +86,11 @@ const toWrittenAboutDishes = (
       text: sentText.body,
       correctedServings: undefined,
     }))
-    .with({ type: "dish" }, ({ dish: { name, correctedQuantity } }) => ({
-      text: name,
-      correctedServings: correctedQuantity?.unit === "食" ? correctedQuantity.value : undefined,
-    }))
+    .with({ type: "dish" }, ({ dish: { name, correctedQuantity } }) =>
+      correctedQuantity === undefined || correctedQuantity.unit === "食"
+        ? { text: name, correctedServings: correctedQuantity?.value }
+        : undefined,
+    )
     .with({ type: "meal" }, { type: "ingredient" }, () => undefined)
     .exhaustive();
 

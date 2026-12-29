@@ -17,6 +17,9 @@ export const computeDishToReestimate = (
     .map((id) => stores.ingredient.find(id))
     .filter((ingredient) => ingredient !== undefined)
     .toSorted((a, b) => a.positionInDish - b.positionInDish || a.id.localeCompare(b.id));
+  const publishedIngredient = ingredients.find(
+    ({ nutrientSource }) => nutrientSource.type === "shop_published",
+  );
   return {
     name: dish.name,
     separatelyRecordedIngredients: ingredients
@@ -26,9 +29,11 @@ export const computeDishToReestimate = (
       .filter(({ addedByUser, quantitySource }) => !addedByUser && quantitySource === "corrected")
       .map(toNamedAmount),
     correctedQuantity:
-      dish.quantity?.source === "corrected"
-        ? { value: dish.quantity.value, unit: dish.quantity.unit }
-        : undefined,
+      publishedIngredient !== undefined
+        ? { value: publishedIngredient.quantity, unit: publishedIngredient.unit }
+        : dish.quantity?.source === "corrected"
+          ? { value: dish.quantity.value, unit: dish.quantity.unit }
+          : undefined,
   };
 };
 
