@@ -1,10 +1,11 @@
-import { and, asc, desc, eq, isNotNull, or } from "drizzle-orm";
+import { type SQL, asc, eq } from "drizzle-orm";
 import type { DrizzleSqliteDODatabase } from "drizzle-orm/durable-sqlite";
 import type { QuantitySource } from "../../domain/quantity-source";
 import { generateRecordId, type RecordId } from "../../domain/record-id";
 import { dishTables } from "../../dish/durable-object/dish-tables";
-import { findNewestDishEstimationId } from "../../dish/durable-object/find-newest-dish-estimation-id";
-import { findLatestCorrection } from "../../durable-object/find-latest-correction";
+import { findNewestDishEstimationIds } from "../../dish/durable-object/find-newest-dish-estimation-ids";
+import { findLatestCorrections } from "../../durable-object/find-latest-corrections";
+import { isOneOfIds } from "../../durable-object/is-one-of-ids";
 import { removeCorrectionsOfRecord } from "../../durable-object/remove-corrections-of-record";
 import { syncLedgerTables } from "../../durable-object/sync-ledger-tables";
 import type { Ingredient } from "../domain/ingredient";
@@ -30,7 +31,19 @@ const {
 
 // 材料の ID は食事の数ほど届きうるので、変数の上限（100）を超えないよう1行ずつ消し・書く
 export const createIngredientStore = (db: DrizzleSqliteDODatabase): IngredientStore => ({
-  find: (id) => findIngredient(db, id),
+  find: (id) => findIngredients(db, isOneOfIds(ingredients.id, [id]))[0],
+  findMany: (ids) =>
+    new Map(
+      findIngredients(db, isOneOfIds(ingredients.id, ids)).map((ingredient) => [
+        ingredient.id,
+        ingredient,
+      ]),
+    ),
+  findCurrentOfDishes: (dishIds) =>
+    Map.groupBy(
+      findIngredients(db, isOneOfIds(ingredients.dishId, dishIds)),
+      ({ dishId }) => dishId,
+    ),
   hasDeletion: (id) =>
     db
       .select({ id: ingredientDeletions.ingredientId })
@@ -54,6 +67,15 @@ export const createIngredientStore = (db: DrizzleSqliteDODatabase): IngredientSt
       .all()
       .map(({ id }) => id),
   findCurrentIdsOfDish: (dishId) => findCurrentIdsOfDish(db, dishId),
+  countCurrentOfDishes: (dishIds) =>
+    new Map(
+      [
+        ...Map.groupBy(
+          findCurrentIngredientRows(db, isOneOfIds(ingredients.dishId, dishIds)),
+          ({ ingredient }) => ingredient.dishId,
+        ),
+      ].map(([dishId, rows]) => [dishId, rows.length]),
+    ),
   insert: ({ estimationId, ...ingredient }) => {
     insertIngredientBody(db, ingredient);
     db.insert(estimatedIngredients)
@@ -129,29 +151,10 @@ const insertIngredientBody = (
   }
 };
 
-const findCurrentIdsOfDish = (db: DrizzleSqliteDODatabase, dishId: RecordId): RecordId[] => {
-  const estimationId = findNewestDishEstimationId(db, dishId);
-  return db
-    .select({ id: ingredients.id })
-    .from(ingredients)
-    .leftJoin(estimatedIngredients, eq(estimatedIngredients.ingredientId, ingredients.id))
-    .leftJoin(copiedIngredients, eq(copiedIngredients.ingredientId, ingredients.id))
-    .leftJoin(addedIngredients, eq(addedIngredients.ingredientId, ingredients.id))
-    .where(
-      and(
-        eq(ingredients.dishId, dishId),
-        or(
-          isNotNull(addedIngredients.ingredientId),
-          estimationId === undefined
-            ? isNotNull(copiedIngredients.ingredientId)
-            : eq(estimatedIngredients.estimationId, estimationId),
-        ),
-      ),
-    )
-    .orderBy(asc(ingredients.positionInDish))
-    .all()
-    .map(({ id }) => id);
-};
+const findCurrentIdsOfDish = (db: DrizzleSqliteDODatabase, dishId: RecordId): RecordId[] =>
+  findCurrentIngredientRows(db, eq(ingredients.dishId, dishId)).map(
+    ({ ingredient }) => ingredient.id,
+  );
 
 const isReplaced = (db: DrizzleSqliteDODatabase, id: RecordId): boolean => {
   const ingredient = db
@@ -162,14 +165,60 @@ const isReplaced = (db: DrizzleSqliteDODatabase, id: RecordId): boolean => {
   return ingredient !== undefined && !findCurrentIdsOfDish(db, ingredient.dishId).includes(id);
 };
 
-const findIngredient = (db: DrizzleSqliteDODatabase, id: RecordId): Ingredient | undefined => {
-  const found = db
+const findIngredients = (db: DrizzleSqliteDODatabase, condition: SQL): Ingredient[] => {
+  const rows = findCurrentIngredientRows(db, condition);
+  if (rows.length === 0) {
+    return [];
+  }
+  const ids = rows.map(({ ingredient }) => ingredient.id);
+  const correctedQuantities = findLatestCorrections(db, ingredientQuantityCorrections, "quantity", {
+    recordType: "ingredient",
+    recordIds: ids,
+  });
+  const proportionedQuantities = findLatestProportionedQuantities(db, ids);
+  const nutrientsOfIngredients = Map.groupBy(
+    db
+      .select({
+        ingredientId: ingredientNutrients.ingredientId,
+        nutrient: ingredientNutrients.nutrient,
+        amount: ingredientNutrients.amountPerBasis,
+      })
+      .from(ingredientNutrients)
+      .where(isOneOfIds(ingredientNutrients.ingredientId, ids))
+      .all(),
+    ({ ingredientId }) => ingredientId,
+  );
+  return rows.map((row) => {
+    const { ingredient } = row;
+    const corrected = correctedQuantities.get(ingredient.id);
+    const proportioned = proportionedQuantities.get(ingredient.id);
+    const latest = [
+      corrected === undefined
+        ? undefined
+        : { quantity: corrected.value, sequence: corrected.sequence },
+      proportioned,
+    ]
+      .filter((found) => found !== undefined)
+      .toSorted((a, b) => b.sequence - a.sequence)[0];
+    return {
+      ...ingredient,
+      quantity: latest?.quantity ?? ingredient.quantity,
+      quantitySource: corrected === undefined ? toUncorrectedQuantitySource(row) : "corrected",
+      addedByUser: row.addedQuantitySource !== null,
+      nutrientSource: toNutrientSource(row),
+      nutrients: toNutrients(nutrientsOfIngredients.get(ingredient.id) ?? []),
+    };
+  });
+};
+
+const findCurrentIngredientRows = (db: DrizzleSqliteDODatabase, condition: SQL) => {
+  const rows = db
     .select({
       ingredient: ingredients,
       foodNumber: foodCompositionIngredients.foodNumber,
       labelBasisGrams: nutritionLabelIngredients.labelBasisGrams,
       enteredBasisGrams: enteredNutrientIngredients.basisGrams,
-      estimatedIngredientId: estimatedIngredients.ingredientId,
+      estimationId: estimatedIngredients.estimationId,
       copiedQuantitySource: copiedIngredients.quantitySource,
       addedQuantitySource: addedIngredients.quantitySource,
     })
@@ -186,44 +235,38 @@ const findIngredient = (db: DrizzleSqliteDODatabase, id: RecordId): Ingredient |
     .leftJoin(estimatedIngredients, eq(estimatedIngredients.ingredientId, ingredients.id))
     .leftJoin(copiedIngredients, eq(copiedIngredients.ingredientId, ingredients.id))
     .leftJoin(addedIngredients, eq(addedIngredients.ingredientId, ingredients.id))
-    .where(eq(ingredients.id, id))
-    .get();
-  if (
-    found === undefined ||
-    !findCurrentIdsOfDish(db, found.ingredient.dishId).includes(found.ingredient.id)
-  ) {
-    return undefined;
+    .where(condition)
+    .orderBy(asc(ingredients.positionInDish))
+    .all();
+  if (rows.length === 0) {
+    return [];
   }
-  return {
-    ...found.ingredient,
-    ...findCurrentQuantity(db, found.ingredient, toUncorrectedQuantitySource(found)),
-    addedByUser: found.addedQuantitySource !== null,
-    nutrientSource: toNutrientSource(found),
-    nutrients: toNutrients(
-      db
-        .select({
-          nutrient: ingredientNutrients.nutrient,
-          amount: ingredientNutrients.amountPerBasis,
-        })
-        .from(ingredientNutrients)
-        .where(eq(ingredientNutrients.ingredientId, id))
-        .all(),
-    ),
-  };
+  const newestEstimationIds = findNewestDishEstimationIds(db, [
+    ...new Set(rows.map(({ ingredient }) => ingredient.dishId)),
+  ]);
+  return rows.filter(({ ingredient, estimationId, copiedQuantitySource, addedQuantitySource }) => {
+    const newestEstimationId = newestEstimationIds.get(ingredient.dishId);
+    return (
+      addedQuantitySource !== null ||
+      (newestEstimationId === undefined
+        ? copiedQuantitySource !== null
+        : estimationId === newestEstimationId)
+    );
+  });
 };
 
 const toUncorrectedQuantitySource = ({
   ingredient,
-  estimatedIngredientId,
+  estimationId,
   copiedQuantitySource,
   addedQuantitySource,
 }: {
   ingredient: { id: RecordId };
-  estimatedIngredientId: RecordId | null;
+  estimationId: string | null;
   copiedQuantitySource: QuantitySource | null;
   addedQuantitySource: QuantitySource | null;
 }): QuantitySource => {
-  if (estimatedIngredientId !== null) {
+  if (estimationId !== null) {
     return "estimated";
   }
   const quantitySource = copiedQuantitySource ?? addedQuantitySource;
@@ -233,42 +276,27 @@ const toUncorrectedQuantitySource = ({
   throw new Error(`材料の作られた経路が無い: ${ingredient.id}`);
 };
 
-const findCurrentQuantity = (
+const findLatestProportionedQuantities = (
   db: DrizzleSqliteDODatabase,
-  ingredient: { id: RecordId; quantity: number },
-  uncorrectedSource: QuantitySource,
-): Pick<Ingredient, "quantity" | "quantitySource"> => {
-  const corrected = findLatestCorrection(db, ingredientQuantityCorrections, "quantity", {
-    recordType: "ingredient",
-    recordId: ingredient.id,
-  });
-  const proportioned = db
-    .select({
-      quantity: dishQuantityCorrectionIngredients.quantity,
-      sequence: syncWriteRecordChanges.recordChangeSequence,
-    })
-    .from(dishQuantityCorrectionIngredients)
-    .innerJoin(
-      syncWriteRecordChanges,
-      eq(
-        syncWriteRecordChanges.syncWriteReceiptId,
-        dishQuantityCorrectionIngredients.syncWriteReceiptId,
-      ),
-    )
-    .where(eq(dishQuantityCorrectionIngredients.ingredientId, ingredient.id))
-    .orderBy(desc(syncWriteRecordChanges.recordChangeSequence))
-    .limit(1)
-    .get();
-  const latest = [
-    corrected === undefined
-      ? undefined
-      : { quantity: corrected.value, sequence: corrected.sequence },
-    proportioned,
-  ]
-    .filter((found) => found !== undefined)
-    .toSorted((a, b) => b.sequence - a.sequence)[0];
-  return {
-    quantity: latest?.quantity ?? ingredient.quantity,
-    quantitySource: corrected === undefined ? uncorrectedSource : "corrected",
-  };
-};
+  ingredientIds: readonly RecordId[],
+): Map<RecordId, { quantity: number; sequence: number }> =>
+  new Map(
+    db
+      .select({
+        ingredientId: dishQuantityCorrectionIngredients.ingredientId,
+        quantity: dishQuantityCorrectionIngredients.quantity,
+        sequence: syncWriteRecordChanges.recordChangeSequence,
+      })
+      .from(dishQuantityCorrectionIngredients)
+      .innerJoin(
+        syncWriteRecordChanges,
+        eq(
+          syncWriteRecordChanges.syncWriteReceiptId,
+          dishQuantityCorrectionIngredients.syncWriteReceiptId,
+        ),
+      )
+      .where(isOneOfIds(dishQuantityCorrectionIngredients.ingredientId, ingredientIds))
+      .orderBy(asc(syncWriteRecordChanges.recordChangeSequence))
+      .all()
+      .map((proportioned) => [proportioned.ingredientId, proportioned]),
+  );
