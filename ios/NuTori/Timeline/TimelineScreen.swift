@@ -442,6 +442,10 @@ struct TimelineScreen: View {
                 .onChange(of: goalSetupScrollKey) { _, key in
                     guard key.page != nil else { return }
                     if snapshot.currentGoal != nil {
+                        guard viewport.listsNewestDay else {
+                            viewport.landingRequested(.end, in: timeline.days)
+                            return
+                        }
                         withAnimation {
                             proxy.scrollTo(Self.contentId, anchor: .bottom)
                         }
@@ -958,7 +962,9 @@ struct TimelineScreen: View {
     }
 
     @ViewBuilder private var restartGoalSetupCard: some View {
-        if snapshot.currentGoal != nil, case .expanded(let content, let actions) = goalSetupFlow {
+        if snapshot.currentGoal != nil, viewport.listsNewestDay,
+            case .expanded(let content, let actions) = goalSetupFlow
+        {
             GoalSetupFlowCard(content: content, actions: actions, timeZone: timeZone)
                 .padding(.top, 24)
                 .transition(.opacity)

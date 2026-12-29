@@ -7,6 +7,12 @@ public struct TimelineViewport: Equatable, Sendable {
     public func listedDays(of days: [Timeline.Day]) -> ArraySlice<Timeline.Day> {
         let oldest = oldestListedDay ?? Self.oldestDay(ofBatchBefore: nil, in: days)
         return days.drop { day in oldest.map { day.day < $0 } ?? false }
+            .prefix { day in newestListedDay.map { day.day <= $0 } ?? true }
+    }
+
+    // 選んだ日から今日までを全部並べると、遠い日ほど長く画面が固まるので、選んだ日の近くだけを並べることがある
+    public var listsNewestDay: Bool {
+        newestListedDay == nil
     }
 
     public func drawnDays(of days: [Timeline.Day]) -> [Timeline.Day] {
@@ -21,7 +27,7 @@ public struct TimelineViewport: Equatable, Sendable {
 
     // 日の位置は遅れて届き、開いた直後に下端へ動いたあとの位置が届かないことがあるので（#442）、一番下にいるかは下端の位置から決める
     public func shownDay(newestDay: CalendarDay?) -> CalendarDay? {
-        endPosition == .shown ? newestDay : dayInView ?? newestDay
+        endPosition == .shown && listsNewestDay ? newestDay : dayInView ?? newestDay
     }
 
     public private(set) var isMovedByHand = false
@@ -46,15 +52,19 @@ public struct TimelineViewport: Equatable, Sendable {
             // 指に合わせて下げる形は、あいだに入力欄があると指がキーボードに届かず下がらない（#450）ので、動かし始めたら下げる
             return [.dismissKeyboard]
         case .idle:
-            followsEnd = endPosition.isAtEnd
+            let stoppedAtListedEnd = oldPhase != .idle && endPosition.isAtEnd && !listsNewestDay
+            followsEnd = endPosition.isAtEnd && listsNewestDay
             landingOnChosenPlace = false
             // 下端ちょうどにいないと中身が伸びても追えないので、使う人が入力欄の下に隠れた所で止めたら下端へ動かす（#469）
             let releasedByUser = oldPhase == .interacting || oldPhase == .decelerating
-            let stoppedUnderComposer = releasedByUser && endPosition == .underComposer
+            let stoppedUnderComposer =
+                releasedByUser && endPosition == .underComposer && listsNewestDay
             // 開いたときに届く「止まっていた → 止まった」は、まだ並べ終えておらず上端にいるように見えることがあるので足さない
             let stoppedAtStart = oldPhase != .idle && startPosition == .atStart
             if stoppedAtStart {
                 listOlderDays(of: days)
+            } else if stoppedAtListedEnd {
+                listNewerDays(of: days)
             }
             return stoppedUnderComposer ? [.scroll(to: .end, animated: true)] : []
         case .tracking, .decelerating, .animating:
@@ -97,6 +107,7 @@ public struct TimelineViewport: Equatable, Sendable {
         } else {
             oldestListedDay = listedDays(of: old).first?.day
         }
+        listThroughNewestIfReached(in: new)
         guard Timeline.addsItemByUserAtEnd(from: old, to: new, now: now) else { return [] }
         returnToEnd()
         return [.closeDaySummary]
@@ -125,6 +136,7 @@ public struct TimelineViewport: Equatable, Sendable {
             landingOnChosenPlace = true
             waitingInstructions.append(.scroll(to: .item(itemId), animated: true))
         case .end:
+            listNewestDays()
             landingDay = nil
             landingOnChosenPlace = false
             waitingInstructions.append(.scroll(to: .end, animated: false))
@@ -170,16 +182,27 @@ public struct TimelineViewport: Equatable, Sendable {
     private static func oldestDay(
         ofBatchBefore day: CalendarDay?, in days: [Timeline.Day]
     ) -> CalendarDay? {
+        lastDay(
+            ofBatchAlong: days.prefix { candidate in day.map { candidate.day < $0 } ?? true }
+                .reversed())
+    }
+
+    private static func newestDay(
+        ofBatchFrom day: CalendarDay, in days: [Timeline.Day]
+    ) -> CalendarDay? {
+        lastDay(ofBatchAlong: days.drop { $0.day < day })
+    }
+
+    private static func lastDay(ofBatchAlong days: some Sequence<Timeline.Day>) -> CalendarDay? {
         let batchItemCount = 30
-        let olderDays = days.prefix { candidate in day.map { candidate.day < $0 } ?? true }
         var itemCount = 0
-        var oldest: CalendarDay?
-        for olderDay in olderDays.reversed() {
+        var last: CalendarDay?
+        for day in days {
             guard itemCount < batchItemCount else { break }
-            itemCount += olderDay.items.count
-            oldest = olderDay.day
+            itemCount += day.items.count
+            last = day.day
         }
-        return oldest
+        return last
     }
 
     private mutating func listOlderDays(of days: [Timeline.Day]) {
@@ -193,8 +216,40 @@ public struct TimelineViewport: Equatable, Sendable {
         }
     }
 
+    private mutating func listNewerDays(of days: [Timeline.Day]) {
+        guard let newestListedDay,
+            let next = days.first(where: { $0.day > newestListedDay })?.day
+        else { return }
+        self.newestListedDay = Self.newestDay(ofBatchFrom: next, in: days)
+        listThroughNewestIfReached(in: days)
+    }
+
+    private mutating func listThroughNewestIfReached(in days: [Timeline.Day]) {
+        guard let newestListedDay,
+            !days.contains(where: { $0.day > newestListedDay && $0.showsHeading })
+        else { return }
+        self.newestListedDay = nil
+    }
+
+    private mutating func listNewestDays() {
+        guard !listsNewestDay else { return }
+        newestListedDay = nil
+        oldestListedDay = nil
+    }
+
     private mutating func list(_ day: CalendarDay, in days: [Timeline.Day]) {
+        if let newestListedDay, day > newestListedDay {
+            listNewestDays()
+        }
         guard let listedOldest = listedDays(of: days).first?.day else { return }
+        if let nearbyNewest = Self.newestDay(ofBatchFrom: day, in: days),
+            nearbyNewest < listedOldest
+        {
+            oldestListedDay = day
+            newestListedDay = nearbyNewest
+            followsEnd = false
+            return
+        }
         oldestListedDay = min(listedOldest, day)
         if isFollowingAtEnd {
             landingDay = day
@@ -203,12 +258,13 @@ public struct TimelineViewport: Equatable, Sendable {
 
     // 遡っているときに追うと、そのあと中身が伸びたときに、読んでいる所がずれる（#510）
     private mutating func followAgainIfAtEnd() {
-        if endPosition.isAtEnd {
+        if endPosition.isAtEnd && listsNewestDay {
             followsEnd = true
         }
     }
 
     private mutating func returnToEnd() {
+        listNewestDays()
         followsEnd = true
         landingDay = nil
         landingOnChosenPlace = false
@@ -220,6 +276,7 @@ public struct TimelineViewport: Equatable, Sendable {
     }
 
     private var oldestListedDay: CalendarDay?
+    private var newestListedDay: CalendarDay?
     private var landingDay: CalendarDay?
     private var landingOnChosenPlace = false
     private var startPosition = StartPosition.belowStart
