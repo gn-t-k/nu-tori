@@ -4,19 +4,19 @@ import type { ListingCopy } from "./listing-copy.ts";
 export const appStoreScreenshots: readonly AppStoreScreenshot[] = [
   {
     name: "01",
-    headline: { status: "final", text: "記録は、正確さより続けること" },
+    headline: { status: "final", text: "記録は正確さより続けること" },
     emphasis: "続けること",
     scene: "rough-records",
   },
   {
     name: "02",
-    headline: { status: "final", text: "正確さは、アプリの仕事" },
+    headline: { status: "final", text: "正確さはアプリの仕事" },
     emphasis: "アプリの仕事",
     scene: "sources",
   },
   {
     name: "03",
-    headline: { status: "final", text: "続けるほど、オーダーメイドの目安" },
+    headline: { status: "final", text: "続けるほどオーダーメイドの目安" },
     emphasis: "オーダーメイド",
     scene: "tailored-guide",
   },
@@ -28,13 +28,13 @@ export const appStoreScreenshots: readonly AppStoreScreenshot[] = [
   },
   {
     name: "05",
-    headline: { status: "final", text: "食べたら、ひとこと返ってくる" },
+    headline: { status: "final", text: "食べたらひとこと返ってくる" },
     emphasis: "ひとこと",
     scene: "feedback",
   },
   {
     name: "06",
-    headline: { status: "final", text: "撮り忘れたら、書いて送るだけ" },
+    headline: { status: "final", text: "撮り忘れたら書いて送るだけ" },
     emphasis: "書いて送る",
     scene: "written-meal",
   },
