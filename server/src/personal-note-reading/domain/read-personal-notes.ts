@@ -1,5 +1,6 @@
 import { R } from "@praha/byethrow";
 import { match } from "ts-pattern";
+import { remembersFromConversation } from "../../account-settings/domain/remembers-from-conversation";
 import { generateRecordId, type RecordId } from "../../domain/record-id";
 import { LlmCallError } from "../../domain/llm-call-error";
 import type { RecordChangeWriter } from "../../domain/record-change-writer";
@@ -24,7 +25,7 @@ export const readPersonalNotes = async (
   }
   // 途中で止まっても読み直さないよう、呼ぶ前に書く
   stores.personalNoteReading.insertReading(sentText.id, new Date());
-  if (stores.accountSettings.find()?.remembersFromConversation === false) {
+  if (!remembersFromConversation(stores.accountSettings.find())) {
     return { providerErrors: [] };
   }
   const givenNotes = stores.personalNote.findAll();
@@ -37,7 +38,7 @@ export const readPersonalNotes = async (
   }
   writeRecordChanges(({ addChange }) => {
     const settings = stores.accountSettings.find();
-    if (settings?.remembersFromConversation === false) {
+    if (!remembersFromConversation(settings)) {
       return;
     }
     const planned = planPersonalNoteChanges({

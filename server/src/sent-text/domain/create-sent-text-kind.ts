@@ -1,4 +1,5 @@
 import { match } from "ts-pattern";
+import { remembersFromConversation } from "../../account-settings/domain/remembers-from-conversation";
 import { isTimeZoneName } from "../../domain/is-time-zone-name";
 import type { RecordId } from "../../domain/record-id";
 import type { RecordKindStores } from "../../domain/record-kind-stores";
@@ -80,8 +81,7 @@ const decideCreate = (
     usageEvents: [],
     commit: () => {
       stores.sentText.insert(sentText);
-      const isStopped = stores.accountSettings.find()?.remembersFromConversation === false;
-      if (requestsPersonalNoteReading && !isStopped) {
+      if (requestsPersonalNoteReading && remembersFromConversation(stores.accountSettings.find())) {
         stores.personalNoteReading.insertRequest(sentText.id);
       }
       if (showsMealCorrections) {

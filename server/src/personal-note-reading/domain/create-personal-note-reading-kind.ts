@@ -1,5 +1,5 @@
 import { match } from "ts-pattern";
-import { changeHealthConditionNoteSetting } from "../../account-settings/domain/change-health-condition-note-setting";
+import { changeToggle } from "../../account-settings/domain/change-toggle";
 import { generateRecordId, type RecordId } from "../../domain/record-id";
 import type { RecordKindStores } from "../../domain/record-kind-stores";
 import type { WriteReceiptId } from "../../domain/sync-ledger/create-sync-ledger";
@@ -99,9 +99,10 @@ const decideAnswer = (
       addChange({ recordType: "personal_note_reading", recordId: sentTextId });
     }
     if (settings?.remembersHealthConditions !== false) {
-      const settingsId = changeHealthConditionNoteSetting(stores.accountSettings, {
-        id: generateRecordId(),
-        remembersHealthConditions: false,
+      const settingsId = changeToggle(stores.accountSettings, {
+        idWhenAbsent: generateRecordId(),
+        name: "remembersHealthConditions",
+        value: false,
         receiptId,
       });
       addChange({ recordType: "account_settings", recordId: settingsId });
