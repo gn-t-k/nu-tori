@@ -1,15 +1,17 @@
+import type { Child } from "hono/jsx";
 import { match } from "ts-pattern";
 import { AppChevron } from "./app-chevron";
 import { appText } from "./app-text";
-import type { ExamplePhotoMeal } from "./example-photo-meals";
-import type { MealSummary } from "./meal-summary";
+import type { MealSummary, PhotoMealSummary } from "./meal-summary";
 
 export const AppMealCard = ({
   entry,
+  children,
 }: {
   entry:
-    | { kind: "photo"; meal: ExamplePhotoMeal }
+    | { kind: "photo"; meal: PhotoMealSummary }
     | { kind: "text"; meal: MealSummary; eatenTime: string };
+  children?: Child;
 }) => {
   const { meal } = entry;
   return (
@@ -38,6 +40,7 @@ export const AppMealCard = ({
         </div>
         <AppChevron />
       </div>
+      {children}
     </div>
   );
 };
