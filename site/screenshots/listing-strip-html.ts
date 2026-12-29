@@ -80,6 +80,9 @@ const cutDish = (
 const photoWidth = 800;
 const oyakodonBowl = { centerX: 400, centerY: 278, radiusX: 392, radiusY: 214 };
 
+const photoMealCard = { x: 322, y: 1364, width: 950, height: 938 };
+const photoMealTime = { x: 371, y: 2171 };
+
 const ochazukeTime = { x: 291, y: 2038, text: "7:30" };
 
 const changedGuide = {
@@ -93,14 +96,15 @@ const scenes: Record<AppStoreScreenshot["scene"], (images: ListingImages) => str
     [
       cutScreen(
         screens["photo-estimated"],
-        { x: 322, y: 1364, width: 950, height: 938 },
-        { left: 70, top: 760, width: 700, radius: 52 },
-        { x: 371, y: 2171, text: "12:30" },
+        photoMealCard,
+        { left: 70, top: 740, width: 520, radius: 42 },
+        { ...photoMealTime, text: "12:30" },
       ),
       cutScreen(
-        screens["meal-correction"],
-        { x: 664, y: 720, width: 606, height: 129 },
-        { left: 390, top: 1480, width: 860, radius: 70 },
+        screens["nutrition-label"],
+        photoMealCard,
+        { left: 610, top: 1080, width: 640, radius: 50 },
+        { ...photoMealTime, text: "15:30" },
       ),
       cutScreen(
         screens["text-meal"],

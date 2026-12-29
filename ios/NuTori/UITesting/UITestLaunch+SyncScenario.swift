@@ -127,6 +127,8 @@
                 return listingSampleScenario(.waitsForCorrection)
             case .listingSamplePhotoEstimated:
                 return listingSampleScenario(.estimatesPhoto)
+            case .listingSampleNutritionLabel:
+                return listingSampleScenario(.estimatesNutritionLabel)
             case .listingSampleTextMeal:
                 return listingSampleScenario(.estimatesText, learnsUsualDishes: true)
             case .listingSampleBeforeWeighing:
