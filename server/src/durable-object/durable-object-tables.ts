@@ -11,6 +11,7 @@ import { ingredientTables } from "../ingredient/durable-object/ingredient-tables
 import { mealPhotoTables } from "../meal/durable-object/meal-photo-tables";
 import { mealTables } from "../meal/durable-object/meal-tables";
 import { mealFeedbackTables } from "../meal-feedback/durable-object/meal-feedback-tables";
+import { missingMealQuestionTables } from "../missing-meal-question/durable-object/missing-meal-question-tables";
 import { noticeTables } from "../notice/durable-object/notice-tables";
 import { personalNoteTables } from "../personal-note/durable-object/personal-note-tables";
 import { personalNoteReadingTables } from "../personal-note-reading/durable-object/personal-note-reading-tables";
@@ -34,6 +35,7 @@ export const durableObjectTables = {
   ...mealPhotoTables,
   ...mealFeedbackTables,
   ...amountQuestionTables,
+  ...missingMealQuestionTables,
   ...estimationTables,
   ...dishTables,
   ...ingredientTables,

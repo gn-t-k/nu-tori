@@ -4,6 +4,7 @@ extension Timeline {
     struct WeeklyReviewItems {
         let card: WeeklyReviewCard
         let changeNotice: DailyGuideChangeNotice?
+        let missingMealQuestion: MissingMealQuestion?
         let day: CalendarDay
     }
 
@@ -37,6 +38,9 @@ extension Timeline {
                 return WeeklyReviewItems(
                     card: card,
                     changeNotice: changeNotice(batch: batch, records: input.goalRecords),
+                    missingMealQuestion: input.missingMealQuestions.first {
+                        $0.askedDay == latest.effectiveDay
+                    },
                     day: max(
                         CalendarDay(containing: latest.reviewedAt, in: latest.timeZone), firstDay))
             }

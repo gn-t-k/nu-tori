@@ -25,7 +25,8 @@ import createAmountQuestionTables from "../../durable-object-migrations/0024_cre
 import createMealReminderSettings from "../../durable-object-migrations/0025_create_meal_reminder_settings.sql";
 import addUsualMealTimesChanges from "../../durable-object-migrations/0026_add_usual_meal_times_changes.sql";
 import createWeightReminderSettings from "../../durable-object-migrations/0027_create_weight_reminder_settings.sql";
-import createShopPublishedIngredientTables from "../../durable-object-migrations/0028_create_shop_published_ingredient_tables.sql";
+import createMissingMealQuestionTables from "../../durable-object-migrations/0028_create_missing_meal_question_tables.sql";
+import createShopPublishedIngredientTables from "../../durable-object-migrations/0029_create_shop_published_ingredient_tables.sql";
 import type { DurableObjectMigration } from "./apply-durable-object-migrations";
 
 export const durableObjectMigrations: readonly DurableObjectMigration[] = [
@@ -56,5 +57,6 @@ export const durableObjectMigrations: readonly DurableObjectMigration[] = [
   { version: 25, sql: createMealReminderSettings },
   { version: 26, sql: addUsualMealTimesChanges },
   { version: 27, sql: createWeightReminderSettings },
-  { version: 28, sql: createShopPublishedIngredientTables },
+  { version: 28, sql: createMissingMealQuestionTables },
+  { version: 29, sql: createShopPublishedIngredientTables },
 ];

@@ -186,6 +186,12 @@ export type UsageEvent =
       ratio: number;
     }
   | {
+      name: "missing_meal_question_asked";
+    }
+  | {
+      name: "missing_meal_question_answered";
+    }
+  | {
       name: "sync_pending_writes_reported";
       pendingWriteCount: number;
       oldestPendingWriteAgeSeconds: number;

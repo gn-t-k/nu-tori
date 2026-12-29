@@ -15,6 +15,7 @@ import type { MealPhotoStore } from "../meal/domain/meal-photo-store";
 import type { MealStore } from "../meal/domain/meal-store";
 import type { MealEstimationStatusStore } from "../meal-estimation-status/domain/meal-estimation-status-store";
 import type { MealFeedbackStore } from "../meal-feedback/domain/meal-feedback-store";
+import type { MissingMealQuestionStore } from "../missing-meal-question/domain/missing-meal-question-store";
 import type { NoticeStore } from "../notice/domain/notice-store";
 import type { PersonalNoteStore } from "../personal-note/domain/personal-note-store";
 import type { PersonalNoteReadingStore } from "../personal-note-reading/domain/personal-note-reading-store";
@@ -46,6 +47,7 @@ export type RecordKindStores = {
   meal: MealStore;
   mealEstimationStatus: MealEstimationStatusStore;
   mealFeedback: MealFeedbackStore;
+  missingMealQuestion: MissingMealQuestionStore;
   notice: NoticeStore;
   personalNote: PersonalNoteStore;
   personalNoteReading: PersonalNoteReadingStore;

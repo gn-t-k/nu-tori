@@ -8,6 +8,7 @@
 - `goal-decide-maintain` 知らせから維持を選ぶと、保つ体重と1日の目安の値の行が出る
 - `goal-setup-missing-values` 逆算できない人が、足りない値のページで身長・今の体重・生まれた年をシートのホイールで選んで目標案に進む。生まれた年のホイールは受け付ける年齢の範囲の端まで回せ、「キャンセル」で入れずに閉じる
 - `goal-weekly-review` 月曜のタイムラインの振り返りのカードから週の振り返りを開く
+- `goal-missing-meal` 振り返りのカードの下の質問に、食べないことが多いか書き忘れが多いかを答え、「変える」で選び直す
 - `goal-screen` 左上の入口から目標の画面を開き、今のカード・推移のグラフ・週の振り返りへの入口が出る
 - `goal-next` 目標を達成したあと、日のまとめの「次の目標を選ぶ」（`day-summary-next-goal`）で目標の設定のカードをタイムラインに広げる
 - `goal-switch` 目標の画面で目標を切り替えると、目標の設定のカードを目標の画面にだけ広げる
@@ -17,7 +18,7 @@
 
 - タイムラインの目標を立てる知らせの「目標を立てる」（`goal-setup-start`。途中で閉じたあとは「続ける」）を押し、向き（`goal-setup-direction-lose` など）、期限（`goal-setup-next`）、目標案（`goal-setup-proposal-standard` など）と進み、「この目標で始める」（`goal-setup-proposal-start`）で決める
 - 逆算できない人は、期限のあとに足りない値のページが出る。身長（`goal-setup-height`）などの行を押すとホイールのシートが出て、「完了」（`goal-setup-wheel-confirm`）で入る
-- 月曜に開き、タイムラインの振り返りのカード（`weekly-review-card`）を押す
+- 月曜に開き、タイムラインの振り返りのカード（`weekly-review-card`）を押す。昼などの記録が無い日が多い人には、その下に質問が出て、「食べないことが多い」「書き忘れが多い」（`missing-meal-question-choice`）を押せる。答えたあとは「変える」（`missing-meal-question-change`）で選び直す
 - タイムラインの左上の目標（`goal-link`）を押す。日のまとめの目標の行と、体重の画面の目標からも開く
 - 目標の画面の「目標を切り替える」（`goal-switch`）を押す
 - 目標の画面の「1日の目安の出典 ›」（`daily-guide-citation-link`）を押す
@@ -32,6 +33,7 @@ Preconditions:
 - **維持を選ぶ。** 同じクラスの `test_知らせから維持を選ぶと保つ体重と1日の目安の値の行が出ること`
 - **足りない値をホイールで選ぶ。** `$S/ui-test.sh ChooseMissingValuesWithWheelsUITests`
 - **週の振り返りと目標の画面。** `$S/ui-test.sh OpenWeeklyReviewAndGoalFromMondayTimelineUITests` の `test_振り返りのカードから週の振り返りを開き戻って左上から目標の画面を開くこと`
+- **記録が無い日の多い食事の質問に答える・変える（`goal-missing-meal`）。** `$S/ui-test.sh AnswerMissingMealQuestionUITests`。手で見るときは `$S/launch.sh "$run" signed-in weekly-review-missing-meal UI_TEST_NOW=2026-10-05T09:00`
 - **目標の画面へのほかの入口。** `$S/ui-test.sh OpenGoalFromDaySummaryAndWeightScreenUITests` の `test_日のまとめの目標の行から目標の画面を開き次の目標を選ぶで目標の設定を広げること` と `test_体重の画面の目標から目標の画面を開き戻ると体重の画面に戻ること`
 - **目標を切り替える。** `$S/ui-test.sh SwitchGoalOnGoalScreenUITests`
 - **出典を開く。** `$S/ui-test.sh OpenDailyGuideCitationFromGoalScreenUITests`。出典の文言はテストが見ていない

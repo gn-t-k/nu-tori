@@ -11,6 +11,7 @@ export const recordTypes = [
   "meal",
   "meal_estimation_status",
   "meal_feedback",
+  "missing_meal_question",
   "notice",
   "personal_note",
   "personal_note_reading",

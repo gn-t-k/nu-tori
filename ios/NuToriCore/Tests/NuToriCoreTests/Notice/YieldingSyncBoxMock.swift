@@ -26,6 +26,14 @@ final class YieldingSyncBoxMock: SyncBox, RecordCacheReading {
         try await box.apply(result)
     }
 
+    func apply(_ result: SyncBoxResult, showingOnly kinds: Set<RecordKindName>) async throws {
+        try await box.apply(result, showingOnly: kinds)
+    }
+
+    func showHeld() async {
+        await box.showHeld()
+    }
+
     func eraseAll() async throws {
         try await box.eraseAll()
     }

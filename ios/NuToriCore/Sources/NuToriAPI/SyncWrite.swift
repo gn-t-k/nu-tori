@@ -37,4 +37,6 @@ public enum SyncWrite: Sendable, Equatable {
     case undoPersonalNoteChange(writeId: UUID, sentTextId: UUID, changeId: UUID)
     case undoMealCorrections(writeId: UUID, aiUtteranceId: UUID)
     case answerAmountQuestion(writeId: UUID, mealId: UUID, grams: Double)
+    case answerMissingMealQuestion(
+        writeId: UUID, questionId: UUID, answer: SyncedMissingMealQuestion.Answer?)
 }
