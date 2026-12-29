@@ -240,13 +240,8 @@ export const accountRequests = {
       stores.writeRecordChanges,
       stores.records,
       {
-        archive: stores.mealPhotoArchive,
-        provider: stores.estimationProvider,
-        searchShopItem: stores.searchShopItem,
-        conversationProvider: stores.conversationProvider,
-        mealFeedbackProvider: stores.mealFeedbackProvider,
+        ...stores,
         armAlarm: () => armNextAlarm(stores),
-        replyWatchers: stores.replyWatchers,
       },
     );
     return { result: ran, usageEvents } satisfies AccountResponse<unknown>;
