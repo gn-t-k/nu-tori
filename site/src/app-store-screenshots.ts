@@ -4,8 +4,8 @@ import type { ListingCopy } from "./listing-copy.ts";
 export const appStoreScreenshots: readonly AppStoreScreenshot[] = [
   {
     name: "01",
-    headline: { status: "final", text: "記録は正確さより続けること" },
-    emphasis: "続けること",
+    headline: { status: "final", text: "正確な記録より毎日の記録" },
+    emphasis: "毎日の記録",
     scene: "rough-records",
   },
   {
