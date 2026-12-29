@@ -1,17 +1,16 @@
 import { match } from "ts-pattern";
-import type { MainNutrition } from "../../domain/main-nutrition";
-import type { MealFeedbackPriority } from "../../domain/meal-feedback-priority";
 import type {
-  MealFeedbackRequest,
-  PastMeal,
-  TodayMeal,
+  MainNutrition,
   UpcomingAllowance,
-} from "../../domain/meal-feedback-request";
+  UpcomingMeals,
+} from "../../../day-situation/domain";
+import type { MealFeedbackPriority } from "../../domain/meal-feedback-priority";
+import type { MealFeedbackRequest, PastMeal, TodayMeal } from "../../domain/meal-feedback-request";
 
 export const formatFeedbackRequest = (request: MealFeedbackRequest): string => {
-  const { meal, earlierMealsToday, unrecordedSlots, pastMeals, upcomingSlots, upcomingAllowance } =
-    request;
-  const { personalNotes, recentBodiesNewestFirst, priority, usualDishes } = request;
+  const { meal, earlierMealsToday, unrecordedSlots, pastMeals, upcoming } = request;
+  const { personalNotes, recentBodiesNewestFirst, priority } = request;
+  const { energy, usualDishes = [] } = upcoming ?? {};
   return [
     formatSection(
       "この人について覚えていること",
@@ -25,10 +24,10 @@ export const formatFeedbackRequest = (request: MealFeedbackRequest): string => {
       ...unrecordedSlots.map((slot) => `${slot}は記録が無い（食べていないとは限らない）`),
     ]),
     formatDayTotal(request),
-    `このあとの食事: ${formatUpcomingSlots(upcomingSlots)}`,
-    ...(upcomingAllowance === undefined
+    `このあとの食事: ${formatUpcomingSlots(upcoming?.slots)}`,
+    ...(energy === undefined
       ? []
-      : [`このあとの食事に使える量: ${allowanceTexts[upcomingAllowance]}`]),
+      : [`このあとの食事に使える量: ${allowanceTexts[energy.allowance]}`]),
     formatSection(
       "これまでに出したひとこと（新しい順。同じ話をしない）",
       recentBodiesNewestFirst,
@@ -128,7 +127,7 @@ const formatRemaining = (remaining: number, unit: string): string =>
 const hasKnownRemaining = ({ dayTotal, guide }: MealFeedbackRequest): boolean =>
   dayTotal !== undefined && guide !== undefined;
 
-const formatUpcomingSlots = (upcomingSlots: MealFeedbackRequest["upcomingSlots"]): string => {
+const formatUpcomingSlots = (upcomingSlots: UpcomingMeals["slots"] | undefined): string => {
   if (upcomingSlots === undefined) {
     return "分からない（食べてから時間がたって記録したので、もう済ませているかもしれない）";
   }

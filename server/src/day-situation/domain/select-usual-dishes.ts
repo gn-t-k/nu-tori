@@ -1,30 +1,19 @@
-import type { UpcomingAllowance, UsualDish } from "../meal-feedback-request";
-import type { MealSlot } from "../../../meal/domain/meal-slot";
-import type { FeedbackSituation } from "./feedback-situation";
+import type { SituationMeal, UsualDish } from "./day-situation";
 import { roundNutrition } from "./sum-meal-nutrition";
 
 export const selectUsualDishes = ({
-  meal,
-  earlierMealsToday,
+  mealsToday,
   pastMealsNewestFirst,
-  dayTotal,
-  guide,
-  upcomingSlots,
-  upcomingAllowance,
-}: FeedbackSituation & {
-  upcomingSlots: readonly MealSlot[] | undefined;
-  upcomingAllowance: UpcomingAllowance | undefined;
+  minimumKcal,
+  maximumKcal,
+}: {
+  mealsToday: readonly SituationMeal[];
+  pastMealsNewestFirst: readonly SituationMeal[];
+  minimumKcal: number;
+  maximumKcal: number;
 }): UsualDish[] => {
-  if (upcomingSlots === undefined || upcomingSlots.length === 0) {
-    return [];
-  }
-  const kcalForOneMeal =
-    dayTotal === undefined || guide === undefined
-      ? Number.POSITIVE_INFINITY
-      : (guide.energyKcal - dayTotal.energyKcal) / upcomingSlots.length;
-  const minimumKcal = upcomingAllowance === "less_than_usual" ? fullMealKcal : 0;
   const namesEatenToday = new Set(
-    [...earlierMealsToday, meal].flatMap(({ dishes }) => dishes?.map(({ name }) => name) ?? []),
+    mealsToday.flatMap(({ dishes }) => dishes?.map(({ name }) => name) ?? []),
   );
   const servings = pastMealsNewestFirst.flatMap((pastMeal) =>
     (pastMeal.dishes ?? []).map((dish) => ({ ...dish, meal: pastMeal })),
@@ -36,7 +25,7 @@ export const selectUsualDishes = ({
         ({ nutrition }) => nutrition !== undefined,
       )?.nutrition;
       return newestNutrition === undefined ||
-        newestNutrition.energyKcal > kcalForOneMeal ||
+        newestNutrition.energyKcal > maximumKcal ||
         newestNutrition.energyKcal < minimumKcal ||
         mealCount < 2 ||
         namesEatenToday.has(name) ||
@@ -50,4 +39,3 @@ export const selectUsualDishes = ({
 };
 
 const maximumUsualDishes = 8;
-const fullMealKcal = 300;

@@ -1,7 +1,7 @@
-import { computeMedian } from "../../../domain/compute-median";
-import type { MainNutrition } from "../main-nutrition";
-import type { MealSlot } from "../../../meal/domain/meal-slot";
-import type { FeedbackMeal } from "./feedback-situation";
+import { computeMedian } from "../../domain/compute-median";
+import type { MainNutrition } from "./main-nutrition";
+import type { MealSlot } from "../../meal/domain/meal-slot";
+import type { SituationMeal } from "./day-situation";
 import { sumByDay } from "./sum-meal-nutrition";
 
 export const computeUsualKcal = ({
@@ -10,7 +10,7 @@ export const computeUsualKcal = ({
   guide,
 }: {
   slot: MealSlot;
-  pastMealsNewestFirst: readonly FeedbackMeal[];
+  pastMealsNewestFirst: readonly SituationMeal[];
   guide: MainNutrition;
 }): number => {
   const days = sumByDay(pastMealsNewestFirst.filter((meal) => meal.slot === slot));

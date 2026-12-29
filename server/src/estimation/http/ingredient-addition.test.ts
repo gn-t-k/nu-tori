@@ -97,7 +97,7 @@ describe("名前と量から材料を足す推定", () => {
       return {
         recordedIntakes: readRecordedEnergyIntakes(stores, new Date(0)),
         feedbackNutritions: readMealFeedbackSource(stores, meal, new Date())
-          .meals.flatMap(({ dishes }) => dishes ?? [])
+          .day.meals.flatMap(({ dishes }) => dishes ?? [])
           .filter(({ name }) => name === "謎の料理")
           .map(({ nutrition }) => nutrition),
       };
