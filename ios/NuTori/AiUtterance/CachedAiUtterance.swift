@@ -9,8 +9,8 @@ nonisolated final class CachedAiUtterance {
     var body: String
     var sentTextId: UUID
     var mealIds: [UUID]
-    var mealCorrections: [StoredMealCorrection]
-    var mealCorrectionsUndo: String
+    var mealCorrections: [StoredMealCorrection] = []
+    var mealCorrectionsUndo: String = ""
 
     init(_ utterance: AiUtterance) {
         utteranceId = utterance.id
