@@ -638,6 +638,11 @@ struct TimelineScreen: View {
                 send(.goalScreenRequested(.dailyGuideChangeNotice))
             }
             .id(item.id)
+        case .missingMealQuestion(let question):
+            MissingMealQuestionCard(question: question) {
+                await commit(.answerMissingMealQuestion(question, $0))
+            }
+            .id(item.id)
         case .goalNotice(let notice):
             GoalNoticeCard(notice: notice) { entry in
                 send(.goalSetupRequested(entry))

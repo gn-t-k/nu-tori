@@ -362,6 +362,7 @@
             case goalSetup = "goal-setup"
             case goalSetupMissingValues = "goal-setup-missing-values"
             case weeklyReview = "weekly-review"
+            case weeklyReviewMissingMeal = "weekly-review-missing-meal"
             case goalAchieved = "goal-achieved"
             case subscriptionExpired = "subscription-expired"
             case subscriptionExpiredTokenPending = "subscription-expired-token-pending"

@@ -3,10 +3,12 @@ import { formatLocalDateTime } from "../../../domain/format-local-date-time";
 import { parseMinuteOfDay } from "../../../domain/parse-minute-of-day";
 import type { Meal } from "../../../meal/domain/meal";
 import { computeMealSlot, mainMealSlots } from "../../../meal/domain/meal-slot";
+import type { MissingMealAnswerOfSlots } from "../../../missing-meal-question/domain/missing-meal-question";
 import type { UsualMealTime, UsualMealTimes } from "../usual-meal-times";
 
 export const learnUsualMealTimes = (
   meals: readonly Pick<Meal, "eatenAt" | "eatenAtUtcOffsetSeconds">[],
+  missingMealAnswers: MissingMealAnswerOfSlots,
 ): UsualMealTimes | undefined => {
   const eatenInOrder = meals
     .map(({ eatenAt, eatenAtUtcOffsetSeconds }) => {
@@ -24,7 +26,9 @@ export const learnUsualMealTimes = (
         .toReversed()
         .map(({ day, time }) => [day, time]),
     );
-    return firstTimeOfDays.size < minimumDays || firstTimeOfDays.size * 2 < recordedDayCount
+    return missingMealAnswers[slot] === "skipped" ||
+      firstTimeOfDays.size < minimumDays ||
+      firstTimeOfDays.size * 2 < recordedDayCount
       ? []
       : [
           {

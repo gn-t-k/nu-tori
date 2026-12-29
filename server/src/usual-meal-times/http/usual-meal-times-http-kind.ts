@@ -1,7 +1,8 @@
 import { z } from "@hono/zod-openapi";
 import { parseMinuteOfDay } from "../../domain/parse-minute-of-day";
 import type { HttpRecordKind } from "../../http/sync-routes/http-record-kind";
-import { mainMealSlots, type MainMealSlot } from "../../meal/domain/meal-slot";
+import { mainMealSlots } from "../../meal/domain/meal-slot";
+import { mealSlotSchema, toWireMealSlot } from "../../meal/http/meal-slot-schema";
 import type { UsualMealTimes } from "../domain/usual-meal-times";
 
 const minuteOfDaySchema = z.number().int().min(0).max(1440);
@@ -10,7 +11,7 @@ const usualMealTimesRecordSchema = z
   .object({
     times: z.array(
       z.object({
-        slot: z.enum(["breakfast", "lunch", "dinner"]),
+        slot: mealSlotSchema,
         minuteOfDay: minuteOfDaySchema.openapi({
           description: "いつも食べ始める時刻。その日の何分目（5 分単位）。例: 12:15 は 735",
           example: 735,
@@ -43,7 +44,7 @@ export const usualMealTimesHttpKind: HttpRecordKind<
       mainMealSlots
         .filter((mainMealSlot) => mainMealSlot.slot === slot)
         .map(({ startsAt, endsAt }) => ({
-          slot: wireSlots[slot],
+          slot: toWireMealSlot(slot),
           minuteOfDay,
           slotStartMinuteOfDay: parseMinuteOfDay(startsAt),
           slotEndMinuteOfDay: parseMinuteOfDay(endsAt),
@@ -51,9 +52,3 @@ export const usualMealTimesHttpKind: HttpRecordKind<
     ),
   }),
 };
-
-const wireSlots = {
-  朝: "breakfast",
-  昼: "lunch",
-  夜: "dinner",
-} as const satisfies Record<MainMealSlot, string>;

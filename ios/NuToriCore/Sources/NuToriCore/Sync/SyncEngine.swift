@@ -311,6 +311,20 @@ public actor SyncEngine {
                 kindChanges: (correction?.kindChanges ?? []) + answer.kindChanges))
     }
 
+    private func answerMissingMealQuestion(
+        id questionId: UUID, _ answer: MissingMealQuestion.Answer?
+    ) async throws -> Written {
+        guard
+            let question = try await store.missingMealQuestions().first(where: {
+                $0.id == questionId
+            })
+        else { throw UnknownRecordError(recordId: questionId) }
+        return try await apply(
+            MissingMealQuestionSyncing().answering(
+                question, answer,
+                enqueuing: pending(.answer(questionId: questionId, answer: answer))))
+    }
+
     private func apply(_ result: SyncBoxResult?) async throws -> Written {
         guard let result else { return .unwritten }
         try await writingCache { try await store.apply(result) }
@@ -673,6 +687,8 @@ public actor SyncEngine {
             return try await undoMealCorrections(aiUtteranceId: aiUtteranceId)
         case .answerAmountQuestion(let question, let grams):
             return try await answerAmountQuestion(ofMeal: question.mealId, grams: grams)
+        case .answerMissingMealQuestion(let question, let answer):
+            return try await answerMissingMealQuestion(id: question.id, answer)
         }
     }
 

@@ -11,6 +11,7 @@ import { createGoalStore } from "../goal/durable-object/create-goal-store";
 import { createIngredientStore } from "../ingredient/durable-object/create-ingredient-store";
 import { createMealPhotoStore } from "../meal/durable-object/create-meal-photo-store";
 import { createMealFeedbackStore } from "../meal-feedback/durable-object/create-meal-feedback-store";
+import { createMissingMealQuestionStore } from "../missing-meal-question/durable-object/create-missing-meal-question-store";
 import { createNoticeStore } from "../notice/durable-object/create-notice-store";
 import { createPersonalNoteStore } from "../personal-note/durable-object/create-personal-note-store";
 import { createPersonalNoteReadingStore } from "../personal-note-reading/durable-object/create-personal-note-reading-store";
@@ -56,6 +57,7 @@ export const createRecordKindStores = (
     meal,
     mealEstimationStatus,
     mealFeedback: createMealFeedbackStore(db),
+    missingMealQuestion: createMissingMealQuestionStore(db),
     notice: createNoticeStore(db),
     personalNote: createPersonalNoteStore(db),
     personalNoteReading: createPersonalNoteReadingStore(db),

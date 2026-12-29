@@ -27,6 +27,7 @@
           "meal",
           "meal_estimation_status",
           "meal_feedback",
+          "missing_meal_question",
           "notice",
           "personal_note",
           "personal_note_reading",
@@ -775,6 +776,47 @@
         ],
         "description": "kind が meal_feedback の変更の record。食事のあとに AI が書いたフィードバック。recordId は食事の ID。食事が消えたら kind が meal_feedback_deletion で record が空の変更が届く"
       },
+      "MissingMealQuestionRecord": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "slot": {
+            "type": "string",
+            "enum": [
+              "breakfast",
+              "lunch",
+              "dinner"
+            ],
+            "description": "記録の無い日が多い食事"
+          },
+          "askedOn": {
+            "type": "string",
+            "description": "聞いた週の見直しの effectiveOn（月曜）。タイムラインの、その週の振り返りの下に出す",
+            "example": "2026-10-19"
+          },
+          "missingDayCount": {
+            "type": "integer",
+            "description": "askedOn の前の 14 日のうち、食事を記録したのに、この食事の時間帯の記録が無い日の数"
+          },
+          "answer": {
+            "type": "string",
+            "enum": [
+              "skipped",
+              "forgotten"
+            ],
+            "description": "食べないことが多ければ skipped、書き忘れが多ければ forgotten。選んでいなければ省く"
+          }
+        },
+        "required": [
+          "id",
+          "slot",
+          "askedOn",
+          "missingDayCount"
+        ],
+        "description": "kind が missing_meal_question の変更の record。同じ食事の記録がいつも無い人に、食べていないのか書き忘れなのかを聞く質問。朝・昼・夜それぞれ一度だけ届く"
+      },
       "NoticeRecord": {
         "type": "object",
         "properties": {
@@ -1498,6 +1540,9 @@
             "$ref": "#/components/schemas/RetryMealEstimationWrite"
           },
           {
+            "$ref": "#/components/schemas/AnswerMissingMealQuestionWrite"
+          },
+          {
             "$ref": "#/components/schemas/CreateNoticeWrite"
           },
           {
@@ -1560,6 +1605,7 @@
             "delete_meal": "#/components/schemas/DeleteMealWrite",
             "update_meal": "#/components/schemas/UpdateMealWrite",
             "retry_meal_estimation": "#/components/schemas/RetryMealEstimationWrite",
+            "answer_missing_meal_question": "#/components/schemas/AnswerMissingMealQuestionWrite",
             "create_notice": "#/components/schemas/CreateNoticeWrite",
             "respond_notice": "#/components/schemas/RespondNoticeWrite",
             "create_personal_note": "#/components/schemas/CreatePersonalNoteWrite",
@@ -2484,6 +2530,41 @@
           "id",
           "type",
           "mealId"
+        ]
+      },
+      "AnswerMissingMealQuestionWrite": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^[\\da-f]{8}-[\\da-f]{4}-[\\da-f]{4}-[\\da-f]{4}-[\\da-f]{12}$",
+            "description": "冪等の鍵"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "answer_missing_meal_question"
+            ]
+          },
+          "questionId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^[\\da-f]{8}-[\\da-f]{4}-[\\da-f]{4}-[\\da-f]{4}-[\\da-f]{12}$"
+          },
+          "answer": {
+            "type": "string",
+            "enum": [
+              "skipped",
+              "forgotten"
+            ],
+            "description": "省くと、選んでいないに戻す。次の週の見直しから使う"
+          }
+        },
+        "required": [
+          "id",
+          "type",
+          "questionId"
         ]
       },
       "CreateNoticeWrite": {

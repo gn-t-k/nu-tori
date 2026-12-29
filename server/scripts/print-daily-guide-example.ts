@@ -102,6 +102,7 @@ for (let week = 0; week < weeks; week++) {
       kcal,
       kcalOfMainSlots: {},
     })),
+    missingMealAnswers: {},
   });
   if (judgement.type !== "reviewable") throw new Error(JSON.stringify(judgement));
   if (judgement.weightChangeDayCount !== daysPerWeek) {

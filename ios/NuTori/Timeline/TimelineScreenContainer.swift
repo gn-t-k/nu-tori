@@ -86,6 +86,7 @@ struct TimelineScreenContainer: View {
             mealFeedbacks: records.mealFeedbacks,
             showsMealFeedback: records.accountSettings?.showsMealFeedback,
             amountQuestions: records.amountQuestions,
+            missingMealQuestions: records.missingMealQuestions,
             personalNoteReadings: records.personalNoteReadings,
             personalNotes: records.personalNotes,
             remembering: RememberingSetting(records.accountSettings),
