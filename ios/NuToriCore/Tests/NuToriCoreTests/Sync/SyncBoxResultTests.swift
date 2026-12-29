@@ -47,15 +47,25 @@ struct SyncBoxResultTests {
         }
     }
 
-    @Suite("1回の保存に収まるとき")
-    struct FewChanges {
-        @Test("分けないこと", arguments: [0, 1, 100])
-        func keepsWhole(count: Int) {
+    @Suite("変更が、1回の保存の上限ちょうどのとき")
+    struct ChangesAtLimit {
+        @Test("分けないこと")
+        func keepsWhole() {
             let result = SyncBoxResult(
                 enqueuing: [RecordKindMock.entry(recordId: UUID())], resolvedWriteIds: [UUID()],
                 kindChanges: KindChanges.grouping(
-                    (0..<count).map { _ in .mealDeletion(mealId: UUID()) }),
+                    (0..<100).map { _ in .mealDeletion(mealId: UUID()) }),
                 syncState: .fixture(afterSequence: 7))
+
+            #expect(result.splitForSaving() == [result])
+        }
+    }
+
+    @Suite("変更が無く、通し番号だけのとき")
+    struct OnlySequence {
+        @Test("分けないこと")
+        func keepsWhole() {
+            let result = SyncBoxResult(syncState: .fixture(afterSequence: 7))
 
             #expect(result.splitForSaving() == [result])
         }
