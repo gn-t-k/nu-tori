@@ -10,11 +10,13 @@
 - `note-read` 返事の下に、覚えたこと・書き換えたこと・消したことが出る
 - `note-ask` 病名などを聞き、「覚える」「覚えない」で答える
 - `note-undo` 会話からの書き換えと削除を元に戻す
+- `note-missing-meal` 聞かれた食事の、記録が無い日の数え方を変える
 
 ## How to get to it (user POV)
 
 - タイムラインの右上のアカウント（`account`）を押し、「あなたについて覚えること」（`personal-notes-row`）を押す。「追加」（`personal-note-add`）か行（`personal-note`）を押す。行を左へ送ると「削除」が出る
 - 同じ画面の「会話から覚える」と、オンのときだけ下に出る「病名や薬なども覚える」（`personal-note-remembers-health-conditions`）を切り替える。「覚えない」を押すと、下のスイッチがオフになる
+- 週の振り返りの下の質問（[目標と週の振り返り](./goal.md)）を聞かれた人だけに、同じ画面の下に「記録が無い日の数え方」（`missing-meal-answer-lunch` など）が出る
 - 事情を書いて送り、返事の下の「覚えました」（`personal-note-reading-remembered`）を押すと、一覧が開く
 - 返事の下の「覚える」（`personal-note-reading-remember`）・「覚えない」（`personal-note-reading-decline`）・「元に戻す」（`personal-note-reading-undo`）を押す
 
@@ -28,6 +30,7 @@ Preconditions:
 - **全部の字数の上限（`personal-note-long`）。** `$S/ui-test.sh EditPersonalNotesAtTotalLengthUITests`
 - **1つの字数の上限（`personal-note-long`）。** UI テストは無い。`$S/launch.sh "$run" signed-in online` で開き、`account` →「あなたについて覚えること」（`personal-notes-row`）→「追加」（`personal-note-add`）を押す。501 字を `xcrun simctl pbcopy <UDID>` で端末に入れ、欄を長押しして「ペースト」で貼る。欄（`personal-note-body`）に 500 字だけ残り、「保存」を押すと一覧の行に出る
 - **会話から覚える・聞かれて答える・元に戻す。** `$S/ui-test.sh RememberFromConversationUITests`
+- **記録が無い日の数え方を変える（`note-missing-meal`）。** `$S/ui-test.sh AnswerMissingMealQuestionUITests` の `test_振り返りの下の質問に答え_あなたについて覚えることで変えると_カードの答えも変わること`
 - **手で見るとき。** `$S/launch.sh "$run" signed-in personal-notes` で開き、「痛風と言われた」を送る。返事が届いて数秒で「覚えておきますか？」が出る
 
 ## Gotchas

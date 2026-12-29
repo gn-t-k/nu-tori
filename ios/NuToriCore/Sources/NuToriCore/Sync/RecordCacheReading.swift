@@ -38,6 +38,10 @@ extension RecordCacheReading {
         try await read(AmountQuestionSyncing.self) { try $0.all() }
     }
 
+    public func missingMealQuestions() async throws -> [MissingMealQuestion] {
+        try await read(MissingMealQuestionSyncing.self) { try $0.all() }
+    }
+
     public func dishes() async throws -> [Dish] {
         try await read(DishSyncing.self) { try $0.all() }
     }

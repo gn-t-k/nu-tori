@@ -38,6 +38,7 @@ extension Timeline.Item {
         case .sentText(let bubble): bubble.sentText.sentAt
         case .rejectedWeightLine, .rejectedMealLine, .rejectedSentTextLine, .notice,
             .goalSetupNotice, .weeklyReviewCard, .dailyGuideChangeNotice, .goalNotice,
+            .missingMealQuestion,
             .reply, .personalNoteReading, .mealFeedback, .subscriptionNotice, .reminderGuide:
             nil
         }

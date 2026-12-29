@@ -53,14 +53,3 @@ extension UsualMealTime {
             slotMinutes: synced.slotStartMinuteOfDay..<synced.slotEndMinuteOfDay)
     }
 }
-
-extension MealSlot {
-    fileprivate init(_ synced: SyncedUsualMealTimes.Slot) {
-        self =
-            switch synced {
-            case .breakfast: .breakfast
-            case .lunch: .lunch
-            case .dinner: .dinner
-            }
-    }
-}

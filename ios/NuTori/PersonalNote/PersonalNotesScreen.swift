@@ -4,6 +4,7 @@ import SwiftUI
 struct PersonalNotesScreen: View {
     let notes: PersonalNoteList
     let remembering: RememberingSetting
+    let missingMealQuestions: [MissingMealQuestion]
     let performEdit: (UserEdit) async -> UserEdit.Outcome
 
     var body: some View {
@@ -45,6 +46,17 @@ struct PersonalNotesScreen: View {
                 Text(rememberingFooter)
             }
             .disabled(requestedRemembering != nil)
+            if !missingMealQuestions.isEmpty {
+                Section {
+                    ForEach(MissingMealQuestion.inMealOrder(missingMealQuestions), id: \.id) {
+                        missingMealPicker($0)
+                    }
+                } header: {
+                    Text("記録が無い日の数え方")
+                } footer: {
+                    Text("1日の目安の計算に使います。変えると、次の月曜の見直しから使います。")
+                }
+            }
         }
         .animation(.default, value: shownRemembering.remembersFromConversation)
         .navigationTitle(Self.title)
@@ -122,6 +134,24 @@ struct PersonalNotesScreen: View {
                 }
             }
         )
+    }
+
+    private func missingMealPicker(_ question: MissingMealQuestion) -> some View {
+        Picker(
+            question.slot.name,
+            selection: Binding(
+                get: { question.answer },
+                set: { answer in
+                    Task { await commit(.answerMissingMealQuestion(question, answer)) }
+                }
+            )
+        ) {
+            Text("選んでいない").tag(MissingMealQuestion.Answer?.none)
+            ForEach(MissingMealQuestion.Answer.allCases, id: \.self) { answer in
+                Text(answer.label).tag(MissingMealQuestion.Answer?.some(answer))
+            }
+        }
+        .accessibilityIdentifier("missing-meal-answer-\(question.slot.rawValue)")
     }
 
     private func subject(of target: EditTarget) -> PersonalNoteEditScreen.Subject {

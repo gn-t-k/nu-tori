@@ -21,6 +21,7 @@ extension Components {
             case meal = "meal"
             case mealEstimationStatus = "meal_estimation_status"
             case mealFeedback = "meal_feedback"
+            case missingMealQuestion = "missing_meal_question"
             case notice = "notice"
             case personalNote = "personal_note"
             case personalNoteReading = "personal_note_reading"
@@ -1289,6 +1290,72 @@ extension Components {
                 case asksSetting
             }
         }
+        /// kind が missing_meal_question の変更の record。同じ食事の記録がいつも無い人に、食べていないのか書き忘れなのかを聞く質問。朝・昼・夜それぞれ一度だけ届く
+        ///
+        /// - Remark: Generated from `#/components/schemas/MissingMealQuestionRecord`.
+        internal struct MissingMealQuestionRecord: Codable, Hashable, Sendable {
+            /// - Remark: Generated from `#/components/schemas/MissingMealQuestionRecord/id`.
+            internal var id: Swift.String
+            /// 記録の無い日が多い食事
+            ///
+            /// - Remark: Generated from `#/components/schemas/MissingMealQuestionRecord/slot`.
+            internal enum SlotPayload: String, Codable, Hashable, Sendable, CaseIterable {
+                case breakfast = "breakfast"
+                case lunch = "lunch"
+                case dinner = "dinner"
+            }
+            /// 記録の無い日が多い食事
+            ///
+            /// - Remark: Generated from `#/components/schemas/MissingMealQuestionRecord/slot`.
+            internal var slot: Components.Schemas.MissingMealQuestionRecord.SlotPayload
+            /// 聞いた週の見直しの effectiveOn（月曜）。タイムラインの、その週の振り返りの下に出す
+            ///
+            /// - Remark: Generated from `#/components/schemas/MissingMealQuestionRecord/askedOn`.
+            internal var askedOn: Swift.String
+            /// askedOn の前の 14 日のうち、食事を記録したのに、この食事の時間帯の記録が無い日の数
+            ///
+            /// - Remark: Generated from `#/components/schemas/MissingMealQuestionRecord/missingDayCount`.
+            internal var missingDayCount: Swift.Int
+            /// 食べないことが多ければ skipped、書き忘れが多ければ forgotten。選んでいなければ省く
+            ///
+            /// - Remark: Generated from `#/components/schemas/MissingMealQuestionRecord/answer`.
+            internal enum AnswerPayload: String, Codable, Hashable, Sendable, CaseIterable {
+                case skipped = "skipped"
+                case forgotten = "forgotten"
+            }
+            /// 食べないことが多ければ skipped、書き忘れが多ければ forgotten。選んでいなければ省く
+            ///
+            /// - Remark: Generated from `#/components/schemas/MissingMealQuestionRecord/answer`.
+            internal var answer: Components.Schemas.MissingMealQuestionRecord.AnswerPayload?
+            /// Creates a new `MissingMealQuestionRecord`.
+            ///
+            /// - Parameters:
+            ///   - id:
+            ///   - slot: 記録の無い日が多い食事
+            ///   - askedOn: 聞いた週の見直しの effectiveOn（月曜）。タイムラインの、その週の振り返りの下に出す
+            ///   - missingDayCount: askedOn の前の 14 日のうち、食事を記録したのに、この食事の時間帯の記録が無い日の数
+            ///   - answer: 食べないことが多ければ skipped、書き忘れが多ければ forgotten。選んでいなければ省く
+            internal init(
+                id: Swift.String,
+                slot: Components.Schemas.MissingMealQuestionRecord.SlotPayload,
+                askedOn: Swift.String,
+                missingDayCount: Swift.Int,
+                answer: Components.Schemas.MissingMealQuestionRecord.AnswerPayload? = nil
+            ) {
+                self.id = id
+                self.slot = slot
+                self.askedOn = askedOn
+                self.missingDayCount = missingDayCount
+                self.answer = answer
+            }
+            internal enum CodingKeys: String, CodingKey {
+                case id
+                case slot
+                case askedOn
+                case missingDayCount
+                case answer
+            }
+        }
         /// - Remark: Generated from `#/components/schemas/NoticeRecord`.
         internal struct NoticeRecord: Codable, Hashable, Sendable {
             /// - Remark: Generated from `#/components/schemas/NoticeRecord/id`.
@@ -2458,6 +2525,8 @@ extension Components {
         internal enum SyncWrite: Codable, Hashable, Sendable {
             /// - Remark: Generated from `#/components/schemas/SyncWrite/AnswerAmountQuestionWrite`.
             case answerAmountQuestion(Components.Schemas.AnswerAmountQuestionWrite)
+            /// - Remark: Generated from `#/components/schemas/SyncWrite/AnswerMissingMealQuestionWrite`.
+            case answerMissingMealQuestion(Components.Schemas.AnswerMissingMealQuestionWrite)
             /// - Remark: Generated from `#/components/schemas/SyncWrite/AnswerPersonalNoteQuestionWrite`.
             case answerPersonalNoteQuestion(Components.Schemas.AnswerPersonalNoteQuestionWrite)
             /// - Remark: Generated from `#/components/schemas/SyncWrite/CreateDishWrite`.
@@ -2534,6 +2603,8 @@ extension Components {
                 switch discriminator {
                 case "answer_amount_question":
                     self = .answerAmountQuestion(try .init(from: decoder))
+                case "answer_missing_meal_question":
+                    self = .answerMissingMealQuestion(try .init(from: decoder))
                 case "answer_personal_note_question":
                     self = .answerPersonalNoteQuestion(try .init(from: decoder))
                 case "create_dish":
@@ -2609,6 +2680,8 @@ extension Components {
             internal func encode(to encoder: any Swift.Encoder) throws {
                 switch self {
                 case let .answerAmountQuestion(value):
+                    try value.encode(to: encoder)
+                case let .answerMissingMealQuestion(value):
                     try value.encode(to: encoder)
                 case let .answerPersonalNoteQuestion(value):
                     try value.encode(to: encoder)
@@ -3981,6 +4054,56 @@ extension Components {
                 case id
                 case _type = "type"
                 case mealId
+            }
+        }
+        /// - Remark: Generated from `#/components/schemas/AnswerMissingMealQuestionWrite`.
+        internal struct AnswerMissingMealQuestionWrite: Codable, Hashable, Sendable {
+            /// 冪等の鍵
+            ///
+            /// - Remark: Generated from `#/components/schemas/AnswerMissingMealQuestionWrite/id`.
+            internal var id: Swift.String
+            /// - Remark: Generated from `#/components/schemas/AnswerMissingMealQuestionWrite/type`.
+            internal enum _TypePayload: String, Codable, Hashable, Sendable, CaseIterable {
+                case answerMissingMealQuestion = "answer_missing_meal_question"
+            }
+            /// - Remark: Generated from `#/components/schemas/AnswerMissingMealQuestionWrite/type`.
+            internal var _type: Components.Schemas.AnswerMissingMealQuestionWrite._TypePayload
+            /// - Remark: Generated from `#/components/schemas/AnswerMissingMealQuestionWrite/questionId`.
+            internal var questionId: Swift.String
+            /// 省くと、選んでいないに戻す。次の週の見直しから使う
+            ///
+            /// - Remark: Generated from `#/components/schemas/AnswerMissingMealQuestionWrite/answer`.
+            internal enum AnswerPayload: String, Codable, Hashable, Sendable, CaseIterable {
+                case skipped = "skipped"
+                case forgotten = "forgotten"
+            }
+            /// 省くと、選んでいないに戻す。次の週の見直しから使う
+            ///
+            /// - Remark: Generated from `#/components/schemas/AnswerMissingMealQuestionWrite/answer`.
+            internal var answer: Components.Schemas.AnswerMissingMealQuestionWrite.AnswerPayload?
+            /// Creates a new `AnswerMissingMealQuestionWrite`.
+            ///
+            /// - Parameters:
+            ///   - id: 冪等の鍵
+            ///   - _type:
+            ///   - questionId:
+            ///   - answer: 省くと、選んでいないに戻す。次の週の見直しから使う
+            internal init(
+                id: Swift.String,
+                _type: Components.Schemas.AnswerMissingMealQuestionWrite._TypePayload,
+                questionId: Swift.String,
+                answer: Components.Schemas.AnswerMissingMealQuestionWrite.AnswerPayload? = nil
+            ) {
+                self.id = id
+                self._type = _type
+                self.questionId = questionId
+                self.answer = answer
+            }
+            internal enum CodingKeys: String, CodingKey {
+                case id
+                case _type = "type"
+                case questionId
+                case answer
             }
         }
         /// - Remark: Generated from `#/components/schemas/CreateNoticeWrite`.

@@ -2,8 +2,10 @@
 
 const assert = require("node:assert/strict");
 const { spawnSync } = require("node:child_process");
-const { join } = require("node:path");
-const { describe, it, before } = require("node:test");
+const { chmodSync, copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } = require("node:fs");
+const { tmpdir } = require("node:os");
+const { dirname, join } = require("node:path");
+const { describe, it, before, after } = require("node:test");
 
 const pickTargets = (path) => spawnSync(join(__dirname, "check"), ["--pick-targets"], { input: `${path}\n`, encoding: "utf8" });
 
@@ -123,6 +125,97 @@ describe("scripts/check --pick-targets", () => {
       it("scripts を選ばないこと", () => {
         assert.match(result.stdout, /^scripts=false$/m);
       });
+    });
+  });
+});
+
+const runWithFakeCommands = (commands, args) => {
+  const root = mkdtempSync(join(tmpdir(), "check-"));
+  const write = (path, text) => {
+    mkdirSync(dirname(join(root, path)), { recursive: true });
+    writeFileSync(join(root, path), text);
+  };
+  write("eating-out-server/package.json", "{}\n");
+  write("eating-out-server/pnpm-workspace.yaml", "");
+  mkdirSync(join(root, "scripts"));
+  copyFileSync(join(__dirname, "check"), join(root, "scripts/check"));
+  for (const [name, body] of Object.entries(commands)) {
+    write(`bin/${name}`, `#!/usr/bin/env bash\n${body}\n`);
+    chmodSync(join(root, "bin", name), 0o755);
+  }
+  const log = join(root, "contracts.log");
+  const result = spawnSync(join(root, "scripts/check"), args, {
+    encoding: "utf8",
+    env: { ...process.env, PATH: `${join(root, "bin")}:${process.env.PATH}`, CONTRACTS_LOG: log },
+  });
+  const contractRuns = existsSync(log) ? readFileSync(log, "utf8").split("\n").filter((line) => line !== "").length : 0;
+  return { root, result, contractRuns };
+};
+
+const LOG_CONTRACTS = '[[ "$1" != */scripts/contracts/run ]] || echo run >> "$CONTRACTS_LOG"';
+
+describe("scripts/check とリポジトリの約束", () => {
+  for (const target of ["ios", "server", "eating-out-server", "site", "scripts"]) {
+    describe(`約束が守られていないまま ${target} を確かめるとき`, () => {
+      let root;
+      let result;
+      before(() => {
+        ({ root, result } = runWithFakeCommands({ node: "exit 1" }, [target]));
+      });
+      after(() => rmSync(root, { recursive: true, force: true }));
+
+      it("ほかの確かめより先に、約束で落ちること", () => {
+        const step = "リポジトリの約束（scripts/contracts/）が守られているか";
+        assert.equal(result.stdout, `==> ${step}\nscripts/check: FAILED（${step}）\n`);
+        assert.equal(result.status, 1);
+      });
+    });
+  }
+
+  describe("2つの対象を続けて確かめるとき", () => {
+    let root;
+    let result;
+    let contractRuns;
+    before(() => {
+      ({ root, result, contractRuns } = runWithFakeCommands({ node: LOG_CONTRACTS, pnpm: "" }, ["eating-out-server", "eating-out-server", "--lint"]));
+    });
+    after(() => rmSync(root, { recursive: true, force: true }));
+
+    it("約束は1回だけ当てて、最後まで通ること", () => {
+      assert.match(result.stdout, /^scripts\/check: OK$/m);
+      assert.equal(contractRuns, 1);
+    });
+  });
+
+  describe("scripts/check だけを写した変更前のアプリで、PR に載せる画面を撮るとき", () => {
+    let root;
+    let result;
+    let contractRuns;
+    before(() => {
+      ({ root, result, contractRuns } = runWithFakeCommands({ node: LOG_CONTRACTS, xcodebuild: "exit 1", xcrun: "exit 1" }, ["ios-pr-screens"]));
+    });
+    after(() => rmSync(root, { recursive: true, force: true }));
+
+    it("約束を当てずに、アプリのビルドに進むこと", () => {
+      assert.equal(contractRuns, 0);
+      assert.match(result.stdout, /^==> アプリと UI テストのビルド$/m);
+    });
+  });
+});
+
+describe("scripts/check の終わりの行", () => {
+  describe("確かめの途中で外から止められたとき", () => {
+    let root;
+    let result;
+    before(() => {
+      ({ root, result } = runWithFakeCommands({ node: 'kill -TERM "$PPID"' }, ["scripts"]));
+    });
+    after(() => rmSync(root, { recursive: true, force: true }));
+
+    it("OK と言わず、止まった確かめを出して、シグナルで終わること", () => {
+      const step = "リポジトリの約束（scripts/contracts/）が守られているか";
+      assert.equal(result.stdout, `==> ${step}\nscripts/check: FAILED（${step}）\n`);
+      assert.equal(result.signal, "SIGTERM");
     });
   });
 });

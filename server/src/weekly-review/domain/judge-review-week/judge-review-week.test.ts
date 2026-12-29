@@ -33,6 +33,7 @@ const reviewableInputs = (): ReviewWeekInputs => ({
   initialExpenditureKcal: 2000,
   dailyWeights: weightsOn(daysFrom("2026-10-05", 14)),
   recordedEnergyIntakes: intakesOn(daysFrom("2026-10-12", 7)),
+  missingMealAnswers: {},
 });
 
 const trendKgOn = (dailyWeights: ReviewWeekInputs["dailyWeights"], calendarDay: string): number => {

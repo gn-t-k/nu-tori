@@ -181,6 +181,7 @@ public struct Timeline: Sendable {
         public let mealFeedbacks: [MealFeedbackItem]
         public let personalNoteReadings: [PersonalNoteReadingItem]
         public let reminderGuides: [ReminderGuide]
+        public let missingMealQuestions: [MissingMealQuestion]
 
         public init(
             goalRecords: GoalRecords,
@@ -193,8 +194,10 @@ public struct Timeline: Sendable {
             subscriptionNotices: [SubscriptionNotice],
             mealFeedbacks: [MealFeedbackItem] = [],
             personalNoteReadings: [PersonalNoteReadingItem] = [],
-            reminderGuides: [ReminderGuide]
+            reminderGuides: [ReminderGuide],
+            missingMealQuestions: [MissingMealQuestion] = []
         ) {
+            self.missingMealQuestions = missingMealQuestions
             self.reminderGuides = reminderGuides
             self.personalNoteReadings = personalNoteReadings
             self.mealFeedbacks = mealFeedbacks
@@ -271,6 +274,7 @@ public struct Timeline: Sendable {
         case goalSetupNotice(Notice)
         case weeklyReviewCard(WeeklyReviewCard)
         case dailyGuideChangeNotice(DailyGuideChangeNotice)
+        case missingMealQuestion(MissingMealQuestion)
         case goalNotice(GoalNotice)
         case sentText(SentTextBubble)
         case rejectedSentTextLine(RejectedSentTextLine)
@@ -287,7 +291,7 @@ public struct Timeline: Sendable {
                 .me
             case .reply, .personalNoteReading, .mealFeedback: .ai
             case .notice, .goalSetupNotice, .weeklyReviewCard, .dailyGuideChangeNotice, .goalNotice,
-                .subscriptionNotice, .reminderGuide:
+                .subscriptionNotice, .reminderGuide, .missingMealQuestion:
                 .app
             }
         }
@@ -299,7 +303,7 @@ public struct Timeline: Sendable {
             case .weightRecord, .rejectedWeightLine, .rejectedMealLine, .notice, .goalSetupNotice,
                 .weeklyReviewCard, .dailyGuideChangeNotice, .goalNotice, .rejectedSentTextLine,
                 .reply, .personalNoteReading, .mealFeedback, .subscriptionNotice,
-                .reminderGuide:
+                .reminderGuide, .missingMealQuestion:
                 []
             }
         }
@@ -311,7 +315,8 @@ public struct Timeline: Sendable {
             case .weightRecord, .rejectedWeightLine, .meal, .rejectedMealLine, .sentText,
                 .rejectedSentTextLine, .reply, .personalNoteReading, .mealFeedback,
                 .weeklyReviewCard,
-                .dailyGuideChangeNotice, .goalNotice, .subscriptionNotice, .reminderGuide:
+                .dailyGuideChangeNotice, .goalNotice, .subscriptionNotice, .reminderGuide,
+                .missingMealQuestion:
                 nil
             }
         }
@@ -334,6 +339,8 @@ public struct Timeline: Sendable {
             case .weeklyReviewCard(let card): "weekly-review-\(card.review.id.uuidString)"
             case .dailyGuideChangeNotice(let notice):
                 "daily-guide-change-\(notice.review.id.uuidString)"
+            case .missingMealQuestion(let question):
+                "missing-meal-question-\(question.id.uuidString)"
             case .goalNotice(let notice):
                 "goal-\(notice.kind.idPrefix)-\(notice.goal.id.uuidString)"
             case .subscriptionNotice(let notice): "subscription-\(notice.kind.idSuffix)"
@@ -388,10 +395,14 @@ public struct Timeline: Sendable {
         }
         var items = placed.map(\.item)
         for review in weeklyReviews {
-            guard let notice = review.changeNotice,
-                let cardIndex = items.firstIndex(of: .weeklyReviewCard(review.card))
-            else { continue }
-            items.insert(.dailyGuideChangeNotice(notice), at: cardIndex + 1)
+            guard let cardIndex = items.firstIndex(of: .weeklyReviewCard(review.card)) else {
+                continue
+            }
+            items.insert(
+                contentsOf: [
+                    review.changeNotice.map { .dailyGuideChangeNotice($0) },
+                    review.missingMealQuestion.map { .missingMealQuestion($0) },
+                ].compactMap(\.self), at: cardIndex + 1)
         }
         for bubble in bubbles {
             guard let sentReplies = replies[bubble.sentText.id],

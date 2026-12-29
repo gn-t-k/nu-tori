@@ -141,13 +141,3 @@ public struct MealReminderPlan: Sendable {
         }
     }
 }
-
-extension MealSlot {
-    fileprivate var name: String {
-        switch self {
-        case .breakfast: "朝ごはん"
-        case .lunch: "お昼"
-        case .dinner: "晩ごはん"
-        }
-    }
-}

@@ -55,6 +55,10 @@ nonisolated enum AppRecordKinds {
             SwiftDataKeyedRecordCache<CachedMealFeedback>(context: context)
         }
 
+        func missingMealQuestion(in context: ModelContext) -> MissingMealQuestionSyncing.Cache {
+            SwiftDataKeyedRecordCache<CachedMissingMealQuestion>(context: context)
+        }
+
         func notice(in context: ModelContext) -> NoticeSyncing.Cache {
             SwiftDataKeyedRecordCache<CachedNotice>(context: context)
         }

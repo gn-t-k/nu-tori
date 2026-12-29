@@ -38,6 +38,7 @@ const stripCss = (count: number) => `
   section > *, .lines, .icon { position: absolute; }
   h1 { left: 80px; right: 80px; top: 170px; margin: 0; font-weight: 900; line-height: 1.3; text-align: center; word-break: auto-phrase; text-wrap: balance; }
   h1 span { color: var(--primary); white-space: nowrap; }
+  .meal-time { position: absolute; background: #dcdafd; color: #7c7b8d; font-family: "MealTime", sans-serif; font-weight: 400; }
   .lines { left: 0; top: 0; }
   .sources { left: 70px; top: 760px; width: 1180px; height: 1960px; border-radius: 72px; background: #fff; box-shadow: 0 30px 80px #0002; }
   .sources > * { position: absolute; left: 60px; width: 1060px; }
@@ -55,10 +56,18 @@ const cutScreen = (
   image: string,
   from: Box,
   to: { left: number; top: number; width: number; radius: number; shadow?: boolean },
+  mealTime?: { x: number; y: number; text: string },
 ) => {
   const scale = to.width / from.width;
-  return `<div style="left: ${to.left}px; top: ${to.top}px; width: ${to.width}px; height: ${from.height * scale}px; border-radius: ${to.radius}px; ${to.shadow === false ? "" : "box-shadow: 0 30px 80px #0003;"} background: url(${image}) ${-from.x * scale}px ${-from.y * scale}px / ${listingScreenshotWidth * scale}px no-repeat"></div>`;
+  return `<div style="left: ${to.left}px; top: ${to.top}px; width: ${to.width}px; height: ${from.height * scale}px; border-radius: ${to.radius}px; ${to.shadow === false ? "" : "box-shadow: 0 30px 80px #0003;"} background: url(${image}) ${-from.x * scale}px ${-from.y * scale}px / ${listingScreenshotWidth * scale}px no-repeat">${mealTime === undefined ? "" : mealTimeHtml(mealTime, from, scale)}</div>`;
 };
+
+const mealTimeHtml = (
+  { x, y, text }: { x: number; y: number; text: string },
+  from: Box,
+  scale: number,
+) =>
+  `<span class="meal-time" style="left: ${(x - from.x) * scale}px; top: ${(y - from.y) * scale}px; width: ${130 * scale}px; font-size: ${37 * scale}px; line-height: ${42 * scale}px">${text}</span>`;
 
 const cutDish = (
   image: string,
@@ -73,6 +82,8 @@ const cutDish = (
 const photoWidth = 800;
 const oyakodonBowl = { centerX: 400, centerY: 278, radiusX: 392, radiusY: 214 };
 
+const ochazukeTime = { x: 291, y: 2038, text: "7:30" };
+
 const changedGuide = {
   from: { x: 48, y: 1748, width: 1224, height: 559 },
   to: { left: 70, top: 2100, width: 1180, radius: 56 },
@@ -83,29 +94,31 @@ const scenes: Record<AppStoreScreenshot["scene"], (images: ListingImages) => str
   "rough-records": ({ screens }) =>
     [
       cutScreen(
-        screens["text-meal"],
-        { x: 252, y: 1799, width: 560, height: 129 },
-        { left: 70, top: 760, width: 850, radius: 70 },
-      ),
-      cutScreen(
         screens["photo-estimated"],
         { x: 322, y: 1364, width: 950, height: 938 },
-        { left: 530, top: 990, width: 720, radius: 52 },
+        { left: 70, top: 760, width: 700, radius: 52 },
+        { x: 371, y: 2171, text: "12:30" },
       ),
       cutScreen(
         screens["meal-correction"],
         { x: 664, y: 720, width: 606, height: 129 },
-        { left: 70, top: 1735, width: 860, radius: 70 },
+        { left: 390, top: 1480, width: 860, radius: 70 },
+      ),
+      cutScreen(
+        screens["text-meal"],
+        { x: 242, y: 1798, width: 1030, height: 358 },
+        { left: 70, top: 1770, width: 880, radius: 52 },
+        ochazukeTime,
       ),
       cutScreen(
         screens["step-weigh"],
         { x: 276, y: 1858, width: 768, height: 223 },
-        { left: 390, top: 1970, width: 860, radius: 56 },
+        { left: 450, top: 2120, width: 800, radius: 56 },
       ),
       cutScreen(
         screens["step-guide"],
         { x: 48, y: 1338, width: 1224, height: 276 },
-        { left: 70, top: 2300, width: 1180, radius: 56 },
+        { left: 70, top: 2420, width: 1180, radius: 56 },
       ),
     ].join(""),
   sources: ({ screens }) =>
@@ -154,6 +167,7 @@ const scenes: Record<AppStoreScreenshot["scene"], (images: ListingImages) => str
         screens["text-meal"],
         { x: 242, y: 1798, width: 1030, height: 512 },
         { left: 70, top: 860, width: 1180, radius: 56 },
+        ochazukeTime,
       ),
       cutScreen(
         screens["meal-correction"],

@@ -12,6 +12,7 @@ public struct TimelineCacheRecords: Equatable, Sendable {
     public private(set) var meals: [Meal] = []
     public private(set) var mealEstimationStatuses: [MealEstimationStatusSyncing.Status] = []
     public private(set) var mealFeedbacks: [MealFeedback] = []
+    public private(set) var missingMealQuestions: [MissingMealQuestion] = []
     public private(set) var notices: [Notice] = []
     public private(set) var personalNotes: [PersonalNote] = []
     public private(set) var personalNoteReadings: [PersonalNoteReading] = []
@@ -83,6 +84,8 @@ public struct TimelineCacheRecords: Equatable, Sendable {
                 try $0.all()
             }
         case .mealFeedback: mealFeedbacks = try await store.mealFeedbacks()
+        case .missingMealQuestion:
+            missingMealQuestions = try await store.missingMealQuestions()
         case .notice: notices = try await store.notices()
         case .personalNote: personalNotes = try await store.personalNotes()
         case .personalNoteReading: personalNoteReadings = try await store.personalNoteReadings()
