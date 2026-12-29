@@ -1,5 +1,8 @@
 import { AppIngredientList } from "./app-ingredient-list";
 import { AppMealCard } from "./app-meal-card";
+import { AppAmountQuestion } from "./app-amount-question";
+import { AppUsualDishesComposer } from "./app-usual-dishes-composer";
+import { AppWeightTrend } from "./app-weight-trend";
 import { AppTextMeal } from "./app-text-meal";
 import type { MealSummary, PhotoMealSummary } from "./meal-summary";
 import { AppGuideChange } from "./app-guide-change";
@@ -24,6 +27,7 @@ export const RecordFlow = ({
           <AppMealCard entry={{ kind: "photo", meal: photoMeal }} />
           <AppMealCard entry={{ kind: "photo", meal: labelMeal }} />
           <AppTextMeal {...textMeal} />
+          <AppUsualDishesComposer />
         </div>
       </li>
       <li>
@@ -32,6 +36,9 @@ export const RecordFlow = ({
           <b>AI が材料と量を見積もる</b>
           <div class="lp-flow-ingredients">
             <AppIngredientList ingredients={photoMeal.ingredients.slice(0, 3)} />
+          </div>
+          <div class="lp-flow-question">
+            <AppAmountQuestion />
           </div>
           <ul class="lp-flow-sources">
             {sources.map(({ icon, name, role }) => (
@@ -48,7 +55,14 @@ export const RecordFlow = ({
       </li>
       <li>
         <h2>{breakAtPhrases("目安が|合っていく")}</h2>
-        <AppGuideChange />
+        <div class="lp-flow-guide">
+          <b>体重の傾向</b>
+          <AppWeightTrend />
+          <svg class="lp-flow-arrow" viewBox="0 0 24 32" aria-hidden="true">
+            <path d="M12 2v27M3 20l9 9 9-9" />
+          </svg>
+          <AppGuideChange />
+        </div>
       </li>
     </ol>
   );
@@ -64,11 +78,6 @@ const sources = [
     icon: "M24 10h52a8 8 0 0 1 8 8v64a8 8 0 0 1-8 8H24a8 8 0 0 1-8-8V18a8 8 0 0 1 8-8zM28 28h44M28 44h20M62 44h10M28 58h20M62 58h10M28 72h20M62 72h10",
     name: "栄養成分表示",
     role: "パッケージの数字を読む",
-  },
-  {
-    icon: "M28 12h44a16 16 0 0 1 16 16v44a16 16 0 0 1-16 16H28a16 16 0 0 1-16-16V28a16 16 0 0 1 16-16zM30 42a26 26 0 0 1 40 0l-10 10H40zM50 50l6-14",
-    name: "毎週の体重",
-    role: "食べていい量を見直す",
   },
 ];
 
@@ -88,7 +97,7 @@ const FlowRibbons = ({ d }: { d: string }) => (
 );
 
 const ribbons = [
-  { nutrient: "protein", y: 30, a: 82, b: 14, z: 22 },
-  { nutrient: "fat", y: 60, a: 26, b: 56, z: 26 },
-  { nutrient: "carbohydrate", y: 14, a: 56, b: 82, z: 30 },
+  { nutrient: "protein", y: 30, a: 82, b: 9, z: 11.5 },
+  { nutrient: "fat", y: 60, a: 26, b: 56, z: 14.5 },
+  { nutrient: "carbohydrate", y: 14, a: 56, b: 82, z: 17.5 },
 ];

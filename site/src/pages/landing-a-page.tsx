@@ -9,6 +9,7 @@ import { AppMealCorrection } from "./landing-a/app-meal-correction";
 import { AppTodayIntake } from "./landing-a/app-today-intake";
 import { halveMeal } from "./landing-a/halve-meal";
 import { RecordFlow } from "./landing-a/record-flow";
+import { AppPersonalNotes } from "./landing-a/app-personal-notes";
 import { AppMealCard } from "./landing-a/app-meal-card";
 import { exampleLabelMeal } from "./landing-a/example-label-meal";
 import { examplePhotoMeals } from "./landing-a/example-photo-meals";
@@ -51,9 +52,9 @@ export const landingAPage = createLandingVariantPage({
         <section class="lp-band lp-hero">
           <div class="lp-wrap">
             <h1>
-              <span class="lp-nowrap">正確な記録より</span>
+              <span class="lp-nowrap">かんたん入力で</span>
               <wbr />
-              <span class="lp-nowrap lp-emphasis">毎日の記録</span>
+              <span class="lp-nowrap lp-emphasis">記録を習慣に</span>
             </h1>
             <p class="lp-lead">
               {breakAtPhrases(
@@ -93,6 +94,14 @@ export const landingAPage = createLandingVariantPage({
                   <dd>
                     {breakAtPhrases(
                       `「${correctionPhrases}」と|書いて|送れば、|記録した|量が|変わります。|元にも|戻せます。`,
+                    )}
+                  </dd>
+                </div>
+                <div>
+                  <dt>よく食べるものなら</dt>
+                  <dd>
+                    {breakAtPhrases(
+                      "入力欄に|並ぶ|いつもの料理を|選んで|送れば、|撮らずに|記録できます。",
                     )}
                   </dd>
                 </div>
@@ -217,6 +226,25 @@ export const landingAPage = createLandingVariantPage({
         <section class="lp-band">
           <div class="lp-wrap lp-feature">
             <div>
+              <h2>{breakAtPhrases("あなたの|食べ方を|覚えてくれる")}</h2>
+              <p>
+                {breakAtPhrases(
+                  "会話に|書いた|好みや|事情を|覚えて、|次からの|提案に|生かします。|いつもの|作り方や|量は、|食事を|見積もる|ときの|手がかりにも|なります。",
+                )}
+              </p>
+              <p>
+                {breakAtPhrases(
+                  "病名や|薬などは、|覚える前に|確認します。|覚えた|ことは|一覧で|見られて、|足す・|直す・|消すも|できます。|会話から|覚えるのを|止める|ことも|できます。",
+                )}
+              </p>
+            </div>
+            <AppPersonalNotes />
+          </div>
+        </section>
+
+        <section class="lp-band lp-band-surface">
+          <div class="lp-wrap lp-feature">
+            <div>
               <h2>{breakAtPhrases("今日|あと|どれだけ|食べていいか|分かる")}</h2>
               <p>
                 {breakAtPhrases(
@@ -248,7 +276,7 @@ export const landingAPage = createLandingVariantPage({
           </div>
         </section>
 
-        <section class="lp-band lp-band-surface">
+        <section class="lp-band">
           <div class="lp-wrap lp-feature">
             <div>
               <h2>{breakAtPhrases("30日の|無料体験と|料金")}</h2>
@@ -278,7 +306,7 @@ export const landingAPage = createLandingVariantPage({
           </div>
         </section>
 
-        <section class="lp-band">
+        <section class="lp-band lp-band-surface">
           <div class="lp-wrap">
             <h2>よくある質問</h2>
             <FrequentQuestionsList />

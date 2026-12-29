@@ -741,11 +741,13 @@ body:has(.lp) .site-footer {
   min-width: 0;
   height: 36px;
   padding: 0 12px;
+  box-sizing: border-box;
+  border: 1px solid var(--separator);
   border-radius: 18px;
   background: var(--surface);
   color: var(--on-surface-tertiary);
   font-size: 17px;
-  line-height: 36px;
+  line-height: 34px;
 }
 
 .app-list {
@@ -896,6 +898,12 @@ body:has(.lp) .site-header {
   align-content: start;
 }
 
+.lp-flow-inputs .app-usual-dishes {
+  justify-self: end;
+  width: 100%;
+  box-sizing: border-box;
+}
+
 .lp-flow-inputs .app-meal {
   position: relative;
   width: 80%;
@@ -971,6 +979,168 @@ body:has(.lp) .site-header {
     var(--fat) 33.3% 66.6%,
     var(--carbohydrate) 66.6%
   );
+}
+
+.lp-flow-question {
+  margin-bottom: 24px;
+  padding-top: 14px;
+  border-radius: 12px;
+  background: var(--own-record);
+}
+
+.lp-flow-guide {
+  display: grid;
+  gap: 8px;
+  align-self: start;
+}
+
+.lp-flow-arrow {
+  justify-self: center;
+  width: 20px;
+  margin: 4px 0;
+  fill: none;
+  stroke: var(--primary);
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.app-weight-trend {
+  width: 100%;
+  border-radius: 12px;
+  background: var(--surface);
+}
+
+.app-weight-trend text {
+  font-size: 11px;
+  fill: var(--on-surface-secondary);
+}
+
+.app-weight-trend circle {
+  fill: var(--on-surface-secondary);
+}
+
+.app-weight-trend path {
+  fill: none;
+  stroke: var(--primary);
+  stroke-width: 2.5;
+  stroke-linejoin: round;
+}
+
+.app-weight-trend line {
+  stroke: var(--separator);
+}
+
+.app-weight-trend .app-trend-start {
+  stroke-dasharray: 3 3;
+}
+
+.app-usual-dishes {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  padding: 12px;
+  overflow: hidden;
+  border-radius: 12px;
+  background: var(--background);
+  font-size: 13px;
+  line-height: 18px;
+}
+
+.app-usual-dishes-chips {
+  display: flex;
+  gap: 8px;
+  white-space: nowrap;
+}
+
+.app-usual-dishes-chips > span {
+  padding: 5px 10px;
+  border-radius: 14px;
+  background: var(--surface);
+}
+
+.app-usual-dishes-row {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+.app-usual-dishes .app-composer-button {
+  width: 36px;
+  height: 36px;
+}
+
+.app-usual-dishes-field {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 4px;
+  align-items: center;
+  padding: 6px;
+  border-radius: 18px;
+  background: var(--surface);
+}
+
+.app-usual-dishes-placeholder {
+  grid-column: 1;
+  padding-left: 6px;
+  overflow: hidden;
+  white-space: nowrap;
+  color: var(--on-surface-tertiary);
+}
+
+.app-usual-dishes-picked {
+  grid-column: 1 / -1;
+  justify-self: start;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 10px;
+  border-radius: 14px;
+  background: var(--own-record);
+}
+
+.app-usual-dishes-field svg {
+  display: block;
+  width: 16px;
+  fill: none;
+  stroke: #ffffff;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.app-usual-dishes-field circle {
+  fill: var(--on-surface-secondary);
+  stroke: none;
+}
+
+.app-usual-dishes-send {
+  padding: 6px;
+  border-radius: 14px;
+  background: var(--primary);
+}
+
+.app-remembered {
+  display: grid;
+  gap: 8px;
+  margin: 8px 0 16px;
+  font-size: 16px;
+  line-height: 24px;
+}
+
+.app-remembered-note {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--primary);
+  font-size: 15px;
+}
+
+.app-remembered-note .app-chevron {
+  color: inherit;
 }
 
 .lp-flow-sources {
@@ -1219,35 +1389,6 @@ body:has(.lp) .site-header {
   }
 }
 
-@media (max-width: 840px) and (min-width: 761px) {
-  .lp-hero h1 {
-    font-size: 48px;
-  }
-}
-
-@media (max-width: 600px) {
-  .lp-hero h1 {
-    font-size: 32px;
-  }
-}
-
-@media (max-width: 486px) {
-  .lp-hero h1 {
-    font-size: 25px;
-  }
-}
-
-@media (max-width: 387px) {
-  .lp-hero h1 {
-    font-size: 22px;
-  }
-}
-
-@media (max-width: 350px) {
-  .lp-hero h1 {
-    font-size: 20px;
-  }
-}
 .learn-figure {
   display: block;
   width: 100%;

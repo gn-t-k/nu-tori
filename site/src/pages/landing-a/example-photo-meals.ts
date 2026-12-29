@@ -1,6 +1,6 @@
 import examples from "./landing-a-examples.json";
 
-// 写真は Wikimedia Commons の CC0（Ocdp）で、nu-tori の利用者の食事ではない。
+// 写真は Wikimedia Commons の CC0（Ocdp）で、nu-tori の利用者の食事ではない。カレーは、その写真の料理を 3D の木の食卓に置いて描き直したもの
 const photos: Partial<Record<string, { src: string; alt: string }>> = {
   oyakodon: { src: "/landing-a/oyakodon.webp", alt: "親子丼の写真" },
   curry: { src: "/landing-a/curry.webp", alt: "カレーライスの写真" },
