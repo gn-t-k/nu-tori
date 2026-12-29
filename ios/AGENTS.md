@@ -15,7 +15,7 @@ nu-tori の iPhone アプリ（SwiftUI、ADR-0004）。
   - セッションのトークン: キーチェーン（`app.nu-tori.session`、`AfterFirstUnlockThisDeviceOnly`）にだけ置く。キーチェーンはアプリを消しても残るので、入れ直した最初の起動で消す。サインインし直す印を立てるとき（401、サインアウト、Apple の資格の取り消し）と全消去でも消す
   - UserDefaults のサインインの記憶（`UserDefaultsSignInDeviceStore`）: 開いたかの印は入れ直しを見分けるためのもので、消さない。アカウント ID と Apple の利用者 ID、サインインし直す印、同期の端末 ID は、全消去（`docs/agents/sync.md` の原則2）で消す。サインインし直す印は、サインインでも消す。全消去するかは、サインインで受け取ったアカウント ID がこのアカウント ID と違うかだけで決める
   - 締め出しの記憶（`UserDefaultsAppLockoutStore`）: 締め出された版の番号。サーバーが受け付けたときと、版が変わった最初の起動で消す。全消去では消さない
-- 食事の通知の控え（`UserDefaultsMealReminderHistoryStore`）: サインアウトで消す
+- 食事と体重の通知の控え（`UserDefaultsReminderHistoryStore`）: サインアウトで消す
 - `ios` の下を探すときは、Grep の道具か `git grep` を使う。`NuToriCore/.build` などのビルドの置き場が数 GB ある
 
 ## 端末で行うもの

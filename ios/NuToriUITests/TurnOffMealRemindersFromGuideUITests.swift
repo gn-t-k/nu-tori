@@ -16,7 +16,7 @@ final class TurnOffMealRemindersFromGuideUITests: XCTestCase {
 
     func test_案内からアカウントの画面を開いてオフにすると案内が消えること() {
         attachScreenshot(of: app, named: "食事の通知の切り方の案内")
-        app.buttons["meal-reminder-guide-open-account"].tap()
+        app.buttons["meals-reminder-guide-open-account"].tap()
         let setting = app.switches["食事の通知"]
         XCTAssertTrue(app.otherElements["account-screen"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.scrollUntilExists(setting))
@@ -28,7 +28,7 @@ final class TurnOffMealRemindersFromGuideUITests: XCTestCase {
         app.navigationBars["アカウント"].buttons["完了"].tap()
 
         XCTAssertTrue(
-            app.buttons["meal-reminder-guide-open-account"].waitForNonExistence(timeout: 5))
+            app.buttons["meals-reminder-guide-open-account"].waitForNonExistence(timeout: 5))
         attachScreenshot(of: app, named: "食事の通知をオフにしたあとのタイムライン")
     }
 }

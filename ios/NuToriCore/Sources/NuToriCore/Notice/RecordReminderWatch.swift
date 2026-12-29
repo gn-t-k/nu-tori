@@ -4,7 +4,7 @@ public actor RecordReminderWatch {
     public init(
         cache: any SyncBox & RecordCacheReading,
         center: any RecordReminderCenter,
-        history: any MealReminderHistoryStore,
+        history: any ReminderHistoryStore,
         timeZone: @escaping @Sendable () -> TimeZone,
         now: @escaping @Sendable () -> Date,
         errorReporting: any ErrorReportingSession
@@ -39,8 +39,8 @@ public actor RecordReminderWatch {
     }
 
     @discardableResult
-    public func noteAppOpened() async -> Date? {
-        await inOrder { await $0.firstMealNotificationTime(openedAt: $0.now()) }
+    public func noteAppOpened() async -> ReminderHistory {
+        await inOrder { await $0.historyAfterOpening(at: $0.now()) }
     }
 
     public func removeAll() async {
@@ -74,7 +74,7 @@ public actor RecordReminderWatch {
 
     private let cache: any SyncBox & RecordCacheReading
     private let center: any RecordReminderCenter
-    private let history: any MealReminderHistoryStore
+    private let history: any ReminderHistoryStore
     private let timeZone: @Sendable () -> TimeZone
     private let now: @Sendable () -> Date
     private let errorReporting: any ErrorReportingSession
@@ -146,13 +146,17 @@ public actor RecordReminderWatch {
             enqueued = await enqueueNoticeWrites(
                 responding: plan.noticesToRespond, issuing: nil, now: now, timeZone: timeZone)
         }
-        let permitted = await noteFiredMealReminders(by: now)
+        let permitted = await noteFiredReminders(by: now)
         let mealPlan = MealReminderPlan(
             meals: materials.meals, usualMealTimes: materials.usualMealTimes,
             settings: materials.accountSettings, subscriptionStatus: materials.subscriptionStatus,
             history: materials.hasCompletedInitialPull ? history.read() : .empty,
             now: now, timeZone: timeZone)
-        await replaceReminders(with: plan, and: mealPlan, permitted: permitted)
+        await replaceReminders(
+            with: plan, and: mealPlan,
+            remindsWeight: materials.hasCompletedInitialPull
+                && AccountSettings.remindsWeight(materials.accountSettings),
+            permitted: permitted)
         decidedNoticeTime = plan.nextNoticeTime
         return enqueued
     }
@@ -187,7 +191,8 @@ public actor RecordReminderWatch {
     }
 
     private func replaceReminders(
-        with weightPlan: MissedWeightRecordPlan, and mealPlan: MealReminderPlan, permitted: Bool
+        with weightPlan: MissedWeightRecordPlan, and mealPlan: MealReminderPlan,
+        remindsWeight: Bool, permitted: Bool
     ) async {
         await center.removeScheduled(ids: await center.scheduledIds())
         let delivered = await center.deliveredIds()
@@ -198,40 +203,48 @@ public actor RecordReminderWatch {
             await center.removeDelivered(ids: deliveredToRemove)
         }
         guard permitted else { return }
-        updateHistory { $0.noteScheduled(at: mealPlan.reminders.map(\.fireDate)) }
         let weightReminders = weightPlan.reminders.filter {
-            !mealPlan.daysCoveringWeight.contains($0.day)
+            remindsWeight && !mealPlan.daysCoveringWeight.contains($0.day)
         }
-        for reminder in mealPlan.reminders + weightReminders {
-            do {
-                try await center.schedule(reminder)
-            } catch {
-                await errorReporting.report(error, as: .reminderSchedule)
-                return
-            }
-        }
+        let mealDates = await schedule(mealPlan.reminders)
+        let weightDates = await schedule(weightReminders)
+        updateHistory { $0.noteScheduled(mealsAt: mealDates, weightAt: weightDates) }
     }
 
-    private func firstMealNotificationTime(openedAt now: Date) async -> Date? {
-        await noteFiredMealReminders(by: now)
+    private func schedule(_ reminders: [RecordReminder]) async -> [Date] {
+        var scheduled: [Date] = []
+        for reminder in reminders {
+            do {
+                try await center.schedule(reminder)
+                scheduled.append(reminder.fireDate)
+            } catch {
+                await errorReporting.report(error, as: .reminderSchedule)
+                break
+            }
+        }
+        return scheduled
+    }
+
+    private func historyAfterOpening(at now: Date) async -> ReminderHistory {
+        await noteFiredReminders(by: now)
         updateHistory { $0.noteOpened(at: now) }
-        return history.read().firstNotifiedAt
+        return history.read()
     }
 
     @discardableResult
-    private func noteFiredMealReminders(by now: Date) async -> Bool {
+    private func noteFiredReminders(by now: Date) async -> Bool {
         let permitted = await center.permission() == .permitted
         updateHistory { history in
             if permitted {
                 history.noteFired(by: now)
             } else {
-                history.noteScheduled(at: [])
+                history.noteScheduled(mealsAt: [], weightAt: [])
             }
         }
         return permitted
     }
 
-    private func updateHistory(_ change: (inout MealReminderHistory) -> Void) {
+    private func updateHistory(_ change: (inout ReminderHistory) -> Void) {
         var updated = history.read()
         change(&updated)
         history.write(updated)

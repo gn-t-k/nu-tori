@@ -225,6 +225,10 @@ const toCapturedEvent = (accountId: string, event: UsageEvent) => {
       name: changed.name,
       properties: { reminds_meals: changed.remindsMeals },
     }))
+    .with({ name: "weight_reminder_setting_changed" }, (changed) => ({
+      name: changed.name,
+      properties: { reminds_weight: changed.remindsWeight },
+    }))
     .with({ name: "amount_question_asked" }, (asked) => ({ name: asked.name, properties: {} }))
     .with({ name: "amount_question_answered" }, (answered) => ({
       name: answered.name,

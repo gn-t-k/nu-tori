@@ -93,7 +93,7 @@ struct RecordSyncDevice {
             recordReminderWatch: RecordReminderWatch(
                 cache: store,
                 center: RecordReminderCenterMock.ok(),
-                history: MealReminderHistoryStoreMock.ok(),
+                history: ReminderHistoryStoreMock.ok(),
                 timeZone: { tokyo },
                 now: { now },
                 errorReporting: errorReporting

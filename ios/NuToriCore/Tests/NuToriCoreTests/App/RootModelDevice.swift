@@ -26,7 +26,7 @@ struct RootModelDevice {
         healthStore: HealthStoreMock = .unresponsive(),
         healthState: HealthSyncState = .initial,
         reminderCenter: RecordReminderCenterMock = .ok(),
-        reminderHistory: MealReminderHistoryStoreMock = .ok(),
+        reminderHistory: ReminderHistoryStoreMock = .ok(),
         probe: FakeSyncServerProbe? = nil,
         accountId: String = FakeSyncServer.accountId,
         appleCredentials: AppleCredentialCheckerMock = .ok(),

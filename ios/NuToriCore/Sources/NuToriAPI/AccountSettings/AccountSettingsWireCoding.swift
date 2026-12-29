@@ -75,6 +75,17 @@ struct AccountSettingsWireCoding: RecordKindWriteWireCoding {
                         accountSettings: .init(
                             id: settingsId.canonicalString, remindsMeals: remindsMeals))))
         }
+        if case .updateWeightReminderSetting(let writeId, let settingsId, let remindsWeight) = write
+        {
+            return .init(
+                recordId: settingsId,
+                body: .updateWeightReminderSetting(
+                    .init(
+                        id: writeId.canonicalString,
+                        _type: .updateWeightReminderSetting,
+                        accountSettings: .init(
+                            id: settingsId.canonicalString, remindsWeight: remindsWeight))))
+        }
         return nil
     }
 
@@ -88,7 +99,7 @@ struct AccountSettingsWireCoding: RecordKindWriteWireCoding {
                     showsMealFeedback: settings.showsMealFeedback,
                     remembersFromConversation: settings.remembersFromConversation,
                     remembersHealthConditions: settings.remembersHealthConditions,
-                    remindsMeals: settings.remindsMeals))
+                    remindsMeals: settings.remindsMeals, remindsWeight: settings.remindsWeight))
         }
 
         func sentWrite(_ wire: Components.Schemas.SyncWrite) throws -> SyncWrite? {
@@ -122,6 +133,12 @@ struct AccountSettingsWireCoding: RecordKindWriteWireCoding {
                     settingsId: try uuid(write.accountSettings.id),
                     remindsMeals: write.accountSettings.remindsMeals)
             }
+            if case .updateWeightReminderSetting(let write) = wire {
+                return .updateWeightReminderSetting(
+                    writeId: try uuid(write.id),
+                    settingsId: try uuid(write.accountSettings.id),
+                    remindsWeight: write.accountSettings.remindsWeight)
+            }
             return nil
         }
     #endif
@@ -135,13 +152,15 @@ extension SyncChange {
         let remembersFromConversation: Bool?
         let remembersHealthConditions: Bool?
         let remindsMeals: Bool?
+        let remindsWeight: Bool?
 
         var syncedAccountSettings: SyncedAccountSettings? {
             UUID(uuidString: id).map {
                 SyncedAccountSettings(
                     id: $0, sendsUsageData: sendsUsageData, showsMealFeedback: showsMealFeedback,
                     remembersFromConversation: remembersFromConversation,
-                    remembersHealthConditions: remembersHealthConditions, remindsMeals: remindsMeals
+                    remembersHealthConditions: remembersHealthConditions,
+                    remindsMeals: remindsMeals, remindsWeight: remindsWeight
                 )
             }
         }

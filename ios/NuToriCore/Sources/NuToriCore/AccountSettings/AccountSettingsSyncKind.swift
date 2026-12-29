@@ -30,6 +30,9 @@ public struct AccountSettingsSyncKind: CacheApplying, RecordKindWrites {
         case .updateMealReminderSetting(let id, let remindsMeals):
             return .updateMealReminderSetting(
                 writeId: pending.writeId, settingsId: id, remindsMeals: remindsMeals)
+        case .updateWeightReminderSetting(let id, let remindsWeight):
+            return .updateWeightReminderSetting(
+                writeId: pending.writeId, settingsId: id, remindsWeight: remindsWeight)
         }
     }
 
@@ -76,7 +79,7 @@ public struct AccountSettingsSyncKind: CacheApplying, RecordKindWrites {
                     showsMealFeedback: settings.showsMealFeedback,
                     remembersFromConversation: settings.remembersFromConversation,
                     remembersHealthConditions: settings.remembersHealthConditions,
-                    remindsMeals: settings.remindsMeals)
+                    remindsMeals: settings.remindsMeals, remindsWeight: settings.remindsWeight)
             } else {
                 latest
             }
@@ -91,6 +94,6 @@ extension SyncedAccountSettings {
             showsMealFeedback: settings.showsMealFeedback,
             remembersFromConversation: settings.remembersFromConversation,
             remembersHealthConditions: settings.remembersHealthConditions,
-            remindsMeals: settings.remindsMeals)
+            remindsMeals: settings.remindsMeals, remindsWeight: settings.remindsWeight)
     }
 }
