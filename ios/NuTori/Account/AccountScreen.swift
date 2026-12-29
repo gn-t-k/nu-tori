@@ -32,7 +32,7 @@ struct AccountScreen: View {
                         notes: personalNotes,
                         remembering: remembering,
                         missingMealQuestions: missingMealQuestions,
-                        performEdit: actions.performPersonalNoteEdit)
+                        performEdit: actions.performEdit)
                 } label: {
                     LabeledContent(
                         PersonalNotesScreen.title, value: "\(personalNotes.items.count)件")
@@ -47,14 +47,20 @@ struct AccountScreen: View {
                 }
             }
             Section {
-                Toggle("食事の通知", isOn: shownRemindsMeals)
-                    .disabled(requestedRemindsMeals != nil)
+                RequestedToggle(
+                    title: "食事の通知", isOn: remindsMeals, requested: $requestedRemindsMeals
+                ) { requested in
+                    _ = await actions.performEdit(.setRemindsMeals(requested))
+                }
             } footer: {
                 Text("食事の記録がないときに、朝や、いつもの食事の時刻のあとに知らせます。")
             }
             Section {
-                Toggle("体重の通知", isOn: shownRemindsWeight)
-                    .disabled(requestedRemindsWeight != nil)
+                RequestedToggle(
+                    title: "体重の通知", isOn: remindsWeight, requested: $requestedRemindsWeight
+                ) { requested in
+                    _ = await actions.performEdit(.setRemindsWeight(requested))
+                }
             } footer: {
                 Text("体重の記録がない日に、いつも量る時刻のあとに知らせます。")
             }
@@ -74,15 +80,26 @@ struct AccountScreen: View {
                 externalLink("iPhone の設定を開く", url: Self.appSettingsURL)
             }
             Section {
-                Toggle("食後のフィードバック", isOn: shownShowsMealFeedback)
-                    .disabled(requestedShowsMealFeedback != nil)
+                RequestedToggle(
+                    title: "食後のフィードバック", isOn: showsMealFeedback,
+                    requested: $requestedShowsMealFeedback
+                ) { requested in
+                    _ = await actions.performEdit(.setShowsMealFeedback(requested))
+                }
             } footer: {
                 // swiftlint:disable:next ui_forbidden_words - 何が文を書くかを、オンとオフを決める所で示す（#1338 で開発者が決めた文）
                 Text("食事を記録するたびに、AI がひとことを出します。オフでも、自分から聞けば答えます。")
             }
             Section {
-                Toggle("利用状況を送る", isOn: shownSendsUsageData)
-                    .disabled(requestedSendsUsageData != nil)
+                RequestedToggle(
+                    title: "利用状況を送る", isOn: sendsUsageData, requested: $requestedSendsUsageData
+                ) { requested in
+                    if requested {
+                        await actions.turnOnUsageData()
+                    } else {
+                        await actions.turnOffUsageData()
+                    }
+                }
             } footer: {
                 Text(
                     PublicPages.linkedText(
@@ -300,62 +317,6 @@ struct AccountScreen: View {
         case .idle, .deleting: nil
         case .failed(let failure): failure
         }
-    }
-
-    private var shownShowsMealFeedback: Binding<Bool> {
-        Binding(
-            get: { requestedShowsMealFeedback ?? showsMealFeedback },
-            set: { requested in
-                requestedShowsMealFeedback = requested
-                Task {
-                    await actions.setShowsMealFeedback(requested)
-                    requestedShowsMealFeedback = nil
-                }
-            }
-        )
-    }
-
-    private var shownRemindsMeals: Binding<Bool> {
-        Binding(
-            get: { requestedRemindsMeals ?? remindsMeals },
-            set: { requested in
-                requestedRemindsMeals = requested
-                Task {
-                    await actions.setRemindsMeals(requested)
-                    requestedRemindsMeals = nil
-                }
-            }
-        )
-    }
-
-    private var shownRemindsWeight: Binding<Bool> {
-        Binding(
-            get: { requestedRemindsWeight ?? remindsWeight },
-            set: { requested in
-                requestedRemindsWeight = requested
-                Task {
-                    await actions.setRemindsWeight(requested)
-                    requestedRemindsWeight = nil
-                }
-            }
-        )
-    }
-
-    private var shownSendsUsageData: Binding<Bool> {
-        Binding(
-            get: { requestedSendsUsageData ?? sendsUsageData },
-            set: { requested in
-                requestedSendsUsageData = requested
-                Task {
-                    if requested {
-                        await actions.turnOnUsageData()
-                    } else {
-                        await actions.turnOffUsageData()
-                    }
-                    requestedSendsUsageData = nil
-                }
-            }
-        )
     }
 
     private var inquiryURL: URL {
