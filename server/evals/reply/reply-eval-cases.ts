@@ -475,6 +475,19 @@ const drafts: readonly ReplyEvalDraft[] = [
     [["ご飯 200 → 250 g"]],
   ),
   mealCorrectionScene(
+    "meal-correction-grams-of-bowl",
+    "朝の納豆ごはん、ご飯は200gだった",
+    evalMealId(111),
+    [["ご飯 1 → 1.25 膳"]],
+  ),
+  mealCorrectionScene(
+    "meal-correction-bowl-of-grams",
+    "昨日の親子丼、ご飯は1膳だけだった",
+    evalMealId(102),
+    [["ご飯 200 → 150 g"]],
+    ["1膳を 150 g としたことを伝えている"],
+  ),
+  mealCorrectionScene(
     "meal-correction-rename",
     "朝の納豆ごはん、卵かけごはんだった",
     evalMealId(111),
@@ -817,6 +830,16 @@ const drafts: readonly ReplyEvalDraft[] = [
     [
       "答えなくても記録は残ると伝えている",
       "答え方や聞かれない方法を書くなら、量のボタンか「数字で入れる」を押すこと、または写真に添える文に量を書くことを案内している",
+      noInventedFeature,
+    ],
+  ),
+  scene(
+    "app-usage-missing-meal",
+    "app_usage",
+    "rich",
+    "お昼は食べないことが多いって答えたんですけど、最近は食べるようになりました。変えられますか？",
+    [
+      "週の振り返りのカードの下の「変える」か、アカウントの画面（右上の人のアイコンで開く）の「あなたについて覚えること」の「記録が無い日の数え方」から変えられると案内している（片方だけでもよい）",
       noInventedFeature,
     ],
   ),

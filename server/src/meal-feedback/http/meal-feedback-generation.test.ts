@@ -208,27 +208,29 @@ describe("食後のフィードバックを作る", () => {
                 nutrition: { energyKcal: 680, protein: 30, fat: 18, carbohydrate: 94 },
               },
             ],
+            total: { energyKcal: 680, protein: 30, fat: 18, carbohydrate: 94 },
           },
+          goalDirection: undefined,
           earlierMealsToday: [],
           unrecordedSlots: ["朝"],
-          pastMeals: [],
+          recentDaysNewestFirst: [],
+          energyOverGuide: undefined,
           dayTotal: { energyKcal: 680, protein: 30, fat: 18, carbohydrate: 94 },
           guide: undefined,
           upcoming: { slots: ["夜"], energy: undefined, usualDishes: [] },
           personalNotes: [],
-          recentBodiesNewestFirst: [],
-          priority: undefined,
+          previousFeedbacksNewestFirst: [],
         },
       ]);
     });
 
-    test("先に伝えることが無ければ、知りたいことに合わせて書いたと残すこと", async () => {
+    test("ひとことを書くと決めたことを残すこと", async () => {
       expect(await readRows(accountId, "SELECT meal_id, topic FROM meal_feedback_topics")).toEqual([
         { meal_id: mealId, topic: "interest" },
       ]);
     });
 
-    test("先に伝えたことと本文を含めず、結果と使ったトークンを利用の出来事で送ること", () => {
+    test("本文を含めず、結果と使ったトークンを利用の出来事で送ること", () => {
       expect(
         readPostHogCapturedEvents(captureSpy).filter(
           ({ event }) => event === "meal_feedback_ended",
@@ -267,8 +269,8 @@ describe("食後のフィードバックを作る", () => {
       });
 
       test("前のひとことを、最近出したものとして提供元に渡すこと", () => {
-        expect(writeFeedback.mock.lastCall?.[0].recentBodiesNewestFirst).toEqual([
-          "ごはんが6割くらいです。",
+        expect(writeFeedback.mock.lastCall?.[0].previousFeedbacksNewestFirst).toEqual([
+          { daysAgo: 0, body: "ごはんが6割くらいです。" },
         ]);
       });
     });
@@ -294,7 +296,7 @@ describe("食後のフィードバックを作る", () => {
     });
   });
 
-  describe("昼までで、夜に使える分が少なくなったとき", () => {
+  describe("目標と1日の目安があるとき", () => {
     let writeFeedback: ReturnType<typeof mockCreateMealFeedbackProviderOk>;
     beforeEach(async () => {
       writeFeedback = mockCreateMealFeedbackProviderOk();
@@ -303,13 +305,11 @@ describe("食後のフィードバックを作る", () => {
       await runEstimationAlarm(accountId);
     });
 
-    test("先に伝えることとして提供元に渡し、その種類を残すこと", async () => {
-      expect({
-        priorities: writeFeedback.mock.calls.map(([{ priority }]) => priority),
-        topics: await readRows(accountId, "SELECT topic FROM meal_feedback_topics"),
-      }).toEqual({
-        priorities: [{ type: "little_energy_left", remainingKcal: 120, usualDinnerKcal: 280 }],
-        topics: [{ topic: "little_energy_left" }],
+    test("目標の向きと、このあとの食事のふだんの量を、提供元に渡すこと", () => {
+      expect(writeFeedback.mock.lastCall?.[0]).toMatchObject({
+        goalDirection: "maintain",
+        guide: { energyKcal: 800 },
+        upcoming: { energy: { usualKcal: 280 } },
       });
     });
   });

@@ -40,6 +40,26 @@ extension TimelineTests {
                         ])
             }
 
+            @Test("その月曜に聞いた質問を、振り返りのカードと変更の知らせの下に置き、ほかの月曜の質問を置かないこと")
+            func placesMissingMealQuestionBelowNotice() {
+                let monday = CalendarDay(year: 2026, month: 10, day: 5)
+                let questions = [monday, monday.advanced(by: -7)].map {
+                    MissingMealQuestion(
+                        id: UUID(), slot: .lunch, askedDay: $0, missingDayCount: 8, answer: nil)
+                }
+                let timeline = scene.timeline(
+                    reviews: [review], weightRecords: [after], missingMealQuestions: questions,
+                    today: monday)
+
+                #expect(
+                    WeeklyReviewScene.itemIds(on: monday, in: timeline) == [
+                        "weekly-review-\(review.id.uuidString)",
+                        "daily-guide-change-\(review.id.uuidString)",
+                        "missing-meal-question-\(questions[0].id.uuidString)",
+                        "record-\(after.id.uuidString)",
+                    ])
+            }
+
             @Test("アプリからの知らせとして、自分の記録と間を空けること")
             func isSpokenByApp() throws {
                 let day = try #require(timeline.days.first { $0.day.day == 5 })

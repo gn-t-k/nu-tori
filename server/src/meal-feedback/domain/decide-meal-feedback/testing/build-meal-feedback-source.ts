@@ -58,6 +58,7 @@ const source = (
   return {
     mealId: current.id,
     day: { calendarDay: current.calendarDay, localTime: current.localTime, meals, dailyGuide },
+    goalDirection: "lose",
     previousFeedbacks: [],
     callCountInLastDay: 0,
     personalNotes: [],

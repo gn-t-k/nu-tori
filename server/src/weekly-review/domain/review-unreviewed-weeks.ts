@@ -15,6 +15,9 @@ import { planPostDeadlineMaintenance } from "../../goal/domain/plan-post-deadlin
 import { toRequiredPaceGoalFromDay } from "../../goal/domain/to-required-pace-goal-from-day";
 import { generateRecordId, type RecordId } from "../../domain/record-id";
 import type { UsageEvent } from "../../domain/usage-event";
+import { askMissingMeal } from "../../missing-meal-question/domain/ask-missing-meal";
+import type { MissingMealAnswerOfSlots } from "../../missing-meal-question/domain/missing-meal-question";
+import { readMissingMealAnswers } from "../../missing-meal-question/domain/read-missing-meal-answers";
 import { isSubscriptionExpired } from "../../subscription-status/domain/is-subscription-expired";
 import { readSubscriptionStatus } from "../../subscription-status/domain/read-subscription-status";
 import { computeWeightTrend } from "../../weight-trend/domain/compute-weight-trend";
@@ -41,6 +44,8 @@ export type WeeklyReviewStores = Pick<
   | "dishEstimationStatus"
   | "ingredient"
   | "subscriptionStatus"
+  | "missingMealQuestion"
+  | "latestAppVersion"
 >;
 
 // サブスクリプション切れで見送った週も見直した週に数え、買ったあとに見直さない（#647）
@@ -79,6 +84,7 @@ export const reviewUnreviewedWeeks = (
     stores,
     new Date(Date.parse(`${addDays(firstReadMonday, -28)}T00:00:00Z`) - millisecondsPerDay),
   );
+  const missingMealAnswers = readMissingMealAnswers(stores.missingMealQuestion);
   const startedUsingOn = stores.firstSignIn.findStartedOn();
   const weightTrend = computeWeightTrend(dailyWeights);
   const subscriptionStatus = readSubscriptionStatus(stores.subscriptionStatus);
@@ -96,6 +102,7 @@ export const reviewUnreviewedWeeks = (
           initialExpenditureKcal: initialEstimate?.expenditureKcal,
           dailyWeights,
           recordedEnergyIntakes,
+          missingMealAnswers,
         });
     const currentGoal = stores.goal.findCurrent();
     if (currentGoal === undefined) {
@@ -113,7 +120,8 @@ export const reviewUnreviewedWeeks = (
     if (previousExpenditureKcal === undefined) {
       throw new Error("見直す週に当たっていた推定が無い");
     }
-    const result = writeRecordChanges(({ addChange }): ReviewResult => {
+    const isLatestWeek = index === mondays.length - 1;
+    const { result, askedMissingMeal } = writeRecordChanges(({ addChange }) => {
       const computed: ReviewResult =
         judgement.type === "deferred"
           ? { outcome: { type: "deferred", reason: judgement.reason, goalId: reviewedGoalId } }
@@ -135,6 +143,7 @@ export const reviewUnreviewedWeeks = (
               judgement,
               initialExpenditureSource,
               recordedEnergyIntakes,
+              missingMealAnswers,
             });
       writeWeeklyReview(stores, addChange, {
         effectiveOn: reviewedMonday,
@@ -143,7 +152,16 @@ export const reviewUnreviewedWeeks = (
         postDeadlineMaintenance,
         outcome: computed.outcome,
       });
-      return computed;
+      return {
+        result: computed,
+        askedMissingMeal:
+          isLatestWeek &&
+          !(judgement.type === "deferred" && judgement.reason === "subscription_expired") &&
+          askMissingMeal(stores, addChange, {
+            reviewedMonday,
+            startedUsingOn,
+          }),
+      };
     });
     const expenditureKcal =
       result.outcome.type === "reviewed"
@@ -190,7 +208,11 @@ export const reviewUnreviewedWeeks = (
         }),
       )
       .exhaustive();
-    return [weeklyReview, ...movedToMaintenance];
+    return [
+      weeklyReview,
+      ...movedToMaintenance,
+      ...(askedMissingMeal ? [{ name: "missing_meal_question_asked" as const }] : []),
+    ];
   });
   return { reviewedWeekCount: mondays.length, usageEvents };
 };
@@ -220,6 +242,7 @@ const computeReviewedOutcome = (
     judgement,
     initialExpenditureSource,
     recordedEnergyIntakes,
+    missingMealAnswers,
   }: {
     currentGoal: Goal;
     reviewedGoalId: RecordId;
@@ -228,6 +251,7 @@ const computeReviewedOutcome = (
     judgement: Extract<ReviewWeekJudgement, { type: "reviewable" }>;
     initialExpenditureSource: InitialExpenditureSource | undefined;
     recordedEnergyIntakes: readonly RecordedEnergyIntake[];
+    missingMealAnswers: MissingMealAnswerOfSlots;
   },
 ): Extract<ReviewResult, { measures: unknown }> => {
   const previousEstimate = stores.expenditureEstimate.findCurrent();
@@ -258,7 +282,11 @@ const computeReviewedOutcome = (
         .with("deferred", () => ({ type: "deferred" as const }))
         .with("reviewed", () => ({
           type: "reviewed" as const,
-          recordedMealDayCount: countReviewedWeekMealDays(effectiveOn, recordedEnergyIntakes),
+          recordedMealDayCount: countReviewedWeekMealDays(
+            effectiveOn,
+            recordedEnergyIntakes,
+            missingMealAnswers,
+          ),
         }))
         .exhaustive(),
     ),

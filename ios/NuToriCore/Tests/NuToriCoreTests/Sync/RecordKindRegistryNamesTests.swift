@@ -14,8 +14,8 @@ struct RecordKindRegistryNamesTests {
             deviceNames == [
                 "account_settings", "ai_utterance", "amount_question", "daily_guide", "dish",
                 "dish_estimation_status", "expenditure_estimate", "goal", "ingredient", "meal",
-                "meal_estimation_status", "meal_feedback", "notice", "personal_note",
-                "personal_note_reading", "sent_text", "sent_text_status",
+                "meal_estimation_status", "meal_feedback", "missing_meal_question", "notice",
+                "personal_note", "personal_note_reading", "sent_text", "sent_text_status",
                 "subscription_status", "usual_dishes", "usual_meal_times", "usual_weighing_time",
                 "weekly_review", "weight_record", "weight_trend",
             ])

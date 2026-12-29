@@ -45,7 +45,7 @@ extension SyncChange {
 
         var syncedUsualMealTimes: SyncedUsualMealTimes? {
             let synced = times.compactMap { time in
-                SyncedUsualMealTimes.Slot(rawValue: time.slot).map {
+                SyncedMealSlot(rawValue: time.slot).map {
                     SyncedUsualMealTimes.Time(
                         slot: $0, minuteOfDay: time.minuteOfDay,
                         slotStartMinuteOfDay: time.slotStartMinuteOfDay,

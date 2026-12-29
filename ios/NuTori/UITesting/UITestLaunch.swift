@@ -362,6 +362,7 @@
             case goalSetup = "goal-setup"
             case goalSetupMissingValues = "goal-setup-missing-values"
             case weeklyReview = "weekly-review"
+            case weeklyReviewMissingMeal = "weekly-review-missing-meal"
             case goalAchieved = "goal-achieved"
             case subscriptionExpired = "subscription-expired"
             case subscriptionExpiredTokenPending = "subscription-expired-token-pending"
@@ -371,7 +372,9 @@
             case usualDishesLearning = "usual-dishes-learning"
             case listingSample = "listing-sample"
             case listingSamplePhotoEstimated = "listing-sample-photo-estimated"
+            case listingSampleNutritionLabel = "listing-sample-nutrition-label"
             case listingSampleTextMeal = "listing-sample-text-meal"
+            case listingSampleBeforeDinner = "listing-sample-before-dinner"
             case listingSampleBeforeWeighing = "listing-sample-before-weighing"
             case listingSampleBeforeGoal = "listing-sample-before-goal"
         }

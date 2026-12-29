@@ -411,15 +411,13 @@ struct TimelineScreen: View {
                 }
                 .onChange(of: timeline.days, initial: true) { old, new in
                     perform(viewport.daysChanged(from: old, to: new, now: now()), with: proxy)
-                }
-                .onChange(of: timeline.hasGrowingReply) { _, growing in
-                    viewport.growingReplyChanged(isGrowing: growing)
-                }
-                .onChange(of: timeline.days, initial: true) { _, _ in
                     let events = replyFirstText.note(timeline, at: now())
                     for event in events {
                         Task { await capture(event) }
                     }
+                }
+                .onChange(of: timeline.hasGrowingReply) { _, growing in
+                    viewport.growingReplyChanged(isGrowing: growing)
                 }
                 .onPreferenceChange(TimelineDayPositionsKey.self) { positions in
                     var moved = viewport
@@ -442,6 +440,10 @@ struct TimelineScreen: View {
                 .onChange(of: goalSetupScrollKey) { _, key in
                     guard key.page != nil else { return }
                     if snapshot.currentGoal != nil {
+                        guard viewport.listsNewestDay else {
+                            viewport.landingRequested(.end, in: timeline.days)
+                            return
+                        }
                         withAnimation {
                             proxy.scrollTo(Self.contentId, anchor: .bottom)
                         }
@@ -636,6 +638,11 @@ struct TimelineScreen: View {
         case .dailyGuideChangeNotice(let notice):
             DailyGuideChangeNoticeCard(notice: notice) {
                 send(.goalScreenRequested(.dailyGuideChangeNotice))
+            }
+            .id(item.id)
+        case .missingMealQuestion(let question):
+            MissingMealQuestionCard(question: question) {
+                await commit(.answerMissingMealQuestion(question, $0))
             }
             .id(item.id)
         case .goalNotice(let notice):
@@ -958,7 +965,9 @@ struct TimelineScreen: View {
     }
 
     @ViewBuilder private var restartGoalSetupCard: some View {
-        if snapshot.currentGoal != nil, case .expanded(let content, let actions) = goalSetupFlow {
+        if snapshot.currentGoal != nil, viewport.listsNewestDay,
+            case .expanded(let content, let actions) = goalSetupFlow
+        {
             GoalSetupFlowCard(content: content, actions: actions, timeZone: timeZone)
                 .padding(.top, 24)
                 .transition(.opacity)

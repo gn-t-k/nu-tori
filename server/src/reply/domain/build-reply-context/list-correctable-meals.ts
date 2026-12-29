@@ -1,4 +1,5 @@
 import { formatEatenAt } from "../../../meal/domain/format-eaten-at";
+import type { Ingredient } from "../../../ingredient/domain/ingredient";
 import type { RecentMeal } from "../../../meal/domain/select-recent-meals";
 import type { CorrectableMeal } from "../correctable-meal";
 
@@ -23,12 +24,20 @@ export const listCorrectableMeals = (recentMeals: readonly RecentMeal[]): Correc
                 number: nextNumber(),
                 dishId,
                 name,
-                quantity: { value: quantity.value, unit: quantity.unit },
+                quantity: {
+                  value: quantity.value,
+                  unit: quantity.unit,
+                  gramsPerUnit: sumEdibleGrams(contents.ingredients) / quantity.value,
+                },
                 ingredients: contents.ingredients.map((ingredient) => ({
                   number: nextNumber(),
                   ingredientId: ingredient.id,
                   name: ingredient.name,
-                  quantity: { value: ingredient.quantity, unit: ingredient.unit },
+                  quantity: {
+                    value: ingredient.quantity,
+                    unit: ingredient.unit,
+                    gramsPerUnit: ingredient.edibleGramsPerUnit,
+                  },
                 })),
               },
             ],
@@ -37,3 +46,11 @@ export const listCorrectableMeals = (recentMeals: readonly RecentMeal[]): Correc
     }))
     .filter(({ dishes }) => dishes.length > 0);
 };
+
+const sumEdibleGrams = (
+  ingredients: readonly Pick<Ingredient, "quantity" | "edibleGramsPerUnit">[],
+): number =>
+  ingredients.reduce(
+    (sum, { quantity, edibleGramsPerUnit }) => sum + quantity * edibleGramsPerUnit,
+    0,
+  );

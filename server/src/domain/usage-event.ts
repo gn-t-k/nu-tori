@@ -158,7 +158,7 @@ export type UsageEvent =
       daysAfterDeadline: number;
     }
   | {
-      // 本文と、先に伝えたことの種類は含めない（ADR-0017）
+      // 本文は含めない（ADR-0017）
       name: "meal_feedback_ended";
       result: MealFeedbackOutcome["result"];
       usage: TokenUsage | undefined;
@@ -183,6 +183,12 @@ export type UsageEvent =
   | {
       name: "amount_question_answered";
       ratio: number;
+    }
+  | {
+      name: "missing_meal_question_asked";
+    }
+  | {
+      name: "missing_meal_question_answered";
     }
   | {
       name: "sync_pending_writes_reported";

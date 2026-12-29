@@ -17,6 +17,7 @@ enum TimelineMotion {
         let replyLine: SentTextBubble.ReplyLine?
         let feedbackPrompt: MealFeedbackItem.Prompt?
         let personalNoteLines: [PersonalNoteReadingItem.Line]
+        let missingMealAnswer: MissingMealQuestion.Answer?
     }
 
     fileprivate struct MealKey: Equatable {
@@ -39,15 +40,19 @@ enum TimelineMotion {
             case .ownRecord(let record):
                 ItemKey(
                     id: item.id, meals: meals(of: record), replyLine: replyLine(of: record),
-                    feedbackPrompt: nil, personalNoteLines: [])
+                    feedbackPrompt: nil, personalNoteLines: [], missingMealAnswer: nil)
             case .mealFeedback(let feedback):
                 ItemKey(
                     id: item.id, meals: [], replyLine: nil, feedbackPrompt: feedback.prompt,
-                    personalNoteLines: [])
+                    personalNoteLines: [], missingMealAnswer: nil)
             case .personalNoteReading(let reading):
                 ItemKey(
                     id: item.id, meals: [], replyLine: nil, feedbackPrompt: nil,
-                    personalNoteLines: reading.lines)
+                    personalNoteLines: reading.lines, missingMealAnswer: nil)
+            case .missingMealQuestion(let question):
+                ItemKey(
+                    id: item.id, meals: [], replyLine: nil, feedbackPrompt: nil,
+                    personalNoteLines: [], missingMealAnswer: question.answer)
             case .answerableNotice, .still:
                 nil
             }
@@ -81,7 +86,7 @@ enum TimelineMotion {
             return .asymmetric(
                 insertion: .identity,
                 removal: reduceMotion ? .opacity : .opacity.combined(with: .scale(scale: 0.97)))
-        case .mealFeedback, .personalNoteReading:
+        case .mealFeedback, .personalNoteReading, .missingMealQuestion:
             return .opacity
         case .still:
             return .identity
@@ -101,6 +106,7 @@ enum TimelineMotion {
         case answerableNotice
         case mealFeedback(MealFeedbackItem)
         case personalNoteReading(PersonalNoteReadingItem)
+        case missingMealQuestion(MissingMealQuestion)
         case still
     }
 
@@ -118,6 +124,7 @@ enum TimelineMotion {
         case .notice: .answerableNotice
         case .mealFeedback(let feedback): .mealFeedback(feedback)
         case .personalNoteReading(let reading): .personalNoteReading(reading)
+        case .missingMealQuestion(let question): .missingMealQuestion(question)
         case .rejectedWeightLine, .rejectedMealLine, .goalSetupNotice, .weeklyReviewCard,
             .dailyGuideChangeNotice, .goalNotice, .rejectedSentTextLine, .reply,
             .subscriptionNotice, .reminderGuide:

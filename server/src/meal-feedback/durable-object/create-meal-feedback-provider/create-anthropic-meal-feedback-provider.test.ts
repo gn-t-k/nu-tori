@@ -21,16 +21,18 @@ describe("Anthropic の食後のフィードバックの提供元", () => {
             nutrition: { energyKcal: 680, protein: 30, fat: 18, carbohydrate: 94 },
           },
         ],
+        total: { energyKcal: 680, protein: 30, fat: 18, carbohydrate: 94 },
       },
+      goalDirection: undefined,
       earlierMealsToday: [],
       unrecordedSlots: ["朝"],
-      pastMeals: [],
+      recentDaysNewestFirst: [],
+      energyOverGuide: undefined,
       dayTotal: { energyKcal: 680, protein: 30, fat: 18, carbohydrate: 94 },
       guide: undefined,
       upcoming: { slots: ["夜"], energy: undefined, usualDishes: [] },
       personalNotes: [],
-      recentBodiesNewestFirst: [],
-      priority: undefined,
+      previousFeedbacksNewestFirst: [],
     };
     signal = new AbortController().signal;
   });
@@ -77,23 +79,21 @@ describe("Anthropic の食後のフィードバックの提供元", () => {
             content: `この人について覚えていること:
 - まだ無い
 
-これまでの食事（料理と主な材料）:
+目標: まだ無い
+1日の目安: まだ無い
+
+直近7日（新しい順）:
 - まだ無い
 
-今日の食事:
-- 昼 親子丼（680 kcal、たんぱく質30 g、脂質18 g、炭水化物94 g。材料: ごはん、鶏もも肉）  ←いま記録した食事
+今日のここまで: カロリー 680 kcal、たんぱく質 30 g、脂質 18 g、炭水化物 94 g
+- 昼 親子丼（カロリー 680 kcal、たんぱく質 30 g、脂質 18 g、炭水化物 94 g。材料: ごはん、鶏もも肉）  ←いま記録した食事
 - 朝は記録が無い（食べていないとは限らない）
 
-今日の合計と目安（合計は、記録した食事の分だけ）:
-- カロリー: 680 kcal
-- たんぱく質: 30 g
-- 脂質: 18 g
-- 炭水化物: 94 g
-- この人の1日の目安は、まだ無い
+いま記録した食事の量: カロリー 680 kcal、たんぱく質 30 g、脂質 18 g、炭水化物 94 g
 
 このあとの食事: 夜
 
-これまでに出したひとこと（新しい順。同じ話をしない）:
+これまでに送ったひとこと（新しい順）:
 - まだ無い`,
           },
         ],

@@ -2,6 +2,7 @@ import { addDays } from "../../../domain/add-days";
 import { countDaysBetween } from "../../../domain/count-days-between";
 import type { InitialExpenditureSource } from "../../../expenditure-estimate/domain/expenditure-estimate";
 import type { RecordedEnergyIntake } from "../../../expenditure-estimate/domain/recorded-energy-intake";
+import type { MissingMealAnswerOfSlots } from "../../../missing-meal-question/domain/missing-meal-question";
 import { computeWeightTrend } from "../../../weight-trend/domain/compute-weight-trend";
 import type { WeeklyReviewDeferralReason } from "../weekly-review";
 import { daysPerWeek } from "../../../domain/days-per-week";
@@ -16,6 +17,7 @@ export type ReviewWeekInputs = {
   initialExpenditureKcal: number | undefined;
   dailyWeights: readonly { calendarDay: string; weightKg: number }[];
   recordedEnergyIntakes: readonly RecordedEnergyIntake[];
+  missingMealAnswers: MissingMealAnswerOfSlots;
 };
 
 export type ReviewWeekJudgement =
@@ -36,6 +38,7 @@ export const judgeReviewWeek = ({
   initialExpenditureKcal,
   dailyWeights,
   recordedEnergyIntakes,
+  missingMealAnswers,
 }: ReviewWeekInputs): ReviewWeekJudgement => {
   const { weekStart, weekEnd, isInWeek } = computeReviewWeekRange(reviewedMonday);
 
@@ -57,6 +60,7 @@ export const judgeReviewWeek = ({
   const { recordedDays, fullyRecordedDays } = findRecordedMealDays(
     reviewedMonday,
     recordedEnergyIntakes,
+    missingMealAnswers,
   );
   if (recordedDays.length < minimumMealDays || fullyRecordedDays.length === 0) {
     return { type: "deferred", reason: "few_meal_records" };

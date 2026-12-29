@@ -4,8 +4,8 @@ import type { ListingCopy } from "./listing-copy.ts";
 export const appStoreScreenshots: readonly AppStoreScreenshot[] = [
   {
     name: "01",
-    headline: { status: "final", text: "正確な記録より毎日の記録" },
-    emphasis: "毎日の記録",
+    headline: { status: "final", text: "かんたん入力で記録を習慣に" },
+    emphasis: "記録を習慣に",
     scene: "rough-records",
   },
   {
@@ -22,24 +22,30 @@ export const appStoreScreenshots: readonly AppStoreScreenshot[] = [
   },
   {
     name: "04",
+    headline: { status: "final", text: "あなたの食べ方を覚えてくれる" },
+    emphasis: "覚えてくれる",
+    scene: "personal-notes",
+  },
+  {
+    name: "05",
     headline: { status: "final", text: "今日あとどれだけ食べていいか分かる" },
     emphasis: "あとどれだけ",
     scene: "today-left",
   },
   {
-    name: "05",
+    name: "06",
     headline: { status: "final", text: "食べたらひとこと返ってくる" },
     emphasis: "ひとこと",
     scene: "feedback",
   },
   {
-    name: "06",
+    name: "07",
     headline: { status: "final", text: "撮り忘れたら書いて送るだけ" },
     emphasis: "書いて送る",
     scene: "written-meal",
   },
   {
-    name: "07",
+    name: "08",
     headline: { status: "final", text: "このままで目標に届くかが見える" },
     emphasis: "目標に届くか",
     scene: "goal",
@@ -55,6 +61,7 @@ export type AppStoreScreenshot = {
     | "sources"
     | "today-left"
     | "tailored-guide"
+    | "personal-notes"
     | "feedback"
     | "written-meal"
     | "goal";
@@ -62,19 +69,30 @@ export type AppStoreScreenshot = {
 
 export const listingRawScreens = [
   "photo-estimated",
+  "nutrition-label",
   "text-meal",
   "dish",
   "step-weigh",
   "step-guide",
-  "daily-guide",
+  "weight-trend",
   "weekly-review",
   "meal-correction",
   "meal-feedback",
+  "amount-question",
+  "usual-dishes",
+  "personal-note-remembered",
+  "personal-notes",
 ] as const satisfies readonly (RawScreenName | UiTestScreenshotName)[];
 
 export type ListingRawScreenName = (typeof listingRawScreens)[number];
 
-type UiTestScreenshotName = "meal-correction" | "meal-feedback";
+type UiTestScreenshotName =
+  | "meal-correction"
+  | "meal-feedback"
+  | "amount-question"
+  | "usual-dishes"
+  | "personal-note-remembered"
+  | "personal-notes";
 
 // 名前は撮る UI テストとの約束（仕様 #853 の「撮る画面」）。goal-proposals から下は、考え方のページに載せる画面（#1118）
 type RawScreenName =
@@ -82,6 +100,7 @@ type RawScreenName =
   | "step-photo"
   | "step-guide"
   | "photo-estimated"
+  | "nutrition-label"
   | "text-meal"
   | "dish"
   | "weekly-review"
