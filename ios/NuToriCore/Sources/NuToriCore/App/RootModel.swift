@@ -72,6 +72,7 @@ public final class RootModel {
         } catch is CancellationError {
             return
         } catch {
+            await recordSync.cancelSync()
             replaceScreen(with: .signIn(.introduction))
         }
         await accountSession.beginObservationIfSignedIn()
@@ -260,6 +261,7 @@ public final class RootModel {
         } catch is CancellationError {
             return nil
         } catch {
+            await recordSync.cancelSync()
             replaceScreen(with: .signIn(.introduction))
             return nil
         }
@@ -285,6 +287,7 @@ public final class RootModel {
         } catch is CancellationError {
             return
         } catch {
+            await recordSync.cancelSync()
             replaceScreen(with: .signIn(.signInAgain(hasPendingWrites: true)))
         }
     }

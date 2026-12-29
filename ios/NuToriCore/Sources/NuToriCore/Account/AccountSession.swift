@@ -43,6 +43,9 @@ public actor AccountSession {
         case .revoked, .notFound:
             return try await discardSessionAndAskToSignInAgain()
         case .authorized, .transferred, nil:
+            guard try await keychain.sessionToken() != nil else {
+                return try await signInDestinationWithoutSession()
+            }
             return try await timelineDestination()
         }
     }

@@ -30,7 +30,10 @@ struct RootModelDevice {
         probe: FakeSyncServerProbe? = nil,
         accountId: String = FakeSyncServer.accountId,
         appleCredentials: AppleCredentialCheckerMock = .ok(),
-        seed: (RecordCacheMock) throws -> Void = { _ in }
+        keychain: SessionKeychainMock = .ok(token: FakeSyncServer.sessionToken),
+        hasCompletedInitialPull: Bool = true,
+        seed: (RecordCacheMock) throws -> Void = { _ in },
+        syncNow: (@Sendable () -> Date)? = nil
     ) throws {
         let clock = SteppingClock()
         let kinds = RecordKindRegistry<RecordCacheMock>.ok()
@@ -42,8 +45,8 @@ struct RootModelDevice {
         let store = SyncBoxMock(
             kinds: kinds, cache: cache,
             state: SyncState(
-                afterSequence: 0, hasCompletedInitialPull: true, readableKinds: kinds.names,
-                startedOn: scenario.startedOn),
+                afterSequence: 0, hasCompletedInitialPull: hasCompletedInitialPull,
+                readableKinds: kinds.names, startedOn: scenario.startedOn),
             healthState: healthState)
         let client = NuToriAPIClient(
             serverURL: try #require(URL(string: "https://api.example")),
@@ -67,7 +70,6 @@ struct RootModelDevice {
             startBackgroundDelivery: { _ in })
         let account = SignedInAccount(
             accountId: accountId, appleUserId: "apple-user-1")
-        let keychain = SessionKeychainMock.ok(token: FakeSyncServer.sessionToken)
         let accountSession = AccountSession(
             client: client,
             keychain: keychain,
@@ -110,7 +112,7 @@ struct RootModelDevice {
                 )
             },
             clock: RecordSyncClock(
-                now: { now }, timeZone: { Self.tokyo }, monotonicNow: clock.now,
+                now: syncNow ?? { now }, timeZone: { Self.tokyo }, monotonicNow: clock.now,
                 wait: clock.wait),
             watchReply: { try await client.watchReply(sentTextId: $0) },
             reflection: reflector,

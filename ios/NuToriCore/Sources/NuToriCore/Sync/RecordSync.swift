@@ -41,6 +41,7 @@ public actor RecordSync {
 
     public func cancelSync() async {
         await syncRun.cancelAndWait()
+        initialPullStartedAt = nil
     }
 
     public func refreshRecordReminders(after event: RecordReminderWatch.Event) async {
