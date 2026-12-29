@@ -113,12 +113,14 @@ public final class ClientTransportMock: ClientTransport, @unchecked Sendable {
         pullPages: [String] = [emptyPage],
         pullStatus: HTTPResponse.Status = .ok,
         historyPages: [String] = [emptyHistoryPage],
-        historyStatuses: [HTTPResponse.Status] = [.ok]
+        historyStatuses: [HTTPResponse.Status] = [.ok],
+        beforeAnswering: @escaping @Sendable (HTTPRequest) async throws -> Void = { _ in }
     ) -> ClientTransportMock {
         let pulls = Answers(pullPages)
         let histories = Answers(historyPages)
         let statuses = Answers(historyStatuses)
         return ClientTransportMock { request, body in
+            try await beforeAnswering(request)
             if request.path == "/v1/sync/writes" {
                 return try pushResponse(
                     status: pushStatus, body: body, rejectedWriteIndexes: rejectedWriteIndexes,

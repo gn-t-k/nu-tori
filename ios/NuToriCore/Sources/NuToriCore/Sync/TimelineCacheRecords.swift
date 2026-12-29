@@ -41,19 +41,12 @@ public struct TimelineCacheRecords: Equatable, Sendable {
     }
 
     @concurrent static func reading(
-        _ kinds: Set<RecordKindName>, over current: TimelineCacheRecords?, holdsOthers: Bool,
-        from store: any SyncBox & RecordCacheReading
+        _ kinds: Set<RecordKindName>, over current: TimelineCacheRecords?,
+        shownAs initialPull: TimelineSnapshot.InitialPull?, from store: any RecordCacheReading
     ) async throws -> Reading {
-        guard let state = try await store.syncState(),
-            let initialPull = TimelineSnapshot.InitialPull(state)
-        else {
-            return .initialPullInProgress
-        }
+        guard let initialPull else { return .initialPullInProgress }
         var read = current ?? .beforeInitialPull
-        // 出すのを待っている種類があるうちに見せる日を広げると、まだ読み直していない日が欠けて見える
-        if read.initialPull == .inProgress || !holdsOthers {
-            read.initialPull = initialPull
-        }
+        read.initialPull = initialPull
         for kind in kinds {
             try await read.reread(kind, from: store)
         }

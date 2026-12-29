@@ -110,7 +110,6 @@ public struct Timeline: Sendable {
 
     public private(set) var days: [Day]
 
-    // 週の振り返りのカードは前の週の食事を描くので、その週までそろうのを待つ
     func showingDays(completeFrom: CalendarDay, today: CalendarDay) -> Timeline? {
         guard completeFrom > dayRange.lowerBound else { return self }
         let incompleteReviewDays = days.filter { day in
@@ -209,6 +208,7 @@ public struct Timeline: Sendable {
         public let personalNoteReadings: [PersonalNoteReadingItem]
         public let reminderGuides: [ReminderGuide]
         public let missingMealQuestions: [MissingMealQuestion]
+        public let hasAllRecords: Bool
 
         public init(
             goalRecords: GoalRecords,
@@ -222,8 +222,10 @@ public struct Timeline: Sendable {
             mealFeedbacks: [MealFeedbackItem] = [],
             personalNoteReadings: [PersonalNoteReadingItem] = [],
             reminderGuides: [ReminderGuide],
-            missingMealQuestions: [MissingMealQuestion] = []
+            missingMealQuestions: [MissingMealQuestion] = [],
+            hasAllRecords: Bool = true
         ) {
+            self.hasAllRecords = hasAllRecords
             self.missingMealQuestions = missingMealQuestions
             self.reminderGuides = reminderGuides
             self.personalNoteReadings = personalNoteReadings

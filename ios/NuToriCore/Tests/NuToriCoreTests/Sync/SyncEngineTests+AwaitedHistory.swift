@@ -169,19 +169,28 @@ extension SyncEngineTests {
             }
         }
 
-        @Suite("まだ何も取っていないうちに、読める種類が増えたとき")
-        struct NothingPulledYet {
-            @Test("はじめからの取得だけで足り、あとから取る分を残さないこと")
-            func pullsFromTheBeginningOnly() async throws {
-                let transport = ClientTransportMock.sync()
-                let engine = SyncEngine.fixture(
-                    store: try .ok(state: .fixture()), transport: transport,
-                    readableKinds: [.accountSettings, .weightRecord])
+        @Suite("初回の取得の途中で更新し、読める種類が増えたとき")
+        struct AddedDuringInitialPull {
+            @Test("全部の種類を、はじめから新しい順に取り直すこと")
+            func startsOver() async throws {
+                let store = try SyncBoxMock<RecordCacheMock>.ok(
+                    state: .fixture(
+                        afterSequence: 500,
+                        awaitedHistory: .init(kinds: [.meal], beforeSequence: 30),
+                        completeFrom: "2026-09-20"))
+                let transport = ClientTransportMock.sync(pullPages: [upToDatePage(0)])
 
-                _ = try await engine.sync()
+                _ = try await SyncEngine.fixture(
+                    store: store, transport: transport,
+                    readableKinds: [.amountQuestion, .meal, .weightRecord]
+                ).sync()
 
-                #expect(try transport.pullQueries.map { $0["afterSequence"] } == ["0"])
-                #expect(transport.historyQueries.isEmpty)
+                #expect(
+                    transport.historyQueries == [
+                        .init(kinds: ["weight_record"], beforeSequence: nil),
+                        .init(kinds: ["amount_question", "meal"], beforeSequence: nil),
+                    ])
+                #expect(store.appliedSyncStates.map(\.completeFrom).allSatisfy { $0 == nil })
             }
         }
 

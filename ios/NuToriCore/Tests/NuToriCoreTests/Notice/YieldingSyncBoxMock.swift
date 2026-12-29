@@ -8,8 +8,12 @@ final class YieldingSyncBoxMock: SyncBox, RecordCacheReading {
 
     var recordKinds: [any SyncedRecordKind] { box.recordKinds }
 
-    init(_ box: SyncBoxMock<RecordCacheMock>) {
+    init(
+        _ box: SyncBoxMock<RecordCacheMock>,
+        beforeReadingState: @escaping @Sendable () async throws -> Void = {}
+    ) {
         self.box = box
+        self.beforeReadingState = beforeReadingState
     }
 
     func pendingEntries() async throws -> [PendingEntry] {
@@ -19,6 +23,7 @@ final class YieldingSyncBoxMock: SyncBox, RecordCacheReading {
 
     func syncState() async throws -> SyncState? {
         await Task.yield()
+        try await beforeReadingState()
         return try await box.syncState()
     }
 
@@ -45,4 +50,6 @@ final class YieldingSyncBoxMock: SyncBox, RecordCacheReading {
         await Task.yield()
         return try await box.read(kind, body)
     }
+
+    private let beforeReadingState: @Sendable () async throws -> Void
 }

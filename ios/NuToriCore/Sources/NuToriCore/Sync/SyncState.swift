@@ -55,14 +55,14 @@ public struct SyncState: Sendable, Equatable {
             readingVersion < Self.currentReadingVersion
             ? kinds : kinds.subtracting(readableKinds)
         guard !unread.isEmpty else { return self }
+        guard hasCompletedInitialPull else { return .beforeInitialPull(reading: kinds) }
         let awaitedKinds = unread.union(awaitedHistory?.kinds ?? [])
         return SyncState(
             afterSequence: afterSequence,
             hasCompletedInitialPull: hasCompletedInitialPull,
             readableKinds: kinds,
             startedOn: startedOn,
-            awaitedHistory: afterSequence == 0 && awaitedHistory == nil
-                ? nil : AwaitedHistory(kinds: awaitedKinds, beforeSequence: nil),
+            awaitedHistory: AwaitedHistory(kinds: awaitedKinds, beforeSequence: nil),
             completeFrom: nil
         )
     }
@@ -79,16 +79,21 @@ public struct SyncState: Sendable, Equatable {
         )
     }
 
-    // 目標や体重は件数が少なく、どの日の表示にも要るので、初回は食事と会話より先に取る
     var nextHistoryKinds: Set<RecordKindName> {
         let kinds = awaitedHistory?.kinds ?? []
-        let needed = kinds.filter { !$0.belongsToMealOrConversation }
-        return hasCompletedInitialPull || needed.isEmpty ? kinds : needed
+        return awaitsKindsNeededOnEveryDay
+            ? kinds.filter { !$0.belongsToMealOrConversation } : kinds
+    }
+
+    var awaitsKindsNeededOnEveryDay: Bool {
+        !hasCompletedInitialPull
+            && awaitedHistory?.kinds.contains { !$0.belongsToMealOrConversation } == true
     }
 
     func pulled(_ page: SyncHistoryPage) -> SyncState {
         SyncState(
-            afterSequence: afterSequence == 0 ? page.newestSequence : afterSequence,
+            afterSequence: awaitsKindsNeededOnEveryDay && awaitedHistory?.beforeSequence == nil
+                ? page.newestSequence : afterSequence,
             hasCompletedInitialPull: hasCompletedInitialPull,
             readableKinds: readableKinds,
             startedOn: page.startedOn,

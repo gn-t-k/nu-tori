@@ -216,19 +216,19 @@ describe("帳簿の置き場", () => {
         await writeAt(1, "2026-06-01T12:00:00.000Z");
         await factory.recordChanges.create({ sequence: 2 });
         await writeAt(3, "2026-06-03T12:00:00.000Z");
-        await factory.recordChanges.create({ sequence: 4 });
+        await writeAt(4, "2026-06-02T12:00:00.000Z");
       };
     });
 
-    test("指定した番号から先で、最初の書き込みが届いた時刻を読むこと", async () => {
+    test("指定した番号より前の書き込みのうち、いちばん遅く届いた時刻を読むこと", async () => {
       const read = await withStore(seed, (store) =>
-        [1, 2, 3, 4].map((sequence) => store.findReceivedAtOfFirstWrittenChangeFrom(sequence)),
+        [1, 2, 4, 5].map((sequence) => store.findLatestReceivedAtOfChangesBefore(sequence)),
       );
       expect(read).toEqual([
+        undefined,
         new Date("2026-06-01T12:00:00.000Z"),
         new Date("2026-06-03T12:00:00.000Z"),
         new Date("2026-06-03T12:00:00.000Z"),
-        undefined,
       ]);
     });
   });

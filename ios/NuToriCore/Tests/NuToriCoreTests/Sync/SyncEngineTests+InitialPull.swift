@@ -3,6 +3,7 @@ import HTTPTypes
 import NuToriAPI
 import NuToriCore
 import NuToriTestSupport
+import Synchronization
 import Testing
 
 extension SyncEngineTests {
@@ -45,7 +46,7 @@ extension SyncEngineTests {
                 engine = .fixture(store: store, transport: transport, readableKinds: kinds)
             }
 
-            @Test("体重を先に、食事と会話をまとめて新しい順に取り、そのあいだの変更を最後に取ること")
+            @Test("体重を先に、食事と会話をまとめて新しい順に取り、変更の続きを食事の前と最後に取ること")
             func pullsNewestFirst() async throws {
                 _ = try await engine.sync()
 
@@ -57,7 +58,7 @@ extension SyncEngineTests {
                         .init(kinds: mealKinds, beforeSequence: "79"),
                         .init(kinds: mealKinds, beforeSequence: "78"),
                     ])
-                #expect(try transport.pullQueries.map { $0["afterSequence"] } == ["90"])
+                #expect(try transport.pullQueries.map { $0["afterSequence"] } == ["90", "95"])
             }
 
             @Test("食事が届くごとにそろった日を広げ、全部取り終えるまで初回の取得を終えたとみなさないこと")
@@ -66,11 +67,11 @@ extension SyncEngineTests {
 
                 #expect(
                     store.appliedSyncStates.map(\.completeFrom) == [
-                        nil, "2026-09-29", "2026-09-28", "2026-09-28", "2026-09-28",
+                        nil, nil, "2026-09-29", "2026-09-28", "2026-09-28", "2026-09-28",
                     ])
                 #expect(
                     store.appliedSyncStates.map(\.hasCompletedInitialPull)
-                        == [false, false, false, false, true])
+                        == [false, false, false, false, false, true])
                 #expect(store.state?.afterSequence == 95)
                 #expect(store.state?.startedOn == "2026-09-01")
             }
@@ -90,10 +91,11 @@ extension SyncEngineTests {
                 _ = try await engine.sync()
 
                 let page = SyncBoxMock<RecordCacheMock>.Show.only([])
+                let changes = SyncBoxMock<RecordCacheMock>.Show.only([.notice])
                 #expect(
                     store.shows == [
-                        page, page, .held, page, .held, page, page, .held, page, page, page, page,
-                        .held, page, .held, .only([.notice]), .held,
+                        page, .held, changes, .held, page, .held, page, .held, page, page, .held,
+                        page, page, page, page, .held, page, .held, changes, .held,
                     ])
             }
         }
@@ -112,17 +114,16 @@ extension SyncEngineTests {
                 engine = .fixture(store: store, transport: transport, readableKinds: kinds)
             }
 
-            @Test("そろった日を覚えて止まり、変更の続きは取りに行かないこと")
+            @Test("そろった日を覚えて止まり、初回の取得を終えたとみなさないこと")
             func remembersCompleteDays() async throws {
                 let result = try await engine.sync()
 
                 #expect(result.ending == .stopped(.unavailable))
                 #expect(store.state?.completeFrom == "2026-09-29")
                 #expect(store.state?.hasCompletedInitialPull == false)
-                #expect(try transport.pullQueries.isEmpty)
             }
 
-            @Test("次の同期で、続きから取り終えること")
+            @Test("次の同期で、離れていたあいだの変更を先に取り、続きから取り終えること")
             func resumes() async throws {
                 _ = try await engine.sync()
                 let result = try await engine.sync()
@@ -130,7 +131,74 @@ extension SyncEngineTests {
                 #expect(result.ending == .finished)
                 #expect(
                     transport.historyQueries.map(\.beforeSequence) == [nil, nil, "79", "79"])
+                #expect(
+                    try transport.pullQueries.map { $0["afterSequence"] } == ["90", "95", "95"])
                 #expect(store.state?.hasCompletedInitialPull == true)
+            }
+        }
+
+        @Suite("記録がまだ1つも無く、食事を取りに行けなかったとき")
+        struct EmptyAccountInterrupted {
+            @Test("次の同期で、そのあいだに増えた記録を、はじめの番号から取りに行くこと")
+            func pullsFromTheBeginning() async throws {
+                let emptyPage = """
+                    {"changes":[],"nextBeforeSequence":null,"newestSequence":0,
+                     "completeFrom":null,"startedOn":null}
+                    """
+                let transport = ClientTransportMock.sync(
+                    pullPages: [ClientTransportMock.emptyPage, lastChangesPage],
+                    historyPages: [
+                        emptyPage,
+                        emptyPage.replacing(
+                            "\"newestSequence\":0", with: "\"newestSequence\":3"),
+                    ],
+                    historyStatuses: [.ok, .internalServerError, .ok])
+                let engine = SyncEngine.fixture(
+                    store: try .ok(), transport: transport, readableKinds: kinds)
+
+                _ = try await engine.sync()
+                _ = try await engine.sync()
+
+                #expect(
+                    try transport.pullQueries.map { $0["afterSequence"] } == ["0", "0", "95"])
+            }
+        }
+
+        @Suite("食事を取っているあいだに、体重を記録したとき")
+        struct WrittenWhilePulling {
+            @Test("取り終えるのを待たずに送り、続きから取ること")
+            func pushesBeforeFinishing() async throws {
+                let store = try SyncBoxMock<RecordCacheMock>.ok()
+                let record = try WeightRecord.manual(
+                    72.4, at: "2026-09-24T07:12:00+09:00", in: "Asia/Tokyo")
+                let writing = Mutex<PendingEntry?>(
+                    try PendingWeightRecordWrite.creating(record).entry())
+                let transport = ClientTransportMock.sync(
+                    pullPages: [lastChangesPage], historyPages: [weightPage] + mealPages(3),
+                    beforeAnswering: { request in
+                        if request.path?.contains("beforeSequence=79") == true,
+                            let entry = writing.withLock({ $0.take() })
+                        {
+                            try await store.apply(SyncBoxResult(enqueuing: [entry]))
+                        }
+                    })
+
+                let result = try await SyncEngine.fixture(
+                    store: store, transport: transport, readableKinds: kinds
+                ).sync()
+
+                let paths = transport.requests.map {
+                    String(($0.request.path ?? "").prefix { $0 != "?" })
+                }
+                let history = "/v1/sync/history"
+                let changes = "/v1/sync/changes"
+                #expect(
+                    paths == [
+                        history, changes, history, history, "/v1/sync/writes", changes, history,
+                        changes,
+                    ])
+                #expect(result.ending == .finished)
+                #expect(store.entries.isEmpty)
             }
         }
     }

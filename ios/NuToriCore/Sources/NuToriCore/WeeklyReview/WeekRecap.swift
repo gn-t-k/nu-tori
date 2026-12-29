@@ -9,9 +9,15 @@ public struct WeekRecap: Hashable, Sendable {
     public let weight: Weight
     public let topLine: TopLine?
     public let nextWeekGuide: NextWeekGuide?
-    public let previousMonday: CalendarDay?
+    public private(set) var previousMonday: CalendarDay?
     public let nextMonday: CalendarDay?
     public let weeksAgo: Int
+
+    func offeringPrevious(if isComplete: (CalendarDay) -> Bool) -> WeekRecap {
+        var recap = self
+        recap.previousMonday = previousMonday.flatMap { isComplete($0) ? $0 : nil }
+        return recap
+    }
 
     public init?(
         weekOf day: CalendarDay, today: CalendarDay, records: GoalRecords, meals: [MealCard]

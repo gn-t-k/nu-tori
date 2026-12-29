@@ -85,7 +85,8 @@ public struct TimelineSnapshot: Sendable {
                         personalNoteReadings, notes: personalNotes,
                         sentTexts: conversation.sentTexts, remembering: remembering),
                     reminderGuides: reminderGuides,
-                    missingMealQuestions: missingMealQuestions),
+                    missingMealQuestions: missingMealQuestions,
+                    hasAllRecords: hasAllRecords),
                 firstDay: firstDay, today: today)
             self.timeline =
                 completeFrom.map { timeline.showingDays(completeFrom: $0, today: today) }
@@ -118,14 +119,13 @@ public struct TimelineSnapshot: Sendable {
             }
         }
 
-        // 食べた日をあとの日へ直した食事は、料理や推定の状態がまだ届いていないことがある
         fileprivate func completeFrom(meals: [MealCard]) -> CalendarDay? {
             guard case .recentDays(let completeFrom, _) = self else { return nil }
-            let movedDays = meals.map(\.meal).filter {
+            let daysWithPossiblyMissingDishes = meals.map(\.meal).filter {
                 $0.day >= completeFrom
                     && CalendarDay(containing: $0.sentAt, in: $0.sentTimeZone) < completeFrom
             }.map(\.day)
-            return movedDays.max()?.advanced(by: 1) ?? completeFrom
+            return daysWithPossiblyMissingDishes.max()?.advanced(by: 1) ?? completeFrom
         }
     }
 
@@ -187,10 +187,13 @@ public struct TimelineSnapshot: Sendable {
     }
 
     public func weekRecap(monday: CalendarDay) -> WeekRecap? {
-        guard completeFrom.map({ max(monday.startOfWeek, firstDay) >= $0 }) ?? true else {
-            return nil
-        }
-        return WeekRecap(weekOf: monday, today: today, records: goalRecords, meals: meals)
+        guard isWeekComplete(monday.startOfWeek) else { return nil }
+        let recap = WeekRecap(weekOf: monday, today: today, records: goalRecords, meals: meals)
+        return recap?.offeringPrevious(if: isWeekComplete)
+    }
+
+    private func isWeekComplete(_ monday: CalendarDay) -> Bool {
+        completeFrom.map { max(monday, firstDay) >= $0 } ?? true
     }
 
     public var weightTrendChart: WeightTrendChart {

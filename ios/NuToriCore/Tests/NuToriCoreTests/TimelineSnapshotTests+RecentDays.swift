@@ -95,11 +95,37 @@ extension TimelineSnapshotTests {
                 #expect(snapshot.timeline?.dayRange.lowerBound == october(27))
             }
 
+            @Test("そろっていない前の週へ進ませないこと")
+            func offersNoPreviousWeek() throws {
+                #expect(
+                    try #require(snapshot.weekRecap(monday: october(26))).previousMonday == nil)
+            }
+
             @Test("そろっていない週の振り返りを開かせないこと")
             func hidesRecap() {
                 #expect(snapshot.weekRecap(monday: october(19)) == nil)
                 #expect(snapshot.weekRecap(monday: october(26)) != nil)
             }
+        }
+
+        @Test("最初に条件を満たす週がまだ分からないので、App Store の評価をお願いしないこと")
+        func doesNotAskForRating() throws {
+            let scene = try WeeklyReviewScene()
+            let meals = try (19...25).map {
+                try MealCard.fixture(
+                    eatenAt: "2026-10-\($0)T12:10:00+09:00", status: .estimated)
+            }
+            let snapshot = try Self.snapshot(
+                completeFrom: Self.october(19), meals: meals,
+                weeklyReviews: [
+                    try scene.deferred(
+                        effectiveOn: Self.october(26), reviewedAt: "2026-10-26T06:10:00+09:00")
+                ],
+                scene: scene)
+            let ids = try #require(snapshot.timeline).days.flatMap(\.items).map(\.id)
+
+            #expect(ids.contains { $0.hasPrefix("weekly-review-") })
+            #expect(!ids.contains("app-store-rating-guide"))
         }
 
         @Test("今日がまだそろっていなければ、タイムラインを組まないこと")

@@ -115,6 +115,23 @@ struct TimelineCacheTests {
                         completeFrom: CalendarDay(year: 2026, month: 9, day: 29), startedDay: nil))
         }
 
+        @Test("読み直しているあいだに次のページが保存されても、そろった日を広げないこと")
+        func keepsDaysWhenPageIsSavedWhileReading() async {
+            let store = store
+            let cache = cache
+            let savingPage = YieldingSyncBoxMock(store) {
+                await cache.hold([.meal])
+                try await store.apply(
+                    SyncBoxResult(syncState: .fixture(completeFrom: "2026-09-20")))
+            }
+            await cache.refresh([.weightRecord], from: savingPage)
+
+            #expect(
+                cache.records?.initialPull
+                    == .recentDays(
+                        completeFrom: CalendarDay(year: 2026, month: 9, day: 29), startedDay: nil))
+        }
+
         @Test("あとで出す種類があるうちは、そろった日が増えても広げず、出すときに広げること")
         func widensOnlyWhenShowingHeld() async throws {
             cache.hold([.meal])

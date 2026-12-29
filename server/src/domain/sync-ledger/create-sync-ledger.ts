@@ -211,7 +211,7 @@ export const createSyncLedger = <
         restReceivedBy:
           nextBeforeSequence === undefined
             ? undefined
-            : store.findReceivedAtOfFirstWrittenChangeFrom(nextBeforeSequence),
+            : store.findLatestReceivedAtOfChangesBefore(nextBeforeSequence),
       };
     });
 

@@ -115,6 +115,7 @@ public actor HealthSyncEngine {
     }
 
     public func exportNutrition() async throws {
+        guard try await store.syncState()?.hasCompletedInitialPull == true else { return }
         let authorized = try await healthStore.writeAuthorizedNutrients()
         guard !authorized.isEmpty else { return }
         let changes = try await HealthDishChanges(store: store)
