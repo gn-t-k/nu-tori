@@ -7,7 +7,9 @@ import {
   sqliteTable,
   text,
 } from "drizzle-orm/sqlite-core";
+import { quantitySources } from "../../domain/quantity-source";
 import type { RecordId } from "../../domain/record-id";
+import { shopPublicationColumns } from "../../ingredient/durable-object/shop-publication-columns";
 import { mealTables } from "../../meal/durable-object/meal-tables";
 import { aiUtteranceTables } from "./ai-utterance-tables";
 
@@ -44,7 +46,7 @@ const correctedDishSnapshotQuantities = sqliteTable(
     ...snapshotKey,
     quantity: real("quantity").notNull(),
     unit: text("unit").notNull(),
-    quantitySource: text("quantity_source", { enum: ["estimated", "corrected"] }).notNull(),
+    quantitySource: text("quantity_source", { enum: quantitySources }).notNull(),
   },
   (table) => [
     primaryKey({ columns: [table.aiUtteranceId, table.dishId] }),
@@ -62,7 +64,7 @@ const correctedDishSnapshotIngredients = sqliteTable(
     ingredientId: text("ingredient_id").$type<RecordId>().notNull(),
     name: text("name").notNull(),
     quantity: real("quantity").notNull(),
-    quantitySource: text("quantity_source", { enum: ["estimated", "corrected"] }).notNull(),
+    quantitySource: text("quantity_source", { enum: quantitySources }).notNull(),
     unit: text("unit").notNull(),
     edibleGramsPerUnit: real("edible_grams_per_unit").notNull(),
     positionInDish: integer("position_in_dish").notNull(),
@@ -128,6 +130,21 @@ const correctedDishSnapshotEnteredNutrientIngredients = sqliteTable(
   ],
 );
 
+const correctedDishSnapshotShopPublishedIngredients = sqliteTable(
+  "corrected_dish_snapshot_shop_published_ingredients",
+  { ...ingredientKey, ...shopPublicationColumns },
+  (table) => [
+    primaryKey({ columns: [table.aiUtteranceId, table.ingredientId] }),
+    foreignKey({
+      columns: [table.aiUtteranceId, table.ingredientId],
+      foreignColumns: [
+        correctedDishSnapshotIngredients.aiUtteranceId,
+        correctedDishSnapshotIngredients.ingredientId,
+      ],
+    }).onDelete("cascade"),
+  ],
+);
+
 const correctedDishSnapshotIngredientNutrients = sqliteTable(
   "corrected_dish_snapshot_ingredient_nutrients",
   {
@@ -154,5 +171,6 @@ export const correctedDishSnapshotTables = {
   correctedDishSnapshotFoodCompositionIngredients,
   correctedDishSnapshotNutritionLabelIngredients,
   correctedDishSnapshotEnteredNutrientIngredients,
+  correctedDishSnapshotShopPublishedIngredients,
   correctedDishSnapshotIngredientNutrients,
 };

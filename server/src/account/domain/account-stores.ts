@@ -5,6 +5,7 @@ import type { RecordKindStores } from "../../domain/record-kind-stores";
 import type { RecordType } from "../../domain/record-type";
 import type { LedgerStore } from "../../domain/sync-ledger/ledger-store";
 import type { EstimationProvider } from "../../estimation/domain/estimation-provider";
+import type { SearchShopItem } from "../../estimation/domain/search-shop-item";
 import type { MealPhotoArchive } from "../../meal/domain/meal-photo-archive";
 import type { MealFeedbackProvider } from "../../meal-feedback/domain/meal-feedback-provider";
 import type { ConversationProvider } from "../../reply/domain/conversation-provider";
@@ -21,6 +22,7 @@ export type AccountStores = {
   subscriptionTransaction: SubscriptionTransactionStore;
   mealPhotoArchive: MealPhotoArchive;
   estimationProvider: EstimationProvider;
+  searchShopItem: SearchShopItem;
   conversationProvider: ConversationProvider;
   mealFeedbackProvider: MealFeedbackProvider;
   replyWatchers: ReplyWatchers;

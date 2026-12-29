@@ -6,6 +6,7 @@ import { dishTables } from "../../dish/durable-object/dish-tables";
 import { findNewestDishEstimationIds } from "../../dish/durable-object/find-newest-dish-estimation-ids";
 import { findLatestCorrections } from "../../durable-object/find-latest-corrections";
 import { isOneOfIds } from "../../durable-object/is-one-of-ids";
+import { nameContainsAny } from "../../durable-object/name-contains-any";
 import { removeCorrectionsOfRecord } from "../../durable-object/remove-corrections-of-record";
 import { syncLedgerTables } from "../../durable-object/sync-ledger-tables";
 import type { Ingredient } from "../domain/ingredient";
@@ -24,6 +25,7 @@ const {
   foodCompositionIngredients,
   nutritionLabelIngredients,
   enteredNutrientIngredients,
+  shopPublishedIngredients,
   ingredientNutrients,
   ingredientQuantityCorrections,
   ingredientDeletions,
@@ -43,6 +45,22 @@ export const createIngredientStore = (db: DrizzleSqliteDODatabase): IngredientSt
     Map.groupBy(
       findIngredients(db, isOneOfIds(ingredients.dishId, dishIds)),
       ({ dishId }) => dishId,
+    ),
+  findMealIdsNamed: (words) =>
+    new Set(
+      db
+        .select({ mealId: dishes.mealId })
+        .from(dishes)
+        .where(
+          isOneOfIds(
+            dishes.id,
+            findCurrentIngredientRows(db, nameContainsAny(ingredients.name, words)).map(
+              ({ ingredient }) => ingredient.dishId,
+            ),
+          ),
+        )
+        .all()
+        .map(({ mealId }) => mealId),
     ),
   hasDeletion: (id) =>
     db
@@ -144,6 +162,11 @@ const insertIngredientBody = (
       .values({ ingredientId: ingredient.id, basisGrams: nutrientSource.basisGrams })
       .run();
   }
+  if (nutrientSource.type === "shop_published") {
+    db.insert(shopPublishedIngredients)
+      .values({ ingredientId: ingredient.id, ...nutrientSource.publication })
+      .run();
+  }
   for (const [nutrient, amountPerBasis] of Object.entries(nutrients)) {
     db.insert(ingredientNutrients)
       .values({ id: generateRecordId(), ingredientId: ingredient.id, nutrient, amountPerBasis })
@@ -218,6 +241,15 @@ const findCurrentIngredientRows = (db: DrizzleSqliteDODatabase, condition: SQL) 
       foodNumber: foodCompositionIngredients.foodNumber,
       labelBasisGrams: nutritionLabelIngredients.labelBasisGrams,
       enteredBasisGrams: enteredNutrientIngredients.basisGrams,
+      shopPublication: {
+        shop: shopPublishedIngredients.shop,
+        item: shopPublishedIngredients.item,
+        section: shopPublishedIngredients.section,
+        size: shopPublishedIngredients.size,
+        url: shopPublishedIngredients.url,
+        checkedAt: shopPublishedIngredients.checkedAt,
+        valuesChangedAt: shopPublishedIngredients.valuesChangedAt,
+      },
       estimationId: estimatedIngredients.estimationId,
       copiedQuantitySource: copiedIngredients.quantitySource,
       addedQuantitySource: addedIngredients.quantitySource,
@@ -232,6 +264,7 @@ const findCurrentIngredientRows = (db: DrizzleSqliteDODatabase, condition: SQL) 
       enteredNutrientIngredients,
       eq(enteredNutrientIngredients.ingredientId, ingredients.id),
     )
+    .leftJoin(shopPublishedIngredients, eq(shopPublishedIngredients.ingredientId, ingredients.id))
     .leftJoin(estimatedIngredients, eq(estimatedIngredients.ingredientId, ingredients.id))
     .leftJoin(copiedIngredients, eq(copiedIngredients.ingredientId, ingredients.id))
     .leftJoin(addedIngredients, eq(addedIngredients.ingredientId, ingredients.id))

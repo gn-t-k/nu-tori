@@ -1,0 +1,189 @@
+import { beforeEach, describe, expect, test } from "vitest";
+import type { IdentifiedDish } from "../estimation-provider";
+import { mockSearchShopItemError, mockSearchShopItemOk } from "../search-shop-item.mock";
+import { findShopDishes } from "./index";
+
+const createDish = (overrides?: Partial<IdentifiedDish>): IdentifiedDish => ({
+  name: "見本丼",
+  quantity: 1,
+  unit: "杯",
+  ingredients: [
+    {
+      name: "ご飯",
+      quantity: 250,
+      unit: "g",
+      edibleGrams: 250,
+      foodCompositionQuery: "ご飯",
+      nutritionLabel: undefined,
+    },
+  ],
+  shopItem: { shop: "見本屋", item: "見本丼", size: "並盛", servings: 1 },
+  ...overrides,
+});
+
+const createShopItem = (
+  overrides: Partial<NonNullable<IdentifiedDish["shopItem"]>>,
+): NonNullable<IdentifiedDish["shopItem"]> => ({
+  shop: "見本屋",
+  item: "見本丼",
+  size: undefined,
+  servings: 1,
+  ...overrides,
+});
+
+const written = { text: "昼は見本屋の見本丼", correctedServings: undefined };
+
+const findPublishedNames = async (
+  search: Parameters<typeof findShopDishes>[0],
+  dish: IdentifiedDish,
+) => (await findShopDishes(search, [dish], written)).map((found) => found?.name);
+
+describe("店の公表値の料理を探す", () => {
+  describe("品と大きさが1つに決まったとき", () => {
+    let search: ReturnType<typeof mockSearchShopItemOk>;
+    beforeEach(() => {
+      search = mockSearchShopItemOk();
+    });
+
+    test("1食の値と出どころを持つ材料1つの料理に、食べた数を量として置き換えること", async () => {
+      expect(
+        await findShopDishes(
+          search,
+          [
+            createDish({
+              shopItem: createShopItem({ size: "並盛", servings: 0.5 }),
+            }),
+          ],
+          written,
+        ),
+      ).toEqual([
+        {
+          name: "見本丼 並盛（見本屋）",
+          quantity: 0.5,
+          unit: "食",
+          ingredients: [
+            {
+              name: "見本丼 並盛",
+              quantity: 0.5,
+              unit: "食",
+              edibleGramsPerUnit: 1,
+              nutrientSource: {
+                type: "shop_published",
+                publication: {
+                  shop: "見本屋",
+                  item: "見本丼",
+                  section: undefined,
+                  size: "並盛",
+                  url: "https://mihonya.example/nutrition.pdf",
+                  checkedAt: new Date("2026-12-01T00:00:00Z"),
+                  valuesChangedAt: new Date("2026-11-20T00:00:00Z"),
+                },
+              },
+              nutrients: {
+                energy_kcal: 650,
+                protein_g: 20.1,
+                fat_g: 15.2,
+                carbohydrate_g: 88.3,
+                salt_equivalent_g: 2.5,
+              },
+            },
+          ],
+        },
+      ]);
+    });
+
+    test("店の言葉と、大きさを付けた品の言葉で引くこと", async () => {
+      await findShopDishes(search, [createDish()], written);
+
+      expect(search).toHaveBeenCalledExactlyOnceWith({ shop: "見本屋", item: "見本丼 並盛" });
+    });
+
+    test("使う人が何食かを直してあれば、その数を量にすること", async () => {
+      const [found] = await findShopDishes(search, [createDish()], {
+        ...written,
+        correctedServings: 2,
+      });
+
+      expect(found?.quantity).toBe(2);
+      expect(found?.ingredients.map(({ quantity }) => quantity)).toEqual([2]);
+    });
+
+    test("料理ごとに、当たらない料理は undefined のまま、渡した順に返すこと", async () => {
+      expect(
+        (
+          await findShopDishes(search, [createDish({ shopItem: undefined }), createDish()], written)
+        ).map((found) => found?.name),
+      ).toEqual([undefined, "見本丼 並盛（見本屋）"]);
+    });
+  });
+
+  describe("引く前に、店の値を使わないと分かるとき", () => {
+    let search: ReturnType<typeof mockSearchShopItemOk>;
+    beforeEach(() => {
+      search = mockSearchShopItemOk();
+    });
+
+    test("店の言葉が、書かれた文に無ければ引かないこと", async () => {
+      expect(
+        await findPublishedNames(
+          search,
+          createDish({ shopItem: createShopItem({ shop: "別の見本屋" }) }),
+        ),
+      ).toEqual([undefined]);
+      expect(search).not.toHaveBeenCalled();
+    });
+
+    test("店の言葉が空白だけなら引かないこと", async () => {
+      await findPublishedNames(search, createDish({ shopItem: createShopItem({ shop: " " }) }));
+
+      expect(search).not.toHaveBeenCalled();
+    });
+
+    test("食べた数が 0 なら引かないこと", async () => {
+      await findPublishedNames(search, createDish({ shopItem: createShopItem({ servings: 0 }) }));
+
+      expect(search).not.toHaveBeenCalled();
+    });
+
+    test("栄養成分表示のある材料があれば、表示を先にして引かないこと", async () => {
+      await findPublishedNames(
+        search,
+        createDish({
+          ingredients: createDish().ingredients.map((ingredient) => ({
+            ...ingredient,
+            nutritionLabel: { basisGrams: 100, basisGramsEstimated: false, nutrients: {} },
+          })),
+        }),
+      );
+
+      expect(search).not.toHaveBeenCalled();
+    });
+
+    test("書かれた文の無い推定なら引かないこと", async () => {
+      expect(await findShopDishes(search, [createDish()], undefined)).toEqual([undefined]);
+      expect(search).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("引けなかったとき", () => {
+    let search: ReturnType<typeof mockSearchShopItemError>;
+    beforeEach(() => {
+      search = mockSearchShopItemError();
+    });
+
+    test("当たらない料理として返すこと", async () => {
+      expect(await findPublishedNames(search, createDish())).toEqual([undefined]);
+    });
+  });
+
+  describe("見つかった品の大きさが1つに決まらないとき", () => {
+    let search: ReturnType<typeof mockSearchShopItemOk>;
+    beforeEach(() => {
+      search = mockSearchShopItemOk({ match: "similar" });
+    });
+
+    test("当たらない料理として返すこと", async () => {
+      expect(await findPublishedNames(search, createDish())).toEqual([undefined]);
+    });
+  });
+});

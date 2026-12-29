@@ -8,6 +8,7 @@ import type { DayOfWeek } from "../../domain/day-of-week";
 import type { RecordId } from "../../domain/record-id";
 import type { Pace } from "../../goal/domain/compute-pace";
 import type { GoalDirection } from "../../goal/domain/goal-direction";
+import type { MainNutrients } from "../../ingredient/domain/main-nutrients";
 import type { NutrientAmount } from "../../ingredient/domain/nutrient-amount";
 import type { MealEstimationProgress } from "../../meal/domain/meal-contents";
 import type { WeeklyReviewDeferralReason } from "../../weekly-review/domain/weekly-review";
@@ -93,10 +94,3 @@ export type ReplyContextNutrients = MainNutrients & {
 };
 
 export type SupplementaryNutrientName = (typeof dishScreenSupplementaryNutrientNames)[number];
-
-export type MainNutrients = {
-  energyKcal: NutrientAmount;
-  proteinG: NutrientAmount;
-  fatG: NutrientAmount;
-  carbohydrateG: NutrientAmount;
-};

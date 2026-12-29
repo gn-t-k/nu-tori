@@ -364,6 +364,7 @@
             case weeklyReview = "weekly-review"
             case weeklyReviewMissingMeal = "weekly-review-missing-meal"
             case goalAchieved = "goal-achieved"
+            case appStoreRating = "app-store-rating"
             case subscriptionExpired = "subscription-expired"
             case subscriptionExpiredTokenPending = "subscription-expired-token-pending"
             case usualDishes = "usual-dishes"

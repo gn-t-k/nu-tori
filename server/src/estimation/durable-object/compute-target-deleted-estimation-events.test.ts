@@ -51,6 +51,7 @@ describe("対象が消えるときの推定ごとの出来事", () => {
           dishCount: 0,
           ingredientCount: 0,
           nutritionLabelIngredientCount: 0,
+          shopPublishedIngredientCount: 0,
           foodCompositionIngredientCount: 0,
           estimatedIngredientCount: 0,
           secondsFromReceivedToEnded: 45,

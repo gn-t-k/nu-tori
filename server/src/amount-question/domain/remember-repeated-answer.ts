@@ -1,3 +1,4 @@
+import { remembersFromConversation } from "../../account-settings/domain/remembers-from-conversation";
 import { generateRecordId } from "../../domain/record-id";
 import type { RecordKindStores } from "../../domain/record-kind-stores";
 import { canChangePersonalNotes } from "../../personal-note/domain/can-change-personal-notes";
@@ -40,7 +41,7 @@ export const rememberRepeatedAnswer = (
   if (
     stores.amountQuestion.findPreviousAnswer(question) !== grams ||
     stores.amountQuestion.hasRemembered(serving.portion) ||
-    stores.accountSettings.find()?.remembersFromConversation === false ||
+    !remembersFromConversation(stores.accountSettings.find()) ||
     !canChangePersonalNotes(currentNotes, [...currentNotes, { body }])
   ) {
     return;

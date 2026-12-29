@@ -9,16 +9,17 @@ import type {
   WrittenMealsRequest,
 } from "../../domain/estimation-provider";
 import { foodCompositionQuerySection } from "./food-composition-query-section";
-import { identifiedDishSchema } from "./identified-dish-schema";
+import { identifiedDishSchema, identifiedShopDishSchema } from "./identified-dish-schema";
 import { toIdentifiedDishes } from "./to-identified-dishes";
 import { personalNotesSection } from "./personal-notes-section";
 import { requestStructuredOutput } from "./request-structured-output";
+import { shopItemSection } from "./shop-item-section";
 
 // 食べた日時は LLM に決めさせ、目安の時刻は指示に書かない（#419 の「文章の食事」）
 export const identifyWrittenMeals = async (
   client: Anthropic,
   userId: string,
-  request: WrittenMealsRequest,
+  { asksShopItem = false, ...request }: WrittenMealsRequest & { asksShopItem?: boolean },
   signal: AbortSignal,
 ): R.ResultAsync<
   EstimationProviderReply<IdentifiedWrittenMeals>,
@@ -28,9 +29,9 @@ export const identifyWrittenMeals = async (
   const requested = await requestStructuredOutput(
     client,
     {
-      system,
+      system: asksShopItem ? `${system}\n\n${shopItemSection("文章")}` : system,
       content: [{ type: "text", text: toInstruction(request) }],
-      schema: identifiedWrittenMealsSchema,
+      schema: asksShopItem ? identifiedShopMealsSchema : identifiedWrittenMealsSchema,
       userId,
       timeLimitMs,
     },
@@ -70,6 +71,10 @@ const dayOfWeekNames: Readonly<Record<DayOfWeek, string>> = {
 
 const identifiedWrittenMealsSchema = z.object({
   meals: z.array(z.object({ eatenAt: z.string(), dishes: z.array(identifiedDishSchema) })),
+});
+
+const identifiedShopMealsSchema = z.object({
+  meals: z.array(z.object({ eatenAt: z.string(), dishes: z.array(identifiedShopDishSchema) })),
 });
 
 const system = `あなたは、使う人が食べたものを書いた文章から、栄養を計算するための食事と料理と材料の一覧を作る。文章と一緒に、文章を送った日時と曜日が渡る。

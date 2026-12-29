@@ -29,10 +29,7 @@ export const createEstimationScheduleStore = (
         scheduleId: estimationSchedules.id,
         dueAt: estimationSchedules.dueAt,
         countedOn: estimationSchedules.countedOn,
-        mealId: targets.mealId,
-        dishId: targets.dishId,
-        additionName: targets.additionName,
-        additionAmount: targets.additionAmount,
+        ...estimationScheduleTargets.columns(targets),
       })
       .from(estimationSchedules)
       .innerJoin(targets, eq(targets.estimationScheduleId, estimationSchedules.id))
@@ -70,10 +67,7 @@ export const createEstimationScheduleStore = (
       .select({
         scheduleId: estimationSchedules.id,
         dueAt: estimationSchedules.dueAt,
-        mealId: targets.mealId,
-        dishId: targets.dishId,
-        additionName: targets.additionName,
-        additionAmount: targets.additionAmount,
+        ...estimationScheduleTargets.columns(targets),
       })
       .from(estimationHolds)
       .innerJoin(

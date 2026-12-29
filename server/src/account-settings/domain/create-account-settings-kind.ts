@@ -1,10 +1,11 @@
 import { match } from "ts-pattern";
+import type { RecordId } from "../../domain/record-id";
 import type { RecordKind, WriteDecision } from "../../domain/sync-ledger/record-kind";
+import type { UsageEvent } from "../../domain/usage-event";
 import type { AccountSettings } from "./account-settings";
 import type { AccountSettingsStore } from "./account-settings-store";
 import type { AccountSettingsWrite } from "./account-settings-write";
-import { changeHealthConditionNoteSetting } from "./change-health-condition-note-setting";
-import { sendsUsageDataByDefault } from "./sends-usage-data-by-default";
+import { type AccountSettingsToggle, changeToggle } from "./change-toggle";
 
 export const createAccountSettingsKind = (
   store: AccountSettingsStore,
@@ -23,20 +24,42 @@ export const createAccountSettingsKind = (
         .with({ type: "update_account_settings" }, ({ accountSettings }) =>
           decideUpdate(store, accountSettings),
         )
-        .with({ type: "update_meal_feedback_setting" }, ({ accountSettings }) =>
-          decideUpdateMealFeedbackSetting(store, accountSettings),
+        .with(
+          { type: "update_meal_feedback_setting" },
+          ({ accountSettings: { id, showsMealFeedback } }) =>
+            decideToggle(store, {
+              idWhenAbsent: id,
+              name: "showsMealFeedback",
+              value: showsMealFeedback,
+            }),
         )
-        .with({ type: "update_personal_note_reading_setting" }, ({ accountSettings }) =>
-          decideUpdatePersonalNoteReadingSetting(store, accountSettings),
+        .with(
+          { type: "update_personal_note_reading_setting" },
+          ({ accountSettings: { id, remembersFromConversation } }) =>
+            decideToggle(store, {
+              idWhenAbsent: id,
+              name: "remembersFromConversation",
+              value: remembersFromConversation,
+            }),
         )
-        .with({ type: "update_health_condition_note_setting" }, ({ accountSettings }) =>
-          decideUpdateHealthConditionNoteSetting(store, accountSettings),
+        .with(
+          { type: "update_health_condition_note_setting" },
+          ({ accountSettings: { id, remembersHealthConditions } }) =>
+            decideToggle(store, {
+              idWhenAbsent: id,
+              name: "remembersHealthConditions",
+              value: remembersHealthConditions,
+            }),
         )
-        .with({ type: "update_meal_reminder_setting" }, ({ accountSettings }) =>
-          decideUpdateMealReminderSetting(store, accountSettings),
+        .with(
+          { type: "update_meal_reminder_setting" },
+          ({ accountSettings: { id, remindsMeals } }) =>
+            decideToggle(store, { idWhenAbsent: id, name: "remindsMeals", value: remindsMeals }),
         )
-        .with({ type: "update_weight_reminder_setting" }, ({ accountSettings }) =>
-          decideUpdateWeightReminderSetting(store, accountSettings),
+        .with(
+          { type: "update_weight_reminder_setting" },
+          ({ accountSettings: { id, remindsWeight } }) =>
+            decideToggle(store, { idWhenAbsent: id, name: "remindsWeight", value: remindsWeight }),
         )
         .exhaustive(),
   },
@@ -70,13 +93,14 @@ const decideUpdate = (
   };
 };
 
-const decideUpdateMealFeedbackSetting = (
+const decideToggle = (
   store: AccountSettingsStore,
-  { id, showsMealFeedback }: { id: AccountSettings["id"]; showsMealFeedback: boolean },
+  toggle: { idWhenAbsent: RecordId; name: AccountSettingsToggle; value: boolean },
 ): WriteDecision => {
+  const { idWhenAbsent, name, value } = toggle;
   const current = store.find();
-  const recordId = current?.id ?? id;
-  if (current?.showsMealFeedback === showsMealFeedback) {
+  const recordId = current?.id ?? idWhenAbsent;
+  if (current?.[name] === value) {
     return { result: "unchanged", writeKind: "update", recordId };
   }
   return {
@@ -84,121 +108,30 @@ const decideUpdateMealFeedbackSetting = (
     writeKind: "update",
     recordId,
     addedChanges: [],
-    usageEvents: [
+    usageEvents: computeToggleEvents(name, value, current?.[name]),
+    commit: (receiptId) => {
+      changeToggle(store, { ...toggle, receiptId });
+    },
+  };
+};
+
+const computeToggleEvents = (
+  name: AccountSettingsToggle,
+  value: boolean,
+  previousValue: boolean | undefined,
+): UsageEvent[] =>
+  match(name)
+    .returnType<UsageEvent[]>()
+    .with("showsMealFeedback", () => [
       {
         name: "meal_feedback_setting_changed",
-        showsMealFeedback,
-        wasAnswered: current?.showsMealFeedback !== undefined,
+        showsMealFeedback: value,
+        wasAnswered: previousValue !== undefined,
       },
-    ],
-    commit: (receiptId) => {
-      if (current === undefined) {
-        store.insert({ id, sendsUsageData: sendsUsageDataByDefault });
-      }
-      store.saveMealFeedbackSetting({ id: recordId, showsMealFeedback });
-      store.insertMealFeedbackSettingChange({ receiptId, showsMealFeedback });
-    },
-  };
-};
-
-const decideUpdatePersonalNoteReadingSetting = (
-  store: AccountSettingsStore,
-  {
-    id,
-    remembersFromConversation,
-  }: { id: AccountSettings["id"]; remembersFromConversation: boolean },
-): WriteDecision => {
-  const current = store.find();
-  const recordId = current?.id ?? id;
-  if (current?.remembersFromConversation === remembersFromConversation) {
-    return { result: "unchanged", writeKind: "update", recordId };
-  }
-  return {
-    result: "applied",
-    writeKind: "update",
-    recordId,
-    addedChanges: [],
-    usageEvents: [],
-    commit: (receiptId) => {
-      if (current === undefined) {
-        store.insert({ id, sendsUsageData: sendsUsageDataByDefault });
-      }
-      store.savePersonalNoteReadingSetting({ id: recordId, remembersFromConversation });
-      store.insertPersonalNoteReadingSettingChange({ receiptId, remembersFromConversation });
-    },
-  };
-};
-
-const decideUpdateHealthConditionNoteSetting = (
-  store: AccountSettingsStore,
-  {
-    id,
-    remembersHealthConditions,
-  }: { id: AccountSettings["id"]; remembersHealthConditions: boolean },
-): WriteDecision => {
-  const current = store.find();
-  const recordId = current?.id ?? id;
-  if (current?.remembersHealthConditions === remembersHealthConditions) {
-    return { result: "unchanged", writeKind: "update", recordId };
-  }
-  return {
-    result: "applied",
-    writeKind: "update",
-    recordId,
-    addedChanges: [],
-    usageEvents: [],
-    commit: (receiptId) => {
-      changeHealthConditionNoteSetting(store, { id, remembersHealthConditions, receiptId });
-    },
-  };
-};
-
-const decideUpdateMealReminderSetting = (
-  store: AccountSettingsStore,
-  { id, remindsMeals }: { id: AccountSettings["id"]; remindsMeals: boolean },
-): WriteDecision => {
-  const current = store.find();
-  const recordId = current?.id ?? id;
-  if (current?.remindsMeals === remindsMeals) {
-    return { result: "unchanged", writeKind: "update", recordId };
-  }
-  return {
-    result: "applied",
-    writeKind: "update",
-    recordId,
-    addedChanges: [],
-    usageEvents: [{ name: "meal_reminder_setting_changed", remindsMeals }],
-    commit: (receiptId) => {
-      if (current === undefined) {
-        store.insert({ id, sendsUsageData: sendsUsageDataByDefault });
-      }
-      store.saveMealReminderSetting({ id: recordId, remindsMeals });
-      store.insertMealReminderSettingChange({ receiptId, remindsMeals });
-    },
-  };
-};
-
-const decideUpdateWeightReminderSetting = (
-  store: AccountSettingsStore,
-  { id, remindsWeight }: { id: AccountSettings["id"]; remindsWeight: boolean },
-): WriteDecision => {
-  const current = store.find();
-  const recordId = current?.id ?? id;
-  if (current?.remindsWeight === remindsWeight) {
-    return { result: "unchanged", writeKind: "update", recordId };
-  }
-  return {
-    result: "applied",
-    writeKind: "update",
-    recordId,
-    addedChanges: [],
-    usageEvents: [{ name: "weight_reminder_setting_changed", remindsWeight }],
-    commit: (receiptId) => {
-      if (current === undefined) {
-        store.insert({ id, sendsUsageData: sendsUsageDataByDefault });
-      }
-      store.saveWeightReminderSetting({ id: recordId, remindsWeight });
-      store.insertWeightReminderSettingChange({ receiptId, remindsWeight });
-    },
-  };
-};
+    ])
+    .with("remindsMeals", () => [{ name: "meal_reminder_setting_changed", remindsMeals: value }])
+    .with("remindsWeight", () => [
+      { name: "weight_reminder_setting_changed", remindsWeight: value },
+    ])
+    .with("remembersFromConversation", "remembersHealthConditions", () => [])
+    .exhaustive();

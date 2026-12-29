@@ -1,6 +1,6 @@
 import type { RecordId } from "../../domain/record-id";
 import type { SentTextClassification } from "../../sent-text/domain/sent-text-classification";
-import type { ReplyAttemptConclusion } from "../../reply/domain/reply-attempt";
+import type { LlmAttemptConclusion } from "../../domain/llm-attempt-conclusion";
 import type { ReplyHaltReason } from "./sent-text-status";
 
 export type SentTextStatusStore = {
@@ -14,5 +14,5 @@ export type ReplyRequestProgress =
   | {
       progress: "abandoned";
       endedAt: Date;
-      lastAttemptResult: ReplyAttemptConclusion["result"] | undefined;
+      lastAttemptResult: LlmAttemptConclusion["result"] | undefined;
     };

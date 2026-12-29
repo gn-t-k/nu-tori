@@ -11,6 +11,7 @@
 - `goal-weekly-review` 月曜のタイムラインの振り返りのカードから週の振り返りを開く
 - `goal-weekly-review-other-weeks` 週の振り返りで、前の週・次の週に移る
 - `goal-missing-meal` 振り返りのカードの下の質問に、食べないことが多いか書き忘れが多いかを答え、「変える」で選び直す
+- `goal-rating-guide` 条件（`AppStoreRatingGuide`）を満たした最初の週の振り返りの下に、App Store の評価のお願いのカードが1回だけ出る。変更の知らせと質問があれば、その下に出る
 - `goal-screen` 左上の入口から目標の画面を開き、今のカード・推移のグラフ・週の振り返りへの入口が出る
 - `goal-next` 目標を達成した・期限を迎えた・維持に切り替わったあと、タイムラインに目標の知らせが出る。知らせのボタン（`goal-notice-action`）か、日のまとめの「次の目標を選ぶ」（`day-summary-next-goal`）で、目標の設定のカードをタイムラインに広げる
 - `goal-switch` 目標の画面で目標を切り替えると、目標の設定のカードを目標の画面にだけ広げる
@@ -22,6 +23,7 @@
 - 目標が無いあいだは、日のまとめ（`day-summary-start-goal-setup`）と体重の画面（`weight-screen-start-goal-setup`）の「目標を立てる」からも、タイムラインに目標の設定を広げる
 - 逆算できない人は、期限のあとに足りない値のページが出る。身長（`goal-setup-height`）などの行を押すとホイールのシートが出て、「完了」（`goal-setup-wheel-confirm`）で入る
 - 月曜に開き、タイムラインの振り返りのカード（`weekly-review-card`）を押す。昼などの記録が無い日が多い人には、その下に質問が出て、「食べないことが多い」「書き忘れが多い」（`missing-meal-question-choice`）を押せる。答えたあとは「変える」（`missing-meal-question-change`）で選び直す
+- 週の振り返りのカードの下の評価のお願い（`app-store-rating-guide`）の「App Store を開く」（`app-store-rating-guide-open`）を押す
 - タイムラインの左上の目標（`goal-link`）を押す。日のまとめの目標の行、体重の画面の目標、1日の目安の変更の知らせの「目標」（`daily-guide-change-open-goal`）からも開く
 - 目標の画面の「目標を切り替える」（`goal-switch`）を押す
 - 週の振り返りの上の矢印（`weekly-review-previous-week`・`weekly-review-next-week`）を押す
@@ -42,11 +44,12 @@ Preconditions:
 - **足りない値をホイールで選ぶ。** `$S/ui-test.sh ChooseMissingValuesWithWheelsUITests`
 - **週の振り返りと目標の画面。** `$S/ui-test.sh OpenWeeklyReviewAndGoalFromMondayTimelineUITests` の `test_振り返りのカードから週の振り返りを開き戻って左上から目標の画面を開くこと`
 - **記録が無い日の多い食事の質問に答える・変える（`goal-missing-meal`）。** `$S/ui-test.sh AnswerMissingMealQuestionUITests`。手で見るときは `$S/launch.sh "$run" signed-in weekly-review-missing-meal UI_TEST_NOW=2026-10-05T09:00`
+- **評価のお願い。** `$S/ui-test.sh ShowAppStoreRatingGuideOnMondayTimelineUITests`。シミュレーターには App Store が無いので、リンクの先は実機の TestFlight の版で確かめる
 - **目標の画面へのほかの入口。** `$S/ui-test.sh OpenGoalFromDaySummaryAndWeightScreenUITests` の `test_日のまとめの目標の行から目標の画面を開き次の目標を選ぶで目標の設定を広げること` と `test_体重の画面の目標から目標の画面を開き戻ると体重の画面に戻ること`
 - **目標を切り替える。** `$S/ui-test.sh SwitchGoalOnGoalScreenUITests`
 - **出典を開く。** `$S/ui-test.sh OpenDailyGuideCitationFromGoalScreenUITests`。出典の文言はテストが見ていない
 - **いちばん大きな文字。** `$S/ui-test.sh ReadGoalAndWeeklyReviewAtLargestTextUITests`
-- **手で見るとき。** 目標を決める流れは `$S/launch.sh "$run" signed-in goal-setup`、足りない値のページは `$S/launch.sh "$run" signed-in goal-setup-missing-values`、週の振り返りと目標の画面は `$S/launch.sh "$run" signed-in weekly-review UI_TEST_NOW=2026-10-05T09:00`
+- **手で見るとき。** 目標を決める流れは `$S/launch.sh "$run" signed-in goal-setup`、足りない値のページは `$S/launch.sh "$run" signed-in goal-setup-missing-values`、週の振り返りと目標の画面は `$S/launch.sh "$run" signed-in weekly-review UI_TEST_NOW=2026-10-05T09:00`、評価のお願いは同じ時計で `app-store-rating`
 
 ## Gotchas
 

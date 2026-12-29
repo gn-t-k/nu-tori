@@ -80,6 +80,18 @@ describe("scripts/check --pick-targets", () => {
       });
     });
 
+    describe("server のテストが型を借りている、外食サーバーの答えの形が変わったとき", () => {
+      let result;
+      before(() => {
+        result = pickTargets("eating-out-server/src/domain/search-answer.ts");
+      });
+
+      it("server も選ぶこと", () => {
+        assert.match(result.stdout, /^eating-out-server=true$/m);
+        assert.match(result.stdout, /^server=true$/m);
+      });
+    });
+
     describe("外食サーバーが借りている Lint の規則が変わったとき", () => {
       let result;
       before(() => {

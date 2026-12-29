@@ -1,4 +1,5 @@
 import { match, P } from "ts-pattern";
+import { concludeLlmAttempt } from "../../domain/conclude-llm-attempt";
 import type { RecordChangeWriter } from "../../domain/record-change-writer";
 import type { UsageEvent } from "../../domain/usage-event";
 import type { MealPhotoArchive } from "../../meal/domain/meal-photo-archive";
@@ -6,6 +7,7 @@ import { beginEstimationAttempts } from "./begin-estimation-attempts";
 import type { EstimationAttemptOutcome } from "./estimation-attempt-outcome";
 import type { EstimationProvider } from "./estimation-provider";
 import { recordEstimationAttemptOutcome } from "./record-estimation-attempt-outcome";
+import type { SearchShopItem } from "./search-shop-item";
 import { runEstimationAttempt } from "./run-estimation-attempt";
 
 // armAlarm は試みを書いたあと、呼ぶ前に呼ぶ。呼び出し中に Durable Object が止まっても、次に試みる時刻にアラームが動くため
@@ -16,6 +18,7 @@ export const advanceEstimations = async (
   deps: {
     archive: MealPhotoArchive;
     provider: EstimationProvider;
+    searchShopItem: SearchShopItem;
     armAlarm: () => Promise<void>;
   },
   now: Date,
@@ -55,7 +58,9 @@ export const advanceEstimations = async (
     usageEvents,
     attempts: settled.map(toAttemptReport),
     providerErrors: settled.flatMap((attempt) =>
-      attempt.status === "fulfilled" ? toProviderErrors(attempt.value.outcome) : [],
+      attempt.status === "fulfilled"
+        ? concludeLlmAttempt(attempt.value.outcome).providerErrors
+        : [],
     ),
     stoppedError: settled.find((attempt) => attempt.status === "rejected")?.reason,
   };
@@ -73,15 +78,6 @@ type AttemptReport =
       errorType: string;
     }
   | { result: undefined; failedStage: string | undefined };
-
-const toProviderErrors = (outcome: EstimationAttemptOutcome): unknown[] =>
-  match(outcome)
-    .returnType<unknown[]>()
-    .with({ result: P.union("succeeded", "timed_out", "invalid_response") }, () => [])
-    .with({ result: P.union("provider_error", "bad_request") }, ({ providerError }) => [
-      providerError,
-    ])
-    .exhaustive();
 
 const toAttemptReport = (
   settled: PromiseSettledResult<{ outcome: EstimationAttemptOutcome }>,

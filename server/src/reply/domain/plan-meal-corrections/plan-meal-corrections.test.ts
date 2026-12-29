@@ -39,6 +39,7 @@ describe("返事の答えから、食事の直しを作る", () => {
             dishId: id(1),
             name: "カレーライス",
             quantity: { value: 1, unit: "人前", gramsPerUnit: 380 },
+            isShopPublished: false,
             ingredients: [ingredient(2, "ご飯", 200), ingredient(3, "カレー", 180)],
           },
           {
@@ -46,6 +47,7 @@ describe("返事の答えから、食事の直しを作る", () => {
             dishId: id(4),
             name: "ポテトサラダ",
             quantity: { value: 1, unit: "皿", gramsPerUnit: 60 },
+            isShopPublished: false,
             ingredients: [ingredient(5, "じゃがいも", 60)],
           },
         ],
@@ -61,6 +63,7 @@ describe("返事の答えから、食事の直しを作る", () => {
             dishId: id(6),
             name: "クッキー",
             quantity: { value: 1, unit: "袋", gramsPerUnit: 40 },
+            isShopPublished: false,
             ingredients: [ingredient(7, "クッキー", 3, "枚", 10), ingredient(8, "ジャム", 10)],
           },
         ],
@@ -78,6 +81,11 @@ describe("返事の答えから、食事の直しを作る", () => {
     });
     return corrections;
   };
+
+  const plannedChanges = (answers: MealCorrectionAnswer[]) =>
+    planned(answers).map((correction) =>
+      "toQuantity" in correction ? `${correction.type} ${correction.toQuantity}` : correction.type,
+    );
 
   test("料理の分数を、元の量に掛けた量の直しにすること", () => {
     expect(
@@ -293,6 +301,57 @@ describe("返事の答えから、食事の直しを作る", () => {
 
     test("名前が今と同じなら、量を直しにすること", () => {
       expect(planned([{ ...rename, toName: "カレーライス" }, halve])).toEqual([curryToHalf]);
+    });
+  });
+
+  describe("お店の公表値の料理の名前と量の両方を答えたとき", () => {
+    let rename: MealCorrectionAnswer;
+    let halve: MealCorrectionAnswer;
+    let halveIngredient: MealCorrectionAnswer;
+    let setIngredient: MealCorrectionAnswer;
+    let remove: MealCorrectionAnswer;
+    beforeEach(() => {
+      const dish = { number: 1, name: "見本丼 並盛（見本屋）" };
+      const onlyIngredient = { number: 2, name: "見本丼 並盛" };
+      rename = { ...dish, change: "rename", toName: "見本丼 大盛（見本屋）" };
+      halve = { ...dish, change: "multiply", numerator: 1, denominator: 2 };
+      halveIngredient = { ...onlyIngredient, change: "multiply", numerator: 1, denominator: 2 };
+      setIngredient = { ...onlyIngredient, change: "set", quantity: 0.5, unit: "食" };
+      remove = { ...dish, change: "remove" };
+      meals = [
+        {
+          mealId: id(100),
+          day: "today",
+          eatenAt: "2026-10-10T12:20",
+          dishes: [
+            {
+              ...dish,
+              dishId: id(1),
+              quantity: { value: 1, unit: "食", gramsPerUnit: 0 },
+              isShopPublished: true,
+              ingredients: [ingredient(2, "見本丼 並盛", 1, "食", 0)],
+            },
+          ],
+          dishVersions: [id(1), id(9)].map((dishId) => ({ dishId, version: 1 })),
+        },
+      ];
+    });
+
+    test("並びによらず、量を直してから名前を直すこと", () => {
+      expect(plannedChanges([rename, halve])).toEqual(["dish_quantity 0.5", "dish_name"]);
+      expect(plannedChanges([halve, rename])).toEqual(["dish_quantity 0.5", "dish_name"]);
+    });
+
+    test("量を材料のほうで答えても、量も直すこと", () => {
+      expect(plannedChanges([rename, halveIngredient])).toEqual(["dish_quantity 0.5", "dish_name"]);
+      expect(plannedChanges([rename, setIngredient])).toEqual([
+        "ingredient_quantity 0.5",
+        "dish_name",
+      ]);
+    });
+
+    test("消す直しも答えていれば、名前だけを直すこと", () => {
+      expect(plannedChanges([rename, remove])).toEqual(["dish_name"]);
     });
   });
 

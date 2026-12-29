@@ -9,6 +9,7 @@ import type { MealEstimationProgress } from "../../meal/domain/meal-contents";
 import type { RecentMealDay } from "../../meal/domain/select-recent-meals";
 import type { MealCorrectionAnswer } from "./meal-correction-answer";
 import type { ReplyContext } from "./reply-context";
+import type { ReplyLookups } from "./reply-lookups";
 
 import type { PersonalNote } from "../../personal-note/domain/personal-note";
 
@@ -22,7 +23,12 @@ export type ConversationProvider = {
     notes: readonly PersonalNote[];
   }) => R.ResultAsync<PersonalNoteChangesResult, LlmCallError>;
   generateReply: (
-    request: { context: ReplyContext; onText: (text: string) => void },
+    request: {
+      context: ReplyContext;
+      lookups: ReplyLookups;
+      // 渡した文をつなぐと、成功したときの body になる
+      onText: (text: string) => void;
+    },
     signal: AbortSignal,
   ) => R.ResultAsync<
     GeneratedReply,

@@ -22,6 +22,8 @@
     },
   ],
   "r2_buckets": [{ "binding": "PHOTOS", "bucket_name": "nu-tori-development-photos" }],
+  // 外食サーバー（eating-out-server/）。使うかは vars の USES_EATING_OUT で決める
+  "services": [{ "binding": "EATING_OUT", "service": "nu-tori-eating-out-development" }],
   // routes は環境に受け継がれるので、本番にも書く
   "routes": [{ "pattern": "api-dev.nu-tori.app", "custom_domain": true }],
   "workers_dev": false,
@@ -33,6 +35,7 @@
     "APPLE_BUNDLE_ID": "app.nu-tori",
     "SENTRY_ENVIRONMENT": "development",
     "BILLING_STARTED_ON": "2026-09-01",
+    "USES_EATING_OUT": "true",
   },
   // namespace_id は Cloudflare のアカウントの中で一意にし、同じ値の Worker どうしで数を分け合う
   "ratelimits": [
@@ -71,6 +74,7 @@
         },
       ],
       "r2_buckets": [{ "binding": "PHOTOS", "bucket_name": "nu-tori-production-photos" }],
+      "services": [{ "binding": "EATING_OUT", "service": "nu-tori-eating-out-production" }],
       "routes": [{ "pattern": "api.nu-tori.app", "custom_domain": true }],
       "workers_dev": false,
       "preview_urls": false,
@@ -82,6 +86,7 @@
         "BILLING_STARTED_ON": "2026-11-08",
         "POSTHOG_PROJECT_TOKEN": "phc_yYuKJmqxpHM77An2fa7NYoL8SK2RkbbEXgpVUQQ2fjze",
         "MINIMUM_APP_BUILD": 53,
+        "USES_EATING_OUT": "false",
       },
       "ratelimits": [
         {

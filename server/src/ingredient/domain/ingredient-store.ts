@@ -16,6 +16,7 @@ export type IngredientStore = {
   findIdsOfMeal: (mealId: RecordId) => RecordId[];
   findIdsOfDish: (dishId: RecordId) => RecordId[];
   findCurrentIdsOfDish: (dishId: RecordId) => RecordId[];
+  findMealIdsNamed: (words: readonly string[]) => ReadonlySet<RecordId>;
   countCurrentOfDishes: (dishIds: readonly RecordId[]) => ReadonlyMap<RecordId, number>;
   insert: (ingredient: NewIngredient) => void;
   insertCopy: (ingredient: CopiedIngredient) => void;

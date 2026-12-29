@@ -1,8 +1,6 @@
 import { openEstimationEventWrites } from "../estimation/domain/open-estimation-event-writes";
 import { writeReplyEvents } from "../reply/domain/write-reply-events";
-import { usualDishesRecordId } from "../usual-dishes/domain/usual-dishes-record-id";
-import { usualDishesSourceRecordTypes } from "../usual-dishes/domain/usual-dishes-source-record-types";
-import { usualMealTimesRecordId } from "../usual-meal-times/domain/usual-meal-times-record-id";
+import { computedRecordKinds } from "./computed-record-kinds";
 import { createRecordLedger } from "./create-record-ledger";
 import type { RecordChangeWrites } from "./record-change-writes";
 import type { RecordType } from "./record-type";
@@ -14,13 +12,10 @@ export const writeRecordChangesToStores = <T>(
   stores: Parameters<typeof openEstimationEventWrites>[0] & Parameters<typeof writeReplyEvents>[0],
   run: (writes: RecordChangeWrites) => T,
 ): T => {
-  const usualDishesSources: ReadonlySet<RecordType> = new Set(usualDishesSourceRecordTypes);
-  let changedUsualDishesSource = false;
-  let changedMeal = false;
+  const changedRecordTypes = new Set<RecordType>();
   const addChange = (change: RecordChangeTarget<RecordType>): void => {
     ledgerStore.insertRecordChange({ ...change, writeId: undefined });
-    changedUsualDishesSource ||= usualDishesSources.has(change.recordType);
-    changedMeal ||= change.recordType === "meal";
+    changedRecordTypes.add(change.recordType);
   };
   return ledgerStore.transaction(() => {
     const estimation = openEstimationEventWrites(stores, addChange);
@@ -34,11 +29,10 @@ export const writeRecordChangesToStores = <T>(
       }),
     );
     estimation.addStatusChanges();
-    if (changedUsualDishesSource) {
-      addChange({ recordType: "usual_dishes", recordId: usualDishesRecordId });
-    }
-    if (changedMeal) {
-      addChange({ recordType: "usual_meal_times", recordId: usualMealTimesRecordId });
+    for (const { name, recordId, afterChangesOf } of Object.values(computedRecordKinds)) {
+      if (afterChangesOf.some((recordType) => changedRecordTypes.has(recordType))) {
+        addChange({ recordType: name, recordId });
+      }
     }
     return result;
   });

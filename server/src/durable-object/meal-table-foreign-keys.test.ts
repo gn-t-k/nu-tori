@@ -210,6 +210,18 @@ describe("食事・推定・料理・材料の表の外部キー", () => {
       await runIn(account, seedDishWithIngredientEdits);
     });
 
+    test("材料を消すと、店の公表値の出どころが消えること", async () => {
+      expect(
+        await runIn(account, (sql) => {
+          sql.exec(
+            "INSERT INTO shop_published_ingredients (ingredient_id, shop, item, url, checked_at, values_changed_at) VALUES ('added-1', '見本屋', '見本丼', 'https://mihonya.example/', 0, 0)",
+          );
+          sql.exec("DELETE FROM ingredients WHERE id = 'added-1'");
+          return countRows(sql, "shop_published_ingredients");
+        }),
+      ).toBe(0);
+    });
+
     test("材料を消すと、足した経路と、入れた栄養の出どころが消えること", async () => {
       expect(
         await runIn(account, (sql) => {

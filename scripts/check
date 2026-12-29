@@ -103,7 +103,7 @@ target_files() {
             paths="$target/|shared/|scripts/check\$|\.github/workflows/check\.yml\$"
             if [ "$target" = ios ]; then paths="$paths|server/openapi\.json\$"; fi
             if [ "$target" = site ]; then paths="$paths|server/oxlint-plugin\.js\$"; fi
-            if [ "$target" = server ]; then paths="$paths|site/src/pages/daily-guide/daily-guide-example\.json\$|site/src/pages/landing-a/landing-a-examples\.json\$"; fi
+            if [ "$target" = server ]; then paths="$paths|site/src/pages/daily-guide/daily-guide-example\.json\$|site/src/pages/landing-a/landing-a-examples\.json\$|eating-out-server/src/domain/search-answer\.ts\$"; fi
             ;;
         eating-out-server)
             paths="eating-out-server/|server/oxlint-plugin\.js\$|scripts/check\$|\.github/workflows/check\.yml\$"

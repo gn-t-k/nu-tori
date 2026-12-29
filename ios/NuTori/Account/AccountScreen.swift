@@ -90,6 +90,7 @@ struct AccountScreen: View {
                     ))
             }
             Section {
+                externalLink("App Store で評価する", url: PublicPages.appStoreReview)
                 externalLink("プライバシーポリシー", url: PublicPages.privacyPolicy)
                 externalLink("問い合わせ", url: inquiryURL)
             }

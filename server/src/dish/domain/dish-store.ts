@@ -16,6 +16,7 @@ export type DishStore = {
   wasAddedByUser: (id: RecordId) => boolean;
   findNewestReestimationEndedAt: (id: RecordId) => Date | undefined;
   findIdsOfMeal: (mealId: RecordId) => RecordId[];
+  findMealIdsNamed: (words: readonly string[]) => ReadonlySet<RecordId>;
   insert: (dish: NewDish) => void;
   insertCopy: (receiptId: AppliedWriteReceiptId, copy: DishCopy) => void;
   insertEstimationApplication: (application: DishEstimationApplication) => void;
