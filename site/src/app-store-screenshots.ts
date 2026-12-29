@@ -60,7 +60,6 @@ export type AppStoreScreenshot = {
     | "goal";
 };
 
-// 掲載用の絵に切り出す生の画面。meal-correction と meal-feedback のほかは、撮る UI テストの見本の場面の名前（仕様 #853 の「撮る画面」）
 export const listingRawScreens = [
   "photo-estimated",
   "text-meal",

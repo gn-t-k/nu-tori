@@ -11,7 +11,6 @@ export type ListingImages = {
 export const listingScreenshotWidth = 1320;
 export const listingScreenshotHeight = 2868;
 
-// 全部の枚を横に並べた1枚の絵にして、書き出すときに1枚ずつ切る。1枚目から3枚目は、3色の線が切れ目をまたいでつながって見える。
 // 字と画面は切れ目に掛けない。検索の結果やプロダクトページでは、1枚ずつ離れて見えるため
 export const listingStripHtml = ({
   screenshots,
@@ -63,7 +62,6 @@ const cutScreen = (
   return `<div style="left: ${to.left}px; top: ${to.top}px; width: ${to.width}px; height: ${from.height * scale}px; border-radius: ${to.radius}px; ${to.shadow === false ? "" : "box-shadow: 0 30px 80px #0003;"} background: url(${image}) ${-from.x * scale}px ${-from.y * scale}px / ${listingScreenshotWidth * scale}px no-repeat"></div>`;
 };
 
-// 写真（800×600）から器の形に切り抜く
 const cutDish = (
   image: string,
   dish: { centerX: number; centerY: number; radiusX: number; radiusY: number },
@@ -71,14 +69,20 @@ const cutDish = (
 ) => {
   const scale = to.width / (dish.radiusX * 2);
   const height = dish.radiusY * 2 * scale;
-  return `<div style="left: ${to.centerX - to.width / 2}px; top: ${to.centerY - height / 2}px; width: ${to.width}px; height: ${height}px; border-radius: 50%; box-shadow: 0 40px 90px #0004; background: url(${image}) ${-(dish.centerX - dish.radiusX) * scale}px ${-(dish.centerY - dish.radiusY) * scale}px / ${800 * scale}px no-repeat"></div>`;
+  return `<div style="left: ${to.centerX - to.width / 2}px; top: ${to.centerY - height / 2}px; width: ${to.width}px; height: ${height}px; border-radius: 50%; box-shadow: 0 40px 90px #0004; background: url(${image}) ${-(dish.centerX - dish.radiusX) * scale}px ${-(dish.centerY - dish.radiusY) * scale}px / ${photoWidth * scale}px no-repeat"></div>`;
 };
 
+const photoWidth = 800;
 const curryPlate = { centerX: 402, centerY: 305, radiusX: 316, radiusY: 294 };
 const onigiriPlate = { centerX: 290, centerY: 300, radiusX: 270, radiusY: 270 };
 const oyakodonBowl = { centerX: 400, centerY: 278, radiusX: 392, radiusY: 214 };
 
-// 切り出す四角は 1320×2868 の生の画面の座標。画面の作りが変わって撮り直したら、書き出した絵を見て合わせ直す
+const todayLeft = {
+  from: { x: 0, y: 1130, width: 1320, height: 1720 },
+  to: { left: 90, top: 900, width: 1140, radius: 72 },
+  remainingBarY: 2493,
+};
+
 const scenes: Record<AppStoreScreenshot["scene"], (images: ListingImages) => string> = {
   "rough-records": ({ screens, photos }) =>
     [
@@ -96,7 +100,7 @@ const scenes: Record<AppStoreScreenshot["scene"], (images: ListingImages) => str
       ),
     ].join(""),
   sources: ({ screens }) =>
-    `<div class="sources"><h2>材料と量に分ける</h2>${cutScreen(
+    `<div class="sources"><h2>AI が材料と量を見積もる</h2>${cutScreen(
       screens.dish,
       { x: 100, y: 946, width: 1120, height: 468 },
       { left: 60, top: 146, width: 1060, radius: 0, shadow: false },
@@ -107,11 +111,7 @@ const scenes: Record<AppStoreScreenshot["scene"], (images: ListingImages) => str
       )
       .join("")}</div>`,
   "today-left": ({ screens }) =>
-    cutScreen(
-      screens["photo-estimated"],
-      { x: 0, y: 1130, width: 1320, height: 1720 },
-      { left: 90, top: 900, width: 1140, radius: 72 },
-    ),
+    cutScreen(screens["photo-estimated"], todayLeft.from, todayLeft.to),
   "tailored-guide": ({ screens }) =>
     [
       cutScreen(
@@ -179,12 +179,12 @@ const nutritionSources = [
   },
 ];
 
-// 1枚目でうねる3色（P・F・C）の線が、2枚目でまとまり、3枚目の「今日の残り」の棒の高さで画面の裏に入る
 const flowLines = () => {
   const end = 2 * listingScreenshotWidth + 160;
   const settledAt = 1700;
   const startY = 1600;
-  const todayBarY = 2077;
+  const { from, to, remainingBarY } = todayLeft;
+  const todayBarY = to.top + (remainingBarY - from.y) * (to.width / from.width);
   const polygons = ["--protein", "--fat", "--carbohydrate"].map((color, order) => {
     const upper: string[] = [];
     const lower: string[] = [];
