@@ -3,7 +3,9 @@ import { vi } from "vitest";
 import { getCatalogDurableObject } from "../durable-object/get-catalog-durable-object";
 
 export const watchBackgroundWork = async (): Promise<() => Promise<void>> => {
-  const introspector = await introspectWorkflow(env.RECHECK_MENU);
+  const introspectors = await Promise.all(
+    [env.RECHECK_MENU, env.LOOK_UP_SHOP].map(introspectWorkflow),
+  );
   const waitUntilSpy = await runInDurableObject(getCatalogDurableObject(env), (_, state) =>
     vi.spyOn(state, "waitUntil"),
   );
@@ -15,8 +17,10 @@ export const watchBackgroundWork = async (): Promise<() => Promise<void>> => {
     });
   return async () => {
     await finishWaitUntil();
-    for (const instance of await introspector.get()) await instance.waitForStatus("complete");
+    for (const introspector of introspectors) {
+      for (const instance of await introspector.get()) await instance.waitForStatus("complete");
+    }
     await finishWaitUntil();
-    await introspector.dispose();
+    for (const introspector of introspectors) await introspector.dispose();
   };
 };

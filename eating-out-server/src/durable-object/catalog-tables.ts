@@ -219,8 +219,12 @@ const lookups = sqliteTable(
     id: integer("id").primaryKey(),
     nameKey: text("name_key").notNull(),
     startedAt: integer("started_at", { mode: "timestamp_ms" }).notNull(),
+    words: text("words"),
   },
-  (table) => [index("lookups_name_key").on(table.nameKey)],
+  (table) => [
+    index("lookups_name_key").on(table.nameKey),
+    index("lookups_started_at").on(table.startedAt),
+  ],
 );
 
 const lookupShops = sqliteTable(

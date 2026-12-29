@@ -4,6 +4,7 @@ export {
   CatalogDurableObject,
   default,
   DeveloperOperations,
+  LookUpShopWorkflow,
   RecheckMenuWorkflow,
   StopsDurableObject,
 } from "../index";

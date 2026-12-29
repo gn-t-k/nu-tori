@@ -1,4 +1,4 @@
-import { abortAllDurableObjects, env, reset, runInDurableObject } from "cloudflare:test";
+import { env, introspectWorkflow, reset, runInDurableObject } from "cloudflare:test";
 import { exports } from "cloudflare:workers";
 import { beforeEach, describe, expect, type Mock, type MockInstance, test, vi } from "vitest";
 import { mockCreateShopIdentifierOk } from "./anthropic/create-shop-identifier/create-shop-identifier.mock";
@@ -6,7 +6,9 @@ import type { SearchAnswer } from "./domain/search-answer";
 import type { AnsweredShop, Identification, ShopIdentifier } from "./domain/shop-identifier";
 import type { StopTarget } from "./domain/stop-target";
 import { getCatalogDurableObject } from "./durable-object/get-catalog-durable-object";
+import { abortCatalogDurableObject } from "./testing/abort-catalog-durable-object";
 import { countRows } from "./testing/count-rows";
+import { interruptBackgroundWork } from "./testing/interrupt-background-work";
 import { registerMenu } from "./testing/register-menu";
 import { type SeedMenu, seedShop } from "./testing/seed-shop";
 import { watchBackgroundWork } from "./testing/watch-background-work";
@@ -37,9 +39,9 @@ describe("知らない呼び名の見分け", () => {
       const held = holdAnswer(identify);
       for (const index of [2, 3, 4, 5]) {
         holdAnswer(identify);
-        await search(`見本屋${index}`);
+        await startLookingUp(identify, `見本屋${index}`);
       }
-      await search("見本屋1");
+      await startLookingUp(identify, "見本屋1");
       expect(await search("みほん")).toEqual(pending);
       expect(identify).toHaveBeenCalledTimes(5);
       held.resolve(answered([]));
@@ -83,7 +85,7 @@ describe("知らない呼び名の見分け", () => {
     test("合図を AI の呼び出しに渡し、遅れて来た答えは書かずに失敗と記録すること", async () => {
       const held = holdAnswer(identify);
       const before = await countShopRows();
-      await search("みほん");
+      await startLookingUp(identify, "みほん");
       expect(timeoutSpy).toHaveBeenCalledWith(120_000);
       expect(identify.mock.calls[0]?.[1]).toBe(limit.signal);
       limit.abort(new DOMException("timed out", "TimeoutError"));
@@ -93,8 +95,71 @@ describe("知らない呼び名の見分け", () => {
     });
   });
 
-  describe("見分けの途中で落ちたとき", () => {
-    beforeEach(() => crashWhileLookingUp(identify, "みほん"));
+  describe("見分けの途中で Durable Object が落ちたとき", () => {
+    test("聞き直されなくても、AI を呼び直さずに同じ見分けを終えること", async () => {
+      const held = holdAnswer(identify);
+      await startLookingUp(identify, "みほん");
+      await abortCatalogDurableObject();
+      held.resolve(answered([sampleShop]));
+      await vi.waitFor(async () => expect(await countRows()).toMatchObject({ lookup_shops: 1 }));
+      expect(await search("みほん")).toEqual(notPublished);
+      expect(identify).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  describe("AI に聞く段が例外で落ちたとき", () => {
+    let introspector: Awaited<ReturnType<typeof introspectWorkflow>>;
+    beforeEach(async () => {
+      introspector = await introspectWorkflow(env.LOOK_UP_SHOP);
+      await introspector.modifyAll((modifier) => modifier.disableRetryDelays());
+      return () => introspector.dispose();
+    });
+
+    test("1回だけなら、やり直して見分けること", async () => {
+      await introspector.modifyAll((modifier) => modifier.mockStepError(askingStep, stepError, 1));
+      expect(await lookUp("見本屋")).toEqual(unknownFor(30));
+    });
+
+    test("2回続いたら、それ以上はやり直さずに失敗と記録すること", async () => {
+      await introspector.modifyAll((modifier) => modifier.mockStepError(askingStep, stepError, 2));
+      expect(await lookUp("見本屋")).toEqual(failedFor(1));
+      expect(identify).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("Workflow が終わったとき", () => {
+    let introspector: Awaited<ReturnType<typeof introspectWorkflow>>;
+    beforeEach(async () => {
+      introspector = await introspectWorkflow(env.LOOK_UP_SHOP);
+      return () => introspector.dispose();
+    });
+
+    test("Cloudflare に残る段の返り値に、答えの店の名前を入れないこと", async () => {
+      identify.mockResolvedValue(answered([sampleShop]));
+      expect(await lookUp("みほん")).toEqual(notPublished);
+      const [instance] = await introspector.get();
+      expect(await instance?.waitForStepResult(askingStep)).toBe("settled");
+    });
+  });
+
+  describe("Workflow を作れないとき", () => {
+    beforeEach(() => {
+      vi.spyOn(env.LOOK_UP_SHOP, "create").mockRejectedValueOnce(new Error("作れない"));
+    });
+
+    test("始めてから10分は pending を返し、10分たったら切れたとみなして始め直すこと", async () => {
+      expect(await search("みほん")).toEqual(pending);
+      vi.advanceTimersByTime(10 * minute - 1);
+      expect(await search("みほん")).toEqual(pending);
+      expect(await countRows()).toMatchObject({ lookups: 1 });
+      expect(logSpy.mock.calls).toMatchObject([["裏の作業を始められなかった", { type: "Error" }]]);
+      vi.advanceTimersByTime(1);
+      expect(await lookUp("みほん")).toEqual(unknownFor(30));
+    });
+  });
+
+  describe("見分けが途中で消えたとき", () => {
+    beforeEach(() => interruptLookup(identify, "みほん"));
 
     test("次に聞かれたときに、もう1回だけ見分けること", async () => {
       identify.mockResolvedValue(answered([sampleShop]));
@@ -103,8 +168,11 @@ describe("知らない呼び名の見分け", () => {
     });
 
     test("2回切れたら、1日たつまで呼び直さないこと", async () => {
-      await crashWhileLookingUp(identify, "みほん");
-      expect(await search("みほん")).toEqual(failedFor(1));
+      await interruptLookup(identify, "みほん");
+      expect(await search("みほん")).toEqual({
+        ...failedFor(1),
+        retryAfterSeconds: (day - 10 * minute) / 1000,
+      });
       expect(identify).toHaveBeenCalledTimes(2);
       vi.advanceTimersByTime(day);
       expect(await lookUp("みほん")).toEqual(unknownFor(30));
@@ -112,8 +180,11 @@ describe("知らない呼び名の見分け", () => {
 
     test("やり直しも1日の上限に数えること", async () => {
       await seedAiCalls(98);
-      await crashWhileLookingUp(identify, "見本屋");
-      expect(await search("みほん")).toEqual(overDailyLimit);
+      await interruptLookup(identify, "見本屋");
+      expect(await search("みほん")).toEqual({
+        ...overDailyLimit,
+        retryAfterSeconds: (day / 2 - 20 * minute) / 1000,
+      });
       expect(identify).toHaveBeenCalledTimes(2);
     });
   });
@@ -263,7 +334,7 @@ describe("知らない呼び名の見分け", () => {
     });
 
     test("古い記録を、途中で切れた見分けに数えないこと", async () => {
-      await crashWhileLookingUp(identify, "見本屋レス");
+      await interruptLookup(identify, "見本屋レス");
       expect(await lookUp("見本屋レス")).toEqual(unknownFor(30));
     });
   });
@@ -422,7 +493,7 @@ describe("知らない呼び名の見分け", () => {
     beforeEach(async () => {
       finishWork = await watchBackgroundWork();
       held = holdAnswer(identify);
-      await search("みほん");
+      await startLookingUp(identify, "みほん");
       await forgetName("みほん");
     });
 
@@ -443,7 +514,7 @@ describe("知らない呼び名の見分け", () => {
 
     test("消した記録と同じ番号が別の呼び名に付いても、その呼び名の結果にしないこと", async () => {
       const heldOther = holdAnswer(identify);
-      await search("見本屋");
+      await startLookingUp(identify, "見本屋");
       held.resolve(answered([sampleShop]));
       heldOther.resolve(answered([]));
       await finishWork();
@@ -464,6 +535,13 @@ describe("知らない呼び名の見分け", () => {
       expect(identify).toHaveBeenCalledTimes(1);
       vi.advanceTimersByTime(day / 2);
       expect(await lookUp("みほん")).toEqual(unknownFor(30));
+    });
+
+    test("残り1回のときに2つを同時に聞かれたら、AI を1回だけ呼び、もう1つは断ること", async () => {
+      expect(await Promise.all(["見本屋", "みほん"].map(search))).toEqual([pending, pending]);
+      const answers = await Promise.all(["見本屋", "みほん"].map(settle));
+      expect(answers).toEqual(expect.arrayContaining([unknownFor(30), overDailyLimit]));
+      expect(identify).toHaveBeenCalledTimes(1);
     });
   });
 
@@ -498,7 +576,10 @@ describe("AI の鍵が置かれていないとき", () => {
   });
 });
 
+const minute = 60_000;
 const day = 86_400_000;
+const askingStep = { name: "AI に聞いて店を書く" };
+const stepError = new Error("切れた");
 const noonInJapan = new Date("2040-10-08T12:00:00+09:00");
 const pending = { answer: "pending", retryAfterSeconds: 60 };
 const stopped = { answer: "not_found", reason: "stopped", retryAfterSeconds: null };
@@ -564,14 +645,20 @@ const lookUp = async (shop: string): Promise<SearchAnswer> => {
   return settle(shop);
 };
 
-const crashWhileLookingUp = async (
+const startLookingUp = async (
   identify: Mock<ShopIdentifier["identify"]>,
   shop: string,
 ): Promise<void> => {
-  holdAnswer(identify);
+  const callCount = identify.mock.calls.length;
   expect(await search(shop)).toEqual(pending);
-  await abortAllDurableObjects();
+  await vi.waitFor(() => expect(identify).toHaveBeenCalledTimes(callCount + 1));
 };
+
+const interruptLookup = (identify: Mock<ShopIdentifier["identify"]>, shop: string): Promise<void> =>
+  interruptBackgroundWork(env.LOOK_UP_SHOP, async () => {
+    holdAnswer(identify);
+    await startLookingUp(identify, shop);
+  });
 
 const stop = (target: StopTarget) => exports.DeveloperOperations.stop(target, "requested");
 

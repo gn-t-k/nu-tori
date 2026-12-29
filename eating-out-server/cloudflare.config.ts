@@ -10,6 +10,7 @@ export default defineConfig({
   worker: (context) => {
     const environment = readEnvironment(context);
     const recheckMenuName = `nu-tori-eating-out-recheck-menu-${environment}`;
+    const lookUpShopName = `nu-tori-eating-out-look-up-shop-${environment}`;
     const worker = {
       name: `nu-tori-eating-out-${environment}`,
       entrypoint,
@@ -26,6 +27,10 @@ export default defineConfig({
           name: recheckMenuName,
           concurrency: { limit: maximumRunning.rechecks },
         }),
+        LookUpShopWorkflow: exports.workflow({
+          name: lookUpShopName,
+          concurrency: { limit: maximumRunning.lookups },
+        }),
       },
     };
     return {
@@ -38,6 +43,11 @@ export default defineConfig({
           worker,
           exportName: "RecheckMenuWorkflow",
           name: recheckMenuName,
+        }),
+        LOOK_UP_SHOP: bindings.workflow({
+          worker,
+          exportName: "LookUpShopWorkflow",
+          name: lookUpShopName,
         }),
         SOURCE_READER: bindings.worker({ worker: sourceWorkerConfig.worker }),
         ALL_STOPPED: bindings.text(allStopped[environment]),
