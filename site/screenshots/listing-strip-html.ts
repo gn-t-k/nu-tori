@@ -77,10 +77,10 @@ const curryPlate = { centerX: 402, centerY: 305, radiusX: 316, radiusY: 294 };
 const onigiriPlate = { centerX: 290, centerY: 300, radiusX: 270, radiusY: 270 };
 const oyakodonBowl = { centerX: 400, centerY: 278, radiusX: 392, radiusY: 214 };
 
-const todayLeft = {
-  from: { x: 0, y: 1130, width: 1320, height: 1720 },
-  to: { left: 90, top: 900, width: 1140, radius: 72 },
-  remainingBarY: 2493,
+const dailyGuide = {
+  from: { x: 48, y: 1404, width: 1224, height: 1262 },
+  to: { left: 70, top: 1390, width: 1180, radius: 56 },
+  pfcRowY: 1674,
 };
 
 const scenes: Record<AppStoreScreenshot["scene"], (images: ListingImages) => string> = {
@@ -111,7 +111,11 @@ const scenes: Record<AppStoreScreenshot["scene"], (images: ListingImages) => str
       )
       .join("")}</div>`,
   "today-left": ({ screens }) =>
-    cutScreen(screens["photo-estimated"], todayLeft.from, todayLeft.to),
+    cutScreen(
+      screens["photo-estimated"],
+      { x: 0, y: 1130, width: 1320, height: 1720 },
+      { left: 90, top: 900, width: 1140, radius: 72 },
+    ),
   "tailored-guide": ({ screens }) =>
     [
       cutScreen(
@@ -119,11 +123,7 @@ const scenes: Record<AppStoreScreenshot["scene"], (images: ListingImages) => str
         { x: 48, y: 1740, width: 1224, height: 576 },
         { left: 70, top: 760, width: 1180, radius: 56 },
       ),
-      cutScreen(
-        screens["daily-guide"],
-        { x: 48, y: 1404, width: 1224, height: 1262 },
-        { left: 70, top: 1390, width: 1180, radius: 56 },
-      ),
+      cutScreen(screens["daily-guide"], dailyGuide.from, dailyGuide.to),
     ].join(""),
   feedback: ({ screens, photos }) =>
     [
@@ -183,8 +183,8 @@ const flowLines = () => {
   const end = 2 * listingScreenshotWidth + 160;
   const settledAt = 1700;
   const startY = 1600;
-  const { from, to, remainingBarY } = todayLeft;
-  const todayBarY = to.top + (remainingBarY - from.y) * (to.width / from.width);
+  const { from, to, pfcRowY } = dailyGuide;
+  const guidePfcY = to.top + (pfcRowY - from.y) * (to.width / from.width);
   const polygons = ["--protein", "--fat", "--carbohydrate"].map((color, order) => {
     const upper: string[] = [];
     const lower: string[] = [];
@@ -193,7 +193,7 @@ const flowLines = () => {
       const halfWidth = 26 + 50 * rough ** 0.7;
       const y =
         startY +
-        (todayBarY - startY) * Math.min(1, x / 2500) ** 1.3 +
+        (guidePfcY - startY) * Math.min(1, x / 2500) ** 1.3 +
         (order - 1) * (2 * halfWidth - 1) +
         Math.sin(x / 200 + order * 2.73) * 520 * rough ** 1.2;
       upper.push(`${x},${Math.round(y - halfWidth)}`);
