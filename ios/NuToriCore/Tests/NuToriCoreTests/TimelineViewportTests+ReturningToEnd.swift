@@ -23,7 +23,7 @@ extension TimelineViewportTests {
                             undelivered: .none,
                             conversation: Timeline.Conversation(
                                 sentTexts: [], statuses: [:], replies: [], streams: [:]),
-                            subscriptionNotices: []),
+                            subscriptionNotices: [], mealReminderGuide: nil),
                         firstDay: TimelineViewportTests.today, today: TimelineViewportTests.today
                     ).days
                 }
@@ -225,7 +225,7 @@ extension TimelineViewportTests {
                         goalRecords: .fixture(), rejectedLines: [], meals: [],
                         notices: [notice], usualWeighingTime: nil, undelivered: .none,
                         conversation: .none,
-                        subscriptionNotices: []),
+                        subscriptionNotices: [], mealReminderGuide: nil),
                     firstDay: TimelineViewportTests.yesterday, today: TimelineViewportTests.today)
                 card = .notice(
                     NoticeCard(notice: notice, form: .awaitingAnswer, usualWeighingTime: nil))
@@ -256,7 +256,7 @@ extension TimelineViewportTests {
                         goalRecords: .fixture(), rejectedLines: [], meals: [],
                         notices: [], usualWeighingTime: nil, undelivered: .none,
                         conversation: .none,
-                        subscriptionNotices: []),
+                        subscriptionNotices: [], mealReminderGuide: nil),
                     firstDay: TimelineViewportTests.yesterday, today: TimelineViewportTests.today)
                 viewport = TimelineViewportTests.scrolledAway()
                 instructions = viewport.reminderOpened(.timelineEnd, in: timeline)

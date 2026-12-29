@@ -11,7 +11,7 @@ struct UnansweredNoticeLineTests {
             input: Timeline.Input(
                 goalRecords: .fixture(), rejectedLines: [], meals: [],
                 notices: notices, usualWeighingTime: nil, undelivered: .none, conversation: .none,
-                subscriptionNotices: []),
+                subscriptionNotices: [], mealReminderGuide: nil),
             firstDay: CalendarDay(year: 2026, month: 9, day: 20), today: today)
     }
 

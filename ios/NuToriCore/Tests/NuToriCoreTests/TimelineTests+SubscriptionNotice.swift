@@ -25,7 +25,7 @@ extension TimelineTests {
                             kind: .freeTrialEndsSoon,
                             day: Self.threeDaysLeftDay),
                         SubscriptionNotice(kind: .freeTrialLastDay, day: Self.lastDay),
-                    ]),
+                    ], mealReminderGuide: nil),
                 firstDay: Self.firstDay, today: Self.lastDay)
         }
 

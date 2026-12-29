@@ -3,7 +3,7 @@
     import NuToriCore
 
     // UI テストは通知を置かない。許可の画面は UI テストで安定して動かせないので、許可しなかったことにして求めない
-    nonisolated struct UITestReminderCenter: MissedWeightRecordReminderCenter {
+    nonisolated struct UITestReminderCenter: RecordReminderCenter {
         func permission() async -> NotificationPermission {
             .notPermitted
         }
@@ -20,7 +20,7 @@
             []
         }
 
-        func schedule(_ reminder: MissedWeightRecordReminder) async throws {}
+        func schedule(_ reminder: RecordReminder) async throws {}
 
         func removeScheduled(ids: [UUID]) async {}
 

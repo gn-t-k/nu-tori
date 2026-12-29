@@ -268,9 +268,9 @@ struct UserEditTests {
         }
 
         @Test("その場ではヘルスケアに書き出さず、栄養の書き出しの許可を求めること")
-        func requestsNutritionAuthorization() {
+        func recordsMeal() {
             #expect(edit.healthExport == .none)
-            #expect(edit.aftermath(in: .gmt).requestsNutritionAuthorization)
+            #expect(edit.aftermath(in: .gmt).recordsMeal)
         }
     }
 
@@ -294,9 +294,9 @@ struct UserEditTests {
         }
 
         @Test("その場ではヘルスケアに書き出さず、栄養の書き出しの許可を求めること")
-        func requestsNutritionAuthorization() {
+        func recordsMeal() {
             #expect(edit.healthExport == .none)
-            #expect(edit.aftermath(in: .gmt).requestsNutritionAuthorization)
+            #expect(edit.aftermath(in: .gmt).recordsMeal)
         }
     }
 }

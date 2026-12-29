@@ -107,7 +107,7 @@
                             .sampleEstimated(.sample(on: .sampleToday, at: 7, 40)),
                         ], notices: [], usualWeighingTime: nil, undelivered: .none,
                         conversation: .none,
-                        subscriptionNotices: []),
+                        subscriptionNotices: [], mealReminderGuide: nil),
                     firstDay: startedDay,
                     today: .sampleToday)
             }
@@ -145,7 +145,7 @@
                             status: .deferredToNextDay, recordedOnThisDevice: true),
                         .sampleBlackCoffee(.sample(on: Self.day(of: .foodWithoutMacros), at: 9, 0)),
                     ], notices: [], usualWeighingTime: nil, undelivered: .none, conversation: .none,
-                    subscriptionNotices: []
+                    subscriptionNotices: [], mealReminderGuide: nil
                 ),
                 firstDay: startedDay,
                 today: .sampleToday

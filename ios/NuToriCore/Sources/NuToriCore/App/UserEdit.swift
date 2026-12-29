@@ -20,6 +20,7 @@ public enum UserEdit: Sendable {
     case resendReply(sentTextId: UUID, reason: ClientUsageEvent.ReplyRegenerateReason)
     case answerMealFeedbackQuestion(MealFeedbackAnswer)
     case setShowsMealFeedback(Bool)
+    case setRemindsMeals(Bool)
     case setRemembersFromConversation(Bool)
     case setRemembersHealthConditions(Bool)
     case addPersonalNote(String)
@@ -50,7 +51,7 @@ public enum UserEdit: Sendable {
                         entry: $0.entry, photoCount: draft.photos.count,
                         captioned: draft.caption != nil)
                 } ?? Usage.none,
-                requestsNutritionAuthorization: true)
+                recordsMeal: true)
         case .recordUsualDishMeal(let selection, _):
             return Aftermath(
                 replacing: nil, followUp: .estimation,
@@ -60,7 +61,7 @@ public enum UserEdit: Sendable {
                             filtered: selection.filtered,
                             outsideInitiallyShownCount: selection.outsideInitiallyShownCount)
                         : .mealRepeated),
-                requestsNutritionAuthorization: true)
+                recordsMeal: true)
         case .correctMealTime(let card, _):
             return Aftermath(
                 replacing: card.meal.id, followUp: .sync, usage: .written(.mealTimeCorrected))
@@ -103,6 +104,8 @@ public enum UserEdit: Sendable {
             return Aftermath(
                 replacing: sentTextId, followUp: .replies,
                 usage: .written(.replyRegenerateTapped(reason)))
+        case .setRemindsMeals:
+            return Aftermath(replacing: nil, followUp: .mealReminderSettingChanged, usage: .none)
         case .answerMealFeedbackQuestion, .setShowsMealFeedback, .setRemembersFromConversation,
             .setRemembersHealthConditions, .addPersonalNote,
             .rewritePersonalNote, .deletePersonalNote, .answerPersonalNoteQuestion,
@@ -122,7 +125,7 @@ public enum UserEdit: Sendable {
             .correctDishQuantity, .correctIngredientQuantity, .enterIngredient,
             .estimateIngredient, .deleteIngredient, .sendText, .resendReply,
             .answerMealFeedbackQuestion, .setShowsMealFeedback, .setRemembersFromConversation,
-            .setRemembersHealthConditions, .addPersonalNote,
+            .setRemindsMeals, .setRemembersHealthConditions, .addPersonalNote,
             .rewritePersonalNote, .deletePersonalNote, .answerPersonalNoteQuestion,
             .undoPersonalNoteChange, .undoMealCorrections, .answerAmountQuestion:
             .none
@@ -139,22 +142,23 @@ public enum UserEdit: Sendable {
         public let replacedRecordId: UUID?
         public let followUp: FollowUp
         public let usage: Usage
-        public let requestsNutritionAuthorization: Bool
+        public let recordsMeal: Bool
 
         init(
             replacing replacedRecordId: UUID?, followUp: FollowUp, usage: Usage,
-            requestsNutritionAuthorization: Bool = false
+            recordsMeal: Bool = false
         ) {
             self.replacedRecordId = replacedRecordId
             self.followUp = followUp
             self.usage = usage
-            self.requestsNutritionAuthorization = requestsNutritionAuthorization
+            self.recordsMeal = recordsMeal
         }
     }
 
     public enum FollowUp: Equatable, Sendable {
         case sync
         case weightRecorded
+        case mealReminderSettingChanged
         case estimation
         case replies
     }

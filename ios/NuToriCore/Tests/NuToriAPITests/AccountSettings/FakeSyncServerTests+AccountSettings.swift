@@ -37,7 +37,7 @@ extension FakeSyncServerTests {
                                     .init(
                                         id: settingsId, sendsUsageData: false,
                                         showsMealFeedback: false, remembersFromConversation: nil,
-                                        remembersHealthConditions: nil))
+                                        remembersHealthConditions: nil, remindsMeals: nil))
                             ], hasMore: false, nextAfterSequence: 2,
                             startedOn: FakeSyncServerTests.startedOn)))
         }

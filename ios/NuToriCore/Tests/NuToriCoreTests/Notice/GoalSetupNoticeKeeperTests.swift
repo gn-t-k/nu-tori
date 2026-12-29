@@ -244,7 +244,7 @@ struct GoalSetupNoticeKeeperTests {
         let keeper: GoalSetupNoticeKeeper
 
         init() throws {
-            store = .error(MissedWeightRecordWatchTests.SampleError())
+            store = .error(RecordReminderWatchTests.SampleError())
             errorReporting = .ok()
             let tokyo = try #require(TimeZone(identifier: "Asia/Tokyo"))
             keeper = GoalSetupNoticeKeeper(

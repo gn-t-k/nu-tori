@@ -49,19 +49,22 @@ struct AccountSettingsSyncKindTests {
                 .accountSettings(
                     .init(
                         id: id, sendsUsageData: true, showsMealFeedback: nil,
-                        remembersFromConversation: nil, remembersHealthConditions: nil)),
+                        remembersFromConversation: nil, remembersHealthConditions: nil,
+                        remindsMeals: nil)),
                 .unknown(kind: "note"),
                 .accountSettings(
                     .init(
                         id: id, sendsUsageData: false, showsMealFeedback: nil,
-                        remembersFromConversation: nil, remembersHealthConditions: nil)),
+                        remembersFromConversation: nil, remembersHealthConditions: nil,
+                        remindsMeals: nil)),
             ]
 
             #expect(
                 AccountSettingsSyncKind.latestSettings(in: changes)
                     == AccountSettings(
                         id: id, sendsUsageData: false, showsMealFeedback: nil,
-                        remembersFromConversation: nil, remembersHealthConditions: nil))
+                        remembersFromConversation: nil, remembersHealthConditions: nil,
+                        remindsMeals: nil))
             #expect(AccountSettingsSyncKind.latestSettings(in: []) == nil)
         }
     }
@@ -79,7 +82,8 @@ struct AccountSettingsSyncKindTests {
                     .accountSettings(
                         .init(
                             id: id, sendsUsageData: true, showsMealFeedback: nil,
-                            remembersFromConversation: nil, remembersHealthConditions: nil))
+                            remembersFromConversation: nil, remembersHealthConditions: nil,
+                            remindsMeals: nil))
                 ],
                 to: cache)
 
@@ -87,7 +91,8 @@ struct AccountSettingsSyncKindTests {
                 cache.read()
                     == AccountSettings(
                         id: id, sendsUsageData: true, showsMealFeedback: nil,
-                        remembersFromConversation: nil, remembersHealthConditions: nil))
+                        remembersFromConversation: nil, remembersHealthConditions: nil,
+                        remindsMeals: nil))
         }
 
         @Test("食後のフィードバックを出すかの答えも、キャッシュに入ること")
@@ -97,7 +102,8 @@ struct AccountSettingsSyncKindTests {
                     .accountSettings(
                         .init(
                             id: id, sendsUsageData: true, showsMealFeedback: false,
-                            remembersFromConversation: nil, remembersHealthConditions: nil))
+                            remembersFromConversation: nil, remembersHealthConditions: nil,
+                            remindsMeals: nil))
                 ],
                 to: cache)
 
@@ -111,18 +117,21 @@ struct AccountSettingsSyncKindTests {
                     .accountSettings(
                         .init(
                             id: id, sendsUsageData: true, showsMealFeedback: nil,
-                            remembersFromConversation: nil, remembersHealthConditions: nil)),
+                            remembersFromConversation: nil, remembersHealthConditions: nil,
+                            remindsMeals: nil)),
                     .accountSettings(
                         .init(
                             id: id, sendsUsageData: false, showsMealFeedback: nil,
-                            remembersFromConversation: nil, remembersHealthConditions: nil)),
+                            remembersFromConversation: nil, remembersHealthConditions: nil,
+                            remindsMeals: nil)),
                 ], to: cache)
 
             #expect(
                 cache.read()
                     == AccountSettings(
                         id: id, sendsUsageData: false, showsMealFeedback: nil,
-                        remembersFromConversation: nil, remembersHealthConditions: nil))
+                        remembersFromConversation: nil, remembersHealthConditions: nil,
+                        remindsMeals: nil))
         }
 
     }
@@ -139,7 +148,8 @@ struct AccountSettingsSyncKindTests {
                     .accountSettings(
                         .init(
                             id: id, sendsUsageData: true, showsMealFeedback: nil,
-                            remembersFromConversation: nil, remembersHealthConditions: nil))
+                            remembersFromConversation: nil, remembersHealthConditions: nil,
+                            remindsMeals: nil))
                 ],
                 to: cache)
         }
@@ -152,7 +162,8 @@ struct AccountSettingsSyncKindTests {
                 cache.read()
                     == AccountSettings(
                         id: id, sendsUsageData: true, showsMealFeedback: nil,
-                        remembersFromConversation: nil, remembersHealthConditions: nil))
+                        remembersFromConversation: nil, remembersHealthConditions: nil,
+                        remindsMeals: nil))
         }
 
         @Test("空にすると、設定がキャッシュから無くなること")

@@ -25,6 +25,7 @@ extension SyncChange {
         case .sentTextStatus: .sentTextStatus
         case .subscriptionStatus: .subscriptionStatus
         case .usualDishes, .usualDishesAbsence: .usualDishes
+        case .usualMealTimes, .usualMealTimesAbsence: .usualMealTimes
         case .usualWeighingTime: .usualWeighingTime
         case .weeklyReview: .weeklyReview
         case .weightTrend, .weightTrendAbsence: .weightTrend

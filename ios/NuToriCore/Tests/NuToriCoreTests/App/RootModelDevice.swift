@@ -25,6 +25,8 @@ struct RootModelDevice {
         termsAgreementRequired: Bool = false,
         healthStore: HealthStoreMock = .unresponsive(),
         healthState: HealthSyncState = .initial,
+        reminderCenter: RecordReminderCenterMock = .ok(),
+        reminderHistory: MealReminderHistoryStoreMock = .ok(),
         seed: (RecordCacheMock) throws -> Void = { _ in }
     ) throws {
         let clock = SteppingClock()
@@ -75,9 +77,10 @@ struct RootModelDevice {
             timeZone: { Self.tokyo },
             analyticsFlushTimeout: .milliseconds(50)
         )
-        let missedWeightRecordWatch = MissedWeightRecordWatch(
+        let recordReminderWatch = RecordReminderWatch(
             cache: store,
-            center: MissedWeightRecordReminderCenterMock.ok(),
+            center: reminderCenter,
+            history: reminderHistory,
             timeZone: { Self.tokyo },
             now: { now },
             errorReporting: errorReporting
@@ -107,7 +110,7 @@ struct RootModelDevice {
             watchReply: { try await client.watchReply(sentTextId: $0) },
             reflection: reflector,
             accountSession: accountSession,
-            missedWeightRecordWatch: missedWeightRecordWatch,
+            recordReminderWatch: recordReminderWatch,
             goalSetupNoticeKeeper: GoalSetupNoticeKeeper(
                 cache: store, timeZone: { Self.tokyo }, now: { now },
                 errorReporting: errorReporting),
@@ -131,7 +134,7 @@ struct RootModelDevice {
             recordSync: recordSync,
             reflector: reflector,
             health: health,
-            missedWeightRecordWatch: missedWeightRecordWatch,
+            recordReminderWatch: recordReminderWatch,
             composerDraft: ComposerDraftKeeper(
                 photos: mealPhotos, isRecorded: { await recordSync.hasMeal(id: $0) },
                 errorReporting: errorReporting, now: { .addedAt }),

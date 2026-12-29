@@ -106,9 +106,10 @@ struct RootView: View {
                 reminderLanding: model.reminderLanding,
                 noteReminderLanded: { model.noteReminderLanded() },
                 quickStart: model.quickStart,
+                firstMealReminderAt: model.firstMealReminderAt,
                 noteQuickStarted: { model.noteQuickStarted() },
                 requestNotificationPermission: {
-                    await model.requestNotificationPermissionAfterWeightRecorded()
+                    await model.requestNotificationPermissionAfterRecorded()
                 },
                 prepareWeightEntry: { await model.prepareWeightEntry() },
                 performEdit: { await model.perform($0) },
@@ -119,6 +120,7 @@ struct RootView: View {
                     turnOnUsageData: { await model.turnOnUsageData() },
                     turnOffUsageData: { await model.turnOffUsageData() },
                     setShowsMealFeedback: { _ = await model.perform(.setShowsMealFeedback($0)) },
+                    setRemindsMeals: { _ = await model.perform(.setRemindsMeals($0)) },
                     performPersonalNoteEdit: { await model.perform($0) },
                     signOut: { await model.signOut() },
                     hasPendingWrites: { await model.hasPendingWrites() },

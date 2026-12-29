@@ -87,9 +87,10 @@ struct RecordSyncDevice {
                 analytics: .ok(log: CallLog()),
                 errorReporting: errorReporting
             ).session(),
-            missedWeightRecordWatch: MissedWeightRecordWatch(
+            recordReminderWatch: RecordReminderWatch(
                 cache: store,
-                center: MissedWeightRecordReminderCenterMock.ok(),
+                center: RecordReminderCenterMock.ok(),
+                history: MealReminderHistoryStoreMock.ok(),
                 timeZone: { tokyo },
                 now: { now },
                 errorReporting: errorReporting

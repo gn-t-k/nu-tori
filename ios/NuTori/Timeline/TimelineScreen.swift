@@ -166,8 +166,13 @@ struct TimelineScreen: View {
             switch start {
             case .camera: send(.cameraTapped(canAddPhoto: composerDraft.canAddPhoto))
             case .weightEntry: send(.weightEntryTapped)
+            case .mealWriting: send(.mealWritingRequested)
             }
             noteQuickStarted()
+        }
+        .onChange(of: snapshot.hasWrittenMeal) { had, has in
+            guard had == false, has == true else { return }
+            Task { await requestNotificationPermission() }
         }
         .onChange(of: isCameraShowing) { _, showing in
             cameraShowingChanged(to: showing)
@@ -593,6 +598,9 @@ struct TimelineScreen: View {
                     }
                 }
             }
+        case .mealReminderGuide:
+            MealReminderGuideCard { send(.accountTapped) }
+                .id(item.id)
         case .subscriptionNotice(let notice):
             SubscriptionNoticeCard(notice: notice) {
                 send(.paywallRequested(.noticeCard))

@@ -1,6 +1,6 @@
 public import Foundation
 
-public protocol MissedWeightRecordReminderCenter: Sendable {
+public protocol RecordReminderCenter: Sendable {
     func permission() async -> NotificationPermission
 
     func requestPermission() async throws -> Bool
@@ -9,7 +9,7 @@ public protocol MissedWeightRecordReminderCenter: Sendable {
 
     func deliveredIds() async -> [UUID]
 
-    func schedule(_ reminder: MissedWeightRecordReminder) async throws
+    func schedule(_ reminder: RecordReminder) async throws
 
     func removeScheduled(ids: [UUID]) async
 

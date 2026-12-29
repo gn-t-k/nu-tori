@@ -33,6 +33,8 @@ public enum SyncChange: Sendable, Equatable {
     case subscriptionStatus(SyncedSubscriptionStatus)
     case usualDishes(SyncedUsualDishes)
     case usualDishesAbsence
+    case usualMealTimes(SyncedUsualMealTimes)
+    case usualMealTimesAbsence
     case usualWeighingTime(SyncedUsualWeighingTime)
     case weightTrend(SyncedWeightTrend)
     case weightTrendAbsence

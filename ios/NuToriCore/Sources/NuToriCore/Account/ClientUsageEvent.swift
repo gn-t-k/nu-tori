@@ -25,6 +25,7 @@ public enum ClientUsageEvent: Sendable, Equatable {
     case dishDeleted
     case unansweredNoticeLineTapped
     case missedWeightReminderOpened(hadNotice: Bool)
+    case mealReminderOpened(MealReminderPrompt)
     case notificationPermissionRequested(granted: Bool)
     case notificationSettingsOpened
     case textSent(length: Int)
@@ -144,6 +145,7 @@ public enum ClientUsageEvent: Sendable, Equatable {
         case .dishDeleted: "dish_deleted"
         case .unansweredNoticeLineTapped: "unanswered_notice_line_tapped"
         case .missedWeightReminderOpened: "missed_weight_reminder_opened"
+        case .mealReminderOpened: "meal_reminder_opened"
         case .notificationPermissionRequested: "notification_permission_requested"
         case .notificationSettingsOpened: "notification_settings_opened"
         case .textSent: "text_sent"
@@ -175,7 +177,7 @@ public enum ClientUsageEvent: Sendable, Equatable {
             .cameraPermissionNoticeShown,
             .mealDeleted, .mealTimeCorrected, .dishCorrected, .dishAdded, .dishDeleted,
             .unansweredNoticeLineTapped,
-            .missedWeightReminderOpened,
+            .missedWeightReminderOpened, .mealReminderOpened,
             .notificationPermissionRequested, .notificationSettingsOpened, .textSent,
             .resentAsConversation, .replyRegenerateTapped, .replyFirstTextShown,
             .replyMealOpened, .goalSetup, .weeklyReviewOpened, .goalScreenOpened,
@@ -224,6 +226,8 @@ public enum ClientUsageEvent: Sendable, Equatable {
             ]
         case .missedWeightReminderOpened(let hadNotice):
             ["had_notice": .flag(hadNotice)]
+        case .mealReminderOpened(let prompt):
+            ["prompt": .token(prompt.rawValue)]
         case .notificationPermissionRequested(let granted):
             ["granted": .flag(granted)]
         case .textSent(let length):

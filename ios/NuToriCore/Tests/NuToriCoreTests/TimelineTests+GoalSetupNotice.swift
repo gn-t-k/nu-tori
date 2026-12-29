@@ -14,7 +14,7 @@ extension TimelineTests {
                     goalRecords: .fixture(), rejectedLines: [], meals: meals,
                     notices: notices, usualWeighingTime: nil, undelivered: .none,
                     conversation: .none,
-                    subscriptionNotices: []),
+                    subscriptionNotices: [], mealReminderGuide: nil),
                 firstDay: CalendarDay(year: 2026, month: 9, day: 20), today: today)
         }
 

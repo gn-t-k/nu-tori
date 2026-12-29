@@ -4,7 +4,7 @@ import NuToriTestSupport
 import Testing
 
 @Suite("記録忘れの見張り")
-struct MissedWeightRecordWatchTests {
+struct RecordReminderWatchTests {
     struct SampleError: Error {}
 
     static func id(_ day: Int) -> UUID {
@@ -13,15 +13,17 @@ struct MissedWeightRecordWatchTests {
 
     static func watch(
         store: any SyncBox & RecordCacheReading,
-        center: MissedWeightRecordReminderCenterMock = .ok(),
+        center: RecordReminderCenterMock = .ok(),
+        history: MealReminderHistoryStoreMock = .ok(),
         now: String,
         errorReporting: ErrorReportingSessionMock = .ok()
-    ) throws -> MissedWeightRecordWatch {
+    ) throws -> RecordReminderWatch {
         let tokyo = try #require(TimeZone(identifier: "Asia/Tokyo"))
         let now = try Date(now, strategy: .iso8601)
-        return MissedWeightRecordWatch(
+        return RecordReminderWatch(
             cache: store,
             center: center,
+            history: history,
             timeZone: { tokyo },
             now: { now },
             errorReporting: errorReporting
@@ -33,13 +35,13 @@ struct MissedWeightRecordWatchTests {
         @Suite("初回の取得を終え、今日の体重記録が無く、今日の通知の時刻を過ぎたとき")
         struct DueToday {
             let store: SyncBoxMock<RecordCacheMock>
-            let center: MissedWeightRecordReminderCenterMock
-            let watch: MissedWeightRecordWatch
+            let center: RecordReminderCenterMock
+            let watch: RecordReminderWatch
 
             init() throws {
                 store = try .ok(state: .fixture(hasCompletedInitialPull: true))
                 center = .ok()
-                watch = try MissedWeightRecordWatchTests.watch(
+                watch = try RecordReminderWatchTests.watch(
                     store: store, center: center, now: "2026-09-22T09:00:00+09:00")
             }
 
@@ -54,7 +56,7 @@ struct MissedWeightRecordWatchTests {
                         .pending(added: 1, removed: 0), .cache(changes: 1, afterSequence: nil),
                     ])
                 #expect(
-                    store.cache.notices[MissedWeightRecordWatchTests.id(22)]?.issuedAt
+                    store.cache.notices[RecordReminderWatchTests.id(22)]?.issuedAt
                         == (try Date("2026-09-22T08:00:00+09:00", strategy: .iso8601)))
             }
 
@@ -62,8 +64,8 @@ struct MissedWeightRecordWatchTests {
             func schedulesFromTomorrow() async {
                 await watch.refresh(after: .reminderTapped)
 
-                #expect(!center.scheduled.contains(MissedWeightRecordWatchTests.id(22)))
-                #expect(center.scheduled.contains(MissedWeightRecordWatchTests.id(23)))
+                #expect(!center.scheduled.contains(RecordReminderWatchTests.id(22)))
+                #expect(center.scheduled.contains(RecordReminderWatchTests.id(23)))
             }
 
             @Test("次に知らせを出すかを決める時刻として、明日の通知の時刻を返すこと")
@@ -79,11 +81,11 @@ struct MissedWeightRecordWatchTests {
         @Suite("今日の知らせをもう出したとき")
         struct AlreadyIssued {
             let store: SyncBoxMock<RecordCacheMock>
-            let watch: MissedWeightRecordWatch
+            let watch: RecordReminderWatch
 
             init() async throws {
                 store = try .ok(state: .fixture(hasCompletedInitialPull: true))
-                watch = try MissedWeightRecordWatchTests.watch(
+                watch = try RecordReminderWatchTests.watch(
                     store: store, now: "2026-09-22T09:00:00+09:00")
                 await watch.refresh(after: .reminderTapped)
             }
@@ -100,11 +102,11 @@ struct MissedWeightRecordWatchTests {
         @Suite("知らせを出す時機で、読むあいだにほかの出来事が割り込めるとき")
         struct Overlapping {
             let store: SyncBoxMock<RecordCacheMock>
-            let watch: MissedWeightRecordWatch
+            let watch: RecordReminderWatch
 
             init() throws {
                 store = try .ok(state: .fixture(hasCompletedInitialPull: true))
-                watch = try MissedWeightRecordWatchTests.watch(
+                watch = try RecordReminderWatchTests.watch(
                     store: YieldingSyncBoxMock(store), now: "2026-09-22T09:00:00+09:00")
             }
 
@@ -122,13 +124,13 @@ struct MissedWeightRecordWatchTests {
         @Suite("初回の取得を終えていないとき")
         struct BeforeInitialPull {
             let store: SyncBoxMock<RecordCacheMock>
-            let center: MissedWeightRecordReminderCenterMock
-            let watch: MissedWeightRecordWatch
+            let center: RecordReminderCenterMock
+            let watch: RecordReminderWatch
 
             init() throws {
                 store = try .ok(state: .fixture(hasCompletedInitialPull: false))
                 center = .ok()
-                watch = try MissedWeightRecordWatchTests.watch(
+                watch = try RecordReminderWatchTests.watch(
                     store: store, center: center, now: "2026-09-22T09:00:00+09:00")
             }
 
@@ -145,18 +147,18 @@ struct MissedWeightRecordWatchTests {
             func schedulesReminders() async {
                 await watch.refresh(after: .reminderTapped)
 
-                #expect(center.scheduled.contains(MissedWeightRecordWatchTests.id(23)))
+                #expect(center.scheduled.contains(RecordReminderWatchTests.id(23)))
             }
         }
 
         @Suite("答えていない今日の知らせがあり、今日の体重記録が届いたとき")
         struct RecordedAfterNotice {
             let store: SyncBoxMock<RecordCacheMock>
-            let watch: MissedWeightRecordWatch
+            let watch: RecordReminderWatch
 
             init() async throws {
                 store = try .ok(state: .fixture(hasCompletedInitialPull: true))
-                watch = try MissedWeightRecordWatchTests.watch(
+                watch = try RecordReminderWatchTests.watch(
                     store: store, now: "2026-09-22T09:00:00+09:00")
                 await watch.refresh(after: .reminderTapped)
                 store.cache.weightRecordCache.upsert(
@@ -171,7 +173,7 @@ struct MissedWeightRecordWatchTests {
                 #expect(enqueued)
                 #expect(store.entries.map(\.kind) == [.notice, .notice])
                 #expect(
-                    store.cache.notices[MissedWeightRecordWatchTests.id(22)]?.response
+                    store.cache.notices[RecordReminderWatchTests.id(22)]?.response
                         == Notice.Response(
                             respondedAt: try Date("2026-09-22T09:00:00+09:00", strategy: .iso8601),
                             timeZone: try #require(TimeZone(identifier: "Asia/Tokyo"))))
@@ -181,11 +183,11 @@ struct MissedWeightRecordWatchTests {
         @Suite("今日の体重記録で、今日の知らせにもう答えたとき")
         struct AlreadyResponded {
             let store: SyncBoxMock<RecordCacheMock>
-            let watch: MissedWeightRecordWatch
+            let watch: RecordReminderWatch
 
             init() async throws {
                 store = try .ok(state: .fixture(hasCompletedInitialPull: true))
-                watch = try MissedWeightRecordWatchTests.watch(
+                watch = try RecordReminderWatchTests.watch(
                     store: store, now: "2026-09-22T09:00:00+09:00")
                 await watch.refresh(after: .reminderTapped)
                 store.cache.weightRecordCache.upsert(
@@ -209,11 +211,11 @@ struct MissedWeightRecordWatchTests {
         @Suite("今日の通知の時刻を過ぎ、今日の体重記録も知らせも無いとき")
         struct DueToday {
             let store: SyncBoxMock<RecordCacheMock>
-            let watch: MissedWeightRecordWatch
+            let watch: RecordReminderWatch
 
             init() throws {
                 store = try .ok(state: .fixture(hasCompletedInitialPull: true))
-                watch = try MissedWeightRecordWatchTests.watch(
+                watch = try RecordReminderWatchTests.watch(
                     store: store, now: "2026-09-22T09:00:00+09:00")
             }
 
@@ -230,11 +232,11 @@ struct MissedWeightRecordWatchTests {
         @Suite("答えていない今日の知らせがあり、ヘルスケアから今日の体重記録を読み込んだとき")
         struct RecordedAfterNotice {
             let store: SyncBoxMock<RecordCacheMock>
-            let watch: MissedWeightRecordWatch
+            let watch: RecordReminderWatch
 
             init() async throws {
                 store = try .ok(state: .fixture(hasCompletedInitialPull: true))
-                watch = try MissedWeightRecordWatchTests.watch(
+                watch = try RecordReminderWatchTests.watch(
                     store: store, now: "2026-09-22T09:00:00+09:00")
                 await watch.refresh(after: .reminderTapped)
                 store.cache.weightRecordCache.upsert(
@@ -248,7 +250,7 @@ struct MissedWeightRecordWatchTests {
 
                 #expect(enqueued)
                 #expect(store.entries.map(\.kind) == [.notice, .notice])
-                #expect(store.cache.notices[MissedWeightRecordWatchTests.id(22)]?.response != nil)
+                #expect(store.cache.notices[RecordReminderWatchTests.id(22)]?.response != nil)
             }
         }
     }
@@ -258,11 +260,11 @@ struct MissedWeightRecordWatchTests {
         @Suite("答えていない今日の知らせがあり、今日の体重記録が入ったとき")
         struct RecordedAfterNotice {
             let store: SyncBoxMock<RecordCacheMock>
-            let watch: MissedWeightRecordWatch
+            let watch: RecordReminderWatch
 
             init() async throws {
                 store = try .ok(state: .fixture(hasCompletedInitialPull: true))
-                watch = try MissedWeightRecordWatchTests.watch(
+                watch = try RecordReminderWatchTests.watch(
                     store: store, now: "2026-09-22T09:00:00+09:00")
                 await watch.refresh(after: .reminderTapped)
                 store.cache.weightRecordCache.upsert(
@@ -292,12 +294,12 @@ struct MissedWeightRecordWatchTests {
     struct Rescheduling {
         @Suite("許可していて、前に置いた予約が残り、明日の体重記録があるとき")
         struct Permitted {
-            let center: MissedWeightRecordReminderCenterMock
-            let watch: MissedWeightRecordWatch
+            let center: RecordReminderCenterMock
+            let watch: RecordReminderWatch
 
             init() throws {
-                center = .ok(scheduled: [MissedWeightRecordWatchTests.id(21)])
-                watch = try MissedWeightRecordWatchTests.watch(
+                center = .ok(scheduled: [RecordReminderWatchTests.id(21)])
+                watch = try RecordReminderWatchTests.watch(
                     store: SyncBoxMock<RecordCacheMock>.ok(records: [
                         .manual(72.4, at: "2026-09-23T07:10:00+09:00", in: "Asia/Tokyo")
                     ]),
@@ -308,16 +310,16 @@ struct MissedWeightRecordWatchTests {
             func removesPreviousReminders() async {
                 await watch.refresh(after: .clockChanged)
 
-                #expect(!center.scheduled.contains(MissedWeightRecordWatchTests.id(21)))
+                #expect(!center.scheduled.contains(RecordReminderWatchTests.id(21)))
             }
 
             @Test("今日から予約し、体重記録のある明日は予約しないこと")
             func schedulesThePlan() async {
                 await watch.refresh(after: .clockChanged)
 
-                #expect(center.scheduled.contains(MissedWeightRecordWatchTests.id(22)))
-                #expect(!center.scheduled.contains(MissedWeightRecordWatchTests.id(23)))
-                #expect(center.scheduled.contains(MissedWeightRecordWatchTests.id(24)))
+                #expect(center.scheduled.contains(RecordReminderWatchTests.id(22)))
+                #expect(!center.scheduled.contains(RecordReminderWatchTests.id(23)))
+                #expect(center.scheduled.contains(RecordReminderWatchTests.id(24)))
             }
 
             @Test("次に知らせを出すかを決める時刻として、今日の通知の時刻を返すこと")
@@ -332,14 +334,14 @@ struct MissedWeightRecordWatchTests {
 
         @Suite("通知センターに、体重記録のある日の通知と無い日の通知が残っているとき")
         struct DeliveredReminders {
-            let center: MissedWeightRecordReminderCenterMock
-            let watch: MissedWeightRecordWatch
+            let center: RecordReminderCenterMock
+            let watch: RecordReminderWatch
 
             init() throws {
                 center = .ok(delivered: [
-                    MissedWeightRecordWatchTests.id(20), MissedWeightRecordWatchTests.id(21),
+                    RecordReminderWatchTests.id(20), RecordReminderWatchTests.id(21),
                 ])
-                watch = try MissedWeightRecordWatchTests.watch(
+                watch = try RecordReminderWatchTests.watch(
                     store: SyncBoxMock<RecordCacheMock>.ok(records: [
                         .manual(72.4, at: "2026-09-21T21:00:00+09:00", in: "Asia/Tokyo")
                     ]),
@@ -350,19 +352,19 @@ struct MissedWeightRecordWatchTests {
             func removesRecordedDays() async {
                 await watch.refresh(after: .healthImported)
 
-                #expect(center.delivered == [MissedWeightRecordWatchTests.id(20)])
+                #expect(center.delivered == [RecordReminderWatchTests.id(20)])
             }
         }
 
         @Suite("通知を許可していないとき")
         struct NotPermitted {
-            let center: MissedWeightRecordReminderCenterMock
-            let watch: MissedWeightRecordWatch
+            let center: RecordReminderCenterMock
+            let watch: RecordReminderWatch
 
             init() throws {
                 center = .ok(
-                    permission: .notPermitted, scheduled: [MissedWeightRecordWatchTests.id(21)])
-                watch = try MissedWeightRecordWatchTests.watch(
+                    permission: .notPermitted, scheduled: [RecordReminderWatchTests.id(21)])
+                watch = try RecordReminderWatchTests.watch(
                     store: SyncBoxMock<RecordCacheMock>.ok(), center: center,
                     now: "2026-09-22T07:00:00+09:00")
             }
@@ -385,11 +387,11 @@ struct MissedWeightRecordWatchTests {
         @Suite("予約に失敗したとき")
         struct ScheduleFails {
             let errorReporting: ErrorReportingSessionMock
-            let watch: MissedWeightRecordWatch
+            let watch: RecordReminderWatch
 
             init() throws {
                 errorReporting = .ok()
-                watch = try MissedWeightRecordWatchTests.watch(
+                watch = try RecordReminderWatchTests.watch(
                     store: SyncBoxMock<RecordCacheMock>.ok(), center: .error(SampleError()),
                     now: "2026-09-22T07:00:00+09:00",
                     errorReporting: errorReporting)
@@ -406,14 +408,14 @@ struct MissedWeightRecordWatchTests {
 
     @Suite("キャッシュを読めないとき")
     struct CacheUnreadable {
-        let center: MissedWeightRecordReminderCenterMock
+        let center: RecordReminderCenterMock
         let errorReporting: ErrorReportingSessionMock
-        let watch: MissedWeightRecordWatch
+        let watch: RecordReminderWatch
 
         init() throws {
-            center = .ok(scheduled: [MissedWeightRecordWatchTests.id(21)])
+            center = .ok(scheduled: [RecordReminderWatchTests.id(21)])
             errorReporting = .ok()
-            watch = try MissedWeightRecordWatchTests.watch(
+            watch = try RecordReminderWatchTests.watch(
                 store: SyncBoxMock<RecordCacheMock>.error(SampleError()), center: center,
                 now: "2026-09-22T09:00:00+09:00",
                 errorReporting: errorReporting)
@@ -438,20 +440,20 @@ struct MissedWeightRecordWatchTests {
         func keepsPreviousReminders() async {
             await watch.refresh(after: .reminderTapped)
 
-            #expect(center.scheduled == [MissedWeightRecordWatchTests.id(21)])
+            #expect(center.scheduled == [RecordReminderWatchTests.id(21)])
         }
     }
 
     @Suite("サインアウトとアカウントの削除で外すとき")
     struct RemoveAll {
-        let center: MissedWeightRecordReminderCenterMock
-        let watch: MissedWeightRecordWatch
+        let center: RecordReminderCenterMock
+        let watch: RecordReminderWatch
 
         init() throws {
             center = .ok(
-                scheduled: [MissedWeightRecordWatchTests.id(23)],
-                delivered: [MissedWeightRecordWatchTests.id(21)])
-            watch = try MissedWeightRecordWatchTests.watch(
+                scheduled: [RecordReminderWatchTests.id(23)],
+                delivered: [RecordReminderWatchTests.id(21)])
+            watch = try RecordReminderWatchTests.watch(
                 store: SyncBoxMock<RecordCacheMock>.ok(), center: center,
                 now: "2026-09-22T07:00:00+09:00")
         }
@@ -466,10 +468,10 @@ struct MissedWeightRecordWatchTests {
 
         @Suite("前に次の時刻を決めていたとき")
         struct AfterDecidingNoticeTime {
-            let watch: MissedWeightRecordWatch
+            let watch: RecordReminderWatch
 
             init() async throws {
-                watch = try MissedWeightRecordWatchTests.watch(
+                watch = try RecordReminderWatchTests.watch(
                     store: SyncBoxMock<RecordCacheMock>.ok(), now: "2026-09-22T07:00:00+09:00")
                 await watch.refresh(after: .clockChanged)
                 try #require(await watch.nextNoticeTime() != nil)
@@ -488,12 +490,12 @@ struct MissedWeightRecordWatchTests {
     struct RequestPermission {
         @Suite("まだ求めておらず、許可したとき")
         struct NotYetRequested {
-            let center: MissedWeightRecordReminderCenterMock
-            let watch: MissedWeightRecordWatch
+            let center: RecordReminderCenterMock
+            let watch: RecordReminderWatch
 
             init() throws {
                 center = .ok(permission: .notYetRequested, grantsPermission: true)
-                watch = try MissedWeightRecordWatchTests.watch(
+                watch = try RecordReminderWatchTests.watch(
                     store: SyncBoxMock<RecordCacheMock>.ok(), center: center,
                     now: "2026-09-22T07:00:00+09:00")
             }
@@ -509,18 +511,18 @@ struct MissedWeightRecordWatchTests {
             func reschedules() async {
                 await watch.requestPermissionIfNotYetRequested()
 
-                #expect(center.scheduled.contains(MissedWeightRecordWatchTests.id(22)))
+                #expect(center.scheduled.contains(RecordReminderWatchTests.id(22)))
             }
         }
 
         @Suite("前に許可しなかったとき")
         struct AlreadyDenied {
-            let center: MissedWeightRecordReminderCenterMock
-            let watch: MissedWeightRecordWatch
+            let center: RecordReminderCenterMock
+            let watch: RecordReminderWatch
 
             init() throws {
                 center = .ok(permission: .notPermitted)
-                watch = try MissedWeightRecordWatchTests.watch(
+                watch = try RecordReminderWatchTests.watch(
                     store: SyncBoxMock<RecordCacheMock>.ok(), center: center,
                     now: "2026-09-22T07:00:00+09:00")
             }
@@ -537,11 +539,11 @@ struct MissedWeightRecordWatchTests {
         @Suite("まだ求めておらず、許可を求められないとき")
         struct RequestFails {
             let errorReporting: ErrorReportingSessionMock
-            let watch: MissedWeightRecordWatch
+            let watch: RecordReminderWatch
 
             init() throws {
                 errorReporting = .ok()
-                watch = try MissedWeightRecordWatchTests.watch(
+                watch = try RecordReminderWatchTests.watch(
                     store: SyncBoxMock<RecordCacheMock>.ok(),
                     center: .permissionRequestError(SampleError()),
                     now: "2026-09-22T07:00:00+09:00", errorReporting: errorReporting)
@@ -560,6 +562,76 @@ struct MissedWeightRecordWatchTests {
 
                 #expect(errorReporting.reported == [.notificationPermissionRequest])
             }
+        }
+    }
+
+    @Suite("食事の時刻をまだ学べていない人が、朝7時に開いたとき")
+    struct MealHabit {
+        let center = RecordReminderCenterMock.ok()
+        let history = MealReminderHistoryStoreMock.ok()
+        let store: SyncBoxMock<RecordCacheMock>
+        let watch: RecordReminderWatch
+
+        init() async throws {
+            store = try .ok(state: .fixture(hasCompletedInitialPull: true))
+            watch = try RecordReminderWatchTests.watch(
+                store: store, center: center, history: history,
+                now: "2026-09-22T07:00:00+09:00")
+            await watch.noteAppOpened()
+            await watch.refresh(after: .synced)
+        }
+
+        @Test("食事の通知を出す3日は体重の通知を重ねず、そのあとの日は体重の通知を予約すること")
+        func oneNotificationPerMorning() {
+            #expect(center.scheduledMealCount == 3)
+            #expect(!center.scheduled.contains(RecordReminderWatchTests.id(24)))
+            #expect(center.scheduled.contains(RecordReminderWatchTests.id(25)))
+        }
+
+        @Test("体重の知らせを出すかを決める時刻は、通知を譲っても変えないこと")
+        func keepsNoticeTime() async throws {
+            #expect(
+                await watch.nextNoticeTime()
+                    == (try Date("2026-09-22T08:00:00+09:00", strategy: .iso8601)))
+        }
+
+        @Test("届いたあとに開くと、最初に届いた時刻を返し、組み直しても変えないこと")
+        func remembersFirstNotification() async throws {
+            let first = try Date("2026-09-22T08:00:00+09:00", strategy: .iso8601)
+            let later = try RecordReminderWatchTests.watch(
+                store: store, center: center, history: history,
+                now: "2026-09-22T12:00:00+09:00")
+
+            #expect(await later.noteAppOpened() == first)
+
+            await later.refresh(after: .synced)
+
+            #expect(await later.noteAppOpened() == first)
+        }
+
+        @Test("サインアウトで片付けると、食事の通知も、届いた覚えも残さないこと")
+        func forgetsOnRemoval() async {
+            await watch.removeAll()
+
+            #expect(center.scheduled.isEmpty)
+            #expect(history.read() == .empty)
+        }
+    }
+
+    @Suite("初回の取得を終えていない人が開いたとき")
+    struct MealsNotPulledYet {
+        @Test("食事の記録がそろっていないので、食事の通知を予約しないこと")
+        func schedulesNoMeals() async throws {
+            let center = RecordReminderCenterMock.ok()
+            let watch = try RecordReminderWatchTests.watch(
+                store: try SyncBoxMock<RecordCacheMock>.ok(
+                    state: .fixture(hasCompletedInitialPull: false)),
+                center: center, now: "2026-09-22T07:00:00+09:00")
+            await watch.noteAppOpened()
+
+            await watch.refresh(after: .synced)
+
+            #expect(center.scheduledMealCount == 0)
         }
     }
 }

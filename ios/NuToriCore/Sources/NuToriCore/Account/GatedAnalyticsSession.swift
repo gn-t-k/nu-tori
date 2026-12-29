@@ -26,7 +26,7 @@ public actor GatedAnalyticsSession: AnalyticsSession {
             .cameraPermissionNoticeShown,
             .mealDeleted, .mealTimeCorrected, .dishCorrected, .dishAdded, .dishDeleted,
             .unansweredNoticeLineTapped,
-            .missedWeightReminderOpened,
+            .missedWeightReminderOpened, .mealReminderOpened,
             .notificationPermissionRequested, .notificationSettingsOpened, .textSent,
             .resentAsConversation, .replyRegenerateTapped, .replyFirstTextShown,
             .replyMealOpened, .goalSetup, .weeklyReviewOpened, .goalScreenOpened,

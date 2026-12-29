@@ -1,15 +1,17 @@
 public import Foundation
 
-public actor MissedWeightRecordWatch {
+public actor RecordReminderWatch {
     public init(
         cache: any SyncBox & RecordCacheReading,
-        center: any MissedWeightRecordReminderCenter,
+        center: any RecordReminderCenter,
+        history: any MealReminderHistoryStore,
         timeZone: @escaping @Sendable () -> TimeZone,
         now: @escaping @Sendable () -> Date,
         errorReporting: any ErrorReportingSession
     ) {
         self.cache = cache
         self.center = center
+        self.history = history
         self.timeZone = timeZone
         self.now = now
         self.errorReporting = errorReporting
@@ -24,6 +26,7 @@ public actor MissedWeightRecordWatch {
         case weightEntryOpening
         case clockChanged
         case healthImported
+        case mealReminderSettingChanged
     }
 
     @discardableResult
@@ -33,6 +36,11 @@ public actor MissedWeightRecordWatch {
 
     public func nextNoticeTime() async -> Date? {
         await inOrder { await $0.decidedNoticeTime }
+    }
+
+    @discardableResult
+    public func noteAppOpened() async -> Date? {
+        await inOrder { await $0.firstMealNotificationTime(openedAt: $0.now()) }
     }
 
     public func removeAll() async {
@@ -65,7 +73,8 @@ public actor MissedWeightRecordWatch {
     }
 
     private let cache: any SyncBox & RecordCacheReading
-    private let center: any MissedWeightRecordReminderCenter
+    private let center: any RecordReminderCenter
+    private let history: any MealReminderHistoryStore
     private let timeZone: @Sendable () -> TimeZone
     private let now: @Sendable () -> Date
     private let errorReporting: any ErrorReportingSession
@@ -83,10 +92,14 @@ public actor MissedWeightRecordWatch {
         let weightRecords: [WeightRecord]
         let notices: [Notice]
         let usualWeighingTime: UsualWeighingTime?
+        let meals: [Meal]
+        let usualMealTimes: UsualMealTimes?
+        let accountSettings: AccountSettings?
+        let subscriptionStatus: SubscriptionStatus?
     }
 
     private func inOrder<T: Sendable>(
-        _ work: @escaping @Sendable (MissedWeightRecordWatch) async -> T
+        _ work: @escaping @Sendable (RecordReminderWatch) async -> T
     ) async -> T {
         let previous = lastInOrder
         let task = Task {
@@ -105,7 +118,11 @@ public actor MissedWeightRecordWatch {
                     ?? false,
                 weightRecords: try await cache.weightRecords(),
                 notices: try await cache.notices(),
-                usualWeighingTime: try await cache.usualWeighingTime()
+                usualWeighingTime: try await cache.usualWeighingTime(),
+                meals: try await cache.meals(),
+                usualMealTimes: try await cache.usualMealTimes(),
+                accountSettings: try await cache.accountSettings(),
+                subscriptionStatus: try await cache.subscriptionStatus()
             )
         } catch {
             await errorReporting.report(error, as: .cacheRead)
@@ -129,7 +146,12 @@ public actor MissedWeightRecordWatch {
             enqueued = await enqueueNoticeWrites(
                 responding: plan.noticesToRespond, issuing: nil, now: now, timeZone: timeZone)
         }
-        await replaceReminders(with: plan)
+        let mealPlan = MealReminderPlan(
+            meals: materials.meals, usualMealTimes: materials.usualMealTimes,
+            settings: materials.accountSettings, subscriptionStatus: materials.subscriptionStatus,
+            lastOpenedAt: materials.hasCompletedInitialPull ? history.read().lastOpenedAt : nil,
+            now: now, timeZone: timeZone)
+        await replaceReminders(with: plan, and: mealPlan, now: now)
         decidedNoticeTime = plan.nextNoticeTime
         return enqueued
     }
@@ -163,14 +185,26 @@ public actor MissedWeightRecordWatch {
         return enqueued
     }
 
-    private func replaceReminders(with plan: MissedWeightRecordPlan) async {
+    private func replaceReminders(
+        with weightPlan: MissedWeightRecordPlan, and mealPlan: MealReminderPlan, now: Date
+    ) async {
         await center.removeScheduled(ids: await center.scheduledIds())
-        let deliveredToRemove = plan.deliveredIdsToRemove(from: await center.deliveredIds())
+        let delivered = await center.deliveredIds()
+        let deliveredToRemove =
+            weightPlan.deliveredIdsToRemove(from: delivered)
+            + mealPlan.deliveredIdsToRemove(from: delivered)
         if !deliveredToRemove.isEmpty {
             await center.removeDelivered(ids: deliveredToRemove)
         }
-        guard await center.permission() == .permitted else { return }
-        for reminder in plan.reminders {
+        guard await center.permission() == .permitted else {
+            updateHistory { $0.noteScheduled(next: nil, at: now) }
+            return
+        }
+        updateHistory { $0.noteScheduled(next: mealPlan.reminders.first?.fireDate, at: now) }
+        let weightReminders = weightPlan.reminders.filter {
+            !mealPlan.daysCoveringWeight.contains($0.day)
+        }
+        for reminder in mealPlan.reminders + weightReminders {
             do {
                 try await center.schedule(reminder)
             } catch {
@@ -180,20 +214,32 @@ public actor MissedWeightRecordWatch {
         }
     }
 
+    private func firstMealNotificationTime(openedAt now: Date) -> Date? {
+        updateHistory { $0.noteOpened(at: now) }
+        return history.read().firstNotifiedAt
+    }
+
+    private func updateHistory(_ change: (inout MealReminderHistory) -> Void) {
+        var updated = history.read()
+        change(&updated)
+        history.write(updated)
+    }
+
     private func removeReminders() async {
         decidedNoticeTime = nil
+        history.write(.empty)
         await center.removeScheduled(ids: await center.scheduledIds())
         await center.removeDelivered(ids: await center.deliveredIds())
     }
 }
 
-extension MissedWeightRecordWatch.Event {
-    fileprivate var noticeDecision: MissedWeightRecordWatch.NoticeDecision {
+extension RecordReminderWatch.Event {
+    fileprivate var noticeDecision: RecordReminderWatch.NoticeDecision {
         switch self {
         case .reminderTapped, .noticeTimeReached, .weightRecorded, .syncStarting, .synced:
             .issueOrRespond
         case .weightEntryOpening: .respondOnly
-        case .clockChanged, .healthImported: .rescheduleOnly
+        case .clockChanged, .healthImported, .mealReminderSettingChanged: .rescheduleOnly
         }
     }
 }

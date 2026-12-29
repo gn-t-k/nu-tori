@@ -12,7 +12,7 @@ public actor RecordSync {
         watchReply: @escaping @Sendable (UUID) async throws -> NuToriAPIClient.WatchReplyResult,
         reflection: any RecordSyncReflection,
         accountSession: AccountSession,
-        missedWeightRecordWatch: MissedWeightRecordWatch,
+        recordReminderWatch: RecordReminderWatch,
         goalSetupNoticeKeeper: GoalSetupNoticeKeeper,
         mealPhotos: MealPhotos,
         errorReporting: any ErrorReportingSession,
@@ -26,7 +26,7 @@ public actor RecordSync {
         self.watchReply = watchReply
         self.reflection = reflection
         self.accountSession = accountSession
-        self.missedWeightRecordWatch = missedWeightRecordWatch
+        self.recordReminderWatch = recordReminderWatch
         self.goalSetupNoticeKeeper = goalSetupNoticeKeeper
         self.mealPhotos = mealPhotos
         self.errorReporting = errorReporting
@@ -39,9 +39,9 @@ public actor RecordSync {
         try await syncRun.join { try await self.runSync() }
     }
 
-    public func refreshMissedWeightRecordWatch(after event: MissedWeightRecordWatch.Event) async {
+    public func refreshRecordReminders(after event: RecordReminderWatch.Event) async {
         guard await engines.hasSession(), await engines.signedInAccountId() != nil else { return }
-        if await noteToMissedWeightRecordWatch(after: event) {
+        if await noteToRecordReminderWatch(after: event) {
             syncInBackground()
         }
     }
@@ -175,7 +175,10 @@ public actor RecordSync {
         case .sync:
             syncInBackground()
         case .weightRecorded:
-            _ = await noteToMissedWeightRecordWatch(after: .weightRecorded)
+            _ = await noteToRecordReminderWatch(after: .weightRecorded)
+            syncInBackground()
+        case .mealReminderSettingChanged:
+            _ = await noteToRecordReminderWatch(after: .mealReminderSettingChanged)
             syncInBackground()
         case .estimation:
             Task { await self.followEstimationAfterSending() }
@@ -215,7 +218,7 @@ public actor RecordSync {
     public func importHealthAndSendPending() async throws {
         _ = try await sync()
         let imported = await importHealthChanges()
-        await refreshMissedWeightRecordWatch(after: .healthImported)
+        await refreshRecordReminders(after: .healthImported)
         if imported {
             _ = try await syncAfterInFlight()
         }
@@ -236,7 +239,7 @@ public actor RecordSync {
     private let watchReply: @Sendable (UUID) async throws -> NuToriAPIClient.WatchReplyResult
     private let reflection: any RecordSyncReflection
     private let accountSession: AccountSession
-    private let missedWeightRecordWatch: MissedWeightRecordWatch
+    private let recordReminderWatch: RecordReminderWatch
     private let goalSetupNoticeKeeper: GoalSetupNoticeKeeper
     private let errorReporting: any ErrorReportingSession
     private let importHealthChanges: @Sendable () async -> Bool
@@ -269,8 +272,8 @@ public actor RecordSync {
     }
 
     private nonisolated func waitForNoticeTime() -> Task<Void, Never> {
-        Task { [weak self, missedWeightRecordWatch, clock] in
-            guard let noticeTime = await missedWeightRecordWatch.nextNoticeTime() else {
+        Task { [weak self, recordReminderWatch, clock] in
+            guard let noticeTime = await recordReminderWatch.nextNoticeTime() else {
                 return
             }
             do {
@@ -279,7 +282,7 @@ public actor RecordSync {
             } catch {
                 return
             }
-            await self?.refreshMissedWeightRecordWatch(after: .noticeTimeReached)
+            await self?.refreshRecordReminders(after: .noticeTimeReached)
         }
     }
 
@@ -303,10 +306,10 @@ public actor RecordSync {
         return await engines.engine(accountId: accountId)
     }
 
-    private func noteToMissedWeightRecordWatch(
-        after event: MissedWeightRecordWatch.Event
+    private func noteToRecordReminderWatch(
+        after event: RecordReminderWatch.Event
     ) async -> Bool {
-        let enqueued = await missedWeightRecordWatch.refresh(after: event)
+        let enqueued = await recordReminderWatch.refresh(after: event)
         restartWaitingForNoticeTimeIfWaiting()
         return enqueued
     }
@@ -379,7 +382,7 @@ public actor RecordSync {
         }
         let startedAt = initialPullStartedAt ?? clock.now()
         await publishFromPending(engine)
-        _ = await noteToMissedWeightRecordWatch(after: .syncStarting)
+        _ = await noteToRecordReminderWatch(after: .syncStarting)
         let result: SyncResult
         do {
             result = try await engine.sync()
@@ -404,7 +407,7 @@ public actor RecordSync {
         if completedAfter {
             initialPullStartedAt = nil
         }
-        _ = await noteToMissedWeightRecordWatch(after: .synced)
+        _ = await noteToRecordReminderWatch(after: .synced)
         if result.ending == .finished {
             if !sendsIssuedGoalSetupNotice, await goalSetupNoticeKeeper.issueIfNoGoal() {
                 isSendingIssuedGoalSetupNotice = true

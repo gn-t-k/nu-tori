@@ -31,6 +31,7 @@ public final class RecordCacheMock: Sendable {
         id: \.sentTextId)
     public let subscriptionStatusCache = MemorySingleRecordCache<SubscriptionStatus>()
     public let usualDishesCache = MemorySingleRecordCache<UsualDishes>()
+    public let usualMealTimesCache = MemorySingleRecordCache<UsualMealTimes>()
     public let usualWeighingTimeCache = MemorySingleRecordCache<UsualWeighingTime>()
     public let weeklyReviewCache = MemoryKeyedRecordCache<WeeklyReview, UUID>(id: \.id)
     public let weightRecordCache = MemoryKeyedRecordCache<WeightRecord, UUID>(id: \.id)

@@ -22,4 +22,9 @@ public struct ClockTime: Hashable, Sendable {
             [.hour, .minute], from: instant.addingTimeInterval(TimeInterval(utcOffsetSeconds)))
         self.init(hour: components.hour!, minute: components.minute!)
     }
+
+    init(anHourAfterMinuteOfDay minuteOfDay: Int) {
+        let hourLater = min(minuteOfDay + 60, 23 * 60 + 59)
+        self.init(hour: hourLater / 60, minute: hourLater % 60)
+    }
 }

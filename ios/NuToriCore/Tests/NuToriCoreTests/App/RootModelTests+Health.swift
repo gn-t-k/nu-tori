@@ -75,7 +75,7 @@ extension RootModelTests {
             }
             await device.model.open()
 
-            await device.model.openFromReminder(noticeId: notice.id)
+            await device.model.openFromReminder(.missedWeight(noticeId: notice.id))
 
             #expect(device.model.reminderLanding == .notice(id: notice.id))
         }

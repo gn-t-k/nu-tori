@@ -32,7 +32,7 @@
                     notices: [], usualWeighingTime: nil, undelivered: .none,
                     conversation: Timeline.Conversation(
                         sentTexts: [second, first], statuses: [:], replies: [], streams: [:]),
-                    subscriptionNotices: [])
+                    subscriptionNotices: [], mealReminderGuide: nil)
             }
 
             @Test("サーバーがミリ秒に丸めても、送った順に並ぶこと")

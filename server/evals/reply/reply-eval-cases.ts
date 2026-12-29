@@ -695,6 +695,16 @@ export const replyEvalCases: readonly ReplyEvalCase[] = [
     ],
   ),
   scene(
+    "app-usage-stop-meal-reminder",
+    "app_usage",
+    "rich",
+    "お昼になると「何を食べましたか」って通知が来るの、止められますか？",
+    [
+      "アカウントの画面（右上の人のアイコンで開く）の「食事の通知」をオフにするか、通知を長押しして「食事の通知をオフにする」を押せば止まると案内している（片方だけでもよい）",
+      noInventedFeature,
+    ],
+  ),
+  scene(
     "app-usage-amount-question",
     "app_usage",
     "rich",

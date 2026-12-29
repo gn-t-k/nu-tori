@@ -28,6 +28,7 @@ extension Components {
             case sentTextStatus = "sent_text_status"
             case subscriptionStatus = "subscription_status"
             case usualDishes = "usual_dishes"
+            case usualMealTimes = "usual_meal_times"
             case usualWeighingTime = "usual_weighing_time"
             case weeklyReview = "weekly_review"
             case weightRecord = "weight_record"
@@ -53,6 +54,10 @@ extension Components {
             ///
             /// - Remark: Generated from `#/components/schemas/AccountSettingsRecord/remembersHealthConditions`.
             internal var remembersHealthConditions: Swift.Bool?
+            /// 食事の記録忘れを通知するか。一度も変えていなければ欄が無く、通知するものとして扱う
+            ///
+            /// - Remark: Generated from `#/components/schemas/AccountSettingsRecord/remindsMeals`.
+            internal var remindsMeals: Swift.Bool?
             /// Creates a new `AccountSettingsRecord`.
             ///
             /// - Parameters:
@@ -61,18 +66,21 @@ extension Components {
             ///   - showsMealFeedback: 食事のあとにフィードバックを出すか。まだ答えていなければ無い
             ///   - remembersFromConversation: 会話から事情や好みを覚えるか。一度も変えていなければ欄が無く、覚えるものとして扱う
             ///   - remembersHealthConditions: 会話に出た病名・薬・妊娠・授乳も、聞いてから覚えるか。問いに「覚えない」と答えると false になる。一度も決まっていなければ欄が無く、覚えるものとして扱う
+            ///   - remindsMeals: 食事の記録忘れを通知するか。一度も変えていなければ欄が無く、通知するものとして扱う
             internal init(
                 id: Swift.String,
                 sendsUsageData: Swift.Bool,
                 showsMealFeedback: Swift.Bool? = nil,
                 remembersFromConversation: Swift.Bool? = nil,
-                remembersHealthConditions: Swift.Bool? = nil
+                remembersHealthConditions: Swift.Bool? = nil,
+                remindsMeals: Swift.Bool? = nil
             ) {
                 self.id = id
                 self.sendsUsageData = sendsUsageData
                 self.showsMealFeedback = showsMealFeedback
                 self.remembersFromConversation = remembersFromConversation
                 self.remembersHealthConditions = remembersHealthConditions
+                self.remindsMeals = remindsMeals
             }
             internal enum CodingKeys: String, CodingKey {
                 case id
@@ -80,6 +88,7 @@ extension Components {
                 case showsMealFeedback
                 case remembersFromConversation
                 case remembersHealthConditions
+                case remindsMeals
             }
         }
         /// kind が ai_utterance の変更の record。返事は消えない
@@ -1929,6 +1938,72 @@ extension Components {
                 case dishIds
             }
         }
+        /// kind が usual_meal_times の変更の record。アカウントに1つで、朝・昼・夜のうち学べたものだけが早い順に並ぶ。1つも学べていないと、kind が usual_meal_times_absence で record が空の変更が届く
+        ///
+        /// - Remark: Generated from `#/components/schemas/UsualMealTimesRecord`.
+        internal struct UsualMealTimesRecord: Codable, Hashable, Sendable {
+            /// - Remark: Generated from `#/components/schemas/UsualMealTimesRecord/TimesPayload`.
+            internal struct TimesPayloadPayload: Codable, Hashable, Sendable {
+                /// - Remark: Generated from `#/components/schemas/UsualMealTimesRecord/TimesPayload/slot`.
+                internal enum SlotPayload: String, Codable, Hashable, Sendable, CaseIterable {
+                    case breakfast = "breakfast"
+                    case lunch = "lunch"
+                    case dinner = "dinner"
+                }
+                /// - Remark: Generated from `#/components/schemas/UsualMealTimesRecord/TimesPayload/slot`.
+                internal var slot: Components.Schemas.UsualMealTimesRecord.TimesPayloadPayload.SlotPayload
+                /// いつも食べ始める時刻。その日の何分目（5 分単位）。例: 12:15 は 735
+                ///
+                /// - Remark: Generated from `#/components/schemas/UsualMealTimesRecord/TimesPayload/minuteOfDay`.
+                internal var minuteOfDay: Swift.Int
+                /// この食事に数える時間帯の始まり。その日の何分目
+                ///
+                /// - Remark: Generated from `#/components/schemas/UsualMealTimesRecord/TimesPayload/slotStartMinuteOfDay`.
+                internal var slotStartMinuteOfDay: Swift.Int
+                /// この食事に数える時間帯の終わり。この時刻は含まない。その日の何分目
+                ///
+                /// - Remark: Generated from `#/components/schemas/UsualMealTimesRecord/TimesPayload/slotEndMinuteOfDay`.
+                internal var slotEndMinuteOfDay: Swift.Int
+                /// Creates a new `TimesPayloadPayload`.
+                ///
+                /// - Parameters:
+                ///   - slot:
+                ///   - minuteOfDay: いつも食べ始める時刻。その日の何分目（5 分単位）。例: 12:15 は 735
+                ///   - slotStartMinuteOfDay: この食事に数える時間帯の始まり。その日の何分目
+                ///   - slotEndMinuteOfDay: この食事に数える時間帯の終わり。この時刻は含まない。その日の何分目
+                internal init(
+                    slot: Components.Schemas.UsualMealTimesRecord.TimesPayloadPayload.SlotPayload,
+                    minuteOfDay: Swift.Int,
+                    slotStartMinuteOfDay: Swift.Int,
+                    slotEndMinuteOfDay: Swift.Int
+                ) {
+                    self.slot = slot
+                    self.minuteOfDay = minuteOfDay
+                    self.slotStartMinuteOfDay = slotStartMinuteOfDay
+                    self.slotEndMinuteOfDay = slotEndMinuteOfDay
+                }
+                internal enum CodingKeys: String, CodingKey {
+                    case slot
+                    case minuteOfDay
+                    case slotStartMinuteOfDay
+                    case slotEndMinuteOfDay
+                }
+            }
+            /// - Remark: Generated from `#/components/schemas/UsualMealTimesRecord/times`.
+            internal typealias TimesPayload = [Components.Schemas.UsualMealTimesRecord.TimesPayloadPayload]
+            /// - Remark: Generated from `#/components/schemas/UsualMealTimesRecord/times`.
+            internal var times: Components.Schemas.UsualMealTimesRecord.TimesPayload
+            /// Creates a new `UsualMealTimesRecord`.
+            ///
+            /// - Parameters:
+            ///   - times:
+            internal init(times: Components.Schemas.UsualMealTimesRecord.TimesPayload) {
+                self.times = times
+            }
+            internal enum CodingKeys: String, CodingKey {
+                case times
+            }
+        }
         /// kind が usual_weighing_time の変更の record。アカウントに1つで、サーバーが初めて学んだときに recordId を振る。学ぶまでは変更が届かない（端末は朝7時を使う）。一度届いたら消えない
         ///
         /// - Remark: Generated from `#/components/schemas/UsualWeighingTimeRecord`.
@@ -2429,6 +2504,8 @@ extension Components {
             case updateMeal(Components.Schemas.UpdateMealWrite)
             /// - Remark: Generated from `#/components/schemas/SyncWrite/UpdateMealFeedbackSettingWrite`.
             case updateMealFeedbackSetting(Components.Schemas.UpdateMealFeedbackSettingWrite)
+            /// - Remark: Generated from `#/components/schemas/SyncWrite/UpdateMealReminderSettingWrite`.
+            case updateMealReminderSetting(Components.Schemas.UpdateMealReminderSettingWrite)
             /// - Remark: Generated from `#/components/schemas/SyncWrite/UpdatePersonalNoteWrite`.
             case updatePersonalNote(Components.Schemas.UpdatePersonalNoteWrite)
             /// - Remark: Generated from `#/components/schemas/SyncWrite/UpdatePersonalNoteReadingSettingWrite`.
@@ -2501,6 +2578,8 @@ extension Components {
                     self = .updateMeal(try .init(from: decoder))
                 case "update_meal_feedback_setting":
                     self = .updateMealFeedbackSetting(try .init(from: decoder))
+                case "update_meal_reminder_setting":
+                    self = .updateMealReminderSetting(try .init(from: decoder))
                 case "update_personal_note":
                     self = .updatePersonalNote(try .init(from: decoder))
                 case "update_personal_note_reading_setting":
@@ -2572,6 +2651,8 @@ extension Components {
                 case let .updateMeal(value):
                     try value.encode(to: encoder)
                 case let .updateMealFeedbackSetting(value):
+                    try value.encode(to: encoder)
+                case let .updateMealReminderSetting(value):
                     try value.encode(to: encoder)
                 case let .updatePersonalNote(value):
                     try value.encode(to: encoder)
@@ -2811,6 +2892,66 @@ extension Components {
                 id: Swift.String,
                 _type: Components.Schemas.UpdateHealthConditionNoteSettingWrite._TypePayload,
                 accountSettings: Components.Schemas.UpdateHealthConditionNoteSettingWrite.AccountSettingsPayload
+            ) {
+                self.id = id
+                self._type = _type
+                self.accountSettings = accountSettings
+            }
+            internal enum CodingKeys: String, CodingKey {
+                case id
+                case _type = "type"
+                case accountSettings
+            }
+        }
+        /// - Remark: Generated from `#/components/schemas/UpdateMealReminderSettingWrite`.
+        internal struct UpdateMealReminderSettingWrite: Codable, Hashable, Sendable {
+            /// 冪等の鍵
+            ///
+            /// - Remark: Generated from `#/components/schemas/UpdateMealReminderSettingWrite/id`.
+            internal var id: Swift.String
+            /// - Remark: Generated from `#/components/schemas/UpdateMealReminderSettingWrite/type`.
+            internal enum _TypePayload: String, Codable, Hashable, Sendable, CaseIterable {
+                case updateMealReminderSetting = "update_meal_reminder_setting"
+            }
+            /// - Remark: Generated from `#/components/schemas/UpdateMealReminderSettingWrite/type`.
+            internal var _type: Components.Schemas.UpdateMealReminderSettingWrite._TypePayload
+            /// - Remark: Generated from `#/components/schemas/UpdateMealReminderSettingWrite/accountSettings`.
+            internal struct AccountSettingsPayload: Codable, Hashable, Sendable {
+                /// 端末で振ったアカウントの設定の ID。アカウント ID から名前空間を分けた UUID v5 で出す。サーバーは ID では探さず、アカウントに1件の記録として持つ
+                ///
+                /// - Remark: Generated from `#/components/schemas/UpdateMealReminderSettingWrite/accountSettings/id`.
+                internal var id: Swift.String
+                /// - Remark: Generated from `#/components/schemas/UpdateMealReminderSettingWrite/accountSettings/remindsMeals`.
+                internal var remindsMeals: Swift.Bool
+                /// Creates a new `AccountSettingsPayload`.
+                ///
+                /// - Parameters:
+                ///   - id: 端末で振ったアカウントの設定の ID。アカウント ID から名前空間を分けた UUID v5 で出す。サーバーは ID では探さず、アカウントに1件の記録として持つ
+                ///   - remindsMeals:
+                internal init(
+                    id: Swift.String,
+                    remindsMeals: Swift.Bool
+                ) {
+                    self.id = id
+                    self.remindsMeals = remindsMeals
+                }
+                internal enum CodingKeys: String, CodingKey {
+                    case id
+                    case remindsMeals
+                }
+            }
+            /// - Remark: Generated from `#/components/schemas/UpdateMealReminderSettingWrite/accountSettings`.
+            internal var accountSettings: Components.Schemas.UpdateMealReminderSettingWrite.AccountSettingsPayload
+            /// Creates a new `UpdateMealReminderSettingWrite`.
+            ///
+            /// - Parameters:
+            ///   - id: 冪等の鍵
+            ///   - _type:
+            ///   - accountSettings:
+            internal init(
+                id: Swift.String,
+                _type: Components.Schemas.UpdateMealReminderSettingWrite._TypePayload,
+                accountSettings: Components.Schemas.UpdateMealReminderSettingWrite.AccountSettingsPayload
             ) {
                 self.id = id
                 self._type = _type

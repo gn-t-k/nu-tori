@@ -15,7 +15,8 @@ struct UnansweredNoticeLineVisibilityTests {
                     goalRecords: .fixture(), rejectedLines: [], meals: [],
                     notices: [try .missedWeightRecord(issuedAt: "2026-09-22T08:15:00+09:00")],
                     usualWeighingTime: nil,
-                    undelivered: .none, conversation: .none, subscriptionNotices: []),
+                    undelivered: .none, conversation: .none, subscriptionNotices: [],
+                    mealReminderGuide: nil),
                 firstDay: today, today: today)
             line = try #require(timeline.unansweredNoticeLines.first)
             listedDays = timeline.days[...]
