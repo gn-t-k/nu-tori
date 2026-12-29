@@ -90,7 +90,7 @@ describe("品名をどの高さにそろえたかが、書かれていない表"
         ["見出し", " 小", " 並", "ハーフ 超特"],
         ["見出し", " 中", "チーズ見本丼 特", "見本汁 並"],
       ),
-    ).toEqual(["ハーフ 小", "ハーフ 超特", "チーズ見本丼 特", "見本汁 並"]);
+    ).toEqual(["ハーフ 小", "ハーフ 並", "ハーフ 超特", "チーズ見本丼 特", "見本汁 並"]);
   });
 
   test("ページの終わりの品名の行が、次のページへ続くかもしれないときは、間の行を受けないこと", () => {
@@ -127,6 +127,74 @@ describe("品名をどの高さにそろえたかが、書かれていない表"
       ),
     ).toEqual(["見本汁 大", "見本カレー 超特", "ハーフ 超特"]);
   });
+
+  describe("大きさの並びから、品の境目が分かる表", () => {
+    test("品名がどの高さにあっても、小さい順に続く大きさの行を、その品の行として受けること", () => {
+      const rows = ["見本丼 小盛", "見本丼 並盛", "見本丼 大盛", "見本そば 小盛", "見本そば 並盛"];
+      const tables = [
+        ["見出し", "見本丼 小盛", " 並盛", " 大盛", "見本そば 小盛", " 並盛"],
+        ["見出し", " 小盛", " 並盛", "見本丼 大盛", " 小盛", "見本そば 並盛"],
+        ["見出し", " 小盛", "見本丼", " 並盛", " 大盛", " 小盛", "見本そば", " 並盛"],
+      ];
+      expect(tables.map((table) => listAccepted(table))).toEqual(tables.map(() => rows));
+    });
+
+    test("続きと読めない大きさの行を、上の品の行としないこと", () => {
+      expect(
+        [
+          ["見出し", "見本丼 小", " 中", " 中", "見本そば 大"],
+          ["見出し", "見本丼 小", " 中", " 小", "見本そば 中"],
+        ].map((table) => listAccepted(table)),
+      ).toEqual([
+        ["見本丼 小", "見本丼 中", "見本そば 中", "見本そば 大"],
+        ["見本丼 小", "見本丼 中", "見本そば 小", "見本そば 中"],
+      ]);
+    });
+
+    test("並び順の分からない大きさか、大きさの順でも決まらない行を、どの品の行ともしないこと", () => {
+      expect(
+        [
+          ["見出し", "見本丼 小", " 特製", "見本そば 大"],
+          ["見出し", "見本丼 小", " 中", "見本そば 大"],
+          ["見出し", " 小", "見本丼", " 中", "見本茶 ", " 小", "見本そば", " 中"],
+        ].map((table) => listAccepted(table)),
+      ).toEqual([
+        ["見本丼 小", "見本そば 大"],
+        ["見本丼 小", "見本そば 大"],
+        ["見本丼 小", "見本丼 中", "見本そば 小", "見本そば 中"],
+      ]);
+    });
+
+    test("大きさが1つの品が間にあっても、境目の決まる行は受け、その品の行を取り違えないこと", () => {
+      expect(
+        listAccepted(["見出し", "見本丼 小", " 中", "見本茶 小", "見本そば 小", " 中"]),
+      ).toEqual(["見本丼 小", "見本丼 中", "見本茶 小", "見本そば 小", "見本そば 中"]);
+    });
+
+    test("大きい順に並ぶ表を、小さい順の表と読み違えないこと", () => {
+      expect(
+        [
+          ["見出し", "見本丼 大", " 並", " 小", "見本そば 大", " 並", " 小"],
+          ["見出し", " 大", "見本丼", " 並", " 小", " 大", "見本そば", " 並", " 小"],
+        ].map((table) => listAccepted(table)),
+      ).toEqual([
+        ["見本丼 大", "見本丼 並", "見本丼 小", "見本そば 大", "見本そば 並", "見本そば 小"],
+        [],
+      ]);
+    });
+
+    test("書き出していない品名だけの行を欄の名前と読み違えて、その品の行を隣の品の行としないこと", () => {
+      expect(
+        [
+          ["見出し", "見本丼 並", " 小", "書き漏らし", " 大", " 特", " 小", "見本汁", " 中"],
+          ["見出し", " 中", "見本丼 小", " 大", "書き漏らし", " 特"],
+        ].map((table) => listAccepted(table)),
+      ).toEqual([
+        ["見本丼 並", "見本汁 小", "見本汁 中"],
+        ["見本丼 中", "見本丼 小"],
+      ]);
+    });
+  });
 });
 
 const listAccepted = (...pages: NonEmpty<readonly string[]>): string[] => {
@@ -145,10 +213,12 @@ const listAccepted = (...pages: NonEmpty<readonly string[]>): string[] => {
       }),
   }));
   const written = lines.filter(({ size }) => size !== undefined);
-  const names = [...new Set(written.map(({ name }) => name))].filter((name) => /^[^※]/u.test(name));
+  const names = [...new Set(lines.map(({ name }) => name))].filter((name) =>
+    /^(?!見出し|※|書き漏らし)./u.test(name),
+  );
   return written.flatMap((line) =>
     names
-      .map((name) => ({ name, size: line.size ?? null }))
+      .map((name) => ({ name, size: line.size || null }))
       .filter((key) => {
         const others = written
           .filter((other) => other !== line)
@@ -158,7 +228,7 @@ const listAccepted = (...pages: NonEmpty<readonly string[]>): string[] => {
           .filter((other) => other.name !== key.name || other.size !== key.size);
         const rows: NonEmpty<MenuRow> = [
           createRow({ ...key, kcal: line.kcal }),
-          ...others.map(({ name, size = null, kcal }) => createRow({ name, size, kcal })),
+          ...others.map(({ name, size, kcal }) => createRow({ name, size: size || null, kcal })),
           ...names.map((name) => createRow({ name })),
         ];
         return !checkTable(source, rows).rejectedRows.some(
