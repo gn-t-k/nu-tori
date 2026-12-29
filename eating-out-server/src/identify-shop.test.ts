@@ -121,6 +121,23 @@ describe("知らない呼び名の見分け", () => {
       expect(await lookUp("見本屋")).toEqual(unknownFor(30));
     });
 
+    test("AI の呼び出しが1回だけ例外を投げたら、もう1度聞いて見分けること", async () => {
+      identify.mockRejectedValueOnce(new Error("つながらない"));
+      identify.mockResolvedValue(answered([sampleShop]));
+      expect(await lookUp("みほん")).toEqual(notPublished);
+      expect(identify).toHaveBeenCalledTimes(2);
+    });
+
+    test("想定していない例外でも失敗と記録し、ログに店の名前を出さないこと", async () => {
+      identify.mockRejectedValue(new Error("みほん を読めない"));
+      expect(await lookUp("みほん")).toEqual(failedFor(1));
+      expect(logSpy.mock.calls).toEqual([
+        ["店の見分けに失敗した", expect.objectContaining({ type: "Error" })],
+        ["店の見分けに失敗した", expect.objectContaining({ type: "Error" })],
+      ]);
+      expect(JSON.stringify(logSpy.mock.calls)).not.toMatch(/見本|みほん/u);
+    });
+
     test("2回続いたら、それ以上はやり直さずに失敗と記録すること", async () => {
       await introspector.modifyAll((modifier) => modifier.mockStepError(askingStep, stepError, 2));
       expect(await lookUp("見本屋")).toEqual(failedFor(1));
@@ -454,13 +471,6 @@ describe("知らない呼び名の見分け", () => {
       identify.mockResolvedValue(answered([sampleShop]));
       expect(await lookUp("みほん")).toEqual(notPublished);
     });
-
-    test("想定していない例外でも失敗と記録し、ログに店の名前を出さないこと", async () => {
-      identify.mockRejectedValue(new Error("みほん を読めない"));
-      expect(await lookUp("みほん")).toEqual(failedFor(1));
-      expect(logSpy.mock.calls).toMatchObject([["店の見分けに失敗した", { type: "Error" }]]);
-      expect(JSON.stringify(logSpy.mock.calls)).not.toMatch(/見本|みほん/u);
-    });
   });
 
   describe("覚えた呼び名を忘れさせたとき", () => {
@@ -602,7 +612,13 @@ describe("知らない呼び名の見分け", () => {
   });
 
   describe("AI を呼んだとき", () => {
-    test("時刻・目的・モデル・トークンの数を残し、答えが来なかった呼び出しも残すこと", async () => {
+    beforeEach(async () => {
+      const introspector = await introspectWorkflow(env.LOOK_UP_SHOP);
+      await introspector.modifyAll((modifier) => modifier.disableRetryDelays());
+      return () => introspector.dispose();
+    });
+
+    test("時刻・目的・モデル・トークンの数を残し、答えが来なかった呼び出しも、やり直しの分まで残すこと", async () => {
       await lookUp("見本屋");
       identify.mockRejectedValue(new Error("つながらない"));
       await lookUp("みほん");
@@ -612,6 +628,7 @@ describe("知らない呼び名の見分け", () => {
         ),
       ).toEqual([
         { ...aiCall, input_tokens: 1200, output_tokens: 80 },
+        { ...aiCall, input_tokens: null, output_tokens: null },
         { ...aiCall, input_tokens: null, output_tokens: null },
       ]);
     });

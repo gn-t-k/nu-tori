@@ -6,6 +6,9 @@ export const watchBackgroundWork = async (): Promise<() => Promise<void>> => {
   const introspectors = await Promise.all(
     [env.RECHECK_MENU, env.LOOK_UP_SHOP].map(introspectWorkflow),
   );
+  for (const introspector of introspectors) {
+    await introspector.modifyAll((modifier) => modifier.disableRetryDelays());
+  }
   const waitUntilSpy = await runInDurableObject(getCatalogDurableObject(env), (_, state) =>
     vi.spyOn(state, "waitUntil"),
   );

@@ -12,5 +12,5 @@
 - 止まっているかの判定は `src/durable-object/read-stops.ts` だけで作る。値を返す前、取りに行く前、AI に聞く前、値を書く前に見る
 - 止める・消す・取り消す・再開するのは `scripts/eating-out`（使い方は引数なしで出る）。コマンドが効かないときは、`cloudflare.config.ts` の `allStopped` の、止める環境を `"true"` にして出す。`erase` が消すのは値と確かめた記録だけで、店の名前・呼び名・ドメインは、止めた店を見分け直すために残す
 - Sentry に知らせるのは、想定していない例外（`reportException`）と、`src/observability/report-problem.ts` の `Problem` だけにする。店ごとの失敗、停止、robots.txt の断りは知らせない。例外の文には店の名前や URL が入るので、送るのは例外の種類と場所だけ（`src/observability/create-sentry-options.ts`）、捕まえた例外のログに書くのは種類・SQLite の符号・場所だけ（`reportException`）にする。捕まえずに投げた例外は、Workers が文ごとログに残す
-- 時間のかかる裏の作業は、Cloudflare Workflows（`src/workflow/`）に載せ、`startWorkflow` で始める。動いているかは、終わりの記録が無い DB の行と `src/domain/compute-running-since.ts` で見る
-- Workflow の params、段の返り値、段から投げた例外の文は Cloudflare に残る。店の名前・URL・ホストを入れず、id と時刻と結果の種類だけを渡し、要る値は段の中で Durable Object から読む。店のサイトや AI の呼び出しと、店の名前を書く Durable Object のメソッドの例外は、その場で `reportException` に渡して結果の種類に直す
+- 時間のかかる裏の作業は、Cloudflare Workflows（`src/workflow/`）に載せ、`startWorkflow` で始め、中を `runBackgroundWork` で書く
+- Workflow の params、段の返り値、段から投げた例外の文は Cloudflare に残る。店の名前・URL・ホストを入れず、id と時刻と結果の種類だけを渡し、要る値は段の中で Durable Object とやりとりする（RPC の引数と返り値は残らない）。店のサイトや AI の呼び出しの例外は、結果の種類に直さない。段の外に出すと、`reportAndThrow` が知らせてから店の情報を含まない文で投げ直し、段のやり直しが働く。店の名前を書く Durable Object のメソッドの例外は、やり直しても同じなので、その場で `reportException` に渡して結果の種類に直す

@@ -92,21 +92,13 @@ describe("開発者に知らせること", () => {
       expectNoSecrets(JSON.stringify(logSpy.mock.calls));
     });
 
-    test("見分けの途中なら、終わるまでに送ること", async () => {
-      identify.mockRejectedValue(createLeakyError());
+    test("見分けの途中なら、やり直した分も、終わるまでに送ること", async () => {
+      identify.mockImplementation(() => Promise.reject(createLeakyError()));
       await runInBackground(() => search("見本食堂"));
       const { text, events } = await readEvents();
-      expect(events).toMatchObject([{ exception: { values: [{ type: "TypeError" }] } }]);
+      expect(listTypes(events)).toEqual(["TypeError", "TypeError"]);
       expectNoSecrets(text);
-      expect(logSpy.mock.calls).toEqual([
-        [
-          "店の見分けに失敗した",
-          {
-            type: "TypeError",
-            places: expect.arrayContaining([expect.stringMatching(/^createLeakyError \(/u)]),
-          },
-        ],
-      ]);
+      expect(logSpy.mock.calls).toEqual([leakyLookupLog, leakyLookupLog]);
       expectNoSecrets(JSON.stringify(logSpy.mock.calls));
     });
 
@@ -251,6 +243,13 @@ const oldMenu = { readAt: "2040-10-01T00:00:00Z", items: [] };
 const secrets = /見本|sample|tei\.|menu\.js/iu;
 const leakyMessage = `見本食堂 を読めない: ${menuUrl}\n    at 見本食堂 (${menuUrl}:1:2)\n    at SampleShop (www.sample.example/menu/list.js:1:2)`;
 const createLeakyError = () => new TypeError(leakyMessage);
+const leakyLookupLog = [
+  "店の見分けに失敗した",
+  {
+    type: "TypeError",
+    places: expect.arrayContaining([expect.stringMatching(/^createLeakyError \(/u)]),
+  },
+];
 const accountErrorTypes = [
   "authentication_error",
   "billing_error",

@@ -1,4 +1,4 @@
-import { env, introspectWorkflow, reset } from "cloudflare:test";
+import { env, introspectWorkflow, reset, runInDurableObject } from "cloudflare:test";
 import { exports } from "cloudflare:workers";
 import { beforeEach, describe, expect, type MockInstance, test, vi } from "vitest";
 import type { SearchAnswer } from "./domain/search-answer";
@@ -259,9 +259,12 @@ describe("登録した店の表の確かめ直し", () => {
     });
 
     describe("サイトを取って読む Worker が、深すぎる入れ子のページで落ちるとき", () => {
-      beforeEach(() => {
+      beforeEach(async () => {
         vi.spyOn(console, "error").mockReturnValue();
         site[menuUrl] = nestedTooDeep;
+        const introspector = await introspectWorkflow(env.RECHECK_MENU);
+        await introspector.modifyAll((modifier) => modifier.disableRetryDelays());
+        return () => introspector.dispose();
       });
 
       test("切れたのでなく取れなかったと記録し、1日待ってから確かめ直すこと", async () => {
@@ -336,6 +339,21 @@ describe("登録した店の表の確かめ直し", () => {
       });
     });
 
+    describe("サイトを取って読む Worker が、1回だけ例外を投げたとき", () => {
+      beforeEach(async () => {
+        vi.spyOn(console, "error").mockReturnValue();
+        const introspector = await introspectWorkflow(env.RECHECK_MENU);
+        await introspector.modifyAll((modifier) => modifier.disableRetryDelays());
+        return () => introspector.dispose();
+      });
+
+      test("取り直して、期限を延ばすこと", async () => {
+        site[menuUrl] = vi.fn<Site[string]>(page(700)).mockImplementationOnce(nestedTooDeep);
+        expect(await recheck()).toMatchObject({ ...found(700), stale: false });
+        expect(countMenuRequests(fetchSpy)).toBe(2);
+      });
+    });
+
     describe("取る段が、やり直しても例外で終わるとき", () => {
       beforeEach(async () => {
         vi.spyOn(console, "error").mockReturnValue();
@@ -352,6 +370,33 @@ describe("登録した店の表の確かめ直し", () => {
         expect(await readStatuses()).toMatchObject([{ failureReason: "source_error" }]);
         vi.advanceTimersByTime(day - 1);
         expect(await search()).toMatchObject({ working: false });
+      });
+    });
+
+    describe("失敗を書く段も、店の名前と URL を含む例外で終わるとき", () => {
+      let introspector: Awaited<ReturnType<typeof introspectWorkflow>>;
+      beforeEach(async () => {
+        vi.spyOn(console, "error").mockReturnValue();
+        site[menuUrl] = status(503);
+        await runInDurableObject(getCatalogDurableObject(env), (_, { storage }) => {
+          storage.sql.exec(
+            `CREATE TRIGGER fail BEFORE INSERT ON check_failures BEGIN SELECT RAISE(ABORT, '見本食堂 ${menuUrl}'); END`,
+          );
+        });
+        introspector = await introspectWorkflow(env.RECHECK_MENU);
+        await introspector.modifyAll((modifier) => modifier.disableRetryDelays());
+        return () => introspector.dispose();
+      });
+
+      test("Cloudflare に残る Workflow の例外に、店の名前と URL を入れないこと", async () => {
+        await search();
+        await vi.waitFor(async () => expect(await introspector.get()).toHaveLength(1));
+        const [instance] = await introspector.get();
+        await instance?.waitForStatus("errored");
+        expect(await instance?.getError()).toEqual({
+          name: "Error",
+          message: "例外が起き、もとの例外は知らせてある",
+        });
       });
     });
 
