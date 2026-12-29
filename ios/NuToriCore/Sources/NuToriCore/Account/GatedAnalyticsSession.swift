@@ -13,28 +13,11 @@ public actor GatedAnalyticsSession: AnalyticsSession {
     }
 
     public func capture(_ event: ClientUsageEvent) async {
-        switch event {
-        case .screen(let screen):
-            guard identified else {
-                pendingScreen = screen
-                return
-            }
-            await forwarding.capture(event)
-        case .weightRecorded, .weightCorrected, .weightInputCancelled, .usageDataTurnedOff,
-            .initialPullDuration, .mealRecorded, .usualDishMealRecorded, .mealRepeated,
-            .cameraCancelled,
-            .cameraPermissionNoticeShown,
-            .mealDeleted, .mealTimeCorrected, .dishCorrected, .dishAdded, .dishDeleted,
-            .unansweredNoticeLineTapped,
-            .missedWeightReminderOpened, .mealReminderOpened,
-            .notificationPermissionRequested, .notificationSettingsOpened, .textSent,
-            .resentAsConversation, .replyRegenerateTapped, .replyFirstTextShown,
-            .replyMealOpened, .goalSetup, .weeklyReviewOpened, .goalScreenOpened,
-            .termsAgreementSheetShown, .termsAgreed, .signedOut, .accountDeletionGuideOpened,
-            .manageSubscriptionsOpened, .paywallOpened, .paywallClosed:
-            guard identified else { return }
-            await forwarding.capture(event)
+        guard identified else {
+            if case .screen(let screen) = event { pendingScreen = screen }
+            return
         }
+        await forwarding.capture(event)
     }
 
     public func flushPendingEvents() async {
