@@ -62,6 +62,9 @@ public final class RootModel {
     public func open() async {
         do {
             let destination = try await accountSession.destinationOnOpen()
+            if case .signIn = destination {
+                await recordSync.cancelSync()
+            }
             if screen == .opening {
                 await restoreComposerDraft(showing: Screen(destination))
             }
@@ -69,6 +72,7 @@ public final class RootModel {
         } catch is CancellationError {
             return
         } catch {
+            await recordSync.cancelSync()
             replaceScreen(with: .signIn(.introduction))
         }
         await accountSession.beginObservationIfSignedIn()
@@ -252,10 +256,12 @@ public final class RootModel {
     public func deleteAccount() async -> AccountDeletionFailure? {
         let outcome: AccountSession.DeleteAccountOutcome
         do {
-            outcome = try await accountSession.deleteAccount()
+            outcome = try await accountSession.deleteAccount(
+                stoppingSync: { [recordSync] in await recordSync.cancelSync() })
         } catch is CancellationError {
             return nil
         } catch {
+            await recordSync.cancelSync()
             replaceScreen(with: .signIn(.introduction))
             return nil
         }
@@ -275,10 +281,13 @@ public final class RootModel {
 
     public func signOut() async {
         do {
-            replaceScreen(with: try await accountSession.signOut())
+            let destination = try await accountSession.signOut()
+            await recordSync.cancelSync()
+            replaceScreen(with: destination)
         } catch is CancellationError {
             return
         } catch {
+            await recordSync.cancelSync()
             replaceScreen(with: .signIn(.signInAgain(hasPendingWrites: true)))
         }
     }
@@ -308,6 +317,7 @@ public final class RootModel {
             screen = .signIn(prompt, .failed(.other))
         case .authorized(let credential):
             screen = .signIn(prompt, .signingIn)
+            await recordSync.cancelSync()
             let outcome = await signInOutcomeScreen(prompt: prompt, credential: credential)
             await restoreComposerDraft(showing: outcome)
             screen = outcome

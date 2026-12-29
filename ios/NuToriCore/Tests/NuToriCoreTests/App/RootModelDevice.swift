@@ -28,7 +28,12 @@ struct RootModelDevice {
         reminderCenter: RecordReminderCenterMock = .ok(),
         reminderHistory: MealReminderHistoryStoreMock = .ok(),
         probe: FakeSyncServerProbe? = nil,
-        seed: (RecordCacheMock) throws -> Void = { _ in }
+        accountId: String = FakeSyncServer.accountId,
+        appleCredentials: AppleCredentialCheckerMock = .ok(),
+        keychain: SessionKeychainMock = .ok(token: FakeSyncServer.sessionToken),
+        hasCompletedInitialPull: Bool = true,
+        seed: (RecordCacheMock) throws -> Void = { _ in },
+        syncNow: (@Sendable () -> Date)? = nil
     ) throws {
         let clock = SteppingClock()
         let kinds = RecordKindRegistry<RecordCacheMock>.ok()
@@ -40,8 +45,8 @@ struct RootModelDevice {
         let store = SyncBoxMock(
             kinds: kinds, cache: cache,
             state: SyncState(
-                afterSequence: 0, hasCompletedInitialPull: true, readableKinds: kinds.names,
-                startedOn: scenario.startedOn),
+                afterSequence: 0, hasCompletedInitialPull: hasCompletedInitialPull,
+                readableKinds: kinds.names, startedOn: scenario.startedOn),
             healthState: healthState)
         let client = NuToriAPIClient(
             serverURL: try #require(URL(string: "https://api.example")),
@@ -64,14 +69,13 @@ struct RootModelDevice {
             store: healthStore,
             startBackgroundDelivery: { _ in })
         let account = SignedInAccount(
-            accountId: FakeSyncServer.accountId, appleUserId: "apple-user-1")
-        let keychain = SessionKeychainMock.ok(token: FakeSyncServer.sessionToken)
+            accountId: accountId, appleUserId: "apple-user-1")
         let accountSession = AccountSession(
             client: client,
             keychain: keychain,
             deviceStore: SignInDeviceStoreMock.ok(account: account),
             syncStore: store,
-            appleCredentials: AppleCredentialCheckerMock.ok(),
+            appleCredentials: appleCredentials,
             backgroundTransfers: BackgroundTransferStoreMock.ok(),
             healthAnchors: HealthAnchorStoreMock.ok(),
             analytics: analytics,
@@ -108,7 +112,7 @@ struct RootModelDevice {
                 )
             },
             clock: RecordSyncClock(
-                now: { now }, timeZone: { Self.tokyo }, monotonicNow: clock.now,
+                now: syncNow ?? { now }, timeZone: { Self.tokyo }, monotonicNow: clock.now,
                 wait: clock.wait),
             watchReply: { try await client.watchReply(sentTextId: $0) },
             reflection: reflector,

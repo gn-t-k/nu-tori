@@ -43,6 +43,9 @@ public actor AccountSession {
         case .revoked, .notFound:
             return try await discardSessionAndAskToSignInAgain()
         case .authorized, .transferred, nil:
+            guard try await keychain.sessionToken() != nil else {
+                return try await signInDestinationWithoutSession()
+            }
             return try await timelineDestination()
         }
     }
@@ -87,7 +90,9 @@ public actor AccountSession {
         }
     }
 
-    public func deleteAccount() async throws -> DeleteAccountOutcome {
+    public func deleteAccount(stoppingSync stopSync: @Sendable () async -> Void) async throws
+        -> DeleteAccountOutcome
+    {
         await flushAnalyticsEvents()
         await backgroundTransfers.cancelUploads()
         let result: NuToriAPIClient.DeleteAccountResult
@@ -100,10 +105,12 @@ public actor AccountSession {
         }
         switch result {
         case .deleted:
-            try await eraseAccountData()
+            try await eraseAccountData(stoppingSync: stopSync)
             return .deleted
         case .sessionExpired:
-            return .signInRequired(try await discardSessionAndAskToSignInAgain())
+            let destination = try await discardSessionAndAskToSignInAgain()
+            await stopSync()
+            return .signInRequired(destination)
         case .rateLimited:
             return .retryLater
         }
@@ -254,8 +261,11 @@ public actor AccountSession {
         return try await signInAgainDestination()
     }
 
-    private func eraseAccountData() async throws {
+    private func eraseAccountData(
+        stoppingSync stopSync: @Sendable () async -> Void = {}
+    ) async throws {
         try await keychain.deleteSessionToken()
+        await stopSync()
         try await deviceStore.eraseAccountBoundState()
         try await backgroundTransfers.cancelAndDeleteAll()
         try await syncStore.eraseAll()

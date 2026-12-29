@@ -22,14 +22,20 @@ final class SessionKeychainMock: SessionKeychain, @unchecked Sendable {
         token = sessionToken
     }
 
+    func failDeletionsFromNowOn(with error: any Error) {
+        deletionFailure = error
+    }
+
     func deleteSessionToken() async throws {
         try failIfNeeded()
+        if let deletionFailure { throw deletionFailure }
         log.record("keychain.delete")
         token = nil
     }
 
     private let log: CallLog
     private let failure: (any Error)?
+    private var deletionFailure: (any Error)?
 
     private init(token: String?, log: CallLog, failure: (any Error)?) {
         self.token = token
