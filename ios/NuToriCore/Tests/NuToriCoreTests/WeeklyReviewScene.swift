@@ -72,7 +72,8 @@ struct WeeklyReviewScene {
         reviews: [WeeklyReview], goals: [Goal]? = nil, includesReviewedGuide: Bool = true,
         extraEstimates: [ExpenditureEstimate] = [], extraGuides: [DailyGuide] = [],
         weightRecords: [WeightRecord], weightTrend: WeightTrend? = nil,
-        missingMealQuestions: [MissingMealQuestion] = [], today: CalendarDay
+        missingMealQuestions: [MissingMealQuestion] = [], meals: [MealCard] = [],
+        today: CalendarDay
     ) -> Timeline {
         Timeline(
             input: Timeline.Input(
@@ -82,7 +83,7 @@ struct WeeklyReviewScene {
                         + extraGuides,
                     expenditureEstimates: [initialEstimate, reviewedEstimate] + extraEstimates,
                     weeklyReviews: reviews, weightTrend: weightTrend, weightRecords: weightRecords),
-                rejectedLines: [], meals: [], notices: [], usualWeighingTime: nil,
+                rejectedLines: [], meals: meals, notices: [], usualWeighingTime: nil,
                 undelivered: .none, conversation: .none,
                 subscriptionNotices: [], reminderGuides: [],
                 missingMealQuestions: missingMealQuestions),

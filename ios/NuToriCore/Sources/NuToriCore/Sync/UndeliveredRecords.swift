@@ -37,7 +37,8 @@ public struct UndeliveredRecords: Hashable, Sendable {
         case .rejectedWeightLine, .rejectedMealLine, .notice, .goalSetupNotice,
             .rejectedSentTextLine, .weeklyReviewCard, .dailyGuideChangeNotice, .goalNotice,
             .missingMealQuestion,
-            .reply, .personalNoteReading, .mealFeedback, .subscriptionNotice, .reminderGuide:
+            .reply, .personalNoteReading, .mealFeedback, .subscriptionNotice, .reminderGuide,
+            .appStoreRatingGuide:
             false
         }
     }
