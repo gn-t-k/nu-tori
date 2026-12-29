@@ -83,29 +83,29 @@ const scenes: Record<AppStoreScreenshot["scene"], (images: ListingImages) => str
   "rough-records": ({ screens }) =>
     [
       cutScreen(
-        screens["text-meal"],
-        { x: 252, y: 1799, width: 560, height: 129 },
-        { left: 70, top: 760, width: 850, radius: 70 },
-      ),
-      cutScreen(
         screens["photo-estimated"],
         { x: 322, y: 1364, width: 950, height: 938 },
-        { left: 530, top: 990, width: 720, radius: 52 },
+        { left: 70, top: 760, width: 700, radius: 52 },
       ),
       cutScreen(
         screens["meal-correction"],
         { x: 664, y: 720, width: 606, height: 129 },
-        { left: 70, top: 1735, width: 860, radius: 70 },
+        { left: 390, top: 1480, width: 860, radius: 70 },
+      ),
+      cutScreen(
+        screens["text-meal"],
+        { x: 242, y: 1798, width: 1030, height: 358 },
+        { left: 70, top: 1770, width: 880, radius: 52 },
       ),
       cutScreen(
         screens["step-weigh"],
         { x: 276, y: 1858, width: 768, height: 223 },
-        { left: 390, top: 1970, width: 860, radius: 56 },
+        { left: 450, top: 2120, width: 800, radius: 56 },
       ),
       cutScreen(
         screens["step-guide"],
         { x: 48, y: 1338, width: 1224, height: 276 },
-        { left: 70, top: 2300, width: 1180, radius: 56 },
+        { left: 70, top: 2420, width: 1180, radius: 56 },
       ),
     ].join(""),
   sources: ({ screens }) =>
