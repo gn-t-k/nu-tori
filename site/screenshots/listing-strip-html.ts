@@ -40,14 +40,12 @@ const stripCss = (count: number) => `
   h1 span { color: var(--primary); white-space: nowrap; }
   .meal-time { position: absolute; background: #dcdafd; color: #7c7b8d; font-family: "MealTime", sans-serif; font-weight: 400; }
   .lines { left: 0; top: 0; }
-  .sources { left: 70px; top: 760px; width: 1180px; height: 1960px; border-radius: 72px; background: #fff; box-shadow: 0 30px 80px #0002; }
-  .sources > * { position: absolute; left: 60px; width: 1060px; }
-  .sources h2 { top: 44px; margin: 0; font-size: 58px; font-weight: 700; color: var(--primary); }
-  .source { height: 380px; border-radius: 52px; background: color-mix(in srgb, var(--primary) 9%, #fff); }
-  .source .icon { left: 44px; top: 85px; width: 210px; stroke: var(--primary); }
-  .source p { position: absolute; left: 300px; margin: 0; white-space: nowrap; }
-  .source .name { top: 92px; font-size: 78px; font-weight: 900; line-height: 1.3; }
-  .source .role { top: 194px; font-size: 58px; font-weight: 700; line-height: 1.5; color: #55555c; }
+  .source { left: 100px; width: 1150px; height: 200px; }
+  .source .icon { left: 0; top: 10px; width: 180px; stroke: var(--primary); }
+  .source p { position: absolute; left: 250px; margin: 0; white-space: nowrap; }
+  .source .name { top: 0; font-size: 82px; font-weight: 900; line-height: 1.3; }
+  .source .role { top: 108px; font-size: 56px; font-weight: 700; line-height: 1.5; color: #55555c; }
+  h2 { left: 100px; top: 1428px; margin: 0; font-size: 58px; font-weight: 700; line-height: 1.3; color: var(--primary); }
 `;
 
 type Box = { x: number; y: number; width: number; height: number };
@@ -55,11 +53,11 @@ type Box = { x: number; y: number; width: number; height: number };
 const cutScreen = (
   image: string,
   from: Box,
-  to: { left: number; top: number; width: number; radius: number; shadow?: boolean },
+  to: { left: number; top: number; width: number; radius: number },
   mealTime?: { x: number; y: number; text: string },
 ) => {
   const scale = to.width / from.width;
-  return `<div style="left: ${to.left}px; top: ${to.top}px; width: ${to.width}px; height: ${from.height * scale}px; border-radius: ${to.radius}px; ${to.shadow === false ? "" : "box-shadow: 0 30px 80px #0003;"} background: url(${image}) ${-from.x * scale}px ${-from.y * scale}px / ${listingScreenshotWidth * scale}px no-repeat">${mealTime === undefined ? "" : mealTimeHtml(mealTime, from, scale)}</div>`;
+  return `<div style="left: ${to.left}px; top: ${to.top}px; width: ${to.width}px; height: ${from.height * scale}px; border-radius: ${to.radius}px; box-shadow: 0 30px 80px #0003; background: url(${image}) ${-from.x * scale}px ${-from.y * scale}px / ${listingScreenshotWidth * scale}px no-repeat">${mealTime === undefined ? "" : mealTimeHtml(mealTime, from, scale)}</div>`;
 };
 
 const mealTimeHtml = (
@@ -122,16 +120,18 @@ const scenes: Record<AppStoreScreenshot["scene"], (images: ListingImages) => str
       ),
     ].join(""),
   sources: ({ screens }) =>
-    `<div class="sources"><h2>AI が材料と量を見積もる</h2>${cutScreen(
-      screens.dish,
-      { x: 100, y: 946, width: 1120, height: 468 },
-      { left: 60, top: 146, width: 1060, radius: 0, shadow: false },
-    )}${nutritionSources
-      .map(
+    [
+      ...nutritionSources.map(
         ({ icon, name, role }, index) =>
-          `<div class="source" style="top: ${670 + index * 420}px"><svg class="icon" viewBox="0 0 100 100" fill="none" stroke-width="6" stroke-linecap="round" stroke-linejoin="round">${icon}</svg><p class="name">${name}</p><p class="role">${role}</p></div>`,
-      )
-      .join("")}</div>`,
+          `<div class="source" style="top: ${715 + index * 230}px"><svg class="icon" viewBox="0 0 100 100" fill="none" stroke-width="6" stroke-linecap="round" stroke-linejoin="round">${icon}</svg><p class="name">${name}</p><p class="role">${role}</p></div>`,
+      ),
+      "<h2>AI が材料と量を見積もる</h2>",
+      cutScreen(
+        screens.dish,
+        { x: 60, y: 946, width: 1200, height: 1245 },
+        { left: 70, top: 1525, width: 1180, radius: 72 },
+      ),
+    ].join(""),
   "today-left": ({ screens }) =>
     cutScreen(
       screens["photo-estimated"],
