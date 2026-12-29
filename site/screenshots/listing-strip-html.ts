@@ -131,9 +131,14 @@ const scenes: Record<AppStoreScreenshot["scene"], (images: ListingImages) => str
         { x: 60, y: 946, width: 1200, height: 462 },
         { left: 70, top: 890, width: 1180, radius: 72 },
       ),
+      cutScreen(
+        screens["amount-question"],
+        { x: 322, y: 1748, width: 950, height: 394 },
+        { left: 70, top: 1430, width: 1180, radius: 72 },
+      ),
       ...nutritionSources.map(
         ({ icon, name, role }, index) =>
-          `<div class="source" style="top: ${1500 + index * 400}px"><svg class="icon" viewBox="0 0 100 100" fill="none" stroke-width="6" stroke-linecap="round" stroke-linejoin="round">${icon}</svg><p class="name">${name}</p><p class="role">${role}</p></div>`,
+          `<div class="source" style="top: ${2030 + index * 330}px"><svg class="icon" viewBox="0 0 100 100" fill="none" stroke-width="6" stroke-linecap="round" stroke-linejoin="round">${icon}</svg><p class="name">${name}</p><p class="role">${role}</p></div>`,
       ),
     ].join(""),
   "today-left": ({ screens }) =>
@@ -197,11 +202,6 @@ const nutritionSources = [
     icon: '<rect x="16" y="10" width="68" height="80" rx="8"/><path d="M28 28h44M28 44h20M62 44h10M28 58h20M62 58h10M28 72h20M62 72h10"/>',
     name: "栄養成分表示",
     role: "パッケージの数字を読む",
-  },
-  {
-    icon: '<rect x="12" y="12" width="76" height="76" rx="16"/><path d="M30 42a26 26 0 0 1 40 0l-10 10H40zM50 50l6-14"/>',
-    name: "毎週の体重",
-    role: "食べていい量を見直す",
   },
 ];
 

@@ -82,4 +82,5 @@ const allRawScreens = [
   "weekly-review",
   "meal-correction",
   "meal-feedback",
+  "amount-question",
 ];

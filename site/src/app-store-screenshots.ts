@@ -4,8 +4,8 @@ import type { ListingCopy } from "./listing-copy.ts";
 export const appStoreScreenshots: readonly AppStoreScreenshot[] = [
   {
     name: "01",
-    headline: { status: "final", text: "正確な記録より毎日の記録" },
-    emphasis: "毎日の記録",
+    headline: { status: "draft", text: "かんたん入力で記録を習慣に" },
+    emphasis: "記録を習慣に",
     scene: "rough-records",
   },
   {
@@ -71,11 +71,12 @@ export const listingRawScreens = [
   "weekly-review",
   "meal-correction",
   "meal-feedback",
+  "amount-question",
 ] as const satisfies readonly (RawScreenName | UiTestScreenshotName)[];
 
 export type ListingRawScreenName = (typeof listingRawScreens)[number];
 
-type UiTestScreenshotName = "meal-correction" | "meal-feedback";
+type UiTestScreenshotName = "meal-correction" | "meal-feedback" | "amount-question";
 
 // 名前は撮る UI テストとの約束（仕様 #853 の「撮る画面」）。goal-proposals から下は、考え方のページに載せる画面（#1118）
 type RawScreenName =
