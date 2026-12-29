@@ -1042,6 +1042,73 @@ extension Components {
             ///
             /// - Remark: Generated from `#/components/schemas/IngredientRecord/nutrientsEntered`.
             internal var nutrientsEntered: Swift.Bool?
+            /// 栄養が、店の公表した値の材料なら、その出どころ。記録したときの写しで、あとで変わらない。ほかは省く。あるとき nutrientSource は nutrition_label で届く（前の版のアプリが、知らない種類の材料を合計から落とさないため）
+            ///
+            /// - Remark: Generated from `#/components/schemas/IngredientRecord/publishedBy`.
+            internal struct PublishedByPayload: Codable, Hashable, Sendable {
+                /// 店の正式な名前
+                ///
+                /// - Remark: Generated from `#/components/schemas/IngredientRecord/publishedBy/shop`.
+                internal var shop: Swift.String
+                /// - Remark: Generated from `#/components/schemas/IngredientRecord/publishedBy/item`.
+                internal var item: Swift.String
+                /// - Remark: Generated from `#/components/schemas/IngredientRecord/publishedBy/section`.
+                internal var section: Swift.String?
+                /// - Remark: Generated from `#/components/schemas/IngredientRecord/publishedBy/size`.
+                internal var size: Swift.String?
+                /// 値の載った表の URL（https）
+                ///
+                /// - Remark: Generated from `#/components/schemas/IngredientRecord/publishedBy/url`.
+                internal var url: Swift.String
+                /// 表の値を最後に確かめた時刻。UNIX 時刻のミリ秒（UTC）
+                ///
+                /// - Remark: Generated from `#/components/schemas/IngredientRecord/publishedBy/checkedAt`.
+                internal var checkedAt: Swift.Int
+                /// 値が今のものに変わったと気づいた時刻。UNIX 時刻のミリ秒（UTC）
+                ///
+                /// - Remark: Generated from `#/components/schemas/IngredientRecord/publishedBy/valuesChangedAt`.
+                internal var valuesChangedAt: Swift.Int
+                /// Creates a new `PublishedByPayload`.
+                ///
+                /// - Parameters:
+                ///   - shop: 店の正式な名前
+                ///   - item:
+                ///   - section:
+                ///   - size:
+                ///   - url: 値の載った表の URL（https）
+                ///   - checkedAt: 表の値を最後に確かめた時刻。UNIX 時刻のミリ秒（UTC）
+                ///   - valuesChangedAt: 値が今のものに変わったと気づいた時刻。UNIX 時刻のミリ秒（UTC）
+                internal init(
+                    shop: Swift.String,
+                    item: Swift.String,
+                    section: Swift.String? = nil,
+                    size: Swift.String? = nil,
+                    url: Swift.String,
+                    checkedAt: Swift.Int,
+                    valuesChangedAt: Swift.Int
+                ) {
+                    self.shop = shop
+                    self.item = item
+                    self.section = section
+                    self.size = size
+                    self.url = url
+                    self.checkedAt = checkedAt
+                    self.valuesChangedAt = valuesChangedAt
+                }
+                internal enum CodingKeys: String, CodingKey {
+                    case shop
+                    case item
+                    case section
+                    case size
+                    case url
+                    case checkedAt
+                    case valuesChangedAt
+                }
+            }
+            /// 栄養が、店の公表した値の材料なら、その出どころ。記録したときの写しで、あとで変わらない。ほかは省く。あるとき nutrientSource は nutrition_label で届く（前の版のアプリが、知らない種類の材料を合計から落とさないため）
+            ///
+            /// - Remark: Generated from `#/components/schemas/IngredientRecord/publishedBy`.
+            internal var publishedBy: Components.Schemas.IngredientRecord.PublishedByPayload?
             /// 項目の名前は shared/nutrients.json。不明の項目はキーを持たない
             ///
             /// - Remark: Generated from `#/components/schemas/IngredientRecord/nutrients`.
@@ -1080,6 +1147,7 @@ extension Components {
             ///   - nutrientSource:
             ///   - addedByUser: 使う人が足した材料なら true。推定かいつもの料理の写しで作った材料は省く。料理の名前を直したときの推定し直しで、足した材料は代わらない
             ///   - nutrientsEntered: 栄養を使う人が自分で入れた材料なら true。ほかは省く。true のとき nutrientSource は nutrition_label で届く（前の版のアプリが、知らない種類の材料を合計から落とさないため）
+            ///   - publishedBy: 栄養が、店の公表した値の材料なら、その出どころ。記録したときの写しで、あとで変わらない。ほかは省く。あるとき nutrientSource は nutrition_label で届く（前の版のアプリが、知らない種類の材料を合計から落とさないため）
             ///   - nutrients: 項目の名前は shared/nutrients.json。不明の項目はキーを持たない
             internal init(
                 id: Swift.String,
@@ -1093,6 +1161,7 @@ extension Components {
                 nutrientSource: Components.Schemas.IngredientRecord.NutrientSourcePayload,
                 addedByUser: Swift.Bool? = nil,
                 nutrientsEntered: Swift.Bool? = nil,
+                publishedBy: Components.Schemas.IngredientRecord.PublishedByPayload? = nil,
                 nutrients: Components.Schemas.IngredientRecord.NutrientsPayload
             ) {
                 self.id = id
@@ -1106,6 +1175,7 @@ extension Components {
                 self.nutrientSource = nutrientSource
                 self.addedByUser = addedByUser
                 self.nutrientsEntered = nutrientsEntered
+                self.publishedBy = publishedBy
                 self.nutrients = nutrients
             }
             internal enum CodingKeys: String, CodingKey {
@@ -1120,6 +1190,7 @@ extension Components {
                 case nutrientSource
                 case addedByUser
                 case nutrientsEntered
+                case publishedBy
                 case nutrients
             }
         }
