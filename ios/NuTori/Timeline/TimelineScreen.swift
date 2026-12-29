@@ -411,15 +411,13 @@ struct TimelineScreen: View {
                 }
                 .onChange(of: timeline.days, initial: true) { old, new in
                     perform(viewport.daysChanged(from: old, to: new, now: now()), with: proxy)
-                }
-                .onChange(of: timeline.hasGrowingReply) { _, growing in
-                    viewport.growingReplyChanged(isGrowing: growing)
-                }
-                .onChange(of: timeline.days, initial: true) { _, _ in
                     let events = replyFirstText.note(timeline, at: now())
                     for event in events {
                         Task { await capture(event) }
                     }
+                }
+                .onChange(of: timeline.hasGrowingReply) { _, growing in
+                    viewport.growingReplyChanged(isGrowing: growing)
                 }
                 .onPreferenceChange(TimelineDayPositionsKey.self) { positions in
                     var moved = viewport
