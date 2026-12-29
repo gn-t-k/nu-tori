@@ -1,6 +1,5 @@
 export type ListShopMenu = (query: ShopMenuQuery) => Promise<ShopMenuAnswer>;
 
-// item を省けば、店の品を全部返す
 export type ShopMenuQuery = { shop: string; item: string | undefined };
 
 export type ShopMenuAnswer =
@@ -16,7 +15,6 @@ export type ShopMenuItem = {
   sizes: readonly ShopMenuSize[];
 };
 
-// 店が公表していない栄養は undefined
 export type ShopMenuSize = {
   size: string | undefined;
   energyKcal: number;

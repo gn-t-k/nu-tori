@@ -35,7 +35,8 @@ type FoundSelection = Extract<FoundShopItems, { type: "found" }>["selection"];
 
 const selectionTexts: Record<FoundSelection, string> = {
   fitting: "次の食事に使える量に収まる品を、たんぱく質の多い順に並べている",
-  lightest_because_nothing_fits: "次の食事に使える量に収まる品は無い。軽い品から順に並べている",
+  lightest_because_nothing_fits:
+    "1食になる品で、次の食事に使える量に収まるものは無い。軽い品から順に並べている",
   not_judged: "次の食事に使える量が分からないので、収まるかは判断していない",
   asked_item: "尋ねられた品",
 };

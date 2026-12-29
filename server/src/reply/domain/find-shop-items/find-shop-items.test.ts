@@ -11,7 +11,7 @@ describe("店の品を、次の食事に合わせて選ぶ", () => {
     });
   });
 
-  test("収まる品が無ければ、全部の品を軽い順に、超えると分かる形で返すこと", async () => {
+  test("1食になる品がどれも収まらなければ、汁物のような軽すぎる品を除き、軽い順に、超えると分かる形で返すこと", async () => {
     expect(readItems(await findShopItems(listMihonya, withLittleLeft, anyItem))).toEqual({
       selection: "lightest_because_nothing_fits",
       items: ["見本丼: 小盛（false）、並盛（false）、大盛（false）", "見本定食: -（false）"],

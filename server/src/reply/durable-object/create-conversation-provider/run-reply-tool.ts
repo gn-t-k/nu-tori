@@ -123,7 +123,12 @@ const shopItemsTool = defineReplyTool({
     "外食の店の品と、店が公表している栄養の値を調べる。店の名前を挙げて、何を食べるかや、その店の品のことを相談されたときに使う。品を挙げていなければ、次の食事に使える量に収まる品を選んで返す。",
   input: z.object({
     shop: z.string().trim().min(1).describe("店の名前。書かれたとおり"),
-    item: z.string().trim().describe("品を挙げて尋ねられたときの、品の名前。挙げていなければ空"),
+    item: z
+      .string()
+      .trim()
+      .describe(
+        "品を挙げて尋ねられたときの、品の名前。「並盛」「大盛」のような大きさは入れない。挙げていなければ空",
+      ),
   }),
   lookUp: async ({ findShopItems }, { shop, item }) =>
     findShopItems === undefined

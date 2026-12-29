@@ -6,6 +6,7 @@ type InstructionParts = {
   howToAnswerCorrections: string;
 };
 
+// 提供元のプロンプトキャッシュが効くよう、返事ごとに変わる文を入れない。アプリの説明はどの返事にも入れる（#1129）
 export const createReplyInstructions = ({
   showsMealCorrections,
   looksUpShops,
@@ -76,7 +77,6 @@ const listInstructionLines = ({
   `body に返事の本文を、mealIds に返事で指し示す食事の ID（文脈で「食事 ID」を付けた食事だけ）を、返事の中の順に答えます。指し示す食事が無ければ mealIds は空にします。本文では食事を料理の名前や時刻で書き、食事 ID は mealIds にだけ入れます。${howToAnswerCorrections}`,
 ];
 
-// 提供元のプロンプトキャッシュが効くよう、返事ごとに変わる文を入れない。アプリの説明はどの返事にも入れる（#1129）
 const partsWithoutMealCorrections: InstructionParts = {
   howToCorrect: [
     "記録は使う人だけが直せます。直したい食事を指し示し、その食事を押して自分で直してほしいと頼みます。",

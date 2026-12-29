@@ -11,6 +11,5 @@ export type ReplyLookups = {
   searchMeals: (query: MealSearchQuery) => MealSearchResult;
   summarizeIntake: (query: IntakeSummaryQuery) => IntakeSummary;
   readWeightHistory: (query: WeightHistoryQuery) => WeightHistory;
-  // 外食サーバーを使わない環境では undefined で、AI に店のツールを渡さない
   findShopItems: ((query: ShopMenuQuery) => Promise<FoundShopItems>) | undefined;
 };

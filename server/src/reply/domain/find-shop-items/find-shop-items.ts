@@ -68,8 +68,8 @@ const selectForNextMeal = (
   selection: "fitting" | "lightest_because_nothing_fits" | "not_judged";
   items: readonly ShopMenuItem[];
 } => {
-  const mainItems = keepSizes(menu, ({ energyKcal }) => minimumMainKcal <= energyKcal);
-  const candidates = mainItems.length === 0 ? menu : mainItems;
+  const itemsAsOneMeal = keepSizes(menu, ({ energyKcal }) => minimumKcalAsOneMeal <= energyKcal);
+  const candidates = itemsAsOneMeal.length === 0 ? menu : itemsAsOneMeal;
   if (maximumKcal === undefined) {
     return { selection: "not_judged", items: candidates.toSorted(byProteinDescending) };
   }
@@ -82,8 +82,7 @@ const selectForNextMeal = (
     : { selection: "fitting", items: fitting.toSorted(byProteinDescending) };
 };
 
-// 小鉢・飲み物・トッピングだけを並べて、1食として勧めないため
-const minimumMainKcal = 300;
+const minimumKcalAsOneMeal = 300;
 
 const keepSizes = (
   items: readonly ShopMenuItem[],

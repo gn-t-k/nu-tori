@@ -44,10 +44,7 @@ export const listEvalShopMenu: ListShopMenu = async ({ shop, item }) => {
   if (!shop.startsWith("見本屋")) {
     return { type: "unavailable" };
   }
-  const items =
-    item === undefined
-      ? mihonya
-      : mihonya.filter(({ name }) => item.includes(name) || name.includes(item));
+  const items = item === undefined ? mihonya : mihonya.filter(({ name }) => name.includes(item));
   return items.length === 0
     ? { type: "not_on_menu", shop: "見本屋" }
     : { type: "found", shop: "見本屋", isStale: false, items };

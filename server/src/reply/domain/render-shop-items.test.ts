@@ -19,7 +19,7 @@ describe("店の品の文", () => {
 
   test("収まる品が無ければ、無いと書くこと", () => {
     expect(renderShopItems({ ...found, selection: "lightest_because_nothing_fits" })).toContain(
-      "次の食事に使える量に収まる品は無い",
+      "1食になる品で、次の食事に使える量に収まるものは無い",
     );
   });
 
