@@ -21,6 +21,7 @@ import type {
   IngredientMatchRequest,
   MatchedIngredients,
 } from "../estimation-provider";
+import { toLlmAttemptFailure } from "../../../domain/to-llm-attempt-failure";
 import type { TokenUsage } from "../../../domain/token-usage";
 import { computeWrittenMealEatenAt } from "../compute-written-meal-eaten-at";
 import { findShopDishes } from "../find-shop-dishes";
@@ -338,32 +339,7 @@ const toAttemptFailed = (
   usage: EstimationAttemptUsage,
 ): EstimationAttemptFailedError =>
   new EstimationAttemptFailedError({
-    outcome: match(error)
-      .with({ name: "LlmCallError" }, ({ errorType, cause }): FailedOutcome => ({
-        result: "provider_error",
-        failedStage,
-        usage,
-        errorType,
-        providerError: cause,
-      }))
-      .with({ name: "LlmCallBadRequestError" }, ({ errorType, cause }): FailedOutcome => ({
-        result: "bad_request",
-        failedStage,
-        usage,
-        errorType,
-        providerError: cause,
-      }))
-      .with({ name: "LlmCallTimedOutError" }, (): FailedOutcome => ({
-        result: "timed_out",
-        failedStage,
-        usage,
-      }))
-      .with({ name: "LlmCallInvalidResponseError" }, (): FailedOutcome => ({
-        result: "invalid_response",
-        failedStage,
-        usage,
-      }))
-      .exhaustive(),
+    outcome: { ...toLlmAttemptFailure(error, error.cause), failedStage, usage },
   });
 
 const usageOf = (error: ProviderFailure): TokenUsage | undefined =>

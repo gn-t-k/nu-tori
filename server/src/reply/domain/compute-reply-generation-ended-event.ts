@@ -1,6 +1,7 @@
+import { listProviderErrorTypes } from "../../domain/list-provider-error-types";
 import type { UsageEvent } from "../../domain/usage-event";
 import { computeReplyFailureReason } from "./compute-reply-failure-reason";
-import { findProviderErrorType, type ReplyAttempt } from "./reply-attempt";
+import type { ReplyAttempt } from "./reply-attempt";
 
 export const computeReplyGenerationEndedEvent = (ended: {
   final: { status: "replied"; referencedMealCount: number } | { status: "failed" };
@@ -19,13 +20,5 @@ export const computeReplyGenerationEndedEvent = (ended: {
   secondsFromRequestedToEnded: Math.round(
     (ended.endedAt.getTime() - ended.requestedAt.getTime()) / 1000,
   ),
-  providerErrorTypes: [
-    ...new Set(
-      ended.attempts.flatMap(({ ended: attemptEnded }) => {
-        const errorType =
-          attemptEnded === undefined ? undefined : findProviderErrorType(attemptEnded.conclusion);
-        return errorType === undefined ? [] : [errorType];
-      }),
-    ),
-  ],
+  providerErrorTypes: listProviderErrorTypes(ended.attempts),
 });

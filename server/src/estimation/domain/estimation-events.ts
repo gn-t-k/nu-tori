@@ -1,6 +1,5 @@
+import type { LlmAttemptConclusion } from "../../domain/llm-attempt-conclusion";
 import type { RecordId } from "../../domain/record-id";
-import type { DistributivePick } from "../../domain/distributive-pick";
-import type { EstimationAttemptOutcome } from "./estimation-attempt-outcome";
 import type { IngredientAddition } from "./ingredient-addition";
 
 export type EstimationEvents = {
@@ -19,7 +18,7 @@ export type EstimationEvents = {
   attemptResult: {
     attemptId: string;
     endedAt: Date;
-    conclusion: DistributivePick<EstimationAttemptOutcome, "result" | "errorType">;
+    conclusion: LlmAttemptConclusion;
   };
   completion: { estimationId: string; completedAt: Date; result: "estimated" | "no_dishes" };
   abandonment: { estimationId: string; abandonedAt: Date };

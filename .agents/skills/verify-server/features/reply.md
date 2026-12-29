@@ -10,6 +10,8 @@
 - `reply-pull` 取りに行く要求で、返事が届く
 - `reply-nutrients` 食物繊維やビタミンの量を、記録の数字で答える
 - `reply-meal-correction` 「半分残した」のように書くと、返事と一緒に食事の記録が変わり、元に戻せる
+- `reply-referenced-meals` 返事が指し示す食事が、返事と一緒に届く
+- `reply-app-guide` アプリの使い方を尋ねると、押す場所を案内する
 - `reply-resend` 返事を作れなかった文章を送り直す
 - `reply-resend-as-conversation` 食事と読み分けられた文章を、会話として送り直す
 
@@ -19,6 +21,7 @@
 - ほかの端末で開く。`GET /v1/sync/changes` で `sent_text_status` と返事を取りに行く
 - 返事を作れなかった文章の「送り直す」。端末は `resend_sent_text` を送る
 - 食事になった文章の「会話として送り直す」。端末は `resend_sent_text_as_conversation` を送る
+- 返事の下の「元に戻す」。端末は `undo_meal_corrections` を送る
 
 ## Driving it with verify-server
 
@@ -32,12 +35,13 @@ Preconditions:
 - **読み分け。** 数秒おきに `$D pull "$run" reply | jq -c --arg t "$t" '[.[] | select(.kind=="sent_text_status" and .record.sentTextId==$t) | .record] | last'` を読む。`classification` が `conversation` になり、`replyStatus` が進む
 - **取りに行く。** 取りに行く応答に、`$t` に応える返事（種類 `ai_utterance`）が届き、本文が見守る要求で流れた分と同じ。途中で失敗した試みがあると `text_discarded` のあとに本文が初めから流れ直すので、比べるのは最後の `text_discarded` よりあとの `text_delta` だけ。`sent_text_status` の `replyStatus` が返事ありに進む
 - **食事の文章。** 本文を `server/e2e/meal-text-body.ts` の文面にして送る。`classification` が `meal` になり、`sentTextId` が `$t` の `meal` ができる
-- **細かい栄養を尋ねる。** 食事の文章の推定ができたあとに「今日の食物繊維はどれくらい？」を送る。返事の数字が、`docs/agents/shared-rules.md` の「栄養の合計」の数え方で `fiber_g` を足した値と合う
+- **細かい栄養を尋ねる。** 食事の文章の推定ができたあとに「今日の食物繊維はどれくらい？」を送る。返事の数字が、`docs/agents/shared-rules.md` の「栄養の合計」の数え方で `fiber_g` を足した値と合い、`mealIds` にその食事の ID がある
+- **使い方を尋ねる。** 「体重はどうやって記録するの？」を送る。返事が、入力欄の「体重を記録」の丸を押すことを案内する
 - **次の食事を尋ねる。** 目標を決めた別のアカウントで、送る場所が朝（4:00〜10:30）になる `timeZone` を選び、「朝にサラダチキン2つとカツサンド2つを食べた」を送る。ひとことが届いたあと、同じ `timeZone` で「お昼は何を食べるのがいい？」を送る。返事が昼食を提案し、ひとことと同じく軽めがよいと伝え、「ゆとり」「余裕」と書かない
 - **書いて直す。** 食事の文章の推定ができたあとに、`"showsMealCorrections":true` を `create_sent_text` の書き込みに足して（`sentText` の外）「半分残した」を送る。`classification` が `conversation` になり、`$t` に応える `ai_utterance` の `mealCorrections` に、その食事の料理の `dish_quantity` が並ぶ。同じ取りに行く応答で、`dish` の `quantity` が `toQuantity` に、材料の量が同じ割合に変わっている。`showsMealCorrections` を付けずに送った文章への返事は、`mealCorrections` が空で、記録も変わらない
-- **違う単位で直す。** 材料の単位が `g` でない食事（「納豆ご飯を食べた」のご飯が `膳` や `杯` になった回）に、「書いて直す。」と同じ形で「ご飯は150g」を送る。`ingredient_quantity` の `toQuantity` に、その材料の `edibleGramsPerUnit` を掛けると約 150 になる
+- **違う単位で直す。** 材料の単位が `g` でない食事（「納豆ご飯を食べた」のご飯が `膳` や `杯` になった回）に、「書いて直す。」と同じ形で「ご飯は200g」を送る（記録がもう 200 g なら、違う量にする）。`ingredient_quantity` の `toQuantity` に、その材料の `edibleGramsPerUnit` を掛けると約 200 になる
 - **元に戻す。** 「書いて直す。」の返事は、`mealCorrectionsUndo` が `available`。`$D push "$run" reply "[{\"type\":\"undo_meal_corrections\",\"aiUtteranceId\":\"<ai_utterance の id>\"}]"` を送ると、直した `dish` が消え、同じ `mealId` に、直す前と同じ名前・量・材料の `dish` が新しい ID で届き、`mealCorrectionsUndo` が `undone` になる。もう一度送っても `applied` で、料理は増えない。「<料理の名前>は食べてない」（`dish_deletion`）でも同じ
-- **直したあとに変える。** 「書いて直す。」のあと、直った材料の1つに `$D push "$run" reply "[{\"type\":\"update_ingredient\",\"ingredientId\":\"<材料の id>\",\"quantity\":<別の量>}]"` を送る。返事の変更がもう一度届き、`mealCorrectionsUndo` が `unavailable` になる。そのあとに `undo_meal_corrections` を送ると、`applied` で、料理は変わらず、返事が `unavailable` のまま届き直す
+- **直したあとに変える。** 「書いて直す。」のあと、`mealCorrections` に並ぶ料理のどれにも、材料の1つに `$D push "$run" reply "[{\"type\":\"update_ingredient\",\"ingredientId\":\"<材料の id>\",\"quantity\":<別の量>}]"` を送る。返事の変更がもう一度届き、どの料理も変え終わると `mealCorrectionsUndo` が `unavailable` になる（変えていない料理があるあいだは `available` で、元に戻すとその料理だけが戻る）。`unavailable` になったあとに `undo_meal_corrections` を送ると、`applied` で、料理は変わらず、返事が `unavailable` のまま届き直す
 - **会話として送り直す。** `classification` が `meal` になってから（読み分けの前に送ると `rejected`（`not_classified_as_meal`）になる）、食事になった文章に `$D push "$run" reply "[{\"type\":\"resend_sent_text_as_conversation\",\"sentTextId\":\"$t\"}]"` を送る。`applied` で、その文章の食事が消え、返事が作られる
 - **送り直す。** `replyStatus` が `failed` か `halted` の文章に `$D push "$run" reply "[{\"type\":\"resend_sent_text\",\"sentTextId\":\"$t\"}]"` を送る。`applied` で、`replyStatus` が `awaiting` に戻り、返事が作られる。止まった理由が残っているあいだは、また同じ理由で `halted` になる（`daily_limit` なら、送り直しもその日の回数に数えるので、同じ日のうちは止まる）
 - **止まった文章を送り直す。** `$D sign-in "$run" rexp --as-of "$(date -u -d '-60 days' +%FT%TZ)"` のアカウント（無料体験の終わったアカウント）で、セッションの名前を `rexp` にして「送る」と「見守る」を回す。見守る要求が `reply_halted`（`subscription_expired`）で閉じる。`$D pull "$run" rexp | jq -c --arg t "$t" '[.[] | select(.kind=="sent_text_status" and .record.sentTextId==$t) | {sequence, replyStatus: .record.replyStatus}] | last'` で `sequence` を控えてから、`$D push "$run" rexp "[{\"type\":\"resend_sent_text\",\"sentTextId\":\"$t\"}]"` を送る。`applied` で、同じ読み方の `sequence` が控えより進み、`replyStatus` はまた `halted`（いったん `awaiting` に戻り、また止まった）。鍵が無い回でも同じ
@@ -47,6 +51,6 @@ Preconditions:
 - 読み分けの呼び出しが失敗すると、文章は会話になる。鍵の無い回でも `classification` が `conversation` になるので、それを読み分けが動いた証拠にしない。鍵の無い回で確かめられるのは、送った文章が届き、送った文章の状態ができるまで
 - 無料体験の終わったアカウントと、読み分けが 24 時間の上限に達したあとの文章は、食事の文面でも `meal` にならない
 - 鍵の無い回の見守る要求は、返事ができないので閉じない。`--timeout` を付けて送る。切れると 1 で終わり、それまでに届いた分を出して `requests.log` に残す
-- 送り直す書き込みは、何も変わらない文章にも `applied` を返す。`applied` でなく、`replyStatus` と返事が届くかを見る
+- 送り直す書き込みは、もう返事がある文章のように、何も変わらないときにも `applied` を返す。食事と読み分けられた文章への `resend_sent_text` は `rejected`（`reply_not_failed`）になる。`applied` でなく、`replyStatus` と返事が届くかを見る
 - 「送り直す」で返事が作られるところは、手元では確かめられない。鍵の無い回は返事の呼び出しの再試行が続いて `failed` に着くまで待てず、鍵のある回は返事が作れてしまい `failed` に着かない。「止まった文章を送り直す」は、無料体験が終わったままなのでまた止まる
 - 「会話として送り直す」は、鍵の無い回では読み分けが食事にならないので確かめられない
