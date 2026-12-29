@@ -9,8 +9,8 @@ export const convertToRecordedUnit = (
   if (statedUnit === recordedUnit || stated.quantity === 0) {
     return stated.quantity;
   }
-  const statedGrams = gramsPerWeighedUnit.get(statedUnit);
-  const recordedGrams = gramsPerWeighedUnit.get(recordedUnit) ?? recorded.gramsPerUnit;
+  const statedGrams = gramsPerMeasuringUnit.get(statedUnit);
+  const recordedGrams = gramsPerMeasuringUnit.get(recordedUnit) ?? recorded.gramsPerUnit;
   return statedGrams !== undefined && recordedGrams > 0
     ? (stated.quantity * statedGrams) / recordedGrams
     : undefined;
@@ -18,7 +18,7 @@ export const convertToRecordedUnit = (
 
 const normalizeUnit = (unit: string): string => unit.normalize("NFKC").trim().toLowerCase();
 
-const gramsPerWeighedUnit: ReadonlyMap<string, number> = new Map([
+const gramsPerMeasuringUnit: ReadonlyMap<string, number> = new Map([
   ["g", 1],
   ["グラム", 1],
   ["kg", 1000],
