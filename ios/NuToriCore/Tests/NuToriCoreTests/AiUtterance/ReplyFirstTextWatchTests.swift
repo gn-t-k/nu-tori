@@ -25,7 +25,8 @@ struct ReplyFirstTextWatchTests {
                     sentTexts: [sentText],
                     statuses: status.map { [sentText.id: $0] } ?? [:],
                     replies: replies,
-                    streams: stream.map { [sentText.id: $0] } ?? [:]), subscriptionNotices: []),
+                    streams: stream.map { [sentText.id: $0] } ?? [:]), subscriptionNotices: [],
+                reminderGuides: []),
             firstDay: day, today: day)
     }
 

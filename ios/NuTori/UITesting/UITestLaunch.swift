@@ -17,6 +17,8 @@
         let clock: DeviceClock
         let dayPassesOnReturn: Bool
         let cacheHoldsRecords: Bool
+        let mealReminderNotified: Bool
+        let weightReminderNotified: Bool
         let listingReplyLineCount: Int
         let pullsUntilMealEstimated: Int
         let localServer: LocalServer?
@@ -74,6 +76,8 @@
                 clock: frozenClock(environment["UI_TEST_NOW"]),
                 dayPassesOnReturn: environment["UI_TEST_DAY_PASSES_ON_RETURN"] != nil,
                 cacheHoldsRecords: environment["UI_TEST_CACHE_HOLDS_RECORDS"] != nil,
+                mealReminderNotified: environment["UI_TEST_MEAL_REMINDER_NOTIFIED"] != nil,
+                weightReminderNotified: environment["UI_TEST_WEIGHT_REMINDER_NOTIFIED"] != nil,
                 listingReplyLineCount: environment["UI_TEST_LISTING_REPLY_LINE_COUNT"].flatMap(
                     Int.init) ?? 0,
                 pullsUntilMealEstimated: environment["UI_TEST_MEAL_ESTIMATION_PULLS"].flatMap(
@@ -213,6 +217,7 @@
                         ) as any HealthStore : UnresponsiveHealthStore(),
                     startBackgroundDelivery: { _ in },
                     reminderCenter: UITestReminderCenter(),
+                    reminderHistory: seededReminderHistory(clock: clock),
                     subscriptionStore: subscriptionStore,
                     camera: UITestCamera()
                 )
@@ -376,6 +381,21 @@
                 return (FakeSyncServer.sessionToken, FakeSyncServer.accountId)
             }
             return (localServer.sessionToken, localServer.accountId)
+        }
+
+        private func seededReminderHistory(clock: DeviceClock)
+            -> UserDefaultsReminderHistoryStore
+        {
+            let store = UserDefaultsReminderHistoryStore(
+                defaults: UserDefaults(suiteName: "app.nu-tori.ui-test.\(UUID().uuidString)")!)
+            let notified = ReminderHistory.Notifications(
+                scheduledFireDates: [], firstNotifiedAt: clock.now().addingTimeInterval(-60),
+                lastNotifiedAt: nil)
+            store.write(
+                ReminderHistory(
+                    lastOpenedAt: nil, meals: mealReminderNotified ? notified : .none,
+                    weight: weightReminderNotified ? notified : .none))
+            return store
         }
 
         private func seededIsolatedDefaults() -> UserDefaults {

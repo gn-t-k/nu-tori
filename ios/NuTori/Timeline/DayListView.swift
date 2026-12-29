@@ -42,7 +42,7 @@ struct DayListView: View {
         let kilocalories =
             day.food == .noMeals
             ? nil : NutritionText.amount(day.food.eatenKilocalories, of: .energyKcal)
-        let bar = day.intake.bar
+        let breakdown = day.intake.breakdown
         let name = Text(TimelineDayText.dayOfMonth(for: day.day))
         let eatenText = Text(kilocalories ?? "記録なし")
         let weightText = Text(weight ?? "体重なし")
@@ -75,7 +75,13 @@ struct DayListView: View {
                         .font(.footnote.weight(.semibold))
                         .foregroundStyle(.secondary)
                 }
-                IntakeBarView(bar: bar)
+                switch breakdown {
+                case .bar(let bar): IntakeBarView(bar: bar)
+                case .amounts(let eaten, let afterAdding):
+                    if day.food != .noMeals {
+                        PFCAmountsView(eaten: eaten, afterAdding: afterAdding)
+                    }
+                }
             }
             .font(.subheadline)
             .monospacedDigit()
@@ -89,12 +95,19 @@ struct DayListView: View {
         .accessibilityValue(
             [
                 "食べた量 \(kilocalories ?? "記録なし")",
-                bar.guideFraction.map { _ in "1日の目安を超えた" },
+                spoken(breakdown, of: day.food),
                 "体重 \(weight ?? "記録なし")",
             ].compactMap(\.self).joined(separator: "、")
         )
         .accessibilityHint("日のまとめを開きます")
         .accessibilityIdentifier("day-row-\(TimelineDayText.startedOn(for: day.day))")
+    }
+
+    private func spoken(_ breakdown: DayIntake.Breakdown, of food: DayFood) -> String? {
+        switch breakdown {
+        case .bar(let bar): bar.guideFraction.map { _ in "1日の目安を超えた" }
+        case .amounts(let eaten, _): food == .noMeals ? nil : eaten.spokenPFC
+        }
     }
 
     private var widestWeight: Text {

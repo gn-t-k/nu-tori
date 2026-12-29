@@ -124,7 +124,8 @@ public actor SyncEngine {
             sendsUsageData: UsageDataSetting.sendsUsageData(current),
             showsMealFeedback: current?.showsMealFeedback,
             remembersFromConversation: current?.remembersFromConversation,
-            remembersHealthConditions: current?.remembersHealthConditions)
+            remembersHealthConditions: current?.remembersHealthConditions,
+            remindsMeals: current?.remindsMeals, remindsWeight: current?.remindsWeight)
     }
 
     private func settingShowsMealFeedback(_ showsMealFeedback: Bool) async throws -> SyncBoxResult {
@@ -177,6 +178,22 @@ public actor SyncEngine {
             settings,
             enqueuing: .updateHealthConditionNoteSetting(
                 id: settings.id, remembersHealthConditions: remembersHealthConditions))
+    }
+
+    private func setRemindsMeals(_ remindsMeals: Bool) async throws {
+        var settings = try await accountSettings()
+        settings.remindsMeals = remindsMeals
+        try await save(
+            settings,
+            enqueuing: .updateMealReminderSetting(id: settings.id, remindsMeals: remindsMeals))
+    }
+
+    private func setRemindsWeight(_ remindsWeight: Bool) async throws {
+        var settings = try await accountSettings()
+        settings.remindsWeight = remindsWeight
+        try await save(
+            settings,
+            enqueuing: .updateWeightReminderSetting(id: settings.id, remindsWeight: remindsWeight))
     }
 
     private func save(_ settings: AccountSettings, enqueuing write: AccountSettingsWrite)
@@ -635,6 +652,12 @@ public actor SyncEngine {
         case .setRemembersHealthConditions(let remembersHealthConditions):
             try await setRemembersHealthConditions(remembersHealthConditions)
             return .written(recordCount: 1)
+        case .setRemindsMeals(let remindsMeals):
+            try await setRemindsMeals(remindsMeals)
+            return .written(recordCount: 1)
+        case .setRemindsWeight(let remindsWeight):
+            try await setRemindsWeight(remindsWeight)
+            return .written(recordCount: 1)
         case .addPersonalNote(let typedBody):
             return try await addPersonalNote(typedBody)
         case .rewritePersonalNote(let note, let typedBody):
@@ -702,6 +725,7 @@ public actor SyncEngine {
             } catch  where error.isAppBuildUnsupported {
                 return .appBuildUnsupported
             } catch {
+                try Task.checkCancellation()
                 await errorReporting.report(error, as: .sync)
                 return .unavailable
             }
@@ -835,6 +859,7 @@ public actor SyncEngine {
             } catch  where error.isAppBuildUnsupported {
                 return .appBuildUnsupported
             } catch {
+                try Task.checkCancellation()
                 await errorReporting.report(error, as: .sync)
                 return .unavailable
             }

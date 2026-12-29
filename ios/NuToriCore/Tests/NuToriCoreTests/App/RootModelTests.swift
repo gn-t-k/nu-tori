@@ -17,7 +17,7 @@ struct RootModelTests {
             let notice = try Notice.missedWeightRecord(issuedAt: "2026-09-21T08:00:00+09:00")
             self.notice = notice
             device = try RootModelDevice { cache in cache.noticeCache.upsert(notice) }
-            await device.model.openFromReminder(noticeId: notice.id)
+            await device.model.openFromReminder(.missedWeight(noticeId: notice.id))
         }
 
         @Test("観測を始めるまでは、着き先を決めず PostHog にも送らないこと")
@@ -33,6 +33,116 @@ struct RootModelTests {
             #expect(device.model.reminderLanding == .notice(id: notice.id))
             #expect(device.analytics.identifiedAccountIds == [FakeSyncServer.accountId])
             #expect(device.analytics.captured == [.missedWeightReminderOpened(hadNotice: true)])
+        }
+    }
+
+    @MainActor
+    @Suite("開いている途中で食事の通知を押したとき")
+    struct MealReminderTappedWhileOpening {
+        let device: RootModelDevice
+
+        init() async throws {
+            device = try RootModelDevice()
+            await device.model.openFromReminder(.meal(.habit))
+        }
+
+        @Test("開き終えてから、食事を書く入力欄から始め、どの通知かを PostHog に送ること")
+        func startsWriting() async {
+            await device.model.open()
+
+            #expect(device.model.quickStart == .mealWriting)
+            #expect(device.analytics.captured == [.mealReminderOpened(.habit)])
+        }
+    }
+
+    @MainActor
+    @Suite("最初の食事の通知が届いてから開いたとき")
+    struct OpenedAfterFirstMealReminder {
+        let device: RootModelDevice
+        let notifiedAt: Date
+
+        init() async throws {
+            let notifiedAt = try Date("2026-09-21T13:00:00+09:00", strategy: .iso8601)
+            self.notifiedAt = notifiedAt
+            device = try RootModelDevice(
+                reminderHistory: .ok(
+                    ReminderHistory(
+                        lastOpenedAt: notifiedAt,
+                        meals: ReminderHistory.Notifications(
+                            scheduledFireDates: [notifiedAt], firstNotifiedAt: nil,
+                            lastNotifiedAt: nil),
+                        weight: .none)))
+            await device.model.open()
+        }
+
+        @Test("通知を押さずに開いても、最初に届いた時刻がわかること")
+        func knowsFirstReminder() {
+            #expect(device.model.reminderHistory.meals.firstNotifiedAt == notifiedAt)
+        }
+    }
+
+    @MainActor
+    @Suite("食事の通知を予約してあるとき")
+    struct MealReminderScheduled {
+        let device: RootModelDevice
+        let center = RecordReminderCenterMock.ok()
+
+        init() async throws {
+            device = try RootModelDevice(reminderCenter: center)
+            await device.model.open()
+        }
+
+        @Test("オフにすると、書き終えたときには予約が残っていないこと")
+        func cancelsWhenTurnedOff() async {
+            #expect(center.scheduledMealCount > 0)
+
+            let outcome = await device.model.perform(.setRemindsMeals(false))
+
+            #expect(outcome == .written(recordCount: 1))
+            #expect(center.scheduledMealCount == 0)
+        }
+    }
+
+    @MainActor
+    @Suite("体重の通知を予約してあるとき")
+    struct WeightReminderScheduled {
+        let device: RootModelDevice
+        let center = RecordReminderCenterMock.ok()
+
+        init() async throws {
+            device = try RootModelDevice(reminderCenter: center)
+            await device.model.open()
+        }
+
+        @Test("通知の長押しからオフにすると、書き終えたときには食事の通知だけが残ること")
+        func cancelsWhenTurnedOff() async {
+            #expect(center.scheduled.count > center.scheduledMealCount)
+
+            let outcome = await device.model.perform(ReminderTopic.weight.turningOff)
+
+            #expect(outcome == .written(recordCount: 1))
+            #expect(center.scheduledMealCount > 0)
+            #expect(center.scheduled.count == center.scheduledMealCount)
+        }
+    }
+
+    @MainActor
+    @Suite("通知の許可をまだ求めていないとき")
+    struct NotificationPermissionNotYetRequested {
+        let device: RootModelDevice
+        let center = RecordReminderCenterMock.ok(permission: .notYetRequested)
+
+        init() async throws {
+            device = try RootModelDevice(reminderCenter: center)
+            await device.model.open()
+        }
+
+        @Test("食事を記録すると、許可を求めること")
+        func requestsAfterMeal() async throws {
+            await device.model.perform(try await device.mealPhotos.capturingLunch())
+
+            await center.waitForPermissionRequest()
+            #expect(center.permissionRequestCount == 1)
         }
     }
 

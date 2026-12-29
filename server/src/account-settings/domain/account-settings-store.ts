@@ -28,4 +28,14 @@ export type AccountSettingsStore = {
     receiptId: WriteReceiptId;
     remembersHealthConditions: boolean;
   }) => void;
+  saveMealReminderSetting: (setting: { id: RecordId; remindsMeals: boolean }) => void;
+  insertMealReminderSettingChange: (change: {
+    receiptId: WriteReceiptId;
+    remindsMeals: boolean;
+  }) => void;
+  saveWeightReminderSetting: (setting: { id: RecordId; remindsWeight: boolean }) => void;
+  insertWeightReminderSettingChange: (change: {
+    receiptId: WriteReceiptId;
+    remindsWeight: boolean;
+  }) => void;
 };

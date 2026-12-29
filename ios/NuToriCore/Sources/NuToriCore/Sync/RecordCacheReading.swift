@@ -76,6 +76,10 @@ extension RecordCacheReading {
         try await read(SubscriptionStatusSyncing.self) { try $0.read() }
     }
 
+    public func usualMealTimes() async throws -> UsualMealTimes? {
+        try await read(UsualMealTimesSyncing.self) { try $0.read() }
+    }
+
     public func usualWeighingTime() async throws -> UsualWeighingTime? {
         try await read(UsualWeighingTimeSyncing.self) { try $0.read() }
     }

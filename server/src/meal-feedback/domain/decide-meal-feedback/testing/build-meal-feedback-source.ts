@@ -1,21 +1,22 @@
 import { generateRecordId } from "../../../../domain/record-id";
 import type {
-  MealFeedbackSource,
-  MealFeedbackSourceDish,
-  MealFeedbackSourceMeal,
-} from "../../meal-feedback-source";
+  DaySituationSource,
+  DaySituationSourceMeal,
+  SituationDish,
+} from "../../../../day-situation/domain";
+import type { MealFeedbackSource } from "../../meal-feedback-source";
 
 const dish = (
   name: string,
   [energyKcal, protein, fat, carbohydrate]: readonly [number, number, number, number],
   ingredientNames: readonly string[] = [],
-): MealFeedbackSourceDish => ({
+): SituationDish => ({
   name,
   nutrition: { energyKcal, protein, fat, carbohydrate },
   ingredientNames,
 });
 
-const unknownDish = (name: string): MealFeedbackSourceDish => ({
+const unknownDish = (name: string): SituationDish => ({
   name,
   nutrition: undefined,
   ingredientNames: [],
@@ -24,9 +25,9 @@ const unknownDish = (name: string): MealFeedbackSourceDish => ({
 const meal = (
   calendarDay: string,
   localTime: string,
-  dishes: readonly MealFeedbackSourceDish[] | undefined,
+  dishes: readonly SituationDish[] | undefined,
   { recordedAfterMinutes = 0 }: { recordedAfterMinutes?: number } = {},
-): MealFeedbackSourceMeal => {
+): DaySituationSourceMeal => {
   const eatenAt = new Date(`${calendarDay}T${localTime}:00Z`);
   return {
     id: generateRecordId(),
@@ -38,22 +39,29 @@ const meal = (
   };
 };
 
+export type MealFeedbackSourceOverrides = Partial<
+  Omit<MealFeedbackSource, "day"> & Pick<DaySituationSource, "dailyGuide">
+>;
+
 const source = (
-  meals: readonly MealFeedbackSourceMeal[],
-  overrides: Partial<MealFeedbackSource> = {},
+  meals: readonly DaySituationSourceMeal[],
+  overrides: MealFeedbackSourceOverrides = {},
 ): MealFeedbackSource => {
   const current = meals.at(-1);
   if (current === undefined) {
     throw new Error("食事が1つも無い");
   }
+  const { dailyGuide, ...others } = {
+    dailyGuide: { energyKcal: 1900, protein: 110, fat: 55, carbohydrate: 241 },
+    ...overrides,
+  };
   return {
     mealId: current.id,
-    meals,
-    dailyGuide: { energyKcal: 1900, protein: 110, fat: 55, carbohydrate: 241 },
+    day: { calendarDay: current.calendarDay, localTime: current.localTime, meals, dailyGuide },
     previousFeedbacks: [],
     callCountInLastDay: 0,
     personalNotes: [],
-    ...overrides,
+    ...others,
   };
 };
 

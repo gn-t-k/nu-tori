@@ -25,6 +25,7 @@ const mealFeedbackTopics = sqliteTable("meal_feedback_topics", {
       "energy_over_guide",
       "fat_near_guide",
       "protein_short_for_days",
+      "protein_rich_meal",
       "interest",
       "persistent_imbalance",
       "day_summary",

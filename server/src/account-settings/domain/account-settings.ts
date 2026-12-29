@@ -6,4 +6,6 @@ export type AccountSettings = {
   showsMealFeedback: boolean | undefined;
   remembersFromConversation: boolean | undefined;
   remembersHealthConditions: boolean | undefined;
+  remindsMeals: boolean | undefined;
+  remindsWeight: boolean | undefined;
 };

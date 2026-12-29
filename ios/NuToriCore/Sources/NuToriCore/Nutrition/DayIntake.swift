@@ -1,7 +1,7 @@
 public struct DayIntake: Hashable, Sendable {
     public let remainder: EatenAgainstGuide.Remainder
     public let addition: Addition?
-    public let bar: Bar
+    public let breakdown: Breakdown
 
     public init(food: DayFood, dailyGuide: DailyGuide?, adding dishes: [DishContents] = []) {
         let guide = dailyGuide?.energyKilocalories
@@ -15,7 +15,10 @@ public struct DayIntake: Hashable, Sendable {
             : Addition(
                 kilocalories: added[.energyKcal],
                 remainder: Self.remainder(of: sum, guide: guide))
-        bar = Bar(eaten: eaten, added: added, sum: sum[.energyKcal], guide: guide)
+        breakdown =
+            guide.map {
+                .bar(Bar(eaten: eaten, added: added, sum: sum[.energyKcal], guide: $0))
+            } ?? .amounts(eaten: eaten, afterAdding: dishes.isEmpty ? nil : sum)
     }
 
     private static func remainder(of totals: NutrientTotals, guide: Int?)
@@ -34,21 +37,25 @@ public struct DayIntake: Hashable, Sendable {
         public let remainder: EatenAgainstGuide.Remainder
     }
 
+    public enum Breakdown: Hashable, Sendable {
+        case bar(Bar)
+        case amounts(eaten: NutrientTotals, afterAdding: NutrientTotals?)
+    }
+
     public struct Bar: Hashable, Sendable {
         public let eaten: WidthFractions?
         public let added: WidthFractions?
         public let guideFraction: Double?
 
         fileprivate init(
-            eaten: NutrientTotals, added: NutrientTotals, sum: NutrientAmount, guide: Int?
+            eaten: NutrientTotals, added: NutrientTotals, sum: NutrientAmount, guide: Int
         ) {
-            let width = max(guide.map(Double.init) ?? 0, sum.value ?? 0)
+            let width = max(Double(guide), sum.value ?? 0)
             self.eaten = WidthFractions(of: eaten, width: width)
             self.added = WidthFractions(of: added, width: width)
-            guideFraction = guide.flatMap {
-                EatenAgainstGuide(eaten: sum, guide: $0, of: .energyKcal).exceedsGuide
-                    ? Double($0) / width : nil
-            }
+            guideFraction =
+                EatenAgainstGuide(eaten: sum, guide: guide, of: .energyKcal).exceedsGuide
+                ? Double(guide) / width : nil
         }
     }
 

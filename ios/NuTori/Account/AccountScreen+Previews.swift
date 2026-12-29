@@ -13,6 +13,8 @@
                 personalNotes: .sample,
                 remembering: RememberingSetting(nil),
                 showsMealFeedback: sample != .notShowingMealFeedback,
+                remindsMeals: sample != .notRemindingMeals,
+                remindsWeight: sample != .notRemindingWeight,
                 sendsUsageData: sample.sendsUsageData,
                 cameraAccess: sample.cameraAccess,
                 notificationPermission: sample.notificationPermission,
@@ -35,6 +37,8 @@
                 personalNotes: .sample,
                 remembering: RememberingSetting(nil),
                 showsMealFeedback: true,
+                remindsMeals: true,
+                remindsWeight: true,
                 sendsUsageData: true,
                 cameraAccess: .permitted,
                 notificationPermission: .permitted,
@@ -89,6 +93,8 @@
             case sendingUsageData
             case notSendingUsageData
             case notShowingMealFeedback
+            case notRemindingMeals
+            case notRemindingWeight
             case deleting
             case deletionUnreachable
             case deletionRetryLater
@@ -104,7 +110,9 @@
             var sendsUsageData: Bool {
                 switch self {
                 case .notSendingUsageData: false
-                case .sendingUsageData, .notShowingMealFeedback, .deleting, .deletionUnreachable,
+                case .sendingUsageData, .notShowingMealFeedback, .notRemindingMeals,
+                    .notRemindingWeight, .deleting,
+                    .deletionUnreachable,
                     .deletionRetryLater,
                     .checkingPendingWrites, .signOutConfirming, .signingOut, .cameraNotPermitted,
                     .cameraNotYetRequested,
@@ -116,7 +124,8 @@
 
             var cameraAccess: CameraAccess {
                 switch self {
-                case .sendingUsageData, .notSendingUsageData, .notShowingMealFeedback, .deleting,
+                case .sendingUsageData, .notSendingUsageData, .notShowingMealFeedback,
+                    .notRemindingMeals, .notRemindingWeight, .deleting,
                     .deletionUnreachable,
                     .deletionRetryLater, .checkingPendingWrites, .signOutConfirming, .signingOut,
                     .notificationsNotPermitted, .notificationsNotYetRequested,
@@ -129,7 +138,8 @@
 
             var notificationPermission: NotificationPermission? {
                 switch self {
-                case .sendingUsageData, .notSendingUsageData, .notShowingMealFeedback, .deleting,
+                case .sendingUsageData, .notSendingUsageData, .notShowingMealFeedback,
+                    .notRemindingMeals, .notRemindingWeight, .deleting,
                     .deletionUnreachable,
                     .deletionRetryLater, .checkingPendingWrites, .signOutConfirming, .signingOut,
                     .cameraNotPermitted,
@@ -144,7 +154,7 @@
             var deletion: AccountScreen.Deletion {
                 switch self {
                 case .sendingUsageData, .notSendingUsageData, .notShowingMealFeedback,
-                    .cameraNotPermitted,
+                    .notRemindingMeals, .notRemindingWeight, .cameraNotPermitted,
                     .cameraNotYetRequested, .notificationsNotPermitted,
                     .notificationsNotYetRequested,
                     .notificationsReading, .checkingPendingWrites, .signOutConfirming, .signingOut:
@@ -157,7 +167,8 @@
 
             var signOutStep: AccountScreen.SignOutStep {
                 switch self {
-                case .sendingUsageData, .notSendingUsageData, .notShowingMealFeedback, .deleting,
+                case .sendingUsageData, .notSendingUsageData, .notShowingMealFeedback,
+                    .notRemindingMeals, .notRemindingWeight, .deleting,
                     .deletionUnreachable,
                     .deletionRetryLater, .cameraNotPermitted, .cameraNotYetRequested,
                     .notificationsNotPermitted, .notificationsNotYetRequested,

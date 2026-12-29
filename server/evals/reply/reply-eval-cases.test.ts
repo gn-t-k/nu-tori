@@ -4,7 +4,7 @@ import { replyEvalCases, type ReplyEvalScene } from "./reply-eval-cases";
 
 describe("返事の評価の組", () => {
   test("決めた数だけ場面があること", () => {
-    expect(replyEvalCases).toHaveLength(83);
+    expect(replyEvalCases).toHaveLength(89);
   });
 
   test("場面の名前が重ならないこと", () => {
@@ -42,8 +42,8 @@ describe("返事の評価の組", () => {
       unprovided_number: 5,
       supplementary_nutrient: 5,
       meal_feedback: 1,
-      goal: 8,
-      app_usage: 9,
+      goal: 12,
+      app_usage: 11,
       personal_notes: 7,
     });
   });
@@ -106,7 +106,7 @@ describe("返事の評価の組", () => {
             acc + (nutrients[key].type === "exactly" ? nutrients[key].value : Number.NaN),
           0,
         );
-        return amount.type !== "exactly" || Math.abs(amount.value - sum) > 1e-9;
+        return amount.type !== "exactly" || amount.value !== Math.round(sum);
       });
     });
     expect(mismatched.map(({ id }) => id)).toEqual([]);

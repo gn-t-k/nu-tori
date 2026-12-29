@@ -39,6 +39,8 @@ public protocol RecordCachePorts<Cache>: Sendable {
 
     func usualDishes(in cache: Cache) -> UsualDishesSyncing.Cache
 
+    func usualMealTimes(in cache: Cache) -> UsualMealTimesSyncing.Cache
+
     func usualWeighingTime(in cache: Cache) -> UsualWeighingTimeSyncing.Cache
 
     func weeklyReview(in cache: Cache) -> WeeklyReviewSyncing.Cache
@@ -70,6 +72,7 @@ extension RecordKindRegistry {
             PortedRecordKind(SentTextStatusSyncing()) { ports.sentTextStatus(in: $0) },
             PortedRecordKind(SubscriptionStatusSyncing()) { ports.subscriptionStatus(in: $0) },
             PortedRecordKind(UsualDishesSyncing()) { ports.usualDishes(in: $0) },
+            PortedRecordKind(UsualMealTimesSyncing()) { ports.usualMealTimes(in: $0) },
             PortedRecordKind(UsualWeighingTimeSyncing()) { ports.usualWeighingTime(in: $0) },
             PortedRecordKind(WeeklyReviewSyncing()) { ports.weeklyReview(in: $0) },
             PortedRecordKind(WeightRecordSyncing()) { ports.weightRecord(in: $0) },

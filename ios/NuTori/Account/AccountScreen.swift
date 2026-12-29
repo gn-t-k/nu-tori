@@ -10,6 +10,8 @@ struct AccountScreen: View {
     let personalNotes: PersonalNoteList
     let remembering: RememberingSetting
     let showsMealFeedback: Bool
+    let remindsMeals: Bool
+    let remindsWeight: Bool
     let sendsUsageData: Bool
     let cameraAccess: CameraAccess
     let notificationPermission: NotificationPermission?
@@ -43,7 +45,19 @@ struct AccountScreen: View {
                 }
             }
             Section {
-                LabeledContent("記録忘れの通知", value: notificationPermission?.label ?? "")
+                Toggle("食事の通知", isOn: shownRemindsMeals)
+                    .disabled(requestedRemindsMeals != nil)
+            } footer: {
+                Text("食事の記録がないときに、朝や、いつもの食事の時刻のあとに知らせます。")
+            }
+            Section {
+                Toggle("体重の通知", isOn: shownRemindsWeight)
+                    .disabled(requestedRemindsWeight != nil)
+            } footer: {
+                Text("体重の記録がない日に、いつも量る時刻のあとに知らせます。")
+            }
+            Section {
+                LabeledContent("通知の許可", value: notificationPermission?.label ?? "")
                     .accessibilityIdentifier("notification-permission")
                 Button {
                     openURL(Self.notificationSettingsURL)
@@ -180,6 +194,8 @@ struct AccountScreen: View {
         personalNotes: PersonalNoteList,
         remembering: RememberingSetting,
         showsMealFeedback: Bool,
+        remindsMeals: Bool,
+        remindsWeight: Bool,
         sendsUsageData: Bool,
         cameraAccess: CameraAccess,
         notificationPermission: NotificationPermission?,
@@ -196,6 +212,8 @@ struct AccountScreen: View {
         self.personalNotes = personalNotes
         self.remembering = remembering
         self.showsMealFeedback = showsMealFeedback
+        self.remindsMeals = remindsMeals
+        self.remindsWeight = remindsWeight
         self.sendsUsageData = sendsUsageData
         self.cameraAccess = cameraAccess
         self.notificationPermission = notificationPermission
@@ -227,6 +245,8 @@ struct AccountScreen: View {
 
     @Environment(\.openURL) private var openURL
     @State private var requestedShowsMealFeedback: Bool?
+    @State private var requestedRemindsMeals: Bool?
+    @State private var requestedRemindsWeight: Bool?
     @State private var requestedSendsUsageData: Bool?
     @State private var accountId: String?
     @State private var deletion: Deletion
@@ -285,6 +305,32 @@ struct AccountScreen: View {
                 Task {
                     await actions.setShowsMealFeedback(requested)
                     requestedShowsMealFeedback = nil
+                }
+            }
+        )
+    }
+
+    private var shownRemindsMeals: Binding<Bool> {
+        Binding(
+            get: { requestedRemindsMeals ?? remindsMeals },
+            set: { requested in
+                requestedRemindsMeals = requested
+                Task {
+                    await actions.setRemindsMeals(requested)
+                    requestedRemindsMeals = nil
+                }
+            }
+        )
+    }
+
+    private var shownRemindsWeight: Binding<Bool> {
+        Binding(
+            get: { requestedRemindsWeight ?? remindsWeight },
+            set: { requested in
+                requestedRemindsWeight = requested
+                Task {
+                    await actions.setRemindsWeight(requested)
+                    requestedRemindsWeight = nil
                 }
             }
         )

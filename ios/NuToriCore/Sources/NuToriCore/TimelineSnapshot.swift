@@ -26,6 +26,7 @@ public struct TimelineSnapshot: Sendable {
         amountQuestions: [AmountQuestion],
         personalNoteReadings: [PersonalNoteReading], personalNotes: [PersonalNote],
         remembering: RememberingSetting,
+        reminderGuides: [ReminderGuide],
         today: CalendarDay, now: Date, timeZone: TimeZone
     ) {
         let goalRecords = GoalRecords(
@@ -68,12 +69,13 @@ public struct TimelineSnapshot: Sendable {
                     },
                     personalNoteReadings: PersonalNoteReadingItem.items(
                         personalNoteReadings, notes: personalNotes,
-                        sentTexts: conversation.sentTexts, remembering: remembering)),
+                        sentTexts: conversation.sentTexts, remembering: remembering),
+                    reminderGuides: reminderGuides),
                 firstDay: firstDay, today: today)
         }
     }
 
-    public enum InitialPull: Sendable {
+    public enum InitialPull: Equatable, Sendable {
         case inProgress
         case completed(startedDay: CalendarDay?)
 
@@ -109,6 +111,11 @@ public struct TimelineSnapshot: Sendable {
 
     public func mealRepeat(of card: MealCard) -> MealRepeat? {
         requiresSubscription ? nil : MealRepeat(of: card)
+    }
+
+    public var hasWrittenMeal: Bool? {
+        timeline == nil
+            ? nil : meals.contains { !$0.meal.entry.isPhoto && $0.meal.sentTextId != nil }
     }
 
     public var asksFirstMeal: Bool {

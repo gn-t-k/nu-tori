@@ -20,6 +20,14 @@ const accountSettingsRecordSchema = z
       description:
         "会話に出た病名・薬・妊娠・授乳も、聞いてから覚えるか。問いに「覚えない」と答えると false になる。一度も決まっていなければ欄が無く、覚えるものとして扱う",
     }),
+    remindsMeals: z.boolean().optional().openapi({
+      description:
+        "食事の記録忘れを通知するか。一度も変えていなければ欄が無く、通知するものとして扱う",
+    }),
+    remindsWeight: z.boolean().optional().openapi({
+      description:
+        "体重の記録忘れを通知するか。一度も変えていなければ欄が無く、通知するものとして扱う",
+    }),
   })
   .openapi({
     description: "kind が account_settings の変更の record。アカウントに1つで、削除の印は無い",
@@ -68,11 +76,29 @@ const updateHealthConditionNoteSettingWriteSchema = z
   })
   .openapi("UpdateHealthConditionNoteSettingWrite");
 
+const updateMealReminderSettingWriteSchema = z
+  .object({
+    id: writeIdSchema,
+    type: z.literal("update_meal_reminder_setting"),
+    accountSettings: z.object({ id: accountSettingsIdSchema, remindsMeals: z.boolean() }),
+  })
+  .openapi("UpdateMealReminderSettingWrite");
+
+const updateWeightReminderSettingWriteSchema = z
+  .object({
+    id: writeIdSchema,
+    type: z.literal("update_weight_reminder_setting"),
+    accountSettings: z.object({ id: accountSettingsIdSchema, remindsWeight: z.boolean() }),
+  })
+  .openapi("UpdateWeightReminderSettingWrite");
+
 const accountSettingsWriteSchemas = [
   updateAccountSettingsWriteSchema,
   updateMealFeedbackSettingWriteSchema,
   updatePersonalNoteReadingSettingWriteSchema,
   updateHealthConditionNoteSettingWriteSchema,
+  updateMealReminderSettingWriteSchema,
+  updateWeightReminderSettingWriteSchema,
 ] as const;
 
 export const accountSettingsHttpKind: HttpRecordKind<
@@ -122,6 +148,22 @@ export const accountSettingsHttpKind: HttpRecordKind<
             },
           }),
         )
+        .with({ type: "update_meal_reminder_setting" }, ({ id, type, accountSettings }) => ({
+          id,
+          type,
+          accountSettings: {
+            id: accountSettings.id,
+            remindsMeals: accountSettings.remindsMeals,
+          },
+        }))
+        .with({ type: "update_weight_reminder_setting" }, ({ id, type, accountSettings }) => ({
+          id,
+          type,
+          accountSettings: {
+            id: accountSettings.id,
+            remindsWeight: accountSettings.remindsWeight,
+          },
+        }))
         .exhaustive(),
   },
   recordSchema: accountSettingsRecordSchema,
@@ -131,11 +173,15 @@ export const accountSettingsHttpKind: HttpRecordKind<
     showsMealFeedback,
     remembersFromConversation,
     remembersHealthConditions,
+    remindsMeals,
+    remindsWeight,
   }) => ({
     id,
     sendsUsageData,
     showsMealFeedback,
     remembersFromConversation,
     remembersHealthConditions,
+    remindsMeals,
+    remindsWeight,
   }),
 };

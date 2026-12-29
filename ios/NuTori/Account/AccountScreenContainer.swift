@@ -34,6 +34,8 @@ struct AccountScreenContainer: View {
             remembering: RememberingSetting(cachedSettings.first?.accountSettings()),
             showsMealFeedback: AccountSettings.showsMealFeedback(
                 cachedSettings.first?.accountSettings()),
+            remindsMeals: AccountSettings.remindsMeals(cachedSettings.first?.accountSettings()),
+            remindsWeight: AccountSettings.remindsWeight(cachedSettings.first?.accountSettings()),
             sendsUsageData: UsageDataSetting.sendsUsageData(
                 cachedSettings.first?.accountSettings()),
             cameraAccess: CameraAccess.current(),

@@ -1,32 +1,22 @@
-import type { MainNutrition } from "./main-nutrition";
+import type { DaySituation, SituationDish, SituationMeal } from "../../day-situation/domain";
 import type { MealFeedbackPriority } from "./meal-feedback-priority";
-import type { MealSlot } from "./meal-slot";
 
-export type MealFeedbackRequest = {
+export type MealFeedbackRequest = Pick<DaySituation, "unrecordedSlots" | "dayTotal" | "guide"> & {
   meal: TodayMeal;
   earlierMealsToday: readonly TodayMeal[];
-  unrecordedSlots: readonly MealSlot[];
   pastMeals: readonly PastMeal[];
-  dayTotal: MainNutrition | undefined;
-  guide: MainNutrition | undefined;
-  upcomingSlots: readonly MealSlot[] | undefined;
-  usualDishes: readonly UsualDish[];
+  upcoming: DaySituation["upcoming"] | undefined;
   personalNotes: readonly string[];
   recentBodiesNewestFirst: readonly string[];
   priority: MealFeedbackPriority | undefined;
 };
 
-export type TodayMeal = {
-  slot: MealSlot;
-  dishes: readonly (NamedDish & { nutrition: MainNutrition | undefined })[] | undefined;
+export type TodayMeal = Pick<SituationMeal, "slot"> & {
+  dishes: readonly (NamedDish & Pick<SituationDish, "nutrition">)[] | undefined;
 };
 
-export type PastMeal = {
-  daysAgo: number;
-  slot: MealSlot;
+export type PastMeal = Pick<SituationMeal, "daysAgo" | "slot"> & {
   dishes: readonly NamedDish[] | undefined;
 };
-
-export type UsualDish = { name: string; nutrition: MainNutrition };
 
 type NamedDish = { name: string; mainIngredients: readonly string[] };

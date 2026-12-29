@@ -26,7 +26,7 @@
         }
 
         private static let dish: Data = {
-            let size = CGSize(width: 1200, height: 1600)
+            let size = CGSize(width: 1600, height: 1200)
             let format = UIGraphicsImageRendererFormat()
             format.scale = 1
             return UIGraphicsImageRenderer(size: size, format: format)

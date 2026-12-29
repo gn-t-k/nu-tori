@@ -120,7 +120,7 @@ enum TimelineMotion {
         case .personalNoteReading(let reading): .personalNoteReading(reading)
         case .rejectedWeightLine, .rejectedMealLine, .goalSetupNotice, .weeklyReviewCard,
             .dailyGuideChangeNotice, .goalNotice, .rejectedSentTextLine, .reply,
-            .subscriptionNotice:
+            .subscriptionNotice, .reminderGuide:
             .still
         }
     }

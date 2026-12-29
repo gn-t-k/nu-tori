@@ -32,8 +32,7 @@ public struct CalendarDay: Codable, Hashable, Sendable {
         else {
             return nil
         }
-        // Calendar は暦に無い日を次の月へ繰り越すので、日付に戻して同じ年月日かで確かめる。
-        // == は Strideable の既定（日数の差が 0 か）で、繰り越した日と等しくなるので使わない
+        // Calendar は暦に無い日を次の月へ繰り越すので、日付に戻して同じ年月日かで確かめる
         guard
             let instant = Self.utcCalendar.date(
                 from: DateComponents(year: year, month: month, day: day))
@@ -41,10 +40,10 @@ public struct CalendarDay: Codable, Hashable, Sendable {
             return nil
         }
         let carried = CalendarDay(containing: instant, utcOffsetSeconds: 0)
-        guard (carried.year, carried.month, carried.day) == (year, month, day) else {
+        guard carried == CalendarDay(year: year, month: month, day: day) else {
             return nil
         }
-        self.init(year: year, month: month, day: day)
+        self = carried
     }
 
     public var yearMonthDay: String {
@@ -56,6 +55,14 @@ public struct CalendarDay: Codable, Hashable, Sendable {
         // 年月日の揃った DateComponents は、グレゴリオ暦ではいつも時刻になる
         Self.gregorianCalendar(in: timeZone).date(
             from: DateComponents(year: year, month: month, day: day, hour: 12))!
+    }
+
+    // 夏時間で飛んだ時計の時刻は、Calendar がそのあとの時刻に寄せる
+    func instant(at clockTime: ClockTime, in timeZone: TimeZone) -> Date? {
+        Self.gregorianCalendar(in: timeZone).date(
+            from: DateComponents(
+                year: year, month: month, day: day, hour: clockTime.hour,
+                minute: clockTime.minute))
     }
 
     public var startOfWeek: CalendarDay {
@@ -70,6 +77,11 @@ public struct CalendarDay: Codable, Hashable, Sendable {
 }
 
 extension CalendarDay: Strideable {
+    // 書かないと Strideable の既定の == が使われ、比べるたびに Calendar で日数の差を計算する
+    public static func == (lhs: CalendarDay, rhs: CalendarDay) -> Bool {
+        (lhs.year, lhs.month, lhs.day) == (rhs.year, rhs.month, rhs.day)
+    }
+
     public static func < (lhs: CalendarDay, rhs: CalendarDay) -> Bool {
         (lhs.year, lhs.month, lhs.day) < (rhs.year, rhs.month, rhs.day)
     }

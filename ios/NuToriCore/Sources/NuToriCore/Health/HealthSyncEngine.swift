@@ -56,6 +56,9 @@ public actor HealthSyncEngine {
             readBoundary: readBoundary,
             cachedRecords: cachedRecords
         )
+        guard try await store.syncState()?.hasCompletedInitialPull == true else {
+            return false
+        }
         try await writingCache {
             try await store.apply(
                 WeightRecordSyncing().importing(

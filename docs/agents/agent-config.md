@@ -1,6 +1,6 @@
 # エージェントの設定
 
-skill の置き場とリンク、サブエージェントの定義、MCP の設定のそろいは、`scripts/check scripts`（`scripts/agent-config-sync`）が見る。
+skill の置き場とリンク、サブエージェントの定義、MCP の設定のそろいは、`scripts/check scripts`（`scripts/contracts/agent-config-sync.js`）が見る。
 
 ## スキル
 

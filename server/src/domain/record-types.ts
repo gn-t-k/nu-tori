@@ -18,6 +18,7 @@ export const recordTypes = [
   "sent_text_status",
   "subscription_status",
   "usual_dishes",
+  "usual_meal_times",
   "usual_weighing_time",
   "weekly_review",
   "weight_record",

@@ -5,6 +5,8 @@ public enum AccountSettingsWrite: PendingWriteBody {
     case updateMealFeedbackSetting(id: UUID, showsMealFeedback: Bool)
     case updatePersonalNoteReadingSetting(id: UUID, remembersFromConversation: Bool)
     case updateHealthConditionNoteSetting(id: UUID, remembersHealthConditions: Bool)
+    case updateMealReminderSetting(id: UUID, remindsMeals: Bool)
+    case updateWeightReminderSetting(id: UUID, remindsWeight: Bool)
 
     public static var kindName: RecordKindName { AccountSettingsSyncKind.kindName }
 
@@ -20,6 +22,10 @@ public enum AccountSettingsWrite: PendingWriteBody {
         case .updateHealthConditionNoteSetting(let id, let remembersHealthConditions):
             .updateHealthConditionNoteSetting(
                 id: id, remembersHealthConditions: remembersHealthConditions)
+        case .updateMealReminderSetting(let id, let remindsMeals):
+            .updateMealReminderSetting(id: id, remindsMeals: remindsMeals)
+        case .updateWeightReminderSetting(let id, let remindsWeight):
+            .updateWeightReminderSetting(id: id, remindsWeight: remindsWeight)
         }
     }
 
@@ -35,6 +41,10 @@ public enum AccountSettingsWrite: PendingWriteBody {
         case .updateHealthConditionNoteSetting(let id, let remembersHealthConditions):
             self = .updateHealthConditionNoteSetting(
                 id: id, remembersHealthConditions: remembersHealthConditions)
+        case .updateMealReminderSetting(let id, let remindsMeals):
+            self = .updateMealReminderSetting(id: id, remindsMeals: remindsMeals)
+        case .updateWeightReminderSetting(let id, let remindsWeight):
+            self = .updateWeightReminderSetting(id: id, remindsWeight: remindsWeight)
         }
     }
 
@@ -43,6 +53,8 @@ public enum AccountSettingsWrite: PendingWriteBody {
         case updateMealFeedbackSetting(id: UUID, showsMealFeedback: Bool)
         case updatePersonalNoteReadingSetting(id: UUID, remembersFromConversation: Bool)
         case updateHealthConditionNoteSetting(id: UUID, remembersHealthConditions: Bool)
+        case updateMealReminderSetting(id: UUID, remindsMeals: Bool)
+        case updateWeightReminderSetting(id: UUID, remindsWeight: Bool)
     }
 }
 

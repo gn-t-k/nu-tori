@@ -36,7 +36,7 @@ extension TimelineTests {
                             AiUtterance(
                                 id: UUID(), body: "この食事のことですね。", sentTextId: sentText.id,
                                 mealIds: [dinner.meal.id, deletedMealId, lunch.meal.id])
-                        ], streams: [:]), subscriptionNotices: []),
+                        ], streams: [:]), subscriptionNotices: [], reminderGuides: []),
                 firstDay: CalendarDay(year: 2026, month: 9, day: 24),
                 today: CalendarDay(year: 2026, month: 9, day: 24))
         }

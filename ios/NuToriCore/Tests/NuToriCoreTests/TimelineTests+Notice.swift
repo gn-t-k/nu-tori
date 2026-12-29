@@ -26,7 +26,7 @@ extension TimelineTests {
                         goalRecords: .fixture(weightRecords: [morning]), rejectedLines: [],
                         meals: [meal], notices: [notice], usualWeighingTime: nil,
                         undelivered: .none, conversation: .none,
-                        subscriptionNotices: []),
+                        subscriptionNotices: [], reminderGuides: []),
                     firstDay: CalendarDay(year: 2026, month: 9, day: 23),
                     today: PlacingNotices.today
                 )
@@ -71,7 +71,7 @@ extension TimelineTests {
                         goalRecords: .fixture(weightRecords: [record]), rejectedLines: [],
                         meals: [], notices: [notice], usualWeighingTime: nil, undelivered: .none,
                         conversation: .none,
-                        subscriptionNotices: []),
+                        subscriptionNotices: [], reminderGuides: []),
                     firstDay: PlacingNotices.today,
                     today: PlacingNotices.today
                 )
@@ -99,7 +99,7 @@ extension TimelineTests {
                         goalRecords: .fixture(), rejectedLines: [], meals: [],
                         notices: [notice], usualWeighingTime: nil, undelivered: .none,
                         conversation: .none,
-                        subscriptionNotices: []),
+                        subscriptionNotices: [], reminderGuides: []),
                     firstDay: PlacingNotices.today,
                     today: PlacingNotices.today
                 )
@@ -135,7 +135,7 @@ extension TimelineTests {
                         goalRecords: .fixture(), rejectedLines: [], meals: [],
                         notices: [notice], usualWeighingTime: nil, undelivered: .none,
                         conversation: .none,
-                        subscriptionNotices: []),
+                        subscriptionNotices: [], reminderGuides: []),
                     firstDay: CalendarDay(year: 2026, month: 9, day: 23),
                     today: PlacingNotices.today
                 )
@@ -182,7 +182,8 @@ extension TimelineTests {
                         usualWeighingTime: usualMinuteOfDay.map {
                             UsualWeighingTime(id: UUID(), minuteOfDay: $0)
                         },
-                        undelivered: .none, conversation: .none, subscriptionNotices: []),
+                        undelivered: .none, conversation: .none, subscriptionNotices: [],
+                        reminderGuides: []),
                     firstDay: CalendarDay(year: 2026, month: 9, day: 23),
                     today: PlacingNotices.today
                 )
@@ -232,7 +233,7 @@ extension TimelineTests {
                         goalRecords: .fixture(), rejectedLines: [], meals: [],
                         notices: [notice], usualWeighingTime: nil, undelivered: .none,
                         conversation: .none,
-                        subscriptionNotices: []),
+                        subscriptionNotices: [], reminderGuides: []),
                     firstDay: CalendarDay(year: 2026, month: 9, day: 23),
                     today: ReminderLandings.today)
             }
@@ -260,7 +261,8 @@ extension TimelineTests {
                         goalRecords: .fixture(), rejectedLines: [], meals: [],
                         notices: [try .missedWeightRecord(issuedAt: "2026-09-24T08:15:00+09:00")],
                         usualWeighingTime: nil,
-                        undelivered: .none, conversation: .none, subscriptionNotices: []),
+                        undelivered: .none, conversation: .none, subscriptionNotices: [],
+                        reminderGuides: []),
                     firstDay: CalendarDay(year: 2026, month: 9, day: 23),
                     today: ReminderLandings.today)
             }
@@ -283,7 +285,7 @@ extension TimelineTests {
                         goalRecords: .fixture(), rejectedLines: [], meals: [],
                         notices: [], usualWeighingTime: nil, undelivered: .none,
                         conversation: .none,
-                        subscriptionNotices: []),
+                        subscriptionNotices: [], reminderGuides: []),
                     firstDay: CalendarDay(year: 2026, month: 9, day: 23),
                     today: ReminderLandings.today)
             }

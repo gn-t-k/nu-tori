@@ -216,6 +216,7 @@ describe("書いて伝えた食事の直しを、返事と一緒に当てる", (
         "sent_text",
         "sent_text_status",
         "usual_dishes",
+        "usual_meal_times_absence",
       ]);
     });
 

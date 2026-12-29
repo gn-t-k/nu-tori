@@ -88,7 +88,7 @@ extension TimelineTests {
                                 id: UUID(), body: "直しました。", sentTextId: sentText.id,
                                 mealIds: [meal.id], mealCorrections: corrections,
                                 mealCorrectionsUndo: undo)
-                        ], streams: [:]), subscriptionNotices: []),
+                        ], streams: [:]), subscriptionNotices: [], reminderGuides: []),
                 firstDay: today, today: today)
             let replies = timeline.days.flatMap(\.items).compactMap { item in
                 if case .reply(let reply) = item { reply } else { nil }

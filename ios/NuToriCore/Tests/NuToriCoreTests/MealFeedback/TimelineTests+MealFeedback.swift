@@ -22,7 +22,7 @@ extension TimelineTests {
                     goalRecords: .fixture(weightRecords: weightRecords), rejectedLines: [],
                     meals: meals, notices: [], usualWeighingTime: nil, undelivered: .none,
                     conversation: conversation,
-                    subscriptionNotices: [], mealFeedbacks: mealFeedbacks),
+                    subscriptionNotices: [], mealFeedbacks: mealFeedbacks, reminderGuides: []),
                 firstDay: day, today: day)
         }
 

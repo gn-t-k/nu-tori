@@ -5,6 +5,7 @@ import { replyWithText } from "../../../estimation/durable-object/create-estimat
 import { stubAnthropicApi } from "../../../estimation/durable-object/create-estimation-provider/testing/stub-anthropic-api";
 import { generateRecordId, recordIdSchema } from "../../../domain/record-id";
 import type { PersonalNote } from "../../../personal-note/domain/personal-note";
+import { buildDaySituation } from "../../domain/testing/build-day-situation";
 import { unknownSupplementaryNutrients } from "../../domain/testing/unknown-supplementary-nutrients";
 import type { ConversationProvider } from "../../domain/conversation-provider";
 import type { ReplyContext } from "../../domain/reply-context";
@@ -1076,6 +1077,7 @@ const context: ReplyContext = {
       carbohydrateG: { type: "exactly", value: 90 },
       supplementary: unknownSupplementaryNutrients,
     },
+    daySituation: buildDaySituation(),
     yesterdayMeals: [],
     previousDays: [],
     weeklyWeightTrend: [],

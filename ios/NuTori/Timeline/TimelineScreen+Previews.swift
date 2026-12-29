@@ -27,6 +27,7 @@
                 personalNoteReadings: [],
                 personalNotes: [],
                 remembering: RememberingSetting(nil),
+                reminderGuides: [],
                 today: .sampleToday,
                 now: DeviceClock.live.now(),
                 timeZone: DeviceClock.live.timeZone()),

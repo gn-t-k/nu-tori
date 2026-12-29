@@ -73,7 +73,7 @@ final class RecordSyncTriggers {
         clockObservers = [Notification.Name.NSSystemTimeZoneDidChange, .NSCalendarDayChanged].map {
             NotificationCenter.default.addObserver(forName: $0, object: nil, queue: .main) {
                 [recordSync] _ in
-                Task { await recordSync.refreshMissedWeightRecordWatch(after: .clockChanged) }
+                Task { await recordSync.refreshRecordReminders(after: .clockChanged) }
             }
         }
     }

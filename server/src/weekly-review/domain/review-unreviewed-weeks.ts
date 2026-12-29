@@ -9,6 +9,7 @@ import { millisecondsPerDay } from "../../domain/milliseconds-per-day";
 import type { RecordChangeWriter } from "../../domain/record-change-writer";
 import type { RecordKindStores } from "../../domain/record-kind-stores";
 import { readRecordedEnergyIntakes } from "../../expenditure-estimate/domain/read-recorded-energy-intakes";
+import type { RecordedEnergyIntake } from "../../expenditure-estimate/domain/recorded-energy-intake";
 import type { Goal } from "../../goal/domain/goal";
 import { planPostDeadlineMaintenance } from "../../goal/domain/plan-post-deadline-maintenance";
 import { toRequiredPaceGoalFromDay } from "../../goal/domain/to-required-pace-goal-from-day";
@@ -226,7 +227,7 @@ const computeReviewedOutcome = (
     reviewedMonday: string;
     judgement: Extract<ReviewWeekJudgement, { type: "reviewable" }>;
     initialExpenditureSource: InitialExpenditureSource | undefined;
-    recordedEnergyIntakes: readonly { calendarDay: string; kcal: number }[];
+    recordedEnergyIntakes: readonly RecordedEnergyIntake[];
   },
 ): Extract<ReviewResult, { measures: unknown }> => {
   const previousEstimate = stores.expenditureEstimate.findCurrent();

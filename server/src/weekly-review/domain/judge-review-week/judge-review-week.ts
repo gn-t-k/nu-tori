@@ -1,13 +1,13 @@
 import { addDays } from "../../../domain/add-days";
 import { countDaysBetween } from "../../../domain/count-days-between";
 import type { InitialExpenditureSource } from "../../../expenditure-estimate/domain/expenditure-estimate";
+import type { RecordedEnergyIntake } from "../../../expenditure-estimate/domain/recorded-energy-intake";
 import { computeWeightTrend } from "../../../weight-trend/domain/compute-weight-trend";
 import type { WeeklyReviewDeferralReason } from "../weekly-review";
 import { daysPerWeek } from "../../../domain/days-per-week";
 import { computeObservedExpenditure } from "../compute-observed-expenditure";
 import { computeReviewWeekRange } from "../compute-review-week-range";
 import { findRecordedMealDays } from "../find-recorded-meal-days";
-import { minimumMealDays } from "../minimum-meal-days";
 
 export type ReviewWeekInputs = {
   reviewedMonday: string;
@@ -15,7 +15,7 @@ export type ReviewWeekInputs = {
   initialExpenditureSource: InitialExpenditureSource | undefined;
   initialExpenditureKcal: number | undefined;
   dailyWeights: readonly { calendarDay: string; weightKg: number }[];
-  recordedEnergyIntakes: readonly { calendarDay: string; kcal: number }[];
+  recordedEnergyIntakes: readonly RecordedEnergyIntake[];
 };
 
 export type ReviewWeekJudgement =
@@ -54,13 +54,16 @@ export const judgeReviewWeek = ({
     return { type: "deferred", reason: "no_weight" };
   }
 
-  const mealDays = findRecordedMealDays(reviewedMonday, recordedEnergyIntakes);
-  if (mealDays.length < minimumMealDays) {
+  const { recordedDays, fullyRecordedDays } = findRecordedMealDays(
+    reviewedMonday,
+    recordedEnergyIntakes,
+  );
+  if (recordedDays.length < minimumMealDays || fullyRecordedDays.length === 0) {
     return { type: "deferred", reason: "few_meal_records" };
   }
 
   const averageEnergyIntakeKcal =
-    mealDays.reduce((sum, { kcal }) => sum + kcal, 0) / mealDays.length;
+    fullyRecordedDays.reduce((sum, { kcal }) => sum + kcal, 0) / fullyRecordedDays.length;
   const observedExpenditureKcal = computeObservedExpenditure({
     averageEnergyIntakeKcal,
     actualWeightChangeKg: weightChange.actualWeightChangeKg,
@@ -76,7 +79,7 @@ export const judgeReviewWeek = ({
   return {
     type: "reviewable",
     averageEnergyIntakeKcal,
-    recordedMealDayCount: mealDays.length,
+    recordedMealDayCount: fullyRecordedDays.length,
     ...weightChange,
   };
 };
@@ -114,4 +117,5 @@ const computeWeightChange = (
       };
 };
 
+const minimumMealDays = 4;
 const minimumObservedExpenditureRatio = 0.6;

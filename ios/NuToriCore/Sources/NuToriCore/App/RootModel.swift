@@ -7,6 +7,7 @@ public final class RootModel {
     public private(set) var screen: Screen = .opening
     public private(set) var reminderLanding: ReminderLanding?
     public private(set) var quickStart: QuickStart?
+    public private(set) var reminderHistory = ReminderHistory.empty
     public let clock: DeviceClock
     public let composerDraft: ComposerDraftKeeper
     public let goalSetup: GoalSetupSession
@@ -24,7 +25,7 @@ public final class RootModel {
         recordSync: RecordSync,
         reflector: RecordSyncReflector,
         health: HealthSyncSession,
-        missedWeightRecordWatch: MissedWeightRecordWatch,
+        recordReminderWatch: RecordReminderWatch,
         composerDraft: ComposerDraftKeeper,
         goalSetup: GoalSetupSession,
         termsAgreement: TermsAgreementPrompt,
@@ -39,7 +40,7 @@ public final class RootModel {
         self.accountSession = accountSession
         self.recordSync = recordSync
         self.health = health
-        self.missedWeightRecordWatch = missedWeightRecordWatch
+        self.recordReminderWatch = recordReminderWatch
         reflector.onDestination = { [weak self] destination in
             self?.replaceScreen(with: destination)
         }
@@ -61,6 +62,9 @@ public final class RootModel {
     public func open() async {
         do {
             let destination = try await accountSession.destinationOnOpen()
+            if case .signIn = destination {
+                await recordSync.cancelSync()
+            }
             if screen == .opening {
                 await restoreComposerDraft(showing: Screen(destination))
             }
@@ -68,10 +72,11 @@ public final class RootModel {
         } catch is CancellationError {
             return
         } catch {
+            await recordSync.cancelSync()
             replaceScreen(with: .signIn(.introduction))
         }
         await accountSession.beginObservationIfSignedIn()
-        let tapWhileOpening: UUID? =
+        let tapWhileOpening: ReminderTap? =
             switch observationStart {
             case .pending(let tapWhileOpening): tapWhileOpening
             case .begun: nil
@@ -100,23 +105,34 @@ public final class RootModel {
         return outcome
     }
 
-    public func openFromReminder(noticeId: UUID) async {
+    public func openFromReminder(_ tap: ReminderTap) async {
         switch observationStart {
         case .pending:
-            observationStart = .pending(tapWhileOpening: noticeId)
+            observationStart = .pending(tapWhileOpening: tap)
             return
         case .begun:
             break
         }
+        switch tap {
+        case .missedWeight(let noticeId):
+            await openFromMissedWeightReminder(noticeId: noticeId)
+        case .meal(let prompt):
+            guard isShowingTimeline else { return }
+            open(.mealWriting)
+            await accountSession.capture(.mealReminderOpened(prompt))
+        }
+    }
+
+    private func openFromMissedWeightReminder(noticeId: UUID) async {
         switch screen {
         case .loadingTimeline, .timeline:
-            await recordSync.refreshMissedWeightRecordWatch(after: .reminderTapped)
+            await recordSync.refreshRecordReminders(after: .reminderTapped)
             let hadNotice = await recordSync.hasNotice(id: noticeId)
             reminderLanding = hadNotice ? .notice(id: noticeId) : .timelineEnd
             await accountSession.capture(.missedWeightReminderOpened(hadNotice: hadNotice))
             Task {
                 if await health.importChanges() {
-                    await recordSync.refreshMissedWeightRecordWatch(after: .weightRecorded)
+                    await recordSync.refreshRecordReminders(after: .weightRecorded)
                 }
             }
         case .opening, .signIn:
@@ -141,8 +157,8 @@ public final class RootModel {
         quickStart = nil
     }
 
-    public func requestNotificationPermissionAfterWeightRecorded() async {
-        switch await missedWeightRecordWatch.requestPermissionIfNotYetRequested() {
+    public func requestNotificationPermissionAfterRecorded() async {
+        switch await recordReminderWatch.requestPermissionIfNotYetRequested() {
         case .granted:
             await accountSession.capture(.notificationPermissionRequested(granted: true))
         case .notGranted:
@@ -153,7 +169,7 @@ public final class RootModel {
     }
 
     public func notificationPermission() async -> NotificationPermission {
-        await missedWeightRecordWatch.permission()
+        await recordReminderWatch.permission()
     }
 
     public func capture(_ event: ClientUsageEvent) async {
@@ -179,8 +195,11 @@ public final class RootModel {
         if let event = aftermath.usage.event(recordCount: recordCount) {
             await accountSession.capture(event)
         }
-        if aftermath.requestsNutritionAuthorization {
-            Task { await health.requestNutritionAuthorizationAfterMealRecorded() }
+        if aftermath.recordsMeal {
+            Task {
+                await requestNotificationPermissionAfterRecorded()
+                await health.requestNutritionAuthorizationAfterMealRecorded()
+            }
         }
         return .written(recordCount: recordCount)
     }
@@ -237,10 +256,12 @@ public final class RootModel {
     public func deleteAccount() async -> AccountDeletionFailure? {
         let outcome: AccountSession.DeleteAccountOutcome
         do {
-            outcome = try await accountSession.deleteAccount()
+            outcome = try await accountSession.deleteAccount(
+                stoppingSync: { [recordSync] in await recordSync.cancelSync() })
         } catch is CancellationError {
             return nil
         } catch {
+            await recordSync.cancelSync()
             replaceScreen(with: .signIn(.introduction))
             return nil
         }
@@ -260,10 +281,13 @@ public final class RootModel {
 
     public func signOut() async {
         do {
-            replaceScreen(with: try await accountSession.signOut())
+            let destination = try await accountSession.signOut()
+            await recordSync.cancelSync()
+            replaceScreen(with: destination)
         } catch is CancellationError {
             return
         } catch {
+            await recordSync.cancelSync()
             replaceScreen(with: .signIn(.signInAgain(hasPendingWrites: true)))
         }
     }
@@ -293,6 +317,7 @@ public final class RootModel {
             screen = .signIn(prompt, .failed(.other))
         case .authorized(let credential):
             screen = .signIn(prompt, .signingIn)
+            await recordSync.cancelSync()
             let outcome = await signInOutcomeScreen(prompt: prompt, credential: credential)
             await restoreComposerDraft(showing: outcome)
             screen = outcome
@@ -319,13 +344,13 @@ public final class RootModel {
     private let accountSession: AccountSession
     private let recordSync: RecordSync
     private let health: HealthSyncSession
-    private let missedWeightRecordWatch: MissedWeightRecordWatch
+    private let recordReminderWatch: RecordReminderWatch
     private let termsAgreement: TermsAgreementPrompt
     private var observationStart = ObservationStart.pending(tapWhileOpening: nil)
     private var rejectionAcceptance = RejectionAcceptance.accepting(RejectedLines())
 
     private enum ObservationStart {
-        case pending(tapWhileOpening: UUID?)
+        case pending(tapWhileOpening: ReminderTap?)
         case begun
     }
 
@@ -342,9 +367,10 @@ public final class RootModel {
             recordSync.stopWaitingForNoticeTime()
             Task { [recordSync] in await recordSync.stopFollowingReplies() }
             Task { [recordSync] in await recordSync.withdrawTodayGlance() }
-            Task { [missedWeightRecordWatch] in await missedWeightRecordWatch.removeAll() }
+            Task { [recordReminderWatch] in await recordReminderWatch.removeAll() }
             termsAgreementSheet = nil
             quickStart = nil
+            reminderHistory = .empty
         case .loadingTimeline, .timeline:
             break
         }
@@ -359,9 +385,9 @@ public final class RootModel {
         }
     }
 
-    private func openFromReminderTappedWhileOpening(_ noticeId: UUID?) async {
-        guard let noticeId else { return }
-        await openFromReminder(noticeId: noticeId)
+    private func openFromReminderTappedWhileOpening(_ tap: ReminderTap?) async {
+        guard let tap else { return }
+        await openFromReminder(tap)
     }
 
     private func dropRejection(for recordId: UUID) {
@@ -416,6 +442,7 @@ public final class RootModel {
     private func syncIfShowingTimeline() async {
         switch screen {
         case .loadingTimeline, .timeline:
+            reminderHistory = await recordReminderWatch.noteAppOpened()
             await recordSync.resendPendingPhotos()
             _ = try? await recordSync.sync()
             Task {
@@ -430,7 +457,7 @@ public final class RootModel {
 
     private func catchUpOnWeightEntry() async {
         await health.catchUpOnWeightEntry()
-        await recordSync.refreshMissedWeightRecordWatch(after: .weightEntryOpening)
+        await recordSync.refreshRecordReminders(after: .weightEntryOpening)
     }
 
     private func signInOutcomeScreen(

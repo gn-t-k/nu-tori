@@ -7,11 +7,16 @@ import type { AddedIngredient, CopiedIngredient, Ingredient, NewIngredient } fro
 
 export type IngredientStore = {
   find: (id: RecordId) => Ingredient | undefined;
+  findMany: (ids: readonly RecordId[]) => ReadonlyMap<RecordId, Ingredient>;
+  findCurrentOfDishes: (
+    dishIds: readonly RecordId[],
+  ) => ReadonlyMap<RecordId, readonly Ingredient[]>;
   hasDeletion: (id: RecordId) => boolean;
   isReplaced: (id: RecordId) => boolean;
   findIdsOfMeal: (mealId: RecordId) => RecordId[];
   findIdsOfDish: (dishId: RecordId) => RecordId[];
   findCurrentIdsOfDish: (dishId: RecordId) => RecordId[];
+  countCurrentOfDishes: (dishIds: readonly RecordId[]) => ReadonlyMap<RecordId, number>;
   insert: (ingredient: NewIngredient) => void;
   insertCopy: (ingredient: CopiedIngredient) => void;
   insertAdded: (ingredient: AddedIngredient) => void;

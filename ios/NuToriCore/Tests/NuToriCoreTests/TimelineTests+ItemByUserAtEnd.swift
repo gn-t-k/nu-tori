@@ -33,7 +33,8 @@ extension TimelineTests {
                                     SentTextStatus(classification: .conversation, reply: .replied)
                                 )
                             }),
-                        replies: replies, streams: [:]), subscriptionNotices: []),
+                        replies: replies, streams: [:]), subscriptionNotices: [],
+                    reminderGuides: []),
                 firstDay: yesterday, today: today
             ).days
         }

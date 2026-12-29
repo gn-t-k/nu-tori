@@ -25,6 +25,12 @@ actor SharedRun<Value: Sendable> {
         return try await join(work)
     }
 
+    func cancelAndWait() async {
+        guard let current else { return }
+        current.cancel()
+        _ = try? await current.value
+    }
+
     var isRunning: Bool {
         current != nil
     }

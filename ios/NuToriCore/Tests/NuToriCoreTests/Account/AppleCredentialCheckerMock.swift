@@ -11,12 +11,22 @@ final class AppleCredentialCheckerMock: AppleCredentialChecker, @unchecked Senda
         AppleCredentialCheckerMock(result: .failure(error))
     }
 
+    func answerFromNowOn(as state: AppleCredentialState) {
+        result = .success(state)
+    }
+
+    func beforeAnswering(_ work: @escaping @Sendable () async -> Void) {
+        beforeAnswer = work
+    }
+
     func credentialState(forAppleUserId appleUserId: String) async throws -> AppleCredentialState {
         checkedAppleUserIds.append(appleUserId)
+        await beforeAnswer()
         return try result.get()
     }
 
-    private let result: Result<AppleCredentialState, any Error>
+    private var beforeAnswer: @Sendable () async -> Void = {}
+    private var result: Result<AppleCredentialState, any Error>
 
     private init(result: Result<AppleCredentialState, any Error>) {
         self.result = result

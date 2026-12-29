@@ -537,7 +537,7 @@ struct AccountSessionTests {
 
             @Test("PostHog の列を送り切り、削除の経路を呼び、端末から消し、PostHog と Sentry を外す順に進めること")
             func followsTheOrder() async throws {
-                let outcome = try await session.deleteAccount()
+                let outcome = try await session.deleteAccount(stoppingSync: {})
 
                 #expect(outcome == .deleted)
                 let events = log.events
@@ -553,7 +553,7 @@ struct AccountSessionTests {
 
             @Test("削除の経路を呼ぶ前に、裏で送っている写真を取り消すこと")
             func cancelsUploadsBeforeRequest() async throws {
-                _ = try await session.deleteAccount()
+                _ = try await session.deleteAccount(stoppingSync: {})
 
                 let events = log.events
                 let cancel = try #require(
@@ -564,14 +564,14 @@ struct AccountSessionTests {
 
             @Test("端末から消すものをすべて消すこと")
             func erasesEverything() async throws {
-                _ = try await session.deleteAccount()
+                _ = try await session.deleteAccount(stoppingSync: {})
 
                 #expect(device.remainingItems.isEmpty)
             }
 
             @Test("そのあと開くと、初めて開いた人のサインインの画面になること")
             func showsIntroductionAfterwards() async throws {
-                _ = try await session.deleteAccount()
+                _ = try await session.deleteAccount(stoppingSync: {})
 
                 let destination = try await session.destinationOnOpen()
 
@@ -591,7 +591,7 @@ struct AccountSessionTests {
 
             @Test("諦めて、削除を進めること")
             func givesUpFlushing() async throws {
-                let outcome = try await session.deleteAccount()
+                let outcome = try await session.deleteAccount(stoppingSync: {})
 
                 #expect(outcome == .deleted)
                 #expect(device.analytics.flushCount == 1)
@@ -611,14 +611,14 @@ struct AccountSessionTests {
 
             @Test("つながらない結果を返すこと")
             func returnsUnreachable() async throws {
-                let outcome = try await session.deleteAccount()
+                let outcome = try await session.deleteAccount(stoppingSync: {})
 
                 #expect(outcome == .unreachable)
             }
 
             @Test("端末では何も消さないこと")
             func erasesNothing() async throws {
-                _ = try await session.deleteAccount()
+                _ = try await session.deleteAccount(stoppingSync: {})
 
                 device.expectNothingErased()
             }
@@ -636,7 +636,7 @@ struct AccountSessionTests {
 
             @Test("つながらない結果を返し、端末では何も消さないこと")
             func returnsUnreachableAndErasesNothing() async throws {
-                let outcome = try await session.deleteAccount()
+                let outcome = try await session.deleteAccount(stoppingSync: {})
 
                 #expect(outcome == .unreachable)
                 device.expectNothingErased()
@@ -655,7 +655,7 @@ struct AccountSessionTests {
 
             @Test("あとでやり直す結果を返し、端末では何も消さないこと")
             func returnsRetryLaterAndErasesNothing() async throws {
-                let outcome = try await session.deleteAccount()
+                let outcome = try await session.deleteAccount(stoppingSync: {})
 
                 #expect(outcome == .retryLater)
                 device.expectNothingErased()
@@ -674,7 +674,7 @@ struct AccountSessionTests {
 
             @Test("あとでやり直す結果を返し、端末では何も消さないこと")
             func returnsRetryLaterAndErasesNothing() async throws {
-                let outcome = try await session.deleteAccount()
+                let outcome = try await session.deleteAccount(stoppingSync: {})
 
                 #expect(outcome == .retryLater)
                 device.expectNothingErased()
@@ -693,14 +693,14 @@ struct AccountSessionTests {
 
             @Test("送り待ちがあるときの、サインインし直しの画面にすること")
             func returnsSignInRequired() async throws {
-                let outcome = try await session.deleteAccount()
+                let outcome = try await session.deleteAccount(stoppingSync: {})
 
                 #expect(outcome == .signInRequired(.signIn(.signInAgain(hasPendingWrites: true))))
             }
 
             @Test("セッションを捨て、印を残し、記録と送り待ちは消さないこと")
             func discardsSessionAndKeepsRecords() async throws {
-                _ = try await session.deleteAccount()
+                _ = try await session.deleteAccount(stoppingSync: {})
 
                 #expect(device.keychain.token == nil)
                 #expect(device.deviceStore.hasMark)

@@ -9,6 +9,7 @@ nonisolated final class SwiftDataSyncStore: SyncBox, RecordCacheReading, HealthS
     HealthDishWriteStoring, HealthAnchorStore, @unchecked Sendable
 {
     let container: ModelContainer
+    let timelineCache = TimelineCache()
 
     struct NotOpened: Error {
         let cause: any Error
@@ -103,6 +104,8 @@ nonisolated final class SwiftDataSyncStore: SyncBox, RecordCacheReading, HealthS
         try await onMain { stores in
             try Self.apply(result, kinds: kinds, to: stores)
         }
+        guard result.syncState != nil || !result.kindChanges.isEmpty else { return }
+        await timelineCache.refresh(Set(result.kindChanges.map(\.kind)), from: self)
     }
 
     func syncState() async throws -> SyncState? {
@@ -130,6 +133,7 @@ nonisolated final class SwiftDataSyncStore: SyncBox, RecordCacheReading, HealthS
             }
             try stores.cache.save()
         }
+        await timelineCache.refresh(kinds.names, from: self)
         for store in archivingStores {
             try StoreFiles.removeArchives(of: store)
         }

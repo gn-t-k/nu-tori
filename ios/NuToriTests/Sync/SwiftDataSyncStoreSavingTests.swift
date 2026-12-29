@@ -20,7 +20,7 @@ struct SwiftDataSyncStoreSavingTests {
             settings = AccountSettings(
                 id: UUID(uuidString: "00000000-0000-4000-8000-0000000000a1")!,
                 sendsUsageData: false, showsMealFeedback: nil, remembersFromConversation: nil,
-                remembersHealthConditions: nil
+                remembersHealthConditions: nil, remindsMeals: nil, remindsWeight: nil
             )
             write = PendingAccountSettingsWrite(
                 writeId: UUID(uuidString: "00000000-0000-4000-8000-0000000000b1")!,
@@ -136,7 +136,7 @@ struct SwiftDataSyncStoreSavingTests {
             settings = AccountSettings(
                 id: UUID(uuidString: "00000000-0000-4000-8000-0000000000a2")!,
                 sendsUsageData: true, showsMealFeedback: nil, remembersFromConversation: nil,
-                remembersHealthConditions: nil
+                remembersHealthConditions: nil, remindsMeals: nil, remindsWeight: nil
             )
             try await store.save(
                 kept,
@@ -164,7 +164,9 @@ struct SwiftDataSyncStoreSavingTests {
                                     id: settings.id, sendsUsageData: settings.sendsUsageData,
                                     showsMealFeedback: settings.showsMealFeedback,
                                     remembersFromConversation: settings.remembersFromConversation,
-                                    remembersHealthConditions: settings.remembersHealthConditions))
+                                    remembersHealthConditions: settings.remembersHealthConditions,
+                                    remindsMeals: settings.remindsMeals,
+                                    remindsWeight: settings.remindsWeight))
                         ]),
                     KindChanges.owned(
                         by: WeightRecordSyncing.kindName,
@@ -207,7 +209,7 @@ struct SwiftDataSyncStoreSavingTests {
             let settings = AccountSettings(
                 id: UUID(uuidString: "00000000-0000-4000-8000-0000000000a3")!,
                 sendsUsageData: false, showsMealFeedback: nil, remembersFromConversation: nil,
-                remembersHealthConditions: nil
+                remembersHealthConditions: nil, remindsMeals: nil, remindsWeight: nil
             )
             try await store.save(
                 record,

@@ -245,6 +245,18 @@ struct ClientUsageEventTests {
         }
     }
 
+    @Suite("昼の食事の通知を押して開いたとき")
+    struct LunchReminderOpened {
+        @Test("どの通知かだけを載せること")
+        func carriesThePrompt() {
+            let event = ClientUsageEvent.mealReminderOpened(.lunch)
+
+            #expect(event.name == "meal_reminder_opened")
+            #expect(event.fields == ["prompt": .token("lunch")])
+            #expect(event.screenToken == nil)
+        }
+    }
+
     @Suite("通知の許可を求め、許可しなかったとき")
     struct NotificationPermissionDenied {
         let event: ClientUsageEvent

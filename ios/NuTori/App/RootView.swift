@@ -3,6 +3,7 @@ import SwiftUI
 
 struct RootView: View {
     let model: RootModel
+    let timelineCache: TimelineCache
     let appLockout: AppLockout
     let camera: any CameraHardware
 
@@ -99,6 +100,7 @@ struct RootView: View {
             }
         case .loadingTimeline, .timeline:
             TimelineScreenContainer(
+                cache: timelineCache,
                 clock: model.clock,
                 rejectedLines: model.rejectedLines,
                 pendingAppearance: model.pendingAppearance,
@@ -106,9 +108,10 @@ struct RootView: View {
                 reminderLanding: model.reminderLanding,
                 noteReminderLanded: { model.noteReminderLanded() },
                 quickStart: model.quickStart,
+                reminderHistory: model.reminderHistory,
                 noteQuickStarted: { model.noteQuickStarted() },
                 requestNotificationPermission: {
-                    await model.requestNotificationPermissionAfterWeightRecorded()
+                    await model.requestNotificationPermissionAfterRecorded()
                 },
                 prepareWeightEntry: { await model.prepareWeightEntry() },
                 performEdit: { await model.perform($0) },
@@ -119,6 +122,8 @@ struct RootView: View {
                     turnOnUsageData: { await model.turnOnUsageData() },
                     turnOffUsageData: { await model.turnOffUsageData() },
                     setShowsMealFeedback: { _ = await model.perform(.setShowsMealFeedback($0)) },
+                    setRemindsMeals: { _ = await model.perform(.setRemindsMeals($0)) },
+                    setRemindsWeight: { _ = await model.perform(.setRemindsWeight($0)) },
                     performPersonalNoteEdit: { await model.perform($0) },
                     signOut: { await model.signOut() },
                     hasPendingWrites: { await model.hasPendingWrites() },
