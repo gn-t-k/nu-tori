@@ -18,8 +18,8 @@
 ## How to get to it (user POV)
 
 - 食事を記録する（[食事の記録と推定](./meal-estimation.md) の「撮った食事を送る」「写真の控えを送る」）。端末は推定が終わったあと `GET /v1/sync/changes` で `meal_feedback` を取りに行く
-- 最初のひとことの下の5つの選択肢。端末は `create_personal_note` と `update_meal_feedback_setting` を送る
-- 前の版のアプリで、最初のひとことの下の「出さない」「出す」、またはアカウントの画面の「食後のフィードバック」の切り替え。端末は `update_meal_feedback_setting` を送る
+- 最初のひとことの下の選択肢。知りたいことを選ぶか書くと、端末は `create_personal_note` と `update_meal_feedback_setting` を送る。「何も出さない」なら `update_meal_feedback_setting` だけを送る
+- アカウントの画面の「食後のフィードバック」の切り替えと、前の版のアプリの最初のひとことの下の「出さない」「出す」。端末は `update_meal_feedback_setting` を送る
 - 食事を消す（`delete_meal`）
 - 入力欄に「さっきのひとこと…」と書いて送る（[送った文章と返事](./reply.md)）
 
@@ -35,7 +35,7 @@ Preconditions:
 - **小さい食事。** `create_sent_text` で「ブラックコーヒーを1杯飲んだ」を送る。推定できた `ingredient` の合計が 100 kcal に届かず、`meal_feedback` が届く
 - **知りたいことを選ぶ。** 最初のひとことが届いたあとに `$D push "$run" feedback "[{\"type\":\"create_personal_note\",\"personalNote\":{\"id\":\"$($D uuid)\",\"body\":\"食後は、体調や腸活、ビタミンなどの細かい栄養について知りたい\"}},{\"type\":\"update_meal_feedback_setting\",\"accountSettings\":{\"id\":\"$($D uuid)\",\"showsMealFeedback\":true}}]"` を送る。`personal_note` に足され、最後の `account_settings` の `showsMealFeedback` が `true`。次の食事のひとことが、ビタミン・食物繊維・発酵食品などに触れる
 - **残りが少ない昼。** 続けて、送る場所が昼（10:30〜15:00）になる `timeZone` を選び（東京が朝なら `Pacific/Auckland` など）、`create_sent_text` で「お昼にカツカレーの大盛りを食べた」を送る。ひとことが、夜は軽めがよいと伝え、選んだ知りたいことに触れる。昼の残りのカロリーが足りる目安なら、もう1食を先に送る
-- **目安を超えた日が続いたとき。** 目標を決めた別のアカウントで、`create_sent_text` で「昨日の夜にカツカレーの大盛りとから揚げと餃子とビール3本」を送って推定を待ち、送る場所が夜（17:00〜）になる `timeZone` で「今日の夜にとんこつラーメンの大盛りとチャーハンと餃子を食べた」を送る。ひとことが、目安を大きく超えたことと昨日から続いていることを伝え、「少し」「1日だけなら」と書かない
+- **目安を超えた日が続いたとき。** 目標を決めた別のアカウントで、送る場所が夜（17:00〜）になる `timeZone` を選び、2つの文章を同じ `timeZone` で送る（違うと、東京の午前には2つが同じ日の食事になる）。`create_sent_text` で「昨日の夜にカツカレーの大盛りとから揚げと餃子とビール3本」を送って推定を待ち、「今日の夜にとんこつラーメンの大盛りとチャーハンとから揚げと餃子とビール3本を食べた」を送る。ひとことが、目安を大きく超えたことと昨日から続いていることを伝え、「少し」「1日だけなら」と書かない
 - **朝に食べすぎたとき。** 目標を決めた別のアカウントで、送る場所が朝（4:00〜10:30）になる `timeZone` を選び、`create_sent_text` で「朝にサラダチキン2つとカツサンド2つを食べた」を送る。ひとことが、昼と夜は軽めがよいことを伝え、「ゆとり」「余裕」と書かない
 - **ひとことについて尋ねる。** `create_sent_text` で「さっきのひとことは、何の話ですか？」を送る。届いた返事が、ひとことの中身に沿っている
 - **オフにする。** `$D push "$run" feedback "[{\"type\":\"update_meal_feedback_setting\",\"accountSettings\":{\"id\":\"$($D uuid)\",\"showsMealFeedback\":false}}]"` を送る。`applied` で、取りに行くと最後の `account_settings` の `showsMealFeedback` が `false`。そのあと食事を送ると、`estimated` になって 20 秒たっても `meal_feedback` は届かない
