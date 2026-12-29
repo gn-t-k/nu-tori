@@ -21,4 +21,5 @@ export const measureRun = (lines: NonEmpty<IndexedLine>): RunExtent => {
 };
 
 const singleLinePitch = 1.6;
+export const toleratedOffsetInPitches = 0.4;
 const searchedMarginInPitches = 0.9;

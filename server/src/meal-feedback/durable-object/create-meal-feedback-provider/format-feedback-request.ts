@@ -1,54 +1,37 @@
-import { match } from "ts-pattern";
+import type { MainNutrition, RecentDay } from "../../../day-situation/domain";
+import type { GoalDirection } from "../../../goal/domain/goal-direction";
 import type {
-  MainNutrition,
-  UpcomingAllowance,
-  UpcomingMeals,
-} from "../../../day-situation/domain";
-import type { MealFeedbackPriority } from "../../domain/meal-feedback-priority";
-import type { MealFeedbackRequest, PastMeal, TodayMeal } from "../../domain/meal-feedback-request";
+  EnergyOverGuide,
+  MealFeedbackRequest,
+  TodayMeal,
+} from "../../domain/meal-feedback-request";
 
 export const formatFeedbackRequest = (request: MealFeedbackRequest): string => {
-  const { meal, earlierMealsToday, unrecordedSlots, pastMeals, upcoming } = request;
-  const { personalNotes, recentBodiesNewestFirst, priority } = request;
-  const { energy, usualDishes = [] } = upcoming ?? {};
+  const { personalNotes, recentDaysNewestFirst, guide, energyOverGuide, meal } = request;
   return [
     formatSection(
       "この人について覚えていること",
       personalNotes.map(indentContinuation),
       "まだ無い",
     ),
-    formatSection("これまでの食事（料理と主な材料）", formatPastDays(pastMeals), "まだ無い"),
-    formatSection("今日の食事", [
-      ...earlierMealsToday.map(formatTodayMeal),
-      `${formatTodayMeal(meal)}  ←いま記録した食事`,
-      ...unrecordedSlots.map((slot) => `${slot}は記録が無い（食べていないとは限らない）`),
-    ]),
-    formatDayTotal(request),
-    `このあとの食事: ${formatUpcomingSlots(upcoming?.slots)}`,
-    ...(energy === undefined
-      ? []
-      : [`このあとの食事に使える量: ${allowanceTexts[energy.allowance]}`]),
+    formatGoal(request),
     formatSection(
-      "これまでに出したひとこと（新しい順。同じ話をしない）",
-      recentBodiesNewestFirst,
+      "直近7日（新しい順）",
+      recentDaysNewestFirst.map((day) => formatRecentDay(day, guide)),
       "まだ無い",
     ),
-    ...(priority === undefined
-      ? []
-      : [formatSection("先に伝えること", [describePriority(priority)])]),
-    ...(usualDishes.length === 0
-      ? []
-      : [
-          formatSection(
-            hasKnownRemaining(request)
-              ? "いつもの料理（このあとの1食に収まるもの。よく食べる順）"
-              : "いつもの料理（よく食べる順）",
-            usualDishes.map(
-              ({ name, nutrition: { energyKcal, protein, fat } }) =>
-                `${name}（${energyKcal} kcal、たんぱく質${protein} g、脂質${fat} g）`,
-            ),
-          ),
-        ]),
+    ...(energyOverGuide === undefined ? [] : [formatEnergyOverGuide(energyOverGuide)]),
+    formatToday(request),
+    `いま記録した食事の量: ${formatAmounts(meal.total, guide)}`,
+    formatUpcoming(request),
+    formatSection(
+      "これまでに送ったひとこと（新しい順）",
+      request.previousFeedbacksNewestFirst.map(
+        ({ daysAgo, body }) => `${formatDaysAgo(daysAgo)}: ${body}`,
+      ),
+      "まだ無い",
+    ),
+    ...formatUsualDishes(request),
   ].join("\n\n");
 };
 
@@ -62,24 +45,76 @@ const formatSection = (title: string, lines: readonly string[], emptyLine?: stri
 
 const indentContinuation = (note: string): string => note.replaceAll(/\r?\n/g, "\n  ");
 
-const formatPastDays = (pastMeals: readonly PastMeal[]): string[] =>
-  [...Map.groupBy(pastMeals, ({ daysAgo }) => daysAgo)].map(
-    ([daysAgo, meals]) =>
-      `${formatDaysAgo(daysAgo)}: ${meals
-        .map(({ slot, dishes }) => `${slot} ${formatDishes(dishes, formatPastDish)}`)
-        .join(" / ")}`,
+const formatGoal = ({
+  goalDirection,
+  guide,
+}: Pick<MealFeedbackRequest, "goalDirection" | "guide">): string =>
+  [
+    `目標: ${goalDirection === undefined ? "まだ無い" : goalTexts[goalDirection]}`,
+    `1日の目安: ${guide === undefined ? "まだ無い" : formatNutrition(guide)}`,
+  ].join("\n");
+
+const goalTexts: Record<GoalDirection, string> = {
+  lose: "体重を減らす",
+  gain: "体重を増やす",
+  maintain: "体重を保つ",
+};
+
+const formatRecentDay = (
+  { daysAgo, meals, unrecordedSlots, total }: RecentDay,
+  guide: MainNutrition | undefined,
+): string => {
+  const amounts = formatAmounts(total, guide);
+  const mealTexts = meals.map(
+    ({ slot, dishes }) =>
+      `${slot} ${formatDishes(dishes, ({ name, nutrition }) =>
+        nutrition === undefined ? name : `${name} ${nutrition.energyKcal} kcal`,
+      )}`,
   );
+  return `${formatDaysAgo(daysAgo)}: ${[
+    ...(unrecordedSlots.length === 0
+      ? []
+      : [`${unrecordedSlots.join("と")}の記録が無く、1日の量は分からない`]),
+    unrecordedSlots.length === 0 || total === undefined ? amounts : `記録した分だけで ${amounts}`,
+    mealTexts.join(" / "),
+  ].join("。")}`;
+};
 
 const formatDaysAgo = (daysAgo: number): string =>
   ["今日", "昨日", "おととい"][daysAgo] ?? `${daysAgo}日前`;
 
-const formatDishes = <Dish>(
-  dishes: readonly Dish[] | undefined,
-  formatDish: (dish: Dish) => string,
-): string => dishes?.map(formatDish).join("、") ?? "何を食べたか分からない";
+const formatEnergyOverGuide = (energyOverGuide: EnergyOverGuide): string =>
+  `カロリーが目安をはっきり超えた日: 今日を入れて直近7日で ${energyOverGuide.dayCount} 日。${describeContinuation(energyOverGuide)}`;
 
-const formatPastDish = ({ name, mainIngredients }: NonNullable<PastMeal["dishes"]>[number]) =>
-  mainIngredients.length === 0 ? name : `${name}（${mainIngredients.join("、")}）`;
+const describeContinuation = ({
+  isOverToday,
+  dayCount,
+  consecutiveDayCount,
+}: EnergyOverGuide): string => {
+  if (!isOverToday) {
+    return `${consecutiveDayCount >= 2 ? `昨日まで ${consecutiveDayCount} 日続けて。` : ""}今日は、ここまでは超えていない`;
+  }
+  if (consecutiveDayCount >= 2) {
+    return `今日で ${consecutiveDayCount} 日続けて`;
+  }
+  return dayCount === 1 ? "今日だけ" : "続いてはいない";
+};
+
+const formatToday = ({
+  dayTotal,
+  guide,
+  earlierMealsToday,
+  meal,
+  unrecordedSlots,
+}: MealFeedbackRequest): string =>
+  [
+    `今日のここまで: ${formatAmounts(dayTotal, guide)}`,
+    ...earlierMealsToday.map((earlierMeal) => `- ${formatTodayMeal(earlierMeal)}`),
+    `- ${formatTodayMeal(meal)}  ←いま記録した食事`,
+    ...(unrecordedSlots.length === 0
+      ? []
+      : [`- ${unrecordedSlots.join("と")}は記録が無い（食べていないとは限らない）`]),
+  ].join("\n");
 
 const formatTodayMeal = ({ slot, dishes }: TodayMeal): string =>
   `${slot} ${formatDishes(dishes, ({ name, nutrition, mainIngredients }) => {
@@ -90,82 +125,81 @@ const formatTodayMeal = ({ slot, dishes }: TodayMeal): string =>
     return `${name}（${details.join("。")}）`;
   })}`;
 
-const formatNutrition = ({ energyKcal, protein, fat, carbohydrate }: MainNutrition): string =>
-  `${energyKcal} kcal、たんぱく質${protein} g、脂質${fat} g、炭水化物${carbohydrate} g`;
+const formatDishes = <Dish>(
+  dishes: readonly Dish[] | undefined,
+  formatDish: (dish: Dish) => string,
+): string => dishes?.map(formatDish).join("、") ?? "何を食べたか分からない";
 
-const formatDayTotal = ({ dayTotal, guide, unrecordedSlots }: MealFeedbackRequest): string =>
-  formatSection(
-    unrecordedSlots.length === 0
-      ? "今日の合計と目安"
-      : "今日の合計と目安（合計は、記録した食事の分だけ）",
-    [
-      ...(dayTotal === undefined
-        ? ["合計: 栄養の分からない食事があるので、出せない"]
-        : nutrientLines.map(({ key, label, unit }) =>
-            guide === undefined
-              ? `${label}: ${dayTotal[key]} ${unit}`
-              : `${label}: ${dayTotal[key]} ${unit} / 目安 ${guide[key]} ${unit}（${formatRemaining(guide[key] - dayTotal[key], unit)}）`,
-          )),
-      ...(guide === undefined
-        ? ["この人の1日の目安は、まだ無い"]
-        : dayTotal === undefined
-          ? [`1日の目安: ${formatNutrition(guide)}`]
-          : []),
-    ],
-  );
+const formatNutrition = (nutrition: MainNutrition): string =>
+  nutrientLabels.map(({ key, label, unit }) => `${label} ${nutrition[key]} ${unit}`).join("、");
 
-const nutrientLines = [
+const formatAmounts = (
+  nutrition: MainNutrition | undefined,
+  guide: MainNutrition | undefined,
+): string => {
+  if (nutrition === undefined) {
+    return "栄養の分からない料理があるので、合計は出せない";
+  }
+  return guide === undefined
+    ? formatNutrition(nutrition)
+    : nutrientLabels
+        .map(({ key, label }) => `${label} 目安の ${formatPercent(nutrition[key], guide[key])}`)
+        .join("、");
+};
+
+const nutrientLabels = [
   { key: "energyKcal", label: "カロリー", unit: "kcal" },
   { key: "protein", label: "たんぱく質", unit: "g" },
   { key: "fat", label: "脂質", unit: "g" },
   { key: "carbohydrate", label: "炭水化物", unit: "g" },
 ] as const;
 
-const formatRemaining = (remaining: number, unit: string): string =>
-  remaining < 0 ? `${-remaining} ${unit} 超えた` : `あと ${remaining} ${unit}`;
+const formatPercent = (amount: number, whole: number): string =>
+  `${Math.round((amount / whole) * 100)}%`;
 
-const hasKnownRemaining = ({ dayTotal, guide }: MealFeedbackRequest): boolean =>
-  dayTotal !== undefined && guide !== undefined;
-
-const formatUpcomingSlots = (upcomingSlots: UpcomingMeals["slots"] | undefined): string => {
-  if (upcomingSlots === undefined) {
-    return "分からない（食べてから時間がたって記録したので、もう済ませているかもしれない）";
+const formatUpcoming = ({
+  upcoming,
+  dayTotal,
+  guide,
+  unrecordedSlots,
+}: MealFeedbackRequest): string => {
+  if (upcoming === undefined) {
+    return "このあとの食事: 分からない（食べてから時間がたって記録したので、もう済ませているかもしれない）";
   }
-  return upcomingSlots.length === 0 ? "今日はもう無い" : upcomingSlots.join("と");
+  const { slots, energy } = upcoming;
+  if (slots.length === 0) {
+    return "このあとの食事: 今日はもう無い";
+  }
+  if (energy === undefined || dayTotal === undefined || guide === undefined) {
+    return `このあとの食事: ${slots.join("と")}`;
+  }
+  const remainingKcal = guide.energyKcal - dayTotal.energyKcal;
+  return [
+    `このあとの食事: ${slots.join("と")}`,
+    `ふだんは合わせて約 ${energy.usualKcal} kcal 食べている`,
+    remainingKcal > 0
+      ? `目安までの残りは ${remainingKcal} kcal で、ふだんの量の ${formatPercent(remainingKcal, energy.usualKcal)}${
+          unrecordedSlots.length === 0 ? "" : "。記録の無い食事の分は、引けていない"
+        }`
+      : "目安までの残りは、もう無い",
+  ].join("。");
 };
 
-const allowanceTexts: Record<UpcomingAllowance, string> = {
-  less_than_usual: "ふだんより少ない。軽めにするとちょうどよい",
-  as_usual: "ふだんどおりの量でちょうどよい。ゆとりは無い",
-  amply_enough: "ふだんどおりの量に、ゆとりをもって足りる。ふだんより多く食べることはすすめない",
-  unknown: "記録の無い食事があるので、分からない",
+const formatUsualDishes = ({ upcoming, dayTotal, guide }: MealFeedbackRequest): string[] => {
+  if (upcoming === undefined || upcoming.usualDishes.length === 0) {
+    return [];
+  }
+  const title =
+    dayTotal !== undefined && guide !== undefined
+      ? "いつもの料理（このあとの1食に収まるもの。よく食べる順）"
+      : "いつもの料理（よく食べる順）";
+  return [
+    formatSection(
+      title,
+      upcoming.usualDishes.map(
+        ({ name, nutrition: { energyKcal, protein, fat } }) =>
+          `${name}（${energyKcal} kcal、たんぱく質 ${protein} g、脂質 ${fat} g）`,
+      ),
+    ),
+  ];
 };
-
-const describePriority = (priority: MealFeedbackPriority): string =>
-  match(priority)
-    .with({ type: "little_energy_left" }, ({ remainingKcal, usualDinnerKcal }) =>
-      remainingKcal > 0
-        ? `今日のカロリーで夜に使えるのは ${remainingKcal} kcal で、ふつうの夜の1食（約${usualDinnerKcal} kcal）より少ない。夜は軽めがよい`
-        : `今日のカロリーは、昼までで目安を使い切った。超えた分は ${-remainingKcal} kcal。夜は抜かずに、軽めがよい`,
-    )
-    .with(
-      { type: "energy_over_guide" },
-      ({ overKcal }) =>
-        `今日のカロリーは目安を ${overKcal} kcal 超えた。1日だけなら、明日から数日で少しずつ戻せば足りる`,
-    )
-    .with(
-      { type: "fat_near_guide" },
-      ({ fat, guideFat }) =>
-        `今日の脂質は、昼までで ${fat} g。1日の目安の ${guideFat} g ${fat > guideFat ? "を超えた" : "に近い"}。夜は脂質の少ない食事がよい`,
-    )
-    .with(
-      { type: "protein_short_for_days" },
-      ({ guideProtein }) =>
-        `記録がそろった直近3日とも、たんぱく質が1日の目安（${guideProtein} g）の8割に届いていない。今日の昼と夜で増やすとよい`,
-    )
-    .with({ type: "protein_rich_meal" }, ({ guideTenths }) =>
-      guideTenths < 10
-        ? `この1食で、たんぱく質が1日の目安の約${guideTenths}割とれた`
-        : "この1食で、たんぱく質が1日の目安に届いた",
-    )
-    .exhaustive();

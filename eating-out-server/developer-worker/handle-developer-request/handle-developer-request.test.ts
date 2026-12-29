@@ -2,7 +2,10 @@ import { reset } from "cloudflare:test";
 import { exports } from "cloudflare:workers";
 import { beforeEach, describe, expect, test } from "vitest";
 import { z } from "zod";
-import { createSampleTable } from "../../src/domain/check-menu-rows/testing/create-sample-table";
+import {
+  cell,
+  createSampleTable,
+} from "../../src/domain/check-menu-rows/testing/create-sample-table";
 import { seedShop } from "../../src/testing/seed-shop";
 import { pdf, serveSites } from "../../src/testing/serve-sites";
 import type { ConfiguredKeys } from "../list-held-keys";
@@ -152,6 +155,26 @@ describe("開発者の入口", () => {
       ).toMatchObject({
         status: 200,
         body: { result: "registered", rejectedRows: [{ reason: "negative_value" }] },
+      });
+    });
+
+    test("「㎎」のような1文字の単位を、英字の単位として登録し、検索で返せること", async () => {
+      const [first, ...rest] = sampleTable.rows;
+      const [page = { cells: [] }] = sampleTable.pages;
+      const cells = [...page.cells, cell("ナトリウム(㎎)", 7, -2), cell("630", 7, 0)];
+      serveSites({ [sourceInput.url]: pdf([{ cells }]) });
+      const read = await send("test-grow-key", "readSource", sourceInput);
+      const { contentHash } = z.object({ contentHash: z.string() }).parse(read.body);
+      const others = [{ nutrient: "ナトリウム", amount: 630, unit: "㎎" }];
+      expect(
+        await send("test-grow-key", "register", {
+          ...registrationInput,
+          contentHash,
+          rows: [{ ...first, others }, ...rest],
+        }),
+      ).toMatchObject({ status: 200, body: { result: "registered", rejectedRows: [] } });
+      expect(await exports.default.search({ shop: "見本食堂", item: first.name })).toMatchObject({
+        items: [{ sizes: [{ others: [{ unit: "mg" }] }] }],
       });
     });
 

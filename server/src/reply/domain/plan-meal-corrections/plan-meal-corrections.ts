@@ -13,6 +13,7 @@ import type {
   CorrectableMeal,
   CorrectableQuantity,
 } from "../correctable-meal";
+import { convertToRecordedUnit } from "../convert-to-recorded-unit";
 import type { MealCorrectionAnswer, MealCorrectionChange } from "../meal-correction-answer";
 
 export const planMealCorrections = (
@@ -20,7 +21,9 @@ export const planMealCorrections = (
   answers: readonly MealCorrectionAnswer[],
 ): R.Result<
   { corrections: MealCorrection[]; answeredMeals: CorrectableMeal[] },
-  UnknownMealCorrectionTargetError | UnacceptableMealCorrectionsError
+  | UnknownMealCorrectionTargetError
+  | InconvertibleCorrectionUnitError
+  | UnacceptableMealCorrectionsError
 > => {
   const targets = new Map(
     meals.flatMap(({ dishes }) =>
@@ -32,10 +35,16 @@ export const planMealCorrections = (
   if (answers.some(({ number, name }) => targets.get(number)?.name !== name)) {
     return R.fail(new UnknownMealCorrectionTargetError());
   }
-  const changes = preferRenamePerTarget(targets, answers);
+  const answersInRecordedUnits = answers.flatMap(
+    (answer) => toRecordedUnit(targets.get(answer.number), answer) ?? [],
+  );
+  if (answersInRecordedUnits.length < answers.length) {
+    return R.fail(new InconvertibleCorrectionUnitError());
+  }
+  const changes = preferRenamePerTarget(targets, answersInRecordedUnits);
   const quantityChanges = preferRenamePerTarget(
     targets,
-    answers.filter(({ change }) => change === "multiply" || change === "set"),
+    answersInRecordedUnits.filter(({ change }) => change === "multiply" || change === "set"),
   );
   const corrections = meals.flatMap((meal) => planMeal(meal, { changes, quantityChanges }));
   const alreadyMatches = [...changes].every(([number, change]) =>
@@ -60,6 +69,11 @@ export class UnknownMealCorrectionTargetError extends ErrorFactory({
   message: "直せる料理と材料の一覧に無い番号と名前の組を答えた",
 }) {}
 
+export class InconvertibleCorrectionUnitError extends ErrorFactory({
+  name: "InconvertibleCorrectionUnitError",
+  message: "答えた量の単位を、記録の単位に直せない",
+}) {}
+
 export class UnacceptableMealCorrectionsError extends ErrorFactory({
   name: "UnacceptableMealCorrectionsError",
   message: "答えた直しに、当てられるものが1つも無い",
@@ -68,6 +82,17 @@ export class UnacceptableMealCorrectionsError extends ErrorFactory({
 type Changes = ReadonlyMap<number, MealCorrectionChange>;
 
 type Target = Pick<CorrectableDish, "name" | "quantity">;
+
+const toRecordedUnit = (
+  target: Target | undefined,
+  answer: MealCorrectionAnswer,
+): MealCorrectionAnswer | undefined => {
+  if (answer.change !== "set" || target === undefined) {
+    return answer;
+  }
+  const quantity = convertToRecordedUnit(answer, target.quantity);
+  return quantity === undefined ? undefined : { ...answer, quantity, unit: target.quantity.unit };
+};
 
 const preferRenamePerTarget = (
   targets: ReadonlyMap<number, Target>,

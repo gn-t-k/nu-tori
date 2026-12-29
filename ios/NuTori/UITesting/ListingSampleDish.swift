@@ -94,6 +94,16 @@
             "チョコレート", quantity: 1, unit: "枚", ingredient: "ミルクチョコレート", grams: 50,
             foodNumber: "15116", nutrients(550, 5.8, 32.8, 56.5))
 
+        // 架空の商品で、値は写真（`site/public/landing-a/granola-bar.webp`）の栄養成分表示とそろえる
+        static let granolaBar = ListingSampleDish(
+            name: "グラノーラバー", quantityValue: 1, quantityUnit: "本",
+            ingredients: [
+                .init(
+                    name: "グラノーラバー", quantity: 1, unit: "本", edibleGramsPerUnit: 35,
+                    source: .nutritionLabel(basisGrams: 35),
+                    nutrients: nutrients(162, 5, 6, 22))
+            ])
+
         func changes(mealId: UUID, position: Int, id: (Int) -> UUID) -> [SyncChange] {
             let dishId = id(0)
             return [

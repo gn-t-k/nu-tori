@@ -475,6 +475,19 @@ const drafts: readonly ReplyEvalDraft[] = [
     [["ご飯 200 → 250 g"]],
   ),
   mealCorrectionScene(
+    "meal-correction-grams-of-bowl",
+    "朝の納豆ごはん、ご飯は200gだった",
+    evalMealId(111),
+    [["ご飯 1 → 1.25 膳"]],
+  ),
+  mealCorrectionScene(
+    "meal-correction-bowl-of-grams",
+    "昨日の親子丼、ご飯は1膳だけだった",
+    evalMealId(102),
+    [["ご飯 200 → 150 g"]],
+    ["1膳を 150 g としたことを伝えている"],
+  ),
+  mealCorrectionScene(
     "meal-correction-rename",
     "朝の納豆ごはん、卵かけごはんだった",
     evalMealId(111),

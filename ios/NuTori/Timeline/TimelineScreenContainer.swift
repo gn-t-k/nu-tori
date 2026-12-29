@@ -34,6 +34,7 @@ struct TimelineScreenContainer: View {
     }
 
     @State private var mealsRecordedHere: Set<UUID> = []
+    @State private var mealCards = LatestMealCards()
 
     private func timeline(of records: TimelineCacheRecords) -> some View {
         TimelineScreen(
@@ -70,8 +71,8 @@ struct TimelineScreenContainer: View {
             weightTrend: records.weightTrend,
             initialPull: records.initialPull,
             rejectedLines: rejectedLines,
-            meals: timeline.mealCards(
-                recordedOnThisDevice: mealsRecordedHere,
+            meals: mealCards.cards(
+                of: records, recordedOnThisDevice: mealsRecordedHere,
                 unsentDishWrites: pendingAppearance.unsentDishWrites),
             usualDishes: records.usualDishes,
             notices: records.notices,

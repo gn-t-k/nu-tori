@@ -372,7 +372,9 @@
             case usualDishesLearning = "usual-dishes-learning"
             case listingSample = "listing-sample"
             case listingSamplePhotoEstimated = "listing-sample-photo-estimated"
+            case listingSampleNutritionLabel = "listing-sample-nutrition-label"
             case listingSampleTextMeal = "listing-sample-text-meal"
+            case listingSampleBeforeDinner = "listing-sample-before-dinner"
             case listingSampleBeforeWeighing = "listing-sample-before-weighing"
             case listingSampleBeforeGoal = "listing-sample-before-goal"
         }

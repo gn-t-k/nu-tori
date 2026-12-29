@@ -8,11 +8,11 @@ import { planMealCorrections } from "./index";
 const id = (n: number): RecordId =>
   recordIdSchema.parse(`00000000-0000-4000-8000-${n.toString().padStart(12, "0")}`);
 
-const ingredient = (number: number, name: string, value: number, unit = "g") => ({
+const ingredient = (number: number, name: string, value: number, unit = "g", gramsPerUnit = 1) => ({
   number,
   ingredientId: id(number),
   name,
-  quantity: { value, unit },
+  quantity: { value, unit, gramsPerUnit },
 });
 
 const curryToHalf: MealCorrection = {
@@ -38,7 +38,7 @@ describe("返事の答えから、食事の直しを作る", () => {
             number: 1,
             dishId: id(1),
             name: "カレーライス",
-            quantity: { value: 1, unit: "人前" },
+            quantity: { value: 1, unit: "人前", gramsPerUnit: 380 },
             isShopPublished: false,
             ingredients: [ingredient(2, "ご飯", 200), ingredient(3, "カレー", 180)],
           },
@@ -46,7 +46,7 @@ describe("返事の答えから、食事の直しを作る", () => {
             number: 4,
             dishId: id(4),
             name: "ポテトサラダ",
-            quantity: { value: 1, unit: "皿" },
+            quantity: { value: 1, unit: "皿", gramsPerUnit: 60 },
             isShopPublished: false,
             ingredients: [ingredient(5, "じゃがいも", 60)],
           },
@@ -62,9 +62,9 @@ describe("返事の答えから、食事の直しを作る", () => {
             number: 6,
             dishId: id(6),
             name: "クッキー",
-            quantity: { value: 1, unit: "袋" },
+            quantity: { value: 1, unit: "袋", gramsPerUnit: 40 },
             isShopPublished: false,
-            ingredients: [ingredient(7, "クッキー", 3, "枚"), ingredient(8, "ジャム", 10)],
+            ingredients: [ingredient(7, "クッキー", 3, "枚", 10), ingredient(8, "ジャム", 10)],
           },
         ],
         dishVersions: [{ dishId: id(6), version: 1 }],
@@ -108,7 +108,7 @@ describe("返事の答えから、食事の直しを作る", () => {
       planned([
         { number: 7, name: "クッキー", change: "remove" },
         { number: 4, name: "ポテトサラダ", change: "rename", toName: " マカロニサラダ " },
-        { number: 2, name: "ご飯", change: "set", quantity: 250 },
+        { number: 2, name: "ご飯", change: "set", quantity: 250, unit: "g" },
       ]),
     ).toEqual([
       {
@@ -141,6 +141,68 @@ describe("返事の答えから、食事の直しを作る", () => {
     expect(planned([{ number: 4, name: "ポテトサラダ", change: "remove" }])).toEqual([
       { type: "dish_deletion", mealId: id(100), dishId: id(4), name: "ポテトサラダ" },
     ]);
+  });
+
+  describe("量を、記録と違う単位で答えたとき", () => {
+    test("重さなら、1単位あたりの g で割って、記録の単位の量に直すこと", () => {
+      expect(planned([setTo(7, "クッキー", 15, "g")])).toMatchObject([
+        { fromQuantity: 3, toQuantity: 1.5, unit: "枚" },
+      ]);
+    });
+
+    test("料理の重さなら、材料の g の合計で割って、記録の単位の量に直すこと", () => {
+      expect(planned([setTo(1, "カレーライス", 190, "g")])).toEqual([curryToHalf]);
+    });
+
+    test("ml なら、同じ数の g と数えること", () => {
+      expect(planned([setTo(3, "カレー", 100, "ml")])).toMatchObject([
+        { toQuantity: 100, unit: "g" },
+      ]);
+      expect(planned([setTo(7, "クッキー", 15, "ml")])).toMatchObject([
+        { toQuantity: 1.5, unit: "枚" },
+      ]);
+    });
+
+    test("kg なら、1000 倍の g と数えること", () => {
+      expect(planned([setTo(2, "ご飯", 0.05, "kg")])).toMatchObject([
+        { toQuantity: 50, unit: "g" },
+      ]);
+    });
+
+    test("全角・大文字・前後の空白だけが違う単位なら、同じ単位とみなすこと", () => {
+      expect(planned([setTo(2, "ご飯", 50, " Ｇ")])).toMatchObject([{ toQuantity: 50, unit: "g" }]);
+    });
+
+    test("記録の単位に直せない単位があれば、ほかに当てられる直しがあっても失敗にすること", () => {
+      expect(
+        plan([
+          { number: 4, name: "ポテトサラダ", change: "multiply", numerator: 1, denominator: 2 },
+          setTo(2, "ご飯", 1, "膳"),
+        ]),
+      ).toBeFailure((error) => {
+        expect(error.name).toBe("InconvertibleCorrectionUnitError");
+      });
+    });
+
+    test("記録に重さが無ければ、g の答えを失敗にすること", () => {
+      meals = meals.map((meal) => ({
+        ...meal,
+        dishes: meal.dishes.map((dish) => ({
+          ...dish,
+          quantity: { ...dish.quantity, gramsPerUnit: 0 },
+        })),
+      }));
+
+      expect(plan([setTo(1, "カレーライス", 190, "g")])).toBeFailure((error) => {
+        expect(error.name).toBe("InconvertibleCorrectionUnitError");
+      });
+    });
+
+    test("0 なら、どの単位でも削除にすること", () => {
+      expect(planned([setTo(2, "ご飯", 0, "膳")]).map(({ type }) => type)).toEqual([
+        "ingredient_deletion",
+      ]);
+    });
   });
 
   test("一覧に無い番号があれば、ほかの直しがあっても失敗にすること", () => {
@@ -188,7 +250,7 @@ describe("返事の答えから、食事の直しを作る", () => {
   test("料理に直しがあれば、その料理の材料の直しを捨てること", () => {
     expect(
       planned([
-        { number: 2, name: "ご飯", change: "set", quantity: 50 },
+        { number: 2, name: "ご飯", change: "set", quantity: 50, unit: "g" },
         { number: 1, name: "カレーライス", change: "multiply", numerator: 1, denominator: 2 },
       ]),
     ).toEqual([curryToHalf]);
@@ -254,7 +316,7 @@ describe("返事の答えから、食事の直しを作る", () => {
       rename = { ...dish, change: "rename", toName: "見本丼 大盛（見本屋）" };
       halve = { ...dish, change: "multiply", numerator: 1, denominator: 2 };
       halveIngredient = { ...onlyIngredient, change: "multiply", numerator: 1, denominator: 2 };
-      setIngredient = { ...onlyIngredient, change: "set", quantity: 0.5 };
+      setIngredient = { ...onlyIngredient, change: "set", quantity: 0.5, unit: "食" };
       remove = { ...dish, change: "remove" };
       meals = [
         {
@@ -265,9 +327,9 @@ describe("返事の答えから、食事の直しを作る", () => {
             {
               ...dish,
               dishId: id(1),
-              quantity: { value: 1, unit: "食" },
+              quantity: { value: 1, unit: "食", gramsPerUnit: 0 },
               isShopPublished: true,
-              ingredients: [ingredient(2, "見本丼 並盛", 1, "食")],
+              ingredients: [ingredient(2, "見本丼 並盛", 1, "食", 0)],
             },
           ],
           dishVersions: [id(1), id(9)].map((dishId) => ({ dishId, version: 1 })),
@@ -307,24 +369,24 @@ describe("返事の答えから、食事の直しを作る", () => {
   test("直しが残らない食事も含めて、答えに出た食事だけを返すこと", () => {
     expect(
       plan([
-        { number: 2, name: "ご飯", change: "set", quantity: 200 },
-        { number: 8, name: "ジャム", change: "set", quantity: 5 },
+        { number: 2, name: "ご飯", change: "set", quantity: 200, unit: "g" },
+        { number: 8, name: "ジャム", change: "set", quantity: 5, unit: "g" },
       ]),
     ).toBeSuccess(({ answeredMeals }) => {
       expect(answeredMeals.map(({ mealId }) => mealId)).toEqual([id(100), id(101)]);
     });
-    expect(plan([{ number: 2, name: "ご飯", change: "set", quantity: 200 }])).toBeSuccess(
-      ({ answeredMeals }) => {
-        expect(answeredMeals.map(({ mealId }) => mealId)).toEqual([id(100)]);
-      },
-    );
+    expect(
+      plan([{ number: 2, name: "ご飯", change: "set", quantity: 200, unit: "g" }]),
+    ).toBeSuccess(({ answeredMeals }) => {
+      expect(answeredMeals.map(({ mealId }) => mealId)).toEqual([id(100)]);
+    });
   });
 
   test("料理の材料が全部削除なら、料理の削除にすること", () => {
     expect(
       planned([
         { number: 2, name: "ご飯", change: "remove" },
-        { number: 3, name: "カレー", change: "set", quantity: 0 },
+        { number: 3, name: "カレー", change: "set", quantity: 0, unit: "g" },
       ]),
     ).toEqual([{ type: "dish_deletion", mealId: id(100), dishId: id(1), name: "カレーライス" }]);
   });
@@ -353,7 +415,7 @@ describe("返事の答えから、食事の直しを作る", () => {
       expect(
         planned([
           { number: 1, name: "カレーライス", change: "multiply", numerator: 1, denominator: 2 },
-          { number: 5, name: "じゃがいも", change: "set", quantity: -1 },
+          { number: 5, name: "じゃがいも", change: "set", quantity: -1, unit: "g" },
         ]),
       ).toEqual([curryToHalf]);
     });
@@ -368,9 +430,9 @@ describe("返事の答えから、食事の直しを作る", () => {
     });
 
     test("今と同じ量だけなら、直しの無い成功にすること", () => {
-      expect(planned([{ number: 1, name: "カレーライス", change: "set", quantity: 1 }])).toEqual(
-        [],
-      );
+      expect(
+        planned([{ number: 1, name: "カレーライス", change: "set", quantity: 1, unit: "人前" }]),
+      ).toEqual([]);
     });
 
     test("今と同じ名前だけなら、直しの無い成功にすること", () => {
@@ -412,14 +474,14 @@ describe("返事の答えから、食事の直しを作る", () => {
     });
 
     test("負の量をだけなら、失敗にすること", () => {
-      expect(plan([{ number: 1, name: "カレーライス", change: "set", quantity: -1 }])).toBeFailure(
-        expectUnacceptable,
-      );
+      expect(
+        plan([{ number: 1, name: "カレーライス", change: "set", quantity: -1, unit: "人前" }]),
+      ).toBeFailure(expectUnacceptable);
     });
 
     test("丸めて 0 になる量をだけなら、失敗にすること", () => {
       expect(
-        plan([{ number: 1, name: "カレーライス", change: "set", quantity: 0.004 }]),
+        plan([{ number: 1, name: "カレーライス", change: "set", quantity: 0.004, unit: "人前" }]),
       ).toBeFailure(expectUnacceptable);
     });
 
@@ -440,6 +502,13 @@ describe("返事の答えから、食事の直しを作る", () => {
     });
   });
 });
+
+const setTo = (
+  number: number,
+  name: string,
+  quantity: number,
+  unit: string,
+): MealCorrectionAnswer => ({ number, name, change: "set", quantity, unit });
 
 const expectUnacceptable = (error: { name: string }) => {
   expect(error.name).toBe("UnacceptableMealCorrectionsError");

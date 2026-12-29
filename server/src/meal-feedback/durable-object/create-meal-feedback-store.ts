@@ -36,7 +36,6 @@ export const createMealFeedbackStore = (db: DrizzleSqliteDODatabase): MealFeedba
     db
       .select({
         decidedAt: mealFeedbackDecisions.decidedAt,
-        topic: mealFeedbackTopics.topic,
         body: mealFeedbacks.body,
       })
       .from(mealFeedbackDecisions)
@@ -59,10 +58,10 @@ export const createMealFeedbackStore = (db: DrizzleSqliteDODatabase): MealFeedba
       .from(mealFeedbackSettingQuestions)
       .limit(1)
       .get() !== undefined,
-  insertDecision: ({ mealId, decidedAt, topic }) => {
+  insertDecision: ({ mealId, decidedAt, willWrite }) => {
     db.insert(mealFeedbackDecisions).values({ mealId, decidedAt }).run();
-    if (topic !== undefined) {
-      db.insert(mealFeedbackTopics).values({ mealId, topic }).run();
+    if (willWrite) {
+      db.insert(mealFeedbackTopics).values({ mealId, topic: "interest" }).run();
     }
   },
   insertCall: (call) => {

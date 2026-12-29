@@ -31,6 +31,11 @@ const isSizeMisplaced: RowCheck = (placed, table) => {
       listSizesAbove({ line, cell }, table).at(-1) === label
     );
   });
+  const sizesOnLine = cells
+    .map(({ text }) => toLabel(text))
+    .filter((text) => table.sizes.has(text));
+  const hasAnotherSize =
+    sizesOnLine.length > 0 && !sizesOnLine.some((written) => label.includes(written));
   const isPortionHeading = (): boolean =>
     findHeadedCells(placed, { amount: row.kcal, column: table.columns.kcal })
       .map((headed) => table.readPortion(headed))
@@ -43,10 +48,11 @@ const isSizeMisplaced: RowCheck = (placed, table) => {
   return (
     (!isColumnHeading &&
       !isPortionHeading() &&
-      !isCenteredBesideLines(
-        size,
-        findRunOnPage(placed, table.placements, (other) => other.size === size),
-      )) ||
+      (hasAnotherSize ||
+        !isCenteredBesideLines(
+          size,
+          findRunOnPage(placed, table.placements, (other) => other.size === size),
+        ))) ||
     isUnderAnotherSize(label, placed, table)
   );
 };

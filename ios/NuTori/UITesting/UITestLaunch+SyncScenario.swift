@@ -127,8 +127,13 @@
                 return listingSampleScenario(.waitsForCorrection)
             case .listingSamplePhotoEstimated:
                 return listingSampleScenario(.estimatesPhoto)
+            case .listingSampleNutritionLabel:
+                return listingSampleScenario(.estimatesNutritionLabel)
             case .listingSampleTextMeal:
                 return listingSampleScenario(.estimatesText, learnsUsualDishes: true)
+            case .listingSampleBeforeDinner:
+                return listingSampleScenario(
+                    .waitsForCorrection, learnsUsualDishes: true, ateToday: true)
             case .listingSampleBeforeWeighing:
                 return listingSampleScenario(.waitsForCorrection, weighedToday: false)
             case .listingSampleBeforeGoal:
@@ -551,6 +556,15 @@
                 ),
                 "痛風と言われた": (
                     "ビールとレバーは控えめにして、水を多めにとりましょう。", .asks("痛風がある")
+                ),
+                "パクチーが苦手です": (
+                    "分かりました。パクチーを使わない料理を提案しますね。", .adds("パクチーは苦手")
+                ),
+                "カフェラテは無調整豆乳で作ってるよ": (
+                    "いいですね。無調整豆乳は、たんぱく質もとれます。", .adds("カフェラテは無調整豆乳で作る")
+                ),
+                "夕飯はコンビニが多いんだけど何がいい？": (
+                    "焼き魚とおにぎりに、サラダを足すのはどうでしょう。", .adds("夕飯はコンビニで買うことが多い")
                 ),
             ]
 

@@ -156,7 +156,7 @@ describe("返事に渡す文脈の文", () => {
                 number: 1,
                 dishId: mealId,
                 name: "プロテインバー",
-                quantity: { value: 1, unit: "本" },
+                quantity: { value: 1, unit: "本", gramsPerUnit: 45 },
                 isShopPublished: false,
                 ingredients: [],
               },
@@ -182,14 +182,14 @@ describe("返事に渡す文脈の文", () => {
                 number: 1,
                 dishId: mealId,
                 name: "親子丼",
-                quantity: { value: 0.33, unit: "人前" },
+                quantity: { value: 0.33, unit: "人前", gramsPerUnit: 400 },
                 isShopPublished: false,
                 ingredients: [
                   {
                     number: 2,
                     ingredientId: mealId,
                     name: "ご飯",
-                    quantity: { value: 66.6667, unit: "g" },
+                    quantity: { value: 66.6667, unit: "g", gramsPerUnit: 1 },
                   },
                 ],
               },
@@ -197,7 +197,7 @@ describe("返事に渡す文脈の文", () => {
                 number: 3,
                 dishId: mealId,
                 name: "漬物",
-                quantity: { value: 1, unit: "皿" },
+                quantity: { value: 1, unit: "皿", gramsPerUnit: 30 },
                 isShopPublished: false,
                 ingredients: [],
               },
@@ -241,7 +241,7 @@ describe("返事に渡す文脈の文", () => {
                   number: 1,
                   dishId: mealId,
                   name: "見本丼 並盛（見本屋）",
-                  quantity: { value: 1, unit: "食" },
+                  quantity: { value: 1, unit: "食", gramsPerUnit: 0 },
                   isShopPublished: true,
                   ingredients: [],
                 },
@@ -256,7 +256,7 @@ describe("返事に渡す文脈の文", () => {
       })[1]?.text;
 
       expect(text).toMatch(
-        /\n {2}- 1\. 見本丼 並盛（見本屋） 1 食（お店の公表値）\n- 「お店の公表値」と添えた料理の大きさの違い[^\n]*rename[^\n]*\n- [^\n]*rename と量の直しの両方[^\n]*$/,
+        /\n {2}- 1\. 見本丼 並盛（見本屋） 1 食（お店の公表値）\n- 「お店の公表値」と添えた料理の大きさの違い[^\n]*rename[^\n]*\n- [^\n]*rename と量の直しの両方[^\n]*\n- [^\n]*1食のどれくらいかを尋ねる$/,
       );
     });
   });
