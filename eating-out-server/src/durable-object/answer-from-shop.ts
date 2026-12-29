@@ -13,14 +13,13 @@ import { listFailures } from "./list-failures";
 import type { Shop } from "./list-shops";
 import { listUnconfirmedChecks } from "./list-unconfirmed-checks";
 import { readMenu } from "./read-menu";
-import type { StopChecks } from "./read-stops";
 import { readValueHistory } from "./read-value-history";
 
 export const answerFromShop = <TAnswer>(
   db: CatalogDatabase,
   shop: Shop,
   composeAnswer: (opened: OpenedMenu) => TAnswer,
-  { stopChecks, menuRechecker }: { stopChecks: StopChecks; menuRechecker: MenuRechecker },
+  menuRechecker: MenuRechecker,
   now: Date,
 ): TAnswer | AnswerWithoutItems => {
   const current = findCurrentMenu(db, shop.id);
@@ -35,7 +34,7 @@ export const answerFromShop = <TAnswer>(
   const { retractedAt } = lastConfirmation;
   const stale = isStale(current.checkedAt, retractedAt, now);
   if (stale && retryAfterSeconds === 0) {
-    menuRechecker.start({ shop, current, stopChecks, startedAt: now });
+    menuRechecker.start({ shopId: shop.id, current }, now);
   }
   if (isRefusedByRobots) {
     return { answer: "not_found", reason: "stopped", shop: shop.name, retryAfterSeconds: null };
@@ -68,7 +67,7 @@ export const answerFromShop = <TAnswer>(
           expiresAt: computeExpiresAt(current.checkedAt, retractedAt).toISOString(),
         },
         stale,
-        working: menuRechecker.isRunning(shop.id),
+        working: menuRechecker.isRunning(shop.id, now),
       };
     },
   });

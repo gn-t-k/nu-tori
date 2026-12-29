@@ -1,9 +1,9 @@
-import { addDays } from "../../../domain/add-days";
 import type { CalendarDayRange } from "../../../domain/calendar-day-range";
-import { computeCalendarDay } from "../../../domain/compute-calendar-day";
 import type { MainNutrients } from "../../../ingredient/domain/main-nutrients";
 import { compareEatenOrder } from "../compare-eaten-order";
+import { computeEatenDay } from "../compute-eaten-day";
 import { computeMealsNutrientTotal } from "../compute-meals-nutrient-total";
+import { findMealsEatenOn } from "../find-meals-eaten-on";
 import { formatEatenAt } from "../format-eaten-at";
 import type { MealContents, MealEstimationProgress } from "../meal-contents";
 import { computeMealSlot, type MealSlot } from "../meal-slot";
@@ -70,27 +70,7 @@ const maximumMeals = 20;
 
 type EatenMeal = ReturnType<MealStore["findEatenBetween"]>[number];
 
-const findMealsEatenOn = (
-  store: Pick<MealStore, "findEatenBetween">,
-  { firstDay, lastDay }: CalendarDayRange,
-): EatenMeal[] =>
-  store
-    .findEatenBetween(
-      new Date(`${addDays(firstDay, -1)}T00:00:00Z`),
-      new Date(`${addDays(lastDay, 2)}T00:00:00Z`),
-    )
-    .filter((meal) => {
-      const eatenOn = toEatenDay(meal);
-      return firstDay <= eatenOn && eatenOn <= lastDay;
-    });
-
-const toEatenDay = ({
-  eatenAt,
-  eatenAtUtcOffsetSeconds,
-}: Pick<EatenMeal, "eatenAt" | "eatenAtUtcOffsetSeconds">): string =>
-  computeCalendarDay(eatenAt, eatenAtUtcOffsetSeconds);
-
-const countDays = (meals: readonly EatenMeal[]): number => new Set(meals.map(toEatenDay)).size;
+const countDays = (meals: readonly EatenMeal[]): number => new Set(meals.map(computeEatenDay)).size;
 
 const toFoundMeal = (contents: MealContents): MealSearchResult["newestMeals"][number] => ({
   eatenAt: formatEatenAt(contents.meal),

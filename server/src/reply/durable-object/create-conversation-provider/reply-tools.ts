@@ -1,7 +1,10 @@
 import type Anthropic from "@anthropic-ai/sdk";
 import { z } from "zod";
+import { addDays } from "../../../domain/add-days";
 import { isCalendarDay } from "../../../domain/is-calendar-day";
+import { renderIntakeSummary } from "../../domain/render-intake-summary";
 import { renderMealSearchResult } from "../../domain/render-meal-search-result";
+import { renderWeightHistory } from "../../domain/render-weight-history";
 import type { ReplyLookups } from "../../domain/reply-lookups";
 
 export const runReplyTool = (
@@ -52,7 +55,20 @@ const daysSchema = z
     lastDay: calendarDaySchema.describe("最後の日。この日を含む。YYYY-MM-DD"),
   })
   .refine(({ firstDay, lastDay }) => firstDay <= lastDay, "firstDay を lastDay より後にしない")
-  .describe("探す期間");
+  .describe("調べる期間");
+
+const summarizedDaysSchema = daysSchema.refine(
+  ({ firstDay, lastDay }) => lastDay < addDays(firstDay, 366),
+  "1回に調べるのは1年まで",
+);
+
+const isListableByDay = ({
+  days: { firstDay, lastDay },
+  by,
+}: {
+  days: { firstDay: string; lastDay: string };
+  by: string;
+}): boolean => by !== "day" || lastDay < addDays(firstDay, 31);
 
 const replyToolRunners = [
   defineReplyTool({
@@ -69,6 +85,34 @@ const replyToolRunners = [
       slots: z.array(z.enum(["朝", "昼", "夜", "間食"])).describe("食べた時間帯。空なら全部"),
     }),
     lookUp: ({ searchMeals }, query) => renderMealSearchResult(searchMeals(query)),
+  }),
+  defineReplyTool({
+    name: "summarize_intake",
+    description:
+      "この人が食べた量を、期間を区切って1日の平均（カロリーと P・F・C）にまとめる。記録の値にある前の7日より広い期間の食べ方や、先月と今月、平日と土日のような比べを尋ねられたときに使う。",
+    input: z
+      .object({
+        days: summarizedDaysSchema,
+        by: z
+          .enum(["day", "week", "month", "weekday_or_weekend"])
+          .describe("区切り方。week は月曜から日曜。day は31日まで"),
+      })
+      .refine(isListableByDay, "day で区切るのは31日まで"),
+    lookUp: ({ summarizeIntake }, query) => renderIntakeSummary(summarizeIntake(query)),
+  }),
+  defineReplyTool({
+    name: "read_weight_history",
+    description:
+      "この人の体重の移り変わりを、期間を区切って返す。記録の値にある4週より前からの体重の変化や、いちばん軽かった日を尋ねられたときに使う。",
+    input: z
+      .object({
+        days: summarizedDaysSchema,
+        by: z
+          .enum(["day", "week", "month"])
+          .describe("区切り方。week は月曜から日曜。day は31日まで"),
+      })
+      .refine(isListableByDay, "day で区切るのは31日まで"),
+    lookUp: ({ readWeightHistory }, query) => renderWeightHistory(readWeightHistory(query)),
   }),
 ];
 

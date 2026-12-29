@@ -28,18 +28,13 @@ public struct UndeliveredRecords: Hashable, Sendable {
     }
 
     func contains(_ item: Timeline.Item) -> Bool {
-        switch item {
-        case .weightRecord(let record): contains(.weightRecord, id: record.id)
+        switch item.ownRecord {
+        case .weight(let record): contains(.weightRecord, id: record.id)
         case .meal(let card):
             contains(.meal, id: card.meal.id)
                 || card.contents.dishes.contains { containsDish(id: $0.dish.id, in: card) }
         case .sentText(let bubble): containsSentText(id: bubble.sentText.id)
-        case .rejectedWeightLine, .rejectedMealLine, .notice, .goalSetupNotice,
-            .rejectedSentTextLine, .weeklyReviewCard, .dailyGuideChangeNotice, .goalNotice,
-            .missingMealQuestion,
-            .reply, .personalNoteReading, .mealFeedback, .subscriptionNotice, .reminderGuide,
-            .appStoreRatingGuide:
-            false
+        case nil: false
         }
     }
 

@@ -172,6 +172,7 @@ const checks = sqliteTable(
   (table) => [
     unique().on(table.id, table.shopId),
     index("checks_shop_id_started_at").on(table.shopId, table.startedAt),
+    index("checks_started_at").on(table.startedAt),
   ],
 );
 
@@ -219,7 +220,10 @@ const lookups = sqliteTable(
     nameKey: text("name_key").notNull(),
     startedAt: integer("started_at", { mode: "timestamp_ms" }).notNull(),
   },
-  (table) => [index("lookups_name_key").on(table.nameKey)],
+  (table) => [
+    index("lookups_name_key").on(table.nameKey),
+    index("lookups_started_at").on(table.startedAt),
+  ],
 );
 
 const lookupShops = sqliteTable(

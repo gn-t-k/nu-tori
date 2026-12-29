@@ -1,9 +1,14 @@
-import { abortAllDurableObjects, reset } from "cloudflare:test";
+import { env, introspectWorkflow, reset, runInDurableObject } from "cloudflare:test";
 import { exports } from "cloudflare:workers";
 import { beforeEach, describe, expect, type MockInstance, test, vi } from "vitest";
 import type { SearchAnswer } from "./domain/search-answer";
 import type { StopTarget } from "./domain/stop-target";
+import type { StartedRecheck } from "./durable-object/find-unfinished-recheck";
+import { getCatalogDurableObject } from "./durable-object/get-catalog-durable-object";
+import type { RecheckReading } from "./durable-object/record-recheck";
+import { abortCatalogDurableObject } from "./testing/abort-catalog-durable-object";
 import { countRows } from "./testing/count-rows";
+import { interruptBackgroundWork } from "./testing/interrupt-background-work";
 import { readContentHash, registerMenu } from "./testing/register-menu";
 import { seedShop } from "./testing/seed-shop";
 import {
@@ -254,9 +259,12 @@ describe("登録した店の表の確かめ直し", () => {
     });
 
     describe("サイトを取って読む Worker が、深すぎる入れ子のページで落ちるとき", () => {
-      beforeEach(() => {
+      beforeEach(async () => {
         vi.spyOn(console, "error").mockReturnValue();
         site[menuUrl] = nestedTooDeep;
+        const introspector = await introspectWorkflow(env.RECHECK_MENU);
+        await introspector.modifyAll((modifier) => modifier.disableRetryDelays());
+        return () => introspector.dispose();
       });
 
       test("切れたのでなく取れなかったと記録し、1日待ってから確かめ直すこと", async () => {
@@ -300,8 +308,152 @@ describe("登録した店の表の確かめ直し", () => {
       });
     });
 
-    describe("確かめ直しの途中で落ちたとき", () => {
-      beforeEach(() => crashWhileRechecking(site));
+    describe("取っている途中で Durable Object が落ちたとき", () => {
+      beforeEach(async () => {
+        const held = holdPage(site, page(700));
+        await search();
+        await waitForMenuRequest(fetchSpy);
+        await abortCatalogDurableObject();
+        held.release();
+      });
+
+      test("聞き直されなくても、同じ確かめ直しが終わり、期限が延びること", async () => {
+        await vi.waitFor(async () => {
+          expect(await countRows()).toMatchObject({ checks: 2, check_confirmations: 2 });
+        });
+        expect(await search()).toMatchObject({ ...found(700), stale: false, working: false });
+      });
+    });
+
+    describe("Workflow を見ているとき", () => {
+      let introspector: Awaited<ReturnType<typeof introspectWorkflow>>;
+      beforeEach(async () => {
+        introspector = await introspectWorkflow(env.RECHECK_MENU);
+        return () => introspector.dispose();
+      });
+
+      test("9回同時に聞かれても、始める Workflow は1つだけであること", async () => {
+        await Promise.all(Array.from({ length: 9 }, search));
+        await settle();
+        expect(await introspector.get()).toHaveLength(1);
+      });
+    });
+
+    describe("サイトを取って読む Worker が、1回だけ例外を投げたとき", () => {
+      beforeEach(async () => {
+        vi.spyOn(console, "error").mockReturnValue();
+        const introspector = await introspectWorkflow(env.RECHECK_MENU);
+        await introspector.modifyAll((modifier) => modifier.disableRetryDelays());
+        return () => introspector.dispose();
+      });
+
+      test("取り直して、期限を延ばすこと", async () => {
+        site[menuUrl] = vi.fn<Site[string]>(page(700)).mockImplementationOnce(nestedTooDeep);
+        expect(await recheck()).toMatchObject({ ...found(700), stale: false });
+        expect(countMenuRequests(fetchSpy)).toBe(2);
+      });
+    });
+
+    describe("取る段が、やり直しても例外で終わるとき", () => {
+      beforeEach(async () => {
+        vi.spyOn(console, "error").mockReturnValue();
+        const introspector = await introspectWorkflow(env.RECHECK_MENU);
+        await introspector.modifyAll(async (modifier) => {
+          await modifier.disableRetryDelays();
+          await modifier.mockStepError({ name: "取って照らして書く" }, new Error("切れた"));
+        });
+        return () => introspector.dispose();
+      });
+
+      test("取れなかったと記録し、1日待つこと", async () => {
+        expect(await recheck()).toMatchObject({ ...found(700), stale: true, working: false });
+        expect(await readStatuses()).toMatchObject([{ failureReason: "source_error" }]);
+        vi.advanceTimersByTime(day - 1);
+        expect(await search()).toMatchObject({ working: false });
+      });
+    });
+
+    describe("失敗を書く段も、店の名前と URL を含む例外で終わるとき", () => {
+      let introspector: Awaited<ReturnType<typeof introspectWorkflow>>;
+      beforeEach(async () => {
+        vi.spyOn(console, "error").mockReturnValue();
+        site[menuUrl] = status(503);
+        await runInDurableObject(getCatalogDurableObject(env), (_, { storage }) => {
+          storage.sql.exec(
+            `CREATE TRIGGER fail BEFORE INSERT ON check_failures BEGIN SELECT RAISE(ABORT, '見本食堂 ${menuUrl}'); END`,
+          );
+        });
+        introspector = await introspectWorkflow(env.RECHECK_MENU);
+        await introspector.modifyAll((modifier) => modifier.disableRetryDelays());
+        return () => introspector.dispose();
+      });
+
+      test("Cloudflare に残る Workflow の例外に、店の名前と URL を入れないこと", async () => {
+        await search();
+        await vi.waitFor(async () => expect(await introspector.get()).toHaveLength(1));
+        const [instance] = await introspector.get();
+        await instance?.waitForStatus("errored");
+        expect(await instance?.getError()).toEqual({
+          name: "Error",
+          message: "例外が起き、もとの例外は知らせてある",
+        });
+      });
+    });
+
+    describe("同じ確かめ直しの結果が、もう1度届いたとき", () => {
+      let started: StartedRecheck;
+      beforeEach(async () => {
+        started = { checkId: 2, menuId: 1, startedAt: Date.now() };
+        await recheck();
+      });
+
+      test("先に書いた結果を変えないこと", async () => {
+        const before = await countRows();
+        await getCatalogDurableObject(env).finishRecheck(started, changedReading);
+        await getCatalogDurableObject(env).recordRecheckFailure(started);
+        expect(await countRows()).toEqual(before);
+        expect(await search()).toMatchObject({ stale: false });
+      });
+    });
+
+    describe("値を消して登録し直した店で、同じ番号の新しい確かめ直しが途中のとき", () => {
+      let forgotten: StartedRecheck;
+      beforeEach(async () => {
+        forgotten = { checkId: 2, menuId: 1, startedAt: Date.now() };
+        await recheck();
+        await exports.DeveloperOperations.erase("見本食堂");
+        await exports.DeveloperOperations.resume({ scope: "shop", shop: "見本食堂" });
+        vi.advanceTimersByTime(1000);
+        await registerServedMenu(700);
+        vi.advanceTimersByTime(7 * day + 1);
+        holdPage(site, page(700));
+        await search();
+      });
+
+      test("消す前の確かめ直しの結果が届いても、新しい確かめ直しを終わらせないこと", async () => {
+        const before = await countRows();
+        expect(before).toMatchObject({ checks: 2, check_confirmations: 1 });
+        await getCatalogDurableObject(env).finishRecheck(forgotten, changedReading);
+        expect(await countRows()).toEqual(before);
+        expect(await search()).toMatchObject({ ...found(700), stale: true, working: true });
+      });
+    });
+
+    describe("始めてから10分がたつ前のとき", () => {
+      test("始め直さずに working を返し、10分たったら切れたとみなして始め直すこと", async () => {
+        holdPage(site, page(700));
+        await search();
+        vi.advanceTimersByTime(10 * 60 * 1000 - 1);
+        expect(await search()).toMatchObject({ working: true });
+        expect(await countRows()).toMatchObject({ checks: 2 });
+        vi.advanceTimersByTime(1);
+        expect(await search()).toMatchObject({ working: true });
+        expect(await countRows()).toMatchObject({ checks: 3 });
+      });
+    });
+
+    describe("確かめ直しが途中で消えたとき", () => {
+      beforeEach(() => interruptRecheck(site, fetchSpy));
 
       test("次に聞かれたときに確かめ直すこと", async () => {
         site[menuUrl] = page(700);
@@ -309,7 +461,7 @@ describe("登録した店の表の確かめ直し", () => {
       });
 
       test("続けて2回切れたら、1日待ってから確かめ直すこと", async () => {
-        await crashWhileRechecking(site);
+        await interruptRecheck(site, fetchSpy);
         site[menuUrl] = page(700);
         expect(await search()).toMatchObject({ ...found(700), stale: true, working: false });
         vi.advanceTimersByTime(day);
@@ -421,6 +573,11 @@ const found = (kcal: number) => ({ answer: "found", items: [{ sizes: [{ kcal }] 
 const page = (kcal: number, date = "2040年10月1日") =>
   html(`<p>${date} 現在</p>${"<p>見本の案内の文</p>".repeat(8)}<p>見本丼 ${kcal}</p>`);
 
+const changedReading: RecheckReading = {
+  type: "Success",
+  value: { contentHash: "0".repeat(64), passedHosts: [] },
+};
+
 const holdPage = (site: Site, respond: () => Response, url = menuUrl) => {
   const held = Promise.withResolvers<() => Response>();
   site[url] = async () => (await held.promise)();
@@ -454,10 +611,12 @@ const recheck = async (): Promise<SearchAnswer> => {
   return settle();
 };
 
-const crashWhileRechecking = async (site: Site): Promise<void> => {
-  holdPage(site, page(700));
-  expect(await search()).toMatchObject({ working: true });
-  await abortAllDurableObjects();
-};
+const interruptRecheck = (site: Site, fetchSpy: MockInstance<typeof fetch>): Promise<void> =>
+  interruptBackgroundWork(env.RECHECK_MENU, async () => {
+    fetchSpy.mockClear();
+    holdPage(site, page(700));
+    expect(await search()).toMatchObject({ working: true });
+    await waitForMenuRequest(fetchSpy);
+  });
 
 const stop = (target: StopTarget) => exports.DeveloperOperations.stop(target, "requested");

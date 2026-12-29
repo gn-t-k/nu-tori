@@ -74,7 +74,7 @@ const renderWindow = (window: readonly ReplyContextWindowEntry[]): string =>
 const renderStructuredValues = (values: ReplyContextStructuredValues): string =>
   [
     "# 記録の値",
-    `送った日時: ${formatDateTime(values.sentAt.at)}（${values.sentAt.at.slice(0, "YYYY".length)}年）`,
+    `送った日時: ${values.sentAt.at.slice(0, "YYYY".length)}/${formatDateTime(values.sentAt.at)}`,
     "",
     "## 今日の食事",
     ...(values.todayMeals.length === 0
