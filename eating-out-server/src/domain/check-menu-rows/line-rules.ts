@@ -1,14 +1,9 @@
 import type { MenuRow } from "../menu-row";
 import { normalizeName } from "../normalize-name";
+import { normalizeUnits } from "../normalize-units";
 import { shortestDistinctiveNameLength } from "./assign-own-cells";
 import { findRunOnPage } from "./find-run-on-page";
-import {
-  headingWords,
-  type HeadingWords,
-  type Nutrient,
-  spellOutNutrient,
-  toHeadingWords,
-} from "./heading-words";
+import { type Nutrient, spellOutNutrient } from "./heading-words";
 import { findNumberCells, joinCells, readNumbers, withoutDigitSeparators } from "./index-lines";
 import { isCenteredBesideLines } from "./is-centered-beside-lines";
 import { isSectionOfAnotherRow } from "./is-section-of-another-row";
@@ -79,8 +74,7 @@ const isUnderAnotherHeading =
   (placed, { columns }) => {
     const amount = placed.row[nutrient];
     return (
-      amount !== null &&
-      listLabels(placed, { amount, column: columns[nutrient] }, headingWords[nutrient]).length === 0
+      amount !== null && listLabels(placed, { amount, column: columns[nutrient] }).length === 0
     );
   };
 
@@ -90,9 +84,7 @@ const listOtherLabels = (
   { otherColumns }: PlacedTable,
 ): string[] => {
   const column = otherColumns.get(nutrient);
-  return column === undefined
-    ? []
-    : listLabels(placed, { amount, column }, toHeadingWords(nutrient));
+  return column === undefined ? [] : listLabels(placed, { amount, column });
 };
 
 const isNutrientUnlabeled: RowCheck = (placed, table) =>
@@ -101,26 +93,24 @@ const isNutrientUnlabeled: RowCheck = (placed, table) =>
 const isUnitDifferent: RowCheck = (placed, table) =>
   placed.row.others.some((other) =>
     listOtherLabels(placed, other, table).every((label) => {
-      const units = readUnits(label);
+      const units = readUnits(label, other.nutrient);
       return units.length > 0 && !units.includes(toUnitKey(other.unit));
     }),
   );
 
-const readUnits = (label: string): string[] =>
-  toUnitKey(label).match(/(?<![a-z])(?:kcal|kj|mg|μg|g|ml|%)(?![a-z])/gu) ?? [];
+const readUnits = (label: string, nutrient: string): string[] =>
+  toUnitKey(label)
+    .replace(normalizeName(nutrient), " ")
+    .match(/(?<![a-zμ])(?:kcal|kj|mg|μg|g|ml|%)(?![a-z])/gu) ?? [];
 
-const toUnitKey = (text: string): string => text.normalize("NFKC").toLowerCase();
+const toUnitKey = (text: string): string => normalizeUnits(text).toLowerCase();
 
-const listLabels = (
-  placed: PlacedRow,
-  { amount, column }: ColumnAmount,
-  { isOwn }: HeadingWords,
-): string[] => [
+const listLabels = (placed: PlacedRow, { amount, column }: ColumnAmount): string[] => [
   ...findHeadedCells(placed, { amount, column }).map(
     ({ heading, cell }) => `${heading.text} ${cell.text}`,
   ),
   ...listLabeledAmounts(joinCells(placed.cells))
-    .filter((labeled) => labeled.amount === amount && labeled.names.some(isOwn))
+    .filter((labeled) => labeled.amount === amount && labeled.names.some(column.words.isOwn))
     .map(({ unit }) => unit),
 ];
 

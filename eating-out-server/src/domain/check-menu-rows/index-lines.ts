@@ -1,4 +1,5 @@
 import { normalizeName } from "../normalize-name";
+import { normalizeUnits } from "../normalize-units";
 import type { SourceCell, SourcePage } from "../source-page";
 import type { SourceLine } from "../to-source-lines";
 import { isNutrientName, spellOutNutrient } from "./heading-words";
@@ -66,14 +67,14 @@ const listTextCells = ({ cells }: SourcePage, lines: readonly SourceLine[]): Sou
   return spellOutHeadings(
     cells
       .filter((cell) => !values.has(cell))
-      .map((cell) => ({ ...cell, text: normalizeName(cell.text) }))
+      .map((cell) => ({ ...cell, text: normalizeName(normalizeUnits(cell.text)) }))
       .filter(({ text }) => !/^[\d,.円―\-●▲△○]*$|\dkcal/u.test(text))
       .toSorted((a, b) => a.y - b.y || a.x - b.x),
   );
 };
 
 export const isValueWithUnit = ({ text }: SourceCell): boolean =>
-  /^[\d,.]+\s*(?:m?g|μg|ml|%)$/iu.test(text.normalize("NFKC").trim());
+  /^[\d,.]+\s*(?:m?g|μg|ml|%)$/iu.test(normalizeUnits(text).trim());
 
 // 「たれ・塩」のような味の見出しと分けるため、同じ行にほかの栄養の見出しがあるときだけ、略した名前を直す
 const spellOutHeadings = (cells: readonly SourceCell[]): SourceCell[] => {
@@ -93,7 +94,7 @@ export const readNumbers = (text: string): number[] =>
   (withoutDigitSeparators(text).match(/(?<![-−][\d.]*)\d+(?:\.\d+)?/gu) ?? []).map(Number);
 
 export const withoutDigitSeparators = (text: string): string =>
-  text.normalize("NFKC").replaceAll(/(\d),(?=\d{3}(?!\d))/gu, "$1");
+  normalizeUnits(text).replaceAll(/(\d),(?=\d{3}(?!\d))/gu, "$1");
 
 export const joinCells = (cells: readonly SourceCell[]): string =>
   cells.map(({ text }) => text).join(" ");
@@ -102,7 +103,7 @@ export const findNumberCells = (cells: readonly SourceCell[], number: number): S
   cells.filter((cell) => readPlainNumber(cell) === number);
 
 export const hasKcalUnit = (cell: SourceCell): boolean =>
-  isNumberCell(cell) && /kcal/iu.test(cell.text.normalize("NFKC"));
+  isNumberCell(cell) && /kcal/iu.test(normalizeUnits(cell.text));
 
 export const isNumberCell = (cell: SourceCell): boolean => readPlainNumber(cell) !== undefined;
 

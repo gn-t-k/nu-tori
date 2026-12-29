@@ -141,9 +141,9 @@ const placeTable = (rows: readonly MenuRow[], index: LineIndex): PlacedTable => 
       }),
       words,
     );
-  const otherNutrients = new Set(
-    rows.flatMap(({ others }) => others.map(({ nutrient }) => nutrient)),
-  );
+  const otherNutrients = [
+    ...new Set(rows.flatMap(({ others }) => others.map(({ nutrient }) => nutrient))),
+  ];
   const rowsByItemName = Map.groupBy(rows, ({ name }) => toLabel(name));
   return {
     linesByPage: Map.groupBy(index.lines, ({ page }) => page),
@@ -161,9 +161,9 @@ const placeTable = (rows: readonly MenuRow[], index: LineIndex): PlacedTable => 
       salt: createAmountColumn(headingWords.salt, ({ salt }) => [salt]),
     },
     otherColumns: new Map(
-      [...otherNutrients].map((nutrient) => [
+      otherNutrients.map((nutrient) => [
         nutrient,
-        createAmountColumn(toHeadingWords(nutrient), ({ others }) =>
+        createAmountColumn(toHeadingWords(nutrient, otherNutrients), ({ others }) =>
           others.filter((other) => other.nutrient === nutrient).map(({ amount }) => amount),
         ),
       ]),

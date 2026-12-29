@@ -6,6 +6,8 @@ export type HeadingWords = {
   isAnyNutrient: (text: string) => boolean;
   isOwn: (text: string) => boolean;
   isExactlyOwn: (cellText: string) => boolean;
+  isWholeName: (joined: string) => boolean;
+  continuesLongerName: (above: string, text: string) => boolean;
 };
 
 export const energyWord = /[(]?kcal[)]?|カロリー|エネルギー|熱量/u;
@@ -53,7 +55,13 @@ export const spellOutNutrient = (text: string): string =>
 const createHeadingWords = (
   isOwn: HeadingWords["isOwn"],
   isAnyNutrient = isNutrientName,
-): HeadingWords => ({ isAnyNutrient, isOwn, isExactlyOwn: () => true });
+): HeadingWords => ({
+  isAnyNutrient,
+  isOwn,
+  isExactlyOwn: () => true,
+  isWholeName: () => false,
+  continuesLongerName: () => false,
+});
 
 export const headingWords: Record<Nutrient, HeadingWords> = {
   kcal: createHeadingWords(
@@ -66,13 +74,33 @@ export const headingWords: Record<Nutrient, HeadingWords> = {
   salt: createHeadingWords((text) => ownWords.salt.test(text)),
 };
 
-export const toHeadingWords = (nutrient: string): HeadingWords => {
+export const toHeadingWords = (nutrient: string, allNutrients: readonly string[]): HeadingWords => {
   const label = toLabel(nutrient);
-  const isOwn = (text: string): boolean => toLabel(text).includes(label);
+  const longerNames = allNutrients
+    .map(toLabel)
+    .filter((other) => other !== label && other.includes(label));
+  const isOwn = (text: string): boolean => {
+    const written = toLabel(text);
+    return (
+      includesWholeWord(written, label) && !longerNames.some((longer) => written.includes(longer))
+    );
+  };
+  const isWholeName = (text: string): boolean => toLabel(text.replace(unitAtEnd, "")) === label;
   return {
     isAnyNutrient: (text) => isNutrientName(text) || isOwn(text),
     isOwn,
-    isExactlyOwn: (cellText) =>
-      toLabel(cellText.replace(/[([](?:kcal|kj|(?:m|μ)?g|ml|%)[)\]]$/u, "")) === label,
+    isExactlyOwn: isWholeName,
+    isWholeName,
+    continuesLongerName: (above, text) =>
+      longerNames.some(
+        (longer) => toLabel(above + text).includes(longer) && !toLabel(above).includes(longer),
+      ),
   };
+};
+
+const unitAtEnd = /[([]?(?:kcal|kj|(?:m|μ)?g|ml|%)[)\]]?$/u;
+
+const includesWholeWord = (written: string, label: string): boolean => {
+  const next = written.at(written.indexOf(label) + label.length) ?? "";
+  return written.includes(label) && !(/[a-z\d]$/u.test(label) && /\d/u.test(next));
 };
