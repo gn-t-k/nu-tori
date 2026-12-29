@@ -1265,12 +1265,11 @@ step() {
 }
 
 on_exit() {
-    local status=$?
     if [ -n "$ui_test_simulator" ]; then
         # set -e は trap の中でも効くので、消せなくても結果の行は出す
         xcrun simctl delete "$ui_test_simulator" || echo "UI テストの複製 ${ui_test_simulator} を消せない" >&2
     fi
-    if [ "$status" -eq 0 ]; then
+    if $completed; then
         echo "scripts/check: OK"
     else
         echo "scripts/check: FAILED${current_step:+（${current_step}）}"
@@ -1569,5 +1568,7 @@ repeat=""
 fix=false
 lint_only=false
 contracts_checked=false
+completed=false
 
 main "$@"
+completed=true

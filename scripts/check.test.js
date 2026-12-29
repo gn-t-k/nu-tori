@@ -202,3 +202,20 @@ describe("scripts/check とリポジトリの約束", () => {
     });
   });
 });
+
+describe("scripts/check の終わりの行", () => {
+  describe("確かめの途中で外から止められたとき", () => {
+    let root;
+    let result;
+    before(() => {
+      ({ root, result } = runWithFakeCommands({ node: 'kill -TERM "$PPID"' }, ["scripts"]));
+    });
+    after(() => rmSync(root, { recursive: true, force: true }));
+
+    it("OK と言わず、止まった確かめを出して、シグナルで終わること", () => {
+      const step = "リポジトリの約束（scripts/contracts/）が守られているか";
+      assert.equal(result.stdout, `==> ${step}\nscripts/check: FAILED（${step}）\n`);
+      assert.equal(result.signal, "SIGTERM");
+    });
+  });
+});
