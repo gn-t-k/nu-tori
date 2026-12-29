@@ -5,6 +5,7 @@ enum ListingScene: String, CaseIterable {
     case stepPhoto = "step-photo"
     case stepGuide = "step-guide"
     case photoEstimated = "photo-estimated"
+    case nutritionLabel = "nutrition-label"
     case textMeal = "text-meal"
     case dish = "dish"
     case weeklyReview = "weekly-review"
@@ -32,6 +33,9 @@ enum ListingScene: String, CaseIterable {
         case .photoEstimated, .dish, .photoMeal, .todaySummary:
             // 写真と推定の結果は LP の見本のカレーライスと同じ（出どころは stepPhoto と同じ）
             open(api: "listing-sample-photo-estimated", photo: "curry")
+        case .nutritionLabel:
+            // 写真は架空の商品の箱を 3D で描いたもの
+            open(api: "listing-sample-nutrition-label", photo: "granola-bar")
         case .textMeal:
             open(api: "listing-sample-text-meal")
         }
@@ -52,6 +56,8 @@ enum ListingScene: String, CaseIterable {
                 && !app.otherElements["weight-notice"].exists
         case .photoEstimated:
             return Self.pickPhoto(app, until: "カレーライス")
+        case .nutritionLabel:
+            return Self.pickPhoto(app, until: "グラノーラバー")
         case .dish:
             guard Self.openTodaysPhotoMeal(app) else { return false }
             app.mealDish(named: "カレーライス").tap()
@@ -100,7 +106,7 @@ enum ListingScene: String, CaseIterable {
     private var replyLineCount: Int {
         switch self {
         case .textMeal: 8
-        case .stepWeigh, .photoEstimated: 5
+        case .stepWeigh, .photoEstimated, .nutritionLabel: 5
         case .stepPhoto, .stepGuide: 2
         case .dish, .weeklyReview, .todaySummary, .goalProposals, .daySummary, .weekFood,
             .weightTrend, .dailyGuide, .photoMeal:
