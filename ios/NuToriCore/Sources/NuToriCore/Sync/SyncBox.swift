@@ -6,9 +6,9 @@ public protocol SyncBox: Sendable {
 
     func apply(_ result: SyncBoxResult) async throws
 
-    func applyBeforeShowing(_ result: SyncBoxResult) async throws
+    func apply(_ result: SyncBoxResult, showingOnly kinds: Set<RecordKindName>) async throws
 
-    func showApplied() async
+    func showHeld() async
 
     func eraseAll() async throws
 

@@ -12,8 +12,8 @@ public final class SyncBoxMock<Cache: Sendable>: SyncBox {
     }
 
     public enum Show: Sendable, Equatable {
+        case only(Set<RecordKindName>)
         case held
-        case shown
     }
 
     public let cache: Cache
@@ -98,13 +98,15 @@ public final class SyncBoxMock<Cache: Sendable>: SyncBox {
         }
     }
 
-    public func applyBeforeShowing(_ result: SyncBoxResult) async throws {
+    public func apply(
+        _ result: SyncBoxResult, showingOnly kinds: Set<RecordKindName>
+    ) async throws {
         try await apply(result)
-        storage.withLock { $0.shows.append(.held) }
+        storage.withLock { $0.shows.append(.only(kinds)) }
     }
 
-    public func showApplied() async {
-        storage.withLock { $0.shows.append(.shown) }
+    public func showHeld() async {
+        storage.withLock { $0.shows.append(.held) }
     }
 
     public func eraseAll() async throws {

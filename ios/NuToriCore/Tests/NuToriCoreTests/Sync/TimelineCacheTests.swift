@@ -57,13 +57,14 @@ struct TimelineCacheTests {
             #expect(!notified.withLock { $0 })
         }
 
-        @Test("あとで出すと言われた種類は、次に読み直すまで出さず、そのとき一緒に読むこと")
+        @Test("あとで出すと言われた種類は、ほかの種類を読み直しても出さず、出すときに読むこと")
         func rereadsHeldKindLater() async {
             store.cache.goalCache.removeAll()
             cache.hold([.goal])
+            await cache.refresh([.weightRecord], from: store)
             #expect(cache.records?.goals.count == 1)
 
-            await cache.refresh([], from: store)
+            await cache.refreshHeld(from: store)
             #expect(cache.records?.goals.isEmpty == true)
         }
 
