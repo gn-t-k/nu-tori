@@ -12,11 +12,20 @@ import type { SourceLine } from "../to-source-lines";
 import { assignOwnCells } from "./assign-own-cells";
 import { type Column, createColumn } from "./create-column";
 import { createLabelMatcher } from "./create-label-matcher";
+import { createNameColumn } from "./create-name-column";
 import { createPortionReader, isNotePer100 } from "./create-portion-reader";
 import { createRowMatcher } from "./create-row-matcher";
 import { createTextFinder } from "./create-text-finder";
 import { findUnreadLines, type UnreadLines } from "./find-unread-lines";
-import { indexLines, isNumberCell, isValueCell, type LineIndex, readNumbers } from "./index-lines";
+import {
+  hasKcalUnit,
+  isDash,
+  indexLines,
+  isNumberCell,
+  isValueCell,
+  type LineIndex,
+  readNumbers,
+} from "./index-lines";
 import { lineRules } from "./line-rules";
 import { headingWords, type HeadingWords, toHeadingWords } from "./heading-words";
 import { isPlaced, placeRows, type RowPlacement } from "./place-rows";
@@ -118,7 +127,9 @@ const placeTable = (rows: readonly MenuRow[], index: LineIndex): PlacedTable => 
     name: createLabelMatcher(rows.map(({ name }) => name)),
     size: createLabelMatcher(rows.flatMap(({ size }) => size ?? [])),
   };
+  const linesByPage = Map.groupBy(index.lines, ({ page }) => page);
   const itemNames = new Set(rows.map(({ name }) => toLabel(name)));
+  const sizes = new Set(rows.flatMap(({ size }) => (size === null ? [] : [toLabel(size)])));
   const energyColumn = createColumn(
     index.lines.flatMap((line) => line.cells.filter(isNumberCell).map((cell) => ({ line, cell }))),
     headingWords.kcal,
@@ -134,12 +145,25 @@ const placeTable = (rows: readonly MenuRow[], index: LineIndex): PlacedTable => 
     salt: createColumn(valueCells, headingWords.salt),
   };
   const matchesRow = createRowMatcher(valueColumns);
+  const nameColumn = createNameColumn(linesByPage, {
+    itemNames,
+    sizes,
+    sizeLabels: labels.size,
+    hasEnergy: (line) =>
+      line.cells.some(
+        (cell) =>
+          hasKcalUnit(cell) ||
+          ((isNumberCell(cell) || isDash(cell)) &&
+            energyColumn.findHeadedCell({ line, cell }) !== undefined),
+      ),
+  });
   const placements = assignOwnCells(placeRows(rows, index, labels, matchesRow), {
-    lines: index.lines,
+    linesByPage,
     itemNames,
     nameLabels: labels.name,
     energyColumn,
     matchesRow,
+    nameColumn,
   });
   const createAmountColumn = (
     words: HeadingWords,
@@ -159,7 +183,7 @@ const placeTable = (rows: readonly MenuRow[], index: LineIndex): PlacedTable => 
   ];
   const rowsByItemName = Map.groupBy(rows, ({ name }) => toLabel(name));
   return {
-    linesByPage: Map.groupBy(index.lines, ({ page }) => page),
+    linesByPage,
     placements,
     labels,
     itemNames,
@@ -181,7 +205,7 @@ const placeTable = (rows: readonly MenuRow[], index: LineIndex): PlacedTable => 
         ),
       ]),
     ),
-    sizes: new Set(rows.flatMap(({ size }) => (size === null ? [] : [toLabel(size)]))),
+    sizes,
     sizesByItemName: new Map(
       [...rowsByItemName].map(([name, sameItem]) => [
         name,
@@ -191,6 +215,7 @@ const placeTable = (rows: readonly MenuRow[], index: LineIndex): PlacedTable => 
     readPortion: createPortionReader(index.lines),
     matchesRow,
     valueColumns,
+    nameColumn,
     isWritten: createTextFinder(index.lines),
   };
 };

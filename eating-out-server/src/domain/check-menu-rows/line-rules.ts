@@ -22,12 +22,13 @@ import { toLabel } from "./to-label";
 const isOutsideOwnCells: RowCheck = ({ row, line, cells }, { matchesRow }) =>
   !matchesRow(row, { line, numbers: readNumbers(joinCells(cells)) });
 
-const isNameMisplaced: RowCheck = (placed, { labels, placements }) =>
+const isNameMisplaced: RowCheck = (placed, { labels, placements, nameColumn }) =>
   !labels.name.isOnLine(placed.row.name, placed) &&
-  !isCenteredBesideLines(
-    placed.row.name,
-    findRunOnPage(placed, placements, (other) => other.name === placed.row.name),
-  );
+  (nameColumn.isLineOfAnotherName(placed) ||
+    !isCenteredBesideLines(
+      placed.row.name,
+      findRunOnPage(placed, placements, (other) => other.name === placed.row.name),
+    ));
 
 const isLineOfAnotherItem: RowCheck = ({ row, label }, { itemNames }) => {
   const own = [row.name, row.size ?? ""].map(toLabel);

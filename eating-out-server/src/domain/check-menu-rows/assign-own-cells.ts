@@ -1,6 +1,7 @@
-import type { SourceCell } from "../source-page";
+import type { SourceCell, SourcePage } from "../source-page";
 import type { Column } from "./create-column";
 import type { LabelMatcher } from "./create-label-matcher";
+import type { NameColumn } from "./create-name-column";
 import type { RowMatcher } from "./create-row-matcher";
 import { findRunOnPage } from "./find-run-on-page";
 import { hasKcalUnit, type IndexedLine, isValueCell, joinCells, readNumbers } from "./index-lines";
@@ -12,19 +13,23 @@ import { toLabel } from "./to-label";
 export const assignOwnCells = (
   placements: readonly (RowOnLine | UnplacedRow)[],
   table: {
-    lines: readonly IndexedLine[];
+    linesByPage: ReadonlyMap<SourcePage, readonly IndexedLine[]>;
     itemNames: ReadonlySet<string>;
     nameLabels: LabelMatcher;
     energyColumn: Column;
     matchesRow: RowMatcher;
+    nameColumn: NameColumn;
   },
 ): RowPlacement[] => {
-  const linesByPage = Map.groupBy(table.lines, ({ page }) => page);
   const findOwnCells = (placed: RowOnLine): SourceCell[] => {
     const { row, line } = placed;
+    if (!table.nameLabels.isOnLine(row.name, line)) {
+      const name = table.nameColumn.findCarriedName(placed);
+      if (name !== undefined) return [...name.cells, ...line.cells];
+    }
     const [first, ...rest] = findRunOnPage(placed, placements, ({ name }) => name === row.name);
     const { isBeside } = measureRun([first.line, ...rest.map((other) => other.line)]);
-    const namesBesideLine = (linesByPage.get(line.page) ?? [])
+    const namesBesideLine = (table.linesByPage.get(line.page) ?? [])
       .filter((other) => other !== line && isBeside(other))
       .flatMap(({ cells }) => cells.filter(({ text }) => table.itemNames.has(toLabel(text))));
     const blocks = splitIntoItems(

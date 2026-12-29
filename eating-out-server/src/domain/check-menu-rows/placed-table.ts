@@ -1,6 +1,7 @@
 import type { SourceCell } from "../source-page";
 import type { Column, HeadedCell } from "./create-column";
 import type { LabelMatcher } from "./create-label-matcher";
+import type { NameColumn } from "./create-name-column";
 import type { PortionReader } from "./create-portion-reader";
 import type { RowMatcher } from "./create-row-matcher";
 import type { Nutrient } from "./heading-words";
@@ -20,6 +21,7 @@ export type PlacedTable = SectionedTable & {
   otherColumns: ReadonlyMap<string, Column>;
   readPortion: PortionReader;
   matchesRow: RowMatcher;
+  nameColumn: NameColumn;
   isWritten: (text: string) => boolean;
 };
 

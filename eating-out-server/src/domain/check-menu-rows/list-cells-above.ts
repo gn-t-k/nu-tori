@@ -10,5 +10,7 @@ export const listCellsAbove = (
     (cell) => cell.y < below.y - below.height * 0.5 && isInColumn(cell),
   );
 
-export const overlapsHorizontally = (a: SourceCell, b: SourceCell): boolean =>
+type HorizontalSpan = Pick<SourceCell, "x" | "width">;
+
+export const overlapsHorizontally = (a: HorizontalSpan, b: HorizontalSpan): boolean =>
   a.x < b.x + b.width && b.x < a.x + a.width;

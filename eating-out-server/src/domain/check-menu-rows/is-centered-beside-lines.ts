@@ -1,6 +1,6 @@
 import type { NonEmpty } from "../menu-row";
 import type { SourceCell } from "../source-page";
-import { measureRun } from "./measure-run";
+import { measureRun, toleratedOffsetInPitches } from "./measure-run";
 import type { PlacedRow } from "./place-rows";
 import { toLabel, toLabelParts } from "./to-label";
 
@@ -30,7 +30,6 @@ export const isCenteredBesideLines = (
 };
 
 const minimumWrittenShare = 0.8;
-const toleratedOffsetInPitches = 0.4;
 
 const findNumbersStart = ({ cells }: PlacedRow): number =>
   cells.find(({ text }) => /^[\d,.]+$/u.test(text.normalize("NFKC").trim()))?.x ?? Infinity;
