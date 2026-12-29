@@ -17,7 +17,7 @@ struct TimelineTests {
                         goalRecords: .fixture(), rejectedLines: [], meals: [],
                         notices: [], usualWeighingTime: nil, undelivered: .none,
                         conversation: .none,
-                        subscriptionNotices: [], mealReminderGuide: nil),
+                        subscriptionNotices: [], reminderGuides: []),
                     firstDay: CalendarDay(year: 2026, month: 9, day: 23),
                     today: CalendarDay(year: 2026, month: 9, day: 25)
                 )
@@ -54,7 +54,7 @@ struct TimelineTests {
                             try .manual(72.4, at: "2026-09-25T07:12:00+09:00", in: "Asia/Tokyo")
                         ]), rejectedLines: [], meals: [], notices: [], usualWeighingTime: nil,
                         undelivered: .none,
-                        conversation: .none, subscriptionNotices: [], mealReminderGuide: nil),
+                        conversation: .none, subscriptionNotices: [], reminderGuides: []),
                     firstDay: CalendarDay(year: 2026, month: 9, day: 23),
                     today: CalendarDay(year: 2026, month: 9, day: 24)
                 )
@@ -83,7 +83,7 @@ struct TimelineTests {
                                 73.0, at: "2026-09-20T06:48:00+09:00", in: "Asia/Tokyo")
                         ]), rejectedLines: [], meals: [], notices: [], usualWeighingTime: nil,
                         undelivered: .none,
-                        conversation: .none, subscriptionNotices: [], mealReminderGuide: nil),
+                        conversation: .none, subscriptionNotices: [], reminderGuides: []),
                     firstDay: CalendarDay(year: 2026, month: 9, day: 23),
                     today: CalendarDay(year: 2026, month: 9, day: 23)
                 )
@@ -106,7 +106,7 @@ struct TimelineTests {
                         goalRecords: .fixture(), rejectedLines: [], meals: [],
                         notices: [], usualWeighingTime: nil, undelivered: .none,
                         conversation: .none,
-                        subscriptionNotices: [], mealReminderGuide: nil),
+                        subscriptionNotices: [], reminderGuides: []),
                     firstDay: CalendarDay(year: 2026, month: 9, day: 24),
                     today: CalendarDay(year: 2026, month: 9, day: 23)
                 )
@@ -136,7 +136,7 @@ struct TimelineTests {
                         goalRecords: .fixture(weightRecords: [losAngelesMorning, tokyoMorning]),
                         rejectedLines: [], meals: [], notices: [], usualWeighingTime: nil,
                         undelivered: .none,
-                        conversation: .none, subscriptionNotices: [], mealReminderGuide: nil),
+                        conversation: .none, subscriptionNotices: [], reminderGuides: []),
                     firstDay: CalendarDay(year: 2026, month: 9, day: 23),
                     today: CalendarDay(year: 2026, month: 9, day: 24)
                 )
@@ -179,7 +179,7 @@ struct TimelineTests {
                         goalRecords: .fixture(weightRecords: [after, before]),
                         rejectedLines: [.weight(line)], meals: [], notices: [],
                         usualWeighingTime: nil, undelivered: .none,
-                        conversation: .none, subscriptionNotices: [], mealReminderGuide: nil),
+                        conversation: .none, subscriptionNotices: [], reminderGuides: []),
                     firstDay: PlacingRejectedLines.day,
                     today: PlacingRejectedLines.day
                 )
@@ -211,7 +211,7 @@ struct TimelineTests {
                         goalRecords: .fixture(weightRecords: [restored, first]),
                         rejectedLines: [.weight(line)], meals: [], notices: [],
                         usualWeighingTime: nil, undelivered: .none,
-                        conversation: .none, subscriptionNotices: [], mealReminderGuide: nil),
+                        conversation: .none, subscriptionNotices: [], reminderGuides: []),
                     firstDay: PlacingRejectedLines.day,
                     today: PlacingRejectedLines.day
                 )
@@ -244,7 +244,7 @@ struct TimelineTests {
                         goalRecords: .fixture(weightRecords: [after, before]),
                         rejectedLines: [.weight(line)], meals: [], notices: [],
                         usualWeighingTime: nil, undelivered: .none,
-                        conversation: .none, subscriptionNotices: [], mealReminderGuide: nil),
+                        conversation: .none, subscriptionNotices: [], reminderGuides: []),
                     firstDay: PlacingRejectedLines.day,
                     today: PlacingRejectedLines.day
                 )
@@ -272,7 +272,7 @@ struct TimelineTests {
                         goalRecords: .fixture(), rejectedLines: [.weight(line)],
                         meals: [], notices: [], usualWeighingTime: nil, undelivered: .none,
                         conversation: .none,
-                        subscriptionNotices: [], mealReminderGuide: nil),
+                        subscriptionNotices: [], reminderGuides: []),
                     firstDay: PlacingRejectedLines.day,
                     today: CalendarDay(year: 2026, month: 9, day: 25)
                 )
@@ -298,7 +298,7 @@ struct TimelineTests {
                             try .manual(72.4, at: "2026-09-24T07:12:00+09:00", in: "Asia/Tokyo")
                         ]), rejectedLines: [], meals: [], notices: [], usualWeighingTime: nil,
                         undelivered: .none,
-                        conversation: .none, subscriptionNotices: [], mealReminderGuide: nil),
+                        conversation: .none, subscriptionNotices: [], reminderGuides: []),
                     firstDay: CalendarDay(year: 2026, month: 9, day: 23),
                     today: CalendarDay(year: 2026, month: 9, day: 24)
                 )
@@ -324,7 +324,7 @@ struct TimelineTests {
                             .weight(RejectedWeightLine(record: rejected, serverHasValue: false))
                         ], meals: [], notices: [], usualWeighingTime: nil, undelivered: .none,
                         conversation: .none,
-                        subscriptionNotices: [], mealReminderGuide: nil),
+                        subscriptionNotices: [], reminderGuides: []),
                     firstDay: CalendarDay(year: 2026, month: 9, day: 24),
                     today: CalendarDay(year: 2026, month: 9, day: 24)
                 )
@@ -349,7 +349,7 @@ struct TimelineTests {
                         goalRecords: .fixture(), rejectedLines: [], meals: [],
                         notices: [], usualWeighingTime: nil, undelivered: .none,
                         conversation: .none,
-                        subscriptionNotices: [], mealReminderGuide: nil),
+                        subscriptionNotices: [], reminderGuides: []),
                     firstDay: CalendarDay(year: 2026, month: 9, day: 24),
                     today: CalendarDay(year: 2026, month: 9, day: 24)
                 )
@@ -378,7 +378,7 @@ struct TimelineTests {
                                 72.9, at: "2026-09-24T21:30:00+09:00", in: "Asia/Tokyo"),
                         ]), rejectedLines: [], meals: [], notices: [], usualWeighingTime: nil,
                         undelivered: .none,
-                        conversation: .none, subscriptionNotices: [], mealReminderGuide: nil),
+                        conversation: .none, subscriptionNotices: [], reminderGuides: []),
                     firstDay: CalendarDay(year: 2026, month: 9, day: 24),
                     today: CalendarDay(year: 2026, month: 9, day: 24)
                 )

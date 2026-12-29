@@ -1,14 +1,15 @@
 import { match } from "ts-pattern";
 import nutrientUnits from "../../../../../shared/nutrients.json";
+import type { UpcomingAllowance } from "../../../day-situation/domain";
 import type { Pace } from "../../../goal/domain/compute-pace";
-import type { NutrientAmount } from "../../../ingredient/domain/nutrient-amount";
-import { computeDayOfWeek } from "../../../domain/compute-day-of-week";
-import type { DayOfWeek } from "../../../domain/day-of-week";
 import type { CorrectableMeal, CorrectableQuantity } from "../correctable-meal";
+import { formatDishNames } from "../format-dish-names";
+import { formatAmount, formatNumber, formatNutrients } from "../format-nutrients";
+import { formatDate, formatDateTime, formatTime } from "../format-date-time";
 import { replyContextSpan } from "../build-reply-context";
 import type {
-  MainNutrients,
   ReplyContext,
+  ReplyContextDaySituation,
   ReplyContextGoal,
   ReplyContextNutrients,
   ReplyContextStructuredValues,
@@ -73,7 +74,7 @@ const renderWindow = (window: readonly ReplyContextWindowEntry[]): string =>
 const renderStructuredValues = (values: ReplyContextStructuredValues): string =>
   [
     "# 記録の値",
-    `送った日時: ${formatDateTime(values.sentAt.at)}`,
+    `送った日時: ${formatDateTime(values.sentAt.at)}（${values.sentAt.at.slice(0, "YYYY".length)}年）`,
     "",
     "## 今日の食事",
     ...(values.todayMeals.length === 0
@@ -94,6 +95,8 @@ const renderStructuredValues = (values: ReplyContextStructuredValues): string =>
       : [
           `今日の合計: ${formatNutrients(values.todayNutrients)}。${formatSupplementaryNutrients(values.todayNutrients)}`,
         ]),
+    "",
+    ...renderDaySituation(values.daySituation),
     "",
     "## 昨日の食事",
     ...(values.yesterdayMeals.length === 0
@@ -133,8 +136,61 @@ const renderStructuredValues = (values: ReplyContextStructuredValues): string =>
           ...(values.correctableMeals.length === 0
             ? ["無し"]
             : values.correctableMeals.flatMap(renderCorrectableMeal)),
+          ...(values.correctableMeals.some(({ dishes }) =>
+            dishes.some(({ isShopPublished }) => isShopPublished),
+          )
+            ? howToCorrectShopPublishedDish
+            : []),
+          ...values.todayMeals
+            .filter(({ estimation }) => estimation === "awaiting")
+            .map(
+              ({ eatenAt }) =>
+                `- 今日 ${formatTime(eatenAt)} の食事は、推定しているところなので、まだ直せない（終わってからもう一度伝えてもらう）`,
+            ),
         ]),
   ].join("\n");
+
+const renderDaySituation = ({
+  unrecordedSlots,
+  dayTotal,
+  guide,
+  upcoming: { slots, energy },
+}: ReplyContextDaySituation): string[] => [
+  "## 今日の状況（食事の振り返りと、次の食事のアドバイスに使う）",
+  ...unrecordedSlots.map((slot) => `${slot}は記録が無い（食べていないとは限らない）`),
+  ...(guide === undefined ? [] : [`1日の目安との差: ${renderGuideGap(dayTotal, guide)}`]),
+  slots.length === 0
+    ? "次の食事: 明日の朝食（今日は夜の食事まで済んでいる）"
+    : `次の食事: ${slots[0]}の食事（今日の残りは${slots.join("と")}）`,
+  ...(energy === undefined
+    ? []
+    : [`このあとの食事に使える量: ${allowanceTexts[energy.allowance]}`]),
+];
+
+const renderGuideGap = (
+  dayTotal: ReplyContextDaySituation["dayTotal"],
+  guide: NonNullable<ReplyContextDaySituation["guide"]>,
+): string =>
+  dayTotal === undefined
+    ? "栄養の分からない食事があるので、出せない"
+    : [
+        formatRemaining("カロリー", guide.energyKcal - dayTotal.energyKcal, "kcal"),
+        formatRemaining("たんぱく質", guide.protein - dayTotal.protein, "g"),
+        formatRemaining("脂質", guide.fat - dayTotal.fat, "g"),
+        formatRemaining("炭水化物", guide.carbohydrate - dayTotal.carbohydrate, "g"),
+      ].join("、");
+
+const formatRemaining = (label: string, remaining: number, unit: string): string =>
+  remaining < 0
+    ? `${label}は ${-remaining} ${unit} 超えている`
+    : `${label}はあと ${remaining} ${unit}`;
+
+const allowanceTexts: Record<UpcomingAllowance, string> = {
+  less_than_usual: "ふだんより少ない。軽めにするとちょうどよい。「ゆとり」「余裕」とは言わない",
+  as_usual: "ふだんどおりの量でちょうどよい。「ゆとり」「余裕」とは言わない",
+  amply_enough: "ふだんどおりの量に、ゆとりをもって足りる。ふだんより多く食べることはすすめない",
+  unknown: "記録の無い食事があり、食べていれば残りが変わるので、言い切らない",
+};
 
 const renderCorrectableMeal = ({
   mealId,
@@ -147,13 +203,20 @@ const renderCorrectableMeal = ({
     .with("yesterday", () => "昨日")
     .with("today", () => "今日")
     .exhaustive()} ${formatTime(eatenAt)} の食事（食事 ID: ${mealId}）`,
-  ...dishes.flatMap(({ number, name, quantity, ingredients }) => [
-    `  - ${number}. ${name} ${formatCorrectableQuantity(quantity)}${dishVersions.length === 1 ? "（この食事の料理はこれだけ。食べていないなら食事ごと消す）" : ""}`,
+  ...dishes.flatMap(({ number, name, quantity, isShopPublished, ingredients }) => [
+    `  - ${number}. ${name} ${formatCorrectableQuantity(quantity)}${isShopPublished ? "（お店の公表値）" : ""}${dishVersions.length === 1 ? "（この食事の料理はこれだけ。食べていないなら食事ごと消す）" : ""}`,
     ...ingredients.map(
       (ingredient) =>
         `    - ${ingredient.number}. ${ingredient.name} ${formatCorrectableQuantity(ingredient.quantity)}`,
     ),
   ]),
+];
+
+// 店の値は大きさごとに別にあるので、大盛りを量に掛けず、名前を直して引き直させる。返事の指示に書くと、店の値の無い返事の文面まで変わる
+const howToCorrectShopPublishedDish = [
+  "- 「お店の公表値」と添えた料理の大きさの違い（「大盛だった」「Lサイズだった」など）は、量に掛けず、rename で名前の大きさだけを変える（「牛丼 並盛（店の名前）」は「牛丼 大盛（店の名前）」に。名前に大きさが無ければ、品の名前のあとに足す）。かっこの店の名前は残す。食べた割合（「半分残した」など）と数は、ほかの料理と同じく量を直す",
+  "- その料理の大きさの違いと、食べた割合か数を一緒に伝えられたとき（「大盛で、半分残した」）は、ほかの料理と違い、同じ料理に rename と量の直しの両方を入れる。量をもう一度教えてほしいとは頼まない",
+  "- その料理は重さが分からないので、g や ml で伝えられた量は直しに入れず、1食のどれくらいかを尋ねる",
 ];
 
 const formatCorrectableQuantity = ({ value, unit }: CorrectableQuantity): string =>
@@ -261,14 +324,6 @@ const formatKcalChange = (kcal: number): string => {
   return `${rounded === 0 ? "±" : rounded > 0 ? "+" : ""}${rounded} kcal`;
 };
 
-const formatNutrients = ({ energyKcal, proteinG, fatG, carbohydrateG }: MainNutrients): string =>
-  [
-    formatAmount(energyKcal, "", " kcal", 0),
-    formatAmount(proteinG, "P ", " g", 1),
-    formatAmount(fatG, "F ", " g", 1),
-    formatAmount(carbohydrateG, "C ", " g", 1),
-  ].join("、");
-
 const formatSupplementaryNutrients = ({
   supplementary,
 }: Pick<ReplyContextNutrients, "supplementary">): string => {
@@ -307,45 +362,3 @@ const supplementaryNutrientFormats: Readonly<
   vitamin_c_mg: { label: "ビタミンC", fractionDigits: 0 },
   vitamin_d_ug: { label: "ビタミンD", fractionDigits: 1 },
 };
-
-const formatAmount = (
-  amount: NutrientAmount,
-  label: string,
-  unit: string,
-  fractionDigits: number,
-): string =>
-  match(amount)
-    .with(
-      { type: "exactly" },
-      ({ value }) => `${label}${formatNumber(value, fractionDigits)}${unit}`,
-    )
-    .with(
-      { type: "at_least" },
-      ({ value }) => `${label}${formatNumber(value, fractionDigits)}${unit} 以上`,
-    )
-    .with({ type: "unknown" }, () => `${label}不明`)
-    .exhaustive();
-
-const formatNumber = (value: number, fractionDigits: number): string =>
-  String(Number(value.toFixed(fractionDigits)));
-
-const formatDishNames = (dishNames: readonly string[]): string =>
-  dishNames.length === 0 ? "料理なし" : dishNames.join("、");
-
-const formatDateTime = (wallClock: string): string =>
-  `${formatDate(wallClock.slice(0, "YYYY-MM-DD".length))} ${formatTime(wallClock)}`;
-
-const formatDate = (calendarDay: string): string => {
-  const dayOfWeekNames: Readonly<Record<DayOfWeek, string>> = {
-    sunday: "日",
-    monday: "月",
-    tuesday: "火",
-    wednesday: "水",
-    thursday: "木",
-    friday: "金",
-    saturday: "土",
-  };
-  return `${calendarDay.slice(5, 7)}/${calendarDay.slice(8, 10)}(${dayOfWeekNames[computeDayOfWeek(calendarDay)]})`;
-};
-
-const formatTime = (wallClock: string): string => wallClock.slice("YYYY-MM-DDT".length);

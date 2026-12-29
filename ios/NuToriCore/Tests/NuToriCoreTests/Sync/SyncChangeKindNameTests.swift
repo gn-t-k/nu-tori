@@ -23,7 +23,7 @@ struct SyncChangeKindNameTests {
                     SyncedAccountSettings(
                         id: id, sendsUsageData: true, showsMealFeedback: nil,
                         remembersFromConversation: nil, remembersHealthConditions: nil,
-                        remindsMeals: nil)
+                        remindsMeals: nil, remindsWeight: nil)
                 )
                 .kindName == .accountSettings)
         }

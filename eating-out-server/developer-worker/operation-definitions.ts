@@ -4,6 +4,7 @@ import { z } from "zod";
 import type { DeveloperOperations } from "../src";
 import type { MenuRow } from "../src/domain/menu-row";
 import type { SourceRequest } from "../src/domain/registration";
+import { normalizeUnits } from "../src/domain/normalize-units";
 import { nutrientUnits } from "../src/domain/search-answer";
 import { isSharedDomain } from "../src/domain/is-shared-domain";
 import { isShopName } from "../src/domain/is-shop-name";
@@ -80,6 +81,12 @@ const requestFields = {
 };
 const text = z.string().max(maximumTextLength);
 const amount = z.number();
+const unit = z.enum(nutrientUnits);
+const unitInAnyCharacters = z
+  .string()
+  .max(maximumTextLength)
+  .transform((written) => unit.safeParse(written).data ?? normalizeUnits(written))
+  .pipe(unit);
 const row = z.strictObject({
   section: text.nullable(),
   name: text,
@@ -90,7 +97,7 @@ const row = z.strictObject({
   carbohydrate: amount.nullable(),
   salt: amount.nullable(),
   others: z
-    .array(z.strictObject({ nutrient: text, amount, unit: z.enum(nutrientUnits) }))
+    .array(z.strictObject({ nutrient: text, amount, unit: unitInAnyCharacters }))
     .max(maximumOtherNutrientCount),
 }) satisfies z.ZodType<MenuRow>;
 

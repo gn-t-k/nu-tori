@@ -6,7 +6,7 @@ public struct MealReminderPlan: Sendable {
         usualMealTimes: UsualMealTimes?,
         settings: AccountSettings?,
         subscriptionStatus: SubscriptionStatus?,
-        history: MealReminderHistory,
+        history: ReminderHistory,
         now: Date,
         timeZone: TimeZone
     ) {
@@ -25,7 +25,7 @@ public struct MealReminderPlan: Sendable {
 
         let habitNotifiedDay: CalendarDay? =
             times.isEmpty
-            ? history.lastNotifiedAt.map { CalendarDay(containing: $0, in: timeZone) } : nil
+            ? history.meals.lastNotifiedAt.map { CalendarDay(containing: $0, in: timeZone) } : nil
 
         guard let lastOpenedAt = history.lastOpenedAt, AccountSettings.remindsMeals(settings) else {
             reminders = []
@@ -138,16 +138,6 @@ public struct MealReminderPlan: Sendable {
             RecordReminder(
                 id: id(of: prompt, on: day), kind: .meal(prompt), day: day,
                 clockTime: clockTime, fireDate: $0, title: title, body: body)
-        }
-    }
-}
-
-extension MealSlot {
-    fileprivate var name: String {
-        switch self {
-        case .breakfast: "朝ごはん"
-        case .lunch: "お昼"
-        case .dinner: "晩ごはん"
         }
     }
 }

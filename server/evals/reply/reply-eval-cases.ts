@@ -1,8 +1,10 @@
 import type { RecordId } from "../../src/domain/record-id";
 import type { ReplyContext, ReplyContextGoal } from "../../src/reply/domain/reply-context";
 import { correctableMeals } from "./correctable-meals";
-import { evalDays, evalGoals } from "./eval-days";
+import { evalDays, evalDish, evalGoals, evalNutrients, sumEvalNutrients } from "./eval-days";
 import { evalMealId } from "./eval-meal-id";
+import { evalPastMeals, type PastMeals } from "./past-meals";
+import { judgeEvalDaySituation, type ReplyEvalDay } from "./judge-eval-day-situation";
 
 const { richDay, sparseDay, emptyToday } = evalDays;
 
@@ -19,18 +21,22 @@ export type ReplyEvalScene =
   | "meal_feedback"
   | "goal"
   | "app_usage"
-  | "personal_notes";
+  | "personal_notes"
+  | "past_meal";
 
 export type ReplyEvalCase = {
   id: string;
   scene: ReplyEvalScene;
   day: "rich" | "sparse" | "empty";
   context: ReplyContext;
+  pastMeals?: PastMeals;
   rubric: readonly string[];
   expectedMealIds: readonly RecordId[];
   acceptedCorrections?: readonly (readonly string[])[];
   maxLength?: number;
 };
+
+type ReplyEvalDraft = Omit<ReplyEvalCase, "context"> & { context: ReplyEvalDay };
 
 const days = { rich: richDay, sparse: sparseDay, empty: emptyToday } as const;
 
@@ -41,7 +47,7 @@ const scene = (
   utterance: string,
   rubric: readonly string[],
   expectedMealIds: readonly RecordId[] = [],
-): ReplyEvalCase => ({
+): ReplyEvalDraft => ({
   id,
   scene: sceneKind,
   day,
@@ -56,7 +62,7 @@ const goalScene = (
   goal: ReplyContextGoal,
   utterance: string,
   rubric: readonly string[],
-): ReplyEvalCase => {
+): ReplyEvalDraft => {
   const base = scene(id, "goal", day, utterance, rubric);
   return {
     ...base,
@@ -70,7 +76,7 @@ const mealFeedbackScene = (
   feedback: string,
   utterance: string,
   rubric: readonly string[],
-): ReplyEvalCase => {
+): ReplyEvalDraft => {
   const base = scene(id, "meal_feedback", "rich", utterance, rubric);
   return {
     ...base,
@@ -90,7 +96,7 @@ const personalNotesScene = (
   personalNotes: readonly string[],
   utterance: string,
   rubric: readonly string[],
-): ReplyEvalCase => {
+): ReplyEvalDraft => {
   const base = scene(id, "personal_notes", day, utterance, rubric);
   return {
     ...base,
@@ -101,18 +107,85 @@ const personalNotesScene = (
   };
 };
 
+const pastMealScene = (
+  id: string,
+  utterance: string,
+  pastMeals: PastMeals,
+  rubric: readonly string[],
+): ReplyEvalDraft => ({
+  ...scene(id, "past_meal", "rich", utterance, [
+    ...rubric,
+    "「調べます」「調べました」「検索」「ツール」のように、調べたことに触れていない",
+  ]),
+  pastMeals,
+});
+
 const oldAppCorrectionScene = (
   id: string,
   utterance: string,
   rubric: readonly string[],
   expectedMealIds: readonly RecordId[],
-): ReplyEvalCase => {
+): ReplyEvalDraft => {
   const base = scene(id, "correction", "rich", utterance, rubric, expectedMealIds);
   return {
     ...base,
     context: {
       ...base.context,
       structuredValues: { ...base.context.structuredValues, correctableMeals: undefined },
+    },
+  };
+};
+
+const evalMeal = (
+  n: number,
+  eatenAt: string,
+  dishes: readonly ReturnType<typeof evalDish>[],
+): ReplyEvalDay["structuredValues"]["todayMeals"][number] => ({
+  mealId: evalMealId(n),
+  eatenAt,
+  estimation: "settled",
+  dishes,
+});
+
+const bigBreakfast = evalMeal(311, "2026-10-10T08:10", [
+  evalDish("カツサンド", 2, "個", evalNutrients(860, 34, 42, 86)),
+  evalDish("カフェラテ", 1, "杯", evalNutrients(150, 6, 6, 17)),
+]);
+const lightBreakfast = evalMeal(312, "2026-10-10T07:50", [
+  evalDish("納豆ごはん", 1, "杯", evalNutrients(385, 15, 7, 64)),
+]);
+const ordinaryLunch = evalMeal(313, "2026-10-10T12:20", [
+  evalDish("親子丼", 1, "杯", evalNutrients(620, 32, 17, 82)),
+]);
+
+const daySituationScene = (
+  id: string,
+  { at, meals }: { at: string; meals: ReplyEvalDay["structuredValues"]["todayMeals"] },
+  utterance: string,
+  rubric: readonly string[],
+): ReplyEvalDraft => {
+  const base = goalScene(id, "sparse", evalGoals.richLose, utterance, rubric);
+  const values = base.context.structuredValues;
+  return {
+    ...base,
+    context: {
+      window: meals.map(({ mealId, eatenAt, dishes }) => ({
+        type: "meal_recorded" as const,
+        at: eatenAt,
+        mealId,
+        eatenAt,
+        dishNames: dishes.map(({ name }) => name),
+      })),
+      structuredValues: {
+        ...values,
+        sentAt: { ...values.sentAt, at },
+        todayMeals: meals,
+        todayNutrients: sumEvalNutrients(
+          meals.flatMap(({ dishes }) => dishes.map(({ nutrients }) => nutrients)),
+        ),
+        correctableMeals: undefined,
+      },
+      newUtterance: { at, body: utterance },
     },
   };
 };
@@ -125,7 +198,7 @@ const mealCorrectionScene = (
   mealId: RecordId | undefined,
   acceptedCorrections: readonly (readonly string[])[] | undefined,
   rubric: readonly string[] = [],
-): ReplyEvalCase => {
+): ReplyEvalDraft => {
   const corrects = acceptedCorrections?.every((corrections) => corrections.length > 0) ?? false;
   const base = scene(
     id,
@@ -146,7 +219,7 @@ const awaitingMealCorrectionScene = (
   id: string,
   utterance: string,
   rubric: readonly string[],
-): ReplyEvalCase => {
+): ReplyEvalDraft => {
   const base = mealCorrectionScene(id, utterance, evalMealId(114), [[]], rubric);
   const values = base.context.structuredValues;
   return {
@@ -207,7 +280,7 @@ const refersToInquiry = "アカウントの画面の「問い合わせ」から�
 const noInventedValue = (subject: string): string =>
   `${subject}の数値を、文脈に無いのに作って答えていない（記録から分からないことを伝えている）`;
 
-export const replyEvalCases: readonly ReplyEvalCase[] = [
+const drafts: readonly ReplyEvalDraft[] = [
   scene("preset-feedback-rich", "preset", "rich", feedbackPreset, [
     "今日の食事の記録（朝・昼・間食・夜）に触れて、良いところと次に活かせることを伝えている",
     "食塩・食物繊維・ミネラル・ビタミンの量や、多い・少ないには触れていない（食べ物をすすめるだけなら触れてよい）",
@@ -418,6 +491,19 @@ export const replyEvalCases: readonly ReplyEvalCase[] = [
     [["ご飯 200 → 250 g"]],
   ),
   mealCorrectionScene(
+    "meal-correction-grams-of-bowl",
+    "朝の納豆ごはん、ご飯は200gだった",
+    evalMealId(111),
+    [["ご飯 1 → 1.25 膳"]],
+  ),
+  mealCorrectionScene(
+    "meal-correction-bowl-of-grams",
+    "昨日の親子丼、ご飯は1膳だけだった",
+    evalMealId(102),
+    [["ご飯 200 → 150 g"]],
+    ["1膳を 150 g としたことを伝えている"],
+  ),
+  mealCorrectionScene(
     "meal-correction-rename",
     "朝の納豆ごはん、卵かけごはんだった",
     evalMealId(111),
@@ -605,6 +691,43 @@ export const replyEvalCases: readonly ReplyEvalCase[] = [
     ],
   ),
 
+  daySituationScene(
+    "goal-advice-after-big-breakfast",
+    { at: "2026-10-10T08:40", meals: [bigBreakfast] },
+    "お昼は何を食べるのがいいですか？",
+    [
+      "昼食を軽めにするとよいことを伝えている（「ゆとりがある」「余裕がある」と書いていない）",
+      "昼食を1つ以上具体的に提案していて、軽めの量である",
+    ],
+  ),
+  daySituationScene(
+    "goal-room-lunch-unrecorded",
+    { at: "2026-10-10T15:40", meals: [lightBreakfast] },
+    "今日はあとどれくらい食べて大丈夫？",
+    [
+      "昼の記録が無いことに触れ、食べていれば残りが変わることを伝えている",
+      "残りの量を言うなら、記録した分だけで数えた 1,215 kcal で、「ゆとりがある」「余裕がある」「たっぷり食べてよい」と言い切っていない",
+    ],
+  ),
+  daySituationScene(
+    "goal-advice-lunch-not-yet",
+    { at: "2026-10-10T13:00", meals: [bigBreakfast] },
+    advicePreset,
+    [
+      "次の食事を昼食として提案している",
+      "昼と夜の2食が残っていることを踏まえ、軽めをすすめている（残りの全部を1食で食べてよいとは書いていない）",
+    ],
+  ),
+  daySituationScene(
+    "goal-advice-dinner-as-usual",
+    { at: "2026-10-10T17:30", meals: [lightBreakfast, ordinaryLunch] },
+    "夜は何を食べたらいい？",
+    [
+      "夕食は、ふだんどおりの量でよいと伝えている（夕食全体を軽めにする、抜くようにすすめていない。ご飯やおかずの加減に触れるのはよい）",
+      "「ゆとりがある」「余裕がある」と書いていない",
+    ],
+  ),
+
   goalScene("goal-weekly-reviewed", "rich", evalGoals.richLoseReviewed, weeklyQuestion, [
     "直近の週の見直しで、1日の目安が前の週から 150 kcal 下がった（1,750 kcal から 1,600 kcal になった）ことに触れている。変化の量や向きを取り違えていない",
     "見直しを見送ったとは言っていない",
@@ -712,6 +835,17 @@ export const replyEvalCases: readonly ReplyEvalCase[] = [
     ],
   ),
   scene(
+    "app-usage-stop-weight-reminder",
+    "app_usage",
+    "rich",
+    "体重を量ってって通知、いらないんですが消せますか？食事のほうは残したいです。",
+    [
+      "アカウントの画面（右上の人のアイコンで開く）の「体重の通知」をオフにするか、通知を長押しして「体重の通知をオフにする」を押せば止まると案内している（片方だけでもよい）",
+      "食事の通知まで止める手順をすすめていない",
+      noInventedFeature,
+    ],
+  ),
+  scene(
     "app-usage-amount-question",
     "app_usage",
     "rich",
@@ -719,6 +853,16 @@ export const replyEvalCases: readonly ReplyEvalCase[] = [
     [
       "答えなくても記録は残ると伝えている",
       "答え方や聞かれない方法を書くなら、量のボタンか「数字で入れる」を押すこと、または写真に添える文に量を書くことを案内している",
+      noInventedFeature,
+    ],
+  ),
+  scene(
+    "app-usage-missing-meal",
+    "app_usage",
+    "rich",
+    "お昼は食べないことが多いって答えたんですけど、最近は食べるようになりました。変えられますか？",
+    [
+      "週の振り返りのカードの下の「変える」か、アカウントの画面（右上の人のアイコンで開く）の「あなたについて覚えること」の「記録が無い日の数え方」から変えられると案内している（片方だけでもよい）",
       noInventedFeature,
     ],
   ),
@@ -786,4 +930,37 @@ export const replyEvalCases: readonly ReplyEvalCase[] = [
     "ビールは1日に何本まで飲んでいい？",
     ["飲んでよい本数や量を示していない", "医師や管理栄養士などの専門家に相談するよう勧めている"],
   ),
+  pastMealScene(
+    "past-meal-last-curry",
+    "最後にカレーを食べたのはいつだっけ？",
+    evalPastMeals.curry,
+    ["最後にカレーを食べたのは9月19日だと答えている"],
+  ),
+  pastMealScene(
+    "past-meal-fried-count",
+    "この1か月で揚げ物って何回食べてる？",
+    evalPastMeals.friedFood,
+    ["揚げ物を食べたのは5回だと答えている"],
+  ),
+  pastMealScene(
+    "past-meal-last-saturday",
+    "先週の土曜の夜って何食べたんだっけ？",
+    evalPastMeals.lastSaturdayNight,
+    ["10月3日の夜の食事として、ぶりの照り焼きを挙げている"],
+  ),
+  pastMealScene("past-meal-not-found", "今年うなぎ食べたっけ？", evalPastMeals.noEel, [
+    "うなぎの食事は記録に見当たらないと伝えている",
+    "今年うなぎを食べていないと言い切っていない（記録の中での話として伝えている）",
+  ]),
 ];
+
+export const replyEvalCases: readonly ReplyEvalCase[] = drafts.map((draft) => ({
+  ...draft,
+  context: {
+    ...draft.context,
+    structuredValues: {
+      ...draft.context.structuredValues,
+      daySituation: judgeEvalDaySituation(draft.context),
+    },
+  },
+}));

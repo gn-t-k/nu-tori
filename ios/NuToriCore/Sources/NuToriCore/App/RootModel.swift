@@ -7,7 +7,7 @@ public final class RootModel {
     public private(set) var screen: Screen = .opening
     public private(set) var reminderLanding: ReminderLanding?
     public private(set) var quickStart: QuickStart?
-    public private(set) var firstMealReminderAt: Date?
+    public private(set) var reminderHistory = ReminderHistory.empty
     public let clock: DeviceClock
     public let composerDraft: ComposerDraftKeeper
     public let goalSetup: GoalSetupSession
@@ -370,7 +370,7 @@ public final class RootModel {
             Task { [recordReminderWatch] in await recordReminderWatch.removeAll() }
             termsAgreementSheet = nil
             quickStart = nil
-            firstMealReminderAt = nil
+            reminderHistory = .empty
         case .loadingTimeline, .timeline:
             break
         }
@@ -442,7 +442,7 @@ public final class RootModel {
     private func syncIfShowingTimeline() async {
         switch screen {
         case .loadingTimeline, .timeline:
-            firstMealReminderAt = await recordReminderWatch.noteAppOpened()
+            reminderHistory = await recordReminderWatch.noteAppOpened()
             await recordSync.resendPendingPhotos()
             _ = try? await recordSync.sync()
             Task {

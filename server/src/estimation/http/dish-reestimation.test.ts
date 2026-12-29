@@ -692,6 +692,7 @@ describe("名前を直したときの推定し直し", () => {
               dish_count: 1,
               ingredient_count: 2,
               nutrition_label_ingredient_count: 0,
+              shop_published_ingredient_count: 0,
               food_composition_ingredient_count: 1,
               estimated_ingredient_count: 1,
               seconds_from_received_to_ended: 20,

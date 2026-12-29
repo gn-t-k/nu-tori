@@ -1,4 +1,4 @@
-import { match } from "ts-pattern";
+import { match, P } from "ts-pattern";
 import type { CachedTokenUsage, TokenUsage } from "../domain/token-usage";
 import type { UsageEvent } from "../domain/usage-event";
 import { dishCountOfEntry } from "../meal/domain/meal-received-entry";
@@ -70,6 +70,7 @@ const toCapturedEvent = (accountId: string, event: UsageEvent) => {
         dish_count: ended.dishCount,
         ingredient_count: ended.ingredientCount,
         nutrition_label_ingredient_count: ended.nutritionLabelIngredientCount,
+        shop_published_ingredient_count: ended.shopPublishedIngredientCount,
         food_composition_ingredient_count: ended.foodCompositionIngredientCount,
         estimated_ingredient_count: ended.estimatedIngredientCount,
         seconds_from_received_to_ended: ended.secondsFromReceivedToEnded,
@@ -225,11 +226,19 @@ const toCapturedEvent = (accountId: string, event: UsageEvent) => {
       name: changed.name,
       properties: { reminds_meals: changed.remindsMeals },
     }))
+    .with({ name: "weight_reminder_setting_changed" }, (changed) => ({
+      name: changed.name,
+      properties: { reminds_weight: changed.remindsWeight },
+    }))
     .with({ name: "amount_question_asked" }, (asked) => ({ name: asked.name, properties: {} }))
     .with({ name: "amount_question_answered" }, (answered) => ({
       name: answered.name,
       properties: { ratio: answered.ratio },
     }))
+    .with(
+      { name: P.union("missing_meal_question_asked", "missing_meal_question_answered") },
+      (questionEvent) => ({ name: questionEvent.name, properties: {} }),
+    )
     .with({ name: "sync_pending_writes_reported" }, (reported) => ({
       name: reported.name,
       properties: {

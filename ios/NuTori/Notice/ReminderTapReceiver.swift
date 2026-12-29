@@ -4,10 +4,11 @@ import UserNotifications
 
 final class ReminderTapReceiver: NSObject, UNUserNotificationCenterDelegate {
     init(
-        onTap: @escaping (ReminderTap) -> Void, onTurnOffMeals: @escaping () async -> Void
+        onTap: @escaping (ReminderTap) -> Void,
+        onTurnOff: @escaping (ReminderTopic) async -> Void
     ) {
         self.onTap = onTap
-        self.onTurnOffMeals = onTurnOffMeals
+        self.onTurnOff = onTurnOff
         super.init()
     }
 
@@ -30,7 +31,7 @@ final class ReminderTapReceiver: NSObject, UNUserNotificationCenterDelegate {
         Task { @MainActor in
             switch received {
             case .tap(let tap): onTap(tap)
-            case .turnOffMeals: await onTurnOffMeals()
+            case .turnOff(let topic): await onTurnOff(topic)
             case nil: break
             }
             completionHandler()
@@ -38,18 +39,17 @@ final class ReminderTapReceiver: NSObject, UNUserNotificationCenterDelegate {
     }
 
     private let onTap: (ReminderTap) -> Void
-    private let onTurnOffMeals: () async -> Void
+    private let onTurnOff: (ReminderTopic) async -> Void
 
     private nonisolated enum Received: Sendable {
         case tap(ReminderTap)
-        case turnOffMeals
+        case turnOff(ReminderTopic)
 
         init?(_ response: UNNotificationResponse) {
-            guard
-                response.actionIdentifier
-                    != UserNotificationReminderCenter.turnOffMealsActionIdentifier
-            else {
-                self = .turnOffMeals
+            if let topic = UserNotificationReminderCenter.topicToTurnOff(
+                actionIdentifier: response.actionIdentifier)
+            {
+                self = .turnOff(topic)
                 return
             }
             guard let tap = UserNotificationReminderCenter.tap(on: response.notification.request)

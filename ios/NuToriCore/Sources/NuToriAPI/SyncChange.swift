@@ -22,6 +22,7 @@ public enum SyncChange: Sendable, Equatable {
     case mealEstimationStatusDeletion(mealId: UUID)
     case mealFeedback(SyncedMealFeedback)
     case mealFeedbackDeletion(mealId: UUID)
+    case missingMealQuestion(SyncedMissingMealQuestion)
     case notice(SyncedNotice)
     case noticeRemoval(noticeId: UUID)
     case personalNote(SyncedPersonalNote)

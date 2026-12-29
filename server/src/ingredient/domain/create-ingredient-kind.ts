@@ -1,5 +1,4 @@
 import { match } from "ts-pattern";
-import { closeMealCorrectionUndo } from "../../ai-utterance/domain/close-meal-correction-undo";
 import type { CorrectedDishSnapshotStore } from "../../ai-utterance/domain/corrected-dish-snapshot-store";
 import type { RecordId } from "../../domain/record-id";
 import { isNutrientName } from "../../domain/food-composition/nutrient-name";
@@ -13,7 +12,7 @@ import { watchCurrentRecords } from "../../domain/watch-current-records";
 import type { RejectionReason } from "../../domain/rejection-reason";
 import type { AppliedWriteReceiptId } from "../../domain/sync-ledger/create-sync-ledger";
 import type { RecordChangeTarget } from "../../domain/sync-ledger/record-change-target";
-import { computeReestimatedDishEditedEvents } from "../../dish/domain/compute-reestimated-dish-edited-events";
+import { decideDishEdit, type DishEditAddedRecordType } from "../../dish/domain/decide-dish-edit";
 import { dishAwaitsEstimation } from "../../dish/domain/dish-awaits-estimation";
 import type { Dish } from "../../dish/domain/dish";
 import type { DishStore } from "../../dish/domain/dish-store";
@@ -27,7 +26,7 @@ import { type IngredientWrite, ingredientWriteTypes } from "./ingredient-write";
 export const createIngredientKind = (
   stores: IngredientKindStores,
   receivedAt: Date,
-): RecordKind<"ingredient", IngredientWrite, Ingredient, AddedRecordType | "ingredient"> => ({
+): RecordKind<"ingredient", IngredientWrite, Ingredient, DishEditAddedRecordType> => ({
   name: "ingredient",
   writes: {
     isWrite: (write): write is IngredientWrite => ingredientWriteTypes.includes(write.type),
@@ -45,9 +44,8 @@ export const createIngredientKind = (
   follows: undefined,
   whenGone: "deletion_mark",
   readCurrent: (ingredientId) => readStoredRecord(stores.ingredient, ingredientId),
+  findValues: stores.ingredient.findMany,
 });
-
-type AddedRecordType = "ai_utterance" | "dish" | "dish_estimation_status";
 
 type IngredientKindStores = {
   correctedDishSnapshot: CorrectedDishSnapshotStore;
@@ -62,7 +60,7 @@ const decideUpdate = (
   ingredientId: RecordId,
   quantity: number,
   receivedAt: Date,
-): WriteDecision<AddedRecordType> => {
+): WriteDecision<DishEditAddedRecordType> => {
   const store = stores.ingredient;
   const current = store.find(ingredientId);
   if (current === undefined) {
@@ -82,13 +80,14 @@ const decideUpdate = (
   if (quantity === current.quantity) {
     return { result: "unchanged", writeKind: "update", recordId: ingredientId };
   }
-  return {
-    result: "applied",
+  return decideDishEdit(stores, {
+    dishId: current.dishId,
+    editedAt: receivedAt,
     writeKind: "update",
     recordId: ingredientId,
-    addedChanges: [{ recordType: "dish", recordId: current.dishId }],
-    usageEvents: [
-      ...(current.quantitySource === "estimated"
+    addedChanges: [],
+    usageEvents:
+      current.quantitySource === "estimated"
         ? [
             {
               name: "estimated_quantity_corrected" as const,
@@ -98,21 +97,18 @@ const decideUpdate = (
               ratio: quantity / current.quantity,
             },
           ]
-        : []),
-      ...computeReestimatedDishEditedEvents(stores.dish, current.dishId, "corrected", receivedAt),
-    ],
-    commit: (receiptId, addChange) => {
-      closeMealCorrectionUndo(stores, { type: "dish", dishId: current.dishId }, addChange);
+        : [],
+    commit: (receiptId) => {
       store.insertQuantityCorrection(receiptId, quantity);
     },
-  };
+  });
 };
 
 const decideDelete = (
   stores: IngredientKindStores,
   ingredientId: RecordId,
   receivedAt: Date,
-): WriteDecision<AddedRecordType> => {
+): WriteDecision<DishEditAddedRecordType> => {
   const store = stores.ingredient;
   if (store.hasDeletion(ingredientId)) {
     return { result: "ignored_tombstone", writeKind: "delete", recordId: ingredientId };
@@ -135,25 +131,26 @@ const decideDelete = (
   if (store.findCurrentIdsOfDish(dish.id).length === 1) {
     return rejectWrite("delete", ingredientId, "last_ingredient");
   }
-  return {
-    result: "applied",
+  return decideDishEdit(stores, {
+    dishId: dish.id,
+    editedAt: receivedAt,
     writeKind: "delete",
     recordId: ingredientId,
-    addedChanges: [{ recordType: "dish", recordId: dish.id }],
-    usageEvents: computeReestimatedDishEditedEvents(stores.dish, dish.id, "corrected", receivedAt),
+    addedChanges: [],
+    usageEvents: [],
     commit: (receiptId, addChange) => {
       changeIngredientsOfDish(stores, dish, { receiptId, addChange }, () => {
         deleteIngredients(store, [ingredientId], receiptId);
       });
     },
-  };
+  });
 };
 
 const decideEnter = (
   stores: IngredientKindStores,
   enter: Extract<IngredientWrite, { type: "enter_ingredient" }>,
   receivedAt: Date,
-): WriteDecision<AddedRecordType | "ingredient"> => {
+): WriteDecision<DishEditAddedRecordType> => {
   const { ingredientId, dishId, name, quantity, unit, positionInDish, replacedIngredientIds } =
     enter;
   const store = stores.ingredient;
@@ -178,7 +175,7 @@ const decideEnter = (
     return rejectWrite("create", ingredientId, "record_not_found");
   }
   const currentIds = store.findCurrentIdsOfDish(dishId);
-  const reject = (reason: RejectionReason): WriteDecision<AddedRecordType | "ingredient"> => ({
+  const reject = (reason: RejectionReason): WriteDecision<DishEditAddedRecordType> => ({
     ...rejectWrite("create", ingredientId, reason),
     redeliveredChanges: replacedIngredientIds
       .filter((id) => currentIds.includes(id))
@@ -193,18 +190,16 @@ const decideEnter = (
   if (!isAcceptableEntry(enter)) {
     return reject("out_of_range");
   }
-  return {
-    result: "applied",
+  return decideDishEdit(stores, {
+    dishId,
+    editedAt: receivedAt,
     writeKind: "create",
     recordId: ingredientId,
-    addedChanges: [
-      { recordType: "dish", recordId: dishId },
-      ...replacedIngredientIds.map((recordId) => ({
-        recordType: "ingredient" as const,
-        recordId,
-      })),
-    ],
-    usageEvents: computeReestimatedDishEditedEvents(stores.dish, dishId, "corrected", receivedAt),
+    addedChanges: replacedIngredientIds.map((recordId) => ({
+      recordType: "ingredient" as const,
+      recordId,
+    })),
+    usageEvents: [],
     commit: (receiptId, addChange) => {
       changeIngredientsOfDish(stores, dish, { receiptId, addChange }, () => {
         deleteIngredients(store, replacedIngredientIds, receiptId);
@@ -222,7 +217,7 @@ const decideEnter = (
         });
       });
     },
-  };
+  });
 };
 
 const isAcceptableEntry = ({
@@ -248,11 +243,10 @@ const changeIngredientsOfDish = (
     addChange,
   }: {
     receiptId: AppliedWriteReceiptId;
-    addChange: (change: RecordChangeTarget<AddedRecordType>) => void;
+    addChange: (change: RecordChangeTarget<DishEditAddedRecordType>) => void;
   },
   change: () => void,
 ): void => {
-  closeMealCorrectionUndo(stores, { type: "dish", dishId: before.id }, addChange);
   const statuses = watchCurrentRecords(addChange);
   statuses.watch(
     createDishEstimationStatusKind(stores.dish, stores.dishEstimationStatus),

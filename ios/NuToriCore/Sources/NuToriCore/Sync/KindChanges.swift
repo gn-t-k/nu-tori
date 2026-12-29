@@ -9,6 +9,13 @@ public struct KindChanges: Sendable, Equatable {
         self.changes = changes
     }
 
+    func batches(ofAtMost size: Int) -> [KindChanges] {
+        stride(from: 0, to: changes.count, by: size).map { start in
+            KindChanges(
+                kind: kind, changes: Array(changes[start..<min(start + size, changes.count)]))
+        }
+    }
+
     public static func grouping(_ changes: [SyncChange]) -> [KindChanges] {
         var groups: [KindChanges] = []
         var run: (kind: RecordKindName, changes: [SyncChange])?

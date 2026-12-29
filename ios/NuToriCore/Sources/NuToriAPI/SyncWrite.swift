@@ -11,6 +11,7 @@ public enum SyncWrite: Sendable, Equatable {
     case updateHealthConditionNoteSetting(
         writeId: UUID, settingsId: UUID, remembersHealthConditions: Bool)
     case updateMealReminderSetting(writeId: UUID, settingsId: UUID, remindsMeals: Bool)
+    case updateWeightReminderSetting(writeId: UUID, settingsId: UUID, remindsWeight: Bool)
     case createMeal(writeId: UUID, meal: SyncedMeal, sentText: SyncedSentText?)
     case createUsualDishMeal(writeId: UUID, meal: NewUsualDishMeal)
     case updateMeal(writeId: UUID, mealId: UUID, eatenAt: Date)
@@ -36,4 +37,6 @@ public enum SyncWrite: Sendable, Equatable {
     case undoPersonalNoteChange(writeId: UUID, sentTextId: UUID, changeId: UUID)
     case undoMealCorrections(writeId: UUID, aiUtteranceId: UUID)
     case answerAmountQuestion(writeId: UUID, mealId: UUID, grams: Double)
+    case answerMissingMealQuestion(
+        writeId: UUID, questionId: UUID, answer: SyncedMissingMealQuestion.Answer?)
 }

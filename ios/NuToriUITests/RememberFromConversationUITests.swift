@@ -41,6 +41,29 @@ final class RememberFromConversationUITests: XCTestCase {
                 .waitForExistence(timeout: 5))
     }
 
+    func test_会話で伝えた好みや習慣が順に覚えていることの一覧に並ぶこと() {
+        let talks = [
+            ("パクチーが苦手です", "パクチーは苦手"),
+            ("カフェラテは無調整豆乳で作ってるよ", "カフェラテは無調整豆乳で作る"),
+            ("夕飯はコンビニが多いんだけど何がいい？", "夕飯はコンビニで買うことが多い"),
+        ]
+        for (talk, note) in talks {
+            send(talk)
+            let remembered = app.element("personal-note-reading-remembered", containing: note)
+            XCTAssertTrue(remembered.waitForExistence(timeout: 30))
+            XCTAssertTrue(waitUntilHittable(remembered))
+        }
+        attachScreenshot(of: app, named: "会話で伝えて覚えた習慣")
+
+        app.element("personal-note-reading-remembered", containing: talks[2].1).tap()
+        XCTAssertTrue(app.navigationBars["あなたについて覚えること"].waitForExistence(timeout: 5))
+        for (_, note) in talks {
+            XCTAssertTrue(
+                app.element("personal-note", containing: note).waitForExistence(timeout: 5))
+        }
+        attachScreenshot(of: app, named: "会話から覚えた好みと習慣の一覧")
+    }
+
     func test_病名は聞いてから覚えること() {
         send("痛風と言われた")
         let remember = app.buttons["personal-note-reading-remember"]

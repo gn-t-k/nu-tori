@@ -16,9 +16,9 @@ struct MealReminderPlanTests {
             meals: try eatenAts.map { try .fixture(eatenAt: $0, sentAt: $0) },
             usualMealTimes: usualMealTimes, settings: settings,
             subscriptionStatus: subscriptionStatus,
-            history: MealReminderHistory(
+            history: ReminderHistory(
                 lastOpenedAt: try lastOpenedAt.map { try Date($0, strategy: .iso8601) },
-                scheduledFireDates: [], firstNotifiedAt: nil, lastNotifiedAt: nil),
+                meals: .none, weight: .none),
             now: try Date(now, strategy: .iso8601),
             timeZone: try #require(TimeZone(identifier: "Asia/Tokyo")))
     }

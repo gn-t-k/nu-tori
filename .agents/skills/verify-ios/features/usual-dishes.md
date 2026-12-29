@@ -7,6 +7,7 @@
 - `usual-dish-meal-create` いつもの料理を選ぶと、推定せずに写しの食事のカードがタイムラインの一番下に出る
 - `usual-dishes-filter` 名前で絞ると、上から 20 件の外の料理も出る
 - `usual-dishes-composer-record` 書く欄を押して出る候補を押すと入力欄に載り、「×」で外せて、送ると1つの食事のカードが出る。載せているあいだは、入力欄の上の今日の残り（`today-intake`）に、足す kcal と送ったあとの残りが出る。打つと、名前と読みで絞れる
+- `usual-dishes-composer-text` 料理を載せたまま文も書ける。送ると、料理の食事のカードと、書いた文の吹き出しが別々に出る
 - `meal-repeat` 食事のカードを長押しして「同じものを記録」を押すと、その食事の料理が全部入力欄に載り、送ると同じ料理の食事のカードが一番下に出る。写せない料理がある食事と、サブスクリプション切れのあいだは出ない
 - `usual-dishes-item-hidden` 候補が無いあいだは、メニューに出ない
 - `usual-dishes-unavailable` サブスクリプション切れのあいだは、「食事を追加」の丸が押せず選べない
@@ -28,13 +29,14 @@ Preconditions:
 - **選んで記録する（`usual-dish-meal-create`）。** `$S/ui-test.sh RecordUsualDishMealUITests`
 - **電波が無くても出る（`usual-dish-meal-create`）。** `$S/ui-test.sh RecordUsualDishMealOfflineUITests`
 - **名前で絞る（`usual-dishes-filter`）。** `$S/ui-test.sh FilterUsualDishesUITests`
-- **入力欄の候補から記録する（`usual-dishes-composer-record`）。** `$S/ui-test.sh RecordUsualDishesFromComposerUITests`
+- **入力欄の候補から記録する（`usual-dishes-composer-record`）。** `$S/ui-test.sh RecordUsualDishesFromComposerUITests`。目標の無い場面なので、送ったあとの残りは次の行のテストで見る
+- **載せたまま文を書く（`usual-dishes-composer-text`）。** `$S/ui-test.sh WriteTextWithUsualDishUITests`。テストは書き足すところまでで、送らない。送ったあとは、`$S/launch.sh "$run" signed-in usual-dishes` で開き、候補を載せて文を書き、`composer-send` を押して見る
 - **同じ食事を記録する（`meal-repeat`）。** `$S/ui-test.sh RepeatMealUITests`
 - **サブスクリプション切れでは出ない（`meal-repeat`）。** `$S/ui-test.sh HideRepeatMealWhileSubscriptionExpiredUITests`
 - **メニューに出ない（`usual-dishes-item-hidden`）。** `$S/ui-test.sh ShowUsualDishesAfterEstimationUITests`
 - **選べない（`usual-dishes-unavailable`）。** `$S/ui-test.sh DisableUsualDishesWhileSubscriptionExpiredUITests`
 - **いちばん大きな文字（`usual-dish-meal-create`）。** `$S/ui-test.sh OpenUsualDishesAtLargestTextUITests`
-- **入力欄のいちばん大きな文字（`usual-dishes-composer-record`）。** UI テストは無い。`xcrun simctl ui <UDID> content_size accessibility-extra-extra-extra-large` のあと、`$S/launch.sh "$run" signed-in usual-dishes` で開き、`composer-field` を押して候補を2つ載せる。名前と「×」が重ならず、候補も載せた料理も横に送れる
+- **入力欄の大きな文字（`usual-dishes-composer-record`・`meal-repeat`）。** `$S/ui-test.sh AttachUsualDishesAtLargestTextUITests`
 - **手で見るとき。** `$S/launch.sh "$run" signed-in usual-dishes` で開き、`composer-add-meal` を押してメニューの「いつもの料理を選ぶ」を押す。`usual-dishes-learning` に `UI_TEST_PICKED_PHOTOS=1` を足して開くと料理の無いアカウントになり、メニューの「写真を選ぶ」を押し、入力欄に載った写真を `composer-send` で送って推定が届くと、メニューに「いつもの料理を選ぶ」が出る
 
 ## Gotchas

@@ -4,10 +4,12 @@ nu-tori の iPhone アプリ（SwiftUI、ADR-0004）。
 
 ## 構成
 
-- 画面を持たないロジック（アプリの流れや画面の移り方を含む）は、ローカルの Swift パッケージ `NuToriCore/` に置き、Core のテストで確かめる。`TimelineScreenContainer` は `@Query` の行を `TimelineSnapshot` に渡すだけにし、画面の中で記録を組まない
+- 画面を持たないロジック（アプリの流れや画面の移り方を含む）は、ローカルの Swift パッケージ `NuToriCore/` に置き、Core のテストで確かめる。タイムラインの記録は `@Query` で読まず、`TimelineCache` から受け取る（`@Query` だと同期の保存のたびに、変わっていない種類までメインスレッドで読み直して画面が固まる）。`TimelineScreenContainer` はそれを `TimelineSnapshot` に渡すだけにし、画面の中で記録を組まない
 - 記録の種類ごとに、`NuToriCore/Sources/NuToriCore/`・`NuToriCore/Sources/NuToriAPI/`・`NuTori/` とテストのターゲットに同じ名前のフォルダ（`WeightRecord/` など）を切り、その種類だけにかかるものを入れる。同期の共通のものは `Sync/`、タイムラインは `Timeline/` に置く。機能を第一の軸にしなかった理由は「[コードの置き方を、機能ごとに縦に切るかを決める](https://github.com/gn-t-k/nu-tori/issues/153)」の解決コメント
 - 端末の SwiftData は2つの置き場に分ける（[ADR-0022](../docs/adr/0022-device-cache-and-pending-writes-in-separate-stores.md)）
-  - キャッシュ（`CacheStore`）: サーバーの写しなので移行を持たず、形が合わず開けないときは置き場ごと消して全部取り直す
+  - キャッシュ（`CacheStore`）: サーバーの写しなので移行を持たず、形が合わず開けないときは置き場ごと消して全部取り直す。あるモデルに欄を足すときは、省略できる型にするか、宣言に初めの値を書く（`init` の中だけでは足りない）
+
+    **Why:** 初めの値の無い欄を足した 2.0.0 で、更新して最初に開くと、取り直しが終わるまで前の記録が1件も出なくなった（切る前に見つけた）
   - 送り待ち（`PendingStore`）: `PendingStoreMigrationPlan` の版つきのスキーマで移行する。形を変えるときは、版ごとのモデルの写しを固めたまま次の版を足し、`docs/agents/ios-mac.md` の「置き場の移行を実機で確かめる」を開発者に頼む。送り待ちは「種類の名前＋中身」（`PendingEntry`）で持つので、種類を足しても形は変わらない。種類の名前（NuToriCore の `RecordKindName` の rawValue）を変えると移行が要る
   - 送り待ちとキャッシュに書く道は箱の `apply` の1本で、ヘルスケアの取り込みと UI テストの準備もそこを通す
 - 食事の写真（`MealPhotos`）: この端末にしか無い元の写真、送る縮小版、まだ送っていない入力欄の写真と文はバックアップの対象（Application Support）に、取りに行き直せる縮小版は Caches に置く
@@ -15,7 +17,7 @@ nu-tori の iPhone アプリ（SwiftUI、ADR-0004）。
   - セッションのトークン: キーチェーン（`app.nu-tori.session`、`AfterFirstUnlockThisDeviceOnly`）にだけ置く。キーチェーンはアプリを消しても残るので、入れ直した最初の起動で消す。サインインし直す印を立てるとき（401、サインアウト、Apple の資格の取り消し）と全消去でも消す
   - UserDefaults のサインインの記憶（`UserDefaultsSignInDeviceStore`）: 開いたかの印は入れ直しを見分けるためのもので、消さない。アカウント ID と Apple の利用者 ID、サインインし直す印、同期の端末 ID は、全消去（`docs/agents/sync.md` の原則2）で消す。サインインし直す印は、サインインでも消す。全消去するかは、サインインで受け取ったアカウント ID がこのアカウント ID と違うかだけで決める
   - 締め出しの記憶（`UserDefaultsAppLockoutStore`）: 締め出された版の番号。サーバーが受け付けたときと、版が変わった最初の起動で消す。全消去では消さない
-- 食事の通知の控え（`UserDefaultsMealReminderHistoryStore`）: サインアウトで消す
+- 食事と体重の通知の控え（`UserDefaultsReminderHistoryStore`）: サインアウトで消す
 - `ios` の下を探すときは、Grep の道具か `git grep` を使う。`NuToriCore/.build` などのビルドの置き場が数 GB ある
 
 ## 端末で行うもの

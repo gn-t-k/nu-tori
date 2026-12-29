@@ -33,7 +33,7 @@
 
 ## 掲載情報を直す
 
-掲載情報の正本は、スクリーンショットのほかの欄（審査へのメモなどを含む）が `src/app-store-connect-listing.ts`、スクリーンショットの見出しと載せる生の画面が `src/app-store-screenshots.ts`。変える順は `docs/agents/marketing.md` の「掲載情報の置き場と変える手順」。
+掲載情報の正本は、スクリーンショットのほかの欄（審査へのメモなどを含む）が `src/app-store-connect-listing.ts`、スクリーンショットの見出しと並びが `src/app-store-screenshots.ts`。変える順は `docs/agents/marketing.md` の「掲載情報の置き場と変える手順」。
 
 - 文言の欄（サブタイトル、プロモーション用テキスト、説明文、見出し）は `ListingCopy`（`src/listing-copy.ts`）で書き、仮の文は `status: "draft"`、決めた文は `"final"` にする
 - 説明文の URL は、`sitePages` に載る公開のページから作る（`publicPageUrl`）。URL を手で書かない
@@ -42,11 +42,14 @@
 
 ## 合成する
 
-合成のコマンド（`screenshots/compose-screenshots-command.ts`）は、生の画面を Apple の端末の枠に入れ、LP の手順の絵と掲載用のスクリーンショット（App Store Connect に上げる medium の大きさのものを含む）を書き出す。
+合成のコマンド（`screenshots/compose-screenshots-command.ts`）は、生の画面から、LP の手順の絵（Apple の端末の枠に入れる）と、掲載用のスクリーンショット（枠は使わない。App Store Connect に上げる medium の大きさのものを含む）を書き出す。
 
-- 回し方: `site/` で `node screenshots/compose-screenshots-command.ts <生の画面のフォルダ>`。掲載用の生の画面がまだ無いうちは `--landing-only` で LP の絵だけを書き出す。書き出した画像と JSON をコミットし、生の画面はコミットしない
-- 端末の枠: Apple Design Resources（https://developer.apple.com/design/resources/）の iPhone の枠の PNG を、開発者が自分で使用許諾に同意して落とし、`screenshots/bezel/iphone.png` に置く。別の置き場の枠は `--bezel <PNG>` で渡す。使用許諾が配り直しを禁じるので、枠の画像はリポジトリにも Issue・PR にも置かない。枠は手を加えずに使い、生の画面と同じ機種（6.9 インチ）の枠を選ぶ
-- 枠の無いクラウドのセッションでは、合成の結果を作らない（iPhone の絵を自分で描かない。#649）。枠のある Mac で回すよう開発者に頼む。掲載用の画像を medium に縮めるだけなら枠は要らないので、`node screenshots/scale-listing-screenshots-command.ts` で書き出せる
+- 回し方: `site/` で `node screenshots/compose-screenshots-command.ts <生の画面のフォルダ>`。`--landing-only` で LP の絵だけ、`--listing-only` で掲載用だけを書き出す。書き出した画像と JSON をコミットし、生の画面はコミットしない
+- 掲載用の生の画面のうち、`meal-correction` は `UndoMealCorrectionsUITests` の「返事と一緒に直った食事」、`meal-feedback` は `AnswerMealFeedbackSettingUITests` の「知りたいことを選んだあとの食後のフィードバック」、`amount-question` は `AnswerAmountQuestionUITests` の「ご飯の量を聞く食事のカード」、`usual-dishes` は `WriteTextWithUsualDishUITests` の「いつもの料理を載せて文を書き足した入力欄」、`personal-note-remembered` と `personal-notes` は `RememberFromConversationUITests` の「会話で伝えて覚えた習慣」と「会話から覚えた好みと習慣の一覧」のスクリーンショットを、その名前で置く。ほかは見本の場面から撮る
+- 掲載用は、全部の枚を横に並べた1枚の絵（`screenshots/listing-strip-html.ts`）を1枚ずつ切って作る。1〜3枚目は切れ目をまたいでつながって見えるので、並びを変えない。字と画面は切れ目に掛けない
+- 生の画面を撮り直したら、書き出した絵を見て、`listing-strip-html.ts` の切り出す四角と、食事の時刻を描き直す位置（どちらも 1320×2868 の画面の座標）を合わせ直す。見本の場面の食事はどれも 9:41 なので、並べて見せる食事の時刻だけ朝と昼に描き直している
+- 端末の枠（LP の手順の絵だけ）: Apple Design Resources（https://developer.apple.com/design/resources/）の iPhone の枠の PNG を、開発者が自分で使用許諾に同意して落とし、`screenshots/bezel/iphone.png` に置く。別の置き場の枠は `--bezel <PNG>` で渡す。使用許諾が配り直しを禁じるので、枠の画像はリポジトリにも Issue・PR にも置かない。枠は手を加えずに使い、生の画面と同じ機種（6.9 インチ）の枠を選ぶ
+- 枠の無いクラウドのセッションでは、LP の手順の絵を作らない（iPhone の絵を自分で描かない。#649）。枠のある Mac で回すよう開発者に頼む。掲載用は `--listing-only` でクラウドでも作れる
 - 書き出したら、絵を Artifact に載せて開発者が見る（見た目はテストしない）
 
 ## 確かめる

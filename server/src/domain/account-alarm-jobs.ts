@@ -1,6 +1,7 @@
 import { advanceEstimations } from "../estimation/domain/advance-estimations";
 import { computeNextEstimationJobAt } from "../estimation/domain/begin-estimation-attempts";
 import type { EstimationProvider } from "../estimation/domain/estimation-provider";
+import type { SearchShopItem } from "../estimation/domain/search-shop-item";
 import { computeMealPhotoWaitExpiryAt } from "../meal/domain/compute-meal-photo-wait-expiry-at";
 import { deleteExpiredUndeclaredMealPhotos } from "../meal/domain/delete-expired-undeclared-meal-photos";
 import { deleteLeftoverMealPhotoFiles } from "../meal/domain/delete-leftover-meal-photo-files";
@@ -151,6 +152,7 @@ type AccountAlarmDeps = {
   writeRecordChanges: RecordChangeWriter;
   archive: MealPhotoArchive;
   provider: EstimationProvider;
+  searchShopItem: SearchShopItem;
   conversationProvider: ConversationProvider;
   mealFeedbackProvider: MealFeedbackProvider;
   armAlarm: () => Promise<void>;

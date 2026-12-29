@@ -27,6 +27,7 @@
           "meal",
           "meal_estimation_status",
           "meal_feedback",
+          "missing_meal_question",
           "notice",
           "personal_note",
           "personal_note_reading",
@@ -66,6 +67,10 @@
           "remindsMeals": {
             "type": "boolean",
             "description": "食事の記録忘れを通知するか。一度も変えていなければ欄が無く、通知するものとして扱う"
+          },
+          "remindsWeight": {
+            "type": "boolean",
+            "description": "体重の記録忘れを通知するか。一度も変えていなければ欄が無く、通知するものとして扱う"
           }
         },
         "required": [
@@ -644,6 +649,44 @@
             "type": "boolean",
             "description": "栄養を使う人が自分で入れた材料なら true。ほかは省く。true のとき nutrientSource は nutrition_label で届く（前の版のアプリが、知らない種類の材料を合計から落とさないため）"
           },
+          "publishedBy": {
+            "type": "object",
+            "properties": {
+              "shop": {
+                "type": "string",
+                "description": "店の正式な名前"
+              },
+              "item": {
+                "type": "string"
+              },
+              "section": {
+                "type": "string"
+              },
+              "size": {
+                "type": "string"
+              },
+              "url": {
+                "type": "string",
+                "description": "値の載った表の URL（https）"
+              },
+              "checkedAt": {
+                "type": "integer",
+                "description": "表の値を最後に確かめた時刻。UNIX 時刻のミリ秒（UTC）"
+              },
+              "valuesChangedAt": {
+                "type": "integer",
+                "description": "値が今のものに変わったと気づいた時刻。UNIX 時刻のミリ秒（UTC）"
+              }
+            },
+            "required": [
+              "shop",
+              "item",
+              "url",
+              "checkedAt",
+              "valuesChangedAt"
+            ],
+            "description": "栄養が、店の公表した値の材料なら、その出どころ。記録したときの写しで、あとで変わらない。ほかは省く。あるとき nutrientSource は nutrition_label で届く（前の版のアプリが、知らない種類の材料を合計から落とさないため）"
+          },
           "nutrients": {
             "type": "object",
             "additionalProperties": {
@@ -770,6 +813,47 @@
           "asksSetting"
         ],
         "description": "kind が meal_feedback の変更の record。食事のあとに AI が書いたフィードバック。recordId は食事の ID。食事が消えたら kind が meal_feedback_deletion で record が空の変更が届く"
+      },
+      "MissingMealQuestionRecord": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "slot": {
+            "type": "string",
+            "enum": [
+              "breakfast",
+              "lunch",
+              "dinner"
+            ],
+            "description": "記録の無い日が多い食事"
+          },
+          "askedOn": {
+            "type": "string",
+            "description": "聞いた週の見直しの effectiveOn（月曜）。タイムラインの、その週の振り返りの下に出す",
+            "example": "2026-10-19"
+          },
+          "missingDayCount": {
+            "type": "integer",
+            "description": "askedOn の前の 14 日のうち、食事を記録したのに、この食事の時間帯の記録が無い日の数"
+          },
+          "answer": {
+            "type": "string",
+            "enum": [
+              "skipped",
+              "forgotten"
+            ],
+            "description": "食べないことが多ければ skipped、書き忘れが多ければ forgotten。選んでいなければ省く"
+          }
+        },
+        "required": [
+          "id",
+          "slot",
+          "askedOn",
+          "missingDayCount"
+        ],
+        "description": "kind が missing_meal_question の変更の record。同じ食事の記録がいつも無い人に、食べていないのか書き忘れなのかを聞く質問。朝・昼・夜それぞれ一度だけ届く"
       },
       "NoticeRecord": {
         "type": "object",
@@ -1449,6 +1533,9 @@
             "$ref": "#/components/schemas/UpdateMealReminderSettingWrite"
           },
           {
+            "$ref": "#/components/schemas/UpdateWeightReminderSettingWrite"
+          },
+          {
             "$ref": "#/components/schemas/UndoMealCorrectionsWrite"
           },
           {
@@ -1489,6 +1576,9 @@
           },
           {
             "$ref": "#/components/schemas/RetryMealEstimationWrite"
+          },
+          {
+            "$ref": "#/components/schemas/AnswerMissingMealQuestionWrite"
           },
           {
             "$ref": "#/components/schemas/CreateNoticeWrite"
@@ -1538,6 +1628,7 @@
             "update_personal_note_reading_setting": "#/components/schemas/UpdatePersonalNoteReadingSettingWrite",
             "update_health_condition_note_setting": "#/components/schemas/UpdateHealthConditionNoteSettingWrite",
             "update_meal_reminder_setting": "#/components/schemas/UpdateMealReminderSettingWrite",
+            "update_weight_reminder_setting": "#/components/schemas/UpdateWeightReminderSettingWrite",
             "undo_meal_corrections": "#/components/schemas/UndoMealCorrectionsWrite",
             "answer_amount_question": "#/components/schemas/AnswerAmountQuestionWrite",
             "delete_dish": "#/components/schemas/DeleteDishWrite",
@@ -1552,6 +1643,7 @@
             "delete_meal": "#/components/schemas/DeleteMealWrite",
             "update_meal": "#/components/schemas/UpdateMealWrite",
             "retry_meal_estimation": "#/components/schemas/RetryMealEstimationWrite",
+            "answer_missing_meal_question": "#/components/schemas/AnswerMissingMealQuestionWrite",
             "create_notice": "#/components/schemas/CreateNoticeWrite",
             "respond_notice": "#/components/schemas/RespondNoticeWrite",
             "create_personal_note": "#/components/schemas/CreatePersonalNoteWrite",
@@ -1760,6 +1852,46 @@
             "required": [
               "id",
               "remindsMeals"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "type",
+          "accountSettings"
+        ]
+      },
+      "UpdateWeightReminderSettingWrite": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^[\\da-f]{8}-[\\da-f]{4}-[\\da-f]{4}-[\\da-f]{4}-[\\da-f]{12}$",
+            "description": "冪等の鍵"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "update_weight_reminder_setting"
+            ]
+          },
+          "accountSettings": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^[\\da-f]{8}-[\\da-f]{4}-[\\da-f]{4}-[\\da-f]{4}-[\\da-f]{12}$",
+                "description": "端末で振ったアカウントの設定の ID。アカウント ID から名前空間を分けた UUID v5 で出す。サーバーは ID では探さず、アカウントに1件の記録として持つ"
+              },
+              "remindsWeight": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "id",
+              "remindsWeight"
             ]
           }
         },
@@ -2436,6 +2568,41 @@
           "id",
           "type",
           "mealId"
+        ]
+      },
+      "AnswerMissingMealQuestionWrite": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^[\\da-f]{8}-[\\da-f]{4}-[\\da-f]{4}-[\\da-f]{4}-[\\da-f]{12}$",
+            "description": "冪等の鍵"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "answer_missing_meal_question"
+            ]
+          },
+          "questionId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^[\\da-f]{8}-[\\da-f]{4}-[\\da-f]{4}-[\\da-f]{4}-[\\da-f]{12}$"
+          },
+          "answer": {
+            "type": "string",
+            "enum": [
+              "skipped",
+              "forgotten"
+            ],
+            "description": "省くと、選んでいないに戻す。次の週の見直しから使う"
+          }
+        },
+        "required": [
+          "id",
+          "type",
+          "questionId"
         ]
       },
       "CreateNoticeWrite": {

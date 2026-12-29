@@ -3,7 +3,8 @@ extension SyncWrite {
         switch self {
         case .createWeightRecord, .updateWeightRecord, .sourceDeletedWeightRecord: .weightRecord
         case .updateAccountSettings, .updateMealFeedbackSetting, .updatePersonalNoteReadingSetting,
-            .updateHealthConditionNoteSetting, .updateMealReminderSetting:
+            .updateHealthConditionNoteSetting, .updateMealReminderSetting,
+            .updateWeightReminderSetting:
             .accountSettings
         case .createMeal, .createUsualDishMeal, .updateMeal, .deleteMeal, .retryMealEstimation:
             .meal
@@ -15,6 +16,7 @@ extension SyncWrite {
         case .answerPersonalNoteQuestion, .undoPersonalNoteChange: .personalNoteReading
         case .undoMealCorrections: .aiUtterance
         case .answerAmountQuestion: .amountQuestion
+        case .answerMissingMealQuestion: .missingMealQuestion
         }
     }
 

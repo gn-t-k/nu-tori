@@ -21,6 +21,7 @@ extension Components {
             case meal = "meal"
             case mealEstimationStatus = "meal_estimation_status"
             case mealFeedback = "meal_feedback"
+            case missingMealQuestion = "missing_meal_question"
             case notice = "notice"
             case personalNote = "personal_note"
             case personalNoteReading = "personal_note_reading"
@@ -58,6 +59,10 @@ extension Components {
             ///
             /// - Remark: Generated from `#/components/schemas/AccountSettingsRecord/remindsMeals`.
             internal var remindsMeals: Swift.Bool?
+            /// 体重の記録忘れを通知するか。一度も変えていなければ欄が無く、通知するものとして扱う
+            ///
+            /// - Remark: Generated from `#/components/schemas/AccountSettingsRecord/remindsWeight`.
+            internal var remindsWeight: Swift.Bool?
             /// Creates a new `AccountSettingsRecord`.
             ///
             /// - Parameters:
@@ -67,13 +72,15 @@ extension Components {
             ///   - remembersFromConversation: 会話から事情や好みを覚えるか。一度も変えていなければ欄が無く、覚えるものとして扱う
             ///   - remembersHealthConditions: 会話に出た病名・薬・妊娠・授乳も、聞いてから覚えるか。問いに「覚えない」と答えると false になる。一度も決まっていなければ欄が無く、覚えるものとして扱う
             ///   - remindsMeals: 食事の記録忘れを通知するか。一度も変えていなければ欄が無く、通知するものとして扱う
+            ///   - remindsWeight: 体重の記録忘れを通知するか。一度も変えていなければ欄が無く、通知するものとして扱う
             internal init(
                 id: Swift.String,
                 sendsUsageData: Swift.Bool,
                 showsMealFeedback: Swift.Bool? = nil,
                 remembersFromConversation: Swift.Bool? = nil,
                 remembersHealthConditions: Swift.Bool? = nil,
-                remindsMeals: Swift.Bool? = nil
+                remindsMeals: Swift.Bool? = nil,
+                remindsWeight: Swift.Bool? = nil
             ) {
                 self.id = id
                 self.sendsUsageData = sendsUsageData
@@ -81,6 +88,7 @@ extension Components {
                 self.remembersFromConversation = remembersFromConversation
                 self.remembersHealthConditions = remembersHealthConditions
                 self.remindsMeals = remindsMeals
+                self.remindsWeight = remindsWeight
             }
             internal enum CodingKeys: String, CodingKey {
                 case id
@@ -89,6 +97,7 @@ extension Components {
                 case remembersFromConversation
                 case remembersHealthConditions
                 case remindsMeals
+                case remindsWeight
             }
         }
         /// kind が ai_utterance の変更の record。返事は消えない
@@ -1034,6 +1043,73 @@ extension Components {
             ///
             /// - Remark: Generated from `#/components/schemas/IngredientRecord/nutrientsEntered`.
             internal var nutrientsEntered: Swift.Bool?
+            /// 栄養が、店の公表した値の材料なら、その出どころ。記録したときの写しで、あとで変わらない。ほかは省く。あるとき nutrientSource は nutrition_label で届く（前の版のアプリが、知らない種類の材料を合計から落とさないため）
+            ///
+            /// - Remark: Generated from `#/components/schemas/IngredientRecord/publishedBy`.
+            internal struct PublishedByPayload: Codable, Hashable, Sendable {
+                /// 店の正式な名前
+                ///
+                /// - Remark: Generated from `#/components/schemas/IngredientRecord/publishedBy/shop`.
+                internal var shop: Swift.String
+                /// - Remark: Generated from `#/components/schemas/IngredientRecord/publishedBy/item`.
+                internal var item: Swift.String
+                /// - Remark: Generated from `#/components/schemas/IngredientRecord/publishedBy/section`.
+                internal var section: Swift.String?
+                /// - Remark: Generated from `#/components/schemas/IngredientRecord/publishedBy/size`.
+                internal var size: Swift.String?
+                /// 値の載った表の URL（https）
+                ///
+                /// - Remark: Generated from `#/components/schemas/IngredientRecord/publishedBy/url`.
+                internal var url: Swift.String
+                /// 表の値を最後に確かめた時刻。UNIX 時刻のミリ秒（UTC）
+                ///
+                /// - Remark: Generated from `#/components/schemas/IngredientRecord/publishedBy/checkedAt`.
+                internal var checkedAt: Swift.Int
+                /// 値が今のものに変わったと気づいた時刻。UNIX 時刻のミリ秒（UTC）
+                ///
+                /// - Remark: Generated from `#/components/schemas/IngredientRecord/publishedBy/valuesChangedAt`.
+                internal var valuesChangedAt: Swift.Int
+                /// Creates a new `PublishedByPayload`.
+                ///
+                /// - Parameters:
+                ///   - shop: 店の正式な名前
+                ///   - item:
+                ///   - section:
+                ///   - size:
+                ///   - url: 値の載った表の URL（https）
+                ///   - checkedAt: 表の値を最後に確かめた時刻。UNIX 時刻のミリ秒（UTC）
+                ///   - valuesChangedAt: 値が今のものに変わったと気づいた時刻。UNIX 時刻のミリ秒（UTC）
+                internal init(
+                    shop: Swift.String,
+                    item: Swift.String,
+                    section: Swift.String? = nil,
+                    size: Swift.String? = nil,
+                    url: Swift.String,
+                    checkedAt: Swift.Int,
+                    valuesChangedAt: Swift.Int
+                ) {
+                    self.shop = shop
+                    self.item = item
+                    self.section = section
+                    self.size = size
+                    self.url = url
+                    self.checkedAt = checkedAt
+                    self.valuesChangedAt = valuesChangedAt
+                }
+                internal enum CodingKeys: String, CodingKey {
+                    case shop
+                    case item
+                    case section
+                    case size
+                    case url
+                    case checkedAt
+                    case valuesChangedAt
+                }
+            }
+            /// 栄養が、店の公表した値の材料なら、その出どころ。記録したときの写しで、あとで変わらない。ほかは省く。あるとき nutrientSource は nutrition_label で届く（前の版のアプリが、知らない種類の材料を合計から落とさないため）
+            ///
+            /// - Remark: Generated from `#/components/schemas/IngredientRecord/publishedBy`.
+            internal var publishedBy: Components.Schemas.IngredientRecord.PublishedByPayload?
             /// 項目の名前は shared/nutrients.json。不明の項目はキーを持たない
             ///
             /// - Remark: Generated from `#/components/schemas/IngredientRecord/nutrients`.
@@ -1072,6 +1148,7 @@ extension Components {
             ///   - nutrientSource:
             ///   - addedByUser: 使う人が足した材料なら true。推定かいつもの料理の写しで作った材料は省く。料理の名前を直したときの推定し直しで、足した材料は代わらない
             ///   - nutrientsEntered: 栄養を使う人が自分で入れた材料なら true。ほかは省く。true のとき nutrientSource は nutrition_label で届く（前の版のアプリが、知らない種類の材料を合計から落とさないため）
+            ///   - publishedBy: 栄養が、店の公表した値の材料なら、その出どころ。記録したときの写しで、あとで変わらない。ほかは省く。あるとき nutrientSource は nutrition_label で届く（前の版のアプリが、知らない種類の材料を合計から落とさないため）
             ///   - nutrients: 項目の名前は shared/nutrients.json。不明の項目はキーを持たない
             internal init(
                 id: Swift.String,
@@ -1085,6 +1162,7 @@ extension Components {
                 nutrientSource: Components.Schemas.IngredientRecord.NutrientSourcePayload,
                 addedByUser: Swift.Bool? = nil,
                 nutrientsEntered: Swift.Bool? = nil,
+                publishedBy: Components.Schemas.IngredientRecord.PublishedByPayload? = nil,
                 nutrients: Components.Schemas.IngredientRecord.NutrientsPayload
             ) {
                 self.id = id
@@ -1098,6 +1176,7 @@ extension Components {
                 self.nutrientSource = nutrientSource
                 self.addedByUser = addedByUser
                 self.nutrientsEntered = nutrientsEntered
+                self.publishedBy = publishedBy
                 self.nutrients = nutrients
             }
             internal enum CodingKeys: String, CodingKey {
@@ -1112,6 +1191,7 @@ extension Components {
                 case nutrientSource
                 case addedByUser
                 case nutrientsEntered
+                case publishedBy
                 case nutrients
             }
         }
@@ -1279,6 +1359,72 @@ extension Components {
                 case mealId
                 case body
                 case asksSetting
+            }
+        }
+        /// kind が missing_meal_question の変更の record。同じ食事の記録がいつも無い人に、食べていないのか書き忘れなのかを聞く質問。朝・昼・夜それぞれ一度だけ届く
+        ///
+        /// - Remark: Generated from `#/components/schemas/MissingMealQuestionRecord`.
+        internal struct MissingMealQuestionRecord: Codable, Hashable, Sendable {
+            /// - Remark: Generated from `#/components/schemas/MissingMealQuestionRecord/id`.
+            internal var id: Swift.String
+            /// 記録の無い日が多い食事
+            ///
+            /// - Remark: Generated from `#/components/schemas/MissingMealQuestionRecord/slot`.
+            internal enum SlotPayload: String, Codable, Hashable, Sendable, CaseIterable {
+                case breakfast = "breakfast"
+                case lunch = "lunch"
+                case dinner = "dinner"
+            }
+            /// 記録の無い日が多い食事
+            ///
+            /// - Remark: Generated from `#/components/schemas/MissingMealQuestionRecord/slot`.
+            internal var slot: Components.Schemas.MissingMealQuestionRecord.SlotPayload
+            /// 聞いた週の見直しの effectiveOn（月曜）。タイムラインの、その週の振り返りの下に出す
+            ///
+            /// - Remark: Generated from `#/components/schemas/MissingMealQuestionRecord/askedOn`.
+            internal var askedOn: Swift.String
+            /// askedOn の前の 14 日のうち、食事を記録したのに、この食事の時間帯の記録が無い日の数
+            ///
+            /// - Remark: Generated from `#/components/schemas/MissingMealQuestionRecord/missingDayCount`.
+            internal var missingDayCount: Swift.Int
+            /// 食べないことが多ければ skipped、書き忘れが多ければ forgotten。選んでいなければ省く
+            ///
+            /// - Remark: Generated from `#/components/schemas/MissingMealQuestionRecord/answer`.
+            internal enum AnswerPayload: String, Codable, Hashable, Sendable, CaseIterable {
+                case skipped = "skipped"
+                case forgotten = "forgotten"
+            }
+            /// 食べないことが多ければ skipped、書き忘れが多ければ forgotten。選んでいなければ省く
+            ///
+            /// - Remark: Generated from `#/components/schemas/MissingMealQuestionRecord/answer`.
+            internal var answer: Components.Schemas.MissingMealQuestionRecord.AnswerPayload?
+            /// Creates a new `MissingMealQuestionRecord`.
+            ///
+            /// - Parameters:
+            ///   - id:
+            ///   - slot: 記録の無い日が多い食事
+            ///   - askedOn: 聞いた週の見直しの effectiveOn（月曜）。タイムラインの、その週の振り返りの下に出す
+            ///   - missingDayCount: askedOn の前の 14 日のうち、食事を記録したのに、この食事の時間帯の記録が無い日の数
+            ///   - answer: 食べないことが多ければ skipped、書き忘れが多ければ forgotten。選んでいなければ省く
+            internal init(
+                id: Swift.String,
+                slot: Components.Schemas.MissingMealQuestionRecord.SlotPayload,
+                askedOn: Swift.String,
+                missingDayCount: Swift.Int,
+                answer: Components.Schemas.MissingMealQuestionRecord.AnswerPayload? = nil
+            ) {
+                self.id = id
+                self.slot = slot
+                self.askedOn = askedOn
+                self.missingDayCount = missingDayCount
+                self.answer = answer
+            }
+            internal enum CodingKeys: String, CodingKey {
+                case id
+                case slot
+                case askedOn
+                case missingDayCount
+                case answer
             }
         }
         /// - Remark: Generated from `#/components/schemas/NoticeRecord`.
@@ -2450,6 +2596,8 @@ extension Components {
         internal enum SyncWrite: Codable, Hashable, Sendable {
             /// - Remark: Generated from `#/components/schemas/SyncWrite/AnswerAmountQuestionWrite`.
             case answerAmountQuestion(Components.Schemas.AnswerAmountQuestionWrite)
+            /// - Remark: Generated from `#/components/schemas/SyncWrite/AnswerMissingMealQuestionWrite`.
+            case answerMissingMealQuestion(Components.Schemas.AnswerMissingMealQuestionWrite)
             /// - Remark: Generated from `#/components/schemas/SyncWrite/AnswerPersonalNoteQuestionWrite`.
             case answerPersonalNoteQuestion(Components.Schemas.AnswerPersonalNoteQuestionWrite)
             /// - Remark: Generated from `#/components/schemas/SyncWrite/CreateDishWrite`.
@@ -2512,6 +2660,8 @@ extension Components {
             case updatePersonalNoteReadingSetting(Components.Schemas.UpdatePersonalNoteReadingSettingWrite)
             /// - Remark: Generated from `#/components/schemas/SyncWrite/UpdateWeightRecordWrite`.
             case updateWeightRecord(Components.Schemas.UpdateWeightRecordWrite)
+            /// - Remark: Generated from `#/components/schemas/SyncWrite/UpdateWeightReminderSettingWrite`.
+            case updateWeightReminderSetting(Components.Schemas.UpdateWeightReminderSettingWrite)
             internal enum CodingKeys: String, CodingKey {
                 case _type = "type"
             }
@@ -2524,6 +2674,8 @@ extension Components {
                 switch discriminator {
                 case "answer_amount_question":
                     self = .answerAmountQuestion(try .init(from: decoder))
+                case "answer_missing_meal_question":
+                    self = .answerMissingMealQuestion(try .init(from: decoder))
                 case "answer_personal_note_question":
                     self = .answerPersonalNoteQuestion(try .init(from: decoder))
                 case "create_dish":
@@ -2586,6 +2738,8 @@ extension Components {
                     self = .updatePersonalNoteReadingSetting(try .init(from: decoder))
                 case "update_weight_record":
                     self = .updateWeightRecord(try .init(from: decoder))
+                case "update_weight_reminder_setting":
+                    self = .updateWeightReminderSetting(try .init(from: decoder))
                 default:
                     throw Swift.DecodingError.unknownOneOfDiscriminator(
                         discriminatorKey: CodingKeys._type,
@@ -2597,6 +2751,8 @@ extension Components {
             internal func encode(to encoder: any Swift.Encoder) throws {
                 switch self {
                 case let .answerAmountQuestion(value):
+                    try value.encode(to: encoder)
+                case let .answerMissingMealQuestion(value):
                     try value.encode(to: encoder)
                 case let .answerPersonalNoteQuestion(value):
                     try value.encode(to: encoder)
@@ -2659,6 +2815,8 @@ extension Components {
                 case let .updatePersonalNoteReadingSetting(value):
                     try value.encode(to: encoder)
                 case let .updateWeightRecord(value):
+                    try value.encode(to: encoder)
+                case let .updateWeightReminderSetting(value):
                     try value.encode(to: encoder)
                 }
             }
@@ -2952,6 +3110,66 @@ extension Components {
                 id: Swift.String,
                 _type: Components.Schemas.UpdateMealReminderSettingWrite._TypePayload,
                 accountSettings: Components.Schemas.UpdateMealReminderSettingWrite.AccountSettingsPayload
+            ) {
+                self.id = id
+                self._type = _type
+                self.accountSettings = accountSettings
+            }
+            internal enum CodingKeys: String, CodingKey {
+                case id
+                case _type = "type"
+                case accountSettings
+            }
+        }
+        /// - Remark: Generated from `#/components/schemas/UpdateWeightReminderSettingWrite`.
+        internal struct UpdateWeightReminderSettingWrite: Codable, Hashable, Sendable {
+            /// 冪等の鍵
+            ///
+            /// - Remark: Generated from `#/components/schemas/UpdateWeightReminderSettingWrite/id`.
+            internal var id: Swift.String
+            /// - Remark: Generated from `#/components/schemas/UpdateWeightReminderSettingWrite/type`.
+            internal enum _TypePayload: String, Codable, Hashable, Sendable, CaseIterable {
+                case updateWeightReminderSetting = "update_weight_reminder_setting"
+            }
+            /// - Remark: Generated from `#/components/schemas/UpdateWeightReminderSettingWrite/type`.
+            internal var _type: Components.Schemas.UpdateWeightReminderSettingWrite._TypePayload
+            /// - Remark: Generated from `#/components/schemas/UpdateWeightReminderSettingWrite/accountSettings`.
+            internal struct AccountSettingsPayload: Codable, Hashable, Sendable {
+                /// 端末で振ったアカウントの設定の ID。アカウント ID から名前空間を分けた UUID v5 で出す。サーバーは ID では探さず、アカウントに1件の記録として持つ
+                ///
+                /// - Remark: Generated from `#/components/schemas/UpdateWeightReminderSettingWrite/accountSettings/id`.
+                internal var id: Swift.String
+                /// - Remark: Generated from `#/components/schemas/UpdateWeightReminderSettingWrite/accountSettings/remindsWeight`.
+                internal var remindsWeight: Swift.Bool
+                /// Creates a new `AccountSettingsPayload`.
+                ///
+                /// - Parameters:
+                ///   - id: 端末で振ったアカウントの設定の ID。アカウント ID から名前空間を分けた UUID v5 で出す。サーバーは ID では探さず、アカウントに1件の記録として持つ
+                ///   - remindsWeight:
+                internal init(
+                    id: Swift.String,
+                    remindsWeight: Swift.Bool
+                ) {
+                    self.id = id
+                    self.remindsWeight = remindsWeight
+                }
+                internal enum CodingKeys: String, CodingKey {
+                    case id
+                    case remindsWeight
+                }
+            }
+            /// - Remark: Generated from `#/components/schemas/UpdateWeightReminderSettingWrite/accountSettings`.
+            internal var accountSettings: Components.Schemas.UpdateWeightReminderSettingWrite.AccountSettingsPayload
+            /// Creates a new `UpdateWeightReminderSettingWrite`.
+            ///
+            /// - Parameters:
+            ///   - id: 冪等の鍵
+            ///   - _type:
+            ///   - accountSettings:
+            internal init(
+                id: Swift.String,
+                _type: Components.Schemas.UpdateWeightReminderSettingWrite._TypePayload,
+                accountSettings: Components.Schemas.UpdateWeightReminderSettingWrite.AccountSettingsPayload
             ) {
                 self.id = id
                 self._type = _type
@@ -3907,6 +4125,56 @@ extension Components {
                 case id
                 case _type = "type"
                 case mealId
+            }
+        }
+        /// - Remark: Generated from `#/components/schemas/AnswerMissingMealQuestionWrite`.
+        internal struct AnswerMissingMealQuestionWrite: Codable, Hashable, Sendable {
+            /// 冪等の鍵
+            ///
+            /// - Remark: Generated from `#/components/schemas/AnswerMissingMealQuestionWrite/id`.
+            internal var id: Swift.String
+            /// - Remark: Generated from `#/components/schemas/AnswerMissingMealQuestionWrite/type`.
+            internal enum _TypePayload: String, Codable, Hashable, Sendable, CaseIterable {
+                case answerMissingMealQuestion = "answer_missing_meal_question"
+            }
+            /// - Remark: Generated from `#/components/schemas/AnswerMissingMealQuestionWrite/type`.
+            internal var _type: Components.Schemas.AnswerMissingMealQuestionWrite._TypePayload
+            /// - Remark: Generated from `#/components/schemas/AnswerMissingMealQuestionWrite/questionId`.
+            internal var questionId: Swift.String
+            /// 省くと、選んでいないに戻す。次の週の見直しから使う
+            ///
+            /// - Remark: Generated from `#/components/schemas/AnswerMissingMealQuestionWrite/answer`.
+            internal enum AnswerPayload: String, Codable, Hashable, Sendable, CaseIterable {
+                case skipped = "skipped"
+                case forgotten = "forgotten"
+            }
+            /// 省くと、選んでいないに戻す。次の週の見直しから使う
+            ///
+            /// - Remark: Generated from `#/components/schemas/AnswerMissingMealQuestionWrite/answer`.
+            internal var answer: Components.Schemas.AnswerMissingMealQuestionWrite.AnswerPayload?
+            /// Creates a new `AnswerMissingMealQuestionWrite`.
+            ///
+            /// - Parameters:
+            ///   - id: 冪等の鍵
+            ///   - _type:
+            ///   - questionId:
+            ///   - answer: 省くと、選んでいないに戻す。次の週の見直しから使う
+            internal init(
+                id: Swift.String,
+                _type: Components.Schemas.AnswerMissingMealQuestionWrite._TypePayload,
+                questionId: Swift.String,
+                answer: Components.Schemas.AnswerMissingMealQuestionWrite.AnswerPayload? = nil
+            ) {
+                self.id = id
+                self._type = _type
+                self.questionId = questionId
+                self.answer = answer
+            }
+            internal enum CodingKeys: String, CodingKey {
+                case id
+                case _type = "type"
+                case questionId
+                case answer
             }
         }
         /// - Remark: Generated from `#/components/schemas/CreateNoticeWrite`.

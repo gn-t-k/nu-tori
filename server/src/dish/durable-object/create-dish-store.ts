@@ -1,18 +1,21 @@
-import { and, count, desc, eq, inArray, sum } from "drizzle-orm";
+import { and, count, desc, eq, inArray, type SQL, sql } from "drizzle-orm";
 import type { DrizzleSqliteDODatabase } from "drizzle-orm/durable-sqlite";
 import type { QuantitySource } from "../../domain/quantity-source";
 import type { RecordId } from "../../domain/record-id";
 import type { CorrectionTable } from "../../durable-object/correction-table";
-import { findLatestCorrection } from "../../durable-object/find-latest-correction";
+import { findLatestCorrections } from "../../durable-object/find-latest-corrections";
+import { isOneOfIds } from "../../durable-object/is-one-of-ids";
+import { nameContainsAny } from "../../durable-object/name-contains-any";
 import { removeCorrectionsOfRecord } from "../../durable-object/remove-corrections-of-record";
 import { syncLedgerTables } from "../../durable-object/sync-ledger-tables";
 import { estimationEndedAt } from "../../estimation/durable-object/estimation-ended-at";
 import { estimationTables } from "../../estimation/durable-object/estimation-tables";
 import { ingredientTables } from "../../ingredient/durable-object/ingredient-tables";
 import { mealTables } from "../../meal/durable-object/meal-tables";
+import type { Dish } from "../domain/dish";
 import type { DishStore } from "../domain/dish-store";
 import { dishTables } from "./dish-tables";
-import { findNewestDishEstimatedQuantity } from "./find-newest-dish-estimated-quantity";
+import { findNewestDishEstimatedQuantities } from "./find-newest-dish-estimated-quantities";
 
 const {
   dishes,
@@ -27,38 +30,17 @@ const {
   dishCopies,
   dishCopyQuantities,
 } = dishTables;
-const { syncWriteReceipts } = syncLedgerTables;
+const { syncWriteReceipts, syncWriteRecordChanges } = syncLedgerTables;
 const { ingredients, addedIngredients, ingredientQuantityCorrections } = ingredientTables;
 const { mealEatenAtCorrections } = mealTables;
 const { estimations, estimationCompletions, estimationAbandonments } = estimationTables;
 
 // 料理の ID は食事の数ほど届きうるので、変数の上限（100）を超えないよう1行ずつ消し・書く
 export const createDishStore = (db: DrizzleSqliteDODatabase): DishStore => ({
-  find: (id) => {
-    const dish = db.select().from(dishes).where(eq(dishes.id, id)).get();
-    if (dish === undefined) {
-      return undefined;
-    }
-    const baseQuantity = findBaseQuantity(db, id);
-    const correctedQuantity = findLatestQuantity(db, id);
-    return {
-      ...dish,
-      name: findLatestName(db, id) ?? dish.name,
-      quantity:
-        baseQuantity === undefined
-          ? undefined
-          : {
-              value: correctedQuantity ?? baseQuantity.quantity,
-              unit: baseQuantity.unit,
-              source: correctedQuantity === undefined ? baseQuantity.source : "corrected",
-            },
-      version: countVersion(db, dish),
-    };
-  },
-  findName: (id) => {
-    const dish = db.select({ name: dishes.name }).from(dishes).where(eq(dishes.id, id)).get();
-    return dish === undefined ? undefined : (findLatestName(db, id) ?? dish.name);
-  },
+  find: (id) => findDishes(db, [id]).get(id),
+  findMany: (ids) => findDishes(db, ids),
+  findName: (id) => findNames(db, [id]).get(id),
+  findNames: (ids) => findNames(db, ids),
   exists: (id) =>
     db.select({ id: dishes.id }).from(dishes).where(eq(dishes.id, id)).get() !== undefined,
   findNewestReestimationEndedAt: (id) =>
@@ -103,6 +85,7 @@ export const createDishStore = (db: DrizzleSqliteDODatabase): DishStore => ({
       .where(eq(dishes.mealId, mealId))
       .all()
       .map(({ id }) => id),
+  findMealIdsNamed: (words) => findMealIdsNamed(db, words),
   insert: (dish) => {
     db.insert(dishes).values(dish).run();
   },
@@ -167,98 +150,204 @@ export const createDishStore = (db: DrizzleSqliteDODatabase): DishStore => ({
   },
 });
 
-// 修正は控えの索引 sync_write_receipts_record (record_type, record_id) で引く。材料の分を材料と控えの結合で書くと、統計の無い DB では控えの record_type だけで引き、材料への書き込みの控えを全部読むので、材料の ID の副問い合わせで書く
-const countVersion = (
-  db: DrizzleSqliteDODatabase,
-  dish: { id: RecordId; mealId: RecordId },
-): number =>
-  1 +
-  countCorrections(db, dishNameCorrections, receiptOfDish(dish.id)) +
-  countCorrections(db, dishQuantityCorrections, receiptOfDish(dish.id)) +
-  countCorrections(
-    db,
-    ingredientQuantityCorrections,
-    and(
-      eq(syncWriteReceipts.recordType, "ingredient"),
-      inArray(
-        syncWriteReceipts.recordId,
-        db.select({ id: ingredients.id }).from(ingredients).where(eq(ingredients.dishId, dish.id)),
-      ),
-    ),
-  ) +
-  countCorrections(
-    db,
-    mealEatenAtCorrections,
-    and(eq(syncWriteReceipts.recordType, "meal"), eq(syncWriteReceipts.recordId, dish.mealId)),
-  ) +
-  (db
-    .select({ total: count() })
-    .from(dishEstimationApplications)
-    .innerJoin(estimations, eq(estimations.id, dishEstimationApplications.estimationId))
-    .innerJoin(
-      dishEstimationSchedules,
-      eq(dishEstimationSchedules.estimationScheduleId, estimations.estimationScheduleId),
-    )
-    .where(eq(dishEstimationApplications.dishId, dish.id))
-    .get()?.total ?? 0) +
-  (db
-    .select({ total: count() })
-    .from(addedIngredients)
-    .innerJoin(ingredients, eq(ingredients.id, addedIngredients.ingredientId))
-    .where(eq(ingredients.dishId, dish.id))
-    .get()?.total ?? 0) +
-  Number(
-    db
-      .select({ total: sum(dishIngredientEdits.versionIncrement) })
-      .from(dishIngredientEdits)
-      .where(eq(dishIngredientEdits.dishId, dish.id))
-      .get()?.total ?? 0,
-  );
-
-// 当てた推定の量があればそれ、無ければ写したときの量（#1254 の「今の値の出し方」）
-const findBaseQuantity = (
-  db: DrizzleSqliteDODatabase,
-  dishId: RecordId,
-): { quantity: number; unit: string; source: QuantitySource } | undefined => {
-  const estimated = findNewestDishEstimatedQuantity(db, dishId);
-  if (estimated !== undefined) {
-    return { ...estimated, source: "estimated" };
+const findDishes = (db: DrizzleSqliteDODatabase, ids: readonly RecordId[]): Map<RecordId, Dish> => {
+  const rows = db.select().from(dishes).where(isOneOfIds(dishes.id, ids)).all();
+  if (rows.length === 0) {
+    return new Map();
   }
-  const copied = db
-    .select({
-      quantity: dishCopyQuantities.quantity,
-      unit: dishCopyQuantities.unit,
-      source: dishCopyQuantities.quantitySource,
-    })
-    .from(dishCopyQuantities)
-    .where(eq(dishCopyQuantities.dishId, dishId))
-    .get();
-  return copied;
+  const names = findLatestNames(db, ids);
+  const baseQuantities = findBaseQuantities(db, ids);
+  const correctedQuantities = findLatestCorrections(db, dishQuantityCorrections, "quantity", {
+    recordType: "dish",
+    recordIds: ids,
+  });
+  const versionIncrements = findVersionIncrements(db, ids);
+  return new Map(
+    rows.map((dish) => {
+      const baseQuantity = baseQuantities.get(dish.id);
+      const correctedQuantity = correctedQuantities.get(dish.id)?.value;
+      return [
+        dish.id,
+        {
+          ...dish,
+          name: names.get(dish.id)?.value ?? dish.name,
+          quantity:
+            baseQuantity === undefined
+              ? undefined
+              : {
+                  value: correctedQuantity ?? baseQuantity.quantity,
+                  unit: baseQuantity.unit,
+                  source: correctedQuantity === undefined ? baseQuantity.source : "corrected",
+                },
+          version: 1 + (versionIncrements.get(dish.id) ?? 0),
+        },
+      ];
+    }),
+  );
 };
 
-const findLatestName = (db: DrizzleSqliteDODatabase, dishId: RecordId): string | undefined =>
-  findLatestCorrection(db, dishNameCorrections, "name", {
-    recordType: "dish",
-    recordId: dishId,
-  })?.value;
+const findNames = (
+  db: DrizzleSqliteDODatabase,
+  ids: readonly RecordId[],
+): Map<RecordId, string> => {
+  const latestNames = findLatestNames(db, ids);
+  return new Map(
+    db
+      .select({ id: dishes.id, name: dishes.name })
+      .from(dishes)
+      .where(isOneOfIds(dishes.id, ids))
+      .all()
+      .map(({ id, name }) => [id, latestNames.get(id)?.value ?? name]),
+  );
+};
 
-const findLatestQuantity = (db: DrizzleSqliteDODatabase, dishId: RecordId): number | undefined =>
-  findLatestCorrection(db, dishQuantityCorrections, "quantity", {
-    recordType: "dish",
-    recordId: dishId,
-  })?.value;
+const findMealIdsNamed = (db: DrizzleSqliteDODatabase, words: readonly string[]): Set<RecordId> => {
+  const latestName = db
+    .select({ name: dishNameCorrections.name })
+    .from(dishNameCorrections)
+    .innerJoin(syncWriteReceipts, eq(syncWriteReceipts.id, dishNameCorrections.syncWriteReceiptId))
+    .innerJoin(
+      syncWriteRecordChanges,
+      eq(syncWriteRecordChanges.syncWriteReceiptId, dishNameCorrections.syncWriteReceiptId),
+    )
+    .where(and(eq(syncWriteReceipts.recordType, "dish"), eq(syncWriteReceipts.recordId, dishes.id)))
+    .orderBy(desc(syncWriteRecordChanges.recordChangeSequence))
+    .limit(1);
+  return new Set(
+    db
+      .select({ mealId: dishes.mealId })
+      .from(dishes)
+      .where(nameContainsAny(sql`coalesce((${latestName}), ${dishes.name})`, words))
+      .all()
+      .map(({ mealId }) => mealId),
+  );
+};
 
-const receiptOfDish = (dishId: RecordId) =>
-  and(eq(syncWriteReceipts.recordType, "dish"), eq(syncWriteReceipts.recordId, dishId));
+const findLatestNames = (db: DrizzleSqliteDODatabase, dishIds: readonly RecordId[]) =>
+  findLatestCorrections(db, dishNameCorrections, "name", {
+    recordType: "dish",
+    recordIds: dishIds,
+  });
+
+// 当てた推定の量があればそれ、無ければ写したときの量（#1254 の「今の値の出し方」）
+const findBaseQuantities = (
+  db: DrizzleSqliteDODatabase,
+  dishIds: readonly RecordId[],
+): Map<RecordId, { quantity: number; unit: string; source: QuantitySource }> =>
+  new Map([
+    ...db
+      .select({
+        dishId: dishCopyQuantities.dishId,
+        quantity: dishCopyQuantities.quantity,
+        unit: dishCopyQuantities.unit,
+        source: dishCopyQuantities.quantitySource,
+      })
+      .from(dishCopyQuantities)
+      .where(isOneOfIds(dishCopyQuantities.dishId, dishIds))
+      .all()
+      .map(({ dishId, ...copied }) => [dishId, copied] as const),
+    ...[...findNewestDishEstimatedQuantities(db, dishIds)].map(
+      ([dishId, estimated]) => [dishId, { ...estimated, source: "estimated" }] as const,
+    ),
+  ]);
+
+// 修正は控えの索引 sync_write_receipts_record (record_type, record_id) で引く。材料や食事の分を控えとの結合だけで絞ると、統計の無い DB では控えの record_type だけで引き、その種類の控えを全部読むので、ID の副問い合わせでも絞る
+const findVersionIncrements = (
+  db: DrizzleSqliteDODatabase,
+  dishIds: readonly RecordId[],
+): Map<RecordId, number> => {
+  const ofDish = and(
+    eq(syncWriteReceipts.recordType, "dish"),
+    isOneOfIds(syncWriteReceipts.recordId, dishIds),
+  );
+  const increments = [
+    ...countCorrections(db, dishNameCorrections, ofDish),
+    ...countCorrections(db, dishQuantityCorrections, ofDish),
+    ...db
+      .select({ dishId: ingredients.dishId, increment: count() })
+      .from(ingredientQuantityCorrections)
+      .innerJoin(
+        syncWriteReceipts,
+        eq(syncWriteReceipts.id, ingredientQuantityCorrections.syncWriteReceiptId),
+      )
+      .innerJoin(ingredients, eq(ingredients.id, syncWriteReceipts.recordId))
+      .where(
+        and(
+          eq(syncWriteReceipts.recordType, "ingredient"),
+          inArray(
+            syncWriteReceipts.recordId,
+            db
+              .select({ id: ingredients.id })
+              .from(ingredients)
+              .where(isOneOfIds(ingredients.dishId, dishIds)),
+          ),
+        ),
+      )
+      .groupBy(ingredients.dishId)
+      .all(),
+    ...db
+      .select({ dishId: dishes.id, increment: count() })
+      .from(mealEatenAtCorrections)
+      .innerJoin(
+        syncWriteReceipts,
+        eq(syncWriteReceipts.id, mealEatenAtCorrections.syncWriteReceiptId),
+      )
+      .innerJoin(dishes, eq(dishes.mealId, syncWriteReceipts.recordId))
+      .where(
+        and(
+          eq(syncWriteReceipts.recordType, "meal"),
+          inArray(
+            syncWriteReceipts.recordId,
+            db.select({ id: dishes.mealId }).from(dishes).where(isOneOfIds(dishes.id, dishIds)),
+          ),
+          isOneOfIds(dishes.id, dishIds),
+        ),
+      )
+      .groupBy(dishes.id)
+      .all(),
+    ...db
+      .select({ dishId: dishEstimationApplications.dishId, increment: count() })
+      .from(dishEstimationApplications)
+      .innerJoin(estimations, eq(estimations.id, dishEstimationApplications.estimationId))
+      .innerJoin(
+        dishEstimationSchedules,
+        eq(dishEstimationSchedules.estimationScheduleId, estimations.estimationScheduleId),
+      )
+      .where(isOneOfIds(dishEstimationApplications.dishId, dishIds))
+      .groupBy(dishEstimationApplications.dishId)
+      .all(),
+    ...db
+      .select({ dishId: ingredients.dishId, increment: count() })
+      .from(addedIngredients)
+      .innerJoin(ingredients, eq(ingredients.id, addedIngredients.ingredientId))
+      .where(isOneOfIds(ingredients.dishId, dishIds))
+      .groupBy(ingredients.dishId)
+      .all(),
+    ...db
+      .select({
+        dishId: dishIngredientEdits.dishId,
+        increment: dishIngredientEdits.versionIncrement,
+      })
+      .from(dishIngredientEdits)
+      .where(isOneOfIds(dishIngredientEdits.dishId, dishIds))
+      .all(),
+  ];
+  const totals = new Map<RecordId, number>();
+  for (const { dishId, increment } of increments) {
+    totals.set(dishId, (totals.get(dishId) ?? 0) + increment);
+  }
+  return totals;
+};
 
 const countCorrections = (
   db: DrizzleSqliteDODatabase,
   corrections: CorrectionTable,
-  receiptCondition: ReturnType<typeof and>,
-): number =>
+  receiptOfDish: SQL | undefined,
+): { dishId: RecordId; increment: number }[] =>
   db
-    .select({ total: count() })
+    .select({ dishId: syncWriteReceipts.recordId, increment: count() })
     .from(corrections)
     .innerJoin(syncWriteReceipts, eq(syncWriteReceipts.id, corrections.syncWriteReceiptId))
-    .where(receiptCondition)
-    .get()?.total ?? 0;
+    .where(receiptOfDish)
+    .groupBy(syncWriteReceipts.recordId)
+    .all();

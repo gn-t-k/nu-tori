@@ -29,7 +29,7 @@ extension TimelineViewportTests {
                 input: Timeline.Input(
                     goalRecords: .fixture(weightRecords: records), rejectedLines: [], meals: [],
                     notices: [], usualWeighingTime: nil, undelivered: .none, conversation: .none,
-                    subscriptionNotices: [], mealReminderGuide: nil),
+                    subscriptionNotices: [], reminderGuides: []),
                 firstDay: firstDay, today: today
             ).days
         }
@@ -313,9 +313,9 @@ extension TimelineViewportTests {
                 _ = viewport.daysChanged(from: days, to: added, now: ListedDays.notJustAdded)
             }
 
-            @Test("着く先の日を外さず、その日から並べたままにすること")
+            @Test("着く先の日を外さず、その日から項目が30個たまる3日を並べたままにすること")
             func keepsLandingDay() {
-                #expect(Array(viewport.listedDays(of: added)) == Array(added.suffix(35)))
+                #expect(Array(viewport.listedDays(of: added)) == Array(added[5...7]))
             }
         }
 
@@ -333,9 +333,9 @@ extension TimelineViewportTests {
                 _ = viewport.daysChanged(from: days, to: added, now: ListedDays.notJustAdded)
             }
 
-            @Test("一番下にはいないので、着いた日から並べたままにすること")
+            @Test("一番下にはいないので、着いた日からの3日を並べたままにすること")
             func keepsListedDays() {
-                #expect(Array(viewport.listedDays(of: added)) == Array(added.suffix(35)))
+                #expect(Array(viewport.listedDays(of: added)) == Array(added[5...7]))
             }
         }
 
@@ -348,7 +348,7 @@ extension TimelineViewportTests {
                 let days = try ListedDays.fortyDays()
                 added = try ListedDays.days(recordCounts: Array(repeating: 10, count: 39) + [11])
                 viewport = ListedDays.opened(with: days)
-                viewport.dayChosen(days[5].day, in: days)
+                viewport.dayChosen(days[35].day, in: days)
                 viewport.endPositionChanged(to: .offscreen)
                 TimelineViewportTests.touch(&viewport)
                 viewport.endPositionChanged(to: .shown)
@@ -443,11 +443,11 @@ extension TimelineViewportTests {
                 viewport = ListedDays.opened(with: days)
             }
 
-            @Test("その日まで並べ、並んでからその日の区切りへ動かすこと")
+            @Test("その日から項目が30個たまる3日を並べ、並んでからその日の区切りへ動かすこと")
             mutating func listsUpToDayThenScrolls() {
                 viewport.dayChosen(days[5].day, in: days)
 
-                #expect(Array(viewport.listedDays(of: days)) == Array(days.suffix(35)))
+                #expect(Array(viewport.listedDays(of: days)) == Array(days[5...7]))
                 #expect(
                     viewport.waitingInstructions == [
                         .scroll(to: .day(days[5].day), animated: false)
@@ -467,11 +467,11 @@ extension TimelineViewportTests {
                 viewport = ListedDays.opened(with: days)
             }
 
-            @Test("その日まで並べ、並んでからそのカードへ動かすこと")
+            @Test("その日から項目が30個たまる3日を並べ、並んでからそのカードへ動かすこと")
             mutating func listsUpToDayThenScrolls() {
                 viewport.landingRequested(.item(item.id), in: days)
 
-                #expect(Array(viewport.listedDays(of: days)) == Array(days.suffix(35)))
+                #expect(Array(viewport.listedDays(of: days)) == Array(days[5...7]))
                 #expect(
                     viewport.waitingInstructions == [.scroll(to: .item(item.id), animated: true)])
             }
@@ -487,14 +487,14 @@ extension TimelineViewportTests {
                 viewport = ListedDays.opened(with: days)
             }
 
-            @Test("並べていない日のカードなら、その日まで並べ、並んでから動きをつけてカードの下端へ動かすこと")
+            @Test("並べていない日のカードなら、その日から項目が30個たまる3日を並べ、並んでから動きをつけてカードの下端へ動かすこと")
             mutating func listsUnlistedDay() throws {
                 let item = try #require(days[5].items.first)
 
                 let instructions = viewport.revealItem(item.id, in: days)
 
                 #expect(instructions.isEmpty)
-                #expect(Array(viewport.listedDays(of: days)) == Array(days.suffix(35)))
+                #expect(Array(viewport.listedDays(of: days)) == Array(days[5...7]))
                 #expect(
                     viewport.waitingInstructions == [
                         .scroll(to: .goalSetupNoticeBottom(item.id), animated: true)

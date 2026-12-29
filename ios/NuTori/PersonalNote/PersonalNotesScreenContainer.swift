@@ -12,6 +12,7 @@ struct PersonalNotesScreenContainer: View {
             notes: PersonalNoteList(
                 notes: cachedPersonalNotes.map { $0.personalNote() }, undelivered: undelivered),
             remembering: RememberingSetting(cachedSettings.first?.accountSettings()),
+            missingMealQuestions: cachedMissingMealQuestions.compactMap { $0.record() },
             performEdit: performEdit
         )
         .toolbar {
@@ -23,4 +24,5 @@ struct PersonalNotesScreenContainer: View {
 
     @Query private var cachedSettings: [CachedAccountSettings]
     @Query private var cachedPersonalNotes: [CachedPersonalNote]
+    @Query private var cachedMissingMealQuestions: [CachedMissingMealQuestion]
 }

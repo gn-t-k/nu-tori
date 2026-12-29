@@ -104,11 +104,13 @@
                     records: [], startedOn: today,
                     goalSetup: goalSetupAnswers(today: today, expenditureSource: .formula))
             case .weeklyReview:
-                return weeklyReview(.reviewed)
+                return weeklyReview(.reviewed, missingMealQuestion: nil)
+            case .weeklyReviewMissingMeal:
+                return weeklyReview(.reviewed, missingMealQuestion: missingLunchQuestion)
             case .goalAchieved:
-                return weeklyReview(.achieved)
+                return weeklyReview(.achieved, missingMealQuestion: nil)
             case .appStoreRating:
-                return weeklyReview(.reviewed, mealDayCount: 5)
+                return weeklyReview(.reviewed, missingMealQuestion: nil, mealDayCount: 5)
             case .subscriptionExpired:
                 return subscriptionExpired(appAccountToken: .issues)
             case .subscriptionExpiredTokenPending:
@@ -127,8 +129,13 @@
                 return listingSampleScenario(.waitsForCorrection)
             case .listingSamplePhotoEstimated:
                 return listingSampleScenario(.estimatesPhoto)
+            case .listingSampleNutritionLabel:
+                return listingSampleScenario(.estimatesNutritionLabel)
             case .listingSampleTextMeal:
                 return listingSampleScenario(.estimatesText, learnsUsualDishes: true)
+            case .listingSampleBeforeDinner:
+                return listingSampleScenario(
+                    .waitsForCorrection, learnsUsualDishes: true, ateToday: true)
             case .listingSampleBeforeWeighing:
                 return listingSampleScenario(.waitsForCorrection, weighedToday: false)
             case .listingSampleBeforeGoal:
@@ -552,6 +559,15 @@
                 "痛風と言われた": (
                     "ビールとレバーは控えめにして、水を多めにとりましょう。", .asks("痛風がある")
                 ),
+                "パクチーが苦手です": (
+                    "分かりました。パクチーを使わない料理を提案しますね。", .adds("パクチーは苦手")
+                ),
+                "カフェラテは無調整豆乳で作ってるよ": (
+                    "いいですね。無調整豆乳は、たんぱく質もとれます。", .adds("カフェラテは無調整豆乳で作る")
+                ),
+                "夕飯はコンビニが多いんだけど何がいい？": (
+                    "焼き魚とおにぎりに、サラダを足すのはどうでしょう。", .adds("夕飯はコンビニで買うことが多い")
+                ),
             ]
 
         nonisolated private static func reestimate(dishId: UUID, name: String)
@@ -606,8 +622,17 @@
                 nutrients: nutrients)
         }
 
+        private var missingLunchQuestion: SyncChange {
+            .missingMealQuestion(
+                SyncedMissingMealQuestion(
+                    id: Self.fixedId("67676767-6767-4767-8767-676767676767"), slot: .lunch,
+                    askedOn: TimelineDayText.startedOn(for: clock.today().startOfWeek),
+                    missingDayCount: 8, answer: nil))
+        }
+
         private func weeklyReview(
-            _ progress: WeeklyReviewProgress, mealDayCount: Int = 0
+            _ progress: WeeklyReviewProgress, missingMealQuestion: SyncChange?,
+            mealDayCount: Int = 0
         ) -> FakeSyncServer.Scenario {
             let achieved =
                 switch progress {
@@ -699,7 +724,7 @@
                                     trendKilograms: achieved
                                         ? 72.4 - Double($0) * 0.2 : 72.4 - Double($0) * 0.05)
                             })),
-                ] + weights + meals,
+                ] + weights + meals + [missingMealQuestion].compactMap(\.self),
                 startedOn: day(goalStart),
                 goalSetup: goalSetupAnswers(today: day(today), expenditureSource: .backCalculated))
         }

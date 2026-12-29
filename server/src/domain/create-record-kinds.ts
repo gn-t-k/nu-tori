@@ -10,6 +10,7 @@ import { createIngredientKind } from "../ingredient/domain/create-ingredient-kin
 import { createMealKind } from "../meal/domain/create-meal-kind";
 import { createMealEstimationStatusKind } from "../meal-estimation-status/domain/create-meal-estimation-status-kind";
 import { createMealFeedbackKind } from "../meal-feedback/domain/create-meal-feedback-kind";
+import { createMissingMealQuestionKind } from "../missing-meal-question/domain/create-missing-meal-question-kind";
 import { createNoticeKind } from "../notice/domain/create-notice-kind";
 import { createPersonalNoteKind } from "../personal-note/domain/create-personal-note-kind";
 import { createPersonalNoteReadingKind } from "../personal-note-reading/domain/create-personal-note-reading-kind";
@@ -42,6 +43,7 @@ export const createRecordKinds = (stores: RecordKindStores, request: SyncRequest
     createMealKind(stores, request),
     createMealEstimationStatusKind(stores),
     createMealFeedbackKind(stores.meal, stores.mealFeedback),
+    createMissingMealQuestionKind(stores.missingMealQuestion, request.receivedAt),
     createNoticeKind(stores.notice),
     createPersonalNoteKind(stores, request.receivedAt),
     createPersonalNoteReadingKind(stores, request.receivedAt),
@@ -49,7 +51,7 @@ export const createRecordKinds = (stores: RecordKindStores, request: SyncRequest
     createSentTextStatusKind(stores.sentText, stores.sentTextStatus),
     createSubscriptionStatusKind(stores.subscriptionStatus),
     createUsualDishesKind(stores),
-    createUsualMealTimesKind(stores.meal),
+    createUsualMealTimesKind(stores),
     createUsualWeighingTimeKind({
       store: stores.usualWeighingTime,
       weightRecordStore: stores.weightRecord,

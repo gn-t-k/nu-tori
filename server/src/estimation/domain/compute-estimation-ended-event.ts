@@ -1,11 +1,10 @@
-import { match, P } from "ts-pattern";
 import type { DishStore } from "../../dish/domain/dish-store";
 import type { DishEstimationStatusStore } from "../../dish-estimation-status/domain/dish-estimation-status-store";
+import { listProviderErrorTypes } from "../../domain/list-provider-error-types";
 import type { UsageEvent } from "../../domain/usage-event";
 import type { Ingredient } from "../../ingredient/domain/ingredient";
 import type { MealStore } from "../../meal/domain/meal-store";
 import type { MealEstimationStatusStore } from "../../meal-estimation-status/domain/meal-estimation-status-store";
-import type { EstimationEvents } from "./estimation-events";
 import type { EstimationStore } from "./estimation-store";
 import type { EstimationTarget } from "./estimation-target";
 import { findEstimationOrigin } from "./find-estimation-origin";
@@ -33,16 +32,11 @@ export const computeEstimationEndedEvent = (
     dishCount: ended.dishCount,
     ingredientCount: ended.ingredients.length,
     nutritionLabelIngredientCount: countIngredientsFrom("nutrition_label"),
+    shopPublishedIngredientCount: countIngredientsFrom("shop_published"),
     foodCompositionIngredientCount: countIngredientsFrom("food_composition"),
     estimatedIngredientCount: countIngredientsFrom("estimated"),
     secondsFromReceivedToEnded: Math.round((ended.endedAt.getTime() - receivedAt.getTime()) / 1000),
-    providerErrorTypes: [
-      ...new Set(
-        attempts.flatMap(({ ended: attemptEnded }) =>
-          attemptEnded === undefined ? [] : toErrorTypes(attemptEnded.conclusion),
-        ),
-      ),
-    ],
+    providerErrorTypes: listProviderErrorTypes(attempts),
   };
 };
 
@@ -53,10 +47,3 @@ type EstimationEndedEventStores = {
   dish: DishStore;
   meal: MealStore;
 };
-
-const toErrorTypes = (conclusion: EstimationEvents["attemptResult"]["conclusion"]): string[] =>
-  match(conclusion)
-    .returnType<string[]>()
-    .with({ result: P.union("succeeded", "timed_out", "invalid_response") }, () => [])
-    .with({ result: P.union("provider_error", "bad_request") }, ({ errorType }) => [errorType])
-    .exhaustive();

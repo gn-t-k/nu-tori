@@ -24,9 +24,10 @@ public struct TimelineSnapshot: Sendable {
         undelivered: UndeliveredRecords, conversation: Timeline.Conversation,
         mealFeedbacks: [MealFeedback], showsMealFeedback: Bool?,
         amountQuestions: [AmountQuestion],
+        missingMealQuestions: [MissingMealQuestion],
         personalNoteReadings: [PersonalNoteReading], personalNotes: [PersonalNote],
         remembering: RememberingSetting,
-        mealReminderGuide: MealReminderGuide?,
+        reminderGuides: [ReminderGuide],
         today: CalendarDay, now: Date, timeZone: TimeZone
     ) {
         let goalRecords = GoalRecords(
@@ -70,12 +71,13 @@ public struct TimelineSnapshot: Sendable {
                     personalNoteReadings: PersonalNoteReadingItem.items(
                         personalNoteReadings, notes: personalNotes,
                         sentTexts: conversation.sentTexts, remembering: remembering),
-                    mealReminderGuide: mealReminderGuide),
+                    reminderGuides: reminderGuides,
+                    missingMealQuestions: missingMealQuestions),
                 firstDay: firstDay, today: today)
         }
     }
 
-    public enum InitialPull: Sendable {
+    public enum InitialPull: Equatable, Sendable {
         case inProgress
         case completed(startedDay: CalendarDay?)
 

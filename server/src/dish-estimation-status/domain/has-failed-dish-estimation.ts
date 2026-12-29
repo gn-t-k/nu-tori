@@ -1,13 +1,8 @@
 import { match } from "ts-pattern";
-import type { RecordId } from "../../domain/record-id";
-import type { DishEstimationStatusStore } from "./dish-estimation-status-store";
-import { readDishEstimationStatus } from "./read-dish-estimation-status";
+import type { DishEstimationStatus } from "./dish-estimation-status";
 
-export const hasFailedDishEstimation = (
-  store: DishEstimationStatusStore,
-  dishId: RecordId,
-): boolean =>
-  match(readDishEstimationStatus(store, dishId))
+export const hasFailedDishEstimation = (status: DishEstimationStatus | undefined): boolean =>
+  match(status)
     .with({ status: "no_dishes" }, { status: "failed" }, () => true)
     .with(
       { status: "estimated" },

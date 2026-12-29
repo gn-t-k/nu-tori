@@ -7,7 +7,7 @@ import type { RecordKindStores } from "../../domain/record-kind-stores";
 import { computeNutrientTotal } from "../../ingredient/domain/compute-nutrient-total";
 import type { Ingredient } from "../../ingredient/domain/ingredient";
 import type { MealContents } from "../../meal/domain/meal-contents";
-import { readMealContents } from "../../meal/domain/read-meal-contents";
+import { readMealsContents } from "../../meal/domain/read-meal-contents";
 import type { SituationDish } from "./day-situation";
 import type { DaySituationSource, DaySituationSourceMeal } from "./day-situation-source";
 import type { MainNutrition } from "./main-nutrition";
@@ -31,17 +31,18 @@ export const readDaySituationSource = (
   return {
     calendarDay,
     localTime: formatLocalTime(at, utcOffsetSeconds),
-    meals: stores.meal
-      .findEatenBetween(
-        new Date(
-          now.getTime() - (pastDays + partialFirstDays + timeZoneMarginDays) * millisecondsPerDay,
-        ),
-        new Date(now.getTime() + millisecondsPerDay),
-      )
-      .flatMap(({ id }) => {
-        const contents = readMealContents(stores, id);
-        return contents === undefined ? [] : toSourceMeals(contents);
-      })
+    meals: readMealsContents(
+      stores,
+      stores.meal
+        .findEatenBetween(
+          new Date(
+            now.getTime() - (pastDays + partialFirstDays + timeZoneMarginDays) * millisecondsPerDay,
+          ),
+          new Date(now.getTime() + millisecondsPerDay),
+        )
+        .map(({ id }) => id),
+    )
+      .flatMap(toSourceMeals)
       .filter((meal) => meal.calendarDay >= firstDay),
     dailyGuide: findDailyGuide(stores, calendarDay),
   };

@@ -16,6 +16,7 @@ extension XCUIApplication {
         dayPassesOnReturn: Bool = false,
         cacheHoldsRecords: Bool = false,
         mealReminderNotified: Bool = false,
+        weightReminderNotified: Bool = false,
         timeZone: String?,
         textSize: UITestTextSize? = nil,
         japaneseLocale: Bool = false,
@@ -66,6 +67,9 @@ extension XCUIApplication {
         }
         if mealReminderNotified {
             app.launchEnvironment["UI_TEST_MEAL_REMINDER_NOTIFIED"] = "1"
+        }
+        if weightReminderNotified {
+            app.launchEnvironment["UI_TEST_WEIGHT_REMINDER_NOTIFIED"] = "1"
         }
         if liveDeviceBoundaries {
             app.launchEnvironment["UI_TEST_DEVICE_BOUNDARIES"] = "live"

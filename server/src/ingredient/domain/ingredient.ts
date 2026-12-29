@@ -25,8 +25,20 @@ export type CopiedIngredient = Omit<Ingredient, "addedByUser"> & { sourceIngredi
 
 export type AddedIngredient = Omit<Ingredient, "addedByUser">;
 
+// 記録したときの写し。店があとで表を直しても変えない
+export type ShopPublication = {
+  shop: string;
+  item: string;
+  section: string | undefined;
+  size: string | undefined;
+  url: string;
+  checkedAt: Date;
+  valuesChangedAt: Date;
+};
+
 export type IngredientNutrientSource =
   | { type: "nutrition_label"; labelBasisGrams: number }
   | { type: "entered"; basisGrams: number }
+  | { type: "shop_published"; publication: ShopPublication }
   | { type: "food_composition"; foodNumber: string }
   | { type: "estimated" };

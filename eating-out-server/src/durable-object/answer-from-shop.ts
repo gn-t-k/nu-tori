@@ -1,10 +1,9 @@
-import { match } from "ts-pattern";
 import { composeAnswerWithoutMenu } from "../domain/compose-answer-without-menu";
 import { computeExpiresAt } from "../domain/compute-expires-at";
 import { computeValueDates } from "../domain/compute-value-dates";
-import { findMenuItems } from "../domain/find-menu-items";
 import { isStale } from "../domain/is-stale";
-import type { SearchAnswer } from "../domain/search-answer";
+import type { OpenedMenu } from "../domain/opened-menu";
+import type { AnswerWithoutItems } from "../domain/search-answer";
 import { summarizeUnconfirmedChecks } from "../domain/summarize-unconfirmed-checks";
 import type { CatalogDatabase } from "./catalog-database";
 import type { MenuRechecker } from "./create-menu-rechecker";
@@ -17,13 +16,13 @@ import { readMenu } from "./read-menu";
 import type { StopChecks } from "./read-stops";
 import { readValueHistory } from "./read-value-history";
 
-export const answerFromShop = (
+export const answerFromShop = <TAnswer>(
   db: CatalogDatabase,
   shop: Shop,
-  item: string,
+  composeAnswer: (opened: OpenedMenu) => TAnswer,
   { stopChecks, menuRechecker }: { stopChecks: StopChecks; menuRechecker: MenuRechecker },
   now: Date,
-): SearchAnswer => {
+): TAnswer | AnswerWithoutItems => {
   const current = findCurrentMenu(db, shop.id);
   const lastConfirmation = findLastConfirmation(db, shop.id);
   if (current === undefined || lastConfirmation === undefined) {
@@ -41,12 +40,13 @@ export const answerFromShop = (
   if (isRefusedByRobots) {
     return { answer: "not_found", reason: "stopped", shop: shop.name, retryAfterSeconds: null };
   }
-  return match(findMenuItems(readMenu(db, current.menuId), item))
-    .with({ result: "matched" }, ({ match: matched, items }): SearchAnswer => {
+  return composeAnswer({
+    shop: shop.name,
+    menu: readMenu(db, current.menuId),
+    composeFound: ({ items, omittedItems }) => {
       const findDates = computeValueDates(readValueHistory(db, shop.id));
       return {
         answer: "found",
-        match: matched,
         items: items.map(({ name, section, sizes }) => ({
           name,
           section,
@@ -60,7 +60,7 @@ export const answerFromShop = (
             };
           }),
         })),
-        omittedItems: 0,
+        omittedItems,
         source: {
           shop: shop.name,
           url: current.sourceUrl,
@@ -70,12 +70,6 @@ export const answerFromShop = (
         stale,
         working: menuRechecker.isRunning(shop.id),
       };
-    })
-    .with({ result: "value_rejected" }, { result: "not_on_menu" }, ({ result }): SearchAnswer => ({
-      answer: "not_found",
-      reason: result,
-      shop: shop.name,
-      retryAfterSeconds: null,
-    }))
-    .exhaustive();
+    },
+  });
 };

@@ -9,6 +9,7 @@ nonisolated final class SwiftDataSyncStore: SyncBox, RecordCacheReading, HealthS
     HealthDishWriteStoring, HealthAnchorStore, @unchecked Sendable
 {
     let container: ModelContainer
+    let timelineCache = TimelineCache()
 
     struct NotOpened: Error {
         let cause: any Error
@@ -99,10 +100,22 @@ nonisolated final class SwiftDataSyncStore: SyncBox, RecordCacheReading, HealthS
     }
 
     func apply(_ result: SyncBoxResult) async throws {
-        let kinds = kinds
-        try await onMain { stores in
-            try Self.apply(result, kinds: kinds, to: stores)
-        }
+        try await save(result)
+        guard result.syncState != nil || !result.kindChanges.isEmpty else { return }
+        await timelineCache.refresh(Set(result.kindChanges.map(\.kind)), from: self)
+    }
+
+    func apply(_ result: SyncBoxResult, showingOnly kinds: Set<RecordKindName>) async throws {
+        try await savePage(result)
+        let changed = Set(result.kindChanges.map(\.kind))
+        await timelineCache.hold(changed.subtracting(kinds))
+        let shown = changed.intersection(kinds)
+        guard !shown.isEmpty else { return }
+        await timelineCache.refresh(shown, from: self)
+    }
+
+    func showHeld() async {
+        await timelineCache.refreshHeld(from: self)
     }
 
     func syncState() async throws -> SyncState? {
@@ -130,6 +143,7 @@ nonisolated final class SwiftDataSyncStore: SyncBox, RecordCacheReading, HealthS
             }
             try stores.cache.save()
         }
+        await timelineCache.refresh(kinds.names, from: self)
         for store in archivingStores {
             try StoreFiles.removeArchives(of: store)
         }
@@ -160,10 +174,30 @@ nonisolated final class SwiftDataSyncStore: SyncBox, RecordCacheReading, HealthS
     private let kinds: RecordKindRegistry<ModelContext>
     private let recoveries: Mutex<[HandledFailure]>
     private let archivingStores: [URL]
+    private let pageSaveGate = PageSaveGate()
+
+    private func save(_ result: SyncBoxResult) async throws {
+        let kinds = kinds
+        try await onMain { stores in
+            try Self.apply(result, kinds: kinds, to: stores)
+        }
+    }
+
+    private func savePage(_ page: SyncBoxResult) async throws {
+        try await pageSaveGate.savingPage {
+            for part in page.splitForSaving() {
+                try await MainActor.run {
+                    try Self.apply(part, kinds: self.kinds, to: self.contexts())
+                }
+            }
+        }
+    }
 
     private func onMain<T: Sendable>(_ body: @MainActor (Contexts) throws -> T) async throws -> T {
-        try await MainActor.run {
-            try body(self.contexts())
+        try await pageSaveGate.accessing {
+            try await MainActor.run {
+                try body(self.contexts())
+            }
         }
     }
 
@@ -172,7 +206,9 @@ nonisolated final class SwiftDataSyncStore: SyncBox, RecordCacheReading, HealthS
         in store: ModelContainer,
         _ body: @Sendable (ModelContext) throws -> T
     ) async throws -> T {
-        try body(ModelContext(store))
+        try await pageSaveGate.accessing {
+            try body(ModelContext(store))
+        }
     }
 
     @MainActor private func contexts() -> Contexts {

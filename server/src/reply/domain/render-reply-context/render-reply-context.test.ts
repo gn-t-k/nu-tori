@@ -3,6 +3,7 @@ import { type RecordId, recordIdSchema } from "../../../domain/record-id";
 import type { Pace } from "../../../goal/domain/compute-pace";
 import type { ReplyContext, ReplyContextWeeklyReview } from "../reply-context";
 import type { CorrectableMeal } from "../correctable-meal";
+import { buildDaySituation } from "../testing/build-day-situation";
 import { unknownSupplementaryNutrients } from "../testing/unknown-supplementary-nutrients";
 import { type ReplyContextBlock, renderReplyContext } from "./index";
 
@@ -64,6 +65,7 @@ describe("返事に渡す文脈の文", () => {
             vitamin_b1_mg: { type: "exactly", value: 0.256 },
           },
         },
+        daySituation: buildDaySituation(),
         yesterdayMeals: [],
         previousDays: [{ calendarDay: "2026-10-09", recorded: false }],
         weeklyWeightTrend: [{ firstDay: "2026-10-04", lastDay: "2026-10-10", trendKg: 72.45 }],
@@ -154,7 +156,8 @@ describe("返事に渡す文脈の文", () => {
                 number: 1,
                 dishId: mealId,
                 name: "プロテインバー",
-                quantity: { value: 1, unit: "本" },
+                quantity: { value: 1, unit: "本", gramsPerUnit: 45 },
+                isShopPublished: false,
                 ingredients: [],
               },
             ],
@@ -179,13 +182,14 @@ describe("返事に渡す文脈の文", () => {
                 number: 1,
                 dishId: mealId,
                 name: "親子丼",
-                quantity: { value: 0.33, unit: "人前" },
+                quantity: { value: 0.33, unit: "人前", gramsPerUnit: 400 },
+                isShopPublished: false,
                 ingredients: [
                   {
                     number: 2,
                     ingredientId: mealId,
                     name: "ご飯",
-                    quantity: { value: 66.6667, unit: "g" },
+                    quantity: { value: 66.6667, unit: "g", gramsPerUnit: 1 },
                   },
                 ],
               },
@@ -193,7 +197,8 @@ describe("返事に渡す文脈の文", () => {
                 number: 3,
                 dishId: mealId,
                 name: "漬物",
-                quantity: { value: 1, unit: "皿" },
+                quantity: { value: 1, unit: "皿", gramsPerUnit: 30 },
+                isShopPublished: false,
                 ingredients: [],
               },
             ],
@@ -220,6 +225,42 @@ describe("返事に渡す文脈の文", () => {
     ).toBe(true);
   });
 
+  describe("直せる料理に、お店の公表値の料理があるとき", () => {
+    test("その料理に印を付け、大きさの違いは名前を、一緒に伝えられた量も直すことを、一覧の終わりに添えること", () => {
+      const text = renderReplyContext({
+        ...context,
+        structuredValues: {
+          ...context.structuredValues,
+          correctableMeals: [
+            {
+              mealId,
+              day: "today",
+              eatenAt: "2026-10-10T12:20",
+              dishes: [
+                {
+                  number: 1,
+                  dishId: mealId,
+                  name: "見本丼 並盛（見本屋）",
+                  quantity: { value: 1, unit: "食", gramsPerUnit: 0 },
+                  isShopPublished: true,
+                  ingredients: [],
+                },
+              ],
+              dishVersions: [
+                { dishId: mealId, version: 1 },
+                { dishId: mealId, version: 1 },
+              ],
+            },
+          ],
+        },
+      })[1]?.text;
+
+      expect(text).toMatch(
+        /\n {2}- 1\. 見本丼 並盛（見本屋） 1 食（お店の公表値）\n- 「お店の公表値」と添えた料理の大きさの違い[^\n]*rename[^\n]*\n- [^\n]*rename と量の直しの両方[^\n]*\n- [^\n]*1食のどれくらいかを尋ねる$/,
+      );
+    });
+  });
+
   describe("直せる料理が1つだけの食事があるとき", () => {
     test("ほかに料理が無ければ、食べていないなら食事ごと消すと添えること", () => {
       expect(
@@ -239,13 +280,90 @@ describe("返事に渡す文脈の文", () => {
     });
   });
 
-  test("直せる食事が1つも無いとき、直せる料理と材料は無しと書くこと", () => {
-    const text = renderReplyContext({
+  const renderWithoutCorrectableMeals = (
+    todayMeals: ReplyContext["structuredValues"]["todayMeals"],
+  ): string | undefined =>
+    renderReplyContext({
       ...context,
-      structuredValues: { ...context.structuredValues, correctableMeals: [] },
+      structuredValues: { ...context.structuredValues, todayMeals, correctableMeals: [] },
     })[1]?.text;
 
+  test("直せる食事が1つも無いとき、直せる料理と材料は無しと書くこと", () => {
+    const text = renderWithoutCorrectableMeals(context.structuredValues.todayMeals);
+
     expect(text?.endsWith("\n## 直せる料理と材料\n無し")).toBe(true);
+  });
+
+  test("今日の食事に推定しているところのものがあるとき、まだ直せないと書くこと", () => {
+    const text = renderWithoutCorrectableMeals([
+      ...context.structuredValues.todayMeals,
+      { mealId, eatenAt: "2026-10-10T12:50", estimation: "awaiting", dishes: [] },
+    ]);
+
+    expect(
+      text?.endsWith(
+        "\n- 今日 12:50 の食事は、推定しているところなので、まだ直せない（終わってからもう一度伝えてもらう）",
+      ),
+    ).toBe(true);
+  });
+
+  const renderWithSituation = (overrides: Parameters<typeof buildDaySituation>[0]) =>
+    renderReplyContext({
+      ...context,
+      structuredValues: {
+        ...context.structuredValues,
+        daySituation: buildDaySituation(overrides),
+      },
+    })[1]?.text;
+
+  test("目安を超えた日は、目安との差と、次の食事と、使える量の判断を書くこと", () => {
+    const text = renderWithSituation({
+      unrecordedSlots: ["朝"],
+      dayTotal: { energyKcal: 1700, protein: 90, fat: 45, carbohydrate: 200 },
+      guide: { energyKcal: 1600, protein: 100, fat: 45, carbohydrate: 210 },
+      upcoming: {
+        slots: ["夜"],
+        energy: { usualKcal: 560, allowance: "less_than_usual" },
+        usualDishes: [],
+      },
+    });
+
+    expect(text).toContain(
+      [
+        "## 今日の状況（食事の振り返りと、次の食事のアドバイスに使う）",
+        "朝は記録が無い（食べていないとは限らない）",
+        "1日の目安との差: カロリーは 100 kcal 超えている、たんぱく質はあと 10 g、脂質はあと 0 g、炭水化物はあと 10 g",
+        "次の食事: 夜の食事（今日の残りは夜）",
+        "このあとの食事に使える量: ふだんより少ない。軽めにするとちょうどよい。「ゆとり」「余裕」とは言わない",
+        "",
+      ].join("\n"),
+    );
+  });
+
+  test("栄養の分からない食事がある日は、目安との差を出せないと書き、使える量を書かないこと", () => {
+    const text = renderWithSituation({
+      guide: { energyKcal: 1600, protein: 100, fat: 45, carbohydrate: 210 },
+      upcoming: { slots: ["昼", "夜"], energy: undefined, usualDishes: [] },
+    });
+
+    expect(text).toContain(
+      [
+        "## 今日の状況（食事の振り返りと、次の食事のアドバイスに使う）",
+        "1日の目安との差: 栄養の分からない食事があるので、出せない",
+        "次の食事: 昼の食事（今日の残りは昼と夜）",
+        "",
+      ].join("\n"),
+    );
+  });
+
+  test("目安が無く、夜の食事まで済んだ日は、次の食事を明日の朝食とだけ書くこと", () => {
+    expect(renderWithSituation({})).toContain(
+      [
+        "## 今日の状況（食事の振り返りと、次の食事のアドバイスに使う）",
+        "次の食事: 明日の朝食（今日は夜の食事まで済んでいる）",
+        "",
+      ].join("\n"),
+    );
   });
 
   test("直しを見せられないアプリへの返事のとき、直せる料理と材料の節を書かないこと", () => {

@@ -4,7 +4,7 @@ import { countLeading } from "../count-leading";
 import { dropRetriableInterruptions } from "../drop-retriable-interruptions";
 import type { LookupMissReason } from "../lookup-miss-reason";
 import { retryDays } from "../retry-days";
-import type { SearchAnswer } from "../search-answer";
+import type { AnswerWithoutItems } from "../search-answer";
 
 export type LookupOutcome =
   | { result: "identified"; shops: string[] }
@@ -13,10 +13,10 @@ export type LookupOutcome =
 export const composeAnswerFromLookups = (
   outcomesNewestFirst: readonly LookupOutcome[],
   now: Date,
-): SearchAnswer | undefined => {
+): AnswerWithoutItems | undefined => {
   const settled = dropRetriableInterruptions(outcomesNewestFirst, isInterrupted);
   return match(settled[0])
-    .returnType<SearchAnswer | undefined>()
+    .returnType<AnswerWithoutItems | undefined>()
     .with(undefined, () => undefined)
     .with({ result: "identified" }, ({ shops }) => ({ answer: "choose_shop", shops }))
     .with({ result: "missed", reason: "unknown_shop" }, ({ reason, missedAt }) => {

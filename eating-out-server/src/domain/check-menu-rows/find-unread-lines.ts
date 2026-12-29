@@ -9,7 +9,7 @@ import {
   readNumbers,
 } from "./index-lines";
 import { listCellsAbove } from "./list-cells-above";
-import { countAmounts, hasRowNumbers, isPlaced } from "./place-rows";
+import { countAmounts, isPlaced } from "./place-rows";
 import type { PlacedTable } from "./placed-table";
 import { splitIntoItems } from "./split-into-items";
 import { toLabel } from "./to-label";
@@ -18,7 +18,7 @@ export type UnreadLines = { count: number; readCount: number; examples: string[]
 
 export const findUnreadLines = (
   lines: readonly IndexedLine[],
-  { placements, columns, readPortion }: PlacedTable,
+  { placements, columns, readPortion, matchesRow }: PlacedTable,
 ): UnreadLines | null => {
   const placed = placements.filter(isPlaced);
   const rowsByLine = Map.groupBy(placed, ({ line }) => line);
@@ -46,7 +46,7 @@ export const findUnreadLines = (
         .flatMap((number) => rowsByEnergy.get(number) ?? [])
         .some(
           ({ row }) =>
-            hasRowNumbers(numbers, row) &&
+            matchesRow(row, { line, numbers }) &&
             (label.includes(toLabel(row.name)) ||
               (!kana.test(label) &&
                 (countAmounts(row) >= minimumCopiedAmounts || !pagesWithRows.has(line.page)))),

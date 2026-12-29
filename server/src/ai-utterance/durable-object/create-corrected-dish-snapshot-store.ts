@@ -14,6 +14,7 @@ const {
   correctedDishSnapshotFoodCompositionIngredients: foodCompositionIngredients,
   correctedDishSnapshotNutritionLabelIngredients: nutritionLabelIngredients,
   correctedDishSnapshotEnteredNutrientIngredients: enteredNutrientIngredients,
+  correctedDishSnapshotShopPublishedIngredients: shopPublishedIngredients,
   correctedDishSnapshotIngredientNutrients: ingredientNutrients,
 } = correctedDishSnapshotTables;
 
@@ -115,6 +116,11 @@ const insertIngredient = (
       .values({ ...key, basisGrams: nutrientSource.basisGrams })
       .run();
   }
+  if (nutrientSource.type === "shop_published") {
+    db.insert(shopPublishedIngredients)
+      .values({ ...key, ...nutrientSource.publication })
+      .run();
+  }
   for (const [nutrient, amountPerBasis] of Object.entries(nutrients)) {
     db.insert(ingredientNutrients)
       .values({ ...key, nutrient, amountPerBasis })
@@ -132,6 +138,15 @@ const findIngredients = (
       foodNumber: foodCompositionIngredients.foodNumber,
       labelBasisGrams: nutritionLabelIngredients.labelBasisGrams,
       enteredBasisGrams: enteredNutrientIngredients.basisGrams,
+      shopPublication: {
+        shop: shopPublishedIngredients.shop,
+        item: shopPublishedIngredients.item,
+        section: shopPublishedIngredients.section,
+        size: shopPublishedIngredients.size,
+        url: shopPublishedIngredients.url,
+        checkedAt: shopPublishedIngredients.checkedAt,
+        valuesChangedAt: shopPublishedIngredients.valuesChangedAt,
+      },
     })
     .from(ingredients)
     .leftJoin(
@@ -153,6 +168,13 @@ const findIngredients = (
       and(
         eq(enteredNutrientIngredients.aiUtteranceId, ingredients.aiUtteranceId),
         eq(enteredNutrientIngredients.ingredientId, ingredients.ingredientId),
+      ),
+    )
+    .leftJoin(
+      shopPublishedIngredients,
+      and(
+        eq(shopPublishedIngredients.aiUtteranceId, ingredients.aiUtteranceId),
+        eq(shopPublishedIngredients.ingredientId, ingredients.ingredientId),
       ),
     )
     .where(and(eq(ingredients.aiUtteranceId, aiUtteranceId), eq(ingredients.dishId, dishId)))

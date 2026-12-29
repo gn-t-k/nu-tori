@@ -32,9 +32,11 @@ struct AccountScreenContainer: View {
             personalNotes: PersonalNoteList(
                 notes: cachedPersonalNotes.map { $0.personalNote() }, undelivered: undelivered),
             remembering: RememberingSetting(cachedSettings.first?.accountSettings()),
+            missingMealQuestions: cachedMissingMealQuestions.compactMap { $0.record() },
             showsMealFeedback: AccountSettings.showsMealFeedback(
                 cachedSettings.first?.accountSettings()),
             remindsMeals: AccountSettings.remindsMeals(cachedSettings.first?.accountSettings()),
+            remindsWeight: AccountSettings.remindsWeight(cachedSettings.first?.accountSettings()),
             sendsUsageData: UsageDataSetting.sendsUsageData(
                 cachedSettings.first?.accountSettings()),
             cameraAccess: CameraAccess.current(),
@@ -60,6 +62,7 @@ struct AccountScreenContainer: View {
 
     @Query private var cachedSettings: [CachedAccountSettings]
     @Query private var cachedPersonalNotes: [CachedPersonalNote]
+    @Query private var cachedMissingMealQuestions: [CachedMissingMealQuestion]
     @Query private var cachedSubscriptionStatuses: [CachedSubscriptionStatus]
     @Environment(\.scenePhase) private var scenePhase
     @State private var notificationPermission: NotificationPermission?

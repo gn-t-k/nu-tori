@@ -36,6 +36,8 @@ struct SentSyncWritesTests {
                     writeId: UUID(), settingsId: UUID(), remembersHealthConditions: false),
                 .updateMealReminderSetting(
                     writeId: UUID(), settingsId: UUID(), remindsMeals: false),
+                .updateWeightReminderSetting(
+                    writeId: UUID(), settingsId: UUID(), remindsWeight: false),
                 .createMeal(writeId: UUID(), meal: try .fixture(), sentText: nil),
                 .createUsualDishMeal(writeId: UUID(), meal: try .fixture()),
                 .updateMeal(
@@ -98,6 +100,8 @@ struct SentSyncWritesTests {
                     writeId: UUID(), sentTextId: recordId, changeId: UUID()),
                 .undoMealCorrections(writeId: UUID(), aiUtteranceId: recordId),
                 .answerAmountQuestion(writeId: UUID(), mealId: UUID(), grams: 300),
+                .answerMissingMealQuestion(
+                    writeId: UUID(), questionId: UUID(), answer: .skipped),
             ]
             transport = .sync()
             client = NuToriAPIClient(
@@ -135,6 +139,7 @@ private enum SyncWriteCase: CaseIterable {
     case updatePersonalNoteReadingSetting
     case updateHealthConditionNoteSetting
     case updateMealReminderSetting
+    case updateWeightReminderSetting
     case createMeal
     case createUsualDishMeal
     case updateMeal
@@ -159,6 +164,7 @@ private enum SyncWriteCase: CaseIterable {
     case undoPersonalNoteChange
     case undoMealCorrections
     case answerAmountQuestion
+    case answerMissingMealQuestion
 
     init(_ write: SyncWrite) {
         switch write {
@@ -170,6 +176,7 @@ private enum SyncWriteCase: CaseIterable {
         case .updatePersonalNoteReadingSetting: self = .updatePersonalNoteReadingSetting
         case .updateHealthConditionNoteSetting: self = .updateHealthConditionNoteSetting
         case .updateMealReminderSetting: self = .updateMealReminderSetting
+        case .updateWeightReminderSetting: self = .updateWeightReminderSetting
         case .createMeal: self = .createMeal
         case .createUsualDishMeal: self = .createUsualDishMeal
         case .updateMeal: self = .updateMeal
@@ -194,6 +201,7 @@ private enum SyncWriteCase: CaseIterable {
         case .undoPersonalNoteChange: self = .undoPersonalNoteChange
         case .undoMealCorrections: self = .undoMealCorrections
         case .answerAmountQuestion: self = .answerAmountQuestion
+        case .answerMissingMealQuestion: self = .answerMissingMealQuestion
         }
     }
 }

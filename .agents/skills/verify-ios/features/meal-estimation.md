@@ -1,6 +1,6 @@
 # 食事の記録と推定
 
-ユーザーが入力欄の「食事を追加」の丸のメニューの「写真を選ぶ」で写真を選ぶと入力欄に載り、送ると食事のカードがすぐタイムラインに出て、推定が届くと料理の名前と栄養が出る。カードを押すと食事の画面に潜り、時刻を直す、料理を足す、料理と食事を消すができる。料理の画面に潜ると、料理の量と名前を直し、栄養を数字で入れ、材料を足す・消すことができる。
+ユーザーが入力欄の「食事を追加」の丸のメニューの「写真を選ぶ」で写真を選ぶと入力欄に載り、送ると食事のカードがすぐタイムラインに出て、推定が届くと料理の名前と栄養が出る。カードを押すと食事の画面に潜り、時刻を直す、料理を足す、料理と食事を消すができる。料理の画面に潜ると、料理の量と名前、材料の量を直し、栄養を数字で入れ、材料を足す・消すことができる。
 
 ## Sub-features
 
@@ -17,6 +17,8 @@
 - `meal-open` 食事のカードから食事の画面へ、料理の行から料理の画面へ潜って戻る
 - `meal-edit` 食事の画面で時刻を直し、料理を足す・消す。料理の画面で料理の量と名前を直す。名前を直すと推定し直しが届き、直した量は残る
 - `meal-nutrition-label-badge` 料理の画面の材料の行で、栄養の出どころが栄養成分表示の材料にだけ「表示」の印が出る（食事の画面とカードには出ない）
+- `meal-ingredient-quantity` 料理の画面で材料の量を直すと、食事のカロリーが変わる
+- `meal-nutrient-citation` 食事の画面の「栄養の出典」から、食品成分表の説明の画面に潜る。食品成分表の値を使った材料があるときに出る
 - `meal-dish-enter-nutrition` 料理の画面の「栄養を数字で入れる」で数字を直すと、材料が料理の名前の1つにまとまり、「入力」の印が出る
 - `meal-ingredient-add` 「材料を足す」で名前と量だけ入れると、足した名前の行で推定を待つ。「栄養を自分で入れる」をオンにすると、推定を待たずに「入力」の印つきで足す
 - `meal-ingredient-delete` 材料の行を左へ送って消す。材料が1つだけのときは消す操作が出ない
@@ -34,6 +36,9 @@
 - 食事の画面で時刻を直す、「料理を足す」を押す、料理の行を左へ送って消す
 - 推定できなかった食事の画面で「推定をやり直す」（`meal-retry-estimation`）を押す
 - 料理の画面で量（`dish-quantity`）と名前（`dish-name`）を直す
+- 料理の画面の材料の行の量（`dish-ingredient-quantity`）を直す
+- 料理の画面のいちばん下の「この料理を削除」（`dish-delete`）を押す。最後の1品なら、確かめのあと食事ごと消える
+- 食事の画面の「栄養の出典」（`nutrient-citation`）を押す
 - 料理の画面で「栄養を数字で入れる」（`dish-enter-nutrition`）か「材料を足す」（`dish-add-ingredient`）を押し、シートで入れて「保存」を押す。材料の行を左へ送って「削除」を押す
 - 食事の画面のいちばん下の「食事を削除」（`meal-delete`）を押し、確かめの「食事を削除」を押す
 - 食事のカードの質問（`amount-question`）で、量のボタン（`amount-question-choice`）か「数字で入れる」（`amount-question-type`）を押す。答えたあとは「変える」（`amount-question-change`）、覚えたあとは「元に戻す」（`amount-question-undo`）を押す
@@ -55,6 +60,8 @@ Preconditions:
 - **読んでいるあいだ。** `$S/ui-test.sh ShowPickedPhotosLoadingUITests`
 - **10枚で足せなくなる（`composer-photo-limit`）。** UI テストは無い。`$S/launch.sh "$run" signed-in meal-estimation UI_TEST_PICKED_PHOTOS=10` で開き、写真を選ぶ。`composer-photo-limit` が出て、メニューの `composer-capture` と `composer-photos` が押せない
 - **直す・足す・消す。** `$S/ui-test.sh EditMealUITests`
+- **材料の量を直す（`meal-ingredient-quantity`）。** UI テストは無い。`$S/launch.sh "$run" signed-in meal-ingredient-edit UI_TEST_PICKED_PHOTOS=1` で開き、下の「手で見るとき」と同じく写真を送る。推定が届いたら `meal-card` → `meal-dish` を押し、ご飯の行の `dish-ingredient-quantity` を増やして「完了」を押す。戻ると、食事の画面とカードのカロリーが増えている
+- **栄養の出典（`meal-nutrient-citation`）。** `$S/ui-test.sh RecordMealFromPickedPhotosUITests` は、ボタンがあることだけを見る。開いた先は、下の「手で見るとき」の場面で推定が届いてから、`meal-card` → `nutrient-citation` を押して見る
 - **推定をやり直す（`meal-estimation-retry`）。** `$S/ui-test.sh RetryFailedMealEstimationUITests`。やり直しすぎたときは `$S/ui-test.sh RetryMealEstimationTooOftenUITests`。手で見るときは、下の「手で見るとき」の場面を `meal-estimation-retry`（1回目の推定に失敗し、やり直すと推定できる）か `meal-estimation-retry-limited`（はじめからやり直しすぎた形。10分たつと押せる）に替える
 - **「表示」の印。** `$S/ui-test.sh DishNutritionLabelBadgeUITests`
 - **栄養を数字で入れる・材料を足す・消す。** `$S/ui-test.sh CorrectDishNutritionUITests`。手で見るときは、下の「手で見るとき」の場面を `meal-ingredient-edit` に替える（足した材料の推定は終わらない）

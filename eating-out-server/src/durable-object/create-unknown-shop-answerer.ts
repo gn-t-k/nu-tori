@@ -6,7 +6,7 @@ import { composeDailyLimitAnswer } from "../domain/compose-daily-limit-answer";
 import { computeRetryAfterSeconds } from "../domain/compute-retry-after-seconds";
 import { normalizeName } from "../domain/normalize-name";
 import { retryDays } from "../domain/retry-days";
-import type { SearchAnswer } from "../domain/search-answer";
+import type { AnswerWithoutItems } from "../domain/search-answer";
 import type { ShopIdentifier } from "../domain/shop-identifier";
 import { reportException } from "../observability/report-exception";
 import { reportProblem } from "../observability/report-problem";
@@ -20,7 +20,11 @@ import type { StopChecks } from "./read-stops";
 
 const { lookupMisses, lookups } = catalogTables;
 
-export type AnswerUnknownShop = (words: string, stopChecks: StopChecks, now: Date) => SearchAnswer;
+export type AnswerUnknownShop = (
+  words: string,
+  stopChecks: StopChecks,
+  now: Date,
+) => AnswerWithoutItems;
 
 export const createUnknownShopAnswerer = (
   ctx: DurableObjectState,
@@ -70,12 +74,12 @@ export const createUnknownShopAnswerer = (
   };
 };
 
-const composeUnknownShop = (now: Date): SearchAnswer => ({
+const composeUnknownShop = (now: Date): AnswerWithoutItems => ({
   answer: "not_found",
   reason: "unknown_shop",
   retryAfterSeconds: computeRetryAfterSeconds({ days: retryDays.unknownShop, failedAt: now }, now),
 });
 
-const pending: SearchAnswer = { answer: "pending", retryAfterSeconds: 60 };
+const pending: AnswerWithoutItems = { answer: "pending", retryAfterSeconds: 60 };
 const failureLabel = "店の見分けに失敗した";
 const maximumRunningLookups = 5;

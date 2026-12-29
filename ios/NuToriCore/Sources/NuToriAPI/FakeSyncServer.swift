@@ -1034,6 +1034,8 @@
                     }
                 case .updateMealReminderSetting(_, let settingsId, let remindsMeals):
                     changeAccountSettings(id: settingsId) { $0.remindsMeals = remindsMeals }
+                case .updateWeightReminderSetting(_, let settingsId, let remindsWeight):
+                    changeAccountSettings(id: settingsId) { $0.remindsWeight = remindsWeight }
                 case .createUsualDishMeal, .enterIngredient, .deleteIngredient,
                     .estimateDishIngredient, .retryMealEstimation:
                     return
@@ -1196,6 +1198,15 @@
                                 estimatedGrams: question.estimatedGrams,
                                 choices: question.choices,
                                 answer: .init(grams: grams, rememberedNoteId: noteId))))
+                case .answerMissingMealQuestion(_, let questionId, let answer):
+                    guard
+                        case .missingMealQuestion(let question) = entries[write.recordKey]?.change
+                    else { return }
+                    put(
+                        .missingMealQuestion(
+                            SyncedMissingMealQuestion(
+                                id: questionId, slot: question.slot, askedOn: question.askedOn,
+                                missingDayCount: question.missingDayCount, answer: answer)))
                 case .respondNotice(_, _, let response):
                     guard case .notice(let notice) = entries[write.recordKey]?.change else {
                         return
@@ -1217,7 +1228,7 @@
                     ?? SyncedAccountSettings(
                         id: id, sendsUsageData: true, showsMealFeedback: nil,
                         remembersFromConversation: nil, remembersHealthConditions: nil,
-                        remindsMeals: nil)
+                        remindsMeals: nil, remindsWeight: nil)
                 change(&settings)
                 put(.accountSettings(settings))
             }

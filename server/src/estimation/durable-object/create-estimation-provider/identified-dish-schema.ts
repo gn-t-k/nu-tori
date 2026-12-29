@@ -25,3 +25,14 @@ export const identifiedDishSchema = z.object({
     }),
   ),
 });
+
+export const identifiedShopDishSchema = identifiedDishSchema.extend({
+  shopItem: z
+    .object({
+      shop: z.string(),
+      item: z.string(),
+      size: z.string().nullable(),
+      servings: z.number(),
+    })
+    .nullable(),
+});

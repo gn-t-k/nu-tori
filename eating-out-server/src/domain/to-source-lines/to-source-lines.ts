@@ -67,4 +67,4 @@ const writeLine = (cells: readonly SourceCell[]): string =>
 const gapBetween = (left: SourceCell, right: SourceCell): number => right.x - (left.x + left.width);
 
 const touchingGap = 0.15;
-const columnGap = 0.8;
+export const columnGap = 0.8;

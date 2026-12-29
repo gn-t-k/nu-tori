@@ -49,6 +49,7 @@
                 .updatePersonalNoteReadingSetting(let writeId, _, _),
                 .updateHealthConditionNoteSetting(let writeId, _, _),
                 .updateMealReminderSetting(let writeId, _, _),
+                .updateWeightReminderSetting(let writeId, _, _),
                 .createMeal(let writeId, _, _), .createUsualDishMeal(let writeId, _),
                 .updateMeal(let writeId, _, _),
                 .deleteMeal(let writeId, _), .retryMealEstimation(let writeId, _),
@@ -65,7 +66,8 @@
                 .answerPersonalNoteQuestion(let writeId, _, _, _),
                 .undoPersonalNoteChange(let writeId, _, _),
                 .undoMealCorrections(let writeId, _),
-                .answerAmountQuestion(let writeId, _, _):
+                .answerAmountQuestion(let writeId, _, _),
+                .answerMissingMealQuestion(let writeId, _, _):
                 writeId
             }
         }

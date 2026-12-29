@@ -102,41 +102,55 @@ struct TimelineSnapshotTests {
         }
     }
 
-    @Suite("食事の通知の切り方の案内")
-    struct MealReminderGuidance {
-        let notifiedAt: Date
+    @Suite("通知の切り方の案内")
+    struct ReminderGuidance {
+        let history: ReminderHistory
         let timeZone: TimeZone
 
         init() throws {
-            notifiedAt = try Date("2026-11-02T08:00:00+09:00", strategy: .iso8601)
+            history = ReminderHistory(
+                lastOpenedAt: nil,
+                meals: try Self.notified(at: "2026-11-02T13:00:00+09:00"),
+                weight: try Self.notified(at: "2026-11-02T08:00:00+09:00"))
             timeZone = try #require(TimeZone(identifier: "Asia/Tokyo"))
         }
 
-        @Test("最初の通知が届いた時刻の所に、1つだけ並べること")
+        private static func notified(at time: String) throws -> ReminderHistory.Notifications {
+            ReminderHistory.Notifications(
+                scheduledFireDates: [], firstNotifiedAt: try Date(time, strategy: .iso8601),
+                lastNotifiedAt: nil)
+        }
+
+        @Test("食事と体重それぞれの、最初の通知が届いた時刻の所に、1つずつ並べること")
         func placesAtNotifiedTime() throws {
-            let guide = try #require(
-                MealReminderGuide(
-                    firstNotifiedAt: notifiedAt, settings: nil, timeZone: timeZone))
+            let guides = ReminderGuide.guides(history: history, settings: nil, timeZone: timeZone)
+            let meals = try #require(guides.first { $0.topic == .meals })
+            let weight = try #require(guides.first { $0.topic == .weight })
             let lunch = try MealCard.fixture(
                 eatenAt: "2026-11-02T11:50:00+09:00", status: .estimated)
-            let snapshot = try TimelineSnapshot.fixture(
-                meals: [lunch], mealReminderGuide: guide)
+            let snapshot = try TimelineSnapshot.fixture(meals: [lunch], reminderGuides: guides)
 
             #expect(
                 snapshot.timeline?.days.flatMap(\.items) == [
-                    .mealReminderGuide(guide), .meal(lunch),
+                    .reminderGuide(weight), .meal(lunch), .reminderGuide(meals),
                 ])
         }
 
-        @Test("まだ届いていないときと、オフにしたあとは、出さないこと")
-        func hidesWithoutNeed() {
+        @Test("まだ届いていないあいだは、出さないこと")
+        func hidesBeforeFirstNotification() {
             #expect(
-                MealReminderGuide(firstNotifiedAt: nil, settings: nil, timeZone: timeZone) == nil)
-            #expect(
-                MealReminderGuide(
-                    firstNotifiedAt: notifiedAt,
-                    settings: .fixture(sendsUsageData: true, remindsMeals: false),
-                    timeZone: timeZone) == nil)
+                ReminderGuide.guides(history: .empty, settings: nil, timeZone: timeZone).isEmpty)
+        }
+
+        @Test("片方をオフにすると、もう片方の案内だけが残ること")
+        func hidesOnlyTurnedOff() {
+            func topics(_ settings: AccountSettings) -> [ReminderTopic] {
+                ReminderGuide.guides(history: history, settings: settings, timeZone: timeZone)
+                    .map(\.topic)
+            }
+
+            #expect(topics(.fixture(sendsUsageData: true, remindsMeals: false)) == [.weight])
+            #expect(topics(.fixture(sendsUsageData: true, remindsWeight: false)) == [.meals])
         }
     }
 

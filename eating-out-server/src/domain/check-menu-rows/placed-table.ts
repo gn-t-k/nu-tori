@@ -1,7 +1,9 @@
 import type { SourceCell } from "../source-page";
 import type { Column, HeadedCell } from "./create-column";
 import type { LabelMatcher } from "./create-label-matcher";
+import type { OwnerFinder } from "./create-owner-finder";
 import type { PortionReader } from "./create-portion-reader";
+import type { RowMatcher } from "./create-row-matcher";
 import type { Nutrient } from "./heading-words";
 import { readNumbers } from "./index-lines";
 import type { SectionedTable } from "./is-section-of-another-row";
@@ -15,8 +17,11 @@ export type PlacedTable = SectionedTable & {
   sizes: ReadonlySet<string>;
   sizesByItemName: ReadonlyMap<string, readonly string[]>;
   columns: Record<Nutrient, Column>;
+  valueColumns: Record<Nutrient, Column>;
   otherColumns: ReadonlyMap<string, Column>;
   readPortion: PortionReader;
+  matchesRow: RowMatcher;
+  ownerFinder: OwnerFinder;
   isWritten: (text: string) => boolean;
 };
 

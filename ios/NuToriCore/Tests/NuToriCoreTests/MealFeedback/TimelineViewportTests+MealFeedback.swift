@@ -18,7 +18,7 @@ extension TimelineViewportTests {
                         goalRecords: .fixture(), rejectedLines: [], meals: [card], notices: [],
                         usualWeighingTime: nil,
                         undelivered: .none, conversation: .none, subscriptionNotices: [],
-                        mealFeedbacks: feedbacks, mealReminderGuide: nil),
+                        mealFeedbacks: feedbacks, reminderGuides: []),
                     firstDay: TimelineViewportTests.today, today: TimelineViewportTests.today
                 ).days
             }

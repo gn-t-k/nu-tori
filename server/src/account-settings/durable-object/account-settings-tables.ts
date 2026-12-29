@@ -74,6 +74,21 @@ const mealReminderSettingChanges = sqliteTable("meal_reminder_setting_changes", 
   remindsMeals: integer("reminds_meals", { mode: "boolean" }).notNull(),
 });
 
+const weightReminderSettings = sqliteTable("weight_reminder_settings", {
+  accountSettingsId: text("account_settings_id")
+    .$type<RecordId>()
+    .primaryKey()
+    .references(() => accountSettings.id),
+  remindsWeight: integer("reminds_weight", { mode: "boolean" }).notNull(),
+});
+
+const weightReminderSettingChanges = sqliteTable("weight_reminder_setting_changes", {
+  syncWriteReceiptId: text("sync_write_receipt_id")
+    .primaryKey()
+    .references(() => syncLedgerTables.syncWriteReceipts.id),
+  remindsWeight: integer("reminds_weight", { mode: "boolean" }).notNull(),
+});
+
 export const accountSettingsTables = {
   accountSettings,
   accountSettingChanges,
@@ -85,4 +100,6 @@ export const accountSettingsTables = {
   healthConditionNoteSettingChanges,
   mealReminderSettings,
   mealReminderSettingChanges,
+  weightReminderSettings,
+  weightReminderSettingChanges,
 };

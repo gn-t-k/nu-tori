@@ -125,7 +125,7 @@ public actor SyncEngine {
             showsMealFeedback: current?.showsMealFeedback,
             remembersFromConversation: current?.remembersFromConversation,
             remembersHealthConditions: current?.remembersHealthConditions,
-            remindsMeals: current?.remindsMeals)
+            remindsMeals: current?.remindsMeals, remindsWeight: current?.remindsWeight)
     }
 
     private func settingShowsMealFeedback(_ showsMealFeedback: Bool) async throws -> SyncBoxResult {
@@ -186,6 +186,14 @@ public actor SyncEngine {
         try await save(
             settings,
             enqueuing: .updateMealReminderSetting(id: settings.id, remindsMeals: remindsMeals))
+    }
+
+    private func setRemindsWeight(_ remindsWeight: Bool) async throws {
+        var settings = try await accountSettings()
+        settings.remindsWeight = remindsWeight
+        try await save(
+            settings,
+            enqueuing: .updateWeightReminderSetting(id: settings.id, remindsWeight: remindsWeight))
     }
 
     private func save(_ settings: AccountSettings, enqueuing write: AccountSettingsWrite)
@@ -301,6 +309,20 @@ public actor SyncEngine {
             SyncBoxResult(
                 enqueuing: (correction?.enqueuing ?? []) + answer.enqueuing,
                 kindChanges: (correction?.kindChanges ?? []) + answer.kindChanges))
+    }
+
+    private func answerMissingMealQuestion(
+        id questionId: UUID, _ answer: MissingMealQuestion.Answer?
+    ) async throws -> Written {
+        guard
+            let question = try await store.missingMealQuestions().first(where: {
+                $0.id == questionId
+            })
+        else { throw UnknownRecordError(recordId: questionId) }
+        return try await apply(
+            MissingMealQuestionSyncing().answering(
+                question, answer,
+                enqueuing: pending(.answer(questionId: questionId, answer: answer))))
     }
 
     private func apply(_ result: SyncBoxResult?) async throws -> Written {
@@ -647,6 +669,9 @@ public actor SyncEngine {
         case .setRemindsMeals(let remindsMeals):
             try await setRemindsMeals(remindsMeals)
             return .written(recordCount: 1)
+        case .setRemindsWeight(let remindsWeight):
+            try await setRemindsWeight(remindsWeight)
+            return .written(recordCount: 1)
         case .addPersonalNote(let typedBody):
             return try await addPersonalNote(typedBody)
         case .rewritePersonalNote(let note, let typedBody):
@@ -662,6 +687,8 @@ public actor SyncEngine {
             return try await undoMealCorrections(aiUtteranceId: aiUtteranceId)
         case .answerAmountQuestion(let question, let grams):
             return try await answerAmountQuestion(ofMeal: question.mealId, grams: grams)
+        case .answerMissingMealQuestion(let question, let answer):
+            return try await answerMissingMealQuestion(id: question.id, answer)
         }
     }
 
@@ -834,6 +861,17 @@ public actor SyncEngine {
     }
 
     private func pullChanges() async throws -> SyncResult.StopReason? {
+        do {
+            let stoppedBy = try await pullPages()
+            await store.showHeld()
+            return stoppedBy
+        } catch {
+            await store.showHeld()
+            throw error
+        }
+    }
+
+    private func pullPages() async throws -> SyncResult.StopReason? {
         var state = try await syncStateReadingCurrentKinds()
         while true {
             let clientState = await clientState(pendingWrites: try await store.pendingEntries())
@@ -868,7 +906,8 @@ public actor SyncEngine {
                 )
                 try await writingCache {
                     try await store.apply(
-                        SyncBoxResult(kindChanges: ownedChanges, syncState: state))
+                        SyncBoxResult(kindChanges: ownedChanges, syncState: state),
+                        showingOnly: Self.kindsShownBeforePullEnds(in: page.changes))
                 }
                 await discardPhotos(ofDeletedMealsIn: page.changes)
                 exportToHealth(revised)
@@ -884,6 +923,10 @@ public actor SyncEngine {
                 return .rateLimited
             }
         }
+    }
+
+    private static func kindsShownBeforePullEnds(in changes: [SyncChange]) -> Set<RecordKindName> {
+        MealSyncing().current(from: changes).removedMealIds.isEmpty ? [.notice] : [.notice, .meal]
     }
 
     private func syncStateReadingCurrentKinds() async throws -> SyncState {

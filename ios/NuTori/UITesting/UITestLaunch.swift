@@ -18,6 +18,7 @@
         let dayPassesOnReturn: Bool
         let cacheHoldsRecords: Bool
         let mealReminderNotified: Bool
+        let weightReminderNotified: Bool
         let listingReplyLineCount: Int
         let pullsUntilMealEstimated: Int
         let localServer: LocalServer?
@@ -76,6 +77,7 @@
                 dayPassesOnReturn: environment["UI_TEST_DAY_PASSES_ON_RETURN"] != nil,
                 cacheHoldsRecords: environment["UI_TEST_CACHE_HOLDS_RECORDS"] != nil,
                 mealReminderNotified: environment["UI_TEST_MEAL_REMINDER_NOTIFIED"] != nil,
+                weightReminderNotified: environment["UI_TEST_WEIGHT_REMINDER_NOTIFIED"] != nil,
                 listingReplyLineCount: environment["UI_TEST_LISTING_REPLY_LINE_COUNT"].flatMap(
                     Int.init) ?? 0,
                 pullsUntilMealEstimated: environment["UI_TEST_MEAL_ESTIMATION_PULLS"].flatMap(
@@ -215,7 +217,7 @@
                         ) as any HealthStore : UnresponsiveHealthStore(),
                     startBackgroundDelivery: { _ in },
                     reminderCenter: UITestReminderCenter(),
-                    mealReminderHistory: seededMealReminderHistory(clock: clock),
+                    reminderHistory: seededReminderHistory(clock: clock),
                     subscriptionStore: subscriptionStore,
                     camera: UITestCamera()
                 )
@@ -360,6 +362,7 @@
             case goalSetup = "goal-setup"
             case goalSetupMissingValues = "goal-setup-missing-values"
             case weeklyReview = "weekly-review"
+            case weeklyReviewMissingMeal = "weekly-review-missing-meal"
             case goalAchieved = "goal-achieved"
             case appStoreRating = "app-store-rating"
             case subscriptionExpired = "subscription-expired"
@@ -370,7 +373,9 @@
             case usualDishesLearning = "usual-dishes-learning"
             case listingSample = "listing-sample"
             case listingSamplePhotoEstimated = "listing-sample-photo-estimated"
+            case listingSampleNutritionLabel = "listing-sample-nutrition-label"
             case listingSampleTextMeal = "listing-sample-text-meal"
+            case listingSampleBeforeDinner = "listing-sample-before-dinner"
             case listingSampleBeforeWeighing = "listing-sample-before-weighing"
             case listingSampleBeforeGoal = "listing-sample-before-goal"
         }
@@ -382,17 +387,18 @@
             return (localServer.sessionToken, localServer.accountId)
         }
 
-        private func seededMealReminderHistory(clock: DeviceClock)
-            -> UserDefaultsMealReminderHistoryStore
+        private func seededReminderHistory(clock: DeviceClock)
+            -> UserDefaultsReminderHistoryStore
         {
-            let store = UserDefaultsMealReminderHistoryStore(
+            let store = UserDefaultsReminderHistoryStore(
                 defaults: UserDefaults(suiteName: "app.nu-tori.ui-test.\(UUID().uuidString)")!)
-            if mealReminderNotified {
-                store.write(
-                    MealReminderHistory(
-                        lastOpenedAt: nil, scheduledFireDates: [],
-                        firstNotifiedAt: clock.now().addingTimeInterval(-60), lastNotifiedAt: nil))
-            }
+            let notified = ReminderHistory.Notifications(
+                scheduledFireDates: [], firstNotifiedAt: clock.now().addingTimeInterval(-60),
+                lastNotifiedAt: nil)
+            store.write(
+                ReminderHistory(
+                    lastOpenedAt: nil, meals: mealReminderNotified ? notified : .none,
+                    weight: weightReminderNotified ? notified : .none))
             return store
         }
 

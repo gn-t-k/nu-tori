@@ -1,9 +1,9 @@
 import Foundation
 import NuToriCore
-import SwiftData
 import SwiftUI
 
 struct TimelineScreenContainer: View {
+    let cache: TimelineCache
     let clock: DeviceClock
     let rejectedLines: [RejectedLine]
     let pendingAppearance: PendingAppearance
@@ -11,7 +11,7 @@ struct TimelineScreenContainer: View {
     let reminderLanding: ReminderLanding?
     let noteReminderLanded: () -> Void
     let quickStart: QuickStart?
-    let firstMealReminderAt: Date?
+    let reminderHistory: ReminderHistory
     let noteQuickStarted: () -> Void
     let requestNotificationPermission: () async -> Void
     let prepareWeightEntry: () async -> Void
@@ -25,8 +25,20 @@ struct TimelineScreenContainer: View {
     let holdsMealOriginals: (_ mealId: UUID) async -> Bool
 
     var body: some View {
+        if let records = cache.records {
+            timeline(of: records)
+        } else {
+            Color(.systemGroupedBackground)
+                .ignoresSafeArea()
+        }
+    }
+
+    @State private var mealsRecordedHere: Set<UUID> = []
+    @State private var mealCards = LatestMealCards()
+
+    private func timeline(of records: TimelineCacheRecords) -> some View {
         TimelineScreen(
-            snapshot: snapshot,
+            snapshot: snapshot(of: records),
             now: clock.now,
             timeZone: clock.timeZone,
             capture: capture,
@@ -47,96 +59,50 @@ struct TimelineScreenContainer: View {
                 goalSetup.flow, on: .goalScreen, openedOn: goalSetup.place),
             openGoalSetupFlow: goalSetup.open(from:on:)
         )
-        .task(id: cachedMeals.map(\.mealId)) {
-            await readMealsRecordedHere()
+        .task(id: records.meals.map(\.id)) {
+            await readMealsRecordedHere(among: records.meals)
         }
     }
 
-    @Query private var cachedRecords: [CachedWeightRecord]
-    @Query private var syncStates: [CachedSyncState]
-    @Query private var cachedMeals: [CachedMeal]
-    @Query private var cachedEstimationStatuses: [CachedMealEstimationStatus]
-    @Query private var cachedMealFeedbacks: [CachedMealFeedback]
-    @Query private var cachedAmountQuestions: [CachedAmountQuestion]
-    @Query private var cachedAccountSettings: [CachedAccountSettings]
-    @Query private var cachedPersonalNotes: [CachedPersonalNote]
-    @Query private var cachedPersonalNoteReadings: [CachedPersonalNoteReading]
-    @Query private var cachedDishes: [CachedDish]
-    @Query private var cachedDishEstimationStatuses: [CachedDishEstimationStatus]
-    @Query private var cachedIngredients: [CachedIngredient]
-    @Query private var cachedNotices: [CachedNotice]
-    @Query private var cachedGoals: [CachedGoal]
-    @Query private var cachedDailyGuides: [CachedDailyGuide]
-    @Query private var cachedWeeklyReviews: [CachedWeeklyReview]
-    @Query private var cachedExpenditureEstimates: [CachedExpenditureEstimate]
-    @Query private var cachedWeightTrendDays: [CachedWeightTrendDay]
-    @Query private var cachedSentTexts: [CachedSentText]
-    @Query private var cachedSentTextStatuses: [CachedSentTextStatus]
-    @Query private var cachedAiUtterances: [CachedAiUtterance]
-    @Query private var cachedSubscriptionStatuses: [CachedSubscriptionStatus]
-    @Query private var cachedUsualDishes: [CachedUsualDishes]
-    @Query private var cachedUsualWeighingTimes: [CachedUsualWeighingTime]
-    @State private var mealsRecordedHere: Set<UUID> = []
-
-    private var snapshot: TimelineSnapshot {
-        let timeline = timelineRecords
+    private func snapshot(of records: TimelineCacheRecords) -> TimelineSnapshot {
+        let timeline = records.timelineRecords
         return TimelineSnapshot(
-            weightRecords: cachedRecords.compactMap { $0.weightRecord() },
-            weightTrend: CachedWeightTrendDay.weightTrend(of: cachedWeightTrendDays),
-            initialPull: initialPull,
+            weightRecords: records.weightRecords,
+            weightTrend: records.weightTrend,
+            initialPull: records.initialPull,
             rejectedLines: rejectedLines,
-            meals: timeline.mealCards(
-                recordedOnThisDevice: mealsRecordedHere,
+            meals: mealCards.cards(
+                of: records, recordedOnThisDevice: mealsRecordedHere,
                 unsentDishWrites: pendingAppearance.unsentDishWrites),
-            usualDishes: cachedUsualDishes.first?.usualDishes(),
-            notices: cachedNotices.compactMap { $0.notice() },
-            usualWeighingTime: cachedUsualWeighingTimes.first?.usualWeighingTime(),
-            goals: cachedGoals.compactMap { $0.goal() },
-            dailyGuides: cachedDailyGuides.compactMap { $0.dailyGuide() },
-            weeklyReviews: cachedWeeklyReviews.compactMap { $0.record() },
-            expenditureEstimates: cachedExpenditureEstimates.compactMap {
-                $0.expenditureEstimate()
-            },
-            subscriptionStatus: cachedSubscriptionStatuses.first?.subscriptionStatus(),
+            usualDishes: records.usualDishes,
+            notices: records.notices,
+            usualWeighingTime: records.usualWeighingTime,
+            goals: records.goals,
+            dailyGuides: records.dailyGuides,
+            weeklyReviews: records.weeklyReviews,
+            expenditureEstimates: records.expenditureEstimates,
+            subscriptionStatus: records.subscriptionStatus,
             undelivered: pendingAppearance.undelivered,
             conversation: timeline.conversation(streams: replyStreams),
-            mealFeedbacks: cachedMealFeedbacks.map { $0.mealFeedback() },
-            showsMealFeedback: cachedAccountSettings.first?.showsMealFeedback,
-            amountQuestions: cachedAmountQuestions.map { $0.amountQuestion() },
-            personalNoteReadings: cachedPersonalNoteReadings.map { $0.personalNoteReading() },
-            personalNotes: cachedPersonalNotes.map { $0.personalNote() },
-            remembering: RememberingSetting(cachedAccountSettings.first?.accountSettings()),
-            mealReminderGuide: MealReminderGuide(
-                firstNotifiedAt: firstMealReminderAt,
-                settings: cachedAccountSettings.first?.accountSettings(),
+            mealFeedbacks: records.mealFeedbacks,
+            showsMealFeedback: records.accountSettings?.showsMealFeedback,
+            amountQuestions: records.amountQuestions,
+            missingMealQuestions: records.missingMealQuestions,
+            personalNoteReadings: records.personalNoteReadings,
+            personalNotes: records.personalNotes,
+            remembering: RememberingSetting(records.accountSettings),
+            reminderGuides: ReminderGuide.guides(
+                history: reminderHistory,
+                settings: records.accountSettings,
                 timeZone: clock.timeZone()),
             today: clock.today(), now: clock.now(), timeZone: clock.timeZone())
     }
 
-    private var initialPull: TimelineSnapshot.InitialPull {
-        guard let state = syncStates.first, state.hasCompletedInitialPull else {
-            return .inProgress
-        }
-        return .completed(startedDay: state.startedOn.flatMap(CalendarDay.init(yearMonthDay:)))
-    }
-
-    private var timelineRecords: TimelineRecords {
-        TimelineRecords(
-            meals: cachedMeals.compactMap { $0.meal() },
-            mealEstimationStatuses: cachedEstimationStatuses.compactMap { $0.record() },
-            dishes: cachedDishes.map { $0.dish() },
-            dishEstimationStatuses: cachedDishEstimationStatuses.compactMap { $0.record() },
-            ingredients: cachedIngredients.compactMap { $0.ingredient() },
-            sentTexts: cachedSentTexts.compactMap { $0.sentText() },
-            sentTextStatuses: cachedSentTextStatuses.compactMap { $0.record() },
-            replies: cachedAiUtterances.map { $0.aiUtterance() })
-    }
-
-    private func readMealsRecordedHere() async {
+    private func readMealsRecordedHere(among meals: [Meal]) async {
         var recordedHere: Set<UUID> = []
-        for mealId in cachedMeals.map(\.mealId) {
-            if await holdsMealOriginals(mealId) {
-                recordedHere.insert(mealId)
+        for meal in meals {
+            if await holdsMealOriginals(meal.id) {
+                recordedHere.insert(meal.id)
             }
         }
         mealsRecordedHere = recordedHere

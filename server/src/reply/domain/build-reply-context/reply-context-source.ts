@@ -1,5 +1,6 @@
 import type { AiUtterance } from "../../../ai-utterance/domain/ai-utterance";
 import type { DailyGuide } from "../../../daily-guide/domain/daily-guide";
+import type { DaySituationSource } from "../../../day-situation/domain";
 import type { RecordId } from "../../../domain/record-id";
 import type { ExpenditureEstimate } from "../../../expenditure-estimate/domain/expenditure-estimate";
 import type { Goal } from "../../../goal/domain/goal";
@@ -18,6 +19,7 @@ export type ReplyContextSource = {
     replyRequest: { aiUtterance: AiUtterance | undefined } | undefined;
   }[];
   meals: readonly MealContents[];
+  daySource: DaySituationSource;
   mealFeedbacks: readonly { mealId: RecordId; body: string; writtenAt: Date }[];
   weightRecords: readonly WeightRecord[];
   weightTrend: WeightTrend;
