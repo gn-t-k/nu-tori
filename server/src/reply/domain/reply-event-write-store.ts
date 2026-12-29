@@ -1,26 +1,14 @@
-import type { MealCorrection } from "../../ai-utterance/domain/meal-correction";
-import type { LlmAttemptConclusion } from "../../domain/llm-attempt-conclusion";
 import type { RecordId } from "../../domain/record-id";
-import type { ReplyHaltReason } from "../../sent-text-status/domain/sent-text-status";
-import type { ReplyRequest } from "./reply-request";
+import type { ReplyEvents } from "./reply-events";
 
 export type ReplyEventWriteStore = {
-  insertRequest: (request: ReplyRequest) => void;
-  insertHalt: (halt: { requestId: RecordId; haltedAt: Date; reason: ReplyHaltReason }) => void;
-  insertGeneration: (generation: { id: RecordId; requestId: RecordId; startedAt: Date }) => void;
-  insertAttempt: (attempt: { id: RecordId; generationId: RecordId; attemptedAt: Date }) => void;
-  insertAttemptResult: (attemptResult: {
-    attemptId: RecordId;
-    endedAt: Date;
-    conclusion: LlmAttemptConclusion;
-  }) => void;
-  insertUtterance: (utterance: {
-    generationId: RecordId;
-    body: string;
-    mealIds: readonly RecordId[];
-    mealCorrections: readonly MealCorrection[];
-  }) => void;
-  insertAbandonment: (abandonment: { generationId: RecordId; abandonedAt: Date }) => void;
+  insertRequest: (request: ReplyEvents["request"]) => void;
+  insertHalt: (halt: ReplyEvents["halt"]) => void;
+  insertGeneration: (generation: ReplyEvents["generation"]) => void;
+  insertAttempt: (attempt: ReplyEvents["attempt"]) => void;
+  insertAttemptResult: (attemptResult: ReplyEvents["attemptResult"]) => void;
+  insertUtterance: (utterance: ReplyEvents["utterance"]) => void;
+  insertAbandonment: (abandonment: ReplyEvents["abandonment"]) => void;
   findSentTextIdOfRequest: (requestId: RecordId) => RecordId | undefined;
   findSentTextIdOfGeneration: (generationId: RecordId) => RecordId | undefined;
   hasGeneration: (requestId: RecordId) => boolean;
