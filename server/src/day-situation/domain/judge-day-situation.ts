@@ -3,8 +3,8 @@ import { compareEatenOrder } from "../../meal/domain/compare-eaten-order";
 import {
   computeMealSlot,
   findPassedMainSlots,
-  findUpcomingMainSlots,
   mainMealSlots,
+  type MealSlot,
 } from "../../meal/domain/meal-slot";
 import type { DaySituation, SituationMeal } from "./day-situation";
 import type { DaySituationSource } from "./day-situation-source";
@@ -31,9 +31,10 @@ export const judgeDaySituation = ({
     .filter(({ daysAgo }) => daysAgo > 0)
     .map(({ daysAgo, slot, dishes }) => ({ daysAgo, slot, dishes }))
     .toReversed();
-  const unrecordedSlots = findPassedMainSlots(localTime).filter(
-    (passed) => !mealsToday.some(({ slot }) => slot === passed),
-  );
+  const isRecorded = (mainSlot: MealSlot): boolean =>
+    mealsToday.some(({ slot }) => slot === mainSlot);
+  const unrecordedSlots = findPassedMainSlots(localTime).filter((slot) => !isRecorded(slot));
+  const currentSlot = computeMealSlot(localTime);
   const dayTotal = sumMealNutrition(mealsToday);
   const guide = dailyGuide === undefined ? undefined : roundNutrition(dailyGuide);
   return {
@@ -51,7 +52,12 @@ export const judgeDaySituation = ({
     dayTotal,
     guide,
     upcoming: judgeUpcomingMeals({
-      slots: findUpcomingMainSlots(localTime),
+      slots: mainMealSlots
+        .filter(
+          ({ slot, startsAt }) =>
+            startsAt > localTime || (slot === currentSlot && !isRecorded(slot)),
+        )
+        .map(({ slot }) => slot),
       hasUnrecordedSlots: unrecordedSlots.length > 0,
       mealsToday,
       pastMealsNewestFirst,

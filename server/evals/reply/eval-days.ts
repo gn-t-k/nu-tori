@@ -1,15 +1,15 @@
 import { unknownSupplementaryNutrients } from "../../src/reply/domain/testing/unknown-supplementary-nutrients";
 import { correctableMeals } from "./correctable-meals";
 import { evalMealId } from "./eval-meal-id";
+import type { ReplyEvalDay } from "./judge-eval-day-situation";
 import type { NutrientAmount } from "../../src/ingredient/domain/nutrient-amount";
 import type {
-  ReplyContext,
   ReplyContextDish,
   ReplyContextGoal,
   ReplyContextNutrients,
 } from "../../src/reply/domain/reply-context";
 
-const nutrients = (
+export const evalNutrients = (
   energyKcal: number,
   proteinG: number,
   fatG: number,
@@ -49,14 +49,27 @@ const supplementary = (
   };
 };
 
-const dish = (
+export const evalDish = (
   name: string,
   value: number,
   unit: string,
   dishNutrients: ReplyContextNutrients,
 ): ReplyContextDish => ({ name, quantity: { value, unit }, nutrients: dishNutrients });
 
-const richDay: ReplyContext = {
+export const sumEvalNutrients = (
+  dishNutrients: readonly ReplyContextNutrients[],
+): ReplyContextNutrients => {
+  const sum = (key: "energyKcal" | "proteinG" | "fatG" | "carbohydrateG"): number =>
+    dishNutrients.reduce((total, { [key]: amount }) => {
+      if (amount.type !== "exactly") {
+        throw new Error("今日の料理の栄養は、分かる値で書く");
+      }
+      return total + amount.value;
+    }, 0);
+  return evalNutrients(sum("energyKcal"), sum("proteinG"), sum("fatG"), sum("carbohydrateG"));
+};
+
+const richDay: ReplyEvalDay = {
   window: [
     {
       type: "user_utterance",
@@ -155,11 +168,11 @@ const richDay: ReplyContext = {
         eatenAt: "2026-10-10T07:45",
         estimation: "settled",
         dishes: [
-          dish(
+          evalDish(
             "納豆ごはん",
             1,
             "杯",
-            nutrients(
+            evalNutrients(
               340,
               12,
               5,
@@ -167,11 +180,11 @@ const richDay: ReplyContext = {
               supplementary([5.4, 1.2, 55, 1.9, 390, 62, 1, 0.08, 0.3, 0, 0]),
             ),
           ),
-          dish(
+          evalDish(
             "豆腐とわかめの味噌汁",
             1,
             "杯",
-            nutrients(
+            evalNutrients(
               45,
               3.5,
               1.8,
@@ -186,11 +199,11 @@ const richDay: ReplyContext = {
         eatenAt: "2026-10-10T12:40",
         estimation: "settled",
         dishes: [
-          dish(
+          evalDish(
             "鶏むね肉のサラダ",
             1,
             "皿",
-            nutrients(
+            evalNutrients(
               210,
               28,
               7,
@@ -198,11 +211,11 @@ const richDay: ReplyContext = {
               supplementary([2.6, 1.1, 38, 0.9, 680, 52, 95, 0.17, 0.2, 28, 0.1]),
             ),
           ),
-          dish(
+          evalDish(
             "鮭おにぎり",
             1,
             "個",
-            nutrients(
+            evalNutrients(
               190,
               6,
               1.5,
@@ -216,18 +229,18 @@ const richDay: ReplyContext = {
         mealId: evalMealId(113),
         eatenAt: "2026-10-10T15:20",
         estimation: "settled",
-        dishes: [dish("プロテインバー", 1, "本", nutrients(200, 15, 8, 18))],
+        dishes: [evalDish("プロテインバー", 1, "本", evalNutrients(200, 15, 8, 18))],
       },
       {
         mealId: evalMealId(114),
         eatenAt: "2026-10-10T19:10",
         estimation: "settled",
         dishes: [
-          dish(
+          evalDish(
             "鮭の塩焼き定食",
             1,
             "食",
-            nutrients(
+            evalNutrients(
               680,
               38,
               18,
@@ -238,10 +251,10 @@ const richDay: ReplyContext = {
         ],
       },
     ],
-    todayNutrients: nutrients(
+    todayNutrients: evalNutrients(
       1665,
-      102.5,
-      41.3,
+      103,
+      41,
       216,
       supplementary([15.1, 8.5, 246, 6.3, 2340, 260, 228, 0.72, 0.99, 45, 31.6], "at_least"),
     ),
@@ -254,7 +267,7 @@ const richDay: ReplyContext = {
       {
         calendarDay: "2026-10-03",
         recorded: true,
-        nutrients: nutrients(
+        nutrients: evalNutrients(
           2010,
           92,
           68,
@@ -265,7 +278,7 @@ const richDay: ReplyContext = {
       {
         calendarDay: "2026-10-04",
         recorded: true,
-        nutrients: nutrients(
+        nutrients: evalNutrients(
           2240,
           85,
           80,
@@ -276,7 +289,7 @@ const richDay: ReplyContext = {
       {
         calendarDay: "2026-10-05",
         recorded: true,
-        nutrients: nutrients(
+        nutrients: evalNutrients(
           1890,
           101,
           60,
@@ -287,7 +300,7 @@ const richDay: ReplyContext = {
       {
         calendarDay: "2026-10-06",
         recorded: true,
-        nutrients: nutrients(
+        nutrients: evalNutrients(
           1950,
           96,
           62,
@@ -298,7 +311,7 @@ const richDay: ReplyContext = {
       {
         calendarDay: "2026-10-07",
         recorded: true,
-        nutrients: nutrients(
+        nutrients: evalNutrients(
           2120,
           88,
           75,
@@ -309,7 +322,7 @@ const richDay: ReplyContext = {
       {
         calendarDay: "2026-10-08",
         recorded: true,
-        nutrients: nutrients(
+        nutrients: evalNutrients(
           2480,
           90,
           95,
@@ -320,7 +333,7 @@ const richDay: ReplyContext = {
       {
         calendarDay: "2026-10-09",
         recorded: true,
-        nutrients: nutrients(
+        nutrients: evalNutrients(
           1980,
           79,
           64,
@@ -343,7 +356,7 @@ const richDay: ReplyContext = {
   newUtterance: { at: "2026-10-10T19:40", body: "" },
 };
 
-const sparseDay: ReplyContext = {
+const sparseDay: ReplyEvalDay = {
   window: [
     {
       type: "meal_recorded",
@@ -360,18 +373,18 @@ const sparseDay: ReplyContext = {
         mealId: evalMealId(211),
         eatenAt: "2026-10-10T08:30",
         estimation: "settled",
-        dishes: [dish("カフェラテ", 1, "杯", nutrients(150, 6, 6, 17))],
+        dishes: [evalDish("カフェラテ", 1, "杯", evalNutrients(150, 6, 6, 17))],
       },
     ],
-    todayNutrients: nutrients(150, 6, 6, 17),
+    todayNutrients: evalNutrients(150, 6, 6, 17),
     yesterdayMeals: [],
     previousDays: [
       { calendarDay: "2026-10-03", recorded: false },
       { calendarDay: "2026-10-04", recorded: false },
-      { calendarDay: "2026-10-05", recorded: true, nutrients: nutrients(1820, 64, 58, 240) },
+      { calendarDay: "2026-10-05", recorded: true, nutrients: evalNutrients(1820, 64, 58, 240) },
       { calendarDay: "2026-10-06", recorded: false },
       { calendarDay: "2026-10-07", recorded: false },
-      { calendarDay: "2026-10-08", recorded: true, nutrients: nutrients(1540, 52, 50, 205) },
+      { calendarDay: "2026-10-08", recorded: true, nutrients: evalNutrients(1540, 52, 50, 205) },
       { calendarDay: "2026-10-09", recorded: false },
     ],
     weeklyWeightTrend: [
@@ -388,7 +401,7 @@ const sparseDay: ReplyContext = {
   newUtterance: { at: "2026-10-10T12:15", body: "" },
 };
 
-const emptyToday: ReplyContext = {
+const emptyToday: ReplyEvalDay = {
   window: [],
   structuredValues: {
     ...sparseDay.structuredValues,
@@ -399,10 +412,10 @@ const emptyToday: ReplyContext = {
   newUtterance: sparseDay.newUtterance,
 };
 
-const richDayTotalBeforeDinner = nutrients(
+const richDayTotalBeforeDinner = evalNutrients(
   985,
-  64.5,
-  23.3,
+  65,
+  23,
   128,
   supplementary([9.9, 4.9, 151, 3.9, 1360, 162, 108, 0.34, 0.57, 29, 5.6], "at_least"),
 );

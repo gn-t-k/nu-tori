@@ -1,4 +1,5 @@
 import type { NutrientName } from "../../../domain/food-composition/nutrient-name";
+import { type DaySituation, judgeDaySituation } from "../../../day-situation/domain";
 import { findDailyGuideForDay } from "../../../daily-guide/domain/find-daily-guide-for-day";
 import { addDays } from "../../../domain/add-days";
 import { computeCalendarDay } from "../../../domain/compute-calendar-day";
@@ -18,6 +19,7 @@ import { computeDayOfWeek } from "../../../domain/compute-day-of-week";
 import type {
   ReplyContextNutrients,
   ReplyContext,
+  ReplyContextDaySituation,
   ReplyContextGoal,
   ReplyContextStructuredValues,
   ReplyContextWeeklyReview,
@@ -151,6 +153,7 @@ const assembleStructuredValues = (
     sentText,
     showsMealCorrections,
     meals,
+    daySource,
     weightRecords,
     weightTrend,
     personalNotes,
@@ -168,6 +171,7 @@ const assembleStructuredValues = (
     recentMeals.filter(({ day }) => day === wantedDay).map(({ contents }) => contents);
 
   const todayMeals = recentMealsOn("today");
+  const daySituation = selectDaySituation(judgeDaySituation(daySource));
   const lastWeightRecord = weightRecords
     .toSorted((a, b) => a.measuredAt.getTime() - b.measuredAt.getTime())
     .at(-1);
@@ -190,7 +194,9 @@ const assembleStructuredValues = (
         ),
       })),
     })),
-    todayNutrients: todayMeals.length === 0 ? undefined : computeDayNutrients(todayMeals),
+    todayNutrients:
+      todayMeals.length === 0 ? undefined : computeTodayNutrients(todayMeals, daySituation),
+    daySituation,
     yesterdayMeals: recentMealsOn("yesterday").map(({ meal, dishes }) => ({
       mealId: meal.id,
       eatenAt: formatEatenAt(meal),
@@ -353,13 +359,38 @@ const computeNutrients = (
   };
 };
 
+const selectDaySituation = ({
+  unrecordedSlots,
+  dayTotal,
+  guide,
+  upcoming,
+}: DaySituation): ReplyContextDaySituation => ({ unrecordedSlots, dayTotal, guide, upcoming });
+
+const computeTodayNutrients = (
+  todayMeals: readonly MealContents[],
+  { dayTotal }: ReplyContextDaySituation,
+): ReplyContextNutrients => ({
+  ...computeDayNutrients(todayMeals),
+  ...(dayTotal === undefined
+    ? {}
+    : {
+        energyKcal: { type: "exactly", value: dayTotal.energyKcal },
+        proteinG: { type: "exactly", value: dayTotal.protein },
+        fatG: { type: "exactly", value: dayTotal.fat },
+        carbohydrateG: { type: "exactly", value: dayTotal.carbohydrate },
+      }),
+});
+
 const computeDayNutrients = (meals: readonly MealContents[]): ReplyContextNutrients =>
   computeNutrients(
     meals.flatMap(({ dishes }) => dishes.flatMap(({ ingredients }) => ingredients)),
     meals.every(
       ({ estimation, dishes }) =>
         estimation === "settled" &&
-        !dishes.some(({ keepsOnlyAddedIngredients }) => keepsOnlyAddedIngredients),
+        dishes.every(
+          ({ ingredients, keepsOnlyAddedIngredients }) =>
+            ingredients.length > 0 && !keepsOnlyAddedIngredients,
+        ),
     )
       ? undefined
       : markIncomplete,

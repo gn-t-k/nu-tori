@@ -1,5 +1,6 @@
 import { match } from "ts-pattern";
 import nutrientUnits from "../../../../../shared/nutrients.json";
+import type { UpcomingAllowance } from "../../../day-situation/domain";
 import type { Pace } from "../../../goal/domain/compute-pace";
 import type { NutrientAmount } from "../../../ingredient/domain/nutrient-amount";
 import { computeDayOfWeek } from "../../../domain/compute-day-of-week";
@@ -9,6 +10,7 @@ import { replyContextSpan } from "../build-reply-context";
 import type {
   MainNutrients,
   ReplyContext,
+  ReplyContextDaySituation,
   ReplyContextGoal,
   ReplyContextNutrients,
   ReplyContextStructuredValues,
@@ -95,6 +97,8 @@ const renderStructuredValues = (values: ReplyContextStructuredValues): string =>
           `今日の合計: ${formatNutrients(values.todayNutrients)}。${formatSupplementaryNutrients(values.todayNutrients)}`,
         ]),
     "",
+    ...renderDaySituation(values.daySituation),
+    "",
     "## 昨日の食事",
     ...(values.yesterdayMeals.length === 0
       ? ["なし"]
@@ -133,8 +137,56 @@ const renderStructuredValues = (values: ReplyContextStructuredValues): string =>
           ...(values.correctableMeals.length === 0
             ? ["無し"]
             : values.correctableMeals.flatMap(renderCorrectableMeal)),
+          ...values.todayMeals
+            .filter(({ estimation }) => estimation === "awaiting")
+            .map(
+              ({ eatenAt }) =>
+                `- 今日 ${formatTime(eatenAt)} の食事は、推定しているところなので、まだ直せない（終わってからもう一度伝えてもらう）`,
+            ),
         ]),
   ].join("\n");
+
+const renderDaySituation = ({
+  unrecordedSlots,
+  dayTotal,
+  guide,
+  upcoming: { slots, energy },
+}: ReplyContextDaySituation): string[] => [
+  "## 今日の状況（食事の振り返りと、次の食事のアドバイスに使う）",
+  ...unrecordedSlots.map((slot) => `${slot}は記録が無い（食べていないとは限らない）`),
+  ...(guide === undefined ? [] : [`1日の目安との差: ${renderGuideGap(dayTotal, guide)}`]),
+  slots.length === 0
+    ? "次の食事: 明日の朝食（今日は夜の食事まで済んでいる）"
+    : `次の食事: ${slots[0]}の食事（今日の残りは${slots.join("と")}）`,
+  ...(energy === undefined
+    ? []
+    : [`このあとの食事に使える量: ${allowanceTexts[energy.allowance]}`]),
+];
+
+const renderGuideGap = (
+  dayTotal: ReplyContextDaySituation["dayTotal"],
+  guide: NonNullable<ReplyContextDaySituation["guide"]>,
+): string =>
+  dayTotal === undefined
+    ? "栄養の分からない食事があるので、出せない"
+    : [
+        formatRemaining("カロリー", guide.energyKcal - dayTotal.energyKcal, "kcal"),
+        formatRemaining("たんぱく質", guide.protein - dayTotal.protein, "g"),
+        formatRemaining("脂質", guide.fat - dayTotal.fat, "g"),
+        formatRemaining("炭水化物", guide.carbohydrate - dayTotal.carbohydrate, "g"),
+      ].join("、");
+
+const formatRemaining = (label: string, remaining: number, unit: string): string =>
+  remaining < 0
+    ? `${label}は ${-remaining} ${unit} 超えている`
+    : `${label}はあと ${remaining} ${unit}`;
+
+const allowanceTexts: Record<UpcomingAllowance, string> = {
+  less_than_usual: "ふだんより少ない。軽めにするとちょうどよい。「ゆとり」「余裕」とは言わない",
+  as_usual: "ふだんどおりの量でちょうどよい。「ゆとり」「余裕」とは言わない",
+  amply_enough: "ふだんどおりの量に、ゆとりをもって足りる。ふだんより多く食べることはすすめない",
+  unknown: "記録の無い食事があり、食べていれば残りが変わるので、言い切らない",
+};
 
 const renderCorrectableMeal = ({
   mealId,
