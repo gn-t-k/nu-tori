@@ -483,6 +483,42 @@ describe("品名の無い行を、どの品の行と読むか", () => {
       ]).toEqual(Array.from({ length: 7 }, () => ["name_not_on_line"]));
     });
 
+    test("注記の行が1つだけの品は、大きさを書いていない行も受けること", () => {
+      const rows = belowNameRows.map((row) => ({ ...row, size: null }));
+      const [first = belowNameRows[0], ...others] = rows;
+      expect(belowNameSources.map((source) => listReasons(source, [first, ...others]))).toEqual(
+        belowNameSources.map(() => []),
+      );
+      expect(
+        belowNameSources.flatMap((source) => listMissedMistakes(source, [first, ...others])),
+      ).toEqual([]);
+    });
+
+    test("注記の行がほかにあるか、注記に大きさのほかの品があれば、大きさを書いていない行を受けないこと", () => {
+      const large = ["※大盛の場合", "900"];
+      const sources = [
+        table(...singleNoteLines, large),
+        table(...singleNoteLines, ["※器は別売り"], large),
+        table(...singleNoteLines, ["", "900"]),
+        table(...singleNoteLines, ["大", "900"]),
+        [
+          { cells: singleNoteLines.flatMap(lineOf) },
+          { cells: [["品名", "熱量"], large].flatMap(lineOf) },
+        ],
+        ...["※温泉卵の場合", "※温泉卵、並盛の場合", "※見本そば、ライス量「普通」の場合"].map(
+          (note) => table(["品名", "熱量"], ["見本丼"], [note, "700"], ["見本そば", "410"]),
+        ),
+      ];
+      const rows: NonEmpty<MenuRow> = [
+        createRow({ kcal: 700 }),
+        createRow({ name: "見本そば", kcal: 410 }),
+      ];
+      expect(isAccepted(table(...singleNoteLines), rows, rows[0])).toBe(true);
+      expect(sources.map((source) => isAccepted(source, rows, rows[0]))).toEqual(
+        sources.map(() => false),
+      );
+    });
+
     test("品名が折り返しの続きかもしれないときは、受けないこと", () => {
       const html = table(["品名", "熱量"], ["チーズ"], ["見本丼"], ["※並盛の場合", "700"]);
       expect(listReasons(html, createSizes("見本丼", { 並盛: 700 }))).toEqual(["name_not_on_line"]);
@@ -719,6 +755,7 @@ const belowNameRows: NonEmpty<MenuRow> = [
   createRow({ name: "見本そば", kcal: 410, salt: 2.5 }),
   createRow({ name: "ロース見本カレー", size: "並盛", kcal: 1320, salt: 4.6 }),
 ];
+const singleNoteLines = [["品名", "熱量"], ["見本丼"], ["※並盛の場合", "700"]];
 const noteWithSize = "＊ソース、ライス量「普通(300g)」の場合";
 const belowNameLines = [
   ["品名", "熱量", "食塩"],
