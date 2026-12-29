@@ -10,7 +10,7 @@ export const renderIntakeSummary = ({ whole, groups }: IntakeSummary): string =>
           ({ span, ...average }) =>
             `- ${renderSpan(span)}: ${renderAverage(average)}${isDay(span) || !isFromFewDays(average) ? "" : "。日数が少ないので、言い切らない"}`,
         ),
-        "平均は、食事の記録が抜けていない日だけから出している。記録が抜けていそうな日、栄養の分からない食事がある日、今日は入れていない",
+        "平均には、記録が抜けていそうな日、栄養の分からない食事がある日、今日を入れていない",
       ].join("\n");
 
 const isDay = (span: IntakeSummary["groups"][number]["span"]): boolean =>

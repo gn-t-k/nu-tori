@@ -95,9 +95,7 @@ const replyToolRunners = [
         days: summarizedDaysSchema,
         by: z
           .enum(["day", "week", "month", "weekday_or_weekend"])
-          .describe(
-            "区切り方。week は月曜から日曜。weekday_or_weekend は平日と土日の2つに分ける。day は31日まで",
-          ),
+          .describe("区切り方。week は月曜から日曜。day は31日まで"),
       })
       .refine(isListableByDay, "day で区切るのは31日まで"),
     lookUp: ({ summarizeIntake }, query) => renderIntakeSummary(summarizeIntake(query)),

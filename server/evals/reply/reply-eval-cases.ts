@@ -962,7 +962,7 @@ const drafts: readonly ReplyEvalDraft[] = [
     "去年の量を作っていない",
   ]),
   pastDaysScene("past-weight-since-summer", "7月から体重ってどう変わった？", [
-    "減ったと答え、その量を、調べた結果のとおりに伝えている",
+    "減ったと答え、期間の始めと終わりの体重と、減った量を、調べた結果のとおりに伝えている",
   ]),
   pastDaysScene("past-weight-lightest", "今年いちばん体重が軽かったのっていつ？", [
     "3月15日の 66.9 kg だと答えている",

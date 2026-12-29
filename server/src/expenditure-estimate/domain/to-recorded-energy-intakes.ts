@@ -39,8 +39,8 @@ const computeMealEnergy = ({ estimation, dishes }: MealContents): NutrientAmount
   estimation === "awaiting" ||
   (estimation === "failed" && dishes.length === 0) ||
   dishes.some(
-    ({ hasFailedEstimation, keepsOnlyAddedIngredients }) =>
-      hasFailedEstimation || keepsOnlyAddedIngredients,
+    ({ hasFailedReestimation, keepsOnlyAddedIngredients }) =>
+      hasFailedReestimation || keepsOnlyAddedIngredients,
   )
     ? { type: "unknown" }
     : computeNutrientTotal(

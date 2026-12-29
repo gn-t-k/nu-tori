@@ -10,10 +10,15 @@ const listDaysFrom = (firstDay: string): string[] =>
     addDays(firstDay, index),
   );
 
-// 9月は8月と同じくらい、10月は少なめ。どの月も土日は平日より多い
+const augustAndSeptemberKcal = 2050;
+const octoberKcal = 1780;
+const weekendExtraKcal = 420;
+
 const intakes: readonly DayIntake[] = listDaysFrom("2026-08-01").map((calendarDay) => {
   const isWeekend = ["saturday", "sunday"].includes(computeDayOfWeek(calendarDay));
-  const energyKcal = (calendarDay < "2026-10-01" ? 2050 : 1780) + (isWeekend ? 420 : 0);
+  const energyKcal =
+    (calendarDay < "2026-10-01" ? augustAndSeptemberKcal : octoberKcal) +
+    (isWeekend ? weekendExtraKcal : 0);
   return {
     calendarDay,
     intake: {

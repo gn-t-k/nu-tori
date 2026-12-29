@@ -67,6 +67,21 @@ describe("食べた量をまとめる", () => {
     });
   });
 
+  test("期間の途中で朝食をやめても、やめたあとの日を、週の見直しと同じく直前の4週と比べて平均に入れること", async () => {
+    const meals = Array.from({ length: 112 }, (_, index) =>
+      dayOfMeals(index * 10 + 1, addDays("2026-05-04", index), 2000).slice(index < 56 ? 0 : 1),
+    ).flat();
+
+    expect(
+      (
+        await summarize(meals, {
+          days: { firstDay: "2026-05-04", lastDay: "2026-08-23" },
+          by: "month",
+        })
+      ).groups.at(-1),
+    ).toMatchObject({ recordedDayCount: 23, averagedDayCount: 23 });
+  });
+
   test("推定の済んでいない食事がある日と、尋ねた日は、平均に入れないこと", async () => {
     const meals = [
       ...dayOfMeals(1, "2026-09-01", 2000),
