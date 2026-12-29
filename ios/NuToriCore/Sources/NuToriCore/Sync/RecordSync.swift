@@ -39,6 +39,10 @@ public actor RecordSync {
         try await syncRun.join { try await self.runSync() }
     }
 
+    public func cancelSync() async {
+        await syncRun.cancelAndWait()
+    }
+
     public func refreshRecordReminders(after event: RecordReminderWatch.Event) async {
         guard await engines.hasSession(), await engines.signedInAccountId() != nil else { return }
         if await noteToRecordReminderWatch(after: event) {
@@ -385,6 +389,7 @@ public actor RecordSync {
         let result: SyncResult
         do {
             result = try await engine.sync()
+            try Task.checkCancellation()
         } catch is CancellationError {
             throw CancellationError()
         } catch {

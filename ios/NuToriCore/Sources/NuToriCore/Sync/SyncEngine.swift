@@ -714,6 +714,7 @@ public actor SyncEngine {
             } catch  where error.isAppBuildUnsupported {
                 return .appBuildUnsupported
             } catch {
+                try Task.checkCancellation()
                 await errorReporting.report(error, as: .sync)
                 return .unavailable
             }
@@ -847,6 +848,7 @@ public actor SyncEngine {
             } catch  where error.isAppBuildUnsupported {
                 return .appBuildUnsupported
             } catch {
+                try Task.checkCancellation()
                 await errorReporting.report(error, as: .sync)
                 return .unavailable
             }

@@ -28,6 +28,8 @@ struct RootModelDevice {
         reminderCenter: RecordReminderCenterMock = .ok(),
         reminderHistory: MealReminderHistoryStoreMock = .ok(),
         probe: FakeSyncServerProbe? = nil,
+        accountId: String = FakeSyncServer.accountId,
+        appleCredentials: AppleCredentialCheckerMock = .ok(),
         seed: (RecordCacheMock) throws -> Void = { _ in }
     ) throws {
         let clock = SteppingClock()
@@ -64,14 +66,14 @@ struct RootModelDevice {
             store: healthStore,
             startBackgroundDelivery: { _ in })
         let account = SignedInAccount(
-            accountId: FakeSyncServer.accountId, appleUserId: "apple-user-1")
+            accountId: accountId, appleUserId: "apple-user-1")
         let keychain = SessionKeychainMock.ok(token: FakeSyncServer.sessionToken)
         let accountSession = AccountSession(
             client: client,
             keychain: keychain,
             deviceStore: SignInDeviceStoreMock.ok(account: account),
             syncStore: store,
-            appleCredentials: AppleCredentialCheckerMock.ok(),
+            appleCredentials: appleCredentials,
             backgroundTransfers: BackgroundTransferStoreMock.ok(),
             healthAnchors: HealthAnchorStoreMock.ok(),
             analytics: analytics,
