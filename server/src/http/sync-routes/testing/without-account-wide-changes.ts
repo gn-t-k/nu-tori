@@ -6,4 +6,6 @@ const accountWideKinds: readonly string[] = [
   "subscription_status",
   "usual_dishes",
   "usual_dishes_absence",
+  "usual_meal_times",
+  "usual_meal_times_absence",
 ];

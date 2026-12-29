@@ -1,6 +1,6 @@
 import type { MainNutrition } from "../main-nutrition";
 import type { MealFeedbackPriority } from "../meal-feedback-priority";
-import type { MealSlot } from "../meal-slot";
+import type { MealSlot } from "../../../meal/domain/meal-slot";
 import { computeUsualKcal } from "./compute-usual-kcal";
 import type { FeedbackMeal, FeedbackSituation } from "./feedback-situation";
 import { lessThanUsualBelow } from "./judge-upcoming-allowance";

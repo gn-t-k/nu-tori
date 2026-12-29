@@ -170,6 +170,10 @@ export type UsageEvent =
       wasAnswered: boolean;
     }
   | {
+      name: "meal_reminder_setting_changed";
+      remindsMeals: boolean;
+    }
+  | {
       name: "amount_question_asked";
     }
   | {

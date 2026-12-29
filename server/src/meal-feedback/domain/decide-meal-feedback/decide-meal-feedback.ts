@@ -1,7 +1,7 @@
 import { compareEatenOrder } from "../compare-eaten-order";
 import type { MealFeedbackRequest, PastMeal, TodayMeal } from "../meal-feedback-request";
 import type { MealFeedbackSource, MealFeedbackSourceDish } from "../meal-feedback-source";
-import { findPassedMainSlots, findUpcomingMainSlots } from "../meal-slot";
+import { findPassedMainSlots, findUpcomingMainSlots } from "../../../meal/domain/meal-slot";
 import { createFeedbackSituation, type FeedbackMeal } from "./feedback-situation";
 import { judgeUpcomingAllowance } from "./judge-upcoming-allowance";
 import { selectMealFeedbackPriority } from "./select-meal-feedback-priority";

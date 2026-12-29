@@ -2,6 +2,7 @@ import { openEstimationEventWrites } from "../estimation/domain/open-estimation-
 import { writeReplyEvents } from "../reply/domain/write-reply-events";
 import { usualDishesRecordId } from "../usual-dishes/domain/usual-dishes-record-id";
 import { usualDishesSourceRecordTypes } from "../usual-dishes/domain/usual-dishes-source-record-types";
+import { usualMealTimesRecordId } from "../usual-meal-times/domain/usual-meal-times-record-id";
 import { createRecordLedger } from "./create-record-ledger";
 import type { RecordChangeWrites } from "./record-change-writes";
 import type { RecordType } from "./record-type";
@@ -15,9 +16,11 @@ export const writeRecordChangesToStores = <T>(
 ): T => {
   const usualDishesSources: ReadonlySet<RecordType> = new Set(usualDishesSourceRecordTypes);
   let changedUsualDishesSource = false;
+  let changedMeal = false;
   const addChange = (change: RecordChangeTarget<RecordType>): void => {
     ledgerStore.insertRecordChange({ ...change, writeId: undefined });
     changedUsualDishesSource ||= usualDishesSources.has(change.recordType);
+    changedMeal ||= change.recordType === "meal";
   };
   return ledgerStore.transaction(() => {
     const estimation = openEstimationEventWrites(stores, addChange);
@@ -33,6 +36,9 @@ export const writeRecordChangesToStores = <T>(
     estimation.addStatusChanges();
     if (changedUsualDishesSource) {
       addChange({ recordType: "usual_dishes", recordId: usualDishesRecordId });
+    }
+    if (changedMeal) {
+      addChange({ recordType: "usual_meal_times", recordId: usualMealTimesRecordId });
     }
     return result;
   });
