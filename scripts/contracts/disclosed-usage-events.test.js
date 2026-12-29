@@ -2,7 +2,7 @@
 
 const assert = require("node:assert/strict");
 const { describe, it, before } = require("node:test");
-const { findProblems } = require("./disclosed-usage-events");
+const { findProblems } = require("./disclosed-usage-events.js");
 
 const events = (names) => names.map((name) => `  | { name: "${name}"; count: number }\n`).join("");
 

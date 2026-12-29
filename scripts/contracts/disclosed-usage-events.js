@@ -1,4 +1,3 @@
-#!/usr/bin/env node
 "use strict";
 
 const { readFileSync } = require("node:fs");
@@ -8,24 +7,11 @@ const EVENTS = "server/src/domain/usage-event.ts";
 const DISCLOSED = "site/src/pages/privacy-disclosed-usage-events.json";
 const PRIVACY_PAGE = "site/src/pages/privacy-page.tsx";
 
-const main = () => {
-  const args = process.argv.slice(2);
-  if (args.length > 1) {
-    console.error("使い方: scripts/disclosed-usage-events [<リポジトリのルート>]");
-    return 2;
-  }
-  const root = args[0] ?? join(__dirname, "..");
-  const problems = findProblems(
-    readFileSync(join(root, EVENTS), "utf8"),
-    JSON.parse(readFileSync(join(root, DISCLOSED), "utf8")),
-  );
-  for (const problem of problems) console.error(problem);
-  return problems.length === 0 ? 0 : 1;
-};
+const check = (root) => findProblems(readFileSync(join(root, EVENTS), "utf8"), JSON.parse(readFileSync(join(root, DISCLOSED), "utf8")));
 
 const findProblems = (events, disclosed) => {
   const sent = [...events.matchAll(/name: "([a-z_]+)"/g)].map((match) => match[1]);
-  if (sent.length === 0) return [`${EVENTS}: name: "..." の出来事が読めない（scripts/disclosed-usage-events の読み方を直す）`];
+  if (sent.length === 0) return [`${EVENTS}: name: "..." の出来事が読めない（scripts/contracts/disclosed-usage-events.js の読み方を直す）`];
   const undisclosed = sent.filter((name) => !disclosed.includes(name));
   const stale = disclosed.filter((name) => !sent.includes(name));
   return [
@@ -40,6 +26,8 @@ const findProblems = (events, disclosed) => {
   ];
 };
 
-module.exports = { findProblems };
-
-if (require.main === module) process.exitCode = main();
+module.exports = {
+  name: "サーバーが送る利用状況の出来事が、プライバシーポリシーの一覧にあるか",
+  check,
+  findProblems,
+};

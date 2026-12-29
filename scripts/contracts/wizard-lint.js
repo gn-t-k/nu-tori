@@ -1,4 +1,3 @@
-#!/usr/bin/env node
 "use strict";
 
 const { readdirSync, readFileSync, statSync } = require("node:fs");
@@ -8,13 +7,7 @@ const SHELLCHECK_LINE = "# shellcheck disable=SC1087,SC2329";
 const LIBRARY_MARKER = /^# STAGES: author this section/mu;
 const VARIABLE_BEFORE_MULTIBYTE = /\$[A-Za-z_]\w*[^\x00-\x7F]/u;
 
-const main = () => {
-  const args = process.argv.slice(2);
-  if (args.length > 1) {
-    console.error("使い方: scripts/wizard-lint [<リポジトリのルート>]");
-    return 2;
-  }
-  const root = args[0] ?? join(__dirname, "..");
+const check = (root) => {
   const problems = [];
   for (const path of wizards(root)) {
     const lines = readFileSync(join(root, path), "utf8").split("\n");
@@ -33,8 +26,7 @@ const main = () => {
       }
     });
   }
-  for (const problem of problems) console.error(problem);
-  return problems.length === 0 ? 0 : 1;
+  return problems;
 };
 
 const wizards = (root) =>
@@ -43,4 +35,7 @@ const wizards = (root) =>
     .filter((path) => statSync(join(root, path)).isFile() && LIBRARY_MARKER.test(readFileSync(join(root, path), "utf8")))
     .sort();
 
-process.exitCode = main();
+module.exports = {
+  name: "ウィザードが bash 3.2 で動く書き方で、ShellCheck の除外を置いているか",
+  check,
+};

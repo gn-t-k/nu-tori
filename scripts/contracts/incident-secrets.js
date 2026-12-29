@@ -1,4 +1,3 @@
-#!/usr/bin/env node
 "use strict";
 
 const { existsSync, readdirSync, readFileSync } = require("node:fs");
@@ -14,28 +13,17 @@ const CONFIGS = [
   })),
 ];
 
-const main = () => {
-  const args = process.argv.slice(2);
-  if (args.length > 1) {
-    console.error("使い方: scripts/incident-secrets [<リポジトリのルート>]");
-    return 2;
-  }
-  const root = args[0] ?? join(__dirname, "..");
+const check = (root) => {
   const keyTable = keyLeakSection(readFileSync(join(root, doc), "utf8"));
-  if (keyTable === undefined) {
-    console.error(`${doc}: 見出し「${section}」が無い`);
-    return 1;
-  }
+  if (keyTable === undefined) return [`${doc}: 見出し「${section}」が無い`];
   const prefixes = [...keyTable.matchAll(/`([A-Z0-9_]+)\*`/g)].map((match) => match[1]);
   const listed = (name) => new RegExp(`\\b${name}\\b`).test(keyTable) || prefixes.some((prefix) => name.startsWith(prefix));
-  const problems = declaredSecrets(root)
+  return declaredSecrets(root)
     .filter(({ name }) => !listed(name))
     .map(
       ({ name, where }) =>
         `${where}: 秘密の値 ${name} が ${doc} の「鍵が漏れたとき」の表に無い。置き場・発行するところ・漏れたときの危険・入れ替えるときの注意の行を足す`,
     );
-  for (const problem of problems) console.error(problem);
-  return problems.length === 0 ? 0 : 1;
 };
 
 const keyLeakSection = (text) => {
@@ -68,4 +56,7 @@ const requiredSecrets = (text) =>
 
 const secretBindings = (text) => [...text.matchAll(/\b([A-Z0-9_]+)"?\s*:\s*bindings\s*\.\s*secret\b/g)].map((match) => match[1]);
 
-process.exitCode = main();
+module.exports = {
+  name: "秘密の値が、本番で起きたときの手順の鍵の表に載っているか",
+  check,
+};

@@ -1,4 +1,3 @@
-#!/usr/bin/env node
 "use strict";
 
 const { existsSync, lstatSync, readdirSync, readFileSync, readlinkSync } = require("node:fs");
@@ -6,17 +5,7 @@ const { join } = require("node:path");
 
 const WRITING_TOOLS = ["Write", "Edit", "MultiEdit", "NotebookEdit", "Agent", "Task"];
 
-const main = () => {
-  const args = process.argv.slice(2);
-  if (args.length > 1) {
-    console.error("使い方: scripts/agent-config-sync [<リポジトリのルート>]");
-    return 2;
-  }
-  const root = args[0] ?? join(__dirname, "..");
-  const problems = [...skillLinks(root), ...subagentDefinitions(root), ...mcpServers(root)];
-  for (const problem of problems) console.error(problem);
-  return problems.length === 0 ? 0 : 1;
-};
+const check = (root) => [...skillLinks(root), ...subagentDefinitions(root), ...mcpServers(root)];
 
 const skillLinks = (root) => {
   const problems = [];
@@ -125,4 +114,7 @@ const tomlServers = (root, path) => {
 
 const listNames = (directory) => (existsSync(directory) ? readdirSync(directory).filter((name) => !name.startsWith(".")).sort() : []);
 
-process.exitCode = main();
+module.exports = {
+  name: "skill のリンク、サブエージェントの定義、MCP の設定が、Claude Code・Codex・Cursor でそろっているか",
+  check,
+};

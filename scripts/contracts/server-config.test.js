@@ -11,9 +11,9 @@ const {
   checkTableDesignInMigrations,
   checkDurableObjectsWrapped,
   parseJsoncKeepingSlashesInStrings,
-} = require("./server-config");
+} = require("./server-config.js");
 
-const server = join(__dirname, "../server");
+const server = join(__dirname, "../../server");
 const realConfig = () => parseJsoncKeepingSlashesInStrings(readFileSync(join(server, "wrangler.jsonc"), "utf8"));
 const realVitestConfig = readFileSync(join(server, "vitest.config.ts"), "utf8");
 

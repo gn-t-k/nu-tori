@@ -2,7 +2,7 @@
 
 const assert = require("node:assert/strict");
 const { describe, it, before } = require("node:test");
-const { findProblems } = require("./terms-version");
+const { findProblems } = require("./terms-version.js");
 
 const server = (versions, current) =>
   `const termsVersions = [${versions.map((version) => `"${version}"`).join(", ")}] as const;\nexport const currentTermsVersion: TermsVersion = "${current}";\n`;
