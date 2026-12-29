@@ -1,7 +1,8 @@
 import { normalizeName } from "../normalize-name";
 import { normalizeUnits } from "../normalize-units";
-import type { SourceCell, SourcePage } from "../source-page";
+import type { SourceCell } from "../source-page";
 import type { SourceLine } from "../to-source-lines";
+import { findVitaminHeadings, replaceCovered } from "./find-vitamin-headings";
 import { isNutrientName, spellOutNutrient } from "./heading-words";
 import { toLabel } from "./to-label";
 
@@ -21,8 +22,13 @@ export type LineIndex = {
 
 export const indexLines = (sourceLines: readonly SourceLine[]): LineIndex => {
   const lines = [...Map.groupBy(sourceLines, ({ page }) => page)]
-    .flatMap(([page, pageLines]) => {
-      const textCellsOnPage = listTextCells(page, pageLines);
+    .flatMap(([page, writtenLines]) => {
+      const vitaminHeadings = findVitaminHeadings(writtenLines);
+      const pageLines = writtenLines.map((line) => ({
+        ...line,
+        cells: replaceCovered(line.cells, vitaminHeadings),
+      }));
+      const textCellsOnPage = listTextCells(replaceCovered(page.cells, vitaminHeadings), pageLines);
       const listTextCellsNearColumn = createColumnFinder(textCellsOnPage);
       return pageLines.map((line) => ({ ...line, textCellsOnPage, listTextCellsNearColumn }));
     })
@@ -58,7 +64,10 @@ const createColumnFinder = (
   };
 };
 
-const listTextCells = ({ cells }: SourcePage, lines: readonly SourceLine[]): SourceCell[] => {
+const listTextCells = (
+  cells: readonly SourceCell[],
+  lines: readonly SourceLine[],
+): SourceCell[] => {
   const values = new Set(
     lines
       .filter((line) => line.cells.some(isNumberCell))
@@ -87,7 +96,10 @@ const spellOutHeadings = (cells: readonly SourceCell[]): SourceCell[] => {
     const isBesideNutrient = (): boolean =>
       spelled.some(
         ({ text, y }) =>
-          text !== full.text && Math.abs(y - cell.y) < cell.height && isNutrientName(text),
+          text !== full.text &&
+          !text.startsWith("ビタミン") &&
+          Math.abs(y - cell.y) < cell.height &&
+          isNutrientName(text),
       );
     return full.text !== cell.text && isBesideNutrient() ? full : cell;
   });

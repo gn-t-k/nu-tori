@@ -83,7 +83,7 @@ export const toHeadingWords = (nutrient: string, allNutrients: readonly string[]
       includesWholeWord(written, label) && !longerNames.some((longer) => written.includes(longer))
     );
   };
-  const isWholeName = (text: string): boolean => toLabel(text.replace(unitAtEnd, "")) === label;
+  const isWholeName = (text: string): boolean => toLabel(removeUnitAtEnd(text)) === label;
   return {
     isAnyNutrient: (text) => isNutrientName(text) || isOwn(text),
     isOwn,
@@ -94,6 +94,8 @@ export const toHeadingWords = (nutrient: string, allNutrients: readonly string[]
       ),
   };
 };
+
+export const removeUnitAtEnd = (text: string): string => text.replace(unitAtEnd, "");
 
 const unitAtEnd = /[([]?(?:kcal|kj|(?:m|μ)?g|ml|%)[)\]]?$/u;
 
