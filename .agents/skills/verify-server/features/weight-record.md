@@ -1,6 +1,6 @@
 # 体重記録
 
-ユーザーが手で記録した体重と、ヘルスケアから取り込んだ体重がサーバーに届き、取りに行くとほかの端末にも届く。体重記録が変わると、体重の傾向が出し直される。直した記録は版が上がり、取り込み元で消した記録は消える。
+ユーザーが手で記録した体重と、ヘルスケアから取り込んだ体重がサーバーに届き、取りに行くとほかの端末にも届く。体重記録が変わると、体重の傾向が出し直される。3日記録すると、いつもの体重の時刻が届き、端末はそれを記録忘れの知らせと通知の時刻に使う。直した記録は版が上がり、取り込み元で消した記録は消える。
 
 ## Sub-features
 
@@ -10,6 +10,7 @@
 - `weight-source-deleted` 取り込み元で消した体重記録が消える
 - `weight-notice` 体重の記録忘れの知らせと、記録して応えたことが届く
 - `weight-trend` 体重記録が変わると、体重の傾向が届く
+- `usual-weighing-time` 体重を3日記録すると、いつもの体重の時刻が届く
 
 ## How to get to it (user POV)
 
@@ -19,6 +20,7 @@
 - ヘルスケアで、取り込んだ体重を消す。端末は `source_deleted_weight_record` を送る
 - 知らせの時刻を過ぎて今日の記録が無いとき。端末は `create_notice` を送り、体重を記録すると `respond_notice` を送る
 - どの端末でも、開くと `GET /v1/sync/changes` で取りに行く
+- 体重を3日記録する。取りに行く変更で `usual_weighing_time` を受け取る
 
 ## Driving it with verify-server
 
@@ -33,6 +35,12 @@ Preconditions:
 - **出どころが長い体重を取り込む。** `long=$(printf 'a%.0s' $(seq 300))`、`j=$($D uuid)` として、上の「取り込む」の `id` を `$j` に、`sourceAppName` と `sourceBundleId` を `$long` にして送る。`applied` で、取りに行くと `$j` の `imported.sourceAppName` と `imported.sourceBundleId` が 255 字に切られている
 - **取り込み元で消す。** `$D push "$run" weight "[{\"type\":\"source_deleted_weight_record\",\"weightRecordId\":\"$i\"}]"` を送る。`applied` で、取りに行くと `$i` の変更が `weight_record_deletion`（`record` は空）になり、`weight_record` としては出ない
 - **記録忘れの知らせ。** `n=$($D uuid); now=$(date +%s)000` として、`$D push "$run" weight "[{\"type\":\"create_notice\",\"notice\":{\"id\":\"$n\",\"noticeType\":\"missed_weight_record\",\"issuedAt\":$now,\"timeZone\":\"Asia/Tokyo\",\"targetOn\":\"$(TZ=Asia/Tokyo date +%F)\"}}]"` を送り、続けて `$D push "$run" weight "[{\"type\":\"respond_notice\",\"noticeId\":\"$n\",\"response\":{\"respondedAt\":$now,\"timeZone\":\"Asia/Tokyo\"}}]"` を送る。どちらも `applied` で、取りに行くと `$n` の最後の `notice` に `response` がある
+- **いつもの体重の時刻。** `$D sign-in "$run" weighing` の新しいアカウントで、次を定めてから `$D push "$run" weighing "[$(rec $(at 3 07:00)),$(rec $(at 2 07:10))]"` を送る。`applied` で、`$D pull "$run" weighing | jq -c '.[] | select(.kind=="usual_weighing_time") | .record'` は何も出ない。続けて `$D push "$run" weighing "[$(rec $(at 1 08:00))]"` を送ると、同じ読み方で `{"minuteOfDay":430}`（中央値の 7:10）が出る
+
+  ```bash
+  at() { echo "$(TZ=Asia/Tokyo date -d "$1 days ago $2" +%s)000"; }
+  rec() { echo "{\"type\":\"create_weight_record\",\"weightRecord\":{\"id\":\"$($D uuid)\",\"weightKg\":60.5,\"measuredAt\":$1,\"timeZone\":\"Asia/Tokyo\"}}"; }
+  ```
 
 ## Gotchas
 
