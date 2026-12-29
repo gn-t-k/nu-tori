@@ -467,6 +467,28 @@ describe("見直す週の判定", () => {
       });
     });
 
+    describe("食事を記録した日が8日で、書き忘れらしい2日のほかに、朝昼夜がそろっても中央値の半分に満たない日があるとき", () => {
+      let judged: ReviewWeekJudgement;
+      beforeEach(() => {
+        judged = judgeReviewWeek({
+          ...reviewableInputs(),
+          recordedEnergyIntakes: [
+            ...threeMealsOn(["2026-10-11", "2026-10-12", "2026-10-13", "2026-10-14", "2026-10-15"]),
+            ...withoutLunchOn(["2026-10-16", "2026-10-17"]),
+            {
+              calendarDay: "2026-10-18",
+              kcal: 600,
+              kcalOfMainSlots: { 朝: 200, 昼: 200, 夜: 200 },
+            },
+          ],
+        });
+      });
+
+      test("書き忘れらしい日を除く前の日数で見て、その日も平均から外すこと", () => {
+        expect(judged).toMatchObject({ averageEnergyIntakeKcal: 2000, recordedMealDayCount: 4 });
+      });
+    });
+
     describe("28 日より前の日の食事があるとき", () => {
       let judged: ReviewWeekJudgement;
       beforeEach(() => {

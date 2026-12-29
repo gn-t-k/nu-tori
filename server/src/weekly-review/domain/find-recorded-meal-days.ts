@@ -13,11 +13,12 @@ export const findRecordedMealDays = (
   const daysInWindow = recordedEnergyIntakes.filter(
     ({ calendarDay }) => windowStart <= calendarDay && calendarDay <= weekEnd,
   );
+  const daysWithUsualMeals = excludeDaysMissingUsualMeal(daysInWindow);
   return {
     recordedDays: daysInWindow.filter(({ calendarDay }) => isInWeek(calendarDay)),
-    fullyRecordedDays: excludePartiallyRecordedDays(
-      excludeDaysMissingUsualMeal(daysInWindow),
-    ).filter(({ calendarDay }) => isInWeek(calendarDay)),
+    fullyRecordedDays: excludePartiallyRecordedDays(daysInWindow).filter(
+      (day) => isInWeek(day.calendarDay) && daysWithUsualMeals.includes(day),
+    ),
   };
 };
 
