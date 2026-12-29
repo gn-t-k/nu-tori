@@ -13,8 +13,6 @@ struct IntakeBarView: View {
                         Rectangle()
                             .fill(pfc.color)
                             .frame(width: width(of: pfc, in: bar.eaten, barWidth: barWidth))
-                    }
-                    ForEach(PFC.allCases, id: \.self) { pfc in
                         DiagonalStripes()
                             .stroke(pfc.color, lineWidth: 3)
                             .frame(width: width(of: pfc, in: bar.added, barWidth: barWidth))
