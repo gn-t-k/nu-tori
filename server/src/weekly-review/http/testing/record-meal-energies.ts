@@ -7,6 +7,7 @@ export const recordMealEnergies = (
   accountId: string,
   calendarDays: readonly string[],
   kcal: number | undefined,
+  localTime = "12:00",
 ): Promise<RecordId[]> =>
   runInDurableObject(getAccountDurableObject(env, accountId), (_, state) => {
     const { sql } = state.storage;
@@ -16,7 +17,7 @@ export const recordMealEnergies = (
         { length: 5 },
         () => generateRecordId(),
       );
-      const eatenAt = Date.parse(`${calendarDay}T03:00:00Z`);
+      const eatenAt = Date.parse(`${calendarDay}T${localTime}:00+09:00`);
       sql.exec(
         "INSERT INTO meals (id, eaten_at, eaten_at_utc_offset_seconds, sent_at, sent_time_zone, entry_method) VALUES (?, ?, 32400, ?, 'Asia/Tokyo', 'captured')",
         mealId,

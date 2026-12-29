@@ -1,5 +1,6 @@
 import { match } from "ts-pattern";
 import { computeCalendarDay } from "../../domain/compute-calendar-day";
+import { formatLocalDateTime } from "../../domain/format-local-date-time";
 import type { RecordId } from "../../domain/record-id";
 import type { RecordKindStores } from "../../domain/record-kind-stores";
 import { keepsOnlyAddedIngredients } from "../../dish-estimation-status/domain/keeps-only-added-ingredients";
@@ -7,6 +8,8 @@ import { readDishEstimationStatus } from "../../dish-estimation-status/domain/re
 import { computeNutrientTotal } from "../../ingredient/domain/compute-nutrient-total";
 import type { NutrientAmount } from "../../ingredient/domain/nutrient-amount";
 import { computeMealEstimationStatus } from "../../meal-estimation-status/domain/compute-meal-estimation-status";
+import { computeMealSlot } from "../../meal/domain/meal-slot";
+import type { RecordedEnergyIntake } from "./recorded-energy-intake";
 import { isAwaitingMealEstimation } from "../../meal-estimation-status/domain/meal-estimation-status";
 
 type RecordedEnergyIntakeStores = Pick<
@@ -17,8 +20,8 @@ type RecordedEnergyIntakeStores = Pick<
 export const readRecordedEnergyIntakes = (
   stores: RecordedEnergyIntakeStores,
   since: Date,
-): { calendarDay: string; kcal: number }[] => {
-  const kcalOfDays = new Map<string, number>();
+): RecordedEnergyIntake[] => {
+  const intakeOfDays = new Map<string, RecordedEnergyIntake>();
   const daysWithUnknownEnergy = new Set<string>();
   for (const mealId of stores.meal.findIdsSentOrEatenSince(since)) {
     const meal = stores.meal.find(mealId);
@@ -28,14 +31,28 @@ export const readRecordedEnergyIntakes = (
     const calendarDay = computeCalendarDay(meal.eatenAt, meal.eatenAtUtcOffsetSeconds);
     const energy = readMealEnergy(stores, mealId);
     if (energy.type === "exactly") {
-      kcalOfDays.set(calendarDay, (kcalOfDays.get(calendarDay) ?? 0) + energy.value);
+      const intake = intakeOfDays.get(calendarDay) ?? { calendarDay, kcal: 0, kcalOfMainSlots: {} };
+      const slot = computeMealSlot(
+        formatLocalDateTime(meal.eatenAt, meal.eatenAtUtcOffsetSeconds).slice("YYYY-MM-DDT".length),
+      );
+      intakeOfDays.set(calendarDay, {
+        calendarDay,
+        kcal: intake.kcal + energy.value,
+        kcalOfMainSlots:
+          slot === "間食"
+            ? intake.kcalOfMainSlots
+            : {
+                ...intake.kcalOfMainSlots,
+                [slot]: (intake.kcalOfMainSlots[slot] ?? 0) + energy.value,
+              },
+      });
     } else {
       daysWithUnknownEnergy.add(calendarDay);
     }
   }
-  return [...kcalOfDays]
-    .filter(([calendarDay]) => !daysWithUnknownEnergy.has(calendarDay))
-    .map(([calendarDay, kcal]) => ({ calendarDay, kcal }));
+  return [...intakeOfDays.values()].filter(
+    ({ calendarDay }) => !daysWithUnknownEnergy.has(calendarDay),
+  );
 };
 
 const readMealEnergy = (stores: RecordedEnergyIntakeStores, mealId: RecordId): NutrientAmount => {

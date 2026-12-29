@@ -10,7 +10,21 @@ const weightsOn = (calendarDays: string[]) =>
   calendarDays.map((calendarDay) => ({ calendarDay, weightKg: 70 }));
 
 const intakesOn = (calendarDays: string[], kcal = 2000) =>
-  calendarDays.map((calendarDay) => ({ calendarDay, kcal }));
+  calendarDays.map((calendarDay) => ({ calendarDay, kcal, kcalOfMainSlots: {} }));
+
+const threeMealsOn = (calendarDays: string[]) =>
+  calendarDays.map((calendarDay) => ({
+    calendarDay,
+    kcal: 2000,
+    kcalOfMainSlots: { 朝: 500, 昼: 700, 夜: 800 },
+  }));
+
+const withoutLunchOn = (calendarDays: string[]) =>
+  calendarDays.map((calendarDay) => ({
+    calendarDay,
+    kcal: 1300,
+    kcalOfMainSlots: { 朝: 500, 夜: 800 },
+  }));
 
 const reviewableInputs = (): ReviewWeekInputs => ({
   reviewedMonday,
@@ -356,13 +370,17 @@ describe("見直す週の判定", () => {
           recordedEnergyIntakes: [
             ...intakesOn(daysFrom("2026-09-28", 7)),
             ...intakesOn(daysFrom("2026-10-12", 3)),
-            { calendarDay: "2026-10-15", kcal: 900 },
+            { calendarDay: "2026-10-15", kcal: 900, kcalOfMainSlots: {} },
           ],
         });
       });
 
-      test("その日を食事を記録した日に数えず、食事の記録が少ないで見送ること", () => {
-        expect(judged).toEqual({ type: "deferred", reason: "few_meal_records" });
+      test("その日を平均から外し、残りの3日で見直すこと", () => {
+        expect(judged).toMatchObject({
+          type: "reviewable",
+          averageEnergyIntakeKcal: 2000,
+          recordedMealDayCount: 3,
+        });
       });
     });
 
@@ -374,7 +392,7 @@ describe("見直す週の判定", () => {
           recordedEnergyIntakes: [
             ...intakesOn(daysFrom("2026-09-28", 7)),
             ...intakesOn(daysFrom("2026-10-12", 4)),
-            { calendarDay: "2026-10-16", kcal: 900 },
+            { calendarDay: "2026-10-16", kcal: 900, kcalOfMainSlots: {} },
           ],
         });
       });
@@ -396,7 +414,7 @@ describe("見直す週の判定", () => {
           recordedEnergyIntakes: [
             ...intakesOn(daysFrom("2026-09-28", 2)),
             ...intakesOn(daysFrom("2026-10-12", 3)),
-            { calendarDay: "2026-10-15", kcal: 900 },
+            { calendarDay: "2026-10-15", kcal: 900, kcalOfMainSlots: {} },
           ],
         });
       });
@@ -410,6 +428,45 @@ describe("見直す週の判定", () => {
       });
     });
 
+    describe("いつも朝昼夜を記録する人が、入力の週の6日で昼を書き忘れたとき", () => {
+      let judged: ReviewWeekJudgement;
+      beforeEach(() => {
+        judged = judgeReviewWeek({
+          ...reviewableInputs(),
+          recordedEnergyIntakes: [
+            ...threeMealsOn(daysFrom("2026-09-21", 21)),
+            ...withoutLunchOn(daysFrom("2026-10-12", 6)),
+            ...threeMealsOn(["2026-10-18"]),
+          ],
+        });
+      });
+
+      test("書き忘れらしい日を平均から外し、残りの1日で見直すこと", () => {
+        expect(judged).toMatchObject({
+          type: "reviewable",
+          averageEnergyIntakeKcal: 2000,
+          recordedMealDayCount: 1,
+        });
+      });
+    });
+
+    describe("いつも朝昼夜を記録する人が、入力の週の7日とも昼を書き忘れたとき", () => {
+      let judged: ReviewWeekJudgement;
+      beforeEach(() => {
+        judged = judgeReviewWeek({
+          ...reviewableInputs(),
+          recordedEnergyIntakes: [
+            ...threeMealsOn(daysFrom("2026-09-21", 21)),
+            ...withoutLunchOn(daysFrom("2026-10-12", 7)),
+          ],
+        });
+      });
+
+      test("全部記録できた日が無いので、食事の記録が少ないで見送ること", () => {
+        expect(judged).toEqual({ type: "deferred", reason: "few_meal_records" });
+      });
+    });
+
     describe("28 日より前の日の食事があるとき", () => {
       let judged: ReviewWeekJudgement;
       beforeEach(() => {
@@ -419,13 +476,13 @@ describe("見直す週の判定", () => {
             ...intakesOn(daysFrom("2026-09-01", 20), 1000),
             ...intakesOn(daysFrom("2026-09-21", 7)),
             ...intakesOn(daysFrom("2026-10-12", 3)),
-            { calendarDay: "2026-10-15", kcal: 900 },
+            { calendarDay: "2026-10-15", kcal: 900, kcalOfMainSlots: {} },
           ],
         });
       });
 
-      test("中央値に入れず、中央値の半分に満たない日を外して見送ること", () => {
-        expect(judged).toEqual({ type: "deferred", reason: "few_meal_records" });
+      test("中央値に入れず、中央値の半分に満たない日を外すこと", () => {
+        expect(judged).toMatchObject({ averageEnergyIntakeKcal: 2000, recordedMealDayCount: 3 });
       });
     });
   });

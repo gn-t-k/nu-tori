@@ -212,6 +212,22 @@ describe("見直せる週を書く要求", () => {
     });
   });
 
+  describe("いつも朝昼夜を記録する人が、見直す週の2日で昼を書き忘れたとき", () => {
+    beforeEach(async () => {
+      vi.setSystemTime(Date.parse(`${firstMonday}T00:00:00Z`));
+      await recordDailyWeights(sessionToken, daysFrom(addDays(firstMonday, -21), 21), 70);
+      const twoWeeks = daysFrom(addDays(firstMonday, -14), 14);
+      await recordMealEnergies(accountId, twoWeeks, 600, "07:00");
+      await recordMealEnergies(accountId, twoWeeks.slice(0, 12), 700, "12:30");
+      await recordMealEnergies(accountId, twoWeeks, 900, "19:00");
+      await pullSyncChanges(sessionToken);
+    });
+
+    test("その2日を平均から外し、残りの5日で推定消費カロリーと1日の目安を見直すこと", async () => {
+      expect(await readReviewedKcal()).toEqual({ expenditureKcal: [2315], dailyGuideKcal: [2300] });
+    });
+  });
+
   describe("見直せる週の月曜に、その月曜から維持の目標に立て直したとき", () => {
     let decision: { status: string };
     beforeEach(async () => {
