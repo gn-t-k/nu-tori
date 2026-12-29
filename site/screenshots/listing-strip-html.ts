@@ -97,30 +97,30 @@ const scenes: Record<AppStoreScreenshot["scene"], (images: ListingImages) => str
       cutScreen(
         screens["photo-estimated"],
         photoMealCard,
-        { left: 70, top: 740, width: 520, radius: 42 },
+        { left: 70, top: 700, width: 520, radius: 42 },
         { ...photoMealTime, text: "12:30" },
       ),
       cutScreen(
         screens["nutrition-label"],
         photoMealCard,
-        { left: 610, top: 1080, width: 640, radius: 50 },
+        { left: 610, top: 1036, width: 640, radius: 50 },
         { ...photoMealTime, text: "15:30" },
       ),
       cutScreen(
         screens["text-meal"],
         { x: 242, y: 1798, width: 1030, height: 358 },
-        { left: 70, top: 1770, width: 880, radius: 52 },
+        { left: 70, top: 1722, width: 880, radius: 52 },
         ochazukeTime,
       ),
       cutScreen(
         screens["step-weigh"],
         { x: 276, y: 1858, width: 768, height: 223 },
-        { left: 450, top: 2120, width: 800, radius: 56 },
+        { left: 450, top: 2064, width: 800, radius: 56 },
       ),
       cutScreen(
-        screens["step-guide"],
-        { x: 48, y: 1338, width: 1224, height: 276 },
-        { left: 70, top: 2420, width: 1180, radius: 56 },
+        screens["usual-dishes"],
+        { x: 0, y: 1288, width: 1320, height: 448 },
+        { left: 70, top: 2340, width: 1180, radius: 56 },
       ),
     ].join(""),
   sources: ({ screens }) =>
@@ -208,7 +208,7 @@ const nutritionSources = [
 const flowLines = () => {
   const end = 2 * listingScreenshotWidth + 160;
   const settledAt = 1700;
-  const startY = 1600;
+  const startY = 1540;
   const { from, to, pfcRowY } = changedGuide;
   const guidePfcY = to.top + (pfcRowY - from.y) * (to.width / from.width);
   const polygons = ["--protein", "--fat", "--carbohydrate"].map((color, order) => {

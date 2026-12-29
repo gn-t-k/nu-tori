@@ -72,11 +72,12 @@ export const listingRawScreens = [
   "meal-correction",
   "meal-feedback",
   "amount-question",
+  "usual-dishes",
 ] as const satisfies readonly (RawScreenName | UiTestScreenshotName)[];
 
 export type ListingRawScreenName = (typeof listingRawScreens)[number];
 
-type UiTestScreenshotName = "meal-correction" | "meal-feedback" | "amount-question";
+type UiTestScreenshotName = "meal-correction" | "meal-feedback" | "amount-question" | "usual-dishes";
 
 // 名前は撮る UI テストとの約束（仕様 #853 の「撮る画面」）。goal-proposals から下は、考え方のページに載せる画面（#1118）
 type RawScreenName =

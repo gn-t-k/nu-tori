@@ -83,4 +83,5 @@ const allRawScreens = [
   "meal-correction",
   "meal-feedback",
   "amount-question",
+  "usual-dishes",
 ];
