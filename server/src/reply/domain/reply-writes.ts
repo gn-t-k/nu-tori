@@ -1,6 +1,6 @@
 import type { MealCorrection } from "../../ai-utterance/domain/meal-correction";
+import type { LlmAttemptConclusion } from "../../domain/llm-attempt-conclusion";
 import type { RecordId } from "../../domain/record-id";
-import type { ReplyAttemptConclusion } from "./reply-attempt";
 import type { ReplyHaltReason } from "../../sent-text-status/domain/sent-text-status";
 import type { ReplyRequest } from "./reply-request";
 
@@ -12,7 +12,7 @@ export type ReplyWrites = {
   recordAttemptResult: (attemptResult: {
     attemptId: RecordId;
     endedAt: Date;
-    conclusion: ReplyAttemptConclusion;
+    conclusion: LlmAttemptConclusion;
   }) => void;
   reply: (reply: {
     generationId: RecordId;

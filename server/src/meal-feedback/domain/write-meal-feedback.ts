@@ -4,6 +4,7 @@ import { match } from "ts-pattern";
 import { LlmCallInvalidResponseError } from "../../domain/llm-call-invalid-response-error";
 import type { RecordChangeWriter } from "../../domain/record-change-writer";
 import type { RecordKindStores } from "../../domain/record-kind-stores";
+import { toLlmAttemptFailure } from "../../domain/to-llm-attempt-failure";
 import type { TokenUsage } from "../../domain/token-usage";
 import type { DecidedWriting } from "./decide-meal-feedbacks";
 import type { MealFeedbackOutcome } from "./meal-feedback-outcome";
@@ -21,7 +22,7 @@ export const writeMealFeedback = async (
   const { written, usage } = await writeBody(provider, writing.request, signal);
   return {
     ...(R.isFailure(written)
-      ? toFailedOutcome(written.error)
+      ? toLlmAttemptFailure(written.error, written.error.cause ?? written.error)
       : {
           result: recordFeedbackIfUnchanged(
             writeRecordChanges,
@@ -93,22 +94,6 @@ const sumUsages = (
         outputTokens: known.reduce((sum, { outputTokens }) => sum + outputTokens, 0),
       };
 };
-
-const toFailedOutcome = (error: R.InferFailure<WrittenBody>) =>
-  match(error)
-    .with({ name: "LlmCallError" }, ({ errorType, cause }) => ({
-      result: "provider_error" as const,
-      errorType,
-      providerError: cause ?? error,
-    }))
-    .with({ name: "LlmCallBadRequestError" }, ({ errorType, cause }) => ({
-      result: "bad_request" as const,
-      errorType,
-      providerError: cause ?? error,
-    }))
-    .with({ name: "LlmCallTimedOutError" }, () => ({ result: "timed_out" as const }))
-    .with({ name: "LlmCallInvalidResponseError" }, () => ({ result: "invalid_response" as const }))
-    .exhaustive();
 
 const recordFeedbackIfUnchanged = (
   writeRecordChanges: RecordChangeWriter,

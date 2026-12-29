@@ -1,6 +1,6 @@
 import { R } from "@praha/byethrow";
-import { match } from "ts-pattern";
 import type { RecordKindStores } from "../../domain/record-kind-stores";
+import { toLlmAttemptFailure } from "../../domain/to-llm-attempt-failure";
 import type { SentText } from "../../sent-text/domain/sent-text";
 import { buildReplyContext } from "./build-reply-context";
 import type { ConversationProvider, GeneratedReply } from "./conversation-provider";
@@ -22,7 +22,11 @@ export const runReplyAttempt = async (
     AbortSignal.timeout(replyAttemptTimeLimitMs),
   );
   if (R.isFailure(generated)) {
-    return toFailedOutcome(generated.error);
+    const { error } = generated;
+    return {
+      ...toLlmAttemptFailure(error, error.cause ?? error),
+      usage: error.name === "LlmCallInvalidResponseError" ? error.usage : undefined,
+    };
   }
   const { body, mealIds, corrections, usage } = generated.value;
   const { correctableMeals = [] } = context.structuredValues;
@@ -38,34 +42,6 @@ export const runReplyAttempt = async (
       }
     : { result: "invalid_response", usage };
 };
-
-type FailedOutcome = Exclude<ReplyAttemptOutcome, { result: "succeeded" }>;
-
-const toFailedOutcome = (
-  error: R.InferFailure<ConversationProvider["generateReply"]>,
-): FailedOutcome =>
-  match(error)
-    .with({ name: "LlmCallError" }, ({ errorType, cause }): FailedOutcome => ({
-      result: "provider_error",
-      usage: undefined,
-      errorType,
-      providerError: cause ?? error,
-    }))
-    .with({ name: "LlmCallBadRequestError" }, ({ errorType, cause }): FailedOutcome => ({
-      result: "bad_request",
-      usage: undefined,
-      errorType,
-      providerError: cause ?? error,
-    }))
-    .with({ name: "LlmCallTimedOutError" }, (): FailedOutcome => ({
-      result: "timed_out",
-      usage: undefined,
-    }))
-    .with({ name: "LlmCallInvalidResponseError" }, ({ usage }): FailedOutcome => ({
-      result: "invalid_response",
-      usage,
-    }))
-    .exhaustive();
 
 // 指し示せるのは、文脈で ID を付けた食事のうち、作り終えた時点で在る食事だけ（#419 の設計判断 30）
 const isValidReply = (

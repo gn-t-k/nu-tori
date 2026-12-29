@@ -1,22 +1,6 @@
-import { match } from "ts-pattern";
+import type { LlmAttemptConclusion } from "../../domain/llm-attempt-conclusion";
 
 export type ReplyAttempt = {
   attemptedAt: Date;
-  ended: { endedAt: Date; conclusion: ReplyAttemptConclusion } | undefined;
+  ended: { endedAt: Date; conclusion: LlmAttemptConclusion } | undefined;
 };
-
-export type ReplyAttemptConclusion =
-  | { result: "succeeded" }
-  | { result: "timed_out" | "invalid_response" }
-  | { result: "provider_error" | "bad_request"; errorType: string };
-
-export const findProviderErrorType = (conclusion: ReplyAttemptConclusion): string | undefined =>
-  match(conclusion)
-    .with(
-      { result: "succeeded" },
-      { result: "timed_out" },
-      { result: "invalid_response" },
-      () => undefined,
-    )
-    .with({ result: "provider_error" }, { result: "bad_request" }, ({ errorType }) => errorType)
-    .exhaustive();
