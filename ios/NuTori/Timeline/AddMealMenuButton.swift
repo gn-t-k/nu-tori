@@ -16,7 +16,14 @@ struct AddMealMenuButton: UIViewRepresentable {
     }
 
     func makeUIView(context: Context) -> UIButton {
-        let button = UIButton(configuration: .filled())
+        #if DEBUG
+            let button =
+                UITestLaunch.current == nil
+                ? UIButton(configuration: .filled())
+                : UnanimatedFirstMenuButton(configuration: .filled())
+        #else
+            let button = UIButton(configuration: .filled())
+        #endif
         button.showsMenuAsPrimaryAction = true
         button.preferredMenuElementOrder = .fixed
         button.accessibilityLabel = "食事を追加"

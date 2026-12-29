@@ -29,7 +29,7 @@ pstack の poteto-mode の Bug fix の playbook で、Issue の本文とコメ�
 
 ## 4. 確かめる
 
-`gh workflow run ios-ui-test.yml --ref <ブランチ>` で全件を回し、終わりを待つ（約1時間）。拾った Issue のテストが通ったら、そのランの URL を PR の本文の `## 確かめ` に書く。落ちたら直して回し直す。2回直しても落ちたら、そこで止めて PR に書く。
+`gh workflow run ios-ui-test.yml --ref <ブランチ>` で全件を回し、終わりを待つ（約1時間。2台に分かれ、成果物も台ごとに `ios-ui-test-report-<番号>` になる）。拾った Issue のテストが通ったら、そのランの URL を PR の本文の `## 確かめ` に書く。落ちたら直して回し直す。2回直しても落ちたら、そこで止めて PR に書く。
 
 ## 5. merge するか決める
 
