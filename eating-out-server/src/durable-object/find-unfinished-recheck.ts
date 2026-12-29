@@ -18,7 +18,7 @@ export type UnfinishedRecheck =
 export const findUnfinishedRecheck = (
   db: CatalogDatabase,
   { checkId, menuId, startedAt }: StartedRecheck,
-  stopChecks: StopChecks,
+  { stopChecks, passedHosts }: { stopChecks: StopChecks; passedHosts: string[] },
 ): UnfinishedRecheck | undefined => {
   const shop = db
     .select({ id: shops.id, name: shops.name })
@@ -37,10 +37,10 @@ export const findUnfinishedRecheck = (
     .get();
   if (shop === undefined) return undefined;
   const current = findCurrentMenu(db, shop.id);
+  const { names, domains } = readStoppableShop(db, shop);
+  const isStopped = stopChecks.isShopStopped({ names, domains: [...domains, ...passedHosts] });
   const isSuperseded = findLastCheck(db, shop.id)?.id !== checkId || current?.menuId !== menuId;
-  return current === undefined ||
-    isSuperseded ||
-    stopChecks.isShopStopped(readStoppableShop(db, shop))
+  return current === undefined || isSuperseded || isStopped
     ? { state: "discarded" }
     : { state: "active", shopId: shop.id, current };
 };

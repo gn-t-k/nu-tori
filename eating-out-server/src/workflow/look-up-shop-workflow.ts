@@ -1,11 +1,12 @@
 import { instrumentWorkflowWithSentry } from "@sentry/cloudflare";
 import { WorkflowEntrypoint, type WorkflowEvent, type WorkflowStep } from "cloudflare:workers";
 import { type AnthropicKey, createShopIdentifier } from "../anthropic/create-shop-identifier";
-import type { IdentificationOutcome } from "../domain/identification-outcome";
+import type { BackgroundOutcome } from "../domain/background-outcome";
 import type { StartedLookup } from "../durable-object/find-unfinished-name-key";
 import { getCatalogDurableObject } from "../durable-object/get-catalog-durable-object";
 import { createSentryOptions } from "../observability/create-sentry-options";
 import { reportException } from "../observability/report-exception";
+import { stepConfig } from "./step-config";
 
 class LookUpShopWorkflowBase extends WorkflowEntrypoint<Env & AnthropicKey, StartedLookup> {
   override async run(
@@ -16,7 +17,7 @@ class LookUpShopWorkflowBase extends WorkflowEntrypoint<Env & AnthropicKey, Star
       .do("AI に聞いて店を書く", askingConfig, () => identifyShop(this.env, started))
       .catch((error: unknown) => reportFailure(error));
     if (outcome === "settled") return;
-    await step.do("失敗を書く", () =>
+    await step.do("失敗を書く", stepConfig, () =>
       getCatalogDurableObject(this.env).recordLookupFailure(started),
     );
   }
@@ -31,7 +32,7 @@ export const LookUpShopWorkflow = instrumentWorkflowWithSentry(
 const identifyShop = async (
   env: Env & AnthropicKey,
   started: StartedLookup,
-): Promise<IdentificationOutcome> => {
+): Promise<BackgroundOutcome> => {
   const identifier = createShopIdentifier(env);
   if (identifier === undefined) return "failed";
   const begun = await getCatalogDurableObject(env).beginIdentification(started, identifier.model);

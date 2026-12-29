@@ -2,7 +2,7 @@ import { drizzle } from "drizzle-orm/durable-sqlite";
 import { match } from "ts-pattern";
 import { isAccountError } from "../anthropic/is-account-error";
 import { acceptAnsweredShops } from "../domain/accept-answered-shops";
-import type { IdentificationOutcome } from "../domain/identification-outcome";
+import type { BackgroundOutcome } from "../domain/background-outcome";
 import type { Identification } from "../domain/shop-identifier";
 import { reportProblem } from "../observability/report-problem";
 import { catalogTables } from "./catalog-tables";
@@ -22,7 +22,7 @@ export const saveIdentification = (
   started: StartedLookup,
   { aiCallId, nameKey, identification }: FinishedIdentification,
   now: Date,
-): IdentificationOutcome => {
+): BackgroundOutcome => {
   const db = drizzle(storage);
   if (identification.usage !== undefined) {
     db.insert(aiCallUsages)
@@ -30,7 +30,7 @@ export const saveIdentification = (
       .run();
   }
   return match(identification)
-    .returnType<IdentificationOutcome>()
+    .returnType<BackgroundOutcome>()
     .with({ result: "failed" }, ({ errorType }) => {
       console.error("店の見分けに失敗した", errorType);
       if (isAccountError(errorType)) reportProblem("EatingOutAiAccountRefused");

@@ -5,6 +5,7 @@ import type { SearchAnswer } from "./domain/search-answer";
 import type { StopTarget } from "./domain/stop-target";
 import type { StartedRecheck } from "./durable-object/find-unfinished-recheck";
 import { getCatalogDurableObject } from "./durable-object/get-catalog-durable-object";
+import type { RecheckReading } from "./durable-object/record-recheck";
 import { abortCatalogDurableObject } from "./testing/abort-catalog-durable-object";
 import { countRows } from "./testing/count-rows";
 import { interruptBackgroundWork } from "./testing/interrupt-background-work";
@@ -341,7 +342,7 @@ describe("登録した店の表の確かめ直し", () => {
         const introspector = await introspectWorkflow(env.RECHECK_MENU);
         await introspector.modifyAll(async (modifier) => {
           await modifier.disableRetryDelays();
-          await modifier.mockStepError({ name: "取って照らす" }, new Error("切れた"));
+          await modifier.mockStepError({ name: "取って照らして書く" }, new Error("切れた"));
         });
         return () => introspector.dispose();
       });
@@ -363,10 +364,33 @@ describe("登録した店の表の確かめ直し", () => {
 
       test("先に書いた結果を変えないこと", async () => {
         const before = await countRows();
-        await getCatalogDurableObject(env).recordRecheck(started, "source_error");
-        await getCatalogDurableObject(env).recordRecheck(started, "stopped");
+        await getCatalogDurableObject(env).finishRecheck(started, changedReading);
+        await getCatalogDurableObject(env).recordRecheckFailure(started);
         expect(await countRows()).toEqual(before);
         expect(await search()).toMatchObject({ stale: false });
+      });
+    });
+
+    describe("値を消して登録し直した店で、同じ番号の新しい確かめ直しが途中のとき", () => {
+      let forgotten: StartedRecheck;
+      beforeEach(async () => {
+        forgotten = { checkId: 2, menuId: 1, startedAt: Date.now() };
+        await recheck();
+        await exports.DeveloperOperations.erase("見本食堂");
+        await exports.DeveloperOperations.resume({ scope: "shop", shop: "見本食堂" });
+        vi.advanceTimersByTime(1000);
+        await registerServedMenu(700);
+        vi.advanceTimersByTime(7 * day + 1);
+        holdPage(site, page(700));
+        await search();
+      });
+
+      test("消す前の確かめ直しの結果が届いても、新しい確かめ直しを終わらせないこと", async () => {
+        const before = await countRows();
+        expect(before).toMatchObject({ checks: 2, check_confirmations: 1 });
+        await getCatalogDurableObject(env).finishRecheck(forgotten, changedReading);
+        expect(await countRows()).toEqual(before);
+        expect(await search()).toMatchObject({ ...found(700), stale: true, working: true });
       });
     });
 
@@ -503,6 +527,11 @@ const found = (kcal: number) => ({ answer: "found", items: [{ sizes: [{ kcal }] 
 
 const page = (kcal: number, date = "2040年10月1日") =>
   html(`<p>${date} 現在</p>${"<p>見本の案内の文</p>".repeat(8)}<p>見本丼 ${kcal}</p>`);
+
+const changedReading: RecheckReading = {
+  type: "Success",
+  value: { contentHash: "0".repeat(64), passedHosts: [] },
+};
 
 const holdPage = (site: Site, respond: () => Response, url = menuUrl) => {
   const held = Promise.withResolvers<() => Response>();
