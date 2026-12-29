@@ -11,20 +11,15 @@ extension TimelineTests {
         static func items(
             sentText: SentText, stream: ReplyStream, replies: [AiUtterance] = []
         ) -> [Timeline.Item] {
-            Timeline(
-                input: Timeline.Input(
-                    goalRecords: .fixture(), rejectedLines: [], meals: [],
-                    notices: [], usualWeighingTime: nil, undelivered: .none,
-                    conversation: Timeline.Conversation(
-                        sentTexts: [sentText],
-                        statuses: [
-                            sentText.id: SentTextStatus(
-                                classification: .conversation, reply: .awaiting)
-                        ],
-                        replies: replies,
-                        streams: [sentText.id: stream]), subscriptionNotices: [],
-                    reminderGuides: []),
-                firstDay: day, today: day
+            Timeline.fixture(
+                conversation: Timeline.Conversation(
+                    sentTexts: [sentText],
+                    statuses: [
+                        sentText.id: SentTextStatus(
+                            classification: .conversation, reply: .awaiting)
+                    ],
+                    replies: replies,
+                    streams: [sentText.id: stream]), firstDay: day, today: day
             ).days.flatMap(\.items)
         }
 
@@ -95,20 +90,15 @@ extension TimelineTests {
             let sentText = try SentText.fixture("次は？", sentAt: "2026-09-24T12:11:00+09:00")
             let replyId = UUID()
             func timeline(_ stream: ReplyStream, replies: [AiUtterance] = []) -> Timeline {
-                Timeline(
-                    input: Timeline.Input(
-                        goalRecords: .fixture(), rejectedLines: [], meals: [],
-                        notices: [], usualWeighingTime: nil, undelivered: .none,
-                        conversation: Timeline.Conversation(
-                            sentTexts: [sentText],
-                            statuses: [
-                                sentText.id: SentTextStatus(
-                                    classification: .conversation, reply: .awaiting)
-                            ],
-                            replies: replies,
-                            streams: [sentText.id: stream]), subscriptionNotices: [],
-                        reminderGuides: []),
-                    firstDay: Self.day, today: Self.day)
+                Timeline.fixture(
+                    conversation: Timeline.Conversation(
+                        sentTexts: [sentText],
+                        statuses: [
+                            sentText.id: SentTextStatus(
+                                classification: .conversation, reply: .awaiting)
+                        ],
+                        replies: replies,
+                        streams: [sentText.id: stream]), firstDay: Self.day, today: Self.day)
             }
             let growing = Self.stream([.replyStarted(replyId: replyId), .textDelta("野菜の")])
             let reply = AiUtterance(

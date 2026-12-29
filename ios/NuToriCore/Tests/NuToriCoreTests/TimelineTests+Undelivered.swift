@@ -12,14 +12,11 @@ extension TimelineTests {
         static func timeline(
             weightRecords: [WeightRecord] = [], meals: [MealCard] = [], pending: [PendingEntry]
         ) -> Timeline {
-            Timeline(
-                input: Timeline.Input(
-                    goalRecords: .fixture(weightRecords: weightRecords), rejectedLines: [],
-                    meals: meals, notices: [], usualWeighingTime: nil,
-                    undelivered: UndeliveredRecords(
-                        pendingEntries: pending, kinds: RecordKindRegistry.ok().synced),
-                    conversation: .none, subscriptionNotices: [], reminderGuides: []),
-                firstDay: day, today: day)
+            Timeline.fixture(
+                goalRecords: .fixture(weightRecords: weightRecords), meals: meals,
+                undelivered: UndeliveredRecords(
+                    pendingEntries: pending, kinds: RecordKindRegistry.ok().synced), firstDay: day,
+                today: day)
         }
 
         @Suite("体重記録")
@@ -153,18 +150,14 @@ extension TimelineTests {
         @Suite("送った文章の吹き出し")
         struct SentTexts {
             static func timeline(sentText: SentText, pending: [SentTextWrite]) throws -> Timeline {
-                Timeline(
-                    input: Timeline.Input(
-                        goalRecords: .fixture(), rejectedLines: [], meals: [],
-                        notices: [], usualWeighingTime: nil,
-                        undelivered: UndeliveredRecords(
-                            pendingEntries: try pending.map {
-                                try PendingSentTextWrite(enqueuedAt: sentText.sentAt, write: $0)
-                                    .entry()
-                            }, kinds: RecordKindRegistry.ok().synced),
-                        conversation: Timeline.Conversation(
-                            sentTexts: [sentText], statuses: [:], replies: [], streams: [:]),
-                        subscriptionNotices: [], reminderGuides: []),
+                Timeline.fixture(
+                    undelivered: UndeliveredRecords(
+                        pendingEntries: try pending.map {
+                            try PendingSentTextWrite(enqueuedAt: sentText.sentAt, write: $0)
+                                .entry()
+                        }, kinds: RecordKindRegistry.ok().synced),
+                    conversation: Timeline.Conversation(
+                        sentTexts: [sentText], statuses: [:], replies: [], streams: [:]),
                     firstDay: Undelivered.day, today: Undelivered.day)
             }
 

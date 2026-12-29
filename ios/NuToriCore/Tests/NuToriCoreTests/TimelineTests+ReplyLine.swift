@@ -15,20 +15,15 @@ extension TimelineTests {
             pending: [SentTextWrite] = [],
             sentText: SentText
         ) throws -> SentTextBubble? {
-            let timeline = Timeline(
-                input: Timeline.Input(
-                    goalRecords: .fixture(), rejectedLines: [], meals: [],
-                    notices: [], usualWeighingTime: nil,
-                    undelivered: UndeliveredRecords(
-                        pendingEntries: try pending.map {
-                            try PendingSentTextWrite(enqueuedAt: sentText.sentAt, write: $0).entry()
-                        }, kinds: RecordKindRegistry.ok().synced),
-                    conversation: Timeline.Conversation(
-                        sentTexts: [sentText],
-                        statuses: status.map { [sentText.id: $0] } ?? [:],
-                        replies: replies, streams: [:]), subscriptionNotices: [],
-                    reminderGuides: []),
-                firstDay: day, today: day)
+            let timeline = Timeline.fixture(
+                undelivered: UndeliveredRecords(
+                    pendingEntries: try pending.map {
+                        try PendingSentTextWrite(enqueuedAt: sentText.sentAt, write: $0).entry()
+                    }, kinds: RecordKindRegistry.ok().synced),
+                conversation: Timeline.Conversation(
+                    sentTexts: [sentText],
+                    statuses: status.map { [sentText.id: $0] } ?? [:],
+                    replies: replies, streams: [:]), firstDay: day, today: day)
             return timeline.days.flatMap(\.items).lazy.compactMap { item in
                 if case .sentText(let bubble) = item { bubble } else { nil }
             }.first

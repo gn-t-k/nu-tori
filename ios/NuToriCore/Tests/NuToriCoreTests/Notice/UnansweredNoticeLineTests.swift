@@ -7,12 +7,8 @@ struct UnansweredNoticeLineTests {
     static let today = CalendarDay(year: 2026, month: 9, day: 24)
 
     static func timeline(notices: [Notice]) -> Timeline {
-        Timeline(
-            input: Timeline.Input(
-                goalRecords: .fixture(), rejectedLines: [], meals: [],
-                notices: notices, usualWeighingTime: nil, undelivered: .none, conversation: .none,
-                subscriptionNotices: [], reminderGuides: []),
-            firstDay: CalendarDay(year: 2026, month: 9, day: 20), today: today)
+        Timeline.fixture(
+            notices: notices, firstDay: CalendarDay(year: 2026, month: 9, day: 20), today: today)
     }
 
     @Suite("答えていない目標を立てる知らせがあるとき")

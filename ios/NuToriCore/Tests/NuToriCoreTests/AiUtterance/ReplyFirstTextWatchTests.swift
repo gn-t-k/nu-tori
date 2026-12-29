@@ -16,18 +16,13 @@ struct ReplyFirstTextWatchTests {
         stream: ReplyStream?,
         undelivered: UndeliveredRecords
     ) -> Timeline {
-        Timeline(
-            input: Timeline.Input(
-                goalRecords: .fixture(), rejectedLines: [], meals: [], notices: [],
-                usualWeighingTime: nil,
-                undelivered: undelivered,
-                conversation: Timeline.Conversation(
-                    sentTexts: [sentText],
-                    statuses: status.map { [sentText.id: $0] } ?? [:],
-                    replies: replies,
-                    streams: stream.map { [sentText.id: $0] } ?? [:]), subscriptionNotices: [],
-                reminderGuides: []),
-            firstDay: day, today: day)
+        Timeline.fixture(
+            undelivered: undelivered,
+            conversation: Timeline.Conversation(
+                sentTexts: [sentText],
+                statuses: status.map { [sentText.id: $0] } ?? [:],
+                replies: replies,
+                streams: stream.map { [sentText.id: $0] } ?? [:]), firstDay: day, today: day)
     }
 
     static let awaiting = SentTextStatus(classification: .conversation, reply: .awaiting)

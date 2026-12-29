@@ -21,15 +21,10 @@ extension TimelineTests {
                     meal: try .fixture(
                         eatenAt: "2026-09-24T07:40:00+09:00", sentAt: "2026-09-24T07:40:00+09:00"),
                     status: .estimated, recordedOnThisDevice: true)
-                timeline = Timeline(
-                    input: Timeline.Input(
-                        goalRecords: .fixture(weightRecords: [morning]), rejectedLines: [],
-                        meals: [meal], notices: [notice], usualWeighingTime: nil,
-                        undelivered: .none, conversation: .none,
-                        subscriptionNotices: [], reminderGuides: []),
-                    firstDay: CalendarDay(year: 2026, month: 9, day: 23),
-                    today: PlacingNotices.today
-                )
+                timeline = Timeline.fixture(
+                    goalRecords: .fixture(weightRecords: [morning]), meals: [meal],
+                    notices: [notice], firstDay: CalendarDay(year: 2026, month: 9, day: 23),
+                    today: PlacingNotices.today)
             }
 
             @Test("出した時刻の位置に、答えていない形で置くこと")
@@ -66,15 +61,9 @@ extension TimelineTests {
             init() throws {
                 record = try .imported(72.4, at: "2026-09-24T09:00:00+09:00", in: "Asia/Tokyo")
                 let notice = try Notice.missedWeightRecord(issuedAt: "2026-09-24T08:15:00+09:00")
-                timeline = Timeline(
-                    input: Timeline.Input(
-                        goalRecords: .fixture(weightRecords: [record]), rejectedLines: [],
-                        meals: [], notices: [notice], usualWeighingTime: nil, undelivered: .none,
-                        conversation: .none,
-                        subscriptionNotices: [], reminderGuides: []),
-                    firstDay: PlacingNotices.today,
-                    today: PlacingNotices.today
-                )
+                timeline = Timeline.fixture(
+                    goalRecords: .fixture(weightRecords: [record]), notices: [notice],
+                    firstDay: PlacingNotices.today, today: PlacingNotices.today)
             }
 
             @Test("知らせを並べず、体重の行だけを置くこと")
@@ -94,15 +83,8 @@ extension TimelineTests {
                         Notice.Response(
                             respondedAt: try Date("2026-09-24T09:00:00+09:00", strategy: .iso8601),
                             timeZone: try #require(TimeZone(identifier: "Asia/Tokyo"))))
-                timeline = Timeline(
-                    input: Timeline.Input(
-                        goalRecords: .fixture(), rejectedLines: [], meals: [],
-                        notices: [notice], usualWeighingTime: nil, undelivered: .none,
-                        conversation: .none,
-                        subscriptionNotices: [], reminderGuides: []),
-                    firstDay: PlacingNotices.today,
-                    today: PlacingNotices.today
-                )
+                timeline = Timeline.fixture(
+                    notices: [notice], firstDay: PlacingNotices.today, today: PlacingNotices.today)
             }
 
             @Test("並べないこと")
@@ -130,15 +112,9 @@ extension TimelineTests {
 
             init() throws {
                 notice = try .missedWeightRecord(issuedAt: "2026-09-23T08:15:00+09:00")
-                timeline = Timeline(
-                    input: Timeline.Input(
-                        goalRecords: .fixture(), rejectedLines: [], meals: [],
-                        notices: [notice], usualWeighingTime: nil, undelivered: .none,
-                        conversation: .none,
-                        subscriptionNotices: [], reminderGuides: []),
-                    firstDay: CalendarDay(year: 2026, month: 9, day: 23),
-                    today: PlacingNotices.today
-                )
+                timeline = Timeline.fixture(
+                    notices: [notice], firstDay: CalendarDay(year: 2026, month: 9, day: 23),
+                    today: PlacingNotices.today)
                 card = try #require(timeline.days.first?.noticeCards.first)
             }
 
@@ -173,20 +149,14 @@ extension TimelineTests {
             static func body(
                 issuedOn day: Int, usualMinuteOfDay: Int?
             ) throws -> String {
-                let timeline = Timeline(
-                    input: Timeline.Input(
-                        goalRecords: .fixture(), rejectedLines: [], meals: [],
-                        notices: [
-                            try .missedWeightRecord(issuedAt: "2026-09-\(day)T08:00:00+09:00")
-                        ],
-                        usualWeighingTime: usualMinuteOfDay.map {
-                            UsualWeighingTime(id: UUID(), minuteOfDay: $0)
-                        },
-                        undelivered: .none, conversation: .none, subscriptionNotices: [],
-                        reminderGuides: []),
-                    firstDay: CalendarDay(year: 2026, month: 9, day: 23),
-                    today: PlacingNotices.today
-                )
+                let timeline = Timeline.fixture(
+                    notices: [
+                        try .missedWeightRecord(issuedAt: "2026-09-\(day)T08:00:00+09:00")
+                    ],
+                    usualWeighingTime: usualMinuteOfDay.map {
+                        UsualWeighingTime(id: UUID(), minuteOfDay: $0)
+                    }, firstDay: CalendarDay(year: 2026, month: 9, day: 23),
+                    today: PlacingNotices.today)
                 return try #require(timeline.days.flatMap(\.noticeCards).first).body
             }
 
@@ -228,13 +198,8 @@ extension TimelineTests {
 
             init() throws {
                 notice = try .missedWeightRecord(issuedAt: "2026-09-24T08:15:00+09:00")
-                timeline = Timeline(
-                    input: Timeline.Input(
-                        goalRecords: .fixture(), rejectedLines: [], meals: [],
-                        notices: [notice], usualWeighingTime: nil, undelivered: .none,
-                        conversation: .none,
-                        subscriptionNotices: [], reminderGuides: []),
-                    firstDay: CalendarDay(year: 2026, month: 9, day: 23),
+                timeline = Timeline.fixture(
+                    notices: [notice], firstDay: CalendarDay(year: 2026, month: 9, day: 23),
                     today: ReminderLandings.today)
             }
 
@@ -256,13 +221,8 @@ extension TimelineTests {
             let timeline: Timeline
 
             init() throws {
-                timeline = Timeline(
-                    input: Timeline.Input(
-                        goalRecords: .fixture(), rejectedLines: [], meals: [],
-                        notices: [try .missedWeightRecord(issuedAt: "2026-09-24T08:15:00+09:00")],
-                        usualWeighingTime: nil,
-                        undelivered: .none, conversation: .none, subscriptionNotices: [],
-                        reminderGuides: []),
+                timeline = Timeline.fixture(
+                    notices: [try .missedWeightRecord(issuedAt: "2026-09-24T08:15:00+09:00")],
                     firstDay: CalendarDay(year: 2026, month: 9, day: 23),
                     today: ReminderLandings.today)
             }
@@ -280,12 +240,7 @@ extension TimelineTests {
 
             init() {
                 noticeId = UUID()
-                timeline = Timeline(
-                    input: Timeline.Input(
-                        goalRecords: .fixture(), rejectedLines: [], meals: [],
-                        notices: [], usualWeighingTime: nil, undelivered: .none,
-                        conversation: .none,
-                        subscriptionNotices: [], reminderGuides: []),
+                timeline = Timeline.fixture(
                     firstDay: CalendarDay(year: 2026, month: 9, day: 23),
                     today: ReminderLandings.today)
             }
