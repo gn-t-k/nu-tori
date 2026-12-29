@@ -37,6 +37,14 @@ describe("店の品の一覧から選ぶ", () => {
       ]);
     });
 
+    test("記号だけの言葉には、全部の品でなく not_on_menu を返すこと", () => {
+      expect([select("・"), select("（）")]).toEqual(["not_on_menu", "not_on_menu"]);
+    });
+
+    test("空の言葉なら、言葉が無いのと同じに全部の品を返すこと", () => {
+      expect(selectMenuItems(menu, "")).toEqual(selectMenuItems(menu));
+    });
+
     const select = (words: string) => {
       const selection = selectMenuItems(menu, words);
       return selection.result === "selected"

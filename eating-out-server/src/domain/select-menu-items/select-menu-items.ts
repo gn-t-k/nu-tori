@@ -8,6 +8,7 @@ export type MenuSelection =
 
 export const selectMenuItems = (menu: Menu, words = ""): MenuSelection => {
   const key = toItemKey(words);
+  if (key === "" && words !== "") return { result: "not_on_menu" };
   const includesWords = ({ name }: { name: string }): boolean => toItemKey(name).includes(key);
   const hits = menu.items.filter(includesWords);
   if (hits.length === 0) {
