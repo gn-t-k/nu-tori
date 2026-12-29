@@ -26,7 +26,7 @@ public struct TimelineSnapshot: Sendable {
         amountQuestions: [AmountQuestion],
         personalNoteReadings: [PersonalNoteReading], personalNotes: [PersonalNote],
         remembering: RememberingSetting,
-        mealReminderGuide: MealReminderGuide?,
+        reminderGuides: [ReminderGuide],
         today: CalendarDay, now: Date, timeZone: TimeZone
     ) {
         let goalRecords = GoalRecords(
@@ -70,7 +70,7 @@ public struct TimelineSnapshot: Sendable {
                     personalNoteReadings: PersonalNoteReadingItem.items(
                         personalNoteReadings, notes: personalNotes,
                         sentTexts: conversation.sentTexts, remembering: remembering),
-                    mealReminderGuide: mealReminderGuide),
+                    reminderGuides: reminderGuides),
                 firstDay: firstDay, today: today)
         }
     }

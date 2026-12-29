@@ -16,6 +16,7 @@ import { updateHealthConditionNoteSettingWrite } from "./testing/update-health-c
 import { updateMealFeedbackSettingWrite } from "./testing/update-meal-feedback-setting-write";
 import { updateMealReminderSettingWrite } from "./testing/update-meal-reminder-setting-write";
 import { updatePersonalNoteReadingSettingWrite } from "./testing/update-personal-note-reading-setting-write";
+import { updateWeightReminderSettingWrite } from "./testing/update-weight-reminder-setting-write";
 import { beforeEach, describe, expect, test } from "vitest";
 
 const settingsId = generateRecordId();
@@ -232,6 +233,46 @@ describe("アカウントの設定の同期", () => {
         sendsUsageData: true,
         showsMealFeedback: false,
         remindsMeals: true,
+      });
+    });
+  });
+
+  describe("記録が無いときに、体重の記録忘れの通知をオフにしたとき", () => {
+    let captureSpy: ReturnType<typeof mockPostHogCaptureEndpointOk>;
+    beforeEach(async () => {
+      captureSpy = mockPostHogCaptureEndpointOk();
+      await enableUsageEventSending(accountId);
+      await pushSyncWrites(sessionToken, {
+        writes: [updateWeightReminderSettingWrite(false, { accountSettingsId: settingsId })],
+      });
+    });
+
+    test("利用状況を送る既定のまま、設定が届くこと", async () => {
+      expect(await pullSettings()).toEqual([
+        { id: settingsId, sendsUsageData: true, remindsWeight: false },
+      ]);
+    });
+
+    test("変えた出来事を送ること", () => {
+      expect(readEvents(captureSpy, "weight_reminder_setting_changed")).toEqual([
+        { reminds_weight: false, $geoip_disable: true },
+      ]);
+    });
+
+    test("同じ値をもう一度送っても、出来事を足さないこと", async () => {
+      await pushSyncWrites(sessionToken, { writes: [updateWeightReminderSettingWrite(false)] });
+      expect(readEvents(captureSpy, "weight_reminder_setting_changed")).toHaveLength(1);
+    });
+
+    test("オンに戻すと、ほかの設定を残して届くこと", async () => {
+      await pushSyncWrites(sessionToken, {
+        writes: [updateMealReminderSettingWrite(false), updateWeightReminderSettingWrite(true)],
+      });
+      expect((await pullSettings()).at(-1)).toEqual({
+        id: settingsId,
+        sendsUsageData: true,
+        remindsMeals: false,
+        remindsWeight: true,
       });
     });
   });

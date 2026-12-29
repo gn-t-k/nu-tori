@@ -66,16 +66,18 @@ struct RootModelTests {
             self.notifiedAt = notifiedAt
             device = try RootModelDevice(
                 reminderHistory: .ok(
-                    MealReminderHistory(
-                        lastOpenedAt: notifiedAt, scheduledFireDates: [notifiedAt],
-                        firstNotifiedAt: nil,
-                        lastNotifiedAt: nil)))
+                    ReminderHistory(
+                        lastOpenedAt: notifiedAt,
+                        meals: ReminderHistory.Notifications(
+                            scheduledFireDates: [notifiedAt], firstNotifiedAt: nil,
+                            lastNotifiedAt: nil),
+                        weight: .none)))
             await device.model.open()
         }
 
         @Test("通知を押さずに開いても、最初に届いた時刻がわかること")
         func knowsFirstReminder() {
-            #expect(device.model.firstMealReminderAt == notifiedAt)
+            #expect(device.model.reminderHistory.meals.firstNotifiedAt == notifiedAt)
         }
     }
 
@@ -98,6 +100,29 @@ struct RootModelTests {
 
             #expect(outcome == .written(recordCount: 1))
             #expect(center.scheduledMealCount == 0)
+        }
+    }
+
+    @MainActor
+    @Suite("体重の通知を予約してあるとき")
+    struct WeightReminderScheduled {
+        let device: RootModelDevice
+        let center = RecordReminderCenterMock.ok()
+
+        init() async throws {
+            device = try RootModelDevice(reminderCenter: center)
+            await device.model.open()
+        }
+
+        @Test("通知の長押しからオフにすると、書き終えたときには食事の通知だけが残ること")
+        func cancelsWhenTurnedOff() async {
+            #expect(center.scheduled.count > center.scheduledMealCount)
+
+            let outcome = await device.model.perform(ReminderTopic.weight.turningOff)
+
+            #expect(outcome == .written(recordCount: 1))
+            #expect(center.scheduledMealCount > 0)
+            #expect(center.scheduled.count == center.scheduledMealCount)
         }
     }
 

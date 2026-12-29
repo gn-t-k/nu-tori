@@ -22,7 +22,7 @@
                             weightRecords: Self.weightRecords),
                         rejectedLines: [], meals: Self.meals, notices: [],
                         usualWeighingTime: nil, undelivered: .none, conversation: .none,
-                        subscriptionNotices: [], mealReminderGuide: nil),
+                        subscriptionNotices: [], reminderGuides: []),
                     firstDay: self == .secondDay
                         ? CalendarDay.sampleToday.advanced(by: -1) : Self.startedDay,
                     today: .sampleToday)

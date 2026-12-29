@@ -68,7 +68,7 @@ private func makeRuntime(store: SwiftDataSyncStore, clock: DeviceClock) throws -
                     clock: clock),
                 startBackgroundDelivery: { _ in },
                 reminderCenter: UITestReminderCenter(),
-                mealReminderHistory: UserDefaultsMealReminderHistoryStore(defaults: defaults),
+                reminderHistory: UserDefaultsReminderHistoryStore(defaults: defaults),
                 subscriptionStore: UITestSubscriptionStore(purchaseResult: .cancels),
                 camera: UITestCamera()
             ),

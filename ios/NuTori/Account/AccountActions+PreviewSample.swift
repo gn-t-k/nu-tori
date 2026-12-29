@@ -9,6 +9,7 @@
                 turnOffUsageData: {},
                 setShowsMealFeedback: { _ in },
                 setRemindsMeals: { _ in },
+                setRemindsWeight: { _ in },
                 performPersonalNoteEdit: { _ in .written(recordCount: 1) },
                 signOut: {},
                 hasPendingWrites: { false },
