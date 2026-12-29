@@ -72,6 +72,7 @@
 ## 置き場の約束
 
 - 更新で読める種類が増えた端末は、増えた種類だけを `/v1/sync/history` で取り、前からある種類は取り直さない（`SyncState.reading`）
+- はじめてサインインした端末は、目標や体重を先に、食事と会話を新しい順に `/v1/sync/history` で取り、欠けずにそろった日（応答の `completeFrom`）からタイムラインに出す（`TimelineSnapshot.InitialPull`）。リマインダーやヘルスケアへの書き出しなど全部の記録が要るものは、`hasCompletedInitialPull` を待つ
 - 前の版が読み捨てていた値を読むようにしたら、`SyncState.currentReadingVersion` を上げる。上げないと、受け取り済みの記録は、次に変わるまで古い読み方のまま残る
 - 送り待ちの中身は、置き場の版ごとの固めた写し（`PendingStoreSchemaV1`・`V2`）には触れず、種類の側の JSON（`PendingWriteBody` の `Stored`）で持つ
   - 中身のキーを消すときは、残った送り待ちの JSON にそのキーがあっても読み飛ばせる形にして、置き場の版を上げずに済ませる（Codable は知らないキーを読み飛ばす）

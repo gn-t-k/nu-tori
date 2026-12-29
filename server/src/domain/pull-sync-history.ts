@@ -22,6 +22,7 @@ export const pullSyncHistory = (
   nextBeforeSequence: number | undefined;
   newestSequence: number;
   completeFrom: string | undefined;
+  startedOn: string | undefined;
 } => {
   const timeZone = isTimeZoneName(request.timeZone) ? request.timeZone : undefined;
   const { restReceivedBy, ...pulled } = createRecordLedger(ledgerStore, stores, {
@@ -33,6 +34,7 @@ export const pullSyncHistory = (
   });
   return {
     ...pulled,
+    startedOn: stores.firstSignIn.findStartedOn(),
     completeFrom:
       restReceivedBy === undefined || timeZone === undefined
         ? undefined

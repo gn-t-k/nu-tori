@@ -540,6 +540,7 @@ describe("同期", () => {
         nextBeforeSequence: expect.any(Number),
         newestSequence: expect.any(Number),
         completeFrom: expect.any(String),
+        startedOn: expect.any(String),
       });
     });
 
@@ -567,6 +568,7 @@ describe("同期", () => {
           nextBeforeSequence: null,
           newestSequence: expect.any(Number),
           completeFrom: null,
+          startedOn: expect.any(String),
         });
       });
 
@@ -602,6 +604,7 @@ describe("同期", () => {
         nextBeforeSequence: null,
         newestSequence: expect.any(Number),
         completeFrom: null,
+        startedOn: expect.any(String),
       });
     });
   });

@@ -12,7 +12,8 @@ extension SyncEngineTests {
             {"changes":[{"sequence":3,"kind":"account_settings",
               "recordId":"\(AccountSettings.fixture(sendsUsageData: true).id.canonicalString)",
               "record":{"id":"\(AccountSettings.fixture(sendsUsageData: true).id.canonicalString)",
-                "sendsUsageData":false}}],"nextBeforeSequence":null}
+                "sendsUsageData":false}}],"nextBeforeSequence":null,
+             "newestSequence":0,"completeFrom":null,"startedOn":null}
             """
 
         static func weightPage(_ id: UUID, sequence: Int, nextBeforeSequence: Int?) -> String {
@@ -21,7 +22,8 @@ extension SyncEngineTests {
               "recordId":"\(id.canonicalString)",
               "record":{"id":"\(id.canonicalString)","weightKg":73.1,"measuredAt":1767225600000,
                 "timeZone":"Asia/Tokyo","version":1}}],
-             "nextBeforeSequence":\(nextBeforeSequence.map(String.init) ?? "null")}
+             "nextBeforeSequence":\(nextBeforeSequence.map(String.init) ?? "null"),
+             "newestSequence":0,"completeFrom":null,"startedOn":null}
             """
         }
 

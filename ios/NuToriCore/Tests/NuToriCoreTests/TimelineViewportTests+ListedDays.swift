@@ -127,6 +127,44 @@ extension TimelineViewportTests {
             }
         }
 
+        @Suite("上端で止まっているあいだに、前の日があとから届いたとき")
+        struct EarlierDaysArrivedAtStart {
+            let days: [Timeline.Day]
+            var viewport: TimelineViewport
+
+            init() throws {
+                days = try ListedDays.fortyDays()
+                let recent = Array(days.suffix(3))
+                viewport = ListedDays.scrolledAway(from: recent)
+                viewport.startPositionChanged(to: .atStart)
+                _ = viewport.daysChanged(from: recent, to: days, now: notJustAdded)
+            }
+
+            @Test("届いた日を足して並べ、見ていた日を動かさないこと")
+            func listsArrivedDays() {
+                #expect(Array(viewport.listedDays(of: days)) == Array(days.suffix(6)))
+                #expect(
+                    viewport.waitingInstructions
+                        == [.scroll(to: .day(days[37].day), animated: false)])
+            }
+        }
+
+        @Suite("途中まで遡っているあいだに、前の日があとから届いたとき")
+        struct EarlierDaysArrivedAwayFromStart {
+            @Test("並べる日を変えず、いちばん古い日まで並べていないと答えること")
+            func keepsListedDays() throws {
+                let days = try ListedDays.fortyDays()
+                let recent = Array(days.suffix(3))
+                var viewport = ListedDays.scrolledAway(from: recent)
+                let listedOldest = viewport.listsOldestDay(of: recent)
+                _ = viewport.daysChanged(from: recent, to: days, now: notJustAdded)
+
+                #expect(listedOldest)
+                #expect(!viewport.listsOldestDay(of: days))
+                #expect(viewport.waitingInstructions.isEmpty)
+            }
+        }
+
         @Suite("使う人が、並べたいちばん古い日の上端まで遡って止めたとき")
         struct ReleasedAtStart {
             let days: [Timeline.Day]

@@ -25,4 +25,5 @@ export type PullHistoryResult = {
   nextBeforeSequence: number | null;
   newestSequence: number;
   completeFrom: string | null;
+  startedOn: string | null;
 };

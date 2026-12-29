@@ -54,7 +54,8 @@ public final class ClientTransportMock: ClientTransport, @unchecked Sendable {
         }
     }
 
-    public static let emptyHistoryPage = #"{"changes":[],"nextBeforeSequence":null}"#
+    public static let emptyHistoryPage =
+        #"{"changes":[],"nextBeforeSequence":null,"newestSequence":0,"completeFrom":null,"startedOn":null}"#
 
     public static let emptyPage =
         #"{"changes":[],"hasMore":false,"nextAfterSequence":0,"startedOn":null}"#

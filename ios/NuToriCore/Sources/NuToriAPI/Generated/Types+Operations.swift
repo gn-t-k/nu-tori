@@ -1061,21 +1061,45 @@ internal enum Operations {
                         ///
                         /// - Remark: Generated from `#/paths/v1/sync/history/GET/responses/200/content/json/nextBeforeSequence`.
                         internal var nextBeforeSequence: Swift.Int?
+                        /// 答えた時点でいちばん新しい通し番号。最初の応答のこの番号を /v1/sync/changes の afterSequence に使うと、取りに行くあいだの変更が漏れなく届く
+                        ///
+                        /// - Remark: Generated from `#/paths/v1/sync/history/GET/responses/200/content/json/newestSequence`.
+                        internal var newestSequence: Swift.Int
+                        /// YYYY-MM-DD。続きを取りに行かなくても、選んだ種類の記録がこの日以降は欠けずにそろっている。続きが無いときと、まだ分からないときは null
+                        ///
+                        /// - Remark: Generated from `#/paths/v1/sync/history/GET/responses/200/content/json/completeFrom`.
+                        internal var completeFrom: Swift.String?
+                        /// YYYY-MM-DD。まだ決まっていないとき null。記録の通し番号によらず毎回載る
+                        ///
+                        /// - Remark: Generated from `#/paths/v1/sync/history/GET/responses/200/content/json/startedOn`.
+                        internal var startedOn: Swift.String?
                         /// Creates a new `JsonPayload`.
                         ///
                         /// - Parameters:
                         ///   - changes:
                         ///   - nextBeforeSequence: 続きが無いとき null
+                        ///   - newestSequence: 答えた時点でいちばん新しい通し番号。最初の応答のこの番号を /v1/sync/changes の afterSequence に使うと、取りに行くあいだの変更が漏れなく届く
+                        ///   - completeFrom: YYYY-MM-DD。続きを取りに行かなくても、選んだ種類の記録がこの日以降は欠けずにそろっている。続きが無いときと、まだ分からないときは null
+                        ///   - startedOn: YYYY-MM-DD。まだ決まっていないとき null。記録の通し番号によらず毎回載る
                         internal init(
                             changes: [Components.Schemas.SyncChange],
-                            nextBeforeSequence: Swift.Int? = nil
+                            nextBeforeSequence: Swift.Int? = nil,
+                            newestSequence: Swift.Int,
+                            completeFrom: Swift.String? = nil,
+                            startedOn: Swift.String? = nil
                         ) {
                             self.changes = changes
                             self.nextBeforeSequence = nextBeforeSequence
+                            self.newestSequence = newestSequence
+                            self.completeFrom = completeFrom
+                            self.startedOn = startedOn
                         }
                         internal enum CodingKeys: String, CodingKey {
                             case changes
                             case nextBeforeSequence
+                            case newestSequence
+                            case completeFrom
+                            case startedOn
                         }
                     }
                     /// - Remark: Generated from `#/paths/v1/sync/history/GET/responses/200/content/application\/json`.

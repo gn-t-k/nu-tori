@@ -4826,13 +4826,21 @@
                         "null"
                       ],
                       "description": "YYYY-MM-DD。続きを取りに行かなくても、選んだ種類の記録がこの日以降は欠けずにそろっている。続きが無いときと、まだ分からないときは null"
+                    },
+                    "startedOn": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "description": "YYYY-MM-DD。まだ決まっていないとき null。記録の通し番号によらず毎回載る"
                     }
                   },
                   "required": [
                     "changes",
                     "nextBeforeSequence",
                     "newestSequence",
-                    "completeFrom"
+                    "completeFrom",
+                    "startedOn"
                   ]
                 }
               }

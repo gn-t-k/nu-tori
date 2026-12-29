@@ -17,6 +17,7 @@ public struct SyncState: Sendable, Equatable {
     public let startedOn: String?
     public let readingVersion: Int
     public let awaitedHistory: AwaitedHistory?
+    public let completeFrom: String?
 
     public static let currentReadingVersion = 2
 
@@ -26,7 +27,8 @@ public struct SyncState: Sendable, Equatable {
         readableKinds: Set<RecordKindName>,
         startedOn: String?,
         readingVersion: Int = Self.currentReadingVersion,
-        awaitedHistory: AwaitedHistory?
+        awaitedHistory: AwaitedHistory?,
+        completeFrom: String?
     ) {
         self.afterSequence = afterSequence
         self.hasCompletedInitialPull = hasCompletedInitialPull
@@ -34,6 +36,18 @@ public struct SyncState: Sendable, Equatable {
         self.startedOn = startedOn
         self.readingVersion = readingVersion
         self.awaitedHistory = awaitedHistory
+        self.completeFrom = completeFrom
+    }
+
+    static func beforeInitialPull(reading kinds: Set<RecordKindName>) -> SyncState {
+        SyncState(
+            afterSequence: 0,
+            hasCompletedInitialPull: false,
+            readableKinds: kinds,
+            startedOn: nil,
+            awaitedHistory: AwaitedHistory(kinds: kinds, beforeSequence: nil),
+            completeFrom: nil
+        )
     }
 
     func reading(_ kinds: Set<RecordKindName>) -> SyncState {
@@ -47,8 +61,9 @@ public struct SyncState: Sendable, Equatable {
             hasCompletedInitialPull: hasCompletedInitialPull,
             readableKinds: kinds,
             startedOn: startedOn,
-            awaitedHistory: afterSequence == 0
-                ? nil : AwaitedHistory(kinds: awaitedKinds, beforeSequence: nil)
+            awaitedHistory: afterSequence == 0 && awaitedHistory == nil
+                ? nil : AwaitedHistory(kinds: awaitedKinds, beforeSequence: nil),
+            completeFrom: nil
         )
     }
 
@@ -59,19 +74,36 @@ public struct SyncState: Sendable, Equatable {
                 || (!page.hasMore && awaitedHistory == nil),
             readableKinds: readableKinds,
             startedOn: page.startedOn,
-            awaitedHistory: awaitedHistory
+            awaitedHistory: awaitedHistory,
+            completeFrom: completeFrom
         )
     }
 
-    func pulled(_ page: SyncHistoryPage, of kinds: Set<RecordKindName>) -> SyncState {
+    // 目標や体重は件数が少なく、どの日の表示にも要るので、初回は食事と会話より先に取る
+    var nextHistoryKinds: Set<RecordKindName> {
+        let kinds = awaitedHistory?.kinds ?? []
+        let needed = kinds.filter { !$0.belongsToMealOrConversation }
+        return hasCompletedInitialPull || needed.isEmpty ? kinds : needed
+    }
+
+    func pulled(_ page: SyncHistoryPage) -> SyncState {
         SyncState(
-            afterSequence: afterSequence,
-            hasCompletedInitialPull: hasCompletedInitialPull || page.nextBeforeSequence == nil,
+            afterSequence: afterSequence == 0 ? page.newestSequence : afterSequence,
+            hasCompletedInitialPull: hasCompletedInitialPull,
             readableKinds: readableKinds,
-            startedOn: startedOn,
-            awaitedHistory: page.nextBeforeSequence.map {
-                AwaitedHistory(kinds: kinds, beforeSequence: $0)
-            }
+            startedOn: page.startedOn,
+            awaitedHistory: awaitedHistory(after: page),
+            completeFrom: nextHistoryKinds.contains(where: \.belongsToMealOrConversation)
+                ? page.completeFrom ?? completeFrom : nil
         )
+    }
+
+    private func awaitedHistory(after page: SyncHistoryPage) -> AwaitedHistory? {
+        guard let awaitedHistory else { return nil }
+        if let next = page.nextBeforeSequence {
+            return AwaitedHistory(kinds: awaitedHistory.kinds, beforeSequence: next)
+        }
+        let rest = awaitedHistory.kinds.subtracting(nextHistoryKinds)
+        return rest.isEmpty ? nil : AwaitedHistory(kinds: rest, beforeSequence: nil)
     }
 }

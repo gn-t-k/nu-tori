@@ -38,7 +38,9 @@ public final class TimelineCache {
         let kinds = staleKinds
         staleKinds = []
         do {
-            switch try await TimelineCacheRecords.reading(kinds, over: records, from: store) {
+            switch try await TimelineCacheRecords.reading(
+                kinds, over: records, holdsOthers: !heldKinds.isEmpty, from: store)
+            {
             case .unchanged: break
             case .changed(let read): records = read
             case .initialPullInProgress:

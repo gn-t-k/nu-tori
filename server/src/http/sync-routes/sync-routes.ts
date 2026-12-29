@@ -233,6 +233,10 @@ const routes = new OpenAPIHono<{ Bindings: Env; Variables: RequestLogVariables }
                   description:
                     "YYYY-MM-DD。続きを取りに行かなくても、選んだ種類の記録がこの日以降は欠けずにそろっている。続きが無いときと、まだ分からないときは null",
                 }),
+                startedOn: z.string().nullable().openapi({
+                  description:
+                    "YYYY-MM-DD。まだ決まっていないとき null。記録の通し番号によらず毎回載る",
+                }),
               }),
             },
           },
@@ -255,6 +259,7 @@ const routes = new OpenAPIHono<{ Bindings: Env; Variables: RequestLogVariables }
           nextBeforeSequence: pulled.nextBeforeSequence ?? null,
           newestSequence: pulled.newestSequence,
           completeFrom: pulled.completeFrom ?? null,
+          startedOn: pulled.startedOn ?? null,
         },
         200,
       );

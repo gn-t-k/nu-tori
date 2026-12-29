@@ -330,6 +330,17 @@ struct TimelineScreen: View {
         }
     }
 
+    private var earlierDaysLine: some View {
+        HStack {
+            ProgressView()
+            Text("前の記録を読み込んでいます…")
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+        }
+        .frame(maxWidth: .infinity)
+        .accessibilityElement(children: .combine)
+    }
+
     private func timelineList(_ timeline: Timeline) -> some View {
         let drawnDays = viewport.drawnDays(of: timeline.days)
         return GeometryReader { geo in
@@ -338,6 +349,11 @@ struct TimelineScreen: View {
                     VStack(alignment: .leading) {
                         Spacer(minLength: 0)
                         VStack(alignment: .leading) {
+                            if timeline.awaitsEarlierDays,
+                                viewport.listsOldestDay(of: timeline.days)
+                            {
+                                earlierDaysLine
+                            }
                             // 日が無いときに空の入れ物を置くと、下のカードの上に間隔が1つ増えるので置かない
                             if !drawnDays.isEmpty {
                                 VStack(alignment: .leading, spacing: Self.dayBoundaryGap) {

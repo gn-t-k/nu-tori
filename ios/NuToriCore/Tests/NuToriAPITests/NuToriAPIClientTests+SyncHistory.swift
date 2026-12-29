@@ -19,7 +19,8 @@ extension NuToriAPIClientTests {
             let transport = ClientTransportMock.sync(historyPages: [
                 """
                 {"changes":[{"sequence":7,"kind":"weight_record_deletion",
-                  "recordId":"\(recordId.canonicalString)","record":{}}],"nextBeforeSequence":7}
+                  "recordId":"\(recordId.canonicalString)","record":{}}],"nextBeforeSequence":7,
+                  "newestSequence":42,"completeFrom":"2026-09-20","startedOn":"2026-09-01"}
                 """
             ])
 
@@ -35,7 +36,8 @@ extension NuToriAPIClientTests {
                     == .pulled(
                         SyncHistoryPage(
                             changes: [.weightRecordDeletion(recordId: recordId)],
-                            nextBeforeSequence: 7)))
+                            nextBeforeSequence: 7, newestSequence: 42,
+                            completeFrom: "2026-09-20", startedOn: "2026-09-01")))
         }
 
         @Test("セッションが切れていれば、そう返すこと")

@@ -98,6 +98,7 @@ const spyOnAccountRequests = (
         nextBeforeSequence: undefined,
         newestSequence: 0,
         completeFrom: undefined,
+        startedOn: undefined,
       },
       usageEvents: [],
     }),

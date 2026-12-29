@@ -232,7 +232,7 @@ struct SyncEngineTests {
             func pullsAfterPushing() async throws {
                 _ = try await engine.sync()
 
-                #expect(transport.requests.map(\.request.method) == [.post, .get])
+                #expect(transport.requests.map(\.request.method) == [.post, .get, .get])
                 #expect(try transport.pullQueries[0]["pendingWriteCount"] == "0")
             }
         }
@@ -529,7 +529,7 @@ struct SyncEngineTests {
             let engine: SyncEngine
 
             init() throws {
-                store = try .ok()
+                store = try .ok(state: .fixture())
                 transport = .sync(pullPages: [
                     """
                     {"changes":[{"sequence":1,"kind":"weight_record","recordId":"00000000-0000-4000-8000-0000000000b1",

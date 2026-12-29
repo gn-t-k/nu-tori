@@ -14,6 +14,10 @@ public struct TimelineViewport: Equatable, Sendable {
         newestListedDay == nil
     }
 
+    public func listsOldestDay(of days: [Timeline.Day]) -> Bool {
+        listedDays(of: days).first?.day == days.first?.day
+    }
+
     public func drawnDays(of days: [Timeline.Day]) -> [Timeline.Day] {
         listedDays(of: days).filter(\.showsHeading)
     }
@@ -107,6 +111,11 @@ public struct TimelineViewport: Equatable, Sendable {
             oldestListedDay = listedDays(of: old).first?.day
         }
         listThroughNewestIfReached(in: new)
+        if !isFollowingAtEnd, !isMovedByHand, startPosition == .atStart,
+            let oldFirst = old.first?.day, let newFirst = new.first?.day, newFirst < oldFirst
+        {
+            listOlderDays(of: new)
+        }
         guard Timeline.addsItemByUserAtEnd(from: old, to: new, now: now) else { return [] }
         returnToEnd()
         return [.closeDaySummary]

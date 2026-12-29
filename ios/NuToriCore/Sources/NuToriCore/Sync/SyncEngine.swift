@@ -82,17 +82,7 @@ public actor SyncEngine {
         {
             stoppedBy = pushStop
         } else {
-            let pullStop = try await pullChanges()
-            if pullStop == nil, !awaitingPullWriteIds.isEmpty {
-                try await errorReporting.reportingCacheSaveFailure {
-                    try await store.apply(SyncBoxResult(resolvedWriteIds: awaitingPullWriteIds))
-                }
-            }
-            if let pullStop {
-                stoppedBy = pullStop
-            } else {
-                stoppedBy = try await pullAwaitedHistory()
-            }
+            stoppedBy = try await pull(resolving: awaitingPullWriteIds)
         }
         return SyncResult(
             rejectedWrites: rejectedWrites,
@@ -264,6 +254,23 @@ public actor SyncEngine {
         }
     }
 
+    private func pull(resolving writeIds: [UUID]) async throws -> SyncResult.StopReason? {
+        let hasCompletedInitialPull = try await syncStateReadingCurrentKinds()
+            .hasCompletedInitialPull
+        if !hasCompletedInitialPull, let stop = try await pullAwaitedHistory() {
+            return stop
+        }
+        if let stop = try await pullChanges() {
+            return stop
+        }
+        if !writeIds.isEmpty {
+            try await errorReporting.reportingCacheSaveFailure {
+                try await store.apply(SyncBoxResult(resolvedWriteIds: writeIds))
+            }
+        }
+        return try await pullAwaitedHistory()
+    }
+
     private func pullChanges() async throws -> SyncResult.StopReason? {
         try await showingHeldAtEnd {
             var state = try await syncStateReadingCurrentKinds()
@@ -298,20 +305,26 @@ public actor SyncEngine {
     }
 
     private func pullAwaitedHistory() async throws -> SyncResult.StopReason? {
-        guard var state = try await store.syncState(), state.awaitedHistory != nil else {
-            return nil
-        }
+        var state = try await syncStateReadingCurrentKinds()
+        guard state.awaitedHistory != nil else { return nil }
         return try await showingHeldAtEnd {
+            var recentPageCount = 0
             while let awaited = state.awaitedHistory {
                 let pull = try await pulling {
                     try await client.pullSyncHistory(
-                        kinds: awaited.kinds.sorted().map(\.serverName),
+                        kinds: state.nextHistoryKinds.sorted().map(\.serverName),
                         beforeSequence: awaited.beforeSequence, timeZone: timeZone())
                 }
                 switch pull {
                 case .answered(.pulled(let page)):
-                    state = state.pulled(page, of: awaited.kinds)
+                    state = state.pulled(page)
                     try await apply(page.changes, movingTo: state, showingOnly: [])
+                    if !state.hasCompletedInitialPull, state.completeFrom != nil {
+                        recentPageCount += 1
+                        if Self.showsRecentDays(afterPage: recentPageCount) {
+                            await store.showHeld()
+                        }
+                    }
                 case .answered(.badRequest):
                     return .badRequest
                 case .answered(.sessionExpired):
@@ -322,9 +335,16 @@ public actor SyncEngine {
                     return reason
                 }
             }
-            exportNutritionToHealth()
+            if state.hasCompletedInitialPull {
+                exportNutritionToHealth()
+            }
             return nil
         }
+    }
+
+    // ページごとに読み直すと、記録が増えるほど1回が重くなり、1年分で1分を超える
+    private static func showsRecentDays(afterPage count: Int) -> Bool {
+        count.nonzeroBitCount == 1
     }
 
     private func showingHeldAtEnd(
@@ -385,12 +405,7 @@ public actor SyncEngine {
 
     private func syncStateReadingCurrentKinds() async throws -> SyncState {
         guard let saved = try await store.syncState() else {
-            return SyncState(
-                afterSequence: 0,
-                hasCompletedInitialPull: false,
-                readableKinds: readableKinds,
-                startedOn: nil, awaitedHistory: nil
-            )
+            return .beforeInitialPull(reading: readableKinds)
         }
         let state = saved.reading(readableKinds)
         if state != saved {

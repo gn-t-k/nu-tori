@@ -8,7 +8,7 @@ import Testing
 struct SwiftDataSyncStoreBoxTests {
     static let pulledState = SyncState(
         afterSequence: 9, hasCompletedInitialPull: true, readableKinds: [.accountSettings],
-        startedOn: nil, awaitedHistory: nil)
+        startedOn: nil, awaitedHistory: nil, completeFrom: nil)
     static let importedAnchor = HealthAnchor(data: Data([0x01]))
 
     @Suite("更新で増えた種類を、あとから取る途中の状態を当てるとき")
@@ -20,7 +20,8 @@ struct SwiftDataSyncStoreBoxTests {
             let awaiting = SyncState(
                 afterSequence: 9, hasCompletedInitialPull: true,
                 readableKinds: [.accountSettings, .meal], startedOn: nil,
-                awaitedHistory: .init(kinds: [.dish, .meal], beforeSequence: 30))
+                awaitedHistory: .init(kinds: [.dish, .meal], beforeSequence: 30),
+                completeFrom: "2026-09-20")
             try await store.apply(SyncBoxResult(syncState: awaiting))
             #expect(try await store.syncState() == awaiting)
 

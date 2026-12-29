@@ -4,6 +4,8 @@ public struct TimelineSnapshot: Sendable {
     public let today: CalendarDay
     public let timeline: Timeline?
     public let firstDay: CalendarDay
+    private let completeFrom: CalendarDay?
+    private let hasAllRecords: Bool
     public let rejectedLines: [RejectedLine]
     public let meals: [MealCard]
     public let conversation: Timeline.Conversation
@@ -39,10 +41,21 @@ public struct TimelineSnapshot: Sendable {
         self.undelivered = undelivered
         self.firstDay = firstDay
         self.rejectedLines = rejectedLines
+        let completeFrom = initialPull.completeFrom(meals: meals)
+        let meals = meals.filter { card in
+            completeFrom.map { card.meal.day >= $0 || card.meal.cardDay >= $0 } ?? true
+        }
+        self.completeFrom = completeFrom
         self.meals = meals
+        if case .completed = initialPull {
+            hasAllRecords = true
+        } else {
+            hasAllRecords = false
+        }
         amountQuestionsByMealId = AmountQuestionItem.itemsByMealId(
             amountQuestions, meals: meals, notes: personalNotes)
-        usualDishCandidates = UsualDishCandidate.candidates(of: usualDishes, among: meals)
+        usualDishCandidates =
+            hasAllRecords ? UsualDishCandidate.candidates(of: usualDishes, among: meals) : []
         composerExample = ComposerExample(
             mealTimes: meals.map(\.meal).filter { $0.day == today }.map(\.eatenClockTime),
             now: ClockTime(containing: now, in: timeZone))
@@ -55,8 +68,8 @@ public struct TimelineSnapshot: Sendable {
         switch initialPull {
         case .inProgress:
             timeline = nil
-        case .completed:
-            timeline = Timeline(
+        case .recentDays, .completed:
+            let timeline = Timeline(
                 input: Timeline.Input(
                     goalRecords: goalRecords, rejectedLines: rejectedLines, meals: meals,
                     notices: notices, usualWeighingTime: usualWeighingTime,
@@ -74,18 +87,45 @@ public struct TimelineSnapshot: Sendable {
                     reminderGuides: reminderGuides,
                     missingMealQuestions: missingMealQuestions),
                 firstDay: firstDay, today: today)
+            self.timeline =
+                completeFrom.map { timeline.showingDays(completeFrom: $0, today: today) }
+                ?? timeline
         }
     }
 
     public enum InitialPull: Equatable, Sendable {
         case inProgress
+        case recentDays(completeFrom: CalendarDay, startedDay: CalendarDay?)
         case completed(startedDay: CalendarDay?)
+
+        init?(_ state: SyncState) {
+            let startedDay = state.startedOn.flatMap(CalendarDay.init(yearMonthDay:))
+            if state.hasCompletedInitialPull {
+                self = .completed(startedDay: startedDay)
+            } else if let completeFrom = state.completeFrom.flatMap(
+                CalendarDay.init(yearMonthDay:))
+            {
+                self = .recentDays(completeFrom: completeFrom, startedDay: startedDay)
+            } else {
+                return nil
+            }
+        }
 
         fileprivate var startedDay: CalendarDay? {
             switch self {
             case .inProgress: nil
-            case .completed(let startedDay): startedDay
+            case .recentDays(_, let startedDay), .completed(let startedDay): startedDay
             }
+        }
+
+        // 食べた日をあとの日へ直した食事は、料理や推定の状態がまだ届いていないことがある
+        fileprivate func completeFrom(meals: [MealCard]) -> CalendarDay? {
+            guard case .recentDays(let completeFrom, _) = self else { return nil }
+            let movedDays = meals.map(\.meal).filter {
+                $0.day >= completeFrom
+                    && CalendarDay(containing: $0.sentAt, in: $0.sentTimeZone) < completeFrom
+            }.map(\.day)
+            return movedDays.max()?.advanced(by: 1) ?? completeFrom
         }
     }
 
@@ -116,12 +156,12 @@ public struct TimelineSnapshot: Sendable {
     }
 
     public var hasWrittenMeal: Bool? {
-        timeline == nil
+        timeline == nil || !hasAllRecords
             ? nil : meals.contains { !$0.meal.entry.isPhoto && $0.meal.sentTextId != nil }
     }
 
     public var asksFirstMeal: Bool {
-        meals.isEmpty && !requiresSubscription
+        hasAllRecords && meals.isEmpty && !requiresSubscription
     }
 
     public func paywallRequest(from entry: ClientUsageEvent.PaywallEntry) -> PaywallRequest? {
@@ -147,7 +187,10 @@ public struct TimelineSnapshot: Sendable {
     }
 
     public func weekRecap(monday: CalendarDay) -> WeekRecap? {
-        WeekRecap(weekOf: monday, today: today, records: goalRecords, meals: meals)
+        guard completeFrom.map({ max(monday.startOfWeek, firstDay) >= $0 }) ?? true else {
+            return nil
+        }
+        return WeekRecap(weekOf: monday, today: today, records: goalRecords, meals: meals)
     }
 
     public var weightTrendChart: WeightTrendChart {

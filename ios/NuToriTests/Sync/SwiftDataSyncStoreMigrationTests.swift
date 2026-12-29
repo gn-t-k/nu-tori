@@ -127,7 +127,7 @@ struct SwiftDataSyncStoreMigrationTests {
                     afterSequence: 1,
                     hasCompletedInitialPull: false,
                     readableKinds: [.weightRecord],
-                    startedOn: nil, awaitedHistory: nil
+                    startedOn: nil, awaitedHistory: nil, completeFrom: nil
                 ))
 
             #expect(try await store.syncState()?.afterSequence == 1)
