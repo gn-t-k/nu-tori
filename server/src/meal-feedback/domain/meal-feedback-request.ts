@@ -1,22 +1,34 @@
-import type { DaySituation, SituationDish, SituationMeal } from "../../day-situation/domain";
-import type { MealFeedbackPriority } from "./meal-feedback-priority";
+import type {
+  DaySituation,
+  MainNutrition,
+  SituationDish,
+  SituationMeal,
+} from "../../day-situation/domain";
+import type { GoalDirection } from "../../goal/domain/goal-direction";
 
-export type MealFeedbackRequest = Pick<DaySituation, "unrecordedSlots" | "dayTotal" | "guide"> & {
-  meal: TodayMeal;
+export type MealFeedbackRequest = Pick<
+  DaySituation,
+  "recentDaysNewestFirst" | "unrecordedSlots" | "dayTotal" | "guide"
+> & {
+  goalDirection: GoalDirection | undefined;
+  meal: TodayMeal & { total: MainNutrition | undefined };
   earlierMealsToday: readonly TodayMeal[];
-  pastMeals: readonly PastMeal[];
+  energyOverGuide: EnergyOverGuide | undefined;
   upcoming: DaySituation["upcoming"] | undefined;
   personalNotes: readonly string[];
-  recentBodiesNewestFirst: readonly string[];
-  priority: MealFeedbackPriority | undefined;
+  previousFeedbacksNewestFirst: readonly { daysAgo: number; body: string }[];
 };
 
 export type TodayMeal = Pick<SituationMeal, "slot"> & {
-  dishes: readonly (NamedDish & Pick<SituationDish, "nutrition">)[] | undefined;
+  dishes:
+    | readonly (Pick<SituationDish, "name" | "nutrition"> & {
+        mainIngredients: readonly string[];
+      })[]
+    | undefined;
 };
 
-export type PastMeal = Pick<SituationMeal, "daysAgo" | "slot"> & {
-  dishes: readonly NamedDish[] | undefined;
+export type EnergyOverGuide = {
+  isOverToday: boolean;
+  dayCount: number;
+  consecutiveDayCount: number;
 };
-
-type NamedDish = { name: string; mainIngredients: readonly string[] };
