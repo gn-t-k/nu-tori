@@ -85,12 +85,6 @@ const photoMealTime = { x: 371, y: 2171 };
 
 const ochazukeTime = { x: 291, y: 2038, text: "7:30" };
 
-const changedGuide = {
-  from: { x: 48, y: 1748, width: 1224, height: 559 },
-  to: { left: 70, top: 860, width: 1180, radius: 56 },
-  pfcRowY: 1999,
-};
-
 const scenes: Record<AppStoreScreenshot["scene"], (images: ListingImages) => string> = {
   "rough-records": ({ screens }) =>
     [
@@ -149,12 +143,18 @@ const scenes: Record<AppStoreScreenshot["scene"], (images: ListingImages) => str
     ),
   "tailored-guide": ({ screens }) =>
     [
+      "<h2>体重の傾向</h2>",
       cutScreen(
-        screens["daily-guide"],
-        { x: 48, y: 1404, width: 1224, height: 1262 },
-        { left: 70, top: 1480, width: 1180, radius: 56 },
+        screens["weight-trend"],
+        { x: 60, y: 847, width: 1200, height: 736 },
+        { left: 70, top: 890, width: 1180, radius: 72 },
       ),
-      cutScreen(screens["step-guide"], changedGuide.from, changedGuide.to),
+      '<svg style="left: 600px; top: 1650px; width: 120px" viewBox="0 0 100 130" fill="none" stroke="var(--primary)" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"><path d="M50 10v104M14 80l36 36 36-36"/></svg>',
+      cutScreen(
+        screens["step-guide"],
+        { x: 48, y: 1748, width: 1224, height: 559 },
+        { left: 70, top: 1840, width: 1180, radius: 56 },
+      ),
     ].join(""),
   feedback: ({ screens, oyakodonPhoto }) =>
     [
@@ -209,8 +209,7 @@ const flowLines = () => {
   const end = 2 * listingScreenshotWidth + 160;
   const settledAt = 1700;
   const startY = 1540;
-  const { from, to, pfcRowY } = changedGuide;
-  const guidePfcY = to.top + (pfcRowY - from.y) * (to.width / from.width);
+  const endY = 1102;
   const polygons = ["--protein", "--fat", "--carbohydrate"].map((color, order) => {
     const upper: string[] = [];
     const lower: string[] = [];
@@ -219,7 +218,7 @@ const flowLines = () => {
       const halfWidth = 26 + 50 * rough ** 0.7;
       const y =
         startY +
-        (guidePfcY - startY) * Math.min(1, x / settledAt) ** 1.3 +
+        (endY - startY) * Math.min(1, x / settledAt) ** 1.3 +
         (order - 1) * (2 * halfWidth - 1) +
         Math.sin(x / 200 + order * 2.73) * 520 * rough ** 1.2;
       upper.push(`${x},${Math.round(y - halfWidth)}`);

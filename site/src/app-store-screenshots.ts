@@ -67,7 +67,7 @@ export const listingRawScreens = [
   "dish",
   "step-weigh",
   "step-guide",
-  "daily-guide",
+  "weight-trend",
   "weekly-review",
   "meal-correction",
   "meal-feedback",
