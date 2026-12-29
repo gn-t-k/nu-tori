@@ -1,24 +1,40 @@
+import { compareSizes } from "./compare-sizes";
 import type { IndexedLine } from "./index-lines";
 import { measureRun, toleratedOffsetInPitches } from "./measure-run";
 import type { NameTable, SizeRow, WrittenName } from "./read-name-tables";
 
-type Owner = WrittenName | undefined;
+export type Owner = WrittenName | undefined;
 export type PossibleOwners = ReadonlyMap<IndexedLine, ReadonlySet<Owner>>;
 
 // 品名をどの高さにそろえた表かは書かれていないので、表のすべての行に合うそろえ方をどれも試し、持ち主になりうる品名を集める
 export const listPossibleOwners = (
   tables: readonly NameTable[],
-  mayContinue: (above: NameTable, below: NameTable) => boolean,
+  isLinked: (above: NameTable, below: NameTable) => boolean,
+  tried: readonly Layout[] = layouts,
 ): PossibleOwners => {
-  const possible = new Map<IndexedLine, Set<Owner>>();
-  for (const layout of layouts) {
-    for (const owners of readTables(tables, layout, mayContinue)) {
-      for (const [line, found] of owners ?? []) {
-        possible.set(line, new Set([...(possible.get(line) ?? []), ...found]));
+  const readEach = (unread: ReadonlySet<NameTable>): PossibleOwners => {
+    const possible = new Map<IndexedLine, Set<Owner>>();
+    for (const layout of tried) {
+      for (const owners of readTables(tables, layout, isLinked, unread)) {
+        for (const [line, found] of owners ?? []) {
+          possible.set(line, new Set([...(possible.get(line) ?? []), ...found]));
+        }
       }
     }
-  }
-  return possible;
+    return possible;
+  };
+  // どのそろえ方にも合わない表は隣のページの持ち主を狭める証拠にならないので、つながるものとして読み直す
+  const readable = readEach(new Set());
+  return readEach(
+    new Set(tables.filter(({ rows }) => rows.some(({ line }) => !readable.has(line)))),
+  );
+};
+
+type SizeOrder = "rising" | "falling";
+
+const mayFollow = (above: SizeRow, below: SizeRow, order: SizeOrder | undefined): boolean => {
+  const rise = compareSizes(below.size, above.size);
+  return order === undefined || Number.isNaN(rise) || (order === "rising" ? rise > 0 : rise < 0);
 };
 
 type Extent = { top: number; bottom: number };
@@ -27,6 +43,7 @@ type Layout = {
   isCentered: boolean;
   mayOrphan: Cut;
   findOffset: (name: Extent, rows: readonly number[]) => number;
+  order?: SizeOrder;
 };
 type Cut = { head: boolean; tail: boolean };
 
@@ -55,45 +72,92 @@ const layouts: readonly Layout[] = [
   })),
 ].flatMap((layout) => [false, true].map((includesNotes) => ({ ...layout, includesNotes })));
 
+// 大きさの順で品の境目が決まるときは、品名がまとまりのどの高さにあってもよい
+const anywhere: Layout = {
+  includesNotes: false,
+  isCentered: true,
+  mayOrphan: { head: true, tail: true },
+  findOffset: ({ top, bottom }, ys) => Math.max(0, at(ys, 0) - bottom, top - at(ys, -1)),
+};
+
+export const topLayouts = layouts.slice(0, 2);
+export const risingLayouts: readonly Layout[] = [{ ...anywhere, order: "rising" }];
+export const fallingLayouts: readonly Layout[] = [{ ...anywhere, order: "falling" }];
+
 const readTables = (
   tables: readonly NameTable[],
   layout: Layout,
-  mayContinue: (above: NameTable, below: NameTable) => boolean,
+  isLinked: (above: NameTable, below: NameTable) => boolean,
+  unread: ReadonlySet<NameTable>,
 ): (PossibleOwners | undefined)[] => {
-  let cuts = tables.slice(1).map((below, index) => {
+  const isUnread = (table: NameTable | undefined): boolean =>
+    table !== undefined && unread.has(table);
+  let cuts: readonly PageCut[] = tables.slice(1).map((below, index) => {
     const above = tables[index];
-    return above !== undefined && mayContinue(above, below);
+    const [last, first] = [above?.rows.at(-1), below.rows[0]];
+    const isCut =
+      above !== undefined &&
+      isLinked(above, below) &&
+      (!last || !first || mayFollow(last, first, layout.order));
+    return { isCut, mayOrphan: isCut };
   });
   for (;;) {
     const read = tables.map((table, index) =>
-      readOwners(table, layout, { head: cuts[index - 1] ?? false, tail: cuts[index] ?? false }),
+      readOwners(
+        table,
+        layout,
+        { head: cuts[index - 1]?.isCut ?? false, tail: cuts[index]?.isCut ?? false },
+        cuts[index]?.mayOrphan ?? false,
+      ),
     );
-    const next = cuts.map(
-      (cut, index) => cut && read[index] !== undefined && read[index + 1] !== undefined,
-    );
-    if (next.every((cut, index) => cut === cuts[index])) return read;
+    const next = cuts.map((cut, index) => {
+      const isCut =
+        cut.isCut &&
+        [index, index + 1].every((side) => read[side] !== undefined || isUnread(tables[side]));
+      const below = tables[index + 1];
+      const head = below?.rows[0] && read[index + 1]?.get(below.rows[0].line);
+      const isHeadUnowned =
+        !isUnread(below) && !below?.mayMissNames && head?.size === 1 && head.has(undefined);
+      return { isCut, mayOrphan: isCut && cut.mayOrphan && !isHeadUnowned };
+    });
+    if (countOpen(next) === countOpen(cuts)) return read;
     cuts = next;
   }
 };
+
+type PageCut = { isCut: boolean; mayOrphan: boolean };
+
+const countOpen = (cuts: readonly PageCut[]): number =>
+  cuts.flatMap(({ isCut, mayOrphan }) => [isCut, mayOrphan]).filter(Boolean).length;
 
 const readOwners = (
   { names, rows, isReadable }: NameTable,
   layout: Layout,
   cut: Cut,
+  mayOrphanAtTail: boolean,
 ): PossibleOwners | undefined => {
   if (!isReadable) return new Map();
   const [first, ...rest] = rows;
   if (first === undefined) return undefined;
   const { pitch } = measureRun([first.line, ...rest.map(({ line }) => line)]);
-  const mayOrphan = (count: number, side: keyof Cut): boolean =>
-    count === 0 || (cut[side] && layout.mayOrphan[side]);
-  let starts = [...rows.keys(), rows.length].filter((start) => mayOrphan(start, "head"));
+  const mayOrphan = (from: number, to: number, side: keyof Cut): boolean =>
+    from === to ||
+    ((side === "head" ? cut.head : mayOrphanAtTail) &&
+      layout.mayOrphan[side] &&
+      listGroups(rows, from, layout.order).some(({ end }) => end === to));
+  let starts = [...rows.keys(), rows.length].filter((start) => mayOrphan(0, start, "head"));
   const steps = names.map((name, index) => {
     const isCut =
       layout.isCentered && ((cut.head && index === 0) || (cut.tail && index === names.length - 1));
     const groups = starts
-      .flatMap((start) => listGroups(rows, start))
-      .filter((group) => isCut || isAligned(name, group, layout, pitch));
+      .flatMap((start) => listGroups(rows, start, layout.order))
+      .filter((group) => {
+        const reachesCut =
+          layout.order === undefined ||
+          (cut.head && group.start === 0) ||
+          (cut.tail && group.end === rows.length);
+        return (isCut && reachesCut) || isAligned(name, group, layout, pitch);
+      });
     starts = [...new Set(groups.map(({ end }) => end))];
     return { name, groups };
   });
@@ -101,12 +165,16 @@ const readOwners = (
   const own = (owned: readonly SizeRow[], owner: Owner): void => {
     for (const { line } of owned) owners.set(line, (owners.get(line) ?? new Set()).add(owner));
   };
-  let goals = new Set(starts.filter((start) => mayOrphan(rows.length - start, "tail")));
+  let goals = new Set(starts.filter((start) => mayOrphan(start, rows.length, "tail")));
   own(rows.slice(Math.min(...goals)), undefined);
   for (const { name, groups } of steps.toReversed()) {
     const reached = groups.filter(({ end }) => goals.has(end));
-    const isKnown = layout.isCentered || name.noteLines.length === 0;
-    for (const { start, end } of reached) own(rows.slice(start, end), isKnown ? name : undefined);
+    const isKnown =
+      name.noteLines.length === 0 || (layout.isCentered && layout.order === undefined);
+    for (const { start, end } of reached) {
+      own(rows.slice(start, end), name);
+      if (!isKnown) own(rows.slice(start, end), undefined);
+    }
     goals = new Set(reached.map(({ start }) => start));
   }
   own(rows.slice(0, Math.max(0, ...goals)), undefined);
@@ -115,13 +183,19 @@ const readOwners = (
 
 type Group = { start: number; end: number; ys: readonly number[] };
 
-const listGroups = (rows: readonly SizeRow[], start: number): Group[] => {
+const listGroups = (
+  rows: readonly SizeRow[],
+  start: number,
+  order: SizeOrder | undefined,
+): Group[] => {
   const sizes = new Set<string | undefined>();
   const groups: Group[] = [];
-  for (const [index, { size, y }] of rows.slice(start).entries()) {
-    if (sizes.has(size)) break;
-    sizes.add(size);
-    groups.push({ start, end: start + index + 1, ys: [...(groups.at(-1)?.ys ?? []), y] });
+  for (const [index, row] of rows.slice(start).entries()) {
+    const above = rows[start + index - 1];
+    const isApart = index > 0 && above !== undefined && !mayFollow(above, row, order);
+    if (sizes.has(row.size) || isApart) break;
+    sizes.add(row.size);
+    groups.push({ start, end: start + index + 1, ys: [...(groups.at(-1)?.ys ?? []), row.y] });
   }
   return groups;
 };

@@ -1,4 +1,5 @@
 import type { SourceCell } from "../source-page";
+import { isKnownSize } from "./compare-sizes";
 import { energyWord, isOnlyNutrientName } from "./heading-words";
 import { type IndexedLine, isDash, isValueCell, joinCells } from "./index-lines";
 import { overlapsHorizontally } from "./list-cells-above";
@@ -21,6 +22,9 @@ export type NameTable = {
   names: readonly WrittenName[];
   rows: readonly SizeRow[];
   isReadable: boolean;
+  mayContinueSection: boolean;
+  // 書き出し漏れの品名だけの行を、欄の名前と読んだかもしれない表
+  mayMissNames: boolean;
 };
 export type SizeRow = { line: IndexedLine; y: number; size: string | undefined };
 
@@ -43,15 +47,33 @@ export const readNameTables = (
   texts: readonly LineText[],
   itemNames: ReadonlySet<string>,
 ): NameTable[] => {
-  const isApart = createApartFinder(texts);
-  return splitAt(texts, (text) => text.kind === "heading" || isApart(text))
-    .map((part) => ({ names: readNames(part, itemNames), rows: part.filter(isRow) }))
+  if (texts.length === 0) {
+    return [
+      { names: [], rows: [], isReadable: false, mayContinueSection: false, mayMissNames: true },
+    ];
+  }
+  const isApart = createApartFinder(texts, itemNames);
+  return splitAt(texts, ({ kind }) => kind === "heading")
+    .flatMap((part) =>
+      splitAt(part, isApart).map((section, index, sections) => ({
+        names: readNames(section, itemNames),
+        rows: section.filter(isRow),
+        mayContinueSection: index > 0 && !startsWithName(section.find(isRow)),
+        hasSections: sections.length > 1,
+      })),
+    )
     .filter(({ rows }) => rows.length > 0)
-    .map((table) => ({
+    .map(({ hasSections, ...table }) => ({
       ...table,
+      mayMissNames: hasSections || table.names.length === 0,
       isReadable:
         !hasUnknownSize(table.rows) && !table.names.some(({ kind }) => kind === "ambiguous"),
     }));
+};
+
+const startsWithName = (row: LineText | undefined): boolean => {
+  const [word] = row?.words ?? [];
+  return word !== undefined && !startsWithNoteMark(word) && !isKnownSize(toLabel(word.text));
 };
 
 const hasUnknownSize = (rows: readonly LineText[]): boolean => {
@@ -77,7 +99,9 @@ const readLine = (line: IndexedLine, { sizes, hasEnergy }: NameWords): LineText 
   const others = line.cells.filter((cell) => !sizeCells.includes(cell));
   const firstValue = others.findIndex(isValueCell);
   const words = others.slice(0, firstValue === -1 ? undefined : firstValue).filter(isWord);
-  const size = sizeCells.length === 0 ? undefined : toLabel(joinCells(sizeCells));
+  const sizeInNote = hasEnergy(line) ? readSizeInNote({ words })?.size : undefined;
+  const writtenSize = sizeCells.length > 0 ? joinCells(sizeCells) : sizeInNote;
+  const size = writtenSize && toLabel(writtenSize);
   const { y } = line;
   if (size !== undefined || (words.length > 0 && hasEnergy(line))) {
     return { line, y, size, sizeCells, words, kind: "row" };
@@ -88,6 +112,16 @@ const readLine = (line: IndexedLine, { sizes, hasEnergy }: NameWords): LineText 
   return { line, y, size, sizeCells, words, kind: isHeading ? "heading" : "text" };
 };
 
+export const readSizeInNote = ({
+  words,
+}: Pick<LineText, "words">): { before: string; size: string } | undefined => {
+  const [, before = "", size] =
+    /^[※*](.*[^\p{L}\p{N}()])?([\p{L}\p{N}()]+)[」』]?の場合$/u.exec(
+      joinCells(words).normalize("NFKC"),
+    ) ?? [];
+  return size === undefined ? undefined : { before, size };
+};
+
 const isSize = ({ text }: SourceCell, sizes: ReadonlySet<string>): boolean =>
   sizes.has(toLabel(text));
 
@@ -95,7 +129,10 @@ const isWord = (cell: SourceCell): boolean => !isValueCell(cell) && !isDash(cell
 
 const isRow = ({ kind }: LineText): boolean => kind === "row";
 
-const createApartFinder = (texts: readonly LineText[]): ((text: LineText) => boolean) => {
+const createApartFinder = (
+  texts: readonly LineText[],
+  itemNames: ReadonlySet<string>,
+): ((text: LineText) => boolean) => {
   const pitches = texts.flatMap((text, index) => {
     const next = texts[index + 1];
     return next !== undefined && isRow(text) && isRow(next) ? [next.y - text.y] : [];
@@ -103,8 +140,19 @@ const createApartFinder = (texts: readonly LineText[]): ((text: LineText) => boo
   if (pitches.length === 0) return () => false;
   const distance = Math.max(...pitches);
   const rows = texts.filter(isRow);
-  return ({ kind, y }) => kind === "text" && rows.every((row) => Math.abs(row.y - y) >= distance);
+  const itemLines = new Set(
+    readNames(texts, itemNames)
+      .filter(({ kind }) => kind !== "unlisted")
+      .flatMap(({ lines }) => lines),
+  );
+  return (text) =>
+    text.kind === "text" &&
+    !itemLines.has(text.line) &&
+    rows.every((row) => Math.abs(row.y - text.y) >= distance * unevenPitch);
 };
+
+// 行の間隔は、折り返した品名の行と重なると少し広がる
+const unevenPitch = 0.85;
 
 const splitAt = (
   texts: readonly LineText[],

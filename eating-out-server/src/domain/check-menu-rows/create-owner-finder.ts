@@ -1,14 +1,23 @@
 import type { SourcePage } from "../source-page";
-import { type IndexedLine, joinCells } from "./index-lines";
+import { isKnownSize } from "./compare-sizes";
+import type { IndexedLine } from "./index-lines";
 import { overlapsHorizontally } from "./list-cells-above";
-import { listPossibleOwners } from "./list-possible-owners";
+import {
+  fallingLayouts,
+  listPossibleOwners,
+  type Owner,
+  risingLayouts,
+  topLayouts,
+} from "./list-possible-owners";
 import type { RowOnLine } from "./place-rows";
 import {
   type LineText,
+  type NameTable,
   type NameWords,
   readLineTexts,
   readNames,
   readNameTables,
+  readSizeInNote,
   type WrittenName,
 } from "./read-name-tables";
 import { toLabel } from "./to-label";
@@ -31,13 +40,32 @@ export const createOwnerFinder = (
   );
   const pages = [...textsByPage.values()].map((texts) => readNameTables(texts, words.itemNames));
   const tables = pages.flat();
-  const possibleOwners = listPossibleOwners(tables, (above, below) =>
-    pages.some((page, index) => page.at(-1) === above && pages[index + 1]?.[0] === below),
+  const isLinked = (above: NameTable, below: NameTable): boolean =>
+    below.mayContinueSection ||
+    pages.some((page, index) => page.at(-1) === above && pages[index + 1]?.[0] === below);
+  const possibleOwners = listPossibleOwners(tables, isLinked);
+  const orderedOwners = [risingLayouts, fallingLayouts, topLayouts].map((layouts) =>
+    listPossibleOwners(tables, isLinked, layouts),
   );
   const sizes = new Map(tables.flatMap(({ rows }) => rows.map(({ line, size }) => [line, size])));
+  const linesNamedOnRows = new Set(
+    tables
+      .filter(({ names }) => names.every(({ lines }) => lines.some((line) => sizes.has(line))))
+      .flatMap(({ rows }) => rows.map(({ line }) => line)),
+  );
   const findOwnerInTable = ({ row, line }: RowOnLine): WrittenName | undefined => {
-    const [owner, ...others] = possibleOwners.get(line) ?? [];
-    return others.length === 0 && row.size !== null && toLabel(row.size) === sizes.get(line)
+    if (row.size === null || toLabel(row.size) !== sizes.get(line)) return undefined;
+    const [rising, falling, top] = orderedOwners.map((owners) => owners.get(line));
+    const risen = findOnly(rising);
+    if (risen !== undefined && [falling, top].every((found) => !found || findOnly(found) === risen))
+      return risen;
+    const owner = findOnly(possibleOwners.get(line));
+    if (owner === undefined) return undefined;
+    const isAgreed = (found: ReadonlySet<Owner> | undefined): boolean =>
+      found === undefined ||
+      (found.has(owner) &&
+        [...found].every((other) => other === owner || (!other && owner.noteLines.length > 0)));
+    return isAgreed(rising) && isAgreed(falling) && (rising || linesNamedOnRows.has(line))
       ? owner
       : undefined;
   };
@@ -76,6 +104,9 @@ export const createOwnerFinder = (
   return { findOwner, isOwnedByOthers };
 };
 
+const findOnly = (owners: ReadonlySet<Owner> | undefined) =>
+  owners?.size === 1 ? [...owners][0] : undefined;
+
 const findNameAboveNote = (
   { row, line }: RowOnLine,
   texts: readonly LineText[],
@@ -96,25 +127,14 @@ const findNameAboveNote = (
   ).at(-1);
 };
 
-const readSizeInNote = ({ words }: LineText): { before: string; size: string } | undefined => {
-  const [, before = "", size] =
-    /^[※*](.*[^\p{L}\p{N}()])?([\p{L}\p{N}()]+)[」』]?の場合$/u.exec(
-      joinCells(words).normalize("NFKC"),
-    ) ?? [];
-  return size === undefined ? undefined : { before, size };
-};
-
 const isNoteOnlyOnSize = (note: LineText, itemNames: ReadonlySet<string>): boolean => {
   const { before = "", size = "" } = readSizeInNote(note) ?? {};
   return (
     amountInNote.test(before) &&
     ![...itemNames].some((name) => toLabel(before).includes(name)) &&
-    knownSize.test(toLabel(size))
+    isKnownSize(toLabel(size))
   );
 };
 
 const amountInNote =
   /^(?:(?:(?:ソース|ルー|たれ|スープ|具|ご飯|ごはん|ライス|麺)[、・と]?)+の?量)?\s*[「『]?$/u;
-
-const knownSize =
-  /^(?:(?:普通|ミニ|小|並|中|大|特大?|超特大?)(?:盛り?|サイズ)?|s|m|l|ll|xl)(?:\d+g)?$/u;
