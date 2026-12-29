@@ -4,9 +4,10 @@ import { cloudflareTest, readD1Migrations } from "@cloudflare/vitest-plugin";
 import { exportPKCS8, generateKeyPair } from "jose";
 import { defineConfig, defineProject } from "vitest/config";
 
-// タイムゾーンの計算だけは、Node と workerd で ICU の版が違いうるので workerd に残す
+const testsOfWorkerdTimeZoneData = "compute-calendar-day-in-time-zone|compute-utc-offset-seconds";
+
 const testsWithoutWorkers = [
-  "src/**/domain/**/!(compute-calendar-day-in-time-zone|compute-utc-offset-seconds).test.ts",
+  `src/**/domain/**/!(${testsOfWorkerdTimeZoneData}).test.ts`,
   "{evals,scripts}/**/*.test.ts",
 ];
 
