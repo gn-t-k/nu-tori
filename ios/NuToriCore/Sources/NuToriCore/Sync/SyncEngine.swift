@@ -17,7 +17,6 @@ public actor SyncEngine {
     ) {
         self.store = store
         self.client = client
-        self.accountId = accountId
         self.device = device
         self.timeZone = timeZone
         self.now = now
@@ -26,10 +25,13 @@ public actor SyncEngine {
         self.weightHealthExport = weightHealthExport
         self.nutritionHealthExport = nutritionHealthExport
         self.mealPhotos = mealPhotos
+        self.userEditWriter = UserEditWriter(
+            store: store, accountId: accountId, timeZone: timeZone, now: now,
+            errorReporting: errorReporting, mealPhotos: mealPhotos)
     }
 
     public func apply(_ edit: UserEdit, in timeZone: TimeZone) async throws -> UserEdit.Outcome {
-        let written = try await write(edit, in: timeZone)
+        let written = try await userEditWriter.write(edit, in: timeZone)
         guard case .written = written.outcome else { return .unwritten }
         switch edit.healthExport {
         case .none:
@@ -61,11 +63,7 @@ public actor SyncEngine {
     }
 
     public func setSendsUsageData(_ sendsUsageData: Bool) async throws {
-        var settings = try await accountSettings()
-        settings.sendsUsageData = sendsUsageData
-        try await save(
-            settings,
-            enqueuing: .updateAccountSettings(id: settings.id, sendsUsageData: sendsUsageData))
+        try await userEditWriter.setSendsUsageData(sendsUsageData)
     }
 
     public func usageDataSetting() async throws -> UsageDataSetting {
@@ -86,7 +84,7 @@ public actor SyncEngine {
         } else {
             stoppedBy = try await pullChanges()
             if stoppedBy == nil, !awaitingPullWriteIds.isEmpty {
-                try await writingCache {
+                try await errorReporting.reportingCacheSaveFailure {
                     try await store.apply(SyncBoxResult(resolvedWriteIds: awaitingPullWriteIds))
                 }
             }
@@ -107,7 +105,6 @@ public actor SyncEngine {
 
     private let store: any SyncBox & RecordCacheReading
     private let client: NuToriAPIClient
-    private let accountId: String
     private let device: SyncDevice
     private let timeZone: @Sendable () -> TimeZone
     private let now: @Sendable () -> Date
@@ -116,605 +113,7 @@ public actor SyncEngine {
     private let weightHealthExport: any WeightHealthExport
     private let nutritionHealthExport: any NutritionHealthExport
     private let mealPhotos: MealPhotos
-
-    private func accountSettings() async throws -> AccountSettings {
-        let current = try await store.accountSettings()
-        return AccountSettings(
-            id: AccountSettings.id(forAccountId: accountId),
-            sendsUsageData: UsageDataSetting.sendsUsageData(current),
-            showsMealFeedback: current?.showsMealFeedback,
-            remembersFromConversation: current?.remembersFromConversation,
-            remembersHealthConditions: current?.remembersHealthConditions,
-            remindsMeals: current?.remindsMeals, remindsWeight: current?.remindsWeight)
-    }
-
-    private func settingShowsMealFeedback(_ showsMealFeedback: Bool) async throws -> SyncBoxResult {
-        var settings = try await accountSettings()
-        settings.showsMealFeedback = showsMealFeedback
-        return try AccountSettingsSyncKind().saving(
-            settings,
-            enqueuing: pending(
-                .updateMealFeedbackSetting(
-                    id: settings.id, showsMealFeedback: showsMealFeedback)))
-    }
-
-    private func answeringMealFeedbackQuestion(_ answer: MealFeedbackAnswer) async throws
-        -> SyncBoxResult
-    {
-        switch answer {
-        case .nothing:
-            return try await settingShowsMealFeedback(false)
-        case .interest(let interest):
-            let note = try await addingPersonalNote(for: interest)
-            let setting = try await settingShowsMealFeedback(true)
-            return SyncBoxResult(
-                enqueuing: (note?.enqueuing ?? []) + setting.enqueuing,
-                kindChanges: (note?.kindChanges ?? []) + setting.kindChanges)
-        }
-    }
-
-    private func addingPersonalNote(for interest: MealFeedbackInterest) async throws
-        -> SyncBoxResult?
-    {
-        let notes = try await store.personalNotes()
-        let body = PersonalNote.acceptedBody(typed: interest.personalNoteBody)
-        guard !notes.contains(where: { $0.body == body }) else { return nil }
-        return try adding(personalNote: interest.personalNoteBody, to: notes)
-    }
-
-    private func setRemembersFromConversation(_ remembersFromConversation: Bool) async throws {
-        var settings = try await accountSettings()
-        settings.remembersFromConversation = remembersFromConversation
-        try await save(
-            settings,
-            enqueuing: .updatePersonalNoteReadingSetting(
-                id: settings.id, remembersFromConversation: remembersFromConversation))
-    }
-
-    private func setRemembersHealthConditions(_ remembersHealthConditions: Bool) async throws {
-        var settings = try await accountSettings()
-        settings.remembersHealthConditions = remembersHealthConditions
-        try await save(
-            settings,
-            enqueuing: .updateHealthConditionNoteSetting(
-                id: settings.id, remembersHealthConditions: remembersHealthConditions))
-    }
-
-    private func setRemindsMeals(_ remindsMeals: Bool) async throws {
-        var settings = try await accountSettings()
-        settings.remindsMeals = remindsMeals
-        try await save(
-            settings,
-            enqueuing: .updateMealReminderSetting(id: settings.id, remindsMeals: remindsMeals))
-    }
-
-    private func setRemindsWeight(_ remindsWeight: Bool) async throws {
-        var settings = try await accountSettings()
-        settings.remindsWeight = remindsWeight
-        try await save(
-            settings,
-            enqueuing: .updateWeightReminderSetting(id: settings.id, remindsWeight: remindsWeight))
-    }
-
-    private func save(_ settings: AccountSettings, enqueuing write: AccountSettingsWrite)
-        async throws
-    {
-        try await writingCache {
-            try await store.apply(
-                AccountSettingsSyncKind().saving(settings, enqueuing: pending(write)))
-        }
-    }
-
-    private func addPersonalNote(_ typedBody: String) async throws -> Written {
-        try await apply(adding(personalNote: typedBody, to: try await store.personalNotes()))
-    }
-
-    private func adding(personalNote typedBody: String, to notes: [PersonalNote]) throws
-        -> SyncBoxResult?
-    {
-        guard let body = PersonalNote.acceptedBody(typed: typedBody),
-            PersonalNoteLimit.exceeded(saving: body, over: nil, in: notes) == nil
-        else { return nil }
-        let note = PersonalNote(id: UUID(), body: body, addedAt: now())
-        return try PersonalNoteSyncing().saving(
-            note, forgettingPreviousBodyIn: [],
-            enqueuing: pending(.create(id: note.id, body: body)))
-    }
-
-    private func rewritePersonalNote(id noteId: UUID, to typedBody: String) async throws -> Written
-    {
-        let notes = try await store.personalNotes()
-        guard let note = notes.first(where: { $0.id == noteId }) else {
-            return try await addPersonalNote(typedBody)
-        }
-        guard let body = PersonalNote.acceptedBody(typed: typedBody), body != note.body,
-            PersonalNoteLimit.exceeded(saving: body, over: noteId, in: notes) == nil
-        else { return .unwritten }
-        let readings = try await store.personalNoteReadings()
-        try await writingCache {
-            try await store.apply(
-                PersonalNoteSyncing().saving(
-                    PersonalNote(id: noteId, body: body, addedAt: note.addedAt),
-                    forgettingPreviousBodyIn: readings,
-                    enqueuing: pending(.update(id: noteId, body: body))))
-        }
-        return .written(recordCount: 1)
-    }
-
-    private func deletePersonalNote(id noteId: UUID) async throws {
-        try await writingCache {
-            try await store.apply(
-                PersonalNoteSyncing().deleting(
-                    noteId: noteId, enqueuing: pending(.delete(id: noteId))))
-        }
-    }
-
-    private func answerPersonalNoteQuestion(changeId: UUID, remembers: Bool) async throws
-        -> Written
-    {
-        let readings = try await store.personalNoteReadings()
-        guard let reading = readings.first(where: { $0.change(id: changeId) != nil }) else {
-            throw UnknownRecordError(recordId: changeId)
-        }
-        let write = pending(
-            PersonalNoteReadingWrite.answerQuestion(
-                sentTextId: reading.sentTextId, changeId: changeId, remembers: remembers))
-        return try await apply(
-            remembers
-                ? PersonalNoteReadingSyncing().remembering(
-                    changeId: changeId, in: reading, at: now(), enqueuing: write)
-                : PersonalNoteReadingSyncing().declining(
-                    changeId: changeId, in: readings, settings: try await accountSettings(),
-                    enqueuing: write))
-    }
-
-    private func undoPersonalNoteChange(changeId: UUID) async throws -> Written {
-        guard
-            let reading = try await store.personalNoteReadings().first(where: {
-                $0.change(id: changeId) != nil
-            })
-        else { throw UnknownRecordError(recordId: changeId) }
-        return try await apply(
-            PersonalNoteReadingSyncing().undoing(
-                changeId: changeId, in: reading, notes: try await store.personalNotes(),
-                enqueuing: pending(
-                    .undoChange(sentTextId: reading.sentTextId, changeId: changeId))))
-    }
-
-    private func undoMealCorrections(aiUtteranceId: UUID) async throws -> Written {
-        guard let reply = try await store.aiUtterance(id: aiUtteranceId) else {
-            throw UnknownRecordError(recordId: aiUtteranceId)
-        }
-        return try await apply(
-            AiUtteranceSyncing().undoingMealCorrections(
-                of: reply, enqueuing: pending(.undoMealCorrections(aiUtteranceId: aiUtteranceId))))
-    }
-
-    private func answerAmountQuestion(ofMeal mealId: UUID, grams: Double) async throws -> Written {
-        guard
-            let question = try await store.amountQuestions().first(where: { $0.mealId == mealId }),
-            let ingredient = try await store.ingredients().first(where: {
-                $0.id == question.ingredientId
-            })
-        else { throw UnknownRecordError(recordId: mealId) }
-        let quantity = ingredient.quantity(ofGrams: grams)
-        guard AcceptedRange.ingredientQuantity.bounds.contains(quantity) else { return .unwritten }
-        let correction = try IngredientSyncing().correcting(
-            ingredient, to: quantity,
-            enqueuing: pending(.update(ingredientId: ingredient.id, quantity: quantity)))
-        guard correction != nil || question.answer?.grams != grams else { return .unwritten }
-        let answer = try AmountQuestionSyncing().answering(
-            question, grams: grams, enqueuing: pending(.answer(mealId: mealId, grams: grams)))
-        return try await apply(
-            SyncBoxResult(
-                enqueuing: (correction?.enqueuing ?? []) + answer.enqueuing,
-                kindChanges: (correction?.kindChanges ?? []) + answer.kindChanges))
-    }
-
-    private func answerMissingMealQuestion(
-        id questionId: UUID, _ answer: MissingMealQuestion.Answer?
-    ) async throws -> Written {
-        guard
-            let question = try await store.missingMealQuestions().first(where: {
-                $0.id == questionId
-            })
-        else { throw UnknownRecordError(recordId: questionId) }
-        return try await apply(
-            MissingMealQuestionSyncing().answering(
-                question, answer,
-                enqueuing: pending(.answer(questionId: questionId, answer: answer))))
-    }
-
-    private func apply(_ result: SyncBoxResult?) async throws -> Written {
-        guard let result else { return .unwritten }
-        try await writingCache { try await store.apply(result) }
-        return .written(recordCount: 1)
-    }
-
-    private func save(_ write: WeightEntry.Write) async throws -> WeightRecord {
-        switch write {
-        case .create(let kilograms, let instant, let timeZone):
-            let record = WeightRecord(
-                id: UUID(),
-                kilograms: kilograms,
-                instant: instant,
-                timeZone: timeZone,
-                inputSource: .manual,
-                version: 1
-            )
-            try await writingCache {
-                try await store.apply(
-                    WeightRecordSyncing().saving(
-                        record, enqueuing: pending(.createWeightRecord(record))))
-            }
-            return record
-        case .correct(let record):
-            guard try await store.weightRecord(id: record.id) != nil else {
-                throw UnknownRecordError(recordId: record.id)
-            }
-            try await writingCache {
-                try await store.apply(
-                    WeightRecordSyncing().saving(
-                        record,
-                        enqueuing: pending(.correctWeightRecord(record))
-                    )
-                )
-            }
-            return record
-        }
-    }
-
-    private func recordPhotoMeals(
-        _ draft: ComposerDraft, sentAt: Date, in timeZone: TimeZone
-    ) async throws -> Written {
-        guard draft.hasPhotos, draft.canSend else { return .unwritten }
-        let meals = draft.meals(sentAt: sentAt, in: timeZone)
-        guard try await !store.meals().contains(where: { $0.id == draft.mealId }) else {
-            return .written(recordCount: meals.count)
-        }
-        let sentText = draft.sentText(sentAt: sentAt, in: timeZone)
-        let originals = try await mealPhotos.draftOriginals(of: draft)
-        do {
-            for meal in meals {
-                try await mealPhotos.keep(originals, of: meal)
-            }
-            try await writingCache {
-                try await store.apply(
-                    MealSyncing().recording(
-                        meals, sentText: sentText,
-                        enqueuing: meals.map { pending(.create($0, sentText: sentText)) }))
-            }
-        } catch {
-            for meal in meals {
-                await mealPhotos.discardPhotos(ofMeal: meal.id)
-            }
-            throw error
-        }
-        return .written(recordCount: meals.count)
-    }
-
-    private func recordUsualDishMeal(
-        _ selection: UsualDishSelection, recordedAt: Date, in timeZone: TimeZone
-    ) async throws -> Written {
-        let dishes = try await store.dishes()
-        let ingredientsByDish = Dictionary(
-            grouping: try await store.ingredients(), by: \.dishId)
-        let sources = selection.sourceDishIds.compactMap { sourceDishId in
-            dishes.first { $0.id == sourceDishId }.map {
-                (dish: $0, ingredients: ingredientsByDish[$0.id] ?? [])
-            }
-        }
-        guard
-            let copy = UsualDishMealCopy(
-                sources: sources, recordedAt: recordedAt, timeZone: timeZone)
-        else { return .unwritten }
-        try await writingCache {
-            try await store.apply(
-                MealSyncing().recordingUsualDishMeal(
-                    copy,
-                    enqueuing: pending(.createUsualDishMeal(copy.meal, dishes: copy.dishCopies))))
-        }
-        return .written(recordCount: 1)
-    }
-
-    private func correctMealTime(mealId: UUID, eatenAt: Date) async throws {
-        guard let meal = try await store.meals().first(where: { $0.id == mealId }) else {
-            throw UnknownRecordError(recordId: mealId)
-        }
-        guard meal.eatenAt != eatenAt else { return }
-        try await writingCache {
-            try await store.apply(
-                MealSyncing().correctingEatenAt(
-                    of: meal, to: eatenAt,
-                    enqueuing: pending(.update(mealId: mealId, eatenAt: eatenAt))))
-        }
-    }
-
-    private func deleteMeal(id mealId: UUID) async throws {
-        let dishes = try await store.dishes()
-        let ingredients = try await store.ingredients()
-        try await writingCache {
-            try await store.apply(
-                MealSyncing().deleting(
-                    mealId: mealId, dishes: dishes, ingredients: ingredients,
-                    enqueuing: pending(.delete(mealId: mealId))))
-        }
-        await mealPhotos.discardPhotos(ofMeal: mealId)
-    }
-
-    private func retryMealEstimation(mealId: UUID) async throws -> Written {
-        guard
-            case .failedRetryable(let notBefore) = try await store.mealEstimationStatuses()[mealId],
-            notBefore.map({ $0 <= now() }) ?? true
-        else { return .unwritten }
-        return try await apply(
-            MealSyncing().retryingEstimation(
-                mealId: mealId, enqueuing: pending(.retryEstimation(mealId: mealId))))
-    }
-
-    private func addDish(named typedName: String, toMeal mealId: UUID) async throws -> Dish? {
-        guard try await store.meals().contains(where: { $0.id == mealId }) else {
-            throw UnknownRecordError(recordId: mealId)
-        }
-        guard let name = Dish.acceptedName(typed: typedName) else { return nil }
-        let lastPosition = try await store.dishes().filter { $0.mealId == mealId }
-            .map(\.positionInMeal).max()
-        let newDish = NewDish(
-            id: UUID(), mealId: mealId, name: name,
-            positionInMeal: lastPosition.map { $0 + 1 } ?? 0)
-        let dish = Dish(
-            id: newDish.id, mealId: mealId, name: name, quantity: nil,
-            positionInMeal: newDish.positionInMeal, version: 1)
-        try await writingCache {
-            try await store.apply(DishSyncing().adding(dish, enqueuing: pending(.create(newDish))))
-        }
-        return dish
-    }
-
-    private func renameDish(id dishId: UUID, to typedName: String) async throws -> Dish {
-        let dish = try await cachedDish(id: dishId)
-        guard let edit = DishEdit.renaming(dish, to: typedName) else { return dish }
-        try await applyDishEdit(edit)
-        return edit.dish
-    }
-
-    private func correctDishQuantity(id dishId: UUID, to value: Double) async throws -> Dish {
-        let dish = try await cachedDish(id: dishId)
-        let ingredients = try await store.ingredients()
-        guard let edit = DishEdit.correctingQuantity(of: dish, ingredients: ingredients, to: value)
-        else {
-            return dish
-        }
-        try await applyDishEdit(edit)
-        return edit.dish
-    }
-
-    private func correctIngredientQuantity(id ingredientId: UUID, to quantity: Double) async throws
-        -> Ingredient
-    {
-        guard
-            let ingredient = try await store.ingredients().first(where: { $0.id == ingredientId })
-        else {
-            throw UnknownRecordError(recordId: ingredientId)
-        }
-        guard
-            let result = try IngredientSyncing().correcting(
-                ingredient, to: quantity,
-                enqueuing: pending(.update(ingredientId: ingredientId, quantity: quantity)))
-        else {
-            return ingredient
-        }
-        try await writingCache { try await store.apply(result) }
-        return try await store.ingredients().first(where: { $0.id == ingredientId }) ?? ingredient
-    }
-
-    private func enterIngredient(_ entry: IngredientEntry) async throws {
-        _ = try await cachedDish(id: entry.dish.id)
-        let kept = try await store.ingredients().filter {
-            !entry.replacedIngredientIds.contains($0.id)
-        }
-        let entered = NewIngredient(
-            id: UUID(), dishId: entry.dish.id, name: entry.name, quantity: entry.amount.quantity,
-            unit: entry.amount.unit,
-            nutrients: Dictionary(
-                uniqueKeysWithValues: entry.nutrients.map { ($0.key.rawValue, $0.value) }),
-            positionInDish: kept.nextPosition(inDish: entry.dish.id),
-            replacedIngredientIds: entry.replacedIngredientIds)
-        try await writingCache {
-            try await store.apply(
-                IngredientSyncing().entering(entered, enqueuing: pending(.enter(entered))))
-        }
-    }
-
-    private func estimateIngredient(_ request: IngredientEstimateRequest) async throws {
-        _ = try await cachedDish(id: request.dishId)
-        try await writingCache {
-            try await store.apply(
-                DishSyncing().estimatingIngredient(
-                    enqueuing: pending(.estimateIngredient(request))))
-        }
-    }
-
-    private func deleteIngredient(id ingredientId: UUID) async throws {
-        guard try await store.ingredients().contains(where: { $0.id == ingredientId }) else {
-            throw UnknownRecordError(recordId: ingredientId)
-        }
-        try await writingCache {
-            try await store.apply(
-                IngredientSyncing().deleting(
-                    ingredientId: ingredientId,
-                    enqueuing: pending(.delete(ingredientId: ingredientId))))
-        }
-    }
-
-    private func deleteDish(id dishId: UUID) async throws {
-        let ingredientIds = try await store.ingredients().filter { $0.dishId == dishId }.map(\.id)
-        try await writingCache {
-            try await store.apply(
-                DishSyncing().deleting(
-                    dishId: dishId, ingredientIds: ingredientIds,
-                    enqueuing: pending(.delete(dishId: dishId))))
-        }
-    }
-
-    private func sendText(_ typedBody: String) async throws -> SentText? {
-        guard let body = SentText.acceptedBody(typed: typedBody) else { return nil }
-        let sentText = SentText(id: UUID(), body: body, sentAt: now(), timeZone: timeZone())
-        try await writingCache {
-            try await store.apply(
-                SentTextSyncing().sending(sentText, enqueuing: pending(.create(sentText))))
-        }
-        return sentText
-    }
-
-    private func resendAsConversation(sentTextId: UUID) async throws {
-        try await requireCachedSentText(id: sentTextId)
-        let meals = try await store.meals()
-        let dishes = try await store.dishes()
-        let ingredients = try await store.ingredients()
-        try await writingCache {
-            try await store.apply(
-                SentTextSyncing().resendingAsConversation(
-                    sentTextId: sentTextId, meals: meals, dishes: dishes,
-                    ingredients: ingredients,
-                    enqueuing: pending(.resendAsConversation(sentTextId: sentTextId))))
-        }
-    }
-
-    private func resend(sentTextId: UUID) async throws {
-        try await requireCachedSentText(id: sentTextId)
-        try await writingCache {
-            try await store.apply(
-                SentTextSyncing().resending(enqueuing: pending(.resend(sentTextId: sentTextId))))
-        }
-    }
-
-    private enum Written {
-        case unwritten
-        case written(recordCount: Int)
-        case weightSaved(WeightRecord)
-
-        var outcome: UserEdit.Outcome {
-            switch self {
-            case .unwritten: .unwritten
-            case .written(let recordCount): .written(recordCount: recordCount)
-            case .weightSaved: .written(recordCount: 1)
-            }
-        }
-    }
-
-    private func write(_ edit: UserEdit, in timeZone: TimeZone)
-        async throws -> Written
-    {
-        switch edit {
-        case .saveWeight(let write):
-            let record = try await save(write)
-            return .weightSaved(record)
-        case .recordPhotoMeals(let draft, let sentAt):
-            return try await recordPhotoMeals(draft, sentAt: sentAt, in: timeZone)
-        case .recordUsualDishMeal(let selection, let recordedAt):
-            return try await recordUsualDishMeal(selection, recordedAt: recordedAt, in: timeZone)
-        case .correctMealTime(let card, let eatenAt):
-            try await correctMealTime(mealId: card.meal.id, eatenAt: eatenAt)
-            return .written(recordCount: 1)
-        case .deleteMeal(let card, _):
-            try await deleteMeal(id: card.meal.id)
-            return .written(recordCount: 1)
-        case .retryMealEstimation(let card):
-            return try await retryMealEstimation(mealId: card.meal.id)
-        case .addDish(let typedName, let card):
-            let dish = try await addDish(named: typedName, toMeal: card.meal.id)
-            return dish == nil ? .unwritten : .written(recordCount: 1)
-        case .renameDish(let dish, let typedName):
-            let renamed = try await renameDish(id: dish.id, to: typedName)
-            return renamed == dish ? .unwritten : .written(recordCount: 1)
-        case .correctDishQuantity(let dish, let value):
-            let corrected = try await correctDishQuantity(id: dish.id, to: value)
-            return corrected == dish ? .unwritten : .written(recordCount: 1)
-        case .correctIngredientQuantity(let ingredient, let quantity):
-            let corrected = try await correctIngredientQuantity(
-                id: ingredient.id, to: quantity)
-            return corrected == ingredient ? .unwritten : .written(recordCount: 1)
-        case .enterIngredient(let entry):
-            try await enterIngredient(entry)
-            return .written(recordCount: 1)
-        case .estimateIngredient(let request):
-            try await estimateIngredient(request)
-            return .written(recordCount: 1)
-        case .deleteIngredient(let ingredient):
-            try await deleteIngredient(id: ingredient.id)
-            return .written(recordCount: 1)
-        case .deleteDish(let dish):
-            try await deleteDish(id: dish.id)
-            return .written(recordCount: 1)
-        case .sendText(let draft):
-            let sentText = try await sendText(draft.text)
-            return sentText == nil ? .unwritten : .written(recordCount: 1)
-        case .resendAsConversation(let sentTextId, _):
-            try await resendAsConversation(sentTextId: sentTextId)
-            return .written(recordCount: 1)
-        case .resendReply(let sentTextId, _):
-            try await resend(sentTextId: sentTextId)
-            return .written(recordCount: 1)
-        case .answerMealFeedbackQuestion(let answer):
-            return try await apply(answeringMealFeedbackQuestion(answer))
-        case .setShowsMealFeedback(let showsMealFeedback):
-            return try await apply(settingShowsMealFeedback(showsMealFeedback))
-        case .setRemembersFromConversation(let remembersFromConversation):
-            try await setRemembersFromConversation(remembersFromConversation)
-            return .written(recordCount: 1)
-        case .setRemembersHealthConditions(let remembersHealthConditions):
-            try await setRemembersHealthConditions(remembersHealthConditions)
-            return .written(recordCount: 1)
-        case .setRemindsMeals(let remindsMeals):
-            try await setRemindsMeals(remindsMeals)
-            return .written(recordCount: 1)
-        case .setRemindsWeight(let remindsWeight):
-            try await setRemindsWeight(remindsWeight)
-            return .written(recordCount: 1)
-        case .addPersonalNote(let typedBody):
-            return try await addPersonalNote(typedBody)
-        case .rewritePersonalNote(let note, let typedBody):
-            return try await rewritePersonalNote(id: note.id, to: typedBody)
-        case .deletePersonalNote(let note):
-            try await deletePersonalNote(id: note.id)
-            return .written(recordCount: 1)
-        case .answerPersonalNoteQuestion(let changeId, let remembers):
-            return try await answerPersonalNoteQuestion(changeId: changeId, remembers: remembers)
-        case .undoPersonalNoteChange(let changeId):
-            return try await undoPersonalNoteChange(changeId: changeId)
-        case .undoMealCorrections(let aiUtteranceId):
-            return try await undoMealCorrections(aiUtteranceId: aiUtteranceId)
-        case .answerAmountQuestion(let question, let grams):
-            return try await answerAmountQuestion(ofMeal: question.mealId, grams: grams)
-        case .answerMissingMealQuestion(let question, let answer):
-            return try await answerMissingMealQuestion(id: question.id, answer)
-        }
-    }
-
-    private func cachedDish(id dishId: UUID) async throws -> Dish {
-        guard let dish = try await store.dishes().first(where: { $0.id == dishId }) else {
-            throw UnknownRecordError(recordId: dishId)
-        }
-        return dish
-    }
-
-    private func requireCachedSentText(id sentTextId: UUID) async throws {
-        guard try await store.sentTexts().contains(where: { $0.id == sentTextId }) else {
-            throw UnknownRecordError(recordId: sentTextId)
-        }
-    }
-
-    private func applyDishEdit(_ edit: DishEdit) async throws {
-        try await writingCache {
-            try await store.apply(
-                DishSyncing().correcting(edit, enqueuing: pending(edit.write)))
-        }
-    }
-
-    private func pending<Write>(_ write: Write) -> Pending<Write> {
-        Pending(enqueuedAt: now(), write: write)
-    }
+    private let userEditWriter: UserEditWriter
 
     private func pushPendingWrites(
         collectingRejectionsIn rejectedWrites: inout [RejectedWrite],
@@ -842,7 +241,7 @@ public actor SyncEngine {
                 currentChanges[change.kindName ?? entry.kind, default: []].append(change)
             }
         }
-        try await writingCache {
+        try await errorReporting.reportingCacheSaveFailure {
             try await store.apply(
                 SyncBoxResult(
                     resolvedWriteIds: resolvedWriteIds,
@@ -904,7 +303,7 @@ public actor SyncEngine {
                     readableKinds: readableKinds,
                     startedOn: page.startedOn
                 )
-                try await writingCache {
+                try await errorReporting.reportingCacheSaveFailure {
                     try await store.apply(
                         SyncBoxResult(kindChanges: ownedChanges, syncState: state),
                         showingOnly: Self.kindsShownBeforePullEnds(in: page.changes))
@@ -949,21 +348,10 @@ public actor SyncEngine {
             readableKinds: readableKinds,
             startedOn: saved.startedOn
         )
-        try await writingCache {
+        try await errorReporting.reportingCacheSaveFailure {
             try await store.apply(SyncBoxResult(syncState: restarted))
         }
         return restarted
-    }
-
-    private func writingCache<T: Sendable>(_ work: () async throws -> T) async throws -> T {
-        do {
-            return try await work()
-        } catch is CancellationError {
-            throw CancellationError()
-        } catch {
-            await errorReporting.report(error, as: .cacheSave)
-            throw error
-        }
     }
 
     private func revisedManualRecords(in incoming: [WeightRecord]) async throws -> [WeightRecord] {

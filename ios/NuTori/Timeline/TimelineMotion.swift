@@ -127,7 +127,7 @@ enum TimelineMotion {
         case .missingMealQuestion(let question): .missingMealQuestion(question)
         case .rejectedWeightLine, .rejectedMealLine, .goalSetupNotice, .weeklyReviewCard,
             .dailyGuideChangeNotice, .goalNotice, .rejectedSentTextLine, .reply,
-            .subscriptionNotice, .reminderGuide:
+            .subscriptionNotice, .reminderGuide, .appStoreRatingGuide:
             .still
         }
     }
