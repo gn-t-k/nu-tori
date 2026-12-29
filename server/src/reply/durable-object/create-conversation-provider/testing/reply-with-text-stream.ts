@@ -1,3 +1,5 @@
+import { sse } from "./sse";
+
 export const replyWithTextStream = (
   chunks: readonly string[],
   ending: TextStreamEnding,
@@ -90,6 +92,3 @@ const toEndingEvents = (ending: TextStreamEnding): string[] => {
   }
   return [];
 };
-
-const sse = (event: string, data: unknown): string =>
-  `event: ${event}\ndata: ${JSON.stringify(data)}\n\n`;

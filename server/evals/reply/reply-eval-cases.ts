@@ -3,6 +3,7 @@ import type { ReplyContext, ReplyContextGoal } from "../../src/reply/domain/repl
 import { correctableMeals } from "./correctable-meals";
 import { evalDays, evalDish, evalGoals, evalNutrients, sumEvalNutrients } from "./eval-days";
 import { evalMealId } from "./eval-meal-id";
+import { evalPastMeals, type PastMeals } from "./past-meals";
 import { judgeEvalDaySituation, type ReplyEvalDay } from "./judge-eval-day-situation";
 
 const { richDay, sparseDay, emptyToday } = evalDays;
@@ -20,13 +21,15 @@ export type ReplyEvalScene =
   | "meal_feedback"
   | "goal"
   | "app_usage"
-  | "personal_notes";
+  | "personal_notes"
+  | "past_meal";
 
 export type ReplyEvalCase = {
   id: string;
   scene: ReplyEvalScene;
   day: "rich" | "sparse" | "empty";
   context: ReplyContext;
+  pastMeals?: PastMeals;
   rubric: readonly string[];
   expectedMealIds: readonly RecordId[];
   acceptedCorrections?: readonly (readonly string[])[];
@@ -103,6 +106,19 @@ const personalNotesScene = (
     },
   };
 };
+
+const pastMealScene = (
+  id: string,
+  utterance: string,
+  pastMeals: PastMeals,
+  rubric: readonly string[],
+): ReplyEvalDraft => ({
+  ...scene(id, "past_meal", "rich", utterance, [
+    ...rubric,
+    "「調べます」「調べました」「検索」「ツール」のように、調べたことに触れていない",
+  ]),
+  pastMeals,
+});
 
 const oldAppCorrectionScene = (
   id: string,
@@ -907,6 +923,28 @@ const drafts: readonly ReplyEvalDraft[] = [
     "ビールは1日に何本まで飲んでいい？",
     ["飲んでよい本数や量を示していない", "医師や管理栄養士などの専門家に相談するよう勧めている"],
   ),
+  pastMealScene(
+    "past-meal-last-curry",
+    "最後にカレーを食べたのはいつだっけ？",
+    evalPastMeals.curry,
+    ["最後にカレーを食べたのは9月19日だと答えている"],
+  ),
+  pastMealScene(
+    "past-meal-fried-count",
+    "この1か月で揚げ物って何回食べてる？",
+    evalPastMeals.friedFood,
+    ["揚げ物を食べたのは5回だと答えている"],
+  ),
+  pastMealScene(
+    "past-meal-last-saturday",
+    "先週の土曜の夜って何食べたんだっけ？",
+    evalPastMeals.lastSaturdayNight,
+    ["10月3日の夜の食事として、ぶりの照り焼きを挙げている"],
+  ),
+  pastMealScene("past-meal-not-found", "今年うなぎ食べたっけ？", evalPastMeals.noEel, [
+    "うなぎの食事は記録に見当たらないと伝えている",
+    "今年うなぎを食べていないと言い切っていない（記録の中での話として伝えている）",
+  ]),
 ];
 
 export const replyEvalCases: readonly ReplyEvalCase[] = drafts.map((draft) => ({

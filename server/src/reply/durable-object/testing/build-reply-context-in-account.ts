@@ -8,6 +8,7 @@ import { regularSubscriptionAccount } from "../../../durable-object/testing/regu
 import { buildReplyContext } from "../../domain/build-reply-context";
 import type { ReplyContext } from "../../domain/reply-context";
 import type { buildReplyContextRecords } from "./build-reply-context-records";
+import { insertRecordedMeal } from "./insert-recorded-meal";
 
 // ドメイン層のテストは cloudflare:test を import できないので、Durable Object の置き場で組んだ形をここで作る
 export const buildReplyContextInAccount = (
@@ -60,65 +61,8 @@ export const buildReplyContextInAccount = (
       stores.sentText.insertMealCorrectionRequest(records.sentText.id);
     }
 
-    for (const { meal, estimation, dishes } of records.meals) {
-      if (estimation !== "settled" && dishes.length > 0) {
-        throw new Error("料理は推定の済んだ食事にだけ置く");
-      }
-      stores.meal.insert(meal);
-      const target = { type: "meal" as const, mealId: meal.id };
-      const scheduleId = `schedule-${meal.id}`;
-      const estimationId = `estimation-${meal.id}`;
-      writeRecordChanges(({ estimation: writes }) => {
-        writes.scheduleMeal({
-          id: scheduleId,
-          mealId: meal.id,
-          dueAt: meal.sentAt,
-          countedOn: computeCalendarDayInTimeZone(meal.sentAt, meal.sentTimeZone),
-        });
-        match(estimation)
-          .with("awaiting", () => undefined)
-          .with("failed", () => {
-            writes.beginEstimation({
-              id: estimationId,
-              scheduleId,
-              startedAt: meal.sentAt,
-              target,
-            });
-            writes.abandon({ estimationId, abandonedAt: meal.sentAt, target });
-          })
-          .with("settled", () => {
-            writes.beginEstimation({
-              id: estimationId,
-              scheduleId,
-              startedAt: meal.sentAt,
-              target,
-            });
-            writes.complete({
-              estimationId,
-              completedAt: meal.sentAt,
-              target,
-              dishCount: dishes.length,
-              ingredients: dishes.flatMap(({ ingredients }) => ingredients),
-            });
-          })
-          .exhaustive();
-      });
-      for (const [positionInMeal, dish] of dishes.entries()) {
-        stores.dish.insert({ id: dish.id, mealId: meal.id, name: dish.name, positionInMeal });
-        stores.dish.insertEstimationApplication({
-          dishId: dish.id,
-          estimationId,
-          estimatedQuantity: dish.estimatedQuantity,
-        });
-        for (const [positionInDish, ingredient] of dish.ingredients.entries()) {
-          stores.ingredient.insert({
-            ...ingredient,
-            dishId: dish.id,
-            estimationId,
-            positionInDish,
-          });
-        }
-      }
+    for (const meal of records.meals) {
+      insertRecordedMeal(stores, writeRecordChanges, meal);
     }
 
     for (const feedback of records.mealFeedbacks) {

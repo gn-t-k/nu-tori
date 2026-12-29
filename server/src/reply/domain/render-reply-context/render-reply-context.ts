@@ -2,13 +2,12 @@ import { match } from "ts-pattern";
 import nutrientUnits from "../../../../../shared/nutrients.json";
 import type { UpcomingAllowance } from "../../../day-situation/domain";
 import type { Pace } from "../../../goal/domain/compute-pace";
-import type { NutrientAmount } from "../../../ingredient/domain/nutrient-amount";
-import { computeDayOfWeek } from "../../../domain/compute-day-of-week";
-import type { DayOfWeek } from "../../../domain/day-of-week";
 import type { CorrectableMeal, CorrectableQuantity } from "../correctable-meal";
+import { formatDishNames } from "../format-dish-names";
+import { formatAmount, formatNumber, formatNutrients } from "../format-nutrients";
+import { formatDate, formatDateTime, formatTime } from "../format-date-time";
 import { replyContextSpan } from "../build-reply-context";
 import type {
-  MainNutrients,
   ReplyContext,
   ReplyContextDaySituation,
   ReplyContextGoal,
@@ -75,7 +74,7 @@ const renderWindow = (window: readonly ReplyContextWindowEntry[]): string =>
 const renderStructuredValues = (values: ReplyContextStructuredValues): string =>
   [
     "# 記録の値",
-    `送った日時: ${formatDateTime(values.sentAt.at)}`,
+    `送った日時: ${formatDateTime(values.sentAt.at)}（${values.sentAt.at.slice(0, "YYYY".length)}年）`,
     "",
     "## 今日の食事",
     ...(values.todayMeals.length === 0
@@ -325,14 +324,6 @@ const formatKcalChange = (kcal: number): string => {
   return `${rounded === 0 ? "±" : rounded > 0 ? "+" : ""}${rounded} kcal`;
 };
 
-const formatNutrients = ({ energyKcal, proteinG, fatG, carbohydrateG }: MainNutrients): string =>
-  [
-    formatAmount(energyKcal, "", " kcal", 0),
-    formatAmount(proteinG, "P ", " g", 1),
-    formatAmount(fatG, "F ", " g", 1),
-    formatAmount(carbohydrateG, "C ", " g", 1),
-  ].join("、");
-
 const formatSupplementaryNutrients = ({
   supplementary,
 }: Pick<ReplyContextNutrients, "supplementary">): string => {
@@ -371,45 +362,3 @@ const supplementaryNutrientFormats: Readonly<
   vitamin_c_mg: { label: "ビタミンC", fractionDigits: 0 },
   vitamin_d_ug: { label: "ビタミンD", fractionDigits: 1 },
 };
-
-const formatAmount = (
-  amount: NutrientAmount,
-  label: string,
-  unit: string,
-  fractionDigits: number,
-): string =>
-  match(amount)
-    .with(
-      { type: "exactly" },
-      ({ value }) => `${label}${formatNumber(value, fractionDigits)}${unit}`,
-    )
-    .with(
-      { type: "at_least" },
-      ({ value }) => `${label}${formatNumber(value, fractionDigits)}${unit} 以上`,
-    )
-    .with({ type: "unknown" }, () => `${label}不明`)
-    .exhaustive();
-
-const formatNumber = (value: number, fractionDigits: number): string =>
-  String(Number(value.toFixed(fractionDigits)));
-
-const formatDishNames = (dishNames: readonly string[]): string =>
-  dishNames.length === 0 ? "料理なし" : dishNames.join("、");
-
-const formatDateTime = (wallClock: string): string =>
-  `${formatDate(wallClock.slice(0, "YYYY-MM-DD".length))} ${formatTime(wallClock)}`;
-
-const formatDate = (calendarDay: string): string => {
-  const dayOfWeekNames: Readonly<Record<DayOfWeek, string>> = {
-    sunday: "日",
-    monday: "月",
-    tuesday: "火",
-    wednesday: "水",
-    thursday: "木",
-    friday: "金",
-    saturday: "土",
-  };
-  return `${calendarDay.slice(5, 7)}/${calendarDay.slice(8, 10)}(${dayOfWeekNames[computeDayOfWeek(calendarDay)]})`;
-};
-
-const formatTime = (wallClock: string): string => wallClock.slice("YYYY-MM-DDT".length);
