@@ -41,99 +41,111 @@ public enum UserEdit: Sendable {
                 case .create: nil
                 case .correct(let record): record.id
                 }
-            return Aftermath(replacing: replacedRecordId, followUp: .weightRecorded, usage: .none)
+            return Aftermath(
+                changesRecords: true, replacing: replacedRecordId, followUp: .weightRecorded,
+                usage: .none, healthExport: .weightRecord)
         case .recordPhotoMeals(let draft, let sentAt):
             let firstMeal = MealDraft.meals(
                 from: draft.photos, sentAt: sentAt, deviceTimeZone: timeZone
             ).first
             return Aftermath(
-                replacing: nil, followUp: .estimation,
+                changesRecords: true, replacing: nil, followUp: .estimation,
                 usage: firstMeal.map {
                     .mealRecorded(
                         entry: $0.entry, photoCount: draft.photos.count,
                         captioned: draft.caption != nil)
                 } ?? Usage.none,
-                recordsMeal: true)
+                healthExport: .none, recordsMeal: true)
         case .recordUsualDishMeal(let selection, _):
             return Aftermath(
-                replacing: nil, followUp: .estimation,
+                changesRecords: true, replacing: nil, followUp: .estimation,
                 usage: .written(
                     selection.repeated.isEmpty
                         ? .usualDishMealRecorded(
                             filtered: selection.filtered,
                             outsideInitiallyShownCount: selection.outsideInitiallyShownCount)
                         : .mealRepeated),
-                recordsMeal: true)
+                healthExport: .none, recordsMeal: true)
         case .correctMealTime(let card, _):
             return Aftermath(
-                replacing: card.meal.id, followUp: .sync, usage: .written(.mealTimeCorrected))
+                changesRecords: true, replacing: card.meal.id, followUp: .sync,
+                usage: .written(.mealTimeCorrected), healthExport: .none)
         case .deleteMeal(let card, let deletedAt):
             return Aftermath(
-                replacing: card.meal.id, followUp: .sync,
-                usage: .written(.mealDeleted(card, at: deletedAt)))
+                changesRecords: true, replacing: card.meal.id, followUp: .sync,
+                usage: .written(.mealDeleted(card, at: deletedAt)), healthExport: .nutrition)
         case .retryMealEstimation:
-            return Aftermath(replacing: nil, followUp: .estimation, usage: .none)
+            return Aftermath(
+                changesRecords: false, replacing: nil, followUp: .estimation, usage: .none,
+                healthExport: .none)
         case .addDish:
-            return Aftermath(replacing: nil, followUp: .estimation, usage: .written(.dishAdded))
+            return Aftermath(
+                changesRecords: true, replacing: nil, followUp: .estimation,
+                usage: .written(.dishAdded), healthExport: .none)
         case .renameDish(let dish, _):
             return Aftermath(
-                replacing: dish.id, followUp: .estimation, usage: .written(.dishCorrected))
+                changesRecords: true, replacing: dish.id, followUp: .estimation,
+                usage: .written(.dishCorrected), healthExport: .none)
         case .correctDishQuantity(let dish, _):
-            return Aftermath(replacing: dish.id, followUp: .sync, usage: .written(.dishCorrected))
+            return Aftermath(
+                changesRecords: true, replacing: dish.id, followUp: .sync,
+                usage: .written(.dishCorrected), healthExport: .none)
         case .correctIngredientQuantity(let ingredient, _):
             return Aftermath(
-                replacing: ingredient.id, followUp: .sync, usage: .written(.dishCorrected))
+                changesRecords: true, replacing: ingredient.id, followUp: .sync,
+                usage: .written(.dishCorrected), healthExport: .none)
         case .answerAmountQuestion(let question, _):
-            return Aftermath(replacing: question.ingredientId, followUp: .sync, usage: .none)
+            return Aftermath(
+                changesRecords: true, replacing: question.ingredientId, followUp: .sync,
+                usage: .none, healthExport: .none)
         case .enterIngredient(let entry):
             return Aftermath(
-                replacing: entry.dish.id, followUp: .sync, usage: .written(.dishCorrected))
+                changesRecords: true, replacing: entry.dish.id, followUp: .sync,
+                usage: .written(.dishCorrected), healthExport: .none)
         case .estimateIngredient(let request):
             return Aftermath(
-                replacing: request.dishId, followUp: .estimation, usage: .written(.dishCorrected))
+                changesRecords: true, replacing: request.dishId, followUp: .estimation,
+                usage: .written(.dishCorrected), healthExport: .none)
         case .deleteIngredient(let ingredient):
             return Aftermath(
-                replacing: ingredient.id, followUp: .sync, usage: .written(.dishCorrected))
+                changesRecords: true, replacing: ingredient.id, followUp: .sync,
+                usage: .written(.dishCorrected), healthExport: .none)
         case .deleteDish(let dish):
-            return Aftermath(replacing: dish.id, followUp: .sync, usage: .written(.dishDeleted))
+            return Aftermath(
+                changesRecords: true, replacing: dish.id, followUp: .sync,
+                usage: .written(.dishDeleted), healthExport: .nutrition)
         case .sendText(let draft):
-            return Aftermath(replacing: nil, followUp: .replies, usage: .written(draft.sentEvent))
+            return Aftermath(
+                changesRecords: true, replacing: nil, followUp: .replies,
+                usage: .written(draft.sentEvent), healthExport: .none)
         case .resendAsConversation(let sentTextId, let deletedMealCount):
             return Aftermath(
-                replacing: sentTextId, followUp: .replies,
-                usage: .written(.resentAsConversation(deletedMealCount: deletedMealCount)))
+                changesRecords: true, replacing: sentTextId, followUp: .replies,
+                usage: .written(.resentAsConversation(deletedMealCount: deletedMealCount)),
+                healthExport: .nutrition)
         case .resendReply(let sentTextId, let reason):
             return Aftermath(
-                replacing: sentTextId, followUp: .replies,
-                usage: .written(.replyRegenerateTapped(reason)))
-        case .setRemindsMeals, .setRemindsWeight:
-            return Aftermath(replacing: nil, followUp: .sync, usage: .none)
-        case .answerMealFeedbackQuestion, .setShowsMealFeedback, .setRemembersFromConversation,
-            .setRemembersHealthConditions, .addPersonalNote,
-            .rewritePersonalNote, .deletePersonalNote, .answerPersonalNoteQuestion,
-            .undoPersonalNoteChange, .undoMealCorrections, .answerMissingMealQuestion:
-            return Aftermath(replacing: nil, followUp: .sync, usage: .none)
+                changesRecords: false, replacing: sentTextId, followUp: .replies,
+                usage: .written(.replyRegenerateTapped(reason)), healthExport: .none)
+        case .addPersonalNote, .rewritePersonalNote, .deletePersonalNote,
+            .answerPersonalNoteQuestion(_, remembers: true), .undoPersonalNoteChange,
+            .answerMealFeedbackQuestion(.interest), .undoMealCorrections:
+            return Aftermath(
+                changesRecords: true, replacing: nil, followUp: .sync, usage: .none,
+                healthExport: .none)
+        case .setShowsMealFeedback, .setRemindsMeals, .setRemindsWeight,
+            .setRemembersFromConversation, .setRemembersHealthConditions,
+            .answerPersonalNoteQuestion(_, remembers: false),
+            .answerMealFeedbackQuestion(.nothing), .answerMissingMealQuestion:
+            return Aftermath(
+                changesRecords: false, replacing: nil, followUp: .sync, usage: .none,
+                healthExport: .none)
         }
     }
 
-    public var healthExport: HealthExport {
-        switch self {
-        case .saveWeight:
-            .weightRecord
-        case .deleteMeal, .deleteDish, .resendAsConversation:
-            .nutrition
-        case .recordPhotoMeals, .recordUsualDishMeal, .correctMealTime, .retryMealEstimation,
-            .addDish, .renameDish,
-            .correctDishQuantity, .correctIngredientQuantity, .enterIngredient,
-            .estimateIngredient, .deleteIngredient, .sendText, .resendReply,
-            .answerMealFeedbackQuestion, .setShowsMealFeedback, .setRemembersFromConversation,
-            .setRemindsMeals, .setRemindsWeight, .setRemembersHealthConditions, .addPersonalNote,
-            .rewritePersonalNote, .deletePersonalNote, .answerPersonalNoteQuestion,
-            .undoPersonalNoteChange, .undoMealCorrections, .answerAmountQuestion,
-            .answerMissingMealQuestion:
-            .none
-        }
-    }
+    var changesRecords: Bool { aftermath(in: .gmt).changesRecords }
+
+    public var healthExport: HealthExport { aftermath(in: .gmt).healthExport }
 
     public enum HealthExport: Equatable, Sendable {
         case none
@@ -142,18 +154,22 @@ public enum UserEdit: Sendable {
     }
 
     public struct Aftermath: Equatable, Sendable {
+        public let changesRecords: Bool
         public let replacedRecordId: UUID?
         public let followUp: FollowUp
         public let usage: Usage
+        public let healthExport: HealthExport
         public let recordsMeal: Bool
 
         init(
-            replacing replacedRecordId: UUID?, followUp: FollowUp, usage: Usage,
-            recordsMeal: Bool = false
+            changesRecords: Bool, replacing replacedRecordId: UUID?, followUp: FollowUp,
+            usage: Usage, healthExport: HealthExport, recordsMeal: Bool = false
         ) {
+            self.changesRecords = changesRecords
             self.replacedRecordId = replacedRecordId
             self.followUp = followUp
             self.usage = usage
+            self.healthExport = healthExport
             self.recordsMeal = recordsMeal
         }
     }
