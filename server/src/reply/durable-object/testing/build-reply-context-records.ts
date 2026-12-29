@@ -197,7 +197,7 @@ type RecordedSentText = {
   classification: { type: "conversation"; replyBody: string | undefined } | { type: "meal" };
 };
 
-type RecordedMeal = {
+export type RecordedMeal = {
   meal: Meal;
   estimation: MealEstimationProgress;
   dishes: readonly RecordedDish[];

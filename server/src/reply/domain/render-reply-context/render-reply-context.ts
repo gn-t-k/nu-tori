@@ -2,13 +2,13 @@ import { match } from "ts-pattern";
 import nutrientUnits from "../../../../../shared/nutrients.json";
 import type { UpcomingAllowance } from "../../../day-situation/domain";
 import type { Pace } from "../../../goal/domain/compute-pace";
+import type { MainNutrients } from "../../../ingredient/domain/main-nutrients";
 import type { NutrientAmount } from "../../../ingredient/domain/nutrient-amount";
 import { computeDayOfWeek } from "../../../domain/compute-day-of-week";
 import type { DayOfWeek } from "../../../domain/day-of-week";
 import type { CorrectableMeal, CorrectableQuantity } from "../correctable-meal";
 import { replyContextSpan } from "../build-reply-context";
 import type {
-  MainNutrients,
   ReplyContext,
   ReplyContextDaySituation,
   ReplyContextGoal,

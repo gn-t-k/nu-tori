@@ -6,6 +6,7 @@ import { dishTables } from "../../dish/durable-object/dish-tables";
 import { findNewestDishEstimationIds } from "../../dish/durable-object/find-newest-dish-estimation-ids";
 import { findLatestCorrections } from "../../durable-object/find-latest-corrections";
 import { isOneOfIds } from "../../durable-object/is-one-of-ids";
+import { nameContainsAny } from "../../durable-object/name-contains-any";
 import { removeCorrectionsOfRecord } from "../../durable-object/remove-corrections-of-record";
 import { syncLedgerTables } from "../../durable-object/sync-ledger-tables";
 import type { Ingredient } from "../domain/ingredient";
@@ -43,6 +44,22 @@ export const createIngredientStore = (db: DrizzleSqliteDODatabase): IngredientSt
     Map.groupBy(
       findIngredients(db, isOneOfIds(ingredients.dishId, dishIds)),
       ({ dishId }) => dishId,
+    ),
+  findMealIdsNamed: (words) =>
+    new Set(
+      db
+        .select({ mealId: dishes.mealId })
+        .from(dishes)
+        .where(
+          isOneOfIds(
+            dishes.id,
+            findCurrentIngredientRows(db, nameContainsAny(ingredients.name, words)).map(
+              ({ ingredient }) => ingredient.dishId,
+            ),
+          ),
+        )
+        .all()
+        .map(({ mealId }) => mealId),
     ),
   hasDeletion: (id) =>
     db

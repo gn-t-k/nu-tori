@@ -1,6 +1,7 @@
 import { type DaySituation, judgeDaySituation } from "../../src/day-situation/domain";
 import type { NutrientAmount } from "../../src/ingredient/domain/nutrient-amount";
-import type { MainNutrients, ReplyContext } from "../../src/reply/domain/reply-context";
+import type { MainNutrients } from "../../src/ingredient/domain/main-nutrients";
+import type { ReplyContext } from "../../src/reply/domain/reply-context";
 
 export type ReplyEvalDay = Omit<ReplyContext, "structuredValues"> & {
   structuredValues: Omit<ReplyContext["structuredValues"], "daySituation">;
