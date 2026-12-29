@@ -214,8 +214,7 @@ describe("食後のフィードバックを作る", () => {
           pastMeals: [],
           dayTotal: { energyKcal: 680, protein: 30, fat: 18, carbohydrate: 94 },
           guide: undefined,
-          upcomingSlots: ["夜"],
-          usualDishes: [],
+          upcoming: { slots: ["夜"], energy: undefined, usualDishes: [] },
           personalNotes: [],
           recentBodiesNewestFirst: [],
           priority: undefined,
@@ -632,15 +631,15 @@ describe("食後のフィードバックを作る", () => {
     test("1回目が14日前なら、いつもの料理として渡すこと", async () => {
       await recordAfterEatingTwice(14);
 
-      expect(writeFeedback.mock.lastCall?.[0].usualDishes.map(({ name }) => name)).toEqual([
-        "親子丼",
-      ]);
+      expect(
+        writeFeedback.mock.lastCall?.[0].upcoming?.usualDishes.map(({ name }) => name),
+      ).toEqual(["親子丼"]);
     });
 
     test("1回目が15日前なら、いつもの料理としないこと", async () => {
       await recordAfterEatingTwice(15);
 
-      expect(writeFeedback.mock.lastCall?.[0].usualDishes).toEqual([]);
+      expect(writeFeedback.mock.lastCall?.[0].upcoming?.usualDishes).toEqual([]);
     });
   });
 });

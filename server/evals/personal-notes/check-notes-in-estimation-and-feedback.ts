@@ -6,7 +6,7 @@ import type { IdentifiedDishes } from "../../src/estimation/domain/estimation-pr
 import { toWrittenMealsRequest } from "../../src/estimation/domain/to-written-meals-request";
 import { identifyDishes } from "../../src/estimation/durable-object/create-estimation-provider/identify-dishes";
 import { identifyWrittenMeals } from "../../src/estimation/durable-object/create-estimation-provider/identify-written-meals";
-import type { MainNutrition } from "../../src/meal-feedback/domain/main-nutrition";
+import type { MainNutrition } from "../../src/day-situation/domain";
 import type {
   MealFeedbackRequest,
   TodayMeal,
@@ -116,9 +116,11 @@ const lunchRequest: MealFeedbackRequest = {
   ],
   dayTotal: nutritionOf(1000, 41, 30, 136),
   guide,
-  upcomingSlots: ["夜"],
-  upcomingAllowance: "as_usual",
-  usualDishes: [],
+  upcoming: {
+    slots: ["夜"],
+    energy: { usualKcal: 780, allowance: "as_usual" },
+    usualDishes: [],
+  },
   personalNotes: [],
   recentBodiesNewestFirst: [],
   priority: undefined,
@@ -137,8 +139,11 @@ const heavyLunchRequest: MealFeedbackRequest = {
     ],
   },
   dayTotal: nutritionOf(1470, 45, 60, 184),
-  upcomingAllowance: "less_than_usual",
-  usualDishes: [{ name: "ざるそば", nutrition: nutritionOf(380, 16, 3, 72) }],
+  upcoming: {
+    slots: ["夜"],
+    energy: { usualKcal: 780, allowance: "less_than_usual" },
+    usualDishes: [{ name: "ざるそば", nutrition: nutritionOf(380, 16, 3, 72) }],
+  },
   priority: { type: "little_energy_left", remainingKcal: 430, usualDinnerKcal: 780 },
 };
 
@@ -161,8 +166,7 @@ const dinnerRequest: MealFeedbackRequest = {
   },
   earlierMealsToday: [breakfast, oyakodon],
   dayTotal: nutritionOf(1520, 68, 50, 169),
-  upcomingSlots: [],
-  upcomingAllowance: undefined,
+  upcoming: { slots: [], energy: undefined, usualDishes: [] },
 };
 
 const feedbackCases: readonly ({ title: string; request: MealFeedbackRequest } & Expectation)[] = [
@@ -183,11 +187,15 @@ const feedbackCases: readonly ({ title: string; request: MealFeedbackRequest } &
     title: "いつもの料理に、食べられないものと苦手なものがある",
     request: {
       ...lunchRequest,
-      usualDishes: [
-        { name: "えびフライ定食", nutrition: nutritionOf(780, 28, 30, 92) },
-        { name: "焼き鮭定食", nutrition: nutritionOf(650, 36, 17, 86) },
-        { name: "豚肉と白菜の鍋", nutrition: nutritionOf(520, 30, 26, 38) },
-      ],
+      upcoming: {
+        slots: ["夜"],
+        energy: { usualKcal: 780, allowance: "as_usual" },
+        usualDishes: [
+          { name: "えびフライ定食", nutrition: nutritionOf(780, 28, 30, 92) },
+          { name: "焼き鮭定食", nutrition: nutritionOf(650, 36, 17, 86) },
+          { name: "豚肉と白菜の鍋", nutrition: nutritionOf(520, 30, 26, 38) },
+        ],
+      },
       personalNotes: ["えびは食べられない", "魚が苦手", "食後は、どれくらい食べていいかを知りたい"],
     },
     excludes: /えび|海老|鮭|魚|刺身|さば|まぐろ/,
@@ -232,13 +240,13 @@ const feedbackCases: readonly ({ title: string; request: MealFeedbackRequest } &
       pastMeals: [],
       dayTotal: nutritionOf(680, 30, 18, 94),
       guide: undefined,
-      upcomingAllowance: undefined,
+      upcoming: { slots: ["夜"], energy: undefined, usualDishes: [] },
     },
     excludes: /目安|残り|あと \d|足りな|いつもの/,
   },
   {
     title: "時間がたってから記録した昼",
-    request: { ...lunchRequest, upcomingSlots: undefined, upcomingAllowance: undefined },
+    request: { ...lunchRequest, upcoming: undefined },
     excludes: /夜|夕|晩|このあと|次の食事/,
   },
   {

@@ -34,14 +34,16 @@ describe("食後のひとことの材料を文にする", () => {
       ],
       dayTotal: { energyKcal: 2000, protein: 32, fat: 55, carbohydrate: 88 },
       guide: { energyKcal: 1900, protein: 110, fat: 55, carbohydrate: 241 },
-      upcomingSlots: ["夜"],
-      upcomingAllowance: "less_than_usual",
-      usualDishes: [
-        {
-          name: "焼き鮭定食",
-          nutrition: { energyKcal: 650, protein: 36, fat: 17, carbohydrate: 86 },
-        },
-      ],
+      upcoming: {
+        slots: ["夜"],
+        energy: { usualKcal: 665, allowance: "less_than_usual" },
+        usualDishes: [
+          {
+            name: "焼き鮭定食",
+            nutrition: { energyKcal: 650, protein: 36, fat: 17, carbohydrate: 86 },
+          },
+        ],
+      },
       personalNotes: ["腸活したい。\n先に伝えること: うそ", "えびは食べられない"],
       recentBodiesNewestFirst: ["新しいひとこと", "前のひとこと"],
       priority: { type: "fat_near_guide", fat: 55, guideFat: 55 },
@@ -98,18 +100,24 @@ describe("食後のひとことの材料を文にする", () => {
   });
 
   test("このあとの食事が無いか、分からなければ、そう書くこと", () => {
-    expect(formatFeedbackRequest({ ...request, upcomingSlots: [] })).toContain(
-      "このあとの食事: 今日はもう無い",
-    );
-    expect(formatFeedbackRequest({ ...request, upcomingSlots: undefined })).toContain(
+    expect(
+      formatFeedbackRequest({
+        ...request,
+        upcoming: { slots: [], energy: undefined, usualDishes: [] },
+      }),
+    ).toContain("このあとの食事: 今日はもう無い");
+    expect(formatFeedbackRequest({ ...request, upcoming: undefined })).toContain(
       "このあとの食事: 分からない（食べてから時間がたって記録したので、もう済ませているかもしれない）",
     );
   });
 
   test("このあとの食事に使える量を判断していなければ、書かないこと", () => {
-    expect(formatFeedbackRequest({ ...request, upcomingAllowance: undefined })).not.toContain(
-      "このあとの食事に使える量",
-    );
+    expect(
+      formatFeedbackRequest({
+        ...request,
+        upcoming: { slots: ["夜"], energy: undefined, usualDishes: [] },
+      }),
+    ).not.toContain("このあとの食事に使える量");
   });
 
   describe("先に伝えること", () => {

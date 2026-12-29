@@ -122,13 +122,8 @@ const recordFeedbackIfUnchanged = (
     if (meal === undefined) {
       return "meal_deleted";
     }
-    const { meals, dailyGuide } = readMealFeedbackSource(stores, meal, decidedAt);
-    if (
-      !isDeepStrictEqual(
-        { meals, dailyGuide },
-        { meals: source.meals, dailyGuide: source.dailyGuide },
-      )
-    ) {
+    const { day } = readMealFeedbackSource(stores, meal, decidedAt);
+    if (!isDeepStrictEqual(day, source.day)) {
       return "records_changed";
     }
     const showsMealFeedback = stores.accountSettings.find()?.showsMealFeedback;

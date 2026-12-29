@@ -5,7 +5,7 @@ import type { MealContents } from "../../meal/domain/meal-contents";
 import { readMealContents } from "../../meal/domain/read-meal-contents";
 import { isSubscriptionExpired } from "../../subscription-status/domain/is-subscription-expired";
 import { readSubscriptionStatus } from "../../subscription-status/domain/read-subscription-status";
-import { compareEatenOrder } from "./compare-eaten-order";
+import { compareEatenOrder } from "../../meal/domain/compare-eaten-order";
 import { canShowMealFeedback } from "./can-show-meal-feedback";
 
 const feedbackWindowMs = 60 * 60 * 1000;
