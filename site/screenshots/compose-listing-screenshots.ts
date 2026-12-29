@@ -33,6 +33,7 @@ export const composeListingScreenshots = async ({
     images: {
       screens: {
         "photo-estimated": await readScreen("photo-estimated"),
+        "nutrition-label": await readScreen("nutrition-label"),
         "text-meal": await readScreen("text-meal"),
         dish: await readScreen("dish"),
         "step-weigh": await readScreen("step-weigh"),
