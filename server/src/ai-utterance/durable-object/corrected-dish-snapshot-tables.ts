@@ -7,6 +7,7 @@ import {
   sqliteTable,
   text,
 } from "drizzle-orm/sqlite-core";
+import { quantitySources } from "../../domain/quantity-source";
 import type { RecordId } from "../../domain/record-id";
 import { shopPublicationColumns } from "../../ingredient/durable-object/shop-publication-columns";
 import { mealTables } from "../../meal/durable-object/meal-tables";
@@ -45,7 +46,7 @@ const correctedDishSnapshotQuantities = sqliteTable(
     ...snapshotKey,
     quantity: real("quantity").notNull(),
     unit: text("unit").notNull(),
-    quantitySource: text("quantity_source", { enum: ["estimated", "corrected"] }).notNull(),
+    quantitySource: text("quantity_source", { enum: quantitySources }).notNull(),
   },
   (table) => [
     primaryKey({ columns: [table.aiUtteranceId, table.dishId] }),
@@ -63,7 +64,7 @@ const correctedDishSnapshotIngredients = sqliteTable(
     ingredientId: text("ingredient_id").$type<RecordId>().notNull(),
     name: text("name").notNull(),
     quantity: real("quantity").notNull(),
-    quantitySource: text("quantity_source", { enum: ["estimated", "corrected"] }).notNull(),
+    quantitySource: text("quantity_source", { enum: quantitySources }).notNull(),
     unit: text("unit").notNull(),
     edibleGramsPerUnit: real("edible_grams_per_unit").notNull(),
     positionInDish: integer("position_in_dish").notNull(),
