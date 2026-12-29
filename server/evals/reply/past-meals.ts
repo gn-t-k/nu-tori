@@ -1,6 +1,5 @@
 import { addDays } from "../../src/domain/add-days";
 import type { MealSearchQuery, MealSearchResult } from "../../src/meal/domain/search-meals";
-import type { ReplyLookups } from "../../src/reply/domain/reply-lookups";
 import { evalNutrients } from "./eval-days";
 
 export type PastMeals = {
@@ -10,10 +9,11 @@ export type PastMeals = {
   found: MealSearchResult;
 };
 
-export const createEvalLookups = (pastMeals: PastMeals | undefined): ReplyLookups => ({
-  searchMeals: (query) =>
-    pastMeals !== undefined && asksFor(pastMeals, query) ? pastMeals.found : nothingFound,
-});
+export const findEvalPastMeals = (
+  pastMeals: PastMeals | undefined,
+  query: MealSearchQuery,
+): MealSearchResult =>
+  pastMeals !== undefined && asksFor(pastMeals, query) ? pastMeals.found : nothingFound;
 
 const asksFor = (
   { firstDay, lastDay, word }: PastMeals,

@@ -114,6 +114,10 @@ describe("返事に渡す文脈の文", () => {
       );
     });
 
+    test("送った日時を、年から続けて書くこと", () => {
+      expect(blocks[1]?.text).toContain("\n送った日時: 2026/10/10(土) 13:00\n");
+    });
+
     test("今日の食事の合計を1行にすること", () => {
       expect(blocks[1]?.text).toContain("今日の合計: 650 kcal、P 30.3 g、F 18 g 以上、C 不明");
     });

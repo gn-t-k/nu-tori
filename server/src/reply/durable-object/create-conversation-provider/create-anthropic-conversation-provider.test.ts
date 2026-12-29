@@ -575,7 +575,7 @@ describe("Anthropic の読み分けと返事の提供元", () => {
         });
       });
 
-      test("Sonnet 5.5 に、食事を探すツールと、アカウント ID のハッシュを添えて、流す形で頼むこと", async () => {
+      test("Sonnet 5.5 に、記録を調べるツールと、アカウント ID のハッシュを添えて、流す形で頼むこと", async () => {
         await provider.generateReply(
           { context, lookups: noLookups, onText: () => {} },
           neverEnds(),
@@ -588,7 +588,9 @@ describe("Anthropic の読み分けと返事の提供元", () => {
             body: expect.objectContaining({
               model: "claude-sonnet-5-5",
               thinking: { type: "adaptive" },
-              tools: [expect.objectContaining({ name: "search_meals", strict: true })],
+              tools: ["search_meals", "summarize_intake", "read_weight_history"].map((name) =>
+                expect.objectContaining({ name, strict: true }),
+              ),
               metadata: { user_id: hashOfAccount1 },
               stream: true,
               output_config: expect.objectContaining({
@@ -651,7 +653,21 @@ describe("Anthropic の読み分けと返事の提供元", () => {
         provider = createAnthropicConversationProvider(stub.client, "account-1");
       };
       const generate = (onText: (text: string) => void = () => {}) =>
-        provider.generateReply({ context, lookups: { searchMeals }, onText }, neverEnds());
+        provider.generateReply(
+          { context, lookups: { ...noLookups, searchMeals }, onText },
+          neverEnds(),
+        );
+      const readResultOf = async (name: string, input: unknown, lookups: Partial<ReplyLookups>) => {
+        answerInOrder(
+          () => replyWithToolUseStream({ toolUses: [{ id: "toolu_1", name, input }] }),
+          answer,
+        );
+        await provider.generateReply(
+          { context, lookups: { ...noLookups, ...lookups }, onText: () => {} },
+          neverEnds(),
+        );
+        return requests[1]?.body;
+      };
       const readResultOfSearching = async (days: { firstDay: string; lastDay: string }) => {
         answerInOrder(
           () =>
@@ -735,6 +751,72 @@ describe("Anthropic の読み分けと返事の提供元", () => {
 
         expect(requests[1]?.body).toMatchObject({
           messages: [{}, {}, { content: [{ tool_use_id: "toolu_1" }, { tool_use_id: "toolu_2" }] }],
+        });
+      });
+
+      describe("期間をまとめるとき", () => {
+        test("食べた量のまとめを、AI の渡した期間と区切りで調べて返すこと", async () => {
+          const summarizeIntake = vi.fn<ReplyLookups["summarizeIntake"]>(() => ({
+            whole: {
+              recordedDayCount: 0,
+              averagedDayCount: 0,
+              average: undefined,
+              differenceFromGuide: undefined,
+            },
+            groups: [],
+          }));
+
+          expect(
+            await readResultOf(
+              "summarize_intake",
+              { days: august, by: "day" },
+              { summarizeIntake },
+            ),
+          ).toMatchObject({
+            messages: [{}, {}, { content: [{ content: "この期間に食事の記録は無い" }] }],
+          });
+          expect(summarizeIntake.mock.calls).toEqual([[{ days: august, by: "day" }]]);
+        });
+
+        test("体重の移り変わりを、AI の渡した期間と区切りで調べて返すこと", async () => {
+          const readWeightHistory = vi.fn<ReplyLookups["readWeightHistory"]>(() => ({
+            measuredDayCount: 0,
+            change: undefined,
+            lightest: undefined,
+            heaviest: undefined,
+            groups: [],
+          }));
+
+          expect(
+            await readResultOf(
+              "read_weight_history",
+              { days: august, by: "month" },
+              { readWeightHistory },
+            ),
+          ).toMatchObject({
+            messages: [{}, {}, { content: [{ content: "この期間に体重の記録は無い" }] }],
+          });
+          expect(readWeightHistory.mock.calls).toEqual([[{ days: august, by: "month" }]]);
+        });
+
+        test("1年を超える期間なら、調べずに誤りを返すこと", async () => {
+          expect(
+            await readResultOf(
+              "summarize_intake",
+              { days: { firstDay: "2025-08-31", lastDay: "2026-09-01" }, by: "month" },
+              {},
+            ),
+          ).toMatchObject({ messages: [{}, {}, { content: [{ is_error: true }] }] });
+        });
+
+        test("日ごとの区切りで31日を超えるなら、調べずに誤りを返すこと", async () => {
+          expect(
+            await readResultOf(
+              "read_weight_history",
+              { days: { ...august, lastDay: "2026-09-01" }, by: "day" },
+              {},
+            ),
+          ).toMatchObject({ messages: [{}, {}, { content: [{ is_error: true }] }] });
         });
       });
 
@@ -1234,11 +1316,17 @@ const endTurn = {
   },
 } as const;
 
-const noLookups: ReplyLookups = {
-  searchMeals: () => {
-    throw new Error("調べないはずの返事で調べた");
-  },
+const failLookingUp = (): never => {
+  throw new Error("調べないはずの返事で調べた");
 };
+
+const noLookups: ReplyLookups = {
+  searchMeals: failLookingUp,
+  summarizeIntake: failLookingUp,
+  readWeightHistory: failLookingUp,
+};
+
+const august = { firstDay: "2026-08-01", lastDay: "2026-08-31" };
 
 const curryInSeptember = {
   days: { firstDay: "2026-09-01", lastDay: "2026-09-30" },
