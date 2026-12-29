@@ -3,7 +3,6 @@ import type { MealSearchQuery, MealSearchResult } from "../../src/meal/domain/se
 import type { ReplyLookups } from "../../src/reply/domain/reply-lookups";
 import { evalNutrients } from "./eval-days";
 
-// 探す仕組みは真似ず、期待どおりの条件で探したときにだけ、場面の記録を返す
 export type PastMeals = {
   firstDay: string;
   lastDay: string;

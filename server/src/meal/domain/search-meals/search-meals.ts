@@ -10,7 +10,6 @@ import { computeMealSlot, type MealSlot } from "../meal-slot";
 import type { MealStore } from "../meal-store";
 import { readMealsContents } from "../read-meal-contents";
 
-// words と slots は、空なら絞らない
 export type MealSearchQuery = {
   days: CalendarDayRange;
   words: readonly string[];
@@ -57,7 +56,6 @@ export const searchMeals = (
     recordedDayCount: countDays(recorded),
     mealWithoutDishesCount: inSlots.filter(({ id }) => stores.dish.findIdsOfMeal(id).length === 0)
       .length,
-    // 中身を全部読むのは重い（1食で100回ほど表を引く）ので、返す分だけ読む
     newestMeals: readMealsContents(
       stores,
       matched
@@ -72,7 +70,6 @@ const maximumMeals = 20;
 
 type EatenMeal = ReturnType<MealStore["findEatenBetween"]>[number];
 
-// 食べた日は食事ごとの土地の日付なので、どの時差の日も入る幅で引いてから絞る
 const findMealsEatenOn = (
   store: Pick<MealStore, "findEatenBetween">,
   { firstDay, lastDay }: CalendarDayRange,

@@ -45,7 +45,6 @@ export const generateReplyWithSonnet = (
           return R.fail(new LlmCallTimedOutError());
         }
         const usage = addUsage(spent, streamed.usage);
-        // 本文を流したあとでツールを呼んだ応答は、次の本文が流した文の続きにならないので、読めない応答にする
         return streamed.stopReason === "tool_use" && streamed.passedBody === ""
           ? converse([...messages, ...lookUp(lookups, streamed.content)], lookupRounds + 1, usage)
           : readReply({ ...streamed, usage }, onText);

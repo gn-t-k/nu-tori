@@ -15,7 +15,7 @@ export const renderMealSearchResult = ({
     `この期間で食事の記録がある日: ${recordedDayCount}日`,
     ...(mealWithoutDishesCount === 0
       ? []
-      : [`この期間には、料理の分からない食事も ${mealWithoutDishesCount}食ある`]),
+      : [`探した期間と時間帯に、料理の分からない食事も ${mealWithoutDishesCount}食ある`]),
     ...newestMeals.map(
       ({ eatenAt, estimation, dishNames, nutrients }) =>
         `- ${eatenAt.slice(0, "YYYY".length)}/${formatDateTime(eatenAt)} ${estimation === "awaiting" ? "（推定しているところ）" : ""}${formatDishNames(dishNames)}: ${formatNutrients(nutrients)}`,
