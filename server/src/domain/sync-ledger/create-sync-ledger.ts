@@ -202,9 +202,16 @@ export const createSyncLedger = <
         changesPerPull + 1,
       );
       const pulled = found.slice(0, changesPerPull);
+      const nextBeforeSequence =
+        found.length > changesPerPull ? pulled.at(-1)?.sequence : undefined;
       return {
         changes: readChanges(pulled),
-        nextBeforeSequence: found.length > changesPerPull ? pulled.at(-1)?.sequence : undefined,
+        nextBeforeSequence,
+        newestSequence: store.findNewestSequence(),
+        restReceivedBy:
+          nextBeforeSequence === undefined
+            ? undefined
+            : store.findReceivedAtOfFirstWrittenChangeFrom(nextBeforeSequence),
       };
     });
 

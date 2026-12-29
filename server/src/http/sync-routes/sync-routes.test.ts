@@ -22,7 +22,7 @@ import { pushSyncWrites, type PushResults } from "./testing/push-sync-writes";
 import { readRows } from "./testing/read-rows";
 import { runInDurableObject } from "cloudflare:test";
 import { env } from "cloudflare:workers";
-import { beforeEach, describe, expect, test } from "vitest";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 
 describe("同期", () => {
   let accountId: string;
@@ -538,6 +538,8 @@ describe("同期", () => {
           .slice(0, 500)
           .map((recordId) => expect.objectContaining({ kind: "weight_record", recordId })),
         nextBeforeSequence: expect.any(Number),
+        newestSequence: expect.any(Number),
+        completeFrom: expect.any(String),
       });
     });
 
@@ -563,6 +565,8 @@ describe("同期", () => {
         expect(second).toEqual({
           changes: [expect.objectContaining({ recordId: written[1] })],
           nextBeforeSequence: null,
+          newestSequence: expect.any(Number),
+          completeFrom: null,
         });
       });
 
@@ -572,10 +576,33 @@ describe("同期", () => {
     });
   });
 
+  describe("日本の日付が変わったあとに届いた 501 件を、新しい順に取りに行ったとき", () => {
+    beforeEach(async () => {
+      vi.useFakeTimers({ toFake: ["Date"], now: new Date("2030-10-05T16:00:00Z") });
+      ({ sessionToken } = await signInTestAccount(generateRecordId()));
+      const writes = Array.from({ length: 501 }, () => createWeightRecordWrite());
+      await pushSyncWrites(sessionToken, { writes: writes.slice(0, 500) });
+      await pushSyncWrites(sessionToken, { writes: writes.slice(500) });
+    });
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    test("残りが届いた日の2日あとからそろっていると添えること", async () => {
+      const response = await pullSyncHistory(sessionToken, { kinds: ["weight_record"] });
+      expect((await response.json<PullHistoryResult>()).completeFrom).toBe("2030-10-08");
+    });
+  });
+
   describe("新しい順に取りに行く要求に、サーバーの知らない種類だけを載せたとき", () => {
     test("何も返さないこと", async () => {
       const response = await pullSyncHistory(sessionToken, { kinds: ["unknown_kind"] });
-      expect(await response.json()).toEqual({ changes: [], nextBeforeSequence: null });
+      expect(await response.json()).toEqual({
+        changes: [],
+        nextBeforeSequence: null,
+        newestSequence: expect.any(Number),
+        completeFrom: null,
+      });
     });
   });
 

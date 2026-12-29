@@ -50,4 +50,6 @@ export type LedgerStore<TRecordType extends string> = {
     beforeSequence: number | undefined,
     limit: number,
   ) => { sequence: number; recordType: TRecordType; recordId: RecordId }[];
+  findNewestSequence: () => number;
+  findReceivedAtOfFirstWrittenChangeFrom: (sequence: number) => Date | undefined;
 };

@@ -23,4 +23,6 @@ export const pullSyncHistory = (
 export type PullHistoryResult = {
   changes: PullResult["changes"];
   nextBeforeSequence: number | null;
+  newestSequence: number;
+  completeFrom: string | null;
 };

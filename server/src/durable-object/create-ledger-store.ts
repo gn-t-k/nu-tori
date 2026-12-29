@@ -1,4 +1,4 @@
-import { and, count, desc, eq, gt, inArray, lt, max, sql } from "drizzle-orm";
+import { and, asc, count, desc, eq, gt, gte, inArray, lt, max, sql } from "drizzle-orm";
 import { drizzle, type DrizzleSqliteDODatabase } from "drizzle-orm/durable-sqlite";
 import type { RecordType } from "../domain/record-type";
 import type { SyncClientState } from "../domain/sync-client-state";
@@ -157,6 +157,24 @@ export const createLedgerStore = (storage: DurableObjectStorage): LedgerStore<Re
         .limit(limit)
         .all();
     },
+    findNewestSequence: () =>
+      db
+        .select({ newest: max(recordChanges.sequence) })
+        .from(recordChanges)
+        .get()?.newest ?? 0,
+    findReceivedAtOfFirstWrittenChangeFrom: (sequence) =>
+      db
+        .select({ receivedAt: syncRequestLogs.receivedAt })
+        .from(syncWriteRecordChanges)
+        .innerJoin(
+          syncWriteReceipts,
+          eq(syncWriteReceipts.id, syncWriteRecordChanges.syncWriteReceiptId),
+        )
+        .innerJoin(syncRequestLogs, eq(syncRequestLogs.id, syncWriteReceipts.syncRequestLogId))
+        .where(gte(syncWriteRecordChanges.recordChangeSequence, sequence))
+        .orderBy(asc(syncWriteRecordChanges.recordChangeSequence))
+        .limit(1)
+        .get()?.receivedAt,
   };
 };
 

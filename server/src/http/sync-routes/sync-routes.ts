@@ -225,6 +225,14 @@ const routes = new OpenAPIHono<{ Bindings: Env; Variables: RequestLogVariables }
                   .int()
                   .nullable()
                   .openapi({ description: "続きが無いとき null" }),
+                newestSequence: z.number().int().openapi({
+                  description:
+                    "答えた時点でいちばん新しい通し番号。最初の応答のこの番号を /v1/sync/changes の afterSequence に使うと、取りに行くあいだの変更が漏れなく届く",
+                }),
+                completeFrom: z.string().nullable().openapi({
+                  description:
+                    "YYYY-MM-DD。続きを取りに行かなくても、選んだ種類の記録がこの日以降は欠けずにそろっている。続きが無いときと、まだ分からないときは null",
+                }),
               }),
             },
           },
@@ -245,6 +253,8 @@ const routes = new OpenAPIHono<{ Bindings: Env; Variables: RequestLogVariables }
         {
           changes: pulled.changes.map(toSyncChangeResponse),
           nextBeforeSequence: pulled.nextBeforeSequence ?? null,
+          newestSequence: pulled.newestSequence,
+          completeFrom: pulled.completeFrom ?? null,
         },
         200,
       );

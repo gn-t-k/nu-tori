@@ -182,5 +182,54 @@ describe("帳簿の置き場", () => {
         { sequence: 2, recordType: "account_settings", recordId: settings1 },
       ]);
     });
+
+    test("いちばん新しい通し番号を読むこと", async () => {
+      expect(await withStore(seed, (store) => store.findNewestSequence())).toBe(3);
+    });
+  });
+
+  describe("変更が1つも無いとき", () => {
+    test("いちばん新しい通し番号を 0 と読むこと", async () => {
+      expect(
+        await withStore(
+          async () => {},
+          (store) => store.findNewestSequence(),
+        ),
+      ).toBe(0);
+    });
+  });
+
+  describe("書き込みによる変更のあいだに、書き込みによらない変更があるとき", () => {
+    let seed: Seed;
+    beforeEach(() => {
+      seed = async (factory) => {
+        const writeAt = async (sequence: number, receivedAt: string) => {
+          const log = await factory.syncRequestLogs.create({ receivedAt: new Date(receivedAt) });
+          await factory.syncPushLogs.create({ syncRequestLogId: log.id });
+          const receipt = await factory.syncWriteReceipts.create({ syncRequestLogId: log.id });
+          await factory.recordChanges.create({ sequence });
+          await factory.syncWriteRecordChanges.create({
+            recordChangeSequence: sequence,
+            syncWriteReceiptId: receipt.id,
+          });
+        };
+        await writeAt(1, "2026-06-01T12:00:00.000Z");
+        await factory.recordChanges.create({ sequence: 2 });
+        await writeAt(3, "2026-06-03T12:00:00.000Z");
+        await factory.recordChanges.create({ sequence: 4 });
+      };
+    });
+
+    test("指定した番号から先で、最初の書き込みが届いた時刻を読むこと", async () => {
+      const read = await withStore(seed, (store) =>
+        [1, 2, 3, 4].map((sequence) => store.findReceivedAtOfFirstWrittenChangeFrom(sequence)),
+      );
+      expect(read).toEqual([
+        new Date("2026-06-01T12:00:00.000Z"),
+        new Date("2026-06-03T12:00:00.000Z"),
+        new Date("2026-06-03T12:00:00.000Z"),
+        undefined,
+      ]);
+    });
   });
 });
