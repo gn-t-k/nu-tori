@@ -14,6 +14,7 @@ export type CorrectableDish = {
   dishId: RecordId;
   name: string;
   quantity: CorrectableQuantity;
+  isShopPublished: boolean;
   ingredients: readonly CorrectableIngredient[];
 };
 

@@ -27,6 +27,7 @@ const numbered = (meals: readonly Meal[]): CorrectableMeal[] => {
         dishId,
         name,
         quantity: { value, unit },
+        isShopPublished: false,
         ingredients: ingredients.map(([ingredientName, ingredientValue, ingredientUnit]) => {
           const { number: ingredientNumber, id: ingredientId } = next();
           return {

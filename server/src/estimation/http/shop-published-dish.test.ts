@@ -175,12 +175,14 @@ describe("店の公表値の料理", () => {
             body: "見本丼に直しました。",
             mealIds: [],
             corrections: (structuredValues.correctableMeals ?? []).flatMap(({ dishes }) =>
-              dishes.map(({ number, name }) => ({
-                number,
-                name,
-                change: "rename" as const,
-                toName: "見本丼",
-              })),
+              dishes
+                .filter(({ isShopPublished }) => isShopPublished)
+                .map(({ number, name }) => ({
+                  number,
+                  name,
+                  change: "rename" as const,
+                  toName: "見本丼",
+                })),
             ),
           }),
         });

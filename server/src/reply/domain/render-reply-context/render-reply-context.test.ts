@@ -157,6 +157,7 @@ describe("返事に渡す文脈の文", () => {
                 dishId: mealId,
                 name: "プロテインバー",
                 quantity: { value: 1, unit: "本" },
+                isShopPublished: false,
                 ingredients: [],
               },
             ],
@@ -182,6 +183,7 @@ describe("返事に渡す文脈の文", () => {
                 dishId: mealId,
                 name: "親子丼",
                 quantity: { value: 0.33, unit: "人前" },
+                isShopPublished: false,
                 ingredients: [
                   {
                     number: 2,
@@ -196,6 +198,7 @@ describe("返事に渡す文脈の文", () => {
                 dishId: mealId,
                 name: "漬物",
                 quantity: { value: 1, unit: "皿" },
+                isShopPublished: false,
                 ingredients: [],
               },
             ],
@@ -220,6 +223,42 @@ describe("返事に渡す文脈の文", () => {
         ].join("\n"),
       ),
     ).toBe(true);
+  });
+
+  describe("直せる料理に、お店の公表値の料理があるとき", () => {
+    test("その料理に印を付け、大きさの違いは名前を直すことを、一覧の終わりに添えること", () => {
+      const text = renderReplyContext({
+        ...context,
+        structuredValues: {
+          ...context.structuredValues,
+          correctableMeals: [
+            {
+              mealId,
+              day: "today",
+              eatenAt: "2026-10-10T12:20",
+              dishes: [
+                {
+                  number: 1,
+                  dishId: mealId,
+                  name: "見本丼 並盛（見本屋）",
+                  quantity: { value: 1, unit: "食" },
+                  isShopPublished: true,
+                  ingredients: [],
+                },
+              ],
+              dishVersions: [
+                { dishId: mealId, version: 1 },
+                { dishId: mealId, version: 1 },
+              ],
+            },
+          ],
+        },
+      })[1]?.text;
+
+      expect(text).toMatch(
+        /\n {2}- 1\. 見本丼 並盛（見本屋） 1 食（お店の公表値）\n- 「お店の公表値」と添えた料理の大きさの違い[^\n]*rename[^\n]*$/,
+      );
+    });
   });
 
   describe("直せる料理が1つだけの食事があるとき", () => {

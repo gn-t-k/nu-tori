@@ -39,6 +39,7 @@ describe("返事の答えから、食事の直しを作る", () => {
             dishId: id(1),
             name: "カレーライス",
             quantity: { value: 1, unit: "人前" },
+            isShopPublished: false,
             ingredients: [ingredient(2, "ご飯", 200), ingredient(3, "カレー", 180)],
           },
           {
@@ -46,6 +47,7 @@ describe("返事の答えから、食事の直しを作る", () => {
             dishId: id(4),
             name: "ポテトサラダ",
             quantity: { value: 1, unit: "皿" },
+            isShopPublished: false,
             ingredients: [ingredient(5, "じゃがいも", 60)],
           },
         ],
@@ -61,6 +63,7 @@ describe("返事の答えから、食事の直しを作る", () => {
             dishId: id(6),
             name: "クッキー",
             quantity: { value: 1, unit: "袋" },
+            isShopPublished: false,
             ingredients: [ingredient(7, "クッキー", 3, "枚"), ingredient(8, "ジャム", 10)],
           },
         ],

@@ -24,6 +24,9 @@ export const listCorrectableMeals = (recentMeals: readonly RecentMeal[]): Correc
                 dishId,
                 name,
                 quantity: { value: quantity.value, unit: quantity.unit },
+                isShopPublished: contents.ingredients.some(
+                  ({ nutrientSource }) => nutrientSource.type === "shop_published",
+                ),
                 ingredients: contents.ingredients.map((ingredient) => ({
                   number: nextNumber(),
                   ingredientId: ingredient.id,

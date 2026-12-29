@@ -137,6 +137,11 @@ const renderStructuredValues = (values: ReplyContextStructuredValues): string =>
           ...(values.correctableMeals.length === 0
             ? ["無し"]
             : values.correctableMeals.flatMap(renderCorrectableMeal)),
+          ...(values.correctableMeals.some(({ dishes }) =>
+            dishes.some(({ isShopPublished }) => isShopPublished),
+          )
+            ? [howToCorrectShopPublishedDish]
+            : []),
           ...values.todayMeals
             .filter(({ estimation }) => estimation === "awaiting")
             .map(
@@ -199,14 +204,18 @@ const renderCorrectableMeal = ({
     .with("yesterday", () => "昨日")
     .with("today", () => "今日")
     .exhaustive()} ${formatTime(eatenAt)} の食事（食事 ID: ${mealId}）`,
-  ...dishes.flatMap(({ number, name, quantity, ingredients }) => [
-    `  - ${number}. ${name} ${formatCorrectableQuantity(quantity)}${dishVersions.length === 1 ? "（この食事の料理はこれだけ。食べていないなら食事ごと消す）" : ""}`,
+  ...dishes.flatMap(({ number, name, quantity, isShopPublished, ingredients }) => [
+    `  - ${number}. ${name} ${formatCorrectableQuantity(quantity)}${isShopPublished ? "（お店の公表値）" : ""}${dishVersions.length === 1 ? "（この食事の料理はこれだけ。食べていないなら食事ごと消す）" : ""}`,
     ...ingredients.map(
       (ingredient) =>
         `    - ${ingredient.number}. ${ingredient.name} ${formatCorrectableQuantity(ingredient.quantity)}`,
     ),
   ]),
 ];
+
+// 店の値は大きさごとに別にあるので、大盛りを量に掛けず、名前を直して引き直させる。返事の指示に書くと、店の値の無い返事の文面まで変わる
+const howToCorrectShopPublishedDish =
+  "- 「お店の公表値」と添えた料理の大きさの違い（「大盛だった」「Lサイズだった」など）は、量に掛けず、rename で名前の大きさだけを変える（「牛丼 並盛（店の名前）」は「牛丼 大盛（店の名前）」に。名前に大きさが無ければ、品の名前のあとに足す）。かっこの店の名前は残す。食べた割合（「半分残した」など）と数は、ほかの料理と同じく量を直す";
 
 const formatCorrectableQuantity = ({ value, unit }: CorrectableQuantity): string =>
   `${formatNumber(value, 2)} ${unit}`;
