@@ -33,11 +33,11 @@ describe("掲載用のスクリーンショット", () => {
     await rm(workDirectory, { recursive: true, force: true });
   });
 
-  describe("生の画面がそろい、前の並びの08が残っているとき", () => {
+  describe("生の画面がそろい、前の並びの09が残っているとき", () => {
     beforeEach(async () => {
       await mkdir(listingDirectory);
       await writePng({
-        filePath: path.join(listingDirectory, "08.png"),
+        filePath: path.join(listingDirectory, "09.png"),
         width: 1,
         height: 1,
         colorAt: () => [0, 0, 0, 255],
@@ -45,7 +45,7 @@ describe("掲載用のスクリーンショット", () => {
       await compose(allRawScreens);
     });
 
-    test("01 から 07 の7枚だけにすること", async () => {
+    test("01 から 08 の8枚だけにすること", async () => {
       const files = await readdir(listingDirectory);
       expect(files.toSorted()).toEqual(listingFiles);
     });
@@ -69,7 +69,16 @@ describe("掲載用のスクリーンショット", () => {
   });
 });
 
-const listingFiles = ["01.png", "02.png", "03.png", "04.png", "05.png", "06.png", "07.png"];
+const listingFiles = [
+  "01.png",
+  "02.png",
+  "03.png",
+  "04.png",
+  "05.png",
+  "06.png",
+  "07.png",
+  "08.png",
+];
 
 const allRawScreens = [
   "photo-estimated",
@@ -78,8 +87,12 @@ const allRawScreens = [
   "dish",
   "step-weigh",
   "step-guide",
-  "daily-guide",
+  "weight-trend",
   "weekly-review",
   "meal-correction",
   "meal-feedback",
+  "amount-question",
+  "usual-dishes",
+  "personal-note-remembered",
+  "personal-notes",
 ];
