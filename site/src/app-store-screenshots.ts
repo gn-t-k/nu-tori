@@ -62,6 +62,7 @@ export type AppStoreScreenshot = {
 
 export const listingRawScreens = [
   "photo-estimated",
+  "nutrition-label",
   "text-meal",
   "dish",
   "step-weigh",
@@ -82,6 +83,7 @@ type RawScreenName =
   | "step-photo"
   | "step-guide"
   | "photo-estimated"
+  | "nutrition-label"
   | "text-meal"
   | "dish"
   | "weekly-review"
