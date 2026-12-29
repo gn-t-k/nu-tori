@@ -101,6 +101,8 @@ export const durableObjectTableRoles: Record<keyof typeof durableObjectTables, T
   amountQuestionRememberedNotes: { role: "source" },
   amountQuestionAsks: { role: "source" },
   amountQuestionRememberedPortions: { role: "source" },
+  missingMealQuestions: { role: "source" },
+  missingMealQuestionAnswers: { role: "source" },
   meals: { role: "source" },
   mealDeletions: { role: "source" },
   mealEatenAtCorrections: { role: "source" },

@@ -1,4 +1,5 @@
 import { describe, expect, test } from "vitest";
+import type { MissingMealAnswerOfSlots } from "../../../missing-meal-question/domain/missing-meal-question";
 import { daysFrom } from "../../testing/days-from";
 import { excludeDaysMissingUsualMeal } from "./index";
 
@@ -7,7 +8,13 @@ type KcalOfMeals = { 朝?: number; 昼?: number; 夜?: number; 間食?: number }
 const threeMeals: KcalOfMeals = { 朝: 500, 昼: 700, 夜: 800 };
 const withoutLunch: KcalOfMeals = { 朝: 500, 夜: 800 };
 
-const excludedFrom = (...kcalOfMeals: KcalOfMeals[]): string[] => {
+const excludedFrom = (...kcalOfMeals: KcalOfMeals[]): string[] =>
+  excludedWithAnswers({}, ...kcalOfMeals);
+
+const excludedWithAnswers = (
+  missingMealAnswers: MissingMealAnswerOfSlots,
+  ...kcalOfMeals: KcalOfMeals[]
+): string[] => {
   const days = daysFrom("2026-10-01", kcalOfMeals.length).map((calendarDay, index) => {
     const { 間食: snackKcal = 0, ...kcalOfMainSlots } = kcalOfMeals[index] ?? {};
     return {
@@ -16,7 +23,7 @@ const excludedFrom = (...kcalOfMeals: KcalOfMeals[]): string[] => {
       kcalOfMainSlots,
     };
   });
-  const kept = excludeDaysMissingUsualMeal(days);
+  const kept = excludeDaysMissingUsualMeal(days, missingMealAnswers);
   return days.filter((day) => !kept.includes(day)).map(({ calendarDay }) => calendarDay);
 };
 
@@ -62,5 +69,29 @@ describe("いつもの食事を書き忘れたらしい日を外す", () => {
 
   test("記録のある日が6日なら、どの日も外さないこと", () => {
     expect(excludedFrom(...times(5, threeMeals), withoutLunch)).toEqual([]);
+  });
+
+  test("昼を食べないことが多いと答えた人の、昼の無い日を外さないこと", () => {
+    expect(excludedWithAnswers({ 昼: "skipped" }, ...times(6, threeMeals), withoutLunch)).toEqual(
+      [],
+    );
+  });
+
+  test("昼を食べないことが多いと答えた人でも、いつも記録する夜が無い日は外すこと", () => {
+    expect(
+      excludedWithAnswers({ 昼: "skipped" }, ...times(6, threeMeals), { 朝: 500, 昼: 700 }),
+    ).toEqual(["2026-10-07"]);
+  });
+
+  test("昼の書き忘れが多いと答えた人の昼の無い日を、昼を一度も記録していなくても外すこと", () => {
+    expect(excludedWithAnswers({ 昼: "forgotten" }, ...times(8, withoutLunch))).toEqual(
+      daysFrom("2026-10-01", 8),
+    );
+  });
+
+  test("昼の書き忘れが多いと答えた人の昼の無い日を、記録のある日が6日でも外すこと", () => {
+    expect(excludedWithAnswers({ 昼: "forgotten" }, ...times(5, threeMeals), withoutLunch)).toEqual(
+      ["2026-10-06"],
+    );
   });
 });

@@ -1,4 +1,4 @@
-import { match } from "ts-pattern";
+import { match, P } from "ts-pattern";
 import type { CachedTokenUsage, TokenUsage } from "../domain/token-usage";
 import type { UsageEvent } from "../domain/usage-event";
 import { dishCountOfEntry } from "../meal/domain/meal-received-entry";
@@ -230,6 +230,10 @@ const toCapturedEvent = (accountId: string, event: UsageEvent) => {
       name: answered.name,
       properties: { ratio: answered.ratio },
     }))
+    .with(
+      { name: P.union("missing_meal_question_asked", "missing_meal_question_answered") },
+      (questionEvent) => ({ name: questionEvent.name, properties: {} }),
+    )
     .with({ name: "sync_pending_writes_reported" }, (reported) => ({
       name: reported.name,
       properties: {
