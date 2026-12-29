@@ -66,6 +66,10 @@
           "remindsMeals": {
             "type": "boolean",
             "description": "食事の記録忘れを通知するか。一度も変えていなければ欄が無く、通知するものとして扱う"
+          },
+          "remindsWeight": {
+            "type": "boolean",
+            "description": "体重の記録忘れを通知するか。一度も変えていなければ欄が無く、通知するものとして扱う"
           }
         },
         "required": [
@@ -1449,6 +1453,9 @@
             "$ref": "#/components/schemas/UpdateMealReminderSettingWrite"
           },
           {
+            "$ref": "#/components/schemas/UpdateWeightReminderSettingWrite"
+          },
+          {
             "$ref": "#/components/schemas/UndoMealCorrectionsWrite"
           },
           {
@@ -1538,6 +1545,7 @@
             "update_personal_note_reading_setting": "#/components/schemas/UpdatePersonalNoteReadingSettingWrite",
             "update_health_condition_note_setting": "#/components/schemas/UpdateHealthConditionNoteSettingWrite",
             "update_meal_reminder_setting": "#/components/schemas/UpdateMealReminderSettingWrite",
+            "update_weight_reminder_setting": "#/components/schemas/UpdateWeightReminderSettingWrite",
             "undo_meal_corrections": "#/components/schemas/UndoMealCorrectionsWrite",
             "answer_amount_question": "#/components/schemas/AnswerAmountQuestionWrite",
             "delete_dish": "#/components/schemas/DeleteDishWrite",
@@ -1760,6 +1768,46 @@
             "required": [
               "id",
               "remindsMeals"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "type",
+          "accountSettings"
+        ]
+      },
+      "UpdateWeightReminderSettingWrite": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^[\\da-f]{8}-[\\da-f]{4}-[\\da-f]{4}-[\\da-f]{4}-[\\da-f]{12}$",
+            "description": "冪等の鍵"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "update_weight_reminder_setting"
+            ]
+          },
+          "accountSettings": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^[\\da-f]{8}-[\\da-f]{4}-[\\da-f]{4}-[\\da-f]{4}-[\\da-f]{12}$",
+                "description": "端末で振ったアカウントの設定の ID。アカウント ID から名前空間を分けた UUID v5 で出す。サーバーは ID では探さず、アカウントに1件の記録として持つ"
+              },
+              "remindsWeight": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "id",
+              "remindsWeight"
             ]
           }
         },

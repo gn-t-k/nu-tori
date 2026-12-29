@@ -174,6 +174,10 @@ export type UsageEvent =
       remindsMeals: boolean;
     }
   | {
+      name: "weight_reminder_setting_changed";
+      remindsWeight: boolean;
+    }
+  | {
       name: "amount_question_asked";
     }
   | {

@@ -20,7 +20,7 @@ extension TimelineTests {
                     rejectedLines: [],
                     meals: [], notices: [], usualWeighingTime: nil, undelivered: .none,
                     conversation: .none,
-                    subscriptionNotices: [], mealReminderGuide: nil),
+                    subscriptionNotices: [], reminderGuides: []),
                 firstDay: CalendarDay(year: 2026, month: 10, day: 5),
                 today: CalendarDay(year: 2026, month: 10, day: 7)
             )
@@ -40,7 +40,7 @@ extension TimelineTests {
                 input: Timeline.Input(
                     goalRecords: .fixture(), rejectedLines: [], meals: [],
                     notices: [], usualWeighingTime: nil, undelivered: .none, conversation: .none,
-                    subscriptionNotices: [], mealReminderGuide: nil),
+                    subscriptionNotices: [], reminderGuides: []),
                 firstDay: CalendarDay(year: 2026, month: 10, day: 5),
                 today: CalendarDay(year: 2026, month: 10, day: 6)
             )

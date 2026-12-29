@@ -21,6 +21,7 @@ public enum UserEdit: Sendable {
     case answerMealFeedbackQuestion(MealFeedbackAnswer)
     case setShowsMealFeedback(Bool)
     case setRemindsMeals(Bool)
+    case setRemindsWeight(Bool)
     case setRemembersFromConversation(Bool)
     case setRemembersHealthConditions(Bool)
     case addPersonalNote(String)
@@ -104,7 +105,7 @@ public enum UserEdit: Sendable {
             return Aftermath(
                 replacing: sentTextId, followUp: .replies,
                 usage: .written(.replyRegenerateTapped(reason)))
-        case .setRemindsMeals:
+        case .setRemindsMeals, .setRemindsWeight:
             return Aftermath(replacing: nil, followUp: .sync, usage: .none)
         case .answerMealFeedbackQuestion, .setShowsMealFeedback, .setRemembersFromConversation,
             .setRemembersHealthConditions, .addPersonalNote,
@@ -125,7 +126,7 @@ public enum UserEdit: Sendable {
             .correctDishQuantity, .correctIngredientQuantity, .enterIngredient,
             .estimateIngredient, .deleteIngredient, .sendText, .resendReply,
             .answerMealFeedbackQuestion, .setShowsMealFeedback, .setRemembersFromConversation,
-            .setRemindsMeals, .setRemembersHealthConditions, .addPersonalNote,
+            .setRemindsMeals, .setRemindsWeight, .setRemembersHealthConditions, .addPersonalNote,
             .rewritePersonalNote, .deletePersonalNote, .answerPersonalNoteQuestion,
             .undoPersonalNoteChange, .undoMealCorrections, .answerAmountQuestion:
             .none

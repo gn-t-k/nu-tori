@@ -29,7 +29,7 @@ extension TimelineViewportTests {
                 input: Timeline.Input(
                     goalRecords: .fixture(weightRecords: records), rejectedLines: [], meals: [],
                     notices: [], usualWeighingTime: nil, undelivered: .none, conversation: .none,
-                    subscriptionNotices: [], mealReminderGuide: nil),
+                    subscriptionNotices: [], reminderGuides: []),
                 firstDay: firstDay, today: today
             ).days
         }

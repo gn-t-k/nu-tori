@@ -24,6 +24,10 @@ const accountSettingsRecordSchema = z
       description:
         "食事の記録忘れを通知するか。一度も変えていなければ欄が無く、通知するものとして扱う",
     }),
+    remindsWeight: z.boolean().optional().openapi({
+      description:
+        "体重の記録忘れを通知するか。一度も変えていなければ欄が無く、通知するものとして扱う",
+    }),
   })
   .openapi({
     description: "kind が account_settings の変更の record。アカウントに1つで、削除の印は無い",
@@ -80,12 +84,21 @@ const updateMealReminderSettingWriteSchema = z
   })
   .openapi("UpdateMealReminderSettingWrite");
 
+const updateWeightReminderSettingWriteSchema = z
+  .object({
+    id: writeIdSchema,
+    type: z.literal("update_weight_reminder_setting"),
+    accountSettings: z.object({ id: accountSettingsIdSchema, remindsWeight: z.boolean() }),
+  })
+  .openapi("UpdateWeightReminderSettingWrite");
+
 const accountSettingsWriteSchemas = [
   updateAccountSettingsWriteSchema,
   updateMealFeedbackSettingWriteSchema,
   updatePersonalNoteReadingSettingWriteSchema,
   updateHealthConditionNoteSettingWriteSchema,
   updateMealReminderSettingWriteSchema,
+  updateWeightReminderSettingWriteSchema,
 ] as const;
 
 export const accountSettingsHttpKind: HttpRecordKind<
@@ -143,6 +156,14 @@ export const accountSettingsHttpKind: HttpRecordKind<
             remindsMeals: accountSettings.remindsMeals,
           },
         }))
+        .with({ type: "update_weight_reminder_setting" }, ({ id, type, accountSettings }) => ({
+          id,
+          type,
+          accountSettings: {
+            id: accountSettings.id,
+            remindsWeight: accountSettings.remindsWeight,
+          },
+        }))
         .exhaustive(),
   },
   recordSchema: accountSettingsRecordSchema,
@@ -153,6 +174,7 @@ export const accountSettingsHttpKind: HttpRecordKind<
     remembersFromConversation,
     remembersHealthConditions,
     remindsMeals,
+    remindsWeight,
   }) => ({
     id,
     sendsUsageData,
@@ -160,5 +182,6 @@ export const accountSettingsHttpKind: HttpRecordKind<
     remembersFromConversation,
     remembersHealthConditions,
     remindsMeals,
+    remindsWeight,
   }),
 };

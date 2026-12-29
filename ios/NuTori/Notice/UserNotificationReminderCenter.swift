@@ -3,18 +3,17 @@ import NuToriCore
 import UserNotifications
 
 nonisolated struct UserNotificationReminderCenter: RecordReminderCenter {
-    static let turnOffMealsActionIdentifier = "turn-off-meal-reminders"
+    static func topicToTurnOff(actionIdentifier: String) -> ReminderTopic? {
+        ReminderTopic.allCases.first { $0.turnOffActionIdentifier == actionIdentifier }
+    }
 
     static func registerCategories() {
         UNUserNotificationCenter.current().setNotificationCategories([
             UNNotificationCategory(
-                identifier: weightCategoryIdentifier, actions: [], intentIdentifiers: []),
+                identifier: weightCategoryIdentifier, actions: [turnOffAction(for: .weight)],
+                intentIdentifiers: []),
             UNNotificationCategory(
-                identifier: mealCategoryIdentifier,
-                actions: [
-                    UNNotificationAction(
-                        identifier: turnOffMealsActionIdentifier, title: "食事の通知をオフにする")
-                ],
+                identifier: mealCategoryIdentifier, actions: [turnOffAction(for: .meals)],
                 intentIdentifiers: []),
         ])
     }
@@ -94,10 +93,31 @@ nonisolated struct UserNotificationReminderCenter: RecordReminderCenter {
         center.removeDeliveredNotifications(withIdentifiers: ids.map(\.uuidString))
     }
 
+    private static func turnOffAction(for topic: ReminderTopic) -> UNNotificationAction {
+        UNNotificationAction(
+            identifier: topic.turnOffActionIdentifier, title: topic.turnOffActionTitle)
+    }
+
     private static let weightCategoryIdentifier = "missed-weight-record"
     private static let mealCategoryIdentifier = "meal"
     private static let categoryIdentifiers = [weightCategoryIdentifier, mealCategoryIdentifier]
     private static let mealPromptKey = "mealPrompt"
 
     private var center: UNUserNotificationCenter { .current() }
+}
+
+extension ReminderTopic {
+    fileprivate nonisolated var turnOffActionIdentifier: String {
+        switch self {
+        case .meals: "turn-off-meal-reminders"
+        case .weight: "turn-off-weight-reminders"
+        }
+    }
+
+    fileprivate nonisolated var turnOffActionTitle: String {
+        switch self {
+        case .meals: "食事の通知をオフにする"
+        case .weight: "体重の通知をオフにする"
+        }
+    }
 }

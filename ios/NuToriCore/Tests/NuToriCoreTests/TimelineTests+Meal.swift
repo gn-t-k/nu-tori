@@ -22,7 +22,7 @@ extension TimelineTests {
                         goalRecords: .fixture(), rejectedLines: [], meals: [meal],
                         notices: [], usualWeighingTime: nil, undelivered: .none,
                         conversation: .none,
-                        subscriptionNotices: [], mealReminderGuide: nil),
+                        subscriptionNotices: [], reminderGuides: []),
                     firstDay: CalendarDay(year: 2026, month: 9, day: 23),
                     today: PlacingMeals.day
                 )
@@ -48,7 +48,7 @@ extension TimelineTests {
                         goalRecords: .fixture(), rejectedLines: [], meals: [meal],
                         notices: [], usualWeighingTime: nil, undelivered: .none,
                         conversation: .none,
-                        subscriptionNotices: [], mealReminderGuide: nil),
+                        subscriptionNotices: [], reminderGuides: []),
                     firstDay: PlacingMeals.day,
                     today: PlacingMeals.day
                 )
@@ -79,7 +79,7 @@ extension TimelineTests {
                         goalRecords: .fixture(weightRecords: [evening, morning]), rejectedLines: [],
                         meals: [lunch], notices: [], usualWeighingTime: nil, undelivered: .none,
                         conversation: .none,
-                        subscriptionNotices: [], mealReminderGuide: nil),
+                        subscriptionNotices: [], reminderGuides: []),
                     firstDay: PlacingMeals.day,
                     today: PlacingMeals.day
                 )
@@ -117,7 +117,7 @@ extension TimelineTests {
                         goalRecords: .fixture(), rejectedLines: [],
                         meals: [dinner, breakfast, lunch], notices: [], usualWeighingTime: nil,
                         undelivered: .none,
-                        conversation: .none, subscriptionNotices: [], mealReminderGuide: nil),
+                        conversation: .none, subscriptionNotices: [], reminderGuides: []),
                     firstDay: PlacingMeals.day,
                     today: PlacingMeals.day
                 )
@@ -154,7 +154,7 @@ extension TimelineTests {
                         rejectedLines: [.meal(line)], meals: [before], notices: [],
                         usualWeighingTime: nil,
                         undelivered: .none, conversation: .none, subscriptionNotices: [],
-                        mealReminderGuide: nil),
+                        reminderGuides: []),
                     firstDay: PlacingMeals.day,
                     today: PlacingMeals.day
                 )
@@ -185,7 +185,7 @@ extension TimelineTests {
                         rejectedLines: lines.map { .meal($0) }, meals: meals, notices: [],
                         usualWeighingTime: nil,
                         undelivered: .none, conversation: .none, subscriptionNotices: [],
-                        mealReminderGuide: nil),
+                        reminderGuides: []),
                     firstDay: PlacingMeals.day,
                     today: PlacingMeals.day
                 )
@@ -262,7 +262,7 @@ extension TimelineTests {
                         goalRecords: .fixture(), rejectedLines: [.weight(line)],
                         meals: [lunch], notices: [], usualWeighingTime: nil, undelivered: .none,
                         conversation: .none,
-                        subscriptionNotices: [], mealReminderGuide: nil),
+                        subscriptionNotices: [], reminderGuides: []),
                     firstDay: PlacingMeals.day,
                     today: PlacingMeals.day
                 )

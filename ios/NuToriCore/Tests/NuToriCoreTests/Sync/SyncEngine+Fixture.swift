@@ -66,13 +66,15 @@ extension AccountSettings {
     static func fixture(
         sendsUsageData: Bool, showsMealFeedback: Bool? = nil,
         remembersFromConversation: Bool? = nil, remembersHealthConditions: Bool? = nil,
-        remindsMeals: Bool? = nil
+        remindsMeals: Bool? = nil,
+        remindsWeight: Bool? = nil
     ) -> AccountSettings {
         AccountSettings(
             id: AccountSettings.id(forAccountId: SyncEngine.fixtureAccountId),
             sendsUsageData: sendsUsageData, showsMealFeedback: showsMealFeedback,
             remembersFromConversation: remembersFromConversation,
-            remembersHealthConditions: remembersHealthConditions, remindsMeals: remindsMeals
+            remembersHealthConditions: remembersHealthConditions, remindsMeals: remindsMeals,
+            remindsWeight: remindsWeight
         )
     }
 }
@@ -110,6 +112,12 @@ extension AccountSettingsWrite {
         .updateMealReminderSetting(
             id: AccountSettings.id(forAccountId: SyncEngine.fixtureAccountId),
             remindsMeals: remindsMeals)
+    }
+
+    static func updatingWeightReminder(_ remindsWeight: Bool) -> AccountSettingsWrite {
+        .updateWeightReminderSetting(
+            id: AccountSettings.id(forAccountId: SyncEngine.fixtureAccountId),
+            remindsWeight: remindsWeight)
     }
 }
 

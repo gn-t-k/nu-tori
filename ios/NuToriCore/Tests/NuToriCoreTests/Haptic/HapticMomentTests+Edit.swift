@@ -139,6 +139,11 @@ extension HapticMomentTests {
             #expect(HapticMoment(.setRemindsMeals(false), outcome: written) == nil)
         }
 
+        @Test("体重の通知を出すかを変えても、記録は変わらないので、鳴らすときにならないこと")
+        func weightReminderSettingChanged() {
+            #expect(HapticMoment(.setRemindsWeight(false), outcome: written) == nil)
+        }
+
         @Test("知りたいことを答えると、覚えていることが増えるので、記録が書けたときになること")
         func mealFeedbackInterestAnswered() {
             #expect(

@@ -602,8 +602,8 @@ struct TimelineScreen: View {
                     }
                 }
             }
-        case .mealReminderGuide:
-            MealReminderGuideCard { send(.accountTapped) }
+        case .reminderGuide(let guide):
+            ReminderGuideCard(topic: guide.topic) { send(.accountTapped) }
                 .id(item.id)
         case .subscriptionNotice(let notice):
             SubscriptionNoticeCard(notice: notice) {

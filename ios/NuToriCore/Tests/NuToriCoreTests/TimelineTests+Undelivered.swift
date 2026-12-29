@@ -18,7 +18,7 @@ extension TimelineTests {
                     meals: meals, notices: [], usualWeighingTime: nil,
                     undelivered: UndeliveredRecords(
                         pendingEntries: pending, kinds: RecordKindRegistry.ok().synced),
-                    conversation: .none, subscriptionNotices: [], mealReminderGuide: nil),
+                    conversation: .none, subscriptionNotices: [], reminderGuides: []),
                 firstDay: day, today: day)
         }
 
@@ -164,7 +164,7 @@ extension TimelineTests {
                             }, kinds: RecordKindRegistry.ok().synced),
                         conversation: Timeline.Conversation(
                             sentTexts: [sentText], statuses: [:], replies: [], streams: [:]),
-                        subscriptionNotices: [], mealReminderGuide: nil),
+                        subscriptionNotices: [], reminderGuides: []),
                     firstDay: Undelivered.day, today: Undelivered.day)
             }
 
