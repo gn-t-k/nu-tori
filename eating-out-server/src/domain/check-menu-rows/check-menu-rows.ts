@@ -13,9 +13,10 @@ import { assignOwnCells } from "./assign-own-cells";
 import { type Column, createColumn } from "./create-column";
 import { createLabelMatcher } from "./create-label-matcher";
 import { createPortionReader, isNotePer100 } from "./create-portion-reader";
+import { createRowMatcher } from "./create-row-matcher";
 import { createTextFinder } from "./create-text-finder";
 import { findUnreadLines, type UnreadLines } from "./find-unread-lines";
-import { indexLines, isNumberCell, type LineIndex, readNumbers } from "./index-lines";
+import { indexLines, isNumberCell, isValueCell, type LineIndex, readNumbers } from "./index-lines";
 import { lineRules } from "./line-rules";
 import { headingWords, type HeadingWords, toHeadingWords } from "./heading-words";
 import { isPlaced, placeRows, type RowPlacement } from "./place-rows";
@@ -122,11 +123,23 @@ const placeTable = (rows: readonly MenuRow[], index: LineIndex): PlacedTable => 
     index.lines.flatMap((line) => line.cells.filter(isNumberCell).map((cell) => ({ line, cell }))),
     headingWords.kcal,
   );
-  const placements = assignOwnCells(placeRows(rows, index, labels), {
+  const valueCells = index.lines.flatMap((line) =>
+    line.cells.filter(isValueCell).map((cell) => ({ line, cell })),
+  );
+  const valueColumns = {
+    kcal: energyColumn,
+    protein: createColumn(valueCells, headingWords.protein),
+    fat: createColumn(valueCells, headingWords.fat),
+    carbohydrate: createColumn(valueCells, headingWords.carbohydrate),
+    salt: createColumn(valueCells, headingWords.salt),
+  };
+  const matchesRow = createRowMatcher(valueColumns);
+  const placements = assignOwnCells(placeRows(rows, index, labels, matchesRow), {
     lines: index.lines,
     itemNames,
     nameLabels: labels.name,
     energyColumn,
+    matchesRow,
   });
   const createAmountColumn = (
     words: HeadingWords,
@@ -176,6 +189,8 @@ const placeTable = (rows: readonly MenuRow[], index: LineIndex): PlacedTable => 
       ]),
     ),
     readPortion: createPortionReader(index.lines),
+    matchesRow,
+    valueColumns,
     isWritten: createTextFinder(index.lines),
   };
 };

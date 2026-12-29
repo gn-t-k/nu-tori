@@ -5,8 +5,7 @@ export type Nutrient = "kcal" | "protein" | "fat" | "carbohydrate" | "salt";
 export type HeadingWords = {
   isAnyNutrient: (text: string) => boolean;
   isOwn: (text: string) => boolean;
-  isExactlyOwn: (cellText: string) => boolean;
-  isWholeName: (joined: string) => boolean;
+  isWholeName: ((text: string) => boolean) | undefined;
   continuesLongerName: (above: string, text: string) => boolean;
 };
 
@@ -58,8 +57,7 @@ const createHeadingWords = (
 ): HeadingWords => ({
   isAnyNutrient,
   isOwn,
-  isExactlyOwn: () => true,
-  isWholeName: () => false,
+  isWholeName: undefined,
   continuesLongerName: () => false,
 });
 
@@ -89,7 +87,6 @@ export const toHeadingWords = (nutrient: string, allNutrients: readonly string[]
   return {
     isAnyNutrient: (text) => isNutrientName(text) || isOwn(text),
     isOwn,
-    isExactlyOwn: isWholeName,
     isWholeName,
     continuesLongerName: (above, text) =>
       longerNames.some(

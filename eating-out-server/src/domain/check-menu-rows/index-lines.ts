@@ -73,7 +73,10 @@ const listTextCells = ({ cells }: SourcePage, lines: readonly SourceLine[]): Sou
   );
 };
 
-export const isValueWithUnit = ({ text }: SourceCell): boolean =>
+export const isValueCell = (cell: SourceCell): boolean =>
+  isNumberCell(cell) || isValueWithUnit(cell);
+
+const isValueWithUnit = ({ text }: SourceCell): boolean =>
   /^[\d,.]+\s*(?:m?g|μg|ml|%)$/iu.test(normalizeUnits(text).trim());
 
 // 「たれ・塩」のような味の見出しと分けるため、同じ行にほかの栄養の見出しがあるときだけ、略した名前を直す

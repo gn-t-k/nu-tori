@@ -2,13 +2,14 @@ import type { SourceCell } from "../source-page";
 import { columnGap } from "../to-source-lines";
 import type { Heading, NumberCell } from "./create-column";
 import type { HeadingWords } from "./heading-words";
-import { isNumberCell, isValueWithUnit } from "./index-lines";
+import { isValueCell } from "./index-lines";
 import { listCellsAbove, overlapsHorizontally } from "./list-cells-above";
 
 export const findSplitHeading = (
   found: NumberCell,
   { isWholeName }: HeadingWords,
 ): Heading | undefined => {
+  if (isWholeName === undefined) return undefined;
   const pieces = listOwnPieces(found).slice(-maximumPieceCount);
   const joinFrom = (index: number): string =>
     pieces
@@ -25,9 +26,7 @@ export const findSplitHeading = (
 const maximumPieceCount = 12;
 
 const listOwnPieces = ({ line, cell }: NumberCell): SourceCell[] => {
-  const otherValues = line.cells.filter(
-    (other) => other !== cell && (isNumberCell(other) || isValueWithUnit(other)),
-  );
+  const otherValues = line.cells.filter((other) => other !== cell && isValueCell(other));
   const isOverOwnValue = (piece: SourceCell): boolean =>
     overlapsHorizontally(piece, cell) &&
     otherValues.every((other) => measureOverlap(piece, other) <= measureOverlap(piece, cell));

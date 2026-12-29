@@ -1,6 +1,7 @@
 import type { MenuRow } from "../menu-row";
 import type { SourceCell } from "../source-page";
 import type { LabelMatcher } from "./create-label-matcher";
+import type { RowMatcher } from "./create-row-matcher";
 import type { IndexedLine, LineIndex } from "./index-lines";
 
 export type RowOnLine = { row: MenuRow; line: IndexedLine };
@@ -18,11 +19,12 @@ export const placeRows = (
   rows: readonly MenuRow[],
   index: LineIndex,
   labels: { name: LabelMatcher; size: LabelMatcher },
+  matchesRow: RowMatcher,
 ): (RowOnLine | UnplacedRow)[] => {
   let previousIndex = -1;
   return rows.map((row) => {
-    const candidates = (index.linesByNumber.get(row.kcal) ?? []).filter(({ numbers }) =>
-      hasRowNumbers(numbers, row),
+    const candidates = (index.linesByNumber.get(row.kcal) ?? []).filter((line) =>
+      matchesRow(row, { line, numbers: line.numbers }),
     );
     const named = candidates.filter((line) => labels.name.isOnLine(row.name, line));
     const sized = named.filter((line) => row.size === null || labels.size.isOnLine(row.size, line));
@@ -33,28 +35,6 @@ export const placeRows = (
   });
 };
 
-export const hasRowNumbers = (
-  numbers: readonly number[],
-  { kcal, protein, fat, carbohydrate, salt, others }: MenuRow,
-): boolean => {
-  const nutritionLabelOrder = [kcal, protein, fat, carbohydrate, salt].filter(
-    (amount) => amount !== null,
-  );
-  return (
-    includesInOrder(numbers, nutritionLabelOrder) &&
-    others.every(({ amount }) => numbers.includes(amount))
-  );
-};
-
 export const countAmounts = ({ kcal, protein, fat, carbohydrate, salt, others }: MenuRow): number =>
   [kcal, protein, fat, carbohydrate, salt].filter((amount) => amount !== null).length +
   others.length;
-
-const includesInOrder = (numbers: readonly number[], wanted: readonly number[]): boolean => {
-  let from = 0;
-  return wanted.every((amount) => {
-    const found = numbers.indexOf(amount, from);
-    from = found + 1;
-    return found !== -1;
-  });
-};

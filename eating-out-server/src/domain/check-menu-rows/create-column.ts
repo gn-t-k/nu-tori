@@ -6,12 +6,13 @@ import { listCellsAbove, overlapsHorizontally } from "./list-cells-above";
 
 export type Heading = { start: SourceCell; text: string; textAbove: string };
 export type NumberCell = { line: IndexedLine; cell: SourceCell };
+type LinePosition = Pick<IndexedLine, "page" | "index">;
 export type HeadedCell = NumberCell & { heading: Heading };
 
 // 見出しの真下にある数字の列。2ページ目からのように見出しの無い所では、前のページの列の位置で決める
 export type Column = {
   words: HeadingWords;
-  listHeadedPlaces: (line: IndexedLine) => readonly HeadedCell[];
+  listHeadedPlaces: (line: LinePosition) => readonly HeadedCell[];
   findHeadedCell: (found: NumberCell) => HeadedCell | undefined;
 };
 
@@ -33,7 +34,7 @@ export const createColumn = (numberCells: readonly NumberCell[], words: HeadingW
       listDistinctPlaces(onPage),
     ]),
   );
-  const listHeadedPlaces = (line: IndexedLine): readonly HeadedCell[] => {
+  const listHeadedPlaces = (line: LinePosition): readonly HeadedCell[] => {
     const page = placesByPage.has(line.page)
       ? line.page
       : headed.findLast((other) => other.line.index < line.index)?.line.page;
@@ -62,13 +63,14 @@ const listDistinctPlaces = (headed: readonly HeadedCell[]): HeadedCell[] =>
 const isOwnHeading = (
   { start, text, textAbove }: Heading,
   { textCellsOnPage }: IndexedLine,
-  { isOwn, isExactlyOwn, continuesLongerName }: HeadingWords,
+  { isOwn, isWholeName, continuesLongerName }: HeadingWords,
 ): boolean =>
   isOwn(text) &&
   !continuesLongerName(textAbove, text) &&
-  (isExactlyOwn(start.text) ||
+  (isWholeName === undefined ||
+    isWholeName(start.text) ||
     !textCellsOnPage.some(
-      (other) => Math.abs(other.y - start.y) < start.height && isExactlyOwn(other.text),
+      (other) => Math.abs(other.y - start.y) < start.height && isWholeName(other.text),
     ));
 
 const findClosestHeading = ({ line, cell }: NumberCell, words: HeadingWords): Heading | undefined =>

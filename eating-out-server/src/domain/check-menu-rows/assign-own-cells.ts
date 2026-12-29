@@ -1,23 +1,11 @@
 import type { SourceCell } from "../source-page";
 import type { Column } from "./create-column";
 import type { LabelMatcher } from "./create-label-matcher";
+import type { RowMatcher } from "./create-row-matcher";
 import { findRunOnPage } from "./find-run-on-page";
-import {
-  hasKcalUnit,
-  type IndexedLine,
-  isNumberCell,
-  isValueWithUnit,
-  joinCells,
-  readNumbers,
-} from "./index-lines";
+import { hasKcalUnit, type IndexedLine, isValueCell, joinCells, readNumbers } from "./index-lines";
 import { measureRun } from "./measure-run";
-import {
-  hasRowNumbers,
-  isPlaced,
-  type RowOnLine,
-  type RowPlacement,
-  type UnplacedRow,
-} from "./place-rows";
+import { isPlaced, type RowOnLine, type RowPlacement, type UnplacedRow } from "./place-rows";
 import { splitIntoItems } from "./split-into-items";
 import { toLabel } from "./to-label";
 
@@ -28,6 +16,7 @@ export const assignOwnCells = (
     itemNames: ReadonlySet<string>;
     nameLabels: LabelMatcher;
     energyColumn: Column;
+    matchesRow: RowMatcher;
   },
 ): RowPlacement[] => {
   const linesByPage = Map.groupBy(table.lines, ({ page }) => page);
@@ -53,7 +42,9 @@ export const assignOwnCells = (
         table.nameLabels.isOnLine(row.name, { label: toLabel(joinCells(cells)) }),
     );
     const own =
-      ownBlocks.find((cells) => hasRowNumbers(readNumbers(joinCells(cells)), row)) ?? ownBlocks[0];
+      ownBlocks.find((cells) =>
+        table.matchesRow(row, { line, numbers: readNumbers(joinCells(cells)) }),
+      ) ?? ownBlocks[0];
     return own === undefined ? line.cells : line.cells.filter((cell) => own.includes(cell));
   };
   return placements.map((placement) => {
@@ -67,7 +58,7 @@ const startsWithItemName = (
   cells: readonly SourceCell[],
   itemNames: ReadonlySet<string>,
 ): boolean => {
-  const end = cells.findIndex((cell) => isNumberCell(cell) || isValueWithUnit(cell));
+  const end = cells.findIndex((cell) => isValueCell(cell));
   const texts = cells.slice(0, end === -1 ? undefined : end);
   if (texts.length === 0) return false;
   const label = toLabel(joinCells(texts));

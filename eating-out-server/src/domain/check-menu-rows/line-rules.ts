@@ -5,9 +5,10 @@ import { shortestDistinctiveNameLength } from "./assign-own-cells";
 import { findRunOnPage } from "./find-run-on-page";
 import { type Nutrient, spellOutNutrient } from "./heading-words";
 import { findNumberCells, joinCells, readNumbers, withoutDigitSeparators } from "./index-lines";
+import { isCarbohydrateUnpublished } from "./is-carbohydrate-unpublished";
 import { isCenteredBesideLines } from "./is-centered-beside-lines";
 import { isSectionOfAnotherRow } from "./is-section-of-another-row";
-import { hasRowNumbers, type PlacedRow } from "./place-rows";
+import type { PlacedRow } from "./place-rows";
 import {
   type ColumnAmount,
   findHeadedCells,
@@ -18,8 +19,8 @@ import {
 import { sizeRules } from "./size-rules";
 import { toLabel } from "./to-label";
 
-const isOutsideOwnCells: RowCheck = ({ row, cells }) =>
-  !hasRowNumbers(readNumbers(joinCells(cells)), row);
+const isOutsideOwnCells: RowCheck = ({ row, line, cells }, { matchesRow }) =>
+  !matchesRow(row, { line, numbers: readNumbers(joinCells(cells)) });
 
 const isNameMisplaced: RowCheck = (placed, { labels, placements }) =>
   !labels.name.isOnLine(placed.row.name, placed) &&
@@ -44,8 +45,14 @@ const isLineOfAnotherItem: RowCheck = ({ row, label }, { itemNames }) => {
 const countMacronutrients = ({ protein, fat, carbohydrate }: MenuRow): number =>
   [protein, fat, carbohydrate].filter((amount) => amount !== null).length;
 
-const areMacronutrientsPartlyOmitted: RowCheck = ({ row }) =>
-  [1, 2].includes(countMacronutrients(row));
+const areMacronutrientsPartlyOmitted: RowCheck = (placed, table) => {
+  const { protein, fat, carbohydrate } = placed.row;
+  const isOnlyCarbohydrateOmitted = protein !== null && fat !== null && carbohydrate === null;
+  return (
+    [1, 2].includes(countMacronutrients(placed.row)) &&
+    !(isOnlyCarbohydrateOmitted && isCarbohydrateUnpublished(placed, table))
+  );
+};
 
 const areMacronutrientsOmitted: RowCheck = ({ row, cells }) => {
   if (countMacronutrients(row) > 0) return false;
