@@ -55,7 +55,9 @@ public struct Timeline: Sendable {
                     on: day, goals: input.goals, dailyGuides: input.dailyGuides)?.dailyGuide)
         }
         let weeklyReviewsByDay = Dictionary(
-            grouping: Self.weeklyReviewItems(input: input, firstDay: firstDay, ring: ring),
+            grouping: Self.weeklyReviewItems(
+                input: input, firstDay: firstDay, mealDays: Array(mealsByEatenDay.keys),
+                ring: ring),
             by: \.day)
         let goalNoticesByDay = Dictionary(
             grouping: GoalNotice.notices(
@@ -283,6 +285,7 @@ public struct Timeline: Sendable {
         case mealFeedback(MealFeedbackItem)
         case subscriptionNotice(SubscriptionNotice)
         case reminderGuide(ReminderGuide)
+        case appStoreRatingGuide
 
         public var speaker: Speaker {
             switch self {
@@ -291,20 +294,35 @@ public struct Timeline: Sendable {
                 .me
             case .reply, .personalNoteReading, .mealFeedback: .ai
             case .notice, .goalSetupNotice, .weeklyReviewCard, .dailyGuideChangeNotice, .goalNotice,
-                .subscriptionNotice, .reminderGuide, .missingMealQuestion:
+                .subscriptionNotice, .reminderGuide, .missingMealQuestion, .appStoreRatingGuide:
                 .app
             }
         }
 
-        fileprivate var mealIds: [UUID] {
+        public enum OwnRecord: Sendable {
+            case weight(WeightRecord)
+            case meal(MealCard)
+            case sentText(SentTextBubble)
+        }
+
+        var ownRecord: OwnRecord? {
             switch self {
+            case .weightRecord(let record): .weight(record)
+            case .meal(let card): .meal(card)
+            case .sentText(let bubble): .sentText(bubble)
+            case .rejectedWeightLine, .rejectedMealLine, .rejectedSentTextLine, .notice,
+                .goalSetupNotice, .weeklyReviewCard, .dailyGuideChangeNotice, .goalNotice, .reply,
+                .personalNoteReading, .mealFeedback, .subscriptionNotice, .reminderGuide,
+                .missingMealQuestion, .appStoreRatingGuide:
+                nil
+            }
+        }
+
+        fileprivate var mealIds: [UUID] {
+            switch ownRecord {
             case .meal(let card): [card.meal.id]
             case .sentText(let bubble): bubble.meals.map(\.meal.id)
-            case .weightRecord, .rejectedWeightLine, .rejectedMealLine, .notice, .goalSetupNotice,
-                .weeklyReviewCard, .dailyGuideChangeNotice, .goalNotice, .rejectedSentTextLine,
-                .reply, .personalNoteReading, .mealFeedback, .subscriptionNotice,
-                .reminderGuide, .missingMealQuestion:
-                []
+            case .weight, nil: []
             }
         }
 
@@ -316,7 +334,7 @@ public struct Timeline: Sendable {
                 .rejectedSentTextLine, .reply, .personalNoteReading, .mealFeedback,
                 .weeklyReviewCard,
                 .dailyGuideChangeNotice, .goalNotice, .subscriptionNotice, .reminderGuide,
-                .missingMealQuestion:
+                .missingMealQuestion, .appStoreRatingGuide:
                 nil
             }
         }
@@ -345,6 +363,7 @@ public struct Timeline: Sendable {
                 "goal-\(notice.kind.idPrefix)-\(notice.goal.id.uuidString)"
             case .subscriptionNotice(let notice): "subscription-\(notice.kind.idSuffix)"
             case .reminderGuide(let guide): "reminder-guide-\(guide.topic.rawValue)"
+            case .appStoreRatingGuide: "app-store-rating-guide"
             }
         }
     }
@@ -402,6 +421,7 @@ public struct Timeline: Sendable {
                 contentsOf: [
                     review.changeNotice.map { .dailyGuideChangeNotice($0) },
                     review.missingMealQuestion.map { .missingMealQuestion($0) },
+                    review.asksForRating ? .appStoreRatingGuide : nil,
                 ].compactMap(\.self), at: cardIndex + 1)
         }
         for bubble in bubbles {

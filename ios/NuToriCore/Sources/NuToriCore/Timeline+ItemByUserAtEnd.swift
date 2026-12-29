@@ -28,19 +28,15 @@ extension Timeline {
 
 extension Timeline.Item {
     fileprivate var placedAtByUser: Date? {
-        switch self {
-        case .weightRecord(let record):
+        switch ownRecord {
+        case .weight(let record):
             switch record.inputSource {
             case .manual: record.instant
             case .imported: nil
             }
         case .meal(let card): card.meal.sentAt
         case .sentText(let bubble): bubble.sentText.sentAt
-        case .rejectedWeightLine, .rejectedMealLine, .rejectedSentTextLine, .notice,
-            .goalSetupNotice, .weeklyReviewCard, .dailyGuideChangeNotice, .goalNotice,
-            .missingMealQuestion,
-            .reply, .personalNoteReading, .mealFeedback, .subscriptionNotice, .reminderGuide:
-            nil
+        case nil: nil
         }
     }
 }

@@ -109,6 +109,8 @@
                 return weeklyReview(.reviewed, missingMealQuestion: missingLunchQuestion)
             case .goalAchieved:
                 return weeklyReview(.achieved, missingMealQuestion: nil)
+            case .appStoreRating:
+                return weeklyReview(.reviewed, missingMealQuestion: nil, mealDayCount: 5)
             case .subscriptionExpired:
                 return subscriptionExpired(appAccountToken: .issues)
             case .subscriptionExpiredTokenPending:
@@ -629,7 +631,8 @@
         }
 
         private func weeklyReview(
-            _ progress: WeeklyReviewProgress, missingMealQuestion: SyncChange?
+            _ progress: WeeklyReviewProgress, missingMealQuestion: SyncChange?,
+            mealDayCount: Int = 0
         ) -> FakeSyncServer.Scenario {
             let achieved =
                 switch progress {
@@ -666,6 +669,19 @@
                     Self.fixedId(String(format: "64646464-6464-4464-8464-%012d", index)),
                     72.3 - Double(offset) * 0.1, dayOffset: startOffset + offset, hour: 7,
                     minute: 0, imported: nil)
+            }
+            let meals = (0..<mealDayCount).flatMap { offset -> [SyncChange] in
+                let mealId = UUID()
+                let eatenAt = date(dayOffset: startOffset + offset, hour: 12, minute: 30)
+                return [
+                    .meal(
+                        SyncedMeal(
+                            id: mealId, eatenAt: eatenAt,
+                            eatenUtcOffsetSeconds: clock.timeZone().secondsFromGMT(for: eatenAt),
+                            sentAt: eatenAt, sentTimeZone: clock.timeZone(),
+                            entryMethod: .usualDish, photoIds: [])),
+                    .mealEstimationStatus(.init(mealId: mealId, status: .estimated)),
+                ] + Self.oyakodon(mealId: mealId)
             }
             return .init(
                 records: [
@@ -708,7 +724,7 @@
                                     trendKilograms: achieved
                                         ? 72.4 - Double($0) * 0.2 : 72.4 - Double($0) * 0.05)
                             })),
-                ] + weights + [missingMealQuestion].compactMap(\.self),
+                ] + weights + meals + [missingMealQuestion].compactMap(\.self),
                 startedOn: day(goalStart),
                 goalSetup: goalSetupAnswers(today: day(today), expenditureSource: .backCalculated))
         }
