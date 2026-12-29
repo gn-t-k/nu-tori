@@ -9,6 +9,7 @@
 - `account-sign-in-again` セッションが切れると、サインインし直しの1行が出る。送り待ちの記録があれば、それも送ると添える
 - `account-terms` 規約に同意していないアカウントで開くと、同意のシートが出て、同意するまで閉じられない
 - `account-settings` ヘルスケアで読み書きするもの、「食事の通知」のスイッチ、通知とカメラの許可、「利用状況を送る」のスイッチが並ぶ
+- `account-rating` 「App Store で評価する」を押すと、App Store の評価を書く画面が開く
 - `account-meal-reminders` 食事の通知が初めて届いたあとに開くと、切り方の案内がタイムラインに出る。「食事の通知」をオフにすると、案内が消える
 - `account-app-lockout` 使えなくなった版では「アップデートしてください」の画面だけが出る。電波が無いときに開き直しても出て、使える版だと分かると消える
 - `account-sign-out` アカウントの画面のサインアウトで、サインインし直しの画面に戻る
@@ -36,6 +37,7 @@ Preconditions:
 - **アカウントの画面とヘルスケアの行。** `$S/ui-test.sh OpenAccountFromTimelineUITests`
 - **利用状況を送る。** UI テストは無い。`$S/launch.sh "$run" signed-in online` で開いてアカウントの画面でオフにする。「完了」で閉じて `account` からもう一度開いても、オフのまま
 - **食事の通知を切る。** `$S/ui-test.sh TurnOffMealRemindersFromGuideUITests`。通知そのものは場面では届かない。届くこと・押すと入力欄が開くこと・長押しの「食事の通知をオフにする」は、実機の TestFlight の版で確かめる
+- **App Store で評価する。** 行があることは `$S/ui-test.sh ShowAppStoreRatingGuideOnMondayTimelineUITests`。開く先は実機の TestFlight の版で確かめる
 - **使えなくなった版。** `$S/ui-test.sh AppBuildUnsupportedUITests AppLockoutRememberedOfflineUITests AppLockoutLiftedUITests`
 - **サインアウト。** `$S/ui-test.sh SignOutWithoutPendingWritesUITests`
 - **削除。** `$S/ui-test.sh DeleteAccountUITests`。できなかったときは `$S/ui-test.sh DeleteAccountOfflineUITests DeleteAccountRateLimitedUITests`

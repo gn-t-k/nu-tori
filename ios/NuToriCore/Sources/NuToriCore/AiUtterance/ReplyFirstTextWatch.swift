@@ -19,7 +19,7 @@ public struct ReplyFirstTextWatch: Sendable {
             case .weightRecord, .rejectedWeightLine, .meal, .rejectedMealLine, .notice,
                 .goalSetupNotice, .weeklyReviewCard, .dailyGuideChangeNotice, .goalNotice,
                 .rejectedSentTextLine, .personalNoteReading, .mealFeedback, .subscriptionNotice,
-                .mealReminderGuide:
+                .mealReminderGuide, .appStoreRatingGuide:
                 continue
             }
         }

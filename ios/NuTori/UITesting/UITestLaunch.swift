@@ -361,6 +361,7 @@
             case goalSetupMissingValues = "goal-setup-missing-values"
             case weeklyReview = "weekly-review"
             case goalAchieved = "goal-achieved"
+            case appStoreRating = "app-store-rating"
             case subscriptionExpired = "subscription-expired"
             case subscriptionExpiredTokenPending = "subscription-expired-token-pending"
             case usualDishes = "usual-dishes"

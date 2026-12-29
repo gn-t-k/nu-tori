@@ -55,7 +55,9 @@ public struct Timeline: Sendable {
                     on: day, goals: input.goals, dailyGuides: input.dailyGuides)?.dailyGuide)
         }
         let weeklyReviewsByDay = Dictionary(
-            grouping: Self.weeklyReviewItems(input: input, firstDay: firstDay, ring: ring),
+            grouping: Self.weeklyReviewItems(
+                input: input, firstDay: firstDay, mealDays: Array(mealsByEatenDay.keys),
+                ring: ring),
             by: \.day)
         let goalNoticesByDay = Dictionary(
             grouping: GoalNotice.notices(
@@ -281,6 +283,7 @@ public struct Timeline: Sendable {
         case mealFeedback(MealFeedbackItem)
         case subscriptionNotice(SubscriptionNotice)
         case mealReminderGuide(MealReminderGuide)
+        case appStoreRatingGuide
 
         public var speaker: Speaker {
             switch self {
@@ -289,7 +292,7 @@ public struct Timeline: Sendable {
                 .me
             case .reply, .personalNoteReading, .mealFeedback: .ai
             case .notice, .goalSetupNotice, .weeklyReviewCard, .dailyGuideChangeNotice, .goalNotice,
-                .subscriptionNotice, .mealReminderGuide:
+                .subscriptionNotice, .mealReminderGuide, .appStoreRatingGuide:
                 .app
             }
         }
@@ -301,7 +304,7 @@ public struct Timeline: Sendable {
             case .weightRecord, .rejectedWeightLine, .rejectedMealLine, .notice, .goalSetupNotice,
                 .weeklyReviewCard, .dailyGuideChangeNotice, .goalNotice, .rejectedSentTextLine,
                 .reply, .personalNoteReading, .mealFeedback, .subscriptionNotice,
-                .mealReminderGuide:
+                .mealReminderGuide, .appStoreRatingGuide:
                 []
             }
         }
@@ -313,7 +316,8 @@ public struct Timeline: Sendable {
             case .weightRecord, .rejectedWeightLine, .meal, .rejectedMealLine, .sentText,
                 .rejectedSentTextLine, .reply, .personalNoteReading, .mealFeedback,
                 .weeklyReviewCard,
-                .dailyGuideChangeNotice, .goalNotice, .subscriptionNotice, .mealReminderGuide:
+                .dailyGuideChangeNotice, .goalNotice, .subscriptionNotice, .mealReminderGuide,
+                .appStoreRatingGuide:
                 nil
             }
         }
@@ -340,6 +344,7 @@ public struct Timeline: Sendable {
                 "goal-\(notice.kind.idPrefix)-\(notice.goal.id.uuidString)"
             case .subscriptionNotice(let notice): "subscription-\(notice.kind.idSuffix)"
             case .mealReminderGuide: "meal-reminder-guide"
+            case .appStoreRatingGuide: "app-store-rating-guide"
             }
         }
     }
@@ -390,10 +395,12 @@ public struct Timeline: Sendable {
         }
         var items = placed.map(\.item)
         for review in weeklyReviews {
-            guard let notice = review.changeNotice,
-                let cardIndex = items.firstIndex(of: .weeklyReviewCard(review.card))
+            guard let cardIndex = items.firstIndex(of: .weeklyReviewCard(review.card))
             else { continue }
-            items.insert(.dailyGuideChangeNotice(notice), at: cardIndex + 1)
+            var below: [Item] = []
+            if let notice = review.changeNotice { below.append(.dailyGuideChangeNotice(notice)) }
+            if review.asksForRating { below.append(.appStoreRatingGuide) }
+            items.insert(contentsOf: below, at: cardIndex + 1)
         }
         for bubble in bubbles {
             guard let sentReplies = replies[bubble.sentText.id],

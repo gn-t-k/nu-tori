@@ -601,6 +601,9 @@ struct TimelineScreen: View {
         case .mealReminderGuide:
             MealReminderGuideCard { send(.accountTapped) }
                 .id(item.id)
+        case .appStoreRatingGuide:
+            AppStoreRatingGuideCard()
+                .id(item.id)
         case .subscriptionNotice(let notice):
             SubscriptionNoticeCard(notice: notice) {
                 send(.paywallRequested(.noticeCard))
