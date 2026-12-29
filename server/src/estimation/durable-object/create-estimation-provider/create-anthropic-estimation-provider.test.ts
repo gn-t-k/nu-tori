@@ -759,7 +759,9 @@ describe("Anthropic の推定の提供元", () => {
         await provider.identifyWrittenMeals(request, neverEnds());
 
         expect(requests[0]).toMatchObject({
-          body: { system: expect.stringContaining("## お店の品（shopItem）") },
+          body: {
+            system: expect.stringMatching(/## お店の品（shopItem）[^]*「ご飯半分」[^]*「肉抜き」/),
+          },
         });
         expect(JSON.stringify(requests[0]?.body)).toContain('"servings"');
       });
