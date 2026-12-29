@@ -435,6 +435,13 @@ const callPullSyncChanges = (target: AccountIdOrInstance) =>
     afterSequence: 0,
   });
 
+const callPullSyncHistory = (target: AccountIdOrInstance) =>
+  stubOf(target).pullSyncHistory({
+    kinds: ["meal"],
+    beforeSequence: undefined,
+    timeZone: clientState.timeZone,
+  });
+
 const callReceiveMealPhoto = (target: AccountIdOrInstance) =>
   stubOf(target).receiveMealPhoto({
     photoId: generateRecordId(),
@@ -528,6 +535,7 @@ const callReceiveAppStoreServerNotification = (target: AccountIdOrInstance) =>
 const requestCalls = {
   pushSyncWrites: { name: "送る要求", call: callPushSyncWrites },
   pullSyncChanges: { name: "取りに行く要求", call: callPullSyncChanges },
+  pullSyncHistory: { name: "新しい順に取りに行く要求", call: callPullSyncHistory },
   receiveMealPhoto: { name: "写真を受け取る要求", call: callReceiveMealPhoto },
   readMealPhoto: { name: "写真を読む要求", call: callReadMealPhoto },
   findLastEstimationAttemptConclusionOfMeal: {
