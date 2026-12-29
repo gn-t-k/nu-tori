@@ -86,7 +86,7 @@ public actor SyncEngine {
         } else {
             stoppedBy = try await pullChanges()
             if stoppedBy == nil, !awaitingPullWriteIds.isEmpty {
-                try await writingCache {
+                try await errorReporting.reportingCacheSaveFailure {
                     try await store.apply(SyncBoxResult(resolvedWriteIds: awaitingPullWriteIds))
                 }
             }
@@ -199,7 +199,7 @@ public actor SyncEngine {
     private func save(_ settings: AccountSettings, enqueuing write: AccountSettingsWrite)
         async throws
     {
-        try await writingCache {
+        try await errorReporting.reportingCacheSaveFailure {
             try await store.apply(
                 AccountSettingsSyncKind().saving(settings, enqueuing: pending(write)))
         }
@@ -231,7 +231,7 @@ public actor SyncEngine {
             PersonalNoteLimit.exceeded(saving: body, over: noteId, in: notes) == nil
         else { return .unwritten }
         let readings = try await store.personalNoteReadings()
-        try await writingCache {
+        try await errorReporting.reportingCacheSaveFailure {
             try await store.apply(
                 PersonalNoteSyncing().saving(
                     PersonalNote(id: noteId, body: body, addedAt: note.addedAt),
@@ -242,7 +242,7 @@ public actor SyncEngine {
     }
 
     private func deletePersonalNote(id noteId: UUID) async throws {
-        try await writingCache {
+        try await errorReporting.reportingCacheSaveFailure {
             try await store.apply(
                 PersonalNoteSyncing().deleting(
                     noteId: noteId, enqueuing: pending(.delete(id: noteId))))
@@ -327,7 +327,7 @@ public actor SyncEngine {
 
     private func apply(_ result: SyncBoxResult?) async throws -> Written {
         guard let result else { return .unwritten }
-        try await writingCache { try await store.apply(result) }
+        try await errorReporting.reportingCacheSaveFailure { try await store.apply(result) }
         return .written(recordCount: 1)
     }
 
@@ -342,7 +342,7 @@ public actor SyncEngine {
                 inputSource: .manual,
                 version: 1
             )
-            try await writingCache {
+            try await errorReporting.reportingCacheSaveFailure {
                 try await store.apply(
                     WeightRecordSyncing().saving(
                         record, enqueuing: pending(.createWeightRecord(record))))
@@ -352,7 +352,7 @@ public actor SyncEngine {
             guard try await store.weightRecord(id: record.id) != nil else {
                 throw UnknownRecordError(recordId: record.id)
             }
-            try await writingCache {
+            try await errorReporting.reportingCacheSaveFailure {
                 try await store.apply(
                     WeightRecordSyncing().saving(
                         record,
@@ -378,7 +378,7 @@ public actor SyncEngine {
             for meal in meals {
                 try await mealPhotos.keep(originals, of: meal)
             }
-            try await writingCache {
+            try await errorReporting.reportingCacheSaveFailure {
                 try await store.apply(
                     MealSyncing().recording(
                         meals, sentText: sentText,
@@ -408,7 +408,7 @@ public actor SyncEngine {
             let copy = UsualDishMealCopy(
                 sources: sources, recordedAt: recordedAt, timeZone: timeZone)
         else { return .unwritten }
-        try await writingCache {
+        try await errorReporting.reportingCacheSaveFailure {
             try await store.apply(
                 MealSyncing().recordingUsualDishMeal(
                     copy,
@@ -422,7 +422,7 @@ public actor SyncEngine {
             throw UnknownRecordError(recordId: mealId)
         }
         guard meal.eatenAt != eatenAt else { return }
-        try await writingCache {
+        try await errorReporting.reportingCacheSaveFailure {
             try await store.apply(
                 MealSyncing().correctingEatenAt(
                     of: meal, to: eatenAt,
@@ -433,7 +433,7 @@ public actor SyncEngine {
     private func deleteMeal(id mealId: UUID) async throws {
         let dishes = try await store.dishes()
         let ingredients = try await store.ingredients()
-        try await writingCache {
+        try await errorReporting.reportingCacheSaveFailure {
             try await store.apply(
                 MealSyncing().deleting(
                     mealId: mealId, dishes: dishes, ingredients: ingredients,
@@ -465,7 +465,7 @@ public actor SyncEngine {
         let dish = Dish(
             id: newDish.id, mealId: mealId, name: name, quantity: nil,
             positionInMeal: newDish.positionInMeal, version: 1)
-        try await writingCache {
+        try await errorReporting.reportingCacheSaveFailure {
             try await store.apply(DishSyncing().adding(dish, enqueuing: pending(.create(newDish))))
         }
         return dish
@@ -504,7 +504,7 @@ public actor SyncEngine {
         else {
             return ingredient
         }
-        try await writingCache { try await store.apply(result) }
+        try await errorReporting.reportingCacheSaveFailure { try await store.apply(result) }
         return try await store.ingredients().first(where: { $0.id == ingredientId }) ?? ingredient
     }
 
@@ -520,7 +520,7 @@ public actor SyncEngine {
                 uniqueKeysWithValues: entry.nutrients.map { ($0.key.rawValue, $0.value) }),
             positionInDish: kept.nextPosition(inDish: entry.dish.id),
             replacedIngredientIds: entry.replacedIngredientIds)
-        try await writingCache {
+        try await errorReporting.reportingCacheSaveFailure {
             try await store.apply(
                 IngredientSyncing().entering(entered, enqueuing: pending(.enter(entered))))
         }
@@ -528,7 +528,7 @@ public actor SyncEngine {
 
     private func estimateIngredient(_ request: IngredientEstimateRequest) async throws {
         _ = try await cachedDish(id: request.dishId)
-        try await writingCache {
+        try await errorReporting.reportingCacheSaveFailure {
             try await store.apply(
                 DishSyncing().estimatingIngredient(
                     enqueuing: pending(.estimateIngredient(request))))
@@ -539,7 +539,7 @@ public actor SyncEngine {
         guard try await store.ingredients().contains(where: { $0.id == ingredientId }) else {
             throw UnknownRecordError(recordId: ingredientId)
         }
-        try await writingCache {
+        try await errorReporting.reportingCacheSaveFailure {
             try await store.apply(
                 IngredientSyncing().deleting(
                     ingredientId: ingredientId,
@@ -549,7 +549,7 @@ public actor SyncEngine {
 
     private func deleteDish(id dishId: UUID) async throws {
         let ingredientIds = try await store.ingredients().filter { $0.dishId == dishId }.map(\.id)
-        try await writingCache {
+        try await errorReporting.reportingCacheSaveFailure {
             try await store.apply(
                 DishSyncing().deleting(
                     dishId: dishId, ingredientIds: ingredientIds,
@@ -560,7 +560,7 @@ public actor SyncEngine {
     private func sendText(_ typedBody: String) async throws -> SentText? {
         guard let body = SentText.acceptedBody(typed: typedBody) else { return nil }
         let sentText = SentText(id: UUID(), body: body, sentAt: now(), timeZone: timeZone())
-        try await writingCache {
+        try await errorReporting.reportingCacheSaveFailure {
             try await store.apply(
                 SentTextSyncing().sending(sentText, enqueuing: pending(.create(sentText))))
         }
@@ -572,7 +572,7 @@ public actor SyncEngine {
         let meals = try await store.meals()
         let dishes = try await store.dishes()
         let ingredients = try await store.ingredients()
-        try await writingCache {
+        try await errorReporting.reportingCacheSaveFailure {
             try await store.apply(
                 SentTextSyncing().resendingAsConversation(
                     sentTextId: sentTextId, meals: meals, dishes: dishes,
@@ -583,7 +583,7 @@ public actor SyncEngine {
 
     private func resend(sentTextId: UUID) async throws {
         try await requireCachedSentText(id: sentTextId)
-        try await writingCache {
+        try await errorReporting.reportingCacheSaveFailure {
             try await store.apply(
                 SentTextSyncing().resending(enqueuing: pending(.resend(sentTextId: sentTextId))))
         }
@@ -706,7 +706,7 @@ public actor SyncEngine {
     }
 
     private func applyDishEdit(_ edit: DishEdit) async throws {
-        try await writingCache {
+        try await errorReporting.reportingCacheSaveFailure {
             try await store.apply(
                 DishSyncing().correcting(edit, enqueuing: pending(edit.write)))
         }
@@ -842,7 +842,7 @@ public actor SyncEngine {
                 currentChanges[change.kindName ?? entry.kind, default: []].append(change)
             }
         }
-        try await writingCache {
+        try await errorReporting.reportingCacheSaveFailure {
             try await store.apply(
                 SyncBoxResult(
                     resolvedWriteIds: resolvedWriteIds,
@@ -904,7 +904,7 @@ public actor SyncEngine {
                     readableKinds: readableKinds,
                     startedOn: page.startedOn
                 )
-                try await writingCache {
+                try await errorReporting.reportingCacheSaveFailure {
                     try await store.apply(
                         SyncBoxResult(kindChanges: ownedChanges, syncState: state),
                         showingOnly: Self.kindsShownBeforePullEnds(in: page.changes))
@@ -949,21 +949,10 @@ public actor SyncEngine {
             readableKinds: readableKinds,
             startedOn: saved.startedOn
         )
-        try await writingCache {
+        try await errorReporting.reportingCacheSaveFailure {
             try await store.apply(SyncBoxResult(syncState: restarted))
         }
         return restarted
-    }
-
-    private func writingCache<T: Sendable>(_ work: () async throws -> T) async throws -> T {
-        do {
-            return try await work()
-        } catch is CancellationError {
-            throw CancellationError()
-        } catch {
-            await errorReporting.report(error, as: .cacheSave)
-            throw error
-        }
     }
 
     private func revisedManualRecords(in incoming: [WeightRecord]) async throws -> [WeightRecord] {
