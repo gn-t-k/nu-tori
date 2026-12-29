@@ -8,6 +8,7 @@ import {
   sqliteTable,
   text,
 } from "drizzle-orm/sqlite-core";
+import { quantitySources } from "../../domain/quantity-source";
 import type { RecordId } from "../../domain/record-id";
 import { syncLedgerTables } from "../../durable-object/sync-ledger-tables";
 import { estimationTables } from "../../estimation/durable-object/estimation-tables";
@@ -156,7 +157,7 @@ const dishCopyQuantities = sqliteTable("dish_copy_quantities", {
     .references(() => dishCopies.dishId, { onDelete: "cascade" }),
   quantity: real("quantity").notNull(),
   unit: text("unit").notNull(),
-  quantitySource: text("quantity_source", { enum: ["estimated", "corrected"] }).notNull(),
+  quantitySource: text("quantity_source", { enum: quantitySources }).notNull(),
 });
 
 export const dishTables = {
