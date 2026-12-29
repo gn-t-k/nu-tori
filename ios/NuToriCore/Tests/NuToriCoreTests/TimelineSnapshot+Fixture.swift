@@ -25,7 +25,7 @@ extension TimelineSnapshot {
             dailyGuides: dailyGuides, weeklyReviews: [], expenditureEstimates: [],
             subscriptionStatus: subscriptionStatus, undelivered: .none, conversation: conversation,
             mealFeedbacks: mealFeedbacks, showsMealFeedback: showsMealFeedback,
-            amountQuestions: amountQuestions,
+            amountQuestions: amountQuestions, missingMealQuestions: [],
             personalNoteReadings: personalNoteReadings, personalNotes: personalNotes,
             remembering: remembering, mealReminderGuide: mealReminderGuide,
             today: fixtureToday, now: try Date(now, strategy: .iso8601),

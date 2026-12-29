@@ -9,6 +9,7 @@ struct AccountScreen: View {
     let openPaywall: () -> Void
     let personalNotes: PersonalNoteList
     let remembering: RememberingSetting
+    let missingMealQuestions: [MissingMealQuestion]
     let showsMealFeedback: Bool
     let remindsMeals: Bool
     let sendsUsageData: Bool
@@ -29,6 +30,7 @@ struct AccountScreen: View {
                     PersonalNotesScreen(
                         notes: personalNotes,
                         remembering: remembering,
+                        missingMealQuestions: missingMealQuestions,
                         performEdit: actions.performPersonalNoteEdit)
                 } label: {
                     LabeledContent(
@@ -186,6 +188,7 @@ struct AccountScreen: View {
         openPaywall: @escaping () -> Void,
         personalNotes: PersonalNoteList,
         remembering: RememberingSetting,
+        missingMealQuestions: [MissingMealQuestion],
         showsMealFeedback: Bool,
         remindsMeals: Bool,
         sendsUsageData: Bool,
@@ -203,6 +206,7 @@ struct AccountScreen: View {
         self.openPaywall = openPaywall
         self.personalNotes = personalNotes
         self.remembering = remembering
+        self.missingMealQuestions = missingMealQuestions
         self.showsMealFeedback = showsMealFeedback
         self.remindsMeals = remindsMeals
         self.sendsUsageData = sendsUsageData

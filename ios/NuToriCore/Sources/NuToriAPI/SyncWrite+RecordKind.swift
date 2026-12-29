@@ -15,6 +15,7 @@ extension SyncWrite {
         case .answerPersonalNoteQuestion, .undoPersonalNoteChange: .personalNoteReading
         case .undoMealCorrections: .aiUtterance
         case .answerAmountQuestion: .amountQuestion
+        case .answerMissingMealQuestion: .missingMealQuestion
         }
     }
 

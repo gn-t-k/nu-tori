@@ -104,9 +104,11 @@
                     records: [], startedOn: today,
                     goalSetup: goalSetupAnswers(today: today, expenditureSource: .formula))
             case .weeklyReview:
-                return weeklyReview(.reviewed)
+                return weeklyReview(.reviewed, missingMealQuestion: nil)
+            case .weeklyReviewMissingMeal:
+                return weeklyReview(.reviewed, missingMealQuestion: missingLunchQuestion)
             case .goalAchieved:
-                return weeklyReview(.achieved)
+                return weeklyReview(.achieved, missingMealQuestion: nil)
             case .subscriptionExpired:
                 return subscriptionExpired(appAccountToken: .issues)
             case .subscriptionExpiredTokenPending:
@@ -604,7 +606,17 @@
                 nutrients: nutrients)
         }
 
-        private func weeklyReview(_ progress: WeeklyReviewProgress) -> FakeSyncServer.Scenario {
+        private var missingLunchQuestion: SyncChange {
+            .missingMealQuestion(
+                SyncedMissingMealQuestion(
+                    id: Self.fixedId("67676767-6767-4767-8767-676767676767"), slot: .lunch,
+                    askedOn: TimelineDayText.startedOn(for: clock.today().startOfWeek),
+                    missingDayCount: 8, answer: nil))
+        }
+
+        private func weeklyReview(
+            _ progress: WeeklyReviewProgress, missingMealQuestion: SyncChange?
+        ) -> FakeSyncServer.Scenario {
             let achieved =
                 switch progress {
                 case .reviewed: false
@@ -682,7 +694,7 @@
                                     trendKilograms: achieved
                                         ? 72.4 - Double($0) * 0.2 : 72.4 - Double($0) * 0.05)
                             })),
-                ] + weights,
+                ] + weights + [missingMealQuestion].compactMap(\.self),
                 startedOn: day(goalStart),
                 goalSetup: goalSetupAnswers(today: day(today), expenditureSource: .backCalculated))
         }

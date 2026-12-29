@@ -24,6 +24,7 @@ public struct TimelineSnapshot: Sendable {
         undelivered: UndeliveredRecords, conversation: Timeline.Conversation,
         mealFeedbacks: [MealFeedback], showsMealFeedback: Bool?,
         amountQuestions: [AmountQuestion],
+        missingMealQuestions: [MissingMealQuestion],
         personalNoteReadings: [PersonalNoteReading], personalNotes: [PersonalNote],
         remembering: RememberingSetting,
         mealReminderGuide: MealReminderGuide?,
@@ -70,7 +71,8 @@ public struct TimelineSnapshot: Sendable {
                     personalNoteReadings: PersonalNoteReadingItem.items(
                         personalNoteReadings, notes: personalNotes,
                         sentTexts: conversation.sentTexts, remembering: remembering),
-                    mealReminderGuide: mealReminderGuide),
+                    mealReminderGuide: mealReminderGuide,
+                    missingMealQuestions: missingMealQuestions),
                 firstDay: firstDay, today: today)
         }
     }

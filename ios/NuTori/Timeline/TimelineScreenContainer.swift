@@ -58,6 +58,7 @@ struct TimelineScreenContainer: View {
     @Query private var cachedEstimationStatuses: [CachedMealEstimationStatus]
     @Query private var cachedMealFeedbacks: [CachedMealFeedback]
     @Query private var cachedAmountQuestions: [CachedAmountQuestion]
+    @Query private var cachedMissingMealQuestions: [CachedMissingMealQuestion]
     @Query private var cachedAccountSettings: [CachedAccountSettings]
     @Query private var cachedPersonalNotes: [CachedPersonalNote]
     @Query private var cachedPersonalNoteReadings: [CachedPersonalNoteReading]
@@ -103,6 +104,7 @@ struct TimelineScreenContainer: View {
             mealFeedbacks: cachedMealFeedbacks.map { $0.mealFeedback() },
             showsMealFeedback: cachedAccountSettings.first?.showsMealFeedback,
             amountQuestions: cachedAmountQuestions.map { $0.amountQuestion() },
+            missingMealQuestions: cachedMissingMealQuestions.compactMap { $0.record() },
             personalNoteReadings: cachedPersonalNoteReadings.map { $0.personalNoteReading() },
             personalNotes: cachedPersonalNotes.map { $0.personalNote() },
             remembering: RememberingSetting(cachedAccountSettings.first?.accountSettings()),

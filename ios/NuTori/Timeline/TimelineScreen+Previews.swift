@@ -24,6 +24,7 @@
                 mealFeedbacks: sample.mealFeedbacks,
                 showsMealFeedback: nil,
                 amountQuestions: [],
+                missingMealQuestions: sample.missingMealQuestions,
                 personalNoteReadings: [],
                 personalNotes: [],
                 remembering: RememberingSetting(nil),
@@ -68,6 +69,19 @@
             case weeklyReviewed
             case subscriptionExpired
             case mealFeedback
+
+            var missingMealQuestions: [MissingMealQuestion] {
+                switch self {
+                case .weeklyReviewed:
+                    weeklyReviews.map(\.effectiveDay).max().map {
+                        [.sample(.lunch, askedDay: $0, answer: nil)]
+                    } ?? []
+                case .loading, .firstDay, .unrecordedToday, .recordedToday, .startedDayUndecided,
+                    .rejected, .meals, .goalDecided, .awaitingNotice, .answeredNotice,
+                    .undelivered, .writtenMeals, .subscriptionExpired, .mealFeedback:
+                    []
+                }
+            }
 
             var subscriptionStatus: SubscriptionStatus? {
                 switch self {

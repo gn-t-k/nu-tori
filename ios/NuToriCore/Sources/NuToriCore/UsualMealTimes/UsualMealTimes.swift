@@ -17,9 +17,3 @@ public struct UsualMealTime: Hashable, Sendable {
         self.slotMinutes = slotMinutes
     }
 }
-
-public enum MealSlot: String, Hashable, Sendable, CaseIterable {
-    case breakfast
-    case lunch
-    case dinner
-}
