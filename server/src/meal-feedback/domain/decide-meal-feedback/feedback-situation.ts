@@ -7,7 +7,7 @@ import type {
   MealFeedbackSourceMeal,
   PreviousMealFeedback,
 } from "../meal-feedback-source";
-import { computeMealSlot, type MealSlot } from "../meal-slot";
+import { computeMealSlot, type MealSlot } from "../../../meal/domain/meal-slot";
 import { roundNutrition, sumMealNutrition } from "./sum-meal-nutrition";
 
 export type FeedbackSituation = {

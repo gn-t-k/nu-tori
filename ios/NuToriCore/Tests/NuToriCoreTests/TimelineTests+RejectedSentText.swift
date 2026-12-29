@@ -21,7 +21,7 @@ extension TimelineTests {
                     goalRecords: .fixture(weightRecords: [morning, evening]),
                     rejectedLines: [.sentText(line)], meals: [], notices: [],
                     usualWeighingTime: nil, undelivered: .none,
-                    conversation: .none, subscriptionNotices: []),
+                    conversation: .none, subscriptionNotices: [], mealReminderGuide: nil),
                 firstDay: Self.day, today: Self.day)
             #expect(
                 timeline.days.map(\.items) == [
@@ -41,7 +41,7 @@ extension TimelineTests {
                     meals: [], notices: [], usualWeighingTime: nil, undelivered: .none,
                     conversation: Timeline.Conversation(
                         sentTexts: [sentText], statuses: [sentText.id: failed], replies: [],
-                        streams: [:]), subscriptionNotices: []),
+                        streams: [:]), subscriptionNotices: [], mealReminderGuide: nil),
                 firstDay: Self.day, today: Self.day)
             #expect(
                 timeline.days.map(\.items) == [

@@ -9,13 +9,13 @@ import SwiftData
     let syncTriggers: RecordSyncTriggers
     let model: RootModel
     let appLockout: AppLockout
-    // 記録忘れの通知を押したことを受け取る。通知の置き場は受け取り手を強く持たないので、ここで持つ
-    let reminderTaps: MissedWeightReminderTapReceiver
+    // 通知の置き場は受け取り手を強く持たないので、ここで持つ
+    let reminderTaps: ReminderTapReceiver
     let camera: any CameraHardware
 
     init(
         container: ModelContainer, recordSync: RecordSync, syncTriggers: RecordSyncTriggers,
-        model: RootModel, appLockout: AppLockout, reminderTaps: MissedWeightReminderTapReceiver,
+        model: RootModel, appLockout: AppLockout, reminderTaps: ReminderTapReceiver,
         camera: any CameraHardware
     ) {
         self.container = container
@@ -64,7 +64,8 @@ import SwiftData
     struct DeviceParts {
         let healthStore: any HealthStore
         let startBackgroundDelivery: @Sendable (@escaping @Sendable () async -> Void) async -> Void
-        let reminderCenter: any MissedWeightRecordReminderCenter
+        let reminderCenter: any RecordReminderCenter
+        let mealReminderHistory: any MealReminderHistoryStore
         let subscriptionStore: any SubscriptionStore
         let camera: any CameraHardware
 
@@ -76,6 +77,7 @@ import SwiftData
                     await healthStore.startDeliveringUpdates(onWake: onWake)
                 },
                 reminderCenter: UserNotificationReminderCenter(),
+                mealReminderHistory: UserDefaultsMealReminderHistoryStore(defaults: .standard),
                 subscriptionStore: StoreKitSubscriptionStore(),
                 camera: BuiltInCamera()
             )
@@ -149,9 +151,10 @@ import SwiftData
             timeZone: clock.timeZone,
             analyticsFlushTimeout: .seconds(3)
         )
-        let missedWeightRecordWatch = MissedWeightRecordWatch(
+        let recordReminderWatch = RecordReminderWatch(
             cache: store,
             center: parts.device.reminderCenter,
+            history: parts.device.mealReminderHistory,
             timeZone: clock.timeZone,
             now: clock.now,
             errorReporting: observation.errorReporting
@@ -175,7 +178,7 @@ import SwiftData
             watchReply: { try await client.watchReply(sentTextId: $0) },
             reflection: reflector,
             accountSession: session,
-            missedWeightRecordWatch: missedWeightRecordWatch,
+            recordReminderWatch: recordReminderWatch,
             goalSetupNoticeKeeper: goalSetupNoticeKeeper,
             mealPhotos: mealPhotos,
             errorReporting: observation.errorReporting,
@@ -236,7 +239,7 @@ import SwiftData
         Task { await subscriptionPurchases.watchTransactionUpdates() }
         let model = RootModel(
             accountSession: session, recordSync: sync, reflector: reflector, health: health,
-            missedWeightRecordWatch: missedWeightRecordWatch,
+            recordReminderWatch: recordReminderWatch,
             composerDraft: ComposerDraftKeeper(
                 photos: mealPhotos, isRecorded: { await sync.hasMeal(id: $0) },
                 errorReporting: observation.errorReporting, now: clock.now),
@@ -244,9 +247,9 @@ import SwiftData
             termsAgreement: TermsAgreementPrompt(client: client, analytics: observation.analytics),
             subscriptionPurchases: subscriptionPurchases,
             clock: clock)
-        let reminderTaps = MissedWeightReminderTapReceiver { [weak model] noticeId in
-            Task { await model?.openFromReminder(noticeId: noticeId) }
-        }
+        let reminderTaps = ReminderTapReceiver(
+            onTap: { [weak model] tap in Task { await model?.openFromReminder(tap) } },
+            onTurnOffMeals: { [weak model] in await model?.perform(.setRemindsMeals(false)) })
         return AppRuntime(
             container: store.container, recordSync: sync,
             syncTriggers: RecordSyncTriggers(recordSync: sync, health: health), model: model,

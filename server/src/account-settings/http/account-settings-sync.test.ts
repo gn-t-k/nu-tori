@@ -14,6 +14,7 @@ import {
 import { updateAccountSettingsWrite } from "./testing/update-account-settings-write";
 import { updateHealthConditionNoteSettingWrite } from "./testing/update-health-condition-note-setting-write";
 import { updateMealFeedbackSettingWrite } from "./testing/update-meal-feedback-setting-write";
+import { updateMealReminderSettingWrite } from "./testing/update-meal-reminder-setting-write";
 import { updatePersonalNoteReadingSettingWrite } from "./testing/update-personal-note-reading-setting-write";
 import { beforeEach, describe, expect, test } from "vitest";
 
@@ -195,6 +196,46 @@ describe("アカウントの設定の同期", () => {
     });
   });
 
+  describe("記録が無いときに、食事の記録忘れの通知をオフにしたとき", () => {
+    let captureSpy: ReturnType<typeof mockPostHogCaptureEndpointOk>;
+    beforeEach(async () => {
+      captureSpy = mockPostHogCaptureEndpointOk();
+      await enableUsageEventSending(accountId);
+      await pushSyncWrites(sessionToken, {
+        writes: [updateMealReminderSettingWrite(false, { accountSettingsId: settingsId })],
+      });
+    });
+
+    test("利用状況を送る既定のまま、設定が届くこと", async () => {
+      expect(await pullSettings()).toEqual([
+        { id: settingsId, sendsUsageData: true, remindsMeals: false },
+      ]);
+    });
+
+    test("変えた出来事を送ること", () => {
+      expect(readEvents(captureSpy, "meal_reminder_setting_changed")).toEqual([
+        { reminds_meals: false, $geoip_disable: true },
+      ]);
+    });
+
+    test("同じ値をもう一度送っても、出来事を足さないこと", async () => {
+      await pushSyncWrites(sessionToken, { writes: [updateMealReminderSettingWrite(false)] });
+      expect(readEvents(captureSpy, "meal_reminder_setting_changed")).toHaveLength(1);
+    });
+
+    test("オンに戻すと、ほかの設定を残して届くこと", async () => {
+      await pushSyncWrites(sessionToken, {
+        writes: [updateMealFeedbackSettingWrite(false), updateMealReminderSettingWrite(true)],
+      });
+      expect((await pullSettings()).at(-1)).toEqual({
+        id: settingsId,
+        sendsUsageData: true,
+        showsMealFeedback: false,
+        remindsMeals: true,
+      });
+    });
+  });
+
   describe("記録が無いときに、会話から覚えるかの設定を送ったとき", () => {
     beforeEach(async () => {
       await pushSyncWrites(sessionToken, {
@@ -275,6 +316,9 @@ describe("アカウントの設定の同期", () => {
 });
 
 const readSettingEvents = (captureSpy: ReturnType<typeof mockPostHogCaptureEndpointOk>) =>
+  readEvents(captureSpy, "meal_feedback_setting_changed");
+
+const readEvents = (captureSpy: ReturnType<typeof mockPostHogCaptureEndpointOk>, name: string) =>
   readPostHogCapturedEvents(captureSpy)
-    .filter(({ event }) => event === "meal_feedback_setting_changed")
+    .filter(({ event }) => event === name)
     .map(({ properties }) => properties);

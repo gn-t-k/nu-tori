@@ -3,6 +3,7 @@ public import Foundation
 public enum QuickStart: String, Sendable {
     case camera
     case weightEntry = "weight-entry"
+    case mealWriting = "meal-writing"
 
     private static let scheme = "nu-tori"
 

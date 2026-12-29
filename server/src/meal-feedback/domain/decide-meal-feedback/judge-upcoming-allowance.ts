@@ -1,5 +1,5 @@
 import type { UpcomingAllowance } from "../meal-feedback-request";
-import type { MealSlot } from "../meal-slot";
+import type { MealSlot } from "../../../meal/domain/meal-slot";
 import { computeUsualKcal } from "./compute-usual-kcal";
 import type { FeedbackSituation } from "./feedback-situation";
 

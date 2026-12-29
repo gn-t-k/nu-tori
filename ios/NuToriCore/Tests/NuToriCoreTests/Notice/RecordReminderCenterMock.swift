@@ -2,9 +2,13 @@ import Foundation
 import NuToriCore
 import Synchronization
 
-final class MissedWeightRecordReminderCenterMock: MissedWeightRecordReminderCenter, Sendable {
+final class RecordReminderCenterMock: RecordReminderCenter, Sendable {
     var scheduled: Set<UUID> {
         storage.withLock { $0.scheduled }
+    }
+
+    var scheduledMealCount: Int {
+        storage.withLock { $0.scheduled.intersection($0.mealIds).count }
     }
 
     var delivered: Set<UUID> {
@@ -20,21 +24,21 @@ final class MissedWeightRecordReminderCenterMock: MissedWeightRecordReminderCent
         grantsPermission: Bool = true,
         scheduled: [UUID] = [],
         delivered: [UUID] = []
-    ) -> MissedWeightRecordReminderCenterMock {
-        MissedWeightRecordReminderCenterMock(
+    ) -> RecordReminderCenterMock {
+        RecordReminderCenterMock(
             permission: permission, permissionRequest: .answers(granted: grantsPermission),
             scheduleFailure: nil, scheduled: scheduled, delivered: delivered)
     }
 
-    static func error(_ error: any Error) -> MissedWeightRecordReminderCenterMock {
-        MissedWeightRecordReminderCenterMock(
+    static func error(_ error: any Error) -> RecordReminderCenterMock {
+        RecordReminderCenterMock(
             permission: .permitted, permissionRequest: .answers(granted: true),
             scheduleFailure: error,
             scheduled: [], delivered: [])
     }
 
-    static func permissionRequestError(_ error: any Error) -> MissedWeightRecordReminderCenterMock {
-        MissedWeightRecordReminderCenterMock(
+    static func permissionRequestError(_ error: any Error) -> RecordReminderCenterMock {
+        RecordReminderCenterMock(
             permission: .notYetRequested, permissionRequest: .fails(error), scheduleFailure: nil,
             scheduled: [], delivered: [])
     }
@@ -56,6 +60,12 @@ final class MissedWeightRecordReminderCenterMock: MissedWeightRecordReminderCent
         }
     }
 
+    func waitForPermissionRequest() async {
+        while permissionRequestCount == 0 {
+            await Task.yield()
+        }
+    }
+
     func scheduledIds() async -> [UUID] {
         storage.withLock { Array($0.scheduled) }
     }
@@ -64,12 +74,15 @@ final class MissedWeightRecordReminderCenterMock: MissedWeightRecordReminderCent
         storage.withLock { Array($0.delivered) }
     }
 
-    func schedule(_ reminder: MissedWeightRecordReminder) async throws {
+    func schedule(_ reminder: RecordReminder) async throws {
         try storage.withLock {
             if let failure = $0.scheduleFailure {
                 throw failure
             }
             $0.scheduled.insert(reminder.id)
+            if case .meal = reminder.kind {
+                $0.mealIds.insert(reminder.id)
+            }
         }
     }
 
@@ -93,6 +106,7 @@ final class MissedWeightRecordReminderCenterMock: MissedWeightRecordReminderCent
         var scheduled: Set<UUID>
         var delivered: Set<UUID>
         var permissionRequestCount = 0
+        var mealIds: Set<UUID> = []
     }
 
     private let storage: Mutex<Storage>

@@ -1,5 +1,5 @@
 import type { UpcomingAllowance, UsualDish } from "../meal-feedback-request";
-import type { MealSlot } from "../meal-slot";
+import type { MealSlot } from "../../../meal/domain/meal-slot";
 import type { FeedbackSituation } from "./feedback-situation";
 import { roundNutrition } from "./sum-meal-nutrition";
 

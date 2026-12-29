@@ -124,7 +124,8 @@ public actor SyncEngine {
             sendsUsageData: UsageDataSetting.sendsUsageData(current),
             showsMealFeedback: current?.showsMealFeedback,
             remembersFromConversation: current?.remembersFromConversation,
-            remembersHealthConditions: current?.remembersHealthConditions)
+            remembersHealthConditions: current?.remembersHealthConditions,
+            remindsMeals: current?.remindsMeals)
     }
 
     private func settingShowsMealFeedback(_ showsMealFeedback: Bool) async throws -> SyncBoxResult {
@@ -177,6 +178,14 @@ public actor SyncEngine {
             settings,
             enqueuing: .updateHealthConditionNoteSetting(
                 id: settings.id, remembersHealthConditions: remembersHealthConditions))
+    }
+
+    private func setRemindsMeals(_ remindsMeals: Bool) async throws {
+        var settings = try await accountSettings()
+        settings.remindsMeals = remindsMeals
+        try await save(
+            settings,
+            enqueuing: .updateMealReminderSetting(id: settings.id, remindsMeals: remindsMeals))
     }
 
     private func save(_ settings: AccountSettings, enqueuing write: AccountSettingsWrite)
@@ -634,6 +643,9 @@ public actor SyncEngine {
             return .written(recordCount: 1)
         case .setRemembersHealthConditions(let remembersHealthConditions):
             try await setRemembersHealthConditions(remembersHealthConditions)
+            return .written(recordCount: 1)
+        case .setRemindsMeals(let remindsMeals):
+            try await setRemindsMeals(remindsMeals)
             return .written(recordCount: 1)
         case .addPersonalNote(let typedBody):
             return try await addPersonalNote(typedBody)

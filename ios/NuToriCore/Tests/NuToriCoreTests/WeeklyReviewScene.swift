@@ -83,7 +83,7 @@ struct WeeklyReviewScene {
                     weeklyReviews: reviews, weightTrend: weightTrend, weightRecords: weightRecords),
                 rejectedLines: [], meals: [], notices: [], usualWeighingTime: nil,
                 undelivered: .none, conversation: .none,
-                subscriptionNotices: []),
+                subscriptionNotices: [], mealReminderGuide: nil),
             firstDay: CalendarDay(year: 2026, month: 10, day: 1), today: today)
     }
 

@@ -6,20 +6,26 @@ public struct AccountSettings: Sendable, Equatable {
     public internal(set) var showsMealFeedback: Bool?
     public internal(set) var remembersFromConversation: Bool?
     public internal(set) var remembersHealthConditions: Bool?
+    public internal(set) var remindsMeals: Bool?
 
     public init(
         id: UUID, sendsUsageData: Bool, showsMealFeedback: Bool?, remembersFromConversation: Bool?,
-        remembersHealthConditions: Bool?
+        remembersHealthConditions: Bool?, remindsMeals: Bool?
     ) {
         self.id = id
         self.sendsUsageData = sendsUsageData
         self.showsMealFeedback = showsMealFeedback
         self.remembersFromConversation = remembersFromConversation
         self.remembersHealthConditions = remembersHealthConditions
+        self.remindsMeals = remindsMeals
     }
 
     public static func showsMealFeedback(_ settings: AccountSettings?) -> Bool {
         settings?.showsMealFeedback ?? true
+    }
+
+    public static func remindsMeals(_ settings: AccountSettings?) -> Bool {
+        settings?.remindsMeals ?? true
     }
 
     public static func id(forAccountId accountId: String) -> UUID {

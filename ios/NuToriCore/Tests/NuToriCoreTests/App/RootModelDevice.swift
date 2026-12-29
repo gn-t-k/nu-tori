@@ -25,6 +25,9 @@ struct RootModelDevice {
         termsAgreementRequired: Bool = false,
         healthStore: HealthStoreMock = .unresponsive(),
         healthState: HealthSyncState = .initial,
+        reminderCenter: RecordReminderCenterMock = .ok(),
+        reminderHistory: MealReminderHistoryStoreMock = .ok(),
+        probe: FakeSyncServerProbe? = nil,
         seed: (RecordCacheMock) throws -> Void = { _ in }
     ) throws {
         let clock = SteppingClock()
@@ -43,7 +46,7 @@ struct RootModelDevice {
         let client = NuToriAPIClient(
             serverURL: try #require(URL(string: "https://api.example")),
             transport: RootModelServer(
-                sync: FakeSyncServerProbe.passing(scenario, clock: clock),
+                sync: probe ?? FakeSyncServerProbe.passing(scenario, clock: clock),
                 terms: .termsAgreement(
                     agreementRequired: termsAgreementRequired, termsVersion: "1")),
             appBuildGate: .sample,
@@ -62,9 +65,10 @@ struct RootModelDevice {
             startBackgroundDelivery: { _ in })
         let account = SignedInAccount(
             accountId: FakeSyncServer.accountId, appleUserId: "apple-user-1")
+        let keychain = SessionKeychainMock.ok(token: FakeSyncServer.sessionToken)
         let accountSession = AccountSession(
             client: client,
-            keychain: SessionKeychainMock.ok(token: FakeSyncServer.sessionToken),
+            keychain: keychain,
             deviceStore: SignInDeviceStoreMock.ok(account: account),
             syncStore: store,
             appleCredentials: AppleCredentialCheckerMock.ok(),
@@ -75,9 +79,10 @@ struct RootModelDevice {
             timeZone: { Self.tokyo },
             analyticsFlushTimeout: .milliseconds(50)
         )
-        let missedWeightRecordWatch = MissedWeightRecordWatch(
+        let recordReminderWatch = RecordReminderWatch(
             cache: store,
-            center: MissedWeightRecordReminderCenterMock.ok(),
+            center: reminderCenter,
+            history: reminderHistory,
             timeZone: { Self.tokyo },
             now: { now },
             errorReporting: errorReporting
@@ -86,7 +91,8 @@ struct RootModelDevice {
         let todayGlances = PublishedTodayGlances()
         let recordSync = RecordSync(
             store: store,
-            engines: SyncEngineSourceMock.ok(accountId: account.accountId) { accountId in
+            engines: SyncEngineSourceMock.ok(accountId: account.accountId, keychain: keychain) {
+                accountId in
                 SyncEngine(
                     store: store,
                     client: client,
@@ -107,7 +113,7 @@ struct RootModelDevice {
             watchReply: { try await client.watchReply(sentTextId: $0) },
             reflection: reflector,
             accountSession: accountSession,
-            missedWeightRecordWatch: missedWeightRecordWatch,
+            recordReminderWatch: recordReminderWatch,
             goalSetupNoticeKeeper: GoalSetupNoticeKeeper(
                 cache: store, timeZone: { Self.tokyo }, now: { now },
                 errorReporting: errorReporting),
@@ -131,7 +137,7 @@ struct RootModelDevice {
             recordSync: recordSync,
             reflector: reflector,
             health: health,
-            missedWeightRecordWatch: missedWeightRecordWatch,
+            recordReminderWatch: recordReminderWatch,
             composerDraft: ComposerDraftKeeper(
                 photos: mealPhotos, isRecorded: { await recordSync.hasMeal(id: $0) },
                 errorReporting: errorReporting, now: { .addedAt }),

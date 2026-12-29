@@ -21,4 +21,9 @@ export type AccountSettingsWrite =
       id: string;
       type: "update_health_condition_note_setting";
       accountSettings: { id: AccountSettings["id"]; remembersHealthConditions: boolean };
+    }
+  | {
+      id: string;
+      type: "update_meal_reminder_setting";
+      accountSettings: { id: AccountSettings["id"]; remindsMeals: boolean };
     };

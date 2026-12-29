@@ -24,7 +24,7 @@ extension TimelineTests {
                                 nutrients: FoodOfDay.nutrients)
                         ], notices: [], usualWeighingTime: nil, undelivered: .none,
                         conversation: .none,
-                        subscriptionNotices: []),
+                        subscriptionNotices: [], mealReminderGuide: nil),
                     firstDay: CalendarDay(year: 2026, month: 9, day: 23),
                     today: CalendarDay(year: 2026, month: 9, day: 24)
                 )
@@ -58,7 +58,7 @@ extension TimelineTests {
                                 nutrients: FoodOfDay.nutrients)
                         ], notices: [], usualWeighingTime: nil, undelivered: .none,
                         conversation: .none,
-                        subscriptionNotices: []),
+                        subscriptionNotices: [], mealReminderGuide: nil),
                     firstDay: CalendarDay(year: 2026, month: 9, day: 23),
                     today: CalendarDay(year: 2026, month: 9, day: 23)
                 )
@@ -87,7 +87,7 @@ extension TimelineTests {
                             try .fixture(eatenAt: "2026-09-24T12:00:00+09:00", status: .estimating),
                         ], notices: [], usualWeighingTime: nil, undelivered: .none,
                         conversation: .none,
-                        subscriptionNotices: []),
+                        subscriptionNotices: [], mealReminderGuide: nil),
                     firstDay: CalendarDay(year: 2026, month: 9, day: 24),
                     today: CalendarDay(year: 2026, month: 9, day: 24)
                 )
@@ -117,7 +117,7 @@ extension TimelineTests {
                                 nutrients: FoodOfDay.nutrients)
                         ], notices: [], usualWeighingTime: nil, undelivered: .none,
                         conversation: .none,
-                        subscriptionNotices: []),
+                        subscriptionNotices: [], mealReminderGuide: nil),
                     firstDay: CalendarDay(year: 2026, month: 9, day: 24),
                     today: CalendarDay(year: 2026, month: 9, day: 24)
                 )

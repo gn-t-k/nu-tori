@@ -34,6 +34,7 @@
           "sent_text_status",
           "subscription_status",
           "usual_dishes",
+          "usual_meal_times",
           "usual_weighing_time",
           "weekly_review",
           "weight_record",
@@ -61,6 +62,10 @@
           "remembersHealthConditions": {
             "type": "boolean",
             "description": "会話に出た病名・薬・妊娠・授乳も、聞いてから覚えるか。問いに「覚えない」と答えると false になる。一度も決まっていなければ欄が無く、覚えるものとして扱う"
+          },
+          "remindsMeals": {
+            "type": "boolean",
+            "description": "食事の記録忘れを通知するか。一度も変えていなければ欄が無く、通知するものとして扱う"
           }
         },
         "required": [
@@ -1121,6 +1126,58 @@
         ],
         "description": "kind が usual_dishes の変更の record。recordId は 00000000-0000-0000-0000-000000000000（UUID の nil）の1つだけ。候補が1つも無くなると、kind が usual_dishes_absence で record が空の変更が届く"
       },
+      "UsualMealTimesRecord": {
+        "type": "object",
+        "properties": {
+          "times": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "slot": {
+                  "type": "string",
+                  "enum": [
+                    "breakfast",
+                    "lunch",
+                    "dinner"
+                  ]
+                },
+                "minuteOfDay": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 1440,
+                  "description": "いつも食べ始める時刻。その日の何分目（5 分単位）。例: 12:15 は 735",
+                  "example": 735
+                },
+                "slotStartMinuteOfDay": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 1440,
+                  "description": "この食事に数える時間帯の始まり。その日の何分目",
+                  "example": 630
+                },
+                "slotEndMinuteOfDay": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 1440,
+                  "description": "この食事に数える時間帯の終わり。この時刻は含まない。その日の何分目",
+                  "example": 900
+                }
+              },
+              "required": [
+                "slot",
+                "minuteOfDay",
+                "slotStartMinuteOfDay",
+                "slotEndMinuteOfDay"
+              ]
+            }
+          }
+        },
+        "required": [
+          "times"
+        ],
+        "description": "kind が usual_meal_times の変更の record。アカウントに1つで、朝・昼・夜のうち学べたものだけが早い順に並ぶ。1つも学べていないと、kind が usual_meal_times_absence で record が空の変更が届く"
+      },
       "UsualWeighingTimeRecord": {
         "type": "object",
         "properties": {
@@ -1389,6 +1446,9 @@
             "$ref": "#/components/schemas/UpdateHealthConditionNoteSettingWrite"
           },
           {
+            "$ref": "#/components/schemas/UpdateMealReminderSettingWrite"
+          },
+          {
             "$ref": "#/components/schemas/UndoMealCorrectionsWrite"
           },
           {
@@ -1477,6 +1537,7 @@
             "update_meal_feedback_setting": "#/components/schemas/UpdateMealFeedbackSettingWrite",
             "update_personal_note_reading_setting": "#/components/schemas/UpdatePersonalNoteReadingSettingWrite",
             "update_health_condition_note_setting": "#/components/schemas/UpdateHealthConditionNoteSettingWrite",
+            "update_meal_reminder_setting": "#/components/schemas/UpdateMealReminderSettingWrite",
             "undo_meal_corrections": "#/components/schemas/UndoMealCorrectionsWrite",
             "answer_amount_question": "#/components/schemas/AnswerAmountQuestionWrite",
             "delete_dish": "#/components/schemas/DeleteDishWrite",
@@ -1659,6 +1720,46 @@
             "required": [
               "id",
               "remembersHealthConditions"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "type",
+          "accountSettings"
+        ]
+      },
+      "UpdateMealReminderSettingWrite": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^[\\da-f]{8}-[\\da-f]{4}-[\\da-f]{4}-[\\da-f]{4}-[\\da-f]{12}$",
+            "description": "冪等の鍵"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "update_meal_reminder_setting"
+            ]
+          },
+          "accountSettings": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^[\\da-f]{8}-[\\da-f]{4}-[\\da-f]{4}-[\\da-f]{4}-[\\da-f]{12}$",
+                "description": "端末で振ったアカウントの設定の ID。アカウント ID から名前空間を分けた UUID v5 で出す。サーバーは ID では探さず、アカウントに1件の記録として持つ"
+              },
+              "remindsMeals": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "id",
+              "remindsMeals"
             ]
           }
         },

@@ -18,6 +18,7 @@ import { sentTextHttpKind } from "../../sent-text/http/sent-text-http-kind";
 import { sentTextStatusHttpKind } from "../../sent-text-status/http/sent-text-status-http-kind";
 import { subscriptionStatusHttpKind } from "../../subscription-status/http/subscription-status-http-kind";
 import { usualDishesHttpKind } from "../../usual-dishes/http/usual-dishes-http-kind";
+import { usualMealTimesHttpKind } from "../../usual-meal-times/http/usual-meal-times-http-kind";
 import { usualWeighingTimeHttpKind } from "../../usual-weighing-time/http/usual-weighing-time-http-kind";
 import { weeklyReviewHttpKind } from "../../weekly-review/http/weekly-review-http-kind";
 import { weightRecordHttpKind } from "../../weight-record/http/weight-record-http-kind";
@@ -44,6 +45,7 @@ export const httpRecordKinds = {
   sent_text_status: sentTextStatusHttpKind,
   subscription_status: subscriptionStatusHttpKind,
   usual_dishes: usualDishesHttpKind,
+  usual_meal_times: usualMealTimesHttpKind,
   usual_weighing_time: usualWeighingTimeHttpKind,
   weekly_review: weeklyReviewHttpKind,
   weight_record: weightRecordHttpKind,

@@ -58,6 +58,14 @@ public struct CalendarDay: Codable, Hashable, Sendable {
             from: DateComponents(year: year, month: month, day: day, hour: 12))!
     }
 
+    // 夏時間で飛んだ時計の時刻は、Calendar がそのあとの時刻に寄せる
+    func instant(at clockTime: ClockTime, in timeZone: TimeZone) -> Date? {
+        Self.gregorianCalendar(in: timeZone).date(
+            from: DateComponents(
+                year: year, month: month, day: day, hour: clockTime.hour,
+                minute: clockTime.minute))
+    }
+
     public var startOfWeek: CalendarDay {
         // weekday は日曜が 1、月曜が 2
         let daysSinceMonday = (Self.utcCalendar.component(.weekday, from: startInUTC) + 5) % 7

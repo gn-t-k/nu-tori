@@ -17,6 +17,7 @@
         let clock: DeviceClock
         let dayPassesOnReturn: Bool
         let cacheHoldsRecords: Bool
+        let mealReminderNotified: Bool
         let listingReplyLineCount: Int
         let pullsUntilMealEstimated: Int
         let localServer: LocalServer?
@@ -74,6 +75,7 @@
                 clock: frozenClock(environment["UI_TEST_NOW"]),
                 dayPassesOnReturn: environment["UI_TEST_DAY_PASSES_ON_RETURN"] != nil,
                 cacheHoldsRecords: environment["UI_TEST_CACHE_HOLDS_RECORDS"] != nil,
+                mealReminderNotified: environment["UI_TEST_MEAL_REMINDER_NOTIFIED"] != nil,
                 listingReplyLineCount: environment["UI_TEST_LISTING_REPLY_LINE_COUNT"].flatMap(
                     Int.init) ?? 0,
                 pullsUntilMealEstimated: environment["UI_TEST_MEAL_ESTIMATION_PULLS"].flatMap(
@@ -213,6 +215,7 @@
                         ) as any HealthStore : UnresponsiveHealthStore(),
                     startBackgroundDelivery: { _ in },
                     reminderCenter: UITestReminderCenter(),
+                    mealReminderHistory: seededMealReminderHistory(clock: clock),
                     subscriptionStore: subscriptionStore,
                     camera: UITestCamera()
                 )
@@ -376,6 +379,20 @@
                 return (FakeSyncServer.sessionToken, FakeSyncServer.accountId)
             }
             return (localServer.sessionToken, localServer.accountId)
+        }
+
+        private func seededMealReminderHistory(clock: DeviceClock)
+            -> UserDefaultsMealReminderHistoryStore
+        {
+            let store = UserDefaultsMealReminderHistoryStore(
+                defaults: UserDefaults(suiteName: "app.nu-tori.ui-test.\(UUID().uuidString)")!)
+            if mealReminderNotified {
+                store.write(
+                    MealReminderHistory(
+                        lastOpenedAt: nil, scheduledFireDates: [],
+                        firstNotifiedAt: clock.now().addingTimeInterval(-60), lastNotifiedAt: nil))
+            }
+            return store
         }
 
         private func seededIsolatedDefaults() -> UserDefaults {

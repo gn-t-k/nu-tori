@@ -102,6 +102,44 @@ struct TimelineSnapshotTests {
         }
     }
 
+    @Suite("食事の通知の切り方の案内")
+    struct MealReminderGuidance {
+        let notifiedAt: Date
+        let timeZone: TimeZone
+
+        init() throws {
+            notifiedAt = try Date("2026-11-02T08:00:00+09:00", strategy: .iso8601)
+            timeZone = try #require(TimeZone(identifier: "Asia/Tokyo"))
+        }
+
+        @Test("最初の通知が届いた時刻の所に、1つだけ並べること")
+        func placesAtNotifiedTime() throws {
+            let guide = try #require(
+                MealReminderGuide(
+                    firstNotifiedAt: notifiedAt, settings: nil, timeZone: timeZone))
+            let lunch = try MealCard.fixture(
+                eatenAt: "2026-11-02T11:50:00+09:00", status: .estimated)
+            let snapshot = try TimelineSnapshot.fixture(
+                meals: [lunch], mealReminderGuide: guide)
+
+            #expect(
+                snapshot.timeline?.days.flatMap(\.items) == [
+                    .mealReminderGuide(guide), .meal(lunch),
+                ])
+        }
+
+        @Test("まだ届いていないときと、オフにしたあとは、出さないこと")
+        func hidesWithoutNeed() {
+            #expect(
+                MealReminderGuide(firstNotifiedAt: nil, settings: nil, timeZone: timeZone) == nil)
+            #expect(
+                MealReminderGuide(
+                    firstNotifiedAt: notifiedAt,
+                    settings: .fixture(sendsUsageData: true, remindsMeals: false),
+                    timeZone: timeZone) == nil)
+        }
+    }
+
     @Suite("無料体験とサブスクリプション")
     struct Subscription {
         @Suite("昨日で無料体験が終わったとき")

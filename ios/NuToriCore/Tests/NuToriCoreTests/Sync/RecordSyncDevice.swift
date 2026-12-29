@@ -56,7 +56,10 @@ struct RecordSyncDevice {
         self.todayGlances = todayGlances
         recordSync = RecordSync(
             store: store,
-            engines: SyncEngineSourceMock.ok(accountId: account.accountId) { accountId in
+            engines: SyncEngineSourceMock.ok(
+                accountId: account.accountId,
+                keychain: .ok(token: FakeSyncServer.sessionToken)
+            ) { accountId in
                 SyncEngine(
                     store: store,
                     client: client,
@@ -87,9 +90,10 @@ struct RecordSyncDevice {
                 analytics: .ok(log: CallLog()),
                 errorReporting: errorReporting
             ).session(),
-            missedWeightRecordWatch: MissedWeightRecordWatch(
+            recordReminderWatch: RecordReminderWatch(
                 cache: store,
-                center: MissedWeightRecordReminderCenterMock.ok(),
+                center: RecordReminderCenterMock.ok(),
+                history: MealReminderHistoryStoreMock.ok(),
                 timeZone: { tokyo },
                 now: { now },
                 errorReporting: errorReporting

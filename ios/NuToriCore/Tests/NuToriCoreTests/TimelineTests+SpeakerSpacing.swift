@@ -53,7 +53,8 @@ extension TimelineTests {
                                 classification: .meal, reply: .notRequested),
                             snackQuestion.id: replied, afterWeight.id: replied,
                         ],
-                        replies: [reply, snackReply], streams: [:]), subscriptionNotices: []),
+                        replies: [reply, snackReply], streams: [:]), subscriptionNotices: [],
+                    mealReminderGuide: nil),
                 firstDay: CalendarDay(year: 2026, month: 9, day: 24),
                 today: CalendarDay(year: 2026, month: 9, day: 24))
         }

@@ -48,7 +48,7 @@ public struct MissedWeightRecordPlan: Sendable {
 
     public let noticeToIssue: Notice?
 
-    public let reminders: [MissedWeightRecordReminder]
+    public let reminders: [RecordReminder]
 
     public var nextNoticeTime: Date? { reminders.first?.fireDate }
 
@@ -64,28 +64,17 @@ public struct MissedWeightRecordPlan: Sendable {
 
     private static func reminder(
         on day: CalendarDay, at clockTime: ClockTime, in timeZone: TimeZone, body: String
-    ) -> MissedWeightRecordReminder? {
-        var calendar = Calendar(identifier: .gregorian)
-        calendar.timeZone = timeZone
-        // 夏時間で飛んだ時計の時刻は、Calendar がそのあとの時刻に寄せる
-        guard
-            let fireDate = calendar.date(
-                from: DateComponents(
-                    year: day.year, month: day.month, day: day.day,
-                    hour: clockTime.hour, minute: clockTime.minute))
-        else {
-            return nil
+    ) -> RecordReminder? {
+        day.instant(at: clockTime, in: timeZone).map {
+            RecordReminder(
+                id: id(on: day), kind: .missedWeight, day: day, clockTime: clockTime,
+                fireDate: $0, title: "今日の体重がまだです", body: body)
         }
-        return MissedWeightRecordReminder(
-            id: id(on: day), day: day, clockTime: clockTime, fireDate: fireDate, body: body)
     }
 
     static func clockTime(after usualWeighingTime: UsualWeighingTime?) -> ClockTime {
         let firstUseMinuteOfDay = 7 * 60
-        let minuteOfDay = (usualWeighingTime?.minuteOfDay ?? firstUseMinuteOfDay) + 60
-        guard minuteOfDay < 24 * 60 else {
-            return ClockTime(hour: 23, minute: 59)
-        }
-        return ClockTime(hour: minuteOfDay / 60, minute: minuteOfDay % 60)
+        return ClockTime(
+            anHourAfterMinuteOfDay: usualWeighingTime?.minuteOfDay ?? firstUseMinuteOfDay)
     }
 }

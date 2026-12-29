@@ -1,6 +1,6 @@
 import { computeMedian } from "../../../domain/compute-median";
 import type { MainNutrition } from "../main-nutrition";
-import type { MealSlot } from "../meal-slot";
+import type { MealSlot } from "../../../meal/domain/meal-slot";
 import type { FeedbackMeal } from "./feedback-situation";
 import { sumByDay } from "./sum-meal-nutrition";
 
