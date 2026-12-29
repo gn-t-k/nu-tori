@@ -2,9 +2,24 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { cloudflareTest, readD1Migrations } from "@cloudflare/vitest-plugin";
 import { exportPKCS8, generateKeyPair } from "jose";
-import { defineConfig } from "vitest/config";
+import { defineConfig, defineProject } from "vitest/config";
 
-export default defineConfig(async () => {
+// タイムゾーンの計算だけは、Node と workerd で ICU の版が違いうるので workerd に残す
+const testsWithoutWorkers = [
+  "src/**/domain/**/!(compute-calendar-day-in-time-zone|compute-utc-offset-seconds).test.ts",
+  "{evals,scripts}/**/*.test.ts",
+];
+
+const nodeProject = defineProject({
+  test: {
+    name: "node",
+    include: testsWithoutWorkers,
+    restoreMocks: true,
+    setupFiles: ["./test/extend-result-matchers.ts"],
+  },
+});
+
+const workersProject = defineProject(async () => {
   const secrets = {
     BETTER_AUTH_SECRET: "test-better-auth-secret-0123456789abcdef",
     APPLE_TEAM_ID: "TEAM000000",
@@ -42,6 +57,9 @@ export default defineConfig(async () => {
       })),
     ],
     test: {
+      name: "workers",
+      include: ["{src,e2e,evals,scripts}/**/*.test.ts"],
+      exclude: testsWithoutWorkers,
       restoreMocks: true,
       // 依存を前もって束ね、テストのファイルごとに送り直すモジュールの数を減らす（#794）
       deps: {
@@ -83,3 +101,5 @@ const listRuntimeBareSpecifiers = (directories: string[]): string[] => {
   }
   return [...specifiers];
 };
+
+export default defineConfig({ test: { projects: [nodeProject, workersProject] } });
