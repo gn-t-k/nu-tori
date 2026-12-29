@@ -48,7 +48,7 @@ export const judgeReplyRubric = async (
           content: renderJudgeInput(
             [
               context.vars.contextText,
-              ...(context.metadata?.found ?? []).map((found) => `前の記録を調べた結果:\n${found}`),
+              ...(context.metadata?.found ?? []).map((found) => `調べた結果:\n${found}`),
             ].join("\n\n"),
             output,
             rubric,

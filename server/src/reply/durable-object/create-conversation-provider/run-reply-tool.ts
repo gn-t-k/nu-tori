@@ -5,13 +5,14 @@ import { isCalendarDay } from "../../../domain/is-calendar-day";
 import { renderIntakeSummary } from "../../domain/render-intake-summary";
 import { renderMealSearchResult } from "../../domain/render-meal-search-result";
 import { renderWeightHistory } from "../../domain/render-weight-history";
+import { renderShopItems } from "../../domain/render-shop-items";
 import type { ReplyLookups } from "../../domain/reply-lookups";
 
-export const runReplyTool = (
+export const runReplyTool = async (
   lookups: ReplyLookups,
   { id, name, input }: Pick<Anthropic.ToolUseBlock, "id" | "name" | "input">,
-): Anthropic.ToolResultBlockParam => {
-  const result = replyToolRunners.find((tool) => tool.name === name)?.run(lookups, input);
+): Promise<Anthropic.ToolResultBlockParam> => {
+  const result = await replyToolRunners.find((tool) => tool.name === name)?.run(lookups, input);
   return {
     type: "tool_result",
     tool_use_id: id,
@@ -30,7 +31,7 @@ const defineReplyTool = <TInput extends z.ZodObject>({
   name: string;
   description: string;
   input: TInput;
-  lookUp: (lookups: ReplyLookups, input: z.output<TInput>) => string;
+  lookUp: (lookups: ReplyLookups, input: z.output<TInput>) => string | Promise<string>;
 }) => ({
   name,
   definition: {
@@ -39,10 +40,10 @@ const defineReplyTool = <TInput extends z.ZodObject>({
     strict: true,
     input_schema: { ...z.toJSONSchema(input), type: "object" },
   } satisfies Anthropic.Tool,
-  run: (lookups: ReplyLookups, given: unknown): ToolResult => {
+  run: async (lookups: ReplyLookups, given: unknown): Promise<ToolResult> => {
     const parsed = input.safeParse(given);
     return parsed.success
-      ? { content: lookUp(lookups, parsed.data) }
+      ? { content: await lookUp(lookups, parsed.data) }
       : { content: z.prettifyError(parsed.error), is_error: true };
   },
 });
@@ -70,7 +71,7 @@ const isListableByDay = ({
   by: string;
 }): boolean => by !== "day" || lastDay < addDays(firstDay, 31);
 
-const replyToolRunners = [
+const recordTools = [
   defineReplyTool({
     name: "search_meals",
     description:
@@ -116,6 +117,30 @@ const replyToolRunners = [
   }),
 ];
 
-export const replyTools: readonly Anthropic.Tool[] = replyToolRunners.map(
-  ({ definition }) => definition,
-);
+const shopItemsTool = defineReplyTool({
+  name: "find_shop_items",
+  description:
+    "外食の店の品と、店が公表している栄養の値を調べる。店の名前を挙げて、何を食べるかや、その店の品のことを相談されたときに使う。品を挙げていなければ、次の食事に使える量に収まる品を選んで返す。",
+  input: z.object({
+    shop: z.string().trim().min(1).describe("店の名前。書かれたとおり"),
+    item: z
+      .string()
+      .trim()
+      .describe(
+        "品を挙げて尋ねられたときの、品の名前。「並盛」「大盛」のような大きさは入れない。挙げていなければ空",
+      ),
+  }),
+  lookUp: async ({ findShopItems }, { shop, item }) =>
+    findShopItems === undefined
+      ? "この店の値は分からない"
+      : renderShopItems(await findShopItems({ shop, item: item === "" ? undefined : item })),
+});
+
+const replyToolRunners = [...recordTools, shopItemsTool];
+
+export const listReplyTools = ({
+  findShopItems,
+}: Pick<ReplyLookups, "findShopItems">): Anthropic.Tool[] =>
+  (findShopItems === undefined ? recordTools : replyToolRunners).map(
+    ({ definition }) => definition,
+  );

@@ -11,6 +11,7 @@ import { advanceMealFeedbacks } from "../meal-feedback/domain/advance-meal-feedb
 import { findMealsAwaitingFeedback } from "../meal-feedback/domain/find-meals-awaiting-feedback";
 import type { MealFeedbackProvider } from "../meal-feedback/domain/meal-feedback-provider";
 import { readPersonalNotes } from "../personal-note-reading/domain/read-personal-notes";
+import type { ListShopMenu } from "../reply/domain/list-shop-menu";
 import { advanceReplies } from "../reply/domain/advance-replies";
 import type { ConversationProvider } from "../reply/domain/conversation-provider";
 import { computeNextReplyJobAt } from "../reply/domain/begin-reply-attempts";
@@ -74,6 +75,7 @@ export const accountAlarmJobs: readonly AlarmJob<
         stores,
         {
           provider: deps.conversationProvider,
+          listShopMenu: deps.listShopMenu,
           armAlarm: deps.armAlarm,
           watchers: deps.replyWatchers,
         },
@@ -159,6 +161,7 @@ type AccountAlarmDeps = {
   estimationProvider: EstimationProvider;
   searchShopItem: SearchShopItem;
   conversationProvider: ConversationProvider;
+  listShopMenu: ListShopMenu | undefined;
   mealFeedbackProvider: MealFeedbackProvider;
   armAlarm: () => Promise<void>;
   replyWatchers: ReplyWatchers;
