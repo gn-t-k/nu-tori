@@ -12,7 +12,8 @@ struct NuToriApp: App {
         WindowGroup {
             if let runtime {
                 RootView(
-                    model: runtime.model, appLockout: runtime.appLockout, camera: runtime.camera
+                    model: runtime.model, timelineCache: runtime.timelineCache,
+                    appLockout: runtime.appLockout, camera: runtime.camera
                 )
                 .modelContainer(runtime.container)
                 #if DEBUG

@@ -75,7 +75,7 @@ public struct TimelineSnapshot: Sendable {
         }
     }
 
-    public enum InitialPull: Sendable {
+    public enum InitialPull: Equatable, Sendable {
         case inProgress
         case completed(startedDay: CalendarDay?)
 

@@ -3,6 +3,7 @@ import type {
   DailyGuideMainReason,
 } from "../../daily-guide/domain/daily-guide";
 import type { DailyGuideAmounts } from "../../daily-guide/domain/daily-guide-amounts";
+import type { DaySituation } from "../../day-situation/domain";
 import type { DayOfWeek } from "../../domain/day-of-week";
 import type { RecordId } from "../../domain/record-id";
 import type { Pace } from "../../goal/domain/compute-pace";
@@ -42,6 +43,7 @@ export type ReplyContextStructuredValues = {
     dishes: readonly ReplyContextDish[];
   }[];
   todayNutrients: ReplyContextNutrients | undefined;
+  daySituation: ReplyContextDaySituation;
   yesterdayMeals: readonly { mealId: RecordId; eatenAt: string; dishNames: readonly string[] }[];
   previousDays: readonly (
     | { calendarDay: string; recorded: false }
@@ -53,6 +55,11 @@ export type ReplyContextStructuredValues = {
   personalNotes: readonly string[];
   correctableMeals: readonly CorrectableMeal[] | undefined;
 };
+
+export type ReplyContextDaySituation = Pick<
+  DaySituation,
+  "unrecordedSlots" | "dayTotal" | "guide" | "upcoming"
+>;
 
 export type ReplyContextGoal = {
   direction: GoalDirection;

@@ -3,6 +3,7 @@ import SwiftUI
 
 struct RootView: View {
     let model: RootModel
+    let timelineCache: TimelineCache
     let appLockout: AppLockout
     let camera: any CameraHardware
 
@@ -99,6 +100,7 @@ struct RootView: View {
             }
         case .loadingTimeline, .timeline:
             TimelineScreenContainer(
+                cache: timelineCache,
                 clock: model.clock,
                 rejectedLines: model.rejectedLines,
                 pendingAppearance: model.pendingAppearance,

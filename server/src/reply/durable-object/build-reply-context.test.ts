@@ -9,6 +9,44 @@ type Records = Parameters<typeof buildReplyContextInAccount>[0];
 
 const replyAlarmAt = (sentAt: string): Date => new Date(Date.parse(sentAt) + 60 * 60 * 1000);
 
+type RecordedMeal = Records["meals"][number];
+
+const answeredAtLunch = "2026-10-10T04:00:00Z";
+
+const riceOf = (kcal: number) =>
+  build.dish("ごはん", [
+    build.ingredient("ごはん", 100, {
+      energy_kcal: kcal,
+      protein_g: 10.4,
+      fat_g: 5,
+      carbohydrate_g: 60,
+    }),
+  ]);
+
+const buildWithDailyGuide = (sentAt: string, meals: readonly RecordedMeal[]) =>
+  buildReplyContextInAccount(
+    build.records({
+      sentText: build.sentText(1, sentAt),
+      meals,
+      goals: [
+        build.goal(20, "2026-10-01", {
+          targetWeightKg: 68,
+          weightChange: { pacePlan: "standard", deadlineOn: "2027-02-01" },
+        }),
+      ],
+      expenditureEstimates: [build.expenditureEstimate(21, "2026-10-01", 2300)],
+      dailyGuides: [
+        build.dailyGuide(
+          22,
+          { goalId: build.id(20), expenditureEstimateId: build.id(21) },
+          "2026-10-01",
+          2000,
+        ),
+      ],
+    }),
+    replyAlarmAt(sentAt),
+  );
+
 describe("返事に渡す文脈の組み立て", () => {
   describe("日の基準", () => {
     describe("ニューヨークで送った文章が、日本時間では翌日に届いたとき", () => {
@@ -481,10 +519,10 @@ describe("返事に渡す文脈の組み立て", () => {
             calendarDay: "2026-10-09",
             recorded: true,
             nutrients: {
-              energyKcal: { type: "exactly", value: 0 },
-              proteinG: { type: "exactly", value: 0 },
-              fatG: { type: "exactly", value: 0 },
-              carbohydrateG: { type: "exactly", value: 0 },
+              energyKcal: { type: "at_least", value: 0 },
+              proteinG: { type: "at_least", value: 0 },
+              fatG: { type: "at_least", value: 0 },
+              carbohydrateG: { type: "at_least", value: 0 },
             },
           },
         ]);
@@ -572,6 +610,71 @@ describe("返事に渡す文脈の組み立て", () => {
         const { structuredValues } = await buildWithMealsAround(answeredAt, false);
 
         expect(structuredValues.correctableMeals).toBeUndefined();
+      });
+    });
+
+    describe("1日の目安があって、朝と昼に食べた日", () => {
+      let breakfast: RecordedMeal;
+      let lunch: RecordedMeal;
+      let lunchSentLater: RecordedMeal;
+      let lunchWithoutIngredients: RecordedMeal;
+      beforeEach(() => {
+        breakfast = build.meal(2, "2026-10-09T23:00:00Z", [riceOf(500.4)]);
+        lunch = build.meal(3, "2026-10-10T03:30:00Z", [riceOf(900.4)]);
+        lunchSentLater = build.meal(
+          3,
+          "2026-10-10T03:30:00Z",
+          lunch.dishes,
+          "2026-10-10T04:01:00Z",
+        );
+        lunchWithoutIngredients = build.meal(3, "2026-10-10T03:30:00Z", [build.dish("カレー", [])]);
+      });
+
+      test("昼に食べたあとは、夜に使える量を判断し、合計を判断と同じ数にすること", async () => {
+        const { daySituation, todayNutrients } = (
+          await buildWithDailyGuide(answeredAtLunch, [breakfast, lunch])
+        ).structuredValues;
+
+        expect(daySituation).toMatchObject({
+          unrecordedSlots: [],
+          dayTotal: { energyKcal: 1401, protein: 21, fat: 10, carbohydrate: 120 },
+          guide: { energyKcal: 2000, protein: 105, fat: 55, carbohydrate: 270 },
+          upcoming: { slots: ["夜"], energy: { usualKcal: 700, allowance: "as_usual" } },
+        });
+        expect(todayNutrients).toMatchObject({
+          energyKcal: { type: "exactly", value: 1401 },
+          proteinG: { type: "exactly", value: 21 },
+        });
+      });
+
+      test("昼の時間に昼の記録がまだ無ければ、昼もこのあとの食事に数えること", async () => {
+        const { daySituation } = (await buildWithDailyGuide(answeredAtLunch, [breakfast]))
+          .structuredValues;
+
+        expect(daySituation).toMatchObject({
+          unrecordedSlots: [],
+          upcoming: { slots: ["昼", "夜"], energy: { usualKcal: 1400, allowance: "as_usual" } },
+        });
+      });
+
+      test("文章を送ったあとに記録した食事を、判断に入れないこと", async () => {
+        const { daySituation } = (
+          await buildWithDailyGuide(answeredAtLunch, [breakfast, lunchSentLater])
+        ).structuredValues;
+
+        expect(daySituation.dayTotal?.energyKcal).toBe(500);
+      });
+
+      test("材料の無い料理があれば、合計の分かる値を「以上」にし、使える量を判断しないこと", async () => {
+        const { daySituation, todayNutrients } = (
+          await buildWithDailyGuide(answeredAtLunch, [breakfast, lunchWithoutIngredients])
+        ).structuredValues;
+
+        expect(daySituation.upcoming.energy).toBeUndefined();
+        expect(todayNutrients?.energyKcal).toEqual({
+          type: "at_least",
+          value: expect.closeTo(500.4),
+        });
       });
     });
 

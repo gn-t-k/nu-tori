@@ -1,3 +1,5 @@
+import { type DaySituationSource, readDaySituationSource } from "../../../day-situation/domain";
+import { computeUtcOffsetSeconds } from "../../../domain/compute-utc-offset-seconds";
 import { computeCalendarDayInTimeZone } from "../../../domain/compute-calendar-day-in-time-zone";
 import type { RecordKindStores } from "../../../domain/record-kind-stores";
 import { millisecondsPerDay } from "../../../domain/milliseconds-per-day";
@@ -43,6 +45,7 @@ export const readReplyContextSource = (
         : undefined,
     })),
     meals: readMealsSentBy(stores, sentText.sentAt, sourceDays),
+    daySource: readDaySourceSentBy(stores, sentText),
     mealFeedbacks: stores.mealFeedback.findWrittenSince(from),
     weightRecords: readWeightRecords(stores, from, now),
     weightTrend: readWeightTrend(stores.weightRecord),
@@ -61,6 +64,18 @@ const sourceDays = Math.max(
   replyContextSpan.previousDayCount + 2,
   Math.ceil(replyContextSpan.windowHours / 24),
 );
+
+const readDaySourceSentBy = (
+  stores: Parameters<typeof readDaySituationSource>[0],
+  { sentAt, timeZone }: SentText,
+): DaySituationSource => {
+  const day = readDaySituationSource(
+    stores,
+    { at: sentAt, utcOffsetSeconds: computeUtcOffsetSeconds(sentAt, timeZone) },
+    sentAt,
+  );
+  return { ...day, meals: day.meals.filter((meal) => meal.sentAt.getTime() <= sentAt.getTime()) };
+};
 
 const readWeightRecords = (
   stores: Pick<RecordKindStores, "weightRecord">,
