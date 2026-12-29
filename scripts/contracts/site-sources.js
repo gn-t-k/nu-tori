@@ -1,4 +1,3 @@
-#!/usr/bin/env node
 "use strict";
 
 const { existsSync, readdirSync, readFileSync, statSync } = require("node:fs");
@@ -7,22 +6,15 @@ const { join, relative } = require("node:path");
 const allowedPublicScripts = ["landing-a.js"];
 const jsonScriptTypes = ["application/json", "application/ld+json"];
 
-const main = () => {
-  const args = process.argv.slice(2);
-  if (args.length > 1) {
-    console.error("使い方: scripts/site-sources [<site のディレクトリ>]");
-    return 2;
-  }
-  const site = args[0] ?? join(__dirname, "../site");
-  const problems = [
+const check = (root) => {
+  const site = join(root, "site");
+  return [
     ...findInlineStylesAndScripts(site),
     ...findPublicScripts(site),
     ...findScreenshotImports(site),
     ...findAnnouncementProblems(site),
     ...findSelfInTests(site),
   ];
-  for (const problem of problems) console.error(problem);
-  return problems.length === 0 ? 0 : 1;
 };
 
 const listFiles = (dir) =>
@@ -117,4 +109,7 @@ const findSelfInTests = (site) =>
       );
     });
 
-process.exitCode = main();
+module.exports = {
+  name: "ページのソースが CSP と書き出しの決まりに沿うか",
+  check,
+};

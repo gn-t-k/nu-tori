@@ -1,21 +1,12 @@
-#!/usr/bin/env node
 "use strict";
 
 const { existsSync, readdirSync, readFileSync } = require("node:fs");
 const { join } = require("node:path");
 
-const main = () => {
-  const args = process.argv.slice(2);
-  if (args.length > 1) {
-    console.error("使い方: scripts/workflow-pipefail [<リポジトリのルート>]");
-    return 2;
-  }
-  const root = args[0] ?? join(__dirname, "..");
+const check = (root) => {
   const dir = join(root, ".github/workflows");
   const names = existsSync(dir) ? readdirSync(dir).filter((name) => /\.ya?ml$/.test(name)).sort() : [];
-  const problems = names.flatMap((name) => findProblems(`.github/workflows/${name}`, readFileSync(join(dir, name), "utf8")));
-  for (const problem of problems) console.error(problem);
-  return problems.length === 0 ? 0 : 1;
+  return names.flatMap((name) => findProblems(`.github/workflows/${name}`, readFileSync(join(dir, name), "utf8")));
 };
 
 const findProblems = (path, text) => {
@@ -59,4 +50,7 @@ const keyLines = (text) => {
   return result;
 };
 
-process.exitCode = main();
+module.exports = {
+  name: "ワークフローの run が pipefail の効く shell で動くか",
+  check,
+};

@@ -1,4 +1,3 @@
-#!/usr/bin/env node
 "use strict";
 
 const { existsSync, readFileSync } = require("node:fs");
@@ -7,19 +6,8 @@ const { join } = require("node:path");
 // GitHub は on の paths で飛ばしたワークフローの必須のチェックを保留のまま残す
 const REQUIRED_WORKFLOWS = [".github/workflows/check.yml"];
 
-const main = () => {
-  const args = process.argv.slice(2);
-  if (args.length > 1) {
-    console.error("使い方: scripts/required-workflow-paths [<リポジトリのルート>]");
-    return 2;
-  }
-  const root = args[0] ?? join(__dirname, "..");
-  const problems = REQUIRED_WORKFLOWS.filter((path) => existsSync(join(root, path))).flatMap((path) =>
-    findProblems(path, readFileSync(join(root, path), "utf8")),
-  );
-  for (const problem of problems) console.error(problem);
-  return problems.length === 0 ? 0 : 1;
-};
+const check = (root) =>
+  REQUIRED_WORKFLOWS.filter((path) => existsSync(join(root, path))).flatMap((path) => findProblems(path, readFileSync(join(root, path), "utf8")));
 
 const findProblems = (path, text) => {
   const problems = [];
@@ -40,4 +28,7 @@ const findProblems = (path, text) => {
   return problems;
 };
 
-process.exitCode = main();
+module.exports = {
+  name: "必須のチェックのワークフローを on の paths で飛ばしていないか",
+  check,
+};

@@ -1,27 +1,14 @@
-#!/usr/bin/env node
 "use strict";
 
 const { existsSync, readFileSync } = require("node:fs");
 const { join } = require("node:path");
-const { readWorkspacePackages } = require("./workspace-packages.js");
+const { readWorkspacePackages } = require("../workspace-packages.js");
 
 const PACKAGES = ["server", "site", "eating-out-server"];
 // @praha/byethrow-oxlint は peer 依存で @praha/byethrow の版を固定する
 const SAME_VERSION_FAMILIES = [/^@praha\/byethrow(-.+)?$/u];
 
-const main = () => {
-  const args = process.argv.slice(2);
-  if (args.length > 1) {
-    console.error("使い方: scripts/package-versions [<リポジトリのルート>]");
-    return 2;
-  }
-  const root = args[0] ?? join(__dirname, "..");
-  const problems = findProblems(root);
-  for (const problem of problems) console.error(problem);
-  return problems.length === 0 ? 0 : 1;
-};
-
-const findProblems = (root) => {
+const check = (root) => {
   const workspaces = PACKAGES.map((name) => readWorkspace(root, name));
   const packages = workspaces.flatMap((workspace) => workspace.packages);
   const problems = [];
@@ -60,4 +47,7 @@ const readWorkspace = (root, name) => {
 
 const dependencies = (manifest) => ({ ...manifest.dependencies, ...manifest.devDependencies, ...manifest.optionalDependencies });
 
-process.exitCode = main();
+module.exports = {
+  name: "server と site と eating-out-server で、2つ以上にある依存と Node・pnpm の版がそろっているか",
+  check,
+};

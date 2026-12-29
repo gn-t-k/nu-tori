@@ -1,4 +1,3 @@
-#!/usr/bin/env node
 "use strict";
 
 const { readdirSync, readFileSync, statSync } = require("node:fs");
@@ -17,23 +16,16 @@ const BINDING_KEYS = {
 };
 const ENHANCED_ERROR_SERIALIZATION_DATE = "2026-04-21";
 
-const main = () => {
-  const args = process.argv.slice(2);
-  if (args.length > 1) {
-    console.error("使い方: scripts/server-config [<リポジトリのルート>]");
-    return 2;
-  }
-  const server = join(args[0] ?? join(__dirname, ".."), "server");
+const check = (root) => {
+  const server = join(root, "server");
   const config = parseJsoncKeepingSlashesInStrings(read(server, "wrangler.jsonc"));
-  const problems = [
+  return [
     ...checkWrangler(config, read(server, "vitest.config.ts")),
     ...checkPackage(JSON.parse(read(server, "package.json"))),
     ...checkOperationIds(JSON.parse(read(server, "openapi.json"))),
     ...checkDurableObjectsWrapped(config, sourceFiles(join(server, "src")).map((file) => readFileSync(file, "utf8"))),
     ...checkTableDesignInMigrations(sqlFiles(server, "durable-object-migrations"), sqlFiles(server, "d1-migrations")),
   ];
-  for (const problem of problems) console.error(problem);
-  return problems.length === 0 ? 0 : 1;
 };
 
 const read = (server, name) => readFileSync(join(server, name), "utf8");
@@ -170,6 +162,13 @@ const parseJsoncKeepingSlashesInStrings = (text) => {
   return JSON.parse(out.replace(/,(\s*[}\]])/g, "$1"));
 };
 
-module.exports = { checkWrangler, checkPackage, checkOperationIds, checkTableDesignInMigrations, checkDurableObjectsWrapped, parseJsoncKeepingSlashesInStrings };
-
-if (require.main === module) process.exitCode = main();
+module.exports = {
+  name: "wrangler.jsonc・vitest.config.ts・package.json と Durable Object の包み方",
+  check,
+  checkWrangler,
+  checkPackage,
+  checkOperationIds,
+  checkTableDesignInMigrations,
+  checkDurableObjectsWrapped,
+  parseJsoncKeepingSlashesInStrings,
+};

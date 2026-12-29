@@ -2,7 +2,7 @@
 
 const assert = require("node:assert/strict");
 const { describe, it, before } = require("node:test");
-const { bundleIdProblems, projectFileListProblems, screenNameProblems, missingUiTestsInVerifyIosMap } = require("./ios-contracts");
+const { bundleIdProblems, projectFileListProblems, screenNameProblems, missingUiTestsInVerifyIosMap } = require("./ios-contracts.js");
 
 const project = (...ids) => ids.map((id) => `\t\t\t\tPRODUCT_BUNDLE_IDENTIFIER = "${id}";\n`).join("");
 const wrangler = (...ids) => ids.map((id) => `    "APPLE_BUNDLE_ID": "${id}",\n`).join("");

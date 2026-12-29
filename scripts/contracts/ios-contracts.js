@@ -1,4 +1,3 @@
-#!/usr/bin/env node
 "use strict";
 
 const { readdirSync, readFileSync } = require("node:fs");
@@ -12,16 +11,10 @@ const RAW_SCREENS = "site/src/app-store-screenshots.ts";
 const UI_TESTS = "ios/NuToriUITests";
 const MAP = ".agents/skills/verify-ios/features";
 
-const main = () => {
-  const args = process.argv.slice(2);
-  if (args.length > 1) {
-    console.error("使い方: scripts/ios-contracts [<リポジトリのルート>]");
-    return 2;
-  }
-  const root = args[0] ?? join(__dirname, "..");
+const check = (root) => {
   const read = (path) => readFileSync(join(root, path), "utf8");
   const project = read(PROJECT);
-  const problems = [
+  return [
     ...bundleIdProblems(project, read(WRANGLER)),
     ...projectFileListProblems(project),
     ...screenNameProblems(read(LISTING_SCENE), read(RAW_SCREENS)),
@@ -30,8 +23,6 @@ const main = () => {
       listFiles(root, UI_TESTS, ".swift").map(read).join("\n"),
     ),
   ];
-  for (const problem of problems) console.error(problem);
-  return problems.length === 0 ? 0 : 1;
 };
 
 const bundleIdProblems = (project, wrangler) => {
@@ -97,6 +88,11 @@ const missingUiTestsInVerifyIosMap = (maps, uiTestSource) => {
   return problems.map((problem) => `${problem}。UI テストを足した・名前を変えた・消したら、地図の行も直す`);
 };
 
-if (require.main === module) process.exitCode = main();
-
-module.exports = { bundleIdProblems, projectFileListProblems, screenNameProblems, missingUiTestsInVerifyIosMap };
+module.exports = {
+  name: "Bundle ID・project.pbxproj・見本の場面の名前・verify-ios の地図の約束",
+  check,
+  bundleIdProblems,
+  projectFileListProblems,
+  screenNameProblems,
+  missingUiTestsInVerifyIosMap,
+};
