@@ -11,7 +11,7 @@ export const privacyPage: SitePage = {
   Content: () => (
     <>
       <h1>nu-tori プライバシーポリシー</h1>
-      <p class="dates">制定日: 2026年9月29日　改定日: 2026年12月29日</p>
+      <p class="dates">制定日: 2026年9月29日　改定日: 2026年12月30日</p>
 
       <p>
         村上玄徳（以下「運営者」）は、iPhone
@@ -286,6 +286,10 @@ export const privacyPage: SitePage = {
         <li>利用規約に同意したことを示す</li>
         <li>
           体重や食事の記録を忘れたときに通知する。食事の通知は、アカウントの画面でいつでも止められます
+        </li>
+        <li>
+          使い始めた日と、食事を記録した日の数から、App Store
+          での評価をお願いするカードを出すかを決める
         </li>
         <li>ヘルスケアと記録をやりとりする</li>
         <li>
