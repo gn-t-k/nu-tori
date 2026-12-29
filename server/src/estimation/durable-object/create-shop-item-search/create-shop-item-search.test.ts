@@ -7,7 +7,7 @@ import { createShopItemSearch } from "./create-shop-item-search";
 
 const query = { shop: "見本屋", item: "見本丼 並盛" };
 
-const found: SearchAnswer = {
+const found: Extract<SearchAnswer, { answer: "found" }> = {
   answer: "found",
   match: "exact",
   items: [
@@ -45,6 +45,16 @@ const found: SearchAnswer = {
   stale: false,
   working: false,
 };
+
+const withOthers = (
+  others: (typeof found)["items"][number]["sizes"][number]["others"],
+): SearchAnswer => ({
+  ...found,
+  items: found.items.map((item) => ({
+    ...item,
+    sizes: item.sizes.map((size) => ({ ...size, others })),
+  })),
+});
 
 const mockEatingOut = (answer: (query: SearchQuery) => Promise<unknown>) => ({
   search: vi.fn<(query: SearchQuery) => Promise<unknown>>(answer),
@@ -101,6 +111,59 @@ describe("外食サーバーの検索", () => {
         expect.objectContaining({ route: "eating_out_search", result: "found" }),
       );
       expect(JSON.stringify(log.mock.calls)).not.toContain("見本");
+    });
+  });
+
+  describe("同じ栄養に当たる欄が2つある品のとき", () => {
+    let eatingOut: ReturnType<typeof mockEatingOut>;
+    beforeEach(() => {
+      eatingOut = mockEatingOut(async () =>
+        withOthers([
+          { nutrient: "食物繊維（総量）", amount: 6, unit: "g" },
+          { nutrient: "食物繊維（水溶性）", amount: 1, unit: "g" },
+          { nutrient: "カルシウム", amount: 120, unit: "mg" },
+        ]),
+      );
+    });
+
+    test("その栄養だけを持たせないこと", async () => {
+      const nutrients = (await createShopItemSearch(eatingOut)(query))?.items[0]?.sizes[0]
+        ?.nutrients;
+
+      expect(nutrients).toMatchObject({ energy_kcal: 650, calcium_mg: 120 });
+      expect(nutrients).not.toHaveProperty("fiber_g");
+    });
+  });
+
+  describe("同じ栄養に当たる2つの欄の、片方だけが使える単位のとき", () => {
+    let eatingOut: ReturnType<typeof mockEatingOut>;
+    beforeEach(() => {
+      eatingOut = mockEatingOut(async () =>
+        withOthers([
+          { nutrient: "食物繊維（総量）", amount: 30, unit: "%" },
+          { nutrient: "食物繊維（水溶性）", amount: 1, unit: "g" },
+        ]),
+      );
+    });
+
+    test("使える単位のほうも持たせないこと", async () => {
+      expect(
+        (await createShopItemSearch(eatingOut)(query))?.items[0]?.sizes[0]?.nutrients,
+      ).not.toHaveProperty("fiber_g");
+    });
+  });
+
+  describe("確かめる期限を過ぎた値のとき", () => {
+    let eatingOut: ReturnType<typeof mockEatingOut>;
+    beforeEach(() => {
+      eatingOut = mockEatingOut(async () => ({ ...found, stale: true }));
+    });
+
+    test("確かめた日を添えて返すこと", async () => {
+      expect(await createShopItemSearch(eatingOut)(query)).toMatchObject({
+        checkedAt: new Date("2026-12-01T00:00:00.000Z"),
+        items: [{ name: "見本丼" }],
+      });
     });
   });
 

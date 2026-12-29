@@ -37,7 +37,7 @@ const toNutrients = ({
   salt,
   others,
 }: AnsweredSize): ShopItemSize["nutrients"] => ({
-  ...Object.fromEntries(others.flatMap(toNutrientEntry)),
+  ...Object.fromEntries(others.filter(isOnlyOneOfItsNutrient).flatMap(toNutrientEntry)),
   energy_kcal: kcal,
   ...(protein === null ? {} : { protein_g: protein }),
   ...(fat === null ? {} : { fat_g: fat }),
@@ -45,12 +45,22 @@ const toNutrients = ({
   ...(salt === null ? {} : { salt_equivalent_g: salt }),
 });
 
-const toNutrientEntry = ({
-  nutrient,
-  amount,
-  unit,
-}: AnsweredSize["others"][number]): [NutrientName, number][] => {
-  const name = nutrientNames.get(nutrient.normalize("NFKC").replaceAll(/\(.*?\)|\s/gu, ""));
+type OtherNutrient = AnsweredSize["others"][number];
+
+// 総量と水溶性のように分けて書かれた栄養は、どちらがその栄養の値か決められない
+const isOnlyOneOfItsNutrient = (
+  { nutrient }: OtherNutrient,
+  _index: number,
+  others: readonly OtherNutrient[],
+): boolean =>
+  others.filter((other) => toNutrientName(other.nutrient) === toNutrientName(nutrient)).length ===
+  1;
+
+const toNutrientName = (nutrient: string): NutrientName | undefined =>
+  nutrientNames.get(nutrient.normalize("NFKC").replaceAll(/\(.*?\)|\s/gu, ""));
+
+const toNutrientEntry = ({ nutrient, amount, unit }: OtherNutrient): [NutrientName, number][] => {
+  const name = toNutrientName(nutrient);
   if (name === undefined) {
     return [];
   }
