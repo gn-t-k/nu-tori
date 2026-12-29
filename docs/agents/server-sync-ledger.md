@@ -16,7 +16,7 @@
 - サーバーが、端末の書き込みと同じ直しを当てるとき（返事が当てる食事の直し）は、記録の変化を書く入口の `appendSyncWrites` に書き込みを渡す
   - 控えは、送った文章を作った要求の続きの位置に書く。`sync_request_logs` に行を足すと、下の「要求の記録」の使い道（最後の要求の版やタイムゾーン）が、端末から届いていない値になる
   - 1つでも断られたら、渡した書き込みを全部巻き戻して失敗を返す
-- 料理か材料の今の値を変える・消す書き込みを足すときは、`commit` の中で `closeMealCorrectionUndo`（`src/ai-utterance/domain/`）を呼び、`src/reply/http/meal-correction.test.ts` の「直したあとに料理が変わったとき」にテストを足す。呼び忘れると、「元に戻す」が使う人の直しを上書きする。食事の時刻の直しと、推定が当たったときは呼ばない
+- 料理の中身を直す書き込み（材料を消すものを含む）は `decideDishEdit`（`src/dish/domain/`）で、料理か食事を消す書き込みは `planDishDeletion`・`planMealDeletion` で決定を作り、`src/reply/http/meal-correction.test.ts` の「直したあとに料理が変わったとき」にテストを足す。使わないと、「元に戻す」が使う人の直しを上書きする。食事の時刻の直しと、推定が当たったときは使わない
 - 書き込みを当てたときに PostHog に送る出来事（食事を受け取った、など）は、`decide` が返す `usageEvents` に載せる
 
 ## 要求の記録
