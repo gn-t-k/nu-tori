@@ -4,7 +4,7 @@ import type { ListingCopy } from "./listing-copy.ts";
 export const appStoreScreenshots: readonly AppStoreScreenshot[] = [
   {
     name: "01",
-    headline: { status: "draft", text: "かんたん入力で記録を習慣に" },
+    headline: { status: "final", text: "かんたん入力で記録を習慣に" },
     emphasis: "記録を習慣に",
     scene: "rough-records",
   },
@@ -22,7 +22,7 @@ export const appStoreScreenshots: readonly AppStoreScreenshot[] = [
   },
   {
     name: "04",
-    headline: { status: "draft", text: "あなたの食べ方を覚えてくれる" },
+    headline: { status: "final", text: "あなたの食べ方を覚えてくれる" },
     emphasis: "覚えてくれる",
     scene: "personal-notes",
   },
