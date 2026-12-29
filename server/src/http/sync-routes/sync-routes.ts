@@ -22,6 +22,21 @@ const queryCount = z.coerce
   .nonnegative()
   .openapi({ param: { required: true } });
 
+const clientStateSchema = createSyncClientStateSchema(queryCount);
+
+const syncChangeSchema = z
+  .object({
+    sequence: z.number().int(),
+    kind: z.string().openapi({
+      description:
+        "知らない種類は読み飛ばす。種類が増えても古い版のアプリの同期が止まらないよう、文字列で持つ",
+      example: "weight_record",
+    }),
+    recordId: z.string(),
+    record: z.record(z.string(), z.unknown()),
+  })
+  .openapi("SyncChange");
+
 const routes = new OpenAPIHono<{ Bindings: Env; Variables: RequestLogVariables }>()
   .openapi(
     createRoute({
@@ -120,7 +135,7 @@ const routes = new OpenAPIHono<{ Bindings: Env; Variables: RequestLogVariables }
       security: [{ session: [] }],
       middleware: [authenticateAccount] as const,
       request: {
-        query: createSyncClientStateSchema(queryCount).extend({
+        query: clientStateSchema.extend({
           afterSequence: queryCount,
         }),
       },
@@ -130,20 +145,7 @@ const routes = new OpenAPIHono<{ Bindings: Env; Variables: RequestLogVariables }
           content: {
             "application/json": {
               schema: z.object({
-                changes: z.array(
-                  z
-                    .object({
-                      sequence: z.number().int(),
-                      kind: z.string().openapi({
-                        description:
-                          "知らない種類は読み飛ばす。種類が増えても古い版のアプリの同期が止まらないよう、文字列で持つ",
-                        example: "weight_record",
-                      }),
-                      recordId: z.string(),
-                      record: z.record(z.string(), z.unknown()),
-                    })
-                    .openapi("SyncChange"),
-                ),
+                changes: z.array(syncChangeSchema),
                 hasMore: z.boolean(),
                 nextAfterSequence: z.number().int(),
                 startedOn: z.string().nullable().openapi({
@@ -175,6 +177,73 @@ const routes = new OpenAPIHono<{ Bindings: Env; Variables: RequestLogVariables }
           hasMore: pulled.hasMore,
           nextAfterSequence: pulled.nextAfterSequence,
           startedOn: pulled.startedOn ?? null,
+        },
+        200,
+      );
+    },
+  )
+  .openapi(
+    createRoute({
+      method: "get",
+      path: "/v1/sync/history",
+      operationId: "pullSyncHistory",
+      summary: "選んだ種類の記録を、最後に変わったのが新しい順に取りに行く",
+      security: [{ session: [] }],
+      middleware: [authenticateAccount] as const,
+      request: {
+        query: z.object({
+          kinds: z
+            .preprocess(
+              (value) => (typeof value === "string" ? [value] : value),
+              z.array(z.string()).nonempty(),
+            )
+            .openapi({
+              type: "array",
+              items: { type: "string" },
+              param: { required: true },
+              description: "取りに行く記録の種類。サーバーの知らない種類は読み飛ばす",
+              example: ["meal", "dish"],
+            }),
+          beforeSequence: queryCount.optional().openapi({
+            param: { required: false },
+            description: "前の応答の nextBeforeSequence。最初は付けない",
+          }),
+          timeZone: clientStateSchema.shape.timeZone,
+        }),
+      },
+      responses: {
+        200: {
+          description:
+            "変更を、記録ごとにまとめて新しい順に最大 500 件。取りに行くあいだに変わった記録は載らないので、/v1/sync/changes の続きで受け取る",
+          content: {
+            "application/json": {
+              schema: z.object({
+                changes: z.array(syncChangeSchema),
+                nextBeforeSequence: z
+                  .number()
+                  .int()
+                  .nullable()
+                  .openapi({ description: "続きが無いとき null" }),
+              }),
+            },
+          },
+        },
+        400: { description: "要求の形が違う" },
+        401: { description: "セッションが無いか、切れている" },
+        429: { description: "回数の歯止めにかかった" },
+      },
+    }),
+    async (c) => {
+      const { kinds, beforeSequence, timeZone } = c.req.valid("query");
+      const pulled = await getAccountDurableObject(c.env, c.var.accountId).pullSyncHistory({
+        kinds,
+        beforeSequence,
+        timeZone,
+      });
+      return c.json(
+        {
+          changes: pulled.changes.map(toSyncChangeResponse),
+          nextBeforeSequence: pulled.nextBeforeSequence ?? null,
         },
         200,
       );

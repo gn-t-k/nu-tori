@@ -11,10 +11,12 @@ import {
   readPostHogCapturedEvents,
 } from "../../observability/testing";
 import { createWeightRecordWrite } from "../../weight-record/http/testing/create-weight-record-write";
+import { updateWeightRecordWrite } from "../../weight-record/http/testing/update-weight-record-write";
 import { weightTrendRecordId } from "../../weight-trend/domain/weight-trend-record-id";
 import { app } from "../app";
 import { enableUsageEventSending } from "./testing/enable-usage-event-sending";
 import { pullSyncChanges, type PullResult } from "./testing/pull-sync-changes";
+import { pullSyncHistory, type PullHistoryResult } from "./testing/pull-sync-history";
 import { withoutAccountWideChanges } from "./testing/without-account-wide-changes";
 import { pushSyncWrites, type PushResults } from "./testing/push-sync-writes";
 import { readRows } from "./testing/read-rows";
@@ -513,6 +515,73 @@ describe("同期", () => {
           });
         });
       });
+    });
+  });
+
+  describe("502 件の体重記録を、新しい順に取りに行ったとき", () => {
+    let written: unknown[];
+    let first: PullHistoryResult;
+    beforeEach(async () => {
+      const writes = Array.from({ length: 502 }, () => createWeightRecordWrite());
+      written = writes.map(({ weightRecord }) => weightRecord["id"]);
+      await pushSyncWrites(sessionToken, { writes: writes.slice(0, 500) });
+      await pushSyncWrites(sessionToken, { writes: writes.slice(500) });
+      first = await (
+        await pullSyncHistory(sessionToken, { kinds: ["weight_record"] })
+      ).json<PullHistoryResult>();
+    });
+
+    test("新しいほうから 500 件を返し、続きがあると添えること", () => {
+      expect(first).toEqual({
+        changes: written
+          .toReversed()
+          .slice(0, 500)
+          .map((recordId) => expect.objectContaining({ kind: "weight_record", recordId })),
+        nextBeforeSequence: expect.any(Number),
+      });
+    });
+
+    describe("続きを取りに行く前に、まだ取っていない記録が変わったとき", () => {
+      let second: PullHistoryResult;
+      let later: PullResult;
+      beforeEach(async () => {
+        await pushSyncWrites(sessionToken, {
+          writes: [updateWeightRecordWrite(String(written[0]))],
+        });
+        second = await (
+          await pullSyncHistory(sessionToken, {
+            kinds: ["weight_record"],
+            beforeSequence: first.nextBeforeSequence ?? 0,
+          })
+        ).json<PullHistoryResult>();
+        later = await (
+          await pullSyncChanges(sessionToken, { afterSequence: first.changes[0]?.sequence ?? 0 })
+        ).json<PullResult>();
+      });
+
+      test("変わっていない残りだけを返し、続きが無いと添えること", () => {
+        expect(second).toEqual({
+          changes: [expect.objectContaining({ recordId: written[1] })],
+          nextBeforeSequence: null,
+        });
+      });
+
+      test("変わった記録は、変更の続きで届くこと", () => {
+        expect(later.changes.map(({ recordId }) => recordId)).toContain(written[0]);
+      });
+    });
+  });
+
+  describe("新しい順に取りに行く要求に、サーバーの知らない種類だけを載せたとき", () => {
+    test("何も返さないこと", async () => {
+      const response = await pullSyncHistory(sessionToken, { kinds: ["unknown_kind"] });
+      expect(await response.json()).toEqual({ changes: [], nextBeforeSequence: null });
+    });
+  });
+
+  describe("新しい順に取りに行く要求に、種類を載せないとき", () => {
+    test("400 を返すこと", async () => {
+      expect((await pullSyncHistory(sessionToken, { kinds: [] })).status).toBe(400);
     });
   });
 

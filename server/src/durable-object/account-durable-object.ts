@@ -66,6 +66,10 @@ export const AccountDurableObject = instrumentDurableObjectWithSentry(
       );
     }
 
+    async pullSyncHistory(request: Parameters<typeof accountRequests.pullSyncHistory>[1]) {
+      return this.answer((stores) => accountRequests.pullSyncHistory(stores, request, new Date()));
+    }
+
     async receiveMealPhoto(request: { photoId: RecordId; photo: ArrayBuffer }) {
       return this.answer((stores) => accountRequests.receiveMealPhoto(stores, request, new Date()));
     }

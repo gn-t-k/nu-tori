@@ -4739,6 +4739,103 @@
         }
       }
     },
+    "/v1/sync/history": {
+      "get": {
+        "operationId": "pullSyncHistory",
+        "summary": "選んだ種類の記録を、最後に変わったのが新しい順に取りに行く",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "description": "取りに行く記録の種類。サーバーの知らない種類は読み飛ばす",
+              "example": [
+                "meal",
+                "dish"
+              ]
+            },
+            "required": true,
+            "description": "取りに行く記録の種類。サーバーの知らない種類は読み飛ばす",
+            "name": "kinds",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "minimum": 0,
+              "description": "前の応答の nextBeforeSequence。最初は付けない"
+            },
+            "required": false,
+            "description": "前の応答の nextBeforeSequence。最初は付けない",
+            "name": "beforeSequence",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64,
+              "description": "読めない名前でも、届いたまま控える",
+              "example": "Asia/Tokyo"
+            },
+            "required": true,
+            "description": "読めない名前でも、届いたまま控える",
+            "name": "timeZone",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "変更を、記録ごとにまとめて新しい順に最大 500 件。取りに行くあいだに変わった記録は載らないので、/v1/sync/changes の続きで受け取る",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "changes": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/SyncChange"
+                      }
+                    },
+                    "nextBeforeSequence": {
+                      "type": [
+                        "integer",
+                        "null"
+                      ],
+                      "description": "続きが無いとき null"
+                    }
+                  },
+                  "required": [
+                    "changes",
+                    "nextBeforeSequence"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "要求の形が違う"
+          },
+          "401": {
+            "description": "セッションが無いか、切れている"
+          },
+          "429": {
+            "description": "回数の歯止めにかかった"
+          }
+        }
+      }
+    },
     "/v1/meal-photos/{photoId}": {
       "put": {
         "operationId": "putMealPhoto",

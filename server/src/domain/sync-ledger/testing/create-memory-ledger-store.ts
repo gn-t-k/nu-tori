@@ -72,5 +72,15 @@ export const createMemoryLedgerStore = <TRecordType extends string>(
       }
       return [...latest.values()].toSorted((a, b) => a.sequence - b.sequence).slice(0, limit);
     },
+    findNewestChangePerRecordOfTypes: (recordTypes, beforeSequence = Infinity, limit) => {
+      const latest = new Map<string, (typeof changes)[number]>();
+      for (const change of changes.filter(({ recordType }) => recordTypes.includes(recordType))) {
+        latest.set(`${change.recordType}:${change.recordId}`, change);
+      }
+      return [...latest.values()]
+        .filter(({ sequence }) => sequence < beforeSequence)
+        .toSorted((a, b) => b.sequence - a.sequence)
+        .slice(0, limit);
+    },
   };
 };
