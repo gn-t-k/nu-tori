@@ -9,6 +9,46 @@ extension HealthSyncEngineTests {
         static let mealId = HealthSyncEngineTests.Nutrition.mealId
         static let dishId = HealthSyncEngineTests.Nutrition.dishId
 
+        @Suite("書き出しの途中で、もう一度書き出すとき")
+        struct OverlappingExports {
+            let store: SyncBoxMock<RecordCacheMock>
+            let healthStore: HealthStoreMock
+            let engine: HealthSyncEngine
+
+            init() throws {
+                store = try SyncBoxMock<RecordCacheMock>.withEstimatedDish()
+                healthStore = .ok()
+                engine = .fixture(healthStore: healthStore, store: store)
+            }
+
+            @Test("同じ料理を同じ版で二度書かないこと")
+            func writesOnce() async throws {
+                healthStore.beforeWritingNutrition { [engine] in
+                    healthStore.beforeWritingNutrition {}
+                    Task { try? await engine.exportNutrition() }
+                    for _ in 0..<100 { await Task.yield() }
+                }
+                try await engine.exportNutrition()
+                try await engine.exportNutrition()
+
+                #expect(healthStore.nutritionWrites.map(\.syncId) == [DishNutrition.dishId])
+            }
+
+            @Test("途中で版の上がった料理は、次の書き出しで書くこと")
+            func writesRevisionMadeDuringExport() async throws {
+                healthStore.beforeWritingNutrition { [store] in
+                    healthStore.beforeWritingNutrition {}
+                    store.cache.putDish(version: 2, energyKcal: 200)
+                }
+                async let first: Void = engine.exportNutrition()
+                async let second: Void = engine.exportNutrition()
+                _ = try await (first, second)
+                try await engine.exportNutrition()
+
+                #expect(healthStore.nutritionWrites.map(\.syncVersion) == [1, 2])
+            }
+        }
+
         @Suite("推定し直しをしていない料理（料理ごとの推定の状態が無い）のとき")
         struct WithoutDishStatus {
             let healthStore: HealthStoreMock

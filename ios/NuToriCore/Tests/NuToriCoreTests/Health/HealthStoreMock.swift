@@ -114,6 +114,10 @@ final class HealthStoreMock: HealthStore, @unchecked Sendable {
         return earliestAuthorizedSampleDateValue
     }
 
+    func beforeWritingNutrition(_ work: @escaping @Sendable () async -> Void) {
+        beforeNutritionWrite = work
+    }
+
     func beforeAnsweringWeightChanges(_ work: @escaping @Sendable () async -> Void) {
         beforeWeightChanges = work
     }
@@ -150,6 +154,7 @@ final class HealthStoreMock: HealthStore, @unchecked Sendable {
     func writeNutrition(_ write: HealthNutritionWrite) async throws {
         try await respond()
         if let nutritionFailure { throw nutritionFailure }
+        await beforeNutritionWrite()
         nutritionWrites.append(write)
     }
 
@@ -212,6 +217,7 @@ final class HealthStoreMock: HealthStore, @unchecked Sendable {
     private var requestStatus: HealthAuthorizationRequestStatus
     private let completesRequest: Bool
     private let isWriteAuthorized: Bool
+    private var beforeNutritionWrite: @Sendable () async -> Void = {}
     private var beforeWeightChanges: @Sendable () async -> Void = {}
     private let earliestAuthorizedSampleDateValue: Date?
     private let changes: HealthChanges

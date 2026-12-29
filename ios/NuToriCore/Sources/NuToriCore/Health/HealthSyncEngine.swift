@@ -115,6 +115,18 @@ public actor HealthSyncEngine {
     }
 
     public func exportNutrition() async throws {
+        try await nutritionExport.startAfterCurrent { try await self.writeNutritionChanges() }
+    }
+
+    private let healthStore: any HealthStore
+    private let store: any SyncBox & RecordCacheReading & HealthSyncStoring & HealthDishWriteStoring
+    private let ownBundleId: String
+    private let timeZone: @Sendable () -> TimeZone
+    private let now: @Sendable () -> Date
+    private let errorReporting: any ErrorReportingSession
+    private let nutritionExport = SharedRun<Void>()
+
+    private func writeNutritionChanges() async throws {
         let authorized = try await healthStore.writeAuthorizedNutrients()
         guard !authorized.isEmpty else { return }
         let changes = try await HealthDishChanges(store: store)
@@ -156,13 +168,6 @@ public actor HealthSyncEngine {
             throw firstFailure
         }
     }
-
-    private let healthStore: any HealthStore
-    private let store: any SyncBox & RecordCacheReading & HealthSyncStoring & HealthDishWriteStoring
-    private let ownBundleId: String
-    private let timeZone: @Sendable () -> TimeZone
-    private let now: @Sendable () -> Date
-    private let errorReporting: any ErrorReportingSession
 
     private func writingCache<T: Sendable>(_ work: () async throws -> T) async throws -> T {
         do {
