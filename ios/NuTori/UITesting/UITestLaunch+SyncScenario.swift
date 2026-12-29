@@ -131,6 +131,9 @@
                 return listingSampleScenario(.estimatesNutritionLabel)
             case .listingSampleTextMeal:
                 return listingSampleScenario(.estimatesText, learnsUsualDishes: true)
+            case .listingSampleBeforeDinner:
+                return listingSampleScenario(
+                    .waitsForCorrection, learnsUsualDishes: true, ateToday: true)
             case .listingSampleBeforeWeighing:
                 return listingSampleScenario(.waitsForCorrection, weighedToday: false)
             case .listingSampleBeforeGoal:

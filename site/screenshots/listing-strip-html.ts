@@ -113,7 +113,7 @@ const scenes: Record<AppStoreScreenshot["scene"], (images: ListingImages) => str
       ),
       cutScreen(
         screens["usual-dishes"],
-        { x: 0, y: 1288, width: 1320, height: 448 },
+        { x: 0, y: 1282, width: 1320, height: 444 },
         { left: 70, top: 2340, width: 1180, radius: 56 },
       ),
     ].join(""),

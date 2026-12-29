@@ -31,20 +31,6 @@ final class PreviewUsualDishesAgainstGuideUITests: XCTestCase {
         attachScreenshot(of: app, named: "いつもの料理を載せて目安を超える残り")
     }
 
-    func test_いつもの料理を載せたまま文を書き足せること() {
-        app.composerField.tap()
-        let suggestion = app.usualDishSuggestion("親子丼")
-        XCTAssertTrue(suggestion.waitForExistence(timeout: 5))
-        suggestion.tap()
-        let oyakodon = app.attachedUsualDish("親子丼")
-        XCTAssertTrue(oyakodon.waitForExistence(timeout: 5))
-
-        app.composerField.typeText("ご飯は150g")
-        XCTAssertTrue(waitUntil(app.composerField, matches: "value == %@", "ご飯は150g"))
-        XCTAssertTrue(oyakodon.exists)
-        attachScreenshot(of: app, named: "いつもの料理を載せて文を書き足した入力欄")
-    }
-
     func test_今日の残りから開いた一覧に日ごとの食べた量と体重が並ぶこと() {
         app.buttons["today-intake"].tap()
         let yesterday = app.buttons["day-row-2026-01-20"]

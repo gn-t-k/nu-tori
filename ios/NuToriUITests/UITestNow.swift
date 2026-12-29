@@ -4,6 +4,7 @@ enum UITestNow {
     case morningBeforeNotice
     case morningAfterNotice
     case listingSampleWednesday
+    case listingSampleWednesdayBeforeDinner
     case listingSampleMondayBeforeWeighing
     case listingSampleGoalSetupDay
     case at(Date)
@@ -13,6 +14,7 @@ enum UITestNow {
         case .morningBeforeNotice: "2026-10-05T06:30"
         case .morningAfterNotice: "2026-10-05T09:00"
         case .listingSampleWednesday: "2026-01-21T09:41"
+        case .listingSampleWednesdayBeforeDinner: "2026-01-21T18:30"
         case .listingSampleMondayBeforeWeighing: "2026-01-19T06:30"
         case .listingSampleGoalSetupDay: "2026-01-05T09:41"
         case .at(let date): Self.launchValueFormatter(in: .current).string(from: date)
