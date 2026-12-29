@@ -4,19 +4,19 @@ import type { ListingCopy } from "./listing-copy.ts";
 export const appStoreScreenshots: readonly AppStoreScreenshot[] = [
   {
     name: "01",
-    headline: { status: "draft", text: "食事の記録は、だいたいでいい" },
-    emphasis: "だいたい",
+    headline: { status: "draft", text: "記録は、正確さより続けること" },
+    emphasis: "続けること",
     scene: "rough-records",
   },
   {
     name: "02",
-    headline: { status: "draft", text: "数字は、アプリがちゃんと調べる" },
-    emphasis: "ちゃんと調べる",
+    headline: { status: "draft", text: "正確さは、アプリの仕事" },
+    emphasis: "アプリの仕事",
     scene: "sources",
   },
   {
     name: "03",
-    headline: { status: "draft", text: "食べていい量は、オーダーメイド" },
+    headline: { status: "draft", text: "続けるほど、オーダーメイドの目安" },
     emphasis: "オーダーメイド",
     scene: "tailored-guide",
   },

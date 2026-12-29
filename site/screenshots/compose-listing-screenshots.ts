@@ -41,11 +41,7 @@ export const composeListingScreenshots = async ({
         "meal-correction": await readScreen("meal-correction"),
         "meal-feedback": await readScreen("meal-feedback"),
       },
-      photos: {
-        curry: await readPhoto("curry"),
-        onigiri: await readPhoto("onigiri"),
-        oyakodon: await readPhoto("oyakodon"),
-      },
+      oyakodonPhoto: await readPhoto("oyakodon"),
     },
     siteCss: await readFile(path.join(publicDirectory, "site.css"), "utf8"),
     fontCss,

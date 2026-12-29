@@ -1,10 +1,8 @@
 import type { AppStoreScreenshot, RawScreenName } from "../src/app-store-screenshots.ts";
 
-export type ListingPhotoName = "curry" | "onigiri" | "oyakodon";
-
 export type ListingImages = {
   screens: Record<RawScreenName, string>;
-  photos: Record<ListingPhotoName, string>;
+  oyakodonPhoto: string;
 };
 
 // App Store の iPhone の 6.9 インチの大きさ
@@ -73,30 +71,41 @@ const cutDish = (
 };
 
 const photoWidth = 800;
-const curryPlate = { centerX: 402, centerY: 305, radiusX: 316, radiusY: 294 };
-const onigiriPlate = { centerX: 290, centerY: 300, radiusX: 270, radiusY: 270 };
 const oyakodonBowl = { centerX: 400, centerY: 278, radiusX: 392, radiusY: 214 };
 
-const dailyGuide = {
-  from: { x: 48, y: 1404, width: 1224, height: 1262 },
-  to: { left: 70, top: 1390, width: 1180, radius: 56 },
-  pfcRowY: 1674,
+const changedGuide = {
+  from: { x: 48, y: 1748, width: 1224, height: 559 },
+  to: { left: 70, top: 2100, width: 1180, radius: 56 },
+  pfcRowY: 1999,
 };
 
 const scenes: Record<AppStoreScreenshot["scene"], (images: ListingImages) => string> = {
-  "rough-records": ({ screens, photos }) =>
+  "rough-records": ({ screens }) =>
     [
-      cutDish(photos.curry, curryPlate, { centerX: 440, centerY: 1090, width: 760 }),
-      cutDish(photos.onigiri, onigiriPlate, { centerX: 940, centerY: 1640, width: 560 }),
       cutScreen(
         screens["text-meal"],
         { x: 252, y: 1799, width: 560, height: 129 },
-        { left: 80, top: 2010, width: 850, radius: 70 },
+        { left: 70, top: 760, width: 850, radius: 70 },
+      ),
+      cutScreen(
+        screens["photo-estimated"],
+        { x: 322, y: 1364, width: 950, height: 938 },
+        { left: 490, top: 1010, width: 760, radius: 56 },
+      ),
+      cutScreen(
+        screens["photo-estimated"],
+        { x: 968, y: 1176, width: 304, height: 150 },
+        { left: 70, top: 1230, width: 360, radius: 56 },
       ),
       cutScreen(
         screens["meal-correction"],
         { x: 664, y: 720, width: 606, height: 129 },
-        { left: 350, top: 2340, width: 900, radius: 70 },
+        { left: 70, top: 1850, width: 900, radius: 70 },
+      ),
+      cutScreen(
+        screens["step-guide"],
+        { x: 48, y: 1338, width: 1224, height: 276 },
+        { left: 70, top: 2270, width: 1180, radius: 56 },
       ),
     ].join(""),
   sources: ({ screens }) =>
@@ -119,15 +128,15 @@ const scenes: Record<AppStoreScreenshot["scene"], (images: ListingImages) => str
   "tailored-guide": ({ screens }) =>
     [
       cutScreen(
-        screens["step-guide"],
-        { x: 48, y: 1740, width: 1224, height: 576 },
+        screens["daily-guide"],
+        { x: 48, y: 1404, width: 1224, height: 1262 },
         { left: 70, top: 760, width: 1180, radius: 56 },
       ),
-      cutScreen(screens["daily-guide"], dailyGuide.from, dailyGuide.to),
+      cutScreen(screens["step-guide"], changedGuide.from, changedGuide.to),
     ].join(""),
-  feedback: ({ screens, photos }) =>
+  feedback: ({ screens, oyakodonPhoto }) =>
     [
-      cutDish(photos.oyakodon, oyakodonBowl, { centerX: 660, centerY: 1260, width: 1120 }),
+      cutDish(oyakodonPhoto, oyakodonBowl, { centerX: 660, centerY: 1260, width: 1120 }),
       cutScreen(
         screens["meal-feedback"],
         { x: 322, y: 1582, width: 950, height: 252 },
@@ -139,19 +148,18 @@ const scenes: Record<AppStoreScreenshot["scene"], (images: ListingImages) => str
         { left: 70, top: 1890, width: 1180, radius: 56 },
       ),
     ].join(""),
-  "written-meal": ({ screens, photos }) =>
+  "written-meal": ({ screens }) =>
     [
       cutScreen(
         screens["text-meal"],
         { x: 242, y: 1798, width: 1030, height: 512 },
-        { left: 130, top: 780, width: 1060, radius: 56 },
+        { left: 70, top: 860, width: 1180, radius: 56 },
       ),
       cutScreen(
         screens["meal-correction"],
         { x: 0, y: 670, width: 1320, height: 700 },
-        { left: 70, top: 1420, width: 1180, radius: 56 },
+        { left: 70, top: 1600, width: 1180, radius: 56 },
       ),
-      cutDish(photos.curry, curryPlate, { centerX: 660, centerY: 2700, width: 1080 }),
     ].join(""),
   goal: ({ screens }) =>
     cutScreen(
@@ -183,7 +191,7 @@ const flowLines = () => {
   const end = 2 * listingScreenshotWidth + 160;
   const settledAt = 1700;
   const startY = 1600;
-  const { from, to, pfcRowY } = dailyGuide;
+  const { from, to, pfcRowY } = changedGuide;
   const guidePfcY = to.top + (pfcRowY - from.y) * (to.width / from.width);
   const polygons = ["--protein", "--fat", "--carbohydrate"].map((color, order) => {
     const upper: string[] = [];
