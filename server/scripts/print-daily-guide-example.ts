@@ -97,7 +97,11 @@ for (let week = 0; week < weeks; week++) {
       ...priorWeights,
       ...days.map(({ calendarDay, weightKg }) => ({ calendarDay, weightKg })),
     ],
-    recordedEnergyIntakes: days.map(({ calendarDay, kcal }) => ({ calendarDay, kcal })),
+    recordedEnergyIntakes: days.map(({ calendarDay, kcal }) => ({
+      calendarDay,
+      kcal,
+      kcalOfMainSlots: {},
+    })),
   });
   if (judgement.type !== "reviewable") throw new Error(JSON.stringify(judgement));
   if (judgement.weightChangeDayCount !== daysPerWeek) {
