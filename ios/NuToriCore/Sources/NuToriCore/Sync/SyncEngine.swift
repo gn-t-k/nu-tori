@@ -861,6 +861,17 @@ public actor SyncEngine {
     }
 
     private func pullChanges() async throws -> SyncResult.StopReason? {
+        do {
+            let stoppedBy = try await pullPages()
+            await store.showHeld()
+            return stoppedBy
+        } catch {
+            await store.showHeld()
+            throw error
+        }
+    }
+
+    private func pullPages() async throws -> SyncResult.StopReason? {
         var state = try await syncStateReadingCurrentKinds()
         while true {
             let clientState = await clientState(pendingWrites: try await store.pendingEntries())
@@ -895,7 +906,8 @@ public actor SyncEngine {
                 )
                 try await writingCache {
                     try await store.apply(
-                        SyncBoxResult(kindChanges: ownedChanges, syncState: state))
+                        SyncBoxResult(kindChanges: ownedChanges, syncState: state),
+                        showingOnly: Self.kindsShownBeforePullEnds(in: page.changes))
                 }
                 await discardPhotos(ofDeletedMealsIn: page.changes)
                 exportToHealth(revised)
@@ -911,6 +923,10 @@ public actor SyncEngine {
                 return .rateLimited
             }
         }
+    }
+
+    private static func kindsShownBeforePullEnds(in changes: [SyncChange]) -> Set<RecordKindName> {
+        MealSyncing().current(from: changes).removedMealIds.isEmpty ? [.notice] : [.notice, .meal]
     }
 
     private func syncStateReadingCurrentKinds() async throws -> SyncState {
