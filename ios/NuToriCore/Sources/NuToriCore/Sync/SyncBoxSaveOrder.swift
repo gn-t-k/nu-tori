@@ -35,9 +35,8 @@ public enum SyncBoxSaveOrder {
             guard let kind = kinds.kind(named: group.kind) else {
                 throw UnknownRecordKindError.notRegistered(group.kind)
             }
-            for start in stride(from: 0, to: group.changes.count, by: batchSize) {
-                let end = min(start + batchSize, group.changes.count)
-                batches.append((kind, Array(group.changes[start..<end])))
+            for batch in group.batches(ofAtMost: batchSize) {
+                batches.append((kind, batch.changes))
             }
         }
         for (index, batch) in batches.enumerated() {
