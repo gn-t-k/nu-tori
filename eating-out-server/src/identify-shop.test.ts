@@ -209,10 +209,10 @@ describe("知らない呼び名の見分け", () => {
       expect(await lookUp("みほん")).toMatchObject(foundAt("見本食堂"));
     });
 
-    test("AI には、公式のドメインがある店の正式な名前と、聞かれた言葉だけを渡すこと", async () => {
+    test("AI には、公式のドメインがある店の正式な名前と、字をそろえた呼び名だけを渡すこと", async () => {
       await lookUp("カフェ 駅前店");
       expect(identify).toHaveBeenCalledWith(
-        { registeredNames: ["見本カフェ"], words: "カフェ 駅前店" },
+        { registeredNames: ["見本カフェ"], words: "カフェ駅前店" },
         expect.any(AbortSignal),
       );
     });

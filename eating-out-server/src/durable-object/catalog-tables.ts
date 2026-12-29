@@ -219,7 +219,6 @@ const lookups = sqliteTable(
     id: integer("id").primaryKey(),
     nameKey: text("name_key").notNull(),
     startedAt: integer("started_at", { mode: "timestamp_ms" }).notNull(),
-    words: text("words"),
   },
   (table) => [
     index("lookups_name_key").on(table.nameKey),

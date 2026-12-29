@@ -29,7 +29,7 @@ import { catalogMigrations } from "./catalog-migrations";
 import { catalogTables } from "./catalog-tables";
 import { createMenuRechecker, type MenuRechecker } from "./create-menu-rechecker";
 import { type AnswerUnknownShop, createUnknownShopAnswerer } from "./create-unknown-shop-answerer";
-import { findUnfinishedLookupWords, type StartedLookup } from "./find-unfinished-lookup-words";
+import { findUnfinishedNameKey, type StartedLookup } from "./find-unfinished-name-key";
 import type { StartedRecheck } from "./find-unfinished-recheck";
 import { forgetName } from "./forget-name";
 import { gatherStoppableShop } from "./gather-stoppable-shop";
@@ -144,7 +144,7 @@ class CatalogDurableObjectBase extends DurableObject<Env & AnthropicKey> {
 
   recordLookupFailure(started: StartedLookup): void {
     const db = drizzle(this.ctx.storage);
-    if (findUnfinishedLookupWords(db, started) === undefined) return;
+    if (findUnfinishedNameKey(db, started) === undefined) return;
     const { lookupId } = started;
     db.insert(lookupMisses)
       .values({ lookupId, reason: "source_error", missedAt: new Date() })

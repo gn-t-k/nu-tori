@@ -2,7 +2,7 @@ import { instrumentWorkflowWithSentry } from "@sentry/cloudflare";
 import { WorkflowEntrypoint, type WorkflowEvent, type WorkflowStep } from "cloudflare:workers";
 import { type AnthropicKey, createShopIdentifier } from "../anthropic/create-shop-identifier";
 import type { IdentificationOutcome } from "../domain/identification-outcome";
-import type { StartedLookup } from "../durable-object/find-unfinished-lookup-words";
+import type { StartedLookup } from "../durable-object/find-unfinished-name-key";
 import { getCatalogDurableObject } from "../durable-object/get-catalog-durable-object";
 import { createSentryOptions } from "../observability/create-sentry-options";
 import { reportException } from "../observability/report-exception";
@@ -36,13 +36,15 @@ const identifyShop = async (
   if (identifier === undefined) return "failed";
   const begun = await getCatalogDurableObject(env).beginIdentification(started, identifier.model);
   if (begun === undefined) return "settled";
-  const { aiCallId, request } = begun;
+  const { aiCallId, nameKey, registeredNames } = begun;
   const signal = AbortSignal.timeout(timeLimitMs);
-  const identification = await identifier.identify(request, signal).catch(reportFailure);
+  const identification = await identifier
+    .identify({ registeredNames, words: nameKey }, signal)
+    .catch(reportFailure);
   if (identification === "failed") return "failed";
   return getCatalogDurableObject(env).finishIdentification(started, {
     aiCallId,
-    words: request.words,
+    nameKey,
     identification:
       signal.aborted && identification.result === "answered"
         ? { result: "failed", errorType: "aborted", usage: identification.usage }

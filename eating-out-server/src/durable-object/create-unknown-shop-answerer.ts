@@ -44,7 +44,7 @@ export const createUnknownShopAnswerer = (
     if (runningNameKeys.length >= maximumRunning.lookups) return pending;
     const { id: lookupId } = db
       .insert(lookups)
-      .values({ nameKey, startedAt: now, words })
+      .values({ nameKey, startedAt: now })
       .returning()
       .get();
     startWorkflow(ctx, env.LOOK_UP_SHOP, { lookupId, startedAt: now.getTime() });

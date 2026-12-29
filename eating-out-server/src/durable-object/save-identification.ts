@@ -6,21 +6,21 @@ import type { IdentificationOutcome } from "../domain/identification-outcome";
 import type { Identification } from "../domain/shop-identifier";
 import { reportProblem } from "../observability/report-problem";
 import { catalogTables } from "./catalog-tables";
-import { findUnfinishedLookupWords, type StartedLookup } from "./find-unfinished-lookup-words";
+import { findUnfinishedNameKey, type StartedLookup } from "./find-unfinished-name-key";
 import { saveIdentifiedShops } from "./save-identified-shops";
 
 const { aiCallUsages } = catalogTables;
 
 export type FinishedIdentification = {
   aiCallId: number;
-  words: string;
+  nameKey: string;
   identification: Identification;
 };
 
 export const saveIdentification = (
   storage: DurableObjectStorage,
   started: StartedLookup,
-  { aiCallId, words, identification }: FinishedIdentification,
+  { aiCallId, nameKey, identification }: FinishedIdentification,
   now: Date,
 ): IdentificationOutcome => {
   const db = drizzle(storage);
@@ -43,9 +43,9 @@ export const saveIdentification = (
         return "failed";
       }
       storage.transactionSync(() => {
-        if (findUnfinishedLookupWords(db, started) !== words) return;
+        if (findUnfinishedNameKey(db, started) !== nameKey) return;
         const { lookupId } = started;
-        saveIdentifiedShops(db, { lookupId, words, identified }, now);
+        saveIdentifiedShops(db, { lookupId, nameKey, identified }, now);
       });
       return "settled";
     })
