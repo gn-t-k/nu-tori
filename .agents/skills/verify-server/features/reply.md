@@ -39,7 +39,7 @@ Preconditions:
 - **細かい栄養を尋ねる。** 食事の文章の推定ができたあとに「今日の食物繊維はどれくらい？」を送る。返事の数字が、`docs/agents/shared-rules.md` の「栄養の合計」の数え方で `fiber_g` を足した値と合い、`mealIds` にその食事の ID がある
 - **使い方を尋ねる。** 「体重はどうやって記録するの？」を送る。返事が、入力欄の「体重を記録」の丸を押すことを案内する
 - **次の食事を尋ねる。** 目標を決めた別のアカウントで、送る場所が朝（4:00〜10:30）になる `timeZone` を選び、「朝にサラダチキン2つとカツサンド2つを食べた」を送る。ひとことが届いたあと、同じ `timeZone` で「お昼は何を食べるのがいい？」を送る。返事が昼食を提案し、ひとことと同じく軽めがよいと伝え、「ゆとり」「余裕」と書かない
-- **前の食事を尋ねる。** `eatenAt` を10日前と20日前にした食事を `create_meal` で1つずつ送り、推定ができたあとに「最後に<20日前の食事の料理>を食べたのはいつ？」と「最後にうなぎを食べたのはいつ？」を送る。1つめの返事は20日前の日付を答え、2つめは記録に見当たらないと答える。どちらも、見守る要求で流れた本文と、届いた返事の本文が同じ
+- **前の食事を尋ねる。** `eatenAt` を20日前にした食事を、`entryMethod` を `picked` にした `create_meal` と写真の控え（[食事の記録と推定](./meal-estimation.md) の「撮っておいた写真。」）で送り、推定ができたあとに「最後に<その料理>を食べたのはいつ？」と「最後にうなぎを食べたのはいつ？」を送る。1つめの返事は20日前の日付を答え、2つめは記録に見当たらないと答える。どちらも、見守る要求で流れた本文と、届いた返事の本文が同じ
 - **書いて直す。** 食事の文章の推定ができたあとに、`"showsMealCorrections":true` を `create_sent_text` の書き込みに足して（`sentText` の外）「半分残した」を送る。`classification` が `conversation` になり、`$t` に応える `ai_utterance` の `mealCorrections` に、その食事の料理の `dish_quantity` が並ぶ。同じ取りに行く応答で、`dish` の `quantity` が `toQuantity` に、材料の量が同じ割合に変わっている。`showsMealCorrections` を付けずに送った文章への返事は、`mealCorrections` が空で、記録も変わらない
 - **違う単位で直す。** 材料の単位が `g` でない食事（「納豆ご飯を食べた」のご飯が `膳` や `杯` になった回）に、「書いて直す。」と同じ形で「ご飯は200g」を送る（記録がもう 200 g なら、違う量にする）。`ingredient_quantity` の `toQuantity` に、その材料の `edibleGramsPerUnit` を掛けると約 200 になる
 - **元に戻す。** 「書いて直す。」の返事は、`mealCorrectionsUndo` が `available`。`$D push "$run" reply "[{\"type\":\"undo_meal_corrections\",\"aiUtteranceId\":\"<ai_utterance の id>\"}]"` を送ると、直した `dish` が消え、同じ `mealId` に、直す前と同じ名前・量・材料の `dish` が新しい ID で届き、`mealCorrectionsUndo` が `undone` になる。もう一度送っても `applied` で、料理は増えない。「<料理の名前>は食べてない」（`dish_deletion`）でも同じ
