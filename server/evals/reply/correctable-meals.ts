@@ -2,10 +2,12 @@ import { recordIdSchema } from "../../src/domain/record-id";
 import type { CorrectableMeal } from "../../src/reply/domain/correctable-meal";
 import { evalMealId } from "./eval-meal-id";
 
-type Quantified = readonly [name: string, value: number, unit: string];
+type Dish = readonly [name: string, value: number, unit: string];
+
+type Ingredient = Dish | readonly [...Dish, gramsPerUnit: number];
 
 type Meal = Pick<CorrectableMeal, "mealId" | "day" | "eatenAt"> & {
-  dishes: readonly { dish: Quantified; ingredients: readonly Quantified[] }[];
+  dishes: readonly { dish: Dish; ingredients: readonly Ingredient[] }[];
 };
 
 const numbered = (meals: readonly Meal[]): CorrectableMeal[] => {
@@ -26,16 +28,23 @@ const numbered = (meals: readonly Meal[]): CorrectableMeal[] => {
         number,
         dishId,
         name,
-        quantity: { value, unit },
-        ingredients: ingredients.map(([ingredientName, ingredientValue, ingredientUnit]) => {
-          const { number: ingredientNumber, id: ingredientId } = next();
-          return {
-            number: ingredientNumber,
-            ingredientId,
-            name: ingredientName,
-            quantity: { value: ingredientValue, unit: ingredientUnit },
-          };
-        }),
+        quantity: {
+          value,
+          unit,
+          gramsPerUnit:
+            ingredients.reduce((sum, [, amount, , grams = 1]) => sum + amount * grams, 0) / value,
+        },
+        ingredients: ingredients.map(
+          ([ingredientName, ingredientValue, ingredientUnit, gramsPerUnit = 1]) => {
+            const { number: ingredientNumber, id: ingredientId } = next();
+            return {
+              number: ingredientNumber,
+              ingredientId,
+              name: ingredientName,
+              quantity: { value: ingredientValue, unit: ingredientUnit, gramsPerUnit },
+            };
+          },
+        ),
       };
     });
     return { ...meal, dishes, dishVersions: dishes.map(({ dishId }) => ({ dishId, version: 1 })) };
@@ -62,7 +71,7 @@ const richDay: readonly CorrectableMeal[] = numbered([
         ingredients: [
           ["ご飯", 200, "g"],
           ["鶏もも肉", 80, "g"],
-          ["卵", 1.5, "個"],
+          ["卵", 1.5, "個", 50],
         ],
       },
     ],
@@ -77,7 +86,7 @@ const richDay: readonly CorrectableMeal[] = numbered([
         ingredients: [
           ["中華麺", 220, "g"],
           ["スープ", 350, "g"],
-          ["チャーシュー", 2, "枚"],
+          ["チャーシュー", 2, "枚", 15],
         ],
       },
     ],
@@ -90,8 +99,8 @@ const richDay: readonly CorrectableMeal[] = numbered([
       {
         dish: ["納豆ごはん", 1, "杯"],
         ingredients: [
-          ["ご飯", 150, "g"],
-          ["納豆", 1, "パック"],
+          ["ご飯", 1, "膳", 160],
+          ["納豆", 1, "パック", 45],
         ],
       },
       {
@@ -129,7 +138,7 @@ const richDay: readonly CorrectableMeal[] = numbered([
     mealId: evalMealId(113),
     day: "today",
     eatenAt: "2026-10-10T15:20",
-    dishes: [{ dish: ["プロテインバー", 1, "本"], ingredients: [["プロテインバー", 1, "本"]] }],
+    dishes: [{ dish: ["プロテインバー", 1, "本"], ingredients: [["プロテインバー", 1, "本", 45]] }],
   },
   {
     mealId: evalMealId(114),

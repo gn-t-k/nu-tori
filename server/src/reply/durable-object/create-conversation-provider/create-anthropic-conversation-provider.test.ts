@@ -642,7 +642,7 @@ describe("Anthropic の読み分けと返事の提供元", () => {
       test("番号と、掛ける分数・量・名前・削除を読むこと", async () => {
         const corrections = [
           { number: 1, name: "親子丼", change: "multiply", numerator: 1, denominator: 2 },
-          { number: 2, name: "ご飯", change: "set", quantity: 250 },
+          { number: 2, name: "ご飯", change: "set", quantity: 250, unit: "g" },
           { number: 3, name: "唐揚げ", change: "rename", toName: "竜田揚げ" },
           { number: 4, name: "漬物", change: "remove" },
         ];
