@@ -448,6 +448,55 @@ describe("同期の帳簿", () => {
       });
     });
 
+    describe("今の値をまとめて読む種類に、値のある記録と消えた記録が混ざるとき", () => {
+      let pulled: ReturnType<TestLedger["pull"]>;
+      let batches: (readonly RecordId[])[];
+
+      beforeEach(() => {
+        batches = [];
+        const recordStore = createMemoryTestRecordStore(operations);
+        const batchLedger = createSyncLedger<
+          "test_record" | "test_child" | "test_follower" | "other",
+          "test_record" | "test_child" | "test_follower",
+          TestRecordWrite | OtherWrite,
+          number
+        >(ledgerStore, [
+          {
+            ...createTestRecordKind(recordStore, childStore),
+            findMany: (recordIds) => {
+              batches.push(recordIds);
+              return new Map(
+                recordIds.flatMap((recordId) => {
+                  const value = recordStore.find(recordId);
+                  return value === undefined ? [] : [[recordId, value]];
+                }),
+              );
+            },
+          },
+          createTestChildKind(childStore),
+        ]);
+        batchLedger.push(
+          pushRequest([
+            create("write-1", record1, 1),
+            create("write-2", record2),
+            { id: "write-3", type: "delete_test_record", recordId: record2 },
+          ]),
+        );
+        pulled = batchLedger.pull(pullRequest(0));
+      });
+
+      test("変更の順に、値と削除の印を返すこと", () => {
+        expect(pulled.changes.map(({ recordId, current }) => ({ recordId, current }))).toEqual([
+          { recordId: record1, current: { status: "value", value: 1 } },
+          { recordId: record2, current: { status: "deleted" } },
+        ]);
+      });
+
+      test("その種類の記録を1回で読むこと", () => {
+        expect(batches).toEqual([[record1, record2]]);
+      });
+    });
+
     describe("書き込みがほかの種類の記録の変更を足したとき", () => {
       let pulled: ReturnType<TestLedger["pull"]>;
 

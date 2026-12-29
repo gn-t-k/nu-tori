@@ -1,7 +1,7 @@
 import { and, asc, between, eq, gte, inArray, max, min, or } from "drizzle-orm";
 import type { DrizzleSqliteDODatabase } from "drizzle-orm/durable-sqlite";
 import type { RecordId } from "../../domain/record-id";
-import { findLatestCorrection } from "../../durable-object/find-latest-correction";
+import { findLatestCorrections } from "../../durable-object/find-latest-corrections";
 import { removeCorrectionsOfRecord } from "../../durable-object/remove-corrections-of-record";
 import { syncLedgerTables } from "../../durable-object/sync-ledger-tables";
 import { sentTextTables } from "../../sent-text/durable-object/sent-text-tables";
@@ -239,10 +239,10 @@ const findCurrentEatenAt = (
   id: RecordId,
   createdEatenAt: Date,
 ): Date =>
-  findLatestCorrection(db, mealEatenAtCorrections, "eatenAt", {
+  findLatestCorrections(db, mealEatenAtCorrections, "eatenAt", {
     recordType: "meal",
-    recordId: id,
-  })?.value ??
+    recordIds: [id],
+  }).get(id)?.value ??
   db
     .select({ eatenAt: mealEatenAtEstimations.eatenAt })
     .from(mealEatenAtEstimations)

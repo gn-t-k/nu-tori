@@ -4,8 +4,10 @@ import { formatLocalDateTime } from "../../domain/format-local-date-time";
 import type { RecordId } from "../../domain/record-id";
 import type { RecordKindStores } from "../../domain/record-kind-stores";
 import { keepsOnlyAddedIngredients } from "../../dish-estimation-status/domain/keeps-only-added-ingredients";
+import type { DishEstimationStatus } from "../../dish-estimation-status/domain/dish-estimation-status";
 import { readDishEstimationStatus } from "../../dish-estimation-status/domain/read-dish-estimation-status";
 import { computeNutrientTotal } from "../../ingredient/domain/compute-nutrient-total";
+import type { Ingredient } from "../../ingredient/domain/ingredient";
 import type { NutrientAmount } from "../../ingredient/domain/nutrient-amount";
 import { computeMealEstimationStatus } from "../../meal-estimation-status/domain/compute-meal-estimation-status";
 import { computeMealSlot } from "../../meal/domain/meal-slot";
@@ -23,13 +25,23 @@ export const readRecordedEnergyIntakes = (
 ): RecordedEnergyIntake[] => {
   const intakeOfDays = new Map<string, RecordedEnergyIntake>();
   const daysWithUnknownEnergy = new Set<string>();
-  for (const mealId of stores.meal.findIdsSentOrEatenSince(since)) {
+  const mealsWithDishIds = stores.meal
+    .findIdsSentOrEatenSince(since)
+    .map((mealId) => ({ mealId, dishIds: stores.dish.findIdsOfMeal(mealId) }));
+  const ingredientsOfDishes = stores.ingredient.findCurrentOfDishes(
+    mealsWithDishIds.flatMap(({ dishIds }) => dishIds),
+  );
+  for (const { mealId, dishIds } of mealsWithDishIds) {
     const meal = stores.meal.find(mealId);
     if (meal === undefined) {
       continue;
     }
     const calendarDay = computeCalendarDay(meal.eatenAt, meal.eatenAtUtcOffsetSeconds);
-    const energy = readMealEnergy(stores, mealId);
+    const energy = readMealEnergy(
+      stores,
+      mealId,
+      dishIds.map((dishId) => ({ dishId, ingredients: ingredientsOfDishes.get(dishId) ?? [] })),
+    );
     if (energy.type === "exactly") {
       const intake = intakeOfDays.get(calendarDay) ?? { calendarDay, kcal: 0, kcalOfMainSlots: {} };
       const slot = computeMealSlot(
@@ -55,22 +67,23 @@ export const readRecordedEnergyIntakes = (
   );
 };
 
-const readMealEnergy = (stores: RecordedEnergyIntakeStores, mealId: RecordId): NutrientAmount => {
+const readMealEnergy = (
+  stores: RecordedEnergyIntakeStores,
+  mealId: RecordId,
+  dishesOfMeal: readonly { dishId: RecordId; ingredients: readonly Ingredient[] }[],
+): NutrientAmount => {
   const status = computeMealEstimationStatus(stores.mealEstimationStatus, mealId);
-  const dishes = stores.dish.findIdsOfMeal(mealId).map((dishId) => ({
-    dishId,
-    ingredients: stores.ingredient.findCurrentIdsOfDish(dishId).flatMap((ingredientId) => {
-      const ingredient = stores.ingredient.find(ingredientId);
-      return ingredient === undefined ? [] : [ingredient];
-    }),
+  const dishes = dishesOfMeal.map(({ dishId, ingredients }) => ({
+    status: readDishEstimationStatus(stores.dishEstimationStatus, dishId),
+    ingredients,
   }));
   if (
     isAwaitingMealEstimation(status) ||
     (status === "failed" && dishes.length === 0) ||
     dishes.some(
-      ({ dishId, ingredients }) =>
-        isDishEnergyUnknown(stores, dishId) ||
-        keepsOnlyAddedIngredients(stores.dishEstimationStatus, dishId, ingredients.length),
+      ({ status: dishStatus, ingredients }) =>
+        isDishEnergyUnknown(dishStatus) ||
+        keepsOnlyAddedIngredients(dishStatus, ingredients.length),
     )
   ) {
     return { type: "unknown" };
@@ -81,8 +94,8 @@ const readMealEnergy = (stores: RecordedEnergyIntakeStores, mealId: RecordId): N
   );
 };
 
-const isDishEnergyUnknown = (stores: RecordedEnergyIntakeStores, dishId: RecordId): boolean =>
-  match(readDishEstimationStatus(stores.dishEstimationStatus, dishId)?.status)
+const isDishEnergyUnknown = (status: DishEstimationStatus | undefined): boolean =>
+  match(status?.status)
     .with("estimating", "deferred_to_next_day", "awaiting_subscription", "failed", () => true)
     .with("estimated", "no_dishes", undefined, () => false)
     .exhaustive();

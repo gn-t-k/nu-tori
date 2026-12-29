@@ -2,59 +2,59 @@ import { match } from "ts-pattern";
 import { dishAwaitsReestimation } from "../../dish-estimation-status/domain/dish-awaits-reestimation";
 import { hasFailedDishEstimation } from "../../dish-estimation-status/domain/has-failed-dish-estimation";
 import { keepsOnlyAddedIngredients } from "../../dish-estimation-status/domain/keeps-only-added-ingredients";
+import { readDishEstimationStatus } from "../../dish-estimation-status/domain/read-dish-estimation-status";
 import type { RecordId } from "../../domain/record-id";
 import type { RecordKindStores } from "../../domain/record-kind-stores";
 import { computeMealEstimationStatus } from "../../meal-estimation-status/domain/compute-meal-estimation-status";
 import type { MealEstimationStatus } from "../../meal-estimation-status/domain/meal-estimation-status";
 import type { MealContents, MealEstimationProgress } from "./meal-contents";
 
+type MealContentsStores = Pick<
+  RecordKindStores,
+  "meal" | "mealEstimationStatus" | "dish" | "dishEstimationStatus" | "ingredient"
+>;
+
 export const readMealContents = (
-  stores: Pick<
-    RecordKindStores,
-    "meal" | "mealEstimationStatus" | "dish" | "dishEstimationStatus" | "ingredient"
-  >,
+  stores: MealContentsStores,
   mealId: RecordId,
-): MealContents | undefined => {
-  const meal = stores.meal.find(mealId);
-  if (meal === undefined) {
-    return undefined;
-  }
-  const dishIds = stores.dish.findIdsOfMeal(mealId);
-  const dishes = dishIds
-    .flatMap((dishId) => {
-      const dish = stores.dish.find(dishId);
-      return dish === undefined ? [] : [dish];
-    })
-    .toSorted((a, b) => a.positionInMeal - b.positionInMeal || a.id.localeCompare(b.id))
-    .map((dish) => {
-      const ingredients = stores.ingredient
-        .findCurrentIdsOfDish(dish.id)
-        .flatMap((ingredientId) => {
-          const ingredient = stores.ingredient.find(ingredientId);
-          return ingredient === undefined ? [] : [ingredient];
-        })
-        .toSorted((a, b) => a.positionInDish - b.positionInDish || a.id.localeCompare(b.id));
-      return {
+): MealContents | undefined => readMealsContents(stores, [mealId])[0];
+
+export const readMealsContents = (
+  stores: MealContentsStores,
+  mealIds: readonly RecordId[],
+): MealContents[] => {
+  const dishIds = mealIds.flatMap((mealId) => stores.dish.findIdsOfMeal(mealId));
+  const ingredientsOfDishes = stores.ingredient.findCurrentOfDishes(dishIds);
+  const dishesOfMeals = Map.groupBy(stores.dish.findMany(dishIds).values(), ({ mealId }) => mealId);
+  return mealIds.flatMap((mealId) => {
+    const meal = stores.meal.find(mealId);
+    if (meal === undefined) {
+      return [];
+    }
+    const dishes = (dishesOfMeals.get(mealId) ?? [])
+      .toSorted((a, b) => a.positionInMeal - b.positionInMeal || a.id.localeCompare(b.id))
+      .map((dish) => ({
         dish,
-        ingredients,
-        keepsOnlyAddedIngredients: keepsOnlyAddedIngredients(
-          stores.dishEstimationStatus,
-          dish.id,
-          ingredients.length,
+        status: readDishEstimationStatus(stores.dishEstimationStatus, dish.id),
+        ingredients: (ingredientsOfDishes.get(dish.id) ?? []).toSorted(
+          (a, b) => a.positionInDish - b.positionInDish || a.id.localeCompare(b.id),
         ),
-        hasFailedEstimation: hasFailedDishEstimation(stores.dishEstimationStatus, dish.id),
-      };
-    });
-  const awaitsDish = dishes.some(({ dish }) =>
-    dishAwaitsReestimation(stores.dishEstimationStatus, dish.id),
-  );
-  return {
-    meal,
-    estimation: awaitsDish
-      ? "awaiting"
-      : toProgress(computeMealEstimationStatus(stores.mealEstimationStatus, mealId)),
-    dishes,
-  };
+      }));
+    return [
+      {
+        meal,
+        estimation: dishes.some(({ status }) => dishAwaitsReestimation(status))
+          ? "awaiting"
+          : toProgress(computeMealEstimationStatus(stores.mealEstimationStatus, mealId)),
+        dishes: dishes.map(({ dish, status, ingredients }) => ({
+          dish,
+          ingredients,
+          keepsOnlyAddedIngredients: keepsOnlyAddedIngredients(status, ingredients.length),
+          hasFailedEstimation: hasFailedDishEstimation(status),
+        })),
+      },
+    ];
+  });
 };
 
 const toProgress = (status: MealEstimationStatus): MealEstimationProgress =>

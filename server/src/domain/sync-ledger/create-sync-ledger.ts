@@ -182,21 +182,32 @@ export const createSyncLedger = <
         afterSequence: request.afterSequence,
       });
       const found = store.findLatestChangePerRecord(request.afterSequence, changesPerPull + 1);
-      const changes = found
-        .slice(0, changesPerPull)
-        .map((change): LedgerChange<TKindName, TValue> => {
-          const owner = findOwner(change.recordType, "登録簿に無い種類の変更");
-          return {
-            sequence: change.sequence,
-            recordType: owner.name,
-            recordId: change.recordId,
-            current: readPulledCurrent(owner, change.recordId),
-          };
-        });
+      const pulled = found.slice(0, changesPerPull);
+      const valuesOfTypes = new Map(
+        [...Map.groupBy(pulled, ({ recordType }) => recordType)].map(([recordType, ofType]) => [
+          recordType,
+          findOwner(recordType, "登録簿に無い種類の変更").findMany?.(
+            ofType.map(({ recordId }) => recordId),
+          ),
+        ]),
+      );
+      const changes = pulled.map((change): LedgerChange<TKindName, TValue> => {
+        const owner = findOwner(change.recordType, "登録簿に無い種類の変更");
+        const value = valuesOfTypes.get(change.recordType)?.get(change.recordId);
+        return {
+          sequence: change.sequence,
+          recordType: owner.name,
+          recordId: change.recordId,
+          current:
+            value === undefined
+              ? readPulledCurrent(owner, change.recordId)
+              : { status: "value", value },
+        };
+      });
       return {
         changes,
         hasMore: found.length > changesPerPull,
-        lastSequence: found.slice(0, changesPerPull).at(-1)?.sequence,
+        lastSequence: pulled.at(-1)?.sequence,
         previousRequestReceivedAt,
       };
     });
