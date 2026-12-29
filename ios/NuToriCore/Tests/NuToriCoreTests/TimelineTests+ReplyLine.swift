@@ -27,7 +27,7 @@ extension TimelineTests {
                         sentTexts: [sentText],
                         statuses: status.map { [sentText.id: $0] } ?? [:],
                         replies: replies, streams: [:]), subscriptionNotices: [],
-                    mealReminderGuide: nil),
+                    reminderGuides: []),
                 firstDay: day, today: day)
             return timeline.days.flatMap(\.items).lazy.compactMap { item in
                 if case .sentText(let bubble) = item { bubble } else { nil }

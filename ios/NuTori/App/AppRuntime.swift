@@ -67,7 +67,7 @@ import SwiftData
         let healthStore: any HealthStore
         let startBackgroundDelivery: @Sendable (@escaping @Sendable () async -> Void) async -> Void
         let reminderCenter: any RecordReminderCenter
-        let mealReminderHistory: any MealReminderHistoryStore
+        let reminderHistory: any ReminderHistoryStore
         let subscriptionStore: any SubscriptionStore
         let camera: any CameraHardware
 
@@ -79,7 +79,7 @@ import SwiftData
                     await healthStore.startDeliveringUpdates(onWake: onWake)
                 },
                 reminderCenter: UserNotificationReminderCenter(),
-                mealReminderHistory: UserDefaultsMealReminderHistoryStore(defaults: .standard),
+                reminderHistory: UserDefaultsReminderHistoryStore(defaults: .standard),
                 subscriptionStore: StoreKitSubscriptionStore(),
                 camera: BuiltInCamera()
             )
@@ -157,7 +157,7 @@ import SwiftData
         let recordReminderWatch = RecordReminderWatch(
             cache: store,
             center: parts.device.reminderCenter,
-            history: parts.device.mealReminderHistory,
+            history: parts.device.reminderHistory,
             timeZone: clock.timeZone,
             now: clock.now,
             errorReporting: observation.errorReporting
@@ -252,7 +252,7 @@ import SwiftData
             clock: clock)
         let reminderTaps = ReminderTapReceiver(
             onTap: { [weak model] tap in Task { await model?.openFromReminder(tap) } },
-            onTurnOffMeals: { [weak model] in await model?.perform(.setRemindsMeals(false)) })
+            onTurnOff: { [weak model] topic in await model?.perform(topic.turningOff) })
         return AppRuntime(
             container: store.container, timelineCache: store.timelineCache, recordSync: sync,
             syncTriggers: RecordSyncTriggers(recordSync: sync, health: health), model: model,

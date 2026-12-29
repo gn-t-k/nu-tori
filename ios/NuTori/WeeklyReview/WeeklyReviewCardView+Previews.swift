@@ -27,7 +27,7 @@
                         rejectedLines: [], meals: MealCard.sampleWeeklyReviewedWeek, notices: [],
                         usualWeighingTime: nil,
                         undelivered: .none, conversation: .none, subscriptionNotices: [],
-                        mealReminderGuide: nil),
+                        reminderGuides: []),
                     firstDay: Goal.sampleWeeklyReviewed.startedDay, today: .sampleToday)
                 return timeline.days.lazy.flatMap(\.items).compactMap { item in
                     if case .weeklyReviewCard(let card) = item { card } else { nil }

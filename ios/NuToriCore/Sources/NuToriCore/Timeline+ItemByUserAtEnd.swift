@@ -39,7 +39,7 @@ extension Timeline.Item {
         case .rejectedWeightLine, .rejectedMealLine, .rejectedSentTextLine, .notice,
             .goalSetupNotice, .weeklyReviewCard, .dailyGuideChangeNotice, .goalNotice,
             .missingMealQuestion,
-            .reply, .personalNoteReading, .mealFeedback, .subscriptionNotice, .mealReminderGuide:
+            .reply, .personalNoteReading, .mealFeedback, .subscriptionNotice, .reminderGuide:
             nil
         }
     }

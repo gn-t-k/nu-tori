@@ -11,7 +11,7 @@ struct TimelineScreenContainer: View {
     let reminderLanding: ReminderLanding?
     let noteReminderLanded: () -> Void
     let quickStart: QuickStart?
-    let firstMealReminderAt: Date?
+    let reminderHistory: ReminderHistory
     let noteQuickStarted: () -> Void
     let requestNotificationPermission: () async -> Void
     let prepareWeightEntry: () async -> Void
@@ -90,8 +90,8 @@ struct TimelineScreenContainer: View {
             personalNoteReadings: records.personalNoteReadings,
             personalNotes: records.personalNotes,
             remembering: RememberingSetting(records.accountSettings),
-            mealReminderGuide: MealReminderGuide(
-                firstNotifiedAt: firstMealReminderAt,
+            reminderGuides: ReminderGuide.guides(
+                history: reminderHistory,
                 settings: records.accountSettings,
                 timeZone: clock.timeZone()),
             today: clock.today(), now: clock.now(), timeZone: clock.timeZone())

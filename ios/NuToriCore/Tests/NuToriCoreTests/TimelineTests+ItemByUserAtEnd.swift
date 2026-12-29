@@ -34,7 +34,7 @@ extension TimelineTests {
                                 )
                             }),
                         replies: replies, streams: [:]), subscriptionNotices: [],
-                    mealReminderGuide: nil),
+                    reminderGuides: []),
                 firstDay: yesterday, today: today
             ).days
         }

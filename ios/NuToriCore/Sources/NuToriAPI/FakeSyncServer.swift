@@ -1034,6 +1034,8 @@
                     }
                 case .updateMealReminderSetting(_, let settingsId, let remindsMeals):
                     changeAccountSettings(id: settingsId) { $0.remindsMeals = remindsMeals }
+                case .updateWeightReminderSetting(_, let settingsId, let remindsWeight):
+                    changeAccountSettings(id: settingsId) { $0.remindsWeight = remindsWeight }
                 case .createUsualDishMeal, .enterIngredient, .deleteIngredient,
                     .estimateDishIngredient, .retryMealEstimation:
                     return
@@ -1226,7 +1228,7 @@
                     ?? SyncedAccountSettings(
                         id: id, sendsUsageData: true, showsMealFeedback: nil,
                         remembersFromConversation: nil, remembersHealthConditions: nil,
-                        remindsMeals: nil)
+                        remindsMeals: nil, remindsWeight: nil)
                 change(&settings)
                 put(.accountSettings(settings))
             }

@@ -59,6 +59,10 @@ extension Components {
             ///
             /// - Remark: Generated from `#/components/schemas/AccountSettingsRecord/remindsMeals`.
             internal var remindsMeals: Swift.Bool?
+            /// 体重の記録忘れを通知するか。一度も変えていなければ欄が無く、通知するものとして扱う
+            ///
+            /// - Remark: Generated from `#/components/schemas/AccountSettingsRecord/remindsWeight`.
+            internal var remindsWeight: Swift.Bool?
             /// Creates a new `AccountSettingsRecord`.
             ///
             /// - Parameters:
@@ -68,13 +72,15 @@ extension Components {
             ///   - remembersFromConversation: 会話から事情や好みを覚えるか。一度も変えていなければ欄が無く、覚えるものとして扱う
             ///   - remembersHealthConditions: 会話に出た病名・薬・妊娠・授乳も、聞いてから覚えるか。問いに「覚えない」と答えると false になる。一度も決まっていなければ欄が無く、覚えるものとして扱う
             ///   - remindsMeals: 食事の記録忘れを通知するか。一度も変えていなければ欄が無く、通知するものとして扱う
+            ///   - remindsWeight: 体重の記録忘れを通知するか。一度も変えていなければ欄が無く、通知するものとして扱う
             internal init(
                 id: Swift.String,
                 sendsUsageData: Swift.Bool,
                 showsMealFeedback: Swift.Bool? = nil,
                 remembersFromConversation: Swift.Bool? = nil,
                 remembersHealthConditions: Swift.Bool? = nil,
-                remindsMeals: Swift.Bool? = nil
+                remindsMeals: Swift.Bool? = nil,
+                remindsWeight: Swift.Bool? = nil
             ) {
                 self.id = id
                 self.sendsUsageData = sendsUsageData
@@ -82,6 +88,7 @@ extension Components {
                 self.remembersFromConversation = remembersFromConversation
                 self.remembersHealthConditions = remembersHealthConditions
                 self.remindsMeals = remindsMeals
+                self.remindsWeight = remindsWeight
             }
             internal enum CodingKeys: String, CodingKey {
                 case id
@@ -90,6 +97,7 @@ extension Components {
                 case remembersFromConversation
                 case remembersHealthConditions
                 case remindsMeals
+                case remindsWeight
             }
         }
         /// kind が ai_utterance の変更の record。返事は消えない
@@ -2581,6 +2589,8 @@ extension Components {
             case updatePersonalNoteReadingSetting(Components.Schemas.UpdatePersonalNoteReadingSettingWrite)
             /// - Remark: Generated from `#/components/schemas/SyncWrite/UpdateWeightRecordWrite`.
             case updateWeightRecord(Components.Schemas.UpdateWeightRecordWrite)
+            /// - Remark: Generated from `#/components/schemas/SyncWrite/UpdateWeightReminderSettingWrite`.
+            case updateWeightReminderSetting(Components.Schemas.UpdateWeightReminderSettingWrite)
             internal enum CodingKeys: String, CodingKey {
                 case _type = "type"
             }
@@ -2657,6 +2667,8 @@ extension Components {
                     self = .updatePersonalNoteReadingSetting(try .init(from: decoder))
                 case "update_weight_record":
                     self = .updateWeightRecord(try .init(from: decoder))
+                case "update_weight_reminder_setting":
+                    self = .updateWeightReminderSetting(try .init(from: decoder))
                 default:
                     throw Swift.DecodingError.unknownOneOfDiscriminator(
                         discriminatorKey: CodingKeys._type,
@@ -2732,6 +2744,8 @@ extension Components {
                 case let .updatePersonalNoteReadingSetting(value):
                     try value.encode(to: encoder)
                 case let .updateWeightRecord(value):
+                    try value.encode(to: encoder)
+                case let .updateWeightReminderSetting(value):
                     try value.encode(to: encoder)
                 }
             }
@@ -3025,6 +3039,66 @@ extension Components {
                 id: Swift.String,
                 _type: Components.Schemas.UpdateMealReminderSettingWrite._TypePayload,
                 accountSettings: Components.Schemas.UpdateMealReminderSettingWrite.AccountSettingsPayload
+            ) {
+                self.id = id
+                self._type = _type
+                self.accountSettings = accountSettings
+            }
+            internal enum CodingKeys: String, CodingKey {
+                case id
+                case _type = "type"
+                case accountSettings
+            }
+        }
+        /// - Remark: Generated from `#/components/schemas/UpdateWeightReminderSettingWrite`.
+        internal struct UpdateWeightReminderSettingWrite: Codable, Hashable, Sendable {
+            /// 冪等の鍵
+            ///
+            /// - Remark: Generated from `#/components/schemas/UpdateWeightReminderSettingWrite/id`.
+            internal var id: Swift.String
+            /// - Remark: Generated from `#/components/schemas/UpdateWeightReminderSettingWrite/type`.
+            internal enum _TypePayload: String, Codable, Hashable, Sendable, CaseIterable {
+                case updateWeightReminderSetting = "update_weight_reminder_setting"
+            }
+            /// - Remark: Generated from `#/components/schemas/UpdateWeightReminderSettingWrite/type`.
+            internal var _type: Components.Schemas.UpdateWeightReminderSettingWrite._TypePayload
+            /// - Remark: Generated from `#/components/schemas/UpdateWeightReminderSettingWrite/accountSettings`.
+            internal struct AccountSettingsPayload: Codable, Hashable, Sendable {
+                /// 端末で振ったアカウントの設定の ID。アカウント ID から名前空間を分けた UUID v5 で出す。サーバーは ID では探さず、アカウントに1件の記録として持つ
+                ///
+                /// - Remark: Generated from `#/components/schemas/UpdateWeightReminderSettingWrite/accountSettings/id`.
+                internal var id: Swift.String
+                /// - Remark: Generated from `#/components/schemas/UpdateWeightReminderSettingWrite/accountSettings/remindsWeight`.
+                internal var remindsWeight: Swift.Bool
+                /// Creates a new `AccountSettingsPayload`.
+                ///
+                /// - Parameters:
+                ///   - id: 端末で振ったアカウントの設定の ID。アカウント ID から名前空間を分けた UUID v5 で出す。サーバーは ID では探さず、アカウントに1件の記録として持つ
+                ///   - remindsWeight:
+                internal init(
+                    id: Swift.String,
+                    remindsWeight: Swift.Bool
+                ) {
+                    self.id = id
+                    self.remindsWeight = remindsWeight
+                }
+                internal enum CodingKeys: String, CodingKey {
+                    case id
+                    case remindsWeight
+                }
+            }
+            /// - Remark: Generated from `#/components/schemas/UpdateWeightReminderSettingWrite/accountSettings`.
+            internal var accountSettings: Components.Schemas.UpdateWeightReminderSettingWrite.AccountSettingsPayload
+            /// Creates a new `UpdateWeightReminderSettingWrite`.
+            ///
+            /// - Parameters:
+            ///   - id: 冪等の鍵
+            ///   - _type:
+            ///   - accountSettings:
+            internal init(
+                id: Swift.String,
+                _type: Components.Schemas.UpdateWeightReminderSettingWrite._TypePayload,
+                accountSettings: Components.Schemas.UpdateWeightReminderSettingWrite.AccountSettingsPayload
             ) {
                 self.id = id
                 self._type = _type

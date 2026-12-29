@@ -5,7 +5,7 @@ public struct SyncState: Sendable, Equatable {
     public let startedOn: String?
     public let readingVersion: Int
 
-    public static let currentReadingVersion = 1
+    public static let currentReadingVersion = 2
 
     public init(
         afterSequence: Int,

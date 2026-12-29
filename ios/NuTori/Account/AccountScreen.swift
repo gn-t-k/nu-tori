@@ -12,6 +12,7 @@ struct AccountScreen: View {
     let missingMealQuestions: [MissingMealQuestion]
     let showsMealFeedback: Bool
     let remindsMeals: Bool
+    let remindsWeight: Bool
     let sendsUsageData: Bool
     let cameraAccess: CameraAccess
     let notificationPermission: NotificationPermission?
@@ -50,6 +51,12 @@ struct AccountScreen: View {
                     .disabled(requestedRemindsMeals != nil)
             } footer: {
                 Text("食事の記録がないときに、朝や、いつもの食事の時刻のあとに知らせます。")
+            }
+            Section {
+                Toggle("体重の通知", isOn: shownRemindsWeight)
+                    .disabled(requestedRemindsWeight != nil)
+            } footer: {
+                Text("体重の記録がない日に、いつも量る時刻のあとに知らせます。")
             }
             Section {
                 LabeledContent("通知の許可", value: notificationPermission?.label ?? "")
@@ -191,6 +198,7 @@ struct AccountScreen: View {
         missingMealQuestions: [MissingMealQuestion],
         showsMealFeedback: Bool,
         remindsMeals: Bool,
+        remindsWeight: Bool,
         sendsUsageData: Bool,
         cameraAccess: CameraAccess,
         notificationPermission: NotificationPermission?,
@@ -209,6 +217,7 @@ struct AccountScreen: View {
         self.missingMealQuestions = missingMealQuestions
         self.showsMealFeedback = showsMealFeedback
         self.remindsMeals = remindsMeals
+        self.remindsWeight = remindsWeight
         self.sendsUsageData = sendsUsageData
         self.cameraAccess = cameraAccess
         self.notificationPermission = notificationPermission
@@ -241,6 +250,7 @@ struct AccountScreen: View {
     @Environment(\.openURL) private var openURL
     @State private var requestedShowsMealFeedback: Bool?
     @State private var requestedRemindsMeals: Bool?
+    @State private var requestedRemindsWeight: Bool?
     @State private var requestedSendsUsageData: Bool?
     @State private var accountId: String?
     @State private var deletion: Deletion
@@ -312,6 +322,19 @@ struct AccountScreen: View {
                 Task {
                     await actions.setRemindsMeals(requested)
                     requestedRemindsMeals = nil
+                }
+            }
+        )
+    }
+
+    private var shownRemindsWeight: Binding<Bool> {
+        Binding(
+            get: { requestedRemindsWeight ?? remindsWeight },
+            set: { requested in
+                requestedRemindsWeight = requested
+                Task {
+                    await actions.setRemindsWeight(requested)
+                    requestedRemindsWeight = nil
                 }
             }
         )

@@ -14,6 +14,8 @@ const {
   healthConditionNoteSettingChanges,
   mealReminderSettings,
   mealReminderSettingChanges,
+  weightReminderSettings,
+  weightReminderSettingChanges,
 } = accountSettingsTables;
 
 export const createAccountSettingsStore = (db: DrizzleSqliteDODatabase): AccountSettingsStore => ({
@@ -26,6 +28,7 @@ export const createAccountSettingsStore = (db: DrizzleSqliteDODatabase): Account
         remembersFromConversation: personalNoteReadingSettings.remembersFromConversation,
         remembersHealthConditions: healthConditionNoteSettings.remembersHealthConditions,
         remindsMeals: mealReminderSettings.remindsMeals,
+        remindsWeight: weightReminderSettings.remindsWeight,
       })
       .from(accountSettings)
       .leftJoin(
@@ -44,6 +47,10 @@ export const createAccountSettingsStore = (db: DrizzleSqliteDODatabase): Account
         mealReminderSettings,
         eq(mealReminderSettings.accountSettingsId, accountSettings.id),
       )
+      .leftJoin(
+        weightReminderSettings,
+        eq(weightReminderSettings.accountSettingsId, accountSettings.id),
+      )
       .get();
     return row === undefined
       ? undefined
@@ -53,6 +60,7 @@ export const createAccountSettingsStore = (db: DrizzleSqliteDODatabase): Account
           remembersFromConversation: row.remembersFromConversation ?? undefined,
           remembersHealthConditions: row.remembersHealthConditions ?? undefined,
           remindsMeals: row.remindsMeals ?? undefined,
+          remindsWeight: row.remindsWeight ?? undefined,
         };
   },
   insert: ({ id, sendsUsageData }) => {
@@ -120,6 +128,20 @@ export const createAccountSettingsStore = (db: DrizzleSqliteDODatabase): Account
   insertMealReminderSettingChange: ({ receiptId, remindsMeals }) => {
     db.insert(mealReminderSettingChanges)
       .values({ syncWriteReceiptId: receiptId.value, remindsMeals })
+      .run();
+  },
+  saveWeightReminderSetting: ({ id, remindsWeight }) => {
+    db.insert(weightReminderSettings)
+      .values({ accountSettingsId: id, remindsWeight })
+      .onConflictDoUpdate({
+        target: weightReminderSettings.accountSettingsId,
+        set: { remindsWeight },
+      })
+      .run();
+  },
+  insertWeightReminderSettingChange: ({ receiptId, remindsWeight }) => {
+    db.insert(weightReminderSettingChanges)
+      .values({ syncWriteReceiptId: receiptId.value, remindsWeight })
       .run();
   },
 });

@@ -1,11 +1,13 @@
+import NuToriCore
 import SwiftUI
 
-struct MealReminderGuideCard: View {
+struct ReminderGuideCard: View {
+    let topic: ReminderTopic
     let openAccount: () -> Void
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text("食事の記録がないときに、通知でお知らせします。この通知はアカウント画面でオフにできます。")
+            Text("\(topic.recordName)の記録がないときに、通知でお知らせします。この通知はアカウント画面でオフにできます。")
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
             Button(action: openAccount) {
@@ -14,7 +16,7 @@ struct MealReminderGuideCard: View {
                     .frame(minHeight: 44)
                     .contentShape(Rectangle())
             }
-            .accessibilityIdentifier("meal-reminder-guide-open-account")
+            .accessibilityIdentifier("\(identifier)-open-account")
         }
         .font(.subheadline)
         .padding()
@@ -23,6 +25,17 @@ struct MealReminderGuideCard: View {
             Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 12)
         )
         .accessibilityElement(children: .contain)
-        .accessibilityIdentifier("meal-reminder-guide")
+        .accessibilityIdentifier(identifier)
+    }
+
+    private var identifier: String { "\(topic.rawValue)-reminder-guide" }
+}
+
+extension ReminderTopic {
+    fileprivate var recordName: String {
+        switch self {
+        case .meals: "食事"
+        case .weight: "体重"
+        }
     }
 }

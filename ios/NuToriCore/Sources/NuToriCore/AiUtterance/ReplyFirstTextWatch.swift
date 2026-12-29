@@ -20,7 +20,7 @@ public struct ReplyFirstTextWatch: Sendable {
                 .goalSetupNotice, .weeklyReviewCard, .dailyGuideChangeNotice, .goalNotice,
                 .missingMealQuestion,
                 .rejectedSentTextLine, .personalNoteReading, .mealFeedback, .subscriptionNotice,
-                .mealReminderGuide:
+                .reminderGuide:
                 continue
             }
         }

@@ -12,6 +12,8 @@ export const durableObjectTableRoles: Record<keyof typeof durableObjectTables, T
   healthConditionNoteSettingChanges: { role: "source" },
   mealReminderSettings: { role: "source" },
   mealReminderSettingChanges: { role: "source" },
+  weightReminderSettings: { role: "source" },
+  weightReminderSettingChanges: { role: "source" },
   aiUtterances: { role: "source" },
   aiUtteranceMeals: { role: "source" },
   aiUtteranceMealCorrections: { role: "source" },

@@ -16,7 +16,8 @@ export const createAccountSettingsKind = (
       write.type === "update_meal_feedback_setting" ||
       write.type === "update_personal_note_reading_setting" ||
       write.type === "update_health_condition_note_setting" ||
-      write.type === "update_meal_reminder_setting",
+      write.type === "update_meal_reminder_setting" ||
+      write.type === "update_weight_reminder_setting",
     decide: (write) =>
       match(write)
         .with({ type: "update_account_settings" }, ({ accountSettings }) =>
@@ -33,6 +34,9 @@ export const createAccountSettingsKind = (
         )
         .with({ type: "update_meal_reminder_setting" }, ({ accountSettings }) =>
           decideUpdateMealReminderSetting(store, accountSettings),
+        )
+        .with({ type: "update_weight_reminder_setting" }, ({ accountSettings }) =>
+          decideUpdateWeightReminderSetting(store, accountSettings),
         )
         .exhaustive(),
   },
@@ -170,6 +174,31 @@ const decideUpdateMealReminderSetting = (
       }
       store.saveMealReminderSetting({ id: recordId, remindsMeals });
       store.insertMealReminderSettingChange({ receiptId, remindsMeals });
+    },
+  };
+};
+
+const decideUpdateWeightReminderSetting = (
+  store: AccountSettingsStore,
+  { id, remindsWeight }: { id: AccountSettings["id"]; remindsWeight: boolean },
+): WriteDecision => {
+  const current = store.find();
+  const recordId = current?.id ?? id;
+  if (current?.remindsWeight === remindsWeight) {
+    return { result: "unchanged", writeKind: "update", recordId };
+  }
+  return {
+    result: "applied",
+    writeKind: "update",
+    recordId,
+    addedChanges: [],
+    usageEvents: [{ name: "weight_reminder_setting_changed", remindsWeight }],
+    commit: (receiptId) => {
+      if (current === undefined) {
+        store.insert({ id, sendsUsageData: sendsUsageDataByDefault });
+      }
+      store.saveWeightReminderSetting({ id: recordId, remindsWeight });
+      store.insertWeightReminderSettingChange({ receiptId, remindsWeight });
     },
   };
 };

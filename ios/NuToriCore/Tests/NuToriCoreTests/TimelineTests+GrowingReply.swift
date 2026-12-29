@@ -23,7 +23,7 @@ extension TimelineTests {
                         ],
                         replies: replies,
                         streams: [sentText.id: stream]), subscriptionNotices: [],
-                    mealReminderGuide: nil),
+                    reminderGuides: []),
                 firstDay: day, today: day
             ).days.flatMap(\.items)
         }
@@ -107,7 +107,7 @@ extension TimelineTests {
                             ],
                             replies: replies,
                             streams: [sentText.id: stream]), subscriptionNotices: [],
-                        mealReminderGuide: nil),
+                        reminderGuides: []),
                     firstDay: Self.day, today: Self.day)
             }
             let growing = Self.stream([.replyStarted(replyId: replyId), .textDelta("野菜の")])

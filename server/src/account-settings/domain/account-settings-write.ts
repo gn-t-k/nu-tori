@@ -26,4 +26,9 @@ export type AccountSettingsWrite =
       id: string;
       type: "update_meal_reminder_setting";
       accountSettings: { id: AccountSettings["id"]; remindsMeals: boolean };
+    }
+  | {
+      id: string;
+      type: "update_weight_reminder_setting";
+      accountSettings: { id: AccountSettings["id"]; remindsWeight: boolean };
     };
