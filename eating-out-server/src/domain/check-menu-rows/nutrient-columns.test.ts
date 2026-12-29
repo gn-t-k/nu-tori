@@ -102,6 +102,32 @@ describe("栄養の列の並びと、照らし合わせ", () => {
       expect(sugarSources.map((source) => listReasons(source, [sugarRow]))).toEqual([[], []]);
     });
 
+    test("見出しに並べ替えのボタンの文字が続いても、炭水化物を null にした行を受けること", () => {
+      const sources = sortButtons.map((button) =>
+        table(
+          sugarHeadings.map((heading) => `${heading}${button}`),
+          sugarValues,
+        ),
+      );
+      expect(sources.map((source) => listReasons(source, [sugarRow]))).toEqual(
+        sources.map(() => []),
+      );
+    });
+
+    test("並べ替えのボタンの文字のほかにも続きがある見出しは、炭水化物の列かもしれないと見て落とすこと", () => {
+      const sources = sortButtons.flatMap((button) =>
+        ["糖質+食物繊維", "炭水化物(糖質)", "炭水化物", "糖質(カーボ)", "カーボ"].map((heading) =>
+          table(
+            [...sugarHeadings, heading].map((text) => `${text}${button}`),
+            [...sugarValues, "88.3"],
+          ),
+        ),
+      );
+      expect(sources.map((source) => listReasons(source, [sugarRow]))).toEqual(
+        sources.map(() => ["macronutrients_partly_omitted"]),
+      );
+    });
+
     test("糖質を書き漏らした行と、別の列の値を糖質に書いた行を落とすこと", () => {
       const [sugar, fiber] = sugarRow.others;
       expect(
@@ -316,6 +342,7 @@ const sugarSources = [
   table(sugarHeadings, sugarValues),
   [{ cells: [...lineOf(sugarHeadings, 0), ...lineOf(sugarValues, 1)] }],
 ];
+const sortButtons = [" up down", "(g)<br>up<br>down", "▲▼", "<div>昇順</div><div>降順</div>"];
 const sugarRow = createRow({
   kcal: 650,
   protein: 20.1,

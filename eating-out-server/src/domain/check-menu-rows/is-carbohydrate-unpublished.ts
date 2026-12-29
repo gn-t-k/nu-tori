@@ -22,7 +22,7 @@ export const isCarbohydrateUnpublished = (placed: PlacedRow, table: PlacedTable)
       return (
         heading !== undefined &&
         !heading.textAbove.endsWith("+") &&
-        (words.isWholeName?.(heading.text) ?? true)
+        (words.isWholeName?.(heading.text.replaceAll(sortButton, "")) ?? true)
       );
     });
   return (
@@ -35,6 +35,8 @@ export const isCarbohydrateUnpublished = (placed: PlacedRow, table: PlacedTable)
     )
   );
 };
+
+const sortButton = /up|down|asc|desc|sort|ソート|昇順|降順|並[べび]替え|[▲▼△▽↑↓⇅]/gu;
 
 const isCarbohydrateHeading = (text: string): boolean => {
   const label = spellOutNutrient(normalizeName(normalizeUnits(text)));
