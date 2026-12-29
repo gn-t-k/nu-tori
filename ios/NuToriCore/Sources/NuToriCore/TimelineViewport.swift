@@ -10,7 +10,6 @@ public struct TimelineViewport: Equatable, Sendable {
             .prefix { day in newestListedDay.map { day.day <= $0 } ?? true }
     }
 
-    // 選んだ日から今日までを全部並べると、遠い日ほど長く画面が固まるので、選んだ日の近くだけを並べることがある
     public var listsNewestDay: Bool {
         newestListedDay == nil
     }
