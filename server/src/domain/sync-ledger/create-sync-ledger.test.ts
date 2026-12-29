@@ -463,7 +463,7 @@ describe("同期の帳簿", () => {
         >(ledgerStore, [
           {
             ...createTestRecordKind(recordStore, childStore),
-            findMany: (recordIds) => {
+            findValues: (recordIds) => {
               batches.push(recordIds);
               return new Map(
                 recordIds.flatMap((recordId) => {

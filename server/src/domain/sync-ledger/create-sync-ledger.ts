@@ -186,7 +186,7 @@ export const createSyncLedger = <
       const valuesOfTypes = new Map(
         [...Map.groupBy(pulled, ({ recordType }) => recordType)].map(([recordType, ofType]) => [
           recordType,
-          findOwner(recordType, "登録簿に無い種類の変更").findMany?.(
+          findOwner(recordType, "登録簿に無い種類の変更").findValues?.(
             ofType.map(({ recordId }) => recordId),
           ),
         ]),

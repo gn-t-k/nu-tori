@@ -149,6 +149,10 @@ export const createDishStore = (db: DrizzleSqliteDODatabase): DishStore => ({
 });
 
 const findDishes = (db: DrizzleSqliteDODatabase, ids: readonly RecordId[]): Map<RecordId, Dish> => {
+  const rows = db.select().from(dishes).where(isOneOfIds(dishes.id, ids)).all();
+  if (rows.length === 0) {
+    return new Map();
+  }
   const names = findLatestNames(db, ids);
   const baseQuantities = findBaseQuantities(db, ids);
   const correctedQuantities = findLatestCorrections(db, dishQuantityCorrections, "quantity", {
@@ -157,31 +161,26 @@ const findDishes = (db: DrizzleSqliteDODatabase, ids: readonly RecordId[]): Map<
   });
   const versionIncrements = findVersionIncrements(db, ids);
   return new Map(
-    db
-      .select()
-      .from(dishes)
-      .where(isOneOfIds(dishes.id, ids))
-      .all()
-      .map((dish) => {
-        const baseQuantity = baseQuantities.get(dish.id);
-        const correctedQuantity = correctedQuantities.get(dish.id)?.value;
-        return [
-          dish.id,
-          {
-            ...dish,
-            name: names.get(dish.id)?.value ?? dish.name,
-            quantity:
-              baseQuantity === undefined
-                ? undefined
-                : {
-                    value: correctedQuantity ?? baseQuantity.quantity,
-                    unit: baseQuantity.unit,
-                    source: correctedQuantity === undefined ? baseQuantity.source : "corrected",
-                  },
-            version: 1 + (versionIncrements.get(dish.id) ?? 0),
-          },
-        ];
-      }),
+    rows.map((dish) => {
+      const baseQuantity = baseQuantities.get(dish.id);
+      const correctedQuantity = correctedQuantities.get(dish.id)?.value;
+      return [
+        dish.id,
+        {
+          ...dish,
+          name: names.get(dish.id)?.value ?? dish.name,
+          quantity:
+            baseQuantity === undefined
+              ? undefined
+              : {
+                  value: correctedQuantity ?? baseQuantity.quantity,
+                  unit: baseQuantity.unit,
+                  source: correctedQuantity === undefined ? baseQuantity.source : "corrected",
+                },
+          version: 1 + (versionIncrements.get(dish.id) ?? 0),
+        },
+      ];
+    }),
   );
 };
 
@@ -228,7 +227,7 @@ const findBaseQuantities = (
     ),
   ]);
 
-// 修正は控えの索引 sync_write_receipts_record (record_type, record_id) で引く。材料の分を材料と控えの結合だけで絞ると、統計の無い DB では控えの record_type だけで引き、材料への書き込みの控えを全部読むので、材料の ID の副問い合わせでも絞る
+// 修正は控えの索引 sync_write_receipts_record (record_type, record_id) で引く。材料や食事の分を控えとの結合だけで絞ると、統計の無い DB では控えの record_type だけで引き、その種類の控えを全部読むので、ID の副問い合わせでも絞る
 const findVersionIncrements = (
   db: DrizzleSqliteDODatabase,
   dishIds: readonly RecordId[],
@@ -270,7 +269,16 @@ const findVersionIncrements = (
         eq(syncWriteReceipts.id, mealEatenAtCorrections.syncWriteReceiptId),
       )
       .innerJoin(dishes, eq(dishes.mealId, syncWriteReceipts.recordId))
-      .where(and(eq(syncWriteReceipts.recordType, "meal"), isOneOfIds(dishes.id, dishIds)))
+      .where(
+        and(
+          eq(syncWriteReceipts.recordType, "meal"),
+          inArray(
+            syncWriteReceipts.recordId,
+            db.select({ id: dishes.mealId }).from(dishes).where(isOneOfIds(dishes.id, dishIds)),
+          ),
+          isOneOfIds(dishes.id, dishIds),
+        ),
+      )
       .groupBy(dishes.id)
       .all(),
     ...db

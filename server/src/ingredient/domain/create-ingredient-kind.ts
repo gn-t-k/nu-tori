@@ -45,7 +45,7 @@ export const createIngredientKind = (
   follows: undefined,
   whenGone: "deletion_mark",
   readCurrent: (ingredientId) => readStoredRecord(stores.ingredient, ingredientId),
-  findMany: stores.ingredient.findMany,
+  findValues: stores.ingredient.findMany,
 });
 
 type AddedRecordType = "ai_utterance" | "dish" | "dish_estimation_status";

@@ -167,6 +167,9 @@ const isReplaced = (db: DrizzleSqliteDODatabase, id: RecordId): boolean => {
 
 const findIngredients = (db: DrizzleSqliteDODatabase, condition: SQL): Ingredient[] => {
   const rows = findCurrentIngredientRows(db, condition);
+  if (rows.length === 0) {
+    return [];
+  }
   const ids = rows.map(({ ingredient }) => ingredient.id);
   const correctedQuantities = findLatestCorrections(db, ingredientQuantityCorrections, "quantity", {
     recordType: "ingredient",
@@ -235,6 +238,9 @@ const findCurrentIngredientRows = (db: DrizzleSqliteDODatabase, condition: SQL) 
     .where(condition)
     .orderBy(asc(ingredients.positionInDish))
     .all();
+  if (rows.length === 0) {
+    return [];
+  }
   const newestEstimationIds = findNewestDishEstimationIds(db, [
     ...new Set(rows.map(({ ingredient }) => ingredient.dishId)),
   ]);

@@ -43,7 +43,7 @@ export const createDishKind = (
   follows: undefined,
   whenGone: "deletion_mark",
   readCurrent: (dishId) => readStoredRecord(stores.dish, dishId),
-  findMany: stores.dish.findMany,
+  findValues: stores.dish.findMany,
 });
 
 type AddedRecordType =

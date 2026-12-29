@@ -18,8 +18,7 @@ export type RecordKind<
   writes: KindWrites<TWrite, TAddedName> | undefined;
   follows: KindFollows<TSourceName> | undefined;
   readCurrent(recordId: RecordId): CurrentRecord<TValue>;
-  // 1件ずつ読むと遅い種類が持つ。値のあるものだけを返す
-  findMany?(recordIds: readonly RecordId[]): ReadonlyMap<RecordId, TValue>;
+  findValues?(recordIds: readonly RecordId[]): ReadonlyMap<RecordId, TValue>;
   whenGone: WhenGone;
 };
 
