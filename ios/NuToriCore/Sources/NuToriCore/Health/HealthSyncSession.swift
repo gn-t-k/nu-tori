@@ -52,10 +52,6 @@ public final class HealthSyncSession {
         try? await engine.requestNutritionAuthorizationAfterMealRecorded()
     }
 
-    public func export(_ record: WeightRecord) async {
-        try? await engine.exportWeightRecord(record)
-    }
-
     @discardableResult
     public func importChanges() async -> Bool {
         guard await isAlreadyRequested() else { return false }
