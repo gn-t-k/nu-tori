@@ -35,5 +35,5 @@ export const answerFromCatalog = <TAnswer>(
   if (stopChecks.isShopStopped({ names: [words, ...names], domains })) {
     return { answer: "not_found", reason: "stopped", shop: shop.name, retryAfterSeconds: null };
   }
-  return answerFromShop(db, shop, composeAnswer, { stopChecks, menuRechecker }, now);
+  return answerFromShop(db, shop, composeAnswer, menuRechecker, now);
 };

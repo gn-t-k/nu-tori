@@ -1,5 +1,4 @@
 import type { IdentifiedShop } from "../domain/accept-answered-shops";
-import { normalizeName } from "../domain/normalize-name";
 import type { CatalogDatabase } from "./catalog-database";
 import { catalogTables } from "./catalog-tables";
 import { deleteModelNames } from "./delete-model-names";
@@ -11,9 +10,9 @@ export const saveIdentifiedShops = (
   db: CatalogDatabase,
   {
     lookupId,
-    words,
+    nameKey,
     identified,
-  }: { lookupId: number; words: string; identified: IdentifiedShop[] },
+  }: { lookupId: number; nameKey: string; identified: IdentifiedShop[] },
   now: Date,
 ): void => {
   const [shopId, ...otherIds] = new Set(identified.map((shop) => findOrAddShop(db, shop, now)));
@@ -24,10 +23,8 @@ export const saveIdentifiedShops = (
   for (const id of [shopId, ...otherIds]) {
     db.insert(lookupShops).values({ lookupId, shopId: id }).run();
   }
-  if (otherIds.length === 0 && findShops(db, words).length === 0) {
-    db.insert(shopNames)
-      .values({ nameKey: normalizeName(words), shopId, evidence: "model", learnedAt: now })
-      .run();
+  if (otherIds.length === 0 && findShops(db, nameKey).length === 0) {
+    db.insert(shopNames).values({ nameKey, shopId, evidence: "model", learnedAt: now }).run();
   }
 };
 
