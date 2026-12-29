@@ -7,6 +7,8 @@ import { LlmCallError } from "../../../domain/llm-call-error";
 import { LlmCallInvalidResponseError } from "../../../domain/llm-call-invalid-response-error";
 import type { EstimationProvider, IdentifiedDishes } from "../estimation-provider";
 import { mockEstimationProviderError, mockEstimationProviderOk } from "../estimation-provider.mock";
+import type { SearchShopItem } from "../search-shop-item";
+import { mockSearchShopItemError, mockSearchShopItemOk } from "../search-shop-item.mock";
 import { computeNutrientTotal } from "../../../ingredient/domain/compute-nutrient-total";
 import { runEstimationAttempt } from "./index";
 
@@ -26,6 +28,23 @@ const udon: IdentifiedDishes["dishes"][number] = {
       nutritionLabel: undefined,
     },
   ],
+};
+
+const bowlOfShop: IdentifiedDishes["dishes"][number] = {
+  name: "見本丼",
+  quantity: 1,
+  unit: "杯",
+  ingredients: [
+    {
+      name: "ご飯",
+      quantity: 250,
+      unit: "g",
+      edibleGrams: 250,
+      foodCompositionQuery: "ご飯",
+      nutritionLabel: undefined,
+    },
+  ],
+  shopItem: { shop: "見本屋", item: "見本丼", size: "並盛", servings: 1 },
 };
 
 const bread: IdentifiedDishes["dishes"][number] = {
@@ -86,10 +105,12 @@ const ramen = ({
 
 describe("推定の試み", () => {
   let archive: MealPhotoArchive;
+  let searchShopItem: SearchShopItem;
   let photographedMeal: Pick<BegunEstimationAttempt, "photoIds" | "target" | "personalNotes">;
   let writtenMeal: Pick<BegunEstimationAttempt, "photoIds" | "target" | "personalNotes">;
   beforeEach(() => {
     archive = mockMealPhotoArchiveOk();
+    searchShopItem = mockSearchShopItemError();
     photographedMeal = {
       photoIds: [generateRecordId()],
       personalNotes: [],
@@ -116,7 +137,9 @@ describe("推定の試み", () => {
     });
 
     test("料理ごとに、材料の栄養の出どころと基準あたりの栄養の値を、成分表・AI の推定・栄養成分表示から決めること", async () => {
-      expect(await runEstimationAttempt({ archive, provider }, photographedMeal)).toMatchObject({
+      expect(
+        await runEstimationAttempt({ archive, provider, searchShopItem }, photographedMeal),
+      ).toMatchObject({
         result: "succeeded",
         dishes: [
           {
@@ -200,7 +223,7 @@ describe("推定の試み", () => {
     });
 
     test("② に、栄養成分表示の無い材料だけを、① が返した順に渡すこと", async () => {
-      await runEstimationAttempt({ archive, provider }, photographedMeal);
+      await runEstimationAttempt({ archive, provider, searchShopItem }, photographedMeal);
       expect(
         provider.matchIngredients.mock.calls.map(([{ ingredients }]) =>
           ingredients.map(({ name, foodCompositionQuery }) => ({ name, foodCompositionQuery })),
@@ -222,7 +245,9 @@ describe("推定の試み", () => {
       });
 
       test("料理の無い、通った試みにすること", async () => {
-        expect(await runEstimationAttempt({ archive, provider }, photographedMeal)).toMatchObject({
+        expect(
+          await runEstimationAttempt({ archive, provider, searchShopItem }, photographedMeal),
+        ).toMatchObject({
           result: "succeeded",
           dishes: [],
         });
@@ -256,7 +281,9 @@ describe("推定の試み", () => {
       });
 
       test("1単位あたりの可食部の g を、食べた分の g を量で割った 50 にすること", async () => {
-        expect(await runEstimationAttempt({ archive, provider }, photographedMeal)).toMatchObject({
+        expect(
+          await runEstimationAttempt({ archive, provider, searchShopItem }, photographedMeal),
+        ).toMatchObject({
           result: "succeeded",
           dishes: [{ ingredients: [{ quantity: 2, unit: "個", edibleGramsPerUnit: 50 }] }],
         });
@@ -279,7 +306,9 @@ describe("推定の試み", () => {
       });
 
       test("① で確かめに通らない試みにすること", async () => {
-        expect(await runEstimationAttempt({ archive, provider }, photographedMeal)).toMatchObject({
+        expect(
+          await runEstimationAttempt({ archive, provider, searchShopItem }, photographedMeal),
+        ).toMatchObject({
           result: "invalid_response",
           failedStage: "identify_dishes",
         });
@@ -295,7 +324,9 @@ describe("推定の試み", () => {
       });
 
       test("① で確かめに通らない試みにすること", async () => {
-        expect(await runEstimationAttempt({ archive, provider }, photographedMeal)).toMatchObject({
+        expect(
+          await runEstimationAttempt({ archive, provider, searchShopItem }, photographedMeal),
+        ).toMatchObject({
           result: "invalid_response",
           failedStage: "identify_dishes",
         });
@@ -311,7 +342,9 @@ describe("推定の試み", () => {
       });
 
       test("① で確かめに通らない試みにすること", async () => {
-        expect(await runEstimationAttempt({ archive, provider }, photographedMeal)).toMatchObject({
+        expect(
+          await runEstimationAttempt({ archive, provider, searchShopItem }, photographedMeal),
+        ).toMatchObject({
           result: "invalid_response",
           failedStage: "identify_dishes",
         });
@@ -334,7 +367,9 @@ describe("推定の試み", () => {
       });
 
       test("① で確かめに通らない試みにすること", async () => {
-        expect(await runEstimationAttempt({ archive, provider }, photographedMeal)).toMatchObject({
+        expect(
+          await runEstimationAttempt({ archive, provider, searchShopItem }, photographedMeal),
+        ).toMatchObject({
           result: "invalid_response",
           failedStage: "identify_dishes",
         });
@@ -364,7 +399,9 @@ describe("推定の試み", () => {
       });
 
       test("① で確かめに通らない試みにすること", async () => {
-        expect(await runEstimationAttempt({ archive, provider }, photographedMeal)).toMatchObject({
+        expect(
+          await runEstimationAttempt({ archive, provider, searchShopItem }, photographedMeal),
+        ).toMatchObject({
           result: "invalid_response",
           failedStage: "identify_dishes",
         });
@@ -394,7 +431,9 @@ describe("推定の試み", () => {
       });
 
       test("通った試みにすること", async () => {
-        expect(await runEstimationAttempt({ archive, provider }, photographedMeal)).toMatchObject({
+        expect(
+          await runEstimationAttempt({ archive, provider, searchShopItem }, photographedMeal),
+        ).toMatchObject({
           result: "succeeded",
         });
       });
@@ -423,7 +462,9 @@ describe("推定の試み", () => {
       });
 
       test("① で確かめに通らない試みにすること", async () => {
-        expect(await runEstimationAttempt({ archive, provider }, photographedMeal)).toMatchObject({
+        expect(
+          await runEstimationAttempt({ archive, provider, searchShopItem }, photographedMeal),
+        ).toMatchObject({
           result: "invalid_response",
           failedStage: "identify_dishes",
         });
@@ -439,7 +480,10 @@ describe("推定の試み", () => {
       });
 
       test("通った試みにし、材料の栄養を表示どおりの 500 kcal にすること", async () => {
-        const attempt = await runEstimationAttempt({ archive, provider }, photographedMeal);
+        const attempt = await runEstimationAttempt(
+          { archive, provider, searchShopItem },
+          photographedMeal,
+        );
         if (attempt.result !== "succeeded") {
           throw new Error(`通った試みでない: ${attempt.result}`);
         }
@@ -451,7 +495,10 @@ describe("推定の試み", () => {
       });
 
       test("見積もりの旗を記録に残さず、材料の出どころを表示の基準の g だけにすること", async () => {
-        const attempt = await runEstimationAttempt({ archive, provider }, photographedMeal);
+        const attempt = await runEstimationAttempt(
+          { archive, provider, searchShopItem },
+          photographedMeal,
+        );
         if (attempt.result !== "succeeded") {
           throw new Error(`通った試みでない: ${attempt.result}`);
         }
@@ -472,7 +519,9 @@ describe("推定の試み", () => {
       });
 
       test("① で確かめに通らない試みにすること", async () => {
-        expect(await runEstimationAttempt({ archive, provider }, photographedMeal)).toMatchObject({
+        expect(
+          await runEstimationAttempt({ archive, provider, searchShopItem }, photographedMeal),
+        ).toMatchObject({
           result: "invalid_response",
           failedStage: "identify_dishes",
         });
@@ -502,7 +551,9 @@ describe("推定の試み", () => {
       });
 
       test("通った試みにすること", async () => {
-        expect(await runEstimationAttempt({ archive, provider }, photographedMeal)).toMatchObject({
+        expect(
+          await runEstimationAttempt({ archive, provider, searchShopItem }, photographedMeal),
+        ).toMatchObject({
           result: "succeeded",
         });
       });
@@ -531,7 +582,9 @@ describe("推定の試み", () => {
       });
 
       test("① で確かめに通らない試みにすること", async () => {
-        expect(await runEstimationAttempt({ archive, provider }, photographedMeal)).toMatchObject({
+        expect(
+          await runEstimationAttempt({ archive, provider, searchShopItem }, photographedMeal),
+        ).toMatchObject({
           result: "invalid_response",
           failedStage: "identify_dishes",
         });
@@ -561,7 +614,9 @@ describe("推定の試み", () => {
       });
 
       test("通った試みにすること", async () => {
-        expect(await runEstimationAttempt({ archive, provider }, photographedMeal)).toMatchObject({
+        expect(
+          await runEstimationAttempt({ archive, provider, searchShopItem }, photographedMeal),
+        ).toMatchObject({
           result: "succeeded",
         });
       });
@@ -588,7 +643,9 @@ describe("推定の試み", () => {
       });
 
       test("① で確かめに通らない試みにすること", async () => {
-        expect(await runEstimationAttempt({ archive, provider }, renamedDish)).toMatchObject({
+        expect(
+          await runEstimationAttempt({ archive, provider, searchShopItem }, renamedDish),
+        ).toMatchObject({
           result: "invalid_response",
           failedStage: "identify_dishes",
         });
@@ -608,7 +665,7 @@ describe("推定の試み", () => {
       test("① で確かめに通らない試みにすること", async () => {
         expect(
           await runEstimationAttempt(
-            { archive, provider },
+            { archive, provider, searchShopItem },
             {
               photoIds: [],
               personalNotes: [],
@@ -636,7 +693,9 @@ describe("推定の試み", () => {
       });
 
       test("② で確かめに通らない試みにすること", async () => {
-        expect(await runEstimationAttempt({ archive, provider }, photographedMeal)).toMatchObject({
+        expect(
+          await runEstimationAttempt({ archive, provider, searchShopItem }, photographedMeal),
+        ).toMatchObject({
           result: "invalid_response",
           failedStage: "match_ingredients",
         });
@@ -650,7 +709,9 @@ describe("推定の試み", () => {
       });
 
       test("② で確かめに通らない試みにすること", async () => {
-        expect(await runEstimationAttempt({ archive, provider }, photographedMeal)).toMatchObject({
+        expect(
+          await runEstimationAttempt({ archive, provider, searchShopItem }, photographedMeal),
+        ).toMatchObject({
           result: "invalid_response",
           failedStage: "match_ingredients",
         });
@@ -678,7 +739,9 @@ describe("推定の試み", () => {
       });
 
       test("② で確かめに通らない試みにすること", async () => {
-        expect(await runEstimationAttempt({ archive, provider }, photographedMeal)).toMatchObject({
+        expect(
+          await runEstimationAttempt({ archive, provider, searchShopItem }, photographedMeal),
+        ).toMatchObject({
           result: "invalid_response",
           failedStage: "match_ingredients",
         });
@@ -706,7 +769,9 @@ describe("推定の試み", () => {
       });
 
       test("通った試みにすること", async () => {
-        expect(await runEstimationAttempt({ archive, provider }, photographedMeal)).toMatchObject({
+        expect(
+          await runEstimationAttempt({ archive, provider, searchShopItem }, photographedMeal),
+        ).toMatchObject({
           result: "succeeded",
         });
       });
@@ -733,7 +798,9 @@ describe("推定の試み", () => {
       });
 
       test("② で確かめに通らない試みにすること", async () => {
-        expect(await runEstimationAttempt({ archive, provider }, photographedMeal)).toMatchObject({
+        expect(
+          await runEstimationAttempt({ archive, provider, searchShopItem }, photographedMeal),
+        ).toMatchObject({
           result: "invalid_response",
           failedStage: "match_ingredients",
         });
@@ -761,7 +828,9 @@ describe("推定の試み", () => {
       });
 
       test("通った試みにすること", async () => {
-        expect(await runEstimationAttempt({ archive, provider }, photographedMeal)).toMatchObject({
+        expect(
+          await runEstimationAttempt({ archive, provider, searchShopItem }, photographedMeal),
+        ).toMatchObject({
           result: "succeeded",
         });
       });
@@ -788,7 +857,9 @@ describe("推定の試み", () => {
       });
 
       test("② で確かめに通らない試みにすること", async () => {
-        expect(await runEstimationAttempt({ archive, provider }, photographedMeal)).toMatchObject({
+        expect(
+          await runEstimationAttempt({ archive, provider, searchShopItem }, photographedMeal),
+        ).toMatchObject({
           result: "invalid_response",
           failedStage: "match_ingredients",
         });
@@ -806,7 +877,9 @@ describe("推定の試み", () => {
       });
 
       test("送ったタイムゾーンでのその日時にすること", async () => {
-        expect(await runEstimationAttempt({ archive, provider }, writtenMeal)).toMatchObject({
+        expect(
+          await runEstimationAttempt({ archive, provider, searchShopItem }, writtenMeal),
+        ).toMatchObject({
           result: "succeeded",
           writtenMeals: { eatenAt: new Date(Date.UTC(2026, 9, 9, 10, 0)) },
         });
@@ -822,7 +895,9 @@ describe("推定の試み", () => {
       });
 
       test("その日時にすること", async () => {
-        expect(await runEstimationAttempt({ archive, provider }, writtenMeal)).toMatchObject({
+        expect(
+          await runEstimationAttempt({ archive, provider, searchShopItem }, writtenMeal),
+        ).toMatchObject({
           result: "succeeded",
           writtenMeals: { eatenAt: new Date(saturdayMorningInTokyo - 7 * 86_400_000) },
         });
@@ -838,7 +913,9 @@ describe("推定の試み", () => {
       });
 
       test("送った時刻にすること", async () => {
-        expect(await runEstimationAttempt({ archive, provider }, writtenMeal)).toMatchObject({
+        expect(
+          await runEstimationAttempt({ archive, provider, searchShopItem }, writtenMeal),
+        ).toMatchObject({
           result: "succeeded",
           writtenMeals: { eatenAt: new Date(saturdayMorningInTokyo) },
         });
@@ -854,7 +931,9 @@ describe("推定の試み", () => {
       });
 
       test("その日時にすること", async () => {
-        expect(await runEstimationAttempt({ archive, provider }, writtenMeal)).toMatchObject({
+        expect(
+          await runEstimationAttempt({ archive, provider, searchShopItem }, writtenMeal),
+        ).toMatchObject({
           result: "succeeded",
           writtenMeals: { eatenAt: new Date(saturdayMorningInTokyo) },
         });
@@ -870,7 +949,9 @@ describe("推定の試み", () => {
       });
 
       test("送った時刻にすること", async () => {
-        expect(await runEstimationAttempt({ archive, provider }, writtenMeal)).toMatchObject({
+        expect(
+          await runEstimationAttempt({ archive, provider, searchShopItem }, writtenMeal),
+        ).toMatchObject({
           result: "succeeded",
           writtenMeals: { eatenAt: new Date(saturdayMorningInTokyo) },
         });
@@ -891,7 +972,9 @@ describe("推定の試み", () => {
       });
 
       test("① で確かめに通らない試みにすること", async () => {
-        expect(await runEstimationAttempt({ archive, provider }, writtenMeal)).toMatchObject({
+        expect(
+          await runEstimationAttempt({ archive, provider, searchShopItem }, writtenMeal),
+        ).toMatchObject({
           result: "invalid_response",
           failedStage: "identify_dishes",
         });
@@ -914,7 +997,9 @@ describe("推定の試み", () => {
       });
 
       test("最初に返った食事を1つ目の食事にし、ほかを2つめ以降の食事にして、食事ごとに料理を分けること", async () => {
-        expect(await runEstimationAttempt({ archive, provider }, writtenMeal)).toMatchObject({
+        expect(
+          await runEstimationAttempt({ archive, provider, searchShopItem }, writtenMeal),
+        ).toMatchObject({
           result: "succeeded",
           dishes: [{ name: "トースト" }],
           writtenMeals: {
@@ -947,7 +1032,9 @@ describe("推定の試み", () => {
       });
 
       test("同じ時刻の料理を、返った順に1つの食事にまとめること", async () => {
-        expect(await runEstimationAttempt({ archive, provider }, writtenMeal)).toMatchObject({
+        expect(
+          await runEstimationAttempt({ archive, provider, searchShopItem }, writtenMeal),
+        ).toMatchObject({
           result: "succeeded",
           dishes: [{ name: "トースト" }, { name: "かけうどん" }],
           writtenMeals: { eatenAt: new Date(saturdayMorningInTokyo), laterMeals: [] },
@@ -969,7 +1056,9 @@ describe("推定の試み", () => {
       });
 
       test("まとめずに、別の食事にすること", async () => {
-        expect(await runEstimationAttempt({ archive, provider }, writtenMeal)).toMatchObject({
+        expect(
+          await runEstimationAttempt({ archive, provider, searchShopItem }, writtenMeal),
+        ).toMatchObject({
           result: "succeeded",
           dishes: [{ name: "トースト" }],
           writtenMeals: {
@@ -996,7 +1085,9 @@ describe("推定の試み", () => {
       });
 
       test("料理の無い食事を作らず、料理のある最初の食事を1つ目の食事にすること", async () => {
-        expect(await runEstimationAttempt({ archive, provider }, writtenMeal)).toMatchObject({
+        expect(
+          await runEstimationAttempt({ archive, provider, searchShopItem }, writtenMeal),
+        ).toMatchObject({
           result: "succeeded",
           dishes: [{ name: "かけうどん" }],
           writtenMeals: { eatenAt: new Date(Date.UTC(2026, 9, 9, 22, 0)), laterMeals: [] },
@@ -1011,11 +1102,137 @@ describe("推定の試み", () => {
       });
 
       test("料理も文章の食事の時刻も無い、通った試みにすること", async () => {
-        expect(await runEstimationAttempt({ archive, provider }, writtenMeal)).toMatchObject({
+        expect(
+          await runEstimationAttempt({ archive, provider, searchShopItem }, writtenMeal),
+        ).toMatchObject({
           result: "succeeded",
           dishes: [],
           writtenMeals: undefined,
         });
+      });
+    });
+  });
+
+  describe("文章の食事に、店の品が書かれているとき", () => {
+    let writtenShopMeal: Pick<BegunEstimationAttempt, "photoIds" | "target" | "personalNotes">;
+    let provider: ReturnType<typeof mockEstimationProviderOk>;
+    beforeEach(() => {
+      writtenShopMeal = {
+        photoIds: [],
+        personalNotes: [],
+        target: {
+          type: "written_meal",
+          sentText: {
+            body: "見本屋の見本丼と、家でうどん",
+            sentAt: new Date(saturdayMorningInTokyo),
+            timeZone: "Asia/Tokyo",
+          },
+        },
+      };
+      provider = mockEstimationProviderOk({
+        identifiedWrittenMeals: {
+          meals: [
+            { eatenAt: "2026-10-10T08:00", dishes: [bowlOfShop] },
+            { eatenAt: "2026-10-10T08:20", dishes: [udon, bowlOfShop] },
+          ],
+        },
+      });
+    });
+
+    describe("店の品の公表値が引けたとき", () => {
+      beforeEach(() => {
+        searchShopItem = mockSearchShopItemOk();
+      });
+
+      test("店の品だけを公表値の料理にし、食事の分け方と料理の順を変えないこと", async () => {
+        expect(
+          await runEstimationAttempt({ archive, provider, searchShopItem }, writtenShopMeal),
+        ).toMatchObject({
+          result: "succeeded",
+          dishes: [{ name: "見本丼 並盛（見本屋）" }],
+          writtenMeals: {
+            laterMeals: [{ dishes: [{ name: "かけうどん" }, { name: "見本丼 並盛（見本屋）" }] }],
+          },
+        });
+      });
+
+      test("② には、店の品でない料理の材料だけを渡すこと", async () => {
+        await runEstimationAttempt({ archive, provider, searchShopItem }, writtenShopMeal);
+
+        expect(
+          provider.matchIngredients.mock.calls.map(([{ ingredients }]) =>
+            ingredients.map(({ name }) => name),
+          ),
+        ).toEqual([["うどん"]]);
+      });
+    });
+
+    describe("店の品の公表値が引けなかったとき", () => {
+      beforeEach(() => {
+        searchShopItem = mockSearchShopItemError();
+      });
+
+      test("どの料理も、① の答えから今までどおり推定すること", async () => {
+        expect(
+          await runEstimationAttempt({ archive, provider, searchShopItem }, writtenShopMeal),
+        ).toMatchObject({
+          result: "succeeded",
+          dishes: [{ name: "見本丼", ingredients: [{ name: "ご飯" }] }],
+          writtenMeals: { laterMeals: [{ dishes: [{ name: "かけうどん" }, { name: "見本丼" }] }] },
+        });
+      });
+    });
+
+    describe("どの料理も公表値が引けたとき", () => {
+      beforeEach(() => {
+        searchShopItem = mockSearchShopItemOk();
+        provider = mockEstimationProviderOk({
+          identifiedWrittenMeals: {
+            meals: [{ eatenAt: "2026-10-10T08:00", dishes: [bowlOfShop] }],
+          },
+        });
+      });
+
+      test("② を呼ばずに、通った試みにすること", async () => {
+        expect(
+          await runEstimationAttempt({ archive, provider, searchShopItem }, writtenShopMeal),
+        ).toMatchObject({
+          result: "succeeded",
+          dishes: [{ name: "見本丼 並盛（見本屋）" }],
+          usage: { matchIngredients: undefined },
+        });
+        expect(provider.matchIngredients).not.toHaveBeenCalled();
+      });
+    });
+  });
+
+  describe("料理の名前が店の品に直され、量が食数で直してあるとき", () => {
+    let provider: EstimationProvider;
+    let renamedToShopItem: Parameters<typeof runEstimationAttempt>[1];
+    beforeEach(() => {
+      searchShopItem = mockSearchShopItemOk();
+      provider = mockEstimationProviderOk({ identifiedDishes: { dishes: [bowlOfShop] } });
+      renamedToShopItem = {
+        photoIds: [],
+        personalNotes: [],
+        target: {
+          type: "dish",
+          dish: {
+            name: "見本丼 並盛（見本屋）",
+            separatelyRecordedIngredients: [],
+            correctedIngredients: [],
+            correctedQuantity: { value: 0.5, unit: "食" },
+          },
+        },
+      };
+    });
+
+    test("名前に書かれた店の言葉で引き、直した食数を量にすること", async () => {
+      expect(
+        await runEstimationAttempt({ archive, provider, searchShopItem }, renamedToShopItem),
+      ).toMatchObject({
+        result: "succeeded",
+        dishes: [{ quantity: 0.5, ingredients: [{ nutrientSource: { type: "shop_published" } }] }],
       });
     });
   });
@@ -1031,7 +1248,9 @@ describe("推定の試み", () => {
       });
 
       test("① と ② の使用量を、呼び出しごとに分けて返すこと", async () => {
-        expect(await runEstimationAttempt({ archive, provider }, photographedMeal)).toMatchObject({
+        expect(
+          await runEstimationAttempt({ archive, provider, searchShopItem }, photographedMeal),
+        ).toMatchObject({
           result: "succeeded",
           usage: {
             identifyDishes: { type: "uncached", inputTokens: 1500, outputTokens: 400 },
@@ -1052,7 +1271,10 @@ describe("推定の試み", () => {
 
       test("② を呼ばず、② の使用量を持たないこと", async () => {
         expect({
-          outcome: await runEstimationAttempt({ archive, provider }, photographedMeal),
+          outcome: await runEstimationAttempt(
+            { archive, provider, searchShopItem },
+            photographedMeal,
+          ),
           matchIngredientsCalls: provider.matchIngredients.mock.calls.length,
         }).toMatchObject({
           outcome: {
@@ -1078,7 +1300,9 @@ describe("推定の試み", () => {
       });
 
       test("どちらの使用量も持たず、① で落ちた提供元のエラーの試みにすること", async () => {
-        expect(await runEstimationAttempt({ archive, provider }, photographedMeal)).toEqual({
+        expect(
+          await runEstimationAttempt({ archive, provider, searchShopItem }, photographedMeal),
+        ).toEqual({
           result: "provider_error",
           failedStage: "identify_dishes",
           usage: { identifyDishes: undefined, matchIngredients: undefined },
@@ -1099,7 +1323,9 @@ describe("推定の試み", () => {
       });
 
       test("読めなかった応答が使ったトークンを、① の使用量にすること", async () => {
-        expect(await runEstimationAttempt({ archive, provider }, photographedMeal)).toEqual({
+        expect(
+          await runEstimationAttempt({ archive, provider, searchShopItem }, photographedMeal),
+        ).toEqual({
           result: "invalid_response",
           failedStage: "identify_dishes",
           usage: {
@@ -1120,7 +1346,9 @@ describe("推定の試み", () => {
       });
 
       test("① の使用量だけを持つこと", async () => {
-        expect(await runEstimationAttempt({ archive, provider }, photographedMeal)).toEqual({
+        expect(
+          await runEstimationAttempt({ archive, provider, searchShopItem }, photographedMeal),
+        ).toEqual({
           result: "invalid_response",
           failedStage: "identify_dishes",
           usage: {
@@ -1140,7 +1368,9 @@ describe("推定の試み", () => {
       });
 
       test("① の使用量だけを持ち、② で落ちた試みにすること", async () => {
-        expect(await runEstimationAttempt({ archive, provider }, photographedMeal)).toMatchObject({
+        expect(
+          await runEstimationAttempt({ archive, provider, searchShopItem }, photographedMeal),
+        ).toMatchObject({
           result: "provider_error",
           failedStage: "match_ingredients",
           usage: {
@@ -1163,7 +1393,9 @@ describe("推定の試み", () => {
       });
 
       test("① の使用量と、読めなかった応答が使ったトークンを ② の使用量にして持つこと", async () => {
-        expect(await runEstimationAttempt({ archive, provider }, photographedMeal)).toEqual({
+        expect(
+          await runEstimationAttempt({ archive, provider, searchShopItem }, photographedMeal),
+        ).toEqual({
           result: "invalid_response",
           failedStage: "match_ingredients",
           usage: {
@@ -1185,7 +1417,9 @@ describe("推定の試み", () => {
       });
 
       test("① と ② の使用量を持つこと", async () => {
-        expect(await runEstimationAttempt({ archive, provider }, photographedMeal)).toEqual({
+        expect(
+          await runEstimationAttempt({ archive, provider, searchShopItem }, photographedMeal),
+        ).toEqual({
           result: "invalid_response",
           failedStage: "match_ingredients",
           usage: {

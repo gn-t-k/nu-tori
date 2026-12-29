@@ -15,6 +15,7 @@ import type { RecordKindStores } from "../domain/record-kind-stores";
 import type { SyncClientState } from "../domain/sync-client-state";
 import type { SyncWrite } from "../domain/sync-write";
 import { createEstimationProvider } from "../estimation/durable-object/create-estimation-provider";
+import { createShopItemSearch } from "../estimation/durable-object/create-shop-item-search";
 import { createMealPhotoArchive } from "../meal/durable-object/create-meal-photo-archive";
 import { createMealFeedbackProvider } from "../meal-feedback/durable-object/create-meal-feedback-provider";
 import { createReplyWatchers } from "../reply/domain/create-reply-watchers";
@@ -272,6 +273,7 @@ export const AccountDurableObject = instrumentDurableObjectWithSentry(
         records: await this.createRecordKindStores(accountId),
         mealPhotoArchive: createMealPhotoArchive(this.env.PHOTOS, accountId),
         estimationProvider: createEstimationProvider(this.env, accountId),
+        searchShopItem: createShopItemSearch(this.env.EATING_OUT),
         conversationProvider: createConversationProvider(this.env, accountId),
         mealFeedbackProvider: createMealFeedbackProvider(this.env, accountId),
         replyWatchers: this.replyWatchers,

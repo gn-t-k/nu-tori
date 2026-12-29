@@ -23,13 +23,19 @@ import type {
 } from "../estimation-provider";
 import type { TokenUsage } from "../../../domain/token-usage";
 import { computeWrittenMealEatenAt } from "../compute-written-meal-eaten-at";
+import { findShopDishes } from "../find-shop-dishes";
 import { isNonNegative } from "../is-non-negative";
 import { isPossibleInFood } from "../is-possible-in-food";
 import { isValidIdentifiedDishes } from "../is-valid-identified-dishes";
+import type { SearchShopItem } from "../search-shop-item";
 import { toWrittenMealsRequest } from "../to-written-meals-request";
 
 export const runEstimationAttempt = async (
-  deps: { archive: MealPhotoArchive; provider: EstimationProvider },
+  deps: {
+    archive: MealPhotoArchive;
+    provider: EstimationProvider;
+    searchShopItem: SearchShopItem;
+  },
   request: Pick<BegunEstimationAttempt, "photoIds" | "target" | "personalNotes">,
 ): Promise<EstimationAttemptOutcome> => {
   const { target, personalNotes } = request;
@@ -40,21 +46,59 @@ export const runEstimationAttempt = async (
     target.type === "written_meal"
       ? identifyWrittenMeals(deps.provider, { sentText: target.sentText, personalNotes }, signal)
       : identifyDishes(deps.provider, { photos, target, personalNotes }, signal),
-    R.andThen(({ identified, writtenMealShapes }) =>
-      R.pipe(
-        matchIngredients(deps.provider, identified, signal),
-        R.map(({ dishes, usage }) => ({
-          usage,
-          ...(writtenMealShapes === undefined
-            ? { dishes, writtenMeals: undefined }
-            : toWrittenMeals(dishes, writtenMealShapes)),
-        })),
-      ),
-    ),
+    R.andThen(async ({ identified, writtenMealShapes }) => {
+      const identifiedDishes = identified.output.dishes;
+      const shopDishes = await findShopDishes(
+        deps.searchShopItem,
+        identifiedDishes,
+        toWrittenAboutDishes(target),
+      );
+      const dishesToMatch = identifiedDishes.filter((_, index) => shopDishes[index] === undefined);
+      return R.pipe(
+        matchIngredients(
+          deps.provider,
+          { ...identified, output: { dishes: dishesToMatch } },
+          signal,
+        ),
+        R.map(({ dishes: matchedDishes, usage }) => {
+          const dishes = fillWithMatchedDishes(shopDishes, matchedDishes);
+          return {
+            usage,
+            ...(writtenMealShapes === undefined
+              ? { dishes, writtenMeals: undefined }
+              : toWrittenMeals(dishes, writtenMealShapes)),
+          };
+        }),
+      );
+    }),
   );
   return R.isSuccess(attempted)
     ? { result: "succeeded", ...attempted.value }
     : attempted.error.outcome;
+};
+
+const toWrittenAboutDishes = (
+  target: BegunEstimationAttempt["target"],
+): Parameters<typeof findShopDishes>[2] =>
+  match(target)
+    .returnType<Parameters<typeof findShopDishes>[2]>()
+    .with({ type: "written_meal" }, ({ sentText }) => ({
+      text: sentText.body,
+      correctedServings: undefined,
+    }))
+    .with({ type: "dish" }, ({ dish: { name, correctedQuantity } }) => ({
+      text: name,
+      correctedServings: correctedQuantity?.unit === "食" ? correctedQuantity.value : undefined,
+    }))
+    .with({ type: "meal" }, { type: "ingredient" }, () => undefined)
+    .exhaustive();
+
+const fillWithMatchedDishes = (
+  shopDishes: readonly (EstimatedDish | undefined)[],
+  matchedDishes: readonly EstimatedDish[],
+): EstimatedDish[] => {
+  const remaining = [...matchedDishes];
+  return shopDishes.flatMap((shopDish) => shopDish ?? remaining.shift() ?? []);
 };
 
 type Identified = {
