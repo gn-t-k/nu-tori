@@ -6,7 +6,7 @@ import Testing
 
 @testable import NuTori
 
-@Suite("App Store の 1.3.2 から更新して最初に開くとき")
+@Suite("前の版から更新して最初に開くとき")
 @MainActor
 struct CacheStoreUpgradeTests {
     let store: SwiftDataSyncStore
@@ -25,21 +25,53 @@ struct CacheStoreUpgradeTests {
         #expect(utterances.map(\.mealCorrections) == [[]])
     }
 
+    @Test("取り終えた位置を読め、あとから取る分が無いこと")
+    func keepsSyncState() async throws {
+        #expect(
+            try await store.syncState()
+                == SyncState(
+                    afterSequence: 42, hasCompletedInitialPull: true,
+                    readableKinds: [.aiUtterance], startedOn: "2026-09-22", awaitedHistory: nil))
+    }
+
     private static func writeCacheStore(in directory: URL) throws {
         let folder = directory.appending(path: "CacheStore", directoryHint: .isDirectory)
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         let container = try StoreFiles.container(
-            schema: Schema([CacheStoreSchemaVersion132.CachedAiUtterance.self]), plan: nil,
+            schema: Schema([
+                CacheStoreSchemaBeforeUpdate.CachedAiUtterance.self,
+                CacheStoreSchemaBeforeUpdate.CachedSyncState.self,
+            ]), plan: nil,
             name: "CacheStore", at: folder.appending(path: "CacheStore.store"))
         try withExtendedLifetime(container) {
             container.mainContext.insert(
-                CacheStoreSchemaVersion132.CachedAiUtterance(body: "前の版で届いた返事"))
+                CacheStoreSchemaBeforeUpdate.CachedAiUtterance(body: "前の版で届いた返事"))
+            container.mainContext.insert(CacheStoreSchemaBeforeUpdate.CachedSyncState())
             try container.mainContext.save()
         }
     }
 }
 
-private nonisolated enum CacheStoreSchemaVersion132 {
+private nonisolated enum CacheStoreSchemaBeforeUpdate {
+    @Model
+    nonisolated final class CachedSyncState {
+        @Attribute(.unique) var singletonKey: String
+        var afterSequence: Int
+        var hasCompletedInitialPull: Bool
+        var readableKinds: [String]
+        var startedOn: String?
+        var readingVersion: Int = 0
+
+        init() {
+            singletonKey = "sync-state"
+            afterSequence = 42
+            hasCompletedInitialPull = true
+            readableKinds = ["ai-utterance"]
+            startedOn = "2026-09-22"
+            readingVersion = 2
+        }
+    }
+
     @Model
     nonisolated final class CachedAiUtterance {
         @Attribute(.unique) var utteranceId: UUID

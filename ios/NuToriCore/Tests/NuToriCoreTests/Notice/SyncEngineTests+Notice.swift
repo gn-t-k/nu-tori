@@ -187,11 +187,19 @@ extension SyncEngineTests {
                     ])
             }
 
-            @Test("通し番号を 0 に戻して全部取り直し、読める種類に知らせ・いつもの時刻・体重の傾向を足すこと")
-            func pullsEverythingAgain() async throws {
+            @Test("続きの位置を保ったまま増えた種類だけを取り、読める種類に知らせ・いつもの時刻・体重の傾向を足すこと")
+            func pullsOnlyAddedKinds() async throws {
                 _ = try await engine.sync()
 
-                #expect(try transport.pullQueries.first?["afterSequence"] == "0")
+                #expect(try transport.pullQueries.map { $0["afterSequence"] } == ["120"])
+                #expect(
+                    transport.historyQueries == [
+                        .init(
+                            kinds: [
+                                "dish_estimation_status", "notice", "usual_weighing_time",
+                                "weight_trend",
+                            ], beforeSequence: nil)
+                    ])
                 #expect(
                     store.state?.readableKinds
                         == [
