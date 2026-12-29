@@ -143,11 +143,11 @@ struct RecordReminderWatchTests {
                 #expect(store.cache.notices.isEmpty)
             }
 
-            @Test("通知は予約すること")
-            func schedulesReminders() async {
+            @Test("体重の通知をオフにしたかがまだ分からないので、通知は予約しないこと")
+            func schedulesNothing() async {
                 await watch.refresh(after: .reminderTapped)
 
-                #expect(center.scheduled.contains(RecordReminderWatchTests.id(23)))
+                #expect(center.scheduled.isEmpty)
             }
         }
 
@@ -300,9 +300,11 @@ struct RecordReminderWatchTests {
             init() throws {
                 center = .ok(scheduled: [RecordReminderWatchTests.id(21)])
                 watch = try RecordReminderWatchTests.watch(
-                    store: SyncBoxMock<RecordCacheMock>.ok(records: [
-                        .manual(72.4, at: "2026-09-23T07:10:00+09:00", in: "Asia/Tokyo")
-                    ]),
+                    store: SyncBoxMock<RecordCacheMock>.ok(
+                        records: [
+                            .manual(72.4, at: "2026-09-23T07:10:00+09:00", in: "Asia/Tokyo")
+                        ],
+                        state: .fixture(hasCompletedInitialPull: true)),
                     center: center, now: "2026-09-22T07:00:00+09:00")
             }
 
@@ -387,12 +389,15 @@ struct RecordReminderWatchTests {
         @Suite("予約に失敗したとき")
         struct ScheduleFails {
             let errorReporting: ErrorReportingSessionMock
+            let history = ReminderHistoryStoreMock.ok()
             let watch: RecordReminderWatch
 
             init() throws {
                 errorReporting = .ok()
                 watch = try RecordReminderWatchTests.watch(
-                    store: SyncBoxMock<RecordCacheMock>.ok(), center: .error(SampleError()),
+                    store: SyncBoxMock<RecordCacheMock>.ok(
+                        state: .fixture(hasCompletedInitialPull: true)),
+                    center: .error(SampleError()), history: history,
                     now: "2026-09-22T07:00:00+09:00",
                     errorReporting: errorReporting)
             }
@@ -402,6 +407,13 @@ struct RecordReminderWatchTests {
                 await watch.refresh(after: .clockChanged)
 
                 #expect(errorReporting.reported == [.reminderSchedule])
+            }
+
+            @Test("予約できていない通知を、予約した覚えに残さないこと")
+            func remembersNothing() async {
+                await watch.refresh(after: .clockChanged)
+
+                #expect(history.read() == .empty)
             }
         }
     }
@@ -496,7 +508,9 @@ struct RecordReminderWatchTests {
             init() throws {
                 center = .ok(permission: .notYetRequested, grantsPermission: true)
                 watch = try RecordReminderWatchTests.watch(
-                    store: SyncBoxMock<RecordCacheMock>.ok(), center: center,
+                    store: SyncBoxMock<RecordCacheMock>.ok(
+                        state: .fixture(hasCompletedInitialPull: true)),
+                    center: center,
                     now: "2026-09-22T07:00:00+09:00")
             }
 

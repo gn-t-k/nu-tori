@@ -154,7 +154,8 @@ public actor RecordReminderWatch {
             now: now, timeZone: timeZone)
         await replaceReminders(
             with: plan, and: mealPlan,
-            remindsWeight: AccountSettings.remindsWeight(materials.accountSettings),
+            remindsWeight: materials.hasCompletedInitialPull
+                && AccountSettings.remindsWeight(materials.accountSettings),
             permitted: permitted)
         decidedNoticeTime = plan.nextNoticeTime
         return enqueued
@@ -205,19 +206,23 @@ public actor RecordReminderWatch {
         let weightReminders = weightPlan.reminders.filter {
             remindsWeight && !mealPlan.daysCoveringWeight.contains($0.day)
         }
-        updateHistory {
-            $0.noteScheduled(
-                mealsAt: mealPlan.reminders.map(\.fireDate),
-                weightAt: weightReminders.map(\.fireDate))
-        }
-        for reminder in mealPlan.reminders + weightReminders {
+        let mealDates = await schedule(mealPlan.reminders)
+        let weightDates = await schedule(weightReminders)
+        updateHistory { $0.noteScheduled(mealsAt: mealDates, weightAt: weightDates) }
+    }
+
+    private func schedule(_ reminders: [RecordReminder]) async -> [Date] {
+        var scheduled: [Date] = []
+        for reminder in reminders {
             do {
                 try await center.schedule(reminder)
+                scheduled.append(reminder.fireDate)
             } catch {
                 await errorReporting.report(error, as: .reminderSchedule)
-                return
+                break
             }
         }
+        return scheduled
     }
 
     private func historyAfterOpening(at now: Date) async -> ReminderHistory {
