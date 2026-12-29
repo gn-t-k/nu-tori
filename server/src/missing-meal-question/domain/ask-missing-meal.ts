@@ -14,7 +14,7 @@ export const askMissingMeal = (
     startedUsingOn: string | undefined;
   },
 ): boolean => {
-  if (!isAppVersionAtLeast(stores.latestAppVersion.find() ?? "", [2, 1, 0])) {
+  if (!isAppVersionAtLeast(stores.latestAppVersion.find() ?? "", [2, 0, 0])) {
     return false;
   }
   const question = chooseMissingMealQuestion({

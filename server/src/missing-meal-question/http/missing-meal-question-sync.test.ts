@@ -49,7 +49,7 @@ describe("記録の無い日が多い食事を聞く", () => {
     });
   });
 
-  const pull = async (appVersion = "2.1.0") =>
+  const pull = async (appVersion = "2.0.0") =>
     (
       await (
         await pullSyncChanges(sessionToken, { clientState: { appVersion } })
@@ -79,7 +79,7 @@ describe("記録の無い日が多い食事を聞く", () => {
     vi.setSystemTime(Date.now() + 1000);
     const response = await pushSyncWrites(sessionToken, {
       writes: [answerMissingMealQuestionWrite(String(questionId), chosen)],
-      clientState: { appVersion: "2.1.0" },
+      clientState: { appVersion: "2.0.0" },
     });
     return (await response.json<PushResults>()).results.map(({ result }) => result);
   };
@@ -181,8 +181,8 @@ describe("記録の無い日が多い食事を聞く", () => {
     await markTestUser(accountId);
     await recordBreakfastAndDinner(daysFrom(addDays(monday, -14), 21));
     vi.setSystemTime(Date.parse(`${addDays(monday, -1)}T00:00:00Z`));
-    await pull("2.0.0");
-    expect(await pullOn(monday, "2.0.0")).toEqual([]);
+    await pull("1.3.2");
+    expect(await pullOn(monday, "1.3.2")).toEqual([]);
     expect(await pullOn(addDays(monday, 7))).toMatchObject([
       { slot: "lunch", askedOn: addDays(monday, 7) },
     ]);
