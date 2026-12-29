@@ -1230,7 +1230,7 @@ check_scripts() {
     node "$root/scripts/incident-secrets" "$root"
 
     step "node のスクリプトのテスト"
-    (cd "$root" && node --test scripts/*.test.js)
+    (cd "$root" && node --test --test-reporter=dot scripts/*.test.js)
 
     step "エージェントが読む文書に、同じ段落か箇条書きの1項目が重なっていないか"
     node "$root/scripts/agent-docs-duplicates" "$root"
