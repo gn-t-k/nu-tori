@@ -125,7 +125,7 @@ export const buildReplyContextInAccount = (
       stores.mealFeedback.insertDecision({
         mealId: feedback.mealId,
         decidedAt: feedback.writtenAt,
-        topic: "interest",
+        willWrite: true,
       });
       stores.mealFeedback.insertFeedback(feedback);
     }

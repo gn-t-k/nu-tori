@@ -54,10 +54,10 @@
 
 ## 食後のフィードバック
 
-- 先に伝えること（カロリー・脂質・たんぱく質の5つの条件）と、このあとの食事に使える量が足りるかと、渡す材料と数字は、ドメイン層が記録の数から決める（`src/day-situation/domain/` と `src/meal-feedback/domain/decide-meal-feedback/`）。ほかに何を話すかは、覚えていることにある知りたいことに合わせて、Claude が決める（#1380）。先に伝えることが無くても、黙らずに出す
-- 「ゆとりがある」「軽めがよい」は、Claude に残りのカロリーから見積もらせず、ドメイン層が決めた言葉をそのまま言わせる。任せると、朝に目安の半分を食べた日にも「ゆとりは十分」と書いた（2026-12-29）。軽めをすすめるときは、納豆のような一品をいつもの料理として渡さない。渡すと、それだけで1食を済ませるようにすすめた
-- 文は Claude Haiku 5.5 に書かせ、数字を書かせず、よい文の例を渡す。Sonnet 5.6 の約1.7円が約0.14円になる（1食、2026-12-28 に同じ48食で比べた）。数字の禁止と例を外すと、渡した数字を読み上げるだけの文に戻る
-- 材料の書き方（`format-feedback-request.ts`）か指示の文面（`feedback-instructions.ts`）を変えたら、`pnpm exec tsx evals/personal-notes/check-notes-in-estimation-and-feedback.ts` を回し、食べられないもの・病名・危ない希望の場面が通るかを見て、文を読み比べる
+- 何をどう言うかは Claude に考えさせ、アプリは材料を数えて渡す（`src/day-situation/domain/` と `src/meal-feedback/domain/decide-meal-feedback/`）。先に伝えることと言い方をアプリが決めると、目安を大きく超えた日が続いても、毎回「1日だけなら戻せば足りる」と書いた（2026-12-29）
+- 材料の見出しの言葉は、文にそのまま出る。「1割より多く超えた日」と書くと、3割超えた日も「1割以上超えた」と書いた（2026-12-29）
+- 文は Claude Haiku 5.5 に書かせる。同じ材料で Sonnet 5.6 に書かせると、文は少し自然になるが、1食の費用が約0.1円から約1.3円になる（2026-12-29）
+- 材料の書き方（`format-feedback-request.ts`）か指示の文面（`feedback-instructions.ts`）を変えたら、`pnpm exec tsx evals/personal-notes/check-notes-in-estimation-and-feedback.ts フィードバック` を回し、どの場面も通るかを見て、文を読み比べる
 
 ## 覚えていることの読み取り
 

@@ -6,11 +6,10 @@ import {
   mainMealSlots,
   type MealSlot,
 } from "../../meal/domain/meal-slot";
-import type { DaySituation, SituationMeal } from "./day-situation";
+import type { DaySituation, RecentDay, SituationMeal } from "./day-situation";
 import type { DaySituationSource } from "./day-situation-source";
 import { judgeUpcomingMeals } from "./judge-upcoming-meals";
-import type { MainNutrition } from "./main-nutrition";
-import { roundNutrition, sumByDay, sumMealNutrition } from "./sum-meal-nutrition";
+import { roundNutrition, sumMealNutrition } from "./sum-meal-nutrition";
 
 export const judgeDaySituation = ({
   calendarDay,
@@ -39,15 +38,10 @@ export const judgeDaySituation = ({
   const guide = dailyGuide === undefined ? undefined : roundNutrition(dailyGuide);
   return {
     mealsToday: mealsToday.map((meal) => ({
-      ...meal,
-      dishes: meal.dishes?.map(({ nutrition, ...dish }) => ({
-        ...dish,
-        nutrition: nutrition === undefined ? undefined : roundNutrition(nutrition),
-      })),
+      ...roundMealNutrition(meal),
       total: sumMealNutrition([meal]),
     })),
-    pastMealsNewestFirst,
-    recentFullyRecordedDaysNewestFirst: sumFullyRecordedDays(pastMealsNewestFirst),
+    recentDaysNewestFirst: groupRecentDays(pastMealsNewestFirst),
     unrecordedSlots,
     dayTotal,
     guide,
@@ -69,13 +63,25 @@ export const judgeDaySituation = ({
 
 const recentDays = 7;
 
-const sumFullyRecordedDays = (pastMealsNewestFirst: readonly SituationMeal[]): MainNutrition[] => {
-  const recentMeals = pastMealsNewestFirst.filter(({ daysAgo }) => daysAgo <= recentDays);
-  return sumByDay(
-    recentMeals.filter(({ daysAgo }) =>
-      mainMealSlots.every(({ slot }) =>
-        recentMeals.some((meal) => meal.daysAgo === daysAgo && meal.slot === slot),
-      ),
+const groupRecentDays = (pastMealsNewestFirst: readonly SituationMeal[]): RecentDay[] =>
+  [
+    ...Map.groupBy(
+      pastMealsNewestFirst.filter(({ daysAgo }) => daysAgo <= recentDays),
+      ({ daysAgo }) => daysAgo,
     ),
-  );
-};
+  ].map(([daysAgo, meals]) => ({
+    daysAgo,
+    meals: meals.toReversed().map(roundMealNutrition),
+    unrecordedSlots: mainMealSlots
+      .map(({ slot }) => slot)
+      .filter((mainSlot) => !meals.some(({ slot }) => slot === mainSlot)),
+    total: sumMealNutrition(meals),
+  }));
+
+const roundMealNutrition = <TMeal extends SituationMeal>(meal: TMeal) => ({
+  ...meal,
+  dishes: meal.dishes?.map(({ nutrition, ...dish }) => ({
+    ...dish,
+    nutrition: nutrition === undefined ? undefined : roundNutrition(nutrition),
+  })),
+});
