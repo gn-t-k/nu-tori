@@ -24,4 +24,4 @@ export type CorrectableIngredient = {
   quantity: CorrectableQuantity;
 };
 
-export type CorrectableQuantity = { value: number; unit: string };
+export type CorrectableQuantity = { value: number; unit: string; gramsPerUnit: number };
