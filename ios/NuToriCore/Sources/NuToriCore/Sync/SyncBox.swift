@@ -6,6 +6,10 @@ public protocol SyncBox: Sendable {
 
     func apply(_ result: SyncBoxResult) async throws
 
+    func applyBeforeShowing(_ result: SyncBoxResult) async throws
+
+    func showApplied() async
+
     func eraseAll() async throws
 
     var recordKinds: [any SyncedRecordKind] { get }

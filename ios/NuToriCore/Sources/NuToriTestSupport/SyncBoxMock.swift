@@ -11,6 +11,11 @@ public final class SyncBoxMock<Cache: Sendable>: SyncBox {
         case cacheCleared
     }
 
+    public enum Show: Sendable, Equatable {
+        case held
+        case shown
+    }
+
     public let cache: Cache
     public let recordKinds: [any SyncedRecordKind]
 
@@ -35,6 +40,7 @@ public final class SyncBoxMock<Cache: Sendable>: SyncBox {
     }
 
     public var saves: [Save] { storage.withLock { $0.saves } }
+    public var shows: [Show] { storage.withLock { $0.shows } }
     public var state: SyncState? { storage.withLock { $0.state } }
     public var entries: [PendingEntry] { storage.withLock { $0.entries } }
     public var enqueuedEntries: [PendingEntry] { storage.withLock { $0.enqueuedEntries } }
@@ -92,6 +98,15 @@ public final class SyncBoxMock<Cache: Sendable>: SyncBox {
         }
     }
 
+    public func applyBeforeShowing(_ result: SyncBoxResult) async throws {
+        try await apply(result)
+        storage.withLock { $0.shows.append(.held) }
+    }
+
+    public func showApplied() async {
+        storage.withLock { $0.shows.append(.shown) }
+    }
+
     public func eraseAll() async throws {
         try failIfNeeded()
         try failWriteIfNeeded()
@@ -127,6 +142,7 @@ public final class SyncBoxMock<Cache: Sendable>: SyncBox {
         var state: SyncState?
         var healthState: HealthSyncState
         var saves: [Save] = []
+        var shows: [Show] = []
         var appliedKindChanges: [KindChanges] = []
         var appliedSyncStates: [SyncState] = []
         var healthDishWrites: [UUID: Int] = [:]

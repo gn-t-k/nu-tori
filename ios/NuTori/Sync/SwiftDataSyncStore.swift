@@ -100,12 +100,18 @@ nonisolated final class SwiftDataSyncStore: SyncBox, RecordCacheReading, HealthS
     }
 
     func apply(_ result: SyncBoxResult) async throws {
-        let kinds = kinds
-        try await onMain { stores in
-            try Self.apply(result, kinds: kinds, to: stores)
-        }
+        try await save(result)
         guard result.syncState != nil || !result.kindChanges.isEmpty else { return }
         await timelineCache.refresh(Set(result.kindChanges.map(\.kind)), from: self)
+    }
+
+    func applyBeforeShowing(_ result: SyncBoxResult) async throws {
+        try await save(result)
+        await timelineCache.hold(Set(result.kindChanges.map(\.kind)))
+    }
+
+    func showApplied() async {
+        await timelineCache.refresh([], from: self)
     }
 
     func syncState() async throws -> SyncState? {
@@ -164,6 +170,13 @@ nonisolated final class SwiftDataSyncStore: SyncBox, RecordCacheReading, HealthS
     private let kinds: RecordKindRegistry<ModelContext>
     private let recoveries: Mutex<[HandledFailure]>
     private let archivingStores: [URL]
+
+    private func save(_ result: SyncBoxResult) async throws {
+        let kinds = kinds
+        try await onMain { stores in
+            try Self.apply(result, kinds: kinds, to: stores)
+        }
+    }
 
     private func onMain<T: Sendable>(_ body: @MainActor (Contexts) throws -> T) async throws -> T {
         try await MainActor.run {

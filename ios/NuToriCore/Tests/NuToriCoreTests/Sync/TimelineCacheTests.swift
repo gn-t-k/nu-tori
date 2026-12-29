@@ -57,6 +57,16 @@ struct TimelineCacheTests {
             #expect(!notified.withLock { $0 })
         }
 
+        @Test("あとで出すと言われた種類は、次に読み直すまで出さず、そのとき一緒に読むこと")
+        func rereadsHeldKindLater() async {
+            store.cache.goalCache.removeAll()
+            cache.hold([.goal])
+            #expect(cache.records?.goals.count == 1)
+
+            await cache.refresh([], from: store)
+            #expect(cache.records?.goals.isEmpty == true)
+        }
+
         @Test("全部消えたら、前の記録を残さないこと")
         func dropsRecordsAfterErasing() async throws {
             try await store.eraseAll()

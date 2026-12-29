@@ -26,6 +26,14 @@ final class YieldingSyncBoxMock: SyncBox, RecordCacheReading {
         try await box.apply(result)
     }
 
+    func applyBeforeShowing(_ result: SyncBoxResult) async throws {
+        try await box.applyBeforeShowing(result)
+    }
+
+    func showApplied() async {
+        await box.showApplied()
+    }
+
     func eraseAll() async throws {
         try await box.eraseAll()
     }

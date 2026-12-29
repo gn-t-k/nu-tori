@@ -7,10 +7,14 @@ public final class TimelineCache {
 
     public nonisolated init() {}
 
+    public func hold(_ kinds: Set<RecordKindName>) {
+        staleKinds.formUnion(kinds)
+    }
+
     public func refresh(
         _ kinds: Set<RecordKindName>, from store: any SyncBox & RecordCacheReading
     ) async {
-        staleKinds.formUnion(kinds)
+        hold(kinds)
         let previous = lastRefresh
         let refresh = Task {
             await previous?.value

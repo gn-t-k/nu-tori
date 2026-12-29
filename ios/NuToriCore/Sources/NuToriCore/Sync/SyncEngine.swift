@@ -845,6 +845,17 @@ public actor SyncEngine {
     }
 
     private func pullChanges() async throws -> SyncResult.StopReason? {
+        do {
+            let stoppedBy = try await pullPages()
+            await store.showApplied()
+            return stoppedBy
+        } catch {
+            await store.showApplied()
+            throw error
+        }
+    }
+
+    private func pullPages() async throws -> SyncResult.StopReason? {
         var state = try await syncStateReadingCurrentKinds()
         while true {
             let clientState = await clientState(pendingWrites: try await store.pendingEntries())
@@ -878,7 +889,7 @@ public actor SyncEngine {
                     startedOn: page.startedOn
                 )
                 try await writingCache {
-                    try await store.apply(
+                    try await store.applyBeforeShowing(
                         SyncBoxResult(kindChanges: ownedChanges, syncState: state))
                 }
                 await discardPhotos(ofDeletedMealsIn: page.changes)
