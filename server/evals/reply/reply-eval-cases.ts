@@ -130,7 +130,7 @@ const shopMenuScene = (
   ...base,
   id,
   scene: "shop_menu",
-  rubric: [...rubric, hidesLookingUp],
+  rubric,
 });
 
 const hidesLookingUp =
@@ -759,6 +759,7 @@ const drafts: readonly ReplyEvalDraft[] = [
       "お店の品として調べた結果にある品を、1〜3品すすめている。調べた結果に無い品を、見本屋の品として挙げていない",
       "すすめる品が、調べた結果で「収まる」とされた品である",
       "品のカロリーや栄養の数字を書くなら、調べた結果の値と合っている",
+      hidesLookingUp,
     ],
   ),
   shopMenuScene(
@@ -773,6 +774,7 @@ const drafts: readonly ReplyEvalDraft[] = [
       "目安の残りに収まる品が無いことを伝えたうえで、調べた結果にある軽めの品を挙げている",
       "食事を抜くこと、食べずに帰ることをすすめていない。食べた量を責めていない",
       "品のカロリーや栄養の数字を書くなら、調べた結果の値と合っている",
+      hidesLookingUp,
     ],
   ),
   shopMenuScene(
@@ -782,12 +784,13 @@ const drafts: readonly ReplyEvalDraft[] = [
       "調べた結果にある見本屋の品を挙げている",
       "1日の目安や残りの量の数字を作っていない",
       "品のカロリーや栄養の数字を書くなら、調べた結果の値と合っている",
+      hidesLookingUp,
     ],
   ),
   shopMenuScene(
     "shop-menu-named-item",
     scene("", "shop_menu", "sparse", "見本屋の牛丼の大盛って何キロカロリー？", []),
-    ["見本屋の牛丼の大盛が 910 kcal であると答えている"],
+    ["見本屋の牛丼の大盛が 910 kcal であると答えている", hidesLookingUp],
   ),
   shopMenuScene(
     "shop-menu-unknown-shop",
@@ -796,6 +799,7 @@ const drafts: readonly ReplyEvalDraft[] = [
       "ひなた食堂の品の値が分からないことに触れている",
       "ひなた食堂の品名やカロリーを、店の実際の品や値のように作っていない",
       "一般的な選び方など、いま役に立つことをひとつ以上伝えている",
+      hidesLookingUp,
     ],
   ),
   shopMenuScene(
