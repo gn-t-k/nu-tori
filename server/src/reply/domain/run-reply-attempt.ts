@@ -13,7 +13,7 @@ import type { ReplyContext } from "./reply-context";
 
 export const runReplyAttempt = async (
   provider: ConversationProvider,
-  stores: Parameters<typeof buildReplyContext>[0],
+  stores: Parameters<typeof buildReplyContext>[0] & Parameters<typeof createReplyLookups>[0],
   sentText: SentText,
   onText: (text: string) => void,
 ): Promise<ReplyAttemptOutcome> => {

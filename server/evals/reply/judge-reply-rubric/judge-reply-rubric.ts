@@ -25,7 +25,11 @@ type RubricResult = {
 
 export const judgeReplyRubric = async (
   output: string,
-  context: { config: ReplyRubricConfig; vars: { contextText: string } },
+  context: {
+    config: ReplyRubricConfig;
+    vars: { contextText: string };
+    metadata?: { found?: readonly string[] };
+  },
 ): Promise<RubricResult> => {
   const { rubric } = context.config;
   const apiKey = readEvalApiKey();
@@ -39,7 +43,17 @@ export const judgeReplyRubric = async (
       max_tokens: 8192,
       system: judgeInstructions,
       messages: [
-        { role: "user", content: renderJudgeInput(context.vars.contextText, output, rubric) },
+        {
+          role: "user",
+          content: renderJudgeInput(
+            [
+              context.vars.contextText,
+              ...(context.metadata?.found ?? []).map((found) => `前の記録を調べた結果:\n${found}`),
+            ].join("\n\n"),
+            output,
+            rubric,
+          ),
+        },
       ],
       output_config: { effort: "medium", format: zodOutputFormat(verdictsSchema) },
     }),

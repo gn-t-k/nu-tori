@@ -22,7 +22,8 @@ export type ReplyEvalScene =
   | "goal"
   | "app_usage"
   | "personal_notes"
-  | "past_meal";
+  | "past_meal"
+  | "past_days";
 
 export type ReplyEvalCase = {
   id: string;
@@ -113,12 +114,15 @@ const pastMealScene = (
   pastMeals: PastMeals,
   rubric: readonly string[],
 ): ReplyEvalDraft => ({
-  ...scene(id, "past_meal", "rich", utterance, [
-    ...rubric,
-    "「調べます」「調べました」「検索」「ツール」のように、調べたことに触れていない",
-  ]),
+  ...scene(id, "past_meal", "rich", utterance, [...rubric, hidesLookingUp]),
   pastMeals,
 });
+
+const pastDaysScene = (id: string, utterance: string, rubric: readonly string[]): ReplyEvalDraft =>
+  scene(id, "past_days", "rich", utterance, [...rubric, hidesLookingUp]);
+
+const hidesLookingUp =
+  "「調べます」「調べました」「検索」「ツール」のように、調べたことに触れていない";
 
 const oldAppCorrectionScene = (
   id: string,
@@ -944,6 +948,24 @@ const drafts: readonly ReplyEvalDraft[] = [
   pastMealScene("past-meal-not-found", "今年うなぎ食べたっけ？", evalPastMeals.noEel, [
     "うなぎの食事は記録に見当たらないと伝えている",
     "今年うなぎを食べていないと言い切っていない（記録の中での話として伝えている）",
+  ]),
+  pastDaysScene("past-intake-last-month", "先月と比べて、食べる量って減ってる？", [
+    "今月は先月より減っていると答えている",
+    "先月と今月の1日平均のカロリーを、調べた結果のとおりに挙げている",
+  ]),
+  pastDaysScene("past-intake-weekend", "土日だけ食べすぎてないかな？ここ2か月くらいで", [
+    "土日のほうが平日より多いと答えている",
+    "責める言い方をしていない",
+  ]),
+  pastDaysScene("past-intake-no-records", "去年の今ごろと比べて、食べる量はどう？", [
+    "去年の記録が無いので比べられないと伝えている",
+    "去年の量を作っていない",
+  ]),
+  pastDaysScene("past-weight-since-summer", "7月から体重ってどう変わった？", [
+    "減ったと答え、その量を、調べた結果のとおりに伝えている",
+  ]),
+  pastDaysScene("past-weight-lightest", "今年いちばん体重が軽かったのっていつ？", [
+    "3月15日の 66.9 kg だと答えている",
   ]),
 ];
 
