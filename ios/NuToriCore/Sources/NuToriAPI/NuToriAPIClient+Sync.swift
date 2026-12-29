@@ -1,4 +1,4 @@
-import Foundation
+public import Foundation
 import OpenAPIRuntime
 
 extension NuToriAPIClient {
@@ -51,6 +51,32 @@ extension NuToriAPIClient {
         }
     }
 
+    public func pullSyncHistory(
+        kinds: [String],
+        beforeSequence: Int?,
+        timeZone: TimeZone
+    ) async throws -> PullSyncHistoryResult {
+        let output = try await client.pullSyncHistory(
+            query: .init(
+                kinds: kinds, beforeSequence: beforeSequence, timeZone: timeZone.identifier))
+        switch output {
+        case .ok(let ok):
+            let body = try ok.body.json
+            return .pulled(
+                SyncHistoryPage(
+                    changes: body.changes.map(SyncChange.init),
+                    nextBeforeSequence: body.nextBeforeSequence))
+        case .badRequest:
+            return .badRequest
+        case .unauthorized:
+            return .sessionExpired
+        case .tooManyRequests:
+            return .rateLimited
+        case .undocumented(let statusCode, _):
+            throw UndocumentedStatusError(statusCode: statusCode)
+        }
+    }
+
     public enum PushSyncWritesResult: Sendable, Equatable {
         case pushed([SyncWriteResult])
         case badRequest
@@ -60,6 +86,13 @@ extension NuToriAPIClient {
 
     public enum PullSyncChangesResult: Sendable, Equatable {
         case pulled(SyncChangesPage)
+        case badRequest
+        case sessionExpired
+        case rateLimited
+    }
+
+    public enum PullSyncHistoryResult: Sendable, Equatable {
+        case pulled(SyncHistoryPage)
         case badRequest
         case sessionExpired
         case rateLimited

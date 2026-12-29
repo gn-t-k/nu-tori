@@ -665,11 +665,14 @@ extension SyncEngineTests {
                     readableKinds: RecordKindRegistry<RecordCacheMock>.ok().names)
             }
 
-            @Test("通し番号を 0 に戻して全部取り直し、読める種類に食事・推定の状態・料理・材料を足すこと")
-            func pullsEverythingAgain() async throws {
+            @Test("続きの位置を保ったまま増えた種類だけを取り、読める種類に食事・推定の状態・料理・材料を足すこと")
+            func pullsOnlyAddedKinds() async throws {
                 _ = try await engine.sync()
 
-                #expect(try transport.pullQueries.first?["afterSequence"] == "0")
+                let pulledKinds = try #require(transport.historyQueries.first).kinds
+                #expect(try transport.pullQueries.map { $0["afterSequence"] } == ["120"])
+                #expect(pulledKinds.contains("meal"))
+                #expect(!pulledKinds.contains("weight_record"))
                 #expect(
                     store.state?.readableKinds.isSuperset(of: [
                         .accountSettings, .dish, .ingredient, .meal, .mealEstimationStatus,

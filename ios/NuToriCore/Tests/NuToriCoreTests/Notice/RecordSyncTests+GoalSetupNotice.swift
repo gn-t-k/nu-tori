@@ -149,8 +149,8 @@ extension RecordSyncTests {
                     stateBeforeUpdate: (1, GoalSetupNotice.readableKindsBeforeUpdate))
             }
 
-            @Test("全部取り直して目標を受け取り、目標を立てる知らせを作らないこと", .timeLimit(.minutes(1)))
-            func pullsEverythingAgainAndDoesNotIssue() async throws {
+            @Test("増えた種類を取って目標を受け取り、目標を立てる知らせを作らないこと", .timeLimit(.minutes(1)))
+            func pullsAddedKindsAndDoesNotIssue() async throws {
                 _ = try await device.recordSync.sync()
 
                 #expect(Array(device.store.cache.goals.keys) == [goalId])
@@ -165,17 +165,14 @@ extension RecordSyncTests {
 
             init() throws {
                 device = try GoalSetupNotice.device(
-                    records: [
-                        .usualWeighingTime(SyncedUsualWeighingTime(id: UUID(), minuteOfDay: 435))
-                    ],
+                    records: [],
                     stateBeforeUpdate: (1, GoalSetupNotice.readableKindsBeforeUpdate))
             }
 
-            @Test("全部取り直したあとに、目標を立てる知らせを1つ作ること", .timeLimit(.minutes(1)))
-            func issuesOneNoticeAfterPullingAgain() async throws {
+            @Test("増えた種類を取ったあとに、目標を立てる知らせを1つ作ること", .timeLimit(.minutes(1)))
+            func issuesOneNoticeAfterPullingAddedKinds() async throws {
                 _ = try await device.recordSync.sync()
 
-                #expect(device.store.cache.usualWeighingTime?.minuteOfDay == 435)
                 #expect(Array(device.store.cache.notices.keys) == [GoalSetupNotice.noticeId])
             }
 

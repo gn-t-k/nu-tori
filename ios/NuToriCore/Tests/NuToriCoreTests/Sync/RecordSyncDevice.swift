@@ -33,7 +33,7 @@ struct RecordSyncDevice {
                 afterSequence: stateBeforeUpdate?.afterSequence ?? 0,
                 hasCompletedInitialPull: true,
                 readableKinds: stateBeforeUpdate?.readableKinds ?? kinds.names,
-                startedOn: Self.startedOn))
+                startedOn: Self.startedOn, awaitedHistory: nil))
         let client = NuToriAPIClient(
             serverURL: try #require(URL(string: "https://api.example")),
             transport: server,
