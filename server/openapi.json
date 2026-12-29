@@ -648,6 +648,44 @@
             "type": "boolean",
             "description": "栄養を使う人が自分で入れた材料なら true。ほかは省く。true のとき nutrientSource は nutrition_label で届く（前の版のアプリが、知らない種類の材料を合計から落とさないため）"
           },
+          "publishedBy": {
+            "type": "object",
+            "properties": {
+              "shop": {
+                "type": "string",
+                "description": "店の正式な名前"
+              },
+              "item": {
+                "type": "string"
+              },
+              "section": {
+                "type": "string"
+              },
+              "size": {
+                "type": "string"
+              },
+              "url": {
+                "type": "string",
+                "description": "値の載った表の URL（https）"
+              },
+              "checkedAt": {
+                "type": "integer",
+                "description": "表の値を最後に確かめた時刻。UNIX 時刻のミリ秒（UTC）"
+              },
+              "valuesChangedAt": {
+                "type": "integer",
+                "description": "値が今のものに変わったと気づいた時刻。UNIX 時刻のミリ秒（UTC）"
+              }
+            },
+            "required": [
+              "shop",
+              "item",
+              "url",
+              "checkedAt",
+              "valuesChangedAt"
+            ],
+            "description": "栄養が、店の公表した値の材料なら、その出どころ。記録したときの写しで、あとで変わらない。ほかは省く。あるとき nutrientSource は nutrition_label で届く（前の版のアプリが、知らない種類の材料を合計から落とさないため）"
+          },
           "nutrients": {
             "type": "object",
             "additionalProperties": {

@@ -24,6 +24,7 @@ const {
   foodCompositionIngredients,
   nutritionLabelIngredients,
   enteredNutrientIngredients,
+  shopPublishedIngredients,
   ingredientNutrients,
   ingredientQuantityCorrections,
   ingredientDeletions,
@@ -144,6 +145,11 @@ const insertIngredientBody = (
       .values({ ingredientId: ingredient.id, basisGrams: nutrientSource.basisGrams })
       .run();
   }
+  if (nutrientSource.type === "shop_published") {
+    db.insert(shopPublishedIngredients)
+      .values({ ingredientId: ingredient.id, ...nutrientSource.publication })
+      .run();
+  }
   for (const [nutrient, amountPerBasis] of Object.entries(nutrients)) {
     db.insert(ingredientNutrients)
       .values({ id: generateRecordId(), ingredientId: ingredient.id, nutrient, amountPerBasis })
@@ -218,6 +224,15 @@ const findCurrentIngredientRows = (db: DrizzleSqliteDODatabase, condition: SQL) 
       foodNumber: foodCompositionIngredients.foodNumber,
       labelBasisGrams: nutritionLabelIngredients.labelBasisGrams,
       enteredBasisGrams: enteredNutrientIngredients.basisGrams,
+      shopPublication: {
+        shop: shopPublishedIngredients.shop,
+        item: shopPublishedIngredients.item,
+        section: shopPublishedIngredients.section,
+        size: shopPublishedIngredients.size,
+        url: shopPublishedIngredients.url,
+        checkedAt: shopPublishedIngredients.checkedAt,
+        valuesChangedAt: shopPublishedIngredients.valuesChangedAt,
+      },
       estimationId: estimatedIngredients.estimationId,
       copiedQuantitySource: copiedIngredients.quantitySource,
       addedQuantitySource: addedIngredients.quantitySource,
@@ -232,6 +247,7 @@ const findCurrentIngredientRows = (db: DrizzleSqliteDODatabase, condition: SQL) 
       enteredNutrientIngredients,
       eq(enteredNutrientIngredients.ingredientId, ingredients.id),
     )
+    .leftJoin(shopPublishedIngredients, eq(shopPublishedIngredients.ingredientId, ingredients.id))
     .leftJoin(estimatedIngredients, eq(estimatedIngredients.ingredientId, ingredients.id))
     .leftJoin(copiedIngredients, eq(copiedIngredients.ingredientId, ingredients.id))
     .leftJoin(addedIngredients, eq(addedIngredients.ingredientId, ingredients.id))

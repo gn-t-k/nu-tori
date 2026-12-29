@@ -2,6 +2,7 @@ import { match, P } from "ts-pattern";
 import type { NutrientName } from "../../../domain/food-composition/nutrient-name";
 import type { Ingredient } from "../ingredient";
 import type { NutrientAmount } from "../nutrient-amount";
+import { shopPublishedBasisGrams } from "../shop-published-basis-grams";
 
 // kcal も材料の kcal の和で、P・F・C から出し直さない（ADR-0016）
 export const computeNutrientTotal = (
@@ -33,5 +34,6 @@ const basisGrams = ({ nutrientSource }: Pick<Ingredient, "nutrientSource">): num
   match(nutrientSource)
     .with({ type: "nutrition_label" }, ({ labelBasisGrams }) => labelBasisGrams)
     .with({ type: "entered" }, (entered) => entered.basisGrams)
+    .with({ type: "shop_published" }, () => shopPublishedBasisGrams)
     .with({ type: P.union("food_composition", "estimated") }, () => 100)
     .exhaustive();

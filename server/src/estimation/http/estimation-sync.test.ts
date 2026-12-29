@@ -296,6 +296,7 @@ describe("推定", () => {
             dish_count: 2,
             ingredient_count: 3,
             nutrition_label_ingredient_count: 1,
+            shop_published_ingredient_count: 0,
             food_composition_ingredient_count: 1,
             estimated_ingredient_count: 1,
             seconds_from_received_to_ended: 30,

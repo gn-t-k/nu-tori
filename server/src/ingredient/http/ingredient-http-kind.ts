@@ -4,7 +4,8 @@ import { recordIdSchema } from "../../domain/record-id";
 import type { SyncWrite } from "../../domain/sync-write";
 import type { HttpRecordKind } from "../../http/sync-routes/http-record-kind";
 import { writeIdSchema } from "../../http/sync-routes/write-id-schema";
-import type { Ingredient } from "../domain/ingredient";
+import type { Ingredient, IngredientNutrientSource, ShopPublication } from "../domain/ingredient";
+import { shopPublishedBasisGrams } from "../domain/shop-published-basis-grams";
 
 const ingredientRecordSchema = z
   .object({
@@ -35,6 +36,25 @@ const ingredientRecordSchema = z
       description:
         "栄養を使う人が自分で入れた材料なら true。ほかは省く。true のとき nutrientSource は nutrition_label で届く（前の版のアプリが、知らない種類の材料を合計から落とさないため）",
     }),
+    publishedBy: z
+      .object({
+        shop: z.string().openapi({ description: "店の正式な名前" }),
+        item: z.string(),
+        section: z.string().optional(),
+        size: z.string().optional(),
+        url: z.string().openapi({ description: "値の載った表の URL（https）" }),
+        checkedAt: z.number().int().openapi({
+          description: "表の値を最後に確かめた時刻。UNIX 時刻のミリ秒（UTC）",
+        }),
+        valuesChangedAt: z.number().int().openapi({
+          description: "値が今のものに変わったと気づいた時刻。UNIX 時刻のミリ秒（UTC）",
+        }),
+      })
+      .optional()
+      .openapi({
+        description:
+          "栄養が、店の公表した値の材料なら、その出どころ。記録したときの写しで、あとで変わらない。ほかは省く。あるとき nutrientSource は nutrition_label で届く（前の版のアプリが、知らない種類の材料を合計から落とさないため）",
+      }),
     nutrients: z.record(z.string(), z.number()).openapi({
       description: "項目の名前は shared/nutrients.json。不明の項目はキーを持たない",
     }),
@@ -154,12 +174,53 @@ export const ingredientHttpKind: HttpRecordKind<
     unit: value.unit,
     edibleGramsPerUnit: value.edibleGramsPerUnit,
     positionInDish: value.positionInDish,
-    nutrientSource:
-      value.nutrientSource.type === "entered"
-        ? { type: "nutrition_label", labelBasisGrams: value.nutrientSource.basisGrams }
-        : value.nutrientSource,
+    nutrientSource: toNutrientSourceRecord(value.nutrientSource),
     ...(value.addedByUser ? { addedByUser: true } : {}),
     ...(value.nutrientSource.type === "entered" ? { nutrientsEntered: true } : {}),
+    ...(value.nutrientSource.type === "shop_published"
+      ? { publishedBy: toPublishedBy(value.nutrientSource.publication) }
+      : {}),
     nutrients: value.nutrients,
   }),
 };
+
+type IngredientRecord = z.output<typeof ingredientRecordSchema>;
+
+const toNutrientSourceRecord = (
+  source: IngredientNutrientSource,
+): IngredientRecord["nutrientSource"] =>
+  match(source)
+    .returnType<IngredientRecord["nutrientSource"]>()
+    .with({ type: "entered" }, ({ basisGrams }) => ({
+      type: "nutrition_label",
+      labelBasisGrams: basisGrams,
+    }))
+    .with({ type: "shop_published" }, () => ({
+      type: "nutrition_label",
+      labelBasisGrams: shopPublishedBasisGrams,
+    }))
+    .with(
+      { type: "nutrition_label" },
+      { type: "food_composition" },
+      { type: "estimated" },
+      (sent) => sent,
+    )
+    .exhaustive();
+
+const toPublishedBy = ({
+  shop,
+  item,
+  section,
+  size,
+  url,
+  checkedAt,
+  valuesChangedAt,
+}: ShopPublication): NonNullable<IngredientRecord["publishedBy"]> => ({
+  shop,
+  item,
+  ...(section === undefined ? {} : { section }),
+  ...(size === undefined ? {} : { size }),
+  url,
+  checkedAt: checkedAt.getTime(),
+  valuesChangedAt: valuesChangedAt.getTime(),
+});

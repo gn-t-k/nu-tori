@@ -33,6 +33,7 @@ export const computeEstimationEndedEvent = (
     dishCount: ended.dishCount,
     ingredientCount: ended.ingredients.length,
     nutritionLabelIngredientCount: countIngredientsFrom("nutrition_label"),
+    shopPublishedIngredientCount: countIngredientsFrom("shop_published"),
     foodCompositionIngredientCount: countIngredientsFrom("food_composition"),
     estimatedIngredientCount: countIngredientsFrom("estimated"),
     secondsFromReceivedToEnded: Math.round((ended.endedAt.getTime() - receivedAt.getTime()) / 1000),

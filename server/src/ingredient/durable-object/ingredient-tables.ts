@@ -10,6 +10,7 @@ import {
 import type { RecordId } from "../../domain/record-id";
 import { dishTables } from "../../dish/durable-object/dish-tables";
 import { syncLedgerTables } from "../../durable-object/sync-ledger-tables";
+import { shopPublicationColumns } from "./shop-publication-columns";
 
 const ingredients = sqliteTable(
   "ingredients",
@@ -100,6 +101,14 @@ const enteredNutrientIngredients = sqliteTable("entered_nutrient_ingredients", {
   basisGrams: real("basis_grams").notNull(),
 });
 
+const shopPublishedIngredients = sqliteTable("shop_published_ingredients", {
+  ingredientId: text("ingredient_id")
+    .$type<RecordId>()
+    .primaryKey()
+    .references(() => ingredients.id, { onDelete: "cascade" }),
+  ...shopPublicationColumns,
+});
+
 const ingredientNutrients = sqliteTable(
   "ingredient_nutrients",
   {
@@ -136,6 +145,7 @@ export const ingredientTables = {
   foodCompositionIngredients,
   nutritionLabelIngredients,
   enteredNutrientIngredients,
+  shopPublishedIngredients,
   ingredientNutrients,
   ingredientQuantityCorrections,
   ingredientDeletions,
