@@ -1,7 +1,7 @@
-import type { AppStoreScreenshot, RawScreenName } from "../src/app-store-screenshots.ts";
+import type { AppStoreScreenshot, ListingRawScreenName } from "../src/app-store-screenshots.ts";
 
 export type ListingImages = {
-  screens: Record<RawScreenName, string>;
+  screens: Record<ListingRawScreenName, string>;
   oyakodonPhoto: string;
 };
 

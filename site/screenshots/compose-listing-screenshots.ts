@@ -4,7 +4,7 @@ import { chromium, type Page } from "playwright";
 import {
   appStoreScreenshots,
   listingRawScreens,
-  type RawScreenName,
+  type ListingRawScreenName,
 } from "../src/app-store-screenshots.ts";
 import { assertRawScreens } from "./assert-raw-screens.ts";
 import {
@@ -26,7 +26,7 @@ export const composeListingScreenshots = async ({
 }): Promise<void> => {
   await assertRawScreens(rawDirectory, listingRawScreens);
 
-  const readScreen = async (name: RawScreenName) =>
+  const readScreen = async (name: ListingRawScreenName) =>
     pngDataUrl(await readFile(path.join(rawDirectory, `${name}.png`)));
   const html = listingStripHtml({
     screenshots: appStoreScreenshots,

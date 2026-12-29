@@ -69,6 +69,25 @@ export const listingRawScreens = [
   "weekly-review",
   "meal-correction",
   "meal-feedback",
-] as const;
+] as const satisfies readonly (RawScreenName | UiTestScreenshotName)[];
 
-export type RawScreenName = (typeof listingRawScreens)[number];
+export type ListingRawScreenName = (typeof listingRawScreens)[number];
+
+type UiTestScreenshotName = "meal-correction" | "meal-feedback";
+
+// 名前は撮る UI テストとの約束（仕様 #853 の「撮る画面」）。goal-proposals から下は、考え方のページに載せる画面（#1118）
+type RawScreenName =
+  | "step-weigh"
+  | "step-photo"
+  | "step-guide"
+  | "photo-estimated"
+  | "text-meal"
+  | "dish"
+  | "weekly-review"
+  | "today-summary"
+  | "goal-proposals"
+  | "day-summary"
+  | "week-food"
+  | "weight-trend"
+  | "daily-guide"
+  | "photo-meal";
