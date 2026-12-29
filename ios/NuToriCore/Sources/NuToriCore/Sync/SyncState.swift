@@ -55,7 +55,8 @@ public struct SyncState: Sendable, Equatable {
     func pulled(_ page: SyncChangesPage) -> SyncState {
         SyncState(
             afterSequence: page.nextAfterSequence,
-            hasCompletedInitialPull: hasCompletedInitialPull || !page.hasMore,
+            hasCompletedInitialPull: hasCompletedInitialPull
+                || (!page.hasMore && awaitedHistory == nil),
             readableKinds: readableKinds,
             startedOn: page.startedOn,
             awaitedHistory: awaitedHistory
@@ -65,7 +66,7 @@ public struct SyncState: Sendable, Equatable {
     func pulled(_ page: SyncHistoryPage, of kinds: Set<RecordKindName>) -> SyncState {
         SyncState(
             afterSequence: afterSequence,
-            hasCompletedInitialPull: hasCompletedInitialPull,
+            hasCompletedInitialPull: hasCompletedInitialPull || page.nextBeforeSequence == nil,
             readableKinds: readableKinds,
             startedOn: startedOn,
             awaitedHistory: page.nextBeforeSequence.map {

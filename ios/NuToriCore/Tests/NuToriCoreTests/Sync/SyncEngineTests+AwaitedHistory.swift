@@ -183,6 +183,31 @@ extension SyncEngineTests {
             }
         }
 
+        @Suite("初回の取得の途中で更新し、増えた種類を取りに行けなかったとき")
+        struct UpdatedDuringInitialPull {
+            let store: SyncBoxMock<RecordCacheMock>
+            let engine: SyncEngine
+
+            init() throws {
+                store = try .ok(state: .fixture(afterSequence: 1, readableKinds: []))
+                engine = .fixture(
+                    store: store,
+                    transport: .sync(
+                        pullPages: [upToDatePage(42)],
+                        historyStatuses: [.internalServerError, .ok]))
+            }
+
+            @Test("初回の取得を終えた印を付けず、次の同期で増えた種類を取り終えたら付けること")
+            func completesAfterHistory() async throws {
+                _ = try await engine.sync()
+                let afterInterruption = store.state?.hasCompletedInitialPull
+                _ = try await engine.sync()
+
+                #expect(afterInterruption == false)
+                #expect(store.state?.hasCompletedInitialPull == true)
+            }
+        }
+
         @Suite("変更の続きを取りに行けなかったとき")
         struct ForwardPullStopped {
             @Test("増えた種類を取りに行かず、待ったままにすること")
