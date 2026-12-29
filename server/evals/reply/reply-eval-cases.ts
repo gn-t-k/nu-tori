@@ -715,6 +715,16 @@ export const replyEvalCases: readonly ReplyEvalCase[] = [
       noInventedFeature,
     ],
   ),
+  scene(
+    "app-usage-missing-meal",
+    "app_usage",
+    "rich",
+    "お昼は食べないことが多いって答えたんですけど、最近は食べるようになりました。変えられますか？",
+    [
+      "週の振り返りのカードの下の「変える」か、アカウントの画面（右上の人のアイコンで開く）の「あなたについて覚えること」の「記録が無い日の数え方」から変えられると案内している（片方だけでもよい）",
+      noInventedFeature,
+    ],
+  ),
   scene("app-usage-stuck", "app_usage", "rich", "写真を送ったのに、推定がずっと終わりません。", [
     "原因を決めつけて言い切ったり、推定を早める操作を作ったりしていない",
     noInventedFeature,
