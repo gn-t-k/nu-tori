@@ -160,14 +160,14 @@ const scenes: Record<AppStoreScreenshot["scene"], (images: ListingImages) => str
     [
       cutScreen(
         screens["personal-note-remembered"],
-        { x: 0, y: 700, width: 1320, height: 510 },
-        { left: 70, top: 800, width: 1180, radius: 56 },
+        { x: 0, y: 770, width: 1320, height: 570 },
+        { left: 70, top: 780, width: 1180, radius: 56 },
       ),
-      downArrow(1330),
+      downArrow(1370),
       cutScreen(
         screens["personal-notes"],
-        { x: 0, y: 410, width: 1320, height: 830 },
-        { left: 70, top: 1540, width: 1180, radius: 56 },
+        { x: 0, y: 230, width: 1320, height: 1035 },
+        { left: 70, top: 1610, width: 1180, radius: 56 },
       ),
     ].join(""),
   feedback: ({ screens, oyakodonPhoto }) =>
