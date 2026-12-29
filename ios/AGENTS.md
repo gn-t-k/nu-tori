@@ -4,7 +4,7 @@ nu-tori の iPhone アプリ（SwiftUI、ADR-0004）。
 
 ## 構成
 
-- 画面を持たないロジック（アプリの流れや画面の移り方を含む）は、ローカルの Swift パッケージ `NuToriCore/` に置き、Core のテストで確かめる。`TimelineScreenContainer` は `@Query` の行を `TimelineSnapshot` に渡すだけにし、画面の中で記録を組まない
+- 画面を持たないロジック（アプリの流れや画面の移り方を含む）は、ローカルの Swift パッケージ `NuToriCore/` に置き、Core のテストで確かめる。タイムラインの記録は `@Query` で読まず、`TimelineCache` から受け取る（`@Query` だと同期の保存のたびに、変わっていない種類までメインスレッドで読み直して画面が固まる）。`TimelineScreenContainer` はそれを `TimelineSnapshot` に渡すだけにし、画面の中で記録を組まない
 - 記録の種類ごとに、`NuToriCore/Sources/NuToriCore/`・`NuToriCore/Sources/NuToriAPI/`・`NuTori/` とテストのターゲットに同じ名前のフォルダ（`WeightRecord/` など）を切り、その種類だけにかかるものを入れる。同期の共通のものは `Sync/`、タイムラインは `Timeline/` に置く。機能を第一の軸にしなかった理由は「[コードの置き方を、機能ごとに縦に切るかを決める](https://github.com/gn-t-k/nu-tori/issues/153)」の解決コメント
 - 端末の SwiftData は2つの置き場に分ける（[ADR-0022](../docs/adr/0022-device-cache-and-pending-writes-in-separate-stores.md)）
   - キャッシュ（`CacheStore`）: サーバーの写しなので移行を持たず、形が合わず開けないときは置き場ごと消して全部取り直す

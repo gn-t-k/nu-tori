@@ -12,8 +12,5 @@ export const computeMealSlot = (localTime: string): MealSlot =>
   mainMealSlots.find(({ startsAt, endsAt }) => startsAt <= localTime && localTime < endsAt)?.slot ??
   "間食";
 
-export const findUpcomingMainSlots = (localTime: string): MealSlot[] =>
-  mainMealSlots.filter(({ startsAt }) => startsAt > localTime).map(({ slot }) => slot);
-
 export const findPassedMainSlots = (localTime: string): MealSlot[] =>
   mainMealSlots.filter(({ endsAt }) => endsAt <= localTime).map(({ slot }) => slot);
