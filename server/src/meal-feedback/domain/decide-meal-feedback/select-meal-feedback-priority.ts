@@ -1,19 +1,19 @@
-import type { MainNutrition } from "../main-nutrition";
-import type { MealFeedbackPriority } from "../meal-feedback-priority";
+import type { DaySituation, MainNutrition } from "../../../day-situation/domain";
 import type { MealSlot } from "../../../meal/domain/meal-slot";
-import { computeUsualKcal } from "./compute-usual-kcal";
-import type { FeedbackMeal, FeedbackSituation } from "./feedback-situation";
-import { lessThanUsualBelow } from "./judge-upcoming-allowance";
-import { sumByDay, sumMealNutrition } from "./sum-meal-nutrition";
+import type { MealFeedbackPriority } from "../meal-feedback-priority";
+import type { PreviousMealFeedback } from "../meal-feedback-source";
 
 export const selectMealFeedbackPriority = ({
+  situation: { dayTotal, guide, upcoming, recentFullyRecordedDaysNewestFirst },
   meal,
-  pastMealsNewestFirst,
-  dayTotal,
-  guide,
   isRecordedLate,
-  previousFeedbacks,
-}: FeedbackSituation): MealFeedbackPriority | undefined => {
+  previousTopics,
+}: {
+  situation: DaySituation;
+  meal: DaySituation["mealsToday"][number];
+  isRecordedLate: boolean;
+  previousTopics: readonly (Pick<PreviousMealFeedback, "topic"> & { daysAgo: number })[];
+}): MealFeedbackPriority | undefined => {
   if (dayTotal === undefined || guide === undefined) {
     return undefined;
   }
@@ -23,11 +23,15 @@ export const selectMealFeedbackPriority = ({
         (slot === undefined || slot === meal.slot) && (appliesWhenLate || !isRecordedLate),
     )
     .flatMap(({ detect, restDays }) => {
-      const priority = detect({ meal, dayTotal, guide, pastMealsNewestFirst });
+      const priority = detect({
+        meal,
+        dayTotal,
+        guide,
+        upcoming,
+        recentFullyRecordedDaysNewestFirst,
+      });
       return priority === undefined ||
-        previousFeedbacks.some(
-          ({ topic, daysAgo }) => topic === priority.type && daysAgo <= restDays,
-        )
+        previousTopics.some(({ topic, daysAgo }) => topic === priority.type && daysAgo <= restDays)
         ? []
         : [priority];
     });
@@ -40,10 +44,11 @@ type PriorityRule = {
   // 食べてから時間がたって記録した食事では、次の食事をもう済ませていることがある
   appliesWhenLate: boolean;
   detect: (numbers: {
-    meal: FeedbackMeal;
+    meal: DaySituation["mealsToday"][number];
     dayTotal: MainNutrition;
     guide: MainNutrition;
-    pastMealsNewestFirst: readonly FeedbackMeal[];
+    upcoming: DaySituation["upcoming"];
+    recentFullyRecordedDaysNewestFirst: DaySituation["recentFullyRecordedDaysNewestFirst"];
   }) => MealFeedbackPriority | undefined;
 };
 
@@ -52,13 +57,14 @@ const rulesMostImportantFirst: readonly PriorityRule[] = [
     slot: "昼",
     restDays: 0,
     appliesWhenLate: false,
-    detect: ({ dayTotal, guide, pastMealsNewestFirst }) => {
-      const remainingKcal = guide.energyKcal - dayTotal.energyKcal;
-      const usualDinnerKcal = computeUsualKcal({ slot: "夜", pastMealsNewestFirst, guide });
-      return remainingKcal / usualDinnerKcal < lessThanUsualBelow
-        ? { type: "little_energy_left", remainingKcal, usualDinnerKcal }
-        : undefined;
-    },
+    detect: ({ dayTotal, guide, upcoming: { energy } }) =>
+      energy?.allowance === "less_than_usual"
+        ? {
+            type: "little_energy_left",
+            remainingKcal: guide.energyKcal - dayTotal.energyKcal,
+            usualDinnerKcal: energy.usualKcal,
+          }
+        : undefined,
   },
   {
     slot: "夜",
@@ -83,7 +89,7 @@ const rulesMostImportantFirst: readonly PriorityRule[] = [
     restDays: 3,
     appliesWhenLate: true,
     detect: ({ meal, guide }) => {
-      const share = (sumMealNutrition([meal])?.protein ?? 0) / guide.protein;
+      const share = (meal.total?.protein ?? 0) / guide.protein;
       return share >= 0.35
         ? { type: "protein_rich_meal", guideTenths: Math.round(share * 10) }
         : undefined;
@@ -93,22 +99,11 @@ const rulesMostImportantFirst: readonly PriorityRule[] = [
     slot: "朝",
     restDays: 3,
     appliesWhenLate: false,
-    detect: ({ guide, pastMealsNewestFirst }) => {
-      const days = findFullyRecordedDays(pastMealsNewestFirst).slice(0, 3);
+    detect: ({ guide, recentFullyRecordedDaysNewestFirst }) => {
+      const days = recentFullyRecordedDaysNewestFirst.slice(0, 3);
       return days.length === 3 && days.every(({ protein }) => protein / guide.protein < 0.8)
         ? { type: "protein_short_for_days", guideProtein: guide.protein }
         : undefined;
     },
   },
 ];
-
-const findFullyRecordedDays = (pastMealsNewestFirst: readonly FeedbackMeal[]): MainNutrition[] => {
-  const recentMeals = pastMealsNewestFirst.filter(({ daysAgo }) => daysAgo <= 7);
-  return sumByDay(
-    recentMeals.filter(({ daysAgo }) =>
-      (["朝", "昼", "夜"] as const).every((mainSlot) =>
-        recentMeals.some((meal) => meal.daysAgo === daysAgo && meal.slot === mainSlot),
-      ),
-    ),
-  );
-};

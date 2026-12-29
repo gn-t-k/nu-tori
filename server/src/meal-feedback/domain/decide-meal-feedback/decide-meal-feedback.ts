@@ -1,55 +1,56 @@
-import { compareEatenOrder } from "../compare-eaten-order";
+import {
+  judgeDaySituation,
+  type SituationDish,
+  type SituationMeal,
+} from "../../../day-situation/domain";
+import { countDaysBetween } from "../../../domain/count-days-between";
 import type { MealFeedbackRequest, PastMeal, TodayMeal } from "../meal-feedback-request";
-import type { MealFeedbackSource, MealFeedbackSourceDish } from "../meal-feedback-source";
-import { findPassedMainSlots, findUpcomingMainSlots } from "../../../meal/domain/meal-slot";
-import { createFeedbackSituation, type FeedbackMeal } from "./feedback-situation";
-import { judgeUpcomingAllowance } from "./judge-upcoming-allowance";
+import type { MealFeedbackSource } from "../meal-feedback-source";
 import { selectMealFeedbackPriority } from "./select-meal-feedback-priority";
-import { selectUsualDishes } from "./select-usual-dishes";
-import { roundNutrition } from "./sum-meal-nutrition";
 
-export const decideMealFeedback = (source: MealFeedbackSource): MealFeedbackRequest | undefined => {
-  const current = source.meals.find(({ id }) => id === source.mealId);
+export const decideMealFeedback = ({
+  mealId,
+  day,
+  previousFeedbacks,
+  callCountInLastDay,
+  personalNotes,
+}: MealFeedbackSource): MealFeedbackRequest | undefined => {
+  const situation = judgeDaySituation(day);
+  const meal = situation.mealsToday.at(-1);
   if (
-    current?.dishes === undefined ||
-    source.callCountInLastDay >= maximumDailyMealFeedbacks ||
-    source.meals.some(
-      (meal) => meal.calendarDay === current.calendarDay && compareEatenOrder(meal, current) > 0,
-    )
+    meal?.id !== mealId ||
+    meal.dishes === undefined ||
+    callCountInLastDay >= maximumDailyMealFeedbacks
   ) {
     return undefined;
   }
-  const situation = createFeedbackSituation(source, current);
-  const { meal, earlierMealsToday, pastMealsNewestFirst, dayTotal, guide, isRecordedLate } =
-    situation;
-  const upcomingSlots = isRecordedLate ? undefined : findUpcomingMainSlots(current.localTime);
-  const unrecordedSlots = findPassedMainSlots(current.localTime).filter(
-    (passed) => !earlierMealsToday.some(({ slot }) => slot === passed),
-  );
-  const upcomingAllowance = judgeUpcomingAllowance({
-    ...situation,
-    upcomingSlots,
-    unrecordedSlots,
-  });
+  const { mealsToday, pastMealsNewestFirst, unrecordedSlots, dayTotal, guide } = situation;
+  const isRecordedLate = meal.sentAt.getTime() - meal.eatenAt.getTime() > lateRecordMilliseconds;
   return {
     meal: toTodayMeal(meal),
-    earlierMealsToday: earlierMealsToday.map(toTodayMeal),
-    unrecordedSlots,
+    earlierMealsToday: mealsToday.slice(0, -1).map(toTodayMeal),
     pastMeals: pastMealsNewestFirst
       .filter(({ daysAgo }) => daysAgo <= pastDaysToTell)
       .toReversed()
       .map(toPastMeal),
+    unrecordedSlots,
     dayTotal,
     guide,
-    upcomingSlots,
-    upcomingAllowance,
-    usualDishes: selectUsualDishes({ ...situation, upcomingSlots, upcomingAllowance }),
-    personalNotes: source.personalNotes,
-    recentBodiesNewestFirst: source.previousFeedbacks
+    upcoming: isRecordedLate ? undefined : situation.upcoming,
+    personalNotes,
+    recentBodiesNewestFirst: previousFeedbacks
       .slice(-maximumRecentBodies)
       .toReversed()
       .map(({ body }) => body),
-    priority: selectMealFeedbackPriority(situation),
+    priority: selectMealFeedbackPriority({
+      situation,
+      meal,
+      isRecordedLate,
+      previousTopics: previousFeedbacks.map(({ topic, calendarDay }) => ({
+        topic,
+        daysAgo: countDaysBetween(calendarDay, day.calendarDay),
+      })),
+    }),
   };
 };
 
@@ -57,22 +58,23 @@ const maximumDailyMealFeedbacks = 10;
 const pastDaysToTell = 7;
 const maximumRecentBodies = 10;
 const maximumMainIngredients = 6;
+const lateRecordMilliseconds = 4 * 60 * 60 * 1000;
 
-const toTodayMeal = ({ slot, dishes }: FeedbackMeal): TodayMeal => ({
+const toTodayMeal = ({ slot, dishes }: SituationMeal): TodayMeal => ({
   slot,
   dishes: dishes?.map((dish) => ({
     ...toNamedDish(dish),
-    nutrition: dish.nutrition === undefined ? undefined : roundNutrition(dish.nutrition),
+    nutrition: dish.nutrition,
   })),
 });
 
-const toPastMeal = ({ daysAgo, slot, dishes }: FeedbackMeal): PastMeal => ({
+const toPastMeal = ({ daysAgo, slot, dishes }: SituationMeal): PastMeal => ({
   daysAgo,
   slot,
   dishes: dishes?.map(toNamedDish),
 });
 
-const toNamedDish = ({ name, ingredientNames }: MealFeedbackSourceDish) => ({
+const toNamedDish = ({ name, ingredientNames }: SituationDish) => ({
   name,
   mainIngredients: ingredientNames.slice(0, maximumMainIngredients),
 });

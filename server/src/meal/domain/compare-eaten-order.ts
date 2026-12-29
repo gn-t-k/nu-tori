@@ -1,4 +1,4 @@
-import type { Meal } from "../../meal/domain/meal";
+import type { Meal } from "./meal";
 
 type EatenMeal = Pick<Meal, "id" | "eatenAt" | "sentAt">;
 

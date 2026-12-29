@@ -1,13 +1,17 @@
 import { describe, expect, test } from "vitest";
-import type { MealFeedbackSource, MealFeedbackSourceMeal } from "../meal-feedback-source";
+import type { DaySituationSourceMeal } from "../../../day-situation/domain";
+import type { MealFeedbackSource } from "../meal-feedback-source";
 import { decideMealFeedback } from "./index";
-import { buildMealFeedbackSource as build } from "./testing/build-meal-feedback-source";
+import {
+  buildMealFeedbackSource as build,
+  type MealFeedbackSourceOverrides,
+} from "./testing/build-meal-feedback-source";
 
 const today = "2026-10-16";
 
 const decide = (
-  meals: readonly MealFeedbackSourceMeal[],
-  overrides: Partial<MealFeedbackSource> = {},
+  meals: readonly DaySituationSourceMeal[],
+  overrides: MealFeedbackSourceOverrides = {},
 ) => decideMealFeedback(build.source(meals, overrides));
 
 const kcalMeal = (day: string, localTime: string, energyKcal: number) =>
@@ -56,7 +60,7 @@ const mealOf = (day: string, localTime: string, names: readonly string[], energy
   );
 
 const usualNames = (decided: ReturnType<typeof decide>) =>
-  decided?.usualDishes.map(({ name }) => name);
+  decided?.upcoming?.usualDishes.map(({ name }) => name);
 
 describe("食後のひとことを決める", () => {
   describe("先に伝えること", () => {
@@ -346,8 +350,7 @@ describe("食後のひとことを決める", () => {
 
       expect(decided).toMatchObject({
         priority: undefined,
-        upcomingSlots: undefined,
-        usualDishes: [],
+        upcoming: undefined,
       });
     });
 
@@ -370,7 +373,7 @@ describe("食後のひとことを決める", () => {
 
       expect(decided).toMatchObject({
         priority: { type: "little_energy_left" },
-        upcomingSlots: ["夜"],
+        upcoming: { slots: ["夜"] },
       });
     });
   });
@@ -379,25 +382,25 @@ describe("食後のひとことを決める", () => {
     test("朝なら、ふだんの昼と夜を合わせた量の8割に1 kcal でも満たなければ、少ないとすること", () => {
       const decided = decide([kcalMeal(today, "07:30", 837)]);
 
-      expect(decided?.upcomingAllowance).toBe("less_than_usual");
+      expect(decided?.upcoming?.energy?.allowance).toBe("less_than_usual");
     });
 
     test("8割ちょうどなら、ふだんどおりとすること", () => {
       const decided = decide([kcalMeal(today, "07:30", 836)]);
 
-      expect(decided?.upcomingAllowance).toBe("as_usual");
+      expect(decided?.upcoming?.energy?.allowance).toBe("as_usual");
     });
 
     test("昼なら、ふだんの夜の1.5倍に届くまでは、ふだんどおりとすること", () => {
       const decided = decide([kcalMeal(today, "07:30", 300), kcalMeal(today, "12:20", 603)]);
 
-      expect(decided?.upcomingAllowance).toBe("as_usual");
+      expect(decided?.upcoming?.energy?.allowance).toBe("as_usual");
     });
 
     test("ふだんの夜の1.5倍に届いたら、ゆとりをもって足りるとすること", () => {
       const decided = decide([kcalMeal(today, "07:30", 300), kcalMeal(today, "12:20", 602)]);
 
-      expect(decided?.upcomingAllowance).toBe("amply_enough");
+      expect(decided?.upcoming?.energy?.allowance).toBe("amply_enough");
     });
 
     test("2日分の記録がある時間帯は、その中央値を、ふだんの量とすること", () => {
@@ -409,7 +412,7 @@ describe("食後のひとことを決める", () => {
         kcalMeal(today, "07:30", 849),
       ]);
 
-      expect(decided?.upcomingAllowance).toBe("amply_enough");
+      expect(decided?.upcoming?.energy?.allowance).toBe("amply_enough");
     });
 
     test("朝の記録が無い昼は、足りていれば分からないとし、少なければ少ないとすること", () => {
@@ -417,7 +420,7 @@ describe("食後のひとことを決める", () => {
         decide([kcalMeal(today, "12:20", energyKcal)]),
       );
 
-      expect(decided.map((request) => request?.upcomingAllowance)).toEqual([
+      expect(decided.map((request) => request?.upcoming?.energy?.allowance)).toEqual([
         "unknown",
         "less_than_usual",
       ]);
@@ -434,7 +437,7 @@ describe("食後のひとことを決める", () => {
         ]),
       ];
 
-      expect(decided.map((request) => request?.upcomingAllowance)).toEqual([
+      expect(decided.map((request) => request?.upcoming?.energy?.allowance)).toEqual([
         undefined,
         undefined,
         undefined,
@@ -453,7 +456,7 @@ describe("食後のひとことを決める", () => {
         mealOf(today, "07:30", ["トースト"]),
       ]);
 
-      expect(decided?.usualDishes).toEqual([
+      expect(decided?.upcoming?.usualDishes).toEqual([
         {
           name: "親子丼",
           nutrition: { energyKcal: 680, protein: 30, fat: 10, carbohydrate: 60 },
@@ -514,7 +517,7 @@ describe("食後のひとことを決める", () => {
       test("このあとの食事に使える量がふだんより少なければ、外すこと", () => {
         const decided = decide([...pastNattoAndSoba(), mealOf(today, "07:30", ["パスタ"], 1100)]);
 
-        expect(decided?.upcomingAllowance).toBe("less_than_usual");
+        expect(decided?.upcoming?.energy?.allowance).toBe("less_than_usual");
         expect(usualNames(decided)).toEqual(["ざるそば"]);
       });
 
@@ -543,7 +546,7 @@ describe("食後のひとことを決める", () => {
         mealOf(today, "19:30", ["ざるそば"]),
       ]);
 
-      expect(decided).toMatchObject({ upcomingSlots: [], usualDishes: [] });
+      expect(decided).toMatchObject({ upcoming: { slots: [], usualDishes: [] } });
     });
   });
 
@@ -590,13 +593,17 @@ describe("食後のひとことを決める", () => {
       ],
       dayTotal: undefined,
       guide: { energyKcal: 1900, protein: 110, fat: 55, carbohydrate: 241 },
-      upcomingSlots: ["夜"],
-      upcomingAllowance: undefined,
-      usualDishes: [],
+      upcoming: { slots: ["夜"], energy: undefined, usualDishes: [] },
       personalNotes: ["えびは食べられない"],
       recentBodiesNewestFirst: [],
       priority: undefined,
     });
+  });
+
+  test("今日の合計は、アプリの1日の合計と同じ数になるよう、足してから丸めること", () => {
+    const decided = decide([kcalMeal(today, "07:30", 100.4), kcalMeal(today, "12:20", 100.4)]);
+
+    expect(decided?.dayTotal?.energyKcal).toBe(201);
   });
 
   test("これまでのひとことを、新しい順に10個まで渡すこと", () => {

@@ -1,9 +1,8 @@
-import type { MainNutrition } from "../main-nutrition";
-import type { FeedbackMeal } from "./feedback-situation";
+import type { MainNutrition } from "./main-nutrition";
+import type { SituationMeal } from "./day-situation";
 
-// アプリの1日の合計と同じ数になるよう、足してから丸める
 export const sumMealNutrition = (
-  meals: readonly Pick<FeedbackMeal, "dishes">[],
+  meals: readonly Pick<SituationMeal, "dishes">[],
 ): MainNutrition | undefined => {
   const nutritions = meals.flatMap(
     ({ dishes }) => dishes?.map(({ nutrition }) => nutrition) ?? [undefined],
@@ -21,7 +20,7 @@ export const sumMealNutrition = (
       });
 };
 
-export const sumByDay = (meals: readonly FeedbackMeal[]): MainNutrition[] =>
+export const sumByDay = (meals: readonly SituationMeal[]): MainNutrition[] =>
   [...Map.groupBy(meals, ({ daysAgo }) => daysAgo).values()].flatMap(
     (dayMeals) => sumMealNutrition(dayMeals) ?? [],
   );

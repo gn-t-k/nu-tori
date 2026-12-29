@@ -51,6 +51,12 @@
             "name": "@peculiar/x509",
             "message": "@peculiar/x509 は src/app-store/peculiar-x509.ts から import する。先に reflect-metadata を読み込まないと、読み込んだときに投げる"
           }
+        ],
+        "patterns": [
+          {
+            "group": ["**/day-situation/domain/**"],
+            "message": "今日の状況の判断は src/day-situation/domain の入口（index.ts）から import する。中のファイルを使って別の判断を組み立てると、食後のフィードバックと会話で言うことが食い違う"
+          }
         ]
       }
     ]
@@ -84,6 +90,10 @@
           "error",
           {
             "patterns": [
+              {
+                "group": ["**/day-situation/domain/**"],
+                "message": "今日の状況の判断は src/day-situation/domain の入口（index.ts）から import する。中のファイルを使って別の判断を組み立てると、食後のフィードバックと会話で言うことが食い違う"
+              },
               {
                 "group": ["**/http", "**/http/**"],
                 "message": "ドメイン層から HTTP の受け口を import しない。ドメイン層は、受け口・Durable Object・実行基盤の型や API に触れない（server/AGENTS.md の「層」）"
