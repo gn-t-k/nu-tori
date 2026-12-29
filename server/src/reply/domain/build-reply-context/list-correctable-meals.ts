@@ -27,8 +27,9 @@ export const listCorrectableMeals = (recentMeals: readonly RecentMeal[]): Correc
                 quantity: {
                   value: quantity.value,
                   unit: quantity.unit,
-                  gramsPerUnit: sumEdibleGrams(contents.ingredients) / quantity.value,
+                  gramsPerUnit: sumRecordedGrams(contents.ingredients) / quantity.value,
                 },
+                isShopPublished: contents.ingredients.some(isShopPublished),
                 ingredients: contents.ingredients.map((ingredient) => ({
                   number: nextNumber(),
                   ingredientId: ingredient.id,
@@ -36,7 +37,7 @@ export const listCorrectableMeals = (recentMeals: readonly RecentMeal[]): Correc
                   quantity: {
                     value: ingredient.quantity,
                     unit: ingredient.unit,
-                    gramsPerUnit: ingredient.edibleGramsPerUnit,
+                    gramsPerUnit: isShopPublished(ingredient) ? 0 : ingredient.edibleGramsPerUnit,
                   },
                 })),
               },
@@ -47,10 +48,15 @@ export const listCorrectableMeals = (recentMeals: readonly RecentMeal[]): Correc
     .filter(({ dishes }) => dishes.length > 0);
 };
 
-const sumEdibleGrams = (
-  ingredients: readonly Pick<Ingredient, "quantity" | "edibleGramsPerUnit">[],
+const isShopPublished = ({ nutrientSource }: Pick<Ingredient, "nutrientSource">): boolean =>
+  nutrientSource.type === "shop_published";
+
+const sumRecordedGrams = (
+  ingredients: readonly Pick<Ingredient, "quantity" | "edibleGramsPerUnit" | "nutrientSource">[],
 ): number =>
-  ingredients.reduce(
-    (sum, { quantity, edibleGramsPerUnit }) => sum + quantity * edibleGramsPerUnit,
-    0,
-  );
+  ingredients.some(isShopPublished)
+    ? 0
+    : ingredients.reduce(
+        (sum, { quantity, edibleGramsPerUnit }) => sum + quantity * edibleGramsPerUnit,
+        0,
+      );

@@ -707,6 +707,159 @@ describe("Anthropic の推定の提供元", () => {
     });
   });
 
+  describe("① 店の品を聞くとき", () => {
+    describe("店の書かれた文章と書かれていない料理を答えたとき", () => {
+      let provider: EstimationProvider;
+      let requests: ReturnType<typeof stubAnthropicApi>["requests"];
+      let request: WrittenMealsRequest;
+      beforeEach(() => {
+        const stub = stubAnthropicApi(async () =>
+          replyWithText(
+            JSON.stringify({
+              meals: [
+                {
+                  eatenAt: "2026-10-10T12:00",
+                  dishes: oyakodonReply.dishes.flatMap((dish) => [
+                    {
+                      ...dish,
+                      shopItem: { shop: "見本屋", item: "見本丼", size: null, servings: 0.5 },
+                    },
+                    { ...dish, shopItem: null },
+                  ]),
+                },
+              ],
+            }),
+          ),
+        );
+        requests = stub.requests;
+        provider = createAnthropicEstimationProvider(stub.client, "account-1", {
+          asksShopItem: true,
+        });
+        request = {
+          body: "見本屋の見本丼を半分と、家で親子丼",
+          sentAt: { localDateTime: "2026-10-10T12:30", dayOfWeek: "saturday" },
+          personalNotes: [],
+        };
+      });
+
+      test("店の書かれた料理だけに、店と品と食べた数を付けて返すこと", async () => {
+        const result = await provider.identifyWrittenMeals(request, neverEnds());
+
+        expect(result).toBeSuccess((reply) => {
+          expect(
+            reply.output.meals.flatMap(({ dishes }) => dishes.map(({ shopItem }) => shopItem)),
+          ).toEqual([
+            { shop: "見本屋", item: "見本丼", size: undefined, servings: 0.5 },
+            undefined,
+          ]);
+        });
+      });
+
+      test("指示と答えの形に、お店の品を足して頼むこと", async () => {
+        await provider.identifyWrittenMeals(request, neverEnds());
+
+        expect(requests[0]).toMatchObject({
+          body: {
+            system: expect.stringMatching(/## お店の品（shopItem）[^]*「ご飯半分」[^]*「肉抜き」/),
+          },
+        });
+        expect(JSON.stringify(requests[0]?.body)).toContain('"servings"');
+      });
+    });
+
+    describe("料理の名前から推定し直すとき", () => {
+      let provider: EstimationProvider;
+      let request: IdentifyDishesRequest;
+      beforeEach(() => {
+        const stub = stubAnthropicApi(async () =>
+          replyWithText(
+            JSON.stringify({
+              dishes: oyakodonReply.dishes.map((dish) => ({
+                ...dish,
+                shopItem: { shop: "見本屋", item: "見本丼", size: "大盛", servings: 1 },
+              })),
+            }),
+          ),
+        );
+        provider = createAnthropicEstimationProvider(stub.client, "account-1", {
+          asksShopItem: true,
+        });
+        request = {
+          photos: [],
+          target: {
+            type: "dish",
+            dish: {
+              name: "見本丼 大盛（見本屋）",
+              separatelyRecordedIngredients: [],
+              correctedIngredients: [],
+              correctedQuantity: undefined,
+            },
+          },
+          personalNotes: [],
+        };
+      });
+
+      test("店の品を付けて返すこと", async () => {
+        const result = await provider.identifyDishes(request, neverEnds());
+
+        expect(result).toBeSuccess((reply) => {
+          expect(reply.output.dishes[0]?.shopItem).toEqual({
+            shop: "見本屋",
+            item: "見本丼",
+            size: "大盛",
+            servings: 1,
+          });
+        });
+      });
+    });
+
+    describe("食事の写真を読み取るとき", () => {
+      let provider: EstimationProvider;
+      let requests: ReturnType<typeof stubAnthropicApi>["requests"];
+      beforeEach(() => {
+        const stub = stubAnthropicApi(async () => replyWithText(JSON.stringify(oyakodonReply)));
+        requests = stub.requests;
+        provider = createAnthropicEstimationProvider(stub.client, "account-1", {
+          asksShopItem: true,
+        });
+      });
+
+      test("お店の品を聞かないこと", async () => {
+        await provider.identifyDishes(
+          { photos, target: { type: "meal", caption: undefined }, personalNotes: [] },
+          neverEnds(),
+        );
+
+        expect(JSON.stringify(requests[0]?.body)).not.toContain("shopItem");
+      });
+    });
+  });
+
+  describe("① 店の品を聞かないとき", () => {
+    let provider: EstimationProvider;
+    let requests: ReturnType<typeof stubAnthropicApi>["requests"];
+    beforeEach(() => {
+      const stub = stubAnthropicApi(async () => replyWithText(JSON.stringify({ meals: [] })));
+      requests = stub.requests;
+      provider = createAnthropicEstimationProvider(stub.client, "account-1", {
+        asksShopItem: false,
+      });
+    });
+
+    test("送った文章の指示にも答えの形にも、お店の品を足さないこと", async () => {
+      await provider.identifyWrittenMeals(
+        {
+          body: "見本屋の見本丼",
+          sentAt: { localDateTime: "2026-10-10T12:30", dayOfWeek: "saturday" },
+          personalNotes: [],
+        },
+        neverEnds(),
+      );
+
+      expect(JSON.stringify(requests[0]?.body)).not.toContain("shopItem");
+    });
+  });
+
   describe("① 食事の写真を読み取る", () => {
     let provider: EstimationProvider;
     let requests: ReturnType<typeof stubAnthropicApi>["requests"];

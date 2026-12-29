@@ -34,6 +34,7 @@ const numbered = (meals: readonly Meal[]): CorrectableMeal[] => {
           gramsPerUnit:
             ingredients.reduce((sum, [, amount, , grams = 1]) => sum + amount * grams, 0) / value,
         },
+        isShopPublished: false,
         ingredients: ingredients.map(
           ([ingredientName, ingredientValue, ingredientUnit, gramsPerUnit = 1]) => {
             const { number: ingredientNumber, id: ingredientId } = next();

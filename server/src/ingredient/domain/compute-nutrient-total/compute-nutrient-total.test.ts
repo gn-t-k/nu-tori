@@ -1,4 +1,4 @@
-import { describe, expect, test } from "vitest";
+import { beforeEach, describe, expect, test } from "vitest";
 import testCases from "../../../../../shared/nutrient-totals.test-cases.json";
 import { isNutrientName } from "../../../domain/food-composition/nutrient-name";
 import type { IngredientNutrientSource } from "../ingredient";
@@ -37,6 +37,42 @@ describe("栄養の合計", () => {
           "energy_kcal",
         ),
       ).toEqual({ type: "exactly", value: 1080 });
+    });
+  });
+
+  describe("店の公表値の材料を、半分だけ食べたとき", () => {
+    let ingredients: Parameters<typeof computeNutrientTotal>[0];
+    beforeEach(() => {
+      ingredients = [
+        {
+          quantity: 0.5,
+          edibleGramsPerUnit: 1,
+          nutrientSource: {
+            type: "shop_published",
+            publication: {
+              shop: "見本屋",
+              item: "見本丼",
+              section: undefined,
+              size: "並盛",
+              url: "https://mihonya.example/nutrition.pdf",
+              checkedAt: new Date("2026-12-01T00:00:00Z"),
+              valuesChangedAt: new Date("2026-11-20T00:00:00Z"),
+            },
+          },
+          nutrients: { energy_kcal: 650 },
+        },
+      ];
+    });
+
+    test("1食の値を半分にすること", () => {
+      expect(computeNutrientTotal(ingredients, "energy_kcal")).toEqual({
+        type: "exactly",
+        value: 325,
+      });
+    });
+
+    test("店が公表していない栄養は、0 でなく不明にすること", () => {
+      expect(computeNutrientTotal(ingredients, "salt_equivalent_g")).toEqual({ type: "unknown" });
     });
   });
 });

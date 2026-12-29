@@ -70,6 +70,7 @@ const toCapturedEvent = (accountId: string, event: UsageEvent) => {
         dish_count: ended.dishCount,
         ingredient_count: ended.ingredientCount,
         nutrition_label_ingredient_count: ended.nutritionLabelIngredientCount,
+        shop_published_ingredient_count: ended.shopPublishedIngredientCount,
         food_composition_ingredient_count: ended.foodCompositionIngredientCount,
         estimated_ingredient_count: ended.estimatedIngredientCount,
         seconds_from_received_to_ended: ended.secondsFromReceivedToEnded,

@@ -229,6 +229,7 @@ export const accountRequests = {
       | "records"
       | "mealPhotoArchive"
       | "estimationProvider"
+      | "searchShopItem"
       | "conversationProvider"
       | "mealFeedbackProvider"
       | "replyWatchers"
@@ -241,6 +242,7 @@ export const accountRequests = {
       {
         archive: stores.mealPhotoArchive,
         provider: stores.estimationProvider,
+        searchShopItem: stores.searchShopItem,
         conversationProvider: stores.conversationProvider,
         mealFeedbackProvider: stores.mealFeedbackProvider,
         armAlarm: () => armNextAlarm(stores),

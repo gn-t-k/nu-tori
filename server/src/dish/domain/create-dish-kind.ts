@@ -267,7 +267,7 @@ const hasIngredientsToReestimate = (
 const isNutrientSourceFixed = ({ type }: IngredientNutrientSource): boolean =>
   match(type)
     .with("nutrition_label", "entered", () => true)
-    .with("food_composition", "estimated", () => false)
+    .with("food_composition", "estimated", "shop_published", () => false)
     .exhaustive();
 
 const findSentTimeZone = (stores: DishKindStores, mealId: RecordId): string => {

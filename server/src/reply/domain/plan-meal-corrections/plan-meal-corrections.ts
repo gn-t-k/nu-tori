@@ -42,7 +42,11 @@ export const planMealCorrections = (
     return R.fail(new InconvertibleCorrectionUnitError());
   }
   const changes = preferRenamePerTarget(targets, answersInRecordedUnits);
-  const corrections = meals.flatMap((meal) => planMeal(meal, changes));
+  const quantityChanges = preferRenamePerTarget(
+    targets,
+    answersInRecordedUnits.filter(({ change }) => change === "multiply" || change === "set"),
+  );
+  const corrections = meals.flatMap((meal) => planMeal(meal, { changes, quantityChanges }));
   const alreadyMatches = [...changes].every(([number, change]) =>
     isAlreadySo(targets.get(number), change),
   );
@@ -125,13 +129,23 @@ const isAlreadySo = (target: Target | undefined, change: MealCorrectionChange): 
 
 const planMeal = (
   { mealId, dishes, dishVersions }: CorrectableMeal,
-  changes: Changes,
+  { changes, quantityChanges }: { changes: Changes; quantityChanges: Changes },
 ): MealCorrection[] => {
-  const corrections = dishes.map((dish) => planDish(mealId, dish, changes));
+  const corrections = dishes.map((dish) => {
+    const planned = planDish(mealId, dish, changes);
+    const carriesServingsOverRename = dish.isShopPublished && planned[0]?.type === "dish_name";
+    const quantitiesBeforeRename = carriesServingsOverRename
+      ? planDish(mealId, dish, quantityChanges).filter(isQuantityCorrection)
+      : [];
+    return [...quantitiesBeforeRename, ...planned];
+  });
   const deletions = corrections.filter(([first]) => first?.type === "dish_deletion");
   const removesEveryDish = deletions.length === dishVersions.length;
   return removesEveryDish ? [] : corrections.flat();
 };
+
+const isQuantityCorrection = ({ type }: MealCorrection): boolean =>
+  type === "dish_quantity" || type === "ingredient_quantity";
 
 const planDish = (
   mealId: CorrectableMeal["mealId"],

@@ -1,7 +1,7 @@
 import { env, reset, runInDurableObject } from "cloudflare:test";
 import { exports } from "cloudflare:workers";
 import { beforeEach, describe, expect, test, vi } from "vitest";
-import type { SearchAnswer } from "./domain/search-answer";
+import type { MenuAnswer, SearchAnswer } from "./domain/search-answer";
 import { CatalogDurableObject } from "./durable-object/catalog-durable-object";
 import { getCatalogDurableObject } from "./durable-object/get-catalog-durable-object";
 import { getStopsDurableObject } from "./durable-object/get-stops-durable-object";
@@ -155,13 +155,96 @@ describe("外食サーバーの検索", () => {
       });
     });
 
-    test("使う側の口からは、検索だけを呼べること", () => {
-      expect(Object.getOwnPropertyNames(worker.prototype)).toEqual(["constructor", "search"]);
+    test("使う側の口からは、検索と品の一覧だけを呼べること", () => {
+      expect(Object.getOwnPropertyNames(worker.prototype)).toEqual([
+        "constructor",
+        "search",
+        "listMenu",
+      ]);
+    });
+
+    test("品の一覧は、品名・欄・大きさごとの値と、店・URL・確かめた日を付けて返すこと", async () => {
+      expect(await exports.default.listMenu({ shop: "テスしょく" })).toEqual({
+        answer: "found",
+        items: [
+          {
+            name: "見本丼",
+            section: null,
+            sizes: [
+              {
+                size: "並盛",
+                kcal: 700,
+                protein: 22.5,
+                fat: 24,
+                carbohydrate: 99.8,
+                salt: 2.5,
+                others: [{ nutrient: "食物繊維", amount: 8.2, unit: "g" }],
+                firstRegisteredAt: "2026-10-04T03:00:00.000Z",
+                valuesChangedAt: "2026-10-04T03:00:00.000Z",
+              },
+              {
+                size: "大盛",
+                kcal: 900,
+                protein: 28,
+                fat: 30,
+                carbohydrate: 130,
+                salt: 3.2,
+                others: [],
+                firstRegisteredAt: "2026-10-04T03:00:00.000Z",
+                valuesChangedAt: "2026-10-04T03:00:00.000Z",
+              },
+            ],
+          },
+          {
+            name: "見本カレー",
+            section: "期間限定",
+            sizes: [
+              {
+                size: null,
+                kcal: 800,
+                protein: null,
+                fat: null,
+                carbohydrate: null,
+                salt: null,
+                others: [],
+                firstRegisteredAt: "2026-10-04T03:00:00.000Z",
+                valuesChangedAt: "2026-10-04T03:00:00.000Z",
+              },
+            ],
+          },
+        ],
+        omittedItems: 0,
+        source: {
+          shop: "テスト食堂",
+          url: "https://www.test.example/menu",
+          checkedAt: "2026-10-04T03:00:00.000Z",
+          expiresAt: "2026-10-11T03:00:00.000Z",
+        },
+        stale: false,
+        working: false,
+      });
+    });
+
+    test("品の一覧でも、知らない店・表に無い品・おかしな店の名前には、検索と同じ理由を返すこと", async () => {
+      const list = [
+        await exports.default.listMenu({ shop: "知らない食堂" }),
+        await exports.default.listMenu({ shop: "テスト食堂", item: "ラーメン" }),
+        await exports.default.listMenu({ shop: "https://test.example" }),
+      ];
+      expect(list).toMatchObject([
+        { answer: "not_found", reason: "unknown_shop" },
+        { answer: "not_found", reason: "not_on_menu", shop: "テスト食堂" },
+        { answer: "failed", reason: "invalid_shop" },
+      ]);
     });
 
     describe("設定のスイッチで全体を止めたとき", () => {
       test("登録済みの店にも知らない店にも stopped を返すこと", async () => {
         expect(await searchWithSwitch("true")).toEqual([allStopped, allStopped]);
+      });
+
+      test("品の一覧にも stopped を返すこと", async () => {
+        expect(await listMenuWithSwitch("true")).toEqual(allStopped);
       });
 
       test("値を書き間違えていても、止まっているとみなすこと", async () => {
@@ -326,3 +409,10 @@ const searchWithSwitch = (value: string): Promise<SearchAnswer[]> =>
       catalog.search({ shop: "知らない食堂", item: "見本丼" }),
     ]);
   });
+
+const listMenuWithSwitch = (value: string): Promise<MenuAnswer> =>
+  runInDurableObject(getCatalogDurableObject(env), (_, state) =>
+    new CatalogDurableObject(state, { ...env, ALL_STOPPED: value }).listMenu({
+      shop: "テスト食堂",
+    }),
+  );

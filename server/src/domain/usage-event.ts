@@ -52,6 +52,7 @@ export type UsageEvent =
       dishCount: number;
       ingredientCount: number;
       nutritionLabelIngredientCount: number;
+      shopPublishedIngredientCount: number;
       foodCompositionIngredientCount: number;
       estimatedIngredientCount: number;
       secondsFromReceivedToEnded: number;
