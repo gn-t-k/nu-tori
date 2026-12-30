@@ -22,7 +22,8 @@ export type OpenedPage =
   | { url: string; result: "failed"; failure: SourceFailure };
 
 export type PageContent =
-  | { kind: "text"; lines: SourceLine[]; links: PageLink[] }
+  | { kind: "html"; lines: SourceLine[]; links: PageLink[] }
+  | { kind: "pdf"; lines: SourceLine[] }
   | { kind: "image"; mediaType: ImageMediaType; bytes: Uint8Array };
 
 export type PageLink = { text: string; url: string };

@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, type Mock, test, vi } from "vitest";
-import type { OpenedPage } from "../../../source-worker/opened-page";
+import type { OpenedPage, PageContent } from "../../../source-worker/opened-page";
 import { parseDomain } from "../parse-domain";
 import { createSiteExplorer, type SiteExplorer } from "./index";
 
@@ -37,6 +37,38 @@ describe("AI が店のサイトを見て回る道具", () => {
     ]);
     expect(requested).toEqual([]);
     expect(await explorer.openPage("https://www.sample.example/found")).toContain("page 2");
+  });
+
+  test("検索の結果にだけあった PDF と画像は選ばせず、それへリンクするページを開いたら選べること", async () => {
+    await explorer.openPage(`${site}/`);
+    search.mockResolvedValue([
+      { text: "前の版の表", url: `${site}/old.pdf` },
+      { text: "今の版の表", url: `${site}/current.pdf` },
+      { text: "表の画像", url: `${site}/old.png` },
+    ]);
+    await explorer.search("栄養", search);
+    const files = [`${site}/old.pdf`, `${site}/current.pdf`, `${site}/old.png`];
+    expect(files.map((url) => explorer.choosePage(url))).toEqual(
+      files.map(() => expect.stringContaining("まだ開いていない")),
+    );
+    await explorer.openPages(files);
+    expect(files.map((url) => explorer.choosePage(url))).toEqual(
+      files.map(() => expect.stringContaining("それへリンクするページを開いてから選ぶ")),
+    );
+    await explorer.openPage(`${site}/list/values`);
+    expect(explorer.choosePage(`${site}/current.pdf`)).toBe("選んだページは 1 件");
+    expect(explorer.choosePage(`${site}/old.pdf`)).toContain("失敗");
+    expect(explorer.finish("chosen")).not.toContain("old.pdf");
+    expect(explorer.readFinding()).toMatchObject({ pageUrls: [`${site}/current.pdf`] });
+  });
+
+  test("検索の結果にだけあった HTML のページは、開いてからなら選べること", async () => {
+    await explorer.openPage(`${site}/`);
+    await explorer.search("栄養", search);
+    const found = "https://www.sample.example/found";
+    expect(explorer.choosePage(found)).toContain("まだ開いていない");
+    await explorer.openPage(found);
+    expect(explorer.choosePage(found)).toBe("選んだページは 1 件");
   });
 
   test("検索は、ページを開いてみたあとに、2回までしかさせないこと", async () => {
@@ -152,7 +184,10 @@ const links: Record<string, [string, string][]> = {
     ["見本カレー", `${site}/item/2`],
   ],
   [`${site}/list/noodle`]: [["見本うどん", `${site}/item/3`]],
-  [`${site}/list/values`]: [["戻る", `${site}/`]],
+  [`${site}/list/values`]: [
+    ["戻る", `${site}/`],
+    ["栄養成分", `${site}/current.pdf`],
+  ],
   [`${site}/many`]: Array.from({ length: 401 }, (_, index) => ["品", `${site}/many/${index}`]),
 };
 
@@ -164,17 +199,25 @@ const openSample = (url: string): OpenedPage => {
       failure: { reason: "source_error", cause: { type: "status", status: 404 } },
     };
   }
-  const text = url === `${site}/list/values` ? "見本丼 620kcal" : "見本の案内";
   return {
     url,
     result: "opened",
     passedHosts: [],
     contentHash: `hash of ${url}`,
     title: "見本",
-    content: {
-      kind: "text",
-      lines: [{ page: { cells: [] }, y: 0, height: 0, cells: [], text }],
-      links: (links[url] ?? []).map(([label, href]) => ({ text: label, url: href })),
-    },
+    content: composeContent(url),
   };
 };
+
+const composeContent = (url: string): PageContent => {
+  if (url.endsWith(".png"))
+    return { kind: "image", mediaType: "image/png", bytes: new Uint8Array() };
+  if (url.endsWith(".pdf")) return { kind: "pdf", lines: [writeLine("見本丼 620kcal")] };
+  return {
+    kind: "html",
+    lines: [writeLine(url === `${site}/list/values` ? "見本丼 620kcal" : "見本の案内")],
+    links: (links[url] ?? []).map(([label, href]) => ({ text: label, url: href })),
+  };
+};
+
+const writeLine = (text: string) => ({ page: { cells: [] }, y: 0, height: 0, cells: [], text });
