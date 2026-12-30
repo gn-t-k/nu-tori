@@ -10,7 +10,6 @@ import type {
   ReadingRequest,
 } from "../../domain/menu-researcher";
 import type { WrittenRow } from "../../domain/parse-written-row";
-import { takeoutSection } from "../../domain/takeout-section";
 import { parseJson } from "../parse-json";
 import { estimateUsage } from "./estimate-usage";
 import { model } from "./model";
@@ -121,9 +120,8 @@ const readMessage = ({ content, stop_reason }: Anthropic.Message): AiAnswer<Writ
   return stop_reason === "end_turn" && parsed.success
     ? {
         result: "answered",
-        value: parsed.data.rows.map(({ p, f, c, isTakeoutOnly, section, ...row }) => ({
+        value: parsed.data.rows.map(({ p, f, c, ...row }) => ({
           ...row,
-          section: isTakeoutOnly ? takeoutSection.compose(section) : section,
           protein: p,
           fat: f,
           carbohydrate: c,
@@ -156,7 +154,7 @@ const rowSchema = z.object({
   salt: text,
 });
 const answerSchema = z.object({
-  rows: z.array(rowSchema.extend({ isTakeoutOnly: z.boolean().default(false) })),
+  rows: z.array(rowSchema.extend({ isTakeoutOnly: z.boolean().optional() })),
 });
 
 // parse まで渡すと、途中で切れた答えを SDK が例外にし、使った量が分からなくなる

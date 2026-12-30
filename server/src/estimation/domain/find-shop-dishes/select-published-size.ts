@@ -16,7 +16,8 @@ export const selectPublishedSize = (
     item === undefined ||
     otherItems.length > 0 ||
     found.omittedItems > 0 ||
-    !wasAskedForVariantInBrackets(asked, item)
+    !wasAskedForVariantInBrackets(asked, item) ||
+    (isTakeoutOnly(item) && !takeoutWords.test(`${asked.item}${asked.size ?? ""}`))
   ) {
     return undefined;
   }
@@ -44,6 +45,12 @@ const wasAskedForVariantInBrackets = (
   [...name.normalize("NFKC").matchAll(/[([<〈【](.*?)[)\]>〉】]/gu)].every(([, bracketed = ""]) =>
     toKey(`${item}${size}`).includes(toKey(bracketed)),
   );
+
+// 持ち帰りの値だけが返るのは、値の違う店内の品を外食サーバーが読めなかったときでもある
+const isTakeoutOnly = ({ section = "" }: ShopItem): boolean =>
+  takeoutWords.test(section) && !/店内|イートイン/u.test(section);
+
+const takeoutWords = /持ち?帰り|テイクアウト|宅配|デリバリー|出前/u;
 
 const selectSize = (
   asked: Pick<IdentifiedShopItem, "item" | "size">,

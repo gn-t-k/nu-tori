@@ -1,52 +1,49 @@
 import { compareEnergy, isRowOfReadableText } from "../check-menu-rows";
-import type { MenuRow } from "../menu-row";
-import { takeoutSection } from "../takeout-section";
+import type { ImageRow } from "../image-row";
 import { toItemKey } from "../to-item-key";
+import { toNutrientsKey } from "../to-nutrients-key";
 import { toRowLabelKey } from "../to-row-label-key";
 
 // 画像には照らす文字が無いので、2回読んで同じ値だった行だけを残す
 export const keepRowsReadTwice = (
-  first: readonly MenuRow[],
-  second: readonly MenuRow[],
-): MenuRow[] => {
+  first: readonly ImageRow[],
+  second: readonly ImageRow[],
+): ImageRow[] => {
   const isSameItem = createItemMatcher(first, second);
   return first.flatMap((row) => {
     if (!isRowOfReadableText(row) || compareEnergy(row)?.isMisread === true) return [];
     const same = second.filter(
-      (other) => isSameItem(row, other) && toValuesKey(row) === toValuesKey(other),
+      (other) => isSameItem(row, other) && toNutrientsKey(row) === toNutrientsKey(other),
     );
     if (same.length === 0) return [];
-    return [{ ...row, section: findSharedSection(row, same) }];
+    const sameKind = same.filter(({ isTakeoutOnly }) => isTakeoutOnly === row.isTakeoutOnly);
+    return [
+      {
+        ...row,
+        section: findSharedSection(row, sameKind.length === 0 ? same : sameKind),
+        // 片方の読みだけが持ち帰りの品としていれば、店内の品と取り違えないほうに倒す
+        isTakeoutOnly: row.isTakeoutOnly || sameKind.length === 0,
+      },
+    ];
   });
 };
 
-// 片方の読みでも持ち帰りの表の品なら、店内の品と取り違えないように、持ち帰りの区分にする
-const findSharedSection = (row: MenuRow, same: readonly MenuRow[]): string | null => {
-  const sections = [row, ...same].map(({ section }) => section ?? "");
-  const [first = "", ...others] = sections.map(
-    (section) => takeoutSection.parse(section) ?? section,
-  );
-  const shared = findShorterSection(first, others);
-  return sections.some((section) => takeoutSection.parse(section) !== undefined)
-    ? takeoutSection.compose(shared ?? "").trim()
-    : shared;
-};
-
 // 見出しをどこまで区分に書くかは読むたびに違うので、片方がもう片方を含めば、短いほうを取る
-const findShorterSection = (section: string, others: readonly string[]): string | null => {
+const findSharedSection = ({ section }: ImageRow, same: readonly ImageRow[]): string | null => {
+  if (section === null) return null;
   const key = toItemKey(section);
-  if (key === "") return null;
+  const others = same.flatMap((other) => other.section ?? []);
   return others.some((other) => toItemKey(other).includes(key))
     ? section
     : (others.find((other) => toItemKey(other) !== "" && key.includes(toItemKey(other))) ?? null);
 };
 
 // 品名の細かな書き方は読むたびに違うが、頭の同じ品がほかにあれば、どちらの品の値かを決められない
-const createItemMatcher = (first: readonly MenuRow[], second: readonly MenuRow[]) => {
+const createItemMatcher = (first: readonly ImageRow[], second: readonly ImageRow[]) => {
   const readings = [first, second].map((rows) =>
     Map.groupBy(new Set(rows.map(({ name }) => toItemKey(name))), toHead),
   );
-  return (row: MenuRow, other: MenuRow): boolean => {
+  return (row: ImageRow, other: ImageRow): boolean => {
     const [key, otherKey] = [toItemKey(row.name), toItemKey(other.name)];
     return (
       toRowLabelKey(row) === toRowLabelKey(other) ||
@@ -59,8 +56,5 @@ const createItemMatcher = (first: readonly MenuRow[], second: readonly MenuRow[]
 
 const toHead = (itemKey: string): string => itemKey.slice(0, comparedCharacters);
 const comparedCharacters = 6;
-
-const toValuesKey = ({ kcal, protein, fat, carbohydrate, salt }: MenuRow): string =>
-  JSON.stringify([kcal, protein, fat, carbohydrate, salt]);
 
 const toKey = (text: string | null): string | null => (text === null ? null : toItemKey(text));

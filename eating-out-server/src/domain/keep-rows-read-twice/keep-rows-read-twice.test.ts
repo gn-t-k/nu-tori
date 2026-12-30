@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
-import { createRow } from "../check-menu-rows/testing/check-table";
-import type { MenuRow } from "../menu-row";
+import { createRow as createMenuRow } from "../check-menu-rows/testing/check-table";
+import type { ImageRow } from "../image-row";
 import { keepRowsReadTwice } from "./index";
 
 describe("画像を2回読んだ行の照らし合わせ", () => {
@@ -58,16 +58,21 @@ describe("画像を2回読んだ行の照らし合わせ", () => {
     expect(keepRowsReadTwice([long], [short])[0]?.section).toBe("丼");
   });
 
-  test("片方の読みだけが持ち帰りの品としていても、持ち帰りの区分にすること", () => {
-    const [eatIn, toGo, others] = ["丼", "持ち帰り 丼", "持ち帰り 麺"].map(inSection);
+  test("片方の読みだけが持ち帰りの品としていても、持ち帰りの品とすること", () => {
+    const [eatIn, toGo] = [row("見本丼", 620), { ...row("見本丼", 620), isTakeoutOnly: true }];
     expect(
       [
         [eatIn, toGo],
         [toGo, eatIn],
         [toGo, toGo],
-        [eatIn, others],
-      ].map(([first, second]) => sharedSection(first, second)),
-    ).toEqual(["持ち帰り 丼", "持ち帰り 丼", "持ち帰り 丼", "持ち帰り"]);
+        [eatIn, eatIn],
+      ].map(([first = eatIn, second = eatIn]) => areTakeoutOnly([first], [second])),
+    ).toEqual([[true], [true], [true], [false]]);
+  });
+
+  test("店内と持ち帰りで値も名前も同じ品は、どちらも残すこと", () => {
+    const both = [row("見本丼", 620), { ...row("見本丼", 620), isTakeoutOnly: true }];
+    expect(areTakeoutOnly(both, both.toReversed())).toEqual([false, true]);
   });
 
   test("区分が2回で違えば、空にすること", () => {
@@ -76,12 +81,17 @@ describe("画像を2回読んだ行の照らし合わせ", () => {
   });
 });
 
-const sharedSection = (first = inSection(""), second = inSection("")): string | null | undefined =>
-  keepRowsReadTwice([first], [second])[0]?.section;
+const areTakeoutOnly = (first: ImageRow[], second: ImageRow[]): boolean[] =>
+  keepRowsReadTwice(first, second).map(({ isTakeoutOnly }) => isTakeoutOnly);
 
-const inSection = (section: string): MenuRow => ({ ...row("見本丼", 620), section });
+const inSection = (section: string): ImageRow => ({ ...row("見本丼", 620), section });
 
-const row = (name: string, kcal: number): MenuRow => createRow({ name, kcal });
+const createRow = (values: Partial<ImageRow>): ImageRow => ({
+  isTakeoutOnly: false,
+  ...createMenuRow(values),
+});
 
-const keep = (first: MenuRow[], second: MenuRow[]): string[] =>
+const row = (name: string, kcal: number): ImageRow => createRow({ name, kcal });
+
+const keep = (first: ImageRow[], second: ImageRow[]): string[] =>
   keepRowsReadTwice(first, second).map(({ name, kcal }) => `${name} ${kcal}`);

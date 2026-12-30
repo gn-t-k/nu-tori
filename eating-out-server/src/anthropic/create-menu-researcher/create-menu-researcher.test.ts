@@ -243,7 +243,7 @@ describe("AI への表の調べものの頼み方", () => {
       ]);
     });
 
-    test("画像の、持ち帰りだけの表の品は、区分の頭に持ち帰りと書くこと", async () => {
+    test("画像の、持ち帰りだけの表の品かどうかを、行に付けて返すこと", async () => {
       const rows = [
         { ...writtenRow, section: "丼", isTakeoutOnly: true },
         { ...writtenRow, section: "丼", isTakeoutOnly: false },
@@ -251,7 +251,7 @@ describe("AI への表の調べものの頼み方", () => {
       replies = [{ content: [text(JSON.stringify({ rows }))] }];
       expect(await read(permitCall, imageOf("application/pdf"))).toMatchObject({
         result: "answered",
-        value: [{ section: "持ち帰り 丼" }, { section: "丼" }],
+        value: [{ isTakeoutOnly: true }, { isTakeoutOnly: false }],
       });
     });
 

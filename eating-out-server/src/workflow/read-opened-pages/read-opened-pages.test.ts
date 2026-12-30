@@ -137,6 +137,13 @@ describe("字の対応が壊れた PDF を、画像として読ませること",
     expect((await readPdf({}))?.names).toEqual(["見本そば", "チーズ見本丼", "見本丼"]);
   });
 
+  test("AI が持ち帰りだけの表の品とした行に、持ち帰りの区分を付けること", async () => {
+    readRows.mockResolvedValue(
+      answer([{ ...toWritten("見本丼", 723), section: "丼", isTakeoutOnly: true }]),
+    );
+    expect(await readPdf({}, 1)).toMatchObject({ rows: [{ section: "持ち帰り 丼" }] });
+  });
+
   test("最初の答えが使えなければ、残りを頼まずに、読めなかったとすること", async () => {
     readRows.mockResolvedValue({ result: "unusable", errorType: "見本" });
     expect(await readPdf({})).toMatchObject({ failureReason: "unreadable" });

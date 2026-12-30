@@ -83,6 +83,26 @@ describe("公表値を使う大きさを1つに決める", () => {
     });
   });
 
+  describe("持ち帰り用の値だけが返ったとき", () => {
+    test("持ち帰りと書かれていなければ使わないこと", () => {
+      expect(
+        ["持ち帰り 丼", "テイクアウト・宅配メニュー"].map((section) =>
+          selectSizeOf({}, { items: [createItem(["並盛"], { section })] }),
+        ),
+      ).toEqual([undefined, undefined]);
+    });
+
+    test("持ち帰りと書かれているか、店内と同じ値なら使うこと", () => {
+      expect([
+        selectSizeOf(
+          { item: "見本丼 テイクアウト" },
+          { items: [createItem(["並盛"], { section: "持ち帰り" })] },
+        ),
+        selectSizeOf({}, { items: [createItem(["並盛"], { section: "店内・持ち帰り" })] }),
+      ]).toEqual(["並盛", "並盛"]);
+    });
+  });
+
   describe("大きさが書かれず、品だけが決まって返ったとき", () => {
     test("ふつうの大きさがちょうど1つなら、それを使うこと", () => {
       expect(

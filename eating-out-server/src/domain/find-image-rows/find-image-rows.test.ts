@@ -2,7 +2,7 @@ import { describe, expect, test } from "vitest";
 import { createRow, readHtml, table } from "../check-menu-rows/testing/check-table";
 import type { MenuRow } from "../menu-row";
 import { toSourceLines } from "../to-source-lines";
-import { findImageRows } from "./index";
+import { findImageRows, type ImageReading } from "./index";
 
 describe("画像として2回読んだ行を、取り出せた文字と照らすこと", () => {
   test("字の壊れた品名でも、すぐ右に値が並ぶ行なら残すこと", () => {
@@ -14,7 +14,7 @@ describe("画像として2回読んだ行を、取り出せた文字と照らす
   });
 
   test("隣の品が2回で食い違っていても、その品の値を残さないこと", () => {
-    expect(findImageRows([{ ...neighborMisread, lines: linesOf(brokenTable) }]).rows).toEqual([]);
+    expect(find([{ ...neighborMisread, lines: linesOf(brokenTable) }]).rows).toEqual([]);
   });
 
   test("隣の品が2回とも書き漏らされていても、その品の値を残さないこと", () => {
@@ -55,39 +55,39 @@ describe("画像として2回読んだ行を、取り出せた文字と照らす
   });
 
   test("別の枚に、同じ名前で値の違う品があっても、どちらも残すこと", () => {
-    expect(findImageRows([readingOfEatIn, readingOfToGo]).rows).toEqual([cheese, pine, toGo]);
+    expect(find([readingOfEatIn, readingOfToGo]).rows).toEqual([cheese, pine, toGo]);
   });
 
   test("別の枚の同じ名前の品だけが落ちたら、片方の値だけを残さないこと", () => {
-    expect(findImageRows([readingOfEatIn, misreadToGo])).toEqual({
+    expect(find([readingOfEatIn, misreadToGo])).toEqual({
       rows: [pine],
       rejectedRows: [{ name: "チーズ見本丼", size: null, reason: "numbers_not_on_line" }],
     });
   });
 
   test("同じ枚の同じ名前の品の片方だけが落ちても、もう片方の値を残さないこと", () => {
-    expect(findImageRows([misreadBesideEatIn])).toEqual({
+    expect(find([misreadBesideEatIn])).toEqual({
       rows: [pine],
       rejectedRows: [{ name: "チーズ見本丼", size: null, reason: "numbers_not_on_line" }],
     });
   });
 
   test("頼んだ枚の外にある品を書いても、その枚で残した品と同じ値なら、落ちたとしないこと", () => {
-    expect(findImageRows([readingOfEatIn, readingOutsidePages])).toEqual({
+    expect(find([readingOfEatIn, readingOutsidePages])).toEqual({
       rows: [cheese, pine],
       rejectedRows: [],
     });
   });
 
   test("頼んだ枚の外にある品を書いても、その枚を頼んだ読みに無ければ、同じ名前の品を残すこと", () => {
-    expect(findImageRows([strayedToGo, unreadToGo])).toEqual({
+    expect(find([strayedToGo, unreadToGo])).toEqual({
       rows: [cheese, pine],
       rejectedRows: [],
     });
   });
 
   test("字の壊れた品名は、ほかの読みの同じ品名に直してから照らすこと", () => {
-    expect(findImageRows([cheeseBrokenOnce])).toEqual({ rows: [cheese, pine], rejectedRows: [] });
+    expect(find([cheeseBrokenOnce])).toEqual({ rows: [cheese, pine], rejectedRows: [] });
   });
 
   test("字の壊れた品名を1つに直せなければ、残さないこと", () => {
@@ -96,19 +96,44 @@ describe("画像として2回読んだ行を、取り出せた文字と照らす
   });
 
   test("落ちた品の字が壊れていても、別の枚の同じ名前の品を残さないこと", () => {
-    expect(findImageRows([misreadBrokenCheese, readingOfToGo]).rows).toEqual([pine]);
+    expect(find([misreadBrokenCheese, readingOfToGo]).rows).toEqual([pine]);
   });
 
   test("区分に書かれた大きさを、大きさとして読むこと", () => {
-    expect(findImageRows([sizeInSectionOnce]).rows).toEqual([smallBowl]);
+    expect(find([sizeInSectionOnce]).rows).toEqual([smallBowl]);
+  });
+
+  test("持ち帰り用の表の品は、持ち帰りの区分にすること", () => {
+    const rows = [toGo, { ...pine, section: "丼" }, { ...cheese, section: "\u0201" }];
+    const written = readTwice(...rows.map((row) => ({ ...row, isTakeoutOnly: true })));
+    expect(find([{ ...written, lines: undefined }]).rows.map(({ section }) => section)).toEqual([
+      "持ち帰り",
+      "持ち帰り 丼",
+      "持ち帰り",
+    ]);
+  });
+
+  test("字の壊れた品名を、値の違う別の品の名前に直さないこと", () => {
+    const rows = [
+      createRow({ name: "\u0201見本丼", size: "大", kcal: 900 }),
+      createRow({ name: "豚見本丼", size: "大", kcal: 700 }),
+    ];
+    expect(find([{ first: rows, second: rows, lines: undefined }])).toEqual({
+      rows: [],
+      rejectedRows: [{ name: "豚見本丼", size: "大", reason: "conflicting_values" }],
+    });
+  });
+
+  test("大きさを書き落としただけの行で、ほかの大きさの値まで落とさないこと", () => {
+    expect(find([sizeOmittedOnce])).toEqual({ rows: [smallBowl, largeBowl], rejectedRows: [] });
   });
 
   test("大きさを書かずに落ちた品があれば、同じ名前のどの大きさの値も残さないこと", () => {
-    expect(findImageRows([misreadCheese, readingOfSmallToGo]).rows).toEqual([pine]);
+    expect(find([misreadCheese, readingOfSmallToGo]).rows).toEqual([pine]);
   });
 
   test("残さなかった行を、理由と一緒に返すこと", () => {
-    expect(findImageRows([{ ...misread, lines: linesOf(brokenTable) }])).toEqual({
+    expect(find([{ ...misread, lines: linesOf(brokenTable) }])).toEqual({
       rows: [],
       rejectedRows: [
         { name: "チーズ見本丼", size: null, reason: "numbers_not_on_line" },
@@ -164,20 +189,44 @@ const brokenCheese = { ...cheese, name: "\u0201ーズ見本丼" };
 const cheeseOfOtherValue = { ...cheese, kcal: 500 };
 const similarToCheese = { ...cheeseOfOtherValue, name: "ナーズ見本丼" };
 const cheeseBrokenOnce = { ...readingOfEatIn, first: [brokenCheese, pine] };
-const readTwice = (...rows: MenuRow[]) => ({ ...readingOfEatIn, first: rows, second: rows });
+const readTwice = (...rows: WrittenRow[]) => ({ ...readingOfEatIn, first: rows, second: rows });
 const misreadCheese = readTwice({ ...cheese, kcal: 999 }, pine);
 const misreadBrokenCheese = readTwice({ ...brokenCheese, kcal: 999 }, pine);
 const smallToGo = { ...toGo, size: "S" };
 const readingOfSmallToGo = { ...readingOfToGo, first: [smallToGo], second: [smallToGo] };
 
 const smallBowl = createRow({ name: "見本丼", size: "S", kcal: 500 });
+const largeBowl = { ...smallBowl, size: "L", kcal: 900 };
+const sizeOmittedOnce = {
+  first: [smallBowl, largeBowl, { ...smallBowl, size: null }],
+  second: [smallBowl, largeBowl],
+  lines: undefined,
+};
 const sizeInSectionOnce = {
   first: [{ ...smallBowl, size: null, section: "S" }],
   second: [smallBowl],
   lines: linesOf([["見本丼", "500"]]),
 };
 
+type WrittenRow = MenuRow & { isTakeoutOnly?: boolean };
+type WrittenReading = {
+  first: readonly WrittenRow[];
+  second: readonly WrittenRow[];
+  lines: ImageReading["lines"];
+};
+
+const find = (readings: readonly WrittenReading[]) =>
+  findImageRows(
+    readings.map(({ first, second, lines }) => ({
+      first: first.map(toImageRow),
+      second: second.map(toImageRow),
+      lines,
+    })),
+  );
+
+const toImageRow = (row: WrittenRow) => ({ isTakeoutOnly: false, ...row });
+
 const keep = (rows: MenuRow[], written = brokenTable): string[] =>
-  findImageRows([{ first: rows, second: rows, lines: linesOf(written) }]).rows.map(
+  find([{ first: rows, second: rows, lines: linesOf(written) }]).rows.map(
     ({ name, kcal }) => `${name} ${kcal}`,
   );

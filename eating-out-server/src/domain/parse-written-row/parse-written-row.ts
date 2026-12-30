@@ -1,7 +1,7 @@
 import type { MenuRow } from "../menu-row";
 
 // 値は、AI がページから書き写した文字。空は、公表が無いこと
-export type WrittenRow = { page: number } & Record<
+export type WrittenRow = { page: number; isTakeoutOnly?: boolean | undefined } & Record<
   "section" | "name" | "size" | "kcal" | "protein" | "fat" | "carbohydrate" | "salt",
   string
 >;

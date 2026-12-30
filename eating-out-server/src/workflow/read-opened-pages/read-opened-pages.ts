@@ -6,6 +6,7 @@ import { composeCorrections } from "../../domain/compose-corrections";
 import { composeReadingChunks, type ReadingChunk } from "../../domain/compose-reading-chunks";
 import { judgeReadRows, type PageJudgement } from "../../domain/judge-read-rows";
 import { findImageRows, type ImageReading } from "../../domain/find-image-rows";
+import type { ImageRow } from "../../domain/image-row";
 import { mapConcurrently } from "../../domain/map-concurrently";
 import type { AiAnswer, ReadingRequest } from "../../domain/menu-researcher";
 import type { MenuRow } from "../../domain/menu-row";
@@ -65,7 +66,7 @@ export const readOpenedPages = async (
 
 const maximumConcurrentCalls = 4;
 
-type NumberedRow = { page: number; row: MenuRow };
+type NumberedRow = { page: number; row: ImageRow };
 // 断られたり途中で切れたりした答えは undefined
 type Answered = NumberedRow[] | undefined;
 type AskAll = (requests: readonly Request[]) => R.ResultAsync<Answered[], ReadingHalt>;
@@ -74,7 +75,14 @@ const toRows = (answer: AiAnswer<WrittenRow[]>): R.Result<Answered, ReadingHalt>
   match(answer)
     .returnType<R.Result<Answered, ReadingHalt>>()
     .with({ result: "answered" }, ({ value }) =>
-      R.succeed(value.flatMap((written) => parseWrittenRow(written) ?? [])),
+      R.succeed(
+        value.flatMap((written) => {
+          const parsed = parseWrittenRow(written);
+          if (parsed === undefined) return [];
+          const { isTakeoutOnly = false } = written;
+          return [{ page: parsed.page, row: { ...parsed.row, isTakeoutOnly } }];
+        }),
+      ),
     )
     .with({ result: "unusable" }, ({ errorType }) => {
       reportFailedAnswer(errorType);
