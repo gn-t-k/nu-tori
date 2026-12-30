@@ -86,6 +86,33 @@ describe("画像として2回読んだ行を、取り出せた文字と照らす
     });
   });
 
+  describe("片方の読みだけが品を書いた枚があるとき", () => {
+    test("1回目だけが書いた値で、ほかの枚で残した同じ品を落とさないこと", () => {
+      expect(
+        find([largeBowlReadTwice, { first: onlyInSomeShops, second: [], lines: undefined }]),
+      ).toEqual({ rows: [largeBowl], rejectedRows: [rejectedUdon] });
+    });
+
+    test("2回目だけが書いた値で、ほかの枚で残した同じ品を落とさないこと", () => {
+      expect(
+        find([largeBowlReadTwice, { first: [], second: onlyInSomeShops, lines: undefined }]),
+      ).toEqual({ rows: [largeBowl], rejectedRows: [rejectedUdon] });
+    });
+
+    test("書かれた品に大きさが無ければ、同じ名前の品を残さないこと", () => {
+      expect(
+        find([largeBowlReadTwice, { first: [], second: [largeBowlWithoutSize], lines: undefined }])
+          .rows,
+      ).toEqual([]);
+    });
+
+    test("書かれた品だけが持ち帰りなら、同じ名前の品を残さないこと", () => {
+      expect(
+        find([largeBowlReadTwice, { first: [], second: [largeBowlToGo], lines: undefined }]).rows,
+      ).toEqual([]);
+    });
+  });
+
   test("字の壊れた品名は、ほかの読みの同じ品名に直してから照らすこと", () => {
     expect(find([cheeseBrokenOnce])).toEqual({ rows: [cheese, pine], rejectedRows: [] });
   });
@@ -239,6 +266,11 @@ const sizeOmittedOnce = {
   second: [smallBowl, largeBowl],
   lines: undefined,
 };
+const largeBowlReadTwice = { first: [largeBowl], second: [largeBowl], lines: undefined };
+const largeBowlWithoutSize = { ...largeBowl, size: null, kcal: 500 };
+const largeBowlToGo = { ...largeBowl, kcal: 880, isTakeoutOnly: true };
+const onlyInSomeShops = [{ ...largeBowl, kcal: 901 }, createRow({ name: "見本うどん", kcal: 400 })];
+const rejectedUdon = { name: "見本うどん", size: null, reason: "conflicting_values" };
 const sizeInSectionOnce = {
   first: [{ ...smallBowl, size: null, section: "S" }],
   second: [smallBowl],

@@ -19,7 +19,7 @@ import { tidyReading, type TwoReadings } from "./tidy-reading";
 // lines は、読ませた枚から取り出せた文字。写真のように文字を取り出せないファイルでは undefined で、2回の読みだけで決める
 export type ImageReading = TwoReadings & { lines: readonly SourceLine[] | undefined };
 
-// 同じ名前で値の違う品の片方だけが残ると、残った値がもう片方の値として使われるので、どちらも残さない
+// 同じ名前で値の違う品の片方だけが残ると、残った値がもう片方の値として使われるので、hasEmptyReading の枚の品のほかは、どちらも残さない
 export const findImageRows = (
   readings: readonly ImageReading[],
 ): { rows: MenuRow[]; rejectedRows: RememberedRow[] } => {
@@ -35,9 +35,21 @@ export const findImageRows = (
     readByValues
       .get(toNutrientsKey(row))
       ?.some(({ label }) => canBeSameItem(toLabel(row), label)) === true;
-  const rejected = checked.flatMap(({ written, isOnOtherPages }) =>
-    // 頼んだ枚の外の品まで書くことがある。その品は、その枚を頼んだ読みで決める
-    written.filter(({ row }) => !isRead(row) && !isOnOtherPages(row)),
+  // 大きさや持ち帰りの印まで同じでなければ、黙って落とすと、残った品の値が代わりに使われる
+  const isSameItemRead = (row: ImageRow): boolean =>
+    read.some(
+      (one) =>
+        toRowLabelKey(one.row) === toRowLabelKey(row) &&
+        one.row.isTakeoutOnly === row.isTakeoutOnly,
+    );
+  const rejected = checked.flatMap(({ written, isOnOtherPages, hasEmptyReading }) =>
+    written.filter(
+      ({ row }) =>
+        !isRead(row) &&
+        // 頼んだ枚の外の品まで書くことがある。その品は、その枚を頼んだ読みで決める
+        !isOnOtherPages(row) &&
+        !(hasEmptyReading && isSameItemRead(row)),
+    ),
   );
   const rejectedLabels = [
     ...new Map(rejected.map(({ row, reason }) => [toRowLabelKey(row), { row, reason }])).values(),
@@ -86,6 +98,8 @@ type CheckedReading = {
   // reason は、残さなかったときの理由
   written: { row: ImageRow; reason: RememberedRow["reason"] }[];
   isOnOtherPages: (row: ImageRow) => boolean;
+  // 一部の店舗だけの表は書かせないが、片方の読みだけが書くことがある。その値で、ほかの枚で読めた同じ名前の品を落とさない
+  hasEmptyReading: boolean;
 };
 
 // 別の枚に、同じ名前で値の違う品（店内用と持ち帰り用など）が載っていることがあるので、読ませた枚の中だけで照らす
@@ -105,5 +119,6 @@ const checkReading = (
         : "conflicting_values",
     })),
     isOnOtherPages: createLineCheck(otherLines, allRows),
+    hasEmptyReading: first.length === 0 || second.length === 0,
   };
 };
