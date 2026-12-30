@@ -51,7 +51,6 @@
   - `meal-feedback`: `AnswerMealFeedbackSettingUITests` の「知りたいことを選んだあとの食後のフィードバック」
   - `amount-question`: `AnswerAmountQuestionUITests` の「ご飯の量を聞く食事のカード」
   - `usual-dish-chosen`: `PreviewUsualDishesAgainstGuideUITests` の「いつもの料理を載せて目安の内に収まる残り」
-  - `usual-dishes`: `WriteTextWithUsualDishUITests` の「いつもの料理を載せて文を書き足した入力欄」
   - `widget-medium`: `ShowTodayWidgetMediumOnHomeUITests` の「ホーム画面の中のウィジェット」
   - `widget-small`: `ShowTodayWidgetOnHomeUITests` の「ホーム画面の小のウィジェット」
 - 掲載用は、全部の枚を横に並べた1枚の絵（`screenshots/listing-strip-html.ts`）を1枚ずつ切って作る。1〜3枚目は切れ目をまたいでつながって見えるので、並びを変えない。字と画面は切れ目に掛けない

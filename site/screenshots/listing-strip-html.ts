@@ -42,7 +42,7 @@ const stripCss = (count: number) => `
   h2 { position: absolute; left: 80px; margin: 0; font-size: 76px; font-weight: 800; line-height: 1.3; }
   .tinted .caption, .plain .caption, .source .role { color: #4a4566; }
   .tinted h2, .plain h2 { color: #5a4ef0; }
-  .cut, .arrow, .gull { position: absolute; }
+  .framed, .arrow, .gull { position: absolute; }
   .framed { box-shadow: 0 30px 80px #0003; }
   .vivid .framed { box-shadow: 0 0 0 5px #ffffff59, 0 30px 80px #0004; }
   .meal-time { position: absolute; background: #dcdafd; color: #7c7b8d; font-family: "MealTime", sans-serif; font-weight: 400; }
@@ -57,27 +57,16 @@ type Box = { x: number; y: number; width: number; height: number };
 type MealTime = { x: number; y: number; text: string };
 type Placement = { left: number; top: number; width: number; radius: number };
 
-const cutScreen = (image: string, from: Box, to: Placement, mealTime?: MealTime) =>
-  cut(image, from, { ...to, className: "cut framed" }, mealTime);
-
-const cutPart = (image: string, from: Box, to: Omit<Placement, "radius">) =>
-  cut(image, from, { ...to, radius: 0, className: "cut" });
-
-const cut = (
-  image: string,
-  from: Box,
-  to: Placement & { className: string },
-  mealTime?: MealTime,
-) => {
+const cutScreen = (image: string, from: Box, to: Placement, mealTime?: MealTime) => {
   const scale = to.width / from.width;
-  return `<div class="${to.className}" style="left: ${to.left}px; top: ${to.top}px; width: ${to.width}px; height: ${from.height * scale}px; border-radius: ${to.radius}px; background: url(${image}) ${-from.x * scale}px ${-from.y * scale}px / ${listingScreenshotWidth * scale}px no-repeat">${mealTime === undefined ? "" : mealTimeHtml(mealTime, from, scale)}</div>`;
+  return `<div class="framed" style="left: ${to.left}px; top: ${to.top}px; width: ${to.width}px; height: ${from.height * scale}px; border-radius: ${to.radius}px; background: url(${image}) ${-from.x * scale}px ${-from.y * scale}px / ${listingScreenshotWidth * scale}px no-repeat">${mealTime === undefined ? "" : mealTimeHtml(mealTime, from, scale)}</div>`;
 };
 
 const mealTimeHtml = ({ x, y, text }: MealTime, from: Box, scale: number) =>
   `<span class="meal-time" style="left: ${(x - from.x) * scale}px; top: ${(y - from.y) * scale}px; width: ${130 * scale}px; font-size: ${37 * scale}px; line-height: ${52 * scale}px">${text}</span>`;
 
 const photo = (image: string, { left, position }: { left: number; position: string }) =>
-  `<img class="cut framed" src="${image}" alt="" style="left: ${left}px; top: 920px; width: 580px; height: 470px; border-radius: 60px; object-fit: cover; object-position: ${position}">`;
+  `<img class="framed" src="${image}" alt="" style="left: ${left}px; top: 920px; width: 580px; height: 470px; border-radius: 60px; object-fit: cover; object-position: ${position}">`;
 
 const label = (text: string, top: number) => `<h2 style="top: ${top}px">${text}</h2>`;
 
@@ -212,30 +201,27 @@ const scenes: Record<AppStoreScreenshot["scene"], Scene> = {
         ),
       ].join(""),
   },
-  "before-eating": {
+  "shop-advice": {
     ground: "tinted",
     content: ({ screens }) =>
       [
-        label("親子丼を選ぶと", 900),
+        label("お店で聞くと", 860),
         cutScreen(
-          screens["usual-dishes"],
-          { x: 382, y: 1458, width: 892, height: 244 },
-          { left: 70, top: 1030, width: 1180, radius: 70 },
+          screens["shop-advice"],
+          { x: 436, y: 1688, width: 836, height: 198 },
+          { left: 70, top: 990, width: 1180, radius: 85 },
         ),
-        downArrow(1430),
-        label("あと何 kcal 残るかが出る", 1640),
-        '<div class="cut framed" style="left: 70px; top: 1790px; width: 1180px; height: 960px; border-radius: 70px; background: #fafafd"></div>',
-        cutPart(
-          screens["usual-dishes"],
-          { x: 30, y: 1262, width: 520, height: 100 },
-          { left: 90, top: 1810, width: 1130 },
+        label("残りに合う品を答える", 1420),
+        cutScreen(
+          screens["shop-advice"],
+          { x: 24, y: 1940, width: 1250, height: 372 },
+          { left: 70, top: 1550, width: 1180, radius: 60 },
         ),
-        ...nutrientColumns.map((x, index) =>
-          cutPart(
-            screens["usual-dishes"],
-            { x, y: 1358, width: 400, height: 84 },
-            { left: 110, top: 2050 + index * 228, width: 1100 },
-          ),
+        label("もとになる今日の残り", 2050),
+        cutScreen(
+          screens["shop-advice"],
+          { x: 0, y: 2340, width: 1320, height: 350 },
+          { left: 70, top: 2180, width: 1180, radius: 70 },
         ),
       ].join(""),
   },
@@ -268,8 +254,6 @@ const scenes: Record<AppStoreScreenshot["scene"], Scene> = {
       }),
   },
 };
-
-const nutrientColumns = [42, 462, 882];
 
 const nutritionSources = [
   {

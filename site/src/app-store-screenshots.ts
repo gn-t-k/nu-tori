@@ -34,9 +34,9 @@ export const appStoreScreenshots: readonly AppStoreScreenshot[] = [
   },
   {
     name: "06",
-    headline: { status: "final", text: "食べる前に\n残りが分かる" },
-    caption: { status: "final", text: "いつもの料理を選ぶと先に計算します" },
-    scene: "before-eating",
+    headline: { status: "final", text: "お店で聞ける\n今日のおすすめ" },
+    caption: { status: "final", text: "残りのカロリーと栄養に合う品を答えます" },
+    scene: "shop-advice",
   },
   {
     name: "07",
@@ -62,13 +62,14 @@ export type AppStoreScreenshot = {
     | "tailored-goal"
     | "sources"
     | "feedback"
-    | "before-eating"
+    | "shop-advice"
     | "widgets"
     | "first-question";
 };
 
 export const listingRawScreens = [
   "photo-estimated",
+  "shop-advice",
   "text-meal",
   "dish",
   "step-guide",
@@ -76,7 +77,6 @@ export const listingRawScreens = [
   "meal-feedback",
   "amount-question",
   "usual-dish-chosen",
-  "usual-dishes",
   "widget-medium",
   "widget-small",
 ] as const satisfies readonly (RawScreenName | UiTestScreenshotName)[];
@@ -87,7 +87,6 @@ type UiTestScreenshotName =
   | "meal-feedback"
   | "amount-question"
   | "usual-dish-chosen"
-  | "usual-dishes"
   | "widget-medium"
   | "widget-small";
 

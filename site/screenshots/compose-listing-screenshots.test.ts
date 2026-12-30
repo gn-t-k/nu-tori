@@ -82,6 +82,7 @@ const listingFiles = [
 
 const allRawScreens = [
   "photo-estimated",
+  "shop-advice",
   "text-meal",
   "dish",
   "step-guide",
@@ -89,7 +90,6 @@ const allRawScreens = [
   "meal-feedback",
   "amount-question",
   "usual-dish-chosen",
-  "usual-dishes",
   "widget-medium",
   "widget-small",
 ];
