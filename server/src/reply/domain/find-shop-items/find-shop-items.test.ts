@@ -1,21 +1,89 @@
 import { describe, expect, test } from "vitest";
 import type { DaySituation } from "../../../day-situation/domain";
-import type { ShopMenuAnswer, ShopMenuItem } from "../list-shop-menu";
+import type { ShopMenuAnswer, ShopMenuItem, ShopMenuSize } from "../list-shop-menu";
 import { findShopItems, type FoundShopItems } from "./find-shop-items";
 
 describe("店の品を、次の食事に合わせて選ぶ", () => {
-  test("使える量を残りの食事の数で割り、収まる品と大きさを、たんぱく質の多い順に返すこと", async () => {
+  test("使える量を残りの食事の数で割り、収まる品と大きさを、残りのたんぱく質を補える順に返すこと", async () => {
     expect(readItems(await findShopItems(listMihonya, withLunchAndDinnerLeft, anyItem))).toEqual({
       selection: "fitting",
       items: ["見本定食: -（true）", "見本丼: 小盛（true）、並盛（true）"],
     });
   });
 
-  test("1食になる品がどれも収まらなければ、汁物のような軽すぎる品を除き、軽い順に、超えると分かる形で返すこと", async () => {
+  test("1食になる品がどれも収まらなければ、汁物のような軽すぎる品を除き、はみ出しの小さい順に、超えると分かる形で返すこと", async () => {
     expect(readItems(await findShopItems(listMihonya, withLittleLeft, anyItem))).toEqual({
-      selection: "lightest_because_nothing_fits",
+      selection: "closest_because_nothing_fits",
       items: ["見本丼: 小盛（false）、並盛（false）、大盛（false）", "見本定食: -（false）"],
     });
+  });
+
+  test("たんぱく質が多くても、残りの脂質を大きく超える品は、後ろに並べること", async () => {
+    const found = await findShopItems(
+      async () =>
+        foundMenu([
+          item("揚げ物の定食", { energyKcal: 690, proteinG: 24, fatG: 45, carbohydrateG: 50 }),
+          item("焼き魚の定食", { energyKcal: 600, proteinG: 20, fatG: 12, carbohydrateG: 80 }),
+        ]),
+      withLunchAndDinnerLeft,
+      anyItem,
+    );
+    expect(readNames(found)).toEqual(["焼き魚の定食", "揚げ物の定食"]);
+  });
+
+  test("いちばん合う品に足しても収まる、たんぱく質のとれる軽い品を添えること", async () => {
+    const found = await findShopItems(
+      async () =>
+        foundMenu([
+          item("見本バーガー", { energyKcal: 500, proteinG: 20, fatG: 15, carbohydrateG: 60 }),
+          item("足せる鶏肉", { energyKcal: 190, proteinG: 15, fatG: 5, carbohydrateG: 5 }),
+          item("足すと超える鶏肉", { energyKcal: 210, proteinG: 16, fatG: 5, carbohydrateG: 5 }),
+          item("ソース", { energyKcal: 20, proteinG: 0, fatG: 0, carbohydrateG: 5 }),
+        ]),
+      withLunchAndDinnerLeft,
+      anyItem,
+    );
+    expect(readLightNames(found)).toEqual(["足せる鶏肉"]);
+  });
+
+  test("1食になる品が収まらなくても、収まる軽い品があれば添えること", async () => {
+    const found = await findShopItems(
+      async () =>
+        foundMenu([
+          item("見本バーガー", { energyKcal: 500, proteinG: 20, fatG: 15, carbohydrateG: 60 }),
+          item("葉で包むバーガー", { energyKcal: 190, proteinG: 15, fatG: 9, carbohydrateG: 8 }),
+        ]),
+      withLittleLeft,
+      anyItem,
+    );
+    expect({ names: readNames(found), lightNames: readLightNames(found) }).toEqual({
+      names: ["見本バーガー"],
+      lightNames: ["葉で包むバーガー"],
+    });
+  });
+
+  test("子ども向け・冷凍・重さあたりの品と、朝食でないときの朝の品を、すすめる品に入れないこと", async () => {
+    const menu = async () =>
+      foundMenu([
+        item("見本定食", {}),
+        item("見本の朝定食", {}),
+        { ...item("トーストのセット", {}), section: "モーニング" },
+        item("お子様プレート", {}),
+        item("＜冷凍＞見本チキン", {}),
+        { ...soup, name: "量り売りの鶏肉", sizes: [size("100gあたり", 400, 30)] },
+      ]);
+    expect(readNames(await findShopItems(menu, withLunchAndDinnerLeft, anyItem))).toEqual([
+      "見本定食",
+    ]);
+    expect(
+      readNames(
+        await findShopItems(
+          menu,
+          { ...withLunchAndDinnerLeft, upcoming: upcomingOf(["朝", "昼", "夜"]) },
+          anyItem,
+        ),
+      ),
+    ).toEqual(["見本定食", "見本の朝定食", "トーストのセット"]);
   });
 
   test("目安が無ければ、収まるかを判断せずに返すこと", async () => {
@@ -94,6 +162,12 @@ const size = (name: string | undefined, energyKcal: number, proteinG: number) =>
   carbohydrateG: undefined,
 });
 
+const item = (name: string, nutrition: Partial<ShopMenuSize>): ShopMenuItem => ({
+  name,
+  section: undefined,
+  sizes: [{ ...size(undefined, 400, 20), ...nutrition }],
+});
+
 const soup: ShopMenuItem = {
   name: "見本汁",
   section: undefined,
@@ -143,6 +217,12 @@ const withLittleLeft = {
   guide,
   upcoming: upcomingOf(["夜"]),
 };
+
+const readNames = (found: FoundShopItems) =>
+  found.type === "found" ? found.items.map(({ name }) => name) : found;
+
+const readLightNames = (found: FoundShopItems) =>
+  found.type === "found" ? found.lightItems.map(({ name }) => name) : found;
 
 const readItems = (found: FoundShopItems) => {
   if (found.type !== "found") {

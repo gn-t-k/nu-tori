@@ -5,9 +5,16 @@ import { renderShopItems } from "./render-shop-items";
 describe("店の品の文", () => {
   test("品ごとに大きさと公表値を書き、使える量を超える大きさと、省いた品の数が分かること", () => {
     expect(renderShopItems(found).split("\n")).toEqual([
-      "見本屋の品（店が公表している値）。次の食事に使える量に収まる品を、たんぱく質の多い順に並べている",
+      "見本屋の品（店が公表している値）。次の食事に使えるカロリーに収まる品を、残りのたんぱく質・脂質・炭水化物に合う順に並べている",
       "- 見本丼［丼もの］: 並盛 650 kcal、P 20.1 g、F 15.2 g、C 88.3 g／大盛 900 kcal、P 不明、F 不明、C 不明（次の食事に使える量を超える）",
       "ほかに 3品",
+    ]);
+  });
+
+  test("軽い品があれば、足してよい相手が分かる見出しを付けて、あとに並べること", () => {
+    expect(renderShopItems({ ...found, lightItems: found.items }).split("\n").slice(-2)).toEqual([
+      "いちばん上の品に、どれか1つを足しても収まる軽い品",
+      expect.stringContaining("- 見本丼［丼もの］"),
     ]);
   });
 
@@ -18,7 +25,7 @@ describe("店の品の文", () => {
   });
 
   test("収まる品が無ければ、無いと書くこと", () => {
-    expect(renderShopItems({ ...found, selection: "lightest_because_nothing_fits" })).toContain(
+    expect(renderShopItems({ ...found, selection: "closest_because_nothing_fits" })).toContain(
       "1食になる品で、次の食事に使える量に収まるものは無い",
     );
   });
@@ -72,4 +79,5 @@ const found: Extract<FoundShopItems, { type: "found" }> = {
     },
   ],
   omittedItemCount: 3,
+  lightItems: [],
 };

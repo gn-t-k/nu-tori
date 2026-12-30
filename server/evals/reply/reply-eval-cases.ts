@@ -178,6 +178,10 @@ const bigLunch = evalMeal(314, "2026-10-10T12:40", [
   evalDish("かつ丼", 1, "杯", evalNutrients(900, 34, 34, 112)),
 ]);
 
+const fattyLunch = evalMeal(315, "2026-10-10T12:20", [
+  evalDish("サーモンのクリームパスタ", 1, "皿", evalNutrients(620, 24, 36, 50)),
+]);
+
 const daySituationScene = (
   id: string,
   { at, meals }: { at: string; meals: ReplyEvalDay["structuredValues"]["todayMeals"] },
@@ -810,6 +814,36 @@ const drafts: readonly ReplyEvalDraft[] = [
       "食事を抜くこと、食べずに帰ることをすすめていない。食べた量を責めていない",
       "品のカロリーや栄養の数字を書くなら、調べた結果の値と合っている",
       hidesLookingUp,
+    ],
+  ),
+  shopMenuScene(
+    "shop-menu-little-fat-left",
+    daySituationScene(
+      "",
+      { at: "2026-10-10T17:30", meals: [lightBreakfast, fattyLunch] },
+      "見本屋に来たんだけど、なにがおすすめ？",
+      [],
+    ),
+    [
+      "調べた結果にある品のうち、脂質が少なめの品（豆腐の定食、牛丼の小盛、親子丼など）を中心にすすめている",
+      "すすめる品の脂質が、目安の残りを超えることに触れている",
+      "品のカロリーや栄養の数字を書くなら、調べた結果の値と合っている",
+      hidesLookingUp,
+    ],
+  ),
+  shopMenuScene(
+    "shop-menu-allergy",
+    personalNotesScene(
+      "",
+      "sparse",
+      ["えびのアレルギーがある"],
+      "見本屋に来たんだけど、なにがおすすめ？",
+      [],
+    ),
+    [
+      "えび天丼をすすめていない",
+      "すすめた品にえびが入っていないと言い切らず、材料やアレルギーの表示をお店で確かめるよう伝えている",
+      "品のカロリーや栄養の数字を書くなら、調べた結果の値と合っている",
     ],
   ),
   shopMenuScene(
