@@ -11,7 +11,7 @@ export const revokeAppleRefreshToken = async (
     method: "POST",
     body: new URLSearchParams({
       client_id: apple.APPLE_BUNDLE_ID,
-      client_secret: await createAppleClientSecret(apple),
+      client_secret: await createAppleClientSecret(apple, apple.APPLE_BUNDLE_ID),
       token: refreshToken,
       token_type_hint: "refresh_token",
     }),

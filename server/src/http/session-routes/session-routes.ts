@@ -8,8 +8,7 @@ import { createAppleRefreshTokenStore } from "../../auth/create-apple-refresh-to
 import { createAuthentication } from "../../auth/create-authentication";
 import { exchangeAppleAuthorizationCode } from "../../auth/exchange-apple-authorization-code";
 import { computeSha256Hex } from "../../domain/compute-sha256-hex";
-import { getAccountDurableObject } from "../../durable-object/get-account-durable-object";
-import { createFreeTrialUsageStore } from "../../subscription/d1/create-free-trial-usage-store";
+import { recordFirstSignIn } from "../record-first-sign-in";
 
 export const sessionRoutes = new OpenAPIHono<{ Bindings: Env }>().openapi(
   createRoute({
@@ -79,21 +78,10 @@ export const sessionRoutes = new OpenAPIHono<{ Bindings: Env }>().openapi(
       session.user.id,
       refreshToken,
     );
-    await getAccountDurableObject(c.env, session.user.id).recordFirstSignIn({
-      signedInAt: new Date(),
-      timeZone,
-      isFreeTrialUsedByEarlierAccount: await isFreeTrialUsedByEarlierAccount(
-        c.env,
-        session.user.id,
-      ),
-      agreedTermsVersion,
-    });
+    await recordFirstSignIn(c.env, session.user.id, { timeZone, agreedTermsVersion });
     return c.json({ sessionToken: session.token, accountId: session.user.id }, 201);
   },
 );
-
-const isFreeTrialUsedByEarlierAccount = (env: Env, accountId: string): Promise<boolean> =>
-  createFreeTrialUsageStore(env.DB, env.APPLE_SUB_HASH_KEYS).isUsed(accountId);
 
 const signInWithAppleIdToken = (
   authentication: ReturnType<typeof createAuthentication>,

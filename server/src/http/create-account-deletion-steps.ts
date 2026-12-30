@@ -1,6 +1,7 @@
 import { captureException } from "@sentry/cloudflare";
 import { createAppleRefreshTokenStore } from "../auth/create-apple-refresh-token-store";
 import type { createAuthentication } from "../auth/create-authentication";
+import { deletePluginAuthorizations } from "../auth/delete-plugin-authorizations";
 import { revokeAppleRefreshToken } from "../auth/revoke-apple-refresh-token";
 import type { AccountDeletionLateSweepFailedError } from "../domain/delete-account";
 import { getAccountDurableObject } from "../durable-object/get-account-durable-object";
@@ -42,6 +43,7 @@ export const createAccountDeletionSteps = (
       );
     },
     deleteAuthentication: async (accountId: string) => {
+      await deletePluginAuthorizations(env.DB, accountId);
       const { internalAdapter } = await authentication.$context;
       await internalAdapter.deleteUser(accountId);
     },

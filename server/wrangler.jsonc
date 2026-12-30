@@ -30,12 +30,14 @@
   "preview_urls": false,
   // 本番にも受け継がれる
   "observability": { "enabled": true },
-  // APPLE_BUNDLE_ID は Sign in with Apple の ID トークンの aud。BILLING_STARTED_ON は課金を入れた日で、それより前からのアカウントの無料体験はこの日から数える（#647）
+  // APPLE_BUNDLE_ID は Sign in with Apple の ID トークンの aud。APPLE_SERVICES_ID は Web のサインイン（プラグイン）の client_id。SERVES_PLUGIN が "true" の環境だけ、Claude や ChatGPT がつなぐ経路を開ける。BILLING_STARTED_ON は課金を入れた日で、それより前からのアカウントの無料体験はこの日から数える（#647）
   "vars": {
     "APPLE_BUNDLE_ID": "app.nu-tori",
+    "APPLE_SERVICES_ID": "app.nu-tori.web",
     "SENTRY_ENVIRONMENT": "development",
     "BILLING_STARTED_ON": "2026-09-01",
     "USES_EATING_OUT": "true",
+    "SERVES_PLUGIN": "true",
   },
   // namespace_id は Cloudflare のアカウントの中で一意にし、同じ値の Worker どうしで数を分け合う
   "ratelimits": [
@@ -82,11 +84,13 @@
       // BILLING_STARTED_ON は、課金の入ったアプリの版を App Store に出した日（日本時間。#708）
       "vars": {
         "APPLE_BUNDLE_ID": "app.nu-tori",
+        "APPLE_SERVICES_ID": "app.nu-tori.web",
         "SENTRY_ENVIRONMENT": "production",
         "BILLING_STARTED_ON": "2026-11-08",
         "POSTHOG_PROJECT_TOKEN": "phc_yYuKJmqxpHM77An2fa7NYoL8SK2RkbbEXgpVUQQ2fjze",
         "MINIMUM_APP_BUILD": 53,
         "USES_EATING_OUT": "false",
+        "SERVES_PLUGIN": "false",
       },
       "ratelimits": [
         {
