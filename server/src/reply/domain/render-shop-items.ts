@@ -38,10 +38,12 @@ const renderItem = ({ name, section, sizes }: Found["items"][number]): string =>
   `- ${name}${section === undefined ? "" : `［${section}］`}: ${sizes.map(renderSize).join("／")}`;
 
 const selectionTexts: Record<Found["selection"], string> = {
-  fitting: "次の食事に使えるカロリーに収まる品を、残りのたんぱく質・脂質・炭水化物に合う順に並べている",
+  fitting:
+    "次の食事に使えるカロリーに収まる品を、残りのたんぱく質・脂質・炭水化物に合う順に並べている",
   closest_because_nothing_fits:
     "1食になる品で、次の食事に使える量に収まるものは無い。はみ出しの小さい順に並べている",
-  not_judged: "次の食事に使える量が分からないので、収まるかは判断していない。たんぱく質の割合の高い順に並べている",
+  not_judged:
+    "次の食事に使える量が分からないので、収まるかは判断していない。たんぱく質の割合の高い順に並べている",
   asked_item: "尋ねられた品",
 };
 

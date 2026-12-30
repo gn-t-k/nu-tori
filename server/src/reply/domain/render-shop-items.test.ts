@@ -12,7 +12,11 @@ describe("店の品の文", () => {
   });
 
   test("軽い品があれば、足してよい相手が分かる見出しを付けて、あとに並べること", () => {
-    expect(renderShopItems({ ...found, lightItems: found.items }).split("\n").slice(-2)).toEqual([
+    expect(
+      renderShopItems({ ...found, lightItems: found.items })
+        .split("\n")
+        .slice(-2),
+    ).toEqual([
       "いちばん上の品に、どれか1つを足しても収まる軽い品",
       expect.stringContaining("- 見本丼［丼もの］"),
     ]);

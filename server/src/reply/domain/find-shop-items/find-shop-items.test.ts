@@ -63,22 +63,13 @@ describe("店の品を、次の食事に合わせて選ぶ", () => {
   });
 
   test("子ども向け・冷凍・重さあたりの品と、朝食でないときの朝の品を、すすめる品に入れないこと", async () => {
-    const menu = async () =>
-      foundMenu([
-        item("見本定食", {}),
-        item("見本の朝定食", {}),
-        { ...item("トーストのセット", {}), section: "モーニング" },
-        item("お子様プレート", {}),
-        item("＜冷凍＞見本チキン", {}),
-        { ...soup, name: "量り売りの鶏肉", sizes: [size("100gあたり", 400, 30)] },
-      ]);
-    expect(readNames(await findShopItems(menu, withLunchAndDinnerLeft, anyItem))).toEqual([
+    expect(readNames(await findShopItems(listMixedMenu, withLunchAndDinnerLeft, anyItem))).toEqual([
       "見本定食",
     ]);
     expect(
       readNames(
         await findShopItems(
-          menu,
+          listMixedMenu,
           { ...withLunchAndDinnerLeft, upcoming: upcomingOf(["朝", "昼", "夜"]) },
           anyItem,
         ),
@@ -190,6 +181,16 @@ const listMihonya = async (): Promise<ShopMenuAnswer> =>
       sizes: [size("小盛", 480, 15), size("並盛", 650, 20), size("大盛", 900, 27)],
     },
     { name: "見本定食", section: undefined, sizes: [size(undefined, 700, 40)] },
+  ]);
+
+const listMixedMenu = async (): Promise<ShopMenuAnswer> =>
+  foundMenu([
+    item("見本定食", {}),
+    item("見本の朝定食", {}),
+    { ...item("トーストのセット", {}), section: "モーニング" },
+    item("お子様プレート", {}),
+    item("＜冷凍＞見本チキン", {}),
+    { ...soup, name: "量り売りの鶏肉", sizes: [size("100gあたり", 400, 30)] },
   ]);
 
 const manyItems = Array.from({ length: 15 }, (_, index) => ({

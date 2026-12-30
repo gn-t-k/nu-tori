@@ -83,7 +83,8 @@ const keepOrderableItems = (
   return orderable.length === 0 ? menu : orderable;
 };
 
-const notForAdultsEatingHere = /お子[様さ]|おこさま|キッズ|ちびっこ|冷凍|物販|[gｇlｌcｃ]\s*(?:あ|当)たり/u;
+const notForAdultsEatingHere =
+  /お子[様さ]|おこさま|キッズ|ちびっこ|冷凍|物販|[gｇlｌcｃ]\s*(?:あ|当)たり/u;
 const breakfast = /朝|モーニング/u;
 
 const selectForNextMeal = (
