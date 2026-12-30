@@ -93,7 +93,7 @@ struct TodayIntakeButton: View {
 
     @ViewBuilder private var legend: some View {
         switch intake.breakdown {
-        case .bar: PFCLegend()
+        case .bar(let bar): PFCLegend(showsUnknown: bar.hasUnknown)
         case .amounts: EmptyView()
         }
     }

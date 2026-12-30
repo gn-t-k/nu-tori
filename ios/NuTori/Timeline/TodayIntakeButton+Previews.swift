@@ -21,6 +21,9 @@
             case addingOverGuide
             case addingWithoutGuide
             case addingWhilePending
+            case kilocaloriesOnly
+            case withKilocaloriesOnlyMeal
+            case addingKilocaloriesOnly
 
             var intake: DayIntake {
                 switch self {
@@ -42,6 +45,16 @@
                     .sample(of: .sample(mealCount: 1), againstGuide: false, addingDishCount: 1)
                 case .addingWhilePending:
                     .sample(of: .allPending, againstGuide: true, addingDishCount: 1)
+                case .kilocaloriesOnly:
+                    .sample(of: .sampleKilocaloriesOnly, againstGuide: true, addingDishCount: 0)
+                case .withKilocaloriesOnlyMeal:
+                    .sample(
+                        of: .sampleWithKilocaloriesOnlyMeal, againstGuide: true,
+                        addingDishCount: 0)
+                case .addingKilocaloriesOnly:
+                    .sample(
+                        of: .sampleWithKilocaloriesOnlyMeal, againstGuide: true,
+                        adding: MealCard.sampleKilocaloriesOnly.contents.dishes)
                 }
             }
         }

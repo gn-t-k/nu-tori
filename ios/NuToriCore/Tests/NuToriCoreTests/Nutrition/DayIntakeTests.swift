@@ -184,6 +184,107 @@ struct DayIntakeTests {
             #expect(try #require(intake.bar).eaten == nil)
         }
     }
+
+    @Suite("P・F・C の分からない kcal があるとき")
+    struct WithUnattributedKilocalories {
+        static func card(_ nutrients: [Nutrient: Double]) throws -> MealCard {
+            try .fixture(status: .estimated, nutrients: nutrients)
+        }
+
+        @Test("kcal だけの日は、食べた分をすべて不明の長さにして、残りと合わせること")
+        func showsKilocaloriesOnlyAsUnknown() throws {
+            let intake = DayIntake(
+                food: DayFood(meals: [try Self.card([.energyKcal: 650])]),
+                dailyGuide: DayIntakeTests.guide)
+            let bar = try #require(intake.bar)
+
+            #expect(intake.remainder == .init(lead: "あと", number: "1,200", unit: "kcal"))
+            #expect(bar.eaten?.lengths == [0, 0, 0])
+            #expect(bar.eaten?.unknown == 650.0 / 1850)
+            #expect(bar.hasUnknown)
+        }
+
+        @Test("P・F・C の分かる食事と混ざる日は、分かる食事の kcal だけを P・F・C の比で分けること")
+        func keepsKnownMealLengths() throws {
+            let intake = DayIntake(
+                food: DayFood(meals: [
+                    try DayIntakeTests.card(kilocalories: 925),
+                    try Self.card([.energyKcal: 462.5]),
+                ]),
+                dailyGuide: DayIntakeTests.guide)
+
+            #expect(intake.bar?.eaten?.lengths == [0.125, 0.25, 0.125])
+            #expect(intake.bar?.eaten?.unknown == 0.25)
+        }
+
+        @Test("P だけ分かる料理は、P の分だけを P にして、残りを不明にすること")
+        func paintsOnlyKnownMacro() throws {
+            let intake = DayIntake(
+                food: DayFood(meals: [try Self.card([.energyKcal: 925, .proteinG: 46.25])]),
+                dailyGuide: DayIntakeTests.guide)
+
+            #expect(intake.bar?.eaten?.lengths == [0.1, 0, 0])
+            #expect(intake.bar?.eaten?.unknown == 0.4)
+        }
+
+        @Test("分かる P だけで料理の kcal を超えるときは、不明を作らず、料理の kcal の長さに収めること")
+        func hasNoUnknownWhenKnownMacroExceedsKilocalories() throws {
+            let intake = DayIntake(
+                food: DayFood(meals: [try Self.card([.energyKcal: 370, .proteinG: 100])]),
+                dailyGuide: DayIntakeTests.guide)
+            let bar = try #require(intake.bar)
+
+            #expect(bar.eaten?.lengths == [0.2, 0, 0])
+            #expect(bar.eaten?.unknown == 0)
+            #expect(!bar.hasUnknown)
+        }
+
+        @Test("P・F・C がすべて分かるなら、P・F・C から出した kcal と合わなくても不明を作らないこと")
+        func hasNoUnknownWhenAllMacrosAreKnown() throws {
+            let intake = DayIntake(
+                food: try DayIntakeTests.food(kilocalories: 925),
+                dailyGuide: DayIntakeTests.guide,
+                adding: try DayIntakeTests.dishes(kilocalories: 462.5))
+            let bar = try #require(intake.bar)
+
+            #expect(bar.eaten?.unknown == 0)
+            #expect(bar.added?.unknown == 0)
+            #expect(!bar.hasUnknown)
+        }
+
+        @Test("kcal だけの料理を載せると、増える分を不明の長さにすること")
+        func addsUnknown() throws {
+            let intake = DayIntake(
+                food: try DayIntakeTests.food(kilocalories: 925),
+                dailyGuide: DayIntakeTests.guide,
+                adding: try Self.card([.energyKcal: 462.5]).contents.dishes)
+            let bar = try #require(intake.bar)
+
+            #expect(bar.eaten?.unknown == 0)
+            #expect(bar.added?.lengths == [0, 0, 0])
+            #expect(bar.added?.unknown == 0.25)
+            #expect(bar.hasUnknown)
+        }
+
+        @Test("足して目安を超えるなら、不明も縮めて、合わせた長さを棒の幅に収めること")
+        func fitsBarBeyondGuide() throws {
+            let intake = DayIntake(
+                food: DayFood(meals: [
+                    try DayIntakeTests.card(kilocalories: 925),
+                    try Self.card([.energyKcal: 925]),
+                ]),
+                dailyGuide: DayIntakeTests.guide,
+                adding: try Self.card([.energyKcal: 1850]).contents.dishes)
+            let eaten = try #require(intake.bar?.eaten)
+            let added = try #require(intake.bar?.added)
+
+            #expect(eaten.lengths == [0.0625, 0.125, 0.0625])
+            #expect(eaten.unknown == 0.25)
+            #expect(added.unknown == 0.5)
+            #expect((eaten.lengths + added.lengths).reduce(eaten.unknown + added.unknown, +) == 1)
+            #expect(intake.bar?.guideFraction == 0.5)
+        }
+    }
 }
 
 extension DayIntake.WidthFractions {
