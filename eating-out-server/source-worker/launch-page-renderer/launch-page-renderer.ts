@@ -100,8 +100,8 @@ const readRenderedHtml = async (page: Page, url: string): Promise<string | undef
   await page
     .goto(url, { waitUntil: "domcontentloaded", timeout: maximumLoadingMilliseconds })
     .catch(ignoreTimeout);
-  // 先頭のスクリプトを待っているあいだは、body がまだ無い
-  if (!(await page.evaluate("document.body !== null"))) return undefined;
+  const isStillLoading = await page.evaluate('document.readyState === "loading"');
+  if (isStillLoading) return undefined;
   await waitForKcalValue(page);
   return evaluateText(page, "document.documentElement.outerHTML");
 };
