@@ -160,6 +160,17 @@ const dishCopyQuantities = sqliteTable("dish_copy_quantities", {
   quantitySource: text("quantity_source", { enum: quantitySources }).notNull(),
 });
 
+// 量と材料を持って作られた料理の、作ったときの量。作った道ごとに表を分けない。いつもの料理から写した分だけ、先にあった dish_copy_quantities が持つ
+const dishInitialQuantities = sqliteTable("dish_initial_quantities", {
+  dishId: text("dish_id")
+    .$type<RecordId>()
+    .primaryKey()
+    .references(() => dishes.id, { onDelete: "cascade" }),
+  quantity: real("quantity").notNull(),
+  unit: text("unit").notNull(),
+  quantitySource: text("quantity_source", { enum: quantitySources }).notNull(),
+});
+
 export const dishTables = {
   dishes,
   dishEstimationApplications,
@@ -173,4 +184,5 @@ export const dishTables = {
   dishDeletions,
   dishCopies,
   dishCopyQuantities,
+  dishInitialQuantities,
 };

@@ -5,6 +5,7 @@ import { isSameIdSet } from "../../domain/is-same-id-set";
 import { isWithinAcceptedRange } from "../../domain/is-within-accepted-range";
 import { findRetryAvailabilityChanges } from "../../meal-estimation-status/domain/find-retry-availability-changes";
 import { mealAwaitsEstimation } from "../../meal-estimation-status/domain/meal-awaits-estimation";
+import { findCorrectedMealInput } from "../../meal/domain/find-corrected-meal-input";
 import type { RecordKindStores } from "../../domain/record-kind-stores";
 import { readStoredRecord } from "../../domain/sync-ledger/read-stored-record";
 import type { RecordChangeTarget } from "../../domain/sync-ledger/record-change-target";
@@ -184,7 +185,7 @@ const decideUpdate = (
             {
               name: "estimated_quantity_corrected" as const,
               target: "dish" as const,
-              mealInput: "photo" as const,
+              mealInput: findCorrectedMealInput(stores.meal, current.mealId),
               ratio: quantityCorrection.value / current.quantity.value,
             },
           ]

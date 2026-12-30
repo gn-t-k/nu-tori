@@ -18,6 +18,8 @@ import type { Dish } from "../../dish/domain/dish";
 import type { DishStore } from "../../dish/domain/dish-store";
 import { createDishEstimationStatusKind } from "../../dish-estimation-status/domain/create-dish-estimation-status-kind";
 import type { DishEstimationStatusStore } from "../../dish-estimation-status/domain/dish-estimation-status-store";
+import { findCorrectedMealInput } from "../../meal/domain/find-corrected-meal-input";
+import type { MealStore } from "../../meal/domain/meal-store";
 import type { MealEstimationStatusStore } from "../../meal-estimation-status/domain/meal-estimation-status-store";
 import type { Ingredient } from "./ingredient";
 import type { IngredientStore } from "./ingredient-store";
@@ -51,6 +53,7 @@ type IngredientKindStores = {
   correctedDishSnapshot: CorrectedDishSnapshotStore;
   ingredient: IngredientStore;
   dish: DishStore;
+  meal: MealStore;
   dishEstimationStatus: DishEstimationStatusStore;
   mealEstimationStatus: MealEstimationStatusStore;
 };
@@ -92,7 +95,7 @@ const decideUpdate = (
             {
               name: "estimated_quantity_corrected" as const,
               target: "ingredient" as const,
-              mealInput: "photo" as const,
+              mealInput: findCorrectedMealInput(stores.meal, dish.mealId),
               ingredientNutrientSource: current.nutrientSource.type,
               ratio: quantity / current.quantity,
             },

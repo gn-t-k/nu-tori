@@ -7,6 +7,8 @@ export const createMemoryLedgerStore = <TRecordType extends string>(
   operations: string[],
 ): LedgerStore<TRecordType> => {
   const requestReceivedAts: Date[] = [];
+  const deviceRequestReceivedAts: Date[] = [];
+  const pluginRequestLogIds = new Set<string>();
   const receipts = new Map<
     string,
     {
@@ -23,16 +25,22 @@ export const createMemoryLedgerStore = <TRecordType extends string>(
   const writtenChanges: { sequence: number; receivedAt: Date }[] = [];
   return {
     transaction: (run) => run(),
-    findLatestDeviceRequestReceivedAt: () => requestReceivedAts.at(-1),
+    findLatestDeviceRequestReceivedAt: () => deviceRequestReceivedAts.at(-1),
     countWriteReceiptsAfter: (receivedAfter) =>
       receiptReceivedAts.filter((receivedAt) => receivedAt > receivedAfter).length,
-    insertPushRequestLog: ({ receivedAt }) => {
+    insertPushRequestLog: ({ id, receivedAt, source }) => {
       operations.push("request_log");
       requestReceivedAts.push(receivedAt);
+      if (source.type === "device") {
+        deviceRequestReceivedAts.push(receivedAt);
+      } else {
+        pluginRequestLogIds.add(id);
+      }
     },
     insertPullRequestLog: ({ receivedAt }) => {
       operations.push("request_log");
       requestReceivedAts.push(receivedAt);
+      deviceRequestReceivedAts.push(receivedAt);
     },
     findWriteReceipt: (writeId) => receipts.get(writeId),
     insertWriteReceipt: ({ writeId, ...receipt }) => {
@@ -62,6 +70,15 @@ export const createMemoryLedgerStore = <TRecordType extends string>(
         .map(({ positionInRequest }) => positionInRequest);
       return { requestLogId, nextPosition: Math.max(...positions) + 1 };
     },
+    isCreatedByPlugin: ({ recordType, recordId }) =>
+      [...receipts.values()].some(
+        (receipt) =>
+          receipt.recordType === recordType &&
+          receipt.recordId === recordId &&
+          receipt.kind === "create" &&
+          receipt.outcome.result === "applied" &&
+          pluginRequestLogIds.has(receipt.requestLogId),
+      ),
     insertRecordChange: ({ recordType, recordId, writeId }) => {
       operations.push(writeId === undefined ? "added_change" : "change");
       changes.push({ sequence: changes.length + 1, recordType, recordId });

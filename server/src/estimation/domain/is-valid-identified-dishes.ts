@@ -1,11 +1,10 @@
-import { isNutrientName } from "../../domain/food-composition/nutrient-name";
 import type {
   IdentificationTarget,
   IdentifiedDishes,
   IdentifiedIngredient,
 } from "./estimation-provider";
-import { isNonNegative } from "./is-non-negative";
-import { isPossibleInFood } from "./is-possible-in-food";
+import { findImpossibleNutrients } from "./find-impossible-nutrients";
+import { isPositive } from "./is-positive";
 
 // Claude の構造化出力は数値の範囲を使えないので、量が 0 より大きいことなどをここで確かめる。
 export const isValidIdentifiedDishes = (
@@ -37,13 +36,6 @@ const isValidNutritionLabel = ({
   nutrients,
 }: NonNullable<IdentifiedIngredient["nutritionLabel"]>): boolean =>
   isPositive(basisGrams) &&
-  Object.entries(nutrients).every(
-    ([nutrient, amount]) =>
-      isNutrientName(nutrient) &&
-      isNonNegative(amount) &&
-      (basisGramsEstimated || isPossibleInFood(nutrient, amount, basisGrams)),
-  );
+  findImpossibleNutrients(nutrients, basisGramsEstimated ? undefined : basisGrams).length === 0;
 
 const isPresentText = (text: string): boolean => text.trim().length > 0;
-
-const isPositive = (value: number): boolean => Number.isFinite(value) && value > 0;

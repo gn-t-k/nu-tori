@@ -3,6 +3,7 @@
   "ignorePatterns": [
     "worker-configuration.d.ts",
     "openapi.json",
+    "src/plugin/weight-card/bundled-weight-card.html",
     "src/domain/food-composition/food-composition-table.json"
   ]
 }

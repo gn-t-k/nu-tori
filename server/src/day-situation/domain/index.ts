@@ -11,3 +11,5 @@ export type { DaySituationSource, DaySituationSourceMeal } from "./day-situation
 export { judgeDaySituation } from "./judge-day-situation";
 export type { MainNutrition } from "./main-nutrition";
 export { readDaySituationSource } from "./read-day-situation-source";
+export { roundMealNutrition, sumMealNutrition } from "./sum-meal-nutrition";
+export { toSituationDish } from "./to-situation-dish";

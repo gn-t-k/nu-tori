@@ -1,5 +1,6 @@
 import type { RecordId } from "../record-id";
 import type { SyncClientState } from "../sync-client-state";
+import type { SyncPushSource } from "../sync-push-source";
 import type { SyncWriteOutcome } from "../sync-write-outcome";
 import type { RecordChangeTarget } from "./record-change-target";
 import type { WriteKind } from "./write-kind";
@@ -11,7 +12,7 @@ export type LedgerStore<TRecordType extends string> = {
   insertPushRequestLog: (log: {
     id: string;
     receivedAt: Date;
-    clientState: SyncClientState;
+    source: SyncPushSource;
     isFinalBatch: boolean;
   }) => void;
   insertPullRequestLog: (log: {
@@ -36,6 +37,7 @@ export type LedgerStore<TRecordType extends string> = {
     requestLogId: string;
     nextPosition: number;
   };
+  isCreatedByPlugin: (target: RecordChangeTarget<TRecordType>) => boolean;
   insertRecordChange: (change: {
     recordType: TRecordType;
     recordId: RecordId;

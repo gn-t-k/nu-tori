@@ -37,6 +37,18 @@ const syncPushLogs = defineFactory({
   }),
 });
 
+const syncPluginRequestLogs = defineFactory({
+  schema,
+  table: "syncPluginRequestLogs",
+  resolver: ({ use }) => ({
+    syncRequestLogId: () =>
+      use(syncPushLogs)
+        .create()
+        .then((log) => log.syncRequestLogId),
+    oauthClientId: "client-1",
+  }),
+});
+
 const syncWriteReceipts = defineFactory({
   schema,
   table: "syncWriteReceipts",
@@ -678,6 +690,7 @@ export const durableObjectFactory = composeFactory({
   firstSignIns,
   syncRequestLogs,
   syncPushLogs,
+  syncPluginRequestLogs,
   syncWriteReceipts,
   syncWriteRejections,
   recordChanges,

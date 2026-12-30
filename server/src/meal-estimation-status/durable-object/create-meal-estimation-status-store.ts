@@ -1,4 +1,4 @@
-import { eq } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 import type { DrizzleSqliteDODatabase } from "drizzle-orm/durable-sqlite";
 import { toEstimationSchedule } from "../../estimation/domain/to-estimation-schedule";
 import { mealPhotoTables } from "../../meal/durable-object/meal-photo-tables";
@@ -88,9 +88,12 @@ export const createMealEstimationStatusStore = (
         .where(eq(estimationCreatedMeals.mealId, mealId))
         .all(),
     ].map(toEstimationSchedule),
-  isUsualDishMeal: (mealId) =>
-    db.select({ entryMethod: meals.entryMethod }).from(meals).where(eq(meals.id, mealId)).get()
-      ?.entryMethod === "usual_dish",
+  isRecordedWithoutEstimation: (mealId) =>
+    db
+      .select({ id: meals.id })
+      .from(meals)
+      .where(and(eq(meals.id, mealId), inArray(meals.entryMethod, ["usual_dish", "plugin"])))
+      .get() !== undefined,
   hasPhotoWaitExpired: (mealId) =>
     db
       .select({ mealId: mealPhotoWaitExpirations.mealId })

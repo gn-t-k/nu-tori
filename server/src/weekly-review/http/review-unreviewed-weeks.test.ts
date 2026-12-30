@@ -181,6 +181,42 @@ describe("まだ見直していない週を見る要求", () => {
     });
   });
 
+  describe("アプリを使う人の、月曜 0:00 を過ぎた最初の要求が、プラグインの要求のとき", () => {
+    beforeEach(async () => {
+      const account = getAccountDurableObject(env, accountId);
+      await account.readToday(new Date());
+      await account.recordPluginWeight(
+        {
+          clientId: "client-1",
+          requestId: "request-1",
+          weightKilograms: 70,
+          measuredAt: undefined,
+        },
+        new Date(),
+      );
+    });
+
+    test("見直さないこと", async () => {
+      expect(await readReviews()).toEqual([]);
+    });
+
+    test("端末に残っていた先週の体重が届いてから、体重があるとして見ること", async () => {
+      await pushSyncWrites(sessionToken, {
+        writes: [
+          createWeightRecordWrite({
+            weightRecord: {
+              weightKg: 70,
+              measuredAt: Date.parse(`${addDays(firstMonday, -1)}T00:00:00Z`),
+              timeZone: "Asia/Tokyo",
+            },
+          }),
+        ],
+        isFinalBatch: true,
+      });
+      expect((await readReviews()).map(({ reason }) => reason)).toEqual(["few_meal_records"]);
+    });
+  });
+
   describe("月曜 0:00 を過ぎた最初の要求が、写真の要求のとき", () => {
     beforeEach(async () => {
       const photoId = generateRecordId();

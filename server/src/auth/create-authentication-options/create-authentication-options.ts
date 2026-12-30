@@ -1,6 +1,7 @@
 import type { BetterAuthOptions } from "better-auth";
 import { bearer } from "better-auth/plugins";
 import { generateRecordId } from "../../domain/record-id";
+import { createPlaceholderUser } from "../create-placeholder-user";
 
 // Better Auth の HTTP の口は出さず、受け口から api を呼ぶ。baseURL は、無いと作るたびに警告が出るので渡す
 export const createAuthenticationOptions = (env: Env, requestUrl: string) =>
@@ -14,13 +15,7 @@ export const createAuthenticationOptions = (env: Env, requestUrl: string) =>
         // ネイティブの ID トークンの流れでは使わない。認可コードの交換は exchangeAppleAuthorizationCode で行う
         clientSecret: "",
         appBundleIdentifier: env.APPLE_BUNDLE_ID,
-        // Better Auth はメールを必須にするので、Apple のメールの代わりに sub と関係ない仮の値を入れる
-        mapProfileToUser: () => ({
-          name: "",
-          // oxlint-disable-next-line nu-tori/no-random-uuid -- 仮のメールの名前で、ID として比べない
-          email: `${crypto.randomUUID()}@nu-tori.invalid`,
-          emailVerified: false,
-        }),
+        mapProfileToUser: createPlaceholderUser,
       },
     },
     session: {

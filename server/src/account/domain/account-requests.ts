@@ -2,7 +2,10 @@ import { R } from "@praha/byethrow";
 import { match } from "ts-pattern";
 import { applySyncWrites } from "../../domain/apply-sync-writes";
 import { computeNextAlarmAt } from "../../domain/compute-next-alarm-at";
-import { ensureSyncWriteAllowance } from "../../domain/ensure-sync-write-allowance";
+import {
+  ensureSyncWriteAllowance,
+  type SyncWriteAllowanceExhaustedError,
+} from "../../domain/ensure-sync-write-allowance";
 import { pullSyncChanges } from "../../domain/pull-sync-changes";
 import { pullSyncHistory } from "../../domain/pull-sync-history";
 import { receiveMealPhoto } from "../../domain/receive-meal-photo";
@@ -10,6 +13,7 @@ import { recordFirstSignIn } from "../../domain/record-first-sign-in";
 import type { RecordId } from "../../domain/record-id";
 import { runAccountAlarm } from "../../domain/run-account-alarm";
 import type { SyncClientState } from "../../domain/sync-client-state";
+import type { SyncPushSource } from "../../domain/sync-push-source";
 import type { SyncWrite } from "../../domain/sync-write";
 import type { UsageEvent } from "../../domain/usage-event";
 import { assessCustomTargetWeight } from "../../goal/domain/assess-custom-target-weight";
@@ -19,6 +23,22 @@ import { previewGoalSetup } from "../../goal/domain/preview-goal-setup";
 import { proposeGoals } from "../../goal/domain/propose-goals";
 import { readKeptMealPhoto } from "../../meal/domain/read-kept-meal-photo";
 import { findLastEstimationAttemptConclusionOfMeal } from "../../meal-estimation-status/domain/find-last-estimation-attempt-conclusion-of-meal";
+import {
+  composePluginWeightCorrection,
+  type PluginWeightCorrection,
+} from "../../plugin/domain/compose-plugin-weight-correction";
+import {
+  composePluginWeightWrite,
+  type PluginWeightRequest,
+} from "../../plugin/domain/compose-plugin-weight-write";
+import { composeReadMealWrite } from "../../plugin/domain/compose-read-meal-write";
+import { deriveRecordId } from "../../plugin/domain/derive-record-id";
+import { ensureReadMeal } from "../../plugin/domain/ensure-read-meal";
+import { findCorrectableWeight } from "../../plugin/domain/find-correctable-weight";
+import { findPluginTimeZone } from "../../plugin/domain/find-plugin-time-zone";
+import { PluginRecordAlreadyDeletedError } from "../../plugin/domain/plugin-record-already-deleted-error";
+import type { ReadMealRequest } from "../../plugin/domain/read-meal-request";
+import { readPluginMeal, readPluginToday } from "../../plugin/domain/read-plugin-today";
 import {
   type ReportedRecord,
   reportSubscriptionTransaction,
@@ -47,37 +67,118 @@ export const accountRequests = {
     return { ...respond(undefined), usageEvents };
   },
 
-  pushSyncWrites: (
-    stores: Pick<AccountStores, "ledger" | "records" | "writeRecordChanges">,
-    request: { clientState: SyncClientState; writes: SyncWrite[]; isFinalBatch: boolean },
+  pushSyncWrites: (stores: PushStores, request: PushRequest, now: Date) =>
+    answerPushed(push(stores, request, now), ({ results }) => results),
+
+  recordReadMeal: async (stores: PushStores, request: ReadMealRequest, now: Date) => {
+    const timeZone = findPluginTimeZone(stores.records.latestTimeZone);
+    const recorded = await R.pipe(
+      composeReadMealWrite(request, { now, timeZone }),
+      R.andThen((write) =>
+        R.pipe(
+          pushNewPluginRecord(
+            stores,
+            { clientId: request.clientId, timeZone, write },
+            { store: stores.records.meal, id: write.meal.id },
+            now,
+          ),
+          R.map((pushed) => ({ ...pushed, mealId: write.meal.id })),
+        ),
+      ),
+    );
+    return answerPushed(recorded, ({ status, mealId }) => ({
+      status,
+      meal: readPluginMeal(stores.records, mealId),
+      today: readPluginToday(stores.records, { timeZone, now }),
+    }));
+  },
+
+  recordPluginWeight: async (stores: PushStores, request: PluginWeightRequest, now: Date) => {
+    const timeZone = findPluginTimeZone(stores.records.latestTimeZone);
+    const recorded = await R.pipe(
+      composePluginWeightWrite(request, { now, timeZone }),
+      R.andThen((write) =>
+        R.pipe(
+          pushNewPluginRecord(
+            stores,
+            { clientId: request.clientId, timeZone, write },
+            { store: stores.records.weightRecord, id: write.weightRecord.id },
+            now,
+          ),
+          R.map((pushed) => ({ ...pushed, weightId: write.weightRecord.id })),
+        ),
+      ),
+    );
+    return answerPushed(recorded, ({ status, weightId }) => ({
+      status,
+      weightId,
+      today: readPluginToday(stores.records, { timeZone, now }),
+    }));
+  },
+
+  correctPluginWeight: async (stores: PushStores, request: PluginWeightCorrection, now: Date) => {
+    const timeZone = findPluginTimeZone(stores.records.latestTimeZone);
+    const { clientId, correctsWeightId: weightId } = request;
+    const corrected = await R.pipe(
+      composePluginWeightCorrection(request, { now, timeZone }),
+      R.andThen((toWrite) =>
+        R.pipe(
+          findCorrectableWeight({ ...stores.records, ledger: stores.ledger }, weightId),
+          R.map(toWrite),
+        ),
+      ),
+      R.andThen((write) =>
+        stores.ledger.findWriteReceipt(write.id) === undefined
+          ? R.pipe(
+              pushPluginWrite(stores, { clientId, timeZone, write }, now),
+              R.map((pushed) => ({ ...pushed, status: "recorded" as const })),
+            )
+          : R.succeed({ ...nothingPushed, status: "already_recorded" as const }),
+      ),
+    );
+    return answerPushed(corrected, ({ status }) => ({
+      status,
+      weightId,
+      today: readPluginToday(stores.records, { timeZone, now }),
+    }));
+  },
+
+  deleteReadMeal: async (
+    stores: PushStores,
+    { clientId, mealId }: { clientId: string; mealId: RecordId },
     now: Date,
   ) => {
-    const pushed = R.pipe(
-      ensureSyncWriteAllowance(stores.ledger, now),
-      R.map(() => {
-        const { results, usageEvents } = applySyncWrites(stores.ledger, stores.records, {
-          ...request,
-          receivedAt: now,
-        });
-        const caughtUp = request.isFinalBatch
-          ? catchUpGoalProgress(stores, { timeZone: request.clientState.timeZone, now })
-          : { reviewedWeekCount: undefined, usageEvents: [] };
-        return {
-          results,
-          usageEvents: [...usageEvents, ...caughtUp.usageEvents],
-          reviewedWeekCount: caughtUp.reviewedWeekCount,
-        };
-      }),
-    );
+    const timeZone = findPluginTimeZone(stores.records.latestTimeZone);
+    const writeId = await deriveRecordId("delete_read_meal", clientId, mealId);
+    const deleted: R.Result<
+      Pushed & { status: "deleted" | "already_deleted" },
+      R.InferFailure<typeof ensureReadMeal> | SyncWriteAllowanceExhaustedError
+    > = stores.records.meal.hasDeletion(mealId)
+      ? R.succeed({ ...nothingPushed, status: "already_deleted" as const })
+      : R.pipe(
+          ensureReadMeal(stores.records.meal, mealId),
+          R.andThen(() =>
+            pushPluginWrite(
+              stores,
+              { clientId, timeZone, write: { id: writeId, type: "delete_meal", mealId } },
+              now,
+            ),
+          ),
+          R.map((pushed) => ({ ...pushed, status: "deleted" as const })),
+        );
+    return answerPushed(deleted, ({ status }) => ({
+      status,
+      today: readPluginToday(stores.records, { timeZone, now }),
+    }));
+  },
+
+  readToday: (stores: PushStores, now: Date) => {
+    const timeZone = findPluginTimeZone(stores.records.latestTimeZone);
+    const caughtUp = catchUpGoalProgressFromPlugin(stores, { timeZone, now });
     return {
-      result: R.pipe(
-        pushed,
-        R.map(({ results }) => results),
-      ),
-      usageEvents: R.isSuccess(pushed) ? [...pushed.value.usageEvents] : [],
-      requestLog: {
-        reviewedWeekCount: R.isSuccess(pushed) ? pushed.value.reviewedWeekCount : undefined,
-      },
+      result: readPluginToday(stores.records, { timeZone, now }),
+      usageEvents: caughtUp.usageEvents,
+      requestLog: { reviewedWeekCount: caughtUp.reviewedWeekCount },
     } satisfies LoggedAccountResponse<unknown>;
   },
 
@@ -255,6 +356,125 @@ export const accountRequests = {
     return { result: ran, usageEvents } satisfies AccountResponse<unknown>;
   },
 };
+
+type PushStores = Pick<AccountStores, "ledger" | "records" | "writeRecordChanges">;
+
+type PushRequest = { source: SyncPushSource; writes: SyncWrite[]; isFinalBatch: boolean };
+
+type Pushed = {
+  results: ReturnType<typeof applySyncWrites>["results"];
+  usageEvents: UsageEvent[];
+  reviewedWeekCount: number | undefined;
+};
+
+const nothingPushed: Pushed = { results: [], usageEvents: [], reviewedWeekCount: undefined };
+
+const push = (
+  stores: PushStores,
+  request: PushRequest,
+  now: Date,
+): R.Result<Pushed, SyncWriteAllowanceExhaustedError> =>
+  R.pipe(
+    ensureSyncWriteAllowance(stores.ledger, now),
+    R.map(() => {
+      const { results, usageEvents } = applySyncWrites(stores.ledger, stores.records, {
+        ...request,
+        receivedAt: now,
+      });
+      const caughtUp = request.isFinalBatch
+        ? match(request.source)
+            .with({ type: "device" }, ({ clientState: { timeZone } }) =>
+              catchUpGoalProgress(stores, { timeZone, now }),
+            )
+            .with({ type: "plugin" }, ({ timeZone }) =>
+              catchUpGoalProgressFromPlugin(stores, { timeZone, now }),
+            )
+            .exhaustive()
+        : notCaughtUp;
+      return {
+        results,
+        usageEvents: [...usageEvents, ...caughtUp.usageEvents],
+        reviewedWeekCount: caughtUp.reviewedWeekCount,
+      };
+    }),
+  );
+
+type PluginWrite = { clientId: string; timeZone: string; write: SyncWrite };
+
+const pushPluginWrite = (
+  stores: PushStores,
+  { clientId, timeZone, write }: PluginWrite,
+  now: Date,
+): R.Result<Pushed, SyncWriteAllowanceExhaustedError> =>
+  R.pipe(
+    push(
+      stores,
+      { source: { type: "plugin", clientId, timeZone }, writes: [write], isFinalBatch: true },
+      now,
+    ),
+    R.inspect(({ results }) => {
+      ensureApplied(results);
+    }),
+  );
+
+const ensureApplied = (results: Pushed["results"]): void => {
+  for (const { outcome } of results) {
+    if (outcome.result === "rejected") {
+      throw new Error(`確かめたプラグインの書き込みを、帳簿が断った: ${outcome.reason}`);
+    }
+  }
+};
+
+const pushNewPluginRecord = (
+  stores: PushStores,
+  pluginWrite: PluginWrite,
+  {
+    store,
+    id,
+  }: {
+    store: { find: (id: RecordId) => unknown; hasDeletion: (id: RecordId) => boolean };
+    id: RecordId;
+  },
+  now: Date,
+): R.Result<
+  Pushed & { status: "recorded" | "already_recorded" },
+  SyncWriteAllowanceExhaustedError | PluginRecordAlreadyDeletedError
+> => {
+  if (store.hasDeletion(id)) {
+    return R.fail(new PluginRecordAlreadyDeletedError());
+  }
+  // 書き込みの数の上限に届いたあとも、やり直しには記録済みと答える
+  return store.find(id) === undefined
+    ? R.pipe(
+        pushPluginWrite(stores, pluginWrite, now),
+        R.map((pushed) => ({ ...pushed, status: "recorded" as const })),
+      )
+    : R.succeed({ ...nothingPushed, status: "already_recorded" as const });
+};
+
+const answerPushed = <TPushed extends Pushed, TAnswer, TError>(
+  pushed: R.Result<TPushed, TError>,
+  toAnswer: (pushed: TPushed) => TAnswer,
+): LoggedAccountResponse<R.Result<TAnswer, TError>> => ({
+  result: R.pipe(pushed, R.map(toAnswer)),
+  usageEvents: R.isSuccess(pushed) ? pushed.value.usageEvents : [],
+  requestLog: {
+    reviewedWeekCount: R.isSuccess(pushed) ? pushed.value.reviewedWeekCount : undefined,
+  },
+});
+
+type CaughtUp = Pick<Pushed, "reviewedWeekCount" | "usageEvents">;
+
+const notCaughtUp: CaughtUp = { reviewedWeekCount: undefined, usageEvents: [] };
+
+// 端末には送り待ちの記録が残っていることがある。先に見直すと、その記録が無いまま先週が確定するので、端末を使う人の見直しは端末の要求に任せる
+const catchUpGoalProgressFromPlugin = (
+  stores: PushStores,
+  situation: { timeZone: string; now: Date },
+): CaughtUp =>
+  stores.ledger.findLatestDeviceRequestReceivedAt() === undefined
+    ? catchUpGoalProgress(stores, situation)
+    : notCaughtUp;
 
 const catchUpGoalProgress = (
   stores: Pick<AccountStores, "records" | "writeRecordChanges">,

@@ -1,5 +1,6 @@
 import { and, count, desc, eq, gt, inArray, lt, max, sql } from "drizzle-orm";
 import { drizzle, type DrizzleSqliteDODatabase } from "drizzle-orm/durable-sqlite";
+import { match } from "ts-pattern";
 import type { RecordType } from "../domain/record-type";
 import type { SyncClientState } from "../domain/sync-client-state";
 import type { LedgerStore } from "../domain/sync-ledger/ledger-store";
@@ -11,6 +12,7 @@ const {
   syncDeviceRequestLogs,
   syncRequestTimeZones,
   syncPushLogs,
+  syncPluginRequestLogs,
   syncPullLogs,
   syncWriteReceipts,
   syncWriteRejections,
@@ -40,12 +42,22 @@ export const createLedgerStore = (storage: DurableObjectStorage): LedgerStore<Re
         .innerJoin(syncRequestLogs, eq(syncRequestLogs.id, syncWriteReceipts.syncRequestLogId))
         .where(gt(syncRequestLogs.receivedAt, receivedAfter))
         .get()?.count ?? 0,
-    insertPushRequestLog: ({ id, receivedAt, clientState, isFinalBatch }) => {
-      insertRequestLog(db, { id, receivedAt, clientState });
+    insertPushRequestLog: ({ id, receivedAt, source, isFinalBatch }) => {
+      match(source)
+        .with({ type: "device" }, ({ clientState }) => {
+          insertDeviceRequestLog(db, { id, receivedAt, clientState });
+        })
+        .with({ type: "plugin" }, ({ clientId }) => {
+          db.insert(syncRequestLogs).values({ id, receivedAt }).run();
+          db.insert(syncPluginRequestLogs)
+            .values({ syncRequestLogId: id, oauthClientId: clientId })
+            .run();
+        })
+        .exhaustive();
       db.insert(syncPushLogs).values({ syncRequestLogId: id, isFinalBatch }).run();
     },
     insertPullRequestLog: ({ id, receivedAt, clientState, afterSequence }) => {
-      insertRequestLog(db, { id, receivedAt, clientState });
+      insertDeviceRequestLog(db, { id, receivedAt, clientState });
       db.insert(syncPullLogs)
         .values({ syncRequestLogId: id, afterChangeSequence: afterSequence })
         .run();
@@ -120,6 +132,23 @@ export const createLedgerStore = (storage: DurableObjectStorage): LedgerStore<Re
       }
       return { requestLogId: creating.requestLogId, nextPosition: last.position + 1 };
     },
+    isCreatedByPlugin: ({ recordType, recordId }) =>
+      db
+        .select({ id: syncWriteReceipts.id })
+        .from(syncWriteReceipts)
+        .innerJoin(
+          syncPluginRequestLogs,
+          eq(syncPluginRequestLogs.syncRequestLogId, syncWriteReceipts.syncRequestLogId),
+        )
+        .where(
+          and(
+            eq(syncWriteReceipts.recordType, recordType),
+            eq(syncWriteReceipts.recordId, recordId),
+            eq(syncWriteReceipts.kind, "create"),
+            eq(syncWriteReceipts.result, "applied"),
+          ),
+        )
+        .get() !== undefined,
     insertRecordChange: ({ recordType, recordId, writeId }) => {
       const change = db
         .insert(recordChanges)
@@ -182,7 +211,7 @@ export const createLedgerStore = (storage: DurableObjectStorage): LedgerStore<Re
   };
 };
 
-const insertRequestLog = (
+const insertDeviceRequestLog = (
   db: DrizzleSqliteDODatabase,
   {
     id,

@@ -1,0 +1,448 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <title>体重の記録</title>
+    <style>
+      /* 色は DESIGN.md のとおりシステムの色で、値は site/public/site.css と同じ */
+      :root {
+        color-scheme: light dark;
+        --on-surface: light-dark(#000000, #ffffff);
+        --secondary: light-dark(#636366, #aeaeb2);
+        --separator: light-dark(rgba(60, 60, 67, 0.29), rgba(84, 84, 88, 0.6));
+        --primary: light-dark(#6155f5, #6d7cff);
+        --fill: light-dark(#efeff0, #323236);
+      }
+      * {
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        margin: 0;
+        background: transparent;
+      }
+      body {
+        padding: 16px;
+        color: var(--on-surface);
+        font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", sans-serif;
+        font-size: 17px;
+        line-height: 1.5;
+      }
+      main {
+        display: grid;
+        gap: 12px;
+        max-width: 400px;
+        margin: 0 auto;
+      }
+      .heading {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 0 12px;
+      }
+      label {
+        font-weight: 600;
+      }
+      p {
+        margin: 0;
+        color: var(--secondary);
+        font-size: 15px;
+        word-break: auto-phrase;
+      }
+      p:empty {
+        display: none;
+      }
+      #status {
+        color: var(--on-surface);
+      }
+      .stepper {
+        display: grid;
+        grid-template-columns: 52px minmax(0, 1fr) 52px;
+        gap: 12px;
+      }
+      .value {
+        display: flex;
+        align-items: baseline;
+        justify-content: center;
+        gap: 4px;
+        border: 1px solid var(--separator);
+        border-radius: 12px;
+      }
+      .value:focus-within {
+        outline: 3px solid var(--primary);
+        outline-offset: 2px;
+      }
+      input {
+        width: 5ch;
+        min-height: 50px;
+        padding: 0;
+        border: 0;
+        outline: none;
+        background: transparent;
+        color: var(--primary);
+        font: inherit;
+        font-size: 28px;
+        font-weight: 600;
+        font-variant-numeric: tabular-nums;
+        text-align: right;
+      }
+      button {
+        min-height: 52px;
+        border: 0;
+        border-radius: 12px;
+        background: var(--fill);
+        color: var(--on-surface);
+        font: inherit;
+        font-weight: 600;
+        cursor: pointer;
+        touch-action: manipulation;
+      }
+      button:focus-visible {
+        outline: 3px solid var(--primary);
+        outline-offset: 2px;
+      }
+      button:disabled {
+        opacity: 0.4;
+        cursor: default;
+      }
+      .stepper button {
+        font-size: 24px;
+      }
+      #record {
+        background: var(--primary);
+        color: #ffffff;
+      }
+      #record[aria-busy="true"] {
+        opacity: 0.7;
+      }
+      #record[aria-busy="true"]::before {
+        content: "";
+        display: inline-block;
+        width: 16px;
+        height: 16px;
+        margin-right: 8px;
+        border: 2px solid currentColor;
+        border-top-color: transparent;
+        border-radius: 50%;
+        vertical-align: -2px;
+        animation: spin 0.8s linear infinite;
+      }
+      @keyframes spin {
+        to {
+          transform: rotate(1turn);
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        #record[aria-busy="true"]::before {
+          animation: none;
+        }
+      }
+      [hidden] {
+        display: none;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <div class="heading">
+        <label for="weight">体重</label>
+        <p id="previous"></p>
+      </div>
+      <div class="stepper">
+        <button id="decrease" type="button" aria-label="0.1 kg 減らす" disabled>−</button>
+        <div class="value">
+          <input
+            id="weight"
+            type="text"
+            inputmode="decimal"
+            enterkeyhint="done"
+            autocomplete="off"
+            aria-describedby="status"
+            disabled
+          />
+          <span>kg</span>
+        </div>
+        <button id="increase" type="button" aria-label="0.1 kg 増やす" disabled>＋</button>
+      </div>
+      <button id="record" type="button" disabled>記録する</button>
+      <p id="status" role="status" aria-live="polite"></p>
+      <button id="remind" type="button" hidden>毎朝聞いてもらう</button>
+      <p id="remind-status" role="status" aria-live="polite"></p>
+    </main>
+    <script>
+      "use strict";
+(() => {
+  // ../shared/accepted-ranges.json
+  var weightKilograms = { minimum: 20, maximum: 300 };
+
+  // src/plugin/weight-card/connect-host.ts
+  var connectHost = (onNotification) => {
+    const pending = /* @__PURE__ */ new Map();
+    let lastRequestId = 0;
+    window.addEventListener("message", ({ source, data }) => {
+      if (source !== window.parent || !isObject(data) || data["jsonrpc"] !== "2.0") {
+        return;
+      }
+      const { id, method, params } = data;
+      if (typeof method !== "string") {
+        const waiting = typeof id === "number" ? pending.get(id) : void 0;
+        if (waiting === void 0) {
+          return;
+        }
+        if ("result" in data) {
+          waiting.resolve(data["result"]);
+        } else {
+          waiting.reject();
+        }
+        return;
+      }
+      if (id === void 0) {
+        onNotification(method, isObject(params) ? params : {});
+        return;
+      }
+      post(
+        method === "ui/resource-teardown" || method === "ping" ? { id, result: {} } : { id, error: { code: -32601, message: "Method not found" } }
+      );
+    });
+    return {
+      request: (method, params) => new Promise((resolve, reject) => {
+        lastRequestId += 1;
+        const id = lastRequestId;
+        const timer = setTimeout(() => settle(() => reject(new Error("timeout"))), 3e4);
+        const settle = (finish) => {
+          clearTimeout(timer);
+          pending.delete(id);
+          finish();
+        };
+        pending.set(id, {
+          resolve: (result) => settle(() => resolve(result)),
+          reject: () => settle(() => reject(new Error("refused")))
+        });
+        post({ id, method, params });
+      }),
+      notify: (method, params = {}) => post({ method, params })
+    };
+  };
+  var post = (message) => {
+    window.parent.postMessage({ jsonrpc: "2.0", ...message }, "*");
+  };
+  var isObject = (value) => typeof value === "object" && value !== null;
+
+  // src/plugin/weight-card/parse-weight-input.ts
+  var parseWeightInput = (input) => {
+    const normalized = input.normalize("NFKC").trim().replace(/\s*kg$/iu, "").replace(/[,、。]/u, ".");
+    if (!/^\d+(\.\d*)?$/u.test(normalized)) {
+      return void 0;
+    }
+    const weight = roundToStep(Number(normalized));
+    return isAccepted(weight) ? weight : void 0;
+  };
+  var stepWeight = (weight, steps) => {
+    const stepped = roundToStep(weight + steps * 0.1);
+    return isAccepted(stepped) ? stepped : weight;
+  };
+  var formatWeight = (weight) => weight.toFixed(1);
+  var isAccepted = (weight) => weightKilograms.minimum <= weight && weight <= weightKilograms.maximum;
+  var roundToStep = (weight) => Math.round(weight * 10) / 10;
+
+  // src/plugin/weight-card/weight-card.ts
+  var reminderRequest = "毎朝、体重を聞いて nu-tori に記録する定期タスクを作って";
+  var findElement = (id, elementType) => {
+    const element = document.getElementById(id);
+    if (!(element instanceof elementType)) {
+      throw new Error(`カードに ${id} が無い`);
+    }
+    return element;
+  };
+  var weightInput = findElement("weight", HTMLInputElement);
+  var previousText = findElement("previous", HTMLParagraphElement);
+  var decreaseButton = findElement("decrease", HTMLButtonElement);
+  var increaseButton = findElement("increase", HTMLButtonElement);
+  var recordButton = findElement("record", HTMLButtonElement);
+  var statusText = findElement("status", HTMLParagraphElement);
+  var remindButton = findElement("remind", HTMLButtonElement);
+  var remindStatusText = findElement("remind-status", HTMLParagraphElement);
+  var phase = { type: "waiting" };
+  var cardRequestId;
+  var recordedCount = 0;
+  var drawingId = crypto.getRandomValues(new Uint32Array(2)).join("-");
+  var recordedWeightId;
+  var hostCapabilities = {};
+  var describePhase = () => {
+    if (phase.type === "recorded") {
+      const { weight, status } = phase;
+      const result = {
+        recorded: "を記録しました",
+        corrected: "に直しました",
+        already_recorded: "は、もう記録してあります"
+      }[status];
+      return `${formatWeight(weight)} kg ${result}。直すときは、数字を変えてもう一度記録してください。`;
+    }
+    if (phase.type === "failed") {
+      return {
+        refused: "記録できませんでした。もう一度お試しください。",
+        unknown: "記録できたか確かめられませんでした。同じ数字のままもう一度押しても、二重には記録されません。",
+        unsupported: "この画面からは記録できません。チャットで体重を伝えてください。",
+        no_card: "カードを用意できませんでした。もう一度、体重を記録したいと伝えてください。"
+      }[phase.reason];
+    }
+    return phase.type === "editing" && parseWeightInput(weightInput.value) === void 0 ? `${weightKilograms.minimum}〜${weightKilograms.maximum} kg の数字を入れてください。` : "";
+  };
+  var setText = (element, text) => {
+    if (element.textContent !== text) {
+      element.textContent = text;
+    }
+  };
+  var render = () => {
+    const weight = parseWeightInput(weightInput.value);
+    const locked = cardRequestId === void 0 || phase.type === "recording";
+    weightInput.disabled = locked;
+    decreaseButton.disabled = locked || weight === void 0;
+    increaseButton.disabled = locked || weight === void 0;
+    recordButton.disabled = locked || weight === void 0 || phase.type === "recorded";
+    recordButton.setAttribute("aria-busy", String(phase.type === "recording"));
+    setText(statusText, describePhase());
+    remindButton.hidden = recordedCount === 0 || !isObject(hostCapabilities["message"]);
+  };
+  var setPhase = (next) => {
+    phase = next;
+    render();
+  };
+  var receiveCard = (result) => {
+    const { structuredContent } = result;
+    if (!isObject(structuredContent) || typeof structuredContent["requestId"] !== "string") {
+      setPhase({ type: "failed", reason: "no_card" });
+      return;
+    }
+    if (cardRequestId !== void 0) {
+      return;
+    }
+    cardRequestId = structuredContent["requestId"];
+    const previous = structuredContent["previousWeight"];
+    if (isObject(previous) && typeof previous["weightKilograms"] === "number") {
+      weightInput.value = formatWeight(previous["weightKilograms"]);
+      previousText.textContent = `前回 ${weightInput.value} kg${describeDay(previous["measuredAt"])}`;
+    } else {
+      previousText.textContent = "まだ記録がありません";
+    }
+    setPhase({ type: "editing" });
+  };
+  var describeDay = (localDateTime) => {
+    const matched = typeof localDateTime === "string" ? /^\d+-(\d+)-(\d+)T/u.exec(localDateTime) : null;
+    return matched === null ? "" : `（${Number(matched[1])}月${Number(matched[2])}日）`;
+  };
+  var applyHostContext = ({ theme }) => {
+    if (theme === "light" || theme === "dark") {
+      document.documentElement.style.colorScheme = theme;
+    }
+  };
+  var host = connectHost((method, params) => {
+    if (method === "ui/notifications/tool-result") {
+      receiveCard(params);
+    } else if (method === "ui/notifications/tool-cancelled") {
+      setPhase({ type: "failed", reason: "no_card" });
+    } else if (method === "ui/notifications/host-context-changed") {
+      applyHostContext(params);
+    }
+  });
+  var record = async () => {
+    const weight = parseWeightInput(weightInput.value);
+    if (weight === void 0 || cardRequestId === void 0 || recordButton.disabled) {
+      return;
+    }
+    if (!isObject(hostCapabilities["serverTools"])) {
+      setPhase({ type: "failed", reason: "unsupported" });
+      return;
+    }
+    weightInput.value = formatWeight(weight);
+    setPhase({ type: "recording", weight });
+    const result = await host.request("tools/call", {
+      name: "record_weight",
+      arguments: {
+        requestId: `${cardRequestId}-${drawingId}-${recordedCount}`,
+        weightKilograms: weight,
+        ...recordedWeightId === void 0 ? {} : { correctsWeightId: recordedWeightId }
+      }
+    }).catch(
+      (error) => error instanceof Error && error.message === "timeout" ? "unknown" : "refused"
+    );
+    if (!isObject(result) || result["isError"] === true) {
+      setPhase({ type: "failed", reason: result === "unknown" ? "unknown" : "refused" });
+      return;
+    }
+    const structuredContent = isObject(result["structuredContent"]) ? result["structuredContent"] : {};
+    const corrects = recordedWeightId !== void 0;
+    recordedCount += 1;
+    if (typeof structuredContent["weightId"] === "string") {
+      recordedWeightId = structuredContent["weightId"];
+    }
+    setPhase({
+      type: "recorded",
+      weight,
+      status: structuredContent["status"] === "already_recorded" ? "already_recorded" : corrects ? "corrected" : "recorded"
+    });
+    if (isObject(hostCapabilities["updateModelContext"])) {
+      const text = `使う人が、体重の入力カードで ${formatWeight(weight)} kg ${corrects ? "に直した" : "を記録した"}。（weightId: ${recordedWeightId ?? "不明"}）`;
+      host.request("ui/update-model-context", { content: [{ type: "text", text }] }).catch(() => {
+      });
+    }
+  };
+  var askForReminder = async () => {
+    remindButton.disabled = true;
+    const result = await host.request("ui/message", { role: "user", content: [{ type: "text", text: reminderRequest }] }).catch(() => ({ isError: true }));
+    remindButton.disabled = false;
+    setText(
+      remindStatusText,
+      isObject(result) && result["isError"] !== true ? "続きは、チャットで確かめてください。" : "チャットに送れたか確かめられませんでした。届いていなければ、もう一度お試しください。"
+    );
+  };
+  var step = (steps) => {
+    const weight = parseWeightInput(weightInput.value);
+    if (weight !== void 0) {
+      weightInput.value = formatWeight(stepWeight(weight, steps));
+      setPhase({ type: "editing" });
+    }
+  };
+  var reportSizeChanges = () => {
+    let reportedHeight = 0;
+    new ResizeObserver(() => {
+      const height = Math.ceil(document.body.getBoundingClientRect().height);
+      if (height !== reportedHeight) {
+        reportedHeight = height;
+        host.notify("ui/notifications/size-changed", { width: window.innerWidth, height });
+      }
+    }).observe(document.body);
+  };
+  var connect = async () => {
+    const initialized = await host.request("ui/initialize", {
+      appInfo: { name: "nu-tori-weight-card", version: "1.0.0" },
+      appCapabilities: { availableDisplayModes: ["inline"] },
+      protocolVersion: "2026-01-26"
+    });
+    if (isObject(initialized)) {
+      hostCapabilities = isObject(initialized["hostCapabilities"]) ? initialized["hostCapabilities"] : {};
+      applyHostContext(isObject(initialized["hostContext"]) ? initialized["hostContext"] : {});
+    }
+    host.notify("ui/notifications/initialized");
+    reportSizeChanges();
+    render();
+  };
+  decreaseButton.addEventListener("click", () => step(-1));
+  increaseButton.addEventListener("click", () => step(1));
+  weightInput.addEventListener("input", () => setPhase({ type: "editing" }));
+  weightInput.addEventListener("keydown", (event) => {
+    if (event.key === "Enter" && !event.isComposing) {
+      void record();
+    }
+  });
+  recordButton.addEventListener("click", () => void record());
+  remindButton.addEventListener("click", () => void askForReminder());
+  render();
+  connect().catch(() => setPhase({ type: "failed", reason: "no_card" }));
+})();
+    </script>
+  </body>
+</html>

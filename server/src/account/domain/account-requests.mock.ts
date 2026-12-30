@@ -3,6 +3,8 @@ import { vi } from "vitest";
 import { computeMaintenancePlan } from "../../goal/domain/compute-maintenance-plan";
 import { evaluateCustomTargetWeight } from "../../goal/domain/evaluate-custom-target-weight";
 import type { GoalSetupRequestRejectedError } from "../../goal/domain/goal-setup-request-rejected-error";
+import { generateRecordId } from "../../domain/record-id";
+import type { PluginToday } from "../../plugin/domain/read-plugin-today";
 import { accountRequests } from "./account-requests";
 
 export const mockAccountRequestsOk = (overrides?: Partial<Answers>) => {
@@ -78,6 +80,16 @@ const defaultAnswers = (): Answers => {
   };
 };
 
+const pluginToday: PluginToday = {
+  timeZone: "Asia/Tokyo",
+  calendarDay: "2026-10-21",
+  meals: [],
+  total: undefined,
+  guide: undefined,
+  remaining: undefined,
+  latestWeight: undefined,
+};
+
 const spyOnAccountRequests = (
   usageEvents: AnswerableUsageEvents,
   goalSetupResults: GoalSetupResults,
@@ -87,6 +99,41 @@ const spyOnAccountRequests = (
     pushSyncWrites: vi
       .spyOn(accountRequests, "pushSyncWrites")
       .mockReturnValue({ result: R.succeed([]), usageEvents, requestLog }),
+    recordReadMeal: vi.spyOn(accountRequests, "recordReadMeal").mockResolvedValue({
+      result: R.succeed({
+        status: "recorded",
+        meal: { id: generateRecordId(), eatenAt: new Date(0), dishes: [], total: undefined },
+        today: pluginToday,
+      }),
+      usageEvents,
+      requestLog,
+    }),
+    recordPluginWeight: vi.spyOn(accountRequests, "recordPluginWeight").mockResolvedValue({
+      result: R.succeed({
+        status: "recorded",
+        weightId: generateRecordId(),
+        today: pluginToday,
+      }),
+      usageEvents,
+      requestLog,
+    }),
+    correctPluginWeight: vi.spyOn(accountRequests, "correctPluginWeight").mockResolvedValue({
+      result: R.succeed({
+        status: "recorded",
+        weightId: generateRecordId(),
+        today: pluginToday,
+      }),
+      usageEvents,
+      requestLog,
+    }),
+    deleteReadMeal: vi.spyOn(accountRequests, "deleteReadMeal").mockResolvedValue({
+      result: R.succeed({ status: "deleted", today: pluginToday }),
+      usageEvents,
+      requestLog,
+    }),
+    readToday: vi
+      .spyOn(accountRequests, "readToday")
+      .mockReturnValue({ result: pluginToday, usageEvents, requestLog }),
     pullSyncChanges: vi.spyOn(accountRequests, "pullSyncChanges").mockReturnValue({
       result: { changes: [], hasMore: false, nextAfterSequence: 0, startedOn: undefined },
       usageEvents,

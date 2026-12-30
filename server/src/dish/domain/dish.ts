@@ -18,6 +18,8 @@ export type DishQuantity = {
 
 export type NewDish = Pick<Dish, "id" | "mealId" | "name" | "positionInMeal">;
 
+export type DishWithQuantity = NewDish & { quantity: DishQuantity };
+
 export type DishEstimationApplication = {
   dishId: RecordId;
   estimationId: string;

@@ -9,6 +9,7 @@ const testsOfWorkerdTimeZoneData = "compute-calendar-day-in-time-zone|compute-ut
 const testsWithoutWorkers = [
   `src/**/domain/**/!(${testsOfWorkerdTimeZoneData}).test.ts`,
   "{evals,scripts}/**/*.test.ts",
+  "src/plugin/weight-card/**/*.test.ts",
 ];
 
 const nodeProject = defineProject({

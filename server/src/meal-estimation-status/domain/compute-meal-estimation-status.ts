@@ -7,7 +7,7 @@ export const computeMealEstimationStatus = (
   store: MealEstimationStatusStore,
   mealId: RecordId,
 ): MealEstimationStatus =>
-  store.isUsualDishMeal(mealId)
+  store.isRecordedWithoutEstimation(mealId)
     ? "estimated"
     : (computeEstimationStatus(store.findSchedulesOfMeal(mealId)) ??
       (store.hasPhotoWaitExpired(mealId) ? "failed" : "awaiting_photos"));

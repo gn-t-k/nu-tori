@@ -39,6 +39,13 @@ const syncPushLogs = sqliteTable("sync_push_logs", {
   isFinalBatch: integer("is_final_batch", { mode: "boolean" }).notNull(),
 });
 
+const syncPluginRequestLogs = sqliteTable("sync_plugin_request_logs", {
+  syncRequestLogId: text("sync_request_log_id")
+    .primaryKey()
+    .references(() => syncRequestLogs.id),
+  oauthClientId: text("oauth_client_id").notNull(),
+});
+
 const syncPullLogs = sqliteTable("sync_pull_logs", {
   syncRequestLogId: text("sync_request_log_id")
     .primaryKey()
@@ -102,6 +109,7 @@ export const syncLedgerTables = {
   syncDeviceRequestLogs,
   syncRequestTimeZones,
   syncPushLogs,
+  syncPluginRequestLogs,
   syncPullLogs,
   syncWriteReceipts,
   syncWriteRejections,

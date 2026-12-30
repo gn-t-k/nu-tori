@@ -3,6 +3,6 @@ import type { EstimationSchedule } from "../../estimation/domain/estimation-sche
 
 export type MealEstimationStatusStore = {
   findSchedulesOfMeal: (mealId: RecordId) => EstimationSchedule[];
-  isUsualDishMeal: (mealId: RecordId) => boolean;
+  isRecordedWithoutEstimation: (mealId: RecordId) => boolean;
   hasPhotoWaitExpired: (mealId: RecordId) => boolean;
 };

@@ -12,7 +12,7 @@ const meals = sqliteTable(
     sentAt: integer("sent_at", { mode: "timestamp_ms" }).notNull(),
     sentTimeZone: text("sent_time_zone").notNull(),
     entryMethod: text("entry_method", {
-      enum: ["captured", "picked", "written", "usual_dish"],
+      enum: ["captured", "picked", "written", "usual_dish", "plugin"],
     }).notNull(),
   },
   (table) => [index("meals_eaten_at").on(table.eatenAt)],

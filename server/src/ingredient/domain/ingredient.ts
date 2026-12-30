@@ -23,6 +23,9 @@ export type NewIngredient = Omit<Ingredient, "quantitySource" | "addedByUser"> &
 // いつもの料理から写した材料。値は元の今の値で、推定との組を持たない（#1254）
 export type CopiedIngredient = Omit<Ingredient, "addedByUser"> & { sourceIngredientId: RecordId };
 
+// 料理と一緒に作られた材料
+export type InitialIngredient = Omit<Ingredient, "addedByUser">;
+
 export type AddedIngredient = Omit<Ingredient, "addedByUser">;
 
 // 記録したときの写し。店があとで表を直しても変えない

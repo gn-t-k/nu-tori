@@ -105,7 +105,7 @@ const routes = new OpenAPIHono<{ Bindings: Env; Variables: RequestLogVariables }
         c.env,
         c.var.accountId,
       ).pushSyncWrites({
-        clientState: toSyncClientState(clientState),
+        source: { type: "device", clientState: toSyncClientState(clientState) },
         writes: writes.map(toSyncWrite),
         isFinalBatch,
       });
