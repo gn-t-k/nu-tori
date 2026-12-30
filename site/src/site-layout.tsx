@@ -25,10 +25,18 @@ export const SiteLayout = ({
           <meta name="viewport" content="width=device-width, initial-scale=1" />
           <title>{page.title}</title>
           <meta name="description" content={page.description} />
+          <meta property="og:site_name" content="nu-tori" />
+          <meta property="og:type" content="website" />
+          <meta property="og:title" content={page.title} />
+          <meta property="og:description" content={page.description} />
+          <meta name="twitter:card" content="summary" />
           {canonicalPath === undefined ? (
             <meta name="robots" content="noindex" />
           ) : (
-            <link rel="canonical" href={`${siteOrigin}${canonicalPath}`} />
+            <>
+              <link rel="canonical" href={`${siteOrigin}${canonicalPath}`} />
+              <meta property="og:url" content={`${siteOrigin}${canonicalPath}`} />
+            </>
           )}
           <link rel="stylesheet" href="/site.css" />
           <script
