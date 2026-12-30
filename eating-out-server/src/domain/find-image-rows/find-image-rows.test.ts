@@ -65,6 +65,13 @@ describe("画像として2回読んだ行を、取り出せた文字と照らす
     });
   });
 
+  test("同じ枚の同じ名前の品の片方だけが落ちたら、残した品があっても、落ちたことを返すこと", () => {
+    expect(findImageRows([misreadBesideEatIn])).toEqual({
+      rows: [cheese, pine],
+      rejectedRows: [{ name: "チーズ見本丼", size: null, reason: "numbers_not_on_line" }],
+    });
+  });
+
   test("頼んだ枚の外にある品を書いても、その枚で残した品と同じ値なら、落ちたとしないこと", () => {
     expect(findImageRows([readingOfEatIn, readingOutsidePages])).toEqual({
       rows: [cheese, pine],
@@ -115,6 +122,11 @@ const readingOfToGo = {
 };
 
 const misreadToGo = { ...readingOfToGo, first: [wrongToGo], second: [wrongToGo] };
+const misreadBesideEatIn = {
+  first: [cheese, pine, wrongToGo],
+  second: [cheese, pine, wrongToGo],
+  lines: linesOf([...brokenTable, ["\u0201ーズ見本丼", "848", "4.1"]]),
+};
 const readingOutsidePages = { ...readingOfToGo, first: [cheese], second: [cheese] };
 
 const keep = (rows: MenuRow[], written = brokenTable): string[] =>

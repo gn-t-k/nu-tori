@@ -19,7 +19,7 @@ export const findImageRows = (
   const rows = checked.flatMap((reading) => reading.rows);
   const keptValues = new Set(rows.map(toValuesKey));
   const rejected = checked
-    .flatMap((reading) => reading.rejected)
+    .flatMap((reading) => reading.written)
     .filter(({ row }) => !keptValues.has(toValuesKey(row)))
     .map(({ row, reason }): [string, RememberedRow] => [
       toKey(row),
@@ -30,24 +30,22 @@ export const findImageRows = (
 
 type CheckedReading = {
   rows: MenuRow[];
-  rejected: { row: MenuRow; reason: RememberedRow["reason"] }[];
+  // reason は、残さなかったときの理由
+  written: { row: MenuRow; reason: RememberedRow["reason"] }[];
 };
 
 // 別の枚に、同じ名前で値の違う品（店内用と持ち帰り用など）が載っていることがあるので、読ませた枚の中だけで照らす
 const checkReading = ({ first, second, lines }: ImageReading): CheckedReading => {
-  const written = [...first, ...second];
+  const allRows = [...first, ...second];
   const readTwice = keepRowsReadTwice(first, second);
-  const rows = lines === undefined ? readTwice : readTwice.filter(createLineCheck(lines, written));
+  const rows = lines === undefined ? readTwice : readTwice.filter(createLineCheck(lines, allRows));
   const keysReadTwice = new Set(readTwice.map(toKey));
-  const keptKeys = new Set(rows.map(toKey));
   return {
     rows,
-    rejected: written
-      .filter((row) => !keptKeys.has(toKey(row)))
-      .map((row) => ({
-        row,
-        reason: keysReadTwice.has(toKey(row)) ? "numbers_not_on_line" : "conflicting_values",
-      })),
+    written: allRows.map((row) => ({
+      row,
+      reason: keysReadTwice.has(toKey(row)) ? "numbers_not_on_line" : "conflicting_values",
+    })),
   };
 };
 

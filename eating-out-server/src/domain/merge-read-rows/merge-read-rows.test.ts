@@ -50,8 +50,10 @@ describe("読んだページの行のまとめ", () => {
 
   test("同じページのほかの表で落とした同じ名前の品は、残した品があっても残すこと", () => {
     expect(
-      mergeReadRows([{ ...toPage([{ kcal: 620 }]), rejectedRows: [rejected("見本丼")] }])
-        .rejectedRows,
+      mergeReadRows([
+        { ...toPage([{ kcal: 620 }]), rejectedRows: [rejected("見本丼")] },
+        toPage([{ kcal: 620 }]),
+      ]).rejectedRows,
     ).toEqual([rejected("見本丼")]);
   });
 

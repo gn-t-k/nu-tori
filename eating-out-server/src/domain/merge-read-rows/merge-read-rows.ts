@@ -27,10 +27,10 @@ export const mergeReadRows = (pages: readonly ReadPage[]): Merged => {
   );
   const rejected = pages
     .flatMap(({ rejectedRows }, page) => rejectedRows.map((row) => ({ page, row })))
-    .filter(
-      ({ page, row }) =>
-        isNamedAlone(row) && !groups.get(toKey(row))?.some((read) => read.page !== page),
-    )
+    .filter(({ page, row }) => {
+      const same = groups.get(toKey(row)) ?? [];
+      return isNamedAlone(row) && (same.length === 0 || same.some((read) => read.page === page));
+    })
     .map(({ row }) => row);
   return {
     items: groupIntoItems(rows),
