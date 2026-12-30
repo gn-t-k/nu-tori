@@ -10,6 +10,7 @@ export {
 export { checkPageRows } from "./check-page-rows";
 export { compareEnergy } from "./compare-energy";
 export { groupIntoItems } from "./group-into-items";
+export { isNumberCell, readNumbers } from "./index-lines";
 export { isRowOfReadableText } from "./is-row-of-readable-text";
 export {
   type JudgedRow,

@@ -56,7 +56,7 @@ export const createSiteExplorer = (
   const learn = (opened: OpenedPage): ExploredPage | undefined => {
     if (opened.result === "failed") return undefined;
     const { url, title, contentHash, content } = opened;
-    const lines = content.kind === "image" ? [] : content.lines.map(({ text }) => text);
+    const lines = content.lines.map(({ text }) => text);
     const links = content.kind === "html" ? content.links : [];
     const page = {
       url,

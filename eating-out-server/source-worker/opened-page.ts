@@ -24,7 +24,13 @@ export type OpenedPage =
 export type PageContent =
   | { kind: "html"; lines: SourceLine[]; links: PageLink[] }
   | { kind: "pdf"; lines: SourceLine[] }
-  | { kind: "image"; mediaType: ImageMediaType; bytes: Uint8Array };
+  | {
+      kind: "image";
+      mediaType: ImageMediaType;
+      bytes: Uint8Array;
+      pageCount: number;
+      lines: SourceLine[];
+    };
 
 export type PageLink = { text: string; url: string };
 

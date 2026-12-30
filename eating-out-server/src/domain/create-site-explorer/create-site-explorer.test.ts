@@ -234,7 +234,13 @@ const openSample = (url: string): OpenedPage => {
 
 const composeContent = (url: string): PageContent => {
   if (url.endsWith(".png"))
-    return { kind: "image", mediaType: "image/png", bytes: new Uint8Array() };
+    return {
+      kind: "image",
+      mediaType: "image/png",
+      bytes: new Uint8Array(),
+      pageCount: 1,
+      lines: [],
+    };
   if (url.endsWith(".pdf")) return { kind: "pdf", lines: [writeLine("見本丼 620kcal")] };
   return {
     kind: "html",

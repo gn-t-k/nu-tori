@@ -3,12 +3,14 @@ import { isWithinDomain } from "../../src/domain/is-within-domain";
 import { parseDomain } from "../../src/domain/parse-domain";
 import { parseOfficialUrl } from "../../src/domain/parse-official-url";
 import type { SourceFailure } from "../../src/domain/registration";
+import { toSourceLines } from "../../src/domain/to-source-lines";
 import { composeTextReading } from "../compose-text-reading";
 import { computeDigest } from "../compute-digest";
 import { type FetchedSource, fetchSource, type SourceToRead } from "../fetch-source";
+import { hasBrokenLetters } from "../has-broken-letters";
 import { isHtml } from "../is-html";
 import { isPdf } from "../is-pdf";
-import type { ImageMediaType, OpenedPage, PagesToOpen } from "../opened-page";
+import type { OpenedPage, PageContent, PagesToOpen } from "../opened-page";
 import type { PageRenderer } from "../page-renderer";
 import { readPdfPages } from "../read-pdf-pages";
 import { readHtmlContent } from "./read-html-content";
@@ -57,7 +59,9 @@ const readContent = (
   const { body, contentType, url } = fetched;
   if (isPdf(body)) return readPdfContent(body, opening);
   const mediaType = readImageMediaType(body);
-  if (mediaType !== undefined) return readImageContent(body, mediaType, opening);
+  if (mediaType !== undefined) {
+    return readImageContent({ bytes: body, mediaType, pageCount: 1, lines: [] }, opening);
+  }
   const { hostname } = new URL(url);
   if (!opening.domains.some((domain) => isWithinDomain(hostname, domain))) {
     return R.fail({ reason: "unofficial_redirect", location: url });
@@ -72,28 +76,36 @@ const readPdfContent = (
   R.pipe(
     // unpdf は渡したバイト列を切り離して使えなくする
     readPdfPages(pdf.slice()),
-    R.andThen((pages) =>
-      R.pipe(
-        composeTextReading(pages),
-        R.map(({ lines, contentHash }): ReadContent => ({
-          title: "",
-          contentHash,
-          content: { kind: "pdf", lines },
-        })),
-        R.orElse(() => readImageContent(pdf, "application/pdf", opening)),
-      ),
-    ),
+    R.andThen(async (pages) => {
+      const reading = await composeTextReading(pages);
+      const lines = toSourceLines(pages);
+      const isBroken = hasBrokenLetters(lines);
+      return R.isFailure(reading) || isBroken
+        ? readImageContent(
+            {
+              bytes: pdf,
+              mediaType: "application/pdf",
+              pageCount: pages.length,
+              lines: isBroken ? lines : [],
+            },
+            opening,
+          )
+        : R.succeed<ReadContent>({
+            title: "",
+            contentHash: reading.value.contentHash,
+            content: { kind: "pdf", lines },
+          });
+    }),
   );
 
 const readImageContent = async (
-  bytes: Uint8Array,
-  mediaType: ImageMediaType,
+  image: Omit<Extract<PageContent, { kind: "image" }>, "kind">,
   { reserveImageBytes }: PageOpening,
 ): R.ResultAsync<ReadContent, SourceFailure> =>
-  reserveImageBytes(bytes.byteLength)
+  reserveImageBytes(image.bytes.byteLength)
     ? R.succeed({
         title: "",
-        contentHash: await computeDigest(bytes),
-        content: { kind: "image", mediaType, bytes },
+        contentHash: await computeDigest(image.bytes),
+        content: { kind: "image", ...image },
       })
     : R.fail({ reason: "source_error", cause: { type: "too_large" } });

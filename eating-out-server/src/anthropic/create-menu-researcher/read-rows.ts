@@ -55,12 +55,13 @@ const countCharacters = ({ source, corrections = "" }: ReadingRequest): number =
   corrections.length +
   match(source)
     .with({ kind: "text" }, ({ text }) => text.length)
-    .with({ kind: "image" }, ({ bytes }) =>
-      Math.max(minimumTokensOfImage, Math.ceil(bytes.length / 100)),
+    .with({ kind: "image" }, ({ bytes, pageCount }) =>
+      Math.max(minimumTokensOfImage, pageCount * tokensPerPage, Math.ceil(bytes.length / 100)),
     )
     .exhaustive();
 
 const minimumTokensOfImage = 5000;
+const tokensPerPage = 3000;
 
 const composeContent = ({
   shopName,
@@ -70,18 +71,43 @@ const composeContent = ({
   ...match(source)
     .returnType<Anthropic.ContentBlockParam[]>()
     .with({ kind: "text" }, ({ text }) => [{ type: "text", text: `店: ${shopName}\n${text}` }])
-    .with({ kind: "image" }, ({ page, mediaType, bytes }) => {
+    .with({ kind: "image" }, ({ page, mediaType, bytes, pagesToRead }) => {
       const data = Buffer.from(bytes).toString("base64");
       return [
         mediaType === "application/pdf"
-          ? { type: "document", source: { type: "base64", media_type: mediaType, data } }
+          ? {
+              type: "document",
+              source: { type: "base64", media_type: mediaType, data },
+              ...(pagesToRead === undefined ? {} : { cache_control: { type: "ephemeral" } }),
+            }
           : { type: "image", source: { type: "base64", media_type: mediaType, data } },
-        { type: "text", text: `店: ${shopName}\npage の番号は ${page}` },
+        { type: "text", text: composeImageGuide({ shopName, page, pagesToRead }) },
       ];
     })
     .exhaustive(),
   ...(corrections === undefined ? [] : [{ type: "text", text: corrections } as const]),
 ];
+
+const composeImageGuide = ({
+  shopName,
+  page,
+  pagesToRead,
+}: {
+  shopName: string;
+  page: number;
+  pagesToRead: { first: number; last: number } | undefined;
+}): string =>
+  [
+    `店: ${shopName}`,
+    `page の番号は ${page}`,
+    "品名と値は、見えるとおりに書く。",
+    "一部の店舗だけの表と、ほかの多くの店舗の表に分かれているときは、一部の店舗だけの表の品を書かない。",
+    ...(pagesToRead === undefined
+      ? []
+      : [
+          `この PDF の ${pagesToRead.first} 枚目から ${pagesToRead.last} 枚目までにある品だけを、全部書く。ほかの枚は、表の対象の店を知るためだけに見る。`,
+        ]),
+  ].join("\n");
 
 const readMessage = ({ content, stop_reason }: Anthropic.Message): AiAnswer<WrittenRow[]> => {
   const text = content.map((block) => (block.type === "text" ? block.text : "")).join("");
