@@ -31,6 +31,36 @@ describe("店の品を、次の食事に合わせて選ぶ", () => {
     expect(readNames(found)).toEqual(["焼き魚の定食", "揚げ物の定食"]);
   });
 
+  test("次の食事に使える脂質と炭水化物を超える品に、どちらを超えるかを付けること", async () => {
+    const found = await findShopItems(
+      async () =>
+        foundMenu([
+          item("揚げ物の定食", { energyKcal: 690, proteinG: 24, fatG: 45, carbohydrateG: 50 }),
+          item("大盛りの麺", { energyKcal: 600, proteinG: 5, fatG: 5, carbohydrateG: 130 }),
+        ]),
+      withLunchAndDinnerLeft,
+      anyItem,
+    );
+    expect(found).toMatchObject({
+      items: [
+        { name: "揚げ物の定食", sizes: [{ fits: true, exceeding: ["fat"] }] },
+        { name: "大盛りの麺", sizes: [{ fits: true, exceeding: ["carbohydrate"] }] },
+      ],
+    });
+  });
+
+  test("残りの脂質を超えていても、脂質がごくわずかな品には、超える印を付けないこと", async () => {
+    const found = await findShopItems(
+      async () => foundMenu([item("お粥", { energyKcal: 320, fatG: 1, carbohydrateG: 60 })]),
+      {
+        ...withLunchAndDinnerLeft,
+        dayTotal: { energyKcal: 900, protein: 40, fat: 60, carbohydrate: 50 },
+      },
+      anyItem,
+    );
+    expect(found).toMatchObject({ items: [{ sizes: [{ exceeding: [] }] }] });
+  });
+
   test("いちばん合う品に足しても収まる、たんぱく質のとれる軽い品を添えること", async () => {
     const found = await findShopItems(
       async () =>
@@ -44,6 +74,10 @@ describe("店の品を、次の食事に合わせて選ぶ", () => {
       anyItem,
     );
     expect(readLightNames(found)).toEqual(["足せる鶏肉"]);
+    expect(found).toMatchObject({
+      lightItemsAddTo: { name: "見本バーガー" },
+      lightItems: [{ sizes: [{ total: { energyKcal: 690, proteinG: 35, fatG: 20, fits: true } }] }],
+    });
   });
 
   test("1食になる品が収まらなくても、収まる軽い品があれば添えること", async () => {
@@ -66,6 +100,9 @@ describe("店の品を、次の食事に合わせて選ぶ", () => {
     expect(readNames(await findShopItems(listMixedMenu, withLunchAndDinnerLeft, anyItem))).toEqual([
       "見本定食",
     ]);
+  });
+
+  test("次の食事が朝食なら、朝の品も選ぶこと", async () => {
     expect(
       readNames(
         await findShopItems(
@@ -75,6 +112,31 @@ describe("店の品を、次の食事に合わせて選ぶ", () => {
         ),
       ),
     ).toEqual(["見本定食", "見本の朝定食", "トーストのセット"]);
+  });
+
+  test("今日の食事が残っていなければ、朝の品も選ぶこと", async () => {
+    expect(
+      readNames(
+        await findShopItems(
+          listMixedMenu,
+          { ...withLunchAndDinnerLeft, upcoming: upcomingOf([]) },
+          anyItem,
+        ),
+      ),
+    ).toEqual(["見本定食", "見本の朝定食", "トーストのセット"]);
+  });
+
+  test("脂質が残りを少し超える鶏肉の品を、脂質の少ない甘い飲み物より上に並べること", async () => {
+    const found = await findShopItems(
+      async () =>
+        foundMenu([
+          item("甘い飲み物", { energyKcal: 310, proteinG: 7, fatG: 9, carbohydrateG: 50 }),
+          item("鶏肉のバーガー", { energyKcal: 330, proteinG: 20, fatG: 27, carbohydrateG: 32 }),
+        ]),
+      withLunchAndDinnerLeft,
+      anyItem,
+    );
+    expect(readNames(found)).toEqual(["鶏肉のバーガー", "甘い飲み物"]);
   });
 
   test("目安が無ければ、収まるかを判断せずに返すこと", async () => {
