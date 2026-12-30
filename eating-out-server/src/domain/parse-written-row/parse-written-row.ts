@@ -1,12 +1,13 @@
 import type { MenuRow } from "../menu-row";
 
+// isTakeoutOnly は、画像で読んだ行にだけある。
 // 値は、AI がページから書き写した文字。空は、公表が無いこと
-export type WrittenRow = { page: number } & Record<
+export type WrittenRow = { page: number; isTakeoutOnly?: boolean | undefined } & Record<
   "section" | "name" | "size" | "kcal" | "protein" | "fat" | "carbohydrate" | "salt",
   string
 >;
 
-export type NumberedRow = { page: number; row: MenuRow };
+export type NumberedRow = { page: number; row: MenuRow; isTakeoutOnly: boolean };
 
 export const parseWrittenRow = (written: WrittenRow): NumberedRow | undefined => {
   const { page, name } = written;
@@ -36,7 +37,7 @@ export const parseWrittenRow = (written: WrittenRow): NumberedRow | undefined =>
     salt,
     others: [],
   };
-  return { page, row };
+  return { page, row, isTakeoutOnly: written.isTakeoutOnly ?? false };
 };
 
 const toText = (text: string): string | null => (text.trim() === "" ? null : text.trim());

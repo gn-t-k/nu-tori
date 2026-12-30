@@ -13,8 +13,14 @@ describe("品を文字で当てる", () => {
         item("から揚げ定食(5個)", [null]),
         item("から揚げ定食(8個)", [null]),
         item("見本そば", ["並盛"]),
+        item("見本うどん", [null]),
+        item("見本カレー", ["並盛", "大盛"]),
       ],
-      rejectedSizes: [{ name: "見本そば", size: "大盛" }],
+      rejectedSizes: [
+        { name: "見本そば", size: "大盛" },
+        { name: "見本・うどん", size: "並盛" },
+        { name: "見本・カレー", size: "大盛" },
+      ],
     };
   });
 
@@ -89,6 +95,15 @@ describe("品を文字で当てる", () => {
 
   test("落とした大きさを言われたら、残った大きさを返さないこと", () => {
     expect(find("見本そば 大盛")).toBe("value_rejected");
+  });
+
+  test("落とした品のうち、残った品と大きさでも見分けられないものを数えること", () => {
+    expect(
+      ["見本そば", "見本うどん", "見本カレー", "見本カレー 大盛"].map((word) => {
+        const found = findMenuItems(menu, word);
+        return found.result === "matched" ? found.rejectedItems : undefined;
+      }),
+    ).toEqual([0, 1, 1, 1]);
   });
 
   test("名前の一部だけが同じ品には当てないこと", () => {

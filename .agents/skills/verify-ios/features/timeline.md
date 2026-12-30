@@ -10,6 +10,7 @@
 - `timeline-keyboard` 送ったあとも続けて書ける。タイムラインを動かすか、押せない所を押すとキーボードが下がる
 - `today-intake-day-list` 今日の残りを押すと、過去の日の食べた量と体重が並ぶ。外を押すか、書く欄に移ると閉じる
 - `today-intake-preview` いつもの料理を載せると、送ったあとの残りか超過が出る
+- `today-intake-unknown` P・F・C の分からない kcal がある日は、今日の残りの棒と過去の日の一覧の棒でその分が灰色になり、今日の残りの凡例に「不明」が出る。P・F・C の分からない料理を載せたときも同じ
 - `today-intake-without-goal` 目標が無いあいだは、今日の残りにも過去の日の一覧にも棒が無く、食べた kcal と P・F・C の g が出る
 - `day-summary-open` 日のまとめで前の日・次の日へ動き、「タイムラインでこの日を見る」でその日へ移る
 - `day-summary-links` 日のまとめから、体重の画面へ潜る。目標がある日は目標・週の振り返りの画面へも潜り、目標が無いあいだは「目標を立てる」で目標の設定を開く
@@ -36,6 +37,7 @@ Preconditions:
 - **キーボードを下げる。** `$S/ui-test.sh DismissKeyboardFromTimelineUITests`
 - **過去の日の一覧。** `$S/ui-test.sh ChooseDayFromDayListUITests`
 - **送ったあとの残り。** `$S/ui-test.sh PreviewUsualDishesAgainstGuideUITests`
+- **P・F・C の分からない分。** `$S/ui-test.sh ShowUnknownMacrosInTodayIntakeUITests`
 - **目標が無いとき。** `$S/ui-test.sh ShowTodayIntakeWithoutGoalUITests`
 - **日のまとめと、体重の画面・すべての記録。** `$S/ui-test.sh DaySummaryFromTodayIntakeUITests`。目標へは [目標と週の振り返り](./goal.md) の「目標の画面へのほかの入口」
 - **日のまとめから週の振り返りを開く。** UI テストは無い。`$S/launch.sh "$run" signed-in goal-achieved UI_TEST_NOW=2026-10-05T09:00` で開き、`today-intake` を2回押して今日のまとめを開き（1回目は過去の日の一覧が開く）、`day-summary-weekly-review` を押す。「週の振り返り」の画面が出る

@@ -9,13 +9,13 @@ struct IntakeBarView: View {
             let barWidth = geo.size.width
             ZStack(alignment: .leading) {
                 HStack(spacing: 0) {
-                    ForEach(PFC.allCases, id: \.self) { pfc in
+                    ForEach(IntakeBarPart.all, id: \.self) { part in
                         Rectangle()
-                            .fill(pfc.color)
-                            .frame(width: width(of: pfc, in: bar.eaten, barWidth: barWidth))
+                            .fill(part.color)
+                            .frame(width: width(of: part, in: bar.eaten, barWidth: barWidth))
                         DiagonalStripes()
-                            .stroke(pfc.color, lineWidth: 3)
-                            .frame(width: width(of: pfc, in: bar.added, barWidth: barWidth))
+                            .stroke(part.color, lineWidth: 3)
+                            .frame(width: width(of: part, in: bar.added, barWidth: barWidth))
                             .clipped()
                     }
                 }
@@ -34,11 +34,11 @@ struct IntakeBarView: View {
         .accessibilityHidden(true)
     }
 
-    private func width(of pfc: PFC, in fractions: DayIntake.WidthFractions?, barWidth: CGFloat)
-        -> CGFloat
-    {
+    private func width(
+        of part: IntakeBarPart, in fractions: DayIntake.WidthFractions?, barWidth: CGFloat
+    ) -> CGFloat {
         guard let fractions else { return 0 }
-        return barWidth * CGFloat(pfc.length(in: fractions))
+        return barWidth * CGFloat(part.length(in: fractions))
     }
 }
 

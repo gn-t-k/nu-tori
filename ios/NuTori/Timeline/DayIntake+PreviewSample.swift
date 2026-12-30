@@ -5,11 +5,19 @@
         static func sample(
             of food: DayFood, againstGuide: Bool, addingDishCount: Int
         ) -> DayIntake {
+            sample(
+                of: food, againstGuide: againstGuide,
+                adding: UsualDishCandidate.samples.prefix(addingDishCount).map(\.contents))
+        }
+
+        static func sample(
+            of food: DayFood, againstGuide: Bool, adding dishes: [DishContents]
+        ) -> DayIntake {
             DayIntake(
                 food: food,
                 dailyGuide: againstGuide
                     ? DailyGuide.sample(for: .sampleLosing(startedOn: .sampleToday)) : nil,
-                adding: UsualDishCandidate.samples.prefix(addingDishCount).map(\.contents))
+                adding: dishes)
         }
     }
 
@@ -20,5 +28,11 @@
                     .sampleEstimated(.sample(on: .sampleToday, at: hour, minute))
                 })
         }
+
+        static let sampleKilocaloriesOnly = DayFood(meals: [.sampleKilocaloriesOnly])
+
+        static let sampleWithKilocaloriesOnlyMeal = DayFood(meals: [
+            .sampleEstimated(.sample(on: .sampleToday, at: 7, 40)), .sampleKilocaloriesOnly,
+        ])
     }
 #endif

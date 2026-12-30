@@ -33,7 +33,10 @@ export const readRows = async (
       {
         model,
         max_tokens: maximumTokens,
-        output_config: { effort: "low", format: answerFormat },
+        output_config: {
+          effort: "low",
+          format: request.source.kind === "image" ? answerFormatOfImage : answerFormat,
+        },
         system,
         messages: [{ role: "user", content: composeContent(request) }],
       },
@@ -43,7 +46,7 @@ export const readRows = async (
     .then(
       async (message) => {
         await record(readUsage(message.usage));
-        return readMessage(message);
+        return readMessage(message, request);
       },
       async (error: unknown) => readFailure(await settleFailedCall(error, record), request),
     );
@@ -103,17 +106,22 @@ const composeImageGuide = ({
     "品名と値は、見えるとおりに書く。",
     "一部の店舗だけの表と、ほかの多くの店舗の表に分かれているときは、一部の店舗だけの表の品を書かない。",
     "品名だけでは何の品か分からない行は書かない。上の行の品を「〃」で指す行と、セットの中で選ぶものやトッピングの名前だけの行が当たる。",
-    "店内用と持ち帰り用のように表が分かれているときは、section の頭に「店内」「持ち帰り」と書く。",
+    "isTakeoutOnly は、枚か表の題が「テイクアウト・宅配メニュー」のように、持ち帰りか宅配だけの値を並べた表の品なら true、ほかは false にする。題が前の枚にだけある続きの枚は、その題で決める。",
     ...(pagesToRead === undefined
       ? []
       : [
-          `この PDF の ${pagesToRead.first} 枚目から ${pagesToRead.last} 枚目までにある品だけを、全部書く。ほかの枚は、表の対象の店を知るためだけに見る。`,
+          `この PDF の ${pagesToRead.first} 枚目から ${pagesToRead.last} 枚目までにある品だけを、全部書く。ほかの枚は、表の題と対象の店を知るためだけに見る。`,
         ]),
   ].join("\n");
 
-const readMessage = ({ content, stop_reason }: Anthropic.Message): AiAnswer<WrittenRow[]> => {
+const readMessage = (
+  { content, stop_reason }: Anthropic.Message,
+  { source }: ReadingRequest,
+): AiAnswer<WrittenRow[]> => {
   const text = content.map((block) => (block.type === "text" ? block.text : "")).join("");
-  const parsed = answerSchema.safeParse(parseJson(text));
+  const parsed = (source.kind === "image" ? answerSchemaOfImage : answerSchema).safeParse(
+    parseJson(text),
+  );
   return stop_reason === "end_turn" && parsed.success
     ? {
         result: "answered",
@@ -139,25 +147,29 @@ const refusalsOfImage: ReadonlySet<string> = new Set([
 ]);
 
 const text = z.string();
-const answerSchema = z.object({
-  rows: z.array(
-    z.object({
-      page: z.number().int(),
-      section: text,
-      name: text,
-      size: text,
-      kcal: text,
-      p: text,
-      f: text,
-      c: text,
-      salt: text,
-    }),
-  ),
+const rowSchema = z.object({
+  page: z.number().int(),
+  section: text,
+  name: text,
+  size: text,
+  kcal: text,
+  p: text,
+  f: text,
+  c: text,
+  salt: text,
+});
+const answerSchema = z.object({ rows: z.array(rowSchema) });
+const answerSchemaOfImage = z.object({
+  rows: z.array(z.object({ isTakeoutOnly: z.boolean(), ...rowSchema.shape })),
 });
 
 // parse まで渡すと、途中で切れた答えを SDK が例外にし、使った量が分からなくなる
-const { type, schema } = zodOutputFormat(answerSchema);
-const answerFormat: Anthropic.JSONOutputFormat = { type, schema };
+const toAnswerFormat = (answer: z.ZodType): Anthropic.JSONOutputFormat => {
+  const { type, schema } = zodOutputFormat(answer);
+  return { type, schema };
+};
+const answerFormat = toAnswerFormat(answerSchema);
+const answerFormatOfImage = toAnswerFormat(answerSchemaOfImage);
 
 const system = `日本の外食の店のページから、栄養の値を書き出す。1つの rows に1品（大きさ・温冷・店の種類で値が違えば別の行）。
 - page は、その品が載っている <page> の番号。値は元の数字のまま、単位なし。計算・推測をしない。公表が無い欄、幅で書かれた値は空文字にする。

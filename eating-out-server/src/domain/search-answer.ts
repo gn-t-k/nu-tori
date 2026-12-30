@@ -17,7 +17,7 @@ export type MenuQuery = {
   requester?: string;
 };
 
-// omittedItems は、返事の大きさの上限で返さなかった品の数
+// omittedItems は、返事の大きさの上限で返さなかった品と、値を確かめられずに落とした見分けのつかない品の数
 export type MenuAnswer = FoundItems | AnswerWithoutItems;
 
 export type FoundItems = {

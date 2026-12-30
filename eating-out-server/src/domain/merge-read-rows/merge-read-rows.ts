@@ -2,6 +2,7 @@ import type { RejectedRow, RememberedRow } from "../check-menu-rows";
 import { groupIntoItems } from "../check-menu-rows";
 import type { MenuItem } from "../menu";
 import type { MenuRow } from "../menu-row";
+import { takeoutSection } from "../takeout-section";
 import { toItemKey } from "../to-item-key";
 
 type ReadPage = { rows: readonly MenuRow[]; rejectedRows: readonly RememberedRow[] };
@@ -67,8 +68,15 @@ const isDifferent = (one: MenuRow, other: MenuRow): boolean =>
       one[nutrient] !== null && other[nutrient] !== null && one[nutrient] !== other[nutrient],
   );
 
+// 持ち帰りの品を残すと、店内の品と同じ値でも、店内の値として使えなくなる
 const findFullestPage = (rows: readonly PlacedRow[]): number | undefined =>
-  rows.toSorted((a, b) => countKnown(b.row) - countKnown(a.row) || a.page - b.page)[0]?.page;
+  rows.toSorted(
+    (a, b) =>
+      Number(takeoutSection.isUsedIn(a.row.section)) -
+        Number(takeoutSection.isUsedIn(b.row.section)) ||
+      countKnown(b.row) - countKnown(a.row) ||
+      a.page - b.page,
+  )[0]?.page;
 
 const countKnown = (row: MenuRow): number =>
   nutrients.filter((nutrient) => row[nutrient] !== null).length;

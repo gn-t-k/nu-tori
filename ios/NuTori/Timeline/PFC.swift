@@ -46,14 +46,6 @@ enum PFC: CaseIterable {
         }
     }
 
-    func length(in fractions: DayIntake.WidthFractions) -> Double {
-        switch self {
-        case .protein: fractions.protein
-        case .fat: fractions.fat
-        case .carbohydrate: fractions.carbohydrate
-        }
-    }
-
     func grams(in dailyGuide: DailyGuide) -> Int {
         switch self {
         case .protein: dailyGuide.proteinGrams
@@ -63,6 +55,14 @@ enum PFC: CaseIterable {
     }
 
     var key: some View {
+        ColorKey(color: color)
+    }
+}
+
+struct ColorKey: View {
+    let color: Color
+
+    var body: some View {
         RoundedRectangle(cornerRadius: 2)
             .fill(color)
             .frame(width: 9, height: 9)
