@@ -765,6 +765,11 @@ body:has(.lp) .site-footer {
   margin-top: 14px;
 }
 
+.lp .lp-weeks ul {
+  padding-left: 1.1em;
+  list-style: disc;
+}
+
 .lp .lp-weeks .figure {
   padding: 0;
   background: none;
@@ -1274,10 +1279,22 @@ body:has(.lp) .site-footer {
 
 .lp-fixes {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: clamp(24px, 4vw, 56px);
-  align-items: end;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: clamp(24px, 2.6vw, 36px);
   margin: clamp(48px, 6vw, 80px) 0 40px;
+}
+
+.lp-fixes > div,
+.lp-moments > div,
+.lp-ways > div:not(.lp-ways-wide) {
+  display: grid;
+  grid-row: span 3;
+  grid-template-rows: subgrid;
+  row-gap: 0;
+}
+
+.lp-fixes > div > .app {
+  align-self: end;
 }
 
 .lp-fixes h3 {
@@ -1299,6 +1316,11 @@ body:has(.lp) .site-footer {
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: clamp(20px, 2.6vw, 36px);
   margin-top: clamp(36px, 5vw, 64px);
+}
+
+.lp-moments > div > .app,
+.lp-ways > div > ul {
+  align-self: start;
 }
 
 .lp .lp-moments h3 {
@@ -1603,6 +1625,11 @@ body:has(.lp) .site-footer {
 }
 
 @media (max-width: 1100px) {
+  .lp-fixes {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    row-gap: 44px;
+  }
+
   .lp h1 {
     font-size: 56px;
   }

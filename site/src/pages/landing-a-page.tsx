@@ -130,6 +130,19 @@ export const landingAPage = createLandingVariantPage({
                 <h3>{breakAtPhrases("いつもの|量を|覚える")}</h3>
                 <p>{breakAtPhrases("同じ|答えが|続くと、|次からは|聞かずに|計算します。")}</p>
               </div>
+              <div>
+                <div class="app app-meal">
+                  <p class="app-meal-sent">
+                    {breakAtPhrases("〇〇バーガーで|テリヤキチキンバーガー|食べた")}
+                  </p>
+                  <div class="app-meal-body">
+                    <b>{breakAtPhrases("テリヤキチキンバーガー|（〇〇バーガー）")}</b>
+                    <b class="app-secondary">303 kcal</b>
+                  </div>
+                </div>
+                <h3>{breakAtPhrases("外食は|公式の|値を|参照")}</h3>
+                <p>{breakAtPhrases("店名と|品名で|公表値が|見つかれば、|その値を|使います。")}</p>
+              </div>
             </div>
             <p class="lp-fine">
               {breakAtPhrases(
@@ -263,6 +276,39 @@ export const landingAPage = createLandingVariantPage({
                   </ul>
                 </div>
                 <p>{breakAtPhrases("その日の|記録を|見て|答えます。")}</p>
+              </div>
+            </div>
+            <div class="lp-columns lp-weeks">
+              <div>
+                <h3>{breakAtPhrases("お店で|聞ける|今日の|おすすめ")}</h3>
+                <p>
+                  {breakAtPhrases(
+                    "外食の|日も、|注文する|前に|聞いて|みてください。|お店が|公表している|値を|調べて、|残りの|カロリーと|栄養に|合う品を|答えます。",
+                  )}
+                </p>
+                <p class="lp-fine">
+                  {breakAtPhrases("公表している|値が|見つからない|お店も|あります。")}
+                </p>
+              </div>
+              <div class="app app-timeline">
+                <p class="app-bubble">
+                  {breakAtPhrases("〇〇バーガーに|来たんだけど、|何が|おすすめ？")}
+                </p>
+                <p>{breakAtPhrases("朝ごはんなら、|次の|2つが|合いそうです。")}</p>
+                <ul>
+                  <li>
+                    <b>テリヤキチキンバーガー</b>
+                    {breakAtPhrases(
+                      "（1個、|303\u00a0kcal）：|たんぱく質が|20.1\u00a0g|とれて、|脂質も|10.3\u00a0gと|軽めです。",
+                    )}
+                  </li>
+                  <li>
+                    <b>ロースカツバーガー</b>
+                    {breakAtPhrases(
+                      "（1個、|410\u00a0kcal）：|しっかり|食べたい|朝向きです。|脂質は|16.3\u00a0gで|収まります。",
+                    )}
+                  </li>
+                </ul>
               </div>
             </div>
           </div>
