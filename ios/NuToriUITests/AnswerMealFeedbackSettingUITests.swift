@@ -12,7 +12,7 @@ final class AnswerMealFeedbackSettingUITests: XCTestCase {
             pickedPhotos: UITestLaunchValues.PickedPhotos(source: .solidColors(count: 1)),
             timeZone: "Asia/Tokyo")
         XCTAssertTrue(app.recordPickedPhotos())
-        let feedback = app.element("meal-feedback", containing: "たんぱく質がしっかりとれる")
+        let feedback = app.element("meal-feedback", containing: "たんぱく質がしっかりとれます")
         XCTAssertTrue(feedback.waitForExistence(timeout: 30))
     }
 

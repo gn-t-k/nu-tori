@@ -59,7 +59,7 @@
             case .mealFeedback:
                 return .init(
                     records: [], startedOn: today, estimatedDishes: Self.oyakodon(mealId:),
-                    mealFeedback: "親子丼は卵と鶏肉でたんぱく質がしっかりとれるので、次は野菜の多い汁物が合います。")
+                    mealFeedback: "親子丼は卵と鶏肉でたんぱく質がしっかりとれます。次は野菜の多い汁物が合います。")
             case .amountQuestion:
                 return .init(
                     records: [Self.riceQuestion(mealId: UUID(), ingredientId: UUID(), answer: 300)],
