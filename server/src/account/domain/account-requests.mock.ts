@@ -109,7 +109,20 @@ const spyOnAccountRequests = (
       requestLog,
     }),
     recordPluginWeight: vi.spyOn(accountRequests, "recordPluginWeight").mockResolvedValue({
-      result: R.succeed({ status: "recorded", today: pluginToday }),
+      result: R.succeed({
+        status: "recorded",
+        weightId: generateRecordId(),
+        today: pluginToday,
+      }),
+      usageEvents,
+      requestLog,
+    }),
+    correctPluginWeight: vi.spyOn(accountRequests, "correctPluginWeight").mockResolvedValue({
+      result: R.succeed({
+        status: "recorded",
+        weightId: generateRecordId(),
+        today: pluginToday,
+      }),
       usageEvents,
       requestLog,
     }),

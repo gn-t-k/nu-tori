@@ -27,7 +27,7 @@ const startHost = ({ html, theme, capabilities, toolResult, sendsResultFirst }) 
   frame.setAttribute("sandbox", "allow-scripts");
   frame.style.cssText = `display:block;width:100%;height:0;box-sizing:border-box;border:1px solid ${theme === "dark" ? "#4a4946" : "#dddddd"};border-radius:12px`;
   window.received = [];
-  window.answerToolCall = () => ({ structuredContent: { status: "recorded", latestWeight: null }, content: [] });
+  window.answerToolCall = () => ({ structuredContent: { status: "recorded", weightId: "weight-1", latestWeight: null }, content: [] });
   const post = (message) => frame.contentWindow.postMessage({ jsonrpc: "2.0", ...message }, "*");
   window.notifyCard = (method, params) => post({ method, params });
   const sendToolResult = () => window.notifyCard("ui/notifications/tool-result", toolResult);
@@ -80,14 +80,20 @@ const openCard = async (browser, options = {}) => {
     remind: frame.getByRole("button", { name: "毎朝聞いてもらう" }),
     text: (text) => frame.getByText(text),
     sent: async (method) => (await page.evaluate(() => window.received)).filter((message) => message.method === method).map(({ params }) => params),
+    calls: async () => (await page.evaluate(() => window.received)).filter(({ method }) => method === "tools/call").map(({ params }) => params.arguments),
     screenshot: (name) => page.locator("body").screenshot({ path: join(outputDirectory, `${name}.png`) }),
   };
 };
 
+const redrawCard = (page) => page.evaluate(() => {
+  const frame = document.querySelector("iframe");
+  frame.srcdoc = `${frame.srcdoc} `;
+});
+
 const scenarios = {
   "前回の値から始め、動かして記録し、直して記録しなおし、毎朝を頼む": async (browser) => {
     const opened = await openCard(browser);
-    const { page, input, increase, decrease, record, remind, text, sent, screenshot } = opened;
+    const { page, input, increase, decrease, record, remind, text, sent, calls, screenshot } = opened;
     const [initialize] = await sent("ui/initialize");
     assert.equal(initialize.protocolVersion, "2026-01-26");
     assert.equal(await input.inputValue(), "60.5");
@@ -100,17 +106,25 @@ const scenarios = {
     await record.dblclick();
     await text("60.6 kg を記録しました").waitFor();
     assert.equal(await record.isDisabled(), true);
-    assert.deepEqual(await sent("tools/call"), [{ name: "record_weight", arguments: { requestId: "card-1-0", weightKilograms: 60.6 } }]);
-    assert.equal((await sent("ui/update-model-context")).length, 1);
+    const [{ requestId: firstRequestId }] = await calls();
+    assert.match(firstRequestId, /^card-1-\d+-\d+-0$/);
+    assert.deepEqual(await sent("tools/call"), [{ name: "record_weight", arguments: { requestId: firstRequestId, weightKilograms: 60.6 } }]);
+    assert.deepEqual((await sent("ui/update-model-context")).map(({ content }) => content[0].text), ["使う人が、体重の入力カードで 60.6 kg を記録した。（weightId: weight-1）"]);
     await screenshot("weight-card-recorded-light");
     await input.fill("６０。４");
     await input.press("Enter");
-    await text("60.4 kg を記録しました").waitFor();
+    await text("60.4 kg に直しました").waitFor();
+    await screenshot("weight-card-corrected-light");
     assert.equal(await input.inputValue(), "60.4");
     await input.fill("60.6");
     await record.click();
-    await text("60.6 kg を記録しました").waitFor();
-    assert.deepEqual((await sent("tools/call")).map(({ arguments: { requestId, weightKilograms } }) => [requestId, weightKilograms]), [["card-1-0", 60.6], ["card-1-1", 60.4], ["card-1-2", 60.6]]);
+    await text("60.6 kg に直しました").waitFor();
+    const drawing = firstRequestId.slice(0, -1);
+    assert.deepEqual(await calls(), [
+      { requestId: `${drawing}0`, weightKilograms: 60.6 },
+      { requestId: `${drawing}1`, weightKilograms: 60.4, correctsWeightId: "weight-1" },
+      { requestId: `${drawing}2`, weightKilograms: 60.6, correctsWeightId: "weight-1" },
+    ]);
     await remind.click();
     await text("続きは、チャットで確かめてください。").waitFor();
     assert.deepEqual(await sent("ui/message"), [{ role: "user", content: [{ type: "text", text: "毎朝、体重を聞いて nu-tori に記録する定期タスクを作って" }] }]);
@@ -120,7 +134,7 @@ const scenarios = {
   },
   "記録中は押せず、失敗したら同じ requestId でやり直せる": async (browser) => {
     const opened = await openCard(browser, { theme: "dark" });
-    const { page, record, input, text, sent, screenshot } = opened;
+    const { page, record, input, text, calls, screenshot } = opened;
     await screenshot("weight-card-dark");
     await page.evaluate(() => {
       window.answerToolCall = () => new Promise((resolve) => { window.finishToolCall = resolve; });
@@ -137,12 +151,28 @@ const scenarios = {
     await page.waitForFunction(() => window.received.filter(({ method }) => method === "tools/call").length === 2);
     await text("記録できませんでした").waitFor();
     await page.evaluate(() => {
-      window.answerToolCall = () => ({ structuredContent: { status: "already_recorded" }, content: [] });
+      window.answerToolCall = () => ({ structuredContent: { status: "already_recorded", weightId: "weight-1" }, content: [] });
     });
     await record.click();
     await text("60.5 kg は、もう記録してあります").waitFor();
     await screenshot("weight-card-recorded-dark");
-    assert.deepEqual((await sent("tools/call")).map((params) => params.arguments.requestId), ["card-1-0", "card-1-0", "card-1-0"]);
+    const requestIds = (await calls()).map(({ requestId }) => requestId);
+    assert.equal(requestIds.length, 3);
+    assert.equal(new Set(requestIds).size, 1);
+    return opened;
+  },
+  "同じ結果で描き直しても、前に使った requestId を送らない": async (browser) => {
+    const opened = await openCard(browser);
+    const { page, record, text, calls } = opened;
+    await record.click();
+    await text("60.5 kg を記録しました").waitFor();
+    await redrawCard(page);
+    await text("60.5 kg を記録しました").waitFor({ state: "detached" });
+    await record.click();
+    await text("60.5 kg を記録しました").waitFor();
+    const requestIds = (await calls()).map(({ requestId }) => requestId);
+    assert.equal(requestIds.length, 2);
+    assert.equal(new Set(requestIds).size, 2);
     return opened;
   },
   "前回が無い人は空から始め、範囲の外を記録させない": async (browser) => {

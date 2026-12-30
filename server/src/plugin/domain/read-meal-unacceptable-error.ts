@@ -1,4 +1,5 @@
 import { ErrorFactory } from "@praha/error-factory";
+import type { RecordedAtProblem } from "./resolve-recorded-at";
 
 export class ReadMealUnacceptableError extends ErrorFactory({
   name: "ReadMealUnacceptableError",
@@ -7,7 +8,7 @@ export class ReadMealUnacceptableError extends ErrorFactory({
 }) {}
 
 export type ReadMealProblem =
-  | { type: "eaten_at_unacceptable" }
+  | { type: "eaten_at_unacceptable"; problem: RecordedAtProblem }
   | { type: "dish_count_out_of_range" }
   | (ReadDishProblem & { dishIndex: number; dishName: string });
 

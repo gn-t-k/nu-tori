@@ -6,7 +6,7 @@ import { deriveRecordId } from "./derive-record-id";
 import { type ParsedReadDish, parseReadDishes } from "./parse-read-dishes";
 import type { ReadMealRequest } from "./read-meal-request";
 import { type ReadMealProblem, ReadMealUnacceptableError } from "./read-meal-unacceptable-error";
-import { type RecordedAt, resolveRecordedAt } from "./resolve-recorded-at";
+import { resolveRecordedAt } from "./resolve-recorded-at";
 
 export const composeReadMealWrite = (
   request: ReadMealRequest,
@@ -14,7 +14,10 @@ export const composeReadMealWrite = (
 ): R.ResultAsync<Extract<MealWrite, { type: "create_read_meal" }>, ReadMealUnacceptableError> =>
   R.pipe(
     R.collect({
-      eatenAt: resolveEatenAt(request.eatenAt, { now, timeZone }),
+      eatenAt: R.pipe(
+        resolveRecordedAt(request.eatenAt, { now, timeZone }),
+        R.mapError((problem): ReadMealProblem => ({ type: "eaten_at_unacceptable", problem })),
+      ),
       dishes: parseReadDishes(request.dishes),
     }),
     R.mapError((problems) => new ReadMealUnacceptableError({ problems: problems.flat() })),
@@ -42,14 +45,6 @@ export const composeReadMealWrite = (
       });
     }),
   );
-
-const resolveEatenAt = (
-  localDateTime: string | undefined,
-  situation: { now: Date; timeZone: string },
-): R.Result<RecordedAt, Extract<ReadMealProblem, { type: "eaten_at_unacceptable" }>> => {
-  const eatenAt = resolveRecordedAt(localDateTime, situation);
-  return eatenAt === undefined ? R.fail({ type: "eaten_at_unacceptable" }) : R.succeed(eatenAt);
-};
 
 // 成分表の値は、表を直すと変わるので種に入れない
 const toSeed = ({ name, quantity, unit, ingredients }: ParsedReadDish) => [

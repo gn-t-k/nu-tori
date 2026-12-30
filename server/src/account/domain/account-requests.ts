@@ -13,7 +13,7 @@ import { recordFirstSignIn } from "../../domain/record-first-sign-in";
 import type { RecordId } from "../../domain/record-id";
 import { runAccountAlarm } from "../../domain/run-account-alarm";
 import type { SyncClientState } from "../../domain/sync-client-state";
-import { type SyncPushSource, timeZoneOfPushSource } from "../../domain/sync-push-source";
+import type { SyncPushSource } from "../../domain/sync-push-source";
 import type { SyncWrite } from "../../domain/sync-write";
 import type { UsageEvent } from "../../domain/usage-event";
 import { assessCustomTargetWeight } from "../../goal/domain/assess-custom-target-weight";
@@ -24,12 +24,17 @@ import { proposeGoals } from "../../goal/domain/propose-goals";
 import { readKeptMealPhoto } from "../../meal/domain/read-kept-meal-photo";
 import { findLastEstimationAttemptConclusionOfMeal } from "../../meal-estimation-status/domain/find-last-estimation-attempt-conclusion-of-meal";
 import {
+  composePluginWeightCorrection,
+  type PluginWeightCorrection,
+} from "../../plugin/domain/compose-plugin-weight-correction";
+import {
   composePluginWeightWrite,
   type PluginWeightRequest,
 } from "../../plugin/domain/compose-plugin-weight-write";
 import { composeReadMealWrite } from "../../plugin/domain/compose-read-meal-write";
 import { deriveRecordId } from "../../plugin/domain/derive-record-id";
 import { ensureReadMeal } from "../../plugin/domain/ensure-read-meal";
+import { findCorrectableWeight } from "../../plugin/domain/find-correctable-weight";
 import { findPluginTimeZone } from "../../plugin/domain/find-plugin-time-zone";
 import { PluginRecordAlreadyDeletedError } from "../../plugin/domain/plugin-record-already-deleted-error";
 import type { ReadMealRequest } from "../../plugin/domain/read-meal-request";
@@ -93,16 +98,47 @@ export const accountRequests = {
     const recorded = await R.pipe(
       composePluginWeightWrite(request, { now, timeZone }),
       R.andThen((write) =>
-        pushNewPluginRecord(
-          stores,
-          { clientId: request.clientId, timeZone, write },
-          { store: stores.records.weightRecord, id: write.weightRecord.id },
-          now,
+        R.pipe(
+          pushNewPluginRecord(
+            stores,
+            { clientId: request.clientId, timeZone, write },
+            { store: stores.records.weightRecord, id: write.weightRecord.id },
+            now,
+          ),
+          R.map((pushed) => ({ ...pushed, weightId: write.weightRecord.id })),
         ),
       ),
     );
-    return answerPushed(recorded, ({ status }) => ({
+    return answerPushed(recorded, ({ status, weightId }) => ({
       status,
+      weightId,
+      today: readPluginToday(stores.records, { timeZone, now }),
+    }));
+  },
+
+  correctPluginWeight: async (stores: PushStores, request: PluginWeightCorrection, now: Date) => {
+    const timeZone = findPluginTimeZone(stores.records.latestTimeZone);
+    const { clientId, correctsWeightId: weightId } = request;
+    const corrected = await R.pipe(
+      composePluginWeightCorrection(request, { now, timeZone }),
+      R.andThen((toWrite) =>
+        R.pipe(
+          findCorrectableWeight({ ...stores.records, ledger: stores.ledger }, weightId),
+          R.map(toWrite),
+        ),
+      ),
+      R.andThen((write) =>
+        stores.ledger.findWriteReceipt(write.id) === undefined
+          ? R.pipe(
+              pushPluginWrite(stores, { clientId, timeZone, write }, now),
+              R.map((pushed) => ({ ...pushed, status: "recorded" as const })),
+            )
+          : R.succeed({ ...nothingPushed, status: "already_recorded" as const }),
+      ),
+    );
+    return answerPushed(corrected, ({ status }) => ({
+      status,
+      weightId,
       today: readPluginToday(stores.records, { timeZone, now }),
     }));
   },
@@ -136,9 +172,9 @@ export const accountRequests = {
     }));
   },
 
-  readToday: (stores: Pick<AccountStores, "records" | "writeRecordChanges">, now: Date) => {
+  readToday: (stores: PushStores, now: Date) => {
     const timeZone = findPluginTimeZone(stores.records.latestTimeZone);
-    const caughtUp = catchUpGoalProgress(stores, { timeZone, now });
+    const caughtUp = catchUpGoalProgressFromPlugin(stores, { timeZone, now });
     return {
       result: readPluginToday(stores.records, { timeZone, now }),
       usageEvents: caughtUp.usageEvents,
@@ -346,8 +382,15 @@ const push = (
         receivedAt: now,
       });
       const caughtUp = request.isFinalBatch
-        ? catchUpGoalProgress(stores, { timeZone: timeZoneOfPushSource(request.source), now })
-        : { reviewedWeekCount: undefined, usageEvents: [] };
+        ? match(request.source)
+            .with({ type: "device" }, ({ clientState: { timeZone } }) =>
+              catchUpGoalProgress(stores, { timeZone, now }),
+            )
+            .with({ type: "plugin" }, ({ timeZone }) =>
+              catchUpGoalProgressFromPlugin(stores, { timeZone, now }),
+            )
+            .exhaustive()
+        : notCaughtUp;
       return {
         results,
         usageEvents: [...usageEvents, ...caughtUp.usageEvents],
@@ -401,11 +444,13 @@ const pushNewPluginRecord = (
   if (store.hasDeletion(id)) {
     return R.fail(new PluginRecordAlreadyDeletedError());
   }
-  const status = store.find(id) === undefined ? "recorded" : "already_recorded";
-  return R.pipe(
-    pushPluginWrite(stores, pluginWrite, now),
-    R.map((pushed) => ({ ...pushed, status })),
-  );
+  // 書き込みの数の上限に届いたあとも、やり直しには記録済みと答える
+  return store.find(id) === undefined
+    ? R.pipe(
+        pushPluginWrite(stores, pluginWrite, now),
+        R.map((pushed) => ({ ...pushed, status: "recorded" as const })),
+      )
+    : R.succeed({ ...nothingPushed, status: "already_recorded" as const });
 };
 
 const answerPushed = <TPushed extends Pushed, TAnswer, TError>(
@@ -418,6 +463,19 @@ const answerPushed = <TPushed extends Pushed, TAnswer, TError>(
     reviewedWeekCount: R.isSuccess(pushed) ? pushed.value.reviewedWeekCount : undefined,
   },
 });
+
+type CaughtUp = Pick<Pushed, "reviewedWeekCount" | "usageEvents">;
+
+const notCaughtUp: CaughtUp = { reviewedWeekCount: undefined, usageEvents: [] };
+
+// 端末には送り待ちの記録が残っていることがある。先に見直すと、その記録が無いまま先週が確定するので、端末を使う人の見直しは端末の要求に任せる
+const catchUpGoalProgressFromPlugin = (
+  stores: PushStores,
+  situation: { timeZone: string; now: Date },
+): CaughtUp =>
+  stores.ledger.findLatestDeviceRequestReceivedAt() === undefined
+    ? catchUpGoalProgress(stores, situation)
+    : notCaughtUp;
 
 const catchUpGoalProgress = (
   stores: Pick<AccountStores, "records" | "writeRecordChanges">,

@@ -19,9 +19,12 @@ export const servePluginMcp = (
   return requireMcpAuth(
     createPluginAuthentication(c.env, c.req.url),
     async (request, claims) => {
-      const { sub: accountId, azp: clientId } = accessTokenClaimsSchema.parse(claims);
-      // アクセストークンは、退会や許可の取り消しのあとも、期限までは署名が通る
-      if (!(await hasPluginConsent(c.env.DB, { accountId, clientId }))) {
+      const {
+        sub: accountId,
+        azp: clientId,
+        iat: issuedAtSeconds,
+      } = accessTokenClaimsSchema.parse(claims);
+      if (!(await hasPluginConsent(c.env.DB, { accountId, clientId, issuedAtSeconds }))) {
         return respondInvalidToken(resource, request);
       }
       const { success } = await c.env.ACCOUNT_RATE_LIMITER.limit({ key: accountId });
@@ -40,7 +43,7 @@ export const servePluginMcp = (
   )(c.req.raw);
 };
 
-const accessTokenClaimsSchema = z.object({ sub: z.string(), azp: z.string() });
+const accessTokenClaimsSchema = z.object({ sub: z.string(), azp: z.string(), iat: z.number() });
 
 const respondInvalidToken = (resource: string, request: Request): Response => {
   const challenge = createResourceServerChallenge(

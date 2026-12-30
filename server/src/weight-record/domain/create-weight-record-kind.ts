@@ -1,11 +1,11 @@
 import { match } from "ts-pattern";
 import type { RecordId } from "../../domain/record-id";
-import { computeCalendarDayInTimeZone } from "../../domain/compute-calendar-day-in-time-zone";
 import { isTimeZoneName } from "../../domain/is-time-zone-name";
 import { readStoredRecord } from "../../domain/sync-ledger/read-stored-record";
 import { rejectWrite } from "../../domain/sync-ledger/reject-write";
 import type { RecordKind, WriteDecision } from "../../domain/sync-ledger/record-kind";
 import { isWithinAcceptedRange } from "../../domain/is-within-accepted-range";
+import { isMeasuredBeforeStartedOn } from "./is-measured-before-started-on";
 import type { WeightRecord } from "./weight-record";
 import type { WeightRecordStore } from "./weight-record-store";
 import { type WeightRecordWrite, weightRecordWriteTypes } from "./weight-record-write";
@@ -113,11 +113,7 @@ const decideUpdate = (
   if (current === undefined) {
     return rejectWrite("update", weightRecord.id, "record_not_found");
   }
-  const startedOn = dependencies.findStartedOn();
-  if (
-    startedOn !== undefined &&
-    computeCalendarDayInTimeZone(current.measuredAt, current.timeZone) < startedOn
-  ) {
+  if (isMeasuredBeforeStartedOn(current, dependencies.findStartedOn())) {
     return rejectWrite("update", weightRecord.id, "record_before_started_on");
   }
   const weightChanged = weightRecord.weightKg !== current.weightKg;

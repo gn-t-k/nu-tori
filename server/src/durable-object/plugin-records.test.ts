@@ -14,6 +14,7 @@ import { recordEstimatedMeal } from "../estimation/http/testing/record-estimated
 import { runEstimationAlarm } from "../estimation/http/testing/run-estimation-alarm";
 import { useFakeClock } from "../estimation/http/testing/use-fake-clock";
 import { enableUsageEventSending } from "../http/sync-routes/testing/enable-usage-event-sending";
+import { insertWriteReceipts } from "../http/sync-routes/testing/insert-write-receipts";
 import { pullSyncChanges, type PullResult } from "../http/sync-routes/testing/pull-sync-changes";
 import { pushSyncWrites } from "../http/sync-routes/testing/push-sync-writes";
 import { signInTestAccount } from "../http/testing";
@@ -22,6 +23,7 @@ import { deleteMealWrite } from "../meal/http/testing/delete-meal-write";
 import { mockCreateMealFeedbackProviderOk } from "../meal-feedback/durable-object/create-meal-feedback-provider/create-meal-feedback-provider.mock";
 import { mockPostHogCaptureEndpointOk, readPostHogCapturedEvents } from "../observability/testing";
 import { buildReadMealRequest } from "../plugin/domain/testing/build-read-meal-request";
+import { createWeightRecordWrite } from "../weight-record/http/testing/create-weight-record-write";
 import type { AccountDurableObject } from "./account-durable-object";
 import { createLatestAppVersionStore } from "./create-latest-app-version-store";
 import { createLedgerStore } from "./create-ledger-store";
@@ -32,6 +34,7 @@ import { durableObjectFactory } from "./testing/durable-object-factory";
 type RecordRequest = Parameters<AccountDurableObject["recordReadMeal"]>[0];
 type Recorded = Awaited<ReturnType<AccountDurableObject["recordReadMeal"]>>["result"];
 type WeightRecorded = Awaited<ReturnType<AccountDurableObject["recordPluginWeight"]>>["result"];
+type WeightCorrected = Awaited<ReturnType<AccountDurableObject["correctPluginWeight"]>>["result"];
 type Deleted = Awaited<ReturnType<AccountDurableObject["deleteReadMeal"]>>["result"];
 type Today = Awaited<ReturnType<AccountDurableObject["readToday"]>>["result"];
 type Changes = PullResult["changes"];
@@ -61,6 +64,10 @@ describe("プラグインから届いた記録", () => {
   let recordWeight: (
     overrides?: Partial<Parameters<AccountDurableObject["recordPluginWeight"]>[0]>,
   ) => Promise<WeightRecorded>;
+  let correctWeight: (
+    correctsWeightId: string,
+    overrides?: Partial<Parameters<AccountDurableObject["correctPluginWeight"]>[0]>,
+  ) => Promise<WeightCorrected>;
   let deleteMeal: (mealId: string) => Promise<Deleted>;
   let readToday: () => Promise<Today>;
   let countRows: (table: string) => Promise<number>;
@@ -83,6 +90,20 @@ describe("プラグインから届いた記録", () => {
             requestId: "request-1",
             weightKilograms: 60.5,
             measuredAt: undefined,
+            ...overrides,
+          },
+          new Date(),
+        )
+      ).result;
+    correctWeight = async (correctsWeightId, overrides = {}) =>
+      (
+        await stub.correctPluginWeight(
+          {
+            clientId: "client-1",
+            requestId: "request-2",
+            weightKilograms: 60.4,
+            measuredAt: undefined,
+            correctsWeightId: recordIdSchema.parse(correctsWeightId),
             ...overrides,
           },
           new Date(),
@@ -399,6 +420,46 @@ describe("プラグインから届いた記録", () => {
     });
   });
 
+  describe("材料の量か、表示の基準の量が 10,000 g を超える食事が届いたとき", () => {
+    let result: Recorded;
+    beforeEach(async () => {
+      const oil = { energy_kcal: 9, protein_g: 0, fat_g: 1, carbohydrate_g: 0 };
+      result = await recordMeal(
+        buildReadMealRequest({
+          dishes: [
+            {
+              name: "油",
+              quantity: 1,
+              unit: "杯",
+              ingredients: [
+                {
+                  name: "油",
+                  grams: 1e308,
+                  source: { type: "nutrition_label", basisGrams: 1, nutrients: oil },
+                },
+                {
+                  name: "油",
+                  grams: 10_000,
+                  source: { type: "nutrition_label", basisGrams: 10_001, nutrients: oil },
+                },
+              ],
+            },
+          ],
+        }),
+      );
+    });
+
+    test("どの量が受け付けられないかを返し、残さないこと", async () => {
+      expect(failureOf(result)).toMatchObject({
+        problems: [
+          { type: "ingredient_grams_out_of_range", ingredientIndex: 0 },
+          { type: "label_basis_grams_out_of_range", ingredientIndex: 1 },
+        ],
+      });
+      expect(await countRows("meals")).toBe(0);
+    });
+  });
+
   describe("料理の無い食事が、範囲の外の時刻で届いたとき", () => {
     let result: Recorded;
     beforeEach(async () => {
@@ -407,7 +468,10 @@ describe("プラグインから届いた記録", () => {
 
     test("時刻と料理の数の両方を返すこと", () => {
       expect(failureOf(result)).toMatchObject({
-        problems: [{ type: "eaten_at_unacceptable" }, { type: "dish_count_out_of_range" }],
+        problems: [
+          { type: "eaten_at_unacceptable", problem: { type: "unacceptable" } },
+          { type: "dish_count_out_of_range" },
+        ],
       });
     });
   });
@@ -498,6 +562,29 @@ describe("プラグインから届いた記録", () => {
     });
   });
 
+  describe("端末の要求が1度も無い人が、目標を決めた2週あとに今日の状況を読んだとき", () => {
+    beforeEach(async () => {
+      await runInDurableObject(getAccountDurableObject(env, accountId), async (_, state) => {
+        const factory = durableObjectFactory(
+          drizzle(state.storage, { schema: durableObjectTables }),
+        );
+        const startedOn = computeCalendarDayInTimeZone(noon, "Asia/Tokyo");
+        await factory.goals.create({ startedOn });
+        const estimate = await factory.expenditureEstimates.create({ effectiveOn: startedOn });
+        await factory.initialExpenditureEstimates.create({
+          expenditureEstimateId: estimate.id,
+          source: "back_calculated",
+        });
+      });
+      clock.advance(14 * 86_400_000);
+      await readToday();
+    });
+
+    test("週の見直しを進めること", async () => {
+      expect(await countRows("weekly_reviews")).toBeGreaterThan(0);
+    });
+  });
+
   describe("食後のフィードバックを表示できる版の人の食事がプラグインから届いたとき", () => {
     let writeFeedback: ReturnType<typeof mockCreateMealFeedbackProviderOk>;
     beforeEach(async () => {
@@ -560,6 +647,145 @@ describe("プラグインから届いた記録", () => {
     });
   });
 
+  describe("70 kg と打ち間違えた体重があるとき", () => {
+    let weightId: string;
+    beforeEach(async () => {
+      ({ weightId } = succeeded(await recordWeight({ weightKilograms: 70 })));
+      clock.advance(60_000);
+    });
+
+    test("直すと、測った時刻と ID を変えずに値が変わり、その日の体重の傾向も直ること", async () => {
+      expect(succeeded(await correctWeight(weightId))).toMatchObject({
+        status: "recorded",
+        weightId,
+        today: { latestWeight: { weightKilograms: 60.4, measuredAt: noon } },
+      });
+      const changes = await pullChanges(sessionToken);
+      expect({
+        weights: recordsOf(changes, "weight_record"),
+        trend: recordsOf(changes, "weight_trend").at(-1),
+      }).toMatchObject({
+        weights: [{ id: weightId, weightKg: 60.4, measuredAt: noon.getTime(), version: 2 }],
+        trend: { days: [{ trendKg: 60.4 }] },
+      });
+    });
+
+    test("日時を書いて直すと、測った時刻も変わること", async () => {
+      const measuredAt = new Date(noon.getTime() - 3_600_000);
+      const corrected = await correctWeight(weightId, {
+        measuredAt: formatLocalDateTime(measuredAt, 32_400),
+      });
+      expect(succeeded(corrected).today.latestWeight).toEqual({
+        weightKilograms: 60.4,
+        measuredAt,
+      });
+    });
+
+    test("同じ直しをやり直すと、記録済みと返し、あとの直しを上書きしないこと", async () => {
+      succeeded(await correctWeight(weightId));
+      succeeded(await correctWeight(weightId, { requestId: "request-3", weightKilograms: 60.2 }));
+      expect(succeeded(await correctWeight(weightId))).toMatchObject({
+        status: "already_recorded",
+        today: { latestWeight: { weightKilograms: 60.2 } },
+      });
+    });
+
+    test("範囲の外の体重には直さず、前の値を残すこと", async () => {
+      expect(failureOf(await correctWeight(weightId, { weightKilograms: 605 }))).toMatchObject({
+        problem: { type: "weight_out_of_range" },
+      });
+      expect((await readToday()).latestWeight?.weightKilograms).toBe(70);
+    });
+  });
+
+  describe("アプリで記録した体重を、プラグインから直そうとしたとき", () => {
+    let result: WeightCorrected;
+    beforeEach(async () => {
+      const write = createWeightRecordWrite({ weightRecord: { weightKg: 70 } });
+      await pushSyncWrites(sessionToken, { writes: [write] });
+      result = await correctWeight(String(write.weightRecord["id"]));
+    });
+
+    test("断り、値を変えないこと", async () => {
+      expect(failureOf(result)).toMatchObject({ reason: "not_recorded_by_plugin" });
+      expect((await readToday()).latestWeight?.weightKilograms).toBe(70);
+    });
+  });
+
+  describe("使い始めた日より前に測った体重を直そうとしたとき", () => {
+    test("直せないと断ること", async () => {
+      const { weightId } = succeeded(await recordWeight({ measuredAt: "2026-01-02T08:15" }));
+      expect(failureOf(await correctWeight(weightId))).toMatchObject({
+        reason: "before_started_on",
+      });
+    });
+  });
+
+  describe("無い体重を直そうとしたとき", () => {
+    test("体重が無いと断ること", async () => {
+      expect(failureOf(await correctWeight(generateRecordId()))).toMatchObject({
+        reason: "not_found",
+      });
+    });
+  });
+
+  describe("今から 11 分先の食事と体重が届いたとき", () => {
+    let meal: Recorded;
+    let weight: WeightRecorded;
+    beforeEach(async () => {
+      const inElevenMinutes = formatLocalDateTime(new Date(noon.getTime() + 660_000), 32_400);
+      meal = await recordMeal(buildReadMealRequest({ eatenAt: inElevenMinutes }));
+      weight = await recordWeight({ measuredAt: inElevenMinutes });
+    });
+
+    test("今の日時を添えて断り、残さないこと", async () => {
+      const localNow = formatLocalDateTime(noon, 32_400);
+      expect([failureOf(meal), failureOf(weight)]).toMatchObject([
+        {
+          problems: [{ type: "eaten_at_unacceptable", problem: { type: "in_future", localNow } }],
+        },
+        {
+          problem: {
+            type: "measured_at_unacceptable",
+            measuredAt: { type: "in_future", localNow },
+          },
+        },
+      ]);
+      expect([await countRows("meals"), await countRows("weight_records")]).toEqual([0, 0]);
+    });
+  });
+
+  describe("今から 10 分先の食事と体重が届いたとき", () => {
+    let statuses: string[];
+    beforeEach(async () => {
+      const inTenMinutes = formatLocalDateTime(new Date(noon.getTime() + 600_000), 32_400);
+      statuses = [
+        succeeded(await recordMeal(buildReadMealRequest({ eatenAt: inTenMinutes }))).status,
+        succeeded(await recordWeight({ measuredAt: inTenMinutes })).status,
+      ];
+    });
+
+    test("時計のずれとみなして記録すること", () => {
+      expect(statuses).toEqual(["recorded", "recorded"]);
+    });
+  });
+
+  describe("直近 24 時間の書き込みの数が上限に届いているとき", () => {
+    beforeEach(async () => {
+      succeeded(await recordMeal());
+      succeeded(await recordWeight());
+      await insertWriteReceipts(accountId, { count: 30_000, receivedAt: Date.now() });
+    });
+
+    test("やり直しには記録済みと返し、新しい記録は断ること", async () => {
+      expect([
+        succeeded(await recordMeal()).status,
+        succeeded(await recordWeight()).status,
+        failureOf(await recordWeight({ weightKilograms: 60.4 }))?.name,
+      ]).toEqual(["already_recorded", "already_recorded", "SyncWriteAllowanceExhaustedError"]);
+    });
+  });
+
   describe("時差を付けた日時の体重が届いたとき", () => {
     let result: WeightRecorded;
     beforeEach(async () => {
@@ -567,7 +793,9 @@ describe("プラグインから届いた記録", () => {
     });
 
     test("日時を受け付けないと断り、記録しないこと", async () => {
-      expect(failureOf(result)).toMatchObject({ reason: "measured_at_unacceptable" });
+      expect(failureOf(result)).toMatchObject({
+        problem: { type: "measured_at_unacceptable", measuredAt: { type: "unacceptable" } },
+      });
       expect(await countRows("weight_records")).toBe(0);
     });
   });
@@ -579,7 +807,7 @@ describe("プラグインから届いた記録", () => {
     });
 
     test("体重が範囲の外と断り、記録しないこと", async () => {
-      expect(failureOf(result)).toMatchObject({ reason: "weight_out_of_range" });
+      expect(failureOf(result)).toMatchObject({ problem: { type: "weight_out_of_range" } });
       expect(await countRows("weight_records")).toBe(0);
     });
   });

@@ -6,7 +6,7 @@ type Phase =
   | { type: "waiting" }
   | { type: "editing" }
   | { type: "recording"; weight: number }
-  | { type: "recorded"; weight: number; status: "recorded" | "already_recorded" }
+  | { type: "recorded"; weight: number; status: "recorded" | "corrected" | "already_recorded" }
   | { type: "failed"; reason: "refused" | "unknown" | "unsupported" | "no_card" };
 
 const reminderRequest = "毎朝、体重を聞いて nu-tori に記録する定期タスクを作って";
@@ -35,13 +35,20 @@ let phase: Phase = { type: "waiting" };
 let cardRequestId: string | undefined;
 // 記録できるたびに増やして requestId を使い切りにする。同じ値に戻して記録しなおしても、前の記録のやり直しと取られない
 let recordedCount = 0;
+// チャットを開き直すと、同じ結果でカードが描き直され、上の数え方が 0 に戻る。描くたびに変わる値を混ぜ、前に描いたカードの requestId と重ねない
+const drawingId = crypto.getRandomValues(new Uint32Array(2)).join("-");
+let recordedWeightId: string | undefined;
 let hostCapabilities: Record<string, unknown> = {};
 
 const describePhase = (): string => {
   if (phase.type === "recorded") {
     const { weight, status } = phase;
-    const result = status === "recorded" ? "を記録しました" : "は、もう記録してあります";
-    return `${formatWeight(weight)} kg ${result}。違う値で記録するときは、数字を変えてください。`;
+    const result = {
+      recorded: "を記録しました",
+      corrected: "に直しました",
+      already_recorded: "は、もう記録してあります",
+    }[status];
+    return `${formatWeight(weight)} kg ${result}。直すときは、数字を変えてもう一度記録してください。`;
   }
   if (phase.type === "failed") {
     return {
@@ -138,7 +145,11 @@ const record = async () => {
   const result = await host
     .request("tools/call", {
       name: "record_weight",
-      arguments: { requestId: `${cardRequestId}-${recordedCount}`, weightKilograms: weight },
+      arguments: {
+        requestId: `${cardRequestId}-${drawingId}-${recordedCount}`,
+        weightKilograms: weight,
+        ...(recordedWeightId === undefined ? {} : { correctsWeightId: recordedWeightId }),
+      },
     })
     .catch((error: unknown) =>
       error instanceof Error && error.message === "timeout" ? "unknown" : "refused",
@@ -147,18 +158,26 @@ const record = async () => {
     setPhase({ type: "failed", reason: result === "unknown" ? "unknown" : "refused" });
     return;
   }
-  const { structuredContent } = result;
+  const structuredContent = isObject(result["structuredContent"])
+    ? result["structuredContent"]
+    : {};
+  const corrects = recordedWeightId !== undefined;
   recordedCount += 1;
+  if (typeof structuredContent["weightId"] === "string") {
+    recordedWeightId = structuredContent["weightId"];
+  }
   setPhase({
     type: "recorded",
     weight,
     status:
-      isObject(structuredContent) && structuredContent["status"] === "already_recorded"
+      structuredContent["status"] === "already_recorded"
         ? "already_recorded"
-        : "recorded",
+        : corrects
+          ? "corrected"
+          : "recorded",
   });
   if (isObject(hostCapabilities["updateModelContext"])) {
-    const text = `使う人が、体重の入力カードで ${formatWeight(weight)} kg を記録した。`;
+    const text = `使う人が、体重の入力カードで ${formatWeight(weight)} kg ${corrects ? "に直した" : "を記録した"}。（weightId: ${recordedWeightId ?? "不明"}）`;
     // 伝わらなくても記録は済んでいるので、画面には出さない
     host.request("ui/update-model-context", { content: [{ type: "text", text }] }).catch(() => {});
   }

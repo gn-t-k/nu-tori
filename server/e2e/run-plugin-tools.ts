@@ -68,9 +68,16 @@ export const runPluginTools = async ({
   await callTool("delete_meal", { mealId: recorded.meal.mealId });
   requireEqual("消したあとの食事の数", (await listRecords("meal")).length, 0);
 
-  await callTool("record_weight", { requestId: "local-check-weight", weightKilograms: 60.5 });
+  const { weightId } = recordedWeightSchema.parse(
+    await callTool("record_weight", { requestId: "local-check-weight", weightKilograms: 65 }),
+  );
+  await callTool("record_weight", {
+    requestId: "local-check-weight-correction",
+    weightKilograms: 60.5,
+    correctsWeightId: weightId,
+  });
   requireEqual(
-    "アプリに届いた体重",
+    "アプリに届いた、言い直したあとの体重",
     (await listRecords("weight_record")).map(({ weightKg }) => weightKg),
     [60.5],
   );
@@ -113,6 +120,7 @@ const recordedMealSchema = z.object({
   meal: z.looseObject({ mealId: z.string() }),
 });
 
+const recordedWeightSchema = z.object({ weightId: z.string() });
 const weightSchema = z.object({ weightKilograms: z.number() });
 const weightInputSchema = z.object({ previousWeight: weightSchema });
 const todaySchema = z.object({ latestWeight: weightSchema });

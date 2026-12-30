@@ -231,7 +231,7 @@ describe("プラグインの道具", () => {
         "記録しなかった。次を直して、もう一度送る。",
         expect.stringMatching(/^- eatenAt は、.*2026-12-30T08:15 の形/u),
         "- 料理1「鮭おにぎり」: quantity は 0 より大きい数にする。",
-        "- 料理1「鮭おにぎり」の材料1「ご飯」: grams は 0 より大きい数にする。",
+        "- 料理1「鮭おにぎり」の材料1「ご飯」: grams は 0 より大きく 10000 以下の数にする。",
         expect.stringMatching(
           /^- 料理1「鮭おにぎり」の材料1「ご飯」: 食品番号 99999 は成分表に無い/u,
         ),
@@ -282,14 +282,63 @@ describe("プラグインの道具", () => {
   });
 
   describe("体重を記録したとき", () => {
+    let recorded: Awaited<ReturnType<typeof callPluginTool>>;
     beforeEach(async () => {
-      await callTool("record_weight", { requestId: "weight-1", weightKilograms: 60.5 });
+      recorded = await callTool("record_weight", { requestId: "weight-1", weightKilograms: 60.5 });
     });
 
     test("アプリに届き、今日の状況の最後の体重になること", async () => {
       expect(await pullRecords("weight_record")).toMatchObject([{ weightKg: 60.5 }]);
       expect((await callTool("get_today")).structuredContent).toMatchObject({
         latestWeight: { weightKilograms: 60.5 },
+      });
+    });
+
+    test("返した weightId で言い直すと、その体重を直し、増やさないこと", async () => {
+      const { weightId } = JSON.parse(JSON.stringify(recorded.structuredContent));
+      const corrected = await callTool("record_weight", {
+        requestId: "weight-2",
+        weightKilograms: 60.2,
+        correctsWeightId: weightId,
+      });
+      expect(corrected).toMatchObject({
+        isError: false,
+        structuredContent: { status: "recorded", weightId },
+        text: expect.stringContaining("60.2 kg に直した"),
+      });
+      expect(await pullRecords("weight_record")).toMatchObject([{ weightKg: 60.2 }]);
+    });
+
+    test("無い体重と、ID の形でない値を直そうとすると、体重が無いと伝えること", async () => {
+      const unknownWeight = await callTool("record_weight", {
+        requestId: "weight-2",
+        weightKilograms: 60,
+        correctsWeightId: generateRecordId(),
+      });
+      const malformed = await callTool("record_weight", {
+        requestId: "weight-2",
+        weightKilograms: 60,
+        correctsWeightId: "今朝の体重",
+      });
+      expect([unknownWeight, malformed]).toEqual([
+        expect.objectContaining({
+          isError: true,
+          text: expect.stringContaining("その correctsWeightId の体重は無い"),
+        }),
+        unknownWeight,
+      ]);
+    });
+
+    test("先の日時の体重は、今の日時を伝えて断ること", async () => {
+      expect(
+        await callTool("record_weight", {
+          requestId: "weight-2",
+          weightKilograms: 60,
+          measuredAt: "2099-01-01T08:15",
+        }),
+      ).toMatchObject({
+        isError: true,
+        text: expect.stringMatching(/measuredAt は、今（\d{4}-.+）より先になっている/u),
       });
     });
 

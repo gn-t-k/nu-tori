@@ -17,6 +17,7 @@ public enum AcceptedRange {
     case personalNoteCount
     case personalNoteTotalLength
     case readDishIngredientCount
+    case readFoodGrams
     case sentTextBodyTrimmedLength
     case usualDishMealDishCount
     case weightKilograms
@@ -71,6 +72,9 @@ public enum AcceptedRange {
         case .readDishIngredientCount:
             AcceptedBounds(
                 lowerBound: 1.0, includesLowerBound: true, upperBound: 50.0)
+        case .readFoodGrams:
+            AcceptedBounds(
+                lowerBound: 0.0, includesLowerBound: false, upperBound: 10000.0)
         case .sentTextBodyTrimmedLength:
             AcceptedBounds(
                 lowerBound: 1.0, includesLowerBound: true, upperBound: 500.0)

@@ -127,6 +127,23 @@ export const createLedgerStore = (storage: DurableObjectStorage): LedgerStore<Re
       }
       return { requestLogId: creating.requestLogId, nextPosition: last.position + 1 };
     },
+    isCreatedByPlugin: ({ recordType, recordId }) =>
+      db
+        .select({ id: syncWriteReceipts.id })
+        .from(syncWriteReceipts)
+        .innerJoin(
+          syncPluginRequestLogs,
+          eq(syncPluginRequestLogs.syncRequestLogId, syncWriteReceipts.syncRequestLogId),
+        )
+        .where(
+          and(
+            eq(syncWriteReceipts.recordType, recordType),
+            eq(syncWriteReceipts.recordId, recordId),
+            eq(syncWriteReceipts.kind, "create"),
+            eq(syncWriteReceipts.result, "applied"),
+          ),
+        )
+        .get() !== undefined,
     insertRecordChange: ({ recordType, recordId, writeId }) => {
       const change = db
         .insert(recordChanges)

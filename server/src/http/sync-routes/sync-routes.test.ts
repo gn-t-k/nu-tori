@@ -15,6 +15,8 @@ import { updateWeightRecordWrite } from "../../weight-record/http/testing/update
 import { weightTrendRecordId } from "../../weight-trend/domain/weight-trend-record-id";
 import { app } from "../app";
 import { enableUsageEventSending } from "./testing/enable-usage-event-sending";
+import { insertRequestLog } from "./testing/insert-request-log";
+import { insertWriteReceipts } from "./testing/insert-write-receipts";
 import { pullSyncChanges, type PullResult } from "./testing/pull-sync-changes";
 import { pullSyncHistory, type PullHistoryResult } from "./testing/pull-sync-history";
 import { withoutAccountWideChanges } from "./testing/without-account-wide-changes";
@@ -819,41 +821,4 @@ describe("同期", () => {
   });
 });
 
-const insertRequestLog = (accountId: string, receivedAt: number, id: string) =>
-  runInDurableObject(getAccountDurableObject(env, accountId), (_, state) =>
-    state.storage.sql.exec(
-      `INSERT INTO sync_request_logs
-         (id, device_id, received_at, time_zone, app_version, os_version,
-          pending_write_count, oldest_pending_write_age_seconds, pending_photo_count)
-       VALUES (?, 'device-1', ?, 'Asia/Tokyo', '1.0.0', '26.0', 0, NULL, 0)`,
-      id,
-      receivedAt,
-    ),
-  );
-
 const hour = 60 * 60 * 1000;
-
-const insertWriteReceipts = async (
-  accountId: string,
-  seeded: { count: number; receivedAt: number },
-) => {
-  const requestLogId = generateRecordId();
-  await insertRequestLog(accountId, seeded.receivedAt, requestLogId);
-  await runInDurableObject(getAccountDurableObject(env, accountId), (_, state) => {
-    state.storage.sql.exec(
-      "INSERT INTO sync_push_logs (sync_request_log_id, is_final_batch) VALUES (?, 1)",
-      requestLogId,
-    );
-    state.storage.sql.exec(
-      `WITH RECURSIVE positions (position) AS (
-         SELECT 1 UNION ALL SELECT position + 1 FROM positions WHERE position < ?
-       )
-       INSERT INTO sync_write_receipts
-         (id, sync_request_log_id, position_in_request, kind, record_type, record_id, result)
-       SELECT 'seeded-' || position, ?, position, 'create', 'weight_record', 'record-' || position, 'applied'
-       FROM positions`,
-      seeded.count,
-      requestLogId,
-    );
-  });
-};

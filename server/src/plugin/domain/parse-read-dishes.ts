@@ -101,7 +101,7 @@ const parseIngredient = (
       name: accept(name, isAcceptableLabel("ingredientNameTrimmedLength", name), {
         type: "ingredient_name_out_of_range",
       }),
-      grams: accept(ingredient.grams, isPositive(ingredient.grams), {
+      grams: accept(ingredient.grams, isWithinAcceptedRange("readFoodGrams", ingredient.grams), {
         type: "ingredient_grams_out_of_range",
       }),
       source: parseSource(ingredient.source),
@@ -127,7 +127,7 @@ const parseSource = (
           });
     })
     .with({ type: "nutrition_label" }, ({ basisGrams, nutrients }) =>
-      isPositive(basisGrams)
+      isWithinAcceptedRange("readFoodGrams", basisGrams)
         ? R.pipe(
             parseNutrients(nutrients, basisGrams),
             R.map((parsed) => ({

@@ -268,12 +268,18 @@
   var phase = { type: "waiting" };
   var cardRequestId;
   var recordedCount = 0;
+  var drawingId = crypto.getRandomValues(new Uint32Array(2)).join("-");
+  var recordedWeightId;
   var hostCapabilities = {};
   var describePhase = () => {
     if (phase.type === "recorded") {
       const { weight, status } = phase;
-      const result = status === "recorded" ? "を記録しました" : "は、もう記録してあります";
-      return `${formatWeight(weight)} kg ${result}。違う値で記録するときは、数字を変えてください。`;
+      const result = {
+        recorded: "を記録しました",
+        corrected: "に直しました",
+        already_recorded: "は、もう記録してあります"
+      }[status];
+      return `${formatWeight(weight)} kg ${result}。直すときは、数字を変えてもう一度記録してください。`;
     }
     if (phase.type === "failed") {
       return {
@@ -355,7 +361,11 @@
     setPhase({ type: "recording", weight });
     const result = await host.request("tools/call", {
       name: "record_weight",
-      arguments: { requestId: `${cardRequestId}-${recordedCount}`, weightKilograms: weight }
+      arguments: {
+        requestId: `${cardRequestId}-${drawingId}-${recordedCount}`,
+        weightKilograms: weight,
+        ...recordedWeightId === void 0 ? {} : { correctsWeightId: recordedWeightId }
+      }
     }).catch(
       (error) => error instanceof Error && error.message === "timeout" ? "unknown" : "refused"
     );
@@ -363,15 +373,19 @@
       setPhase({ type: "failed", reason: result === "unknown" ? "unknown" : "refused" });
       return;
     }
-    const { structuredContent } = result;
+    const structuredContent = isObject(result["structuredContent"]) ? result["structuredContent"] : {};
+    const corrects = recordedWeightId !== void 0;
     recordedCount += 1;
+    if (typeof structuredContent["weightId"] === "string") {
+      recordedWeightId = structuredContent["weightId"];
+    }
     setPhase({
       type: "recorded",
       weight,
-      status: isObject(structuredContent) && structuredContent["status"] === "already_recorded" ? "already_recorded" : "recorded"
+      status: structuredContent["status"] === "already_recorded" ? "already_recorded" : corrects ? "corrected" : "recorded"
     });
     if (isObject(hostCapabilities["updateModelContext"])) {
-      const text = `使う人が、体重の入力カードで ${formatWeight(weight)} kg を記録した。`;
+      const text = `使う人が、体重の入力カードで ${formatWeight(weight)} kg ${corrects ? "に直した" : "を記録した"}。（weightId: ${recordedWeightId ?? "不明"}）`;
       host.request("ui/update-model-context", { content: [{ type: "text", text }] }).catch(() => {
       });
     }

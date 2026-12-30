@@ -1,7 +1,7 @@
 import { match, P } from "ts-pattern";
 import acceptedRanges from "../../../../shared/accepted-ranges.json";
 import type { ReadMealProblem } from "../domain/read-meal-unacceptable-error";
-import { localDateTimeRules } from "./local-date-time-schema";
+import { describeRecordedAtProblem } from "./local-date-time-schema";
 
 export const describeReadMealProblem = (problem: ReadMealProblem): string =>
   `${describePlace(problem)}${describeFix(problem)}`;
@@ -22,7 +22,10 @@ const describePlace = (problem: ReadMealProblem): string =>
 
 const describeFix = (problem: ReadMealProblem): string =>
   match(problem)
-    .with({ type: "eaten_at_unacceptable" }, () => `eatenAt は、${localDateTimeRules}。`)
+    .with(
+      { type: "eaten_at_unacceptable" },
+      ({ problem: eatenAt }) => `eatenAt は、${describeRecordedAtProblem(eatenAt)}`,
+    )
     .with(
       { type: "dish_count_out_of_range" },
       () => `dishes は ${describeRange("usualDishMealDishCount")} 件にする。`,
@@ -44,10 +47,10 @@ const describeFix = (problem: ReadMealProblem): string =>
       { type: "ingredient_name_out_of_range" },
       () => `name は ${describeRange("ingredientNameTrimmedLength")} 文字にする。`,
     )
-    .with({ type: "ingredient_grams_out_of_range" }, () => "grams は 0 より大きい数にする。")
+    .with({ type: "ingredient_grams_out_of_range" }, () => `grams は ${gramsRange}にする。`)
     .with(
       { type: "label_basis_grams_out_of_range" },
-      () => "basisGrams は、表示の値が何 g 分かを、0 より大きい数で書く。",
+      () => `basisGrams は、表示の値が何 g 分かを、${gramsRange}で書く。`,
     )
     .with({ type: "nutrients_missing" }, () => "栄養の値を1つ以上書く。")
     .with(
@@ -61,6 +64,8 @@ const describeFix = (problem: ReadMealProblem): string =>
         `${nutrients.join("、")} が、その重さの食べ物ではありえない値になっている。0 以上か、何 g 分の値かを確かめて直す。`,
     )
     .exhaustive();
+
+const gramsRange = `0 より大きく ${acceptedRanges.readFoodGrams.maximum} 以下の数`;
 
 const describeRange = (
   range:

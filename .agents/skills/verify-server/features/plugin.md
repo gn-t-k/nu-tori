@@ -10,7 +10,7 @@
 - `plugin-account-deleted` アカウントを消すと、期限の残ったトークンでもつながらない
 - `plugin-record-meal` 読み取り済みの食事を記録する
 - `plugin-delete-meal` プラグインで記録した食事を消す
-- `plugin-record-weight` 体重を記録する
+- `plugin-record-weight` 体重を記録し、言い直したら直す
 - `plugin-today` 今日の状況を読む
 - `plugin-keeps-app-reports` プラグインを使っても、アプリの食後のひとことと、たまった書き込みの報告が変わらない
 - `plugin-closed` `SERVES_PLUGIN` が偽の環境では、プラグインの経路がすべて 404
@@ -35,9 +35,9 @@ Preconditions:
 
 - **見つけるところから、消して断られるところまで。** `(. "$run/run.env"; cd server && E2E_BASE_URL="$BASE_URL" E2E_SIGN_IN_SECRET="$E2E_SIGN_IN_SECRET" pnpm exec tsx e2e/cli/connect-plugin.ts)` を回す。段ごとに1行出て、`initialize` の `serverInfo.name` が `nu-tori`、最後の行が `アカウントを消したあと、同じトークンが 401 になった`、終了コードが 0。同意のページに相手のホスト・規約・ポリシーが出て、許すと道具の一覧が読める。許す前と、退会のあとは 401
 - **食事を記録して消す。** 同じ道具の続きで通る。返事に栄養の合計と今日の残りがある。`/v1/sync/pull` に、推定済みの食事・料理・材料が届き、`entryMethod` は `usual_dish`。同じ要求のやり直しで増えない。`delete_meal` のあとに取りに行くと食事が消えている
-- **体重を記録する。** 同じ道具の続きで通る。取りに行くと体重の記録があり、`get_today` の最後の体重が変わる。ここまでが通ると `道具で記録した食事と体重がアプリに届き、消した食事が消えた` が出る
-- **体重の入力カード。** `node .agents/skills/verify-server/scripts/weight-card.js <画像を置くフォルダ>` を回す（サーバーは要らない）。偽のホストの中でカードを開き、入力・記録・失敗からのやり直し・毎朝の頼みを押す。どの行も `ok` で、終了コードが 0。画像は明るい・暗い配色とスマホの幅
-- **断る要求と、開いていない環境。** 手元のサーバーでは通さず、`cd server && pnpm exec vitest run src/plugin src/http/plugin-routes src/durable-object/plugin-records.test.ts` で見る。同じ `requestId` で中身が違えば2つ目になる。無い食品番号と範囲の外の量は、直し方のわかる失敗になり、何も残らない。写真の食事の ID では消えない。アプリで記録した食事も `get_today` に入る。`SERVES_PLUGIN` が偽なら 404
+- **体重を記録する。** 同じ道具の続きで通る。記録したあと、返った `weightId` を `correctsWeightId` に渡して直す。取りに行くと直した値の体重の記録が1つだけあり、`get_today` の最後の体重が変わる。ここまでが通ると `道具で記録した食事と体重がアプリに届き、消した食事が消えた` が出る
+- **体重の入力カード。** `node .agents/skills/verify-server/scripts/weight-card.js <画像を置くフォルダ>` を回す（サーバーは要らない）。偽のホストの中でカードを開き、入力・記録・直し・失敗からのやり直し・描き直し・毎朝の頼みを押す。どの行も `ok` で、終了コードが 0。画像は明るい・暗い配色とスマホの幅
+- **断る要求と、開いていない環境。** 手元のサーバーでは通さず、`cd server && pnpm exec vitest run src/plugin src/http/plugin-routes src/durable-object/plugin-records.test.ts` で見る。同じ `requestId` で中身が違えば2つ目になる。無い食品番号、範囲の外の量、10分より先の日時は、直し方のわかる失敗になり、何も残らない。写真の食事の ID では消えず、アプリで記録した体重は直せない。許しを取り消してつなぎ直しても、前のトークンは 401。アプリで記録した食事も `get_today` に入る。`SERVES_PLUGIN` が偽なら 404
 
 ## Gotchas
 

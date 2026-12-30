@@ -392,6 +392,13 @@ describe("Claude につなぐ", () => {
     let signedIn: Awaited<ReturnType<typeof signInTestAccount>>;
     beforeEach(async () => {
       signedIn = await signInTestAccount(appleUserId);
+      // 引き換える前の認可コードを残す
+      const browser = createPluginBrowser();
+      await signInOnPlugin(browser, readRedirect(await requestAuthorization(browser, claude)));
+    });
+
+    test("認可コードが、アカウントの行として残っていること", async () => {
+      expect(await countAuthorizationRows(signedIn.accountId)).toMatchObject({ codes: 1 });
     });
 
     test("同じアカウントになり、規約への同意が残っていること", async () => {
@@ -420,7 +427,7 @@ describe("Claude につなぐ", () => {
           `resource_metadata="${pluginOrigin}/.well-known/oauth-protected-resource/plugin/mcp"`,
         ),
         refreshed: 400,
-        rows: { consents: 0, refreshTokens: 0, accessTokens: 0, sessions: 0 },
+        rows: { consents: 0, refreshTokens: 0, accessTokens: 0, sessions: 0, codes: 0 },
       });
     });
 
@@ -442,7 +449,7 @@ describe("Claude につなぐ", () => {
         rows: await countAuthorizationRows(signedIn.accountId),
       }).toEqual({
         called: 401,
-        rows: { consents: 0, refreshTokens: 0, accessTokens: 0, sessions: 0 },
+        rows: { consents: 0, refreshTokens: 0, accessTokens: 0, sessions: 0, codes: 0 },
       });
     });
   });
@@ -561,6 +568,40 @@ describe("認可コードを引き換える", () => {
   });
 });
 
+describe("Apple への同意を取り消したあとに、つなぎ直す", () => {
+  let before: Awaited<ReturnType<typeof connectPlugin>>;
+  let after: typeof before;
+  beforeEach(async () => {
+    const appleUserId = generateRecordId();
+    mockPluginExternalEndpointsOk(appleUserId);
+    vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-10-01T03:00:00.900Z") });
+    before = await connectPlugin(claude);
+    vi.setSystemTime(new Date("2026-10-01T03:01:00.900Z"));
+    await app.request(
+      "/v1/apple-server-notifications",
+      {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          payload: await signAppleServerNotification({ appleUserId, type: "consent-revoked" }),
+        }),
+      },
+      env,
+    );
+    after = await connectPlugin(claude);
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  test("取り消す前のアクセストークンを断り、同意と同じ秒に出たトークンは通すこと", async () => {
+    expect([
+      (await callPluginMcp(before.access_token, "tools/list")).status,
+      (await callPluginMcp(after.access_token, "tools/list")).status,
+    ]).toEqual([401, 200]);
+  });
+});
+
 describe("もう使い始めているアカウントでつなぐ", () => {
   let signedIn: Awaited<ReturnType<typeof signInTestAccount>>;
   beforeEach(async () => {
@@ -671,6 +712,7 @@ const signAccessToken = async (accountId: string, claims: Record<string, unknown
         azp: claude.clientId,
         client_id: claude.clientId,
         scope: "records offline_access",
+        iat: Math.floor(Date.now() / 1000),
         ...claims,
       },
     },
@@ -692,7 +734,8 @@ const countAuthorizationRows = (accountId: string) =>
        (SELECT COUNT(*) FROM "oauthConsent" WHERE "userId" = ?1) AS consents,
        (SELECT COUNT(*) FROM "oauthRefreshToken" WHERE "userId" = ?1) AS refreshTokens,
        (SELECT COUNT(*) FROM "oauthAccessToken" WHERE "userId" = ?1) AS accessTokens,
-       (SELECT COUNT(*) FROM "pluginSession" WHERE "userId" = ?1) AS sessions`,
+       (SELECT COUNT(*) FROM "pluginSession" WHERE "userId" = ?1) AS sessions,
+       (SELECT COUNT(*) FROM verification WHERE value LIKE '%' || ?1 || '%') AS codes`,
   )
     .bind(accountId)
     .first();

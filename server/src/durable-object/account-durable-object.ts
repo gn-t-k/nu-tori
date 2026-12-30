@@ -71,6 +71,15 @@ export const AccountDurableObject = instrumentDurableObjectWithSentry(
       );
     }
 
+    async correctPluginWeight(
+      request: Parameters<typeof accountRequests.correctPluginWeight>[1],
+      now: Date,
+    ) {
+      return this.answerWithRequestLog((stores) =>
+        accountRequests.correctPluginWeight(stores, request, now),
+      );
+    }
+
     async deleteReadMeal(request: Parameters<typeof accountRequests.deleteReadMeal>[1], now: Date) {
       return this.answerWithRequestLog((stores) =>
         accountRequests.deleteReadMeal(stores, request, now),

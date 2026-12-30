@@ -37,6 +37,7 @@ export type LedgerStore<TRecordType extends string> = {
     requestLogId: string;
     nextPosition: number;
   };
+  isCreatedByPlugin: (target: RecordChangeTarget<TRecordType>) => boolean;
   insertRecordChange: (change: {
     recordType: TRecordType;
     recordId: RecordId;

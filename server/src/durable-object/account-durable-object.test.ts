@@ -441,6 +441,18 @@ const callRecordPluginWeight = (target: AccountIdOrInstance) =>
     new Date(),
   );
 
+const callCorrectPluginWeight = (target: AccountIdOrInstance) =>
+  stubOf(target).correctPluginWeight(
+    {
+      clientId: "client-1",
+      requestId: "request-1",
+      weightKilograms: 60,
+      measuredAt: undefined,
+      correctsWeightId: generateRecordId(),
+    },
+    new Date(),
+  );
+
 const callDeleteReadMeal = (target: AccountIdOrInstance) =>
   stubOf(target).deleteReadMeal({ clientId: "client-1", mealId: generateRecordId() }, new Date());
 
@@ -553,6 +565,7 @@ const requestCalls = {
   pushSyncWrites: { name: "送る要求", call: callPushSyncWrites },
   recordReadMeal: { name: "読み取り済みの食事を記録する要求", call: callRecordReadMeal },
   recordPluginWeight: { name: "プラグインの体重の要求", call: callRecordPluginWeight },
+  correctPluginWeight: { name: "プラグインの体重を直す要求", call: callCorrectPluginWeight },
   deleteReadMeal: { name: "読み取り済みの食事を消す要求", call: callDeleteReadMeal },
   readToday: { name: "今日の状況を読む要求", call: callReadToday },
   pullSyncChanges: { name: "取りに行く要求", call: callPullSyncChanges },
