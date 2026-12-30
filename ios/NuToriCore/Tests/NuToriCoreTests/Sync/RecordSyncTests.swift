@@ -104,6 +104,29 @@ struct RecordSyncTests {
         }
     }
 
+    @Suite("読める種類が増えて、前からの記録を取りに行くとき")
+    struct PullingAwaitedHistory {
+        @Test("同期の始めと終わりのほかに、取りに行く前にも、送り待ちの見え方を画面に伝えること")
+        func reflectsPendingBeforeHistory() async throws {
+            let clock = SteppingClock()
+            let device = try RecordSyncDevice(
+                clock: clock,
+                server: .passing(
+                    .init(
+                        records: [.goal(try .maintaining(id: UUID()))],
+                        startedOn: RecordSyncDevice.startedOn),
+                    clock: clock),
+                goals: [],
+                stateBeforeUpdate: (
+                    1, RecordKindRegistry<RecordCacheMock>.ok().names.subtracting([.goal])
+                ))
+
+            _ = try await device.recordSync.sync()
+
+            #expect(device.reflection.appearances.count == 3)
+        }
+    }
+
     @Suite("同期が動いているあいだに、もう一度同期を呼んだとき")
     struct SyncWhileInFlight {
         let device: RecordSyncDevice

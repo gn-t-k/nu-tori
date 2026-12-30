@@ -467,7 +467,8 @@ extension SyncEngineTests {
                     historyPages: [
                         """
                         {"changes":[\(writtenMealChange(mealId: mealId, sentTextId: UUID()))],
-                         "nextBeforeSequence":null}
+                         "nextBeforeSequence":null,
+                         "newestSequence":0,"completeFrom":null,"startedOn":null}
                         """
                     ])
                 engine = .fixture(

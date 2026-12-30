@@ -57,6 +57,7 @@
             case loading
             case firstDay
             case unrecordedToday
+            case earlierDaysAwaited
             case recordedToday
             case startedDayUndecided
             case rejected
@@ -76,7 +77,8 @@
                     weeklyReviews.map(\.effectiveDay).max().map {
                         [.sample(.lunch, askedDay: $0, answer: nil)]
                     } ?? []
-                case .loading, .firstDay, .unrecordedToday, .recordedToday, .startedDayUndecided,
+                case .loading, .firstDay, .unrecordedToday, .earlierDaysAwaited, .recordedToday,
+                    .startedDayUndecided,
                     .rejected, .meals, .goalDecided, .awaitingNotice, .answeredNotice,
                     .undelivered, .writtenMeals, .subscriptionExpired, .mealFeedback:
                     []
@@ -89,7 +91,8 @@
                     .regular(
                         freeTrial: .available(lastDay: CalendarDay.sampleToday.advanced(by: -1)),
                         subscription: .none)
-                case .loading, .firstDay, .unrecordedToday, .recordedToday, .startedDayUndecided,
+                case .loading, .firstDay, .unrecordedToday, .earlierDaysAwaited, .recordedToday,
+                    .startedDayUndecided,
                     .rejected, .meals, .goalDecided, .awaitingNotice, .answeredNotice,
                     .undelivered, .writtenMeals, .weeklyReviewed, .mealFeedback:
                     nil
@@ -114,6 +117,10 @@
             var initialPull: TimelineSnapshot.InitialPull {
                 switch self {
                 case .loading: .inProgress
+                case .earlierDaysAwaited:
+                    .recentDays(
+                        completeFrom: CalendarDay.sampleToday.advanced(by: -1),
+                        startedDay: Self.startedDay)
                 case .firstDay: .completed(startedDay: .sampleToday)
                 case .unrecordedToday, .recordedToday, .rejected, .meals, .goalDecided,
                     .awaitingNotice,
@@ -129,7 +136,8 @@
             var records: [WeightRecord] {
                 switch self {
                 case .loading, .firstDay: []
-                case .unrecordedToday, .startedDayUndecided, .awaitingNotice, .subscriptionExpired:
+                case .unrecordedToday, .earlierDaysAwaited, .startedDayUndecided, .awaitingNotice,
+                    .subscriptionExpired:
                     Self.pastRecords
                 case .recordedToday, .meals, .goalDecided, .writtenMeals, .mealFeedback:
                     Self.pastRecords + [.sample(71.8, on: .sampleToday, at: 7, 5, from: .manual)]
@@ -143,7 +151,8 @@
 
             var rejectedLines: [RejectedLine] {
                 switch self {
-                case .loading, .firstDay, .unrecordedToday, .recordedToday, .startedDayUndecided,
+                case .loading, .firstDay, .unrecordedToday, .earlierDaysAwaited, .recordedToday,
+                    .startedDayUndecided,
                     .meals, .goalDecided, .awaitingNotice, .answeredNotice, .undelivered,
                     .writtenMeals, .weeklyReviewed, .subscriptionExpired, .mealFeedback:
                     []
@@ -171,7 +180,8 @@
 
             var meals: [MealCard] {
                 switch self {
-                case .loading, .firstDay, .unrecordedToday, .recordedToday, .startedDayUndecided,
+                case .loading, .firstDay, .unrecordedToday, .earlierDaysAwaited, .recordedToday,
+                    .startedDayUndecided,
                     .rejected, .awaitingNotice, .answeredNotice:
                     []
                 case .weeklyReviewed: MealCard.sampleWeeklyReviewedWeek
@@ -219,7 +229,8 @@
 
             var conversation: Timeline.Conversation {
                 switch self {
-                case .loading, .firstDay, .unrecordedToday, .recordedToday, .startedDayUndecided,
+                case .loading, .firstDay, .unrecordedToday, .earlierDaysAwaited, .recordedToday,
+                    .startedDayUndecided,
                     .rejected, .meals, .goalDecided, .awaitingNotice, .answeredNotice, .undelivered,
                     .weeklyReviewed, .subscriptionExpired, .mealFeedback:
                     .none
@@ -248,7 +259,8 @@
 
             var notices: [Notice] {
                 switch self {
-                case .loading, .unrecordedToday, .recordedToday, .startedDayUndecided,
+                case .loading, .unrecordedToday, .earlierDaysAwaited, .recordedToday,
+                    .startedDayUndecided,
                     .rejected, .meals, .undelivered, .writtenMeals, .weeklyReviewed,
                     .subscriptionExpired, .mealFeedback:
                     []
@@ -274,7 +286,8 @@
                 switch self {
                 case .goalDecided: [Self.goal]
                 case .weeklyReviewed: [Goal.sampleWeeklyReviewed]
-                case .loading, .firstDay, .unrecordedToday, .recordedToday, .startedDayUndecided,
+                case .loading, .firstDay, .unrecordedToday, .earlierDaysAwaited, .recordedToday,
+                    .startedDayUndecided,
                     .rejected, .meals, .awaitingNotice, .answeredNotice, .undelivered,
                     .writtenMeals, .subscriptionExpired, .mealFeedback:
                     []
@@ -286,7 +299,8 @@
                 case .goalDecided: [.sample(for: Self.goal)]
                 case .weeklyReviewed:
                     [DailyGuide.sampleFirst, DailyGuide.sampleReviewed]
-                case .loading, .firstDay, .unrecordedToday, .recordedToday, .startedDayUndecided,
+                case .loading, .firstDay, .unrecordedToday, .earlierDaysAwaited, .recordedToday,
+                    .startedDayUndecided,
                     .rejected, .meals, .awaitingNotice, .answeredNotice, .undelivered,
                     .writtenMeals, .subscriptionExpired, .mealFeedback:
                     []
@@ -297,7 +311,8 @@
 
             var undeliveredRecords: UndeliveredRecords {
                 switch self {
-                case .loading, .firstDay, .unrecordedToday, .recordedToday, .startedDayUndecided,
+                case .loading, .firstDay, .unrecordedToday, .earlierDaysAwaited, .recordedToday,
+                    .startedDayUndecided,
                     .rejected, .meals, .goalDecided, .awaitingNotice, .answeredNotice,
                     .writtenMeals, .weeklyReviewed, .subscriptionExpired, .mealFeedback:
                     .none

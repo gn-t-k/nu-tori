@@ -307,7 +307,10 @@
                 changes: try page.map {
                     try Components.Schemas.SyncChange($0.change, sequence: $0.sequence)
                 },
-                nextBeforeSequence: page.count < entries.count ? page.last?.sequence : nil
+                nextBeforeSequence: page.count < entries.count ? page.last?.sequence : nil,
+                newestSequence: ledger.withLock { $0.newestSequence },
+                completeFrom: nil,
+                startedOn: scenario.startedOn
             )
         }
 
@@ -352,7 +355,7 @@
         }
 
         private struct Ledger {
-            private var sequence = 0
+            private(set) var newestSequence = 0
             private var entries: [RecordKey: Entry] = [:]
             private var estimatingMeals: [EstimatingMeal] = []
             private var eatenAtCorrectedMealIds: Set<UUID> = []
@@ -398,8 +401,8 @@
             }
 
             mutating func put(_ change: SyncChange) {
-                sequence += 1
-                entries[change.recordKey] = Entry(sequence: sequence, change: change)
+                newestSequence += 1
+                entries[change.recordKey] = Entry(sequence: newestSequence, change: change)
                 if case .mealFeedback(let feedback) = change, feedback.asksSetting {
                     hasAskedMealFeedbackSetting = true
                 }

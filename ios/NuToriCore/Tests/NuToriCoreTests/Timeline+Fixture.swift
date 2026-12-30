@@ -16,7 +16,7 @@ extension Timeline {
                 notices: notices, usualWeighingTime: usualWeighingTime, undelivered: undelivered,
                 conversation: conversation, subscriptionNotices: subscriptionNotices,
                 mealFeedbacks: mealFeedbacks, personalNoteReadings: [], reminderGuides: [],
-                missingMealQuestions: missingMealQuestions),
+                missingMealQuestions: missingMealQuestions, hasAllRecords: true),
             firstDay: firstDay, today: today)
     }
 }

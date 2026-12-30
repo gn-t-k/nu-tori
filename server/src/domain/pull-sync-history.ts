@@ -1,3 +1,5 @@
+import { addDays } from "./add-days";
+import { computeCalendarDayInTimeZone } from "./compute-calendar-day-in-time-zone";
 import { createRecordLedger } from "./create-record-ledger";
 import { isTimeZoneName } from "./is-time-zone-name";
 import type { RecordKindStores } from "./record-kind-stores";
@@ -15,11 +17,29 @@ export const pullSyncHistory = (
     timeZone: string;
     receivedAt: Date;
   },
-): { changes: SyncChange[]; nextBeforeSequence: number | undefined } =>
-  createRecordLedger(ledgerStore, stores, {
+): {
+  changes: SyncChange[];
+  nextBeforeSequence: number | undefined;
+  newestSequence: number;
+  completeFrom: string | undefined;
+  startedOn: string | undefined;
+} => {
+  const timeZone = isTimeZoneName(request.timeZone) ? request.timeZone : undefined;
+  const { restReceivedBy, ...pulled } = createRecordLedger(ledgerStore, stores, {
     receivedAt: request.receivedAt,
-    timeZone: isTimeZoneName(request.timeZone) ? request.timeZone : undefined,
+    timeZone,
   }).pullHistory({
     recordTypes: recordTypes.filter((recordType) => request.kinds.includes(recordType)),
     beforeSequence: request.beforeSequence,
   });
+  return {
+    ...pulled,
+    startedOn: stores.firstSignIn.findStartedOn(),
+    completeFrom:
+      restReceivedBy === undefined || timeZone === undefined
+        ? undefined
+        : addDays(computeCalendarDayInTimeZone(restReceivedBy, timeZone), daysUntilSurelyComplete),
+  };
+};
+
+const daysUntilSurelyComplete = 2;

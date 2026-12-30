@@ -76,7 +76,7 @@ extension SyncEngineTests {
         func pullsAndFinishes() async throws {
             let result = try await engine.sync()
 
-            #expect(transport.requests.map(\.request.method) == [.post, .get])
+            #expect(transport.requests.map(\.request.method) == [.post, .get, .get])
             #expect(result == SyncResult(rejectedWrites: [], ending: .finished))
         }
     }

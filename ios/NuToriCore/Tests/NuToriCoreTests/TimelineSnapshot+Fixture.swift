@@ -6,7 +6,8 @@ extension TimelineSnapshot {
     static func fixture(
         weightRecords: [WeightRecord] = [], meals: [MealCard] = [],
         usualDishes: UsualDishes? = nil, notices: [Notice] = [], goals: [Goal] = [],
-        dailyGuides: [DailyGuide] = [], mealFeedbacks: [MealFeedback] = [],
+        dailyGuides: [DailyGuide] = [], weeklyReviews: [WeeklyReview] = [],
+        mealFeedbacks: [MealFeedback] = [],
         showsMealFeedback: Bool? = nil, amountQuestions: [AmountQuestion] = [],
         subscriptionStatus: SubscriptionStatus? = nil,
         conversation: Timeline.Conversation = .none,
@@ -22,7 +23,7 @@ extension TimelineSnapshot {
             rejectedLines: [], meals: meals, usualDishes: usualDishes, notices: notices,
             usualWeighingTime: nil,
             goals: goals,
-            dailyGuides: dailyGuides, weeklyReviews: [], expenditureEstimates: [],
+            dailyGuides: dailyGuides, weeklyReviews: weeklyReviews, expenditureEstimates: [],
             subscriptionStatus: subscriptionStatus, undelivered: .none, conversation: conversation,
             mealFeedbacks: mealFeedbacks, showsMealFeedback: showsMealFeedback,
             amountQuestions: amountQuestions, missingMealQuestions: [],

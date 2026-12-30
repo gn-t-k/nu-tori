@@ -93,7 +93,13 @@ const spyOnAccountRequests = (
       requestLog,
     }),
     pullSyncHistory: vi.spyOn(accountRequests, "pullSyncHistory").mockReturnValue({
-      result: { changes: [], nextBeforeSequence: undefined },
+      result: {
+        changes: [],
+        nextBeforeSequence: undefined,
+        newestSequence: 0,
+        completeFrom: undefined,
+        startedOn: undefined,
+      },
       usageEvents: [],
     }),
     receiveMealPhoto: vi

@@ -46,10 +46,12 @@ extension Timeline {
                         CalendarDay(containing: latest.reviewedAt, in: latest.timeZone), firstDay))
             }
             .sorted { $0.card.review.effectiveDay < $1.card.review.effectiveDay }
-        if let index = items.firstIndex(where: {
-            AppStoreRatingGuide.isDue(
-                at: $0.card.review, firstDay: firstDay, mealDays: mealDays)
-        }) {
+        if input.hasAllRecords,
+            let index = items.firstIndex(where: {
+                AppStoreRatingGuide.isDue(
+                    at: $0.card.review, firstDay: firstDay, mealDays: mealDays)
+            })
+        {
             items[index].asksForRating = true
         }
         return items

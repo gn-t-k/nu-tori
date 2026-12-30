@@ -118,7 +118,8 @@ extension HealthSyncEngineTests {
             let engine: HealthSyncEngine
 
             init() throws {
-                let store = try SyncBoxMock<RecordCacheMock>.ok()
+                let store = try SyncBoxMock<RecordCacheMock>.ok(
+                    state: .fixture(hasCompletedInitialPull: true))
                 try store.cache.putMeal(status: .noDishes)
                 store.cache.putDish(version: 2, energyKcal: 200)
                 store.cache.write(.estimated, forDishId: DishNutrition.dishId)
@@ -140,7 +141,8 @@ extension HealthSyncEngineTests {
             let engine: HealthSyncEngine
 
             init() throws {
-                let store = try SyncBoxMock<RecordCacheMock>.ok()
+                let store = try SyncBoxMock<RecordCacheMock>.ok(
+                    state: .fixture(hasCompletedInitialPull: true))
                 try store.cache.putMeal(status: .failed)
                 store.cache.putDish(version: 2, energyKcal: 200)
                 store.cache.write(.estimated, forDishId: DishNutrition.dishId)
@@ -185,7 +187,7 @@ extension HealthSyncEngineTests {
             let engine: HealthSyncEngine
 
             init() async throws {
-                store = try .ok()
+                store = try .ok(state: .fixture(hasCompletedInitialPull: true))
                 try store.cache.putMeal(status: .noDishes)
                 store.cache.upsert(
                     Dish.fixture(

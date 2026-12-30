@@ -106,9 +106,9 @@ nonisolated final class SwiftDataSyncStore: SyncBox, RecordCacheReading, HealthS
     }
 
     func apply(_ result: SyncBoxResult, showingOnly kinds: Set<RecordKindName>) async throws {
-        try await savePage(result)
         let changed = Set(result.kindChanges.map(\.kind))
         await timelineCache.hold(changed.subtracting(kinds))
+        try await savePage(result)
         let shown = changed.intersection(kinds)
         guard !shown.isEmpty else { return }
         await timelineCache.refresh(shown, from: self)

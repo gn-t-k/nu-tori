@@ -73,31 +73,20 @@ public actor SyncEngine {
         )
     }
 
-    public func sync() async throws -> SyncResult {
+    public func sync(
+        beforeAwaitedHistory: @Sendable () async -> Void = {}
+    ) async throws -> SyncResult {
         var rejectedWrites: [RejectedWrite] = []
-        var awaitingPullWriteIds: [UUID] = []
-        let stoppedBy: SyncResult.StopReason?
-        if let pushStop = try await pushPendingWrites(
-            collectingRejectionsIn: &rejectedWrites, awaitingPullIn: &awaitingPullWriteIds)
-        {
-            stoppedBy = pushStop
-        } else {
-            let pullStop = try await pullChanges()
-            if pullStop == nil, !awaitingPullWriteIds.isEmpty {
-                try await errorReporting.reportingCacheSaveFailure {
-                    try await store.apply(SyncBoxResult(resolvedWriteIds: awaitingPullWriteIds))
-                }
-            }
-            if let pullStop {
-                stoppedBy = pullStop
-            } else {
-                stoppedBy = try await pullAwaitedHistory()
+        while true {
+            switch try await syncRound(
+                beforeAwaitedHistory: beforeAwaitedHistory, collectingRejectionsIn: &rejectedWrites)
+            {
+            case .ended(let ending):
+                return SyncResult(rejectedWrites: rejectedWrites, ending: ending)
+            case .interruptedByNewWrites:
+                continue
             }
         }
-        return SyncResult(
-            rejectedWrites: rejectedWrites,
-            ending: stoppedBy.map { .stopped($0) } ?? .finished
-        )
     }
 
     public struct UnknownRecordError: Error, Equatable {
@@ -264,6 +253,49 @@ public actor SyncEngine {
         }
     }
 
+    private enum Round {
+        case ended(SyncResult.Ending)
+        case interruptedByNewWrites
+    }
+
+    private func syncRound(
+        beforeAwaitedHistory: @Sendable () async -> Void,
+        collectingRejectionsIn rejectedWrites: inout [RejectedWrite]
+    ) async throws -> Round {
+        var awaitingPullWriteIds: [UUID] = []
+        let writeIdsAtStart = Set(try await store.pendingEntries().map(\.writeId))
+        if let stop = try await pushPendingWrites(
+            collectingRejectionsIn: &rejectedWrites, awaitingPullIn: &awaitingPullWriteIds)
+        {
+            return .ended(.stopped(stop))
+        }
+        if let stop = try await pullHistoryNeededOnEveryDay() {
+            return .ended(.stopped(stop))
+        }
+        if let stop = try await pullChanges() {
+            return .ended(.stopped(stop))
+        }
+        if !awaitingPullWriteIds.isEmpty {
+            try await errorReporting.reportingCacheSaveFailure {
+                try await store.apply(SyncBoxResult(resolvedWriteIds: awaitingPullWriteIds))
+            }
+        }
+        if try await store.syncState()?.awaitedHistory != nil {
+            await beforeAwaitedHistory()
+        }
+        if let interruption = try await pullAwaitedHistory(
+            interruptedByWritesNotIn: writeIdsAtStart)
+        {
+            return interruption
+        }
+        if try await store.syncState()?.hasCompletedInitialPull == false,
+            let stop = try await pullChanges()
+        {
+            return .ended(.stopped(stop))
+        }
+        return .ended(.finished)
+    }
+
     private func pullChanges() async throws -> SyncResult.StopReason? {
         try await showingHeldAtEnd {
             var state = try await syncStateReadingCurrentKinds()
@@ -297,29 +329,41 @@ public actor SyncEngine {
         }
     }
 
-    private func pullAwaitedHistory() async throws -> SyncResult.StopReason? {
+    private func pullHistoryNeededOnEveryDay() async throws -> SyncResult.StopReason? {
+        var state = try await syncStateReadingCurrentKinds()
+        guard state.awaitsKindsNeededOnEveryDay else { return nil }
+        return try await showingHeldAtEnd {
+            while state.awaitsKindsNeededOnEveryDay {
+                if let stop = try await pullHistoryPage(advancing: &state) {
+                    return stop
+                }
+            }
+            return nil
+        }
+    }
+
+    private func pullAwaitedHistory(
+        interruptedByWritesNotIn writeIdsAtStart: Set<UUID>
+    ) async throws -> Round? {
         guard var state = try await store.syncState(), state.awaitedHistory != nil else {
             return nil
         }
         return try await showingHeldAtEnd {
-            while let awaited = state.awaitedHistory {
-                let pull = try await pulling {
-                    try await client.pullSyncHistory(
-                        kinds: awaited.kinds.sorted().map(\.serverName),
-                        beforeSequence: awaited.beforeSequence, timeZone: timeZone())
+            var recentPageCount = 0
+            while state.awaitedHistory != nil {
+                if let stop = try await pullHistoryPage(advancing: &state) {
+                    return .ended(.stopped(stop))
                 }
-                switch pull {
-                case .answered(.pulled(let page)):
-                    state = state.pulled(page, of: awaited.kinds)
-                    try await apply(page.changes, movingTo: state, showingOnly: [])
-                case .answered(.badRequest):
-                    return .badRequest
-                case .answered(.sessionExpired):
-                    return .sessionExpired
-                case .answered(.rateLimited):
-                    return .rateLimited
-                case .stopped(let reason):
-                    return reason
+                if !state.hasCompletedInitialPull, state.completeFrom != nil {
+                    recentPageCount += 1
+                    if Self.isDoublingCount(recentPageCount) {
+                        await store.showHeld()
+                    }
+                }
+                if try await store.pendingEntries().contains(where: {
+                    !writeIdsAtStart.contains($0.writeId)
+                }) {
+                    return .interruptedByNewWrites
                 }
             }
             exportNutritionToHealth()
@@ -327,9 +371,38 @@ public actor SyncEngine {
         }
     }
 
-    private func showingHeldAtEnd(
-        _ pull: () async throws -> SyncResult.StopReason?
+    private func pullHistoryPage(
+        advancing state: inout SyncState
     ) async throws -> SyncResult.StopReason? {
+        let kinds = state.nextHistoryKinds.sorted().map(\.serverName)
+        let beforeSequence = state.awaitedHistory?.beforeSequence
+        let pull = try await pulling {
+            try await client.pullSyncHistory(
+                kinds: kinds, beforeSequence: beforeSequence, timeZone: timeZone())
+        }
+        switch pull {
+        case .answered(.pulled(let page)):
+            state = state.pulled(page)
+            try await apply(page.changes, movingTo: state, showingOnly: [])
+            return nil
+        case .answered(.badRequest):
+            return .badRequest
+        case .answered(.sessionExpired):
+            return .sessionExpired
+        case .answered(.rateLimited):
+            return .rateLimited
+        case .stopped(let reason):
+            return reason
+        }
+    }
+
+    private static func isDoublingCount(_ count: Int) -> Bool {
+        count.nonzeroBitCount == 1
+    }
+
+    private func showingHeldAtEnd<Interruption>(
+        _ pull: () async throws -> Interruption?
+    ) async throws -> Interruption? {
         do {
             let stoppedBy = try await pull()
             await store.showHeld()
@@ -385,12 +458,7 @@ public actor SyncEngine {
 
     private func syncStateReadingCurrentKinds() async throws -> SyncState {
         guard let saved = try await store.syncState() else {
-            return SyncState(
-                afterSequence: 0,
-                hasCompletedInitialPull: false,
-                readableKinds: readableKinds,
-                startedOn: nil, awaitedHistory: nil
-            )
+            return .beforeInitialPull(reading: readableKinds)
         }
         let state = saved.reading(readableKinds)
         if state != saved {

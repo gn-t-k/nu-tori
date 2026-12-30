@@ -157,6 +157,22 @@ export const createLedgerStore = (storage: DurableObjectStorage): LedgerStore<Re
         .limit(limit)
         .all();
     },
+    findNewestSequence: () =>
+      db
+        .select({ newest: max(recordChanges.sequence) })
+        .from(recordChanges)
+        .get()?.newest ?? 0,
+    findLatestReceivedAtOfChangesBefore: (sequence) =>
+      db
+        .select({ receivedAt: max(syncRequestLogs.receivedAt) })
+        .from(syncWriteRecordChanges)
+        .innerJoin(
+          syncWriteReceipts,
+          eq(syncWriteReceipts.id, syncWriteRecordChanges.syncWriteReceiptId),
+        )
+        .innerJoin(syncRequestLogs, eq(syncRequestLogs.id, syncWriteReceipts.syncRequestLogId))
+        .where(lt(syncWriteRecordChanges.recordChangeSequence, sequence))
+        .get()?.receivedAt ?? undefined,
   };
 };
 

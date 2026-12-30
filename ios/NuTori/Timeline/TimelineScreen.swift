@@ -229,6 +229,7 @@ struct TimelineScreen: View {
     @State private var addMealMenuRequests = 0
     @State private var usualDishFilter = UsualDishFilter(reading: DishNameReading.hiragana(of:))
     @State private var cameraArea: CGFloat = 0
+    @State private var keepsEarlierDaysLineSpace = false
     @State private var isCameraExpanded = false
 
     private func send(_ event: TimelineNavigation.Event) {
@@ -330,6 +331,17 @@ struct TimelineScreen: View {
         }
     }
 
+    private var earlierDaysLine: some View {
+        HStack {
+            ProgressView()
+            Text("前の記録を読み込んでいます…")
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+        }
+        .frame(maxWidth: .infinity)
+        .accessibilityElement(children: .combine)
+    }
+
     private func timelineList(_ timeline: Timeline) -> some View {
         let drawnDays = viewport.drawnDays(of: timeline.days)
         return GeometryReader { geo in
@@ -338,6 +350,11 @@ struct TimelineScreen: View {
                     VStack(alignment: .leading) {
                         Spacer(minLength: 0)
                         VStack(alignment: .leading) {
+                            if timeline.awaitsEarlierDays || keepsEarlierDaysLineSpace {
+                                earlierDaysLine
+                                    .opacity(timeline.awaitsEarlierDays ? 1 : 0)
+                                    .accessibilityHidden(!timeline.awaitsEarlierDays)
+                            }
                             // 日が無いときに空の入れ物を置くと、下のカードの上に間隔が1つ増えるので置かない
                             if !drawnDays.isEmpty {
                                 VStack(alignment: .leading, spacing: Self.dayBoundaryGap) {
@@ -366,6 +383,9 @@ struct TimelineScreen: View {
                         asksFirstMeal: snapshot.asksFirstMeal,
                         amountQuestions: snapshot.amountQuestionsByMealId)
                 )
+                .onChange(of: timeline.awaitsEarlierDays, initial: true) { _, awaits in
+                    if awaits { keepsEarlierDaysLineSpace = true }
+                }
                 .scrollEdgeEffectStyle(.soft, for: .top)
                 .scrollDismissesKeyboard(.never)
                 .defaultScrollAnchor(.bottom, for: .initialOffset)

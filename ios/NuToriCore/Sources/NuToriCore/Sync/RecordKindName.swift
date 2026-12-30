@@ -55,6 +55,18 @@ public enum RecordKindName: String, Sendable, CaseIterable, Comparable {
         }
     }
 
+    public var belongsToMealOrConversation: Bool {
+        switch self {
+        case .aiUtterance, .amountQuestion, .dish, .dishEstimationStatus, .ingredient, .meal,
+            .mealEstimationStatus, .mealFeedback, .personalNoteReading, .sentText, .sentTextStatus:
+            true
+        case .accountSettings, .dailyGuide, .expenditureEstimate, .goal, .missingMealQuestion,
+            .notice, .personalNote, .subscriptionStatus, .usualDishes, .usualMealTimes,
+            .usualWeighingTime, .weeklyReview, .weightRecord, .weightTrend:
+            false
+        }
+    }
+
     public static func < (lhs: RecordKindName, rhs: RecordKindName) -> Bool {
         lhs.rawValue < rhs.rawValue
     }

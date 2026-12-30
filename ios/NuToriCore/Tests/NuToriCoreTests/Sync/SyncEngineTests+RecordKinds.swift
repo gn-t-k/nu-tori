@@ -119,7 +119,9 @@ extension SyncEngineTests {
             let engine: SyncEngine
 
             init() throws {
-                store = try .ok(recordKinds: [RecordKindMock.ok()])
+                store = try .ok(
+                    recordKinds: [RecordKindMock.ok()],
+                    state: .fixture(readableKinds: [.accountSettings, .weightRecord]))
                 engine = .fixture(
                     store: store,
                     transport: .sync(pullPages: [

@@ -20,6 +20,7 @@ export const createMemoryLedgerStore = <TRecordType extends string>(
   >();
   const receiptReceivedAts: Date[] = [];
   const changes: { sequence: number; recordType: TRecordType; recordId: RecordId }[] = [];
+  const writtenChanges: { sequence: number; receivedAt: Date }[] = [];
   return {
     transaction: (run) => run(),
     findLatestRequestReceivedAt: () => requestReceivedAts.at(-1),
@@ -64,6 +65,10 @@ export const createMemoryLedgerStore = <TRecordType extends string>(
     insertRecordChange: ({ recordType, recordId, writeId }) => {
       operations.push(writeId === undefined ? "added_change" : "change");
       changes.push({ sequence: changes.length + 1, recordType, recordId });
+      const receivedAt = requestReceivedAts.at(-1);
+      if (writeId !== undefined && receivedAt !== undefined) {
+        writtenChanges.push({ sequence: changes.length, receivedAt });
+      }
     },
     findLatestChangePerRecord: (afterSequence, limit) => {
       const latest = new Map<string, (typeof changes)[number]>();
@@ -82,5 +87,12 @@ export const createMemoryLedgerStore = <TRecordType extends string>(
         .toSorted((a, b) => b.sequence - a.sequence)
         .slice(0, limit);
     },
+    findNewestSequence: () => changes.length,
+    findLatestReceivedAtOfChangesBefore: (before) =>
+      writtenChanges
+        .filter(({ sequence }) => sequence < before)
+        .map(({ receivedAt }) => receivedAt)
+        .toSorted((a, b) => a.getTime() - b.getTime())
+        .at(-1),
   };
 };

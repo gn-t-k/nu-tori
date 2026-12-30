@@ -94,6 +94,64 @@ struct TimelineCacheTests {
         #expect(cache.records?.goals.count == 1)
     }
 
+    @Suite("初回の取得の途中で、最近の日がそろったとき")
+    @MainActor
+    struct RecentDaysReady {
+        let cache = TimelineCache()
+        let store: SyncBoxMock<RecordCacheMock>
+
+        init() async throws {
+            store = try .ok(state: .fixture(completeFrom: "2026-09-29"))
+            store.cache.goalCache.upsert(try .maintaining())
+            await cache.refresh([], from: store)
+        }
+
+        @Test("取り終えるのを待たずに、記録とそろった日を出すこと")
+        func readsRecords() {
+            #expect(cache.records?.goals.count == 1)
+            #expect(
+                cache.records?.initialPull
+                    == .recentDays(
+                        completeFrom: CalendarDay(year: 2026, month: 9, day: 29), startedDay: nil))
+        }
+
+        @Test("読み直しているあいだに次のページが保存されても、そろった日を広げないこと")
+        func keepsDaysWhenPageIsSavedWhileReading() async {
+            let store = store
+            let cache = cache
+            let savingPage = YieldingSyncBoxMock(store) {
+                await cache.hold([.meal])
+                try await store.apply(
+                    SyncBoxResult(syncState: .fixture(completeFrom: "2026-09-20")))
+            }
+            await cache.refresh([.weightRecord], from: savingPage)
+
+            #expect(
+                cache.records?.initialPull
+                    == .recentDays(
+                        completeFrom: CalendarDay(year: 2026, month: 9, day: 29), startedDay: nil))
+        }
+
+        @Test("あとで出す種類があるうちは、そろった日が増えても広げず、出すときに広げること")
+        func widensOnlyWhenShowingHeld() async throws {
+            cache.hold([.meal])
+            try await store.apply(
+                SyncBoxResult(syncState: .fixture(completeFrom: "2026-09-20")))
+            await cache.refresh([.goal], from: store)
+            let whileHeld = cache.records?.initialPull
+            await cache.refreshHeld(from: store)
+
+            #expect(
+                whileHeld
+                    == .recentDays(
+                        completeFrom: CalendarDay(year: 2026, month: 9, day: 29), startedDay: nil))
+            #expect(
+                cache.records?.initialPull
+                    == .recentDays(
+                        completeFrom: CalendarDay(year: 2026, month: 9, day: 20), startedDay: nil))
+        }
+    }
+
     @Test("読めなかった種類を、次のときに読み直すこと")
     func retriesAfterFailure() async throws {
         let failing: SyncBoxMock<RecordCacheMock> = .error(
