@@ -1281,8 +1281,20 @@ body:has(.lp) .site-footer {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: clamp(24px, 2.6vw, 36px);
-  align-items: end;
   margin: clamp(48px, 6vw, 80px) 0 40px;
+}
+
+.lp-fixes > div,
+.lp-moments > div,
+.lp-ways > div:not(.lp-ways-wide) {
+  display: grid;
+  grid-row: span 3;
+  grid-template-rows: subgrid;
+  row-gap: 0;
+}
+
+.lp-fixes > div > .app {
+  align-self: end;
 }
 
 .lp-fixes h3 {
@@ -1304,6 +1316,11 @@ body:has(.lp) .site-footer {
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: clamp(20px, 2.6vw, 36px);
   margin-top: clamp(36px, 5vw, 64px);
+}
+
+.lp-moments > div > .app,
+.lp-ways > div > ul {
+  align-self: start;
 }
 
 .lp .lp-moments h3 {
