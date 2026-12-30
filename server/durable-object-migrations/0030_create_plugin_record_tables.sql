@@ -3,12 +3,14 @@ CREATE TABLE sync_plugin_request_logs (
   oauth_client_id TEXT NOT NULL
 );
 
-CREATE TABLE plugin_dish_quantities (
+CREATE TABLE dish_initial_quantities (
   dish_id TEXT PRIMARY KEY REFERENCES dishes (id) ON DELETE CASCADE,
   quantity REAL NOT NULL,
-  unit TEXT NOT NULL
+  unit TEXT NOT NULL,
+  quantity_source TEXT NOT NULL
 );
 
-CREATE TABLE plugin_ingredients (
-  ingredient_id TEXT PRIMARY KEY REFERENCES ingredients (id) ON DELETE CASCADE
+CREATE TABLE initial_ingredients (
+  ingredient_id TEXT PRIMARY KEY REFERENCES ingredients (id) ON DELETE CASCADE,
+  quantity_source TEXT NOT NULL
 );

@@ -18,8 +18,7 @@ export type DishQuantity = {
 
 export type NewDish = Pick<Dish, "id" | "mealId" | "name" | "positionInMeal">;
 
-// 相手の AI が読み取って渡した料理
-export type PluginDish = NewDish & { quantity: Pick<DishQuantity, "value" | "unit"> };
+export type DishWithQuantity = NewDish & { quantity: DishQuantity };
 
 export type DishEstimationApplication = {
   dishId: RecordId;

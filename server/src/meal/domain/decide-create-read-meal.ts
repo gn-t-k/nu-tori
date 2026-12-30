@@ -42,9 +42,9 @@ export const decideCreateReadMeal = (
     commit: () => {
       stores.meal.insert(meal);
       for (const { dish, ingredients } of dishes) {
-        stores.dish.insertFromPlugin(dish);
+        stores.dish.insertWithQuantity(dish);
         for (const ingredient of ingredients) {
-          stores.ingredient.insertFromPlugin(ingredient);
+          stores.ingredient.insertInitial(ingredient);
         }
       }
     },

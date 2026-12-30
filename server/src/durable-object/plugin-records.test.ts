@@ -302,8 +302,8 @@ describe("プラグインから届いた記録", () => {
 
       test("読み取った料理と材料の行が残らないこと", async () => {
         expect([
-          await countRows("plugin_dish_quantities"),
-          await countRows("plugin_ingredients"),
+          await countRows("dish_initial_quantities"),
+          await countRows("initial_ingredients"),
         ]).toEqual([0, 0]);
       });
 

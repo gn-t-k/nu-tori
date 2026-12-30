@@ -72,13 +72,19 @@ const identifyDish = async (
 ): Promise<PluginDishContents> => {
   const dishId = await deriveRecordId("dish", placement.mealId, placement.positionInMeal);
   return {
-    dish: { id: dishId, ...placement, name, quantity: { value: quantity, unit } },
+    dish: {
+      id: dishId,
+      ...placement,
+      name,
+      quantity: { value: quantity, unit, source: "estimated" },
+    },
     ingredients: await Promise.all(
       ingredients.map(async ({ grams, ...ingredient }, positionInDish) => ({
         ...ingredient,
         id: await deriveRecordId("ingredient", dishId, positionInDish),
         dishId,
         quantity: grams,
+        quantitySource: "estimated",
         unit: "g",
         edibleGramsPerUnit: 1,
         positionInDish,

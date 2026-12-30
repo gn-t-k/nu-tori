@@ -69,11 +69,13 @@ const copiedIngredients = sqliteTable(
   (table) => [index("copied_ingredients_dish_id").on(table.dishId)],
 );
 
-const pluginIngredients = sqliteTable("plugin_ingredients", {
+// 料理と一緒に作られた材料。いつもの料理から写した分だけ、先にあった copied_ingredients が持つ
+const initialIngredients = sqliteTable("initial_ingredients", {
   ingredientId: text("ingredient_id")
     .$type<RecordId>()
     .primaryKey()
     .references(() => ingredients.id, { onDelete: "cascade" }),
+  quantitySource: text("quantity_source", { enum: quantitySources }).notNull(),
 });
 
 const addedIngredients = sqliteTable("added_ingredients", {
@@ -149,7 +151,7 @@ export const ingredientTables = {
   ingredients,
   estimatedIngredients,
   copiedIngredients,
-  pluginIngredients,
+  initialIngredients,
   addedIngredients,
   foodCompositionIngredients,
   nutritionLabelIngredients,

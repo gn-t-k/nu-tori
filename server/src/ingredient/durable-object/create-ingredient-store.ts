@@ -21,7 +21,7 @@ const {
   ingredients,
   estimatedIngredients,
   copiedIngredients,
-  pluginIngredients,
+  initialIngredients,
   addedIngredients,
   foodCompositionIngredients,
   nutritionLabelIngredients,
@@ -112,9 +112,9 @@ export const createIngredientStore = (db: DrizzleSqliteDODatabase): IngredientSt
       })
       .run();
   },
-  insertFromPlugin: (ingredient) => {
+  insertInitial: ({ quantitySource, ...ingredient }) => {
     insertIngredientBody(db, ingredient);
-    db.insert(pluginIngredients).values({ ingredientId: ingredient.id }).run();
+    db.insert(initialIngredients).values({ ingredientId: ingredient.id, quantitySource }).run();
   },
   insertAdded: ({ quantitySource, ...ingredient }) => {
     insertIngredientBody(db, ingredient);
@@ -257,7 +257,7 @@ const findCurrentIngredientRows = (db: DrizzleSqliteDODatabase, condition: SQL) 
       },
       estimationId: estimatedIngredients.estimationId,
       copiedQuantitySource: copiedIngredients.quantitySource,
-      pluginIngredientId: pluginIngredients.ingredientId,
+      initialQuantitySource: initialIngredients.quantitySource,
       addedQuantitySource: addedIngredients.quantitySource,
     })
     .from(ingredients)
@@ -273,7 +273,7 @@ const findCurrentIngredientRows = (db: DrizzleSqliteDODatabase, condition: SQL) 
     .leftJoin(shopPublishedIngredients, eq(shopPublishedIngredients.ingredientId, ingredients.id))
     .leftJoin(estimatedIngredients, eq(estimatedIngredients.ingredientId, ingredients.id))
     .leftJoin(copiedIngredients, eq(copiedIngredients.ingredientId, ingredients.id))
-    .leftJoin(pluginIngredients, eq(pluginIngredients.ingredientId, ingredients.id))
+    .leftJoin(initialIngredients, eq(initialIngredients.ingredientId, ingredients.id))
     .leftJoin(addedIngredients, eq(addedIngredients.ingredientId, ingredients.id))
     .where(condition)
     .orderBy(asc(ingredients.positionInDish))
@@ -289,14 +289,14 @@ const findCurrentIngredientRows = (db: DrizzleSqliteDODatabase, condition: SQL) 
       ingredient,
       estimationId,
       copiedQuantitySource,
-      pluginIngredientId,
+      initialQuantitySource,
       addedQuantitySource,
     }) => {
       const newestEstimationId = newestEstimationIds.get(ingredient.dishId);
       return (
         addedQuantitySource !== null ||
         (newestEstimationId === undefined
-          ? copiedQuantitySource !== null || pluginIngredientId !== null
+          ? copiedQuantitySource !== null || initialQuantitySource !== null
           : estimationId === newestEstimationId)
       );
     },
@@ -307,19 +307,19 @@ const toUncorrectedQuantitySource = ({
   ingredient,
   estimationId,
   copiedQuantitySource,
-  pluginIngredientId,
+  initialQuantitySource,
   addedQuantitySource,
 }: {
   ingredient: { id: RecordId };
   estimationId: string | null;
   copiedQuantitySource: QuantitySource | null;
-  pluginIngredientId: RecordId | null;
+  initialQuantitySource: QuantitySource | null;
   addedQuantitySource: QuantitySource | null;
 }): QuantitySource => {
-  if (estimationId !== null || pluginIngredientId !== null) {
+  if (estimationId !== null) {
     return "estimated";
   }
-  const quantitySource = copiedQuantitySource ?? addedQuantitySource;
+  const quantitySource = copiedQuantitySource ?? initialQuantitySource ?? addedQuantitySource;
   if (quantitySource !== null) {
     return quantitySource;
   }

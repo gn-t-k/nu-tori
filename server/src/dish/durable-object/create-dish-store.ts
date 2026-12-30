@@ -29,7 +29,7 @@ const {
   dishDeletions,
   dishCopies,
   dishCopyQuantities,
-  pluginDishQuantities,
+  dishInitialQuantities,
 } = dishTables;
 const { syncWriteReceipts, syncWriteRecordChanges } = syncLedgerTables;
 const { ingredients, addedIngredients, ingredientQuantityCorrections } = ingredientTables;
@@ -106,10 +106,15 @@ export const createDishStore = (db: DrizzleSqliteDODatabase): DishStore => ({
         .run();
     }
   },
-  insertFromPlugin: ({ quantity, ...dish }) => {
+  insertWithQuantity: ({ quantity, ...dish }) => {
     db.insert(dishes).values(dish).run();
-    db.insert(pluginDishQuantities)
-      .values({ dishId: dish.id, quantity: quantity.value, unit: quantity.unit })
+    db.insert(dishInitialQuantities)
+      .values({
+        dishId: dish.id,
+        quantity: quantity.value,
+        unit: quantity.unit,
+        quantitySource: quantity.source,
+      })
       .run();
   },
   insertEstimationApplication: ({ dishId, estimationId, estimatedQuantity }) => {
@@ -236,7 +241,7 @@ const findLatestNames = (db: DrizzleSqliteDODatabase, dishIds: readonly RecordId
     recordIds: dishIds,
   });
 
-// 当てた推定の量があればそれ、無ければ写したとき（#1254 の「今の値の出し方」）か、読み取って渡されたときの量
+// 当てた推定の量があればそれ、無ければ写したとき（#1254 の「今の値の出し方」）か、作ったときの量
 const findBaseQuantities = (
   db: DrizzleSqliteDODatabase,
   dishIds: readonly RecordId[],
@@ -254,11 +259,16 @@ const findBaseQuantities = (
       .all()
       .map(({ dishId, ...copied }) => [dishId, copied] as const),
     ...db
-      .select()
-      .from(pluginDishQuantities)
-      .where(isOneOfIds(pluginDishQuantities.dishId, dishIds))
+      .select({
+        dishId: dishInitialQuantities.dishId,
+        quantity: dishInitialQuantities.quantity,
+        unit: dishInitialQuantities.unit,
+        source: dishInitialQuantities.quantitySource,
+      })
+      .from(dishInitialQuantities)
+      .where(isOneOfIds(dishInitialQuantities.dishId, dishIds))
       .all()
-      .map(({ dishId, ...read }) => [dishId, { ...read, source: "estimated" }] as const),
+      .map(({ dishId, ...initial }) => [dishId, initial] as const),
     ...[...findNewestDishEstimatedQuantities(db, dishIds)].map(
       ([dishId, estimated]) => [dishId, { ...estimated, source: "estimated" }] as const,
     ),

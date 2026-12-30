@@ -1,7 +1,7 @@
 import type { RecordId } from "../../domain/record-id";
 import type { SentText } from "../../sent-text/domain/sent-text";
-import type { PluginDish } from "../../dish/domain/dish";
-import type { PluginIngredient } from "../../ingredient/domain/ingredient";
+import type { DishWithQuantity } from "../../dish/domain/dish";
+import type { InitialIngredient } from "../../ingredient/domain/ingredient";
 import type { Meal } from "./meal";
 
 export type MealWrite = { id: RecordId } & (
@@ -26,7 +26,10 @@ export type MealWrite = { id: RecordId } & (
 );
 
 // 端末からは届かない。名前・量・栄養は、書き込みを組む前に確かめてある（src/plugin/domain/）
-export type PluginDishContents = { dish: PluginDish; ingredients: readonly PluginIngredient[] };
+export type PluginDishContents = {
+  dish: DishWithQuantity;
+  ingredients: readonly InitialIngredient[];
+};
 
 // 写す中身は端末が送らず、サーバーが元の今の値から写す。端末が送るのは元の ID と写しに振った ID の対だけ（#1254）
 export type UsualDishCopyRequest = {

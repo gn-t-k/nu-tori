@@ -5,7 +5,7 @@ import { isAcceptableLabel } from "../../domain/is-acceptable-label";
 import { isWithinAcceptedRange } from "../../domain/is-within-accepted-range";
 import { findImpossibleNutrients } from "../../estimation/domain/find-impossible-nutrients";
 import { isPositive } from "../../estimation/domain/is-positive";
-import type { PluginIngredient } from "../../ingredient/domain/ingredient";
+import type { InitialIngredient } from "../../ingredient/domain/ingredient";
 import type {
   ReadDishRequest,
   ReadIngredientRequest,
@@ -25,7 +25,7 @@ export type ParsedReadDish = {
 };
 
 export type ParsedReadIngredient = { name: string; grams: number } & Pick<
-  PluginIngredient,
+  InitialIngredient,
   "nutrientSource" | "nutrients"
 >;
 
@@ -112,10 +112,10 @@ const parseIngredient = (
 
 const parseSource = (
   source: ReadNutrientSourceRequest,
-): R.Result<Pick<PluginIngredient, "nutrientSource" | "nutrients">, ReadIngredientProblem> =>
+): R.Result<Pick<InitialIngredient, "nutrientSource" | "nutrients">, ReadIngredientProblem> =>
   match(source)
     .returnType<
-      R.Result<Pick<PluginIngredient, "nutrientSource" | "nutrients">, ReadIngredientProblem>
+      R.Result<Pick<InitialIngredient, "nutrientSource" | "nutrients">, ReadIngredientProblem>
     >()
     .with({ type: "food_composition" }, ({ foodNumber }) => {
       const food = loadFoodComposition().findByFoodNumber(foodNumber);
@@ -146,9 +146,9 @@ const parseSource = (
     .exhaustive();
 
 const parseNutrients = (
-  nutrients: PluginIngredient["nutrients"],
+  nutrients: InitialIngredient["nutrients"],
   basisGrams: number,
-): R.Result<PluginIngredient["nutrients"], ReadIngredientProblem> => {
+): R.Result<InitialIngredient["nutrients"], ReadIngredientProblem> => {
   if (Object.keys(nutrients).length === 0) {
     return R.fail({ type: "nutrients_missing" });
   }
