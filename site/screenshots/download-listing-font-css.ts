@@ -1,4 +1,4 @@
-// 掲載用の字。Mac とクラウドのどちらで回しても同じ絵になるよう、版を決めた Noto Sans JP と Inter（どちらも SIL OFL 1.1）を使う
+// Mac とクラウドのどちらで回しても同じ絵になるよう、版を決めた LINE Seed JP と Inter（どちらも SIL OFL 1.1）を使う
 export const downloadListingFontCss = async (): Promise<string> =>
   (await Promise.all(faces.map(downloadFace))).join("");
 
@@ -6,12 +6,12 @@ const faces = [
   {
     family: "Listing",
     weight: 700,
-    file: "notosansjp/v57/-F6jfjtqLzI2JPCgQBnw7HFyzSD-AsregP8VFPYk75s.ttf",
+    file: "lineseedjp/v6/MwQubh7r89it6QsEXfZb-jMnMbRurQ.ttf",
   },
   {
     family: "Listing",
-    weight: 900,
-    file: "notosansjp/v57/-F6jfjtqLzI2JPCgQBnw7HFyzSD-AsregP8VFLgk75s.ttf",
+    weight: 800,
+    file: "lineseedjp/v6/MwQubh7r89it6QsEXfZb-jMnLbdurQ.ttf",
   },
   {
     family: "MealTime",

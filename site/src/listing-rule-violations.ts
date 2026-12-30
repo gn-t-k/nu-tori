@@ -18,13 +18,9 @@ export const listingRuleViolations = (listing: AppStoreConnectListing): ListingR
     // 説明文とスクリーンショットに価格を載せない（App Review Guidelines 2.3.7・2.3.14、product-page）
     ["price-in-description", hasPrice(description)],
     [
-      "price-in-screenshot-headline",
-      listing.screenshots.some(({ headline }) => hasPrice(headline.text)),
-    ],
-    [
-      "screenshot-emphasis-not-in-headline",
+      "price-in-screenshot",
       listing.screenshots.some(
-        ({ headline, emphasis }) => emphasis === "" || !headline.text.includes(emphasis),
+        ({ headline, caption }) => hasPrice(headline.text) || hasPrice(caption.text),
       ),
     ],
     // 自動更新のサブスクリプションは、利用規約とプライバシーポリシーへのリンクを載せる（3.1.2）
@@ -45,8 +41,7 @@ export type ListingRuleViolation =
   | "keyword-in-name-or-subtitle"
   | "duplicate-keyword"
   | "price-in-description"
-  | "price-in-screenshot-headline"
-  | "screenshot-emphasis-not-in-headline"
+  | "price-in-screenshot"
   | "terms-url-missing"
   | "privacy-policy-url-missing"
   | "medical-disclaimer-missing";

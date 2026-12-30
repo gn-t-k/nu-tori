@@ -16,6 +16,7 @@ enum ListingScene: String, CaseIterable {
     case weightTrend = "weight-trend"
     case dailyGuide = "daily-guide"
     case photoMeal = "photo-meal"
+    case shopAdvice = "shop-advice"
 
     @MainActor func launch() -> XCUIApplication {
         switch self {
@@ -38,6 +39,8 @@ enum ListingScene: String, CaseIterable {
             open(api: .listingSampleNutritionLabel, photo: "granola-bar")
         case .textMeal:
             open(api: .listingSampleTextMeal)
+        case .shopAdvice:
+            open(api: .listingSampleShopAdvice)
         }
     }
 
@@ -100,6 +103,15 @@ enum ListingScene: String, CaseIterable {
             ).firstMatch
             guard card.waitForExistence(timeout: 30) else { return false }
             return Self.dismissKeyboard(app)
+        case .shopAdvice:
+            guard Self.waitForTodaysWeight(app), app.composerField.waitForExistence(timeout: 5)
+            else { return false }
+            app.composerField.tap()
+            app.composerField.typeText("〇〇バーガーに来たんだけど、何がおすすめ？")
+            app.buttons["composer-send"].tap()
+            let advice = app.element("reply", containing: "ロースカツバーガー")
+            guard advice.waitForExistence(timeout: 30) else { return false }
+            return Self.dismissKeyboard(app)
         }
     }
 
@@ -109,7 +121,7 @@ enum ListingScene: String, CaseIterable {
         case .stepWeigh, .photoEstimated, .nutritionLabel: 5
         case .stepPhoto, .stepGuide: 2
         case .dish, .weeklyReview, .todaySummary, .goalProposals, .daySummary, .weekFood,
-            .weightTrend, .dailyGuide, .photoMeal:
+            .weightTrend, .dailyGuide, .photoMeal, .shopAdvice:
             0
         }
     }

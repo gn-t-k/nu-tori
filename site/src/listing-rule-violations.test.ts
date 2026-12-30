@@ -156,7 +156,6 @@ describe("掲載情報の決まり", () => {
               ? {
                   ...screenshot,
                   headline: { status: "draft", text: "月額480円" },
-                  emphasis: "月額480円",
                 }
               : screenshot,
           ),
@@ -164,41 +163,27 @@ describe("掲載情報の決まり", () => {
       });
 
       test("見出しに金額があると挙げること", () => {
-        expect(listingRuleViolations(listing)).toEqual(["price-in-screenshot-headline"]);
+        expect(listingRuleViolations(listing)).toEqual(["price-in-screenshot"]);
       });
     });
-  });
 
-  describe("スクリーンショットの要の語", () => {
-    let listing: AppStoreConnectListing;
-
-    describe("要の語が見出しの文に無いとき", () => {
+    describe("スクリーンショットの添える文に金額があるとき", () => {
       beforeEach(() => {
         listing = {
           ...appStoreConnectListing,
           screenshots: appStoreConnectListing.screenshots.map((screenshot, index) =>
-            index === 2 ? { ...screenshot, emphasis: "e" } : screenshot,
+            index === 4
+              ? {
+                  ...screenshot,
+                  caption: { status: "draft", text: "月額480円" },
+                }
+              : screenshot,
           ),
         };
       });
 
-      test("要の語が見出しに無いと挙げること", () => {
-        expect(listingRuleViolations(listing)).toEqual(["screenshot-emphasis-not-in-headline"]);
-      });
-    });
-
-    describe("要の語が空のとき", () => {
-      beforeEach(() => {
-        listing = {
-          ...appStoreConnectListing,
-          screenshots: appStoreConnectListing.screenshots.map((screenshot, index) =>
-            index === 2 ? { ...screenshot, emphasis: "" } : screenshot,
-          ),
-        };
-      });
-
-      test("要の語が見出しに無いと挙げること", () => {
-        expect(listingRuleViolations(listing)).toEqual(["screenshot-emphasis-not-in-headline"]);
+      test("添える文に金額があると挙げること", () => {
+        expect(listingRuleViolations(listing)).toEqual(["price-in-screenshot"]);
       });
     });
   });

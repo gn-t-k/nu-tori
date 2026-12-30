@@ -252,7 +252,7 @@
                     ? [
                         MealFeedback(
                             mealId: Self.mealWithFeedback.meal.id,
-                            body: "親子丼は卵と鶏肉でたんぱく質がしっかりとれるので、次は野菜の多い汁物が合います。",
+                            body: "親子丼は卵と鶏肉でたんぱく質がしっかりとれます。次は野菜の多い汁物が合います。",
                             asksSetting: true)
                     ] : []
             }
