@@ -8,14 +8,14 @@ describe("Sentry に送る文", () => {
     const originalException = createError(message);
     const sent = options.beforeSend(collected, { originalException });
     expect(JSON.stringify(sent)).not.toMatch(/sample/iu);
-    expect(sent.exception?.values?.[0]?.stacktrace?.frames).toEqual(realFrames);
+    expect(sent?.exception?.values?.[0]?.stacktrace?.frames).toEqual(realFrames);
   });
 
   test("例外の文が、場所を書き出したあとで変わっていたら、場所を送らないこと", () => {
     const originalException = createError(placeInMessage);
     originalException.message = "別の文";
     const sent = options.beforeSend(collected, { originalException });
-    expect(sent.exception?.values?.[0]?.stacktrace?.frames).toEqual([]);
+    expect(sent?.exception?.values?.[0]?.stacktrace?.frames).toEqual([]);
   });
 
   test("例外の種類と、束ねたファイルの場所のほかを落とし、外食サーバーの環境ごとにまとめること", () => {

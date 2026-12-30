@@ -19,6 +19,7 @@ import { createShopItemSearch } from "../estimation/durable-object/create-shop-i
 import { createMealPhotoArchive } from "../meal/durable-object/create-meal-photo-archive";
 import { createMealFeedbackProvider } from "../meal-feedback/durable-object/create-meal-feedback-provider";
 import { createReplyWatchers } from "../reply/domain/create-reply-watchers";
+import { createShopMenuList } from "../reply/durable-object/create-shop-menu-list";
 import { createConversationProvider } from "../reply/durable-object/create-conversation-provider";
 import { createReplyStream } from "../reply/durable-object/create-reply-stream";
 import { createSentryOptions } from "../observability/create-sentry-options";
@@ -64,6 +65,10 @@ export const AccountDurableObject = instrumentDurableObjectWithSentry(
       return this.answerWithRequestLog((stores) =>
         accountRequests.pullSyncChanges(stores, request, new Date()),
       );
+    }
+
+    async pullSyncHistory(request: Parameters<typeof accountRequests.pullSyncHistory>[1]) {
+      return this.answer((stores) => accountRequests.pullSyncHistory(stores, request, new Date()));
     }
 
     async receiveMealPhoto(request: { photoId: RecordId; photo: ArrayBuffer }) {
@@ -158,6 +163,8 @@ export const AccountDurableObject = instrumentDurableObjectWithSentry(
         estimationProvider: createEstimationProvider(this.env, accountId),
         searchShopItem: createShopItemSearch(this.env.EATING_OUT),
         conversationProvider: createConversationProvider(this.env, accountId),
+        listShopMenu:
+          this.env.USES_EATING_OUT === "true" ? createShopMenuList(this.env.EATING_OUT) : undefined,
         mealFeedbackProvider: createMealFeedbackProvider(this.env, accountId),
         replyWatchers: this.replyWatchers,
         armAlarmAt: (alarmAt) => this.ctx.storage.setAlarm(alarmAt),
@@ -269,6 +276,7 @@ type RequestStores = Omit<
   | "estimationProvider"
   | "searchShopItem"
   | "conversationProvider"
+  | "listShopMenu"
   | "mealFeedbackProvider"
   | "replyWatchers"
   | "armAlarmAt"

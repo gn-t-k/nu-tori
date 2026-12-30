@@ -20,7 +20,7 @@ struct SwiftDataSyncStoreTimelineCacheTests {
             SyncBoxResult(
                 syncState: SyncState(
                     afterSequence: 1, hasCompletedInitialPull: true,
-                    readableKinds: [.weightRecord], startedOn: nil)))
+                    readableKinds: [.weightRecord], startedOn: nil, awaitedHistory: nil)))
         try await store.save(
             record,
             enqueuing: PendingWeightRecordWrite(

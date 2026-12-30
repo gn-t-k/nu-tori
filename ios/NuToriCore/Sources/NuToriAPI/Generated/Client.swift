@@ -338,6 +338,93 @@ internal struct Client: APIProtocol {
             }
         )
     }
+    /// 選んだ種類の記録を、最後に変わったのが新しい順に取りに行く
+    ///
+    /// - Remark: HTTP `GET /v1/sync/history`.
+    /// - Remark: Generated from `#/paths//v1/sync/history/get(pullSyncHistory)`.
+    internal func pullSyncHistory(_ input: Operations.PullSyncHistory.Input) async throws -> Operations.PullSyncHistory.Output {
+        try await client.send(
+            input: input,
+            forOperation: Operations.PullSyncHistory.id,
+            serializer: { input in
+                let path = try converter.renderedPath(
+                    template: "/v1/sync/history",
+                    parameters: []
+                )
+                var request: HTTPTypes.HTTPRequest = .init(
+                    soar_path: path,
+                    method: .get
+                )
+                suppressMutabilityWarning(&request)
+                try converter.setQueryItemAsURI(
+                    in: &request,
+                    style: .form,
+                    explode: true,
+                    name: "kinds",
+                    value: input.query.kinds
+                )
+                try converter.setQueryItemAsURI(
+                    in: &request,
+                    style: .form,
+                    explode: true,
+                    name: "beforeSequence",
+                    value: input.query.beforeSequence
+                )
+                try converter.setQueryItemAsURI(
+                    in: &request,
+                    style: .form,
+                    explode: true,
+                    name: "timeZone",
+                    value: input.query.timeZone
+                )
+                converter.setAcceptHeader(
+                    in: &request.headerFields,
+                    contentTypes: input.headers.accept
+                )
+                return (request, nil)
+            },
+            deserializer: { response, responseBody in
+                switch response.status.code {
+                case 200:
+                    let contentType = converter.extractContentTypeIfPresent(in: response.headerFields)
+                    let body: Operations.PullSyncHistory.Output.Ok.Body
+                    let chosenContentType = try converter.bestContentType(
+                        received: contentType,
+                        options: [
+                            "application/json"
+                        ]
+                    )
+                    switch chosenContentType {
+                    case "application/json":
+                        body = try await converter.getResponseBodyAsJSON(
+                            Operations.PullSyncHistory.Output.Ok.Body.JsonPayload.self,
+                            from: responseBody,
+                            transforming: { value in
+                                .json(value)
+                            }
+                        )
+                    default:
+                        preconditionFailure("bestContentType chose an invalid content type.")
+                    }
+                    return .ok(.init(body: body))
+                case 400:
+                    return .badRequest(.init())
+                case 401:
+                    return .unauthorized(.init())
+                case 429:
+                    return .tooManyRequests(.init())
+                default:
+                    return .undocumented(
+                        statusCode: response.status.code,
+                        .init(
+                            headerFields: response.headerFields,
+                            body: responseBody
+                        )
+                    )
+                }
+            }
+        )
+    }
     /// 食事の写真の縮小版を取りに行く
     ///
     /// - Remark: HTTP `GET /v1/meal-photos/{photoId}`.

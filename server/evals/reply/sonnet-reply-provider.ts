@@ -6,7 +6,7 @@ import { planMealCorrections } from "../../src/reply/domain/plan-meal-correction
 import { createAnthropicConversationProvider } from "../../src/reply/durable-object/create-conversation-provider/create-anthropic-conversation-provider";
 import { describeLlmCallFailure } from "../describe-llm-call-failure";
 import { describeMealCorrection } from "./describe-meal-correction";
-import { createEvalLookups } from "./past-meals";
+import { createEvalLookups } from "./create-eval-lookups";
 import { replyEvalCases } from "./reply-eval-cases";
 import { missingEvalApiKeyMessage, readEvalApiKey } from "../read-eval-api-key";
 
@@ -24,10 +24,11 @@ export default class SonnetReplyProvider implements ApiProvider {
     }
     // 呼び先を名指す。環境の ANTHROPIC_BASE_URL（エージェントの道具が置くことがある）に向かわないように。
     const client = new Anthropic({ apiKey, baseURL: "https://api.anthropic.com", maxRetries: 0 });
+    const found: string[] = [];
     const generated = await createAnthropicConversationProvider(client, "eval").generateReply(
       {
         context: evalCase.context,
-        lookups: createEvalLookups(evalCase.pastMeals),
+        lookups: createEvalLookups(evalCase, (rendered) => found.push(rendered)),
         onText: () => {},
       },
       AbortSignal.timeout(replyAttemptTimeLimitMs),
@@ -47,6 +48,7 @@ export default class SonnetReplyProvider implements ApiProvider {
       output: body,
       metadata: {
         mealIds,
+        found,
         corrections: mealCorrections.value.corrections.map(describeMealCorrection),
       },
       tokenUsage: {

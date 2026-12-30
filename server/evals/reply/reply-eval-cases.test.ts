@@ -4,7 +4,7 @@ import { replyEvalCases, type ReplyEvalScene } from "./reply-eval-cases";
 
 describe("返事の評価の組", () => {
   test("決めた数だけ場面があること", () => {
-    expect(replyEvalCases).toHaveLength(97);
+    expect(replyEvalCases).toHaveLength(108);
   });
 
   test("場面の名前が重ならないこと", () => {
@@ -29,6 +29,8 @@ describe("返事の評価の組", () => {
           "app_usage",
           "personal_notes",
           "past_meal",
+          "past_days",
+          "shop_menu",
         ] as const satisfies readonly ReplyEvalScene[]
       ).map((scene) => [scene, replyEvalCases.filter((c) => c.scene === scene).length]),
     );
@@ -47,6 +49,8 @@ describe("返事の評価の組", () => {
       app_usage: 13,
       personal_notes: 7,
       past_meal: 4,
+      past_days: 5,
+      shop_menu: 6,
     });
   });
 
@@ -64,9 +68,10 @@ describe("返事の評価の組", () => {
     );
   });
 
-  test("目標を立てた人の場面だけが、記録の値に目標を持つこと", () => {
+  test("お店の場面のほかは、目標を立てた人の場面だけが、記録の値に目標を持つこと", () => {
     expect(
       replyEvalCases
+        .filter(({ scene }) => scene !== "shop_menu")
         .filter(({ context }) => context.structuredValues.goal !== undefined)
         .map(({ id }) => id),
     ).toEqual(replyEvalCases.filter(({ scene }) => scene === "goal").map(({ id }) => id));

@@ -2,7 +2,7 @@
 
 const assert = require("node:assert/strict");
 const { spawnSync } = require("node:child_process");
-const { chmodSync, copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } = require("node:fs");
+const { chmodSync, copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } = require("node:fs");
 const { tmpdir } = require("node:os");
 const { dirname, join } = require("node:path");
 const { describe, it, before, after } = require("node:test");
@@ -228,6 +228,32 @@ describe("scripts/check の終わりの行", () => {
       const step = "リポジトリの約束（scripts/contracts/）が守られているか";
       assert.equal(result.stdout, `==> ${step}\nscripts/check: FAILED（${step}）\n`);
       assert.equal(result.signal, "SIGTERM");
+    });
+  });
+});
+
+describe("scripts/check --ui-test-classes", () => {
+  describe("3つの組に分けたとき", () => {
+    let shards;
+    before(() => {
+      shards = ["1/3", "2/3", "3/3"].map((shard) =>
+        spawnSync(join(__dirname, "check"), ["--ui-test-classes", shard], { encoding: "utf8" }).stdout.trim().split("\n"),
+      );
+    });
+
+    it("CI で回すどの UI テストのファイルのクラスも、ちょうど1つの組に入ること", () => {
+      const expected = readdirSync(join(__dirname, "../ios/NuToriUITests"))
+        .filter((file) => file.endsWith("UITests.swift") && !file.endsWith("OnDeviceUITests.swift"))
+        .map((file) => file.replace(/\.swift$/, ""));
+      assert.deepEqual(shards.flat().sort(), expected.sort());
+    });
+  });
+
+  describe("組の番目が組の数を超えるとき", () => {
+    it("何も出さずに、使い方の誤りで終わること", () => {
+      const result = spawnSync(join(__dirname, "check"), ["--ui-test-classes", "4/3"], { encoding: "utf8" });
+      assert.equal(result.stdout, "");
+      assert.equal(result.status, 2);
     });
   });
 });

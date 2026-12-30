@@ -1,5 +1,6 @@
 import type { CloudflareOptions, ErrorEvent, EventHint } from "@sentry/cloudflare";
 import { listPlaces } from "./list-places";
+import { isReported } from "./report-and-throw";
 
 // 既定の10段は、SDK が SQL の呼び出しを包む分だけで埋まり、こちらの関数が載らない
 Error.stackTraceLimit = 50;
@@ -12,12 +13,16 @@ export const createSentryOptions = (env: SentryEnv) =>
     dsn: env.SENTRY_DSN,
     environment: env.SENTRY_ENVIRONMENT,
     defaultIntegrations: false,
-    beforeSend: (event, { originalException }) => ({
-      ...keepTypeAndPlace(event, originalException),
-      environment: env.SENTRY_ENVIRONMENT,
-      tags: { service },
-      fingerprint: ["{{ default }}", env.SENTRY_ENVIRONMENT, service],
-    }),
+    // SDK は、Workflow の段から投げた例外も自分で送る
+    beforeSend: (event, { originalException }) =>
+      isReported(originalException)
+        ? null
+        : {
+            ...keepTypeAndPlace(event, originalException),
+            environment: env.SENTRY_ENVIRONMENT,
+            tags: { service },
+            fingerprint: ["{{ default }}", env.SENTRY_ENVIRONMENT, service],
+          },
     dataCollection: {
       userInfo: false,
       cookies: false,

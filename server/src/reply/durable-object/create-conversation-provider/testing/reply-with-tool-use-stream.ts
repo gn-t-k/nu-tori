@@ -5,7 +5,7 @@ export const replyWithToolUseStream = ({
   toolUses,
 }: {
   text?: string;
-  toolUses: readonly { id: string; input: unknown }[];
+  toolUses: readonly { id: string; name?: string; input: unknown }[];
 }): Response => {
   const blocks = [
     {
@@ -15,10 +15,10 @@ export const replyWithToolUseStream = ({
     ...(text === undefined
       ? []
       : [{ start: { type: "text", text: "" }, deltas: [{ type: "text_delta", text }] }]),
-    ...toolUses.map(({ id, input }) => {
+    ...toolUses.map(({ id, name = "search_meals", input }) => {
       const json = JSON.stringify(input);
       return {
-        start: { type: "tool_use", id, name: "search_meals", input: {} },
+        start: { type: "tool_use", id, name, input: {} },
         deltas: [json.slice(0, 10), json.slice(10)].map((partial) => ({
           type: "input_json_delta",
           partial_json: partial,

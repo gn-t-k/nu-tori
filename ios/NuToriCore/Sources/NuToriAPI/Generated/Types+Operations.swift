@@ -986,6 +986,282 @@ internal enum Operations {
             }
         }
     }
+    /// 選んだ種類の記録を、最後に変わったのが新しい順に取りに行く
+    ///
+    /// - Remark: HTTP `GET /v1/sync/history`.
+    /// - Remark: Generated from `#/paths//v1/sync/history/get(pullSyncHistory)`.
+    internal enum PullSyncHistory {
+        internal static let id: Swift.String = "pullSyncHistory"
+        internal struct Input: Sendable, Hashable {
+            /// - Remark: Generated from `#/paths/v1/sync/history/GET/query`.
+            internal struct Query: Sendable, Hashable {
+                /// 取りに行く記録の種類。サーバーの知らない種類は読み飛ばす
+                ///
+                /// - Remark: Generated from `#/paths/v1/sync/history/GET/query/kinds`.
+                internal var kinds: [Swift.String]
+                /// 前の応答の nextBeforeSequence。最初は付けない
+                ///
+                /// - Remark: Generated from `#/paths/v1/sync/history/GET/query/beforeSequence`.
+                internal var beforeSequence: Swift.Int?
+                /// 読めない名前でも、届いたまま控える
+                ///
+                /// - Remark: Generated from `#/paths/v1/sync/history/GET/query/timeZone`.
+                internal var timeZone: Swift.String
+                /// Creates a new `Query`.
+                ///
+                /// - Parameters:
+                ///   - kinds: 取りに行く記録の種類。サーバーの知らない種類は読み飛ばす
+                ///   - beforeSequence: 前の応答の nextBeforeSequence。最初は付けない
+                ///   - timeZone: 読めない名前でも、届いたまま控える
+                internal init(
+                    kinds: [Swift.String],
+                    beforeSequence: Swift.Int? = nil,
+                    timeZone: Swift.String
+                ) {
+                    self.kinds = kinds
+                    self.beforeSequence = beforeSequence
+                    self.timeZone = timeZone
+                }
+            }
+            internal var query: Operations.PullSyncHistory.Input.Query
+            /// - Remark: Generated from `#/paths/v1/sync/history/GET/header`.
+            internal struct Headers: Sendable, Hashable {
+                internal var accept: [OpenAPIRuntime.AcceptHeaderContentType<Operations.PullSyncHistory.AcceptableContentType>]
+                /// Creates a new `Headers`.
+                ///
+                /// - Parameters:
+                ///   - accept:
+                internal init(accept: [OpenAPIRuntime.AcceptHeaderContentType<Operations.PullSyncHistory.AcceptableContentType>] = .defaultValues()) {
+                    self.accept = accept
+                }
+            }
+            internal var headers: Operations.PullSyncHistory.Input.Headers
+            /// Creates a new `Input`.
+            ///
+            /// - Parameters:
+            ///   - query:
+            ///   - headers:
+            internal init(
+                query: Operations.PullSyncHistory.Input.Query,
+                headers: Operations.PullSyncHistory.Input.Headers = .init()
+            ) {
+                self.query = query
+                self.headers = headers
+            }
+        }
+        internal enum Output: Sendable, Hashable {
+            internal struct Ok: Sendable, Hashable {
+                /// - Remark: Generated from `#/paths/v1/sync/history/GET/responses/200/content`.
+                internal enum Body: Sendable, Hashable {
+                    /// - Remark: Generated from `#/paths/v1/sync/history/GET/responses/200/content/json`.
+                    internal struct JsonPayload: Codable, Hashable, Sendable {
+                        /// - Remark: Generated from `#/paths/v1/sync/history/GET/responses/200/content/json/changes`.
+                        internal var changes: [Components.Schemas.SyncChange]
+                        /// 続きが無いとき null
+                        ///
+                        /// - Remark: Generated from `#/paths/v1/sync/history/GET/responses/200/content/json/nextBeforeSequence`.
+                        internal var nextBeforeSequence: Swift.Int?
+                        /// Creates a new `JsonPayload`.
+                        ///
+                        /// - Parameters:
+                        ///   - changes:
+                        ///   - nextBeforeSequence: 続きが無いとき null
+                        internal init(
+                            changes: [Components.Schemas.SyncChange],
+                            nextBeforeSequence: Swift.Int? = nil
+                        ) {
+                            self.changes = changes
+                            self.nextBeforeSequence = nextBeforeSequence
+                        }
+                        internal enum CodingKeys: String, CodingKey {
+                            case changes
+                            case nextBeforeSequence
+                        }
+                    }
+                    /// - Remark: Generated from `#/paths/v1/sync/history/GET/responses/200/content/application\/json`.
+                    case json(Operations.PullSyncHistory.Output.Ok.Body.JsonPayload)
+                    /// The associated value of the enum case if `self` is `.json`.
+                    ///
+                    /// - Throws: An error if `self` is not `.json`.
+                    /// - SeeAlso: `.json`.
+                    internal var json: Operations.PullSyncHistory.Output.Ok.Body.JsonPayload {
+                        get throws {
+                            switch self {
+                            case let .json(body):
+                                return body
+                            }
+                        }
+                    }
+                }
+                /// Received HTTP response body
+                internal var body: Operations.PullSyncHistory.Output.Ok.Body
+                /// Creates a new `Ok`.
+                ///
+                /// - Parameters:
+                ///   - body: Received HTTP response body
+                internal init(body: Operations.PullSyncHistory.Output.Ok.Body) {
+                    self.body = body
+                }
+            }
+            /// 変更を、記録ごとにまとめて新しい順に最大 500 件。取りに行くあいだに変わった記録は載らないので、/v1/sync/changes の続きで受け取る
+            ///
+            /// - Remark: Generated from `#/paths//v1/sync/history/get(pullSyncHistory)/responses/200`.
+            ///
+            /// HTTP response code: `200 ok`.
+            case ok(Operations.PullSyncHistory.Output.Ok)
+            /// The associated value of the enum case if `self` is `.ok`.
+            ///
+            /// - Throws: An error if `self` is not `.ok`.
+            /// - SeeAlso: `.ok`.
+            internal var ok: Operations.PullSyncHistory.Output.Ok {
+                get throws {
+                    switch self {
+                    case let .ok(response):
+                        return response
+                    default:
+                        try throwUnexpectedResponseStatus(
+                            expectedStatus: "ok",
+                            response: self
+                        )
+                    }
+                }
+            }
+            internal struct BadRequest: Sendable, Hashable {
+                /// Creates a new `BadRequest`.
+                internal init() {}
+            }
+            /// 要求の形が違う
+            ///
+            /// - Remark: Generated from `#/paths//v1/sync/history/get(pullSyncHistory)/responses/400`.
+            ///
+            /// HTTP response code: `400 badRequest`.
+            case badRequest(Operations.PullSyncHistory.Output.BadRequest)
+            /// 要求の形が違う
+            ///
+            /// - Remark: Generated from `#/paths//v1/sync/history/get(pullSyncHistory)/responses/400`.
+            ///
+            /// HTTP response code: `400 badRequest`.
+            internal static var badRequest: Self {
+                .badRequest(.init())
+            }
+            /// The associated value of the enum case if `self` is `.badRequest`.
+            ///
+            /// - Throws: An error if `self` is not `.badRequest`.
+            /// - SeeAlso: `.badRequest`.
+            internal var badRequest: Operations.PullSyncHistory.Output.BadRequest {
+                get throws {
+                    switch self {
+                    case let .badRequest(response):
+                        return response
+                    default:
+                        try throwUnexpectedResponseStatus(
+                            expectedStatus: "badRequest",
+                            response: self
+                        )
+                    }
+                }
+            }
+            internal struct Unauthorized: Sendable, Hashable {
+                /// Creates a new `Unauthorized`.
+                internal init() {}
+            }
+            /// セッションが無いか、切れている
+            ///
+            /// - Remark: Generated from `#/paths//v1/sync/history/get(pullSyncHistory)/responses/401`.
+            ///
+            /// HTTP response code: `401 unauthorized`.
+            case unauthorized(Operations.PullSyncHistory.Output.Unauthorized)
+            /// セッションが無いか、切れている
+            ///
+            /// - Remark: Generated from `#/paths//v1/sync/history/get(pullSyncHistory)/responses/401`.
+            ///
+            /// HTTP response code: `401 unauthorized`.
+            internal static var unauthorized: Self {
+                .unauthorized(.init())
+            }
+            /// The associated value of the enum case if `self` is `.unauthorized`.
+            ///
+            /// - Throws: An error if `self` is not `.unauthorized`.
+            /// - SeeAlso: `.unauthorized`.
+            internal var unauthorized: Operations.PullSyncHistory.Output.Unauthorized {
+                get throws {
+                    switch self {
+                    case let .unauthorized(response):
+                        return response
+                    default:
+                        try throwUnexpectedResponseStatus(
+                            expectedStatus: "unauthorized",
+                            response: self
+                        )
+                    }
+                }
+            }
+            internal struct TooManyRequests: Sendable, Hashable {
+                /// Creates a new `TooManyRequests`.
+                internal init() {}
+            }
+            /// 回数の歯止めにかかった
+            ///
+            /// - Remark: Generated from `#/paths//v1/sync/history/get(pullSyncHistory)/responses/429`.
+            ///
+            /// HTTP response code: `429 tooManyRequests`.
+            case tooManyRequests(Operations.PullSyncHistory.Output.TooManyRequests)
+            /// 回数の歯止めにかかった
+            ///
+            /// - Remark: Generated from `#/paths//v1/sync/history/get(pullSyncHistory)/responses/429`.
+            ///
+            /// HTTP response code: `429 tooManyRequests`.
+            internal static var tooManyRequests: Self {
+                .tooManyRequests(.init())
+            }
+            /// The associated value of the enum case if `self` is `.tooManyRequests`.
+            ///
+            /// - Throws: An error if `self` is not `.tooManyRequests`.
+            /// - SeeAlso: `.tooManyRequests`.
+            internal var tooManyRequests: Operations.PullSyncHistory.Output.TooManyRequests {
+                get throws {
+                    switch self {
+                    case let .tooManyRequests(response):
+                        return response
+                    default:
+                        try throwUnexpectedResponseStatus(
+                            expectedStatus: "tooManyRequests",
+                            response: self
+                        )
+                    }
+                }
+            }
+            /// Undocumented response.
+            ///
+            /// A response with a code that is not documented in the OpenAPI document.
+            case undocumented(statusCode: Swift.Int, OpenAPIRuntime.UndocumentedPayload)
+        }
+        internal enum AcceptableContentType: AcceptableProtocol {
+            case json
+            case other(Swift.String)
+            internal init?(rawValue: Swift.String) {
+                switch rawValue.lowercased() {
+                case "application/json":
+                    self = .json
+                default:
+                    self = .other(rawValue)
+                }
+            }
+            internal var rawValue: Swift.String {
+                switch self {
+                case let .other(string):
+                    return string
+                case .json:
+                    return "application/json"
+                }
+            }
+            internal static var allCases: [Self] {
+                [
+                    .json
+                ]
+            }
+        }
+    }
     /// 食事の写真の縮小版を取りに行く
     ///
     /// - Remark: HTTP `GET /v1/meal-photos/{photoId}`.

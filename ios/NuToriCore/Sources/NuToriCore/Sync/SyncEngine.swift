@@ -82,11 +82,16 @@ public actor SyncEngine {
         {
             stoppedBy = pushStop
         } else {
-            stoppedBy = try await pullChanges()
-            if stoppedBy == nil, !awaitingPullWriteIds.isEmpty {
+            let pullStop = try await pullChanges()
+            if pullStop == nil, !awaitingPullWriteIds.isEmpty {
                 try await errorReporting.reportingCacheSaveFailure {
                     try await store.apply(SyncBoxResult(resolvedWriteIds: awaitingPullWriteIds))
                 }
+            }
+            if let pullStop {
+                stoppedBy = pullStop
+            } else {
+                stoppedBy = try await pullAwaitedHistory()
             }
         }
         return SyncResult(
@@ -260,8 +265,73 @@ public actor SyncEngine {
     }
 
     private func pullChanges() async throws -> SyncResult.StopReason? {
+        try await showingHeldAtEnd {
+            var state = try await syncStateReadingCurrentKinds()
+            while true {
+                let clientState = await clientState(pendingWrites: try await store.pendingEntries())
+                let afterSequence = state.afterSequence
+                let pull = try await pulling {
+                    try await client.pullSyncChanges(
+                        afterSequence: afterSequence, clientState: clientState)
+                }
+                switch pull {
+                case .answered(.pulled(let page)):
+                    state = state.pulled(page)
+                    try await apply(
+                        page.changes, movingTo: state,
+                        showingOnly: Self.kindsShownBeforePullEnds(in: page.changes))
+                    if !page.hasMore {
+                        exportNutritionToHealth()
+                        return nil
+                    }
+                case .answered(.badRequest):
+                    return .badRequest
+                case .answered(.sessionExpired):
+                    return .sessionExpired
+                case .answered(.rateLimited):
+                    return .rateLimited
+                case .stopped(let reason):
+                    return reason
+                }
+            }
+        }
+    }
+
+    private func pullAwaitedHistory() async throws -> SyncResult.StopReason? {
+        guard var state = try await store.syncState(), state.awaitedHistory != nil else {
+            return nil
+        }
+        return try await showingHeldAtEnd {
+            while let awaited = state.awaitedHistory {
+                let pull = try await pulling {
+                    try await client.pullSyncHistory(
+                        kinds: awaited.kinds.sorted().map(\.serverName),
+                        beforeSequence: awaited.beforeSequence, timeZone: timeZone())
+                }
+                switch pull {
+                case .answered(.pulled(let page)):
+                    state = state.pulled(page, of: awaited.kinds)
+                    try await apply(page.changes, movingTo: state, showingOnly: [])
+                case .answered(.badRequest):
+                    return .badRequest
+                case .answered(.sessionExpired):
+                    return .sessionExpired
+                case .answered(.rateLimited):
+                    return .rateLimited
+                case .stopped(let reason):
+                    return reason
+                }
+            }
+            exportNutritionToHealth()
+            return nil
+        }
+    }
+
+    private func showingHeldAtEnd(
+        _ pull: () async throws -> SyncResult.StopReason?
+    ) async throws -> SyncResult.StopReason? {
         do {
-            let stoppedBy = try await pullPages()
+            let stoppedBy = try await pull()
             await store.showHeld()
             return stoppedBy
         } catch {
@@ -270,58 +340,43 @@ public actor SyncEngine {
         }
     }
 
-    private func pullPages() async throws -> SyncResult.StopReason? {
-        var state = try await syncStateReadingCurrentKinds()
-        while true {
-            let clientState = await clientState(pendingWrites: try await store.pendingEntries())
-            let result: NuToriAPIClient.PullSyncChangesResult
-            do {
-                result = try await client.pullSyncChanges(
-                    afterSequence: state.afterSequence,
-                    clientState: clientState
-                )
-            } catch is CancellationError {
-                throw CancellationError()
-            } catch  where error.isAppBuildUnsupported {
-                return .appBuildUnsupported
-            } catch {
-                try Task.checkCancellation()
-                await errorReporting.report(error, as: .sync)
-                return .unavailable
-            }
-            switch result {
-            case .pulled(let page):
-                let kinds = store.recordKinds
-                let ownedChanges = kinds.map { kind in
-                    KindChanges.owned(by: kind.name, in: page.changes)
-                }.filter { !$0.changes.isEmpty }
-                let revised = try await revisedManualRecords(
-                    in: WeightRecordSyncing().current(from: page.changes).records)
-                state = SyncState(
-                    afterSequence: page.nextAfterSequence,
-                    hasCompletedInitialPull: state.hasCompletedInitialPull || !page.hasMore,
-                    readableKinds: readableKinds,
-                    startedOn: page.startedOn
-                )
-                try await errorReporting.reportingCacheSaveFailure {
-                    try await store.apply(
-                        SyncBoxResult(kindChanges: ownedChanges, syncState: state),
-                        showingOnly: Self.kindsShownBeforePullEnds(in: page.changes))
-                }
-                await discardPhotos(ofDeletedMealsIn: page.changes)
-                exportToHealth(revised)
-                if !page.hasMore {
-                    exportNutritionToHealth()
-                    return nil
-                }
-            case .badRequest:
-                return .badRequest
-            case .sessionExpired:
-                return .sessionExpired
-            case .rateLimited:
-                return .rateLimited
-            }
+    private enum Pull<Answer> {
+        case answered(Answer)
+        case stopped(SyncResult.StopReason)
+    }
+
+    private func pulling<Answer>(
+        _ request: () async throws -> Answer
+    ) async throws -> Pull<Answer> {
+        do {
+            return .answered(try await request())
+        } catch is CancellationError {
+            throw CancellationError()
+        } catch  where error.isAppBuildUnsupported {
+            return .stopped(.appBuildUnsupported)
+        } catch {
+            try Task.checkCancellation()
+            await errorReporting.report(error, as: .sync)
+            return .stopped(.unavailable)
         }
+    }
+
+    private func apply(
+        _ changes: [SyncChange], movingTo state: SyncState,
+        showingOnly shownKinds: Set<RecordKindName>
+    ) async throws {
+        let ownedChanges = store.recordKinds.map { kind in
+            KindChanges.owned(by: kind.name, in: changes)
+        }.filter { !$0.changes.isEmpty }
+        let revised = try await revisedManualRecords(
+            in: WeightRecordSyncing().current(from: changes).records)
+        try await errorReporting.reportingCacheSaveFailure {
+            try await store.apply(
+                SyncBoxResult(kindChanges: ownedChanges, syncState: state),
+                showingOnly: shownKinds)
+        }
+        await discardPhotos(ofDeletedMealsIn: changes)
+        exportToHealth(revised)
     }
 
     private static func kindsShownBeforePullEnds(in changes: [SyncChange]) -> Set<RecordKindName> {
@@ -334,24 +389,16 @@ public actor SyncEngine {
                 afterSequence: 0,
                 hasCompletedInitialPull: false,
                 readableKinds: readableKinds,
-                startedOn: nil
+                startedOn: nil, awaitedHistory: nil
             )
         }
-        if readableKinds.isSubset(of: saved.readableKinds),
-            saved.readingVersion >= SyncState.currentReadingVersion
-        {
-            return saved
+        let state = saved.reading(readableKinds)
+        if state != saved {
+            try await errorReporting.reportingCacheSaveFailure {
+                try await store.apply(SyncBoxResult(syncState: state))
+            }
         }
-        let restarted = SyncState(
-            afterSequence: 0,
-            hasCompletedInitialPull: saved.hasCompletedInitialPull,
-            readableKinds: readableKinds,
-            startedOn: saved.startedOn
-        )
-        try await errorReporting.reportingCacheSaveFailure {
-            try await store.apply(SyncBoxResult(syncState: restarted))
-        }
-        return restarted
+        return state
     }
 
     private func revisedManualRecords(in incoming: [WeightRecord]) async throws -> [WeightRecord] {

@@ -102,11 +102,15 @@ extension SyncEngineTests {
                     store: store, transport: transport, readableKinds: readableKinds)
             }
 
-            @Test("通し番号を 0 に戻して全部取り直し、読める種類にサブスクリプションの状態を足すこと")
-            func pullsEverythingAgain() async throws {
+            @Test("続きの位置を保ったまま増えた種類だけを取り、読める種類にサブスクリプションの状態を足すこと")
+            func pullsOnlyAddedKinds() async throws {
                 _ = try await engine.sync()
 
-                #expect(try transport.pullQueries.first?["afterSequence"] == "0")
+                #expect(try transport.pullQueries.map { $0["afterSequence"] } == ["120"])
+                #expect(
+                    transport.historyQueries == [
+                        .init(kinds: ["subscription_status"], beforeSequence: nil)
+                    ])
                 #expect(store.state?.readableKinds.contains(.subscriptionStatus) == true)
             }
         }

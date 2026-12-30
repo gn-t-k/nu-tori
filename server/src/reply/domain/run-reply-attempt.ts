@@ -5,6 +5,7 @@ import type { SentText } from "../../sent-text/domain/sent-text";
 import { buildReplyContext } from "./build-reply-context";
 import type { ConversationProvider, GeneratedReply } from "./conversation-provider";
 import { createReplyLookups } from "./create-reply-lookups";
+import type { ListShopMenu } from "./list-shop-menu";
 import { listReferableMealIds } from "./list-referable-meal-ids";
 import { planMealCorrections } from "./plan-meal-corrections";
 import type { ReplyAttemptOutcome } from "./reply-attempt-outcome";
@@ -12,14 +13,26 @@ import { replyAttemptTimeLimitMs } from "./reply-attempt-time-limit-ms";
 import type { ReplyContext } from "./reply-context";
 
 export const runReplyAttempt = async (
-  provider: ConversationProvider,
-  stores: Parameters<typeof buildReplyContext>[0],
+  {
+    provider,
+    listShopMenu,
+  }: { provider: ConversationProvider; listShopMenu: ListShopMenu | undefined },
+  stores: Parameters<typeof buildReplyContext>[0] & Parameters<typeof createReplyLookups>[0],
   sentText: SentText,
   onText: (text: string) => void,
 ): Promise<ReplyAttemptOutcome> => {
   const context = buildReplyContext(stores, sentText, new Date());
   const generated = await provider.generateReply(
-    { context, lookups: createReplyLookups(stores, sentText), onText },
+    {
+      context,
+      lookups: createReplyLookups(
+        stores,
+        sentText,
+        context.structuredValues.daySituation,
+        listShopMenu,
+      ),
+      onText,
+    },
     AbortSignal.timeout(replyAttemptTimeLimitMs),
   );
   if (R.isFailure(generated)) {

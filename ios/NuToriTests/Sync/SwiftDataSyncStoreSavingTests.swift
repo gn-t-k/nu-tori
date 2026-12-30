@@ -176,7 +176,7 @@ struct SwiftDataSyncStoreSavingTests {
                     afterSequence: 4,
                     hasCompletedInitialPull: true,
                     readableKinds: [.weightRecord],
-                    startedOn: nil
+                    startedOn: nil, awaitedHistory: nil
                 )
             )
         }
@@ -233,7 +233,7 @@ struct SwiftDataSyncStoreSavingTests {
                     afterSequence: 8,
                     hasCompletedInitialPull: true,
                     readableKinds: [.weightRecord],
-                    startedOn: nil
+                    startedOn: nil, awaitedHistory: nil
                 )
             )
             try await store.apply(
@@ -268,7 +268,7 @@ struct SwiftDataSyncStoreSavingTests {
                 CachedSyncState(
                     SyncState(
                         afterSequence: 8, hasCompletedInitialPull: true,
-                        readableKinds: [.weightRecord], startedOn: nil)))
+                        readableKinds: [.weightRecord], startedOn: nil, awaitedHistory: nil)))
             context.insert(CachedHealthDishWrite(dishId: UUID(), version: 1))
         }
 

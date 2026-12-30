@@ -169,7 +169,7 @@
                     afterSequence: 0,
                     hasCompletedInitialPull: true,
                     readableKinds: Set(kinds.map(\.name)),
-                    startedOn: scenario.startedOn
+                    startedOn: scenario.startedOn, awaitedHistory: nil
                 ))
         }
 
@@ -192,7 +192,7 @@
                 afterSequence: 0,
                 hasCompletedInitialPull: true,
                 readableKinds: AppRecordKinds.registry.names,
-                startedOn: TimelineDayText.startedOn(for: today)
+                startedOn: TimelineDayText.startedOn(for: today), awaitedHistory: nil
             )
         }
 

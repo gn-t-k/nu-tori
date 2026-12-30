@@ -10,6 +10,7 @@ export type MealContents = {
     ingredients: readonly Ingredient[];
     keepsOnlyAddedIngredients: boolean;
     hasFailedEstimation: boolean;
+    hasFailedReestimation: boolean;
   }[];
 };
 

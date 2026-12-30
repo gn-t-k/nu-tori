@@ -459,23 +459,30 @@ extension SyncEngineTests {
                             .accountSettings, .dish, .dishEstimationStatus, .ingredient, .meal,
                             .mealEstimationStatus, .notice, .usualWeighingTime, .weightRecord,
                             .weightTrend,
-                        ]))
-                transport = .sync(pullPages: [
-                    """
-                    {"changes":[\(writtenMealChange(mealId: mealId, sentTextId: UUID()))],
-                     "hasMore":false,"nextAfterSequence":120,"startedOn":null}
-                    """
-                ])
+                        ], readingVersion: 0))
+                transport = .sync(
+                    pullPages: [
+                        #"{"changes":[],"hasMore":false,"nextAfterSequence":120,"startedOn":null}"#
+                    ],
+                    historyPages: [
+                        """
+                        {"changes":[\(writtenMealChange(mealId: mealId, sentTextId: UUID()))],
+                         "nextBeforeSequence":null}
+                        """
+                    ])
                 engine = .fixture(
                     store: store, transport: transport,
                     readableKinds: RecordKindRegistry<RecordCacheMock>.ok().names)
             }
 
-            @Test("通し番号を 0 に戻して全部取り直し、読める種類に送った文章・状態・返事を足すこと")
+            @Test("続きの位置を保ったまま全部の種類を取り直し、読める種類に送った文章・状態・返事を足すこと")
             func pullsEverythingAgain() async throws {
                 _ = try await engine.sync()
 
-                #expect(try transport.pullQueries.first?["afterSequence"] == "0")
+                #expect(try transport.pullQueries.map { $0["afterSequence"] } == ["120"])
+                #expect(
+                    transport.historyQueries.map { Set($0.kinds) }
+                        == [Set(RecordKindRegistry<RecordCacheMock>.ok().names.map(\.serverName))])
                 #expect(
                     store.state?.readableKinds.isSuperset(of: [
                         .aiUtterance, .sentText, .sentTextStatus,
