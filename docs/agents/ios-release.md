@@ -7,7 +7,7 @@
 
 ## スクリーンショット
 
-掲載情報、LP の手順の絵、考え方のページに使う生の画面は、撮る入口 `scripts/check ios-screenshots` で撮る。見本の場面の決まりは `ios/AGENTS.md` の「見本の場面」。
+掲載情報と、考え方のページに使う生の画面は、撮る入口 `scripts/check ios-screenshots` で撮る。見本の場面の決まりは `ios/AGENTS.md` の「見本の場面」。
 
 - 画面を変えたら撮り直す。Mac のセッションは手元で `scripts/check ios-screenshots` を回してよい。クラウドのセッションは `ios-ui-test.yml` を `target=ios-screenshots` で手で始め、成果物 `listing-raw-screens`（7日で消える）を落とす。既定のブランチに無いワークフローは手で始められないため、撮るワークフローをファイルに分けない
 - 生の画面はリポジトリに置かない。合成の結果だけを置く

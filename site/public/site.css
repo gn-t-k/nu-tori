@@ -475,48 +475,11 @@ body:has(.lp) .site-footer {
   font-size: 15px;
 }
 
-.lp-steps {
-  list-style: none;
-  padding: 0;
-  margin: 48px 0 0;
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 24px;
-  text-align: left;
-}
-
-.lp-steps li {
-  display: grid;
-  gap: 4px;
-  align-content: start;
-}
-
-.lp-steps b {
-  font-size: 18px;
-}
-
-.lp-steps span {
-  color: var(--lp-secondary);
-}
-
-.lp-shot {
-  display: block;
-  width: min(100%, 200px);
-  height: auto;
-  margin: 0 auto 12px;
-}
-
 .lp-feature {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: 32px 48px;
   align-items: start;
-}
-
-.lp-plate {
-  background: var(--background);
-  border-radius: 18px;
-  padding: 24px;
 }
 
 .lp-example,
@@ -559,6 +522,10 @@ body:has(.lp) .site-footer {
   font-weight: 600;
 }
 
+.lp-emphasis {
+  color: var(--primary);
+}
+
 .lp-nowrap {
   white-space: nowrap;
 }
@@ -583,54 +550,6 @@ body:has(.lp) .site-footer {
 
 .lp-method li > span {
   color: var(--lp-secondary);
-}
-
-.lp-day {
-  --lp-day-indent: 20px;
-  --lp-day-line: 2px;
-  --lp-day-dot: 12px;
-  list-style: none;
-  margin: 0;
-  padding: 0 0 0 var(--lp-day-indent);
-  border-left: var(--lp-day-line) solid var(--separator);
-  display: grid;
-  gap: 20px;
-}
-
-.lp-day li {
-  position: relative;
-  display: grid;
-  gap: 2px;
-}
-
-.lp-day li::before {
-  content: "";
-  position: absolute;
-  left: calc(-1 * (var(--lp-day-indent) + var(--lp-day-line) / 2 + var(--lp-day-dot) / 2));
-  top: 6px;
-  width: var(--lp-day-dot);
-  height: var(--lp-day-dot);
-  border-radius: 9999px;
-  background: var(--primary);
-}
-
-.lp-day li > span {
-  color: var(--lp-secondary);
-}
-
-.lp-day-time {
-  font-size: 13px;
-  font-variant-numeric: tabular-nums;
-}
-
-.lp-day-card {
-  max-width: 300px;
-  margin-top: 8px;
-}
-
-.lp .lp-day-sum {
-  margin-top: 24px;
-  font-weight: 600;
 }
 
 .lp-ruled-list {
@@ -812,7 +731,7 @@ body:has(.lp) .site-footer {
   color: var(--primary);
 }
 
-.app-composer-camera {
+.app-composer-add {
   background: var(--primary);
   color: #ffffff;
 }
@@ -822,11 +741,13 @@ body:has(.lp) .site-footer {
   min-width: 0;
   height: 36px;
   padding: 0 12px;
+  box-sizing: border-box;
+  border: 1px solid var(--separator);
   border-radius: 18px;
   background: var(--surface);
   color: var(--on-surface-tertiary);
   font-size: 17px;
-  line-height: 36px;
+  line-height: 34px;
 }
 
 .app-list {
@@ -930,6 +851,499 @@ body:has(.lp) .site-footer {
   background: var(--carbohydrate);
 }
 
+body:has(.lp) .site-header {
+  position: relative;
+}
+
+.lp-band.lp-hero {
+  margin-top: -44px;
+  padding-top: 72px;
+}
+
+.lp-hero {
+  background: color-mix(in srgb, var(--primary) 15%, var(--surface));
+}
+
+.lp-flow {
+  list-style: none;
+  margin: 48px 0 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0 40px;
+  text-align: left;
+}
+
+.lp-flow > li {
+  display: grid;
+  grid-template-rows: 64px 1fr;
+  gap: 20px;
+}
+
+.lp .lp-flow h2 {
+  margin: 0;
+  font-size: 22px;
+  text-align: center;
+  align-self: center;
+}
+
+.lp-flow-inputs,
+.app-guide {
+  position: relative;
+}
+
+.lp-flow-inputs {
+  display: grid;
+  gap: 16px;
+  align-content: start;
+}
+
+.lp-flow-inputs .app-usual-dishes {
+  justify-self: end;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.lp-flow-inputs .app-meal {
+  position: relative;
+  width: 80%;
+  background: color-mix(in srgb, var(--primary) 30%, var(--surface));
+}
+
+.lp-flow-inputs .app-meal img {
+  aspect-ratio: 16 / 10;
+}
+
+.lp-flow-inputs .app-meal-body {
+  padding: 10px 12px;
+}
+
+.lp-flow-inputs > .app-meal:nth-of-type(2) {
+  justify-self: end;
+}
+
+.lp-flow-inputs > .app-text-meal {
+  position: relative;
+  width: 82%;
+}
+
+.lp-flow-inputs .app-text-meal .app-meal {
+  width: auto;
+}
+
+.lp-flow-ribbons {
+  position: absolute;
+  top: 0;
+  left: -16px;
+  width: calc(100% + 56px);
+  height: 100%;
+  overflow: visible;
+}
+
+.lp-flow-ribbons path {
+  fill: none;
+  stroke-width: 14;
+  vector-effect: non-scaling-stroke;
+}
+
+.lp-flow-protein {
+  stroke: var(--protein);
+}
+
+.lp-flow-fat {
+  stroke: var(--fat);
+}
+
+.lp-flow-carbohydrate {
+  stroke: var(--carbohydrate);
+}
+
+.lp-flow-research {
+  align-self: start;
+}
+
+.lp-flow-ingredients {
+  position: relative;
+  margin: 8px 0 24px;
+}
+
+.lp-flow-ingredients::after {
+  content: "";
+  position: absolute;
+  left: 100%;
+  top: calc(50% - 21px);
+  width: 40px;
+  height: 42px;
+  background: linear-gradient(
+    var(--protein) 33.3%,
+    var(--fat) 33.3% 66.6%,
+    var(--carbohydrate) 66.6%
+  );
+}
+
+.lp-flow-question {
+  margin-bottom: 24px;
+  padding-top: 14px;
+  border-radius: 12px;
+  background: var(--own-record);
+}
+
+.lp-flow-guide {
+  display: grid;
+  gap: 8px;
+  align-self: start;
+}
+
+.lp-flow-arrow {
+  justify-self: center;
+  width: 20px;
+  margin: 4px 0;
+  fill: none;
+  stroke: var(--primary);
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.app-weight-trend {
+  width: 100%;
+  border-radius: 12px;
+  background: var(--surface);
+}
+
+.app-weight-trend text {
+  font-size: 11px;
+  fill: var(--on-surface-secondary);
+}
+
+.app-weight-trend circle {
+  fill: var(--on-surface-secondary);
+}
+
+.app-weight-trend path {
+  fill: none;
+  stroke: var(--primary);
+  stroke-width: 2.5;
+  stroke-linejoin: round;
+}
+
+.app-weight-trend line {
+  stroke: var(--separator);
+}
+
+.app-weight-trend .app-trend-start {
+  stroke-dasharray: 3 3;
+}
+
+.app-usual-dishes {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  padding: 12px;
+  overflow: hidden;
+  border-radius: 12px;
+  background: var(--background);
+  font-size: 13px;
+  line-height: 18px;
+}
+
+.app-usual-dishes-chips {
+  display: flex;
+  gap: 8px;
+  white-space: nowrap;
+}
+
+.app-usual-dishes-chips > span {
+  padding: 5px 10px;
+  border-radius: 14px;
+  background: var(--surface);
+}
+
+.app-usual-dishes-row {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+.app-usual-dishes .app-composer-button {
+  width: 36px;
+  height: 36px;
+}
+
+.app-usual-dishes-field {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 4px;
+  align-items: center;
+  padding: 6px;
+  border-radius: 18px;
+  background: var(--surface);
+}
+
+.app-usual-dishes-placeholder {
+  grid-column: 1;
+  padding-left: 6px;
+  overflow: hidden;
+  white-space: nowrap;
+  color: var(--on-surface-tertiary);
+}
+
+.app-usual-dishes-picked {
+  grid-column: 1 / -1;
+  justify-self: start;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 10px;
+  border-radius: 14px;
+  background: var(--own-record);
+}
+
+.app-usual-dishes-field svg {
+  display: block;
+  width: 16px;
+  fill: none;
+  stroke: #ffffff;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.app-usual-dishes-field circle {
+  fill: var(--on-surface-secondary);
+  stroke: none;
+}
+
+.app-usual-dishes-send {
+  padding: 6px;
+  border-radius: 14px;
+  background: var(--primary);
+}
+
+.app-remembered {
+  display: grid;
+  gap: 8px;
+  margin: 8px 0 16px;
+  font-size: 16px;
+  line-height: 24px;
+}
+
+.app-remembered-note {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--primary);
+  font-size: 15px;
+}
+
+.app-remembered-note .app-chevron {
+  color: inherit;
+}
+
+.lp-flow-sources {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 16px;
+}
+
+.lp-flow-sources li {
+  display: grid;
+  grid-template-columns: 36px 1fr;
+  column-gap: 14px;
+  align-items: center;
+}
+
+.lp-flow-sources svg {
+  grid-row: span 2;
+  width: 36px;
+  fill: none;
+  stroke: var(--primary);
+  stroke-width: 6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.lp-flow-sources span {
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--lp-secondary);
+}
+
+.app-guide {
+  align-self: start;
+  display: grid;
+  gap: 12px;
+  padding: 20px;
+  background: var(--surface);
+  border-radius: 12px;
+  font-size: 15px;
+  line-height: 22px;
+}
+
+.lp .app-guide p {
+  margin: 0;
+  word-break: normal;
+}
+
+.lp .app-guide-open {
+  justify-self: end;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--primary);
+}
+
+.app-guide-open .app-chevron {
+  color: inherit;
+}
+
+.app-guide-kcal {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+
+.app-guide-kcal b {
+  font-size: 28px;
+  font-weight: 400;
+  line-height: 34px;
+  font-variant-numeric: tabular-nums;
+}
+
+.lp-figure .figure {
+  margin: 0;
+  padding: 0;
+}
+
+.lp-cases {
+  margin: 24px 0 0;
+  display: grid;
+  gap: 16px;
+}
+
+.lp-cases dt {
+  font-weight: 600;
+}
+
+.lp-cases dd {
+  margin: 0;
+  color: var(--lp-secondary);
+}
+
+.lp .app-today p {
+  margin: 0;
+}
+
+.lp .app-today-head {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  font-size: 15px;
+  line-height: 28px;
+}
+
+.app-today-head b {
+  font-size: 24px;
+  font-variant-numeric: tabular-nums;
+}
+
+.app-today-keys {
+  margin-left: auto;
+  display: flex;
+  gap: 10px;
+  font-size: 13px;
+}
+
+.app-today-bar {
+  display: block;
+  width: 100%;
+  height: 10px;
+  margin-top: 6px;
+  border-radius: 5px;
+  overflow: hidden;
+  background: color-mix(in srgb, var(--on-surface) 10%, transparent);
+}
+
+.app-bar-protein {
+  fill: var(--protein);
+}
+
+.app-bar-fat {
+  fill: var(--fat);
+}
+
+.app-bar-carbohydrate {
+  fill: var(--carbohydrate);
+}
+
+.app-correction {
+  display: grid;
+  gap: 12px;
+  margin-bottom: 24px;
+}
+
+.lp .app-bubble-own {
+  justify-self: end;
+  border-radius: 18px;
+}
+
+.app-correction-reply {
+  display: grid;
+  gap: 2px;
+  font-size: 16px;
+  line-height: 24px;
+}
+
+.app-text-button {
+  margin-top: 6px;
+  color: var(--primary);
+  font-weight: 600;
+}
+
+.lp .app-feedback {
+  margin: 8px 0 12px;
+  font-size: 16px;
+  line-height: 24px;
+}
+
+.app-amount {
+  display: grid;
+  gap: 2px;
+  padding: 0 16px 16px;
+  font-size: 15px;
+  line-height: 20px;
+}
+
+.app-amount > .app-secondary {
+  font-size: 13px;
+}
+
+.app-amount-choices {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 10px;
+}
+
+.app-amount-choices span {
+  display: grid;
+  padding: 6px 4px;
+  border-radius: 10px;
+  text-align: center;
+  color: var(--primary);
+  background: color-mix(in srgb, var(--primary) 14%, transparent);
+}
+
+.app-amount-choices small {
+  font-size: 12px;
+  line-height: 16px;
+}
+
 @media (max-width: 760px) {
   .lp-band {
     padding: 48px 0;
@@ -951,62 +1365,30 @@ body:has(.lp) .site-footer {
     padding-top: 16px;
   }
 
-  .lp-steps,
   .lp-feature {
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .lp-steps {
-    gap: 20px;
+  .lp-flow {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 40px;
     margin-top: 32px;
   }
 
-  .lp-steps li:has(> .lp-shot) {
-    grid-template-columns: 96px minmax(0, 1fr);
-    grid-template-rows: auto 1fr;
-    column-gap: 16px;
+  .lp-flow > li {
+    grid-template-rows: auto auto;
+    gap: 16px;
   }
 
-  .lp-shot {
-    grid-row: 1 / span 2;
-    width: 100%;
-    margin: 0;
+  .lp-flow-ribbons {
+    width: calc(100% + 32px);
   }
 
-  .lp-plate {
-    padding: 16px;
+  .lp-flow-ingredients::after {
+    display: none;
   }
 }
 
-@media (max-width: 840px) and (min-width: 761px) {
-  .lp-hero h1 {
-    font-size: 48px;
-  }
-}
-
-@media (max-width: 600px) {
-  .lp-hero h1 {
-    font-size: 32px;
-  }
-}
-
-@media (max-width: 486px) {
-  .lp-hero h1 {
-    font-size: 25px;
-  }
-}
-
-@media (max-width: 387px) {
-  .lp-hero h1 {
-    font-size: 22px;
-  }
-}
-
-@media (max-width: 350px) {
-  .lp-hero h1 {
-    font-size: 20px;
-  }
-}
 .learn-figure {
   display: block;
   width: 100%;
