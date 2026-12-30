@@ -102,7 +102,7 @@ export const landingAPage = createLandingVariantPage({
             </div>
             <div class="lp-fixes">
               <div>
-                <div class="app app-timeline">
+                <div class="app app-screen app-timeline">
                   <p class="app-bubble">{breakAtPhrases("カレー|半分|残しちゃった")}</p>
                   <p>
                     {breakAtPhrases("昨日 19:30 の|カレーライスを|半分に|直しました。")}
@@ -114,30 +114,34 @@ export const landingAPage = createLandingVariantPage({
                 <p>{breakAtPhrases("会話で|伝えると、|記録の|ほうを|直します。")}</p>
               </div>
               <div>
-                <div class="app">
+                <div class="app app-screen">
                   <AppMealCard meal={granolaBar} />
                 </div>
                 <h3>{breakAtPhrases("パッケージの|裏を|撮るだけ")}</h3>
                 <p>{breakAtPhrases("栄養成分表示が|写っていれば、|その値を|使います。")}</p>
               </div>
               <div>
-                <div class="app app-card app-card-own">
-                  親子丼
-                  <span class="app-secondary app-line">ご飯 300 g（+156 kcal）</span>
-                  <span class="app-line">覚えました：ご飯は 300 g</span>
-                  <span class="app-undo">元に戻す</span>
+                <div class="app app-screen">
+                  <div class="app-card app-card-own">
+                    親子丼
+                    <span class="app-secondary app-line">ご飯 300 g（+156 kcal）</span>
+                    <span class="app-line">覚えました：ご飯は 300 g</span>
+                    <span class="app-undo">元に戻す</span>
+                  </div>
                 </div>
                 <h3>{breakAtPhrases("いつもの|量を|覚える")}</h3>
                 <p>{breakAtPhrases("同じ|答えが|続くと、|次からは|聞かずに|計算します。")}</p>
               </div>
               <div>
-                <div class="app app-meal">
-                  <p class="app-meal-sent">
-                    {breakAtPhrases("〇〇バーガーで|テリヤキチキンバーガー|食べた")}
-                  </p>
-                  <div class="app-meal-body">
-                    <b>{breakAtPhrases("テリヤキチキンバーガー|（〇〇バーガー）")}</b>
-                    <b class="app-secondary">303 kcal</b>
+                <div class="app app-screen">
+                  <div class="app-meal">
+                    <p class="app-meal-sent">
+                      {breakAtPhrases("〇〇バーガーで|テリヤキチキンバーガー|食べた")}
+                    </p>
+                    <div class="app-meal-body">
+                      <b>{breakAtPhrases("テリヤキチキンバーガー|（〇〇バーガー）")}</b>
+                      <b class="app-secondary">303 kcal</b>
+                    </div>
                   </div>
                 </div>
                 <h3>{breakAtPhrases("外食は|公式の|値を|参照")}</h3>
@@ -155,8 +159,10 @@ export const landingAPage = createLandingVariantPage({
         <section class="lp-section lp-tint">
           <div class="lp-wrap">
             <div class="lp-columns">
-              <div class="lp-stack">
-                <AppWeightTrend />
+              <div class="app app-screen app-timeline">
+                <div class="app-card">
+                  <AppWeightTrend />
+                </div>
                 <AppGuideChange />
               </div>
               <div>
@@ -218,7 +224,7 @@ export const landingAPage = createLandingVariantPage({
             <div class="lp-moments">
               <div>
                 <h3>食べる前に</h3>
-                <div class="app app-timeline">
+                <div class="app app-screen app-timeline">
                   <p class="app-today-head">
                     <span>
                       あと <b>{appText.number(leftAtNoonKcal)}</b> →{" "}
@@ -234,7 +240,7 @@ export const landingAPage = createLandingVariantPage({
               </div>
               <div>
                 <h3>食べたあとに</h3>
-                <div class="app app-timeline">
+                <div class="app app-screen app-timeline">
                   <div class="app-card app-card-own">
                     コッペパン
                     <b class="app-secondary app-line">349 kcal</b>
@@ -251,13 +257,15 @@ export const landingAPage = createLandingVariantPage({
               </div>
               <div>
                 <h3>週のはじめに</h3>
-                <div class="app app-card app-card-plain">
-                  <b>週の振り返り</b>
-                  <span class="app-line">間に合うペースです</span>
-                  <span class="app-secondary app-line">
-                    {breakAtPhrases("期限に|間に合う|ペース")}{" "}
-                    <span class="lp-nowrap">−0.4 kg／週</span>
-                  </span>
+                <div class="app app-screen">
+                  <div class="app-card">
+                    <b>週の振り返り</b>
+                    <span class="app-line">間に合うペースです</span>
+                    <span class="app-secondary app-line">
+                      {breakAtPhrases("期限に|間に合う|ペース")}{" "}
+                      <span class="lp-nowrap">−0.4 kg／週</span>
+                    </span>
+                  </div>
                 </div>
                 <p>
                   {breakAtPhrases("体重の|減り方が|期限に|間に合うかを、|1週間ごとに|確かめます。")}
@@ -265,7 +273,7 @@ export const landingAPage = createLandingVariantPage({
               </div>
               <div>
                 <h3>聞きたいときに</h3>
-                <div class="app app-timeline">
+                <div class="app app-screen app-timeline">
                   <p class="app-bubble">
                     {breakAtPhrases("ここまでの|食事の|フィードバックを|ください。")}
                   </p>
@@ -290,7 +298,7 @@ export const landingAPage = createLandingVariantPage({
                   {breakAtPhrases("公表している|値が|見つからない|お店も|あります。")}
                 </p>
               </div>
-              <div class="app app-timeline">
+              <div class="app app-screen app-timeline">
                 <p class="app-bubble">
                   {breakAtPhrases("〇〇バーガーに|来たんだけど、|何が|おすすめ？")}
                 </p>

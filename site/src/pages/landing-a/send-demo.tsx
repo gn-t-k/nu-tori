@@ -1,5 +1,6 @@
 import { AppKcalBar } from "./app-kcal-bar";
 import { AppMealCard } from "./app-meal-card";
+import { PhoneStatusBar } from "./phone-status-bar";
 import { AppNutrientKeys } from "./app-nutrient-keys";
 import { appText } from "./app-text";
 import { breakAtPhrases } from "../../break-at-phrases";
@@ -45,6 +46,7 @@ export const SendDemo = () => (
     role="group"
     aria-label="nu-tori の見本。食べたものを送って試せます"
   >
+    <PhoneStatusBar />
     <div class="lp-demo-log" data-demo-log tabindex={0} aria-live="polite">
       <span class="lp-demo-day">今日</span>
       <span class="lp-demo-weight">

@@ -21,9 +21,9 @@ export const RiceAmountPicker = () => {
   }));
   const highestKcal = Math.max(...breakdowns.flatMap(({ rows }) => rows.map(({ kcal }) => kcal)));
   return (
-    <div class="lp-breakdown" data-meal-picker>
+    <div class="app app-screen lp-breakdown" data-meal-picker>
       <img src={photo.src} alt={photo.alt} width="800" height="600" />
-      <div class="app">
+      <div>
         {breakdowns.map(({ riceGrams, rows }) => (
           <div data-meal-panel={riceGrams} hidden={riceGrams !== initialRiceGrams}>
             <p class="lp-breakdown-total">
