@@ -864,6 +864,16 @@ describe("Anthropic の読み分けと返事の提供元", () => {
           ).toMatchObject({ messages: [{}, {}, { content: [{ is_error: true }] }] });
         });
 
+        test("日付として読めない期間なら、返事を止めずに誤りを返すこと", async () => {
+          expect(
+            await readResultOf(
+              "summarize_intake",
+              { days: { firstDay: "8月", lastDay: "2026-08-31" }, by: "day" },
+              {},
+            ),
+          ).toMatchObject({ messages: [{}, {}, { content: [{ is_error: true }] }] });
+        });
+
         test("日ごとの区切りで31日を超えるなら、調べずに誤りを返すこと", async () => {
           expect(
             await readResultOf(
