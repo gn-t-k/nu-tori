@@ -47,9 +47,9 @@ const renderPage = async (
     ]);
     if (rendered === undefined) return failWith("timeout");
     return rendered.length > maximumCharacters ? failWith("too_large") : R.succeed(rendered);
-  } catch {
-    // Playwright の例外の文には店の URL が入り、投げると Workers のログに残る
-    if (!browser.isConnected()) throw new Error("ページを開いている途中でブラウザが落ちた");
+  } catch (error) {
+    throwIfDisconnected(browser);
+    console.error("ページの表示に失敗した", error instanceof Error ? error.name : typeof error);
     return R.fail({ reason: "unreadable" });
   } finally {
     await context.close();
@@ -91,10 +91,17 @@ const blockDomains = async (page: Page, domains: readonly string[]): Promise<voi
   });
 };
 
-const readRenderedHtml = async (page: Page, url: string): Promise<string> => {
+// Playwright の例外の文には店の URL が入り、cause に付けても Workers のログに残る
+const throwIfDisconnected = (browser: Browser): void => {
+  if (!browser.isConnected()) throw new Error("ページを開いている途中でブラウザが落ちた");
+};
+
+const readRenderedHtml = async (page: Page, url: string): Promise<string | undefined> => {
   await page
     .goto(url, { waitUntil: "domcontentloaded", timeout: maximumLoadingMilliseconds })
     .catch(ignoreTimeout);
+  const isStillLoading = await page.evaluate('document.readyState === "loading"');
+  if (isStillLoading) return undefined;
   await waitForKcalValue(page);
   return evaluateText(page, "document.documentElement.outerHTML");
 };
@@ -119,7 +126,7 @@ const ignoreTimeout = (error: unknown): void => {
 };
 
 const maximumMilliseconds = 30_000;
-const maximumLoadingMilliseconds = 10_000;
+const maximumLoadingMilliseconds = 20_000;
 const maximumWaitingMilliseconds = 6000;
 const pollingMilliseconds = 500;
 const maximumCharacters = 5_000_000;

@@ -152,6 +152,26 @@ describe("いくつものページを開くこと", () => {
     ]);
   });
 
+  describe("ブラウザで表示できなかったとき", () => {
+    beforeEach(() => {
+      render.mockResolvedValue(R.fail({ reason: "source_error", cause: { type: "timeout" } }));
+      site["https://group.example/list"] = html(`${unpublished}<a href="/table.pdf">栄養の表</a>`);
+    });
+
+    test("いつもブラウザで開くときは、取った HTML の題とリンクを返すこと", async () => {
+      expect(await open(["/list"], { isRendered: true })).toMatchObject([
+        {
+          title: "見本の一覧",
+          content: { links: [{ text: "栄養の表", url: "https://group.example/table.pdf" }] },
+        },
+      ]);
+    });
+
+    test("値を読むときは、値が無かったことにせず、失敗を返すこと", async () => {
+      expect(await open(["/list"])).toMatchObject([{ failure: { cause: { type: "timeout" } } }]);
+    });
+  });
+
   test("画像を合わせて24MiB まで返し、超えた分は too_large にすること", async () => {
     const large = new Uint8Array(10 * 1024 * 1024);
     large.set(png);
