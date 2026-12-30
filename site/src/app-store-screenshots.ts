@@ -107,4 +107,5 @@ type RawScreenName =
   | "week-food"
   | "weight-trend"
   | "daily-guide"
-  | "photo-meal";
+  | "photo-meal"
+  | "shop-advice";

@@ -79,7 +79,7 @@ nu-tori の iPhone アプリ（SwiftUI、ADR-0004）。
 生の画面と、App Store のプレビュー・LP の動画の録画と、PR の本文に載せる画面（`docs/agents/ci.md`）は、UI テストの起動の差し替えに足した見本の場面で撮る（使い道と撮り方は `docs/agents/ios-release.md` の「スクリーンショット」）。
 
 - 見本の場面は `NuToriUITests/ListingScene.swift` に並べる
-- 載せる先: `stepWeigh`・`stepPhoto`・`stepGuide` は LP の手順1〜3。ほかの場面は考え方のページ（#1118）に載せ、どの記事に載せるかは記事を書くときに決める
+- 載せる先: `stepWeigh`・`stepPhoto`・`stepGuide` は LP の手順1〜3。`shopAdvice` は App Store の画像。ほかの場面は考え方のページ（#1118）に載せ、どの記事に載せるかは記事を書くときに決める
 - アプリの時計は撮る画面の状態の表示（9:41）とそろえ、タイムゾーンは日本に固める。`stepGuide` だけは、知らせを置く見直しの月曜の、体重を量る 7:00 より前の 6:30 にする（水曜だと知らせが上へ流れ、9:41 だと今朝の体重が知らせの下に写る）。`goalProposals` は目標を立てる前を撮るので、見本の人が目標を立てた月曜（1月5日）の 9:41 にする
 - 昨日の夜の返事の行の数（`replyLineCount`）は、タイムラインの上の端で吹き出しやカードが半分切れないよう、場面ごとに iPhone 18 Pro Max のシミュレーターで撮り比べて選ぶ（#858）。`textMeal` はどの数でも少し切れるので、見出しが読める数にする。テストでは確かめないので、画面が変わって切れたら選び直す
 - 記録は偽の同期サーバーの場面（`UITestLaunchValues.API` の `listingSample` など）に置き、アプリのコードに撮るためだけの道を足さない

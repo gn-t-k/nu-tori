@@ -133,6 +133,8 @@
                 return listingSampleScenario(.estimatesNutritionLabel)
             case .listingSampleTextMeal:
                 return listingSampleScenario(.estimatesText, learnsUsualDishes: true)
+            case .listingSampleShopAdvice:
+                return listingSampleScenario(.advisesAtShop)
             case .listingSampleBeforeDinner:
                 return listingSampleScenario(
                     .waitsForCorrection, learnsUsualDishes: true, ateToday: true)
