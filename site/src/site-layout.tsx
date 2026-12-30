@@ -1,6 +1,7 @@
 import { useContext, type Child } from "hono/jsx";
 import { raw } from "hono/html";
 import { AppStoreBadgePlacement } from "./app-store-badge-placement";
+import { breakAtPhrases } from "./break-at-phrases";
 import { siteOrigin } from "./site-origin";
 import { canonicalPathOf, type SitePage } from "./site-page";
 import { webAnalytics } from "./web-analytics";
@@ -57,7 +58,11 @@ export const SiteLayout = ({
                 )}
               </ul>
             </nav>
-            <p>医療の助言ではありません。持病のある方は、医師に相談してください。</p>
+            <p>
+              {breakAtPhrases(
+                "医療の|助言では|ありません。|持病の|ある方は、|医師に|相談してください。",
+              )}
+            </p>
             <p>nu-tori for iPhone</p>
             <AppleTrademarkNotice />
           </footer>
@@ -71,7 +76,8 @@ export const SiteLayout = ({
 const AppleTrademarkNotice = () =>
   useContext(AppStoreBadgePlacement)?.placed === true ? (
     <p>
-      Apple および Apple ロゴは、米国およびその他の国で登録された Apple Inc. の商標です。App Store
-      は、米国およびその他の国で登録された Apple Inc. のサービスマークです。
+      {breakAtPhrases(
+        "Apple および| Apple ロゴは、|米国|および|その他の|国で|登録された| Apple Inc. の|商標です。|App Store は、|米国|および|その他の|国で|登録された| Apple Inc. の|サービスマークです。",
+      )}
     </p>
   ) : null;

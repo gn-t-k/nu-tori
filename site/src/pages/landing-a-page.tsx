@@ -4,21 +4,19 @@ import { createLandingVariantPage } from "../create-landing-variant-page";
 import { formatYen } from "../format-yen";
 import { landingPageHead } from "../landing-page-head";
 import { subscriptionPrices } from "../subscription-prices";
-import { AppTextMeal } from "./landing-a/app-text-meal";
-import { AppMealCorrection } from "./landing-a/app-meal-correction";
-import { AppTodayIntake } from "./landing-a/app-today-intake";
-import { halveMeal } from "./landing-a/halve-meal";
-import { RecordFlow } from "./landing-a/record-flow";
-import { AppPersonalNotes } from "./landing-a/app-personal-notes";
+import { AppGuideChange } from "./landing-a/app-guide-change";
+import { AppKcalBar } from "./landing-a/app-kcal-bar";
 import { AppMealCard } from "./landing-a/app-meal-card";
-import { exampleLabelMeal } from "./landing-a/example-label-meal";
-import { examplePhotoMeals } from "./landing-a/example-photo-meals";
-import { exampleTextMeals } from "./landing-a/example-text-meals";
-import { AppComposer } from "./landing-a/app-composer";
-import { FrequentQuestionsList } from "./landing-a/frequent-questions-list";
+import { AppPersonalNotes } from "./landing-a/app-personal-notes";
+import { appText } from "./landing-a/app-text";
+import { AppWeightTrend } from "./landing-a/app-weight-trend";
+import { AppWidget } from "./landing-a/app-widget";
+import { breakAtPhrases } from "../break-at-phrases";
+import { exampleDay, sumTotals } from "./landing-a/example-day";
 import { FrequentQuestionsJsonLd } from "./landing-a/frequent-questions-json-ld";
-import { MealPhotoPicker } from "./landing-a/meal-photo-picker";
-import { breakAtPhrases, removePhraseMarks } from "./landing-a/break-at-phrases";
+import { FrequentQuestionsList } from "./landing-a/frequent-questions-list";
+import { RiceAmountPicker } from "./landing-a/rice-amount-picker";
+import { SendDemo } from "./landing-a/send-demo";
 import { SoftwareApplicationJsonLd } from "./landing-a/software-application-json-ld";
 import { dailyGuideExample } from "./daily-guide/daily-guide-example";
 import { WeeksFigure } from "./daily-guide/weeks-figure";
@@ -28,183 +26,161 @@ export const landingAPage = createLandingVariantPage({
   listing: appStoreListing,
   ...landingPageHead,
   Content: ({ appStoreUrl }) => {
-    const curry = examplePhotoMeals.find(({ key }) => key === "curry");
-    if (curry === undefined) {
-      throw new Error("LP の見本のカレーライスが、見本の食事に無い");
-    }
-    const ochazuke = exampleTextMeals.find(({ key }) => key === "ochazuke");
-    if (ochazuke === undefined) {
-      throw new Error("LP の見本のお茶漬けが、書いた食事の見本に無い");
-    }
+    const { guideKcal, ochazuke, curry, oyakodon, granolaBar } = exampleDay;
+    const eatenByNoon = sumTotals([ochazuke, curry]);
+    const leftAtNoonKcal = guideKcal - eatenByNoon.energyKcal;
     const exampleLossKg = Math.round(
       dailyGuideExample.initial.startingWeightTrendKg - dailyGuideExample.person.targetWeightKg,
     );
-    const forgottenMealPhrases = "朝は|お茶漬けを|食べた";
-    const forgottenMeal = {
-      text: removePhraseMarks(forgottenMealPhrases),
-      meal: ochazuke,
-      eatenTime: "7:30",
-    };
-    const correctionPhrases = "カレー|半分|残しちゃった";
-    const correctionText = removePhraseMarks(correctionPhrases);
     return (
       <div class="lp">
-        <section class="lp-band lp-hero">
+        <section class="lp-hero">
           <div class="lp-wrap">
-            <h1>
-              <span class="lp-nowrap">かんたん入力で</span>
-              <wbr />
-              <span class="lp-nowrap lp-emphasis">記録を習慣に</span>
-            </h1>
-            <p class="lp-lead">
-              {breakAtPhrases(
-                "写真を|1枚|撮るか、|ひとこと|書くだけの|食事記録アプリです。|栄養は|アプリが|調べて、|食べていい量を|あなたの|体重に|合わせて|毎週|決め直します。",
-              )}
-            </p>
-            <div class="lp-actions">
+            <a class="lp-price-link" href="#price">
+              料金
+            </a>
+            <div>
+              <h1>
+                痩せる
+                <wbr />
+                習慣は
+                <br />
+                食事の
+                <wbr />
+                記録から
+              </h1>
+              <p class="lp-lead">
+                {breakAtPhrases(
+                  "ダイエットは、|食べた|ものを|送るだけで|始められます。|写真を|撮る、|いつもの|料理を|選ぶ、|ひとこと|書く。|どれでも|記録に|なります。|正確に|近づけるのも、|目標を|立てるのも、|nu-tori\u00a0の|仕事です。",
+                )}
+              </p>
               <AppStoreBadge href={appStoreUrl} />
-              <p class="lp-secondary">
-                {breakAtPhrases(
-                  "30日間|無料、|支払い方法の|登録無しで|すべての|機能を|使えます。|勝手に|課金されません。|広告も|出ません。",
-                )}
-              </p>
-            </div>
-            <RecordFlow photoMeal={curry} labelMeal={exampleLabelMeal} textMeal={forgottenMeal} />
-          </div>
-        </section>
-
-        <section class="lp-band lp-band-surface">
-          <div class="lp-wrap lp-feature">
-            <div>
-              <h2>{breakAtPhrases("撮り忘れたら|書いて|送るだけ")}</h2>
-              <p>
-                {breakAtPhrases(
-                  "食べる前に|1枚|撮って|送ったら、|アプリを|閉じて|食べはじめて|ください。|電波の|届かない|店でも|撮れます。|写真は|つながった|ときに|送ります。",
-                )}
-              </p>
-              <dl class="lp-cases">
-                <div>
-                  <dt>撮り忘れたら</dt>
-                  <dd>
-                    {breakAtPhrases(`「${forgottenMealPhrases}」と|書いて|送れば、|記録されます。`)}
-                  </dd>
-                </div>
-                <div>
-                  <dt>残したら</dt>
-                  <dd>
-                    {breakAtPhrases(
-                      `「${correctionPhrases}」と|書いて|送れば、|記録した|量が|変わります。|元にも|戻せます。`,
-                    )}
-                  </dd>
-                </div>
-                <div>
-                  <dt>よく食べるものなら</dt>
-                  <dd>
-                    {breakAtPhrases(
-                      "入力欄に|並ぶ|いつもの料理を|選んで|送れば、|撮らずに|記録できます。",
-                    )}
-                  </dd>
-                </div>
-                <div>
-                  <dt>前と同じものなら</dt>
-                  <dd>
-                    {breakAtPhrases(
-                      "前の|食事を|長押しして|「同じものを|記録」を|選べば、|撮らずに|記録できます。",
-                    )}
-                  </dd>
-                </div>
-                <div>
-                  <dt>記録を忘れていたら</dt>
-                  <dd>
-                    {breakAtPhrases(
-                      "いつもの|食事の|時刻を|過ぎても|記録が|無いときに、|通知で|知らせます。|通知は|オフに|できます。",
-                    )}
-                  </dd>
-                </div>
-              </dl>
-            </div>
-            <div class="app-timeline">
-              <div class="app-own">
-                <span class="app-own-time">12:30</span>
-                <AppMealCard entry={{ kind: "photo", meal: halveMeal(curry) }} />
-              </div>
-              <AppMealCorrection text={correctionText} dish={curry.dish} />
-              <div class="app-own">
-                <span class="app-own-time">12:50</span>
-                <AppTextMeal {...forgottenMeal} />
-              </div>
-            </div>
-          </div>
-        </section>
-
-        <section class="lp-band">
-          <div class="lp-wrap lp-feature">
-            <div>
-              <h2>{breakAtPhrases("正確さは|アプリの|仕事")}</h2>
-              <ol class="lp-method">
-                <li>
-                  <b>{breakAtPhrases("AI が|材料と|量を|見積もる")}</b>
-                  <span>
-                    {breakAtPhrases("写真や|文から、|料理を|材料と|グラム数に|分けます。")}
-                  </span>
-                </li>
-                <li>
-                  <b>{breakAtPhrases("材料ごとに|成分表を|引く")}</b>
-                  <span>
-                    {breakAtPhrases(
-                      "文部科学省の|日本食品標準成分表|（八訂）|増補2023年から|近い|食品を|選んで、|量を|かけて|足します。",
-                    )}
-                  </span>
-                </li>
-                <li>
-                  <b>{breakAtPhrases("パッケージの|数字を|読む")}</b>
-                  <span>
-                    {breakAtPhrases(
-                      "栄養成分表示が|写っていれば、|表示の|数字の|とおりに|記録します。",
-                    )}
-                  </span>
-                </li>
-                <li>
-                  <b>{breakAtPhrases("ご飯や|麺の|量を|聞く")}</b>
-                  <span>
-                    {breakAtPhrases(
-                      "カロリーが|大きく|変わる|主食の|量が|分からない|ときに|だけ|聞きます。|答えなくても|記録は|残ります。",
-                    )}
-                  </span>
-                </li>
-              </ol>
               <p class="lp-fine">
                 {breakAtPhrases(
-                  "成分表に|近い|食品が|無い|材料は、|値を|見積もります。|見積もりは|実際と|ずれる|ことが|あります。|材料と|量は、|あとから|直せます。",
+                  "30日間|無料。|自動で|課金されません。|iPhone\u00a0用の|アプリです。",
                 )}
               </p>
             </div>
-            <MealPhotoPicker />
+            <SendDemo />
           </div>
         </section>
 
-        <section class="lp-band lp-band-surface">
-          <div class="lp-wrap lp-feature">
-            <div>
-              <h2>{breakAtPhrases("続けるほど|オーダーメイドの|目安")}</h2>
-              <p>
-                {breakAtPhrases(
-                  "同じ|身長と|体重でも、|体が|使う|カロリーは|人によって|違います。|nu-tori は、|あなたが|食べた量と|体重の|動きから、|食べていい量を|毎週|計算し直します。",
-                )}
-              </p>
-              <p>
-                {breakAtPhrases(
-                  "最初の|目安が|ずれていても、|記録するほど|合っていきます。|書き忘れの|ありそうな|日は、|計算から|外します。",
-                )}
-              </p>
-              <p>
-                {breakAtPhrases("体重は、|朝に|量って|入力するか、|ヘルスケアから|読み込みます。")}
-              </p>
-              <p>
-                <a href="/daily-guide">食べていい量の出し方をくわしく見る</a>
-              </p>
+        <section class="lp-handover lp-wrap">
+          <h2>
+            {breakAtPhrases("あなたの|仕事は")}
+            <br />
+            ここまでです
+          </h2>
+          <p class="lp-lead">
+            {breakAtPhrases(
+              "記録さえ|あれば、|そのあとの|面倒な|ことは| nu-tori\u00a0が|引き受けます。",
+            )}
+          </p>
+        </section>
+
+        <section class="lp-section">
+          <div class="lp-wrap">
+            <div class="lp-columns">
+              <div>
+                <h2>
+                  ざっくり送っても
+                  <br />
+                  {breakAtPhrases("正確に|近づける")}
+                </h2>
+                <p class="lp-lead">
+                  {breakAtPhrases(
+                    "写真1枚でも|「カレー|食べた」の|ひとことでも、|nu-tori\u00a0は|材料と|量に|分けて|考えます。|栄養は|日本食品標準成分表の|値を|もとに|計算します。",
+                  )}
+                </p>
+                <p class="lp-lead">
+                  {breakAtPhrases(
+                    "量が|分かりにくい|ご飯や|麺は、|記録したあとに|1つだけ|聞きます。|答えなくても|記録は|残ります。",
+                  )}
+                </p>
+              </div>
+              <RiceAmountPicker />
             </div>
-            <div class="lp-figure">
+            <div class="lp-fixes">
+              <div>
+                <div class="app app-timeline">
+                  <p class="app-bubble">{breakAtPhrases("カレー|半分|残しちゃった")}</p>
+                  <p>
+                    {breakAtPhrases("昨日 19:30 の|カレーライスを|半分に|直しました。")}
+                    <span class="app-secondary app-line">カレーライス　1皿 → 0.5皿</span>
+                    <span class="app-undo">元に戻す</span>
+                  </p>
+                </div>
+                <h3>{breakAtPhrases("違っていたら|言うだけ")}</h3>
+                <p>{breakAtPhrases("会話で|伝えると、|記録の|ほうを|直します。")}</p>
+              </div>
+              <div>
+                <div class="app">
+                  <AppMealCard meal={granolaBar} />
+                </div>
+                <h3>{breakAtPhrases("パッケージの|裏を|撮るだけ")}</h3>
+                <p>{breakAtPhrases("栄養成分表示が|写っていれば、|その値を|使います。")}</p>
+              </div>
+              <div>
+                <div class="app app-card app-card-own">
+                  親子丼
+                  <span class="app-secondary app-line">ご飯 300 g（+156 kcal）</span>
+                  <span class="app-line">覚えました：ご飯は 300 g</span>
+                  <span class="app-undo">元に戻す</span>
+                </div>
+                <h3>{breakAtPhrases("いつもの|量を|覚える")}</h3>
+                <p>{breakAtPhrases("同じ|答えが|続くと、|次からは|聞かずに|計算します。")}</p>
+              </div>
+            </div>
+            <p class="lp-fine">
+              {breakAtPhrases(
+                "見積もりは|実際と|ずれる|ことがあります。|材料や|量は、|あとから|いつでも|直せます。|P\u00a0は|たんぱく質、|F\u00a0は|脂質、|C\u00a0は|炭水化物です。",
+              )}
+            </p>
+          </div>
+        </section>
+
+        <section class="lp-section lp-tint">
+          <div class="lp-wrap">
+            <div class="lp-columns">
+              <div class="lp-stack">
+                <AppWeightTrend />
+                <AppGuideChange />
+              </div>
+              <div>
+                <h2>
+                  {breakAtPhrases("あなたの|体に")}
+                  <br />
+                  {breakAtPhrases("合わせた|目標を|立てる")}
+                </h2>
+                <p class="lp-lead">
+                  {breakAtPhrases("食べた|量が|同じでも、|体重の|動き方は|人によって|違います。")}
+                </p>
+                <p class="lp-lead">
+                  {breakAtPhrases(
+                    "朝の|体重も|一緒に|記録すると、|nu-tori\u00a0は|食べた|量と|体重の|動きから、|あなたが|1日に|使う|カロリーを|見積もります。|「1日に|どれだけ|食べていいか」は、|週に|1度|計算し直します。",
+                  )}
+                </p>
+                <p class="lp-lead">
+                  {breakAtPhrases(
+                    "減らしたい|人にも、|増やしたい|人にも、|今の|体重を|保ちたい|人にも|使えます。",
+                  )}
+                </p>
+              </div>
+            </div>
+            <div class="lp-columns lp-weeks">
+              <div>
+                <h3>{breakAtPhrases("続けるほど|あなたに|合っていく")}</h3>
+                <p>
+                  {breakAtPhrases(
+                    "最初の|見積もりが|ずれていても、|記録するほど|実際に|近づきます。|書き忘れの|ありそうな|日は、|計算から|外します。",
+                  )}
+                </p>
+                <p>
+                  <a href="/daily-guide">
+                    {breakAtPhrases("食べていい量の|出し方を|くわしく|見る")}
+                  </a>
+                </p>
+              </div>
               <WeeksFigure
                 labels={{
                   description:
@@ -216,25 +192,98 @@ export const landingAPage = createLandingVariantPage({
                   gap: ["目標に向けて", "減らす分"],
                 }}
                 caption={breakAtPhrases(
-                  `${dailyGuideExample.person.goalWeeks}週間で|${exampleLossKg}\u00a0kg\u00a0減量する|目標を|立てた|場合の|最初の|5週間です。|最初は|消費カロリーを|実際の|消費カロリーより|高く|推定して|しまいましたが、|週を|追うごとに|実際の|消費カロリーに|近い値を|推定できる|ように|なります。`,
+                  `${dailyGuideExample.person.goalWeeks}週間で|${exampleLossKg}\u00a0kg|減らす|目標を|立てた|人の、|最初の|5週間の|例です。`,
                 )}
               />
             </div>
           </div>
         </section>
 
-        <section class="lp-band">
-          <div class="lp-wrap lp-feature">
+        <section class="lp-section">
+          <div class="lp-wrap">
+            <h2>{breakAtPhrases("目標に|届くまで|声をかける")}</h2>
+            <div class="lp-moments">
+              <div>
+                <h3>食べる前に</h3>
+                <div class="app app-timeline">
+                  <p class="app-today-head">
+                    <span>
+                      あと <b>{appText.number(leftAtNoonKcal)}</b> →{" "}
+                      <b>{appText.number(leftAtNoonKcal - oyakodon.totals.energyKcal)}</b> kcal
+                    </span>
+                  </p>
+                  <AppKcalBar eaten={eatenByNoon} added={oyakodon.totals} guideKcal={guideKcal} />
+                  <p class="app-bubble app-bubble-dish">親子丼 1杯</p>
+                </div>
+                <p>
+                  {breakAtPhrases("いつもの|料理を|選ぶと、|食べたあとの|残りが|先に|見えます。")}
+                </p>
+              </div>
+              <div>
+                <h3>食べたあとに</h3>
+                <div class="app app-timeline">
+                  <div class="app-card app-card-own">
+                    コッペパン
+                    <b class="app-secondary app-line">349 kcal</b>
+                  </div>
+                  <p>
+                    {breakAtPhrases(
+                      "朝は|軽めだったので、|昼と|夜は|ふだんどおりの|量で|ちょうどよさそうです。",
+                    )}
+                  </p>
+                </div>
+                <p>
+                  {breakAtPhrases("次の|食事の|考え方を|ひとこと。|いらなければ|止められます。")}
+                </p>
+              </div>
+              <div>
+                <h3>週のはじめに</h3>
+                <div class="app app-card app-card-plain">
+                  <b>週の振り返り</b>
+                  <span class="app-line">間に合うペースです</span>
+                  <span class="app-secondary app-line">
+                    {breakAtPhrases("期限に|間に合う|ペース")}{" "}
+                    <span class="lp-nowrap">−0.4 kg／週</span>
+                  </span>
+                </div>
+                <p>
+                  {breakAtPhrases("体重の|減り方が|期限に|間に合うかを、|1週間ごとに|確かめます。")}
+                </p>
+              </div>
+              <div>
+                <h3>聞きたいときに</h3>
+                <div class="app app-timeline">
+                  <p class="app-bubble">
+                    {breakAtPhrases("ここまでの|食事の|フィードバックを|ください。")}
+                  </p>
+                  <ul>
+                    <li>{breakAtPhrases("朝の|おにぎりは|炭水化物が|中心です")}</li>
+                    <li>{breakAtPhrases("昼の|親子丼で|たんぱく質が|とれています")}</li>
+                    <li>{breakAtPhrases("明日の|朝は|卵を|足すと|よさそうです")}</li>
+                  </ul>
+                </div>
+                <p>{breakAtPhrases("その日の|記録を|見て|答えます。")}</p>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="lp-section lp-tint">
+          <div class="lp-wrap lp-columns">
             <div>
-              <h2>{breakAtPhrases("あなたの|食べ方を|覚えてくれる")}</h2>
-              <p>
+              <h2>
+                {breakAtPhrases("あなたの|食べ方を")}
+                <br />
+                覚える
+              </h2>
+              <p class="lp-lead">
                 {breakAtPhrases(
-                  "会話に|書いた|好みや|事情を|覚えて、|次からの|提案に|生かします。|いつもの|作り方や|量は、|食事を|見積もる|ときの|手がかりにも|なります。",
+                  "好みや|事情を|会話で|話すと、|nu-tori\u00a0が|覚えて、|次からの|提案に|生かします。|いつもの|作り方や|量は、|食事を|見積もる|ときの|手がかりにも|なります。",
                 )}
               </p>
-              <p>
+              <p class="lp-lead">
                 {breakAtPhrases(
-                  "病名や|薬などは、|覚える前に|確認します。|覚えた|ことは|一覧で|見られて、|足す・|直す・|消すも|できます。|会話から|覚えるのを|止める|ことも|できます。",
+                  "病名や|薬などは、|覚える前に|確認します。|覚えた|ことは|一覧で|見られて、|いつでも|直したり|消したり|できます。|覚えるのを|止める|ことも|できます。",
                 )}
               </p>
             </div>
@@ -242,78 +291,154 @@ export const landingAPage = createLandingVariantPage({
           </div>
         </section>
 
-        <section class="lp-band lp-band-surface">
-          <div class="lp-wrap lp-feature">
-            <div>
-              <h2>{breakAtPhrases("今日|あと|どれだけ|食べていいか|分かる")}</h2>
-              <p>
-                {breakAtPhrases(
-                  "目標を|立てると、|あと|何\u00a0kcal\u00a0食べられるかと、|たんぱく質・|脂質・|炭水化物の|棒が、|アプリの|最初の|画面に|出ます。",
-                )}
-              </p>
-              <p>
-                {breakAtPhrases(
-                  "残りの|カロリーは、|ホーム画面と|ロック画面の|ウィジェットでも|見られます。",
-                )}
-              </p>
-              <p>
-                {breakAtPhrases(
-                  "食事を|記録すると、|次の|食事に|役立つ|ひとことが|届きます。|要らなければ|オフに|できます。",
-                )}
-              </p>
-            </div>
-            <div class="app-timeline">
-              <div class="app-own">
-                <span class="app-own-time">12:30</span>
-                <AppMealCard entry={{ kind: "photo", meal: curry }} />
-              </div>
-              <p class="app-feedback">
-                カレーは脂質が多めなので、夜は焼き魚や豆腐にすると、バランスがとれます。
-              </p>
-              <AppTodayIntake meals={[curry]} />
-              <AppComposer />
-            </div>
-          </div>
-        </section>
-
-        <section class="lp-band">
-          <div class="lp-wrap lp-feature">
-            <div>
-              <h2>{breakAtPhrases("30日の|無料体験と|料金")}</h2>
-              <p>
-                {breakAtPhrases(
-                  "アカウントを|作ってから|30日、|支払いの|登録なしで、|すべての|機能を|使えます。|終わっても、|自動で|サブスクリプションには|なりません。|続けたい|ときにだけ、|月額か|年額を|選びます。",
-                )}
-              </p>
-              <p>{breakAtPhrases("アプリの|中に|広告は|出ません。")}</p>
-            </div>
-            <dl class="lp-ruled-list lp-prices">
-              <div>
-                <dt>月額</dt>
-                <dd>
-                  <b>{formatYen(subscriptionPrices.monthlyYen)}</b>
-                  <span class="lp-secondary">税込</span>
-                </dd>
-              </div>
-              <div>
-                <dt>年額</dt>
-                <dd>
-                  <b>{formatYen(subscriptionPrices.yearlyYen)}</b>
-                  <span class="lp-secondary">税込</span>
-                </dd>
-              </div>
-            </dl>
-          </div>
-        </section>
-
-        <section class="lp-band lp-band-surface">
+        <section class="lp-section lp-purple">
           <div class="lp-wrap">
-            <h2>よくある質問</h2>
+            <h2>
+              {breakAtPhrases("習慣化の|ために")}
+              <br />
+              {breakAtPhrases("手間を|極限まで|省きました")}
+            </h2>
+            <p class="lp-lead">
+              {breakAtPhrases(
+                "細かい|検索も、|グラムの|入力も|いりません。|そのとき|楽な|やり方で|送ってください。",
+              )}
+            </p>
+            <div class="lp-ways">
+              <div class="lp-ways-wide">
+                <h3>撮るだけ</h3>
+                <div class="lp-photos">
+                  <figure>
+                    <img src={curry.photo.src} alt={curry.photo.alt} width="800" height="600" />
+                    <figcaption>料理の写真</figcaption>
+                  </figure>
+                  <figure>
+                    <img
+                      src={granolaBar.photo?.src}
+                      alt={granolaBar.photo?.alt}
+                      width="800"
+                      height="600"
+                    />
+                    <figcaption>成分表の写真</figcaption>
+                  </figure>
+                </div>
+                <p>{breakAtPhrases("料理名も|数字も|打たなくて|大丈夫です。")}</p>
+              </div>
+              <div>
+                <h3>選ぶだけ</h3>
+                <ul class="lp-dishes">
+                  <li>
+                    おにぎり <small>2個</small>
+                  </li>
+                  <li class="lp-dish-picked">
+                    親子丼 <small>1杯</small>
+                  </li>
+                  <li>
+                    カレーライス <small>1皿</small>
+                  </li>
+                  <li>
+                    ぎょうざ <small>6個</small>
+                  </li>
+                </ul>
+                <p>
+                  {breakAtPhrases(
+                    "いつもの|料理が|候補に|並びます。|前と|同じ|食事も、|もう一度|記録できます。",
+                  )}
+                </p>
+              </div>
+              <div>
+                <h3>書くだけ</h3>
+                <ul class="lp-messages">
+                  <li>カレー食べた</li>
+                  <li>{breakAtPhrases("夜は|餃子6個と|ビール2杯")}</li>
+                  <li>唐揚げちょっと</li>
+                </ul>
+                <p>
+                  {breakAtPhrases("撮り忘れても|大丈夫です。|友だちに|話すように|書いてください。")}
+                </p>
+              </div>
+              <div class="lp-ways-wide lp-columns">
+                <div>
+                  <h3>ウィジェット対応</h3>
+                  <p>
+                    {breakAtPhrases(
+                      "今日|あと|どれだけ|食べていいかが、|ホーム画面と|ロック画面で|見えます。|写真を|撮るのも|体重の|記録も、|アプリを|探さずに|始められます。",
+                    )}
+                  </p>
+                </div>
+                <AppWidget />
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="lp-section" id="price">
+          <div class="lp-wrap">
+            <h2>
+              痩せるかどうかを
+              <br />
+              {breakAtPhrases("30日間|無料で|確かめてください")}
+            </h2>
+            <p class="lp-lead">
+              {breakAtPhrases(
+                "体重は|毎日|上がり下がりするので、|1週間では|変化が|見えにくい|ものです。|だから|無料の|期間は|30日に|しました。|体重の|傾向を|見てから、|続けるかどうかを|決めてください。",
+              )}
+            </p>
+            <p class="lp-lead">
+              <b>
+                {breakAtPhrases(
+                  "支払い方法の|登録は|いりません。|30日が|過ぎても、|自動で|課金される|ことは|ありません。",
+                )}
+              </b>
+            </p>
+            <p class="lp-fine">{breakAtPhrases("体重の|変わり方には|個人差が|あります。")}</p>
+            <div class="lp-prices">
+              <div>
+                <h3>続けるなら</h3>
+                <p class="lp-price">
+                  {breakAtPhrases(
+                    `月\u00a0${formatYen(subscriptionPrices.monthlyYen)}\u00a0か| 年\u00a0${formatYen(subscriptionPrices.yearlyYen)}`,
+                  )}
+                </p>
+                <p>
+                  {breakAtPhrases(
+                    "税込の|価格です。|自分で|購入した|ときから|始まる|サブスクリプションで、|解約するまで|自動で|更新されます。|いつでも|解約できます。",
+                  )}
+                </p>
+              </div>
+              <div>
+                <h3>続けないなら</h3>
+                <p class="lp-price">{breakAtPhrases("何も|しなくて|大丈夫")}</p>
+                <p>
+                  {breakAtPhrases(
+                    "料金は|かかりません。|体重の|記録と、|それまでの|記録の|見返しは|続けて|使えます。",
+                  )}
+                </p>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="lp-section lp-tint">
+          <div class="lp-wrap">
+            <h2>気になること</h2>
             <FrequentQuestionsList />
           </div>
-          <p class="lp-wrap lp-closing">
-            <a href={appStoreUrl}>App Store で nu-tori を見る</a>
-          </p>
+        </section>
+
+        <section class="lp-closing">
+          <div class="lp-wrap">
+            <h2>
+              今日
+              <br />
+              {breakAtPhrases("なに|食べた？")}
+            </h2>
+            <p class="lp-lead">{breakAtPhrases("その|答えが、|良い|習慣の|1日目に|なります。")}</p>
+            <a class="lp-start" href={appStoreUrl}>
+              30日間無料で確かめる
+            </a>
+            <p class="lp-fine">自動で課金されません。</p>
+            <p class="lp-fine lp-example-note">画面の値と会話は見本です。</p>
+          </div>
         </section>
         <SoftwareApplicationJsonLd />
         <FrequentQuestionsJsonLd />
