@@ -89,7 +89,7 @@
         "BILLING_STARTED_ON": "2026-11-08",
         "POSTHOG_PROJECT_TOKEN": "phc_yYuKJmqxpHM77An2fa7NYoL8SK2RkbbEXgpVUQQ2fjze",
         "MINIMUM_APP_BUILD": 53,
-        "USES_EATING_OUT": "false",
+        "USES_EATING_OUT": "true",
         "SERVES_PLUGIN": "false",
       },
       "ratelimits": [

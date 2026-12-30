@@ -2,7 +2,12 @@ import Anthropic from "@anthropic-ai/sdk";
 import type { EstimationProvider } from "../../domain/estimation-provider";
 import { createAnthropicEstimationProvider } from "./create-anthropic-estimation-provider";
 
-export const createEstimationProvider = (env: Env, accountId: string): EstimationProvider =>
+type EstimationEnv = Pick<Env, "ANTHROPIC_API_KEY"> & { USES_EATING_OUT: string };
+
+export const createEstimationProvider = (
+  env: EstimationEnv,
+  accountId: string,
+): EstimationProvider =>
   createAnthropicEstimationProvider(
     new Anthropic({ apiKey: env.ANTHROPIC_API_KEY, maxRetries: 0 }),
     accountId,

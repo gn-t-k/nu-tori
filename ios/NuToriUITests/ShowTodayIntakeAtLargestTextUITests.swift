@@ -22,6 +22,9 @@ final class ShowTodayIntakeAtLargestTextUITests: XCTestCase {
         XCTAssertLessThanOrEqual(goal.maxX, account.minX)
         XCTAssertTrue(window.contains(goal.union(account)))
 
+        XCTAssertTrue(
+            waitUntil(
+                app.buttons["today-intake"], matches: "label CONTAINS %@", "kcal、たんぱく質 "))
         let intake = app.buttons["today-intake"].frame
         XCTAssertTrue(window.contains(intake))
         XCTAssertGreaterThanOrEqual(intake.minY, goal.maxY)

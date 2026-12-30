@@ -17,6 +17,7 @@
                     of: .sample(mealCount: 1), againstGuide: true,
                     addingDishCount: sample.usualDishCount),
                 intakeOpensDayList: true,
+                intakeShowsToday: false,
                 preparingWeightEntry: sample.preparingWeightEntry,
                 isWeightEntryOnScreen: false,
                 showsCameraNotice: sample.showsCameraNotice,

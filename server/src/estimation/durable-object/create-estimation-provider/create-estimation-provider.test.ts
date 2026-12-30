@@ -18,7 +18,7 @@ describe("外食サーバーを使うかの切り替え", () => {
       .mockImplementation(async () => replyWithText(JSON.stringify({ meals: [] })));
   });
 
-  const readRequestedBody = async (usesEatingOut: Env["USES_EATING_OUT"]) => {
+  const readRequestedBody = async (usesEatingOut: "true" | "false") => {
     await createEstimationProvider(
       { ...env, USES_EATING_OUT: usesEatingOut },
       "account-1",

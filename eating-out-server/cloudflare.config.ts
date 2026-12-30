@@ -6,7 +6,7 @@ import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
 
 const allStopped = { development: "false", production: "false", test: "false" };
 // "true" の環境だけ、店の表をサーバーが AI で探して読む
-const menuResearch = { development: "true", production: "false", test: "false" };
+const menuResearch = { development: "true", production: "true", test: "false" };
 
 export default defineConfig({
   worker: (context) => {

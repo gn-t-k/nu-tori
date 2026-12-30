@@ -41,11 +41,26 @@ struct DayIntakeTests {
             #expect(intake.remainder == .init(lead: "あと", number: "925", unit: "kcal"))
             #expect(intake.addition == nil)
             #expect(intake.bar?.eaten?.lengths == [0.125, 0.25, 0.125])
-            #expect(try #require(intake.bar).added == nil)
             #expect(try #require(intake.bar).guideFraction == nil)
         }
 
-        @Test("足しても目安の内なら、足したあとの残りと、増える分の棒を出すこと")
+        @Test("P・F・C ごとに、目安までの残りと、目安に対する食べた割合を出すこと")
+        func showsMacrosAgainstGuide() throws {
+            let macros = try #require(
+                DayIntake(food: food, dailyGuide: DayIntakeTests.guide).macros)
+
+            #expect(macros.protein.remainder == .init(lead: "あと", number: "121", unit: "g"))
+            #expect(macros.fat.remainder == .init(lead: "あと", number: "42", unit: "g"))
+            #expect(
+                macros.carbohydrate.remainder == .init(lead: "あと", number: "211", unit: "g"))
+            #expect(macros.fat.eatenFraction == 0.16)
+            #expect(macros.fat.addedFraction == 0)
+            #expect(macros.fat.guideFraction == nil)
+            #expect(macros.fat.remainderAfterAdding == nil)
+            #expect(macros.unknownKilocalories == 0)
+        }
+
+        @Test("足しても目安の内なら、足したあとの残りと、P・F・C ごとの増える割合を出すこと")
         func addsWithinGuide() throws {
             let intake = DayIntake(
                 food: food, dailyGuide: DayIntakeTests.guide,
@@ -56,11 +71,15 @@ struct DayIntakeTests {
             #expect(
                 intake.addition?.remainder == .init(lead: "あと", number: "462", unit: "kcal"))
             #expect(intake.bar?.eaten?.lengths == [0.125, 0.25, 0.125])
-            #expect(intake.bar?.added?.lengths == [0.0625, 0.125, 0.0625])
-            #expect(try #require(intake.bar).guideFraction == nil)
+            let fat = try #require(intake.macros).fat
+            #expect(fat.remainder == .init(lead: "あと", number: "42", unit: "g"))
+            #expect(fat.remainderAfterAdding == .init(lead: "あと", number: "34", unit: "g"))
+            #expect(fat.eatenFraction == 0.16)
+            #expect(fat.addedFraction == 0.16)
+            #expect(fat.guideFraction == nil)
         }
 
-        @Test("足すと目安を超えるなら、超過を出し、棒を縮めて目安の位置を示すこと")
+        @Test("足すと目安を超えるなら、kcal の超過を出すこと")
         func addsBeyondGuide() throws {
             let intake = DayIntake(
                 food: food, dailyGuide: DayIntakeTests.guide,
@@ -69,9 +88,30 @@ struct DayIntakeTests {
             #expect(intake.remainder == .init(lead: "あと", number: "925", unit: "kcal"))
             #expect(
                 intake.addition?.remainder == .init(lead: "超過", number: "1,850", unit: "kcal"))
-            #expect(intake.bar?.eaten?.lengths == [0.0625, 0.125, 0.0625])
-            #expect(intake.bar?.added?.lengths == [0.1875, 0.375, 0.1875])
-            #expect(intake.bar?.guideFraction == 0.5)
+        }
+
+        @Test("足すと脂質だけが目安を超えるなら、脂質だけ超過を出し、棒を縮めて目安の位置を示すこと")
+        func addsBeyondFatGuide() throws {
+            let macros = try #require(
+                DayIntake(
+                    food: food, dailyGuide: DayIntakeTests.guide,
+                    adding: try MealCard.fixture(
+                        status: .estimated,
+                        nutrients: [
+                            .energyKcal: 900, .proteinG: 0, .fatG: 92, .carbohydrateG: 0,
+                        ]
+                    ).contents.dishes
+                ).macros)
+
+            #expect(
+                macros.fat.remainderAfterAdding == .init(lead: "超過", number: "50", unit: "g"))
+            #expect(macros.fat.eatenFraction == 0.08)
+            #expect(macros.fat.addedFraction == 0.92)
+            #expect(macros.fat.guideFraction == 0.5)
+            #expect(
+                macros.protein.remainderAfterAdding
+                    == .init(lead: "あと", number: "121", unit: "g"))
+            #expect(macros.protein.guideFraction == nil)
         }
     }
 
@@ -165,7 +205,11 @@ struct DayIntakeTests {
             #expect(
                 intake.addition?.remainder == .init(lead: "あと", number: "925", unit: "kcal 以下"))
             #expect(try #require(intake.bar).eaten == nil)
-            #expect(intake.bar?.added?.lengths == [0.125, 0.25, 0.125])
+            let fat = try #require(intake.macros).fat
+            #expect(fat.remainder == .init(lead: nil, number: "—", unit: "g"))
+            #expect(fat.remainderAfterAdding == .init(lead: "あと", number: "42", unit: "g 以下"))
+            #expect(fat.eatenFraction == 0)
+            #expect(fat.addedFraction == 0.16)
         }
     }
 
@@ -201,7 +245,9 @@ struct DayIntakeTests {
             #expect(intake.remainder == .init(lead: "あと", number: "1,200", unit: "kcal"))
             #expect(bar.eaten?.lengths == [0, 0, 0])
             #expect(bar.eaten?.unknown == 650.0 / 1850)
-            #expect(bar.hasUnknown)
+            let macros = try #require(intake.macros)
+            #expect(macros.unknownKilocalories == 650)
+            #expect(macros.protein.remainder == .init(lead: nil, number: "—", unit: "g"))
         }
 
         @Test("P・F・C の分かる食事と混ざる日は、分かる食事の kcal だけを P・F・C の比で分けること")
@@ -215,6 +261,9 @@ struct DayIntakeTests {
 
             #expect(intake.bar?.eaten?.lengths == [0.125, 0.25, 0.125])
             #expect(intake.bar?.eaten?.unknown == 0.25)
+            #expect(
+                intake.macros?.protein.remainder
+                    == .init(lead: "あと", number: "121", unit: "g 以下"))
         }
 
         @Test("P だけ分かる料理は、P の分だけを P にして、残りを不明にすること")
@@ -236,7 +285,7 @@ struct DayIntakeTests {
 
             #expect(bar.eaten?.lengths == [0.2, 0, 0])
             #expect(bar.eaten?.unknown == 0)
-            #expect(!bar.hasUnknown)
+            #expect(intake.macros?.unknownKilocalories == 0)
         }
 
         @Test("P・F・C がすべて分かるなら、P・F・C から出した kcal と合わなくても不明を作らないこと")
@@ -245,43 +294,32 @@ struct DayIntakeTests {
                 food: try DayIntakeTests.food(kilocalories: 925),
                 dailyGuide: DayIntakeTests.guide,
                 adding: try DayIntakeTests.dishes(kilocalories: 462.5))
-            let bar = try #require(intake.bar)
 
-            #expect(bar.eaten?.unknown == 0)
-            #expect(bar.added?.unknown == 0)
-            #expect(!bar.hasUnknown)
+            #expect(intake.bar?.eaten?.unknown == 0)
+            #expect(intake.macros?.unknownKilocalories == 0)
         }
 
-        @Test("kcal だけの料理を載せると、増える分を不明の長さにすること")
+        @Test("kcal だけの料理を載せると、その kcal を不明に数えること")
         func addsUnknown() throws {
             let intake = DayIntake(
                 food: try DayIntakeTests.food(kilocalories: 925),
                 dailyGuide: DayIntakeTests.guide,
                 adding: try Self.card([.energyKcal: 462.5]).contents.dishes)
-            let bar = try #require(intake.bar)
 
-            #expect(bar.eaten?.unknown == 0)
-            #expect(bar.added?.lengths == [0, 0, 0])
-            #expect(bar.added?.unknown == 0.25)
-            #expect(bar.hasUnknown)
+            #expect(intake.macros?.unknownKilocalories == 462.5)
         }
 
-        @Test("足して目安を超えるなら、不明も縮めて、合わせた長さを棒の幅に収めること")
+        @Test("目安を超えるなら、不明も縮めて、合わせた長さを棒の幅に収めること")
         func fitsBarBeyondGuide() throws {
             let intake = DayIntake(
                 food: DayFood(meals: [
-                    try DayIntakeTests.card(kilocalories: 925),
-                    try Self.card([.energyKcal: 925]),
+                    try DayIntakeTests.card(kilocalories: 1850),
+                    try Self.card([.energyKcal: 1850]),
                 ]),
-                dailyGuide: DayIntakeTests.guide,
-                adding: try Self.card([.energyKcal: 1850]).contents.dishes)
-            let eaten = try #require(intake.bar?.eaten)
-            let added = try #require(intake.bar?.added)
+                dailyGuide: DayIntakeTests.guide)
 
-            #expect(eaten.lengths == [0.0625, 0.125, 0.0625])
-            #expect(eaten.unknown == 0.25)
-            #expect(added.unknown == 0.5)
-            #expect((eaten.lengths + added.lengths).reduce(eaten.unknown + added.unknown, +) == 1)
+            #expect(intake.bar?.eaten?.lengths == [0.125, 0.25, 0.125])
+            #expect(intake.bar?.eaten?.unknown == 0.5)
             #expect(intake.bar?.guideFraction == 0.5)
         }
     }
@@ -294,21 +332,28 @@ extension DayIntake.WidthFractions {
 extension DayIntake {
     fileprivate var bar: Bar? {
         switch breakdown {
-        case .bar(let bar): bar
+        case .againstGuide(let bar, _): bar
+        case .amounts: nil
+        }
+    }
+
+    fileprivate var macros: Macros? {
+        switch breakdown {
+        case .againstGuide(_, let macros): macros
         case .amounts: nil
         }
     }
 
     fileprivate var eatenMacros: [NutrientAmount]? {
         switch breakdown {
-        case .bar: nil
+        case .againstGuide: nil
         case .amounts(let eaten, _): eaten.macros
         }
     }
 
     fileprivate var macrosAfterAdding: [NutrientAmount]? {
         switch breakdown {
-        case .bar: nil
+        case .againstGuide: nil
         case .amounts(_, let afterAdding): afterAdding?.macros
         }
     }

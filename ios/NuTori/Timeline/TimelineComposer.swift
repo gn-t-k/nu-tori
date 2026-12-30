@@ -12,6 +12,7 @@ struct TimelineComposer: View {
     let requiresSubscription: Bool
     let intake: DayIntake?
     let intakeOpensDayList: Bool
+    let intakeShowsToday: Bool
     let preparingWeightEntry: Bool
     let isWeightEntryOnScreen: Bool
     let showsCameraNotice: Bool
@@ -43,7 +44,8 @@ struct TimelineComposer: View {
             VStack(spacing: 8) {
                 if let intake, !hidesIntakeForKeyboard {
                     TodayIntakeButton(
-                        intake: intake, opensDayList: intakeOpensDayList, open: onIntake
+                        intake: intake, opensDayList: intakeOpensDayList,
+                        showsToday: intakeShowsToday, open: onIntake
                     )
                     .transition(.opacity)
                 }
@@ -85,6 +87,7 @@ struct TimelineComposer: View {
                 aiReplyNote
             }
             .animation(Self.motion, value: intake)
+            .animation(Self.motion, value: intakeShowsToday)
             .animation(Self.motion, value: hidesIntakeForKeyboard)
             .animation(Self.motion, value: row(draft, fieldFocused) == .hidden)
             .animation(Self.motion, value: draft.photos)
