@@ -62,9 +62,9 @@ describe("掲載用のスクリーンショット", () => {
   describe("生の画面が足りないとき", () => {
     test("足りない名前を挙げて止まること", async () => {
       const rawScreens = allRawScreens.filter(
-        (name) => name !== "text-meal" && name !== "weekly-review",
+        (name) => name !== "text-meal" && name !== "weight-trend",
       );
-      await expect(compose(rawScreens)).rejects.toThrow(/text-meal, weekly-review/u);
+      await expect(compose(rawScreens)).rejects.toThrow(/text-meal, weight-trend/u);
     });
   });
 });
@@ -82,17 +82,14 @@ const listingFiles = [
 
 const allRawScreens = [
   "photo-estimated",
-  "nutrition-label",
   "text-meal",
   "dish",
-  "step-weigh",
   "step-guide",
   "weight-trend",
-  "weekly-review",
-  "meal-correction",
   "meal-feedback",
   "amount-question",
+  "usual-dish-chosen",
   "usual-dishes",
-  "personal-note-remembered",
-  "personal-notes",
+  "widget-medium",
+  "widget-small",
 ];

@@ -33,23 +33,20 @@ export const composeListingScreenshots = async ({
     images: {
       screens: {
         "photo-estimated": await readScreen("photo-estimated"),
-        "nutrition-label": await readScreen("nutrition-label"),
         "text-meal": await readScreen("text-meal"),
         dish: await readScreen("dish"),
-        "step-weigh": await readScreen("step-weigh"),
         "step-guide": await readScreen("step-guide"),
         "weight-trend": await readScreen("weight-trend"),
-        "weekly-review": await readScreen("weekly-review"),
-        "meal-correction": await readScreen("meal-correction"),
         "meal-feedback": await readScreen("meal-feedback"),
         "amount-question": await readScreen("amount-question"),
+        "usual-dish-chosen": await readScreen("usual-dish-chosen"),
         "usual-dishes": await readScreen("usual-dishes"),
-        "personal-note-remembered": await readScreen("personal-note-remembered"),
-        "personal-notes": await readScreen("personal-notes"),
+        "widget-medium": await readScreen("widget-medium"),
+        "widget-small": await readScreen("widget-small"),
       },
-      oyakodonPhoto: await readPhoto("oyakodon"),
+      curryPhoto: await readPhoto("curry"),
+      granolaBarPhoto: await readPhoto("granola-bar"),
     },
-    siteCss: await readFile(path.join(publicDirectory, "site.css"), "utf8"),
     fontCss,
   });
 
@@ -69,7 +66,7 @@ export const composeListingScreenshots = async ({
         await page.evaluate(async () => {
           await document.fonts.ready;
         });
-        await fitHeadlines(page);
+        await fitTexts(page);
         for (const [index, { name }] of appStoreScreenshots.entries()) {
           // 地を塗るので、PNG はアルファのチャンネルを持たない（App Store が透過を受け付けないため）
           const png = await page.screenshot({
@@ -90,24 +87,26 @@ export const composeListingScreenshots = async ({
   }
 };
 
-// 見出しは2行まで（#867 の解決コメントの1）
-const fitHeadlines = async (page: Page) => {
-  const unfit = await page.evaluate((sizes) => {
-    const lineHeight = 1.3;
-    return [...document.querySelectorAll("h1")]
-      .filter(
-        (headline) =>
-          !sizes.some((size) => {
-            headline.style.fontSize = `${size}px`;
-            return headline.getBoundingClientRect().height <= size * lineHeight * 2 + 1;
-          }),
-      )
-      .map((headline) => headline.textContent);
-  }, headlineFontSizes);
-  if (unfit.length > 0) throw new Error(`見出しが2行に収まらない: ${unfit.join(", ")}`);
+const fitTexts = async (page: Page) => {
+  await page.evaluate(
+    ({ textWidth, texts }) => {
+      for (const { selector, largest } of texts) {
+        for (const text of document.querySelectorAll<HTMLElement>(selector)) {
+          text.style.fontSize = "100px";
+          const fitting = Math.floor((textWidth / text.getBoundingClientRect().width) * 100);
+          text.style.fontSize = `${Math.min(fitting, largest)}px`;
+        }
+      }
+    },
+    {
+      textWidth: 1180,
+      texts: [
+        { selector: "h1", largest: 280 },
+        { selector: ".caption", largest: 62 },
+      ],
+    },
+  );
 };
-
-const headlineFontSizes = [128, 120, 112, 104, 96];
 
 const removeDroppedScreenshots = async (listingDirectory: string) => {
   const kept = new Set(appStoreScreenshots.map(({ name }) => `${name}.png`));

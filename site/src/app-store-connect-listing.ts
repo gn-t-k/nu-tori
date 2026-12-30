@@ -116,10 +116,10 @@ export const draftListingFields = (listing: AppStoreConnectListing): string[] =>
     { field: "subtitle", copy: listing.subtitle },
     { field: "promotionalText", copy: listing.promotionalText },
     { field: "description", copy: listing.description },
-    ...listing.screenshots.map(({ name, headline }) => ({
-      field: `screenshots.${name}.headline`,
-      copy: headline,
-    })),
+    ...listing.screenshots.flatMap(({ name, headline, caption }) => [
+      { field: `screenshots.${name}.headline`, copy: headline },
+      { field: `screenshots.${name}.caption`, copy: caption },
+    ]),
   ];
   return copies.filter(({ copy }) => copy.status === "draft").map(({ field }) => field);
 };
