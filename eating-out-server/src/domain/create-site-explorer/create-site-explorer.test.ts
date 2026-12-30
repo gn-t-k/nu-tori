@@ -96,6 +96,19 @@ describe("AI が店のサイトを見て回る道具", () => {
     });
   });
 
+  test("選んだ一覧は、選んだページへのリンクが多い順に、同じ数なら先に選んだ順に並べること", async () => {
+    await explorer.openPage(`${site}/`);
+    await explorer.openPages([`${site}/list/noodle`, `${site}/list/drink`, `${site}/list/rice`]);
+    explorer.chooseLinks([2, 3, 4], "/item/");
+    expect(explorer.readFinding()).toMatchObject({
+      listPages: [
+        { url: `${site}/list/rice` },
+        { url: `${site}/list/noodle` },
+        { url: `${site}/list/drink` },
+      ],
+    });
+  });
+
   test("公式の外の PDF は、公式のページからのリンクなら選べ、リンクのあったページの指紋を残すこと", async () => {
     await explorer.openPage(`${site}/`);
     explorer.choosePage("https://files.example/menu.pdf");
@@ -109,7 +122,7 @@ describe("AI が店のサイトを見て回る道具", () => {
 
   test("公式の外へのリンクは、まとめて選ぶときには選ばないこと", async () => {
     await explorer.openPage(`${site}/`);
-    expect(explorer.chooseLinks([1], "/")).toContain("選んだページは 6 件");
+    expect(explorer.chooseLinks([1], "/")).toContain("選んだページは 7 件");
     expect(explorer.readFinding()).not.toMatchObject({
       pageUrls: expect.arrayContaining(["https://files.example/menu.pdf"]),
     });
@@ -174,6 +187,7 @@ const links: Record<string, [string, string][]> = {
     ["ごはん", `${site}/list/rice`],
     ["麺", `${site}/list/noodle`],
     ["値の一覧", `${site}/list/values`],
+    ["飲み物", `${site}/list/drink`],
     ["無くなったページ", `${site}/gone`],
     ["たくさんの品", `${site}/many`],
     ["ほかの店", `${site}/${encodeURIComponent("品書き")}`],
@@ -184,6 +198,11 @@ const links: Record<string, [string, string][]> = {
     ["見本カレー", `${site}/item/2`],
   ],
   [`${site}/list/noodle`]: [["見本うどん", `${site}/item/3`]],
+  [`${site}/list/drink`]: [
+    ["見本茶", `${site}/item/4`],
+    ["見本茶の画像", `${site}/item/4`],
+    ["お知らせ", `${site}/news`],
+  ],
   [`${site}/list/values`]: [
     ["戻る", `${site}/`],
     ["栄養成分", `${site}/current.pdf`],

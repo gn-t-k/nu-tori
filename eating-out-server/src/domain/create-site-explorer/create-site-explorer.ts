@@ -11,6 +11,7 @@ export type SiteFinding =
   | {
       result: "chosen";
       pageUrls: string[];
+      // 選んだページへのリンクが多い順。先頭が、返事の出どころになる
       listPages: { url: string; contentHash: string }[];
     }
   | { result: "not_published" }
@@ -103,6 +104,9 @@ export const createSiteExplorer = (
 
   const findLinkingPage = (url: string): ExploredPage | undefined =>
     pages.findLast((page) => page.url !== url && page.links.some((link) => link.url === url));
+
+  const countChosenLinks = ({ links }: ExploredPage): number =>
+    new Set(links.flatMap(({ url }) => (chosenUrls.has(url) ? [url] : []))).size;
 
   const listLeftPages = (): string[] => {
     const withValues = pages.filter(
@@ -230,6 +234,7 @@ export const createSiteExplorer = (
         pageUrls: [...chosenUrls],
         listPages: [...listPages]
           .filter(({ url }) => !chosenUrls.has(url))
+          .toSorted((a, b) => countChosenLinks(b) - countChosenLinks(a))
           .map(({ url, contentHash }) => ({ url, contentHash })),
       };
     },
