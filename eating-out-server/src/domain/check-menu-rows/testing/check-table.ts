@@ -25,12 +25,14 @@ export const table = (...lines: readonly (readonly string[])[]): string =>
 export const lineOf = (texts: readonly string[], line: number): SourceCell[] =>
   texts.flatMap((text, column) => (text === "" ? [] : [cell(text, column, line)]));
 
+export const createTableChecker = (source: string | SourcePage[]) => {
+  const lines = toSourceLines(typeof source === "string" ? readHtml(source) : source);
+  return (rows: NonEmpty<MenuRow>): MenuCheck =>
+    checkMenuRows(rows, lines, new Date("2026-12-28T00:00:00Z"));
+};
+
 export const checkTable = (source: string | SourcePage[], rows: NonEmpty<MenuRow>): MenuCheck =>
-  checkMenuRows(
-    rows,
-    toSourceLines(typeof source === "string" ? readHtml(source) : source),
-    new Date("2026-12-28T00:00:00Z"),
-  );
+  createTableChecker(source)(rows);
 
 export const listReasons = (source: string | SourcePage[], rows: NonEmpty<MenuRow>): string[] =>
   checkTable(source, rows).rejectedRows.map(({ reason }) => reason);

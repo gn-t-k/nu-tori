@@ -1,5 +1,5 @@
 import { type ResearchActivity, researchPurposes } from "../domain/ai-purpose";
-import { type AiEstimate, computeAiCost } from "../domain/compute-ai-cost";
+import { type AiEstimate, type AiModel, computeAiCost } from "../domain/compute-ai-cost";
 import { researchLimits } from "../domain/research-limits";
 import type { CatalogDatabase } from "./catalog-database";
 import { catalogTables } from "./catalog-tables";
@@ -9,7 +9,7 @@ import { deleteSearch, recordSearchMiss } from "./settle-search";
 
 const { aiCallEstimates, aiCalls, searchAiCalls } = catalogTables;
 
-export type ResearchCall = { activity: ResearchActivity; model: string; estimate: AiEstimate };
+export type ResearchCall = { activity: ResearchActivity; model: AiModel; estimate: AiEstimate };
 
 // waiting は、動いている呼び出しが終わるまで、上限を超えずに始められるか分からないこと
 export type BegunResearchCall = { state: "begun"; aiCallId: number } | { state: "waiting" };
@@ -36,7 +36,11 @@ export const beginResearchCall = (
     recordSearchMiss(db, searchId, "source_error", now);
     return undefined;
   }
-  const own = computeAiCost({ ...estimate, cacheReadInputTokens: 0, cacheCreationInputTokens: 0 });
+  const own = computeAiCost(model, {
+    ...estimate,
+    cacheReadInputTokens: 0,
+    cacheCreationInputTokens: 0,
+  });
   const mayExceed = [month, search].some(
     ({ spent, running, limit }) => running > 0 && spent + running + own > limit,
   );

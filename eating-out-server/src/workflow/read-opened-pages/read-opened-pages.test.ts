@@ -139,5 +139,5 @@ const open = (html: string): OpenedPage => ({
   passedHosts: [],
   contentHash: "表の指紋",
   title: "見本の表",
-  content: { kind: "text", lines: toSourceLines(readHtml(html)), links: [] },
+  content: { kind: "html", lines: toSourceLines(readHtml(html)), links: [] },
 });

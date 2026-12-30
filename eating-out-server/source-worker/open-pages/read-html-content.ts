@@ -47,5 +47,5 @@ const readHtml = async (html: string): R.ResultAsync<TextReading, { reason: "unr
 
 const toContent = ({ lines, contentHash }: TextReading, html: string, url: string): ReadContent => {
   const { title, links } = readHtmlOutline(html, url);
-  return { title, contentHash, content: { kind: "text", lines, links } };
+  return { title, contentHash, content: { kind: "html", lines, links } };
 };

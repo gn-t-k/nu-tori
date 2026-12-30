@@ -78,7 +78,7 @@ const readPdfContent = (
         R.map(({ lines, contentHash }): ReadContent => ({
           title: "",
           contentHash,
-          content: { kind: "text", lines, links: [] },
+          content: { kind: "pdf", lines },
         })),
         R.orElse(() => readImageContent(pdf, "application/pdf", opening)),
       ),

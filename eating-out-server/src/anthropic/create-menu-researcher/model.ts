@@ -1,2 +1,3 @@
-// 変えたら、src/domain/compute-ai-cost の単価も合わせる
-export const model = "claude-haiku-5-5";
+import type { AiModel } from "../../domain/compute-ai-cost";
+
+export const model: AiModel = "claude-haiku-5-5";

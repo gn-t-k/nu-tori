@@ -61,6 +61,14 @@ const searches = sqliteTable(
   (table) => [index("searches_shop_id_started_at").on(table.shopId, table.startedAt)],
 );
 
+// 空くのを待っていた調べものを、Cloudflare Workflows が動かし始めた時刻
+const searchPickups = sqliteTable("search_pickups", {
+  searchId: integer("search_id")
+    .primaryKey()
+    .references(() => searches.id, { onDelete: "cascade" }),
+  pickedUpAt: integer("picked_up_at", { mode: "timestamp_ms" }).notNull(),
+});
+
 const searchFindings = sqliteTable("search_findings", {
   searchId: integer("search_id")
     .primaryKey()
@@ -385,6 +393,7 @@ export const catalogTables = {
   shopDomains,
   shopNames,
   searches,
+  searchPickups,
   searchFindings,
   searchMisses,
   searchPages,

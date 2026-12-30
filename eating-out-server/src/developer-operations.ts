@@ -2,6 +2,7 @@ import { withSentry } from "@sentry/cloudflare";
 import { WorkerEntrypoint } from "cloudflare:workers";
 import { R } from "@praha/byethrow";
 import type { SourceReading } from "../source-worker/read-source";
+import type { AiSpending } from "./domain/ai-spending";
 import { checkMenuRows } from "./domain/check-menu-rows";
 import type { ForgetNameAnswer } from "./domain/forget-name-answer";
 import { parseDomain } from "./domain/parse-domain";
@@ -55,8 +56,13 @@ class DeveloperOperationsBase extends WorkerEntrypoint<Env> {
     return getCatalogDurableObject(this.env).forgetName(name);
   }
 
-  async status(): Promise<{ shops: ShopStatus[] }> {
-    return { shops: await getCatalogDurableObject(this.env).listShopStatuses() };
+  async status(): Promise<{ shops: ShopStatus[]; aiSpending: AiSpending }> {
+    const catalog = getCatalogDurableObject(this.env);
+    const [shops, aiSpending] = await Promise.all([
+      catalog.listShopStatuses(),
+      catalog.readAiSpending(),
+    ]);
+    return { shops, aiSpending };
   }
 
   async readSource(request: SourceRequest): Promise<ReadSourceAnswer> {
