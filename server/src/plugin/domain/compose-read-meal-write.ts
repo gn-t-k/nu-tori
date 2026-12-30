@@ -1,7 +1,7 @@
 import { R } from "@praha/byethrow";
 import { computeUtcOffsetSeconds } from "../../domain/compute-utc-offset-seconds";
 import type { RecordId } from "../../domain/record-id";
-import type { MealWrite, ReadDishContents } from "../../meal/domain/meal-write";
+import type { MealWrite, PluginDishContents } from "../../meal/domain/meal-write";
 import { deriveRecordId } from "./derive-record-id";
 import { type ParsedReadDish, parseReadDishes } from "./parse-read-dishes";
 import type { ReadMealRequest } from "./read-meal-request";
@@ -69,7 +69,7 @@ const toSeed = ({ name, quantity, unit, ingredients }: ParsedReadDish) => [
 const identifyDish = async (
   { name, quantity, unit, ingredients }: ParsedReadDish,
   placement: { mealId: RecordId; positionInMeal: number },
-): Promise<ReadDishContents> => {
+): Promise<PluginDishContents> => {
   const dishId = await deriveRecordId("dish", placement.mealId, placement.positionInMeal);
   return {
     dish: { id: dishId, ...placement, name, quantity: { value: quantity, unit } },

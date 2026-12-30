@@ -199,7 +199,7 @@ export const mealHttpKind: HttpRecordKind<
     sentAt: value.sentAt.getTime(),
     sentTimeZone: value.sentTimeZone,
     // 古い版のアプリは知らない入口の食事を読めない。いつもの料理と同じく、写真も文章も無い推定済みの食事として読ませる
-    entryMethod: value.entryMethod === "read_by_plugin" ? "usual_dish" : value.entryMethod,
+    entryMethod: value.entryMethod === "plugin" ? "usual_dish" : value.entryMethod,
     photos: value.photoIds.map((id) => ({ id })),
     ...(value.sentTextId === undefined ? {} : { sentTextId: value.sentTextId }),
   }),

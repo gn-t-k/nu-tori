@@ -1,4 +1,4 @@
-export type MealEntryMethod = PhotoMealEntryMethod | "written" | "usual_dish" | "read_by_plugin";
+export type MealEntryMethod = PhotoMealEntryMethod | "written" | "usual_dish" | "plugin";
 
 export type PhotoMealEntryMethod = "captured" | "picked";
 

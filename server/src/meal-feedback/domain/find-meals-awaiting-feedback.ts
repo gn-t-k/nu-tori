@@ -56,7 +56,7 @@ export const findMealsAwaitingFeedback = (
     const contents = readMealContents(stores, meal.id);
     // プラグインの食事には、相手の AI がその場で話す
     return contents?.estimation === "settled" &&
-      contents.meal.entryMethod !== "read_by_plugin" &&
+      contents.meal.entryMethod !== "plugin" &&
       contents.dishes.length > 0 &&
       !hasLaterMealAwaitingEstimation(meal)
       ? [contents]

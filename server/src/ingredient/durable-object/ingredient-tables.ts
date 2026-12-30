@@ -69,7 +69,7 @@ const copiedIngredients = sqliteTable(
   (table) => [index("copied_ingredients_dish_id").on(table.dishId)],
 );
 
-const readIngredients = sqliteTable("read_ingredients", {
+const pluginIngredients = sqliteTable("plugin_ingredients", {
   ingredientId: text("ingredient_id")
     .$type<RecordId>()
     .primaryKey()
@@ -149,7 +149,7 @@ export const ingredientTables = {
   ingredients,
   estimatedIngredients,
   copiedIngredients,
-  readIngredients,
+  pluginIngredients,
   addedIngredients,
   foodCompositionIngredients,
   nutritionLabelIngredients,

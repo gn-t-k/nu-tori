@@ -92,9 +92,7 @@ export const createMealEstimationStatusStore = (
     db
       .select({ id: meals.id })
       .from(meals)
-      .where(
-        and(eq(meals.id, mealId), inArray(meals.entryMethod, ["usual_dish", "read_by_plugin"])),
-      )
+      .where(and(eq(meals.id, mealId), inArray(meals.entryMethod, ["usual_dish", "plugin"])))
       .get() !== undefined,
   hasPhotoWaitExpired: (mealId) =>
     db

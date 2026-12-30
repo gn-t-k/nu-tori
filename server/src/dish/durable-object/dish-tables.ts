@@ -160,7 +160,7 @@ const dishCopyQuantities = sqliteTable("dish_copy_quantities", {
   quantitySource: text("quantity_source", { enum: quantitySources }).notNull(),
 });
 
-const readDishQuantities = sqliteTable("read_dish_quantities", {
+const pluginDishQuantities = sqliteTable("plugin_dish_quantities", {
   dishId: text("dish_id")
     .$type<RecordId>()
     .primaryKey()
@@ -182,5 +182,5 @@ export const dishTables = {
   dishDeletions,
   dishCopies,
   dishCopyQuantities,
-  readDishQuantities,
+  pluginDishQuantities,
 };

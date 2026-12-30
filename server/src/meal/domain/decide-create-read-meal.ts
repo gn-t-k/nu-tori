@@ -18,7 +18,7 @@ export const decideCreateReadMeal = (
   }
   const meal: Meal = {
     ...newMeal,
-    entryMethod: "read_by_plugin",
+    entryMethod: "plugin",
     photoIds: [],
     sentTextId: undefined,
   };
@@ -35,16 +35,16 @@ export const decideCreateReadMeal = (
     ],
     usageEvents: [
       computeMealReceivedEvent(stores.meal, meal, {
-        entryMethod: "read_by_plugin",
+        entryMethod: "plugin",
         dishCount: dishes.length,
       }),
     ],
     commit: () => {
       stores.meal.insert(meal);
       for (const { dish, ingredients } of dishes) {
-        stores.dish.insertRead(dish);
+        stores.dish.insertFromPlugin(dish);
         for (const ingredient of ingredients) {
-          stores.ingredient.insertRead(ingredient);
+          stores.ingredient.insertFromPlugin(ingredient);
         }
       }
     },

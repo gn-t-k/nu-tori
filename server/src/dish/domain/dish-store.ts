@@ -3,7 +3,7 @@ import type {
   AppliedWriteReceiptId,
   WriteReceiptId,
 } from "../../domain/sync-ledger/create-sync-ledger";
-import type { Dish, DishCopy, DishEstimationApplication, NewDish, ReadDish } from "./dish";
+import type { Dish, DishCopy, DishEstimationApplication, NewDish, PluginDish } from "./dish";
 import type { DishQuantityCorrection } from "./dish-write";
 
 export type DishStore = {
@@ -19,7 +19,7 @@ export type DishStore = {
   findMealIdsNamed: (words: readonly string[]) => ReadonlySet<RecordId>;
   insert: (dish: NewDish) => void;
   insertCopy: (receiptId: AppliedWriteReceiptId, copy: DishCopy) => void;
-  insertRead: (dish: ReadDish) => void;
+  insertFromPlugin: (dish: PluginDish) => void;
   insertEstimationApplication: (application: DishEstimationApplication) => void;
   insertNameCorrection: (receiptId: AppliedWriteReceiptId, name: string) => void;
   insertQuantityCorrection: (

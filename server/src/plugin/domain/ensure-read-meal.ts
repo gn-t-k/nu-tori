@@ -11,9 +11,7 @@ export const ensureReadMeal = (
   if (meal === undefined) {
     return R.fail(new MealNotFoundError());
   }
-  return meal.entryMethod === "read_by_plugin"
-    ? R.succeed()
-    : R.fail(new MealNotReadByPluginError());
+  return meal.entryMethod === "plugin" ? R.succeed() : R.fail(new MealNotReadByPluginError());
 };
 
 export class MealNotFoundError extends ErrorFactory({

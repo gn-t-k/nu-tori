@@ -29,7 +29,7 @@ const {
   dishDeletions,
   dishCopies,
   dishCopyQuantities,
-  readDishQuantities,
+  pluginDishQuantities,
 } = dishTables;
 const { syncWriteReceipts, syncWriteRecordChanges } = syncLedgerTables;
 const { ingredients, addedIngredients, ingredientQuantityCorrections } = ingredientTables;
@@ -106,9 +106,9 @@ export const createDishStore = (db: DrizzleSqliteDODatabase): DishStore => ({
         .run();
     }
   },
-  insertRead: ({ quantity, ...dish }) => {
+  insertFromPlugin: ({ quantity, ...dish }) => {
     db.insert(dishes).values(dish).run();
-    db.insert(readDishQuantities)
+    db.insert(pluginDishQuantities)
       .values({ dishId: dish.id, quantity: quantity.value, unit: quantity.unit })
       .run();
   },
@@ -255,8 +255,8 @@ const findBaseQuantities = (
       .map(({ dishId, ...copied }) => [dishId, copied] as const),
     ...db
       .select()
-      .from(readDishQuantities)
-      .where(isOneOfIds(readDishQuantities.dishId, dishIds))
+      .from(pluginDishQuantities)
+      .where(isOneOfIds(pluginDishQuantities.dishId, dishIds))
       .all()
       .map(({ dishId, ...read }) => [dishId, { ...read, source: "estimated" }] as const),
     ...[...findNewestDishEstimatedQuantities(db, dishIds)].map(

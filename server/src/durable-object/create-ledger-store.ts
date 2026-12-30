@@ -206,7 +206,7 @@ export const createLedgerStore = (storage: DurableObjectStorage): LedgerStore<Re
   };
 };
 
-// 端末だけの欄は NOT NULL で、変えるには控えの全行が参照する表を作り直すことになるので、決まった値で埋める
+// 端末だけの欄は NOT NULL なので、決まった値で埋める。欄を子の表に分けるまでの形（#1512）
 const toStoredClientState = (source: SyncPushSource): SyncClientState =>
   match(source)
     .with({ type: "device" }, ({ clientState }) => clientState)

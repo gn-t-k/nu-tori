@@ -302,8 +302,8 @@ describe("プラグインから届いた記録", () => {
 
       test("読み取った料理と材料の行が残らないこと", async () => {
         expect([
-          await countRows("read_dish_quantities"),
-          await countRows("read_ingredients"),
+          await countRows("plugin_dish_quantities"),
+          await countRows("plugin_ingredients"),
         ]).toEqual([0, 0]);
       });
 
@@ -613,8 +613,8 @@ describe("プラグインから届いた記録", () => {
 
     test("受け取った入口も、直した量の入口も、写真と分けて送ること", () => {
       expect(readPostHogCapturedEvents(fetchSpy)).toMatchObject([
-        { event: "meal_received", properties: { entry_method: "read_by_plugin", dish_count: 2 } },
-        { event: "estimated_quantity_corrected", properties: { meal_input: "read_by_plugin" } },
+        { event: "meal_received", properties: { entry_method: "plugin", dish_count: 2 } },
+        { event: "estimated_quantity_corrected", properties: { meal_input: "plugin" } },
       ]);
     });
   });

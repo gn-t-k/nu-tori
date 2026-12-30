@@ -8,7 +8,7 @@ import type {
   CopiedIngredient,
   Ingredient,
   NewIngredient,
-  ReadIngredient,
+  PluginIngredient,
 } from "./ingredient";
 
 export type IngredientStore = {
@@ -26,7 +26,7 @@ export type IngredientStore = {
   countCurrentOfDishes: (dishIds: readonly RecordId[]) => ReadonlyMap<RecordId, number>;
   insert: (ingredient: NewIngredient) => void;
   insertCopy: (ingredient: CopiedIngredient) => void;
-  insertRead: (ingredient: ReadIngredient) => void;
+  insertFromPlugin: (ingredient: PluginIngredient) => void;
   insertAdded: (ingredient: AddedIngredient) => void;
   insertQuantityCorrection: (receiptId: AppliedWriteReceiptId, quantity: number) => void;
   remove: (ids: readonly RecordId[]) => void;

@@ -31,7 +31,7 @@ const syncPushLogs = sqliteTable("sync_push_logs", {
 const syncPluginRequestLogs = sqliteTable("sync_plugin_request_logs", {
   syncRequestLogId: text("sync_request_log_id")
     .primaryKey()
-    .references(() => syncPushLogs.syncRequestLogId),
+    .references(() => syncRequestLogs.id),
   oauthClientId: text("oauth_client_id").notNull(),
 });
 

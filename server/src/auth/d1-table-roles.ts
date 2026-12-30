@@ -10,7 +10,8 @@ export const d1TableRoles: Record<keyof typeof d1Tables, TableRole> = {
   jwks: { role: "secret" },
   oauthClient: {
     role: "derived",
-    rebuiltWhen: "つなぐ相手が authorize か token を呼んだとき（相手の公開のメタデータから）",
+    rebuiltWhen:
+      "つなぐ相手が authorize か token を呼んだとき（相手の公開のメタデータから。行を消すと同意とトークンも消えるので、上書きで直す）",
   },
   oauthResource: {
     role: "derived",

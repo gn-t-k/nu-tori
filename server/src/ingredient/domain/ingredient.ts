@@ -24,7 +24,7 @@ export type NewIngredient = Omit<Ingredient, "quantitySource" | "addedByUser"> &
 export type CopiedIngredient = Omit<Ingredient, "addedByUser"> & { sourceIngredientId: RecordId };
 
 // 相手の AI が読み取って渡した材料
-export type ReadIngredient = Omit<Ingredient, "quantitySource" | "addedByUser">;
+export type PluginIngredient = Omit<Ingredient, "quantitySource" | "addedByUser">;
 
 export type AddedIngredient = Omit<Ingredient, "addedByUser">;
 
