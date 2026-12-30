@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, type Mock, type MockInstance, test, vi } from "vitest";
 import type { OpenedPage } from "../../../source-worker/opened-page";
 import { createSiteExplorer } from "../../domain/create-site-explorer";
-import type { MenuResearcher, ReadingRequest } from "../../domain/menu-researcher";
+import type { MenuResearcher, PermitCall, ReadingRequest } from "../../domain/menu-researcher";
 import { parseDomain } from "../../domain/parse-domain";
 import {
   type AiReply,
@@ -17,14 +17,14 @@ describe("AI への表の調べものの頼み方", () => {
   let replies: AiReply[];
   let requests: AiRequest[];
   let record: Mock<(usage: unknown) => Promise<void>>;
-  let permitCall: Mock<() => Promise<typeof record | undefined>>;
+  let permitCall: Mock<PermitCall>;
   let controller: AbortController;
   beforeEach(() => {
     controller = new AbortController();
     replies = [];
     requests = [];
     record = vi.fn<typeof record>().mockResolvedValue();
-    permitCall = vi.fn<typeof permitCall>().mockResolvedValue(record);
+    permitCall = vi.fn<PermitCall>().mockResolvedValue(record);
     fetchSpy = vi.spyOn(globalThis, "fetch").mockImplementation((_, init) =>
       answerAsAi(init?.body, (request) => {
         requests.push(request);
@@ -243,6 +243,17 @@ describe("AI への表の調べものの頼み方", () => {
       ]);
     });
 
+    test("何枚かに分けて読む PDF は、読む枚の番号を伝え、PDF をキャッシュに置くこと", async () => {
+      replies = [{ content: [text('{"rows":[]}')] }];
+      await read(permitCall, { ...imageOf("application/pdf"), ...longPdf });
+      expect(requests[0]?.messages[0]?.content).toMatchObject([
+        { type: "document", cache_control: { type: "ephemeral" } },
+        { type: "text", text: expect.stringContaining("4 枚目から 6 枚目") },
+      ]);
+      const [[estimate] = []] = permitCall.mock.calls;
+      expect(estimate?.inputTokens).toBeGreaterThan(60_000);
+    });
+
     test("400 は、画像ならその画像だけの失敗、文なら頼み方の失敗とすること", async () => {
       fetchSpy.mockImplementation(async () => refuse("invalid_request_error", 400));
       expect([await read(permitCall, imageOf("image/png")), await read(permitCall)]).toEqual([
@@ -299,7 +310,10 @@ const imageOf = (mediaType: "image/png" | "application/pdf"): ReadingRequest["so
   page: 1,
   mediaType,
   bytes: new Uint8Array([1, 2, 3]),
+  pageCount: 1,
 });
+
+const longPdf = { pageCount: 20, pagesToRead: { first: 4, last: 6 } };
 
 const writtenRow = {
   page: 1,

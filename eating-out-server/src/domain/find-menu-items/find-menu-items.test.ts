@@ -42,6 +42,8 @@ describe("品を文字で当てる", () => {
           item("見本カレー★", [null]),
           item("見本カレー★★", [null]),
           item("見本そば", [null]),
+          item("味噌見本丼(3枚)", [null]),
+          item("★味噌見本丼(5枚)", [null]),
         ],
         rejectedSizes: [{ name: "★見本そば", size: null }],
       };
@@ -54,6 +56,13 @@ describe("品を文字で当てる", () => {
         "exact ★塩見本丼:null",
         "exact 見本丼☆:大盛",
         "exact 見本丼☆:大盛",
+      ]);
+    });
+
+    test("かっこの中まで言えばその品に決め、言わなければ、印の有る品も無い品も並べること", () => {
+      expect(["味噌見本丼(5枚)", "味噌見本丼"].map((word) => find(word))).toEqual([
+        "exact ★味噌見本丼(5枚):null",
+        "name 味噌見本丼(3枚):null ★味噌見本丼(5枚):null",
       ]);
     });
 

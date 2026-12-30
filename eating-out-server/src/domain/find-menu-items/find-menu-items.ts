@@ -15,19 +15,22 @@ export const findMenuItems = (menu: Menu, words: string): MenuSearchResult => {
   const candidates = toCandidates(menu);
   const hits =
     findLongest(candidates, query, toItemKey, pickNamedSizes) ??
-    findLongest(candidates, query, toItemKeyWithoutBrackets, pickNamedSizes) ??
-    findLongest(candidates, query, toItemKeyWithoutMarks, pickNamedSizes);
+    findLongest(candidates, query, toItemKeyWithoutMarks, pickNamedSizes) ??
+    findLongest(candidates, query, toItemKeyWithoutMarksAndBrackets, pickNamedSizes);
   if (hits !== undefined) return toResult(hits, "exact");
   const hitsWithoutAskedSize =
     findLongest(candidates, query, toItemKey, pickAllForUnlistedSize) ??
-    findLongest(candidates, query, toItemKeyWithoutBrackets, pickAllForUnlistedSize) ??
-    findLongest(candidates, query, toItemKeyWithoutMarks, pickAllForUnlistedSize);
+    findLongest(candidates, query, toItemKeyWithoutMarks, pickAllForUnlistedSize) ??
+    findLongest(candidates, query, toItemKeyWithoutMarksAndBrackets, pickAllForUnlistedSize);
   return hitsWithoutAskedSize === undefined
     ? { result: "not_on_menu" }
     : toResult(hitsWithoutAskedSize, "name");
 };
 
-const toItemKeyWithoutMarks = (name: string): string => toItemKeyWithoutBrackets(trimMarks(name));
+const toItemKeyWithoutMarks = (name: string): string => toItemKey(trimMarks(name));
+
+const toItemKeyWithoutMarksAndBrackets = (name: string): string =>
+  toItemKeyWithoutBrackets(trimMarks(name));
 
 const maximumWordsLength = maximumNameLength + maximumSizeLength;
 
