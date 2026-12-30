@@ -2,6 +2,7 @@ import type { MenuRow } from "../menu-row";
 import { normalizeName } from "../normalize-name";
 import { normalizeUnits } from "../normalize-units";
 import { shortestDistinctiveNameLength } from "./assign-own-cells";
+import { findOwnCard } from "./find-own-card";
 import { findRunOnPage } from "./find-run-on-page";
 import { type Nutrient, spellOutNutrient } from "./heading-words";
 import { findNumberCells, joinCells, readNumbers, withoutDigitSeparators } from "./index-lines";
@@ -22,12 +23,26 @@ import { toLabel } from "./to-label";
 const isOutsideOwnCells: RowCheck = ({ row, line, cells }, { matchesRow }) =>
   !matchesRow(row, { line, numbers: readNumbers(joinCells(cells)) });
 
-const isNameMisplaced: RowCheck = (placed, { labels, placements, ownerFinder }) =>
-  !labels.name.isOnLine(placed.row.name, placed) &&
-  (ownerFinder.isOwnedByOthers(placed) ||
+const isOutsideOwnCard: RowCheck = ({ row, line, cells }, { itemNames, matchesRow }) => {
+  const own = findOwnCard(row, { cells, itemNames });
+  return (
+    own !== undefined &&
+    !matchesRow(row, { line, numbers: readNumbers(joinCells([own.card, ...own.besideCells])) })
+  );
+};
+
+const isWholeInOwnCard: RowCheck = ({ row, line, cells }, { itemNames, matchesRow }) => {
+  const own = findOwnCard(row, { cells, itemNames });
+  return own !== undefined && matchesRow(row, { line, numbers: readNumbers(own.card.text) });
+};
+
+const isNameMisplaced: RowCheck = (placed, table) =>
+  !table.labels.name.isOnLine(placed.row.name, placed) &&
+  !isWholeInOwnCard(placed, table) &&
+  (table.ownerFinder.isOwnedByOthers(placed) ||
     !isCenteredBesideLines(
       placed.row.name,
-      findRunOnPage(placed, placements, (other) => other.name === placed.row.name),
+      findRunOnPage(placed, table.placements, (other) => other.name === placed.row.name),
     ));
 
 const isLineOfAnotherItem: RowCheck = ({ row, label }, { itemNames }) => {
@@ -141,6 +156,7 @@ const isSectionUnwritten: RowCheck = ({ row }, { isWritten }) =>
 
 export const lineRules: readonly LineRule[] = [
   { reason: "line_of_another_item", isBroken: isOutsideOwnCells },
+  { reason: "line_of_another_item", isBroken: isOutsideOwnCard },
   { reason: "name_not_on_line", isBroken: isNameMisplaced },
   ...sizeRules,
   { reason: "line_of_another_item", isBroken: isLineOfAnotherItem },

@@ -33,6 +33,39 @@ describe("品を文字で当てる", () => {
     expect(find("ネギ見本丼　並")).toBe("exact ねぎ見本丼:並盛");
   });
 
+  describe("品名に飾りの印が付いているとき", () => {
+    beforeEach(() => {
+      menu = {
+        items: [
+          item("★塩見本丼", [null]),
+          item("見本丼☆", ["並盛", "大盛"]),
+          item("見本カレー★", [null]),
+          item("見本カレー★★", [null]),
+          item("見本そば", [null]),
+        ],
+        rejectedSizes: [{ name: "★見本そば", size: null }],
+      };
+    });
+
+    test("印を言っても言わなくても、その品に決めること", () => {
+      const words = ["塩見本丼", "★塩見本丼", "見本丼 大盛", "見本丼☆大盛"];
+      expect(words.map((word) => find(word))).toEqual([
+        "exact ★塩見本丼:null",
+        "exact ★塩見本丼:null",
+        "exact 見本丼☆:大盛",
+        "exact 見本丼☆:大盛",
+      ]);
+    });
+
+    test("印だけが違う品を、同じ品と見ないこと", () => {
+      expect(["見本カレー", "見本カレー★★", "★見本そば"].map((word) => find(word))).toEqual([
+        "name 見本カレー★:null 見本カレー★★:null",
+        "exact 見本カレー★★:null",
+        "value_rejected",
+      ]);
+    });
+  });
+
   test("かっこの中を言わなければ、当たる品をすべて並べること", () => {
     expect(find("から揚げ定食")).toBe("name から揚げ定食(5個):null から揚げ定食(8個):null");
   });
