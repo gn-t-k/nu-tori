@@ -135,7 +135,7 @@ const FORGET_NAME_ANSWERS = new Map([
 
 const statusCommand = (rest, values, env) => {
   if (rest.length > 0 || Object.keys(values).length > 0) return undefined;
-  return { operation: "status", input: {}, describe: ({ shops, aiSpending }) => [describeShopStatuses(shops, env), describeAiSpending(aiSpending)].join("\n") };
+  return { operation: "status", input: {}, describe: ({ shops, aiSpending }) => [describeShopStatuses(shops, env), ...(aiSpending === undefined ? [] : [describeAiSpending(aiSpending)])].join("\n") };
 };
 
 const shopTarget = (rest) => (rest.length === 1 ? { scope: "shop", shop: rest[0] } : undefined);

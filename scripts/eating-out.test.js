@@ -292,6 +292,16 @@ describe("外食サーバーを開発者が操作するコマンド", () => {
       );
     });
 
+    it("費用を返さない版のサーバーなら、費用の行だけを省くこと", async () => {
+      reply.body = { shops: [status] };
+      const result = await run(["status", "--env", "development"]);
+      assert.equal(result.status, 0, result.stderr);
+      assert.equal(
+        result.stdout,
+        ["development 表を登録した店 1件（期限切れ 0件、取り消した 0件、読み直しが要る 0件）", "見本食堂: 最後に確かめた日 2040-10-02", ""].join("\n"),
+      );
+    });
+
     it("止める鍵で送り、確かめた日、止めていること、期限切れ、確かめ直せていない理由を店ごとに出すこと", async () => {
       reply.body = {
         shops: [status, { ...status, shop: "見本亭", isStale: true, isStopped: true, failureReason: "source_error" }, { ...status, shop: "見本屋", failureReason: "あとから増えた理由" }],
