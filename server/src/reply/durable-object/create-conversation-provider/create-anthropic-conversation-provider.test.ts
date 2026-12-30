@@ -611,7 +611,7 @@ describe("Anthropic の読み分けと返事の提供元", () => {
         );
 
         expect(requests[0]?.body).toMatchObject({
-          system: expect.not.stringContaining("find_shop_items"),
+          system: [{ text: expect.not.stringContaining("find_shop_items") }],
         });
       });
 
@@ -622,26 +622,36 @@ describe("Anthropic の読み分けと返事の提供元", () => {
         );
 
         expect(requests[0]?.body).toMatchObject({
-          system: expect.stringContaining("find_shop_items"),
+          system: [{ text: expect.stringContaining("find_shop_items") }],
           tools: [{}, {}, {}, {}, { name: "find_shop_items", strict: true }],
         });
       });
 
-      test("指示を system に置き、文脈の窓・記録の値・新しい発言の順にユーザーのメッセージで渡し、窓のあとにキャッシュの印を付けること", async () => {
+      test("指示を system に置き、文脈の窓・記録の値・新しい発言の順にユーザーのメッセージで渡し、指示と窓とメッセージの終わりにキャッシュの印を付けること", async () => {
         await provider.generateReply(
           { context, lookups: noLookups, onText: () => {} },
           neverEnds(),
         );
 
         expect(requests[0]?.body).toMatchObject({
-          system: expect.stringContaining("返事"),
+          cache_control: { type: "ephemeral" },
+          system: [{ text: expect.stringContaining("返事"), cache_control: { type: "ephemeral" } }],
           messages: [
             {
               role: "user",
               content: [
+                { type: "text", text: "# 直近の会話と記録" },
                 {
                   type: "text",
                   text: expect.stringContaining("07:00 ユーザー: 朝ごはん何がいい？"),
+                },
+                {
+                  type: "text",
+                  text: expect.stringContaining("07:00 あなた: たんぱく質を足しましょう"),
+                },
+                {
+                  type: "text",
+                  text: expect.stringContaining("12:40 食事を記録（親子丼"),
                   cache_control: { type: "ephemeral" },
                 },
                 {
@@ -656,7 +666,7 @@ describe("Anthropic の読み分けと返事の提供元", () => {
             },
           ],
         });
-        expect(requests[0]?.body).not.toHaveProperty("messages.0.content.1.cache_control");
+        expect(requests[0]?.body).not.toHaveProperty("messages.0.content.0.cache_control");
         expect(requests[0]?.body).not.toHaveProperty("messages.0.content.2.cache_control");
       });
     });
@@ -963,7 +973,7 @@ describe("Anthropic の読み分けと返事の提供元", () => {
     describe("頼む答えの形", () => {
       test("直しを見せられるアプリへの返事では、直せる食事が無くても直しを尋ねること", async () => {
         expect(await readRequestBody([])).toMatchObject({
-          system: expect.stringContaining("corrections"),
+          system: [{ text: expect.stringContaining("corrections") }],
           output_config: {
             format: { schema: { required: ["body", "mealIds", "corrections"] } },
           },
@@ -972,7 +982,7 @@ describe("Anthropic の読み分けと返事の提供元", () => {
 
       test("直しを見せられないアプリへの返事では、直しを尋ねないこと", async () => {
         expect(await readRequestBody(undefined)).toMatchObject({
-          system: expect.not.stringContaining("corrections"),
+          system: [{ text: expect.not.stringContaining("corrections") }],
           output_config: { format: { schema: { required: ["body", "mealIds"] } } },
         });
       });
