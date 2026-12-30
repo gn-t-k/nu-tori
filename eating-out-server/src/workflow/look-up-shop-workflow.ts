@@ -1,6 +1,7 @@
 import { instrumentWorkflowWithSentry } from "@sentry/cloudflare";
 import { WorkflowEntrypoint, type WorkflowEvent, type WorkflowStep } from "cloudflare:workers";
-import { type AnthropicKey, createShopIdentifier } from "../anthropic/create-shop-identifier";
+import type { AnthropicKey } from "../anthropic/anthropic-key";
+import { createShopIdentifier } from "../anthropic/create-shop-identifier";
 import type { BackgroundOutcome } from "../domain/background-outcome";
 import type { StartedLookup } from "../durable-object/find-unfinished-name-key";
 import { getCatalogDurableObject } from "../durable-object/get-catalog-durable-object";
@@ -14,9 +15,8 @@ class LookUpShopWorkflowBase extends WorkflowEntrypoint<Env & AnthropicKey, Star
   ): Promise<void> {
     return runBackgroundWork(step, {
       label: "店の見分けに失敗した",
-      name: "AI に聞いて店を書く",
-      config: askingConfig,
-      work: () => identifyShop(this.env, started),
+      work: (runStep) =>
+        runStep("AI に聞いて店を書く", () => identifyShop(this.env, started), askingConfig),
       recordFailure: async () => getCatalogDurableObject(this.env).recordLookupFailure(started),
     });
   }

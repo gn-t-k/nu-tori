@@ -48,6 +48,7 @@ const REJECTIONS = new Map([
   ["outdated", ({ latestDate }) => `表の日付（${latestDate}）が古すぎる`],
   ["too_many_rejected_rows", ({ rejectedCount, rowCount }) => `落ちた行が多すぎる（${rowCount}行のうち${rejectedCount}行）`],
   ["too_many_unread_rows", ({ unreadCount, rowCount }) => `書き出していない行が多すぎる（kcal のある${rowCount}行のうち${unreadCount}行）`],
+  ["too_many_partly_read_rows", ({ partlyReadCount, rowCount }) => `温・冷のように kcal が2つ以上並ぶ行の、一部の値だけを書いた行が多すぎる（kcal のある${rowCount}行のうち${partlyReadCount}行）`],
   ["energy_mismatch", ({ mismatchedCount, rowCount }) => `PFC から計算した kcal と合わない行が多い（${rowCount}行のうち${mismatchedCount}行）`],
 ]);
 

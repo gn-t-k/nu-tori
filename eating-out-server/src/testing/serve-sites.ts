@@ -1,12 +1,19 @@
 import { type MockInstance, vi } from "vitest";
 import type { SourcePage } from "../domain/source-page";
+import { type AiReply, type AiRequest, answerAsAi } from "./answer-as-ai";
 import { createPdf } from "./create-pdf";
 
 export type Site = Record<string, () => Response | Promise<Response>>;
 
-export const serveSites = (sites: Site): MockInstance<typeof fetch> =>
+export const serveSites = (
+  sites: Site,
+  think?: (request: AiRequest) => AiReply | Promise<AiReply>,
+): MockInstance<typeof fetch> =>
   vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) => {
-    const { href, pathname } = new URL(new Request(input).url);
+    const { href, hostname, pathname } = new URL(new Request(input).url);
+    if (hostname === "api.anthropic.com" && think !== undefined) {
+      return raceWithAbort(() => answerAsAi(init?.body, think), init?.signal);
+    }
     const respond = sites[href];
     if (respond !== undefined) return raceWithAbort(respond, init?.signal);
     return pathname === "/robots.txt"

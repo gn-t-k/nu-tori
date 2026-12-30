@@ -120,7 +120,8 @@ export const findNumberCells = (cells: readonly SourceCell[], number: number): S
 export const hasKcalUnit = (cell: SourceCell): boolean =>
   isNumberCell(cell) && /kcal/iu.test(normalizeUnits(cell.text));
 
-export const isDash = ({ text }: SourceCell): boolean => /^[-−‐–—―ー]+$/u.test(text.trim());
+export const isDash = ({ text }: Pick<SourceCell, "text">): boolean =>
+  /^[-−‐–—―ー]+$/u.test(text.trim());
 
 export const isNumberCell = (cell: SourceCell): boolean => readPlainNumber(cell) !== undefined;
 

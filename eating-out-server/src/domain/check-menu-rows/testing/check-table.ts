@@ -35,7 +35,7 @@ export const checkTable = (source: string | SourcePage[], rows: NonEmpty<MenuRow
 export const listReasons = (source: string | SourcePage[], rows: NonEmpty<MenuRow>): string[] =>
   checkTable(source, rows).rejectedRows.map(({ reason }) => reason);
 
-const readHtml = (html: string): SourcePage[] => {
+export const readHtml = (html: string): SourcePage[] => {
   const pages = readHtmlPages(html);
   if (R.isFailure(pages)) throw new Error("見本の HTML を読めない");
   return pages.value;

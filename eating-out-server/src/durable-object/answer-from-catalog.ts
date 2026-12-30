@@ -3,6 +3,7 @@ import type { AnswerWithoutItems } from "../domain/search-answer";
 import { answerFromShop } from "./answer-from-shop";
 import type { CatalogDatabase } from "./catalog-database";
 import type { MenuRechecker } from "./create-menu-rechecker";
+import type { MenuResearch } from "./create-menu-research";
 import type { AnswerUnknownShop } from "./create-unknown-shop-answerer";
 import { findShops } from "./find-shops";
 import { readStoppableShop } from "./read-stoppable-shop";
@@ -16,10 +17,12 @@ export const answerFromCatalog = <TAnswer>(
     stopChecks,
     answerUnknownShop,
     menuRechecker,
+    menuResearch,
   }: {
     stopChecks: StopChecks;
     answerUnknownShop: AnswerUnknownShop;
     menuRechecker: MenuRechecker;
+    menuResearch: MenuResearch | undefined;
   },
   now: Date,
 ): TAnswer | AnswerWithoutItems => {
@@ -35,5 +38,5 @@ export const answerFromCatalog = <TAnswer>(
   if (stopChecks.isShopStopped({ names: [words, ...names], domains })) {
     return { answer: "not_found", reason: "stopped", shop: shop.name, retryAfterSeconds: null };
   }
-  return answerFromShop(db, shop, composeAnswer, menuRechecker, now);
+  return answerFromShop(db, shop, composeAnswer, { stopChecks, menuRechecker, menuResearch }, now);
 };

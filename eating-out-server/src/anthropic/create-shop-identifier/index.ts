@@ -1,1 +1,1 @@
-export { createShopIdentifier, type AnthropicKey } from "./create-shop-identifier";
+export { createShopIdentifier } from "./create-shop-identifier";

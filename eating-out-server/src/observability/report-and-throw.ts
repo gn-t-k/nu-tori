@@ -3,7 +3,7 @@ import { reportException } from "./report-exception";
 export const reportAndThrow =
   (label: string) =>
   (error: unknown): never => {
-    reportException(label, error);
+    if (!isReported(error)) reportException(label, error);
     throw new Error(reportedMessage);
   };
 

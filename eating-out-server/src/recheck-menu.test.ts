@@ -53,6 +53,7 @@ describe("登録した店の表の確かめ直し", () => {
           rejection: { reason: "too_many_rejected_rows", rejectedCount: 1, rowCount: 1 },
           rejectedRows: [],
           unreadRows: null,
+          unreadLines: [],
           tableDate: null,
           hasNotePer100: false,
         },

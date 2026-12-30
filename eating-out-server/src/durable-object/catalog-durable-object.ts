@@ -1,11 +1,12 @@
 import { instrumentDurableObjectWithSentry } from "@sentry/cloudflare";
 import { R } from "@praha/byethrow";
-import { eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/durable-sqlite";
 import { DurableObject } from "cloudflare:workers";
-import type { AnthropicKey } from "../anthropic/create-shop-identifier";
-import type { SourceToRead } from "../../source-worker/fetch-source";
+import type { AnthropicKey } from "../anthropic/anthropic-key";
 import { isHitByStop, type StoppableShop } from "../domain/is-hit-by-stop";
+import type { AiUsage } from "../domain/compute-ai-cost";
+import type { SiteFinding } from "../domain/create-site-explorer";
+import type { ShopToResearch } from "../domain/menu-researcher";
 import { composeMenuAnswer } from "../domain/compose-menu-answer";
 import { composeSearchAnswer } from "../domain/compose-search-answer";
 import type { ForgetNameAnswer } from "../domain/forget-name-answer";
@@ -26,7 +27,29 @@ import type { StopTarget } from "../domain/stop-target";
 import { answerFromCatalog } from "./answer-from-catalog";
 import { applyDurableObjectMigrations } from "./apply-durable-object-migrations";
 import { beginIdentification, type BegunIdentification } from "./begin-identification";
-import { beginRecheck } from "./begin-recheck";
+import {
+  beginPagesRecheck,
+  beginRecheck,
+  type PagesToOpenAgain,
+  type RecheckTask,
+} from "./begin-recheck";
+import {
+  beginResearchCall,
+  type BegunResearchCall,
+  type ResearchCall,
+} from "./begin-research-call";
+import type { CatalogDatabase } from "./catalog-database";
+import { createMenuResearch, type MenuResearch } from "./create-menu-research";
+import { deleteShopValues } from "./delete-shop-values";
+import { findCurrentMenu } from "./find-current-menu";
+import { findIdentifiedShop } from "./find-identified-shop";
+import type { ActiveSearch, StartedSearch } from "./find-unfinished-search";
+import { finishSearch } from "./finish-search";
+import { countUnreadBatches, listUnreadPages, type SearchPage } from "./list-unread-pages";
+import { runActiveSearch } from "./run-active-search";
+import { type PageReading, savePageReadings } from "./save-page-readings";
+import { saveSearchFinding } from "./save-search-finding";
+import { recordSearchMiss } from "./settle-search";
 import { catalogMigrations } from "./catalog-migrations";
 import { catalogTables } from "./catalog-tables";
 import { createMenuRechecker, type MenuRechecker } from "./create-menu-rechecker";
@@ -36,28 +59,50 @@ import type { StartedRecheck } from "./find-unfinished-recheck";
 import { forgetName } from "./forget-name";
 import { gatherStoppableShop } from "./gather-stoppable-shop";
 import { listShopStatuses } from "./list-shop-statuses";
-import { listShops } from "./list-shops";
+import { listShops, type Shop } from "./list-shops";
 import { readStoppableShop } from "./read-stoppable-shop";
 import { readStops, readStopsSince } from "./read-stops";
-import { type RecheckReading, recordRecheck } from "./record-recheck";
+import {
+  compareRecheckedPages,
+  confirmRecheck,
+  type RecheckContext,
+  type RecheckedPages,
+  type RecheckOutcome,
+  type RecheckReading,
+  recordRecheck,
+} from "./record-recheck";
 import { recordRobotsRefusal, type RobotsRefusal } from "./record-robots-refusal";
 import { retractMenu } from "./retract-menu";
 import { type FinishedIdentification, saveIdentification } from "./save-identification";
 import { type CheckedRegistration, saveRegistration } from "./save-registration";
 import { createSentryOptions } from "../observability/create-sentry-options";
+import { reportAndThrow } from "../observability/report-and-throw";
 import { reportException } from "../observability/report-exception";
 
-const { checks, lookupMisses, menus, searches } = catalogTables;
+const { aiCallUsages, lookupMisses } = catalogTables;
+
+// unchanged は、照らしたページが変わっておらず、まだ書き終えていないこと
+export type RecheckStepOutcome = BackgroundOutcome | "unchanged";
+
+export type BegunSearch = {
+  shop: ShopToResearch;
+  stoppedDomains: string[];
+  batchCount: number | undefined;
+};
+
+export type BegunReading = Omit<BegunSearch, "batchCount"> & { pages: SearchPage[] };
 
 class CatalogDurableObjectBase extends DurableObject<Env & AnthropicKey> {
   readonly #answerUnknownShop: AnswerUnknownShop;
   readonly #menuRechecker: MenuRechecker;
+  readonly #menuResearch: MenuResearch | undefined;
 
   constructor(ctx: DurableObjectState, env: Env & AnthropicKey) {
     super(ctx, env);
     applyDurableObjectMigrations(ctx.storage, catalogMigrations);
     this.#answerUnknownShop = createUnknownShopAnswerer(ctx, env);
     this.#menuRechecker = createMenuRechecker(ctx, env);
+    this.#menuResearch = createMenuResearch(ctx, env);
   }
 
   search({ shop, item }: SearchQuery): Promise<SearchAnswer> {
@@ -101,29 +146,42 @@ class CatalogDurableObjectBase extends DurableObject<Env & AnthropicKey> {
     });
   }
 
-  async beginRecheck(started: StartedRecheck): Promise<SourceToRead | undefined> {
+  async beginRecheck(started: StartedRecheck): Promise<RecheckTask | undefined> {
     const stopChecks = await readStopsSince(this.env, new Date(started.startedAt));
     return beginRecheck(drizzle(this.ctx.storage), started, stopChecks);
   }
 
-  async finishRecheck(
+  async beginPagesRecheck(
     started: StartedRecheck,
-    reading: RecheckReading,
-  ): Promise<BackgroundOutcome> {
+    batch: number,
+  ): Promise<PagesToOpenAgain | undefined> {
     const stopChecks = await readStopsSince(this.env, new Date(started.startedAt));
-    try {
-      recordRecheck(drizzle(this.ctx.storage), started, reading, stopChecks, new Date());
-      return "settled";
-    } catch (error) {
-      reportException("裏の作業の途中で落ちた", error);
-      return "failed";
-    }
+    return beginPagesRecheck(drizzle(this.ctx.storage), { ...started, batch }, stopChecks);
+  }
+
+  finishRecheck(started: StartedRecheck, reading: RecheckReading): Promise<RecheckStepOutcome> {
+    return this.#settleRecheck(started, (db, context) =>
+      recordRecheck(db, started, reading, context),
+    );
+  }
+
+  finishPagesRecheck(
+    started: StartedRecheck,
+    { batch, ...reading }: RecheckedPages,
+  ): Promise<RecheckStepOutcome> {
+    return this.#settleRecheck(started, (db, context) =>
+      compareRecheckedPages(db, { ...started, batch }, reading, context),
+    );
+  }
+
+  confirmRecheck(started: StartedRecheck): Promise<RecheckStepOutcome> {
+    return this.#settleRecheck(started, (db, context) => confirmRecheck(db, started, context));
   }
 
   async recordRecheckFailure(started: StartedRecheck): Promise<void> {
     const stopChecks = await readStopsSince(this.env, new Date(started.startedAt));
     const reading = R.fail({ reason: "source_error", cause: { type: "source_reader" } } as const);
-    recordRecheck(drizzle(this.ctx.storage), started, reading, stopChecks, new Date());
+    recordRecheck(drizzle(this.ctx.storage), started, reading, { stopChecks, now: new Date() });
   }
 
   async beginIdentification(
@@ -139,16 +197,17 @@ class CatalogDurableObjectBase extends DurableObject<Env & AnthropicKey> {
     );
   }
 
-  finishIdentification(
+  async finishIdentification(
     started: StartedLookup,
     finished: FinishedIdentification,
-  ): BackgroundOutcome {
-    try {
-      return saveIdentification(this.ctx.storage, started, finished, new Date());
-    } catch (error) {
-      reportException("店の見分けに失敗した", error);
-      return "failed";
+  ): Promise<BackgroundOutcome> {
+    const outcome = this.#saveIdentification(started, finished);
+    const db = drizzle(this.ctx.storage);
+    const shop = findIdentifiedShop(db, started.lookupId);
+    if (shop !== undefined && findCurrentMenu(db, shop.id) === undefined) {
+      await this.#startResearch(shop);
     }
+    return outcome;
   }
 
   recordLookupFailure(started: StartedLookup): void {
@@ -158,6 +217,75 @@ class CatalogDurableObjectBase extends DurableObject<Env & AnthropicKey> {
     db.insert(lookupMisses)
       .values({ lookupId, reason: "source_error", missedAt: new Date() })
       .run();
+  }
+
+  beginSearch(started: StartedSearch): Promise<BegunSearch | undefined> {
+    return this.#runActiveSearch(started, (db, { searchId, shop, domains, stoppedDomains }) => {
+      const batchCount = countUnreadBatches(db, searchId);
+      return {
+        shop: { name: shop.name, domains },
+        stoppedDomains,
+        batchCount: batchCount === 0 ? undefined : batchCount,
+      };
+    });
+  }
+
+  beginResearchCall(
+    started: StartedSearch,
+    call: ResearchCall,
+  ): Promise<BegunResearchCall | undefined> {
+    return this.#runActiveSearch(started, (db, search, now) =>
+      beginResearchCall(db, search, call, now),
+    );
+  }
+
+  recordResearchUsage(aiCallId: number, usage: AiUsage): void {
+    drizzle(this.ctx.storage)
+      .insert(aiCallUsages)
+      .values({ aiCallId, ...usage })
+      .run();
+  }
+
+  saveSearchFinding(
+    started: StartedSearch,
+    finding: SiteFinding,
+    passedHosts: string[],
+  ): Promise<number | undefined> {
+    return this.#runActiveSearch(
+      started,
+      (db, search, now) => saveSearchFinding(db, search, finding, now),
+      passedHosts,
+    );
+  }
+
+  beginReading(started: StartedSearch, batch: number): Promise<BegunReading | undefined> {
+    return this.#runActiveSearch(started, (db, { searchId, shop, domains, stoppedDomains }) => ({
+      shop: { name: shop.name, domains },
+      stoppedDomains,
+      pages: listUnreadPages(db, searchId, batch),
+    }));
+  }
+
+  async savePageReadings(
+    started: StartedSearch,
+    readings: PageReading[],
+    passedHosts: string[],
+  ): Promise<void> {
+    await this.#runActiveSearch(
+      started,
+      (db, search) => savePageReadings(db, search, readings),
+      passedHosts,
+    );
+  }
+
+  async finishSearch(started: StartedSearch): Promise<void> {
+    await this.#runActiveSearch(started, finishSearch);
+  }
+
+  async recordSearchFailure(started: StartedSearch): Promise<void> {
+    await this.#runActiveSearch(started, (db, { searchId }, now) =>
+      recordSearchMiss(db, searchId, "source_error", now),
+    );
   }
 
   recordRobotsRefusal(refusal: RobotsRefusal): void {
@@ -182,12 +310,53 @@ class CatalogDurableObjectBase extends DurableObject<Env & AnthropicKey> {
       () =>
         listShops(db)
           .filter((shop) => isHitByStop({ scope: "shop", shop: name }, readStoppableShop(db, shop)))
-          .flatMap(({ id }) =>
-            [checks, searches, menus].flatMap((table) =>
-              db.delete(table).where(eq(table.shopId, id)).returning({ id: table.id }).all(),
-            ),
-          ).length > 0,
+          .filter(({ id }) => deleteShopValues(db, id)).length > 0,
     );
+  }
+
+  async #startResearch(shop: Shop): Promise<void> {
+    if (this.#menuResearch === undefined) return;
+    this.#menuResearch.start(shop, await readStops(this.env), new Date());
+  }
+
+  #saveIdentification(started: StartedLookup, finished: FinishedIdentification): BackgroundOutcome {
+    try {
+      return saveIdentification(this.ctx.storage, started, finished, new Date());
+    } catch (error) {
+      reportException("店の見分けに失敗した", error);
+      return "failed";
+    }
+  }
+
+  async #settleRecheck(
+    started: StartedRecheck,
+    settle: (db: CatalogDatabase, context: RecheckContext) => RecheckOutcome,
+  ): Promise<RecheckStepOutcome> {
+    const stopChecks = await readStopsSince(this.env, new Date(started.startedAt));
+    try {
+      const outcome = settle(drizzle(this.ctx.storage), { stopChecks, now: new Date() });
+      if (outcome.state === "unchanged") return outcome.state;
+      if (outcome.shopToResearch !== undefined) await this.#startResearch(outcome.shopToResearch);
+      return "settled";
+    } catch (error) {
+      reportException("裏の作業の途中で落ちた", error);
+      return "failed";
+    }
+  }
+
+  async #runActiveSearch<T>(
+    started: StartedSearch,
+    work: (db: CatalogDatabase, search: ActiveSearch, now: Date) => T,
+    passedHosts: readonly string[] = [],
+  ): Promise<T | undefined> {
+    const stopChecks = await readStopsSince(this.env, new Date(started.startedAt));
+    try {
+      const isResearchEnabled = this.#menuResearch !== undefined;
+      const checks = { stopChecks, passedHosts, isResearchEnabled };
+      return runActiveSearch(this.ctx.storage, started, checks, work);
+    } catch (error) {
+      return reportAndThrow("表の調べものを書けなかった")(error);
+    }
   }
 
   async #answer<TAnswer>(
@@ -206,6 +375,7 @@ class CatalogDurableObjectBase extends DurableObject<Env & AnthropicKey> {
         stopChecks,
         answerUnknownShop: this.#answerUnknownShop,
         menuRechecker: this.#menuRechecker,
+        menuResearch: this.#menuResearch,
       },
       new Date(),
     );

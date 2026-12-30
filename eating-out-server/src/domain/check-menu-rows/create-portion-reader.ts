@@ -81,10 +81,10 @@ const readPortion = ({ text }: SourceCell): Portion | undefined => {
   return rest === amount ? { kind: "size", amount } : undefined;
 };
 
-export const isNotePer100 = (text: string): boolean => {
-  const written = normalizePortion(text);
-  return isNote(written) && perAmount.test(written);
-};
+export const isNotePer100 = (text: string): boolean =>
+  isNote(normalizePortion(text)) && isPer100(text);
+
+export const isPer100 = (text: string): boolean => perAmount.test(normalizePortion(text));
 
 export const normalizePortion = (text: string): string =>
   normalizeName(normalizeUnits(text)).replaceAll("グラム", "g");

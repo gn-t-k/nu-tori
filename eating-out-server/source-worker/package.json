@@ -3,6 +3,7 @@
   "private": true,
   "type": "module",
   "dependencies": {
+    "@cloudflare/playwright": "1.5.0",
     "@praha/byethrow": "0.13.0",
     "domhandler": "6.0.1",
     "htmlparser2": "12.0.0",

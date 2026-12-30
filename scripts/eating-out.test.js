@@ -385,6 +385,19 @@ describe("外食サーバーを開発者が操作するコマンド", () => {
       assert.match(result.stdout, /10行のうち2行.*\n.*\n書き出していない行 2件.*\n {2}見本丼 650\n {2}見本そば 410/u);
     });
 
+    it("kcal の一部だけを書いた行が多くて入らなかったら、その数を出して落ちること", async () => {
+      reply.body = {
+        result: "table_rejected",
+        rejection: { reason: "too_many_partly_read_rows", partlyReadCount: 3, rowCount: 10 },
+        rejectedRows: [{ name: "見本丼", size: null, reason: "size_omitted" }],
+        unreadRows: { count: 3, examples: ["見本丼 650 640"] },
+        tableDate: null,
+      };
+      const result = await run(args);
+      assert.equal(result.status, 1);
+      assert.match(result.stdout, /一部の値だけ.*10行のうち3行/u);
+    });
+
     it("表ごと入らなかったら、理由と落とした行を出して落ちること", async () => {
       reply.body = {
         result: "table_rejected",

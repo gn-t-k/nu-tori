@@ -6,6 +6,7 @@ import { catalogTables } from "./catalog-tables";
 import { findCurrentMenu } from "./find-current-menu";
 import { findLastCheck } from "./find-last-check";
 import { listDomains } from "./list-domains";
+import { listMenuPages } from "./list-menu-pages";
 import type { Shop } from "./list-shops";
 
 const { shopNames } = catalogTables;
@@ -21,11 +22,13 @@ export const readStoppableShop = (
     .where(and(eq(shopNames.shopId, shop.id), eq(shopNames.evidence, "developer")))
     .all()
     .map(({ nameKey }) => nameKey);
-  const sources = [findLastCheck(db, shop.id), findCurrentMenu(db, shop.id)].flatMap((source) =>
-    source === undefined ? [] : [new URL(source.sourceUrl).hostname],
-  );
+  const current = findCurrentMenu(db, shop.id);
+  const sources = [
+    ...[findLastCheck(db, shop.id), current].flatMap((source) => source?.sourceUrl ?? []),
+    ...(current === undefined ? [] : listMenuPages(db, current.menuId).map(({ url }) => url)),
+  ].map((url) => new URL(url).hostname);
   return {
     names: [shop.name, ...calledNames],
-    domains: [...listDomains(db, shop.id, domainEvidences), ...sources],
+    domains: [...listDomains(db, shop.id, domainEvidences), ...new Set(sources)],
   };
 };

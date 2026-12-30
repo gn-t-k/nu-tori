@@ -1,9 +1,7 @@
 import Anthropic from "@anthropic-ai/sdk";
 import type { ShopIdentifier } from "../../domain/shop-identifier";
+import type { AnthropicKey } from "../anthropic-key";
 import { identifyShops, model } from "./identify-shops";
-
-// bindings.secret() で宣言すると、値が置かれていないときにデプロイが失敗する
-export type AnthropicKey = { ANTHROPIC_API_KEY?: string };
 
 export const createShopIdentifier = ({
   ANTHROPIC_API_KEY: apiKey,

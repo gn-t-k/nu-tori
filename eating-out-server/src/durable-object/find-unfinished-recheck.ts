@@ -3,6 +3,7 @@ import type { CatalogDatabase } from "./catalog-database";
 import { catalogTables } from "./catalog-tables";
 import { type CurrentMenu, findCurrentMenu } from "./find-current-menu";
 import { findLastCheck } from "./find-last-check";
+import type { Shop } from "./list-shops";
 import { readStoppableShop } from "./read-stoppable-shop";
 import type { StopChecks } from "./read-stops";
 
@@ -12,13 +13,13 @@ export type StartedRecheck = { checkId: number; menuId: number; startedAt: numbe
 
 export type UnfinishedRecheck =
   | { state: "discarded" }
-  | { state: "active"; shopId: number; current: CurrentMenu };
+  | { state: "active"; shop: Shop; current: CurrentMenu };
 
 // 値を消したあとの登録は、消した記録と同じ id になりうるので、始めた時刻まで照らす
 export const findUnfinishedRecheck = (
   db: CatalogDatabase,
   { checkId, menuId, startedAt }: StartedRecheck,
-  { stopChecks, passedHosts }: { stopChecks: StopChecks; passedHosts: string[] },
+  { stopChecks, passedHosts }: { stopChecks: StopChecks; passedHosts: readonly string[] },
 ): UnfinishedRecheck | undefined => {
   const shop = db
     .select({ id: shops.id, name: shops.name })
@@ -42,5 +43,5 @@ export const findUnfinishedRecheck = (
   const isSuperseded = findLastCheck(db, shop.id)?.id !== checkId || current?.menuId !== menuId;
   return current === undefined || isSuperseded || isStopped
     ? { state: "discarded" }
-    : { state: "active", shopId: shop.id, current };
+    : { state: "active", shop, current };
 };

@@ -237,6 +237,9 @@ importers:
 
   source-worker:
     dependencies:
+      '@cloudflare/playwright':
+        specifier: 1.5.0
+        version: 1.5.0
       '@praha/byethrow':
         specifier: 0.13.0
         version: 0.13.0(typescript@7.1.2)
@@ -284,6 +287,14 @@ packages:
   '@cloudflare/kv-asset-handler@0.5.1':
     resolution: {integrity: sha512-48OysfSW3MkQY1XjkhkpPkgrEkOvgfoyHzA2eyX5wpzFpijC02uWigv3hkNdJdT3C7ybW/U17yYHXeR68pLeww==}
     engines: {node: '>=22.0.0'}
+
+  '@cloudflare/playwright@1.5.0':
+    resolution: {integrity: sha512-K+nl31xMA6NTw8r6lnLGqVLtY7uP+SlaVH78QxguIjyfil+Eb9pmrbYD4wfsOpDgamDOVPdxm20SfXPhwtZdDw==}
+    peerDependencies:
+      playwright-core: '*'
+    peerDependenciesMeta:
+      playwright-core:
+        optional: true
 
   '@cloudflare/runtime-types@1.0.8':
     resolution: {integrity: sha512-wrnb8s99VlYKGFmdgxECQaHuYFRAf+jOQyCskBUrfRleSZ/VEv27DZwu94wSFhwFqPVSKLs2kxvMA/AKKZG5vQ==}
@@ -2085,6 +2096,8 @@ snapshots:
       zod: 4.6.6
 
   '@cloudflare/kv-asset-handler@0.5.1': {}
+
+  '@cloudflare/playwright@1.5.0': {}
 
   '@cloudflare/runtime-types@1.0.8(@types/node@26.6.12)':
     dependencies:

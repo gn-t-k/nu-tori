@@ -1,8 +1,10 @@
 import { drizzle } from "drizzle-orm/durable-sqlite";
-import { type AnthropicKey, createShopIdentifier } from "../anthropic/create-shop-identifier";
+import type { AnthropicKey } from "../anthropic/anthropic-key";
+import { createShopIdentifier } from "../anthropic/create-shop-identifier";
 import { composeAnswerFromLookups } from "../domain/compose-answer-from-lookups";
 import { composeDailyLimitAnswer } from "../domain/compose-daily-limit-answer";
 import { computeRetryAfterSeconds } from "../domain/compute-retry-after-seconds";
+import { maximumCallsPerDay } from "../domain/maximum-calls-per-day";
 import { maximumRunning } from "../domain/maximum-running";
 import { normalizeName } from "../domain/normalize-name";
 import { retryDays } from "../domain/retry-days";
@@ -39,7 +41,7 @@ export const createUnknownShopAnswerer = (
     if (runningNameKeys.includes(nameKey)) return pending;
     const known =
       composeAnswerFromLookups(listLookupOutcomes(db, nameKey), now) ??
-      composeDailyLimitAnswer(countCallsToday(db, now), now);
+      composeDailyLimitAnswer({ spent: countCallsToday(db, now), limit: maximumCallsPerDay }, now);
     if (known !== undefined) return known;
     if (runningNameKeys.length >= maximumRunning.lookups) return pending;
     const { id: lookupId } = db

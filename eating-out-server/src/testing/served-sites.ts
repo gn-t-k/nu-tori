@@ -6,6 +6,7 @@ export {
   DeveloperOperations,
   LookUpShopWorkflow,
   RecheckMenuWorkflow,
+  ResearchMenuWorkflow,
   StopsDurableObject,
 } from "../index";
 
