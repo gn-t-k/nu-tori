@@ -10,7 +10,7 @@ final class WriteTextWithUsualDishUITests: XCTestCase {
             timeZone: "Asia/Tokyo")
         let intake = app.buttons["today-intake"]
         XCTAssertTrue(intake.waitForExistence(timeout: 10))
-        XCTAssertTrue(waitUntil(intake, matches: "label CONTAINS %@", "あと 782 kcal"))
+        XCTAssertTrue(waitUntil(intake, matches: "label CONTAINS %@", "あと 681 kcal"))
 
         app.composerField.tap()
         let suggestion = app.usualDishSuggestion("親子丼")
@@ -18,7 +18,7 @@ final class WriteTextWithUsualDishUITests: XCTestCase {
         suggestion.tap()
         let oyakodon = app.attachedUsualDish("親子丼")
         XCTAssertTrue(oyakodon.waitForExistence(timeout: 5))
-        XCTAssertTrue(waitUntil(intake, matches: "label CONTAINS %@", "送ると あと 214 kcal"))
+        XCTAssertTrue(waitUntil(intake, matches: "label CONTAINS %@", "送ると あと 113 kcal"))
 
         app.composerField.typeText("ご飯は150g")
         XCTAssertTrue(waitUntil(app.composerField, matches: "value == %@", "ご飯は150g"))

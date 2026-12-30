@@ -19,7 +19,7 @@ export const exampleDay = (() => {
     throw new Error("LP の見本の1日に使う食事が、見本の食事に無い");
   }
   return {
-    guideKcal: 1880,
+    guideKcal: 2000,
     curry,
     ochazuke,
     onigiri: withoutPhoto(onigiri),

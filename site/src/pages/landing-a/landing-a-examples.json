@@ -47,20 +47,14 @@
           "source": "food_composition"
         },
         {
-          "name": "牛肉（かた）",
-          "quantity": 50,
-          "unit": "g",
-          "source": "food_composition"
-        },
-        {
-          "name": "じゃがいも",
-          "quantity": 50,
+          "name": "豚かたまり肉",
+          "quantity": 90,
           "unit": "g",
           "source": "food_composition"
         },
         {
           "name": "たまねぎ",
-          "quantity": 40,
+          "quantity": 50,
           "unit": "g",
           "source": "food_composition"
         },
@@ -77,17 +71,17 @@
           "source": "food_composition"
         },
         {
-          "name": "福神漬",
-          "quantity": 10,
+          "name": "調合油",
+          "quantity": 5,
           "unit": "g",
           "source": "food_composition"
         }
       ],
       "totals": {
-        "energyKcal": 553.6,
-        "proteinG": 15.91,
-        "fatG": 11.64,
-        "carbohydrateG": 89.39
+        "energyKcal": 654.9,
+        "proteinG": 22.24,
+        "fatG": 24.44,
+        "carbohydrateG": 81.17
       }
     },
     {

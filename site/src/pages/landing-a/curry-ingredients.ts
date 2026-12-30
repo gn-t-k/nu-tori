@@ -2,12 +2,11 @@ import { exampleDay } from "./example-day";
 
 const energyKcalPer100g: Partial<Record<string, number>> = {
   ご飯: 156,
-  "牛肉（かた）": 160,
+  豚かたまり肉: 201,
   カレールウ: 474,
-  じゃがいも: 71,
-  福神漬: 137,
-  たまねぎ: 30,
-  にんじん: 28,
+  調合油: 886,
+  たまねぎ: 33,
+  にんじん: 32,
 };
 
 export const curryIngredients = (() => {

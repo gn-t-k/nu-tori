@@ -34,12 +34,11 @@ const photoMeals: ExampleMeal[] = [
     dish: "カレーライス",
     ingredients: [
       { name: "ご飯", foodNumber: "01088", quantity: 200, unit: "g", edibleGramsPerUnit: 1 },
-      { name: "牛肉（かた）", foodNumber: "11060", quantity: 50, unit: "g", edibleGramsPerUnit: 1 },
-      { name: "じゃがいも", foodNumber: "02019", quantity: 50, unit: "g", edibleGramsPerUnit: 1 },
-      { name: "たまねぎ", foodNumber: "06155", quantity: 40, unit: "g", edibleGramsPerUnit: 1 },
-      { name: "にんじん", foodNumber: "06215", quantity: 20, unit: "g", edibleGramsPerUnit: 1 },
+      { name: "豚かたまり肉", foodNumber: "11115", quantity: 90, unit: "g", edibleGramsPerUnit: 1 },
+      { name: "たまねぎ", foodNumber: "06153", quantity: 50, unit: "g", edibleGramsPerUnit: 1 },
+      { name: "にんじん", foodNumber: "06214", quantity: 20, unit: "g", edibleGramsPerUnit: 1 },
       { name: "カレールウ", foodNumber: "17051", quantity: 20, unit: "g", edibleGramsPerUnit: 1 },
-      { name: "福神漬", foodNumber: "06143", quantity: 10, unit: "g", edibleGramsPerUnit: 1 },
+      { name: "調合油", foodNumber: "14006", quantity: 5, unit: "g", edibleGramsPerUnit: 1 },
     ],
   },
   {

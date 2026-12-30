@@ -32,7 +32,7 @@ enum ListingScene: String, CaseIterable {
             // 写真は LP の見本と同じ Wikimedia Commons の CC0（Ocdp）のおにぎりで、nu-tori の利用者の食事ではない。
             open(api: .listingSample, photo: "onigiri")
         case .photoEstimated, .dish, .photoMeal, .todaySummary:
-            // 写真と推定の結果は LP の見本のカレーライスと同じ（出どころは stepPhoto と同じ）
+            // 写真と推定の結果は LP の見本のカレーライスと同じ。写真は開発者が自分の食事を撮ったもの
             open(api: .listingSamplePhotoEstimated, photo: "curry")
         case .nutritionLabel:
             // 写真は架空の商品の箱を 3D で描いたもの
