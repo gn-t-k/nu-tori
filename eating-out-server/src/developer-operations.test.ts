@@ -237,6 +237,7 @@ describe("開発者の操作", () => {
       });
       expect(values).toEqual({
         searches: 0,
+        search_pickups: 0,
         search_findings: 0,
         search_misses: 0,
         search_pages: 0,

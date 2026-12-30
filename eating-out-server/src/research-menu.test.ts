@@ -364,10 +364,11 @@ describe("公式のサイトからの、表の調べもの", () => {
     });
 
     test("30分を過ぎたら切れたとみて始め直し、遅れて来た結果は書かないこと", async () => {
-      vi.setSystemTime(noonInJapan + 30 * minute - 1);
+      const pickedUpAt = await readPickedUpAt();
+      vi.setSystemTime(pickedUpAt + 30 * minute - 1);
       expect(await search()).toEqual(pending);
       expect(await countRows()).toMatchObject({ searches: 1 });
-      vi.setSystemTime(noonInJapan + 30 * minute);
+      vi.setSystemTime(pickedUpAt + 30 * minute);
       expect(await search()).toEqual(pending);
       expect(await countRows()).toMatchObject({ searches: 2 });
       held.release();
@@ -379,6 +380,7 @@ describe("公式のサイトからの、表の調べもの", () => {
     test("2度続けて切れたら、1日待ってから始め直すこと", async () => {
       vi.advanceTimersByTime(30 * minute);
       await search();
+      await vi.waitFor(async () => expect(await countRows()).toMatchObject({ search_pickups: 2 }));
       vi.advanceTimersByTime(30 * minute);
       expect(await search()).toMatchObject({ reason: "source_error" });
       expect(await countRows()).toMatchObject({ searches: 2 });
@@ -387,27 +389,71 @@ describe("公式のサイトからの、表の調べもの", () => {
     });
   });
 
-  describe("待っているあいだに30分を過ぎた調べものが、動き出したとき", () => {
+  describe("始めた調べものが、動き出さずに待っているとき", () => {
     let startSpy: MockInstance<typeof env.RESEARCH_MENU.create>;
     beforeEach(async () => {
       await seedShop({ name: "見本食堂", domains: ["sample.example"] });
-      startSpy = vi.spyOn(env.RESEARCH_MENU, "create").mockRejectedValueOnce(new Error("待たせる"));
+      startSpy = vi.spyOn(env.RESEARCH_MENU, "create").mockReturnValue(new Promise(() => {}));
       await search();
-      vi.advanceTimersByTime(30 * minute);
     });
 
-    test("ページも AI も使わず、何も書かずに終わること", async () => {
-      const waiting = startSpy.mock.calls[0]?.[0];
-      startSpy.mockRestore();
+    test("30分を過ぎてから動き出しても、最後まで調べること", async () => {
+      vi.advanceTimersByTime(2 * hour);
+      expect(await search()).toEqual(pending);
+      await runWaitingResearch(startSpy);
+      expect(await search()).toMatchObject(found(620));
+      expect(await countRows()).toMatchObject({ searches: 1, search_misses: 0 });
+    });
+
+    test("切れたとみる30分を、動き出した時から数えること", async () => {
+      const catalog = getCatalogDurableObject(env);
+      const started = readStartedSearch(startSpy);
+      vi.advanceTimersByTime(hour);
+      await catalog.beginSearch(started);
+      vi.advanceTimersByTime(20 * minute);
+      await catalog.beginSearch(started);
+      vi.advanceTimersByTime(10 * minute - 1);
+      expect(await search()).toEqual(pending);
+      expect(await countRows()).toMatchObject({ searches: 1 });
+      vi.advanceTimersByTime(1);
+      expect(await catalog.beginSearch(started)).toBeUndefined();
+      expect(await search()).toEqual(pending);
+      expect(await countRows()).toMatchObject({ searches: 2 });
+    });
+
+    test("動き出さないまま3時間を過ぎたら、失敗にも1日の数にも入れずに始め直すこと", async () => {
+      vi.advanceTimersByTime(3 * hour - 1);
+      expect(await search()).toEqual(pending);
+      expect(await countRows()).toMatchObject({ searches: 1 });
+      vi.advanceTimersByTime(1);
+      expect(await countSearchesToday()).toBe(0);
+      await search();
+      vi.advanceTimersByTime(3 * hour);
+      expect(await search()).toEqual(pending);
+      expect(await countRows()).toMatchObject({ searches: 3 });
+      expect(await countSearchesToday()).toBe(1);
+    });
+
+    test("3時間を過ぎてから動き出したら、ページも AI も使わず、何も書かずに終わること", async () => {
+      vi.advanceTimersByTime(3 * hour);
       const before = await countRows();
-      const introspector = await introspectWorkflow(env.RESEARCH_MENU);
-      await env.RESEARCH_MENU.create(waiting);
-      const [instance] = await introspector.get();
-      await instance?.waitForStatus("complete");
-      await introspector.dispose();
+      await runWaitingResearch(startSpy);
       expect(ai.requests).toEqual([]);
       expect(openSpy).not.toHaveBeenCalled();
       expect(await countRows()).toEqual(before);
+    });
+  });
+
+  describe("Cloudflare Workflows が、調べものを受け付けなかったとき", () => {
+    beforeEach(async () => {
+      await seedShop({ name: "見本食堂", domains: ["sample.example"] });
+      vi.spyOn(env.RESEARCH_MENU, "create").mockRejectedValueOnce(new Error("作れない"));
+    });
+
+    test("待っているものに数えず、次に聞かれたら始めること", async () => {
+      expect(await search()).toEqual(pending);
+      await vi.waitFor(async () => expect(await countRows()).toMatchObject({ searches: 0 }));
+      expect(await research()).toMatchObject(found(620));
     });
   });
 
@@ -435,6 +481,7 @@ describe("公式のサイトからの、表の調べもの", () => {
           .values({ shopId: 1, startedAt: new Date(started.startedAt) })
           .run();
       });
+      await getCatalogDurableObject(env).beginSearch(started);
       await getCatalogDurableObject(env).saveSearchFinding(started, chosenItems, []);
     });
 
@@ -821,6 +868,36 @@ const research = async (item?: string): Promise<SearchAnswer> => {
   await finish();
   return search();
 };
+
+const readPickedUpAt = (): Promise<number> =>
+  runInDurableObject(getCatalogDurableObject(env), (_, { storage }) => {
+    const pickup = drizzle(storage).select().from(catalogTables.searchPickups).get();
+    if (pickup === undefined) throw new Error("調べものが動き出していない");
+    return pickup.pickedUpAt.getTime();
+  });
+
+const readStartedSearch = ({
+  mock,
+}: MockInstance<typeof env.RESEARCH_MENU.create>): StartedSearch => {
+  const started = mock.calls[0]?.[0]?.params;
+  if (started === undefined) throw new Error("調べものが始まっていない");
+  return started;
+};
+
+const runWaitingResearch = async (
+  startSpy: MockInstance<typeof env.RESEARCH_MENU.create>,
+): Promise<void> => {
+  const params = readStartedSearch(startSpy);
+  startSpy.mockRestore();
+  const introspector = await introspectWorkflow(env.RESEARCH_MENU);
+  await env.RESEARCH_MENU.create({ params });
+  const [instance] = await introspector.get();
+  await instance?.waitForStatus("complete");
+  await introspector.dispose();
+};
+
+const countSearchesToday = async (): Promise<number> =>
+  (await exports.DeveloperOperations.status()).aiSpending.searches.today;
 
 const stop = (target: Parameters<typeof exports.DeveloperOperations.stop>[0] = stopTarget) =>
   exports.DeveloperOperations.stop(target, "requested");

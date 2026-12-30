@@ -81,7 +81,7 @@ import { createSentryOptions } from "../observability/create-sentry-options";
 import { reportAndThrow } from "../observability/report-and-throw";
 import { reportException } from "../observability/report-exception";
 
-const { aiCallUsages, lookupMisses } = catalogTables;
+const { aiCallUsages, lookupMisses, searchPickups } = catalogTables;
 
 // unchanged は、照らしたページが変わっておらず、まだ書き終えていないこと
 export type RecheckStepOutcome = BackgroundOutcome | "unchanged";
@@ -226,7 +226,9 @@ class CatalogDurableObjectBase extends DurableObject<Env & AnthropicKey> {
   }
 
   beginSearch(started: StartedSearch): Promise<BegunSearch | undefined> {
-    return this.#runActiveSearch(started, (db, { searchId, shop, domains, stoppedDomains }) => {
+    return this.#runActiveSearch(started, (db, search, now) => {
+      const { searchId, shop, domains, stoppedDomains } = search;
+      db.insert(searchPickups).values({ searchId, pickedUpAt: now }).onConflictDoNothing().run();
       const batchCount = countUnreadBatches(db, searchId);
       return {
         shop: { name: shop.name, domains },
