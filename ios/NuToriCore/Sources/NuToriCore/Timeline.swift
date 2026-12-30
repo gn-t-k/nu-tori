@@ -219,11 +219,11 @@ public struct Timeline: Sendable {
             undelivered: UndeliveredRecords,
             conversation: Conversation,
             subscriptionNotices: [SubscriptionNotice],
-            mealFeedbacks: [MealFeedbackItem] = [],
-            personalNoteReadings: [PersonalNoteReadingItem] = [],
+            mealFeedbacks: [MealFeedbackItem],
+            personalNoteReadings: [PersonalNoteReadingItem],
             reminderGuides: [ReminderGuide],
-            missingMealQuestions: [MissingMealQuestion] = [],
-            hasAllRecords: Bool = true
+            missingMealQuestions: [MissingMealQuestion],
+            hasAllRecords: Bool
         ) {
             self.hasAllRecords = hasAllRecords
             self.missingMealQuestions = missingMealQuestions

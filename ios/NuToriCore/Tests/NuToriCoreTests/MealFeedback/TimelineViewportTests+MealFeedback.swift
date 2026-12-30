@@ -13,13 +13,9 @@ extension TimelineViewportTests {
             let card = try MealCard.fixture(
                 eatenAt: "2026-10-13T12:10:00+09:00", status: .estimated)
             func days(_ feedbacks: [MealFeedbackItem]) -> [Timeline.Day] {
-                Timeline(
-                    input: Timeline.Input(
-                        goalRecords: .fixture(), rejectedLines: [], meals: [card], notices: [],
-                        usualWeighingTime: nil,
-                        undelivered: .none, conversation: .none, subscriptionNotices: [],
-                        mealFeedbacks: feedbacks, reminderGuides: []),
-                    firstDay: TimelineViewportTests.today, today: TimelineViewportTests.today
+                Timeline.fixture(
+                    meals: [card], mealFeedbacks: feedbacks, firstDay: TimelineViewportTests.today,
+                    today: TimelineViewportTests.today
                 ).days
             }
             withoutFeedback = days([])

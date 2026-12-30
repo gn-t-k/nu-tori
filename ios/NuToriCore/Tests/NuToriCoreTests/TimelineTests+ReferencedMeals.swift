@@ -22,22 +22,19 @@ extension TimelineTests {
             deletedMealId = UUID()
             let sentText = try SentText.fixture(
                 "昼と昨日の夜の記録を直して", sentAt: "2026-09-24T13:00:00+09:00")
-            timeline = Timeline(
-                input: Timeline.Input(
-                    goalRecords: .fixture(), rejectedLines: [],
-                    meals: [lunch, dinner], notices: [], usualWeighingTime: nil, undelivered: .none,
-                    conversation: Timeline.Conversation(
-                        sentTexts: [sentText],
-                        statuses: [
-                            sentText.id: SentTextStatus(
-                                classification: .conversation, reply: .replied)
-                        ],
-                        replies: [
-                            AiUtterance(
-                                id: UUID(), body: "この食事のことですね。", sentTextId: sentText.id,
-                                mealIds: [dinner.meal.id, deletedMealId, lunch.meal.id])
-                        ], streams: [:]), subscriptionNotices: [], reminderGuides: []),
-                firstDay: CalendarDay(year: 2026, month: 9, day: 24),
+            timeline = Timeline.fixture(
+                meals: [lunch, dinner],
+                conversation: Timeline.Conversation(
+                    sentTexts: [sentText],
+                    statuses: [
+                        sentText.id: SentTextStatus(
+                            classification: .conversation, reply: .replied)
+                    ],
+                    replies: [
+                        AiUtterance(
+                            id: UUID(), body: "この食事のことですね。", sentTextId: sentText.id,
+                            mealIds: [dinner.meal.id, deletedMealId, lunch.meal.id])
+                    ], streams: [:]), firstDay: CalendarDay(year: 2026, month: 9, day: 24),
                 today: CalendarDay(year: 2026, month: 9, day: 24))
         }
 

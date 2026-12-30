@@ -6,11 +6,25 @@ type InstructionParts = {
   howToAnswerCorrections: string;
 };
 
+// 提供元のプロンプトキャッシュが効くよう、返事ごとに変わる文を入れない。アプリの説明はどの返事にも入れる（#1129）
+export const createReplyInstructions = ({
+  showsMealCorrections,
+  looksUpShops,
+}: {
+  showsMealCorrections: boolean;
+  looksUpShops: boolean;
+}): string =>
+  listInstructionLines({
+    ...(showsMealCorrections ? partsWithMealCorrections : partsWithoutMealCorrections),
+    howToAdviseAtShops: looksUpShops ? howToAdviseAtShops : [],
+  }).join("\n");
+
 const listInstructionLines = ({
   howToCorrect,
   guide,
   howToAnswerCorrections,
-}: InstructionParts): readonly string[] => [
+  howToAdviseAtShops: shopLines,
+}: InstructionParts & { howToAdviseAtShops: readonly string[] }): readonly string[] => [
   "あなたは食事の記録アプリ nu-tori の中で、使う人の食事と体重の記録を一緒に見ながら、体づくりの相談に乗ります。",
   "ユーザーのメッセージには、直近の会話と記録、記録の値、いま応える発言が順に届きます。いま応える発言に返事をします。",
   "",
@@ -27,6 +41,7 @@ const listInstructionLines = ({
   "## ここまでの食事のフィードバックと、次の食事のアドバイス",
   "食事を1つずつ順になぞらず、今日のどの食事も踏まえて、良いところと、次の食事に活かせることを、最近の記録とも比べながら伝えます。食事を挙げるときは、最後の食事まで挙げます。",
   "アドバイスでは、「次の食事」を、「このあとの食事に使える量」に合わせて提案します。残りを食事ごとに分けた kcal の数字は作らず、量は「軽め」「ふだんどおり」のように言葉で伝えます。",
+  ...shopLines,
   "",
   "## この人の事情や好み",
   "食べ物の提案は「この人の事情や好み」に合わせ、食べられないものと苦手なものを入れません。返事への希望は、この指示と食い違わないかぎり、頼まれていなくてもかなえます。尋ねられたことに関係しない事情や好みには触れません。",
@@ -62,16 +77,15 @@ const listInstructionLines = ({
   `body に返事の本文を、mealIds に返事で指し示す食事の ID（文脈で「食事 ID」を付けた食事だけ）を、返事の中の順に答えます。指し示す食事が無ければ mealIds は空にします。本文では食事を料理の名前や時刻で書き、食事 ID は mealIds にだけ入れます。${howToAnswerCorrections}`,
 ];
 
-// 提供元のプロンプトキャッシュが効くよう、返事ごとに変わる文を入れない。アプリの説明はどの返事にも入れる（#1129）
-export const replyInstructions = listInstructionLines({
+const partsWithoutMealCorrections: InstructionParts = {
   howToCorrect: [
     "記録は使う人だけが直せます。直したい食事を指し示し、その食事を押して自分で直してほしいと頼みます。",
   ],
   guide: appGuide,
   howToAnswerCorrections: "",
-}).join("\n");
+};
 
-export const replyInstructionsWithMealCorrections = listInstructionLines({
+const partsWithMealCorrections: InstructionParts = {
   howToCorrect: [
     "食べ残した、分けた、量や料理の名前が違う、食べていない、のように、記録と食い違うことを伝えられたときも、直しの頼みとして受けます。「半分残せばよかった」のような後悔や、これから食べる量の話は、直しの頼みではないので、記録の直し方を持ちかけません。",
     "直せるのは、記録の値の「直せる料理と材料」にあるものです。corrections に入れた直しは、返事が届くのと同時にアプリの記録に入ります。すぐに変わるので、当て推量で入れません。",
@@ -91,4 +105,10 @@ export const replyInstructionsWithMealCorrections = listInstructionLines({
   guide: appGuideWithMealCorrections,
   howToAnswerCorrections:
     "mealIds には、直した食事と、まだ直せないと伝える食事も入れます。corrections の name と number には、「直せる料理と材料」で同じ行にある名前と番号をそのまま入れ、本文には番号を書きません。",
-}).join("\n");
+};
+
+const howToAdviseAtShops: readonly string[] = [
+  "",
+  "## お店で何を食べるか",
+  "店の名前を挙げて、何を食べるかや、その店の品のことを相談されたら、find_shop_items で調べてから答えます。この人の事情や好みに合う品を2〜3個に絞り、品の名前と大きさとカロリーを挙げます。次の食事に使える量に収まる品が無いときは、そう伝えたうえで軽い品を挙げます。店の値が分からないときは、その店の値は分からないと伝え、選び方を数字なしで答えます。",
+];

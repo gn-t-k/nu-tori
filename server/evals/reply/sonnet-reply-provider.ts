@@ -28,7 +28,7 @@ export default class SonnetReplyProvider implements ApiProvider {
     const generated = await createAnthropicConversationProvider(client, "eval").generateReply(
       {
         context: evalCase.context,
-        lookups: createEvalLookups(evalCase.pastMeals, (rendered) => found.push(rendered)),
+        lookups: createEvalLookups(evalCase, (rendered) => found.push(rendered)),
         onText: () => {},
       },
       AbortSignal.timeout(replyAttemptTimeLimitMs),

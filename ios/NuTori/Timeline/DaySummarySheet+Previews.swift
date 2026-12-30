@@ -94,62 +94,51 @@
 
             private static func goalTimeline(_ goal: Goal) -> Timeline {
                 let yesterday = CalendarDay.sampleToday.advanced(by: -1)
-                return Timeline(
-                    input: Timeline.Input(
-                        goalRecords: GoalRecords(
-                            goals: [goal], dailyGuides: [.sample(for: goal)],
-                            expenditureEstimates: [], weeklyReviews: [], weightTrend: nil,
-                            weightRecords: weightRecords), rejectedLines: [],
-                        meals: [
-                            .sampleEstimated(.sample(on: yesterday, at: 7, 40)),
-                            .sampleEstimated(.sample(on: yesterday, at: 12, 10)),
-                            .sampleEstimated(.sample(on: yesterday, at: 19, 30)),
-                            .sampleEstimated(.sample(on: .sampleToday, at: 7, 40)),
-                        ], notices: [], usualWeighingTime: nil, undelivered: .none,
-                        conversation: .none,
-                        subscriptionNotices: [], reminderGuides: []),
-                    firstDay: startedDay,
-                    today: .sampleToday)
+                return Timeline.sample(
+                    goalRecords: GoalRecords(
+                        goals: [goal], dailyGuides: [.sample(for: goal)],
+                        expenditureEstimates: [], weeklyReviews: [], weightTrend: nil,
+                        weightRecords: weightRecords),
+                    meals: [
+                        .sampleEstimated(.sample(on: yesterday, at: 7, 40)),
+                        .sampleEstimated(.sample(on: yesterday, at: 12, 10)),
+                        .sampleEstimated(.sample(on: yesterday, at: 19, 30)),
+                        .sampleEstimated(.sample(on: .sampleToday, at: 7, 40)),
+                    ], firstDay: startedDay)
             }
 
-            private static let beforeGoalTimeline = Timeline(
-                input: Timeline.Input(
-                    goalRecords: GoalRecords(
-                        goals: [], dailyGuides: [], expenditureEstimates: [], weeklyReviews: [],
-                        weightTrend: nil, weightRecords: weightRecords), rejectedLines: [],
-                    meals: [
-                        .sampleEstimated(.sample(on: Self.day(of: .foodEstimated), at: 12, 10)),
-                        .sampleEstimated(
-                            .sample(on: Self.day(of: .foodPartlyPending), at: 7, 40)),
-                        MealCard(
-                            meal: .sample(on: Self.day(of: .foodPartlyPending), at: 12, 20),
-                            status: .estimating, recordedOnThisDevice: true),
-                        MealCard(
-                            meal: .sample(on: Self.day(of: .foodAllPending), at: 12, 20),
-                            status: .estimating, recordedOnThisDevice: true),
-                        MealCard(
-                            meal: .sample(on: Self.day(of: .foodAllPending), at: 19, 0),
-                            status: nil, recordedOnThisDevice: true),
-                        MealCard(
-                            meal: .sample(on: Self.day(of: .foodUnavailable), at: 12, 20),
-                            status: .noDishes, recordedOnThisDevice: true),
-                        MealCard(
-                            meal: .sample(on: Self.day(of: .foodUnavailable), at: 19, 0),
-                            status: .failed, recordedOnThisDevice: true),
-                        MealCard(
-                            meal: .sample(
-                                on: Self.day(of: .foodUnavailableWithPending), at: 12, 20),
-                            status: .noDishes, recordedOnThisDevice: true),
-                        MealCard(
-                            meal: .sample(on: Self.day(of: .foodUnavailableWithPending), at: 19, 0),
-                            status: .deferredToNextDay, recordedOnThisDevice: true),
-                        .sampleBlackCoffee(.sample(on: Self.day(of: .foodWithoutMacros), at: 9, 0)),
-                    ], notices: [], usualWeighingTime: nil, undelivered: .none, conversation: .none,
-                    subscriptionNotices: [], reminderGuides: []
-                ),
-                firstDay: startedDay,
-                today: .sampleToday
-            )
+            private static let beforeGoalTimeline = Timeline.sample(
+                goalRecords: GoalRecords(
+                    goals: [], dailyGuides: [], expenditureEstimates: [], weeklyReviews: [],
+                    weightTrend: nil, weightRecords: weightRecords),
+                meals: [
+                    .sampleEstimated(.sample(on: Self.day(of: .foodEstimated), at: 12, 10)),
+                    .sampleEstimated(
+                        .sample(on: Self.day(of: .foodPartlyPending), at: 7, 40)),
+                    MealCard(
+                        meal: .sample(on: Self.day(of: .foodPartlyPending), at: 12, 20),
+                        status: .estimating, recordedOnThisDevice: true),
+                    MealCard(
+                        meal: .sample(on: Self.day(of: .foodAllPending), at: 12, 20),
+                        status: .estimating, recordedOnThisDevice: true),
+                    MealCard(
+                        meal: .sample(on: Self.day(of: .foodAllPending), at: 19, 0),
+                        status: nil, recordedOnThisDevice: true),
+                    MealCard(
+                        meal: .sample(on: Self.day(of: .foodUnavailable), at: 12, 20),
+                        status: .noDishes, recordedOnThisDevice: true),
+                    MealCard(
+                        meal: .sample(on: Self.day(of: .foodUnavailable), at: 19, 0),
+                        status: .failed, recordedOnThisDevice: true),
+                    MealCard(
+                        meal: .sample(
+                            on: Self.day(of: .foodUnavailableWithPending), at: 12, 20),
+                        status: .noDishes, recordedOnThisDevice: true),
+                    MealCard(
+                        meal: .sample(on: Self.day(of: .foodUnavailableWithPending), at: 19, 0),
+                        status: .deferredToNextDay, recordedOnThisDevice: true),
+                    .sampleBlackCoffee(.sample(on: Self.day(of: .foodWithoutMacros), at: 9, 0)),
+                ], firstDay: startedDay)
 
             static let weightRecords: [WeightRecord] =
                 [

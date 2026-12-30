@@ -9,12 +9,8 @@ extension TimelineTests {
         static let issuedDay = CalendarDay(year: 2026, month: 9, day: 22)
 
         static func timeline(notices: [Notice], meals: [MealCard] = []) -> Timeline {
-            Timeline(
-                input: Timeline.Input(
-                    goalRecords: .fixture(), rejectedLines: [], meals: meals,
-                    notices: notices, usualWeighingTime: nil, undelivered: .none,
-                    conversation: .none,
-                    subscriptionNotices: [], reminderGuides: []),
+            Timeline.fixture(
+                meals: meals, notices: notices,
                 firstDay: CalendarDay(year: 2026, month: 9, day: 20), today: today)
         }
 

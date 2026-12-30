@@ -238,6 +238,7 @@ export const accountRequests = {
       | "estimationProvider"
       | "searchShopItem"
       | "conversationProvider"
+      | "listShopMenu"
       | "mealFeedbackProvider"
       | "replyWatchers"
       | "armAlarmAt"
