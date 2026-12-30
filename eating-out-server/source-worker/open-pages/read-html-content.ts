@@ -33,6 +33,11 @@ export const readHtmlContent = async (
         ),
       ),
     ),
+    R.orElse((failure) =>
+      isRendered && R.isSuccess(unrendered)
+        ? R.succeed(toContent(unrendered.value, html, url))
+        : R.fail(failure),
+    ),
   );
 };
 
