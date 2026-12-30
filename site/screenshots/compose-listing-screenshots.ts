@@ -40,6 +40,8 @@ export const composeListingScreenshots = async ({
         "weight-trend": await readScreen("weight-trend"),
         "meal-feedback": await readScreen("meal-feedback"),
         "amount-question": await readScreen("amount-question"),
+        "personal-note-remembered": await readScreen("personal-note-remembered"),
+        "personal-notes": await readScreen("personal-notes"),
         "usual-dish-chosen": await readScreen("usual-dish-chosen"),
         "widget-medium": await readScreen("widget-medium"),
         "widget-small": await readScreen("widget-small"),

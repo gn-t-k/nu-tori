@@ -40,12 +40,18 @@ export const appStoreScreenshots: readonly AppStoreScreenshot[] = [
   },
   {
     name: "07",
+    headline: { status: "final", text: "あなたの\n食べ方を覚える" },
+    caption: { status: "final", text: "好みや事情を次からの提案に生かします" },
+    scene: "personal-notes",
+  },
+  {
+    name: "08",
     headline: { status: "final", text: "ウィジェット対応" },
     caption: { status: "final", text: "撮影も体重の記録もホーム画面から" },
     scene: "widgets",
   },
   {
-    name: "08",
+    name: "09",
     headline: { status: "final", text: "今日\nなに\n食べた？" },
     caption: { status: "final", text: "その答えが良い習慣の1日目になります" },
     scene: "first-question",
@@ -63,6 +69,7 @@ export type AppStoreScreenshot = {
     | "sources"
     | "feedback"
     | "shop-advice"
+    | "personal-notes"
     | "widgets"
     | "first-question";
 };
@@ -76,6 +83,8 @@ export const listingRawScreens = [
   "weight-trend",
   "meal-feedback",
   "amount-question",
+  "personal-note-remembered",
+  "personal-notes",
   "usual-dish-chosen",
   "widget-medium",
   "widget-small",
@@ -86,6 +95,8 @@ export type ListingRawScreenName = (typeof listingRawScreens)[number];
 type UiTestScreenshotName =
   | "meal-feedback"
   | "amount-question"
+  | "personal-note-remembered"
+  | "personal-notes"
   | "usual-dish-chosen"
   | "widget-medium"
   | "widget-small";

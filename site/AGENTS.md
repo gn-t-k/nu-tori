@@ -50,6 +50,7 @@
 - 掲載用の生の画面のうち、次のものは UI テストのスクリーンショットを、左の名前で置く。ほかは見本の場面から撮る
   - `meal-feedback`: `AnswerMealFeedbackSettingUITests` の「知りたいことを選んだあとの食後のフィードバック」
   - `amount-question`: `AnswerAmountQuestionUITests` の「ご飯の量を聞く食事のカード」
+  - `personal-note-remembered` と `personal-notes`: `RememberFromConversationUITests` の「会話で伝えて覚えた習慣」と「会話から覚えた好みと習慣の一覧」
   - `usual-dish-chosen`: `PreviewUsualDishesAgainstGuideUITests` の「いつもの料理を載せて目安の内に収まる残り」
   - `widget-medium`: `ShowTodayWidgetMediumOnHomeUITests` の「ホーム画面の中のウィジェット」
   - `widget-small`: `ShowTodayWidgetOnHomeUITests` の「ホーム画面の小のウィジェット」

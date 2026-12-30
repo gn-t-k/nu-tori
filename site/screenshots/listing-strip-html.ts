@@ -45,6 +45,7 @@ const stripCss = (count: number) => `
   .framed, .arrow, .gull { position: absolute; }
   .framed { box-shadow: 0 30px 80px #0003; }
   .vivid .framed { box-shadow: 0 0 0 5px #ffffff59, 0 30px 80px #0004; }
+  .phone { position: absolute; left: 130px; top: 794px; width: 1060px; height: 2200px; box-sizing: border-box; border: 28px solid #111016; border-radius: 170px; box-shadow: 0 0 0 5px #8d86f5, 0 40px 100px #0006; background-origin: content-box; background-size: 100% auto; background-repeat: no-repeat; }
   .meal-time { position: absolute; background: #dcdafd; color: #7c7b8d; font-family: "MealTime", sans-serif; font-weight: 400; }
   .source { position: absolute; left: 90px; }
   .source svg { position: absolute; left: 0; top: 8px; width: 190px; stroke: #5a4ef0; }
@@ -95,20 +96,7 @@ const scenes: Record<AppStoreScreenshot["scene"], Scene> = {
     ground: "vivid",
     gull: gullAcrossFirstThree,
     content: ({ screens }) =>
-      [
-        cutScreen(
-          screens["photo-estimated"],
-          { x: 322, y: 1322, width: 950, height: 962 },
-          { left: 70, top: 850, width: 1180, radius: 80 },
-          { x: 371, y: 2136, text: "12:30" },
-        ),
-        cutScreen(screens["photo-estimated"], composerToday, {
-          left: 70,
-          top: 2130,
-          width: 1180,
-          radius: 70,
-        }),
-      ].join(""),
+      `<div class="phone" style="background-image: url(${screens["photo-estimated"]})"></div>`,
   },
   "three-ways": {
     ground: "vivid",
@@ -225,8 +213,32 @@ const scenes: Record<AppStoreScreenshot["scene"], Scene> = {
         ),
       ].join(""),
   },
-  widgets: {
+  "personal-notes": {
     ground: "plain",
+    content: ({ screens }) =>
+      [
+        label("会話で話すと", 920),
+        cutScreen(
+          screens["personal-note-remembered"],
+          { x: 416, y: 798, width: 856, height: 198 },
+          { left: 70, top: 1060, width: 1180, radius: 85 },
+        ),
+        cutScreen(
+          screens["personal-note-remembered"],
+          { x: 14, y: 1236, width: 1000, height: 100 },
+          { left: 70, top: 1400, width: 1180, radius: 55 },
+        ),
+        downArrow(1590),
+        label("覚えていること", 1820),
+        cutScreen(
+          screens["personal-notes"],
+          { x: 60, y: 528, width: 1200, height: 624 },
+          { left: 70, top: 1950, width: 1180, radius: 80 },
+        ),
+      ].join(""),
+  },
+  widgets: {
+    ground: "tinted",
     content: ({ screens }) =>
       [
         cutScreen(
