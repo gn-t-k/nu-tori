@@ -194,21 +194,17 @@ const insertRequestLog = (
     clientState: SyncClientState;
   },
 ): void => {
-  db.insert(syncRequestLogs).values({ id, receivedAt }).run();
+  const { timeZone, ...deviceState } = {
+    ...clientState,
+    oldestPendingWriteAgeSeconds: clientState.oldestPendingWriteAgeSeconds ?? null,
+  };
+  db.insert(syncRequestLogs)
+    .values({ id, receivedAt, timeZone, ...deviceState })
+    .run();
   db.insert(syncDeviceRequestLogs)
-    .values({
-      syncRequestLogId: id,
-      deviceId: clientState.deviceId,
-      appVersion: clientState.appVersion,
-      osVersion: clientState.osVersion,
-      pendingWriteCount: clientState.pendingWriteCount,
-      oldestPendingWriteAgeSeconds: clientState.oldestPendingWriteAgeSeconds ?? null,
-      pendingPhotoCount: clientState.pendingPhotoCount,
-    })
+    .values({ syncRequestLogId: id, ...deviceState })
     .run();
-  db.insert(syncRequestTimeZones)
-    .values({ syncRequestLogId: id, timeZone: clientState.timeZone })
-    .run();
+  db.insert(syncRequestTimeZones).values({ syncRequestLogId: id, timeZone }).run();
 };
 
 const toOutcome = (row: {

@@ -20,7 +20,14 @@ const syncRequestLogs = defineFactory({
   table: "syncRequestLogs",
   resolver: ({ sequence }) => ({
     id: `request-log-${sequence}`,
+    deviceId: "device-1",
     receivedAt: new Date("2026-01-01T00:00:00Z"),
+    timeZone: "Asia/Tokyo",
+    appVersion: "1.0.0",
+    osVersion: "26.0",
+    pendingWriteCount: 0,
+    oldestPendingWriteAgeSeconds: null,
+    pendingPhotoCount: 0,
   }),
 });
 

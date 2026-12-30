@@ -504,7 +504,9 @@ const insertIngredientRow = (sql: Sql, id: string, dishId: string) => {
 };
 
 const insertReceipt = (sql: Sql, id: string, recordType: string, recordId: string) => {
-  sql.exec("INSERT OR IGNORE INTO sync_request_logs (id, received_at) VALUES ('request-1', 0)");
+  sql.exec(
+    "INSERT OR IGNORE INTO sync_request_logs (id, device_id, received_at, time_zone, app_version, os_version, pending_write_count, pending_photo_count) VALUES ('request-1', 'device-1', 0, 'Asia/Tokyo', '1.0.0', '26.0', 1, 0)",
+  );
   sql.exec(
     "INSERT OR IGNORE INTO sync_push_logs (sync_request_log_id, is_final_batch) VALUES ('request-1', 1)",
   );

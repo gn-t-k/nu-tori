@@ -9,6 +9,14 @@ const syncRequestLogs = sqliteTable(
   {
     id: text("id").primaryKey(),
     receivedAt: integer("received_at", { mode: "timestamp_ms" }).notNull(),
+    // ここから下は、1つ前の版のコードのためにだけ書く。読むのは子の表から。次の移行で落とす（#1513）
+    deviceId: text("device_id").notNull(),
+    timeZone: text("time_zone").notNull(),
+    appVersion: text("app_version").notNull(),
+    osVersion: text("os_version").notNull(),
+    pendingWriteCount: integer("pending_write_count").notNull(),
+    oldestPendingWriteAgeSeconds: integer("oldest_pending_write_age_seconds"),
+    pendingPhotoCount: integer("pending_photo_count").notNull(),
   },
   (table) => [index("sync_request_logs_received_at").on(table.receivedAt)],
 );

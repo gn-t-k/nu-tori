@@ -64,8 +64,8 @@ const migrateFromVersion29 = async <T>(
     return read(storage, readRequestLogs(storage.sql));
   });
 
-describe("Durable Object の移行の版 30（要求の控えの、端末だけの欄とタイムゾーンを分ける）", () => {
-  test("どの要求の値も、移す前と同じに読めること", async () => {
+describe("Durable Object の移行の版 30（要求の控えの、端末だけの欄とタイムゾーンを写す）", () => {
+  test("どの要求の値も、子の表から写す前と同じに読めること", async () => {
     const { before, after, brokenReferences } = await migrateFromVersion29((storage, logs) => {
       applyDurableObjectMigrations(storage, durableObjectMigrations);
       return {
@@ -89,27 +89,12 @@ describe("Durable Object の移行の版 30（要求の控えの、端末だけ�
     expect(brokenReferences).toEqual([]);
   });
 
-  test("途中で失敗すると、移す前の行がそのまま残り、次に当て直せること", async () => {
-    const { before, afterFailure, remaining } = await migrateFromVersion29((storage, logs) => {
-      expect(() =>
-        applyDurableObjectMigrations(
-          storage,
-          durableObjectMigrations.map(({ version, sql }) => ({
-            version,
-            sql: version === 30 ? `${sql}; SELECT * FROM no_such_table;` : sql,
-          })),
-        ),
-      ).toThrow("no_such_table");
-      const logsAfterFailure = readRequestLogs(storage.sql);
+  test("1つ前の版のコードが読み書きする親の行を、変えないこと", async () => {
+    const { before, after } = await migrateFromVersion29((storage, logs) => {
       applyDurableObjectMigrations(storage, durableObjectMigrations);
-      return {
-        before: logs,
-        afterFailure: logsAfterFailure,
-        remaining: storage.sql.exec("SELECT * FROM sync_device_request_logs").toArray().length,
-      };
+      return { before: logs, after: readRequestLogs(storage.sql) };
     });
-    expect(afterFailure).toEqual(before);
-    expect(remaining).toBe(2);
+    expect(after).toEqual(before);
   });
 });
 

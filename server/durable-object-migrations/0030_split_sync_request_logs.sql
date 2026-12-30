@@ -1,6 +1,4 @@
--- 要求の控えの、端末だけの欄とタイムゾーンを、子の表に分ける（#1513）。
--- 0014 と同じく「足すだけ」の決まりから外れ、写したあとの列を落とす（#1513 の Schema changes の「移行の決まりの例外」）。
--- 落とす列は索引・UNIQUE・外部キー・CHECK・トリガー・ビューのどれにも使われていないので、表を作り直さずに DROP COLUMN で落とせる
+-- 要求の控えの、端末だけの欄とタイムゾーンを、子の表に写す（#1513）。親の列は、1つ前の版のコードが読み書きするので残す
 
 CREATE TABLE sync_device_request_logs (
   sync_request_log_id TEXT PRIMARY KEY REFERENCES sync_request_logs (id),
@@ -27,11 +25,3 @@ FROM sync_request_logs;
 
 INSERT INTO sync_request_time_zones (sync_request_log_id, time_zone)
 SELECT id, time_zone FROM sync_request_logs;
-
-ALTER TABLE sync_request_logs DROP COLUMN device_id;
-ALTER TABLE sync_request_logs DROP COLUMN time_zone;
-ALTER TABLE sync_request_logs DROP COLUMN app_version;
-ALTER TABLE sync_request_logs DROP COLUMN os_version;
-ALTER TABLE sync_request_logs DROP COLUMN pending_write_count;
-ALTER TABLE sync_request_logs DROP COLUMN oldest_pending_write_age_seconds;
-ALTER TABLE sync_request_logs DROP COLUMN pending_photo_count;
