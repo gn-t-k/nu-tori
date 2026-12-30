@@ -76,7 +76,7 @@ struct DayListView: View {
                         .foregroundStyle(.secondary)
                 }
                 switch breakdown {
-                case .bar(let bar): IntakeBarView(bar: bar)
+                case .againstGuide(let bar, _): IntakeBarView(day: bar)
                 case .amounts(let eaten, let afterAdding):
                     if day.food != .noMeals {
                         PFCAmountsView(eaten: eaten, afterAdding: afterAdding)
@@ -105,7 +105,7 @@ struct DayListView: View {
 
     private func spoken(_ breakdown: DayIntake.Breakdown, of food: DayFood) -> String? {
         switch breakdown {
-        case .bar(let bar): bar.guideFraction.map { _ in "1日の目安を超えた" }
+        case .againstGuide(let bar, _): bar.guideFraction.map { _ in "1日の目安を超えた" }
         case .amounts(let eaten, _): food == .noMeals ? nil : eaten.spokenPFC
         }
     }

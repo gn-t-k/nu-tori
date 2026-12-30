@@ -2,24 +2,32 @@ import NuToriCore
 import SwiftUI
 
 struct IntakeBarView: View {
-    let bar: DayIntake.Bar
+    struct Segment: Hashable {
+        let color: Color
+        let eatenFraction: Double
+        let addedFraction: Double
+    }
+
+    let segments: [Segment]
+    let guideFraction: Double?
+    let height: CGFloat
 
     var body: some View {
         GeometryReader { geo in
             let barWidth = geo.size.width
             ZStack(alignment: .leading) {
                 HStack(spacing: 0) {
-                    ForEach(IntakeBarPart.all, id: \.self) { part in
+                    ForEach(segments, id: \.color) { segment in
                         Rectangle()
-                            .fill(part.color)
-                            .frame(width: width(of: part, in: bar.eaten, barWidth: barWidth))
+                            .fill(segment.color)
+                            .frame(width: barWidth * CGFloat(segment.eatenFraction))
                         DiagonalStripes()
-                            .stroke(part.color, lineWidth: 3)
-                            .frame(width: width(of: part, in: bar.added, barWidth: barWidth))
+                            .stroke(segment.color, lineWidth: 3)
+                            .frame(width: barWidth * CGFloat(segment.addedFraction))
                             .clipped()
                     }
                 }
-                if let guideFraction = bar.guideFraction {
+                if let guideFraction {
                     Rectangle()
                         .fill(Color.primary)
                         .frame(width: 2)
@@ -28,17 +36,36 @@ struct IntakeBarView: View {
                 }
             }
         }
-        .frame(height: 12)
+        .frame(height: height)
         .background(Color(.tertiarySystemFill))
         .clipShape(Capsule())
         .accessibilityHidden(true)
     }
+}
 
-    private func width(
-        of part: IntakeBarPart, in fractions: DayIntake.WidthFractions?, barWidth: CGFloat
-    ) -> CGFloat {
-        guard let fractions else { return 0 }
-        return barWidth * CGFloat(part.length(in: fractions))
+extension IntakeBarView {
+    init(day bar: DayIntake.Bar) {
+        self.init(
+            segments: PFC.allCases.map {
+                Segment(
+                    color: $0.color, eatenFraction: bar.eaten.map($0.length(in:)) ?? 0,
+                    addedFraction: 0)
+            } + [
+                Segment(
+                    color: Color(.systemGray), eatenFraction: bar.eaten?.unknown ?? 0,
+                    addedFraction: 0)
+            ],
+            guideFraction: bar.guideFraction, height: 12)
+    }
+
+    init(_ macro: DayIntake.Macro, of pfc: PFC) {
+        self.init(
+            segments: [
+                Segment(
+                    color: pfc.color, eatenFraction: macro.eatenFraction,
+                    addedFraction: macro.addedFraction)
+            ],
+            guideFraction: macro.guideFraction, height: 8)
     }
 }
 

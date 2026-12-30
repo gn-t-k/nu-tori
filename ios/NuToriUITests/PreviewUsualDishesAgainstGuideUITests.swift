@@ -15,7 +15,7 @@ final class PreviewUsualDishesAgainstGuideUITests: XCTestCase {
 
     func test_いつもの料理を載せるたびに送ったあとの残りが目安を超えるまで変わること() {
         let intake = app.buttons["today-intake"]
-        XCTAssertTrue(waitUntil(intake, matches: "label CONTAINS %@", "あと 1,750 kcal"))
+        XCTAssertTrue(waitUntil(intake, matches: "label CONTAINS %@", "あと 1,750 kcal、たんぱく質 あと"))
         app.composerField.tap()
         let suggestions = app.buttons.matching(identifier: "composer-usual-dish-suggestion")
         XCTAssertTrue(suggestions.firstMatch.waitForExistence(timeout: 5))

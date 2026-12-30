@@ -46,6 +46,22 @@ enum PFC: CaseIterable {
         }
     }
 
+    func length(in fractions: DayIntake.WidthFractions) -> Double {
+        switch self {
+        case .protein: fractions.protein
+        case .fat: fractions.fat
+        case .carbohydrate: fractions.carbohydrate
+        }
+    }
+
+    func macro(in macros: DayIntake.Macros) -> DayIntake.Macro {
+        switch self {
+        case .protein: macros.protein
+        case .fat: macros.fat
+        case .carbohydrate: macros.carbohydrate
+        }
+    }
+
     func grams(in dailyGuide: DailyGuide) -> Int {
         switch self {
         case .protein: dailyGuide.proteinGrams

@@ -14,7 +14,7 @@ final class ShowUnknownMacrosInTodayIntakeUITests: XCTestCase {
         XCTAssertTrue(app.buttons["today-intake"].waitForExistence(timeout: 10))
     }
 
-    func test_今日の料理の栄養をkcalだけにしても残りは変わらず棒に不明の分が出ること() {
+    func test_今日の料理の栄養をkcalだけにしても残りは変わらず不明の分が出ること() {
         openTodaysCurry()
         clearMacros()
         app.tapBack(from: "カレーライス")
@@ -24,6 +24,7 @@ final class ShowUnknownMacrosInTodayIntakeUITests: XCTestCase {
         let intake = app.buttons["today-intake"]
         XCTAssertTrue(waitUntilHittable(intake))
         XCTAssertTrue(waitUntil(intake, matches: "label CONTAINS %@", "あと 782 kcal"))
+        XCTAssertTrue(waitUntil(intake, matches: "label CONTAINS %@", "P・F・C が不明 554 kcal"))
         attachScreenshot(of: app, named: "P・F・C の分からない料理がある今日の残り")
     }
 
