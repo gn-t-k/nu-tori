@@ -9,7 +9,7 @@ const syncRequestLogs = sqliteTable(
   {
     id: text("id").primaryKey(),
     receivedAt: integer("received_at", { mode: "timestamp_ms" }).notNull(),
-    // ここから下は、1つ前の版のコードのためにだけ書く。読むのは子の表から。次の移行で落とす（#1513）
+    // ここから下は、書くとトリガーが子の表に写す。読むのは子の表から。次の移行で落とす（#1513）
     deviceId: text("device_id").notNull(),
     timeZone: text("time_zone").notNull(),
     appVersion: text("app_version").notNull(),

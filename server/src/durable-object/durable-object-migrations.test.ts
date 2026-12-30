@@ -6,6 +6,8 @@ import { createDishStore } from "../dish/durable-object/create-dish-store";
 import { createIngredientStore } from "../ingredient/durable-object/create-ingredient-store";
 import { createWeightRecordStore } from "../weight-record/durable-object/create-weight-record-store";
 import { usualMealTimesRecordId } from "../usual-meal-times/domain/usual-meal-times-record-id";
+import { createLatestAppVersionStore } from "./create-latest-app-version-store";
+import { createLatestTimeZoneStore } from "./create-latest-time-zone-store";
 import { applyDurableObjectMigrations } from "./apply-durable-object-migrations";
 import { durableObjectMigrations } from "./durable-object-migrations";
 
@@ -87,6 +89,24 @@ describe("Durable Object の移行の版 30（要求の控えの、端末だけ�
     expect(before).toHaveLength(2);
     expect(after).toEqual(before);
     expect(brokenReferences).toEqual([]);
+  });
+
+  test("1つ前の版のコードが親に書いた要求を、子の表からも読めること", async () => {
+    const rows = await migrateFromVersion29((storage) => {
+      applyDurableObjectMigrations(storage, durableObjectMigrations);
+      storage.sql.exec(
+        `INSERT INTO sync_request_logs
+           (id, device_id, received_at, time_zone, app_version, os_version,
+            pending_write_count, oldest_pending_write_age_seconds, pending_photo_count)
+         VALUES ('request-3', 'device-3', 3000, 'Asia/Seoul', '1.4.0', '26.3', 1, 60, 0)`,
+      );
+      const db = drizzle(storage);
+      return {
+        timeZone: createLatestTimeZoneStore(db).find(),
+        appVersion: createLatestAppVersionStore(db).find(),
+      };
+    });
+    expect(rows).toEqual({ timeZone: "Asia/Seoul", appVersion: "1.4.0" });
   });
 
   test("1つ前の版のコードが読み書きする親の行を、変えないこと", async () => {
