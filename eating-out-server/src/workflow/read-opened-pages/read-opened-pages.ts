@@ -23,7 +23,7 @@ type ReadingHalt = Extract<AiAnswer<never>, { result: "stopped" | "failed" }>;
 
 type Reading = Pick<PageReading, "failureReason" | "rows" | "rejectedRows">;
 
-type TextPage = Extract<PageContent, { kind: "text" }> & { position: number; title: string };
+type TextPage = Exclude<PageContent, { kind: "image" }> & { position: number; title: string };
 type ImagePage = Extract<PageContent, { kind: "image" }> & { position: number };
 
 export const readOpenedPages = async (
@@ -35,8 +35,8 @@ export const readOpenedPages = async (
   for (const { position, page } of pages) {
     if (page.result === "failed") continue;
     const { title, content } = page;
-    if (content.kind === "text") texts.push({ position, title, ...content });
-    else images.push({ position, ...content });
+    if (content.kind === "image") images.push({ position, ...content });
+    else texts.push({ position, title, ...content });
   }
   const askAll: AskAll = async (requests) =>
     R.sequence(

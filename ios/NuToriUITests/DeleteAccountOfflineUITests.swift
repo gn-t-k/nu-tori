@@ -8,7 +8,7 @@ final class DeleteAccountOfflineUITests: XCTestCase {
         try await super.setUp()
         continueAfterFailure = false
         app = .launched(
-            account: "signed-in", api: "offline", healthLatestKilograms: nil, timeZone: nil)
+            account: .signedIn, api: .offline, healthLatestKilograms: nil, timeZone: nil)
         app.openAccountScreen()
     }
 

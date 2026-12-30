@@ -33,7 +33,7 @@
                     conversation: Timeline.Conversation(
                         sentTexts: [second, first], statuses: [:], replies: [], streams: [:]),
                     subscriptionNotices: [], mealFeedbacks: [], personalNoteReadings: [],
-                    reminderGuides: [], missingMealQuestions: [])
+                    reminderGuides: [], missingMealQuestions: [], hasAllRecords: true)
             }
 
             @Test("サーバーがミリ秒に丸めても、送った順に並ぶこと")

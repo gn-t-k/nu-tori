@@ -8,7 +8,7 @@ final class TurnOffWeightRemindersFromGuideUITests: XCTestCase {
         try await super.setUp()
         continueAfterFailure = false
         app = .launched(
-            account: "signed-in", healthLatestKilograms: nil, weightReminderNotified: true,
+            account: .signedIn, healthLatestKilograms: nil, weightReminderNotified: true,
             timeZone: "Asia/Tokyo")
         XCTAssertTrue(
             app.staticText(containing: "この通知はアカウント画面でオフにできます").waitForExistence(timeout: 10))

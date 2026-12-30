@@ -1,4 +1,6 @@
 import { match } from "ts-pattern";
+import { AppAmountQuestion } from "./app-amount-question";
+import { AppIngredientList } from "./app-ingredient-list";
 import { AppMealCard } from "./app-meal-card";
 import { AppPfc } from "./app-pfc";
 import { appText } from "./app-text";
@@ -19,7 +21,9 @@ export const MealPhotoPicker = () => (
     </div>
     {examplePhotoMeals.map((meal, index) => (
       <div class="lp-example-panel" data-meal-panel={meal.key} hidden={index !== 0}>
-        <AppMealCard entry={{ kind: "photo", meal }} />
+        <AppMealCard entry={{ kind: "photo", meal }}>
+          {meal.key === "onigiri" ? null : <AppAmountQuestion />}
+        </AppMealCard>
         <MealTotals meal={meal} />
         <MealIngredients meal={meal} />
       </div>
@@ -44,18 +48,7 @@ const MealTotals = ({ meal }: { meal: ExamplePhotoMeal }) => (
 const MealIngredients = ({ meal }: { meal: ExamplePhotoMeal }) => (
   <div>
     <p class="app-list-head">材料</p>
-    <ul class="app-list">
-      {meal.ingredients.map((ingredient) => (
-        <li class="app-list-row">
-          <span>{ingredient.name}</span>
-          <span>
-            <span class="app-editable">{ingredient.quantity}</span>
-            {/^[A-Za-z]/.test(ingredient.unit) ? " " : ""}
-            <span class="app-secondary">{ingredient.unit}</span>
-          </span>
-        </li>
-      ))}
-    </ul>
+    <AppIngredientList ingredients={meal.ingredients} />
   </div>
 );
 

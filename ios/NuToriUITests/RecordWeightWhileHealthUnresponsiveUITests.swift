@@ -8,7 +8,7 @@ final class RecordWeightWhileHealthUnresponsiveUITests: XCTestCase {
         try await super.setUp()
         continueAfterFailure = false
         app = .launched(
-            account: "signed-in", api: "previous-day", healthLatestKilograms: nil,
+            account: .signedIn, api: .previousDay, healthLatestKilograms: nil,
             healthResponds: false, timeZone: nil)
         XCTAssertTrue(app.buttons["composer-weight"].waitForExistence(timeout: 5))
     }

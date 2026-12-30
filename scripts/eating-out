@@ -6,6 +6,7 @@ const { existsSync, mkdirSync, readFileSync, writeFileSync } = require("node:fs"
 const { tmpdir } = require("node:os");
 const { join } = require("node:path");
 const { parseArgs } = require("node:util");
+const { describeAiSpending } = require("./describe-ai-spending.js");
 const { describeRefusal, describeRegistration } = require("./describe-registration.js");
 const { describeRetraction } = require("./describe-retraction.js");
 const { describeShopStatuses } = require("./describe-shop-statuses.js");
@@ -19,7 +20,7 @@ const USAGE = [
   "  erase <店> --confirm <店>  止めたうえで、値と確かめた記録を消す",
   "  retract <店>            今の表と、同じ中身から読んだ前の表を取り消す。ほかに前の表があれば期限切れとして返し、無ければ値を返さない",
   "  resume shop <店> | resume site <ドメイン> | resume all  止めた単位ごとに再開する。別の停止が残っていれば止まったまま",
-  "  status                  表を登録した店ごとに、最後に確かめた日、取り消したか、止めているか、期限切れか、読み直しが要るか、確かめ直せていない理由を出す",
+  "  status                  表を登録した店ごとに、最後に確かめた日、取り消したか、止めているか、期限切れか、読み直しが要るか、確かめ直せていない理由を出す。最後に、今月の AI の費用と、今日調べ始めた店の数を、上限と一緒に出す",
   "  --dry-run               何も変えず、止める・消す・再開するときは当たる登録済みの店を、取り消すときは取り消す表と代わりに返る表を出す",
   "  read-source <店> --domain <公式のドメイン> --url <表の URL>  表を文字にし、register の JSON のひな形を作る。--domain は何度でも書ける",
   "  register <JSON のファイル> [--replace]  rows を書き足した JSON を、取り直した表と照らして登録する。今の表と URL が違うか、品が2割を超えて減るときは、--replace を付ける",
@@ -134,7 +135,7 @@ const FORGET_NAME_ANSWERS = new Map([
 
 const statusCommand = (rest, values, env) => {
   if (rest.length > 0 || Object.keys(values).length > 0) return undefined;
-  return { operation: "status", input: {}, describe: ({ shops }) => describeShopStatuses(shops, env) };
+  return { operation: "status", input: {}, describe: ({ shops, aiSpending }) => [describeShopStatuses(shops, env), ...(aiSpending === undefined ? [] : [describeAiSpending(aiSpending)])].join("\n") };
 };
 
 const shopTarget = (rest) => (rest.length === 1 ? { scope: "shop", shop: rest[0] } : undefined);

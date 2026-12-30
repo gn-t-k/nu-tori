@@ -670,7 +670,11 @@ const notPublished = {
 };
 const restaurantNotPublished = { ...notPublished, shop: "見本屋レストラン" };
 const chooseShop = { answer: "choose_shop", shops: ["見本カフェ", "見本食堂"] };
-const aiCall = { purpose: "identify_shop", model: "test-model", called_at: noonInJapan.getTime() };
+const aiCall = {
+  purpose: "identify_shop",
+  model: "claude-sonnet-5-6",
+  called_at: noonInJapan.getTime(),
+};
 const sampleShop: AnsweredShop = { name: "見本食堂", domains: ["www.sample.example"] };
 const otherShop: AnsweredShop = { name: "見本カフェ", domains: ["cafe.example"] };
 const wrongShop: AnsweredShop = { name: "見本屋", domains: ["ya.example"] };

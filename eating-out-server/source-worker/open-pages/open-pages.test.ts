@@ -56,7 +56,7 @@ describe("いくつものページを開くこと", () => {
           contentHash: expect.stringMatching(/^[\da-f]{64}$/u),
           title: "見本のページ",
           content: {
-            kind: "text",
+            kind: "html",
             lines: expect.arrayContaining([expect.objectContaining({ text: "見本丼   650kcal" })]),
             links: [{ text: "一覧", url: "https://group.example/list" }],
           },
@@ -89,7 +89,7 @@ describe("いくつものページを開くこと", () => {
     expect(opened).toMatchObject([
       { content: { kind: "image", mediaType: "image/png", bytes: png } },
       { content: { kind: "image", mediaType: "application/pdf" } },
-      { content: { kind: "text", links: [] } },
+      { content: { kind: "pdf" } },
     ]);
     expect(readImageHead(opened[1])).toBe("%PDF-");
     expect(launchRenderer).not.toHaveBeenCalled();
@@ -99,7 +99,7 @@ describe("いくつものページを開くこと", () => {
     test("公式のページからリンクされた PDF なら、相手の robots.txt を見て開くこと", async () => {
       const urls = [linkedPdf];
       expect(await open(urls, { linkedFiles: urls })).toMatchObject([
-        { result: "opened", content: { kind: "text" } },
+        { result: "opened", content: { kind: "pdf" } },
       ]);
       expect(listRequestedUrls(fetchSpy)).toEqual([
         "https://files.other.example/robots.txt",

@@ -12,6 +12,7 @@ nonisolated final class CachedSyncState {
     var readingVersion: Int = 0
     var awaitedHistoryKinds: [String] = []
     var awaitedHistoryBeforeSequence: Int?
+    var completeFrom: String?
 
     init(_ state: SyncState) {
         singletonKey = Self.onlyKey
@@ -28,7 +29,8 @@ nonisolated final class CachedSyncState {
             readableKinds: Self.kinds(named: readableKinds),
             startedOn: startedOn,
             readingVersion: readingVersion,
-            awaitedHistory: awaitedHistory()
+            awaitedHistory: awaitedHistory(),
+            completeFrom: completeFrom
         )
     }
 
@@ -40,6 +42,7 @@ nonisolated final class CachedSyncState {
         readingVersion = state.readingVersion
         awaitedHistoryKinds = Self.names(of: state.awaitedHistory?.kinds ?? [])
         awaitedHistoryBeforeSequence = state.awaitedHistory?.beforeSequence
+        completeFrom = state.completeFrom
     }
 
     private func awaitedHistory() -> SyncState.AwaitedHistory? {

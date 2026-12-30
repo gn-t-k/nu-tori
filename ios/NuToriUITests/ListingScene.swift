@@ -20,24 +20,24 @@ enum ListingScene: String, CaseIterable {
     @MainActor func launch() -> XCUIApplication {
         switch self {
         case .stepWeigh:
-            open(api: "listing-sample-before-weighing")
+            open(api: .listingSampleBeforeWeighing)
         case .weeklyReview, .daySummary, .weekFood, .weightTrend, .dailyGuide:
-            open(api: "listing-sample")
+            open(api: .listingSample)
         case .goalProposals:
-            open(api: "listing-sample-before-goal", now: .listingSampleGoalSetupDay)
+            open(api: .listingSampleBeforeGoal, now: .listingSampleGoalSetupDay)
         case .stepGuide:
-            open(api: "listing-sample-before-weighing", now: .listingSampleMondayBeforeWeighing)
+            open(api: .listingSampleBeforeWeighing, now: .listingSampleMondayBeforeWeighing)
         case .stepPhoto:
             // 写真は LP の見本と同じ Wikimedia Commons の CC0（Ocdp）のおにぎりで、nu-tori の利用者の食事ではない。
-            open(api: "listing-sample", photo: "onigiri")
+            open(api: .listingSample, photo: "onigiri")
         case .photoEstimated, .dish, .photoMeal, .todaySummary:
             // 写真と推定の結果は LP の見本のカレーライスと同じ（出どころは stepPhoto と同じ）
-            open(api: "listing-sample-photo-estimated", photo: "curry")
+            open(api: .listingSamplePhotoEstimated, photo: "curry")
         case .nutritionLabel:
             // 写真は架空の商品の箱を 3D で描いたもの
-            open(api: "listing-sample-nutrition-label", photo: "granola-bar")
+            open(api: .listingSampleNutritionLabel, photo: "granola-bar")
         case .textMeal:
-            open(api: "listing-sample-text-meal")
+            open(api: .listingSampleTextMeal)
         }
     }
 
@@ -115,13 +115,13 @@ enum ListingScene: String, CaseIterable {
     }
 
     @MainActor private func open(
-        api: String, now: UITestNow = .listingSampleWednesday, photo: String? = nil
+        api: UITestLaunchValues.API, now: UITestNow = .listingSampleWednesday, photo: String? = nil
     ) -> XCUIApplication {
         let timeZone = "Asia/Tokyo"
         return .launched(
-            account: "signed-in", api: api, healthLatestKilograms: nil,
+            account: .signedIn, api: api, healthLatestKilograms: nil,
             pickedPhotos: photo.map {
-                UITestPickedPhotos(source: .files([Self.photoPath($0)]))
+                UITestLaunchValues.PickedPhotos(source: .files([Self.photoPath($0)]))
             },
             now: now,
             cacheHoldsRecords: true, timeZone: timeZone, japaneseLocale: true,

@@ -1,6 +1,6 @@
 import { hasKcalValue } from "../../../source-worker/has-kcal-value";
 import { maximumPagesToOpen } from "../../../source-worker/maximum-pages-to-open";
-import type { OpenedPage, PageLink } from "../../../source-worker/opened-page";
+import type { OpenedPage, PageContent, PageLink } from "../../../source-worker/opened-page";
 import type { Domain } from "../parse-domain";
 import { parseOfficialUrl } from "../parse-official-url";
 import { researchLimits } from "../research-limits";
@@ -11,6 +11,7 @@ export type SiteFinding =
   | {
       result: "chosen";
       pageUrls: string[];
+      // 選んだページへのリンクが多い順。先頭が、返事の出どころになる
       listPages: { url: string; contentHash: string }[];
     }
   | { result: "not_published" }
@@ -34,7 +35,7 @@ export type ExploredPage = {
   url: string;
   title: string;
   contentHash: string;
-  kind: "text" | "image";
+  kind: PageContent["kind"];
   lines: string[];
   links: PageLink[];
 };
@@ -55,10 +56,8 @@ export const createSiteExplorer = (
   const learn = (opened: OpenedPage): ExploredPage | undefined => {
     if (opened.result === "failed") return undefined;
     const { url, title, contentHash, content } = opened;
-    const { lines, links } =
-      content.kind === "text"
-        ? { lines: content.lines.map(({ text }) => text), links: content.links }
-        : { lines: [], links: [] };
+    const lines = content.kind === "image" ? [] : content.lines.map(({ text }) => text);
+    const links = content.kind === "html" ? content.links : [];
     const page = {
       url,
       title,
@@ -103,9 +102,18 @@ export const createSiteExplorer = (
     return page === undefined ? "失敗: その番号のページは開いていない" : read(page);
   };
 
+  const findLinkingPage = (url: string): ExploredPage | undefined =>
+    pages.findLast((page) => page.url !== url && page.links.some((link) => link.url === url));
+
+  const countChosenLinks = ({ links }: ExploredPage): number =>
+    new Set(links.flatMap(({ url }) => (chosenUrls.has(url) ? [url] : []))).size;
+
   const listLeftPages = (): string[] => {
     const withValues = pages.filter(
-      ({ url, lines }) => !chosenUrls.has(url) && lines.some(hasKcalValue),
+      ({ url, kind, lines }) =>
+        !chosenUrls.has(url) &&
+        lines.some(hasKcalValue) &&
+        (kind === "html" || findLinkingPage(url) !== undefined),
     );
     const left = findSimilarLinks(pages, chosenUrls);
     return [
@@ -179,10 +187,13 @@ export const createSiteExplorer = (
     choosePage: (text) => {
       const url = permit(text);
       if (url === undefined) return unknownUrl;
+      const linking = findLinkingPage(url);
+      if (linking === undefined) {
+        const page = pages.find((known) => known.url === url);
+        if (page === undefined) return unopenedUrl;
+        if (page.kind !== "html") return unlinkedFile;
+      }
       choose(url);
-      const linking = pages.findLast(
-        (page) => page.url !== url && page.links.some((link) => link.url === url),
-      );
       if (linking !== undefined) listPages.add(linking);
       return `選んだページは ${chosenUrls.size} 件`;
     },
@@ -223,6 +234,7 @@ export const createSiteExplorer = (
         pageUrls: [...chosenUrls],
         listPages: [...listPages]
           .filter(({ url }) => !chosenUrls.has(url))
+          .toSorted((a, b) => countChosenLinks(b) - countChosenLinks(a))
           .map(({ url, contentHash }) => ({ url, contentHash })),
       };
     },
@@ -230,6 +242,11 @@ export const createSiteExplorer = (
 };
 
 const unknownUrl = "失敗: 検索の結果か、開いたページのリンクにある URL だけを使える";
+
+const unopenedUrl = "失敗: このページはまだ開いていない。開いてから選ぶ";
+// 検索の索引には、もうどこからもリンクされていない前の版のファイルが残る
+const unlinkedFile =
+  "失敗: 検索の結果にだけあるファイルは、前の版のことがある。同じファイルが、開いたページのリンクに別の書き方の URL であるなら、そちらを選ぶ。無ければ、それへリンクするページを開いてから選ぶ";
 
 const toHttpsUrl = (text: string): string | undefined => {
   const url = URL.parse(text);

@@ -8,8 +8,8 @@ final class AnswerAmountQuestionUITests: XCTestCase {
         try await super.setUp()
         continueAfterFailure = false
         app = .launched(
-            account: "signed-in", api: "amount-question", healthLatestKilograms: nil,
-            pickedPhotos: UITestPickedPhotos(source: .solidColors(count: 1)),
+            account: .signedIn, api: .amountQuestion, healthLatestKilograms: nil,
+            pickedPhotos: UITestLaunchValues.PickedPhotos(source: .solidColors(count: 1)),
             timeZone: "Asia/Tokyo")
         XCTAssertTrue(app.recordPickedPhotos())
         XCTAssertTrue(

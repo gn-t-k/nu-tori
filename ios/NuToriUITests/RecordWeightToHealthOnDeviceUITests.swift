@@ -12,8 +12,8 @@ final class RecordWeightToHealthOnDeviceUITests: XCTestCase {
         continueAfterFailure = false
         XCUIApplication().resetAuthorizationStatus(for: .health)
         app = .launched(
-            account: "signed-in", api: "online", healthLatestKilograms: nil, now: .at(frozenAt),
-            timeZone: nil, liveDeviceBoundaries: true)
+            account: .signedIn, api: .online, healthLatestKilograms: nil, now: .at(frozenAt),
+            timeZone: nil, deviceBoundaries: .live)
     }
 
     func test_許可のシートで許可して記録した体重がヘルスケアアプリにnu_toriの記録として出ること() {

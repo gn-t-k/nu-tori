@@ -8,7 +8,7 @@ final class PaywallWaitsForAppAccountTokenUITests: XCTestCase {
         try await super.setUp()
         continueAfterFailure = false
         app = .launched(
-            account: "signed-in", api: "subscription-expired-token-pending",
+            account: .signedIn, api: .subscriptionExpiredTokenPending,
             healthLatestKilograms: nil, timeZone: nil)
     }
 

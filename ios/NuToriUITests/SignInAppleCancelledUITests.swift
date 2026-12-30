@@ -8,7 +8,7 @@ final class SignInAppleCancelledUITests: XCTestCase {
         try await super.setUp()
         continueAfterFailure = false
         app = .launched(
-            account: "signed-out", appleSignIn: "cancelled", healthLatestKilograms: nil,
+            account: .signedOut, appleSignIn: .cancelled, healthLatestKilograms: nil,
             timeZone: nil)
         app.buttons["appleSignInButton"].tap()
     }

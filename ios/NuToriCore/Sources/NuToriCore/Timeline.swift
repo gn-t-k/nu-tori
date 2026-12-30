@@ -1,7 +1,8 @@
 import Foundation
 
 public struct Timeline: Sendable {
-    public let dayRange: ClosedRange<CalendarDay>
+    public private(set) var dayRange: ClosedRange<CalendarDay>
+    public private(set) var awaitsEarlierDays = false
 
     public init(input: Input, firstDay: CalendarDay, today: CalendarDay) {
         let weightRecordsByDay = Dictionary(
@@ -107,7 +108,30 @@ public struct Timeline: Sendable {
         }
     }
 
-    public let days: [Day]
+    public private(set) var days: [Day]
+
+    func showingDays(completeFrom: CalendarDay, today: CalendarDay) -> Timeline? {
+        guard completeFrom > dayRange.lowerBound else { return self }
+        let incompleteReviewDays = days.filter { day in
+            day.day >= completeFrom
+                && day.items.contains { item in
+                    if case .weeklyReviewCard(let card) = item {
+                        card.rings.contains {
+                            $0.day >= dayRange.lowerBound && $0.day < completeFrom
+                        }
+                    } else {
+                        false
+                    }
+                }
+        }.map(\.day)
+        let firstShownDay = incompleteReviewDays.max()?.advanced(by: 1) ?? completeFrom
+        guard firstShownDay <= today else { return nil }
+        var shown = self
+        shown.days = days.filter { $0.day >= firstShownDay }
+        shown.dayRange = firstShownDay...dayRange.upperBound
+        shown.awaitsEarlierDays = true
+        return shown
+    }
 
     public var newestDay: CalendarDay? {
         days.last?.day
@@ -184,6 +208,7 @@ public struct Timeline: Sendable {
         public let personalNoteReadings: [PersonalNoteReadingItem]
         public let reminderGuides: [ReminderGuide]
         public let missingMealQuestions: [MissingMealQuestion]
+        public let hasAllRecords: Bool
 
         public init(
             goalRecords: GoalRecords,
@@ -197,8 +222,10 @@ public struct Timeline: Sendable {
             mealFeedbacks: [MealFeedbackItem],
             personalNoteReadings: [PersonalNoteReadingItem],
             reminderGuides: [ReminderGuide],
-            missingMealQuestions: [MissingMealQuestion]
+            missingMealQuestions: [MissingMealQuestion],
+            hasAllRecords: Bool
         ) {
+            self.hasAllRecords = hasAllRecords
             self.missingMealQuestions = missingMealQuestions
             self.reminderGuides = reminderGuides
             self.personalNoteReadings = personalNoteReadings

@@ -65,7 +65,9 @@ extension NuToriAPIClient {
             return .pulled(
                 SyncHistoryPage(
                     changes: body.changes.map(SyncChange.init),
-                    nextBeforeSequence: body.nextBeforeSequence))
+                    nextBeforeSequence: body.nextBeforeSequence,
+                    newestSequence: body.newestSequence, completeFrom: body.completeFrom,
+                    startedOn: body.startedOn))
         case .badRequest:
             return .badRequest
         case .unauthorized:

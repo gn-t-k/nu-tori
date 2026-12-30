@@ -1,7 +1,15 @@
 import { describe, expect, test } from "vitest";
 import type { MenuRow, NonEmpty } from "../menu-row";
+import type { MenuCheck } from "./index";
 import type { SourcePage } from "../source-page";
-import { checkTable, createRow, lineOf, listReasons, table } from "./testing/check-table";
+import {
+  checkTable,
+  createRow,
+  createTableChecker,
+  lineOf,
+  listReasons,
+  table,
+} from "./testing/check-table";
 import { cell } from "./testing/create-sample-table";
 
 describe("品名の無い行を、どの品の行と読むか", () => {
@@ -12,10 +20,16 @@ describe("品名の無い行を、どの品の行と読むか", () => {
       );
     });
 
-    test("ほかの行の値か、ほかの行の品名か大きさを書いた行を、どこでもすべて落とすこと", () => {
-      expect(topAlignedSources.flatMap((source) => listMissedMistakes(source, udonRows))).toEqual(
-        [],
-      );
+    test("HTML の表で、ほかの行の値か、ほかの行の品名か大きさを書いた行を、どこでもすべて落とすこと", () => {
+      expect(
+        topAlignedSources.slice(0, 1).flatMap((source) => listMissedMistakes(source, udonRows)),
+      ).toEqual([]);
+    });
+
+    test("PDF の表で、ほかの行の値か、ほかの行の品名か大きさを書いた行を、どこでもすべて落とすこと", () => {
+      expect(
+        topAlignedSources.slice(1, 2).flatMap((source) => listMissedMistakes(source, udonRows)),
+      ).toEqual([]);
     });
 
     test("あいだに、書き出していない品名があるときは、その下の行を上の品の行としないこと", () => {
@@ -296,10 +310,16 @@ describe("品名の無い行を、どの品の行と読むか", () => {
   });
 
   describe("品名が、大きさの行の中央にある表", () => {
-    test("上の品との間の行を、上の品の行として書き出したら、どこでもすべて落とすこと", () => {
-      expect(centeredSources.flatMap((source) => listMissedMistakes(source, centeredRows))).toEqual(
-        [],
-      );
+    test("HTML の表で、上の品との間の行を、上の品の行として書き出したら、どこでもすべて落とすこと", () => {
+      expect(
+        centeredSources.slice(0, 1).flatMap((source) => listMissedMistakes(source, centeredRows)),
+      ).toEqual([]);
+    });
+
+    test("PDF の表で、上の品との間の行を、上の品の行として書き出したら、どこでもすべて落とすこと", () => {
+      expect(
+        centeredSources.slice(1, 2).flatMap((source) => listMissedMistakes(source, centeredRows)),
+      ).toEqual([]);
     });
 
     test("下にそろえたと読んでも合う並びでも、上の品の行としないこと", () => {
@@ -373,8 +393,16 @@ describe("品名の無い行を、どの品の行と読むか", () => {
       expect(mixedSources.map((source) => listReasons(source, mixedRows))).toEqual([[], []]);
     });
 
-    test("ほかの行の値か、ほかの行の品名か大きさを書いた行を、どこでもすべて落とすこと", () => {
-      expect(mixedSources.flatMap((source) => listMissedMistakes(source, mixedRows))).toEqual([]);
+    test("HTML の表で、ほかの行の値か、ほかの行の品名か大きさを書いた行を、どこでもすべて落とすこと", () => {
+      expect(
+        mixedSources.slice(0, 1).flatMap((source) => listMissedMistakes(source, mixedRows)),
+      ).toEqual([]);
+    });
+
+    test("PDF の表で、ほかの行の値か、ほかの行の品名か大きさを書いた行を、どこでもすべて落とすこと", () => {
+      expect(
+        mixedSources.slice(1, 2).flatMap((source) => listMissedMistakes(source, mixedRows)),
+      ).toEqual([]);
     });
   });
 
@@ -448,8 +476,16 @@ describe("品名の無い行を、どの品の行と読むか", () => {
       );
     });
 
-    test("ほかの行の値か、ほかの行の品名か大きさを書いた行を、どこでもすべて落とすこと", () => {
-      expect(notedSources.flatMap((source) => listMissedMistakes(source, notedRows))).toEqual([]);
+    test("1つ目の表で、ほかの行の値か、ほかの行の品名か大きさを書いた行を、どこでもすべて落とすこと", () => {
+      expect(
+        notedSources.slice(0, 1).flatMap((source) => listMissedMistakes(source, notedRows)),
+      ).toEqual([]);
+    });
+
+    test("2つ目の表で、ほかの行の値か、ほかの行の品名か大きさを書いた行を、どこでもすべて落とすこと", () => {
+      expect(
+        notedSources.slice(1, 2).flatMap((source) => listMissedMistakes(source, notedRows)),
+      ).toEqual([]);
     });
   });
 
@@ -547,24 +583,30 @@ const placeRight = (texts: readonly string[], line: number) =>
 const listNoteReasons = (notes: readonly (readonly string[])[], size: string | null): string[] =>
   listReasons(table(["品名", "熱量"], ["見本丼"], ...notes), [createRow({ size, kcal: 700 })]);
 
-const listMissedMistakes = (source: string | SourcePage[], rows: NonEmpty<MenuRow>): string[] =>
-  rows.flatMap((row, index) =>
-    rows.flatMap((other, position) =>
-      [
-        { ...other, name: row.name, size: row.size },
-        { ...other, name: row.name },
-        { ...other, size: row.size ?? other.size },
-      ]
+const listMissedMistakes = (source: string | SourcePage[], rows: NonEmpty<MenuRow>): string[] => {
+  const check = createTableChecker(source);
+  return rows.flatMap((row, index) =>
+    rows.flatMap((other, position) => {
+      const namesAndSizes = new Map(
+        [
+          { name: row.name, size: row.size },
+          { name: row.name, size: other.size },
+          { name: other.name, size: row.size ?? other.size },
+        ].map((written) => [JSON.stringify(written), written]),
+      );
+      return [...namesAndSizes.values()]
         .filter(({ name, size }) => name !== other.name || size !== other.size)
+        .map((written) => ({ ...other, ...written }))
         .flatMap((mistake) =>
-          [index, position].flatMap((replaced) =>
-            isAccepted(source, replaceRow(rows, replaced, mistake), mistake)
+          [...new Set([index, position])].flatMap((replaced) =>
+            isRowAccepted(check(replaceRow(rows, replaced, mistake)), mistake)
               ? [`${mistake.name} ${mistake.size} ${mistake.kcal}`]
               : [],
           ),
-        ),
-    ),
+        );
+    }),
   );
+};
 
 const replaceRow = (
   [first, ...rest]: NonEmpty<MenuRow>,
@@ -576,9 +618,11 @@ const replaceRow = (
 const isAccepted = (
   source: string | SourcePage[],
   rows: NonEmpty<MenuRow>,
-  { name, size }: MenuRow,
-): boolean =>
-  !checkTable(source, rows).rejectedRows.some((row) => row.name === name && row.size === size);
+  row: MenuRow,
+): boolean => isRowAccepted(checkTable(source, rows), row);
+
+const isRowAccepted = ({ rejectedRows }: MenuCheck, { name, size }: MenuRow): boolean =>
+  !rejectedRows.some((row) => row.name === name && row.size === size);
 
 const createSizes = (name: string, sizes: Record<string, number>): [MenuRow, ...MenuRow[]] => {
   const [first, ...rest] = Object.entries(sizes).map(([size, kcal]) =>

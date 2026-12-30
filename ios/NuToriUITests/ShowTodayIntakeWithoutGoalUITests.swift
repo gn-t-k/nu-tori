@@ -56,7 +56,7 @@ final class ShowTodayIntakeWithoutGoalUITests: XCTestCase {
 
     private func launchApp(textSize: UITestTextSize?) -> XCUIApplication {
         let app = XCUIApplication.launched(
-            account: "signed-in", api: "usual-dishes", healthLatestKilograms: nil,
+            account: .signedIn, api: .usualDishes, healthLatestKilograms: nil,
             now: .listingSampleWednesday, timeZone: "Asia/Tokyo", textSize: textSize)
         XCTAssertTrue(app.buttons["today-intake"].waitForExistence(timeout: 10))
         return app

@@ -361,5 +361,5 @@ const openSample = (url: string): OpenedPage => ({
   passedHosts: [],
   contentHash: "hash",
   title: "見本の表",
-  content: { kind: "text", lines: [], links: [] },
+  content: { kind: "html", lines: [], links: [] },
 });

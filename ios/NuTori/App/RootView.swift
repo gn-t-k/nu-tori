@@ -62,7 +62,7 @@ struct RootView: View {
 
     private var photoSelection: MealPhotoSelection {
         #if DEBUG
-            if let picked = UITestLaunch.current?.pickedPhotos {
+            if let picked = UITestLaunch.current?.values.pickedPhotos {
                 return .fixed(
                     photoCount: picked.count,
                     load: {
@@ -76,7 +76,7 @@ struct RootView: View {
 
     private var paywallStorefront: PaywallStorefront {
         #if DEBUG
-            if let launch = UITestLaunch.current, launch.deviceBoundaries == .substituted {
+            if let launch = UITestLaunch.current, launch.values.deviceBoundaries == .substituted {
                 let store = launch.subscriptionStore
                 return .fixed(purchase: { store.purchaseMonthly(appAccountToken: $0) })
             }

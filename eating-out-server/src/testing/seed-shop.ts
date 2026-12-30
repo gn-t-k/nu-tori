@@ -65,6 +65,9 @@ export const seedShop = (shop: SeedShop): Promise<void> =>
         .values({ shopId, startedAt: new Date(missedAt) })
         .returning()
         .get();
+      db.insert(catalogTables.searchPickups)
+        .values({ searchId, pickedUpAt: new Date(missedAt) })
+        .run();
       db.insert(catalogTables.searchMisses)
         .values({ searchId, reason, missedAt: new Date(missedAt) })
         .run();

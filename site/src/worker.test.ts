@@ -1,7 +1,6 @@
 import { beforeEach, describe, expect, test } from "vitest";
 import type { LearnArticle } from "./learn/learn-article";
 import { learnArticles } from "./learn/learn-articles";
-import stepShots from "./pages/landing-a/step-shots.json";
 import { notFoundPage } from "./pages/not-found-page";
 import { securityHeaders } from "./security-headers";
 import { medicalDisclaimer } from "./medical-disclaimer";
@@ -160,7 +159,6 @@ describe("nu-tori.app の配信", () => {
     });
   });
 
-  // 並びが6本にそろうまでは隠す（#1111）
   describe("考え方のページ", () => {
     let articlePaths: string[];
     beforeEach(() => {
@@ -571,16 +569,6 @@ describe("nu-tori.app の配信", () => {
           .flatMap(({ name, acceptedAnswer }) => [name, acceptedAnswer.text])
           .filter((text) => !visibleText.includes(`>${text}<`));
         expect(invisibleTexts).toEqual([]);
-      });
-
-      test("版 a が、合成のコマンドが書き出した手順の絵3枚を、書き出した幅と高さで持つこと", () => {
-        const images = [...variantABody.matchAll(/<img [^>]*>/g)].map(([image]) => image);
-        for (const { src, width, height } of Object.values(stepShots)) {
-          const image = images.find((candidate) => candidate.includes(` src="${src}"`));
-          expect(image).toBeDefined();
-          expect(image).toContain(` width="${width}"`);
-          expect(image).toContain(` height="${height}"`);
-        }
       });
 
       test("版 a が読むスクリプトと画像が、自分のオリジンから 200 で返ること", async () => {

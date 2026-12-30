@@ -53,7 +53,7 @@ const open = async (url: string, served: NonNullable<ServedPages[string]>): Prom
     passedHosts,
     contentHash: html,
     content: {
-      kind: "text",
+      kind: "html",
       lines: toSourceLines(readHtml(html)),
       links: links.map((link) => ({ text: "見本", url: link })),
     },

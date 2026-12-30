@@ -6,10 +6,10 @@
     extension UITestLaunch {
         func syncScenario() -> FakeSyncServer.Scenario {
             let today = TimelineDayText.startedOn(for: clock.today())
-            if account == .signedInFetching {
+            if values.account == .signedInFetching {
                 return .init(records: [], startedOn: today, pull: .hangs)
             }
-            switch api {
+            switch values.api {
             case .online:
                 return .init(records: [], startedOn: today)
             case .offline:

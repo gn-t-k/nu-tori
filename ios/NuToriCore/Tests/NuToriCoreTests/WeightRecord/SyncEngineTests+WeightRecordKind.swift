@@ -63,7 +63,8 @@ extension SyncEngineTests {
                     records: [
                         try .manual(
                             70.0, at: "2026-09-24T07:12:00+09:00", in: "Asia/Tokyo", id: revisedId)
-                    ])
+                    ],
+                    state: .fixture())
                 engine = .fixture(
                     store: store,
                     transport: .sync(pullPages: [

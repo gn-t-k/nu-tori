@@ -2,14 +2,14 @@ import XCTest
 
 extension XCUIApplication {
     @MainActor static func launched(
-        account: String,
-        appleSignIn: String = "succeeded",
-        api: String = "online",
-        healthAuthorization: String = "already-requested",
-        healthLatestKilograms: String?,
-        healthWrite: String = "authorized",
+        account: UITestLaunchValues.Account,
+        appleSignIn: UITestLaunchValues.AppleSignIn = .succeeded,
+        api: UITestLaunchValues.API = .online,
+        healthAuthorization: UITestLaunchValues.HealthAuthorization = .alreadyRequested,
+        healthLatestKilograms: Double?,
+        healthWriteAuthorized: Bool = true,
         healthResponds: Bool = true,
-        pickedPhotos: UITestPickedPhotos? = nil,
+        pickedPhotos: UITestLaunchValues.PickedPhotos? = nil,
         lockoutDefaults: String? = nil,
         composerDrafts: String? = nil,
         now: UITestNow = .morningBeforeNotice,
@@ -21,59 +21,20 @@ extension XCUIApplication {
         textSize: UITestTextSize? = nil,
         japaneseLocale: Bool = false,
         listingReplyLineCount: Int? = nil,
-        liveDeviceBoundaries: Bool = false
+        deviceBoundaries: UITestLaunchValues.DeviceBoundaries = .substituted
     ) -> XCUIApplication {
         let app = XCUIApplication()
-        app.launchEnvironment["UI_TEST_ACCOUNT"] = account
-        app.launchEnvironment["UI_TEST_APPLE_SIGN_IN"] = appleSignIn
-        app.launchEnvironment["UI_TEST_API"] = api
-        app.launchEnvironment["UI_TEST_HEALTH_AUTHORIZATION"] = healthAuthorization
-        if let healthLatestKilograms {
-            app.launchEnvironment["UI_TEST_HEALTH_LATEST_KG"] = healthLatestKilograms
-        }
-        app.launchEnvironment["UI_TEST_HEALTH_WRITE"] = healthWrite
-        if !healthResponds {
-            app.launchEnvironment["UI_TEST_HEALTH"] = "unresponsive"
-        }
-        if let pickedPhotos {
-            switch pickedPhotos.source {
-            case .solidColors(let count):
-                app.launchEnvironment["UI_TEST_PICKED_PHOTOS"] = String(count)
-            case .files(let files):
-                app.launchEnvironment["UI_TEST_PICKED_PHOTO_FILES"] = files.joined(separator: "\n")
-            case .takenAt(let exifDateTimes):
-                app.launchEnvironment["UI_TEST_PICKED_PHOTOS_TAKEN_AT"] =
-                    exifDateTimes.joined(separator: ",")
-            }
-            app.launchEnvironment["UI_TEST_PICKED_PHOTOS_LOADING_SECONDS"] = String(
-                pickedPhotos.loadingSeconds)
-        }
-        if let listingReplyLineCount {
-            app.launchEnvironment["UI_TEST_LISTING_REPLY_LINE_COUNT"] = String(
-                listingReplyLineCount)
-        }
-        if let lockoutDefaults {
-            app.launchEnvironment["UI_TEST_LOCKOUT_DEFAULTS"] = lockoutDefaults
-        }
-        if let composerDrafts {
-            app.launchEnvironment["UI_TEST_COMPOSER_DRAFTS"] = composerDrafts
-        }
-        app.launchEnvironment["UI_TEST_NOW"] = now.launchValue
-        if dayPassesOnReturn {
-            app.launchEnvironment["UI_TEST_DAY_PASSES_ON_RETURN"] = "1"
-        }
-        if cacheHoldsRecords {
-            app.launchEnvironment["UI_TEST_CACHE_HOLDS_RECORDS"] = "1"
-        }
-        if mealReminderNotified {
-            app.launchEnvironment["UI_TEST_MEAL_REMINDER_NOTIFIED"] = "1"
-        }
-        if weightReminderNotified {
-            app.launchEnvironment["UI_TEST_WEIGHT_REMINDER_NOTIFIED"] = "1"
-        }
-        if liveDeviceBoundaries {
-            app.launchEnvironment["UI_TEST_DEVICE_BOUNDARIES"] = "live"
-        }
+        let values = UITestLaunchValues(
+            account: account, appleSignIn: appleSignIn, api: api,
+            healthAuthorization: healthAuthorization, healthResponds: healthResponds,
+            healthLatestKilograms: healthLatestKilograms,
+            healthWriteAuthorized: healthWriteAuthorized, pickedPhotos: pickedPhotos,
+            lockoutDefaultsName: lockoutDefaults, composerDraftsName: composerDrafts,
+            now: now.launchValue, dayPassesOnReturn: dayPassesOnReturn,
+            cacheHoldsRecords: cacheHoldsRecords, mealReminderNotified: mealReminderNotified,
+            weightReminderNotified: weightReminderNotified,
+            listingReplyLineCount: listingReplyLineCount, deviceBoundaries: deviceBoundaries)
+        app.launchEnvironment.merge(values.environment) { _, new in new }
         if let timeZone {
             app.launchEnvironment["TZ"] = timeZone
         }
@@ -89,7 +50,7 @@ extension XCUIApplication {
 
     @MainActor static func rememberLockout(in lockoutDefaults: String) {
         let app = launched(
-            account: "signed-in", api: "app-build-unsupported", healthLatestKilograms: nil,
+            account: .signedIn, api: .appBuildUnsupported, healthLatestKilograms: nil,
             lockoutDefaults: lockoutDefaults, timeZone: nil)
         XCTAssertTrue(app.otherElements["app-lockout"].waitForExistence(timeout: 5))
         app.terminate()

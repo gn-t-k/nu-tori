@@ -7,7 +7,7 @@ final class SignInAgainUITests: XCTestCase {
     override func setUp() async throws {
         try await super.setUp()
         continueAfterFailure = false
-        app = .launched(account: "sign-in-again", healthLatestKilograms: nil, timeZone: nil)
+        app = .launched(account: .signInAgain, healthLatestKilograms: nil, timeZone: nil)
     }
 
     func test_サインインし直しの1行を出すこと() {

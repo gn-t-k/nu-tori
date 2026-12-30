@@ -8,7 +8,7 @@ final class DismissKeyboardFromTimelineUITests: XCTestCase {
         try await super.setUp()
         continueAfterFailure = false
         app = .launched(
-            account: "signed-in", api: "previous-day", healthLatestKilograms: nil, timeZone: nil)
+            account: .signedIn, api: .previousDay, healthLatestKilograms: nil, timeZone: nil)
         XCTAssertTrue(app.staticText(containing: "72.6 kg").waitForExistence(timeout: 5))
         app.recordWeightTwoTenthsLower()
         XCTAssertTrue(app.buttons["composer-weight"].waitForExistence(timeout: 5))

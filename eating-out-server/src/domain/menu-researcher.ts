@@ -1,5 +1,5 @@
 import type { ImageMediaType } from "../../source-worker/opened-page";
-import type { AiEstimate, AiUsage } from "./compute-ai-cost";
+import type { AiEstimate, AiModel, AiUsage } from "./compute-ai-cost";
 import type { SiteExplorer } from "./create-site-explorer";
 import type { Domain } from "./parse-domain";
 import type { WrittenRow } from "./parse-written-row";
@@ -25,7 +25,7 @@ export type ReadingRequest = {
 };
 
 export type MenuResearcher = {
-  model: string;
+  model: AiModel;
   findPages: (
     request: { shop: ShopToResearch; today: string; explorer: SiteExplorer },
     permitCall: PermitCall,

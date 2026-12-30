@@ -127,7 +127,8 @@ extension SyncState {
         hasCompletedInitialPull: Bool = false,
         readableKinds: Set<RecordKindName> = [.weightRecord],
         readingVersion: Int = SyncState.currentReadingVersion,
-        awaitedHistory: SyncState.AwaitedHistory? = nil
+        awaitedHistory: SyncState.AwaitedHistory? = nil,
+        completeFrom: String? = nil
     ) -> SyncState {
         SyncState(
             afterSequence: afterSequence,
@@ -135,7 +136,8 @@ extension SyncState {
             readableKinds: readableKinds,
             startedOn: nil,
             readingVersion: readingVersion,
-            awaitedHistory: awaitedHistory
+            awaitedHistory: awaitedHistory,
+            completeFrom: completeFrom
         )
     }
 }

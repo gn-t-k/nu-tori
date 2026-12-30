@@ -34,11 +34,24 @@ public final class TimelineCache {
     @ObservationIgnored private var staleKinds = Set(RecordKindName.allCases)
     @ObservationIgnored private var lastRefresh: Task<Void, Never>?
 
+    private func shownInitialPull(
+        reading latest: TimelineSnapshot.InitialPull?
+    ) -> TimelineSnapshot.InitialPull? {
+        guard latest != nil, !heldKinds.isEmpty, let shown = records?.initialPull,
+            shown != .inProgress
+        else { return latest }
+        return shown
+    }
+
     private func readStaleKinds(from store: any SyncBox & RecordCacheReading) async {
         let kinds = staleKinds
         staleKinds = []
         do {
-            switch try await TimelineCacheRecords.reading(kinds, over: records, from: store) {
+            let initialPull = try await store.syncState().flatMap(
+                TimelineSnapshot.InitialPull.init)
+            switch try await TimelineCacheRecords.reading(
+                kinds, over: records, shownAs: shownInitialPull(reading: initialPull), from: store)
+            {
             case .unchanged: break
             case .changed(let read): records = read
             case .initialPullInProgress:

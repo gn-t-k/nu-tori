@@ -4,7 +4,8 @@ import { drizzle } from "drizzle-orm/durable-sqlite";
 import { DurableObject } from "cloudflare:workers";
 import type { AnthropicKey } from "../anthropic/anthropic-key";
 import { isHitByStop, type StoppableShop } from "../domain/is-hit-by-stop";
-import type { AiUsage } from "../domain/compute-ai-cost";
+import type { AiSpending } from "../domain/ai-spending";
+import type { AiModel, AiUsage } from "../domain/compute-ai-cost";
 import type { SiteFinding } from "../domain/create-site-explorer";
 import type { ShopToResearch } from "../domain/menu-researcher";
 import { composeMenuAnswer } from "../domain/compose-menu-answer";
@@ -60,6 +61,7 @@ import { forgetName } from "./forget-name";
 import { gatherStoppableShop } from "./gather-stoppable-shop";
 import { listShopStatuses } from "./list-shop-statuses";
 import { listShops, type Shop } from "./list-shops";
+import { readAiSpending } from "./read-ai-spending";
 import { readStoppableShop } from "./read-stoppable-shop";
 import { readStops, readStopsSince } from "./read-stops";
 import {
@@ -79,7 +81,7 @@ import { createSentryOptions } from "../observability/create-sentry-options";
 import { reportAndThrow } from "../observability/report-and-throw";
 import { reportException } from "../observability/report-exception";
 
-const { aiCallUsages, lookupMisses } = catalogTables;
+const { aiCallUsages, lookupMisses, searchPickups } = catalogTables;
 
 // unchanged は、照らしたページが変わっておらず、まだ書き終えていないこと
 export type RecheckStepOutcome = BackgroundOutcome | "unchanged";
@@ -123,6 +125,10 @@ class CatalogDurableObjectBase extends DurableObject<Env & AnthropicKey> {
   async listShopStatuses(): Promise<ShopStatus[]> {
     const stopChecks = await readStops(this.env);
     return listShopStatuses(drizzle(this.ctx.storage), stopChecks, new Date());
+  }
+
+  readAiSpending(): AiSpending {
+    return readAiSpending(drizzle(this.ctx.storage), new Date());
   }
 
   gatherStoppableShop(known: StoppableShop): StoppableShop {
@@ -186,7 +192,7 @@ class CatalogDurableObjectBase extends DurableObject<Env & AnthropicKey> {
 
   async beginIdentification(
     started: StartedLookup,
-    model: string,
+    model: AiModel,
   ): Promise<BegunIdentification | undefined> {
     const stopChecks = await readStops(this.env);
     return beginIdentification(
@@ -220,7 +226,9 @@ class CatalogDurableObjectBase extends DurableObject<Env & AnthropicKey> {
   }
 
   beginSearch(started: StartedSearch): Promise<BegunSearch | undefined> {
-    return this.#runActiveSearch(started, (db, { searchId, shop, domains, stoppedDomains }) => {
+    return this.#runActiveSearch(started, (db, search, now) => {
+      const { searchId, shop, domains, stoppedDomains } = search;
+      db.insert(searchPickups).values({ searchId, pickedUpAt: now }).onConflictDoNothing().run();
       const batchCount = countUnreadBatches(db, searchId);
       return {
         shop: { name: shop.name, domains },

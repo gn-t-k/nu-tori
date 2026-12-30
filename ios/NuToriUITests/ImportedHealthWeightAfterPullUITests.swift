@@ -8,10 +8,10 @@ final class ImportedHealthWeightAfterPullUITests: XCTestCase {
         try await super.setUp()
         continueAfterFailure = false
         app = .launched(
-            account: "signed-in",
-            api: "previous-day",
-            healthAuthorization: "not-yet-requested",
-            healthLatestKilograms: "68.0",
+            account: .signedIn,
+            api: .previousDay,
+            healthAuthorization: .notYetRequested,
+            healthLatestKilograms: 68.0,
             timeZone: nil
         )
     }

@@ -8,7 +8,7 @@ final class RecordWeightOfflineUITests: XCTestCase {
         try await super.setUp()
         continueAfterFailure = false
         app = .launched(
-            account: "signed-in", api: "previous-day-push-offline", healthLatestKilograms: nil,
+            account: .signedIn, api: .previousDayPushOffline, healthLatestKilograms: nil,
             timeZone: nil)
     }
 

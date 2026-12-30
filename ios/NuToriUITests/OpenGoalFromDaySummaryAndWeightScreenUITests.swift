@@ -8,7 +8,7 @@ final class OpenGoalFromDaySummaryAndWeightScreenUITests: XCTestCase {
         try await super.setUp()
         continueAfterFailure = false
         app = .launched(
-            account: "signed-in", api: "goal-achieved", healthLatestKilograms: nil,
+            account: .signedIn, api: .goalAchieved, healthLatestKilograms: nil,
             now: .morningAfterNotice, timeZone: "Asia/Tokyo")
         XCTAssertTrue(app.buttons["goal-link"].waitForExistence(timeout: 5))
     }
