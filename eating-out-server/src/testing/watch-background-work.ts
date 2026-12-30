@@ -4,7 +4,7 @@ import { getCatalogDurableObject } from "../durable-object/get-catalog-durable-o
 
 export const watchBackgroundWork = async (): Promise<() => Promise<void>> => {
   const introspectors = await Promise.all(
-    [env.RECHECK_MENU, env.LOOK_UP_SHOP].map(introspectWorkflow),
+    [env.RECHECK_MENU, env.LOOK_UP_SHOP, env.RESEARCH_MENU].map(introspectWorkflow),
   );
   for (const introspector of introspectors) {
     await introspector.modifyAll((modifier) => modifier.disableRetryDelays());
@@ -19,8 +19,9 @@ export const watchBackgroundWork = async (): Promise<() => Promise<void>> => {
       await Promise.all(works);
     });
   return async () => {
-    await finishWaitUntil();
+    // 前の種類の作業が、次の種類の作業を始めることがある
     for (const introspector of introspectors) {
+      await finishWaitUntil();
       for (const instance of await introspector.get()) await instance.waitForStatus("complete");
     }
     await finishWaitUntil();

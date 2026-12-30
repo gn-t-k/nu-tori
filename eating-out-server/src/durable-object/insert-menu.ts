@@ -3,7 +3,10 @@ import type { MenuItem } from "../domain/menu";
 import type { CatalogDatabase } from "./catalog-database";
 import { catalogTables } from "./catalog-tables";
 
-const { menuItemSizeNutrients, menuItemSizes, menuItems, menuRejectedSizes, menus } = catalogTables;
+const { menuItemSizeNutrients, menuItemSizes, menuItems, menuPages, menuRejectedSizes, menus } =
+  catalogTables;
+
+export type MenuPage = { url: string; contentHash: string | null };
 
 // Durable Object の SQLite は、1つの文に渡せる値が100個までなので、行ごとに書く
 export const insertMenu = (
@@ -11,16 +14,23 @@ export const insertMenu = (
   {
     items,
     rememberedRows,
+    pages,
     ...menu
   }: Omit<typeof menus.$inferInsert, "id"> & {
     items: readonly MenuItem[];
     rememberedRows: readonly RememberedRow[];
+    pages: readonly MenuPage[];
   },
 ): number => {
   const { id: menuId } = db.insert(menus).values(menu).returning().get();
   for (const [position, item] of items.entries()) insertItem(db, { menuId, position, item });
   for (const { name, size, reason } of rememberedRows) {
     db.insert(menuRejectedSizes).values({ menuId, name, size, reason }).run();
+  }
+  for (const [position, page] of pages.entries()) {
+    db.insert(menuPages)
+      .values({ menuId, position, ...page })
+      .run();
   }
   return menuId;
 };

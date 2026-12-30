@@ -1,3 +1,4 @@
+import { keepsEnoughItems } from "../domain/keeps-enough-items";
 import type { MenuItem } from "../domain/menu";
 import type { OfficialUrl } from "../domain/parse-official-url";
 import type { UnconfirmedReplacement } from "../domain/registration";
@@ -13,11 +14,10 @@ export const findUnconfirmedReplacement = (
   const shopId = findShopByFormalName(db, shop)?.id;
   const menu = shopId === undefined ? undefined : findCurrentMenu(db, shopId);
   if (menu === undefined) return undefined;
-  const current = { itemCount: readMenu(db, menu.menuId).items.length, url: menu.sourceUrl };
+  const { items: currentItems } = readMenu(db, menu.menuId);
+  const current = { itemCount: currentItems.length, url: menu.sourceUrl };
   const next = { itemCount: items.length, url };
-  return next.url === current.url && next.itemCount >= current.itemCount * minimumKeptShare
+  return next.url === current.url && keepsEnoughItems({ current: currentItems, next: items })
     ? undefined
     : { reason: "unconfirmed_replacement", current, next };
 };
-
-const minimumKeptShare = 0.8;

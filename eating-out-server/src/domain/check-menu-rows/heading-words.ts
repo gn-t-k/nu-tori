@@ -72,6 +72,17 @@ export const headingWords: Record<Nutrient, HeadingWords> = {
   salt: createHeadingWords((text) => ownWords.salt.test(text)),
 };
 
+export const basicNutrients = [
+  "kcal",
+  "protein",
+  "fat",
+  "carbohydrate",
+  "salt",
+] as const satisfies readonly Nutrient[];
+
+export const findBasicNutrient = (name: string): Nutrient | undefined =>
+  basicNutrients.find((nutrient) => headingWords[nutrient].isOwn(name));
+
 export const toHeadingWords = (nutrient: string, allNutrients: readonly string[]): HeadingWords => {
   const label = toLabel(nutrient);
   const longerNames = allNutrients
@@ -97,7 +108,9 @@ export const toHeadingWords = (nutrient: string, allNutrients: readonly string[]
 
 export const removeUnitAtEnd = (text: string): string => text.replace(unitAtEnd, "");
 
-const unitAtEnd = /[([]?(?:kcal|kj|(?:m|μ)?g|ml|%)[)\]]?$/u;
+export const readUnitAtEnd = (text: string): string | undefined => unitAtEnd.exec(text)?.[1];
+
+const unitAtEnd = /[([]?(kcal|kj|(?:m|μ)?g|ml|%)[)\]]?$/u;
 
 const includesWholeWord = (written: string, label: string): boolean => {
   const next = written.at(written.indexOf(label) + label.length) ?? "";

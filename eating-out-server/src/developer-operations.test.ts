@@ -237,7 +237,13 @@ describe("開発者の操作", () => {
         searches: 0,
         search_findings: 0,
         search_misses: 0,
+        search_pages: 0,
+        search_page_readings: 0,
+        search_rows: 0,
+        search_rejected_rows: 0,
+        search_ai_calls: 0,
         menus: 3,
+        menu_pages: 0,
         menu_items: 3,
         menu_item_sizes: 3,
         menu_item_size_nutrients: 0,
@@ -252,6 +258,7 @@ describe("開発者の操作", () => {
         lookup_misses: 0,
         ai_calls: 0,
         ai_call_usages: 0,
+        ai_call_estimates: 0,
       });
     });
 
