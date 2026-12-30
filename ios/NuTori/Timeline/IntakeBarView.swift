@@ -29,7 +29,7 @@ struct IntakeBarView: View {
                 }
                 if let guideFraction {
                     Rectangle()
-                        .fill(Color.primary)
+                        .fill(Color(.label))
                         .frame(width: 2)
                         .offset(x: barWidth * CGFloat(guideFraction) - 1)
                         .transition(.opacity)
