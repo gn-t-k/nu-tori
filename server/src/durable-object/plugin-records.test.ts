@@ -218,6 +218,14 @@ describe("プラグインから届いた記録", () => {
       expect(await countRows("estimation_schedules")).toBe(0);
     });
 
+    test("要求の控えに、端末の状態とタイムゾーンを書かないこと", async () => {
+      expect([
+        await countRows("sync_plugin_request_logs"),
+        await countRows("sync_device_request_logs"),
+        await countRows("sync_request_time_zones"),
+      ]).toEqual([1, 0, 0]);
+    });
+
     describe("時刻を省いた同じ要求を、1分あとにやり直したとき", () => {
       let retried: typeof recorded;
       beforeEach(async () => {

@@ -1,15 +1,16 @@
-import { and, count, desc, eq, gt, inArray, isNull, lt, max, sql } from "drizzle-orm";
+import { and, count, desc, eq, gt, inArray, lt, max, sql } from "drizzle-orm";
 import { drizzle, type DrizzleSqliteDODatabase } from "drizzle-orm/durable-sqlite";
 import { match } from "ts-pattern";
 import type { RecordType } from "../domain/record-type";
 import type { SyncClientState } from "../domain/sync-client-state";
-import type { SyncPushSource } from "../domain/sync-push-source";
 import type { LedgerStore } from "../domain/sync-ledger/ledger-store";
 import type { SyncWriteOutcome } from "../domain/sync-write-outcome";
 import { syncLedgerTables } from "./sync-ledger-tables";
 
 const {
   syncRequestLogs,
+  syncDeviceRequestLogs,
+  syncRequestTimeZones,
   syncPushLogs,
   syncPluginRequestLogs,
   syncPullLogs,
@@ -27,11 +28,10 @@ export const createLedgerStore = (storage: DurableObjectStorage): LedgerStore<Re
       db
         .select({ receivedAt: syncRequestLogs.receivedAt })
         .from(syncRequestLogs)
-        .leftJoin(
-          syncPluginRequestLogs,
-          eq(syncPluginRequestLogs.syncRequestLogId, syncRequestLogs.id),
+        .innerJoin(
+          syncDeviceRequestLogs,
+          eq(syncDeviceRequestLogs.syncRequestLogId, syncRequestLogs.id),
         )
-        .where(isNull(syncPluginRequestLogs.syncRequestLogId))
         .orderBy(desc(syncRequestLogs.receivedAt))
         .limit(1)
         .get()?.receivedAt,
@@ -43,16 +43,21 @@ export const createLedgerStore = (storage: DurableObjectStorage): LedgerStore<Re
         .where(gt(syncRequestLogs.receivedAt, receivedAfter))
         .get()?.count ?? 0,
     insertPushRequestLog: ({ id, receivedAt, source, isFinalBatch }) => {
-      insertRequestLog(db, { id, receivedAt, clientState: toStoredClientState(source) });
+      match(source)
+        .with({ type: "device" }, ({ clientState }) => {
+          insertDeviceRequestLog(db, { id, receivedAt, clientState });
+        })
+        .with({ type: "plugin" }, ({ clientId }) => {
+          db.insert(syncRequestLogs).values({ id, receivedAt }).run();
+          db.insert(syncPluginRequestLogs)
+            .values({ syncRequestLogId: id, oauthClientId: clientId })
+            .run();
+        })
+        .exhaustive();
       db.insert(syncPushLogs).values({ syncRequestLogId: id, isFinalBatch }).run();
-      if (source.type === "plugin") {
-        db.insert(syncPluginRequestLogs)
-          .values({ syncRequestLogId: id, oauthClientId: source.clientId })
-          .run();
-      }
     },
     insertPullRequestLog: ({ id, receivedAt, clientState, afterSequence }) => {
-      insertRequestLog(db, { id, receivedAt, clientState });
+      insertDeviceRequestLog(db, { id, receivedAt, clientState });
       db.insert(syncPullLogs)
         .values({ syncRequestLogId: id, afterChangeSequence: afterSequence })
         .run();
@@ -206,22 +211,7 @@ export const createLedgerStore = (storage: DurableObjectStorage): LedgerStore<Re
   };
 };
 
-// 端末だけの欄は NOT NULL なので、決まった値で埋める。欄を子の表に分けるまでの形（#1512）
-const toStoredClientState = (source: SyncPushSource): SyncClientState =>
-  match(source)
-    .with({ type: "device" }, ({ clientState }) => clientState)
-    .with({ type: "plugin" }, ({ timeZone }) => ({
-      deviceId: "plugin",
-      timeZone,
-      appVersion: "0",
-      osVersion: "0",
-      pendingWriteCount: 0,
-      oldestPendingWriteAgeSeconds: undefined,
-      pendingPhotoCount: 0,
-    }))
-    .exhaustive();
-
-const insertRequestLog = (
+const insertDeviceRequestLog = (
   db: DrizzleSqliteDODatabase,
   {
     id,
@@ -233,18 +223,20 @@ const insertRequestLog = (
     clientState: SyncClientState;
   },
 ): void => {
-  db.insert(syncRequestLogs)
+  db.insert(syncRequestLogs).values({ id, receivedAt }).run();
+  db.insert(syncDeviceRequestLogs)
     .values({
-      id,
+      syncRequestLogId: id,
       deviceId: clientState.deviceId,
-      receivedAt,
-      timeZone: clientState.timeZone,
       appVersion: clientState.appVersion,
       osVersion: clientState.osVersion,
       pendingWriteCount: clientState.pendingWriteCount,
       oldestPendingWriteAgeSeconds: clientState.oldestPendingWriteAgeSeconds ?? null,
       pendingPhotoCount: clientState.pendingPhotoCount,
     })
+    .run();
+  db.insert(syncRequestTimeZones)
+    .values({ syncRequestLogId: id, timeZone: clientState.timeZone })
     .run();
 };
 

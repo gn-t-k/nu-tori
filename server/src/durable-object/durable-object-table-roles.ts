@@ -165,6 +165,8 @@ export const durableObjectTableRoles: Record<keyof typeof durableObjectTables, T
   weightRecordMeasuredAtCorrections: { role: "source" },
   firstSignIns: { role: "source" },
   syncRequestLogs: { role: "source" },
+  syncDeviceRequestLogs: { role: "source" },
+  syncRequestTimeZones: { role: "source" },
   syncPushLogs: { role: "source" },
   syncPluginRequestLogs: { role: "source" },
   syncPullLogs: { role: "source" },

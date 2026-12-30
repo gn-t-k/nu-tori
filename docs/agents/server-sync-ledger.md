@@ -23,13 +23,13 @@
 
 ## 要求の記録
 
-`sync_request_logs`・`sync_push_logs`・`sync_pull_logs`・`sync_plugin_request_logs` は正本の一部で、アカウントの削除まで残す（プライバシーポリシーの「5. 保存する期間と削除」）。行を消さない。消す決まりを足すときは、先に次の使い道を別の置き場へ移す。
+`sync_request_logs`・`sync_device_request_logs`・`sync_request_time_zones`・`sync_plugin_request_logs`・`sync_push_logs`・`sync_pull_logs` は正本の一部で、アカウントの削除まで残す（プライバシーポリシーの「5. 保存する期間と削除」）。行を消さない。消す決まりを足すときは、先に次の使い道を別の置き場へ移す。
 
-プラグイン（Claude・ChatGPT）から届いた書き込みの要求は、`sync_plugin_request_logs` にも行がある。端末だけの欄は決まった値で埋めてあるので、端末の版や端末の要求の時刻を読むときは、この行のある要求を除く。
+端末の要求は `sync_device_request_logs` に、プラグイン（Claude・ChatGPT）の要求は `sync_plugin_request_logs` に行がある。`sync_request_time_zones` は、タイムゾーンを伝えてきた要求にだけ行がある（プラグインは伝えない）。
 
-- `time_zone`: 最後に受け取った同期の要求の値が「ユーザーのタイムゾーン」（`src/durable-object/create-latest-time-zone-store.ts`）。同期の外の要求（目標の設定、サインイン）もタイムゾーンを持つが、ここに書かない
-- `app_version`: 端末から最後に受け取った同期の要求の値を「使っているアプリの版」とし、表示できない版の人に食後のフィードバックを作らない（`src/durable-object/create-latest-app-version-store.ts`）
-- `received_at`:
+- `sync_request_time_zones.time_zone`: 最後に受け取った同期の要求の値が「ユーザーのタイムゾーン」（`src/durable-object/create-latest-time-zone-store.ts`）。同期の外の要求（目標の設定、サインイン）もタイムゾーンを持つが、ここに書かない
+- `sync_device_request_logs.app_version`: 最後に受け取った同期の要求の値を「使っているアプリの版」とし、表示できない版の人に食後のフィードバックを作らない（`src/durable-object/create-latest-app-version-store.ts`）
+- `sync_request_logs.received_at`:
   - いつもの時刻の学び直しの順（`src/usual-weighing-time/durable-object/create-usual-weighing-time-store.ts`）
   - 送った文を受け取った時刻。読み分けのアラームの時刻に使う（`src/sent-text/durable-object/create-sent-text-store.ts` の `findUnclassified`）
   - 送り直しの返事の依頼の時刻（`src/reply/durable-object/create-reply-store.ts` の `selectRequestTimes`）
