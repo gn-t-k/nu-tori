@@ -7,7 +7,7 @@
 1. `src/pages/<名前>-page.tsx` に `SitePage`（`src/site-page.ts`）を1つ書く。`outputPath` は末尾のスラッシュ無し（`/terms` → `terms.html`）にする
 2. `createSitePages`（`src/create-site-pages.ts`）の並びに足す。それだけで書き出し・`sitemap.xml`・足のリンクに出る
 
-- `public/landing-a.js`（LP の版 a の見本、#660）は、書き出しで作った中身から選んだものを見せ、残りの数字と棒の長さを変えるだけにする
+- `public/landing-a.js`（LP の版 a の見本、#660）は、書き出しで作った中身から選んだものを見せ、残りの数字と棒の長さを変えて動かすだけにする。視差効果を減らす設定では、位置を動かさず薄れと棒の伸びだけにする
 - LP の文は `breakAtPhrases`（`src/break-at-phrases.tsx`）で、改行してよい所に `|` を入れて書く。単語の途中では改行しない
 - LP の文に新しい漢字を使ったら、`pnpm exec vite build` のあとに `node screenshots/download-landing-fonts-command.ts` を回して、LP の字を作り直す
 - 計測は外枠（`src/site-layout.tsx`）の Cloudflare Web Analytics のビーコンだけにし、LP に PostHog・Sentry は入れない

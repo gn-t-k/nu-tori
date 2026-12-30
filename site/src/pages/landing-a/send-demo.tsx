@@ -79,7 +79,10 @@ export const SendDemo = () => (
     <div class="lp-demo-today">
       <p class="app-today-head">
         <span>
-          今日　あと <b data-demo-left>{appText.number(guideKcal - ochazuke.totals.energyKcal)}</b>{" "}
+          今日　あと{" "}
+          <b data-demo-left data-roll>
+            {appText.number(guideKcal - ochazuke.totals.energyKcal)}
+          </b>{" "}
           kcal
         </span>
         <AppNutrientKeys />
