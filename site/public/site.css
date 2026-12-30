@@ -765,6 +765,11 @@ body:has(.lp) .site-footer {
   margin-top: 14px;
 }
 
+.lp .lp-weeks ul {
+  padding-left: 1.1em;
+  list-style: disc;
+}
+
 .lp .lp-weeks .figure {
   padding: 0;
   background: none;
@@ -1274,8 +1279,8 @@ body:has(.lp) .site-footer {
 
 .lp-fixes {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: clamp(24px, 4vw, 56px);
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: clamp(24px, 2.6vw, 36px);
   align-items: end;
   margin: clamp(48px, 6vw, 80px) 0 40px;
 }
@@ -1603,6 +1608,11 @@ body:has(.lp) .site-footer {
 }
 
 @media (max-width: 1100px) {
+  .lp-fixes {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    row-gap: 44px;
+  }
+
   .lp h1 {
     font-size: 56px;
   }
