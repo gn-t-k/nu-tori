@@ -28,6 +28,7 @@ import createWeightReminderSettings from "../../durable-object-migrations/0027_c
 import createMissingMealQuestionTables from "../../durable-object-migrations/0028_create_missing_meal_question_tables.sql";
 import createShopPublishedIngredientTables from "../../durable-object-migrations/0029_create_shop_published_ingredient_tables.sql";
 import splitSyncRequestLogs from "../../durable-object-migrations/0030_split_sync_request_logs.sql";
+import dropSyncRequestLogDeviceColumns from "../../durable-object-migrations/0031_drop_sync_request_log_device_columns.sql";
 import type { DurableObjectMigration } from "./apply-durable-object-migrations";
 
 export const durableObjectMigrations: readonly DurableObjectMigration[] = [
@@ -61,4 +62,5 @@ export const durableObjectMigrations: readonly DurableObjectMigration[] = [
   { version: 28, sql: createMissingMealQuestionTables },
   { version: 29, sql: createShopPublishedIngredientTables },
   { version: 30, sql: splitSyncRequestLogs },
+  { version: 31, sql: dropSyncRequestLogDeviceColumns },
 ];

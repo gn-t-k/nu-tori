@@ -9,6 +9,7 @@ import { syncLedgerTables } from "./sync-ledger-tables";
 const {
   syncRequestLogs,
   syncDeviceRequestLogs,
+  syncRequestTimeZones,
   syncPushLogs,
   syncPullLogs,
   syncWriteReceipts,
@@ -193,18 +194,20 @@ const insertRequestLog = (
     clientState: SyncClientState;
   },
 ): void => {
-  db.insert(syncRequestLogs)
+  db.insert(syncRequestLogs).values({ id, receivedAt }).run();
+  db.insert(syncDeviceRequestLogs)
     .values({
-      id,
+      syncRequestLogId: id,
       deviceId: clientState.deviceId,
-      receivedAt,
-      timeZone: clientState.timeZone,
       appVersion: clientState.appVersion,
       osVersion: clientState.osVersion,
       pendingWriteCount: clientState.pendingWriteCount,
       oldestPendingWriteAgeSeconds: clientState.oldestPendingWriteAgeSeconds ?? null,
       pendingPhotoCount: clientState.pendingPhotoCount,
     })
+    .run();
+  db.insert(syncRequestTimeZones)
+    .values({ syncRequestLogId: id, timeZone: clientState.timeZone })
     .run();
 };
 

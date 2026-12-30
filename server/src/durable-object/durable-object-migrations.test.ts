@@ -6,8 +6,6 @@ import { createDishStore } from "../dish/durable-object/create-dish-store";
 import { createIngredientStore } from "../ingredient/durable-object/create-ingredient-store";
 import { createWeightRecordStore } from "../weight-record/durable-object/create-weight-record-store";
 import { usualMealTimesRecordId } from "../usual-meal-times/domain/usual-meal-times-record-id";
-import { createLatestAppVersionStore } from "./create-latest-app-version-store";
-import { createLatestTimeZoneStore } from "./create-latest-time-zone-store";
 import { applyDurableObjectMigrations } from "./apply-durable-object-migrations";
 import { durableObjectMigrations } from "./durable-object-migrations";
 
@@ -66,8 +64,8 @@ const migrateFromVersion29 = async <T>(
     return read(storage, readRequestLogs(storage.sql));
   });
 
-describe("Durable Object の移行の版 30（要求の控えの、端末だけの欄とタイムゾーンを写す）", () => {
-  test("どの要求の値も、子の表から写す前と同じに読めること", async () => {
+describe("Durable Object の移行の版 30 と 31（要求の控えの、端末だけの欄とタイムゾーンを分ける）", () => {
+  test("どの要求の値も、移す前と同じに読めること", async () => {
     const { before, after, brokenReferences } = await migrateFromVersion29((storage, logs) => {
       applyDurableObjectMigrations(storage, durableObjectMigrations);
       return {
@@ -91,30 +89,56 @@ describe("Durable Object の移行の版 30（要求の控えの、端末だけ�
     expect(brokenReferences).toEqual([]);
   });
 
-  test("1つ前の版のコードが親に書いた要求を、子の表からも読めること", async () => {
+  test("版 30 のあとに、その前の版のコードが書いた要求の値も残ること", async () => {
     const rows = await migrateFromVersion29((storage) => {
-      applyDurableObjectMigrations(storage, durableObjectMigrations);
+      applyDurableObjectMigrations(
+        storage,
+        durableObjectMigrations.filter(({ version }) => version <= 30),
+      );
       storage.sql.exec(
         `INSERT INTO sync_request_logs
            (id, device_id, received_at, time_zone, app_version, os_version,
             pending_write_count, oldest_pending_write_age_seconds, pending_photo_count)
          VALUES ('request-3', 'device-3', 3000, 'Asia/Seoul', '1.4.0', '26.3', 1, 60, 0)`,
       );
-      const db = drizzle(storage);
-      return {
-        timeZone: createLatestTimeZoneStore(db).find(),
-        appVersion: createLatestAppVersionStore(db).find(),
-      };
+      applyDurableObjectMigrations(storage, durableObjectMigrations);
+      return storage.sql
+        .exec(
+          `SELECT device.sync_request_log_id, device.app_version, zone.time_zone
+           FROM sync_device_request_logs AS device
+           JOIN sync_request_time_zones AS zone USING (sync_request_log_id)
+           ORDER BY 1`,
+        )
+        .toArray();
     });
-    expect(rows).toEqual({ timeZone: "Asia/Seoul", appVersion: "1.4.0" });
+    expect(rows).toEqual([
+      { sync_request_log_id: "request-1", app_version: "1.2.3", time_zone: "Asia/Tokyo" },
+      { sync_request_log_id: "request-2", app_version: "1.3.0", time_zone: "Mars/Olympus" },
+      { sync_request_log_id: "request-3", app_version: "1.4.0", time_zone: "Asia/Seoul" },
+    ]);
   });
 
-  test("1つ前の版のコードが読み書きする親の行を、変えないこと", async () => {
-    const { before, after } = await migrateFromVersion29((storage, logs) => {
+  test("途中で失敗すると、移す前の行がそのまま残り、次に当て直せること", async () => {
+    const { before, afterFailure, remaining } = await migrateFromVersion29((storage, logs) => {
+      expect(() =>
+        applyDurableObjectMigrations(
+          storage,
+          durableObjectMigrations.map(({ version, sql }) => ({
+            version,
+            sql: version === 31 ? `${sql}; SELECT * FROM no_such_table;` : sql,
+          })),
+        ),
+      ).toThrow("no_such_table");
+      const logsAfterFailure = readRequestLogs(storage.sql);
       applyDurableObjectMigrations(storage, durableObjectMigrations);
-      return { before: logs, after: readRequestLogs(storage.sql) };
+      return {
+        before: logs,
+        afterFailure: logsAfterFailure,
+        remaining: storage.sql.exec("SELECT * FROM sync_device_request_logs").toArray().length,
+      };
     });
-    expect(after).toEqual(before);
+    expect(afterFailure).toEqual(before);
+    expect(remaining).toBe(2);
   });
 });
 
