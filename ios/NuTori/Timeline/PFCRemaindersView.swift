@@ -5,12 +5,27 @@ struct PFCRemaindersView: View {
     let macros: DayIntake.Macros
 
     var body: some View {
-        ViewThatFits(in: .horizontal) {
-            HStack(spacing: 12) { columns(showingChange: true) }
-                .lineLimit(1)
-            HStack(spacing: 12) { columns(showingChange: false) }
-                .lineLimit(1)
-            VStack(spacing: 4) { columns(showingChange: true) }
+        Group {
+            if dynamicTypeSize.isAccessibilitySize {
+                HStack(spacing: 12) {
+                    ForEach(PFC.allCases, id: \.self) { pfc in
+                        HStack(spacing: 4) {
+                            Text(pfc.letter)
+                            IntakeBarView(pfc.macro(in: macros), of: pfc)
+                        }
+                    }
+                }
+            } else {
+                ViewThatFits(in: .horizontal) {
+                    equalColumns(showingChange: true)
+                    equalColumns(showingChange: false)
+                    VStack(spacing: 4) {
+                        ForEach(PFC.allCases, id: \.self) { pfc in
+                            column(of: pfc) { text(of: pfc, showingChange: true) }
+                        }
+                    }
+                }
+            }
         }
         .font(.footnote)
         .foregroundStyle(.secondary)
@@ -19,15 +34,35 @@ struct PFCRemaindersView: View {
         .accessibilityHidden(true)
     }
 
-    private func columns(showingChange: Bool) -> some View {
-        ForEach(PFC.allCases, id: \.self) { pfc in
-            let macro = pfc.macro(in: macros)
-            VStack(alignment: .leading, spacing: 2) {
-                Text("\(pfc.letter) \(remainder(of: macro, showingChange: showingChange))")
-                IntakeBarView(macro, of: pfc)
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    private func equalColumns(showingChange: Bool) -> some View {
+        HStack(spacing: 12) {
+            ForEach(PFC.allCases, id: \.self) { pfc in
+                column(of: pfc) {
+                    ZStack(alignment: .leading) {
+                        ForEach(PFC.allCases, id: \.self) { widthCandidate in
+                            text(of: widthCandidate, showingChange: showingChange).hidden()
+                        }
+                        text(of: pfc, showingChange: showingChange)
+                    }
+                    .lineLimit(1)
+                }
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
         }
+    }
+
+    private func column(of pfc: PFC, @ViewBuilder text: () -> some View) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            text()
+            IntakeBarView(pfc.macro(in: macros), of: pfc)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private func text(of pfc: PFC, showingChange: Bool) -> Text {
+        Text(
+            "\(pfc.letter) \(remainder(of: pfc.macro(in: macros), showingChange: showingChange))")
     }
 
     private func remainder(of macro: DayIntake.Macro, showingChange: Bool) -> Text {

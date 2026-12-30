@@ -55,17 +55,11 @@ struct TodayIntakeButton: View {
     }
 
     private var remainder: some View {
-        HStack(alignment: .firstTextBaseline, spacing: 12) {
-            if showsToday {
-                Text("今日")
-                    .transition(.opacity)
-            }
-            remainderText
-                .monospacedDigit()
-                .contentTransition(.numericText())
-        }
-        .font(.subheadline)
-        .foregroundStyle(.secondary)
+        Text("\(showsToday ? "今日　" : "")\(remainderText)")
+            .font(.subheadline)
+            .foregroundStyle(.secondary)
+            .monospacedDigit()
+            .contentTransition(.numericText())
     }
 
     private var remainderText: Text {
