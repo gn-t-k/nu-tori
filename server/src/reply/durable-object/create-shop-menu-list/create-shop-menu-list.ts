@@ -1,19 +1,24 @@
 import { match } from "ts-pattern";
 import { z } from "zod";
 import { askEatingOut, logEatingOutCall } from "../../../durable-object/eating-out/ask-eating-out";
+import { computeRequester } from "../../../durable-object/eating-out/compute-requester";
 import type { ListShopMenu, ShopMenuAnswer, ShopMenuQuery } from "../../domain/list-shop-menu";
 
 export const createShopMenuList =
   (
     eatingOut: object,
-    { timeLimitMs }: { timeLimitMs: number } = { timeLimitMs: 5_000 },
+    { accountId, timeLimitMs = 5_000 }: { accountId: string; timeLimitMs?: number },
   ): ListShopMenu =>
   async ({ shop, item }) => {
     const startedAt = Date.now();
     const response = await askEatingOut(
       async () =>
         isEatingOut(eatingOut)
-          ? eatingOut.listMenu(item === undefined ? { shop } : { shop, item })
+          ? eatingOut.listMenu({
+              shop,
+              ...(item === undefined ? {} : { item }),
+              requester: await computeRequester(accountId, new Date(startedAt)),
+            })
           : undefined,
       menuAnswerSchema,
       timeLimitMs,
@@ -26,7 +31,7 @@ export const createShopMenuList =
 const isEatingOut = (
   binding: object,
 ): binding is {
-  listMenu: (query: Partial<ShopMenuQuery>) => Promise<unknown>;
+  listMenu: (query: Partial<ShopMenuQuery> & { requester: string }) => Promise<unknown>;
 } => "listMenu" in binding;
 
 const amount = z.number().nonnegative();

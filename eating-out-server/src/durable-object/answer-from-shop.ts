@@ -22,10 +22,12 @@ export const answerFromShop = <TAnswer>(
   shop: Shop,
   composeAnswer: (opened: OpenedMenu) => TAnswer,
   {
+    requester,
     stopChecks,
     menuRechecker,
     menuResearch,
   }: {
+    requester: string | undefined;
     stopChecks: StopChecks;
     menuRechecker: MenuRechecker;
     menuResearch: MenuResearch | undefined;
@@ -36,7 +38,7 @@ export const answerFromShop = <TAnswer>(
   const lastConfirmation = findLastConfirmation(db, shop.id);
   if (current === undefined || lastConfirmation === undefined) {
     return (
-      menuResearch?.start(shop, stopChecks, now) ??
+      menuResearch?.start(shop, { stopChecks, requester }, now) ??
       composeAnswerWithoutMenu(shop.name, listFailures(db, shop.id), now)
     );
   }

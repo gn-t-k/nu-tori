@@ -274,6 +274,21 @@ describe("公式のサイトからの、表の調べもの", () => {
       expect(await search()).toEqual(pending);
     });
 
+    test("1人が1日に3店を始めたら、その人にだけ、次の日まで daily_limit を返すこと", async () => {
+      const names = ["一", "二", "三", "四"].map((number) => `見本${number}号店`);
+      for (const name of names) await seedShop({ name, domains: ["sample.example"] });
+      const [first = "", second = "", third = "", fourth = ""] = names;
+      const finish = await watchBackgroundWork();
+      for (const name of [first, first, second, third]) await search("見本丼", name, "見本さん");
+      expect(await search("見本丼", fourth, "見本さん")).toEqual(failed("daily_limit", 12 * 3600));
+      expect(await search("見本丼", fourth, "別の人")).toEqual(pending);
+      await finish();
+      expect(await search("見本丼", first, "見本さん")).toMatchObject(found(620));
+      vi.advanceTimersByTime(12 * hour);
+      await seedShop({ name: "見本五号店", domains: ["sample.example"] });
+      expect(await search("見本丼", "見本五号店", "見本さん")).toEqual(pending);
+    });
+
     test("新しい店の費用が月の上限に届いたら、次の月まで monthly_limit を返すこと", async () => {
       await seedShop({ name: "見本食堂", domains: ["sample.example"] });
       await spend("read_first_menu", 3.1);
@@ -859,8 +874,8 @@ const failed = (reason: string, retryAfterSeconds: number) => ({
   retryAfterSeconds,
 });
 
-const search = (item = "見本丼", shop = "見本食堂"): Promise<SearchAnswer> =>
-  exports.default.search({ shop, item });
+const search = (item = "見本丼", shop = "見本食堂", requester?: string): Promise<SearchAnswer> =>
+  exports.default.search({ shop, item, ...(requester === undefined ? {} : { requester }) });
 
 const research = async (item?: string): Promise<SearchAnswer> => {
   const finish = await watchBackgroundWork();

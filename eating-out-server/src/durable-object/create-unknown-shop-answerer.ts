@@ -10,17 +10,21 @@ import { normalizeName } from "../domain/normalize-name";
 import { retryDays } from "../domain/retry-days";
 import type { AnswerWithoutItems } from "../domain/search-answer";
 import { catalogTables } from "./catalog-tables";
+import { countRequesterStart } from "./count-requester-start";
 import { countCallsToday } from "./count-calls-today";
 import { listLookupOutcomes } from "./list-lookup-outcomes";
 import { listRunningNameKeys } from "./list-running-name-keys";
 import type { StopChecks } from "./read-stops";
+import { findRequesterLimit } from "./find-requester-limit";
+import { scheduleCleanup } from "./schedule-cleanup";
 import { startWorkflow } from "./start-workflow";
+import { takeLookupRequester } from "./take-lookup-requester";
 
-const { lookups } = catalogTables;
+const { lookupRequesters, lookups } = catalogTables;
 
 export type AnswerUnknownShop = (
   words: string,
-  stopChecks: StopChecks,
+  { stopChecks, requester }: { stopChecks: StopChecks; requester: string | undefined },
   now: Date,
 ) => AnswerWithoutItems;
 
@@ -29,10 +33,10 @@ export const createUnknownShopAnswerer = (
   env: Env & AnthropicKey,
 ): AnswerUnknownShop => {
   if (createShopIdentifier(env) === undefined) {
-    return (_words, _stopChecks, now) => composeUnknownShop(now);
+    return (_words, _context, now) => composeUnknownShop(now);
   }
   const db = drizzle(ctx.storage);
-  return (words, stopChecks, now) => {
+  return (words, { stopChecks, requester }, now) => {
     if (stopChecks.isShopStopped({ names: [words], domains: [] })) {
       return { answer: "not_found", reason: "stopped", retryAfterSeconds: null };
     }
@@ -41,7 +45,11 @@ export const createUnknownShopAnswerer = (
     if (runningNameKeys.includes(nameKey)) return pending;
     const known =
       composeAnswerFromLookups(listLookupOutcomes(db, nameKey), now) ??
-      composeDailyLimitAnswer({ spent: countCallsToday(db, now), limit: maximumCallsPerDay }, now);
+      composeDailyLimitAnswer(
+        { spent: countCallsToday(db, now), limit: maximumCallsPerDay },
+        now,
+      ) ??
+      findRequesterLimit(db, { requester, kind: "lookup" }, now);
     if (known !== undefined) return known;
     if (runningNameKeys.length >= maximumRunning.lookups) return pending;
     const { id: lookupId } = db
@@ -49,7 +57,14 @@ export const createUnknownShopAnswerer = (
       .values({ nameKey, startedAt: now })
       .returning()
       .get();
-    startWorkflow(ctx, env.LOOK_UP_SHOP, { lookupId, startedAt: now.getTime() });
+    if (requester !== undefined) db.insert(lookupRequesters).values({ lookupId, requester }).run();
+    const undoCount = countRequesterStart(db, { requester, kind: "lookup" }, now);
+    ctx.waitUntil(scheduleCleanup(ctx.storage, now));
+    const started = { lookupId, startedAt: now.getTime() };
+    startWorkflow(ctx, env.LOOK_UP_SHOP, started, () => {
+      takeLookupRequester(db, started);
+      undoCount();
+    });
     return pending;
   };
 };
