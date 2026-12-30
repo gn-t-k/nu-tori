@@ -4,7 +4,7 @@ import type { MainNutrientName } from "../../estimation/domain/estimation-provid
 export type ReadMealRequest = {
   clientId: string;
   requestId: string;
-  // 使う人の現地の日時（「2026-12-30T08:15」の形）。省いたら今
+  // 使う人の現地の日時（「2026-12-30T08:15」の形）
   eatenAt: string | undefined;
   dishes: readonly ReadDishRequest[];
 };

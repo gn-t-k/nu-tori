@@ -22,7 +22,6 @@ export const composePluginWeightCorrection = (
   R.pipe(
     ensureAcceptableWeight(weightKilograms),
     R.andThen(() =>
-      // 省いた日時は、今でなく、元の測った時刻のままにする
       measuredAt === undefined
         ? R.succeed(undefined)
         : resolveMeasuredAt(measuredAt, { now, timeZone }),

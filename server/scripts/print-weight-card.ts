@@ -1,7 +1,6 @@
 import { readFileSync } from "node:fs";
 import { build } from "esbuild";
 
-// 体重の入力カードは、外の読み込みの無い HTML 1枚で配るので、スクリプトを1つに束ねて埋める
 const bundled = await build({
   entryPoints: ["weight-card/weight-card.ts"],
   bundle: true,

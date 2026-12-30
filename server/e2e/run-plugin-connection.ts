@@ -10,7 +10,7 @@ const client = {
   redirectUri: "http://localhost:51234/callback",
 };
 
-// Claude がつなぐときの流れを、公開の情報を見つけるところから、道具で記録し、アカウントを消して断られるところまで通す。Apple のページだけを確かめの口で代える
+// Apple のページだけは通せないので、確かめの口で代える
 export const runPluginConnection = async ({
   baseUrl,
   signInSecret,
@@ -160,7 +160,6 @@ const listedToolsSchema = z.object({
 
 const tokensSchema = z.object({ access_token: z.string(), refresh_token: z.string() });
 
-// 公開の情報が別の環境を指していたら、そちらへ要求を送らずに止める
 const requireSameOrigin = (url: string | undefined, baseUrl: string): void => {
   if (url === undefined || new URL(url).origin !== new URL(baseUrl).origin) {
     throw new Error(`公開の情報が ${baseUrl} でなく ${url} を指している`);

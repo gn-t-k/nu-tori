@@ -10,7 +10,6 @@ export type PluginBrowser = {
   storeCookies: (response: Response) => void;
 };
 
-// クッキーを持ち回るだけのブラウザ。転送は追わない
 export const createPluginBrowser = (testEnv: Env = env): PluginBrowser => {
   const cookies = new Map<string, string>();
   const storeCookies = (response: Response) => {

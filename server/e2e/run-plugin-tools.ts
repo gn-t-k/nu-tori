@@ -1,7 +1,6 @@
 import { z } from "zod";
 import type { DeviceSession } from "./device-client";
 
-// 相手の AI が1食を記録して消し、体重を記録するまでを道具で通し、アプリに届くことを確かめる
 export const runPluginTools = async ({
   callMcp,
   session,

@@ -27,7 +27,7 @@ const syncPushLogs = sqliteTable("sync_push_logs", {
   isFinalBatch: integer("is_final_batch", { mode: "boolean" }).notNull(),
 });
 
-// プラグインから届いた書き込みの要求。この行のある要求は、親の行の device_id・app_version・os_version・pending_* が決まった値で、端末の値ではない
+// この行のある要求は、親の行の device_id・app_version・os_version・pending_* が決まった値で、端末の値ではない
 const syncPluginRequestLogs = sqliteTable("sync_plugin_request_logs", {
   syncRequestLogId: text("sync_request_log_id")
     .primaryKey()

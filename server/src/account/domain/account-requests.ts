@@ -417,7 +417,6 @@ const pushPluginWrite = (
     }),
   );
 
-// 値は書き込みを組む前に確かめてあるので、帳簿が断るのは確かめの抜け
 const ensureApplied = (results: Pushed["results"]): void => {
   for (const { outcome } of results) {
     if (outcome.result === "rejected") {

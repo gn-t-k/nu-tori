@@ -4,7 +4,6 @@ import { isPossibleInFood } from "./is-possible-in-food";
 
 export const findImpossibleNutrients = (
   nutrients: Readonly<Record<string, number>>,
-  // 基準の量が見積もりのときは undefined にして、量あたりの上限を見ない
   knownBasisGrams: number | undefined,
 ): string[] =>
   Object.entries(nutrients)

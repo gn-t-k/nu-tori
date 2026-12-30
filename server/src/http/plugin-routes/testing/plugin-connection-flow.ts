@@ -33,7 +33,6 @@ const requestAuthorization = async (
 const readRedirect = (response: Response): URL =>
   new URL(response.headers.get("location") ?? "", pluginOrigin);
 
-// サインインのページへの転送を受け、Apple でのサインインを終えて、その次の転送を返す
 const signInOnPlugin = async (browser: PluginBrowser, signInPage: URL): Promise<Response> => {
   const toApple = await browser.submit("/plugin/sign-in", {
     oauth_query: signInPage.search.slice(1),
@@ -157,7 +156,6 @@ const computeCodeChallenge = async (verifier: string): Promise<string> =>
     new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(verifier))),
   );
 
-// つなぐ相手（Claude など）と、利用者のブラウザがすること
 export const pluginConnectionFlow = {
   requestAuthorization,
   readRedirect,

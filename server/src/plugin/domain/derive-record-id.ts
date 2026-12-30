@@ -3,7 +3,7 @@ import { type RecordId, recordIdSchema } from "../../domain/record-id";
 
 type SeedPart = string | number | null | readonly SeedPart[];
 
-// 同じ種からは同じ ID（UUID v8）が出るので、やり直した要求が前と同じ記録と書き込みを指す
+// やり直した要求が、前と同じ記録と書き込みを指すようにする
 export const deriveRecordId = async (...seed: readonly SeedPart[]): Promise<RecordId> => {
   const hex = await computeSha256Hex(JSON.stringify(seed));
   return recordIdSchema.parse(

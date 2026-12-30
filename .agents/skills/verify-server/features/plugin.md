@@ -18,7 +18,7 @@
 ## How to get to it (user POV)
 
 - Claude か ChatGPT の設定で、`<サーバーの origin>/plugin/mcp` を接続に足す。AI が `/.well-known/*` を読み、ブラウザで `/plugin/auth/oauth2/authorize` を開く
-- `POST /plugin/mcp` をトークン無しで呼ぶと 401 と `resource_metadata`。そこから OAuth の発見・サインイン・同意・トークン
+- `POST /plugin/mcp` をトークン無しで呼ぶと 401 と `resource_metadata`
 - サインインのページ（`/plugin/sign-in`）で「Apple でサインイン」を押す（手元では Apple を通せないので、確かめの口 `POST /v1/e2e/plugin-sessions` で代える）
 - 同意のページ（`/plugin/consent`）で「同意してつなぐ」か「つながない」を押す
 - 食べたものをチャットで話す。AI が道具 `find_foods` → `record_meal` を呼ぶ。消すときは道具 `delete_meal`
@@ -37,9 +37,9 @@ Preconditions:
 - **食事を記録して消す。** 同じ道具の続きで通る。返事に栄養の合計と今日の残りがある。`/v1/sync/pull` に、推定済みの食事・料理・材料が届き、`entryMethod` は `usual_dish`。同じ要求のやり直しで増えない。`delete_meal` のあとに取りに行くと食事が消えている
 - **体重を記録する。** 同じ道具の続きで通る。記録したあと、返った `weightId` を `correctsWeightId` に渡して直す。取りに行くと直した値の体重の記録が1つだけあり、`get_today` の最後の体重が変わる。ここまでが通ると `道具で記録した食事と体重がアプリに届き、消した食事が消えた` が出る
 - **体重の入力カード。** `node .agents/skills/verify-server/scripts/weight-card.js <画像を置くフォルダ>` を回す（サーバーは要らない）。偽のホストの中でカードを開き、入力・記録・直し・失敗からのやり直し・描き直し・毎朝の頼みを押す。どの行も `ok` で、終了コードが 0。画像は明るい・暗い配色とスマホの幅
-- **断る要求と、開いていない環境。** 手元のサーバーでは通さず、`cd server && pnpm exec vitest run src/plugin src/http/plugin-routes src/durable-object/plugin-records.test.ts` で見る。同じ `requestId` で中身が違えば2つ目になる。無い食品番号、範囲の外の量、10分より先の日時は、直し方のわかる失敗になり、何も残らない。写真の食事の ID では消えず、アプリで記録した体重は直せない。許しを取り消してつなぎ直しても、前のトークンは 401。アプリで記録した食事も `get_today` に入る。`SERVES_PLUGIN` が偽なら 404
+- **断る要求と、開いていない環境。** 手元のサーバーでは通さず、`cd server && pnpm exec vitest run src/plugin src/http/plugin-routes src/durable-object/plugin-records.test.ts` で見る
 
 ## Gotchas
 
-- `start.sh` は `--infer-origin-from-routes=false` を付けて立てる。付けずに立てると、公開の情報が本物の開発用のサーバーの URL になり、道具は `公開の情報が…を指している` で止まる
+- 道具が `公開の情報が…を指している` で止まったら、サーバーを `start.sh` で立て直す
 - 認可サーバーは、`sec-fetch-mode: cors` の要求（Node の `fetch`）には転送の代わりに JSON で行き先を返す。ブラウザと同じ転送を見るなら、`curl` に `-H 'accept: text/html'` を付ける

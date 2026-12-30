@@ -1,6 +1,5 @@
 import { weightKilograms } from "../../shared/accepted-ranges.json";
 
-// 全角の数字と、小数点の代わりに打たれた句読点やカンマも受け、0.1 kg の刻みに丸める
 export const parseWeightInput = (input: string): number | undefined => {
   const normalized = input
     .normalize("NFKC")

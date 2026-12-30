@@ -392,7 +392,6 @@ describe("Claude につなぐ", () => {
     let signedIn: Awaited<ReturnType<typeof signInTestAccount>>;
     beforeEach(async () => {
       signedIn = await signInTestAccount(appleUserId);
-      // 引き換える前の認可コードを残す
       const browser = createPluginBrowser();
       await signInOnPlugin(browser, readRedirect(await requestAuthorization(browser, claude)));
     });

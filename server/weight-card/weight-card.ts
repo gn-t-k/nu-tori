@@ -33,9 +33,9 @@ const remindStatusText = findElement("remind-status", HTMLParagraphElement);
 
 let phase: Phase = { type: "waiting" };
 let cardRequestId: string | undefined;
-// 記録できるたびに増やして requestId を使い切りにする。同じ値に戻して記録しなおしても、前の記録のやり直しと取られない
+// requestId に混ぜる。混ぜないと、同じ値に戻して記録しなおしたとき、前の記録のやり直しと取られる
 let recordedCount = 0;
-// チャットを開き直すと、同じ結果でカードが描き直され、上の数え方が 0 に戻る。描くたびに変わる値を混ぜ、前に描いたカードの requestId と重ねない
+// チャットを開き直すと、同じ結果でカードが描き直され、recordedCount が 0 に戻る。前に描いたカードの requestId と重ならないように混ぜる
 const drawingId = crypto.getRandomValues(new Uint32Array(2)).join("-");
 let recordedWeightId: string | undefined;
 let hostCapabilities: Record<string, unknown> = {};

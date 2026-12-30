@@ -23,7 +23,7 @@ export type NewIngredient = Omit<Ingredient, "quantitySource" | "addedByUser"> &
 // いつもの料理から写した材料。値は元の今の値で、推定との組を持たない（#1254）
 export type CopiedIngredient = Omit<Ingredient, "addedByUser"> & { sourceIngredientId: RecordId };
 
-// 相手の AI が読み取って渡した材料。推定との組を持たない
+// 相手の AI が読み取って渡した材料
 export type ReadIngredient = Omit<Ingredient, "quantitySource" | "addedByUser">;
 
 export type AddedIngredient = Omit<Ingredient, "addedByUser">;

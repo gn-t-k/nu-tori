@@ -3,7 +3,7 @@ export type HostConnection = {
   notify: (method: string, params?: Record<string, unknown>) => void;
 };
 
-// MCP Apps（2026-01-26 の版）の、カードとホストの JSON-RPC。ホストは親のウィンドウで、答えと通知を postMessage で送ってくる
+// MCP Apps（2026-01-26 の版）の、カードとホストの JSON-RPC
 export const connectHost = (
   onNotification: (method: string, params: Record<string, unknown>) => void,
 ): HostConnection => {

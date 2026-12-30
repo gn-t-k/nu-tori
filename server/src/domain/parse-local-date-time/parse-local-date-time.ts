@@ -1,7 +1,6 @@
 import { computeUtcOffsetSeconds } from "../compute-utc-offset-seconds";
 import { formatLocalDateTime } from "../format-local-date-time";
 
-// 「2026-12-30T08:15」の形の現地の日時を時刻にする。形が違うか、無い日時なら undefined
 export const parseLocalDateTime = (localDateTime: string, timeZone: string): Date | undefined => {
   if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/u.test(localDateTime)) {
     return undefined;

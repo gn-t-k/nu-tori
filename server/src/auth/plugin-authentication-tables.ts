@@ -3,7 +3,6 @@ import { authenticationTables, date } from "./authentication-tables";
 
 const { user } = authenticationTables;
 
-// プラグイン用の Better Auth の表。アプリの表と同じく、形は d1-migrations/ と Better Auth に合わせる
 const pluginSession = sqliteTable(
   "pluginSession",
   {

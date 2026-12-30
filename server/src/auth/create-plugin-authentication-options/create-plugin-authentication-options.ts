@@ -15,7 +15,7 @@ import { pluginPaths } from "../plugin-paths";
 import { pluginScopes } from "../plugin-scopes";
 import { resolvePublicOrigin } from "../resolve-public-origin";
 
-// つなぐ相手のメタデータのキャッシュと取得の回数の上限は、この値の中にある。要求ごとに作る Better Auth の外に置き、アイソレートの中で持ち回る。Better Auth のほうを持ち回らないのは、作っている途中の要求が打ち切られると、終わらない初期化をほかの要求が待ち続けるため
+// つなぐ相手のメタデータのキャッシュと取得の回数の上限を中に持つので、要求をまたいで持ち回る。Better Auth のほうを持ち回らないのは、作っている途中の要求が打ち切られると、終わらない初期化をほかの要求が待ち続けるため
 const clientMetadataDocuments = cimd({
   fetchClientMetadataResource,
   isMetadataDocumentUrlAllowed: isAllowedClientMetadataUrl,

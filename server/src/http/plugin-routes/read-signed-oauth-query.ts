@@ -1,6 +1,6 @@
 import { verifyOAuthQueryParams } from "@better-auth/oauth-provider";
 
-// 認可サーバーがページに渡した、署名つきの authorize の問い合わせ。書き換えられたか期限が切れていれば undefined
+// verifyOAuthQueryParams は、署名のほかに期限も見る
 export const readSignedOAuthQuery = async (
   oauthQuery: string,
   secret: string,

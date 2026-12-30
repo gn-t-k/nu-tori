@@ -5,7 +5,6 @@ import { appleSigningKey } from "../../../auth/testing/apple-signing-key";
 import { chatGptSigningKey } from "./chat-gpt-signing-key";
 import { pluginClientDocuments } from "./plugin-client-documents";
 
-// Apple のトークンの口と、つなぐ相手が公開しているメタデータと鍵
 export const mockPluginExternalEndpointsOk = (appleUserId: string) => {
   return vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
     const url = input instanceof Request ? input.url : String(input);

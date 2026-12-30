@@ -20,7 +20,7 @@ const serveAuthentication = (c: Context<PluginEnv>): Promise<Response> =>
 
 const respondFlowBroken = (c: Context<PluginEnv>) => respondPluginPage(c, renderErrorPage(), 400);
 
-// 開ける経路はここに並べたものだけにする。Better Auth は、クライアントの登録と管理、セッションと同意の一覧、/oauth2/consent なども持つが、出さない。同意は下の pluginPaths.consent だけが受けるので、使い始めの記録を飛ばせない
+// Better Auth の口をまとめて開けない。クライアントの登録と管理の口も開き、/oauth2/consent からは使い始めの記録を飛ばして同意できてしまう
 export const pluginRoutes = new Hono<PluginEnv>()
   .use("/plugin/*", requirePluginServed)
   .use("/.well-known/*", requirePluginServed)
@@ -102,7 +102,7 @@ export const pluginRoutes = new Hono<PluginEnv>()
       return respondFlowBroken(c);
     }
     const accept = decision === "accept";
-    // 同意の行を書く前に記録する。あとにすると、記録に失敗したとき、使い始めていないのにつながったアカウントが残る
+    // 同意のあとにすると、記録に失敗したとき、使い始めていないのにつながったアカウントが残る
     if (accept) {
       await recordFirstSignIn(c.env, session.user.id, {
         timeZone: "Asia/Tokyo",
@@ -124,7 +124,6 @@ const readForm = async (c: Context) => {
   return { oauthQuery: typeof oauthQuery === "string" ? oauthQuery : "", decision };
 };
 
-// 認可サーバーが断ったもの（相手が無い、セッションが切れたなど）は undefined にし、障害は投げる
 const ignoreRejection = <T>(result: Promise<T>): Promise<T | undefined> =>
   result.catch((error: unknown) => {
     if (isAPIError(error) && error.statusCode < 500) {

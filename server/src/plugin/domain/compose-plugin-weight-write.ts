@@ -9,7 +9,7 @@ export type PluginWeightRequest = {
   clientId: string;
   requestId: string;
   weightKilograms: number;
-  // 使う人の現地の日時（「2026-12-30T08:15」の形）。省いたら今
+  // 使う人の現地の日時（「2026-12-30T08:15」の形）
   measuredAt: string | undefined;
 };
 
