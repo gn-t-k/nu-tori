@@ -41,6 +41,7 @@ import {
 } from "./begin-research-call";
 import type { CatalogDatabase } from "./catalog-database";
 import { createMenuResearch, type MenuResearch } from "./create-menu-research";
+import { deleteExpiredRecords } from "./delete-expired-records";
 import { deleteShopValues } from "./delete-shop-values";
 import { findCurrentMenu } from "./find-current-menu";
 import { findIdentifiedShop } from "./find-identified-shop";
@@ -75,8 +76,10 @@ import {
 } from "./record-recheck";
 import { recordRobotsRefusal, type RobotsRefusal } from "./record-robots-refusal";
 import { retractMenu } from "./retract-menu";
+import { scheduleCleanup } from "./schedule-cleanup";
 import { type FinishedIdentification, saveIdentification } from "./save-identification";
 import { type CheckedRegistration, saveRegistration } from "./save-registration";
+import { takeLookupRequester } from "./take-lookup-requester";
 import { createSentryOptions } from "../observability/create-sentry-options";
 import { reportAndThrow } from "../observability/report-and-throw";
 import { reportException } from "../observability/report-exception";
@@ -107,12 +110,12 @@ class CatalogDurableObjectBase extends DurableObject<Env & AnthropicKey> {
     this.#menuResearch = createMenuResearch(ctx, env);
   }
 
-  search({ shop, item }: SearchQuery): Promise<SearchAnswer> {
-    return this.#answer(shop, (opened) => composeSearchAnswer(opened, item));
+  search({ item, ...asked }: SearchQuery): Promise<SearchAnswer> {
+    return this.#answer(asked, (opened) => composeSearchAnswer(opened, item));
   }
 
-  listMenu({ shop, item }: MenuQuery): Promise<MenuAnswer> {
-    return this.#answer(shop, (opened) => composeMenuAnswer(opened, item));
+  listMenu({ item, ...asked }: MenuQuery): Promise<MenuAnswer> {
+    return this.#answer(asked, (opened) => composeMenuAnswer(opened, item));
   }
 
   listAffectedShops(target: StopTarget): string[] {
@@ -209,9 +212,10 @@ class CatalogDurableObjectBase extends DurableObject<Env & AnthropicKey> {
   ): Promise<BackgroundOutcome> {
     const outcome = this.#saveIdentification(started, finished);
     const db = drizzle(this.ctx.storage);
+    const requester = takeLookupRequester(db, started);
     const shop = findIdentifiedShop(db, started.lookupId);
     if (shop !== undefined && findCurrentMenu(db, shop.id) === undefined) {
-      await this.#startResearch(shop);
+      await this.#startResearch(shop, requester);
     }
     return outcome;
   }
@@ -220,6 +224,7 @@ class CatalogDurableObjectBase extends DurableObject<Env & AnthropicKey> {
     const db = drizzle(this.ctx.storage);
     if (findUnfinishedNameKey(db, started) === undefined) return;
     const { lookupId } = started;
+    takeLookupRequester(db, started);
     db.insert(lookupMisses)
       .values({ lookupId, reason: "source_error", missedAt: new Date() })
       .run();
@@ -322,9 +327,17 @@ class CatalogDurableObjectBase extends DurableObject<Env & AnthropicKey> {
     );
   }
 
-  async #startResearch(shop: Shop): Promise<void> {
+  override async alarm(): Promise<void> {
+    const now = new Date();
+    if (deleteExpiredRecords(drizzle(this.ctx.storage), now)) {
+      await scheduleCleanup(this.ctx.storage, now);
+    }
+  }
+
+  async #startResearch(shop: Shop, requester?: string): Promise<void> {
     if (this.#menuResearch === undefined) return;
-    this.#menuResearch.start(shop, await readStops(this.env), new Date());
+    const stopChecks = await readStops(this.env);
+    this.#menuResearch.start(shop, { stopChecks, requester }, new Date());
   }
 
   #saveIdentification(started: StartedLookup, finished: FinishedIdentification): BackgroundOutcome {
@@ -368,16 +381,16 @@ class CatalogDurableObjectBase extends DurableObject<Env & AnthropicKey> {
   }
 
   async #answer<TAnswer>(
-    shopWords: string,
+    { shop: words, requester }: Omit<MenuQuery, "item">,
     composeAnswer: (opened: OpenedMenu) => TAnswer,
   ): Promise<TAnswer | AnswerWithoutItems> {
-    if (!isShopName(shopWords)) {
+    if (!isShopName(words)) {
       return { answer: "failed", reason: "invalid_shop", retryAfterSeconds: null };
     }
     const stopChecks = await readStops(this.env);
     return answerFromCatalog(
       drizzle(this.ctx.storage),
-      shopWords,
+      { words, requester },
       composeAnswer,
       {
         stopChecks,

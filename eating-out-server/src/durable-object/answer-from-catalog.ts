@@ -11,7 +11,7 @@ import type { StopChecks } from "./read-stops";
 
 export const answerFromCatalog = <TAnswer>(
   db: CatalogDatabase,
-  words: string,
+  { words, requester }: { words: string; requester: string | undefined },
   composeAnswer: (opened: OpenedMenu) => TAnswer,
   {
     stopChecks,
@@ -30,7 +30,7 @@ export const answerFromCatalog = <TAnswer>(
     return { answer: "not_found", reason: "stopped", retryAfterSeconds: null };
   }
   const [shop, ...others] = findShops(db, words);
-  if (shop === undefined) return answerUnknownShop(words, stopChecks, now);
+  if (shop === undefined) return answerUnknownShop(words, { stopChecks, requester }, now);
   if (others.length > 0) {
     return { answer: "choose_shop", shops: [shop, ...others].map(({ name }) => name) };
   }
@@ -38,5 +38,11 @@ export const answerFromCatalog = <TAnswer>(
   if (stopChecks.isShopStopped({ names: [words, ...names], domains })) {
     return { answer: "not_found", reason: "stopped", shop: shop.name, retryAfterSeconds: null };
   }
-  return answerFromShop(db, shop, composeAnswer, { stopChecks, menuRechecker, menuResearch }, now);
+  return answerFromShop(
+    db,
+    shop,
+    composeAnswer,
+    { requester, stopChecks, menuRechecker, menuResearch },
+    now,
+  );
 };

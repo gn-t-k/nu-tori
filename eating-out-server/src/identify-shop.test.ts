@@ -1,4 +1,10 @@
-import { env, introspectWorkflow, reset, runInDurableObject } from "cloudflare:test";
+import {
+  env,
+  introspectWorkflow,
+  reset,
+  runDurableObjectAlarm,
+  runInDurableObject,
+} from "cloudflare:test";
 import { exports } from "cloudflare:workers";
 import { beforeEach, describe, expect, type Mock, type MockInstance, test, vi } from "vitest";
 import { mockCreateShopIdentifierOk } from "./anthropic/create-shop-identifier/create-shop-identifier.mock";
@@ -30,7 +36,9 @@ describe("知らない呼び名の見分け", () => {
     test("同じ呼び名なら、書き方が違っても AI を1回だけ呼び、終わるまで pending を返すこと", async () => {
       const held = holdAnswer(identify);
       const words = ["ミホン", "ﾐﾎﾝ", "ミ ホン"].flatMap((name) => [name, name, name]);
-      expect(await Promise.all(words.map(search))).toEqual(words.map(() => pending));
+      expect(await Promise.all(words.map((word) => search(word)))).toEqual(
+        words.map(() => pending),
+      );
       held.resolve(answered([sampleShop]));
       expect(await settle("ミホン")).toEqual(notPublished);
       expect(identify).toHaveBeenCalledTimes(1);
@@ -72,6 +80,56 @@ describe("知らない呼び名の見分け", () => {
         expect(await search(`みほん${index}`)).toEqual(notPublished);
       }
       expect(identify).toHaveBeenCalledTimes(targets.length);
+    });
+  });
+
+  describe("頼んだ人の符号が付いているとき", () => {
+    test("1人が1日に30回見分けさせたら、その人にだけ daily_limit を返し、終わった見分けには符号を残さないこと", async () => {
+      for (let count = 1; count <= 30; count += 1) {
+        await search(`見本屋${count}`, "見本さん");
+        await settle(`見本屋${count}`);
+      }
+      expect(await search("みほん", "見本さん")).toEqual(overDailyLimit);
+      expect(await search("みほん", "別の人")).toEqual(pending);
+      await settle("みほん");
+      expect(await countRows()).toMatchObject({ requester_starts: 2, lookup_requesters: 0 });
+    });
+  });
+
+  describe("日付が変わって、片付けのアラームが鳴ったとき", () => {
+    test("前の日の回数は次の日に、店に当たらなかった呼び名は30日後に消し、当たった呼び名は残すこと", async () => {
+      await search("知らない見本屋", "見本さん");
+      await settle("知らない見本屋");
+      identify.mockResolvedValue(answered([sampleShop]));
+      await lookUp("みほん");
+      expect(await ringAlarm()).toBe(true);
+      expect(await countRows()).toMatchObject({ requester_starts: 1, lookups: 2 });
+      vi.advanceTimersByTime(12 * 60 * minute);
+      expect(await ringAlarm()).toBe(true);
+      expect(await countRows()).toMatchObject({ requester_starts: 0, lookups: 2 });
+      vi.advanceTimersByTime(30 * day);
+      expect(await ringAlarm()).toBe(true);
+      expect(await countRows()).toMatchObject({ lookups: 1, lookup_misses: 0 });
+      expect(await ringAlarm()).toBe(false);
+    });
+
+    test("消す呼び名が100を超えていても、全部消すこと", async () => {
+      await lookUp("知らない見本屋");
+      await readRows(
+        `WITH RECURSIVE numbers (n) AS (SELECT 1 UNION ALL SELECT n + 1 FROM numbers WHERE n < 150) INSERT INTO lookups (name_key, started_at) SELECT 'name' || n, ${Date.now()} FROM numbers`,
+      );
+      vi.advanceTimersByTime(30 * day);
+      await ringAlarm();
+      expect(await countRows()).toMatchObject({ lookups: 0 });
+    });
+
+    test("途中で切れた見分けの、頼んだ人の符号を消すこと", async () => {
+      holdAnswer(identify);
+      await search("みほん", "見本さん");
+      expect(await countRows()).toMatchObject({ lookup_requesters: 1 });
+      vi.advanceTimersByTime(10 * minute);
+      await ringAlarm();
+      expect(await countRows()).toMatchObject({ lookup_requesters: 0, lookups: 1 });
     });
   });
 
@@ -604,7 +662,10 @@ describe("知らない呼び名の見分け", () => {
     });
 
     test("残り1回のときに2つを同時に聞かれたら、AI を1回だけ呼び、もう1つは断ること", async () => {
-      expect(await Promise.all(["見本屋", "みほん"].map(search))).toEqual([pending, pending]);
+      expect(await Promise.all(["見本屋", "みほん"].map((shop) => search(shop)))).toEqual([
+        pending,
+        pending,
+      ]);
       const answers = await Promise.all(["見本屋", "みほん"].map(settle));
       expect(answers).toEqual(expect.arrayContaining([unknownFor(30), overDailyLimit]));
       expect(identify).toHaveBeenCalledTimes(1);
@@ -710,8 +771,14 @@ const holdAnswer = (identify: Mock<ShopIdentifier["identify"]>) => {
   return held;
 };
 
-const search = async (shop: string): Promise<SearchAnswer> =>
-  exports.default.search({ shop, item: "見本丼" });
+const search = async (shop: string, requester?: string): Promise<SearchAnswer> =>
+  exports.default.search({
+    shop,
+    item: "見本丼",
+    ...(requester === undefined ? {} : { requester }),
+  });
+
+const ringAlarm = () => runDurableObjectAlarm(getCatalogDurableObject(env));
 
 const settle = async (shop: string): Promise<SearchAnswer> => {
   const answer = await search(shop);

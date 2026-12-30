@@ -2,6 +2,9 @@ import { beforeEach, describe, expect, type MockInstance, test, vi } from "vites
 import type { MenuAnswer } from "../../../../../eating-out-server/src/domain/search-answer";
 import { createShopMenuList } from "./create-shop-menu-list";
 
+const accountId = "見本のアカウント";
+const requester = expect.stringMatching(/^[0-9a-f]{64}$/u);
+
 describe("外食サーバーの店の品の一覧", () => {
   let log: MockInstance<typeof console.log>;
   beforeEach(() => {
@@ -15,7 +18,7 @@ describe("外食サーバーの店の品の一覧", () => {
     });
 
     test("品を挙げていなければ店の名前だけを渡し、公表値を大きさごとに返すこと", async () => {
-      expect(await createShopMenuList(eatingOut)(wholeMenu)).toEqual({
+      expect(await createShopMenuList(eatingOut, { accountId })(wholeMenu)).toEqual({
         type: "found",
         shop: "見本屋",
         isStale: true,
@@ -35,17 +38,19 @@ describe("外食サーバーの店の品の一覧", () => {
           },
         ],
       });
-      expect(eatingOut.listMenu.mock.calls).toEqual([[{ shop: "見本屋" }]]);
+      expect(eatingOut.listMenu.mock.calls).toEqual([[{ shop: "見本屋", requester }]]);
     });
 
     test("品を挙げていれば、品の名前も渡すこと", async () => {
-      await createShopMenuList(eatingOut)(oneItem);
+      await createShopMenuList(eatingOut, { accountId })(oneItem);
 
-      expect(eatingOut.listMenu.mock.calls).toEqual([[{ shop: "見本屋", item: "見本丼" }]]);
+      expect(eatingOut.listMenu.mock.calls).toEqual([
+        [{ shop: "見本屋", item: "見本丼", requester }],
+      ]);
     });
 
     test("ログに、店と品の名前を出さないこと", async () => {
-      await createShopMenuList(eatingOut)(oneItem);
+      await createShopMenuList(eatingOut, { accountId })(oneItem);
 
       expect(log.mock.calls).toEqual([
         [expect.objectContaining({ route: "eating_out_menu", result: "found" })],
@@ -57,7 +62,11 @@ describe("外食サーバーの店の品の一覧", () => {
   describe("店の品が見つからなかったとき", () => {
     let answerOf: (answer: unknown) => ReturnType<ReturnType<typeof createShopMenuList>>;
     beforeEach(() => {
-      answerOf = (answer) => createShopMenuList(mockEatingOut(async () => answer))(wholeMenu);
+      answerOf = (answer) =>
+        createShopMenuList(
+          mockEatingOut(async () => answer),
+          { accountId },
+        )(wholeMenu);
     });
 
     test("店が決まらなければ、候補の店を返すこと", async () => {
@@ -89,7 +98,9 @@ describe("外食サーバーの店の品の一覧", () => {
     });
 
     test("分からないと返し、例外の種類だけをログに出すこと", async () => {
-      expect(await createShopMenuList(eatingOut)(wholeMenu)).toEqual({ type: "unavailable" });
+      expect(await createShopMenuList(eatingOut, { accountId })(wholeMenu)).toEqual({
+        type: "unavailable",
+      });
       expect(log.mock.calls).toEqual([
         [expect.objectContaining({ result: "threw", error: "TypeError" })],
       ]);
@@ -102,7 +113,7 @@ describe("外食サーバーの店の品の一覧", () => {
     beforeEach(() => {
       listShopMenu = createShopMenuList(
         mockEatingOut(async () => new Promise(() => {})),
-        { timeLimitMs: 10 },
+        { accountId, timeLimitMs: 10 },
       );
     });
 
@@ -112,7 +123,7 @@ describe("外食サーバーの店の品の一覧", () => {
   });
 
   test("外食サーバーにつながっていなければ、分からないと返すこと", async () => {
-    expect(await createShopMenuList({})(wholeMenu)).toEqual({ type: "unavailable" });
+    expect(await createShopMenuList({}, { accountId })(wholeMenu)).toEqual({ type: "unavailable" });
   });
 });
 

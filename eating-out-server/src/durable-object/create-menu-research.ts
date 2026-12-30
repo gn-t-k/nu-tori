@@ -15,6 +15,7 @@ import type { AnswerWithoutItems } from "../domain/search-answer";
 import type { CatalogDatabase } from "./catalog-database";
 import { catalogTables } from "./catalog-tables";
 import { addRunningCost, computeMonthlyResearchCost } from "./compute-search-cost";
+import { countRequesterStart } from "./count-requester-start";
 import { countSearchesToday } from "./count-searches-today";
 import { findCurrentMenu } from "./find-current-menu";
 import { isSearchUnfinished } from "./is-search-unfinished";
@@ -23,6 +24,8 @@ import { listFailures, listFailuresSinceChecked } from "./list-failures";
 import type { Shop } from "./list-shops";
 import { readStoppableShop } from "./read-stoppable-shop";
 import type { StopChecks } from "./read-stops";
+import { findRequesterLimit } from "./find-requester-limit";
+import { scheduleCleanup } from "./schedule-cleanup";
 import { startWorkflow } from "./start-workflow";
 
 const { searches, searchFindings, searchMisses, searchPages, searchPickups } = catalogTables;
@@ -30,7 +33,11 @@ const { searches, searchFindings, searchMisses, searchPages, searchPickups } = c
 // start は、調べているあいだは pending を、始めないなら、値の無い店にその理由を返す返事を返す
 export type MenuResearch = {
   isRunning: (shopId: number, now: Date) => boolean;
-  start: (shop: Shop, stopChecks: StopChecks, now: Date) => AnswerWithoutItems;
+  start: (
+    shop: Shop,
+    context: { stopChecks: StopChecks; requester?: string | undefined },
+    now: Date,
+  ) => AnswerWithoutItems;
 };
 
 export const createMenuResearch = (
@@ -41,7 +48,7 @@ export const createMenuResearch = (
   const db = drizzle(ctx.storage);
   return {
     isRunning: (shopId, now) => listResearchedShopIds(db, now).includes(shopId),
-    start: (shop, stopChecks, now) => {
+    start: (shop, { stopChecks, requester }, now) => {
       const current = findCurrentMenu(db, shop.id);
       const runningShopIds = listResearchedShopIds(db, now);
       const kind = current === undefined ? "first" : "again";
@@ -54,6 +61,7 @@ export const createMenuResearch = (
               { spent: countSearchesToday(db, now), limit: researchLimits.searchesPerDay },
               now,
             ) ??
+            findRequesterLimit(db, { requester, kind: "search" }, now) ??
             composeMonthlyLimitAnswer(
               {
                 spent: addRunningCost(computeMonthlyResearchCost(db, kind, now)),
@@ -69,15 +77,18 @@ export const createMenuResearch = (
         .values({ shopId: shop.id, startedAt: now })
         .returning()
         .get();
+      const undoCount = countRequesterStart(db, { requester, kind: "search" }, now);
+      ctx.waitUntil(scheduleCleanup(ctx.storage, now));
       startWorkflow(
         ctx,
         env.RESEARCH_MENU,
         { searchId, menuId: current?.menuId ?? null, startedAt: now.getTime() },
-        () =>
-          db
-            .delete(searches)
+        () => {
+          db.delete(searches)
             .where(and(eq(searches.id, searchId), eq(searches.startedAt, now)))
-            .run(),
+            .run();
+          undoCount();
+        },
       );
       return pending;
     },
