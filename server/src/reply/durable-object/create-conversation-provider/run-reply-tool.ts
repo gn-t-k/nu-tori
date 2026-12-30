@@ -48,7 +48,9 @@ const defineReplyTool = <TInput extends z.ZodObject>({
   },
 });
 
-const calendarDaySchema = z.string().refine(isCalendarDay, "実在する日を YYYY-MM-DD で渡す");
+const calendarDaySchema = z
+  .string()
+  .refine(isCalendarDay, { error: "実在する日を YYYY-MM-DD で渡す", abort: true });
 
 const daysSchema = z
   .object({
