@@ -47,6 +47,22 @@ describe("読んだページの行のまとめ", () => {
       ]).rejectedRows,
     ).toEqual([rejected("見本うどん")]);
   });
+
+  test("同じページのほかの表で落とした同じ名前の品は、残した品があっても残すこと", () => {
+    expect(
+      mergeReadRows([
+        { ...toPage([{ kcal: 620 }]), rejectedRows: [rejected("見本丼")] },
+        toPage([{ kcal: 620 }]),
+      ]).rejectedRows,
+    ).toEqual([rejected("見本丼")]);
+  });
+
+  test("上の行の品を「〃」で指す品は入れないこと", () => {
+    expect(merge([[{ kcal: 620 }, { name: "〃 チーズ", kcal: 720 }]])).toEqual({
+      values: [["見本丼", null, 620, null]],
+      rejected: [],
+    });
+  });
 });
 
 const rejected = (name: string): ReadPage["rejectedRows"][number] => ({

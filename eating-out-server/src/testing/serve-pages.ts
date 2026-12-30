@@ -45,7 +45,7 @@ const open = async (url: string, served: NonNullable<ServedPages[string]>): Prom
         mediaType: "image/png",
         bytes: new TextEncoder().encode(page.image),
         pageCount: 1,
-        lines: [],
+        linesByPage: [],
       },
     };
   }

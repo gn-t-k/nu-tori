@@ -1,1 +1,1 @@
-export { findImageRows } from "./find-image-rows";
+export { findImageRows, type ImageReading } from "./find-image-rows";
