@@ -38,7 +38,7 @@ export const renderReplyContext = (context: ReplyContext): readonly ReplyContext
   },
 ];
 
-// 窓は末尾にだけ足していく。キャッシュは塊の切れ目でしか当たらないので、1件ずつ塊に分けて、次の返事でも前の塊までを読ませる
+// 提供元のキャッシュは塊の切れ目でしか当たらないので、1件を1つの塊にする
 const renderWindow = (window: readonly ReplyContextWindowEntry[]): readonly string[] =>
   [
     "# 直近の会話と記録",

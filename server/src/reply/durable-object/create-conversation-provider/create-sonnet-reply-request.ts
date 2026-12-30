@@ -10,13 +10,13 @@ import {
   sonnetReplyOutputSchemaWithMealCorrections,
 } from "./sonnet-reply-output-schema";
 
-// キャッシュは印の所までの前が同じときだけ当たる。どの返事でも同じツールと指示、末尾にだけ足す窓、調べたあとの呼び出しでも変わらないメッセージの終わり（全体の cache_control が付ける）に印を置く
 export const createSonnetReplyRequest = (
   context: ReplyContext,
   lookups: Pick<ReplyLookups, "findShopItems">,
 ): Anthropic.MessageCreateParamsStreaming => ({
   model: "claude-sonnet-5-5",
   max_tokens: 4096,
+  // 最上位の印は、提供元がメッセージの最後の塊に付ける。ツールで調べたあとの呼び出しに、前の呼び出しの分を読ませる
   cache_control: { type: "ephemeral" },
   // 思考を切ると（between_tools）、ツールを呼ぶ前に決まった形の答えを書き始め、body が空の返事を返すことがある（#1438 の試作で4回中2〜4回）
   thinking: { type: "adaptive" },
