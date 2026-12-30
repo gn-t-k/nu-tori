@@ -239,7 +239,7 @@ const composeContent = (url: string): PageContent => {
       mediaType: "image/png",
       bytes: new Uint8Array(),
       pageCount: 1,
-      lines: [],
+      linesByPage: [],
     };
   if (url.endsWith(".pdf")) return { kind: "pdf", lines: [writeLine("見本丼 620kcal")] };
   return {

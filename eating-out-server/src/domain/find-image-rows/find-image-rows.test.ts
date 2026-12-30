@@ -14,7 +14,7 @@ describe("画像として2回読んだ行を、取り出せた文字と照らす
   });
 
   test("隣の品が2回で食い違っていても、その品の値を残さないこと", () => {
-    expect(findImageRows([neighborMisread], linesOf(brokenTable)).rows).toEqual([]);
+    expect(findImageRows([{ ...neighborMisread, lines: linesOf(brokenTable) }]).rows).toEqual([]);
   });
 
   test("隣の品が2回とも書き漏らされていても、その品の値を残さないこと", () => {
@@ -54,8 +54,12 @@ describe("画像として2回読んだ行を、取り出せた文字と照らす
     ]);
   });
 
+  test("別の枚に、同じ名前で値の違う品があっても、どちらも残すこと", () => {
+    expect(findImageRows([readingOfEatIn, readingOfToGo]).rows).toEqual([cheese, pine, toGo]);
+  });
+
   test("残さなかった行を、理由と一緒に返すこと", () => {
-    expect(findImageRows([misread], linesOf(brokenTable))).toEqual({
+    expect(findImageRows([{ ...misread, lines: linesOf(brokenTable) }])).toEqual({
       rows: [],
       rejectedRows: [
         { name: "チーズ見本丼", size: null, reason: "numbers_not_on_line" },
@@ -83,7 +87,19 @@ const brokenTable = [["\u0201ーズ見本丼", "863", "3.2", "パイン見本丼
 
 const linesOf = (rows: string[][]) => toSourceLines(readHtml(table(...rows)));
 
+const toGo = { ...cheese, kcal: 848, salt: 4.1 };
+const readingOfEatIn = {
+  first: [cheese, pine],
+  second: [cheese, pine],
+  lines: linesOf(brokenTable),
+};
+const readingOfToGo = {
+  first: [toGo],
+  second: [toGo],
+  lines: linesOf([["チーズ見本丼", "848", "4.1"]]),
+};
+
 const keep = (rows: MenuRow[], written = brokenTable): string[] =>
-  findImageRows([{ first: rows, second: rows }], linesOf(written)).rows.map(
+  findImageRows([{ first: rows, second: rows, lines: linesOf(written) }]).rows.map(
     ({ name, kcal }) => `${name} ${kcal}`,
   );

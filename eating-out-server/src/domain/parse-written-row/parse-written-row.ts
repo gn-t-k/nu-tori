@@ -16,6 +16,7 @@ export const parseWrittenRow = (written: WrittenRow): NumberedRow | undefined =>
   const carbohydrate = parseAmount(written.carbohydrate);
   const salt = parseAmount(written.salt);
   if (
+    name.includes(dittoMark) ||
     kcal === undefined ||
     kcal === null ||
     protein === undefined ||
@@ -38,6 +39,9 @@ export const parseWrittenRow = (written: WrittenRow): NumberedRow | undefined =>
   };
   return { page, row };
 };
+
+// 上の行を見ないと何の品か分からない名前なので、その行だけを品として返せない
+const dittoMark = "〃";
 
 const toText = (text: string): string | null => (text.trim() === "" ? null : text.trim());
 

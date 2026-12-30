@@ -5,17 +5,20 @@ import { toItemKey } from "../to-item-key";
 import type { SourceLine } from "../to-source-lines";
 import { createLineCheck } from "./create-line-check";
 
-export type ImageReading = { first: readonly MenuRow[]; second: readonly MenuRow[] };
+// lines は、読ませた枚から取り出せた文字。写真のように文字を取り出せないファイルでは undefined で、2回の読みだけで決める
+export type ImageReading = {
+  first: readonly MenuRow[];
+  second: readonly MenuRow[];
+  lines: readonly SourceLine[] | undefined;
+};
 
-// lines は、画像として読ませた PDF から取り出せた文字。写真のように無ければ、2回の読みだけで決める
 export const findImageRows = (
   readings: readonly ImageReading[],
-  lines: readonly SourceLine[],
 ): { rows: MenuRow[]; rejectedRows: RememberedRow[] } => {
-  const readTwice = readings.flatMap(({ first, second }) => keepRowsReadTwice(first, second));
+  const checked = readings.map(checkReading);
   const written = readings.flatMap(({ first, second }) => [...first, ...second]);
-  const isOnLines = createLineCheck(lines, written);
-  const rows = readTwice.filter((row) => lines.length === 0 || isOnLines(row));
+  const readTwice = checked.flatMap((reading) => reading.readTwice);
+  const rows = checked.flatMap((reading) => reading.rows);
   const keysReadTwice = new Set(readTwice.map(toKey));
   const keptKeys = new Set(rows.map(toKey));
   const rejected = written
@@ -29,6 +32,22 @@ export const findImageRows = (
       },
     ]);
   return { rows, rejectedRows: [...new Map(rejected).values()] };
+};
+
+// 別の枚に、同じ名前で値の違う品（店内用と持ち帰り用など）が載っていることがあるので、読ませた枚の中だけで照らす
+const checkReading = ({
+  first,
+  second,
+  lines,
+}: ImageReading): { readTwice: MenuRow[]; rows: MenuRow[] } => {
+  const readTwice = keepRowsReadTwice(first, second);
+  return {
+    readTwice,
+    rows:
+      lines === undefined
+        ? readTwice
+        : readTwice.filter(createLineCheck(lines, [...first, ...second])),
+  };
 };
 
 const toKey = ({ name, size }: MenuRow): string =>

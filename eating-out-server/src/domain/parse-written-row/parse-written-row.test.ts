@@ -26,6 +26,10 @@ describe("AI が書いた行の読み取り", () => {
       ),
     ).toEqual([undefined, undefined, undefined, undefined, undefined]);
   });
+
+  test("上の行の品を「〃」で指す行は捨てること", () => {
+    expect(parse({ name: "〃 チーズ" })).toBeUndefined();
+  });
 });
 
 const parse = (written: Partial<WrittenRow>) =>
