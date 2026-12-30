@@ -1,4 +1,4 @@
-import { removePhraseMarks } from "./break-at-phrases";
+import { removePhraseMarks } from "../../break-at-phrases";
 import { frequentQuestions } from "./frequent-questions";
 import { JsonScript } from "./json-script";
 

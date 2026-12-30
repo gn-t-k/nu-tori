@@ -1,6 +1,6 @@
-import type { PhotoMealSummary } from "./meal-summary";
+import type { MealSummary } from "./meal-summary";
 
-export const exampleLabelMeal: PhotoMealSummary = {
+export const exampleLabelMeal: MealSummary = {
   dish: "グラノーラバー",
   totals: { energyKcal: 162, proteinG: 5, fatG: 6, carbohydrateG: 22 },
   photo: {

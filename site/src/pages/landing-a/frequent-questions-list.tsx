@@ -1,13 +1,13 @@
-import { breakAtPhrases } from "./break-at-phrases";
+import { breakAtPhrases } from "../../break-at-phrases";
 import { frequentQuestions } from "./frequent-questions";
 
 export const FrequentQuestionsList = () => (
-  <dl class="lp-ruled-list lp-questions">
-    {frequentQuestions.map(({ question, answer }) => (
-      <div>
-        <dt>{breakAtPhrases(question)}</dt>
-        <dd>{breakAtPhrases(answer)}</dd>
-      </div>
+  <div class="lp-questions">
+    {frequentQuestions.map(({ question, answer }, index) => (
+      <details open={index === 0}>
+        <summary>{breakAtPhrases(question)}</summary>
+        <p>{breakAtPhrases(answer)}</p>
+      </details>
     ))}
-  </dl>
+  </div>
 );
