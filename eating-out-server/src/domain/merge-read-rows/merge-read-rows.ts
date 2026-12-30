@@ -9,7 +9,9 @@ type ReadPage = { rows: readonly MenuRow[]; rejectedRows: readonly RememberedRow
 type Merged = { items: MenuItem[]; rejectedRows: RememberedRow[] };
 
 export const mergeReadRows = (pages: readonly ReadPage[]): Merged => {
-  const placed = pages.flatMap(({ rows }, page) => rows.map((row) => ({ page, row })));
+  const placed = pages.flatMap(({ rows }, page) =>
+    rows.filter(isNamedAlone).map((row) => ({ page, row })),
+  );
   const groups = Map.groupBy(placed, ({ row }) => toKey(row));
   const isConflicting = (key: string): boolean => hasConflict(groups.get(key) ?? []);
   const rows = placed
@@ -24,8 +26,12 @@ export const mergeReadRows = (pages: readonly ReadPage[]): Merged => {
       : [],
   );
   const rejected = pages
-    .flatMap(({ rejectedRows }) => rejectedRows)
-    .filter((row) => !groups.has(toKey(row)));
+    .flatMap(({ rejectedRows }, page) => rejectedRows.map((row) => ({ page, row })))
+    .filter(
+      ({ page, row }) =>
+        isNamedAlone(row) && !groups.get(toKey(row))?.some((read) => read.page !== page),
+    )
+    .map(({ row }) => row);
   return {
     items: groupIntoItems(rows),
     rejectedRows: [
@@ -33,6 +39,9 @@ export const mergeReadRows = (pages: readonly ReadPage[]): Merged => {
     ],
   };
 };
+
+// 「〃」は上の行の品を指すので、その行だけでは何の品か分からない
+const isNamedAlone = ({ name }: Pick<MenuRow, "name">): boolean => !name.includes("〃");
 
 type PlacedRow = { page: number; row: MenuRow };
 

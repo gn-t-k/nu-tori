@@ -16,39 +16,43 @@ export const findImageRows = (
   readings: readonly ImageReading[],
 ): { rows: MenuRow[]; rejectedRows: RememberedRow[] } => {
   const checked = readings.map(checkReading);
-  const written = readings.flatMap(({ first, second }) => [...first, ...second]);
-  const readTwice = checked.flatMap((reading) => reading.readTwice);
   const rows = checked.flatMap((reading) => reading.rows);
-  const keysReadTwice = new Set(readTwice.map(toKey));
-  const keptKeys = new Set(rows.map(toKey));
-  const rejected = written
-    .filter((row) => !keptKeys.has(toKey(row)))
-    .map((row): [string, RememberedRow] => [
+  const keptValues = new Set(rows.map(toValuesKey));
+  const rejected = checked
+    .flatMap((reading) => reading.rejected)
+    .filter(({ row }) => !keptValues.has(toValuesKey(row)))
+    .map(({ row, reason }): [string, RememberedRow] => [
       toKey(row),
-      {
-        name: row.name,
-        size: row.size,
-        reason: keysReadTwice.has(toKey(row)) ? "numbers_not_on_line" : "conflicting_values",
-      },
+      { name: row.name, size: row.size, reason },
     ]);
   return { rows, rejectedRows: [...new Map(rejected).values()] };
 };
 
+type CheckedReading = {
+  rows: MenuRow[];
+  rejected: { row: MenuRow; reason: RememberedRow["reason"] }[];
+};
+
 // 別の枚に、同じ名前で値の違う品（店内用と持ち帰り用など）が載っていることがあるので、読ませた枚の中だけで照らす
-const checkReading = ({
-  first,
-  second,
-  lines,
-}: ImageReading): { readTwice: MenuRow[]; rows: MenuRow[] } => {
+const checkReading = ({ first, second, lines }: ImageReading): CheckedReading => {
+  const written = [...first, ...second];
   const readTwice = keepRowsReadTwice(first, second);
+  const rows = lines === undefined ? readTwice : readTwice.filter(createLineCheck(lines, written));
+  const keysReadTwice = new Set(readTwice.map(toKey));
+  const keptKeys = new Set(rows.map(toKey));
   return {
-    readTwice,
-    rows:
-      lines === undefined
-        ? readTwice
-        : readTwice.filter(createLineCheck(lines, [...first, ...second])),
+    rows,
+    rejected: written
+      .filter((row) => !keptKeys.has(toKey(row)))
+      .map((row) => ({
+        row,
+        reason: keysReadTwice.has(toKey(row)) ? "numbers_not_on_line" : "conflicting_values",
+      })),
   };
 };
 
 const toKey = ({ name, size }: MenuRow): string =>
   JSON.stringify([toItemKey(name), size === null ? null : toItemKey(size)]);
+
+const toValuesKey = (row: MenuRow): string =>
+  JSON.stringify([toKey(row), row.kcal, row.protein, row.fat, row.carbohydrate, row.salt]);

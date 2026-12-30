@@ -58,6 +58,20 @@ describe("画像として2回読んだ行を、取り出せた文字と照らす
     expect(findImageRows([readingOfEatIn, readingOfToGo]).rows).toEqual([cheese, pine, toGo]);
   });
 
+  test("別の枚の同じ名前の品だけが落ちたら、残した品があっても、落ちたことを返すこと", () => {
+    expect(findImageRows([readingOfEatIn, misreadToGo])).toEqual({
+      rows: [cheese, pine],
+      rejectedRows: [{ name: "チーズ見本丼", size: null, reason: "numbers_not_on_line" }],
+    });
+  });
+
+  test("頼んだ枚の外にある品を書いても、その枚で残した品と同じ値なら、落ちたとしないこと", () => {
+    expect(findImageRows([readingOfEatIn, readingOutsidePages])).toEqual({
+      rows: [cheese, pine],
+      rejectedRows: [],
+    });
+  });
+
   test("残さなかった行を、理由と一緒に返すこと", () => {
     expect(findImageRows([{ ...misread, lines: linesOf(brokenTable) }])).toEqual({
       rows: [],
@@ -88,6 +102,7 @@ const brokenTable = [["\u0201ーズ見本丼", "863", "3.2", "パイン見本丼
 const linesOf = (rows: string[][]) => toSourceLines(readHtml(table(...rows)));
 
 const toGo = { ...cheese, kcal: 848, salt: 4.1 };
+const wrongToGo = { ...toGo, kcal: 999 };
 const readingOfEatIn = {
   first: [cheese, pine],
   second: [cheese, pine],
@@ -98,6 +113,9 @@ const readingOfToGo = {
   second: [toGo],
   lines: linesOf([["チーズ見本丼", "848", "4.1"]]),
 };
+
+const misreadToGo = { ...readingOfToGo, first: [wrongToGo], second: [wrongToGo] };
+const readingOutsidePages = { ...readingOfToGo, first: [cheese], second: [cheese] };
 
 const keep = (rows: MenuRow[], written = brokenTable): string[] =>
   findImageRows([{ first: rows, second: rows, lines: linesOf(written) }]).rows.map(
