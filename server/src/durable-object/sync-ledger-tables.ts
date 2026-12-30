@@ -8,17 +8,29 @@ const syncRequestLogs = sqliteTable(
   "sync_request_logs",
   {
     id: text("id").primaryKey(),
-    deviceId: text("device_id").notNull(),
     receivedAt: integer("received_at", { mode: "timestamp_ms" }).notNull(),
-    timeZone: text("time_zone").notNull(),
-    appVersion: text("app_version").notNull(),
-    osVersion: text("os_version").notNull(),
-    pendingWriteCount: integer("pending_write_count").notNull(),
-    oldestPendingWriteAgeSeconds: integer("oldest_pending_write_age_seconds"),
-    pendingPhotoCount: integer("pending_photo_count").notNull(),
   },
   (table) => [index("sync_request_logs_received_at").on(table.receivedAt)],
 );
+
+const syncDeviceRequestLogs = sqliteTable("sync_device_request_logs", {
+  syncRequestLogId: text("sync_request_log_id")
+    .primaryKey()
+    .references(() => syncRequestLogs.id),
+  deviceId: text("device_id").notNull(),
+  appVersion: text("app_version").notNull(),
+  osVersion: text("os_version").notNull(),
+  pendingWriteCount: integer("pending_write_count").notNull(),
+  oldestPendingWriteAgeSeconds: integer("oldest_pending_write_age_seconds"),
+  pendingPhotoCount: integer("pending_photo_count").notNull(),
+});
+
+const syncRequestTimeZones = sqliteTable("sync_request_time_zones", {
+  syncRequestLogId: text("sync_request_log_id")
+    .primaryKey()
+    .references(() => syncRequestLogs.id),
+  timeZone: text("time_zone").notNull(),
+});
 
 const syncPushLogs = sqliteTable("sync_push_logs", {
   syncRequestLogId: text("sync_request_log_id")
@@ -87,6 +99,8 @@ const syncWriteRecordChanges = sqliteTable(
 
 export const syncLedgerTables = {
   syncRequestLogs,
+  syncDeviceRequestLogs,
+  syncRequestTimeZones,
   syncPushLogs,
   syncPullLogs,
   syncWriteReceipts,

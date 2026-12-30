@@ -658,11 +658,12 @@ describe("同期", () => {
     test("端末の状態と送り切った印を控えること", async () => {
       const rows = await readRows(
         accountId,
-        `SELECT log.device_id, log.time_zone, log.app_version, log.os_version,
-                log.pending_write_count, log.oldest_pending_write_age_seconds,
-                log.pending_photo_count, push.is_final_batch
-         FROM sync_request_logs AS log
-         JOIN sync_push_logs AS push ON push.sync_request_log_id = log.id`,
+        `SELECT device.device_id, zone.time_zone, device.app_version, device.os_version,
+                device.pending_write_count, device.oldest_pending_write_age_seconds,
+                device.pending_photo_count, push.is_final_batch
+         FROM sync_device_request_logs AS device
+         JOIN sync_request_time_zones AS zone USING (sync_request_log_id)
+         JOIN sync_push_logs AS push USING (sync_request_log_id)`,
       );
       expect(rows).toEqual([
         {
@@ -694,10 +695,11 @@ describe("同期", () => {
     test("端末の状態と前回の続きを、経過時間なしで控えること", async () => {
       const rows = await readRows(
         accountId,
-        `SELECT log.time_zone, log.pending_write_count, log.oldest_pending_write_age_seconds,
-                pull.after_change_sequence
-         FROM sync_request_logs AS log
-         JOIN sync_pull_logs AS pull ON pull.sync_request_log_id = log.id`,
+        `SELECT zone.time_zone, device.pending_write_count,
+                device.oldest_pending_write_age_seconds, pull.after_change_sequence
+         FROM sync_device_request_logs AS device
+         JOIN sync_request_time_zones AS zone USING (sync_request_log_id)
+         JOIN sync_pull_logs AS pull USING (sync_request_log_id)`,
       );
       expect(rows).toEqual([
         {
@@ -719,7 +721,7 @@ describe("同期", () => {
     test("ユーザーのタイムゾーンを、届いた最新の控えから出せること", async () => {
       const rows = await readRows(
         accountId,
-        "SELECT time_zone FROM sync_request_logs ORDER BY received_at DESC, rowid DESC LIMIT 1",
+        "SELECT zone.time_zone FROM sync_request_logs AS log JOIN sync_request_time_zones AS zone ON zone.sync_request_log_id = log.id ORDER BY log.received_at DESC, log.rowid DESC LIMIT 1",
       );
       expect(rows).toEqual([{ time_zone: "America/Los_Angeles" }]);
     });
@@ -739,7 +741,7 @@ describe("同期", () => {
     });
 
     test("読めない名前を、届いたまま控えること", async () => {
-      const rows = await readRows(accountId, "SELECT time_zone FROM sync_request_logs");
+      const rows = await readRows(accountId, "SELECT time_zone FROM sync_request_time_zones");
       expect(rows).toEqual([{ time_zone: "Mars/Olympus" }]);
     });
   });
@@ -820,16 +822,16 @@ describe("同期", () => {
 });
 
 const insertRequestLog = (accountId: string, receivedAt: number, id: string) =>
-  runInDurableObject(getAccountDurableObject(env, accountId), (_, state) =>
-    state.storage.sql.exec(
-      `INSERT INTO sync_request_logs
-         (id, device_id, received_at, time_zone, app_version, os_version,
+  runInDurableObject(getAccountDurableObject(env, accountId), (_, { storage: { sql } }) => {
+    sql.exec("INSERT INTO sync_request_logs (id, received_at) VALUES (?, ?)", id, receivedAt);
+    sql.exec(
+      `INSERT INTO sync_device_request_logs
+         (sync_request_log_id, device_id, app_version, os_version,
           pending_write_count, oldest_pending_write_age_seconds, pending_photo_count)
-       VALUES (?, 'device-1', ?, 'Asia/Tokyo', '1.0.0', '26.0', 0, NULL, 0)`,
+       VALUES (?, 'device-1', '1.0.0', '26.0', 0, NULL, 0)`,
       id,
-      receivedAt,
-    ),
-  );
+    );
+  });
 
 const hour = 60 * 60 * 1000;
 
