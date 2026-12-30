@@ -29,7 +29,7 @@ export type PageContent =
       mediaType: ImageMediaType;
       bytes: Uint8Array;
       pageCount: number;
-      lines: SourceLine[];
+      linesByPage: SourceLine[][];
     };
 
 export type PageLink = { text: string; url: string };

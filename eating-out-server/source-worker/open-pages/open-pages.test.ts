@@ -102,12 +102,19 @@ describe("いくつものページを開くこと", () => {
       content: { kind: "image", mediaType: "application/pdf", pageCount: 1 },
     });
     expect(readImageHead(opened)).toBe("%PDF-");
-    expect(opened).toHaveProperty("content.lines.0.text", expect.stringContaining("863"));
+    expect(opened).toHaveProperty("content.linesByPage.0.0.text", expect.stringContaining("863"));
     site["https://group.example/scanned.pdf"] = pdf([{ cells: brokenCells.slice(0, 1) }]);
-    expect(await open(["/scanned.pdf"])).toMatchObject([{ content: { kind: "image", lines: [] } }]);
+    expect(await open(["/scanned.pdf"])).toMatchObject([
+      { content: { kind: "image", linesByPage: [] } },
+    ]);
     site["https://group.example/undecoded.pdf"] = pdf([{ cells: undecodedCells }]);
     expect(await open(["/undecoded.pdf"])).toMatchObject([
-      { content: { kind: "image", lines: undecodedCells.map(() => expect.anything()).slice(10) } },
+      {
+        content: {
+          kind: "image",
+          linesByPage: [undecodedCells.map(() => expect.anything()).slice(10)],
+        },
+      },
     ]);
   });
 

@@ -5,14 +5,13 @@ import { isRememberedRow } from "../../domain/check-menu-rows";
 import { composeCorrections } from "../../domain/compose-corrections";
 import { composeReadingChunks, type ReadingChunk } from "../../domain/compose-reading-chunks";
 import { judgeReadRows, type PageJudgement } from "../../domain/judge-read-rows";
-import { findImageRows } from "../../domain/find-image-rows";
+import { findImageRows, type ImageReading } from "../../domain/find-image-rows";
 import { mapConcurrently } from "../../domain/map-concurrently";
 import type { AiAnswer, ReadingRequest } from "../../domain/menu-researcher";
 import type { MenuRow } from "../../domain/menu-row";
 import { parseWrittenRow, type WrittenRow } from "../../domain/parse-written-row";
 import type { SourceFailure } from "../../domain/registration";
 import { toMaterial } from "../../domain/to-material";
-import type { SourceLine } from "../../domain/to-source-lines";
 import type { PageReading } from "../../durable-object/save-page-readings";
 import { reportFailedAnswer } from "../report-failed-answer";
 
@@ -206,10 +205,9 @@ const readImagePages = async (
             new Map([
               ...images.map((image, index): [number, Reading] => [
                 image.position,
-                toImageReading(
-                  { first: [answers[index * 2]], second: [answers[index * 2 + 1]] },
-                  image.lines,
-                ),
+                toImageReading(image, [
+                  { first: answers[index * 2], second: answers[index * 2 + 1] },
+                ]),
               ]),
               ...longFiles.map((file, index): [number, Reading] => [
                 file.position,
@@ -228,20 +226,24 @@ const readLongFile = async (
   askAll: AskAll,
 ): R.ResultAsync<Reading, ReadingHalt> => {
   if (file.pageCount > maximumPagesPerFile) return R.succeed(toUnread("unreadable"));
-  const requests = Array.from(
+  const ranges = Array.from(
     { length: Math.ceil(file.pageCount / maximumPagesPerCall) },
-    (_, index) =>
-      toRequest(file, {
-        first: index * maximumPagesPerCall + 1,
-        last: Math.min((index + 1) * maximumPagesPerCall, file.pageCount),
-      }),
+    (_, index): PageRange => ({
+      first: index * maximumPagesPerCall + 1,
+      last: Math.min((index + 1) * maximumPagesPerCall, file.pageCount),
+    }),
   );
+  const requests = ranges.map((range) => toRequest(file, range));
   return R.pipe(
     // 先に1回だけ聞いて、残りの頼みが、同じ PDF をキャッシュから読めるようにする
     askInTurn([requests.slice(0, 1), requests.slice(1), requests], askAll),
-    R.map(([opening = [], rest = [], second = []]) =>
-      toImageReading({ first: [...opening, ...rest], second }, file.lines),
-    ),
+    R.map(([opening = [], rest = [], second = []]) => {
+      const first = [...opening, ...rest];
+      return toImageReading(
+        file,
+        ranges.map((range, index) => ({ range, first: first[index], second: second[index] })),
+      );
+    }),
   );
 };
 
@@ -269,9 +271,11 @@ const maximumPagesPerCall = 3;
 // 1回の入力が10万トークンを超えると、単価が5倍になる
 const maximumPagesPerFile = 30;
 
+type PageRange = { first: number; last: number };
+
 const toRequest = (
   { kind, mediaType, bytes, pageCount, position }: ImagePage,
-  pagesToRead?: { first: number; last: number },
+  pagesToRead?: PageRange,
 ): Request => ({
   source: {
     kind,
@@ -284,22 +288,27 @@ const toRequest = (
 });
 
 const toImageReading = (
-  { first, second }: { first: readonly Answered[]; second: readonly Answered[] },
-  lines: readonly SourceLine[],
+  { linesByPage }: ImagePage,
+  answers: readonly { range?: PageRange; first: Answered; second: Answered }[],
 ): Reading => {
-  if ([...first, ...second].includes(undefined)) return toUnread("unreadable");
-  const { rows, rejectedRows } = findImageRows(
-    first.map((answer, index) => ({
-      first: listMenuRows(answer),
-      second: listMenuRows(second[index]),
-    })),
-    lines,
+  const readings = answers.flatMap(({ range, first, second }): ImageReading[] =>
+    first === undefined || second === undefined
+      ? []
+      : [
+          {
+            first: first.map(({ row }) => row),
+            second: second.map(({ row }) => row),
+            lines: linesByPage.some((lines) => lines.length > 0)
+              ? linesByPage.slice((range?.first ?? 1) - 1, range?.last).flat()
+              : undefined,
+          },
+        ],
   );
+  if (readings.length < answers.length) return toUnread("unreadable");
+  const { rows, rejectedRows } = findImageRows(readings);
   if (rows.length > 0) return { failureReason: null, rows, rejectedRows };
   return toUnread(rejectedRows.length > 0 ? "value_rejected" : "unreadable");
 };
-
-const listMenuRows = (answer: Answered = []): MenuRow[] => answer.map(({ row }) => row);
 
 const toReading = (judgement: PageJudgement | undefined): Reading => {
   if (judgement === undefined) return toUnread("unreadable");

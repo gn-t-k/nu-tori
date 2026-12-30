@@ -34,6 +34,12 @@ describe("画像を2回読んだ行の照らし合わせ", () => {
     expect(keep(rows, rows)).toEqual(["見本丼 620", "見本ビール 150"]);
   });
 
+  test("区分の片方がもう片方を含めば、短いほうを残すこと", () => {
+    const [short, long] = [inSection("丼"), inSection("持ち帰り 丼")];
+    expect(keepRowsReadTwice([short], [long])[0]?.section).toBe("丼");
+    expect(keepRowsReadTwice([long], [short])[0]?.section).toBe("丼");
+  });
+
   test("区分が2回で違えば、空にすること", () => {
     expect(keepRowsReadTwice([inSection("丼")], [inSection("丼")])[0]?.section).toBe("丼");
     expect(keepRowsReadTwice([inSection("丼")], [inSection("麺")])[0]?.section).toBeNull();

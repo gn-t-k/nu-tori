@@ -60,7 +60,7 @@ const readContent = (
   if (isPdf(body)) return readPdfContent(body, opening);
   const mediaType = readImageMediaType(body);
   if (mediaType !== undefined) {
-    return readImageContent({ bytes: body, mediaType, pageCount: 1, lines: [] }, opening);
+    return readImageContent({ bytes: body, mediaType, pageCount: 1, linesByPage: [] }, opening);
   }
   const { hostname } = new URL(url);
   if (!opening.domains.some((domain) => isWithinDomain(hostname, domain))) {
@@ -78,7 +78,8 @@ const readPdfContent = (
     readPdfPages(pdf.slice()),
     R.andThen(async (pages) => {
       const reading = await composeTextReading(pages);
-      const lines = toSourceLines(pages);
+      const linesByPage = pages.map((page) => toSourceLines([page]));
+      const lines = linesByPage.flat();
       const isBroken = hasBrokenLetters(lines);
       return R.isFailure(reading) || isBroken
         ? readImageContent(
@@ -86,7 +87,7 @@ const readPdfContent = (
               bytes: pdf,
               mediaType: "application/pdf",
               pageCount: pages.length,
-              lines: isBroken ? lines : [],
+              linesByPage: isBroken ? linesByPage : [],
             },
             opening,
           )

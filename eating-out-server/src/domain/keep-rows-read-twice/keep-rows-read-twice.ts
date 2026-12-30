@@ -14,9 +14,18 @@ export const keepRowsReadTwice = (
       (other) => isSameItem(row.name, other.name) && toValuesKey(row) === toValuesKey(other),
     );
     if (same.length === 0) return [];
-    const isSectionSame = same.some(({ section }) => toKey(section) === toKey(row.section));
-    return [isSectionSame ? row : { ...row, section: null }];
+    return [{ ...row, section: findSharedSection(row, same) }];
   });
+};
+
+// 見出しをどこまで区分に書くかは読むたびに違うので、片方がもう片方を含めば、短いほうを取る
+const findSharedSection = ({ section }: MenuRow, same: readonly MenuRow[]): string | null => {
+  if (section === null) return null;
+  const key = toItemKey(section);
+  const others = same.flatMap((other) => other.section ?? []);
+  return others.some((other) => toItemKey(other).includes(key))
+    ? section
+    : (others.find((other) => toItemKey(other) !== "" && key.includes(toItemKey(other))) ?? null);
 };
 
 // 品名の細かな書き方は読むたびに違うが、頭の同じ品がほかにあれば、どちらの品の値かを決められない
