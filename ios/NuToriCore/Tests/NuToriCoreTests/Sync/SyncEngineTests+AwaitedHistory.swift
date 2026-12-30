@@ -219,6 +219,24 @@ extension SyncEngineTests {
             }
         }
 
+        @Suite("初回の取得の途中で、増えた種類だけを待っていたとき")
+        struct AwaitingOnlyAddedKinds {
+            @Test("変更の続きを、取り終えた位置から取りに行くこと")
+            func keepsPosition() async throws {
+                let transport = ClientTransportMock.sync(pullPages: [upToDatePage(60)])
+
+                _ = try await SyncEngine.fixture(
+                    store: .ok(
+                        state: .fixture(
+                            afterSequence: 60, readableKinds: [.meal, .weightRecord],
+                            awaitedHistory: .init(kinds: [.weightRecord], beforeSequence: nil))),
+                    transport: transport, readableKinds: [.meal, .weightRecord]
+                ).sync()
+
+                #expect(try transport.pullQueries.first?["afterSequence"] == "60")
+            }
+        }
+
         @Suite("変更の続きを取りに行けなかったとき")
         struct ForwardPullStopped {
             @Test("増えた種類を取りに行かず、待ったままにすること")

@@ -166,6 +166,38 @@ extension SyncEngineTests {
 
         @Suite("食事を取っているあいだに、体重を記録したとき")
         struct WrittenWhilePulling {
+            @Test("食事を取り始める前に記録しても、取り終えるのを待たずに送ること")
+            func pushesWriteAddedBeforeMeals() async throws {
+                let store = try SyncBoxMock<RecordCacheMock>.ok()
+                let record = try WeightRecord.manual(
+                    72.4, at: "2026-09-24T07:12:00+09:00", in: "Asia/Tokyo")
+                let writing = Mutex<PendingEntry?>(
+                    try PendingWeightRecordWrite.creating(record).entry())
+                let transport = ClientTransportMock.sync(
+                    pullPages: [lastChangesPage], historyPages: [weightPage] + mealPages(3),
+                    beforeAnswering: { request in
+                        if request.path?.hasPrefix("/v1/sync/changes") == true,
+                            let entry = writing.withLock({ $0.take() })
+                        {
+                            try await store.apply(SyncBoxResult(enqueuing: [entry]))
+                        }
+                    })
+
+                _ = try await SyncEngine.fixture(
+                    store: store, transport: transport, readableKinds: kinds
+                ).sync()
+
+                let paths = transport.requests.map {
+                    String(($0.request.path ?? "").prefix { $0 != "?" })
+                }
+                #expect(
+                    paths.prefix(4) == [
+                        "/v1/sync/history", "/v1/sync/changes", "/v1/sync/history",
+                        "/v1/sync/writes",
+                    ])
+                #expect(store.entries.isEmpty)
+            }
+
             @Test("取り終えるのを待たずに送り、続きから取ること")
             func pushesBeforeFinishing() async throws {
                 let store = try SyncBoxMock<RecordCacheMock>.ok()

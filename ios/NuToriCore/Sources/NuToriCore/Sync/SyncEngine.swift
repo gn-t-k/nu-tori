@@ -258,6 +258,7 @@ public actor SyncEngine {
         collectingRejectionsIn rejectedWrites: inout [RejectedWrite]
     ) async throws -> Round {
         var awaitingPullWriteIds: [UUID] = []
+        let writeIdsAtStart = Set(try await store.pendingEntries().map(\.writeId))
         if let stop = try await pushPendingWrites(
             collectingRejectionsIn: &rejectedWrites, awaitingPullIn: &awaitingPullWriteIds)
         {
@@ -274,7 +275,9 @@ public actor SyncEngine {
                 try await store.apply(SyncBoxResult(resolvedWriteIds: awaitingPullWriteIds))
             }
         }
-        if let interruption = try await pullAwaitedHistory() {
+        if let interruption = try await pullAwaitedHistory(
+            interruptedByWritesNotIn: writeIdsAtStart)
+        {
             return interruption
         }
         if try await store.syncState()?.hasCompletedInitialPull == false,
@@ -331,11 +334,12 @@ public actor SyncEngine {
         }
     }
 
-    private func pullAwaitedHistory() async throws -> Round? {
+    private func pullAwaitedHistory(
+        interruptedByWritesNotIn writeIdsAtStart: Set<UUID>
+    ) async throws -> Round? {
         guard var state = try await store.syncState(), state.awaitedHistory != nil else {
             return nil
         }
-        let writeIdsAtStart = Set(try await store.pendingEntries().map(\.writeId))
         return try await showingHeldAtEnd {
             var recentPageCount = 0
             while state.awaitedHistory != nil {

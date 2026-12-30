@@ -92,7 +92,7 @@ public struct SyncState: Sendable, Equatable {
 
     func pulled(_ page: SyncHistoryPage) -> SyncState {
         SyncState(
-            afterSequence: awaitsKindsNeededOnEveryDay && awaitedHistory?.beforeSequence == nil
+            afterSequence: startsInitialPull
                 ? page.newestSequence : afterSequence,
             hasCompletedInitialPull: hasCompletedInitialPull,
             readableKinds: readableKinds,
@@ -101,6 +101,11 @@ public struct SyncState: Sendable, Equatable {
             completeFrom: nextHistoryKinds.contains(where: \.belongsToMealOrConversation)
                 ? page.completeFrom ?? completeFrom : nil
         )
+    }
+
+    private var startsInitialPull: Bool {
+        !hasCompletedInitialPull
+            && awaitedHistory == AwaitedHistory(kinds: readableKinds, beforeSequence: nil)
     }
 
     private func awaitedHistory(after page: SyncHistoryPage) -> AwaitedHistory? {
