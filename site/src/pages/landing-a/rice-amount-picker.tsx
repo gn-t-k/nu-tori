@@ -29,14 +29,17 @@ export const RiceAmountPicker = () => {
             <p class="lp-breakdown-total">
               <span>{dish}</span>
               <span>
-                <b>{appText.number(rows.reduce((total, { kcal }) => total + kcal, 0))}</b> kcal
+                <b data-roll>{appText.number(rows.reduce((total, { kcal }) => total + kcal, 0))}</b>{" "}
+                kcal
               </span>
             </p>
             <ul>
               {rows.map(({ name, grams, kcal }) => (
                 <li>
                   <span>{name}</span>
-                  <span class="app-secondary">{appText.grams(grams)}</span>
+                  <span class="app-secondary" data-roll>
+                    {appText.grams(grams)}
+                  </span>
                   <svg
                     viewBox={`0 0 ${highestKcal} 1`}
                     preserveAspectRatio="none"
@@ -44,7 +47,7 @@ export const RiceAmountPicker = () => {
                   >
                     <rect width={kcal} height="1" />
                   </svg>
-                  <span>{appText.kcal(kcal)}</span>
+                  <span data-roll>{appText.kcal(kcal)}</span>
                 </li>
               ))}
             </ul>
