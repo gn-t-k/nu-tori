@@ -2,7 +2,7 @@ import { AppChevron } from "./app-chevron";
 import { breakAtPhrases } from "../../break-at-phrases";
 
 export const AppPersonalNotes = () => (
-  <div class="app app-timeline">
+  <div class="app app-screen app-timeline">
     <p class="app-bubble">{breakAtPhrases("夕飯は|コンビニが|多いんだけど|何が|いい？")}</p>
     <div class="app-remembered">
       <span>{breakAtPhrases("焼き魚と|おにぎりに、|サラダを|足すのは|どうでしょう。")}</span>

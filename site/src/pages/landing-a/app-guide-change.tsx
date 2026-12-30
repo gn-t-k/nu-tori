@@ -7,7 +7,7 @@ export const AppGuideChange = () => {
   const { previousGuideKcal, guideKcal, guidePfcG, previousExpenditureKcal, expenditureKcal } =
     exampleGuideChange;
   return (
-    <div class="app app-card">
+    <div class="app-card">
       <b>1日の目安が変わりました</b>
       <p class="app-guide-kcal">
         <span>{appText.kcal(guideKcal)}</span>
