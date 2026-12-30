@@ -1,4 +1,4 @@
-import { weightKilograms } from "../../shared/accepted-ranges.json";
+import { weightKilograms } from "../../../../shared/accepted-ranges.json";
 import { connectHost, isObject } from "./connect-host";
 import { formatWeight, parseWeightInput, stepWeight } from "./parse-weight-input";
 

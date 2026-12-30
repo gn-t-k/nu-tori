@@ -1,8 +1,8 @@
 import { isAPIError } from "better-auth/api";
 import { type Context, Hono } from "hono";
 import { csrf } from "hono/csrf";
-import { createPluginAuthentication } from "../../auth/create-plugin-authentication";
-import { pluginPaths } from "../../auth/plugin-paths";
+import { createPluginAuthentication } from "../../auth/plugin/create-plugin-authentication";
+import { pluginPaths } from "../../auth/plugin/plugin-paths";
 import { currentTermsVersion } from "../../terms-agreement/domain/terms-version";
 import { recordFirstSignIn } from "../record-first-sign-in";
 import { readSignedOAuthQuery } from "./read-signed-oauth-query";

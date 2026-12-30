@@ -1,5 +1,5 @@
 import { index, integer, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
-import { authenticationTables, date } from "./authentication-tables";
+import { authenticationTables, date } from "../authentication-tables";
 
 const { user } = authenticationTables;
 

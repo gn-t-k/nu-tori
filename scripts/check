@@ -1030,16 +1030,16 @@ check_server() {
 
     step "型検査（tsc）"
     (cd "$server" && pnpm exec tsc)
-    (cd "$server" && pnpm exec tsc -p weight-card)
+    (cd "$server" && pnpm exec tsc -p src/plugin/weight-card)
 
-    step "体重の入力カードが、weight-card/ から束ねたものと合っているか"
-    local card card_path="$server/src/plugin/mcp/weight-card.html"
+    step "体重の入力カードが、もとのファイルから束ねたものと合っているか"
+    local card card_path="$server/src/plugin/weight-card/bundled-weight-card.html"
     card="$(cd "$server" && pnpm exec tsx scripts/print-weight-card.ts)"
     if $fix; then
         echo "$card" > "$card_path"
     fi
     if ! diff -u "$card_path" - <<< "$card"; then
-        echo "server/src/plugin/mcp/weight-card.html が古い。scripts/check server --fix で書き出し直す" >&2
+        echo "server/src/plugin/weight-card/bundled-weight-card.html が古い。scripts/check server --fix で書き出し直す" >&2
         return 1
     fi
 

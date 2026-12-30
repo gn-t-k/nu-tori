@@ -1,4 +1,4 @@
-import { weightKilograms } from "../../shared/accepted-ranges.json";
+import { weightKilograms } from "../../../../shared/accepted-ranges.json";
 
 export const parseWeightInput = (input: string): number | undefined => {
   const normalized = input

@@ -2,7 +2,7 @@ import { createRoute, OpenAPIHono, z } from "@hono/zod-openapi";
 import { R } from "@praha/byethrow";
 import { match } from "ts-pattern";
 import { createAuthentication } from "../../auth/create-authentication";
-import { deletePluginAuthorizations } from "../../auth/delete-plugin-authorizations";
+import { deletePluginAuthorizations } from "../../auth/plugin/delete-plugin-authorizations";
 import { verifyAppleServerNotification } from "../../auth/verify-apple-server-notification";
 import { deleteAccount } from "../../domain/delete-account";
 import { createAccountDeletionSteps } from "../create-account-deletion-steps";

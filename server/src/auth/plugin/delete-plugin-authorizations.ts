@@ -1,6 +1,6 @@
 import { eq, sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/d1";
-import { authenticationTables } from "./authentication-tables";
+import { authenticationTables } from "../authentication-tables";
 import { pluginAuthenticationTables } from "./plugin-authentication-tables";
 
 const { oauthAccessToken, oauthConsent, oauthRefreshToken, pluginSession } =

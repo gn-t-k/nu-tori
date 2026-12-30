@@ -178,7 +178,7 @@
   // ../shared/accepted-ranges.json
   var weightKilograms = { minimum: 20, maximum: 300 };
 
-  // weight-card/connect-host.ts
+  // src/plugin/weight-card/connect-host.ts
   var connectHost = (onNotification) => {
     const pending = /* @__PURE__ */ new Map();
     let lastRequestId = 0;
@@ -231,7 +231,7 @@
   };
   var isObject = (value) => typeof value === "object" && value !== null;
 
-  // weight-card/parse-weight-input.ts
+  // src/plugin/weight-card/parse-weight-input.ts
   var parseWeightInput = (input) => {
     const normalized = input.normalize("NFKC").trim().replace(/\s*kg$/iu, "").replace(/[,、。]/u, ".");
     if (!/^\d+(\.\d*)?$/u.test(normalized)) {
@@ -248,7 +248,7 @@
   var isAccepted = (weight) => weightKilograms.minimum <= weight && weight <= weightKilograms.maximum;
   var roundToStep = (weight) => Math.round(weight * 10) / 10;
 
-  // weight-card/weight-card.ts
+  // src/plugin/weight-card/weight-card.ts
   var reminderRequest = "毎朝、体重を聞いて nu-tori に記録する定期タスクを作って";
   var findElement = (id, elementType) => {
     const element = document.getElementById(id);

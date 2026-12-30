@@ -43,10 +43,10 @@ nu-tori のサーバー。TypeScript で書き、Cloudflare で動かす（ADR-0
 
 - 認証は Better Auth に任せる（ADR-0019）。Better Auth の表は D1 の中の認証の置き場に閉じ、ほかの表と Durable Object はアカウント ID だけを見る
 - Better Auth の HTTP の口（`/api/auth/*`）は出さない。受け口の経路から Better Auth の `api` と `$context` を呼ぶ。経路をスキーマつきで OpenAPI の文書に載せ、Apple の識別子を返す口（アカウントの一覧など）を出さないため
-- 例外は、Claude や ChatGPT がつなぐ OAuth の認可サーバー（`/plugin/*` と `/.well-known/*`、ADR-0019）。アプリとは別の Better Auth（`src/auth/create-plugin-authentication-options/`）で、出す経路は `src/http/plugin-routes/plugin-routes.ts` に並べたものだけ
+- 例外は、Claude や ChatGPT がつなぐ OAuth の認可サーバー（`/plugin/*` と `/.well-known/*`、ADR-0019）。アプリとは別の Better Auth（`src/auth/plugin/`）で、出す経路は `src/http/plugin-routes/plugin-routes.ts` に並べたものだけ
   - Web のセッションは `pluginSession` に置き、`session` と混ぜない。アプリの口は `session` の行のトークンなら何でも受けるため
   - 許しを取り消す口を足すときは `deletePluginAuthorizations` を通す
-  - 体重の入力カードは `weight-card/` を直す。`src/plugin/mcp/weight-card.html` は書き出したもの
+  - 体重の入力カードは `src/plugin/weight-card/` を直す。`bundled-weight-card.html` は書き出したもの
 
 ## 身体データ
 

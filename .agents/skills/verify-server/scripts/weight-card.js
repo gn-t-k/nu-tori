@@ -8,7 +8,7 @@ const { mkdirSync, readFileSync } = require("node:fs");
 const { join } = require("node:path");
 const { chromium } = require("playwright");
 
-const card = readFileSync(join(__dirname, "../../../../server/src/plugin/mcp/weight-card.html"), "utf8");
+const card = readFileSync(join(__dirname, "../../../../server/src/plugin/weight-card/bundled-weight-card.html"), "utf8");
 const outputDirectory = process.argv[2];
 if (outputDirectory === undefined) {
   console.error("使い方: weight-card.js <画像を置くフォルダ>");

@@ -1,7 +1,7 @@
 import { makeSignature } from "better-auth/crypto";
 import { Hono } from "hono";
 import { setCookie } from "hono/cookie";
-import { createPluginAuthentication } from "../../auth/create-plugin-authentication";
+import { createPluginAuthentication } from "../../auth/plugin/create-plugin-authentication";
 import { findAppleSub } from "../../auth/find-apple-sub";
 import { authenticateAccount } from "../authenticate-account";
 import { requireE2eAccess } from "../e2e-access";

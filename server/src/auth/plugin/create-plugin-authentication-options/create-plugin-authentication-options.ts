@@ -4,9 +4,9 @@ import { captureException } from "@sentry/cloudflare";
 import type { BetterAuthOptions } from "better-auth";
 import { isAPIError } from "better-auth/api";
 import { jwt } from "better-auth/plugins";
-import { generateRecordId } from "../../domain/record-id";
-import { createAppleClientSecret } from "../create-apple-client-secret";
-import { createPlaceholderUser } from "../create-placeholder-user";
+import { generateRecordId } from "../../../domain/record-id";
+import { createAppleClientSecret } from "../../create-apple-client-secret";
+import { createPlaceholderUser } from "../../create-placeholder-user";
 import {
   fetchClientMetadataResource,
   isAllowedClientMetadataUrl,

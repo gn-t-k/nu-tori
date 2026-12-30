@@ -5,11 +5,11 @@ import { setUser } from "@sentry/cloudflare";
 import { APIError } from "better-auth/api";
 import type { Context } from "hono";
 import { z } from "zod";
-import { createPluginAuthentication } from "../../auth/create-plugin-authentication";
-import { hasPluginConsent } from "../../auth/has-plugin-consent";
-import { pluginPaths } from "../../auth/plugin-paths";
-import { pluginScopes } from "../../auth/plugin-scopes";
-import { resolvePublicOrigin } from "../../auth/resolve-public-origin";
+import { createPluginAuthentication } from "../../auth/plugin/create-plugin-authentication";
+import { hasPluginConsent } from "../../auth/plugin/has-plugin-consent";
+import { pluginPaths } from "../../auth/plugin/plugin-paths";
+import { pluginScopes } from "../../auth/plugin/plugin-scopes";
+import { resolvePublicOrigin } from "../../auth/plugin/resolve-public-origin";
 import { createPluginMcpServer } from "../../plugin/create-plugin-mcp-server";
 
 export const servePluginMcp = (

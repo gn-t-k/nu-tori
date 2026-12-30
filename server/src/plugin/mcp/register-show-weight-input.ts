@@ -23,7 +23,7 @@ export const registerShowWeightInput = (server: McpServer, context: ToolContext)
     },
     async ({ href }) => {
       // OpenAPI の文書を書き出す Node は .html を読み込めないので、ここで読む
-      const { default: text } = await import("./weight-card.html");
+      const { default: text } = await import("../weight-card/bundled-weight-card.html");
       return {
         contents: [
           { uri: href, mimeType: "text/html;profile=mcp-app", text, _meta: weightCardMeta },

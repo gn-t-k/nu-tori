@@ -1,7 +1,7 @@
 import { env } from "cloudflare:workers";
 import { decodeJwt } from "jose";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import { createPluginAuthentication } from "../../auth/create-plugin-authentication";
+import { createPluginAuthentication } from "../../auth/plugin/create-plugin-authentication";
 import { mockExchangeAppleAuthorizationCodeOk } from "../../auth/exchange-apple-authorization-code/exchange-apple-authorization-code.mock";
 import { mockRevokeAppleRefreshTokenOk } from "../../auth/revoke-apple-refresh-token/revoke-apple-refresh-token.mock";
 import { signAppleServerNotification } from "../../auth/testing";

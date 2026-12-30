@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { build } from "esbuild";
 
 const bundled = await build({
-  entryPoints: ["weight-card/weight-card.ts"],
+  entryPoints: ["src/plugin/weight-card/weight-card.ts"],
   bundle: true,
   format: "iife",
   target: "es2022",
@@ -14,7 +14,7 @@ if (/<\/script|<!--/iu.test(script)) {
   throw new Error("カードのスクリプトに、HTML を閉じる文字列がある");
 }
 const placeholder = "/* script */";
-const template = readFileSync("weight-card/weight-card.html", "utf8");
+const template = readFileSync("src/plugin/weight-card/weight-card.html", "utf8");
 if (!template.includes(placeholder)) {
   throw new Error(`weight-card.html に ${placeholder} が無い`);
 }

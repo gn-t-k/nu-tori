@@ -1,5 +1,5 @@
 import { html } from "hono/html";
-import { pluginPaths } from "../../auth/plugin-paths";
+import { pluginPaths } from "../../auth/plugin/plugin-paths";
 import type { PluginPage } from "./respond-plugin-page";
 
 export const renderSignInPage = ({
