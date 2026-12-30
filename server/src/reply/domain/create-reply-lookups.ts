@@ -2,6 +2,7 @@ import { computeCalendarDayInTimeZone } from "../../domain/compute-calendar-day-
 import type { RecordKindStores } from "../../domain/record-kind-stores";
 import { searchMeals } from "../../meal/domain/search-meals";
 import { summarizeIntake } from "../../meal/domain/summarize-intake";
+import { summarizeNutrients } from "../../meal/domain/summarize-nutrients";
 import type { SentText } from "../../sent-text/domain/sent-text";
 import { readDailyWeights } from "../../weight-trend/domain/read-daily-weights";
 import { summarizeWeightHistory } from "../../weight-trend/domain/summarize-weight-history";
@@ -21,6 +22,8 @@ export const createReplyLookups = (
   searchMeals: (query) => searchMeals(stores, query, sentAt),
   summarizeIntake: (query) =>
     summarizeIntake(stores, query, computeCalendarDayInTimeZone(sentAt, timeZone)),
+  summarizeNutrients: (query) =>
+    summarizeNutrients(stores, query, computeCalendarDayInTimeZone(sentAt, timeZone)),
   readWeightHistory: (query) =>
     summarizeWeightHistory(readDailyWeights(stores.weightRecord), query),
   findShopItems:

@@ -2,9 +2,11 @@ import type Anthropic from "@anthropic-ai/sdk";
 import { z } from "zod";
 import { addDays } from "../../../domain/add-days";
 import { isCalendarDay } from "../../../domain/is-calendar-day";
+import { summarizedNutrientNames } from "../../../meal/domain/summarize-nutrients";
 import { renderIntakeSummary } from "../../domain/render-intake-summary";
 import { renderMealSearchResult } from "../../domain/render-meal-search-result";
 import { renderWeightHistory } from "../../domain/render-weight-history";
+import { renderNutrientSummary } from "../../domain/render-nutrient-summary";
 import { renderShopItems } from "../../domain/render-shop-items";
 import type { ReplyLookups } from "../../domain/reply-lookups";
 
@@ -102,6 +104,20 @@ const recordTools = [
       })
       .refine(isListableByDay, "day で区切るのは31日まで"),
     lookUp: ({ summarizeIntake }, query) => renderIntakeSummary(summarizeIntake(query)),
+  }),
+  defineReplyTool({
+    name: "summarize_nutrients",
+    description:
+      "この人がとったミネラル・ビタミン・食物繊維・食塩などの1日平均を、国の基準の量、多くとれた料理と一緒に返す。その栄養が足りているか、何からとれているか、1週間より長い期間の量、記録の値に無い種類の量を尋ねられたときに使う。",
+    input: z.object({
+      days: summarizedDaysSchema,
+      nutrients: z
+        .array(z.enum(summarizedNutrientNames))
+        .describe(
+          "調べる栄養。尋ねられたものだけ。「ビタミン」のように広く尋ねられたら、当てはまるものを全部",
+        ),
+    }),
+    lookUp: ({ summarizeNutrients }, query) => renderNutrientSummary(summarizeNutrients(query)),
   }),
   defineReplyTool({
     name: "read_weight_history",

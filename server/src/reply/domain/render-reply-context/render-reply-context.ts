@@ -18,6 +18,7 @@ import type {
   SupplementaryNutrientName,
 } from "../reply-context";
 import { dishScreenSupplementaryNutrientNames } from "../dish-screen-supplementary-nutrient-names";
+import { supplementaryNutrientFormats } from "../supplementary-nutrient-formats";
 import { maintenanceBandKg } from "../../../goal/domain/maintenance-band-kg";
 import { paceWindowDays } from "../../../goal/domain/pace-window-days";
 import { maximumWeeklyChangeKcal } from "../../../daily-guide/domain/maximum-weekly-change-kcal";
@@ -345,20 +346,4 @@ const formatSupplementaryNutrients = ({
       }),
     ...(unknownLabels.length === 0 ? [] : [`不明（${unknownLabels.join("・")}）`]),
   ].join("、");
-};
-
-const supplementaryNutrientFormats: Readonly<
-  Record<SupplementaryNutrientName, { label: string; fractionDigits: number }>
-> = {
-  fiber_g: { label: "食物繊維", fractionDigits: 1 },
-  salt_equivalent_g: { label: "食塩相当量", fractionDigits: 1 },
-  calcium_mg: { label: "カルシウム", fractionDigits: 0 },
-  iron_mg: { label: "鉄", fractionDigits: 1 },
-  potassium_mg: { label: "カリウム", fractionDigits: 0 },
-  magnesium_mg: { label: "マグネシウム", fractionDigits: 0 },
-  vitamin_a_ug: { label: "ビタミンA", fractionDigits: 0 },
-  vitamin_b1_mg: { label: "ビタミンB1", fractionDigits: 2 },
-  vitamin_b2_mg: { label: "ビタミンB2", fractionDigits: 2 },
-  vitamin_c_mg: { label: "ビタミンC", fractionDigits: 0 },
-  vitamin_d_ug: { label: "ビタミンD", fractionDigits: 1 },
 };

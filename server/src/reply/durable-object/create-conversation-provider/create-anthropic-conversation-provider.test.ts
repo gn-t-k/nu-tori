@@ -588,9 +588,12 @@ describe("Anthropic の読み分けと返事の提供元", () => {
             body: expect.objectContaining({
               model: "claude-sonnet-5-5",
               thinking: { type: "adaptive" },
-              tools: ["search_meals", "summarize_intake", "read_weight_history"].map((name) =>
-                expect.objectContaining({ name, strict: true }),
-              ),
+              tools: [
+                "search_meals",
+                "summarize_intake",
+                "summarize_nutrients",
+                "read_weight_history",
+              ].map((name) => expect.objectContaining({ name, strict: true })),
               metadata: { user_id: hashOfAccount1 },
               stream: true,
               output_config: expect.objectContaining({
@@ -620,7 +623,7 @@ describe("Anthropic の読み分けと返事の提供元", () => {
 
         expect(requests[0]?.body).toMatchObject({
           system: expect.stringContaining("find_shop_items"),
-          tools: [{}, {}, {}, { name: "find_shop_items", strict: true }],
+          tools: [{}, {}, {}, {}, { name: "find_shop_items", strict: true }],
         });
       });
 
@@ -831,6 +834,27 @@ describe("Anthropic の読み分けと返事の提供元", () => {
             messages: [{}, {}, { content: [{ content: "この期間に食事の記録は無い" }] }],
           });
           expect(summarizeIntake.mock.calls).toEqual([[{ days: august, by: "day" }]]);
+        });
+
+        test("ビタミンやミネラルのまとめを、AI の渡した期間と栄養で調べて返すこと", async () => {
+          const summarizeNutrients = vi.fn<ReplyLookups["summarizeNutrients"]>(() => ({
+            recordedDayCount: 0,
+            averagedDayCount: 0,
+            nutrients: [],
+          }));
+
+          expect(
+            await readResultOf(
+              "summarize_nutrients",
+              { days: august, nutrients: ["iron_mg"] },
+              { summarizeNutrients },
+            ),
+          ).toMatchObject({
+            messages: [{}, {}, { content: [{ content: "この期間に食事の記録は無い" }] }],
+          });
+          expect(summarizeNutrients.mock.calls).toEqual([
+            [{ days: august, nutrients: ["iron_mg"] }],
+          ]);
         });
 
         test("体重の移り変わりを、AI の渡した期間と区切りで調べて返すこと", async () => {
@@ -1388,6 +1412,7 @@ const failLookingUp = (): never => {
 const noLookups: ReplyLookups = {
   searchMeals: failLookingUp,
   summarizeIntake: failLookingUp,
+  summarizeNutrients: failLookingUp,
   readWeightHistory: failLookingUp,
   findShopItems: undefined,
 };
