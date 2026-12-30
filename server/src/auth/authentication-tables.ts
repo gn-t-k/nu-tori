@@ -8,7 +8,7 @@ import {
 } from "drizzle-orm/sqlite-core";
 
 // Better Auth は D1 の日時を ISO 8601 の文字列で書く。移行では DATE の型で作っている
-const date = customType<{ data: Date; driverData: string }>({
+export const date = customType<{ data: Date; driverData: string }>({
   dataType: () => "DATE",
   toDriver: (value) => value.toISOString(),
   fromDriver: (value) => new Date(value),

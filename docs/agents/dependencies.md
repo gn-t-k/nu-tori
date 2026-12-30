@@ -72,6 +72,6 @@
 
 ## npm の依存ごとの注意
 
-- Better Auth は 1.x の中でも中核の表を変えたことがある。`server/src/auth/create-authentication-options/create-authentication-options.test.ts` が落ちたら、変更履歴で表の変更を確かめ、`server/d1-migrations/` に移行を足し、`server/src/auth/authentication-tables.ts` の宣言も合わせる（`server/AGENTS.md` の「DB」）。列の型の違いと、今ある列に付ける索引（列ごとの `index: true`）の抜けは、Better Auth が警告を出すだけなので、テストでは落ちない
+- Better Auth は 1.x の中でも中核の表を変えたことがある。`server/src/auth/create-authentication-options/create-authentication-options.test.ts` か `server/src/auth/create-plugin-authentication-options/create-plugin-authentication-options.test.ts` が落ちたら、変更履歴で表の変更を確かめ、`server/d1-migrations/` に移行を足し、`server/src/auth/authentication-tables.ts` か `server/src/auth/plugin-authentication-tables.ts` の宣言も合わせる（`server/AGENTS.md` の「DB」）。列の型の違いと、今ある列に付ける索引（列ごとの `index: true`）の抜けは、Better Auth が警告を出すだけなので、テストでは落ちない
 - `@praha/byethrow-docs` の `init claude` は動かした場所の `.claude/skills/byethrow/SKILL.md` に書き出し、リポジトリ直下ではリンクをたどって手直しした SKILL.md を上書きするので、動かさない
 - `@peculiar/x509` は、中で使う tsyringe が `reflect-metadata` の polyfill を求めるので、`server/src/app-store/peculiar-x509.ts` が先に読み込む。上げて tsyringe を使わなくなったら、`reflect-metadata` と、その中継ぎのファイルを外す

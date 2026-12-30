@@ -43,6 +43,10 @@ nu-tori のサーバー。TypeScript で書き、Cloudflare で動かす（ADR-0
 
 - 認証は Better Auth に任せる（ADR-0019）。Better Auth の表は D1 の中の認証の置き場に閉じ、ほかの表と Durable Object はアカウント ID だけを見る
 - Better Auth の HTTP の口（`/api/auth/*`）は出さない。受け口の経路から Better Auth の `api` と `$context` を呼ぶ。経路をスキーマつきで OpenAPI の文書に載せ、Apple の識別子を返す口（アカウントの一覧など）を出さないため
+- 例外は、Claude や ChatGPT がつなぐ OAuth の認可サーバー（`/plugin/*` と `/.well-known/*`、ADR-0019）。アプリとは別の Better Auth（`src/auth/create-plugin-authentication-options/`）で、出す経路は `src/http/plugin-routes/plugin-routes.ts` に並べたものだけ。`SERVES_PLUGIN` が `"true"` の環境でだけ開く
+  - Web のセッションは `pluginSession` に置き、`session` と混ぜない。アプリの口は `session` の行のトークンなら何でも受けるため
+  - アクセストークンは期限まで署名が通るので、`/plugin/mcp` は要求のたびに同意（`oauthConsent`）が残っているかを見る。許しを取り消す口を足すときは `deletePluginAuthorizations` を通す
+  - つなぐ相手を足すときは、`src/auth/fetch-client-metadata-resource/` の許すホストに足す
 
 ## 身体データ
 

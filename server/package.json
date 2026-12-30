@@ -9,7 +9,11 @@
   },
   "dependencies": {
     "@anthropic-ai/sdk": "1.25.0",
+    "@better-auth/cimd": "1.7.32",
+    "@better-auth/mcp": "1.7.32",
+    "@better-auth/oauth-provider": "1.7.32",
     "@hono/zod-openapi": "1.7.0",
+    "@modelcontextprotocol/server": "2.6.0",
     "@peculiar/x509": "3.1.0",
     "@praha/byethrow": "0.13.0",
     "@praha/error-factory": "1.4.1",

@@ -12,7 +12,7 @@ export const exchangeAppleAuthorizationCode = async (
     method: "POST",
     body: new URLSearchParams({
       client_id: apple.APPLE_BUNDLE_ID,
-      client_secret: await createAppleClientSecret(apple),
+      client_secret: await createAppleClientSecret(apple, apple.APPLE_BUNDLE_ID),
       code: authorizationCode,
       grant_type: "authorization_code",
     }),
