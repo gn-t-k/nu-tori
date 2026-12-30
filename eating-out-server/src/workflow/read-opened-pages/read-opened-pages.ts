@@ -5,13 +5,14 @@ import { isRememberedRow } from "../../domain/check-menu-rows";
 import { composeCorrections } from "../../domain/compose-corrections";
 import { composeReadingChunks, type ReadingChunk } from "../../domain/compose-reading-chunks";
 import { judgeReadRows, type PageJudgement } from "../../domain/judge-read-rows";
-import { keepRowsReadTwice } from "../../domain/keep-rows-read-twice";
+import { findImageRows } from "../../domain/find-image-rows";
 import { mapConcurrently } from "../../domain/map-concurrently";
 import type { AiAnswer, ReadingRequest } from "../../domain/menu-researcher";
 import type { MenuRow } from "../../domain/menu-row";
 import { parseWrittenRow, type WrittenRow } from "../../domain/parse-written-row";
 import type { SourceFailure } from "../../domain/registration";
 import { toMaterial } from "../../domain/to-material";
+import type { SourceLine } from "../../domain/to-source-lines";
 import type { PageReading } from "../../durable-object/save-page-readings";
 import { reportFailedAnswer } from "../report-failed-answer";
 
@@ -66,18 +67,19 @@ export const readOpenedPages = async (
 const maximumConcurrentCalls = 4;
 
 type NumberedRow = { page: number; row: MenuRow };
-type AskAll = (requests: readonly Request[]) => R.ResultAsync<NumberedRow[][], ReadingHalt>;
+// 断られたり途中で切れたりした答えは undefined
+type Answered = NumberedRow[] | undefined;
+type AskAll = (requests: readonly Request[]) => R.ResultAsync<Answered[], ReadingHalt>;
 
-// 断られたり途中で切れたりした答えは、行が無かったものとして、ほかの束を読み続ける
-const toRows = (answer: AiAnswer<WrittenRow[]>): R.Result<NumberedRow[], ReadingHalt> =>
+const toRows = (answer: AiAnswer<WrittenRow[]>): R.Result<Answered, ReadingHalt> =>
   match(answer)
-    .returnType<R.Result<NumberedRow[], ReadingHalt>>()
+    .returnType<R.Result<Answered, ReadingHalt>>()
     .with({ result: "answered" }, ({ value }) =>
       R.succeed(value.flatMap((written) => parseWrittenRow(written) ?? [])),
     )
     .with({ result: "unusable" }, ({ errorType }) => {
       reportFailedAnswer(errorType);
-      return R.succeed([]);
+      return R.succeed(undefined);
     })
     .with({ result: "stopped" }, { result: "failed" }, (halt) => R.fail(halt))
     .exhaustive();
@@ -103,7 +105,7 @@ const readTextPages = async (
         })),
       ),
       R.map((answers) =>
-        answers.flatMap((rows, index) => {
+        answers.flatMap((rows = [], index) => {
           const chunk = requests[index]?.chunk;
           return rows.flatMap((row) =>
             chunk?.pages.includes(row.page) === true ? [{ ...row, chunk }] : [],
@@ -186,32 +188,118 @@ const removeSpaces = (text: string): string => text.replaceAll(/\s/gu, "");
 const readImagePages = async (
   pages: readonly ImagePage[],
   askAll: AskAll,
-): R.ResultAsync<Map<number, Reading>, ReadingHalt> =>
-  R.pipe(
-    askAll(
-      pages.flatMap(({ position, mediaType, bytes }) => {
-        const request: Request = { source: { kind: "image", page: position, mediaType, bytes } };
-        return [request, request];
-      }),
-    ),
-    R.map(
-      (answers) =>
-        new Map(
-          pages.map(({ position }, index) => {
-            const [first = [], second = []] = answers
-              .slice(index * 2, index * 2 + 2)
-              .map((rows) => rows.map(({ row }) => row));
-            const rows = keepRowsReadTwice(first, second);
-            return [
-              position,
-              rows.length > 0
-                ? { failureReason: null, rows, rejectedRows: [] }
-                : toUnread(first.length > 0 ? "value_rejected" : "unreadable"),
-            ];
+): R.ResultAsync<Map<number, Reading>, ReadingHalt> => {
+  const longFiles = pages.filter(({ pageCount }) => pageCount > maximumPagesPerCall);
+  const images = pages.filter(({ pageCount }) => pageCount <= maximumPagesPerCall);
+  return R.pipe(
+    askAll(images.flatMap((image) => [toRequest(image), toRequest(image)])),
+    R.andThen(async (answers) =>
+      R.pipe(
+        R.sequence(
+          await mapConcurrently(longFiles, {
+            limit: 1,
+            map: (file) => readLongFile(file, askAll),
           }),
         ),
+        R.map(
+          (readings) =>
+            new Map([
+              ...images.map((image, index): [number, Reading] => [
+                image.position,
+                toImageReading(
+                  { first: [answers[index * 2]], second: [answers[index * 2 + 1]] },
+                  image.lines,
+                ),
+              ]),
+              ...longFiles.map((file, index): [number, Reading] => [
+                file.position,
+                readings[index] ?? toUnread("unreadable"),
+              ]),
+            ]),
+        ),
+      ),
     ),
   );
+};
+
+// 品の多い PDF を1回で書き出させると、答えが途中で切れるので、何枚かずつ読ませる
+const readLongFile = async (
+  file: ImagePage,
+  askAll: AskAll,
+): R.ResultAsync<Reading, ReadingHalt> => {
+  if (file.pageCount > maximumPagesPerFile) return R.succeed(toUnread("unreadable"));
+  const requests = Array.from(
+    { length: Math.ceil(file.pageCount / maximumPagesPerCall) },
+    (_, index) =>
+      toRequest(file, {
+        first: index * maximumPagesPerCall + 1,
+        last: Math.min((index + 1) * maximumPagesPerCall, file.pageCount),
+      }),
+  );
+  return R.pipe(
+    // 先に1回だけ聞いて、残りの頼みが、同じ PDF をキャッシュから読めるようにする
+    askInTurn([requests.slice(0, 1), requests.slice(1), requests], askAll),
+    R.map(([opening = [], rest = [], second = []]) =>
+      toImageReading({ first: [...opening, ...rest], second }, file.lines),
+    ),
+  );
+};
+
+// 使えない答えが1つでもあれば、その PDF は読めなかったことになるので、続きを頼まない
+const askInTurn = async (
+  turns: readonly (readonly Request[])[],
+  askAll: AskAll,
+): R.ResultAsync<readonly Answered[][], ReadingHalt> => {
+  const [requests, ...later] = turns;
+  if (requests === undefined) return R.succeed([]);
+  return R.pipe(
+    askAll(requests),
+    R.andThen((answers) =>
+      answers.includes(undefined)
+        ? R.succeed([answers])
+        : R.pipe(
+            askInTurn(later, askAll),
+            R.map((rest) => [answers, ...rest]),
+          ),
+    ),
+  );
+};
+
+const maximumPagesPerCall = 3;
+// 1回の入力が10万トークンを超えると、単価が5倍になる
+const maximumPagesPerFile = 30;
+
+const toRequest = (
+  { kind, mediaType, bytes, pageCount, position }: ImagePage,
+  pagesToRead?: { first: number; last: number },
+): Request => ({
+  source: {
+    kind,
+    mediaType,
+    bytes,
+    pageCount,
+    page: position,
+    ...(pagesToRead === undefined ? {} : { pagesToRead }),
+  },
+});
+
+const toImageReading = (
+  { first, second }: { first: readonly Answered[]; second: readonly Answered[] },
+  lines: readonly SourceLine[],
+): Reading => {
+  if ([...first, ...second].includes(undefined)) return toUnread("unreadable");
+  const { rows, rejectedRows } = findImageRows(
+    first.map((answer, index) => ({
+      first: listMenuRows(answer),
+      second: listMenuRows(second[index]),
+    })),
+    lines,
+  );
+  if (rows.length > 0) return { failureReason: null, rows, rejectedRows };
+  return toUnread(rejectedRows.length > 0 ? "value_rejected" : "unreadable");
+};
+
+const listMenuRows = (answer: Answered = []): MenuRow[] => answer.map(({ row }) => row);
 
 const toReading = (judgement: PageJudgement | undefined): Reading => {
   if (judgement === undefined) return toUnread("unreadable");

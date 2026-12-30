@@ -20,7 +20,14 @@ export type ReadingRequest = {
   shopName: string;
   source:
     | { kind: "text"; text: string }
-    | { kind: "image"; page: number; mediaType: ImageMediaType; bytes: Uint8Array };
+    | {
+        kind: "image";
+        page: number;
+        mediaType: ImageMediaType;
+        bytes: Uint8Array;
+        pageCount: number;
+        pagesToRead?: { first: number; last: number };
+      };
   corrections?: string;
 };
 

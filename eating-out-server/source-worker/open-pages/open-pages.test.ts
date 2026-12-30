@@ -95,6 +95,22 @@ describe("いくつものページを開くこと", () => {
     expect(launchRenderer).not.toHaveBeenCalled();
   });
 
+  test("字の対応が壊れた PDF は、取り出せた行も付けて、画像と同じくバイト列で返すこと", async () => {
+    site["https://group.example/broken.pdf"] = pdf([{ cells: brokenCells }]);
+    const [opened] = await open(["/broken.pdf"]);
+    expect(opened).toMatchObject({
+      content: { kind: "image", mediaType: "application/pdf", pageCount: 1 },
+    });
+    expect(readImageHead(opened)).toBe("%PDF-");
+    expect(opened).toHaveProperty("content.lines.0.text", expect.stringContaining("863"));
+    site["https://group.example/scanned.pdf"] = pdf([{ cells: brokenCells.slice(0, 1) }]);
+    expect(await open(["/scanned.pdf"])).toMatchObject([{ content: { kind: "image", lines: [] } }]);
+    site["https://group.example/undecoded.pdf"] = pdf([{ cells: undecodedCells }]);
+    expect(await open(["/undecoded.pdf"])).toMatchObject([
+      { content: { kind: "image", lines: undecodedCells.map(() => expect.anything()).slice(10) } },
+    ]);
+  });
+
   describe("公式でないドメインのとき", () => {
     test("公式のページからリンクされた PDF なら、相手の robots.txt を見て開くこと", async () => {
       const urls = [linkedPdf];
@@ -220,6 +236,16 @@ describe("いくつものページを開くこと", () => {
     ]);
   });
 });
+
+const brokenCells = Array.from({ length: 10 }, (_, line) => [
+  { text: "\u0201ーズ見本丼", x: 50, y: 50 + line * 20, width: 70, height: 10 },
+  { text: "863", x: 300, y: 50 + line * 20, width: 30, height: 10 },
+]).flat();
+
+const undecodedCells = brokenCells.map((cell) => ({
+  ...cell,
+  text: cell.text.replace("\u0201", "\uFFFD"),
+}));
 
 const linkedPdf = "https://files.other.example/table.pdf";
 const filler = "<p>見本の案内の文</p>".repeat(8);

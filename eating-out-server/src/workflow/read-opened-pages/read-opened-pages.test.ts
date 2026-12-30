@@ -81,6 +81,75 @@ describe("開いた表を、AI に書き出させて確かめること", () => {
   });
 });
 
+describe("字の対応が壊れた PDF を、画像として読ませること", () => {
+  let readRows: Mock<ReadRows>;
+  beforeEach(() => {
+    readRows = vi.fn<ReadRows>(async ({ source }) =>
+      answer(
+        source.kind === "image" && source.pagesToRead?.first === 4
+          ? [toWritten("チーズ見本丼", 863), toWritten("見本丼", 723)]
+          : [toWritten("見本そば", 410)],
+      ),
+    );
+  });
+
+  const readPdf = async (
+    rows: string[][],
+    pageCount = 5,
+  ): Promise<{ failureReason: string | null; names: string[] } | undefined> => {
+    const readings = await readOpenedPages([{ position: 2, page: openPdf({ pageCount, rows }) }], {
+      readRows,
+      now: new Date("2040-10-01T00:00:00Z"),
+    });
+    const [reading] = R.isSuccess(readings) ? readings.value : [];
+    return reading && { ...reading, names: reading.rows.map(({ name }) => name) };
+  };
+
+  test("3枚ずつに分けて2回ずつ読ませ、取り出せた文字と合う行だけを残すこと", async () => {
+    expect(
+      await readPdf([
+        ["\u0201ーズ見本丼", "863"],
+        ["見本そば", "410"],
+        ["見本丼", "732"],
+      ]),
+    ).toMatchObject({
+      failureReason: null,
+      names: ["見本そば", "チーズ見本丼"],
+      rejectedRows: [{ name: "見本丼", size: null, reason: "numbers_not_on_line" }],
+    });
+    expect(
+      readRows.mock.calls.map(([{ source }]) => source.kind === "image" && source.pagesToRead),
+    ).toEqual([
+      { first: 1, last: 3 },
+      { first: 4, last: 5 },
+      { first: 1, last: 3 },
+      { first: 4, last: 5 },
+    ]);
+  });
+
+  test("文字を取り出せない PDF は、2回同じに読めた行を残すこと", async () => {
+    expect((await readPdf([]))?.names).toEqual(["見本そば", "チーズ見本丼", "見本丼"]);
+  });
+
+  test("最初の答えが使えなければ、残りを頼まずに、読めなかったとすること", async () => {
+    readRows.mockResolvedValue({ result: "unusable", errorType: "見本" });
+    expect(await readPdf([])).toMatchObject({ failureReason: "unreadable" });
+    expect(readRows).toHaveBeenCalledTimes(1);
+  });
+
+  test("途中の枚の答えが使えなければ、読めた枚の行も入れないこと", async () => {
+    readRows
+      .mockResolvedValueOnce(answer([toWritten("見本そば", 410)]))
+      .mockResolvedValueOnce({ result: "unusable", errorType: "見本" });
+    expect(await readPdf([])).toMatchObject({ failureReason: "unreadable", names: [] });
+  });
+
+  test("枚数が多すぎる PDF は、費用がかさむので読ませないこと", async () => {
+    expect(await readPdf([], 31)).toMatchObject({ failureReason: "unreadable" });
+    expect(readRows).not.toHaveBeenCalled();
+  });
+});
+
 type ReadRows = (request: Omit<ReadingRequest, "shopName">) => Promise<AiAnswer<WrittenRow[]>>;
 
 const answer = (value: WrittenRow[]): AiAnswer<WrittenRow[]> => ({ result: "answered", value });
@@ -132,6 +201,21 @@ const read = async (readRows: ReadRows, html = tableOfDishes) => {
   });
   return R.isSuccess(readings) ? readings.value[0] : undefined;
 };
+
+const openPdf = ({ pageCount, rows }: { pageCount: number; rows: string[][] }): OpenedPage => ({
+  url: "https://sample.example/menu.pdf",
+  result: "opened",
+  passedHosts: [],
+  contentHash: "PDF の指紋",
+  title: "",
+  content: {
+    kind: "image",
+    mediaType: "application/pdf",
+    bytes: new Uint8Array([1]),
+    pageCount,
+    lines: toSourceLines(readHtml(table(...rows))),
+  },
+});
 
 const open = (html: string): OpenedPage => ({
   url: "https://sample.example/menu",
