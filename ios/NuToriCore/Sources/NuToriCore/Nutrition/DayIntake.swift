@@ -47,6 +47,10 @@ public struct DayIntake: Hashable, Sendable {
         public let added: WidthFractions?
         public let guideFraction: Double?
 
+        public var hasUnknown: Bool {
+            [eaten, added].contains { ($0?.unknown ?? 0) > 0 }
+        }
+
         fileprivate init(
             eaten: NutrientTotals, added: NutrientTotals, sum: NutrientAmount, guide: Int
         ) {
@@ -63,15 +67,19 @@ public struct DayIntake: Hashable, Sendable {
         public let protein: Double
         public let fat: Double
         public let carbohydrate: Double
+        public let unknown: Double
 
         fileprivate init?(of totals: NutrientTotals, width: Double) {
+            let unattributed = totals.unattributedKilocalories
+            let shares = PFCShares(totals: totals)
             guard width > 0, let kilocalories = totals[.energyKcal].value,
-                let shares = PFCShares(totals: totals)
+                shares != nil || unattributed > 0
             else { return nil }
-            let length = kilocalories / width
-            protein = shares.protein * length
-            fat = shares.fat * length
-            carbohydrate = shares.carbohydrate * length
+            let attributedLength = (kilocalories - unattributed) / width
+            protein = (shares?.protein ?? 0) * attributedLength
+            fat = (shares?.fat ?? 0) * attributedLength
+            carbohydrate = (shares?.carbohydrate ?? 0) * attributedLength
+            unknown = unattributed / width
         }
     }
 }

@@ -58,6 +58,24 @@
                 ], dishEstimationStatuses: [:], unsentDishWrites: [:])
         }
 
+        static let sampleKilocaloriesOnly: MealCard = {
+            let meal = Meal.sample(on: .sampleToday, at: 12, 10)
+            let bento = Dish(
+                id: UUID(), mealId: meal.id, name: "のり弁当",
+                quantity: Dish.Quantity(value: 1, unit: "個", source: .corrected),
+                positionInMeal: 0, version: 1)
+            return MealCard(
+                meal: meal,
+                status: .estimated,
+                recordedOnThisDevice: true,
+                dishes: [bento],
+                ingredients: [
+                    sampleIngredient(
+                        bento, 0, "のり弁当", 1, "個", .entered(basisGrams: 1),
+                        kcal: 650, protein: nil, fat: nil, carbohydrate: nil)
+                ], dishEstimationStatuses: [:], unsentDishWrites: [:])
+        }()
+
         static let sampleWeeklyReviewedWeek: [MealCard] = [0, 1, 2, 4, 5].map {
             .sampleEstimated(
                 .sample(on: Goal.sampleWeeklyReviewed.startedDay.advanced(by: $0), at: 12, 10))
@@ -66,12 +84,12 @@
         private static func sampleIngredient(
             _ dish: Dish, _ position: Int, _ name: String, _ quantity: Double, _ unit: String,
             _ source: NutrientSource, edibleGramsPerUnit: Double = 1, kcal: Double,
-            protein: Double?, fat: Double, carbohydrate: Double
+            protein: Double?, fat: Double?, carbohydrate: Double?
         ) -> Ingredient {
-            var nutrients: [Nutrient: Double] = [
-                .energyKcal: kcal, .fatG: fat, .carbohydrateG: carbohydrate,
-            ]
+            var nutrients: [Nutrient: Double] = [.energyKcal: kcal]
             nutrients[.proteinG] = protein
+            nutrients[.fatG] = fat
+            nutrients[.carbohydrateG] = carbohydrate
             return Ingredient(
                 id: UUID(), dishId: dish.id, name: name, quantity: quantity,
                 quantitySource: .estimated, unit: unit,

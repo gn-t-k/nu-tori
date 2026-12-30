@@ -1,12 +1,14 @@
 import SwiftUI
 
 struct PFCLegend: View {
+    let showsUnknown: Bool
+
     var body: some View {
         HStack(spacing: 8) {
-            ForEach(PFC.allCases, id: \.self) { pfc in
+            ForEach(showsUnknown ? IntakeBarPart.all : IntakeBarPart.macros, id: \.self) { part in
                 HStack(spacing: 4) {
-                    pfc.key
-                    Text(pfc.letter)
+                    ColorKey(color: part.color)
+                    Text(part.letter)
                 }
             }
         }
