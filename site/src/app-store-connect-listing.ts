@@ -25,7 +25,7 @@ export const appStoreConnectListing: AppStoreConnectListing = (() => {
     terms: publicPageUrl(termsPage),
   };
   return {
-    // 名前は検索の順位に効く。最初の提出のあとは新しい版でしか直せない（#597 の3）。「ダイエット」を足した理由は nu-tori-ops を見る
+    // 名前は検索の順位に効く。最初の提出のあとは新しい版でしか直せない（#597 の3）
     name: "nu-tori：写真でダイエットの食事記録とカロリー計算",
     // 「ここまで食べていい」が分かることを「体重管理」と一緒に言う。開発者が決めた（#1189）
     subtitle: { status: "final", text: "「ここまで食べていい」が分かる体重管理" },
