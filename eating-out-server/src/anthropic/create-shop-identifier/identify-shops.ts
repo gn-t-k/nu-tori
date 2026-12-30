@@ -2,12 +2,12 @@ import type Anthropic from "@anthropic-ai/sdk";
 import { APIError } from "@anthropic-ai/sdk";
 import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import { z } from "zod";
+import type { AiModel } from "../../domain/compute-ai-cost";
 import type { Identification, ShopIdentifier } from "../../domain/shop-identifier";
 import { parseJson } from "../parse-json";
 import { readErrorType } from "../read-error-type";
 
-// 変えたら、src/domain/compute-ai-cost の単価も合わせる
-export const model = "claude-sonnet-5-6";
+export const model: AiModel = "claude-sonnet-5-6";
 
 export const identifyShops = (
   client: Anthropic,

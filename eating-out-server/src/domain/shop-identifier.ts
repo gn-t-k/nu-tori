@@ -1,5 +1,7 @@
+import type { AiModel } from "./compute-ai-cost";
+
 export type ShopIdentifier = {
-  model: string;
+  model: AiModel;
   identify: (
     request: { registeredNames: readonly string[]; words: string },
     signal: AbortSignal,

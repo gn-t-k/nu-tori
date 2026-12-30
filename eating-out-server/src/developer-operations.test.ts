@@ -315,12 +315,12 @@ describe("開発者の操作", () => {
         "2026-10-07T15:00:00Z",
       ];
       await seedAiCalls([
-        { purpose: "find_first_menu", calledAt: lastMonth, usage: millionOutputTokens },
-        { purpose: "find_first_menu", calledAt: yesterday, usage: millionOutputTokens },
-        { purpose: "read_first_menu", calledAt: today, estimate: millionOutputTokens },
-        { purpose: "read_menu_again", calledAt: today, usage: millionOutputTokens },
-        { purpose: "identify_shop", calledAt: yesterday, usage: millionOutputTokens },
-        { purpose: "identify_shop", calledAt: today },
+        { purpose: "find_first_menu", model: haiku, calledAt: lastMonth, usage: millionOutputs },
+        { purpose: "find_first_menu", model: haiku, calledAt: yesterday, usage: millionOutputs },
+        { purpose: "read_first_menu", model: haiku, calledAt: today, estimate: millionOutputs },
+        { purpose: "read_menu_again", model: sonnet, calledAt: today, usage: millionOutputs },
+        { purpose: "identify_shop", model: haiku, calledAt: yesterday, usage: millionOutputs },
+        { purpose: "identify_shop", model: sonnet, calledAt: today },
       ]);
       const misses = [yesterday, today].map((missedAt) => ({
         reason: "not_published" as const,
@@ -329,14 +329,14 @@ describe("開発者の操作", () => {
       await seedShop({ name: "見本庵", misses });
     });
 
-    test("今月の費用を使い道ごとに、今日始めた数と一緒に、上限を添えて返すこと", async () => {
+    test("今月の費用を使い道ごとに、使ったモデルの単価で、今日始めた数と一緒に、上限を添えて返すこと", async () => {
       expect((await exports.DeveloperOperations.status()).aiSpending).toEqual({
         research: {
           first: { dollars: 1, dollarsPerMonth: 3.1 },
-          again: { dollars: 0.5, dollarsPerMonth: 6.2 },
+          again: { dollars: 10, dollarsPerMonth: 6.2 },
         },
         searches: { today: 1, perDay: 10 },
-        identification: { dollars: 10, callsToday: 1, callsPerDay: 100 },
+        identification: { dollars: 0.5, callsToday: 1, callsPerDay: 100 },
       });
     });
   });
@@ -375,22 +375,24 @@ const sampleMenu = (url = "https://www.group.example/menu"): SeedMenu => ({
   items: [{ name: "見本丼", sizes: [{ size: null, kcal: 700 }] }],
 });
 
-const millionOutputTokens = { inputTokens: 0, outputTokens: 1_000_000, webSearchCount: 0 };
+const [haiku, sonnet] = ["claude-haiku-5-5", "claude-sonnet-5-6"] as const;
+const millionOutputs = { inputTokens: 0, outputTokens: 1_000_000, webSearchCount: 0 };
 
 type SeedAiCall = {
   purpose: (typeof catalogTables.aiCalls.$inferInsert)["purpose"];
+  model: string;
   calledAt: string;
-  usage?: typeof millionOutputTokens;
-  estimate?: typeof millionOutputTokens;
+  usage?: typeof millionOutputs;
+  estimate?: typeof millionOutputs;
 };
 
 const seedAiCalls = (calls: SeedAiCall[]): Promise<void> =>
   runInDurableObject(getCatalogDurableObject(env), (_, { storage }) => {
     const db = drizzle(storage);
-    for (const { purpose, calledAt, usage, estimate } of calls) {
+    for (const { purpose, model, calledAt, usage, estimate } of calls) {
       const { id: aiCallId } = db
         .insert(catalogTables.aiCalls)
-        .values({ purpose, model: "test-model", calledAt: new Date(calledAt) })
+        .values({ purpose, model, calledAt: new Date(calledAt) })
         .returning()
         .get();
       if (usage)

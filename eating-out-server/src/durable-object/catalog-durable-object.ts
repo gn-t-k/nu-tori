@@ -5,7 +5,7 @@ import { DurableObject } from "cloudflare:workers";
 import type { AnthropicKey } from "../anthropic/anthropic-key";
 import { isHitByStop, type StoppableShop } from "../domain/is-hit-by-stop";
 import type { AiSpending } from "../domain/ai-spending";
-import type { AiUsage } from "../domain/compute-ai-cost";
+import type { AiModel, AiUsage } from "../domain/compute-ai-cost";
 import type { SiteFinding } from "../domain/create-site-explorer";
 import type { ShopToResearch } from "../domain/menu-researcher";
 import { composeMenuAnswer } from "../domain/compose-menu-answer";
@@ -192,7 +192,7 @@ class CatalogDurableObjectBase extends DurableObject<Env & AnthropicKey> {
 
   async beginIdentification(
     started: StartedLookup,
-    model: string,
+    model: AiModel,
   ): Promise<BegunIdentification | undefined> {
     const stopChecks = await readStops(this.env);
     return beginIdentification(

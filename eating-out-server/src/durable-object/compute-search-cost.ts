@@ -47,9 +47,9 @@ export const addRunningCost = ({ spent, running }: AiCost): number => spent + ru
 const sumCosts = (db: CatalogDatabase, isCounted: SQL | undefined, now: Date): AiCost => {
   const runningSince = computeRunningSince(now);
   const costs = { spent: 0, running: 0 };
-  for (const { purpose, calledAt, usage, estimate } of db
+  for (const { model, calledAt, usage, estimate } of db
     .select({
-      purpose: aiCalls.purpose,
+      model: aiCalls.model,
       calledAt: aiCalls.calledAt,
       usage: aiCallUsages,
       estimate: aiCallEstimates,
@@ -59,9 +59,9 @@ const sumCosts = (db: CatalogDatabase, isCounted: SQL | undefined, now: Date): A
     .leftJoin(aiCallEstimates, eq(aiCallEstimates.aiCallId, aiCalls.id))
     .where(isCounted)
     .all()) {
-    if (usage !== null) costs.spent += computeAiCost(purpose, usage);
+    if (usage !== null) costs.spent += computeAiCost(model, usage);
     else if (estimate !== null) {
-      costs[calledAt > runningSince ? "running" : "spent"] += computeAiCost(purpose, {
+      costs[calledAt > runningSince ? "running" : "spent"] += computeAiCost(model, {
         ...estimate,
         cacheReadInputTokens: 0,
         cacheCreationInputTokens: 0,

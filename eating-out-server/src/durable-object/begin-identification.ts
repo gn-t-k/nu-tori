@@ -1,4 +1,5 @@
 import { and, eq, gt } from "drizzle-orm";
+import type { AiModel } from "../domain/compute-ai-cost";
 import { maximumCallsPerDay } from "../domain/maximum-calls-per-day";
 import { reportProblem } from "../observability/report-problem";
 import type { CatalogDatabase } from "./catalog-database";
@@ -15,7 +16,7 @@ export type BegunIdentification = { aiCallId: number; nameKey: string; registere
 export const beginIdentification = (
   db: CatalogDatabase,
   started: StartedLookup,
-  { model, stopChecks }: { model: string; stopChecks: StopChecks },
+  { model, stopChecks }: { model: AiModel; stopChecks: StopChecks },
   now: Date,
 ): BegunIdentification | undefined => {
   const nameKey = findUnfinishedNameKey(db, started);

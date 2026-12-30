@@ -1,4 +1,5 @@
 import type { ResearchActivity } from "../domain/ai-purpose";
+import type { AiModel } from "../domain/compute-ai-cost";
 import type { PermitCall } from "../domain/menu-researcher";
 import type { StartedSearch } from "../durable-object/find-unfinished-search";
 import { getCatalogDurableObject } from "../durable-object/get-catalog-durable-object";
@@ -6,7 +7,7 @@ import { getCatalogDurableObject } from "../durable-object/get-catalog-durable-o
 export const createCallPermitter = (
   env: Env,
   started: StartedSearch,
-  { signal, ...call }: { activity: ResearchActivity; model: string; signal: AbortSignal },
+  { signal, ...call }: { activity: ResearchActivity; model: AiModel; signal: AbortSignal },
 ): PermitCall => {
   const permitCall: PermitCall = async (estimate) => {
     const begun = await getCatalogDurableObject(env).beginResearchCall(started, {

@@ -997,7 +997,7 @@ const spend = (
     const db = drizzle(storage);
     const { id: aiCallId } = db
       .insert(catalogTables.aiCalls)
-      .values({ purpose, model: "test-model", calledAt: new Date() })
+      .values({ purpose, model: "claude-haiku-5-5", calledAt: new Date() })
       .returning()
       .get();
     db.insert(catalogTables.aiCallUsages)
@@ -1007,7 +1007,7 @@ const spend = (
 
 const halfLimitCall = {
   activity: "read",
-  model: "test-model",
+  model: "claude-haiku-5-5",
   estimate: { inputTokens: 0, outputTokens: 160_000, webSearchCount: 0 },
 } as const;
 
@@ -1019,7 +1019,7 @@ const beginCall = (
     const db = drizzle(storage);
     const { id: aiCallId } = db
       .insert(catalogTables.aiCalls)
-      .values({ purpose, model: "test-model", calledAt: new Date() })
+      .values({ purpose, model: "claude-haiku-5-5", calledAt: new Date() })
       .returning()
       .get();
     db.insert(catalogTables.aiCallEstimates)
