@@ -160,6 +160,15 @@ const dishCopyQuantities = sqliteTable("dish_copy_quantities", {
   quantitySource: text("quantity_source", { enum: quantitySources }).notNull(),
 });
 
+const readDishQuantities = sqliteTable("read_dish_quantities", {
+  dishId: text("dish_id")
+    .$type<RecordId>()
+    .primaryKey()
+    .references(() => dishes.id, { onDelete: "cascade" }),
+  quantity: real("quantity").notNull(),
+  unit: text("unit").notNull(),
+});
+
 export const dishTables = {
   dishes,
   dishEstimationApplications,
@@ -173,4 +182,5 @@ export const dishTables = {
   dishDeletions,
   dishCopies,
   dishCopyQuantities,
+  readDishQuantities,
 };

@@ -9,7 +9,7 @@ import {
 import type { DaySituation, RecentDay, SituationMeal } from "./day-situation";
 import type { DaySituationSource } from "./day-situation-source";
 import { judgeUpcomingMeals } from "./judge-upcoming-meals";
-import { roundNutrition, sumMealNutrition } from "./sum-meal-nutrition";
+import { roundMealNutrition, roundNutrition, sumMealNutrition } from "./sum-meal-nutrition";
 
 export const judgeDaySituation = ({
   calendarDay,
@@ -77,11 +77,3 @@ const groupRecentDays = (pastMealsNewestFirst: readonly SituationMeal[]): Recent
       .filter((mainSlot) => !meals.some(({ slot }) => slot === mainSlot)),
     total: sumMealNutrition(meals),
   }));
-
-const roundMealNutrition = <TMeal extends SituationMeal>(meal: TMeal) => ({
-  ...meal,
-  dishes: meal.dishes?.map(({ nutrition, ...dish }) => ({
-    ...dish,
-    nutrition: nutrition === undefined ? undefined : roundNutrition(nutrition),
-  })),
-});

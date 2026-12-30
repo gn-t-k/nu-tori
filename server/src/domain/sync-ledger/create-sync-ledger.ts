@@ -3,6 +3,7 @@ import { ErrorFactory } from "@praha/error-factory";
 import { match } from "ts-pattern";
 import { generateRecordId, type RecordId } from "../record-id";
 import type { SyncClientState } from "../sync-client-state";
+import type { SyncPushSource } from "../sync-push-source";
 import type { SyncWriteOutcome } from "../sync-write-outcome";
 import type { RejectionReason } from "../rejection-reason";
 import type { UsageEvent } from "../usage-event";
@@ -30,18 +31,18 @@ export const createSyncLedger = <
   const changesPerPull = 500;
 
   const push = (request: {
-    clientState: SyncClientState;
+    source: SyncPushSource;
     writes: readonly TWrite[];
     isFinalBatch: boolean;
     receivedAt: Date;
   }) =>
     store.transaction(() => {
-      const previousRequestReceivedAt = store.findLatestRequestReceivedAt();
+      const previousRequestReceivedAt = store.findLatestDeviceRequestReceivedAt();
       const requestLogId = generateRecordId();
       store.insertPushRequestLog({
         id: requestLogId,
         receivedAt: request.receivedAt,
-        clientState: request.clientState,
+        source: request.source,
         isFinalBatch: request.isFinalBatch,
       });
       const applied = request.writes.map((write, positionInRequest) =>
@@ -174,7 +175,7 @@ export const createSyncLedger = <
     receivedAt: Date;
   }) =>
     store.transaction(() => {
-      const previousRequestReceivedAt = store.findLatestRequestReceivedAt();
+      const previousRequestReceivedAt = store.findLatestDeviceRequestReceivedAt();
       store.insertPullRequestLog({
         id: generateRecordId(),
         receivedAt: request.receivedAt,

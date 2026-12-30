@@ -25,6 +25,14 @@ export const sumByDay = (meals: readonly SituationMeal[]): MainNutrition[] =>
     (dayMeals) => sumMealNutrition(dayMeals) ?? [],
   );
 
+export const roundMealNutrition = <TMeal extends Pick<SituationMeal, "dishes">>(meal: TMeal) => ({
+  ...meal,
+  dishes: meal.dishes?.map(({ nutrition, ...dish }) => ({
+    ...dish,
+    nutrition: nutrition === undefined ? undefined : roundNutrition(nutrition),
+  })),
+});
+
 export const roundNutrition = (nutrition: MainNutrition): MainNutrition => ({
   energyKcal: Math.round(nutrition.energyKcal),
   protein: Math.round(nutrition.protein),

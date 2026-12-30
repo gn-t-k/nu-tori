@@ -424,10 +424,30 @@ const armStaleAlarm = (accountId: string) =>
 
 const callPushSyncWrites = (target: AccountIdOrInstance) =>
   stubOf(target).pushSyncWrites({
-    clientState,
+    source: { type: "device", clientState },
     writes: [],
     isFinalBatch: true,
   });
+
+const callRecordReadMeal = (target: AccountIdOrInstance) =>
+  stubOf(target).recordReadMeal(
+    { clientId: "client-1", requestId: "request-1", eatenAt: undefined, dishes: [] },
+    new Date(),
+  );
+
+const callRecordPluginWeight = (target: AccountIdOrInstance) =>
+  stubOf(target).recordPluginWeight(
+    { clientId: "client-1", requestId: "request-1", weightKilograms: 60, measuredAt: undefined },
+    new Date(),
+  );
+
+const callDeleteReadMeal = (target: AccountIdOrInstance) =>
+  stubOf(target).deleteReadMeal(
+    { clientId: "client-1", requestId: "request-1", mealId: generateRecordId() },
+    new Date(),
+  );
+
+const callReadToday = (target: AccountIdOrInstance) => stubOf(target).readToday(new Date());
 
 const callPullSyncChanges = (target: AccountIdOrInstance) =>
   stubOf(target).pullSyncChanges({
@@ -534,6 +554,10 @@ const callReceiveAppStoreServerNotification = (target: AccountIdOrInstance) =>
 
 const requestCalls = {
   pushSyncWrites: { name: "送る要求", call: callPushSyncWrites },
+  recordReadMeal: { name: "読み取り済みの食事を記録する要求", call: callRecordReadMeal },
+  recordPluginWeight: { name: "プラグインの体重の要求", call: callRecordPluginWeight },
+  deleteReadMeal: { name: "読み取り済みの食事を消す要求", call: callDeleteReadMeal },
+  readToday: { name: "今日の状況を読む要求", call: callReadToday },
   pullSyncChanges: { name: "取りに行く要求", call: callPullSyncChanges },
   pullSyncHistory: { name: "新しい順に取りに行く要求", call: callPullSyncHistory },
   receiveMealPhoto: { name: "写真を受け取る要求", call: callReceiveMealPhoto },

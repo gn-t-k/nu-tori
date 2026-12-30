@@ -1,5 +1,4 @@
 import { isTimeZoneName } from "./is-time-zone-name";
-import type { SyncClientState } from "./sync-client-state";
 
 export type SyncRequestContext = {
   receivedAt: Date;
@@ -7,9 +6,9 @@ export type SyncRequestContext = {
 };
 
 export const toSyncRequestContext = (request: {
-  clientState: SyncClientState;
+  timeZone: string;
   receivedAt: Date;
 }): SyncRequestContext => ({
   receivedAt: request.receivedAt,
-  timeZone: isTimeZoneName(request.clientState.timeZone) ? request.clientState.timeZone : undefined,
+  timeZone: isTimeZoneName(request.timeZone) ? request.timeZone : undefined,
 });

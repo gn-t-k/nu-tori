@@ -13,7 +13,6 @@ import type { AccountStores } from "../account/domain/account-stores";
 import { computeNextAlarmAt } from "../domain/compute-next-alarm-at";
 import type { RecordId } from "../domain/record-id";
 import type { SyncClientState } from "../domain/sync-client-state";
-import type { SyncWrite } from "../domain/sync-write";
 import { createEstimationProvider } from "../estimation/durable-object/create-estimation-provider";
 import { createShopItemSearch } from "../estimation/durable-object/create-shop-item-search";
 import { createMealPhotoArchive } from "../meal/durable-object/create-meal-photo-archive";
@@ -51,14 +50,35 @@ export const AccountDurableObject = instrumentDurableObjectWithSentry(
       return this.answer((stores) => accountRequests.recordFirstSignIn(stores, signIn));
     }
 
-    async pushSyncWrites(request: {
-      clientState: SyncClientState;
-      writes: SyncWrite[];
-      isFinalBatch: boolean;
-    }) {
+    async pushSyncWrites(request: Parameters<typeof accountRequests.pushSyncWrites>[1]) {
       return this.answerWithRequestLog((stores) =>
         accountRequests.pushSyncWrites(stores, request, new Date()),
       );
+    }
+
+    async recordReadMeal(request: Parameters<typeof accountRequests.recordReadMeal>[1], now: Date) {
+      return this.answerWithRequestLog((stores) =>
+        accountRequests.recordReadMeal(stores, request, now),
+      );
+    }
+
+    async recordPluginWeight(
+      request: Parameters<typeof accountRequests.recordPluginWeight>[1],
+      now: Date,
+    ) {
+      return this.answerWithRequestLog((stores) =>
+        accountRequests.recordPluginWeight(stores, request, now),
+      );
+    }
+
+    async deleteReadMeal(request: Parameters<typeof accountRequests.deleteReadMeal>[1], now: Date) {
+      return this.answerWithRequestLog((stores) =>
+        accountRequests.deleteReadMeal(stores, request, now),
+      );
+    }
+
+    async readToday(now: Date) {
+      return this.answerWithRequestLog((stores) => accountRequests.readToday(stores, now));
     }
 
     async pullSyncChanges(request: { clientState: SyncClientState; afterSequence: number }) {
@@ -225,10 +245,12 @@ export const AccountDurableObject = instrumentDurableObjectWithSentry(
     }
 
     private answerWithRequestLog<Result>(
-      run: (stores: RequestStores) => LoggedAccountResponse<Result>,
+      run: (
+        stores: RequestStores,
+      ) => LoggedAccountResponse<Result> | Promise<LoggedAccountResponse<Result>>,
     ): Promise<{ result: Result; requestLog: AccountRequestLog }> {
-      return this.answer((stores) => {
-        const { result, requestLog, usageEvents } = run(stores);
+      return this.answer(async (stores) => {
+        const { result, requestLog, usageEvents } = await run(stores);
         return { result: { result, requestLog }, usageEvents };
       });
     }

@@ -19,9 +19,14 @@ export const pullSyncChanges = (
   startedOn: string | undefined;
   usageEvents: UsageEvent[];
 } => {
-  const pulled = createRecordLedger(ledgerStore, stores, toSyncRequestContext(request)).pull(
-    request,
-  );
+  const pulled = createRecordLedger(
+    ledgerStore,
+    stores,
+    toSyncRequestContext({
+      timeZone: request.clientState.timeZone,
+      receivedAt: request.receivedAt,
+    }),
+  ).pull(request);
   return {
     changes: pulled.changes,
     hasMore: pulled.hasMore,

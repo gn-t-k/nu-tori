@@ -23,6 +23,7 @@ import { planMealCaption } from "../../sent-text/domain/plan-meal-caption";
 import type { SentTextStore } from "../../sent-text/domain/sent-text-store";
 import type { SentTextStatusStore } from "../../sent-text-status/domain/sent-text-status-store";
 import { computeMealReceivedEvent } from "./compute-meal-received-event";
+import { decideCreateReadMeal } from "./decide-create-read-meal";
 import { decideCreateUsualDishMeal } from "./decide-create-usual-dish-meal";
 import { decideRetryMealEstimation } from "./decide-retry-meal-estimation";
 import type { Meal } from "./meal";
@@ -45,6 +46,7 @@ export const createMealKind = (
         .with({ type: "create_usual_dish_meal" }, (create) =>
           decideCreateUsualDishMeal(stores, create),
         )
+        .with({ type: "create_read_meal" }, (create) => decideCreateReadMeal(stores, create))
         .with({ type: "delete_meal" }, ({ mealId }) =>
           decideDelete(stores, mealId, request.receivedAt),
         )

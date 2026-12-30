@@ -1,17 +1,18 @@
 import type { RecordId } from "../record-id";
 import type { SyncClientState } from "../sync-client-state";
+import type { SyncPushSource } from "../sync-push-source";
 import type { SyncWriteOutcome } from "../sync-write-outcome";
 import type { RecordChangeTarget } from "./record-change-target";
 import type { WriteKind } from "./write-kind";
 
 export type LedgerStore<TRecordType extends string> = {
   transaction: <T>(run: () => T) => T;
-  findLatestRequestReceivedAt: () => Date | undefined;
+  findLatestDeviceRequestReceivedAt: () => Date | undefined;
   countWriteReceiptsAfter: (receivedAfter: Date) => number;
   insertPushRequestLog: (log: {
     id: string;
     receivedAt: Date;
-    clientState: SyncClientState;
+    source: SyncPushSource;
     isFinalBatch: boolean;
   }) => void;
   insertPullRequestLog: (log: {

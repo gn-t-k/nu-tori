@@ -2,6 +2,7 @@ import type { EstimationAttemptOutcome } from "../estimation/domain/estimation-a
 import type { EstimationDeferralReason } from "../estimation/domain/estimation-deferral-reason";
 import type { TokenUsage } from "./token-usage";
 import type { IngredientNutrientSource } from "../ingredient/domain/ingredient";
+import type { CorrectedMealInput } from "../meal/domain/find-corrected-meal-input";
 import type { MealReceivedEntry } from "../meal/domain/meal-received-entry";
 import type { MealPhotoReceiptFailedError } from "./receive-meal-photo";
 import type { MealFeedbackOutcome } from "../meal-feedback/domain/meal-feedback-outcome";
@@ -205,7 +206,7 @@ export type UsageEvent =
   | ({
       // 量の出どころが推定の量を直す書き込みを当てたとき（#332 の「観測」）
       name: "estimated_quantity_corrected";
-      mealInput: "photo";
+      mealInput: CorrectedMealInput;
       ratio: number;
     } & (
       | { target: "dish" }

@@ -69,6 +69,13 @@ const copiedIngredients = sqliteTable(
   (table) => [index("copied_ingredients_dish_id").on(table.dishId)],
 );
 
+const readIngredients = sqliteTable("read_ingredients", {
+  ingredientId: text("ingredient_id")
+    .$type<RecordId>()
+    .primaryKey()
+    .references(() => ingredients.id, { onDelete: "cascade" }),
+});
+
 const addedIngredients = sqliteTable("added_ingredients", {
   ingredientId: text("ingredient_id")
     .$type<RecordId>()
@@ -142,6 +149,7 @@ export const ingredientTables = {
   ingredients,
   estimatedIngredients,
   copiedIngredients,
+  readIngredients,
   addedIngredients,
   foodCompositionIngredients,
   nutritionLabelIngredients,

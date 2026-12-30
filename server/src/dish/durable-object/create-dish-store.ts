@@ -29,6 +29,7 @@ const {
   dishDeletions,
   dishCopies,
   dishCopyQuantities,
+  readDishQuantities,
 } = dishTables;
 const { syncWriteReceipts, syncWriteRecordChanges } = syncLedgerTables;
 const { ingredients, addedIngredients, ingredientQuantityCorrections } = ingredientTables;
@@ -104,6 +105,12 @@ export const createDishStore = (db: DrizzleSqliteDODatabase): DishStore => ({
         })
         .run();
     }
+  },
+  insertRead: ({ quantity, ...dish }) => {
+    db.insert(dishes).values(dish).run();
+    db.insert(readDishQuantities)
+      .values({ dishId: dish.id, quantity: quantity.value, unit: quantity.unit })
+      .run();
   },
   insertEstimationApplication: ({ dishId, estimationId, estimatedQuantity }) => {
     db.insert(dishEstimationApplications).values({ dishId, estimationId }).run();
@@ -229,7 +236,7 @@ const findLatestNames = (db: DrizzleSqliteDODatabase, dishIds: readonly RecordId
     recordIds: dishIds,
   });
 
-// 当てた推定の量があればそれ、無ければ写したときの量（#1254 の「今の値の出し方」）
+// 当てた推定の量があればそれ、無ければ写したとき（#1254 の「今の値の出し方」）か、読み取って渡されたときの量
 const findBaseQuantities = (
   db: DrizzleSqliteDODatabase,
   dishIds: readonly RecordId[],
@@ -246,6 +253,12 @@ const findBaseQuantities = (
       .where(isOneOfIds(dishCopyQuantities.dishId, dishIds))
       .all()
       .map(({ dishId, ...copied }) => [dishId, copied] as const),
+    ...db
+      .select()
+      .from(readDishQuantities)
+      .where(isOneOfIds(readDishQuantities.dishId, dishIds))
+      .all()
+      .map(({ dishId, ...read }) => [dishId, { ...read, source: "estimated" }] as const),
     ...[...findNewestDishEstimatedQuantities(db, dishIds)].map(
       ([dishId, estimated]) => [dishId, { ...estimated, source: "estimated" }] as const,
     ),

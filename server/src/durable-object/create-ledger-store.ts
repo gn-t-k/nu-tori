@@ -1,7 +1,9 @@
-import { and, count, desc, eq, gt, inArray, lt, max, sql } from "drizzle-orm";
+import { and, count, desc, eq, gt, inArray, isNull, lt, max, sql } from "drizzle-orm";
 import { drizzle, type DrizzleSqliteDODatabase } from "drizzle-orm/durable-sqlite";
+import { match } from "ts-pattern";
 import type { RecordType } from "../domain/record-type";
 import type { SyncClientState } from "../domain/sync-client-state";
+import type { SyncPushSource } from "../domain/sync-push-source";
 import type { LedgerStore } from "../domain/sync-ledger/ledger-store";
 import type { SyncWriteOutcome } from "../domain/sync-write-outcome";
 import { syncLedgerTables } from "./sync-ledger-tables";
@@ -9,6 +11,7 @@ import { syncLedgerTables } from "./sync-ledger-tables";
 const {
   syncRequestLogs,
   syncPushLogs,
+  syncPluginRequestLogs,
   syncPullLogs,
   syncWriteReceipts,
   syncWriteRejections,
@@ -20,10 +23,15 @@ export const createLedgerStore = (storage: DurableObjectStorage): LedgerStore<Re
   const db = drizzle(storage);
   return {
     transaction: (run) => storage.transactionSync(run),
-    findLatestRequestReceivedAt: () =>
+    findLatestDeviceRequestReceivedAt: () =>
       db
         .select({ receivedAt: syncRequestLogs.receivedAt })
         .from(syncRequestLogs)
+        .leftJoin(
+          syncPluginRequestLogs,
+          eq(syncPluginRequestLogs.syncRequestLogId, syncRequestLogs.id),
+        )
+        .where(isNull(syncPluginRequestLogs.syncRequestLogId))
         .orderBy(desc(syncRequestLogs.receivedAt))
         .limit(1)
         .get()?.receivedAt,
@@ -34,9 +42,14 @@ export const createLedgerStore = (storage: DurableObjectStorage): LedgerStore<Re
         .innerJoin(syncRequestLogs, eq(syncRequestLogs.id, syncWriteReceipts.syncRequestLogId))
         .where(gt(syncRequestLogs.receivedAt, receivedAfter))
         .get()?.count ?? 0,
-    insertPushRequestLog: ({ id, receivedAt, clientState, isFinalBatch }) => {
-      insertRequestLog(db, { id, receivedAt, clientState });
+    insertPushRequestLog: ({ id, receivedAt, source, isFinalBatch }) => {
+      insertRequestLog(db, { id, receivedAt, clientState: toStoredClientState(source) });
       db.insert(syncPushLogs).values({ syncRequestLogId: id, isFinalBatch }).run();
+      if (source.type === "plugin") {
+        db.insert(syncPluginRequestLogs)
+          .values({ syncRequestLogId: id, oauthClientId: source.clientId })
+          .run();
+      }
     },
     insertPullRequestLog: ({ id, receivedAt, clientState, afterSequence }) => {
       insertRequestLog(db, { id, receivedAt, clientState });
@@ -175,6 +188,21 @@ export const createLedgerStore = (storage: DurableObjectStorage): LedgerStore<Re
         .get()?.receivedAt ?? undefined,
   };
 };
+
+// 端末だけの欄は NOT NULL で、変えるには控えの全行が参照する表を作り直すことになるので、決まった値で埋める
+const toStoredClientState = (source: SyncPushSource): SyncClientState =>
+  match(source)
+    .with({ type: "device" }, ({ clientState }) => clientState)
+    .with({ type: "plugin" }, ({ timeZone }) => ({
+      deviceId: "plugin",
+      timeZone,
+      appVersion: "0",
+      osVersion: "0",
+      pendingWriteCount: 0,
+      oldestPendingWriteAgeSeconds: undefined,
+      pendingPhotoCount: 0,
+    }))
+    .exhaustive();
 
 const insertRequestLog = (
   db: DrizzleSqliteDODatabase,

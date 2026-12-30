@@ -3,7 +3,13 @@ import type {
   AppliedWriteReceiptId,
   WriteReceiptId,
 } from "../../domain/sync-ledger/create-sync-ledger";
-import type { AddedIngredient, CopiedIngredient, Ingredient, NewIngredient } from "./ingredient";
+import type {
+  AddedIngredient,
+  CopiedIngredient,
+  Ingredient,
+  NewIngredient,
+  ReadIngredient,
+} from "./ingredient";
 
 export type IngredientStore = {
   find: (id: RecordId) => Ingredient | undefined;
@@ -20,6 +26,7 @@ export type IngredientStore = {
   countCurrentOfDishes: (dishIds: readonly RecordId[]) => ReadonlyMap<RecordId, number>;
   insert: (ingredient: NewIngredient) => void;
   insertCopy: (ingredient: CopiedIngredient) => void;
+  insertRead: (ingredient: ReadIngredient) => void;
   insertAdded: (ingredient: AddedIngredient) => void;
   insertQuantityCorrection: (receiptId: AppliedWriteReceiptId, quantity: number) => void;
   remove: (ids: readonly RecordId[]) => void;

@@ -62,7 +62,12 @@ describe("同期の帳簿", () => {
     };
     receivedAt = new Date("2026-01-01T00:00:00Z");
     pullRequest = (afterSequence) => ({ clientState, afterSequence, receivedAt });
-    pushRequest = (writes) => ({ clientState, writes, isFinalBatch: true, receivedAt });
+    pushRequest = (writes) => ({
+      source: { type: "device", clientState },
+      writes,
+      isFinalBatch: true,
+      receivedAt,
+    });
     create = (id, recordId, value = 1) => ({ id, type: "create_test_record", recordId, value });
   });
 

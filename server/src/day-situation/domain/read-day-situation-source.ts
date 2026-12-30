@@ -4,13 +4,11 @@ import { computeCalendarDay } from "../../domain/compute-calendar-day";
 import { formatLocalDateTime } from "../../domain/format-local-date-time";
 import { millisecondsPerDay } from "../../domain/milliseconds-per-day";
 import type { RecordKindStores } from "../../domain/record-kind-stores";
-import { computeNutrientTotal } from "../../ingredient/domain/compute-nutrient-total";
-import type { Ingredient } from "../../ingredient/domain/ingredient";
 import type { MealContents } from "../../meal/domain/meal-contents";
 import { readMealsContents } from "../../meal/domain/read-meal-contents";
-import type { SituationDish } from "./day-situation";
 import type { DaySituationSource, DaySituationSourceMeal } from "./day-situation-source";
 import type { MainNutrition } from "./main-nutrition";
+import { toSituationDish } from "./to-situation-dish";
 
 export const readDaySituationSource = (
   stores: Pick<
@@ -84,43 +82,9 @@ const toSourceMeals = ({ meal, estimation, dishes }: MealContents): DaySituation
           sentAt: meal.sentAt,
           calendarDay: computeCalendarDay(meal.eatenAt, meal.eatenAtUtcOffsetSeconds),
           localTime: formatLocalTime(meal.eatenAt, meal.eatenAtUtcOffsetSeconds),
-          dishes: estimation === "settled" ? dishes.map(toSourceDish) : undefined,
+          dishes: estimation === "settled" ? dishes.map(toSituationDish) : undefined,
         },
       ];
 
 const hasNothingEaten = ({ estimation, dishes }: Pick<MealContents, "estimation" | "dishes">) =>
   estimation === "settled" && dishes.length === 0;
-
-const toSourceDish = ({
-  dish,
-  ingredients,
-  keepsOnlyAddedIngredients,
-}: MealContents["dishes"][number]): SituationDish => ({
-  name: dish.name,
-  nutrition:
-    ingredients.length === 0 || keepsOnlyAddedIngredients
-      ? undefined
-      : computeKnownNutrition(ingredients),
-  ingredientNames: ingredients.map(({ name }) => name),
-});
-
-const computeKnownNutrition = (ingredients: readonly Ingredient[]): MainNutrition | undefined => {
-  const energyKcal = computeKnownTotal(ingredients, "energy_kcal");
-  const protein = computeKnownTotal(ingredients, "protein_g");
-  const fat = computeKnownTotal(ingredients, "fat_g");
-  const carbohydrate = computeKnownTotal(ingredients, "carbohydrate_g");
-  return energyKcal === undefined ||
-    protein === undefined ||
-    fat === undefined ||
-    carbohydrate === undefined
-    ? undefined
-    : { energyKcal, protein, fat, carbohydrate };
-};
-
-const computeKnownTotal = (
-  ingredients: readonly Ingredient[],
-  nutrient: Parameters<typeof computeNutrientTotal>[1],
-): number | undefined => {
-  const total = computeNutrientTotal(ingredients, nutrient);
-  return total.type === "exactly" ? total.value : undefined;
-};

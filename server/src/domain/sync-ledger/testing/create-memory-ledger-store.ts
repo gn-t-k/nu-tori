@@ -7,6 +7,7 @@ export const createMemoryLedgerStore = <TRecordType extends string>(
   operations: string[],
 ): LedgerStore<TRecordType> => {
   const requestReceivedAts: Date[] = [];
+  const deviceRequestReceivedAts: Date[] = [];
   const receipts = new Map<
     string,
     {
@@ -23,16 +24,20 @@ export const createMemoryLedgerStore = <TRecordType extends string>(
   const writtenChanges: { sequence: number; receivedAt: Date }[] = [];
   return {
     transaction: (run) => run(),
-    findLatestRequestReceivedAt: () => requestReceivedAts.at(-1),
+    findLatestDeviceRequestReceivedAt: () => deviceRequestReceivedAts.at(-1),
     countWriteReceiptsAfter: (receivedAfter) =>
       receiptReceivedAts.filter((receivedAt) => receivedAt > receivedAfter).length,
-    insertPushRequestLog: ({ receivedAt }) => {
+    insertPushRequestLog: ({ receivedAt, source }) => {
       operations.push("request_log");
       requestReceivedAts.push(receivedAt);
+      if (source.type === "device") {
+        deviceRequestReceivedAts.push(receivedAt);
+      }
     },
     insertPullRequestLog: ({ receivedAt }) => {
       operations.push("request_log");
       requestReceivedAts.push(receivedAt);
+      deviceRequestReceivedAts.push(receivedAt);
     },
     findWriteReceipt: (writeId) => receipts.get(writeId),
     insertWriteReceipt: ({ writeId, ...receipt }) => {
