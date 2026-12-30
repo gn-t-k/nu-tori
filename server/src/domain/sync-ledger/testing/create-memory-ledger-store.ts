@@ -23,7 +23,7 @@ export const createMemoryLedgerStore = <TRecordType extends string>(
   const writtenChanges: { sequence: number; receivedAt: Date }[] = [];
   return {
     transaction: (run) => run(),
-    findLatestRequestReceivedAt: () => requestReceivedAts.at(-1),
+    findLatestDeviceRequestReceivedAt: () => requestReceivedAts.at(-1),
     countWriteReceiptsAfter: (receivedAfter) =>
       receiptReceivedAts.filter((receivedAt) => receivedAt > receivedAfter).length,
     insertPushRequestLog: ({ receivedAt }) => {

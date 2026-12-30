@@ -8,6 +8,7 @@ import { syncLedgerTables } from "./sync-ledger-tables";
 
 const {
   syncRequestLogs,
+  syncDeviceRequestLogs,
   syncPushLogs,
   syncPullLogs,
   syncWriteReceipts,
@@ -20,10 +21,14 @@ export const createLedgerStore = (storage: DurableObjectStorage): LedgerStore<Re
   const db = drizzle(storage);
   return {
     transaction: (run) => storage.transactionSync(run),
-    findLatestRequestReceivedAt: () =>
+    findLatestDeviceRequestReceivedAt: () =>
       db
         .select({ receivedAt: syncRequestLogs.receivedAt })
         .from(syncRequestLogs)
+        .innerJoin(
+          syncDeviceRequestLogs,
+          eq(syncDeviceRequestLogs.syncRequestLogId, syncRequestLogs.id),
+        )
         .orderBy(desc(syncRequestLogs.receivedAt))
         .limit(1)
         .get()?.receivedAt,

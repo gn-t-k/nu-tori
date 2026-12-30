@@ -6,7 +6,7 @@ import type { WriteKind } from "./write-kind";
 
 export type LedgerStore<TRecordType extends string> = {
   transaction: <T>(run: () => T) => T;
-  findLatestRequestReceivedAt: () => Date | undefined;
+  findLatestDeviceRequestReceivedAt: () => Date | undefined;
   countWriteReceiptsAfter: (receivedAfter: Date) => number;
   insertPushRequestLog: (log: {
     id: string;

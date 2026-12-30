@@ -36,7 +36,7 @@ export const createSyncLedger = <
     receivedAt: Date;
   }) =>
     store.transaction(() => {
-      const previousRequestReceivedAt = store.findLatestRequestReceivedAt();
+      const previousRequestReceivedAt = store.findLatestDeviceRequestReceivedAt();
       const requestLogId = generateRecordId();
       store.insertPushRequestLog({
         id: requestLogId,
@@ -174,7 +174,7 @@ export const createSyncLedger = <
     receivedAt: Date;
   }) =>
     store.transaction(() => {
-      const previousRequestReceivedAt = store.findLatestRequestReceivedAt();
+      const previousRequestReceivedAt = store.findLatestDeviceRequestReceivedAt();
       store.insertPullRequestLog({
         id: generateRecordId(),
         receivedAt: request.receivedAt,

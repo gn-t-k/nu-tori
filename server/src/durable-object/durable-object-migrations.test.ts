@@ -6,6 +6,8 @@ import { createDishStore } from "../dish/durable-object/create-dish-store";
 import { createIngredientStore } from "../ingredient/durable-object/create-ingredient-store";
 import { createWeightRecordStore } from "../weight-record/durable-object/create-weight-record-store";
 import { usualMealTimesRecordId } from "../usual-meal-times/domain/usual-meal-times-record-id";
+import { createLatestAppVersionStore } from "./create-latest-app-version-store";
+import { createLatestTimeZoneStore } from "./create-latest-time-zone-store";
 import { applyDurableObjectMigrations } from "./apply-durable-object-migrations";
 import { durableObjectMigrations } from "./durable-object-migrations";
 
@@ -29,6 +31,92 @@ const migrateFromVersion6 = async (seed: (sql: Sql) => void) => {
       .toArray();
   });
 };
+
+const readRequestLogs = (sql: Sql) =>
+  sql
+    .exec(
+      `SELECT id, received_at, device_id, time_zone, app_version, os_version,
+              pending_write_count, oldest_pending_write_age_seconds, pending_photo_count
+       FROM sync_request_logs ORDER BY id`,
+    )
+    .toArray();
+
+const migrateFromVersion29 = async <T>(
+  read: (storage: DurableObjectStorage, before: ReturnType<typeof readRequestLogs>) => T,
+) =>
+  runInDurableObject(env.ACCOUNT.get(env.ACCOUNT.newUniqueId()), async (_, { storage }) => {
+    await storage.deleteAll();
+    applyDurableObjectMigrations(
+      storage,
+      durableObjectMigrations.filter(({ version }) => version <= 29),
+    );
+    storage.sql.exec(
+      `INSERT INTO sync_request_logs
+         (id, device_id, received_at, time_zone, app_version, os_version,
+          pending_write_count, oldest_pending_write_age_seconds, pending_photo_count)
+       VALUES ('request-1', 'device-1', 1000, 'Asia/Tokyo', '1.2.3', '26.1', 7, 3600, 2),
+              ('request-2', 'device-2', 2000, 'Mars/Olympus', '1.3.0', '26.2', 0, NULL, 0)`,
+    );
+    storage.sql.exec(
+      "INSERT INTO sync_push_logs (sync_request_log_id, is_final_batch) VALUES ('request-1', 1)",
+    );
+    storage.sql.exec(
+      "INSERT INTO sync_pull_logs (sync_request_log_id, after_change_sequence) VALUES ('request-2', 0)",
+    );
+    return read(storage, readRequestLogs(storage.sql));
+  });
+
+describe("Durable Object の移行の版 30（要求の控えの、端末だけの欄とタイムゾーンを写す）", () => {
+  test("どの要求の値も、子の表から写す前と同じに読めること", async () => {
+    const { before, after, brokenReferences } = await migrateFromVersion29((storage, logs) => {
+      applyDurableObjectMigrations(storage, durableObjectMigrations);
+      return {
+        before: logs,
+        after: storage.sql
+          .exec(
+            `SELECT log.id, log.received_at, device.device_id, zone.time_zone, device.app_version,
+                    device.os_version, device.pending_write_count,
+                    device.oldest_pending_write_age_seconds, device.pending_photo_count
+             FROM sync_request_logs AS log
+             JOIN sync_device_request_logs AS device ON device.sync_request_log_id = log.id
+             JOIN sync_request_time_zones AS zone ON zone.sync_request_log_id = log.id
+             ORDER BY log.id`,
+          )
+          .toArray(),
+        brokenReferences: storage.sql.exec("PRAGMA foreign_key_check").toArray(),
+      };
+    });
+    expect(before).toHaveLength(2);
+    expect(after).toEqual(before);
+    expect(brokenReferences).toEqual([]);
+  });
+
+  test("1つ前の版のコードが親に書いた要求を、子の表からも読めること", async () => {
+    const rows = await migrateFromVersion29((storage) => {
+      applyDurableObjectMigrations(storage, durableObjectMigrations);
+      storage.sql.exec(
+        `INSERT INTO sync_request_logs
+           (id, device_id, received_at, time_zone, app_version, os_version,
+            pending_write_count, oldest_pending_write_age_seconds, pending_photo_count)
+         VALUES ('request-3', 'device-3', 3000, 'Asia/Seoul', '1.4.0', '26.3', 1, 60, 0)`,
+      );
+      const db = drizzle(storage);
+      return {
+        timeZone: createLatestTimeZoneStore(db).find(),
+        appVersion: createLatestAppVersionStore(db).find(),
+      };
+    });
+    expect(rows).toEqual({ timeZone: "Asia/Seoul", appVersion: "1.4.0" });
+  });
+
+  test("1つ前の版のコードが読み書きする親の行を、変えないこと", async () => {
+    const { before, after } = await migrateFromVersion29((storage, logs) => {
+      applyDurableObjectMigrations(storage, durableObjectMigrations);
+      return { before: logs, after: readRequestLogs(storage.sql) };
+    });
+    expect(after).toEqual(before);
+  });
+});
 
 describe("Durable Object の移行の版 26（いつもの食事の時刻の変更を足す）", () => {
   test("食事のあるアカウントに、取り直しで届く変更が1つできること", async () => {

@@ -27,8 +27,6 @@ struct TimelineScreen: View {
 
     var body: some View {
         let loaded = snapshot.timeline
-        let shownDay =
-            loaded.flatMap { viewport.shownDay(newestDay: $0.newestDay) } ?? snapshot.today
         NavigationStack(path: path) {
             ZStack(alignment: .top) {
                 content(loaded: loaded)
@@ -773,6 +771,7 @@ struct TimelineScreen: View {
             intake: snapshot.todayIntake(
                 adding: composerDraft.dishesAwaitingSend),
             intakeOpensDayList: navigation.opensDayListFromTodayIntake(on: snapshot),
+            intakeShowsToday: isShowingDayList || shownDay < snapshot.today,
             preparingWeightEntry: navigation.presentation == .weightEntry(.preparing),
             isWeightEntryOnScreen: navigation.isWeightEntryOnScreen,
             showsCameraNotice: navigation.presentation == .cameraPermissionNotice,
@@ -838,6 +837,11 @@ struct TimelineScreen: View {
 
     private static func animateComposer(_ change: () -> Void) {
         withAnimation(TimelineComposer.motion) { change() }
+    }
+
+    private var shownDay: CalendarDay {
+        snapshot.timeline.flatMap { viewport.shownDay(newestDay: $0.newestDay) }
+            ?? snapshot.today
     }
 
     private var isShowingDayList: Bool { navigation.presentation == .dayList }
