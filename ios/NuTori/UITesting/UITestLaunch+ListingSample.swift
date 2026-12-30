@@ -33,7 +33,7 @@
                         sample.meals(ListingSample.mealsBeforeDinner, of: day, at: index)
                     }
                     + (days.last { sample.day($0.calendarDay) < today }.map {
-                        sample.feedback(on: $0, lineCount: listingReplyLineCount)
+                        sample.feedback(on: $0, lineCount: values.listingReplyLineCount ?? 0)
                     } ?? [])
                     + [
                         .weightTrend(

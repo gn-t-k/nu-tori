@@ -8,7 +8,7 @@ final class SubscribeFromComposerChipAfterFreeTrialUITests: XCTestCase {
         try await super.setUp()
         continueAfterFailure = false
         app = .launched(
-            account: "signed-in", api: "subscription-expired", healthLatestKilograms: nil,
+            account: .signedIn, api: .subscriptionExpired, healthLatestKilograms: nil,
             timeZone: nil)
     }
 

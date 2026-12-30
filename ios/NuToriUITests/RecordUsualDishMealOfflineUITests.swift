@@ -8,7 +8,7 @@ final class RecordUsualDishMealOfflineUITests: XCTestCase {
         try await super.setUp()
         continueAfterFailure = false
         app = .launched(
-            account: "signed-in", api: "usual-dishes-push-offline", healthLatestKilograms: nil,
+            account: .signedIn, api: .usualDishesPushOffline, healthLatestKilograms: nil,
             timeZone: "Asia/Tokyo")
         XCTAssertTrue(app.openUsualDishesSheet())
     }

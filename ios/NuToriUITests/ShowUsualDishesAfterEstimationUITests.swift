@@ -8,8 +8,8 @@ final class ShowUsualDishesAfterEstimationUITests: XCTestCase {
         try await super.setUp()
         continueAfterFailure = false
         app = .launched(
-            account: "signed-in", api: "usual-dishes-learning", healthLatestKilograms: nil,
-            pickedPhotos: UITestPickedPhotos(source: .solidColors(count: 1)),
+            account: .signedIn, api: .usualDishesLearning, healthLatestKilograms: nil,
+            pickedPhotos: UITestLaunchValues.PickedPhotos(source: .solidColors(count: 1)),
             timeZone: "Asia/Tokyo")
         XCTAssertTrue(app.addMealButton.waitForExistence(timeout: 5))
     }

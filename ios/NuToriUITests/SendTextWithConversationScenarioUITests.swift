@@ -8,7 +8,7 @@ final class SendTextWithConversationScenarioUITests: XCTestCase {
         try await super.setUp()
         continueAfterFailure = false
         app = .launched(
-            account: "signed-in", api: "conversation", healthLatestKilograms: nil,
+            account: .signedIn, api: .conversation, healthLatestKilograms: nil,
             now: .morningBeforeNotice, timeZone: "Asia/Tokyo")
         XCTAssertTrue(app.composerField.waitForExistence(timeout: 5))
     }

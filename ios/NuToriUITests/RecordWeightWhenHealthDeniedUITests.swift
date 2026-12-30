@@ -8,11 +8,11 @@ final class RecordWeightWhenHealthDeniedUITests: XCTestCase {
         try await super.setUp()
         continueAfterFailure = false
         app = .launched(
-            account: "signed-in",
-            api: "previous-day",
-            healthAuthorization: "not-yet-requested",
+            account: .signedIn,
+            api: .previousDay,
+            healthAuthorization: .notYetRequested,
             healthLatestKilograms: nil,
-            healthWrite: "denied",
+            healthWriteAuthorized: false,
             timeZone: nil
         )
     }

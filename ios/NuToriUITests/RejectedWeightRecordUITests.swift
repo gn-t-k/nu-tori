@@ -8,7 +8,7 @@ final class RejectedWeightRecordUITests: XCTestCase {
         try await super.setUp()
         continueAfterFailure = false
         app = .launched(
-            account: "signed-in", api: "previous-day-push-rejected", healthLatestKilograms: nil,
+            account: .signedIn, api: .previousDayPushRejected, healthLatestKilograms: nil,
             timeZone: nil)
     }
 

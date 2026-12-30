@@ -87,6 +87,13 @@
 			);
 			target = 0A0000000000000000000044 /* NuToriWidget */;
 		};
+		0A0000000000000000000051 /* Exceptions for "NuTori" folder in "NuToriUITests" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				UITesting/UITestLaunchValues.swift,
+			);
+			target = 0A0000000000000000000009 /* NuToriUITests */;
+		};
 /* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
@@ -95,6 +102,7 @@
 			exceptions = (
 				0A000000000000000000001E /* Exceptions for "NuTori" folder in "NuTori" target */,
 				0A0000000000000000000043 /* Exceptions for "NuTori" folder in "NuToriWidget" target */,
+				0A0000000000000000000051 /* Exceptions for "NuTori" folder in "NuToriUITests" target */,
 			);
 			path = NuTori;
 			sourceTree = "<group>";

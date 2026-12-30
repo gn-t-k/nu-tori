@@ -8,7 +8,7 @@ final class PreviewUsualDishesAgainstGuideUITests: XCTestCase {
         try await super.setUp()
         continueAfterFailure = false
         app = .launched(
-            account: "signed-in", api: "listing-sample-text-meal", healthLatestKilograms: nil,
+            account: .signedIn, api: .listingSampleTextMeal, healthLatestKilograms: nil,
             now: .listingSampleWednesday, cacheHoldsRecords: true, timeZone: "Asia/Tokyo")
         XCTAssertTrue(app.buttons["today-intake"].waitForExistence(timeout: 10))
     }
@@ -33,7 +33,7 @@ final class PreviewUsualDishesAgainstGuideUITests: XCTestCase {
 
     func test_今日の記録があるときにいつもの料理を載せて目安を超えると超過が出ること() {
         app = .launched(
-            account: "signed-in", api: "listing-sample-before-dinner", healthLatestKilograms: nil,
+            account: .signedIn, api: .listingSampleBeforeDinner, healthLatestKilograms: nil,
             now: .listingSampleWednesdayBeforeDinner, cacheHoldsRecords: true,
             timeZone: "Asia/Tokyo")
         let intake = app.buttons["today-intake"]

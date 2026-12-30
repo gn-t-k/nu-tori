@@ -8,8 +8,8 @@ final class SendPickedPhotosWithCaptionUITests: XCTestCase {
         try await super.setUp()
         continueAfterFailure = false
         app = .launched(
-            account: "signed-in", api: "meal-estimation", healthLatestKilograms: nil,
-            pickedPhotos: UITestPickedPhotos(
+            account: .signedIn, api: .mealEstimation, healthLatestKilograms: nil,
+            pickedPhotos: UITestLaunchValues.PickedPhotos(
                 source: .takenAt(exifDateTimes: [
                     "2026:10:04 12:10:00", "2026:10:04 12:12:00",
                     "2026:10:04 19:30:00", "2026:10:04 19:32:00",

@@ -8,7 +8,7 @@ final class DisableUsualDishesWhileSubscriptionExpiredUITests: XCTestCase {
         try await super.setUp()
         continueAfterFailure = false
         app = .launched(
-            account: "signed-in", api: "usual-dishes-subscription-expired",
+            account: .signedIn, api: .usualDishesSubscriptionExpired,
             healthLatestKilograms: nil, timeZone: "Asia/Tokyo")
         XCTAssertTrue(app.buttons["composer-subscription-chip"].waitForExistence(timeout: 10))
     }

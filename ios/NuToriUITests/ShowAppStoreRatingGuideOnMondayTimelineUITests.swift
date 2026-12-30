@@ -8,7 +8,7 @@ final class ShowAppStoreRatingGuideOnMondayTimelineUITests: XCTestCase {
         try await super.setUp()
         continueAfterFailure = false
         app = .launched(
-            account: "signed-in", api: "app-store-rating", healthLatestKilograms: nil,
+            account: .signedIn, api: .appStoreRating, healthLatestKilograms: nil,
             now: .morningAfterNotice, timeZone: "Asia/Tokyo")
         XCTAssertTrue(app.buttons["weekly-review-card"].waitForExistence(timeout: 5))
     }

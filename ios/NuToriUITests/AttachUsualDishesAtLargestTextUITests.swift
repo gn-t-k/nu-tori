@@ -52,7 +52,7 @@ final class AttachUsualDishesAtLargestTextUITests: XCTestCase {
 
     private func launch(textSize: UITestTextSize) {
         app = .launched(
-            account: "signed-in", api: "usual-dishes", healthLatestKilograms: nil,
+            account: .signedIn, api: .usualDishes, healthLatestKilograms: nil,
             timeZone: "Asia/Tokyo", textSize: textSize)
         XCTAssertTrue(app.composerField.waitForExistence(timeout: 5))
     }

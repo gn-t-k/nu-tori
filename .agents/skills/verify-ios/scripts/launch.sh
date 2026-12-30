@@ -7,7 +7,7 @@ set -euo pipefail
 if [ $# -lt 3 ]; then
     cat >&2 << 'USAGE'
 使い方: launch.sh <回のフォルダ> <アカウント> <API の場面> [<名前>=<値>]...
-  アカウントと API の場面は ios/NuTori/UITesting/UITestLaunch.swift の Account と API の rawValue（signed-in と previous-day など）
+  アカウントと API の場面は ios/NuTori/UITesting/UITestLaunchValues.swift の Account と API の rawValue（signed-in と previous-day など）
   <名前>=<値> は起動の値を足す・替える（UI_TEST_NOW=2026-10-05T09:00、UI_TEST_PICKED_PHOTOS=1、TZ=UTC など）
 USAGE
     exit 2

@@ -8,7 +8,7 @@ final class RememberFromConversationUITests: XCTestCase {
         try await super.setUp()
         continueAfterFailure = false
         app = .launched(
-            account: "signed-in", api: "personal-notes", healthLatestKilograms: nil,
+            account: .signedIn, api: .personalNotes, healthLatestKilograms: nil,
             now: .morningBeforeNotice, timeZone: "Asia/Tokyo")
         XCTAssertTrue(app.composerField.waitForExistence(timeout: 5))
     }

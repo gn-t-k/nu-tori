@@ -8,7 +8,7 @@ final class KeepCirclesWhileWritingUITests: XCTestCase {
         try await super.setUp()
         continueAfterFailure = false
         app = .launched(
-            account: "signed-in", api: "online", healthLatestKilograms: nil, timeZone: nil)
+            account: .signedIn, api: .online, healthLatestKilograms: nil, timeZone: nil)
         XCTAssertTrue(app.buttons["composer-weight"].waitForExistence(timeout: 5))
     }
 

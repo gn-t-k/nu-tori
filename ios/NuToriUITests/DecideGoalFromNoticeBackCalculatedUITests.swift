@@ -8,7 +8,7 @@ final class DecideGoalFromNoticeBackCalculatedUITests: XCTestCase {
         try await super.setUp()
         continueAfterFailure = false
         app = .launched(
-            account: "signed-in", api: "goal-setup", healthLatestKilograms: nil, timeZone: nil)
+            account: .signedIn, api: .goalSetup, healthLatestKilograms: nil, timeZone: nil)
         XCTAssertTrue(app.staticText(containing: "72.4 kg").waitForExistence(timeout: 5))
     }
 

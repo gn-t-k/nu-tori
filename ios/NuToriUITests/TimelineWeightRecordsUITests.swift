@@ -8,7 +8,7 @@ final class TimelineWeightRecordsUITests: XCTestCase {
         try await super.setUp()
         continueAfterFailure = false
         app = .launched(
-            account: "signed-in", api: "weight-records", healthLatestKilograms: nil, timeZone: nil)
+            account: .signedIn, api: .weightRecords, healthLatestKilograms: nil, timeZone: nil)
     }
 
     func test_取りに行った体重がタイムラインに並ぶこと() {
