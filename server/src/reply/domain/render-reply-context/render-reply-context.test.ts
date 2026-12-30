@@ -86,48 +86,64 @@ describe("返事に渡す文脈の文", () => {
 
     test("文脈の窓、構造化した値、新しい発言の順に並べること", () => {
       expect(blocks.map(({ kind }) => kind)).toEqual([
+        ...context.window.map(() => "window"),
         "window",
         "structured_values",
         "new_utterance",
       ]);
     });
 
+    test("窓の終わりに1件足しても、前の塊を変えないこと", () => {
+      const windowTexts = blocks.filter(({ kind }) => kind === "window").map(({ text }) => text);
+      const appended = renderReplyContext({
+        ...context,
+        window: [
+          ...context.window,
+          { type: "user_utterance", at: "2026-10-10T12:50", body: "足りてる？" },
+        ],
+      });
+
+      expect(appended.map(({ text }) => text).slice(0, windowTexts.length)).toEqual(windowTexts);
+    });
+
     test("記録の印を、時刻と料理の名前と食事の ID の1行にすること", () => {
-      expect(blocks[0]?.text).toContain(
-        "10/10(土) 12:40 食事を記録（親子丼、味噌汁。食事 ID: 00000000-0000-4000-8000-000000000004）",
+      expect(blocks.map(({ text }) => text)).toContain(
+        "\n10/10(土) 12:40 食事を記録（親子丼、味噌汁。食事 ID: 00000000-0000-4000-8000-000000000004）",
       );
     });
 
     test("食事へのひとことを、出した時刻と食事の ID と本文の1行にすること", () => {
-      expect(blocks[0]?.text).toContain(
-        "10/10(土) 12:41 あなた（記録した食事へのひとこと。食事 ID: 00000000-0000-4000-8000-000000000004）: ごはんが6割くらいです。",
+      expect(blocks.map(({ text }) => text)).toContain(
+        "\n10/10(土) 12:41 あなた（記録した食事へのひとこと。食事 ID: 00000000-0000-4000-8000-000000000004）: ごはんが6割くらいです。",
       );
     });
 
     test("料理ごとの栄養を、以上と不明を書き分けて丸めること", () => {
-      expect(blocks[1]?.text).toContain("親子丼（1 杯）: 650 kcal、P 30.3 g、F 18 g 以上、C 不明");
+      expect(blocks.at(-2)?.text).toContain(
+        "親子丼（1 杯）: 650 kcal、P 30.3 g、F 18 g 以上、C 不明",
+      );
     });
 
     test("主な栄養のあとに、ほかの栄養を並べ、分からないものは名前だけをまとめること", () => {
-      expect(blocks[1]?.text).toContain(
+      expect(blocks.at(-2)?.text).toContain(
         "C 不明。食物繊維 2.3 g 以上、食塩相当量 3.2 g、ビタミンB1 0.26 mg、不明（カルシウム・鉄・カリウム・マグネシウム・ビタミンA・ビタミンB2・ビタミンC・ビタミンD）",
       );
     });
 
     test("送った日時を、年から続けて書くこと", () => {
-      expect(blocks[1]?.text).toContain("\n送った日時: 2026/10/10(土) 13:00\n");
+      expect(blocks.at(-2)?.text).toContain("\n送った日時: 2026/10/10(土) 13:00\n");
     });
 
     test("今日の食事の合計を1行にすること", () => {
-      expect(blocks[1]?.text).toContain("今日の合計: 650 kcal、P 30.3 g、F 18 g 以上、C 不明");
+      expect(blocks.at(-2)?.text).toContain("今日の合計: 650 kcal、P 30.3 g、F 18 g 以上、C 不明");
     });
 
     test("新しい発言に、送った時刻と本文を書くこと", () => {
-      expect(blocks[2]?.text).toBe("10/10(土) 13:00 ユーザー: このあと何を食べたらいい？");
+      expect(blocks.at(-1)?.text).toBe("10/10(土) 13:00 ユーザー: このあと何を食べたらいい？");
     });
 
     test("目標が無いとき、目標の節を書かないこと", () => {
-      expect(blocks[1]?.text).not.toContain("目標");
+      expect(blocks.at(-2)?.text).not.toContain("目標");
     });
   });
 
@@ -138,7 +154,7 @@ describe("返事に渡す文脈の文", () => {
         ...context.structuredValues,
         personalNotes: ["えびは食べられない", "夕飯はコンビニで買うことが多い"],
       },
-    })[1]?.text;
+    }).at(-2)?.text;
 
     expect(text).toMatch(
       /\n\n## この人の事情や好み\n- えびは食べられない\n- 夕飯はコンビニで買うことが多い$/,
@@ -169,7 +185,7 @@ describe("返事に渡す文脈の文", () => {
           },
         ],
       },
-    })[1]?.text;
+    }).at(-2)?.text;
 
   test("直せる食事があるとき、料理と材料を番号と量つきで記録の値の終わりに並べること", () => {
     const text = renderReplyContext({
@@ -213,7 +229,7 @@ describe("返事に渡す文脈の文", () => {
           },
         ],
       },
-    })[1]?.text;
+    }).at(-2)?.text;
 
     expect(
       text?.endsWith(
@@ -257,7 +273,7 @@ describe("返事に渡す文脈の文", () => {
             },
           ],
         },
-      })[1]?.text;
+      }).at(-2)?.text;
 
       expect(text).toMatch(
         /\n {2}- 1\. 見本丼 並盛（見本屋） 1 食（お店の公表値）\n- 「お店の公表値」と添えた料理の大きさの違い[^\n]*rename[^\n]*\n- [^\n]*rename と量の直しの両方[^\n]*\n- [^\n]*1食のどれくらいかを尋ねる$/,
@@ -290,7 +306,7 @@ describe("返事に渡す文脈の文", () => {
     renderReplyContext({
       ...context,
       structuredValues: { ...context.structuredValues, todayMeals, correctableMeals: [] },
-    })[1]?.text;
+    }).at(-2)?.text;
 
   test("直せる食事が1つも無いとき、直せる料理と材料は無しと書くこと", () => {
     const text = renderWithoutCorrectableMeals(context.structuredValues.todayMeals);
@@ -318,7 +334,7 @@ describe("返事に渡す文脈の文", () => {
         ...context.structuredValues,
         daySituation: buildDaySituation(overrides),
       },
-    })[1]?.text;
+    }).at(-2)?.text;
 
   test("目安を超えた日は、目安との差と、次の食事と、使える量の判断を書くこと", () => {
     const text = renderWithSituation({
@@ -371,7 +387,7 @@ describe("返事に渡す文脈の文", () => {
   });
 
   test("直しを見せられないアプリへの返事のとき、直せる料理と材料の節を書かないこと", () => {
-    const text = renderReplyContext(context)[1]?.text;
+    const text = renderReplyContext(context).at(-2)?.text;
 
     expect(text).not.toContain("直せる料理と材料");
   });
@@ -393,7 +409,7 @@ describe("返事に渡す文脈の文", () => {
             pace: undefined,
           },
         },
-      })[1]?.text;
+      }).at(-2)?.text;
     });
 
     test("目標の向き・期限・目標体重と、今日の1日の目安と推定消費カロリーを書くこと", () => {
@@ -425,7 +441,7 @@ describe("返事に渡す文脈の文", () => {
             pace: undefined,
           },
         },
-      })[1]?.text;
+      }).at(-2)?.text;
     });
 
     test("期限を書かず、1日の目安と推定消費カロリーをなしと書くこと", () => {
@@ -452,7 +468,7 @@ describe("返事に渡す文脈の文", () => {
           pace: undefined,
         },
       },
-    })[1]?.text;
+    }).at(-2)?.text;
 
   describe("目標に直近の週の見直しがあるとき", () => {
     describe("見直せた週で、上限と下限に当たったとき", () => {
@@ -536,7 +552,9 @@ describe("返事に渡す文脈の文", () => {
           pace,
         },
       },
-    })[1]?.text.split("\n");
+    })
+      .at(-2)
+      ?.text.split("\n");
 
   describe("目標のその日のペース", () => {
     describe("間に合うとき", () => {
