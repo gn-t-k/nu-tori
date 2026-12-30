@@ -1,4 +1,4 @@
-import { and, count, eq, gt, gte, inArray, isNull, lte } from "drizzle-orm";
+import { and, eq, gt, inArray, isNull, lte } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/durable-sqlite";
 import type { AnthropicKey } from "../anthropic/anthropic-key";
 import { createMenuResearcher } from "../anthropic/create-menu-researcher";
@@ -12,10 +12,10 @@ import { computeSecondsUntilRetry } from "../domain/compute-seconds-until-retry"
 import { maximumRunning } from "../domain/maximum-running";
 import { researchLimits } from "../domain/research-limits";
 import type { AnswerWithoutItems } from "../domain/search-answer";
-import { startDayInJapan } from "../domain/to-day-in-japan";
 import type { CatalogDatabase } from "./catalog-database";
 import { catalogTables } from "./catalog-tables";
-import { computeMonthlyResearchCost, type ResearchCost } from "./compute-search-cost";
+import { addRunningCost, computeMonthlyResearchCost } from "./compute-search-cost";
+import { countSearchesToday } from "./count-searches-today";
 import { findCurrentMenu } from "./find-current-menu";
 import { listDomains } from "./list-domains";
 import { listFailures, listFailuresSinceChecked } from "./list-failures";
@@ -55,7 +55,7 @@ export const createMenuResearch = (
             ) ??
             composeMonthlyLimitAnswer(
               {
-                spent: sum(computeMonthlyResearchCost(db, kind, now)),
+                spent: addRunningCost(computeMonthlyResearchCost(db, kind, now)),
                 limit: researchLimits.dollarsPerMonth[kind],
               },
               now,
@@ -119,15 +119,6 @@ const listResearchedShopIds = (db: CatalogDatabase, now: Date): number[] =>
     )
     .all()
     .map(({ shopId }) => shopId);
-
-const sum = ({ spent, running }: ResearchCost): number => spent + running;
-
-const countSearchesToday = (db: CatalogDatabase, now: Date): number =>
-  db
-    .select({ count: count() })
-    .from(searches)
-    .where(gte(searches.startedAt, startDayInJapan(now)))
-    .get()?.count ?? 0;
 
 // 途切れた調べものは、自分では片付けない
 const deleteInterruptedWork = (db: CatalogDatabase, now: Date): void => {

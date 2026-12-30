@@ -1,6 +1,8 @@
 import { env, reset, runInDurableObject } from "cloudflare:test";
 import { exports } from "cloudflare:workers";
+import { drizzle } from "drizzle-orm/durable-sqlite";
 import { beforeEach, describe, expect, test, vi } from "vitest";
+import { catalogTables } from "./durable-object/catalog-tables";
 import { getCatalogDurableObject } from "./durable-object/get-catalog-durable-object";
 import { getStopsDurableObject } from "./durable-object/get-stops-durable-object";
 import { countRows } from "./testing/count-rows";
@@ -304,6 +306,40 @@ describe("開発者の操作", () => {
     });
   });
 
+  describe("AI を使ったあとに状態を見たとき", () => {
+    beforeEach(async () => {
+      const [lastMonth, yesterday, today] = [
+        "2026-09-30T14:59:59Z",
+        "2026-10-07T14:59:59Z",
+        "2026-10-07T15:00:00Z",
+      ];
+      await seedAiCalls([
+        { purpose: "find_first_menu", calledAt: lastMonth, usage: millionOutputTokens },
+        { purpose: "find_first_menu", calledAt: yesterday, usage: millionOutputTokens },
+        { purpose: "read_first_menu", calledAt: today, estimate: millionOutputTokens },
+        { purpose: "read_menu_again", calledAt: today, usage: millionOutputTokens },
+        { purpose: "identify_shop", calledAt: yesterday, usage: millionOutputTokens },
+        { purpose: "identify_shop", calledAt: today },
+      ]);
+      const misses = [yesterday, today].map((missedAt) => ({
+        reason: "not_published" as const,
+        missedAt,
+      }));
+      await seedShop({ name: "見本庵", misses });
+    });
+
+    test("今月の費用を使い道ごとに、今日始めた数と一緒に、上限を添えて返すこと", async () => {
+      expect((await exports.DeveloperOperations.status()).aiSpending).toEqual({
+        research: {
+          first: { dollars: 1, dollarsPerMonth: 3.1 },
+          again: { dollars: 0.5, dollarsPerMonth: 6.2 },
+        },
+        searches: { today: 1, perDay: 10 },
+        identification: { dollars: 10, callsToday: 1, callsPerDay: 100 },
+      });
+    });
+  });
+
   describe("値のデータベースが壊れているとき", () => {
     beforeEach(async () => {
       vi.spyOn(console, "error").mockReturnValue();
@@ -337,3 +373,32 @@ const sampleMenu = (url = "https://www.group.example/menu"): SeedMenu => ({
   url,
   items: [{ name: "見本丼", sizes: [{ size: null, kcal: 700 }] }],
 });
+
+const millionOutputTokens = { inputTokens: 0, outputTokens: 1_000_000, webSearchCount: 0 };
+
+type SeedAiCall = {
+  purpose: (typeof catalogTables.aiCalls.$inferInsert)["purpose"];
+  calledAt: string;
+  usage?: typeof millionOutputTokens;
+  estimate?: typeof millionOutputTokens;
+};
+
+const seedAiCalls = (calls: SeedAiCall[]): Promise<void> =>
+  runInDurableObject(getCatalogDurableObject(env), (_, { storage }) => {
+    const db = drizzle(storage);
+    for (const { purpose, calledAt, usage, estimate } of calls) {
+      const { id: aiCallId } = db
+        .insert(catalogTables.aiCalls)
+        .values({ purpose, model: "test-model", calledAt: new Date(calledAt) })
+        .returning()
+        .get();
+      if (usage)
+        db.insert(catalogTables.aiCallUsages)
+          .values({ aiCallId, ...usage })
+          .run();
+      if (estimate)
+        db.insert(catalogTables.aiCallEstimates)
+          .values({ aiCallId, ...estimate })
+          .run();
+    }
+  });

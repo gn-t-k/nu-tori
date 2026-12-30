@@ -265,16 +265,43 @@ describe("外食サーバーを開発者が操作するコマンド", () => {
       needsReading: false,
       failureReason: null,
     };
+    const aiSpending = {
+      research: {
+        first: { dollars: 0.12345, dollarsPerMonth: 3.1 },
+        again: { dollars: 0, dollarsPerMonth: 6.2 },
+      },
+      searches: { today: 4, perDay: 10 },
+      identification: { dollars: 0.0104, callsToday: 2, callsPerDay: 100 },
+    };
+
+    it("最後に、今月の AI の費用と、今日調べ始めた店の数を、上限と一緒に出すこと", async () => {
+      reply.body = { shops: [], aiSpending };
+      const result = await run(["status", "--env", "development"]);
+      assert.equal(result.status, 0, result.stderr);
+      assert.equal(
+        result.stdout,
+        [
+          "development 表を登録した店 0件（期限切れ 0件、取り消した 0件、読み直しが要る 0件）",
+          "今月の AI の費用",
+          "  新しい店を調べる: 0.123ドル（上限 3.1ドル）",
+          "  値のある店を調べ直す: 0.000ドル（上限 6.2ドル）",
+          "  店を見分ける: 0.010ドル（上限は回数で決まる。今日 2回、上限 1日100回）",
+          "今日調べ始めた店: 4店（上限 1日10店）",
+          "",
+        ].join("\n"),
+      );
+    });
 
     it("止める鍵で送り、確かめた日、止めていること、期限切れ、確かめ直せていない理由を店ごとに出すこと", async () => {
       reply.body = {
         shops: [status, { ...status, shop: "見本亭", isStale: true, isStopped: true, failureReason: "source_error" }, { ...status, shop: "見本屋", failureReason: "あとから増えた理由" }],
+        aiSpending,
       };
       const result = await run(["status", "--env", "development"]);
       assert.equal(result.status, 0, result.stderr);
       assert.deepEqual([requests[0].authorization, requests[0].body], ["Bearer stop-key", { operation: "status", input: {} }]);
       assert.equal(
-        result.stdout,
+        result.stdout.split("今月の AI の費用")[0],
         [
           "development 表を登録した店 3件（期限切れ 1件、取り消した 0件、読み直しが要る 0件）",
           "見本食堂: 最後に確かめた日 2040-10-02",
@@ -291,6 +318,7 @@ describe("外食サーバーを開発者が操作するコマンド", () => {
           { ...status, isRetracted: true, checkedAt: null, needsReading: true },
           { ...status, shop: "見本亭", isRetracted: true, isStale: true, needsReading: true },
         ],
+        aiSpending,
       };
       const result = await run(["status", "--env", "development"]);
       assert.match(result.stdout, /取り消した 2件/u);
@@ -299,10 +327,9 @@ describe("外食サーバーを開発者が操作するコマンド", () => {
     });
 
     it("読み直しが要る店には、そのまま打てる read-source を付けること", async () => {
-      reply.body = { shops: [{ ...status, shop: "見本's 食堂", isStale: true, needsReading: true, failureReason: "content_changed" }] };
+      reply.body = { shops: [{ ...status, shop: "見本's 食堂", isStale: true, needsReading: true, failureReason: "content_changed" }], aiSpending };
       const result = await run(["status", "--env", "development"]);
-      const command = result.stdout.trimEnd().split("\n").at(-1).trim();
-      assert.match(command, /^scripts\/eating-out read-source /u);
+      const command = result.stdout.split("\n").find((line) => line.startsWith("  scripts/eating-out read-source ")) ?? "";
       const parsed = spawnSync("sh", ["-c", `printf '%s\\n' ${command}`], { encoding: "utf8" }).stdout.trimEnd().split("\n");
       assert.deepEqual(parsed.slice(1), ["read-source", "見本's 食堂", "--domain", "sample.example", "--domain", "files.example", "--url", status.url, "--env", "development"]);
     });

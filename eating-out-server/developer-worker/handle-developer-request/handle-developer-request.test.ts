@@ -60,10 +60,20 @@ describe("開発者の入口", () => {
       });
     });
 
-    test("止める鍵で、店ごとの状態を見ることができること", async () => {
+    test("止める鍵で、店ごとの状態と AI の費用を見ることができること", async () => {
       expect(await send("test-stop-key", "status", {})).toEqual({
         status: 200,
-        body: { shops: [] },
+        body: {
+          shops: [],
+          aiSpending: {
+            research: {
+              first: { dollars: 0, dollarsPerMonth: 3.1 },
+              again: { dollars: 0, dollarsPerMonth: 6.2 },
+            },
+            searches: { today: 0, perDay: 10 },
+            identification: { dollars: 0, callsToday: 0, callsPerDay: 100 },
+          },
+        },
       });
     });
 

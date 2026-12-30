@@ -36,14 +36,19 @@ export const beginResearchCall = (
     recordSearchMiss(db, searchId, "source_error", now);
     return undefined;
   }
-  const own = computeAiCost({ ...estimate, cacheReadInputTokens: 0, cacheCreationInputTokens: 0 });
+  const purpose = researchPurposes[kind][activity];
+  const own = computeAiCost(purpose, {
+    ...estimate,
+    cacheReadInputTokens: 0,
+    cacheCreationInputTokens: 0,
+  });
   const mayExceed = [month, search].some(
     ({ spent, running, limit }) => running > 0 && spent + running + own > limit,
   );
   if (mayExceed) return { state: "waiting" };
   const { id: aiCallId } = db
     .insert(aiCalls)
-    .values({ purpose: researchPurposes[kind][activity], model, calledAt: now })
+    .values({ purpose, model, calledAt: now })
     .returning()
     .get();
   db.insert(aiCallEstimates)

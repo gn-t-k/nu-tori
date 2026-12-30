@@ -4,6 +4,7 @@ import { drizzle } from "drizzle-orm/durable-sqlite";
 import { DurableObject } from "cloudflare:workers";
 import type { AnthropicKey } from "../anthropic/anthropic-key";
 import { isHitByStop, type StoppableShop } from "../domain/is-hit-by-stop";
+import type { AiSpending } from "../domain/ai-spending";
 import type { AiUsage } from "../domain/compute-ai-cost";
 import type { SiteFinding } from "../domain/create-site-explorer";
 import type { ShopToResearch } from "../domain/menu-researcher";
@@ -60,6 +61,7 @@ import { forgetName } from "./forget-name";
 import { gatherStoppableShop } from "./gather-stoppable-shop";
 import { listShopStatuses } from "./list-shop-statuses";
 import { listShops, type Shop } from "./list-shops";
+import { readAiSpending } from "./read-ai-spending";
 import { readStoppableShop } from "./read-stoppable-shop";
 import { readStops, readStopsSince } from "./read-stops";
 import {
@@ -123,6 +125,10 @@ class CatalogDurableObjectBase extends DurableObject<Env & AnthropicKey> {
   async listShopStatuses(): Promise<ShopStatus[]> {
     const stopChecks = await readStops(this.env);
     return listShopStatuses(drizzle(this.ctx.storage), stopChecks, new Date());
+  }
+
+  readAiSpending(): AiSpending {
+    return readAiSpending(drizzle(this.ctx.storage), new Date());
   }
 
   gatherStoppableShop(known: StoppableShop): StoppableShop {

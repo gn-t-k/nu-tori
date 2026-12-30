@@ -1,4 +1,5 @@
 import { describe, expect, test } from "vitest";
+import type { AiPurpose } from "../ai-purpose";
 import { type AiUsage, computeAiCost } from "./index";
 
 describe("AI の費用の計算", () => {
@@ -19,13 +20,20 @@ describe("AI の費用の計算", () => {
     ).toBeCloseTo(0.000_000_5 + 0.005 + 0.0025, 10);
   });
 
+  test("店の見分けは、表の調べものと違うモデルの単価で計算すること", () => {
+    expect(compute({ inputTokens: 200_000, outputTokens: 1000 }, "identify_shop")).toBeCloseTo(
+      0.4 + 0.01,
+      10,
+    );
+  });
+
   test("検索は、1回ごとに足すこと", () => {
     expect(compute({ webSearchCount: 3 })).toBeCloseTo(0.03, 10);
   });
 });
 
-const compute = (usage: Partial<AiUsage>): number =>
-  computeAiCost({
+const compute = (usage: Partial<AiUsage>, purpose: AiPurpose = "read_first_menu"): number =>
+  computeAiCost(purpose, {
     inputTokens: 0,
     cacheReadInputTokens: 0,
     cacheCreationInputTokens: 0,

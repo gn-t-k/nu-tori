@@ -1,3 +1,5 @@
+import type { AiPurpose } from "../ai-purpose";
+
 export type AiUsage = {
   inputTokens: number;
   cacheReadInputTokens: number;
@@ -9,12 +11,10 @@ export type AiUsage = {
 // 始める前の見積もり。どれだけがキャッシュから読まれるかは分からない
 export type AiEstimate = Pick<AiUsage, "inputTokens" | "outputTokens" | "webSearchCount">;
 
-// 表を調べる Haiku 5.5 の、2026年12月の単価（ドル）。1回の入力が10万トークンを超えると、その回は全部が高いほうになる
-export const computeAiCost = (usage: AiUsage): number => {
+export const computeAiCost = (purpose: AiPurpose, usage: AiUsage): number => {
   const { inputTokens, cacheReadInputTokens, cacheCreationInputTokens } = usage;
   const promptTokens = inputTokens + cacheReadInputTokens + cacheCreationInputTokens;
-  const prices =
-    promptTokens > maximumTokensOfShortPrompt ? dollarsPerMillion.long : dollarsPerMillion.short;
+  const prices = selectPrices(purpose, promptTokens);
   return (
     (inputTokens * prices.input +
       cacheReadInputTokens * prices.cacheRead +
@@ -25,9 +25,18 @@ export const computeAiCost = (usage: AiUsage): number => {
   );
 };
 
-const maximumTokensOfShortPrompt = 100_000;
-const dollarsPerMillion = {
+const selectPrices = (purpose: AiPurpose, promptTokens: number) => {
+  if (purpose === "identify_shop") return sonnetDollarsPerMillion;
+  return promptTokens > maximumTokensOfShortPrompt
+    ? haikuDollarsPerMillion.long
+    : haikuDollarsPerMillion.short;
+};
+
+// 店を見分ける Sonnet 5.6 と、表を調べる Haiku 5.5 の、2026年12月の単価。Haiku は、1回の入力が10万トークンを超えると、その回は全部が高いほうになる
+const sonnetDollarsPerMillion = { input: 2, cacheRead: 0.1, cacheCreation: 2.5, output: 10 };
+const haikuDollarsPerMillion = {
   short: { input: 0.1, cacheRead: 0.01, cacheCreation: 0.125, output: 0.5 },
   long: { input: 0.5, cacheRead: 0.05, cacheCreation: 0.625, output: 2.5 },
 };
+const maximumTokensOfShortPrompt = 100_000;
 const dollarsPerWebSearch = 0.01;
