@@ -177,15 +177,19 @@ describe("店の公表値の料理を探す", () => {
     });
   });
 
-  describe("持ち帰り用の値だけが見つかったとき", () => {
+  describe("店内用と持ち帰り用の値が見つかったとき", () => {
     let search: ReturnType<typeof mockSearchShopItemOk>;
     beforeEach(() => {
       search = mockSearchShopItemOk({
-        items: [{ name: "見本丼", section: "持ち帰り", sizes: [createShopItemSize()] }],
+        items: [undefined, "持ち帰り"].map((section) => ({
+          name: "見本丼",
+          section,
+          sizes: [createShopItemSize()],
+        })),
       });
     });
 
-    test("書かれた文に持ち帰りの言葉があるときだけ使うこと", async () => {
+    test("書かれた文に持ち帰りの言葉が無いときだけ、店内の値を使うこと", async () => {
       const texts = [
         "昼は見本屋の見本丼",
         "見本屋の見本丼を持ち帰って食べた",
@@ -195,7 +199,7 @@ describe("店の公表値の料理を探す", () => {
         texts.map((text) => findShopDishes(search, [createDish()], { ...written, text })),
       );
 
-      expect(found.map(([dish]) => dish !== undefined)).toEqual([false, true, true]);
+      expect(found.map(([dish]) => dish !== undefined)).toEqual([true, false, false]);
     });
   });
 

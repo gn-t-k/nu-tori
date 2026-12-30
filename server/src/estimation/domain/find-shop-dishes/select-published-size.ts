@@ -7,13 +7,13 @@ export type PublishedSize = {
   nutrients: ShopItemSize["nutrients"];
 };
 
-type Asked = Pick<IdentifiedShopItem, "item" | "size"> & { isTakeout: boolean };
+type Asked = Pick<IdentifiedShopItem, "item" | "size"> & { mentionsTakeout: boolean };
 
 export const selectPublishedSize = (
   asked: Asked,
   found: FoundShopItems,
 ): PublishedSize | undefined => {
-  const item = onlyOneOf(listItemsOfAskedKind(asked, found.items));
+  const item = onlyOneOf(listEatInItems(asked, found.items));
   if (item === undefined || found.omittedItems > 0 || !wasAskedForVariantInBrackets(asked, item)) {
     return undefined;
   }
@@ -42,15 +42,14 @@ const wasAskedForVariantInBrackets = (
     toKey(`${item}${size}`).includes(toKey(bracketed)),
   );
 
-// 持ち帰りの値だけが返るのは、値の違う店内の品を外食サーバーが読めなかったときでもある
-const listItemsOfAskedKind = (
-  { isTakeout }: Asked,
+// 持ち帰りの品は、値の違う店内の品を外食サーバーが読めなかったときにも、それだけで返る。
+// 「持ち帰りにせず店で食べた」のような文もあるので、持ち帰りの言葉があるときは、どちらの値か決めない
+const listEatInItems = (
+  { mentionsTakeout }: Asked,
   items: readonly ShopItem[],
 ): readonly ShopItem[] => {
-  const { takeout = [], others = [] } = Object.groupBy(items, ({ section = "" }) =>
-    takeoutSection.test(section) ? "takeout" : "others",
-  );
-  return isTakeout && takeout.length > 0 ? takeout : others;
+  const eatIn = items.filter(({ section = "" }) => !takeoutSection.test(section));
+  return mentionsTakeout && eatIn.length < items.length ? [] : eatIn;
 };
 
 // 外食サーバーが、持ち帰りだけの表の品の区分の頭に付ける印
@@ -64,16 +63,20 @@ const selectSize = (
   if (matched === "exact") {
     return onlyOneOf(item.sizes);
   }
+  const [first, ...others] = item.sizes;
+  const isSizeless = others.length === 0 && first?.size === undefined;
   // name は、聞いた言葉に表に無い大きさが混じったときにも返る。そのとき、ふつうの大きさを当てない
   return matched === "name" && toKey(item.name).includes(toKey(asked.item))
-    ? onlyOneOf(item.sizes.filter(({ size }) => isAskedSize(asked.size, size)))
+    ? asked.size === undefined && isSizeless
+      ? first
+      : onlyOneOf(
+          item.sizes.filter(({ size }) => size !== undefined && isAskedSize(asked.size, size)),
+        )
     : undefined;
 };
 
-const isAskedSize = (asked: string | undefined, size: string | undefined): boolean => {
-  if (asked === undefined) return size === undefined || isRegularSize(size);
-  return size !== undefined && toSizeKey(size) === toSizeKey(asked);
-};
+const isAskedSize = (asked: string | undefined, size: string): boolean =>
+  asked === undefined ? isRegularSize(size) : toSizeKey(size) === toSizeKey(asked);
 
 const onlyOneOf = <Value>(values: readonly Value[]): Value | undefined =>
   values.length === 1 ? values[0] : undefined;

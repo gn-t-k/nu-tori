@@ -20,15 +20,18 @@ export const findShopDishes = (
       const published =
         found === undefined
           ? undefined
-          : selectPublishedSize({ ...asked, isTakeout: isTakeout(written?.text) }, found);
+          : selectPublishedSize(
+              { ...asked, mentionsTakeout: mentionsTakeout(written?.text) },
+              found,
+            );
       return published === undefined
         ? undefined
         : composeShopDish(published, written?.correctedServings ?? asked.servings);
     }),
   );
 
-const isTakeout = (writtenText = ""): boolean =>
-  /持ち?帰|テイクアウト|宅配|デリバリー|出前/u.test(writtenText);
+const mentionsTakeout = (writtenText = ""): boolean =>
+  /持ち?帰|もち帰|持ちかえ|もちかえ|テイクアウト|宅配|デリバリー|出前|ウーバー/u.test(writtenText);
 
 const toAskedShopItem = (
   { shopItem, ingredients }: IdentifiedDish,

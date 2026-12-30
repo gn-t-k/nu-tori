@@ -8,6 +8,7 @@ import { toNutrientsKey } from "../to-nutrients-key";
 import { toRowLabelKey } from "../to-row-label-key";
 import type { SourceLine } from "../to-source-lines";
 import {
+  isMostlyReadable,
   isReadable,
   isSameExceptBrokenLetters,
   maskBrokenLetters,
@@ -72,8 +73,10 @@ const toLabel = ({ name, size }: MenuRow): Label => {
 
 // 大きさを書かずに落ちた行は、どの大きさの値だったか分からない
 const canBeSameItem = (one: Label, other: Label): boolean =>
-  isSameExceptBrokenLetters(one.whole, other.whole) ||
-  (!(one.hasSize && other.hasSize) && isSameExceptBrokenLetters(one.name, other.name));
+  one.whole === other.whole ||
+  ([one, other].every(({ name }) => isMostlyReadable(name)) &&
+    (isSameExceptBrokenLetters(one.whole, other.whole) ||
+      (!(one.hasSize && other.hasSize) && isSameExceptBrokenLetters(one.name, other.name))));
 
 const toMenuRow = ({ isTakeoutOnly, ...row }: ImageRow): MenuRow =>
   isTakeoutOnly ? { ...row, section: takeoutSection.compose(row.section) } : row;
