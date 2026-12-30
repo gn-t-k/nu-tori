@@ -2,6 +2,7 @@ import { commonSizePattern } from "../common-size-pattern";
 import { maximumNameLength, maximumSizeLength, type Menu, type MenuItem } from "../menu";
 import { toItemKey } from "../to-item-key";
 import { toItemKeyWithoutBrackets } from "../to-item-key-without-brackets";
+import { trimMarks } from "../trim-marks";
 
 export type MenuSearchResult =
   | { result: "matched"; match: "exact" | "name"; items: MenuItem[] }
@@ -14,15 +15,19 @@ export const findMenuItems = (menu: Menu, words: string): MenuSearchResult => {
   const candidates = toCandidates(menu);
   const hits =
     findLongest(candidates, query, toItemKey, pickNamedSizes) ??
-    findLongest(candidates, query, toItemKeyWithoutBrackets, pickNamedSizes);
+    findLongest(candidates, query, toItemKeyWithoutBrackets, pickNamedSizes) ??
+    findLongest(candidates, query, toItemKeyWithoutMarks, pickNamedSizes);
   if (hits !== undefined) return toResult(hits, "exact");
   const hitsWithoutAskedSize =
     findLongest(candidates, query, toItemKey, pickAllForUnlistedSize) ??
-    findLongest(candidates, query, toItemKeyWithoutBrackets, pickAllForUnlistedSize);
+    findLongest(candidates, query, toItemKeyWithoutBrackets, pickAllForUnlistedSize) ??
+    findLongest(candidates, query, toItemKeyWithoutMarks, pickAllForUnlistedSize);
   return hitsWithoutAskedSize === undefined
     ? { result: "not_on_menu" }
     : toResult(hitsWithoutAskedSize, "name");
 };
+
+const toItemKeyWithoutMarks = (name: string): string => toItemKeyWithoutBrackets(trimMarks(name));
 
 const maximumWordsLength = maximumNameLength + maximumSizeLength;
 
