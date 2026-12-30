@@ -60,6 +60,8 @@ const mockEatingOut = (answer: (query: SearchQuery) => Promise<unknown>) => ({
   search: vi.fn<(query: SearchQuery) => Promise<unknown>>(answer),
 });
 
+const accountId = "見本のアカウント";
+
 describe("外食サーバーの検索", () => {
   let log: MockInstance<typeof console.log>;
   beforeEach(() => {
@@ -73,7 +75,7 @@ describe("外食サーバーの検索", () => {
     });
 
     test("店と品の言葉だけを渡し、公表値を成分表の栄養の名前と単位にして返すこと", async () => {
-      expect(await createShopItemSearch(eatingOut)(query)).toEqual({
+      expect(await createShopItemSearch(eatingOut, { accountId })(query)).toEqual({
         match: "exact",
         items: [
           {
@@ -101,11 +103,14 @@ describe("外食サーバーの検索", () => {
         url: "https://mihonya.example/nutrition.pdf",
         checkedAt: new Date("2026-12-01T00:00:00.000Z"),
       });
-      expect(eatingOut.search).toHaveBeenCalledExactlyOnceWith(query);
+      expect(eatingOut.search).toHaveBeenCalledExactlyOnceWith({
+        ...query,
+        requester: expect.stringMatching(/^[0-9a-f]{64}$/u),
+      });
     });
 
     test("ログに、店と品の名前を出さないこと", async () => {
-      await createShopItemSearch(eatingOut)(query);
+      await createShopItemSearch(eatingOut, { accountId })(query);
 
       expect(log).toHaveBeenCalledExactlyOnceWith(
         expect.objectContaining({ route: "eating_out_search", result: "found" }),
@@ -127,8 +132,8 @@ describe("外食サーバーの検索", () => {
     });
 
     test("その栄養だけを持たせないこと", async () => {
-      const nutrients = (await createShopItemSearch(eatingOut)(query))?.items[0]?.sizes[0]
-        ?.nutrients;
+      const nutrients = (await createShopItemSearch(eatingOut, { accountId })(query))?.items[0]
+        ?.sizes[0]?.nutrients;
 
       expect(nutrients).toMatchObject({ energy_kcal: 650, calcium_mg: 120 });
       expect(nutrients).not.toHaveProperty("fiber_g");
@@ -148,7 +153,8 @@ describe("外食サーバーの検索", () => {
 
     test("使える単位のほうも持たせないこと", async () => {
       expect(
-        (await createShopItemSearch(eatingOut)(query))?.items[0]?.sizes[0]?.nutrients,
+        (await createShopItemSearch(eatingOut, { accountId })(query))?.items[0]?.sizes[0]
+          ?.nutrients,
       ).not.toHaveProperty("fiber_g");
     });
   });
@@ -160,7 +166,7 @@ describe("外食サーバーの検索", () => {
     });
 
     test("確かめた日を添えて返すこと", async () => {
-      expect(await createShopItemSearch(eatingOut)(query)).toMatchObject({
+      expect(await createShopItemSearch(eatingOut, { accountId })(query)).toMatchObject({
         checkedAt: new Date("2026-12-01T00:00:00.000Z"),
         items: [{ name: "見本丼" }],
       });
@@ -180,7 +186,7 @@ describe("外食サーバーの検索", () => {
     });
 
     test("何も返さないこと", async () => {
-      expect(await createShopItemSearch(eatingOut)(query)).toBeUndefined();
+      expect(await createShopItemSearch(eatingOut, { accountId })(query)).toBeUndefined();
     });
   });
 
@@ -191,7 +197,7 @@ describe("外食サーバーの検索", () => {
     });
 
     test("投げずに、何も返さないこと", async () => {
-      expect(await createShopItemSearch(eatingOut)(query)).toBeUndefined();
+      expect(await createShopItemSearch(eatingOut, { accountId })(query)).toBeUndefined();
     });
   });
 
@@ -205,7 +211,7 @@ describe("外食サーバーの検索", () => {
     });
 
     test("何も返さないこと", async () => {
-      expect(await createShopItemSearch(eatingOut)(query)).toBeUndefined();
+      expect(await createShopItemSearch(eatingOut, { accountId })(query)).toBeUndefined();
     });
   });
 
@@ -218,7 +224,7 @@ describe("外食サーバーの検索", () => {
     });
 
     test("投げずに何も返さず、ログには例外の種類だけを出すこと", async () => {
-      expect(await createShopItemSearch(eatingOut)(query)).toBeUndefined();
+      expect(await createShopItemSearch(eatingOut, { accountId })(query)).toBeUndefined();
       expect(log).toHaveBeenCalledExactlyOnceWith(
         expect.objectContaining({ result: "threw", error: "TypeError" }),
       );
@@ -233,14 +239,16 @@ describe("外食サーバーの検索", () => {
     });
 
     test("待つのをやめて、何も返さないこと", async () => {
-      expect(await createShopItemSearch(eatingOut, { timeLimitMs: 10 })(query)).toBeUndefined();
+      expect(
+        await createShopItemSearch(eatingOut, { accountId, timeLimitMs: 10 })(query),
+      ).toBeUndefined();
       expect(log).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ result: "timed_out" }));
     });
   });
 
   describe("つないだ相手に検索が無いとき", () => {
     test("投げずに、何も返さないこと", async () => {
-      expect(await createShopItemSearch({})(query)).toBeUndefined();
+      expect(await createShopItemSearch({}, { accountId })(query)).toBeUndefined();
     });
   });
 });

@@ -181,10 +181,12 @@ export const AccountDurableObject = instrumentDurableObjectWithSentry(
       const response = await accountRequests.runAlarm({
         ...(await this.createRequestStores(accountId)),
         estimationProvider: createEstimationProvider(this.env, accountId),
-        searchShopItem: createShopItemSearch(this.env.EATING_OUT),
+        searchShopItem: createShopItemSearch(this.env.EATING_OUT, { accountId }),
         conversationProvider: createConversationProvider(this.env, accountId),
         listShopMenu:
-          this.env.USES_EATING_OUT === "true" ? createShopMenuList(this.env.EATING_OUT) : undefined,
+          this.env.USES_EATING_OUT === "true"
+            ? createShopMenuList(this.env.EATING_OUT, { accountId })
+            : undefined,
         mealFeedbackProvider: createMealFeedbackProvider(this.env, accountId),
         replyWatchers: this.replyWatchers,
         armAlarmAt: (alarmAt) => this.ctx.storage.setAlarm(alarmAt),

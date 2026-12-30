@@ -1,7 +1,9 @@
+// requester は、1人あたりの1日の上限を数えるための、日ごとに変わる符号。省けば数えない
 export type SearchQuery = {
   shop: string;
   // 品の言葉。大きさもここに入れる
   item: string;
+  requester?: string;
 };
 
 export type SearchAnswer =
@@ -12,6 +14,7 @@ export type MenuQuery = {
   shop: string;
   // 省けば、店の品を全部返す
   item?: string;
+  requester?: string;
 };
 
 // omittedItems は、返事の大きさの上限で返さなかった品の数

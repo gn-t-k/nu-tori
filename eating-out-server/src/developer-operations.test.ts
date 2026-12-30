@@ -259,6 +259,8 @@ describe("開発者の操作", () => {
         lookups: 0,
         lookup_shops: 0,
         lookup_misses: 0,
+        lookup_requesters: 0,
+        requester_starts: 0,
         ai_calls: 0,
         ai_call_usages: 0,
         ai_call_estimates: 0,

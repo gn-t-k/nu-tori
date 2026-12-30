@@ -10,25 +10,32 @@ import {
   sonnetReplyOutputSchemaWithMealCorrections,
 } from "./sonnet-reply-output-schema";
 
-// 窓の塊のあとにキャッシュの印を付け、ツールと指示と窓をキャッシュから読ませる（窓は末尾にだけ足していくので、次の返事でも前が同じになる）。
 export const createSonnetReplyRequest = (
   context: ReplyContext,
   lookups: Pick<ReplyLookups, "findShopItems">,
 ): Anthropic.MessageCreateParamsStreaming => ({
   model: "claude-sonnet-5-5",
   max_tokens: 4096,
+  // 最上位の印は、提供元がメッセージの最後の塊に付ける。ツールで調べたあとの呼び出しに、前の呼び出しの分を読ませる
+  cache_control: { type: "ephemeral" },
   // 思考を切ると（between_tools）、ツールを呼ぶ前に決まった形の答えを書き始め、body が空の返事を返すことがある（#1438 の試作で4回中2〜4回）
   thinking: { type: "adaptive" },
   tools: listReplyTools(lookups),
-  system: createReplyInstructions({
-    showsMealCorrections: showsMealCorrections(context),
-    looksUpShops: lookups.findShopItems !== undefined,
-  }),
+  system: [
+    {
+      type: "text",
+      text: createReplyInstructions({
+        showsMealCorrections: showsMealCorrections(context),
+        looksUpShops: lookups.findShopItems !== undefined,
+      }),
+      cache_control: { type: "ephemeral" },
+    },
+  ],
   messages: [
     {
       role: "user",
-      content: renderReplyContext(context).map(({ kind, text }) =>
-        kind === "window"
+      content: renderReplyContext(context).map(({ kind, text }, index, blocks) =>
+        kind === "window" && blocks[index + 1]?.kind !== "window"
           ? { type: "text", text, cache_control: { type: "ephemeral" } }
           : { type: "text", text },
       ),

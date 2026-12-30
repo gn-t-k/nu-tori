@@ -30,7 +30,7 @@ export type ReplyContextBlock = {
 };
 
 export const renderReplyContext = (context: ReplyContext): readonly ReplyContextBlock[] => [
-  { kind: "window", text: renderWindow(context.window) },
+  ...renderWindow(context.window).map((text) => ({ kind: "window" as const, text })),
   { kind: "structured_values", text: renderStructuredValues(context.structuredValues) },
   {
     kind: "new_utterance",
@@ -38,7 +38,8 @@ export const renderReplyContext = (context: ReplyContext): readonly ReplyContext
   },
 ];
 
-const renderWindow = (window: readonly ReplyContextWindowEntry[]): string =>
+// 提供元のキャッシュは塊の切れ目でしか当たらないので、1件を1つの塊にする
+const renderWindow = (window: readonly ReplyContextWindowEntry[]): readonly string[] =>
   [
     "# 直近の会話と記録",
     ...(window.length === 0
@@ -70,7 +71,7 @@ const renderWindow = (window: readonly ReplyContextWindowEntry[]): string =>
             )
             .exhaustive(),
         )),
-  ].join("\n");
+  ].map((line, index) => (index === 0 ? line : `\n${line}`));
 
 const renderStructuredValues = (values: ReplyContextStructuredValues): string =>
   [

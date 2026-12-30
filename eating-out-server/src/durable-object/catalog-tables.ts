@@ -16,6 +16,7 @@ import { failureReasons } from "../domain/failure-reason";
 import { lookupMissReasons } from "../domain/lookup-miss-reason";
 import type { Domain } from "../domain/parse-domain";
 import type { OfficialUrl } from "../domain/parse-official-url";
+import { requesterStartKinds } from "../domain/requester-limits";
 import { nutrientUnits } from "../domain/search-answer";
 
 const shops = sqliteTable("shops", {
@@ -343,6 +344,26 @@ const lookupMisses = sqliteTable("lookup_misses", {
   missedAt: integer("missed_at", { mode: "timestamp_ms" }).notNull(),
 });
 
+// 見分けが終わって店を調べ始めるまで、頼んだ人の符号を覚えておく
+const lookupRequesters = sqliteTable("lookup_requesters", {
+  lookupId: integer("lookup_id")
+    .primaryKey()
+    .references(() => lookups.id, { onDelete: "cascade" }),
+  requester: text("requester").notNull(),
+});
+
+// 1回ずつの行を足すと、並び順から、誰がどの店を聞いたかをたどれるので、回数に足し込む
+const requesterStarts = sqliteTable(
+  "requester_starts",
+  {
+    startedOn: text("started_on").notNull(),
+    requester: text("requester").notNull(),
+    kind: text("kind", { enum: requesterStartKinds }).notNull(),
+    startCount: integer("start_count").notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.startedOn, table.requester, table.kind] })],
+);
+
 const aiCalls = sqliteTable(
   "ai_calls",
   {
@@ -415,6 +436,8 @@ export const catalogTables = {
   lookups,
   lookupShops,
   lookupMisses,
+  lookupRequesters,
+  requesterStarts,
   aiCalls,
   aiCallUsages,
   aiCallEstimates,
