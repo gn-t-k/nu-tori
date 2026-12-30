@@ -10,6 +10,7 @@ import type {
   ReadingRequest,
 } from "../../domain/menu-researcher";
 import type { WrittenRow } from "../../domain/parse-written-row";
+import { takeoutSection } from "../../domain/takeout-section";
 import { parseJson } from "../parse-json";
 import { estimateUsage } from "./estimate-usage";
 import { model } from "./model";
@@ -33,7 +34,10 @@ export const readRows = async (
       {
         model,
         max_tokens: maximumTokens,
-        output_config: { effort: "low", format: answerFormat },
+        output_config: {
+          effort: "low",
+          format: request.source.kind === "image" ? answerFormatOfImage : answerFormat,
+        },
         system,
         messages: [{ role: "user", content: composeContent(request) }],
       },
@@ -103,7 +107,7 @@ const composeImageGuide = ({
     "品名と値は、見えるとおりに書く。",
     "一部の店舗だけの表と、ほかの多くの店舗の表に分かれているときは、一部の店舗だけの表の品を書かない。",
     "品名だけでは何の品か分からない行は書かない。上の行の品を「〃」で指す行と、セットの中で選ぶものやトッピングの名前だけの行が当たる。",
-    "店内用と持ち帰り用のように表が分かれているときは、section の頭に「店内」「持ち帰り」と書く。",
+    "isTakeoutOnly は、枚か表の題が「テイクアウト・宅配メニュー」のように、持ち帰りか宅配だけの値を並べた表の品なら true、ほかは false にする。",
     ...(pagesToRead === undefined
       ? []
       : [
@@ -117,8 +121,9 @@ const readMessage = ({ content, stop_reason }: Anthropic.Message): AiAnswer<Writ
   return stop_reason === "end_turn" && parsed.success
     ? {
         result: "answered",
-        value: parsed.data.rows.map(({ p, f, c, ...row }) => ({
+        value: parsed.data.rows.map(({ p, f, c, isTakeoutOnly, section, ...row }) => ({
           ...row,
+          section: isTakeoutOnly ? takeoutSection.compose(section) : section,
           protein: p,
           fat: f,
           carbohydrate: c,
@@ -139,25 +144,30 @@ const refusalsOfImage: ReadonlySet<string> = new Set([
 ]);
 
 const text = z.string();
+const rowSchema = z.object({
+  page: z.number().int(),
+  section: text,
+  name: text,
+  size: text,
+  kcal: text,
+  p: text,
+  f: text,
+  c: text,
+  salt: text,
+});
 const answerSchema = z.object({
-  rows: z.array(
-    z.object({
-      page: z.number().int(),
-      section: text,
-      name: text,
-      size: text,
-      kcal: text,
-      p: text,
-      f: text,
-      c: text,
-      salt: text,
-    }),
-  ),
+  rows: z.array(rowSchema.extend({ isTakeoutOnly: z.boolean().default(false) })),
 });
 
 // parse まで渡すと、途中で切れた答えを SDK が例外にし、使った量が分からなくなる
-const { type, schema } = zodOutputFormat(answerSchema);
-const answerFormat: Anthropic.JSONOutputFormat = { type, schema };
+const toAnswerFormat = (row: z.ZodType): Anthropic.JSONOutputFormat => {
+  const { type, schema } = zodOutputFormat(z.object({ rows: z.array(row) }));
+  return { type, schema };
+};
+const answerFormat = toAnswerFormat(rowSchema);
+const answerFormatOfImage = toAnswerFormat(
+  z.object({ isTakeoutOnly: z.boolean(), ...rowSchema.shape }),
+);
 
 const system = `日本の外食の店のページから、栄養の値を書き出す。1つの rows に1品（大きさ・温冷・店の種類で値が違えば別の行）。
 - page は、その品が載っている <page> の番号。値は元の数字のまま、単位なし。計算・推測をしない。公表が無い欄、幅で書かれた値は空文字にする。

@@ -58,16 +58,16 @@ describe("画像として2回読んだ行を、取り出せた文字と照らす
     expect(findImageRows([readingOfEatIn, readingOfToGo]).rows).toEqual([cheese, pine, toGo]);
   });
 
-  test("別の枚の同じ名前の品だけが落ちたら、残した品があっても、落ちたことを返すこと", () => {
+  test("別の枚の同じ名前の品だけが落ちたら、片方の値だけを残さないこと", () => {
     expect(findImageRows([readingOfEatIn, misreadToGo])).toEqual({
-      rows: [cheese, pine],
+      rows: [pine],
       rejectedRows: [{ name: "チーズ見本丼", size: null, reason: "numbers_not_on_line" }],
     });
   });
 
-  test("同じ枚の同じ名前の品の片方だけが落ちたら、残した品があっても、落ちたことを返すこと", () => {
+  test("同じ枚の同じ名前の品の片方だけが落ちても、もう片方の値を残さないこと", () => {
     expect(findImageRows([misreadBesideEatIn])).toEqual({
-      rows: [cheese, pine],
+      rows: [pine],
       rejectedRows: [{ name: "チーズ見本丼", size: null, reason: "numbers_not_on_line" }],
     });
   });
@@ -77,6 +77,34 @@ describe("画像として2回読んだ行を、取り出せた文字と照らす
       rows: [cheese, pine],
       rejectedRows: [],
     });
+  });
+
+  test("頼んだ枚の外にある品を書いても、その枚を頼んだ読みに無ければ、同じ名前の品を残すこと", () => {
+    expect(findImageRows([strayedToGo, unreadToGo])).toEqual({
+      rows: [cheese, pine],
+      rejectedRows: [],
+    });
+  });
+
+  test("字の壊れた品名は、ほかの読みの同じ品名に直してから照らすこと", () => {
+    expect(findImageRows([cheeseBrokenOnce])).toEqual({ rows: [cheese, pine], rejectedRows: [] });
+  });
+
+  test("字の壊れた品名を1つに直せなければ、残さないこと", () => {
+    expect(keep([brokenCheese])).toEqual([]);
+    expect(keep([brokenCheese, cheeseOfOtherValue, similarToCheese])).toEqual([]);
+  });
+
+  test("落ちた品の字が壊れていても、別の枚の同じ名前の品を残さないこと", () => {
+    expect(findImageRows([misreadBrokenCheese, readingOfToGo]).rows).toEqual([pine]);
+  });
+
+  test("区分に書かれた大きさを、大きさとして読むこと", () => {
+    expect(findImageRows([sizeInSectionOnce]).rows).toEqual([smallBowl]);
+  });
+
+  test("大きさを書かずに落ちた品があれば、同じ名前のどの大きさの値も残さないこと", () => {
+    expect(findImageRows([misreadCheese, readingOfSmallToGo]).rows).toEqual([pine]);
   });
 
   test("残さなかった行を、理由と一緒に返すこと", () => {
@@ -128,6 +156,26 @@ const misreadBesideEatIn = {
   lines: linesOf([...brokenTable, ["\u0201ーズ見本丼", "848", "4.1"]]),
 };
 const readingOutsidePages = { ...readingOfToGo, first: [cheese], second: [cheese] };
+
+const unreadToGo = { ...readingOfToGo, first: [], second: [] };
+const strayedToGo = { ...readingOfEatIn, first: [cheese, pine, toGo] };
+
+const brokenCheese = { ...cheese, name: "\u0201ーズ見本丼" };
+const cheeseOfOtherValue = { ...cheese, kcal: 500 };
+const similarToCheese = { ...cheeseOfOtherValue, name: "ナーズ見本丼" };
+const cheeseBrokenOnce = { ...readingOfEatIn, first: [brokenCheese, pine] };
+const readTwice = (...rows: MenuRow[]) => ({ ...readingOfEatIn, first: rows, second: rows });
+const misreadCheese = readTwice({ ...cheese, kcal: 999 }, pine);
+const misreadBrokenCheese = readTwice({ ...brokenCheese, kcal: 999 }, pine);
+const smallToGo = { ...toGo, size: "S" };
+const readingOfSmallToGo = { ...readingOfToGo, first: [smallToGo], second: [smallToGo] };
+
+const smallBowl = createRow({ name: "見本丼", size: "S", kcal: 500 });
+const sizeInSectionOnce = {
+  first: [{ ...smallBowl, size: null, section: "S" }],
+  second: [smallBowl],
+  lines: linesOf([["見本丼", "500"]]),
+};
 
 const keep = (rows: MenuRow[], written = brokenTable): string[] =>
   findImageRows([{ first: rows, second: rows, lines: linesOf(written) }]).rows.map(

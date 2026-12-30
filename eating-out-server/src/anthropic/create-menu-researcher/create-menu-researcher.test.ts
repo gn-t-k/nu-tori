@@ -243,6 +243,18 @@ describe("AI への表の調べものの頼み方", () => {
       ]);
     });
 
+    test("画像の、持ち帰りだけの表の品は、区分の頭に持ち帰りと書くこと", async () => {
+      const rows = [
+        { ...writtenRow, section: "丼", isTakeoutOnly: true },
+        { ...writtenRow, section: "丼", isTakeoutOnly: false },
+      ];
+      replies = [{ content: [text(JSON.stringify({ rows }))] }];
+      expect(await read(permitCall, imageOf("application/pdf"))).toMatchObject({
+        result: "answered",
+        value: [{ section: "持ち帰り 丼" }, { section: "丼" }],
+      });
+    });
+
     test("何枚かに分けて読む PDF は、読む枚の番号を伝え、PDF をキャッシュに置くこと", async () => {
       replies = [{ content: [text('{"rows":[]}')] }];
       await read(permitCall, { ...imageOf("application/pdf"), ...longPdf });

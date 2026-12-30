@@ -24,6 +24,24 @@ describe("画像を2回読んだ行の照らし合わせ", () => {
     ]);
   });
 
+  test("大きさやかっこの書き方が2回で違っても、同じ品とみること", () => {
+    const [inName, inSize] = [
+      createRow({ name: "見本丼（小盛り）", kcal: 400 }),
+      createRow({ name: "見本丼", size: "小盛り", kcal: 400 }),
+    ];
+    expect(keep([inName], [inSize])).toEqual(["見本丼（小盛り） 400"]);
+    expect(keep([row("見本ビール〈樽生〉", 200)], [row("見本ビール（樽生）", 200)])).toEqual([
+      "見本ビール〈樽生〉 200",
+    ]);
+  });
+
+  test("大きさだけが違う品は、値が同じでも同じ品とみないこと", () => {
+    const [small, large] = ["S", "L"].map((size) =>
+      createRow({ name: "見本の店の特製うどん", size, kcal: 500 }),
+    );
+    expect(keepRowsReadTwice([small ?? row("", 0)], [large ?? row("", 0)])).toEqual([]);
+  });
+
   test("kcal がほかの栄養と合わない行は落とし、酒のように kcal の元が別にある品は残すこと", () => {
     const rows = [
       createRow({ name: "見本丼", kcal: 620, protein: 20, fat: 20, carbohydrate: 90 }),
@@ -35,9 +53,21 @@ describe("画像を2回読んだ行の照らし合わせ", () => {
   });
 
   test("区分の片方がもう片方を含めば、短いほうを残すこと", () => {
-    const [short, long] = [inSection("丼"), inSection("持ち帰り 丼")];
+    const [short, long] = [inSection("丼"), inSection("本日の丼")];
     expect(keepRowsReadTwice([short], [long])[0]?.section).toBe("丼");
     expect(keepRowsReadTwice([long], [short])[0]?.section).toBe("丼");
+  });
+
+  test("片方の読みだけが持ち帰りの品としていても、持ち帰りの区分にすること", () => {
+    const [eatIn, toGo, others] = ["丼", "持ち帰り 丼", "持ち帰り 麺"].map(inSection);
+    expect(
+      [
+        [eatIn, toGo],
+        [toGo, eatIn],
+        [toGo, toGo],
+        [eatIn, others],
+      ].map(([first, second]) => sharedSection(first, second)),
+    ).toEqual(["持ち帰り 丼", "持ち帰り 丼", "持ち帰り 丼", "持ち帰り"]);
   });
 
   test("区分が2回で違えば、空にすること", () => {
@@ -45,6 +75,9 @@ describe("画像を2回読んだ行の照らし合わせ", () => {
     expect(keepRowsReadTwice([inSection("丼")], [inSection("麺")])[0]?.section).toBeNull();
   });
 });
+
+const sharedSection = (first = inSection(""), second = inSection("")): string | null | undefined =>
+  keepRowsReadTwice([first], [second])[0]?.section;
 
 const inSection = (section: string): MenuRow => ({ ...row("見本丼", 620), section });
 
