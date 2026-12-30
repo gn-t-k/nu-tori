@@ -246,17 +246,18 @@ describe("公式のサイトからの、表の調べもの", () => {
       expect(await countRows()).toMatchObject({ searches: 0 });
     });
 
-    test("同時に調べるのは2店までで、3店めは空くまで待たせること", async () => {
-      const names = ["見本食堂", "見本亭", "見本庵"];
+    test("始めて終わっていない調べものは6店までで、7店めは空くまで始めないこと", async () => {
+      const names = ["一", "二", "三", "四", "五", "六", "七"].map((number) => `見本${number}号店`);
       for (const name of names) await seedShop({ name, domains: ["sample.example"] });
       const held = holdOpening(pages, "https://sample.example/");
       const finish = await watchBackgroundWork();
       for (const name of names) expect(await search("見本丼", name)).toEqual(pending);
-      expect(await countRows()).toMatchObject({ searches: 2 });
+      expect(await countRows()).toMatchObject({ searches: 6 });
       held.release();
       await finish();
-      expect(await search("見本丼", "見本庵")).toEqual(pending);
-      expect(await countRows()).toMatchObject({ searches: 3 });
+      expect(await search("見本丼", "見本六号店")).toMatchObject(found(620));
+      expect(await search("見本丼", "見本七号店")).toEqual(pending);
+      expect(await countRows()).toMatchObject({ searches: 7 });
     });
 
     test("1日に10店を始めたら、次の日まで daily_limit を返すこと", async () => {
@@ -383,6 +384,30 @@ describe("公式のサイトからの、表の調べもの", () => {
       expect(await countRows()).toMatchObject({ searches: 2 });
       held.release();
       await finishResearch();
+    });
+  });
+
+  describe("待っているあいだに30分を過ぎた調べものが、動き出したとき", () => {
+    let startSpy: MockInstance<typeof env.RESEARCH_MENU.create>;
+    beforeEach(async () => {
+      await seedShop({ name: "見本食堂", domains: ["sample.example"] });
+      startSpy = vi.spyOn(env.RESEARCH_MENU, "create").mockRejectedValueOnce(new Error("待たせる"));
+      await search();
+      vi.advanceTimersByTime(30 * minute);
+    });
+
+    test("ページも AI も使わず、何も書かずに終わること", async () => {
+      const waiting = startSpy.mock.calls[0]?.[0];
+      startSpy.mockRestore();
+      const before = await countRows();
+      const introspector = await introspectWorkflow(env.RESEARCH_MENU);
+      await env.RESEARCH_MENU.create(waiting);
+      const [instance] = await introspector.get();
+      await instance?.waitForStatus("complete");
+      await introspector.dispose();
+      expect(ai.requests).toEqual([]);
+      expect(openSpy).not.toHaveBeenCalled();
+      expect(await countRows()).toEqual(before);
     });
   });
 

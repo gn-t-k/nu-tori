@@ -61,7 +61,7 @@ export const createMenuResearch = (
               now,
             ));
       if (refusal !== undefined) return refusal;
-      if (runningShopIds.length >= maximumRunning.researches) return pending;
+      if (runningShopIds.length >= maximumRunning.researchesWithWaiting) return pending;
       deleteInterruptedWork(db, now);
       const { id: searchId } = db
         .insert(searches)
