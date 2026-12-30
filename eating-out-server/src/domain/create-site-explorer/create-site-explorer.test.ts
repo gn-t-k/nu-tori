@@ -53,7 +53,11 @@ describe("AI が店のサイトを見て回る道具", () => {
     );
     await explorer.openPages(files);
     expect(files.map((url) => explorer.choosePage(url))).toEqual(
-      files.map(() => expect.stringContaining("それへリンクするページを開いてから選ぶ")),
+      files.map(() =>
+        expect.stringMatching(
+          /別の書き方の URL であるなら、そちらを選ぶ.*それへリンクするページを開いてから選ぶ/u,
+        ),
+      ),
     );
     await explorer.openPage(`${site}/list/values`);
     expect(explorer.choosePage(`${site}/current.pdf`)).toBe("選んだページは 1 件");
