@@ -46,6 +46,7 @@ nu-tori のサーバー。TypeScript で書き、Cloudflare で動かす（ADR-0
 - 例外は、Claude や ChatGPT がつなぐ OAuth の認可サーバー（`/plugin/*` と `/.well-known/*`、ADR-0019）。アプリとは別の Better Auth（`src/auth/create-plugin-authentication-options/`）で、出す経路は `src/http/plugin-routes/plugin-routes.ts` に並べたものだけ。`SERVES_PLUGIN` が `"true"` の環境でだけ開く
   - Web のセッションは `pluginSession` に置き、`session` と混ぜない。アプリの口は `session` の行のトークンなら何でも受けるため
   - アクセストークンは期限まで署名が通るので、`/plugin/mcp` は要求のたびに同意（`oauthConsent`）が残っているかを見る。許しを取り消す口を足すときは `deletePluginAuthorizations` を通す
+  - 道具は `src/plugin/mcp/`。体重の入力カードは `weight-card/` を直し、`scripts/check server --fix` で `src/plugin/mcp/weight-card.html` を書き出し直す
   - つなぐ相手を足すときは、`src/auth/fetch-client-metadata-resource/` の許すホストに足す
 
 ## 身体データ

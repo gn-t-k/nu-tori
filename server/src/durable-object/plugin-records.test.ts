@@ -7,6 +7,7 @@ import { mockAppleKeysEndpointOk } from "../auth/testing";
 import { updateDishWrite } from "../dish/http/testing/update-dish-write";
 import { addDays } from "../domain/add-days";
 import { computeCalendarDayInTimeZone } from "../domain/compute-calendar-day-in-time-zone";
+import { formatLocalDateTime } from "../domain/format-local-date-time";
 import { generateRecordId, recordIdSchema } from "../domain/record-id";
 import { mockCreateEstimationProviderOk } from "../estimation/durable-object/create-estimation-provider/create-estimation-provider.mock";
 import { recordEstimatedMeal } from "../estimation/http/testing/record-estimated-meal";
@@ -90,7 +91,7 @@ describe("プラグインから届いた記録", () => {
     deleteMeal = async (mealId) =>
       (
         await stub.deleteReadMeal(
-          { clientId: "client-1", requestId: "delete-1", mealId: recordIdSchema.parse(mealId) },
+          { clientId: "client-1", mealId: recordIdSchema.parse(mealId) },
           new Date(),
         )
       ).result;
@@ -216,6 +217,17 @@ describe("プラグインから届いた記録", () => {
       });
     });
 
+    describe("時刻を省いた同じ要求が、次の日に届いたとき", () => {
+      beforeEach(async () => {
+        clock.advance(86_400_000);
+        succeeded(await recordMeal());
+      });
+
+      test("次の日の食事として記録すること", async () => {
+        expect(await countRows("meals")).toBe(2);
+      });
+    });
+
     describe("同じ requestId で、中身の違う食事が届いたとき", () => {
       beforeEach(async () => {
         succeeded(
@@ -308,7 +320,9 @@ describe("プラグインから届いた記録", () => {
     let yesterday: Date;
     beforeEach(async () => {
       yesterday = new Date(noon.getTime() - 86_400_000);
-      recorded = succeeded(await recordMeal(buildReadMealRequest({ eatenAt: yesterday })));
+      recorded = succeeded(
+        await recordMeal(buildReadMealRequest({ eatenAt: formatLocalDateTime(yesterday, 32_400) })),
+      );
     });
 
     test("記録した食事は書いた時刻で返し、今日の食事に入れないこと", () => {
@@ -388,12 +402,12 @@ describe("プラグインから届いた記録", () => {
   describe("料理の無い食事が、範囲の外の時刻で届いたとき", () => {
     let result: Recorded;
     beforeEach(async () => {
-      result = await recordMeal(buildReadMealRequest({ eatenAt: new Date(0), dishes: [] }));
+      result = await recordMeal(buildReadMealRequest({ eatenAt: "1970-01-01T09:00", dishes: [] }));
     });
 
     test("時刻と料理の数の両方を返すこと", () => {
       expect(failureOf(result)).toMatchObject({
-        problems: [{ type: "eaten_at_out_of_range" }, { type: "dish_count_out_of_range" }],
+        problems: [{ type: "eaten_at_unacceptable" }, { type: "dish_count_out_of_range" }],
       });
     });
   });
@@ -543,6 +557,18 @@ describe("プラグインから届いた記録", () => {
       expect(await countRows("weight_records")).toBe(1);
       expect(succeeded(await recordWeight({ weightKilograms: 60.4 })).status).toBe("recorded");
       expect(await countRows("weight_records")).toBe(2);
+    });
+  });
+
+  describe("時差を付けた日時の体重が届いたとき", () => {
+    let result: WeightRecorded;
+    beforeEach(async () => {
+      result = await recordWeight({ measuredAt: "2026-12-30T08:15:00Z" });
+    });
+
+    test("日時を受け付けないと断り、記録しないこと", async () => {
+      expect(failureOf(result)).toMatchObject({ reason: "measured_at_unacceptable" });
+      expect(await countRows("weight_records")).toBe(0);
     });
   });
 

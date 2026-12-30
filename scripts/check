@@ -1030,6 +1030,18 @@ check_server() {
 
     step "型検査（tsc）"
     (cd "$server" && pnpm exec tsc)
+    (cd "$server" && pnpm exec tsc -p weight-card)
+
+    step "体重の入力カードが、weight-card/ から束ねたものと合っているか"
+    local card card_path="$server/src/plugin/mcp/weight-card.html"
+    card="$(cd "$server" && pnpm exec tsx scripts/print-weight-card.ts)"
+    if $fix; then
+        echo "$card" > "$card_path"
+    fi
+    if ! diff -u "$card_path" - <<< "$card"; then
+        echo "server/src/plugin/mcp/weight-card.html が古い。scripts/check server --fix で書き出し直す" >&2
+        return 1
+    fi
 
     step "主な流れと、手元で確かめる道具を Node で読み込めるか"
     (cd "$server" && pnpm exec tsx --eval 'import("./e2e/run-main-flow.ts")' && pnpm exec tsx e2e/cli/drive-device.ts uuid > /dev/null)

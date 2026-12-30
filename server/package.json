@@ -35,6 +35,7 @@
     "@praha/drizzle-factory": "1.6.0",
     "@tsconfig/strictest": "2.0.9",
     "@types/node": "26.6.12",
+    "esbuild": "0.28.2",
     "oxfmt": "0.84.0",
     "oxlint": "1.99.0",
     "oxlint-tsgolint": "7.1.2000",

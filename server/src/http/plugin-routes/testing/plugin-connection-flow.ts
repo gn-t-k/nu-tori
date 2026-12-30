@@ -108,6 +108,7 @@ const callPluginMcp = (
   accessToken: string | undefined,
   method: string,
   params: Record<string, unknown> = {},
+  headers: Record<string, string> = {},
 ) =>
   app.request(
     `${pluginOrigin}/plugin/mcp`,
@@ -117,6 +118,7 @@ const callPluginMcp = (
         ...(accessToken === undefined ? {} : { authorization: `Bearer ${accessToken}` }),
         "content-type": "application/json",
         accept: "application/json, text/event-stream",
+        ...headers,
       },
       body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }),
     },
@@ -124,9 +126,30 @@ const callPluginMcp = (
   );
 
 const readMcpResult = async (response: Response): Promise<unknown> => {
-  const data = (await response.text()).split("\n").find((line) => line.startsWith("data: "));
-  return z.object({ result: z.unknown() }).parse(JSON.parse((data ?? "").slice("data: ".length)))
-    .result;
+  const body = await response.text();
+  const data = body.split("\n").find((line) => line.startsWith("data: "));
+  return z
+    .object({ result: z.unknown() })
+    .parse(JSON.parse(data === undefined ? body : data.slice("data: ".length))).result;
+};
+
+const toolResultSchema = z.object({
+  isError: z.boolean().optional(),
+  structuredContent: z.unknown().optional(),
+  content: z.tuple([z.object({ type: z.literal("text"), text: z.string() })]),
+});
+
+const callPluginTool = async (
+  accessToken: string,
+  name: string,
+  toolArguments: Record<string, unknown> = {},
+) => {
+  const { isError, structuredContent, content } = toolResultSchema.parse(
+    await readMcpResult(
+      await callPluginMcp(accessToken, "tools/call", { name, arguments: toolArguments }),
+    ),
+  );
+  return { isError: isError ?? false, structuredContent, text: content[0].text };
 };
 
 const computeCodeChallenge = async (verifier: string): Promise<string> =>
@@ -147,5 +170,6 @@ export const pluginConnectionFlow = {
   readTokens,
   connectPlugin,
   callPluginMcp,
+  callPluginTool,
   readMcpResult,
 };

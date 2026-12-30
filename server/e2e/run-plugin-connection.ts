@@ -2,6 +2,7 @@ import { base64url } from "jose";
 import { z } from "zod";
 import { e2eRequestHeaders } from "../src/http/e2e-access";
 import type { DeviceSession } from "./device-client";
+import { runPluginTools } from "./run-plugin-tools";
 
 // Claude Code が公開しているメタデータと、この端末へ戻る先。サーバーが本物の claude.ai へ取りに行く
 const client = {
@@ -9,7 +10,7 @@ const client = {
   redirectUri: "http://localhost:51234/callback",
 };
 
-// Claude がつなぐときの流れを、公開の情報を見つけるところから、アカウントを消して断られるところまで通す。Apple のページだけを確かめの口で代える
+// Claude がつなぐときの流れを、公開の情報を見つけるところから、道具で記録し、アカウントを消して断られるところまで通す。Apple のページだけを確かめの口で代える
 export const runPluginConnection = async ({
   baseUrl,
   signInSecret,
@@ -124,7 +125,18 @@ export const runPluginConnection = async ({
   });
   const listed = await callMcp(refreshed.access_token, "tools/list");
   requireStatus(listed, 200);
-  log(`更新したトークンで tools/list: ${await readEventData(listed)}`);
+  const { tools } = listedToolsSchema.parse(JSON.parse(await readEventData(listed))).result;
+  log(`更新したトークンで tools/list: ${tools.map(({ name }) => name).join("、")}`);
+
+  await runPluginTools({
+    callMcp: async (method, params) => {
+      const response = await callMcp(refreshed.access_token, method, params);
+      requireStatus(response, 200);
+      return readEventData(response);
+    },
+    session,
+    log,
+  });
 
   await session.deleteAccount();
   requireStatus(await callMcp(refreshed.access_token, "tools/list"), 401);
@@ -140,6 +152,10 @@ const serverMetadataSchema = z.object({
   issuer: z.string(),
   authorization_endpoint: z.string(),
   token_endpoint: z.string(),
+});
+
+const listedToolsSchema = z.object({
+  result: z.object({ tools: z.array(z.object({ name: z.string() })) }),
 });
 
 const tokensSchema = z.object({ access_token: z.string(), refresh_token: z.string() });

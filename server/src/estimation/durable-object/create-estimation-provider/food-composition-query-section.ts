@@ -1,4 +1,4 @@
+import { foodCompositionQueryRules } from "../../../domain/food-composition/food-composition-query-rules";
+
 export const foodCompositionQuerySection = `## 成分表を引く語（foodCompositionQuery）
-- 日本食品標準成分表（八訂）の食品名を引くための語を、空白で区切って答える。
-- 成分表の書き方に寄せる。肉・魚・野菜の多くはひらがなで書かれる（鶏→にわとり、豚→ぶた、牛→うし、鮭→さけ、ご飯→こめ 水稲めし 精白米、サラダ油→調合油）。部位や調理の状態（生・ゆで・焼き・揚げ・皮なし・皮つき など）も語に含める。
-- 例: 「にわとり 若どり もも 皮なし 焼き」「こめ 水稲めし 精白米」「ぶた ロース 脂身つき 焼き」「せん茶 浸出液」`;
+${foodCompositionQueryRules}`;

@@ -7,7 +7,7 @@ export class ReadMealUnacceptableError extends ErrorFactory({
 }) {}
 
 export type ReadMealProblem =
-  | { type: "eaten_at_out_of_range" }
+  | { type: "eaten_at_unacceptable" }
   | { type: "dish_count_out_of_range" }
   | (ReadDishProblem & { dishIndex: number; dishName: string });
 

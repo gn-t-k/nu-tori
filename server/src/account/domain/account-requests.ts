@@ -109,11 +109,11 @@ export const accountRequests = {
 
   deleteReadMeal: async (
     stores: PushStores,
-    { clientId, requestId, mealId }: { clientId: string; requestId: string; mealId: RecordId },
+    { clientId, mealId }: { clientId: string; mealId: RecordId },
     now: Date,
   ) => {
     const timeZone = findPluginTimeZone(stores.records.latestTimeZone);
-    const writeId = await deriveRecordId("delete_read_meal", clientId, requestId, mealId);
+    const writeId = await deriveRecordId("delete_read_meal", clientId, mealId);
     const deleted: R.Result<
       Pushed & { status: "deleted" | "already_deleted" },
       R.InferFailure<typeof ensureReadMeal> | SyncWriteAllowanceExhaustedError

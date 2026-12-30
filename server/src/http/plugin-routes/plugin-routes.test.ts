@@ -317,7 +317,16 @@ describe("Claude につなぐ", () => {
     });
     expect(await readMcpResult(initialized)).toMatchObject({ serverInfo: { name: "nu-tori" } });
     const listed = await callPluginMcp(tokens.access_token, "tools/list");
-    expect(await readMcpResult(listed)).toEqual({ tools: [] });
+    expect(await readMcpResult(listed)).toMatchObject({
+      tools: [
+        { name: "get_today" },
+        { name: "find_foods" },
+        { name: "record_meal" },
+        { name: "delete_meal" },
+        { name: "show_weight_input" },
+        { name: "record_weight" },
+      ],
+    });
   });
 
   test("更新したトークンでも通ること", async () => {

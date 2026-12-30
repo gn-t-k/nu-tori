@@ -1,6 +1,7 @@
 import type Anthropic from "@anthropic-ai/sdk";
 import { R } from "@praha/byethrow";
 import { z } from "zod";
+import { foodCompositionMatchRule } from "../../../domain/food-composition/food-composition-match-rule";
 import type {
   EstimationProvider,
   EstimationProviderReply,
@@ -99,6 +100,6 @@ const system = `あなたは、材料ごとに、日本食品標準成分表（�
 
 ## 答え方
 - 材料と同じ並び・同じ数で、材料ごとに1つ答える。
-- 候補の中に、その材料と同じ食品で、調理の状態（生・ゆで・焼き・揚げなど）と部位も合うものがあれば、その食品番号を foodNumber に答える。食品番号は、必ず候補にあるものから選ぶ。作らない。
+- ${foodCompositionMatchRule}
 - 合うものが無い、または候補が無いときは、foodNumber を null にし、estimatedNutrients に可食部 100 g あたりの次の栄養を、一般的な値で推定して答える。energy_kcal（kcal）、protein_g（g）、fat_g（g）、carbohydrate_g（g）、fiber_g（g）、salt_equivalent_g（g）。
 - 食品番号を選んだときは、estimatedNutrients を null にする。`;

@@ -442,10 +442,7 @@ const callRecordPluginWeight = (target: AccountIdOrInstance) =>
   );
 
 const callDeleteReadMeal = (target: AccountIdOrInstance) =>
-  stubOf(target).deleteReadMeal(
-    { clientId: "client-1", requestId: "request-1", mealId: generateRecordId() },
-    new Date(),
-  );
+  stubOf(target).deleteReadMeal({ clientId: "client-1", mealId: generateRecordId() }, new Date());
 
 const callReadToday = (target: AccountIdOrInstance) => stubOf(target).readToday(new Date());
 

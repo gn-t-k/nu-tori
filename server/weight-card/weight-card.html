@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <title>体重の記録</title>
+    <style>
+      /* 色は DESIGN.md のとおりシステムの色で、値は site/public/site.css と同じ */
+      :root {
+        color-scheme: light dark;
+        --on-surface: light-dark(#000000, #ffffff);
+        --secondary: light-dark(#636366, #aeaeb2);
+        --separator: light-dark(rgba(60, 60, 67, 0.29), rgba(84, 84, 88, 0.6));
+        --primary: light-dark(#6155f5, #6d7cff);
+        --fill: light-dark(#efeff0, #323236);
+      }
+      * {
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        margin: 0;
+        background: transparent;
+      }
+      body {
+        padding: 16px;
+        color: var(--on-surface);
+        font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", sans-serif;
+        font-size: 17px;
+        line-height: 1.5;
+      }
+      main {
+        display: grid;
+        gap: 12px;
+        max-width: 400px;
+        margin: 0 auto;
+      }
+      .heading {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 0 12px;
+      }
+      label {
+        font-weight: 600;
+      }
+      p {
+        margin: 0;
+        color: var(--secondary);
+        font-size: 15px;
+        word-break: auto-phrase;
+      }
+      p:empty {
+        display: none;
+      }
+      #status {
+        color: var(--on-surface);
+      }
+      .stepper {
+        display: grid;
+        grid-template-columns: 52px minmax(0, 1fr) 52px;
+        gap: 12px;
+      }
+      .value {
+        display: flex;
+        align-items: baseline;
+        justify-content: center;
+        gap: 4px;
+        border: 1px solid var(--separator);
+        border-radius: 12px;
+      }
+      .value:focus-within {
+        outline: 3px solid var(--primary);
+        outline-offset: 2px;
+      }
+      input {
+        width: 5ch;
+        min-height: 50px;
+        padding: 0;
+        border: 0;
+        outline: none;
+        background: transparent;
+        color: var(--primary);
+        font: inherit;
+        font-size: 28px;
+        font-weight: 600;
+        font-variant-numeric: tabular-nums;
+        text-align: right;
+      }
+      button {
+        min-height: 52px;
+        border: 0;
+        border-radius: 12px;
+        background: var(--fill);
+        color: var(--on-surface);
+        font: inherit;
+        font-weight: 600;
+        cursor: pointer;
+        touch-action: manipulation;
+      }
+      button:focus-visible {
+        outline: 3px solid var(--primary);
+        outline-offset: 2px;
+      }
+      button:disabled {
+        opacity: 0.4;
+        cursor: default;
+      }
+      .stepper button {
+        font-size: 24px;
+      }
+      #record {
+        background: var(--primary);
+        color: #ffffff;
+      }
+      #record[aria-busy="true"] {
+        opacity: 0.7;
+      }
+      #record[aria-busy="true"]::before {
+        content: "";
+        display: inline-block;
+        width: 16px;
+        height: 16px;
+        margin-right: 8px;
+        border: 2px solid currentColor;
+        border-top-color: transparent;
+        border-radius: 50%;
+        vertical-align: -2px;
+        animation: spin 0.8s linear infinite;
+      }
+      @keyframes spin {
+        to {
+          transform: rotate(1turn);
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        #record[aria-busy="true"]::before {
+          animation: none;
+        }
+      }
+      [hidden] {
+        display: none;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <div class="heading">
+        <label for="weight">体重</label>
+        <p id="previous"></p>
+      </div>
+      <div class="stepper">
+        <button id="decrease" type="button" aria-label="0.1 kg 減らす" disabled>−</button>
+        <div class="value">
+          <input
+            id="weight"
+            type="text"
+            inputmode="decimal"
+            enterkeyhint="done"
+            autocomplete="off"
+            aria-describedby="status"
+            disabled
+          />
+          <span>kg</span>
+        </div>
+        <button id="increase" type="button" aria-label="0.1 kg 増やす" disabled>＋</button>
+      </div>
+      <button id="record" type="button" disabled>記録する</button>
+      <p id="status" role="status" aria-live="polite"></p>
+      <button id="remind" type="button" hidden>毎朝聞いてもらう</button>
+      <p id="remind-status" role="status" aria-live="polite"></p>
+    </main>
+    <script>
+      /* script */
+    </script>
+  </body>
+</html>
