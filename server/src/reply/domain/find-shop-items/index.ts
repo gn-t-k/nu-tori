@@ -1,1 +1,1 @@
-export { type FoundShopItems, findShopItems } from "./find-shop-items";
+export { type FoundShopItems, type JudgedSize, findShopItems } from "./find-shop-items";
