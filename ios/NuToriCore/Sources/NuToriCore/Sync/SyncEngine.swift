@@ -73,10 +73,14 @@ public actor SyncEngine {
         )
     }
 
-    public func sync() async throws -> SyncResult {
+    public func sync(
+        beforeAwaitedHistory: @Sendable () async -> Void = {}
+    ) async throws -> SyncResult {
         var rejectedWrites: [RejectedWrite] = []
         while true {
-            switch try await syncRound(collectingRejectionsIn: &rejectedWrites) {
+            switch try await syncRound(
+                beforeAwaitedHistory: beforeAwaitedHistory, collectingRejectionsIn: &rejectedWrites)
+            {
             case .ended(let ending):
                 return SyncResult(rejectedWrites: rejectedWrites, ending: ending)
             case .interruptedByNewWrites:
@@ -255,6 +259,7 @@ public actor SyncEngine {
     }
 
     private func syncRound(
+        beforeAwaitedHistory: @Sendable () async -> Void,
         collectingRejectionsIn rejectedWrites: inout [RejectedWrite]
     ) async throws -> Round {
         var awaitingPullWriteIds: [UUID] = []
@@ -274,6 +279,9 @@ public actor SyncEngine {
             try await errorReporting.reportingCacheSaveFailure {
                 try await store.apply(SyncBoxResult(resolvedWriteIds: awaitingPullWriteIds))
             }
+        }
+        if try await store.syncState()?.awaitedHistory != nil {
+            await beforeAwaitedHistory()
         }
         if let interruption = try await pullAwaitedHistory(
             interruptedByWritesNotIn: writeIdsAtStart)

@@ -14,10 +14,6 @@ public struct TimelineViewport: Equatable, Sendable {
         newestListedDay == nil
     }
 
-    public func listsOldestDay(of days: [Timeline.Day]) -> Bool {
-        listedDays(of: days).first?.day == days.first?.day
-    }
-
     public func drawnDays(of days: [Timeline.Day]) -> [Timeline.Day] {
         listedDays(of: days).filter(\.showsHeading)
     }

@@ -198,6 +198,38 @@ extension SyncEngineTests {
                 #expect(store.entries.isEmpty)
             }
 
+            @Test("送り終えた記録が残っていないことを、続きを取りに行く前に知らせること")
+            func tellsBeforePullingRest() async throws {
+                let store = try SyncBoxMock<RecordCacheMock>.ok()
+                let record = try WeightRecord.manual(
+                    72.4, at: "2026-09-24T07:12:00+09:00", in: "Asia/Tokyo")
+                let writing = Mutex<PendingEntry?>(
+                    try PendingWeightRecordWrite.creating(record).entry())
+                let transport = ClientTransportMock.sync(
+                    pullPages: [lastChangesPage], historyPages: [weightPage] + mealPages(3),
+                    beforeAnswering: { request in
+                        if request.path?.contains("beforeSequence=79") == true,
+                            let entry = writing.withLock({ $0.take() })
+                        {
+                            try await store.apply(SyncBoxResult(enqueuing: [entry]))
+                        }
+                    })
+                let told = Mutex<[String]>([])
+
+                _ = try await SyncEngine.fixture(
+                    store: store, transport: transport, readableKinds: kinds
+                ).sync(beforeAwaitedHistory: {
+                    told.withLock {
+                        $0.append(
+                            "history \(transport.historyQueries.count) pending \(store.entries.count)"
+                        )
+                    }
+                })
+
+                #expect(
+                    told.withLock { $0 } == ["history 1 pending 0", "history 3 pending 0"])
+            }
+
             @Test("取り終えるのを待たずに送り、続きから取ること")
             func pushesBeforeFinishing() async throws {
                 let store = try SyncBoxMock<RecordCacheMock>.ok()

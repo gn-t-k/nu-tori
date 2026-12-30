@@ -229,6 +229,7 @@ struct TimelineScreen: View {
     @State private var addMealMenuRequests = 0
     @State private var usualDishFilter = UsualDishFilter(reading: DishNameReading.hiragana(of:))
     @State private var cameraArea: CGFloat = 0
+    @State private var keepsEarlierDaysLineSpace = false
     @State private var isCameraExpanded = false
 
     private func send(_ event: TimelineNavigation.Event) {
@@ -349,10 +350,10 @@ struct TimelineScreen: View {
                     VStack(alignment: .leading) {
                         Spacer(minLength: 0)
                         VStack(alignment: .leading) {
-                            if timeline.awaitsEarlierDays,
-                                viewport.listsOldestDay(of: timeline.days)
-                            {
+                            if timeline.awaitsEarlierDays || keepsEarlierDaysLineSpace {
                                 earlierDaysLine
+                                    .opacity(timeline.awaitsEarlierDays ? 1 : 0)
+                                    .accessibilityHidden(!timeline.awaitsEarlierDays)
                             }
                             // 日が無いときに空の入れ物を置くと、下のカードの上に間隔が1つ増えるので置かない
                             if !drawnDays.isEmpty {
@@ -382,6 +383,9 @@ struct TimelineScreen: View {
                         asksFirstMeal: snapshot.asksFirstMeal,
                         amountQuestions: snapshot.amountQuestionsByMealId)
                 )
+                .onChange(of: timeline.awaitsEarlierDays, initial: true) { _, awaits in
+                    if awaits { keepsEarlierDaysLineSpace = true }
+                }
                 .scrollEdgeEffectStyle(.soft, for: .top)
                 .scrollDismissesKeyboard(.never)
                 .defaultScrollAnchor(.bottom, for: .initialOffset)

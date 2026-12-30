@@ -147,16 +147,15 @@ extension TimelineViewportTests {
 
         @Suite("途中まで遡っているあいだに、前の日があとから届いたとき")
         struct EarlierDaysArrivedAwayFromStart {
-            @Test("並べる日を変えず、いちばん古い日まで並べていないと答えること")
+            @Test("並べる日を変えないこと")
             func keepsListedDays() throws {
                 let days = try ListedDays.fortyDays()
                 let recent = Array(days.suffix(3))
                 var viewport = ListedDays.scrolledAway(from: recent)
-                let listedOldest = viewport.listsOldestDay(of: recent)
+                let listed = Array(viewport.listedDays(of: recent))
                 _ = viewport.daysChanged(from: recent, to: days, now: notJustAdded)
 
-                #expect(listedOldest)
-                #expect(!viewport.listsOldestDay(of: days))
+                #expect(Array(viewport.listedDays(of: days)) == listed)
                 #expect(viewport.waitingInstructions.isEmpty)
             }
         }
