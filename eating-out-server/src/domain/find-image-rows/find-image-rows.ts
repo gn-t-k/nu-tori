@@ -2,11 +2,16 @@ import type { RememberedRow } from "../check-menu-rows";
 import type { ImageRow } from "../image-row";
 import { keepRowsReadTwice } from "../keep-rows-read-twice";
 import type { MenuRow } from "../menu-row";
+import { takeoutSection } from "../takeout-section";
 import { toItemKey } from "../to-item-key";
 import { toNutrientsKey } from "../to-nutrients-key";
 import { toRowLabelKey } from "../to-row-label-key";
 import type { SourceLine } from "../to-source-lines";
-import { isReadable, isSameExceptBrokenLetters } from "./is-same-except-broken-letters";
+import {
+  isReadable,
+  isSameExceptBrokenLetters,
+  maskBrokenLetters,
+} from "./is-same-except-broken-letters";
 import { createLineCheck } from "./create-line-check";
 import { tidyReading, type TwoReadings } from "./tidy-reading";
 
@@ -23,17 +28,22 @@ export const findImageRows = (
       readings.flatMap(({ lines }) => (lines === reading.lines ? [] : (lines ?? []))),
     ),
   );
-  const readRows = checked.flatMap((reading) => reading.rows);
-  const readValues = new Set(readRows.map(toValuesKey));
-  const rejected = checked
-    .flatMap((reading) => reading.written)
-    .filter(({ row }) => !readValues.has(toValuesKey(row)));
+  const read = checked.flatMap(({ rows }) => rows.map((row) => ({ row, label: toLabel(row) })));
+  const readByValues = Map.groupBy(read, ({ row }) => toNutrientsKey(row));
+  const isRead = (row: ImageRow): boolean =>
+    readByValues
+      .get(toNutrientsKey(row))
+      ?.some(({ label }) => canBeSameItem(toLabel(row), label)) === true;
+  const rejected = checked.flatMap(({ written, isOnOtherPages }) =>
+    // 頼んだ枚の外の品まで書くことがある。その品は、その枚を頼んだ読みで決める
+    written.filter(({ row }) => !isRead(row) && !isOnOtherPages(row)),
+  );
   const rejectedLabels = [
-    ...new Map(rejected.map((one) => [toRowLabelKey(one.row), one])).values(),
-  ];
-  const judged = readRows.map((row) => ({
+    ...new Map(rejected.map(({ row, reason }) => [toRowLabelKey(row), { row, reason }])).values(),
+  ].map(({ row, reason }) => ({ label: toLabel(row), reason }));
+  const judged = read.map(({ row, label }) => ({
     row,
-    reason: rejectedLabels.find((one) => canBeSameItem(toLabel(one.row), toLabel(row)))?.reason,
+    reason: rejectedLabels.find((one) => canBeSameItem(one.label, label))?.reason,
   }));
   return {
     rows: judged.flatMap(({ row, reason }) => (reason === undefined ? [toMenuRow(row)] : [])),
@@ -51,11 +61,14 @@ export const findImageRows = (
 
 type Label = { name: string; hasSize: boolean; whole: string };
 
-const toLabel = (row: MenuRow): Label => ({
-  name: toItemKey(row.name),
-  hasSize: row.size !== null,
-  whole: toRowLabelKey(row),
-});
+const toLabel = ({ name, size }: MenuRow): Label => {
+  const [maskedName, maskedSize] = [maskBrokenLetters(name), maskBrokenLetters(size ?? "")];
+  return {
+    name: toItemKey(maskedName),
+    hasSize: size !== null,
+    whole: toRowLabelKey({ name: maskedName, size: maskedSize }),
+  };
+};
 
 // 大きさを書かずに落ちた行は、どの大きさの値だったか分からない
 const canBeSameItem = (one: Label, other: Label): boolean =>
@@ -63,12 +76,13 @@ const canBeSameItem = (one: Label, other: Label): boolean =>
   (!(one.hasSize && other.hasSize) && isSameExceptBrokenLetters(one.name, other.name));
 
 const toMenuRow = ({ isTakeoutOnly, ...row }: ImageRow): MenuRow =>
-  isTakeoutOnly ? { ...row, section: ["持ち帰り", row.section ?? ""].join(" ").trim() } : row;
+  isTakeoutOnly ? { ...row, section: takeoutSection.compose(row.section) } : row;
 
 type CheckedReading = {
   rows: ImageRow[];
   // reason は、残さなかったときの理由
   written: { row: ImageRow; reason: RememberedRow["reason"] }[];
+  isOnOtherPages: (row: ImageRow) => boolean;
 };
 
 // 別の枚に、同じ名前で値の違う品（店内用と持ち帰り用など）が載っていることがあるので、読ませた枚の中だけで照らす
@@ -78,31 +92,15 @@ const checkReading = (
 ): CheckedReading => {
   const allRows = [...first, ...second];
   const readTwice = keepRowsReadTwice(first, second).filter(({ name }) => isReadable(name));
-  const rows = lines === undefined ? readTwice : readTwice.filter(createLineCheck(lines, allRows));
   const labelsReadTwice = new Set(readTwice.map(toRowLabelKey));
-  const isOnOtherPages = createLineCheck(otherLines, allRows);
   return {
-    rows,
-    // 頼んだ枚の外の品まで書くことがある。その品は、その枚を頼んだ読みで決める
-    written: allRows
-      .filter((row) => !isOnOtherPages(row) && !isSizeOmitted(row, allRows))
-      .map((row) => ({
-        row,
-        reason: labelsReadTwice.has(toRowLabelKey(row))
-          ? "numbers_not_on_line"
-          : "conflicting_values",
-      })),
+    rows: lines === undefined ? readTwice : readTwice.filter(createLineCheck(lines, allRows)),
+    written: allRows.map((row) => ({
+      row,
+      reason: labelsReadTwice.has(toRowLabelKey(row))
+        ? "numbers_not_on_line"
+        : "conflicting_values",
+    })),
+    isOnOtherPages: createLineCheck(otherLines, allRows),
   };
 };
-
-// 同じ名前と値の行に大きさが書いてあれば、その大きさの書き落としとみる
-const isSizeOmitted = (row: ImageRow, written: readonly ImageRow[]): boolean =>
-  row.size === null &&
-  written.some(
-    (other) =>
-      other.size !== null &&
-      toItemKey(other.name) === toItemKey(row.name) &&
-      toNutrientsKey(other) === toNutrientsKey(row),
-  );
-
-const toValuesKey = (row: MenuRow): string => `${toRowLabelKey(row)} ${toNutrientsKey(row)}`;

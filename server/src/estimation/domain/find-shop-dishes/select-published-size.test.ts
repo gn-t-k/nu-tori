@@ -1,15 +1,15 @@
-import { describe, expect, test } from "vitest";
+import { beforeEach, describe, expect, test } from "vitest";
 import type { FoundShopItems, ShopItem } from "../search-shop-item";
 import { createFoundShopItems } from "../testing/create-found-shop-items";
 import { createShopItemSize } from "../testing/create-shop-item-size";
 import { selectPublishedSize } from "./select-published-size";
 
 const selectSizeOf = (
-  asked: { item?: string; size?: string },
+  asked: { item?: string; size?: string; isTakeout?: boolean },
   found: Partial<FoundShopItems>,
 ): string | undefined =>
   selectPublishedSize(
-    { item: asked.item ?? "見本丼", size: asked.size },
+    { item: asked.item ?? "見本丼", size: asked.size, isTakeout: asked.isTakeout ?? false },
     createFoundShopItems(found),
   )?.publication.size;
 
@@ -20,6 +20,17 @@ const createItem = (sizes: readonly string[], overrides?: Partial<ShopItem>): Sh
   ...overrides,
 });
 
+const selectSectionOf = (
+  asked: { size?: string; isTakeout?: boolean },
+  found: Partial<FoundShopItems>,
+): string | undefined => {
+  const published = selectPublishedSize(
+    { item: "見本丼", size: asked.size, isTakeout: asked.isTakeout ?? false },
+    createFoundShopItems(found),
+  );
+  return published && (published.publication.section ?? "店内");
+};
+
 describe("公表値を使う大きさを1つに決める", () => {
   describe("品と大きさが1つに決まって返ったとき", () => {
     test("ふつうの大きさでなくても、それを使うこと", () => {
@@ -29,7 +40,7 @@ describe("公表値を使う大きさを1つに決める", () => {
     test("大きさの区別が無い品なら、大きさを持たずに使うこと", () => {
       expect(
         selectPublishedSize(
-          { item: "見本丼", size: undefined },
+          { item: "見本丼", size: undefined, isTakeout: false },
           createFoundShopItems({
             items: [createItem([], { sizes: [createShopItemSize({ size: undefined })] })],
           }),
@@ -84,22 +95,49 @@ describe("公表値を使う大きさを1つに決める", () => {
   });
 
   describe("持ち帰り用の値だけが返ったとき", () => {
-    test("持ち帰りと書かれていなければ使わないこと", () => {
-      expect(
-        ["持ち帰り 丼", "テイクアウト・宅配メニュー"].map((section) =>
-          selectSizeOf({}, { items: [createItem(["並盛"], { section })] }),
-        ),
-      ).toEqual([undefined, undefined]);
+    let items: ShopItem[];
+    beforeEach(() => {
+      items = [createItem(["並盛"], { section: "持ち帰り 店内調理の丼" })];
     });
 
-    test("持ち帰りと書かれているか、店内と同じ値なら使うこと", () => {
+    test("持ち帰りと書かれたときだけ使うこと", () => {
+      expect([selectSizeOf({}, { items }), selectSizeOf({ isTakeout: true }, { items })]).toEqual([
+        undefined,
+        "並盛",
+      ]);
+    });
+  });
+
+  describe("店内用と持ち帰り用の値が、両方返ったとき", () => {
+    let items: ShopItem[];
+    let sizeless: ShopItem[];
+    beforeEach(() => {
+      const sections = [undefined, "持ち帰り"];
+      items = sections.map((section) => createItem(["並盛", "大盛"], { section }));
+      sizeless = sections.map((section) =>
+        createItem([], { section, sizes: [createShopItemSize({ size: undefined })] }),
+      );
+    });
+
+    test("持ち帰りと書かれていなければ、店内の値を使うこと", () => {
       expect([
-        selectSizeOf(
-          { item: "見本丼 テイクアウト" },
-          { items: [createItem(["並盛"], { section: "持ち帰り" })] },
-        ),
-        selectSizeOf({}, { items: [createItem(["並盛"], { section: "店内・持ち帰り" })] }),
-      ]).toEqual(["並盛", "並盛"]);
+        selectSectionOf({}, { match: "name", items }),
+        selectSectionOf({ size: "大" }, { match: "name", items }),
+        selectSectionOf({}, { match: "name", items: sizeless }),
+      ]).toEqual(["店内", "店内", "店内"]);
+    });
+
+    test("持ち帰りと書かれていれば、持ち帰りの値を使うこと", () => {
+      expect([
+        selectSectionOf({ size: "大盛", isTakeout: true }, { match: "name", items }),
+        selectSectionOf({ isTakeout: true }, { match: "name", items: sizeless }),
+      ]).toEqual(["持ち帰り", "持ち帰り"]);
+    });
+  });
+
+  describe("持ち帰り用の値が無いとき", () => {
+    test("持ち帰りと書かれていても、返った値を使うこと", () => {
+      expect(selectSizeOf({ isTakeout: true }, { items: [createItem(["並盛"])] })).toBe("並盛");
     });
   });
 
@@ -135,8 +173,8 @@ describe("公表値を使う大きさを1つに決める", () => {
           {
             match: "name",
             items: [
-              createItem(["並盛"], { section: "店内" }),
-              createItem(["並盛"], { section: "持ち帰り" }),
+              createItem(["並盛"], { section: "ランチ" }),
+              createItem(["並盛"], { section: "ディナー" }),
             ],
           },
         ),

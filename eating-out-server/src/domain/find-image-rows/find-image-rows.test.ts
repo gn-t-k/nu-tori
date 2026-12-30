@@ -124,6 +124,26 @@ describe("画像として2回読んだ行を、取り出せた文字と照らす
     });
   });
 
+  test("正規化で形の変わる壊れた字でも、落ちた品と同じ名前の品を残さないこと", () => {
+    expect(
+      ["\u01C6", "\uE001", "□"].map((letter) => find([misreadWith(letter), readingOfToGo]).rows),
+    ).toEqual([[pine], [pine], [pine]]);
+  });
+
+  test("ほとんどの字が壊れて落ちた品名で、似た長さのほかの品まで落とさないこと", () => {
+    expect(find([shortBrokenOnce])).toEqual({ rows: bowls, rejectedRows: [] });
+  });
+
+  test("字の壊れた行と同じ値の品が2つあっても、どちらも残すこと", () => {
+    expect(find([brokenBesideSameValues])).toEqual({ rows: sameValues, rejectedRows: [] });
+  });
+
+  test("区分と大きさの両方に大きさがあれば、区分も残すこと", () => {
+    expect(
+      find([readTwice(...warmRegular)].map((one) => ({ ...one, lines: undefined }))).rows,
+    ).toEqual(warmRegular);
+  });
+
   test("大きさを書き落としただけの行で、ほかの大きさの値まで落とさないこと", () => {
     expect(find([sizeOmittedOnce])).toEqual({ rows: [smallBowl, largeBowl], rejectedRows: [] });
   });
@@ -192,6 +212,21 @@ const cheeseBrokenOnce = { ...readingOfEatIn, first: [brokenCheese, pine] };
 const readTwice = (...rows: WrittenRow[]) => ({ ...readingOfEatIn, first: rows, second: rows });
 const misreadCheese = readTwice({ ...cheese, kcal: 999 }, pine);
 const misreadBrokenCheese = readTwice({ ...brokenCheese, kcal: 999 }, pine);
+const misreadWith = (letter: string) =>
+  readTwice({ ...cheese, name: `${letter}ーズ見本丼`, kcal: 999 }, pine);
+const bowls = ["牛丼", "豚丼"].map((name, index) => createRow({ name, kcal: 700 + index }));
+const shortBrokenOnce = {
+  first: [...bowls, createRow({ name: "\u0201丼", kcal: 555 })],
+  second: bowls,
+  lines: undefined,
+};
+const sameValues = ["牛見本丼", "豚見本丼"].map((name) => createRow({ name, kcal: 700 }));
+const brokenBesideSameValues = {
+  first: [...sameValues, createRow({ name: "\u0201見本丼", kcal: 700 })],
+  second: sameValues,
+  lines: undefined,
+};
+const warmRegular = [createRow({ name: "見本そば", section: "並", size: "温", kcal: 400 })];
 const smallToGo = { ...toGo, size: "S" };
 const readingOfSmallToGo = { ...readingOfToGo, first: [smallToGo], second: [smallToGo] };
 

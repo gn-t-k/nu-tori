@@ -7,18 +7,14 @@ export type PublishedSize = {
   nutrients: ShopItemSize["nutrients"];
 };
 
+type Asked = Pick<IdentifiedShopItem, "item" | "size"> & { isTakeout: boolean };
+
 export const selectPublishedSize = (
-  asked: Pick<IdentifiedShopItem, "item" | "size">,
+  asked: Asked,
   found: FoundShopItems,
 ): PublishedSize | undefined => {
-  const [item, ...otherItems] = found.items;
-  if (
-    item === undefined ||
-    otherItems.length > 0 ||
-    found.omittedItems > 0 ||
-    !wasAskedForVariantInBrackets(asked, item) ||
-    (isTakeoutOnly(item) && !takeoutWords.test(`${asked.item}${asked.size ?? ""}`))
-  ) {
+  const item = onlyOneOf(listItemsOfAskedKind(asked, found.items));
+  if (item === undefined || found.omittedItems > 0 || !wasAskedForVariantInBrackets(asked, item)) {
     return undefined;
   }
   const size = selectSize(asked, found.match, item);
@@ -47,13 +43,21 @@ const wasAskedForVariantInBrackets = (
   );
 
 // 持ち帰りの値だけが返るのは、値の違う店内の品を外食サーバーが読めなかったときでもある
-const isTakeoutOnly = ({ section = "" }: ShopItem): boolean =>
-  takeoutWords.test(section) && !/店内|イートイン/u.test(section);
+const listItemsOfAskedKind = (
+  { isTakeout }: Asked,
+  items: readonly ShopItem[],
+): readonly ShopItem[] => {
+  const { takeout = [], others = [] } = Object.groupBy(items, ({ section = "" }) =>
+    takeoutSection.test(section) ? "takeout" : "others",
+  );
+  return isTakeout && takeout.length > 0 ? takeout : others;
+};
 
-const takeoutWords = /持ち?帰り|テイクアウト|宅配|デリバリー|出前/u;
+// 外食サーバーが、持ち帰りだけの表の品の区分の頭に付ける印
+const takeoutSection = /^持ち帰り(?: |$)/u;
 
 const selectSize = (
-  asked: Pick<IdentifiedShopItem, "item" | "size">,
+  asked: Asked,
   matched: FoundShopItems["match"],
   item: ShopItem,
 ): ShopItemSize | undefined => {
@@ -61,24 +65,28 @@ const selectSize = (
     return onlyOneOf(item.sizes);
   }
   // name は、聞いた言葉に表に無い大きさが混じったときにも返る。そのとき、ふつうの大きさを当てない
-  return matched === "name" &&
-    asked.size === undefined &&
-    toKey(item.name).includes(toKey(asked.item))
-    ? onlyOneOf(item.sizes.filter(({ size }) => size !== undefined && isRegularSize(size)))
+  return matched === "name" && toKey(item.name).includes(toKey(asked.item))
+    ? onlyOneOf(item.sizes.filter(({ size }) => isAskedSize(asked.size, size)))
     : undefined;
+};
+
+const isAskedSize = (asked: string | undefined, size: string | undefined): boolean => {
+  if (asked === undefined) return size === undefined || isRegularSize(size);
+  return size !== undefined && toSizeKey(size) === toSizeKey(asked);
 };
 
 const onlyOneOf = <Value>(values: readonly Value[]): Value | undefined =>
   values.length === 1 ? values[0] : undefined;
 
 const isRegularSize = (size: string): boolean =>
-  ["並", "普通", "レギュラー", "m"].includes(
-    size
-      .normalize("NFKC")
-      .toLowerCase()
-      .trim()
-      .replace(/(?:サイズ|盛り?)$/u, ""),
-  );
+  ["並", "普通", "レギュラー", "m"].includes(toSizeKey(size));
+
+const toSizeKey = (size: string): string =>
+  size
+    .normalize("NFKC")
+    .toLowerCase()
+    .trim()
+    .replace(/(?:サイズ|盛り?)$/u, "");
 
 // 外食サーバーの照合と同じく、かなの違いと記号を無視する
 const toKey = (name: string): string =>

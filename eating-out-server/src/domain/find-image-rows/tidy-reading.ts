@@ -2,7 +2,11 @@ import { commonSizePattern } from "../common-size-pattern";
 import type { ImageRow } from "../image-row";
 import { toItemKey } from "../to-item-key";
 import { toNutrientsKey } from "../to-nutrients-key";
-import { isReadable, isSameExceptBrokenLetters } from "./is-same-except-broken-letters";
+import {
+  isReadable,
+  isSameExceptBrokenLetters,
+  maskBrokenLetters,
+} from "./is-same-except-broken-letters";
 
 export type TwoReadings = { first: readonly ImageRow[]; second: readonly ImageRow[] };
 
@@ -22,8 +26,8 @@ const moveSizeOutOfSection = (row: ImageRow): ImageRow => {
   const { section, size } = row;
   if (section === null) return row;
   if (!isReadable(section)) return { ...row, section: null };
-  return wholeSize.test(toItemKey(section))
-    ? { ...row, section: null, size: size ?? section }
+  return size === null && wholeSize.test(toItemKey(section))
+    ? { ...row, section: null, size: section }
     : row;
 };
 
@@ -38,7 +42,7 @@ const repairName = (row: ImageRow, others: readonly ImageRow[]): ImageRow => {
       .filter(
         (other) =>
           isReadable(other.name) &&
-          isSameExceptBrokenLetters(toItemKey(row.name), toItemKey(other.name)) &&
+          isSameExceptBrokenLetters(toMaskedKey(row.name), toMaskedKey(other.name)) &&
           toItemKey(row.size ?? "") === toItemKey(other.size ?? "") &&
           toNutrientsKey(row) === toNutrientsKey(other),
       )
@@ -47,3 +51,5 @@ const repairName = (row: ImageRow, others: readonly ImageRow[]): ImageRow => {
   const [name] = names.values();
   return names.size === 1 && name !== undefined ? { ...row, name } : row;
 };
+
+const toMaskedKey = (name: string): string => toItemKey(maskBrokenLetters(name));

@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, test } from "vitest";
 import type { IdentifiedDish } from "../estimation-provider";
 import { mockSearchShopItemError, mockSearchShopItemOk } from "../search-shop-item.mock";
+import { createShopItemSize } from "../testing/create-shop-item-size";
 import { findShopDishes } from "./index";
 
 const createDish = (overrides?: Partial<IdentifiedDish>): IdentifiedDish => ({
@@ -173,6 +174,28 @@ describe("店の公表値の料理を探す", () => {
 
     test("当たらない料理として返すこと", async () => {
       expect(await findPublishedNames(search, createDish())).toEqual([undefined]);
+    });
+  });
+
+  describe("持ち帰り用の値だけが見つかったとき", () => {
+    let search: ReturnType<typeof mockSearchShopItemOk>;
+    beforeEach(() => {
+      search = mockSearchShopItemOk({
+        items: [{ name: "見本丼", section: "持ち帰り", sizes: [createShopItemSize()] }],
+      });
+    });
+
+    test("書かれた文に持ち帰りの言葉があるときだけ使うこと", async () => {
+      const texts = [
+        "昼は見本屋の見本丼",
+        "見本屋の見本丼を持ち帰って食べた",
+        "見本屋の出前で見本丼",
+      ];
+      const found = await Promise.all(
+        texts.map((text) => findShopDishes(search, [createDish()], { ...written, text })),
+      );
+
+      expect(found.map(([dish]) => dish !== undefined)).toEqual([false, true, true]);
     });
   });
 
