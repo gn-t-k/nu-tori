@@ -4,7 +4,7 @@ import type {
   NutrientSummary,
   SummarizedNutrientName,
 } from "../../meal/domain/summarize-nutrients";
-import { formatAmount, formatNumber } from "./format-nutrients";
+import { formatAmount } from "./format-nutrients";
 import { supplementaryNutrientFormats } from "./supplementary-nutrient-formats";
 
 export const renderNutrientSummary = ({
@@ -49,7 +49,7 @@ const renderNutrient = ({
       : `多くとれた料理は ${topDishes
           .map(
             ({ dishName, timesEaten, amount }) =>
-              `${dishName}（${timesEaten}回で ${formatNumber(amount, fractionDigits)} ${unit}）`,
+              `${dishName}（${formatAmount(amount, `${timesEaten}回で `, ` ${unit}`, fractionDigits)}）`,
           )
           .join("、")}`,
   ].join("。");

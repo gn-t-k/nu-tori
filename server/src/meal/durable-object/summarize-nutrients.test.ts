@@ -46,8 +46,8 @@ describe("ビタミンやミネラルの量をまとめる", () => {
           averagePerDay: { value: 6 },
           recordedTotal: { value: 21 },
           topDishes: [
-            { dishName: "レバニラ", timesEaten: 3, amount: 15 },
-            { dishName: "定食", timesEaten: 3, amount: 6 },
+            { dishName: "レバニラ", timesEaten: 3, amount: { type: "exactly", value: 15 } },
+            { dishName: "定食", timesEaten: 3, amount: { type: "exactly", value: 6 } },
           ],
         },
       ],
@@ -89,6 +89,36 @@ describe("ビタミンやミネラルの量をまとめる", () => {
           topDishes: [],
         },
       ],
+    });
+  });
+
+  test("値の分からない材料が混じる料理の量は、「以上」にすること", async () => {
+    expect(
+      await summarize([
+        ...dayOfMeals(1, "2026-09-01", "定食", 2),
+        ...dayOfMeals(11, "2026-09-02", "定食", undefined),
+      ]),
+    ).toMatchObject({
+      nutrients: [
+        {
+          topDishes: [{ dishName: "定食", timesEaten: 6, amount: { type: "at_least", value: 6 } }],
+        },
+      ],
+    });
+  });
+
+  test("P・F・C のどれかが分からない日は、平均に入れないこと", async () => {
+    expect(
+      await summarize([
+        ...dayOfMeals(1, "2026-09-01", "定食", 2),
+        build.meal(11, "2026-09-02T03:00:00Z", [
+          build.dish("ラーメン", [build.ingredient("麺", 100, { energy_kcal: 1800, iron_mg: 30 })]),
+        ]),
+      ]),
+    ).toMatchObject({
+      recordedDayCount: 2,
+      averagedDayCount: 1,
+      nutrients: [{ averagePerDay: { value: 6 } }],
     });
   });
 

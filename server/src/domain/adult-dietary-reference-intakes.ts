@@ -8,7 +8,7 @@ type AdultReferenceIntake = {
 
 // 厚生労働省「日本人の食事摂取基準（2025年版）」策定検討会報告書の、18歳以上の5つの年齢の区分の値の幅。
 // https://www.mhlw.go.jp/stf/newpage_44138.html
-// ナイアシンは、基準がトリプトファンの分を足した量で、成分表から入れた値と比べられないので載せない
+// ナイアシンは、基準がトリプトファンの分を足した量で、成分表から入れた値と比べられないので載せない。コレステロールには1日の量の基準が無い
 export const adultDietaryReferenceIntakes: Partial<Record<NutrientName, AdultReferenceIntake>> = {
   fiber_g: { kind: "目標量", male: "20〜22 g 以上", female: "17〜18 g 以上" },
   salt_equivalent_g: { kind: "目標量", male: "7.5 g 未満", female: "6.5 g 未満" },

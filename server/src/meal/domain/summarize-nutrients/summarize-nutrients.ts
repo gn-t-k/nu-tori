@@ -1,5 +1,5 @@
 import type { CalendarDayRange } from "../../../domain/calendar-day-range";
-import { computeMealsNutrientTotal } from "../compute-meals-nutrient-total";
+import { computeKnownIntake } from "../compute-known-intake";
 import { readDaysToAverage } from "../read-days-to-average";
 import { type NutrientSummary, summarizeNutrientsOfDays } from "./summarize-nutrients-of-days";
 import type { SummarizedNutrientName } from "./summarized-nutrient-names";
@@ -17,9 +17,7 @@ export const summarizeNutrients = (
   const { recordedDays, daysToAverage } = readDaysToAverage(stores, days, today);
   return summarizeNutrientsOfDays(
     recordedDays,
-    daysToAverage.filter(
-      ({ meals }) => computeMealsNutrientTotal(meals, "energy_kcal").type === "exactly",
-    ),
+    daysToAverage.filter(({ meals }) => computeKnownIntake(meals) !== undefined),
     nutrients,
   );
 };

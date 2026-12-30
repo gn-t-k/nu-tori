@@ -51,7 +51,7 @@ const iron: NutrientSummary["nutrients"][number] = {
   averagePerDay: { type: "at_least", value: 6.8 },
   recordedTotal: { type: "at_least", value: 204 },
   unknownEnergyShare: 0.08,
-  topDishes: [{ dishName: "納豆ごはん", timesEaten: 14, amount: 25.2 }],
+  topDishes: [{ dishName: "納豆ごはん", timesEaten: 14, amount: { type: "exactly", value: 25.2 } }],
 };
 
 const unknownIodine: NutrientSummary["nutrients"][number] = {

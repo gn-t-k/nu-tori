@@ -17,7 +17,7 @@ export type NutrientSummary = {
   }[];
 };
 
-type DishContribution = { dishName: string; timesEaten: number; amount: number };
+type DishContribution = { dishName: string; timesEaten: number; amount: NutrientAmount };
 
 export const summarizeNutrientsOfDays = (
   recordedDays: readonly RecordedDay[],
@@ -79,13 +79,13 @@ const listTopDishes = (
     .map(([dishName, dishes]) => ({
       dishName,
       timesEaten: dishes.length,
-      amount: dishes.reduce(
-        (sum, { ingredients }) => sum + readKnownAmount(computeNutrientTotal(ingredients, name)),
-        0,
+      amount: computeNutrientTotal(
+        dishes.flatMap(({ ingredients }) => ingredients),
+        name,
       ),
     }))
-    .filter(({ amount }) => amount > 0)
-    .toSorted((a, b) => b.amount - a.amount)
+    .filter(({ amount }) => readKnownAmount(amount) > 0)
+    .toSorted((a, b) => readKnownAmount(b.amount) - readKnownAmount(a.amount))
     .slice(0, maximumTopDishes);
 
 const maximumTopDishes = 3;
