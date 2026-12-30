@@ -7,7 +7,7 @@
         // 値は `site/src/pages/daily-guide/daily-guide-example.json` から写し、P・F・C はサーバーの `computeMacronutrientGuides`（目標体重 74.4 kg）で出す
         func listingSampleScenario(
             _ estimation: ListingSampleEstimation, weighedToday: Bool = true,
-            learnsUsualDishes: Bool = false
+            learnsUsualDishes: Bool = false, ateToday: Bool = false
         ) -> FakeSyncServer.Scenario {
             let today = clock.today()
             let sample = ListingSample(timeZone: clock.timeZone())
@@ -23,9 +23,17 @@
                     }
                     + days.enumerated().map { index, day in sample.weight(of: day, at: index) }
                     + days.enumerated().filter { sample.day($0.element.calendarDay) < today }
-                    .flatMap { index, day in sample.meals(of: day, at: index) }
+                    .flatMap { index, day in
+                        sample.meals(sample.plannedMeals(of: day, at: index), of: day, at: index)
+                    }
+                    + days.enumerated().filter {
+                        ateToday && sample.day($0.element.calendarDay) == today
+                    }
+                    .flatMap { index, day in
+                        sample.meals(ListingSample.mealsBeforeDinner, of: day, at: index)
+                    }
                     + (days.last { sample.day($0.calendarDay) < today }.map {
-                        sample.feedback(on: $0, lineCount: listingReplyLineCount)
+                        sample.feedback(on: $0, lineCount: values.listingReplyLineCount ?? 0)
                     } ?? [])
                     + [
                         .weightTrend(
@@ -193,6 +201,13 @@
             static let curryAndGyoza = Meal(
                 hour: 19, minute: 0, text: "夜はカレーとぎょうざ", dishes: [.curry, .gyoza])
 
+            // 掲載の1枚目に並ぶ記録と、料理と時刻をそろえる
+            static let mealsBeforeDinner = [
+                Meal(hour: 7, minute: 30, text: "朝はお茶漬けを食べた", dishes: [.ochazuke]),
+                Meal(hour: 12, minute: 30, text: "昼はカレーライス", dishes: [.curry]),
+                Meal(hour: 15, minute: 30, text: "おやつにグラノーラバー", dishes: [.granolaBar]),
+            ]
+
             static let dailyMeals = [breakfast, lunch, dinner]
 
             static let weekdayMeals: [[Meal]] = [
@@ -217,8 +232,8 @@
                 return Self.weekdayMeals[dayIndex % 7]
             }
 
-            func meals(of day: Day, at dayIndex: Int) -> [SyncChange] {
-                plannedMeals(of: day, at: dayIndex).enumerated().flatMap {
+            func meals(_ meals: [Meal], of day: Day, at dayIndex: Int) -> [SyncChange] {
+                meals.enumerated().flatMap {
                     mealIndex, meal -> [SyncChange] in
                     let base = dayIndex * 10 + mealIndex
                     let sentTextId = Self.id(0x75, base)

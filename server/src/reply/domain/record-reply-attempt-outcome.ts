@@ -1,5 +1,6 @@
 import { R } from "@praha/byethrow";
 import type { CorrectedDishSnapshot } from "../../ai-utterance/domain/corrected-dish-snapshot";
+import { concludeLlmAttempt } from "../../domain/conclude-llm-attempt";
 import type { RecordChangeWriter } from "../../domain/record-change-writer";
 import type { RecordChangeWrites } from "../../domain/record-change-writes";
 import type { RecordKindStores } from "../../domain/record-kind-stores";
@@ -7,9 +8,7 @@ import type { UsageEvent } from "../../domain/usage-event";
 import { applyMealCorrections } from "./apply-meal-corrections";
 import type { BegunReplyAttempt } from "./begin-reply-attempts";
 import { computeReplyGenerationEndedEvent } from "./compute-reply-generation-ended-event";
-import { concludeReplyAttempt } from "./conclude-reply-attempt";
 import { maximumReplyAttempts } from "./maximum-reply-attempts";
-import { findProviderErrorType } from "./reply-attempt";
 import type { ReplyAttemptOutcome } from "./reply-attempt-outcome";
 
 export const recordReplyAttemptOutcome = (
@@ -25,13 +24,13 @@ export const recordReplyAttemptOutcome = (
     const { outcome, corrected } = hasEnded
       ? { outcome: generated, corrected: nothingCorrected }
       : applyCorrections(appendSyncWrites, stores, attempt, generated, endedAt);
-    const { conclusion } = concludeReplyAttempt(outcome);
+    const { conclusion } = concludeLlmAttempt(outcome);
     writes.recordAttemptResult({ attemptId: attempt.attemptId, endedAt, conclusion });
     const attemptEnded: UsageEvent = {
       name: "reply_attempt_ended",
       result: outcome.result,
       usage: outcome.usage,
-      providerErrorType: findProviderErrorType(conclusion),
+      providerErrorType: "errorType" in outcome ? outcome.errorType : undefined,
     };
     if (hasEnded) {
       return { recordedOutcome: outcome, usageEvents: [attemptEnded] };

@@ -1,3 +1,5 @@
+import type { MenuRow } from "../menu-row";
+
 export const reasonsOfRememberedRows = [
   "conflicting_values",
   "numbers_not_on_line",
@@ -17,8 +19,11 @@ export const reasonsOfRememberedRows = [
   "section_of_another_row",
   "nutrient_not_labeled",
   "unit_different",
+  "energy_mismatch",
 ] as const;
 
 type ReasonOfForgottenRow = "unsafe_text" | "negative_value";
 
 export type RowRejectionReason = ReasonOfForgottenRow | (typeof reasonsOfRememberedRows)[number];
+
+export type JudgedRow = { row: MenuRow; reason: RowRejectionReason | undefined };

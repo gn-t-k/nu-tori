@@ -8,7 +8,7 @@ final class OpenUsualDishesAtLargestTextUITests: XCTestCase {
         try await super.setUp()
         continueAfterFailure = false
         app = .launched(
-            account: "signed-in", api: "usual-dishes", healthLatestKilograms: nil,
+            account: .signedIn, api: .usualDishes, healthLatestKilograms: nil,
             timeZone: "Asia/Tokyo", textSize: .accessibility5)
     }
 

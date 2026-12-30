@@ -8,7 +8,7 @@ final class CorrectWeightFromWeightScreenRejectedUITests: XCTestCase {
         try await super.setUp()
         continueAfterFailure = false
         app = .launched(
-            account: "signed-in", api: "weight-screen-push-rejected", healthLatestKilograms: nil,
+            account: .signedIn, api: .weightScreenPushRejected, healthLatestKilograms: nil,
             timeZone: nil)
     }
 

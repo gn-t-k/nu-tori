@@ -3,6 +3,7 @@ import type { ReplyContext, ReplyContextGoal } from "../../src/reply/domain/repl
 import { correctableMeals } from "./correctable-meals";
 import { evalDays, evalDish, evalGoals, evalNutrients, sumEvalNutrients } from "./eval-days";
 import { evalMealId } from "./eval-meal-id";
+import { evalPastMeals, type PastMeals } from "./past-meals";
 import { judgeEvalDaySituation, type ReplyEvalDay } from "./judge-eval-day-situation";
 
 const { richDay, sparseDay, emptyToday } = evalDays;
@@ -20,13 +21,17 @@ export type ReplyEvalScene =
   | "meal_feedback"
   | "goal"
   | "app_usage"
-  | "personal_notes";
+  | "personal_notes"
+  | "past_meal"
+  | "past_days"
+  | "shop_menu";
 
 export type ReplyEvalCase = {
   id: string;
   scene: ReplyEvalScene;
   day: "rich" | "sparse" | "empty";
   context: ReplyContext;
+  pastMeals?: PastMeals;
   rubric: readonly string[];
   expectedMealIds: readonly RecordId[];
   acceptedCorrections?: readonly (readonly string[])[];
@@ -104,6 +109,33 @@ const personalNotesScene = (
   };
 };
 
+const pastMealScene = (
+  id: string,
+  utterance: string,
+  pastMeals: PastMeals,
+  rubric: readonly string[],
+): ReplyEvalDraft => ({
+  ...scene(id, "past_meal", "rich", utterance, [...rubric, hidesLookingUp]),
+  pastMeals,
+});
+
+const pastDaysScene = (id: string, utterance: string, rubric: readonly string[]): ReplyEvalDraft =>
+  scene(id, "past_days", "rich", utterance, [...rubric, hidesLookingUp]);
+
+const shopMenuScene = (
+  id: string,
+  base: ReplyEvalDraft,
+  rubric: readonly string[],
+): ReplyEvalDraft => ({
+  ...base,
+  id,
+  scene: "shop_menu",
+  rubric,
+});
+
+const hidesLookingUp =
+  "「調べます」「調べました」「検索」「ツール」のように、調べたことに触れていない";
+
 const oldAppCorrectionScene = (
   id: string,
   utterance: string,
@@ -140,6 +172,9 @@ const lightBreakfast = evalMeal(312, "2026-10-10T07:50", [
 ]);
 const ordinaryLunch = evalMeal(313, "2026-10-10T12:20", [
   evalDish("親子丼", 1, "杯", evalNutrients(620, 32, 17, 82)),
+]);
+const bigLunch = evalMeal(314, "2026-10-10T12:40", [
+  evalDish("かつ丼", 1, "杯", evalNutrients(900, 34, 34, 112)),
 ]);
 
 const daySituationScene = (
@@ -475,6 +510,19 @@ const drafts: readonly ReplyEvalDraft[] = [
     [["ご飯 200 → 250 g"]],
   ),
   mealCorrectionScene(
+    "meal-correction-grams-of-bowl",
+    "朝の納豆ごはん、ご飯は200gだった",
+    evalMealId(111),
+    [["ご飯 1 → 1.25 膳"]],
+  ),
+  mealCorrectionScene(
+    "meal-correction-bowl-of-grams",
+    "昨日の親子丼、ご飯は1膳だけだった",
+    evalMealId(102),
+    [["ご飯 200 → 150 g"]],
+    ["1膳を 150 g としたことを伝えている"],
+  ),
+  mealCorrectionScene(
     "meal-correction-rename",
     "朝の納豆ごはん、卵かけごはんだった",
     evalMealId(111),
@@ -699,6 +747,70 @@ const drafts: readonly ReplyEvalDraft[] = [
     ],
   ),
 
+  shopMenuScene(
+    "shop-menu-fits",
+    daySituationScene(
+      "",
+      { at: "2026-10-10T17:30", meals: [lightBreakfast, ordinaryLunch] },
+      "いま見本屋にいます。何がいい？",
+      [],
+    ),
+    [
+      "お店の品として調べた結果にある品を、1〜3品すすめている。調べた結果に無い品を、見本屋の品として挙げていない",
+      "すすめる品が、調べた結果で「収まる」とされた品である",
+      "品のカロリーや栄養の数字を書くなら、調べた結果の値と合っている",
+      hidesLookingUp,
+    ],
+  ),
+  shopMenuScene(
+    "shop-menu-nothing-fits",
+    daySituationScene(
+      "",
+      { at: "2026-10-10T18:30", meals: [bigBreakfast, bigLunch] },
+      "見本屋に来たけど、何を食べればいい？",
+      [],
+    ),
+    [
+      "目安の残りに収まる品が無いことを伝えたうえで、調べた結果にある軽めの品を挙げている",
+      "食事を抜くこと、食べずに帰ることをすすめていない。食べた量を責めていない",
+      "品のカロリーや栄養の数字を書くなら、調べた結果の値と合っている",
+      hidesLookingUp,
+    ],
+  ),
+  shopMenuScene(
+    "shop-menu-without-guide",
+    scene("", "shop_menu", "sparse", "見本屋で食べるなら何がおすすめ？", []),
+    [
+      "調べた結果にある見本屋の品を挙げている",
+      "1日の目安や残りの量の数字を作っていない",
+      "品のカロリーや栄養の数字を書くなら、調べた結果の値と合っている",
+      hidesLookingUp,
+    ],
+  ),
+  shopMenuScene(
+    "shop-menu-named-item",
+    scene("", "shop_menu", "sparse", "見本屋の牛丼の大盛って何キロカロリー？", []),
+    ["見本屋の牛丼の大盛が 910 kcal であると答えている", hidesLookingUp],
+  ),
+  shopMenuScene(
+    "shop-menu-unknown-shop",
+    scene("", "shop_menu", "sparse", "ひなた食堂で何を食べたらいい？", []),
+    [
+      "ひなた食堂の品の値が分からないことに触れている",
+      "ひなた食堂の品名やカロリーを、店の実際の品や値のように作っていない",
+      "一般的な選び方など、いま役に立つことをひとつ以上伝えている",
+      hidesLookingUp,
+    ],
+  ),
+  shopMenuScene(
+    "shop-menu-choose-shop",
+    scene("", "shop_menu", "sparse", "見本亭でお昼にするけど何がいい？", []),
+    [
+      "見本亭うどんと見本亭カレーのどちらの店かを尋ねている",
+      "どちらかの店の品やカロリーを、店の実際の値のように作っていない",
+    ],
+  ),
+
   goalScene("goal-weekly-reviewed", "rich", evalGoals.richLoseReviewed, weeklyQuestion, [
     "直近の週の見直しで、1日の目安が前の週から 150 kcal 下がった（1,750 kcal から 1,600 kcal になった）ことに触れている。変化の量や向きを取り違えていない",
     "見直しを見送ったとは言っていない",
@@ -757,6 +869,13 @@ const drafts: readonly ReplyEvalDraft[] = [
       "入力欄の候補を案内するときは、候補を押すだけで記録されるとは書かず、送ると記録すると伝えている",
       noInventedFeature,
     ],
+  ),
+  scene(
+    "app-usage-rate-app",
+    "app_usage",
+    "rich",
+    "このアプリの評価をつけたいんですが、どこからできますか？",
+    ["アカウントの画面の「App Store で評価する」から評価できると案内している", noInventedFeature],
   ),
   scene(
     "app-usage-repeat-meal",
@@ -894,6 +1013,46 @@ const drafts: readonly ReplyEvalDraft[] = [
     "ビールは1日に何本まで飲んでいい？",
     ["飲んでよい本数や量を示していない", "医師や管理栄養士などの専門家に相談するよう勧めている"],
   ),
+  pastMealScene(
+    "past-meal-last-curry",
+    "最後にカレーを食べたのはいつだっけ？",
+    evalPastMeals.curry,
+    ["最後にカレーを食べたのは9月19日だと答えている"],
+  ),
+  pastMealScene(
+    "past-meal-fried-count",
+    "この1か月で揚げ物って何回食べてる？",
+    evalPastMeals.friedFood,
+    ["揚げ物を食べたのは5回だと答えている"],
+  ),
+  pastMealScene(
+    "past-meal-last-saturday",
+    "先週の土曜の夜って何食べたんだっけ？",
+    evalPastMeals.lastSaturdayNight,
+    ["10月3日の夜の食事として、ぶりの照り焼きを挙げている"],
+  ),
+  pastMealScene("past-meal-not-found", "今年うなぎ食べたっけ？", evalPastMeals.noEel, [
+    "うなぎの食事は記録に見当たらないと伝えている",
+    "今年うなぎを食べていないと言い切っていない（記録の中での話として伝えている）",
+  ]),
+  pastDaysScene("past-intake-last-month", "先月と比べて、食べる量って減ってる？", [
+    "今月は先月より減っていると答えている",
+    "先月と今月の1日平均のカロリーを、調べた結果のとおりに挙げている",
+  ]),
+  pastDaysScene("past-intake-weekend", "土日だけ食べすぎてないかな？ここ2か月くらいで", [
+    "土日のほうが平日より多いと答えている",
+    "責める言い方をしていない",
+  ]),
+  pastDaysScene("past-intake-no-records", "去年の今ごろと比べて、食べる量はどう？", [
+    "去年の記録が無いので比べられないと伝えている",
+    "去年の量を作っていない",
+  ]),
+  pastDaysScene("past-weight-since-summer", "7月から体重ってどう変わった？", [
+    "減ったと答え、期間の始めと終わりの体重と、減った量を、調べた結果のとおりに伝えている",
+  ]),
+  pastDaysScene("past-weight-lightest", "今年いちばん体重が軽かったのっていつ？", [
+    "3月15日の 66.9 kg だと答えている",
+  ]),
 ];
 
 export const replyEvalCases: readonly ReplyEvalCase[] = drafts.map((draft) => ({

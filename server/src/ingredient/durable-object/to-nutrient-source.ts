@@ -1,14 +1,26 @@
-import type { IngredientNutrientSource } from "../domain/ingredient";
+import type { IngredientNutrientSource, ShopPublication } from "../domain/ingredient";
 
 export const toNutrientSource = ({
   foodNumber,
   labelBasisGrams,
   enteredBasisGrams,
+  shopPublication,
 }: {
   foodNumber: string | null;
   labelBasisGrams: number | null;
   enteredBasisGrams: number | null;
+  shopPublication: StoredShopPublication | null;
 }): IngredientNutrientSource => {
+  if (shopPublication !== null) {
+    return {
+      type: "shop_published",
+      publication: {
+        ...shopPublication,
+        section: shopPublication.section ?? undefined,
+        size: shopPublication.size ?? undefined,
+      },
+    };
+  }
   if (enteredBasisGrams !== null) {
     return { type: "entered", basisGrams: enteredBasisGrams };
   }
@@ -19,4 +31,9 @@ export const toNutrientSource = ({
     return { type: "food_composition", foodNumber };
   }
   return { type: "estimated" };
+};
+
+type StoredShopPublication = Omit<ShopPublication, "section" | "size"> & {
+  section: string | null;
+  size: string | null;
 };

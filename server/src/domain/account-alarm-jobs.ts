@@ -1,6 +1,7 @@
 import { advanceEstimations } from "../estimation/domain/advance-estimations";
 import { computeNextEstimationJobAt } from "../estimation/domain/begin-estimation-attempts";
 import type { EstimationProvider } from "../estimation/domain/estimation-provider";
+import type { SearchShopItem } from "../estimation/domain/search-shop-item";
 import { computeMealPhotoWaitExpiryAt } from "../meal/domain/compute-meal-photo-wait-expiry-at";
 import { deleteExpiredUndeclaredMealPhotos } from "../meal/domain/delete-expired-undeclared-meal-photos";
 import { deleteLeftoverMealPhotoFiles } from "../meal/domain/delete-leftover-meal-photo-files";
@@ -10,6 +11,7 @@ import { advanceMealFeedbacks } from "../meal-feedback/domain/advance-meal-feedb
 import { findMealsAwaitingFeedback } from "../meal-feedback/domain/find-meals-awaiting-feedback";
 import type { MealFeedbackProvider } from "../meal-feedback/domain/meal-feedback-provider";
 import { readPersonalNotes } from "../personal-note-reading/domain/read-personal-notes";
+import type { ListShopMenu } from "../reply/domain/list-shop-menu";
 import { advanceReplies } from "../reply/domain/advance-replies";
 import type { ConversationProvider } from "../reply/domain/conversation-provider";
 import { computeNextReplyJobAt } from "../reply/domain/begin-reply-attempts";
@@ -54,7 +56,12 @@ export const accountAlarmJobs: readonly AlarmJob<
       const { stoppedError, ...advanced } = await advanceEstimations(
         deps.writeRecordChanges,
         stores,
-        deps,
+        {
+          archive: deps.mealPhotoArchive,
+          provider: deps.estimationProvider,
+          searchShopItem: deps.searchShopItem,
+          armAlarm: deps.armAlarm,
+        },
         new Date(),
       );
       return { ...toStoppable(stoppedError), report: { ...emptyReport, ...advanced } };
@@ -68,6 +75,7 @@ export const accountAlarmJobs: readonly AlarmJob<
         stores,
         {
           provider: deps.conversationProvider,
+          listShopMenu: deps.listShopMenu,
           armAlarm: deps.armAlarm,
           watchers: deps.replyWatchers,
         },
@@ -111,7 +119,7 @@ export const accountAlarmJobs: readonly AlarmJob<
   },
   {
     advance: (stores, deps) =>
-      deleteLeftoverMealPhotoFiles(stores.mealPhoto, deps.archive, new Date()).then(
+      deleteLeftoverMealPhotoFiles(stores.mealPhoto, deps.mealPhotoArchive, new Date()).then(
         () => ({ result: "advanced", report: emptyReport }),
         // 今に張り直さず Cloudflare のアラームのやり直しに任せる。使い切ったら、次の要求のあとに消し直す
         (error: unknown) => ({ result: "left_to_alarm_retry", error, report: emptyReport }),
@@ -121,7 +129,7 @@ export const accountAlarmJobs: readonly AlarmJob<
   },
   {
     advance: (stores, deps) =>
-      deleteExpiredUndeclaredMealPhotos(stores.mealPhoto, deps.archive, new Date()).then(
+      deleteExpiredUndeclaredMealPhotos(stores.mealPhoto, deps.mealPhotoArchive, new Date()).then(
         () => ({ result: "advanced", report: emptyReport }),
         // 消し残しの消し直しと同じく、Cloudflare のアラームのやり直しに任せる
         (error: unknown) => ({ result: "left_to_alarm_retry", error, report: emptyReport }),
@@ -149,9 +157,11 @@ export const accountAlarmJobs: readonly AlarmJob<
 
 type AccountAlarmDeps = {
   writeRecordChanges: RecordChangeWriter;
-  archive: MealPhotoArchive;
-  provider: EstimationProvider;
+  mealPhotoArchive: MealPhotoArchive;
+  estimationProvider: EstimationProvider;
+  searchShopItem: SearchShopItem;
   conversationProvider: ConversationProvider;
+  listShopMenu: ListShopMenu | undefined;
   mealFeedbackProvider: MealFeedbackProvider;
   armAlarm: () => Promise<void>;
   replyWatchers: ReplyWatchers;

@@ -8,6 +8,7 @@ import {
   text,
   unique,
 } from "drizzle-orm/sqlite-core";
+import { aiPurposes } from "../domain/ai-purpose";
 import { checkFailureReasons } from "../domain/check-failure-reason";
 import { reasonsOfRememberedRows } from "../domain/check-menu-rows";
 import { evidences } from "../domain/evidence";
@@ -60,6 +61,14 @@ const searches = sqliteTable(
   (table) => [index("searches_shop_id_started_at").on(table.shopId, table.startedAt)],
 );
 
+// 空くのを待っていた調べものを、Cloudflare Workflows が動かし始めた時刻
+const searchPickups = sqliteTable("search_pickups", {
+  searchId: integer("search_id")
+    .primaryKey()
+    .references(() => searches.id, { onDelete: "cascade" }),
+  pickedUpAt: integer("picked_up_at", { mode: "timestamp_ms" }).notNull(),
+});
+
 const searchFindings = sqliteTable("search_findings", {
   searchId: integer("search_id")
     .primaryKey()
@@ -76,6 +85,79 @@ const searchMisses = sqliteTable("search_misses", {
   missedAt: integer("missed_at", { mode: "timestamp_ms" }).notNull(),
 });
 
+const searchPages = sqliteTable(
+  "search_pages",
+  {
+    searchId: integer("search_id")
+      .notNull()
+      .references(() => searches.id, { onDelete: "cascade" }),
+    position: integer("position").notNull(),
+    url: text("url").notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.searchId, table.position] })],
+);
+
+// content_hash の null は、開けなかったページ
+const searchPageReadings = sqliteTable(
+  "search_page_readings",
+  {
+    searchId: integer("search_id").notNull(),
+    position: integer("position").notNull(),
+    contentHash: text("content_hash"),
+    failureReason: text("failure_reason", { enum: failureReasons }),
+  },
+  (table) => [
+    primaryKey({ columns: [table.searchId, table.position] }),
+    foreignKey({
+      columns: [table.searchId, table.position],
+      foreignColumns: [searchPages.searchId, searchPages.position],
+    }).onDelete("cascade"),
+  ],
+);
+
+const searchRows = sqliteTable(
+  "search_rows",
+  {
+    id: integer("id").primaryKey(),
+    searchId: integer("search_id").notNull(),
+    pagePosition: integer("page_position").notNull(),
+    section: text("section"),
+    name: text("name").notNull(),
+    size: text("size"),
+    energyKcal: real("energy_kcal").notNull(),
+    proteinG: real("protein_g"),
+    fatG: real("fat_g"),
+    carbohydrateG: real("carbohydrate_g"),
+    saltG: real("salt_g"),
+  },
+  (table) => [
+    foreignKey({
+      columns: [table.searchId, table.pagePosition],
+      foreignColumns: [searchPageReadings.searchId, searchPageReadings.position],
+    }).onDelete("cascade"),
+    index("search_rows_search_id_page_position").on(table.searchId, table.pagePosition),
+  ],
+);
+
+const searchRejectedRows = sqliteTable(
+  "search_rejected_rows",
+  {
+    id: integer("id").primaryKey(),
+    searchId: integer("search_id").notNull(),
+    pagePosition: integer("page_position").notNull(),
+    name: text("name").notNull(),
+    size: text("size"),
+    reason: text("reason", { enum: reasonsOfRememberedRows }).notNull(),
+  },
+  (table) => [
+    foreignKey({
+      columns: [table.searchId, table.pagePosition],
+      foreignColumns: [searchPageReadings.searchId, searchPageReadings.position],
+    }).onDelete("cascade"),
+    index("search_rejected_rows_search_id_page_position").on(table.searchId, table.pagePosition),
+  ],
+);
+
 const menus = sqliteTable(
   "menus",
   {
@@ -90,6 +172,20 @@ const menus = sqliteTable(
     unique().on(table.id, table.shopId),
     index("menus_shop_id_read_at").on(table.shopId, table.readAt),
   ],
+);
+
+// 調べて入れた表が、どのページを見てできたか。content_hash の null は、調べたときに開けなかったページ
+const menuPages = sqliteTable(
+  "menu_pages",
+  {
+    menuId: integer("menu_id")
+      .notNull()
+      .references(() => menus.id, { onDelete: "cascade" }),
+    position: integer("position").notNull(),
+    url: text("url").notNull(),
+    contentHash: text("content_hash"),
+  },
+  (table) => [primaryKey({ columns: [table.menuId, table.position] })],
 );
 
 const menuItems = sqliteTable(
@@ -172,6 +268,7 @@ const checks = sqliteTable(
   (table) => [
     unique().on(table.id, table.shopId),
     index("checks_shop_id_started_at").on(table.shopId, table.startedAt),
+    index("checks_started_at").on(table.startedAt),
   ],
 );
 
@@ -219,7 +316,10 @@ const lookups = sqliteTable(
     nameKey: text("name_key").notNull(),
     startedAt: integer("started_at", { mode: "timestamp_ms" }).notNull(),
   },
-  (table) => [index("lookups_name_key").on(table.nameKey)],
+  (table) => [
+    index("lookups_name_key").on(table.nameKey),
+    index("lookups_started_at").on(table.startedAt),
+  ],
 );
 
 const lookupShops = sqliteTable(
@@ -247,7 +347,7 @@ const aiCalls = sqliteTable(
   "ai_calls",
   {
     id: integer("id").primaryKey(),
-    purpose: text("purpose", { enum: ["identify_shop"] }).notNull(),
+    purpose: text("purpose", { enum: aiPurposes }).notNull(),
     model: text("model").notNull(),
     calledAt: integer("called_at", { mode: "timestamp_ms" }).notNull(),
   },
@@ -260,16 +360,49 @@ const aiCallUsages = sqliteTable("ai_call_usages", {
     .references(() => aiCalls.id),
   inputTokens: integer("input_tokens").notNull(),
   outputTokens: integer("output_tokens").notNull(),
+  cacheReadInputTokens: integer("cache_read_input_tokens").notNull().default(0),
+  cacheCreationInputTokens: integer("cache_creation_input_tokens").notNull().default(0),
+  webSearchCount: integer("web_search_count").notNull().default(0),
 });
+
+// 始めるときの見積もり。使った量が返らない呼び出しの費用に使う
+const aiCallEstimates = sqliteTable("ai_call_estimates", {
+  aiCallId: integer("ai_call_id")
+    .primaryKey()
+    .references(() => aiCalls.id),
+  inputTokens: integer("input_tokens").notNull(),
+  outputTokens: integer("output_tokens").notNull(),
+  webSearchCount: integer("web_search_count").notNull(),
+});
+
+const searchAiCalls = sqliteTable(
+  "search_ai_calls",
+  {
+    aiCallId: integer("ai_call_id")
+      .primaryKey()
+      .references(() => aiCalls.id),
+    searchId: integer("search_id")
+      .notNull()
+      .references(() => searches.id, { onDelete: "cascade" }),
+  },
+  (table) => [index("search_ai_calls_search_id").on(table.searchId)],
+);
 
 export const catalogTables = {
   shops,
   shopDomains,
   shopNames,
   searches,
+  searchPickups,
   searchFindings,
   searchMisses,
+  searchPages,
+  searchPageReadings,
+  searchRows,
+  searchRejectedRows,
+  searchAiCalls,
   menus,
+  menuPages,
   menuItems,
   menuItemSizes,
   menuItemSizeNutrients,
@@ -284,4 +417,5 @@ export const catalogTables = {
   lookupMisses,
   aiCalls,
   aiCallUsages,
+  aiCallEstimates,
 };

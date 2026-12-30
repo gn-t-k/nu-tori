@@ -1,6 +1,7 @@
 import type { UnifiedConfig } from "promptfoo";
 import { listReferableMealIds } from "../../src/reply/domain/list-referable-meal-ids";
 import { renderReplyContext } from "../../src/reply/domain/render-reply-context";
+import { appGuideWithMealCorrections } from "../../src/reply/durable-object/create-conversation-provider/app-guide";
 import { replyEvalCases } from "./reply-eval-cases";
 import { commonRubric } from "./common-rubric";
 import { replyMaxLength } from "./reply-max-length";
@@ -11,7 +12,7 @@ const config: Partial<UnifiedConfig> = {
   description: "返事の指示の評価（Claude Sonnet 5.5）",
   prompts: ["{{caseId}}"],
   providers: [{ id: "file://sonnet-reply-provider.ts", label: "sonnet" }],
-  tests: replyEvalCases.map(({ id, context, rubric, expectedMealIds, ...expected }) => {
+  tests: replyEvalCases.map(({ id, scene, context, rubric, expectedMealIds, ...expected }) => {
     const shape: ReplyShapeConfig = {
       maxLength: expected.maxLength ?? replyMaxLength,
       referableMealIds: [...listReferableMealIds(context)],
@@ -23,9 +24,10 @@ const config: Partial<UnifiedConfig> = {
       description: id,
       vars: {
         caseId: id,
-        contextText: renderReplyContext(context)
-          .map(({ text }) => text)
-          .join("\n\n"),
+        contextText: [
+          ...renderReplyContext(context).map(({ text }) => text),
+          ...(scene === "app_usage" ? [`アプリの説明:\n${appGuideWithMealCorrections}`] : []),
+        ].join("\n\n"),
       },
       assert: [
         {

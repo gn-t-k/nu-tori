@@ -16,13 +16,9 @@ extension TimelineTests {
             let line = RejectedSentTextLine(
                 sentText: try .fixture("昼はうどん", sentAt: "2026-09-24T12:11:00+09:00"),
                 subject: .send)
-            let timeline = Timeline(
-                input: Timeline.Input(
-                    goalRecords: .fixture(weightRecords: [morning, evening]),
-                    rejectedLines: [.sentText(line)], meals: [], notices: [],
-                    usualWeighingTime: nil, undelivered: .none,
-                    conversation: .none, subscriptionNotices: [], reminderGuides: []),
-                firstDay: Self.day, today: Self.day)
+            let timeline = Timeline.fixture(
+                goalRecords: .fixture(weightRecords: [morning, evening]),
+                rejectedLines: [.sentText(line)], firstDay: Self.day, today: Self.day)
             #expect(
                 timeline.days.map(\.items) == [
                     [.weightRecord(morning), .rejectedSentTextLine(line), .weightRecord(evening)]
@@ -35,14 +31,11 @@ extension TimelineTests {
             let line = RejectedSentTextLine(sentText: sentText, subject: .resend)
             let failed = SentTextStatus(
                 classification: .conversation, reply: .failed(.retriesExhausted))
-            let timeline = Timeline(
-                input: Timeline.Input(
-                    goalRecords: .fixture(), rejectedLines: [.sentText(line)],
-                    meals: [], notices: [], usualWeighingTime: nil, undelivered: .none,
-                    conversation: Timeline.Conversation(
-                        sentTexts: [sentText], statuses: [sentText.id: failed], replies: [],
-                        streams: [:]), subscriptionNotices: [], reminderGuides: []),
-                firstDay: Self.day, today: Self.day)
+            let timeline = Timeline.fixture(
+                rejectedLines: [.sentText(line)],
+                conversation: Timeline.Conversation(
+                    sentTexts: [sentText], statuses: [sentText.id: failed], replies: [],
+                    streams: [:]), firstDay: Self.day, today: Self.day)
             #expect(
                 timeline.days.map(\.items) == [
                     [

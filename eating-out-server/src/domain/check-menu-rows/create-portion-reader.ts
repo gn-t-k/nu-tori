@@ -1,4 +1,5 @@
 import { normalizeName } from "../normalize-name";
+import { normalizeUnits } from "../normalize-units";
 import type { SourceCell } from "../source-page";
 import type { HeadedCell } from "./create-column";
 import { energyWord } from "./heading-words";
@@ -80,13 +81,13 @@ const readPortion = ({ text }: SourceCell): Portion | undefined => {
   return rest === amount ? { kind: "size", amount } : undefined;
 };
 
-export const isNotePer100 = (text: string): boolean => {
-  const written = normalizePortion(text);
-  return isNote(written) && perAmount.test(written);
-};
+export const isNotePer100 = (text: string): boolean =>
+  isNote(normalizePortion(text)) && isPer100(text);
+
+export const isPer100 = (text: string): boolean => perAmount.test(normalizePortion(text));
 
 export const normalizePortion = (text: string): string =>
-  normalizeName(text).replaceAll("グラム", "g");
+  normalizeName(normalizeUnits(text)).replaceAll("グラム", "g");
 
 const perAmount = /(?<!\d)100(?:g|ml)(?:あたり|当|中(?!盛)|につき)|\/100(?:g|ml)/u;
 

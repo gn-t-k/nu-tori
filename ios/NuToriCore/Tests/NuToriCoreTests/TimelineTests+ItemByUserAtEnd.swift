@@ -20,22 +20,18 @@ extension TimelineTests {
             weightRecords: [WeightRecord] = [], meals: [MealCard] = [],
             sentTexts: [SentText] = [], replies: [AiUtterance] = [], notices: [Notice] = []
         ) -> [Timeline.Day] {
-            Timeline(
-                input: Timeline.Input(
-                    goalRecords: .fixture(weightRecords: weightRecords), rejectedLines: [],
-                    meals: meals, notices: notices, usualWeighingTime: nil, undelivered: .none,
-                    conversation: Timeline.Conversation(
-                        sentTexts: sentTexts,
-                        statuses: Dictionary(
-                            uniqueKeysWithValues: sentTexts.map {
-                                (
-                                    $0.id,
-                                    SentTextStatus(classification: .conversation, reply: .replied)
-                                )
-                            }),
-                        replies: replies, streams: [:]), subscriptionNotices: [],
-                    reminderGuides: []),
-                firstDay: yesterday, today: today
+            Timeline.fixture(
+                goalRecords: .fixture(weightRecords: weightRecords), meals: meals, notices: notices,
+                conversation: Timeline.Conversation(
+                    sentTexts: sentTexts,
+                    statuses: Dictionary(
+                        uniqueKeysWithValues: sentTexts.map {
+                            (
+                                $0.id,
+                                SentTextStatus(classification: .conversation, reply: .replied)
+                            )
+                        }),
+                    replies: replies, streams: [:]), firstDay: yesterday, today: today
             ).days
         }
 

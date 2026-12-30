@@ -25,12 +25,8 @@ extension TimelineViewportTests {
                             inputSource: .manual, version: 1))
                 }
             }
-            return Timeline(
-                input: Timeline.Input(
-                    goalRecords: .fixture(weightRecords: records), rejectedLines: [], meals: [],
-                    notices: [], usualWeighingTime: nil, undelivered: .none, conversation: .none,
-                    subscriptionNotices: [], reminderGuides: []),
-                firstDay: firstDay, today: today
+            return Timeline.fixture(
+                goalRecords: .fixture(weightRecords: records), firstDay: firstDay, today: today
             ).days
         }
 
@@ -124,6 +120,43 @@ extension TimelineViewportTests {
                 #expect(instructions.isEmpty)
                 #expect(viewport.waitingInstructions.isEmpty)
                 #expect(Array(viewport.listedDays(of: days)) == Array(days.suffix(3)))
+            }
+        }
+
+        @Suite("上端で止まっているあいだに、前の日があとから届いたとき")
+        struct EarlierDaysArrivedAtStart {
+            let days: [Timeline.Day]
+            var viewport: TimelineViewport
+
+            init() throws {
+                days = try ListedDays.fortyDays()
+                let recent = Array(days.suffix(3))
+                viewport = ListedDays.scrolledAway(from: recent)
+                viewport.startPositionChanged(to: .atStart)
+                _ = viewport.daysChanged(from: recent, to: days, now: notJustAdded)
+            }
+
+            @Test("届いた日を足して並べ、見ていた日を動かさないこと")
+            func listsArrivedDays() {
+                #expect(Array(viewport.listedDays(of: days)) == Array(days.suffix(6)))
+                #expect(
+                    viewport.waitingInstructions
+                        == [.scroll(to: .day(days[37].day), animated: false)])
+            }
+        }
+
+        @Suite("途中まで遡っているあいだに、前の日があとから届いたとき")
+        struct EarlierDaysArrivedAwayFromStart {
+            @Test("並べる日を変えないこと")
+            func keepsListedDays() throws {
+                let days = try ListedDays.fortyDays()
+                let recent = Array(days.suffix(3))
+                var viewport = ListedDays.scrolledAway(from: recent)
+                let listed = Array(viewport.listedDays(of: recent))
+                _ = viewport.daysChanged(from: recent, to: days, now: notJustAdded)
+
+                #expect(Array(viewport.listedDays(of: days)) == listed)
+                #expect(viewport.waitingInstructions.isEmpty)
             }
         }
 

@@ -1,34 +1,23 @@
-import { and, desc, eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { match } from "ts-pattern";
-import { isRememberedRow, type MenuCheck, type RememberedRow } from "../domain/check-menu-rows";
-import type { Menu, MenuItem } from "../domain/menu";
+import { isRememberedRow, type MenuCheck } from "../domain/check-menu-rows";
 import { normalizeName } from "../domain/normalize-name";
 import type { Domain } from "../domain/parse-domain";
 import { readerVersion } from "../domain/reader-version";
 import type { RegisterAnswer, Registration } from "../domain/registration";
 import type { CatalogDatabase } from "./catalog-database";
 import { catalogTables } from "./catalog-tables";
+import { type CheckedMenu, confirmCheckedMenu } from "./confirm-checked-menu";
 import { deleteModelNames } from "./delete-model-names";
 import { deleteModelShop } from "./delete-model-shop";
-import { findCurrentMenu } from "./find-current-menu";
 import { findNameConflict } from "./find-name-conflict";
 import { findShopByFormalName } from "./find-shops";
 import { findUnconfirmedReplacement } from "./find-unconfirmed-replacement";
-import { insertMenu } from "./insert-menu";
+import { isRetracted } from "./is-retracted";
 import { listShops } from "./list-shops";
-import { readMenu } from "./read-menu";
 
-const {
-  checkConfirmations,
-  checkFailures,
-  checkRejectedContents,
-  checks,
-  menuRetractions,
-  menus,
-  shopDomains,
-  shopNames,
-  shops,
-} = catalogTables;
+const { checkFailures, checkRejectedContents, checks, shopDomains, shopNames, shops } =
+  catalogTables;
 
 export type CheckedRegistration = Pick<
   Registration,
@@ -42,7 +31,7 @@ export const saveRegistration = (
 ): RegisterAnswer => {
   const conflict = findNameConflict(db, registration);
   if (conflict !== undefined) return { result: "refused", failure: conflict };
-  if (isRetracted(db, registration)) {
+  if (isRegistrationRetracted(db, registration)) {
     return { result: "refused", failure: { reason: "retracted" } };
   }
   if (registration.check.result === "accepted" && !registration.isReplacement) {
@@ -59,20 +48,20 @@ export const saveRegistration = (
     .get();
   const { contentHash } = registration;
   return match(registration.check)
-    .with({ result: "rejected" }, ({ result: _result, rejection, ...report }): RegisterAnswer => {
-      db.insert(checkFailures).values({ checkId, reason: "value_rejected", failedAt: now }).run();
-      db.insert(checkRejectedContents).values({ checkId, contentHash, readerVersion }).run();
-      return { result: "table_rejected", rejection, ...report };
-    })
+    .with(
+      { result: "rejected" },
+      ({ result: _result, rejection, unreadLines: _unreadLines, ...report }): RegisterAnswer => {
+        db.insert(checkFailures).values({ checkId, reason: "value_rejected", failedAt: now }).run();
+        db.insert(checkRejectedContents).values({ checkId, contentHash, readerVersion }).run();
+        return { result: "table_rejected", rejection, ...report };
+      },
+    )
     .with({ result: "accepted" }, (check): RegisterAnswer => {
-      const { result: _result, items, ...report } = check;
+      const { result: _result, items, unreadLines: _unreadLines, ...report } = check;
       const menu = toCheckedMenu(contentHash, check);
-      const sameMenuId = findSameCurrentMenu(db, shopId, menu);
-      const menuId = sameMenuId ?? insertMenu(db, { ...menu, shopId, readAt: now });
-      db.insert(checkConfirmations).values({ checkId, shopId, menuId, confirmedAt: now }).run();
       return {
         result: "registered",
-        menu: sameMenuId === undefined ? "added" : "unchanged",
+        menu: confirmCheckedMenu(db, { checkId, shopId, menu }, now),
         savedSizeCount: items.reduce((count, { sizes }) => count + sizes.length, 0),
         ...report,
       };
@@ -117,59 +106,24 @@ const saveShop = (
   return shopId;
 };
 
-const findSameCurrentMenu = (
-  db: CatalogDatabase,
-  shopId: number,
-  checked: CheckedMenu,
-): number | undefined => {
-  const current = findCurrentMenu(db, shopId);
-  return current !== undefined && isSameMenu(db, current, checked) ? current.menuId : undefined;
-};
-
-const isRetracted = (
+const isRegistrationRetracted = (
   db: CatalogDatabase,
   { shop, contentHash, check }: CheckedRegistration,
 ): boolean => {
   const shopId = findShopByFormalName(db, shop)?.id;
-  if (shopId === undefined || check.result === "rejected") return false;
-  const lastRetracted = db
-    .select({ menuId: menus.id, contentHash: menus.contentHash })
-    .from(menuRetractions)
-    .innerJoin(menus, eq(menus.id, menuRetractions.menuId))
-    .where(and(eq(menus.shopId, shopId), eq(menus.contentHash, contentHash)))
-    .orderBy(desc(menus.id))
-    .limit(1)
-    .get();
   return (
-    lastRetracted !== undefined && isSameMenu(db, lastRetracted, toCheckedMenu(contentHash, check))
+    shopId !== undefined &&
+    check.result === "accepted" &&
+    isRetracted(db, shopId, toCheckedMenu(contentHash, check))
   );
 };
-
-type CheckedMenu = { contentHash: string; items: MenuItem[]; rememberedRows: RememberedRow[] };
 
 const toCheckedMenu = (
   contentHash: string,
   { items, rejectedRows }: Extract<MenuCheck, { result: "accepted" }>,
-): CheckedMenu => ({ contentHash, items, rememberedRows: rejectedRows.filter(isRememberedRow) });
-
-const isSameMenu = (
-  db: CatalogDatabase,
-  { menuId, contentHash }: { menuId: number; contentHash: string },
-  checked: CheckedMenu,
-): boolean =>
-  contentHash === checked.contentHash &&
-  writeMenuKey(readMenu(db, menuId)) ===
-    writeMenuKey({ items: checked.items, rejectedSizes: checked.rememberedRows });
-
-const writeMenuKey = ({ items, rejectedSizes }: Menu): string =>
-  JSON.stringify([
-    items.map(({ section, name, sizes }) => [
-      section,
-      name,
-      sizes.map(({ size, kcal, protein, fat, carbohydrate, salt, others }) => [
-        [size, kcal, protein, fat, carbohydrate, salt],
-        others.map(({ nutrient, amount, unit }) => [nutrient, amount, unit]),
-      ]),
-    ]),
-    rejectedSizes.map(({ name, size }) => [name, size]),
-  ]);
+): CheckedMenu => ({
+  contentHash,
+  items,
+  rememberedRows: rejectedRows.filter(isRememberedRow),
+  pages: [],
+});

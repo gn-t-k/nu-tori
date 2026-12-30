@@ -9,15 +9,17 @@ import type {
   AccountResponse,
   LoggedAccountResponse,
 } from "../account/domain/account-response";
+import type { AccountStores } from "../account/domain/account-stores";
 import { computeNextAlarmAt } from "../domain/compute-next-alarm-at";
 import type { RecordId } from "../domain/record-id";
-import type { RecordKindStores } from "../domain/record-kind-stores";
 import type { SyncClientState } from "../domain/sync-client-state";
 import type { SyncWrite } from "../domain/sync-write";
 import { createEstimationProvider } from "../estimation/durable-object/create-estimation-provider";
+import { createShopItemSearch } from "../estimation/durable-object/create-shop-item-search";
 import { createMealPhotoArchive } from "../meal/durable-object/create-meal-photo-archive";
 import { createMealFeedbackProvider } from "../meal-feedback/durable-object/create-meal-feedback-provider";
 import { createReplyWatchers } from "../reply/domain/create-reply-watchers";
+import { createShopMenuList } from "../reply/durable-object/create-shop-menu-list";
 import { createConversationProvider } from "../reply/durable-object/create-conversation-provider";
 import { createReplyStream } from "../reply/durable-object/create-reply-stream";
 import { createSentryOptions } from "../observability/create-sentry-options";
@@ -46,19 +48,7 @@ export const AccountDurableObject = instrumentDurableObjectWithSentry(
     async recordFirstSignIn(
       signIn: Parameters<typeof accountRequests.recordFirstSignIn>[1],
     ): Promise<void> {
-      const accountId = this.identifyAccount();
-      return this.respondRearmingAlarm(
-        accountId,
-        await this.createRecordKindStores(accountId),
-        accountRequests.recordFirstSignIn(
-          {
-            firstSignIn: createFirstSignInStore(drizzle(this.ctx.storage)),
-            termsAgreement: createTermsAgreementStore(drizzle(this.ctx.storage)),
-            writeRecordChanges: createRecordChangeWriter(this.ctx.storage),
-          },
-          signIn,
-        ),
-      );
+      return this.answer((stores) => accountRequests.recordFirstSignIn(stores, signIn));
     }
 
     async pushSyncWrites(request: {
@@ -66,103 +56,50 @@ export const AccountDurableObject = instrumentDurableObjectWithSentry(
       writes: SyncWrite[];
       isFinalBatch: boolean;
     }) {
-      const accountId = this.identifyAccount();
-      const stores = await this.createSyncStores(accountId);
-      return this.respondWithRequestLog(
-        accountId,
-        stores.records,
+      return this.answerWithRequestLog((stores) =>
         accountRequests.pushSyncWrites(stores, request, new Date()),
       );
     }
 
     async pullSyncChanges(request: { clientState: SyncClientState; afterSequence: number }) {
-      const accountId = this.identifyAccount();
-      const stores = await this.createSyncStores(accountId);
-      return this.respondWithRequestLog(
-        accountId,
-        stores.records,
+      return this.answerWithRequestLog((stores) =>
         accountRequests.pullSyncChanges(stores, request, new Date()),
       );
     }
 
+    async pullSyncHistory(request: Parameters<typeof accountRequests.pullSyncHistory>[1]) {
+      return this.answer((stores) => accountRequests.pullSyncHistory(stores, request, new Date()));
+    }
+
     async receiveMealPhoto(request: { photoId: RecordId; photo: ArrayBuffer }) {
-      const accountId = this.identifyAccount();
-      const records = await this.createRecordKindStores(accountId);
-      return this.respondRearmingAlarm(
-        accountId,
-        records,
-        await accountRequests.receiveMealPhoto(
-          {
-            writeRecordChanges: createRecordChangeWriter(this.ctx.storage),
-            records,
-            mealPhotoArchive: createMealPhotoArchive(this.env.PHOTOS, accountId),
-          },
-          request,
-          new Date(),
-        ),
-      );
+      return this.answer((stores) => accountRequests.receiveMealPhoto(stores, request, new Date()));
     }
 
     async readMealPhoto(photoId: RecordId): Promise<ArrayBuffer | undefined> {
-      const accountId = this.identifyAccount();
-      const records = await this.createRecordKindStores(accountId);
-      return this.respondRearmingAlarm(
-        accountId,
-        records,
-        await accountRequests.readMealPhoto(
-          {
-            records,
-            mealPhotoArchive: createMealPhotoArchive(this.env.PHOTOS, accountId),
-          },
-          photoId,
-        ),
-      );
+      return this.answer((stores) => accountRequests.readMealPhoto(stores, photoId));
     }
 
     async findLastEstimationAttemptConclusionOfMeal(mealId: RecordId) {
-      const accountId = this.identifyAccount();
-      const records = await this.createRecordKindStores(accountId);
-      return this.respondRearmingAlarm(
-        accountId,
-        records,
-        accountRequests.findLastEstimationAttemptConclusionOfMeal({ records }, mealId),
+      return this.answer((stores) =>
+        accountRequests.findLastEstimationAttemptConclusionOfMeal(stores, mealId),
       );
     }
 
     async watchReply(sentTextId: RecordId): Promise<ReadableStream<Uint8Array> | undefined> {
-      const accountId = this.identifyAccount();
-      const records = await this.createRecordKindStores(accountId);
-      return this.respondRearmingAlarm(
-        accountId,
-        records,
-        accountRequests.watchReply(
-          {
-            openReplyStream: (id) => createReplyStream(this.replyWatchers, records, id),
-          },
-          sentTextId,
-        ),
-      );
+      return this.answer((stores) => accountRequests.watchReply(stores, sentTextId));
     }
 
     async previewGoalSetup(
       request: Parameters<typeof accountRequests.previewGoalSetup>[1],
       now: Date,
     ) {
-      const accountId = this.identifyAccount();
-      const stores = await this.createRecordStores(accountId);
-      return this.respondWithRequestLog(
-        accountId,
-        stores.records,
+      return this.answerWithRequestLog((stores) =>
         accountRequests.previewGoalSetup(stores, request, now),
       );
     }
 
     async proposeGoals(request: Parameters<typeof accountRequests.proposeGoals>[1], now: Date) {
-      const accountId = this.identifyAccount();
-      const stores = await this.createRecordStores(accountId);
-      return this.respondWithRequestLog(
-        accountId,
-        stores.records,
+      return this.answerWithRequestLog((stores) =>
         accountRequests.proposeGoals(stores, request, now),
       );
     }
@@ -171,84 +108,38 @@ export const AccountDurableObject = instrumentDurableObjectWithSentry(
       request: Parameters<typeof accountRequests.assessCustomTargetWeight>[1],
       now: Date,
     ) {
-      const accountId = this.identifyAccount();
-      const stores = await this.createRecordStores(accountId);
-      return this.respondWithRequestLog(
-        accountId,
-        stores.records,
+      return this.answerWithRequestLog((stores) =>
         accountRequests.assessCustomTargetWeight(stores, request, now),
       );
     }
 
     async decideGoal(request: Parameters<typeof accountRequests.decideGoal>[1], now: Date) {
-      const accountId = this.identifyAccount();
-      const stores = await this.createRecordStores(accountId);
-      return this.respondWithRequestLog(
-        accountId,
-        stores.records,
+      return this.answerWithRequestLog((stores) =>
         accountRequests.decideGoal(stores, request, now),
       );
     }
 
     async findTermsAgreementRequirement() {
-      const accountId = this.identifyAccount();
-      return this.respondRearmingAlarm(
-        accountId,
-        await this.createRecordKindStores(accountId),
-        accountRequests.findTermsAgreementRequirement({
-          termsAgreement: createTermsAgreementStore(drizzle(this.ctx.storage)),
-        }),
-      );
+      return this.answer((stores) => accountRequests.findTermsAgreementRequirement(stores));
     }
 
     async agreeToTerms(request: Parameters<typeof accountRequests.agreeToTerms>[1]) {
-      const accountId = this.identifyAccount();
-      return this.respondRearmingAlarm(
-        accountId,
-        await this.createRecordKindStores(accountId),
-        accountRequests.agreeToTerms(
-          { termsAgreement: createTermsAgreementStore(drizzle(this.ctx.storage)) },
-          request,
-          new Date(),
-        ),
-      );
+      return this.answer((stores) => accountRequests.agreeToTerms(stores, request, new Date()));
     }
 
     async reportSubscriptionTransaction(
       report: Parameters<typeof accountRequests.reportSubscriptionTransaction>[1],
     ) {
-      const accountId = this.identifyAccount();
-      const stores = await this.createRecordStores(accountId);
-      return this.respondRearmingAlarm(
-        accountId,
-        stores.records,
-        accountRequests.reportSubscriptionTransaction(
-          {
-            ...stores,
-            subscriptionTransaction: createSubscriptionTransactionStore(drizzle(this.ctx.storage)),
-          },
-          report,
-          new Date(),
-        ),
+      return this.answer((stores) =>
+        accountRequests.reportSubscriptionTransaction(stores, report, new Date()),
       );
     }
 
     async receiveAppStoreServerNotification(
       notification: Parameters<typeof accountRequests.receiveAppStoreServerNotification>[1],
     ) {
-      const accountId = this.identifyAccount();
-      const stores = await this.createRecordStores(accountId);
-      return this.respondRearmingAlarm(
-        accountId,
-        stores.records,
-        accountRequests.receiveAppStoreServerNotification(
-          {
-            ...stores,
-            subscriptionTransaction: createSubscriptionTransactionStore(drizzle(this.ctx.storage)),
-          },
-          notification,
-          new Date(),
-        ),
+      return this.answer((stores) =>
+        accountRequests.receiveAppStoreServerNotification(stores, notification, new Date()),
       );
     }
 
@@ -268,11 +159,12 @@ export const AccountDurableObject = instrumentDurableObjectWithSentry(
       const accountId = this.identifyAccount();
       const startedAt = Date.now();
       const response = await accountRequests.runAlarm({
-        writeRecordChanges: createRecordChangeWriter(this.ctx.storage),
-        records: await this.createRecordKindStores(accountId),
-        mealPhotoArchive: createMealPhotoArchive(this.env.PHOTOS, accountId),
+        ...(await this.createRequestStores(accountId)),
         estimationProvider: createEstimationProvider(this.env, accountId),
+        searchShopItem: createShopItemSearch(this.env.EATING_OUT),
         conversationProvider: createConversationProvider(this.env, accountId),
+        listShopMenu:
+          this.env.USES_EATING_OUT === "true" ? createShopMenuList(this.env.EATING_OUT) : undefined,
         mealFeedbackProvider: createMealFeedbackProvider(this.env, accountId),
         replyWatchers: this.replyWatchers,
         armAlarmAt: (alarmAt) => this.ctx.storage.setAlarm(alarmAt),
@@ -314,46 +206,41 @@ export const AccountDurableObject = instrumentDurableObjectWithSentry(
       return accountId;
     }
 
-    private async createSyncStores(accountId: string) {
-      return {
-        ledger: createLedgerStore(this.ctx.storage),
-        ...(await this.createRecordStores(accountId)),
-      };
-    }
-
-    private async createRecordStores(accountId: string) {
-      return {
-        writeRecordChanges: createRecordChangeWriter(this.ctx.storage),
-        records: await this.createRecordKindStores(accountId),
-      };
-    }
-
-    private async createRecordKindStores(accountId: string) {
-      return createRecordKindStores(
+    private async createRequestStores(accountId: string): Promise<RequestStores> {
+      const db = drizzle(this.ctx.storage);
+      const records = createRecordKindStores(
         this.ctx.storage,
         await readSubscriptionAccount(this.env, accountId),
       );
-    }
-
-    private async respondWithRequestLog<Result>(
-      accountId: string,
-      records: RecordKindStores,
-      response: LoggedAccountResponse<Result>,
-    ): Promise<{ result: Result; requestLog: AccountRequestLog }> {
       return {
-        result: await this.respondRearmingAlarm(accountId, records, response),
-        requestLog: response.requestLog,
+        ledger: createLedgerStore(this.ctx.storage),
+        records,
+        writeRecordChanges: createRecordChangeWriter(this.ctx.storage),
+        firstSignIn: createFirstSignInStore(db),
+        termsAgreement: createTermsAgreementStore(db),
+        subscriptionTransaction: createSubscriptionTransactionStore(db),
+        mealPhotoArchive: createMealPhotoArchive(this.env.PHOTOS, accountId),
+        openReplyStream: (sentTextId) => createReplyStream(this.replyWatchers, records, sentTextId),
       };
     }
 
+    private answerWithRequestLog<Result>(
+      run: (stores: RequestStores) => LoggedAccountResponse<Result>,
+    ): Promise<{ result: Result; requestLog: AccountRequestLog }> {
+      return this.answer((stores) => {
+        const { result, requestLog, usageEvents } = run(stores);
+        return { result: { result, requestLog }, usageEvents };
+      });
+    }
+
     // 要求ごとに張るかを選ぶと時刻を動かす記録を書いた要求で張り忘れるので、どの要求のあとも張り直す（#778）
-    private respondRearmingAlarm<Result>(
-      accountId: string,
-      records: RecordKindStores,
-      response: AccountResponse<Result>,
+    private async answer<Result>(
+      run: (stores: RequestStores) => AccountResponse<Result> | Promise<AccountResponse<Result>>,
     ): Promise<Result> {
-      return this.armAlarmAndSendUsageEvents(accountId, response, async () => {
-        const nextAlarmAt = computeNextAlarmAt(records, new Date());
+      const accountId = this.identifyAccount();
+      const stores = await this.createRequestStores(accountId);
+      return this.armAlarmAndSendUsageEvents(accountId, await run(stores), async () => {
+        const nextAlarmAt = computeNextAlarmAt(stores.records, new Date());
         if (nextAlarmAt === undefined) {
           await this.ctx.storage.deleteAlarm();
         } else {
@@ -383,3 +270,15 @@ export const AccountDurableObject = instrumentDurableObjectWithSentry(
 );
 
 export type AccountDurableObject = InstanceType<typeof AccountDurableObject>;
+
+type RequestStores = Omit<
+  AccountStores,
+  | "estimationProvider"
+  | "searchShopItem"
+  | "conversationProvider"
+  | "listShopMenu"
+  | "mealFeedbackProvider"
+  | "replyWatchers"
+  | "armAlarmAt"
+  | "eraseRecords"
+>;

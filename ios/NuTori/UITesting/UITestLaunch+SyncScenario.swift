@@ -6,10 +6,10 @@
     extension UITestLaunch {
         func syncScenario() -> FakeSyncServer.Scenario {
             let today = TimelineDayText.startedOn(for: clock.today())
-            if account == .signedInFetching {
+            if values.account == .signedInFetching {
                 return .init(records: [], startedOn: today, pull: .hangs)
             }
-            switch api {
+            switch values.api {
             case .online:
                 return .init(records: [], startedOn: today)
             case .offline:
@@ -109,6 +109,8 @@
                 return weeklyReview(.reviewed, missingMealQuestion: missingLunchQuestion)
             case .goalAchieved:
                 return weeklyReview(.achieved, missingMealQuestion: nil)
+            case .appStoreRating:
+                return weeklyReview(.reviewed, missingMealQuestion: nil, mealDayCount: 5)
             case .subscriptionExpired:
                 return subscriptionExpired(appAccountToken: .issues)
             case .subscriptionExpiredTokenPending:
@@ -131,6 +133,9 @@
                 return listingSampleScenario(.estimatesNutritionLabel)
             case .listingSampleTextMeal:
                 return listingSampleScenario(.estimatesText, learnsUsualDishes: true)
+            case .listingSampleBeforeDinner:
+                return listingSampleScenario(
+                    .waitsForCorrection, learnsUsualDishes: true, ateToday: true)
             case .listingSampleBeforeWeighing:
                 return listingSampleScenario(.waitsForCorrection, weighedToday: false)
             case .listingSampleBeforeGoal:
@@ -554,6 +559,15 @@
                 "痛風と言われた": (
                     "ビールとレバーは控えめにして、水を多めにとりましょう。", .asks("痛風がある")
                 ),
+                "パクチーが苦手です": (
+                    "分かりました。パクチーを使わない料理を提案しますね。", .adds("パクチーは苦手")
+                ),
+                "カフェラテは無調整豆乳で作ってるよ": (
+                    "いいですね。無調整豆乳は、たんぱく質もとれます。", .adds("カフェラテは無調整豆乳で作る")
+                ),
+                "夕飯はコンビニが多いんだけど何がいい？": (
+                    "焼き魚とおにぎりに、サラダを足すのはどうでしょう。", .adds("夕飯はコンビニで買うことが多い")
+                ),
             ]
 
         nonisolated private static func reestimate(dishId: UUID, name: String)
@@ -617,7 +631,8 @@
         }
 
         private func weeklyReview(
-            _ progress: WeeklyReviewProgress, missingMealQuestion: SyncChange?
+            _ progress: WeeklyReviewProgress, missingMealQuestion: SyncChange?,
+            mealDayCount: Int = 0
         ) -> FakeSyncServer.Scenario {
             let achieved =
                 switch progress {
@@ -654,6 +669,19 @@
                     Self.fixedId(String(format: "64646464-6464-4464-8464-%012d", index)),
                     72.3 - Double(offset) * 0.1, dayOffset: startOffset + offset, hour: 7,
                     minute: 0, imported: nil)
+            }
+            let meals = (0..<mealDayCount).flatMap { offset -> [SyncChange] in
+                let mealId = UUID()
+                let eatenAt = date(dayOffset: startOffset + offset, hour: 12, minute: 30)
+                return [
+                    .meal(
+                        SyncedMeal(
+                            id: mealId, eatenAt: eatenAt,
+                            eatenUtcOffsetSeconds: clock.timeZone().secondsFromGMT(for: eatenAt),
+                            sentAt: eatenAt, sentTimeZone: clock.timeZone(),
+                            entryMethod: .usualDish, photoIds: [])),
+                    .mealEstimationStatus(.init(mealId: mealId, status: .estimated)),
+                ] + Self.oyakodon(mealId: mealId)
             }
             return .init(
                 records: [
@@ -696,7 +724,7 @@
                                     trendKilograms: achieved
                                         ? 72.4 - Double($0) * 0.2 : 72.4 - Double($0) * 0.05)
                             })),
-                ] + weights + [missingMealQuestion].compactMap(\.self),
+                ] + weights + meals + [missingMealQuestion].compactMap(\.self),
                 startedOn: day(goalStart),
                 goalSetup: goalSetupAnswers(today: day(today), expenditureSource: .backCalculated))
         }

@@ -4,30 +4,10 @@
     import NuToriCore
 
     struct UITestLaunch {
-        let account: Account
-        let appleSignIn: AppleSignIn
-        let api: API
-        let healthAuthorization: UITestHealthStore.Authorization
-        let healthResponds: Bool
-        let healthLatestKilograms: Double?
-        let healthWriteAuthorized: Bool
-        let pickedPhotos: PickedPhotos?
-        let lockoutDefaultsName: String?
-        let composerDraftsName: String?
+        let values: UITestLaunchValues
         let clock: DeviceClock
-        let dayPassesOnReturn: Bool
-        let cacheHoldsRecords: Bool
-        let mealReminderNotified: Bool
-        let weightReminderNotified: Bool
-        let listingReplyLineCount: Int
         let pullsUntilMealEstimated: Int
         let localServer: LocalServer?
-        let deviceBoundaries: DeviceBoundaries
-
-        enum DeviceBoundaries {
-            case substituted
-            case live
-        }
 
         struct LocalServer {
             let url: URL
@@ -51,87 +31,19 @@
 
         static var current: UITestLaunch? {
             let environment = ProcessInfo.processInfo.environment
-            guard let account = environment["UI_TEST_ACCOUNT"].flatMap(Account.init(rawValue:))
-            else {
-                return nil
-            }
+            guard let values = UITestLaunchValues(environment: environment) else { return nil }
             return UITestLaunch(
-                account: account,
-                appleSignIn: environment["UI_TEST_APPLE_SIGN_IN"].flatMap(
-                    AppleSignIn.init(rawValue:)) ?? .succeeded,
-                api: environment["UI_TEST_API"].flatMap(API.init(rawValue:)) ?? .online,
-                healthAuthorization: environment["UI_TEST_HEALTH_AUTHORIZATION"]
-                    == "not-yet-requested" ? .notYetRequested : .alreadyRequested,
-                healthResponds: environment["UI_TEST_HEALTH"] != "unresponsive",
-                healthLatestKilograms: environment["UI_TEST_HEALTH_LATEST_KG"].flatMap(Double.init),
-                healthWriteAuthorized: environment["UI_TEST_HEALTH_WRITE"] != "denied",
-                pickedPhotos: PickedPhotos.Source(environment: environment).map {
-                    PickedPhotos(
-                        source: $0,
-                        loadingSeconds: environment["UI_TEST_PICKED_PHOTOS_LOADING_SECONDS"]
-                            .flatMap(Double.init) ?? 0)
-                },
-                lockoutDefaultsName: environment["UI_TEST_LOCKOUT_DEFAULTS"],
-                composerDraftsName: environment["UI_TEST_COMPOSER_DRAFTS"],
-                clock: frozenClock(environment["UI_TEST_NOW"]),
-                dayPassesOnReturn: environment["UI_TEST_DAY_PASSES_ON_RETURN"] != nil,
-                cacheHoldsRecords: environment["UI_TEST_CACHE_HOLDS_RECORDS"] != nil,
-                mealReminderNotified: environment["UI_TEST_MEAL_REMINDER_NOTIFIED"] != nil,
-                weightReminderNotified: environment["UI_TEST_WEIGHT_REMINDER_NOTIFIED"] != nil,
-                listingReplyLineCount: environment["UI_TEST_LISTING_REPLY_LINE_COUNT"].flatMap(
-                    Int.init) ?? 0,
+                values: values,
+                clock: frozenClock(values.now),
                 pullsUntilMealEstimated: environment["UI_TEST_MEAL_ESTIMATION_PULLS"].flatMap(
                     Int.init)
                     ?? 1,
-                localServer: LocalServer(environment: environment),
-                deviceBoundaries: environment["UI_TEST_DEVICE_BOUNDARIES"] == "live"
-                    ? .live : .substituted
+                localServer: LocalServer(environment: environment)
             )
         }
 
-        struct PickedPhotos {
-            let source: Source
-            let loadingSeconds: Double
-
-            enum Source {
-                case solidColors(count: Int)
-                case files([URL])
-                case takenAt(exifDateTimes: [String])
-
-                init?(environment: [String: String]) {
-                    if let files = environment["UI_TEST_PICKED_PHOTO_FILES"] {
-                        self = .files(
-                            files.split(separator: "\n").map { URL(filePath: String($0)) })
-                    } else if let takenAt = environment["UI_TEST_PICKED_PHOTOS_TAKEN_AT"] {
-                        self = .takenAt(
-                            exifDateTimes: takenAt.split(separator: ",").map(String.init))
-                    } else if let count = environment["UI_TEST_PICKED_PHOTOS"].flatMap(Int.init) {
-                        self = .solidColors(count: count)
-                    } else {
-                        return nil
-                    }
-                }
-            }
-
-            var count: Int {
-                switch source {
-                case .solidColors(let count): count
-                case .files(let files): files.count
-                case .takenAt(let exifDateTimes): exifDateTimes.count
-                }
-            }
-
-            var jpegs: [Data] {
-                switch source {
-                case .solidColors(let count): UITestMealPhotos.jpegs(count: count)
-                case .files(let files): UITestMealPhotos.jpegs(contentsOf: files)
-                case .takenAt(let exifDateTimes): UITestMealPhotos.jpegs(takenAt: exifDateTimes)
-                }
-            }
-        }
-
         var appleSignInResult: AppleSignInResult {
-            switch appleSignIn {
+            switch values.appleSignIn {
             case .succeeded:
                 .authorized(
                     AppleSignInCredential(
@@ -153,11 +65,11 @@
                 path: "ui-test-meal-photos-\(UUID().uuidString)")
             let scenario = syncScenario()
             try store.prepareForUITest(seededResults())
-            if cacheHoldsRecords {
+            if values.cacheHoldsRecords {
                 try store.prepareForUITest([pulledResult(of: scenario, kinds: store.recordKinds)])
             }
             let server = FakeSyncServer(scenario)
-            let clock = dayPassesOnReturn ? self.clock.advancingDayOnReturn() : self.clock
+            let clock = values.dayPassesOnReturn ? self.clock.advancingDayOnReturn() : self.clock
             return AppRuntime.assemble(
                 AppRuntime.Parts(
                     store: store,
@@ -178,10 +90,10 @@
                     },
                     appLockoutStore: UserDefaultsAppLockoutStore(
                         defaults: UserDefaults(
-                            suiteName: lockoutDefaultsName
+                            suiteName: values.lockoutDefaultsName
                                 ?? "app.nu-tori.ui-test.lockout.\(UUID().uuidString)")!),
                     keychain: InMemorySessionKeychain(
-                        token: account.hasSession ? seededSession.token : nil),
+                        token: values.account.hasSession ? seededSession.token : nil),
                     deviceStore: UserDefaultsSignInDeviceStore(defaults: seededIsolatedDefaults()),
                     device: deviceParts(clock: clock),
                     appleCredentials: AuthorizedAppleCredentialChecker(),
@@ -193,7 +105,7 @@
                         originals: photoRoot.appending(path: "originals"),
                         uploads: photoRoot.appending(path: "uploads"),
                         fetched: photoRoot.appending(path: "fetched"),
-                        drafts: composerDraftsName.map {
+                        drafts: values.composerDraftsName.map {
                             FileManager.default.temporaryDirectory.appending(
                                 path: "ui-test-composer-drafts-\($0)")
                         } ?? photoRoot.appending(path: "drafts")
@@ -205,14 +117,14 @@
         }
 
         private func deviceParts(clock: DeviceClock) -> AppRuntime.DeviceParts {
-            switch deviceBoundaries {
+            switch values.deviceBoundaries {
             case .substituted:
                 AppRuntime.DeviceParts(
-                    healthStore: healthResponds
+                    healthStore: values.healthResponds
                         ? UITestHealthStore(
-                            authorization: healthAuthorization,
-                            latestKilograms: healthLatestKilograms,
-                            writeAuthorized: healthWriteAuthorized,
+                            authorization: values.healthAuthorization,
+                            latestKilograms: values.healthLatestKilograms,
+                            writeAuthorized: values.healthWriteAuthorized,
                             clock: clock
                         ) as any HealthStore : UnresponsiveHealthStore(),
                     startBackgroundDelivery: { _ in },
@@ -228,11 +140,11 @@
 
         var subscriptionStore: UITestSubscriptionStore {
             UITestSubscriptionStore(
-                purchaseResult: api == .subscriptionExpired ? .succeeds : .cancels)
+                purchaseResult: values.api == .subscriptionExpired ? .succeeds : .cancels)
         }
 
         private func seededResults() throws -> [SyncBoxResult] {
-            try account.pendingRecords(at: clock).map {
+            try values.account.pendingRecords(at: clock).map {
                 try WeightRecordSyncing().saving(
                     $0,
                     enqueuing: PendingWeightRecordWrite(
@@ -241,7 +153,7 @@
         }
 
         private func healthReadBeforeStopping() -> [SyncBoxResult] {
-            healthResponds
+            values.healthResponds
                 ? []
                 : [SyncBoxResult(healthSyncStateUpdate: .anchor(HealthAnchor(data: Data([1]))))]
         }
@@ -257,7 +169,7 @@
                     afterSequence: 0,
                     hasCompletedInitialPull: true,
                     readableKinds: Set(kinds.map(\.name)),
-                    startedOn: scenario.startedOn
+                    startedOn: scenario.startedOn, awaitedHistory: nil, completeFrom: nil
                 ))
         }
 
@@ -272,110 +184,17 @@
         }
 
         private func seededSyncState() -> SyncState? {
-            guard account.hasSession, account.hasCompletedInitialPull else { return nil }
+            guard values.account.hasSession, values.account.hasCompletedInitialPull else {
+                return nil
+            }
             let today = clock.today()
             return SyncState(
                 afterSequence: 0,
                 hasCompletedInitialPull: true,
                 readableKinds: AppRecordKinds.registry.names,
-                startedOn: TimelineDayText.startedOn(for: today)
+                startedOn: TimelineDayText.startedOn(for: today), awaitedHistory: nil,
+                completeFrom: nil
             )
-        }
-
-        enum Account: String {
-            case signedOut = "signed-out"
-            case signedIn = "signed-in"
-            case signedInFetching = "signed-in-fetching"
-            case signInAgain = "sign-in-again"
-            case signInAgainWithPendingWrites = "sign-in-again-with-pending-writes"
-
-            fileprivate var hasSession: Bool {
-                switch self {
-                case .signedIn, .signedInFetching: true
-                case .signedOut, .signInAgain, .signInAgainWithPendingWrites: false
-                }
-            }
-
-            fileprivate var hasSignInAgainMark: Bool {
-                switch self {
-                case .signInAgain, .signInAgainWithPendingWrites: true
-                case .signedOut, .signedIn, .signedInFetching: false
-                }
-            }
-
-            fileprivate var hasCompletedInitialPull: Bool {
-                switch self {
-                case .signedInFetching: false
-                case .signedOut, .signedIn, .signInAgain, .signInAgainWithPendingWrites: true
-                }
-            }
-
-            fileprivate func pendingRecords(at clock: DeviceClock) -> [WeightRecord] {
-                switch self {
-                case .signInAgainWithPendingWrites:
-                    [
-                        WeightRecord(
-                            id: UUID(),
-                            kilograms: 72.4,
-                            instant: clock.now(),
-                            timeZone: clock.timeZone(),
-                            inputSource: .manual,
-                            version: 1
-                        )
-                    ]
-                case .signedOut, .signedIn, .signedInFetching, .signInAgain: []
-                }
-            }
-        }
-
-        enum AppleSignIn: String {
-            case succeeded
-            case cancelled
-            case failed
-        }
-
-        enum API: String {
-            case online
-            case offline
-            case weightRecords = "weight-records"
-            case previousDay = "previous-day"
-            case previousDayPushOffline = "previous-day-push-offline"
-            case previousDayPushRejected = "previous-day-push-rejected"
-            case weightScreen = "weight-screen"
-            case weightScreenPushRejected = "weight-screen-push-rejected"
-            case dayRing = "day-ring"
-            case unevenDays = "uneven-days"
-            case mealEstimation = "meal-estimation"
-            case mealEstimationRetry = "meal-estimation-retry"
-            case mealEstimationRetryLimited = "meal-estimation-retry-limited"
-            case mealFeedback = "meal-feedback"
-            case amountQuestion = "amount-question"
-            case mealEdit = "meal-edit"
-            case mealNutritionLabel = "meal-nutrition-label"
-            case mealIngredientEdit = "meal-ingredient-edit"
-            case conversation
-            case mealCorrection = "meal-correction"
-            case personalNotes = "personal-notes"
-            case personalNotesAtTotalLength = "personal-notes-at-total-length"
-            case accountDeletionRateLimited = "account-deletion-rate-limited"
-            case appBuildUnsupported = "app-build-unsupported"
-            case goalSetup = "goal-setup"
-            case goalSetupMissingValues = "goal-setup-missing-values"
-            case weeklyReview = "weekly-review"
-            case weeklyReviewMissingMeal = "weekly-review-missing-meal"
-            case goalAchieved = "goal-achieved"
-            case subscriptionExpired = "subscription-expired"
-            case subscriptionExpiredTokenPending = "subscription-expired-token-pending"
-            case usualDishes = "usual-dishes"
-            case usualDishesPushOffline = "usual-dishes-push-offline"
-            case usualDishesSubscriptionExpired = "usual-dishes-subscription-expired"
-            case usualDishesLearning = "usual-dishes-learning"
-            case listingSample = "listing-sample"
-            case listingSamplePhotoEstimated = "listing-sample-photo-estimated"
-            case listingSampleNutritionLabel = "listing-sample-nutrition-label"
-            case listingSampleTextMeal = "listing-sample-text-meal"
-            case listingSampleBeforeWeighing = "listing-sample-before-weighing"
-            case listingSampleBeforeGoal = "listing-sample-before-goal"
         }
 
         private var seededSession: (token: String, accountId: String) {
@@ -395,24 +214,83 @@
                 lastNotifiedAt: nil)
             store.write(
                 ReminderHistory(
-                    lastOpenedAt: nil, meals: mealReminderNotified ? notified : .none,
-                    weight: weightReminderNotified ? notified : .none))
+                    lastOpenedAt: nil, meals: values.mealReminderNotified ? notified : .none,
+                    weight: values.weightReminderNotified ? notified : .none))
             return store
         }
 
         private func seededIsolatedDefaults() -> UserDefaults {
             let defaults = UserDefaults(suiteName: "app.nu-tori.ui-test.\(UUID().uuidString)")!
             defaults.set(true, forKey: UserDefaultsSignInDeviceStore.Key.hasOpened)
-            if account.hasSession {
+            if values.account.hasSession {
                 defaults.set(
                     seededSession.accountId, forKey: UserDefaultsSignInDeviceStore.Key.accountId)
                 defaults.set(
                     "stub-apple-user", forKey: UserDefaultsSignInDeviceStore.Key.appleUserId)
             }
-            if account.hasSignInAgainMark {
+            if values.account.hasSignInAgainMark {
                 defaults.set(true, forKey: UserDefaultsSignInDeviceStore.Key.signInAgainMark)
             }
             return defaults
+        }
+    }
+
+    extension UITestLaunchValues.Account {
+        fileprivate var hasSession: Bool {
+            switch self {
+            case .signedIn, .signedInFetching: true
+            case .signedOut, .signInAgain, .signInAgainWithPendingWrites: false
+            }
+        }
+
+        fileprivate var hasSignInAgainMark: Bool {
+            switch self {
+            case .signInAgain, .signInAgainWithPendingWrites: true
+            case .signedOut, .signedIn, .signedInFetching: false
+            }
+        }
+
+        fileprivate var hasCompletedInitialPull: Bool {
+            switch self {
+            case .signedInFetching: false
+            case .signedOut, .signedIn, .signInAgain, .signInAgainWithPendingWrites: true
+            }
+        }
+
+        fileprivate func pendingRecords(at clock: DeviceClock) -> [WeightRecord] {
+            switch self {
+            case .signInAgainWithPendingWrites:
+                [
+                    WeightRecord(
+                        id: UUID(),
+                        kilograms: 72.4,
+                        instant: clock.now(),
+                        timeZone: clock.timeZone(),
+                        inputSource: .manual,
+                        version: 1
+                    )
+                ]
+            case .signedOut, .signedIn, .signedInFetching, .signInAgain: []
+            }
+        }
+    }
+
+    extension UITestLaunchValues.PickedPhotos {
+        var count: Int {
+            switch source {
+            case .solidColors(let count): count
+            case .files(let paths): paths.count
+            case .takenAt(let exifDateTimes): exifDateTimes.count
+            }
+        }
+
+        var jpegs: [Data] {
+            switch source {
+            case .solidColors(let count): UITestMealPhotos.jpegs(count: count)
+            case .files(let paths):
+                UITestMealPhotos.jpegs(contentsOf: paths.map { URL(filePath: $0) })
+            case .takenAt(let exifDateTimes): UITestMealPhotos.jpegs(takenAt: exifDateTimes)
+            }
         }
     }
 #endif

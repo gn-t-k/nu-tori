@@ -8,7 +8,7 @@ final class OpenDailyGuideCitationFromGoalScreenUITests: XCTestCase {
         try await super.setUp()
         continueAfterFailure = false
         app = .launched(
-            account: "signed-in", api: "weekly-review", healthLatestKilograms: nil,
+            account: .signedIn, api: .weeklyReview, healthLatestKilograms: nil,
             now: .morningAfterNotice, timeZone: "Asia/Tokyo")
         let goalLink = app.buttons["goal-link"]
         XCTAssertTrue(goalLink.waitForExistence(timeout: 5))

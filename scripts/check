@@ -13,6 +13,12 @@ main() {
         return
     fi
 
+    if [ "${1-}" = --ui-test-classes ]; then
+        if [ $# -ne 2 ] || ! is_shard "$2"; then usage_error; fi
+        ui_test_classes "$2"
+        return
+    fi
+
     local targets="" target
     while [ $# -gt 0 ]; do
         case "$1" in
@@ -21,6 +27,11 @@ main() {
             --only)
                 [ $# -ge 2 ] && [ -n "$2" ] && [[ "$2" != -* ]] || usage_error
                 only_testing+=("-only-testing:NuToriUITests/$2")
+                shift
+                ;;
+            --shard)
+                if [ $# -lt 2 ] || ! is_shard "$2"; then usage_error; fi
+                shard="$2"
                 shift
                 ;;
             --repeat)
@@ -37,6 +48,9 @@ main() {
         usage_error
     fi
     if [ -n "$repeat" ] && [[ "$targets " != *" ios-ui-test "* ]]; then
+        usage_error
+    fi
+    if [ -n "$shard" ] && { [[ "$targets " != *" ios-ui-test "* ]] || [ -n "${only_testing[*]-}" ]; }; then
         usage_error
     fi
     if $lint_only && [[ "$targets " == *" ios-app "* || "$targets " == *" ios-ui-test "* || "$targets " == *" ios-device-test "* || "$targets " == *" ios-screenshots "* || "$targets " == *" ios-preview-video "* || "$targets " == *" ios-pr-screens "* ]]; then
@@ -103,7 +117,7 @@ target_files() {
             paths="$target/|shared/|scripts/check\$|\.github/workflows/check\.yml\$"
             if [ "$target" = ios ]; then paths="$paths|server/openapi\.json\$"; fi
             if [ "$target" = site ]; then paths="$paths|server/oxlint-plugin\.js\$"; fi
-            if [ "$target" = server ]; then paths="$paths|site/src/pages/daily-guide/daily-guide-example\.json\$|site/src/pages/landing-a/landing-a-examples\.json\$"; fi
+            if [ "$target" = server ]; then paths="$paths|site/src/pages/daily-guide/daily-guide-example\.json\$|site/src/pages/landing-a/landing-a-examples\.json\$|eating-out-server/src/domain/search-answer\.ts\$"; fi
             ;;
         eating-out-server)
             paths="eating-out-server/|server/oxlint-plugin\.js\$|scripts/check\$|\.github/workflows/check\.yml\$"
@@ -731,7 +745,9 @@ check_ios_app() {
         echo "ios-app は macOS でだけ動く" >&2
         return 1
     fi
-    check_ios_package
+    if is_first_shard; then
+        check_ios_package
+    fi
 
     step "アプリと UI テストのビルド"
     local simulator
@@ -750,7 +766,30 @@ build_ios_for_testing() {
         build-for-testing
 }
 
+is_shard() {
+    [[ "$1" =~ ^([1-9][0-9]?)/([1-9][0-9]?)$ ]] && [ "${BASH_REMATCH[1]}" -le "${BASH_REMATCH[2]}" ]
+}
+
+is_first_shard() {
+    [ -z "$shard" ] || [ "${shard%/*}" -eq 1 ]
+}
+
+ui_test_classes() {
+    sed -nE 's/^(final )?class ([A-Za-z0-9_]+): XCTestCase.*/\2/p' "$ios"/NuToriUITests/*.swift |
+        grep -vxE "$listing_screenshots_test|$listing_preview_video_test|.*OnDeviceUITests" |
+        LC_ALL=C sort | awk -v index_="${1%/*}" -v count="${1#*/}" '(NR - 1) % count == index_ - 1'
+}
+
 check_ios_ui_test() {
+    if [ -n "$shard" ]; then
+        local class
+        for class in $(ui_test_classes "$shard"); do
+            only_testing+=("-only-testing:NuToriUITests/$class")
+        done
+        if is_first_shard; then
+            only_testing+=("-only-testing:NuToriTests")
+        fi
+    fi
     check_ios_app
 
     step "UI テスト"
@@ -1221,9 +1260,11 @@ print_usage() {
 使い方: scripts/check [ios | ios-app | ios-ui-test | ios-device-test | ios-screenshots | ios-preview-video | ios-pr-screens | server | eating-out-server | site | scripts] [--fix]
        scripts/check [ios | server | eating-out-server | site | scripts] --lint [--fix]
        scripts/check ios-ui-test [--only <クラス>[/<メソッド>]]... [--repeat <回数>]
+       scripts/check ios-ui-test --shard <番目>/<数> [--repeat <回数>]
        scripts/check ios-pr-screens [--only <クラス>[/<メソッド>]]...
        scripts/check --pick-targets < <変わったファイルの一覧>
        scripts/check --simulator-kind
+       scripts/check --ui-test-classes <番目>/<数>
   引数なし     まだ push していない変更（push 先が無ければ origin/main から分かれた点から）と作業中の変更が関わる、server と eating-out-server と site と ios と scripts。
                文書（*.md）だけなら、エージェントが読む文書のときの scripts のほかは何も回さない。比べる先が取れなければすべて。全部を回すときは ios server eating-out-server site scripts と並べる
   ios          整形、Lint、サーバーを正本にする定数の値、shared/ の JSON を両側が読むか、型検査の厳しさの設定と最低対応版のそろい、API のクライアントと両方に置く決めごとの書き出しが最新か、ロジックのパッケージのテスト。macOS では続けて ios-app も
@@ -1248,8 +1289,10 @@ print_usage() {
   --fix        直せるものを直してから確かめる
   --lint       ios と server と eating-out-server と site の整形と Lint だけを回す（scripts は Lint とテストと文書の重なりを回す）。対象を省くと、引数なしと同じ選び方をする
   --only       UI テストを、そのクラスかメソッドだけにする。重ねて指定できる。ios-pr-screens では、見本の場面に足して撮る
+  --shard      UI テストのクラスを <数> 組に分けた <番目> の組だけを回す。パッケージのテストと NuToriTests は1番目の組で回す（CI 向け）
   --repeat     UI テストを、落ちるまで最大その回数くり返す。揺れを再現するときに使う
   --pick-targets  標準入力の変わったファイルの一覧から、確かめる対象を ios=<true|false>、server=<true|false>、eating-out-server=<true|false>、site=<true|false>、scripts=<true|false> の5行で出す（CI 向け）
+  --ui-test-classes  --shard で回す UI テストのクラスを1行ずつ出す
   --simulator-kind  UI テストに使う iPhone のシミュレーターの機種とランタイムを「<機種> <ランタイム>」の1行で出す（verify-ios 向け）
 USAGE
 }
@@ -1564,6 +1607,7 @@ listing_preview_video_test=ListingPreviewVideo
 screenshot_device_type=com.apple.CoreSimulator.SimDeviceType.iPhone-18-Pro-Max
 current_step=""
 only_testing=()
+shard=""
 repeat=""
 fix=false
 lint_only=false

@@ -1,1 +1,1 @@
-export const readerVersion = 3;
+export const readerVersion = 5;

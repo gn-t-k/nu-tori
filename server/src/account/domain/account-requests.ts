@@ -4,6 +4,7 @@ import { applySyncWrites } from "../../domain/apply-sync-writes";
 import { computeNextAlarmAt } from "../../domain/compute-next-alarm-at";
 import { ensureSyncWriteAllowance } from "../../domain/ensure-sync-write-allowance";
 import { pullSyncChanges } from "../../domain/pull-sync-changes";
+import { pullSyncHistory } from "../../domain/pull-sync-history";
 import { receiveMealPhoto } from "../../domain/receive-meal-photo";
 import { recordFirstSignIn } from "../../domain/record-first-sign-in";
 import type { RecordId } from "../../domain/record-id";
@@ -100,6 +101,12 @@ export const accountRequests = {
       requestLog: { reviewedWeekCount: caughtUp.reviewedWeekCount },
     } satisfies LoggedAccountResponse<unknown>;
   },
+
+  pullSyncHistory: (
+    stores: Pick<AccountStores, "ledger" | "records">,
+    request: { kinds: readonly string[]; beforeSequence: number | undefined; timeZone: string },
+    now: Date,
+  ) => respond(pullSyncHistory(stores.ledger, stores.records, { ...request, receivedAt: now })),
 
   receiveMealPhoto: async (
     stores: Pick<AccountStores, "writeRecordChanges" | "records" | "mealPhotoArchive">,
@@ -229,7 +236,9 @@ export const accountRequests = {
       | "records"
       | "mealPhotoArchive"
       | "estimationProvider"
+      | "searchShopItem"
       | "conversationProvider"
+      | "listShopMenu"
       | "mealFeedbackProvider"
       | "replyWatchers"
       | "armAlarmAt"
@@ -239,12 +248,8 @@ export const accountRequests = {
       stores.writeRecordChanges,
       stores.records,
       {
-        archive: stores.mealPhotoArchive,
-        provider: stores.estimationProvider,
-        conversationProvider: stores.conversationProvider,
-        mealFeedbackProvider: stores.mealFeedbackProvider,
+        ...stores,
         armAlarm: () => armNextAlarm(stores),
-        replyWatchers: stores.replyWatchers,
       },
     );
     return { result: ran, usageEvents } satisfies AccountResponse<unknown>;

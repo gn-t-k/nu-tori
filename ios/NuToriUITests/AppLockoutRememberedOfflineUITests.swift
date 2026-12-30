@@ -10,7 +10,7 @@ final class AppLockoutRememberedOfflineUITests: XCTestCase {
         let lockoutDefaults = "app.nu-tori.ui-test.lockout.\(UUID().uuidString)"
         XCUIApplication.rememberLockout(in: lockoutDefaults)
         app = .launched(
-            account: "signed-out", api: "offline", healthLatestKilograms: nil,
+            account: .signedOut, api: .offline, healthLatestKilograms: nil,
             lockoutDefaults: lockoutDefaults, timeZone: nil)
     }
 

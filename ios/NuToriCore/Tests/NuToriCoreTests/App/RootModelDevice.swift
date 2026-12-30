@@ -46,7 +46,8 @@ struct RootModelDevice {
             kinds: kinds, cache: cache,
             state: SyncState(
                 afterSequence: 0, hasCompletedInitialPull: hasCompletedInitialPull,
-                readableKinds: kinds.names, startedOn: scenario.startedOn),
+                readableKinds: kinds.names, startedOn: scenario.startedOn, awaitedHistory: nil,
+                completeFrom: nil),
             healthState: healthState)
         let client = NuToriAPIClient(
             serverURL: try #require(URL(string: "https://api.example")),

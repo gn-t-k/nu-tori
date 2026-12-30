@@ -10,13 +10,8 @@ struct UnansweredNoticeLineVisibilityTests {
 
         init() throws {
             let today = CalendarDay(year: 2026, month: 9, day: 22)
-            let timeline = Timeline(
-                input: Timeline.Input(
-                    goalRecords: .fixture(), rejectedLines: [], meals: [],
-                    notices: [try .missedWeightRecord(issuedAt: "2026-09-22T08:15:00+09:00")],
-                    usualWeighingTime: nil,
-                    undelivered: .none, conversation: .none, subscriptionNotices: [],
-                    reminderGuides: []),
+            let timeline = Timeline.fixture(
+                notices: [try .missedWeightRecord(issuedAt: "2026-09-22T08:15:00+09:00")],
                 firstDay: today, today: today)
             line = try #require(timeline.unansweredNoticeLines.first)
             listedDays = timeline.days[...]

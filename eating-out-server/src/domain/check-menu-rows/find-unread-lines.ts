@@ -8,18 +8,27 @@ import {
   joinCells,
   readNumbers,
 } from "./index-lines";
+import { isPartlyRead } from "./is-partly-read";
 import { listCellsAbove } from "./list-cells-above";
-import { countAmounts, hasRowNumbers, isPlaced } from "./place-rows";
+import { countAmounts, isPlaced, type RowOnLine } from "./place-rows";
 import type { PlacedTable } from "./placed-table";
 import { splitIntoItems } from "./split-into-items";
 import { toLabel } from "./to-label";
 
-export type UnreadLines = { count: number; readCount: number; examples: string[] };
+// isPartlyRead は、1つの品の行にある kcal の値のうち、一部だけを書き出したこと
+export type UnreadLine = { text: string; isPartlyRead: boolean };
+
+export type UnreadLines = {
+  lines: UnreadLine[];
+  readCount: number;
+  isFromPartlyReadLine: (placed: RowOnLine) => boolean;
+};
 
 export const findUnreadLines = (
   lines: readonly IndexedLine[],
-  { placements, columns, readPortion }: PlacedTable,
+  table: PlacedTable,
 ): UnreadLines | null => {
+  const { placements, columns, readPortion, matchesRow } = table;
   const placed = placements.filter(isPlaced);
   const rowsByLine = Map.groupBy(placed, ({ line }) => line);
   const rowsByEnergy = Map.groupBy(placed, ({ row }) => row.kcal);
@@ -37,22 +46,21 @@ export const findUnreadLines = (
     );
   };
 
-  const isRead = (line: IndexedLine, cells: readonly SourceCell[]): boolean => {
+  const isCopied = (line: IndexedLine, cells: readonly SourceCell[], energy: number): boolean => {
     const label = toLabel(joinCells(cells));
     const numbers = readNumbers(joinCells(cells));
-    return (
-      (rowsByLine.get(line) ?? []).some(({ row }) => findNumberCells(cells, row.kcal).length > 0) ||
-      numbers
-        .flatMap((number) => rowsByEnergy.get(number) ?? [])
-        .some(
-          ({ row }) =>
-            hasRowNumbers(numbers, row) &&
-            (label.includes(toLabel(row.name)) ||
-              (!kana.test(label) &&
-                (countAmounts(row) >= minimumCopiedAmounts || !pagesWithRows.has(line.page)))),
-        )
+    return (rowsByEnergy.get(energy) ?? []).some(
+      ({ row }) =>
+        matchesRow(row, { line, numbers }) &&
+        (label.includes(toLabel(row.name)) ||
+          (!kana.test(label) &&
+            (countAmounts(row) >= minimumCopiedAmounts || !pagesWithRows.has(line.page)))),
     );
   };
+
+  const isWritten = (line: IndexedLine, cells: readonly SourceCell[], cell: SourceCell): boolean =>
+    (rowsByLine.get(line) ?? []).some(({ row }) => findNumberCells([cell], row.kcal).length > 0) ||
+    readNumbers(cell.text).some((energy) => isCopied(line, cells, energy));
 
   const readPer100 = (line: IndexedLine, cells: readonly SourceCell[]): string | undefined => {
     const amounts = cells.map((cell) => {
@@ -79,15 +87,31 @@ export const findUnreadLines = (
         normalizePortion(row.size ?? "").includes(per100),
       ),
   );
-  const { read = [], unread = [] } = Object.groupBy(
-    entries.filter(({ per100 }) => writesPer100 || per100 === undefined),
-    ({ line, cells }) => (isRead(line, cells) ? "read" : "unread"),
-  );
-  const missing = unread.filter(({ text }) => !summaryWord.test(text));
+  const readings = entries
+    .filter(({ per100 }) => writesPer100 || per100 === undefined)
+    .map((entry) => {
+      const { line, cells } = entry;
+      const isWrittenOnLine = (cell: SourceCell): boolean => isWritten(line, cells, cell);
+      const isRead = cells.some(isWrittenOnLine);
+      return {
+        ...entry,
+        isRead,
+        isPartlyRead: isRead && isPartlyRead(entry, isWrittenOnLine, table),
+      };
+    });
+  const partlyRead = readings.filter((reading) => reading.isPartlyRead);
   return {
-    count: missing.length,
-    readCount: read.length,
-    examples: missing.slice(0, maximumExamples).map(({ text }) => text),
+    lines: readings
+      .filter(
+        ({ isRead, text, ...reading }) =>
+          reading.isPartlyRead || (!isRead && !summaryWord.test(text)),
+      )
+      .map(({ text, ...reading }) => ({ text, isPartlyRead: reading.isPartlyRead })),
+    readCount: readings.filter((reading) => reading.isRead && !reading.isPartlyRead).length,
+    isFromPartlyReadLine: ({ row, line }) =>
+      partlyRead.some(
+        (reading) => reading.line === line && findNumberCells(reading.cells, row.kcal).length > 0,
+      ),
   };
 };
 
@@ -95,7 +119,6 @@ export const findUnreadLines = (
 const kana = /[\p{Script=Hiragana}\p{Script=Katakana}]/u;
 const minimumCopiedAmounts = 3;
 
-const maximumExamples = 10;
 const summaryWord = /合計|総計|小計|平均|目安|基準|推奨|必要量|摂取量/u;
 
 const isWord = (cell: SourceCell | undefined): boolean =>

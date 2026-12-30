@@ -17,8 +17,13 @@ public final class LatestMealCards {
             self.latest = (source, latest.cards)
             return latest.cards
         }
+        let previous = Dictionary(
+            (latest?.cards ?? []).map { ($0.meal.id, $0) }, uniquingKeysWith: { first, _ in first })
         let cards = records.timelineRecords.mealCards(
-            recordedOnThisDevice: recordedOnThisDevice, unsentDishWrites: unsentDishWrites)
+            recordedOnThisDevice: recordedOnThisDevice, unsentDishWrites: unsentDishWrites
+        ).map { card in
+            previous[card.meal.id].flatMap { $0 == card ? $0 : nil } ?? card
+        }
         latest = (source, cards)
         return cards
     }

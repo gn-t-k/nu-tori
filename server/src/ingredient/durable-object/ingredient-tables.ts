@@ -7,9 +7,11 @@ import {
   text,
   uniqueIndex,
 } from "drizzle-orm/sqlite-core";
+import { quantitySources } from "../../domain/quantity-source";
 import type { RecordId } from "../../domain/record-id";
 import { dishTables } from "../../dish/durable-object/dish-tables";
 import { syncLedgerTables } from "../../durable-object/sync-ledger-tables";
+import { shopPublicationColumns } from "./shop-publication-columns";
 
 const ingredients = sqliteTable(
   "ingredients",
@@ -62,7 +64,7 @@ const copiedIngredients = sqliteTable(
       .notNull()
       .references(() => dishTables.dishCopies.dishId, { onDelete: "cascade" }),
     sourceIngredientId: text("source_ingredient_id").$type<RecordId>().notNull(),
-    quantitySource: text("quantity_source", { enum: ["estimated", "corrected"] }).notNull(),
+    quantitySource: text("quantity_source", { enum: quantitySources }).notNull(),
   },
   (table) => [index("copied_ingredients_dish_id").on(table.dishId)],
 );
@@ -72,7 +74,7 @@ const addedIngredients = sqliteTable("added_ingredients", {
     .$type<RecordId>()
     .primaryKey()
     .references(() => ingredients.id, { onDelete: "cascade" }),
-  quantitySource: text("quantity_source", { enum: ["estimated", "corrected"] }).notNull(),
+  quantitySource: text("quantity_source", { enum: quantitySources }).notNull(),
 });
 
 const foodCompositionIngredients = sqliteTable("food_composition_ingredients", {
@@ -98,6 +100,14 @@ const enteredNutrientIngredients = sqliteTable("entered_nutrient_ingredients", {
     .primaryKey()
     .references(() => ingredients.id, { onDelete: "cascade" }),
   basisGrams: real("basis_grams").notNull(),
+});
+
+const shopPublishedIngredients = sqliteTable("shop_published_ingredients", {
+  ingredientId: text("ingredient_id")
+    .$type<RecordId>()
+    .primaryKey()
+    .references(() => ingredients.id, { onDelete: "cascade" }),
+  ...shopPublicationColumns,
 });
 
 const ingredientNutrients = sqliteTable(
@@ -136,6 +146,7 @@ export const ingredientTables = {
   foodCompositionIngredients,
   nutritionLabelIngredients,
   enteredNutrientIngredients,
+  shopPublishedIngredients,
   ingredientNutrients,
   ingredientQuantityCorrections,
   ingredientDeletions,

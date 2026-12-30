@@ -9,6 +9,7 @@ import { matchIngredients } from "./match-ingredients";
 export const createAnthropicEstimationProvider = (
   client: Anthropic,
   accountId: string,
+  { asksShopItem }: { asksShopItem: boolean } = { asksShopItem: false },
 ): EstimationProvider => {
   // 提供元の濫用の検知に使う識別子。アカウント ID は元に戻せない形（SHA-256）にして渡す
   const userId = computeSha256Hex(accountId);
@@ -16,9 +17,9 @@ export const createAnthropicEstimationProvider = (
     identifyDishes: async ({ target, ...request }, signal) =>
       target.type === "ingredient"
         ? identifyIngredient(client, await userId, target.ingredient, signal)
-        : identifyDishes(client, await userId, { ...request, target }, signal),
+        : identifyDishes(client, await userId, { ...request, target, asksShopItem }, signal),
     identifyWrittenMeals: async (request, signal) =>
-      identifyWrittenMeals(client, await userId, request, signal),
+      identifyWrittenMeals(client, await userId, { ...request, asksShopItem }, signal),
     matchIngredients: async (request, signal) =>
       matchIngredients(client, await userId, request, signal),
   };

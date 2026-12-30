@@ -1,8 +1,8 @@
 import { and, asc, count, eq, isNotNull, isNull } from "drizzle-orm";
 import type { DrizzleSqliteDODatabase } from "drizzle-orm/durable-sqlite";
 import { match, P } from "ts-pattern";
+import type { LlmAttemptConclusion } from "../../domain/llm-attempt-conclusion";
 import type { EstimationAttemptOutcome } from "../domain/estimation-attempt-outcome";
-import type { EstimationEvents } from "../domain/estimation-events";
 import type { EstimationAttempt, EstimationStore } from "../domain/estimation-store";
 import { estimationScheduleTargets } from "./estimation-schedule-targets";
 import { estimationTables } from "./estimation-tables";
@@ -63,10 +63,7 @@ export const createEstimationStore = (db: DrizzleSqliteDODatabase): EstimationSt
       return db
         .select({
           estimationId: estimations.id,
-          mealId: targets.mealId,
-          dishId: targets.dishId,
-          additionName: targets.additionName,
-          additionAmount: targets.additionAmount,
+          ...estimationScheduleTargets.columns(targets),
         })
         .from(estimations)
         .innerJoin(targets, eq(targets.estimationScheduleId, estimations.estimationScheduleId))
@@ -89,12 +86,7 @@ export const createEstimationStore = (db: DrizzleSqliteDODatabase): EstimationSt
     findTargetOfEstimation: (estimationId) => {
       const targets = estimationScheduleTargets.subquery(db);
       const found = db
-        .select({
-          mealId: targets.mealId,
-          dishId: targets.dishId,
-          additionName: targets.additionName,
-          additionAmount: targets.additionAmount,
-        })
+        .select(estimationScheduleTargets.columns(targets))
         .from(estimations)
         .innerJoin(targets, eq(targets.estimationScheduleId, estimations.estimationScheduleId))
         .where(eq(estimations.id, estimationId))
@@ -126,7 +118,7 @@ export const createEstimationStore = (db: DrizzleSqliteDODatabase): EstimationSt
 const toConclusion = (
   result: EstimationAttemptOutcome["result"],
   errorType: string | null,
-): EstimationEvents["attemptResult"]["conclusion"] =>
+): LlmAttemptConclusion =>
   match(result)
     .with(P.union("provider_error", "bad_request"), (providerResult) => {
       if (errorType === null) {

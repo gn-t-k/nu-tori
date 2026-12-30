@@ -8,8 +8,27 @@ import Testing
 struct SwiftDataSyncStoreBoxTests {
     static let pulledState = SyncState(
         afterSequence: 9, hasCompletedInitialPull: true, readableKinds: [.accountSettings],
-        startedOn: nil)
+        startedOn: nil, awaitedHistory: nil, completeFrom: nil)
     static let importedAnchor = HealthAnchor(data: Data([0x01]))
+
+    @Suite("更新で増えた種類を、あとから取る途中の状態を当てるとき")
+    @MainActor
+    struct AwaitingHistory {
+        @Test("取る種類と続きの位置を読み戻せ、取り終えた状態を当てると無くなること")
+        func keepsAndClears() async throws {
+            let store = try SwiftDataSyncStore(inMemory: true)
+            let awaiting = SyncState(
+                afterSequence: 9, hasCompletedInitialPull: true,
+                readableKinds: [.accountSettings, .meal], startedOn: nil,
+                awaitedHistory: .init(kinds: [.dish, .meal], beforeSequence: 30),
+                completeFrom: "2026-09-20")
+            try await store.apply(SyncBoxResult(syncState: awaiting))
+            #expect(try await store.syncState() == awaiting)
+
+            try await store.apply(SyncBoxResult(syncState: SwiftDataSyncStoreBoxTests.pulledState))
+            #expect(try await store.syncState() == SwiftDataSyncStoreBoxTests.pulledState)
+        }
+    }
 
     @Suite("登録簿の種類の送り待ちと変更を一緒に当てるとき")
     @MainActor

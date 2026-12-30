@@ -59,7 +59,7 @@ enum TimelineMotion {
         }
     }
 
-    private static func meals(of record: OwnRecord) -> [MealKey] {
+    private static func meals(of record: Timeline.Item.OwnRecord) -> [MealKey] {
         let cards: [MealCard] =
             switch record {
             case .weight: []
@@ -69,7 +69,7 @@ enum TimelineMotion {
         return cards.map { MealKey(id: $0.meal.id, state: $0.state) }
     }
 
-    private static func replyLine(of record: OwnRecord) -> SentTextBubble.ReplyLine? {
+    private static func replyLine(of record: Timeline.Item.OwnRecord) -> SentTextBubble.ReplyLine? {
         switch record {
         case .weight, .meal: nil
         case .sentText(let bubble): bubble.replyLine
@@ -93,7 +93,7 @@ enum TimelineMotion {
         }
     }
 
-    private static func insertion(of kind: OwnRecord) -> AnyTransition {
+    private static func insertion(of kind: Timeline.Item.OwnRecord) -> AnyTransition {
         switch kind {
         case .weight: .scale(scale: 0.97, anchor: .bottomTrailing)
         case .meal: .scale(scale: 0.98, anchor: .bottomTrailing)
@@ -102,7 +102,7 @@ enum TimelineMotion {
     }
 
     private enum Role {
-        case ownRecord(OwnRecord)
+        case ownRecord(Timeline.Item.OwnRecord)
         case answerableNotice
         case mealFeedback(MealFeedbackItem)
         case personalNoteReading(PersonalNoteReadingItem)
@@ -110,15 +110,9 @@ enum TimelineMotion {
         case still
     }
 
-    private enum OwnRecord {
-        case weight
-        case meal(MealCard)
-        case sentText(SentTextBubble)
-    }
-
     private static func role(of item: Timeline.Item) -> Role {
         switch item {
-        case .weightRecord: .ownRecord(.weight)
+        case .weightRecord(let record): .ownRecord(.weight(record))
         case .meal(let card): .ownRecord(.meal(card))
         case .sentText(let bubble): .ownRecord(.sentText(bubble))
         case .notice: .answerableNotice
@@ -127,7 +121,7 @@ enum TimelineMotion {
         case .missingMealQuestion(let question): .missingMealQuestion(question)
         case .rejectedWeightLine, .rejectedMealLine, .goalSetupNotice, .weeklyReviewCard,
             .dailyGuideChangeNotice, .goalNotice, .rejectedSentTextLine, .reply,
-            .subscriptionNotice, .reminderGuide:
+            .subscriptionNotice, .reminderGuide, .appStoreRatingGuide:
             .still
         }
     }

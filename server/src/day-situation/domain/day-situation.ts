@@ -5,12 +5,18 @@ import type { MainNutrition } from "./main-nutrition";
 export type DaySituation = {
   mealsToday: readonly (SituationMeal &
     Pick<Meal, "id" | "eatenAt" | "sentAt"> & { total: MainNutrition | undefined })[];
-  pastMealsNewestFirst: readonly SituationMeal[];
-  recentFullyRecordedDaysNewestFirst: readonly MainNutrition[];
+  recentDaysNewestFirst: readonly RecentDay[];
   unrecordedSlots: readonly MealSlot[];
   dayTotal: MainNutrition | undefined;
   guide: MainNutrition | undefined;
   upcoming: UpcomingMeals;
+};
+
+export type RecentDay = {
+  daysAgo: number;
+  meals: readonly SituationMeal[];
+  unrecordedSlots: readonly MealSlot[];
+  total: MainNutrition | undefined;
 };
 
 export type SituationMeal = {

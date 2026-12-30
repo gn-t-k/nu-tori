@@ -8,7 +8,7 @@ final class AnswerMissingMealQuestionUITests: XCTestCase {
         try await super.setUp()
         continueAfterFailure = false
         app = .launched(
-            account: "signed-in", api: "weekly-review-missing-meal", healthLatestKilograms: nil,
+            account: .signedIn, api: .weeklyReviewMissingMeal, healthLatestKilograms: nil,
             now: .morningAfterNotice, timeZone: "Asia/Tokyo")
         XCTAssertTrue(
             app.element("missing-meal-question-title", containing: "お昼は、食べないことが多いですか？")

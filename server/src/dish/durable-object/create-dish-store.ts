@@ -1,10 +1,11 @@
-import { type SQL, and, count, desc, eq, inArray } from "drizzle-orm";
+import { and, count, desc, eq, inArray, type SQL, sql } from "drizzle-orm";
 import type { DrizzleSqliteDODatabase } from "drizzle-orm/durable-sqlite";
 import type { QuantitySource } from "../../domain/quantity-source";
 import type { RecordId } from "../../domain/record-id";
 import type { CorrectionTable } from "../../durable-object/correction-table";
 import { findLatestCorrections } from "../../durable-object/find-latest-corrections";
 import { isOneOfIds } from "../../durable-object/is-one-of-ids";
+import { nameContainsAny } from "../../durable-object/name-contains-any";
 import { removeCorrectionsOfRecord } from "../../durable-object/remove-corrections-of-record";
 import { syncLedgerTables } from "../../durable-object/sync-ledger-tables";
 import { estimationEndedAt } from "../../estimation/durable-object/estimation-ended-at";
@@ -29,7 +30,7 @@ const {
   dishCopies,
   dishCopyQuantities,
 } = dishTables;
-const { syncWriteReceipts } = syncLedgerTables;
+const { syncWriteReceipts, syncWriteRecordChanges } = syncLedgerTables;
 const { ingredients, addedIngredients, ingredientQuantityCorrections } = ingredientTables;
 const { mealEatenAtCorrections } = mealTables;
 const { estimations, estimationCompletions, estimationAbandonments } = estimationTables;
@@ -84,6 +85,7 @@ export const createDishStore = (db: DrizzleSqliteDODatabase): DishStore => ({
       .where(eq(dishes.mealId, mealId))
       .all()
       .map(({ id }) => id),
+  findMealIdsNamed: (words) => findMealIdsNamed(db, words),
   insert: (dish) => {
     db.insert(dishes).values(dish).run();
   },
@@ -196,6 +198,28 @@ const findNames = (
       .where(isOneOfIds(dishes.id, ids))
       .all()
       .map(({ id, name }) => [id, latestNames.get(id)?.value ?? name]),
+  );
+};
+
+const findMealIdsNamed = (db: DrizzleSqliteDODatabase, words: readonly string[]): Set<RecordId> => {
+  const latestName = db
+    .select({ name: dishNameCorrections.name })
+    .from(dishNameCorrections)
+    .innerJoin(syncWriteReceipts, eq(syncWriteReceipts.id, dishNameCorrections.syncWriteReceiptId))
+    .innerJoin(
+      syncWriteRecordChanges,
+      eq(syncWriteRecordChanges.syncWriteReceiptId, dishNameCorrections.syncWriteReceiptId),
+    )
+    .where(and(eq(syncWriteReceipts.recordType, "dish"), eq(syncWriteReceipts.recordId, dishes.id)))
+    .orderBy(desc(syncWriteRecordChanges.recordChangeSequence))
+    .limit(1);
+  return new Set(
+    db
+      .select({ mealId: dishes.mealId })
+      .from(dishes)
+      .where(nameContainsAny(sql`coalesce((${latestName}), ${dishes.name})`, words))
+      .all()
+      .map(({ mealId }) => mealId),
   );
 };
 

@@ -34,6 +34,31 @@ describe("値のデータベースの移行", () => {
       });
     });
   });
+
+  describe("動き出した時刻を記録していない版に、調べものがあるとき", () => {
+    beforeEach(async () => {
+      await reset();
+      await runInDurableObject(getCatalogDurableObject(env), async (_, { storage }) => {
+        await storage.deleteAll();
+        applyDurableObjectMigrations(storage, catalogMigrations.slice(0, 4));
+        storage.sql.exec(
+          "INSERT INTO shops VALUES (1, '見本食堂'); INSERT INTO searches VALUES (1, 1, 5), (2, 1, 9)",
+        );
+      });
+      await abortAllDurableObjects();
+    });
+
+    test("始めた時に動き出したものとすること", async () => {
+      expect(
+        await runInDurableObject(getCatalogDurableObject(env), (_, { storage }) =>
+          storage.sql.exec("SELECT * FROM search_pickups").toArray(),
+        ),
+      ).toEqual([
+        { search_id: 1, picked_up_at: 5 },
+        { search_id: 2, picked_up_at: 9 },
+      ]);
+    });
+  });
 });
 
 const tablesOfFirstVersion = [

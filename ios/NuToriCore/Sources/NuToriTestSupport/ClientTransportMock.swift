@@ -33,6 +33,30 @@ public final class ClientTransportMock: ClientTransport, @unchecked Sendable {
         }
     }
 
+    public struct HistoryQuery: Sendable, Equatable {
+        public let kinds: [String]
+        public let beforeSequence: String?
+
+        public init(kinds: [String], beforeSequence: String?) {
+            self.kinds = kinds
+            self.beforeSequence = beforeSequence
+        }
+    }
+
+    public var historyQueries: [HistoryQuery] {
+        requests.filter { $0.request.path?.hasPrefix("/v1/sync/history") == true }.map {
+            let items =
+                URLComponents(string: "https://api.example\($0.request.path ?? "")")?.queryItems
+                ?? []
+            return HistoryQuery(
+                kinds: items.filter { $0.name == "kinds" }.compactMap(\.value),
+                beforeSequence: items.first { $0.name == "beforeSequence" }?.value)
+        }
+    }
+
+    public static let emptyHistoryPage =
+        #"{"changes":[],"nextBeforeSequence":null,"newestSequence":0,"completeFrom":null,"startedOn":null}"#
+
     public static let emptyPage =
         #"{"changes":[],"hasMore":false,"nextAfterSequence":0,"startedOn":null}"#
 
@@ -87,14 +111,25 @@ public final class ClientTransportMock: ClientTransport, @unchecked Sendable {
         currents: [Int: Current] = [:],
         rejectionReasons: [Int: String] = [:],
         pullPages: [String] = [emptyPage],
-        pullStatus: HTTPResponse.Status = .ok
+        pullStatus: HTTPResponse.Status = .ok,
+        historyPages: [String] = [emptyHistoryPage],
+        historyStatuses: [HTTPResponse.Status] = [.ok],
+        beforeAnswering: @escaping @Sendable (HTTPRequest) async throws -> Void = { _ in }
     ) -> ClientTransportMock {
-        let pulls = Pulls(pages: pullPages)
+        let pulls = Answers(pullPages)
+        let histories = Answers(historyPages)
+        let statuses = Answers(historyStatuses)
         return ClientTransportMock { request, body in
+            try await beforeAnswering(request)
             if request.path == "/v1/sync/writes" {
                 return try pushResponse(
                     status: pushStatus, body: body, rejectedWriteIndexes: rejectedWriteIndexes,
                     currents: currents, rejectionReasons: rejectionReasons)
+            }
+            if request.path?.hasPrefix("/v1/sync/history") == true {
+                let status = statuses.next()
+                guard status == .ok else { return (HTTPResponse(status: status), nil) }
+                return jsonResponse(status: .ok, json: histories.next())
             }
             guard pullStatus == .ok else { return (HTTPResponse(status: pullStatus), nil) }
             return jsonResponse(status: .ok, json: pulls.next())
@@ -241,15 +276,15 @@ public final class ClientTransportMock: ClientTransport, @unchecked Sendable {
         return try await respond(request, bodyText)
     }
 
-    private final class Pulls: @unchecked Sendable {
-        private var pages: [String]
+    private final class Answers<Answer: Sendable>: @unchecked Sendable {
+        private var answers: [Answer]
 
-        init(pages: [String]) {
-            self.pages = pages
+        init(_ answers: [Answer]) {
+            self.answers = answers
         }
 
-        func next() -> String {
-            pages.count > 1 ? pages.removeFirst() : pages[0]
+        func next() -> Answer {
+            answers.count > 1 ? answers.removeFirst() : answers[0]
         }
     }
 

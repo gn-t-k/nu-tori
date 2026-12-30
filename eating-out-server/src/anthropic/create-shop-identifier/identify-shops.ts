@@ -1,11 +1,13 @@
 import type Anthropic from "@anthropic-ai/sdk";
-import { APIConnectionError, APIError, APIUserAbortError } from "@anthropic-ai/sdk";
+import { APIError } from "@anthropic-ai/sdk";
 import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import { z } from "zod";
+import type { AiModel } from "../../domain/compute-ai-cost";
 import type { Identification, ShopIdentifier } from "../../domain/shop-identifier";
-import { isAccountError } from "../is-account-error";
+import { parseJson } from "../parse-json";
+import { readErrorType } from "../read-error-type";
 
-export const model = "claude-sonnet-5-6";
+export const model: AiModel = "claude-sonnet-5-6";
 
 export const identifyShops = (
   client: Anthropic,
@@ -49,19 +51,4 @@ const readMessage = ({ content, stop_reason, usage }: Anthropic.Message): Identi
   return stop_reason === "end_turn" && parsed.success
     ? { result: "answered", shops: parsed.data.shops, usage: tokens }
     : { result: "failed", errorType: `unreadable_after_${stop_reason}`, usage: tokens };
-};
-
-const parseJson = (text: string): unknown => {
-  try {
-    return JSON.parse(text);
-  } catch {
-    return undefined;
-  }
-};
-
-const readErrorType = (error: InstanceType<typeof APIError>): string => {
-  if (error instanceof APIUserAbortError) return "aborted";
-  if (error instanceof APIConnectionError) return "connection_error";
-  if (error.errorCode !== null && isAccountError(error.errorCode)) return error.errorCode;
-  return error.type ?? `http_${error.status}`;
 };

@@ -65,6 +65,22 @@ struct LatestMealCardsTests {
         #expect(try cards().isEmpty)
     }
 
+    @Test("ほかの食事が変わっても、変わっていない食事のカードは作り直さないこと")
+    func keepsUnchangedCards() async throws {
+        let other = try Meal.fixture(
+            eatenAt: "2026-09-25T12:10:00+09:00", sentAt: "2026-09-25T12:11:00+09:00")
+        let before = try #require(try cards().first)
+
+        store.cache.mealCache.upsert(other)
+        await cache.refresh([.meal], from: store)
+        let after = try cards()
+        let kept = try #require(after.first { $0.meal.id == meal.id })
+
+        #expect(Set(after.map(\.meal.id)) == [meal.id, other.id])
+        #expect(kept == before)
+        #expect(Self.address(of: kept.contents.dishes) == Self.address(of: before.contents.dishes))
+    }
+
     @Test("食事と料理の推定の状態が変わると、新しいカードを返すこと")
     func rebuildsWhenStatusesChange() async throws {
         let before = try cards()
@@ -95,7 +111,7 @@ struct LatestMealCardsTests {
             unsentDishWrites: unsentDishWrites)
     }
 
-    private static func address(of cards: [MealCard]) -> UnsafePointer<MealCard>? {
-        cards.withUnsafeBufferPointer(\.baseAddress)
+    private static func address<Element>(of elements: [Element]) -> UnsafePointer<Element>? {
+        elements.withUnsafeBufferPointer(\.baseAddress)
     }
 }

@@ -8,7 +8,7 @@ final class OpenWeeklyReviewAndGoalFromMondayTimelineUITests: XCTestCase {
         try await super.setUp()
         continueAfterFailure = false
         app = .launched(
-            account: "signed-in", api: "weekly-review", healthLatestKilograms: nil,
+            account: .signedIn, api: .weeklyReview, healthLatestKilograms: nil,
             now: .morningAfterNotice, timeZone: "Asia/Tokyo")
         XCTAssertTrue(app.buttons["weekly-review-card"].waitForExistence(timeout: 5))
     }

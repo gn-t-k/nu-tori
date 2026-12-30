@@ -44,6 +44,22 @@ extension HealthSyncEngineTests {
             }
         }
 
+        @Suite("初回の取得を終えていないとき")
+        struct DuringInitialPull {
+            @Test("材料がまだ足りないことがあるので、書かないこと")
+            func waits() async throws {
+                let store = try SyncBoxMock<RecordCacheMock>.withEstimatedDish()
+                try await store.apply(
+                    SyncBoxResult(syncState: .fixture(completeFrom: "2026-09-20")))
+                let healthStore = HealthStoreMock.ok()
+
+                try await HealthSyncEngine.fixture(healthStore: healthStore, store: store)
+                    .exportNutrition()
+
+                #expect(healthStore.nutritionWrites.isEmpty)
+            }
+        }
+
         @Suite("推定できた食事の料理を書いたあと")
         struct AfterWritten {
             let healthStore: HealthStoreMock
@@ -139,7 +155,8 @@ extension HealthSyncEngineTests {
             let secondEngine: HealthSyncEngine
 
             init() async throws {
-                let store = try SyncBoxMock<RecordCacheMock>.ok()
+                let store = try SyncBoxMock<RecordCacheMock>.ok(
+                    state: .fixture(hasCompletedInitialPull: true))
                 try store.cache.putMeal()
                 store.cache.putDish(version: 1, energyKcal: 200, proteinG: 10)
                 firstHealthStore = .ok(authorizedNutrients: [.energy])
@@ -167,7 +184,8 @@ extension HealthSyncEngineTests {
             let engine: HealthSyncEngine
 
             init() async throws {
-                let store = try SyncBoxMock<RecordCacheMock>.ok()
+                let store = try SyncBoxMock<RecordCacheMock>.ok(
+                    state: .fixture(hasCompletedInitialPull: true))
                 try store.cache.putMeal()
                 store.cache.putDish(version: 1, energyKcal: 200, proteinG: 10)
                 try await HealthSyncEngine.fixture(
@@ -247,7 +265,8 @@ extension HealthSyncEngineTests {
             let engine: HealthSyncEngine
 
             init() throws {
-                let store = try SyncBoxMock<RecordCacheMock>.ok()
+                let store = try SyncBoxMock<RecordCacheMock>.ok(
+                    state: .fixture(hasCompletedInitialPull: true))
                 store.cache.write(.estimated, forMealId: Nutrition.mealId)
                 store.cache.putDish(version: 1, energyKcal: 200)
                 healthStore = .ok()
@@ -268,7 +287,8 @@ extension HealthSyncEngineTests {
             let engine: HealthSyncEngine
 
             init() async throws {
-                let store = try SyncBoxMock<RecordCacheMock>.ok()
+                let store = try SyncBoxMock<RecordCacheMock>.ok(
+                    state: .fixture(hasCompletedInitialPull: true))
                 store.cache.write(.estimated, forMealId: Nutrition.mealId)
                 store.cache.putDish(version: 1, energyKcal: 200)
                 healthStore = .ok()
@@ -292,7 +312,7 @@ extension HealthSyncEngineTests {
             let engine: HealthSyncEngine
 
             init() throws {
-                store = try .ok()
+                store = try .ok(state: .fixture(hasCompletedInitialPull: true))
                 try store.cache.putMeal()
                 store.cache.upsert(Dish.fixture(id: Nutrition.dishId, mealId: Nutrition.mealId))
                 store.cache.upsert(Ingredient.fixture(dishId: Nutrition.dishId, nutrients: [:]))
@@ -398,7 +418,8 @@ extension HealthSyncEngineTests {
 
 extension SyncBoxMock where Cache == RecordCacheMock {
     static func withEstimatedDish() throws -> SyncBoxMock<RecordCacheMock> {
-        let store = try SyncBoxMock<RecordCacheMock>.ok()
+        let store = try SyncBoxMock<RecordCacheMock>.ok(
+            state: .fixture(hasCompletedInitialPull: true))
         try store.cache.putMeal()
         store.cache.putDish(version: 1, energyKcal: 200)
         return store

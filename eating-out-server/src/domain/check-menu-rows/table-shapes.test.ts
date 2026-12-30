@@ -1,10 +1,7 @@
-import { R } from "@praha/byethrow";
 import { describe, expect, test } from "vitest";
-import { readHtmlPages } from "../../../source-worker/read-html-pages";
 import type { MenuRow, NonEmpty } from "../menu-row";
 import type { SourcePage } from "../source-page";
-import { toSourceLines } from "../to-source-lines";
-import { checkMenuRows, type MenuCheck } from "./index";
+import { checkTable, createRow, lineOf, listReasons, table } from "./testing/check-table";
 import { cell } from "./testing/create-sample-table";
 
 describe("店の表の形ごとの、照らし合わせ", () => {
@@ -80,7 +77,7 @@ describe("店の表の形ごとの、照らし合わせ", () => {
         ["650", "見本丼", "2.5"],
         ["410", "見本そば", "3"],
       );
-      expect(check(html, [createRow({ kcal: 650, salt: 2.5 })])).toMatchObject({
+      expect(checkTable(html, [createRow({ kcal: 650, salt: 2.5 })])).toMatchObject({
         rejectedRows: [],
         unreadRows: { count: 1 },
       });
@@ -306,7 +303,7 @@ describe("店の表の形ごとの、照らし合わせ", () => {
 
   describe("書き出していない行のある表", () => {
     test("kcal の列に数字があるのに使っていない行を、数と例で出し、1割までは受けること", () => {
-      const checked = check(longHtml(), createLongRows(2, 18));
+      const checked = checkTable(longHtml(), createLongRows(2, 18));
       expect(checked).toMatchObject({
         result: "accepted",
         unreadRows: { count: 2, examples: ["見本の品0 500", "見本の品1 501"] },
@@ -314,7 +311,7 @@ describe("店の表の形ごとの、照らし合わせ", () => {
     });
 
     test("使っていない行が1割を超えたら、表を断り、例は10行までにすること", () => {
-      const checked = check(longHtml(), createLongRows(0, 8));
+      const checked = checkTable(longHtml(), createLongRows(0, 8));
       expect(checked).toMatchObject({
         result: "rejected",
         rejection: { reason: "too_many_unread_rows", unreadCount: 12, rowCount: 20 },
@@ -324,7 +321,7 @@ describe("店の表の形ごとの、照らし合わせ", () => {
 
     test("使っていない行が1割を超えても、1行だけなら受けること", () => {
       const html = table(["品名", "熱量"], ["見本丼", "650"], ["見本そば", "410"]);
-      expect(check(html, [createRow({ kcal: 650 })])).toMatchObject({
+      expect(checkTable(html, [createRow({ kcal: 650 })])).toMatchObject({
         result: "accepted",
         unreadRows: { count: 1, examples: ["見本そば 410"] },
       });
@@ -332,7 +329,7 @@ describe("店の表の形ごとの、照らし合わせ", () => {
 
     test("左右2段の表で、右の段をすべて書き漏らしたら断ること", () => {
       const [first] = blankLeftRows;
-      expect(check(blankLeftHtml, [first])).toMatchObject({
+      expect(checkTable(blankLeftHtml, [first])).toMatchObject({
         rejection: { reason: "too_many_unread_rows", unreadCount: 2, rowCount: 3 },
       });
     });
@@ -342,7 +339,7 @@ describe("店の表の形ごとの、照らし合わせ", () => {
         { cells: [...lineOf(["品名", "熱量"], 0), ...lineOf(["見本丼", "650"], 1)] },
         { cells: [...lineOf(["見本そば", "410"], 0), ...lineOf(["見本うどん", "380"], 1)] },
       ];
-      expect(check(pages, [createRow({ kcal: 650 })])).toMatchObject({
+      expect(checkTable(pages, [createRow({ kcal: 650 })])).toMatchObject({
         rejection: { reason: "too_many_unread_rows", unreadCount: 2 },
       });
     });
@@ -351,20 +348,101 @@ describe("店の表の形ごとの、照らし合わせ", () => {
       const notItems =
         "<tr><td>合計<td>1300</tr><tr><td>1日の目安<td>2000</tr><tr><td>小盛に変えたとき<td>-120</tr>";
       const html = `${longHtml(notItems)}<table><tr><th>品名<th>価格</tr><tr><td>見本丼<td>700</tr></table>`;
-      expect(check(html, longRows).unreadRows).toEqual({ count: 0, examples: [] });
+      expect(checkTable(html, longRows).unreadRows).toEqual({ count: 0, examples: [] });
       const pages = [{ cells: [...lineOf(["品名", "熱量"], 0), ...lineOf(["見本丼", "650"], 1)] }];
       const numbered = pages.map(({ cells }) => ({ cells: [...cells, cell("1", 1, 9)] }));
-      expect(check(numbered, [createRow({ kcal: 650 })]).unreadRows).toEqual({
+      expect(checkTable(numbered, [createRow({ kcal: 650 })]).unreadRows).toEqual({
         count: 0,
         examples: [],
       });
     });
 
+    describe("1つの品の行に、kcal の値が2つ以上ある表", () => {
+      test("片方だけを大きさ無しで書いた行を落とし、その行を書き漏らしに数えること", () => {
+        expect(
+          hotAndColdTables.map((html) =>
+            checkTable(html, [createRow({ kcal: 650 }), createRow({ name: "見本汁", kcal: 90 })]),
+          ),
+        ).toEqual(
+          hotAndColdTables.map(() =>
+            expect.objectContaining({
+              rejectedRows: [{ name: "見本丼", size: null, reason: "size_omitted" }],
+              unreadLines: [{ text: expect.stringContaining("640"), isPartlyRead: true }],
+            }),
+          ),
+        );
+      });
+
+      test("左右2段の表で、隣の段の品を落とさないこと", () => {
+        const heading = ["品名", "温(kcal)", "冷(kcal)"];
+        const html = table([...heading, ...heading], ["見本丼", "650", "640", "見本汁", "90", ""]);
+        expect(
+          checkTable(html, [createRow({ kcal: 650 }), createRow({ name: "見本汁", kcal: 90 })]),
+        ).toMatchObject({ rejectedRows: [{ name: "見本丼", reason: "size_omitted" }] });
+      });
+
+      test("片方だけを書いた行が1割を超えるか、受けた行が残らなければ、表を断ること", () => {
+        const html = table(
+          ["品名", "温(kcal)", "冷(kcal)"],
+          ...longRows.map(({ name, kcal }) => [name, String(kcal), String(kcal - 100)]),
+        );
+        expect(checkTable(html, longRows)).toMatchObject({
+          rejection: { reason: "too_many_partly_read_rows", partlyReadCount: 20, rowCount: 20 },
+        });
+        const one = table(["品名", "温(kcal)", "冷(kcal)"], ["見本丼", "650", "640"]);
+        expect(checkTable(one, [createRow({ kcal: 650 })])).toMatchObject({
+          rejection: { reason: "too_many_partly_read_rows", partlyReadCount: 1, rowCount: 1 },
+        });
+      });
+
+      test("大きさを書いた行は受け、残りの値だけを書き漏らしに数えること", () => {
+        const [html = ""] = hotAndColdTables;
+        const hot = createRow({ size: "温", kcal: 650 });
+        expect(checkTable(html, [hot])).toMatchObject({
+          rejectedRows: [],
+          unreadRows: { count: 2 },
+        });
+        expect(checkTable(html, [hot, createRow({ size: "冷", kcal: 640 })])).toMatchObject({
+          rejectedRows: [],
+          unreadRows: { count: 1 },
+        });
+      });
+
+      test("値段、重さ、割合、100gあたりのような別の列の数字を、kcal の書き漏らしに数えないこと", () => {
+        const tables = [
+          table(["品名", "熱量(kcal)", "価格(円)"], ["見本丼", "650", "700"]),
+          table(["カロリーと価格の表"], ["品名", "kcal", "価格"], ["見本丼", "650", "700"]),
+          "<table><tr><th colspan=3>カロリーの表</tr><tr><td>品名<td>値<td>価格</tr><tr><td>見本丼<td>650<td>700</tr></table>",
+          "<table><tr><th colspan=3>カロリーの表</tr><tr><td>品名<td>値<td>重量</tr><tr><td>見本丼<td>650<td>380</tr></table>",
+          "<table><tr><th>品名<th colspan=2>熱量 食塩</tr><tr><td>見本丼<td>650<td>2</tr></table>",
+          table(["品名", "熱量(kcal)", "熱量の割合(%)"], ["見本丼", "650", "30"]),
+          table(["品名", "熱量(kcal)", "熱量(kJ)"], ["見本丼", "650", "2720"]),
+          table(["品名", "1食あたり熱量", "100gあたり熱量"], ["見本丼", "650", "170"]),
+          table(["品名", "1食 熱量", "100g 熱量"], ["見本丼", "650", "170"]),
+          table(
+            ["品名", "辛さ", "熱量"],
+            ["見本汁", "1", "90"],
+            ["品名", "熱量", "番号"],
+            ["見本丼", "650", "12"],
+          ),
+        ];
+        expect(
+          tables.map((html) => {
+            const { rejectedRows, unreadLines } = checkTable(html, [createRow({ kcal: 650 })]);
+            return {
+              rejectedRows,
+              partlyRead: unreadLines.filter(({ isPartlyRead }) => isPartlyRead),
+            };
+          }),
+        ).toEqual(tables.map(() => ({ rejectedRows: [], partlyRead: [] })));
+      });
+    });
+
     test("同じ表の写しと外国語の写しを、書き漏らしに数えないこと", () => {
       const longCopies = `${longHtml()}${longHtml()}${longHtml().replaceAll("見本の品", "Sample ")}`;
-      expect(check(longCopies, longRows).unreadRows).toEqual({ count: 0, examples: [] });
+      expect(checkTable(longCopies, longRows).unreadRows).toEqual({ count: 0, examples: [] });
       const copies = `${wideHtml}${wideHtml.replaceAll("見本丼", "Sample Bowl")}`;
-      expect(check(copies, [fullRow]).unreadRows).toEqual({ count: 0, examples: [] });
+      expect(checkTable(copies, [fullRow]).unreadRows).toEqual({ count: 0, examples: [] });
     });
 
     test("読んだ行のあるページの、外国語の名前の品は、同じ数字が2つまでなら、写しと見ずに書き漏らしに数えること", () => {
@@ -374,22 +452,15 @@ describe("店の表の形ごとの、照らし合わせ", () => {
         ["Sample Soda", "90", "0.1"],
       );
       expect(
-        check(html, [createRow({ name: "見本コーラ", kcal: 90, salt: 0.1 })]).unreadRows,
+        checkTable(html, [createRow({ name: "見本コーラ", kcal: 90, salt: 0.1 })]).unreadRows,
       ).toEqual({ count: 1, examples: ["Sample Soda 90 0.1"] });
-    });
-
-    test("1行に温と冷の kcal が並ぶ表で、片方だけの品を書き漏らしに数えないこと", () => {
-      const html = table(["品名", "温(kcal)", "冷(kcal)"], ["見本そば", "410", "380"]);
-      expect(check(html, [createRow({ name: "見本そば", size: "温", kcal: 410 })])).toMatchObject({
-        unreadRows: { count: 0 },
-      });
     });
 
     test("値を読み違えて落ちた行があっても、書き漏らした行の数を減らさないこと", () => {
       const [first, second, third, ...rest] = longRows;
       const misread = [second, third].flatMap((row) => row ?? []);
       expect(
-        check(longHtml(), [first, ...misread.map((row) => ({ ...row, kcal: 9999 })), ...rest]),
+        checkTable(longHtml(), [first, ...misread.map((row) => ({ ...row, kcal: 9999 })), ...rest]),
       ).toMatchObject({
         rejectedRows: [{ reason: "numbers_not_on_line" }, { reason: "numbers_not_on_line" }],
         unreadRows: { count: 2, examples: ["見本の品1 501", "見本の品2 502"] },
@@ -406,14 +477,19 @@ describe("店の表の形ごとの、照らし合わせ", () => {
         .join("");
       const [first, ...rest] = names.map((name, row) => createRow({ name, kcal: 600 + row }));
       const rows: NonEmpty<MenuRow> = [first ?? createRow({}), ...rest];
-      expect(check(html, rows)).toMatchObject({ result: "accepted", unreadRows: { count: 0 } });
-      expect(check(html, [...rows, createRow({ size: "100gあたり", kcal: 150 })])).toMatchObject({
+      expect(checkTable(html, rows)).toMatchObject({
+        result: "accepted",
+        unreadRows: { count: 0 },
+      });
+      expect(
+        checkTable(html, [...rows, createRow({ size: "100gあたり", kcal: 150 })]),
+      ).toMatchObject({
         rejection: { reason: "too_many_unread_rows", unreadCount: 2 },
       });
     });
 
     test("kcal の列が分からない表では、数えられないと出すこと", () => {
-      expect(check("<p>見本丼 650kcal</p>", [createRow({ kcal: 650 })])).toMatchObject({
+      expect(checkTable("<p>見本丼 650kcal</p>", [createRow({ kcal: 650 })])).toMatchObject({
         result: "accepted",
         unreadRows: null,
       });
@@ -816,7 +892,7 @@ describe("店の表の形ごとの、照らし合わせ", () => {
       ];
       expect(
         texts.map((text) => {
-          const { rejectedRows, hasNotePer100 } = check(`${text}${source}`, [
+          const { rejectedRows, hasNotePer100 } = checkTable(`${text}${source}`, [
             createRow({ kcal: 650 }),
           ]);
           return { rejectedRows, hasNotePer100 };
@@ -828,7 +904,7 @@ describe("店の表の形ごとの、照らし合わせ", () => {
 
     test("100g あたりが見出しにだけあれば、文があると出さないこと", () => {
       const html = `<h2>栄養成分(100gあたり)</h2>${table(["品名", "熱量"], ["見本丼", "162"])}`;
-      expect(check(html, [createRow({ kcal: 162, size: "100g" })])).toMatchObject({
+      expect(checkTable(html, [createRow({ kcal: 162, size: "100g" })])).toMatchObject({
         rejectedRows: [],
         hasNotePer100: false,
       });
@@ -862,24 +938,11 @@ describe("店の表の形ごとの、照らし合わせ", () => {
     test("使った表の日付を出し、書かれていなければ null にすること", () => {
       const source = table(["品名", "熱量"], ["見本丼", "650"]);
       const dates = ["", "<p>2026年11月1日 更新(2026年12月31日 発売)</p>"].map(
-        (text) => check(`${text}${source}`, [createRow({ kcal: 650 })]).tableDate,
+        (text) => checkTable(`${text}${source}`, [createRow({ kcal: 650 })]).tableDate,
       );
       expect(dates).toEqual([null, "2026-11-01"]);
     });
   });
-});
-
-const createRow = (values: Partial<MenuRow>): MenuRow => ({
-  section: null,
-  name: "見本丼",
-  size: null,
-  kcal: 0,
-  protein: null,
-  fat: null,
-  carbohydrate: null,
-  salt: null,
-  others: [],
-  ...values,
 });
 
 const createTea = (size: string, kcal: number): MenuRow =>
@@ -892,28 +955,6 @@ const fullRow = createRow({
   carbohydrate: 88.3,
   salt: 2.5,
 });
-
-const table = (...lines: readonly string[][]): string =>
-  `<table>${lines.map((texts) => `<tr>${texts.map((text) => `<td>${text}</td>`).join("")}</tr>`).join("")}</table>`;
-
-const lineOf = (texts: readonly string[], line: number) =>
-  texts.flatMap((text, column) => (text === "" ? [] : [cell(text, column, line)]));
-
-const readHtml = (html: string): SourcePage[] => {
-  const pages = readHtmlPages(html);
-  if (R.isFailure(pages)) throw new Error("見本の HTML を読めない");
-  return pages.value;
-};
-
-const check = (source: string | SourcePage[], rows: NonEmpty<MenuRow>): MenuCheck =>
-  checkMenuRows(
-    rows,
-    toSourceLines(typeof source === "string" ? readHtml(source) : source),
-    new Date("2026-12-28T00:00:00Z"),
-  );
-
-const listReasons = (source: string | SourcePage[], rows: NonEmpty<MenuRow>): string[] =>
-  check(source, rows).rejectedRows.map(({ reason }) => reason);
 
 const twoUpHeadings = ["品名", "熱量", "たんぱく質", "脂質", "炭水化物", "食塩相当量"];
 const twoUpHtml = table(
@@ -994,6 +1035,15 @@ const createLongRows = (firstNumber: number, count: number): NonEmpty<MenuRow> =
   ...Array.from({ length: count - 1 }, (_, index) => createLongRow(firstNumber + index + 1)),
 ];
 const longRows = createLongRows(0, 20);
+
+const hotAndColdTables = [
+  "<table><tr><th rowspan=2>品名<th colspan=2>熱量(kcal)<th rowspan=2>価格</tr><tr><th>温<th>冷</tr><tr><td>見本丼<td>650<td>640<td>700</tr><tr><td>見本汁<td>90<td>―<td>300</tr></table>",
+  table(
+    ["品名", "温(kcal)", "冷(kcal)", "価格"],
+    ["見本丼", "650", "640", "700"],
+    ["見本汁", "90", "―", "300"],
+  ),
+];
 const longHtml = (moreLines = ""): string =>
   `<table><tr><th>品名<th>熱量(kcal)</tr>${longRows
     .map(({ name, kcal }) => `<tr><td>${name}<td>${kcal}</tr>`)

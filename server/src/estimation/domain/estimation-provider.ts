@@ -74,13 +74,21 @@ export type EstimationProviderReply<TOutput> = {
   usage: TokenUsage;
 };
 
-export type IdentifiedDishes = {
-  dishes: readonly {
-    name: string;
-    quantity: number;
-    unit: string;
-    ingredients: readonly IdentifiedIngredient[];
-  }[];
+export type IdentifiedDishes = { dishes: readonly IdentifiedDish[] };
+
+export type IdentifiedDish = {
+  name: string;
+  quantity: number;
+  unit: string;
+  ingredients: readonly IdentifiedIngredient[];
+  shopItem?: IdentifiedShopItem | undefined;
+};
+
+export type IdentifiedShopItem = {
+  shop: string;
+  item: string;
+  size: string | undefined;
+  servings: number;
 };
 
 export type IdentifiedIngredient = {

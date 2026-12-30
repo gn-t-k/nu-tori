@@ -5,15 +5,28 @@ export type SearchQuery = {
 };
 
 export type SearchAnswer =
-  | {
-      answer: "found";
-      match: "exact" | "name" | "similar";
-      items: FoundItem[];
-      omittedItems: number;
-      source: { shop: string; url: string; checkedAt: string; expiresAt: string };
-      stale: boolean;
-      working: boolean;
-    }
+  | (FoundItems & { match: "exact" | "name" | "similar" })
+  | AnswerWithoutItems;
+
+export type MenuQuery = {
+  shop: string;
+  // 省けば、店の品を全部返す
+  item?: string;
+};
+
+// omittedItems は、返事の大きさの上限で返さなかった品の数
+export type MenuAnswer = FoundItems | AnswerWithoutItems;
+
+export type FoundItems = {
+  answer: "found";
+  items: FoundItem[];
+  omittedItems: number;
+  source: { shop: string; url: string; checkedAt: string; expiresAt: string };
+  stale: boolean;
+  working: boolean;
+};
+
+export type AnswerWithoutItems =
   | { answer: "choose_shop"; shops: string[] }
   | { answer: "pending"; retryAfterSeconds: number }
   | NotFoundAnswer

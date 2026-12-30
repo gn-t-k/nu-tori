@@ -1,5 +1,7 @@
-import { normalizeName } from "../normalize-name";
+import { commonSizePattern } from "../common-size-pattern";
 import { maximumNameLength, maximumSizeLength, type Menu, type MenuItem } from "../menu";
+import { toItemKey } from "../to-item-key";
+import { toItemKeyWithoutBrackets } from "../to-item-key-without-brackets";
 
 export type MenuSearchResult =
   | { result: "matched"; match: "exact" | "name"; items: MenuItem[] }
@@ -87,16 +89,7 @@ const toSizeWord = (text: string): string =>
     .replace(/ノ$/u, "")
     .replace(/サイズ$/u, "");
 
-const commonSizeWord = /^(?:超?(?:特大|[特大中並小])盛?|ミニ|ハーフ|メガ|[sml]|[xl]l)$/u;
-
-const toItemKey = (name: string): string =>
-  normalizeName(name.replaceAll("®", ""))
-    .replaceAll(/[ぁ-ゖ]/gu, (kana) => String.fromCodePoint((kana.codePointAt(0) ?? 0) + 0x60))
-    .replaceAll(/[・~〜\-‐&<>〈〉[\]【】()、。,.]/gu, "")
-    .replaceAll("盛リ", "盛");
-
-const toItemKeyWithoutBrackets = (name: string): string =>
-  toItemKey(name.normalize("NFKC").replaceAll(/\(.*?\)|\[.*?\]|<.*?>|〈.*?〉|【.*?】/gu, ""));
+const commonSizeWord = new RegExp(`^${commonSizePattern}$`, "u");
 
 const toResult = (hits: readonly Candidate[], matchOfOne: "exact" | "name"): MenuSearchResult => {
   const items = hits.flatMap(({ item, sizes }) =>

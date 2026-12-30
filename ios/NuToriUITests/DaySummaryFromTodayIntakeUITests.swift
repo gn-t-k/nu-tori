@@ -10,7 +10,7 @@ final class DaySummaryFromTodayIntakeUITests: XCTestCase {
         continueAfterFailure = false
         started = try Self.startedDay()
         app = .launched(
-            account: "signed-in", api: "day-ring", healthLatestKilograms: nil,
+            account: .signedIn, api: .dayRing, healthLatestKilograms: nil,
             now: Self.now, timeZone: Self.timeZoneIdentifier)
         XCTAssertTrue(app.staticText(containing: "72.4 kg").waitForExistence(timeout: 5))
     }

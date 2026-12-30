@@ -3,6 +3,8 @@ import { mockExchangeAppleAuthorizationCodeOk } from "../../auth/exchange-apple-
 import { mockAppleKeysEndpointOk } from "../../auth/testing";
 import { addDays } from "../../domain/add-days";
 import { generateRecordId } from "../../domain/record-id";
+import { mockCreateEstimationProviderOk } from "../../estimation/durable-object/create-estimation-provider/create-estimation-provider.mock";
+import { recordPhotographedMeal } from "../../estimation/http/testing/record-photographed-meal";
 import { runEstimationAlarm } from "../../estimation/http/testing/run-estimation-alarm";
 import { useFakeClock } from "../../estimation/http/testing/use-fake-clock";
 import { postGoalSetup } from "../../http/goal-setup-routes/testing/post-goal-setup";
@@ -240,6 +242,37 @@ describe("返事を作る", () => {
           ],
         });
       });
+    });
+  });
+
+  describe("AI が記録した食事を調べて答えるとき", () => {
+    beforeEach(async () => {
+      mockCreateEstimationProviderOk();
+      mockCreateConversationProviderOk({
+        classification: "conversation",
+        reply: (_context, { searchMeals }) => {
+          const today = todayInTokyo();
+          const { newestMeals } = searchMeals({
+            days: { firstDay: today, lastDay: today },
+            words: [],
+            slots: [],
+          });
+          return {
+            body: newestMeals.flatMap(({ dishNames }) => dishNames).join("、"),
+            mealIds: [],
+          };
+        },
+      });
+      await recordPhotographedMeal(sessionToken);
+      await runEstimationAlarm(accountId);
+      await sendText({ body: "今日は何を食べた？" });
+      await runEstimationAlarm(accountId);
+    });
+
+    test("その人の記録から探せること", async () => {
+      expect(await pullRecordsOf("ai_utterance")).toEqual([
+        expect.objectContaining({ body: "親子丼、緑茶" }),
+      ]);
     });
   });
 

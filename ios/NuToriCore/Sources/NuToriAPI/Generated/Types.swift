@@ -24,6 +24,11 @@ internal protocol APIProtocol: Sendable {
     /// - Remark: HTTP `GET /v1/sync/changes`.
     /// - Remark: Generated from `#/paths//v1/sync/changes/get(pullSyncChanges)`.
     func pullSyncChanges(_ input: Operations.PullSyncChanges.Input) async throws -> Operations.PullSyncChanges.Output
+    /// 選んだ種類の記録を、最後に変わったのが新しい順に取りに行く
+    ///
+    /// - Remark: HTTP `GET /v1/sync/history`.
+    /// - Remark: Generated from `#/paths//v1/sync/history/get(pullSyncHistory)`.
+    func pullSyncHistory(_ input: Operations.PullSyncHistory.Input) async throws -> Operations.PullSyncHistory.Output
     /// 食事の写真の縮小版を取りに行く
     ///
     /// - Remark: HTTP `GET /v1/meal-photos/{photoId}`.
@@ -145,6 +150,19 @@ extension APIProtocol {
         headers: Operations.PullSyncChanges.Input.Headers = .init()
     ) async throws -> Operations.PullSyncChanges.Output {
         try await pullSyncChanges(Operations.PullSyncChanges.Input(
+            query: query,
+            headers: headers
+        ))
+    }
+    /// 選んだ種類の記録を、最後に変わったのが新しい順に取りに行く
+    ///
+    /// - Remark: HTTP `GET /v1/sync/history`.
+    /// - Remark: Generated from `#/paths//v1/sync/history/get(pullSyncHistory)`.
+    internal func pullSyncHistory(
+        query: Operations.PullSyncHistory.Input.Query,
+        headers: Operations.PullSyncHistory.Input.Headers = .init()
+    ) async throws -> Operations.PullSyncHistory.Output {
+        try await pullSyncHistory(Operations.PullSyncHistory.Input(
             query: query,
             headers: headers
         ))

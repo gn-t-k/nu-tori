@@ -7,7 +7,7 @@ final class EditPersonalNotesUITests: XCTestCase {
     override func setUp() async throws {
         try await super.setUp()
         continueAfterFailure = false
-        app = .launched(account: "signed-in", healthLatestKilograms: nil, timeZone: nil)
+        app = .launched(account: .signedIn, healthLatestKilograms: nil, timeZone: nil)
         app.openAccountScreen()
         attachScreenshot(of: app, named: "「あなたについて覚えること」の行があるアカウントの画面")
         app.buttons["personal-notes-row"].tap()

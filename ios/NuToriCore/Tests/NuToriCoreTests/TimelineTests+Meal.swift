@@ -17,15 +17,9 @@ extension TimelineTests {
                     meal: try .fixture(
                         eatenAt: "2026-09-23T19:40:00+09:00", sentAt: "2026-09-24T08:00:00+09:00"),
                     status: .estimated, recordedOnThisDevice: true)
-                timeline = Timeline(
-                    input: Timeline.Input(
-                        goalRecords: .fixture(), rejectedLines: [], meals: [meal],
-                        notices: [], usualWeighingTime: nil, undelivered: .none,
-                        conversation: .none,
-                        subscriptionNotices: [], reminderGuides: []),
-                    firstDay: CalendarDay(year: 2026, month: 9, day: 23),
-                    today: PlacingMeals.day
-                )
+                timeline = Timeline.fixture(
+                    meals: [meal], firstDay: CalendarDay(year: 2026, month: 9, day: 23),
+                    today: PlacingMeals.day)
             }
 
             @Test("撮った日でなく、送った日にカードを置くこと")
@@ -43,15 +37,8 @@ extension TimelineTests {
                     meal: try .fixture(
                         eatenAt: "2026-09-25T12:10:00+09:00", sentAt: "2026-09-25T12:11:00+09:00"),
                     status: nil, recordedOnThisDevice: true)
-                timeline = Timeline(
-                    input: Timeline.Input(
-                        goalRecords: .fixture(), rejectedLines: [], meals: [meal],
-                        notices: [], usualWeighingTime: nil, undelivered: .none,
-                        conversation: .none,
-                        subscriptionNotices: [], reminderGuides: []),
-                    firstDay: PlacingMeals.day,
-                    today: PlacingMeals.day
-                )
+                timeline = Timeline.fixture(
+                    meals: [meal], firstDay: PlacingMeals.day, today: PlacingMeals.day)
             }
 
             @Test("カードのある先の日まで並べること")
@@ -74,15 +61,9 @@ extension TimelineTests {
                     meal: try .fixture(
                         eatenAt: "2026-09-24T06:00:00+09:00", sentAt: "2026-09-24T12:11:00+09:00"),
                     status: .estimating, recordedOnThisDevice: true)
-                timeline = Timeline(
-                    input: Timeline.Input(
-                        goalRecords: .fixture(weightRecords: [evening, morning]), rejectedLines: [],
-                        meals: [lunch], notices: [], usualWeighingTime: nil, undelivered: .none,
-                        conversation: .none,
-                        subscriptionNotices: [], reminderGuides: []),
-                    firstDay: PlacingMeals.day,
-                    today: PlacingMeals.day
-                )
+                timeline = Timeline.fixture(
+                    goalRecords: .fixture(weightRecords: [evening, morning]), meals: [lunch],
+                    firstDay: PlacingMeals.day, today: PlacingMeals.day)
             }
 
             @Test("体重記録の時刻と、食事の送った時刻の順に並べること")
@@ -112,15 +93,9 @@ extension TimelineTests {
                 dinner = MealCard(
                     meal: try .fixture(eatenAt: "2026-09-24T19:40:00+09:00", sentAt: sentAt),
                     status: nil, recordedOnThisDevice: true)
-                timeline = Timeline(
-                    input: Timeline.Input(
-                        goalRecords: .fixture(), rejectedLines: [],
-                        meals: [dinner, breakfast, lunch], notices: [], usualWeighingTime: nil,
-                        undelivered: .none,
-                        conversation: .none, subscriptionNotices: [], reminderGuides: []),
-                    firstDay: PlacingMeals.day,
-                    today: PlacingMeals.day
-                )
+                timeline = Timeline.fixture(
+                    meals: [dinner, breakfast, lunch], firstDay: PlacingMeals.day,
+                    today: PlacingMeals.day)
             }
 
             @Test("撮った時刻の順に並べること")
@@ -148,16 +123,9 @@ extension TimelineTests {
                 line = RejectedMealLine(
                     meal: try .fixture(
                         eatenAt: "2026-09-24T06:10:00+09:00", sentAt: "2026-09-24T12:11:00+09:00"))
-                timeline = Timeline(
-                    input: Timeline.Input(
-                        goalRecords: .fixture(weightRecords: [morning]),
-                        rejectedLines: [.meal(line)], meals: [before], notices: [],
-                        usualWeighingTime: nil,
-                        undelivered: .none, conversation: .none, subscriptionNotices: [],
-                        reminderGuides: []),
-                    firstDay: PlacingMeals.day,
-                    today: PlacingMeals.day
-                )
+                timeline = Timeline.fixture(
+                    goalRecords: .fixture(weightRecords: [morning]), rejectedLines: [.meal(line)],
+                    meals: [before], firstDay: PlacingMeals.day, today: PlacingMeals.day)
             }
 
             @Test("カードを置いていた位置（送った時刻）に行を置くこと")
@@ -179,16 +147,9 @@ extension TimelineTests {
             }
 
             static func timeline(meals: [MealCard], lines: [RejectedMealLine]) -> Timeline {
-                Timeline(
-                    input: Timeline.Input(
-                        goalRecords: .fixture(),
-                        rejectedLines: lines.map { .meal($0) }, meals: meals, notices: [],
-                        usualWeighingTime: nil,
-                        undelivered: .none, conversation: .none, subscriptionNotices: [],
-                        reminderGuides: []),
-                    firstDay: PlacingMeals.day,
-                    today: PlacingMeals.day
-                )
+                Timeline.fixture(
+                    rejectedLines: lines.map { .meal($0) }, meals: meals,
+                    firstDay: PlacingMeals.day, today: PlacingMeals.day)
             }
 
             @Suite("食事のカードが残っているとき")
@@ -257,15 +218,9 @@ extension TimelineTests {
                 line = RejectedWeightLine(
                     record: try .manual(72.4, at: "2026-09-24T07:12:00+09:00", in: "Asia/Tokyo"),
                     serverHasValue: false)
-                timeline = Timeline(
-                    input: Timeline.Input(
-                        goalRecords: .fixture(), rejectedLines: [.weight(line)],
-                        meals: [lunch], notices: [], usualWeighingTime: nil, undelivered: .none,
-                        conversation: .none,
-                        subscriptionNotices: [], reminderGuides: []),
-                    firstDay: PlacingMeals.day,
-                    today: PlacingMeals.day
-                )
+                timeline = Timeline.fixture(
+                    rejectedLines: [.weight(line)], meals: [lunch], firstDay: PlacingMeals.day,
+                    today: PlacingMeals.day)
             }
 
             @Test("体重の行を、あとに送った食事より前に置くこと")

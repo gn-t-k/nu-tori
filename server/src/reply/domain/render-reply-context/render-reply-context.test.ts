@@ -114,6 +114,10 @@ describe("返事に渡す文脈の文", () => {
       );
     });
 
+    test("送った日時を、年から続けて書くこと", () => {
+      expect(blocks[1]?.text).toContain("\n送った日時: 2026/10/10(土) 13:00\n");
+    });
+
     test("今日の食事の合計を1行にすること", () => {
       expect(blocks[1]?.text).toContain("今日の合計: 650 kcal、P 30.3 g、F 18 g 以上、C 不明");
     });
@@ -156,7 +160,8 @@ describe("返事に渡す文脈の文", () => {
                 number: 1,
                 dishId: mealId,
                 name: "プロテインバー",
-                quantity: { value: 1, unit: "本" },
+                quantity: { value: 1, unit: "本", gramsPerUnit: 45 },
+                isShopPublished: false,
                 ingredients: [],
               },
             ],
@@ -181,13 +186,14 @@ describe("返事に渡す文脈の文", () => {
                 number: 1,
                 dishId: mealId,
                 name: "親子丼",
-                quantity: { value: 0.33, unit: "人前" },
+                quantity: { value: 0.33, unit: "人前", gramsPerUnit: 400 },
+                isShopPublished: false,
                 ingredients: [
                   {
                     number: 2,
                     ingredientId: mealId,
                     name: "ご飯",
-                    quantity: { value: 66.6667, unit: "g" },
+                    quantity: { value: 66.6667, unit: "g", gramsPerUnit: 1 },
                   },
                 ],
               },
@@ -195,7 +201,8 @@ describe("返事に渡す文脈の文", () => {
                 number: 3,
                 dishId: mealId,
                 name: "漬物",
-                quantity: { value: 1, unit: "皿" },
+                quantity: { value: 1, unit: "皿", gramsPerUnit: 30 },
+                isShopPublished: false,
                 ingredients: [],
               },
             ],
@@ -220,6 +227,42 @@ describe("返事に渡す文脈の文", () => {
         ].join("\n"),
       ),
     ).toBe(true);
+  });
+
+  describe("直せる料理に、お店の公表値の料理があるとき", () => {
+    test("その料理に印を付け、大きさの違いは名前を、一緒に伝えられた量も直すことを、一覧の終わりに添えること", () => {
+      const text = renderReplyContext({
+        ...context,
+        structuredValues: {
+          ...context.structuredValues,
+          correctableMeals: [
+            {
+              mealId,
+              day: "today",
+              eatenAt: "2026-10-10T12:20",
+              dishes: [
+                {
+                  number: 1,
+                  dishId: mealId,
+                  name: "見本丼 並盛（見本屋）",
+                  quantity: { value: 1, unit: "食", gramsPerUnit: 0 },
+                  isShopPublished: true,
+                  ingredients: [],
+                },
+              ],
+              dishVersions: [
+                { dishId: mealId, version: 1 },
+                { dishId: mealId, version: 1 },
+              ],
+            },
+          ],
+        },
+      })[1]?.text;
+
+      expect(text).toMatch(
+        /\n {2}- 1\. 見本丼 並盛（見本屋） 1 食（お店の公表値）\n- 「お店の公表値」と添えた料理の大きさの違い[^\n]*rename[^\n]*\n- [^\n]*rename と量の直しの両方[^\n]*\n- [^\n]*1食のどれくらいかを尋ねる$/,
+      );
+    });
   });
 
   describe("直せる料理が1つだけの食事があるとき", () => {

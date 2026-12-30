@@ -45,7 +45,7 @@
 合成のコマンド（`screenshots/compose-screenshots-command.ts`）は、生の画面から、掲載用のスクリーンショット（App Store Connect に上げる medium の大きさのものを含む）を書き出す。
 
 - 回し方: `site/` で `node screenshots/compose-screenshots-command.ts <生の画面のフォルダ>`。書き出した画像をコミットし、生の画面はコミットしない
-- 掲載用の生の画面のうち、`meal-correction` は `UndoMealCorrectionsUITests` の「返事と一緒に直った食事」、`meal-feedback` は `AnswerMealFeedbackSettingUITests` の「知りたいことを選んだあとの食後のフィードバック」のスクリーンショットを、その名前で置く。ほかは見本の場面から撮る
+- 掲載用の生の画面のうち、`meal-correction` は `UndoMealCorrectionsUITests` の「返事と一緒に直った食事」、`meal-feedback` は `AnswerMealFeedbackSettingUITests` の「知りたいことを選んだあとの食後のフィードバック」、`amount-question` は `AnswerAmountQuestionUITests` の「ご飯の量を聞く食事のカード」、`usual-dishes` は `WriteTextWithUsualDishUITests` の「いつもの料理を載せて文を書き足した入力欄」、`personal-note-remembered` と `personal-notes` は `RememberFromConversationUITests` の「会話で伝えて覚えた習慣」と「会話から覚えた好みと習慣の一覧」のスクリーンショットを、その名前で置く。ほかは見本の場面から撮る
 - 掲載用は、全部の枚を横に並べた1枚の絵（`screenshots/listing-strip-html.ts`）を1枚ずつ切って作る。1〜3枚目は切れ目をまたいでつながって見えるので、並びを変えない。字と画面は切れ目に掛けない
 - 生の画面を撮り直したら、書き出した絵を見て、`listing-strip-html.ts` の切り出す四角と、食事の時刻を描き直す位置（どちらも 1320×2868 の画面の座標）を合わせ直す。見本の場面の食事はどれも 9:41 なので、並べて見せる食事の時刻だけ朝と昼に描き直している
 - 書き出したら、絵を Artifact に載せて開発者が見る（見た目はテストしない）

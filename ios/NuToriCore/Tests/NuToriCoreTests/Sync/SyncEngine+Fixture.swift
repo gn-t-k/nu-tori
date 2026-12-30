@@ -125,13 +125,19 @@ extension SyncState {
     static func fixture(
         afterSequence: Int = 0,
         hasCompletedInitialPull: Bool = false,
-        readableKinds: Set<RecordKindName> = [.weightRecord]
+        readableKinds: Set<RecordKindName> = [.weightRecord],
+        readingVersion: Int = SyncState.currentReadingVersion,
+        awaitedHistory: SyncState.AwaitedHistory? = nil,
+        completeFrom: String? = nil
     ) -> SyncState {
         SyncState(
             afterSequence: afterSequence,
             hasCompletedInitialPull: hasCompletedInitialPull,
             readableKinds: readableKinds,
-            startedOn: nil
+            startedOn: nil,
+            readingVersion: readingVersion,
+            awaitedHistory: awaitedHistory,
+            completeFrom: completeFrom
         )
     }
 }

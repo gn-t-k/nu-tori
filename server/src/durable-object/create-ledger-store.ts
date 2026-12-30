@@ -1,4 +1,4 @@
-import { and, count, desc, eq, gt, max, sql } from "drizzle-orm";
+import { and, count, desc, eq, gt, inArray, lt, max, sql } from "drizzle-orm";
 import { drizzle, type DrizzleSqliteDODatabase } from "drizzle-orm/durable-sqlite";
 import type { RecordType } from "../domain/record-type";
 import type { SyncClientState } from "../domain/sync-client-state";
@@ -141,6 +141,38 @@ export const createLedgerStore = (storage: DurableObjectStorage): LedgerStore<Re
         .limit(limit)
         .all();
     },
+    findNewestChangePerRecordOfTypes: (recordTypes, beforeSequence, limit) => {
+      const latestSequence = sql<number>`max(${recordChanges.sequence})`;
+      return db
+        .select({
+          sequence: latestSequence,
+          recordType: recordChanges.recordType,
+          recordId: recordChanges.recordId,
+        })
+        .from(recordChanges)
+        .where(inArray(recordChanges.recordType, [...recordTypes]))
+        .groupBy(recordChanges.recordType, recordChanges.recordId)
+        .having(beforeSequence === undefined ? undefined : lt(latestSequence, beforeSequence))
+        .orderBy(desc(latestSequence))
+        .limit(limit)
+        .all();
+    },
+    findNewestSequence: () =>
+      db
+        .select({ newest: max(recordChanges.sequence) })
+        .from(recordChanges)
+        .get()?.newest ?? 0,
+    findLatestReceivedAtOfChangesBefore: (sequence) =>
+      db
+        .select({ receivedAt: max(syncRequestLogs.receivedAt) })
+        .from(syncWriteRecordChanges)
+        .innerJoin(
+          syncWriteReceipts,
+          eq(syncWriteReceipts.id, syncWriteRecordChanges.syncWriteReceiptId),
+        )
+        .innerJoin(syncRequestLogs, eq(syncRequestLogs.id, syncWriteReceipts.syncRequestLogId))
+        .where(lt(syncWriteRecordChanges.recordChangeSequence, sequence))
+        .get()?.receivedAt ?? undefined,
   };
 };
 

@@ -389,7 +389,9 @@ public actor RecordSync {
         _ = await noteToRecordReminderWatch(after: .syncStarting)
         let result: SyncResult
         do {
-            result = try await engine.sync()
+            result = try await engine.sync(beforeAwaitedHistory: {
+                await self.publishFromPending(engine)
+            })
             try Task.checkCancellation()
         } catch is CancellationError {
             throw CancellationError()

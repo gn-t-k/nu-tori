@@ -1,9 +1,11 @@
 import { R } from "@praha/byethrow";
-import { match } from "ts-pattern";
 import type { RecordKindStores } from "../../domain/record-kind-stores";
+import { toLlmAttemptFailure } from "../../domain/to-llm-attempt-failure";
 import type { SentText } from "../../sent-text/domain/sent-text";
 import { buildReplyContext } from "./build-reply-context";
 import type { ConversationProvider, GeneratedReply } from "./conversation-provider";
+import { createReplyLookups } from "./create-reply-lookups";
+import type { ListShopMenu } from "./list-shop-menu";
 import { listReferableMealIds } from "./list-referable-meal-ids";
 import { planMealCorrections } from "./plan-meal-corrections";
 import type { ReplyAttemptOutcome } from "./reply-attempt-outcome";
@@ -11,18 +13,34 @@ import { replyAttemptTimeLimitMs } from "./reply-attempt-time-limit-ms";
 import type { ReplyContext } from "./reply-context";
 
 export const runReplyAttempt = async (
-  provider: ConversationProvider,
-  stores: Parameters<typeof buildReplyContext>[0],
+  {
+    provider,
+    listShopMenu,
+  }: { provider: ConversationProvider; listShopMenu: ListShopMenu | undefined },
+  stores: Parameters<typeof buildReplyContext>[0] & Parameters<typeof createReplyLookups>[0],
   sentText: SentText,
   onText: (text: string) => void,
 ): Promise<ReplyAttemptOutcome> => {
   const context = buildReplyContext(stores, sentText, new Date());
   const generated = await provider.generateReply(
-    { context, onText },
+    {
+      context,
+      lookups: createReplyLookups(
+        stores,
+        sentText,
+        context.structuredValues.daySituation,
+        listShopMenu,
+      ),
+      onText,
+    },
     AbortSignal.timeout(replyAttemptTimeLimitMs),
   );
   if (R.isFailure(generated)) {
-    return toFailedOutcome(generated.error);
+    const { error } = generated;
+    return {
+      ...toLlmAttemptFailure(error, error.cause ?? error),
+      usage: error.name === "LlmCallInvalidResponseError" ? error.usage : undefined,
+    };
   }
   const { body, mealIds, corrections, usage } = generated.value;
   const { correctableMeals = [] } = context.structuredValues;
@@ -38,34 +56,6 @@ export const runReplyAttempt = async (
       }
     : { result: "invalid_response", usage };
 };
-
-type FailedOutcome = Exclude<ReplyAttemptOutcome, { result: "succeeded" }>;
-
-const toFailedOutcome = (
-  error: R.InferFailure<ConversationProvider["generateReply"]>,
-): FailedOutcome =>
-  match(error)
-    .with({ name: "LlmCallError" }, ({ errorType, cause }): FailedOutcome => ({
-      result: "provider_error",
-      usage: undefined,
-      errorType,
-      providerError: cause ?? error,
-    }))
-    .with({ name: "LlmCallBadRequestError" }, ({ errorType, cause }): FailedOutcome => ({
-      result: "bad_request",
-      usage: undefined,
-      errorType,
-      providerError: cause ?? error,
-    }))
-    .with({ name: "LlmCallTimedOutError" }, (): FailedOutcome => ({
-      result: "timed_out",
-      usage: undefined,
-    }))
-    .with({ name: "LlmCallInvalidResponseError" }, ({ usage }): FailedOutcome => ({
-      result: "invalid_response",
-      usage,
-    }))
-    .exhaustive();
 
 // 指し示せるのは、文脈で ID を付けた食事のうち、作り終えた時点で在る食事だけ（#419 の設計判断 30）
 const isValidReply = (

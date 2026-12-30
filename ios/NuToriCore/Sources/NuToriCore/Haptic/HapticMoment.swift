@@ -20,23 +20,7 @@ public enum HapticMoment: Sendable {
     }
 
     public init?(_ edit: UserEdit, outcome: UserEdit.Outcome) {
-        guard case .written = outcome else { return nil }
-        switch edit {
-        case .saveWeight, .recordPhotoMeals, .recordUsualDishMeal,
-            .correctMealTime, .deleteMeal, .addDish, .renameDish, .correctDishQuantity,
-            .correctIngredientQuantity, .enterIngredient, .estimateIngredient, .deleteIngredient,
-            .deleteDish,
-            .sendText, .resendAsConversation, .addPersonalNote, .rewritePersonalNote,
-            .deletePersonalNote, .answerPersonalNoteQuestion(_, remembers: true),
-            .undoPersonalNoteChange, .undoMealCorrections, .answerAmountQuestion,
-            .answerMealFeedbackQuestion(.interest):
-            self = .recordWritten
-        case .resendReply, .retryMealEstimation, .setShowsMealFeedback,
-            .setRemembersFromConversation,
-            .setRemembersHealthConditions, .setRemindsMeals, .setRemindsWeight,
-            .answerMealFeedbackQuestion(.nothing),
-            .answerPersonalNoteQuestion(_, remembers: false), .answerMissingMealQuestion:
-            return nil
-        }
+        guard case .written = outcome, edit.changesRecords else { return nil }
+        self = .recordWritten
     }
 }

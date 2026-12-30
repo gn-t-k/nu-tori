@@ -1,6 +1,8 @@
 import { normalizeName } from "../normalize-name";
-import type { SourceCell, SourcePage } from "../source-page";
+import { normalizeUnits } from "../normalize-units";
+import type { SourceCell } from "../source-page";
 import type { SourceLine } from "../to-source-lines";
+import { findVitaminHeadings, replaceCovered } from "./find-vitamin-headings";
 import { isNutrientName, spellOutNutrient } from "./heading-words";
 import { toLabel } from "./to-label";
 
@@ -20,8 +22,13 @@ export type LineIndex = {
 
 export const indexLines = (sourceLines: readonly SourceLine[]): LineIndex => {
   const lines = [...Map.groupBy(sourceLines, ({ page }) => page)]
-    .flatMap(([page, pageLines]) => {
-      const textCellsOnPage = listTextCells(page, pageLines);
+    .flatMap(([page, writtenLines]) => {
+      const vitaminHeadings = findVitaminHeadings(writtenLines);
+      const pageLines = writtenLines.map((line) => ({
+        ...line,
+        cells: replaceCovered(line.cells, vitaminHeadings),
+      }));
+      const textCellsOnPage = listTextCells(replaceCovered(page.cells, vitaminHeadings), pageLines);
       const listTextCellsNearColumn = createColumnFinder(textCellsOnPage);
       return pageLines.map((line) => ({ ...line, textCellsOnPage, listTextCellsNearColumn }));
     })
@@ -57,7 +64,10 @@ const createColumnFinder = (
   };
 };
 
-const listTextCells = ({ cells }: SourcePage, lines: readonly SourceLine[]): SourceCell[] => {
+const listTextCells = (
+  cells: readonly SourceCell[],
+  lines: readonly SourceLine[],
+): SourceCell[] => {
   const values = new Set(
     lines
       .filter((line) => line.cells.some(isNumberCell))
@@ -66,14 +76,17 @@ const listTextCells = ({ cells }: SourcePage, lines: readonly SourceLine[]): Sou
   return spellOutHeadings(
     cells
       .filter((cell) => !values.has(cell))
-      .map((cell) => ({ ...cell, text: normalizeName(cell.text) }))
+      .map((cell) => ({ ...cell, text: normalizeName(normalizeUnits(cell.text)) }))
       .filter(({ text }) => !/^[\d,.円―\-●▲△○]*$|\dkcal/u.test(text))
       .toSorted((a, b) => a.y - b.y || a.x - b.x),
   );
 };
 
-export const isValueWithUnit = ({ text }: SourceCell): boolean =>
-  /^[\d,.]+\s*(?:m?g|μg|ml|%)$/iu.test(text.normalize("NFKC").trim());
+export const isValueCell = (cell: SourceCell): boolean =>
+  isNumberCell(cell) || isValueWithUnit(cell);
+
+const isValueWithUnit = ({ text }: SourceCell): boolean =>
+  /^[\d,.]+\s*(?:m?g|μg|ml|%)$/iu.test(normalizeUnits(text).trim());
 
 // 「たれ・塩」のような味の見出しと分けるため、同じ行にほかの栄養の見出しがあるときだけ、略した名前を直す
 const spellOutHeadings = (cells: readonly SourceCell[]): SourceCell[] => {
@@ -83,7 +96,10 @@ const spellOutHeadings = (cells: readonly SourceCell[]): SourceCell[] => {
     const isBesideNutrient = (): boolean =>
       spelled.some(
         ({ text, y }) =>
-          text !== full.text && Math.abs(y - cell.y) < cell.height && isNutrientName(text),
+          text !== full.text &&
+          !text.startsWith("ビタミン") &&
+          Math.abs(y - cell.y) < cell.height &&
+          isNutrientName(text),
       );
     return full.text !== cell.text && isBesideNutrient() ? full : cell;
   });
@@ -93,7 +109,7 @@ export const readNumbers = (text: string): number[] =>
   (withoutDigitSeparators(text).match(/(?<![-−][\d.]*)\d+(?:\.\d+)?/gu) ?? []).map(Number);
 
 export const withoutDigitSeparators = (text: string): string =>
-  text.normalize("NFKC").replaceAll(/(\d),(?=\d{3}(?!\d))/gu, "$1");
+  normalizeUnits(text).replaceAll(/(\d),(?=\d{3}(?!\d))/gu, "$1");
 
 export const joinCells = (cells: readonly SourceCell[]): string =>
   cells.map(({ text }) => text).join(" ");
@@ -102,7 +118,10 @@ export const findNumberCells = (cells: readonly SourceCell[], number: number): S
   cells.filter((cell) => readPlainNumber(cell) === number);
 
 export const hasKcalUnit = (cell: SourceCell): boolean =>
-  isNumberCell(cell) && /kcal/iu.test(cell.text.normalize("NFKC"));
+  isNumberCell(cell) && /kcal/iu.test(normalizeUnits(cell.text));
+
+export const isDash = ({ text }: Pick<SourceCell, "text">): boolean =>
+  /^[-−‐–—―ー]+$/u.test(text.trim());
 
 export const isNumberCell = (cell: SourceCell): boolean => readPlainNumber(cell) !== undefined;
 

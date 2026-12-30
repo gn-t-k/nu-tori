@@ -62,6 +62,8 @@
                     return (HTTPResponse(status: .badRequest), nil)
                 }
                 return try json(.ok, try await pull(request))
+            case Operations.PullSyncHistory.id:
+                return try json(.ok, try pullHistory(request))
             case Operations.PreviewGoalSetup.id, Operations.ProposeGoals.id,
                 Operations.AssessCustomTargetWeight.id, Operations.DecideGoal.id:
                 return try await respondToGoalSetup(operationID: operationID, body: body)
@@ -80,6 +82,7 @@
             public let startedOn: String
             public let connection: Connection
             public let pull: Pull
+            public let historyPageSize: Int
             public let writePolicies: [String: WritePolicy]
             public let accountDeletion: AccountDeletion
             public let estimatedDishes: @Sendable (UUID) -> [SyncChange]
@@ -104,6 +107,7 @@
                 startedOn: String,
                 connection: Connection = .online,
                 pull: Pull = .answers,
+                historyPageSize: Int = 500,
                 writePolicies: [String: WritePolicy] = [:],
                 accountDeletion: AccountDeletion = .deletes,
                 estimatedDishes: @escaping @Sendable (UUID) -> [SyncChange] = { _ in [] },
@@ -136,6 +140,7 @@
                 self.startedOn = startedOn
                 self.connection = connection
                 self.pull = pull
+                self.historyPageSize = historyPageSize
                 self.writePolicies = writePolicies
                 self.accountDeletion = accountDeletion
                 self.estimatedDishes = estimatedDishes
@@ -291,6 +296,24 @@
             }
         }
 
+        private func pullHistory(_ request: HTTPRequest) throws
+            -> Operations.PullSyncHistory.Output.Ok.Body.JsonPayload
+        {
+            let kinds = Self.queryValues(request, "kinds")
+            let before = Self.query(request, "beforeSequence").flatMap(Int.init) ?? .max
+            let entries = ledger.withLock { $0.history(of: kinds, before: before) }
+            let page = entries.prefix(scenario.historyPageSize)
+            return .init(
+                changes: try page.map {
+                    try Components.Schemas.SyncChange($0.change, sequence: $0.sequence)
+                },
+                nextBeforeSequence: page.count < entries.count ? page.last?.sequence : nil,
+                newestSequence: ledger.withLock { $0.newestSequence },
+                completeFrom: nil,
+                startedOn: scenario.startedOn
+            )
+        }
+
         private static func afterSequence(of request: HTTPRequest) -> Int {
             query(request, "afterSequence").flatMap(Int.init) ?? 0
         }
@@ -301,6 +324,11 @@
 
         private static func query(_ request: HTTPRequest, _ name: String) -> String? {
             URLComponents(string: request.path ?? "")?.queryItems?.first { $0.name == name }?.value
+        }
+
+        private static func queryValues(_ request: HTTPRequest, _ name: String) -> [String] {
+            (URLComponents(string: request.path ?? "")?.queryItems ?? [])
+                .filter { $0.name == name }.compactMap(\.value)
         }
 
         func record(_ changes: [SyncChange]) {
@@ -327,7 +355,7 @@
         }
 
         private struct Ledger {
-            private var sequence = 0
+            private(set) var newestSequence = 0
             private var entries: [RecordKey: Entry] = [:]
             private var estimatingMeals: [EstimatingMeal] = []
             private var eatenAtCorrectedMealIds: Set<UUID> = []
@@ -373,8 +401,8 @@
             }
 
             mutating func put(_ change: SyncChange) {
-                sequence += 1
-                entries[change.recordKey] = Entry(sequence: sequence, change: change)
+                newestSequence += 1
+                entries[change.recordKey] = Entry(sequence: newestSequence, change: change)
                 if case .mealFeedback(let feedback) = change, feedback.asksSetting {
                     hasAskedMealFeedbackSetting = true
                 }
@@ -383,6 +411,13 @@
             func current(of key: RecordKey) -> SyncWriteResult.Current {
                 guard let change = entries[key]?.change else { return .absent }
                 return change.isDeletion ? .deleted(change) : .value(change)
+            }
+
+            func history(of kinds: [String], before beforeSequence: Int) -> [Entry] {
+                entries.filter {
+                    kinds.contains($0.key.kind.rawValue) && $0.value.sequence < beforeSequence
+                }
+                .map(\.value).sorted { $0.sequence > $1.sequence }
             }
 
             mutating func pull(after afterSequence: Int, scenario: Scenario) -> [Entry] {

@@ -14,6 +14,7 @@ export type CorrectableDish = {
   dishId: RecordId;
   name: string;
   quantity: CorrectableQuantity;
+  isShopPublished: boolean;
   ingredients: readonly CorrectableIngredient[];
 };
 
@@ -24,4 +25,4 @@ export type CorrectableIngredient = {
   quantity: CorrectableQuantity;
 };
 
-export type CorrectableQuantity = { value: number; unit: string };
+export type CorrectableQuantity = { value: number; unit: string; gramsPerUnit: number };

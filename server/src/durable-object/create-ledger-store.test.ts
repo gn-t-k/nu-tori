@@ -153,5 +153,83 @@ describe("帳簿の置き場", () => {
         { sequence: 2, recordType: "account_settings", recordId: settings1 },
       ]);
     });
+
+    test("選んだ種類だけを、最後の変更が新しい順に読むこと", async () => {
+      const read = await withStore(seed, (store) => ({
+        both: store.findNewestChangePerRecordOfTypes(
+          ["weight_record", "account_settings"],
+          undefined,
+          10,
+        ),
+        one: store.findNewestChangePerRecordOfTypes(["account_settings"], undefined, 10),
+        none: store.findNewestChangePerRecordOfTypes([], undefined, 10),
+      }));
+      expect(read).toEqual({
+        both: [
+          { sequence: 3, recordType: "weight_record", recordId: weight1 },
+          { sequence: 2, recordType: "account_settings", recordId: settings1 },
+        ],
+        one: [{ sequence: 2, recordType: "account_settings", recordId: settings1 }],
+        none: [],
+      });
+    });
+
+    test("指定した番号より前に最後の変更がある記録だけを読み、あとで変わった記録の古い変更を返さないこと", async () => {
+      const changes = await withStore(seed, (store) =>
+        store.findNewestChangePerRecordOfTypes(["weight_record", "account_settings"], 3, 10),
+      );
+      expect(changes).toEqual([
+        { sequence: 2, recordType: "account_settings", recordId: settings1 },
+      ]);
+    });
+
+    test("いちばん新しい通し番号を読むこと", async () => {
+      expect(await withStore(seed, (store) => store.findNewestSequence())).toBe(3);
+    });
+  });
+
+  describe("変更が1つも無いとき", () => {
+    test("いちばん新しい通し番号を 0 と読むこと", async () => {
+      expect(
+        await withStore(
+          async () => {},
+          (store) => store.findNewestSequence(),
+        ),
+      ).toBe(0);
+    });
+  });
+
+  describe("書き込みによる変更のあいだに、書き込みによらない変更があるとき", () => {
+    let seed: Seed;
+    beforeEach(() => {
+      seed = async (factory) => {
+        const writeAt = async (sequence: number, receivedAt: string) => {
+          const log = await factory.syncRequestLogs.create({ receivedAt: new Date(receivedAt) });
+          await factory.syncPushLogs.create({ syncRequestLogId: log.id });
+          const receipt = await factory.syncWriteReceipts.create({ syncRequestLogId: log.id });
+          await factory.recordChanges.create({ sequence });
+          await factory.syncWriteRecordChanges.create({
+            recordChangeSequence: sequence,
+            syncWriteReceiptId: receipt.id,
+          });
+        };
+        await writeAt(1, "2026-06-01T12:00:00.000Z");
+        await factory.recordChanges.create({ sequence: 2 });
+        await writeAt(3, "2026-06-03T12:00:00.000Z");
+        await writeAt(4, "2026-06-02T12:00:00.000Z");
+      };
+    });
+
+    test("指定した番号より前の書き込みのうち、いちばん遅く届いた時刻を読むこと", async () => {
+      const read = await withStore(seed, (store) =>
+        [1, 2, 4, 5].map((sequence) => store.findLatestReceivedAtOfChangesBefore(sequence)),
+      );
+      expect(read).toEqual([
+        undefined,
+        new Date("2026-06-01T12:00:00.000Z"),
+        new Date("2026-06-03T12:00:00.000Z"),
+        new Date("2026-06-03T12:00:00.000Z"),
+      ]);
+    });
   });
 });

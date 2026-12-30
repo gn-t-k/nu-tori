@@ -37,18 +37,21 @@ jobs:
   ios-ui-test:
     if: inputs.target != 'ios-screenshots' && inputs.target != 'ios-preview-video'
     runs-on: xcode-27
-    timeout-minutes: 130
-    outputs:
-      artifact-url: ${{ steps.upload.outputs.artifact-url }}
-      failures: ${{ steps.report.outputs.failures }}
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: ${{ fromJSON(inputs.only && '["1/1"]' || '["1/2", "2/2"]') }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - run: |
           args=()
           for class in $ONLY; do args+=(--only "$class"); done
+          [ -n "$ONLY" ] || args+=(--shard "$SHARD")
           scripts/check ios-ui-test "${args[@]}"
         env:
           ONLY: ${{ inputs.only }}
+          SHARD: ${{ matrix.shard }}
       - name: スクリーンショットを書き出す
         if: success() || failure()
         continue-on-error: true
@@ -60,8 +63,7 @@ jobs:
           fi
           mkdir -p ios/.build/report/attachments
           xcrun xcresulttool export attachments --path "$results" --output-path ios/.build/report/attachments
-      - id: report
-        name: 失敗の要約を書き出す
+      - name: 失敗の要約を書き出す
         if: failure()
         run: |
           results=ios/.build/NuTori.xcresult
@@ -72,12 +74,11 @@ jobs:
             tee ios/.build/report/failures.txt >> "$GITHUB_STEP_SUMMARY"
           jq -c '[.testFailures[]? | {test: .testIdentifierString, text: .failureText}]
             | group_by(.test) | map({test: .[0].test, texts: map(.text)})' ios/.build/report/summary.json |
-            sed 's/^/failures=/' >> "$GITHUB_OUTPUT"
-      - id: upload
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+            tee ios/.build/report/failures.json
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: success() || failure()
         with:
-          name: ios-ui-test-report
+          name: ios-ui-test-report-${{ strategy.job-index }}
           path: ios/.build/report
           retention-days: 3
 
@@ -123,9 +124,15 @@ jobs:
     env:
       GH_TOKEN: ${{ github.token }}
       RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
-      REPORT: ${{ needs.ios-ui-test.outputs.artifact-url || '無い（UI テストの前に止まったので、ログを見る）' }}
       TITLE: main の ios-ui-test が落ちている
     steps:
+      - run: mkdir -p reports
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        if: needs.ios-ui-test.result == 'failure'
+        continue-on-error: true
+        with:
+          pattern: ios-ui-test-report-*
+          path: reports
       - id: open-issues
         name: 開いている Issue を探す
         env:
@@ -148,7 +155,6 @@ jobs:
         if: needs.ios-ui-test.result == 'failure'
         env:
           ISSUES: ${{ steps.open-issues.outputs.issues }}
-          FAILURES: ${{ needs.ios-ui-test.outputs.failures }}
           TEST_TITLE_PREFIX: "${{ env.TITLE }}: "
         run: |
           comment_on_or_create_issue() {
@@ -162,21 +168,21 @@ jobs:
           }
           comment_on_issue() {
             local number="$1" details="$2" body
-            body="$(printf 'また落ちた: %s\n失敗の要約とスクリーンショット: %s\n%s' "$RUN_URL" "$REPORT" "$details")"
+            body="$(printf 'また落ちた: %s\n失敗の要約とスクリーンショット: %s\n%s' "$RUN_URL" "$RUN_URL#artifacts" "$details")"
             gh api "repos/$GITHUB_REPOSITORY/issues/$number/comments" -f body="$body" > /dev/null
           }
           create_issue() {
             local title="$1" details="$2" body number
             body="$(printf '%s\n\n- 落ちた回: %s\n- 失敗の要約とスクリーンショット: %s\n%s\n\n%s' \
               'main の ios-ui-test（パッケージのテスト、アプリのビルド、UI テスト）が落ちた。次の PR より先に直す。' \
-              "$RUN_URL" "$REPORT" "$details" \
+              "$RUN_URL" "$RUN_URL#artifacts" "$details" \
               'main で ios-ui-test が緑に戻ると、ワークフローがこの Issue を閉じる。')"
             number="$(gh api "repos/$GITHUB_REPOSITORY/issues" -f title="$title" -f body="$body" -f "labels[]=ready-for-agent" -f "labels[]=bug" --jq .number)"
             # GITHUB_TOKEN で立てた Issue は lock-conversations.yml を起こさないので、ここでロックする
             gh api --method PUT "repos/$GITHUB_REPOSITORY/issues/$number/lock" > /dev/null
           }
 
-          failures="${FAILURES:-[]}"
+          failures="$(find reports -name failures.json -exec cat {} + | jq -sc 'add // []')"
           if [ "$(jq length <<< "$failures")" -eq 0 ]; then
             comment_on_or_create_issue "$TITLE" ""
             exit 0

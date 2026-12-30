@@ -21,7 +21,8 @@ struct RecordSyncBackgroundRefreshTests {
                     afterSequence: 0,
                     hasCompletedInitialPull: true,
                     readableKinds: AppRecordKinds.registry.names,
-                    startedOn: TimelineDayText.startedOn(for: clock.today())
+                    startedOn: TimelineDayText.startedOn(for: clock.today()), awaitedHistory: nil,
+                    completeFrom: nil
                 ))
             runtime = try makeRuntime(store: store, clock: clock)
         }

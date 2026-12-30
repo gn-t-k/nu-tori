@@ -10,6 +10,9 @@ nonisolated final class CachedSyncState {
     var readableKinds: [String]
     var startedOn: String?
     var readingVersion: Int = 0
+    var awaitedHistoryKinds: [String] = []
+    var awaitedHistoryBeforeSequence: Int?
+    var completeFrom: String?
 
     init(_ state: SyncState) {
         singletonKey = Self.onlyKey
@@ -23,9 +26,11 @@ nonisolated final class CachedSyncState {
         SyncState(
             afterSequence: afterSequence,
             hasCompletedInitialPull: hasCompletedInitialPull,
-            readableKinds: Set(readableKinds.compactMap(RecordKindName.init(rawValue:))),
+            readableKinds: Self.kinds(named: readableKinds),
             startedOn: startedOn,
-            readingVersion: readingVersion
+            readingVersion: readingVersion,
+            awaitedHistory: awaitedHistory(),
+            completeFrom: completeFrom
         )
     }
 
@@ -35,6 +40,20 @@ nonisolated final class CachedSyncState {
         readableKinds = Self.names(of: state.readableKinds)
         startedOn = state.startedOn
         readingVersion = state.readingVersion
+        awaitedHistoryKinds = Self.names(of: state.awaitedHistory?.kinds ?? [])
+        awaitedHistoryBeforeSequence = state.awaitedHistory?.beforeSequence
+        completeFrom = state.completeFrom
+    }
+
+    private func awaitedHistory() -> SyncState.AwaitedHistory? {
+        guard !awaitedHistoryKinds.isEmpty else { return nil }
+        return SyncState.AwaitedHistory(
+            kinds: Self.kinds(named: awaitedHistoryKinds),
+            beforeSequence: awaitedHistoryBeforeSequence)
+    }
+
+    private static func kinds(named names: [String]) -> Set<RecordKindName> {
+        Set(names.compactMap(RecordKindName.init(rawValue:)))
     }
 
     private static func names(of kinds: Set<RecordKindName>) -> [String] {

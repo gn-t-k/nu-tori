@@ -12,9 +12,10 @@ import type {
   MealCaption,
 } from "../../domain/estimation-provider";
 import { foodCompositionQuerySection } from "./food-composition-query-section";
-import { identifiedDishSchema } from "./identified-dish-schema";
+import { identifiedDishSchema, identifiedShopDishSchema } from "./identified-dish-schema";
 import { personalNotesSection } from "./personal-notes-section";
 import { requestStructuredOutput } from "./request-structured-output";
+import { shopItemSection } from "./shop-item-section";
 import { toIdentifiedDishes } from "./to-identified-dishes";
 
 export const identifyDishes = async (
@@ -22,6 +23,7 @@ export const identifyDishes = async (
   userId: string,
   request: Omit<Parameters<EstimationProvider["identifyDishes"]>[0], "target"> & {
     target: Exclude<IdentificationTarget, { type: "ingredient" }>;
+    asksShopItem?: boolean;
   },
   signal: AbortSignal,
 ): R.ResultAsync<
@@ -29,8 +31,9 @@ export const identifyDishes = async (
   R.InferFailure<EstimationProvider["identifyDishes"]>
 > => {
   const timeLimitMs = 90_000;
+  const asksShopItem = request.asksShopItem === true && request.target.type === "dish";
   const call = {
-    system,
+    system: asksShopItem ? `${system}\n\n${shopItemSection("料理の名前")}` : system,
     content: [
       ...request.photos.map((photo): Anthropic.ImageBlockParam => ({
         type: "image",
@@ -59,7 +62,11 @@ export const identifyDishes = async (
   const split = request.target.type === "meal" ? request.target.caption?.split : undefined;
   const requested =
     split === undefined
-      ? await requestStructuredOutput(client, { ...call, schema: identifiedDishesSchema }, signal)
+      ? await requestStructuredOutput(
+          client,
+          { ...call, schema: asksShopItem ? identifiedShopDishesSchema : identifiedDishesSchema },
+          signal,
+        )
       : R.pipe(
           await requestStructuredOutput(client, { ...call, schema: splitMealDishesSchema }, signal),
           R.map(({ output, usage }) => ({ output: takeDishesOfThisMeal(output, split), usage })),
@@ -148,6 +155,8 @@ const toReestimationInstruction = (
   ].join("\n");
 
 const identifiedDishesSchema = z.object({ dishes: z.array(identifiedDishSchema) });
+
+const identifiedShopDishesSchema = z.object({ dishes: z.array(identifiedShopDishSchema) });
 
 const splitMealDishesSchema = z.object({
   dishes: z.array(

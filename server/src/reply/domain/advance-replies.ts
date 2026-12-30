@@ -1,12 +1,13 @@
+import { concludeLlmAttempt } from "../../domain/conclude-llm-attempt";
+import type { LlmAttemptConclusion } from "../../domain/llm-attempt-conclusion";
 import type { RecordChangeWriter } from "../../domain/record-change-writer";
 import type { RecordKindStores } from "../../domain/record-kind-stores";
 import type { UsageEvent } from "../../domain/usage-event";
 import { type BegunReplyAttempt, beginReplyAttempts } from "./begin-reply-attempts";
-import { concludeReplyAttempt } from "./conclude-reply-attempt";
 import type { ReplyWatchers } from "./create-reply-watchers";
 import type { ConversationProvider } from "./conversation-provider";
+import type { ListShopMenu } from "./list-shop-menu";
 import { recordReplyAttemptOutcome } from "./record-reply-attempt-outcome";
-import type { ReplyAttemptConclusion } from "./reply-attempt";
 import type { ReplyAttemptOutcome } from "./reply-attempt-outcome";
 import { runReplyAttempt } from "./run-reply-attempt";
 
@@ -14,7 +15,12 @@ import { runReplyAttempt } from "./run-reply-attempt";
 export const advanceReplies = async (
   writeRecordChanges: RecordChangeWriter,
   stores: RecordKindStores,
-  deps: { provider: ConversationProvider; armAlarm: () => Promise<void>; watchers: ReplyWatchers },
+  deps: {
+    provider: ConversationProvider;
+    listShopMenu: ListShopMenu | undefined;
+    armAlarm: () => Promise<void>;
+    watchers: ReplyWatchers;
+  },
   now: Date,
 ): Promise<{
   usageEvents: UsageEvent[];
@@ -34,7 +40,7 @@ export const advanceReplies = async (
   for (const attempt of begun.attempts) {
     const sentTextId = attempt.sentText.id;
     try {
-      const outcome = await runReplyAttempt(deps.provider, stores, attempt.sentText, (text) =>
+      const outcome = await runReplyAttempt(deps, stores, attempt.sentText, (text) =>
         deps.watchers.appendText(sentTextId, text),
       );
       const ended = endReplyAttempt(writeRecordChanges, stores, deps.watchers, attempt, outcome);
@@ -55,7 +61,7 @@ export const advanceReplies = async (
   };
 };
 
-type ReplyAttemptReport = ReplyAttemptConclusion | { result: undefined };
+type ReplyAttemptReport = LlmAttemptConclusion | { result: undefined };
 
 const endReplyAttempt = (
   writeRecordChanges: RecordChangeWriter,
@@ -63,7 +69,7 @@ const endReplyAttempt = (
   watchers: ReplyWatchers,
   attempt: BegunReplyAttempt,
   outcome: ReplyAttemptOutcome,
-): ReturnType<typeof concludeReplyAttempt> & { usageEvents: UsageEvent[] } => {
+): ReturnType<typeof concludeLlmAttempt> & { usageEvents: UsageEvent[] } => {
   const { recordedOutcome, usageEvents } = recordReplyAttemptOutcome(
     writeRecordChanges,
     stores,
@@ -73,5 +79,5 @@ const endReplyAttempt = (
   );
   watchers.endAttempt(attempt.sentText.id, recordedOutcome.result === "succeeded");
   watchers.refresh(stores);
-  return { ...concludeReplyAttempt(recordedOutcome), usageEvents };
+  return { ...concludeLlmAttempt(recordedOutcome), usageEvents };
 };

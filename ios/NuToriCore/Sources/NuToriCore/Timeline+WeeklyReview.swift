@@ -6,15 +6,16 @@ extension Timeline {
         let changeNotice: DailyGuideChangeNotice?
         let missingMealQuestion: MissingMealQuestion?
         let day: CalendarDay
+        var asksForRating = false
     }
 
     static func weeklyReviewItems(
-        input: Input, firstDay: CalendarDay, ring: (CalendarDay) -> DayRing
+        input: Input, firstDay: CalendarDay, mealDays: [CalendarDay],
+        ring: (CalendarDay) -> DayRing
     ) -> [WeeklyReviewItems] {
         let weightRecordDays = input.goalRecords.weightRecords.map(\.day)
-        return Dictionary(grouping: input.goalRecords.weeklyReviews, by: \.reviewedAt).values
-            .compactMap {
-                reviews in
+        var items = Dictionary(grouping: input.goalRecords.weeklyReviews, by: \.reviewedAt).values
+            .compactMap { reviews -> WeeklyReviewItems? in
                 let batch = reviews.sorted { $0.effectiveDay < $1.effectiveDay }
                 guard let latest = batch.last else { return nil }
                 let monday = latest.effectiveDay.advanced(by: -7)
@@ -44,6 +45,16 @@ extension Timeline {
                     day: max(
                         CalendarDay(containing: latest.reviewedAt, in: latest.timeZone), firstDay))
             }
+            .sorted { $0.card.review.effectiveDay < $1.card.review.effectiveDay }
+        if input.hasAllRecords,
+            let index = items.firstIndex(where: {
+                AppStoreRatingGuide.isDue(
+                    at: $0.card.review, firstDay: firstDay, mealDays: mealDays)
+            })
+        {
+            items[index].asksForRating = true
+        }
+        return items
     }
 
     private static func changeNotice(batch: [WeeklyReview], records: GoalRecords)

@@ -8,8 +8,9 @@ import { computeUtcOffsetSeconds } from "../../../domain/compute-utc-offset-seco
 import { findEarliest } from "../../../domain/find-earliest";
 import { formatLocalDateTime } from "../../../domain/format-local-date-time";
 import { computeNutrientTotal } from "../../../ingredient/domain/compute-nutrient-total";
-import type { Ingredient } from "../../../ingredient/domain/ingredient";
+import { markIncomplete } from "../../../ingredient/domain/mark-incomplete";
 import type { NutrientAmount } from "../../../ingredient/domain/nutrient-amount";
+import { computeMealsNutrientTotal } from "../../../meal/domain/compute-meals-nutrient-total";
 import { formatEatenAt } from "../../../meal/domain/format-eaten-at";
 import type { MealContents } from "../../../meal/domain/meal-contents";
 import { type RecentMealDay, selectRecentMeals } from "../../../meal/domain/select-recent-meals";
@@ -188,10 +189,10 @@ const assembleStructuredValues = (
           dish.quantity === undefined
             ? undefined
             : { value: dish.quantity.value, unit: dish.quantity.unit },
-        nutrients: computeNutrients(
-          ingredients,
-          keepsOnlyAddedIngredients ? markIncomplete : undefined,
-        ),
+        nutrients: computeNutrients((nutrient) => {
+          const total = computeNutrientTotal(ingredients, nutrient);
+          return keepsOnlyAddedIngredients ? markIncomplete(total) : total;
+        }),
       })),
     })),
     todayNutrients:
@@ -334,30 +335,26 @@ const assembleLatestWeeklyReview = (
 };
 
 const computeNutrients = (
-  ingredients: readonly Ingredient[],
-  adjust: (amount: NutrientAmount) => NutrientAmount = (amount) => amount,
-): ReplyContextNutrients => {
-  const compute = (nutrient: NutrientName) => adjust(computeNutrientTotal(ingredients, nutrient));
-  return {
-    energyKcal: compute("energy_kcal"),
-    proteinG: compute("protein_g"),
-    fatG: compute("fat_g"),
-    carbohydrateG: compute("carbohydrate_g"),
-    supplementary: {
-      fiber_g: compute("fiber_g"),
-      salt_equivalent_g: compute("salt_equivalent_g"),
-      calcium_mg: compute("calcium_mg"),
-      iron_mg: compute("iron_mg"),
-      potassium_mg: compute("potassium_mg"),
-      magnesium_mg: compute("magnesium_mg"),
-      vitamin_a_ug: compute("vitamin_a_ug"),
-      vitamin_b1_mg: compute("vitamin_b1_mg"),
-      vitamin_b2_mg: compute("vitamin_b2_mg"),
-      vitamin_c_mg: compute("vitamin_c_mg"),
-      vitamin_d_ug: compute("vitamin_d_ug"),
-    },
-  };
-};
+  compute: (nutrient: NutrientName) => NutrientAmount,
+): ReplyContextNutrients => ({
+  energyKcal: compute("energy_kcal"),
+  proteinG: compute("protein_g"),
+  fatG: compute("fat_g"),
+  carbohydrateG: compute("carbohydrate_g"),
+  supplementary: {
+    fiber_g: compute("fiber_g"),
+    salt_equivalent_g: compute("salt_equivalent_g"),
+    calcium_mg: compute("calcium_mg"),
+    iron_mg: compute("iron_mg"),
+    potassium_mg: compute("potassium_mg"),
+    magnesium_mg: compute("magnesium_mg"),
+    vitamin_a_ug: compute("vitamin_a_ug"),
+    vitamin_b1_mg: compute("vitamin_b1_mg"),
+    vitamin_b2_mg: compute("vitamin_b2_mg"),
+    vitamin_c_mg: compute("vitamin_c_mg"),
+    vitamin_d_ug: compute("vitamin_d_ug"),
+  },
+});
 
 const selectDaySituation = ({
   unrecordedSlots,
@@ -382,19 +379,4 @@ const computeTodayNutrients = (
 });
 
 const computeDayNutrients = (meals: readonly MealContents[]): ReplyContextNutrients =>
-  computeNutrients(
-    meals.flatMap(({ dishes }) => dishes.flatMap(({ ingredients }) => ingredients)),
-    meals.every(
-      ({ estimation, dishes }) =>
-        estimation === "settled" &&
-        dishes.every(
-          ({ ingredients, keepsOnlyAddedIngredients }) =>
-            ingredients.length > 0 && !keepsOnlyAddedIngredients,
-        ),
-    )
-      ? undefined
-      : markIncomplete,
-  );
-
-const markIncomplete = (amount: NutrientAmount): NutrientAmount =>
-  amount.type === "exactly" ? { type: "at_least", value: amount.value } : amount;
+  computeNutrients((nutrient) => computeMealsNutrientTotal(meals, nutrient));

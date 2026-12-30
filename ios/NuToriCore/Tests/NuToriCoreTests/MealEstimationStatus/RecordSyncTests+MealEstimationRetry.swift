@@ -132,7 +132,7 @@ extension RecordSyncTests {
                     syncState: SyncState(
                         afterSequence: saved.afterSequence, hasCompletedInitialPull: true,
                         readableKinds: saved.readableKinds, startedOn: saved.startedOn,
-                        readingVersion: 0)))
+                        readingVersion: 0, awaitedHistory: nil, completeFrom: nil)))
 
             _ = try await device.recordSync.sync()
             let afterUpdate = MealEstimationRetry.status(on: device)

@@ -183,34 +183,63 @@ export const createSyncLedger = <
       });
       const found = store.findLatestChangePerRecord(request.afterSequence, changesPerPull + 1);
       const pulled = found.slice(0, changesPerPull);
-      const valuesOfTypes = new Map(
-        [...Map.groupBy(pulled, ({ recordType }) => recordType)].map(([recordType, ofType]) => [
-          recordType,
-          findOwner(recordType, "登録簿に無い種類の変更").findValues?.(
-            ofType.map(({ recordId }) => recordId),
-          ),
-        ]),
-      );
-      const changes = pulled.map((change): LedgerChange<TKindName, TValue> => {
-        const owner = findOwner(change.recordType, "登録簿に無い種類の変更");
-        const value = valuesOfTypes.get(change.recordType)?.get(change.recordId);
-        return {
-          sequence: change.sequence,
-          recordType: owner.name,
-          recordId: change.recordId,
-          current:
-            value === undefined
-              ? readPulledCurrent(owner, change.recordId)
-              : { status: "value", value },
-        };
-      });
       return {
-        changes,
+        changes: readChanges(pulled),
         hasMore: found.length > changesPerPull,
         lastSequence: pulled.at(-1)?.sequence,
         previousRequestReceivedAt,
       };
     });
+
+  const pullHistory = (request: {
+    recordTypes: readonly TKindName[];
+    beforeSequence: number | undefined;
+  }) =>
+    store.transaction(() => {
+      const found = store.findNewestChangePerRecordOfTypes(
+        request.recordTypes,
+        request.beforeSequence,
+        changesPerPull + 1,
+      );
+      const pulled = found.slice(0, changesPerPull);
+      const nextBeforeSequence =
+        found.length > changesPerPull ? pulled.at(-1)?.sequence : undefined;
+      return {
+        changes: readChanges(pulled),
+        nextBeforeSequence,
+        newestSequence: store.findNewestSequence(),
+        restReceivedBy:
+          nextBeforeSequence === undefined
+            ? undefined
+            : store.findLatestReceivedAtOfChangesBefore(nextBeforeSequence),
+      };
+    });
+
+  const readChanges = (
+    pulled: ReturnType<LedgerStore<TRecordType>["findLatestChangePerRecord"]>,
+  ): LedgerChange<TKindName, TValue>[] => {
+    const valuesOfTypes = new Map(
+      [...Map.groupBy(pulled, ({ recordType }) => recordType)].map(([recordType, ofType]) => [
+        recordType,
+        findOwner(recordType, "登録簿に無い種類の変更").findValues?.(
+          ofType.map(({ recordId }) => recordId),
+        ),
+      ]),
+    );
+    return pulled.map((change): LedgerChange<TKindName, TValue> => {
+      const owner = findOwner(change.recordType, "登録簿に無い種類の変更");
+      const value = valuesOfTypes.get(change.recordType)?.get(change.recordId);
+      return {
+        sequence: change.sequence,
+        recordType: owner.name,
+        recordId: change.recordId,
+        current:
+          value === undefined
+            ? readPulledCurrent(owner, change.recordId)
+            : { status: "value", value },
+      };
+    });
+  };
 
   const commitDecision = (
     decision: WriteDecision<TKindName>,
@@ -276,7 +305,7 @@ export const createSyncLedger = <
     return current;
   };
 
-  return { push, appendToCreatingRequest, pull };
+  return { push, appendToCreatingRequest, pull, pullHistory };
 };
 
 export class AppendedWriteRejectedError extends ErrorFactory({

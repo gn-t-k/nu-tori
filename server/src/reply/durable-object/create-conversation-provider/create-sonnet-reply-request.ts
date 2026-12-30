@@ -1,22 +1,29 @@
 import type Anthropic from "@anthropic-ai/sdk";
 import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import type { ReplyContext } from "../../domain/reply-context";
+import type { ReplyLookups } from "../../domain/reply-lookups";
 import { renderReplyContext } from "../../domain/render-reply-context";
-import { replyInstructions, replyInstructionsWithMealCorrections } from "./reply-instructions";
+import { createReplyInstructions } from "./create-reply-instructions";
+import { listReplyTools } from "./run-reply-tool";
 import {
   sonnetReplyOutputSchema,
   sonnetReplyOutputSchemaWithMealCorrections,
 } from "./sonnet-reply-output-schema";
 
-// 窓の塊のあとにキャッシュの印を付け、指示と窓をキャッシュから読ませる（窓は末尾にだけ足していくので、次の返事でも前が同じになる）。
+// 窓の塊のあとにキャッシュの印を付け、ツールと指示と窓をキャッシュから読ませる（窓は末尾にだけ足していくので、次の返事でも前が同じになる）。
 export const createSonnetReplyRequest = (
   context: ReplyContext,
+  lookups: Pick<ReplyLookups, "findShopItems">,
 ): Anthropic.MessageCreateParamsStreaming => ({
   model: "claude-sonnet-5-5",
   max_tokens: 4096,
-  // 思考は明示して切る。Sonnet 5.5 は disabled を受け付けず、between_tools が一番低い（effort が high 以下のときだけ）
-  thinking: { type: "between_tools" },
-  system: showsMealCorrections(context) ? replyInstructionsWithMealCorrections : replyInstructions,
+  // 思考を切ると（between_tools）、ツールを呼ぶ前に決まった形の答えを書き始め、body が空の返事を返すことがある（#1438 の試作で4回中2〜4回）
+  thinking: { type: "adaptive" },
+  tools: listReplyTools(lookups),
+  system: createReplyInstructions({
+    showsMealCorrections: showsMealCorrections(context),
+    looksUpShops: lookups.findShopItems !== undefined,
+  }),
   messages: [
     {
       role: "user",

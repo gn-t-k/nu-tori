@@ -51,6 +51,7 @@ export const readMealsContents = (
           ingredients,
           keepsOnlyAddedIngredients: keepsOnlyAddedIngredients(status, ingredients.length),
           hasFailedEstimation: hasFailedDishEstimation(status),
+          hasFailedReestimation: status?.status === "failed",
         })),
       },
     ];

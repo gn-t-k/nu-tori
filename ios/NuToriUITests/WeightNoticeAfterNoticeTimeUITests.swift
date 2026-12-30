@@ -8,7 +8,7 @@ final class WeightNoticeAfterNoticeTimeUITests: XCTestCase {
         try await super.setUp()
         continueAfterFailure = false
         app = .launched(
-            account: "signed-in", api: "previous-day", healthLatestKilograms: nil,
+            account: .signedIn, api: .previousDay, healthLatestKilograms: nil,
             now: .morningAfterNotice, timeZone: nil)
     }
 

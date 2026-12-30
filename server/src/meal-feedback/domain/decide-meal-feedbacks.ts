@@ -26,7 +26,7 @@ export const decideMealFeedbacks = (
       stores.mealFeedback.insertDecision({
         mealId: meal.id,
         decidedAt: now,
-        topic: writing === undefined ? undefined : (writing.request.priority?.type ?? "interest"),
+        willWrite: writing !== undefined,
       });
       if (writing !== undefined) {
         stores.mealFeedback.insertCall({ id: generateRecordId(), startedAt: now });

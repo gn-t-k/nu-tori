@@ -232,7 +232,7 @@ struct SyncEngineTests {
             func pullsAfterPushing() async throws {
                 _ = try await engine.sync()
 
-                #expect(transport.requests.map(\.request.method) == [.post, .get])
+                #expect(transport.requests.map(\.request.method) == [.post, .get, .get])
                 #expect(try transport.pullQueries[0]["pendingWriteCount"] == "0")
             }
         }
@@ -529,7 +529,7 @@ struct SyncEngineTests {
             let engine: SyncEngine
 
             init() throws {
-                store = try .ok()
+                store = try .ok(state: .fixture())
                 transport = .sync(pullPages: [
                     """
                     {"changes":[{"sequence":1,"kind":"weight_record","recordId":"00000000-0000-4000-8000-0000000000b1",
@@ -707,64 +707,6 @@ struct SyncEngineTests {
                 #expect(store.records.isEmpty)
                 #expect(store.state?.afterSequence == 5)
                 #expect(result.ending == .finished)
-            }
-        }
-
-        @Suite("読める種類が前より増えて、更新して最初に同期するとき")
-        struct NewReadableKinds {
-            let store: SyncBoxMock<RecordCacheMock>
-            let transport: ClientTransportMock
-            let engine: SyncEngine
-            let cached: WeightRecord
-
-            init() throws {
-                cached = try .manual(72.4, at: "2026-09-24T07:12:00+09:00", in: "Asia/Tokyo")
-                store = try .ok(
-                    records: [cached],
-                    state: .fixture(
-                        afterSequence: 42, hasCompletedInitialPull: true,
-                        readableKinds: [.weightRecord])
-                )
-                transport = .sync()
-                engine = .fixture(
-                    store: store, transport: transport,
-                    readableKinds: [.accountSettings, .weightRecord])
-            }
-
-            @Test("通し番号を最初に戻して取り直し、キャッシュは捨てず、初回の取得を終えた印は戻さないこと")
-            func restartsFromTheBeginning() async throws {
-                _ = try await engine.sync()
-
-                #expect(try transport.pullQueries.map { $0["afterSequence"] } == ["0"])
-                #expect(store.records[cached.id] == cached)
-                #expect(store.state?.hasCompletedInitialPull == true)
-                #expect(store.state?.readableKinds == [.accountSettings, .weightRecord])
-            }
-        }
-
-        @Suite("2つの種類を同時に読めるようになって、更新して最初に同期するとき")
-        struct TwoNewReadableKinds {
-            let store: SyncBoxMock<RecordCacheMock>
-            let transport: ClientTransportMock
-            let engine: SyncEngine
-
-            init() throws {
-                store = try .ok(
-                    state: .fixture(
-                        afterSequence: 42, hasCompletedInitialPull: true, readableKinds: [])
-                )
-                transport = .sync()
-                engine = .fixture(
-                    store: store, transport: transport,
-                    readableKinds: [.accountSettings, .weightRecord])
-            }
-
-            @Test("通し番号を最初に戻して取り直し、読めた種類に両方を残すこと")
-            func restartsAndRemembersBoth() async throws {
-                _ = try await engine.sync()
-
-                #expect(try transport.pullQueries.map { $0["afterSequence"] } == ["0"])
-                #expect(store.state?.readableKinds == [.accountSettings, .weightRecord])
             }
         }
 

@@ -16,7 +16,11 @@ const correctionsSchema = z.array(
       numerator: z.int(),
       denominator: z.int(),
     }),
-    correctionTargetSchema.extend({ change: z.literal("set"), quantity: z.number() }),
+    correctionTargetSchema.extend({
+      change: z.literal("set"),
+      quantity: z.number(),
+      unit: z.string(),
+    }),
     correctionTargetSchema.extend({ change: z.literal("rename"), toName: z.string() }),
     correctionTargetSchema.extend({ change: z.literal("remove") }),
   ]),

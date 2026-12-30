@@ -649,6 +649,44 @@
             "type": "boolean",
             "description": "栄養を使う人が自分で入れた材料なら true。ほかは省く。true のとき nutrientSource は nutrition_label で届く（前の版のアプリが、知らない種類の材料を合計から落とさないため）"
           },
+          "publishedBy": {
+            "type": "object",
+            "properties": {
+              "shop": {
+                "type": "string",
+                "description": "店の正式な名前"
+              },
+              "item": {
+                "type": "string"
+              },
+              "section": {
+                "type": "string"
+              },
+              "size": {
+                "type": "string"
+              },
+              "url": {
+                "type": "string",
+                "description": "値の載った表の URL（https）"
+              },
+              "checkedAt": {
+                "type": "integer",
+                "description": "表の値を最後に確かめた時刻。UNIX 時刻のミリ秒（UTC）"
+              },
+              "valuesChangedAt": {
+                "type": "integer",
+                "description": "値が今のものに変わったと気づいた時刻。UNIX 時刻のミリ秒（UTC）"
+              }
+            },
+            "required": [
+              "shop",
+              "item",
+              "url",
+              "checkedAt",
+              "valuesChangedAt"
+            ],
+            "description": "栄養が、店の公表した値の材料なら、その出どころ。記録したときの写しで、あとで変わらない。ほかは省く。あるとき nutrientSource は nutrition_label で届く（前の版のアプリが、知らない種類の材料を合計から落とさないため）"
+          },
           "nutrients": {
             "type": "object",
             "additionalProperties": {
@@ -4683,6 +4721,125 @@
                     "changes",
                     "hasMore",
                     "nextAfterSequence",
+                    "startedOn"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "要求の形が違う"
+          },
+          "401": {
+            "description": "セッションが無いか、切れている"
+          },
+          "429": {
+            "description": "回数の歯止めにかかった"
+          }
+        }
+      }
+    },
+    "/v1/sync/history": {
+      "get": {
+        "operationId": "pullSyncHistory",
+        "summary": "選んだ種類の記録を、最後に変わったのが新しい順に取りに行く",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "type": "string"
+              },
+              "description": "取りに行く記録の種類。サーバーの知らない種類は読み飛ばす",
+              "example": [
+                "meal",
+                "dish"
+              ]
+            },
+            "required": true,
+            "description": "取りに行く記録の種類。サーバーの知らない種類は読み飛ばす",
+            "name": "kinds",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "minimum": 0,
+              "description": "前の応答の nextBeforeSequence。最初は付けない"
+            },
+            "required": false,
+            "description": "前の応答の nextBeforeSequence。最初は付けない",
+            "name": "beforeSequence",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64,
+              "description": "読めない名前でも、届いたまま控える",
+              "example": "Asia/Tokyo"
+            },
+            "required": true,
+            "description": "読めない名前でも、届いたまま控える",
+            "name": "timeZone",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "変更を、記録ごとにまとめて新しい順に最大 500 件。取りに行くあいだに変わった記録は載らないので、/v1/sync/changes の続きで受け取る",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "changes": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/SyncChange"
+                      }
+                    },
+                    "nextBeforeSequence": {
+                      "type": [
+                        "integer",
+                        "null"
+                      ],
+                      "description": "続きが無いとき null"
+                    },
+                    "newestSequence": {
+                      "type": "integer",
+                      "description": "答えた時点でいちばん新しい通し番号。最初の応答のこの番号を /v1/sync/changes の afterSequence に使うと、取りに行くあいだの変更が漏れなく届く"
+                    },
+                    "completeFrom": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "description": "YYYY-MM-DD。続きを取りに行かなくても、選んだ種類の記録がこの日以降は欠けずにそろっている。続きが無いときと、まだ分からないときは null"
+                    },
+                    "startedOn": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "description": "YYYY-MM-DD。まだ決まっていないとき null。記録の通し番号によらず毎回載る"
+                    }
+                  },
+                  "required": [
+                    "changes",
+                    "nextBeforeSequence",
+                    "newestSequence",
+                    "completeFrom",
                     "startedOn"
                   ]
                 }

@@ -9,7 +9,7 @@ final class ShowTodayWidgetOnHomeUITests: XCTestCase {
         try await super.setUp()
         continueAfterFailure = false
         app = .launched(
-            account: "signed-in", api: "weekly-review", healthLatestKilograms: nil,
+            account: .signedIn, api: .weeklyReview, healthLatestKilograms: nil,
             now: .at(Date()), timeZone: "Asia/Tokyo")
         XCTAssertTrue(app.buttons["composer-weight"].waitForExistence(timeout: 5))
     }

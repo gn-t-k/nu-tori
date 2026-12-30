@@ -571,13 +571,14 @@ describe("返事に渡す文脈の組み立て", () => {
                 number: 1,
                 dishId: expect.any(String),
                 name: "そば",
-                quantity: { value: 1, unit: "杯" },
+                quantity: { value: 1, unit: "杯", gramsPerUnit: 150 },
+                isShopPublished: false,
                 ingredients: [
                   {
                     number: 2,
                     ingredientId: expect.any(String),
                     name: "そば",
-                    quantity: { value: 150, unit: "g" },
+                    quantity: { value: 150, unit: "g", gramsPerUnit: 1 },
                   },
                 ],
               },
@@ -593,7 +594,8 @@ describe("返事に渡す文脈の組み立て", () => {
                 number: 3,
                 dishId: expect.any(String),
                 name: "カレーライス",
-                quantity: { value: 1, unit: "人前" },
+                quantity: { value: 1, unit: "人前", gramsPerUnit: 380 },
+                isShopPublished: false,
                 ingredients: [
                   expect.objectContaining({ number: 4, name: "ご飯" }),
                   expect.objectContaining({ number: 5, name: "カレー" }),
@@ -610,6 +612,43 @@ describe("返事に渡す文脈の組み立て", () => {
         const { structuredValues } = await buildWithMealsAround(answeredAt, false);
 
         expect(structuredValues.correctableMeals).toBeUndefined();
+      });
+    });
+
+    describe("今日の食事に、お店の公表値の料理があるとき", () => {
+      let records: Records;
+      beforeEach(() => {
+        records = build.records({
+          sentText: build.sentText(1, answeredAt),
+          showsMealCorrections: true,
+          meals: [
+            build.meal(2, "2026-10-10T01:00:00Z", [
+              build.dish("見本丼 並盛（見本屋）", [publishedIngredient], {
+                quantity: 1,
+                unit: "食",
+              }),
+            ]),
+          ],
+        });
+      });
+
+      test("料理にも材料にも、1食の重さを持たせないこと", async () => {
+        const { structuredValues } = await buildReplyContextInAccount(
+          records,
+          replyAlarmAt(answeredAt),
+        );
+
+        expect(structuredValues.correctableMeals).toMatchObject([
+          {
+            dishes: [
+              {
+                quantity: { value: 1, unit: "食", gramsPerUnit: 0 },
+                isShopPublished: true,
+                ingredients: [{ quantity: { value: 1, unit: "食", gramsPerUnit: 0 } }],
+              },
+            ],
+          },
+        ]);
       });
     });
 
@@ -1358,6 +1397,23 @@ describe("返事に渡す文脈の組み立て", () => {
     });
   });
 });
+
+const publishedIngredient: ReturnType<typeof build.ingredient> = {
+  ...build.ingredient("見本丼 並盛", 1, {}),
+  unit: "食",
+  nutrientSource: {
+    type: "shop_published",
+    publication: {
+      shop: "見本屋",
+      item: "見本丼",
+      section: undefined,
+      size: "並盛",
+      url: "https://mihonya.example/nutrition.pdf",
+      checkedAt: new Date("2026-10-01T00:00:00Z"),
+      valuesChangedAt: new Date("2026-09-20T00:00:00Z"),
+    },
+  },
+};
 
 const buildWithMealsAround = (answeredAt: string, showsMealCorrections: boolean) =>
   buildReplyContextInAccount(

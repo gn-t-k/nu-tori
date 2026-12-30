@@ -107,6 +107,11 @@ public struct TimelineViewport: Equatable, Sendable {
             oldestListedDay = listedDays(of: old).first?.day
         }
         listThroughNewestIfReached(in: new)
+        if !isFollowingAtEnd, !isMovedByHand, startPosition == .atStart,
+            let oldFirst = old.first?.day, let newFirst = new.first?.day, newFirst < oldFirst
+        {
+            listOlderDays(of: new)
+        }
         guard Timeline.addsItemByUserAtEnd(from: old, to: new, now: now) else { return [] }
         returnToEnd()
         return [.closeDaySummary]

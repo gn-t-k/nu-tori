@@ -17,13 +17,9 @@ extension TimelineTests {
             weightRecords: [WeightRecord] = [], meals: [MealCard],
             conversation: Timeline.Conversation = .none, mealFeedbacks: [MealFeedbackItem]
         ) -> Timeline {
-            Timeline(
-                input: Timeline.Input(
-                    goalRecords: .fixture(weightRecords: weightRecords), rejectedLines: [],
-                    meals: meals, notices: [], usualWeighingTime: nil, undelivered: .none,
-                    conversation: conversation,
-                    subscriptionNotices: [], mealFeedbacks: mealFeedbacks, reminderGuides: []),
-                firstDay: day, today: day)
+            Timeline.fixture(
+                goalRecords: .fixture(weightRecords: weightRecords), meals: meals,
+                conversation: conversation, mealFeedbacks: mealFeedbacks, firstDay: day, today: day)
         }
 
         @Suite("写真の食事のあとに、体重を量ったとき")

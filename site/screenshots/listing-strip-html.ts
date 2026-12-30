@@ -85,42 +85,36 @@ const photoMealTime = { x: 371, y: 2171 };
 
 const ochazukeTime = { x: 291, y: 2038, text: "7:30" };
 
-const changedGuide = {
-  from: { x: 48, y: 1748, width: 1224, height: 559 },
-  to: { left: 70, top: 860, width: 1180, radius: 56 },
-  pfcRowY: 1999,
-};
-
 const scenes: Record<AppStoreScreenshot["scene"], (images: ListingImages) => string> = {
   "rough-records": ({ screens }) =>
     [
       cutScreen(
         screens["photo-estimated"],
         photoMealCard,
-        { left: 70, top: 740, width: 520, radius: 42 },
+        { left: 70, top: 700, width: 520, radius: 42 },
         { ...photoMealTime, text: "12:30" },
       ),
       cutScreen(
         screens["nutrition-label"],
         photoMealCard,
-        { left: 610, top: 1080, width: 640, radius: 50 },
+        { left: 610, top: 1036, width: 640, radius: 50 },
         { ...photoMealTime, text: "15:30" },
       ),
       cutScreen(
         screens["text-meal"],
         { x: 242, y: 1798, width: 1030, height: 358 },
-        { left: 70, top: 1770, width: 880, radius: 52 },
+        { left: 70, top: 1722, width: 880, radius: 52 },
         ochazukeTime,
       ),
       cutScreen(
         screens["step-weigh"],
         { x: 276, y: 1858, width: 768, height: 223 },
-        { left: 450, top: 2120, width: 800, radius: 56 },
+        { left: 450, top: 2064, width: 800, radius: 56 },
       ),
       cutScreen(
-        screens["step-guide"],
-        { x: 48, y: 1338, width: 1224, height: 276 },
-        { left: 70, top: 2420, width: 1180, radius: 56 },
+        screens["usual-dishes"],
+        { x: 0, y: 1282, width: 1320, height: 444 },
+        { left: 70, top: 2340, width: 1180, radius: 56 },
       ),
     ].join(""),
   sources: ({ screens }) =>
@@ -131,9 +125,14 @@ const scenes: Record<AppStoreScreenshot["scene"], (images: ListingImages) => str
         { x: 60, y: 946, width: 1200, height: 462 },
         { left: 70, top: 890, width: 1180, radius: 72 },
       ),
+      cutScreen(
+        screens["amount-question"],
+        { x: 322, y: 1748, width: 950, height: 394 },
+        { left: 70, top: 1430, width: 1180, radius: 72 },
+      ),
       ...nutritionSources.map(
         ({ icon, name, role }, index) =>
-          `<div class="source" style="top: ${1500 + index * 400}px"><svg class="icon" viewBox="0 0 100 100" fill="none" stroke-width="6" stroke-linecap="round" stroke-linejoin="round">${icon}</svg><p class="name">${name}</p><p class="role">${role}</p></div>`,
+          `<div class="source" style="top: ${2030 + index * 330}px"><svg class="icon" viewBox="0 0 100 100" fill="none" stroke-width="6" stroke-linecap="round" stroke-linejoin="round">${icon}</svg><p class="name">${name}</p><p class="role">${role}</p></div>`,
       ),
     ].join(""),
   "today-left": ({ screens }) =>
@@ -144,12 +143,32 @@ const scenes: Record<AppStoreScreenshot["scene"], (images: ListingImages) => str
     ),
   "tailored-guide": ({ screens }) =>
     [
+      "<h2>体重の傾向</h2>",
       cutScreen(
-        screens["daily-guide"],
-        { x: 48, y: 1404, width: 1224, height: 1262 },
-        { left: 70, top: 1480, width: 1180, radius: 56 },
+        screens["weight-trend"],
+        { x: 60, y: 847, width: 1200, height: 736 },
+        { left: 70, top: 890, width: 1180, radius: 72 },
       ),
-      cutScreen(screens["step-guide"], changedGuide.from, changedGuide.to),
+      downArrow(1650),
+      cutScreen(
+        screens["step-guide"],
+        { x: 48, y: 1748, width: 1224, height: 559 },
+        { left: 70, top: 1840, width: 1180, radius: 56 },
+      ),
+    ].join(""),
+  "personal-notes": ({ screens }) =>
+    [
+      cutScreen(
+        screens["personal-note-remembered"],
+        { x: 0, y: 770, width: 1320, height: 570 },
+        { left: 70, top: 780, width: 1180, radius: 56 },
+      ),
+      downArrow(1370),
+      cutScreen(
+        screens["personal-notes"],
+        { x: 0, y: 230, width: 1320, height: 1035 },
+        { left: 70, top: 1610, width: 1180, radius: 56 },
+      ),
     ].join(""),
   feedback: ({ screens, oyakodonPhoto }) =>
     [
@@ -187,6 +206,9 @@ const scenes: Record<AppStoreScreenshot["scene"], (images: ListingImages) => str
     ),
 };
 
+const downArrow = (top: number) =>
+  `<svg style="left: 600px; top: ${top}px; width: 120px" viewBox="0 0 100 130" fill="none" stroke="var(--primary)" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"><path d="M50 10v104M14 80l36 36 36-36"/></svg>`;
+
 const nutritionSources = [
   {
     icon: '<path d="M18 12h52a10 10 0 0 1 10 10v66H28a10 10 0 0 1-10-10zM32 32h34M32 48h34M32 64h20"/>',
@@ -198,19 +220,13 @@ const nutritionSources = [
     name: "栄養成分表示",
     role: "パッケージの数字を読む",
   },
-  {
-    icon: '<rect x="12" y="12" width="76" height="76" rx="16"/><path d="M30 42a26 26 0 0 1 40 0l-10 10H40zM50 50l6-14"/>',
-    name: "毎週の体重",
-    role: "食べていい量を見直す",
-  },
 ];
 
 const flowLines = () => {
   const end = 2 * listingScreenshotWidth + 160;
   const settledAt = 1700;
-  const startY = 1600;
-  const { from, to, pfcRowY } = changedGuide;
-  const guidePfcY = to.top + (pfcRowY - from.y) * (to.width / from.width);
+  const startY = 1540;
+  const endY = 1102;
   const polygons = ["--protein", "--fat", "--carbohydrate"].map((color, order) => {
     const upper: string[] = [];
     const lower: string[] = [];
@@ -219,7 +235,7 @@ const flowLines = () => {
       const halfWidth = 26 + 50 * rough ** 0.7;
       const y =
         startY +
-        (guidePfcY - startY) * Math.min(1, x / settledAt) ** 1.3 +
+        (endY - startY) * Math.min(1, x / settledAt) ** 1.3 +
         (order - 1) * (2 * halfWidth - 1) +
         Math.sin(x / 200 + order * 2.73) * 520 * rough ** 1.2;
       upper.push(`${x},${Math.round(y - halfWidth)}`);

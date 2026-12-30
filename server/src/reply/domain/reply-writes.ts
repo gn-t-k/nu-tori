@@ -1,24 +1,11 @@
-import type { MealCorrection } from "../../ai-utterance/domain/meal-correction";
-import type { RecordId } from "../../domain/record-id";
-import type { ReplyAttemptConclusion } from "./reply-attempt";
-import type { ReplyHaltReason } from "../../sent-text-status/domain/sent-text-status";
-import type { ReplyRequest } from "./reply-request";
+import type { ReplyEvents } from "./reply-events";
 
 export type ReplyWrites = {
-  request: (request: ReplyRequest) => void;
-  halt: (halt: { requestId: RecordId; haltedAt: Date; reason: ReplyHaltReason }) => void;
-  beginGeneration: (generation: { id: RecordId; requestId: RecordId; startedAt: Date }) => void;
-  beginAttempt: (attempt: { id: RecordId; generationId: RecordId; attemptedAt: Date }) => void;
-  recordAttemptResult: (attemptResult: {
-    attemptId: RecordId;
-    endedAt: Date;
-    conclusion: ReplyAttemptConclusion;
-  }) => void;
-  reply: (reply: {
-    generationId: RecordId;
-    body: string;
-    mealIds: readonly RecordId[];
-    mealCorrections: readonly MealCorrection[];
-  }) => void;
-  abandon: (abandonment: { generationId: RecordId; abandonedAt: Date }) => void;
+  request: (request: ReplyEvents["request"]) => void;
+  halt: (halt: ReplyEvents["halt"]) => void;
+  beginGeneration: (generation: ReplyEvents["generation"]) => void;
+  beginAttempt: (attempt: ReplyEvents["attempt"]) => void;
+  recordAttemptResult: (attemptResult: ReplyEvents["attemptResult"]) => void;
+  reply: (reply: ReplyEvents["utterance"]) => void;
+  abandon: (abandonment: ReplyEvents["abandonment"]) => void;
 };

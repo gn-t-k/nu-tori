@@ -59,7 +59,7 @@ public actor HealthSyncEngine {
         guard try await store.syncState()?.hasCompletedInitialPull == true else {
             return false
         }
-        try await writingCache {
+        try await errorReporting.reportingCacheSaveFailure {
             try await store.apply(
                 WeightRecordSyncing().importing(
                     plan.newRecords,
@@ -99,7 +99,7 @@ public actor HealthSyncEngine {
                 try await healthStore.writeWeight(HealthWeightWrite(record))
             }
         }
-        try await writingCache {
+        try await errorReporting.reportingCacheSaveFailure {
             try await store.apply(
                 SyncBoxResult(healthSyncStateUpdate: .hasWrittenCachedManualRecords(true)))
         }
@@ -115,6 +115,7 @@ public actor HealthSyncEngine {
     }
 
     public func exportNutrition() async throws {
+        guard try await store.syncState()?.hasCompletedInitialPull == true else { return }
         let authorized = try await healthStore.writeAuthorizedNutrients()
         guard !authorized.isEmpty else { return }
         let changes = try await HealthDishChanges(store: store)
@@ -128,7 +129,9 @@ public actor HealthSyncEngine {
                 firstFailure = firstFailure ?? error
                 continue
             }
-            try await writingCache { try await store.unmarkDishWrittenToHealth(dishId: dishId) }
+            try await errorReporting.reportingCacheSaveFailure {
+                try await store.unmarkDishWrittenToHealth(dishId: dishId)
+            }
         }
         for toWrite in changes.dishesToWrite {
             let contents = toWrite.contents
@@ -146,7 +149,7 @@ public actor HealthSyncEngine {
                 firstFailure = firstFailure ?? error
                 continue
             }
-            try await writingCache {
+            try await errorReporting.reportingCacheSaveFailure {
                 try await store.markDishWrittenToHealth(
                     dishId: contents.dish.id, version: contents.dish.version)
             }
@@ -164,17 +167,6 @@ public actor HealthSyncEngine {
     private let now: @Sendable () -> Date
     private let errorReporting: any ErrorReportingSession
 
-    private func writingCache<T: Sendable>(_ work: () async throws -> T) async throws -> T {
-        do {
-            return try await work()
-        } catch is CancellationError {
-            throw CancellationError()
-        } catch {
-            await errorReporting.report(error, as: .cacheSave)
-            throw error
-        }
-    }
-
     private func reporting<T: Sendable>(
         _ area: HandledFailure,
         _ body: () async throws -> T
@@ -189,7 +181,7 @@ public actor HealthSyncEngine {
 
     private func unmarkCachedManualRecordsAsWritten() async throws {
         guard try await store.healthSyncState().hasWrittenCachedManualRecords else { return }
-        try await writingCache {
+        try await errorReporting.reportingCacheSaveFailure {
             try await store.apply(
                 SyncBoxResult(healthSyncStateUpdate: .hasWrittenCachedManualRecords(false)))
         }

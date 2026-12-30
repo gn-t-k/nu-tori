@@ -8,7 +8,7 @@ final class SendCapturedMealWithCaptionUITests: XCTestCase {
         try await super.setUp()
         continueAfterFailure = false
         app = .launched(
-            account: "signed-in", api: "meal-estimation", healthLatestKilograms: nil,
+            account: .signedIn, api: .mealEstimation, healthLatestKilograms: nil,
             timeZone: "Asia/Tokyo")
         XCTAssertTrue(app.addMealButton.waitForExistence(timeout: 5))
     }
