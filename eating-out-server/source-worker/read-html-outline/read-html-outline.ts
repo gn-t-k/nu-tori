@@ -1,7 +1,7 @@
 import { type AnyNode, type Element, isTag, isText } from "domhandler";
 import { DomUtils, parseDocument } from "htmlparser2";
 import type { PageLink } from "../opened-page";
-import { findPdfUrls } from "./find-pdf-urls";
+import { findPdfUrls, resolvePdfUrls } from "./find-pdf-urls";
 import { toLinkedUrl } from "./to-linked-url";
 
 type HtmlOutline = { title: string; links: PageLink[] };
@@ -53,9 +53,12 @@ const readLinkText = (element: Element): string => {
 
 const listWrittenPdfs = (node: AnyNode, baseUrl: string): Reference[] => {
   if (isTag(node)) {
-    const urls = Object.entries(node.attribs).flatMap(([name, value]) =>
-      attributesForPeople.has(name) ? [] : findPdfUrls(value, baseUrl),
-    );
+    const urls = Object.entries(node.attribs).flatMap(([name, value]) => {
+      if (attributesForPeople.has(name)) return [];
+      return attributesOfUrl.has(name) && !/^\s*javascript:/iu.test(value)
+        ? resolvePdfUrls(value, baseUrl)
+        : findPdfUrls(value, baseUrl);
+    });
     const text =
       urls.length === 0 ? "" : collapseSpaces(readLinkText(node)).slice(0, maximumTextLength);
     return urls.map((reference) => ({ text, reference }));
@@ -69,6 +72,7 @@ const listWrittenPdfs = (node: AnyNode, baseUrl: string): Reference[] => {
 };
 
 const attributesForPeople = new Set(["alt", "title", "download", "aria-label", "placeholder"]);
+const attributesOfUrl = new Set(["href", "src", "data"]);
 const maximumTextLength = 100;
 
 const isLargeImage = ({ attribs }: Element): boolean =>

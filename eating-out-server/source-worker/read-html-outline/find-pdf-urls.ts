@@ -6,10 +6,20 @@ export const findPdfUrls = (text: string, baseUrl: string): string[] =>
         .split(/["'`<>{}\\\r\n]|(?<=\.pdf)(?![\w?#%./-])/iu)
         .filter((piece) => pdfExtension.test(piece))
         .flatMap(splitReferences)
+        .map((reference) => (encodedOrigin.test(reference) ? decode(reference) : reference))
         .flatMap((reference) => resolvePdfUrls(reference, baseUrl))
     : [];
 
 const pdfExtension = /\.pdf/iu;
+const encodedOrigin = /^https?%3A%2F%2F/iu;
+
+const decode = (text: string): string => {
+  try {
+    return decodeURIComponent(text);
+  } catch {
+    return text;
+  }
+};
 
 const unescapeScript = (text: string): string =>
   text
@@ -20,11 +30,13 @@ const unescapeScript = (text: string): string =>
 
 const splitReferences = (piece: string): string[] => {
   const text = piece.replace(/^[\s,;|]+/u, "").trimEnd();
-  const isReference = /^(?:https?:|\.{0,2}\/)/iu.test(text) || !/[\s=;:]/u.test(text);
-  return isReference ? [text] : text.split(/[\s(),;=]+/u);
+  if (/^(?:https?:|\.{0,2}\/)/iu.test(text)) return [text];
+  const [, path = "", query = ""] = /^([^?]*)(.*)$/su.exec(text) ?? [];
+  const words = path.split(/[\s(),;=:]+/u);
+  return [...words.slice(0, -1), `${words.at(-1)}${query.split(/\s/u)[0]}`];
 };
 
-const resolvePdfUrls = (reference: string, baseUrl: string): string[] => {
+export const resolvePdfUrls = (reference: string, baseUrl: string): string[] => {
   const url = toLinkedUrl(reference, baseUrl);
   if (url === undefined) return [];
   if (isPdfUrl(url)) return [url];

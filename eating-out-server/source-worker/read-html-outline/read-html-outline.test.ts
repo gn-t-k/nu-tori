@@ -90,6 +90,23 @@ describe("HTML の題とリンクの読み方", () => {
     ]);
   });
 
+  test("/ で始まらない URL も、クエリや空白や = で切らずに返すこと", () => {
+    expect(
+      readLinks(
+        `<button onclick="open('files/a.pdf?ver=2026')">押す表</button>
+        <a href="files/b.pdf?v=1">版の付いた表</a><a href="files/c 12.pdf">空白の表</a>
+        <a href="files/menu=1.pdf">記号の表</a><a href="mailto:a@group.example?subject=d.pdf">mail</a>
+        <script>const url = "https%3A%2F%2Ffiles.group.example%2Fe.pdf";</script>`,
+      ),
+    ).toEqual([
+      { text: "版の付いた表", url: "https://group.example/files/b.pdf?v=1" },
+      { text: "空白の表", url: "https://group.example/files/c%2012.pdf" },
+      { text: "記号の表", url: "https://group.example/files/menu=1.pdf" },
+      { text: "押す表", url: "https://group.example/files/a.pdf?ver=2026" },
+      { text: "", url: "https://files.group.example/e.pdf" },
+    ]);
+  });
+
   test("本文の PDF は、https から書かれたものだけを返すこと", () => {
     expect(
       readLinks(

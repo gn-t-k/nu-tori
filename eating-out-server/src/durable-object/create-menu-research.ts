@@ -1,4 +1,4 @@
-import { eq, inArray, lte } from "drizzle-orm";
+import { and, eq, inArray, lte } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/durable-sqlite";
 import type { AnthropicKey } from "../anthropic/anthropic-key";
 import { createMenuResearcher } from "../anthropic/create-menu-researcher";
@@ -23,7 +23,6 @@ import { listFailures, listFailuresSinceChecked } from "./list-failures";
 import type { Shop } from "./list-shops";
 import { readStoppableShop } from "./read-stoppable-shop";
 import type { StopChecks } from "./read-stops";
-import { deleteSearch } from "./settle-search";
 import { startWorkflow } from "./start-workflow";
 
 const { searches, searchFindings, searchMisses, searchPages, searchPickups } = catalogTables;
@@ -74,7 +73,11 @@ export const createMenuResearch = (
         ctx,
         env.RESEARCH_MENU,
         { searchId, menuId: current?.menuId ?? null, startedAt: now.getTime() },
-        () => deleteSearch(db, searchId),
+        () =>
+          db
+            .delete(searches)
+            .where(and(eq(searches.id, searchId), eq(searches.startedAt, now)))
+            .run(),
       );
       return pending;
     },
