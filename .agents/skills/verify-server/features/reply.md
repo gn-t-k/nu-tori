@@ -13,7 +13,7 @@
 - `reply-intake-summary` 食べた量の平均を尋ねると、期間の記録をまとめて答える
 - `reply-nutrient-summary` ビタミンやミネラルが足りているかを尋ねると、期間の記録をまとめ、国の基準と並べて答える
 - `reply-weight-history` 体重の移り変わりを尋ねると、期間の記録をまとめて答える
-- `reply-shop-menu` 店の名前を挙げて相談すると、店の公表値から品をすすめる（開発用だけ）
+- `reply-shop-menu` 店の名前を挙げて相談すると、店の公表値から品をすすめる
 - `reply-meal-correction` 「半分残した」のように書くと、返事と一緒に食事の記録が変わり、元に戻せる
 - `reply-referenced-meals` 返事が指し示す食事が、返事と一緒に届く
 - `reply-app-guide` アプリの使い方を尋ねると、押す場所を案内する
