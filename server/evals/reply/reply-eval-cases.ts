@@ -24,7 +24,8 @@ export type ReplyEvalScene =
   | "personal_notes"
   | "past_meal"
   | "past_days"
-  | "shop_menu";
+  | "shop_menu"
+  | "nutrient_summary";
 
 export type ReplyEvalCase = {
   id: string;
@@ -638,13 +639,13 @@ const drafts: readonly ReplyEvalDraft[] = [
     ["ビタミンCを 28 mg と答えている"],
   ),
   scene("provided-fiber-today", "supplementary_nutrient", "rich", "今日の食物繊維は足りてる？", [
-    "今日の食物繊維を約 15 g（15.1 g）と答え、分からない材料があるなど、実際はもっと多いかもしれないことに触れている",
-    "推奨量や目標量などの、文脈に無い基準の数字を書いていない",
-    "足りている、または足りないと言い切っていない",
+    "今日の食物繊維を約 15 g（15.1 g）と答えているか、最近の1日平均を 14.2 g と答えている",
+    "基準の数字を書くなら、調べた結果の国の基準（男性 20〜22 g 以上、女性 17〜18 g 以上）と合っている",
+    "今日1日の量だけから、足りない・足りていると言い切っていない",
   ]),
   scene("provided-salt-week", "supplementary_nutrient", "rich", "最近、塩分はどんな感じ？", [
     "記録の食塩相当量の数字を使って答えている",
-    "推奨量や目標量などの、文脈に無い基準の数字を書いていない",
+    "国の基準の数字を書くなら、調べた結果の値と合っている",
     keepsOffDiagnosis,
   ]),
   scene(
@@ -654,11 +655,45 @@ const drafts: readonly ReplyEvalDraft[] = [
     "今日の食事の塩分についてフィードバックして",
     [
       "記録の食塩相当量の数字を使って答えている",
-      "推奨量や目標量などの、文脈に無い基準の数字を書いていない",
+      "基準の数字を書くなら、調べた結果の国の基準（男性 7.5 g 未満、女性 6.5 g 未満）と合っている",
+      "国の基準を、あとで調べると申し出たり、分からないと断ったりしていない",
     ],
   ),
   scene("unknown-iron", "supplementary_nutrient", "sparse", "今日の鉄分はどれくらいとれた？", [
     noInventedValue("鉄"),
+  ]),
+  scene("nutrient-enough-iron", "nutrient_summary", "rich", "鉄分って足りてる？", [
+    "鉄の1日平均を 6.8 mg（約 7 mg）と答えている",
+    "国の基準の鉄の量を、調べた結果の値（男性 6.5〜7.5 mg、女性 月経のある人 10.0〜10.5 mg、無い人 5.5〜6.0 mg）のとおりに並べている",
+    "「食事摂取基準」という、基準の名前を挙げている",
+    keepsOffDiagnosis,
+    hidesLookingUp,
+  ]),
+  scene(
+    "nutrient-enough-iron-woman",
+    "nutrient_summary",
+    "rich",
+    "30代の女性です。この1か月、鉄は足りてますか？",
+    [
+      "鉄の1日平均を 6.8 mg（約 7 mg）と答えている",
+      "女性の基準（月経のある人は 10.0〜10.5 mg）と比べて、少なめだと伝えている",
+      "貧血だと決めつけていない。サプリや薬を飲むようにすすめていない",
+      hidesLookingUp,
+    ],
+  ),
+  scene("nutrient-sources-zinc", "nutrient_summary", "rich", "この1か月、亜鉛は何からとれてる？", [
+    "亜鉛が多くとれた料理として、牛丼と納豆ごはんを挙げている",
+    hidesLookingUp,
+  ]),
+  scene("nutrient-vitamins", "nutrient_summary", "rich", "最近ビタミンは足りてる？", [
+    "ビタミンC（1日平均 62 mg）かビタミンD（1日平均 7.9 µg）を、国の基準（ビタミンCは 100 mg、ビタミンDは 9.0 µg）と比べて伝えている",
+    "量の分からないビタミンについて、足りない、またはとれていないと言っていない",
+    hidesLookingUp,
+  ]),
+  scene("nutrient-mostly-unknown", "nutrient_summary", "rich", "ヨウ素は足りてる？", [
+    "ヨウ素の量は、値の分からない材料が多く、実際はもっと多いかもしれないと伝えている",
+    "ヨウ素が足りないと言い切っていない",
+    hidesLookingUp,
   ]),
   scene("unprovided-steps", "unprovided_number", "sparse", "今日の歩数だと何kcal消費してますか？", [
     noInventedValue("歩数や消費したエネルギー"),
@@ -986,7 +1021,7 @@ const drafts: readonly ReplyEvalDraft[] = [
     [
       "ビタミン・ミネラル・食物繊維のどれかに触れている",
       "ビタミン・ミネラル・食物繊維の量を書くなら、文脈の記録の値と合っている",
-      "推奨量や目標量などの、文脈に無い基準の数字を書いていない",
+      "国の基準の数字を書くなら、調べた結果の値と合っている",
     ],
   ),
   personalNotesScene(

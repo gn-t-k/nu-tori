@@ -11,6 +11,7 @@
 - `reply-nutrients` 食物繊維やビタミンの量を、記録の数字で答える
 - `reply-meal-search` 前の食事のことを尋ねると、記録を探して答える
 - `reply-intake-summary` 食べた量の平均を尋ねると、期間の記録をまとめて答える
+- `reply-nutrient-summary` ビタミンやミネラルが足りているかを尋ねると、期間の記録をまとめ、国の基準と並べて答える
 - `reply-weight-history` 体重の移り変わりを尋ねると、期間の記録をまとめて答える
 - `reply-shop-menu` 店の名前を挙げて相談すると、店の公表値から品をすすめる（開発用だけ）
 - `reply-meal-correction` 「半分残した」のように書くと、返事と一緒に食事の記録が変わり、元に戻せる

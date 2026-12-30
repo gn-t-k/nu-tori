@@ -3,12 +3,14 @@ import { findShopItems } from "../../src/reply/domain/find-shop-items";
 import { renderShopItems } from "../../src/reply/domain/render-shop-items";
 import { renderIntakeSummary } from "../../src/reply/domain/render-intake-summary";
 import { renderMealSearchResult } from "../../src/reply/domain/render-meal-search-result";
+import { renderNutrientSummary } from "../../src/reply/domain/render-nutrient-summary";
 import { renderWeightHistory } from "../../src/reply/domain/render-weight-history";
 import type { ReplyLookups } from "../../src/reply/domain/reply-lookups";
 import { summarizeWeightHistory } from "../../src/weight-trend/domain/summarize-weight-history";
 import { evalPastRecords } from "./eval-past-records";
 import { listEvalShopMenu } from "./list-eval-shop-menu";
 import { findEvalPastMeals } from "./past-meals";
+import { summarizeEvalNutrients } from "./summarize-eval-nutrients";
 import type { ReplyEvalCase } from "./reply-eval-cases";
 
 export const createEvalLookups = (
@@ -30,6 +32,11 @@ export const createEvalLookups = (
       query,
     );
     onFound(renderIntakeSummary(summary));
+    return summary;
+  },
+  summarizeNutrients: (query) => {
+    const summary = summarizeEvalNutrients(query);
+    onFound(renderNutrientSummary(summary));
     return summary;
   },
   readWeightHistory: (query) => {
