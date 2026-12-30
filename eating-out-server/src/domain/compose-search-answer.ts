@@ -9,8 +9,8 @@ export const composeSearchAnswer = (
 ): SearchAnswer =>
   match(findMenuItems(menu, item))
     .returnType<SearchAnswer>()
-    .with({ result: "matched" }, ({ match: matched, items }) => ({
-      ...composeFound({ items, omittedItems: 0 }),
+    .with({ result: "matched" }, ({ match: matched, items, rejectedItems }) => ({
+      ...composeFound({ items, omittedItems: rejectedItems }),
       match: matched,
     }))
     .with({ result: "value_rejected" }, { result: "not_on_menu" }, ({ result }) => ({

@@ -5,6 +5,7 @@ describe("AI が書いた行の読み取り", () => {
   test("桁の区切りと全角の数字を読み、空の欄を公表なしにすること", () => {
     expect(parse({ kcal: "1,234", protein: "２１.4", size: " 並 " })).toEqual({
       page: 1,
+      isTakeoutOnly: false,
       row: {
         section: null,
         name: "見本丼",

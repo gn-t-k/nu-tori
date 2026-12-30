@@ -17,12 +17,21 @@ export const findShopDishes = (
         return undefined;
       }
       const found = await searchShopItem(toQuery(asked));
-      const published = found === undefined ? undefined : selectPublishedSize(asked, found);
+      const published =
+        found === undefined
+          ? undefined
+          : selectPublishedSize(
+              { ...asked, mentionsTakeout: mentionsTakeout(written?.text) },
+              found,
+            );
       return published === undefined
         ? undefined
         : composeShopDish(published, written?.correctedServings ?? asked.servings);
     }),
   );
+
+const mentionsTakeout = (writtenText = ""): boolean =>
+  /持ち?帰|もち帰|持ちかえ|もちかえ|テイクアウト|宅配|デリバリー|出前|ウーバー/u.test(writtenText);
 
 const toAskedShopItem = (
   { shopItem, ingredients }: IdentifiedDish,

@@ -5,7 +5,7 @@ import { toItemKeyWithoutBrackets } from "../to-item-key-without-brackets";
 import { trimMarks } from "../trim-marks";
 
 export type MenuSearchResult =
-  | { result: "matched"; match: "exact" | "name"; items: MenuItem[] }
+  | { result: "matched"; match: "exact" | "name"; items: MenuItem[]; rejectedItems: number }
   | { result: "value_rejected" }
   | { result: "not_on_menu" };
 
@@ -107,5 +107,21 @@ const toResult = (hits: readonly Candidate[], matchOfOne: "exact" | "name"): Men
   );
   if (items.length === 0) return { result: "value_rejected" };
   const hitSizeCount = hits.reduce((count, { sizes }) => count + sizes.length, 0);
-  return { result: "matched", match: hitSizeCount === 1 ? matchOfOne : "name", items };
+  return {
+    result: "matched",
+    match: hitSizeCount === 1 ? matchOfOne : "name",
+    items,
+    rejectedItems: countRivals(hits),
+  };
+};
+
+// 落とした品のうち、残った品と大きさでも見分けられないもの。残った品が、聞かれた品とは限らない
+const countRivals = (hits: readonly Candidate[]): number => {
+  const keysOf = ({ sizes }: Candidate) =>
+    sizes.map((size) => (size === null ? null : toItemKey(size)));
+  const kept = new Set(hits.filter(({ item }) => item !== "rejected").flatMap(keysOf));
+  return hits
+    .filter(({ item }) => item === "rejected")
+    .flatMap(keysOf)
+    .filter((size) => size === null || kept.has(null) || kept.has(size)).length;
 };

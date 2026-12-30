@@ -62,7 +62,7 @@ const readImages = ([image, instruction]: readonly Record<string, unknown>[]): N
 
 const imageSchema = z.object({ type: z.literal("image"), source: z.object({ data: z.string() }) });
 
-const emptyRow = { section: "", size: "", p: "", f: "", c: "", salt: "" };
+const emptyRow = { isTakeoutOnly: false, section: "", size: "", p: "", f: "", c: "", salt: "" };
 
 // 「見本丼 エネルギー 620kcal」のように、品名のあとに kcal が続く見本のページを読む
 export const readDishes = (lines: string): WrittenDish[] =>

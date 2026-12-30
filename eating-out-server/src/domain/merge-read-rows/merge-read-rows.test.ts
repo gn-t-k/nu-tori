@@ -39,6 +39,15 @@ describe("読んだページの行のまとめ", () => {
     ]);
   });
 
+  test("別のページの持ち帰りの品と値が同じなら、店内の品を残すこと", () => {
+    expect(
+      mergeReadRows([
+        toPage([{ section: "持ち帰り 丼", kcal: 620, protein: 21 }]),
+        toPage([{ section: "丼", kcal: 620 }]),
+      ]).items.map(({ section }) => section),
+    ).toEqual(["丼"]);
+  });
+
   test("別のページで値を確かめられた品は、落とした行に残さないこと", () => {
     expect(
       mergeReadRows([

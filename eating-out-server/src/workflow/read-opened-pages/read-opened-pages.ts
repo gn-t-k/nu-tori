@@ -6,10 +6,11 @@ import { composeCorrections } from "../../domain/compose-corrections";
 import { composeReadingChunks, type ReadingChunk } from "../../domain/compose-reading-chunks";
 import { judgeReadRows, type PageJudgement } from "../../domain/judge-read-rows";
 import { findImageRows, type ImageReading } from "../../domain/find-image-rows";
+import type { ImageRow } from "../../domain/image-row";
 import { mapConcurrently } from "../../domain/map-concurrently";
 import type { AiAnswer, ReadingRequest } from "../../domain/menu-researcher";
 import type { MenuRow } from "../../domain/menu-row";
-import { parseWrittenRow, type WrittenRow } from "../../domain/parse-written-row";
+import { type NumberedRow, parseWrittenRow, type WrittenRow } from "../../domain/parse-written-row";
 import type { SourceFailure } from "../../domain/registration";
 import { toMaterial } from "../../domain/to-material";
 import type { PageReading } from "../../durable-object/save-page-readings";
@@ -65,7 +66,6 @@ export const readOpenedPages = async (
 
 const maximumConcurrentCalls = 4;
 
-type NumberedRow = { page: number; row: MenuRow };
 // 断られたり途中で切れたりした答えは undefined
 type Answered = NumberedRow[] | undefined;
 type AskAll = (requests: readonly Request[]) => R.ResultAsync<Answered[], ReadingHalt>;
@@ -287,6 +287,8 @@ const toRequest = (
   },
 });
 
+const toImageRow = ({ row, isTakeoutOnly }: NumberedRow): ImageRow => ({ ...row, isTakeoutOnly });
+
 const toImageReading = (
   { linesByPage }: ImagePage,
   answers: readonly { range?: PageRange; first: Answered; second: Answered }[],
@@ -296,8 +298,8 @@ const toImageReading = (
       ? []
       : [
           {
-            first: first.map(({ row }) => row),
-            second: second.map(({ row }) => row),
+            first: first.map(toImageRow),
+            second: second.map(toImageRow),
             lines: linesByPage.some((lines) => lines.length > 0)
               ? linesByPage.slice((range?.first ?? 1) - 1, range?.last).flat()
               : undefined,
