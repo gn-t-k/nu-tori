@@ -5,7 +5,7 @@ struct RequestedToggle: View {
     let title: LocalizedStringKey
     let isOn: Bool
     let requested: RequestedValue<Bool>
-    let request: (Bool) async -> Void
+    let request: @MainActor (Bool) async -> Void
 
     var body: some View {
         Toggle(title, isOn: shown)
