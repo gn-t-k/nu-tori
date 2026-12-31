@@ -5,6 +5,7 @@ import { computeEatenDay } from "../compute-eaten-day";
 import { computeMealsNutrientTotal } from "../compute-meals-nutrient-total";
 import { findMealsEatenOn } from "../find-meals-eaten-on";
 import { formatEatenAt } from "../format-eaten-at";
+import { listUnrepeatableDishNames } from "../list-unrepeatable-dish-names";
 import type { MealContents, MealEstimationProgress } from "../meal-contents";
 import { computeMealSlot, type MealSlot } from "../meal-slot";
 import type { MealStore } from "../meal-store";
@@ -25,6 +26,7 @@ export type MealSearchResult = {
     eatenAt: string;
     estimation: MealEstimationProgress;
     dishNames: readonly string[];
+    unrepeatableDishNames: readonly string[];
     nutrients: MainNutrients;
   }[];
 };
@@ -76,6 +78,7 @@ const toFoundMeal = (contents: MealContents): MealSearchResult["newestMeals"][nu
   eatenAt: formatEatenAt(contents.meal),
   estimation: contents.estimation,
   dishNames: contents.dishes.map(({ dish }) => dish.name),
+  unrepeatableDishNames: listUnrepeatableDishNames(contents),
   nutrients: {
     energyKcal: computeMealsNutrientTotal([contents], "energy_kcal"),
     proteinG: computeMealsNutrientTotal([contents], "protein_g"),

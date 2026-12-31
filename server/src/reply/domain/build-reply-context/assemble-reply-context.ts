@@ -12,6 +12,7 @@ import { markIncomplete } from "../../../ingredient/domain/mark-incomplete";
 import type { NutrientAmount } from "../../../ingredient/domain/nutrient-amount";
 import { computeMealsNutrientTotal } from "../../../meal/domain/compute-meals-nutrient-total";
 import { formatEatenAt } from "../../../meal/domain/format-eaten-at";
+import { listUnrepeatableDishNames } from "../../../meal/domain/list-unrepeatable-dish-names";
 import type { MealContents } from "../../../meal/domain/meal-contents";
 import { type RecentMealDay, selectRecentMeals } from "../../../meal/domain/select-recent-meals";
 import { computeGoalDirection } from "../../../goal/domain/compute-goal-direction";
@@ -203,6 +204,12 @@ const assembleStructuredValues = (
       eatenAt: formatEatenAt(meal),
       dishNames: dishes.map(({ dish }) => dish.name),
     })),
+    unrepeatableMeals: meals
+      .map((contents) => ({
+        eatenAt: formatEatenAt(contents.meal),
+        dishNames: listUnrepeatableDishNames(contents),
+      }))
+      .filter(({ dishNames }) => dishNames.length > 0),
     previousDays: Array.from({ length: replyContextSpan.previousDayCount }, (_, index) => {
       const calendarDay = addDays(today, index - replyContextSpan.previousDayCount);
       const dayMeals = mealsOn(calendarDay);

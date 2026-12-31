@@ -1,11 +1,12 @@
 import { R } from "@praha/byethrow";
 import { ErrorFactory } from "@praha/error-factory";
+import type { MealCorrection } from "../../ai-utterance/domain/meal-correction";
 import { computeUtcOffsetSeconds } from "../../domain/compute-utc-offset-seconds";
 import { isWithinAcceptedRange } from "../../domain/is-within-accepted-range";
-import { generateRecordId } from "../../domain/record-id";
-import type { RecordKindStores } from "../../domain/record-kind-stores";
+import { generateRecordId, type RecordId } from "../../domain/record-id";
 import { findMealsEatenOn } from "../../meal/domain/find-meals-eaten-on";
 import { formatEatenAt } from "../../meal/domain/format-eaten-at";
+import { listUnrepeatableDishNames } from "../../meal/domain/list-unrepeatable-dish-names";
 import type { MealContents } from "../../meal/domain/meal-contents";
 import type { MealWrite } from "../../meal/domain/meal-write";
 import { readMealsContents } from "../../meal/domain/read-meal-contents";
@@ -15,21 +16,28 @@ import type { MealRepeatAnswer } from "./meal-repeat-answer";
 export type MealRepeatWrite = Extract<MealWrite, { type: "create_usual_dish_meal" }>;
 
 export const planMealRepeats = (
-  stores: Pick<
-    RecordKindStores,
-    "meal" | "mealEstimationStatus" | "dish" | "dishEstimationStatus" | "ingredient"
-  >,
+  stores: Parameters<typeof readMealsContents>[0],
   sentText: Pick<SentText, "sentAt" | "timeZone">,
   answers: readonly MealRepeatAnswer[],
+  corrections: readonly MealCorrection[],
 ): R.Result<MealRepeatWrite[], UnrepeatableMealError> => {
-  const sources = answers.map((answer) => findRepeatableDishes(stores, sentText, answer));
-  if (sources.some((dishes) => dishes.length === 0)) {
-    return R.fail(new UnrepeatableMealError());
-  }
-  const distinct = new Map(
-    sources.map((dishes) => [dishes.map(({ dish }) => dish.id).join(), dishes]),
+  const deletedIds = new Set(corrections.flatMap(listDeletedIds));
+  const repeats = answers.flatMap(({ eatenAt, dishNames }) => {
+    const meal = findRepeatableMeal(stores, sentText, { eatenAt, dishNames }, deletedIds);
+    return meal === undefined ? [] : [{ meal, dishNames }];
+  });
+  const writes = [...Map.groupBy(repeats, ({ meal }) => meal.meal.id).values()].map((ofMeal) =>
+    toWrite(
+      sentText,
+      ofMeal[0]?.meal.dishes.filter(({ dish }) =>
+        ofMeal.some(({ dishNames }) => dishNames.includes(dish.name)),
+      ) ?? [],
+    ),
   );
-  return R.succeed([...distinct.values()].map((dishes) => toWrite(sentText, dishes)));
+  return repeats.length === answers.length &&
+    writes.every(({ dishes }) => isWithinAcceptedRange("usualDishMealDishCount", dishes.length))
+    ? R.succeed(writes)
+    : R.fail(new UnrepeatableMealError());
 };
 
 export class UnrepeatableMealError extends ErrorFactory({
@@ -37,21 +45,46 @@ export class UnrepeatableMealError extends ErrorFactory({
   message: "写せる前の食事が見つからない",
 }) {}
 
-const findRepeatableDishes = (
-  stores: Parameters<typeof planMealRepeats>[0],
+const listDeletedIds = (correction: MealCorrection): RecordId[] =>
+  correction.type === "dish_deletion"
+    ? [correction.dishId]
+    : correction.type === "ingredient_deletion"
+      ? [correction.ingredientId]
+      : [];
+
+const findRepeatableMeal = (
+  stores: Parameters<typeof readMealsContents>[0],
   { sentAt }: Pick<SentText, "sentAt">,
   { eatenAt, dishNames }: MealRepeatAnswer,
-): MealContents["dishes"] => {
+  deletedIds: ReadonlySet<RecordId>,
+): MealContents | undefined => {
   const day = eatenAt.slice(0, "YYYY-MM-DD".length);
   const mealIds = findMealsEatenOn(stores.meal, { firstDay: day, lastDay: day })
     .filter((meal) => formatEatenAt(meal) === eatenAt && meal.sentAt.getTime() <= sentAt.getTime())
     .map(({ id }) => id);
-  const source = readMealsContents(stores, mealIds).find(({ dishes }) =>
-    dishNames.every((name) => dishes.some(({ dish }) => dish.name === name)),
-  );
-  const dishes = source?.dishes.filter(({ dish }) => dishNames.includes(dish.name)) ?? [];
-  return isWithinAcceptedRange("usualDishMealDishCount", dishes.length) ? dishes : [];
+  return readMealsContents(stores, mealIds)
+    .map((contents) => withoutDeleted(contents, deletedIds))
+    .find((contents) => {
+      const unrepeatable = listUnrepeatableDishNames(contents);
+      return dishNames.every(
+        (name) =>
+          contents.dishes.some(({ dish }) => dish.name === name) && !unrepeatable.includes(name),
+      );
+    });
 };
+
+const withoutDeleted = (
+  contents: MealContents,
+  deletedIds: ReadonlySet<RecordId>,
+): MealContents => ({
+  ...contents,
+  dishes: contents.dishes
+    .filter(({ dish }) => !deletedIds.has(dish.id))
+    .map((dish) => ({
+      ...dish,
+      ingredients: dish.ingredients.filter(({ id }) => !deletedIds.has(id)),
+    })),
+});
 
 const toWrite = (
   { sentAt, timeZone }: Pick<SentText, "sentAt" | "timeZone">,

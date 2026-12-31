@@ -107,6 +107,16 @@ const renderStructuredValues = (values: ReplyContextStructuredValues): string =>
           ({ mealId, eatenAt, dishNames }) =>
             `- ${formatTime(eatenAt)} ${formatDishNames(dishNames)}（食事 ID: ${mealId}）`,
         )),
+    ...(values.unrepeatableMeals.length === 0
+      ? []
+      : [
+          "",
+          "## 同じものを記録できない料理（推定しているところか、推定できなかった）",
+          ...values.unrepeatableMeals.map(
+            ({ eatenAt, dishNames }) =>
+              `- ${formatDateTime(eatenAt)} ${formatDishNames(dishNames)}`,
+          ),
+        ]),
     "",
     `## 前の ${replyContextSpan.previousDayCount} 日の合計`,
     ...values.previousDays.map((day) =>

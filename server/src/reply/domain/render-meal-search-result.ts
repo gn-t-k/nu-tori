@@ -17,8 +17,8 @@ export const renderMealSearchResult = ({
       ? []
       : [`探した期間と時間帯に、料理の分からない食事も ${mealWithoutDishesCount}食ある`]),
     ...newestMeals.map(
-      ({ eatenAt, estimation, dishNames, nutrients }) =>
-        `- ${eatenAt.slice(0, "YYYY".length)}/${formatDateTime(eatenAt)} ${estimation === "awaiting" ? "（推定しているところ）" : ""}${formatDishNames(dishNames)}: ${formatNutrients(nutrients)}`,
+      ({ eatenAt, estimation, dishNames, unrepeatableDishNames, nutrients }) =>
+        `- ${eatenAt.slice(0, "YYYY".length)}/${formatDateTime(eatenAt)} ${estimation === "awaiting" ? "（推定しているところ）" : ""}${formatDishNames(dishNames)}: ${formatNutrients(nutrients)}${unrepeatableDishNames.length === 0 ? "" : `（同じものを記録できない料理: ${formatDishNames(unrepeatableDishNames)}）`}`,
     ),
     ...(matchedMealCount > newestMeals.length
       ? [`ほかに、これより古い ${matchedMealCount - newestMeals.length}食`]

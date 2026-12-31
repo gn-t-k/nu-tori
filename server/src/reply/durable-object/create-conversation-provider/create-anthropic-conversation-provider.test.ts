@@ -1488,6 +1488,7 @@ const onlyCurry: MealSearchResult = {
       eatenAt: "2026-09-12T19:30",
       estimation: "settled",
       dishNames: ["カレーライス"],
+      unrepeatableDishNames: [],
       nutrients: {
         energyKcal: { type: "exactly", value: 700 },
         proteinG: { type: "exactly", value: 20 },
@@ -1554,6 +1555,7 @@ const context: ReplyContext = {
     },
     daySituation: buildDaySituation(),
     yesterdayMeals: [],
+    unrepeatableMeals: [],
     previousDays: [],
     weeklyWeightTrend: [],
     lastWeightRecord: undefined,

@@ -39,6 +39,7 @@ const meal = (
   eatenAt,
   estimation: "settled",
   dishNames,
+  unrepeatableDishNames: [],
   nutrients: evalNutrients(...nutrients),
 });
 

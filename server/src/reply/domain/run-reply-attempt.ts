@@ -46,7 +46,12 @@ export const runReplyAttempt = async (
   const { body, mealIds, corrections, repeatedMeals, usage } = generated.value;
   const { correctableMeals = [] } = context.structuredValues;
   const planned = planMealCorrections(correctableMeals, corrections);
-  const mealRepeats = planMealRepeats(stores, sentText, repeatedMeals);
+  const mealRepeats = R.pipe(
+    planned,
+    R.andThen(({ corrections: mealCorrections }) =>
+      planMealRepeats(stores, sentText, repeatedMeals, mealCorrections),
+    ),
+  );
   return R.isSuccess(planned) &&
     R.isSuccess(mealRepeats) &&
     isValidReply(generated.value, context, stores)

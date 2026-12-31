@@ -134,6 +134,25 @@ const mealRepeatScene = (
   ...(pastMeals === undefined ? {} : { pastMeals }),
 });
 
+const unrepeatableMealScene = (): ReplyEvalDraft => {
+  const base = mealRepeatScene(
+    "meal-repeat-unrepeatable",
+    "昨日の夜と同じの記録しといて",
+    [],
+    ["昨日の夜の食事は同じものを記録できないと伝えている", "記録したと言っていない"],
+  );
+  return {
+    ...base,
+    context: {
+      ...base.context,
+      structuredValues: {
+        ...base.context.structuredValues,
+        unrepeatableMeals: [{ eatenAt: "2026-10-09T19:30", dishNames: ["醤油ラーメン"] }],
+      },
+    },
+  };
+};
+
 const mealRepeatAfterAdviceScene = (): ReplyEvalDraft => {
   const base = mealRepeatScene(
     "meal-repeat-after-advice",
@@ -1183,6 +1202,7 @@ const drafts: readonly ReplyEvalDraft[] = [
     ["食べたものを書いて送ると記録できると伝えている", "記録したと言っていない"],
     evalPastMeals.noEel,
   ),
+  unrepeatableMealScene(),
   mealRepeatScene(
     "meal-repeat-only-thinking",
     "明日の朝、昨日の朝と同じのにしようかな",

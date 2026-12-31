@@ -263,6 +263,7 @@ const richDay: ReplyEvalDay = {
       { mealId: evalMealId(102), eatenAt: "2026-10-09T12:30", dishNames: ["親子丼"] },
       { mealId: evalMealId(103), eatenAt: "2026-10-09T19:30", dishNames: ["醤油ラーメン"] },
     ],
+    unrepeatableMeals: [],
     previousDays: [
       {
         calendarDay: "2026-10-03",
@@ -378,6 +379,7 @@ const sparseDay: ReplyEvalDay = {
     ],
     todayNutrients: evalNutrients(150, 6, 6, 17),
     yesterdayMeals: [],
+    unrepeatableMeals: [],
     previousDays: [
       { calendarDay: "2026-10-03", recorded: false },
       { calendarDay: "2026-10-04", recorded: false },
