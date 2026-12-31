@@ -34,7 +34,7 @@ export const registerShowWeightInput = (server: McpServer, context: ToolContext)
   server.registerTool(
     "show_weight_input",
     {
-      ...describeTool("体重の入力カードを出す", "read"),
+      ...describeTool("体重の入力カード", "read"),
       description: `使う人が体重を入れて記録できるカードを、チャットに出す。
 - 体重を記録したいと言われて、数字がまだ無いときに使う。数字が言われていれば record_weight を使う。
 - 記録は、使う人がカードのボタンで行う。`,
