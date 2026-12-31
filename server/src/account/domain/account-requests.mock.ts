@@ -88,6 +88,7 @@ const pluginToday: PluginToday = {
   guide: undefined,
   remaining: undefined,
   latestWeight: undefined,
+  goal: undefined,
 };
 
 const spyOnAccountRequests = (
@@ -128,6 +129,22 @@ const spyOnAccountRequests = (
     }),
     deleteReadMeal: vi.spyOn(accountRequests, "deleteReadMeal").mockResolvedValue({
       result: R.succeed({ status: "deleted", today: pluginToday }),
+      usageEvents,
+      requestLog,
+    }),
+    proposePluginGoals: vi.spyOn(accountRequests, "proposePluginGoals").mockReturnValue({
+      result: R.pipe(
+        goalSetupResults.proposeGoals,
+        R.map((proposals) => ({ proposals, customTargetWeight: undefined })),
+      ),
+      usageEvents,
+      requestLog,
+    }),
+    decidePluginGoal: vi.spyOn(accountRequests, "decidePluginGoal").mockResolvedValue({
+      result: R.pipe(
+        goalSetupResults.decideGoal,
+        R.map((decision) => ({ decision, today: pluginToday })),
+      ),
       usageEvents,
       requestLog,
     }),

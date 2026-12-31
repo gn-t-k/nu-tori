@@ -10,6 +10,8 @@ import {
 import { computeUtcOffsetSeconds } from "../../domain/compute-utc-offset-seconds";
 import type { RecordId } from "../../domain/record-id";
 import type { RecordKindStores } from "../../domain/record-kind-stores";
+import { computeGoalDirection } from "../../goal/domain/compute-goal-direction";
+import type { GoalDirection } from "../../goal/domain/goal-direction";
 import { readMealContents } from "../../meal/domain/read-meal-contents";
 
 export type PluginToday = {
@@ -21,6 +23,14 @@ export type PluginToday = {
   guide: MainNutrition | undefined;
   remaining: MainNutrition | undefined;
   latestWeight: { weightKilograms: number; measuredAt: Date } | undefined;
+  goal: PluginGoal | undefined;
+};
+
+export type PluginGoal = {
+  direction: GoalDirection;
+  targetWeightKg: number;
+  startedOn: string;
+  deadlineOn: string | undefined;
 };
 
 export type PluginMeal = {
@@ -31,7 +41,7 @@ export type PluginMeal = {
 };
 
 type PluginTodayStores = Parameters<typeof readDaySituationSource>[0] &
-  Pick<RecordKindStores, "weightRecord">;
+  Pick<RecordKindStores, "weightRecord" | "goal">;
 
 export const readPluginToday = (
   stores: PluginTodayStores,
@@ -56,7 +66,20 @@ export const readPluginToday = (
       latestWeight === undefined
         ? undefined
         : { weightKilograms: latestWeight.weightKg, measuredAt: latestWeight.measuredAt },
+    goal: readPluginGoal(stores),
   };
+};
+
+const readPluginGoal = (stores: Pick<RecordKindStores, "goal">): PluginGoal | undefined => {
+  const goal = stores.goal.findCurrent();
+  return goal === undefined
+    ? undefined
+    : {
+        direction: computeGoalDirection(goal),
+        targetWeightKg: goal.targetWeightKg,
+        startedOn: goal.startedOn,
+        deadlineOn: goal.weightChange?.deadlineOn,
+      };
 };
 
 export const readPluginMeal = (stores: PluginTodayStores, mealId: RecordId): PluginMeal => {

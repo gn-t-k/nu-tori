@@ -456,6 +456,28 @@ const callCorrectPluginWeight = (target: AccountIdOrInstance) =>
 const callDeleteReadMeal = (target: AccountIdOrInstance) =>
   stubOf(target).deleteReadMeal({ clientId: "client-1", mealId: generateRecordId() }, new Date());
 
+const callProposePluginGoals = (target: AccountIdOrInstance) =>
+  stubOf(target).proposePluginGoals(
+    { plan: { direction: "maintain" }, bodyData: undefined },
+    new Date(),
+  );
+
+const callDecidePluginGoal = (target: AccountIdOrInstance) =>
+  stubOf(target).decidePluginGoal(
+    {
+      clientId: "client-1",
+      requestId: "request-1",
+      startedOn: "2026-10-21",
+      choice: { type: "maintain" },
+      shown: {
+        targetWeightKg: 60,
+        dailyGuide: { energyKcal: 2000, proteinG: 100, fatG: 60, carbohydrateG: 250 },
+      },
+      bodyData: undefined,
+    },
+    new Date(),
+  );
+
 const callReadToday = (target: AccountIdOrInstance) => stubOf(target).readToday(new Date());
 
 const callPullSyncChanges = (target: AccountIdOrInstance) =>
@@ -567,6 +589,8 @@ const requestCalls = {
   recordPluginWeight: { name: "プラグインの体重の要求", call: callRecordPluginWeight },
   correctPluginWeight: { name: "プラグインの体重を直す要求", call: callCorrectPluginWeight },
   deleteReadMeal: { name: "読み取り済みの食事を消す要求", call: callDeleteReadMeal },
+  proposePluginGoals: { name: "プラグインの目標案の要求", call: callProposePluginGoals },
+  decidePluginGoal: { name: "プラグインの目標を決める要求", call: callDecidePluginGoal },
   readToday: { name: "今日の状況を読む要求", call: callReadToday },
   pullSyncChanges: { name: "取りに行く要求", call: callPullSyncChanges },
   pullSyncHistory: { name: "新しい順に取りに行く要求", call: callPullSyncHistory },

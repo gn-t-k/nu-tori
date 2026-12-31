@@ -31,12 +31,21 @@ import {
   composePluginWeightWrite,
   type PluginWeightRequest,
 } from "../../plugin/domain/compose-plugin-weight-write";
+import {
+  composePluginGoalDecision,
+  type PluginGoalDecisionRequest,
+} from "../../plugin/domain/compose-plugin-goal-decision";
 import { composeReadMealWrite } from "../../plugin/domain/compose-read-meal-write";
 import { deriveRecordId } from "../../plugin/domain/derive-record-id";
 import { ensureReadMeal } from "../../plugin/domain/ensure-read-meal";
 import { findCorrectableWeight } from "../../plugin/domain/find-correctable-weight";
 import { findPluginTimeZone } from "../../plugin/domain/find-plugin-time-zone";
+import { PluginGoalAlreadyReplacedError } from "../../plugin/domain/plugin-goal-already-replaced-error";
 import { PluginRecordAlreadyDeletedError } from "../../plugin/domain/plugin-record-already-deleted-error";
+import {
+  type PluginGoalProposalsRequest,
+  proposePluginGoals,
+} from "../../plugin/domain/propose-plugin-goals";
 import type { ReadMealRequest } from "../../plugin/domain/read-meal-request";
 import { readPluginMeal, readPluginToday } from "../../plugin/domain/read-plugin-today";
 import {
@@ -172,6 +181,37 @@ export const accountRequests = {
     }));
   },
 
+  proposePluginGoals: (stores: PushStores, request: PluginGoalProposalsRequest, now: Date) => {
+    const timeZone = findPluginTimeZone(stores.records.latestTimeZone);
+    const caughtUp = catchUpGoalProgressFromPlugin(stores, { timeZone, now });
+    return {
+      result: proposePluginGoals(stores.records, request, { now, timeZone }),
+      usageEvents: caughtUp.usageEvents,
+      requestLog: { reviewedWeekCount: caughtUp.reviewedWeekCount },
+    } satisfies LoggedAccountResponse<unknown>;
+  },
+
+  decidePluginGoal: async (stores: PushStores, request: PluginGoalDecisionRequest, now: Date) => {
+    const timeZone = findPluginTimeZone(stores.records.latestTimeZone);
+    const decision = await composePluginGoalDecision(request, timeZone);
+    const answered = answerGoalDecision(stores, decision, now);
+    const isReplaced =
+      stores.records.goal.findByDecisionRequest(decision.requestId)?.closure !== undefined;
+    return {
+      ...answered,
+      result: R.pipe(
+        answered.result,
+        R.andThen((decided) =>
+          isReplaced ? R.fail(new PluginGoalAlreadyReplacedError()) : R.succeed(decided),
+        ),
+        R.map((decided) => ({
+          decision: decided,
+          today: readPluginToday(stores.records, { timeZone, now }),
+        })),
+      ),
+    } satisfies LoggedAccountResponse<unknown>;
+  },
+
   readToday: (stores: PushStores, now: Date) => {
     const timeZone = findPluginTimeZone(stores.records.latestTimeZone);
     const caughtUp = catchUpGoalProgressFromPlugin(stores, { timeZone, now });
@@ -272,21 +312,7 @@ export const accountRequests = {
     stores: Pick<AccountStores, "writeRecordChanges" | "records">,
     request: Parameters<typeof decideGoal>[2],
     now: Date,
-  ) => {
-    const caughtUp = catchUpGoalProgress(stores, { timeZone: request.timeZone, now });
-    const decided = decideGoal(stores.writeRecordChanges, stores.records, request, now);
-    return {
-      result: R.pipe(
-        decided,
-        R.map(({ decision }) => decision),
-      ),
-      usageEvents: [
-        ...caughtUp.usageEvents,
-        ...(R.isSuccess(decided) ? decided.value.usageEvents : []),
-      ],
-      requestLog: { reviewedWeekCount: caughtUp.reviewedWeekCount },
-    } satisfies LoggedAccountResponse<unknown>;
-  },
+  ) => answerGoalDecision(stores, request, now),
 
   findTermsAgreementRequirement: (stores: Pick<AccountStores, "termsAgreement">) =>
     respond(findTermsAgreementRequirement(stores.termsAgreement)),
@@ -500,6 +526,27 @@ const answerGoalSetup = <Request extends { timeZone: string }, Result>(
     usageEvents: caughtUp.usageEvents,
     requestLog: { reviewedWeekCount: caughtUp.reviewedWeekCount },
   };
+};
+
+// プラグインの要求でも、端末を待たずに見直す。見直しを残したまま目標を替えると、その週に当たっていた1日の目安が分からなくなる
+const answerGoalDecision = (
+  stores: Pick<AccountStores, "writeRecordChanges" | "records">,
+  request: Parameters<typeof decideGoal>[2],
+  now: Date,
+) => {
+  const caughtUp = catchUpGoalProgress(stores, { timeZone: request.timeZone, now });
+  const decided = decideGoal(stores.writeRecordChanges, stores.records, request, now);
+  return {
+    result: R.pipe(
+      decided,
+      R.map(({ decision }) => decision),
+    ),
+    usageEvents: [
+      ...caughtUp.usageEvents,
+      ...(R.isSuccess(decided) ? decided.value.usageEvents : []),
+    ],
+    requestLog: { reviewedWeekCount: caughtUp.reviewedWeekCount },
+  } satisfies LoggedAccountResponse<unknown>;
 };
 
 const respond = <Result>(result: Result): AccountResponse<Result> => ({ result, usageEvents: [] });
