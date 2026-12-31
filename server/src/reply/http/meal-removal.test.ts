@@ -64,6 +64,8 @@ describe("食べていない食事を伝えられて、返事と一緒に消す"
 
   const send = (text: string, reply: Reply) => sendTogether([text], () => reply);
 
+  const readReplyBodies = async () => (await pullRecordsOf("ai_utterance")).map(({ body }) => body);
+
   const pullMealIds = async () => (await pullRecordsOf("meal")).map(({ id }) => id);
 
   describe("写して記録した食事のとき", () => {
@@ -145,9 +147,6 @@ describe("食べていない食事を伝えられて、返事と一緒に消す"
     const askToRemove = () => send("お昼、食べてないよ", question());
 
     const remove = () => send("はい", removal());
-
-    const readReplyBodies = async () =>
-      (await pullRecordsOf("ai_utterance")).map(({ body }) => body);
 
     test("確かめずに消す答えなら、消さず、返事も残さないこと", async () => {
       await remove();
