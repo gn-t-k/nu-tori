@@ -37,6 +37,10 @@ export const goalProposalsSchema = z.object({
     .object({ minimumKilograms: z.number(), maximumKilograms: z.number() })
     .nullable()
     .describe("使う人が目標体重を自分で決めるとき、この期限で受け付ける幅"),
+  rejectedTargetWeight: z
+    .object({ nearestKilograms: z.number().nullable().describe("受け付けるいちばん近い目標体重") })
+    .nullable()
+    .describe("customTargetWeightKilograms を受け付けないとき"),
 });
 
 export type GoalProposalsContent = z.infer<typeof goalProposalsSchema>;
@@ -49,6 +53,10 @@ export const toGoalProposalsContent = ({
   startedOn,
   weightTrendKilograms: Math.round(startingWeightTrend.trendKg * 10) / 10,
   expenditureKcal: expenditure.kcal,
+  rejectedTargetWeight:
+    customTargetWeight?.status === "rejected"
+      ? { nearestKilograms: customTargetWeight.nearestAcceptedTargetWeightKg ?? null }
+      : null,
   ...toPlanContent(plan),
   ...(customTargetWeight?.status === "accepted"
     ? {
@@ -116,7 +124,7 @@ export const describeGoalProposals = (
     `計算に使った体重: ${content.weightTrendKilograms} kg、1日の消費カロリー: ${content.expenditureKcal} kcal`,
     ...(content.options.length === 0
       ? [
-          "この期限では、1日の目安が低くなりすぎるので、出せる案が無い。期限を延ばすか、体重を保つ案を勧める。",
+          "この期限では、1日の目安が低くなりすぎるので、出せる案が無い。もっと先の期限でも出なければ、体重を保つ案を勧める。",
         ]
       : content.options.map(
           ({ option, targetWeightKilograms, dailyGuide }) =>

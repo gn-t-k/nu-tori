@@ -18,13 +18,13 @@ export const bodyDataSchema = z
         "ふだんの動き。sedentary はほぼ座り仕事、standing は立ち仕事が多い、active はよく動く",
       ),
   })
-  .optional()
+  .nullish()
   .describe(
     "消費カロリーの計算に使う体の情報。propose_goals に求められたときだけ、使う人に尋ねて付ける。推測で埋めない。保存しない",
   );
 
 export const toBodyData = (bodyData: z.infer<typeof bodyDataSchema>): BodyData | undefined => {
-  if (bodyData === undefined) {
+  if (bodyData === undefined || bodyData === null) {
     return undefined;
   }
   const { activityLevel, ...measured } = bodyData;

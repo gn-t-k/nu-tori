@@ -31,7 +31,7 @@ export const registerProposeGoals = (server: McpServer, context: ToolContext) =>
         customTargetWeightKilograms: z
           .number()
           .positive()
-          .optional()
+          .nullish()
           .describe("使う人が自分で決めた目標体重（kg）。言われていなければ省く"),
         bodyData: bodyDataSchema,
       }),
@@ -68,15 +68,15 @@ const toPlan = ({
   customTargetWeightKilograms,
 }: {
   direction: z.infer<typeof goalDirectionSchema>;
-  deadlineOn: string | undefined;
-  customTargetWeightKilograms: number | undefined;
+  deadlineOn: string | null | undefined;
+  customTargetWeightKilograms: number | null | undefined;
 }) => {
   if (direction === "maintain") {
-    return deadlineOn === undefined && customTargetWeightKilograms === undefined
+    return typeof deadlineOn !== "string" && typeof customTargetWeightKilograms !== "number"
       ? { direction }
       : undefined;
   }
-  return deadlineOn !== undefined && isCalendarDay(deadlineOn)
-    ? { direction, deadlineOn, customTargetWeightKg: customTargetWeightKilograms }
+  return typeof deadlineOn === "string" && isCalendarDay(deadlineOn)
+    ? { direction, deadlineOn, customTargetWeightKg: customTargetWeightKilograms ?? undefined }
     : undefined;
 };

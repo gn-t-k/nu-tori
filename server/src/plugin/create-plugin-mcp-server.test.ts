@@ -448,7 +448,9 @@ describe("プラグインの道具", () => {
         customTargetWeightKilograms: 40,
         bodyData: standingBody,
       });
-      expect(proposed.isError).toBe(false);
+      expect(proposed.structuredContent).toMatchObject({
+        rejectedTargetWeight: { nearestKilograms: expect.any(Number) },
+      });
       expect(proposed.text).toMatch(
         /その目標体重は受け付けない.+いちばん近い目標体重は [\d.]+ kg/u,
       );
@@ -459,12 +461,17 @@ describe("プラグインの道具", () => {
         direction: "maintain",
         bodyData: standingBody,
       });
-      const { startedOn, options } = goalProposalsSchema.parse(structuredContent);
+      const {
+        startedOn,
+        deadlineOn: noDeadline,
+        options,
+      } = goalProposalsSchema.parse(structuredContent);
       expect(
         await callTool("decide_goal", {
           requestId: "goal-1",
           direction: "maintain",
           startedOn,
+          deadlineOn: noDeadline,
           ...options[0],
           bodyData: standingBody,
         }),

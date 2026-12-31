@@ -15,7 +15,7 @@ export const describeCustomTargetWeightRejection = ({
     .exhaustive();
   return `その目標体重は受け付けない（${cause}）。${
     nearestAcceptedTargetWeightKg === undefined
-      ? "この期限で受け付ける目標体重は無いので、期限を延ばす。"
+      ? "この期限で受け付ける目標体重は無い。"
       : `この期限で受け付けるいちばん近い目標体重は ${nearestAcceptedTargetWeightKg} kg。`
   }`;
 };

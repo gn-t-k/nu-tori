@@ -146,7 +146,7 @@ export const registerDecideGoal = (server: McpServer, context: ToolContext) =>
                 status: "target_weight_rejected",
                 nearestTargetWeightKilograms: rejected.nearestAcceptedTargetWeightKg ?? null,
               },
-              `まだ決めていない。${describeCustomTargetWeightRejection(rejected)}`,
+              `まだ決めていない。使う人に見せて、選び直してもらう。${describeCustomTargetWeightRejection(rejected)}`,
             ),
           )
           .exhaustive();
@@ -160,14 +160,16 @@ const toChoice = ({
   targetWeightKilograms,
 }: {
   direction: z.infer<typeof goalDirectionSchema>;
-  deadlineOn: string | undefined;
+  deadlineOn: string | null | undefined;
   option: z.infer<typeof goalOptionSchema>;
   targetWeightKilograms: number;
 }): GoalChoice | undefined => {
   if (direction === "maintain" || option === "maintain") {
-    return direction === option && deadlineOn === undefined ? { type: "maintain" } : undefined;
+    return direction === option && typeof deadlineOn !== "string"
+      ? { type: "maintain" }
+      : undefined;
   }
-  if (deadlineOn === undefined || !isCalendarDay(deadlineOn)) {
+  if (typeof deadlineOn !== "string" || !isCalendarDay(deadlineOn)) {
     return undefined;
   }
   return option === "custom"

@@ -8,7 +8,7 @@ export const describeGoalRejection = (reason: GoalSetupRequestRejectionReason): 
     .with(
       "weight_record_missing",
       () =>
-        "体重の記録がまだ無いので、目標案を出せない。先に show_weight_input か record_weight で今の体重を記録する。",
+        "使う人の今日までの体重の記録が無いので、目標案を出せない。先に show_weight_input か record_weight で今の体重を記録する。",
     )
     .with(
       "body_data_missing",
