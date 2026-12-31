@@ -48,7 +48,7 @@ struct AccountScreen: View {
             }
             Section {
                 RequestedToggle(
-                    title: "食事の通知", isOn: remindsMeals, requested: $requestedRemindsMeals
+                    title: "食事の通知", isOn: remindsMeals, requested: requestedRemindsMeals
                 ) { requested in
                     _ = await actions.performEdit(.setRemindsMeals(requested))
                 }
@@ -57,7 +57,7 @@ struct AccountScreen: View {
             }
             Section {
                 RequestedToggle(
-                    title: "体重の通知", isOn: remindsWeight, requested: $requestedRemindsWeight
+                    title: "体重の通知", isOn: remindsWeight, requested: requestedRemindsWeight
                 ) { requested in
                     _ = await actions.performEdit(.setRemindsWeight(requested))
                 }
@@ -82,7 +82,7 @@ struct AccountScreen: View {
             Section {
                 RequestedToggle(
                     title: "食後のフィードバック", isOn: showsMealFeedback,
-                    requested: $requestedShowsMealFeedback
+                    requested: requestedShowsMealFeedback
                 ) { requested in
                     _ = await actions.performEdit(.setShowsMealFeedback(requested))
                 }
@@ -92,7 +92,7 @@ struct AccountScreen: View {
             }
             Section {
                 RequestedToggle(
-                    title: "利用状況を送る", isOn: sendsUsageData, requested: $requestedSendsUsageData
+                    title: "利用状況を送る", isOn: sendsUsageData, requested: requestedSendsUsageData
                 ) { requested in
                     if requested {
                         await actions.turnOnUsageData()
@@ -266,10 +266,10 @@ struct AccountScreen: View {
     }
 
     @Environment(\.openURL) private var openURL
-    @State private var requestedShowsMealFeedback: Bool?
-    @State private var requestedRemindsMeals: Bool?
-    @State private var requestedRemindsWeight: Bool?
-    @State private var requestedSendsUsageData: Bool?
+    @State private var requestedShowsMealFeedback = RequestedValue<Bool>()
+    @State private var requestedRemindsMeals = RequestedValue<Bool>()
+    @State private var requestedRemindsWeight = RequestedValue<Bool>()
+    @State private var requestedSendsUsageData = RequestedValue<Bool>()
     @State private var accountId: String?
     @State private var deletion: Deletion
     @State private var confirmingDeletion = false

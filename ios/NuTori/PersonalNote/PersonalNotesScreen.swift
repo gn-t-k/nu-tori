@@ -29,12 +29,13 @@ struct PersonalNotesScreen: View {
                 Toggle(
                     "会話から覚える",
                     isOn: shown(
-                        \.remembersFromConversation, edit: UserEdit.setRemembersFromConversation)
+                        \.remembersFromConversation, requested: requestedFromConversation,
+                        edit: UserEdit.setRemembersFromConversation)
                 )
                 if shownRemembering.remembersFromConversation {
                     Toggle(
                         isOn: shown(
-                            \.remembersHealthConditions,
+                            \.remembersHealthConditions, requested: requestedHealthConditions,
                             edit: UserEdit.setRemembersHealthConditions)
                     ) {
                         Text("病名や薬なども覚える")
@@ -45,7 +46,6 @@ struct PersonalNotesScreen: View {
             } footer: {
                 Text(rememberingFooter)
             }
-            .disabled(requestedRemembering != nil)
             if !missingMealQuestions.isEmpty {
                 Section {
                     ForEach(MissingMealQuestion.inMealOrder(missingMealQuestions), id: \.id) {
@@ -99,7 +99,8 @@ struct PersonalNotesScreen: View {
     }
 
     @State private var editing: EditTarget?
-    @State private var requestedRemembering: RememberingSetting?
+    @State private var requestedFromConversation = RequestedValue<Bool>()
+    @State private var requestedHealthConditions = RequestedValue<Bool>()
     @State private var writeHaptic = HapticPulse()
 
     private var listFooter: String {
@@ -116,23 +117,25 @@ struct PersonalNotesScreen: View {
         return "会話からは何も覚えません。一覧にあるものは提案に生かします。"
     }
 
-    private var shownRemembering: RememberingSetting { requestedRemembering ?? remembering }
+    private var shownRemembering: RememberingSetting {
+        var shown = remembering
+        if let requested = requestedFromConversation.latest {
+            shown.remembersFromConversation = requested
+        }
+        if let requested = requestedHealthConditions.latest {
+            shown.remembersHealthConditions = requested
+        }
+        return shown
+    }
 
     private func shown(
-        _ setting: WritableKeyPath<RememberingSetting, Bool>,
+        _ setting: KeyPath<RememberingSetting, Bool>,
+        requested: RequestedValue<Bool>,
         edit: @escaping (Bool) -> UserEdit
     ) -> Binding<Bool> {
         Binding(
             get: { shownRemembering[keyPath: setting] },
-            set: { requested in
-                var requestedRemembering = remembering
-                requestedRemembering[keyPath: setting] = requested
-                self.requestedRemembering = requestedRemembering
-                Task {
-                    await commit(edit(requested))
-                    self.requestedRemembering = nil
-                }
-            }
+            set: { requested.request($0) { await commit(edit($0)) } }
         )
     }
 
