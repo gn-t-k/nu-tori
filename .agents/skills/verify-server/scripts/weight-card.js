@@ -234,6 +234,19 @@ const scenarios = {
     assert.deepEqual(await opened.sent("ui/update-model-context"), []);
     return opened;
   },
+  "ホストが枠の中の body の余白を消しても、カードの端に余白が残る": async (browser) => {
+    const opened = await openCard(browser, { width: 720 });
+    const card = opened.page.frames()[1];
+    await card.addStyleTag({ content: "body { margin: 0 !important; padding: 0 !important; }" });
+    const gaps = await card.evaluate(() => {
+      const heading = document.querySelector(".heading").getBoundingClientRect();
+      const record = document.querySelector("#record").getBoundingClientRect();
+      return { top: heading.top, bottom: document.body.getBoundingClientRect().height - record.bottom };
+    });
+    assert.deepEqual(gaps, { top: 16, bottom: 16 });
+    await opened.screenshot("weight-card-body-reset-720");
+    return opened;
+  },
   "あとから明暗が変わったら追いかけ、広い幅でも崩れない": async (browser) => {
     const opened = await openCard(browser, { width: 720 });
     await opened.screenshot("weight-card-light-720");
