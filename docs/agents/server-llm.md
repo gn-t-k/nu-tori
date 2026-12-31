@@ -48,7 +48,8 @@
 - 回数切れとサブスクリプション切れで止めた依頼は、翌日に回さず、買っても再開しない。テストは `src/reply/http/testing/insert-counted-reply-requests.ts` で回数を満たす
 - 目安との差、次の食事、このあとの食事に使える量は、Claude に計算や判断をさせず、`src/day-situation/domain/` の判断を言葉にさせる。食後のひとことと同じ判断を読むので、2つが食い違わない。文脈の言い方（`render-reply-context.ts`）は返事にそのまま出やすいので、話し言葉で書く。「C 16 g 超えた」と渡すと、そのまま書いた（2026-12-29）
 - 返事の指示の文面（`create-reply-instructions.ts`）・文脈の文面・要求（`create-sonnet-reply-request.ts`）を変えたら `pnpm run evals:reply` を回し直し、すべて通るまで直す。提供元そのものは SDK の `fetch` を差し替え、流す応答は `testing/reply-with-text-stream.ts` で作って確かめる
-- 前の食事のように文脈に無い記録は、Claude がツール（`run-reply-tool.ts`）で読む。ツールは読むだけにし、数えることと足すことはサーバーがして、書き込みと「今日の状況」の判断はツールにしない（#1438）
+- 前の食事のように文脈に無い記録は、Claude がツール（`run-reply-tool.ts`）で読む。数えることと足すことはサーバーがして、「今日の状況」の判断はツールにしない（#1438）
+- 書き込むツールは、頼まれて前と同じ食事を記録する `repeat_meal` だけ（ADR-0031）。返事は作り直すことがあるので、ツールが呼ばれても書かず、返事を保存するのと同時に1回だけ書く（`apply-reply-meal-writes.ts`）
 - 国の基準の量（食事摂取基準）は、`src/domain/adult-dietary-reference-intakes.ts` に厚生労働省の報告書の表から写した値だけを、ツールの結果に添えて渡す。AI の覚えている数字は使わせない。年齢と性別は持っていないので、大人の男女の値を並べる（#1494）
 - 店の品を調べるツール（`find_shop_items`）は、`USES_EATING_OUT` が `true` のときだけ、ツールの一覧と指示の両方に入れる。次の食事に使える量に収まる品は、サーバーが選ぶ（`find-shop-items`）
 - 返事の思考は切らない。`between_tools` にすると、ツールを呼ばずに本文が空の返事を返した（同じ場面を4回ずつ試して、場面により2〜4回。2026-12-29）

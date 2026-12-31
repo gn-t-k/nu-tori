@@ -18,6 +18,7 @@ const config: Partial<UnifiedConfig> = {
       referableMealIds: [...listReferableMealIds(context)],
       expectedMealIds,
       acceptedCorrections: expected.acceptedCorrections,
+      acceptedRepeats: expected.acceptedRepeats ?? [[]],
     };
     const judged: ReplyRubricConfig = { rubric: [...commonRubric, ...rubric] };
     return {

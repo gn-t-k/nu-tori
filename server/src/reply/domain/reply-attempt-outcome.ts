@@ -3,6 +3,7 @@ import type { LlmAttemptFailure } from "../../domain/llm-attempt-failure";
 import type { RecordId } from "../../domain/record-id";
 import type { CachedTokenUsage, TokenUsage } from "../../domain/token-usage";
 import type { CorrectableMeal } from "./correctable-meal";
+import type { MealRepeatWrite } from "./plan-meal-repeat";
 
 export type ReplyAttemptOutcome =
   | {
@@ -11,6 +12,7 @@ export type ReplyAttemptOutcome =
       mealIds: readonly RecordId[];
       mealCorrections: readonly MealCorrection[];
       answeredMeals: readonly CorrectableMeal[];
+      mealRepeats: readonly MealRepeatWrite[];
       usage: CachedTokenUsage;
     }
   | (LlmAttemptFailure & { usage: TokenUsage | CachedTokenUsage | undefined });

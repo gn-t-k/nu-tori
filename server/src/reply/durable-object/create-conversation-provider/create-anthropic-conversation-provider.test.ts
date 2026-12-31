@@ -575,7 +575,7 @@ describe("Anthropic の読み分けと返事の提供元", () => {
         });
       });
 
-      test("Sonnet 5.5 に、記録を調べるツールと、アカウント ID のハッシュを添えて、流す形で頼むこと", async () => {
+      test("Sonnet 5.5 に、記録を調べるツールと前の食事を記録するツールと、アカウント ID のハッシュを添えて、流す形で頼むこと", async () => {
         await provider.generateReply(
           { context, lookups: noLookups, onText: () => {} },
           neverEnds(),
@@ -590,6 +590,7 @@ describe("Anthropic の読み分けと返事の提供元", () => {
               thinking: { type: "adaptive" },
               tools: [
                 "search_meals",
+                "repeat_meal",
                 "summarize_intake",
                 "summarize_nutrients",
                 "read_weight_history",
@@ -623,7 +624,7 @@ describe("Anthropic の読み分けと返事の提供元", () => {
 
         expect(requests[0]?.body).toMatchObject({
           system: [{ text: expect.stringContaining("find_shop_items") }],
-          tools: [{}, {}, {}, {}, { name: "find_shop_items", strict: true }],
+          tools: [{}, {}, {}, {}, {}, { name: "find_shop_items", strict: true }],
         });
       });
 
@@ -916,6 +917,95 @@ describe("Anthropic の読み分けと返事の提供元", () => {
               {},
             ),
           ).toMatchObject({ messages: [{}, {}, { content: [{ is_error: true }] }] });
+        });
+      });
+
+      describe("前の食事の記録を頼まれたとき", () => {
+        let input: { eatenAt: string; dishNames: string[] };
+        let repeatMeal: Mock<ReplyLookups["repeatMeal"]>;
+        beforeEach(() => {
+          input = { eatenAt: "2026-09-12T19:20", dishNames: ["親子丼", "緑茶"] };
+          repeatMeal = vi.fn<ReplyLookups["repeatMeal"]>(({ dishNames }) => ({
+            result: "planned",
+            dishNames,
+          }));
+        });
+
+        test("AI の渡した食事と料理を記録に回し、記録される料理を結果に添えること", async () => {
+          expect(await readResultOf("repeat_meal", input, { repeatMeal })).toMatchObject({
+            messages: [
+              {},
+              {},
+              { content: [{ content: "返事が届くのと同時に記録される: 親子丼、緑茶" }] },
+            ],
+          });
+          expect(repeatMeal.mock.calls).toEqual([[input]]);
+        });
+
+        test("当てはまる食事が無ければ、記録されないと返すこと", async () => {
+          expect(
+            await readResultOf("repeat_meal", input, {
+              repeatMeal: () => ({ result: "not_found" }),
+            }),
+          ).toMatchObject({
+            messages: [
+              {},
+              {},
+              {
+                content: [
+                  { content: "記録されない。その日時に、その名前の料理がそろった食事が無い" },
+                ],
+              },
+            ],
+          });
+        });
+
+        test("写せない食事なら、記録されないと返すこと", async () => {
+          expect(
+            await readResultOf("repeat_meal", input, {
+              repeatMeal: () => ({ result: "not_repeatable" }),
+            }),
+          ).toMatchObject({
+            messages: [
+              {},
+              {},
+              {
+                content: [
+                  { content: "記録されない。推定が済んでいないか、推定できなかった料理がある" },
+                ],
+              },
+            ],
+          });
+        });
+
+        test("実在しない日なら、記録せずに誤りを返すこと", async () => {
+          expect(
+            await readResultOf("repeat_meal", { ...input, eatenAt: "2026-09-31T19:20" }, {}),
+          ).toMatchObject({
+            messages: [{}, {}, { content: [{ is_error: true }] }],
+          });
+        });
+
+        test("実在しない時刻なら、記録せずに誤りを返すこと", async () => {
+          expect(
+            await readResultOf("repeat_meal", { ...input, eatenAt: "2026-09-12T24:00" }, {}),
+          ).toMatchObject({
+            messages: [{}, {}, { content: [{ is_error: true }] }],
+          });
+        });
+
+        test("時刻が無ければ、記録せずに誤りを返すこと", async () => {
+          expect(
+            await readResultOf("repeat_meal", { ...input, eatenAt: "2026-09-12" }, {}),
+          ).toMatchObject({
+            messages: [{}, {}, { content: [{ is_error: true }] }],
+          });
+        });
+
+        test("料理を挙げていなければ、記録せずに誤りを返すこと", async () => {
+          expect(await readResultOf("repeat_meal", { ...input, dishNames: [] }, {})).toMatchObject({
+            messages: [{}, {}, { content: [{ is_error: true }] }],
+          });
         });
       });
 
@@ -1420,6 +1510,7 @@ const failLookingUp = (): never => {
 };
 
 const noLookups: ReplyLookups = {
+  repeatMeal: failLookingUp,
   searchMeals: failLookingUp,
   summarizeIntake: failLookingUp,
   summarizeNutrients: failLookingUp,

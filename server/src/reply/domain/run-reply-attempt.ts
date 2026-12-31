@@ -8,6 +8,7 @@ import { createReplyLookups } from "./create-reply-lookups";
 import type { ListShopMenu } from "./list-shop-menu";
 import { listReferableMealIds } from "./list-referable-meal-ids";
 import { planMealCorrections } from "./plan-meal-corrections";
+import { type MealRepeatWrite, planMealRepeat } from "./plan-meal-repeat";
 import type { ReplyAttemptOutcome } from "./reply-attempt-outcome";
 import { replyAttemptTimeLimitMs } from "./reply-attempt-time-limit-ms";
 import type { ReplyContext } from "./reply-context";
@@ -22,15 +23,26 @@ export const runReplyAttempt = async (
   onText: (text: string) => void,
 ): Promise<ReplyAttemptOutcome> => {
   const context = buildReplyContext(stores, sentText, new Date());
+  const mealRepeats = new Map<string, MealRepeatWrite>();
   const generated = await provider.generateReply(
     {
       context,
-      lookups: createReplyLookups(
-        stores,
-        sentText,
-        context.structuredValues.daySituation,
-        listShopMenu,
-      ),
+      lookups: {
+        ...createReplyLookups(
+          stores,
+          sentText,
+          context.structuredValues.daySituation,
+          listShopMenu,
+        ),
+        repeatMeal: (query) => {
+          const plan = planMealRepeat(stores, sentText, query);
+          if (plan.result === "planned") {
+            const sourceDishIds = plan.write.dishes.map(({ sourceDishId }) => sourceDishId);
+            mealRepeats.set(sourceDishIds.join(), plan.write);
+          }
+          return plan;
+        },
+      },
       onText,
     },
     AbortSignal.timeout(replyAttemptTimeLimitMs),
@@ -52,6 +64,7 @@ export const runReplyAttempt = async (
         mealIds,
         mealCorrections: planned.value.corrections,
         answeredMeals: planned.value.answeredMeals,
+        mealRepeats: [...mealRepeats.values()],
         usage,
       }
     : { result: "invalid_response", usage };

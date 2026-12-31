@@ -25,10 +25,14 @@ export default class SonnetReplyProvider implements ApiProvider {
     // 呼び先を名指す。環境の ANTHROPIC_BASE_URL（エージェントの道具が置くことがある）に向かわないように。
     const client = new Anthropic({ apiKey, baseURL: "https://api.anthropic.com", maxRetries: 0 });
     const found: string[] = [];
+    const repeats: string[] = [];
     const generated = await createAnthropicConversationProvider(client, "eval").generateReply(
       {
         context: evalCase.context,
-        lookups: createEvalLookups(evalCase, (rendered) => found.push(rendered)),
+        lookups: createEvalLookups(evalCase, {
+          onFound: (rendered) => found.push(rendered),
+          onRepeated: (repeated) => repeats.push(repeated),
+        }),
         onText: () => {},
       },
       AbortSignal.timeout(replyAttemptTimeLimitMs),
@@ -49,6 +53,7 @@ export default class SonnetReplyProvider implements ApiProvider {
       metadata: {
         mealIds,
         found,
+        repeats,
         corrections: mealCorrections.value.corrections.map(describeMealCorrection),
       },
       tokenUsage: {

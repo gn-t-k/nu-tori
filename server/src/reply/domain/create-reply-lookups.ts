@@ -18,7 +18,7 @@ export const createReplyLookups = (
   { sentAt, timeZone }: Pick<SentText, "sentAt" | "timeZone">,
   daySituation: ReplyContextDaySituation,
   listShopMenu: ListShopMenu | undefined,
-): ReplyLookups => ({
+): Omit<ReplyLookups, "repeatMeal"> => ({
   searchMeals: (query) => searchMeals(stores, query, sentAt),
   summarizeIntake: (query) =>
     summarizeIntake(stores, query, computeCalendarDayInTimeZone(sentAt, timeZone)),

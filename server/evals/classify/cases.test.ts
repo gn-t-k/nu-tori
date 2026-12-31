@@ -6,7 +6,7 @@ import { describeClassificationCase } from "./describe-classification-case";
 describe("読み分けの評価の組", () => {
   describe("組の全体", () => {
     test("決めた数だけあること", () => {
-      expect(cases).toHaveLength(121);
+      expect(cases).toHaveLength(127);
     });
 
     test("文章と直近の食事の組が重ならないこと", () => {
@@ -32,7 +32,7 @@ describe("読み分けの評価の組", () => {
       });
 
       test("決めた数だけあること", () => {
-        expect(boundaryCases).toHaveLength(18);
+        expect(boundaryCases).toHaveLength(19);
       });
 
       test("正解がすべて食事であること", () => {
@@ -146,6 +146,21 @@ describe("読み分けの評価の組", () => {
       test("正解がすべて会話であること", () => {
         expect(boundaryCases.every(({ vars }) => vars.expected === "chat")).toBe(true);
       });
+    });
+  });
+
+  describe("前の食事と同じだと伝えるもの", () => {
+    let boundaryCases: typeof cases;
+    beforeEach(() => {
+      boundaryCases = cases.filter(({ vars }) => vars.boundary === "same_as_before");
+    });
+
+    test("決めた数だけあること", () => {
+      expect(boundaryCases).toHaveLength(5);
+    });
+
+    test("正解がすべて会話であること", () => {
+      expect(boundaryCases.every(({ vars }) => vars.expected === "chat")).toBe(true);
     });
   });
 
