@@ -86,6 +86,24 @@ export const AccountDurableObject = instrumentDurableObjectWithSentry(
       );
     }
 
+    async proposePluginGoals(
+      request: Parameters<typeof accountRequests.proposePluginGoals>[1],
+      now: Date,
+    ) {
+      return this.answerWithRequestLog((stores) =>
+        accountRequests.proposePluginGoals(stores, request, now),
+      );
+    }
+
+    async decidePluginGoal(
+      request: Parameters<typeof accountRequests.decidePluginGoal>[1],
+      now: Date,
+    ) {
+      return this.answerWithRequestLog((stores) =>
+        accountRequests.decidePluginGoal(stores, request, now),
+      );
+    }
+
     async readToday(now: Date) {
       return this.answerWithRequestLog((stores) => accountRequests.readToday(stores, now));
     }
