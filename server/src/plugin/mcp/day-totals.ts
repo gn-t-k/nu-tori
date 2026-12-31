@@ -42,7 +42,7 @@ export const describeDayTotals = ({ now, total, dailyGuide, remaining }: DayTota
     }`,
     `1日の目安: ${
       dailyGuide === null
-        ? "まだ無い（nu-tori のアプリで目標を決めると出る）"
+        ? "まだ無い（目標を始める日から出る。目標が無ければ、propose_goals で案を出せる）"
         : describeNutrition(dailyGuide)
     }`,
     ...(remaining === null

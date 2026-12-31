@@ -1,4 +1,7 @@
 import { z } from "zod";
+import { addDays } from "../src/domain/add-days";
+import { computeCalendarDayInTimeZone } from "../src/domain/compute-calendar-day-in-time-zone";
+import { goalProposalsSchema } from "../src/plugin/mcp/goal-proposals-content";
 import type { DeviceSession } from "./device-client";
 
 export const runPluginTools = async ({
@@ -85,9 +88,44 @@ export const runPluginTools = async ({
   const { latestWeight } = todaySchema.parse(await callTool("get_today"));
   requireEqual("今日の状況の最後の体重", latestWeight.weightKilograms, 60.5);
 
+  const deadlineOn = addDays(computeCalendarDayInTimeZone(new Date(), "Asia/Tokyo"), 83);
+  const { startedOn, options } = goalProposalsSchema.parse(
+    await callTool("propose_goals", { direction: "lose", deadlineOn, bodyData }),
+  );
+  const standard = options.find(({ option }) => option === "standard");
+  requireEqual("標準の案があるか", standard !== undefined, true);
+  requireEqual("案を出しただけのときの目標の数", (await listRecords("goal")).length, 0);
+  const decision = {
+    requestId: "local-check-goal",
+    direction: "lose",
+    startedOn,
+    deadlineOn,
+    ...standard,
+    bodyData,
+  };
+  for (const _ of ["初めて", "やり直し"]) {
+    const { status } = goalDecisionSchema.parse(await callTool("decide_goal", decision));
+    requireEqual("目標を決めた状態", status, "decided");
+  }
+  requireEqual(
+    "アプリに届いた目標",
+    (await listRecords("goal")).map(({ targetWeightKg }) => targetWeightKg),
+    [standard?.targetWeightKilograms],
+  );
+  const { dailyGuide } = todayWithGuideSchema.parse(await callTool("get_today"));
+  requireEqual("今日の状況の1日の目安", dailyGuide, standard?.dailyGuide);
+  log("道具で決めた目標がアプリに届き、今日の状況に1日の目安が出た");
+
   const card = await callMcp("resources/read", { uri: "ui://nu-tori/weight-card.html" });
   requireEqual("カードの HTML があるか", card.includes("<!doctype html>"), true);
   log("道具で記録した食事と体重がアプリに届き、消した食事が消えた");
+};
+
+const bodyData = {
+  sex: "female",
+  heightCentimeters: 160,
+  ageYears: 35,
+  activityLevel: "standing",
 };
 
 const requireEqual = (what: string, actual: unknown, expected: unknown): void => {
@@ -123,3 +161,5 @@ const recordedWeightSchema = z.object({ weightId: z.string() });
 const weightSchema = z.object({ weightKilograms: z.number() });
 const weightInputSchema = z.object({ previousWeight: weightSchema });
 const todaySchema = z.object({ latestWeight: weightSchema });
+const goalDecisionSchema = z.object({ status: z.string() });
+const todayWithGuideSchema = z.object({ dailyGuide: z.unknown() });

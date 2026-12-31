@@ -325,6 +325,8 @@ describe("Claude につなぐ", () => {
         { name: "delete_meal" },
         { name: "show_weight_input" },
         { name: "record_weight" },
+        { name: "propose_goals" },
+        { name: "decide_goal" },
       ],
     });
   });
