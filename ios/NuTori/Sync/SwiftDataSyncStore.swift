@@ -93,10 +93,14 @@ nonisolated final class SwiftDataSyncStore: SyncBox, RecordCacheReading, HealthS
 
     func pendingEntries() async throws -> [PendingEntry] {
         try await reading(in: pendingContainer) { pending in
-            let descriptor = FetchDescriptor<PendingWriteRow>(
-                sortBy: [SortDescriptor(\.enqueuedAt)])
-            return try pending.fetch(descriptor).compactMap(\.entry)
+            try Self.pendingEntries(in: pending)
         }
+    }
+
+    private static func pendingEntries(in context: ModelContext) throws -> [PendingEntry] {
+        let descriptor = FetchDescriptor<PendingWriteRow>(
+            sortBy: [SortDescriptor(\.enqueuedAt)])
+        return try context.fetch(descriptor).compactMap(\.entry)
     }
 
     func apply(_ result: SyncBoxResult) async throws {
@@ -227,6 +231,7 @@ nonisolated final class SwiftDataSyncStore: SyncBox, RecordCacheReading, HealthS
     ) throws {
         try SyncBoxSaveOrder.apply(
             result, kinds: kinds, cache: stores.cache,
+            pendingEntries: { try pendingEntries(in: stores.pending) },
             savePending: { enqueuing, healthSyncStateUpdate in
                 for entry in enqueuing {
                     stores.pending.insert(PendingWriteRow(entry: entry))

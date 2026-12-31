@@ -69,6 +69,36 @@ extension SyncEngineTests {
             #expect(store.entries.count == 1)
         }
 
+        @Test("病名なども覚える設定をオンにした書き込みを送る前に「覚えない」と答えても、その場でオフにすること")
+        func declinesOverUnsentSetting() async throws {
+            cache(.asked(personalNoteId: noteId, body: "痛風がある"))
+
+            _ = try await engine.apply(.setRemembersHealthConditions(true), in: .gmt)
+            _ = try await engine.apply(
+                .answerPersonalNoteQuestion(changeId: changeId, remembers: false), in: .gmt)
+
+            #expect(store.settings?.remembersHealthConditions == false)
+        }
+
+        @Test("「覚えない」の答えを送る前に届いた前の設定で、オンに戻さないこと")
+        func keepsUnsentDecline() async throws {
+            cache(.asked(personalNoteId: noteId, body: "痛風がある"))
+            _ = try await engine.apply(
+                .answerPersonalNoteQuestion(changeId: changeId, remembers: false), in: .gmt)
+
+            try await store.apply(
+                SyncBoxResult(changes: [
+                    .accountSettings(
+                        .init(
+                            id: AccountSettings.id(forAccountId: SyncEngine.fixtureAccountId),
+                            sendsUsageData: true, showsMealFeedback: nil,
+                            remembersFromConversation: nil, remembersHealthConditions: true,
+                            remindsMeals: nil, remindsWeight: nil))
+                ]))
+
+            #expect(store.settings?.remembersHealthConditions == false)
+        }
+
         @Test("書き換えを元に戻すと、その場で前の文にすること")
         func undoesReplacement() async throws {
             store.cache.personalNoteCache.upsert(

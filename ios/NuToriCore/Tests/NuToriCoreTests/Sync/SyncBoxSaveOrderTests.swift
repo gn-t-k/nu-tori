@@ -28,6 +28,7 @@ struct SyncBoxSaveOrderTests {
                     kindChanges: KindChanges.grouping([RecordKindMock.change])
                 ),
                 kinds: kinds, cache: cache,
+                pendingEntries: { [] },
                 savePending: {
                     log.saves.append(.pending(enqueued: $0, healthSyncStateUpdate: $1))
                 },
@@ -70,6 +71,7 @@ struct SyncBoxSaveOrderTests {
                     healthSyncStateUpdate: update
                 ),
                 kinds: kinds, cache: cache,
+                pendingEntries: { [] },
                 savePending: {
                     log.saves.append(.pending(enqueued: $0, healthSyncStateUpdate: $1))
                 },
@@ -90,6 +92,7 @@ struct SyncBoxSaveOrderTests {
             try SyncBoxSaveOrder.apply(
                 SyncBoxResult(healthSyncStateUpdate: update),
                 kinds: kinds, cache: cache,
+                pendingEntries: { [] },
                 savePending: {
                     log.saves.append(.pending(enqueued: $0, healthSyncStateUpdate: $1))
                 },
@@ -127,6 +130,7 @@ struct SyncBoxSaveOrderTests {
             func removesResolvedAfterCache() throws {
                 try SyncBoxSaveOrder.apply(
                     result, kinds: kinds, cache: cache,
+                    pendingEntries: { [] },
                     savePending: {
                         log.saves.append(.pending(enqueued: $0, healthSyncStateUpdate: $1))
                     },
@@ -167,6 +171,7 @@ struct SyncBoxSaveOrderTests {
                 #expect(throws: Failure()) {
                     try SyncBoxSaveOrder.apply(
                         result, kinds: kinds, cache: cache,
+                        pendingEntries: { [] },
                         savePending: {
                             log.saves.append(.pending(enqueued: $0, healthSyncStateUpdate: $1))
                         },
@@ -201,6 +206,7 @@ struct SyncBoxSaveOrderTests {
         func writesSequenceInLastSave() throws {
             try SyncBoxSaveOrder.apply(
                 result, kinds: kinds, cache: cache,
+                pendingEntries: { [] },
                 savePending: {
                     log.saves.append(.pending(enqueued: $0, healthSyncStateUpdate: $1))
                 },
@@ -236,6 +242,7 @@ struct SyncBoxSaveOrderTests {
             try SyncBoxSaveOrder.apply(
                 SyncBoxResult(syncState: .fixture(afterSequence: 4)),
                 kinds: kinds, cache: cache,
+                pendingEntries: { [] },
                 savePending: {
                     log.saves.append(.pending(enqueued: $0, healthSyncStateUpdate: $1))
                 },
@@ -270,6 +277,7 @@ struct SyncBoxSaveOrderTests {
             #expect(throws: RecordKindMock.Failure()) {
                 try SyncBoxSaveOrder.apply(
                     result, kinds: kinds, cache: cache,
+                    pendingEntries: { [] },
                     savePending: {
                         log.saves.append(.pending(enqueued: $0, healthSyncStateUpdate: $1))
                     },
@@ -307,6 +315,7 @@ struct SyncBoxSaveOrderTests {
             #expect(throws: UnknownRecordKindError.notRegistered(.weightRecord)) {
                 try SyncBoxSaveOrder.apply(
                     result, kinds: kinds, cache: cache,
+                    pendingEntries: { [] },
                     savePending: {
                         log.saves.append(.pending(enqueued: $0, healthSyncStateUpdate: $1))
                     },

@@ -48,6 +48,25 @@ public enum AccountSettingsWrite: PendingWriteBody {
         }
     }
 
+    func applied(to settings: AccountSettings) -> AccountSettings {
+        var applied = settings
+        switch self {
+        case .updateAccountSettings(_, let sendsUsageData):
+            applied.sendsUsageData = sendsUsageData
+        case .updateMealFeedbackSetting(_, let showsMealFeedback):
+            applied.showsMealFeedback = showsMealFeedback
+        case .updatePersonalNoteReadingSetting(_, let remembersFromConversation):
+            applied.remembersFromConversation = remembersFromConversation
+        case .updateHealthConditionNoteSetting(_, let remembersHealthConditions):
+            applied.remembersHealthConditions = remembersHealthConditions
+        case .updateMealReminderSetting(_, let remindsMeals):
+            applied.remindsMeals = remindsMeals
+        case .updateWeightReminderSetting(_, let remindsWeight):
+            applied.remindsWeight = remindsWeight
+        }
+        return applied
+    }
+
     public enum Stored: Codable {
         case updateAccountSettings(id: UUID, sendsUsageData: Bool)
         case updateMealFeedbackSetting(id: UUID, showsMealFeedback: Bool)

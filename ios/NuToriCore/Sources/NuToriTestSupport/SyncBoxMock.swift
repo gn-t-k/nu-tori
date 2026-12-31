@@ -75,6 +75,7 @@ public final class SyncBoxMock<Cache: Sendable>: SyncBox {
                 contentsOf: result.kindChanges.prefix { kinds.kind(named: $0.kind) != nil })
             try SyncBoxSaveOrder.apply(
                 result, kinds: kinds, cache: cache,
+                pendingEntries: { storage.entries },
                 savePending: { enqueuing, healthSyncStateUpdate in
                     storage.entries.append(contentsOf: enqueuing)
                     storage.enqueuedEntries.append(contentsOf: enqueuing)
