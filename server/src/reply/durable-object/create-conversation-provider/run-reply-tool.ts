@@ -30,18 +30,20 @@ const defineReplyTool = <TInput extends z.ZodObject>({
   name,
   description,
   input,
+  strict = true,
   lookUp,
 }: {
   name: string;
   description: string;
   input: TInput;
+  strict?: boolean;
   lookUp: (lookups: ReplyLookups, input: z.output<TInput>) => string | Promise<string>;
 }) => ({
   name,
   definition: {
     name,
     description,
-    strict: true,
+    strict,
     input_schema: { ...z.toJSONSchema(input), type: "object" },
   } satisfies Anthropic.Tool,
   run: async (lookups: ReplyLookups, given: unknown): Promise<ToolResult> => {
@@ -137,8 +139,10 @@ const alwaysOfferedTools = [
   }),
   defineReplyTool({
     name: "find_foods",
+    // strict のツールをこれ以上増やすと、提供元が「The compiled grammar is too large」の 400 で返事ごと断る（2027-01-01）
+    strict: false,
     description:
-      "食べ物の栄養を、日本食品標準成分表（八訂）から、食べる量にした値で調べる。食べ物や料理の栄養を尋ねられたときと、足すとよい食べ物をすすめるのに、とれる量を数字で添えるときに使う。合いそうな順の候補を返すので、その食べ物と、生・ゆでなどの状態に合うものを選ぶ。合うものが無ければ、成分表に無いとみなす。市販品や店の商品は、名前では見つからない。",
+      "食べ物の栄養を、日本食品標準成分表（八訂）から、食べる量にした値で調べる。食べ物や料理の栄養を尋ねられたときと、足すとよい食べ物をすすめるのに、とれる量を数字で添えるときに使う。もう食べた食事の栄養には使わない。合いそうな順の候補を返すので、その食べ物と、生・ゆでなどの状態に合うものを選ぶ。合うものが無ければ、成分表に無いとみなす。市販品や店の商品は、名前では見つからない。",
     input: z.object({
       foods: z
         .array(

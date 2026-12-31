@@ -590,12 +590,12 @@ describe("Anthropic の読み分けと返事の提供元", () => {
               model: "claude-sonnet-5-5",
               thinking: { type: "adaptive" },
               tools: [
-                "search_meals",
-                "summarize_intake",
-                "summarize_nutrients",
-                "read_weight_history",
-                "find_foods",
-              ].map((name) => expect.objectContaining({ name, strict: true })),
+                expect.objectContaining({ name: "search_meals", strict: true }),
+                expect.objectContaining({ name: "summarize_intake", strict: true }),
+                expect.objectContaining({ name: "summarize_nutrients", strict: true }),
+                expect.objectContaining({ name: "read_weight_history", strict: true }),
+                expect.objectContaining({ name: "find_foods", strict: false }),
+              ],
               metadata: { user_id: hashOfAccount1 },
               stream: true,
               output_config: expect.objectContaining({

@@ -1,4 +1,5 @@
 import type { FoodCompositionEntry } from "./food-composition-entry";
+import { formatFoodName } from "./format-food-name";
 import { loadFoodComposition } from "./load-food-composition";
 
 export type FoodQuery = { words: string; edibleGrams: number };
@@ -16,8 +17,7 @@ export const findFoods = (queries: readonly FoodQuery[]): FoundFoods[] =>
     foods: loadFoodComposition()
       .findCandidates(words, candidatesPerQuery)
       .map(({ name, nutrients }) => ({
-        // 成分表の食品名は階層を全角スペースでつなぐ
-        name: name.replaceAll("　", " "),
+        name: formatFoodName(name),
         nutrients: scaleFromPer100Grams(nutrients, edibleGrams),
       })),
   }));

@@ -1,5 +1,6 @@
 import { match } from "ts-pattern";
 import nutrientUnits from "../../../../../shared/nutrients.json";
+import { addDays } from "../../../domain/add-days";
 import type { UpcomingAllowance } from "../../../day-situation/domain";
 import type { Pace } from "../../../goal/domain/compute-pace";
 import type { CorrectableMeal, CorrectableQuantity } from "../correctable-meal";
@@ -100,7 +101,7 @@ const renderStructuredValues = (values: ReplyContextStructuredValues): string =>
     "",
     ...renderDaySituation(values.daySituation),
     "",
-    "## 昨日の食事",
+    `## 昨日（${addDays(values.sentAt.at.slice(0, "YYYY-MM-DD".length), -1)}）の食事`,
     ...(values.yesterdayMeals.length === 0
       ? ["なし"]
       : values.yesterdayMeals.map(
