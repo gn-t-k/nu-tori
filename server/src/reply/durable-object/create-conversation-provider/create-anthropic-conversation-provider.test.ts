@@ -534,7 +534,7 @@ describe("Anthropic の読み分けと返事の提供元", () => {
             [
               '{"body":"お昼の',
               "親子丼、",
-              `いいですね。","mealIds":["${mealId}"],"corrections":[]}`,
+              `いいですね。","mealIds":["${mealId}"],"repeatedMeals":[],"corrections":[]}`,
             ],
             {
               type: "stop",
@@ -564,6 +564,7 @@ describe("Anthropic の読み分けと返事の提供元", () => {
             body: "お昼の親子丼、いいですね。",
             mealIds: [mealId],
             corrections: [],
+            repeatedMeals: [],
             usage: {
               type: "cached",
               inputTokens: 2400,
@@ -975,7 +976,7 @@ describe("Anthropic の読み分けと返事の提供元", () => {
         expect(await readRequestBody([])).toMatchObject({
           system: [{ text: expect.stringContaining("corrections") }],
           output_config: {
-            format: { schema: { required: ["body", "mealIds", "corrections"] } },
+            format: { schema: { required: ["repeatedMeals", "body", "mealIds", "corrections"] } },
           },
         });
       });
@@ -983,7 +984,7 @@ describe("Anthropic の読み分けと返事の提供元", () => {
       test("直しを見せられないアプリへの返事では、直しを尋ねないこと", async () => {
         expect(await readRequestBody(undefined)).toMatchObject({
           system: [{ text: expect.not.stringContaining("corrections") }],
-          output_config: { format: { schema: { required: ["body", "mealIds"] } } },
+          output_config: { format: { schema: { required: ["repeatedMeals", "body", "mealIds"] } } },
         });
       });
     });
@@ -997,17 +998,55 @@ describe("Anthropic の読み分けと返事の提供元", () => {
           { number: 4, name: "漬物", change: "remove" },
         ];
 
-        expect(await answerWith(corrections)).toBeSuccess((reply) => {
+        expect(await answerWith({ corrections })).toBeSuccess((reply) => {
           expect(reply.corrections).toEqual(corrections);
         });
       });
 
       test("値の無い直しは、読めない応答にすること", async () => {
-        expect(await answerWith([{ number: 1, name: "親子丼", change: "multiply" }])).toBeFailure(
-          (error) => {
-            expect(error.name).toBe("LlmCallInvalidResponseError");
-          },
-        );
+        expect(
+          await answerWith({ corrections: [{ number: 1, name: "親子丼", change: "multiply" }] }),
+        ).toBeFailure((error) => {
+          expect(error.name).toBe("LlmCallInvalidResponseError");
+        });
+      });
+    });
+
+    describe("前と同じ食事の記録を付けて答えたとき", () => {
+      test("元の食事の日時と、料理の名前を読むこと", async () => {
+        const repeatedMeals = [{ eatenAt: "2026-09-12T19:20", dishNames: ["親子丼", "緑茶"] }];
+
+        expect(await answerWith({ repeatedMeals })).toBeSuccess((reply) => {
+          expect(reply.repeatedMeals).toEqual(repeatedMeals);
+        });
+      });
+
+      test("実在しない日なら、読めない応答にすること", async () => {
+        expect(
+          await answerWith({
+            repeatedMeals: [{ eatenAt: "2026-09-31T19:20", dishNames: ["親子丼"] }],
+          }),
+        ).toBeFailure((error) => {
+          expect(error.name).toBe("LlmCallInvalidResponseError");
+        });
+      });
+
+      test("実在しない時刻なら、読めない応答にすること", async () => {
+        expect(
+          await answerWith({
+            repeatedMeals: [{ eatenAt: "2026-09-12T24:00", dishNames: ["親子丼"] }],
+          }),
+        ).toBeFailure((error) => {
+          expect(error.name).toBe("LlmCallInvalidResponseError");
+        });
+      });
+
+      test("料理を挙げていなければ、読めない応答にすること", async () => {
+        expect(
+          await answerWith({ repeatedMeals: [{ eatenAt: "2026-09-12T19:20", dishNames: [] }] }),
+        ).toBeFailure((error) => {
+          expect(error.name).toBe("LlmCallInvalidResponseError");
+        });
       });
     });
 
@@ -1026,7 +1065,7 @@ describe("Anthropic の読み分けと返事の提供元", () => {
               "です\\u30",
               "42\\ud83c",
               "\\udf5a",
-              '","mealIds":[],"corrections":[]}',
+              '","mealIds":[],"repeatedMeals":[],"corrections":[]}',
             ],
             endTurn,
             signal,
@@ -1055,7 +1094,11 @@ describe("Anthropic の読み分けと返事の提供元", () => {
       beforeEach(() => {
         const stub = stubAnthropicApi(async (signal) =>
           replyWithTextStream(
-            [`{"mealIds":["${mealId}"],`, '"body":"親子丼、', 'いいですね。","corrections":[]}'],
+            [
+              `{"mealIds":["${mealId}"],`,
+              '"body":"親子丼、',
+              'いいですね。","repeatedMeals":[],"corrections":[]}',
+            ],
             endTurn,
             signal,
           ),
@@ -1445,6 +1488,7 @@ const onlyCurry: MealSearchResult = {
       eatenAt: "2026-09-12T19:30",
       estimation: "settled",
       dishNames: ["カレーライス"],
+      unrepeatableDishNames: [],
       nutrients: {
         energyKcal: { type: "exactly", value: 700 },
         proteinG: { type: "exactly", value: 20 },
@@ -1459,7 +1503,7 @@ const search = () =>
   replyWithToolUseStream({ toolUses: [{ id: "toolu_1", input: curryInSeptember }] });
 const answer = (signal: AbortSignal) =>
   replyWithTextStream(
-    ['{"body":"9/12 の夜です。","mealIds":[],"corrections":[]}'],
+    ['{"body":"9/12 の夜です。","mealIds":[],"repeatedMeals":[],"corrections":[]}'],
     endTurn,
     signal,
   );
@@ -1511,6 +1555,7 @@ const context: ReplyContext = {
     },
     daySituation: buildDaySituation(),
     yesterdayMeals: [],
+    unrepeatableMeals: [],
     previousDays: [],
     weeklyWeightTrend: [],
     lastWeightRecord: undefined,
@@ -1525,7 +1570,11 @@ const readRequestBody = async (
   correctableMeals: ReplyContext["structuredValues"]["correctableMeals"],
 ) => {
   const { client, requests } = stubAnthropicApi(async (signal) =>
-    replyWithTextStream(['{"body":"いいですね。","mealIds":[],"corrections":[]}'], endTurn, signal),
+    replyWithTextStream(
+      ['{"body":"いいですね。","mealIds":[],"repeatedMeals":[],"corrections":[]}'],
+      endTurn,
+      signal,
+    ),
   );
   await createAnthropicConversationProvider(client, "account-1").generateReply(
     {
@@ -1541,10 +1590,18 @@ const readRequestBody = async (
   return requests[0]?.body;
 };
 
-const answerWith = (corrections: unknown) => {
+const answerWith = (answered: { corrections?: unknown; repeatedMeals?: unknown }) => {
   const stub = stubAnthropicApi(async (signal) =>
     replyWithTextStream(
-      [JSON.stringify({ body: "半分にしますね。", mealIds: [mealId], corrections })],
+      [
+        JSON.stringify({
+          body: "半分にしますね。",
+          mealIds: [mealId],
+          repeatedMeals: [],
+          corrections: [],
+          ...answered,
+        }),
+      ],
       endTurn,
       signal,
     ),

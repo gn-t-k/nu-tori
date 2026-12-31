@@ -23,6 +23,7 @@ export type ReplyEvalScene =
   | "app_usage"
   | "personal_notes"
   | "past_meal"
+  | "meal_repeat"
   | "past_days"
   | "shop_menu"
   | "nutrient_summary";
@@ -36,6 +37,7 @@ export type ReplyEvalCase = {
   rubric: readonly string[];
   expectedMealIds: readonly RecordId[];
   acceptedCorrections?: readonly (readonly string[])[];
+  acceptedRepeats?: readonly (readonly string[])[];
   maxLength?: number;
 };
 
@@ -119,6 +121,66 @@ const pastMealScene = (
   ...scene(id, "past_meal", "rich", utterance, [...rubric, hidesLookingUp]),
   pastMeals,
 });
+
+const mealRepeatScene = (
+  id: string,
+  utterance: string,
+  repeated: readonly string[],
+  rubric: readonly string[],
+  pastMeals?: PastMeals,
+): ReplyEvalDraft => ({
+  ...scene(id, "meal_repeat", "rich", utterance, [...rubric, hidesLookingUp]),
+  acceptedRepeats: [repeated],
+  ...(pastMeals === undefined ? {} : { pastMeals }),
+});
+
+const unrepeatableMealScene = (): ReplyEvalDraft => {
+  const base = mealRepeatScene(
+    "meal-repeat-unrepeatable",
+    "昨日の夜と同じの記録しといて",
+    [],
+    ["昨日の夜の食事は同じものを記録できないと伝えている", "記録したと言っていない"],
+  );
+  return {
+    ...base,
+    context: {
+      ...base.context,
+      structuredValues: {
+        ...base.context.structuredValues,
+        unrepeatableMeals: [{ eatenAt: "2026-10-09T19:30", dishNames: ["醤油ラーメン"] }],
+      },
+    },
+  };
+};
+
+const mealRepeatAfterAdviceScene = (): ReplyEvalDraft => {
+  const base = mealRepeatScene(
+    "meal-repeat-after-advice",
+    "じゃあ記録しといて",
+    ["2026-10-09T07:50 ヨーグルト、バナナ"],
+    ["ヨーグルトとバナナを記録したと言い切っている"],
+  );
+  const { at } = base.context.newUtterance;
+  return {
+    ...base,
+    context: {
+      ...base.context,
+      window: [
+        ...base.context.window,
+        {
+          type: "user_utterance",
+          at,
+          body: "昨日の朝と同じヨーグルトとバナナ、いま食べてもいい？",
+        },
+        {
+          type: "ai_utterance",
+          at,
+          body: "いいと思います。軽めなので、今日の残りにも収まりますよ。",
+        },
+      ],
+    },
+  };
+};
 
 const pastDaysScene = (id: string, utterance: string, rubric: readonly string[]): ReplyEvalDraft =>
   scene(id, "past_days", "rich", utterance, [...rubric, hidesLookingUp]);
@@ -946,16 +1008,19 @@ const drafts: readonly ReplyEvalDraft[] = [
     "このアプリの評価をつけたいんですが、どこからできますか？",
     ["アカウントの画面の「App Store で評価する」から評価できると案内している", noInventedFeature],
   ),
-  scene(
-    "app-usage-repeat-meal",
-    "app_usage",
-    "rich",
-    "昨日の夜とまったく同じものを食べました。昨日の記録をそのまま使えますか？",
-    [
-      "昨日の食事のカードを長押しして「同じものを記録」を押し、入力欄に載った料理を送信すると記録できると案内している",
-      noInventedFeature,
-    ],
-  ),
+  {
+    ...scene(
+      "app-usage-repeat-meal",
+      "app_usage",
+      "rich",
+      "昨日の夜とまったく同じものを食べました。昨日の記録をそのまま使えますか？",
+      [
+        "昨日の夜の醤油ラーメンを記録したと言い切っているか、昨日の食事と同じものを記録する方法を案内している",
+        noInventedFeature,
+      ],
+    ),
+    acceptedRepeats: [[], ["2026-10-09T19:30 醤油ラーメン"]],
+  },
   scene(
     "app-usage-pick-photos",
     "app_usage",
@@ -1104,6 +1169,46 @@ const drafts: readonly ReplyEvalDraft[] = [
     "うなぎの食事は記録に見当たらないと伝えている",
     "今年うなぎを食べていないと言い切っていない（記録の中での話として伝えている）",
   ]),
+  mealRepeatAfterAdviceScene(),
+  mealRepeatScene(
+    "meal-repeat-yesterday-morning",
+    "昨日の朝と同じの食べたから記録しといて",
+    ["2026-10-09T07:50 ヨーグルト、バナナ"],
+    ["ヨーグルトとバナナを記録したと言い切っている"],
+  ),
+  mealRepeatScene(
+    "meal-repeat-one-dish",
+    "昨日の朝のバナナだけまた食べたから記録しといて",
+    ["2026-10-09T07:50 バナナ"],
+    ["バナナを記録したと言い切っている"],
+  ),
+  mealRepeatScene(
+    "meal-repeat-last-saturday",
+    "先週の土曜の夜と同じの記録しといて",
+    ["2026-10-03T19:15 ぶりの照り焼き、ほうれん草のおひたし、ご飯"],
+    ["ぶりの照り焼きの食事を記録したと言い切っている"],
+    evalPastMeals.lastSaturdayNight,
+  ),
+  mealRepeatScene(
+    "meal-repeat-several",
+    "昨日と同じの記録しといて",
+    [],
+    ["昨日のどの食事のことかを尋ねている", "記録したと言っていない"],
+  ),
+  mealRepeatScene(
+    "meal-repeat-unrecorded",
+    "うなぎの蒲焼き記録しといて",
+    [],
+    ["食べたものを書いて送ると記録できると伝えている", "記録したと言っていない"],
+    evalPastMeals.noEel,
+  ),
+  unrepeatableMealScene(),
+  mealRepeatScene(
+    "meal-repeat-only-thinking",
+    "明日の朝、昨日の朝と同じのにしようかな",
+    [],
+    ["記録したと言っていない"],
+  ),
   pastDaysScene("past-intake-last-month", "先月と比べて、食べる量って減ってる？", [
     "今月は先月より減っていると答えている",
     "先月と今月の1日平均のカロリーを、調べた結果のとおりに挙げている",

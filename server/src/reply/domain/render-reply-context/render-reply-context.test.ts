@@ -67,6 +67,7 @@ describe("返事に渡す文脈の文", () => {
         },
         daySituation: buildDaySituation(),
         yesterdayMeals: [],
+        unrepeatableMeals: [],
         previousDays: [{ calendarDay: "2026-10-09", recorded: false }],
         weeklyWeightTrend: [{ firstDay: "2026-10-04", lastDay: "2026-10-10", trendKg: 72.45 }],
         lastWeightRecord: { at: "2026-10-10T07:50", weightKg: 72.4 },
@@ -104,6 +105,22 @@ describe("返事に渡す文脈の文", () => {
       });
 
       expect(appended.map(({ text }) => text).slice(0, windowTexts.length)).toEqual(windowTexts);
+    });
+
+    test("同じものを記録できない料理が無ければ、その節を出さないこと", () => {
+      expect(blocks.map(({ text }) => text).join("\n")).not.toContain("同じものを記録できない料理");
+    });
+
+    test("同じものを記録できない料理があれば、食事の日時と名前を並べること", () => {
+      const rendered = renderReplyContext({
+        ...context,
+        structuredValues: {
+          ...context.structuredValues,
+          unrepeatableMeals: [{ eatenAt: "2026-10-09T19:30", dishNames: ["醤油ラーメン"] }],
+        },
+      });
+
+      expect(rendered.map(({ text }) => text).join("\n")).toContain("10/09(金) 19:30 醤油ラーメン");
     });
 
     test("記録の印を、時刻と料理の名前と食事の ID の1行にすること", () => {

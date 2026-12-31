@@ -8,6 +8,7 @@ import { createReplyLookups } from "./create-reply-lookups";
 import type { ListShopMenu } from "./list-shop-menu";
 import { listReferableMealIds } from "./list-referable-meal-ids";
 import { planMealCorrections } from "./plan-meal-corrections";
+import { planMealRepeats } from "./plan-meal-repeats";
 import type { ReplyAttemptOutcome } from "./reply-attempt-outcome";
 import { replyAttemptTimeLimitMs } from "./reply-attempt-time-limit-ms";
 import type { ReplyContext } from "./reply-context";
@@ -42,16 +43,25 @@ export const runReplyAttempt = async (
       usage: error.name === "LlmCallInvalidResponseError" ? error.usage : undefined,
     };
   }
-  const { body, mealIds, corrections, usage } = generated.value;
+  const { body, mealIds, corrections, repeatedMeals, usage } = generated.value;
   const { correctableMeals = [] } = context.structuredValues;
   const planned = planMealCorrections(correctableMeals, corrections);
-  return R.isSuccess(planned) && isValidReply(generated.value, context, stores)
+  const mealRepeats = R.pipe(
+    planned,
+    R.andThen(({ corrections: mealCorrections }) =>
+      planMealRepeats(stores, sentText, repeatedMeals, mealCorrections),
+    ),
+  );
+  return R.isSuccess(planned) &&
+    R.isSuccess(mealRepeats) &&
+    isValidReply(generated.value, context, stores)
     ? {
         result: "succeeded",
         body,
         mealIds,
         mealCorrections: planned.value.corrections,
         answeredMeals: planned.value.answeredMeals,
+        mealRepeats: mealRepeats.value,
         usage,
       }
     : { result: "invalid_response", usage };

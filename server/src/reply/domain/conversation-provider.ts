@@ -8,6 +8,7 @@ import type { LlmCallTimedOutError } from "../../domain/llm-call-timed-out-error
 import type { MealEstimationProgress } from "../../meal/domain/meal-contents";
 import type { RecentMealDay } from "../../meal/domain/select-recent-meals";
 import type { MealCorrectionAnswer } from "./meal-correction-answer";
+import type { MealRepeatAnswer } from "./meal-repeat-answer";
 import type { ReplyContext } from "./reply-context";
 import type { ReplyLookups } from "./reply-lookups";
 
@@ -65,5 +66,6 @@ export type GeneratedReply = {
   body: string;
   mealIds: readonly RecordId[];
   corrections: readonly MealCorrectionAnswer[];
+  repeatedMeals: readonly MealRepeatAnswer[];
   usage: CachedTokenUsage;
 };

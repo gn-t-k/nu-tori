@@ -10,6 +10,7 @@ import type {
 } from "../../domain/conversation-provider";
 import type { LlmCallError } from "../../../domain/llm-call-error";
 import type { MealCorrectionAnswer } from "../../domain/meal-correction-answer";
+import type { MealRepeatAnswer } from "../../domain/meal-repeat-answer";
 import type { ReplyContext } from "../../domain/reply-context";
 import type { ReplyLookups } from "../../domain/reply-lookups";
 import * as module from "./index";
@@ -18,6 +19,7 @@ type FakeReply = {
   body: string;
   mealIds: readonly RecordId[];
   corrections?: readonly MealCorrectionAnswer[];
+  repeatedMeals?: readonly MealRepeatAnswer[];
   textDeltas?: readonly string[];
 };
 
@@ -59,6 +61,7 @@ export const mockCreateConversationProviderOk = (overrides?: Partial<FakeReplies
           body,
           mealIds,
           corrections = [],
+          repeatedMeals = [],
           textDeltas,
         } = typeof replies.reply === "function"
           ? await replies.reply(context, lookups)
@@ -66,7 +69,7 @@ export const mockCreateConversationProviderOk = (overrides?: Partial<FakeReplies
         for (const text of textDeltas ?? [body]) {
           onText(text);
         }
-        return R.succeed({ body, mealIds, corrections, usage: replies.replyUsage });
+        return R.succeed({ body, mealIds, corrections, repeatedMeals, usage: replies.replyUsage });
       },
     ),
   };
@@ -94,7 +97,12 @@ export const mockCreateConversationProviderError = (
     generateReply: async ({ onText }) => {
       if (failure.failingCall !== "generate_reply") {
         onText(defaultReply.body);
-        return R.succeed({ ...defaultReply, corrections: [], usage: defaultReplies.replyUsage });
+        return R.succeed({
+          ...defaultReply,
+          corrections: [],
+          repeatedMeals: [],
+          usage: defaultReplies.replyUsage,
+        });
       }
       for (const text of failure.textDeltasBeforeFailure ?? []) {
         onText(text);

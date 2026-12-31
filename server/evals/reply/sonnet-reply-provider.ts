@@ -36,7 +36,7 @@ export default class SonnetReplyProvider implements ApiProvider {
     if (R.isFailure(generated)) {
       return { error: `返事を作れなかった（${describeLlmCallFailure(generated.error)}）` };
     }
-    const { body, mealIds, corrections, usage } = generated.value;
+    const { body, mealIds, corrections, repeatedMeals, usage } = generated.value;
     const mealCorrections = planMealCorrections(
       evalCase.context.structuredValues.correctableMeals ?? [],
       corrections,
@@ -50,6 +50,9 @@ export default class SonnetReplyProvider implements ApiProvider {
         mealIds,
         found,
         corrections: mealCorrections.value.corrections.map(describeMealCorrection),
+        repeats: repeatedMeals.map(
+          ({ eatenAt, dishNames }) => `${eatenAt} ${dishNames.join("、")}`,
+        ),
       },
       tokenUsage: {
         prompt: usage.inputTokens,

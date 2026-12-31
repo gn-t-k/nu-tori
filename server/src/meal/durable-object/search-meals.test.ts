@@ -43,6 +43,7 @@ describe("食事の記録を探す", () => {
           eatenAt: "2026-09-05T19:00",
           estimation: "settled",
           dishNames: ["カレーライス"],
+          unrepeatableDishNames: [],
           nutrients: {
             energyKcal: { type: "exactly", value: 700 },
             proteinG: { type: "exactly", value: 20 },

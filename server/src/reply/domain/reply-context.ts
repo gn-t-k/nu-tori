@@ -46,6 +46,7 @@ export type ReplyContextStructuredValues = {
   todayNutrients: ReplyContextNutrients | undefined;
   daySituation: ReplyContextDaySituation;
   yesterdayMeals: readonly { mealId: RecordId; eatenAt: string; dishNames: readonly string[] }[];
+  unrepeatableMeals: readonly { eatenAt: string; dishNames: readonly string[] }[];
   previousDays: readonly (
     | { calendarDay: string; recorded: false }
     | { calendarDay: string; recorded: true; nutrients: ReplyContextNutrients }

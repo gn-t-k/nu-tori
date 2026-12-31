@@ -13,19 +13,22 @@ import type { MealContents } from "../../meal/domain/meal-contents";
 import { readMealContents } from "../../meal/domain/read-meal-contents";
 import type { SentText } from "../../sent-text/domain/sent-text";
 import type { CorrectableMeal } from "./correctable-meal";
+import type { MealRepeatWrite } from "./plan-meal-repeats";
 
-export const applyMealCorrections = (
+export const applyReplyMealWrites = (
   appendSyncWrites: RecordChangeWrites["appendSyncWrites"],
   stores: RecordKindStores,
   {
     sentText,
     corrections,
     answeredMeals,
+    mealRepeats,
     appliedAt,
   }: {
     sentText: Pick<SentText, "id" | "timeZone">;
     corrections: readonly MealCorrection[];
     answeredMeals: readonly CorrectableMeal[];
+    mealRepeats: readonly MealRepeatWrite[];
     appliedAt: Date;
   },
 ): R.Result<
@@ -39,7 +42,7 @@ export const applyMealCorrections = (
   if (!currentMeals.every(({ meal, contents }) => isUnchanged(meal, contents))) {
     return R.fail(new MealsChangedSinceContextError());
   }
-  if (corrections.length === 0) {
+  if (corrections.length === 0 && mealRepeats.length === 0) {
     return R.succeed({ usageEvents: [], snapshots: [] });
   }
   const dishes: DishContentsById = new Map(
@@ -52,7 +55,7 @@ export const applyMealCorrections = (
       stores,
       { receivedAt: appliedAt, timeZone: sentText.timeZone },
       { recordType: "sent_text", recordId: sentText.id },
-      corrections.map((correction) => toWrite(correction, dishes)),
+      [...corrections.map((correction) => toWrite(correction, dishes)), ...mealRepeats],
     ),
     R.map((usageEvents) => ({
       usageEvents,

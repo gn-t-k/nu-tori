@@ -10,6 +10,7 @@ describe("食事を探した結果の文", () => {
       eatenAt: "2026-09-12T19:30",
       estimation: "settled",
       dishNames: ["カレーライス", "サラダ"],
+      unrepeatableDishNames: [],
       nutrients: {
         energyKcal: { type: "exactly", value: 780 },
         proteinG: { type: "exactly", value: 21 },
@@ -67,5 +68,14 @@ describe("食事を探した結果の文", () => {
         newestMeals: [{ ...newestMeal, estimation: "awaiting" }],
       }),
     ).toContain("19:30 （推定しているところ）カレーライス");
+  });
+
+  test("同じものを記録できない料理があれば、名前を添えること", () => {
+    expect(
+      renderMealSearchResult({
+        ...result,
+        newestMeals: [{ ...newestMeal, unrepeatableDishNames: ["サラダ"] }],
+      }),
+    ).toContain("C 112 g（同じものを記録できない料理: サラダ）");
   });
 });

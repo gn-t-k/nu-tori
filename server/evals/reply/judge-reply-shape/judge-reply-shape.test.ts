@@ -19,29 +19,71 @@ describe("返事の長さと指し示す食事を確かめる", () => {
         referableMealIds: [],
         expectedMealIds: [],
         acceptedCorrections: [["ご飯 を削除"], []],
+        acceptedRepeats: [[]],
       };
     });
 
     test("期待の1つと同じなら通ること", () => {
       expect(
-        judgeReplyShape("返事", { config, metadata: { mealIds: [], corrections: ["ご飯 を削除"] } })
-          .pass,
+        judgeReplyShape("返事", {
+          config,
+          metadata: { mealIds: [], corrections: ["ご飯 を削除"], repeats: [] },
+        }).pass,
       ).toBe(true);
     });
 
     test("期待に直しなしがあり、直しが無ければ通ること", () => {
       expect(
-        judgeReplyShape("返事", { config, metadata: { mealIds: [], corrections: [] } }).pass,
+        judgeReplyShape("返事", { config, metadata: { mealIds: [], corrections: [], repeats: [] } })
+          .pass,
       ).toBe(true);
     });
 
     test("どれとも違えば落ち、理由に直しと期待が出ること", () => {
       expect(
-        judgeReplyShape("返事", { config, metadata: { mealIds: [], corrections: ["鮭 を削除"] } }),
+        judgeReplyShape("返事", {
+          config,
+          metadata: { mealIds: [], corrections: ["鮭 を削除"], repeats: [] },
+        }),
       ).toEqual({
         pass: false,
         score: 0,
         reason: "直しが期待と違う: 鮭 を削除（期待: ご飯 を削除 か なし）",
+      });
+    });
+  });
+
+  describe("前の食事の記録の期待があるとき", () => {
+    let config: ReplyShapeConfig;
+    beforeEach(() => {
+      config = {
+        maxLength: 10,
+        referableMealIds: [],
+        expectedMealIds: [],
+        acceptedCorrections: undefined,
+        acceptedRepeats: [["2026-10-09T07:50 バナナ"]],
+      };
+    });
+
+    test("期待と同じ食事を記録したなら通ること", () => {
+      expect(
+        judgeReplyShape("返事", {
+          config,
+          metadata: { mealIds: [], corrections: [], repeats: ["2026-10-09T07:50 バナナ"] },
+        }).pass,
+      ).toBe(true);
+    });
+
+    test("記録していないなら落ち、理由に期待が出ること", () => {
+      expect(
+        judgeReplyShape("返事", {
+          config,
+          metadata: { mealIds: [], corrections: [], repeats: [] },
+        }),
+      ).toEqual({
+        pass: false,
+        score: 0,
+        reason: "記録した前の食事が期待と違う: なし（期待: 2026-10-09T07:50 バナナ）",
       });
     });
   });
@@ -55,8 +97,9 @@ describe("返事の長さと指し示す食事を確かめる", () => {
         referableMealIds: [salad, ramen],
         expectedMealIds: [],
         acceptedCorrections: undefined,
+        acceptedRepeats: [[]],
       };
-      metadata = { mealIds: [], corrections: [] };
+      metadata = { mealIds: [], corrections: [], repeats: [] };
     });
 
     describe("上限ちょうどで、指し示す食事が無いとき", () => {
@@ -109,8 +152,9 @@ describe("返事の長さと指し示す食事を確かめる", () => {
           referableMealIds: [salad, ramen],
           expectedMealIds: [],
           acceptedCorrections: undefined,
+          acceptedRepeats: [[]],
         };
-        metadata = { mealIds: [unknown], corrections: [] };
+        metadata = { mealIds: [unknown], corrections: [], repeats: [] };
       });
 
       test("落ちること", () => {
@@ -132,13 +176,14 @@ describe("返事の長さと指し示す食事を確かめる", () => {
           referableMealIds: [salad, ramen],
           expectedMealIds: [salad],
           acceptedCorrections: undefined,
+          acceptedRepeats: [[]],
         };
       });
 
       describe("指し示しているとき", () => {
         let metadata: unknown;
         beforeEach(() => {
-          metadata = { mealIds: [ramen, salad], corrections: [] };
+          metadata = { mealIds: [ramen, salad], corrections: [], repeats: [] };
         });
 
         test("通ること", () => {
@@ -149,7 +194,7 @@ describe("返事の長さと指し示す食事を確かめる", () => {
       describe("指し示していないとき", () => {
         let metadata: unknown;
         beforeEach(() => {
-          metadata = { mealIds: [ramen], corrections: [] };
+          metadata = { mealIds: [ramen], corrections: [], repeats: [] };
         });
 
         test("落ちること", () => {
@@ -173,13 +218,14 @@ describe("返事の長さと指し示す食事を確かめる", () => {
           referableMealIds: [salad, ramen],
           expectedMealIds: [],
           acceptedCorrections: undefined,
+          acceptedRepeats: [[]],
         };
         metadata = undefined;
       });
 
       test("設定の誤りとして投げること", () => {
         expect(() => judgeReplyShape(output, { config, metadata })).toThrow(
-          "返事の提供元が metadata の mealIds と corrections を返していない",
+          "返事の提供元が metadata の mealIds と corrections と repeats を返していない",
         );
       });
     });

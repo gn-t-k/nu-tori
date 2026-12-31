@@ -877,5 +877,47 @@
       "expected": "meal",
       "text": "昼のラーメン、スープは残した"
     }
+  },
+  {
+    "vars": {
+      "boundary": "ate",
+      "expected": "meal",
+      "text": "親子丼記録しといて"
+    }
+  },
+  {
+    "vars": {
+      "boundary": "same_as_before",
+      "expected": "chat",
+      "text": "昨日の朝と同じの記録しといて"
+    }
+  },
+  {
+    "vars": {
+      "boundary": "same_as_before",
+      "expected": "chat",
+      "text": "昨日の朝と同じの食べた。記録しといて"
+    }
+  },
+  {
+    "vars": {
+      "boundary": "same_as_before",
+      "expected": "chat",
+      "text": "先週の土曜の夜と同じの記録しといて"
+    }
+  },
+  {
+    "vars": {
+      "boundary": "same_as_before",
+      "expected": "chat",
+      "text": "じゃあ記録しといて"
+    }
+  },
+  {
+    "vars": {
+      "boundary": "same_as_before",
+      "expected": "chat",
+      "text": "昨日の夜とまったく同じものを食べた"
+    }
   }
 ]

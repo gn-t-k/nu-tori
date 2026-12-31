@@ -5,7 +5,7 @@ import type { RecordChangeWriter } from "../../domain/record-change-writer";
 import type { RecordChangeWrites } from "../../domain/record-change-writes";
 import type { RecordKindStores } from "../../domain/record-kind-stores";
 import type { UsageEvent } from "../../domain/usage-event";
-import { applyMealCorrections } from "./apply-meal-corrections";
+import { applyReplyMealWrites } from "./apply-reply-meal-writes";
 import type { BegunReplyAttempt } from "./begin-reply-attempts";
 import { computeReplyGenerationEndedEvent } from "./compute-reply-generation-ended-event";
 import { maximumReplyAttempts } from "./maximum-reply-attempts";
@@ -21,9 +21,9 @@ export const recordReplyAttemptOutcome = (
   writeRecordChanges(({ reply: writes, appendSyncWrites }) => {
     const { generationId } = attempt;
     const hasEnded = stores.reply.hasEnded(generationId);
-    const { outcome, corrected } = hasEnded
-      ? { outcome: generated, corrected: nothingCorrected }
-      : applyCorrections(appendSyncWrites, stores, attempt, generated, endedAt);
+    const { outcome, applied } = hasEnded
+      ? { outcome: generated, applied: nothingApplied }
+      : applyMealWrites(appendSyncWrites, stores, attempt, generated, endedAt);
     const { conclusion } = concludeLlmAttempt(outcome);
     writes.recordAttemptResult({ attemptId: attempt.attemptId, endedAt, conclusion });
     const attemptEnded: UsageEvent = {
@@ -44,13 +44,13 @@ export const recordReplyAttemptOutcome = (
         mealIds: outcome.mealIds,
         mealCorrections: outcome.mealCorrections,
       });
-      for (const snapshot of corrected.snapshots) {
+      for (const snapshot of applied.snapshots) {
         stores.correctedDishSnapshot.insert(generationId, snapshot);
       }
       return {
         recordedOutcome: outcome,
         usageEvents: [
-          ...corrected.usageEvents,
+          ...applied.usageEvents,
           attemptEnded,
           computeReplyGenerationEndedEvent({
             ...ended,
@@ -72,28 +72,29 @@ export const recordReplyAttemptOutcome = (
     return { recordedOutcome: outcome, usageEvents: [attemptEnded] };
   });
 
-type Corrected = { usageEvents: UsageEvent[]; snapshots: CorrectedDishSnapshot[] };
+type AppliedMealWrites = { usageEvents: UsageEvent[]; snapshots: CorrectedDishSnapshot[] };
 
-const nothingCorrected: Corrected = { usageEvents: [], snapshots: [] };
+const nothingApplied: AppliedMealWrites = { usageEvents: [], snapshots: [] };
 
-const applyCorrections = (
+const applyMealWrites = (
   appendSyncWrites: RecordChangeWrites["appendSyncWrites"],
   stores: RecordKindStores,
   { sentText }: BegunReplyAttempt,
   outcome: ReplyAttemptOutcome,
   appliedAt: Date,
-): { outcome: ReplyAttemptOutcome; corrected: Corrected } => {
+): { outcome: ReplyAttemptOutcome; applied: AppliedMealWrites } => {
   if (outcome.result !== "succeeded") {
-    return { outcome, corrected: nothingCorrected };
+    return { outcome, applied: nothingApplied };
   }
-  const { mealCorrections: corrections, answeredMeals, usage } = outcome;
-  const applied = applyMealCorrections(appendSyncWrites, stores, {
+  const { mealCorrections: corrections, answeredMeals, mealRepeats, usage } = outcome;
+  const applied = applyReplyMealWrites(appendSyncWrites, stores, {
     sentText,
     corrections,
     answeredMeals,
+    mealRepeats,
     appliedAt,
   });
   return R.isSuccess(applied)
-    ? { outcome, corrected: applied.value }
-    : { outcome: { result: "invalid_response", usage }, corrected: nothingCorrected };
+    ? { outcome, applied: applied.value }
+    : { outcome: { result: "invalid_response", usage }, applied: nothingApplied };
 };
