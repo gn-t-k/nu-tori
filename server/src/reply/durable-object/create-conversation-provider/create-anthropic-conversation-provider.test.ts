@@ -534,7 +534,7 @@ describe("Anthropic の読み分けと返事の提供元", () => {
             [
               '{"body":"お昼の',
               "親子丼、",
-              `いいですね。","mealIds":["${mealId}"],"corrections":[]}`,
+              `いいですね。","mealIds":["${mealId}"],"repeatedMeals":[],"corrections":[]}`,
             ],
             {
               type: "stop",
@@ -564,6 +564,7 @@ describe("Anthropic の読み分けと返事の提供元", () => {
             body: "お昼の親子丼、いいですね。",
             mealIds: [mealId],
             corrections: [],
+            repeatedMeals: [],
             usage: {
               type: "cached",
               inputTokens: 2400,
@@ -575,7 +576,7 @@ describe("Anthropic の読み分けと返事の提供元", () => {
         });
       });
 
-      test("Sonnet 5.5 に、記録を調べるツールと前の食事を記録するツールと、アカウント ID のハッシュを添えて、流す形で頼むこと", async () => {
+      test("Sonnet 5.5 に、記録を調べるツールと、アカウント ID のハッシュを添えて、流す形で頼むこと", async () => {
         await provider.generateReply(
           { context, lookups: noLookups, onText: () => {} },
           neverEnds(),
@@ -590,7 +591,6 @@ describe("Anthropic の読み分けと返事の提供元", () => {
               thinking: { type: "adaptive" },
               tools: [
                 "search_meals",
-                "repeat_meal",
                 "summarize_intake",
                 "summarize_nutrients",
                 "read_weight_history",
@@ -624,7 +624,7 @@ describe("Anthropic の読み分けと返事の提供元", () => {
 
         expect(requests[0]?.body).toMatchObject({
           system: [{ text: expect.stringContaining("find_shop_items") }],
-          tools: [{}, {}, {}, {}, {}, { name: "find_shop_items", strict: true }],
+          tools: [{}, {}, {}, {}, { name: "find_shop_items", strict: true }],
         });
       });
 
@@ -920,95 +920,6 @@ describe("Anthropic の読み分けと返事の提供元", () => {
         });
       });
 
-      describe("前の食事の記録を頼まれたとき", () => {
-        let input: { eatenAt: string; dishNames: string[] };
-        let repeatMeal: Mock<ReplyLookups["repeatMeal"]>;
-        beforeEach(() => {
-          input = { eatenAt: "2026-09-12T19:20", dishNames: ["親子丼", "緑茶"] };
-          repeatMeal = vi.fn<ReplyLookups["repeatMeal"]>(({ dishNames }) => ({
-            result: "planned",
-            dishNames,
-          }));
-        });
-
-        test("AI の渡した食事と料理を記録に回し、記録される料理を結果に添えること", async () => {
-          expect(await readResultOf("repeat_meal", input, { repeatMeal })).toMatchObject({
-            messages: [
-              {},
-              {},
-              { content: [{ content: "返事が届くのと同時に記録される: 親子丼、緑茶" }] },
-            ],
-          });
-          expect(repeatMeal.mock.calls).toEqual([[input]]);
-        });
-
-        test("当てはまる食事が無ければ、記録されないと返すこと", async () => {
-          expect(
-            await readResultOf("repeat_meal", input, {
-              repeatMeal: () => ({ result: "not_found" }),
-            }),
-          ).toMatchObject({
-            messages: [
-              {},
-              {},
-              {
-                content: [
-                  { content: "記録されない。その日時に、その名前の料理がそろった食事が無い" },
-                ],
-              },
-            ],
-          });
-        });
-
-        test("写せない食事なら、記録されないと返すこと", async () => {
-          expect(
-            await readResultOf("repeat_meal", input, {
-              repeatMeal: () => ({ result: "not_repeatable" }),
-            }),
-          ).toMatchObject({
-            messages: [
-              {},
-              {},
-              {
-                content: [
-                  { content: "記録されない。推定が済んでいないか、推定できなかった料理がある" },
-                ],
-              },
-            ],
-          });
-        });
-
-        test("実在しない日なら、記録せずに誤りを返すこと", async () => {
-          expect(
-            await readResultOf("repeat_meal", { ...input, eatenAt: "2026-09-31T19:20" }, {}),
-          ).toMatchObject({
-            messages: [{}, {}, { content: [{ is_error: true }] }],
-          });
-        });
-
-        test("実在しない時刻なら、記録せずに誤りを返すこと", async () => {
-          expect(
-            await readResultOf("repeat_meal", { ...input, eatenAt: "2026-09-12T24:00" }, {}),
-          ).toMatchObject({
-            messages: [{}, {}, { content: [{ is_error: true }] }],
-          });
-        });
-
-        test("時刻が無ければ、記録せずに誤りを返すこと", async () => {
-          expect(
-            await readResultOf("repeat_meal", { ...input, eatenAt: "2026-09-12" }, {}),
-          ).toMatchObject({
-            messages: [{}, {}, { content: [{ is_error: true }] }],
-          });
-        });
-
-        test("料理を挙げていなければ、記録せずに誤りを返すこと", async () => {
-          expect(await readResultOf("repeat_meal", { ...input, dishNames: [] }, {})).toMatchObject({
-            messages: [{}, {}, { content: [{ is_error: true }] }],
-          });
-        });
-      });
-
       describe("期間が読めないとき", () => {
         test("実在しない日なら、探さずに誤りを返すこと", async () => {
           expect(
@@ -1065,7 +976,7 @@ describe("Anthropic の読み分けと返事の提供元", () => {
         expect(await readRequestBody([])).toMatchObject({
           system: [{ text: expect.stringContaining("corrections") }],
           output_config: {
-            format: { schema: { required: ["body", "mealIds", "corrections"] } },
+            format: { schema: { required: ["body", "mealIds", "repeatedMeals", "corrections"] } },
           },
         });
       });
@@ -1073,7 +984,7 @@ describe("Anthropic の読み分けと返事の提供元", () => {
       test("直しを見せられないアプリへの返事では、直しを尋ねないこと", async () => {
         expect(await readRequestBody(undefined)).toMatchObject({
           system: [{ text: expect.not.stringContaining("corrections") }],
-          output_config: { format: { schema: { required: ["body", "mealIds"] } } },
+          output_config: { format: { schema: { required: ["body", "mealIds", "repeatedMeals"] } } },
         });
       });
     });
@@ -1087,17 +998,55 @@ describe("Anthropic の読み分けと返事の提供元", () => {
           { number: 4, name: "漬物", change: "remove" },
         ];
 
-        expect(await answerWith(corrections)).toBeSuccess((reply) => {
+        expect(await answerWith({ corrections })).toBeSuccess((reply) => {
           expect(reply.corrections).toEqual(corrections);
         });
       });
 
       test("値の無い直しは、読めない応答にすること", async () => {
-        expect(await answerWith([{ number: 1, name: "親子丼", change: "multiply" }])).toBeFailure(
-          (error) => {
-            expect(error.name).toBe("LlmCallInvalidResponseError");
-          },
-        );
+        expect(
+          await answerWith({ corrections: [{ number: 1, name: "親子丼", change: "multiply" }] }),
+        ).toBeFailure((error) => {
+          expect(error.name).toBe("LlmCallInvalidResponseError");
+        });
+      });
+    });
+
+    describe("前と同じ食事の記録を付けて答えたとき", () => {
+      test("元の食事の日時と、料理の名前を読むこと", async () => {
+        const repeatedMeals = [{ eatenAt: "2026-09-12T19:20", dishNames: ["親子丼", "緑茶"] }];
+
+        expect(await answerWith({ repeatedMeals })).toBeSuccess((reply) => {
+          expect(reply.repeatedMeals).toEqual(repeatedMeals);
+        });
+      });
+
+      test("実在しない日なら、読めない応答にすること", async () => {
+        expect(
+          await answerWith({
+            repeatedMeals: [{ eatenAt: "2026-09-31T19:20", dishNames: ["親子丼"] }],
+          }),
+        ).toBeFailure((error) => {
+          expect(error.name).toBe("LlmCallInvalidResponseError");
+        });
+      });
+
+      test("実在しない時刻なら、読めない応答にすること", async () => {
+        expect(
+          await answerWith({
+            repeatedMeals: [{ eatenAt: "2026-09-12T24:00", dishNames: ["親子丼"] }],
+          }),
+        ).toBeFailure((error) => {
+          expect(error.name).toBe("LlmCallInvalidResponseError");
+        });
+      });
+
+      test("料理を挙げていなければ、読めない応答にすること", async () => {
+        expect(
+          await answerWith({ repeatedMeals: [{ eatenAt: "2026-09-12T19:20", dishNames: [] }] }),
+        ).toBeFailure((error) => {
+          expect(error.name).toBe("LlmCallInvalidResponseError");
+        });
       });
     });
 
@@ -1116,7 +1065,7 @@ describe("Anthropic の読み分けと返事の提供元", () => {
               "です\\u30",
               "42\\ud83c",
               "\\udf5a",
-              '","mealIds":[],"corrections":[]}',
+              '","mealIds":[],"repeatedMeals":[],"corrections":[]}',
             ],
             endTurn,
             signal,
@@ -1145,7 +1094,11 @@ describe("Anthropic の読み分けと返事の提供元", () => {
       beforeEach(() => {
         const stub = stubAnthropicApi(async (signal) =>
           replyWithTextStream(
-            [`{"mealIds":["${mealId}"],`, '"body":"親子丼、', 'いいですね。","corrections":[]}'],
+            [
+              `{"mealIds":["${mealId}"],`,
+              '"body":"親子丼、',
+              'いいですね。","repeatedMeals":[],"corrections":[]}',
+            ],
             endTurn,
             signal,
           ),
@@ -1510,7 +1463,6 @@ const failLookingUp = (): never => {
 };
 
 const noLookups: ReplyLookups = {
-  repeatMeal: failLookingUp,
   searchMeals: failLookingUp,
   summarizeIntake: failLookingUp,
   summarizeNutrients: failLookingUp,
@@ -1550,7 +1502,7 @@ const search = () =>
   replyWithToolUseStream({ toolUses: [{ id: "toolu_1", input: curryInSeptember }] });
 const answer = (signal: AbortSignal) =>
   replyWithTextStream(
-    ['{"body":"9/12 の夜です。","mealIds":[],"corrections":[]}'],
+    ['{"body":"9/12 の夜です。","mealIds":[],"repeatedMeals":[],"corrections":[]}'],
     endTurn,
     signal,
   );
@@ -1616,7 +1568,11 @@ const readRequestBody = async (
   correctableMeals: ReplyContext["structuredValues"]["correctableMeals"],
 ) => {
   const { client, requests } = stubAnthropicApi(async (signal) =>
-    replyWithTextStream(['{"body":"いいですね。","mealIds":[],"corrections":[]}'], endTurn, signal),
+    replyWithTextStream(
+      ['{"body":"いいですね。","mealIds":[],"repeatedMeals":[],"corrections":[]}'],
+      endTurn,
+      signal,
+    ),
   );
   await createAnthropicConversationProvider(client, "account-1").generateReply(
     {
@@ -1632,10 +1588,18 @@ const readRequestBody = async (
   return requests[0]?.body;
 };
 
-const answerWith = (corrections: unknown) => {
+const answerWith = (answered: { corrections?: unknown; repeatedMeals?: unknown }) => {
   const stub = stubAnthropicApi(async (signal) =>
     replyWithTextStream(
-      [JSON.stringify({ body: "半分にしますね。", mealIds: [mealId], corrections })],
+      [
+        JSON.stringify({
+          body: "半分にしますね。",
+          mealIds: [mealId],
+          repeatedMeals: [],
+          corrections: [],
+          ...answered,
+        }),
+      ],
       endTurn,
       signal,
     ),

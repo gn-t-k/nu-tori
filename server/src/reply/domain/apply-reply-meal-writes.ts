@@ -13,7 +13,7 @@ import type { MealContents } from "../../meal/domain/meal-contents";
 import { readMealContents } from "../../meal/domain/read-meal-contents";
 import type { SentText } from "../../sent-text/domain/sent-text";
 import type { CorrectableMeal } from "./correctable-meal";
-import type { MealRepeatWrite } from "./plan-meal-repeat";
+import type { MealRepeatWrite } from "./plan-meal-repeats";
 
 export const applyReplyMealWrites = (
   appendSyncWrites: RecordChangeWrites["appendSyncWrites"],

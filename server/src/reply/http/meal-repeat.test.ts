@@ -16,7 +16,7 @@ import { pullSyncChanges, type PullResult } from "../../http/sync-routes/testing
 import { pushSyncWrites } from "../../http/sync-routes/testing/push-sync-writes";
 import { signInTestAccount } from "../../http/testing";
 import { createSentTextWrite } from "../../sent-text/http/testing/create-sent-text-write";
-import type { MealRepeatAnswer, MealRepeatQuery } from "../domain/plan-meal-repeat";
+import type { MealRepeatAnswer } from "../domain/meal-repeat-answer";
 import { mockCreateConversationProviderOk } from "../durable-object/create-conversation-provider/create-conversation-provider.mock";
 
 describe("前と同じ食事の記録を頼まれて、返事と一緒に記録する", () => {
@@ -50,28 +50,26 @@ describe("前と同じ食事の記録を頼まれて、返事と一緒に記録�
   };
 
   const ask = async (
-    queries: readonly MealRepeatQuery[],
+    repeatedMeals: readonly MealRepeatAnswer[],
     {
       mealIdsOfAttempts = [],
       sentAt = Date.now(),
     }: { mealIdsOfAttempts?: readonly (readonly RecordId[])[]; sentAt?: number } = {},
   ) => {
-    const plans: MealRepeatAnswer["result"][] = [];
     let attempt = 0;
     mockCreateConversationProviderOk({
       classification: "conversation",
-      reply: (_, { repeatMeal }) => {
-        plans.push(...queries.map((query) => repeatMeal(query).result));
+      reply: () => {
         const mealIds = mealIdsOfAttempts[attempt] ?? [];
         attempt += 1;
-        return { body: "記録しました。", mealIds };
+        return { body: "記録しました。", mealIds, repeatedMeals };
       },
     });
     await pushSyncWrites(sessionToken, {
       writes: [createSentTextWrite({ sentText: { body: "じゃあ記録しといて", sentAt } })],
     });
     await runEstimationAlarm(accountId);
-    return { plans, sentAt };
+    return { sentAt };
   };
 
   const readDishesOf = async (mealId: unknown) => {
@@ -131,13 +129,19 @@ describe("前と同じ食事の記録を頼まれて、返事と一緒に記録�
     });
   });
 
-  test("元の食事に無い料理が混ざるときと、その日時に食事が無いときは、記録しないこと", async () => {
-    const { plans } = await ask([
-      { eatenAt: source.eatenAt, dishNames: ["親子丼", "ゆで卵"] },
-      { eatenAt: "2026-01-01T07:00", dishNames: ["親子丼"] },
-    ]);
-    expect(plans).toEqual(["not_found", "not_found"]);
-    expect(await readRepeatedMeals()).toEqual([]);
+  const readSaved = async () => ({
+    replies: await pullRecordsOf("ai_utterance"),
+    repeatedMeals: await readRepeatedMeals(),
+  });
+
+  test("元の食事に無い料理が混ざるなら、返事も食事も残さないこと", async () => {
+    await ask([{ eatenAt: source.eatenAt, dishNames: ["親子丼", "ゆで卵"] }]);
+    expect(await readSaved()).toEqual({ replies: [], repeatedMeals: [] });
+  });
+
+  test("その日時に食事が無いなら、返事も食事も残さないこと", async () => {
+    await ask([{ eatenAt: "2026-01-01T07:00", dishNames: ["親子丼"] }]);
+    expect(await readSaved()).toEqual({ replies: [], repeatedMeals: [] });
   });
 
   describe("元の食事の料理を推定し直しているところのとき", () => {
@@ -149,10 +153,14 @@ describe("前と同じ食事の記録を頼まれて、返事と一緒に記録�
       });
     });
 
-    test("記録しないこと", async () => {
-      const { plans } = await ask([{ eatenAt: source.eatenAt, dishNames: ["緑茶"] }]);
-      expect(plans).toEqual(["not_repeatable"]);
-      expect(await readRepeatedMeals()).toEqual([]);
+    test("推定の済んだ料理だけなら記録すること", async () => {
+      await ask([{ eatenAt: source.eatenAt, dishNames: ["緑茶"] }]);
+      expect(await readRepeatedMeals()).toHaveLength(1);
+    });
+
+    test("推定しているところの料理を頼まれたら、返事も食事も残さないこと", async () => {
+      await ask([{ eatenAt: source.eatenAt, dishNames: ["カツ丼"] }]);
+      expect(await readSaved()).toEqual({ replies: [], repeatedMeals: [] });
     });
   });
 
@@ -168,8 +176,8 @@ describe("前と同じ食事の記録を頼まれて、返事と一緒に記録�
     });
 
     test("あとから記録した食事は写さないこと", async () => {
-      const { plans } = await ask([{ eatenAt, dishNames: ["緑茶"] }], { sentAt });
-      expect(plans).toEqual(["not_found"]);
+      await ask([{ eatenAt, dishNames: ["緑茶"] }], { sentAt });
+      expect(await pullRecordsOf("ai_utterance")).toEqual([]);
     });
   });
 });

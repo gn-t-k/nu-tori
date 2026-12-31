@@ -25,14 +25,10 @@ export default class SonnetReplyProvider implements ApiProvider {
     // 呼び先を名指す。環境の ANTHROPIC_BASE_URL（エージェントの道具が置くことがある）に向かわないように。
     const client = new Anthropic({ apiKey, baseURL: "https://api.anthropic.com", maxRetries: 0 });
     const found: string[] = [];
-    const repeats: string[] = [];
     const generated = await createAnthropicConversationProvider(client, "eval").generateReply(
       {
         context: evalCase.context,
-        lookups: createEvalLookups(evalCase, {
-          onFound: (rendered) => found.push(rendered),
-          onRepeated: (repeated) => repeats.push(repeated),
-        }),
+        lookups: createEvalLookups(evalCase, (rendered) => found.push(rendered)),
         onText: () => {},
       },
       AbortSignal.timeout(replyAttemptTimeLimitMs),
@@ -40,7 +36,7 @@ export default class SonnetReplyProvider implements ApiProvider {
     if (R.isFailure(generated)) {
       return { error: `返事を作れなかった（${describeLlmCallFailure(generated.error)}）` };
     }
-    const { body, mealIds, corrections, usage } = generated.value;
+    const { body, mealIds, corrections, repeatedMeals, usage } = generated.value;
     const mealCorrections = planMealCorrections(
       evalCase.context.structuredValues.correctableMeals ?? [],
       corrections,
@@ -53,8 +49,10 @@ export default class SonnetReplyProvider implements ApiProvider {
       metadata: {
         mealIds,
         found,
-        repeats,
         corrections: mealCorrections.value.corrections.map(describeMealCorrection),
+        repeats: repeatedMeals.map(
+          ({ eatenAt, dishNames }) => `${eatenAt} ${dishNames.join("、")}`,
+        ),
       },
       tokenUsage: {
         prompt: usage.inputTokens,

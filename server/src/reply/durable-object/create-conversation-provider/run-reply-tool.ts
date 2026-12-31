@@ -4,7 +4,6 @@ import { addDays } from "../../../domain/add-days";
 import { isCalendarDay } from "../../../domain/is-calendar-day";
 import { summarizedNutrientNames } from "../../../meal/domain/summarize-nutrients";
 import { renderIntakeSummary } from "../../domain/render-intake-summary";
-import { renderMealRepeatAnswer } from "../../domain/render-meal-repeat-answer";
 import { renderMealSearchResult } from "../../domain/render-meal-search-result";
 import { renderWeightHistory } from "../../domain/render-weight-history";
 import { renderNutrientSummary } from "../../domain/render-nutrient-summary";
@@ -68,14 +67,6 @@ const summarizedDaysSchema = daysSchema.refine(
   "1回に調べるのは1年まで",
 );
 
-const eatenAtSchema = z.string().refine(
-  (value) => {
-    const [day = "", time = "", ...rest] = value.split("T");
-    return isCalendarDay(day) && /^([01]\d|2[0-3]):[0-5]\d$/.test(time) && rest.length === 0;
-  },
-  { error: "実在する日時を YYYY-MM-DDTHH:mm で渡す" },
-);
-
 const isListableByDay = ({
   days: { firstDay, lastDay },
   by,
@@ -99,21 +90,6 @@ const recordTools = [
       slots: z.array(z.enum(["朝", "昼", "夜", "間食"])).describe("食べた時間帯。空なら全部"),
     }),
     lookUp: ({ searchMeals }, query) => renderMealSearchResult(searchMeals(query)),
-  }),
-  defineReplyTool({
-    name: "repeat_meal",
-    description:
-      "前に記録した食事と同じものを、この人がいま応える発言を送った時刻の食事として、新しく記録する。「記録しといて」「昨日と同じの記録して」のように、前の食事と同じものの記録を頼まれたときだけ使う。どの食事のことか1つに決まってから、body を書く前に呼ぶ。",
-    input: z.object({
-      eatenAt: eatenAtSchema.describe("元の食事の日時。YYYY-MM-DDTHH:mm"),
-      dishNames: z
-        .array(z.string())
-        .min(1)
-        .describe(
-          "記録する料理の名前。元の食事にあるとおりに書く。料理を名指しされていなければ、元の食事の料理を全部",
-        ),
-    }),
-    lookUp: ({ repeatMeal }, query) => renderMealRepeatAnswer(repeatMeal(query)),
   }),
   defineReplyTool({
     name: "summarize_intake",

@@ -3,7 +3,7 @@ import type { LlmAttemptFailure } from "../../domain/llm-attempt-failure";
 import type { RecordId } from "../../domain/record-id";
 import type { CachedTokenUsage, TokenUsage } from "../../domain/token-usage";
 import type { CorrectableMeal } from "./correctable-meal";
-import type { MealRepeatWrite } from "./plan-meal-repeat";
+import type { MealRepeatWrite } from "./plan-meal-repeats";
 
 export type ReplyAttemptOutcome =
   | {
