@@ -58,8 +58,9 @@ export const runReplyAttempt = async (
     ? {
         result: "succeeded",
         body,
-        mealIds,
+        mealIds: mealIds.filter((mealId) => !planned.value.removedMealIds.includes(mealId)),
         mealCorrections: planned.value.corrections,
+        removedMealIds: planned.value.removedMealIds,
         answeredMeals: planned.value.answeredMeals,
         mealRepeats: mealRepeats.value,
         usage,

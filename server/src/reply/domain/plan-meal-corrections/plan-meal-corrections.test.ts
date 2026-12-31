@@ -33,6 +33,7 @@ describe("返事の答えから、食事の直しを作る", () => {
         mealId: id(100),
         day: "today",
         eatenAt: "2026-10-10T12:20",
+        removal: "after_confirmation",
         dishes: [
           {
             number: 1,
@@ -57,6 +58,7 @@ describe("返事の答えから、食事の直しを作る", () => {
         mealId: id(101),
         day: "today",
         eatenAt: "2026-10-10T15:00",
+        removal: "after_confirmation",
         dishes: [
           {
             number: 6,
@@ -323,6 +325,7 @@ describe("返事の答えから、食事の直しを作る", () => {
           mealId: id(100),
           day: "today",
           eatenAt: "2026-10-10T12:20",
+          removal: "after_confirmation",
           dishes: [
             {
               ...dish,
@@ -391,23 +394,50 @@ describe("返事の答えから、食事の直しを作る", () => {
     ).toEqual([{ type: "dish_deletion", mealId: id(100), dishId: id(1), name: "カレーライス" }]);
   });
 
-  test("食事の料理が全部消える削除を捨て、ほかの食事の直しは残すこと", () => {
-    expect(
-      planned([
-        { number: 1, name: "カレーライス", change: "remove" },
-        { number: 5, name: "じゃがいも", change: "remove" },
-        { number: 8, name: "ジャム", change: "remove" },
-      ]),
-    ).toEqual([
-      {
-        type: "ingredient_deletion",
-        mealId: id(101),
-        dishId: id(6),
-        dishName: "クッキー",
-        ingredientId: id(8),
-        name: "ジャム",
-      },
-    ]);
+  describe("食事の料理が全部消える削除", () => {
+    const removeEveryDish: readonly MealCorrectionAnswer[] = [
+      { number: 1, name: "カレーライス", change: "remove" },
+      { number: 5, name: "じゃがいも", change: "remove" },
+    ];
+    const removeJam: MealCorrectionAnswer = { number: 8, name: "ジャム", change: "remove" };
+
+    const planWithRemoval = (
+      removal: CorrectableMeal["removal"],
+      answers: readonly MealCorrectionAnswer[],
+    ) =>
+      planMealCorrections(
+        meals.map((meal) => ({ ...meal, removal })),
+        answers,
+      );
+
+    test("すぐ消せる食事なら、料理の削除でなく食事の削除にし、ほかの食事の直しは残すこと", () => {
+      expect(planWithRemoval("immediate", [...removeEveryDish, removeJam])).toBeSuccess(
+        ({ corrections, removedMealIds, answeredMeals }) => {
+          expect(corrections.map(({ type, mealId }) => ({ type, mealId }))).toEqual([
+            { type: "ingredient_deletion", mealId: id(101) },
+          ]);
+          expect(removedMealIds).toEqual([id(100)]);
+          expect(answeredMeals.map(({ mealId }) => mealId)).toEqual([id(100), id(101)]);
+        },
+      );
+    });
+
+    test("消していいか確かめた食事なら、食事の削除にすること", () => {
+      expect(planWithRemoval("confirmed", removeEveryDish)).toBeSuccess(
+        ({ corrections, removedMealIds }) => {
+          expect(corrections).toEqual([]);
+          expect(removedMealIds).toEqual([id(100)]);
+        },
+      );
+    });
+
+    test("まだ確かめていない食事なら、ほかの食事の直しがあっても失敗にすること", () => {
+      expect(planWithRemoval("after_confirmation", [...removeEveryDish, removeJam])).toBeFailure(
+        (error) => {
+          expect(error.name).toBe("UnconfirmedMealRemovalError");
+        },
+      );
+    });
   });
 
   describe("直しにできない答え", () => {
@@ -418,15 +448,6 @@ describe("返事の答えから、食事の直しを作る", () => {
           { number: 5, name: "じゃがいも", change: "set", quantity: -1, unit: "g" },
         ]),
       ).toEqual([curryToHalf]);
-    });
-
-    test("食事の料理が全部消える削除だけなら、失敗にすること", () => {
-      expect(
-        plan([
-          { number: 1, name: "カレーライス", change: "remove" },
-          { number: 4, name: "ポテトサラダ", change: "remove" },
-        ]),
-      ).toBeFailure(expectUnacceptable);
     });
 
     test("今と同じ量だけなら、直しの無い成功にすること", () => {

@@ -5,9 +5,12 @@ export type CorrectableMeal = {
   mealId: RecordId;
   day: RecentMealDay;
   eatenAt: string;
+  removal: MealRemoval;
   dishes: readonly CorrectableDish[];
   dishVersions: readonly { dishId: RecordId; version: number }[];
 };
+
+export type MealRemoval = "immediate" | "after_confirmation" | "confirmed" | "on_meal_screen";
 
 export type CorrectableDish = {
   number: number;

@@ -23,7 +23,7 @@ export const buildReplyContextInAccount = (
       ...records.sentTexts,
       {
         sentText: records.sentText,
-        classification: { type: "conversation" as const, replyBody: undefined },
+        classification: { type: "conversation" as const, replyBody: undefined, replyMealIds: [] },
       },
     ];
     for (const { sentText, classification } of sentTexts) {
@@ -50,7 +50,7 @@ export const buildReplyContextInAccount = (
           reply.reply({
             generationId,
             body: classification.replyBody,
-            mealIds: [],
+            mealIds: classification.replyMealIds,
             mealCorrections: [],
           });
         });

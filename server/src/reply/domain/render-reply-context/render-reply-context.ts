@@ -2,7 +2,7 @@ import { match } from "ts-pattern";
 import nutrientUnits from "../../../../../shared/nutrients.json";
 import type { UpcomingAllowance } from "../../../day-situation/domain";
 import type { Pace } from "../../../goal/domain/compute-pace";
-import type { CorrectableMeal, CorrectableQuantity } from "../correctable-meal";
+import type { CorrectableMeal, CorrectableQuantity, MealRemoval } from "../correctable-meal";
 import { formatDishNames } from "../format-dish-names";
 import { formatAmount, formatNumber, formatNutrients } from "../format-nutrients";
 import { formatDate, formatDateTime, formatTime } from "../format-date-time";
@@ -208,21 +208,28 @@ const renderCorrectableMeal = ({
   mealId,
   day,
   eatenAt,
+  removal,
   dishes,
-  dishVersions,
 }: CorrectableMeal): string[] => [
   `- ${match(day)
     .with("yesterday", () => "昨日")
     .with("today", () => "今日")
-    .exhaustive()} ${formatTime(eatenAt)} の食事（食事 ID: ${mealId}）`,
+    .exhaustive()} ${formatTime(eatenAt)} の食事（食事 ID: ${mealId}。${mealRemovalTexts[removal]}）`,
   ...dishes.flatMap(({ number, name, quantity, isShopPublished, ingredients }) => [
-    `  - ${number}. ${name} ${formatCorrectableQuantity(quantity)}${isShopPublished ? "（お店の公表値）" : ""}${dishVersions.length === 1 ? "（この食事の料理はこれだけ。食べていないなら食事ごと消す）" : ""}`,
+    `  - ${number}. ${name} ${formatCorrectableQuantity(quantity)}${isShopPublished ? "（お店の公表値）" : ""}${dishes.length === 1 && removal === "after_confirmation" ? "（この食事の料理はこれだけ。食べていなければ、まだ消さずに、食事の記録を消していいか尋ねる）" : ""}`,
     ...ingredients.map(
       (ingredient) =>
         `    - ${ingredient.number}. ${ingredient.name} ${formatCorrectableQuantity(ingredient.quantity)}`,
     ),
   ]),
 ];
+
+const mealRemovalTexts: Record<MealRemoval, string> = {
+  immediate: "食事ごと食べていなければ、確かめずに消す",
+  after_confirmation: "食事ごと食べていなければ、まだ消さずに、消していいか尋ねる",
+  confirmed: "消していいか確かめたので、「はい」なら食事ごと消す",
+  on_meal_screen: "食事ごと食べていなければ、食事の画面で消してもらう",
+};
 
 // 店の値は大きさごとに別にあるので、大盛りを量に掛けず、名前を直して引き直させる。返事の指示に書くと、店の値の無い返事の文面まで変わる
 const howToCorrectShopPublishedDish = [

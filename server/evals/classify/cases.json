@@ -919,5 +919,36 @@
       "expected": "chat",
       "text": "昨日の夜とまったく同じものを食べた"
     }
+  },
+  {
+    "vars": {
+      "boundary": "did_not_eat",
+      "expected": "chat",
+      "text": "いや、食べてないよ"
+    }
+  },
+  {
+    "vars": {
+      "boundary": "did_not_eat",
+      "expected": "chat",
+      "recentMeals": "full_day",
+      "text": "それ食べてないから消しといて"
+    }
+  },
+  {
+    "vars": {
+      "boundary": "did_not_eat",
+      "expected": "chat",
+      "recentMeals": "full_day",
+      "text": "夕飯の記録消して"
+    }
+  },
+  {
+    "vars": {
+      "boundary": "did_not_eat",
+      "expected": "chat",
+      "recentMeals": "full_day",
+      "text": "うん、消して"
+    }
   }
 ]

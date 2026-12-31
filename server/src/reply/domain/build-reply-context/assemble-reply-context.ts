@@ -1,3 +1,4 @@
+import type { AiUtterance } from "../../../ai-utterance/domain/ai-utterance";
 import type { NutrientName } from "../../../domain/food-composition/nutrient-name";
 import { type DaySituation, judgeDaySituation } from "../../../day-situation/domain";
 import { findDailyGuideForDay } from "../../../daily-guide/domain/find-daily-guide-for-day";
@@ -153,6 +154,7 @@ const assembleWindow = (
 const assembleStructuredValues = (
   {
     sentText,
+    sentTexts,
     showsMealCorrections,
     meals,
     daySource,
@@ -238,9 +240,25 @@ const assembleStructuredValues = (
         : { at: toWallClock(lastWeightRecord.measuredAt), weightKg: lastWeightRecord.weightKg },
     goal: assembleGoal({ ...goalSource, weightTrend }, today),
     personalNotes: personalNotes.map(({ body }) => body),
-    correctableMeals: showsMealCorrections ? listCorrectableMeals(recentMeals) : undefined,
+    correctableMeals: showsMealCorrections
+      ? listCorrectableMeals(recentMeals, findPreviousAiUtterance(sentText, sentTexts))
+      : undefined,
   };
 };
+
+const findPreviousAiUtterance = (
+  sentText: ReplyContextSource["sentText"],
+  sentTexts: ReplyContextSource["sentTexts"],
+): AiUtterance | undefined =>
+  sentTexts
+    .filter(
+      (other) =>
+        other.sentText.id !== sentText.id &&
+        other.replyRequest !== undefined &&
+        other.sentText.sentAt.getTime() <= sentText.sentAt.getTime(),
+    )
+    .toSorted((a, b) => a.sentText.sentAt.getTime() - b.sentText.sentAt.getTime())
+    .at(-1)?.replyRequest?.aiUtterance;
 
 type GoalSource = Pick<
   ReplyContextSource,

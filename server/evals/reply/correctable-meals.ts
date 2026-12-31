@@ -7,6 +7,7 @@ type Dish = readonly [name: string, value: number, unit: string];
 type Ingredient = Dish | readonly [...Dish, gramsPerUnit: number];
 
 type Meal = Pick<CorrectableMeal, "mealId" | "day" | "eatenAt"> & {
+  removal?: CorrectableMeal["removal"];
   dishes: readonly { dish: Dish; ingredients: readonly Ingredient[] }[];
 };
 
@@ -21,7 +22,7 @@ const numbered = (meals: readonly Meal[]): CorrectableMeal[] => {
       ),
     };
   };
-  return meals.map(({ dishes: quantifiedDishes, ...meal }) => {
+  return meals.map(({ dishes: quantifiedDishes, removal = "after_confirmation", ...meal }) => {
     const dishes = quantifiedDishes.map(({ dish: [name, value, unit], ingredients }) => {
       const { number, id: dishId } = next();
       return {
@@ -48,7 +49,12 @@ const numbered = (meals: readonly Meal[]): CorrectableMeal[] => {
         ),
       };
     });
-    return { ...meal, dishes, dishVersions: dishes.map(({ dishId }) => ({ dishId, version: 1 })) };
+    return {
+      ...meal,
+      removal,
+      dishes,
+      dishVersions: dishes.map(({ dishId }) => ({ dishId, version: 1 })),
+    };
   });
 };
 
