@@ -23,6 +23,30 @@ const riceOf = (kcal: number) =>
     }),
   ]);
 
+const removalAskedBody = "10:00 のカレーライスの記録を消していいですか？";
+
+const askedAt = "2026-10-10T03:00:00Z";
+
+const readRemoval = async ({
+  entryMethod = "captured",
+  asked = [],
+}: {
+  entryMethod?: RecordedMeal["meal"]["entryMethod"];
+  asked?: Records["sentTexts"];
+}) => {
+  const meal = build.meal(2, "2026-10-10T01:00:00Z", [riceOf(500)]);
+  const { structuredValues } = await buildReplyContextInAccount(
+    build.records({
+      sentText: build.sentText(1, askedAt),
+      showsMealCorrections: true,
+      meals: [{ ...meal, meal: { ...meal.meal, entryMethod } }],
+      sentTexts: asked,
+    }),
+    replyAlarmAt(askedAt),
+  );
+  return structuredValues.correctableMeals?.map(({ removal }) => removal);
+};
+
 const buildWithDailyGuide = (sentAt: string, meals: readonly RecordedMeal[]) =>
   buildReplyContextInAccount(
     build.records({
@@ -618,28 +642,6 @@ describe("返事に渡す文脈の組み立て", () => {
     });
 
     describe("食事ごと消せるか", () => {
-      const asking = "10:00 のカレーライスの記録を消していいですか？";
-
-      const readRemoval = async ({
-        entryMethod = "captured",
-        asked = [],
-      }: {
-        entryMethod?: RecordedMeal["meal"]["entryMethod"];
-        asked?: Records["sentTexts"];
-      }) => {
-        const meal = build.meal(2, "2026-10-10T01:00:00Z", [riceOf(500)]);
-        const { structuredValues } = await buildReplyContextInAccount(
-          build.records({
-            sentText: build.sentText(1, answeredAt),
-            showsMealCorrections: true,
-            meals: [{ ...meal, meal: { ...meal.meal, entryMethod } }],
-            sentTexts: asked,
-          }),
-          replyAlarmAt(answeredAt),
-        );
-        return structuredValues.correctableMeals?.map(({ removal }) => removal);
-      };
-
       test("写して記録した食事は、すぐ消せること", async () => {
         expect(await readRemoval({ entryMethod: "usual_dish" })).toEqual(["immediate"]);
       });
@@ -651,7 +653,7 @@ describe("返事に渡す文脈の組み立て", () => {
       test("すぐ前の返事で、その食事を消していいか尋ねていれば、確かめた食事にすること", async () => {
         expect(
           await readRemoval({
-            asked: [build.conversation(3, "2026-10-10T02:00:00Z", asking, [build.id(2)])],
+            asked: [build.conversation(3, "2026-10-10T02:00:00Z", removalAskedBody, [build.id(2)])],
           }),
         ).toEqual(["confirmed"]);
       });
@@ -659,7 +661,7 @@ describe("返事に渡す文脈の組み立て", () => {
       test("別の食事を消していいか尋ねていたなら、確かめてから消すこと", async () => {
         expect(
           await readRemoval({
-            asked: [build.conversation(3, "2026-10-10T02:00:00Z", asking)],
+            asked: [build.conversation(3, "2026-10-10T02:00:00Z", removalAskedBody)],
           }),
         ).toEqual(["after_confirmation"]);
       });
@@ -668,7 +670,7 @@ describe("返事に渡す文脈の組み立て", () => {
         expect(
           await readRemoval({
             asked: [
-              build.conversation(3, "2026-10-10T02:00:00Z", asking, [build.id(2)]),
+              build.conversation(3, "2026-10-10T02:00:00Z", removalAskedBody, [build.id(2)]),
               build.conversation(4, "2026-10-10T02:30:00Z", "カレーのことですね。", [build.id(2)]),
             ],
           }),

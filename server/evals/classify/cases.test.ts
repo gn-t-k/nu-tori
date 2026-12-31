@@ -6,7 +6,7 @@ import { describeClassificationCase } from "./describe-classification-case";
 describe("読み分けの評価の組", () => {
   describe("組の全体", () => {
     test("決めた数だけあること", () => {
-      expect(cases).toHaveLength(127);
+      expect(cases).toHaveLength(131);
     });
 
     test("文章と直近の食事の組が重ならないこと", () => {
@@ -109,7 +109,7 @@ describe("読み分けの評価の組", () => {
       });
 
       test("決めた数だけあること", () => {
-        expect(boundaryCases).toHaveLength(10);
+        expect(boundaryCases).toHaveLength(14);
       });
 
       test("正解がすべて会話であること", () => {

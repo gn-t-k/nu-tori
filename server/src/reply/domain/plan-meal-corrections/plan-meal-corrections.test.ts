@@ -76,6 +76,15 @@ describe("返事の答えから、食事の直しを作る", () => {
 
   const plan = (answers: MealCorrectionAnswer[]) => planMealCorrections(meals, answers);
 
+  const planWithRemoval = (
+    removal: CorrectableMeal["removal"],
+    answers: readonly MealCorrectionAnswer[],
+  ) =>
+    planMealCorrections(
+      meals.map((meal) => ({ ...meal, removal })),
+      answers,
+    );
+
   const planned = (answers: MealCorrectionAnswer[]): readonly MealCorrection[] => {
     let corrections: readonly MealCorrection[] = [];
     expect(plan(answers)).toBeSuccess((value) => {
@@ -395,20 +404,15 @@ describe("返事の答えから、食事の直しを作る", () => {
   });
 
   describe("食事の料理が全部消える削除", () => {
-    const removeEveryDish: readonly MealCorrectionAnswer[] = [
-      { number: 1, name: "カレーライス", change: "remove" },
-      { number: 5, name: "じゃがいも", change: "remove" },
-    ];
-    const removeJam: MealCorrectionAnswer = { number: 8, name: "ジャム", change: "remove" };
-
-    const planWithRemoval = (
-      removal: CorrectableMeal["removal"],
-      answers: readonly MealCorrectionAnswer[],
-    ) =>
-      planMealCorrections(
-        meals.map((meal) => ({ ...meal, removal })),
-        answers,
-      );
+    let removeEveryDish: MealCorrectionAnswer[];
+    let removeJam: MealCorrectionAnswer;
+    beforeEach(() => {
+      removeEveryDish = [
+        { number: 1, name: "カレーライス", change: "remove" },
+        { number: 5, name: "じゃがいも", change: "remove" },
+      ];
+      removeJam = { number: 8, name: "ジャム", change: "remove" };
+    });
 
     test("すぐ消せる食事なら、料理の削除でなく食事の削除にし、ほかの食事の直しは残すこと", () => {
       expect(planWithRemoval("immediate", [...removeEveryDish, removeJam])).toBeSuccess(
