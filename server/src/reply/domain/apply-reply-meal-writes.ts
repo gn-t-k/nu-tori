@@ -21,12 +21,14 @@ export const applyReplyMealWrites = (
   {
     sentText,
     corrections,
+    removedMealIds,
     answeredMeals,
     mealRepeats,
     appliedAt,
   }: {
     sentText: Pick<SentText, "id" | "timeZone">;
     corrections: readonly MealCorrection[];
+    removedMealIds: readonly RecordId[];
     answeredMeals: readonly CorrectableMeal[];
     mealRepeats: readonly MealRepeatWrite[];
     appliedAt: Date;
@@ -42,7 +44,7 @@ export const applyReplyMealWrites = (
   if (!currentMeals.every(({ meal, contents }) => isUnchanged(meal, contents))) {
     return R.fail(new MealsChangedSinceContextError());
   }
-  if (corrections.length === 0 && mealRepeats.length === 0) {
+  if (corrections.length === 0 && removedMealIds.length === 0 && mealRepeats.length === 0) {
     return R.succeed({ usageEvents: [], snapshots: [] });
   }
   const dishes: DishContentsById = new Map(
@@ -55,7 +57,15 @@ export const applyReplyMealWrites = (
       stores,
       { receivedAt: appliedAt, timeZone: sentText.timeZone },
       { recordType: "sent_text", recordId: sentText.id },
-      [...corrections.map((correction) => toWrite(correction, dishes)), ...mealRepeats],
+      [
+        ...corrections.map((correction) => toWrite(correction, dishes)),
+        ...mealRepeats,
+        ...removedMealIds.map((mealId): SyncWrite => ({
+          id: generateRecordId(),
+          type: "delete_meal",
+          mealId,
+        })),
+      ],
     ),
     R.map((usageEvents) => ({
       usageEvents,

@@ -18,6 +18,7 @@ export type ReplyContextSource = {
     sentText: SentText;
     replyRequest: { aiUtterance: AiUtterance | undefined } | undefined;
   }[];
+  answeredAiUtterance: AiUtterance | undefined;
   meals: readonly MealContents[];
   daySource: DaySituationSource;
   mealFeedbacks: readonly { mealId: RecordId; body: string; writtenAt: Date }[];

@@ -9,6 +9,7 @@ export type SentTextStore = {
   insertMealCorrectionRequest: (sentTextId: RecordId) => void;
   hasMealCorrectionRequest: (sentTextId: RecordId) => boolean;
   findSentSince: (from: Date) => SentText[];
+  findReceivedAt: (id: RecordId) => Date | undefined;
   findUnclassified: () => { sentText: SentText; receivedAt: Date }[];
   insertClassification: (classification: {
     sentTextId: RecordId;

@@ -11,6 +11,7 @@ export type ReplyAttemptOutcome =
       body: string;
       mealIds: readonly RecordId[];
       mealCorrections: readonly MealCorrection[];
+      removedMealIds: readonly RecordId[];
       answeredMeals: readonly CorrectableMeal[];
       mealRepeats: readonly MealRepeatWrite[];
       usage: CachedTokenUsage;

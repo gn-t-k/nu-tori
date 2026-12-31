@@ -4,6 +4,7 @@ import { computeCalendarDayInTimeZone } from "../../../domain/compute-calendar-d
 import type { RecordKindStores } from "../../../domain/record-kind-stores";
 import { millisecondsPerDay } from "../../../domain/milliseconds-per-day";
 import { readMealsSentBy } from "../../../meal/domain/read-meals-sent-by";
+import type { AiUtterance } from "../../../ai-utterance/domain/ai-utterance";
 import type { SentText } from "../../../sent-text/domain/sent-text";
 import { computeDailyRepresentativeWeights } from "../../../weight-record/domain/compute-daily-representative-weights";
 import type { WeightRecord } from "../../../weight-record/domain/weight-record";
@@ -44,6 +45,7 @@ export const readReplyContextSource = (
         ? { aiUtterance: stores.aiUtterance.findOfSentText(other.id) }
         : undefined,
     })),
+    answeredAiUtterance: findAnsweredAiUtterance(stores, sentText),
     meals: readMealsSentBy(stores, sentText.sentAt, sourceDays),
     daySource: readDaySourceSentBy(stores, sentText),
     mealFeedbacks: stores.mealFeedback.findWrittenSince(from),
@@ -58,6 +60,24 @@ export const readReplyContextSource = (
     latestWeeklyReview: stores.weeklyReview.findLatestEffectiveOnOrBefore(today),
     personalNotes: stores.personalNote.findAll(),
   };
+};
+
+// 返事は送った順に届くとは限らず、続けて送ることもあるので、使う人が見てから書いた返事だけを「答えた返事」にする（#1553）
+const findAnsweredAiUtterance = (
+  stores: Pick<RecordKindStores, "aiUtterance" | "sentText">,
+  { id, sentAt }: SentText,
+): AiUtterance | undefined => {
+  const receivedAt = stores.sentText.findReceivedAt(id);
+  const latest = stores.aiUtterance.findLatestReply();
+  const hasLaterSentText = stores.sentText
+    .findSentSince(sentAt)
+    .some((other) => other.sentAt.getTime() > sentAt.getTime());
+  return receivedAt !== undefined &&
+    latest !== undefined &&
+    latest.repliedAt.getTime() < receivedAt.getTime() &&
+    !hasLaterSentText
+    ? latest.aiUtterance
+    : undefined;
 };
 
 const sourceDays = Math.max(

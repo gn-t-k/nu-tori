@@ -23,6 +23,25 @@ const riceOf = (kcal: number) =>
     }),
   ]);
 
+const askedAt = "2026-10-10T03:00:00Z";
+
+const readRemoval = async ({
+  entryMethod = "captured",
+}: {
+  entryMethod?: RecordedMeal["meal"]["entryMethod"];
+}) => {
+  const meal = build.meal(2, "2026-10-10T01:00:00Z", [riceOf(500)]);
+  const { structuredValues } = await buildReplyContextInAccount(
+    build.records({
+      sentText: build.sentText(1, askedAt),
+      showsMealCorrections: true,
+      meals: [{ ...meal, meal: { ...meal.meal, entryMethod } }],
+    }),
+    replyAlarmAt(askedAt),
+  );
+  return structuredValues.correctableMeals?.map(({ removal }) => removal);
+};
+
 const buildWithDailyGuide = (sentAt: string, meals: readonly RecordedMeal[]) =>
   buildReplyContextInAccount(
     build.records({
@@ -566,6 +585,7 @@ describe("返事に渡す文脈の組み立て", () => {
             mealId: build.id(3),
             day: "yesterday",
             eatenAt: "2026-10-09T19:00",
+            removal: "after_confirmation",
             dishes: [
               {
                 number: 1,
@@ -589,6 +609,7 @@ describe("返事に渡す文脈の組み立て", () => {
             mealId: build.id(2),
             day: "today",
             eatenAt: "2026-10-10T10:00",
+            removal: "after_confirmation",
             dishes: [
               {
                 number: 3,
@@ -612,6 +633,16 @@ describe("返事に渡す文脈の組み立て", () => {
         const { structuredValues } = await buildWithMealsAround(answeredAt, false);
 
         expect(structuredValues.correctableMeals).toBeUndefined();
+      });
+    });
+
+    describe("食事ごと消せるか", () => {
+      test("写して記録した食事は、すぐ消せること", async () => {
+        expect(await readRemoval({ entryMethod: "usual_dish" })).toEqual(["immediate"]);
+      });
+
+      test("推定した食事は、確かめてから消すこと", async () => {
+        expect(await readRemoval({})).toEqual(["after_confirmation"]);
       });
     });
 

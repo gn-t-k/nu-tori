@@ -153,6 +153,7 @@ const assembleWindow = (
 const assembleStructuredValues = (
   {
     sentText,
+    answeredAiUtterance,
     showsMealCorrections,
     meals,
     daySource,
@@ -238,7 +239,9 @@ const assembleStructuredValues = (
         : { at: toWallClock(lastWeightRecord.measuredAt), weightKg: lastWeightRecord.weightKg },
     goal: assembleGoal({ ...goalSource, weightTrend }, today),
     personalNotes: personalNotes.map(({ body }) => body),
-    correctableMeals: showsMealCorrections ? listCorrectableMeals(recentMeals) : undefined,
+    correctableMeals: showsMealCorrections
+      ? listCorrectableMeals(recentMeals, answeredAiUtterance)
+      : undefined,
   };
 };
 
