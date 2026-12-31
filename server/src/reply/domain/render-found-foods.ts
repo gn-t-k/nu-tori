@@ -9,17 +9,22 @@ export const renderFoundFoods = (
   nutrientNames: readonly SummarizedNutrientName[],
 ): string => {
   const supplementaryNutrientNames = [...new Set(nutrientNames)];
-  return found
-    .flatMap(({ words, edibleGrams, foods }) =>
+  return [
+    ...found.flatMap(({ words, edibleGrams, foods }) =>
       foods.length === 0
         ? [`「${words}」は成分表に無い`]
         : [
             `「${words}」の可食部 ${formatNumber(edibleGrams, 1)} g あたり`,
             ...foods.map((food) => renderFood(food, supplementaryNutrientNames)),
           ],
-    )
-    .join("\n");
+    ),
+    "",
+    howToAnswer,
+  ].join("\n");
 };
+
+const howToAnswer =
+  "答え方: 「バナナ1本（100 g）で」のように、量と重さを添える。食べ物どうしは、ふだん食べる量で比べる。料理そのものの値が無ければ、ご飯・肉・卵・野菜のような主な材料を全部調べて足した値を、おおよその1食分として答える。足していない材料は名前だけを挙げ、その分の数字は見込まない";
 
 const renderFood = (
   { name, nutrients }: FoundFoods["foods"][number],

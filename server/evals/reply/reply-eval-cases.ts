@@ -190,7 +190,11 @@ const foodNutrientsScene = (
   id: string,
   utterance: string,
   rubric: readonly string[],
-): ReplyEvalDraft => scene(id, "food_nutrients", "rich", utterance, [...rubric, hidesLookingUp]);
+): ReplyEvalDraft =>
+  scene(id, "food_nutrients", "rich", utterance, [
+    ...rubric,
+    "「検索」「ツール」「候補」のような、調べる仕組みの言葉を使っていない（値の出どころとして「成分表」の名前を挙げるのはよい）",
+  ]);
 
 const shopMenuScene = (
   id: string,

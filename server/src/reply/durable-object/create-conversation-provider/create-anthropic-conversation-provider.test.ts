@@ -954,8 +954,9 @@ describe("Anthropic の読み分けと返事の提供元", () => {
               {
                 content: [
                   {
-                    content:
-                      "「バナナ 生」の可食部 100 g あたり\n- バナナ 生: 93 kcal、たんぱく質 0.7 g、脂質 0.1 g、炭水化物 18.5 g、ビタミンC 16 mg",
+                    content: expect.stringContaining(
+                      "「バナナ 生」の可食部 100 g あたり\n- バナナ 生: 93 kcal、たんぱく質 0.7 g、脂質 0.1 g、炭水化物 18.5 g、ビタミンC 16 mg\n",
+                    ),
                   },
                 ],
               },
