@@ -271,6 +271,7 @@
   var drawingId = crypto.getRandomValues(new Uint32Array(2)).join("-");
   var recordedWeightId;
   var lastRecord;
+  var mayHaveUnseenRecord = false;
   var hostCapabilities = {};
   var describePhase = (weight) => {
     if (phase.type === "failed") {
@@ -287,8 +288,12 @@
     if (weight === void 0) {
       return `${weightKilograms.minimum}〜${weightKilograms.maximum} kg の数字を入れてください。`;
     }
+    if (mayHaveUnseenRecord) {
+      return `さきほどの記録が届いたか、確かめられていません。「${recordLabel()}」を押すと ${formatWeight(weight)} kg で記録します。`;
+    }
     return lastRecord === void 0 ? "" : describeLastRecord(lastRecord, weight);
   };
+  var recordLabel = () => lastRecord === void 0 ? "記録する" : "記録を直す";
   var describeLastRecord = ({ weight, status }, input) => {
     if (input !== weight) {
       return `記録は ${formatWeight(weight)} kg のままです。「記録を直す」を押すと ${formatWeight(input)} kg に直ります。`;
@@ -313,14 +318,17 @@
     increaseButton.disabled = locked || weight === void 0;
     recordButton.disabled = locked || weight === void 0 || isRecorded(weight);
     recordButton.setAttribute("aria-busy", String(phase.type === "recording"));
-    setText(recordButton, lastRecord === void 0 ? "記録する" : "記録を直す");
+    setText(recordButton, recordLabel());
     if (lastRecord !== void 0) {
-      setText(previousText, `記録済み ${formatWeight(lastRecord.weight)} kg`);
+      setText(
+        previousText,
+        mayHaveUnseenRecord ? "今の記録を確かめられません" : `記録済み ${formatWeight(lastRecord.weight)} kg`
+      );
     }
     setText(statusText, describePhase(weight));
     remindButton.hidden = lastRecord === void 0 || !isObject(hostCapabilities["message"]);
   };
-  var isRecorded = (weight) => phase.type === "editing" && lastRecord?.weight === weight;
+  var isRecorded = (weight) => phase.type === "editing" && !mayHaveUnseenRecord && lastRecord?.weight === weight;
   var setPhase = (next) => {
     phase = next;
     render();
@@ -384,6 +392,7 @@
       (error) => error instanceof Error && error.message === "timeout" ? "unknown" : "refused"
     );
     if (!isObject(result) || result["isError"] === true) {
+      mayHaveUnseenRecord ||= result === "unknown";
       setPhase({ type: "failed", reason: result === "unknown" ? "unknown" : "refused" });
       return;
     }
@@ -393,6 +402,7 @@
     if (typeof structuredContent["weightId"] === "string") {
       recordedWeightId = structuredContent["weightId"];
     }
+    mayHaveUnseenRecord = false;
     lastRecord = {
       weight,
       status: structuredContent["status"] === "already_recorded" ? "already_recorded" : corrects ? "corrected" : "recorded"

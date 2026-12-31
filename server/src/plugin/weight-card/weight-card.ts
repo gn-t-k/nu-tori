@@ -40,6 +40,8 @@ let recordedCount = 0;
 const drawingId = crypto.getRandomValues(new Uint32Array(2)).join("-");
 let recordedWeightId: string | undefined;
 let lastRecord: LastRecord | undefined;
+// 時間切れの要求は、サーバーに届いて記録を変えたかもしれない
+let mayHaveUnseenRecord = false;
 let hostCapabilities: Record<string, unknown> = {};
 
 const describePhase = (weight: number | undefined): string => {
@@ -58,8 +60,13 @@ const describePhase = (weight: number | undefined): string => {
   if (weight === undefined) {
     return `${weightKilograms.minimum}〜${weightKilograms.maximum} kg の数字を入れてください。`;
   }
+  if (mayHaveUnseenRecord) {
+    return `さきほどの記録が届いたか、確かめられていません。「${recordLabel()}」を押すと ${formatWeight(weight)} kg で記録します。`;
+  }
   return lastRecord === undefined ? "" : describeLastRecord(lastRecord, weight);
 };
+
+const recordLabel = (): string => (lastRecord === undefined ? "記録する" : "記録を直す");
 
 const describeLastRecord = ({ weight, status }: LastRecord, input: number): string => {
   if (input !== weight) {
@@ -88,16 +95,21 @@ const render = () => {
   increaseButton.disabled = locked || weight === undefined;
   recordButton.disabled = locked || weight === undefined || isRecorded(weight);
   recordButton.setAttribute("aria-busy", String(phase.type === "recording"));
-  setText(recordButton, lastRecord === undefined ? "記録する" : "記録を直す");
+  setText(recordButton, recordLabel());
   if (lastRecord !== undefined) {
-    setText(previousText, `記録済み ${formatWeight(lastRecord.weight)} kg`);
+    setText(
+      previousText,
+      mayHaveUnseenRecord
+        ? "今の記録を確かめられません"
+        : `記録済み ${formatWeight(lastRecord.weight)} kg`,
+    );
   }
   setText(statusText, describePhase(weight));
   remindButton.hidden = lastRecord === undefined || !isObject(hostCapabilities["message"]);
 };
 
 const isRecorded = (weight: number): boolean =>
-  phase.type === "editing" && lastRecord?.weight === weight;
+  phase.type === "editing" && !mayHaveUnseenRecord && lastRecord?.weight === weight;
 
 const setPhase = (next: Phase) => {
   phase = next;
@@ -171,6 +183,7 @@ const record = async () => {
       error instanceof Error && error.message === "timeout" ? "unknown" : "refused",
     );
   if (!isObject(result) || result["isError"] === true) {
+    mayHaveUnseenRecord ||= result === "unknown";
     setPhase({ type: "failed", reason: result === "unknown" ? "unknown" : "refused" });
     return;
   }
@@ -182,6 +195,7 @@ const record = async () => {
   if (typeof structuredContent["weightId"] === "string") {
     recordedWeightId = structuredContent["weightId"];
   }
+  mayHaveUnseenRecord = false;
   lastRecord = {
     weight,
     status:
