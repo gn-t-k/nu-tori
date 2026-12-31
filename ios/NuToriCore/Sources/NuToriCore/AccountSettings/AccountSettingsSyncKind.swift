@@ -49,6 +49,23 @@ public struct AccountSettingsSyncKind: CacheApplying, RecordKindWrites {
         KindRejection.none
     }
 
+    public func keepingUnsent(
+        over changes: [SyncChange], unsentEntries: () throws -> [PendingEntry]
+    ) throws -> [SyncChange] {
+        guard var settings = Self.latestSettings(in: changes) else { return changes }
+        for entry in try unsentEntries() {
+            if entry.kind == name, let unsent = try? PendingAccountSettingsWrite(entry: entry) {
+                settings = unsent.write.applied(to: settings)
+            } else if entry.kind == PersonalNoteReadingSyncing.kindName,
+                let unsent = try? PendingPersonalNoteReadingWrite(entry: entry),
+                case .answerQuestion(_, _, remembers: false) = unsent.write
+            {
+                settings.remembersHealthConditions = false
+            }
+        }
+        return [.accountSettings(SyncedAccountSettings(settings))]
+    }
+
     public func saving(_ settings: AccountSettings, enqueuing write: PendingAccountSettingsWrite)
         throws
         -> SyncBoxResult

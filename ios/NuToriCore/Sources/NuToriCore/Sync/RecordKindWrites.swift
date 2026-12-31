@@ -11,4 +11,16 @@ public protocol RecordKindWrites: Sendable {
         current: SyncWriteResult.Current?,
         shown: ShownRecords
     ) throws -> KindRejection
+
+    func keepingUnsent(
+        over changes: [SyncChange], unsentEntries: () throws -> [PendingEntry]
+    ) throws -> [SyncChange]
+}
+
+extension RecordKindWrites {
+    public func keepingUnsent(
+        over changes: [SyncChange], unsentEntries: () throws -> [PendingEntry]
+    ) throws -> [SyncChange] {
+        changes
+    }
 }

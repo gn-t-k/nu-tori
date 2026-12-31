@@ -9,6 +9,7 @@ public enum SyncBoxSaveOrder {
         _ result: SyncBoxResult,
         kinds: RecordKindRegistry<Cache>,
         cache: Cache,
+        pendingEntries: () throws -> [PendingEntry],
         savePending: (
             _ enqueuing: [PendingEntry], _ healthSyncStateUpdate: HealthSyncStateUpdate?
         ) throws -> Void,
@@ -18,9 +19,14 @@ public enum SyncBoxSaveOrder {
         if !result.enqueuing.isEmpty || result.healthSyncStateUpdate != nil {
             try savePending(result.enqueuing, result.healthSyncStateUpdate)
         }
-        try applyToCache(result, kinds: kinds, cache: cache, saveCache: saveCache)
-        if !result.resolvedWriteIds.isEmpty {
-            try removePending(Set(result.resolvedWriteIds))
+        let resolvedWriteIds = Set(result.resolvedWriteIds)
+        let unsentEntries = {
+            try pendingEntries().filter { !resolvedWriteIds.contains($0.writeId) }
+        }
+        try applyToCache(
+            result, kinds: kinds, cache: cache, unsentEntries: unsentEntries, saveCache: saveCache)
+        if !resolvedWriteIds.isEmpty {
+            try removePending(resolvedWriteIds)
         }
     }
 
@@ -28,6 +34,7 @@ public enum SyncBoxSaveOrder {
         _ result: SyncBoxResult,
         kinds: RecordKindRegistry<Cache>,
         cache: Cache,
+        unsentEntries: () throws -> [PendingEntry],
         saveCache: (_ changeCount: Int, _ syncState: SyncState?) throws -> Void
     ) throws {
         var batches: [(kind: any RecordKind<Cache>, changes: [SyncChange])] = []
@@ -35,7 +42,11 @@ public enum SyncBoxSaveOrder {
             guard let kind = kinds.kind(named: group.kind) else {
                 throw UnknownRecordKindError.notRegistered(group.kind)
             }
-            for batch in group.batches(ofAtMost: batchSize) {
+            let changes =
+                try kind.synced.writes?.keepingUnsent(
+                    over: group.changes, unsentEntries: unsentEntries) ?? group.changes
+            for batch in KindChanges.owned(by: group.kind, in: changes).batches(ofAtMost: batchSize)
+            {
                 batches.append((kind, batch.changes))
             }
         }
