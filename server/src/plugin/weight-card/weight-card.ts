@@ -5,9 +5,10 @@ import { formatWeight, parseWeightInput, stepWeight } from "./parse-weight-input
 type Phase =
   | { type: "waiting" }
   | { type: "editing" }
-  | { type: "recording"; weight: number }
-  | { type: "recorded"; weight: number; status: "recorded" | "corrected" | "already_recorded" }
+  | { type: "recording" }
   | { type: "failed"; reason: "refused" | "unknown" | "unsupported" | "no_card" };
+
+type LastRecord = { weight: number; status: "recorded" | "corrected" | "already_recorded" };
 
 const reminderRequest = "毎朝、体重を聞いて nu-tori に記録する定期タスクを作って";
 
@@ -38,18 +39,10 @@ let recordedCount = 0;
 // チャットを開き直すと、同じ結果でカードが描き直され、recordedCount が 0 に戻る。前に描いたカードの requestId と重ならないように混ぜる
 const drawingId = crypto.getRandomValues(new Uint32Array(2)).join("-");
 let recordedWeightId: string | undefined;
+let lastRecord: LastRecord | undefined;
 let hostCapabilities: Record<string, unknown> = {};
 
-const describePhase = (): string => {
-  if (phase.type === "recorded") {
-    const { weight, status } = phase;
-    const result = {
-      recorded: "を記録しました",
-      corrected: "に直しました",
-      already_recorded: "は、もう記録してあります",
-    }[status];
-    return `${formatWeight(weight)} kg ${result}。直すときは、数字を変えてもう一度記録してください。`;
-  }
+const describePhase = (weight: number | undefined): string => {
   if (phase.type === "failed") {
     return {
       refused: "記録できませんでした。もう一度お試しください。",
@@ -59,9 +52,25 @@ const describePhase = (): string => {
       no_card: "カードを用意できませんでした。もう一度、体重を記録したいと伝えてください。",
     }[phase.reason];
   }
-  return phase.type === "editing" && parseWeightInput(weightInput.value) === undefined
-    ? `${weightKilograms.minimum}〜${weightKilograms.maximum} kg の数字を入れてください。`
-    : "";
+  if (phase.type !== "editing") {
+    return "";
+  }
+  if (weight === undefined) {
+    return `${weightKilograms.minimum}〜${weightKilograms.maximum} kg の数字を入れてください。`;
+  }
+  return lastRecord === undefined ? "" : describeLastRecord(lastRecord, weight);
+};
+
+const describeLastRecord = ({ weight, status }: LastRecord, input: number): string => {
+  if (input !== weight) {
+    return `記録は ${formatWeight(weight)} kg のままです。「記録を直す」を押すと ${formatWeight(input)} kg に直ります。`;
+  }
+  const result = {
+    recorded: "を記録しました",
+    corrected: "に直しました",
+    already_recorded: "は、もう記録してあります",
+  }[status];
+  return `${formatWeight(weight)} kg ${result}。`;
 };
 
 const setText = (element: HTMLElement, text: string) => {
@@ -77,11 +86,18 @@ const render = () => {
   weightInput.disabled = locked;
   decreaseButton.disabled = locked || weight === undefined;
   increaseButton.disabled = locked || weight === undefined;
-  recordButton.disabled = locked || weight === undefined || phase.type === "recorded";
+  recordButton.disabled = locked || weight === undefined || isRecorded(weight);
   recordButton.setAttribute("aria-busy", String(phase.type === "recording"));
-  setText(statusText, describePhase());
-  remindButton.hidden = recordedCount === 0 || !isObject(hostCapabilities["message"]);
+  setText(recordButton, lastRecord === undefined ? "記録する" : "記録を直す");
+  if (lastRecord !== undefined) {
+    setText(previousText, `記録済み ${formatWeight(lastRecord.weight)} kg`);
+  }
+  setText(statusText, describePhase(weight));
+  remindButton.hidden = lastRecord === undefined || !isObject(hostCapabilities["message"]);
 };
+
+const isRecorded = (weight: number): boolean =>
+  phase.type === "editing" && lastRecord?.weight === weight;
 
 const setPhase = (next: Phase) => {
   phase = next;
@@ -141,7 +157,7 @@ const record = async () => {
     return;
   }
   weightInput.value = formatWeight(weight);
-  setPhase({ type: "recording", weight });
+  setPhase({ type: "recording" });
   const result = await host
     .request("tools/call", {
       name: "record_weight",
@@ -166,8 +182,7 @@ const record = async () => {
   if (typeof structuredContent["weightId"] === "string") {
     recordedWeightId = structuredContent["weightId"];
   }
-  setPhase({
-    type: "recorded",
+  lastRecord = {
     weight,
     status:
       structuredContent["status"] === "already_recorded"
@@ -175,7 +190,8 @@ const record = async () => {
         : corrects
           ? "corrected"
           : "recorded",
-  });
+  };
+  setPhase({ type: "editing" });
   if (isObject(hostCapabilities["updateModelContext"])) {
     const text = `使う人が、体重の入力カードで ${formatWeight(weight)} kg ${corrects ? "に直した" : "を記録した"}。（weightId: ${recordedWeightId ?? "不明"}）`;
     // 伝わらなくても記録は済んでいるので、画面には出さない
