@@ -1,8 +1,10 @@
 import type Anthropic from "@anthropic-ai/sdk";
 import { z } from "zod";
 import { addDays } from "../../../domain/add-days";
+import { foodCompositionQueryRules } from "../../../domain/food-composition/food-composition-query-rules";
 import { isCalendarDay } from "../../../domain/is-calendar-day";
 import { summarizedNutrientNames } from "../../../meal/domain/summarize-nutrients";
+import { renderFoundFoods } from "../../domain/render-found-foods";
 import { renderIntakeSummary } from "../../domain/render-intake-summary";
 import { renderMealSearchResult } from "../../domain/render-meal-search-result";
 import { renderWeightHistory } from "../../domain/render-weight-history";
@@ -75,7 +77,7 @@ const isListableByDay = ({
   by: string;
 }): boolean => by !== "day" || lastDay < addDays(firstDay, 31);
 
-const recordTools = [
+const alwaysOfferedTools = [
   defineReplyTool({
     name: "search_meals",
     description:
@@ -133,6 +135,37 @@ const recordTools = [
       .refine(isListableByDay, "day で区切るのは31日まで"),
     lookUp: ({ readWeightHistory }, query) => renderWeightHistory(readWeightHistory(query)),
   }),
+  defineReplyTool({
+    name: "find_foods",
+    description:
+      "食べ物の栄養を、日本食品標準成分表（八訂）から、食べる量にした値で調べる。食べ物や料理の栄養を尋ねられたときと、足すとよい食べ物をすすめるのに、とれる量を数字で添えるときに使う。合いそうな順の候補を返すので、その食べ物と、生・ゆでなどの状態に合うものを選ぶ。合うものが無ければ、成分表に無いとみなす。市販品や店の商品は、名前では見つからない。",
+    input: z.object({
+      foods: z
+        .array(
+          z.object({
+            words: z
+              .string()
+              .refine((words) => words.trim() !== "", "空の言葉は渡さない")
+              .describe(`食べ物を探す言葉。書き方:\n${foodCompositionQueryRules}`),
+            edibleGrams: z
+              .number()
+              .refine((grams) => grams > 0, "0 より大きい g を渡す")
+              .describe(
+                "食べる部分の g。尋ねられた量か、量が書かれていなければ、ふだん1回に食べる量（ご飯1膳なら 150、バナナ1本なら 100）。100 g あたりを尋ねられたら 100",
+              ),
+          }),
+        )
+        .refine((foods) => foods.length >= 1, "食べ物を1つは渡す")
+        .refine((foods) => foods.length <= 10, "1回に調べるのは10個まで")
+        .describe("調べる食べ物。比べるときや、いくつかすすめるときは、1回にまとめる。10個まで"),
+      nutrients: z
+        .array(z.enum(summarizedNutrientNames))
+        .describe(
+          "カロリー・たんぱく質・脂質・炭水化物のほかに調べる栄養。尋ねられたものだけ。無ければ空",
+        ),
+    }),
+    lookUp: ({ findFoods }, query) => renderFoundFoods(findFoods(query), query.nutrients),
+  }),
 ];
 
 const shopItemsTool = defineReplyTool({
@@ -154,11 +187,11 @@ const shopItemsTool = defineReplyTool({
       : renderShopItems(await findShopItems({ shop, item: item === "" ? undefined : item })),
 });
 
-const replyToolRunners = [...recordTools, shopItemsTool];
+const replyToolRunners = [...alwaysOfferedTools, shopItemsTool];
 
 export const listReplyTools = ({
   findShopItems,
 }: Pick<ReplyLookups, "findShopItems">): Anthropic.Tool[] =>
-  (findShopItems === undefined ? recordTools : replyToolRunners).map(
+  (findShopItems === undefined ? alwaysOfferedTools : replyToolRunners).map(
     ({ definition }) => definition,
   );
