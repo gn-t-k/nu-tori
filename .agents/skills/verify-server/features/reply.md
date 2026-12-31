@@ -17,6 +17,7 @@
 - `reply-shop-menu` 店の名前を挙げて相談すると、店の公表値から品をすすめる
 - `reply-meal-correction` 「半分残した」のように書くと、返事と一緒に食事の記録が変わり、元に戻せる
 - `reply-repeat-meal` 「昨日の朝と同じの記録しといて」のように頼むと、返事と一緒に前と同じ食事が記録される
+- `reply-remove-meal` 「食べてないよ」と書くと、写した食事はすぐ、推定した食事は確かめてから、返事と一緒に消える
 - `reply-referenced-meals` 返事が指し示す食事が、返事と一緒に届く
 - `reply-app-guide` アプリの使い方を尋ねると、押す場所を案内する
 - `reply-resend` 返事を作れなかった文章を送り直す
@@ -54,6 +55,7 @@ Preconditions:
 - **書いて直す。** 食事の文章の推定ができたあとに、`"showsMealCorrections":true` を `create_sent_text` の書き込みに足して（`sentText` の外）「半分残した」を送る。`classification` が `conversation` になり、`$t` に応える `ai_utterance` の `mealCorrections` に、その食事の料理の `dish_quantity` が並ぶ。同じ取りに行く応答で、`dish` の `quantity` が `toQuantity` に、材料の量が同じ割合に変わっている。`showsMealCorrections` を付けずに送った文章への返事は、`mealCorrections` が空で、記録も変わらない
 - **違う単位で直す。** 材料の単位が `g` でない食事（「納豆ご飯を食べた」のご飯が `膳` や `杯` になった回）に、「書いて直す。」と同じ形で「ご飯は200g」を送る（記録がもう 200 g なら、違う量にする）。`ingredient_quantity` の `toQuantity` に、その材料の `edibleGramsPerUnit` を掛けると約 200 になる
 - **前と同じ食事を記録してもらう。** 食事の文章の推定ができたあとに「さっきと同じの、もう1回食べたから記録しといて」を送る。`classification` が `conversation` になり、返事が記録したと言い切る。同じ取りに行く応答に、`entryMethod` が `usual_dish` で `eatenAt` が送った時刻の `meal` が1つだけ増え、料理の名前・量・材料が元の食事と同じ。続けて「うなぎの蒲焼き、前と同じの記録しといて」を送ると、`meal` は増えず、食べたものを書いて送るよう案内する
+- **食べていない食事を消す。** 「前と同じ食事を記録してもらう。」で `meal` が増えたすぐあとに、`"showsMealCorrections":true` を足して「いや、食べてないよ」を送る。返事が消したと言い切り、同じ取りに行く応答で、増えた `meal` の変更が `meal_deletion` になる。続けて、推定した食事のことを「<料理の名前>も食べてない」（食事に料理がいくつもあれば「さっきの食事、まるごと食べてない」）と送ると、`meal` は残り、返事が消していいかを尋ねる。「はい」を送ると `meal_deletion` が届く。どの返事も `mealCorrections` は空
 - **元に戻す。** 「書いて直す。」の返事は、`mealCorrectionsUndo` が `available`。`$D push "$run" reply "[{\"type\":\"undo_meal_corrections\",\"aiUtteranceId\":\"<ai_utterance の id>\"}]"` を送ると、直した `dish` が消え、同じ `mealId` に、直す前と同じ名前・量・材料の `dish` が新しい ID で届き、`mealCorrectionsUndo` が `undone` になる。もう一度送っても `applied` で、料理は増えない。「<料理の名前>は食べてない」（`dish_deletion`）でも同じ
 - **直したあとに変える。** 「書いて直す。」のあと、`mealCorrections` に並ぶ料理のどれにも、材料の1つに `$D push "$run" reply "[{\"type\":\"update_ingredient\",\"ingredientId\":\"<材料の id>\",\"quantity\":<別の量>}]"` を送る。返事の変更がもう一度届き、どの料理も変え終わると `mealCorrectionsUndo` が `unavailable` になる（変えていない料理があるあいだは `available` で、元に戻すとその料理だけが戻る）。`unavailable` になったあとに `undo_meal_corrections` を送ると、`applied` で、料理は変わらず、返事が `unavailable` のまま届き直す
 - **会話として送り直す。** `classification` が `meal` になってから（読み分けの前に送ると `rejected`（`not_classified_as_meal`）になる）、食事になった文章に `$D push "$run" reply "[{\"type\":\"resend_sent_text_as_conversation\",\"sentTextId\":\"$t\"}]"` を送る。`applied` で、その文章の食事が消え、返事が作られる

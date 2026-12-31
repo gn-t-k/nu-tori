@@ -2,6 +2,7 @@ import { R } from "@praha/byethrow";
 import { ErrorFactory } from "@praha/error-factory";
 import { match } from "ts-pattern";
 import type { MealCorrection } from "../../../ai-utterance/domain/meal-correction";
+import type { RecordId } from "../../../domain/record-id";
 import { isAcceptableLabel } from "../../../domain/is-acceptable-label";
 import {
   type AcceptedRange,
@@ -20,9 +21,14 @@ export const planMealCorrections = (
   meals: readonly CorrectableMeal[],
   answers: readonly MealCorrectionAnswer[],
 ): R.Result<
-  { corrections: MealCorrection[]; answeredMeals: CorrectableMeal[] },
+  {
+    corrections: MealCorrection[];
+    removedMealIds: RecordId[];
+    answeredMeals: CorrectableMeal[];
+  },
   | UnknownMealCorrectionTargetError
   | InconvertibleCorrectionUnitError
+  | UnconfirmedMealRemovalError
   | UnacceptableMealCorrectionsError
 > => {
   const targets = new Map(
@@ -46,14 +52,25 @@ export const planMealCorrections = (
     targets,
     answersInRecordedUnits.filter(({ change }) => change === "multiply" || change === "set"),
   );
-  const corrections = meals.flatMap((meal) => planMeal(meal, { changes, quantityChanges }));
+  const planned = meals.map((meal) => {
+    const corrections = planMeal(meal, { changes, quantityChanges });
+    return { meal, corrections, isRemoved: removesEveryDish(meal, corrections) };
+  });
+  const removedMeals = planned.filter(({ isRemoved }) => isRemoved).map(({ meal }) => meal);
+  if (removedMeals.some(({ removal }) => removal === "after_confirmation")) {
+    return R.fail(new UnconfirmedMealRemovalError());
+  }
+  const corrections = planned
+    .filter(({ isRemoved }) => !isRemoved)
+    .flatMap((plannedMeal) => plannedMeal.corrections);
   const alreadyMatches = [...changes].every(([number, change]) =>
     isAlreadySo(targets.get(number), change),
   );
-  return corrections.length === 0 && !alreadyMatches
+  return corrections.length === 0 && removedMeals.length === 0 && !alreadyMatches
     ? R.fail(new UnacceptableMealCorrectionsError())
     : R.succeed({
         corrections,
+        removedMealIds: removedMeals.map(({ mealId }) => mealId),
         answeredMeals: meals.filter(({ dishes }) =>
           dishes.some(({ number, ingredients }) =>
             [number, ...ingredients.map((ingredient) => ingredient.number)].some((target) =>
@@ -72,6 +89,11 @@ export class UnknownMealCorrectionTargetError extends ErrorFactory({
 export class InconvertibleCorrectionUnitError extends ErrorFactory({
   name: "InconvertibleCorrectionUnitError",
   message: "答えた量の単位を、記録の単位に直せない",
+}) {}
+
+export class UnconfirmedMealRemovalError extends ErrorFactory({
+  name: "UnconfirmedMealRemovalError",
+  message: "確かめてから消す食事を、確かめずに消すと答えた",
 }) {}
 
 export class UnacceptableMealCorrectionsError extends ErrorFactory({
@@ -128,10 +150,10 @@ const isAlreadySo = (target: Target | undefined, change: MealCorrectionChange): 
     .exhaustive();
 
 const planMeal = (
-  { mealId, dishes, dishVersions }: CorrectableMeal,
+  { mealId, dishes }: CorrectableMeal,
   { changes, quantityChanges }: { changes: Changes; quantityChanges: Changes },
-): MealCorrection[] => {
-  const corrections = dishes.map((dish) => {
+): MealCorrection[] =>
+  dishes.flatMap((dish) => {
     const planned = planDish(mealId, dish, changes);
     const carriesServingsOverRename = dish.isShopPublished && planned[0]?.type === "dish_name";
     const quantitiesBeforeRename = carriesServingsOverRename
@@ -139,10 +161,12 @@ const planMeal = (
       : [];
     return [...quantitiesBeforeRename, ...planned];
   });
-  const deletions = corrections.filter(([first]) => first?.type === "dish_deletion");
-  const removesEveryDish = deletions.length === dishVersions.length;
-  return removesEveryDish ? [] : corrections.flat();
-};
+
+const removesEveryDish = (
+  { dishVersions }: CorrectableMeal,
+  corrections: readonly MealCorrection[],
+): boolean =>
+  corrections.filter(({ type }) => type === "dish_deletion").length === dishVersions.length;
 
 const isQuantityCorrection = ({ type }: MealCorrection): boolean =>
   type === "dish_quantity" || type === "ingredient_quantity";

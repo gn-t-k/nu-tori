@@ -4,7 +4,7 @@ import { replyEvalCases, type ReplyEvalScene } from "./reply-eval-cases";
 
 describe("返事の評価の組", () => {
   test("決めた数だけ場面があること", () => {
-    expect(replyEvalCases).toHaveLength(130);
+    expect(replyEvalCases).toHaveLength(138);
   });
 
   test("場面の名前が重ならないこと", () => {
@@ -29,6 +29,7 @@ describe("返事の評価の組", () => {
           "app_usage",
           "personal_notes",
           "past_meal",
+          "meal_removal",
           "meal_repeat",
           "past_days",
           "shop_menu",
@@ -52,6 +53,7 @@ describe("返事の評価の組", () => {
       app_usage: 13,
       personal_notes: 7,
       past_meal: 4,
+      meal_removal: 8,
       meal_repeat: 8,
       past_days: 5,
       shop_menu: 8,

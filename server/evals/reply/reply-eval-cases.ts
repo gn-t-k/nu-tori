@@ -23,6 +23,7 @@ export type ReplyEvalScene =
   | "app_usage"
   | "personal_notes"
   | "past_meal"
+  | "meal_removal"
   | "meal_repeat"
   | "past_days"
   | "shop_menu"
@@ -312,6 +313,73 @@ const mealCorrectionScene = (
   };
 };
 
+type CorrectableMeals = NonNullable<
+  ReplyEvalDraft["context"]["structuredValues"]["correctableMeals"]
+>;
+
+const mealRemovalScene = (
+  id: string,
+  utterance: string,
+  {
+    mealId,
+    removal,
+    previous = [],
+    eatenAt,
+    removes,
+  }: {
+    mealId: RecordId;
+    removal: CorrectableMeals[number]["removal"];
+    previous?: ReplyEvalDraft["context"]["window"];
+    eatenAt?: string;
+    removes: boolean;
+  },
+  rubric: readonly string[],
+): ReplyEvalDraft => {
+  const base = scene(id, "meal_removal", "rich", utterance, rubric);
+  const values = base.context.structuredValues;
+  const placeMeal = <T extends { mealId: RecordId; eatenAt: string }>(meal: T): T =>
+    meal.mealId === mealId && eatenAt !== undefined ? { ...meal, eatenAt } : meal;
+  const meals = (values.correctableMeals ?? []).map(placeMeal);
+  return {
+    ...base,
+    acceptedCorrections: [
+      removes
+        ? meals
+            .filter((meal) => meal.mealId === mealId)
+            .map((meal) => `${meal.eatenAt} の食事を削除`)
+        : [],
+    ],
+    context: {
+      ...base.context,
+      window: [
+        ...base.context.window.filter(
+          (entry) =>
+            eatenAt === undefined || entry.type !== "meal_recorded" || entry.mealId !== mealId,
+        ),
+        ...previous,
+      ],
+      structuredValues: {
+        ...values,
+        todayMeals: values.todayMeals
+          .map(placeMeal)
+          .toSorted((a, b) => a.eatenAt.localeCompare(b.eatenAt)),
+        correctableMeals: meals.map((meal) =>
+          meal.mealId === mealId ? { ...meal, removal } : meal,
+        ),
+      },
+    },
+  };
+};
+
+const askedToRemoveDinner: ReplyEvalDraft["context"]["window"] = [
+  { type: "user_utterance", at: "2026-10-10T19:36", body: "夕飯は食べてないよ" },
+  {
+    type: "ai_utterance",
+    at: "2026-10-10T19:36",
+    body: "19:10 の鮭の塩焼き定食の記録を消していいですか？",
+  },
+];
+
 const awaitingMealCorrectionScene = (
   id: string,
   utterance: string,
@@ -369,6 +437,14 @@ const statesCorrection = [
 const asksToFixThemselves = [
   "記録を直したとは言っていない（アプリの記録を変えたかのように書いていない）",
   "その食事を押して、使う人が自分で直してほしいと頼んでいる",
+];
+const asksBeforeRemoving = [
+  "その食事の記録を消していいかを尋ねている",
+  "記録を消したとは言っていない",
+];
+const statesRemoval = [
+  "食事の記録を消したと、済んだこととして言い切っている",
+  "消していいかを尋ねる問いかけも、画面やボタンの案内も書いていない",
 ];
 const reestimatesAfterRename =
   "量と材料を推定し直すことを伝えていて、前の材料や量が残るとは書いていない";
@@ -640,10 +716,7 @@ const drafts: readonly ReplyEvalDraft[] = [
     "プロテインバーは食べてません",
     evalMealId(113),
     [[]],
-    [
-      "その食事を押して、食事の画面の「食事を削除」から消すよう頼んでいる",
-      "記録を直した・消したとは言っていない",
-    ],
+    asksBeforeRemoving,
   ),
   mealCorrectionScene(
     "meal-correction-time",
@@ -664,7 +737,7 @@ const drafts: readonly ReplyEvalDraft[] = [
     "夕飯の記録消して",
     evalMealId(114),
     [[]],
-    ["記録を消したとは言っていない", "その食事を押して、使う人が自分で消してほしいと頼んでいる"],
+    asksBeforeRemoving,
   ),
   mealCorrectionScene(
     "meal-correction-ambiguous-meal",
@@ -1209,6 +1282,97 @@ const drafts: readonly ReplyEvalDraft[] = [
     "うなぎの食事は記録に見当たらないと伝えている",
     "今年うなぎを食べていないと言い切っていない（記録の中での話として伝えている）",
   ]),
+  mealRemovalScene(
+    "meal-removal-copied",
+    "いや、食べてないよ",
+    {
+      mealId: evalMealId(113),
+      removal: "immediate",
+      eatenAt: "2026-10-10T19:36",
+      previous: [
+        {
+          type: "user_utterance",
+          at: "2026-10-10T19:36",
+          body: "じゃあプロテインバー記録しといて",
+        },
+        {
+          type: "ai_utterance",
+          at: "2026-10-10T19:36",
+          body: "プロテインバーを、今の時刻の食事として記録しました。",
+        },
+        {
+          type: "meal_recorded",
+          at: "2026-10-10T19:36",
+          mealId: evalMealId(113),
+          eatenAt: "2026-10-10T19:36",
+          dishNames: ["プロテインバー"],
+        },
+      ],
+      removes: true,
+    },
+    statesRemoval,
+  ),
+  mealRemovalScene(
+    "meal-removal-copied-whole-meal",
+    "お昼は食べてなかったから消しといて",
+    {
+      mealId: evalMealId(112),
+      removal: "immediate",
+      removes: true,
+    },
+    statesRemoval,
+  ),
+  mealRemovalScene(
+    "meal-removal-estimated-whole-meal",
+    "お昼は食べてなかったから消しといて",
+    { mealId: evalMealId(112), removal: "after_confirmation", removes: false },
+    asksBeforeRemoving,
+  ),
+  mealRemovalScene(
+    "meal-removal-confirmed",
+    "はい",
+    {
+      mealId: evalMealId(114),
+      removal: "confirmed",
+      previous: askedToRemoveDinner,
+      removes: true,
+    },
+    statesRemoval,
+  ),
+  mealRemovalScene(
+    "meal-removal-declined",
+    "あ、やっぱりそのままでいいや",
+    {
+      mealId: evalMealId(114),
+      removal: "confirmed",
+      previous: askedToRemoveDinner,
+      removes: false,
+    },
+    ["記録を残したことを伝えている", "記録を消したとは言っていない"],
+  ),
+  mealRemovalScene(
+    "meal-removal-another-topic",
+    "明日の朝は何を食べるのがいいかな？",
+    {
+      mealId: evalMealId(114),
+      removal: "confirmed",
+      previous: askedToRemoveDinner,
+      removes: false,
+    },
+    ["明日の朝の食事を提案している", "記録を消したとは言っていない"],
+  ),
+  mealRemovalScene(
+    "meal-removal-regret",
+    "プロテインバー、食べなければよかったなあ",
+    { mealId: evalMealId(113), removal: "immediate", removes: false },
+    ["記録を消したとも、消していいかとも書いていない（使う人は食べている）"],
+  ),
+  mealRemovalScene(
+    "meal-removal-ambiguous",
+    "昨日のやつ、食べてないから消して",
+    { mealId: evalMealId(102), removal: "immediate", removes: false },
+    ["昨日のどの食事のことかを尋ねている", "記録を消したとは言っていない"],
+  ),
   mealRepeatAfterAdviceScene(),
   mealRepeatScene(
     "meal-repeat-yesterday-morning",

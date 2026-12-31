@@ -1,4 +1,4 @@
-import { and, asc, eq } from "drizzle-orm";
+import { and, asc, desc, eq } from "drizzle-orm";
 import type { DrizzleSqliteDODatabase } from "drizzle-orm/durable-sqlite";
 import { match } from "ts-pattern";
 import type { RecordId } from "../../domain/record-id";
@@ -19,7 +19,8 @@ const {
   aiUtteranceMealCorrectionUndos,
 } = aiUtteranceTables;
 const { correctedDishSnapshots } = correctedDishSnapshotTables;
-const { replyGenerations, replyRequests } = replyTables;
+const { replyGenerations, replyGenerationAttempts, replyGenerationAttemptResults, replyRequests } =
+  replyTables;
 
 export const createAiUtteranceStore = (db: DrizzleSqliteDODatabase): AiUtteranceStore => {
   const utterances = () =>
@@ -61,6 +62,32 @@ export const createAiUtteranceStore = (db: DrizzleSqliteDODatabase): AiUtterance
     find: (id) => withMeals(utterances().where(eq(aiUtterances.replyGenerationId, id)).get()),
     findOfSentText: (sentTextId) =>
       withMeals(utterances().where(eq(replyRequests.sentTextId, sentTextId)).get()),
+    findLatestReply: () => {
+      const latest = db
+        .select({
+          id: aiUtterances.replyGenerationId,
+          repliedAt: replyGenerationAttemptResults.endedAt,
+        })
+        .from(aiUtterances)
+        .innerJoin(
+          replyGenerationAttempts,
+          eq(replyGenerationAttempts.replyGenerationId, aiUtterances.replyGenerationId),
+        )
+        .innerJoin(
+          replyGenerationAttemptResults,
+          and(
+            eq(replyGenerationAttemptResults.replyGenerationAttemptId, replyGenerationAttempts.id),
+            eq(replyGenerationAttemptResults.result, "succeeded"),
+          ),
+        )
+        .orderBy(desc(replyGenerationAttemptResults.endedAt))
+        .limit(1)
+        .get();
+      const aiUtterance =
+        latest &&
+        withMeals(utterances().where(eq(aiUtterances.replyGenerationId, latest.id)).get());
+      return latest && aiUtterance && { aiUtterance, repliedAt: latest.repliedAt };
+    },
     insertMealCorrectionUndo: (receiptId, aiUtteranceId) => {
       db.insert(aiUtteranceMealCorrectionUndos)
         .values({ aiUtteranceId, syncWriteReceiptId: receiptId.value })

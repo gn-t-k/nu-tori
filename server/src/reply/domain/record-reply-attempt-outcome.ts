@@ -86,10 +86,17 @@ const applyMealWrites = (
   if (outcome.result !== "succeeded") {
     return { outcome, applied: nothingApplied };
   }
-  const { mealCorrections: corrections, answeredMeals, mealRepeats, usage } = outcome;
+  const {
+    mealCorrections: corrections,
+    removedMealIds,
+    answeredMeals,
+    mealRepeats,
+    usage,
+  } = outcome;
   const applied = applyReplyMealWrites(appendSyncWrites, stores, {
     sentText,
     corrections,
+    removedMealIds,
     answeredMeals,
     mealRepeats,
     appliedAt,

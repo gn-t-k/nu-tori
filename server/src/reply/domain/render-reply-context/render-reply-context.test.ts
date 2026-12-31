@@ -178,7 +178,7 @@ describe("返事に渡す文脈の文", () => {
     );
   });
 
-  const renderWithDishVersions = (dishVersions: CorrectableMeal["dishVersions"]) =>
+  const renderWithRemoval = (removal: CorrectableMeal["removal"]) =>
     renderReplyContext({
       ...context,
       structuredValues: {
@@ -188,6 +188,7 @@ describe("返事に渡す文脈の文", () => {
             mealId,
             day: "today",
             eatenAt: "2026-10-10T15:20",
+            removal,
             dishes: [
               {
                 number: 1,
@@ -198,7 +199,7 @@ describe("返事に渡す文脈の文", () => {
                 ingredients: [],
               },
             ],
-            dishVersions,
+            dishVersions: [{ dishId: mealId, version: 1 }],
           },
         ],
       },
@@ -214,6 +215,7 @@ describe("返事に渡す文脈の文", () => {
             mealId,
             day: "yesterday",
             eatenAt: "2026-10-09T19:30",
+            removal: "after_confirmation",
             dishes: [
               {
                 number: 1,
@@ -253,7 +255,7 @@ describe("返事に渡す文脈の文", () => {
         [
           "",
           "## 直せる料理と材料",
-          "- 昨日 19:30 の食事（食事 ID: 00000000-0000-4000-8000-000000000004）",
+          "- 昨日 19:30 の食事（食事 ID: 00000000-0000-4000-8000-000000000004。食事ごと食べていなければ、まだ消さずに、消していいか尋ねる）",
           "  - 1. 親子丼 0.33 人前",
           "    - 2. ご飯 66.67 g",
           "  - 3. 漬物 1 皿",
@@ -273,6 +275,7 @@ describe("返事に渡す文脈の文", () => {
               mealId,
               day: "today",
               eatenAt: "2026-10-10T12:20",
+              removal: "on_meal_screen",
               dishes: [
                 {
                   number: 1,
@@ -299,21 +302,28 @@ describe("返事に渡す文脈の文", () => {
   });
 
   describe("直せる料理が1つだけの食事があるとき", () => {
-    test("ほかに料理が無ければ、食べていないなら食事ごと消すと添えること", () => {
-      expect(
-        renderWithDishVersions([{ dishId: mealId, version: 1 }])?.endsWith(
-          "  - 1. プロテインバー 1 本（この食事の料理はこれだけ。食べていないなら食事ごと消す）",
-        ),
-      ).toBe(true);
+    test("確かめてから消す食事なら、消していいか尋ねることを、食事にも料理にも添えること", () => {
+      expect(renderWithRemoval("after_confirmation")).toMatch(
+        /\n- 今日 15:20 の食事（食事 ID: [^）]*。食事ごと食べていなければ、まだ消さずに、消していいか尋ねる）\n {2}- 1\. プロテインバー 1 本（この食事の料理はこれだけ。食べていなければ、まだ消さずに、食事の記録を消していいか尋ねる）$/,
+      );
     });
 
-    test("直せない料理がほかにあれば、何も添えないこと", () => {
-      expect(
-        renderWithDishVersions([
-          { dishId: mealId, version: 1 },
-          { dishId: mealId, version: 1 },
-        ])?.endsWith("  - 1. プロテインバー 1 本"),
-      ).toBe(true);
+    test("すぐ消せる食事なら、確かめずに消すと添えること", () => {
+      expect(renderWithRemoval("immediate")).toMatch(
+        /。食事ごと食べていなければ、確かめずに消す）\n {2}- 1\. プロテインバー 1 本$/,
+      );
+    });
+
+    test("消していいか確かめた食事なら、「はい」なら消すと添えること", () => {
+      expect(renderWithRemoval("confirmed")).toMatch(
+        /。消していいか確かめたので、「はい」なら食事ごと消す）\n {2}- 1\. プロテインバー 1 本$/,
+      );
+    });
+
+    test("書いて直せない料理がほかにある食事なら、食事の画面で消してもらうと添えること", () => {
+      expect(renderWithRemoval("on_meal_screen")).toMatch(
+        /。食事ごと食べていなければ、食事の画面で消してもらう）\n {2}- 1\. プロテインバー 1 本$/,
+      );
     });
   });
 
