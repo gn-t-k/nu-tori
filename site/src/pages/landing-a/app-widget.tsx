@@ -2,14 +2,14 @@ import { appText } from "./app-text";
 import { exampleDay, sumTotals } from "./example-day";
 
 export const AppWidget = () => {
-  const { guideKcal, ochazuke, curry } = exampleDay;
+  const { guide, ochazuke, curry } = exampleDay;
   const eaten = sumTotals([ochazuke, curry]);
-  const left = appText.number(guideKcal - eaten.energyKcal);
+  const left = appText.number(guide.energyKcal - eaten.energyKcal);
   const arcs = [
     { nutrient: "protein", kcal: eaten.proteinG * 4 },
     { nutrient: "fat", kcal: eaten.fatG * 9 },
     { nutrient: "carbohydrate", kcal: eaten.carbohydrateG * 4 },
-  ].map(({ nutrient, kcal }) => ({ nutrient, percent: (kcal / guideKcal) * 100 }));
+  ].map(({ nutrient, kcal }) => ({ nutrient, percent: (kcal / guide.energyKcal) * 100 }));
   return (
     <div
       class="app lp-widget"
