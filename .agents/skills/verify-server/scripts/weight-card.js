@@ -76,7 +76,7 @@ const openCard = async (browser, options = {}) => {
     input: frame.getByLabel("体重"),
     increase: frame.getByRole("button", { name: "0.1 kg 増やす" }),
     decrease: frame.getByRole("button", { name: "0.1 kg 減らす" }),
-    record: frame.getByRole("button", { name: "記録する" }),
+    record: frame.locator("#record"),
     remind: frame.getByRole("button", { name: "毎朝聞いてもらう" }),
     text: (text) => frame.getByText(text),
     sent: async (method) => (await page.evaluate(() => window.received)).filter((message) => message.method === method).map(({ params }) => params),
@@ -110,7 +110,14 @@ const scenarios = {
     assert.match(firstRequestId, /^card-1-\d+-\d+-0$/);
     assert.deepEqual(await sent("tools/call"), [{ name: "record_weight", arguments: { requestId: firstRequestId, weightKilograms: 60.6 } }]);
     assert.deepEqual((await sent("ui/update-model-context")).map(({ content }) => content[0].text), ["使う人が、体重の入力カードで 60.6 kg を記録した。（weightId: weight-1）"]);
+    await text("記録済み 60.6 kg").waitFor();
     await screenshot("weight-card-recorded-light");
+    await increase.click();
+    await text("記録は 60.6 kg のままです。「記録を直す」を押すと 60.7 kg に直ります。").waitFor();
+    await screenshot("weight-card-edited-after-record-light");
+    await decrease.click();
+    await text("60.6 kg を記録しました").waitFor();
+    assert.equal(await record.isDisabled(), true);
     await input.fill("６０。４");
     await input.press("Enter");
     await text("60.4 kg に直しました").waitFor();
@@ -127,6 +134,8 @@ const scenarios = {
     ]);
     await remind.click();
     await text("続きは、チャットで確かめてください。").waitFor();
+    await text("60.6 kg に直しました").waitFor();
+    await screenshot("weight-card-reminded-light");
     assert.deepEqual(await sent("ui/message"), [{ role: "user", content: [{ type: "text", text: "毎朝、体重を聞いて nu-tori に記録する定期タスクを作って" }] }]);
     const height = await page.frames()[1].evaluate(() => Math.ceil(document.body.getBoundingClientRect().height));
     await page.waitForFunction((expected) => window.received.findLast(({ method }) => method === "ui/notifications/size-changed").params.height === expected, height, { timeout: 5000 });
@@ -159,6 +168,32 @@ const scenarios = {
     const requestIds = (await calls()).map(({ requestId }) => requestId);
     assert.equal(requestIds.length, 3);
     assert.equal(new Set(requestIds).size, 1);
+    return opened;
+  },
+  "直しの答えが届かなければ、前の値が今の記録だと言わず、前の値にも戻せる": async (browser) => {
+    const opened = await openCard(browser);
+    const { page, record, increase, decrease, text, calls, screenshot } = opened;
+    await record.click();
+    await text("60.5 kg を記録しました").waitFor();
+    await increase.click();
+    await page.evaluate(() => { window.answerToolCall = () => ({ isError: true, content: [] }); });
+    await record.click();
+    await text("記録できませんでした").waitFor();
+    await text("記録済み 60.5 kg").waitFor();
+    await page.evaluate(() => { window.answerToolCall = () => new Promise(() => {}); });
+    await record.click();
+    await text("記録できたか確かめられませんでした").waitFor({ timeout: 35_000 });
+    await decrease.click();
+    await text("さきほどの記録が届いたか、確かめられていません。「記録を直す」を押すと 60.5 kg で記録します。").waitFor();
+    await text("今の記録を確かめられません").waitFor();
+    await screenshot("weight-card-unseen-record-light");
+    await page.evaluate(() => {
+      window.answerToolCall = () => ({ structuredContent: { status: "corrected", weightId: "weight-1" }, content: [] });
+    });
+    await record.click();
+    await text("60.5 kg に直しました").waitFor();
+    await text("記録済み 60.5 kg").waitFor();
+    assert.deepEqual((await calls()).map(({ weightKilograms }) => weightKilograms), [60.5, 60.6, 60.6, 60.5]);
     return opened;
   },
   "同じ結果で描き直しても、前に使った requestId を送らない": async (browser) => {

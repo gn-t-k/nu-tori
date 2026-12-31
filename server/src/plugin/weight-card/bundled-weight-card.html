@@ -270,17 +270,10 @@
   var recordedCount = 0;
   var drawingId = crypto.getRandomValues(new Uint32Array(2)).join("-");
   var recordedWeightId;
+  var lastRecord;
+  var mayHaveUnseenRecord = false;
   var hostCapabilities = {};
-  var describePhase = () => {
-    if (phase.type === "recorded") {
-      const { weight, status } = phase;
-      const result = {
-        recorded: "を記録しました",
-        corrected: "に直しました",
-        already_recorded: "は、もう記録してあります"
-      }[status];
-      return `${formatWeight(weight)} kg ${result}。直すときは、数字を変えてもう一度記録してください。`;
-    }
+  var describePhase = (weight) => {
     if (phase.type === "failed") {
       return {
         refused: "記録できませんでした。もう一度お試しください。",
@@ -289,7 +282,28 @@
         no_card: "カードを用意できませんでした。もう一度、体重を記録したいと伝えてください。"
       }[phase.reason];
     }
-    return phase.type === "editing" && parseWeightInput(weightInput.value) === void 0 ? `${weightKilograms.minimum}〜${weightKilograms.maximum} kg の数字を入れてください。` : "";
+    if (phase.type !== "editing") {
+      return "";
+    }
+    if (weight === void 0) {
+      return `${weightKilograms.minimum}〜${weightKilograms.maximum} kg の数字を入れてください。`;
+    }
+    if (mayHaveUnseenRecord) {
+      return `さきほどの記録が届いたか、確かめられていません。「${recordLabel()}」を押すと ${formatWeight(weight)} kg で記録します。`;
+    }
+    return lastRecord === void 0 ? "" : describeLastRecord(lastRecord, weight);
+  };
+  var recordLabel = () => lastRecord === void 0 ? "記録する" : "記録を直す";
+  var describeLastRecord = ({ weight, status }, input) => {
+    if (input !== weight) {
+      return `記録は ${formatWeight(weight)} kg のままです。「記録を直す」を押すと ${formatWeight(input)} kg に直ります。`;
+    }
+    const result = {
+      recorded: "を記録しました",
+      corrected: "に直しました",
+      already_recorded: "は、もう記録してあります"
+    }[status];
+    return `${formatWeight(weight)} kg ${result}。`;
   };
   var setText = (element, text) => {
     if (element.textContent !== text) {
@@ -302,11 +316,19 @@
     weightInput.disabled = locked;
     decreaseButton.disabled = locked || weight === void 0;
     increaseButton.disabled = locked || weight === void 0;
-    recordButton.disabled = locked || weight === void 0 || phase.type === "recorded";
+    recordButton.disabled = locked || weight === void 0 || isRecorded(weight);
     recordButton.setAttribute("aria-busy", String(phase.type === "recording"));
-    setText(statusText, describePhase());
-    remindButton.hidden = recordedCount === 0 || !isObject(hostCapabilities["message"]);
+    setText(recordButton, recordLabel());
+    if (lastRecord !== void 0) {
+      setText(
+        previousText,
+        mayHaveUnseenRecord ? "今の記録を確かめられません" : `記録済み ${formatWeight(lastRecord.weight)} kg`
+      );
+    }
+    setText(statusText, describePhase(weight));
+    remindButton.hidden = lastRecord === void 0 || !isObject(hostCapabilities["message"]);
   };
+  var isRecorded = (weight) => phase.type === "editing" && !mayHaveUnseenRecord && lastRecord?.weight === weight;
   var setPhase = (next) => {
     phase = next;
     render();
@@ -358,7 +380,7 @@
       return;
     }
     weightInput.value = formatWeight(weight);
-    setPhase({ type: "recording", weight });
+    setPhase({ type: "recording" });
     const result = await host.request("tools/call", {
       name: "record_weight",
       arguments: {
@@ -370,6 +392,7 @@
       (error) => error instanceof Error && error.message === "timeout" ? "unknown" : "refused"
     );
     if (!isObject(result) || result["isError"] === true) {
+      mayHaveUnseenRecord ||= result === "unknown";
       setPhase({ type: "failed", reason: result === "unknown" ? "unknown" : "refused" });
       return;
     }
@@ -379,11 +402,12 @@
     if (typeof structuredContent["weightId"] === "string") {
       recordedWeightId = structuredContent["weightId"];
     }
-    setPhase({
-      type: "recorded",
+    mayHaveUnseenRecord = false;
+    lastRecord = {
       weight,
       status: structuredContent["status"] === "already_recorded" ? "already_recorded" : corrects ? "corrected" : "recorded"
-    });
+    };
+    setPhase({ type: "editing" });
     if (isObject(hostCapabilities["updateModelContext"])) {
       const text = `使う人が、体重の入力カードで ${formatWeight(weight)} kg ${corrects ? "に直した" : "を記録した"}。（weightId: ${recordedWeightId ?? "不明"}）`;
       host.request("ui/update-model-context", { content: [{ type: "text", text }] }).catch(() => {
