@@ -47,6 +47,20 @@ export const createSentTextStore = (db: DrizzleSqliteDODatabase): SentTextStore 
       .orderBy(asc(sentTexts.sentAt), asc(sentTexts.id))
       .all(),
   // 「読み分けの行が無いこと」で絞るので索引が効かない（#419 の「索引」の置かないもの）
+  findReceivedAt: (id) =>
+    db
+      .select({ receivedAt: syncRequestLogs.receivedAt })
+      .from(syncWriteReceipts)
+      .innerJoin(syncRequestLogs, eq(syncRequestLogs.id, syncWriteReceipts.syncRequestLogId))
+      .where(
+        and(
+          eq(syncWriteReceipts.recordType, "sent_text"),
+          eq(syncWriteReceipts.recordId, id),
+          eq(syncWriteReceipts.kind, "create"),
+          eq(syncWriteReceipts.result, "applied"),
+        ),
+      )
+      .get()?.receivedAt,
   findUnclassified: () =>
     db
       .select({ sentText: sentTextColumns, receivedAt: syncRequestLogs.receivedAt })

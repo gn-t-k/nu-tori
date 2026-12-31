@@ -950,5 +950,12 @@
       "recentMeals": "full_day",
       "text": "うん、消して"
     }
+  },
+  {
+    "vars": {
+      "boundary": "did_not_eat",
+      "expected": "chat",
+      "text": "はい"
+    }
   }
 ]

@@ -38,18 +38,11 @@ describe("食べていない食事を伝えられて、返事と一緒に消す"
       .filter((change) => change.kind === kind)
       .map(({ record }) => record);
 
-  const send = async (
-    text: string,
-    reply: {
-      body: string;
-      mealIds?: readonly RecordId[];
-      removes?: RecordId;
-      beforeAnswering?: () => Promise<unknown>;
-    },
-  ) => {
+  const sendTogether = async (texts: readonly string[], answer: (text: string) => Reply) => {
     mockCreateConversationProviderOk({
       classification: "conversation",
       reply: async (context) => {
+        const reply = answer(context.newUtterance.body);
         await reply.beforeAnswering?.();
         return {
           body: reply.body,
@@ -58,14 +51,18 @@ describe("食べていない食事を伝えられて、返事と一緒に消す"
         };
       },
     });
+    const now = Date.now();
     await pushSyncWrites(sessionToken, {
-      writes: [
-        { ...createSentTextWrite({ sentText: { body: text } }), showsMealCorrections: true },
-      ],
+      writes: texts.map((body, index) => ({
+        ...createSentTextWrite({ sentText: { body, sentAt: now - (texts.length - index) } }),
+        showsMealCorrections: true,
+      })),
     });
     await runEstimationAlarm(accountId);
     clock.advance(60_000);
   };
+
+  const send = (text: string, reply: Reply) => sendTogether([text], () => reply);
 
   const pullMealIds = async () => (await pullRecordsOf("meal")).map(({ id }) => id);
 
@@ -102,6 +99,19 @@ describe("食べていない食事を伝えられて、返事と一緒に消す"
       ]);
     });
 
+    test("写したあとに名前を直した食事なら、確かめずに消す答えでは消さないこと", async () => {
+      const dish = (await pullRecordsOf("dish")).find(({ mealId }) => mealId === copiedMealId);
+      await pushSyncWrites(sessionToken, {
+        writes: [updateDishWrite(String(dish?.["id"]), { name: "麦茶" })],
+      });
+      await runEstimationAlarm(accountId);
+      clock.advance(60_000);
+      await send("いや、食べてないよ", { body: "麦茶の記録を消しました。", removes: copiedMealId });
+
+      expect(await pullMealIds()).toContain(copiedMealId);
+      expect(await pullRecordsOf("ai_utterance")).toEqual([]);
+    });
+
     test("返事を作るあいだにその食事が変わったら、消さず、返事も残さないこと", async () => {
       await send("いや、食べてないよ", {
         body: "緑茶の記録を消しました。",
@@ -125,14 +135,19 @@ describe("食べていない食事を伝えられて、返事と一緒に消す"
       mealId = recordIdSchema.parse(estimatedMeal.mealId);
     });
 
-    const askToRemove = () =>
-      send("お昼、食べてないよ", {
-        body: "12:00 の親子丼と緑茶の記録を消していいですか？",
-        mealIds: [mealId],
-      });
+    const question = (): Reply => ({
+      body: "12:00 の親子丼と緑茶の記録を消していいですか？",
+      mealIds: [mealId],
+    });
 
-    const remove = () =>
-      send("はい", { body: "親子丼と緑茶の記録を消しました。", removes: mealId });
+    const removal = (): Reply => ({ body: "親子丼と緑茶の記録を消しました。", removes: mealId });
+
+    const askToRemove = () => send("お昼、食べてないよ", question());
+
+    const remove = () => send("はい", removal());
+
+    const readReplyBodies = async () =>
+      (await pullRecordsOf("ai_utterance")).map(({ body }) => body);
 
     test("確かめずに消す答えなら、消さず、返事も残さないこと", async () => {
       await remove();
@@ -153,6 +168,41 @@ describe("食べていない食事を伝えられて、返事と一緒に消す"
         "親子丼と緑茶の記録を消しました。",
       ]);
     });
+
+    test("尋ねた返事が届く前に送ってあった文章では、消さないこと", async () => {
+      await sendTogether(["お昼、食べてないよ", "うん、お願い"], (body) =>
+        body === "うん、お願い" ? removal() : question(),
+      );
+
+      expect(await pullMealIds()).toEqual([mealId]);
+      expect(await readReplyBodies()).toEqual([question().body]);
+    });
+
+    test("「はい」のやり直しの前に、別の返事が届いていたら、消さないこと", async () => {
+      await askToRemove();
+      await send("はい", { body: "", removes: mealId });
+      await sendTogether(["やっぱり残して"], (body) =>
+        body === "はい" ? removal() : { body: "記録を残しました。" },
+      );
+      clock.advance(10 * 60_000);
+      await runEstimationAlarm(accountId);
+
+      expect(await pullMealIds()).toEqual([mealId]);
+      expect(await readReplyBodies()).toEqual([question().body, "記録を残しました。"]);
+    });
+
+    test("尋ねた返事がやり直しで遅れて届いても、「はい」で消すこと", async () => {
+      await send("お昼、食べてないよ", { body: "" });
+      await sendTogether(["たんぱく質は？"], (body) =>
+        body === "たんぱく質は？" ? { body: "40 g です。" } : question(),
+      );
+      clock.advance(10 * 60_000);
+      await runEstimationAlarm(accountId);
+      clock.advance(60_000);
+      await remove();
+
+      expect(await pullMealIds()).toEqual([]);
+    });
   });
 });
 
@@ -165,3 +215,10 @@ const listDishRemovals = (
     .flatMap(({ dishes }) =>
       dishes.map(({ number, name }) => ({ number, name, change: "remove" as const })),
     );
+
+type Reply = {
+  body: string;
+  mealIds?: readonly RecordId[];
+  removes?: RecordId;
+  beforeAnswering?: () => Promise<unknown>;
+};

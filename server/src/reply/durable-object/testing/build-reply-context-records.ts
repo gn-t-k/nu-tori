@@ -36,14 +36,9 @@ export const buildReplyContextRecords = {
     timeZone: "Asia/Tokyo",
   }),
 
-  conversation: (
-    n: number,
-    sentAt: string,
-    reply?: string,
-    replyMealIds: readonly RecordId[] = [],
-  ): RecordedSentText => ({
+  conversation: (n: number, sentAt: string, reply?: string): RecordedSentText => ({
     sentText: buildReplyContextRecords.sentText(n, sentAt),
-    classification: { type: "conversation", replyBody: reply, replyMealIds },
+    classification: { type: "conversation", replyBody: reply },
   }),
 
   mealText: (n: number, sentAt: string, body: string): RecordedSentText => ({
@@ -199,13 +194,7 @@ type ReplyContextRecords = {
 
 type RecordedSentText = {
   sentText: SentText;
-  classification:
-    | {
-        type: "conversation";
-        replyBody: string | undefined;
-        replyMealIds: readonly RecordId[];
-      }
-    | { type: "meal" };
+  classification: { type: "conversation"; replyBody: string | undefined } | { type: "meal" };
 };
 
 export type RecordedMeal = {

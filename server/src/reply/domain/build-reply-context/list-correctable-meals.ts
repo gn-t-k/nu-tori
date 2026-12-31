@@ -2,14 +2,13 @@ import { formatEatenAt } from "../../../meal/domain/format-eaten-at";
 import type { AiUtterance } from "../../../ai-utterance/domain/ai-utterance";
 import type { Ingredient } from "../../../ingredient/domain/ingredient";
 import type { RecentMeal } from "../../../meal/domain/select-recent-meals";
-import type { Meal } from "../../../meal/domain/meal";
 import type { MealContents } from "../../../meal/domain/meal-contents";
 import type { CorrectableMeal, MealRemoval } from "../correctable-meal";
 import { asksToRemoveMeal } from "./asks-to-remove-meal";
 
 export const listCorrectableMeals = (
   recentMeals: readonly RecentMeal[],
-  previousAiUtterance: Pick<AiUtterance, "body" | "mealIds"> | undefined,
+  answeredAiUtterance: AiUtterance | undefined,
 ): CorrectableMeal[] => {
   let lastNumber = 0;
   const nextNumber = (): number => {
@@ -23,7 +22,7 @@ export const listCorrectableMeals = (
       day,
       eatenAt: formatEatenAt(meal),
       removal: dishes.every(isCorrectable)
-        ? judgeRemoval(meal, previousAiUtterance)
+        ? judgeRemoval(meal, dishes, answeredAiUtterance)
         : "on_meal_screen",
       dishes: dishes
         .filter(isCorrectable)
@@ -63,14 +62,15 @@ type CorrectableDishContents = DishContents & {
 const isCorrectable = (contents: DishContents): contents is CorrectableDishContents =>
   !contents.hasFailedEstimation && contents.dish.quantity !== undefined;
 
-// 写しただけの食事は、消しても元の食事からもう一度記録できる（#1553）
+// 写したままの食事は、消しても元の食事からもう一度記録できる（#1553）
 const judgeRemoval = (
-  { id, entryMethod }: Pick<Meal, "id" | "entryMethod">,
-  previousAiUtterance: Pick<AiUtterance, "body" | "mealIds"> | undefined,
+  meal: MealContents["meal"],
+  dishes: MealContents["dishes"],
+  answeredAiUtterance: AiUtterance | undefined,
 ): MealRemoval =>
-  entryMethod === "usual_dish"
+  meal.entryMethod === "usual_dish" && dishes.every(({ dish }) => dish.version === 1)
     ? "immediate"
-    : previousAiUtterance !== undefined && asksToRemoveMeal(previousAiUtterance, id)
+    : answeredAiUtterance !== undefined && asksToRemoveMeal(answeredAiUtterance, meal)
       ? "confirmed"
       : "after_confirmation";
 
