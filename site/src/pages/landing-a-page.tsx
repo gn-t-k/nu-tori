@@ -5,10 +5,9 @@ import { formatYen } from "../format-yen";
 import { landingPageHead } from "../landing-page-head";
 import { subscriptionPrices } from "../subscription-prices";
 import { AppGuideChange } from "./landing-a/app-guide-change";
-import { AppKcalBar } from "./landing-a/app-kcal-bar";
+import { AppTodayIntake } from "./landing-a/app-today-intake";
 import { AppMealCard } from "./landing-a/app-meal-card";
 import { AppPersonalNotes } from "./landing-a/app-personal-notes";
-import { appText } from "./landing-a/app-text";
 import { AppWeightTrend } from "./landing-a/app-weight-trend";
 import { AppWidget } from "./landing-a/app-widget";
 import { breakAtPhrases } from "../break-at-phrases";
@@ -26,9 +25,8 @@ export const landingAPage = createLandingVariantPage({
   listing: appStoreListing,
   ...landingPageHead,
   Content: ({ appStoreUrl }) => {
-    const { guideKcal, ochazuke, curry, oyakodon, granolaBar } = exampleDay;
+    const { ochazuke, curry, oyakodon, granolaBar } = exampleDay;
     const eatenByNoon = sumTotals([ochazuke, curry]);
-    const leftAtNoonKcal = guideKcal - eatenByNoon.energyKcal;
     const exampleLossKg = Math.round(
       dailyGuideExample.initial.startingWeightTrendKg - dailyGuideExample.person.targetWeightKg,
     );
@@ -225,13 +223,7 @@ export const landingAPage = createLandingVariantPage({
               <div>
                 <h3>食べる前に</h3>
                 <div class="app app-screen app-timeline">
-                  <p class="app-today-head">
-                    <span>
-                      あと <b>{appText.number(leftAtNoonKcal)}</b> →{" "}
-                      <b>{appText.number(leftAtNoonKcal - oyakodon.totals.energyKcal)}</b> kcal
-                    </span>
-                  </p>
-                  <AppKcalBar eaten={eatenByNoon} added={oyakodon.totals} guideKcal={guideKcal} />
+                  <AppTodayIntake eaten={eatenByNoon} adding={oyakodon} />
                   <p class="app-bubble app-bubble-dish">親子丼 1杯</p>
                 </div>
                 <p>

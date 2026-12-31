@@ -27,6 +27,21 @@ const rollText = (element, from, to) => {
   );
 };
 
+const rollChangedText = (element, to) => {
+  if (to !== element.textContent) rollText(element, element.textContent, to);
+};
+
+const showNutrient = (element, eatenG, guideG) => {
+  const leftG = guideG - Math.round(eatenG);
+  const fullG = Math.max(guideG, eatenG);
+  element.querySelector("[data-lead]").textContent = leftG < 0 ? "超過" : "あと";
+  rollChangedText(element.querySelector("b"), String(Math.abs(leftG)));
+  element.querySelector("[data-eaten]").setAttribute("width", `${(eatenG / fullG) * 100}%`);
+  element
+    .querySelector("[data-guide-mark]")
+    .setAttribute("x", leftG < 0 ? `${(guideG / fullG) * 100}%` : "105%");
+};
+
 const slideContents = (scroller, change) => {
   const top = () => scroller.firstElementChild.getBoundingClientRect().top;
   const topBefore = top();
@@ -86,18 +101,15 @@ for (const picker of document.querySelectorAll("[data-meal-picker]")) {
 
 for (const demo of document.querySelectorAll("[data-demo]")) {
   const estimateMilliseconds = 1100;
-  const guideKcal = Number(demo.dataset.guideKcal);
-  const percentOfGuide = (kcal) => `${(kcal / guideKcal) * 100}%`;
   const log = demo.querySelector("[data-demo-log]");
-  const left = demo.querySelector("[data-demo-left]");
+  const left = demo.querySelector("[data-left]");
   const placeholder = demo.querySelector("[data-demo-placeholder]");
   const sendButton = demo.querySelector("[data-demo-send]");
   const resetButton = demo.querySelector("[data-demo-reset]");
   const picks = [...demo.querySelectorAll("[data-demo-pick]")];
   const drafts = [...demo.querySelectorAll("[data-demo-draft]")];
   const entries = [...demo.querySelectorAll("[data-demo-entry]")];
-  const bars = [...demo.querySelectorAll("[data-nutrient]")];
-  const barsAtStart = bars.map((bar) => Number(bar.dataset.kcal));
+  const nutrients = demo.querySelectorAll("[data-nutrient]");
 
   let picked = picks[0].dataset.demoPick;
   let estimating;
@@ -109,15 +121,11 @@ for (const demo of document.querySelectorAll("[data-demo]")) {
     const sent = new Set(entries.filter((entry) => !entry.hidden).map((e) => e.dataset.demoEntry));
     const canSend = estimating === undefined && picked !== undefined;
     const leftKcal = Number(demo.dataset.guideKcal) - Number(demo.dataset.eatenKcal) - sum("kcal");
-    const leftText = Math.round(leftKcal).toLocaleString("en-US");
-    if (leftText !== left.textContent) rollText(left, left.textContent, leftText);
-    let x = 0;
-    bars.forEach((bar, index) => {
-      const width = barsAtStart[index] + sum(bar.dataset.nutrient);
-      bar.setAttribute("x", percentOfGuide(x));
-      bar.setAttribute("width", percentOfGuide(width));
-      x += width;
-    });
+    rollChangedText(left, Math.round(leftKcal).toLocaleString("en-US"));
+    for (const element of nutrients) {
+      const { nutrient, eatenG, guideG } = element.dataset;
+      showNutrient(element, Number(eatenG) + sum(nutrient), Number(guideG));
+    }
     pressOnly(
       picks,
       picks.find((pick) => pick.dataset.demoPick === picked),

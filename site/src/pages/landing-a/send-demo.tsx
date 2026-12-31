@@ -1,13 +1,11 @@
-import { AppKcalBar } from "./app-kcal-bar";
 import { AppMealCard } from "./app-meal-card";
 import { PhoneStatusBar } from "./phone-status-bar";
-import { AppNutrientKeys } from "./app-nutrient-keys";
-import { appText } from "./app-text";
+import { AppTodayIntake } from "./app-today-intake";
 import { breakAtPhrases } from "../../break-at-phrases";
 import { exampleDay } from "./example-day";
 import type { MealSummary } from "./meal-summary";
 
-const { guideKcal, ochazuke, curry, onigiri, oyakodon, granolaBar } = exampleDay;
+const { guide, ochazuke, curry, onigiri, oyakodon, granolaBar } = exampleDay;
 
 type Entry = {
   key: string;
@@ -41,7 +39,7 @@ export const SendDemo = () => (
   <div
     class="app lp-demo"
     data-demo
-    data-guide-kcal={guideKcal}
+    data-guide-kcal={guide.energyKcal}
     data-eaten-kcal={ochazuke.totals.energyKcal}
     role="group"
     aria-label="nu-tori の見本。食べたものを送って試せます"
@@ -63,9 +61,9 @@ export const SendDemo = () => (
           class="lp-demo-entry"
           data-demo-entry={entry.key}
           data-kcal={entry.meal.totals.energyKcal}
-          data-protein={entry.meal.totals.proteinG * 4}
-          data-fat={entry.meal.totals.fatG * 9}
-          data-carbohydrate={entry.meal.totals.carbohydrateG * 4}
+          data-protein={entry.meal.totals.proteinG}
+          data-fat={entry.meal.totals.fatG}
+          data-carbohydrate={entry.meal.totals.carbohydrateG}
           data-needs-estimate={entry.kind !== "dish"}
           hidden
         >
@@ -79,17 +77,7 @@ export const SendDemo = () => (
       ))}
     </div>
     <div class="lp-demo-today">
-      <p class="app-today-head">
-        <span>
-          今日　あと{" "}
-          <b data-demo-left data-roll>
-            {appText.number(guideKcal - ochazuke.totals.energyKcal)}
-          </b>{" "}
-          kcal
-        </span>
-        <AppNutrientKeys />
-      </p>
-      <AppKcalBar eaten={ochazuke.totals} guideKcal={guideKcal} />
+      <AppTodayIntake eaten={ochazuke.totals} />
     </div>
     <div class="lp-demo-picks">
       {entries.map((entry, index) => (
