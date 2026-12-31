@@ -76,6 +76,7 @@ struct DishScreen: View {
     @State private var confirmsMealDeletion: Bool
     @State private var sheet: Sheet?
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.timeZone) private var timeZone
 
     private enum Field: Hashable {
         case name
@@ -173,6 +174,7 @@ struct DishScreen: View {
                     case .record(let ingredient, let below):
                         VStack(alignment: .leading, spacing: 4) {
                             ingredientRow(ingredient)
+                            publishedSource(of: ingredient.nutrientSource)
                             RejectedMealLinesText(lines: below)
                         }
                         .swipeActions(edge: .trailing) {
@@ -234,9 +236,28 @@ struct DishScreen: View {
     private func badge(of kind: NutrientSource.Kind) -> (badge: OutlinedBadge, identifier: String)?
     {
         switch kind {
-        case .nutritionLabel: (.nutritionLabel, "nutrition-label-badge")
+        case .published: (.published, "published-badge")
         case .entered: (.entered, "entered-badge")
         case .foodComposition, .estimated: nil
+        }
+    }
+
+    @ViewBuilder private func publishedSource(of source: NutrientSource) -> some View {
+        if let text = NutritionText.publishedSource(source, in: timeZone) {
+            Group {
+                if case .shopPublished(_, let publication) = source {
+                    Link(destination: publication.tableURL) {
+                        Text(text)
+                            .frame(minHeight: 44)
+                            .contentShape(.rect)
+                    }
+                } else {
+                    Text(text)
+                        .foregroundStyle(.secondary)
+                }
+            }
+            .font(.footnote)
+            .accessibilityIdentifier("published-source")
         }
     }
 

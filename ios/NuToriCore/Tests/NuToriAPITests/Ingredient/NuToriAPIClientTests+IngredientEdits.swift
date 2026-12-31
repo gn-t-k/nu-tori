@@ -149,6 +149,27 @@ extension NuToriAPIClientTests {
                 #expect(ingredient.nutrientSource == .entered(basisGrams: 1))
             }
 
+            @Test("お店の公表値の材料を、店の名前と表の URL と確かめた時刻と一緒に読むこと")
+            func readsShopPublication() async throws {
+                let ingredient = try #require(
+                    try await Self.ingredient(
+                        flags: """
+                            ,"publishedBy":{"shop":"見本の牛丼店","item":"牛丼 並盛",
+                              "url":"https://example.com/nutrition","checkedAt":1797692400000,
+                              "valuesChangedAt":1797606000000}
+                            """))
+
+                #expect(
+                    ingredient.nutrientSource
+                        == .shopPublished(
+                            basisGrams: 1,
+                            publication: .init(
+                                shop: "見本の牛丼店",
+                                tableURL: try #require(
+                                    URL(string: "https://example.com/nutrition")),
+                                checkedAt: Date(timeIntervalSince1970: 1_797_692_400))))
+            }
+
             @Test("印の欄が無い古い応答では、使う人が足していない、栄養成分表示の材料と読むこと")
             func readsWithoutFlags() async throws {
                 let ingredient = try #require(try await Self.ingredient(flags: ""))

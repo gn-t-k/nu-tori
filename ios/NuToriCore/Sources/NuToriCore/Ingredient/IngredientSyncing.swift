@@ -246,6 +246,12 @@ extension SyncedIngredient.NutrientSource {
         case .entered(let basisGrams): self = .entered(basisGrams: basisGrams)
         case .foodComposition(let foodNumber): self = .foodComposition(foodNumber: foodNumber)
         case .estimated: self = .estimated
+        case .shopPublished(let basisGrams, let publication):
+            self = .shopPublished(
+                basisGrams: basisGrams,
+                publication: SyncedIngredient.ShopPublication(
+                    shop: publication.shop, tableURL: publication.tableURL,
+                    checkedAt: publication.checkedAt))
         }
     }
 }
@@ -257,6 +263,12 @@ extension NutrientSource {
         case .entered(let basisGrams): self = .entered(basisGrams: basisGrams)
         case .foodComposition(let foodNumber): self = .foodComposition(foodNumber: foodNumber)
         case .estimated: self = .estimated
+        case .shopPublished(let basisGrams, let publication):
+            self = .shopPublished(
+                basisGrams: basisGrams,
+                publication: ShopPublication(
+                    shop: publication.shop, tableURL: publication.tableURL,
+                    checkedAt: publication.checkedAt))
         }
     }
 }

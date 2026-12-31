@@ -66,7 +66,7 @@ struct MealContentsTests {
 
     @Suite("栄養の出どころの1行")
     struct SourceLine {
-        @Suite("栄養成分表示・成分表・推定の材料が混じる食事")
+        @Suite("栄養成分表示・お店の公表値・成分表・推定の材料が混じる食事")
         struct MixedSources {
             let contents: MealContents
 
@@ -87,16 +87,17 @@ struct MealContentsTests {
                         .fixture(
                             dishId: MealContentsTests.dishA,
                             nutrientSource: .nutritionLabel(basisGrams: 250)),
+                        .fixture(dishId: MealContentsTests.dishA, nutrientSource: .shopPublished()),
                     ], dishEstimationStatuses: [:], unsentDishWrites: [:], mealState: .estimated)
             }
 
-            @Test("栄養成分表示・成分表・推定の順に材料の数を並べ、0 のものは書かないこと")
+            @Test("栄養成分表示とお店の値を公表値に合わせ、公表値・成分表・推定の順に材料の数を並べ、0 のものは書かないこと")
             func listsCountsInOrder() throws {
                 let line = try #require(contents.nutrientSourceLine)
 
                 #expect(
                     line.entries == [
-                        .init(kind: .nutritionLabel, count: 1),
+                        .init(kind: .published, count: 2),
                         .init(kind: .foodComposition, count: 2),
                         .init(kind: .estimated, count: 1),
                     ])

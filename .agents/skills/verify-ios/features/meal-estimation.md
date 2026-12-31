@@ -16,7 +16,7 @@
 - `composer-photo-limit` 写真が10枚載ると、「写真を撮る」と「写真を選ぶ」が押せなくなり、入力欄の下にわけが出る
 - `meal-open` 食事のカードから食事の画面へ、料理の行から料理の画面へ潜って戻る
 - `meal-edit` 食事の画面で時刻を直し、料理を足す・消す。料理の画面で料理の量と名前を直す。名前を直すと推定し直しが届き、直した量は残る
-- `meal-nutrition-label-badge` 料理の画面の材料の行で、栄養の出どころが栄養成分表示の材料にだけ「表示」の印が出る（食事の画面とカードには出ない）
+- `meal-published-badge` 料理の画面の材料の行で、栄養成分表示とお店の公表値の材料にだけ「公表値」の印が出て、下にどちらの値かが出る。お店の値は、店の名前と確かめた日のリンクから元の表が開く（食事の画面とカードには印が出ない）
 - `meal-ingredient-quantity` 料理の画面で材料の量を直すと、食事のカロリーが変わる
 - `meal-nutrient-citation` 食事の画面の「栄養の出典」から、食品成分表の説明の画面に潜る。食品成分表の値を使った材料があるときに出る
 - `meal-dish-enter-nutrition` 料理の画面の「栄養を数字で入れる」で数字を直すと、材料が料理の名前の1つにまとまり、「入力」の印が出る
@@ -63,7 +63,7 @@ Preconditions:
 - **材料の量を直す（`meal-ingredient-quantity`）。** UI テストは無い。`$S/launch.sh "$run" signed-in meal-ingredient-edit UI_TEST_PICKED_PHOTOS=1` で開き、下の「手で見るとき」と同じく写真を送る。推定が届いたら `meal-card` → `meal-dish` を押し、ご飯の行の `dish-ingredient-quantity` を増やして「完了」を押す。戻ると、食事の画面とカードのカロリーが増えている
 - **栄養の出典（`meal-nutrient-citation`）。** `$S/ui-test.sh RecordMealFromPickedPhotosUITests` は、ボタンがあることだけを見る。開いた先は、下の「手で見るとき」の場面で推定が届いてから、`meal-card` → `nutrient-citation` を押して見る
 - **推定をやり直す（`meal-estimation-retry`）。** `$S/ui-test.sh RetryFailedMealEstimationUITests`。やり直しすぎたときは `$S/ui-test.sh RetryMealEstimationTooOftenUITests`。手で見るときは、下の「手で見るとき」の場面を `meal-estimation-retry`（1回目の推定に失敗し、やり直すと推定できる）か `meal-estimation-retry-limited`（はじめからやり直しすぎた形。10分たつと押せる）に替える
-- **「表示」の印。** `$S/ui-test.sh DishNutritionLabelBadgeUITests`
+- **「公表値」の印（`meal-published-badge`）。** `$S/ui-test.sh DishNutritionLabelBadgeUITests`
 - **栄養を数字で入れる・材料を足す・消す。** `$S/ui-test.sh CorrectDishNutritionUITests`。手で見るときは、下の「手で見るとき」の場面を `meal-ingredient-edit` に替える（足した材料の推定は終わらない）
 - **知りたいことを選ぶ・書く（`meal-feedback-interest`）。食後のフィードバックを止め、アカウント画面で戻す。** `$S/ui-test.sh AnswerMealFeedbackSettingUITests`。次の食事のひとことがそのテーマになるかは、サーバーの地図の[食後のフィードバック](../../verify-server/features/meal-feedback.md)で確かめる
 - **主食の量に答える・変える・元に戻す（`amount-question`）。** `$S/ui-test.sh AnswerAmountQuestionUITests`

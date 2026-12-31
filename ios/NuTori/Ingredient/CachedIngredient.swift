@@ -19,6 +19,9 @@ nonisolated final class CachedIngredient {
     var nutrientValues: [Double]
     // 欄を足す前の版が書いた行では nil になる
     var addedByUser: Bool?
+    var shop: String?
+    var shopTableURL: URL?
+    var shopCheckedAt: Date?
 
     init(_ ingredient: Ingredient) {
         ingredientId = ingredient.id
@@ -47,6 +50,9 @@ nonisolated final class CachedIngredient {
         sourceType = stored.type
         labelBasisGrams = stored.labelBasisGrams
         foodNumber = stored.foodNumber
+        shop = stored.publication?.shop
+        shopTableURL = stored.publication?.tableURL
+        shopCheckedAt = stored.publication?.checkedAt
         let nutrients = Self.stored(ingredient.nutrients)
         nutrientNames = nutrients.names
         nutrientValues = nutrients.values
@@ -84,19 +90,30 @@ nonisolated final class CachedIngredient {
         case "entered": labelBasisGrams.map { .entered(basisGrams: $0) }
         case "food_composition": foodNumber.map { .foodComposition(foodNumber: $0) }
         case "estimated": .estimated
+        case "shop_published":
+            if let labelBasisGrams, let shop, let shopTableURL, let shopCheckedAt {
+                .shopPublished(
+                    basisGrams: labelBasisGrams,
+                    publication: ShopPublication(
+                        shop: shop, tableURL: shopTableURL, checkedAt: shopCheckedAt))
+            } else {
+                nil
+            }
         // swiftlint:disable:next no_default_in_switch - 置き場の文字列は、知らない値を読めないとみなす
         default: nil
         }
     }
 
     private static func stored(_ source: NutrientSource) -> (
-        type: String, labelBasisGrams: Double?, foodNumber: String?
+        type: String, labelBasisGrams: Double?, foodNumber: String?, publication: ShopPublication?
     ) {
         switch source {
-        case .nutritionLabel(let basisGrams): ("nutrition_label", basisGrams, nil)
-        case .entered(let basisGrams): ("entered", basisGrams, nil)
-        case .foodComposition(let foodNumber): ("food_composition", nil, foodNumber)
-        case .estimated: ("estimated", nil, nil)
+        case .nutritionLabel(let basisGrams): ("nutrition_label", basisGrams, nil, nil)
+        case .entered(let basisGrams): ("entered", basisGrams, nil, nil)
+        case .foodComposition(let foodNumber): ("food_composition", nil, foodNumber, nil)
+        case .estimated: ("estimated", nil, nil, nil)
+        case .shopPublished(let basisGrams, let publication):
+            ("shop_published", basisGrams, nil, publication)
         }
     }
 

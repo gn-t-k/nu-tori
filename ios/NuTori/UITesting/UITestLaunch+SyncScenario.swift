@@ -73,7 +73,7 @@
             case .mealNutritionLabel:
                 return .init(
                     records: [], startedOn: today,
-                    estimatedDishes: Self.curryWithRetortPouch(mealId:))
+                    estimatedDishes: Self.curryWithRetortPouchAndShopBeefBowl(mealId:))
             case .mealIngredientEdit:
                 return .init(
                     records: [], startedOn: today, estimatedDishes: Self.oyakodon(mealId:),
@@ -434,8 +434,11 @@
             ]
         }
 
-        nonisolated private static func curryWithRetortPouch(mealId: UUID) -> [SyncChange] {
+        nonisolated private static func curryWithRetortPouchAndShopBeefBowl(mealId: UUID)
+            -> [SyncChange]
+        {
             let dishId = UUID()
+            let shopDishId = UUID()
             return [
                 .dish(
                     SyncedDish(
@@ -460,6 +463,26 @@
                             "energy_kcal": 180, "protein_g": 5.4, "fat_g": 9.0,
                             "carbohydrate_g": 19.8,
                         ])),
+                .dish(
+                    SyncedDish(
+                        id: shopDishId, mealId: mealId, name: "牛丼 並盛（見本の牛丼店）",
+                        quantity: .init(value: 1, unit: "食", source: .estimated),
+                        positionInMeal: 1, version: 1)),
+                .ingredient(
+                    SyncedIngredient(
+                        id: UUID(), dishId: shopDishId, name: "牛丼 並盛", quantity: 1,
+                        quantitySource: .estimated, unit: "食",
+                        edibleGramsPerUnit: 1, positionInDish: 0,
+                        nutrientSource: .shopPublished(
+                            basisGrams: 1,
+                            publication: .init(
+                                shop: "見本の牛丼店",
+                                tableURL: URL(string: "https://example.com/nutrition")!,
+                                checkedAt: Date(timeIntervalSince1970: 1_797_735_600))),
+                        nutrients: [
+                            "energy_kcal": 635, "protein_g": 20.0, "fat_g": 23.0,
+                            "carbohydrate_g": 86.0,
+                        ])),
             ]
         }
 
@@ -482,7 +505,7 @@
         private func mealCorrection() -> FakeSyncServer.Scenario {
             let mealId = Self.fixedId("66666666-6666-4666-8666-666666666666")
             let eatenAt = date(dayOffset: -1, hour: 19, minute: 30)
-            let dishes = Self.curryWithRetortPouch(mealId: mealId)
+            let dishes = Self.curryWithRetortPouchAndShopBeefBowl(mealId: mealId)
             let corrections = dishes.compactMap { change -> MealCorrection? in
                 guard case .dish(let dish) = change, let quantity = dish.quantity else {
                     return nil
