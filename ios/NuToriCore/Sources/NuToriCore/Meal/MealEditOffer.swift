@@ -85,7 +85,7 @@ public struct MealEditOffer: Hashable, Sendable {
         public func footerNote(editingName: Bool) -> String? {
             guard editsNameAndQuantity else { return "推定が終わると直せます。" }
             guard editingName, contents.reestimatesOnRename else { return nil }
-            return contents.dish.quantity?.source == .corrected
+            return contents.keepsQuantityOnRename
                 ? "名前を変えると、材料を推定し直します。量はそのままです。"
                 : "名前を変えると、量と材料を推定し直します。"
         }

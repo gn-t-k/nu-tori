@@ -871,7 +871,7 @@
                     || current.contains {
                         switch $0.nutrientSource {
                         case .nutritionLabel, .entered: false
-                        case .foodComposition, .estimated: !$0.addedByUser
+                        case .foodComposition, .estimated, .shopPublished: !$0.addedByUser
                         }
                     }
             }

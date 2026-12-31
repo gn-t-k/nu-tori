@@ -653,6 +653,23 @@ struct MealEditOfferTests {
             }
         }
 
+        @Suite("直せる、お店の公表値の料理のとき")
+        struct ShopPublished {
+            let screen: MealEditOffer.DishScreenOffer
+
+            init() throws {
+                screen = try MealEditOfferTests.screen(
+                    quantity: MealEditOfferTests.estimatedQuantity,
+                    ingredientSources: [.shopPublished()])
+            }
+
+            @Test("名前の欄を選んでいれば、材料だけを推定し直すことを書くこと")
+            func describesReestimationKeepingQuantity() {
+                #expect(
+                    screen.footerNote(editingName: true) == "名前を変えると、材料を推定し直します。量はそのままです。")
+            }
+        }
+
         @Suite("直せる、栄養成分表示とほかの出どころの材料が混ざる料理のとき")
         struct MixedWithNutritionLabel {
             let screen: MealEditOffer.DishScreenOffer

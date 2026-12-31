@@ -1,4 +1,4 @@
-import Foundation
+public import Foundation
 
 // 量は数と単位の間を空ける（DESIGN.md）
 public enum NutritionText {
@@ -46,6 +46,17 @@ public enum NutritionText {
         return "栄養の出どころ: \(entries.joined(separator: "・"))"
     }
 
+    public static func publishedSource(_ source: NutrientSource, in timeZone: TimeZone) -> String? {
+        switch source {
+        case .nutritionLabel:
+            "パッケージの栄養成分表示"
+        case .shopPublished(_, let publication):
+            "\(publication.shop)の公表値（\(GoalText.monthDay(CalendarDay(containing: publication.checkedAt, in: timeZone)))に確認）"
+        case .entered, .foodComposition, .estimated:
+            nil
+        }
+    }
+
     private static func wholeNumber(_ value: Double) -> String {
         let rounded = Int(value.rounded())
         var digits = String(abs(rounded))
@@ -62,7 +73,7 @@ public enum NutritionText {
 extension NutrientSource.Kind {
     fileprivate var name: String {
         switch self {
-        case .nutritionLabel: "栄養成分表示"
+        case .published: "公表値"
         case .entered: "入力"
         case .foodComposition: "成分表"
         case .estimated: "推定"

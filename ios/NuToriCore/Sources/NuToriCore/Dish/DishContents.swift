@@ -54,10 +54,17 @@ public struct DishContents: Hashable, Sendable {
     var reestimatesOnRename: Bool {
         ingredients.isEmpty
             || ingredients.contains { ingredient in
-                switch ingredient.nutrientSource.kind {
+                switch ingredient.nutrientSource {
                 case .nutritionLabel, .entered: false
-                case .foodComposition, .estimated: !ingredient.addedByUser
+                case .foodComposition, .estimated, .shopPublished: !ingredient.addedByUser
                 }
+            }
+    }
+
+    var keepsQuantityOnRename: Bool {
+        dish.quantity?.source == .corrected
+            || ingredients.contains { ingredient in
+                if case .shopPublished = ingredient.nutrientSource { true } else { false }
             }
     }
 

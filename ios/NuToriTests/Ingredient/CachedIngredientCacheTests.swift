@@ -140,6 +140,27 @@ struct CachedIngredientCacheTests {
         }
     }
 
+    @Test("お店の公表値の材料を、店の名前と表の URL と確かめた時刻を保って読めること")
+    @MainActor
+    func readsBackShopPublished() throws {
+        let store = try SwiftDataSyncStore(inMemory: true)
+        let cache = SwiftDataKeyedRecordCache<CachedIngredient>(
+            context: store.container.mainContext)
+        let published = Self.ingredient(
+            id: UUID(),
+            nutrientSource: .shopPublished(
+                basisGrams: 1,
+                publication: ShopPublication(
+                    shop: "見本の牛丼店",
+                    tableURL: try #require(URL(string: "https://example.com/nutrition")),
+                    checkedAt: Date(timeIntervalSince1970: 1_797_692_400))),
+            nutrients: [.energyKcal: 635])
+        try cache.upsert(published)
+        try cache.context.save()
+
+        #expect(try cache.savedRecords() == [published])
+    }
+
     @Suite("読めない行があるとき")
     @MainActor
     struct Unreadable {

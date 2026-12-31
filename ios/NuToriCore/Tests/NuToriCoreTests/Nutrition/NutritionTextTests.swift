@@ -121,7 +121,7 @@ struct NutritionTextTests {
 
     @Suite("栄養の出どころの1行")
     struct SourceLine {
-        @Test("2種類以上なら、栄養成分表示・成分表・推定の順に数を添えること")
+        @Test("2種類以上なら、公表値・成分表・推定の順に数を添えること")
         func listsCounts() throws {
             let line = try #require(
                 Self.line(sources: [
@@ -129,7 +129,7 @@ struct NutritionTextTests {
                     .nutritionLabel(basisGrams: 30), .foodComposition(foodNumber: "11220"),
                 ]))
 
-            #expect(NutritionText.sourceLine(line) == "栄養の出どころ: 栄養成分表示 1・成分表 2・推定 1")
+            #expect(NutritionText.sourceLine(line) == "栄養の出どころ: 公表値 1・成分表 2・推定 1")
         }
 
         @Test("1種類だけなら数を書かないこと")
@@ -140,6 +140,34 @@ struct NutritionTextTests {
                 ]))
 
             #expect(NutritionText.sourceLine(line) == "栄養の出どころ: 成分表")
+        }
+
+        @Test("お店の公表値なら、店の名前と、見ている場所の日付で確かめた日を書くこと")
+        func describesShopPublication() throws {
+            let source = NutrientSource.shopPublished(
+                checkedAt: Date(timeIntervalSince1970: 1_797_692_400))
+            let tokyo = try #require(TimeZone(identifier: "Asia/Tokyo"))
+
+            #expect(
+                NutritionText.publishedSource(source, in: tokyo) == "見本の牛丼店の公表値（12月20日に確認）")
+            #expect(
+                NutritionText.publishedSource(source, in: .gmt) == "見本の牛丼店の公表値（12月19日に確認）")
+        }
+
+        @Test("栄養成分表示なら、パッケージの値だと書くこと")
+        func describesNutritionLabel() {
+            #expect(
+                NutritionText.publishedSource(.nutritionLabel(basisGrams: 30), in: .gmt)
+                    == "パッケージの栄養成分表示")
+        }
+
+        @Test("公表値でない材料には、何も書かないこと")
+        func omitsOtherSources() {
+            #expect(
+                NutritionText.publishedSource(.foodComposition(foodNumber: "01088"), in: .gmt)
+                    == nil)
+            #expect(NutritionText.publishedSource(.entered(basisGrams: 1), in: .gmt) == nil)
+            #expect(NutritionText.publishedSource(.estimated, in: .gmt) == nil)
         }
 
         static func line(sources: [NutrientSource]) -> NutrientSourceLine? {

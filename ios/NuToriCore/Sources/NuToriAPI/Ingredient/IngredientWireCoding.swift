@@ -115,17 +115,39 @@ extension SyncChange {
         let nutrients: [String: Double]
         let addedByUser: Bool?
         let nutrientsEntered: Bool?
+        let publishedBy: PublishedByPayload?
+
+        struct PublishedByPayload: Decodable {
+            let shop: String
+            let url: String
+            let checkedAt: Int
+
+            var shopPublication: SyncedIngredient.ShopPublication? {
+                URL(string: url).map {
+                    .init(
+                        shop: shop, tableURL: $0, checkedAt: Date(millisecondsSince1970: checkedAt))
+                }
+            }
+        }
 
         struct NutrientSourcePayload: Decodable {
             let type: String
             let labelBasisGrams: Double?
             let foodNumber: String?
 
-            func syncedSource(entered: Bool) -> SyncedIngredient.NutrientSource? {
+            func syncedSource(
+                entered: Bool, publication: SyncedIngredient.ShopPublication?
+            ) -> SyncedIngredient.NutrientSource? {
                 switch type {
                 case "nutrition_label":
-                    labelBasisGrams.map {
-                        entered ? .entered(basisGrams: $0) : .nutritionLabel(basisGrams: $0)
+                    labelBasisGrams.map { basisGrams in
+                        if entered {
+                            .entered(basisGrams: basisGrams)
+                        } else if let publication {
+                            .shopPublished(basisGrams: basisGrams, publication: publication)
+                        } else {
+                            .nutritionLabel(basisGrams: basisGrams)
+                        }
                     }
                 case "food_composition":
                     foodNumber.map { .foodComposition(foodNumber: $0) }
@@ -140,7 +162,8 @@ extension SyncChange {
 
         var syncedIngredient: SyncedIngredient? {
             guard let id = UUID(uuidString: id), let dishId = UUID(uuidString: dishId),
-                let source = nutrientSource.syncedSource(entered: nutrientsEntered == true),
+                let source = nutrientSource.syncedSource(
+                    entered: nutrientsEntered == true, publication: publishedBy?.shopPublication),
                 let quantitySource = SyncedQuantitySource(rawValue: quantitySource)
             else {
                 return nil
@@ -161,7 +184,7 @@ extension SyncChange {
                 switch ingredient.nutrientSource {
                 case .nutritionLabel(let basisGrams):
                     .init(type: "nutrition_label", labelBasisGrams: basisGrams, foodNumber: nil)
-                case .entered(let basisGrams):
+                case .entered(let basisGrams), .shopPublished(let basisGrams, _):
                     .init(type: "nutrition_label", labelBasisGrams: basisGrams, foodNumber: nil)
                 case .foodComposition(let foodNumber):
                     .init(type: "food_composition", labelBasisGrams: nil, foodNumber: foodNumber)
@@ -170,6 +193,14 @@ extension SyncChange {
                 }
             let nutrientsEntered: Bool? =
                 if case .entered = ingredient.nutrientSource { true } else { nil }
+            let publishedBy: PublishedByPayload? =
+                if case .shopPublished(_, let publication) = ingredient.nutrientSource {
+                    .init(
+                        shop: publication.shop, url: publication.tableURL.absoluteString,
+                        checkedAt: publication.checkedAt.millisecondsSince1970)
+                } else {
+                    nil
+                }
             self.init(
                 id: ingredient.id.canonicalString, dishId: ingredient.dishId.canonicalString,
                 name: ingredient.name, quantity: ingredient.quantity,
@@ -177,8 +208,9 @@ extension SyncChange {
                 edibleGramsPerUnit: ingredient.edibleGramsPerUnit,
                 positionInDish: ingredient.positionInDish, nutrientSource: source,
                 nutrients: ingredient.nutrients, addedByUser: ingredient.addedByUser ? true : nil,
-                nutrientsEntered: nutrientsEntered)
+                nutrientsEntered: nutrientsEntered, publishedBy: publishedBy)
         }
     }
     extension SyncChange.IngredientPayload.NutrientSourcePayload: Encodable {}
+    extension SyncChange.IngredientPayload.PublishedByPayload: Encodable {}
 #endif

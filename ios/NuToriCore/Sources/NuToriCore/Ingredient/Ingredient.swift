@@ -66,18 +66,21 @@ public enum NutrientSource: Hashable, Sendable {
     // 成分表の食品番号（5 桁の文字列）
     case foodComposition(foodNumber: String)
     case estimated
+    case shopPublished(basisGrams: Double, publication: ShopPublication)
 
     // 成分表と推定の値は可食部 100 g あたり
     public var basisGrams: Double {
         switch self {
-        case .nutritionLabel(let basisGrams), .entered(let basisGrams): basisGrams
+        case .nutritionLabel(let basisGrams), .entered(let basisGrams),
+            .shopPublished(let basisGrams, _):
+            basisGrams
         case .foodComposition, .estimated: 100
         }
     }
 
     public var kind: Kind {
         switch self {
-        case .nutritionLabel: .nutritionLabel
+        case .nutritionLabel, .shopPublished: .published
         case .entered: .entered
         case .foodComposition: .foodComposition
         case .estimated: .estimated
@@ -85,7 +88,7 @@ public enum NutrientSource: Hashable, Sendable {
     }
 
     public enum Kind: Hashable, Sendable, CaseIterable {
-        case nutritionLabel
+        case published
         case entered
         case foodComposition
         case estimated

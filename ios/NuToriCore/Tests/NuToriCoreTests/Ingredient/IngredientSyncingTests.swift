@@ -101,6 +101,12 @@ struct IngredientSyncingTests {
                 case .entered(let basisGrams): .entered(basisGrams: basisGrams)
                 case .foodComposition(let foodNumber): .foodComposition(foodNumber: foodNumber)
                 case .estimated: .estimated
+                case .shopPublished(let basisGrams, let publication):
+                    .shopPublished(
+                        basisGrams: basisGrams,
+                        publication: .init(
+                            shop: publication.shop, tableURL: publication.tableURL,
+                            checkedAt: publication.checkedAt))
                 }
             return SyncedIngredient(
                 id: ingredient.id, dishId: ingredient.dishId, name: ingredient.name,
