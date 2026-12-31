@@ -2,7 +2,9 @@ import { env, runInDurableObject } from "cloudflare:test";
 import { drizzle } from "drizzle-orm/durable-sqlite";
 import { decodeJwt } from "jose";
 import { beforeEach, describe, expect, test, vi } from "vitest";
+import type { z } from "zod";
 import { mockExchangeAppleAuthorizationCodeOk } from "../auth/exchange-apple-authorization-code/exchange-apple-authorization-code.mock";
+import { addDays } from "../domain/add-days";
 import { computeCalendarDayInTimeZone } from "../domain/compute-calendar-day-in-time-zone";
 import { mockLoadFoodCompositionError } from "../domain/food-composition/load-food-composition.mock";
 import { generateRecordId } from "../domain/record-id";
@@ -18,6 +20,7 @@ import { pushSyncWrites } from "../http/sync-routes/testing/push-sync-writes";
 import { signInTestAccount } from "../http/testing";
 import { createMealWrite } from "../meal/http/testing/create-meal-write";
 import { mockCaptureExceptionOk } from "../observability/capture-exception.mock";
+import { goalProposalsSchema } from "./mcp/goal-proposals-content";
 
 const { callPluginMcp, callPluginTool, connectPlugin, readMcpResult } = pluginConnectionFlow;
 
@@ -42,6 +45,13 @@ const riceBall = {
       },
     },
   ],
+};
+
+const standingBody = {
+  sex: "female",
+  heightCentimeters: 160,
+  ageYears: 35,
+  activityLevel: "standing",
 };
 
 const riceBallNutrition = { energy_kcal: 352, protein_g: 8, fat_g: 2, carbohydrate_g: 70 };
@@ -78,7 +88,7 @@ describe("プラグインの道具", () => {
       ));
     });
 
-    test("読むだけ・足す・消すを、相手が見分けられること", () => {
+    test("読むだけ・足す・置き換えるか消すを、相手が見分けられること", () => {
       expect(tools.map(({ name, annotations }) => [name, annotations])).toEqual([
         ["get_today", expect.objectContaining({ readOnlyHint: true, destructiveHint: false })],
         ["find_foods", expect.objectContaining({ readOnlyHint: true, destructiveHint: false })],
@@ -89,6 +99,8 @@ describe("プラグインの道具", () => {
           expect.objectContaining({ readOnlyHint: true, destructiveHint: false }),
         ],
         ["record_weight", expect.objectContaining({ readOnlyHint: false, destructiveHint: false })],
+        ["propose_goals", expect.objectContaining({ readOnlyHint: true, destructiveHint: false })],
+        ["decide_goal", expect.objectContaining({ readOnlyHint: false, destructiveHint: true })],
       ]);
     });
 
@@ -357,6 +369,221 @@ describe("プラグインの道具", () => {
     });
   });
 
+  describe("体重の記録が無い人が、目標案を求めたとき", () => {
+    test("先に体重を記録するよう伝えること", async () => {
+      expect(
+        await callTool("propose_goals", { direction: "maintain", bodyData: standingBody }),
+      ).toMatchObject({ isError: true, text: expect.stringContaining("record_weight") });
+    });
+  });
+
+  describe("体重を記録した人が、目標を決めるとき", () => {
+    let deadlineOn: string;
+    beforeEach(async () => {
+      await callTool("record_weight", { requestId: "weight-1", weightKilograms: 72.4 });
+      deadlineOn = addDays(computeCalendarDayInTimeZone(new Date(), "Asia/Tokyo"), 83);
+    });
+
+    test("体の情報が無いと、使う人に尋ねるよう伝えること", async () => {
+      expect(await callTool("propose_goals", { direction: "lose", deadlineOn })).toMatchObject({
+        isError: true,
+        text: expect.stringContaining("性別・身長・歳・ふだんの動き"),
+      });
+    });
+
+    test("期限の無い減量は、直し方を伝えて断ること", async () => {
+      expect(await callTool("propose_goals", { direction: "lose" })).toMatchObject({
+        isError: true,
+        text: expect.stringContaining("28〜182 日目"),
+      });
+    });
+
+    test("日付でない期限は、直し方を伝えて断ること", async () => {
+      expect(
+        await callTool("propose_goals", { direction: "lose", deadlineOn: "3か月後" }),
+      ).toMatchObject({
+        isError: true,
+        text: expect.stringContaining("28〜182 日目"),
+      });
+    });
+
+    test("遠すぎる期限は、直し方を伝えて断ること", async () => {
+      expect(
+        await callTool("propose_goals", {
+          direction: "lose",
+          deadlineOn: "2099-01-01",
+          bodyData: standingBody,
+        }),
+      ).toMatchObject({
+        isError: true,
+        text: expect.stringContaining("28〜182 日目"),
+      });
+    });
+
+    test("期限のある維持は、直し方を伝えて断ること", async () => {
+      expect(
+        await callTool("propose_goals", { direction: "maintain", deadlineOn: "2099-01-01" }),
+      ).toMatchObject({
+        isError: true,
+        text: expect.stringContaining("deadlineOn と customTargetWeightKilograms を付けない"),
+      });
+    });
+
+    test("範囲の外の身長は、直し方を伝えて断ること", async () => {
+      expect(
+        await callTool("propose_goals", {
+          direction: "maintain",
+          bodyData: { ...standingBody, heightCentimeters: 1.6 },
+        }),
+      ).toMatchObject({
+        isError: true,
+        text: expect.stringContaining("heightCentimeters は 100〜250"),
+      });
+    });
+
+    test("受け付けない目標体重を渡すと、案と一緒に、いちばん近い目標体重を伝えること", async () => {
+      const proposed = await callTool("propose_goals", {
+        direction: "lose",
+        deadlineOn,
+        customTargetWeightKilograms: 40,
+        bodyData: standingBody,
+      });
+      expect(proposed.isError).toBe(false);
+      expect(proposed.text).toMatch(
+        /その目標体重は受け付けない.+いちばん近い目標体重は [\d.]+ kg/u,
+      );
+    });
+
+    test("維持の案を決めると、期限の無い目標になること", async () => {
+      const { structuredContent } = await callTool("propose_goals", {
+        direction: "maintain",
+        bodyData: standingBody,
+      });
+      const { startedOn, options } = goalProposalsSchema.parse(structuredContent);
+      expect(
+        await callTool("decide_goal", {
+          requestId: "goal-1",
+          direction: "maintain",
+          startedOn,
+          ...options[0],
+          bodyData: standingBody,
+        }),
+      ).toMatchObject({
+        structuredContent: {
+          status: "decided",
+          goal: { direction: "maintain", deadlineOn: null },
+        },
+      });
+    });
+
+    describe("減量の案を見たあと", () => {
+      let proposed: Awaited<ReturnType<typeof callPluginTool>>;
+      let decideArguments: Record<string, unknown>;
+      let standard: z.infer<typeof goalProposalsSchema>["options"][number];
+      beforeEach(async () => {
+        proposed = await callTool("propose_goals", {
+          direction: "lose",
+          deadlineOn,
+          customTargetWeightKilograms: 70,
+          bodyData: standingBody,
+        });
+        const { startedOn, options } = goalProposalsSchema.parse(proposed.structuredContent);
+        const found = options.find(({ option }) => option === "standard");
+        if (found === undefined) {
+          throw new Error("標準の案が無い");
+        }
+        standard = found;
+        decideArguments = {
+          requestId: "goal-1",
+          direction: "lose",
+          startedOn,
+          deadlineOn,
+          ...standard,
+          bodyData: standingBody,
+        };
+      });
+
+      test("自分で決めた目標体重を足した4つの案と、医療の助言でないことを伝えること", () => {
+        expect(proposed.structuredContent).toMatchObject({
+          options: [
+            { option: "gentle" },
+            { option: "standard" },
+            { option: "hard" },
+            { option: "custom", targetWeightKilograms: 70 },
+          ],
+        });
+        expect(proposed.text).toContain("医療の助言ではありません。");
+      });
+
+      test("標準の案を決めると、1日の目安と今の目標が今日の状況に出ること", async () => {
+        const decided = await callTool("decide_goal", decideArguments);
+        expect(decided.structuredContent).toMatchObject({ status: "decided" });
+        expect((await callTool("get_today")).structuredContent).toMatchObject({
+          dailyGuide: standard.dailyGuide,
+          remaining: standard.dailyGuide,
+          goal: {
+            direction: "lose",
+            targetWeightKilograms: standard.targetWeightKilograms,
+            deadlineOn,
+          },
+        });
+      });
+
+      test("見せた値と違う値を渡すと、決めずに、計算し直した案を返すこと", async () => {
+        const answered = await callTool("decide_goal", {
+          ...decideArguments,
+          dailyGuide: { ...standard.dailyGuide, energy_kcal: 1000 },
+        });
+        expect(answered).toMatchObject({
+          isError: false,
+          structuredContent: {
+            status: "recalculated",
+            goal: null,
+            newProposals: { options: [{}, { dailyGuide: standard.dailyGuide }, {}] },
+          },
+          text: expect.stringContaining("まだ決めていない"),
+        });
+      });
+
+      test("受け付けない目標体重を渡すと、決めずに、いちばん近い目標体重を返すこと", async () => {
+        const answered = await callTool("decide_goal", {
+          ...decideArguments,
+          option: "custom",
+          targetWeightKilograms: 40,
+        });
+        expect(answered.structuredContent).toMatchObject({
+          status: "target_weight_rejected",
+          goal: null,
+          nearestTargetWeightKilograms: expect.any(Number),
+        });
+      });
+
+      test("向きと合わない案を渡すと、返した値をそのまま渡すよう伝えること", async () => {
+        expect(
+          await callTool("decide_goal", { ...decideArguments, option: "maintain" }),
+        ).toMatchObject({ isError: true, text: expect.stringContaining("そのまま渡す") });
+      });
+
+      test("別の目標に替わったあとに前の要求をやり直すと、替わっていると伝えること", async () => {
+        await callTool("decide_goal", decideArguments);
+        await callTool("decide_goal", {
+          ...decideArguments,
+          requestId: "goal-2",
+          ...goalProposalsSchema
+            .parse(
+              (await callTool("propose_goals", { direction: "lose", deadlineOn }))
+                .structuredContent,
+            )
+            .options.find(({ option }) => option === "gentle"),
+        });
+        expect(await callTool("decide_goal", decideArguments)).toMatchObject({
+          isError: true,
+          text: expect.stringContaining("別の目標に替わっている"),
+        });
+      });
+    });
+  });
+
   describe("カードを読んだとき", () => {
     test("外を読みに行かない HTML を1枚返すこと", async () => {
       const result = await readMcpResult(
@@ -418,21 +645,28 @@ describe("プラグインの道具", () => {
     });
   });
 
-  describe("食事と体重を記録して、断られもしたとき", () => {
+  describe("食事と体重を記録し、目標案を求めて、断られもしたとき", () => {
     let logSpy: ReturnType<typeof spyConsoleLog>;
     beforeEach(async () => {
       logSpy = spyConsoleLog();
       await callTool("record_meal", { requestId: "meal-1", dishes: [riceBall] });
       await callTool("record_weight", { requestId: "weight-1", weightKilograms: 605.5 });
+      await callTool("record_weight", { requestId: "weight-2", weightKilograms: 72.4 });
+      await callTool("propose_goals", {
+        direction: "maintain",
+        bodyData: { ...standingBody, heightCentimeters: 163.7 },
+      });
     });
 
-    test("ログに、道具の名前と成否を出し、食べたものと体重を出さないこと", () => {
+    test("ログに、道具の名前と成否を出し、食べたもの・体重・体の情報を出さないこと", () => {
       const logged = logSpy.mock.calls.map(([entry]) => entry);
       expect(logged.filter(({ route }) => route === "plugin_tool")).toMatchObject([
         { tool: "record_meal", succeeded: true },
         { tool: "record_weight", succeeded: false },
+        { tool: "record_weight", succeeded: true },
+        { tool: "propose_goals", succeeded: true },
       ]);
-      expect(JSON.stringify(logged)).not.toMatch(/鮭|ご飯|605\.5|01088/u);
+      expect(JSON.stringify(logged)).not.toMatch(/鮭|ご飯|605\.5|01088|72\.4|163\.7|female/u);
     });
   });
 });
