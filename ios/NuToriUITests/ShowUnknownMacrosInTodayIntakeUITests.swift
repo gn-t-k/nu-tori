@@ -23,8 +23,8 @@ final class ShowUnknownMacrosInTodayIntakeUITests: XCTestCase {
 
         let intake = app.buttons["today-intake"]
         XCTAssertTrue(waitUntilHittable(intake))
-        XCTAssertTrue(waitUntil(intake, matches: "label CONTAINS %@", "あと 782 kcal"))
-        XCTAssertTrue(waitUntil(intake, matches: "label CONTAINS %@", "P・F・C が不明 554 kcal"))
+        XCTAssertTrue(waitUntil(intake, matches: "label CONTAINS %@", "あと 681 kcal"))
+        XCTAssertTrue(waitUntil(intake, matches: "label CONTAINS %@", "P・F・C が不明 655 kcal"))
         attachScreenshot(of: app, named: "P・F・C の分からない料理がある今日の残り")
     }
 

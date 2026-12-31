@@ -49,12 +49,11 @@
             name: "カレーライス", quantityValue: 1, quantityUnit: "皿",
             ingredients: [
                 rice(grams: 200),
-                composition("牛肉（かた）", grams: 50, "11060", nutrients(160, 19, 9.3, 0.1)),
-                composition("じゃがいも", grams: 50, "02019", nutrients(71, 1.4, 0, 14.6)),
-                composition("たまねぎ", grams: 40, "06155", nutrients(30, 0.5, 0, 4.7)),
-                composition("にんじん", grams: 20, "06215", nutrients(28, 0.5, 0.1, 5)),
+                composition("豚かたまり肉", grams: 90, "11115", nutrients(201, 18.5, 14, 0.2)),
+                composition("たまねぎ", grams: 50, "06153", nutrients(33, 0.7, 0, 6.9)),
+                composition("にんじん", grams: 20, "06214", nutrients(32, 0.5, 0.1, 5.9)),
                 composition("カレールウ", grams: 20, "17051", nutrients(474, 5.7, 32.8, 35.1)),
-                composition("福神漬", grams: 10, "06143", nutrients(137, 2.7, 0.1, 29.4)),
+                composition("調合油", grams: 5, "14006", nutrients(886, 0, 97.2, 2.8)),
             ])
 
         static let ochazuke = ListingSampleDish(

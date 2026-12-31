@@ -38,7 +38,7 @@ final class PreviewUsualDishesAgainstGuideUITests: XCTestCase {
             timeZone: "Asia/Tokyo")
         let intake = app.buttons["today-intake"]
         XCTAssertTrue(intake.waitForExistence(timeout: 10))
-        XCTAssertTrue(waitUntil(intake, matches: "label CONTAINS %@", "あと 782 kcal"))
+        XCTAssertTrue(waitUntil(intake, matches: "label CONTAINS %@", "あと 681 kcal"))
         app.composerField.tap()
         let suggestions = app.buttons.matching(identifier: "composer-usual-dish-suggestion")
         XCTAssertTrue(suggestions.firstMatch.waitForExistence(timeout: 5))

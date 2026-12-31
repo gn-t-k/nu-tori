@@ -35,7 +35,7 @@ struct FirstMealCard: View {
                     .foregroundStyle(.secondary)
                 Text("カレーライス")
                     .font(.subheadline.weight(.semibold))
-                Text("554 kcal　P 16 g　F 12 g　C 89 g")
+                Text("655 kcal　P 22 g　F 24 g　C 81 g")
                     .font(.footnote)
                     .monospacedDigit()
             }
