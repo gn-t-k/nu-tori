@@ -976,7 +976,7 @@ describe("Anthropic の読み分けと返事の提供元", () => {
         expect(await readRequestBody([])).toMatchObject({
           system: [{ text: expect.stringContaining("corrections") }],
           output_config: {
-            format: { schema: { required: ["body", "mealIds", "repeatedMeals", "corrections"] } },
+            format: { schema: { required: ["repeatedMeals", "body", "mealIds", "corrections"] } },
           },
         });
       });
@@ -984,7 +984,7 @@ describe("Anthropic の読み分けと返事の提供元", () => {
       test("直しを見せられないアプリへの返事では、直しを尋ねないこと", async () => {
         expect(await readRequestBody(undefined)).toMatchObject({
           system: [{ text: expect.not.stringContaining("corrections") }],
-          output_config: { format: { schema: { required: ["body", "mealIds", "repeatedMeals"] } } },
+          output_config: { format: { schema: { required: ["repeatedMeals", "body", "mealIds"] } } },
         });
       });
     });

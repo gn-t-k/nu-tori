@@ -7,13 +7,13 @@ const eatenAtSchema = z.string().refine((value) => {
   return isCalendarDay(day) && /^([01]\d|2[0-3]):[0-5]\d$/.test(time) && rest.length === 0;
 });
 
-// Sonnet 5.5 の返事の答え。body を先に置く（構造化出力はこの順に出すので、流しながら本文を先に読める）
+// Sonnet 5.5 の返事の答え。構造化出力はこの順に出す。流しながら本文を早く読めるように body を先に置き、その前は repeatedMeals だけにする。body から始めると、前の食事を探す前に「調べます」と書き始めた（30回中20回。#1551）
 export const sonnetReplyOutputSchema = z.object({
-  body: z.string(),
-  mealIds: z.array(recordIdSchema),
   repeatedMeals: z.array(
     z.object({ eatenAt: eatenAtSchema, dishNames: z.array(z.string()).min(1) }),
   ),
+  body: z.string(),
+  mealIds: z.array(recordIdSchema),
 });
 
 const correctionTargetSchema = z.object({ name: z.string(), number: z.int() });
