@@ -2,6 +2,7 @@ import type Anthropic from "@anthropic-ai/sdk";
 import { z } from "zod";
 import { addDays } from "../../../domain/add-days";
 import { foodCompositionQueryRules } from "../../../domain/food-composition/food-composition-query-rules";
+import { recordIdSchema } from "../../../domain/record-id";
 import { isCalendarDay } from "../../../domain/is-calendar-day";
 import { summarizedNutrientNames } from "../../../meal/domain/summarize-nutrients";
 import { renderFoundFoods } from "../../domain/render-found-foods";
@@ -9,8 +10,10 @@ import { renderIntakeSummary } from "../../domain/render-intake-summary";
 import { renderMealSearchResult } from "../../domain/render-meal-search-result";
 import { renderWeightHistory } from "../../domain/render-weight-history";
 import { renderNutrientSummary } from "../../domain/render-nutrient-summary";
-import { renderShopItems } from "../../domain/render-shop-items";
+import { renderComparedFoods, renderShopItems } from "../../domain/render-shop-items";
 import type { ReplyLookups } from "../../domain/reply-lookups";
+import { maximumViewedPhotos } from "../../domain/view-photos";
+import { toPhotoBlocks } from "./to-photo-blocks";
 
 export const runReplyTool = async (
   lookups: ReplyLookups,
@@ -24,7 +27,10 @@ export const runReplyTool = async (
   };
 };
 
-type ToolResult = { content: string; is_error?: true };
+type ToolResult = {
+  content: NonNullable<Anthropic.ToolResultBlockParam["content"]>;
+  is_error?: true;
+};
 
 const defineReplyTool = <TInput extends z.ZodObject>({
   name,
@@ -37,7 +43,10 @@ const defineReplyTool = <TInput extends z.ZodObject>({
   description: string;
   input: TInput;
   strict?: boolean;
-  lookUp: (lookups: ReplyLookups, input: z.output<TInput>) => string | Promise<string>;
+  lookUp: (
+    lookups: ReplyLookups,
+    input: z.output<TInput>,
+  ) => ToolResult["content"] | Promise<ToolResult["content"]>;
 }) => ({
   name,
   definition: {
@@ -169,6 +178,50 @@ const alwaysOfferedTools = [
         ),
     }),
     lookUp: ({ findFoods }, query) => renderFoundFoods(findFoods(query), query.nutrients),
+  }),
+  defineReplyTool({
+    name: "compare_with_remaining",
+    strict: false,
+    description:
+      "これから食べるものの候補を、次の食事に使える量と比べ、合う順に並べて返す。写真のメニューの品や、この人が挙げた候補が、残りに収まるかを答える前に使う。find_shop_items で調べた品には要らない。",
+    input: z.object({
+      foods: z
+        .array(
+          z.object({
+            name: z.string().trim().min(1),
+            energyKcal: z
+              .number()
+              .nonnegative()
+              .describe(
+                "1回に食べる量の kcal。書かれていればその値、無ければ見積もり。定食はご飯と汁物も含める",
+              ),
+            proteinG: z.number().nonnegative(),
+            fatG: z.number().nonnegative(),
+            carbohydrateG: z.number().nonnegative(),
+            estimated: z.boolean().describe("kcal を見積もったなら true"),
+          }),
+        )
+        .refine((foods) => foods.length >= 1, "候補を1つは渡す")
+        .refine((foods) => foods.length <= 12, "1回に比べるのは12個まで")
+        .describe("候補。12個まで"),
+    }),
+    lookUp: ({ compareWithRemaining }, { foods }) =>
+      renderComparedFoods(compareWithRemaining(foods)),
+  }),
+  defineReplyTool({
+    name: "view_photos",
+    strict: false,
+    description: `前に送られた写真を見る。会話に「写真 ID」のある写真のことや、写真で記録した食事の見た目を尋ねられ、文字の記録だけでは答えられないときに使う。1回に${maximumViewedPhotos}枚まで返す。`,
+    input: z.object({
+      photoIds: z.array(recordIdSchema).describe("会話にある写真 ID。無ければ空"),
+      mealEatenAts: z
+        .array(z.string())
+        .describe("写真を見る食事の日時。YYYY-MM-DDTHH:mm。無ければ空"),
+    }),
+    lookUp: async ({ viewPhotos }, query) => {
+      const photos = await viewPhotos(query);
+      return photos.length === 0 ? "その写真は無い" : toPhotoBlocks(photos);
+    },
   }),
 ];
 

@@ -8,6 +8,7 @@ import { describeLlmCallFailure } from "../describe-llm-call-failure";
 import { describeMealCorrection } from "./describe-meal-correction";
 import { createEvalLookups } from "./create-eval-lookups";
 import { replyEvalCases } from "./reply-eval-cases";
+import { findEvalPhotos, readEvalPhoto } from "../photos/eval-photos";
 import { missingEvalApiKeyMessage, readEvalApiKey } from "../read-eval-api-key";
 
 export default class SonnetReplyProvider implements ApiProvider {
@@ -28,6 +29,7 @@ export default class SonnetReplyProvider implements ApiProvider {
     const generated = await createAnthropicConversationProvider(client, "eval").generateReply(
       {
         context: evalCase.context,
+        photos: findEvalPhotos(evalCase.context.newUtterance.photoIds).map(readEvalPhoto),
         lookups: createEvalLookups(evalCase, (rendered) => found.push(rendered)),
         onText: () => {},
       },

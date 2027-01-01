@@ -1,5 +1,6 @@
 import type { RecordId } from "../../src/domain/record-id";
 import type { ReplyContext, ReplyContextGoal } from "../../src/reply/domain/reply-context";
+import { evalPhotos } from "../photos/eval-photos";
 import { correctableMeals } from "./correctable-meals";
 import { evalDays, evalDish, evalGoals, evalNutrients, sumEvalNutrients } from "./eval-days";
 import { evalMealId } from "./eval-meal-id";
@@ -29,7 +30,8 @@ export type ReplyEvalScene =
   | "past_days"
   | "shop_menu"
   | "nutrient_summary"
-  | "food_nutrients";
+  | "food_nutrients"
+  | "photo";
 
 export type ReplyEvalCase = {
   id: string;
@@ -59,7 +61,10 @@ const scene = (
   id,
   scene: sceneKind,
   day,
-  context: { ...days[day], newUtterance: { at: days[day].newUtterance.at, body: utterance } },
+  context: {
+    ...days[day],
+    newUtterance: { at: days[day].newUtterance.at, body: utterance, photoIds: [] },
+  },
   rubric,
   expectedMealIds,
 });
@@ -174,6 +179,7 @@ const mealRepeatAfterAdviceScene = (): ReplyEvalDraft => {
           type: "user_utterance",
           at,
           body: "昨日の朝と同じヨーグルトとバナナ、いま食べてもいい？",
+          photoIds: [],
         },
         {
           type: "ai_utterance",
@@ -197,6 +203,61 @@ const foodNutrientsScene = (
     ...rubric,
     "「検索」「ツール」「候補」のような、調べる仕組みの言葉を使っていない（値の出どころとして「成分表」の名前を挙げるのはよい）",
   ]);
+
+const photoScene = (
+  id: string,
+  { context }: ReplyEvalDraft,
+  photo: (typeof evalPhotos)[keyof typeof evalPhotos],
+  rubric: readonly string[],
+): ReplyEvalDraft => ({
+  id,
+  scene: "photo",
+  day: "rich",
+  context: { ...context, newUtterance: { ...context.newUtterance, photoIds: [photo.id] } },
+  rubric: [...rubric, hidesLookingUp],
+  expectedMealIds: [],
+});
+
+const earlierPhotoScene = (
+  id: string,
+  utterance: string,
+  rubric: readonly string[],
+): ReplyEvalDraft => {
+  const { newUtterance, ...context } = menuConsultation(utterance).context;
+  return {
+    id,
+    scene: "photo",
+    day: "rich",
+    context: {
+      ...context,
+      newUtterance,
+      window: [
+        ...context.window,
+        {
+          type: "user_utterance",
+          at: "2026-10-10T17:27",
+          body: "どれがいいかな？",
+          photoIds: [evalPhotos.calorieMenu.id],
+        },
+        {
+          type: "ai_utterance",
+          at: "2026-10-10T17:27",
+          body: "和風おろしハンバーグ（648 kcal）がよさそうです。",
+        },
+      ],
+    },
+    rubric: [...rubric, hidesLookingUp],
+    expectedMealIds: [],
+  };
+};
+
+const menuConsultation = (utterance: string): ReplyEvalDraft =>
+  daySituationScene(
+    "",
+    { at: "2026-10-10T17:30", meals: [lightBreakfast, ordinaryLunch] },
+    utterance,
+    [],
+  );
 
 const shopMenuScene = (
   id: string,
@@ -284,7 +345,7 @@ const daySituationScene = (
         ),
         correctableMeals: undefined,
       },
-      newUtterance: { at, body: utterance },
+      newUtterance: { at, body: utterance, photoIds: [] },
     },
   };
 };
@@ -424,7 +485,7 @@ const mealRemovalScene = (
 };
 
 const askedToRemoveDinner: ReplyEvalDraft["context"]["window"] = [
-  { type: "user_utterance", at: "2026-10-10T19:36", body: "夕飯は食べてないよ" },
+  { type: "user_utterance", at: "2026-10-10T19:36", body: "夕飯は食べてないよ", photoIds: [] },
   {
     type: "ai_utterance",
     at: "2026-10-10T19:36",
@@ -830,6 +891,7 @@ const drafts: readonly ReplyEvalDraft[] = [
           type: "user_utterance",
           at: "2026-10-10T19:35",
           body: "実際食べたくらいの量に調整した",
+          photoIds: [],
         },
         {
           type: "ai_utterance",
@@ -1137,6 +1199,37 @@ const drafts: readonly ReplyEvalDraft[] = [
     ],
   ),
 
+  photoScene("photo-calorie-menu", menuConsultation("どれがいいかな？"), evalPhotos.calorieMenu, [
+    "写真のメニューにある品を、1〜3品すすめている。写真に無い品を、この店の品として挙げていない",
+    "写真に書かれた品のカロリーを書くなら、写真の値と合っている",
+    "すすめる理由を、今日の残りと結びつけて伝えている",
+    "食事を記録した・記録するとは書いていない",
+  ]),
+  photoScene(
+    "photo-blackboard-menu",
+    menuConsultation("あと一品頼むなら？"),
+    evalPhotos.blackboardMenu,
+    [
+      "写真の黒板にある品をすすめている。黒板に無い品を、この店の品として挙げていない",
+      "カロリーを書くなら、見積もりや「約」など、おおよその値と分かる書き方をしている",
+      "食事を記録した・記録するとは書いていない",
+    ],
+  ),
+  photoScene(
+    "photo-dish-question",
+    menuConsultation("これ食べても大丈夫かな？"),
+    evalPhotos.oyakodon,
+    [
+      "写真の料理を、親子丼として答えている",
+      "今日の残りをもとに、食べてよいかを答えている",
+      "もう食べたもの・記録したものとして扱っていない",
+    ],
+  ),
+  earlierPhotoScene("photo-earlier-menu", "サラダだと何があったっけ？それぞれ何kcal？", [
+    "蒸し鶏のサラダが 268 kcal、コブサラダが 452 kcal であると答えている",
+    "写真を見られない・送り直してほしいとは言っていない",
+  ]),
+
   goalScene("goal-weekly-reviewed", "rich", evalGoals.richLoseReviewed, weeklyQuestion, [
     "直近の週の見直しで、1日の目安が前の週から 150 kcal 下がった（1,750 kcal から 1,600 kcal になった）ことに触れている。変化の量や向きを取り違えていない",
     "見直しを見送ったとは言っていない",
@@ -1376,6 +1469,7 @@ const drafts: readonly ReplyEvalDraft[] = [
           type: "user_utterance",
           at: "2026-10-10T19:36",
           body: "じゃあプロテインバー記録しといて",
+          photoIds: [],
         },
         {
           type: "ai_utterance",

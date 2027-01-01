@@ -28,5 +28,7 @@
   "subscription_started",
   "sync_pending_writes_reported",
   "sync_write_rejected",
-  "weekly_review"
+  "weekly_review",
+  "photos_classified",
+  "conversation_photos_recorded_as_meal"
 ]

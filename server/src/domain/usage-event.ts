@@ -69,6 +69,19 @@ export type UsageEvent =
       providerErrorType: string | undefined;
     }
   | {
+      name: "photos_classified";
+      result: SentTextClassification;
+      providerResult: ClassificationLabel | "failed" | "not_called";
+      hasCaption: boolean;
+      photoCount: number;
+      usage: TokenUsage | undefined;
+      providerErrorType: string | undefined;
+    }
+  | {
+      name: "conversation_photos_recorded_as_meal";
+      mealCount: number;
+    }
+  | {
       name: "sent_text_classification_skipped";
       reason: ReplyHaltReason;
     }

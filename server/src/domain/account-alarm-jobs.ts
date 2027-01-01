@@ -17,6 +17,10 @@ import type { ConversationProvider } from "../reply/domain/conversation-provider
 import { computeNextReplyJobAt } from "../reply/domain/begin-reply-attempts";
 import type { ReplyWatchers } from "../reply/domain/create-reply-watchers";
 import { classifySentTexts } from "../sent-text/domain/classify-sent-texts";
+import {
+  classifyPhotoMeals,
+  findClassifiableGroups,
+} from "../photo-conversation/domain/classify-photo-meals";
 import { advanceSubscriptionCheck } from "../subscription-status/domain/advance-subscription-check";
 import { readSubscriptionCheck } from "../subscription-status/domain/read-subscription-check";
 import type { AlarmJob } from "./alarm-job";
@@ -53,6 +57,17 @@ export const accountAlarmJobs: readonly AlarmJob<
   },
   {
     advance: async (stores, deps) => {
+      const classified = await classifyPhotoMeals(deps.writeRecordChanges, stores, {
+        provider: deps.conversationProvider,
+        archive: deps.mealPhotoArchive,
+      });
+      deps.replyWatchers.refresh(stores);
+      return { result: "advanced", report: { ...emptyReport, ...classified } };
+    },
+    computeNextAt: (stores, now) => (findClassifiableGroups(stores).length > 0 ? now : undefined),
+  },
+  {
+    advance: async (stores, deps) => {
       const { stoppedError, ...advanced } = await advanceEstimations(
         deps.writeRecordChanges,
         stores,
@@ -76,6 +91,7 @@ export const accountAlarmJobs: readonly AlarmJob<
         {
           provider: deps.conversationProvider,
           listShopMenu: deps.listShopMenu,
+          archive: deps.mealPhotoArchive,
           armAlarm: deps.armAlarm,
           watchers: deps.replyWatchers,
         },

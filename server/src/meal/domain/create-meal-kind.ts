@@ -19,6 +19,7 @@ import type { WriteReceiptId } from "../../domain/sync-ledger/create-sync-ledger
 import type { MealFeedbackStore } from "../../meal-feedback/domain/meal-feedback-store";
 import type { MealEstimationStatusStore } from "../../meal-estimation-status/domain/meal-estimation-status-store";
 import type { IngredientStore } from "../../ingredient/domain/ingredient-store";
+import type { PhotoConversationStore } from "../../photo-conversation/domain/photo-conversation-store";
 import { planMealCaption } from "../../sent-text/domain/plan-meal-caption";
 import type { SentTextStore } from "../../sent-text/domain/sent-text-store";
 import type { SentTextStatusStore } from "../../sent-text-status/domain/sent-text-status-store";
@@ -87,6 +88,7 @@ type MealKindStores = {
   dishEstimationStatus: DishEstimationStatusStore;
   mealEstimationStatus: MealEstimationStatusStore;
   ingredient: IngredientStore;
+  photoConversation: PhotoConversationStore;
   sentText: SentTextStore;
   sentTextStatus: SentTextStatusStore;
   mealFeedback: MealFeedbackStore;
@@ -96,7 +98,7 @@ type NewMeal = Extract<MealWrite, { type: "create_meal" }>["meal"];
 
 const decideCreate = (
   stores: MealKindStores,
-  { meal: newMeal, sentText }: Extract<MealWrite, { type: "create_meal" }>,
+  { meal: newMeal, sentText, showsPhotoConversations }: Extract<MealWrite, { type: "create_meal" }>,
   request: SyncRequestContext,
 ): WriteDecision<AddedRecordType> => {
   const store = stores.meal;
@@ -173,6 +175,9 @@ const decideCreate = (
     commit: (_receiptId, addChange) => {
       caption?.commit();
       store.insert(meal);
+      if (showsPhotoConversations) {
+        stores.photoConversation.insertUnclassified(meal.id);
+      }
       stores.writeEstimationEvents(addChange, (writes) =>
         scheduleMealEstimation(stores, writes, meal, request.receivedAt, request.timeZone),
       );

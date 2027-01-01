@@ -18,6 +18,7 @@ export type MealDeletionStores = Pick<
   | "ingredient"
   | "estimation"
   | "mealEstimationStatus"
+  | "photoConversation"
 >;
 
 export type MealDeletionChangeType =
@@ -89,7 +90,10 @@ export const planMealDeletion = (
       stores.meal.removeCorrections(mealId);
       insertDeletion();
       if (meal !== undefined) {
-        stores.meal.insertPhotoDeletions(meal.photoIds, receiptId);
+        stores.meal.insertPhotoDeletions(
+          meal.photoIds.filter((photoId) => !stores.photoConversation.hasPhoto(photoId)),
+          receiptId,
+        );
         stores.meal.remove(mealId);
       }
     },

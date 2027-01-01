@@ -25,6 +25,7 @@ type FakeReply = {
 
 type FakeReplies = {
   classification: ClassificationLabel | ((body: string) => ClassificationLabel);
+  photoClassification: ClassificationLabel;
   classificationUsage: TokenUsage;
   reply:
     | FakeReply
@@ -47,6 +48,9 @@ export const mockCreateConversationProviderOk = (overrides?: Partial<FakeReplies
             : replies.classification,
         usage: replies.classificationUsage,
       }),
+    ),
+    classifyPhotos: vi.fn<ConversationProvider["classifyPhotos"]>(async () =>
+      R.succeed({ label: replies.photoClassification, usage: replies.classificationUsage }),
     ),
     readPersonalNoteChanges: vi.fn<ConversationProvider["readPersonalNoteChanges"]>(
       async (request) =>
@@ -78,7 +82,10 @@ export const mockCreateConversationProviderOk = (overrides?: Partial<FakeReplies
 
 export const mockCreateConversationProviderError = (
   failure:
-    | { failingCall: "classify_sent_text" | "read_personal_note_changes"; error: LlmCallError }
+    | {
+        failingCall: "classify_sent_text" | "classify_photos" | "read_personal_note_changes";
+        error: LlmCallError;
+      }
     | {
         failingCall: "generate_reply";
         error: R.InferFailure<ConversationProvider["generateReply"]>;
@@ -90,6 +97,10 @@ export const mockCreateConversationProviderError = (
       failure.failingCall === "classify_sent_text"
         ? R.fail(failure.error)
         : R.succeed({ label: "conversation", usage: defaultReplies.classificationUsage }),
+    classifyPhotos: async () =>
+      failure.failingCall === "classify_photos"
+        ? R.fail(failure.error)
+        : R.succeed({ label: "meal", usage: defaultReplies.classificationUsage }),
     readPersonalNoteChanges: async () =>
       failure.failingCall === "read_personal_note_changes"
         ? R.fail(failure.error)
@@ -120,6 +131,7 @@ const defaultReply: FakeReply = {
 
 const defaultReplies: FakeReplies = {
   classification: "meal",
+  photoClassification: "meal",
   classificationUsage: { type: "uncached", inputTokens: 120, outputTokens: 4 },
   reply: defaultReply,
   replyUsage: {

@@ -19,6 +19,10 @@ export type ConversationProvider = {
     body: string;
     recentMeals: readonly ClassificationMeal[];
   }) => R.ResultAsync<ClassificationResult, LlmCallError>;
+  classifyPhotos: (request: {
+    photos: readonly ArrayBuffer[];
+    caption: string | undefined;
+  }) => R.ResultAsync<ClassificationResult, LlmCallError>;
   readPersonalNoteChanges: (request: {
     body: string;
     notes: readonly PersonalNote[];
@@ -26,6 +30,7 @@ export type ConversationProvider = {
   generateReply: (
     request: {
       context: ReplyContext;
+      photos: readonly ArrayBuffer[];
       lookups: ReplyLookups;
       // 渡した文をつなぐと、成功したときの body になる
       onText: (text: string) => void;

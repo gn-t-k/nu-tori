@@ -16,10 +16,13 @@ import { sonnetReplyAnswerSchema } from "./sonnet-reply-output-schema";
 export const generateReplyWithSonnet = (
   client: Anthropic,
   userId: string,
-  { context, lookups, onText }: Parameters<ConversationProvider["generateReply"]>[0],
+  { context, photos, lookups, onText }: Parameters<ConversationProvider["generateReply"]>[0],
   signal: AbortSignal,
 ): GeneratingReply => {
-  const request = { ...createSonnetReplyRequest(context, lookups), metadata: { user_id: userId } };
+  const request = {
+    ...createSonnetReplyRequest({ context, photos }, lookups),
+    metadata: { user_id: userId },
+  };
   const converse = (
     messages: readonly Anthropic.MessageParam[],
     lookupRounds: number,

@@ -8,15 +8,15 @@ import type { MealContents } from "../../../meal/domain/meal-contents";
 import type { MealUserEdit } from "../../../meal/domain/meal-user-edit";
 import type { PersonalNote } from "../../../personal-note/domain/personal-note";
 import type { WeeklyReview } from "../../../weekly-review/domain/weekly-review";
-import type { SentText } from "../../../sent-text/domain/sent-text";
+import type { SentTextRecord } from "../../../sent-text/domain/sent-text-record";
 import type { WeightRecord } from "../../../weight-record/domain/weight-record";
 import type { WeightTrend } from "../../../weight-trend/domain/weight-trend";
 
 export type ReplyContextSource = {
-  sentText: SentText;
+  sentText: SentTextRecord;
   showsMealCorrections: boolean;
   sentTexts: readonly {
-    sentText: SentText;
+    sentText: SentTextRecord;
     replyRequest: { aiUtterance: AiUtterance | undefined } | undefined;
   }[];
   answeredAiUtterance: AiUtterance | undefined;

@@ -3,12 +3,14 @@ import type { DrizzleSqliteDODatabase } from "drizzle-orm/durable-sqlite";
 import { aiUtteranceTables } from "../../ai-utterance/durable-object/ai-utterance-tables";
 import type { RecordId } from "../../domain/record-id";
 import { syncLedgerTables } from "../../durable-object/sync-ledger-tables";
+import { photoConversationTables } from "../../photo-conversation/durable-object/photo-conversation-tables";
 import { replyTables } from "../../reply/durable-object/reply-tables";
 import { sentTextTables } from "../../sent-text/durable-object/sent-text-tables";
 import type { ReplyRequestProgress, SentTextStatusStore } from "../domain/sent-text-status-store";
 
 const { sentTextClassifications, sentTextConversationResends } = sentTextTables;
 const { syncWriteReceipts } = syncLedgerTables;
+const { photoConversationMeals } = photoConversationTables;
 const {
   replyRequests,
   replyRequestHalts,
@@ -37,7 +39,13 @@ export const createSentTextStatusStore = (db: DrizzleSqliteDODatabase): SentText
           ),
         )
         .get() !== undefined;
-    if (resentAsConversation) {
+    const sentPhotosAsConversation =
+      db
+        .select({ mealId: photoConversationMeals.mealId })
+        .from(photoConversationMeals)
+        .where(eq(photoConversationMeals.sentTextId, sentTextId))
+        .get() !== undefined;
+    if (resentAsConversation || sentPhotosAsConversation) {
       return "conversation";
     }
     return db

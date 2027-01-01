@@ -12,7 +12,7 @@ export type MealCaptionPlan =
   | { result: "rejected"; reason: "out_of_range" | "sent_text_already_used" };
 
 export const planMealCaption = (
-  stores: Pick<RecordKindStores, "meal" | "sentText" | "sentTextStatus">,
+  stores: MealCaptionStores,
   caption: SentText,
   classifiedAt: Date,
 ): MealCaptionPlan => {
@@ -42,14 +42,17 @@ export const planMealCaption = (
     : { result: "rejected", reason: "sent_text_already_used" };
 };
 
+type MealCaptionStores = Pick<
+  RecordKindStores,
+  "meal" | "photoConversation" | "sentText" | "sentTextStatus"
+>;
+
 const isSameText = (a: SentText, b: SentText): boolean =>
   a.body === b.body && a.sentAt.getTime() === b.sentAt.getTime() && a.timeZone === b.timeZone;
 
-const isMealCaption = (
-  stores: Pick<RecordKindStores, "meal" | "sentText" | "sentTextStatus">,
-  sentTextId: SentText["id"],
-): boolean =>
-  stores.sentTextStatus.findClassification(sentTextId) === "meal" &&
+const isMealCaption = (stores: MealCaptionStores, sentTextId: SentText["id"]): boolean =>
+  (stores.sentTextStatus.findClassification(sentTextId) === "meal" ||
+    stores.photoConversation.findMealsInEatenOrder(sentTextId).length > 0) &&
   stores.sentText
     .findMealIdsInSentEatenOrder(sentTextId)
     .every((mealId) => stores.meal.find(mealId)?.entryMethod !== "written");

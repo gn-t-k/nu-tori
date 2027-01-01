@@ -88,6 +88,22 @@ const toCapturedEvent = (accountId: string, event: UsageEvent) => {
         provider_error_type: classified.providerErrorType,
       },
     }))
+    .with({ name: "photos_classified" }, (classified) => ({
+      name: classified.name,
+      properties: {
+        result: classified.result,
+        provider_result: classified.providerResult,
+        has_caption: classified.hasCaption,
+        photo_count: classified.photoCount,
+        input_tokens: classified.usage?.inputTokens,
+        output_tokens: classified.usage?.outputTokens,
+        provider_error_type: classified.providerErrorType,
+      },
+    }))
+    .with({ name: "conversation_photos_recorded_as_meal" }, (recorded) => ({
+      name: recorded.name,
+      properties: { meal_count: recorded.mealCount },
+    }))
     .with({ name: "sent_text_classification_skipped" }, (skipped) => ({
       name: skipped.name,
       properties: { reason: skipped.reason },

@@ -5,12 +5,14 @@ export const createMealWrite = (
     id?: string;
     meal?: Record<string, unknown>;
     sentText?: { id: string; body: string } | undefined;
+    showsPhotoConversations?: boolean;
   } = {},
 ): {
   id: string;
   type: "create_meal";
   meal: Record<string, unknown>;
   sentText: { id: string; body: string } | undefined;
+  showsPhotoConversations: boolean | undefined;
 } => {
   const sentAt = Date.now();
   return {
@@ -27,5 +29,6 @@ export const createMealWrite = (
       ...overrides.meal,
     },
     sentText: overrides.sentText,
+    showsPhotoConversations: overrides.showsPhotoConversations,
   };
 };

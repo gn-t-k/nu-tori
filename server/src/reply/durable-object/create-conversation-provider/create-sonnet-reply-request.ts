@@ -4,6 +4,7 @@ import type { ReplyContext } from "../../domain/reply-context";
 import type { ReplyLookups } from "../../domain/reply-lookups";
 import { renderReplyContext } from "../../domain/render-reply-context";
 import { createReplyInstructions } from "./create-reply-instructions";
+import { toPhotoBlocks } from "./to-photo-blocks";
 import { listReplyTools } from "./run-reply-tool";
 import {
   sonnetReplyOutputSchema,
@@ -11,7 +12,7 @@ import {
 } from "./sonnet-reply-output-schema";
 
 export const createSonnetReplyRequest = (
-  context: ReplyContext,
+  { context, photos }: { context: ReplyContext; photos: readonly ArrayBuffer[] },
   lookups: Pick<ReplyLookups, "findShopItems">,
 ): Anthropic.MessageCreateParamsStreaming => ({
   model: "claude-sonnet-5-5",
@@ -34,11 +35,15 @@ export const createSonnetReplyRequest = (
   messages: [
     {
       role: "user",
-      content: renderReplyContext(context).map(({ kind, text }, index, blocks) =>
-        kind === "window" && blocks[index + 1]?.kind !== "window"
-          ? { type: "text", text, cache_control: { type: "ephemeral" } }
-          : { type: "text", text },
-      ),
+      content: [
+        ...renderReplyContext(context).map(
+          ({ kind, text }, index, blocks): Anthropic.TextBlockParam =>
+            kind === "window" && blocks[index + 1]?.kind !== "window"
+              ? { type: "text", text, cache_control: { type: "ephemeral" } }
+              : { type: "text", text },
+        ),
+        ...(photos.length === 0 ? [] : toPhotoBlocks(photos)),
+      ],
     },
   ],
   output_config: {

@@ -122,6 +122,7 @@ describe("食事の同期", () => {
           body: " ご飯は半分残した\n",
           sentAt: write.meal["sentAt"],
           timeZone: write.meal["sentTimeZone"],
+          photos: [],
         },
         status: { sentTextId, classification: "meal", replyStatus: "none" },
       });
@@ -208,7 +209,7 @@ describe("食事の同期", () => {
     });
 
     const linkedTo = (ids: readonly (string | undefined)[]) => ({
-      sentTexts: [{ ...sentText, sentAt, timeZone: "Asia/Tokyo" }],
+      sentTexts: [{ ...sentText, sentAt, timeZone: "Asia/Tokyo", photos: [] }],
       statuses: [{ sentTextId: sentText.id, classification: "meal", replyStatus: "none" }],
       meals: ids.map((id) => ({ id, sentTextId: sentText.id })),
     });

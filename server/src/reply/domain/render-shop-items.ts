@@ -1,5 +1,5 @@
 import { match } from "ts-pattern";
-import type { FoundShopItems, JudgedSize } from "./find-shop-items";
+import type { FoundShopItems, JudgedMenu, JudgedSize } from "./find-shop-items";
 import { formatNumber } from "./format-nutrients";
 
 export const renderShopItems = (found: FoundShopItems): string =>
@@ -10,22 +10,35 @@ export const renderShopItems = (found: FoundShopItems): string =>
       ({ shops }) => `どの店か決まらない。次のどれかを尋ねる: ${shops.join("、")}`,
     )
     .with({ type: "not_on_menu" }, ({ shop }) => `${shop}の公表している表に、その品は無い`)
-    .with({ type: "pending" }, () => "この店の値は調べているところで、まだ分からない")
-    .with({ type: "unavailable" }, () => "この店の値は分からない")
+    .with(
+      { type: "pending" },
+      () => `この店の値は調べているところで、まだ分からない。${answerFromPhoto}`,
+    )
+    .with({ type: "unavailable" }, () => `この店の値は分からない。${answerFromPhoto}`)
     .exhaustive();
 
-const renderFound = ({
-  shop,
-  isStale,
-  selection,
-  items,
-  omittedItemCount,
-  lightItems,
-  lightItemsAddTo,
-}: Found): string =>
-  [
-    `${shop}の品（店が公表している値）。${selectionTexts[selection]}`,
+const answerFromPhoto =
+  "メニューの写真があるなら、店の値が分からないことには触れず、写真の品で答える";
+
+const renderFound = ({ shop, isStale, ...menu }: Found): string =>
+  renderJudgedMenu(menu, [
+    `${shop}の品（店が公表している値）。${selectionTexts[menu.selection]}`,
     ...(isStale ? ["この値は、しばらく確かめ直していない"] : []),
+  ]);
+
+export const renderComparedFoods = (menu: JudgedMenu): string =>
+  [
+    renderJudgedMenu(menu, [selectionTexts[menu.selection]]),
+    "",
+    "見積もった値は「約700 kcal」のように50 kcal きざみで書き、見積もりだと1回だけ添える。",
+  ].join("\n");
+
+const renderJudgedMenu = (
+  { items, omittedItemCount, lightItems, lightItemsAddTo }: JudgedMenu,
+  heading: readonly string[],
+): string =>
+  [
+    ...heading,
     ...items.map(renderItem),
     ...(omittedItemCount === 0 ? [] : [`ほかに ${omittedItemCount}品`]),
     ...(lightItems.length === 0

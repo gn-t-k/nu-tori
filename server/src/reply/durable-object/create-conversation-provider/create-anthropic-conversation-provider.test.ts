@@ -524,6 +524,39 @@ describe("Anthropic の読み分けと返事の提供元", () => {
     });
   });
 
+  describe("写真の読み分け", () => {
+    test("Haiku に写真と添えた文を渡し、答えを返すこと", async () => {
+      const stub = stubAnthropicApi(async () => replyWithText('{"label":"conversation"}'));
+
+      const result = await createAnthropicConversationProvider(
+        stub.client,
+        "account-1",
+      ).classifyPhotos({ photos: [new Uint8Array([1]).buffer], caption: "どれがいいかな？" });
+
+      expect(stub.requests.map(({ body }) => body)).toEqual([
+        expect.objectContaining({
+          model: "claude-haiku-5-5",
+          metadata: { user_id: hashOfAccount1 },
+          messages: [
+            {
+              role: "user",
+              content: [
+                {
+                  type: "image",
+                  source: { type: "base64", media_type: "image/jpeg", data: "AQ==" },
+                },
+                { type: "text", text: '添えた文: "どれがいいかな？"' },
+              ],
+            },
+          ],
+        }),
+      ]);
+      expect(result).toBeSuccess(({ label }) => {
+        expect(label).toBe("conversation");
+      });
+    });
+  });
+
   describe("返事", () => {
     describe("本文と指し示す食事を流して答えたとき", () => {
       let provider: ConversationProvider;
@@ -555,7 +588,7 @@ describe("Anthropic の読み分けと返事の提供元", () => {
 
       test("本文と、指し示す食事と、使ったトークンを返すこと", async () => {
         const result = await provider.generateReply(
-          { context, lookups: noLookups, onText: () => {} },
+          { context, photos: [], lookups: noLookups, onText: () => {} },
           neverEnds(),
         );
 
@@ -578,7 +611,7 @@ describe("Anthropic の読み分けと返事の提供元", () => {
 
       test("Sonnet 5.5 に、記録を調べるツールと、アカウント ID のハッシュを添えて、流す形で頼むこと", async () => {
         await provider.generateReply(
-          { context, lookups: noLookups, onText: () => {} },
+          { context, photos: [], lookups: noLookups, onText: () => {} },
           neverEnds(),
         );
 
@@ -595,6 +628,8 @@ describe("Anthropic の読み分けと返事の提供元", () => {
                 expect.objectContaining({ name: "summarize_nutrients", strict: true }),
                 expect.objectContaining({ name: "read_weight_history", strict: true }),
                 expect.objectContaining({ name: "find_foods", strict: false }),
+                expect.objectContaining({ name: "compare_with_remaining", strict: false }),
+                expect.objectContaining({ name: "view_photos", strict: false }),
               ],
               metadata: { user_id: hashOfAccount1 },
               stream: true,
@@ -608,7 +643,7 @@ describe("Anthropic の読み分けと返事の提供元", () => {
 
       test("店の品を調べられないなら、店のことを指示に書かないこと", async () => {
         await provider.generateReply(
-          { context, lookups: noLookups, onText: () => {} },
+          { context, photos: [], lookups: noLookups, onText: () => {} },
           neverEnds(),
         );
 
@@ -619,19 +654,26 @@ describe("Anthropic の読み分けと返事の提供元", () => {
 
       test("店の品を調べられるなら、そのツールを足し、使いどきを指示に書くこと", async () => {
         await provider.generateReply(
-          { context, lookups: { ...noLookups, findShopItems: failLookingUp }, onText: () => {} },
+          {
+            context,
+            photos: [],
+            lookups: { ...noLookups, findShopItems: failLookingUp },
+            onText: () => {},
+          },
           neverEnds(),
         );
 
         expect(requests[0]?.body).toMatchObject({
           system: [{ text: expect.stringContaining("find_shop_items") }],
-          tools: [{}, {}, {}, {}, {}, { name: "find_shop_items", strict: true }],
+          tools: expect.arrayContaining([
+            expect.objectContaining({ name: "find_shop_items", strict: true }),
+          ]),
         });
       });
 
       test("指示を system に置き、文脈の窓・記録の値・新しい発言の順にユーザーのメッセージで渡し、指示と窓とメッセージの終わりにキャッシュの印を付けること", async () => {
         await provider.generateReply(
-          { context, lookups: noLookups, onText: () => {} },
+          { context, photos: [], lookups: noLookups, onText: () => {} },
           neverEnds(),
         );
 
@@ -673,6 +715,32 @@ describe("Anthropic の読み分けと返事の提供元", () => {
       });
     });
 
+    test("写真の付いた発言なら、発言のあとに写真と、写真の答え方を渡すこと", async () => {
+      const stub = stubAnthropicApi(async () => replyWithText("{}"));
+
+      await createAnthropicConversationProvider(stub.client, "account-1").generateReply(
+        { context, photos: [new Uint8Array([1]).buffer], lookups: noLookups, onText: () => {} },
+        neverEnds(),
+      );
+
+      expect(stub.requests[0]?.body).toMatchObject({
+        messages: [
+          {
+            content: [
+              {},
+              {},
+              {},
+              {},
+              {},
+              { text: expect.stringContaining("お昼は親子丼にしたよ") },
+              { type: "image", source: { media_type: "image/jpeg", data: "AQ==" } },
+              { type: "text", text: expect.stringContaining("写真に無い品や大きさはすすめない") },
+            ],
+          },
+        ],
+      });
+    });
+
     describe("食事の記録を調べてから答えるとき", () => {
       let provider: ConversationProvider;
       let requests: ReturnType<typeof stubAnthropicApi>["requests"];
@@ -692,7 +760,7 @@ describe("Anthropic の読み分けと返事の提供元", () => {
       };
       const generate = (onText: (text: string) => void = () => {}) =>
         provider.generateReply(
-          { context, lookups: { ...noLookups, searchMeals }, onText },
+          { context, photos: [], lookups: { ...noLookups, searchMeals }, onText },
           neverEnds(),
         );
       const readResultOf = async (name: string, input: unknown, lookups: Partial<ReplyLookups>) => {
@@ -701,7 +769,7 @@ describe("Anthropic の読み分けと返事の提供元", () => {
           answer,
         );
         await provider.generateReply(
-          { context, lookups: { ...noLookups, ...lookups }, onText: () => {} },
+          { context, photos: [], lookups: { ...noLookups, ...lookups }, onText: () => {} },
           neverEnds(),
         );
         return requests[1]?.body;
@@ -719,6 +787,34 @@ describe("Anthropic の読み分けと返事の提供元", () => {
       };
       beforeEach(() => {
         searchMeals = vi.fn<ReplyLookups["searchMeals"]>(() => onlyCurry);
+      });
+
+      test("前の写真を見ると、写真をツールの結果に入れること", async () => {
+        const viewPhotos = vi.fn<ReplyLookups["viewPhotos"]>(async () => [
+          new Uint8Array([1]).buffer,
+        ]);
+
+        expect(await readResultOf("view_photos", earlierPhoto, { viewPhotos })).toMatchObject({
+          messages: [
+            {},
+            {},
+            {
+              content: [
+                {
+                  type: "tool_result",
+                  content: [{ type: "image", source: { data: "AQ==" } }, { type: "text" }],
+                },
+              ],
+            },
+          ],
+        });
+        expect(viewPhotos.mock.calls).toEqual([[earlierPhoto]]);
+      });
+
+      test("残っていない写真を見ようとすると、無いと返すこと", async () => {
+        expect(
+          await readResultOf("view_photos", earlierPhoto, { viewPhotos: async () => [] }),
+        ).toMatchObject({ messages: [{}, {}, { content: [{ content: "その写真は無い" }] }] });
       });
 
       test("AI の渡した条件で探し、答えと、全部の呼び出しを足したトークンを返すこと", async () => {
@@ -1173,7 +1269,7 @@ describe("Anthropic の読み分けと返事の提供元", () => {
 
       test("JSON の外側を除き、エスケープを戻した本文のできた分を、できた順に onText に渡すこと", async () => {
         const result = await provider.generateReply(
-          { context, lookups: noLookups, onText: (text) => texts.push(text) },
+          { context, photos: [], lookups: noLookups, onText: (text) => texts.push(text) },
           neverEnds(),
         );
 
@@ -1205,7 +1301,7 @@ describe("Anthropic の読み分けと返事の提供元", () => {
 
       test("読み終えてから、本文をまとめて onText に渡すこと", async () => {
         await provider.generateReply(
-          { context, lookups: noLookups, onText: (text) => texts.push(text) },
+          { context, photos: [], lookups: noLookups, onText: (text) => texts.push(text) },
           neverEnds(),
         );
 
@@ -1237,7 +1333,7 @@ describe("Anthropic の読み分けと返事の提供元", () => {
 
       test("使ったトークンを持つ、読めない応答の失敗で返すこと", async () => {
         const result = await provider.generateReply(
-          { context, lookups: noLookups, onText: () => {} },
+          { context, photos: [], lookups: noLookups, onText: () => {} },
           neverEnds(),
         );
 
@@ -1280,7 +1376,7 @@ describe("Anthropic の読み分けと返事の提供元", () => {
 
       test("使ったトークンを持つ、読めない応答の失敗で返すこと", async () => {
         const result = await provider.generateReply(
-          { context, lookups: noLookups, onText: () => {} },
+          { context, photos: [], lookups: noLookups, onText: () => {} },
           neverEnds(),
         );
 
@@ -1323,7 +1419,7 @@ describe("Anthropic の読み分けと返事の提供元", () => {
 
       test("使ったトークンを持つ、読めない応答の失敗で返すこと", async () => {
         const result = await provider.generateReply(
-          { context, lookups: noLookups, onText: () => {} },
+          { context, photos: [], lookups: noLookups, onText: () => {} },
           neverEnds(),
         );
 
@@ -1354,7 +1450,7 @@ describe("Anthropic の読み分けと返事の提供元", () => {
 
         test("状態コードで見分け、提供元のエラーの種類と応答のエラーを持つ 400 の失敗で返すこと", async () => {
           const result = await provider.generateReply(
-            { context, lookups: noLookups, onText: () => {} },
+            { context, photos: [], lookups: noLookups, onText: () => {} },
             neverEnds(),
           );
 
@@ -1383,7 +1479,7 @@ describe("Anthropic の読み分けと返事の提供元", () => {
 
         test("提供元のエラーの種類を持つ失敗で返すこと", async () => {
           const result = await provider.generateReply(
-            { context, lookups: noLookups, onText: () => {} },
+            { context, photos: [], lookups: noLookups, onText: () => {} },
             neverEnds(),
           );
 
@@ -1405,7 +1501,7 @@ describe("Anthropic の読み分けと返事の提供元", () => {
 
         test("提供元のエラーの種類を持つ失敗で返すこと", async () => {
           const result = await provider.generateReply(
-            { context, lookups: noLookups, onText: () => {} },
+            { context, photos: [], lookups: noLookups, onText: () => {} },
             neverEnds(),
           );
 
@@ -1433,7 +1529,7 @@ describe("Anthropic の読み分けと返事の提供元", () => {
 
         test("提供元のエラーの種類を持つ失敗で返すこと", async () => {
           const result = await provider.generateReply(
-            { context, lookups: noLookups, onText: () => {} },
+            { context, photos: [], lookups: noLookups, onText: () => {} },
             neverEnds(),
           );
 
@@ -1457,7 +1553,7 @@ describe("Anthropic の読み分けと返事の提供元", () => {
 
         test("提供元のエラーの種類を持つ失敗で返すこと", async () => {
           const result = await provider.generateReply(
-            { context, lookups: noLookups, onText: () => {} },
+            { context, photos: [], lookups: noLookups, onText: () => {} },
             neverEnds(),
           );
 
@@ -1481,7 +1577,7 @@ describe("Anthropic の読み分けと返事の提供元", () => {
 
         test("提供元のエラーの種類を持つ失敗で返すこと", async () => {
           const result = await provider.generateReply(
-            { context, lookups: noLookups, onText: () => {} },
+            { context, photos: [], lookups: noLookups, onText: () => {} },
             neverEnds(),
           );
 
@@ -1505,7 +1601,7 @@ describe("Anthropic の読み分けと返事の提供元", () => {
 
         test("時間切れの失敗で返すこと", async () => {
           const result = await provider.generateReply(
-            { context, lookups: noLookups, onText: () => {} },
+            { context, photos: [], lookups: noLookups, onText: () => {} },
             signal,
           );
 
@@ -1528,7 +1624,7 @@ describe("Anthropic の読み分けと返事の提供元", () => {
 
         test("時間切れの失敗で返すこと", async () => {
           const result = await provider.generateReply(
-            { context, lookups: noLookups, onText: () => controller.abort() },
+            { context, photos: [], lookups: noLookups, onText: () => controller.abort() },
             controller.signal,
           );
 
@@ -1564,8 +1660,12 @@ const noLookups: ReplyLookups = {
   summarizeNutrients: failLookingUp,
   readWeightHistory: failLookingUp,
   findFoods: failLookingUp,
+  compareWithRemaining: failLookingUp,
+  viewPhotos: failLookingUp,
   findShopItems: undefined,
 };
+
+const earlierPhoto = { photoIds: [generateRecordId()], mealEatenAts: [] };
 
 const banana = { words: "バナナ 生", edibleGrams: 100 };
 
@@ -1613,7 +1713,7 @@ const mealId = recordIdSchema.parse("00000000-0000-4000-8000-000000000004");
 
 const context: ReplyContext = {
   window: [
-    { type: "user_utterance", at: "2026-10-10T07:00", body: "朝ごはん何がいい？" },
+    { type: "user_utterance", at: "2026-10-10T07:00", body: "朝ごはん何がいい？", photoIds: [] },
     { type: "ai_utterance", at: "2026-10-10T07:00", body: "たんぱく質を足しましょう" },
     {
       type: "meal_recorded",
@@ -1663,7 +1763,7 @@ const context: ReplyContext = {
     correctableMeals: undefined,
     userEditedMeals: [],
   },
-  newUtterance: { at: "2026-10-10T13:00", body: "お昼は親子丼にしたよ" },
+  newUtterance: { at: "2026-10-10T13:00", body: "お昼は親子丼にしたよ", photoIds: [] },
 };
 
 const readRequestBody = async (
@@ -1682,6 +1782,7 @@ const readRequestBody = async (
         ...context,
         structuredValues: { ...context.structuredValues, correctableMeals },
       },
+      photos: [],
       lookups: noLookups,
       onText: () => {},
     },
@@ -1707,7 +1808,7 @@ const answerWith = (answered: { corrections?: unknown; repeatedMeals?: unknown }
     ),
   );
   return createAnthropicConversationProvider(stub.client, "account-1").generateReply(
-    { context, lookups: noLookups, onText: () => {} },
+    { context, photos: [], lookups: noLookups, onText: () => {} },
     neverEnds(),
   );
 };

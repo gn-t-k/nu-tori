@@ -1,12 +1,14 @@
 import { match } from "ts-pattern";
 import { remembersFromConversation } from "../../account-settings/domain/remembers-from-conversation";
 import { isTimeZoneName } from "../../domain/is-time-zone-name";
-import type { RecordId } from "../../domain/record-id";
+import { generateRecordId, type RecordId } from "../../domain/record-id";
 import type { RecordKindStores } from "../../domain/record-kind-stores";
 import type { CurrentRecord } from "../../domain/sync-ledger/current-record";
 import type { RecordChangeTarget } from "../../domain/sync-ledger/record-change-target";
 import type { RecordKind, WriteDecision } from "../../domain/sync-ledger/record-kind";
 import { rejectWrite } from "../../domain/sync-ledger/reject-write";
+import { scheduleMealEstimation } from "../../estimation/domain/schedule-meal-estimation";
+import type { Meal } from "../../meal/domain/meal";
 import { isPhotoMealEntryMethod } from "../../meal/domain/meal-entry-method";
 import {
   type MealDeletionChangeType,
@@ -18,13 +20,15 @@ import { createReplyRequest } from "../../reply/domain/create-reply-request";
 import type { ReplyRequest } from "../../reply/domain/reply-request";
 import { computeSentTextReplyStatus } from "../../sent-text-status/domain/compute-sent-text-reply-status";
 import { isAcceptableSentTextBody } from "./is-acceptable-sent-text-body";
+import { readSentTextRecord } from "./read-sent-text-record";
 import type { SentText } from "./sent-text";
+import type { SentTextRecord } from "./sent-text-record";
 import { type SentTextWrite, sentTextWriteTypes } from "./sent-text-write";
 
 export const createSentTextKind = (
   stores: SentTextKindStores,
   request: SyncRequestContext,
-): RecordKind<"sent_text", SentTextWrite, SentText, AddedRecordType> => ({
+): RecordKind<"sent_text", SentTextWrite, SentTextRecord, AddedRecordType> => ({
   name: "sent_text",
   writes: {
     isWrite: (write): write is SentTextWrite => sentTextWriteTypes.includes(write.type),
@@ -37,13 +41,21 @@ export const createSentTextKind = (
         .with({ type: "resend_sent_text" }, ({ sentTextId }) =>
           decideResend(stores, sentTextId, request),
         )
+        .with({ type: "record_photo_conversation_as_meal" }, ({ sentTextId }) =>
+          decideRecordPhotosAsMeal(stores, sentTextId, request),
+        )
         .exhaustive(),
   },
   follows: undefined,
   whenGone: "never",
-  readCurrent: (recordId): CurrentRecord<SentText> => {
+  readCurrent: (recordId): CurrentRecord<SentTextRecord> => {
     const sentText = stores.sentText.find(recordId);
-    return sentText === undefined ? { status: "absent" } : { status: "value", value: sentText };
+    return sentText === undefined
+      ? { status: "absent" }
+      : {
+          status: "value",
+          value: readSentTextRecord(stores, sentText),
+        };
   },
 });
 
@@ -52,7 +64,14 @@ type AddedRecordType = "sent_text_status" | "meal" | MealDeletionChangeType;
 type SentTextKindStores = MealDeletionStores &
   Pick<
     RecordKindStores,
-    "sentText" | "sentTextStatus" | "writeReplyEvents" | "personalNoteReading" | "accountSettings"
+    | "accountSettings"
+    | "estimationSchedule"
+    | "mealPhoto"
+    | "personalNoteReading"
+    | "sentText"
+    | "sentTextStatus"
+    | "writeEstimationEvents"
+    | "writeReplyEvents"
   >;
 
 const decideCreate = (
@@ -184,6 +203,52 @@ const decideResend = (
       },
     }))
     .exhaustive();
+};
+
+const decideRecordPhotosAsMeal = (
+  stores: SentTextKindStores,
+  sentTextId: RecordId,
+  request: SyncRequestContext,
+): WriteDecision<AddedRecordType> => {
+  const sentText = stores.sentText.find(sentTextId);
+  const sentMeals = stores.photoConversation.findMealsInEatenOrder(sentTextId);
+  if (sentText === undefined || sentMeals.length === 0) {
+    return rejectWrite("record_as_meal", sentTextId, "record_not_found");
+  }
+  const meals = sentMeals
+    .filter(({ photoIds }) =>
+      photoIds.every((photoId) => stores.mealPhoto.findMealIdOfPhoto(photoId) === undefined),
+    )
+    .map((sentMeal): Meal => ({
+      ...sentMeal,
+      id: generateRecordId(),
+      sentAt: sentText.sentAt,
+      sentTimeZone: sentText.timeZone,
+      sentTextId: sentText.body === "" ? undefined : sentTextId,
+    }));
+  if (meals.length === 0) {
+    return { result: "unchanged", writeKind: "record_as_meal", recordId: sentTextId };
+  }
+  return {
+    result: "applied",
+    writeKind: "record_as_meal",
+    recordId: sentTextId,
+    addedChanges: meals.flatMap(({ id }) => [
+      { recordType: "meal" as const, recordId: id },
+      { recordType: "meal_estimation_status" as const, recordId: id },
+    ]),
+    usageEvents: [{ name: "conversation_photos_recorded_as_meal", mealCount: meals.length }],
+    commit: (_receiptId, addChange) => {
+      for (const meal of meals) {
+        stores.meal.insert(meal);
+      }
+      stores.writeEstimationEvents(addChange, (writes) => {
+        for (const meal of meals) {
+          scheduleMealEstimation(stores, writes, meal, request.receivedAt, request.timeZone);
+        }
+      });
+    },
+  };
 };
 
 const writeReplyRequest = (

@@ -4,7 +4,7 @@ import { recordIdSchema } from "../../domain/record-id";
 import type { SyncWrite } from "../../domain/sync-write";
 import type { HttpRecordKind } from "../../http/sync-routes/http-record-kind";
 import { writeIdSchema } from "../../http/sync-routes/write-id-schema";
-import type { SentText } from "../domain/sent-text";
+import type { SentTextRecord } from "../domain/sent-text-record";
 import { timestampSchema } from "../../http/sync-routes/timestamp-schema";
 
 const sentTextRecordSchema = z
@@ -13,6 +13,9 @@ const sentTextRecordSchema = z
     body: z.string(),
     sentAt: z.number().int().openapi({ description: "UNIX 時刻のミリ秒（UTC）" }),
     timeZone: z.string().openapi({ example: "Asia/Tokyo" }),
+    photos: z.array(z.object({ id: z.string() })).openapi({
+      description: "会話と読み分けた写真の並び順。写真だけを送った会話では、body が空になる",
+    }),
   })
   .openapi({
     description: "kind が sent_text の変更の record。送った文章は消えない",
@@ -66,14 +69,26 @@ const resendSentTextWriteSchema = z
   })
   .openapi("ResendSentTextWrite");
 
+const recordPhotoConversationAsMealWriteSchema = z
+  .object({
+    id: writeIdSchema,
+    type: z.literal("record_photo_conversation_as_meal"),
+    sentTextId: recordIdSchema.meta({
+      description:
+        "会話と読み分けた写真の付いた送った文章。その写真を、撮った時刻の食事として記録する。文章と返事は残る。写真の食事がもうあれば、何も足さない",
+    }),
+  })
+  .openapi("RecordPhotoConversationAsMealWrite");
+
 const sentTextWriteSchemas = [
   createSentTextWriteSchema,
   resendSentTextAsConversationWriteSchema,
   resendSentTextWriteSchema,
+  recordPhotoConversationAsMealWriteSchema,
 ] as const;
 
 export const sentTextHttpKind: HttpRecordKind<
-  SentText,
+  SentTextRecord,
   (typeof sentTextWriteSchemas)[number],
   typeof sentTextRecordSchema
 > = {
@@ -106,6 +121,11 @@ export const sentTextHttpKind: HttpRecordKind<
           type: "resend_sent_text",
           sentTextId,
         }))
+        .with({ type: "record_photo_conversation_as_meal" }, ({ id, sentTextId }): SyncWrite => ({
+          id,
+          type: "record_photo_conversation_as_meal",
+          sentTextId,
+        }))
         .exhaustive(),
   },
   recordSchema: sentTextRecordSchema,
@@ -114,5 +134,6 @@ export const sentTextHttpKind: HttpRecordKind<
     body: value.body,
     sentAt: value.sentAt.getTime(),
     timeZone: value.timeZone,
+    photos: value.photoIds.map((id) => ({ id })),
   }),
 };

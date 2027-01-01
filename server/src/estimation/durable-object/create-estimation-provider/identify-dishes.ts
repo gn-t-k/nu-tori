@@ -3,6 +3,7 @@ import { R } from "@praha/byethrow";
 import { match } from "ts-pattern";
 import { z } from "zod";
 import nutrients from "../../../../../shared/nutrients.json";
+import { toImageBlock } from "../../../durable-object/anthropic/to-image-block";
 import type {
   DishToReestimate,
   EstimationProvider,
@@ -35,14 +36,7 @@ export const identifyDishes = async (
   const call = {
     system: asksShopItem ? `${system}\n\n${shopItemSection("料理の名前")}` : system,
     content: [
-      ...request.photos.map((photo): Anthropic.ImageBlockParam => ({
-        type: "image",
-        source: {
-          type: "base64",
-          media_type: "image/jpeg",
-          data: Buffer.from(photo).toString("base64"),
-        },
-      })),
+      ...request.photos.map(toImageBlock),
       {
         type: "text" as const,
         text: [

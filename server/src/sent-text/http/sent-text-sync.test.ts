@@ -89,6 +89,7 @@ describe("送った文章の同期", () => {
             body: "昼に親子丼を食べた",
             sentAt: 1_791_000_000_000,
             timeZone: "Asia/Tokyo",
+            photos: [],
           },
         },
         {

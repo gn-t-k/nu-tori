@@ -46,7 +46,11 @@ export const assembleReplyContext = (source: ReplyContextSource): ReplyContext =
       },
       toWallClock,
     ),
-    newUtterance: { at: toWallClock(sentText.sentAt), body: sentText.body },
+    newUtterance: {
+      at: toWallClock(sentText.sentAt),
+      body: sentText.body,
+      photoIds: sentText.photoIds,
+    },
   };
 };
 
@@ -82,7 +86,15 @@ const assembleWindow = (
       const at = other.sentAt;
       const aiUtterance = replyRequest?.aiUtterance;
       return [
-        { at, entry: { type: "user_utterance", at: toWallClock(at), body: other.body } as const },
+        {
+          at,
+          entry: {
+            type: "user_utterance",
+            at: toWallClock(at),
+            body: other.body,
+            photoIds: other.photoIds,
+          } as const,
+        },
         ...(aiUtterance === undefined
           ? []
           : [

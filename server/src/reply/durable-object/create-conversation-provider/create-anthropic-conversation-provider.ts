@@ -2,6 +2,8 @@ import type Anthropic from "@anthropic-ai/sdk";
 import { computeSha256Hex } from "../../../domain/compute-sha256-hex";
 import type { ConversationProvider } from "../../domain/conversation-provider";
 import { classifyWithHaiku } from "./classify-with-haiku";
+import { createHaikuClassificationRequest } from "./create-haiku-classification-request";
+import { createHaikuPhotoClassificationRequest } from "./create-haiku-photo-classification-request";
 import { generateReplyWithSonnet } from "./generate-reply-with-sonnet";
 import { readPersonalNoteChangesWithHaiku } from "./read-personal-note-changes-with-haiku";
 
@@ -13,7 +15,10 @@ export const createAnthropicConversationProvider = (
   // 提供元の濫用の検知に使う識別子。アカウント ID は元に戻せない形（SHA-256）にして渡す
   const userId = computeSha256Hex(accountId);
   return {
-    classifySentText: async (request) => classifyWithHaiku(client, await userId, request),
+    classifySentText: async (request) =>
+      classifyWithHaiku(client, await userId, createHaikuClassificationRequest(request)),
+    classifyPhotos: async (request) =>
+      classifyWithHaiku(client, await userId, createHaikuPhotoClassificationRequest(request)),
     readPersonalNoteChanges: async (request) =>
       readPersonalNoteChangesWithHaiku(client, await userId, request),
     generateReply: async (request, signal) =>

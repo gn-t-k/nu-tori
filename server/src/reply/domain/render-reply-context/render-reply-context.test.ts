@@ -14,7 +14,12 @@ describe("返事に渡す文脈の文", () => {
     mealId = recordIdSchema.parse("00000000-0000-4000-8000-000000000004");
     context = {
       window: [
-        { type: "user_utterance", at: "2026-10-10T07:00", body: "朝ごはん何がいい？" },
+        {
+          type: "user_utterance",
+          at: "2026-10-10T07:00",
+          body: "朝ごはん何がいい？",
+          photoIds: [],
+        },
         { type: "ai_utterance", at: "2026-10-10T07:00", body: "たんぱく質を足しましょう" },
         { type: "weight_recorded", at: "2026-10-10T07:50", weightKg: 72.4 },
         {
@@ -76,7 +81,7 @@ describe("返事に渡す文脈の文", () => {
         correctableMeals: undefined,
         userEditedMeals: [],
       },
-      newUtterance: { at: "2026-10-10T13:00", body: "このあと何を食べたらいい？" },
+      newUtterance: { at: "2026-10-10T13:00", body: "このあと何を食べたらいい？", photoIds: [] },
     };
   });
 
@@ -101,7 +106,7 @@ describe("返事に渡す文脈の文", () => {
         ...context,
         window: [
           ...context.window,
-          { type: "user_utterance", at: "2026-10-10T12:50", body: "足りてる？" },
+          { type: "user_utterance", at: "2026-10-10T12:50", body: "足りてる？", photoIds: [] },
         ],
       });
 

@@ -49,7 +49,12 @@ export class MealPhotoReceiptFailedError extends ErrorFactory({
 
 type MealPhotoReceiptStores = Pick<
   RecordKindStores,
-  "estimationSchedule" | "latestTimeZone" | "meal" | "mealEstimationStatus" | "mealPhoto"
+  | "estimationSchedule"
+  | "latestTimeZone"
+  | "meal"
+  | "mealEstimationStatus"
+  | "mealPhoto"
+  | "photoConversation"
 >;
 
 const exceedsLimit = (store: MealPhotoStore, photoId: RecordId, receivedAt: Date): boolean => {
