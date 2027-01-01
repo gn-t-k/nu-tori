@@ -13,6 +13,7 @@ public struct RejectedSentTextLine: Hashable, Sendable {
         case send
         case resendAsConversation
         case resend
+        case recordAsMeal
     }
 
     public enum Placement: Equatable, Sendable {
@@ -23,7 +24,7 @@ public struct RejectedSentTextLine: Hashable, Sendable {
     public var placement: Placement {
         switch subject {
         case .send: .insteadOfBubble
-        case .resendAsConversation, .resend: .belowBubble
+        case .resendAsConversation, .resend, .recordAsMeal: .belowBubble
         }
     }
 
@@ -37,6 +38,8 @@ public struct RejectedSentTextLine: Hashable, Sendable {
             return "会話として送り直せませんでした。"
         case .resend:
             return "送り直せませんでした。"
+        case .recordAsMeal:
+            return "食事として記録できませんでした。"
         }
     }
 

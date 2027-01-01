@@ -18,7 +18,7 @@ final class ShowTodayWidgetOnHomeUITests: XCTestCase {
         XCUIDevice.shared.press(.home)
         XCTAssertTrue(springboard.wait(for: .runningForeground, timeout: 5))
         let rings = springboard.descendants(matching: .any).matching(
-            NSPredicate(format: "label == %@ AND value CONTAINS %@", "今日の1日の丸", "あと"))
+            NSPredicate(format: "label == %@ AND value CONTAINS %@", "今日の残り", "あと"))
         let ringCountFromEarlierTests = rings.count
         springboard.addTodayWidget(.small)
         XCTAssertTrue(

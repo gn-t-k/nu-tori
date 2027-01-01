@@ -15,6 +15,7 @@ import { missingMealQuestionTables } from "../missing-meal-question/durable-obje
 import { noticeTables } from "../notice/durable-object/notice-tables";
 import { personalNoteTables } from "../personal-note/durable-object/personal-note-tables";
 import { personalNoteReadingTables } from "../personal-note-reading/durable-object/personal-note-reading-tables";
+import { photoConversationTables } from "../photo-conversation/durable-object/photo-conversation-tables";
 import { replyTables } from "../reply/durable-object/reply-tables";
 import { sentTextTables } from "../sent-text/durable-object/sent-text-tables";
 import { subscriptionTables } from "../subscription/durable-object/subscription-tables";
@@ -42,6 +43,7 @@ export const durableObjectTables = {
   ...noticeTables,
   ...usualWeighingTimeTables,
   ...sentTextTables,
+  ...photoConversationTables,
   ...replyTables,
   ...aiUtteranceTables,
   ...correctedDishSnapshotTables,

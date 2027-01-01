@@ -355,14 +355,17 @@ struct PendingWriteEntryTests {
                     write: .resendAsConversation(sentTextId: sentText.id)),
                 PendingSentTextWrite(
                     enqueuedAt: SyncEngine.fixtureNow, write: .resend(sentTextId: sentText.id)),
+                PendingSentTextWrite(
+                    enqueuedAt: SyncEngine.fixtureNow,
+                    write: .recordAsMeal(sentTextId: sentText.id)),
             ]
         }
 
-        @Test("作る・会話として送り直す・送り直すのどれも、送った文章の種類の名前で入り、同じ書き込みとして読み戻せること")
+        @Test("作る・会話として送り直す・送り直す・食事として記録するのどれも、送った文章の種類の名前で入り、同じ書き込みとして読み戻せること")
         func roundTripsSentTextWrites() throws {
             let entries = try writes.map { try $0.entry() }
 
-            #expect(entries.map(\.kind) == [.sentText, .sentText, .sentText])
+            #expect(entries.map(\.kind) == [.sentText, .sentText, .sentText, .sentText])
             #expect(try entries.map { try PendingSentTextWrite(entry: $0) } == writes)
         }
     }

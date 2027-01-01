@@ -3,6 +3,7 @@ import type { LlmAttemptConclusion } from "../../domain/llm-attempt-conclusion";
 import type { RecordChangeWriter } from "../../domain/record-change-writer";
 import type { RecordKindStores } from "../../domain/record-kind-stores";
 import type { UsageEvent } from "../../domain/usage-event";
+import type { MealPhotoArchive } from "../../meal/domain/meal-photo-archive";
 import { type BegunReplyAttempt, beginReplyAttempts } from "./begin-reply-attempts";
 import type { ReplyWatchers } from "./create-reply-watchers";
 import type { ConversationProvider } from "./conversation-provider";
@@ -18,6 +19,7 @@ export const advanceReplies = async (
   deps: {
     provider: ConversationProvider;
     listShopMenu: ListShopMenu | undefined;
+    archive: MealPhotoArchive;
     armAlarm: () => Promise<void>;
     watchers: ReplyWatchers;
   },

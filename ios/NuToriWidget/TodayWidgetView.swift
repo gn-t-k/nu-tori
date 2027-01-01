@@ -4,181 +4,269 @@ import SwiftUI
 import WidgetKit
 
 struct TodayWidgetView: View {
-    let ring: TodayGlance.Ring
+    let day: TodayGlance.Day
 
     var body: some View {
         content
+            .dynamicTypeSize(...DynamicTypeSize.xLarge)
             .containerBackground(for: .widget) {
-                Color(.systemBackground)
+                Color(.systemIndigo).opacity(OwnRecordCard.tintOpacity)
+                    .background(Color(.secondarySystemGroupedBackground))
             }
             .widgetURL(URL(string: "nu-tori://today"))
     }
 
     @Environment(\.widgetFamily) private var family
+    @Environment(\.widgetContentMargins) private var margins
+    @Environment(\.widgetRenderingMode) private var renderingMode
+    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.showsWidgetContainerBackground) private var showsContainerBackground
 
     @ViewBuilder private var content: some View {
         switch family {
         case .accessoryCircular:
-            circular
+            glance { TodayCircularView(day: day) }
+        case .accessoryRectangular:
+            glance { TodayRectangularView(day: day) }
         case .systemMedium:
-            HStack(spacing: 16) {
-                glance
-                    .frame(maxWidth: .infinity)
-                VStack(spacing: 12) {
-                    startButton(StartCameraIntent()) {
-                        Label("撮る", systemImage: "camera")
+            card {
+                glance {
+                    HStack(spacing: 8) {
+                        figureText(day.remainder, numberFont: .title2)
+                        Spacer(minLength: 0)
+                        weightNotice
+                        gull
                     }
-                    startButton(StartWeightEntryIntent()) {
-                        Label {
-                            Text("体重")
-                        } icon: {
-                            weightScale
+                }
+            } figures: {
+                VStack(spacing: 0) {
+                    macroColumns
+                        .accessibilityHidden(true)
+                    Spacer(minLength: 4)
+                    HStack(spacing: 12) {
+                        startButton(StartCameraIntent(), isMain: true) {
+                            Label("撮る", image: "MealPhotoSymbol")
+                        }
+                        startButton(StartWeightEntryIntent(), isMain: false) {
+                            Label("体重", image: "WeightScaleSymbol")
                         }
                     }
                 }
-                .frame(maxWidth: .infinity)
             }
         case .systemSmall:
-            glance
+            small
         // swiftlint:disable:next no_default_in_switch - WidgetFamily は WidgetKit の型で、置けない大きさも case に並ぶ
         default:
-            glance
+            small
         }
     }
 
-    private var glance: some View {
-        VStack(spacing: 8) {
-            ringWithCenter(diameter: 100, lineWidth: 10)
-            if !ring.hasWeightRecord {
-                Label {
-                    Text("体重 未記録")
-                } icon: {
-                    weightScale
+    private var small: some View {
+        glance {
+            card {
+                VStack(alignment: .leading, spacing: 0) {
+                    HStack(spacing: 4) {
+                        Text(day.remainder.lead ?? " ")
+                            .font(.footnote)
+                        Spacer(minLength: 0)
+                        if day.hasWeightRecord { gull } else { weightNotice }
+                    }
+                    figureText(day.remainder.withoutLead, numberFont: .title)
                 }
+            } figures: {
+                macroRows
+                    .frame(maxHeight: .infinity)
+            }
+        }
+    }
+
+    private func card(
+        @ViewBuilder header: () -> some View, @ViewBuilder figures: () -> some View
+    ) -> some View {
+        VStack(spacing: 0) {
+            header()
+                .foregroundStyle(isPainted ? Color.white : Color.primary)
+                .padding(.horizontal, margins.leading)
+                .padding(.top, 10)
+                .padding(.bottom, 6)
+                .frame(maxWidth: .infinity)
+                .background(isPainted ? Color(.systemIndigo) : .clear)
+            figures()
+                .padding(.horizontal, margins.leading)
+                .padding(.top, 6)
+                .padding(.bottom, 12)
+                .frame(maxHeight: .infinity)
+        }
+    }
+
+    private var isPainted: Bool {
+        renderingMode == .fullColor && showsContainerBackground
+    }
+
+    private func figureText(_ figure: EatenAgainstGuide.Remainder, numberFont: Font) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 4) {
+            if let lead = figure.lead {
+                Text(lead)
+            }
+            Text(figure.number)
+                .font(numberFont)
+                .fontWeight(.semibold)
+                .monospacedDigit()
+            Text(figure.unit)
+        }
+        .font(.subheadline)
+        .lineLimit(1)
+        .minimumScaleFactor(0.7)
+    }
+
+    @ViewBuilder private var weightNotice: some View {
+        if !day.hasWeightRecord {
+            Label("未記録", image: "WeightScaleSymbol")
+                .labelStyle(TightLabelStyle())
                 .font(.caption2)
-                .foregroundStyle(.secondary)
-            }
+                .lineLimit(1)
         }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("今日の1日の丸")
-        .accessibilityValue(accessibilityValue)
     }
 
-    private var circular: some View {
-        ZStack {
-            AccessoryWidgetBackground()
-            GeometryReader { proxy in
-                DayRingView(
-                    arcs: ring.arcs, exceedsDailyGuide: ring.exceedsDailyGuide,
-                    diameter: min(proxy.size.width, proxy.size.height), lineWidth: 5,
-                    background: .clear)
+    private var gull: some View {
+        let visibleSize = CGSize(width: 30, height: 9)
+        let canvasSide: CGFloat = 38
+        return Image("AppMark")
+            .resizable()
+            .scaledToFit()
+            .frame(width: canvasSide, height: canvasSide)
+            .frame(width: visibleSize.width, height: visibleSize.height)
+    }
+
+    @ViewBuilder private var macroRows: some View {
+        if let macros = day.macros {
+            ViewThatFits(in: .horizontal) {
+                macroRows(of: macros, maxBarWidth: .infinity)
+                macroRows(of: macros, maxBarWidth: 28)
             }
-            VStack(spacing: 0) {
-                if let lead = ring.remainder.lead {
-                    Text(lead)
-                        .font(.caption2)
+            .font(.caption)
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+
+    private func macroRows(of macros: TodayGlance.Macros, maxBarWidth: CGFloat) -> some View {
+        Grid(alignment: .leading, horizontalSpacing: 6, verticalSpacing: 3) {
+            ForEach(PFC.allCases, id: \.self) { pfc in
+                let macro = pfc.macro(in: macros)
+                GridRow {
+                    Text(pfc.letter)
+                        .fontWeight(.semibold)
+                    if let bar = macro.bar {
+                        IntakeBarView(bar, of: pfc, in: renderingMode)
+                            .frame(minWidth: 28, maxWidth: maxBarWidth)
+                    }
+                    macroText(macro.figure, after: nil)
+                        .layoutPriority(maxBarWidth == .infinity ? 1 : 0)
+                        .gridColumnAlignment(macro.bar == nil ? .leading : .trailing)
                 }
-                Text(ring.remainder.number)
-                    .font(.headline)
-                    .monospacedDigit()
-                    .minimumScaleFactor(0.5)
             }
-            .padding(8)
         }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("今日の1日の丸")
-        .accessibilityValue(accessibilityValue)
     }
 
-    private func ringWithCenter(diameter: CGFloat, lineWidth: CGFloat) -> some View {
-        DayRingView(
-            arcs: ring.arcs, exceedsDailyGuide: ring.exceedsDailyGuide, diameter: diameter,
-            lineWidth: lineWidth, background: Color(.systemBackground)
-        )
-        .overlay {
-            VStack(spacing: 0) {
-                if let lead = ring.remainder.lead {
-                    Text(lead)
-                        .font(.caption2)
-                        .foregroundStyle(.secondary)
+    @ViewBuilder private var macroColumns: some View {
+        if let macros = day.macros {
+            HStack(spacing: 12) {
+                ForEach(PFC.allCases, id: \.self) { pfc in
+                    let macro = pfc.macro(in: macros)
+                    VStack(alignment: .leading, spacing: 2) {
+                        macroText(macro.figure, after: pfc.letter)
+                        if let bar = macro.bar {
+                            IntakeBarView(bar, of: pfc, in: renderingMode)
+                        }
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
                 }
-                Text(ring.remainder.number)
-                    .font(.title3)
-                    .fontWeight(.semibold)
-                    .monospacedDigit()
-                    .minimumScaleFactor(0.6)
-                Text(ring.remainder.unit)
-                    .font(.caption2)
-                    .foregroundStyle(.secondary)
             }
-            .lineLimit(1)
-            .padding(lineWidth * 1.5)
+            .font(.footnote)
         }
     }
 
-    private func startButton<I: AppIntent>(_ intent: I, @ViewBuilder label: () -> some View)
+    private func macroText(_ figure: EatenAgainstGuide.Remainder, after letter: String?)
         -> some View
     {
-        Button(intent: intent) {
+        let number = Text(figure.number)
+            .fontWeight(.semibold)
+            .foregroundStyle(Color.primary)
+        let words = [letter, figure.lead].compactMap(\.self).map { "\($0) " }.joined()
+        return Text("\(words)\(number) \(figure.unit)")
+            .foregroundStyle(.secondary)
+            .monospacedDigit()
+            .lineLimit(1)
+            .minimumScaleFactor(0.7)
+    }
+
+    private func startButton<I: AppIntent>(
+        _ intent: I, isMain: Bool, @ViewBuilder label: () -> some View
+    ) -> some View {
+        let isFilled = isMain && renderingMode == .fullColor
+        let isOnLightCard = renderingMode == .fullColor && colorScheme == .light
+        let plainGround =
+            isOnLightCard ? Color(.secondarySystemGroupedBackground) : Color(.systemFill)
+        return Button(intent: intent) {
             label()
                 .font(.headline)
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
                 .frame(maxWidth: .infinity, minHeight: 44)
-                .foregroundStyle(.tint)
-                .background(Color(.tertiarySystemFill), in: Capsule())
+                .foregroundStyle(isOnLightCard && !isMain ? Color(.systemIndigo) : .white)
+                .background(
+                    isFilled ? Color(.systemIndigo) : plainGround, in: Capsule())
         }
         .buttonStyle(.plain)
     }
 
-    private var weightScale: some View {
-        Image("WeightScale")
-            .resizable()
-            .scaledToFit()
-            .frame(width: 14, height: 14)
+    private func glance(@ViewBuilder _ content: () -> some View) -> some View {
+        content()
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("今日の残り")
+            .accessibilityValue(accessibilityValue)
     }
 
     private var accessibilityValue: String {
-        let remainder = ring.remainder
-        return [
-            [remainder.lead, remainder.number, remainder.unit].compactMap(\.self).joined(
-                separator: " "),
-            ring.hasWeightRecord ? "体重の記録あり" : "体重の記録なし",
-        ].joined(separator: "、")
+        let macros = day.macros.map { macros in
+            PFC.allCases.map { "\($0.name) \($0.macro(in: macros).figure.spoken)" }
+        }
+        return
+            ([day.remainder.spoken] + (macros ?? []) + [
+                day.hasWeightRecord ? "体重の記録あり" : "体重の記録なし"
+            ]).joined(separator: "、")
     }
 }
 
-#if DEBUG
-    #Preview("小", as: .systemSmall) {
-        TodayWidget()
-    } timeline: {
-        TodayEntry(
-            date: .now,
-            ring: TodayGlance.Ring(
-                arcs: DayRing.Arcs(protein: 0.1, fat: 0.225, carbohydrate: 0.175),
-                exceedsDailyGuide: false, remainingKilocalories: 925, eatenKilocalories: nil,
-                hasWeightRecord: true))
-    }
+extension EatenAgainstGuide.Remainder {
+    fileprivate var withoutLead: Self { Self(lead: nil, number: number, unit: unit) }
 
-    #Preview("中", as: .systemMedium) {
-        TodayWidget()
-    } timeline: {
-        TodayEntry(
-            date: .now,
-            ring: TodayGlance.Ring(
-                arcs: DayRing.Arcs(protein: 0.1, fat: 0.225, carbohydrate: 0.175),
-                exceedsDailyGuide: false, remainingKilocalories: 925, eatenKilocalories: nil,
-                hasWeightRecord: false))
+    fileprivate var spoken: String {
+        [lead, number, unit].compactMap(\.self).joined(separator: " ")
     }
+}
 
-    #Preview("ロック画面", as: .accessoryCircular) {
-        TodayWidget()
-    } timeline: {
-        TodayEntry(
-            date: .now,
-            ring: TodayGlance.Ring(
-                arcs: DayRing.Arcs(protein: 0.1, fat: 0.225, carbohydrate: 0.175),
-                exceedsDailyGuide: false, remainingKilocalories: 925, eatenKilocalories: nil,
-                hasWeightRecord: true))
+extension IntakeBarView {
+    init(
+        _ bar: TodayGlance.Bar, of pfc: PFC, in renderingMode: WidgetRenderingMode,
+        height: CGFloat = 8
+    ) {
+        self.init(
+            segments: [
+                Segment(
+                    color: renderingMode == .fullColor ? pfc.color : .primary,
+                    eatenFraction: bar.eatenFraction, addedFraction: 0)
+            ],
+            guideFraction: bar.guideFraction, height: height,
+            guideMark: renderingMode == .fullColor ? .line : .gap)
     }
-#endif
+}
+
+private struct TightLabelStyle: LabelStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        HStack(spacing: 2) {
+            configuration.icon
+            configuration.title
+        }
+    }
+}

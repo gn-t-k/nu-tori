@@ -21,7 +21,8 @@ struct CachedSentTextCacheTests {
         let question = SentText(
             id: UUID(), body: "たんぱく質は足りてる？\n今週の分で",
             sentAt: Date(timeIntervalSince1970: 1_790_050_200.75),
-            timeZone: try #require(TimeZone(identifier: "America/New_York")))
+            timeZone: try #require(TimeZone(identifier: "America/New_York")),
+            photoIds: [UUID(), UUID()])
         try cache.upsert(breakfast)
         try cache.upsert(question)
         try cache.context.save()

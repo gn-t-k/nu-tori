@@ -5,7 +5,7 @@ import UIKit
 
 struct MealPhotosLoading: ViewModifier {
     let photoIds: [UUID]
-    let state: MealCardState
+    let state: MealCardState?
     @Binding var images: [UUID: UIImage]
     let loadPhoto: (_ photoId: UUID) async -> UIImage?
 
@@ -21,6 +21,6 @@ struct MealPhotosLoading: ViewModifier {
 
     private struct Request: Equatable {
         let photoIds: [UUID]
-        let state: MealCardState
+        let state: MealCardState?
     }
 }

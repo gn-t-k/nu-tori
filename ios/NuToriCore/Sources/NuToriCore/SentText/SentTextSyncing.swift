@@ -24,6 +24,9 @@ public struct SentTextSyncing: CacheApplying, RecordKindWrites {
             return .resendSentTextAsConversation(writeId: pending.writeId, sentTextId: sentTextId)
         case .resend(let sentTextId):
             return .resendSentText(writeId: pending.writeId, sentTextId: sentTextId)
+        case .recordAsMeal(let sentTextId):
+            return .recordPhotoConversationAsMeal(
+                writeId: pending.writeId, sentTextId: sentTextId)
         }
     }
 
@@ -51,7 +54,7 @@ public struct SentTextSyncing: CacheApplying, RecordKindWrites {
         case (.create(let sentText), .absent):
             return KindRejection(
                 rejectedWrite: rejected(sentText, .send), removingChanges: removing)
-        case (.resendAsConversation, .absent), (.resend, .absent):
+        case (.resendAsConversation, .absent), (.resend, .absent), (.recordAsMeal, .absent):
             return KindRejection(rejectedWrite: nil, removingChanges: removing)
         case (.resendAsConversation, .value(let change)):
             return KindRejection(
@@ -65,9 +68,16 @@ public struct SentTextSyncing: CacheApplying, RecordKindWrites {
                     rejected($0, .resend)
                 },
                 removingChanges: [])
+        case (.recordAsMeal, .value(let change)):
+            return KindRejection(
+                rejectedWrite: self.current(from: [change]).sentTexts.first.map {
+                    rejected($0, .recordAsMeal)
+                },
+                removingChanges: [])
         case (.create, .value), (.create, .deleted), (.create, nil),
             (.resendAsConversation, .deleted),
-            (.resendAsConversation, nil), (.resend, .deleted), (.resend, nil):
+            (.resendAsConversation, nil), (.resend, .deleted), (.resend, nil),
+            (.recordAsMeal, .deleted), (.recordAsMeal, nil):
             return KindRejection.none
         }
     }
@@ -106,6 +116,10 @@ public struct SentTextSyncing: CacheApplying, RecordKindWrites {
         SyncBoxResult(enqueuing: [try write.entry()])
     }
 
+    public func recordingAsMeal(enqueuing write: PendingSentTextWrite) throws -> SyncBoxResult {
+        SyncBoxResult(enqueuing: [try write.entry()])
+    }
+
     public func apply(_ changes: [SyncChange], to cache: any KeyedRecordCache<SentText, UUID>)
         throws
     {
@@ -140,7 +154,7 @@ extension SyncedSentText {
     init(_ sentText: SentText) {
         self.init(
             id: sentText.id, body: sentText.body, sentAt: sentText.sentAt,
-            timeZone: sentText.timeZone)
+            timeZone: sentText.timeZone, photoIds: sentText.photoIds)
     }
 }
 
@@ -148,6 +162,6 @@ extension SentText {
     init(_ sentText: SyncedSentText) {
         self.init(
             id: sentText.id, body: sentText.body, sentAt: sentText.sentAt,
-            timeZone: sentText.timeZone)
+            timeZone: sentText.timeZone, photoIds: sentText.photoIds)
     }
 }

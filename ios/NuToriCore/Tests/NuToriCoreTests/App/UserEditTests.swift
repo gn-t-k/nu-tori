@@ -154,6 +154,13 @@ struct UserEditTests {
                 #expect(sendText.healthExport == .none)
             }
 
+            @Test("写真の付いた会話を食事として記録しても、推定が届くまでは栄養が無いので、書き出さないこと")
+            func skipsRecordingPhotoConversation() {
+                #expect(
+                    UserEdit.recordPhotoConversationAsMeal(sentTextId: UUID()).healthExport
+                        == .none)
+            }
+
             @Test("返事を作り直させても、書き出さないこと")
             func skipsReplyResend() {
                 #expect(resendReply.healthExport == .none)

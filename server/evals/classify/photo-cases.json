@@ -1,0 +1,47 @@
+[
+  { "vars": { "boundary": "photo_menu", "expected": "chat", "photo": "calorieMenu", "text": "" } },
+  {
+    "vars": {
+      "boundary": "photo_menu",
+      "expected": "chat",
+      "photo": "calorieMenu",
+      "text": "どれがいいかな？"
+    }
+  },
+  {
+    "vars": { "boundary": "photo_menu", "expected": "chat", "photo": "blackboardMenu", "text": "" }
+  },
+  {
+    "vars": {
+      "boundary": "photo_menu",
+      "expected": "chat",
+      "photo": "blackboardMenu",
+      "text": "あと一品頼むなら？"
+    }
+  },
+  {
+    "vars": {
+      "boundary": "photo_will_eat",
+      "expected": "chat",
+      "photo": "oyakodon",
+      "text": "これ食べても大丈夫かな？"
+    }
+  },
+  { "vars": { "boundary": "photo_ate", "expected": "meal", "photo": "oyakodon", "text": "" } },
+  {
+    "vars": {
+      "boundary": "photo_ate",
+      "expected": "meal",
+      "photo": "oyakodon",
+      "text": "ご飯は半分残した"
+    }
+  },
+  {
+    "vars": {
+      "boundary": "photo_ate",
+      "expected": "meal",
+      "photo": "oyakodon",
+      "text": "食べた。カロリー高かったかな？"
+    }
+  }
+]

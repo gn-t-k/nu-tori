@@ -33,6 +33,9 @@
             case resendRejected
             case haltedBySubscription
             case oneMealWhileSubscriptionExpired
+            case photoConversation
+            case photoConversationWithoutText
+            case photoConversationUndelivered
 
             var bubble: SentTextBubble {
                 switch self {
@@ -82,6 +85,14 @@
                     SentTextBubble(
                         sentText: Self.sentText, meals: [],
                         replyLine: .halted(.subscriptionExpired), rejectedLine: nil)
+                case .photoConversation, .photoConversationUndelivered:
+                    SentTextBubble(
+                        sentText: Self.photoQuestion("どれがいいかな？", photoCount: 1), meals: [],
+                        replyLine: nil, rejectedLine: nil)
+                case .photoConversationWithoutText:
+                    SentTextBubble(
+                        sentText: Self.photoQuestion("", photoCount: 3), meals: [],
+                        replyLine: .reading, rejectedLine: nil)
                 case .resendRejected:
                     SentTextBubble(
                         sentText: Self.sentText, meals: [], replyLine: .failed(.retriesExhausted),
@@ -96,8 +107,9 @@
                 case .undelivered, .reading, .replied, .oneMeal, .oneMealUndelivered,
                     .photoMeal,
                     .mealsAtDifferentTimes, .failedRetriesExhausted, .failedBadRequest, .halted,
-                    .resendRejected:
-                    .available(resend: { _ in }, resendAsConversation: {})
+                    .resendRejected, .photoConversation, .photoConversationWithoutText,
+                    .photoConversationUndelivered:
+                    .available(resend: { _ in }, resendAsConversation: {}, recordAsMeal: {})
                 }
             }
 
@@ -109,11 +121,17 @@
             }
 
             var isUndelivered: Bool {
-                self == .undelivered
+                self == .undelivered || self == .photoConversationUndelivered
             }
 
             var isMealUndelivered: Bool {
                 self == .oneMealUndelivered
+            }
+
+            private static func photoQuestion(_ body: String, photoCount: Int) -> SentText {
+                SentText(
+                    id: UUID(), body: body, sentAt: sentText.sentAt, timeZone: sentText.timeZone,
+                    photoIds: (0..<photoCount).map { _ in UUID() })
             }
 
             private static let captionText = SentText.sample(

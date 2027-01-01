@@ -8,6 +8,7 @@ nonisolated final class CachedSentText {
     var body: String
     var sentAt: Date
     var timeZoneIdentifier: String
+    var photoIds: [UUID] = []
 
     init(_ sentText: SentText) {
         sentTextId = sentText.id
@@ -21,11 +22,13 @@ nonisolated final class CachedSentText {
         body = sentText.body
         sentAt = sentText.sentAt
         timeZoneIdentifier = sentText.timeZone.identifier
+        photoIds = sentText.photoIds
     }
 
     func sentText() -> SentText? {
         TimeZone(identifier: timeZoneIdentifier).map {
-            SentText(id: sentTextId, body: body, sentAt: sentAt, timeZone: $0)
+            SentText(
+                id: sentTextId, body: body, sentAt: sentAt, timeZone: $0, photoIds: photoIds)
         }
     }
 }

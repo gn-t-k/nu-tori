@@ -20,11 +20,11 @@ import type { dishScreenSupplementaryNutrientNames } from "./dish-screen-supplem
 export type ReplyContext = {
   window: readonly ReplyContextWindowEntry[];
   structuredValues: ReplyContextStructuredValues;
-  newUtterance: { at: string; body: string };
+  newUtterance: { at: string; body: string; photoIds: readonly RecordId[] };
 };
 
 export type ReplyContextWindowEntry =
-  | { type: "user_utterance"; at: string; body: string }
+  | { type: "user_utterance"; at: string; body: string; photoIds: readonly RecordId[] }
   | { type: "ai_utterance"; at: string; body: string }
   | {
       type: "meal_recorded";

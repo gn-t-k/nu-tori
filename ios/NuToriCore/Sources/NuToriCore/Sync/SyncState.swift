@@ -19,7 +19,7 @@ public struct SyncState: Sendable, Equatable {
     public let awaitedHistory: AwaitedHistory?
     public let completeFrom: String?
 
-    public static let currentReadingVersion = 2
+    public static let currentReadingVersion = 3
 
     public init(
         afterSequence: Int,

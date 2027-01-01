@@ -1,6 +1,6 @@
 # 送った文章と返事
 
-ユーザーが入力欄に書いて送った文章は、読み分けで食事か会話になる。会話なら返事が作られ、送った端末は見守る要求で本文が流れてくるのを読み、ほかの端末は取りに行く要求で返事を受け取る。返事を作れなかった文章は送り直せ、食事と読み分けられた文章は会話として送り直せる。
+ユーザーが入力欄に書いて送った文章は、読み分けで食事か会話になる。会話なら返事が作られ、送った端末は見守る要求で本文が流れてくるのを読み、ほかの端末は取りに行く要求で返事を受け取る。写真も、添えた文と一緒に読み分けられ、会話なら写真を見て返事が作られる。返事を作れなかった文章は送り直せ、食事と読み分けられた文章は会話として送り直せる。
 
 ## Sub-features
 
@@ -21,12 +21,17 @@
 - `reply-remove-meal` 「食べてないよ」と書くと、写した食事はすぐ、推定した食事は確かめてから、返事と一緒に消える
 - `reply-referenced-meals` 返事が指し示す食事が、返事と一緒に届く
 - `reply-app-guide` アプリの使い方を尋ねると、押す場所を案内する
+- `photo-conversation` 会話と読み分けた写真に、返事が届く
+- `photo-earlier` 前に送った写真のことを尋ねると、その写真を見て答える
+- `record-conversation-photos` 会話の写真を「食事として記録」すると、元の時刻の食事ができて推定される
 - `reply-resend` 返事を作れなかった文章を送り直す
 - `reply-resend-as-conversation` 食事と読み分けられた文章を、会話として送り直す
 
 ## How to get to it (user POV)
 
 - 入力欄に書いて送る。端末は `create_sent_text` を送り、続けて `GET /v1/sent-texts/{sentTextId}/reply-stream` をつなぐ
+- 入力欄で写真を選び、「どれがいいかな？」と書いて（または書かずに）送る。端末は、`showsPhotoConversations` を付けた `create_meal`（文は `sentText`）と写真の控えを送る
+- 写真の付いた吹き出しの「食事として記録」。端末は `record_photo_conversation_as_meal` を送る
 - ほかの端末で開く。`GET /v1/sync/changes` で `sent_text_status` と返事を取りに行く
 - 返事を作れなかった文章の「送り直す」。端末は `resend_sent_text` を送る
 - 食事になった文章の「会話として送り直す」。端末は `resend_sent_text_as_conversation` を送る
@@ -60,12 +65,18 @@ Preconditions:
 - **元に戻す。** 「書いて直す。」の返事は、`mealCorrectionsUndo` が `available`。`$D push "$run" reply "[{\"type\":\"undo_meal_corrections\",\"aiUtteranceId\":\"<ai_utterance の id>\"}]"` を送ると、直した `dish` が消え、同じ `mealId` に、直す前と同じ名前・量・材料の `dish` が新しい ID で届き、`mealCorrectionsUndo` が `undone` になる。もう一度送っても `applied` で、料理は増えない。「<料理の名前>は食べてない」（`dish_deletion`）でも同じ
 - **アプリで直してから伝える。** 食事の文章の推定ができたあとに、材料の1つに `update_ingredient` で別の量を送り、続けて「実際食べたくらいの量に調整した」を送る。返事が、直した料理か材料と今の量を挙げるか、直したことを受け止め、どの食事の何を直すかを尋ねない
 - **直したあとに変える。** 「書いて直す。」のあと、`mealCorrections` に並ぶ料理のどれにも、材料の1つに `$D push "$run" reply "[{\"type\":\"update_ingredient\",\"ingredientId\":\"<材料の id>\",\"quantity\":<別の量>}]"` を送る。返事の変更がもう一度届き、どの料理も変え終わると `mealCorrectionsUndo` が `unavailable` になる（変えていない料理があるあいだは `available` で、元に戻すとその料理だけが戻る）。`unavailable` になったあとに `undo_meal_corrections` を送ると、`applied` で、料理は変わらず、返事が `unavailable` のまま届き直す
+- **写真を見せて相談する。** `m=$($D uuid); p=$($D uuid); t=$($D uuid)` として、`$D push "$run" reply "[{\"type\":\"create_meal\",\"showsPhotoConversations\":true,\"meal\":{\"id\":\"$m\",\"eatenAt\":$(date +%s)000,\"eatenAtUtcOffsetSeconds\":32400,\"entryMethod\":\"picked\",\"photos\":[{\"id\":\"$p\"}],\"sentAt\":$(date +%s)000,\"sentTimeZone\":\"Asia/Tokyo\"},\"sentText\":{\"id\":\"$t\",\"body\":\"どれがいいかな？\"}}]"` と、[食事の記録と推定](./meal-estimation.md) の「撮っておいた写真。」のとおりに `server/evals/photos/calorie-menu.jpg` の控えを送る。`$m` の変更が `meal_deletion` になり、`$t` の `sent_text` の `photos` に `$p` が付き、`classification` が `conversation` になって、写真の品を挙げた返事が届く。返事は「記録しました」と言わない
+- **写真だけで相談する。** 「写真を見せて相談する。」と同じ書き込みを、`sentText` を付けずに新しい ID で送る。本文が空の `sent_text` が1つできて、`photos` に写真が付き、返事が届く
+- **食べた料理の写真を送る。** 同じ書き込みを、`server/e2e/photos/oyakodon.jpg` の控えで、`sentText` の本文を「ご飯は半分残した」にして送る。食事のまま推定され、`classification` が `meal`。「写真を見せて相談する。」の書き込みから `showsPhotoConversations` を外して送ったときも、食事のまま推定される
+- **前の写真のことを尋ねる。** 「写真を見せて相談する。」の返事のあとに「サラダだと何があったっけ？」を送る。返事が、写真にある「蒸し鶏のサラダ」と「コブサラダ」を挙げる
+- **会話の写真を食事として記録する。** `$D push "$run" reply "[{\"type\":\"record_photo_conversation_as_meal\",\"sentTextId\":\"$t\"}]"` を送る。`applied` で、`eatenAt` と `photos` が `$m` と同じ、新しい ID の `meal` が1つでき、推定が始まる。`$t` の `photos` と返事は残る。もう一度送っても `meal` は増えない。その `meal` を `delete_meal` で消しても、`GET /v1/meal-photos/$p` は 200 を返す
 - **会話として送り直す。** `classification` が `meal` になってから（読み分けの前に送ると `rejected`（`not_classified_as_meal`）になる）、食事になった文章に `$D push "$run" reply "[{\"type\":\"resend_sent_text_as_conversation\",\"sentTextId\":\"$t\"}]"` を送る。`applied` で、その文章の食事が消え、返事が作られる
 - **送り直す。** `replyStatus` が `failed` か `halted` の文章に `$D push "$run" reply "[{\"type\":\"resend_sent_text\",\"sentTextId\":\"$t\"}]"` を送る。`applied` で、`replyStatus` が `awaiting` に戻り、返事が作られる。止まった理由が残っているあいだは、また同じ理由で `halted` になる（`daily_limit` なら、送り直しもその日の回数に数えるので、同じ日のうちは止まる）
 - **止まった文章を送り直す。** `$D sign-in "$run" rexp --as-of "$(date -u -d '-60 days' +%FT%TZ)"` のアカウント（無料体験の終わったアカウント）で、セッションの名前を `rexp` にして「送る」と「見守る」を回す。見守る要求が `reply_halted`（`subscription_expired`）で閉じる。`$D pull "$run" rexp | jq -c --arg t "$t" '[.[] | select(.kind=="sent_text_status" and .record.sentTextId==$t) | {sequence, replyStatus: .record.replyStatus}] | last'` で `sequence` を控えてから、`$D push "$run" rexp "[{\"type\":\"resend_sent_text\",\"sentTextId\":\"$t\"}]"` を送る。`applied` で、同じ読み方の `sequence` が控えより進み、`replyStatus` はまた `halted`（いったん `awaiting` に戻り、また止まった）。鍵が無い回でも同じ
 
 ## Gotchas
 
+- 写真の読み分けの呼び出しが失敗すると、写真は食事になる（文章は会話になる）。鍵の無い回では、写真の相談を確かめられない
 - 読み分けの呼び出しが失敗すると、文章は会話になる。鍵の無い回でも `classification` が `conversation` になるので、それを読み分けが動いた証拠にしない。鍵の無い回で確かめられるのは、送った文章が届き、送った文章の状態ができるまで
 - 無料体験の終わったアカウントと、読み分けが 24 時間の上限に達したあとの文章は、食事の文面でも `meal` にならない
 - 鍵の無い回の見守る要求は、返事ができないので閉じない。`--timeout` を付けて送る。切れると 1 で終わり、それまでに届いた分を出して `requests.log` に残す

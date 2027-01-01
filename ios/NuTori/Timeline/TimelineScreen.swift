@@ -932,6 +932,12 @@ struct TimelineScreen: View {
                             sentTextId: bubble.sentText.id,
                             deletedMealCount: bubble.meals.count))
                 }
+            },
+            recordAsMeal: {
+                viewport.textResent()
+                Task {
+                    await commit(.recordPhotoConversationAsMeal(sentTextId: bubble.sentText.id))
+                }
             })
     }
 

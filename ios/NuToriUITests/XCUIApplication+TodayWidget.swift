@@ -33,7 +33,7 @@ extension XCUIApplication {
         let appCell = staticTexts["nu-tori"]
         XCTAssertTrue(appCell.waitForExistence(timeout: 10), debugDescription)
         appCell.tap()
-        let preview = buttons["nu-tori, 今日の1日の丸"]
+        let preview = buttons["nu-tori, 今日の残り"]
         XCTAssertTrue(preview.waitForExistence(timeout: 10), debugDescription)
         switch size {
         case .small: break

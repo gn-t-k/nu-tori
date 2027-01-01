@@ -9,6 +9,7 @@ export type MealWrite = { id: RecordId } & (
       type: "create_meal";
       meal: Omit<Meal, "entryMethod" | "sentTextId"> & { entryMethod: string };
       sentText: Pick<SentText, "id" | "body"> | undefined;
+      showsPhotoConversations: boolean;
     }
   | {
       type: "create_usual_dish_meal";

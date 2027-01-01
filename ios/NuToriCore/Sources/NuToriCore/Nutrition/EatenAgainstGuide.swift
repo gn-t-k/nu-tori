@@ -31,7 +31,7 @@ public struct EatenAgainstGuide: Hashable, Sendable {
         eaten.value.map { Int($0.rounded()) }
     }
 
-    public struct Remainder: Hashable, Sendable {
+    public struct Remainder: Codable, Hashable, Sendable {
         public let lead: String?
         public let number: String
         public let unit: String

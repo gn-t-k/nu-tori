@@ -103,6 +103,7 @@ type ClassificationStores = Pick<
   | "meal"
   | "mealEstimationStatus"
   | "mealPhoto"
+  | "photoConversation"
   | "sentText"
   | "sentTextStatus"
   | "subscriptionStatus"

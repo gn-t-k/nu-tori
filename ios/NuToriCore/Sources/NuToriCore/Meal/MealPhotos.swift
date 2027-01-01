@@ -74,6 +74,24 @@ public actor MealPhotos: BackgroundTransferStore {
         removeFolders(ofMeal: mealId)
     }
 
+    public func carry(toOwners photoIdsByOwnerId: [UUID: [UUID]]) {
+        let missing = photoIdsByOwnerId.flatMap { ownerId, photoIds in
+            photoIds.map { MealPhotoUpload(mealId: ownerId, photoId: $0) }
+        }.filter { photo in
+            ![originalFile(of: photo), fetchedFile(of: photo)].contains(where: Self.exists)
+        }
+        guard !missing.isEmpty else { return }
+        let originals = Self.filesByPhotoId(in: folders.originals)
+        let fetched = Self.filesByPhotoId(in: folders.fetched)
+        for photo in missing {
+            if let held = originals[photo.photoId], let data = try? Data(contentsOf: held) {
+                try? write(data, to: originalFile(of: photo))
+            } else if let held = fetched[photo.photoId], let data = try? Data(contentsOf: held) {
+                try? write(data, to: fetchedFile(of: photo))
+            }
+        }
+    }
+
     public func resendPendingUploads() async {
         let inFlight = await uploader.uploadsInFlight()
         for upload in pendingUploads() where !inFlight.contains(upload) {
@@ -194,17 +212,22 @@ public actor MealPhotos: BackgroundTransferStore {
         return file
     }
 
+    private static func filesByPhotoId(in folder: URL) -> [UUID: URL] {
+        Dictionary(
+            contents(of: folder).flatMap(contents).compactMap { file in
+                UUID(uuidString: file.deletingPathExtension().lastPathComponent).map { ($0, file) }
+            }, uniquingKeysWith: { first, _ in first })
+    }
+
+    private static func contents(of folder: URL) -> [URL] {
+        (try? FileManager.default.contentsOfDirectory(
+            at: folder, includingPropertiesForKeys: nil)) ?? []
+    }
+
     private func pendingUploads() -> [MealPhotoUpload] {
-        let manager = FileManager.default
-        let mealFolders =
-            (try? manager.contentsOfDirectory(
-                at: folders.uploads, includingPropertiesForKeys: nil)) ?? []
-        return mealFolders.flatMap { mealFolder -> [MealPhotoUpload] in
+        Self.contents(of: folders.uploads).flatMap { mealFolder -> [MealPhotoUpload] in
             guard let mealId = UUID(uuidString: mealFolder.lastPathComponent) else { return [] }
-            let files =
-                (try? manager.contentsOfDirectory(at: mealFolder, includingPropertiesForKeys: nil))
-                ?? []
-            return files.compactMap { file in
+            return Self.contents(of: mealFolder).compactMap { file in
                 UUID(uuidString: file.deletingPathExtension().lastPathComponent).map {
                     MealPhotoUpload(mealId: mealId, photoId: $0)
                 }
