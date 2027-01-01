@@ -254,17 +254,12 @@ public actor SyncEngine {
     }
 
     private func carryPhotos(in changes: [SyncChange]) async {
-        let meals = MealSyncing().current(from: changes)
-        for sentText in SentTextSyncing().current(from: changes).sentTexts {
-            for mealId in meals.removedMealIds {
-                await mealPhotos.carry(sentText.photoIds, from: mealId, to: sentText.id)
-            }
-        }
-        for meal in meals.meals {
-            if let sentTextId = meal.sentTextId {
-                await mealPhotos.carry(meal.photoIds, from: sentTextId, to: meal.id)
-            }
-        }
+        let sentTexts = SentTextSyncing().current(from: changes).sentTexts
+        let meals = MealSyncing().current(from: changes).meals
+        await mealPhotos.carry(
+            toOwners: Dictionary(
+                sentTexts.map { ($0.id, $0.photoIds) } + meals.map { ($0.id, $0.photoIds) },
+                uniquingKeysWith: { first, _ in first }))
     }
 
     private enum Round {

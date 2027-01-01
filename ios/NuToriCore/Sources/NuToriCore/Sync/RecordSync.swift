@@ -342,11 +342,6 @@ public actor RecordSync {
         Task { try? await followPersonalNoteReading() }
     }
 
-    private func awaitsReplies() async -> Bool {
-        guard let engine = await engineIfSignedIn() else { return false }
-        return (try? await engine.sentTextsAwaitingResponse().isEmpty) == false
-    }
-
     private func followPersonalNoteReading() async throws {
         let followUp = PersonalNoteReadingFollowUp(
             repliedAt: clock.monotonicNow(), cache: store, now: clock.monotonicNow,
@@ -369,9 +364,7 @@ public actor RecordSync {
         Task {
             try? await followUp.run { try await self.sync() }
             // 推定を待っていた写真が、会話と読み分けられて返事を待っていることがある
-            if await awaitsReplies() {
-                await followAwaitedReplies(sentAt: clock.monotonicNow())
-            }
+            Task { await followAwaitedReplies(sentAt: startedAt) }
             try? await followMealFeedback()
         }
     }

@@ -68,9 +68,17 @@ extension Timeline {
             undelivered: UndeliveredRecords
         ) {
             let sentTextIds = Set(conversation.sentTexts.map(\.id))
+            // 文の無い写真の会話から記録した食事は、送った文章の ID を持たずに届く
+            let sentTextIdsByPhotoId = Dictionary(
+                conversation.sentTexts.flatMap { sentText in
+                    sentText.photoIds.map { ($0, sentText.id) }
+                }, uniquingKeysWith: { first, _ in first })
             var joinedMeals: [UUID: [MealCard]] = [:]
             for card in cardsByMealId.values {
-                guard let sentTextId = card.meal.sentTextId, sentTextIds.contains(sentTextId)
+                guard
+                    let sentTextId = card.meal.sentTextId
+                        ?? card.meal.photoIds.lazy.compactMap({ sentTextIdsByPhotoId[$0] }).first,
+                    sentTextIds.contains(sentTextId)
                 else { continue }
                 joinedMeals[sentTextId, default: []].append(card)
             }

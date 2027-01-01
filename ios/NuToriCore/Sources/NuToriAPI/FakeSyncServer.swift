@@ -519,13 +519,13 @@
             }
 
             private mutating func recordPhotoConversationAsMeal(_ sentTextId: UUID) {
-                let isRecorded = entries.values.contains {
-                    guard case .meal(let meal) = $0.change else { return false }
-                    return meal.entryMethod.sentTextId == sentTextId
-                }
-                guard let sentText = sentText(id: sentTextId), !sentText.photoIds.isEmpty,
-                    !isRecorded
-                else { return }
+                let recordedPhotoIds = Set(
+                    entries.values.flatMap { entry -> [UUID] in
+                        if case .meal(let meal) = entry.change { meal.photoIds } else { [] }
+                    })
+                guard let sentText = sentText(id: sentTextId) else { return }
+                let photoIds = sentText.photoIds.filter { !recordedPhotoIds.contains($0) }
+                guard !photoIds.isEmpty else { return }
                 let mealId = UUID()
                 mealIdsRecordedFromConversation.insert(mealId)
                 put(
@@ -535,8 +535,9 @@
                             eatenUtcOffsetSeconds: sentText.timeZone.secondsFromGMT(
                                 for: sentText.sentAt),
                             sentAt: sentText.sentAt, sentTimeZone: sentText.timeZone,
-                            entryMethod: .picked(sentTextId: sentTextId),
-                            photoIds: sentText.photoIds)))
+                            entryMethod: .picked(
+                                sentTextId: sentText.body.isEmpty ? nil : sentTextId),
+                            photoIds: photoIds)))
                 put(.mealEstimationStatus(.init(mealId: mealId, status: .estimating)))
             }
 

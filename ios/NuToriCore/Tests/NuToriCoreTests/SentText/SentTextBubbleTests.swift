@@ -27,7 +27,7 @@ struct SentTextBubbleTests {
         let meal = MealCard(
             meal: try .fixture(
                 eatenAt: "2026-09-22T12:10:00+09:00", sentAt: "2026-09-22T12:11:00+09:00",
-                entry: .picked(sentTextId: sentText.id)),
+                entry: .picked(sentTextId: sentText.id), photoIds: photoIds),
             status: .estimating, recordedOnThisDevice: false)
         let bubble = SentTextBubble(
             sentText: sentText, meals: [meal], replyLine: nil, rejectedLine: nil)
@@ -35,6 +35,20 @@ struct SentTextBubbleTests {
         #expect(bubble.photos == .none)
         #expect(!bubble.offersMealRecording)
         #expect(!bubble.offersConversationResend)
+    }
+
+    @Test("一部の写真だけが食事になっていれば、残りの写真と、食事として記録する操作を出すこと")
+    func showsUnrecordedPhotos() throws {
+        let meal = MealCard(
+            meal: try .fixture(
+                eatenAt: "2026-09-22T12:10:00+09:00", sentAt: "2026-09-22T12:11:00+09:00",
+                entry: .picked(sentTextId: sentText.id), photoIds: [photoIds[0], photoIds[1]]),
+            status: .estimating, recordedOnThisDevice: false)
+        let bubble = SentTextBubble(
+            sentText: sentText, meals: [meal], replyLine: nil, rejectedLine: nil)
+
+        #expect(bubble.photos == .single(photoIds[2]))
+        #expect(bubble.offersMealRecording)
     }
 
     @Test("写真の無い文章には、食事として記録する操作を出さないこと")

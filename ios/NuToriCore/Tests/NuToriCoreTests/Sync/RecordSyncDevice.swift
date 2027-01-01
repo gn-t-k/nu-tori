@@ -19,6 +19,9 @@ struct RecordSyncDevice {
         clock: SteppingClock, server: FakeSyncServerProbe, goals: [Goal],
         stateBeforeUpdate: (afterSequence: Int, readableKinds: Set<RecordKindName>)? = nil,
         mealPhotos suppliedMealPhotos: MealPhotos? = nil,
+        watchReply: (
+            @Sendable (_ sentTextId: UUID) async throws -> NuToriAPIClient.WatchReplyResult
+        )? = nil,
         importHealthChanges: @escaping @Sendable () async -> Bool = { false }
     ) throws {
         let kinds = RecordKindRegistry<RecordCacheMock>.ok()
@@ -78,7 +81,7 @@ struct RecordSyncDevice {
             },
             clock: RecordSyncClock(
                 now: { now }, timeZone: { tokyo }, monotonicNow: clock.now, wait: clock.wait),
-            watchReply: { try await client.watchReply(sentTextId: $0) },
+            watchReply: watchReply ?? { try await client.watchReply(sentTextId: $0) },
             reflection: reflection,
             accountSession: AccountDevice(
                 log: CallLog(),
