@@ -246,7 +246,7 @@ const scenes: Record<AppStoreScreenshot["scene"], Scene> = {
           { x: 0, y: 0, width: 1320, height: 900 },
           { left: 70, top: 680, width: 1180, radius: 100 },
         ),
-        label("残りだけの小さいサイズも", 1640),
+        label("小さいサイズも", 1640),
         cutScreen(
           screens["widget-small"],
           { x: 99, y: 287, width: 519, height: 519 },

@@ -9,9 +9,11 @@ final class ShowTodayWidgetMediumOnHomeUITests: XCTestCase {
         try await super.setUp()
         continueAfterFailure = false
         app = .launched(
-            account: .signedIn, api: .weeklyReview, healthLatestKilograms: nil,
+            account: .signedIn, api: .listingSampleForWidget, healthLatestKilograms: nil,
             now: .at(Date()), timeZone: "Asia/Tokyo")
-        XCTAssertTrue(app.buttons["composer-weight"].waitForExistence(timeout: 5))
+        let intake = app.buttons["today-intake"]
+        XCTAssertTrue(intake.waitForExistence(timeout: 10))
+        XCTAssertTrue(waitUntil(intake, matches: "label CONTAINS %@", "あと 1,095 kcal"))
     }
 
     func test_ホームに中のウィジェットを置くと撮ると体重のボタンが出ること() {
@@ -21,6 +23,11 @@ final class ShowTodayWidgetMediumOnHomeUITests: XCTestCase {
         XCTAssertTrue(
             springboard.buttons["撮る"].waitForExistence(timeout: 10), springboard.debugDescription)
         XCTAssertTrue(springboard.buttons["体重"].waitForExistence(timeout: 5))
+        let remainder = springboard.descendants(matching: .any).matching(
+            NSPredicate(
+                format: "label == %@ AND value CONTAINS %@", "今日の残り", "あと 1,095 kcal")
+        ).firstMatch
+        XCTAssertTrue(remainder.waitForExistence(timeout: 10), springboard.debugDescription)
         attachScreenshot(of: springboard, named: "ホーム画面の中のウィジェット")
         springboard.buttons["体重"].tap()
         XCTAssertTrue(app.otherElements["weight-entry-sheet"].waitForExistence(timeout: 10))

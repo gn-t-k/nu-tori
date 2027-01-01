@@ -9,16 +9,18 @@ final class ShowTodayWidgetOnHomeUITests: XCTestCase {
         try await super.setUp()
         continueAfterFailure = false
         app = .launched(
-            account: .signedIn, api: .weeklyReview, healthLatestKilograms: nil,
+            account: .signedIn, api: .listingSampleForWidget, healthLatestKilograms: nil,
             now: .at(Date()), timeZone: "Asia/Tokyo")
-        XCTAssertTrue(app.buttons["composer-weight"].waitForExistence(timeout: 5))
+        let intake = app.buttons["today-intake"]
+        XCTAssertTrue(intake.waitForExistence(timeout: 10))
+        XCTAssertTrue(waitUntil(intake, matches: "label CONTAINS %@", "あと 1,095 kcal"))
     }
 
     func test_ホームに小のウィジェットを置くと今日の残りが出ること() {
         XCUIDevice.shared.press(.home)
         XCTAssertTrue(springboard.wait(for: .runningForeground, timeout: 5))
         let rings = springboard.descendants(matching: .any).matching(
-            NSPredicate(format: "label == %@ AND value CONTAINS %@", "今日の残り", "あと"))
+            NSPredicate(format: "label == %@ AND value CONTAINS %@", "今日の残り", "あと 1,095 kcal"))
         let ringCountFromEarlierTests = rings.count
         springboard.addTodayWidget(.small)
         XCTAssertTrue(

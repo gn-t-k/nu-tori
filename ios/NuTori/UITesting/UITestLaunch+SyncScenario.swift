@@ -148,6 +148,8 @@
                 return listingSampleScenario(.waitsForCorrection, weighedToday: false)
             case .listingSampleBeforeGoal:
                 return listingSampleBeforeGoalScenario()
+            case .listingSampleForWidget:
+                return listingSampleForWidgetScenario()
             case .accountDeletionRateLimited:
                 return .init(records: [], startedOn: today, accountDeletion: .rateLimited)
             }
