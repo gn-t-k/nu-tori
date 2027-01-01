@@ -74,6 +74,7 @@ describe("返事に渡す文脈の文", () => {
         goal: undefined,
         personalNotes: [],
         correctableMeals: undefined,
+        userEditedMeals: [],
       },
       newUtterance: { at: "2026-10-10T13:00", body: "このあと何を食べたらいい？" },
     };
@@ -121,6 +122,42 @@ describe("返事に渡す文脈の文", () => {
       });
 
       expect(rendered.map(({ text }) => text).join("\n")).toContain("10/09(金) 19:30 醤油ラーメン");
+    });
+
+    test("自分で直した食事が無ければ、その節を出さないこと", () => {
+      expect(blocks.map(({ text }) => text).join("\n")).not.toContain("自分で直した食事");
+    });
+
+    test("自分で直した食事があれば、直した日時と、直したところの今の値を並べること", () => {
+      const rendered = renderReplyContext({
+        ...context,
+        structuredValues: {
+          ...context.structuredValues,
+          userEditedMeals: [
+            {
+              mealId,
+              day: "today",
+              eatenAt: "2026-10-10T12:40",
+              lastEditedAt: "2026-10-10T12:55",
+              editedItems: [
+                { type: "eaten_at" },
+                { type: "dish", name: "親子丼", quantity: { value: 0.8, unit: "杯" } },
+                { type: "dish", name: "味噌汁", quantity: undefined },
+                {
+                  type: "ingredient",
+                  dishName: "親子丼",
+                  name: "ご飯",
+                  quantity: { value: 120, unit: "g" },
+                },
+              ],
+            },
+          ],
+        },
+      });
+
+      expect(rendered.at(-2)?.text).toContain(
+        "- 今日 12:40 の食事（食事 ID: 00000000-0000-4000-8000-000000000004）を、10/10(土) 12:55 に直した。直したところの今の値: 食べた時刻 12:40、親子丼 0.8 杯、味噌汁、親子丼のご飯 120 g",
+      );
     });
 
     test("記録の印を、時刻と料理の名前と食事の ID の1行にすること", () => {

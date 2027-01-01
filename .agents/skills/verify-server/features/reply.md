@@ -16,6 +16,7 @@
 - `reply-weight-history` 体重の移り変わりを尋ねると、期間の記録をまとめて答える
 - `reply-shop-menu` 店の名前を挙げて相談すると、店の公表値から品をすすめる
 - `reply-meal-correction` 「半分残した」のように書くと、返事と一緒に食事の記録が変わり、元に戻せる
+- `reply-user-edited-meal` アプリで食事を直してから「実際の量に調整した」と書くと、直した内容を確かめて答える
 - `reply-repeat-meal` 「昨日の朝と同じの記録しといて」のように頼むと、返事と一緒に前と同じ食事が記録される
 - `reply-remove-meal` 「食べてないよ」と書くと、写した食事はすぐ、推定した食事は確かめてから、返事と一緒に消える
 - `reply-referenced-meals` 返事が指し示す食事が、返事と一緒に届く
@@ -57,6 +58,7 @@ Preconditions:
 - **前と同じ食事を記録してもらう。** 食事の文章の推定ができたあとに「さっきと同じの、もう1回食べたから記録しといて」を送る。`classification` が `conversation` になり、返事が記録したと言い切る。同じ取りに行く応答に、`entryMethod` が `usual_dish` で `eatenAt` が送った時刻の `meal` が1つだけ増え、料理の名前・量・材料が元の食事と同じ。続けて「うなぎの蒲焼き、前と同じの記録しといて」を送ると、`meal` は増えず、食べたものを書いて送るよう案内する
 - **食べていない食事を消す。** 「前と同じ食事を記録してもらう。」で `meal` が増えたすぐあとに、`"showsMealCorrections":true` を足して「いや、食べてないよ」を送る。返事が消したと言い切り、同じ取りに行く応答で、増えた `meal` の変更が `meal_deletion` になる。続けて、推定した食事のことを「<料理の名前>も食べてない」（食事に料理がいくつもあれば「さっきの食事、まるごと食べてない」）と送ると、`meal` は残り、返事が消していいかを尋ねる。「はい」を送ると `meal_deletion` が届く。どの返事も `mealCorrections` は空
 - **元に戻す。** 「書いて直す。」の返事は、`mealCorrectionsUndo` が `available`。`$D push "$run" reply "[{\"type\":\"undo_meal_corrections\",\"aiUtteranceId\":\"<ai_utterance の id>\"}]"` を送ると、直した `dish` が消え、同じ `mealId` に、直す前と同じ名前・量・材料の `dish` が新しい ID で届き、`mealCorrectionsUndo` が `undone` になる。もう一度送っても `applied` で、料理は増えない。「<料理の名前>は食べてない」（`dish_deletion`）でも同じ
+- **アプリで直してから伝える。** 食事の文章の推定ができたあとに、材料の1つに `update_ingredient` で別の量を送り、続けて「実際食べたくらいの量に調整した」を送る。返事が、直した料理か材料と今の量を挙げるか、直したことを受け止め、どの食事の何を直すかを尋ねない
 - **直したあとに変える。** 「書いて直す。」のあと、`mealCorrections` に並ぶ料理のどれにも、材料の1つに `$D push "$run" reply "[{\"type\":\"update_ingredient\",\"ingredientId\":\"<材料の id>\",\"quantity\":<別の量>}]"` を送る。返事の変更がもう一度届き、どの料理も変え終わると `mealCorrectionsUndo` が `unavailable` になる（変えていない料理があるあいだは `available` で、元に戻すとその料理だけが戻る）。`unavailable` になったあとに `undo_meal_corrections` を送ると、`applied` で、料理は変わらず、返事が `unavailable` のまま届き直す
 - **会話として送り直す。** `classification` が `meal` になってから（読み分けの前に送ると `rejected`（`not_classified_as_meal`）になる）、食事になった文章に `$D push "$run" reply "[{\"type\":\"resend_sent_text_as_conversation\",\"sentTextId\":\"$t\"}]"` を送る。`applied` で、その文章の食事が消え、返事が作られる
 - **送り直す。** `replyStatus` が `failed` か `halted` の文章に `$D push "$run" reply "[{\"type\":\"resend_sent_text\",\"sentTextId\":\"$t\"}]"` を送る。`applied` で、`replyStatus` が `awaiting` に戻り、返事が作られる。止まった理由が残っているあいだは、また同じ理由で `halted` になる（`daily_limit` なら、送り直しもその日の回数に数えるので、同じ日のうちは止まる）

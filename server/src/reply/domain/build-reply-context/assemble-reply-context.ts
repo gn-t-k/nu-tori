@@ -28,6 +28,7 @@ import type {
   ReplyContextWindowEntry,
 } from "../reply-context";
 import { listCorrectableMeals } from "./list-correctable-meals";
+import { listUserEditedMeals } from "./list-user-edited-meals";
 import type { ReplyContextSource } from "./reply-context-source";
 import { replyContextSpan } from "./reply-context-span";
 
@@ -156,6 +157,7 @@ const assembleStructuredValues = (
     answeredAiUtterance,
     showsMealCorrections,
     meals,
+    userEdits,
     daySource,
     weightRecords,
     weightTrend,
@@ -242,6 +244,9 @@ const assembleStructuredValues = (
     correctableMeals: showsMealCorrections
       ? listCorrectableMeals(recentMeals, answeredAiUtterance)
       : undefined,
+    userEditedMeals: listUserEditedMeals(recentMeals, userEdits, (editedAt) =>
+      toWallClock(new Date(Math.min(editedAt.getTime(), sentText.sentAt.getTime()))),
+    ),
   };
 };
 

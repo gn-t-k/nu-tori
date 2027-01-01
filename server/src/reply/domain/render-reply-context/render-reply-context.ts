@@ -11,9 +11,11 @@ import { replyContextSpan } from "../build-reply-context";
 import type {
   ReplyContext,
   ReplyContextDaySituation,
+  ReplyContextEditedItem,
   ReplyContextGoal,
   ReplyContextNutrients,
   ReplyContextStructuredValues,
+  ReplyContextUserEditedMeal,
   ReplyContextWeeklyReview,
   ReplyContextWindowEntry,
   SupplementaryNutrientName,
@@ -161,6 +163,13 @@ const renderStructuredValues = (values: ReplyContextStructuredValues): string =>
                 `- 今日 ${formatTime(eatenAt)} の食事は、推定しているところなので、まだ直せない（終わってからもう一度伝えてもらう）`,
             ),
         ]),
+    ...(values.userEditedMeals.length === 0
+      ? []
+      : [
+          "",
+          "## この人がアプリで自分で直した食事（上の値は、直したあとのもの）",
+          ...values.userEditedMeals.map(renderUserEditedMeal),
+        ]),
   ].join("\n");
 
 const renderDaySituation = ({
@@ -212,10 +221,7 @@ const renderCorrectableMeal = ({
   removal,
   dishes,
 }: CorrectableMeal): string[] => [
-  `- ${match(day)
-    .with("yesterday", () => "昨日")
-    .with("today", () => "今日")
-    .exhaustive()} ${formatTime(eatenAt)} の食事（食事 ID: ${mealId}。${mealRemovalTexts[removal]}）`,
+  `- ${formatMealTime({ day, eatenAt })}（食事 ID: ${mealId}。${mealRemovalTexts[removal]}）`,
   ...dishes.flatMap(({ number, name, quantity, isShopPublished, ingredients }) => [
     `  - ${number}. ${name} ${formatCorrectableQuantity(quantity)}${isShopPublished ? "（お店の公表値）" : ""}${dishes.length === 1 && removal === "after_confirmation" ? "（この食事の料理はこれだけ。食べていなければ、まだ消さずに、食事の記録を消していいか尋ねる）" : ""}`,
     ...ingredients.map(
@@ -224,6 +230,33 @@ const renderCorrectableMeal = ({
     ),
   ]),
 ];
+
+const formatMealTime = ({ day, eatenAt }: Pick<CorrectableMeal, "day" | "eatenAt">): string =>
+  `${match(day)
+    .with("yesterday", () => "昨日")
+    .with("today", () => "今日")
+    .exhaustive()} ${formatTime(eatenAt)} の食事`;
+
+const renderUserEditedMeal = ({
+  mealId,
+  lastEditedAt,
+  editedItems,
+  ...meal
+}: ReplyContextUserEditedMeal): string =>
+  `- ${formatMealTime(meal)}（食事 ID: ${mealId}）を、${formatDateTime(lastEditedAt)} に直した。直したところの今の値: ${editedItems.map((item) => formatEditedItem(item, meal.eatenAt)).join("、")}`;
+
+const formatEditedItem = (item: ReplyContextEditedItem, eatenAt: string): string =>
+  match(item)
+    .with({ type: "eaten_at" }, () => `食べた時刻 ${formatTime(eatenAt)}`)
+    .with({ type: "dish" }, ({ name, quantity }) =>
+      quantity === undefined ? name : `${name} ${formatCorrectableQuantity(quantity)}`,
+    )
+    .with(
+      { type: "ingredient" },
+      ({ dishName, name, quantity }) =>
+        `${dishName}の${name} ${formatCorrectableQuantity(quantity)}`,
+    )
+    .exhaustive();
 
 const mealRemovalTexts: Record<MealRemoval, string> = {
   immediate: "食事ごと食べていなければ、確かめずに消す",
@@ -239,8 +272,10 @@ const howToCorrectShopPublishedDish = [
   "- その料理は重さが分からないので、g や ml で伝えられた量は直しに入れず、1食のどれくらいかを尋ねる",
 ];
 
-const formatCorrectableQuantity = ({ value, unit }: CorrectableQuantity): string =>
-  `${formatNumber(value, 2)} ${unit}`;
+const formatCorrectableQuantity = ({
+  value,
+  unit,
+}: Pick<CorrectableQuantity, "value" | "unit">): string => `${formatNumber(value, 2)} ${unit}`;
 
 const renderGoal = ({
   direction,
