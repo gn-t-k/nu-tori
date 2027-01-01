@@ -85,6 +85,38 @@ describe("返事に渡す文脈の文", () => {
     };
   });
 
+  describe("前の発言と新しい発言に写真が付いているとき", () => {
+    let texts: readonly string[];
+    beforeEach(() => {
+      const earlierPhotoId = recordIdSchema.parse("00000000-0000-4000-8000-000000000021");
+      const newPhotoId = recordIdSchema.parse("00000000-0000-4000-8000-000000000022");
+      texts = renderReplyContext({
+        ...context,
+        window: [
+          {
+            type: "user_utterance",
+            at: "2026-10-10T07:00",
+            body: "",
+            photoIds: [earlierPhotoId],
+          },
+        ],
+        newUtterance: { at: "2026-10-10T13:00", body: "どれがいい？", photoIds: [newPhotoId] },
+      }).map(({ text }) => text);
+    });
+
+    test("前の写真には、ID と、ツールで見てから答えることを書くこと", () => {
+      expect(texts.find((text) => text.includes("10/10 07:00"))).toContain(
+        "（文は無く、写真だけ。写真はここに無い。写っていたものを尋ねられたら view_photos で見てから答える。写真 ID: 00000000-0000-4000-8000-000000000021）",
+      );
+    });
+
+    test("新しい発言の写真には、ID だけを書くこと", () => {
+      expect(texts.at(-1)).toContain(
+        "どれがいい？（写真 ID: 00000000-0000-4000-8000-000000000022）",
+      );
+    });
+  });
+
   describe("窓に発言と記録の印があるとき", () => {
     let blocks: readonly ReplyContextBlock[];
     beforeEach(() => {

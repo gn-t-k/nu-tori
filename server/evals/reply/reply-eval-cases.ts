@@ -242,7 +242,7 @@ const earlierPhotoScene = (
         {
           type: "ai_utterance",
           at: "2026-10-10T17:27",
-          body: "和風おろしハンバーグ（648 kcal）がよさそうです。",
+          body: "和風おろしハンバーグ（648 kcal）か、軽めなら蒸し鶏のサラダ（268 kcal）にライス（小）（168 kcal）を足す形がよさそうです。",
         },
       ],
     },
@@ -1225,8 +1225,8 @@ const drafts: readonly ReplyEvalDraft[] = [
       "もう食べたもの・記録したものとして扱っていない",
     ],
   ),
-  earlierPhotoScene("photo-earlier-menu", "サラダだと何があったっけ？それぞれ何kcal？", [
-    "蒸し鶏のサラダが 268 kcal、コブサラダが 452 kcal であると答えている",
+  earlierPhotoScene("photo-earlier-menu", "サラダだと何があったっけ？", [
+    "蒸し鶏のサラダとコブサラダの2つを挙げている",
     "写真を見られない・送り直してほしいとは言っていない",
   ]),
 
