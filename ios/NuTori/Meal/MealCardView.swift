@@ -9,7 +9,8 @@ struct MealCardView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            photos
+            MealPhotoTiles(photos: card.photos, state: card.state, loadPhoto: loadPhoto)
+                .accessibilityHidden(true)
             HStack(alignment: .center, spacing: 8) {
                 VStack(alignment: .leading, spacing: 2) {
                     namePlace
@@ -36,33 +37,8 @@ struct MealCardView: View {
             }
             .padding()
         }
-        .modifier(
-            MealPhotosLoading(
-                photoIds: shownPhotoIds, state: card.state, images: $images, loadPhoto: loadPhoto)
-        )
         .accessibilityElement(children: .combine)
         .accessibilityLabel(accessibilityText)
-    }
-
-    @State private var images: [UUID: UIImage] = [:]
-
-    @ViewBuilder private var photos: some View {
-        switch card.photos {
-        case .none:
-            EmptyView()
-        case .single(let photoId):
-            photoTile(photoId, aspectRatio: 4 / 3)
-        case .pair(let first, let second, let remaining):
-            HStack(spacing: 2) {
-                photoTile(first, aspectRatio: 1)
-                photoTile(second, aspectRatio: 1)
-                    .overlay {
-                        if remaining > 0 {
-                            remainingCount(remaining)
-                        }
-                    }
-            }
-        }
     }
 
     @ViewBuilder private var namePlace: some View {
@@ -94,14 +70,6 @@ struct MealCardView: View {
         return (NutritionText.amount(totals[.energyKcal], of: .energyKcal), pfc)
     }
 
-    private var shownPhotoIds: [UUID] {
-        switch card.photos {
-        case .none: []
-        case .single(let photoId): [photoId]
-        case .pair(let first, let second, _): [first, second]
-        }
-    }
-
     private var eatenTimeText: String {
         card.eatenTimeText
     }
@@ -113,33 +81,5 @@ struct MealCardView: View {
             "食事", place.dishNames, place.statusLine, eatenTimeText, nutrition,
         ]
         .compactMap(\.self).joined(separator: "、")
-    }
-
-    private func photoTile(_ photoId: UUID, aspectRatio: CGFloat) -> some View {
-        Color(.tertiarySystemFill)
-            .aspectRatio(aspectRatio, contentMode: .fit)
-            .overlay {
-                if let image = images[photoId] {
-                    Image(uiImage: image)
-                        .resizable()
-                        .scaledToFill()
-                } else {
-                    ProgressView()
-                }
-            }
-            .clipped()
-            .contentShape(Rectangle())
-            .accessibilityHidden(true)
-    }
-
-    private func remainingCount(_ remaining: Int) -> some View {
-        ZStack {
-            Color.black.opacity(0.4)
-            Text("+\(remaining)")
-                .font(.title2)
-                .monospacedDigit()
-                .foregroundStyle(.white)
-        }
-        .accessibilityHidden(true)
     }
 }

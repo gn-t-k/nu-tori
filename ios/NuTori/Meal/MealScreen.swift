@@ -21,7 +21,7 @@ struct MealScreen: View {
                     photos
                         .listRowInsets(EdgeInsets())
                 }
-            } else if let sentText {
+            } else if let sentText, !sentText.body.isEmpty {
                 Section {
                     Text(sentText.body)
                         .font(.body)

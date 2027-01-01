@@ -96,6 +96,7 @@
             case mealNutritionLabel = "meal-nutrition-label"
             case mealIngredientEdit = "meal-ingredient-edit"
             case conversation
+            case photoConversation = "photo-conversation"
             case mealCorrection = "meal-correction"
             case personalNotes = "personal-notes"
             case personalNotesAtTotalLength = "personal-notes-at-total-length"

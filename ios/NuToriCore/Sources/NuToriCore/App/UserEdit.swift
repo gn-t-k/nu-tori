@@ -17,6 +17,7 @@ public enum UserEdit: Sendable {
     case deleteDish(Dish)
     case sendText(TextDraft)
     case resendAsConversation(sentTextId: UUID, deletedMealCount: Int)
+    case recordPhotoConversationAsMeal(sentTextId: UUID)
     case resendReply(sentTextId: UUID, reason: ClientUsageEvent.ReplyRegenerateReason)
     case answerMealFeedbackQuestion(MealFeedbackAnswer)
     case setShowsMealFeedback(Bool)
@@ -123,6 +124,10 @@ public enum UserEdit: Sendable {
                 changesRecords: true, replacing: sentTextId, followUp: .replies,
                 usage: .written(.resentAsConversation(deletedMealCount: deletedMealCount)),
                 healthExport: .nutrition)
+        case .recordPhotoConversationAsMeal(let sentTextId):
+            return Aftermath(
+                changesRecords: true, replacing: sentTextId, followUp: .estimation, usage: .none,
+                healthExport: .none)
         case .resendReply(let sentTextId, let reason):
             return Aftermath(
                 changesRecords: false, replacing: sentTextId, followUp: .replies,

@@ -253,6 +253,15 @@ public actor SyncEngine {
         }
     }
 
+    private func carryPhotos(in changes: [SyncChange]) async {
+        let sentTexts = SentTextSyncing().current(from: changes).sentTexts
+        let meals = MealSyncing().current(from: changes).meals
+        await mealPhotos.carry(
+            toOwners: Dictionary(
+                sentTexts.map { ($0.id, $0.photoIds) } + meals.map { ($0.id, $0.photoIds) },
+                uniquingKeysWith: { first, _ in first }))
+    }
+
     private enum Round {
         case ended(SyncResult.Ending)
         case interruptedByNewWrites
@@ -441,6 +450,7 @@ public actor SyncEngine {
         let ownedChanges = store.recordKinds.map { kind in
             KindChanges.owned(by: kind.name, in: changes)
         }.filter { !$0.changes.isEmpty }
+        await carryPhotos(in: changes)
         let revised = try await revisedManualRecords(
             in: WeightRecordSyncing().current(from: changes).records)
         try await errorReporting.reportingCacheSaveFailure {

@@ -97,6 +97,14 @@ struct RejectedLinesTests {
             #expect(line.placement == .belowBubble)
         }
 
+        @Test("食事として記録できなかった行は、吹き出しの下に出すこと")
+        func recordAsMealLine() {
+            let line = RejectedSentTextLine(sentText: longText, subject: .recordAsMeal)
+
+            #expect(line.text == "食事として記録できませんでした。")
+            #expect(line.placement == .belowBubble)
+        }
+
         @Test("同じ文章の行は、新しい1行に置き換えること")
         func replacesLineOfSameSentText() {
             var rejected = RejectedLines()

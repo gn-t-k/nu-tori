@@ -1,3 +1,5 @@
+public import Foundation
+
 public struct SentTextBubble: Hashable, Sendable {
     public let sentText: SentText
     public let meals: [MealCard]
@@ -16,6 +18,19 @@ public struct SentTextBubble: Hashable, Sendable {
 
     public var offersConversationResend: Bool {
         !meals.contains { $0.meal.entry.isPhoto }
+    }
+
+    public var unrecordedPhotoIds: [UUID] {
+        let recorded = Set(meals.flatMap(\.meal.photoIds))
+        return sentText.photoIds.filter { !recorded.contains($0) }
+    }
+
+    public var photos: MealCard.Photos {
+        MealCard.Photos(photoIds: unrecordedPhotoIds)
+    }
+
+    public var offersMealRecording: Bool {
+        !unrecordedPhotoIds.isEmpty
     }
 
     public enum ReplyLine: Hashable, Sendable {

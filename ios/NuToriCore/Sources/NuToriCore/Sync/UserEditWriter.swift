@@ -57,6 +57,8 @@ struct UserEditWriter {
             return try await sendText(draft.text)
         case .resendAsConversation(let sentTextId, _):
             return try await resendAsConversation(sentTextId: sentTextId)
+        case .recordPhotoConversationAsMeal(let sentTextId):
+            return try await recordPhotoConversationAsMeal(sentTextId: sentTextId)
         case .resendReply(let sentTextId, _):
             return try await resend(sentTextId: sentTextId)
         case .answerMealFeedbackQuestion(let answer):
@@ -553,6 +555,14 @@ struct UserEditWriter {
             try SentTextSyncing().resendingAsConversation(
                 sentTextId: sentTextId, meals: meals, dishes: dishes, ingredients: ingredients,
                 enqueuing: pending(.resendAsConversation(sentTextId: sentTextId)))
+        }
+    }
+
+    private func recordPhotoConversationAsMeal(sentTextId: UUID) async throws -> Written {
+        try await requireCachedSentText(id: sentTextId)
+        return try await apply {
+            try SentTextSyncing().recordingAsMeal(
+                enqueuing: pending(.recordAsMeal(sentTextId: sentTextId)))
         }
     }
 

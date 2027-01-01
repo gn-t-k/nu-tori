@@ -94,6 +94,7 @@
             public let maximumMealEstimationRetries: Int
             public let mealEstimationRetryableAt: Date?
             public let answerSentText: @Sendable (_ body: String) -> SentTextAnswer?
+            public let answerPhotos: @Sendable (_ caption: String?) -> String?
             public let sentTextAnswerPulls: Int
             public let goalSetup: GoalSetupAnswers?
             public let subscription: SubscriptionAnswers?
@@ -123,6 +124,7 @@
                 mealEstimationRetryableAt: Date? = nil,
                 answerSentText: @escaping @Sendable (_ body: String) -> SentTextAnswer? = { _ in nil
                 },
+                answerPhotos: @escaping @Sendable (_ caption: String?) -> String? = { _ in nil },
                 sentTextAnswerPulls: Int = 1,
                 goalSetup: GoalSetupAnswers? = nil,
                 subscription: SubscriptionAnswers? = nil,
@@ -151,6 +153,7 @@
                 self.maximumMealEstimationRetries = maximumMealEstimationRetries
                 self.mealEstimationRetryableAt = mealEstimationRetryableAt
                 self.answerSentText = answerSentText
+                self.answerPhotos = answerPhotos
                 self.sentTextAnswerPulls = sentTextAnswerPulls
                 self.goalSetup = goalSetup
                 self.subscription = subscription
@@ -363,6 +366,8 @@
             private var estimatingDishIds: [UUID] = []
             private var ingredientAdditions: [UUID: IngredientAdditionRequest] = [:]
             private var awaitingSentTexts: [UUID: Int] = [:]
+            private var photoReplies: [UUID: String] = [:]
+            private var mealIdsRecordedFromConversation: Set<UUID> = []
             private var failedSentTextIds: Set<UUID> = []
             private var sentTextIdsAwaitingPersonalNoteReading: [UUID] = []
             private var mealIdsAwaitingFeedback: [UUID] = []
@@ -434,6 +439,9 @@
                         stillEstimating.append(pulled)
                         continue
                     }
+                    if answerAsPhotoConversation(meal.mealId, scenario: scenario) {
+                        continue
+                    }
                     let retries = mealEstimationRetries[meal.mealId, default: 0]
                     if retries < scenario.failedMealEstimations {
                         let retriedTooOften = retries >= scenario.maximumMealEstimationRetries
@@ -480,6 +488,63 @@
                     return status.dishId
                 }
                 return page
+            }
+
+            private mutating func answerAsPhotoConversation(
+                _ mealId: UUID, scenario: Scenario
+            ) -> Bool {
+                guard !mealIdsRecordedFromConversation.contains(mealId),
+                    case .meal(let meal) = entries[.init(kind: .meal, id: mealId)]?.change,
+                    !meal.photoIds.isEmpty
+                else { return false }
+                let caption = meal.entryMethod.sentTextId.flatMap { sentText(id: $0) }
+                guard let reply = scenario.answerPhotos(caption?.body) else { return false }
+                let sentTextId = caption?.id ?? UUID()
+                deleteMeal(mealId)
+                put(.mealEstimationStatusDeletion(mealId: mealId))
+                put(
+                    .sentText(
+                        SyncedSentText(
+                            id: sentTextId, body: caption?.body ?? "", sentAt: meal.sentAt,
+                            timeZone: meal.sentTimeZone,
+                            photoIds: (caption?.photoIds ?? []) + meal.photoIds)))
+                put(
+                    .sentTextStatus(
+                        .init(
+                            sentTextId: sentTextId, classification: .conversation,
+                            reply: .awaiting)))
+                photoReplies[sentTextId] = reply
+                awaitingSentTexts[sentTextId] = 0
+                return true
+            }
+
+            private mutating func recordPhotoConversationAsMeal(_ sentTextId: UUID) {
+                let recordedPhotoIds = Set(
+                    entries.values.flatMap { entry -> [UUID] in
+                        if case .meal(let meal) = entry.change { meal.photoIds } else { [] }
+                    })
+                guard let sentText = sentText(id: sentTextId) else { return }
+                let photoIds = sentText.photoIds.filter { !recordedPhotoIds.contains($0) }
+                guard !photoIds.isEmpty else { return }
+                let mealId = UUID()
+                mealIdsRecordedFromConversation.insert(mealId)
+                put(
+                    .meal(
+                        SyncedMeal(
+                            id: mealId, eatenAt: sentText.sentAt,
+                            eatenUtcOffsetSeconds: sentText.timeZone.secondsFromGMT(
+                                for: sentText.sentAt),
+                            sentAt: sentText.sentAt, sentTimeZone: sentText.timeZone,
+                            entryMethod: .picked(
+                                sentTextId: sentText.body.isEmpty ? nil : sentTextId),
+                            photoIds: photoIds)))
+                put(.mealEstimationStatus(.init(mealId: mealId, status: .estimating)))
+            }
+
+            private func sentText(id: UUID) -> SyncedSentText? {
+                guard case .sentText(let sentText) = entries[.init(kind: .sentText, id: id)]?.change
+                else { return nil }
+                return sentText
             }
 
             private mutating func writeMealFeedbacks(
@@ -542,7 +607,8 @@
                             .init(kind: .sentText, id: sentTextId)]?.change,
                         case .sentTextStatus(let status) = entries[
                             .init(kind: .sentTextStatus, id: sentTextId)]?.change,
-                        let answer = scenario.answerSentText(sentText.body)
+                        let answer = photoReplies[sentTextId].map({ .reply($0) })
+                            ?? scenario.answerSentText(sentText.body)
                     else { continue }
                     switch (status.classification, answer) {
                     case (.pending, .meal):
@@ -1164,6 +1230,8 @@
                     case .notRequested, .awaiting, .replied:
                         return
                     }
+                case .recordPhotoConversationAsMeal(_, let sentTextId):
+                    recordPhotoConversationAsMeal(sentTextId)
                 case .createPersonalNote(_, let personalNoteId, let body):
                     guard entries[write.recordKey] == nil else { return }
                     addPersonalNote(body, id: personalNoteId)

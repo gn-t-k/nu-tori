@@ -35,7 +35,8 @@ struct MealWireCoding: RecordKindWriteWireCoding {
                         ),
                         sentText: sentText.map {
                             .init(id: $0.id.canonicalString, body: $0.body)
-                        }
+                        },
+                        showsPhotoConversations: true
                     )
                 ))
         }
@@ -111,7 +112,7 @@ struct MealWireCoding: RecordKindWriteWireCoding {
                     SyncedSentText(
                         id: try uuid($0.id), body: $0.body,
                         sentAt: Date(millisecondsSince1970: meal.sentAt),
-                        timeZone: try knownTimeZone(meal.sentTimeZone))
+                        timeZone: try knownTimeZone(meal.sentTimeZone), photoIds: [])
                 }
                 guard
                     let entryMethod = SyncedMeal.EntryMethod(
