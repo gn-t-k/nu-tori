@@ -11,6 +11,7 @@ import type { GoalDirection } from "../../goal/domain/goal-direction";
 import type { MainNutrients } from "../../ingredient/domain/main-nutrients";
 import type { NutrientAmount } from "../../ingredient/domain/nutrient-amount";
 import type { MealEstimationProgress } from "../../meal/domain/meal-contents";
+import type { RecentMealDay } from "../../meal/domain/select-recent-meals";
 import type { WeeklyReviewDeferralReason } from "../../weekly-review/domain/weekly-review";
 import type { CorrectableMeal } from "./correctable-meal";
 import type { dishScreenSupplementaryNutrientNames } from "./dish-screen-supplementary-nutrient-names";
@@ -56,7 +57,26 @@ export type ReplyContextStructuredValues = {
   goal: ReplyContextGoal | undefined;
   personalNotes: readonly string[];
   correctableMeals: readonly CorrectableMeal[] | undefined;
+  userEditedMeals: readonly ReplyContextUserEditedMeal[];
 };
+
+export type ReplyContextUserEditedMeal = {
+  mealId: RecordId;
+  day: RecentMealDay;
+  eatenAt: string;
+  lastEditedAt: string;
+  editedItems: readonly ReplyContextEditedItem[];
+};
+
+export type ReplyContextEditedItem =
+  | { type: "eaten_at" }
+  | { type: "dish"; name: string; quantity: ReplyContextDish["quantity"] }
+  | {
+      type: "ingredient";
+      dishName: string;
+      name: string;
+      quantity: { value: number; unit: string };
+    };
 
 export type ReplyContextDaySituation = Pick<
   DaySituation,

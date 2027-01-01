@@ -1661,6 +1661,7 @@ const context: ReplyContext = {
     goal: undefined,
     personalNotes: [],
     correctableMeals: undefined,
+    userEditedMeals: [],
   },
   newUtterance: { at: "2026-10-10T13:00", body: "お昼は親子丼にしたよ" },
 };

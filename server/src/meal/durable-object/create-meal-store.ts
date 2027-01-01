@@ -6,6 +6,7 @@ import { removeCorrectionsOfRecord } from "../../durable-object/remove-correctio
 import { syncLedgerTables } from "../../durable-object/sync-ledger-tables";
 import { sentTextTables } from "../../sent-text/durable-object/sent-text-tables";
 import type { MealStore } from "../domain/meal-store";
+import { findUserEdits } from "./find-user-edits";
 import { mealPhotoTables } from "./meal-photo-tables";
 import { mealTables } from "./meal-tables";
 
@@ -88,6 +89,7 @@ export const createMealStore = (db: DrizzleSqliteDODatabase): MealStore => ({
   // #332 の「時刻で食事を引く道」: 作った・直した・推定した時刻から候補を出し、今の時刻で絞る
   findEatenBetween: (from, to) => findEatenBetween(db, from, to),
   findLatestEatenAt: () => findLatestEatenAtSearchingBackFromNewestRecorded(db),
+  findUserEdits: (mealIds) => findUserEdits(db, mealIds),
   insert: ({ photoIds, sentTextId, ...meal }) => {
     db.insert(meals).values(meal).run();
     if (photoIds.length > 0) {

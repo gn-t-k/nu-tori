@@ -5,6 +5,7 @@ import type { RecordId } from "../../../domain/record-id";
 import type { ExpenditureEstimate } from "../../../expenditure-estimate/domain/expenditure-estimate";
 import type { Goal } from "../../../goal/domain/goal";
 import type { MealContents } from "../../../meal/domain/meal-contents";
+import type { MealUserEdit } from "../../../meal/domain/meal-user-edit";
 import type { PersonalNote } from "../../../personal-note/domain/personal-note";
 import type { WeeklyReview } from "../../../weekly-review/domain/weekly-review";
 import type { SentText } from "../../../sent-text/domain/sent-text";
@@ -20,6 +21,7 @@ export type ReplyContextSource = {
   }[];
   answeredAiUtterance: AiUtterance | undefined;
   meals: readonly MealContents[];
+  userEdits: readonly MealUserEdit[];
   daySource: DaySituationSource;
   mealFeedbacks: readonly { mealId: RecordId; body: string; writtenAt: Date }[];
   weightRecords: readonly WeightRecord[];

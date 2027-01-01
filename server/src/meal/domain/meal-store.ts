@@ -4,6 +4,7 @@ import type {
   WriteReceiptId,
 } from "../../domain/sync-ledger/create-sync-ledger";
 import type { Meal } from "./meal";
+import type { MealUserEdit } from "./meal-user-edit";
 
 export type MealStore = {
   find: (id: RecordId) => Meal | undefined;
@@ -15,6 +16,7 @@ export type MealStore = {
   ) => Pick<Meal, "id" | "eatenAt" | "eatenAtUtcOffsetSeconds" | "sentAt">[];
   findLatestEatenAt: () => Date | undefined;
   findIdsSentOrEatenSince: (from: Date) => RecordId[];
+  findUserEdits: (mealIds: readonly RecordId[]) => MealUserEdit[];
   insert: (meal: Meal) => void;
   insertEatenAtCorrection: (receiptId: AppliedWriteReceiptId, eatenAt: Date) => void;
   removeCorrections: (id: RecordId) => void;

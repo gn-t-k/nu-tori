@@ -353,6 +353,7 @@ const richDay: ReplyEvalDay = {
     goal: undefined,
     personalNotes: [],
     correctableMeals: correctableMeals.richDay,
+    userEditedMeals: [],
   },
   newUtterance: { at: "2026-10-10T19:40", body: "" },
 };
@@ -399,6 +400,7 @@ const sparseDay: ReplyEvalDay = {
     goal: undefined,
     personalNotes: [],
     correctableMeals: correctableMeals.sparseDay,
+    userEditedMeals: [],
   },
   newUtterance: { at: "2026-10-10T12:15", body: "" },
 };

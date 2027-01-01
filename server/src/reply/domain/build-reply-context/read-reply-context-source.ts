@@ -36,6 +36,7 @@ export const readReplyContextSource = (
 ): ReplyContextSource => {
   const from = new Date(sentText.sentAt.getTime() - sourceDays * millisecondsPerDay);
   const today = computeCalendarDayInTimeZone(sentText.sentAt, sentText.timeZone);
+  const meals = readMealsSentBy(stores, sentText.sentAt, sourceDays);
   return {
     sentText,
     showsMealCorrections: stores.sentText.hasMealCorrectionRequest(sentText.id),
@@ -46,7 +47,8 @@ export const readReplyContextSource = (
         : undefined,
     })),
     answeredAiUtterance: findAnsweredAiUtterance(stores, sentText),
-    meals: readMealsSentBy(stores, sentText.sentAt, sourceDays),
+    meals,
+    userEdits: stores.meal.findUserEdits(meals.map(({ meal }) => meal.id)),
     daySource: readDaySourceSentBy(stores, sentText),
     mealFeedbacks: stores.mealFeedback.findWrittenSince(from),
     weightRecords: readWeightRecords(stores, from, now),

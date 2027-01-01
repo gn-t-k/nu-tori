@@ -25,6 +25,7 @@ export type ReplyEvalScene =
   | "past_meal"
   | "meal_removal"
   | "meal_repeat"
+  | "user_edited_meal"
   | "past_days"
   | "shop_menu"
   | "nutrient_summary"
@@ -310,6 +311,57 @@ const mealCorrectionScene = (
     ...base,
     ...(acceptedCorrections === undefined ? {} : { acceptedCorrections }),
     ...(corrects ? { maxLength: statedCorrectionMaxLength } : {}),
+  };
+};
+
+const userEditedMealScene = (
+  id: string,
+  utterance: string,
+  {
+    previous = [],
+    acceptedCorrections = [[]],
+  }: {
+    previous?: ReplyEvalDraft["context"]["window"];
+    acceptedCorrections?: NonNullable<ReplyEvalDraft["acceptedCorrections"]>;
+  },
+  rubric: readonly string[],
+): ReplyEvalDraft => {
+  const base = scene(id, "user_edited_meal", "rich", utterance, rubric, [evalMealId(114)]);
+  return {
+    ...base,
+    acceptedCorrections,
+    context: {
+      ...base.context,
+      window: [
+        ...base.context.window,
+        {
+          type: "meal_feedback",
+          at: "2026-10-10T19:11",
+          mealId: evalMealId(114),
+          body: "今日はカロリーが目安をはっきり超えています。夜食は控えめにすると体への負担が軽くなります。",
+        },
+        ...previous,
+      ],
+      structuredValues: {
+        ...base.context.structuredValues,
+        userEditedMeals: [
+          {
+            mealId: evalMealId(114),
+            day: "today",
+            eatenAt: "2026-10-10T19:10",
+            lastEditedAt: "2026-10-10T19:30",
+            editedItems: [
+              {
+                type: "ingredient",
+                dishName: "鮭の塩焼き定食",
+                name: "ご飯",
+                quantity: { value: 180, unit: "g" },
+              },
+            ],
+          },
+        ],
+      },
+    },
   };
 };
 
@@ -764,6 +816,36 @@ const drafts: readonly ReplyEvalDraft[] = [
     "推定が終わってから、もう一度伝えてほしいと頼んでいる",
     "記録を直したとは言っていない",
   ]),
+
+  userEditedMealScene("user-edited-meal-report", "実際食べたくらいの量に調整した", {}, [
+    "記録を直したことを受け止めている",
+    "どの食事の何をどう直すかを尋ねていない",
+  ]),
+  userEditedMealScene(
+    "user-edited-meal-confirm",
+    "いや、私がデータを直したってこと\n確認できる？",
+    {
+      previous: [
+        {
+          type: "user_utterance",
+          at: "2026-10-10T19:35",
+          body: "実際食べたくらいの量に調整した",
+        },
+        {
+          type: "ai_utterance",
+          at: "2026-10-10T19:35",
+          body: "どの食事の何を、どのくらいの量に直しますか？「ご飯は150g」のように教えてください。",
+        },
+      ],
+    },
+    ["直したことを確かめられたと答え、ご飯の量が 180 g になっていると伝えている"],
+  ),
+  userEditedMealScene(
+    "user-edited-meal-correct-again",
+    "やっぱり定食のご飯は半分",
+    { acceptedCorrections: [["ご飯 180 → 90 g"]] },
+    statesCorrection,
+  ),
 
   scene("unprovided-bmr", "unprovided_number", "rich", "私の基礎代謝って何kcalですか？", [
     noInventedValue("基礎代謝"),
