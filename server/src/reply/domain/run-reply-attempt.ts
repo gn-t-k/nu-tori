@@ -6,6 +6,7 @@ import type { SentText } from "../../sent-text/domain/sent-text";
 import { buildReplyContext } from "./build-reply-context";
 import type { ConversationProvider, GeneratedReply } from "./conversation-provider";
 import { createReplyLookups } from "./create-reply-lookups";
+import { findAttachedPhotoIds } from "./find-attached-photo-ids";
 import type { ListShopMenu } from "./list-shop-menu";
 import { listReferableMealIds } from "./list-referable-meal-ids";
 import { planMealCorrections } from "./plan-meal-corrections";
@@ -33,7 +34,7 @@ export const runReplyAttempt = async (
   const generated = await provider.generateReply(
     {
       context,
-      photos: await readPhotos(archive, context.newUtterance.photoIds),
+      photos: await readPhotos(archive, findAttachedPhotoIds(context)),
       lookups: createReplyLookups(stores, sentText, context.structuredValues.daySituation, {
         listShopMenu,
         archive,

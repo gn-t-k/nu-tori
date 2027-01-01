@@ -719,6 +719,40 @@ describe("Anthropic の読み分けと返事の提供元", () => {
       const stub = stubAnthropicApi(async () => replyWithText("{}"));
 
       await createAnthropicConversationProvider(stub.client, "account-1").generateReply(
+        {
+          context: {
+            ...context,
+            newUtterance: { ...context.newUtterance, photoIds: [mealId] },
+          },
+          photos: [new Uint8Array([1]).buffer],
+          lookups: noLookups,
+          onText: () => {},
+        },
+        neverEnds(),
+      );
+
+      expect(stub.requests[0]?.body).toMatchObject({
+        messages: [
+          {
+            content: [
+              {},
+              {},
+              {},
+              {},
+              {},
+              { text: expect.stringContaining("お昼は親子丼にしたよ") },
+              { type: "image", source: { media_type: "image/jpeg", data: "AQ==" } },
+              { type: "text", text: expect.stringContaining("写真に無い品や大きさはすすめない") },
+            ],
+          },
+        ],
+      });
+    });
+
+    test("少し前の発言の写真なら、少し前に送られたことを写真の前に書くこと", async () => {
+      const stub = stubAnthropicApi(async () => replyWithText("{}"));
+
+      await createAnthropicConversationProvider(stub.client, "account-1").generateReply(
         { context, photos: [new Uint8Array([1]).buffer], lookups: noLookups, onText: () => {} },
         neverEnds(),
       );
@@ -733,6 +767,7 @@ describe("Anthropic の読み分けと返事の提供元", () => {
               {},
               {},
               { text: expect.stringContaining("お昼は親子丼にしたよ") },
+              { type: "text", text: "この発言の少し前に送られた写真:" },
               { type: "image", source: { media_type: "image/jpeg", data: "AQ==" } },
               { type: "text", text: expect.stringContaining("写真に無い品や大きさはすすめない") },
             ],

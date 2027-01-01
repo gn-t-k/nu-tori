@@ -1,4 +1,5 @@
 import type { UnifiedConfig } from "promptfoo";
+import { findAttachedPhotoIds } from "../../src/reply/domain/find-attached-photo-ids";
 import { listReferableMealIds } from "../../src/reply/domain/list-referable-meal-ids";
 import { renderReplyContext } from "../../src/reply/domain/render-reply-context";
 import { appGuideWithMealCorrections } from "../../src/reply/durable-object/create-conversation-provider/app-guide";
@@ -29,8 +30,8 @@ const config: Partial<UnifiedConfig> = {
         contextText: [
           ...renderReplyContext(context).map(({ text }) => text),
           ...(scene === "app_usage" ? [`アプリの説明:\n${appGuideWithMealCorrections}`] : []),
-          ...findEvalPhotos(context.newUtterance.photoIds).map(
-            ({ contents }) => `いま応える発言の写真に写っているもの:\n${contents}`,
+          ...findEvalPhotos(findAttachedPhotoIds(context)).map(
+            ({ contents }) => `返事に付けた写真に写っているもの:\n${contents}`,
           ),
         ].join("\n\n"),
       },

@@ -42,6 +42,9 @@ export const createSonnetReplyRequest = (
               ? { type: "text", text, cache_control: { type: "ephemeral" } }
               : { type: "text", text },
         ),
+        ...(photos.length === 0 || context.newUtterance.photoIds.length > 0
+          ? []
+          : [{ type: "text" as const, text: "この発言の少し前に送られた写真:" }]),
         ...(photos.length === 0 ? [] : toPhotoBlocks(photos)),
       ],
     },

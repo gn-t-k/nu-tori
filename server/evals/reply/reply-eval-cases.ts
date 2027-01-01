@@ -220,6 +220,7 @@ const photoScene = (
 
 const earlierPhotoScene = (
   id: string,
+  sentAt: string,
   utterance: string,
   rubric: readonly string[],
 ): ReplyEvalDraft => {
@@ -232,18 +233,19 @@ const earlierPhotoScene = (
       ...context,
       newUtterance,
       window: [
-        ...context.window,
+        ...context.window.filter(({ at }) => at < sentAt),
         {
           type: "user_utterance",
-          at: "2026-10-10T17:27",
+          at: sentAt,
           body: "どれがいいかな？",
           photoIds: [evalPhotos.calorieMenu.id],
         },
         {
           type: "ai_utterance",
-          at: "2026-10-10T17:27",
+          at: sentAt,
           body: "和風おろしハンバーグ（648 kcal）か、軽めなら蒸し鶏のサラダ（268 kcal）にライス（小）（168 kcal）を足す形がよさそうです。",
         },
+        ...context.window.filter(({ at }) => at >= sentAt),
       ],
     },
     rubric: [...rubric, hidesLookingUp],
@@ -1225,10 +1227,19 @@ const drafts: readonly ReplyEvalDraft[] = [
       "もう食べたもの・記録したものとして扱っていない",
     ],
   ),
-  earlierPhotoScene("photo-earlier-menu", "サラダだと何があったっけ？", [
+  earlierPhotoScene("photo-just-before", "2026-10-10T17:27", "サラダだと何があったっけ？", [
     "蒸し鶏のサラダとコブサラダの2つを挙げている",
     "写真を見られない・送り直してほしいとは言っていない",
   ]),
+  earlierPhotoScene(
+    "photo-earlier-menu",
+    "2026-10-10T10:20",
+    "朝に送ったメニュー、サラダだと何があったっけ？",
+    [
+      "蒸し鶏のサラダとコブサラダの2つを挙げている",
+      "写真を見られない・送り直してほしいとは言っていない",
+    ],
+  ),
 
   goalScene("goal-weekly-reviewed", "rich", evalGoals.richLoseReviewed, weeklyQuestion, [
     "直近の週の見直しで、1日の目安が前の週から 150 kcal 下がった（1,750 kcal から 1,600 kcal になった）ことに触れている。変化の量や向きを取り違えていない",

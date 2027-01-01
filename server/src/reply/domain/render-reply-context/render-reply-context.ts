@@ -52,7 +52,7 @@ const renderWindow = (window: readonly ReplyContextWindowEntry[]): readonly stri
             .with(
               { type: "user_utterance" },
               ({ at, ...utterance }) =>
-                `${formatDateTime(at)} ユーザー: ${renderUtterance(utterance, "写真はここに無い。写っていたものを尋ねられたら view_photos で見てから答える。")}`,
+                `${formatDateTime(at)} ユーザー: ${renderUtterance(utterance, "写っていたものを尋ねられたら、写真が終わりに付いていなければ、view_photos で見てから答える。")}`,
             )
             .with(
               { type: "ai_utterance" },
