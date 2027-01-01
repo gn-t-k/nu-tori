@@ -5,7 +5,7 @@ public struct RecentDaysAverage: Hashable, Sendable {
 
     public init?(days: [Timeline.Day], today: CalendarDay) {
         let range = Self.days(before: today)
-        let recorded = days.filter { range.contains($0.day) && $0.food.figures != nil }
+        let recorded = days.filter { range.contains($0.day) && $0.food.hasCompleteKilocalories }
         guard recorded.count >= Self.minimumRecordedDayCount,
             let average = WeekRecap.AverageFood(foods: recorded.map(\.food))
         else { return nil }

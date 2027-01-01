@@ -147,10 +147,11 @@ const formatDayTotal = (
   }
   const standings = judgeAgainstGuide({ eaten: total, guide });
   return mainNutrients
-    .map(({ key, label }) => {
-      const metText = standings[key] === "met" ? metTexts[key] : undefined;
-      return `${label} ${metText ?? formatShareOfGuide(total[key], guide[key])}`;
-    })
+    .map(({ key, label, unit }) =>
+      standings[key] === "met"
+        ? `${label} ${metTexts[key] ?? `${total[key]} ${unit}`}`
+        : `${label} ${formatShareOfGuide(total[key], guide[key])}`,
+    )
     .join("、");
 };
 

@@ -12,7 +12,7 @@
 - `plugin-delete-meal` プラグインで記録した食事を消す
 - `plugin-record-weight` 体重を記録し、言い直したら直す
 - `plugin-goal` 目標案を出し、使う人が選んだ案を目標に決める
-- `plugin-today` 今日の状況を読む
+- `plugin-today` 今日の状況を読む。目安があれば、目安との差と、届いていない・目安どおり・超えたのどれかが付く
 - `plugin-keeps-app-reports` プラグインを使っても、アプリの食後のひとことと、たまった書き込みの報告が変わらない
 - `plugin-closed` `SERVES_PLUGIN` が偽の環境では、プラグインの経路がすべて 404
 

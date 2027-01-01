@@ -130,6 +130,36 @@ struct RecentDaysAverageTests {
         }
     }
 
+    @Suite("食べた量の一部が分からない日があるとき")
+    struct PartlyKnownDay {
+        static func snapshot(addingYesterday meal: MealCard) throws -> TimelineSnapshot {
+            try .fixture(
+                meals: try ["2026-10-30", "2026-10-31", "2026-11-01"].map {
+                    try .fixture(
+                        eatenAt: "\($0)T07:30:00+09:00", status: .estimated,
+                        nutrients: [.energyKcal: $0 == "2026-11-01" ? 400 : 1600])
+                } + [meal])
+        }
+
+        @Test("推定を待つ食事のある日を、平均に入れないこと")
+        func excludesPendingDay() throws {
+            let snapshot = try Self.snapshot(
+                addingYesterday: .fixture(
+                    eatenAt: "2026-11-01T19:30:00+09:00", status: .estimating))
+
+            #expect(snapshot.recentDaysAverage?.kilocalories == "1,600 kcal")
+        }
+
+        @Test("量の分からない材料のある日を、平均に入れないこと")
+        func excludesLowerBoundDay() throws {
+            let snapshot = try Self.snapshot(
+                addingYesterday: .fixture(
+                    eatenAt: "2026-11-01T19:30:00+09:00", status: .estimated, nutrients: [:]))
+
+            #expect(snapshot.recentDaysAverage?.kilocalories == "1,600 kcal")
+        }
+    }
+
     @Suite("記録を取りに行っているあいだ")
     struct Pulling {
         static func snapshot(completeFrom: CalendarDay) throws -> TimelineSnapshot {
