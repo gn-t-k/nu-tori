@@ -122,7 +122,6 @@ extension SyncChange {
         let body: String
         let sentAt: Int
         let timeZone: String
-        // `photos` を返さない版のサーバーからも読む
         let photos: [Photo]?
 
         struct Photo: Decodable {

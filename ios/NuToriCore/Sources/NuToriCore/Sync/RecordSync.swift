@@ -363,7 +363,6 @@ public actor RecordSync {
             startedAt: startedAt, cache: store, now: clock.monotonicNow, wait: clock.wait)
         Task {
             try? await followUp.run { try await self.sync() }
-            // 推定を待っていた写真が、会話と読み分けられて返事を待っていることがある
             Task { await followAwaitedReplies(sentAt: startedAt) }
             try? await followMealFeedback()
         }

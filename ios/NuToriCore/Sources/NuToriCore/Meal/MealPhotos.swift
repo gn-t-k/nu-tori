@@ -74,7 +74,6 @@ public actor MealPhotos: BackgroundTransferStore {
         removeFolders(ofMeal: mealId)
     }
 
-    // 食事と会話のあいだで写真の持ち主が移ったとき、取りに行き直さずに見せる
     public func carry(toOwners photoIdsByOwnerId: [UUID: [UUID]]) {
         let missing = photoIdsByOwnerId.flatMap { ownerId, photoIds in
             photoIds.map { MealPhotoUpload(mealId: ownerId, photoId: $0) }
@@ -82,12 +81,14 @@ public actor MealPhotos: BackgroundTransferStore {
             ![originalFile(of: photo), fetchedFile(of: photo)].contains(where: Self.exists)
         }
         guard !missing.isEmpty else { return }
-        let held = heldFilesByPhotoId()
+        let originals = Self.filesByPhotoId(in: folders.originals)
+        let fetched = Self.filesByPhotoId(in: folders.fetched)
         for photo in missing {
-            guard let file = held[photo.photoId], let data = try? Data(contentsOf: file) else {
-                continue
+            if let held = originals[photo.photoId], let data = try? Data(contentsOf: held) {
+                try? write(data, to: originalFile(of: photo))
+            } else if let held = fetched[photo.photoId], let data = try? Data(contentsOf: held) {
+                try? write(data, to: fetchedFile(of: photo))
             }
-            try? write(data, to: fetchedFile(of: photo))
         }
     }
 
@@ -211,11 +212,9 @@ public actor MealPhotos: BackgroundTransferStore {
         return file
     }
 
-    private func heldFilesByPhotoId() -> [UUID: URL] {
-        let files = [folders.originals, folders.fetched].flatMap(Self.contents)
-            .flatMap(Self.contents)
-        return Dictionary(
-            files.compactMap { file in
+    private static func filesByPhotoId(in folder: URL) -> [UUID: URL] {
+        Dictionary(
+            contents(of: folder).flatMap(contents).compactMap { file in
                 UUID(uuidString: file.deletingPathExtension().lastPathComponent).map { ($0, file) }
             }, uniquingKeysWith: { first, _ in first })
     }

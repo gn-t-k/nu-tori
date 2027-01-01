@@ -60,6 +60,7 @@ extension RecordSyncTests {
             let file = try #require(await photos.photoFile(mealId: meal.id, photoId: photoId))
 
             #expect(try Data(contentsOf: file) == original)
+            #expect(await photos.holdsOriginals(ofMeal: meal.id))
         }
     }
 
