@@ -20,7 +20,7 @@ export type FoundShopItems =
   | Exclude<ShopMenuAnswer, { type: "found" }>
   | ({ type: "found"; shop: string; isStale: boolean } & JudgedMenu);
 
-export type JudgedMenu = {
+type JudgedMenu = {
   selection: "fitting" | "closest_because_nothing_fits" | "not_judged" | "asked_item";
   items: readonly FoundShopItem[];
   omittedItemCount: number;
@@ -50,7 +50,7 @@ export const findShopItems = async (
 
 type DaySituationToJudge = Pick<DaySituation, "dayTotal" | "guide" | "upcoming">;
 
-export const judgeMenu = (
+const judgeMenu = (
   menu: readonly ShopMenuItem[],
   daySituation: DaySituationToJudge,
   askedItem: string | undefined,
@@ -82,6 +82,18 @@ export const judgeMenu = (
     })),
     lightItemsAddTo,
   };
+};
+
+export const judgeForNextMeal = <TSize extends ShopMenuSize>(
+  sizes: readonly TSize[],
+  daySituation: DaySituationToJudge,
+): (TSize & JudgedSize)[] => {
+  const allowance = computeAllowanceOfNextMeal(daySituation);
+  const compute = (size: ShopMenuSize): number =>
+    allowance === undefined ? computeProteinShare(size) : computeMatch(size, allowance);
+  return sizes
+    .toSorted((a, b) => compute(b) - compute(a))
+    .map((size) => ({ ...size, ...judgeSize(size, allowance) }));
 };
 
 const judgeSize = (size: ShopMenuSize, allowance: MainNutrition | undefined): JudgedSize => ({

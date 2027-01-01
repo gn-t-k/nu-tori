@@ -56,7 +56,7 @@ export const applyReplyMealWrites = (
     appendSyncWrites(
       stores,
       { receivedAt: appliedAt, timeZone: sentText.timeZone },
-      { recordType: "sent_text", recordId: sentText.id },
+      findCreatedRecord(stores, sentText.id),
       [
         ...corrections.map((correction) => toWrite(correction, dishes)),
         ...mealRepeats,
@@ -74,6 +74,16 @@ export const applyReplyMealWrites = (
       ),
     })),
   );
+};
+
+const findCreatedRecord = (
+  stores: Pick<RecordKindStores, "photoConversation">,
+  sentTextId: SentText["id"],
+): Parameters<RecordChangeWrites["appendSyncWrites"]>[2] => {
+  const [photoMeal] = stores.photoConversation.findMealsInEatenOrder(sentTextId);
+  return photoMeal === undefined
+    ? { recordType: "sent_text", recordId: sentTextId }
+    : { recordType: "meal", recordId: photoMeal.id };
 };
 
 export class MealsChangedSinceContextError extends ErrorFactory({

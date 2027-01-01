@@ -1,3 +1,4 @@
+import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import { mockExchangeAppleAuthorizationCodeOk } from "../../auth/exchange-apple-authorization-code/exchange-apple-authorization-code.mock";
 import { mockAppleKeysEndpointOk } from "../../auth/testing";
@@ -5,6 +6,7 @@ import { LlmCallError } from "../../domain/llm-call-error";
 import { generateRecordId, recordIdSchema } from "../../domain/record-id";
 import { mockCreateEstimationProviderOk } from "../../estimation/durable-object/create-estimation-provider/create-estimation-provider.mock";
 import { readIdentifyDishesRequests } from "../../estimation/http/testing/read-identify-dishes-requests";
+import { recordEstimatedMeal } from "../../estimation/http/testing/record-estimated-meal";
 import { runEstimationAlarm } from "../../estimation/http/testing/run-estimation-alarm";
 import { useFakeClock } from "../../estimation/http/testing/use-fake-clock";
 import { fetchMealPhoto } from "../../http/meal-photo-routes/testing/fetch-meal-photo";
@@ -304,6 +306,78 @@ describe("写真を会話か食事かに読み分ける", () => {
 
     test("食事のまま推定し、返事を作らないこと", async () => {
       expect(await readOutcome()).toEqual(estimatedAsMeal);
+    });
+  });
+
+  describe("受け取った写真が置き場に無いとき", () => {
+    let conversation: ReturnType<typeof mockCreateConversationProviderOk>;
+    beforeEach(async () => {
+      conversation = mockCreateConversationProviderOk({ photoClassification: "conversation" });
+      const { photoId, write } = createPhotoMeal();
+      await push(write);
+      await putMealPhoto(sessionToken, photoId);
+      await env.PHOTOS.delete(`${accountId}/meal-photos/${photoId}`);
+      await runEstimationAlarm(accountId).catch(() => {});
+    });
+
+    test("写真を見ずに会話と決めず、食事として残すこと", async () => {
+      expect(await pullRecordsOf("meal")).toHaveLength(1);
+      expect(readClassifyPhotosRequests(conversation)).toEqual([]);
+    });
+  });
+
+  describe("読み分けを待つ印が残ったまま、推定が済んでいたとき", () => {
+    beforeEach(async () => {
+      const { mealId } = await recordEstimatedMeal(accountId, sessionToken);
+      mockCreateConversationProviderOk({ photoClassification: "conversation" });
+      await readRows(
+        accountId,
+        `INSERT INTO unclassified_photo_meals (meal_id) VALUES ('${mealId}')`,
+      );
+      await sendPhoto();
+    });
+
+    test("推定した食事を残し、ほかの写真の読み分けも進むこと", async () => {
+      expect(await readOutcome()).toEqual({
+        mealStatuses: ["estimated"],
+        classifications: ["conversation"],
+        replyCount: 1,
+      });
+    });
+  });
+
+  describe("写真の会話への返事が、前の食事の料理を消すとき", () => {
+    beforeEach(async () => {
+      await recordEstimatedMeal(accountId, sessionToken);
+      mockCreateConversationProviderOk({
+        photoClassification: "conversation",
+        reply: ({ structuredValues: { correctableMeals = [] } }) => ({
+          body: "緑茶の記録を消しました。",
+          mealIds: [],
+          corrections: correctableMeals
+            .flatMap(({ dishes }) => dishes)
+            .filter(({ name }) => name === "緑茶")
+            .map(({ number, name }) => ({ number, name, change: "remove" })),
+        }),
+      });
+    });
+
+    test("文を添えた写真でも、返事と一緒に直すこと", async () => {
+      await sendPhoto("緑茶は飲んでないよ");
+
+      expect({
+        dishes: (await pullRecordsOf("dish")).map(({ name }) => name),
+        replyCount: (await readOutcome()).replyCount,
+      }).toEqual({ dishes: ["親子丼"], replyCount: 1 });
+    });
+
+    test("写真だけでも、返事と一緒に直すこと", async () => {
+      await sendPhoto();
+
+      expect({
+        dishes: (await pullRecordsOf("dish")).map(({ name }) => name),
+        replyCount: (await readOutcome()).replyCount,
+      }).toEqual({ dishes: ["親子丼"], replyCount: 1 });
     });
   });
 

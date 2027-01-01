@@ -1,5 +1,5 @@
 import type { ReplyContextDaySituation } from "./reply-context";
-import { type JudgedMenu, judgeMenu } from "./find-shop-items";
+import { type JudgedSize, judgeForNextMeal } from "./find-shop-items";
 
 export type FoodToCompare = {
   name: string;
@@ -10,16 +10,13 @@ export type FoodToCompare = {
   estimated: boolean;
 };
 
+export type ComparedFood = { name: string; estimated: boolean; amount: JudgedSize };
+
 export const compareWithRemaining = (
   foods: readonly FoodToCompare[],
-  daySituation: ReplyContextDaySituation,
-): JudgedMenu =>
-  judgeMenu(
-    foods.map(({ name, estimated, ...nutrients }) => ({
-      name,
-      section: estimated ? "見積もり" : "書かれていた値",
-      sizes: [{ size: undefined, ...nutrients }],
-    })),
+  daySituation: Pick<ReplyContextDaySituation, "dayTotal" | "guide" | "upcoming">,
+): ComparedFood[] =>
+  judgeForNextMeal(
+    foods.map((food) => ({ ...food, size: undefined })),
     daySituation,
-    undefined,
-  );
+  ).map(({ name, estimated, ...amount }) => ({ name, estimated, amount }));

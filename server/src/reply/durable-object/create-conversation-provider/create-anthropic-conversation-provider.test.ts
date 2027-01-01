@@ -903,7 +903,14 @@ describe("Anthropic の読み分けと返事の提供元", () => {
             messages: [
               {},
               {},
-              { content: [{ content: "この店の値は調べているところで、まだ分からない" }] },
+              {
+                content: [
+                  {
+                    content:
+                      "この店の値は調べているところで、まだ分からない。メニューの写真があるなら、店の値が分からないことには触れず、写真の品で答える",
+                  },
+                ],
+              },
             ],
           });
           expect(findShopItems.mock.calls).toEqual([[{ shop: "見本屋", item: undefined }]]);
@@ -1088,6 +1095,12 @@ describe("Anthropic の読み分けと返事の提供元", () => {
               { foods: Array.from({ length: 11 }, () => banana), nutrients: [] },
               {},
             ),
+          ).toMatchObject({ messages: [{}, {}, { content: [{ is_error: true }] }] });
+        });
+
+        test("写真を見る食事の日時が、実在する日時でなければ、見ずに誤りを返すこと", async () => {
+          expect(
+            await readResultOf("view_photos", { photoIds: [], mealEatenAts: ["昨日の昼"] }, {}),
           ).toMatchObject({ messages: [{}, {}, { content: [{ is_error: true }] }] });
         });
 

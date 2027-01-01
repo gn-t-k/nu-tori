@@ -1,5 +1,6 @@
 import { match } from "ts-pattern";
-import type { FoundShopItems, JudgedMenu, JudgedSize } from "./find-shop-items";
+import type { ComparedFood } from "./compare-with-remaining";
+import type { FoundShopItems, JudgedSize } from "./find-shop-items";
 import { formatNumber } from "./format-nutrients";
 
 export const renderShopItems = (found: FoundShopItems): string =>
@@ -20,25 +21,31 @@ export const renderShopItems = (found: FoundShopItems): string =>
 const answerFromPhoto =
   "メニューの写真があるなら、店の値が分からないことには触れず、写真の品で答える";
 
-const renderFound = ({ shop, isStale, ...menu }: Found): string =>
-  renderJudgedMenu(menu, [
-    `${shop}の品（店が公表している値）。${selectionTexts[menu.selection]}`,
-    ...(isStale ? ["この値は、しばらく確かめ直していない"] : []),
-  ]);
-
-export const renderComparedFoods = (menu: JudgedMenu): string =>
+export const renderComparedFoods = (foods: readonly ComparedFood[]): string =>
   [
-    renderJudgedMenu(menu, [selectionTexts[menu.selection]]),
+    foods.every(({ amount: { fits } }) => fits === undefined)
+      ? selectionTexts.not_judged
+      : "次の食事に使える量の残りに合う順に並べている。超えると書いていない候補は収まる",
+    ...foods.map(
+      ({ name, estimated, amount }) =>
+        `- ${name}［${estimated ? "見積もり" : "書かれていた値"}］: ${renderSize(amount)}`,
+    ),
     "",
     "見積もった値は「約700 kcal」のように50 kcal きざみで書き、見積もりだと1回だけ添える。",
   ].join("\n");
 
-const renderJudgedMenu = (
-  { items, omittedItemCount, lightItems, lightItemsAddTo }: JudgedMenu,
-  heading: readonly string[],
-): string =>
+const renderFound = ({
+  shop,
+  isStale,
+  selection,
+  items,
+  omittedItemCount,
+  lightItems,
+  lightItemsAddTo,
+}: Found): string =>
   [
-    ...heading,
+    `${shop}の品（店が公表している値）。${selectionTexts[selection]}`,
+    ...(isStale ? ["この値は、しばらく確かめ直していない"] : []),
     ...items.map(renderItem),
     ...(omittedItemCount === 0 ? [] : [`ほかに ${omittedItemCount}品`]),
     ...(lightItems.length === 0

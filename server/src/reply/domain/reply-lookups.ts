@@ -4,8 +4,8 @@ import type {
   NutrientSummaryQuery,
   SummarizedNutrientName,
 } from "../../meal/domain/summarize-nutrients";
-import type { FoodToCompare } from "./compare-with-remaining";
-import type { FoundShopItems, JudgedMenu } from "./find-shop-items";
+import type { ComparedFood, FoodToCompare } from "./compare-with-remaining";
+import type { FoundShopItems } from "./find-shop-items";
 import type { ShopMenuQuery } from "./list-shop-menu";
 import type { PhotosQuery } from "./view-photos";
 import type { MealSearchQuery, MealSearchResult } from "../../meal/domain/search-meals";
@@ -24,7 +24,7 @@ export type ReplyLookups = {
     foods: readonly FoodQuery[];
     nutrients: readonly SummarizedNutrientName[];
   }) => FoundFoods[];
-  compareWithRemaining: (foods: readonly FoodToCompare[]) => JudgedMenu;
+  compareWithRemaining: (foods: readonly FoodToCompare[]) => ComparedFood[];
   viewPhotos: (query: PhotosQuery) => Promise<ArrayBuffer[]>;
   findShopItems: ((query: ShopMenuQuery) => Promise<FoundShopItems>) | undefined;
 };

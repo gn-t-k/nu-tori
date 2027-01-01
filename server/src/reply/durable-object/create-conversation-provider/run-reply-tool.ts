@@ -67,6 +67,9 @@ const calendarDaySchema = z
   .string()
   .refine(isCalendarDay, { error: "実在する日を YYYY-MM-DD で渡す", abort: true });
 
+const isEatenAt = (value: string): boolean =>
+  /^.{10}T\d{2}:\d{2}$/u.test(value) && isCalendarDay(value.slice(0, "YYYY-MM-DD".length));
+
 const daysSchema = z
   .object({
     firstDay: calendarDaySchema.describe("最初の日。YYYY-MM-DD"),
@@ -183,7 +186,7 @@ const alwaysOfferedTools = [
     name: "compare_with_remaining",
     strict: false,
     description:
-      "これから食べるものの候補を、次の食事に使える量と比べ、合う順に並べて返す。写真のメニューの品や、この人が挙げた候補が、残りに収まるかを答える前に使う。find_shop_items で調べた品には要らない。",
+      "これから食べるものの候補を、次の食事に使える量と比べ、合う順に並べて返す。写真のメニューの品や、この人が挙げた候補が、残りに収まるかを答える前に使う。組み合わせて食べるなら、足した値の候補も入れる。find_shop_items で調べた品には要らない。",
     input: z.object({
       foods: z
         .array(
@@ -215,7 +218,7 @@ const alwaysOfferedTools = [
     input: z.object({
       photoIds: z.array(recordIdSchema).describe("会話にある写真 ID。無ければ空"),
       mealEatenAts: z
-        .array(z.string())
+        .array(z.string().refine(isEatenAt, "実在する日時を YYYY-MM-DDTHH:mm で渡す"))
         .describe("写真を見る食事の日時。YYYY-MM-DDTHH:mm。無ければ空"),
     }),
     lookUp: async ({ viewPhotos }, query) => {
@@ -235,7 +238,7 @@ const shopItemsTool = defineReplyTool({
       .string()
       .trim()
       .describe(
-        "品を挙げて尋ねられたときの、品の名前。「並盛」「大盛」のような大きさは入れない。挙げていなければ空",
+        "品を挙げて尋ねられたときの、品の名前。「並盛」「大盛」のような大きさは入れず、「カレーの大盛」なら「カレー」と渡す（全部の大きさの値が返る）。挙げていなければ空",
       ),
   }),
   lookUp: async ({ findShopItems }, { shop, item }) =>

@@ -1,7 +1,6 @@
 export {
   type FoundShopItems,
-  type JudgedMenu,
   type JudgedSize,
   findShopItems,
-  judgeMenu,
+  judgeForNextMeal,
 } from "./find-shop-items";

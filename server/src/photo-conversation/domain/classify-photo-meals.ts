@@ -13,6 +13,7 @@ import { scheduleMealEstimation } from "../../estimation/domain/schedule-meal-es
 import type { Meal } from "../../meal/domain/meal";
 import { isPhotoMealEntryMethod } from "../../meal/domain/meal-entry-method";
 import type { MealPhotoArchive } from "../../meal/domain/meal-photo-archive";
+import { readReceivedMealPhotos } from "../../meal/domain/read-received-meal-photos";
 import type {
   ClassificationLabel,
   ConversationProvider,
@@ -83,6 +84,7 @@ type PhotoMealGroup = { sentTextId: SentText["id"] | undefined; meals: readonly 
 type PhotoClassificationStores = Pick<
   RecordKindStores,
   | "accountSettings"
+  | "dish"
   | "estimationSchedule"
   | "latestTimeZone"
   | "meal"
@@ -107,6 +109,8 @@ const decideWithoutAsking = (
 ): SentTextClassification | undefined => {
   const isHandledAsMeal =
     hasExpiredPhotoWait(stores, meals) ||
+    // 表を知らない1つ前の版が先に推定すると、読み分け待ちのまま料理が付く
+    meals.some(({ id }) => stores.dish.findIdsOfMeal(id).length > 0) ||
     meals.some(({ sentTimeZone }) =>
       isSubscriptionExpired(readSubscriptionStatus(stores.subscriptionStatus), {
         countedOn: computeCalendarDayInTimeZone(
@@ -151,12 +155,15 @@ const askClassification = async (
   const classified = await R.pipe(
     R.try({
       try: () =>
-        Promise.all(meals.flatMap(({ photoIds }) => photoIds).map((id) => archive.read(id))),
+        readReceivedMealPhotos(
+          archive,
+          meals.flatMap(({ photoIds }) => photoIds),
+        ),
       catch: (cause) => new LlmCallError({ errorType: "photo_read_failed", cause }),
     }),
     R.andThen((photos) =>
       provider.classifyPhotos({
-        photos: photos.filter((photo) => photo !== undefined),
+        photos,
         caption: sentTextId === undefined ? undefined : stores.sentText.find(sentTextId)?.body,
       }),
     ),

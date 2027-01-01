@@ -5,6 +5,7 @@ import type { RecordId } from "../../../domain/record-id";
 import { loadFoodComposition } from "../../../domain/food-composition/load-food-composition";
 import { isNutrientName } from "../../../domain/food-composition/nutrient-name";
 import type { MealPhotoArchive } from "../../../meal/domain/meal-photo-archive";
+import { readReceivedMealPhotos } from "../../../meal/domain/read-received-meal-photos";
 import type { BegunEstimationAttempt, WrittenMealTarget } from "../begin-estimation-attempts";
 import { composeIngredientAmount } from "../compose-ingredient-amount";
 import { composeLabeledIngredient } from "../compose-labeled-ingredient";
@@ -218,13 +219,7 @@ const readPhotos = async (
   photoIds: readonly RecordId[],
 ): Promise<ArrayBuffer[]> => {
   try {
-    const photos = await Promise.all(photoIds.map((photoId) => archive.read(photoId)));
-    return photos.map((photo) => {
-      if (photo === undefined) {
-        throw new Error("受け取った写真が R2 に無い");
-      }
-      return photo;
-    });
+    return await readReceivedMealPhotos(archive, photoIds);
   } catch (cause) {
     throw new EstimationAttemptStoppedError({ stage: "read_photos", cause });
   }
