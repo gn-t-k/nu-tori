@@ -37,7 +37,7 @@ export const renderReplyContext = (context: ReplyContext): readonly ReplyContext
   { kind: "structured_values", text: renderStructuredValues(context.structuredValues) },
   {
     kind: "new_utterance",
-    text: `${formatDateTime(context.newUtterance.at)} ユーザー: ${context.newUtterance.body}`,
+    text: `${formatDateTime(context.newUtterance.at)} ユーザー: ${renderUtterance(context.newUtterance, "")}`,
   },
 ];
 
@@ -51,7 +51,8 @@ const renderWindow = (window: readonly ReplyContextWindowEntry[]): readonly stri
           match(entry)
             .with(
               { type: "user_utterance" },
-              ({ at, body }) => `${formatDateTime(at)} ユーザー: ${body}`,
+              ({ at, ...utterance }) =>
+                `${formatDateTime(at)} ユーザー: ${renderUtterance(utterance, "写っていたものを尋ねられたら、写真が終わりに付いていなければ、view_photos で見てから答える。")}`,
             )
             .with(
               { type: "ai_utterance" },
@@ -75,6 +76,14 @@ const renderWindow = (window: readonly ReplyContextWindowEntry[]): readonly stri
             .exhaustive(),
         )),
   ].map((line, index) => (index === 0 ? line : `\n${line}`));
+
+const renderUtterance = (
+  { body, photoIds }: Pick<ReplyContext["newUtterance"], "body" | "photoIds">,
+  howToView: string,
+): string =>
+  photoIds.length === 0
+    ? body
+    : `${body}（${body === "" ? "文は無く、写真だけ。" : ""}${howToView}写真 ID: ${photoIds.join("、")}）`;
 
 const renderStructuredValues = (values: ReplyContextStructuredValues): string =>
   [

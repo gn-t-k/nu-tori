@@ -15,6 +15,7 @@ import { createMissingMealQuestionStore } from "../missing-meal-question/durable
 import { createNoticeStore } from "../notice/durable-object/create-notice-store";
 import { createPersonalNoteStore } from "../personal-note/durable-object/create-personal-note-store";
 import { createPersonalNoteReadingStore } from "../personal-note-reading/durable-object/create-personal-note-reading-store";
+import { createPhotoConversationStore } from "../photo-conversation/durable-object/create-photo-conversation-store";
 import { writeReplyEvents } from "../reply/domain/write-reply-events";
 import { createReplyStore } from "../reply/durable-object/create-reply-store";
 import { createEventWriteStores } from "./create-event-write-stores";
@@ -71,6 +72,7 @@ export const createRecordKindStores = (
     latestAppVersion: createLatestAppVersionStore(db),
     latestTimeZone: createLatestTimeZoneStore(db),
     mealPhoto: createMealPhotoStore(db),
+    photoConversation: createPhotoConversationStore(db),
     estimationSchedule,
     estimation,
     reply: createReplyStore(db),

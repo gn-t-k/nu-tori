@@ -14,7 +14,12 @@ describe("返事に渡す文脈の文", () => {
     mealId = recordIdSchema.parse("00000000-0000-4000-8000-000000000004");
     context = {
       window: [
-        { type: "user_utterance", at: "2026-10-10T07:00", body: "朝ごはん何がいい？" },
+        {
+          type: "user_utterance",
+          at: "2026-10-10T07:00",
+          body: "朝ごはん何がいい？",
+          photoIds: [],
+        },
         { type: "ai_utterance", at: "2026-10-10T07:00", body: "たんぱく質を足しましょう" },
         { type: "weight_recorded", at: "2026-10-10T07:50", weightKg: 72.4 },
         {
@@ -76,8 +81,40 @@ describe("返事に渡す文脈の文", () => {
         correctableMeals: undefined,
         userEditedMeals: [],
       },
-      newUtterance: { at: "2026-10-10T13:00", body: "このあと何を食べたらいい？" },
+      newUtterance: { at: "2026-10-10T13:00", body: "このあと何を食べたらいい？", photoIds: [] },
     };
+  });
+
+  describe("前の発言と新しい発言に写真が付いているとき", () => {
+    let texts: readonly string[];
+    beforeEach(() => {
+      const earlierPhotoId = recordIdSchema.parse("00000000-0000-4000-8000-000000000021");
+      const newPhotoId = recordIdSchema.parse("00000000-0000-4000-8000-000000000022");
+      texts = renderReplyContext({
+        ...context,
+        window: [
+          {
+            type: "user_utterance",
+            at: "2026-10-10T07:00",
+            body: "",
+            photoIds: [earlierPhotoId],
+          },
+        ],
+        newUtterance: { at: "2026-10-10T13:00", body: "どれがいい？", photoIds: [newPhotoId] },
+      }).map(({ text }) => text);
+    });
+
+    test("前の写真には、ID と、ツールで見てから答えることを書くこと", () => {
+      expect(texts.slice(0, -1).join("\n")).toContain(
+        "（文は無く、写真だけ。写っていたものを尋ねられたら、写真が終わりに付いていなければ、view_photos で見てから答える。写真 ID: 00000000-0000-4000-8000-000000000021）",
+      );
+    });
+
+    test("新しい発言の写真には、ID だけを書くこと", () => {
+      expect(texts.at(-1)).toContain(
+        "どれがいい？（写真 ID: 00000000-0000-4000-8000-000000000022）",
+      );
+    });
   });
 
   describe("窓に発言と記録の印があるとき", () => {
@@ -101,7 +138,7 @@ describe("返事に渡す文脈の文", () => {
         ...context,
         window: [
           ...context.window,
-          { type: "user_utterance", at: "2026-10-10T12:50", body: "足りてる？" },
+          { type: "user_utterance", at: "2026-10-10T12:50", body: "足りてる？", photoIds: [] },
         ],
       });
 

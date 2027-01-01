@@ -1,10 +1,12 @@
 import { R } from "@praha/byethrow";
 import type { RecordKindStores } from "../../domain/record-kind-stores";
 import { toLlmAttemptFailure } from "../../domain/to-llm-attempt-failure";
+import type { MealPhotoArchive } from "../../meal/domain/meal-photo-archive";
 import type { SentText } from "../../sent-text/domain/sent-text";
 import { buildReplyContext } from "./build-reply-context";
 import type { ConversationProvider, GeneratedReply } from "./conversation-provider";
 import { createReplyLookups } from "./create-reply-lookups";
+import { findAttachedPhotoIds } from "./find-attached-photo-ids";
 import type { ListShopMenu } from "./list-shop-menu";
 import { listReferableMealIds } from "./list-referable-meal-ids";
 import { planMealCorrections } from "./plan-meal-corrections";
@@ -12,12 +14,18 @@ import { planMealRepeats } from "./plan-meal-repeats";
 import type { ReplyAttemptOutcome } from "./reply-attempt-outcome";
 import { replyAttemptTimeLimitMs } from "./reply-attempt-time-limit-ms";
 import type { ReplyContext } from "./reply-context";
+import { readPhotos } from "./view-photos";
 
 export const runReplyAttempt = async (
   {
     provider,
     listShopMenu,
-  }: { provider: ConversationProvider; listShopMenu: ListShopMenu | undefined },
+    archive,
+  }: {
+    provider: ConversationProvider;
+    listShopMenu: ListShopMenu | undefined;
+    archive: MealPhotoArchive;
+  },
   stores: Parameters<typeof buildReplyContext>[0] & Parameters<typeof createReplyLookups>[0],
   sentText: SentText,
   onText: (text: string) => void,
@@ -26,12 +34,11 @@ export const runReplyAttempt = async (
   const generated = await provider.generateReply(
     {
       context,
-      lookups: createReplyLookups(
-        stores,
-        sentText,
-        context.structuredValues.daySituation,
+      photos: await readPhotos(archive, findAttachedPhotoIds(context)),
+      lookups: createReplyLookups(stores, sentText, context.structuredValues.daySituation, {
         listShopMenu,
-      ),
+        archive,
+      }),
       onText,
     },
     AbortSignal.timeout(replyAttemptTimeLimitMs),

@@ -19,6 +19,7 @@ import type { MissingMealQuestionStore } from "../missing-meal-question/domain/m
 import type { NoticeStore } from "../notice/domain/notice-store";
 import type { PersonalNoteStore } from "../personal-note/domain/personal-note-store";
 import type { PersonalNoteReadingStore } from "../personal-note-reading/domain/personal-note-reading-store";
+import type { PhotoConversationStore } from "../photo-conversation/domain/photo-conversation-store";
 import type { ReplyStore } from "../reply/domain/reply-store";
 import type { ReplyWrites } from "../reply/domain/reply-writes";
 import type { SentTextStore } from "../sent-text/domain/sent-text-store";
@@ -61,6 +62,7 @@ export type RecordKindStores = {
   latestAppVersion: LatestAppVersionStore;
   latestTimeZone: LatestTimeZoneStore;
   mealPhoto: MealPhotoStore;
+  photoConversation: PhotoConversationStore;
   estimationSchedule: EstimationScheduleStore;
   estimation: EstimationStore;
   reply: ReplyStore;

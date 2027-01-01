@@ -99,7 +99,11 @@ describe("返事に渡す文脈の組み立て", () => {
       });
 
       test("応える文章を新しい発言にすること", () => {
-        expect(context.newUtterance).toEqual({ at: "2026-10-09T22:30", body: "今日どうだった？" });
+        expect(context.newUtterance).toEqual({
+          at: "2026-10-09T22:30",
+          body: "今日どうだった？",
+          photoIds: [],
+        });
       });
     });
   });
@@ -129,7 +133,7 @@ describe("返事に渡す文脈の組み立て", () => {
 
       test("段ちょうどからの発言だけを入れること", () => {
         expect(context.window).toEqual([
-          { type: "user_utterance", at: "2026-10-07T15:00", body: "文章3" },
+          { type: "user_utterance", at: "2026-10-07T15:00", body: "文章3", photoIds: [] },
         ]);
       });
     });
@@ -231,7 +235,7 @@ describe("返事に渡す文脈の組み立て", () => {
 
       test("応える文章を窓に入れず、新しい発言に置くこと", () => {
         expect(context.window).toEqual([
-          { type: "user_utterance", at: "2026-10-10T11:30", body: "文章2" },
+          { type: "user_utterance", at: "2026-10-10T11:30", body: "文章2", photoIds: [] },
           { type: "ai_utterance", at: "2026-10-10T11:30", body: "返事2" },
         ]);
         expect(context.newUtterance.body).toBe("今の");
@@ -272,7 +276,7 @@ describe("返事に渡す文脈の組み立て", () => {
 
       test("文章を発言に入れず、その食事を ID つきの記録の印にすること", () => {
         expect(context.window).toEqual([
-          { type: "user_utterance", at: "2026-10-10T10:00", body: "文章2" },
+          { type: "user_utterance", at: "2026-10-10T10:00", body: "文章2", photoIds: [] },
           { type: "ai_utterance", at: "2026-10-10T10:00", body: "返事2" },
           {
             type: "meal_recorded",
@@ -319,7 +323,7 @@ describe("返事に渡す文脈の組み立て", () => {
 
       test("最初の発言から後の、使う人が入れた記録を、時刻の順に記録の印で挟むこと", () => {
         expect(context.window).toEqual([
-          { type: "user_utterance", at: "2026-10-10T07:00", body: "文章2" },
+          { type: "user_utterance", at: "2026-10-10T07:00", body: "文章2", photoIds: [] },
           { type: "ai_utterance", at: "2026-10-10T07:00", body: "返事2" },
           { type: "weight_recorded", at: "2026-10-10T07:50", weightKg: 72.4 },
           {
@@ -329,7 +333,7 @@ describe("返事に渡す文脈の組み立て", () => {
             eatenAt: "2026-10-10T08:40",
             dishNames: ["おにぎり"],
           },
-          { type: "user_utterance", at: "2026-10-10T10:20", body: "文章3" },
+          { type: "user_utterance", at: "2026-10-10T10:20", body: "文章3", photoIds: [] },
           {
             type: "meal_recorded",
             at: "2026-10-10T11:20",
@@ -369,7 +373,7 @@ describe("返事に渡す文脈の組み立て", () => {
             mealId: build.id(4),
             body: "ひとこと4",
           },
-          { type: "user_utterance", at: "2026-10-10T10:00", body: "文章2" },
+          { type: "user_utterance", at: "2026-10-10T10:00", body: "文章2", photoIds: [] },
           { type: "ai_utterance", at: "2026-10-10T10:00", body: "返事2" },
           {
             type: "meal_recorded",

@@ -5,6 +5,7 @@ import type { RecordKindStores } from "../../../domain/record-kind-stores";
 import { millisecondsPerDay } from "../../../domain/milliseconds-per-day";
 import { readMealsSentBy } from "../../../meal/domain/read-meals-sent-by";
 import type { AiUtterance } from "../../../ai-utterance/domain/ai-utterance";
+import { readSentTextRecord } from "../../../sent-text/domain/read-sent-text-record";
 import type { SentText } from "../../../sent-text/domain/sent-text";
 import { computeDailyRepresentativeWeights } from "../../../weight-record/domain/compute-daily-representative-weights";
 import type { WeightRecord } from "../../../weight-record/domain/weight-record";
@@ -30,6 +31,7 @@ export const readReplyContextSource = (
     | "expenditureEstimate"
     | "weeklyReview"
     | "personalNote"
+    | "photoConversation"
   >,
   sentText: SentText,
   now: Date,
@@ -38,10 +40,10 @@ export const readReplyContextSource = (
   const today = computeCalendarDayInTimeZone(sentText.sentAt, sentText.timeZone);
   const meals = readMealsSentBy(stores, sentText.sentAt, sourceDays);
   return {
-    sentText,
+    sentText: readSentTextRecord(stores, sentText),
     showsMealCorrections: stores.sentText.hasMealCorrectionRequest(sentText.id),
     sentTexts: stores.sentText.findSentSince(from).map((other) => ({
-      sentText: other,
+      sentText: readSentTextRecord(stores, other),
       replyRequest: stores.reply.hasRequest(other.id)
         ? { aiUtterance: stores.aiUtterance.findOfSentText(other.id) }
         : undefined,

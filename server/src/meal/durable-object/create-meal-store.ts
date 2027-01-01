@@ -4,6 +4,7 @@ import type { RecordId } from "../../domain/record-id";
 import { findLatestCorrections } from "../../durable-object/find-latest-corrections";
 import { removeCorrectionsOfRecord } from "../../durable-object/remove-corrections-of-record";
 import { syncLedgerTables } from "../../durable-object/sync-ledger-tables";
+import { photoConversationTables } from "../../photo-conversation/durable-object/photo-conversation-tables";
 import { sentTextTables } from "../../sent-text/durable-object/sent-text-tables";
 import type { MealStore } from "../domain/meal-store";
 import { findUserEdits } from "./find-user-edits";
@@ -14,6 +15,7 @@ const { syncWriteReceipts } = syncLedgerTables;
 const { meals, mealEatenAtCorrections, mealDeletions } = mealTables;
 const { mealPhotos, mealPhotoDeletions } = mealPhotoTables;
 const { sentTextMeals, mealEatenAtEstimations, conversationResendMealDeletions } = sentTextTables;
+const { photoConversationMeals, conversationPhotos } = photoConversationTables;
 
 export const createMealStore = (db: DrizzleSqliteDODatabase): MealStore => ({
   find: (id) => {
@@ -49,6 +51,11 @@ export const createMealStore = (db: DrizzleSqliteDODatabase): MealStore => ({
       .select({ mealId: conversationResendMealDeletions.mealId })
       .from(conversationResendMealDeletions)
       .where(eq(conversationResendMealDeletions.mealId, id))
+      .get() !== undefined ||
+    db
+      .select({ mealId: photoConversationMeals.mealId })
+      .from(photoConversationMeals)
+      .where(eq(photoConversationMeals.mealId, id))
       .get() !== undefined,
   findUsedPhotoIds: (photoIds) =>
     splitIntoQueryableChunks(photoIds).flatMap((chunk) => [
@@ -62,6 +69,12 @@ export const createMealStore = (db: DrizzleSqliteDODatabase): MealStore => ({
         .select({ id: mealPhotoDeletions.mealPhotoId })
         .from(mealPhotoDeletions)
         .where(inArray(mealPhotoDeletions.mealPhotoId, chunk))
+        .all()
+        .map((photo) => photo.id),
+      ...db
+        .select({ id: conversationPhotos.id })
+        .from(conversationPhotos)
+        .where(inArray(conversationPhotos.id, chunk))
         .all()
         .map((photo) => photo.id),
     ]),

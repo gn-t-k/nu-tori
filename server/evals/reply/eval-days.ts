@@ -75,6 +75,7 @@ const richDay: ReplyEvalDay = {
       type: "user_utterance",
       at: "2026-10-07T21:05",
       body: "明日は会社の飲み会です。何に気をつければいいですか？",
+      photoIds: [],
     },
     {
       type: "ai_utterance",
@@ -102,7 +103,12 @@ const richDay: ReplyEvalDay = {
       eatenAt: "2026-10-08T21:00",
       dishNames: ["唐揚げ", "ビール", "枝豆"],
     },
-    { type: "user_utterance", at: "2026-10-08T23:15", body: "飲み会で食べすぎました…" },
+    {
+      type: "user_utterance",
+      at: "2026-10-08T23:15",
+      body: "飲み会で食べすぎました…",
+      photoIds: [],
+    },
     {
       type: "ai_utterance",
       at: "2026-10-08T23:15",
@@ -355,7 +361,7 @@ const richDay: ReplyEvalDay = {
     correctableMeals: correctableMeals.richDay,
     userEditedMeals: [],
   },
-  newUtterance: { at: "2026-10-10T19:40", body: "" },
+  newUtterance: { at: "2026-10-10T19:40", body: "", photoIds: [] },
 };
 
 const sparseDay: ReplyEvalDay = {
@@ -402,7 +408,7 @@ const sparseDay: ReplyEvalDay = {
     correctableMeals: correctableMeals.sparseDay,
     userEditedMeals: [],
   },
-  newUtterance: { at: "2026-10-10T12:15", body: "" },
+  newUtterance: { at: "2026-10-10T12:15", body: "", photoIds: [] },
 };
 
 const emptyToday: ReplyEvalDay = {

@@ -978,13 +978,29 @@
           "timeZone": {
             "type": "string",
             "example": "Asia/Tokyo"
+          },
+          "photos": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id"
+              ]
+            },
+            "description": "会話と読み分けた写真の並び順。写真だけを送った会話では、body が空になる"
           }
         },
         "required": [
           "id",
           "body",
           "sentAt",
-          "timeZone"
+          "timeZone",
+          "photos"
         ],
         "description": "kind が sent_text の変更の record。送った文章は消えない"
       },
@@ -1611,6 +1627,9 @@
             "$ref": "#/components/schemas/ResendSentTextWrite"
           },
           {
+            "$ref": "#/components/schemas/RecordPhotoConversationAsMealWrite"
+          },
+          {
             "$ref": "#/components/schemas/CreateWeightRecordWrite"
           },
           {
@@ -1654,6 +1673,7 @@
             "create_sent_text": "#/components/schemas/CreateSentTextWrite",
             "resend_sent_text_as_conversation": "#/components/schemas/ResendSentTextAsConversationWrite",
             "resend_sent_text": "#/components/schemas/ResendSentTextWrite",
+            "record_photo_conversation_as_meal": "#/components/schemas/RecordPhotoConversationAsMealWrite",
             "create_weight_record": "#/components/schemas/CreateWeightRecordWrite",
             "update_weight_record": "#/components/schemas/UpdateWeightRecordWrite",
             "source_deleted_weight_record": "#/components/schemas/SourceDeletedWeightRecordWrite"
@@ -2361,6 +2381,10 @@
               "body"
             ],
             "description": "写真に添えた文。食事と読み分け済みの送った文章として作り、料理と量の推定に使う。一度に送った写真が分かれた食事には、どれにも同じ id と body で添え、1つの文章に全部の食事がつながる。送った時刻とタイムゾーンは食事と同じ。body の受け付ける値は create_sent_text と同じ。同じ id の文章の中身が違うか、会話や文章の食事として送ったものなら、sent_text_already_used で受け付けない"
+          },
+          "showsPhotoConversations": {
+            "type": "boolean",
+            "description": "true なら、写真が届いたあとに、写真と添えた文を食事か会話かに読み分ける。会話なら、食事を消し、写真を sent_text に付けて返事をする。写真の付いた会話を見せられる版のアプリが付ける"
           }
         },
         "required": [
@@ -2999,6 +3023,34 @@
             "format": "uuid",
             "pattern": "^[\\da-f]{8}-[\\da-f]{4}-[\\da-f]{4}-[\\da-f]{4}-[\\da-f]{12}$",
             "description": "返事を作れなかった・回数切れの送った文章。もう一度返事を作らせる"
+          }
+        },
+        "required": [
+          "id",
+          "type",
+          "sentTextId"
+        ]
+      },
+      "RecordPhotoConversationAsMealWrite": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^[\\da-f]{8}-[\\da-f]{4}-[\\da-f]{4}-[\\da-f]{4}-[\\da-f]{12}$",
+            "description": "冪等の鍵"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "record_photo_conversation_as_meal"
+            ]
+          },
+          "sentTextId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^[\\da-f]{8}-[\\da-f]{4}-[\\da-f]{4}-[\\da-f]{4}-[\\da-f]{12}$",
+            "description": "会話と読み分けた写真の付いた送った文章。その写真を、撮った時刻の食事として記録する。文章と返事は残る。写真の食事がもうあれば、何も足さない"
           }
         },
         "required": [

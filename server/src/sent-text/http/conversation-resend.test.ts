@@ -205,6 +205,7 @@ describe("会話として送り直す", () => {
               body: "朝はパン、昼はうどん",
               sentAt: saturdayMorningInTokyo,
               timeZone: "Asia/Tokyo",
+              photos: [],
             },
           },
         },

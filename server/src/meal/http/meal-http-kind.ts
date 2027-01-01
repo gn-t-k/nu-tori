@@ -60,6 +60,10 @@ const createMealWriteSchema = z
         description:
           "写真に添えた文。食事と読み分け済みの送った文章として作り、料理と量の推定に使う。一度に送った写真が分かれた食事には、どれにも同じ id と body で添え、1つの文章に全部の食事がつながる。送った時刻とタイムゾーンは食事と同じ。body の受け付ける値は create_sent_text と同じ。同じ id の文章の中身が違うか、会話や文章の食事として送ったものなら、sent_text_already_used で受け付けない",
       }),
+    showsPhotoConversations: z.boolean().optional().openapi({
+      description:
+        "true なら、写真が届いたあとに、写真と添えた文を食事か会話かに読み分ける。会話なら、食事を消し、写真を sent_text に付けて返事をする。写真の付いた会話を見せられる版のアプリが付ける",
+    }),
   })
   .openapi("CreateMealWrite");
 
@@ -147,20 +151,24 @@ export const mealHttpKind: HttpRecordKind<
     schemas: mealWriteSchemas,
     toWrite: (write) =>
       match(write)
-        .with({ type: "create_meal" }, ({ id, meal, sentText }): SyncWrite => ({
-          id,
-          type: "create_meal",
-          meal: {
-            id: meal.id,
-            eatenAt: new Date(meal.eatenAt),
-            eatenAtUtcOffsetSeconds: meal.eatenAtUtcOffsetSeconds,
-            sentAt: new Date(meal.sentAt),
-            sentTimeZone: meal.sentTimeZone,
-            entryMethod: meal.entryMethod,
-            photoIds: meal.photos.map((photo) => photo.id),
-          },
-          sentText,
-        }))
+        .with(
+          { type: "create_meal" },
+          ({ id, meal, sentText, showsPhotoConversations }): SyncWrite => ({
+            id,
+            type: "create_meal",
+            meal: {
+              id: meal.id,
+              eatenAt: new Date(meal.eatenAt),
+              eatenAtUtcOffsetSeconds: meal.eatenAtUtcOffsetSeconds,
+              sentAt: new Date(meal.sentAt),
+              sentTimeZone: meal.sentTimeZone,
+              entryMethod: meal.entryMethod,
+              photoIds: meal.photos.map((photo) => photo.id),
+            },
+            sentText,
+            showsPhotoConversations: showsPhotoConversations ?? false,
+          }),
+        )
         .with({ type: "create_usual_dish_meal" }, ({ id, meal, dishes }): SyncWrite => ({
           id,
           type: "create_usual_dish_meal",

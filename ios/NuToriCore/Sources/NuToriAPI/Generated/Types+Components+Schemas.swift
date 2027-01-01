@@ -1616,6 +1616,29 @@ extension Components {
             internal var sentAt: Swift.Int
             /// - Remark: Generated from `#/components/schemas/SentTextRecord/timeZone`.
             internal var timeZone: Swift.String
+            /// - Remark: Generated from `#/components/schemas/SentTextRecord/PhotosPayload`.
+            internal struct PhotosPayloadPayload: Codable, Hashable, Sendable {
+                /// - Remark: Generated from `#/components/schemas/SentTextRecord/PhotosPayload/id`.
+                internal var id: Swift.String
+                /// Creates a new `PhotosPayloadPayload`.
+                ///
+                /// - Parameters:
+                ///   - id:
+                internal init(id: Swift.String) {
+                    self.id = id
+                }
+                internal enum CodingKeys: String, CodingKey {
+                    case id
+                }
+            }
+            /// 会話と読み分けた写真の並び順。写真だけを送った会話では、body が空になる
+            ///
+            /// - Remark: Generated from `#/components/schemas/SentTextRecord/photos`.
+            internal typealias PhotosPayload = [Components.Schemas.SentTextRecord.PhotosPayloadPayload]
+            /// 会話と読み分けた写真の並び順。写真だけを送った会話では、body が空になる
+            ///
+            /// - Remark: Generated from `#/components/schemas/SentTextRecord/photos`.
+            internal var photos: Components.Schemas.SentTextRecord.PhotosPayload
             /// Creates a new `SentTextRecord`.
             ///
             /// - Parameters:
@@ -1623,22 +1646,26 @@ extension Components {
             ///   - body:
             ///   - sentAt: UNIX 時刻のミリ秒（UTC）
             ///   - timeZone:
+            ///   - photos: 会話と読み分けた写真の並び順。写真だけを送った会話では、body が空になる
             internal init(
                 id: Swift.String,
                 body: Swift.String,
                 sentAt: Swift.Int,
-                timeZone: Swift.String
+                timeZone: Swift.String,
+                photos: Components.Schemas.SentTextRecord.PhotosPayload
             ) {
                 self.id = id
                 self.body = body
                 self.sentAt = sentAt
                 self.timeZone = timeZone
+                self.photos = photos
             }
             internal enum CodingKeys: String, CodingKey {
                 case id
                 case body
                 case sentAt
                 case timeZone
+                case photos
             }
         }
         /// kind が sent_text_status の変更の record。recordId は送った文章の ID
@@ -2626,6 +2653,8 @@ extension Components {
             case enterIngredient(Components.Schemas.EnterIngredientWrite)
             /// - Remark: Generated from `#/components/schemas/SyncWrite/EstimateDishIngredientWrite`.
             case estimateDishIngredient(Components.Schemas.EstimateDishIngredientWrite)
+            /// - Remark: Generated from `#/components/schemas/SyncWrite/RecordPhotoConversationAsMealWrite`.
+            case recordPhotoConversationAsMeal(Components.Schemas.RecordPhotoConversationAsMealWrite)
             /// - Remark: Generated from `#/components/schemas/SyncWrite/ResendSentTextWrite`.
             case resendSentText(Components.Schemas.ResendSentTextWrite)
             /// - Remark: Generated from `#/components/schemas/SyncWrite/ResendSentTextAsConversationWrite`.
@@ -2704,6 +2733,8 @@ extension Components {
                     self = .enterIngredient(try .init(from: decoder))
                 case "estimate_dish_ingredient":
                     self = .estimateDishIngredient(try .init(from: decoder))
+                case "record_photo_conversation_as_meal":
+                    self = .recordPhotoConversationAsMeal(try .init(from: decoder))
                 case "resend_sent_text":
                     self = .resendSentText(try .init(from: decoder))
                 case "resend_sent_text_as_conversation":
@@ -2781,6 +2812,8 @@ extension Components {
                 case let .enterIngredient(value):
                     try value.encode(to: encoder)
                 case let .estimateDishIngredient(value):
+                    try value.encode(to: encoder)
+                case let .recordPhotoConversationAsMeal(value):
                     try value.encode(to: encoder)
                 case let .resendSentText(value):
                     try value.encode(to: encoder)
@@ -3827,6 +3860,10 @@ extension Components {
             ///
             /// - Remark: Generated from `#/components/schemas/CreateMealWrite/sentText`.
             internal var sentText: Components.Schemas.CreateMealWrite.SentTextPayload?
+            /// true なら、写真が届いたあとに、写真と添えた文を食事か会話かに読み分ける。会話なら、食事を消し、写真を sent_text に付けて返事をする。写真の付いた会話を見せられる版のアプリが付ける
+            ///
+            /// - Remark: Generated from `#/components/schemas/CreateMealWrite/showsPhotoConversations`.
+            internal var showsPhotoConversations: Swift.Bool?
             /// Creates a new `CreateMealWrite`.
             ///
             /// - Parameters:
@@ -3834,22 +3871,26 @@ extension Components {
             ///   - _type:
             ///   - meal:
             ///   - sentText: 写真に添えた文。食事と読み分け済みの送った文章として作り、料理と量の推定に使う。一度に送った写真が分かれた食事には、どれにも同じ id と body で添え、1つの文章に全部の食事がつながる。送った時刻とタイムゾーンは食事と同じ。body の受け付ける値は create_sent_text と同じ。同じ id の文章の中身が違うか、会話や文章の食事として送ったものなら、sent_text_already_used で受け付けない
+            ///   - showsPhotoConversations: true なら、写真が届いたあとに、写真と添えた文を食事か会話かに読み分ける。会話なら、食事を消し、写真を sent_text に付けて返事をする。写真の付いた会話を見せられる版のアプリが付ける
             internal init(
                 id: Swift.String,
                 _type: Components.Schemas.CreateMealWrite._TypePayload,
                 meal: Components.Schemas.CreateMealWrite.MealPayload,
-                sentText: Components.Schemas.CreateMealWrite.SentTextPayload? = nil
+                sentText: Components.Schemas.CreateMealWrite.SentTextPayload? = nil,
+                showsPhotoConversations: Swift.Bool? = nil
             ) {
                 self.id = id
                 self._type = _type
                 self.meal = meal
                 self.sentText = sentText
+                self.showsPhotoConversations = showsPhotoConversations
             }
             internal enum CodingKeys: String, CodingKey {
                 case id
                 case _type = "type"
                 case meal
                 case sentText
+                case showsPhotoConversations
             }
         }
         /// - Remark: Generated from `#/components/schemas/CreateUsualDishMealWrite`.
@@ -4728,6 +4769,43 @@ extension Components {
             internal init(
                 id: Swift.String,
                 _type: Components.Schemas.ResendSentTextWrite._TypePayload,
+                sentTextId: Swift.String
+            ) {
+                self.id = id
+                self._type = _type
+                self.sentTextId = sentTextId
+            }
+            internal enum CodingKeys: String, CodingKey {
+                case id
+                case _type = "type"
+                case sentTextId
+            }
+        }
+        /// - Remark: Generated from `#/components/schemas/RecordPhotoConversationAsMealWrite`.
+        internal struct RecordPhotoConversationAsMealWrite: Codable, Hashable, Sendable {
+            /// 冪等の鍵
+            ///
+            /// - Remark: Generated from `#/components/schemas/RecordPhotoConversationAsMealWrite/id`.
+            internal var id: Swift.String
+            /// - Remark: Generated from `#/components/schemas/RecordPhotoConversationAsMealWrite/type`.
+            internal enum _TypePayload: String, Codable, Hashable, Sendable, CaseIterable {
+                case recordPhotoConversationAsMeal = "record_photo_conversation_as_meal"
+            }
+            /// - Remark: Generated from `#/components/schemas/RecordPhotoConversationAsMealWrite/type`.
+            internal var _type: Components.Schemas.RecordPhotoConversationAsMealWrite._TypePayload
+            /// 会話と読み分けた写真の付いた送った文章。その写真を、撮った時刻の食事として記録する。文章と返事は残る。写真の食事がもうあれば、何も足さない
+            ///
+            /// - Remark: Generated from `#/components/schemas/RecordPhotoConversationAsMealWrite/sentTextId`.
+            internal var sentTextId: Swift.String
+            /// Creates a new `RecordPhotoConversationAsMealWrite`.
+            ///
+            /// - Parameters:
+            ///   - id: 冪等の鍵
+            ///   - _type:
+            ///   - sentTextId: 会話と読み分けた写真の付いた送った文章。その写真を、撮った時刻の食事として記録する。文章と返事は残る。写真の食事がもうあれば、何も足さない
+            internal init(
+                id: Swift.String,
+                _type: Components.Schemas.RecordPhotoConversationAsMealWrite._TypePayload,
                 sentTextId: Swift.String
             ) {
                 self.id = id

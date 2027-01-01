@@ -3,6 +3,7 @@ import type { DrizzleSqliteDODatabase } from "drizzle-orm/durable-sqlite";
 import { syncLedgerTables } from "../../durable-object/sync-ledger-tables";
 import { estimationTables } from "../../estimation/durable-object/estimation-tables";
 import type { MealPhotoStore } from "../domain/meal-photo-store";
+import { photoConversationTables } from "../../photo-conversation/durable-object/photo-conversation-tables";
 import { mealPhotoTables } from "./meal-photo-tables";
 
 const {
@@ -12,6 +13,7 @@ const {
   mealPhotoDeletions,
   mealPhotoWaitExpirations,
 } = mealPhotoTables;
+const { conversationPhotos } = photoConversationTables;
 const { mealEstimationSchedules } = estimationTables;
 const { syncWriteReceipts, syncRequestLogs } = syncLedgerTables;
 
@@ -96,7 +98,14 @@ export const createMealPhotoStore = (db: DrizzleSqliteDODatabase): MealPhotoStor
         mealPhotoDeletions,
         eq(mealPhotoDeletions.mealPhotoId, mealPhotoFileReceipts.mealPhotoId),
       )
-      .where(and(isNull(mealPhotos.id), isNull(mealPhotoDeletions.mealPhotoId)))
+      .leftJoin(conversationPhotos, eq(conversationPhotos.id, mealPhotoFileReceipts.mealPhotoId))
+      .where(
+        and(
+          isNull(mealPhotos.id),
+          isNull(mealPhotoDeletions.mealPhotoId),
+          isNull(conversationPhotos.id),
+        ),
+      )
       .all(),
   deleteReceipt: (photoId) => {
     db.delete(mealPhotoFileReceipts).where(eq(mealPhotoFileReceipts.mealPhotoId, photoId)).run();

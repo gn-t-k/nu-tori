@@ -9,6 +9,7 @@ export const writeKinds = [
   "answer",
   "undo",
   "retry_estimation",
+  "record_as_meal",
 ] as const;
 
 export type WriteKind = (typeof writeKinds)[number];

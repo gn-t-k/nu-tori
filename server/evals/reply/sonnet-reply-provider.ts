@@ -1,6 +1,7 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { R } from "@praha/byethrow";
 import type { ApiProvider, ProviderResponse } from "promptfoo";
+import { findAttachedPhotoIds } from "../../src/reply/domain/find-attached-photo-ids";
 import { replyAttemptTimeLimitMs } from "../../src/reply/domain/reply-attempt-time-limit-ms";
 import { planMealCorrections } from "../../src/reply/domain/plan-meal-corrections";
 import { createAnthropicConversationProvider } from "../../src/reply/durable-object/create-conversation-provider/create-anthropic-conversation-provider";
@@ -8,6 +9,7 @@ import { describeLlmCallFailure } from "../describe-llm-call-failure";
 import { describeMealCorrection } from "./describe-meal-correction";
 import { createEvalLookups } from "./create-eval-lookups";
 import { replyEvalCases } from "./reply-eval-cases";
+import { findEvalPhotos, readEvalPhoto } from "../photos/eval-photos";
 import { missingEvalApiKeyMessage, readEvalApiKey } from "../read-eval-api-key";
 
 export default class SonnetReplyProvider implements ApiProvider {
@@ -28,6 +30,7 @@ export default class SonnetReplyProvider implements ApiProvider {
     const generated = await createAnthropicConversationProvider(client, "eval").generateReply(
       {
         context: evalCase.context,
+        photos: findEvalPhotos(findAttachedPhotoIds(evalCase.context)).map(readEvalPhoto),
         lookups: createEvalLookups(evalCase, (rendered) => found.push(rendered)),
         onText: () => {},
       },

@@ -18,45 +18,55 @@ export type JudgedSize = ShopMenuSize & {
 
 export type FoundShopItems =
   | Exclude<ShopMenuAnswer, { type: "found" }>
-  | {
-      type: "found";
-      shop: string;
-      isStale: boolean;
-      selection: "fitting" | "closest_because_nothing_fits" | "not_judged" | "asked_item";
-      items: readonly FoundShopItem[];
-      omittedItemCount: number;
-      lightItems: readonly (Omit<ShopMenuItem, "sizes"> & {
-        sizes: readonly (JudgedSize & { total: JudgedSize | undefined })[];
-      })[];
-      lightItemsAddTo: ItemToAddTo | undefined;
-    };
+  | ({ type: "found"; shop: string; isStale: boolean } & JudgedMenu);
+
+type JudgedMenu = {
+  selection: "fitting" | "closest_because_nothing_fits" | "not_judged" | "asked_item";
+  items: readonly FoundShopItem[];
+  omittedItemCount: number;
+  lightItems: readonly (Omit<ShopMenuItem, "sizes"> & {
+    sizes: readonly (JudgedSize & { total: JudgedSize | undefined })[];
+  })[];
+  lightItemsAddTo: ItemToAddTo | undefined;
+};
 
 type ItemToAddTo = { name: string; size: ShopMenuSize };
 
 export const findShopItems = async (
   listShopMenu: ListShopMenu,
-  daySituation: Pick<DaySituation, "dayTotal" | "guide" | "upcoming">,
+  daySituation: DaySituationToJudge,
   query: ShopMenuQuery,
 ): Promise<FoundShopItems> => {
   const answer = await listShopMenu(query);
-  if (answer.type !== "found") {
-    return answer;
-  }
+  return answer.type === "found"
+    ? {
+        type: "found",
+        shop: answer.shop,
+        isStale: answer.isStale,
+        ...judgeMenu(answer.items, daySituation, query.item),
+      }
+    : answer;
+};
+
+type DaySituationToJudge = Pick<DaySituation, "dayTotal" | "guide" | "upcoming">;
+
+const judgeMenu = (
+  menu: readonly ShopMenuItem[],
+  daySituation: DaySituationToJudge,
+  askedItem: string | undefined,
+): JudgedMenu => {
   const allowance = computeAllowanceOfNextMeal(daySituation);
   const { selection, items, lightItems, lightItemsAddTo } =
-    query.item === undefined
-      ? selectForNextMeal(keepOrderableItems(answer.items, daySituation.upcoming), allowance)
+    askedItem === undefined
+      ? selectForNextMeal(keepOrderableItems(menu, daySituation.upcoming), allowance)
       : {
           selection: "asked_item" as const,
-          items: answer.items,
+          items: menu,
           lightItems: [],
           lightItemsAddTo: undefined,
         };
   const judge = (size: ShopMenuSize): JudgedSize => judgeSize(size, allowance);
   return {
-    type: "found",
-    shop: answer.shop,
-    isStale: answer.isStale,
     selection,
     items: items
       .slice(0, maximumItems)
@@ -72,6 +82,18 @@ export const findShopItems = async (
     })),
     lightItemsAddTo,
   };
+};
+
+export const judgeForNextMeal = <TSize extends ShopMenuSize>(
+  sizes: readonly TSize[],
+  daySituation: DaySituationToJudge,
+): (TSize & JudgedSize)[] => {
+  const allowance = computeAllowanceOfNextMeal(daySituation);
+  const compute = (size: ShopMenuSize): number =>
+    allowance === undefined ? computeProteinShare(size) : computeMatch(size, allowance);
+  return sizes
+    .toSorted((a, b) => compute(b) - compute(a))
+    .map((size) => ({ ...size, ...judgeSize(size, allowance) }));
 };
 
 const judgeSize = (size: ShopMenuSize, allowance: MainNutrition | undefined): JudgedSize => ({
@@ -111,7 +133,7 @@ const computeAllowanceOfNextMeal = ({
   dayTotal,
   guide,
   upcoming: { slots },
-}: Pick<DaySituation, "dayTotal" | "guide" | "upcoming">): MainNutrition | undefined =>
+}: DaySituationToJudge): MainNutrition | undefined =>
   dayTotal === undefined || guide === undefined || slots.length === 0
     ? undefined
     : {
