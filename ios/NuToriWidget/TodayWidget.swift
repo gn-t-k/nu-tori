@@ -6,22 +6,25 @@ import WidgetKit
 struct TodayWidget: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: TodayGlance.widgetKind, provider: TodayProvider()) { entry in
-            TodayWidgetView(ring: entry.ring)
+            TodayWidgetView(day: entry.day)
         }
-        .configurationDisplayName("今日の1日の丸")
-        .description("今日食べた量と、1日の目安まであと何 kcal かを見て、撮る・体重の記録を始められます。")
-        .supportedFamilies([.systemSmall, .systemMedium, .accessoryCircular])
+        .configurationDisplayName("今日の残り")
+        .description("カロリーと P・F・C が、1日の目安まであとどれだけかを見て、撮る・体重の記録を始められます。")
+        .supportedFamilies([
+            .systemSmall, .systemMedium, .accessoryCircular, .accessoryRectangular,
+        ])
+        .contentMarginsDisabled()
     }
 }
 
 struct TodayEntry: TimelineEntry {
     let date: Date
-    let ring: TodayGlance.Ring
+    let day: TodayGlance.Day
 }
 
 struct TodayProvider: TimelineProvider {
     func placeholder(in context: Context) -> TodayEntry {
-        TodayEntry(date: .now, ring: .empty)
+        TodayEntry(date: .now, day: .empty)
     }
 
     func getSnapshot(in context: Context, completion: @escaping (TodayEntry) -> Void) {
@@ -45,7 +48,7 @@ struct TodayProvider: TimelineProvider {
         return [now, nextMidnight].map { date in
             TodayEntry(
                 date: date,
-                ring: glance?.ring(on: CalendarDay(containing: date, in: calendar.timeZone))
+                day: glance?.glance(on: CalendarDay(containing: date, in: calendar.timeZone))
                     ?? .empty)
         }
     }

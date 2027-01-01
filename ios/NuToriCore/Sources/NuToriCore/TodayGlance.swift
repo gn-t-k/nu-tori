@@ -2,8 +2,8 @@ public import Foundation
 
 public struct TodayGlance: Codable, Hashable, Sendable {
     let day: CalendarDay
-    let today: Ring
-    let nextDay: Ring
+    let today: Day
+    let nextDay: Day
 
     public static let appGroup = "group.app.nu-tori"
     public static let widgetKind = "TodayGlance"
@@ -21,45 +21,41 @@ public struct TodayGlance: Codable, Hashable, Sendable {
         today: CalendarDay, weightRecords: [WeightRecord], meals: [MealCard], goals: [Goal],
         dailyGuides: [DailyGuide]
     ) {
-        let ring = { (day: CalendarDay) in
-            Ring(
-                DayRing(
-                    hasWeightRecord: weightRecords.contains { $0.day == day },
-                    food: DayFood(meals: meals.filter { $0.meal.day == day }),
-                    dailyGuide: DailyGuideForDay(on: day, goals: goals, dailyGuides: dailyGuides)?
-                        .dailyGuide))
+        let glance = { (day: CalendarDay) in
+            Day(
+                hasWeightRecord: weightRecords.contains { $0.day == day },
+                food: DayFood(meals: meals.filter { $0.meal.day == day }),
+                dailyGuide: DailyGuideForDay(on: day, goals: goals, dailyGuides: dailyGuides)?
+                    .dailyGuide)
         }
         day = today
-        self.today = ring(today)
-        nextDay = ring(today.advanced(by: 1))
+        self.today = glance(today)
+        nextDay = glance(today.advanced(by: 1))
     }
 
-    public func ring(on shownDay: CalendarDay) -> Ring? {
+    public func glance(on shownDay: CalendarDay) -> Day? {
         if shownDay == day { return today }
         if shownDay == day.advanced(by: 1) { return nextDay }
         return nil
     }
 
-    public struct Ring: Codable, Hashable, Sendable {
-        public let arcs: DayRing.Arcs?
-        public let exceedsDailyGuide: Bool
+    public struct Day: Codable, Hashable, Sendable {
         public let remainingKilocalories: Int?
         public let eatenKilocalories: Int?
         public let hasWeightRecord: Bool
+        public let macros: Macros?
 
-        public static let empty = Ring(
-            arcs: nil, exceedsDailyGuide: false, remainingKilocalories: nil, eatenKilocalories: nil,
-            hasWeightRecord: false)
+        public static let empty = Day(
+            remainingKilocalories: nil, eatenKilocalories: nil, hasWeightRecord: false, macros: nil)
 
         public init(
-            arcs: DayRing.Arcs?, exceedsDailyGuide: Bool, remainingKilocalories: Int?,
-            eatenKilocalories: Int?, hasWeightRecord: Bool
+            remainingKilocalories: Int?, eatenKilocalories: Int?, hasWeightRecord: Bool,
+            macros: Macros?
         ) {
-            self.arcs = arcs
-            self.exceedsDailyGuide = exceedsDailyGuide
             self.remainingKilocalories = remainingKilocalories
             self.eatenKilocalories = eatenKilocalories
             self.hasWeightRecord = hasWeightRecord
+            self.macros = macros
         }
 
         public var remainder: EatenAgainstGuide.Remainder {
@@ -68,18 +64,79 @@ public struct TodayGlance: Codable, Hashable, Sendable {
                 eaten: eatenKilocalories.map { .exactly(Double($0)) } ?? .unknown, of: .energyKcal)
         }
 
-        init(_ dayRing: DayRing) {
-            let eaten = dayRing.food.eatenKilocalories
+        init(hasWeightRecord: Bool, food: DayFood, dailyGuide: DailyGuide?) {
+            let eaten = food.eatenKilocalories
             self.init(
-                arcs: dayRing.arcs, exceedsDailyGuide: dayRing.exceedsDailyGuide,
-                remainingKilocalories: dayRing.dailyGuide.flatMap {
+                remainingKilocalories: dailyGuide.flatMap {
                     EatenAgainstGuide(eaten: eaten, guide: $0.energyKilocalories, of: .energyKcal)
                         .remaining
                 },
-                eatenKilocalories: dayRing.dailyGuide == nil
-                    ? eaten.value.map { Int($0.rounded()) } : nil,
-                hasWeightRecord: dayRing.hasWeightRecord)
+                eatenKilocalories: dailyGuide == nil ? eaten.value.map { Int($0.rounded()) } : nil,
+                hasWeightRecord: hasWeightRecord,
+                macros: Macros(DayIntake(food: food, dailyGuide: dailyGuide).breakdown))
         }
+    }
+
+    public struct Macros: Codable, Hashable, Sendable {
+        public let protein: Macro
+        public let fat: Macro
+        public let carbohydrate: Macro
+
+        public init(protein: Macro, fat: Macro, carbohydrate: Macro) {
+            self.protein = protein
+            self.fat = fat
+            self.carbohydrate = carbohydrate
+        }
+
+        init(_ breakdown: DayIntake.Breakdown) {
+            switch breakdown {
+            case .againstGuide(_, let macros):
+                self.init(
+                    protein: Macro(macros.protein), fat: Macro(macros.fat),
+                    carbohydrate: Macro(macros.carbohydrate))
+            case .amounts(let eaten, _):
+                self.init(
+                    protein: Macro(eaten: eaten, of: .proteinG),
+                    fat: Macro(eaten: eaten, of: .fatG),
+                    carbohydrate: Macro(eaten: eaten, of: .carbohydrateG))
+            }
+        }
+    }
+
+    public struct Macro: Codable, Hashable, Sendable {
+        public let figure: EatenAgainstGuide.Remainder
+        public let bar: Bar?
+
+        public init(figure: EatenAgainstGuide.Remainder, bar: Bar?) {
+            self.figure = figure
+            self.bar = bar
+        }
+
+        init(_ macro: DayIntake.Macro) {
+            self.init(
+                figure: macro.remainder,
+                bar: Bar(eatenFraction: macro.eatenFraction, guideFraction: macro.guideFraction))
+        }
+
+        init(eaten: NutrientTotals, of nutrient: Nutrient) {
+            self.init(
+                figure: EatenAgainstGuide.Remainder(
+                    lead: nil, number: NutritionText.number(eaten[nutrient], of: nutrient),
+                    unit: NutritionText.unit(eaten[nutrient], of: nutrient)),
+                bar: nil)
+        }
+    }
+
+    public struct Bar: Codable, Hashable, Sendable {
+        public let eatenFraction: Double
+        public let guideFraction: Double?
+
+        public init(eatenFraction: Double, guideFraction: Double?) {
+            self.eatenFraction = eatenFraction
+            self.guideFraction = guideFraction
+        }
+
+        public var exceedsGuide: Bool { guideFraction != nil }
     }
 }
 
