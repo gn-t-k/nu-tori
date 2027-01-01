@@ -1,58 +1,44 @@
-import { appText } from "./app-text";
+import { AppIntakeNutrients, left } from "./app-today-intake";
 import { exampleDay, sumTotals } from "./example-day";
 
 export const AppWidget = () => {
-  const { guide, ochazuke, curry } = exampleDay;
+  const { ochazuke, curry } = exampleDay;
   const eaten = sumTotals([ochazuke, curry]);
-  const left = appText.number(guide.energyKcal - eaten.energyKcal);
-  const arcs = [
-    { nutrient: "protein", kcal: eaten.proteinG * 4 },
-    { nutrient: "fat", kcal: eaten.fatG * 9 },
-    { nutrient: "carbohydrate", kcal: eaten.carbohydrateG * 4 },
-  ].map(({ nutrient, kcal }) => ({ nutrient, percent: (kcal / guide.energyKcal) * 100 }));
   return (
     <div
-      class="app lp-widget"
+      class="app app-screen lp-widget-screen"
       role="img"
-      aria-label={`ホーム画面のウィジェットの見本。あと ${left} kcal と、撮る、体重のボタン`}
+      aria-label={`ホーム画面のウィジェットの見本。あと ${left("energyKcal", eaten)} kcal、P あと ${left("proteinG", eaten)} g、F あと ${left("fatG", eaten)} g、C あと ${left("carbohydrateG", eaten)} g と、撮る、体重のボタン`}
     >
-      <div class="lp-widget-ring">
-        <svg viewBox="0 0 100 100">
-          <circle cx="50" cy="50" r="44" />
-          {arcs.map(({ nutrient, percent }, index) => (
-            <circle
-              class={`app-arc-${nutrient}`}
-              cx="50"
-              cy="50"
-              r="44"
-              pathLength="100"
-              stroke-dasharray={`${percent} 100`}
-              stroke-dashoffset={
-                -arcs.slice(0, index).reduce((total, previous) => total + previous.percent, 0)
-              }
-              transform="rotate(-90 50 50)"
-            />
-          ))}
-        </svg>
-        <span>
-          あと<b>{left}</b>kcal
-        </span>
-      </div>
-      <div class="lp-widget-buttons">
-        <span>
-          <svg viewBox="0 0 24 24">
-            <path d="M3 8h4l2-3h6l2 3h4v11H3z" />
-            <circle cx="12" cy="13" r="3.6" />
+      <div class="lp-widget">
+        <p class="lp-widget-head">
+          <span>
+            あと <b>{left("energyKcal", eaten)}</b> kcal
+          </span>
+          <svg viewBox="100 430 825 180">
+            <path d="M111.9 537.3C172.3 494 254 476.9 325 491.6C371.5 500.6 405 521 434.4 540.6C445.9 548.7 451.6 545.5 462.2 534C580.6 418.9 730 392 881.1 439.3C900.7 445.9 912.1 452.4 911.3 454.8C910.5 457.3 901.5 456.5 892.5 456.5C732.5 450.8 541.4 510.4 446.7 596.1C389.5 532.4 240.9 512 124.9 536.5C116 538.9 109.4 540.6 111.9 537.3Z" />
           </svg>
-          撮る
-        </span>
-        <span>
-          <svg viewBox="0 0 24 24">
-            <rect x="3.5" y="3.5" width="17" height="17" rx="4" />
-            <path d="M7.5 9.5a6 6 0 0 1 9 0M12 13.5l2-3" />
-          </svg>
-          体重
-        </span>
+        </p>
+        <div class="lp-widget-body">
+          <div class="app-intake">
+            <AppIntakeNutrients eaten={eaten} />
+          </div>
+          <div class="lp-widget-buttons">
+            <span class="lp-widget-shoot">
+              <svg viewBox="6 -82 94 94">
+                <path d="M7.000 -54.944 L7.000 -61.516 C7.000 -72.404 15.826 -81.230 26.714 -81.230 L33.286 -81.230 C35.705 -81.230 37.667 -79.269 37.667 -76.849 C37.667 -74.430 35.705 -72.468 33.286 -72.468 L26.714 -72.468 C20.665 -72.468 15.762 -67.565 15.762 -61.516 L15.762 -54.944 C15.762 -52.525 13.800 -50.563 11.381 -50.563 C8.961 -50.563 7.000 -52.525 7.000 -54.944 Z M72.714 -81.230 L79.286 -81.230 C90.174 -81.230 99.000 -72.404 99.000 -61.516 L99.000 -54.944 C99.000 -52.525 97.039 -50.563 94.619 -50.563 C92.200 -50.563 90.238 -52.525 90.238 -54.944 L90.238 -61.516 C90.238 -67.565 85.335 -72.468 79.286 -72.468 L72.714 -72.468 C70.295 -72.468 68.333 -74.430 68.333 -76.849 C68.333 -79.269 70.295 -81.230 72.714 -81.230 Z M99.000 -15.516 L99.000 -8.944 C99.000 1.944 90.174 10.770 79.286 10.770 L72.714 10.770 C70.295 10.770 68.333 8.809 68.333 6.389 C68.333 3.970 70.295 2.008 72.714 2.008 L79.286 2.008 C85.335 2.008 90.238 -2.895 90.238 -8.944 L90.238 -15.516 C90.238 -17.935 92.200 -19.897 94.619 -19.897 C97.039 -19.897 99.000 -17.935 99.000 -15.516 Z M33.286 10.770 L26.714 10.770 C15.826 10.770 7.000 1.944 7.000 -8.944 L7.000 -15.516 C7.000 -17.935 8.961 -19.897 11.381 -19.897 C13.800 -19.897 15.762 -17.935 15.762 -15.516 L15.762 -8.944 C15.762 -2.895 20.665 2.008 26.714 2.008 L33.286 2.008 C35.705 2.008 37.667 3.970 37.667 6.389 C37.667 8.809 35.705 10.770 33.286 10.770 Z M30.657 -37.859 C31.533 -51.001 40.733 -59.325 53.000 -59.325 C65.267 -59.325 74.467 -51.001 75.343 -37.859 Z M24.962 -33.916 L81.038 -33.916 L81.038 -32.601 C81.038 -20.335 74.467 -12.449 65.705 -8.944 L65.705 -5.440 L40.295 -5.440 L40.295 -8.944 C31.533 -12.449 24.962 -20.335 24.962 -32.601 Z" />
+              </svg>
+              撮る
+            </span>
+            <span class="lp-widget-weigh">
+              <svg viewBox="0 0 24 24">
+                <rect x="3.5" y="3.5" width="17" height="17" rx="4" />
+                <path d="M7.5 9.5a6 6 0 0 1 9 0M12 13.5l2-3" />
+              </svg>
+              体重
+            </span>
+          </div>
+        </div>
       </div>
     </div>
   );

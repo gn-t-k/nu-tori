@@ -47,7 +47,7 @@ export const appStoreScreenshots: readonly AppStoreScreenshot[] = [
   {
     name: "08",
     headline: { status: "final", text: "ウィジェット対応" },
-    caption: { status: "final", text: "撮影も体重の記録もホーム画面から" },
+    caption: { status: "final", text: "カロリーと PFC の残りをホーム画面で" },
     scene: "widgets",
   },
   {
