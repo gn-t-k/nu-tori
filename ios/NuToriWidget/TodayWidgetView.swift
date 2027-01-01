@@ -247,14 +247,17 @@ extension EatenAgainstGuide.Remainder {
 }
 
 extension IntakeBarView {
-    init(_ bar: TodayGlance.Bar, of pfc: PFC, in renderingMode: WidgetRenderingMode) {
+    init(
+        _ bar: TodayGlance.Bar, of pfc: PFC, in renderingMode: WidgetRenderingMode,
+        height: CGFloat = 8
+    ) {
         self.init(
             segments: [
                 Segment(
                     color: renderingMode == .fullColor ? pfc.color : .primary,
                     eatenFraction: bar.eatenFraction, addedFraction: 0)
             ],
-            guideFraction: bar.guideFraction, height: 8,
+            guideFraction: bar.guideFraction, height: height,
             guideMark: renderingMode == .fullColor ? .line : .gap)
     }
 }

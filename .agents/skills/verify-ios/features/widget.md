@@ -5,8 +5,8 @@
 ## Sub-features
 
 - `widget-today-remaining` 目安までの残りの kcal と、P・F・C それぞれの棒と残りの g が出る
-- `widget-lock-screen` ロック画面に、P・F・C で3等分した丸と、横長の棒と残りが出る
-- `widget-eaten-without-goal` 目標を立てる前は、残りの代わりに食べた kcal と P・F・C の g が出て、棒と丸は出ない
+- `widget-lock-screen` ロック画面に、残りの kcal と P・F・C の棒が、丸と横長に出る（丸は超えた日に「+」を付け、g は横長だけ）
+- `widget-eaten-without-goal` 目標を立てる前は、残りの代わりに食べた kcal と P・F・C の g が出て、棒は出ない
 - `widget-weight-unrecorded` 今日の体重がまだなら、体重計の絵と「未記録」が出る（ロック画面には出ない）
 - `widget-quick-start-weight` 中くらいの「体重」から体重の入力が開く
 - `widget-quick-start-camera` 中くらいの「撮る」からカメラを出す
