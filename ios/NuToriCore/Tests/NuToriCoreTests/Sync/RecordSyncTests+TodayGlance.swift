@@ -25,7 +25,7 @@ extension RecordSyncTests {
 
             _ = try await device.recordSync.sync()
 
-            #expect(device.todayGlances.latest?.ring(on: Self.today)?.hasWeightRecord == true)
+            #expect(device.todayGlances.latest?.glance(on: Self.today)?.hasWeightRecord == true)
         }
 
         @Test("電波が無くて送れなくても、記録した体重を出す様子を渡すこと", .timeLimit(.minutes(1)))
@@ -48,7 +48,7 @@ extension RecordSyncTests {
                 in: tokyo)
             await device.todayGlances.publications.reaches(1)
 
-            #expect(device.todayGlances.latest?.ring(on: Self.today)?.hasWeightRecord == true)
+            #expect(device.todayGlances.latest?.glance(on: Self.today)?.hasWeightRecord == true)
         }
     }
 }

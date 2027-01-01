@@ -8,11 +8,37 @@ struct IntakeBarView: View {
         let addedFraction: Double
     }
 
+    enum GuideMark {
+        case line
+        // 単色で描かれると、線は塗りに溶ける
+        case gap
+    }
+
     let segments: [Segment]
     let guideFraction: Double?
     let height: CGFloat
+    var guideMark = GuideMark.line
 
     var body: some View {
+        bar
+            .mask {
+                if let guideFraction, guideMark == .gap {
+                    GeometryReader { geo in
+                        HStack(spacing: 3) {
+                            Rectangle()
+                                .frame(
+                                    width: max(0, geo.size.width * CGFloat(guideFraction) - 1.5))
+                            Rectangle()
+                        }
+                    }
+                } else {
+                    Rectangle()
+                }
+            }
+            .accessibilityHidden(true)
+    }
+
+    private var bar: some View {
         GeometryReader { geo in
             let barWidth = geo.size.width
             ZStack(alignment: .leading) {
@@ -27,7 +53,7 @@ struct IntakeBarView: View {
                             .clipped()
                     }
                 }
-                if let guideFraction {
+                if let guideFraction, guideMark == .line {
                     Rectangle()
                         .fill(Color(.label))
                         .frame(width: 2)
@@ -39,7 +65,6 @@ struct IntakeBarView: View {
         .frame(height: height)
         .background(Color(.tertiarySystemFill))
         .clipShape(Capsule())
-        .accessibilityHidden(true)
     }
 }
 

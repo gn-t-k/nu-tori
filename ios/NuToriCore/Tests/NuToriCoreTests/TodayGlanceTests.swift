@@ -26,11 +26,26 @@ struct TodayGlanceTests {
             goals: withGoal ? [goal] : [], dailyGuides: withGoal ? guides : [])
     }
 
-    static func meal(kilocalories: Double) throws -> MealCard {
+    static func againstGuide(
+        _ lead: String, _ number: String, eaten: Double, guide: Double? = nil
+    ) -> TodayGlance.Macro {
+        TodayGlance.Macro(
+            figure: EatenAgainstGuide.Remainder(lead: lead, number: number, unit: "g"),
+            bar: TodayGlance.Bar(eatenFraction: eaten, guideFraction: guide))
+    }
+
+    static func eatenOnly(_ number: String) -> TodayGlance.Macro {
+        TodayGlance.Macro(
+            figure: EatenAgainstGuide.Remainder(lead: nil, number: number, unit: "g"), bar: nil)
+    }
+
+    static func meal(kilocalories: Double, protein: Double = 10, fat: Double = 10) throws
+        -> MealCard
+    {
         try .fixture(
             eatenAt: "2026-10-07T12:10:00+09:00", status: .estimated,
             nutrients: [
-                .energyKcal: kilocalories, .proteinG: 10, .fatG: 10, .carbohydrateG: 17.5,
+                .energyKcal: kilocalories, .proteinG: protein, .fatG: fat, .carbohydrateG: 55,
             ])
     }
 
@@ -40,125 +55,134 @@ struct TodayGlanceTests {
 
     @Suite("目安に届かない量を食べ、体重を量った日")
     struct BelowGuide {
-        @Test("今日の丸を食べた分だけ進め、目安から食べた kcal を引いた残りと、量ったことを出すこと")
-        func ringOfToday() throws {
+        @Test("kcal と P・F・C のそれぞれに、目安までの残りと食べた割合を出し、量ったことを出すこと")
+        func today() throws {
             let glance = try TodayGlanceTests.glance(
                 weightRecords: [try TodayGlanceTests.weighed(at: "2026-10-07T07:12:00+09:00")],
-                meals: [try TodayGlanceTests.meal(kilocalories: 925)])
+                meals: [try TodayGlanceTests.meal(kilocalories: 925, protein: 26)])
 
             #expect(
-                glance.ring(on: TodayGlanceTests.today)
-                    == TodayGlance.Ring(
-                        arcs: DayRing.Arcs(protein: 0.1, fat: 0.225, carbohydrate: 0.175),
-                        exceedsDailyGuide: false, remainingKilocalories: 925,
-                        eatenKilocalories: nil,
-                        hasWeightRecord: true))
+                glance.glance(on: TodayGlanceTests.today)
+                    == TodayGlance.Day(
+                        remainingKilocalories: 925, eatenKilocalories: nil, hasWeightRecord: true,
+                        macros: TodayGlance.Macros(
+                            protein: TodayGlanceTests.againstGuide("あと", "104", eaten: 0.2),
+                            fat: TodayGlanceTests.againstGuide("あと", "40", eaten: 0.2),
+                            carbohydrate: TodayGlanceTests.againstGuide("あと", "165", eaten: 0.25))))
             #expect(
-                glance.ring(on: TodayGlanceTests.today)?.remainder
+                glance.glance(on: TodayGlanceTests.today)?.remainder
                     == EatenAgainstGuide.Remainder(lead: "あと", number: "925", unit: "kcal"))
         }
     }
 
     @Suite("目安を超えて食べた日")
     struct OverGuide {
-        @Test("丸を一周で止めて超えた印を付け、残りを超えた分だけ負にすること")
-        func ringOfToday() throws {
+        @Test("超えた kcal と脂質に超えた量を出し、脂質の棒の中に目安の位置を付けること")
+        func today() throws {
             let glance = try TodayGlanceTests.glance(
-                meals: [try TodayGlanceTests.meal(kilocalories: 2000)])
+                meals: [try TodayGlanceTests.meal(kilocalories: 2000, protein: 26, fat: 100)])
 
             #expect(
-                glance.ring(on: TodayGlanceTests.today)
-                    == TodayGlance.Ring(
-                        arcs: DayRing.Arcs(protein: 0.2, fat: 0.45, carbohydrate: 0.35),
-                        exceedsDailyGuide: true, remainingKilocalories: -150,
-                        eatenKilocalories: nil,
-                        hasWeightRecord: false))
+                glance.glance(on: TodayGlanceTests.today)
+                    == TodayGlance.Day(
+                        remainingKilocalories: -150, eatenKilocalories: nil, hasWeightRecord: false,
+                        macros: TodayGlance.Macros(
+                            protein: TodayGlanceTests.againstGuide("あと", "104", eaten: 0.2),
+                            fat: TodayGlanceTests.againstGuide("超過", "50", eaten: 1, guide: 0.5),
+                            carbohydrate: TodayGlanceTests.againstGuide("あと", "165", eaten: 0.25))))
             #expect(
-                glance.ring(on: TodayGlanceTests.today)?.remainder
+                glance.glance(on: TodayGlanceTests.today)?.remainder
                     == EatenAgainstGuide.Remainder(lead: "超過", number: "150", unit: "kcal"))
         }
     }
 
     @Suite("目標を立てる前の日")
     struct NoGuide {
-        @Test("P・F・C の割合で一周し、残りの代わりに食べた kcal を出すこと")
-        func ringOfToday() throws {
+        @Test("残りの代わりに食べた kcal と P・F・C の量を出し、棒は出さないこと")
+        func today() throws {
             let glance = try TodayGlanceTests.glance(
-                meals: [try TodayGlanceTests.meal(kilocalories: 2000)], withGoal: false)
-            let ring = glance.ring(on: TodayGlanceTests.today)
+                meals: [try TodayGlanceTests.meal(kilocalories: 2000, protein: 26)], withGoal: false
+            )
+            let day = glance.glance(on: TodayGlanceTests.today)
 
             #expect(
-                ring
-                    == TodayGlance.Ring(
-                        arcs: DayRing.Arcs(protein: 0.2, fat: 0.45, carbohydrate: 0.35),
-                        exceedsDailyGuide: false, remainingKilocalories: nil,
-                        eatenKilocalories: 2000, hasWeightRecord: false))
+                day
+                    == TodayGlance.Day(
+                        remainingKilocalories: nil, eatenKilocalories: 2000, hasWeightRecord: false,
+                        macros: TodayGlance.Macros(
+                            protein: TodayGlanceTests.eatenOnly("26"),
+                            fat: TodayGlanceTests.eatenOnly("10"),
+                            carbohydrate: TodayGlanceTests.eatenOnly("55"))))
             #expect(
-                ring?.remainder
+                day?.remainder
                     == EatenAgainstGuide.Remainder(lead: "食べた", number: "2,000", unit: "kcal"))
         }
     }
 
     @Suite("前の日にだけ体重を量り、食事をまだ記録していない日")
     struct NothingRecordedToday {
-        @Test("空の丸に、目安をまるごと残りとして出し、量っていないことを出すこと")
-        func ringOfToday() throws {
+        @Test("空の棒と、目安をまるごと残りとして出し、量っていないことを出すこと")
+        func today() throws {
             let glance = try TodayGlanceTests.glance(
                 weightRecords: [try TodayGlanceTests.weighed(at: "2026-10-06T07:12:00+09:00")])
 
             #expect(
-                glance.ring(on: TodayGlanceTests.today)
-                    == TodayGlance.Ring(
-                        arcs: nil, exceedsDailyGuide: false, remainingKilocalories: 1850,
-                        eatenKilocalories: nil,
-                        hasWeightRecord: false))
+                glance.glance(on: TodayGlanceTests.today)
+                    == TodayGlance.Day(
+                        remainingKilocalories: 1850, eatenKilocalories: nil, hasWeightRecord: false,
+                        macros: TodayGlance.Macros(
+                            protein: TodayGlanceTests.againstGuide("あと", "130", eaten: 0),
+                            fat: TodayGlanceTests.againstGuide("あと", "50", eaten: 0),
+                            carbohydrate: TodayGlanceTests.againstGuide("あと", "220", eaten: 0))))
         }
     }
 
     @Suite("推定を待っている食事だけの日")
     struct AwaitingEstimation {
         @Test("食べた量が分からないので、残りを出さないこと")
-        func ringOfToday() throws {
+        func today() throws {
             let glance = try TodayGlanceTests.glance(
                 meals: [try .fixture(eatenAt: "2026-10-07T12:10:00+09:00", status: .estimating)])
 
-            #expect(glance.ring(on: TodayGlanceTests.today)?.remainingKilocalories == nil)
+            #expect(glance.glance(on: TodayGlanceTests.today)?.remainingKilocalories == nil)
         }
     }
 
     @Suite("日付が変わったとき")
     struct NextDay {
-        @Test("空の丸に、次の日の目安をまるごと残りとして出し、量っていないことを出すこと")
-        func ringOfNextDay() throws {
+        @Test("空の棒と、次の日の目安をまるごと残りとして出し、量っていないことを出すこと")
+        func nextDay() throws {
             let glance = try TodayGlanceTests.glance(
                 weightRecords: [try TodayGlanceTests.weighed(at: "2026-10-07T07:12:00+09:00")],
-                meals: [try TodayGlanceTests.meal(kilocalories: 2000)])
+                meals: [try TodayGlanceTests.meal(kilocalories: 2000, protein: 26)])
 
             #expect(
-                glance.ring(on: TodayGlanceTests.tomorrow)
-                    == TodayGlance.Ring(
-                        arcs: nil, exceedsDailyGuide: false, remainingKilocalories: 1700,
-                        eatenKilocalories: nil,
-                        hasWeightRecord: false))
+                glance.glance(on: TodayGlanceTests.tomorrow)
+                    == TodayGlance.Day(
+                        remainingKilocalories: 1700, eatenKilocalories: nil, hasWeightRecord: false,
+                        macros: TodayGlance.Macros(
+                            protein: TodayGlanceTests.againstGuide("あと", "120", eaten: 0),
+                            fat: TodayGlanceTests.againstGuide("あと", "45", eaten: 0),
+                            carbohydrate: TodayGlanceTests.againstGuide("あと", "200", eaten: 0))))
         }
 
-        @Test("前の日と、2日より先の日には丸を出さないこと")
-        func noRingOutsideTwoDays() throws {
+        @Test("前の日と、2日より先の日には何も出さないこと")
+        func nothingOutsideTwoDays() throws {
             let glance = try TodayGlanceTests.glance(
-                meals: [try TodayGlanceTests.meal(kilocalories: 925)])
+                meals: [try TodayGlanceTests.meal(kilocalories: 925, protein: 26)])
 
-            #expect(glance.ring(on: TodayGlanceTests.today.advanced(by: -1)) == nil)
-            #expect(glance.ring(on: TodayGlanceTests.today.advanced(by: 2)) == nil)
+            #expect(glance.glance(on: TodayGlanceTests.today.advanced(by: -1)) == nil)
+            #expect(glance.glance(on: TodayGlanceTests.today.advanced(by: 2)) == nil)
         }
     }
 
     @Suite("アプリが書き、ウィジェットが読むとき")
     struct Stored {
-        @Test("書いたものを読むと、同じ丸を出すこと")
+        @Test("書いたものを読むと、同じ中身になること")
         func roundTrips() throws {
             let glance = try TodayGlanceTests.glance(
                 weightRecords: [try TodayGlanceTests.weighed(at: "2026-10-07T07:12:00+09:00")],
-                meals: [try TodayGlanceTests.meal(kilocalories: 925)])
+                meals: [try TodayGlanceTests.meal(kilocalories: 925, protein: 26)])
 
             let read = try JSONDecoder().decode(
                 TodayGlance.self, from: try JSONEncoder().encode(glance))
@@ -166,7 +190,7 @@ struct TodayGlanceTests {
             #expect(read == glance)
         }
 
-        @Test("前の版が書いた形を読めること")
+        @Test("P・F・C を渡していなかった版が書いた形を、P・F・C の無い日として読めること")
         func readsStoredShape() throws {
             let stored = """
                 {
@@ -188,18 +212,15 @@ struct TodayGlanceTests {
             let glance = try JSONDecoder().decode(TodayGlance.self, from: Data(stored.utf8))
 
             #expect(
-                glance.ring(on: TodayGlanceTests.today)
-                    == TodayGlance.Ring(
-                        arcs: DayRing.Arcs(protein: 0.1, fat: 0.225, carbohydrate: 0.175),
-                        exceedsDailyGuide: false, remainingKilocalories: 925,
-                        eatenKilocalories: nil,
-                        hasWeightRecord: true))
+                glance.glance(on: TodayGlanceTests.today)
+                    == TodayGlance.Day(
+                        remainingKilocalories: 925, eatenKilocalories: nil, hasWeightRecord: true,
+                        macros: nil))
             #expect(
-                glance.ring(on: TodayGlanceTests.tomorrow)
-                    == TodayGlance.Ring(
-                        arcs: nil, exceedsDailyGuide: false, remainingKilocalories: 1700,
-                        eatenKilocalories: nil,
-                        hasWeightRecord: false))
+                glance.glance(on: TodayGlanceTests.tomorrow)
+                    == TodayGlance.Day(
+                        remainingKilocalories: 1700, eatenKilocalories: nil, hasWeightRecord: false,
+                        macros: nil))
         }
     }
 }

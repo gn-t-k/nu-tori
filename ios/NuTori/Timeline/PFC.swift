@@ -62,6 +62,14 @@ enum PFC: CaseIterable {
         }
     }
 
+    func macro(in macros: TodayGlance.Macros) -> TodayGlance.Macro {
+        switch self {
+        case .protein: macros.protein
+        case .fat: macros.fat
+        case .carbohydrate: macros.carbohydrate
+        }
+    }
+
     func grams(in dailyGuide: DailyGuide) -> Int {
         switch self {
         case .protein: dailyGuide.proteinGrams

@@ -72,7 +72,8 @@
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
 				Assets.xcassets,
-				Timeline/DayRingView.swift,
+				Meal/OwnRecordCard.swift,
+				Timeline/IntakeBarView.swift,
 				Timeline/PFC.swift,
 				Widget/QuickStartStore.swift,
 				Widget/StartCameraIntent.swift,

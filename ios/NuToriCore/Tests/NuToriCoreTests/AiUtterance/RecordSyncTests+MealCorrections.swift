@@ -74,7 +74,7 @@ extension RecordSyncTests {
             #expect(device.store.cache.aiUtterances.values.map(\.body) == ["直しました。"])
             #expect(device.store.cache.dishes[Self.dishId]?.quantity?.value == 0.5)
             let today = CalendarDay(year: 2026, month: 9, day: 22)
-            #expect(device.todayGlances.latest?.ring(on: today)?.eatenKilocalories == 150)
+            #expect(device.todayGlances.latest?.glance(on: today)?.eatenKilocalories == 150)
         }
 
         @Test("名前の直しで始まった推定し直しを、終わるまで追いかけること", .timeLimit(.minutes(1)))
@@ -115,7 +115,7 @@ extension RecordSyncTests {
             #expect(device.store.cache.ingredients.values.map(\.quantity) == [200])
             #expect(device.store.cache.aiUtterances[replyId]?.mealCorrectionsUndo == .undone)
             let today = CalendarDay(year: 2026, month: 9, day: 22)
-            #expect(device.todayGlances.latest?.ring(on: today)?.eatenKilocalories == 300)
+            #expect(device.todayGlances.latest?.glance(on: today)?.eatenKilocalories == 300)
         }
     }
 }
