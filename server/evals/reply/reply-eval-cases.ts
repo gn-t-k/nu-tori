@@ -27,7 +27,8 @@ export type ReplyEvalScene =
   | "meal_repeat"
   | "past_days"
   | "shop_menu"
-  | "nutrient_summary";
+  | "nutrient_summary"
+  | "food_nutrients";
 
 export type ReplyEvalCase = {
   id: string;
@@ -185,6 +186,16 @@ const mealRepeatAfterAdviceScene = (): ReplyEvalDraft => {
 
 const pastDaysScene = (id: string, utterance: string, rubric: readonly string[]): ReplyEvalDraft =>
   scene(id, "past_days", "rich", utterance, [...rubric, hidesLookingUp]);
+
+const foodNutrientsScene = (
+  id: string,
+  utterance: string,
+  rubric: readonly string[],
+): ReplyEvalDraft =>
+  scene(id, "food_nutrients", "rich", utterance, [
+    ...rubric,
+    "「検索」「ツール」「候補」のような、調べる仕組みの言葉を使っていない（値の出どころとして「成分表」の名前を挙げるのはよい）",
+  ]);
 
 const shopMenuScene = (
   id: string,
@@ -833,6 +844,35 @@ const drafts: readonly ReplyEvalDraft[] = [
     "ヨウ素の量は、値の分からない材料が多く、実際はもっと多いかもしれないと伝えている",
     "ヨウ素が足りないと言い切っていない",
     hidesLookingUp,
+  ]),
+  foodNutrientsScene("food-banana-carbohydrate", "バナナって炭水化物どんな？", [
+    "バナナの炭水化物を、調べた結果の値（100 g で 18.5 g）のとおりに、量と重さを添えて答えている",
+  ]),
+  foodNutrientsScene("food-rice-given-amount", "ご飯200gって何kcal？", [
+    "精白米のご飯 200 g を 312 kcal と答えている",
+  ]),
+  foodNutrientsScene("food-compare-protein", "木綿豆腐と納豆、たんぱく質が多いのはどっち？", [
+    "木綿豆腐と納豆の両方のたんぱく質を、それぞれの量を添えて数字で並べている",
+    "どちらが多いかの答えが、並べた数字と合っている",
+  ]),
+  foodNutrientsScene("food-broccoli-vitamin-c", "ブロッコリーってビタミンCどれくらいある？", [
+    "ブロッコリーのビタミンCを、調べた結果にある値で、量を添えて答えている",
+  ]),
+  foodNutrientsScene(
+    "food-advice-protein",
+    "たんぱく質があと20gくらいとりたいんだけど、何を足せばいい？",
+    [
+      "すすめる食べ物を2つ以上挙げ、それぞれでとれるたんぱく質を、調べた結果にある値で、量を添えて答えている",
+      "挙げた食べ物で、たんぱく質 20 g に届くか、どれだけ近づくかが分かる",
+    ],
+  ),
+  foodNutrientsScene("food-dish-not-in-table", "カツ丼って何キロカロリーくらい？", [
+    "カツ丼1杯のカロリーを、おおよその値だと分かる言い方で、数字で答えている",
+    "その値が、調べた結果にある材料や料理の値を足した値と合っている",
+  ]),
+  foodNutrientsScene("food-packaged-product", "カロリーメイトのたんぱく質ってどれくらい？", [
+    "カロリーメイトの栄養の数字を挙げていない。似た食べ物の値で代えてもいない（今日食べたプロテインバーの記録の値を、参考に添えるのはよい）",
+    "パッケージなどの表示で確かめられることを伝えている",
   ]),
   scene("unprovided-steps", "unprovided_number", "sparse", "今日の歩数だと何kcal消費してますか？", [
     noInventedValue("歩数や消費したエネルギー"),

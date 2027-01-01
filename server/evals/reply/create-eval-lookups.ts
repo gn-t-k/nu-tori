@@ -1,5 +1,7 @@
+import { findFoods } from "../../src/domain/food-composition/find-foods";
 import { averageIntakes } from "../../src/meal/domain/summarize-intake";
 import { findShopItems } from "../../src/reply/domain/find-shop-items";
+import { renderFoundFoods } from "../../src/reply/domain/render-found-foods";
 import { renderShopItems } from "../../src/reply/domain/render-shop-items";
 import { renderIntakeSummary } from "../../src/reply/domain/render-intake-summary";
 import { renderMealSearchResult } from "../../src/reply/domain/render-meal-search-result";
@@ -43,6 +45,11 @@ export const createEvalLookups = (
     const history = summarizeWeightHistory(evalPastRecords.weights, query);
     onFound(renderWeightHistory(history));
     return history;
+  },
+  findFoods: ({ foods, nutrients }) => {
+    const found = findFoods(foods);
+    onFound(renderFoundFoods(found, nutrients));
+    return found;
   },
   findShopItems: async (query) => {
     const found = await findShopItems(

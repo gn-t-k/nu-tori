@@ -2,6 +2,7 @@ import type Anthropic from "@anthropic-ai/sdk";
 import { R } from "@praha/byethrow";
 import { z } from "zod";
 import { foodCompositionMatchRule } from "../../../domain/food-composition/food-composition-match-rule";
+import { formatFoodName } from "../../../domain/food-composition/format-food-name";
 import type {
   EstimationProvider,
   EstimationProviderReply,
@@ -86,7 +87,7 @@ const describeIngredients = ({ ingredients }: IngredientMatchRequest): string =>
           : [
               "候補（食品番号 食品名）:",
               ...candidates.map(
-                (candidate) => `- ${candidate.foodNumber} ${candidate.name.replaceAll("　", " ")}`,
+                (candidate) => `- ${candidate.foodNumber} ${formatFoodName(candidate.name)}`,
               ),
             ].join("\n"),
       ].join("\n"),

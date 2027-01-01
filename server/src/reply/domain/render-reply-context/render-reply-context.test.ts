@@ -341,6 +341,18 @@ describe("返事に渡す文脈の文", () => {
     expect(text?.endsWith("\n## 直せる料理と材料\n無し")).toBe(true);
   });
 
+  test("年の初めの日には、昨日を前の年の日付で書くこと", () => {
+    const blocks = renderReplyContext({
+      ...context,
+      structuredValues: {
+        ...context.structuredValues,
+        sentAt: { at: "2027-01-01T06:14", dayOfWeek: "friday" },
+      },
+    });
+
+    expect(blocks.map(({ text }) => text).join("\n")).toContain("## 昨日（2026-12-31）の食事\n");
+  });
+
   test("今日の食事に推定しているところのものがあるとき、まだ直せないと書くこと", () => {
     const text = renderWithoutCorrectableMeals([
       ...context.structuredValues.todayMeals,

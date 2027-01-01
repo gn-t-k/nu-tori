@@ -1,4 +1,5 @@
 import { computeCalendarDayInTimeZone } from "../../domain/compute-calendar-day-in-time-zone";
+import { findFoods } from "../../domain/food-composition/find-foods";
 import type { RecordKindStores } from "../../domain/record-kind-stores";
 import { searchMeals } from "../../meal/domain/search-meals";
 import { summarizeIntake } from "../../meal/domain/summarize-intake";
@@ -26,6 +27,7 @@ export const createReplyLookups = (
     summarizeNutrients(stores, query, computeCalendarDayInTimeZone(sentAt, timeZone)),
   readWeightHistory: (query) =>
     summarizeWeightHistory(readDailyWeights(stores.weightRecord), query),
+  findFoods: ({ foods }) => findFoods(foods),
   findShopItems:
     listShopMenu === undefined
       ? undefined

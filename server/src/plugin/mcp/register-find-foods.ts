@@ -1,6 +1,7 @@
 import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
 import { foodCompositionQueryRules } from "../../domain/food-composition/food-composition-query-rules";
+import { formatFoodName } from "../../domain/food-composition/format-food-name";
 import { loadFoodComposition } from "../../domain/food-composition/load-food-composition";
 import { answerToolCall, succeedTool } from "./answer-tool-call";
 import { describeTool } from "./describe-tool";
@@ -65,8 +66,7 @@ const findFoods = (query: string): FoundFoods["foods"] =>
     .findCandidates(query, candidatesPerQuery)
     .map(({ foodNumber, name, nutrients }) => ({
       foodNumber,
-      // 成分表の食品名は階層を全角スペースでつなぐ
-      name: name.replaceAll("　", " "),
+      name: formatFoodName(name),
       per100Grams: {
         energy_kcal: nutrients.energy_kcal ?? null,
         protein_g: nutrients.protein_g ?? null,

@@ -590,11 +590,12 @@ describe("Anthropic の読み分けと返事の提供元", () => {
               model: "claude-sonnet-5-5",
               thinking: { type: "adaptive" },
               tools: [
-                "search_meals",
-                "summarize_intake",
-                "summarize_nutrients",
-                "read_weight_history",
-              ].map((name) => expect.objectContaining({ name, strict: true })),
+                expect.objectContaining({ name: "search_meals", strict: true }),
+                expect.objectContaining({ name: "summarize_intake", strict: true }),
+                expect.objectContaining({ name: "summarize_nutrients", strict: true }),
+                expect.objectContaining({ name: "read_weight_history", strict: true }),
+                expect.objectContaining({ name: "find_foods", strict: false }),
+              ],
               metadata: { user_id: hashOfAccount1 },
               stream: true,
               output_config: expect.objectContaining({
@@ -624,7 +625,7 @@ describe("Anthropic の読み分けと返事の提供元", () => {
 
         expect(requests[0]?.body).toMatchObject({
           system: [{ text: expect.stringContaining("find_shop_items") }],
-          tools: [{}, {}, {}, {}, { name: "find_shop_items", strict: true }],
+          tools: [{}, {}, {}, {}, {}, { name: "find_shop_items", strict: true }],
         });
       });
 
@@ -914,6 +915,101 @@ describe("Anthropic の読み分けと返事の提供元", () => {
             await readResultOf(
               "read_weight_history",
               { days: { ...august, lastDay: "2026-09-01" }, by: "day" },
+              {},
+            ),
+          ).toMatchObject({ messages: [{}, {}, { content: [{ is_error: true }] }] });
+        });
+      });
+
+      describe("食べ物の栄養を調べるとき", () => {
+        test("AI の渡した食べ物と量と栄養で調べ、その量の値を返すこと", async () => {
+          const findFoods = vi.fn<ReplyLookups["findFoods"]>(() => [
+            {
+              ...banana,
+              foods: [
+                {
+                  name: "バナナ 生",
+                  nutrients: {
+                    energy_kcal: 93,
+                    protein_g: 0.7,
+                    fat_g: 0.1,
+                    carbohydrate_g: 18.5,
+                    vitamin_c_mg: 16,
+                  },
+                },
+              ],
+            },
+          ]);
+
+          expect(
+            await readResultOf(
+              "find_foods",
+              { foods: [banana], nutrients: ["vitamin_c_mg"] },
+              { findFoods },
+            ),
+          ).toMatchObject({
+            messages: [
+              {},
+              {},
+              {
+                content: [
+                  {
+                    content: expect.stringContaining(
+                      "「バナナ 生」の可食部 100 g あたり\n- バナナ 生: 93 kcal、たんぱく質 0.7 g、脂質 0.1 g、炭水化物 18.5 g、ビタミンC 16 mg\n",
+                    ),
+                  },
+                ],
+              },
+            ],
+          });
+          expect(findFoods.mock.calls).toEqual([
+            [{ foods: [banana], nutrients: ["vitamin_c_mg"] }],
+          ]);
+        });
+
+        test("10個なら調べること", async () => {
+          const findFoods = vi.fn<ReplyLookups["findFoods"]>(() => []);
+
+          await readResultOf(
+            "find_foods",
+            { foods: Array.from({ length: 10 }, () => banana), nutrients: [] },
+            { findFoods },
+          );
+
+          expect(findFoods).toHaveBeenCalledOnce();
+        });
+
+        test("食べ物が無いなら、調べずに誤りを返すこと", async () => {
+          expect(await readResultOf("find_foods", { foods: [], nutrients: [] }, {})).toMatchObject({
+            messages: [{}, {}, { content: [{ is_error: true }] }],
+          });
+        });
+
+        test("食べ物が11個なら、調べずに誤りを返すこと", async () => {
+          expect(
+            await readResultOf(
+              "find_foods",
+              { foods: Array.from({ length: 11 }, () => banana), nutrients: [] },
+              {},
+            ),
+          ).toMatchObject({ messages: [{}, {}, { content: [{ is_error: true }] }] });
+        });
+
+        test("量が 0 g なら、調べずに誤りを返すこと", async () => {
+          expect(
+            await readResultOf(
+              "find_foods",
+              { foods: [{ ...banana, edibleGrams: 0 }], nutrients: [] },
+              {},
+            ),
+          ).toMatchObject({ messages: [{}, {}, { content: [{ is_error: true }] }] });
+        });
+
+        test("言葉が空なら、調べずに誤りを返すこと", async () => {
+          expect(
+            await readResultOf(
+              "find_foods",
+              { foods: [{ ...banana, words: " " }], nutrients: [] },
               {},
             ),
           ).toMatchObject({ messages: [{}, {}, { content: [{ is_error: true }] }] });
@@ -1467,8 +1563,11 @@ const noLookups: ReplyLookups = {
   summarizeIntake: failLookingUp,
   summarizeNutrients: failLookingUp,
   readWeightHistory: failLookingUp,
+  findFoods: failLookingUp,
   findShopItems: undefined,
 };
+
+const banana = { words: "バナナ 生", edibleGrams: 100 };
 
 const august = { firstDay: "2026-08-01", lastDay: "2026-08-31" };
 
