@@ -26,7 +26,7 @@ final class SendConfirmedKanaTextUITests: XCTestCase {
         XCTAssertTrue(
             app.element("sent-text-bubble", containing: "はな").waitForExistence(timeout: 5))
         // 空の書く欄は、値として欄の案内の文を返す
-        XCTAssertTrue(waitUntil(app.composerField, matches: "value == %@", "例：昼にカレー食べた"))
+        XCTAssertTrue(waitUntil(app.composerField, matches: "value == %@", "食べたものを書く、AI に聞く"))
         attachScreenshot(of: app, named: "確定したひらがなを送ったあとの書く欄")
     }
 
@@ -35,7 +35,7 @@ final class SendConfirmedKanaTextUITests: XCTestCase {
         app.keyboards.buttons["Return"].tap()
         app.buttons["composer-send"].tap()
         XCTAssertTrue(app.element("sent-text-bubble", containing: "は").waitForExistence(timeout: 5))
-        XCTAssertTrue(waitUntil(app.composerField, matches: "value == %@", "例：昼にカレー食べた"))
+        XCTAssertTrue(waitUntil(app.composerField, matches: "value == %@", "食べたものを書く、AI に聞く"))
         attachScreenshot(of: app, named: "確定した1文字のひらがなを送ったあとの書く欄")
     }
 

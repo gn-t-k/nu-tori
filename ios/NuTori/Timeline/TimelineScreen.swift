@@ -772,11 +772,11 @@ struct TimelineScreen: View {
                 adding: composerDraft.dishesAwaitingSend),
             intakeOpensDayList: navigation.opensDayListFromTodayIntake(on: snapshot),
             intakeShowsToday: isShowingDayList || shownDay < snapshot.today,
+            intakeShowsDetails: isShowingDayList,
             preparingWeightEntry: navigation.presentation == .weightEntry(.preparing),
             isWeightEntryOnScreen: navigation.isWeightEntryOnScreen,
             showsCameraNotice: navigation.presentation == .cameraPermissionNotice,
             showsUsualDishes: !snapshot.usualDishCandidates.isEmpty,
-            example: snapshot.composerExample,
             focusRequests: composerFocusRequests,
             addMealMenuRequests: addMealMenuRequests,
             row: { draft, fieldFocused in

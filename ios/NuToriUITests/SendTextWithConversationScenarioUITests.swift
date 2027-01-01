@@ -14,7 +14,7 @@ final class SendTextWithConversationScenarioUITests: XCTestCase {
     }
 
     func test_書いて送ると返事が届き食事の文章を会話として送り直し作れなかった文章を送り直せること() {
-        XCTAssertEqual(app.composerField.value as? String, "例：昼にカレー食べた")
+        XCTAssertEqual(app.composerField.value as? String, "食べたものを書く、AI に聞く")
         attachScreenshot(of: app, named: "まだ何も記録していない日の入力欄")
         send("ここまでの食事のフィードバックをください。")
         XCTAssertTrue(element("reply-reading").waitForExistence(timeout: 10))

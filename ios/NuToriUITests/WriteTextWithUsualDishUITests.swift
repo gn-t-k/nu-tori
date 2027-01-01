@@ -11,6 +11,7 @@ final class WriteTextWithUsualDishUITests: XCTestCase {
         let intake = app.buttons["today-intake"]
         XCTAssertTrue(intake.waitForExistence(timeout: 10))
         XCTAssertTrue(waitUntil(intake, matches: "label CONTAINS %@", "あと 681 kcal"))
+        let summaryHeight = intake.frame.height
 
         app.composerField.tap()
         let suggestion = app.usualDishSuggestion("親子丼")
@@ -20,6 +21,7 @@ final class WriteTextWithUsualDishUITests: XCTestCase {
         XCTAssertTrue(oyakodon.waitForExistence(timeout: 5))
         XCTAssertTrue(
             waitUntil(intake, matches: "label CONTAINS %@", "送ると 目安どおり 1,637 kcal"))
+        XCTAssertEqual(intake.frame.height, summaryHeight, accuracy: 1)
 
         app.composerField.typeText("ご飯は150g")
         XCTAssertTrue(waitUntil(app.composerField, matches: "value == %@", "ご飯は150g"))

@@ -13,11 +13,11 @@ struct TimelineComposer: View {
     let intake: DayIntake?
     let intakeOpensDayList: Bool
     let intakeShowsToday: Bool
+    let intakeShowsDetails: Bool
     let preparingWeightEntry: Bool
     let isWeightEntryOnScreen: Bool
     let showsCameraNotice: Bool
     let showsUsualDishes: Bool
-    let example: ComposerExample
     let focusRequests: Int
     let addMealMenuRequests: Int
     let row: (_ draft: ComposerDraft, _ fieldFocused: Bool) -> ComposerRow
@@ -45,18 +45,21 @@ struct TimelineComposer: View {
                 if let intake, !hidesIntakeForKeyboard {
                     TodayIntakeButton(
                         intake: intake, opensDayList: intakeOpensDayList,
-                        showsToday: intakeShowsToday, open: onIntake
+                        showsToday: intakeShowsToday, showsDetails: intakeShowsDetails,
+                        open: onIntake
                     )
                     .transition(.opacity)
                 }
-                rowAboveField
+                if composerRow == .subscriptionRequired {
+                    subscriptionChip
+                }
                 Group {
-                    // 大きな文字では丸が大きく、丸と送るの間に注記を読める幅が残らないので、丸と注記を箱の外に置く
+                    // 大きな文字では丸が大きく、丸と送るの間に候補を読める幅が残らないので、丸と候補を箱の外に置く
                     if dynamicTypeSize.isAccessibilitySize {
                         HStack(spacing: Self.circleSpacing) {
                             circleButtons
+                            suggestions
                         }
-                        .frame(maxWidth: .infinity, alignment: .leading)
                         box {
                             textRow
                         }
@@ -93,14 +96,16 @@ struct TimelineComposer: View {
             }
             .animation(Self.motion, value: intake)
             .animation(Self.motion, value: intakeShowsToday)
+            .animation(Self.motion, value: intakeShowsDetails)
             .animation(Self.motion, value: hidesIntakeForKeyboard)
-            .animation(Self.motion, value: row(draft, fieldFocused) == .hidden)
+            .animation(Self.motion, value: fieldFocused)
+            .animation(Self.motion, value: composerRow == .hidden)
             .animation(Self.motion, value: draft.photos)
             .animation(Self.motion, value: loadingPhotoCount)
             .animation(Self.motion, value: draft.dishes)
             .padding(.horizontal)
             .padding(.vertical, 8)
-            // 抜ける行（いつもの料理の候補、写真）はバーが縮んだあとも元の位置で薄れるので、バーの外（タイムラインの上）に描かないよう切る。
+            // 抜ける行（写真、載せた料理）はバーが縮んだあとも元の位置で薄れるので、バーの外（タイムラインの上）に描かないよう切る。
             .clipped()
             .background(.bar)
         }
@@ -130,6 +135,7 @@ struct TimelineComposer: View {
     private var buttonSize: CGFloat { min(scaledButtonSize, 88) }
     private var sendSlotSize: CGFloat { max(44, buttonSize) }
     private static let circleSpacing: CGFloat = 12
+    private static let suggestionsFade: CGFloat = 24
     // アセットの画像は SF Symbols と違って文字の大きさを追わないので、本文の文字に合わせて拡げる。24 は、標準の文字で SF Symbols のアイコンと大きさがそろって見える値
     @ScaledMetric(relativeTo: .body) private var weightScaleIconSize: CGFloat = 24
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
@@ -151,24 +157,26 @@ struct TimelineComposer: View {
             onUsualDishes: onUsualDishes
         )
         .disabled(requiresSubscription)
-        Button(action: onWeight) {
-            WeightCircleLabel(size: buttonSize, icon: weightScaleIcon)
+        if !fieldFocused {
+            Button(action: onWeight) {
+                WeightCircleLabel(size: buttonSize, icon: weightScaleIcon)
+            }
+            .buttonStyle(.plain)
+            .disabled(preparingWeightEntry)
+            .accessibilityLabel("体重を記録")
+            .accessibilityIdentifier("composer-weight")
+            .transition(buttonTransition)
         }
-        .buttonStyle(.plain)
-        .disabled(preparingWeightEntry)
-        .accessibilityLabel("体重を記録")
-        .accessibilityIdentifier("composer-weight")
     }
 
-    @ViewBuilder private var rowAboveField: some View {
-        switch row(draft, fieldFocused) {
-        case .subscriptionRequired:
-            subscriptionChip
-        case .usualDishes(let candidates):
+    private var composerRow: ComposerRow { row(draft, fieldFocused) }
+
+    @ViewBuilder private var suggestions: some View {
+        if case .usualDishes(let candidates) = composerRow {
             suggestions(candidates)
                 .transition(.opacity)
-        case .hidden:
-            EmptyView()
+        } else {
+            Spacer(minLength: 0)
         }
     }
 
@@ -181,8 +189,12 @@ struct TimelineComposer: View {
                     Button {
                         onAttachUsualDish(candidate)
                     } label: {
-                        chipLabel(
-                            Text("\(name) \(Text(quantity).foregroundStyle(.secondary))"))
+                        Text(name)
+                            .font(.footnote)
+                            .chipPadding()
+                            .background(Color(.tertiarySystemFill), in: Capsule())
+                            .frame(minHeight: 44)
+                            .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
                     .accessibilityLabel("\(name)、\(quantity)")
@@ -191,26 +203,22 @@ struct TimelineComposer: View {
                 }
             }
         }
-        .scrollClipDisabled()
+        .contentMargins(.trailing, Self.suggestionsFade, for: .scrollContent)
+        .mask {
+            HStack(spacing: 0) {
+                Rectangle()
+                LinearGradient(
+                    colors: [.black, .clear], startPoint: .leading, endPoint: .trailing
+                )
+                .frame(width: Self.suggestionsFade)
+            }
+        }
         .scrollPosition($suggestionPosition)
         .keepsKeyboardWhileScrolling()
         .onChange(of: draft.text.text) { _, _ in
             suggestionPosition.scrollTo(edge: .leading)
         }
         .disabled(isSending)
-    }
-
-    private func chipLabel(_ text: Text) -> some View {
-        text
-            .font(.footnote)
-            .foregroundStyle(.primary)
-            // DESIGN.md（余白は標準に任せる）に従わず、チップを高さ 32、左右 12 にする。標準の .padding()（16）では高さが 32 を超えるため
-            .padding(.horizontal, 12)
-            .padding(.vertical, 6)
-            .background(Color(.secondarySystemGroupedBackground), in: Capsule())
-            .overlay(Capsule().stroke(Color(.separator), lineWidth: 0.5))
-            .frame(minHeight: 44)
-            .contentShape(Rectangle())
     }
 
     private var subscriptionChip: some View {
@@ -223,9 +231,7 @@ struct TimelineComposer: View {
             .font(.footnote)
             // 課金画面を開くので、ほかの画面を開く文字のボタンと同じ Primary の文字と › で見分けさせる
             .foregroundStyle(Color.accentColor)
-            // DESIGN.md（余白は標準に任せる）に従わず、チップを高さ 32、左右 12 にする。標準の .padding()（16）では高さが 32 を超えるため
-            .padding(.horizontal, 12)
-            .padding(.vertical, 6)
+            .chipPadding()
             .background(Color(.secondarySystemGroupedBackground), in: Capsule())
             .overlay(Capsule().stroke(Color(.separator), lineWidth: 0.5))
             .frame(minHeight: 44)
@@ -332,28 +338,26 @@ struct TimelineComposer: View {
     private var buttonRow: some View {
         HStack(spacing: Self.circleSpacing) {
             circleButtons
-            aiReplyNote
-                .allowsHitTesting(false)
-            ZStack {
-                if !isEmpty {
-                    sending(
-                        Button(action: onSend) {
-                            SendCircleLabel(size: buttonSize)
-                        }
-                        // DESIGN.md（主な操作は .borderedProminent）に従わない。大きさを決められず、並ぶ丸より小さくなるため
-                        .buttonStyle(.plain)
-                    )
-                }
+            suggestions
+            if !isEmpty {
+                sending(
+                    Button(action: onSend) {
+                        SendCircleLabel(size: buttonSize)
+                    }
+                    // DESIGN.md（主な操作は .borderedProminent）に従わない。大きさを決められず、並ぶ丸より小さくなるため
+                    .buttonStyle(.plain)
+                )
+                .frame(width: sendSlotSize, height: sendSlotSize)
             }
-            .frame(width: sendSlotSize, height: sendSlotSize)
         }
+        .frame(minHeight: sendSlotSize)
         // DESIGN.md（余白は標準に任せる）に従わず、丸と箱の縁の間を、上に並ぶ写真とそろえる
         .padding([.horizontal, .bottom], Self.boxInset)
     }
 
     private var textField: some View {
         TextField(
-            (showsPhotos ? ComposerExample.caption : example).text,
+            showsPhotos ? "例：ご飯300g" : Self.prompt,
             text: Binding(
                 get: { draft.text.text }, set: { text in onEdit { $0.text = text } }),
             axis: .vertical
@@ -364,6 +368,10 @@ struct TimelineComposer: View {
         .disabled(requiresSubscription)
         .accessibilityIdentifier("composer-field")
     }
+
+    // Anthropic の Usage Policy（2026-12-08 発効の版。消費者向けのチャットボットは、AI であることを、少なくとも各チャットセッションの始めか製品の画面の中で伝える。https://www.anthropic.com/legal/aup ）のための文で、「AI」を消さない（ADR-0018）
+    // swiftlint:disable:next ui_forbidden_words - Anthropic の Usage Policy で AI であることを伝える文のため
+    private static let prompt = "食べたものを書く、AI に聞く"
 
     private func sending(_ button: some View) -> some View {
         button
@@ -380,7 +388,7 @@ struct TimelineComposer: View {
         RoundedRectangle(cornerRadius: Self.boxRadius)
     }
 
-    // Anthropic の Usage Policy（消費者向けのチャットボットは、少なくとも各チャットセッションの始めに AI であることを伝える）のための1行で、消したり … で切ったりしない（ADR-0018、#29、#412 の6）。
+    // 大きな文字では、書く欄の案内の文が切れて「AI」まで読めないので、読める1行を別に出す（ADR-0018、#412 の6）
     private var aiReplyNote: some View {
         // swiftlint:disable:next ui_forbidden_words - Anthropic の Usage Policy で AI であることを伝える1行のため
         Text("AI が読んで返事をします")
@@ -432,6 +440,12 @@ struct TimelineComposer: View {
 }
 
 extension View {
+    // DESIGN.md（余白は標準に任せる）に従わず、チップを高さ 32、左右 12 にする。標準の .padding()（16）では高さが 32 を超えるため
+    fileprivate func chipPadding() -> some View {
+        padding(.horizontal, 12)
+            .padding(.vertical, 6)
+    }
+
     fileprivate func keepsKeyboardWhileScrolling() -> some View {
         scrollDismissesKeyboard(.never)
     }

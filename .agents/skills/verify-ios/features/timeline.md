@@ -12,10 +12,11 @@
 - `day-list-average` 過去の日の一覧のいちばん上に、昨日までの7日のうち記録した日の平均の kcal と、目安との比べが出る（記録した日が2日以上あるとき）
 - `today-intake-preview` いつもの料理を載せると、送ったあとの残りか「目安どおり」か「超過」が出る
 - `today-intake-within-guide` 食べた量が目安の前後10%に入ると、残りの代わりに「目安どおり」と食べた量が出る。それより多いと「超過」と超えた量になる
-- `today-intake-macros` 目標があると、今日の残りに P・F・C ごとの「あと ○ g」と、目安を右端にした棒が出る。P は届くと「届いた ○ g」、F と C は目安より多いと「○ g」で、カロリーが「超過」の日だけ「超過 ○ g」になる。いつもの料理を載せると、増える分が斜線になる。アクセシビリティの大きな文字では、g を出さず棒だけにする
+- `today-intake-summary` ふだんの今日の残りは1行で、kcal と、目標があると P・F・C の短い棒が出る。幅に収まらないとき（料理を載せた、文字が大きいなど）は短い棒を省く
+- `today-intake-macros` 過去の日の一覧を開いているあいだは、今日の残りも開き、目標があると P・F・C ごとの「あと ○ g」と、目安を右端にした棒が出る。P は届くと「届いた ○ g」、F と C は目安より多いと「○ g」で、カロリーが「超過」の日だけ「超過 ○ g」になる。いつもの料理を載せると、増える分が斜線になる。アクセシビリティの大きな文字では、g を出さず棒だけにする
 - `today-intake-today-label` 「今日」の文字は、過去の日の一覧を開いているあいだと、タイムラインで過去の日を見ているあいだだけ出る
-- `today-intake-unknown` P・F・C の分からない kcal がある日は、今日の残りに「不明 ○ kcal」が出て、過去の日の一覧の棒でその分が灰色になる。P・F・C の分からない料理を載せたときも同じ
-- `today-intake-without-goal` 目標が無いあいだは、今日の残りにも過去の日の一覧にも棒が無く、食べた kcal と P・F・C の g が出る
+- `today-intake-unknown` P・F・C の分からない kcal がある日は、開いた今日の残りに「不明 ○ kcal」が出て、過去の日の一覧の棒でその分が灰色になる。P・F・C の分からない料理を載せたときも同じ
+- `today-intake-without-goal` 目標が無いあいだは、今日の残りにも過去の日の一覧にも棒が無く、食べた kcal が出る。P・F・C の g は、過去の日の一覧と、開いた今日の残りに出る
 - `day-summary-open` 日のまとめで前の日・次の日へ動き、「タイムラインでこの日を見る」でその日へ移る
 - `day-summary-links` 日のまとめから、体重の画面へ潜る。目標がある日は目標・週の振り返りの画面へも潜り、目標が無いあいだは「目標を立てる」で目標の設定を開く
 - `first-meal-card` 目標を決める前で食事の記録が無いあいだ、「食べたものを送る」のカードが出る。目標を決めたあとは、決めたカードの中でたずねる（[目標と週の振り返り](./goal.md)）
@@ -39,7 +40,7 @@ Preconditions:
 - **遡る。** `$S/ui-test.sh ListOlderDaysAfterScrollingToStartUITests`
 - **一番下に戻る。** `$S/ui-test.sh ReturnToTimelineEndWhenScrolledBackUITests FollowTimelineEndAfterPickedPhotosInRowUITests SettleAtTimelineEndAfterReleasingNearEndUITests KeepKeyboardWhenReturningToTimelineEndUITests`
 - **キーボードを下げる。** `$S/ui-test.sh DismissKeyboardFromTimelineUITests`
-- **過去の日の一覧。** `$S/ui-test.sh ChooseDayFromDayListUITests`。直近7日の平均は `PreviewUsualDishesAgainstGuideUITests`
+- **過去の日の一覧と、開いた今日の残り。** `$S/ui-test.sh ChooseDayFromDayListUITests`。直近7日の平均は `PreviewUsualDishesAgainstGuideUITests`
 - **送ったあとの残りと、目安どおりになった日。** `$S/ui-test.sh PreviewUsualDishesAgainstGuideUITests`
 - **P・F・C の分からない分。** `$S/ui-test.sh ShowUnknownMacrosInTodayIntakeUITests`
 - **目標が無いとき。** `$S/ui-test.sh ShowTodayIntakeWithoutGoalUITests`

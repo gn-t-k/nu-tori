@@ -4,7 +4,7 @@
 
 ## Sub-features
 
-- `composer-circles-while-writing` 書く欄が横幅いっぱいに広がり、「食事を追加」と「体重を記録」の丸は、書いているあいだもその下に残る
+- `composer-while-writing` 書く欄が横幅いっぱいに広がり、その下に「食事を追加」と「体重を記録」の丸が並ぶ。「体重を記録」は、キーボードが出ているあいだだけ隠れる
 - `meal-camera-caption` 「写真を撮る」で入力欄の下にカメラが出る。撮って「写真を使用」を押すと入力欄に写真が載り、文を添えて送ると、自分のメッセージの下に写真の食事が付く
 - `composer-photo-restore` 送る前の写真と文は、アプリを終了して開き直しても入力欄に残り、そのまま送れる
 - `composer-photo-unconfirmed` 撮って「写真を使用」を押さずにアプリを閉じても、開き直すと写真が入力欄に載っている
@@ -51,7 +51,7 @@ Preconditions:
 
 - なし（場面が、サインイン済みのアカウントと、選んだことにする写真を作る）
 
-- **書いているあいだも残る（`composer-circles-while-writing`）。** `$S/ui-test.sh KeepCirclesWhileWritingUITests`
+- **書いているあいだの入力欄（`composer-while-writing`）。** `$S/ui-test.sh WriteInComposerUITests`
 - **撮って、文を添えて送る。** `$S/ui-test.sh SendCapturedMealWithCaptionUITests`
 - **送る前の写真と文が残る。** `$S/ui-test.sh RestoreComposerPhotoAfterRelaunchUITests`
 - **確かめる前に閉じた写真が残る。** `$S/ui-test.sh KeepUnconfirmedPhotoAfterRelaunchUITests`
