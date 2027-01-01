@@ -74,6 +74,19 @@
                     now: { clock.now() }))
         }
 
+        // ウィジェットは端末の時計の日しか出さないので、見本の水曜の記録を、アプリの時計の日に置く
+        func listingSampleOnClockDayScenario() -> FakeSyncServer.Scenario {
+            let sample = ListingSample(timeZone: clock.timeZone())
+            let today = TimelineDayText.startedOn(for: clock.today())
+            let week = ListingSample.weeks[ListingSample.weeks.count - 1].starting(on: today)
+            let day = ListingSample.days[ListingSample.days.count - 1].moved(to: today)
+            return .init(
+                records: [.goal(sample.goal), sample.weight(of: day, at: 0)]
+                    + sample.records(of: week, at: 0)
+                    + sample.meals([ListingSample.curryForLunch], of: day, at: 0),
+                startedOn: today)
+        }
+
         private struct ListingSample {
             let timeZone: TimeZone
 
@@ -89,6 +102,12 @@
                 let guide: (energy: Int, protein: Int, fat: Int, carbohydrate: Int)
                 let limitHits: [SyncedDailyGuide.LimitHit]
                 let mainReason: SyncedWeeklyReview.MainReason?
+
+                func starting(on day: String) -> Week {
+                    Week(
+                        effectiveOn: day, expenditureKilocalories: expenditureKilocalories,
+                        guide: guide, limitHits: limitHits, mainReason: mainReason)
+                }
             }
 
             static let weeks = [
@@ -110,6 +129,10 @@
                 let calendarDay: String
                 let kilograms: Double
                 let trendKilograms: Double
+
+                func moved(to day: String) -> Day {
+                    Day(calendarDay: day, kilograms: kilograms, trendKilograms: trendKilograms)
+                }
             }
 
             static let days = [
@@ -201,10 +224,13 @@
             static let curryAndGyoza = Meal(
                 hour: 19, minute: 0, text: "夜はカレーとぎょうざ", dishes: [.curry, .gyoza])
 
+            static let curryForLunch = Meal(
+                hour: 12, minute: 30, text: "昼はカレーライス", dishes: [.curry])
+
             // 掲載の1枚目に並ぶ記録と、料理と時刻をそろえる
             static let mealsBeforeDinner = [
                 Meal(hour: 7, minute: 30, text: "朝はお茶漬けを食べた", dishes: [.ochazuke]),
-                Meal(hour: 12, minute: 30, text: "昼はカレーライス", dishes: [.curry]),
+                curryForLunch,
                 Meal(hour: 15, minute: 30, text: "おやつにグラノーラバー", dishes: [.granolaBar]),
             ]
 
