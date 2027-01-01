@@ -243,7 +243,7 @@ struct TodayWidgetView: View {
 extension EatenAgainstGuide.Remainder {
     var numberWithoutLead: Text {
         switch standing {
-        case .met: Text(Image(systemName: "checkmark"))
+        case .met: Text("\(Image(systemName: "checkmark"))\(number)")
         case .over: Text("+\(number)")
         case .below, nil: Text(number)
         }

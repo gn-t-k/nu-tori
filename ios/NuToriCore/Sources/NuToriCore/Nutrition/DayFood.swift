@@ -46,6 +46,11 @@ public enum DayFood: Hashable, Sendable {
         if case .figures(let figures) = self { figures } else { nil }
     }
 
+    var hasCompleteKilocalories: Bool {
+        guard let figures else { return false }
+        return figures.pendingMealCount == 0 && !figures.totals[.energyKcal].isLowerBound
+    }
+
     public var eatenKilocalories: NutrientAmount {
         eatenTotals[.energyKcal]
     }

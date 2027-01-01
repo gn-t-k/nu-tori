@@ -210,7 +210,7 @@ private func renderDailyGuideBand(_ band: DailyGuideBand) -> String {
     public enum DailyGuideBand {
         /// 1日の目安からの幅（±%、両端を含む）
         public static let percent = \(band.bandPercent)
-        /// 1日の目安の下限。幅の下の端もこれを割らない
+        /// 1日の目安の下限。幅の下の端も、目安がこれより低い日を除いて、これを割らない
         public static let minimumEnergyKilocalories = \(band.minimumEnergyKcal)
     }
 
