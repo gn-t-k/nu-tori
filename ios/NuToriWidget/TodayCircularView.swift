@@ -6,24 +6,24 @@ struct TodayCircularView: View {
     let day: TodayGlance.Day
 
     var body: some View {
-        ZStack {
-            AccessoryWidgetBackground()
-            VStack(spacing: 1) {
-                Text(signedNumber)
-                    .font(.subheadline)
-                    .fontWeight(.semibold)
-                if let macros = day.macros {
-                    ForEach(PFC.allCases, id: \.self) { pfc in
-                        row(of: pfc, pfc.macro(in: macros))
+        AccessoryWidgetBackground()
+            .overlay {
+                VStack(spacing: 0) {
+                    Text(signedNumber)
+                        .font(.subheadline)
+                        .fontWeight(.semibold)
+                    if let macros = day.macros {
+                        ForEach(PFC.allCases, id: \.self) { pfc in
+                            row(of: pfc, pfc.macro(in: macros))
+                        }
                     }
                 }
+                .monospacedDigit()
+                .lineLimit(1)
+                .minimumScaleFactor(0.5)
+                .padding(.horizontal, 11)
+                .padding(.vertical, 3)
             }
-            .monospacedDigit()
-            .lineLimit(1)
-            .minimumScaleFactor(0.6)
-            .padding(.horizontal, 12)
-            .padding(.vertical, 8)
-        }
     }
 
     @Environment(\.widgetRenderingMode) private var renderingMode
@@ -41,10 +41,11 @@ struct TodayCircularView: View {
                     .frame(width: 8, alignment: .leading)
                 IntakeBarView(bar, of: pfc, in: renderingMode, height: 6)
             }
-            .frame(height: 11)
+            .frame(height: 10)
         } else {
-            Text("\(pfc.letter) \(macro.figure.number) \(macro.figure.unit)")
-                .font(.caption2)
+            Text("\(pfc.letter) \(macro.figure.number) \(pfc.nutrient.unit)")
+                .font(.system(size: 10))
+                .frame(height: 11)
         }
     }
 }
