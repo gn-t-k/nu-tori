@@ -89,6 +89,7 @@ struct SentSyncWritesTests {
                         sentAt: Date(timeIntervalSince1970: 1_767_229_200), timeZone: tokyo)),
                 .resendSentTextAsConversation(writeId: UUID(), sentTextId: recordId),
                 .resendSentText(writeId: UUID(), sentTextId: recordId),
+                .recordPhotoConversationAsMeal(writeId: UUID(), sentTextId: recordId),
                 .createPersonalNote(
                     writeId: UUID(), personalNoteId: recordId, body: "えびは食べられない"),
                 .updatePersonalNote(
@@ -157,6 +158,7 @@ private enum SyncWriteCase: CaseIterable {
     case createSentText
     case resendSentTextAsConversation
     case resendSentText
+    case recordPhotoConversationAsMeal
     case createPersonalNote
     case updatePersonalNote
     case deletePersonalNote
@@ -194,6 +196,7 @@ private enum SyncWriteCase: CaseIterable {
         case .createSentText: self = .createSentText
         case .resendSentTextAsConversation: self = .resendSentTextAsConversation
         case .resendSentText: self = .resendSentText
+        case .recordPhotoConversationAsMeal: self = .recordPhotoConversationAsMeal
         case .createPersonalNote: self = .createPersonalNote
         case .updatePersonalNote: self = .updatePersonalNote
         case .deletePersonalNote: self = .deletePersonalNote

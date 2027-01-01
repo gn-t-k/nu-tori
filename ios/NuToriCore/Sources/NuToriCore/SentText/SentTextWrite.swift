@@ -4,6 +4,7 @@ public enum SentTextWrite: PendingWriteBody {
     case create(SentText)
     case resendAsConversation(sentTextId: UUID)
     case resend(sentTextId: UUID)
+    case recordAsMeal(sentTextId: UUID)
 
     public static var kindName: RecordKindName { SentTextSyncing.kindName }
 
@@ -17,7 +18,9 @@ public enum SentTextWrite: PendingWriteBody {
     public var sentTextId: UUID {
         switch self {
         case .create(let sentText): sentText.id
-        case .resendAsConversation(let sentTextId), .resend(let sentTextId): sentTextId
+        case .resendAsConversation(let sentTextId), .resend(let sentTextId),
+            .recordAsMeal(let sentTextId):
+            sentTextId
         }
     }
 
@@ -26,6 +29,7 @@ public enum SentTextWrite: PendingWriteBody {
         case create(StoredSentText)
         case resendAsConversation(sentTextId: UUID)
         case resend(sentTextId: UUID)
+        case recordAsMeal(sentTextId: UUID)
 
         init(_ write: SentTextWrite) {
             switch write {
@@ -33,6 +37,7 @@ public enum SentTextWrite: PendingWriteBody {
             case .resendAsConversation(let sentTextId):
                 self = .resendAsConversation(sentTextId: sentTextId)
             case .resend(let sentTextId): self = .resend(sentTextId: sentTextId)
+            case .recordAsMeal(let sentTextId): self = .recordAsMeal(sentTextId: sentTextId)
             }
         }
 
@@ -42,6 +47,7 @@ public enum SentTextWrite: PendingWriteBody {
             case .resendAsConversation(let sentTextId):
                 .resendAsConversation(sentTextId: sentTextId)
             case .resend(let sentTextId): .resend(sentTextId: sentTextId)
+            case .recordAsMeal(let sentTextId): .recordAsMeal(sentTextId: sentTextId)
             }
         }
     }

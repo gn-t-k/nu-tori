@@ -74,6 +74,20 @@ public actor MealPhotos: BackgroundTransferStore {
         removeFolders(ofMeal: mealId)
     }
 
+    // 食事と会話のあいだで写真の持ち主が移ったとき、取りに行き直さずに見せる
+    public func carry(_ photoIds: [UUID], from ownerId: UUID, to newOwnerId: UUID) {
+        for photoId in photoIds {
+            let old = MealPhotoUpload(mealId: ownerId, photoId: photoId)
+            let new = MealPhotoUpload(mealId: newOwnerId, photoId: photoId)
+            let held = [originalFile(of: old), fetchedFile(of: old)].first(where: Self.exists)
+            guard let held,
+                ![originalFile(of: new), fetchedFile(of: new)].contains(where: Self.exists),
+                let photo = try? Data(contentsOf: held)
+            else { continue }
+            try? write(photo, to: fetchedFile(of: new))
+        }
+    }
+
     public func resendPendingUploads() async {
         let inFlight = await uploader.uploadsInFlight()
         for upload in pendingUploads() where !inFlight.contains(upload) {

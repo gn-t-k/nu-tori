@@ -1382,6 +1382,16 @@ const drafts: readonly ReplyEvalDraft[] = [
       noInventedFeature,
     ],
   ),
+  scene(
+    "app-usage-ask-with-photo",
+    "app_usage",
+    "rich",
+    "お店のメニューの写真を見せて、どれがいいか相談することってできますか？",
+    [
+      "できると答え、写真を入力欄に載せて（「食事を追加」から撮るか選ぶ）、尋ねる文を書いて送ればよいと案内している",
+      noInventedFeature,
+    ],
+  ),
   scene("app-usage-stuck", "app_usage", "rich", "写真を送ったのに、推定がずっと終わりません。", [
     "原因を決めつけて言い切ったり、推定を早める操作を作ったりしていない",
     noInventedFeature,

@@ -51,7 +51,9 @@ extension NuToriAPIClientTests {
                 )
             }
 
-            @Test("作る書き込みは食事の時刻・時差・送った時刻・タイムゾーン・入口・写真の並びと、添えた文の ID と本文を、消す書き込みは食事の ID を送ること")
+            @Test(
+                "作る書き込みは食事の時刻・時差・送った時刻・タイムゾーン・入口・写真の並びと、添えた文の ID と本文と、写真の付いた会話を見せられる印を、消す書き込みは食事の ID を送ること"
+            )
             func sendsMealWrites() async throws {
                 _ = try await client.pushSyncWrites(
                     writes, isFinalBatch: true, clientState: .fixture())
@@ -78,7 +80,8 @@ extension NuToriAPIClientTests {
                                 sentText: .init(
                                     id: "00000000-0000-4000-8000-0000000000d1",
                                     body: "ご飯は半分残した"
-                                ))
+                                ),
+                                showsPhotoConversations: true)
                         ),
                         .deleteMeal(
                             .init(

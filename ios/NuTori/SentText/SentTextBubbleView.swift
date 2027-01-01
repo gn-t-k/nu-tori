@@ -15,7 +15,9 @@ struct SentTextBubbleView: View {
 
     var body: some View {
         VStack(alignment: .trailing, spacing: 8) {
-            if bubble.meals.isEmpty {
+            if bubble.offersMealRecording {
+                photoConversation
+            } else if bubble.meals.isEmpty {
                 HStack(alignment: .bottom, spacing: 6) {
                     Spacer(minLength: 0)
                     OwnRecordTime(text: sentClock)
@@ -44,7 +46,8 @@ struct SentTextBubbleView: View {
     enum Regeneration {
         case available(
             resend: (ClientUsageEvent.ReplyRegenerateReason) -> Void,
-            resendAsConversation: () -> Void)
+            resendAsConversation: () -> Void,
+            recordAsMeal: () -> Void)
         case unavailable
     }
 
@@ -71,8 +74,8 @@ struct SentTextBubbleView: View {
         .padding(12)
     }
 
-    private var joinedMeals: some View {
-        VStack(alignment: .leading, spacing: 0) {
+    @ViewBuilder private var joinedText: some View {
+        if !bubble.sentText.body.isEmpty {
             text
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .background(Color.accentColor)
@@ -80,6 +83,38 @@ struct SentTextBubbleView: View {
                 .undeliveredRecord(isUndelivered)
                 .accessibilityValue(sentClock)
                 .accessibilityIdentifier("sent-text-bubble")
+        }
+    }
+
+    private var photoConversation: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            MealPhotoTiles(photos: bubble.photos, state: nil) { photoId in
+                await loadPhoto(bubble.sentText.id, photoId)
+            }
+            .undeliveredRecord(isUndelivered)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("送った写真、\(bubble.sentText.photoIds.count)枚")
+            .accessibilityValue(sentClock)
+            .accessibilityIdentifier("sent-photos")
+            joinedText
+            if !isUndelivered, case .available(_, _, let recordAsMeal) = regeneration {
+                Button("食事として記録", action: recordAsMeal)
+                    .font(.footnote)
+                    .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                    .contentShape(Rectangle())
+                    .padding(.horizontal)
+                    .ownRecordGround()
+                    .accessibilityIdentifier("record-as-meal")
+            }
+        }
+        .clipShape(RoundedRectangle(cornerRadius: 18))
+        .modifier(BubbleWidth())
+        .ownRecordTime(sentClock)
+    }
+
+    private var joinedMeals: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            joinedText
             VStack(alignment: .leading, spacing: 0) {
                 ForEach(Array(bubble.meals.enumerated()), id: \.element.meal.id) { index, card in
                     if index > 0 {
@@ -91,7 +126,7 @@ struct SentTextBubbleView: View {
                         .undeliveredOpacity(isMealUndelivered(card))
                 }
                 if bubble.offersConversationResend,
-                    case .available(_, let resendAsConversation) = regeneration
+                    case .available(_, let resendAsConversation, _) = regeneration
                 {
                     Divider()
                         .padding(.leading)
@@ -145,7 +180,7 @@ struct SentTextBubbleView: View {
             .accessibilityElement(children: .combine)
             .accessibilityIdentifier("reply-reading")
         case .halted, .failed:
-            if let reason = line.resendReason, case .available(let resend, _) = regeneration {
+            if let reason = line.resendReason, case .available(let resend, _, _) = regeneration {
                 resendLine(line.text) { resend(reason) }
             } else {
                 failedLineText(line.text)

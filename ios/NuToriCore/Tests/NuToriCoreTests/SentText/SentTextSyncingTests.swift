@@ -51,6 +51,34 @@ struct SentTextSyncingTests {
             }
         }
 
+        @Suite("サーバーに写真の付いた会話があるとき")
+        struct ServerHasPhotoConversation {
+            @Test("食事として記録する書き込みは、記録できなかった行を出し、キャッシュから外さないこと")
+            func recordAsMeal() throws {
+                let id = UUID()
+                let photoId = UUID()
+                let sentAt = Date(timeIntervalSince1970: 1_790_046_660)
+                let rejection = try SentTextSyncing().rejection(
+                    of: try entry(.recordAsMeal(sentTextId: id)), reason: .recordNotFound,
+                    current: .value(
+                        .sentText(
+                            SyncedSentText(
+                                id: id, body: "", sentAt: sentAt, timeZone: .gmt,
+                                photoIds: [photoId]))),
+                    shown: .none)
+
+                #expect(
+                    rejection.rejectedWrite?.record
+                        == .sentText(
+                            RejectedSentTextLine(
+                                sentText: SentText(
+                                    id: id, body: "", sentAt: sentAt, timeZone: .gmt,
+                                    photoIds: [photoId]),
+                                subject: .recordAsMeal)))
+                #expect(rejection.removingChanges.isEmpty)
+            }
+        }
+
         @Suite("サーバーに文章が無いとき")
         struct ServerLacksSentText {
             let sentTextId = UUID()

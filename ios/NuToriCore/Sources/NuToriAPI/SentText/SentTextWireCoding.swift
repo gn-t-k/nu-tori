@@ -57,6 +57,17 @@ struct SentTextWireCoding: RecordKindWriteWireCoding {
                     )
                 ))
         }
+        if case .recordPhotoConversationAsMeal(let writeId, let sentTextId) = write {
+            return .init(
+                recordId: sentTextId,
+                body: .recordPhotoConversationAsMeal(
+                    .init(
+                        id: writeId.canonicalString,
+                        _type: .recordPhotoConversationAsMeal,
+                        sentTextId: sentTextId.canonicalString
+                    )
+                ))
+        }
         return nil
     }
 
@@ -68,7 +79,8 @@ struct SentTextWireCoding: RecordKindWriteWireCoding {
                     record: SyncChange.SentTextPayload(
                         id: sentText.id.canonicalString, body: sentText.body,
                         sentAt: sentText.sentAt.millisecondsSince1970,
-                        timeZone: sentText.timeZone.identifier))
+                        timeZone: sentText.timeZone.identifier,
+                        photos: sentText.photoIds.map { .init(id: $0.canonicalString) }))
             }
             if case .sentTextRemoval(let sentTextId) = change {
                 return .deviceOnlyRemoval(id: sentTextId)
@@ -85,7 +97,7 @@ struct SentTextWireCoding: RecordKindWriteWireCoding {
                         id: try uuid(sentText.id),
                         body: sentText.body,
                         sentAt: Date(millisecondsSince1970: sentText.sentAt),
-                        timeZone: try knownTimeZone(sentText.timeZone)))
+                        timeZone: try knownTimeZone(sentText.timeZone), photoIds: []))
             }
             if case .resendSentTextAsConversation(let write) = wire {
                 return .resendSentTextAsConversation(
@@ -93,6 +105,10 @@ struct SentTextWireCoding: RecordKindWriteWireCoding {
             }
             if case .resendSentText(let write) = wire {
                 return .resendSentText(
+                    writeId: try uuid(write.id), sentTextId: try uuid(write.sentTextId))
+            }
+            if case .recordPhotoConversationAsMeal(let write) = wire {
+                return .recordPhotoConversationAsMeal(
                     writeId: try uuid(write.id), sentTextId: try uuid(write.sentTextId))
             }
             return nil
@@ -106,19 +122,29 @@ extension SyncChange {
         let body: String
         let sentAt: Int
         let timeZone: String
+        // `photos` を返さない版のサーバーからも読む
+        let photos: [Photo]?
+
+        struct Photo: Decodable {
+            let id: String
+        }
 
         var syncedSentText: SyncedSentText? {
             guard let id = UUID(uuidString: id), let timeZone = TimeZone(identifier: timeZone)
             else {
                 return nil
             }
+            let photos = photos ?? []
+            let photoIds = photos.compactMap { UUID(uuidString: $0.id) }
+            guard photoIds.count == photos.count else { return nil }
             return SyncedSentText(
                 id: id, body: body, sentAt: Date(millisecondsSince1970: sentAt),
-                timeZone: timeZone)
+                timeZone: timeZone, photoIds: photoIds)
         }
     }
 }
 
 #if DEBUG
     extension SyncChange.SentTextPayload: Encodable {}
+    extension SyncChange.SentTextPayload.Photo: Encodable {}
 #endif

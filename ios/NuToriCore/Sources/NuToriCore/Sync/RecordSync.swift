@@ -323,18 +323,28 @@ public actor RecordSync {
     }
 
     private func followRepliesAfterSending() async {
-        guard let result = try? await syncAfterInFlight(), result.ending == .finished,
-            let accountId = await engines.signedInAccountId()
-        else { return }
-        let engine = await engines.engine(accountId: accountId)
+        guard let result = try? await syncAfterInFlight(), result.ending == .finished else {
+            return
+        }
         let sentAt = clock.monotonicNow()
+        await followAwaitedReplies(sentAt: sentAt)
+        followEstimationInBackground(startedAt: sentAt)
+    }
+
+    private func followAwaitedReplies(sentAt: ContinuousClock.Instant) async {
+        guard let accountId = await engines.signedInAccountId() else { return }
+        let engine = await engines.engine(accountId: accountId)
         let followUp = ReplyFollowUp(sentAt: sentAt, now: clock.monotonicNow, wait: clock.wait)
         try? await followUp.run(
             awaiting: { try await engine.sentTextsAwaitingResponse() },
             watching: { await self.replyWatches.connectedSentTextIds },
             sync: { try await self.sync() })
         Task { try? await followPersonalNoteReading() }
-        followEstimationInBackground(startedAt: sentAt)
+    }
+
+    private func awaitsReplies() async -> Bool {
+        guard let engine = await engineIfSignedIn() else { return false }
+        return (try? await engine.sentTextsAwaitingResponse().isEmpty) == false
     }
 
     private func followPersonalNoteReading() async throws {
@@ -358,6 +368,10 @@ public actor RecordSync {
             startedAt: startedAt, cache: store, now: clock.monotonicNow, wait: clock.wait)
         Task {
             try? await followUp.run { try await self.sync() }
+            // 推定を待っていた写真が、会話と読み分けられて返事を待っていることがある
+            if await awaitsReplies() {
+                await followAwaitedReplies(sentAt: clock.monotonicNow())
+            }
             try? await followMealFeedback()
         }
     }

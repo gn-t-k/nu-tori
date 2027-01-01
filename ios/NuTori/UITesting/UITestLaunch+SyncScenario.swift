@@ -82,6 +82,12 @@
                 return .init(
                     records: [], startedOn: today, estimatedDishes: Self.oyakodon(mealId:),
                     answerSentText: Self.answer(sentText:), sentTextAnswerPulls: 5)
+            case .photoConversation:
+                return .init(
+                    records: [], startedOn: today, estimatedDishes: Self.oyakodon(mealId:),
+                    answerPhotos: { caption in
+                        caption == "どれがいいかな？" ? "焼き魚の定食がよさそうです。ご飯を小盛りにすると、夜にもゆとりが残ります。" : nil
+                    })
             case .mealCorrection:
                 return mealCorrection()
             case .personalNotes:

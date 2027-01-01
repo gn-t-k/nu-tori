@@ -18,6 +18,14 @@ public struct SentTextBubble: Hashable, Sendable {
         !meals.contains { $0.meal.entry.isPhoto }
     }
 
+    public var photos: MealCard.Photos {
+        meals.isEmpty ? MealCard.Photos(photoIds: sentText.photoIds) : .none
+    }
+
+    public var offersMealRecording: Bool {
+        meals.isEmpty && !sentText.photoIds.isEmpty
+    }
+
     public enum ReplyLine: Hashable, Sendable {
         case reading
         case halted(SentTextStatus.HaltReason)
