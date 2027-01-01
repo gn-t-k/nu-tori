@@ -9,7 +9,7 @@ struct TodayCircularView: View {
         AccessoryWidgetBackground()
             .overlay {
                 VStack(spacing: 0) {
-                    Text(signedNumber)
+                    day.remainder.numberWithoutLead
                         .font(.footnote)
                         .fontWeight(.semibold)
                     if let macros = day.macros {
@@ -28,11 +28,6 @@ struct TodayCircularView: View {
     }
 
     @Environment(\.widgetRenderingMode) private var renderingMode
-
-    private var signedNumber: String {
-        let isOver = day.remainingKilocalories.map { $0 < 0 } ?? false
-        return (isOver ? "+" : "") + day.remainder.number
-    }
 
     @ViewBuilder private func row(of pfc: PFC, _ macro: TodayGlance.Macro) -> some View {
         if let bar = macro.bar {

@@ -32,7 +32,7 @@ struct TodayWidgetView: View {
             card {
                 glance {
                     HStack(spacing: 8) {
-                        figureText(day.remainder, numberFont: .title2)
+                        figureText(day.remainder, lead: day.remainder.lead, numberFont: .title2)
                         Spacer(minLength: 0)
                         weightNotice
                         gull
@@ -71,7 +71,7 @@ struct TodayWidgetView: View {
                         Spacer(minLength: 0)
                         if day.hasWeightRecord { gull } else { weightNotice }
                     }
-                    figureText(day.remainder.withoutLead, numberFont: .title)
+                    figureText(day.remainder, lead: nil, numberFont: .title)
                 }
             } figures: {
                 macroRows
@@ -103,9 +103,11 @@ struct TodayWidgetView: View {
         renderingMode == .fullColor && showsContainerBackground
     }
 
-    private func figureText(_ figure: EatenAgainstGuide.Remainder, numberFont: Font) -> some View {
+    private func figureText(
+        _ figure: EatenAgainstGuide.Remainder, lead: String?, numberFont: Font
+    ) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: 4) {
-            if let lead = figure.lead {
+            if let lead {
                 Text(lead)
             }
             Text(figure.number)
@@ -229,20 +231,22 @@ struct TodayWidgetView: View {
 
     private var accessibilityValue: String {
         let macros = day.macros.map { macros in
-            PFC.allCases.map { "\($0.name) \($0.macro(in: macros).figure.spoken)" }
+            PFC.allCases.map { "\($0.name) \($0.macro(in: macros).figure.text)" }
         }
         return
-            ([day.remainder.spoken] + (macros ?? []) + [
+            ([day.remainder.text] + (macros ?? []) + [
                 day.hasWeightRecord ? "体重の記録あり" : "体重の記録なし"
             ]).joined(separator: "、")
     }
 }
 
 extension EatenAgainstGuide.Remainder {
-    fileprivate var withoutLead: Self { Self(lead: nil, number: number, unit: unit) }
-
-    fileprivate var spoken: String {
-        [lead, number, unit].compactMap(\.self).joined(separator: " ")
+    var numberWithoutLead: Text {
+        switch standing {
+        case .met: Text(Image(systemName: "checkmark"))
+        case .over: Text("+\(number)")
+        case .below, nil: Text(number)
+        }
     }
 }
 

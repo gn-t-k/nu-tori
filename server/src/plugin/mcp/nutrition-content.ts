@@ -1,5 +1,5 @@
 import { z } from "zod";
-import type { MainNutrition } from "../../day-situation/domain";
+import type { GuideStandings, MainNutrition } from "../../day-situation/domain";
 
 // 栄養の名前は、道具の引数でも返事でも、成分表の項目の名前にそろえる
 export const nutritionSchema = z.object({
@@ -20,6 +20,31 @@ export const toNutritionContent = (nutrition: MainNutrition | undefined): Nutrit
         fat_g: nutrition.fat,
         carbohydrate_g: nutrition.carbohydrate,
       };
+
+const guideStandingSchema = z.enum(["below", "met", "over"]);
+
+export const guideStandingsSchema = z.object({
+  energy_kcal: guideStandingSchema,
+  protein_g: guideStandingSchema,
+  fat_g: guideStandingSchema,
+  carbohydrate_g: guideStandingSchema,
+});
+
+export const toGuideStandingsContent = (
+  standings: GuideStandings,
+): z.infer<typeof guideStandingsSchema> => ({
+  energy_kcal: standings.energyKcal,
+  protein_g: standings.protein,
+  fat_g: standings.fat,
+  carbohydrate_g: standings.carbohydrate,
+});
+
+export const toMainNutrition = (content: NutritionContent): MainNutrition => ({
+  energyKcal: content.energy_kcal,
+  protein: content.protein_g,
+  fat: content.fat_g,
+  carbohydrate: content.carbohydrate_g,
+});
 
 export const describeNutrition = ({
   energy_kcal,

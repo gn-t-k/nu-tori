@@ -1,4 +1,9 @@
-import type { MainNutrition, RecentDay } from "../../../day-situation/domain";
+import {
+  judgeAgainstGuide,
+  mainNutrients,
+  type MainNutrition,
+  type RecentDay,
+} from "../../../day-situation/domain";
 import type { GoalDirection } from "../../../goal/domain/goal-direction";
 import type {
   EnergyOverGuide,
@@ -64,7 +69,7 @@ const formatRecentDay = (
   { daysAgo, meals, unrecordedSlots, total }: RecentDay,
   guide: MainNutrition | undefined,
 ): string => {
-  const amounts = formatAmounts(total, guide);
+  const amounts = formatDayTotal(total, guide);
   const mealTexts = meals.map(
     ({ slot, dishes }) =>
       `${slot} ${formatDishes(dishes, ({ name, nutrition }) =>
@@ -108,7 +113,7 @@ const formatToday = ({
   unrecordedSlots,
 }: MealFeedbackRequest): string =>
   [
-    `今日のここまで: ${formatAmounts(dayTotal, guide)}`,
+    `今日のここまで: ${formatDayTotal(dayTotal, guide)}`,
     ...earlierMealsToday.map((earlierMeal) => `- ${formatTodayMeal(earlierMeal)}`),
     `- ${formatTodayMeal(meal)}  ←いま記録した食事`,
     ...(unrecordedSlots.length === 0
@@ -131,7 +136,28 @@ const formatDishes = <Dish>(
 ): string => dishes?.map(formatDish).join("、") ?? "何を食べたか分からない";
 
 const formatNutrition = (nutrition: MainNutrition): string =>
-  nutrientLabels.map(({ key, label, unit }) => `${label} ${nutrition[key]} ${unit}`).join("、");
+  mainNutrients.map(({ key, label, unit }) => `${label} ${nutrition[key]} ${unit}`).join("、");
+
+const formatDayTotal = (
+  total: MainNutrition | undefined,
+  guide: MainNutrition | undefined,
+): string => {
+  if (total === undefined || guide === undefined) {
+    return formatAmounts(total, guide);
+  }
+  const standings = judgeAgainstGuide({ eaten: total, guide });
+  return mainNutrients
+    .map(({ key, label }) => {
+      const metText = standings[key] === "met" ? metTexts[key] : undefined;
+      return `${label} ${metText ?? formatShareOfGuide(total[key], guide[key])}`;
+    })
+    .join("、");
+};
+
+const metTexts: Partial<Record<keyof MainNutrition, string>> = {
+  energyKcal: "目安どおり",
+  protein: "目安に届いた",
+};
 
 const formatAmounts = (
   nutrition: MainNutrition | undefined,
@@ -142,17 +168,13 @@ const formatAmounts = (
   }
   return guide === undefined
     ? formatNutrition(nutrition)
-    : nutrientLabels
-        .map(({ key, label }) => `${label} 目安の ${formatPercent(nutrition[key], guide[key])}`)
+    : mainNutrients
+        .map(({ key, label }) => `${label} ${formatShareOfGuide(nutrition[key], guide[key])}`)
         .join("、");
 };
 
-const nutrientLabels = [
-  { key: "energyKcal", label: "カロリー", unit: "kcal" },
-  { key: "protein", label: "たんぱく質", unit: "g" },
-  { key: "fat", label: "脂質", unit: "g" },
-  { key: "carbohydrate", label: "炭水化物", unit: "g" },
-] as const;
+const formatShareOfGuide = (amount: number, guideAmount: number): string =>
+  `目安の ${formatPercent(amount, guideAmount)}`;
 
 const formatPercent = (amount: number, whole: number): string =>
   `${Math.round((amount / whole) * 100)}%`;

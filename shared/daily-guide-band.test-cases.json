@@ -1,0 +1,359 @@
+[
+  {
+    "name": "何も食べていない",
+    "eaten": {
+      "energyKcal": 0,
+      "protein": 0,
+      "fat": 0,
+      "carbohydrate": 0
+    },
+    "guide": {
+      "energyKcal": 1600,
+      "protein": 100,
+      "fat": 45,
+      "carbohydrate": 200
+    },
+    "expected": {
+      "energyKcal": "below",
+      "protein": "below",
+      "fat": "below",
+      "carbohydrate": "below"
+    }
+  },
+  {
+    "name": "カロリーが幅の下の端より 1 kcal 少ない",
+    "eaten": {
+      "energyKcal": 1439,
+      "protein": 99,
+      "fat": 44,
+      "carbohydrate": 199
+    },
+    "guide": {
+      "energyKcal": 1600,
+      "protein": 100,
+      "fat": 45,
+      "carbohydrate": 200
+    },
+    "expected": {
+      "energyKcal": "below",
+      "protein": "below",
+      "fat": "below",
+      "carbohydrate": "below"
+    }
+  },
+  {
+    "name": "カロリーが幅の下の端ちょうど",
+    "eaten": {
+      "energyKcal": 1440,
+      "protein": 99,
+      "fat": 44,
+      "carbohydrate": 199
+    },
+    "guide": {
+      "energyKcal": 1600,
+      "protein": 100,
+      "fat": 45,
+      "carbohydrate": 200
+    },
+    "expected": {
+      "energyKcal": "met",
+      "protein": "below",
+      "fat": "below",
+      "carbohydrate": "below"
+    }
+  },
+  {
+    "name": "どれも目安ちょうど",
+    "eaten": {
+      "energyKcal": 1600,
+      "protein": 100,
+      "fat": 45,
+      "carbohydrate": 200
+    },
+    "guide": {
+      "energyKcal": 1600,
+      "protein": 100,
+      "fat": 45,
+      "carbohydrate": 200
+    },
+    "expected": {
+      "energyKcal": "met",
+      "protein": "met",
+      "fat": "met",
+      "carbohydrate": "met"
+    }
+  },
+  {
+    "name": "カロリーが幅の中で、脂質と炭水化物が目安より多い",
+    "eaten": {
+      "energyKcal": 1665,
+      "protein": 103,
+      "fat": 60,
+      "carbohydrate": 216
+    },
+    "guide": {
+      "energyKcal": 1600,
+      "protein": 100,
+      "fat": 45,
+      "carbohydrate": 200
+    },
+    "expected": {
+      "energyKcal": "met",
+      "protein": "met",
+      "fat": "met",
+      "carbohydrate": "met"
+    }
+  },
+  {
+    "name": "カロリーが幅の上の端ちょうど",
+    "eaten": {
+      "energyKcal": 1760,
+      "protein": 130,
+      "fat": 60,
+      "carbohydrate": 230
+    },
+    "guide": {
+      "energyKcal": 1600,
+      "protein": 100,
+      "fat": 45,
+      "carbohydrate": 200
+    },
+    "expected": {
+      "energyKcal": "met",
+      "protein": "met",
+      "fat": "met",
+      "carbohydrate": "met"
+    }
+  },
+  {
+    "name": "カロリーが幅の上の端より 1 kcal 多い",
+    "eaten": {
+      "energyKcal": 1761,
+      "protein": 130,
+      "fat": 46,
+      "carbohydrate": 201
+    },
+    "guide": {
+      "energyKcal": 1600,
+      "protein": 100,
+      "fat": 45,
+      "carbohydrate": 200
+    },
+    "expected": {
+      "energyKcal": "over",
+      "protein": "met",
+      "fat": "over",
+      "carbohydrate": "over"
+    }
+  },
+  {
+    "name": "カロリーが超え、脂質だけが目安より多い",
+    "eaten": {
+      "energyKcal": 2000,
+      "protein": 90,
+      "fat": 80,
+      "carbohydrate": 200
+    },
+    "guide": {
+      "energyKcal": 1600,
+      "protein": 100,
+      "fat": 45,
+      "carbohydrate": 200
+    },
+    "expected": {
+      "energyKcal": "over",
+      "protein": "below",
+      "fat": "over",
+      "carbohydrate": "met"
+    }
+  },
+  {
+    "name": "カロリーが届いていないのに、脂質が目安より多い",
+    "eaten": {
+      "energyKcal": 1200,
+      "protein": 40,
+      "fat": 70,
+      "carbohydrate": 100
+    },
+    "guide": {
+      "energyKcal": 1600,
+      "protein": 100,
+      "fat": 45,
+      "carbohydrate": 200
+    },
+    "expected": {
+      "energyKcal": "below",
+      "protein": "below",
+      "fat": "met",
+      "carbohydrate": "below"
+    }
+  },
+  {
+    "name": "幅の下の端を 1,200 kcal の下限が持ち上げる",
+    "eaten": {
+      "energyKcal": 1199,
+      "protein": 80,
+      "fat": 40,
+      "carbohydrate": 150
+    },
+    "guide": {
+      "energyKcal": 1250,
+      "protein": 80,
+      "fat": 40,
+      "carbohydrate": 150
+    },
+    "expected": {
+      "energyKcal": "below",
+      "protein": "met",
+      "fat": "met",
+      "carbohydrate": "met"
+    }
+  },
+  {
+    "name": "幅の下の端が 1,200 kcal の下限になり、ちょうどそこまで食べた",
+    "eaten": {
+      "energyKcal": 1200,
+      "protein": 80,
+      "fat": 40,
+      "carbohydrate": 150
+    },
+    "guide": {
+      "energyKcal": 1250,
+      "protein": 80,
+      "fat": 40,
+      "carbohydrate": 150
+    },
+    "expected": {
+      "energyKcal": "met",
+      "protein": "met",
+      "fat": "met",
+      "carbohydrate": "met"
+    }
+  },
+  {
+    "name": "目安が下限の 1,200 kcal より低く、目安ちょうど食べた",
+    "eaten": {
+      "energyKcal": 1100,
+      "protein": 70,
+      "fat": 35,
+      "carbohydrate": 130
+    },
+    "guide": {
+      "energyKcal": 1100,
+      "protein": 70,
+      "fat": 35,
+      "carbohydrate": 130
+    },
+    "expected": {
+      "energyKcal": "met",
+      "protein": "met",
+      "fat": "met",
+      "carbohydrate": "met"
+    }
+  },
+  {
+    "name": "目安が下限の 1,200 kcal より低く、目安より 1 kcal 少ない",
+    "eaten": {
+      "energyKcal": 1099,
+      "protein": 70,
+      "fat": 35,
+      "carbohydrate": 130
+    },
+    "guide": {
+      "energyKcal": 1100,
+      "protein": 70,
+      "fat": 35,
+      "carbohydrate": 130
+    },
+    "expected": {
+      "energyKcal": "below",
+      "protein": "met",
+      "fat": "met",
+      "carbohydrate": "met"
+    }
+  },
+  {
+    "name": "幅の上の端が整数にならず、その手前まで食べた",
+    "eaten": {
+      "energyKcal": 1897,
+      "protein": 0,
+      "fat": 0,
+      "carbohydrate": 0
+    },
+    "guide": {
+      "energyKcal": 1725,
+      "protein": 110,
+      "fat": 50,
+      "carbohydrate": 210
+    },
+    "expected": {
+      "energyKcal": "met",
+      "protein": "below",
+      "fat": "below",
+      "carbohydrate": "below"
+    }
+  },
+  {
+    "name": "幅の上の端が整数にならず、その先まで食べた",
+    "eaten": {
+      "energyKcal": 1898,
+      "protein": 0,
+      "fat": 0,
+      "carbohydrate": 0
+    },
+    "guide": {
+      "energyKcal": 1725,
+      "protein": 110,
+      "fat": 50,
+      "carbohydrate": 210
+    },
+    "expected": {
+      "energyKcal": "over",
+      "protein": "below",
+      "fat": "below",
+      "carbohydrate": "below"
+    }
+  },
+  {
+    "name": "幅の下の端が整数にならず、その手前まで食べた",
+    "eaten": {
+      "energyKcal": 1552,
+      "protein": 0,
+      "fat": 0,
+      "carbohydrate": 0
+    },
+    "guide": {
+      "energyKcal": 1725,
+      "protein": 110,
+      "fat": 50,
+      "carbohydrate": 210
+    },
+    "expected": {
+      "energyKcal": "below",
+      "protein": "below",
+      "fat": "below",
+      "carbohydrate": "below"
+    }
+  },
+  {
+    "name": "幅の下の端が整数にならず、その先まで食べた",
+    "eaten": {
+      "energyKcal": 1553,
+      "protein": 0,
+      "fat": 0,
+      "carbohydrate": 0
+    },
+    "guide": {
+      "energyKcal": 1725,
+      "protein": 110,
+      "fat": 50,
+      "carbohydrate": 210
+    },
+    "expected": {
+      "energyKcal": "met",
+      "protein": "below",
+      "fat": "below",
+      "carbohydrate": "below"
+    }
+  }
+]

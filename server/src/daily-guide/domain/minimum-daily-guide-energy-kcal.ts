@@ -1,1 +1,3 @@
-export const minimumDailyGuideEnergyKcal = 1200;
+import dailyGuideBandJson from "../../../../shared/daily-guide-band.json";
+
+export const minimumDailyGuideEnergyKcal = dailyGuideBandJson.minimumEnergyKcal;

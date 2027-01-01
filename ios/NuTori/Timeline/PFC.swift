@@ -70,6 +70,14 @@ enum PFC: CaseIterable {
         }
     }
 
+    func againstGuide(in day: DayAgainstGuide) -> EatenAgainstGuide {
+        switch self {
+        case .protein: day.protein
+        case .fat: day.fat
+        case .carbohydrate: day.carbohydrate
+        }
+    }
+
     func grams(in dailyGuide: DailyGuide) -> Int {
         switch self {
         case .protein: dailyGuide.proteinGrams

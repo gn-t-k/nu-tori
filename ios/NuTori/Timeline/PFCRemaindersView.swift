@@ -68,7 +68,10 @@ struct PFCRemaindersView: View {
     private func remainder(of macro: DayIntake.Macro, showingChange: Bool) -> Text {
         let before = macro.remainder
         guard let after = macro.remainderAfterAdding else { return emphasized(before) }
-        guard showingChange, before != after else { return emphasized(after) }
+        let wouldReadAsRemaining = before.lead != nil && after.lead == nil
+        guard showingChange, before != after, !wouldReadAsRemaining else {
+            return emphasized(after)
+        }
         let changedLead = after.lead == before.lead ? nil : after.lead
         return Text(
             "\(before.leadAndNumber)→\(figure(after, lead: changedLead)) \(after.unit)")

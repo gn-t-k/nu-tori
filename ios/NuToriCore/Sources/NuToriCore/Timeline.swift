@@ -287,6 +287,10 @@ public struct Timeline: Sendable {
                 food: food, dailyGuide: dailyGuide)
         }
 
+        public var againstGuide: DayAgainstGuide? {
+            dailyGuide.map { DayAgainstGuide(eaten: food.eatenTotals, guide: $0) }
+        }
+
         public var intake: DayIntake {
             DayIntake(food: food, dailyGuide: dailyGuide)
         }

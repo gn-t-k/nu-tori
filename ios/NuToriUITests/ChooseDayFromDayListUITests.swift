@@ -21,6 +21,7 @@ final class ChooseDayFromDayListUITests: XCTestCase {
         XCTAssertTrue(waitUntilHittable(row))
         XCTAssertTrue(waitUntil(row, matches: "value CONTAINS %@", "体重 71.0 kg"))
         XCTAssertLessThanOrEqual(row.frame.maxY, intake.frame.minY)
+        XCTAssertFalse(app.descendants(matching: .any)["day-list-average"].exists)
         attachScreenshot(of: app, named: "今日の残りの上に積まれた過去の日")
 
         row.tap()

@@ -146,6 +146,24 @@ describe("食後のひとことの材料を文にする", () => {
 - 焼き鮭定食（550 kcal、たんぱく質 36 g、脂質 17 g）`);
   });
 
+  describe("1日の合計のカロリーとたんぱく質が、目安どおりのとき", () => {
+    beforeEach(() => {
+      const nutrition = { energyKcal: 1710, protein: 110, fat: 66, carbohydrate: 241 };
+      request = { ...request, meal: { ...request.meal, total: nutrition }, dayTotal: nutrition };
+    });
+
+    test("1日の合計だけ、割合でなく言葉で書くこと", () => {
+      const text = formatFeedbackRequest(request);
+
+      expect(text).toContain(
+        "今日のここまで: カロリー 目安どおり、たんぱく質 目安に届いた、脂質 目安の 120%、炭水化物 目安の 100%",
+      );
+      expect(text).toContain(
+        "いま記録した食事の量: カロリー 目安の 90%、たんぱく質 目安の 100%、脂質 目安の 120%、炭水化物 目安の 100%",
+      );
+    });
+  });
+
   test("目標と1日の目安が無ければ、割合でなく量を書き、超えた日を書かないこと", () => {
     const text = formatFeedbackRequest({
       ...request,

@@ -4,7 +4,9 @@
 
     #Preview("状態ごと", arguments: DayListView.Sample.allCases) { sample in
         DayListView(
-            days: sample.timeline.days.prefix { $0.day < .sampleToday }, choose: { _ in })
+            days: sample.timeline.days.prefix { $0.day < .sampleToday },
+            average: RecentDaysAverage(days: sample.timeline.days, today: .sampleToday),
+            choose: { _ in })
     }
 
     extension DayListView {

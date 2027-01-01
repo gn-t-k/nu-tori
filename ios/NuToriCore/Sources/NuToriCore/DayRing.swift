@@ -22,7 +22,8 @@ public struct DayRing: Hashable, Sendable {
     }
 
     public var exceedsDailyGuide: Bool {
-        (eatenFractionOfGuide ?? 0) > 1
+        dailyGuide.map { DayAgainstGuide(eaten: food.eatenTotals, guide: $0) }?
+            .energy.standing == .over
     }
 
     private var eatenFractionOfGuide: Double? {

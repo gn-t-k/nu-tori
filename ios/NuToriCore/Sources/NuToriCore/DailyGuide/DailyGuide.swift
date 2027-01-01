@@ -11,8 +11,7 @@ public struct DailyGuide: Hashable, Sendable {
     public let carbohydrateGrams: Int
     public let limitHits: [LimitHit]
 
-    // 1日の目安の下限。目安を出せない理由の文と、下限に当たった週の文に出す。正本はサーバーの `minimumDailyGuideEnergyKcal`
-    public static let minimumEnergyKilocalories = 1200
+    public static let minimumEnergyKilocalories = DailyGuideBand.minimumEnergyKilocalories
     // 見直しで前の週の1日の目安から変える量の上限（±）。上限に当たった週の文に出す。正本はサーバーの `maximumWeeklyChangeKcal`
     static let weeklyChangeLimitKilocalories = 150
 

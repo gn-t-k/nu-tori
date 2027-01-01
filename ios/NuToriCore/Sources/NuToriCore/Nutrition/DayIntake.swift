@@ -4,35 +4,35 @@ public struct DayIntake: Hashable, Sendable {
     public let breakdown: Breakdown
 
     public init(food: DayFood, dailyGuide: DailyGuide?, adding dishes: [DishContents] = []) {
-        let guide = dailyGuide?.energyKilocalories
         let eaten = food.eatenTotals
         let added = NutrientTotals(combining: dishes.map(\.totals))
-        let sum = NutrientTotals(combining: [eaten, added])
-        remainder = Self.remainder(of: eaten, guide: guide)
-        addition =
-            dishes.isEmpty
-            ? nil
-            : Addition(
+        let sum = dishes.isEmpty ? nil : NutrientTotals(combining: [eaten, added])
+        let eatenAgainstGuide = dailyGuide.map { DayAgainstGuide(eaten: eaten, guide: $0) }
+        let sumAgainstGuide = dailyGuide.flatMap { guide in
+            sum.map { DayAgainstGuide(eaten: $0, guide: guide) }
+        }
+        remainder = Self.remainder(of: eaten, againstGuide: eatenAgainstGuide)
+        addition = sum.map {
+            Addition(
                 kilocalories: added[.energyKcal],
-                remainder: Self.remainder(of: sum, guide: guide))
+                remainder: Self.remainder(of: $0, againstGuide: sumAgainstGuide))
+        }
         breakdown =
-            dailyGuide.map {
+            eatenAgainstGuide.map {
                 .againstGuide(
-                    Bar(eaten: eaten, guide: $0.energyKilocalories),
+                    Bar(eaten: eaten, energy: $0.energy),
                     Macros(
-                        eaten: eaten, added: added, sum: dishes.isEmpty ? nil : sum, guide: $0))
-            } ?? .amounts(eaten: eaten, afterAdding: dishes.isEmpty ? nil : sum)
+                        eaten: $0, added: added, sum: sumAgainstGuide,
+                        unknownKilocalories: (sum ?? eaten).unattributedKilocalories))
+            } ?? .amounts(eaten: eaten, afterAdding: sum)
     }
 
-    private static func remainder(of totals: NutrientTotals, guide: Int?)
+    private static func remainder(of totals: NutrientTotals, againstGuide: DayAgainstGuide?)
         -> EatenAgainstGuide.Remainder
     {
-        let eaten = totals[.energyKcal]
-        return EatenAgainstGuide.Remainder(
-            remaining: guide.flatMap {
-                EatenAgainstGuide(eaten: eaten, guide: $0, of: .energyKcal).remaining
-            },
-            eaten: eaten, of: .energyKcal)
+        againstGuide?.energy.remainder
+            ?? EatenAgainstGuide.Remainder(
+                eatenWithoutGuide: totals[.energyKcal], of: .energyKcal)
     }
 
     public struct Addition: Hashable, Sendable {
@@ -49,10 +49,10 @@ public struct DayIntake: Hashable, Sendable {
         public let eaten: WidthFractions?
         public let guideFraction: Double?
 
-        fileprivate init(eaten: NutrientTotals, guide: Int) {
-            let scale = Scale(eaten: eaten[.energyKcal], guide: guide, of: .energyKcal)
+        fileprivate init(eaten: NutrientTotals, energy: EatenAgainstGuide) {
+            let scale = Scale(energy)
             self.eaten = WidthFractions(of: eaten, width: scale.width)
-            guideFraction = scale.guideFraction
+            guideFraction = energy.standing == .over ? scale.guideFraction : nil
         }
     }
 
@@ -63,17 +63,14 @@ public struct DayIntake: Hashable, Sendable {
         public let unknownKilocalories: Double
 
         fileprivate init(
-            eaten: NutrientTotals, added: NutrientTotals, sum: NutrientTotals?, guide: DailyGuide
+            eaten: DayAgainstGuide, added: NutrientTotals, sum: DayAgainstGuide?,
+            unknownKilocalories: Double
         ) {
-            func macro(_ nutrient: Nutrient, _ guide: Int) -> Macro {
-                Macro(
-                    eaten: eaten[nutrient], added: added[nutrient], sum: sum?[nutrient],
-                    guide: guide, of: nutrient)
-            }
-            protein = macro(.proteinG, guide.proteinGrams)
-            fat = macro(.fatG, guide.fatGrams)
-            carbohydrate = macro(.carbohydrateG, guide.carbohydrateGrams)
-            unknownKilocalories = (sum ?? eaten).unattributedKilocalories
+            protein = Macro(eaten: eaten.protein, added: added[.proteinG], sum: sum?.protein)
+            fat = Macro(eaten: eaten.fat, added: added[.fatG], sum: sum?.fat)
+            carbohydrate = Macro(
+                eaten: eaten.carbohydrate, added: added[.carbohydrateG], sum: sum?.carbohydrate)
+            self.unknownKilocalories = unknownKilocalories
         }
     }
 
@@ -85,15 +82,12 @@ public struct DayIntake: Hashable, Sendable {
         public let guideFraction: Double?
 
         fileprivate init(
-            eaten: NutrientAmount, added: NutrientAmount, sum: NutrientAmount?, guide: Int,
-            of nutrient: Nutrient
+            eaten: EatenAgainstGuide, added: NutrientAmount, sum: EatenAgainstGuide?
         ) {
-            let scale = Scale(eaten: sum ?? eaten, guide: guide, of: nutrient)
-            remainder = EatenAgainstGuide(eaten: eaten, guide: guide, of: nutrient).remainder
-            remainderAfterAdding = sum.map {
-                EatenAgainstGuide(eaten: $0, guide: guide, of: nutrient).remainder
-            }
-            eatenFraction = scale.fraction(of: eaten)
+            let scale = Scale(sum ?? eaten)
+            remainder = eaten.remainder
+            remainderAfterAdding = sum?.remainder
+            eatenFraction = scale.fraction(of: eaten.eaten)
             addedFraction = scale.fraction(of: added)
             guideFraction = scale.guideFraction
         }
@@ -103,11 +97,11 @@ public struct DayIntake: Hashable, Sendable {
         let width: Double
         let guideFraction: Double?
 
-        init(eaten: NutrientAmount, guide: Int, of nutrient: Nutrient) {
-            width = max(Double(guide), eaten.value ?? 0)
-            guideFraction =
-                EatenAgainstGuide(eaten: eaten, guide: guide, of: nutrient).exceedsGuide
-                ? Double(guide) / width : nil
+        init(_ againstGuide: EatenAgainstGuide) {
+            let guide = againstGuide.guide
+            width = max(Double(guide), againstGuide.eaten.value ?? 0)
+            let isGuideInside = guide > 0 && (againstGuide.eaten.rounded ?? 0) > guide
+            guideFraction = isGuideInside ? Double(guide) / width : nil
         }
 
         func fraction(of amount: NutrientAmount) -> Double {

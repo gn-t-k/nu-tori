@@ -59,7 +59,7 @@ public struct WeekRecap: Hashable, Sendable {
                 day: $0, food: DayFood(meals: mealsByDay[$0] ?? []),
                 weightKilograms: weightsByDay[$0])
         }
-        averageFood = AverageFood(days: days)
+        averageFood = AverageFood(foods: days.map(\.food))
         weight = Weight(
             goal: goal, shownDays: firstShownDay...lastShownDay, days: days, records: records)
         topLine = TopLine(goal: goal, judgedDay: min(sunday, today), records: records)
@@ -103,10 +103,8 @@ public struct WeekRecap: Hashable, Sendable {
         public let recordedDayCount: Int
         public let dayCount: Int
 
-        init?(days: [Day]) {
-            let totals = days.compactMap { $0.food.figures?.totals }.filter {
-                $0[.energyKcal].value != nil
-            }
+        init?(foods: [DayFood]) {
+            let totals = foods.compactMap { $0.figures?.totals }
             guard !totals.isEmpty else { return nil }
             func average(_ nutrient: Nutrient) -> Int {
                 let sum = totals.reduce(0) { $0 + ($1[nutrient].value ?? 0) }
@@ -117,7 +115,7 @@ public struct WeekRecap: Hashable, Sendable {
             fatGrams = average(.fatG)
             carbohydrateGrams = average(.carbohydrateG)
             recordedDayCount = totals.count
-            dayCount = days.count
+            dayCount = foods.count
         }
 
         public var label: String {

@@ -27,16 +27,19 @@ struct TodayGlanceTests {
     }
 
     static func againstGuide(
-        _ lead: String, _ number: String, eaten: Double, guide: Double? = nil
+        _ standing: GuideStanding, _ amount: Int, of nutrient: Nutrient, eaten: Double,
+        guide: Double? = nil
     ) -> TodayGlance.Macro {
         TodayGlance.Macro(
-            figure: EatenAgainstGuide.Remainder(lead: lead, number: number, unit: "g"),
+            figure: EatenAgainstGuide.Remainder(
+                standing: standing, amount: amount, of: nutrient),
             bar: TodayGlance.Bar(eatenFraction: eaten, guideFraction: guide))
     }
 
-    static func eatenOnly(_ number: String) -> TodayGlance.Macro {
+    static func eatenOnly(_ grams: Int, of nutrient: Nutrient) -> TodayGlance.Macro {
         TodayGlance.Macro(
-            figure: EatenAgainstGuide.Remainder(lead: nil, number: number, unit: "g"), bar: nil)
+            figure: EatenAgainstGuide.Remainder(standing: nil, amount: grams, of: nutrient),
+            bar: nil)
     }
 
     static func meal(kilocalories: Double, protein: Double = 10, fat: Double = 10) throws
@@ -64,14 +67,17 @@ struct TodayGlanceTests {
             #expect(
                 glance.glance(on: TodayGlanceTests.today)
                     == TodayGlance.Day(
-                        remainingKilocalories: 925, eatenKilocalories: nil, hasWeightRecord: true,
+                        remainder: .init(standing: .below, amount: 925, of: .energyKcal),
+                        hasWeightRecord: true,
                         macros: TodayGlance.Macros(
-                            protein: TodayGlanceTests.againstGuide("あと", "104", eaten: 0.2),
-                            fat: TodayGlanceTests.againstGuide("あと", "40", eaten: 0.2),
-                            carbohydrate: TodayGlanceTests.againstGuide("あと", "165", eaten: 0.25))))
+                            protein: TodayGlanceTests.againstGuide(
+                                .below, 104, of: .proteinG, eaten: 0.2),
+                            fat: TodayGlanceTests.againstGuide(.below, 40, of: .fatG, eaten: 0.2),
+                            carbohydrate: TodayGlanceTests.againstGuide(
+                                .below, 165, of: .carbohydrateG, eaten: 0.25))))
             #expect(
-                glance.glance(on: TodayGlanceTests.today)?.remainder
-                    == EatenAgainstGuide.Remainder(lead: "あと", number: "925", unit: "kcal"))
+                glance.glance(on: TodayGlanceTests.today)?.remainder.text
+                    == "あと 925 kcal")
         }
     }
 
@@ -80,19 +86,40 @@ struct TodayGlanceTests {
         @Test("超えた kcal と脂質に超えた量を出し、脂質の棒の中に目安の位置を付けること")
         func today() throws {
             let glance = try TodayGlanceTests.glance(
-                meals: [try TodayGlanceTests.meal(kilocalories: 2000, protein: 26, fat: 100)])
+                meals: [try TodayGlanceTests.meal(kilocalories: 2100, protein: 26, fat: 100)])
 
             #expect(
                 glance.glance(on: TodayGlanceTests.today)
                     == TodayGlance.Day(
-                        remainingKilocalories: -150, eatenKilocalories: nil, hasWeightRecord: false,
+                        remainder: .init(standing: .over, amount: 250, of: .energyKcal),
+                        hasWeightRecord: false,
                         macros: TodayGlance.Macros(
-                            protein: TodayGlanceTests.againstGuide("あと", "104", eaten: 0.2),
-                            fat: TodayGlanceTests.againstGuide("超過", "50", eaten: 1, guide: 0.5),
-                            carbohydrate: TodayGlanceTests.againstGuide("あと", "165", eaten: 0.25))))
+                            protein: TodayGlanceTests.againstGuide(
+                                .below, 104, of: .proteinG, eaten: 0.2),
+                            fat: TodayGlanceTests.againstGuide(
+                                .over, 50, of: .fatG, eaten: 1, guide: 0.5),
+                            carbohydrate: TodayGlanceTests.againstGuide(
+                                .below, 165, of: .carbohydrateG, eaten: 0.25))))
             #expect(
-                glance.glance(on: TodayGlanceTests.today)?.remainder
-                    == EatenAgainstGuide.Remainder(lead: "超過", number: "150", unit: "kcal"))
+                glance.glance(on: TodayGlanceTests.today)?.remainder.text
+                    == "超過 250 kcal")
+        }
+    }
+
+    @Suite("kcal が幅の中で、脂質が目安より多い日")
+    struct MetGuide {
+        @Test("kcal は「目安どおり」と食べた量、脂質は語の無い量にし、脂質の棒の中の目安の位置は残すこと")
+        func today() throws {
+            let day = try #require(
+                try TodayGlanceTests.glance(
+                    meals: [try TodayGlanceTests.meal(kilocalories: 2000, protein: 130, fat: 100)]
+                ).glance(on: TodayGlanceTests.today))
+
+            #expect(day.remainder.text == "目安どおり 2,000 kcal")
+            #expect(day.macros?.protein.figure.text == "届いた 130 g")
+            #expect(day.macros?.fat.figure.text == "100 g")
+            #expect(day.macros?.fat.figure.standing == .met)
+            #expect(day.macros?.fat.bar?.guideFraction == 0.5)
         }
     }
 
@@ -108,14 +135,15 @@ struct TodayGlanceTests {
             #expect(
                 day
                     == TodayGlance.Day(
-                        remainingKilocalories: nil, eatenKilocalories: 2000, hasWeightRecord: false,
+                        remainder: .init(standing: nil, amount: 2000, of: .energyKcal),
+                        hasWeightRecord: false,
                         macros: TodayGlance.Macros(
-                            protein: TodayGlanceTests.eatenOnly("26"),
-                            fat: TodayGlanceTests.eatenOnly("10"),
-                            carbohydrate: TodayGlanceTests.eatenOnly("55"))))
+                            protein: TodayGlanceTests.eatenOnly(26, of: .proteinG),
+                            fat: TodayGlanceTests.eatenOnly(10, of: .fatG),
+                            carbohydrate: TodayGlanceTests.eatenOnly(55, of: .carbohydrateG))))
             #expect(
-                day?.remainder
-                    == EatenAgainstGuide.Remainder(lead: "食べた", number: "2,000", unit: "kcal"))
+                day?.remainder.text
+                    == "食べた 2,000 kcal")
         }
     }
 
@@ -129,11 +157,14 @@ struct TodayGlanceTests {
             #expect(
                 glance.glance(on: TodayGlanceTests.today)
                     == TodayGlance.Day(
-                        remainingKilocalories: 1850, eatenKilocalories: nil, hasWeightRecord: false,
+                        remainder: .init(standing: .below, amount: 1850, of: .energyKcal),
+                        hasWeightRecord: false,
                         macros: TodayGlance.Macros(
-                            protein: TodayGlanceTests.againstGuide("あと", "130", eaten: 0),
-                            fat: TodayGlanceTests.againstGuide("あと", "50", eaten: 0),
-                            carbohydrate: TodayGlanceTests.againstGuide("あと", "220", eaten: 0))))
+                            protein: TodayGlanceTests.againstGuide(
+                                .below, 130, of: .proteinG, eaten: 0),
+                            fat: TodayGlanceTests.againstGuide(.below, 50, of: .fatG, eaten: 0),
+                            carbohydrate: TodayGlanceTests.againstGuide(
+                                .below, 220, of: .carbohydrateG, eaten: 0))))
         }
     }
 
@@ -144,7 +175,7 @@ struct TodayGlanceTests {
             let glance = try TodayGlanceTests.glance(
                 meals: [try .fixture(eatenAt: "2026-10-07T12:10:00+09:00", status: .estimating)])
 
-            #expect(glance.glance(on: TodayGlanceTests.today)?.remainingKilocalories == nil)
+            #expect(glance.glance(on: TodayGlanceTests.today)?.remainder.text == "— kcal")
         }
     }
 
@@ -159,11 +190,14 @@ struct TodayGlanceTests {
             #expect(
                 glance.glance(on: TodayGlanceTests.tomorrow)
                     == TodayGlance.Day(
-                        remainingKilocalories: 1700, eatenKilocalories: nil, hasWeightRecord: false,
+                        remainder: .init(standing: .below, amount: 1700, of: .energyKcal),
+                        hasWeightRecord: false,
                         macros: TodayGlance.Macros(
-                            protein: TodayGlanceTests.againstGuide("あと", "120", eaten: 0),
-                            fat: TodayGlanceTests.againstGuide("あと", "45", eaten: 0),
-                            carbohydrate: TodayGlanceTests.againstGuide("あと", "200", eaten: 0))))
+                            protein: TodayGlanceTests.againstGuide(
+                                .below, 120, of: .proteinG, eaten: 0),
+                            fat: TodayGlanceTests.againstGuide(.below, 45, of: .fatG, eaten: 0),
+                            carbohydrate: TodayGlanceTests.againstGuide(
+                                .below, 200, of: .carbohydrateG, eaten: 0))))
         }
 
         @Test("前の日と、2日より先の日には何も出さないこと")
@@ -214,13 +248,53 @@ struct TodayGlanceTests {
             #expect(
                 glance.glance(on: TodayGlanceTests.today)
                     == TodayGlance.Day(
-                        remainingKilocalories: 925, eatenKilocalories: nil, hasWeightRecord: true,
+                        remainder: .init(standing: .below, amount: 925, of: .energyKcal),
+                        hasWeightRecord: true,
                         macros: nil))
             #expect(
                 glance.glance(on: TodayGlanceTests.tomorrow)
                     == TodayGlance.Day(
-                        remainingKilocalories: 1700, eatenKilocalories: nil, hasWeightRecord: false,
+                        remainder: .init(standing: .below, amount: 1700, of: .energyKcal),
+                        hasWeightRecord: false,
                         macros: nil))
+        }
+
+        @Test("残りと超えた量を数で書いていた版の中身を、語と判定をそろえて読めること")
+        func readsNumbersWrittenBeforeRemainder() throws {
+            let stored = """
+                {
+                  "day": { "year": 2026, "month": 10, "day": 7 },
+                  "today": {
+                    "remainingKilocalories": -250,
+                    "hasWeightRecord": true,
+                    "macros": {
+                      "protein": {
+                        "figure": { "lead": "あと", "number": "21", "unit": "g" },
+                        "bar": { "eatenFraction": 0.82 }
+                      },
+                      "fat": {
+                        "figure": { "lead": "超過", "number": "12", "unit": "g" },
+                        "bar": { "eatenFraction": 1, "guideFraction": 0.81 }
+                      },
+                      "carbohydrate": {
+                        "figure": { "number": "126", "unit": "g" }
+                      }
+                    }
+                  },
+                  "nextDay": { "eatenKilocalories": 1006, "hasWeightRecord": false }
+                }
+                """
+
+            let glance = try JSONDecoder().decode(TodayGlance.self, from: Data(stored.utf8))
+
+            let today = try #require(glance.glance(on: TodayGlanceTests.today))
+            #expect(today.remainder.text == "超過 250 kcal")
+            #expect(today.remainder.standing == .over)
+            #expect(today.macros?.protein.figure.standing == .below)
+            #expect(today.macros?.fat.figure.standing == .over)
+            #expect(today.macros?.carbohydrate.figure.standing == nil)
+            #expect(
+                glance.glance(on: TodayGlanceTests.tomorrow)?.remainder.text == "食べた 1,006 kcal")
         }
     }
 }
