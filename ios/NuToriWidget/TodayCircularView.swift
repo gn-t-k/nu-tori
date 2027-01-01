@@ -43,7 +43,7 @@ struct TodayCircularView: View {
             let side = min(geo.size.width, geo.size.height)
             let radius = side / 2 - 4
             ForEach(Array(PFC.allCases.enumerated()), id: \.element) { index, pfc in
-                let angle = Angle.degrees(Double(index) * 120 - 90)
+                let angle = Third.firstStart + .degrees(Double(index) * 120)
                 Text(pfc.letter)
                     .font(.caption2)
                     .fontWeight(.semibold)
@@ -78,6 +78,8 @@ private struct Third {
     let index: Int
     let bar: TodayGlance.Bar
 
+    static let firstStart = Angle.degrees(-150)
+
     static func all(of macros: TodayGlance.Macros) -> [Third]? {
         let thirds = PFC.allCases.enumerated().compactMap { index, pfc in
             pfc.macro(in: macros).bar.map { Third(pfc: pfc, index: index, bar: $0) }
@@ -101,7 +103,7 @@ private struct ThirdArc: View {
                 arc(from: 0, to: third.bar.eatenFraction)
             }
         }
-        .rotationEffect(.degrees(-90))
+        .rotationEffect(Third.firstStart)
         .padding(lineWidth / 2)
     }
 

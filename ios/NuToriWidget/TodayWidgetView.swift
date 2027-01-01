@@ -159,7 +159,7 @@ struct TodayWidgetView: View {
                         IntakeBarView(bar, of: pfc, in: renderingMode)
                             .frame(minWidth: 28, maxWidth: maxBarWidth)
                     }
-                    macroText(macro.figure)
+                    macroText(macro.figure, after: nil)
                         .layoutPriority(maxBarWidth == .infinity ? 1 : 0)
                         .gridColumnAlignment(macro.bar == nil ? .leading : .trailing)
                 }
@@ -173,11 +173,7 @@ struct TodayWidgetView: View {
                 ForEach(PFC.allCases, id: \.self) { pfc in
                     let macro = pfc.macro(in: macros)
                     VStack(alignment: .leading, spacing: 2) {
-                        HStack(spacing: 4) {
-                            Text(pfc.letter)
-                                .foregroundStyle(.secondary)
-                            macroText(macro.figure)
-                        }
+                        macroText(macro.figure, after: pfc.letter)
                         if let bar = macro.bar {
                             IntakeBarView(bar, of: pfc, in: renderingMode)
                         }
@@ -189,11 +185,14 @@ struct TodayWidgetView: View {
         }
     }
 
-    private func macroText(_ figure: EatenAgainstGuide.Remainder) -> some View {
+    private func macroText(_ figure: EatenAgainstGuide.Remainder, after letter: String?)
+        -> some View
+    {
         let number = Text(figure.number)
             .fontWeight(.semibold)
             .foregroundStyle(Color.primary)
-        return Text("\(figure.lead.map { "\($0) " } ?? "")\(number) \(figure.unit)")
+        let words = [letter, figure.lead].compactMap(\.self).map { "\($0) " }.joined()
+        return Text("\(words)\(number) \(figure.unit)")
             .foregroundStyle(.secondary)
             .monospacedDigit()
             .lineLimit(1)
@@ -204,6 +203,9 @@ struct TodayWidgetView: View {
         _ intent: I, isMain: Bool, @ViewBuilder label: () -> some View
     ) -> some View {
         let isFilled = isMain && renderingMode == .fullColor
+        let plainGround =
+            renderingMode == .fullColor
+            ? Color(.secondarySystemGroupedBackground) : Color(.tertiarySystemFill)
         return Button(intent: intent) {
             label()
                 .font(.headline)
@@ -212,7 +214,7 @@ struct TodayWidgetView: View {
                 .frame(maxWidth: .infinity, minHeight: 44)
                 .foregroundStyle(isFilled ? Color.white : Color(.systemIndigo))
                 .background(
-                    isFilled ? Color(.systemIndigo) : Color(.tertiarySystemFill), in: Capsule())
+                    isFilled ? Color(.systemIndigo) : plainGround, in: Capsule())
         }
         .buttonStyle(.plain)
     }
@@ -247,7 +249,9 @@ extension IntakeBarView {
     init(_ bar: TodayGlance.Bar, of pfc: PFC, in renderingMode: WidgetRenderingMode) {
         self.init(
             segments: [
-                Segment(color: pfc.color, eatenFraction: bar.eatenFraction, addedFraction: 0)
+                Segment(
+                    color: renderingMode == .fullColor ? pfc.color : .primary,
+                    eatenFraction: bar.eatenFraction, addedFraction: 0)
             ],
             guideFraction: bar.guideFraction, height: 8,
             guideMark: renderingMode == .fullColor ? .line : .gap)
