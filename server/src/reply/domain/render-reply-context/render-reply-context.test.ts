@@ -105,7 +105,7 @@ describe("返事に渡す文脈の文", () => {
     });
 
     test("前の写真には、ID と、ツールで見てから答えることを書くこと", () => {
-      expect(texts.find((text) => text.includes("10/10 07:00"))).toContain(
+      expect(texts.slice(0, -1).join("\n")).toContain(
         "（文は無く、写真だけ。写真はここに無い。写っていたものを尋ねられたら view_photos で見てから答える。写真 ID: 00000000-0000-4000-8000-000000000021）",
       );
     });
