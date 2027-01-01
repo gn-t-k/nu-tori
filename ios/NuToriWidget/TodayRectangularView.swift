@@ -35,7 +35,7 @@ struct TodayRectangularView: View {
 
     private var remainder: Text {
         let lead = day.remainder.lead.map { "\($0) " } ?? ""
-        let number = Text(day.remainder.number).font(.title3).fontWeight(.semibold)
+        let number = Text(day.remainder.number).font(.headline).fontWeight(.semibold)
         return Text("\(lead)\(number) \(day.remainder.unit)")
     }
 
