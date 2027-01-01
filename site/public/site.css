@@ -1510,58 +1510,69 @@ body:has(.lp) .site-footer {
   font-size: 36px;
 }
 
-.lp-widget-screen {
-  justify-self: center;
-  width: 100%;
-  max-width: 460px;
-}
-
-.lp .lp-ways .lp-widget p {
-  max-width: none;
-  margin: 0;
-  color: inherit;
-}
-
 .lp-widget {
-  overflow: hidden;
-  border-radius: 30px;
-  background: var(--own-record);
-}
-
-.lp .lp-ways .lp-widget .lp-widget-head {
-  display: flex;
+  justify-self: center;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
   align-items: center;
-  justify-content: space-between;
-  padding: 12px 22px 8px;
-  background: var(--primary);
-  color: #ffffff;
-  font-size: 17px;
-  line-height: 1.3;
+  width: 100%;
+  max-width: 430px;
+  padding: 22px;
+  border-radius: 30px;
+  background: #ffffff;
 }
 
-.lp-widget-head b {
-  font-size: 26px;
+.lp-widget svg {
+  fill: none;
+}
+
+.lp-widget-ring {
+  position: relative;
+  width: min(100%, 150px);
+  margin: auto;
+}
+
+.lp-widget-ring svg {
+  display: block;
+  width: 100%;
+  stroke: #e6e5ec;
+  stroke-width: 10;
+}
+
+.lp-widget-ring .app-arc-protein {
+  stroke: var(--protein);
+}
+
+.lp-widget-ring .app-arc-fat {
+  stroke: var(--fat);
+}
+
+.lp-widget-ring .app-arc-carbohydrate {
+  stroke: var(--carbohydrate);
+}
+
+.lp-widget-ring span {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  color: var(--on-surface-secondary);
+  font-size: 13px;
+  line-height: 1.25;
+}
+
+.lp-widget-ring b {
+  color: #111111;
+  font-size: 24px;
   font-weight: 650;
-}
-
-.lp-widget-head svg {
-  width: 38px;
-  fill: currentcolor;
-}
-
-.lp-widget-body {
-  padding: 10px 22px 16px;
-}
-
-.lp-widget .app-intake-bar {
-  background: #cfccef;
 }
 
 .lp-widget-buttons {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 14px;
-  margin-top: 24px;
 }
 
 .lp-widget-buttons span {
@@ -1571,25 +1582,15 @@ body:has(.lp) .site-footer {
   gap: 8px;
   min-height: 52px;
   border-radius: 26px;
+  background: #eeedf3;
+  color: var(--primary);
   font-size: 18px;
   font-weight: 650;
 }
 
 .lp-widget-buttons svg {
-  width: 24px;
-}
-
-.lp-widget-shoot {
-  background: var(--primary);
-  color: #ffffff;
-  fill: currentcolor;
-}
-
-.lp-widget-weigh {
-  background: #ffffff;
-  color: var(--primary);
-  fill: none;
-  stroke: currentcolor;
+  width: 22px;
+  stroke: currentColor;
   stroke-width: 2;
   stroke-linecap: round;
   stroke-linejoin: round;
@@ -1823,7 +1824,7 @@ body:has(.lp) .site-footer {
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .lp-widget-screen {
+  .lp-widget {
     justify-self: start;
   }
 
