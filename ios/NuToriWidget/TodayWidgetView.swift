@@ -19,6 +19,7 @@ struct TodayWidgetView: View {
     @Environment(\.widgetFamily) private var family
     @Environment(\.widgetContentMargins) private var margins
     @Environment(\.widgetRenderingMode) private var renderingMode
+    @Environment(\.colorScheme) private var colorScheme
     @Environment(\.showsWidgetContainerBackground) private var showsContainerBackground
 
     @ViewBuilder private var content: some View {
@@ -203,16 +204,16 @@ struct TodayWidgetView: View {
         _ intent: I, isMain: Bool, @ViewBuilder label: () -> some View
     ) -> some View {
         let isFilled = isMain && renderingMode == .fullColor
+        let isOnLightCard = renderingMode == .fullColor && colorScheme == .light
         let plainGround =
-            renderingMode == .fullColor
-            ? Color(.secondarySystemGroupedBackground) : Color(.tertiarySystemFill)
+            isOnLightCard ? Color(.secondarySystemGroupedBackground) : Color(.systemFill)
         return Button(intent: intent) {
             label()
                 .font(.headline)
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
                 .frame(maxWidth: .infinity, minHeight: 44)
-                .foregroundStyle(isFilled ? Color.white : Color(.systemIndigo))
+                .foregroundStyle(isOnLightCard && !isMain ? Color(.systemIndigo) : .white)
                 .background(
                     isFilled ? Color(.systemIndigo) : plainGround, in: Capsule())
         }
