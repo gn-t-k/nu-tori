@@ -74,8 +74,7 @@
                     now: { clock.now() }))
         }
 
-        // ウィジェットは端末の時計の日しか出さないので、見本の水曜の記録を、アプリの時計の日に置く
-        func listingSampleOnClockDayScenario() -> FakeSyncServer.Scenario {
+        func listingSampleForWidgetScenario() -> FakeSyncServer.Scenario {
             let sample = ListingSample(timeZone: clock.timeZone())
             let today = TimelineDayText.startedOn(for: clock.today())
             let week = ListingSample.weeks[ListingSample.weeks.count - 1].starting(on: today)

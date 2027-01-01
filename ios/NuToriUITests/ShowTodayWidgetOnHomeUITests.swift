@@ -9,7 +9,7 @@ final class ShowTodayWidgetOnHomeUITests: XCTestCase {
         try await super.setUp()
         continueAfterFailure = false
         app = .launched(
-            account: .signedIn, api: .listingSampleOnClockDay, healthLatestKilograms: nil,
+            account: .signedIn, api: .listingSampleForWidget, healthLatestKilograms: nil,
             now: .at(Date()), timeZone: "Asia/Tokyo")
         let intake = app.buttons["today-intake"]
         XCTAssertTrue(intake.waitForExistence(timeout: 10))

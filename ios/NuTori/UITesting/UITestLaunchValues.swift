@@ -122,7 +122,7 @@
             case listingSampleBeforeDinner = "listing-sample-before-dinner"
             case listingSampleBeforeWeighing = "listing-sample-before-weighing"
             case listingSampleBeforeGoal = "listing-sample-before-goal"
-            case listingSampleOnClockDay = "listing-sample-on-clock-day"
+            case listingSampleForWidget = "listing-sample-for-widget"
         }
     }
 
