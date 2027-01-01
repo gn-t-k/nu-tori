@@ -24,6 +24,8 @@ struct TodayIntakeButton: View {
         .accessibilityLabel(spokenIntake)
         .accessibilityHint(opensDayList ? "過去の日を開きます" : "今日のまとめを開きます")
         .accessibilityIdentifier("today-intake")
+        // DESIGN.md（余白は標準に任せる）に従わず、上下を詰める。1行のときは、押せる高さ 44 が文字より高く、標準の余白を足すと空きが目立つため
+        .padding(.vertical, showsDetails ? 0 : -4)
     }
 
     private var summary: some View {

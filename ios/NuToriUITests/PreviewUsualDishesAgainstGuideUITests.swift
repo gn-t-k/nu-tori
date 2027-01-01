@@ -73,9 +73,12 @@ final class PreviewUsualDishesAgainstGuideUITests: XCTestCase {
     }
 
     func test_今日の残りから開いた一覧に直近7日の平均と日ごとの食べた量と体重が並ぶこと() {
-        app.buttons["today-intake"].tap()
+        let intake = app.buttons["today-intake"]
+        let summaryHeight = intake.frame.height
+        intake.tap()
         let yesterday = app.buttons["day-row-2026-01-20"]
         XCTAssertTrue(yesterday.waitForExistence(timeout: 5))
+        XCTAssertTrue(waitUntil { intake.frame.height > summaryHeight })
         XCTAssertTrue(waitUntil(yesterday, matches: "value CONTAINS %@", "体重 77.7 kg"))
         XCTAssertTrue(waitUntil(yesterday, matches: "value CONTAINS %@", "kcal"))
         XCTAssertTrue(

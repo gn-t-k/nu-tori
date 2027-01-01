@@ -16,7 +16,6 @@ final class ChooseDayFromDayListUITests: XCTestCase {
     func test_今日の残りの上に積まれた過去の日からまとめを開いてタイムラインのその日へ移ること() {
         XCTAssertFalse(app.shownDay.exists)
         let intake = app.buttons["today-intake"]
-        let summaryHeight = intake.frame.height
         attachScreenshot(of: app, named: "1行の今日の残り")
         intake.tap()
         let row = app.buttons["day-row-2026-10-01"]
@@ -24,7 +23,6 @@ final class ChooseDayFromDayListUITests: XCTestCase {
         XCTAssertTrue(waitUntil(row, matches: "value CONTAINS %@", "体重 71.0 kg"))
         XCTAssertLessThanOrEqual(row.frame.maxY, intake.frame.minY)
         XCTAssertFalse(app.descendants(matching: .any)["day-list-average"].exists)
-        XCTAssertGreaterThan(intake.frame.height, summaryHeight)
         attachScreenshot(of: app, named: "今日の残りの上に積まれた過去の日")
 
         row.tap()
