@@ -309,7 +309,19 @@ struct TimelineComposer: View {
                 // DESIGN.md（余白は標準に任せる）に従わず、上下を詰める。大きな文字では、標準の余白だとタイムラインの高さがほとんど残らないため
                 .padding(.vertical, 7)
             if !isEmpty {
-                sendButton(size: .small)
+                sending(
+                    Button(action: onSend) {
+                        Image(systemName: "arrow.up")
+                            .fontWeight(.semibold)
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .buttonBorderShape(.circle)
+                    .controlSize(.small)
+                    .padding(4)
+                    .padding(4)
+                    .contentShape(Rectangle())
+                    .padding(-4)
+                )
             }
         }
         // DESIGN.md（余白は標準に任せる）に従わず、左右を詰める。大きな文字では1行に入る字が少ないため
@@ -324,7 +336,13 @@ struct TimelineComposer: View {
                 .allowsHitTesting(false)
             ZStack {
                 if !isEmpty {
-                    sendButton(size: .regular)
+                    sending(
+                        Button(action: onSend) {
+                            SendCircleLabel(size: buttonSize)
+                        }
+                        // DESIGN.md（主な操作は .borderedProminent）に従わない。大きさを決められず、並ぶ丸より小さくなるため
+                        .buttonStyle(.plain)
+                    )
                 }
             }
             .frame(width: sendSlotSize, height: sendSlotSize)
@@ -347,22 +365,12 @@ struct TimelineComposer: View {
         .accessibilityIdentifier("composer-field")
     }
 
-    private func sendButton(size: ControlSize) -> some View {
-        Button(action: onSend) {
-            Image(systemName: "arrow.up")
-                .fontWeight(.semibold)
-        }
-        .buttonStyle(.borderedProminent)
-        .buttonBorderShape(.circle)
-        .controlSize(size)
-        .padding(4)
-        .padding(4)
-        .contentShape(Rectangle())
-        .padding(-4)
-        .disabled(!canSend || requiresSubscription)
-        .accessibilityLabel("送る")
-        .accessibilityIdentifier("composer-send")
-        .transition(buttonTransition)
+    private func sending(_ button: some View) -> some View {
+        button
+            .disabled(!canSend || requiresSubscription)
+            .accessibilityLabel("送る")
+            .accessibilityIdentifier("composer-send")
+            .transition(buttonTransition)
     }
 
     static let boxRadius: CGFloat = 26
@@ -438,6 +446,20 @@ private struct WeightCircleLabel<Icon: View>: View {
             .frame(width: size, height: size)
             .background(Color(.tertiarySystemFill), in: Circle())
             .foregroundStyle(isEnabled ? Color.accentColor : Color(.tertiaryLabel))
+    }
+
+    @Environment(\.isEnabled) private var isEnabled
+}
+
+private struct SendCircleLabel: View {
+    let size: CGFloat
+
+    var body: some View {
+        Image(systemName: "arrow.up")
+            .fontWeight(.semibold)
+            .frame(width: size, height: size)
+            .background(isEnabled ? Color.accentColor : Color(.tertiarySystemFill), in: Circle())
+            .foregroundStyle(isEnabled ? Color.white : Color(.tertiaryLabel))
     }
 
     @Environment(\.isEnabled) private var isEnabled

@@ -37,6 +37,7 @@ final class KeepCirclesWhileWritingUITests: XCTestCase {
         XCTAssertTrue(waitUntilHittable(send))
         assertFieldIsWideAboveCircles()
         XCTAssertEqual(send.frame.midY, app.addMealButton.frame.midY, accuracy: 1)
+        XCTAssertEqual(send.frame.width, app.addMealButton.frame.width, accuracy: 1)
         attachScreenshot(of: app, named: "長い文を書いた入力欄")
     }
 
