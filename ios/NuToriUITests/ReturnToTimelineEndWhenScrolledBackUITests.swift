@@ -30,7 +30,7 @@ final class ReturnToTimelineEndWhenScrolledBackUITests: XCTestCase {
 
         let added = mealCards.element(boundBy: Self.mealsFillingScreen)
         XCTAssertTrue(added.waitForExistence(timeout: 10))
-        let shown = try await waitUntil(added, isAbove: app.addMealButton)
+        let shown = try await waitUntil(added, isAbove: app.composerField)
         attachScreenshot(of: app, named: "選んだ写真を送って一番下に戻ったタイムライン")
         XCTAssertTrue(shown, "足した食事のカードが入力欄の下に隠れている")
     }

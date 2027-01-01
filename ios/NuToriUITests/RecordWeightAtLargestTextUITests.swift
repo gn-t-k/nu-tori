@@ -12,11 +12,12 @@ final class RecordWeightAtLargestTextUITests: XCTestCase {
             textSize: .accessibility5)
     }
 
-    func test_いちばん大きな文字でも未記録の体重の丸が画面に収まって見え押すと体重のシートが開くこと() {
+    func test_いちばん大きな文字でも未記録の体重の丸が書く欄の上で画面に収まって見え押すと体重のシートが開くこと() {
         let weight = app.buttons["composer-weight"]
         XCTAssertTrue(weight.waitForExistence(timeout: 5))
         XCTAssertEqual(
             weight.frame.midY, app.addMealButton.frame.midY, accuracy: 1)
+        XCTAssertLessThanOrEqual(weight.frame.maxY, app.composerField.frame.minY)
         XCTAssertTrue(app.windows.firstMatch.frame.contains(weight.frame))
         attachScreenshot(of: app, named: "いちばん大きな文字の入力欄")
         weight.tap()

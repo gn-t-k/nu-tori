@@ -21,7 +21,7 @@ final class FollowTimelineEndAfterPickedPhotosInRowUITests: XCTestCase {
 
             let added = mealCards.element(boundBy: index)
             XCTAssertTrue(added.waitForExistence(timeout: 10))
-            let shown = try await waitUntil(added, isAbove: app.addMealButton)
+            let shown = try await waitUntil(added, isAbove: app.composerField)
             attachScreenshot(of: app, named: "\(index + 1)枚目を足したタイムライン")
             XCTAssertTrue(shown, "\(index + 1)枚目のカードが入力欄の下に隠れている")
         }

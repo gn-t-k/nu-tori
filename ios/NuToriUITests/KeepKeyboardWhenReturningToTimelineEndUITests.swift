@@ -32,7 +32,7 @@ final class KeepKeyboardWhenReturningToTimelineEndUITests: XCTestCase {
         let today = app.otherElements["day-section-2026-10-05"]
         XCTAssertTrue(today.exists)
         let height = today.frame.height
-        XCTAssertGreaterThan(today.frame.maxY, app.addMealButton.frame.minY)
+        XCTAssertGreaterThan(today.frame.maxY, app.composerField.frame.minY)
         XCTAssertTrue(app.pickPhotos())
         app.buttons["composer-send"].tap()
 
@@ -41,7 +41,7 @@ final class KeepKeyboardWhenReturningToTimelineEndUITests: XCTestCase {
                 MainActor.assumeIsolated { today.frame.height > height + Self.cardMinHeight }
             }, object: nil)
         XCTAssertEqual(XCTWaiter().wait(for: [added], timeout: 10), .completed)
-        let shown = try await waitUntil(today, isAbove: app.addMealButton)
+        let shown = try await waitUntil(today, isAbove: app.composerField)
         attachScreenshot(of: app, named: "キーボードを出したまま一番下に戻ったタイムライン")
         XCTAssertTrue(shown, "足した食事のカードが入力欄の下に隠れている")
         XCTAssertTrue(app.keyboards.firstMatch.exists)

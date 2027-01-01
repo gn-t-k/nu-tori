@@ -4,7 +4,7 @@
 
 ## Sub-features
 
-- `composer-circles-while-writing` 入力欄の「食事を追加」と「体重を記録」の丸は、書いているあいだも残る
+- `composer-circles-while-writing` 書く欄が横幅いっぱいに広がり、「食事を追加」と「体重を記録」の丸は、書いているあいだもその下に残る
 - `meal-camera-caption` 「写真を撮る」で入力欄の下にカメラが出る。撮って「写真を使用」を押すと入力欄に写真が載り、文を添えて送ると、自分のメッセージの下に写真の食事が付く
 - `composer-photo-restore` 送る前の写真と文は、アプリを終了して開き直しても入力欄に残り、そのまま送れる
 - `composer-photo-unconfirmed` 撮って「写真を使用」を押さずにアプリを閉じても、開き直すと写真が入力欄に載っている

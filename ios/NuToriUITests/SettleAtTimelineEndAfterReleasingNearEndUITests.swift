@@ -17,7 +17,7 @@ final class SettleAtTimelineEndAfterReleasingNearEndUITests: XCTestCase {
             XCTAssertTrue(app.recordPickedPhotos())
             XCTAssertTrue(mealCards.element(boundBy: index).waitForExistence(timeout: 10))
         }
-        let shown = try await waitUntil(newestMealCard, isAbove: app.addMealButton)
+        let shown = try await waitUntil(newestMealCard, isAbove: app.composerField)
         attachScreenshot(of: app, named: "一番下に食事を並べたタイムライン")
         XCTAssertTrue(shown, "指を離す前から、最後の食事のカードが入力欄の下に隠れている")
     }
@@ -30,7 +30,7 @@ final class SettleAtTimelineEndAfterReleasingNearEndUITests: XCTestCase {
             withVelocity: .slow, thenHoldForDuration: 0.5)
         attachScreenshot(of: app, named: "一番下の近くで指を離したタイムライン")
 
-        let shown = try await waitUntil(newestMealCard, isAbove: app.addMealButton)
+        let shown = try await waitUntil(newestMealCard, isAbove: app.composerField)
         attachScreenshot(of: app, named: "指を離して止まったタイムライン")
         XCTAssertTrue(shown, "最後の食事のカードが入力欄の下に隠れている")
     }

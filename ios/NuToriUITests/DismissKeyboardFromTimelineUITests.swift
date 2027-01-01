@@ -32,7 +32,7 @@ final class DismissKeyboardFromTimelineUITests: XCTestCase {
     }
 
     func test_タイムラインを上へ動かしてもキーボードが下がること() {
-        dragTimeline(fromY: 0.4, toY: 0.25)
+        dragTimeline(fromY: 0.35, toY: 0.2)
         XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 5))
         attachScreenshot(of: app, named: "タイムラインを上へ動かして下げたキーボード")
     }
