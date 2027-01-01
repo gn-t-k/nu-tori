@@ -10,7 +10,7 @@ struct TodayCircularView: View {
             .overlay {
                 VStack(spacing: 0) {
                     Text(signedNumber)
-                        .font(.subheadline)
+                        .font(.footnote)
                         .fontWeight(.semibold)
                     if let macros = day.macros {
                         ForEach(PFC.allCases, id: \.self) { pfc in
@@ -22,7 +22,8 @@ struct TodayCircularView: View {
                 .lineLimit(1)
                 .minimumScaleFactor(0.5)
                 .padding(.horizontal, 11)
-                .padding(.vertical, 3)
+                .padding(.top, 2)
+                .padding(.bottom, 4)
             }
     }
 
