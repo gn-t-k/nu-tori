@@ -69,21 +69,11 @@ struct TodayIntakeButton: View {
                     HStack(alignment: .firstTextBaseline, spacing: 12) {
                         remainder
                         Spacer(minLength: 0)
-                        addition
-                        unknown
-                    }
-                    VStack(alignment: .leading, spacing: 4) {
-                        HStack(alignment: .firstTextBaseline, spacing: 12) {
-                            remainder
-                            Spacer(minLength: 0)
-                            addition
-                        }
                         unknown
                     }
                     VStack(alignment: .leading, spacing: 4) {
                         remainder
                             .fixedSize(horizontal: false, vertical: true)
-                        addition
                         unknown
                     }
                 }
@@ -130,17 +120,6 @@ struct TodayIntakeButton: View {
             .foregroundStyle(Color.primary)
         guard let lead else { return number }
         return Text("\(lead) \(number)")
-    }
-
-    @ViewBuilder private var addition: some View {
-        if let addition = intake.addition {
-            Text(addition.text)
-                .font(.footnote)
-                .foregroundStyle(.secondary)
-                .monospacedDigit()
-                .contentTransition(.numericText())
-                .transition(.opacity)
-        }
     }
 
     @ViewBuilder private var unknown: some View {

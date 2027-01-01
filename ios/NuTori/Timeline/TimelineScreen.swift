@@ -761,18 +761,18 @@ struct TimelineScreen: View {
     }
 
     private func composer() -> some View {
-        TimelineComposer(
+        let dishesAwaitingSend = composerDraft.dishesAwaitingSend
+        return TimelineComposer(
             draft: composerDraft.draft,
             loadingPhotoCount: composerDraft.loadingPhotoCount,
             canAddPhoto: composerDraft.canAddPhoto,
             canSend: composerDraft.canSend,
             isSending: composerDraft.isSending,
             requiresSubscription: snapshot.requiresSubscription,
-            intake: snapshot.todayIntake(
-                adding: composerDraft.dishesAwaitingSend),
+            intake: snapshot.todayIntake(adding: dishesAwaitingSend),
             intakeOpensDayList: navigation.opensDayListFromTodayIntake(on: snapshot),
             intakeShowsToday: isShowingDayList || shownDay < snapshot.today,
-            intakeShowsDetails: isShowingDayList,
+            intakeShowsDetails: isShowingDayList || !dishesAwaitingSend.isEmpty,
             preparingWeightEntry: navigation.presentation == .weightEntry(.preparing),
             isWeightEntryOnScreen: navigation.isWeightEntryOnScreen,
             showsCameraNotice: navigation.presentation == .cameraPermissionNotice,
