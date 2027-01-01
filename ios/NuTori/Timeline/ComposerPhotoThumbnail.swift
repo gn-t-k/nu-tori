@@ -69,6 +69,8 @@ private struct ComposerPhotoFrame<Content: View>: View {
         Color(.tertiarySystemFill)
             .overlay { content }
             .frame(width: 72, height: 72)
-            .clipShape(RoundedRectangle(cornerRadius: 10))
+            .clipShape(
+                RoundedRectangle(
+                    cornerRadius: TimelineComposer.boxRadius - TimelineComposer.boxInset))
     }
 }

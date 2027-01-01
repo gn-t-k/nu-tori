@@ -51,21 +51,24 @@ struct TimelineComposer: View {
                 }
                 rowAboveField
                 Group {
+                    // 大きな文字では丸が大きく、丸と送るの間に注記を読める幅が残らないので、丸と注記を箱の外に置く
                     if dynamicTypeSize.isAccessibilitySize {
                         HStack(spacing: Self.circleSpacing) {
                             circleButtons
                         }
                         .frame(maxWidth: .infinity, alignment: .leading)
-                    } else {
-                        HStack(alignment: .bottom, spacing: Self.circleSpacing) {
-                            circleButtons
-                            field
-                                .padding(.bottom, max(0, (buttonSize - Self.fieldMinHeight) / 2))
+                        box {
+                            textRow
                         }
-                    }
-                    // 大きな文字では丸が大きく、丸の右には数文字ぶんの幅しか残らないため（#447）
-                    if dynamicTypeSize.isAccessibilitySize {
-                        field
+                    } else {
+                        box {
+                            textField
+                                .padding(.horizontal)
+                                // DESIGN.md（余白は標準に任せる）に従わず、上下を詰める。標準の .padding()（16）では箱が高くなり、タイムラインが狭くなるため
+                                .padding(.top, 12)
+                                .padding(.bottom, 10)
+                            buttonRow
+                        }
                     }
                 }
                 .animation(Self.motion, value: isEmpty)
@@ -84,7 +87,9 @@ struct TimelineComposer: View {
                         .frame(maxWidth: .infinity, alignment: .trailing)
                         .accessibilityIdentifier("composer-remaining")
                 }
-                aiReplyNote
+                if dynamicTypeSize.isAccessibilitySize {
+                    aiReplyNote
+                }
             }
             .animation(Self.motion, value: intake)
             .animation(Self.motion, value: intakeShowsToday)
@@ -123,6 +128,7 @@ struct TimelineComposer: View {
 
     @ScaledMetric private var scaledButtonSize: CGFloat = 44
     private var buttonSize: CGFloat { min(scaledButtonSize, 88) }
+    private var sendSlotSize: CGFloat { max(44, buttonSize) }
     private static let circleSpacing: CGFloat = 12
     // アセットの画像は SF Symbols と違って文字の大きさを追わないので、本文の文字に合わせて拡げる。24 は、標準の文字で SF Symbols のアイコンと大きさがそろって見える値
     @ScaledMetric(relativeTo: .body) private var weightScaleIconSize: CGFloat = 24
@@ -231,20 +237,30 @@ struct TimelineComposer: View {
         .accessibilityIdentifier("composer-subscription-chip")
     }
 
-    private var field: some View {
+    private func box(@ViewBuilder content: () -> some View) -> some View {
         VStack(alignment: .leading, spacing: 0) {
-            if !draft.dishes.isEmpty {
-                attachedDishes
-                    .transition(.opacity)
+            VStack(alignment: .leading, spacing: 0) {
+                if !draft.dishes.isEmpty {
+                    attachedDishes
+                        .transition(.opacity)
+                }
+                if showsPhotos {
+                    photos
+                        .transition(.opacity)
+                }
             }
-            if showsPhotos {
-                photos
-                    .transition(.opacity)
-            }
-            textRow
+            .clipShape(
+                .rect(topLeadingRadius: Self.boxRadius, topTrailingRadius: Self.boxRadius))
+            content()
         }
-        .background(Color(.secondarySystemGroupedBackground), in: fieldShape)
-        .overlay(fieldShape.stroke(Color(.separator), lineWidth: 0.5))
+        .background {
+            boxShape
+                .fill(Color(.secondarySystemGroupedBackground))
+                .onTapGesture { fieldFocused = true }
+                .disabled(requiresSubscription)
+                .accessibilityHidden(true)
+        }
+        .overlay(boxShape.stroke(Color(.separator), lineWidth: 0.5))
     }
 
     private var attachedDishes: some View {
@@ -280,8 +296,8 @@ struct TimelineComposer: View {
                         .transition(.opacity)
                 }
             }
-            // DESIGN.md（余白は標準に任せる）に従わず、写真の角と欄の角の丸み（18）の間をそろえる
-            .padding([.horizontal, .top], 8)
+            // DESIGN.md（余白は標準に任せる）に従わず、写真の角と箱の角の丸みの間をそろえる
+            .padding([.horizontal, .top], Self.boxInset)
         }
         .defaultScrollAnchor(.trailing, for: .sizeChanges)
         .keepsKeyboardWhileScrolling()
@@ -289,47 +305,71 @@ struct TimelineComposer: View {
 
     private var textRow: some View {
         HStack(alignment: .bottom, spacing: 8) {
-            TextField(
-                (showsPhotos ? ComposerExample.caption : example).text,
-                text: Binding(
-                    get: { draft.text.text }, set: { text in onEdit { $0.text = text } }),
-                axis: .vertical
-            )
-            .font(.body)
-            .lineLimit(1...5)
-            .focused($fieldFocused)
-            // DESIGN.md（余白は標準に任せる）に従わず、1行の欄の高さを 36 にする（Body の1行に上下 7）。標準の余白では 36 にならないため
-            .padding(.vertical, 7)
-            .disabled(requiresSubscription)
-            .accessibilityIdentifier("composer-field")
+            textField
+                // DESIGN.md（余白は標準に任せる）に従わず、上下を詰める。大きな文字では、標準の余白だとタイムラインの高さがほとんど残らないため
+                .padding(.vertical, 7)
             if !isEmpty {
-                Button(action: onSend) {
-                    Image(systemName: "arrow.up")
-                        .fontWeight(.semibold)
-                }
-                .buttonStyle(.borderedProminent)
-                .buttonBorderShape(.circle)
-                .controlSize(.small)
-                .padding(4)
-                .padding(4)
-                .contentShape(Rectangle())
-                .padding(-4)
-                .disabled(!canSend || requiresSubscription)
-                .accessibilityLabel("送る")
-                .accessibilityIdentifier("composer-send")
-                .transition(buttonTransition)
+                sendButton(size: .small)
             }
         }
-        // DESIGN.md（余白は標準に任せる）に従わず、文字を角の丸み（18）の内側に収める。標準の .padding()（16）は角の丸みと合わないため
+        // DESIGN.md（余白は標準に任せる）に従わず、左右を詰める。大きな文字では1行に入る字が少ないため
         .padding(.leading, 14)
         .padding(.trailing, isEmpty ? 14 : 0)
-        .frame(minHeight: Self.fieldMinHeight)
     }
 
-    private static let fieldMinHeight: CGFloat = 36
+    private var buttonRow: some View {
+        HStack(spacing: Self.circleSpacing) {
+            circleButtons
+            aiReplyNote
+                .allowsHitTesting(false)
+            ZStack {
+                if !isEmpty {
+                    sendButton(size: .regular)
+                }
+            }
+            .frame(width: sendSlotSize, height: sendSlotSize)
+        }
+        // DESIGN.md（余白は標準に任せる）に従わず、丸と箱の縁の間を、上に並ぶ写真とそろえる
+        .padding([.horizontal, .bottom], Self.boxInset)
+    }
 
-    private var fieldShape: RoundedRectangle {
-        RoundedRectangle(cornerRadius: 18)
+    private var textField: some View {
+        TextField(
+            (showsPhotos ? ComposerExample.caption : example).text,
+            text: Binding(
+                get: { draft.text.text }, set: { text in onEdit { $0.text = text } }),
+            axis: .vertical
+        )
+        .font(.body)
+        .lineLimit(1...5)
+        .focused($fieldFocused)
+        .disabled(requiresSubscription)
+        .accessibilityIdentifier("composer-field")
+    }
+
+    private func sendButton(size: ControlSize) -> some View {
+        Button(action: onSend) {
+            Image(systemName: "arrow.up")
+                .fontWeight(.semibold)
+        }
+        .buttonStyle(.borderedProminent)
+        .buttonBorderShape(.circle)
+        .controlSize(size)
+        .padding(4)
+        .padding(4)
+        .contentShape(Rectangle())
+        .padding(-4)
+        .disabled(!canSend || requiresSubscription)
+        .accessibilityLabel("送る")
+        .accessibilityIdentifier("composer-send")
+        .transition(buttonTransition)
+    }
+
+    static let boxRadius: CGFloat = 26
+    static let boxInset: CGFloat = 8
+
+    private var boxShape: RoundedRectangle {
+        RoundedRectangle(cornerRadius: Self.boxRadius)
     }
 
     // Anthropic の Usage Policy（消費者向けのチャットボットは、少なくとも各チャットセッションの始めに AI であることを伝える）のための1行で、消したり … で切ったりしない（ADR-0018、#29、#412 の6）。
