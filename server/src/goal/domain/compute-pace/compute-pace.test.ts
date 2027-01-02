@@ -21,6 +21,7 @@ describe("ペース", () => {
                   startedOn: goal.startedOn,
                   deadlineOn: goal.deadlineOn,
                   targetWeightKg: goal.targetWeightKg,
+                  rests: "rests" in goal ? goal.rests : [],
                 },
           achievedOn: achievedOn ?? undefined,
         }),

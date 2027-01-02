@@ -530,6 +530,30 @@ const callDecideGoal = (target: AccountIdOrInstance) =>
     new Date(),
   );
 
+const callOfferGoalEase = (target: AccountIdOrInstance) =>
+  stubOf(target).offerGoalEase({ timeZone: goalSetupSituation.timeZone }, new Date());
+
+const callStartGoalRest = (target: AccountIdOrInstance) =>
+  stubOf(target).startGoalRest(
+    {
+      timeZone: goalSetupSituation.timeZone,
+      requestId: generateRecordId(),
+      startedOn: "2026-10-21",
+      days: 7,
+      shown: {
+        deadlineOn: "2027-01-07",
+        dailyGuide: { energyKcal: 2000, proteinG: 100, fatG: 60, carbohydrateG: 250 },
+      },
+    },
+    new Date(),
+  );
+
+const callEndGoalRest = (target: AccountIdOrInstance) =>
+  stubOf(target).endGoalRest(
+    { timeZone: goalSetupSituation.timeZone, restId: generateRecordId() },
+    new Date(),
+  );
+
 const runAlarm = async (accountId: string) => {
   const stub = getAccountDurableObject(env, accountId);
   await runInDurableObject(stub, (_, state) => state.storage.setAlarm(Date.now() + 3_600_000));
@@ -608,6 +632,9 @@ const requestCalls = {
     call: callAssessCustomTargetWeight,
   },
   decideGoal: { name: "目標を決める要求", call: callDecideGoal },
+  offerGoalEase: { name: "きついときに選べるものの要求", call: callOfferGoalEase },
+  startGoalRest: { name: "目標を休む要求", call: callStartGoalRest },
+  endGoalRest: { name: "休みを終える要求", call: callEndGoalRest },
   findTermsAgreementRequirement: {
     name: "規約への同意が要るかを読む要求",
     call: callFindTermsAgreementRequirement,

@@ -18,9 +18,12 @@ import type { SyncWrite } from "../../domain/sync-write";
 import type { UsageEvent } from "../../domain/usage-event";
 import { assessCustomTargetWeight } from "../../goal/domain/assess-custom-target-weight";
 import { decideGoal } from "../../goal/domain/decide-goal";
+import { endGoalRest } from "../../goal/domain/end-goal-rest";
+import { offerGoalEase } from "../../goal/domain/goal-ease";
 import { judgeGoalProgress } from "../../goal/domain/judge-goal-progress";
 import { previewGoalSetup } from "../../goal/domain/preview-goal-setup";
 import { proposeGoals } from "../../goal/domain/propose-goals";
+import { startGoalRest } from "../../goal/domain/start-goal-rest";
 import { readKeptMealPhoto } from "../../meal/domain/read-kept-meal-photo";
 import { findLastEstimationAttemptConclusionOfMeal } from "../../meal-estimation-status/domain/find-last-estimation-attempt-conclusion-of-meal";
 import {
@@ -194,7 +197,7 @@ export const accountRequests = {
   decidePluginGoal: async (stores: PushStores, request: PluginGoalDecisionRequest, now: Date) => {
     const timeZone = findPluginTimeZone(stores.records.latestTimeZone);
     const decision = await composePluginGoalDecision(request, timeZone);
-    const answered = answerGoalDecision(stores, decision, now);
+    const answered = answerGoalWrite(stores, decision, now, decideGoal);
     const isReplaced =
       stores.records.goal.findByDecisionRequest(decision.requestId)?.closure !== undefined;
     return {
@@ -312,7 +315,25 @@ export const accountRequests = {
     stores: Pick<AccountStores, "writeRecordChanges" | "records">,
     request: Parameters<typeof decideGoal>[2],
     now: Date,
-  ) => answerGoalDecision(stores, request, now),
+  ) => answerGoalWrite(stores, request, now, decideGoal),
+
+  offerGoalEase: (
+    stores: Pick<AccountStores, "records" | "writeRecordChanges">,
+    request: Parameters<typeof offerGoalEase>[1],
+    now: Date,
+  ) => answerGoalSetup(stores, request, now, offerGoalEase),
+
+  startGoalRest: (
+    stores: Pick<AccountStores, "writeRecordChanges" | "records">,
+    request: Parameters<typeof startGoalRest>[2],
+    now: Date,
+  ) => answerGoalWrite(stores, request, now, startGoalRest),
+
+  endGoalRest: (
+    stores: Pick<AccountStores, "writeRecordChanges" | "records">,
+    request: Parameters<typeof endGoalRest>[2],
+    now: Date,
+  ) => answerGoalWrite(stores, request, now, endGoalRest),
 
   findTermsAgreementRequirement: (stores: Pick<AccountStores, "termsAgreement">) =>
     respond(findTermsAgreementRequirement(stores.termsAgreement)),
@@ -529,24 +550,30 @@ const answerGoalSetup = <Request extends { timeZone: string }, Result>(
 };
 
 // プラグインの要求でも、端末を待たずに見直す。見直しを残したまま目標を替えると、その週に当たっていた1日の目安が分からなくなる
-const answerGoalDecision = (
+const answerGoalWrite = <Request extends { timeZone: string }, Answer, TError>(
   stores: Pick<AccountStores, "writeRecordChanges" | "records">,
-  request: Parameters<typeof decideGoal>[2],
+  request: Request,
   now: Date,
-) => {
+  write: (
+    writeRecordChanges: AccountStores["writeRecordChanges"],
+    records: AccountStores["records"],
+    request: Request,
+    now: Date,
+  ) => R.Result<{ answer: Answer; usageEvents: UsageEvent[] }, TError>,
+): LoggedAccountResponse<R.Result<Answer, TError>> => {
   const caughtUp = catchUpGoalProgress(stores, { timeZone: request.timeZone, now });
-  const decided = decideGoal(stores.writeRecordChanges, stores.records, request, now);
+  const written = write(stores.writeRecordChanges, stores.records, request, now);
   return {
     result: R.pipe(
-      decided,
-      R.map(({ decision }) => decision),
+      written,
+      R.map(({ answer }) => answer),
     ),
     usageEvents: [
       ...caughtUp.usageEvents,
-      ...(R.isSuccess(decided) ? decided.value.usageEvents : []),
+      ...(R.isSuccess(written) ? written.value.usageEvents : []),
     ],
     requestLog: { reviewedWeekCount: caughtUp.reviewedWeekCount },
-  } satisfies LoggedAccountResponse<unknown>;
+  };
 };
 
 const respond = <Result>(result: Result): AccountResponse<Result> => ({ result, usageEvents: [] });

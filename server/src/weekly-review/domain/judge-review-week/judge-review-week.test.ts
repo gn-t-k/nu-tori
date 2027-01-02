@@ -34,6 +34,7 @@ const reviewableInputs = (): ReviewWeekInputs => ({
   dailyWeights: weightsOn(daysFrom("2026-10-05", 14)),
   recordedEnergyIntakes: intakesOn(daysFrom("2026-10-12", 7)),
   missingMealAnswers: {},
+  rests: [],
 });
 
 const trendKgOn = (dailyWeights: ReviewWeekInputs["dailyWeights"], calendarDay: string): number => {
@@ -142,6 +143,46 @@ describe("見直す週の判定", () => {
       test("使い始めて7日未満を当てず、見送らないこと", () => {
         expect(judged.type).toBe("reviewable");
       });
+    });
+  });
+
+  describe("目標を休んだとき", () => {
+    test.for([
+      {
+        name: "休みが見直す月曜の前の日に始まった",
+        startedOn: "2026-10-18",
+        resumesOn: "2026-10-25",
+      },
+      {
+        name: "休みの最後の日が見直す月曜の14日前",
+        startedOn: "2026-09-29",
+        resumesOn: "2026-10-06",
+      },
+    ])("$name とき、休みで見送ること", ({ startedOn, resumesOn }) => {
+      expect(judgeReviewWeek({ ...reviewableInputs(), rests: [{ startedOn, resumesOn }] })).toEqual(
+        {
+          type: "deferred",
+          reason: "goal_rest",
+        },
+      );
+    });
+
+    test.for([
+      { name: "休みが見直す月曜に始まった", startedOn: "2026-10-19", resumesOn: "2026-10-26" },
+      {
+        name: "休みの最後の日が見直す月曜の15日前",
+        startedOn: "2026-09-28",
+        resumesOn: "2026-10-05",
+      },
+      {
+        name: "始めた日に終えた0日の休みだけがある",
+        startedOn: "2026-10-14",
+        resumesOn: "2026-10-14",
+      },
+    ])("$name とき、見送らないこと", ({ startedOn, resumesOn }) => {
+      expect(
+        judgeReviewWeek({ ...reviewableInputs(), rests: [{ startedOn, resumesOn }] }).type,
+      ).toBe("reviewable");
     });
   });
 

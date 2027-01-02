@@ -2,6 +2,7 @@ import { R } from "@praha/byethrow";
 import { match } from "ts-pattern";
 import type { ComputedDailyGuide } from "../../../daily-guide/domain/computed-daily-guide";
 import type { DailyGuideAmounts } from "../../../daily-guide/domain/daily-guide-amounts";
+import { isSameDailyGuideAmounts } from "../../../daily-guide/domain/is-same-daily-guide-amounts";
 import { moveDeadlineIntoAcceptedRange } from "../accepted-deadline";
 import type { CustomTargetWeightRejectionReason } from "../custom-target-weight-rejection-reason";
 import type { GoalWeightChange } from "../goal";
@@ -158,7 +159,4 @@ const isSameAsShown = (
   shown: ShownGoal,
 ): boolean =>
   accepted.targetWeightKg === roundToTenthKg(shown.targetWeightKg, "round") &&
-  accepted.dailyGuide.energyKcal === shown.dailyGuide.energyKcal &&
-  accepted.dailyGuide.proteinG === shown.dailyGuide.proteinG &&
-  accepted.dailyGuide.fatG === shown.dailyGuide.fatG &&
-  accepted.dailyGuide.carbohydrateG === shown.dailyGuide.carbohydrateG;
+  isSameDailyGuideAmounts(accepted.dailyGuide, shown.dailyGuide);

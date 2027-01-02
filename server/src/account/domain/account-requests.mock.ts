@@ -14,6 +14,9 @@ export const mockAccountRequestsOk = (overrides?: Partial<Answers>) => {
     proposeGoals: R.succeed(answers.goalProposals),
     assessCustomTargetWeight: R.succeed(answers.customTargetWeightAssessment),
     decideGoal: R.succeed(answers.goalDecision),
+    offerGoalEase: R.succeed(answers.goalEaseOptions),
+    startGoalRest: R.succeed({ status: "recalculated", options: answers.goalEaseOptions }),
+    endGoalRest: R.succeed(answers.restedGoal),
   });
 };
 
@@ -26,6 +29,9 @@ export const mockAccountRequestsError = (
     proposeGoals: R.fail(error),
     assessCustomTargetWeight: R.fail(error),
     decideGoal: R.fail(error),
+    offerGoalEase: R.fail(error),
+    startGoalRest: R.fail(error),
+    endGoalRest: R.fail(error),
   });
 
 type AnswerableUsageEvents = Awaited<
@@ -34,7 +40,14 @@ type AnswerableUsageEvents = Awaited<
 
 type GoalSetupResults = {
   [
-    Name in "previewGoalSetup" | "proposeGoals" | "assessCustomTargetWeight" | "decideGoal"
+    Name in
+      | "previewGoalSetup"
+      | "proposeGoals"
+      | "assessCustomTargetWeight"
+      | "decideGoal"
+      | "offerGoalEase"
+      | "startGoalRest"
+      | "endGoalRest"
   ]: ReturnType<(typeof accountRequests)[Name]>["result"];
 };
 
@@ -44,6 +57,8 @@ type Answers = {
   goalProposals: R.InferSuccess<GoalSetupResults["proposeGoals"]>;
   customTargetWeightAssessment: R.InferSuccess<GoalSetupResults["assessCustomTargetWeight"]>;
   goalDecision: R.InferSuccess<GoalSetupResults["decideGoal"]>;
+  goalEaseOptions: R.InferSuccess<GoalSetupResults["offerGoalEase"]>;
+  restedGoal: R.InferSuccess<GoalSetupResults["endGoalRest"]>;
 };
 
 const defaultAnswers = (): Answers => {
@@ -77,6 +92,20 @@ const defaultAnswers = (): Answers => {
       }),
     },
     goalDecision: { status: "recalculated", proposals: goalProposals },
+    goalEaseOptions: { startedOn, currentGoal: undefined, rests: [], slowerPace: undefined },
+    restedGoal: {
+      id: generateRecordId(),
+      startedOn,
+      startingWeightTrendKg: startingWeightTrend.trendKg,
+      targetWeightKg: 63,
+      decidedAt: new Date("2026-10-21T00:00:00Z"),
+      timeZone: "Asia/Tokyo",
+      weightChange: { deadlineOn: "2026-12-31", pacePlan: "standard" },
+      rests: [],
+      achievement: undefined,
+      deadlineConfirmation: undefined,
+      closure: undefined,
+    },
   };
 };
 
@@ -188,6 +217,21 @@ const spyOnAccountRequests = (
       }),
     decideGoal: vi.spyOn(accountRequests, "decideGoal").mockReturnValue({
       result: goalSetupResults.decideGoal,
+      usageEvents,
+      requestLog,
+    }),
+    offerGoalEase: vi.spyOn(accountRequests, "offerGoalEase").mockReturnValue({
+      result: goalSetupResults.offerGoalEase,
+      usageEvents,
+      requestLog,
+    }),
+    startGoalRest: vi.spyOn(accountRequests, "startGoalRest").mockReturnValue({
+      result: goalSetupResults.startGoalRest,
+      usageEvents,
+      requestLog,
+    }),
+    endGoalRest: vi.spyOn(accountRequests, "endGoalRest").mockReturnValue({
+      result: goalSetupResults.endGoalRest,
       usageEvents,
       requestLog,
     }),

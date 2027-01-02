@@ -1,4 +1,5 @@
 import { z } from "@hono/zod-openapi";
+import { dailyGuidePlanSchema } from "../../http/goal-setup-routes/daily-guide-plan-schema";
 import type { HttpRecordKind } from "../../http/sync-routes/http-record-kind";
 import { computeGoalDirection } from "../domain/compute-goal-direction";
 import { type Goal, goalEndReasons, pacePlans } from "../domain/goal";
@@ -26,15 +27,37 @@ const goalRecordSchema = z
     }),
     weightChange: z
       .object({
-        deadlineOn: z
-          .string()
-          .openapi({ description: "期限（YYYY-MM-DD）", example: "2026-12-24" }),
+        deadlineOn: z.string().openapi({
+          description: "期限（YYYY-MM-DD）。休んだ日数だけ延びている",
+          example: "2026-12-24",
+        }),
         pacePlan: z.enum(pacePlans).openapi({
           description: "速さの案。ゆるめ・標準・ハードと、自分で決めた目標体重（custom）",
         }),
       })
       .optional()
       .openapi({ description: "減量・増量の目標だけに付く" }),
+    rests: z
+      .array(
+        z.object({
+          id: z.string(),
+          startedOn: z.string().openapi({
+            description: "休みを始めた日（YYYY-MM-DD）",
+            example: "2026-11-02",
+          }),
+          resumesOn: z.string().openapi({
+            description:
+              "休む前の1日の目安に戻る日（YYYY-MM-DD）。休みの日は startedOn から前の日まで。startedOn と同じなら、始めた日に終えた0日の休み",
+            example: "2026-11-09",
+          }),
+          dailyGuide: dailyGuidePlanSchema,
+        }),
+      )
+      .optional()
+      .openapi({
+        description:
+          "休んだことのある減量・増量の目標だけに付く。始めた日の早い順。休みを始めるか終えると、同じ目標の変更がもう一度届く",
+      }),
     achievement: z
       .object({
         achievedOn: z
@@ -95,6 +118,7 @@ export const goalHttpKind: HttpRecordKind<Goal, never, typeof goalRecordSchema> 
     timeZone: value.timeZone,
     direction: computeGoalDirection(value),
     weightChange: value.weightChange,
+    rests: value.rests.length === 0 ? undefined : [...value.rests],
     achievement:
       value.achievement === undefined
         ? undefined

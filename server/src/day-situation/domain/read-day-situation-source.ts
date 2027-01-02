@@ -57,18 +57,18 @@ const findDailyGuide = (
   stores: Pick<RecordKindStores, "dailyGuide" | "goal">,
   calendarDay: string,
 ): MainNutrition | undefined => {
-  const dailyGuide = findDailyGuideForDay(
+  const amounts = findDailyGuideForDay(
     calendarDay,
     stores.goal.findAll().map((goal) => ({ ...goal, endedOn: goal.closure?.endedOn })),
     stores.dailyGuide.findAll(),
-  )?.dailyGuide;
-  return dailyGuide === undefined
+  )?.amounts;
+  return amounts === undefined
     ? undefined
     : {
-        energyKcal: dailyGuide.energyKcal,
-        protein: dailyGuide.proteinG,
-        fat: dailyGuide.fatG,
-        carbohydrate: dailyGuide.carbohydrateG,
+        energyKcal: amounts.energyKcal,
+        protein: amounts.proteinG,
+        fat: amounts.fatG,
+        carbohydrate: amounts.carbohydrateG,
       };
 };
 

@@ -486,6 +486,41 @@ const goalDeadlineConfirmations = defineFactory({
   }),
 });
 
+const goalRests = defineFactory({
+  schema,
+  table: "goalRests",
+  resolver: ({ use }) => ({
+    id: generateRecordId(),
+    requestId: generateRecordId(),
+    goalId: () =>
+      use(weightChangeGoals)
+        .create()
+        .then((weightChange) => weightChange.goalId),
+    startedOn: "2026-02-02",
+    days: 7 as const,
+    energyKcal: 2250,
+    proteinG: 105,
+    fatG: 65,
+    carbohydrateG: 310,
+    decidedAt: new Date("2026-02-02T00:00:00Z"),
+    timeZone: "Asia/Tokyo",
+  }),
+});
+
+const goalRestEndings = defineFactory({
+  schema,
+  table: "goalRestEndings",
+  resolver: ({ use }) => ({
+    goalRestId: () =>
+      use(goalRests)
+        .create()
+        .then((rest) => rest.id),
+    endedOn: "2026-02-05",
+    endedAt: new Date("2026-02-05T00:00:00Z"),
+    timeZone: "Asia/Tokyo",
+  }),
+});
+
 const postDeadlineMaintenanceGoals = defineFactory({
   schema,
   table: "postDeadlineMaintenanceGoals",
@@ -725,6 +760,8 @@ export const durableObjectFactory = composeFactory({
   dailyGuideLimitHits,
   goalAchievements,
   goalDeadlineConfirmations,
+  goalRests,
+  goalRestEndings,
   postDeadlineMaintenanceGoals,
   weeklyReviews,
   deferredWeeklyReviews,

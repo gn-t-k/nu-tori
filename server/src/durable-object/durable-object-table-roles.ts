@@ -68,6 +68,8 @@ export const durableObjectTableRoles: Record<keyof typeof durableObjectTables, T
   goalClosures: { role: "source" },
   goalDecisionReceipts: { role: "source" },
   goalAchievements: { role: "source" },
+  goalRests: { role: "source" },
+  goalRestEndings: { role: "source" },
   goalDeadlineConfirmations: { role: "source" },
   postDeadlineMaintenanceGoals: { role: "source" },
   ingredients: { role: "source" },

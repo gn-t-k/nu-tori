@@ -3,6 +3,7 @@ import { countDaysBetween } from "../../../domain/count-days-between";
 import { findWeightTrendOnOrBefore } from "../../../weight-trend/domain/find-weight-trend-on-or-before";
 import type { WeightTrend } from "../../../weight-trend/domain/weight-trend";
 import { roundToTenthKg } from "../round-to-tenth-kg";
+import type { RestedDays } from "../goal-rest";
 import type { WeightChangeDirection } from "../weight-change-direction";
 import { floatingPointTolerance } from "../../../domain/floating-point-tolerance";
 import { maintenanceBandKg } from "../maintenance-band-kg";
@@ -15,6 +16,7 @@ export type PaceGoal =
       startedOn: string;
       deadlineOn: string;
       targetWeightKg: number;
+      rests: readonly RestedDays[];
     }
   | { direction: "maintain"; targetWeightKg: number };
 
@@ -52,7 +54,10 @@ export const computePace = ({
   if (judgedOn >= goal.deadlineOn || (achievedOn !== undefined && judgedOn >= achievedOn)) {
     return { status: "unavailable" };
   }
-  if (countDaysBetween(goal.startedOn, judgedOn) < paceWindowDays) {
+  const lastRest = goal.rests.findLast(
+    ({ startedOn, resumesOn }) => startedOn < resumesOn && startedOn <= judgedOn,
+  );
+  if (countDaysBetween(lastRest?.resumesOn ?? goal.startedOn, judgedOn) < paceWindowDays) {
     return { status: "pending" };
   }
   const windowStartOn = addDays(judgedOn, -(paceWindowDays - 1));
