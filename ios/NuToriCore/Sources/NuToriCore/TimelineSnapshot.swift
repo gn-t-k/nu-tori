@@ -133,6 +133,14 @@ public struct TimelineSnapshot: Sendable {
         timeline?.days.prefix { $0.day < today } ?? []
     }
 
+    public var recentDaysAverage: RecentDaysAverage? {
+        guard let timeline,
+            !timeline.awaitsEarlierDays
+                || timeline.dayRange.lowerBound <= RecentDaysAverage.days(before: today).lowerBound
+        else { return nil }
+        return RecentDaysAverage(days: timeline.days, today: today)
+    }
+
     public func todayIntake(adding dishes: [DishContents]) -> DayIntake? {
         timeline?.days.first { $0.day == today }.map {
             DayIntake(food: $0.food, dailyGuide: $0.dailyGuide, adding: dishes)

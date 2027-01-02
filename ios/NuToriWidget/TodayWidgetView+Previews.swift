@@ -7,6 +7,7 @@
         TodayWidget()
     } timeline: {
         TodayEntry(date: .now, day: TodayWidgetView.Sample.belowGuide.day)
+        TodayEntry(date: .now, day: TodayWidgetView.Sample.metGuide.day)
         TodayEntry(date: .now, day: TodayWidgetView.Sample.overGuide.day)
         TodayEntry(date: .now, day: TodayWidgetView.Sample.withoutGoal.day)
     }
@@ -15,6 +16,7 @@
         TodayWidget()
     } timeline: {
         TodayEntry(date: .now, day: TodayWidgetView.Sample.belowGuide.day)
+        TodayEntry(date: .now, day: TodayWidgetView.Sample.metGuide.day)
         TodayEntry(date: .now, day: TodayWidgetView.Sample.overGuide.day)
         TodayEntry(date: .now, day: TodayWidgetView.Sample.withoutGoal.day)
     }
@@ -23,6 +25,7 @@
         TodayWidget()
     } timeline: {
         TodayEntry(date: .now, day: TodayWidgetView.Sample.belowGuide.day)
+        TodayEntry(date: .now, day: TodayWidgetView.Sample.metGuide.day)
         TodayEntry(date: .now, day: TodayWidgetView.Sample.overGuide.day)
         TodayEntry(date: .now, day: TodayWidgetView.Sample.withoutGoal.day)
     }
@@ -31,6 +34,7 @@
         TodayWidget()
     } timeline: {
         TodayEntry(date: .now, day: TodayWidgetView.Sample.belowGuide.day)
+        TodayEntry(date: .now, day: TodayWidgetView.Sample.metGuide.day)
         TodayEntry(date: .now, day: TodayWidgetView.Sample.overGuide.day)
         TodayEntry(date: .now, day: TodayWidgetView.Sample.withoutGoal.day)
     }
@@ -38,45 +42,69 @@
     extension TodayWidgetView {
         fileprivate enum Sample {
             case belowGuide
+            case metGuide
             case overGuide
             case withoutGoal
 
             var day: TodayGlance.Day {
                 switch self {
                 case .belowGuide:
-                    TodayGlance.Day(
-                        remainingKilocalories: 744, eatenKilocalories: nil, hasWeightRecord: false,
-                        macros: TodayGlance.Macros(
-                            protein: macro("あと", "71", eaten: 0.41, guide: nil),
-                            fat: macro("あと", "16", eaten: 0.68, guide: nil),
-                            carbohydrate: macro("あと", "79", eaten: 0.61, guide: nil)))
+                    day(
+                        .below, 744, hasWeightRecord: false,
+                        protein: macro(.below, 71, of: .proteinG, eaten: 0.41, guide: nil),
+                        fat: macro(.below, 16, of: .fatG, eaten: 0.68, guide: nil),
+                        carbohydrate: macro(
+                            .below, 79, of: .carbohydrateG, eaten: 0.61, guide: nil))
+                case .metGuide:
+                    day(
+                        .met, 1665, hasWeightRecord: true,
+                        protein: macro(.met, 103, of: .proteinG, eaten: 1, guide: 0.97),
+                        fat: macro(.met, 60, of: .fatG, eaten: 1, guide: 0.75),
+                        carbohydrate: macro(
+                            .below, 14, of: .carbohydrateG, eaten: 0.93, guide: nil))
                 case .overGuide:
-                    TodayGlance.Day(
-                        remainingKilocalories: -192, eatenKilocalories: nil, hasWeightRecord: true,
-                        macros: TodayGlance.Macros(
-                            protein: macro("あと", "21", eaten: 0.82, guide: nil),
-                            fat: macro("超過", "12", eaten: 1, guide: 0.81),
-                            carbohydrate: macro("超過", "42", eaten: 1, guide: 0.83)))
+                    day(
+                        .over, 192, hasWeightRecord: true,
+                        protein: macro(.below, 21, of: .proteinG, eaten: 0.82, guide: nil),
+                        fat: macro(.over, 12, of: .fatG, eaten: 1, guide: 0.81),
+                        carbohydrate: macro(
+                            .over, 42, of: .carbohydrateG, eaten: 1, guide: 0.83))
                 case .withoutGoal:
-                    TodayGlance.Day(
-                        remainingKilocalories: nil, eatenKilocalories: 1006, hasWeightRecord: true,
-                        macros: TodayGlance.Macros(
-                            protein: macro(eatenGrams: "49"), fat: macro(eatenGrams: "34"),
-                            carbohydrate: macro(eatenGrams: "126")))
+                    day(
+                        nil, 1006, hasWeightRecord: true,
+                        protein: macro(eatenGrams: 49, of: .proteinG),
+                        fat: macro(eatenGrams: 34, of: .fatG),
+                        carbohydrate: macro(eatenGrams: 126, of: .carbohydrateG))
                 }
             }
 
-            private func macro(_ lead: String, _ number: String, eaten: Double, guide: Double?)
-                -> TodayGlance.Macro
-            {
+            private func day(
+                _ standing: GuideStanding?, _ kilocalories: Int, hasWeightRecord: Bool,
+                protein: TodayGlance.Macro, fat: TodayGlance.Macro,
+                carbohydrate: TodayGlance.Macro
+            ) -> TodayGlance.Day {
+                TodayGlance.Day(
+                    remainder: EatenAgainstGuide.Remainder(
+                        standing: standing, amount: kilocalories, of: .energyKcal),
+                    hasWeightRecord: hasWeightRecord,
+                    macros: TodayGlance.Macros(
+                        protein: protein, fat: fat, carbohydrate: carbohydrate))
+            }
+
+            private func macro(
+                _ standing: GuideStanding, _ grams: Int, of nutrient: Nutrient, eaten: Double,
+                guide: Double?
+            ) -> TodayGlance.Macro {
                 TodayGlance.Macro(
-                    figure: EatenAgainstGuide.Remainder(lead: lead, number: number, unit: "g"),
+                    figure: EatenAgainstGuide.Remainder(
+                        standing: standing, amount: grams, of: nutrient),
                     bar: TodayGlance.Bar(eatenFraction: eaten, guideFraction: guide))
             }
 
-            private func macro(eatenGrams number: String) -> TodayGlance.Macro {
+            private func macro(eatenGrams grams: Int, of nutrient: Nutrient) -> TodayGlance.Macro {
                 TodayGlance.Macro(
-                    figure: EatenAgainstGuide.Remainder(lead: nil, number: number, unit: "g"),
+                    figure: EatenAgainstGuide.Remainder(
+                        standing: nil, amount: grams, of: nutrient),
                     bar: nil)
             }
         }

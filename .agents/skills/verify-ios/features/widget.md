@@ -4,8 +4,8 @@
 
 ## Sub-features
 
-- `widget-today-remaining` 目安までの残りの kcal と、P・F・C それぞれの棒と残りの g が出る
-- `widget-lock-screen` ロック画面に、残りの kcal と P・F・C の棒が、丸と横長に出る（丸は超えた日に「+」を付け、g は横長だけ）
+- `widget-today-remaining` 目安までの残りの kcal と、P・F・C それぞれの棒と残りの g が出る。「目安どおり」「届いた」「超過」の出方は、アプリの今日の残りと同じ
+- `widget-lock-screen` ロック画面に、残りの kcal と P・F・C の棒が、丸と横長に出る（丸は超えた日に「+」を付け、g は横長だけ。目安どおりの kcal は丸で、目安に届いた P・F・C の g は横長で、チェックの絵と食べた量になる）
 - `widget-eaten-without-goal` 目標を立てる前は、残りの代わりに食べた kcal と P・F・C の g が出て、棒は出ない
 - `widget-weight-unrecorded` 今日の体重がまだなら、体重計の絵と「未記録」が出る（ロック画面には出ない）
 - `widget-quick-start-weight` 中くらいの「体重」から体重の入力が開く

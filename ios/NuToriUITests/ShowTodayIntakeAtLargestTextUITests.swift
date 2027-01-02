@@ -34,6 +34,9 @@ final class ShowTodayIntakeAtLargestTextUITests: XCTestCase {
         let yesterday = app.buttons["day-row-2026-01-20"]
         XCTAssertTrue(waitUntilHittable(yesterday))
         XCTAssertLessThanOrEqual(yesterday.frame.maxY, app.buttons["today-intake"].frame.minY)
+        let average = app.descendants(matching: .any)["day-list-average"]
+        XCTAssertTrue(average.exists)
+        XCTAssertTrue(window.contains(average.frame))
         attachScreenshot(of: app, named: "いちばん大きな文字の過去の日の一覧")
     }
 

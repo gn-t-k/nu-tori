@@ -1019,9 +1019,11 @@ struct TimelineScreen: View {
             .accessibilityLabel("過去の日を閉じる")
             .accessibilityIdentifier("day-list-dismiss")
             .transition(.opacity)
-            DayListView(days: snapshot.pastDays) { send(.daySummaryRequested($0)) }
-                .transition(
-                    reduceMotion ? .opacity : .move(edge: .bottom).combined(with: .opacity))
+            DayListView(days: snapshot.pastDays, average: snapshot.recentDaysAverage) {
+                send(.daySummaryRequested($0))
+            }
+            .transition(
+                reduceMotion ? .opacity : .move(edge: .bottom).combined(with: .opacity))
         }
     }
 

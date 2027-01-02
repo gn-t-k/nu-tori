@@ -18,7 +18,8 @@ final class WriteTextWithUsualDishUITests: XCTestCase {
         suggestion.tap()
         let oyakodon = app.attachedUsualDish("親子丼")
         XCTAssertTrue(oyakodon.waitForExistence(timeout: 5))
-        XCTAssertTrue(waitUntil(intake, matches: "label CONTAINS %@", "送ると あと 113 kcal"))
+        XCTAssertTrue(
+            waitUntil(intake, matches: "label CONTAINS %@", "送ると 目安どおり 1,637 kcal"))
 
         app.composerField.typeText("ご飯は150g")
         XCTAssertTrue(waitUntil(app.composerField, matches: "value == %@", "ご飯は150g"))

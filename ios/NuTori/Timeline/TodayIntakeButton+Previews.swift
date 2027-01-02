@@ -16,10 +16,12 @@
         fileprivate enum Sample: CaseIterable {
             case noMeals
             case withinGuide
+            case metGuide
             case overGuide
             case withoutGuide
             case allPending
             case addingWithinGuide
+            case addingUpToGuide
             case addingOverGuide
             case addingWithoutGuide
             case addingWhilePending
@@ -33,14 +35,18 @@
                     .sample(of: .noMeals, againstGuide: true, addingDishCount: 0)
                 case .withinGuide:
                     .sample(of: .sample(mealCount: 2), againstGuide: true, addingDishCount: 0)
-                case .overGuide:
+                case .metGuide:
                     .sample(of: .sample(mealCount: 3), againstGuide: true, addingDishCount: 0)
+                case .overGuide:
+                    .sample(of: .sample(mealCount: 4), againstGuide: true, addingDishCount: 0)
                 case .withoutGuide:
                     .sample(of: .sample(mealCount: 2), againstGuide: false, addingDishCount: 0)
                 case .allPending:
                     .sample(of: .allPending, againstGuide: true, addingDishCount: 0)
                 case .addingWithinGuide:
                     .sample(of: .sample(mealCount: 1), againstGuide: true, addingDishCount: 1)
+                case .addingUpToGuide:
+                    .sample(of: .sample(mealCount: 2), againstGuide: true, addingDishCount: 1)
                 case .addingOverGuide:
                     .sample(of: .sample(mealCount: 2), againstGuide: true, addingDishCount: 2)
                 case .addingWithoutGuide:

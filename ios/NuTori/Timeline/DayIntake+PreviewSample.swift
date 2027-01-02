@@ -24,7 +24,8 @@
     extension DayFood {
         static func sample(mealCount: Int) -> DayFood {
             DayFood(
-                meals: [(7, 40), (12, 10), (19, 30)].prefix(mealCount).map { hour, minute in
+                meals: [(7, 40), (12, 10), (19, 30), (21, 0)].prefix(mealCount).map {
+                    hour, minute in
                     .sampleEstimated(.sample(on: .sampleToday, at: hour, minute))
                 })
         }

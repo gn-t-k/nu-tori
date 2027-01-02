@@ -10,6 +10,10 @@ public enum NutrientAmount: Hashable, Sendable {
         }
     }
 
+    var rounded: Int? {
+        value.map { Int($0.rounded()) }
+    }
+
     public var isLowerBound: Bool {
         switch self {
         case .atLeast: true

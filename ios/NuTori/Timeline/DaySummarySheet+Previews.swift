@@ -33,6 +33,7 @@
             case foodWithoutMacros
             case goalLosing
             case goalMaintaining
+            case goalMet
             case goalExceeded
             case goalAchieved
             case goalSetupAvailable
@@ -43,7 +44,7 @@
                     .foodPartlyPending, .foodAllPending, .foodUnavailable,
                     .foodUnavailableWithPending, .foodWithoutMacros, .goalSetupAvailable:
                     Self.beforeGoalTimeline
-                case .goalLosing, .goalExceeded: Self.goalTimeline(Self.losingGoal)
+                case .goalLosing, .goalMet, .goalExceeded: Self.goalTimeline(Self.losingGoal)
                 case .goalMaintaining: Self.goalTimeline(Self.maintainingGoal)
                 case .goalAchieved: Self.goalTimeline(Self.achievedGoal)
                 }
@@ -56,7 +57,7 @@
                         .foodEstimated, .foodPartlyPending, .foodAllPending, .foodUnavailable,
                         .foodUnavailableWithPending, .foodWithoutMacros, .goalSetupAvailable:
                         []
-                    case .goalLosing, .goalExceeded: [Self.losingGoal]
+                    case .goalLosing, .goalMet, .goalExceeded: [Self.losingGoal]
                     case .goalMaintaining: [Self.maintainingGoal]
                     case .goalAchieved: [Self.achievedGoal]
                     }
@@ -72,13 +73,13 @@
                 case .weighedOnce, .weighedSeveralTimes, .unrecorded, .firstDay, .foodEstimated,
                     .foodPartlyPending, .foodAllPending, .foodUnavailable,
                     .foodUnavailableWithPending, .foodWithoutMacros, .goalLosing, .goalMaintaining,
-                    .goalExceeded, .goalAchieved:
+                    .goalMet, .goalExceeded, .goalAchieved:
                     false
                 }
             }
 
             private static let losingGoal = Goal.sampleLosing(
-                startedOn: CalendarDay.sampleToday.advanced(by: -1))
+                startedOn: CalendarDay.sampleToday.advanced(by: -2))
             private static let maintainingGoal = Goal.sampleMaintaining(
                 startedOn: CalendarDay.sampleToday.advanced(by: -1))
             private static let achievedGoal = Goal(
@@ -93,16 +94,21 @@
                 deadlineConfirmation: nil, closure: nil)
 
             private static func goalTimeline(_ goal: Goal) -> Timeline {
-                let yesterday = CalendarDay.sampleToday.advanced(by: -1)
+                let yesterday = Self.day(of: .goalExceeded)
+                let dayBeforeYesterday = Self.day(of: .goalMet)
                 return Timeline.sample(
                     goalRecords: GoalRecords(
                         goals: [goal], dailyGuides: [.sample(for: goal)],
                         expenditureEstimates: [], weeklyReviews: [], weightTrend: nil,
                         weightRecords: weightRecords),
                     meals: [
+                        .sampleEstimated(.sample(on: dayBeforeYesterday, at: 7, 40)),
+                        .sampleEstimated(.sample(on: dayBeforeYesterday, at: 12, 10)),
+                        .sampleEstimated(.sample(on: dayBeforeYesterday, at: 19, 30)),
                         .sampleEstimated(.sample(on: yesterday, at: 7, 40)),
                         .sampleEstimated(.sample(on: yesterday, at: 12, 10)),
                         .sampleEstimated(.sample(on: yesterday, at: 19, 30)),
+                        .sampleEstimated(.sample(on: yesterday, at: 21, 0)),
                         .sampleEstimated(.sample(on: .sampleToday, at: 7, 40)),
                     ], firstDay: startedDay)
             }
@@ -175,6 +181,7 @@
                 case .foodUnavailableWithPending: startedDay.advanced(by: 7)
                 case .foodWithoutMacros: startedDay.advanced(by: 8)
                 case .goalLosing, .goalMaintaining, .goalAchieved: .sampleToday
+                case .goalMet: CalendarDay.sampleToday.advanced(by: -2)
                 case .goalExceeded: CalendarDay.sampleToday.advanced(by: -1)
                 }
             }

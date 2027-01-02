@@ -209,7 +209,7 @@ struct DaySummarySheet: View {
 
     private func foodSection(_ day: Timeline.Day) -> some View {
         let food = day.food
-        let dailyGuide = day.dailyGuide
+        let againstGuide = day.againstGuide
         let dayRing = day.ring
         let eatenKilocalories = food.eatenKilocalories
         let ring = DayRingView(
@@ -218,28 +218,24 @@ struct DaySummarySheet: View {
             background: Color(.secondarySystemGroupedBackground)
         )
         .overlay {
-            if let dailyGuide {
-                remainderCenter(
-                    EatenAgainstGuide(
-                        eaten: eatenKilocalories, guide: dailyGuide.energyKilocalories,
-                        of: .energyKcal))
+            if let againstGuide {
+                remainderCenter(againstGuide.energy.remainder)
             } else {
                 eatenCenter(eatenKilocalories)
             }
         }
         let facts = ViewThatFits(in: .horizontal) {
-            pfcFacts(figures: food.figures, dailyGuide: dailyGuide, layout: .valueBesideName)
-            pfcFacts(figures: food.figures, dailyGuide: dailyGuide, layout: .valueBelowName)
+            pfcFacts(figures: food.figures, againstGuide: againstGuide, layout: .valueBesideName)
+            pfcFacts(figures: food.figures, againstGuide: againstGuide, layout: .valueBelowName)
         }
         return Section {
             foodLayout {
                 VStack(spacing: 8) {
                     ring
-                    if let dailyGuide {
+                    if let energy = againstGuide?.energy {
                         Text(
                             NutritionText.amount(
-                                eatenKilocalories, of: .energyKcal,
-                                guide: dailyGuide.energyKilocalories)
+                                energy.eaten, of: energy.nutrient, guide: energy.guide)
                         )
                         .font(.footnote)
                         .foregroundStyle(.secondary)
@@ -270,9 +266,8 @@ struct DaySummarySheet: View {
         }
     }
 
-    private func remainderCenter(_ againstGuide: EatenAgainstGuide) -> some View {
-        let remainder = againstGuide.remainder
-        return VStack(spacing: 0) {
+    private func remainderCenter(_ remainder: EatenAgainstGuide.Remainder) -> some View {
+        VStack(spacing: 0) {
             if let lead = remainder.lead {
                 ringCenterCaption(lead)
             }
@@ -300,19 +295,22 @@ struct DaySummarySheet: View {
         case valueBelowName
     }
 
-    private func pfcFacts(figures: DayFood.Figures?, dailyGuide: DailyGuide?, layout: PFCFactLayout)
-        -> some View
-    {
+    private func pfcFacts(
+        figures: DayFood.Figures?, againstGuide: DayAgainstGuide?, layout: PFCFactLayout
+    ) -> some View {
         VStack(spacing: 8) {
             ForEach(PFC.allCases, id: \.self) { pfc in
-                pfcFact(pfc, figures: figures, dailyGuide: dailyGuide, layout: layout)
+                pfcFact(
+                    pfc, figures: figures, againstGuide: againstGuide.map(pfc.againstGuide(in:)),
+                    layout: layout)
             }
         }
     }
 
     @ViewBuilder
     private func pfcFact(
-        _ pfc: PFC, figures: DayFood.Figures?, dailyGuide: DailyGuide?, layout: PFCFactLayout
+        _ pfc: PFC, figures: DayFood.Figures?, againstGuide: EatenAgainstGuide?,
+        layout: PFCFactLayout
     ) -> some View {
         let name = HStack(alignment: .firstTextBaseline, spacing: 6) {
             pfc.key
@@ -320,17 +318,15 @@ struct DaySummarySheet: View {
                 .font(.footnote)
                 .foregroundStyle(.secondary)
         }
-        let eaten = figures?.totals[pfc.nutrient] ?? .unknown
-        let againstGuide = dailyGuide.map {
-            EatenAgainstGuide(eaten: eaten, guide: pfc.grams(in: $0), of: pfc.nutrient)
-        }
         let amount = Text(
-            dailyGuide.map {
-                NutritionText.amount(eaten, of: pfc.nutrient, guide: pfc.grams(in: $0))
-            } ?? NutritionText.amount(eaten, of: pfc.nutrient)
+            againstGuide.map {
+                NutritionText.amount($0.eaten, of: $0.nutrient, guide: $0.guide)
+            }
+                ?? NutritionText.amount(
+                    figures?.totals[pfc.nutrient] ?? .unknown, of: pfc.nutrient)
         )
         .font(.subheadline)
-        .fontWeight(againstGuide.map { $0.exceedsGuide ? .bold : .regular } ?? .semibold)
+        .fontWeight(againstGuide.map { $0.standing == .over ? .bold : .regular } ?? .semibold)
         .monospacedDigit()
         .contentTransition(.numericText())
         VStack(alignment: .leading, spacing: 4) {

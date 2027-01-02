@@ -24,9 +24,10 @@ public struct TodayGlance: Codable, Hashable, Sendable {
         let glance = { (day: CalendarDay) in
             Day(
                 hasWeightRecord: weightRecords.contains { $0.day == day },
-                food: DayFood(meals: meals.filter { $0.meal.day == day }),
-                dailyGuide: DailyGuideForDay(on: day, goals: goals, dailyGuides: dailyGuides)?
-                    .dailyGuide)
+                intake: DayIntake(
+                    food: DayFood(meals: meals.filter { $0.meal.day == day }),
+                    dailyGuide: DailyGuideForDay(
+                        on: day, goals: goals, dailyGuides: dailyGuides)?.dailyGuide))
         }
         day = today
         self.today = glance(today)
@@ -40,40 +41,51 @@ public struct TodayGlance: Codable, Hashable, Sendable {
     }
 
     public struct Day: Codable, Hashable, Sendable {
-        public let remainingKilocalories: Int?
-        public let eatenKilocalories: Int?
+        public let remainder: EatenAgainstGuide.Remainder
         public let hasWeightRecord: Bool
         public let macros: Macros?
 
         public static let empty = Day(
-            remainingKilocalories: nil, eatenKilocalories: nil, hasWeightRecord: false, macros: nil)
+            remainder: EatenAgainstGuide.Remainder(eatenWithoutGuide: .unknown, of: .energyKcal),
+            hasWeightRecord: false, macros: nil)
 
         public init(
-            remainingKilocalories: Int?, eatenKilocalories: Int?, hasWeightRecord: Bool,
-            macros: Macros?
+            remainder: EatenAgainstGuide.Remainder, hasWeightRecord: Bool, macros: Macros?
         ) {
-            self.remainingKilocalories = remainingKilocalories
-            self.eatenKilocalories = eatenKilocalories
+            self.remainder = remainder
             self.hasWeightRecord = hasWeightRecord
             self.macros = macros
         }
 
-        public var remainder: EatenAgainstGuide.Remainder {
-            EatenAgainstGuide.Remainder(
-                remaining: remainingKilocalories,
-                eaten: eatenKilocalories.map { .exactly(Double($0)) } ?? .unknown, of: .energyKcal)
+        init(hasWeightRecord: Bool, intake: DayIntake) {
+            self.init(
+                remainder: intake.remainder, hasWeightRecord: hasWeightRecord,
+                macros: Macros(intake.breakdown))
         }
 
-        init(hasWeightRecord: Bool, food: DayFood, dailyGuide: DailyGuide?) {
-            let eaten = food.eatenKilocalories
+        public init(from decoder: any Decoder) throws {
+            let container = try decoder.container(keyedBy: CodingKeys.self)
             self.init(
-                remainingKilocalories: dailyGuide.flatMap {
-                    EatenAgainstGuide(eaten: eaten, guide: $0.energyKilocalories, of: .energyKcal)
-                        .remaining
-                },
-                eatenKilocalories: dailyGuide == nil ? eaten.value.map { Int($0.rounded()) } : nil,
-                hasWeightRecord: hasWeightRecord,
-                macros: Macros(DayIntake(food: food, dailyGuide: dailyGuide).breakdown))
+                remainder: try container.decodeIfPresent(
+                    EatenAgainstGuide.Remainder.self, forKey: .remainder)
+                    ?? KilocaloriesBeforeRemainder(from: decoder).remainder,
+                hasWeightRecord: try container.decode(Bool.self, forKey: .hasWeightRecord),
+                macros: try container.decodeIfPresent(Macros.self, forKey: .macros))
+        }
+
+        private struct KilocaloriesBeforeRemainder: Decodable {
+            let remainingKilocalories: Int?
+            let eatenKilocalories: Int?
+
+            var remainder: EatenAgainstGuide.Remainder {
+                if let remainingKilocalories {
+                    return EatenAgainstGuide.Remainder(
+                        standing: remainingKilocalories < 0 ? .over : .below,
+                        amount: abs(remainingKilocalories), of: .energyKcal)
+                }
+                return EatenAgainstGuide.Remainder(
+                    standing: nil, amount: eatenKilocalories, isBound: false, of: .energyKcal)
+            }
         }
     }
 
@@ -121,8 +133,7 @@ public struct TodayGlance: Codable, Hashable, Sendable {
         init(eaten: NutrientTotals, of nutrient: Nutrient) {
             self.init(
                 figure: EatenAgainstGuide.Remainder(
-                    lead: nil, number: NutritionText.number(eaten[nutrient], of: nutrient),
-                    unit: NutritionText.unit(eaten[nutrient], of: nutrient)),
+                    eatenWithoutGuide: eaten[nutrient], of: nutrient),
                 bar: nil)
         }
     }
@@ -135,8 +146,6 @@ public struct TodayGlance: Codable, Hashable, Sendable {
             self.eatenFraction = eatenFraction
             self.guideFraction = guideFraction
         }
-
-        public var exceedsGuide: Bool { guideFraction != nil }
     }
 }
 

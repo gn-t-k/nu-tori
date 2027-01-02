@@ -247,8 +247,8 @@ struct TimelineSnapshotTests {
         @Test("今日の食事だけを、今日の目安から引くこと")
         func subtractsTodaysMeals() {
             #expect(
-                snapshot.todayIntake(adding: [])?.remainder
-                    == .init(lead: "あと", number: "1,250", unit: "kcal"))
+                snapshot.todayIntake(adding: [])?.remainder.text
+                    == "あと 1,250 kcal")
         }
 
         @Test("いつもの料理を足すと、足したあとの残りを添えること")
@@ -257,7 +257,7 @@ struct TimelineSnapshotTests {
                 adding: snapshot.usualDishCandidates.map(\.contents))?.addition
 
             #expect(addition?.kilocalories == .exactly(600))
-            #expect(addition?.remainder == .init(lead: "あと", number: "650", unit: "kcal"))
+            #expect(addition?.remainder.text == "あと 650 kcal")
         }
     }
 

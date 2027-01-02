@@ -146,9 +146,3 @@ extension DayIntake.Macros {
         .joined(separator: "、")
     }
 }
-
-extension EatenAgainstGuide.Remainder {
-    fileprivate var text: String {
-        [lead, number, unit].compactMap(\.self).joined(separator: " ")
-    }
-}

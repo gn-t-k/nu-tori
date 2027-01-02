@@ -3,29 +3,75 @@ import SwiftUI
 
 struct DayListView: View {
     let days: ArraySlice<Timeline.Day>
+    let average: RecentDaysAverage?
     let choose: (CalendarDay) -> Void
 
     var body: some View {
-        ScrollView {
-            LazyVStack(alignment: .leading, spacing: 0) {
-                ForEach(days, id: \.day) { day in
-                    if day.day.day == 1 || day.day == days.first?.day {
-                        monthHeading(day.day)
-                    }
-                    row(day)
-                }
+        VStack(spacing: 0) {
+            if let average {
+                averageView(average)
+                Divider()
             }
-            .padding(.vertical, 8)
-            .onGeometryChange(for: CGFloat.self, of: \.size.height) { contentHeight = $0 }
+            ScrollView {
+                LazyVStack(alignment: .leading, spacing: 0) {
+                    ForEach(days, id: \.day) { day in
+                        if day.day.day == 1 || day.day == days.first?.day {
+                            monthHeading(day.day)
+                        }
+                        row(day)
+                    }
+                }
+                .padding(.vertical, 8)
+                .onGeometryChange(for: CGFloat.self, of: \.size.height) { contentHeight = $0 }
+            }
+            .defaultScrollAnchor(.bottom)
+            .frame(maxHeight: min(maxHeight, contentHeight))
         }
-        .defaultScrollAnchor(.bottom)
-        .frame(maxHeight: min(maxHeight, contentHeight))
         .background(Color(.secondarySystemGroupedBackground))
         .clipShape(UnevenRoundedRectangle(topLeadingRadius: 20, topTrailingRadius: 20))
     }
 
     @State private var contentHeight = CGFloat.infinity
     @ScaledMetric(relativeTo: .subheadline) private var maxHeight: CGFloat = 6.5 * 52
+
+    private func averageView(_ average: RecentDaysAverage) -> some View {
+        VStack(alignment: .leading) {
+            Text(average.title)
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+            ViewThatFits(in: .horizontal) {
+                HStack(alignment: .firstTextBaseline) {
+                    averageFigures(average)
+                }
+                .lineLimit(1)
+                VStack(alignment: .leading) {
+                    averageFigures(average)
+                }
+                .fixedSize(horizontal: false, vertical: true)
+            }
+            .font(.subheadline)
+            .monospacedDigit()
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding()
+        // スクロールの外に置くので、いちばん大きな文字のままだと高さを取り、日の行が見えなくなる
+        .dynamicTypeSize(...DynamicTypeSize.accessibility2)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(
+            [average.title, average.kilocalories, average.comparison].compactMap(\.self)
+                .joined(separator: "、")
+        )
+        .accessibilityIdentifier("day-list-average")
+    }
+
+    @ViewBuilder private func averageFigures(_ average: RecentDaysAverage) -> some View {
+        Text(average.kilocalories)
+            .fontWeight(.semibold)
+        if let comparison = average.comparison {
+            Text(comparison)
+        }
+    }
 
     private func monthHeading(_ day: CalendarDay) -> some View {
         Text("\(day.month)月")

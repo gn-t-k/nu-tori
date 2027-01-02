@@ -452,7 +452,7 @@ describe("返事に渡す文脈の文", () => {
   test("目安を超えた日は、目安との差と、次の食事と、使える量の判断を書くこと", () => {
     const text = renderWithSituation({
       unrecordedSlots: ["朝"],
-      dayTotal: { energyKcal: 1700, protein: 90, fat: 45, carbohydrate: 200 },
+      dayTotal: { energyKcal: 1800, protein: 90, fat: 45, carbohydrate: 200 },
       guide: { energyKcal: 1600, protein: 100, fat: 45, carbohydrate: 210 },
       upcoming: {
         slots: ["夜"],
@@ -465,7 +465,7 @@ describe("返事に渡す文脈の文", () => {
       [
         "## 今日の状況（食事の振り返りと、次の食事のアドバイスに使う）",
         "朝は記録が無い（食べていないとは限らない）",
-        "1日の目安との差: カロリーは 100 kcal 超えている、たんぱく質はあと 10 g、脂質はあと 0 g、炭水化物はあと 10 g",
+        "1日の目安との差: カロリーは 200 kcal 超えている、たんぱく質はあと 10 g、脂質は 45 g 食べている、炭水化物はあと 10 g",
         "次の食事: 夜の食事（今日の残りは夜）",
         "このあとの食事に使える量: ふだんより少ない。軽めにするとちょうどよい。「ゆとり」「余裕」とは言わない",
         "",

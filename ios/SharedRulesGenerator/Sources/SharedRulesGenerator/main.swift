@@ -41,6 +41,14 @@ try renderPaceRules(
 )
 .write(to: output.appending(path: "PaceRules.swift"), atomically: true, encoding: .utf8)
 
+try renderDailyGuideBand(
+    JSONDecoder().decode(
+        DailyGuideBand.self,
+        from: Data(contentsOf: shared.appending(path: "daily-guide-band.json"))
+    )
+)
+.write(to: output.appending(path: "DailyGuideBand.swift"), atomically: true, encoding: .utf8)
+
 private struct Bounds: Decodable {
     let lowerBound: LowerBound
     let maximum: Double?
@@ -184,6 +192,26 @@ private func renderPaceRules(_ rules: PaceRules) -> String {
         public static let minimumWeightRecordDayCount = \(rules.minimumWeightRecordDayCount)
         /// 維持で、体重の傾向が収まっていればよい目標体重からの幅（±）
         public static let maintenanceBandKilograms = \(rules.maintenanceBandKg)
+    }
+
+    """
+}
+
+private struct DailyGuideBand: Decodable {
+    let bandPercent: Int
+    let minimumEnergyKcal: Int
+}
+
+private func renderDailyGuideBand(_ band: DailyGuideBand) -> String {
+    """
+    // shared/daily-guide-band.json から書き出した。直すときは JSON を直し、scripts/check ios --fix で書き出し直す
+
+    /// 食べた kcal を「目安どおり」とみなす、1日の目安のまわりの幅
+    public enum DailyGuideBand {
+        /// 1日の目安からの幅（±%、両端を含む）
+        public static let percent = \(band.bandPercent)
+        /// 1日の目安の下限。幅の下の端も、目安がこれより低い日を除いて、これを割らない
+        public static let minimumEnergyKilocalories = \(band.minimumEnergyKcal)
     }
 
     """

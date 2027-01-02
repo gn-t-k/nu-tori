@@ -155,10 +155,11 @@ describe("プラグインの道具", () => {
             total: riceBallNutrition,
             dailyGuide: { energy_kcal: 300 },
             remaining: { energy_kcal: -52 },
+            standing: { energy_kcal: "over" },
           },
         },
       });
-      expect(recorded.text).toContain("（負の値は、目安を超えた分）");
+      expect(recorded.text).toContain("目安との差: カロリーは 52 kcal 超えている、");
     });
 
     test("アプリに、推定済みの食事として届くこと", async () => {
@@ -266,6 +267,7 @@ describe("プラグインの道具", () => {
         meals: [{ mealId, dishes: null, total: null }],
         total: null,
         remaining: null,
+        standing: null,
       });
       expect(today.text).toContain("栄養の分からない食事（推定中など）があるので、まだ出せない");
     });
@@ -528,6 +530,12 @@ describe("プラグインの道具", () => {
         expect((await callTool("get_today")).structuredContent).toMatchObject({
           dailyGuide: standard.dailyGuide,
           remaining: standard.dailyGuide,
+          standing: {
+            energy_kcal: "below",
+            protein_g: "below",
+            fat_g: "below",
+            carbohydrate_g: "below",
+          },
           goal: {
             direction: "lose",
             targetWeightKilograms: standard.targetWeightKilograms,

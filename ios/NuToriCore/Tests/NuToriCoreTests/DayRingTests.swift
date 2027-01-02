@@ -31,22 +31,23 @@ struct DayRingTests {
             #expect(!ring.exceedsDailyGuide)
         }
 
-        @Test("目安を超えたら、一周で止めて、超えた印を付けること")
+        @Test("目安の幅を超えたら、一周で止めて、超えた印を付けること")
         func stopsAtFullCircleWhenExceeded() throws {
             let ring = DayRing(
-                hasWeightRecord: false, food: try DayRingTests.food(kilocalories: 2000),
+                hasWeightRecord: false, food: try DayRingTests.food(kilocalories: 2036),
                 dailyGuide: DayRingTests.guide)
 
             #expect(ring.arcs == DayRing.Arcs(protein: 0.2, fat: 0.45, carbohydrate: 0.35))
             #expect(ring.exceedsDailyGuide)
         }
 
-        @Test("目安ちょうどでは、超えた印を付けないこと")
-        func doesNotMarkExactGuide() throws {
+        @Test("目安より多くても幅の中なら、一周で止めて、超えた印を付けないこと")
+        func doesNotMarkWithinBand() throws {
             let ring = DayRing(
-                hasWeightRecord: false, food: try DayRingTests.food(kilocalories: 1850),
+                hasWeightRecord: false, food: try DayRingTests.food(kilocalories: 2035),
                 dailyGuide: DayRingTests.guide)
 
+            #expect(ring.arcs == DayRing.Arcs(protein: 0.2, fat: 0.45, carbohydrate: 0.35))
             #expect(!ring.exceedsDailyGuide)
         }
     }

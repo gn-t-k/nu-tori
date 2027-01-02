@@ -1,7 +1,7 @@
 import { match } from "ts-pattern";
 import nutrientUnits from "../../../../../shared/nutrients.json";
 import { addDays } from "../../../domain/add-days";
-import type { UpcomingAllowance } from "../../../day-situation/domain";
+import { describeGuideGap, type UpcomingAllowance } from "../../../day-situation/domain";
 import type { Pace } from "../../../goal/domain/compute-pace";
 import type { CorrectableMeal, CorrectableQuantity, MealRemoval } from "../correctable-meal";
 import { formatDishNames } from "../format-dish-names";
@@ -189,7 +189,15 @@ const renderDaySituation = ({
 }: ReplyContextDaySituation): string[] => [
   "## 今日の状況（食事の振り返りと、次の食事のアドバイスに使う）",
   ...unrecordedSlots.map((slot) => `${slot}は記録が無い（食べていないとは限らない）`),
-  ...(guide === undefined ? [] : [`1日の目安との差: ${renderGuideGap(dayTotal, guide)}`]),
+  ...(guide === undefined
+    ? []
+    : [
+        `1日の目安との差: ${
+          dayTotal === undefined
+            ? "栄養の分からない食事があるので、出せない"
+            : describeGuideGap({ eaten: dayTotal, guide })
+        }`,
+      ]),
   slots.length === 0
     ? "次の食事: 明日の朝食（今日は夜の食事まで済んでいる）"
     : `次の食事: ${slots[0]}の食事（今日の残りは${slots.join("と")}）`,
@@ -197,24 +205,6 @@ const renderDaySituation = ({
     ? []
     : [`このあとの食事に使える量: ${allowanceTexts[energy.allowance]}`]),
 ];
-
-const renderGuideGap = (
-  dayTotal: ReplyContextDaySituation["dayTotal"],
-  guide: NonNullable<ReplyContextDaySituation["guide"]>,
-): string =>
-  dayTotal === undefined
-    ? "栄養の分からない食事があるので、出せない"
-    : [
-        formatRemaining("カロリー", guide.energyKcal - dayTotal.energyKcal, "kcal"),
-        formatRemaining("たんぱく質", guide.protein - dayTotal.protein, "g"),
-        formatRemaining("脂質", guide.fat - dayTotal.fat, "g"),
-        formatRemaining("炭水化物", guide.carbohydrate - dayTotal.carbohydrate, "g"),
-      ].join("、");
-
-const formatRemaining = (label: string, remaining: number, unit: string): string =>
-  remaining < 0
-    ? `${label}は ${-remaining} ${unit} 超えている`
-    : `${label}はあと ${remaining} ${unit}`;
 
 const allowanceTexts: Record<UpcomingAllowance, string> = {
   less_than_usual: "ふだんより少ない。軽めにするとちょうどよい。「ゆとり」「余裕」とは言わない",

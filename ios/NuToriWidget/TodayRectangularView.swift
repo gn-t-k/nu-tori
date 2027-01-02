@@ -40,9 +40,8 @@ struct TodayRectangularView: View {
     }
 
     private func text(of pfc: PFC, _ macro: TodayGlance.Macro) -> Text {
-        let sign = macro.bar?.exceedsGuide == true ? "+" : ""
         let unit = macro.bar == nil ? " \(pfc.nutrient.unit)" : ""
-        return Text(
-            "\(pfc.letter) \(Text(sign + macro.figure.number + unit).fontWeight(.semibold))")
+        let figure = Text("\(macro.figure.numberWithoutLead)\(unit)").fontWeight(.semibold)
+        return Text("\(pfc.letter) \(figure)")
     }
 }
