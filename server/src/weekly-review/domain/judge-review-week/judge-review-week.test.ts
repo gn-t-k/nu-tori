@@ -88,6 +88,9 @@ const wholeChangeOfTwoWeeks = () => ({
   weightChangeDayCount: 12,
 });
 
+const judgeWithRest = (startedOn: string, resumesOn: string) =>
+  judgeReviewWeek({ ...reviewableInputs(), rests: [{ startedOn, resumesOn }] });
+
 describe("見直す週の判定", () => {
   describe("記録がそろった週のとき", () => {
     let judged: ReviewWeekJudgement;
@@ -147,42 +150,30 @@ describe("見直す週の判定", () => {
   });
 
   describe("目標を休んだとき", () => {
-    test.for([
-      {
-        name: "休みが見直す月曜の前の日に始まった",
-        startedOn: "2026-10-18",
-        resumesOn: "2026-10-25",
-      },
-      {
-        name: "休みの最後の日が見直す月曜の14日前",
-        startedOn: "2026-09-29",
-        resumesOn: "2026-10-06",
-      },
-    ])("$name とき、休みで見送ること", ({ startedOn, resumesOn }) => {
-      expect(judgeReviewWeek({ ...reviewableInputs(), rests: [{ startedOn, resumesOn }] })).toEqual(
-        {
-          type: "deferred",
-          reason: "goal_rest",
-        },
-      );
+    test("休みが見直す月曜の前の日に始まったら、見送ること", () => {
+      expect(judgeWithRest("2026-10-18", "2026-10-25")).toEqual({
+        type: "deferred",
+        reason: "goal_rest",
+      });
     });
 
-    test.for([
-      { name: "休みが見直す月曜に始まった", startedOn: "2026-10-19", resumesOn: "2026-10-26" },
-      {
-        name: "休みの最後の日が見直す月曜の15日前",
-        startedOn: "2026-09-28",
-        resumesOn: "2026-10-05",
-      },
-      {
-        name: "始めた日に終えた0日の休みだけがある",
-        startedOn: "2026-10-14",
-        resumesOn: "2026-10-14",
-      },
-    ])("$name とき、見送らないこと", ({ startedOn, resumesOn }) => {
-      expect(
-        judgeReviewWeek({ ...reviewableInputs(), rests: [{ startedOn, resumesOn }] }).type,
-      ).toBe("reviewable");
+    test("休みの最後の日が見直す月曜の14日前なら、見送ること", () => {
+      expect(judgeWithRest("2026-09-29", "2026-10-06")).toEqual({
+        type: "deferred",
+        reason: "goal_rest",
+      });
+    });
+
+    test("休みの最後の日が見直す月曜の15日前なら、見送らないこと", () => {
+      expect(judgeWithRest("2026-09-28", "2026-10-05").type).toBe("reviewable");
+    });
+
+    test("休みが見直す月曜に始まったら、見送らないこと", () => {
+      expect(judgeWithRest("2026-10-19", "2026-10-26").type).toBe("reviewable");
+    });
+
+    test("始めた日に終えた0日の休みだけなら、見送らないこと", () => {
+      expect(judgeWithRest("2026-10-14", "2026-10-14").type).toBe("reviewable");
     });
   });
 

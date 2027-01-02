@@ -24,7 +24,7 @@ import {
   toGoalChange,
   toGoalEaseOptionsResponse,
   toGoalRestStartResponse,
-} from "./goal-ease-schema";
+} from "./goal-ease-options-schema";
 import { goalSetupPreviewSchema } from "./goal-setup-preview-schema";
 import { goalSetupSituationSchema, toGoalSetupSituation } from "./goal-setup-situation-schema";
 import { rejectUnreadableJsonBody } from "./reject-unreadable-json-body";

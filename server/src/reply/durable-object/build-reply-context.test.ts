@@ -1007,46 +1007,49 @@ describe("返事に渡す文脈の組み立て", () => {
       });
     });
 
-    test.for([
-      { day: "2026-10-18", restResumesOn: "2026-10-19", energyKcal: 2350 },
-      { day: "2026-10-19", restResumesOn: undefined, energyKcal: 2000 },
-    ])(
-      "1週間の休みのとき、$day の目安を $energyKcal kcal、戻る日を $restResumesOn とし、期限を休む日数だけ延ばすこと",
-      async ({ day, restResumesOn, energyKcal }) => {
-        const sentAt = `${day}T03:00:00Z`;
+    describe("1週間の休みのとき", () => {
+      let contextOn: (day: string) => Promise<ReplyContext>;
+      beforeEach(() => {
+        const rest = {
+          id: build.id(30),
+          startedOn: "2026-10-12",
+          resumesOn: "2026-10-19",
+          dailyGuide: { energyKcal: 2350, proteinG: 105, fatG: 65, carbohydrateG: 336 },
+        };
         const goals = goalRecords.goals.map((goal) =>
-          goal.closure === undefined
-            ? {
-                ...goal,
-                rests: [
-                  {
-                    id: build.id(30),
-                    startedOn: "2026-10-12",
-                    resumesOn: "2026-10-19",
-                    dailyGuide: {
-                      energyKcal: 2350,
-                      proteinG: 105,
-                      fatG: 65,
-                      carbohydrateG: 336,
-                    },
-                  },
-                ],
-              }
-            : goal,
+          goal.closure === undefined ? { ...goal, rests: [rest] } : goal,
         );
-        const context = await buildReplyContextInAccount(
-          build.records({ sentText: build.sentText(1, sentAt), ...goalRecords, goals }),
-          replyAlarmAt(sentAt),
-        );
+        contextOn = (day) =>
+          buildReplyContextInAccount(
+            build.records({
+              sentText: build.sentText(1, `${day}T03:00:00Z`),
+              ...goalRecords,
+              goals,
+            }),
+            replyAlarmAt(`${day}T03:00:00Z`),
+          );
+      });
 
-        expect(context.structuredValues.goal).toMatchObject({
+      test("休みの最後の日は、体重を保つ量の目安と、戻る日と、延びた期限を入れること", async () => {
+        const { goal, daySituation } = (await contextOn("2026-10-18")).structuredValues;
+        expect(goal).toMatchObject({
           deadlineOn: "2027-02-08",
-          restResumesOn,
-          dailyGuide: { energyKcal },
+          restResumesOn: "2026-10-19",
+          dailyGuide: { energyKcal: 2350 },
         });
-        expect(context.structuredValues.daySituation?.guide?.energyKcal).toBe(energyKcal);
-      },
-    );
+        expect(daySituation?.guide?.energyKcal).toBe(2350);
+      });
+
+      test("戻る日からは、休む前の目安を入れ、期限は延びたままにすること", async () => {
+        const { goal, daySituation } = (await contextOn("2026-10-19")).structuredValues;
+        expect(goal).toMatchObject({
+          deadlineOn: "2027-02-08",
+          restResumesOn: undefined,
+          dailyGuide: { energyKcal: 2000 },
+        });
+        expect(daySituation?.guide?.energyKcal).toBe(2000);
+      });
+    });
 
     describe("立て直す前の日の文章のとき", () => {
       let context: ReplyContext;

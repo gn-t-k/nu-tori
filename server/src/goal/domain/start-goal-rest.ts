@@ -2,7 +2,8 @@ import { R } from "@praha/byethrow";
 import { isSameDailyGuideAmounts } from "../../daily-guide/domain/is-same-daily-guide-amounts";
 import type { DailyGuideAmounts } from "../../daily-guide/domain/daily-guide-amounts";
 import type { RecordChangeWriter } from "../../domain/record-change-writer";
-import { generateRecordId } from "../../domain/record-id";
+import { generateRecordId, type RecordId } from "../../domain/record-id";
+import type { RecordKindStores } from "../../domain/record-kind-stores";
 import type { UsageEvent } from "../../domain/usage-event";
 import type { Goal } from "./goal";
 import { type GoalEaseOptions, offerGoalEase } from "./goal-ease";
@@ -56,12 +57,8 @@ export const startGoalRest = (
           timeZone: request.timeZone,
         });
         addChange({ recordType: "goal", recordId: currentGoal.id });
-        const goal = stores.goal.findByRest(id);
-        if (goal === undefined) {
-          throw new Error("書いた休みの目標が読めない");
-        }
         return {
-          answer: { status: "decided", goal },
+          answer: { status: "decided", goal: getGoalOfRest(stores, id) },
           usageEvents: [
             {
               name: "goal_rest_started",
@@ -91,3 +88,11 @@ const findShownRest = (
           isSameDailyGuideAmounts(dailyGuide, request.shown.dailyGuide),
       )
     : undefined;
+
+const getGoalOfRest = (stores: Pick<RecordKindStores, "goal">, restId: RecordId): Goal => {
+  const goal = stores.goal.findByRest(restId);
+  if (goal === undefined) {
+    throw new Error("書いた休みの目標が読めない");
+  }
+  return goal;
+};

@@ -3,6 +3,7 @@ import { match } from "ts-pattern";
 import { computeDailyGuide } from "../../../daily-guide/domain/compute-daily-guide";
 import type { DailyGuideAmounts } from "../../../daily-guide/domain/daily-guide-amounts";
 import { addDays } from "../../../domain/add-days";
+import type { RecordId } from "../../../domain/record-id";
 import type { RecordKindStores } from "../../../domain/record-kind-stores";
 import { offerWeightChange } from "../goal-offer";
 import { type GoalRestLength, goalRestLengths } from "../goal-rest";
@@ -50,15 +51,11 @@ export const offerGoalEase = (
         return R.succeed({ startedOn, currentGoal: undefined, rests: [], slowerPace: undefined });
       }
       const { goal, direction, deadlineOn, canRest } = easable;
-      const dailyGuide = stores.dailyGuide.findLatestOfGoalBefore(goal.id, addDays(startedOn, 1));
-      if (dailyGuide === undefined) {
-        throw new Error("今の目標に、当たっている1日の目安が無い");
-      }
       const currentGoal = {
         direction,
         targetWeightKg: goal.targetWeightKg,
         deadlineOn,
-        dailyGuide: toAmounts(dailyGuide),
+        dailyGuide: getCurrentDailyGuide(stores, goal.id, startedOn),
       };
       return R.pipe(
         offerSlowerPace(basis, currentGoal),
@@ -73,6 +70,18 @@ export const offerGoalEase = (
       );
     }),
   );
+
+const getCurrentDailyGuide = (
+  stores: Pick<RecordKindStores, "dailyGuide">,
+  goalId: RecordId,
+  today: string,
+): DailyGuideAmounts => {
+  const dailyGuide = stores.dailyGuide.findLatestOfGoalBefore(goalId, addDays(today, 1));
+  if (dailyGuide === undefined) {
+    throw new Error("今の目標に、当たっている1日の目安が無い");
+  }
+  return toAmounts(dailyGuide);
+};
 
 const offerRests = (
   { goal, deadlineOn }: EasableGoal,

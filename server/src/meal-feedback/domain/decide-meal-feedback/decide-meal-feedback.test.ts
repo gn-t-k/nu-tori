@@ -1,4 +1,4 @@
-import { describe, expect, test } from "vitest";
+import { beforeEach, describe, expect, test } from "vitest";
 import type { DaySituationSourceMeal } from "../../../day-situation/domain";
 import { addDays } from "../../../domain/add-days";
 import { decideMealFeedback } from "./index";
@@ -65,24 +65,32 @@ describe("食後のひとことを決める", () => {
       });
     });
 
-    test("前の日は、その日の1日の目安と比べること", () => {
-      const restGuide = { energyKcal: 2200, protein: 110, fat: 55, carbohydrate: 316 };
-      const decided = decide(
-        [
-          kcalMeal("2026-10-14", "19:30", 2200),
-          kcalMeal("2026-10-15", "19:30", 2200),
-          kcalMeal(today, "19:30", 1900),
-        ],
-        { pastDailyGuides: new Map([["2026-10-15", restGuide]]) },
-      );
+    describe("昨日だけ、1日の目安が今日より多かったとき", () => {
+      let decided: ReturnType<typeof decide>;
+      beforeEach(() => {
+        decided = decide(
+          [
+            kcalMeal("2026-10-14", "19:30", 2200),
+            kcalMeal("2026-10-15", "19:30", 2200),
+            kcalMeal(today, "19:30", 1900),
+          ],
+          {
+            pastDailyGuides: new Map([
+              ["2026-10-15", { energyKcal: 2200, protein: 110, fat: 55, carbohydrate: 316 }],
+            ]),
+          },
+        );
+      });
 
-      expect(decided?.recentDaysNewestFirst.map(({ guide }) => guide?.energyKcal)).toEqual([
-        2200, 1900,
-      ]);
-      expect(decided?.energyOverGuide).toEqual({
-        isOverToday: false,
-        dayCount: 1,
-        consecutiveDayCount: 0,
+      test("昨日の量を、昨日の目安と比べること", () => {
+        expect(decided?.recentDaysNewestFirst.map(({ guide }) => guide?.energyKcal)).toEqual([
+          2200, 1900,
+        ]);
+        expect(decided?.energyOverGuide).toEqual({
+          isOverToday: false,
+          dayCount: 1,
+          consecutiveDayCount: 0,
+        });
       });
     });
 

@@ -20,7 +20,8 @@ import { signInTestAccount } from "../testing";
 import { postGoalSetup } from "./testing/post-goal-setup";
 import { recordDailyWeights } from "./testing/record-daily-weights";
 
-type Change = { kind: string; recordId: string; record: Record<string, unknown> };
+type GoalRecord = Record<string, unknown> & { rests?: Rest[] };
+type Change = { kind: string; recordId: string; record: GoalRecord };
 type RestOption = {
   days: number;
   resumesOn: string;
@@ -44,6 +45,14 @@ type Rest = { id: string; startedOn: string; resumesOn: string };
 const ordinaryGuide = { energyKcal: 2000, proteinG: 105, fatG: 55, carbohydrateG: 270 };
 const restGuide = { energyKcal: 2400, proteinG: 105, fatG: 65, carbohydrateG: 350 };
 
+const findRest = (goal: GoalRecord | undefined): Rest => {
+  const rest = goal?.rests?.at(-1);
+  if (rest === undefined) {
+    throw new Error("目標に休みが無い");
+  }
+  return rest;
+};
+
 describe("きついときに、目標を休むかペースをゆるめる要求", () => {
   let accountId: string;
   let sessionToken: string;
@@ -53,7 +62,7 @@ describe("きついときに、目標を休むかペースをゆるめる要求"
   let readOptions: () => Promise<EaseOptions>;
   let startRest: (days: 7 | 14, overrides?: Record<string, unknown>) => Promise<Response>;
   let endRest: (restId: string) => Promise<Response>;
-  let pullGoal: () => Promise<Record<string, unknown> | undefined>;
+  let pullGoal: () => Promise<GoalRecord | undefined>;
   let countRestRows: () => Promise<unknown>;
   beforeEach(async () => {
     mockAppleKeysEndpointOk();
@@ -128,14 +137,6 @@ describe("きついときに、目標を休むかペースをゆるめる要求"
         "SELECT (SELECT count(*) FROM goal_rests) AS rests, (SELECT count(*) FROM goal_rest_endings) AS endings",
       );
   });
-
-  const findRest = (goal: Record<string, unknown> | undefined): Rest => {
-    const rest = (goal?.["rests"] as Rest[] | undefined)?.at(-1);
-    if (rest === undefined) {
-      throw new Error("目標に休みが無い");
-    }
-    return rest;
-  };
 
   describe("期限まで90日の減量の目標を決めた日", () => {
     let goal: Change | undefined;
@@ -323,31 +324,38 @@ describe("きついときに、目標を休むかペースをゆるめる要求"
       });
     });
 
-    test.for([
-      {
-        name: "始める日",
-        override: () => ({ startedOn: addDays(monday, 1) }),
-      },
-      {
-        name: "1日の目安",
-        override: () => ({
+    describe("見せていた値が違うとき", () => {
+      let options: EaseOptions;
+      let restsBefore: unknown;
+      beforeEach(async () => {
+        options = await readOptions();
+        restsBefore = await countRestRows();
+      });
+
+      test("始める日が違えば、始めずに選べるものを返すこと", async () => {
+        const response = await startRest(7, { startedOn: addDays(monday, 1) });
+        expect(await response.json()).toEqual({ status: "recalculated", options });
+        expect(await countRestRows()).toEqual(restsBefore);
+      });
+
+      test("1日の目安が違えば、始めずに選べるものを返すこと", async () => {
+        const response = await startRest(7, {
           shown: {
             deadlineOn: addDays(monday, 97),
             dailyGuide: { ...restGuide, energyKcal: 2350 },
           },
-        }),
-      },
-      {
-        name: "期限",
-        override: () => ({
+        });
+        expect(await response.json()).toEqual({ status: "recalculated", options });
+        expect(await countRestRows()).toEqual(restsBefore);
+      });
+
+      test("期限が違えば、始めずに選べるものを返すこと", async () => {
+        const response = await startRest(7, {
           shown: { deadlineOn: addDays(monday, 96), dailyGuide: restGuide },
-        }),
-      },
-    ])("見せていた$nameが違うと、始めずに選べるものを返すこと", async ({ override }) => {
-      const options = await readOptions();
-      const started = await (await startRest(7, override())).json<RestStart>();
-      expect(started).toEqual({ status: "recalculated", options });
-      expect(await countRestRows()).toEqual([{ rests: 0, endings: 0 }]);
+        });
+        expect(await response.json()).toEqual({ status: "recalculated", options });
+        expect(await countRestRows()).toEqual(restsBefore);
+      });
     });
 
     test("達成したあとは、選べるものが無く、休みを始められないこと", async () => {
@@ -361,22 +369,17 @@ describe("きついときに、目標を休むかペースをゆるめる要求"
       expect(await countRestRows()).toEqual([{ rests: 0, endings: 0 }]);
     });
 
-    test.for([
-      { daysToDeadline: 14, restDays: [7, 14] },
-      { daysToDeadline: 13, restDays: [] },
-    ])(
-      "期限まで $daysToDeadline 日なら、選べる休みが $restDays であること",
-      async ({ daysToDeadline, restDays }) => {
-        moveTo(addDays(monday, 90 - daysToDeadline));
-        const { currentGoal, rests } = await readOptions();
-        expect({ hasGoal: currentGoal !== undefined, days: rests.map(({ days }) => days) }).toEqual(
-          {
-            hasGoal: true,
-            days: restDays,
-          },
-        );
-      },
-    );
+    test("期限まで14日なら、休みを選べること", async () => {
+      moveTo(addDays(monday, 76));
+      expect((await readOptions()).rests.map(({ days }) => days)).toEqual([7, 14]);
+    });
+
+    test("期限まで13日なら、今の目標は答え、休みは選べないこと", async () => {
+      moveTo(addDays(monday, 77));
+      const { currentGoal, rests } = await readOptions();
+      expect(currentGoal).toBeDefined();
+      expect(rests).toEqual([]);
+    });
 
     test("期限まで13日では、休みを始められないこと", async () => {
       moveTo(addDays(monday, 77));
@@ -391,35 +394,57 @@ describe("きついときに、目標を休むかペースをゆるめる要求"
       expect(await readOptions()).toEqual({ startedOn: addDays(monday, 90), rests: [] });
     });
 
-    test.for([7, 14] as const)(
-      "月曜に %i 日の休みを始めると、休みの週と終わって1週間の月曜は見直しを見送り、その次の月曜に見直すこと",
-      async (days) => {
-        await startRest(days);
-        const recordedDays = Array.from({ length: days + 14 }, (_, index) =>
-          addDays(monday, index),
-        );
-        await recordDailyWeights(sessionToken, recordedDays, 70);
-        await recordMealEnergies(accountId, recordedDays, 2400);
-        moveTo(addDays(monday, days + 14));
-        await pullSyncChanges(sessionToken);
+    describe("月曜に休みを始め、体重と食事を記録し続けたとき", () => {
+      let restUntilReview: (days: 7 | 14) => Promise<void>;
+      let readReviews: () => Promise<unknown>;
+      let readGuideDays: () => Promise<unknown>;
+      beforeEach(() => {
+        restUntilReview = async (days) => {
+          await startRest(days);
+          const recordedDays = Array.from({ length: days + 14 }, (_, index) =>
+            addDays(monday, index),
+          );
+          await recordDailyWeights(sessionToken, recordedDays, 70);
+          await recordMealEnergies(accountId, recordedDays, 2400);
+          moveTo(addDays(monday, days + 14));
+          await pullSyncChanges(sessionToken);
+        };
+        readReviews = async () =>
+          readRows(
+            accountId,
+            "SELECT w.effective_on, d.reason FROM weekly_reviews w LEFT JOIN deferred_weekly_reviews d ON d.weekly_review_id = w.id ORDER BY w.effective_on",
+          );
+        readGuideDays = async () =>
+          readRows(accountId, "SELECT effective_on FROM daily_guides ORDER BY effective_on");
+      });
 
-        const reviews = await readRows(
-          accountId,
-          "SELECT w.effective_on, d.reason FROM weekly_reviews w LEFT JOIN deferred_weekly_reviews d ON d.weekly_review_id = w.id ORDER BY w.effective_on",
-        );
-        const restedMondays = Array.from({ length: days / 7 + 1 }, (_, index) => ({
-          effective_on: addDays(monday, (index + 1) * 7),
-          reason: "goal_rest",
-        }));
-        expect(reviews).toEqual([
-          ...restedMondays,
-          { effective_on: addDays(monday, days + 14), reason: null },
+      test("1週間の休みなら、休みの週と終わって1週間の月曜は見送り、その次の月曜に見直すこと", async () => {
+        await restUntilReview(7);
+        expect(await readReviews()).toEqual([
+          { effective_on: addDays(monday, 7), reason: "goal_rest" },
+          { effective_on: addDays(monday, 14), reason: "goal_rest" },
+          { effective_on: addDays(monday, 21), reason: null },
         ]);
-        expect(
-          await readRows(accountId, "SELECT effective_on FROM daily_guides ORDER BY effective_on"),
-        ).toEqual([{ effective_on: monday }, { effective_on: addDays(monday, days + 14) }]);
-      },
-    );
+        expect(await readGuideDays()).toEqual([
+          { effective_on: monday },
+          { effective_on: addDays(monday, 21) },
+        ]);
+      });
+
+      test("2週間の休みなら、3回の月曜を見送り、その次の月曜に見直すこと", async () => {
+        await restUntilReview(14);
+        expect(await readReviews()).toEqual([
+          { effective_on: addDays(monday, 7), reason: "goal_rest" },
+          { effective_on: addDays(monday, 14), reason: "goal_rest" },
+          { effective_on: addDays(monday, 21), reason: "goal_rest" },
+          { effective_on: addDays(monday, 28), reason: null },
+        ]);
+        expect(await readGuideDays()).toEqual([
+          { effective_on: monday },
+          { effective_on: addDays(monday, 28) },
+        ]);
+      });
+    });
 
     describe("利用状況を送る設定のとき", () => {
       let fetchSpy: ReturnType<typeof mockPostHogCaptureEndpointOk>;
@@ -481,32 +506,43 @@ describe("きついときに、目標を休むかペースをゆるめる要求"
       expect(await readOptions()).toEqual({ startedOn: monday, rests: [] });
     });
 
-    test("知らない休みを終えようとすると、rest_not_found で断ること", async () => {
-      mockCaptureExceptionOk();
-      const response = await endRest(generateRecordId());
-      expect({ status: response.status, body: await response.json() }).toEqual({
-        status: 422,
-        body: { code: "rest_not_found" },
+    describe("断る要求のとき", () => {
+      beforeEach(() => {
+        mockCaptureExceptionOk();
+      });
+
+      test("知らない休みを終えようとすると、rest_not_found で断ること", async () => {
+        const response = await endRest(generateRecordId());
+        expect({ status: response.status, body: await response.json() }).toEqual({
+          status: 422,
+          body: { code: "rest_not_found" },
+        });
+      });
+
+      test("選べるものを尋ねるタイムゾーンが IANA 名でなければ、断ること", async () => {
+        const response = await postGoalSetup(sessionToken, "ease-options", { timeZone: "東京" });
+        expect({ status: response.status, body: await response.json() }).toEqual({
+          status: 422,
+          body: { code: "invalid_time_zone" },
+        });
+      });
+
+      test("休みを終えるタイムゾーンが IANA 名でなければ、断ること", async () => {
+        const response = await postGoalSetup(sessionToken, "rest-endings", {
+          restId: generateRecordId(),
+          timeZone: "東京",
+        });
+        expect({ status: response.status, body: await response.json() }).toEqual({
+          status: 422,
+          body: { code: "invalid_time_zone" },
+        });
       });
     });
 
-    test.for([
-      { path: "ease-options" as const, body: {} },
-      { path: "rest-endings" as const, body: { restId: generateRecordId() } },
-    ])("IANA 名でないタイムゾーンの $path を断ること", async ({ path, body }) => {
-      mockCaptureExceptionOk();
-      const response = await postGoalSetup(sessionToken, path, { ...body, timeZone: "東京" });
-      expect({ status: response.status, body: await response.json() }).toEqual({
-        status: 422,
-        body: { code: "invalid_time_zone" },
-      });
+    test("セッションの無い要求を、どれも 401 で断ること", async () => {
+      expect((await postGoalSetup(undefined, "ease-options", {})).status).toBe(401);
+      expect((await postGoalSetup(undefined, "rests", {})).status).toBe(401);
+      expect((await postGoalSetup(undefined, "rest-endings", {})).status).toBe(401);
     });
-
-    test.for(["ease-options", "rests", "rest-endings"] as const)(
-      "セッションの無い %s を 401 で断ること",
-      async (path) => {
-        expect((await postGoalSetup(undefined, path, {})).status).toBe(401);
-      },
-    );
   });
 });
