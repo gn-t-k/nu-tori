@@ -5,6 +5,14 @@ public enum MealSlot: String, Hashable, Sendable, CaseIterable {
     case lunch
     case dinner
 
+    public init?(at time: ClockTime) {
+        let minute = time.hour * 60 + time.minute
+        guard let slot = Self.allCases.first(where: { $0.minutesOfDay.contains(minute) }) else {
+            return nil
+        }
+        self = slot
+    }
+
     public var name: String {
         switch self {
         case .breakfast: "朝ごはん"

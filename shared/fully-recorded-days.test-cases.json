@@ -1,0 +1,2011 @@
+[
+  {
+    "name": "記録のある日が無い",
+    "firstDay": "2026-10-13",
+    "lastDay": "2026-10-26",
+    "days": [],
+    "missingMealAnswers": {},
+    "expected": []
+  },
+  {
+    "name": "記録のある日が6日で、少ない日がある",
+    "firstDay": "2026-10-13",
+    "lastDay": "2026-10-26",
+    "days": [
+      {
+        "calendarDay": "2026-10-20",
+        "kcal": 2300,
+        "kcalOfMainSlots": {
+          "breakfast": 300,
+          "lunch": 500,
+          "dinner": 1500
+        }
+      },
+      {
+        "calendarDay": "2026-10-21",
+        "kcal": 2300,
+        "kcalOfMainSlots": {
+          "breakfast": 300,
+          "lunch": 500,
+          "dinner": 1500
+        }
+      },
+      {
+        "calendarDay": "2026-10-22",
+        "kcal": 2300,
+        "kcalOfMainSlots": {
+          "breakfast": 300,
+          "lunch": 500,
+          "dinner": 1500
+        }
+      },
+      {
+        "calendarDay": "2026-10-23",
+        "kcal": 2300,
+        "kcalOfMainSlots": {
+          "breakfast": 300,
+          "lunch": 500,
+          "dinner": 1500
+        }
+      },
+      {
+        "calendarDay": "2026-10-24",
+        "kcal": 2300,
+        "kcalOfMainSlots": {
+          "breakfast": 300,
+          "lunch": 500,
+          "dinner": 1500
+        }
+      },
+      {
+        "calendarDay": "2026-10-25",
+        "kcal": 200,
+        "kcalOfMainSlots": {
+          "lunch": 200
+        }
+      }
+    ],
+    "missingMealAnswers": {},
+    "expected": [
+      "2026-10-20",
+      "2026-10-21",
+      "2026-10-22",
+      "2026-10-23",
+      "2026-10-24",
+      "2026-10-25"
+    ]
+  },
+  {
+    "name": "いつもの半分に届かない日がある",
+    "firstDay": "2026-10-13",
+    "lastDay": "2026-10-26",
+    "days": [
+      {
+        "calendarDay": "2026-10-05",
+        "kcal": 2300,
+        "kcalOfMainSlots": {
+          "breakfast": 300,
+          "lunch": 500,
+          "dinner": 1500
+        }
+      },
+      {
+        "calendarDay": "2026-10-06",
+        "kcal": 2300,
+        "kcalOfMainSlots": {
+          "breakfast": 300,
+          "lunch": 500,
+          "dinner": 1500
+        }
+      },
+      {
+        "calendarDay": "2026-10-07",
+        "kcal": 2300,
+        "kcalOfMainSlots": {
+          "breakfast": 300,
+          "lunch": 500,
+          "dinner": 1500
+        }
+      },
+      {
+        "calendarDay": "2026-10-08",
+        "kcal": 2300,
+        "kcalOfMainSlots": {
+          "breakfast": 300,
+          "lunch": 500,
+          "dinner": 1500
+        }
+      },
+      {
+        "calendarDay": "2026-10-09",
+        "kcal": 2300,
+        "kcalOfMainSlots": {
+          "breakfast": 300,
+          "lunch": 500,
+          "dinner": 1500
+        }
+      },
+      {
+        "calendarDay": "2026-10-10",
+        "kcal": 2300,
+        "kcalOfMainSlots": {
+          "breakfast": 300,
+          "lunch": 500,
+          "dinner": 1500
+        }
+      },
+      {
+        "calendarDay": "2026-10-11",
+        "kcal": 2300,
+        "kcalOfMainSlots": {
+          "breakfast": 300,
+          "lunch": 500,
+          "dinner": 1500
+        }
+      },
+      {
+        "calendarDay": "2026-10-12",
+        "kcal": 2300,
+        "kcalOfMainSlots": {
+          "breakfast": 300,
+          "lunch": 500,
+          "dinner": 1500
+        }
+      },
+      {
+        "calendarDay": "2026-10-13",
+        "kcal": 2300,
+        "kcalOfMainSlots": {
+          "breakfast": 300,
+          "lunch": 500,
+          "dinner": 1500
+        }
+      },
+      {
+        "calendarDay": "2026-10-14",
+        "kcal": 2300,
+        "kcalOfMainSlots": {
+          "breakfast": 300,
+          "lunch": 500,
+          "dinner": 1500
+        }
+      },
+      {
+        "calendarDay": "2026-10-15",
+        "kcal": 300,
+        "kcalOfMainSlots": {
+          "breakfast": 300
+        }
+      },
+      {
+        "calendarDay": "2026-10-16",
+        "kcal": 2300,
+        "kcalOfMainSlots": {
+          "breakfast": 300,
+          "lunch": 500,
+          "dinner": 1500
+        }
+      },
+      {
+        "calendarDay": "2026-10-17",
+        "kcal": 2300,
+        "kcalOfMainSlots": {
+          "breakfast": 300,
+          "lunch": 500,
+          "dinner": 1500
+        }
+      },
+      {
+        "calendarDay": "2026-10-18",
+        "kcal": 2300,
+        "kcalOfMainSlots": {
+          "breakfast": 300,
+          "lunch": 500,
+          "dinner": 1500
+        }
+      },
+      {
+        "calendarDay": "2026-10-19",
+        "kcal": 2300,
+        "kcalOfMainSlots": {
+          "breakfast": 300,
+          "lunch": 500,
+          "dinner": 1500
+        }
+      },
+      {
+        "calendarDay": "2026-10-20",
+        "kcal": 2300,
+        "kcalOfMainSlots": {
+          "breakfast": 300,
+          "lunch": 500,
+          "dinner": 1500
+        }
+      },
+      {
+        "calendarDay": "2026-10-21",
+        "kcal": 2300,
+        "kcalOfMainSlots": {
+          "breakfast": 300,
+          "lunch": 500,
+          "dinner": 1500
+        }
+      },
+      {
+        "calendarDay": "2026-10-22",
+        "kcal": 2300,
+        "kcalOfMainSlots": {
+          "breakfast": 300,
+          "lunch": 500,
+          "dinner": 1500
+        }
+      },
+      {
+        "calendarDay": "2026-10-23",
+        "kcal": 2300,
+        "kcalOfMainSlots": {
+          "breakfast": 300,
+          "lunch": 500,
+          "dinner": 1500
+        }
+      },
+      {
+        "calendarDay": "2026-10-24",
+        "kcal": 2300,
+        "kcalOfMainSlots": {
+          "breakfast": 300,
+          "lunch": 500,
+          "dinner": 1500
+        }
+      },
+      {
+        "calendarDay": "2026-10-25",
+        "kcal": 2300,
+        "kcalOfMainSlots": {
+          "breakfast": 300,
+          "lunch": 500,
+          "dinner": 1500
+        }
+      },
+      {
+        "calendarDay": "2026-10-26",
+        "kcal": 2300,
+        "kcalOfMainSlots": {
+          "breakfast": 300,
+          "lunch": 500,
+          "dinner": 1500
+        }
+      }
+    ],
+    "missingMealAnswers": {},
+    "expected": [
+      "2026-10-13",
+      "2026-10-14",
+      "2026-10-16",
+      "2026-10-17",
+      "2026-10-18",
+      "2026-10-19",
+      "2026-10-20",
+      "2026-10-21",
+      "2026-10-22",
+      "2026-10-23",
+      "2026-10-24",
+      "2026-10-25",
+      "2026-10-26"
+    ]
+  },
+  {
+    "name": "いつもの夜が抜けて、その分だけ少ない日がある",
+    "firstDay": "2026-10-13",
+    "lastDay": "2026-10-26",
+    "days": [
+      {
+        "calendarDay": "2026-10-05",
+        "kcal": 2300,
+        "kcalOfMainSlots": {
+          "breakfast": 300,
+          "lunch": 500,
+          "dinner": 1500
+        }
+      },
+      {
+        "calendarDay": "2026-10-06",
+        "kcal": 2300,
+        "kcalOfMainSlots": {
+          "breakfast": 300,
+          "lunch": 500,
+          "dinner": 1500
+        }
+      },
+      {
+        "calendarDay": "2026-10-07",
+        "kcal": 2300,
+        "kcalOfMainSlots": {
+          "breakfast": 300,
+          "lunch": 500,
+          "dinner": 1500
+        }
+      },
+      {
+        "calendarDay": "2026-10-08",
+        "kcal": 2300,
+        "kcalOfMainSlots": {
+          "breakfast": 300,
+          "lunch": 500,
+          "dinner": 1500
+        }
+      },
+      {
+        "calendarDay": "2026-10-09",
+        "kcal": 2300,
+        "kcalOfMainSlots": {
+          "breakfast": 300,
+          "lunch": 500,
+          "dinner": 1500
+        }
+      },
+      {
+        "calendarDay": "2026-10-10",
+        "kcal": 2300,
+        "kcalOfMainSlots": {
+          "breakfast": 300,
+          "lunch": 500,
+          "dinner": 1500
+        }
+      },
+      {
+        "calendarDay": "2026-10-11",
+        "kcal": 2300,
+        "kcalOfMainSlots": {
+          "breakfast": 300,
+          "lunch": 500,
+          "dinner": 1500
+        }
+      },
+      {
+        "calendarDay": "2026-10-12",
+        "kcal": 2300,
+        "kcalOfMainSlots": {
+          "breakfast": 300,
+          "lunch": 500,
+          "dinner": 1500
+        }
+      },
+      {
+        "calendarDay": "2026-10-13",
+        "kcal": 2300,
+        "kcalOfMainSlots": {
+          "breakfast": 300,
+          "lunch": 500,
+          "dinner": 1500
+        }
+      },
+      {
+        "calendarDay": "2026-10-14",
+        "kcal": 2300,
+        "kcalOfMainSlots": {
+          "breakfast": 300,
+          "lunch": 500,
+          "dinner": 1500
+        }
+      },
+      {
+        "calendarDay": "2026-10-15",
+        "kcal": 2300,
+        "kcalOfMainSlots": {
+          "breakfast": 300,
+          "lunch": 500,
+          "dinner": 1500
+        }
+      },
+      {
+        "calendarDay": "2026-10-16",
+        "kcal": 2300,
+        "kcalOfMainSlots": {
+          "breakfast": 300,
+          "lunch": 500,
+          "dinner": 1500
+        }
+      },
+      {
+        "calendarDay": "2026-10-17",
+        "kcal": 1200,
+        "kcalOfMainSlots": {
+          "breakfast": 300,
+          "lunch": 900
+        }
+      },
+      {
+        "calendarDay": "2026-10-18",
+        "kcal": 2300,
+        "kcalOfMainSlots": {
+          "breakfast": 300,
+          "lunch": 500,
+          "dinner": 1500
+        }
+      },
+      {
+        "calendarDay": "2026-10-19",
+        "kcal": 2300,
+        "kcalOfMainSlots": {
+          "breakfast": 300,
+          "lunch": 500,
+          "dinner": 1500
+        }
+      },
+      {
+        "calendarDay": "2026-10-20",
+        "kcal": 2300,
+        "kcalOfMainSlots": {
+          "breakfast": 300,
+          "lunch": 500,
+          "dinner": 1500
+        }
+      },
+      {
+        "calendarDay": "2026-10-21",
+        "kcal": 2300,
+        "kcalOfMainSlots": {
+          "breakfast": 300,
+          "lunch": 500,
+          "dinner": 1500
+        }
+      },
+      {
+        "calendarDay": "2026-10-22",
+        "kcal": 2300,
+        "kcalOfMainSlots": {
+          "breakfast": 300,
+          "lunch": 500,
+          "dinner": 1500
+        }
+      },
+      {
+        "calendarDay": "2026-10-23",
+        "kcal": 2300,
+        "kcalOfMainSlots": {
+          "breakfast": 300,
+          "lunch": 500,
+          "dinner": 1500
+        }
+      },
+      {
+        "calendarDay": "2026-10-24",
+        "kcal": 2300,
+        "kcalOfMainSlots": {
+          "breakfast": 300,
+          "lunch": 500,
+          "dinner": 1500
+        }
+      },
+      {
+        "calendarDay": "2026-10-25",
+        "kcal": 2300,
+        "kcalOfMainSlots": {
+          "breakfast": 300,
+          "lunch": 500,
+          "dinner": 1500
+        }
+      },
+      {
+        "calendarDay": "2026-10-26",
+        "kcal": 2300,
+        "kcalOfMainSlots": {
+          "breakfast": 300,
+          "lunch": 500,
+          "dinner": 1500
+        }
+      }
+    ],
+    "missingMealAnswers": {},
+    "expected": [
+      "2026-10-13",
+      "2026-10-14",
+      "2026-10-15",
+      "2026-10-16",
+      "2026-10-18",
+      "2026-10-19",
+      "2026-10-20",
+      "2026-10-21",
+      "2026-10-22",
+      "2026-10-23",
+      "2026-10-24",
+      "2026-10-25",
+      "2026-10-26"
+    ]
+  },
+  {
+    "name": "夜が抜けた日に、ほかの食事を多く食べた",
+    "firstDay": "2026-10-13",
+    "lastDay": "2026-10-26",
+    "days": [
+      {
+        "calendarDay": "2026-10-05",
+        "kcal": 2300,
+        "kcalOfMainSlots": {
+          "breakfast": 300,
+          "lunch": 500,
+          "dinner": 1500
+        }
+      },
+      {
+        "calendarDay": "2026-10-06",
+        "kcal": 2300,
+        "kcalOfMainSlots": {
+          "breakfast": 300,
+          "lunch": 500,
+          "dinner": 1500
+        }
+      },
+      {
+        "calendarDay": "2026-10-07",
+        "kcal": 2300,
+        "kcalOfMainSlots": {
+          "breakfast": 300,
+          "lunch": 500,
+          "dinner": 1500
+        }
+      },
+      {
+        "calendarDay": "2026-10-08",
+        "kcal": 2300,
+        "kcalOfMainSlots": {
+          "breakfast": 300,
+          "lunch": 500,
+          "dinner": 1500
+        }
+      },
+      {
+        "calendarDay": "2026-10-09",
+        "kcal": 2300,
+        "kcalOfMainSlots": {
+          "breakfast": 300,
+          "lunch": 500,
+          "dinner": 1500
+        }
+      },
+      {
+        "calendarDay": "2026-10-10",
+        "kcal": 2300,
+        "kcalOfMainSlots": {
+          "breakfast": 300,
+          "lunch": 500,
+          "dinner": 1500
+        }
+      },
+      {
+        "calendarDay": "2026-10-11",
+        "kcal": 2300,
+        "kcalOfMainSlots": {
+          "breakfast": 300,
+          "lunch": 500,
+          "dinner": 1500
+        }
+      },
+      {
+        "calendarDay": "2026-10-12",
+        "kcal": 2300,
+        "kcalOfMainSlots": {
+          "breakfast": 300,
+          "lunch": 500,
+          "dinner": 1500
+        }
+      },
+      {
+        "calendarDay": "2026-10-13",
+        "kcal": 2300,
+        "kcalOfMainSlots": {
+          "breakfast": 300,
+          "lunch": 500,
+          "dinner": 1500
+        }
+      },
+      {
+        "calendarDay": "2026-10-14",
+        "kcal": 2300,
+        "kcalOfMainSlots": {
+          "breakfast": 300,
+          "lunch": 500,
+          "dinner": 1500
+        }
+      },
+      {
+        "calendarDay": "2026-10-15",
+        "kcal": 2300,
+        "kcalOfMainSlots": {
+          "breakfast": 300,
+          "lunch": 500,
+          "dinner": 1500
+        }
+      },
+      {
+        "calendarDay": "2026-10-16",
+        "kcal": 2300,
+        "kcalOfMainSlots": {
+          "breakfast": 300,
+          "lunch": 500,
+          "dinner": 1500
+        }
+      },
+      {
+        "calendarDay": "2026-10-17",
+        "kcal": 1700,
+        "kcalOfMainSlots": {
+          "breakfast": 300,
+          "lunch": 1400
+        }
+      },
+      {
+        "calendarDay": "2026-10-18",
+        "kcal": 2300,
+        "kcalOfMainSlots": {
+          "breakfast": 300,
+          "lunch": 500,
+          "dinner": 1500
+        }
+      },
+      {
+        "calendarDay": "2026-10-19",
+        "kcal": 2300,
+        "kcalOfMainSlots": {
+          "breakfast": 300,
+          "lunch": 500,
+          "dinner": 1500
+        }
+      },
+      {
+        "calendarDay": "2026-10-20",
+        "kcal": 2300,
+        "kcalOfMainSlots": {
+          "breakfast": 300,
+          "lunch": 500,
+          "dinner": 1500
+        }
+      },
+      {
+        "calendarDay": "2026-10-21",
+        "kcal": 2300,
+        "kcalOfMainSlots": {
+          "breakfast": 300,
+          "lunch": 500,
+          "dinner": 1500
+        }
+      },
+      {
+        "calendarDay": "2026-10-22",
+        "kcal": 2300,
+        "kcalOfMainSlots": {
+          "breakfast": 300,
+          "lunch": 500,
+          "dinner": 1500
+        }
+      },
+      {
+        "calendarDay": "2026-10-23",
+        "kcal": 2300,
+        "kcalOfMainSlots": {
+          "breakfast": 300,
+          "lunch": 500,
+          "dinner": 1500
+        }
+      },
+      {
+        "calendarDay": "2026-10-24",
+        "kcal": 2300,
+        "kcalOfMainSlots": {
+          "breakfast": 300,
+          "lunch": 500,
+          "dinner": 1500
+        }
+      },
+      {
+        "calendarDay": "2026-10-25",
+        "kcal": 2300,
+        "kcalOfMainSlots": {
+          "breakfast": 300,
+          "lunch": 500,
+          "dinner": 1500
+        }
+      },
+      {
+        "calendarDay": "2026-10-26",
+        "kcal": 2300,
+        "kcalOfMainSlots": {
+          "breakfast": 300,
+          "lunch": 500,
+          "dinner": 1500
+        }
+      }
+    ],
+    "missingMealAnswers": {},
+    "expected": [
+      "2026-10-13",
+      "2026-10-14",
+      "2026-10-15",
+      "2026-10-16",
+      "2026-10-17",
+      "2026-10-18",
+      "2026-10-19",
+      "2026-10-20",
+      "2026-10-21",
+      "2026-10-22",
+      "2026-10-23",
+      "2026-10-24",
+      "2026-10-25",
+      "2026-10-26"
+    ]
+  },
+  {
+    "name": "夜は食べないことが多いと答えた",
+    "firstDay": "2026-10-13",
+    "lastDay": "2026-10-26",
+    "days": [
+      {
+        "calendarDay": "2026-10-05",
+        "kcal": 800,
+        "kcalOfMainSlots": {
+          "breakfast": 300,
+          "lunch": 500
+        }
+      },
+      {
+        "calendarDay": "2026-10-06",
+        "kcal": 2300,
+        "kcalOfMainSlots": {
+          "breakfast": 300,
+          "lunch": 500,
+          "dinner": 1500
+        }
+      },
+      {
+        "calendarDay": "2026-10-07",
+        "kcal": 800,
+        "kcalOfMainSlots": {
+          "breakfast": 300,
+          "lunch": 500
+        }
+      },
+      {
+        "calendarDay": "2026-10-08",
+        "kcal": 2300,
+        "kcalOfMainSlots": {
+          "breakfast": 300,
+          "lunch": 500,
+          "dinner": 1500
+        }
+      },
+      {
+        "calendarDay": "2026-10-09",
+        "kcal": 800,
+        "kcalOfMainSlots": {
+          "breakfast": 300,
+          "lunch": 500
+        }
+      },
+      {
+        "calendarDay": "2026-10-10",
+        "kcal": 2300,
+        "kcalOfMainSlots": {
+          "breakfast": 300,
+          "lunch": 500,
+          "dinner": 1500
+        }
+      },
+      {
+        "calendarDay": "2026-10-11",
+        "kcal": 800,
+        "kcalOfMainSlots": {
+          "breakfast": 300,
+          "lunch": 500
+        }
+      },
+      {
+        "calendarDay": "2026-10-12",
+        "kcal": 2300,
+        "kcalOfMainSlots": {
+          "breakfast": 300,
+          "lunch": 500,
+          "dinner": 1500
+        }
+      },
+      {
+        "calendarDay": "2026-10-13",
+        "kcal": 800,
+        "kcalOfMainSlots": {
+          "breakfast": 300,
+          "lunch": 500
+        }
+      },
+      {
+        "calendarDay": "2026-10-14",
+        "kcal": 2300,
+        "kcalOfMainSlots": {
+          "breakfast": 300,
+          "lunch": 500,
+          "dinner": 1500
+        }
+      },
+      {
+        "calendarDay": "2026-10-15",
+        "kcal": 800,
+        "kcalOfMainSlots": {
+          "breakfast": 300,
+          "lunch": 500
+        }
+      },
+      {
+        "calendarDay": "2026-10-16",
+        "kcal": 2300,
+        "kcalOfMainSlots": {
+          "breakfast": 300,
+          "lunch": 500,
+          "dinner": 1500
+        }
+      },
+      {
+        "calendarDay": "2026-10-17",
+        "kcal": 800,
+        "kcalOfMainSlots": {
+          "breakfast": 300,
+          "lunch": 500
+        }
+      },
+      {
+        "calendarDay": "2026-10-18",
+        "kcal": 2300,
+        "kcalOfMainSlots": {
+          "breakfast": 300,
+          "lunch": 500,
+          "dinner": 1500
+        }
+      },
+      {
+        "calendarDay": "2026-10-19",
+        "kcal": 800,
+        "kcalOfMainSlots": {
+          "breakfast": 300,
+          "lunch": 500
+        }
+      },
+      {
+        "calendarDay": "2026-10-20",
+        "kcal": 2300,
+        "kcalOfMainSlots": {
+          "breakfast": 300,
+          "lunch": 500,
+          "dinner": 1500
+        }
+      },
+      {
+        "calendarDay": "2026-10-21",
+        "kcal": 800,
+        "kcalOfMainSlots": {
+          "breakfast": 300,
+          "lunch": 500
+        }
+      },
+      {
+        "calendarDay": "2026-10-22",
+        "kcal": 2300,
+        "kcalOfMainSlots": {
+          "breakfast": 300,
+          "lunch": 500,
+          "dinner": 1500
+        }
+      },
+      {
+        "calendarDay": "2026-10-23",
+        "kcal": 800,
+        "kcalOfMainSlots": {
+          "breakfast": 300,
+          "lunch": 500
+        }
+      },
+      {
+        "calendarDay": "2026-10-24",
+        "kcal": 2300,
+        "kcalOfMainSlots": {
+          "breakfast": 300,
+          "lunch": 500,
+          "dinner": 1500
+        }
+      },
+      {
+        "calendarDay": "2026-10-25",
+        "kcal": 800,
+        "kcalOfMainSlots": {
+          "breakfast": 300,
+          "lunch": 500
+        }
+      },
+      {
+        "calendarDay": "2026-10-26",
+        "kcal": 2300,
+        "kcalOfMainSlots": {
+          "breakfast": 300,
+          "lunch": 500,
+          "dinner": 1500
+        }
+      }
+    ],
+    "missingMealAnswers": {
+      "dinner": "skipped"
+    },
+    "expected": [
+      "2026-10-13",
+      "2026-10-14",
+      "2026-10-15",
+      "2026-10-16",
+      "2026-10-17",
+      "2026-10-18",
+      "2026-10-19",
+      "2026-10-20",
+      "2026-10-21",
+      "2026-10-22",
+      "2026-10-23",
+      "2026-10-24",
+      "2026-10-25",
+      "2026-10-26"
+    ]
+  },
+  {
+    "name": "昼は書き忘れが多いと答えた",
+    "firstDay": "2026-10-13",
+    "lastDay": "2026-10-26",
+    "days": [
+      {
+        "calendarDay": "2026-10-05",
+        "kcal": 1800,
+        "kcalOfMainSlots": {
+          "breakfast": 300,
+          "dinner": 1500
+        }
+      },
+      {
+        "calendarDay": "2026-10-06",
+        "kcal": 2300,
+        "kcalOfMainSlots": {
+          "breakfast": 300,
+          "lunch": 500,
+          "dinner": 1500
+        }
+      },
+      {
+        "calendarDay": "2026-10-07",
+        "kcal": 1800,
+        "kcalOfMainSlots": {
+          "breakfast": 300,
+          "dinner": 1500
+        }
+      },
+      {
+        "calendarDay": "2026-10-08",
+        "kcal": 2300,
+        "kcalOfMainSlots": {
+          "breakfast": 300,
+          "lunch": 500,
+          "dinner": 1500
+        }
+      },
+      {
+        "calendarDay": "2026-10-09",
+        "kcal": 1800,
+        "kcalOfMainSlots": {
+          "breakfast": 300,
+          "dinner": 1500
+        }
+      },
+      {
+        "calendarDay": "2026-10-10",
+        "kcal": 2300,
+        "kcalOfMainSlots": {
+          "breakfast": 300,
+          "lunch": 500,
+          "dinner": 1500
+        }
+      },
+      {
+        "calendarDay": "2026-10-11",
+        "kcal": 1800,
+        "kcalOfMainSlots": {
+          "breakfast": 300,
+          "dinner": 1500
+        }
+      },
+      {
+        "calendarDay": "2026-10-12",
+        "kcal": 2300,
+        "kcalOfMainSlots": {
+          "breakfast": 300,
+          "lunch": 500,
+          "dinner": 1500
+        }
+      },
+      {
+        "calendarDay": "2026-10-13",
+        "kcal": 1800,
+        "kcalOfMainSlots": {
+          "breakfast": 300,
+          "dinner": 1500
+        }
+      },
+      {
+        "calendarDay": "2026-10-14",
+        "kcal": 2300,
+        "kcalOfMainSlots": {
+          "breakfast": 300,
+          "lunch": 500,
+          "dinner": 1500
+        }
+      },
+      {
+        "calendarDay": "2026-10-15",
+        "kcal": 1800,
+        "kcalOfMainSlots": {
+          "breakfast": 300,
+          "dinner": 1500
+        }
+      },
+      {
+        "calendarDay": "2026-10-16",
+        "kcal": 2300,
+        "kcalOfMainSlots": {
+          "breakfast": 300,
+          "lunch": 500,
+          "dinner": 1500
+        }
+      },
+      {
+        "calendarDay": "2026-10-17",
+        "kcal": 1800,
+        "kcalOfMainSlots": {
+          "breakfast": 300,
+          "dinner": 1500
+        }
+      },
+      {
+        "calendarDay": "2026-10-18",
+        "kcal": 2300,
+        "kcalOfMainSlots": {
+          "breakfast": 300,
+          "lunch": 500,
+          "dinner": 1500
+        }
+      },
+      {
+        "calendarDay": "2026-10-19",
+        "kcal": 1800,
+        "kcalOfMainSlots": {
+          "breakfast": 300,
+          "dinner": 1500
+        }
+      },
+      {
+        "calendarDay": "2026-10-20",
+        "kcal": 2300,
+        "kcalOfMainSlots": {
+          "breakfast": 300,
+          "lunch": 500,
+          "dinner": 1500
+        }
+      },
+      {
+        "calendarDay": "2026-10-21",
+        "kcal": 1800,
+        "kcalOfMainSlots": {
+          "breakfast": 300,
+          "dinner": 1500
+        }
+      },
+      {
+        "calendarDay": "2026-10-22",
+        "kcal": 2300,
+        "kcalOfMainSlots": {
+          "breakfast": 300,
+          "lunch": 500,
+          "dinner": 1500
+        }
+      },
+      {
+        "calendarDay": "2026-10-23",
+        "kcal": 1800,
+        "kcalOfMainSlots": {
+          "breakfast": 300,
+          "dinner": 1500
+        }
+      },
+      {
+        "calendarDay": "2026-10-24",
+        "kcal": 2300,
+        "kcalOfMainSlots": {
+          "breakfast": 300,
+          "lunch": 500,
+          "dinner": 1500
+        }
+      },
+      {
+        "calendarDay": "2026-10-25",
+        "kcal": 1800,
+        "kcalOfMainSlots": {
+          "breakfast": 300,
+          "dinner": 1500
+        }
+      },
+      {
+        "calendarDay": "2026-10-26",
+        "kcal": 2300,
+        "kcalOfMainSlots": {
+          "breakfast": 300,
+          "lunch": 500,
+          "dinner": 1500
+        }
+      }
+    ],
+    "missingMealAnswers": {
+      "lunch": "forgotten"
+    },
+    "expected": [
+      "2026-10-14",
+      "2026-10-16",
+      "2026-10-18",
+      "2026-10-20",
+      "2026-10-22",
+      "2026-10-24",
+      "2026-10-26"
+    ]
+  },
+  {
+    "name": "期間より前の日も後の日も記録がある",
+    "firstDay": "2026-10-13",
+    "lastDay": "2026-10-26",
+    "days": [
+      {
+        "calendarDay": "2026-09-01",
+        "kcal": 2300,
+        "kcalOfMainSlots": {
+          "breakfast": 300,
+          "lunch": 500,
+          "dinner": 1500
+        }
+      },
+      {
+        "calendarDay": "2026-09-02",
+        "kcal": 2300,
+        "kcalOfMainSlots": {
+          "breakfast": 300,
+          "lunch": 500,
+          "dinner": 1500
+        }
+      },
+      {
+        "calendarDay": "2026-09-03",
+        "kcal": 2300,
+        "kcalOfMainSlots": {
+          "breakfast": 300,
+          "lunch": 500,
+          "dinner": 1500
+        }
+      },
+      {
+        "calendarDay": "2026-09-04",
+        "kcal": 2300,
+        "kcalOfMainSlots": {
+          "breakfast": 300,
+          "lunch": 500,
+          "dinner": 1500
+        }
+      },
+      {
+        "calendarDay": "2026-09-05",
+        "kcal": 2300,
+        "kcalOfMainSlots": {
+          "breakfast": 300,
+          "lunch": 500,
+          "dinner": 1500
+        }
+      },
+      {
+        "calendarDay": "2026-09-06",
+        "kcal": 2300,
+        "kcalOfMainSlots": {
+          "breakfast": 300,
+          "lunch": 500,
+          "dinner": 1500
+        }
+      },
+      {
+        "calendarDay": "2026-09-07",
+        "kcal": 2300,
+        "kcalOfMainSlots": {
+          "breakfast": 300,
+          "lunch": 500,
+          "dinner": 1500
+        }
+      },
+      {
+        "calendarDay": "2026-09-08",
+        "kcal": 2300,
+        "kcalOfMainSlots": {
+          "breakfast": 300,
+          "lunch": 500,
+          "dinner": 1500
+        }
+      },
+      {
+        "calendarDay": "2026-09-09",
+        "kcal": 2300,
+        "kcalOfMainSlots": {
+          "breakfast": 300,
+          "lunch": 500,
+          "dinner": 1500
+        }
+      },
+      {
+        "calendarDay": "2026-09-10",
+        "kcal": 2300,
+        "kcalOfMainSlots": {
+          "breakfast": 300,
+          "lunch": 500,
+          "dinner": 1500
+        }
+      },
+      {
+        "calendarDay": "2026-09-11",
+        "kcal": 2300,
+        "kcalOfMainSlots": {
+          "breakfast": 300,
+          "lunch": 500,
+          "dinner": 1500
+        }
+      },
+      {
+        "calendarDay": "2026-09-12",
+        "kcal": 2300,
+        "kcalOfMainSlots": {
+          "breakfast": 300,
+          "lunch": 500,
+          "dinner": 1500
+        }
+      },
+      {
+        "calendarDay": "2026-09-13",
+        "kcal": 2300,
+        "kcalOfMainSlots": {
+          "breakfast": 300,
+          "lunch": 500,
+          "dinner": 1500
+        }
+      },
+      {
+        "calendarDay": "2026-09-14",
+        "kcal": 2300,
+        "kcalOfMainSlots": {
+          "breakfast": 300,
+          "lunch": 500,
+          "dinner": 1500
+        }
+      },
+      {
+        "calendarDay": "2026-09-15",
+        "kcal": 2300,
+        "kcalOfMainSlots": {
+          "breakfast": 300,
+          "lunch": 500,
+          "dinner": 1500
+        }
+      },
+      {
+        "calendarDay": "2026-09-16",
+        "kcal": 2300,
+        "kcalOfMainSlots": {
+          "breakfast": 300,
+          "lunch": 500,
+          "dinner": 1500
+        }
+      },
+      {
+        "calendarDay": "2026-09-17",
+        "kcal": 2300,
+        "kcalOfMainSlots": {
+          "breakfast": 300,
+          "lunch": 500,
+          "dinner": 1500
+        }
+      },
+      {
+        "calendarDay": "2026-09-18",
+        "kcal": 2300,
+        "kcalOfMainSlots": {
+          "breakfast": 300,
+          "lunch": 500,
+          "dinner": 1500
+        }
+      },
+      {
+        "calendarDay": "2026-09-19",
+        "kcal": 2300,
+        "kcalOfMainSlots": {
+          "breakfast": 300,
+          "lunch": 500,
+          "dinner": 1500
+        }
+      },
+      {
+        "calendarDay": "2026-09-20",
+        "kcal": 2300,
+        "kcalOfMainSlots": {
+          "breakfast": 300,
+          "lunch": 500,
+          "dinner": 1500
+        }
+      },
+      {
+        "calendarDay": "2026-09-21",
+        "kcal": 2300,
+        "kcalOfMainSlots": {
+          "breakfast": 300,
+          "lunch": 500,
+          "dinner": 1500
+        }
+      },
+      {
+        "calendarDay": "2026-09-22",
+        "kcal": 2300,
+        "kcalOfMainSlots": {
+          "breakfast": 300,
+          "lunch": 500,
+          "dinner": 1500
+        }
+      },
+      {
+        "calendarDay": "2026-09-23",
+        "kcal": 2300,
+        "kcalOfMainSlots": {
+          "breakfast": 300,
+          "lunch": 500,
+          "dinner": 1500
+        }
+      },
+      {
+        "calendarDay": "2026-09-24",
+        "kcal": 2300,
+        "kcalOfMainSlots": {
+          "breakfast": 300,
+          "lunch": 500,
+          "dinner": 1500
+        }
+      },
+      {
+        "calendarDay": "2026-09-25",
+        "kcal": 2300,
+        "kcalOfMainSlots": {
+          "breakfast": 300,
+          "lunch": 500,
+          "dinner": 1500
+        }
+      },
+      {
+        "calendarDay": "2026-09-26",
+        "kcal": 2300,
+        "kcalOfMainSlots": {
+          "breakfast": 300,
+          "lunch": 500,
+          "dinner": 1500
+        }
+      },
+      {
+        "calendarDay": "2026-09-27",
+        "kcal": 2300,
+        "kcalOfMainSlots": {
+          "breakfast": 300,
+          "lunch": 500,
+          "dinner": 1500
+        }
+      },
+      {
+        "calendarDay": "2026-09-28",
+        "kcal": 2300,
+        "kcalOfMainSlots": {
+          "breakfast": 300,
+          "lunch": 500,
+          "dinner": 1500
+        }
+      },
+      {
+        "calendarDay": "2026-09-29",
+        "kcal": 2300,
+        "kcalOfMainSlots": {
+          "breakfast": 300,
+          "lunch": 500,
+          "dinner": 1500
+        }
+      },
+      {
+        "calendarDay": "2026-09-30",
+        "kcal": 2300,
+        "kcalOfMainSlots": {
+          "breakfast": 300,
+          "lunch": 500,
+          "dinner": 1500
+        }
+      },
+      {
+        "calendarDay": "2026-10-01",
+        "kcal": 2300,
+        "kcalOfMainSlots": {
+          "breakfast": 300,
+          "lunch": 500,
+          "dinner": 1500
+        }
+      },
+      {
+        "calendarDay": "2026-10-02",
+        "kcal": 2300,
+        "kcalOfMainSlots": {
+          "breakfast": 300,
+          "lunch": 500,
+          "dinner": 1500
+        }
+      },
+      {
+        "calendarDay": "2026-10-03",
+        "kcal": 2300,
+        "kcalOfMainSlots": {
+          "breakfast": 300,
+          "lunch": 500,
+          "dinner": 1500
+        }
+      },
+      {
+        "calendarDay": "2026-10-04",
+        "kcal": 2300,
+        "kcalOfMainSlots": {
+          "breakfast": 300,
+          "lunch": 500,
+          "dinner": 1500
+        }
+      },
+      {
+        "calendarDay": "2026-10-05",
+        "kcal": 2300,
+        "kcalOfMainSlots": {
+          "breakfast": 300,
+          "lunch": 500,
+          "dinner": 1500
+        }
+      },
+      {
+        "calendarDay": "2026-10-06",
+        "kcal": 2300,
+        "kcalOfMainSlots": {
+          "breakfast": 300,
+          "lunch": 500,
+          "dinner": 1500
+        }
+      },
+      {
+        "calendarDay": "2026-10-07",
+        "kcal": 2300,
+        "kcalOfMainSlots": {
+          "breakfast": 300,
+          "lunch": 500,
+          "dinner": 1500
+        }
+      },
+      {
+        "calendarDay": "2026-10-08",
+        "kcal": 2300,
+        "kcalOfMainSlots": {
+          "breakfast": 300,
+          "lunch": 500,
+          "dinner": 1500
+        }
+      },
+      {
+        "calendarDay": "2026-10-09",
+        "kcal": 2300,
+        "kcalOfMainSlots": {
+          "breakfast": 300,
+          "lunch": 500,
+          "dinner": 1500
+        }
+      },
+      {
+        "calendarDay": "2026-10-10",
+        "kcal": 2300,
+        "kcalOfMainSlots": {
+          "breakfast": 300,
+          "lunch": 500,
+          "dinner": 1500
+        }
+      },
+      {
+        "calendarDay": "2026-10-11",
+        "kcal": 2300,
+        "kcalOfMainSlots": {
+          "breakfast": 300,
+          "lunch": 500,
+          "dinner": 1500
+        }
+      },
+      {
+        "calendarDay": "2026-10-12",
+        "kcal": 2300,
+        "kcalOfMainSlots": {
+          "breakfast": 300,
+          "lunch": 500,
+          "dinner": 1500
+        }
+      },
+      {
+        "calendarDay": "2026-10-13",
+        "kcal": 2300,
+        "kcalOfMainSlots": {
+          "breakfast": 300,
+          "lunch": 500,
+          "dinner": 1500
+        }
+      },
+      {
+        "calendarDay": "2026-10-14",
+        "kcal": 2300,
+        "kcalOfMainSlots": {
+          "breakfast": 300,
+          "lunch": 500,
+          "dinner": 1500
+        }
+      },
+      {
+        "calendarDay": "2026-10-15",
+        "kcal": 2300,
+        "kcalOfMainSlots": {
+          "breakfast": 300,
+          "lunch": 500,
+          "dinner": 1500
+        }
+      },
+      {
+        "calendarDay": "2026-10-16",
+        "kcal": 2300,
+        "kcalOfMainSlots": {
+          "breakfast": 300,
+          "lunch": 500,
+          "dinner": 1500
+        }
+      },
+      {
+        "calendarDay": "2026-10-17",
+        "kcal": 2300,
+        "kcalOfMainSlots": {
+          "breakfast": 300,
+          "lunch": 500,
+          "dinner": 1500
+        }
+      },
+      {
+        "calendarDay": "2026-10-18",
+        "kcal": 2300,
+        "kcalOfMainSlots": {
+          "breakfast": 300,
+          "lunch": 500,
+          "dinner": 1500
+        }
+      },
+      {
+        "calendarDay": "2026-10-19",
+        "kcal": 2300,
+        "kcalOfMainSlots": {
+          "breakfast": 300,
+          "lunch": 500,
+          "dinner": 1500
+        }
+      },
+      {
+        "calendarDay": "2026-10-20",
+        "kcal": 2300,
+        "kcalOfMainSlots": {
+          "breakfast": 300,
+          "lunch": 500,
+          "dinner": 1500
+        }
+      },
+      {
+        "calendarDay": "2026-10-21",
+        "kcal": 2300,
+        "kcalOfMainSlots": {
+          "breakfast": 300,
+          "lunch": 500,
+          "dinner": 1500
+        }
+      },
+      {
+        "calendarDay": "2026-10-22",
+        "kcal": 2300,
+        "kcalOfMainSlots": {
+          "breakfast": 300,
+          "lunch": 500,
+          "dinner": 1500
+        }
+      },
+      {
+        "calendarDay": "2026-10-23",
+        "kcal": 2300,
+        "kcalOfMainSlots": {
+          "breakfast": 300,
+          "lunch": 500,
+          "dinner": 1500
+        }
+      },
+      {
+        "calendarDay": "2026-10-24",
+        "kcal": 2300,
+        "kcalOfMainSlots": {
+          "breakfast": 300,
+          "lunch": 500,
+          "dinner": 1500
+        }
+      },
+      {
+        "calendarDay": "2026-10-25",
+        "kcal": 2300,
+        "kcalOfMainSlots": {
+          "breakfast": 300,
+          "lunch": 500,
+          "dinner": 1500
+        }
+      },
+      {
+        "calendarDay": "2026-10-26",
+        "kcal": 2300,
+        "kcalOfMainSlots": {
+          "breakfast": 300,
+          "lunch": 500,
+          "dinner": 1500
+        }
+      },
+      {
+        "calendarDay": "2026-10-27",
+        "kcal": 2300,
+        "kcalOfMainSlots": {
+          "breakfast": 300,
+          "lunch": 500,
+          "dinner": 1500
+        }
+      },
+      {
+        "calendarDay": "2026-10-28",
+        "kcal": 2300,
+        "kcalOfMainSlots": {
+          "breakfast": 300,
+          "lunch": 500,
+          "dinner": 1500
+        }
+      },
+      {
+        "calendarDay": "2026-10-29",
+        "kcal": 2300,
+        "kcalOfMainSlots": {
+          "breakfast": 300,
+          "lunch": 500,
+          "dinner": 1500
+        }
+      },
+      {
+        "calendarDay": "2026-10-30",
+        "kcal": 2300,
+        "kcalOfMainSlots": {
+          "breakfast": 300,
+          "lunch": 500,
+          "dinner": 1500
+        }
+      }
+    ],
+    "missingMealAnswers": {},
+    "expected": [
+      "2026-10-13",
+      "2026-10-14",
+      "2026-10-15",
+      "2026-10-16",
+      "2026-10-17",
+      "2026-10-18",
+      "2026-10-19",
+      "2026-10-20",
+      "2026-10-21",
+      "2026-10-22",
+      "2026-10-23",
+      "2026-10-24",
+      "2026-10-25",
+      "2026-10-26"
+    ]
+  },
+  {
+    "name": "見直す週の月曜の28日前より前に、多い日が並ぶ",
+    "firstDay": "2026-10-13",
+    "lastDay": "2026-10-26",
+    "days": [
+      {
+        "calendarDay": "2026-09-01",
+        "kcal": 9000,
+        "kcalOfMainSlots": {
+          "breakfast": 3000,
+          "lunch": 3000,
+          "dinner": 3000
+        }
+      },
+      {
+        "calendarDay": "2026-09-02",
+        "kcal": 9000,
+        "kcalOfMainSlots": {
+          "breakfast": 3000,
+          "lunch": 3000,
+          "dinner": 3000
+        }
+      },
+      {
+        "calendarDay": "2026-09-03",
+        "kcal": 9000,
+        "kcalOfMainSlots": {
+          "breakfast": 3000,
+          "lunch": 3000,
+          "dinner": 3000
+        }
+      },
+      {
+        "calendarDay": "2026-09-04",
+        "kcal": 9000,
+        "kcalOfMainSlots": {
+          "breakfast": 3000,
+          "lunch": 3000,
+          "dinner": 3000
+        }
+      },
+      {
+        "calendarDay": "2026-09-05",
+        "kcal": 9000,
+        "kcalOfMainSlots": {
+          "breakfast": 3000,
+          "lunch": 3000,
+          "dinner": 3000
+        }
+      },
+      {
+        "calendarDay": "2026-09-06",
+        "kcal": 9000,
+        "kcalOfMainSlots": {
+          "breakfast": 3000,
+          "lunch": 3000,
+          "dinner": 3000
+        }
+      },
+      {
+        "calendarDay": "2026-09-07",
+        "kcal": 9000,
+        "kcalOfMainSlots": {
+          "breakfast": 3000,
+          "lunch": 3000,
+          "dinner": 3000
+        }
+      },
+      {
+        "calendarDay": "2026-09-08",
+        "kcal": 9000,
+        "kcalOfMainSlots": {
+          "breakfast": 3000,
+          "lunch": 3000,
+          "dinner": 3000
+        }
+      },
+      {
+        "calendarDay": "2026-09-09",
+        "kcal": 9000,
+        "kcalOfMainSlots": {
+          "breakfast": 3000,
+          "lunch": 3000,
+          "dinner": 3000
+        }
+      },
+      {
+        "calendarDay": "2026-09-10",
+        "kcal": 9000,
+        "kcalOfMainSlots": {
+          "breakfast": 3000,
+          "lunch": 3000,
+          "dinner": 3000
+        }
+      },
+      {
+        "calendarDay": "2026-09-11",
+        "kcal": 9000,
+        "kcalOfMainSlots": {
+          "breakfast": 3000,
+          "lunch": 3000,
+          "dinner": 3000
+        }
+      },
+      {
+        "calendarDay": "2026-09-12",
+        "kcal": 9000,
+        "kcalOfMainSlots": {
+          "breakfast": 3000,
+          "lunch": 3000,
+          "dinner": 3000
+        }
+      },
+      {
+        "calendarDay": "2026-09-13",
+        "kcal": 9000,
+        "kcalOfMainSlots": {
+          "breakfast": 3000,
+          "lunch": 3000,
+          "dinner": 3000
+        }
+      },
+      {
+        "calendarDay": "2026-09-14",
+        "kcal": 9000,
+        "kcalOfMainSlots": {
+          "breakfast": 3000,
+          "lunch": 3000,
+          "dinner": 3000
+        }
+      },
+      {
+        "calendarDay": "2026-09-15",
+        "kcal": 9000,
+        "kcalOfMainSlots": {
+          "breakfast": 3000,
+          "lunch": 3000,
+          "dinner": 3000
+        }
+      },
+      {
+        "calendarDay": "2026-09-16",
+        "kcal": 9000,
+        "kcalOfMainSlots": {
+          "breakfast": 3000,
+          "lunch": 3000,
+          "dinner": 3000
+        }
+      },
+      {
+        "calendarDay": "2026-09-17",
+        "kcal": 9000,
+        "kcalOfMainSlots": {
+          "breakfast": 3000,
+          "lunch": 3000,
+          "dinner": 3000
+        }
+      },
+      {
+        "calendarDay": "2026-09-18",
+        "kcal": 9000,
+        "kcalOfMainSlots": {
+          "breakfast": 3000,
+          "lunch": 3000,
+          "dinner": 3000
+        }
+      },
+      {
+        "calendarDay": "2026-09-19",
+        "kcal": 9000,
+        "kcalOfMainSlots": {
+          "breakfast": 3000,
+          "lunch": 3000,
+          "dinner": 3000
+        }
+      },
+      {
+        "calendarDay": "2026-09-20",
+        "kcal": 9000,
+        "kcalOfMainSlots": {
+          "breakfast": 3000,
+          "lunch": 3000,
+          "dinner": 3000
+        }
+      },
+      {
+        "calendarDay": "2026-10-13",
+        "kcal": 1500,
+        "kcalOfMainSlots": {
+          "breakfast": 500,
+          "lunch": 500,
+          "dinner": 500
+        }
+      },
+      {
+        "calendarDay": "2026-10-14",
+        "kcal": 1500,
+        "kcalOfMainSlots": {
+          "breakfast": 500,
+          "lunch": 500,
+          "dinner": 500
+        }
+      },
+      {
+        "calendarDay": "2026-10-15",
+        "kcal": 1500,
+        "kcalOfMainSlots": {
+          "breakfast": 500,
+          "lunch": 500,
+          "dinner": 500
+        }
+      },
+      {
+        "calendarDay": "2026-10-16",
+        "kcal": 1500,
+        "kcalOfMainSlots": {
+          "breakfast": 500,
+          "lunch": 500,
+          "dinner": 500
+        }
+      },
+      {
+        "calendarDay": "2026-10-17",
+        "kcal": 1500,
+        "kcalOfMainSlots": {
+          "breakfast": 500,
+          "lunch": 500,
+          "dinner": 500
+        }
+      },
+      {
+        "calendarDay": "2026-10-18",
+        "kcal": 1500,
+        "kcalOfMainSlots": {
+          "breakfast": 500,
+          "lunch": 500,
+          "dinner": 500
+        }
+      },
+      {
+        "calendarDay": "2026-10-19",
+        "kcal": 1500,
+        "kcalOfMainSlots": {
+          "breakfast": 500,
+          "lunch": 500,
+          "dinner": 500
+        }
+      },
+      {
+        "calendarDay": "2026-10-20",
+        "kcal": 1500,
+        "kcalOfMainSlots": {
+          "breakfast": 500,
+          "lunch": 500,
+          "dinner": 500
+        }
+      },
+      {
+        "calendarDay": "2026-10-21",
+        "kcal": 1500,
+        "kcalOfMainSlots": {
+          "breakfast": 500,
+          "lunch": 500,
+          "dinner": 500
+        }
+      },
+      {
+        "calendarDay": "2026-10-22",
+        "kcal": 1500,
+        "kcalOfMainSlots": {
+          "breakfast": 500,
+          "lunch": 500,
+          "dinner": 500
+        }
+      }
+    ],
+    "missingMealAnswers": {},
+    "expected": [
+      "2026-10-13",
+      "2026-10-14",
+      "2026-10-15",
+      "2026-10-16",
+      "2026-10-17",
+      "2026-10-18",
+      "2026-10-19",
+      "2026-10-20",
+      "2026-10-21",
+      "2026-10-22"
+    ]
+  }
+]

@@ -1,3 +1,4 @@
+import fullyRecordedDays from "../../../../../shared/fully-recorded-days.json";
 import { computeMedian } from "../../../domain/compute-median";
 import type { RecordedEnergyIntake } from "../../../expenditure-estimate/domain/recorded-energy-intake";
 import { mainMealSlots } from "../../../meal/domain/meal-slot";
@@ -5,8 +6,7 @@ import { mainMealSlots } from "../../../meal/domain/meal-slot";
 export const excludeDaysMissingUsualMeal = (
   days: readonly RecordedEnergyIntake[],
 ): RecordedEnergyIntake[] => {
-  const minimumDaysToExclude = 7;
-  if (days.length < minimumDaysToExclude) {
+  if (days.length < fullyRecordedDays.minimumDaysToExclude) {
     return [...days];
   }
   const usualMeals = findUsualMeals(days);
@@ -34,4 +34,4 @@ const findUsualMeals = (days: readonly RecordedEnergyIntake[]) =>
 const sumKcal = (meals: readonly { kcal: number }[]): number =>
   meals.reduce((sum, { kcal }) => sum + kcal, 0);
 
-const minimumDaysToLearn = 3;
+const { minimumDaysToLearn } = fullyRecordedDays;

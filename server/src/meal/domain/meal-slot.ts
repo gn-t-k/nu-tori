@@ -1,11 +1,13 @@
+import mealSlots from "../../../../shared/meal-slots.json";
+
 export type MealSlot = MainMealSlot | "間食";
 
 export type MainMealSlot = "朝" | "昼" | "夜";
 
 export const mainMealSlots: readonly { slot: MainMealSlot; startsAt: string; endsAt: string }[] = [
-  { slot: "朝", startsAt: "04:00", endsAt: "10:30" },
-  { slot: "昼", startsAt: "10:30", endsAt: "15:00" },
-  { slot: "夜", startsAt: "17:00", endsAt: "24:00" },
+  { slot: "朝", ...mealSlots.breakfast },
+  { slot: "昼", ...mealSlots.lunch },
+  { slot: "夜", ...mealSlots.dinner },
 ];
 
 export const computeMealSlot = (localTime: string): MealSlot =>
