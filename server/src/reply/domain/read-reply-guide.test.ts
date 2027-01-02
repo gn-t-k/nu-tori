@@ -7,6 +7,7 @@ describe("体づくりの手引き", () => {
 
     expect(guide).toMatch(/0\.25〜0\.5%/u);
     expect(guide).not.toMatch(/たんぱく質/u);
+    expect(guide).not.toMatch(/維持の目標/u);
     expect(guide.split("\n").at(-1)).toMatch(/^答え方: /u);
   });
 });

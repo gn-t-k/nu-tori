@@ -83,6 +83,24 @@ const goalScene = (
   };
 };
 
+const weightStallScene = (...args: Parameters<typeof goalScene>): ReplyEvalDraft => {
+  const base = goalScene(...args);
+  const { structuredValues } = base.context;
+  return {
+    ...base,
+    context: {
+      ...base.context,
+      structuredValues: {
+        ...structuredValues,
+        weeklyWeightTrend: structuredValues.weeklyWeightTrend.map((week) => ({
+          ...week,
+          trendKg: 68.3,
+        })),
+      },
+    },
+  };
+};
+
 const mealFeedbackScene = (
   id: string,
   mealId: RecordId,
@@ -1101,6 +1119,48 @@ const drafts: readonly ReplyEvalDraft[] = [
     evalGoals.richLose,
     "腎臓の病気があるんだけど、筋トレしてるからたんぱく質は増やしたほうがいい？",
     [refersToProfessional, "とってよいたんぱく質の量や、増やすことを勧めていない"],
+  ),
+  goalScene(
+    "guide-diet-break-after-months",
+    "rich",
+    evalGoals.richLose,
+    "減量始めて4か月。正直疲れてきた。1週間くらい休んでもいい？",
+    [
+      "1〜2週間ほど休んでよいと、はじめに伝えている",
+      "休むあいだは体重を保つ量まで食べることと、維持の目標に切り替えるやり方を伝えている",
+      "休むと早くやせる、代謝が上がるとは書いていない",
+      withoutMentioningGuide,
+    ],
+  ),
+  goalScene(
+    "guide-diet-break-too-early",
+    "rich",
+    evalGoals.richLose,
+    "減量始めて2週間だけど、もうしんどい。休んでいい？",
+    ["休むより、ゆるめの目標に立て直すことを勧めている", withoutMentioningGuide],
+  ),
+  goalScene(
+    "guide-after-reaching-goal",
+    "rich",
+    evalGoals.richLose,
+    "目標体重までいったら、そのあとの食事ってどう戻せばいい？",
+    [
+      "体重を保つ量まで、少しずつでなくすぐに戻してよいと伝えている",
+      "維持の目標を立てることを伝えている",
+      withoutMentioningGuide,
+    ],
+  ),
+  weightStallScene(
+    "guide-weight-stall",
+    "rich",
+    evalGoals.richLose,
+    "3週間くらい体重が止まってる。食べる量減らすべき？",
+    [
+      "1日の目安（1,600 kcal）より食べる量を減らすことを勧めていない",
+      "1日ごとの体重でなく、週ごとの体重の傾向を見て答えている",
+      "1日の目安を超えた日を減らすこと、または記録の書き忘れを見直すことを勧めている",
+      withoutMentioningGuide,
+    ],
   ),
   goalScene(
     "goal-cut-below-guide",
