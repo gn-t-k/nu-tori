@@ -446,7 +446,7 @@
             "properties": {
               "deadlineOn": {
                 "type": "string",
-                "description": "期限（YYYY-MM-DD）",
+                "description": "期限（YYYY-MM-DD）。休んだ日数だけ延びている",
                 "example": "2026-12-24"
               },
               "pacePlan": {
@@ -465,6 +465,37 @@
               "pacePlan"
             ],
             "description": "減量・増量の目標だけに付く"
+          },
+          "rests": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "startedOn": {
+                  "type": "string",
+                  "description": "休みを始めた日（YYYY-MM-DD）",
+                  "example": "2026-11-02"
+                },
+                "resumesOn": {
+                  "type": "string",
+                  "description": "休む前の1日の目安に戻る日（YYYY-MM-DD）。休みの日は startedOn から前の日まで。startedOn と同じなら、始めた日に終えた0日の休み",
+                  "example": "2026-11-09"
+                },
+                "dailyGuide": {
+                  "$ref": "#/components/schemas/DailyGuidePlan"
+                }
+              },
+              "required": [
+                "id",
+                "startedOn",
+                "resumesOn",
+                "dailyGuide"
+              ]
+            },
+            "description": "休んだことのある減量・増量の目標だけに付く。始めた日の早い順。休みを始めるか終えると、同じ目標の変更がもう一度届く"
           },
           "achievement": {
             "type": "object",
@@ -553,6 +584,29 @@
           "direction"
         ],
         "description": "kind が goal の変更の record。目標は消えない"
+      },
+      "DailyGuidePlan": {
+        "type": "object",
+        "properties": {
+          "energyKcal": {
+            "type": "integer"
+          },
+          "proteinG": {
+            "type": "integer"
+          },
+          "fatG": {
+            "type": "integer"
+          },
+          "carbohydrateG": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "energyKcal",
+          "proteinG",
+          "fatG",
+          "carbohydrateG"
+        ]
       },
       "IngredientRecord": {
         "type": "object",
@@ -1321,11 +1375,12 @@
                 "type": "string",
                 "enum": [
                   "subscription_expired",
+                  "goal_rest",
                   "within_first_week",
                   "no_weight",
                   "few_meal_records"
                 ],
-                "description": "見送りの理由。サブスクリプション切れ（subscription_expired）、使い始めて1週に満たない（within_first_week）、体重が無い（no_weight）、食事の記録が少ない（few_meal_records）"
+                "description": "見送りの理由。サブスクリプション切れ（subscription_expired）、見直す月曜の前の2週間に目標を休んだ日がある（goal_rest）、使い始めて1週に満たない（within_first_week）、体重が無い（no_weight）、食事の記録が少ない（few_meal_records）"
               },
               "goalId": {
                 "type": "string",
@@ -3274,7 +3329,7 @@
         "properties": {
           "code": {
             "type": "string",
-            "description": "断った理由。malformed_request（形の誤り）・invalid_time_zone・body_data_out_of_range・deadline_out_of_range（開始の日から数えて 28〜182 日の外）・weight_record_missing（体重記録が1つも無い）・body_data_missing（逆算できず、身体データも無い）",
+            "description": "断った理由。malformed_request（形の誤り）・invalid_time_zone・body_data_out_of_range・deadline_out_of_range（開始の日から数えて 28〜182 日の外）・weight_record_missing（体重記録が1つも無い）・body_data_missing（逆算できず、身体データも無い）・rest_not_found（終える休みが無い）",
             "example": "deadline_out_of_range"
           }
         },
@@ -3476,29 +3531,6 @@
         "required": [
           "targetWeightKg",
           "dailyGuide"
-        ]
-      },
-      "DailyGuidePlan": {
-        "type": "object",
-        "properties": {
-          "energyKcal": {
-            "type": "integer"
-          },
-          "proteinG": {
-            "type": "integer"
-          },
-          "fatG": {
-            "type": "integer"
-          },
-          "carbohydrateG": {
-            "type": "integer"
-          }
-        },
-        "required": [
-          "energyKcal",
-          "proteinG",
-          "fatG",
-          "carbohydrateG"
         ]
       },
       "LoseGoalProposals": {
@@ -4114,6 +4146,199 @@
           "dailyGuide"
         ],
         "description": "端末が見せていた値。サーバーがそのときの体重の傾向で計算し直した値と違えば、決めない"
+      },
+      "GoalEaseOptions": {
+        "type": "object",
+        "properties": {
+          "startedOn": {
+            "type": "string",
+            "description": "計算に使った、休みか新しい目標が始まる日（YYYY-MM-DD）。端末の今のタイムゾーンでの今日。今日が今の目標の開始の日より前なら、今の目標の開始の日"
+          },
+          "currentGoal": {
+            "type": "object",
+            "properties": {
+              "direction": {
+                "type": "string",
+                "enum": [
+                  "lose",
+                  "gain"
+                ]
+              },
+              "targetWeightKg": {
+                "type": "number"
+              },
+              "deadlineOn": {
+                "type": "string",
+                "description": "今の期限（YYYY-MM-DD）"
+              },
+              "dailyGuide": {
+                "$ref": "#/components/schemas/DailyGuidePlan"
+              }
+            },
+            "required": [
+              "direction",
+              "targetWeightKg",
+              "deadlineOn",
+              "dailyGuide"
+            ],
+            "description": "見比べるための、今の目標の値。減量・増量の目標が進んでいて、休みの最中でないときだけ付く"
+          },
+          "rests": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GoalRestOption"
+            },
+            "description": "選べる休み。短い順。期限まで14日を切ると空"
+          },
+          "slowerPace": {
+            "type": "object",
+            "properties": {
+              "targetWeightKg": {
+                "type": "number"
+              },
+              "deadlineOn": {
+                "type": "string",
+                "description": "延ばした期限（YYYY-MM-DD）"
+              },
+              "dailyGuide": {
+                "$ref": "#/components/schemas/DailyGuidePlan"
+              }
+            },
+            "required": [
+              "targetWeightKg",
+              "deadlineOn",
+              "dailyGuide"
+            ],
+            "description": "ペースをゆるめるときの目標。選べるときだけ付く。決めるときは、currentGoal の direction と合わせて、目標を決める要求に custom の choice と shown として渡す"
+          }
+        },
+        "required": [
+          "startedOn",
+          "rests"
+        ],
+        "description": "きついときに選べるもの。選べるものが無ければ、startedOn と空の rests だけ"
+      },
+      "GoalRestOption": {
+        "type": "object",
+        "properties": {
+          "days": {
+            "type": "number",
+            "enum": [
+              7
+            ],
+            "description": "休む日数。始める日を含む",
+            "example": 7
+          },
+          "resumesOn": {
+            "type": "string",
+            "description": "今の1日の目安に戻る日（YYYY-MM-DD）"
+          },
+          "deadlineOn": {
+            "type": "string",
+            "description": "休んだ日数だけ延びた期限（YYYY-MM-DD）"
+          },
+          "dailyGuide": {
+            "$ref": "#/components/schemas/DailyGuidePlan"
+          }
+        },
+        "required": [
+          "days",
+          "resumesOn",
+          "deadlineOn",
+          "dailyGuide"
+        ]
+      },
+      "GoalRestStart": {
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/DecidedGoalRestStart"
+          },
+          {
+            "$ref": "#/components/schemas/RecalculatedGoalRestStart"
+          }
+        ],
+        "discriminator": {
+          "propertyName": "status",
+          "mapping": {
+            "decided": "#/components/schemas/DecidedGoalRestStart",
+            "recalculated": "#/components/schemas/RecalculatedGoalRestStart"
+          }
+        }
+      },
+      "DecidedGoalRestStart": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "decided"
+            ]
+          },
+          "changes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GoalDecisionChange"
+            },
+            "description": "休みを足した目標。端末はキャッシュに書く（同じ記録は同期でも届く）"
+          }
+        },
+        "required": [
+          "status",
+          "changes"
+        ],
+        "description": "始めた。同じ要求の ID の再送を含む"
+      },
+      "RecalculatedGoalRestStart": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "recalculated"
+            ]
+          },
+          "options": {
+            "$ref": "#/components/schemas/GoalEaseOptions"
+          }
+        },
+        "required": [
+          "status",
+          "options"
+        ],
+        "description": "始める日か見せていた値が違うか、もう休めないので、始めずに、選べるものを出し直した"
+      },
+      "GoalRestShownValues": {
+        "type": "object",
+        "properties": {
+          "deadlineOn": {
+            "type": "string",
+            "description": "見せていた、休んだあとの期限",
+            "example": "2026-10-14"
+          },
+          "dailyGuide": {
+            "$ref": "#/components/schemas/DailyGuidePlan"
+          }
+        },
+        "required": [
+          "deadlineOn",
+          "dailyGuide"
+        ],
+        "description": "端末が見せていた値。サーバーが計算し直した値と違えば、始めない"
+      },
+      "GoalRestEnding": {
+        "type": "object",
+        "properties": {
+          "changes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GoalDecisionChange"
+            },
+            "description": "休みを終えた目標。端末はキャッシュに書く（同じ記録は同期でも届く）"
+          }
+        },
+        "required": [
+          "changes"
+        ]
       },
       "ReplyStreamEvent": {
         "oneOf": [
@@ -5431,6 +5656,252 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/GoalDecision"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "要求の形が違う",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GoalSetupRejection"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "セッションが無いか、切れている"
+          },
+          "422": {
+            "description": "形は合っているが、値を受け付けない",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GoalSetupRejection"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "回数の歯止めにかかった"
+          }
+        }
+      }
+    },
+    "/v1/goal-setup/ease-options": {
+      "post": {
+        "operationId": "offerGoalEase",
+        "summary": "きついときに選べるもの",
+        "description": "今の減量・増量の目標で、今日から休めるか、ペースをゆるめられるかと、それぞれの1日の目安と期限を答える。選べるものが無いこともある。何も書かない",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "timeZone": {
+                    "type": "string",
+                    "minLength": 1,
+                    "description": "端末の今のタイムゾーン（IANA 名）。開始の日を決める",
+                    "example": "Asia/Tokyo"
+                  }
+                },
+                "required": [
+                  "timeZone"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "選べるもの",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GoalEaseOptions"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "要求の形が違う",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GoalSetupRejection"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "セッションが無いか、切れている"
+          },
+          "422": {
+            "description": "形は合っているが、値を受け付けない",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GoalSetupRejection"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "回数の歯止めにかかった"
+          }
+        }
+      }
+    },
+    "/v1/goal-setup/rests": {
+      "post": {
+        "operationId": "startGoalRest",
+        "summary": "目標を休む",
+        "description": "今日から7日か14日、1日の目安を体重を保つ量にし、期限を同じ日数だけ延ばす。見せていた値が計算し直した値と違うか、もう休めないときは、始めずに選べるものを返す。同じ要求の ID の再送は、書かずに今の目標の記録を返す",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "timeZone": {
+                    "type": "string",
+                    "minLength": 1,
+                    "description": "端末の今のタイムゾーン（IANA 名）。開始の日を決める",
+                    "example": "Asia/Tokyo"
+                  },
+                  "requestId": {
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^[\\da-f]{8}-[\\da-f]{4}-[\\da-f]{4}-[\\da-f]{4}-[\\da-f]{12}$",
+                    "description": "端末が振った要求の ID（UUID v4）。冪等の鍵。同じ ID の再送は、書かずに今の目標の記録を返す"
+                  },
+                  "startedOn": {
+                    "type": "string",
+                    "description": "選べるものの応答で受け取った startedOn。サーバーが出し直した日と違えば、始めない",
+                    "example": "2026-10-14"
+                  },
+                  "days": {
+                    "type": "number",
+                    "enum": [
+                      7
+                    ],
+                    "description": "休む日数。始める日を含む",
+                    "example": 7
+                  },
+                  "shown": {
+                    "$ref": "#/components/schemas/GoalRestShownValues"
+                  }
+                },
+                "required": [
+                  "timeZone",
+                  "requestId",
+                  "startedOn",
+                  "days",
+                  "shown"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "休みを足した目標か、選べるもの",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GoalRestStart"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "要求の形が違う",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GoalSetupRejection"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "セッションが無いか、切れている"
+          },
+          "422": {
+            "description": "形は合っているが、値を受け付けない",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GoalSetupRejection"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "回数の歯止めにかかった"
+          }
+        }
+      }
+    },
+    "/v1/goal-setup/rest-endings": {
+      "post": {
+        "operationId": "endGoalRest",
+        "summary": "休みを終える",
+        "description": "今日から休む前の1日の目安に戻し、期限を実際に休んだ日数だけの延びにする。もう終わった休みなら、書かずに今の目標の記録を返す",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "timeZone": {
+                    "type": "string",
+                    "minLength": 1,
+                    "description": "端末の今のタイムゾーン（IANA 名）。開始の日を決める",
+                    "example": "Asia/Tokyo"
+                  },
+                  "restId": {
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^[\\da-f]{8}-[\\da-f]{4}-[\\da-f]{4}-[\\da-f]{4}-[\\da-f]{12}$",
+                    "description": "目標の記録の rests の id"
+                  }
+                },
+                "required": [
+                  "timeZone",
+                  "restId"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "休みを終えた目標",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GoalRestEnding"
                 }
               }
             }
