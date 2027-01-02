@@ -1,16 +1,13 @@
 import type { z } from "zod";
 import type { IdentifiedDishes } from "../../domain/estimation-provider";
-import type {
-  identifiedDishSchema,
-  identifiedShopDishSchema,
-  photographedShopDishSchema,
-} from "./identified-dish-schema";
+import type { SettledShopDish } from "./settle-photographed-shop-items";
+import type { identifiedDishSchema, identifiedShopDishSchema } from "./identified-dish-schema";
 
 export const toIdentifiedDishes = (output: {
   dishes: readonly (
     | z.output<typeof identifiedDishSchema>
     | z.output<typeof identifiedShopDishSchema>
-    | z.output<typeof photographedShopDishSchema>
+    | SettledShopDish
   )[];
 }): IdentifiedDishes => ({
   dishes: output.dishes.map(({ name, quantity, unit, ingredients, ...dish }) => ({
@@ -30,10 +27,8 @@ export const toIdentifiedDishes = (output: {
               ),
             },
     })),
-    ...("isPartOfShopSet" in dish ? { isPartOfShopSet: dish.isPartOfShopSet } : {}),
-    ...("shopItem" in dish &&
-    dish.shopItem !== null &&
-    !("isPartlyLeft" in dish && dish.isPartlyLeft)
+    ...("includedInShopItem" in dish ? { includedInShopItem: dish.includedInShopItem } : {}),
+    ...("shopItem" in dish && dish.shopItem !== null
       ? { shopItem: { ...dish.shopItem, size: dish.shopItem.size ?? undefined } }
       : {}),
   })),

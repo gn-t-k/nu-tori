@@ -112,10 +112,13 @@ type FoundShopDish = Awaited<ReturnType<typeof findShopDishes>>["found"][number]
 
 // セット・定食の公表値には、含まれる汁物や小鉢の分も入っている。公表値が引けなければ、分かれたまま推定する
 const leaveOutShopSetParts = (found: readonly FoundShopDish[]): readonly FoundShopDish[] => {
-  const asked = found.filter(({ dish }) => dish.shopItem !== undefined);
-  return asked.length > 0 && asked.every(({ shopDish }) => shopDish !== undefined)
-    ? found.filter(({ dish }) => dish.isPartOfShopSet !== true)
-    : found;
+  const publishedItems = found.flatMap(({ dish, shopDish }) =>
+    shopDish === undefined ? [] : (dish.shopItem?.item ?? []),
+  );
+  return found.filter(
+    ({ dish: { includedInShopItem } }) =>
+      includedInShopItem === undefined || !publishedItems.includes(includedInShopItem),
+  );
 };
 
 const fillWithMatchedDishes = (

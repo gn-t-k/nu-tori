@@ -20,6 +20,7 @@ import {
 } from "./identified-dish-schema";
 import { personalNotesSection } from "./personal-notes-section";
 import { requestStructuredOutput } from "./request-structured-output";
+import { settlePhotographedShopItems } from "./settle-photographed-shop-items";
 import { shopItemSection } from "./shop-item-section";
 import { toIdentifiedDishes } from "./to-identified-dishes";
 
@@ -62,23 +63,32 @@ export const identifyDishes = async (
   };
   const split = request.target.type === "meal" ? request.target.caption?.split : undefined;
   const requested =
-    split === undefined
-      ? await requestStructuredOutput(
-          client,
-          {
-            ...call,
-            schema: match(shopItemSource)
-              .with(undefined, () => identifiedDishesSchema)
-              .with("料理の名前", () => identifiedShopDishesSchema)
-              .with("写真に添えた文", () => photographedShopDishesSchema)
-              .exhaustive(),
-          },
-          signal,
-        )
-      : R.pipe(
+    split !== undefined
+      ? R.pipe(
           await requestStructuredOutput(client, { ...call, schema: splitMealDishesSchema }, signal),
           R.map(({ output, usage }) => ({ output: takeDishesOfThisMeal(output, split), usage })),
-        );
+        )
+      : shopItemSource === "写真に添えた文"
+        ? R.pipe(
+            await requestStructuredOutput(
+              client,
+              { ...call, schema: photographedShopDishesSchema },
+              signal,
+            ),
+            R.map(({ output, usage }) => ({
+              output: { dishes: settlePhotographedShopItems(output.dishes) },
+              usage,
+            })),
+          )
+        : await requestStructuredOutput(
+            client,
+            {
+              ...call,
+              schema:
+                shopItemSource === undefined ? identifiedDishesSchema : identifiedShopDishesSchema,
+            },
+            signal,
+          );
   return R.pipe(
     requested,
     R.map(({ output, usage }) => ({ output: toIdentifiedDishes(output), usage })),
@@ -92,7 +102,7 @@ const toShopItemSource = (
   match(target)
     .returnType<"料理の名前" | "写真に添えた文" | undefined>()
     .with({ type: "dish" }, () => "料理の名前")
-    .with({ type: "meal", caption: { split: undefined } }, () => "写真に添えた文")
+    .with({ type: "meal", caption: { isForOneMeal: true } }, () => "写真に添えた文")
     .with({ type: "meal" }, () => undefined)
     .exhaustive();
 

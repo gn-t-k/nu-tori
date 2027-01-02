@@ -51,8 +51,10 @@ export type IdentificationTarget =
 export type IngredientToEstimate = { dishName: string } & IngredientAddition;
 
 // mealEatenAts の並びは、送ったときの食べた時刻で決める。直した時刻で並べ直すと、推定し終えた食事と番が入れ替わり、1番目が2つになる
+// isForOneMeal は、送ったときに1つの食事だけに添えたか。ほかの食事が消えると、split が無くても false になる
 export type MealCaption = {
   body: string;
+  isForOneMeal: boolean;
   split: { mealEatenAts: readonly LocalDateTime[]; thisMealIndex: number } | undefined;
 };
 
@@ -89,8 +91,8 @@ export type IdentifiedDish = {
   unit: string;
   ingredients: readonly IdentifiedIngredient[];
   shopItem?: IdentifiedShopItem | undefined;
-  // 使う人が名前を書いた店のセット・定食に含まれる、主な料理のほかの料理
-  isPartOfShopSet?: boolean;
+  // この料理を含むセット・定食を shopItem に持つ、同じ食事の料理の item
+  includedInShopItem?: string | undefined;
 };
 
 export type IdentifiedShopItem = {

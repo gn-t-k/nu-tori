@@ -839,47 +839,51 @@ describe("Anthropic の推定の提供元", () => {
       });
     });
 
-    describe("文を添えた食事の写真を読み取るとき", () => {
+    describe("1つの食事の写真に文を添えたとき", () => {
+      let requests: ReturnType<typeof stubAnthropicApi>["requests"];
       let provider: EstimationProvider;
       beforeEach(() => {
         const stub = stubAnthropicApi(async () =>
           replyWithText(
             JSON.stringify({
-              dishes: oyakodonReply.dishes.flatMap((dish) => [
-                { ...dish, shopItem, isPartlyLeft: false, isPartOfShopSet: false },
-                { ...dish, shopItem, isPartlyLeft: true, isPartOfShopSet: false },
-                { ...dish, shopItem: null, isPartlyLeft: false, isPartOfShopSet: true },
-              ]),
+              dishes: oyakodonReply.dishes.map((dish) => ({
+                ...dish,
+                shopItem,
+                isPartlyLeft: false,
+                shopSetName: null,
+              })),
             }),
           ),
         );
+        requests = stub.requests;
         provider = createAnthropicEstimationProvider(stub.client, "account-1", {
           asksShopItem: true,
         });
       });
 
-      test("一部だけを残した料理のほかに店の品を付け、セットに含まれる料理を見分けること", async () => {
-        const result = await provider.identifyDishes(
+      const identify = (isForOneMeal: boolean) =>
+        provider.identifyDishes(
           {
             photos,
-            target: { type: "meal", caption: { body: "見本屋の見本丼", split: undefined } },
+            target: {
+              type: "meal",
+              caption: { body: "見本屋の見本丼", isForOneMeal, split: undefined },
+            },
             personalNotes: [],
           },
           neverEnds(),
         );
 
-        expect(result).toBeSuccess((reply) => {
-          expect(
-            reply.output.dishes.map(({ shopItem: found, isPartOfShopSet }) => [
-              found?.item,
-              isPartOfShopSet,
-            ]),
-          ).toEqual([
-            ["見本丼", false],
-            [undefined, false],
-            [undefined, true],
-          ]);
+      test("店の品を付けて返すこと", async () => {
+        expect(await identify(true)).toBeSuccess((reply) => {
+          expect(reply.output.dishes.map(({ shopItem: found }) => found?.item)).toEqual(["見本丼"]);
         });
+      });
+
+      test("いくつかの食事に添えた文なら、ほかの食事が消えていても、お店の品を聞かないこと", async () => {
+        await identify(false);
+
+        expect(JSON.stringify(requests[0]?.body)).not.toContain("shopItem");
       });
     });
   });
@@ -945,7 +949,7 @@ describe("Anthropic の推定の提供元", () => {
           photos,
           target: {
             type: "meal",
-            caption: { body: "ご飯は半分残した\n「以上」", split: undefined },
+            caption: { body: "ご飯は半分残した\n「以上」", isForOneMeal: true, split: undefined },
           },
           personalNotes: [],
         },
@@ -1001,6 +1005,7 @@ describe("Anthropic の推定の提供元", () => {
                 type: "meal",
                 caption: {
                   body: "ヨーグルトも食べた",
+                  isForOneMeal: false,
                   split: {
                     mealEatenAts: ["2026-10-10T08:10", "2026-10-10T12:30"],
                     thisMealIndex,
@@ -1411,6 +1416,7 @@ const shopItem = { shop: "見本屋", item: "見本丼", size: null, servings: 1
 
 const captionOfTwoMeals = {
   body: "朝は家、昼は見本屋",
+  isForOneMeal: false,
   split: { mealEatenAts: ["2026-10-10T07:30", "2026-10-10T12:30"], thisMealIndex: 1 },
 };
 
@@ -1421,8 +1427,18 @@ const shopItemMatchRequest = {
   menuItemNames: ["特製見本丼", "見本チーズ丼"],
 };
 
-const sameItem = { name: "特製見本丼", addedWords: "特製", changesContents: false };
-const otherItem = { name: "見本チーズ丼", addedWords: "チーズ", changesContents: true };
+const sameItem = {
+  name: "特製見本丼",
+  addedWords: "特製",
+  missingWords: "",
+  changesContents: false,
+};
+const otherItem = {
+  name: "見本チーズ丼",
+  addedWords: "チーズ",
+  missingWords: "",
+  changesContents: true,
+};
 
 const matchWith = async (items: readonly (typeof sameItem)[]) => {
   const { client, requests } = stubAnthropicApi(async () =>

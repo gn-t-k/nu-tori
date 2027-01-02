@@ -279,6 +279,17 @@ describe("店の公表値の料理を探す", () => {
       expect(search).toHaveBeenCalledTimes(2);
     });
 
+    test("単品とセットを取り違えて選んだら引き直さず、当たらない料理にすること", async () => {
+      dish = createDish({ shopItem: createShopItem({ item: "見本丼セット" }) });
+
+      expect(
+        await findWith(R.succeed({ output: { itemName: "特製見本丼" }, usage })),
+      ).toMatchObject({
+        names: [undefined, undefined],
+      });
+      expect(search).toHaveBeenCalledTimes(2);
+    });
+
     test("選ぶ呼び出しが失敗したら、使ったトークンを残して、当たらない料理にすること", async () => {
       expect(await findWith(R.fail(new LlmCallInvalidResponseError({ usage })))).toMatchObject({
         names: [undefined, undefined],

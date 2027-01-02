@@ -10,6 +10,7 @@ import type {
   ShopItemMatchRequest,
 } from "../estimation-provider";
 import { findFailedCallUsage } from "../find-failed-call-usage";
+import { namesSetMeal } from "../names-set-meal";
 import type { FoundShopItems, SearchShopItem, ShopItemQuery } from "../search-shop-item";
 import { type PublishedSize, selectPublishedSize } from "./select-published-size";
 
@@ -99,7 +100,11 @@ const searchByMenuName = async (
         output: { itemName },
         usage,
       } = matched.value;
-      if (itemName === undefined || !menuItemNames.includes(itemName)) {
+      if (
+        itemName === undefined ||
+        !menuItemNames.includes(itemName) ||
+        namesSetMeal(itemName) !== namesSetMeal(item)
+      ) {
         return { item, found: undefined, usage };
       }
       const searched = await searchShopItem(toQuery({ ...asked, item: itemName }));

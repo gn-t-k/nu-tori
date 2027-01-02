@@ -10,15 +10,15 @@ import { missingEvalApiKeyMessage, readEvalApiKey } from "../read-eval-api-key";
 const runs = 5;
 
 const menuItemNames = [
-  "THE 見本ドッグ 3種のチーズソース",
-  "見本ホットサンド BLT",
-  "プレミアム見本サンド BLT",
-  "見本ホットサンド ハムチーズ",
-  "見本チョコクロ",
-  "見本チョコクロ いちご",
+  "ザ・見本巻き 三色だれ",
+  "見本焼き ZQ",
+  "特選見本焼き ZQ",
+  "見本焼き ハムチーズ",
+  "見本パイ チョコ",
+  "見本パイ チョコ いちご",
   "たまごサンド",
   "マルゲリータピザ",
-  "とろけるチーズ牛丼",
+  "チーズ牛丼",
   "ロースカツ丼",
   "ヒレカツ丼",
   "若鶏の唐揚げ定食",
@@ -28,6 +28,7 @@ const menuItemNames = [
   "カフェラテ（アイス）",
   "カフェラテ（ホット）",
   "プレーンヨーグルト",
+  "野菜カレー",
 ];
 
 const matchCases: readonly {
@@ -36,16 +37,16 @@ const matchCases: readonly {
   size?: string;
   decided: string | undefined;
 }[] = [
-  { writtenText: "見本カフェのblt", item: "BLT", decided: undefined },
+  { writtenText: "見本カフェのzq", item: "ZQ", decided: undefined },
   {
-    writtenText: "見本カフェの見本ドッグ",
-    item: "ホットドッグ（チーズソース）",
-    decided: "THE 見本ドッグ 3種のチーズソース",
+    writtenText: "見本カフェの見本巻き",
+    item: "見本巻き（三色だれ）",
+    decided: "ザ・見本巻き 三色だれ",
   },
   {
     writtenText: "見本カフェのハムチーズ",
     item: "ハムチーズ",
-    decided: "見本ホットサンド ハムチーズ",
+    decided: "見本焼き ハムチーズ",
   },
   { writtenText: "見本カフェでマルゲリータ", item: "マルゲリータ", decided: "マルゲリータピザ" },
   {
@@ -57,6 +58,9 @@ const matchCases: readonly {
   { writtenText: "見本カフェのカツ丼", item: "カツ丼", decided: undefined },
   { writtenText: "見本カフェで唐揚げ", item: "唐揚げ", decided: undefined },
   { writtenText: "見本カフェのカフェラテ L", item: "カフェラテ", size: "L", decided: undefined },
+  { writtenText: "見本カフェのカレー", item: "カレー", decided: undefined },
+  { writtenText: "見本カフェのチーズカレー", item: "チーズカレー", decided: undefined },
+  { writtenText: "見本カフェの牛丼とチーズトースト", item: "牛丼", decided: undefined },
   { writtenText: "見本カフェでナポリタン", item: "ナポリタン", decided: undefined },
   { writtenText: "見本カフェのツナサンド", item: "ツナサンド", decided: undefined },
 ];
@@ -67,18 +71,33 @@ const photoCases: readonly {
   hasSetParts?: boolean;
 }[] = [
   {
-    caption: { body: "見本食堂で", split: undefined },
+    caption: { body: "見本食堂で", isForOneMeal: true, split: undefined },
     bowlServings: 1,
+    hasSetParts: false,
   },
   {
-    caption: { body: "見本食堂の親子丼定食、半分残した", split: undefined },
+    caption: { body: "見本食堂の親子丼定食、半分残した", isForOneMeal: true, split: undefined },
     bowlServings: 0.5,
     hasSetParts: true,
   },
-  { caption: { body: "見本食堂。ご飯だけ半分残した", split: undefined }, bowlServings: undefined },
-  { caption: { body: "いただきます", split: undefined }, bowlServings: undefined },
   {
-    caption: { body: "見本食堂の親子丼、おいしかった", split: undefined },
+    caption: { body: "見本食堂。ご飯だけ半分残した", isForOneMeal: true, split: undefined },
+    bowlServings: undefined,
+  },
+  {
+    caption: {
+      body: "見本食堂の親子丼定食。味噌汁だけ残した",
+      isForOneMeal: true,
+      split: undefined,
+    },
+    bowlServings: undefined,
+  },
+  {
+    caption: { body: "いただきます", isForOneMeal: true, split: undefined },
+    bowlServings: undefined,
+  },
+  {
+    caption: { body: "見本食堂の親子丼、おいしかった", isForOneMeal: true, split: undefined },
     bowlServings: 1,
     hasSetParts: false,
   },
@@ -121,12 +140,12 @@ const photoResults = photoCases.flatMap(({ caption, bowlServings, hasSetParts })
       bowl?.servings === bowlServings &&
       (hasSetParts === undefined ||
         dishes.every(
-          ({ shopItem, isPartOfShopSet }) =>
-            isPartOfShopSet === (hasSetParts && shopItem === undefined),
+          ({ shopItem, includedInShopItem }) =>
+            (includedInShopItem !== undefined) === (hasSetParts && shopItem === undefined),
         ));
     return passes
       ? undefined
-      : `「${caption.body}」で ${JSON.stringify(answered)}（料理: ${dishes.map(({ name, isPartOfShopSet }) => `${name}${isPartOfShopSet === true ? "*" : ""}`).join("、")}）`;
+      : `「${caption.body}」で ${JSON.stringify(answered)}（料理: ${dishes.map(({ name, includedInShopItem }) => `${name}${includedInShopItem === undefined ? "" : "*"}`).join("、")}）`;
   }),
 );
 

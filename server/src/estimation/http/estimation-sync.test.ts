@@ -186,7 +186,9 @@ describe("推定", () => {
 
     test("① に、添えた文を渡すこと", async () => {
       await recordPhotographedMeal(sessionToken, { sentText });
-      expect(await estimateAndReadCaptions()).toEqual([{ body: "ご飯は半分残した" }]);
+      expect(await estimateAndReadCaptions()).toEqual([
+        { body: "ご飯は半分残した", isForOneMeal: true },
+      ]);
     });
 
     test("同じ文を添えた食事がほかにもあれば、① に、時刻の早い順の食べた日時と、この食事が何番目かも渡すこと", async () => {
@@ -197,6 +199,7 @@ describe("推定", () => {
         new Set(
           [0, 1].map((thisMealIndex) => ({
             body: "ご飯は半分残した",
+            isForOneMeal: false,
             split: { mealEatenAts, thisMealIndex },
           })),
         ),
@@ -212,6 +215,7 @@ describe("推定", () => {
         new Set(
           [0, 1, 2].map((thisMealIndex) => ({
             body: "ご飯は半分残した",
+            isForOneMeal: false,
             split: { mealEatenAts, thisMealIndex },
           })),
         ),
@@ -246,7 +250,9 @@ describe("推定", () => {
       });
       await recordPhotographedMeal(sessionToken, { eatenAt: lunchAt, sentText });
       await pushSyncWrites(sessionToken, { writes: [deleteMealWrite(deletedMealId)] });
-      expect(await estimateAndReadCaptions()).toEqual([{ body: "ご飯は半分残した" }]);
+      expect(await estimateAndReadCaptions()).toEqual([
+        { body: "ご飯は半分残した", isForOneMeal: true },
+      ]);
     });
   });
 

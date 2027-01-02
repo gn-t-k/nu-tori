@@ -179,7 +179,11 @@ const findMealTarget = (
     ? { type: "written_meal", sentText }
     : {
         type: "meal",
-        caption: { body: sentText.body, split: findCaptionSplit(stores, meal, sentText.id) },
+        caption: {
+          body: sentText.body,
+          isForOneMeal: stores.sentText.findMealIdsInSentEatenOrder(sentText.id).length === 1,
+          split: findCaptionSplit(stores, meal, sentText.id),
+        },
       };
 };
 
