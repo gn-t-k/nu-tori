@@ -104,11 +104,13 @@
                     records: [todaysManualWeight], startedOn: today,
                     estimatedDishes: Self.oyakodon(mealId:),
                     answerSentText: Self.answer(sentText:),
-                    goalSetup: goalSetupAnswers(today: today, expenditureSource: .backCalculated))
+                    goalSetup: goalSetupAnswers(
+                        today: today, expenditureSource: .backCalculated, ease: nil))
             case .goalSetupMissingValues:
                 return .init(
                     records: [], startedOn: today,
-                    goalSetup: goalSetupAnswers(today: today, expenditureSource: .formula))
+                    goalSetup: goalSetupAnswers(
+                        today: today, expenditureSource: .formula, ease: nil))
             case .weeklyReview:
                 return weeklyReview(.reviewed, missingMealQuestion: nil)
             case .weeklyReviewMissingMeal:
@@ -231,7 +233,8 @@
         nonisolated private static let goalSetupExpenditureKilocalories = 2250
 
         private func goalSetupAnswers(
-            today: String, expenditureSource: GoalProposals.ExpenditureSource
+            today: String, expenditureSource: GoalProposals.ExpenditureSource,
+            ease: GoalEaseOptions?
         ) -> FakeSyncServer.GoalSetupAnswers {
             let clock = clock
             return FakeSyncServer.GoalSetupAnswers(
@@ -254,6 +257,7 @@
                                 ? .hard : difference > 200 ? .standard : .gentle,
                             dailyGuideDifferenceKilocalories: energy - expenditure))
                 },
+                ease: ease,
                 now: { clock.now() })
         }
 
@@ -675,6 +679,7 @@
             let today = clock.today()
             let monday = today.startOfWeek
             let goalStart = monday.advanced(by: -7)
+            let deadline = goalStart.advanced(by: 90)
             let startOffset = today.distance(to: goalStart)
             let goalId = Self.fixedId("61616161-6161-4161-8161-616161616161")
             let firstEstimateId = Self.fixedId("62626262-6262-4262-8262-626262626261")
@@ -689,7 +694,7 @@
                 decidedAt: date(dayOffset: startOffset, hour: 8, minute: 2),
                 timeZone: clock.timeZone(),
                 direction: .lose(
-                    .init(deadlineOn: day(goalStart.advanced(by: 90)), pacePlan: .standard)),
+                    .init(deadlineOn: day(deadline), pacePlan: .standard)),
                 achievement: achieved
                     ? .init(
                         achievedOn: day(today.advanced(by: -1)),
@@ -697,6 +702,22 @@
                         timeZone: clock.timeZone())
                     : nil,
                 deadlineConfirmation: nil, closure: nil)
+            let ease = GoalEaseOptions(
+                startedOn: day(today),
+                currentGoal: .init(
+                    direction: .lose, targetWeightKilograms: goal.targetWeightKilograms,
+                    deadlineOn: day(deadline), dailyGuide: Self.dailyGuide(1850)),
+                rests: [7, 14].map {
+                    .init(
+                        days: $0, resumesOn: day(today.advanced(by: $0)),
+                        deadlineOn: day(deadline.advanced(by: $0)),
+                        dailyGuide: Self.dailyGuide(2140))
+                },
+                slowerPace: .init(
+                    targetWeightKilograms: goal.targetWeightKilograms,
+                    deadlineOn: day(
+                        deadline.advanced(by: today.distance(to: deadline) + 1)),
+                    dailyGuide: Self.dailyGuide(2000)))
             let weights = [0, 2, 4, 6, 7].enumerated().map { index, offset in
                 weight(
                     Self.fixedId(String(format: "64646464-6464-4464-8464-%012d", index)),
@@ -759,7 +780,9 @@
                             })),
                 ] + weights + meals + [missingMealQuestion].compactMap(\.self),
                 startedOn: day(goalStart),
-                goalSetup: goalSetupAnswers(today: day(today), expenditureSource: .backCalculated))
+                goalSetup: goalSetupAnswers(
+                    today: day(today), expenditureSource: .backCalculated,
+                    ease: ease))
         }
 
         private enum WeeklyReviewProgress {
