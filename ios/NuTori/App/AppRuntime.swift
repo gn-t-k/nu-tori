@@ -230,7 +230,10 @@ import SwiftData
                         Task { await session.capture(.goalSetup(observation)) }
                     }
                 )
-            }
+            },
+            ease: GoalEaseFlow(
+                client: client, records: sync, timeZone: clock.timeZone,
+                errorReporting: observation.errorReporting)
         )
         let subscriptionPurchases = SubscriptionPurchases(
             store: parts.device.subscriptionStore,

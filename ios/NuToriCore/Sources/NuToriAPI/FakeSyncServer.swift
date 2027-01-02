@@ -65,7 +65,8 @@
             case Operations.PullSyncHistory.id:
                 return try json(.ok, try pullHistory(request))
             case Operations.PreviewGoalSetup.id, Operations.ProposeGoals.id,
-                Operations.AssessCustomTargetWeight.id, Operations.DecideGoal.id:
+                Operations.AssessCustomTargetWeight.id, Operations.DecideGoal.id,
+                Operations.OfferGoalEase.id, Operations.StartGoalRest.id, Operations.EndGoalRest.id:
                 return try await respondToGoalSetup(operationID: operationID, body: body)
             case Operations.IssueAppAccountToken.id:
                 return try await issueAppAccountToken()
@@ -334,6 +335,10 @@
                 .filter { $0.name == name }.compactMap(\.value)
         }
 
+        func openGoal() -> SyncedGoal? {
+            ledger.withLock { $0.openGoal }
+        }
+
         func record(_ changes: [SyncChange]) {
             ledger.withLock { ledger in
                 for change in changes {
@@ -411,6 +416,15 @@
                 if case .mealFeedback(let feedback) = change, feedback.asksSetting {
                     hasAskedMealFeedbackSetting = true
                 }
+            }
+
+            var openGoal: SyncedGoal? {
+                entries.values.compactMap { entry -> SyncedGoal? in
+                    guard case .goal(let goal) = entry.change, goal.closure == nil else {
+                        return nil
+                    }
+                    return goal
+                }.max { $0.decidedAt < $1.decidedAt }
             }
 
             func current(of key: RecordKey) -> SyncWriteResult.Current {
