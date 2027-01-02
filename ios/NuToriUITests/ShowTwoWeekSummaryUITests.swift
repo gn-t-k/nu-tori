@@ -28,7 +28,6 @@ final class ShowTwoWeekSummaryUITests: XCTestCase {
         XCTAssertTrue(waitUntil(yesterday, matches: "value CONTAINS %@", "kcal"))
         attachScreenshot(of: app, named: "2週間のまとめの下に並ぶ過去の日")
 
-        app.swipeDown()
         let micronutrients = app.buttons["two-week-micronutrients"]
         XCTAssertTrue(waitUntilHittable(micronutrients))
         micronutrients.tap()
