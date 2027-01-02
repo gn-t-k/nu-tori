@@ -335,10 +335,18 @@ extension WeekRecapTests {
 
         @Suite("見送った週")
         struct Deferred {
-            static func guide(_ reason: WeeklyReview.DeferralReason, meals: [MealCard] = [])
-                throws -> WeekRecap.NextWeekGuide
-            {
-                let goal = try Goal.losing()
+            static func guide(
+                _ reason: WeeklyReview.DeferralReason, resting startedDay: CalendarDay,
+                until resumesDay: CalendarDay
+            ) throws -> WeekRecap.NextWeekGuide {
+                try guide(
+                    reason, goal: .losing(rests: [.fixture(from: startedDay, until: resumesDay)]))
+            }
+
+            static func guide(
+                _ reason: WeeklyReview.DeferralReason, goal: Goal? = nil, meals: [MealCard] = []
+            ) throws -> WeekRecap.NextWeekGuide {
+                let goal = try goal ?? Goal.losing()
                 return try #require(
                     try NextWeekGuide.recap(
                         goal: goal,
@@ -397,6 +405,32 @@ extension WeekRecapTests {
                 @Test("休みの記録では見直さないことを理由にすること")
                 func explainsGoalRest() {
                     #expect(guide.sentence == "休みのあいだの記録では見直さないので、1日の目安は変えていません。")
+                }
+            }
+
+            @Suite("次の週も休みなら")
+            struct RestingNextWeek {
+                @Test("休みの量と、戻る日と量を出すこと")
+                func showsRestAmounts() throws {
+                    let guide = try Deferred.guide(
+                        .goalRest, resting: WeekRecapTests.day(10, 12),
+                        until: WeekRecapTests.day(10, 26))
+                    #expect(guide.energyKilocalories == 2200)
+                    #expect(guide.changeText == "そのまま")
+                    #expect(guide.sentence == "休み中は、体重を保つ量です。10月26日から 1,880 kcal に戻ります。")
+                }
+            }
+
+            @Suite("次の週の月曜に休みが終わるなら")
+            struct RestEndedBeforeNextWeek {
+                @Test("休む前の量に戻ることと、休みの量との差を出すこと")
+                func showsResumedGuide() throws {
+                    let guide = try Deferred.guide(
+                        .goalRest, resting: WeekRecapTests.day(10, 12),
+                        until: WeekRecapTests.day(10, 19))
+                    #expect(guide.energyKilocalories == 1880)
+                    #expect(guide.changeKilocalories == -320)
+                    #expect(guide.sentence == "休みが終わったので、休む前の1日の目安に戻りました。")
                 }
             }
 

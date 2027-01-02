@@ -81,6 +81,7 @@ public final class GoalEaseFlow {
             return
         }
         await apply(changes)
+        discard()
         ending = .idle
     }
 
@@ -91,6 +92,7 @@ public final class GoalEaseFlow {
 
     func discard() {
         loading = nil
+        sentRequest = nil
         stage = .closed
     }
 
@@ -161,9 +163,8 @@ public final class GoalEaseFlow {
 
     private func finish(_ changes: [SyncChange]) async {
         await apply(changes)
-        sentRequest = nil
+        discard()
         ending = .idle
-        stage = .closed
     }
 
     private func apply(_ changes: [SyncChange]) async {

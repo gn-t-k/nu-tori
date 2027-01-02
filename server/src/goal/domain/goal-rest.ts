@@ -15,3 +15,8 @@ export type GoalRestLength = (typeof goalRestLengths)[number];
 
 export const isRestedOn = ({ startedOn, resumesOn }: RestedDays, calendarDay: string): boolean =>
   startedOn <= calendarDay && calendarDay < resumesOn;
+
+export const isRestUnfinished = (
+  { startedOn, resumesOn }: RestedDays,
+  calendarDay: string,
+): boolean => startedOn < resumesOn && calendarDay < resumesOn;

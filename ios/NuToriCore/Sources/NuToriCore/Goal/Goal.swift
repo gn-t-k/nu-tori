@@ -133,6 +133,10 @@ extension Goal {
         rests.first { $0.startedDay <= day && day < $0.resumesDay }
     }
 
+    func hasUnfinishedRest(on day: CalendarDay) -> Bool {
+        rests.contains { $0.startedDay < $0.resumesDay && day < $0.resumesDay }
+    }
+
     func goalMovedToMaintenance(from goals: [Goal]) -> Goal? {
         goals.first {
             $0.closure?.nextGoalId == id && $0.closure?.endReason == .movedToMaintenance

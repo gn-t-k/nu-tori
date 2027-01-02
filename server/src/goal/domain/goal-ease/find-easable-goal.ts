@@ -1,7 +1,7 @@
 import { countDaysBetween } from "../../../domain/count-days-between";
 import { classifyGoal } from "../classify-goal";
 import type { Goal } from "../goal";
-import { isRestedOn } from "../goal-rest";
+import { isRestUnfinished } from "../goal-rest";
 import type { WeightChangeDirection } from "../weight-change-direction";
 
 export type EasableGoal = {
@@ -24,7 +24,7 @@ export const findEasableGoal = (
     goal.closure !== undefined ||
     goal.achievement !== undefined ||
     goal.deadlineConfirmation !== undefined ||
-    goal.rests.some((rest) => isRestedOn(rest, startedOn))
+    goal.rests.some((rest) => isRestUnfinished(rest, startedOn))
   ) {
     return undefined;
   }

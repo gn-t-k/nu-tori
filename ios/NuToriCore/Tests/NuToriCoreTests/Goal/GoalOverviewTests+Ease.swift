@@ -42,6 +42,15 @@ extension GoalOverviewTests {
                 #expect(try Self.ease(today: GoalOverviewTests.day(11, 10), goals: [goal]) == nil)
             }
 
+            @Test("休みを始めた日より前の日になっても、終わっていない休みがあれば出さないこと")
+            func hidesBeforeStartedDayOfRest() throws {
+                let goal = try Ease.losing(
+                    restingFrom: GoalOverviewTests.day(11, 11),
+                    until: GoalOverviewTests.day(11, 18))
+
+                #expect(try Self.ease(today: GoalOverviewTests.day(11, 10), goals: [goal]) == nil)
+            }
+
             @Test("始めた日に終えた休みは無いものとし、入口を出すこと")
             func offersAfterRestEndedOnStartedDay() throws {
                 let goal = try Ease.losing(
@@ -92,6 +101,23 @@ extension GoalOverviewTests {
                 #expect(resting.restId == goal.rests.first?.id)
                 #expect(
                     resting.endConfirmation == "今日から1日の目安は 1,850 kcal に、期限は 12月19日 になります。")
+            }
+
+            @Test("休みの途中で達成しても、終えられること。期限には触れないこと")
+            func endsAfterAchievement() throws {
+                let day = GoalOverviewTests.day(10, 21)
+                let achieved = try GoalOverviewTests.losing(achievedOn: day, rests: goal.rests)
+                let overview = try #require(
+                    GoalOverviewTests.overview(
+                        today: GoalOverviewTests.day(10, 22), goals: [achieved],
+                        dailyGuides: EnergyChart.records(
+                            achieved, [(GoalOverviewTests.day(10, 19), 2140, 1850)]
+                        ).1))
+                guard case .resting(let resting) = overview.ease else {
+                    Issue.record("終えられない")
+                    return
+                }
+                #expect(resting.endConfirmation == "今日から1日の目安は 1,850 kcal になります。")
             }
 
             @Test("1日の目安は、休みの量と休みの始まりと、体重を保つ量であることを出すこと")

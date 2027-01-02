@@ -324,6 +324,22 @@ describe("きついときに、目標を休むかペースをゆるめる要求"
       });
     });
 
+    test("休みを始めてから西のタイムゾーンへ移り、今日が始めた日の前の日になっても、もう1つ始められないこと", async () => {
+      moveTo(addDays(monday, 3));
+      await startRest(7);
+      const timeZone = "Pacific/Honolulu";
+      const options = await (
+        await postGoalSetup(sessionToken, "ease-options", { timeZone })
+      ).json<EaseOptions>();
+      const second = await (
+        await startRest(7, { timeZone, startedOn: options.startedOn })
+      ).json<RestStart>();
+
+      expect(options).toEqual({ startedOn: addDays(monday, 2), rests: [] });
+      expect(second).toEqual({ status: "recalculated", options });
+      expect(await countRestRows()).toEqual([{ rests: 1, endings: 0 }]);
+    });
+
     describe("見せていた値が違うとき", () => {
       let options: EaseOptions;
       let restsBefore: unknown;

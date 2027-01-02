@@ -293,6 +293,23 @@ struct GoalEaseFlowTests {
             #expect(harness.flow.ending == .idle)
         }
 
+        @Test("始めた答えが届かなかった休みを終えてから、もう一度休むと、別の要求の ID で送ること")
+        func sendsNewRequestAfterEnding() async throws {
+            let harness = await GoalEaseFlowTests.opened([
+                "rests": [.offline, .json(GoalSetupJSON.decided)],
+                "rest-endings": [.json(GoalEaseJSON.ended)],
+            ])
+            await harness.flow.decide()
+            await harness.flow.endRest(id: Self.restId)
+            #expect(harness.flow.stage == .closed)
+            await harness.session.openEase()
+            await harness.flow.decide()
+
+            let ids = try harness.sentBodies("rests").map { $0["requestId"] as? String }
+            try #require(ids.count == 2)
+            #expect(ids[0] != ids[1])
+        }
+
         @Test("送れなければ、終えられなかったことを残し、もう一度終えられること")
         func retriesEnding() async {
             let harness = GoalEaseFlowHarness(answers: [
