@@ -14,6 +14,8 @@ const menuItemNames = [
   "見本焼き ZQ",
   "特選見本焼き ZQ",
   "見本焼き ハムチーズ",
+  "プレーン見本団子",
+  "特製抹茶クリームの見本団子",
   "見本パイ チョコ",
   "見本パイ チョコ いちご",
   "たまごサンド",
@@ -48,6 +50,12 @@ const matchCases: readonly {
     item: "ハムチーズ",
     decided: "見本焼き ハムチーズ",
   },
+  {
+    writtenText: "見本カフェの見本団子 抹茶クリーム",
+    item: "見本団子 抹茶クリーム",
+    decided: "特製抹茶クリームの見本団子",
+  },
+  { writtenText: "見本カフェの見本団子", item: "見本団子", decided: undefined },
   { writtenText: "見本カフェでマルゲリータ", item: "マルゲリータ", decided: "マルゲリータピザ" },
   {
     writtenText: "見本カフェのエビアボカドサラダ",

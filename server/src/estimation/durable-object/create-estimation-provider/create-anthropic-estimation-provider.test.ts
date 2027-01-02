@@ -1130,6 +1130,14 @@ describe("Anthropic の推定の提供元", () => {
       });
     });
 
+    test("使う人が書いた具の無い品は、当てはまる品に数えないこと", async () => {
+      const { reply } = await matchWith([sameItem, lackingItem]);
+
+      expect(reply).toBeSuccess(({ output }) => {
+        expect(output).toEqual({ itemName: "特製見本丼" });
+      });
+    });
+
     test("2つ以上に当てはまるか、具やセットで中身が変わるか、当てはまる品が無ければ、決めないこと", async () => {
       const replies = await Promise.all(
         [[sameItem, otherItem], [otherItem], []].map(
@@ -1437,6 +1445,13 @@ const otherItem = {
   name: "見本チーズ丼",
   addedWords: "チーズ",
   missingWords: "",
+  changesContents: true,
+};
+
+const lackingItem = {
+  name: "プレーン見本丼",
+  addedWords: "プレーン",
+  missingWords: "見本だれ",
   changesContents: true,
 };
 

@@ -31,7 +31,10 @@ export const matchShopItem = (
       });
     }),
     R.map(({ output: { items }, usage }) => {
-      const [only, ...others] = items;
+      // 書かれた具やソースの無い品は、指しているはずがないので数えない（「ホットドッグ チーズソース」に「プレーンホットドッグ」）
+      const [only, ...others] = items.filter(
+        ({ missingWords, changesContents }) => missingWords === "" || !changesContents,
+      );
       return {
         output: {
           itemName:
