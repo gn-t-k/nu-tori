@@ -216,7 +216,9 @@ const alwaysOfferedTools = [
     name: "read_guide",
     strict: false,
     description: `体づくりの手引きを読む。下のことを尋ねられたら、答える前に使う。\n${replyGuideTopics.map((topic) => `- ${topic}: ${replyGuides[topic].whenToRead}`).join("\n")}`,
-    input: z.object({ topic: z.enum(replyGuideTopics).describe("読む手引き。尋ねられたことに合う1つだけ") }),
+    input: z.object({
+      topic: z.enum(replyGuideTopics).describe("読む手引き。尋ねられたことに合う1つだけ"),
+    }),
     lookUp: ({ readGuide }, { topic }) => readGuide(topic),
   }),
   defineReplyTool({
