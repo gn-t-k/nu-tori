@@ -58,11 +58,7 @@ struct GoalSetupProposalsPage: View {
             ForEach(weightChange.proposals, id: \.pace) { proposal in
                 switch proposal {
                 case .offered(let offered):
-                    GoalProposalRow(
-                        proposal: offered,
-                        isSelected: offered.pace == content.selectedPace,
-                        isRecommended: offered.pace == .standard
-                    ) {
+                    proposalRow(offered, isSelected: offered.pace == content.selectedPace) {
                         actions.selectPace(offered.pace)
                     }
                 case .unavailable(let pace, let reason):
@@ -75,15 +71,14 @@ struct GoalSetupProposalsPage: View {
     private var waitingRows: some View {
         VStack(spacing: 8) {
             ForEach(GoalProposals.Pace.allCases, id: \.self) { pace in
-                GoalProposalRow(
-                    proposal: GoalProposals.OfferedProposal(
+                proposalRow(
+                    GoalProposals.OfferedProposal(
                         pace: pace, targetWeightKilograms: 70.0,
                         dailyGuide: DailyGuidePlan(
                             energyKilocalories: 2000, proteinGrams: 0, fatGrams: 0,
                             carbohydrateGrams: 0),
                         difficulty: pace, dailyGuideDifferenceKilocalories: -400),
-                    isSelected: false,
-                    isRecommended: pace == .standard, select: {})
+                    isSelected: false, select: {})
             }
         }
         .hidden()
@@ -97,6 +92,19 @@ struct GoalSetupProposalsPage: View {
             .accessibilityElement(children: .combine)
             .accessibilityIdentifier("goal-setup-proposals-waiting")
         }
+    }
+
+    private func proposalRow(
+        _ proposal: GoalProposals.OfferedProposal, isSelected: Bool, select: @escaping () -> Void
+    ) -> some View {
+        GoalChoiceRow(
+            title: GoalSetupDifficultyText.paceName(proposal.pace),
+            note: WeightAmountText.kilograms(proposal.targetWeightKilograms),
+            energyKilocalories: proposal.dailyGuide.energyKilocalories,
+            difference: GoalSetupDifficultyText.signedDifference(
+                proposal.dailyGuideDifferenceKilocalories),
+            isSelected: isSelected, isRecommended: proposal.pace == .standard,
+            identifier: "goal-setup-proposal-\(proposal.pace.rawValue)", select: select)
     }
 
     private func unavailableRow(pace: GoalProposals.Pace, reason: GoalProposals.UnavailableReason)
@@ -126,90 +134,5 @@ struct GoalSetupProposalsPage: View {
             "1日の目安が \(NutritionText.kilocalories(DailyGuide.minimumEnergyKilocalories)) を下回るため、出せません"
         case .unknown: "出せません"
         }
-    }
-}
-
-private struct GoalProposalRow: View {
-    let proposal: GoalProposals.OfferedProposal
-    let isSelected: Bool
-    let isRecommended: Bool
-    let select: () -> Void
-
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-
-    var body: some View {
-        Button(action: select) {
-            HStack(alignment: .center, spacing: 12) {
-                Image(systemName: "checkmark")
-                    .font(.subheadline.weight(.bold))
-                    .foregroundStyle(Color.accentColor)
-                    .opacity(isSelected ? 1 : 0)
-                    .accessibilityHidden(true)
-                if dynamicTypeSize.isAccessibilitySize {
-                    VStack(alignment: .leading, spacing: 4) {
-                        summary
-                        values(alignment: .leading)
-                    }
-                } else {
-                    HStack(alignment: .center, spacing: 12) {
-                        summary
-                        Spacer(minLength: 0)
-                        values(alignment: .trailing)
-                    }
-                }
-            }
-            .padding(.horizontal, 14)
-            .padding(.vertical, 12)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(Color(.tertiarySystemFill), in: RoundedRectangle(cornerRadius: 10))
-            .overlay {
-                if isSelected {
-                    RoundedRectangle(cornerRadius: 10).strokeBorder(
-                        Color.accentColor, lineWidth: 1.5)
-                }
-            }
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityElement(children: .combine)
-        .accessibilityAddTraits(isSelected ? .isSelected : [])
-        .accessibilityIdentifier("goal-setup-proposal-\(proposal.pace.rawValue)")
-    }
-
-    private var summary: some View {
-        VStack(alignment: .leading, spacing: 2) {
-            HStack(alignment: .firstTextBaseline, spacing: 6) {
-                Text(GoalSetupDifficultyText.paceName(proposal.pace))
-                    .font(.subheadline.weight(.semibold))
-                if isRecommended {
-                    Text("おすすめ")
-                        .font(.caption2)
-                        .foregroundStyle(.secondary)
-                        .padding(.horizontal, 4)
-                        .overlay(
-                            RoundedRectangle(cornerRadius: 4)
-                                .strokeBorder(Color(.tertiaryLabel), lineWidth: 0.5))
-                }
-            }
-            Text(WeightAmountText.kilograms(proposal.targetWeightKilograms))
-                .font(.footnote)
-                .foregroundStyle(.secondary)
-                .monospacedDigit()
-        }
-    }
-
-    private func values(alignment: HorizontalAlignment) -> some View {
-        VStack(alignment: alignment, spacing: 2) {
-            Text(NutritionText.kilocalories(proposal.dailyGuide.energyKilocalories))
-                .font(.subheadline.weight(.semibold))
-            Text(
-                GoalSetupDifficultyText.signedDifference(
-                    proposal.dailyGuideDifferenceKilocalories)
-            )
-            .font(.footnote)
-            .foregroundStyle(.secondary)
-        }
-        .monospacedDigit()
-        .fixedSize()
     }
 }

@@ -48,6 +48,7 @@
             composerDraft: .sampleEmpty(),
             goalSetupFlow: .notStarted,
             goalScreenGoalSetupFlow: .notStarted,
+            goalEase: .sample(),
             openGoalSetupFlow: { _, _ in }
         )
     }

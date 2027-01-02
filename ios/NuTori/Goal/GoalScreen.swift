@@ -6,6 +6,7 @@ struct GoalScreen: View {
     let overview: GoalOverview?
     let entry: ClientUsageEvent.GoalScreenEntry
     let goalSetupFlow: GoalSetupNoticeCard.Flow
+    let ease: GoalEaseInteraction
     let timeZone: () -> TimeZone
     let recapTitle: (CalendarDay) -> String?
     let capture: (ClientUsageEvent) async -> Void
@@ -70,6 +71,11 @@ struct GoalScreen: View {
             }
             .padding()
             .animation(reduceMotion ? nil : .default, value: goalSetupFlow.expandedPage)
+            .animation(reduceMotion ? nil : .default, value: ease.stage)
+            .animation(reduceMotion ? nil : .default, value: overview.card)
+            .onChange(of: overview.ease) { _, easing in
+                if easing != .offered { ease.close() }
+            }
         }
     }
 
@@ -86,8 +92,11 @@ struct GoalScreen: View {
                     .accessibilityIdentifier("goal-switch-continuing-note")
             }
             .transition(.opacity)
+        } else if overview.ease == .offered, ease.stage != .closed {
+            GoalEaseCard(ease: ease)
+                .transition(.opacity)
         } else {
-            GoalOverviewCardView(card: overview.card) { action in
+            GoalOverviewCardView(card: overview.card, easing: overview.ease, ease: ease) { action in
                 openGoalSetup(Self.setupEntry(of: action))
             }
             .transition(.opacity)

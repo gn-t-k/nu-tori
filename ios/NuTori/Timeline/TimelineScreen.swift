@@ -23,6 +23,7 @@ struct TimelineScreen: View {
     let composerDraft: ComposerDraftKeeper
     let goalSetupFlow: GoalSetupNoticeCard.Flow
     let goalScreenGoalSetupFlow: GoalSetupNoticeCard.Flow
+    let goalEase: GoalEaseInteraction
     let openGoalSetupFlow: (GoalSetupObservation.Entry, GoalSetupSession.Place) async -> Void
 
     var body: some View {
@@ -1047,6 +1048,7 @@ struct TimelineScreen: View {
             GoalScreen(
                 overview: snapshot.goalOverview, entry: entry,
                 goalSetupFlow: goalScreenGoalSetupFlow,
+                ease: goalEase,
                 timeZone: timeZone, recapTitle: { snapshot.weekRecap(monday: $0)?.title },
                 capture: capture,
                 openGoalSetup: { entry in
