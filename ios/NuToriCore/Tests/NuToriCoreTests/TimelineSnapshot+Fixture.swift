@@ -14,6 +14,7 @@ extension TimelineSnapshot {
         personalNoteReadings: [PersonalNoteReading] = [], personalNotes: [PersonalNote] = [],
         remembering: RememberingSetting = RememberingSetting(nil),
         reminderGuides: [ReminderGuide] = [],
+        missingMealQuestions: [MissingMealQuestion] = [],
         initialPull: InitialPull = .completed(
             startedDay: CalendarDay(year: 2026, month: 10, day: 1)),
         now: String = "2026-11-02T12:00:00+09:00"
@@ -26,7 +27,7 @@ extension TimelineSnapshot {
             dailyGuides: dailyGuides, weeklyReviews: weeklyReviews, expenditureEstimates: [],
             subscriptionStatus: subscriptionStatus, undelivered: .none, conversation: conversation,
             mealFeedbacks: mealFeedbacks, showsMealFeedback: showsMealFeedback,
-            amountQuestions: amountQuestions, missingMealQuestions: [],
+            amountQuestions: amountQuestions, missingMealQuestions: missingMealQuestions,
             personalNoteReadings: personalNoteReadings, personalNotes: personalNotes,
             remembering: remembering, reminderGuides: reminderGuides,
             today: fixtureToday, now: try Date(now, strategy: .iso8601),

@@ -11,7 +11,6 @@ struct TimelineComposer: View {
     let isSending: Bool
     let requiresSubscription: Bool
     let intake: DayIntake?
-    let intakeOpensDayList: Bool
     let intakeShowsToday: Bool
     let intakeShowsDetails: Bool
     let preparingWeightEntry: Bool
@@ -44,9 +43,8 @@ struct TimelineComposer: View {
             VStack(spacing: 8) {
                 if let intake, !hidesIntakeForKeyboard {
                     TodayIntakeButton(
-                        intake: intake, opensDayList: intakeOpensDayList,
-                        showsToday: intakeShowsToday, showsDetails: intakeShowsDetails,
-                        open: onIntake
+                        intake: intake, showsToday: intakeShowsToday,
+                        showsDetails: intakeShowsDetails, open: onIntake
                     )
                     .transition(.opacity)
                 }

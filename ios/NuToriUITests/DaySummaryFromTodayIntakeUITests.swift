@@ -32,7 +32,7 @@ final class DaySummaryFromTodayIntakeUITests: XCTestCase {
         attachScreenshot(of: app, named: "使い始めた日のまとめ")
 
         app.buttons["タイムラインでこの日を見る"].tap()
-        XCTAssertTrue(app.otherElements["day-summary"].waitForNonExistence(timeout: 5))
+        XCTAssertTrue(app.daySummary.waitForNonExistence(timeout: 5))
         XCTAssertTrue(
             app.descendants(matching: .any)["day-section-\(started.identifier)"].waitForExistence(
                 timeout: 5))
@@ -48,7 +48,7 @@ final class DaySummaryFromTodayIntakeUITests: XCTestCase {
         XCTAssertTrue(app.openTodaySummary())
 
         app.buttons["day-summary-weight"].tap()
-        XCTAssertTrue(app.otherElements["day-summary"].waitForNonExistence(timeout: 5))
+        XCTAssertTrue(app.daySummary.waitForNonExistence(timeout: 5))
         XCTAssertTrue(app.descendants(matching: .any)["weight-screen"].waitForExistence(timeout: 5))
         attachScreenshot(of: app, named: "日のまとめの体重の行から開いた体重の画面")
         let historyLink = app.buttons["weight-history-link"]

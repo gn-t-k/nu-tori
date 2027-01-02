@@ -1,14 +1,14 @@
 import Foundation
 
-public struct DishNutrientBreakdown: Hashable, Sendable {
+public struct NutrientBreakdown: Hashable, Sendable {
     public let groups: [Group]
 
-    public init(_ contents: DishContents) {
+    public init(_ totals: NutrientTotals) {
         groups = Self.layout.map { title, nutrients in
             Group(
                 title: title,
                 rows: nutrients.map { nutrient in
-                    Row(nutrient: nutrient, amount: contents.totals[nutrient])
+                    Row(nutrient: nutrient, amount: totals[nutrient])
                 })
         }
     }
@@ -63,13 +63,13 @@ public struct DishNutrientBreakdown: Hashable, Sendable {
         }
     }
 
-    // #188 の「栄養の項目」の表の「内訳の画面」が「出す」15項目。まとまりと並びは `07-components/meal` の「栄養の内訳」
+    // #188 の「栄養の項目」の表の「内訳の画面」が「出す」15項目に、足した亜鉛。まとまりと並びは `07-components/meal` の「栄養の内訳」
     private static let layout: [(String, [Nutrient])] = [
         (
             "主な栄養",
             [.energyKcal, .proteinG, .fatG, .carbohydrateG, .fiberG, .saltEquivalentG]
         ),
-        ("ミネラル", [.calciumMg, .ironMg, .potassiumMg, .magnesiumMg]),
+        ("ミネラル", [.calciumMg, .ironMg, .zincMg, .potassiumMg, .magnesiumMg]),
         ("ビタミン", [.vitaminAUg, .vitaminB1Mg, .vitaminB2Mg, .vitaminCMg, .vitaminDUg]),
     ]
 }
@@ -85,6 +85,7 @@ extension Nutrient {
         case .saltEquivalentG: "食塩相当量"
         case .calciumMg: "カルシウム"
         case .ironMg: "鉄"
+        case .zincMg: "亜鉛"
         case .potassiumMg: "カリウム"
         case .magnesiumMg: "マグネシウム"
         case .vitaminAUg: "ビタミンA"
@@ -94,7 +95,7 @@ extension Nutrient {
         case .vitaminDUg: "ビタミンD"
         case .biotinUg, .cholesterolMg, .chromiumUg, .copperMg, .folateUg, .iodineUg,
             .manganeseMg, .molybdenumUg, .niacinMg, .pantothenicAcidMg, .phosphorusMg,
-            .seleniumUg, .vitaminB12Ug, .vitaminB6Mg, .vitaminEMg, .vitaminKUg, .waterG, .zincMg:
+            .seleniumUg, .vitaminB12Ug, .vitaminB6Mg, .vitaminEMg, .vitaminKUg, .waterG:
             rawValue
         }
     }

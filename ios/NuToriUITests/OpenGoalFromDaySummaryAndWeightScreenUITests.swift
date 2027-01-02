@@ -22,7 +22,7 @@ final class OpenGoalFromDaySummaryAndWeightScreenUITests: XCTestCase {
         attachScreenshot(of: app, named: "達成した日のまとめ")
 
         goalRow.tap()
-        XCTAssertTrue(app.otherElements["day-summary"].waitForNonExistence(timeout: 5))
+        XCTAssertTrue(app.daySummary.waitForNonExistence(timeout: 5))
         XCTAssertTrue(app.navigationBars["目標"].waitForExistence(timeout: 5))
         attachScreenshot(of: app, named: "日のまとめから開いた目標の画面")
 
@@ -30,7 +30,7 @@ final class OpenGoalFromDaySummaryAndWeightScreenUITests: XCTestCase {
         XCTAssertTrue(app.buttons["goal-link"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.openTodaySummary())
         app.buttons["day-summary-next-goal"].tap()
-        XCTAssertTrue(app.otherElements["day-summary"].waitForNonExistence(timeout: 5))
+        XCTAssertTrue(app.daySummary.waitForNonExistence(timeout: 5))
         XCTAssertTrue(
             app.descendants(matching: .any)["goal-setup-flow"].waitForExistence(timeout: 5))
         attachScreenshot(of: app, named: "日のまとめから広げた目標の設定")

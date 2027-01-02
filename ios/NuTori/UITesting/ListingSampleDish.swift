@@ -121,7 +121,9 @@
                             unit: ingredient.unit,
                             edibleGramsPerUnit: ingredient.edibleGramsPerUnit,
                             positionInDish: index, nutrientSource: ingredient.source,
-                            nutrients: ingredient.nutrients))
+                            nutrients: ingredient.nutrients.merging(
+                                ListingSampleMicronutrients.of(ingredient.source)
+                            ) { $1 }))
                 }
         }
 

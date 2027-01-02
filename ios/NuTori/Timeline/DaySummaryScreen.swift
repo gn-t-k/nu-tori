@@ -1,7 +1,7 @@
 import NuToriCore
 import SwiftUI
 
-struct DaySummarySheet: View {
+struct DaySummaryScreen: View {
     let timeline: Timeline
     let weightRecords: [WeightRecord]
     let weightTrend: WeightTrend?
@@ -16,51 +16,51 @@ struct DaySummarySheet: View {
     let onSeeOnTimeline: (CalendarDay) -> Void
 
     var body: some View {
-        NavigationStack {
-            List {
-                if shown.food != .noMeals {
-                    foodSection(shown)
-                }
-                Section {
-                    weightRow(shown.representativeWeight)
-                    if let speed = WeightTrendSpeed(
-                        on: shownDay, trend: weightTrend, weightRecords: weightRecords)
-                    {
-                        LabeledContent("体重の傾向") {
-                            Text(speed.text)
-                                .monospacedDigit()
-                                .contentTransition(.numericText())
-                        }
-                    }
-                    if let goal = DaySummaryGoal(
-                        day: shownDay, today: today, records: goalRecords)
-                    {
-                        goalRows(goal)
-                    }
-                    if let startGoalSetup {
-                        Button("目標を立てる", action: startGoalSetup)
-                            .accessibilityIdentifier("day-summary-start-goal-setup")
-                    }
-                }
-                Section {
-                    Button("タイムラインでこの日を見る") {
-                        onSeeOnTimeline(shownDay)
+        List {
+            if shown.food != .noMeals {
+                foodSection(shown)
+                if shown.food.figures != nil {
+                    Section {
+                        NavigationLink(
+                            "栄養の内訳", value: EatenSheet.Route.dayNutrients(shownDay)
+                        )
+                        .accessibilityIdentifier("day-summary-nutrients")
                     }
                 }
             }
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .principal) {
-                    dayNavigation
-                }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("完了") {
-                        dismiss()
+            Section {
+                weightRow(shown.representativeWeight)
+                if let speed = WeightTrendSpeed(
+                    on: shownDay, trend: weightTrend, weightRecords: weightRecords)
+                {
+                    LabeledContent("体重の傾向") {
+                        Text(speed.text)
+                            .monospacedDigit()
+                            .contentTransition(.numericText())
                     }
+                }
+                if let goal = DaySummaryGoal(
+                    day: shownDay, today: today, records: goalRecords)
+                {
+                    goalRows(goal)
+                }
+                if let startGoalSetup {
+                    Button("目標を立てる", action: startGoalSetup)
+                        .accessibilityIdentifier("day-summary-start-goal-setup")
+                }
+            }
+            Section {
+                Button("タイムラインでこの日を見る") {
+                    onSeeOnTimeline(shownDay)
                 }
             }
         }
-        .presentationDragIndicator(.visible)
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .principal) {
+                dayNavigation
+            }
+        }
         .accessibilityIdentifier("day-summary")
     }
 
@@ -90,7 +90,6 @@ struct DaySummarySheet: View {
         _shownDay = State(initialValue: day)
     }
 
-    @Environment(\.dismiss) private var dismiss
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var shownDay: CalendarDay
     @ScaledMetric(relativeTo: .title2) private var ringDiameter: CGFloat = 128
@@ -342,24 +341,10 @@ struct DaySummarySheet: View {
                 amount
             }
             if let againstGuide {
-                guideBar(againstGuide, color: pfc.color)
+                GuideBar(filledFraction: againstGuide.filledFraction, color: pfc.color)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-    }
-
-    private func guideBar(_ againstGuide: EatenAgainstGuide, color: Color) -> some View {
-        Capsule()
-            .fill(Color(.systemGray5))
-            .frame(height: 4)
-            .overlay(alignment: .leading) {
-                GeometryReader { proxy in
-                    Capsule()
-                        .fill(color)
-                        .frame(width: proxy.size.width * againstGuide.filledFraction)
-                }
-            }
-            .accessibilityHidden(true)
     }
 
     private var shown: Timeline.Day {
