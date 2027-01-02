@@ -10,6 +10,7 @@ describe("食後のひとことの材料を文にする", () => {
   beforeEach(() => {
     request = {
       goalDirection: "lose",
+      restResumesOn: undefined,
       meal: {
         slot: "昼",
         dishes: [
@@ -74,6 +75,7 @@ describe("食後のひとことの材料を文にする", () => {
           ],
           unrecordedSlots: [],
           total: { energyKcal: 2280, protein: 77, fat: 99, carbohydrate: 241 },
+          guide: { energyKcal: 1900, protein: 110, fat: 55, carbohydrate: 241 },
         },
         {
           daysAgo: 3,
@@ -92,6 +94,7 @@ describe("食後のひとことの材料を文にする", () => {
           ],
           unrecordedSlots: ["朝", "昼"],
           total: { energyKcal: 380, protein: 11, fat: 11, carbohydrate: 72 },
+          guide: { energyKcal: 1900, protein: 110, fat: 55, carbohydrate: 241 },
         },
       ],
       dayTotal: { energyKcal: 1330, protein: 44, fat: 55, carbohydrate: 160 },
@@ -162,6 +165,26 @@ describe("食後のひとことの材料を文にする", () => {
         "いま記録した食事の量: カロリー 目安の 90%、たんぱく質 目安の 100%、脂質 目安の 120%、炭水化物 目安の 100%",
       );
     });
+  });
+
+  test("目標を休み中なら、戻る日と、いまの目安が体重を保つ量であることを、目標の次に書くこと", () => {
+    expect(formatFeedbackRequest({ ...request, restResumesOn: "2026-10-19" })).toContain(
+      `目標: 体重を減らす
+いまは目標を休み中: 10/19(月)に戻る。それまでの1日の目安は、体重を保つ量
+1日の目安: カロリー 1900 kcal`,
+    );
+  });
+
+  test("前の日の量を、その日の目安との割合で書くこと", () => {
+    const text = formatFeedbackRequest({
+      ...request,
+      recentDaysNewestFirst: request.recentDaysNewestFirst.map((day) => ({
+        ...day,
+        guide: { energyKcal: 2850, protein: 110, fat: 55, carbohydrate: 241 },
+      })),
+    });
+
+    expect(text).toContain("- 昨日: カロリー 目安の 80%");
   });
 
   test("目標と1日の目安が無ければ、割合でなく量を書き、超えた日を書かないこと", () => {

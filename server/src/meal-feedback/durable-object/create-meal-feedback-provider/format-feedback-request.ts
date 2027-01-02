@@ -4,6 +4,7 @@ import {
   type MainNutrition,
   type RecentDay,
 } from "../../../day-situation/domain";
+import { formatDate } from "../../../reply/domain/format-date-time";
 import type { GoalDirection } from "../../../goal/domain/goal-direction";
 import type {
   EnergyOverGuide,
@@ -20,11 +21,7 @@ export const formatFeedbackRequest = (request: MealFeedbackRequest): string => {
       "まだ無い",
     ),
     formatGoal(request),
-    formatSection(
-      "直近7日（新しい順）",
-      recentDaysNewestFirst.map((day) => formatRecentDay(day, guide)),
-      "まだ無い",
-    ),
+    formatSection("直近7日（新しい順）", recentDaysNewestFirst.map(formatRecentDay), "まだ無い"),
     ...(energyOverGuide === undefined ? [] : [formatEnergyOverGuide(energyOverGuide)]),
     formatToday(request),
     `いま記録した食事の量: ${formatAmounts(meal.total, guide)}`,
@@ -52,10 +49,16 @@ const indentContinuation = (note: string): string => note.replaceAll(/\r?\n/g, "
 
 const formatGoal = ({
   goalDirection,
+  restResumesOn,
   guide,
-}: Pick<MealFeedbackRequest, "goalDirection" | "guide">): string =>
+}: Pick<MealFeedbackRequest, "goalDirection" | "restResumesOn" | "guide">): string =>
   [
     `目標: ${goalDirection === undefined ? "まだ無い" : goalTexts[goalDirection]}`,
+    ...(restResumesOn === undefined
+      ? []
+      : [
+          `いまは目標を休み中: ${formatDate(restResumesOn)}に戻る。それまでの1日の目安は、体重を保つ量`,
+        ]),
     `1日の目安: ${guide === undefined ? "まだ無い" : formatNutrition(guide)}`,
   ].join("\n");
 
@@ -65,10 +68,7 @@ const goalTexts: Record<GoalDirection, string> = {
   maintain: "体重を保つ",
 };
 
-const formatRecentDay = (
-  { daysAgo, meals, unrecordedSlots, total }: RecentDay,
-  guide: MainNutrition | undefined,
-): string => {
+const formatRecentDay = ({ daysAgo, meals, unrecordedSlots, total, guide }: RecentDay): string => {
   const amounts = formatDayTotal(total, guide);
   const mealTexts = meals.map(
     ({ slot, dishes }) =>

@@ -278,7 +278,7 @@ const assembleGoal = (source: GoalSource, today: string): ReplyContextGoal | und
   if (found === undefined) {
     return undefined;
   }
-  const { goal, dailyGuide } = found;
+  const { goal, rest, amounts } = found;
   const expenditureEstimate = expenditureEstimates
     .filter(({ effectiveOn }) => effectiveOn <= today)
     .toSorted(
@@ -291,14 +291,15 @@ const assembleGoal = (source: GoalSource, today: string): ReplyContextGoal | und
     direction: computeGoalDirection(goal),
     deadlineOn: goal.weightChange?.deadlineOn,
     targetWeightKg: goal.targetWeightKg,
+    restResumesOn: rest?.resumesOn,
     dailyGuide:
-      dailyGuide === undefined
+      amounts === undefined
         ? undefined
         : {
-            energyKcal: dailyGuide.energyKcal,
-            proteinG: dailyGuide.proteinG,
-            fatG: dailyGuide.fatG,
-            carbohydrateG: dailyGuide.carbohydrateG,
+            energyKcal: amounts.energyKcal,
+            proteinG: amounts.proteinG,
+            fatG: amounts.fatG,
+            carbohydrateG: amounts.carbohydrateG,
           },
     expenditureKcal: expenditureEstimate?.expenditureKcal,
     latestWeeklyReview: assembleLatestWeeklyReview(source, goal.id),

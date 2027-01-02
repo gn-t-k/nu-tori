@@ -17,6 +17,7 @@ export type RecentDay = {
   meals: readonly SituationMeal[];
   unrecordedSlots: readonly MealSlot[];
   total: MainNutrition | undefined;
+  guide: MainNutrition | undefined;
 };
 
 export type SituationMeal = {

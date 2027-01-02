@@ -40,7 +40,8 @@ const meal = (
 };
 
 export type MealFeedbackSourceOverrides = Partial<
-  Omit<MealFeedbackSource, "day"> & Pick<DaySituationSource, "dailyGuide">
+  Omit<MealFeedbackSource, "day"> &
+    Pick<DaySituationSource, "dailyGuide" | "pastDailyGuides" | "restResumesOn">
 >;
 
 const source = (
@@ -51,13 +52,22 @@ const source = (
   if (current === undefined) {
     throw new Error("食事が1つも無い");
   }
-  const { dailyGuide, ...others } = {
+  const { dailyGuide, pastDailyGuides, restResumesOn, ...others } = {
     dailyGuide: { energyKcal: 1900, protein: 110, fat: 55, carbohydrate: 241 },
+    pastDailyGuides: new Map(),
+    restResumesOn: undefined,
     ...overrides,
   };
   return {
     mealId: current.id,
-    day: { calendarDay: current.calendarDay, localTime: current.localTime, meals, dailyGuide },
+    day: {
+      calendarDay: current.calendarDay,
+      localTime: current.localTime,
+      meals,
+      dailyGuide,
+      pastDailyGuides,
+      restResumesOn,
+    },
     goalDirection: "lose",
     previousFeedbacks: [],
     callCountInLastDay: 0,

@@ -7,6 +7,8 @@ export type DaySituationSource = {
   localTime: string;
   meals: readonly DaySituationSourceMeal[];
   dailyGuide: MainNutrition | undefined;
+  pastDailyGuides: ReadonlyMap<string, MainNutrition>;
+  restResumesOn: string | undefined;
 };
 
 export type DaySituationSourceMeal = {

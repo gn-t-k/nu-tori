@@ -24,6 +24,7 @@ describe("Anthropic の食後のフィードバックの提供元", () => {
         total: { energyKcal: 680, protein: 30, fat: 18, carbohydrate: 94 },
       },
       goalDirection: undefined,
+      restResumesOn: undefined,
       earlierMealsToday: [],
       unrecordedSlots: ["朝"],
       recentDaysNewestFirst: [],

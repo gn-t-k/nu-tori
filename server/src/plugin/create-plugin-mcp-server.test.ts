@@ -540,7 +540,35 @@ describe("プラグインの道具", () => {
             direction: "lose",
             targetWeightKilograms: standard.targetWeightKilograms,
             deadlineOn,
+            restResumesOn: null,
           },
+        });
+      });
+
+      test("目標を休み中なら、体重を保つ量の目安と、戻る日を今日の状況に出すこと", async () => {
+        await callTool("decide_goal", decideArguments);
+        const today = computeCalendarDayInTimeZone(new Date(), "Asia/Tokyo");
+        await runInDurableObject(getAccountDurableObject(env, accountId), async (_, state) => {
+          const database = drizzle(state.storage, { schema: durableObjectTables });
+          const goal = database.select().from(durableObjectTables.goals).get();
+          if (goal === undefined) {
+            throw new Error("前提: 目標がある");
+          }
+          await durableObjectFactory(database).goalRests.create({
+            goalId: goal.id,
+            startedOn: today,
+            days: 7,
+            energyKcal: 2345,
+          });
+        });
+
+        const resumesOn = addDays(today, 7);
+        expect(await callTool("get_today")).toMatchObject({
+          structuredContent: {
+            dailyGuide: { energy_kcal: 2345 },
+            goal: { deadlineOn: addDays(deadlineOn, 7), restResumesOn: resumesOn },
+          },
+          text: expect.stringContaining(`いまは休み中で、${resumesOn} に戻る`),
         });
       });
 

@@ -998,6 +998,7 @@ describe("返事に渡す文脈の組み立て", () => {
           direction: "lose",
           deadlineOn: "2027-02-01",
           targetWeightKg: 68.5,
+          restResumesOn: undefined,
           dailyGuide: { energyKcal: 2000, proteinG: 105, fatG: 55, carbohydrateG: 270 },
           expenditureKcal: 2350,
           latestWeeklyReview: undefined,
@@ -1005,6 +1006,47 @@ describe("返事に渡す文脈の組み立て", () => {
         });
       });
     });
+
+    test.for([
+      { day: "2026-10-18", restResumesOn: "2026-10-19", energyKcal: 2350 },
+      { day: "2026-10-19", restResumesOn: undefined, energyKcal: 2000 },
+    ])(
+      "1週間の休みのとき、$day の目安を $energyKcal kcal、戻る日を $restResumesOn とし、期限を休む日数だけ延ばすこと",
+      async ({ day, restResumesOn, energyKcal }) => {
+        const sentAt = `${day}T03:00:00Z`;
+        const goals = goalRecords.goals.map((goal) =>
+          goal.closure === undefined
+            ? {
+                ...goal,
+                rests: [
+                  {
+                    id: build.id(30),
+                    startedOn: "2026-10-12",
+                    resumesOn: "2026-10-19",
+                    dailyGuide: {
+                      energyKcal: 2350,
+                      proteinG: 105,
+                      fatG: 65,
+                      carbohydrateG: 336,
+                    },
+                  },
+                ],
+              }
+            : goal,
+        );
+        const context = await buildReplyContextInAccount(
+          build.records({ sentText: build.sentText(1, sentAt), ...goalRecords, goals }),
+          replyAlarmAt(sentAt),
+        );
+
+        expect(context.structuredValues.goal).toMatchObject({
+          deadlineOn: "2027-02-08",
+          restResumesOn,
+          dailyGuide: { energyKcal },
+        });
+        expect(context.structuredValues.daySituation?.guide?.energyKcal).toBe(energyKcal);
+      },
+    );
 
     describe("立て直す前の日の文章のとき", () => {
       let context: ReplyContext;
@@ -1021,6 +1063,7 @@ describe("返事に渡す文脈の組み立て", () => {
           direction: "lose",
           deadlineOn: "2027-01-01",
           targetWeightKg: 70,
+          restResumesOn: undefined,
           dailyGuide: { energyKcal: 1900, proteinG: 105, fatG: 55, carbohydrateG: 270 },
           expenditureKcal: 2400,
           latestWeeklyReview: undefined,

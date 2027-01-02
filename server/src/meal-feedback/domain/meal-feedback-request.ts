@@ -11,6 +11,7 @@ export type MealFeedbackRequest = Pick<
   "recentDaysNewestFirst" | "unrecordedSlots" | "dayTotal" | "guide"
 > & {
   goalDirection: GoalDirection | undefined;
+  restResumesOn: string | undefined;
   meal: TodayMeal & { total: MainNutrition | undefined };
   earlierMealsToday: readonly TodayMeal[];
   energyOverGuide: EnergyOverGuide | undefined;
