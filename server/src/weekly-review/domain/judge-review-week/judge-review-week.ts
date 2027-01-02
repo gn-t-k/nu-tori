@@ -2,6 +2,7 @@ import { addDays } from "../../../domain/add-days";
 import { countDaysBetween } from "../../../domain/count-days-between";
 import type { InitialExpenditureSource } from "../../../expenditure-estimate/domain/expenditure-estimate";
 import type { RecordedEnergyIntake } from "../../../expenditure-estimate/domain/recorded-energy-intake";
+import type { RestedDays } from "../../../goal/domain/goal-rest";
 import type { MissingMealAnswerOfSlots } from "../../../missing-meal-question/domain/missing-meal-question";
 import { computeWeightTrend } from "../../../weight-trend/domain/compute-weight-trend";
 import type { WeeklyReviewDeferralReason } from "../weekly-review";
@@ -18,6 +19,7 @@ export type ReviewWeekInputs = {
   dailyWeights: readonly { calendarDay: string; weightKg: number }[];
   recordedEnergyIntakes: readonly RecordedEnergyIntake[];
   missingMealAnswers: MissingMealAnswerOfSlots;
+  rests: readonly RestedDays[];
 };
 
 export type ReviewWeekJudgement =
@@ -39,8 +41,19 @@ export const judgeReviewWeek = ({
   dailyWeights,
   recordedEnergyIntakes,
   missingMealAnswers,
+  rests,
 }: ReviewWeekInputs): ReviewWeekJudgement => {
   const { weekStart, weekEnd, isInWeek } = computeReviewWeekRange(reviewedMonday);
+
+  const firstDisturbedDay = addDays(reviewedMonday, -daysDisturbedByRest);
+  if (
+    rests.some(
+      ({ startedOn, resumesOn }) =>
+        startedOn < resumesOn && startedOn < reviewedMonday && firstDisturbedDay < resumesOn,
+    )
+  ) {
+    return { type: "deferred", reason: "goal_rest" };
+  }
 
   if (
     initialExpenditureSource !== "back_calculated" &&
@@ -121,5 +134,7 @@ const computeWeightChange = (
       };
 };
 
+// 休みの週と、体重が水分で動く、休みが終わって1週間の記録では見直さない
+const daysDisturbedByRest = 2 * daysPerWeek;
 const minimumMealDays = 4;
 const minimumObservedExpenditureRatio = 0.6;

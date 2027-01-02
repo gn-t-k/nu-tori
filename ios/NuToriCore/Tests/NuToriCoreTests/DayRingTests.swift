@@ -1,13 +1,12 @@
 import Foundation
+import NuToriAPI
 import NuToriCore
 import Testing
 
 @Suite("1日の丸")
 struct DayRingTests {
-    static let guide = DailyGuide(
-        id: UUID(), goalId: UUID(), expenditureEstimateId: UUID(),
-        effectiveDay: CalendarDay(year: 2026, month: 10, day: 6), energyKilocalories: 1850,
-        proteinGrams: 130, fatGrams: 50, carbohydrateGrams: 220, limitHits: [])
+    static let guide = DailyGuidePlan(
+        energyKilocalories: 1850, proteinGrams: 130, fatGrams: 50, carbohydrateGrams: 220)
 
     static func food(kilocalories: Double) throws -> DayFood {
         DayFood(meals: [

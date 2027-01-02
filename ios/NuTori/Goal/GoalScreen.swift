@@ -1,3 +1,4 @@
+import NuToriAPI
 import NuToriCore
 import SwiftUI
 
@@ -5,10 +6,12 @@ struct GoalScreen: View {
     let overview: GoalOverview?
     let entry: ClientUsageEvent.GoalScreenEntry
     let goalSetupFlow: GoalSetupNoticeCard.Flow
+    let ease: GoalEaseInteraction
     let timeZone: () -> TimeZone
     let recapTitle: (CalendarDay) -> String?
     let capture: (ClientUsageEvent) async -> Void
     let openGoalSetup: (GoalSetupObservation.Entry) -> Void
+    let openEase: () -> Void
     let openWeeklyReview: (CalendarDay) -> Void
     let openWeightScreen: () -> Void
 
@@ -57,6 +60,7 @@ struct GoalScreen: View {
                 if let dailyGuide = overview.currentDailyGuide {
                     dailyGuideCard(
                         dailyGuide, since: overview.currentDailyGuideSince,
+                        note: overview.currentDailyGuideNote,
                         energyChart: overview.energyChart)
                 }
                 if let recapTitle = recapTitle(overview.recapWeekMonday) {
@@ -68,6 +72,7 @@ struct GoalScreen: View {
             }
             .padding()
             .animation(reduceMotion ? nil : .default, value: goalSetupFlow.expandedPage)
+            .animation(reduceMotion ? nil : .default, value: overview.card)
         }
     }
 
@@ -85,7 +90,9 @@ struct GoalScreen: View {
             }
             .transition(.opacity)
         } else {
-            GoalOverviewCardView(card: overview.card) { action in
+            GoalOverviewCardView(
+                card: overview.card, easing: overview.ease, ease: ease, openEase: openEase
+            ) { action in
                 openGoalSetup(Self.setupEntry(of: action))
             }
             .transition(.opacity)
@@ -159,7 +166,8 @@ struct GoalScreen: View {
     }
 
     private func dailyGuideCard(
-        _ dailyGuide: DailyGuide, since: String?, energyChart: GoalOverview.EnergyChart?
+        _ dailyGuide: DailyGuidePlan, since: String?, note: String?,
+        energyChart: GoalOverview.EnergyChart?
     ) -> some View {
         VStack(alignment: .leading, spacing: 6) {
             ViewThatFits(in: .horizontal) {
@@ -184,6 +192,13 @@ struct GoalScreen: View {
             .font(.footnote)
             .foregroundStyle(.secondary)
             .monospacedDigit()
+            if let note {
+                Text(note)
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("goal-daily-guide-note")
+            }
             if let energyChart {
                 GoalEnergyChartView(chart: energyChart)
                 DailyGuideExplanationLink()
@@ -214,7 +229,7 @@ struct GoalScreen: View {
         }
     }
 
-    private func pfcGuides(_ dailyGuide: DailyGuide) -> some View {
+    private func pfcGuides(_ dailyGuide: DailyGuidePlan) -> some View {
         ForEach(PFC.allCases, id: \.self) { pfc in
             HStack(alignment: .firstTextBaseline, spacing: 6) {
                 pfc.key

@@ -144,6 +144,28 @@ struct GoalSyncingTests {
             }
         }
 
+        @Test("休みのある目標が届くと、休みの日と量を持つこと")
+        func storesRests() throws {
+            let rest = Goal.Rest.fixture(
+                from: CalendarDay(year: 2026, month: 10, day: 20),
+                until: CalendarDay(year: 2026, month: 10, day: 27))
+
+            try syncing.apply(
+                [
+                    .goal(
+                        try .losing(
+                            id: losing.id,
+                            rests: [
+                                .init(
+                                    id: rest.id, startedOn: "2026-10-20", resumesOn: "2026-10-27",
+                                    dailyGuide: rest.dailyGuide)
+                            ]))
+                ], to: cache)
+
+            #expect(
+                Set(cache.all()) == [try Goal.losing(id: losing.id, rests: [rest]), maintaining])
+        }
+
         @Test("開始の日が読めない目標は、キャッシュに入れないこと")
         func skipsUnreadableStartedDay() throws {
             try syncing.apply([.goal(try .losing(id: UUID(), startedOn: "10月1日"))], to: cache)

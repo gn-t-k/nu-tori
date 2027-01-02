@@ -81,8 +81,20 @@ export const buildReplyContextInAccount = (
     for (const estimate of records.expenditureEstimates) {
       stores.expenditureEstimate.insert(estimate);
     }
-    for (const { achievement, deadlineConfirmation, closure: _, ...goal } of records.goals) {
+    for (const { rests, achievement, deadlineConfirmation, closure: _, ...goal } of records.goals) {
       stores.goal.insert(goal);
+      for (const { id, startedOn, dailyGuide } of rests) {
+        stores.goal.insertRest({
+          id,
+          requestId: generateRecordId(),
+          goalId: goal.id,
+          startedOn,
+          days: 7,
+          dailyGuide,
+          decidedAt: goal.decidedAt,
+          timeZone: goal.timeZone,
+        });
+      }
       if (achievement !== undefined) {
         stores.goal.insertAchievement({ ...achievement, goalId: goal.id });
       }

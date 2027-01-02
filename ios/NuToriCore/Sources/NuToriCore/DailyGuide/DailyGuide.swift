@@ -1,4 +1,5 @@
 public import Foundation
+public import NuToriAPI
 
 public struct DailyGuide: Hashable, Sendable {
     public let id: UUID
@@ -10,6 +11,12 @@ public struct DailyGuide: Hashable, Sendable {
     public let fatGrams: Int
     public let carbohydrateGrams: Int
     public let limitHits: [LimitHit]
+
+    public var amounts: DailyGuidePlan {
+        DailyGuidePlan(
+            energyKilocalories: energyKilocalories, proteinGrams: proteinGrams, fatGrams: fatGrams,
+            carbohydrateGrams: carbohydrateGrams)
+    }
 
     public static let minimumEnergyKilocalories = DailyGuideBand.minimumEnergyKilocalories
     // 見直しで前の週の1日の目安から変える量の上限（±）。上限に当たった週の文に出す。正本はサーバーの `maximumWeeklyChangeKcal`

@@ -44,8 +44,10 @@ extension WeekRecap {
                     headline: "間に合うかはまだわかりません",
                     detail: .sentence("直近 14 日の体重の記録が \(count) 日なので、傾向が定まっていません。"))
             case .pending:
+                let isAfterRest = goal.lastRest(startedOnOrBefore: judgedDay) != nil
                 self.init(
-                    headline: "間に合うかはまだわかりません", detail: .sentence("目標を立てて 14 日たつと出ます。"))
+                    headline: "間に合うかはまだわかりません",
+                    detail: .sentence("\(isAfterRest ? "休みが終わって" : "目標を立てて") 14 日たつと出ます。"))
             case .unavailable:
                 self.init(unavailableFor: goal, judgedDay: judgedDay, records: records)
             case .maintenance(let isWithinBand):

@@ -1,12 +1,28 @@
+import { isRestedOn, type RestedDays } from "../../../goal/domain/goal-rest";
+import type { DailyGuideAmounts } from "../daily-guide-amounts";
+
 // 端末にも同じ手順を置く（docs/agents/shared-rules.md の「その日の1日の目安」）
 export const findDailyGuideForDay = <
-  TGoal extends { id: string; startedOn: string; decidedAt: Date; endedOn: string | undefined },
-  TDailyGuide extends { goalId: string; effectiveOn: string },
+  TGoal extends {
+    id: string;
+    startedOn: string;
+    decidedAt: Date;
+    endedOn: string | undefined;
+    rests: readonly (RestedDays & { dailyGuide: DailyGuideAmounts })[];
+  },
+  TDailyGuide extends DailyGuideAmounts & { goalId: string; effectiveOn: string },
 >(
   calendarDay: string,
   goals: readonly TGoal[],
   dailyGuides: readonly TDailyGuide[],
-): { goal: TGoal; dailyGuide: TDailyGuide | undefined } | undefined => {
+):
+  | {
+      goal: TGoal;
+      dailyGuide: TDailyGuide | undefined;
+      rest: TGoal["rests"][number] | undefined;
+      amounts: DailyGuideAmounts | undefined;
+    }
+  | undefined => {
   const goal = findLatest(
     goals.filter(
       ({ startedOn, endedOn }) =>
@@ -26,7 +42,10 @@ export const findDailyGuideForDay = <
     ),
     (a, b) => a.effectiveOn > b.effectiveOn,
   );
-  return { goal, dailyGuide };
+  const rest: TGoal["rests"][number] | undefined = goal.rests.find((candidate) =>
+    isRestedOn(candidate, calendarDay),
+  );
+  return { goal, dailyGuide, rest, amounts: rest?.dailyGuide ?? dailyGuide };
 };
 
 const findLatest = <TValue>(

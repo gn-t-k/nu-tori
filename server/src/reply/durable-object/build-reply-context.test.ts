@@ -998,11 +998,56 @@ describe("返事に渡す文脈の組み立て", () => {
           direction: "lose",
           deadlineOn: "2027-02-01",
           targetWeightKg: 68.5,
+          restResumesOn: undefined,
           dailyGuide: { energyKcal: 2000, proteinG: 105, fatG: 55, carbohydrateG: 270 },
           expenditureKcal: 2350,
           latestWeeklyReview: undefined,
           pace: undefined,
         });
+      });
+    });
+
+    describe("1週間の休みのとき", () => {
+      let contextOn: (day: string) => Promise<ReplyContext>;
+      beforeEach(() => {
+        const rest = {
+          id: build.id(30),
+          startedOn: "2026-10-12",
+          resumesOn: "2026-10-19",
+          dailyGuide: { energyKcal: 2350, proteinG: 105, fatG: 65, carbohydrateG: 336 },
+        };
+        const goals = goalRecords.goals.map((goal) =>
+          goal.closure === undefined ? { ...goal, rests: [rest] } : goal,
+        );
+        contextOn = (day) =>
+          buildReplyContextInAccount(
+            build.records({
+              sentText: build.sentText(1, `${day}T03:00:00Z`),
+              ...goalRecords,
+              goals,
+            }),
+            replyAlarmAt(`${day}T03:00:00Z`),
+          );
+      });
+
+      test("休みの最後の日は、体重を保つ量の目安と、戻る日と、延びた期限を入れること", async () => {
+        const { goal, daySituation } = (await contextOn("2026-10-18")).structuredValues;
+        expect(goal).toMatchObject({
+          deadlineOn: "2027-02-08",
+          restResumesOn: "2026-10-19",
+          dailyGuide: { energyKcal: 2350 },
+        });
+        expect(daySituation?.guide?.energyKcal).toBe(2350);
+      });
+
+      test("戻る日からは、休む前の目安を入れ、期限は延びたままにすること", async () => {
+        const { goal, daySituation } = (await contextOn("2026-10-19")).structuredValues;
+        expect(goal).toMatchObject({
+          deadlineOn: "2027-02-08",
+          restResumesOn: undefined,
+          dailyGuide: { energyKcal: 2000 },
+        });
+        expect(daySituation?.guide?.energyKcal).toBe(2000);
       });
     });
 
@@ -1021,6 +1066,7 @@ describe("返事に渡す文脈の組み立て", () => {
           direction: "lose",
           deadlineOn: "2027-01-01",
           targetWeightKg: 70,
+          restResumesOn: undefined,
           dailyGuide: { energyKcal: 1900, proteinG: 105, fatG: 55, carbohydrateG: 270 },
           expenditureKcal: 2400,
           latestWeeklyReview: undefined,

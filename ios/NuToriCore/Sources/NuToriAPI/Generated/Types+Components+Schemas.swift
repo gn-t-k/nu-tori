@@ -665,7 +665,7 @@ extension Components {
             ///
             /// - Remark: Generated from `#/components/schemas/GoalRecord/weightChange`.
             internal struct WeightChangePayload: Codable, Hashable, Sendable {
-                /// 期限（YYYY-MM-DD）
+                /// 期限（YYYY-MM-DD）。休んだ日数だけ延びている
                 ///
                 /// - Remark: Generated from `#/components/schemas/GoalRecord/weightChange/deadlineOn`.
                 internal var deadlineOn: Swift.String
@@ -685,7 +685,7 @@ extension Components {
                 /// Creates a new `WeightChangePayload`.
                 ///
                 /// - Parameters:
-                ///   - deadlineOn: 期限（YYYY-MM-DD）
+                ///   - deadlineOn: 期限（YYYY-MM-DD）。休んだ日数だけ延びている
                 ///   - pacePlan: 速さの案。ゆるめ・標準・ハードと、自分で決めた目標体重（custom）
                 internal init(
                     deadlineOn: Swift.String,
@@ -703,6 +703,53 @@ extension Components {
             ///
             /// - Remark: Generated from `#/components/schemas/GoalRecord/weightChange`.
             internal var weightChange: Components.Schemas.GoalRecord.WeightChangePayload?
+            /// - Remark: Generated from `#/components/schemas/GoalRecord/RestsPayload`.
+            internal struct RestsPayloadPayload: Codable, Hashable, Sendable {
+                /// - Remark: Generated from `#/components/schemas/GoalRecord/RestsPayload/id`.
+                internal var id: Swift.String
+                /// 休みを始めた日（YYYY-MM-DD）
+                ///
+                /// - Remark: Generated from `#/components/schemas/GoalRecord/RestsPayload/startedOn`.
+                internal var startedOn: Swift.String
+                /// 休む前の1日の目安に戻る日（YYYY-MM-DD）。休みの日は startedOn から前の日まで。startedOn と同じなら、始めた日に終えた0日の休み
+                ///
+                /// - Remark: Generated from `#/components/schemas/GoalRecord/RestsPayload/resumesOn`.
+                internal var resumesOn: Swift.String
+                /// - Remark: Generated from `#/components/schemas/GoalRecord/RestsPayload/dailyGuide`.
+                internal var dailyGuide: Components.Schemas.DailyGuidePlan
+                /// Creates a new `RestsPayloadPayload`.
+                ///
+                /// - Parameters:
+                ///   - id:
+                ///   - startedOn: 休みを始めた日（YYYY-MM-DD）
+                ///   - resumesOn: 休む前の1日の目安に戻る日（YYYY-MM-DD）。休みの日は startedOn から前の日まで。startedOn と同じなら、始めた日に終えた0日の休み
+                ///   - dailyGuide:
+                internal init(
+                    id: Swift.String,
+                    startedOn: Swift.String,
+                    resumesOn: Swift.String,
+                    dailyGuide: Components.Schemas.DailyGuidePlan
+                ) {
+                    self.id = id
+                    self.startedOn = startedOn
+                    self.resumesOn = resumesOn
+                    self.dailyGuide = dailyGuide
+                }
+                internal enum CodingKeys: String, CodingKey {
+                    case id
+                    case startedOn
+                    case resumesOn
+                    case dailyGuide
+                }
+            }
+            /// 休んだことのある減量・増量の目標だけに付く。始めた日の早い順。休みを始めるか終えると、同じ目標の変更がもう一度届く
+            ///
+            /// - Remark: Generated from `#/components/schemas/GoalRecord/rests`.
+            internal typealias RestsPayload = [Components.Schemas.GoalRecord.RestsPayloadPayload]
+            /// 休んだことのある減量・増量の目標だけに付く。始めた日の早い順。休みを始めるか終えると、同じ目標の変更がもう一度届く
+            ///
+            /// - Remark: Generated from `#/components/schemas/GoalRecord/rests`.
+            internal var rests: Components.Schemas.GoalRecord.RestsPayload?
             /// 達成した減量・増量の目標だけに付く。達成すると、同じ目標の変更がもう一度届く
             ///
             /// - Remark: Generated from `#/components/schemas/GoalRecord/achievement`.
@@ -842,6 +889,7 @@ extension Components {
             ///   - timeZone: 目標を決めた要求のタイムゾーン
             ///   - direction: 向き（減量・増量・維持）。weightChange が無ければ維持、あれば目標体重が開始の日の体重の傾向より小さいとき減量、ほかは増量
             ///   - weightChange: 減量・増量の目標だけに付く
+            ///   - rests: 休んだことのある減量・増量の目標だけに付く。始めた日の早い順。休みを始めるか終えると、同じ目標の変更がもう一度届く
             ///   - achievement: 達成した減量・増量の目標だけに付く。達成すると、同じ目標の変更がもう一度届く
             ///   - deadlineConfirmation: 期限の日が確定した減量・増量の目標だけに付く。確定すると、同じ目標の変更がもう一度届く
             ///   - closure: 閉じた目標だけに付く。閉じると、同じ目標の変更がもう一度届く
@@ -854,6 +902,7 @@ extension Components {
                 timeZone: Swift.String,
                 direction: Components.Schemas.GoalRecord.DirectionPayload,
                 weightChange: Components.Schemas.GoalRecord.WeightChangePayload? = nil,
+                rests: Components.Schemas.GoalRecord.RestsPayload? = nil,
                 achievement: Components.Schemas.GoalRecord.AchievementPayload? = nil,
                 deadlineConfirmation: Components.Schemas.GoalRecord.DeadlineConfirmationPayload? = nil,
                 closure: Components.Schemas.GoalRecord.ClosurePayload? = nil
@@ -866,6 +915,7 @@ extension Components {
                 self.timeZone = timeZone
                 self.direction = direction
                 self.weightChange = weightChange
+                self.rests = rests
                 self.achievement = achievement
                 self.deadlineConfirmation = deadlineConfirmation
                 self.closure = closure
@@ -879,9 +929,45 @@ extension Components {
                 case timeZone
                 case direction
                 case weightChange
+                case rests
                 case achievement
                 case deadlineConfirmation
                 case closure
+            }
+        }
+        /// - Remark: Generated from `#/components/schemas/DailyGuidePlan`.
+        internal struct DailyGuidePlan: Codable, Hashable, Sendable {
+            /// - Remark: Generated from `#/components/schemas/DailyGuidePlan/energyKcal`.
+            internal var energyKcal: Swift.Int
+            /// - Remark: Generated from `#/components/schemas/DailyGuidePlan/proteinG`.
+            internal var proteinG: Swift.Int
+            /// - Remark: Generated from `#/components/schemas/DailyGuidePlan/fatG`.
+            internal var fatG: Swift.Int
+            /// - Remark: Generated from `#/components/schemas/DailyGuidePlan/carbohydrateG`.
+            internal var carbohydrateG: Swift.Int
+            /// Creates a new `DailyGuidePlan`.
+            ///
+            /// - Parameters:
+            ///   - energyKcal:
+            ///   - proteinG:
+            ///   - fatG:
+            ///   - carbohydrateG:
+            internal init(
+                energyKcal: Swift.Int,
+                proteinG: Swift.Int,
+                fatG: Swift.Int,
+                carbohydrateG: Swift.Int
+            ) {
+                self.energyKcal = energyKcal
+                self.proteinG = proteinG
+                self.fatG = fatG
+                self.carbohydrateG = carbohydrateG
+            }
+            internal enum CodingKeys: String, CodingKey {
+                case energyKcal
+                case proteinG
+                case fatG
+                case carbohydrateG
             }
         }
         /// kind が ingredient の変更の record。消えたら kind が ingredient_deletion で record が空の変更が届く
@@ -2218,16 +2304,17 @@ extension Components {
             ///
             /// - Remark: Generated from `#/components/schemas/WeeklyReviewRecord/deferral`.
             internal struct DeferralPayload: Codable, Hashable, Sendable {
-                /// 見送りの理由。サブスクリプション切れ（subscription_expired）、使い始めて1週に満たない（within_first_week）、体重が無い（no_weight）、食事の記録が少ない（few_meal_records）
+                /// 見送りの理由。サブスクリプション切れ（subscription_expired）、見直す月曜の前の2週間に目標を休んだ日がある（goal_rest）、使い始めて1週に満たない（within_first_week）、体重が無い（no_weight）、食事の記録が少ない（few_meal_records）
                 ///
                 /// - Remark: Generated from `#/components/schemas/WeeklyReviewRecord/deferral/reason`.
                 internal enum ReasonPayload: String, Codable, Hashable, Sendable, CaseIterable {
                     case subscriptionExpired = "subscription_expired"
+                    case goalRest = "goal_rest"
                     case withinFirstWeek = "within_first_week"
                     case noWeight = "no_weight"
                     case fewMealRecords = "few_meal_records"
                 }
-                /// 見送りの理由。サブスクリプション切れ（subscription_expired）、使い始めて1週に満たない（within_first_week）、体重が無い（no_weight）、食事の記録が少ない（few_meal_records）
+                /// 見送りの理由。サブスクリプション切れ（subscription_expired）、見直す月曜の前の2週間に目標を休んだ日がある（goal_rest）、使い始めて1週に満たない（within_first_week）、体重が無い（no_weight）、食事の記録が少ない（few_meal_records）
                 ///
                 /// - Remark: Generated from `#/components/schemas/WeeklyReviewRecord/deferral/reason`.
                 internal var reason: Components.Schemas.WeeklyReviewRecord.DeferralPayload.ReasonPayload
@@ -2238,7 +2325,7 @@ extension Components {
                 /// Creates a new `DeferralPayload`.
                 ///
                 /// - Parameters:
-                ///   - reason: 見送りの理由。サブスクリプション切れ（subscription_expired）、使い始めて1週に満たない（within_first_week）、体重が無い（no_weight）、食事の記録が少ない（few_meal_records）
+                ///   - reason: 見送りの理由。サブスクリプション切れ（subscription_expired）、見直す月曜の前の2週間に目標を休んだ日がある（goal_rest）、使い始めて1週に満たない（within_first_week）、体重が無い（no_weight）、食事の記録が少ない（few_meal_records）
                 ///   - goalId: その週に当てた目標の ID。目標の変更より先に届くことがある
                 internal init(
                     reason: Components.Schemas.WeeklyReviewRecord.DeferralPayload.ReasonPayload,
@@ -5151,14 +5238,14 @@ extension Components {
         }
         /// - Remark: Generated from `#/components/schemas/GoalSetupRejection`.
         internal struct GoalSetupRejection: Codable, Hashable, Sendable {
-            /// 断った理由。malformed_request（形の誤り）・invalid_time_zone・body_data_out_of_range・deadline_out_of_range（開始の日から数えて 28〜182 日の外）・weight_record_missing（体重記録が1つも無い）・body_data_missing（逆算できず、身体データも無い）
+            /// 断った理由。malformed_request（形の誤り）・invalid_time_zone・body_data_out_of_range・deadline_out_of_range（開始の日から数えて 28〜182 日の外）・weight_record_missing（体重記録が1つも無い）・body_data_missing（逆算できず、身体データも無い）・rest_not_found（終える休みが無い）
             ///
             /// - Remark: Generated from `#/components/schemas/GoalSetupRejection/code`.
             internal var code: Swift.String
             /// Creates a new `GoalSetupRejection`.
             ///
             /// - Parameters:
-            ///   - code: 断った理由。malformed_request（形の誤り）・invalid_time_zone・body_data_out_of_range・deadline_out_of_range（開始の日から数えて 28〜182 日の外）・weight_record_missing（体重記録が1つも無い）・body_data_missing（逆算できず、身体データも無い）
+            ///   - code: 断った理由。malformed_request（形の誤り）・invalid_time_zone・body_data_out_of_range・deadline_out_of_range（開始の日から数えて 28〜182 日の外）・weight_record_missing（体重記録が1つも無い）・body_data_missing（逆算できず、身体データも無い）・rest_not_found（終える休みが無い）
             internal init(code: Swift.String) {
                 self.code = code
             }
@@ -5481,41 +5568,6 @@ extension Components {
             internal enum CodingKeys: String, CodingKey {
                 case targetWeightKg
                 case dailyGuide
-            }
-        }
-        /// - Remark: Generated from `#/components/schemas/DailyGuidePlan`.
-        internal struct DailyGuidePlan: Codable, Hashable, Sendable {
-            /// - Remark: Generated from `#/components/schemas/DailyGuidePlan/energyKcal`.
-            internal var energyKcal: Swift.Int
-            /// - Remark: Generated from `#/components/schemas/DailyGuidePlan/proteinG`.
-            internal var proteinG: Swift.Int
-            /// - Remark: Generated from `#/components/schemas/DailyGuidePlan/fatG`.
-            internal var fatG: Swift.Int
-            /// - Remark: Generated from `#/components/schemas/DailyGuidePlan/carbohydrateG`.
-            internal var carbohydrateG: Swift.Int
-            /// Creates a new `DailyGuidePlan`.
-            ///
-            /// - Parameters:
-            ///   - energyKcal:
-            ///   - proteinG:
-            ///   - fatG:
-            ///   - carbohydrateG:
-            internal init(
-                energyKcal: Swift.Int,
-                proteinG: Swift.Int,
-                fatG: Swift.Int,
-                carbohydrateG: Swift.Int
-            ) {
-                self.energyKcal = energyKcal
-                self.proteinG = proteinG
-                self.fatG = fatG
-                self.carbohydrateG = carbohydrateG
-            }
-            internal enum CodingKeys: String, CodingKey {
-                case energyKcal
-                case proteinG
-                case fatG
-                case carbohydrateG
             }
         }
         /// - Remark: Generated from `#/components/schemas/LoseGoalProposals`.
@@ -6499,6 +6551,310 @@ extension Components {
             internal enum CodingKeys: String, CodingKey {
                 case targetWeightKg
                 case dailyGuide
+            }
+        }
+        /// きついときに選べるもの。選べるものが無ければ、startedOn と空の rests だけ
+        ///
+        /// - Remark: Generated from `#/components/schemas/GoalEaseOptions`.
+        internal struct GoalEaseOptions: Codable, Hashable, Sendable {
+            /// 計算に使った、休みか新しい目標が始まる日（YYYY-MM-DD）。端末の今のタイムゾーンでの今日。今日が今の目標の開始の日より前なら、今の目標の開始の日
+            ///
+            /// - Remark: Generated from `#/components/schemas/GoalEaseOptions/startedOn`.
+            internal var startedOn: Swift.String
+            /// 見比べるための、今の目標の値。減量・増量の目標が進んでいて、休みの最中でないときだけ付く
+            ///
+            /// - Remark: Generated from `#/components/schemas/GoalEaseOptions/currentGoal`.
+            internal struct CurrentGoalPayload: Codable, Hashable, Sendable {
+                /// - Remark: Generated from `#/components/schemas/GoalEaseOptions/currentGoal/direction`.
+                internal enum DirectionPayload: String, Codable, Hashable, Sendable, CaseIterable {
+                    case lose = "lose"
+                    case gain = "gain"
+                }
+                /// - Remark: Generated from `#/components/schemas/GoalEaseOptions/currentGoal/direction`.
+                internal var direction: Components.Schemas.GoalEaseOptions.CurrentGoalPayload.DirectionPayload
+                /// - Remark: Generated from `#/components/schemas/GoalEaseOptions/currentGoal/targetWeightKg`.
+                internal var targetWeightKg: Swift.Double
+                /// 今の期限（YYYY-MM-DD）
+                ///
+                /// - Remark: Generated from `#/components/schemas/GoalEaseOptions/currentGoal/deadlineOn`.
+                internal var deadlineOn: Swift.String
+                /// - Remark: Generated from `#/components/schemas/GoalEaseOptions/currentGoal/dailyGuide`.
+                internal var dailyGuide: Components.Schemas.DailyGuidePlan
+                /// Creates a new `CurrentGoalPayload`.
+                ///
+                /// - Parameters:
+                ///   - direction:
+                ///   - targetWeightKg:
+                ///   - deadlineOn: 今の期限（YYYY-MM-DD）
+                ///   - dailyGuide:
+                internal init(
+                    direction: Components.Schemas.GoalEaseOptions.CurrentGoalPayload.DirectionPayload,
+                    targetWeightKg: Swift.Double,
+                    deadlineOn: Swift.String,
+                    dailyGuide: Components.Schemas.DailyGuidePlan
+                ) {
+                    self.direction = direction
+                    self.targetWeightKg = targetWeightKg
+                    self.deadlineOn = deadlineOn
+                    self.dailyGuide = dailyGuide
+                }
+                internal enum CodingKeys: String, CodingKey {
+                    case direction
+                    case targetWeightKg
+                    case deadlineOn
+                    case dailyGuide
+                }
+            }
+            /// 見比べるための、今の目標の値。減量・増量の目標が進んでいて、休みの最中でないときだけ付く
+            ///
+            /// - Remark: Generated from `#/components/schemas/GoalEaseOptions/currentGoal`.
+            internal var currentGoal: Components.Schemas.GoalEaseOptions.CurrentGoalPayload?
+            /// 選べる休み。短い順。期限まで14日を切ると空
+            ///
+            /// - Remark: Generated from `#/components/schemas/GoalEaseOptions/rests`.
+            internal var rests: [Components.Schemas.GoalRestOption]
+            /// ペースをゆるめるときの目標。選べるときだけ付く。決めるときは、currentGoal の direction と合わせて、目標を決める要求に custom の choice と shown として渡す
+            ///
+            /// - Remark: Generated from `#/components/schemas/GoalEaseOptions/slowerPace`.
+            internal struct SlowerPacePayload: Codable, Hashable, Sendable {
+                /// - Remark: Generated from `#/components/schemas/GoalEaseOptions/slowerPace/targetWeightKg`.
+                internal var targetWeightKg: Swift.Double
+                /// 延ばした期限（YYYY-MM-DD）
+                ///
+                /// - Remark: Generated from `#/components/schemas/GoalEaseOptions/slowerPace/deadlineOn`.
+                internal var deadlineOn: Swift.String
+                /// - Remark: Generated from `#/components/schemas/GoalEaseOptions/slowerPace/dailyGuide`.
+                internal var dailyGuide: Components.Schemas.DailyGuidePlan
+                /// Creates a new `SlowerPacePayload`.
+                ///
+                /// - Parameters:
+                ///   - targetWeightKg:
+                ///   - deadlineOn: 延ばした期限（YYYY-MM-DD）
+                ///   - dailyGuide:
+                internal init(
+                    targetWeightKg: Swift.Double,
+                    deadlineOn: Swift.String,
+                    dailyGuide: Components.Schemas.DailyGuidePlan
+                ) {
+                    self.targetWeightKg = targetWeightKg
+                    self.deadlineOn = deadlineOn
+                    self.dailyGuide = dailyGuide
+                }
+                internal enum CodingKeys: String, CodingKey {
+                    case targetWeightKg
+                    case deadlineOn
+                    case dailyGuide
+                }
+            }
+            /// ペースをゆるめるときの目標。選べるときだけ付く。決めるときは、currentGoal の direction と合わせて、目標を決める要求に custom の choice と shown として渡す
+            ///
+            /// - Remark: Generated from `#/components/schemas/GoalEaseOptions/slowerPace`.
+            internal var slowerPace: Components.Schemas.GoalEaseOptions.SlowerPacePayload?
+            /// Creates a new `GoalEaseOptions`.
+            ///
+            /// - Parameters:
+            ///   - startedOn: 計算に使った、休みか新しい目標が始まる日（YYYY-MM-DD）。端末の今のタイムゾーンでの今日。今日が今の目標の開始の日より前なら、今の目標の開始の日
+            ///   - currentGoal: 見比べるための、今の目標の値。減量・増量の目標が進んでいて、休みの最中でないときだけ付く
+            ///   - rests: 選べる休み。短い順。期限まで14日を切ると空
+            ///   - slowerPace: ペースをゆるめるときの目標。選べるときだけ付く。決めるときは、currentGoal の direction と合わせて、目標を決める要求に custom の choice と shown として渡す
+            internal init(
+                startedOn: Swift.String,
+                currentGoal: Components.Schemas.GoalEaseOptions.CurrentGoalPayload? = nil,
+                rests: [Components.Schemas.GoalRestOption],
+                slowerPace: Components.Schemas.GoalEaseOptions.SlowerPacePayload? = nil
+            ) {
+                self.startedOn = startedOn
+                self.currentGoal = currentGoal
+                self.rests = rests
+                self.slowerPace = slowerPace
+            }
+            internal enum CodingKeys: String, CodingKey {
+                case startedOn
+                case currentGoal
+                case rests
+                case slowerPace
+            }
+        }
+        /// - Remark: Generated from `#/components/schemas/GoalRestOption`.
+        internal struct GoalRestOption: Codable, Hashable, Sendable {
+            /// 休む日数。始める日を含む
+            ///
+            /// - Remark: Generated from `#/components/schemas/GoalRestOption/days`.
+            internal var days: Swift.Double
+            /// 今の1日の目安に戻る日（YYYY-MM-DD）
+            ///
+            /// - Remark: Generated from `#/components/schemas/GoalRestOption/resumesOn`.
+            internal var resumesOn: Swift.String
+            /// 休んだ日数だけ延びた期限（YYYY-MM-DD）
+            ///
+            /// - Remark: Generated from `#/components/schemas/GoalRestOption/deadlineOn`.
+            internal var deadlineOn: Swift.String
+            /// - Remark: Generated from `#/components/schemas/GoalRestOption/dailyGuide`.
+            internal var dailyGuide: Components.Schemas.DailyGuidePlan
+            /// Creates a new `GoalRestOption`.
+            ///
+            /// - Parameters:
+            ///   - days: 休む日数。始める日を含む
+            ///   - resumesOn: 今の1日の目安に戻る日（YYYY-MM-DD）
+            ///   - deadlineOn: 休んだ日数だけ延びた期限（YYYY-MM-DD）
+            ///   - dailyGuide:
+            internal init(
+                days: Swift.Double,
+                resumesOn: Swift.String,
+                deadlineOn: Swift.String,
+                dailyGuide: Components.Schemas.DailyGuidePlan
+            ) {
+                self.days = days
+                self.resumesOn = resumesOn
+                self.deadlineOn = deadlineOn
+                self.dailyGuide = dailyGuide
+            }
+            internal enum CodingKeys: String, CodingKey {
+                case days
+                case resumesOn
+                case deadlineOn
+                case dailyGuide
+            }
+        }
+        /// - Remark: Generated from `#/components/schemas/GoalRestStart`.
+        internal enum GoalRestStart: Codable, Hashable, Sendable {
+            /// - Remark: Generated from `#/components/schemas/GoalRestStart/DecidedGoalRestStart`.
+            case decided(Components.Schemas.DecidedGoalRestStart)
+            /// - Remark: Generated from `#/components/schemas/GoalRestStart/RecalculatedGoalRestStart`.
+            case recalculated(Components.Schemas.RecalculatedGoalRestStart)
+            internal enum CodingKeys: String, CodingKey {
+                case status
+            }
+            internal init(from decoder: any Swift.Decoder) throws {
+                let container = try decoder.container(keyedBy: CodingKeys.self)
+                let discriminator = try container.decode(
+                    Swift.String.self,
+                    forKey: .status
+                )
+                switch discriminator {
+                case "decided":
+                    self = .decided(try .init(from: decoder))
+                case "recalculated":
+                    self = .recalculated(try .init(from: decoder))
+                default:
+                    throw Swift.DecodingError.unknownOneOfDiscriminator(
+                        discriminatorKey: CodingKeys.status,
+                        discriminatorValue: discriminator,
+                        codingPath: decoder.codingPath
+                    )
+                }
+            }
+            internal func encode(to encoder: any Swift.Encoder) throws {
+                switch self {
+                case let .decided(value):
+                    try value.encode(to: encoder)
+                case let .recalculated(value):
+                    try value.encode(to: encoder)
+                }
+            }
+        }
+        /// 始めた。同じ要求の ID の再送を含む
+        ///
+        /// - Remark: Generated from `#/components/schemas/DecidedGoalRestStart`.
+        internal struct DecidedGoalRestStart: Codable, Hashable, Sendable {
+            /// - Remark: Generated from `#/components/schemas/DecidedGoalRestStart/status`.
+            internal enum StatusPayload: String, Codable, Hashable, Sendable, CaseIterable {
+                case decided = "decided"
+            }
+            /// - Remark: Generated from `#/components/schemas/DecidedGoalRestStart/status`.
+            internal var status: Components.Schemas.DecidedGoalRestStart.StatusPayload
+            /// 休みを足した目標。端末はキャッシュに書く（同じ記録は同期でも届く）
+            ///
+            /// - Remark: Generated from `#/components/schemas/DecidedGoalRestStart/changes`.
+            internal var changes: [Components.Schemas.GoalDecisionChange]
+            /// Creates a new `DecidedGoalRestStart`.
+            ///
+            /// - Parameters:
+            ///   - status:
+            ///   - changes: 休みを足した目標。端末はキャッシュに書く（同じ記録は同期でも届く）
+            internal init(
+                status: Components.Schemas.DecidedGoalRestStart.StatusPayload,
+                changes: [Components.Schemas.GoalDecisionChange]
+            ) {
+                self.status = status
+                self.changes = changes
+            }
+            internal enum CodingKeys: String, CodingKey {
+                case status
+                case changes
+            }
+        }
+        /// 始める日か見せていた値が違うか、もう休めないので、始めずに、選べるものを出し直した
+        ///
+        /// - Remark: Generated from `#/components/schemas/RecalculatedGoalRestStart`.
+        internal struct RecalculatedGoalRestStart: Codable, Hashable, Sendable {
+            /// - Remark: Generated from `#/components/schemas/RecalculatedGoalRestStart/status`.
+            internal enum StatusPayload: String, Codable, Hashable, Sendable, CaseIterable {
+                case recalculated = "recalculated"
+            }
+            /// - Remark: Generated from `#/components/schemas/RecalculatedGoalRestStart/status`.
+            internal var status: Components.Schemas.RecalculatedGoalRestStart.StatusPayload
+            /// - Remark: Generated from `#/components/schemas/RecalculatedGoalRestStart/options`.
+            internal var options: Components.Schemas.GoalEaseOptions
+            /// Creates a new `RecalculatedGoalRestStart`.
+            ///
+            /// - Parameters:
+            ///   - status:
+            ///   - options:
+            internal init(
+                status: Components.Schemas.RecalculatedGoalRestStart.StatusPayload,
+                options: Components.Schemas.GoalEaseOptions
+            ) {
+                self.status = status
+                self.options = options
+            }
+            internal enum CodingKeys: String, CodingKey {
+                case status
+                case options
+            }
+        }
+        /// 端末が見せていた値。サーバーが計算し直した値と違えば、始めない
+        ///
+        /// - Remark: Generated from `#/components/schemas/GoalRestShownValues`.
+        internal struct GoalRestShownValues: Codable, Hashable, Sendable {
+            /// 見せていた、休んだあとの期限
+            ///
+            /// - Remark: Generated from `#/components/schemas/GoalRestShownValues/deadlineOn`.
+            internal var deadlineOn: Swift.String
+            /// - Remark: Generated from `#/components/schemas/GoalRestShownValues/dailyGuide`.
+            internal var dailyGuide: Components.Schemas.DailyGuidePlan
+            /// Creates a new `GoalRestShownValues`.
+            ///
+            /// - Parameters:
+            ///   - deadlineOn: 見せていた、休んだあとの期限
+            ///   - dailyGuide:
+            internal init(
+                deadlineOn: Swift.String,
+                dailyGuide: Components.Schemas.DailyGuidePlan
+            ) {
+                self.deadlineOn = deadlineOn
+                self.dailyGuide = dailyGuide
+            }
+            internal enum CodingKeys: String, CodingKey {
+                case deadlineOn
+                case dailyGuide
+            }
+        }
+        /// - Remark: Generated from `#/components/schemas/GoalRestEnding`.
+        internal struct GoalRestEnding: Codable, Hashable, Sendable {
+            /// 休みを終えた目標。端末はキャッシュに書く（同じ記録は同期でも届く）
+            ///
+            /// - Remark: Generated from `#/components/schemas/GoalRestEnding/changes`.
+            internal var changes: [Components.Schemas.GoalDecisionChange]
+            /// Creates a new `GoalRestEnding`.
+            ///
+            /// - Parameters:
+            ///   - changes: 休みを終えた目標。端末はキャッシュに書く（同じ記録は同期でも届く）
+            internal init(changes: [Components.Schemas.GoalDecisionChange]) {
+                self.changes = changes
+            }
+            internal enum CodingKeys: String, CodingKey {
+                case changes
             }
         }
         /// 見守る要求の出来事。閉じたら、どの出来事で閉じたかによらず、同期の取りに行くで記録を受け取る

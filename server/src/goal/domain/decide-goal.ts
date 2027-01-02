@@ -48,7 +48,7 @@ export const decideGoal = (
     const decidedGoal = stores.goal.findByDecisionRequest(request.requestId);
     if (decidedGoal !== undefined) {
       return R.succeed({
-        decision: { status: "decided", records: readGoalDecisionRecords(stores, decidedGoal) },
+        answer: { status: "decided", records: readGoalDecisionRecords(stores, decidedGoal) },
         usageEvents: [],
       });
     }
@@ -58,12 +58,12 @@ export const decideGoal = (
       R.bind("assessment", ({ basis }) => assessGoalDecision(basis, request)),
       R.map(({ basis, assessment }) =>
         match(assessment)
-          .returnType<{ decision: GoalDecision; usageEvents: UsageEvent[] }>()
-          .with({ status: "recalculated" }, (decision) => ({ decision, usageEvents: [] }))
+          .returnType<{ answer: GoalDecision; usageEvents: UsageEvent[] }>()
+          .with({ status: "recalculated" }, (answer) => ({ answer, usageEvents: [] }))
           .with(
             { status: "custom_target_weight_rejected" },
             ({ status, reason, nearestAcceptedTargetWeightKg }) => ({
-              decision: {
+              answer: {
                 status,
                 startedOn: basis.startedOn,
                 reason,
@@ -83,7 +83,7 @@ export const decideGoal = (
 type GoalDecisionStores = GoalSetupStores & Pick<RecordKindStores, "dailyGuide">;
 
 type GoalDecisionResult = R.Result<
-  { decision: GoalDecision; usageEvents: UsageEvent[] },
+  { answer: GoalDecision; usageEvents: UsageEvent[] },
   GoalSetupRequestRejectedError
 >;
 
@@ -101,7 +101,7 @@ const writeDecidedGoal = ({
   accepted: Extract<GoalDecisionAssessment, { status: "accepted" }>;
   request: GoalDecisionRequest;
   now: Date;
-}): { decision: GoalDecision; usageEvents: UsageEvent[] } => {
+}): { answer: GoalDecision; usageEvents: UsageEvent[] } => {
   const { initialExpenditure, observedExpenditureSource } = match(basis.expenditure)
     .with({ source: "current" }, () => ({
       initialExpenditure: undefined,
@@ -130,7 +130,7 @@ const writeDecidedGoal = ({
     throw new Error("書いた目標が読めない");
   }
   return {
-    decision: { status: "decided", records: readGoalDecisionRecords(stores, goal) },
+    answer: { status: "decided", records: readGoalDecisionRecords(stores, goal) },
     usageEvents: [
       {
         name: "goal_decision_recorded",

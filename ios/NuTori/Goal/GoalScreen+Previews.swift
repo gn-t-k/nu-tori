@@ -1,5 +1,6 @@
 #if DEBUG
     import Foundation
+    import NuToriAPI
     import NuToriCore
     import SwiftUI
 
@@ -7,8 +8,10 @@
         NavigationStack {
             GoalScreen(
                 overview: sample.overview, entry: .goalLink, goalSetupFlow: .notStarted,
-                timeZone: DeviceClock.live.timeZone, recapTitle: { _ in "9月14日〜20日" },
-                capture: { _ in }, openGoalSetup: { _ in }, openWeeklyReview: { _ in },
+                ease: .sample(), timeZone: DeviceClock.live.timeZone,
+                recapTitle: { _ in "9月14日〜20日" },
+                capture: { _ in }, openGoalSetup: { _ in }, openEase: {},
+                openWeeklyReview: { _ in },
                 openWeightScreen: {})
         }
     }
@@ -17,6 +20,7 @@
         fileprivate enum Sample: CaseIterable {
             case inProgressBars
             case inProgressDrawn
+            case resting
             case achieved
 
             var overview: GoalOverview? {
@@ -53,6 +57,26 @@
                             + later.map(\.0),
                         reviews: [WeeklyReview.sampleReviewed, deferred],
                         today: monday.advanced(by: 30))
+                case .resting:
+                    let resting = Goal(
+                        id: goal.id, startedDay: goal.startedDay,
+                        startingWeightTrendKilograms: goal.startingWeightTrendKilograms,
+                        targetWeightKilograms: goal.targetWeightKilograms,
+                        decidedAt: goal.decidedAt, timeZone: goal.timeZone,
+                        direction: goal.direction, achievement: nil, deadlineConfirmation: nil,
+                        closure: nil,
+                        rests: [
+                            Goal.Rest(
+                                id: UUID(), startedDay: .sampleToday,
+                                resumesDay: CalendarDay.sampleToday.advanced(by: 7),
+                                dailyGuide: DailyGuidePlan(
+                                    energyKilocalories: 2200, proteinGrams: 112, fatGrams: 61,
+                                    carbohydrateGrams: 300))
+                        ])
+                    return overview(
+                        goal: resting, guides: [DailyGuide.sampleFirst, .sampleReviewed],
+                        estimates: [ExpenditureEstimate.sampleFirst, .sampleReviewed],
+                        reviews: [WeeklyReview.sampleReviewed])
                 case .achieved:
                     let achieved = Goal(
                         id: goal.id, startedDay: goal.startedDay,

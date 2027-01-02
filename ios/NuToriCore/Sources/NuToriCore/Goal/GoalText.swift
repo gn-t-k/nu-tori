@@ -15,6 +15,10 @@ enum GoalText {
         return "\(monthDay(day))（\(weekdays[day.startOfWeek.distance(to: day)])）"
     }
 
+    static func remainingDays(of rest: Goal.Rest, on today: CalendarDay) -> String {
+        "あと \(today.distance(to: rest.resumesDay)) 日"
+    }
+
     static func directionName(_ direction: Goal.Direction) -> String {
         switch direction {
         case .lose: "減量"

@@ -35,6 +35,8 @@ export const judgeEvalDaySituation = ({
             fat: goal.dailyGuide.fatG,
             carbohydrate: goal.dailyGuide.carbohydrateG,
           },
+    pastDailyGuides: new Map(),
+    restResumesOn: goal?.restResumesOn,
   });
 
 const splitWallClock = (wallClock: string) => ({

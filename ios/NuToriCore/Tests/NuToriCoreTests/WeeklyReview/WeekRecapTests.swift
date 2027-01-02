@@ -1,4 +1,5 @@
 import Foundation
+import NuToriAPI
 import NuToriCore
 import Testing
 
@@ -174,7 +175,7 @@ struct WeekRecapTests {
 
         @Test("その週に当たっていた1日の目安と比べること")
         func comparesWithGuideOfWeek() {
-            #expect(recap.dailyGuide == secondWeekGuide)
+            #expect(recap.foodGuide == .same(secondWeekGuide.amounts))
         }
 
         @Test("平均は、食べた量が分かった日だけで出すこと")
@@ -188,6 +189,59 @@ struct WeekRecapTests {
         @Test("記録の無い日があれば、記録した日の数を添えること")
         func labelsRecordedDayCount() {
             #expect(average.label == "記録した 2 日の平均")
+        }
+    }
+
+    @Suite("途中から休んだ週")
+    struct RestingFromMidweek {
+        let recap: WeekRecap
+        let guide: DailyGuide
+        let rest: Goal.Rest
+
+        init() throws {
+            rest = Goal.Rest(
+                id: UUID(), startedDay: WeekRecapTests.day(10, 7),
+                resumesDay: WeekRecapTests.day(10, 14),
+                dailyGuide: DailyGuidePlan(
+                    energyKilocalories: 2250, proteinGrams: 110, fatGrams: 62,
+                    carbohydrateGrams: 313))
+            let goal = try Goal.losing(rests: [rest])
+            guide = DailyGuide(
+                id: UUID(), goalId: goal.id, expenditureEstimateId: UUID(),
+                effectiveDay: WeekRecapTests.day(10, 5), energyKilocalories: 1850,
+                proteinGrams: 110, fatGrams: 50, carbohydrateGrams: 240, limitHits: [])
+            recap = try #require(
+                try WeekRecapTests.recap(
+                    weekOf: WeekRecapTests.day(10, 5), today: WeekRecapTests.day(10, 8),
+                    goals: [goal], dailyGuides: [guide],
+                    meals: [
+                        try .fixture(
+                            eatenAt: "2026-10-06T12:00:00+09:00", status: .estimated,
+                            nutrients: [.energyKcal: 1850]),
+                        try .fixture(
+                            eatenAt: "2026-10-07T12:00:00+09:00", status: .estimated,
+                            nutrients: [.energyKcal: 2250]),
+                        try .fixture(
+                            eatenAt: "2026-10-08T12:00:00+09:00", status: .estimated,
+                            nutrients: [.energyKcal: 2250]),
+                    ]))
+        }
+
+        @Test("目安は、日ごとの目安と、食べた量が分かった日の平均にすること")
+        func followsGuideOfEachDay() {
+            #expect(
+                recap.foodGuide
+                    == .includingRest(
+                        average: DailyGuidePlan(
+                            energyKilocalories: 2117, proteinGrams: 110, fatGrams: 58,
+                            carbohydrateGrams: 289),
+                        days: [
+                            .init(day: WeekRecapTests.day(10, 5), amounts: guide.amounts),
+                            .init(day: WeekRecapTests.day(10, 6), amounts: guide.amounts),
+                            .init(day: WeekRecapTests.day(10, 7), amounts: rest.dailyGuide),
+                            .init(day: WeekRecapTests.day(10, 8), amounts: rest.dailyGuide),
+                        ]))
+            #expect(recap.averageFood?.energyKilocalories == 2117)
         }
     }
 
@@ -344,6 +398,24 @@ struct WeekRecapTests {
             func showsWhenPaceAppears() {
                 #expect(line.headline == "間に合うかはまだわかりません")
                 #expect(line.detail == .sentence("目標を立てて 14 日たつと出ます。"))
+            }
+        }
+
+        @Suite("休みが終わって 14 日たっていないとき")
+        struct AfterRest {
+            @Test("休みの終わりから数えることを書くこと")
+            func countsFromEndOfRest() throws {
+                let goal = try Goal.losing(
+                    rests: [
+                        .fixture(
+                            from: WeekRecapTests.day(10, 20), until: WeekRecapTests.day(10, 27))
+                    ])
+                let recap = try #require(
+                    try WeekRecapTests.recap(
+                        weekOf: WeekRecapTests.day(10, 26), today: WeekRecapTests.day(11, 3),
+                        goals: [goal],
+                        weightTrend: WeekRecapTests.trend([(WeekRecapTests.day(11, 1), 71.0)])))
+                #expect(recap.topLine?.detail == .sentence("休みが終わって 14 日たつと出ます。"))
             }
         }
 

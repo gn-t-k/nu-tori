@@ -1,9 +1,11 @@
+public import NuToriAPI
+
 public struct DayRing: Hashable, Sendable {
     public let hasWeightRecord: Bool
     public let food: DayFood
-    public let dailyGuide: DailyGuide?
+    public let dailyGuide: DailyGuidePlan?
 
-    public init(hasWeightRecord: Bool, food: DayFood, dailyGuide: DailyGuide?) {
+    public init(hasWeightRecord: Bool, food: DayFood, dailyGuide: DailyGuidePlan?) {
         self.hasWeightRecord = hasWeightRecord
         self.food = food
         self.dailyGuide = dailyGuide

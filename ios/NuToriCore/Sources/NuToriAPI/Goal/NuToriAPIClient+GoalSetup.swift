@@ -342,15 +342,18 @@ extension CustomTargetWeightAssessment {
     }
 }
 
+extension SyncChange {
+    init(_ wire: Components.Schemas.GoalDecisionChange) {
+        self = RecordKindWireCodings.change(
+            wireKind: wire.kind, recordId: wire.recordId, record: wire.record)
+    }
+}
+
 extension GoalDecision {
     fileprivate init(_ wire: Components.Schemas.GoalDecision) {
         switch wire {
         case .decided(let decided):
-            self = .decided(
-                decided.changes.map {
-                    RecordKindWireCodings.change(
-                        wireKind: $0.kind, recordId: $0.recordId, record: $0.record)
-                })
+            self = .decided(decided.changes.map(SyncChange.init))
         case .recalculated(let recalculated):
             self = .recalculated(GoalProposals(recalculated.proposals))
         case .customTargetWeightRejected(let rejected):

@@ -31,6 +31,7 @@ import splitSyncRequestLogs from "../../durable-object-migrations/0030_split_syn
 import dropSyncRequestLogDeviceColumns from "../../durable-object-migrations/0031_drop_sync_request_log_device_columns.sql";
 import createPluginRecordTables from "../../durable-object-migrations/0032_create_plugin_record_tables.sql";
 import createPhotoConversationTables from "../../durable-object-migrations/0033_create_photo_conversation_tables.sql";
+import createGoalRestTables from "../../durable-object-migrations/0034_create_goal_rest_tables.sql";
 import type { DurableObjectMigration } from "./apply-durable-object-migrations";
 
 export const durableObjectMigrations: readonly DurableObjectMigration[] = [
@@ -67,4 +68,5 @@ export const durableObjectMigrations: readonly DurableObjectMigration[] = [
   { version: 31, sql: dropSyncRequestLogDeviceColumns },
   { version: 32, sql: createPluginRecordTables },
   { version: 33, sql: createPhotoConversationTables },
+  { version: 34, sql: createGoalRestTables },
 ];

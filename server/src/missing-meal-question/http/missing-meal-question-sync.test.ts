@@ -8,7 +8,7 @@ import { addDays } from "../../domain/add-days";
 import { computeCalendarDayInTimeZone } from "../../domain/compute-calendar-day-in-time-zone";
 import { computeStartOfWeek } from "../../domain/compute-start-of-week";
 import { millisecondsPerDay } from "../../domain/milliseconds-per-day";
-import { generateRecordId } from "../../domain/record-id";
+import { generateRecordId, type RecordId } from "../../domain/record-id";
 import { durableObjectTables } from "../../durable-object/durable-object-tables";
 import { getAccountDurableObject } from "../../durable-object/get-account-durable-object";
 import { durableObjectFactory } from "../../durable-object/testing/durable-object-factory";
@@ -27,6 +27,7 @@ describe("記録の無い日が多い食事を聞く", () => {
   let accountId: string;
   let sessionToken: string;
   let monday: string;
+  let goalId: RecordId;
   beforeEach(async () => {
     mockAppleKeysEndpointOk();
     mockExchangeAppleAuthorizationCodeOk();
@@ -39,6 +40,7 @@ describe("記録の無い日が多い食事を聞く", () => {
     await runInDurableObject(getAccountDurableObject(env, accountId), async (_, state) => {
       const factory = durableObjectFactory(drizzle(state.storage, { schema: durableObjectTables }));
       const goal = await factory.goals.create({ startedOn: goalStartedOn });
+      goalId = goal.id;
       const estimate = await factory.expenditureEstimates.create({ effectiveOn: goalStartedOn });
       await factory.initialExpenditureEstimates.create({ expenditureEstimateId: estimate.id });
       await factory.dailyGuides.create({
@@ -197,6 +199,18 @@ describe("記録の無い日が多い食事を聞く", () => {
 
   test("サブスクリプションが切れて見送る週には聞かないこと", async () => {
     await placeFreeTrialLastDay(accountId, addDays(monday, -1));
+    await recordBreakfastAndDinner(daysFrom(addDays(monday, -14), 14));
+    await useLatestVersionBefore(monday);
+    expect(await pullOn(monday)).toEqual([]);
+  });
+
+  test("目標の休みで見送る週には聞かないこと", async () => {
+    await markTestUser(accountId);
+    await runInDurableObject(getAccountDurableObject(env, accountId), async (_, state) => {
+      const factory = durableObjectFactory(drizzle(state.storage, { schema: durableObjectTables }));
+      await factory.weightChangeGoals.create({ goalId, deadlineOn: addDays(monday, 90) });
+      await factory.goalRests.create({ goalId, startedOn: addDays(monday, -14), days: 7 });
+    });
     await recordBreakfastAndDinner(daysFrom(addDays(monday, -14), 14));
     await useLatestVersionBefore(monday);
     expect(await pullOn(monday)).toEqual([]);

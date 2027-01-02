@@ -36,7 +36,7 @@ const toDayIntakes = (
           {
             calendarDay,
             intake,
-            guide: findDailyGuideForDay(calendarDay, goals, dailyGuides)?.dailyGuide,
+            guide: findDailyGuideForDay(calendarDay, goals, dailyGuides)?.amounts,
           },
         ];
   });

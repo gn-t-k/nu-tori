@@ -1,3 +1,5 @@
+import NuToriAPI
+
 public struct TwoWeekAverage: Hashable, Sendable {
     public let dayCount: Int
     public let kilocalories: String
@@ -11,7 +13,7 @@ public struct TwoWeekAverage: Hashable, Sendable {
     init(days: [Day]) {
         let intake = TwoWeekIntake(days: days)
         let guides = days.compactMap(\.guide)
-        func guide(_ value: (DailyGuide) -> Int) -> Int? {
+        func guide(_ value: (DailyGuidePlan) -> Int) -> Int? {
             guides.count == days.count
                 ? Int((Double(guides.map(value).reduce(0, +)) / Double(guides.count)).rounded())
                 : nil
@@ -29,9 +31,9 @@ public struct TwoWeekAverage: Hashable, Sendable {
 
     struct Day {
         let meals: [MealCard]
-        let guide: DailyGuide?
+        let guide: DailyGuidePlan?
 
-        init?(meals: [MealCard], guide: DailyGuide?) {
+        init?(meals: [MealCard], guide: DailyGuidePlan?) {
             let totals = NutrientTotals(combining: meals.map(\.contents.totals))
             let isKnown = [Nutrient.energyKcal, .proteinG, .fatG, .carbohydrateG].allSatisfy {
                 if case .exactly = totals[$0] { true } else { false }

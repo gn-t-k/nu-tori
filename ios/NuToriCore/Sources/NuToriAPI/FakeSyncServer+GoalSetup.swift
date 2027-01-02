@@ -10,6 +10,7 @@
             public let assessCustomTargetWeight:
                 @Sendable (_ deadlineOn: String, _ targetWeightKilograms: Double)
                     -> CustomTargetWeightAssessment.Outcome
+            public let ease: GoalEaseOptions?
             public let now: @Sendable () -> Date
 
             public init(
@@ -18,11 +19,13 @@
                 assessCustomTargetWeight:
                     @escaping @Sendable (_ deadlineOn: String, _ targetWeightKilograms: Double)
                     -> CustomTargetWeightAssessment.Outcome,
+                ease: GoalEaseOptions? = nil,
                 now: @escaping @Sendable () -> Date
             ) {
                 self.preview = preview
                 self.proposals = proposals
                 self.assessCustomTargetWeight = assessCustomTargetWeight
+                self.ease = ease
                 self.now = now
             }
         }
@@ -74,6 +77,9 @@
                         .init(
                             status: .decided,
                             changes: try changes.map(Components.Schemas.GoalDecisionChange.init))))
+            case Operations.OfferGoalEase.id, Operations.StartGoalRest.id,
+                Operations.EndGoalRest.id:
+                return try respondToGoalEase(operationID: operationID, data: data, answers: answers)
             // swiftlint:disable:next no_default_in_switch - 操作の ID は文字列で、偽のサーバーが持たない操作が来る
             default:
                 return (HTTPResponse(status: .notFound), nil)

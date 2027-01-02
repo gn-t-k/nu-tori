@@ -50,6 +50,8 @@ extension Goal {
                 endedDay: endedDay, nextGoalId: synced.nextGoalId,
                 endReason: EndReason(synced.endReason))
         }
+        let rests = goal.rests.compactMap(Rest.init)
+        guard rests.count == goal.rests.count else { return nil }
         self.init(
             id: goal.id,
             startedDay: startedDay,
@@ -64,7 +66,19 @@ extension Goal {
                     deadlineWeightTrendKilograms: $0.deadlineWeightTrendKilograms,
                     confirmedAt: $0.confirmedAt, timeZone: $0.timeZone)
             },
-            closure: closure
+            closure: closure,
+            rests: rests
+        )
+    }
+}
+
+extension Goal.Rest {
+    init?(_ rest: SyncedGoal.Rest) {
+        guard let startedDay = CalendarDay(yearMonthDay: rest.startedOn),
+            let resumesDay = CalendarDay(yearMonthDay: rest.resumesOn)
+        else { return nil }
+        self.init(
+            id: rest.id, startedDay: startedDay, resumesDay: resumesDay, dailyGuide: rest.dailyGuide
         )
     }
 }

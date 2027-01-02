@@ -8,6 +8,8 @@ import type { MealPhotoReceiptFailedError } from "./receive-meal-photo";
 import type { MealFeedbackOutcome } from "../meal-feedback/domain/meal-feedback-outcome";
 import type { DailyGuideLimitType, DailyGuideMainReason } from "../daily-guide/domain/daily-guide";
 import type { InitialExpenditureSource } from "../expenditure-estimate/domain/expenditure-estimate";
+import type { GoalRestLength } from "../goal/domain/goal-rest";
+import type { WeightChangeDirection } from "../goal/domain/weight-change-direction";
 import type { GoalDirection } from "../goal/domain/goal-direction";
 import type { PacePlan } from "../goal/domain/goal";
 import type { ClassificationLabel } from "../reply/domain/conversation-provider";
@@ -168,6 +170,15 @@ export type UsageEvent =
       name: "goal_deadline_confirmed";
       differenceFromTargetKg: number;
       achieved: boolean;
+    }
+  | {
+      name: "goal_rest_started";
+      direction: WeightChangeDirection;
+      days: GoalRestLength;
+    }
+  | {
+      name: "goal_rest_ended";
+      restedDays: number;
     }
   | {
       name: "goal_moved_to_maintenance";

@@ -1,6 +1,7 @@
-import { integer, real, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
+import { index, integer, real, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
 import type { RecordId } from "../../domain/record-id";
 import { pacePlans } from "../domain/goal";
+import type { GoalRestLength } from "../domain/goal-rest";
 
 const goals = sqliteTable("goals", {
   id: text("id").$type<RecordId>().primaryKey(),
@@ -69,6 +70,40 @@ const goalDeadlineConfirmations = sqliteTable("goal_deadline_confirmations", {
   timeZone: text("time_zone").notNull(),
 });
 
+const goalRests = sqliteTable(
+  "goal_rests",
+  {
+    id: text("id").$type<RecordId>().primaryKey(),
+    requestId: text("request_id").notNull(),
+    goalId: text("goal_id")
+      .$type<RecordId>()
+      .notNull()
+      .references(() => weightChangeGoals.goalId),
+    startedOn: text("started_on").notNull(),
+    days: integer("days").$type<GoalRestLength>().notNull(),
+    energyKcal: integer("energy_kcal").notNull(),
+    proteinG: integer("protein_g").notNull(),
+    fatG: integer("fat_g").notNull(),
+    carbohydrateG: integer("carbohydrate_g").notNull(),
+    decidedAt: integer("decided_at", { mode: "timestamp_ms" }).notNull(),
+    timeZone: text("time_zone").notNull(),
+  },
+  (table) => [
+    uniqueIndex("goal_rests_request_id").on(table.requestId),
+    index("goal_rests_goal_id").on(table.goalId),
+  ],
+);
+
+const goalRestEndings = sqliteTable("goal_rest_endings", {
+  goalRestId: text("goal_rest_id")
+    .$type<RecordId>()
+    .primaryKey()
+    .references(() => goalRests.id),
+  endedOn: text("ended_on").notNull(),
+  endedAt: integer("ended_at", { mode: "timestamp_ms" }).notNull(),
+  timeZone: text("time_zone").notNull(),
+});
+
 // 移った時刻は目標の decided_at、前の目標は goal_closures から出す（#613）
 const postDeadlineMaintenanceGoals = sqliteTable("post_deadline_maintenance_goals", {
   goalId: text("goal_id")
@@ -85,5 +120,7 @@ export const goalTables = {
   goalDecisionReceipts,
   goalAchievements,
   goalDeadlineConfirmations,
+  goalRests,
+  goalRestEndings,
   postDeadlineMaintenanceGoals,
 };

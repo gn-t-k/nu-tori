@@ -25,6 +25,25 @@ struct GoalLinkCapsuleTests {
         }
     }
 
+    @Suite("減量を休んでいるとき")
+    struct Resting {
+        @Test("残りの kg の代わりに、休み中と残りの日数を出すこと")
+        func showsRemainingRestDays() throws {
+            let goal = try Goal.losing(rests: [
+                .fixture(
+                    from: GoalLinkCapsuleTests.today,
+                    until: GoalLinkCapsuleTests.today.advanced(by: 7))
+            ])
+            let entry = try #require(
+                GoalLinkCapsule(
+                    status: .inProgress(goal), today: GoalLinkCapsuleTests.today,
+                    weightTrend: .starting(GoalLinkCapsuleTests.today, kilograms: [70.2])))
+
+            #expect(entry.text == "休み中・あと 7 日")
+            #expect(entry.progressPercent == 50)
+        }
+    }
+
     @Suite("進行中の増量のとき")
     struct GainingInProgress {
         let entry: GoalLinkCapsule

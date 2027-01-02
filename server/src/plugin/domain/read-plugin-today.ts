@@ -31,6 +31,7 @@ export type PluginGoal = {
   targetWeightKg: number;
   startedOn: string;
   deadlineOn: string | undefined;
+  restResumesOn: string | undefined;
 };
 
 export type PluginMeal = {
@@ -66,11 +67,14 @@ export const readPluginToday = (
       latestWeight === undefined
         ? undefined
         : { weightKilograms: latestWeight.weightKg, measuredAt: latestWeight.measuredAt },
-    goal: readPluginGoal(stores),
+    goal: readPluginGoal(stores, source.restResumesOn),
   };
 };
 
-const readPluginGoal = (stores: Pick<RecordKindStores, "goal">): PluginGoal | undefined => {
+const readPluginGoal = (
+  stores: Pick<RecordKindStores, "goal">,
+  restResumesOn: string | undefined,
+): PluginGoal | undefined => {
   const goal = stores.goal.findCurrent();
   return goal === undefined
     ? undefined
@@ -79,6 +83,7 @@ const readPluginGoal = (stores: Pick<RecordKindStores, "goal">): PluginGoal | un
         targetWeightKg: goal.targetWeightKg,
         startedOn: goal.startedOn,
         deadlineOn: goal.weightChange?.deadlineOn,
+        restResumesOn,
       };
 };
 

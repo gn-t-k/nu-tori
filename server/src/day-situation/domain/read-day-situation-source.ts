@@ -1,3 +1,4 @@
+import type { DailyGuideAmounts } from "../../daily-guide/domain/daily-guide-amounts";
 import { findDailyGuideForDay } from "../../daily-guide/domain/find-daily-guide-for-day";
 import { addDays } from "../../domain/add-days";
 import { computeCalendarDay } from "../../domain/compute-calendar-day";
@@ -26,6 +27,8 @@ export const readDaySituationSource = (
 ): DaySituationSource => {
   const calendarDay = computeCalendarDay(at, utcOffsetSeconds);
   const firstDay = addDays(calendarDay, -pastDays);
+  const findGuideOn = createGuideFinder(stores);
+  const today = findGuideOn(calendarDay);
   return {
     calendarDay,
     localTime: formatLocalTime(at, utcOffsetSeconds),
@@ -42,7 +45,14 @@ export const readDaySituationSource = (
     )
       .flatMap(toSourceMeals)
       .filter((meal) => meal.calendarDay >= firstDay),
-    dailyGuide: findDailyGuide(stores, calendarDay),
+    dailyGuide: today?.guide,
+    pastDailyGuides: new Map(
+      Array.from({ length: pastDays }, (_, index) => addDays(firstDay, index)).flatMap((day) => {
+        const guide = findGuideOn(day)?.guide;
+        return guide === undefined ? [] : [[day, guide] as const];
+      }),
+    ),
+    restResumesOn: today?.restResumesOn,
   };
 };
 
@@ -53,24 +63,28 @@ const timeZoneMarginDays = 1;
 const formatLocalTime = (instant: Date, utcOffsetSeconds: number): string =>
   formatLocalDateTime(instant, utcOffsetSeconds).slice("YYYY-MM-DDT".length);
 
-const findDailyGuide = (
-  stores: Pick<RecordKindStores, "dailyGuide" | "goal">,
-  calendarDay: string,
-): MainNutrition | undefined => {
-  const dailyGuide = findDailyGuideForDay(
-    calendarDay,
-    stores.goal.findAll().map((goal) => ({ ...goal, endedOn: goal.closure?.endedOn })),
-    stores.dailyGuide.findAll(),
-  )?.dailyGuide;
-  return dailyGuide === undefined
-    ? undefined
-    : {
-        energyKcal: dailyGuide.energyKcal,
-        protein: dailyGuide.proteinG,
-        fat: dailyGuide.fatG,
-        carbohydrate: dailyGuide.carbohydrateG,
-      };
+const createGuideFinder = (stores: Pick<RecordKindStores, "dailyGuide" | "goal">) => {
+  const goals = stores.goal.findAll().map((goal) => ({ ...goal, endedOn: goal.closure?.endedOn }));
+  const dailyGuides = stores.dailyGuide.findAll();
+  return (
+    calendarDay: string,
+  ): { guide: MainNutrition | undefined; restResumesOn: string | undefined } | undefined => {
+    const found = findDailyGuideForDay(calendarDay, goals, dailyGuides);
+    return found === undefined
+      ? undefined
+      : {
+          guide: found.amounts === undefined ? undefined : toMainNutrition(found.amounts),
+          restResumesOn: found.rest?.resumesOn,
+        };
+  };
 };
+
+const toMainNutrition = (amounts: DailyGuideAmounts): MainNutrition => ({
+  energyKcal: amounts.energyKcal,
+  protein: amounts.proteinG,
+  fat: amounts.fatG,
+  carbohydrate: amounts.carbohydrateG,
+});
 
 const toSourceMeals = ({ meal, estimation, dishes }: MealContents): DaySituationSourceMeal[] =>
   hasNothingEaten({ estimation, dishes })

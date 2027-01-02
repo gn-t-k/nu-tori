@@ -1,3 +1,4 @@
+import { addDays } from "../../domain/add-days";
 import { countDaysBetween } from "../../domain/count-days-between";
 import { compareEatenOrder } from "../../meal/domain/compare-eaten-order";
 import {
@@ -16,6 +17,7 @@ export const judgeDaySituation = ({
   localTime,
   meals,
   dailyGuide,
+  pastDailyGuides,
 }: DaySituationSource): DaySituation => {
   const situationMeals = meals.toSorted(compareEatenOrder).map((meal) => ({
     id: meal.id,
@@ -41,7 +43,10 @@ export const judgeDaySituation = ({
       ...roundMealNutrition(meal),
       total: sumMealNutrition([meal]),
     })),
-    recentDaysNewestFirst: groupRecentDays(pastMealsNewestFirst),
+    recentDaysNewestFirst: groupRecentDays(pastMealsNewestFirst).map((day) => {
+      const dayGuide = pastDailyGuides.get(addDays(calendarDay, -day.daysAgo));
+      return { ...day, guide: dayGuide === undefined ? guide : roundNutrition(dayGuide) };
+    }),
     unrecordedSlots,
     dayTotal,
     guide,
@@ -63,7 +68,9 @@ export const judgeDaySituation = ({
 
 const recentDays = 7;
 
-const groupRecentDays = (pastMealsNewestFirst: readonly SituationMeal[]): RecentDay[] =>
+const groupRecentDays = (
+  pastMealsNewestFirst: readonly SituationMeal[],
+): Omit<RecentDay, "guide">[] =>
   [
     ...Map.groupBy(
       pastMealsNewestFirst.filter(({ daysAgo }) => daysAgo <= recentDays),

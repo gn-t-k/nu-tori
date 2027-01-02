@@ -51,7 +51,7 @@ public struct WeeklyReviewCard: Hashable, Sendable {
         case onTrack(actualTenthsOfKilogramPerWeek: Int)
         case behind(shortfallTenthsOfKilogram: Int)
         case inconclusive(weightRecordDayCount: Int)
-        case pending
+        case pending(isAfterRest: Bool)
         case maintenance(isWithinBand: Bool)
         case achieved(achievedDay: CalendarDay, targetKilograms: Double)
         case reachedEarlier(canChooseNextGoal: Bool)
@@ -71,7 +71,8 @@ public struct WeeklyReviewCard: Hashable, Sendable {
             case .behind(let shortfall, _, _)?:
                 self = .behind(shortfallTenthsOfKilogram: shortfall)
             case .inconclusive(let count)?: self = .inconclusive(weightRecordDayCount: count)
-            case .pending?: self = .pending
+            case .pending?:
+                self = .pending(isAfterRest: goal.lastRest(startedOnOrBefore: sunday) != nil)
             case .maintenance(let isWithinBand)?: self = .maintenance(isWithinBand: isWithinBand)
             case .unavailable?:
                 if let achievedDay, achievedDay < sunday.startOfWeek {
@@ -95,8 +96,8 @@ public struct WeeklyReviewCard: Hashable, Sendable {
                 "このままだと期限に \(GoalText.kilograms(tenths: shortfall)) 届きません"
             case .inconclusive(let count):
                 "体重の記録が \(count) 日で、間に合うかはまだわかりません"
-            case .pending:
-                "間に合うかは、目標を立てて 14 日たつと出ます"
+            case .pending(let isAfterRest):
+                "間に合うかは、\(isAfterRest ? "休みが終わって" : "目標を立てて") 14 日たつと出ます"
             case .maintenance(let isWithinBand):
                 isWithinBand ? "保てています" : "保てていません"
             case .achieved(let day, let kilograms):

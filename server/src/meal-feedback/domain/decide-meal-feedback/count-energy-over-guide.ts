@@ -1,8 +1,4 @@
-import {
-  type DaySituation,
-  judgeAgainstGuide,
-  type MainNutrition,
-} from "../../../day-situation/domain";
+import { type DaySituation, judgeAgainstGuide } from "../../../day-situation/domain";
 import type { EnergyOverGuide } from "../meal-feedback-request";
 
 export const countEnergyOverGuide = ({
@@ -15,13 +11,14 @@ export const countEnergyOverGuide = ({
   if (dayTotal === undefined || guide === undefined) {
     return undefined;
   }
-  const totals = new Map<number, MainNutrition | undefined>([
-    [0, dayTotal],
-    ...recentDaysNewestFirst.map(({ daysAgo, total }) => [daysAgo, total] as const),
-  ]);
+  const days = [{ daysAgo: 0, total: dayTotal, guide }, ...recentDaysNewestFirst];
   const isOverByDaysAgo = Array.from({ length: daysToCount }, (_, daysAgo) => {
-    const total = totals.get(daysAgo);
-    return total !== undefined && judgeAgainstGuide({ eaten: total, guide }).energyKcal === "over";
+    const day = days.find((candidate) => candidate.daysAgo === daysAgo);
+    return (
+      day?.total !== undefined &&
+      day.guide !== undefined &&
+      judgeAgainstGuide({ eaten: day.total, guide: day.guide }).energyKcal === "over"
+    );
   });
   const [isOverToday = false, ...isOverBeforeToday] = isOverByDaysAgo;
   return {

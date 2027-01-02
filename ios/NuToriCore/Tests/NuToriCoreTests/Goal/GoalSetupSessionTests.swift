@@ -28,7 +28,8 @@ struct GoalSetupSessionTests {
                         "decisions": [.json(GoalSetupJSON.decided)],
                     ]
                 ).flow
-            })
+            },
+            ease: GoalEaseFlowHarness().flow)
     }
 
     @MainActor

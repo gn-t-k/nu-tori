@@ -516,6 +516,7 @@ describe("返事に渡す文脈の文", () => {
             direction: "lose",
             deadlineOn: "2027-02-01",
             targetWeightKg: 68.45,
+            restResumesOn: undefined,
             dailyGuide: { energyKcal: 2000, proteinG: 105, fatG: 55, carbohydrateG: 270 },
             expenditureKcal: 2350,
             latestWeeklyReview: undefined,
@@ -537,6 +538,33 @@ describe("返事に渡す文脈の文", () => {
     });
   });
 
+  test("目標を休み中のとき、戻る日と、いまの目安が体重を保つ量であることを、目標の次に書くこと", () => {
+    const text = renderReplyContext({
+      ...context,
+      structuredValues: {
+        ...context.structuredValues,
+        goal: {
+          direction: "lose",
+          deadlineOn: "2027-02-08",
+          targetWeightKg: 68.5,
+          restResumesOn: "2026-10-16",
+          dailyGuide: { energyKcal: 2350, proteinG: 105, fatG: 65, carbohydrateG: 336 },
+          expenditureKcal: 2350,
+          latestWeeklyReview: undefined,
+          pace: undefined,
+        },
+      },
+    }).at(-2)?.text;
+
+    expect(text).toContain(
+      [
+        "減量。期限 2027/02/08(月)、目標体重 68.5 kg",
+        "休み中: 10/16(金)に、休む前の1日の目安に戻る。それまでの1日の目安は体重を保つ量で、期限は休む日数だけ延びている",
+        "今日の1日の目安: 2350 kcal、P 105 g、F 65 g、C 336 g",
+      ].join("\n"),
+    );
+  });
+
   describe("維持の目標で、1日の目安と推定消費カロリーが無いとき", () => {
     let text: string | undefined;
     beforeEach(() => {
@@ -548,6 +576,7 @@ describe("返事に渡す文脈の文", () => {
             direction: "maintain",
             deadlineOn: undefined,
             targetWeightKg: 72,
+            restResumesOn: undefined,
             dailyGuide: undefined,
             expenditureKcal: undefined,
             latestWeeklyReview: undefined,
@@ -575,6 +604,7 @@ describe("返事に渡す文脈の文", () => {
           direction: "lose",
           deadlineOn: "2027-02-01",
           targetWeightKg: 68.5,
+          restResumesOn: undefined,
           dailyGuide: { energyKcal: 1850, proteinG: 105, fatG: 55, carbohydrateG: 270 },
           expenditureKcal: 2330,
           latestWeeklyReview,
@@ -659,6 +689,7 @@ describe("返事に渡す文脈の文", () => {
           direction: "lose",
           deadlineOn: "2027-02-01",
           targetWeightKg: 68.5,
+          restResumesOn: undefined,
           dailyGuide: undefined,
           expenditureKcal: undefined,
           latestWeeklyReview: undefined,
@@ -723,7 +754,9 @@ describe("返事に渡す文脈の文", () => {
       });
 
       test("目標を立てて日がたっていないので、まだ出ないと書くこと", () => {
-        expect(lines).toContain("ペース: まだ出ない（目標を立てて 14 日たっていない）");
+        expect(lines).toContain(
+          "ペース: まだ出ない（目標を立てたか、休みが終わって 14 日たっていない）",
+        );
       });
     });
 

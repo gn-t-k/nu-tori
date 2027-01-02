@@ -220,6 +220,14 @@ const toCapturedEvent = (accountId: string, event: UsageEvent) => {
         achieved: confirmed.achieved,
       },
     }))
+    .with({ name: "goal_rest_started" }, (started) => ({
+      name: started.name,
+      properties: { direction: started.direction, days: started.days },
+    }))
+    .with({ name: "goal_rest_ended" }, (ended) => ({
+      name: ended.name,
+      properties: { rested_days: ended.restedDays },
+    }))
     .with({ name: "goal_moved_to_maintenance" }, (moved) => ({
       name: moved.name,
       properties: { days_after_deadline: moved.daysAfterDeadline },

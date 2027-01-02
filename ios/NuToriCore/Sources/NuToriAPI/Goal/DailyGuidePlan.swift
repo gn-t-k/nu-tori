@@ -1,4 +1,4 @@
-public struct DailyGuidePlan: Sendable, Equatable {
+public struct DailyGuidePlan: Sendable, Hashable {
     public let energyKilocalories: Int
     public let proteinGrams: Int
     public let fatGrams: Int

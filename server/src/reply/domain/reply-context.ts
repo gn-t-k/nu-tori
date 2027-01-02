@@ -87,6 +87,7 @@ export type ReplyContextGoal = {
   direction: GoalDirection;
   deadlineOn: string | undefined;
   targetWeightKg: number;
+  restResumesOn: string | undefined;
   dailyGuide: DailyGuideAmounts | undefined;
   expenditureKcal: number | undefined;
   latestWeeklyReview: ReplyContextWeeklyReview | undefined;

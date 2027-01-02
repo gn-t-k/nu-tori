@@ -4,7 +4,7 @@ public struct WeekRecap: Hashable, Sendable {
     public let weekNumber: Int
     public let isInProgress: Bool
     public let days: [Day]
-    public let dailyGuide: DailyGuide?
+    public let foodGuide: FoodGuide?
     public let averageFood: AverageFood?
     public let weight: Weight
     public let topLine: TopLine?
@@ -31,7 +31,6 @@ public struct WeekRecap: Hashable, Sendable {
         let goal = guideOfWeek.goal
         self.monday = monday
         self.goal = goal
-        dailyGuide = guideOfWeek.dailyGuide
         weekNumber = goal.startedDay.startOfWeek.distance(to: monday) / 7 + 1
         isInProgress = today <= sunday
         weeksAgo = monday.distance(to: today.startOfWeek) / 7
@@ -60,6 +59,7 @@ public struct WeekRecap: Hashable, Sendable {
                 weightKilograms: weightsByDay[$0])
         }
         averageFood = AverageFood(foods: days.map(\.food))
+        foodGuide = FoodGuide(days: days, guideOfWeek: guideOfWeek, records: records)
         weight = Weight(
             goal: goal, shownDays: firstShownDay...lastShownDay, days: days, records: records)
         topLine = TopLine(goal: goal, judgedDay: min(sunday, today), records: records)

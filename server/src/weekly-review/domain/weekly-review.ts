@@ -24,6 +24,7 @@ export type WeeklyReviewResult = {
 
 export const weeklyReviewDeferralReasons = [
   "subscription_expired",
+  "goal_rest",
   "within_first_week",
   "no_weight",
   "few_meal_records",

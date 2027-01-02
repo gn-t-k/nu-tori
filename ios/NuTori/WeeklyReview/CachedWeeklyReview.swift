@@ -69,6 +69,7 @@ nonisolated final class CachedWeeklyReview {
                 case "within_first_week": .withinFirstWeek
                 case "no_weight": .noWeight
                 case "few_meal_records": .fewMealRecords
+                case "goal_rest": .goalRest
                 // swiftlint:disable:next no_default_in_switch - 置き場の文字列は、知らない値を読めないとみなす
                 default: nil
                 }
@@ -100,6 +101,7 @@ nonisolated final class CachedWeeklyReview {
                     case .withinFirstWeek: "within_first_week"
                     case .noWeight: "no_weight"
                     case .fewMealRecords: "few_meal_records"
+                    case .goalRest: "goal_rest"
                     }
                 goalId = deferredGoalId
             }

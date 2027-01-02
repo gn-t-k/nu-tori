@@ -1,6 +1,7 @@
 import { createRoute, OpenAPIHono, z } from "@hono/zod-openapi";
 import { R } from "@praha/byethrow";
 import { captureException } from "@sentry/cloudflare";
+import { recordIdSchema } from "../../domain/record-id";
 import { getAccountDurableObject } from "../../durable-object/get-account-durable-object";
 import { goalDirections } from "../../goal/domain/goal-direction";
 import { authenticateAccount } from "../authenticate-account";
@@ -14,6 +15,16 @@ import { goalDecisionRequestSchema, toGoalDecisionRequest } from "./goal-decisio
 import { goalDecisionSchema, toGoalDecisionResponse } from "./goal-decision-schema";
 import { GoalSetupRequestMalformedError } from "./goal-setup-request-malformed-error";
 import { goalProposalsSchema, toGoalProposalsResponse } from "./goal-proposals-schema";
+import {
+  goalEaseOptionsSchema,
+  goalEaseSituationSchema,
+  goalRestEndingSchema,
+  goalRestStartRequestSchema,
+  goalRestStartSchema,
+  toGoalChange,
+  toGoalEaseOptionsResponse,
+  toGoalRestStartResponse,
+} from "./goal-ease-options-schema";
 import { goalSetupPreviewSchema } from "./goal-setup-preview-schema";
 import { goalSetupSituationSchema, toGoalSetupSituation } from "./goal-setup-situation-schema";
 import { rejectUnreadableJsonBody } from "./reject-unreadable-json-body";
@@ -25,7 +36,7 @@ const rejectionSchema = z
   .object({
     code: z.string().openapi({
       description:
-        "断った理由。malformed_request（形の誤り）・invalid_time_zone・body_data_out_of_range・deadline_out_of_range（開始の日から数えて 28〜182 日の外）・weight_record_missing（体重記録が1つも無い）・body_data_missing（逆算できず、身体データも無い）",
+        "断った理由。malformed_request（形の誤り）・invalid_time_zone・body_data_out_of_range・deadline_out_of_range（開始の日から数えて 28〜182 日の外）・weight_record_missing（体重記録が1つも無い）・body_data_missing（逆算できず、身体データも無い）・rest_not_found（終える休みが無い）",
       example: "deadline_out_of_range",
     }),
   })
@@ -252,5 +263,119 @@ export const goalSetupRoutes = new OpenAPIHono<{ Bindings: Env; Variables: Reque
         return respondGoalSetupRejected(c, decided.error);
       }
       return c.json(toGoalDecisionResponse(decided.value), 200);
+    },
+  )
+  .openapi(
+    createRoute({
+      method: "post",
+      path: "/v1/goal-setup/ease-options",
+      operationId: "offerGoalEase",
+      summary: "きついときに選べるもの",
+      description:
+        "今の減量・増量の目標で、今日から休めるか、ペースをゆるめられるかと、それぞれの1日の目安と期限を答える。選べるものが無いこともある。何も書かない",
+      security: [{ session: [] }],
+      middleware: [authenticateAccount, rejectUnreadableJsonBody, attachRequestedAt] as const,
+      request: {
+        body: {
+          required: true,
+          content: { "application/json": { schema: goalEaseSituationSchema } },
+        },
+      },
+      responses: {
+        200: {
+          description: "選べるもの",
+          content: { "application/json": { schema: goalEaseOptionsSchema } },
+        },
+        ...rejectionResponses,
+      },
+    }),
+    async (c) => {
+      const { result: offered, requestLog } = await getAccountDurableObject(
+        c.env,
+        c.var.accountId,
+      ).offerGoalEase(c.req.valid("json"), c.var.requestedAt);
+      c.set("requestLog", requestLog);
+      if (R.isFailure(offered)) {
+        return respondGoalSetupRejected(c, offered.error);
+      }
+      return c.json(toGoalEaseOptionsResponse(offered.value), 200);
+    },
+  )
+  .openapi(
+    createRoute({
+      method: "post",
+      path: "/v1/goal-setup/rests",
+      operationId: "startGoalRest",
+      summary: "目標を休む",
+      description:
+        "今日から7日か14日、1日の目安を体重を保つ量にし、期限を同じ日数だけ延ばす。見せていた値が計算し直した値と違うか、もう休めないときは、始めずに選べるものを返す。同じ要求の ID の再送は、書かずに今の目標の記録を返す",
+      security: [{ session: [] }],
+      middleware: [authenticateAccount, rejectUnreadableJsonBody, attachRequestedAt] as const,
+      request: {
+        body: {
+          required: true,
+          content: { "application/json": { schema: goalRestStartRequestSchema } },
+        },
+      },
+      responses: {
+        200: {
+          description: "休みを足した目標か、選べるもの",
+          content: { "application/json": { schema: goalRestStartSchema } },
+        },
+        ...rejectionResponses,
+      },
+    }),
+    async (c) => {
+      const { result: started, requestLog } = await getAccountDurableObject(
+        c.env,
+        c.var.accountId,
+      ).startGoalRest(c.req.valid("json"), c.var.requestedAt);
+      c.set("requestLog", requestLog);
+      if (R.isFailure(started)) {
+        return respondGoalSetupRejected(c, started.error);
+      }
+      return c.json(toGoalRestStartResponse(started.value), 200);
+    },
+  )
+  .openapi(
+    createRoute({
+      method: "post",
+      path: "/v1/goal-setup/rest-endings",
+      operationId: "endGoalRest",
+      summary: "休みを終える",
+      description:
+        "今日から休む前の1日の目安に戻し、期限を実際に休んだ日数だけの延びにする。もう終わった休みなら、書かずに今の目標の記録を返す",
+      security: [{ session: [] }],
+      middleware: [authenticateAccount, rejectUnreadableJsonBody, attachRequestedAt] as const,
+      request: {
+        body: {
+          required: true,
+          content: {
+            "application/json": {
+              schema: goalEaseSituationSchema.extend({
+                restId: recordIdSchema.meta({ description: "目標の記録の rests の id" }),
+              }),
+            },
+          },
+        },
+      },
+      responses: {
+        200: {
+          description: "休みを終えた目標",
+          content: { "application/json": { schema: goalRestEndingSchema } },
+        },
+        ...rejectionResponses,
+      },
+    }),
+    async (c) => {
+      const { result: ended, requestLog } = await getAccountDurableObject(
+        c.env,
+        c.var.accountId,
+      ).endGoalRest(c.req.valid("json"), c.var.requestedAt);
+      c.set("requestLog", requestLog);
+      if (R.isFailure(ended)) {
+        return respondGoalSetupRejected(c, ended.error);
+      }
+      return c.json({ changes: [toGoalChange(ended.value)] }, 200);
     },
   );

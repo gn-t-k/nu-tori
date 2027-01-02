@@ -1,3 +1,5 @@
+import NuToriAPI
+
 extension WeekRecap {
     public struct NextWeekGuide: Hashable, Sendable {
         public let energyKilocalories: Int
@@ -17,6 +19,12 @@ extension WeekRecap {
             guard let guideOfWeek,
                 let review = records.weeklyReviews.first(where: { $0.effectiveDay == nextMonday })
             else { return nil }
+            if let aroundRest = NextWeekGuide(
+                restAround: nextMonday, records: records)
+            {
+                self = aroundRest
+                return
+            }
             switch review.outcome {
             case .deferred(let reason, _):
                 let because: String
@@ -31,6 +39,8 @@ extension WeekRecap {
                     because =
                         count < WeeklyReview.minimumMealDayCount
                         ? "この週は食事の記録が \(count) 日だった" : "この週は食事の記録が少なかった"
+                case .goalRest:
+                    because = "休みのあいだの記録では見直さない"
                 }
                 self.init(
                     energyKilocalories: guideOfWeek.energyKilocalories, changeKilocalories: nil,
@@ -52,6 +62,31 @@ extension WeekRecap {
                     changeKilocalories: guide.energyKilocalories - guideOfWeek.energyKilocalories,
                     sentence: reason.text + limits.joined())
             }
+        }
+
+        private init?(restAround nextMonday: CalendarDay, records: GoalRecords) {
+            func guide(on day: CalendarDay) -> DailyGuideForDay? {
+                DailyGuideForDay(on: day, goals: records.goals, dailyGuides: records.dailyGuides)
+            }
+            guard let sunday = guide(on: nextMonday.advanced(by: -1)),
+                let monday = guide(on: nextMonday), sunday.goal.id == monday.goal.id,
+                let eaten = sunday.amounts?.energyKilocalories,
+                let next = monday.amounts?.energyKilocalories
+            else { return nil }
+            let sentence: String
+            if let rest = monday.rest {
+                let resumed = monday.dailyGuide.map {
+                    "\(GoalText.monthDay(rest.resumesDay))から \(NutritionText.kilocalories($0.energyKilocalories)) に戻ります。"
+                }
+                sentence = "休み中は、体重を保つ量です。" + (resumed ?? "")
+            } else if sunday.rest != nil {
+                sentence = "休みが終わったので、休む前の1日の目安に戻りました。"
+            } else {
+                return nil
+            }
+            self.init(
+                energyKilocalories: next, changeKilocalories: next == eaten ? nil : next - eaten,
+                sentence: sentence)
         }
 
         public var changeText: String {

@@ -1,3 +1,4 @@
+import NuToriAPI
 import NuToriCore
 import SwiftUI
 
@@ -184,9 +185,9 @@ struct WeeklyReviewScreen: View {
                         ?? "—")
             }
             .monospacedDigit()
-            if let dailyGuide = shown.dailyGuide {
-                LabeledContent("1日の目安") {
-                    Text(NutritionText.kilocalories(dailyGuide.energyKilocalories))
+            if let guide = shown.foodGuide {
+                LabeledContent(guide.label) {
+                    Text(NutritionText.kilocalories(guide.amounts.energyKilocalories))
                 }
                 .monospacedDigit()
             }
@@ -200,7 +201,7 @@ struct WeeklyReviewScreen: View {
                     Color.clear
                         .gridCellUnsizedAxes([.horizontal, .vertical])
                     Text(shown.averageFood?.label ?? "平均")
-                    if shown.dailyGuide != nil {
+                    if shown.foodGuide != nil {
                         Text("目安")
                     }
                 }
@@ -216,8 +217,8 @@ struct WeeklyReviewScreen: View {
                         .gridColumnAlignment(.leading)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         Text(shown.averageFood.map { "\(grams(pfc, in: $0)) g" } ?? "—")
-                        if let dailyGuide = shown.dailyGuide {
-                            Text("\(pfc.grams(in: dailyGuide)) g")
+                        if let guide = shown.foodGuide {
+                            Text("\(pfc.grams(in: guide.amounts)) g")
                         }
                     }
                     .accessibilityElement(children: .combine)

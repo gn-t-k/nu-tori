@@ -9,6 +9,8 @@
   "goal_deadline_confirmed",
   "goal_decision_recorded",
   "goal_moved_to_maintenance",
+  "goal_rest_ended",
+  "goal_rest_started",
   "meal_feedback_ended",
   "meal_feedback_setting_changed",
   "meal_photo_receipt_failed",

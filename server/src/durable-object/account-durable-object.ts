@@ -166,6 +166,24 @@ export const AccountDurableObject = instrumentDurableObjectWithSentry(
       );
     }
 
+    async offerGoalEase(request: Parameters<typeof accountRequests.offerGoalEase>[1], now: Date) {
+      return this.answerWithRequestLog((stores) =>
+        accountRequests.offerGoalEase(stores, request, now),
+      );
+    }
+
+    async startGoalRest(request: Parameters<typeof accountRequests.startGoalRest>[1], now: Date) {
+      return this.answerWithRequestLog((stores) =>
+        accountRequests.startGoalRest(stores, request, now),
+      );
+    }
+
+    async endGoalRest(request: Parameters<typeof accountRequests.endGoalRest>[1], now: Date) {
+      return this.answerWithRequestLog((stores) =>
+        accountRequests.endGoalRest(stores, request, now),
+      );
+    }
+
     async findTermsAgreementRequirement() {
       return this.answer((stores) => accountRequests.findTermsAgreementRequirement(stores));
     }

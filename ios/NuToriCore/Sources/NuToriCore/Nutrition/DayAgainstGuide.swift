@@ -1,10 +1,12 @@
+public import NuToriAPI
+
 public struct DayAgainstGuide: Hashable, Sendable {
     public let energy: EatenAgainstGuide
     public let protein: EatenAgainstGuide
     public let fat: EatenAgainstGuide
     public let carbohydrate: EatenAgainstGuide
 
-    public init(eaten: NutrientTotals, guide: DailyGuide) {
+    public init(eaten: NutrientTotals, guide: DailyGuidePlan) {
         let energy = EatenAgainstGuide(
             eaten: eaten[.energyKcal], guide: guide.energyKilocalories, of: .energyKcal
         ) { eaten, guide in

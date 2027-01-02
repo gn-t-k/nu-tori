@@ -1,9 +1,11 @@
+public import NuToriAPI
+
 public struct DayIntake: Hashable, Sendable {
     public let remainder: EatenAgainstGuide.Remainder
     public let addition: Addition?
     public let breakdown: Breakdown
 
-    public init(food: DayFood, dailyGuide: DailyGuide?, adding dishes: [DishContents] = []) {
+    public init(food: DayFood, dailyGuide: DailyGuidePlan?, adding dishes: [DishContents] = []) {
         let eaten = food.eatenTotals
         let added = NutrientTotals(combining: dishes.map(\.totals))
         let sum = dishes.isEmpty ? nil : NutrientTotals(combining: [eaten, added])

@@ -280,6 +280,7 @@ const renderGoal = ({
   direction,
   deadlineOn,
   targetWeightKg,
+  restResumesOn,
   dailyGuide,
   expenditureKcal,
   latestWeeklyReview,
@@ -291,6 +292,11 @@ const renderGoal = ({
     .with("gain", () => "増量")
     .with("maintain", () => "維持")
     .exhaustive()}。${deadlineOn === undefined ? "" : `期限 ${deadlineOn.slice(0, 4)}/${formatDate(deadlineOn)}、`}目標体重 ${formatNumber(targetWeightKg, 1)} kg`,
+  ...(restResumesOn === undefined
+    ? []
+    : [
+        `休み中: ${formatDate(restResumesOn)}に、休む前の1日の目安に戻る。それまでの1日の目安は体重を保つ量で、期限は休む日数だけ延びている`,
+      ]),
   `今日の1日の目安: ${
     dailyGuide === undefined
       ? "なし"
@@ -323,7 +329,7 @@ const renderPace = (pace: Pace | undefined): string =>
         )
         .with(
           { status: "pending" },
-          () => `まだ出ない（目標を立てて ${paceWindowDays} 日たっていない）`,
+          () => `まだ出ない（目標を立てたか、休みが終わって ${paceWindowDays} 日たっていない）`,
         )
         .with({ status: "unavailable" }, () => "なし（期限の日か達成した日を迎えた）")
         .with(
@@ -339,6 +345,7 @@ const renderWeeklyReview = (review: ReplyContextWeeklyReview): string[] => {
     .with({ type: "deferred" }, ({ reason }) => [
       `${heading}見送った（${match(reason)
         .with("subscription_expired", () => "サブスクリプション切れ")
+        .with("goal_rest", () => "見直す月曜の前の2週間に、目標を休んだ日がある")
         .with("within_first_week", () => "使い始めて1週に満たない")
         .with("no_weight", () => "体重の記録が無い")
         .with("few_meal_records", () => "食事の記録が少ない")

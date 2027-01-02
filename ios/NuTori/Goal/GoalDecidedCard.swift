@@ -77,7 +77,7 @@ struct GoalDecidedCard: View {
             HStack(alignment: .firstTextBaseline, spacing: 6) {
                 pfc.key
                 Text(
-                    "\(pfc.letter) \(NutritionText.amount(.exactly(Double(pfc.grams(in: dailyGuide))), of: pfc.nutrient))"
+                    "\(pfc.letter) \(NutritionText.amount(.exactly(Double(pfc.grams(in: dailyGuide.amounts))), of: pfc.nutrient))"
                 )
             }
         }

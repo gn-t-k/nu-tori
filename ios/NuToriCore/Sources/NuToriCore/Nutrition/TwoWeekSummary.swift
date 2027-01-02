@@ -21,7 +21,7 @@ public enum TwoWeekSummary: Hashable, Sendable {
                 TwoWeekAverage.Day(
                     meals: $0,
                     guide: DailyGuideForDay(on: day, goals: goals, dailyGuides: dailyGuides)?
-                        .dailyGuide)
+                        .amounts)
             }
         }
         self =

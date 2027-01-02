@@ -28,6 +28,7 @@ import { findUnreviewedWeekMondays } from "./find-unreviewed-week-mondays";
 import { countReviewedWeekMealDays } from "./count-reviewed-week-meal-days";
 import { judgeReviewWeek, type ReviewWeekJudgement } from "./judge-review-week";
 import type { InitialExpenditureSource } from "../../expenditure-estimate/domain/expenditure-estimate";
+import type { WeeklyReviewDeferralReason } from "./weekly-review";
 import { type WeeklyReviewToWrite, writeWeeklyReview } from "./write-weekly-review";
 
 export type WeeklyReviewStores = Pick<
@@ -59,10 +60,10 @@ export const reviewUnreviewedWeeks = (
     return reviewedNothing;
   }
   const latestEstimate = stores.expenditureEstimate.findCurrent();
+  const goals = stores.goal.findAll();
   const mondays = findUnreviewedWeekMondays({
     today: computeCalendarDayInTimeZone(now, timeZone),
-    firstGoalStartedOn: stores.goal
-      .findAll()
+    firstGoalStartedOn: goals
       .map(({ startedOn }) => startedOn)
       .toSorted()
       .at(0),
@@ -87,6 +88,7 @@ export const reviewUnreviewedWeeks = (
   const missingMealAnswers = readMissingMealAnswers(stores.missingMealQuestion);
   const startedUsingOn = stores.firstSignIn.findStartedOn();
   const weightTrend = computeWeightTrend(dailyWeights);
+  const rests = goals.flatMap((goal) => goal.rests);
   const subscriptionStatus = readSubscriptionStatus(stores.subscriptionStatus);
 
   const usageEvents = mondays.flatMap((reviewedMonday, index): UsageEvent[] => {
@@ -103,6 +105,7 @@ export const reviewUnreviewedWeeks = (
           dailyWeights,
           recordedEnergyIntakes,
           missingMealAnswers,
+          rests,
         });
     const currentGoal = stores.goal.findCurrent();
     if (currentGoal === undefined) {
@@ -156,7 +159,7 @@ export const reviewUnreviewedWeeks = (
         result: computed,
         askedMissingMeal:
           isLatestWeek &&
-          !(judgement.type === "deferred" && judgement.reason === "subscription_expired") &&
+          !(judgement.type === "deferred" && unaskedDeferralReasons.includes(judgement.reason)) &&
           askMissingMeal(stores, addChange, {
             reviewedMonday,
             startedUsingOn,
@@ -229,6 +232,11 @@ type ReviewResult =
         hitAdjustmentLimit: boolean;
       };
     };
+
+const unaskedDeferralReasons: readonly WeeklyReviewDeferralReason[] = [
+  "subscription_expired",
+  "goal_rest",
+];
 
 const reviewNumbersComparedWithInitial: readonly number[] = [4, 8];
 

@@ -25,6 +25,7 @@ export const decideMealFeedback = ({
   const isRecordedLate = meal.sentAt.getTime() - meal.eatenAt.getTime() > lateRecordMilliseconds;
   return {
     goalDirection,
+    restResumesOn: day.restResumesOn,
     meal: { ...toTodayMeal(meal), total: meal.total },
     earlierMealsToday: mealsToday.slice(0, -1).map(toTodayMeal),
     recentDaysNewestFirst,

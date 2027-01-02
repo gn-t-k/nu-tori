@@ -1,4 +1,5 @@
 import type { RecordId } from "../../domain/record-id";
+import type { GoalRest } from "./goal-rest";
 
 export type Goal = {
   id: RecordId;
@@ -8,13 +9,15 @@ export type Goal = {
   decidedAt: Date;
   timeZone: string;
   weightChange: GoalWeightChange | undefined;
+  rests: readonly GoalRest[];
   achievement: GoalAchievement | undefined;
   deadlineConfirmation: GoalDeadlineConfirmation | undefined;
   closure: GoalClosure | undefined;
 };
 
-export type DecidedGoal = Omit<Goal, "achievement" | "deadlineConfirmation" | "closure">;
+export type DecidedGoal = Omit<Goal, "rests" | "achievement" | "deadlineConfirmation" | "closure">;
 
+// 読んだ目標の deadlineOn は、決めた期限に、休んだ日数を足した期限（applyGoalRests）
 export type GoalWeightChange = {
   deadlineOn: string;
   pacePlan: PacePlan;

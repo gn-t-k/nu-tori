@@ -12,7 +12,12 @@ export const computeGoalPace = ({
 }: {
   goal: Pick<
     Goal,
-    "startedOn" | "startingWeightTrendKg" | "targetWeightKg" | "weightChange" | "achievement"
+    | "startedOn"
+    | "startingWeightTrendKg"
+    | "targetWeightKg"
+    | "weightChange"
+    | "rests"
+    | "achievement"
   >;
   judgedOn: string;
   weightTrend: WeightTrend;
@@ -34,6 +39,7 @@ export const computeGoalPace = ({
             startedOn: goal.startedOn,
             deadlineOn: classified.weightChange.deadlineOn,
             targetWeightKg: goal.targetWeightKg,
+            rests: goal.rests,
           },
     achievedOn: goal.achievement?.achievedOn,
   });

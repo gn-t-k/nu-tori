@@ -57,6 +57,7 @@ struct TimelineScreenContainer: View {
                 goalSetup.flow, on: .timeline, openedOn: goalSetup.place),
             goalScreenGoalSetupFlow: GoalSetupNoticeCard.Flow(
                 goalSetup.flow, on: .goalScreen, openedOn: goalSetup.place),
+            goalEase: GoalEaseInteraction(goalSetup),
             openGoalSetupFlow: goalSetup.open(from:on:)
         )
         .task(id: records.meals.map(\.id)) {

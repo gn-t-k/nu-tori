@@ -1,4 +1,5 @@
 public import Foundation
+public import NuToriAPI
 
 public struct Goal: Hashable, Sendable {
     public let id: UUID
@@ -11,6 +12,7 @@ public struct Goal: Hashable, Sendable {
     public let achievement: Achievement?
     public let deadlineConfirmation: DeadlineConfirmation?
     public let closure: Closure?
+    public let rests: [Rest]
 
     public init(
         id: UUID,
@@ -22,7 +24,8 @@ public struct Goal: Hashable, Sendable {
         direction: Direction,
         achievement: Achievement?,
         deadlineConfirmation: DeadlineConfirmation?,
-        closure: Closure?
+        closure: Closure?,
+        rests: [Rest] = []
     ) {
         self.id = id
         self.startedDay = startedDay
@@ -34,6 +37,7 @@ public struct Goal: Hashable, Sendable {
         self.achievement = achievement
         self.deadlineConfirmation = deadlineConfirmation
         self.closure = closure
+        self.rests = rests
     }
 
     public enum Direction: Hashable, Sendable {
@@ -102,6 +106,22 @@ public struct Goal: Hashable, Sendable {
         }
     }
 
+    public struct Rest: Hashable, Sendable {
+        public let id: UUID
+        public let startedDay: CalendarDay
+        public let resumesDay: CalendarDay
+        public let dailyGuide: DailyGuidePlan
+
+        public init(
+            id: UUID, startedDay: CalendarDay, resumesDay: CalendarDay, dailyGuide: DailyGuidePlan
+        ) {
+            self.id = id
+            self.startedDay = startedDay
+            self.resumesDay = resumesDay
+            self.dailyGuide = dailyGuide
+        }
+    }
+
     public enum EndReason: Hashable, Sendable {
         case switched
         case movedToMaintenance
@@ -109,6 +129,18 @@ public struct Goal: Hashable, Sendable {
 }
 
 extension Goal {
+    public func rest(on day: CalendarDay) -> Rest? {
+        rests.first { $0.startedDay <= day && day < $0.resumesDay }
+    }
+
+    func lastRest(startedOnOrBefore day: CalendarDay) -> Rest? {
+        rests.last { $0.startedDay < $0.resumesDay && $0.startedDay <= day }
+    }
+
+    func hasUnfinishedRest(on day: CalendarDay) -> Bool {
+        rests.contains { $0.startedDay < $0.resumesDay && day < $0.resumesDay }
+    }
+
     func goalMovedToMaintenance(from goals: [Goal]) -> Goal? {
         goals.first {
             $0.closure?.nextGoalId == id && $0.closure?.endReason == .movedToMaintenance

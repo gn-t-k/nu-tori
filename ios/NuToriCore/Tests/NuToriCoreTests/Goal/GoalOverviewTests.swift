@@ -27,7 +27,7 @@ struct GoalOverviewTests {
 
     static func losing(
         achievedOn achievedDay: CalendarDay? = nil, confirmedTrend: Double? = nil,
-        closure: Goal.Closure? = nil
+        closure: Goal.Closure? = nil, rests: [Goal.Rest] = []
     ) throws -> Goal {
         try Goal.losing(
             achievement: try achievedDay.map {
@@ -36,7 +36,7 @@ struct GoalOverviewTests {
             deadlineConfirmation: try confirmedTrend.map {
                 try .inTokyo(weightTrendKilograms: $0, confirmedAt: "2026-12-25T07:10:00+09:00")
             },
-            closure: closure)
+            closure: closure, rests: rests)
     }
 
     @Suite("目標がないとき")

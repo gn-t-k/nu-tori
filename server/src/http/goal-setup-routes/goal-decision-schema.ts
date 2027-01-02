@@ -4,31 +4,29 @@ import type { GoalDecision } from "../../goal/domain/decide-goal";
 import { toChangeBody } from "../sync-routes/to-change-body";
 import { goalProposalsSchema, toGoalProposalsResponse } from "./goal-proposals-schema";
 
+export const goalDecisionChangeSchema = z
+  .object({
+    kind: z.string().openapi({
+      description: "goal・daily_guide・expenditure_estimate",
+      example: "goal",
+    }),
+    recordId: z.string(),
+    record: z.record(z.string(), z.unknown()),
+  })
+  .openapi("GoalDecisionChange", {
+    description:
+      "決めた記録。取りに行く変更（SyncChange）から通し番号を除いた形で、record は種類ごとの GoalRecord・DailyGuideRecord・ExpenditureEstimateRecord",
+  });
+
 export const goalDecisionSchema = z
   .discriminatedUnion("status", [
     z
       .object({
         status: z.literal("decided"),
-        changes: z
-          .array(
-            z
-              .object({
-                kind: z.string().openapi({
-                  description: "goal・daily_guide・expenditure_estimate",
-                  example: "goal",
-                }),
-                recordId: z.string(),
-                record: z.record(z.string(), z.unknown()),
-              })
-              .openapi("GoalDecisionChange", {
-                description:
-                  "決めた記録。取りに行く変更（SyncChange）から通し番号を除いた形で、record は種類ごとの GoalRecord・DailyGuideRecord・ExpenditureEstimateRecord",
-              }),
-          )
-          .openapi({
-            description:
-              "端末はキャッシュに書く（同じ記録は同期でも届く）。並びは、立て直しなら閉じた前の目標、新しい目標、1日の目安、初めての目標なら推定消費カロリー",
-          }),
+        changes: z.array(goalDecisionChangeSchema).openapi({
+          description:
+            "端末はキャッシュに書く（同じ記録は同期でも届く）。並びは、立て直しなら閉じた前の目標、新しい目標、1日の目安、初めての目標なら推定消費カロリー",
+        }),
       })
       .openapi("DecidedGoalDecision", { description: "決めた。同じ要求の ID の再送を含む" }),
     z

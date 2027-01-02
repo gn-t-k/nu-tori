@@ -1,8 +1,11 @@
-import { desc, eq, isNull } from "drizzle-orm";
+import { asc, desc, eq, isNull } from "drizzle-orm";
 import type { DrizzleSqliteDODatabase } from "drizzle-orm/durable-sqlite";
 import { alias } from "drizzle-orm/sqlite-core";
+import { addDays } from "../../domain/add-days";
 import type { RecordId } from "../../domain/record-id";
+import { applyGoalRests } from "../domain/apply-goal-rests";
 import type { Goal } from "../domain/goal";
+import type { GoalRest } from "../domain/goal-rest";
 import type { GoalStore } from "../domain/goal-store";
 import { goalTables } from "./goal-tables";
 
@@ -13,11 +16,32 @@ const {
   goalDecisionReceipts,
   goalAchievements,
   goalDeadlineConfirmations,
+  goalRests,
+  goalRestEndings,
   postDeadlineMaintenanceGoals,
 } = goalTables;
 const nextGoals = alias(goals, "next_goals");
 
 export const createGoalStore = (db: DrizzleSqliteDODatabase): GoalStore => {
+  const findScheduledRests = (goalId: RecordId): GoalRest[] =>
+    db
+      .select({ rest: goalRests, endedOn: goalRestEndings.endedOn })
+      .from(goalRests)
+      .leftJoin(goalRestEndings, eq(goalRestEndings.goalRestId, goalRests.id))
+      .where(eq(goalRests.goalId, goalId))
+      .orderBy(asc(goalRests.startedOn), asc(goalRests.decidedAt))
+      .all()
+      .map(({ rest, endedOn }) => ({
+        id: rest.id,
+        startedOn: rest.startedOn,
+        resumesOn: endedOn ?? addDays(rest.startedOn, rest.days),
+        dailyGuide: {
+          energyKcal: rest.energyKcal,
+          proteinG: rest.proteinG,
+          fatG: rest.fatG,
+          carbohydrateG: rest.carbohydrateG,
+        },
+      }));
   const find = (id: RecordId): Goal | undefined => {
     const row = db
       .select({
@@ -54,9 +78,21 @@ export const createGoalStore = (db: DrizzleSqliteDODatabase): GoalStore => {
     if (row === undefined) {
       return undefined;
     }
+    const rested =
+      row.weightChange === null
+        ? undefined
+        : applyGoalRests({
+            decidedDeadlineOn: row.weightChange.deadlineOn,
+            rests: findScheduledRests(id),
+            endedOn: row.closure?.endedOn,
+          });
     return {
       ...row.goal,
-      weightChange: row.weightChange ?? undefined,
+      weightChange:
+        row.weightChange === null || rested === undefined
+          ? undefined
+          : { ...row.weightChange, deadlineOn: rested.deadlineOn },
+      rests: rested?.rests ?? [],
       achievement: row.achievement ?? undefined,
       deadlineConfirmation: row.deadlineConfirmation ?? undefined,
       closure:
@@ -106,6 +142,28 @@ export const createGoalStore = (db: DrizzleSqliteDODatabase): GoalStore => {
         .get();
       return receipt === undefined ? undefined : find(receipt.goalId);
     },
+    findByRest: (restId) => {
+      const rest = db
+        .select({ goalId: goalRests.goalId })
+        .from(goalRests)
+        .where(eq(goalRests.id, restId))
+        .get();
+      return rest === undefined ? undefined : find(rest.goalId);
+    },
+    findByRestRequest: (requestId) => {
+      const rest = db
+        .select({ goalId: goalRests.goalId })
+        .from(goalRests)
+        .where(eq(goalRests.requestId, requestId))
+        .get();
+      return rest === undefined ? undefined : find(rest.goalId);
+    },
+    hasRestEnding: (restId) =>
+      db
+        .select({ goalRestId: goalRestEndings.goalRestId })
+        .from(goalRestEndings)
+        .where(eq(goalRestEndings.goalRestId, restId))
+        .get() !== undefined,
     insert: ({ weightChange, ...goal }) => {
       db.insert(goals).values(goal).run();
       if (weightChange !== undefined) {
@@ -128,6 +186,14 @@ export const createGoalStore = (db: DrizzleSqliteDODatabase): GoalStore => {
     },
     insertDeadlineConfirmation: (confirmation) => {
       db.insert(goalDeadlineConfirmations).values(confirmation).run();
+    },
+    insertRest: ({ dailyGuide, ...rest }) => {
+      db.insert(goalRests)
+        .values({ ...rest, ...dailyGuide })
+        .run();
+    },
+    insertRestEnding: (ending) => {
+      db.insert(goalRestEndings).values(ending).run();
     },
   };
 };

@@ -16,7 +16,7 @@
             DayIntake(
                 food: food,
                 dailyGuide: againstGuide
-                    ? DailyGuide.sample(for: .sampleLosing(startedOn: .sampleToday)) : nil,
+                    ? DailyGuide.sample(for: .sampleLosing(startedOn: .sampleToday)).amounts : nil,
                 adding: dishes)
         }
     }

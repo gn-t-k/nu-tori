@@ -152,7 +152,8 @@ struct RootModelDevice {
                 makeFlow: { start in
                     madeGoalSetupFlows.add()
                     return GoalSetupFlowHarness(start: start, answers: [:]).flow
-                }),
+                },
+                ease: GoalEaseFlowHarness().flow),
             termsAgreement: TermsAgreementPrompt(client: client, analytics: analytics),
             subscriptionPurchases: .fixture(store: .ok(), transport: .ok(status: .notFound)),
             clock: deviceClock

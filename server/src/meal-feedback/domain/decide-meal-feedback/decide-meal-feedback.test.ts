@@ -1,4 +1,4 @@
-import { describe, expect, test } from "vitest";
+import { beforeEach, describe, expect, test } from "vitest";
 import type { DaySituationSourceMeal } from "../../../day-situation/domain";
 import { addDays } from "../../../domain/add-days";
 import { decideMealFeedback } from "./index";
@@ -62,6 +62,35 @@ describe("食後のひとことを決める", () => {
         isOverToday: true,
         dayCount: 4,
         consecutiveDayCount: 3,
+      });
+    });
+
+    describe("昨日だけ、1日の目安が今日より多かったとき", () => {
+      let decided: ReturnType<typeof decide>;
+      beforeEach(() => {
+        decided = decide(
+          [
+            kcalMeal("2026-10-14", "19:30", 2200),
+            kcalMeal("2026-10-15", "19:30", 2200),
+            kcalMeal(today, "19:30", 1900),
+          ],
+          {
+            pastDailyGuides: new Map([
+              ["2026-10-15", { energyKcal: 2200, protein: 110, fat: 55, carbohydrate: 316 }],
+            ]),
+          },
+        );
+      });
+
+      test("昨日の量を、昨日の目安と比べること", () => {
+        expect(decided?.recentDaysNewestFirst.map(({ guide }) => guide?.energyKcal)).toEqual([
+          2200, 1900,
+        ]);
+        expect(decided?.energyOverGuide).toEqual({
+          isOverToday: false,
+          dayCount: 1,
+          consecutiveDayCount: 0,
+        });
       });
     });
 
@@ -378,6 +407,7 @@ describe("食後のひとことを決める", () => {
           meals: [{ daysAgo: 1, slot: "昼", dishes: undefined }],
           unrecordedSlots: ["朝", "夜"],
           total: undefined,
+          guide: { energyKcal: 1900, protein: 110, fat: 55, carbohydrate: 241 },
         },
         {
           daysAgo: 7,
@@ -396,9 +426,11 @@ describe("食後のひとことを決める", () => {
           ],
           unrecordedSlots: ["朝", "昼"],
           total: { energyKcal: 680, protein: 30, fat: 18, carbohydrate: 94 },
+          guide: { energyKcal: 1900, protein: 110, fat: 55, carbohydrate: 241 },
         },
       ],
       goalDirection: "lose",
+      restResumesOn: undefined,
       energyOverGuide: undefined,
       dayTotal: undefined,
       guide: { energyKcal: 1900, protein: 110, fat: 55, carbohydrate: 241 },

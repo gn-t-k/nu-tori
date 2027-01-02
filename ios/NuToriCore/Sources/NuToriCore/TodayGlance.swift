@@ -27,7 +27,7 @@ public struct TodayGlance: Codable, Hashable, Sendable {
                 intake: DayIntake(
                     food: DayFood(meals: meals.filter { $0.meal.day == day }),
                     dailyGuide: DailyGuideForDay(
-                        on: day, goals: goals, dailyGuides: dailyGuides)?.dailyGuide))
+                        on: day, goals: goals, dailyGuides: dailyGuides)?.amounts))
         }
         day = today
         self.today = glance(today)

@@ -3,7 +3,14 @@ import { app } from "../../app";
 
 export const postGoalSetup = (
   sessionToken: string | undefined,
-  path: "preview" | "proposals" | "custom-target-weight" | "decisions",
+  path:
+    | "preview"
+    | "proposals"
+    | "custom-target-weight"
+    | "decisions"
+    | "ease-options"
+    | "rests"
+    | "rest-endings",
   body: Record<string, unknown>,
 ) =>
   app.request(

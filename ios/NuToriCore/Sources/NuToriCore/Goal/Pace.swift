@@ -36,7 +36,8 @@ public enum Pace: Hashable, Sendable {
             self = .unavailable
             return
         }
-        if goal.startedDay.distance(to: judgedDay) < PaceRules.windowDays {
+        let pacedFrom = goal.lastRest(startedOnOrBefore: judgedDay)?.resumesDay ?? goal.startedDay
+        if pacedFrom.distance(to: judgedDay) < PaceRules.windowDays {
             self = .pending
             return
         }

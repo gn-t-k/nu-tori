@@ -492,6 +492,30 @@ struct TimelineNavigationTests {
         }
     }
 
+    @Suite("目標の画面からきついときの画面を開いたとき")
+    struct GoalEase {
+        var navigation = TimelineNavigation()
+        let snapshot: TimelineSnapshot
+
+        init() throws {
+            snapshot = try .fixture()
+            _ = navigation.receive(.pathChanged([.goalScreen(.goalLink)]), on: snapshot)
+            _ = navigation.receive(.goalEaseRequested, on: snapshot)
+        }
+
+        @Test("目標の画面の奥に積むこと")
+        func pushes() {
+            #expect(navigation.path == [.goalScreen(.goalLink), .goalEase])
+        }
+
+        @Test("決まると、何度知らせても目標の画面に戻るだけにすること")
+        mutating func returnsToGoalScreen() {
+            _ = navigation.receive(.goalEaseEnded, on: snapshot)
+            _ = navigation.receive(.goalEaseEnded, on: snapshot)
+            #expect(navigation.path == [.goalScreen(.goalLink)])
+        }
+    }
+
     @Suite("課金画面を求めたとき")
     struct Paywall {
         @Suite("無料体験が終わっているとき")

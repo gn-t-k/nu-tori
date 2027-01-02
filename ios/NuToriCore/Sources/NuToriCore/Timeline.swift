@@ -1,4 +1,5 @@
 import Foundation
+public import NuToriAPI
 
 public struct Timeline: Sendable {
     public private(set) var dayRange: ClosedRange<CalendarDay>
@@ -53,7 +54,7 @@ public struct Timeline: Sendable {
                 hasWeightRecord: weightRecordsByDay[day] != nil,
                 food: DayFood(meals: mealsByEatenDay[day] ?? []),
                 dailyGuide: DailyGuideForDay(
-                    on: day, goals: input.goals, dailyGuides: input.dailyGuides)?.dailyGuide)
+                    on: day, goals: input.goals, dailyGuides: input.dailyGuides)?.amounts)
         }
         let weeklyReviewsByDay = Dictionary(
             grouping: Self.weeklyReviewItems(
@@ -103,7 +104,7 @@ public struct Timeline: Sendable {
                     ),
                 food: DayFood(meals: mealsByEatenDay[day] ?? []),
                 dailyGuide: DailyGuideForDay(
-                    on: day, goals: input.goals, dailyGuides: input.dailyGuides)?.dailyGuide
+                    on: day, goals: input.goals, dailyGuides: input.dailyGuides)?.amounts
             )
         }
     }
@@ -249,10 +250,11 @@ public struct Timeline: Sendable {
         public let day: CalendarDay
         public let items: [Item]
         public let food: DayFood
-        public let dailyGuide: DailyGuide?
+        public let dailyGuide: DailyGuidePlan?
 
         public init(
-            day: CalendarDay, isToday: Bool, items: [Item], food: DayFood, dailyGuide: DailyGuide?
+            day: CalendarDay, isToday: Bool, items: [Item], food: DayFood,
+            dailyGuide: DailyGuidePlan?
         ) {
             self.day = day
             self.isToday = isToday

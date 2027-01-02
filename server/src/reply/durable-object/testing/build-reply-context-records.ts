@@ -109,10 +109,11 @@ export const buildReplyContextRecords = {
     {
       targetWeightKg,
       weightChange,
+      rests = [],
       achievement,
       closure,
     }: Pick<Goal, "targetWeightKg" | "weightChange"> &
-      Partial<Pick<Goal, "achievement" | "closure">>,
+      Partial<Pick<Goal, "rests" | "achievement" | "closure">>,
   ): Goal => ({
     id: buildReplyContextRecords.id(n),
     startedOn,
@@ -121,6 +122,7 @@ export const buildReplyContextRecords = {
     decidedAt: new Date(`${startedOn}T03:00:00Z`),
     timeZone: "Asia/Tokyo",
     weightChange,
+    rests,
     achievement,
     deadlineConfirmation: undefined,
     closure,
