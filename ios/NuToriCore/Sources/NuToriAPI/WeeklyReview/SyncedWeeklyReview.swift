@@ -31,5 +31,6 @@ public struct SyncedWeeklyReview: Sendable, Equatable {
         case withinFirstWeek = "within_first_week"
         case noWeight = "no_weight"
         case fewMealRecords = "few_meal_records"
+        case goalRest = "goal_rest"
     }
 }

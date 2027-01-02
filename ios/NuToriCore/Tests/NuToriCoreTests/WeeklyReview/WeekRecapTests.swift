@@ -343,7 +343,7 @@ struct WeekRecapTests {
             @Test("いつペースを出すかを書くこと")
             func showsWhenPaceAppears() {
                 #expect(line.headline == "間に合うかはまだわかりません")
-                #expect(line.detail == .sentence("目標を立てて 14 日たつと出ます。"))
+                #expect(line.detail == .sentence("目標を立てるか休みが終わって 14 日たつと出ます。"))
             }
         }
 
@@ -361,7 +361,7 @@ struct WeekRecapTests {
 
             @Test("日曜でなく今日で判定すること")
             func judgesToday() {
-                #expect(line.detail == .sentence("目標を立てて 14 日たつと出ます。"))
+                #expect(line.detail == .sentence("目標を立てるか休みが終わって 14 日たつと出ます。"))
             }
         }
 

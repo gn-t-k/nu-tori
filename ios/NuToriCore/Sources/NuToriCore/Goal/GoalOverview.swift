@@ -1,10 +1,12 @@
+public import NuToriAPI
+
 public struct GoalOverview: Hashable, Sendable {
     public let status: GoalStatus
     public let card: Card
-    public let currentDailyGuide: DailyGuide?
-    public var currentDailyGuideSince: String? {
-        currentDailyGuide.map { "\(GoalText.monthDay($0.effectiveDay))から" }
-    }
+    public let ease: Ease?
+    public let currentDailyGuide: DailyGuidePlan?
+    public let currentDailyGuideSince: String?
+    public let currentDailyGuideNote: String?
     public let weightChart: WeightChart
     public let energyChart: EnergyChart?
     public let recapWeekMonday: CalendarDay
@@ -20,7 +22,11 @@ public struct GoalOverview: Hashable, Sendable {
         guard let card = Card(status: status, today: today, records: records) else { return nil }
         self.status = status
         self.card = card
-        currentDailyGuide = current.dailyGuide
+        ease = Ease(status: status, today: today, dailyGuide: current.dailyGuide)
+        currentDailyGuide = current.amounts
+        currentDailyGuideSince = (current.rest?.startedDay ?? current.dailyGuide?.effectiveDay)
+            .map { "\(GoalText.monthDay($0))から" }
+        currentDailyGuideNote = current.rest.map { _ in "休み中は、体重を保つ量です" }
         weightChart = WeightChart(status: status, goal: goal, today: today, records: records)
         energyChart = EnergyChart(
             status: status, today: today, dailyGuide: current.dailyGuide, records: records)

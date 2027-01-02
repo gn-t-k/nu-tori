@@ -71,6 +71,7 @@ extension WeeklyReview.DeferralReason {
         case .withinFirstWeek: self = .withinFirstWeek
         case .noWeight: self = .noWeight
         case .fewMealRecords: self = .fewMealRecords
+        case .goalRest: self = .goalRest
         }
     }
 }

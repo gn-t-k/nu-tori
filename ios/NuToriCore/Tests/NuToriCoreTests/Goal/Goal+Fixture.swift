@@ -8,7 +8,7 @@ extension Goal {
         id: UUID = UUID(),
         startedOn startedDay: CalendarDay = CalendarDay(year: 2026, month: 10, day: 1),
         achievement: Achievement? = nil, deadlineConfirmation: DeadlineConfirmation? = nil,
-        closure: Closure? = nil
+        closure: Closure? = nil, rests: [Rest] = []
     ) throws -> Goal {
         Goal(
             id: id,
@@ -22,7 +22,8 @@ extension Goal {
                     deadlineDay: CalendarDay(year: 2026, month: 12, day: 24), pacePlan: .standard)),
             achievement: achievement,
             deadlineConfirmation: deadlineConfirmation,
-            closure: closure
+            closure: closure,
+            rests: rests
         )
     }
 
@@ -44,6 +45,17 @@ extension Goal {
             deadlineConfirmation: nil,
             closure: closure
         )
+    }
+}
+
+extension Goal.Rest {
+    static func fixture(
+        id: UUID = UUID(), from startedDay: CalendarDay, until resumesDay: CalendarDay
+    ) -> Goal.Rest {
+        Goal.Rest(
+            id: id, startedDay: startedDay, resumesDay: resumesDay,
+            dailyGuide: DailyGuidePlan(
+                energyKilocalories: 2200, proteinGrams: 109, fatGrams: 61, carbohydrateGrams: 304))
     }
 }
 
@@ -69,7 +81,7 @@ extension Goal.DeadlineConfirmation {
 extension SyncedGoal {
     static func losing(
         id: UUID, startedOn: String = "2026-10-01", deadlineOn: String = "2026-12-24",
-        closure: Closure? = nil
+        closure: Closure? = nil, rests: [Rest] = []
     ) throws -> SyncedGoal {
         SyncedGoal(
             id: id,
@@ -81,7 +93,8 @@ extension SyncedGoal {
             direction: .lose(.init(deadlineOn: deadlineOn, pacePlan: .standard)),
             achievement: nil,
             deadlineConfirmation: nil,
-            closure: closure
+            closure: closure,
+            rests: rests
         )
     }
 

@@ -1,13 +1,12 @@
 import Foundation
+import NuToriAPI
 import NuToriCore
 import Testing
 
 @Suite("1日の目安に対する食べた量")
 struct DayIntakeTests {
-    static let guide = DailyGuide(
-        id: UUID(), goalId: UUID(), expenditureEstimateId: UUID(),
-        effectiveDay: CalendarDay(year: 2026, month: 10, day: 6), energyKilocalories: 1850,
-        proteinGrams: 130, fatGrams: 50, carbohydrateGrams: 220, limitHits: [])
+    static let guide = DailyGuidePlan(
+        energyKilocalories: 1850, proteinGrams: 130, fatGrams: 50, carbohydrateGrams: 220)
 
     static func card(kilocalories: Double) throws -> MealCard {
         try .fixture(

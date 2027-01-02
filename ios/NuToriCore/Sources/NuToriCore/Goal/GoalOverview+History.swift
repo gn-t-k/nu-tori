@@ -1,10 +1,13 @@
+import NuToriAPI
+
 extension GoalOverview {
     public struct EnergyChart: Hashable, Sendable {
         public let bars: Bars
         public let graph: Graph?
 
         init?(
-            status: GoalStatus, today: CalendarDay, dailyGuide: DailyGuide?, records: GoalRecords
+            status: GoalStatus, today: CalendarDay, dailyGuide: DailyGuide?,
+            records: GoalRecords
         ) {
             let goal: Goal
             switch status {
@@ -20,22 +23,17 @@ extension GoalOverview {
             else { return nil }
             bars = Bars(
                 expenditureKilocalories: estimate.expenditureKilocalories,
-                dailyGuideKilocalories: dailyGuide.energyKilocalories)
-            let points = records.dailyGuides
+                dailyGuideKilocalories: (goal.rest(on: today)?.dailyGuide ?? dailyGuide.amounts)
+                    .energyKilocalories)
+            let reviewed = records.dailyGuides
                 .filter { $0.goalId == goal.id }
                 .sorted { $0.effectiveDay < $1.effectiveDay }
-                .compactMap { guide -> Point? in
-                    guard
-                        let estimate = records.expenditureEstimates.first(where: {
-                            $0.id == guide.expenditureEstimateId
-                        })
-                    else { return nil }
-                    return Point(
-                        day: guide.effectiveDay,
-                        expenditureKilocalories: estimate.expenditureKilocalories,
-                        dailyGuideKilocalories: guide.energyKilocalories)
+                .compactMap { guide in
+                    records.expenditureEstimates
+                        .first { $0.id == guide.expenditureEstimateId }
+                        .map { (guide: guide, estimate: $0) }
                 }
-            guard points.count >= Self.minimumPointsToDraw else {
+            guard reviewed.count >= Self.minimumPointsToDraw else {
                 graph = nil
                 return
             }
@@ -43,6 +41,20 @@ extension GoalOverview {
                 goal
                 .startedDay...max(
                     goal.startedDay, goal.direction.weightChange?.deadlineDay ?? today)
+            let restEdges = goal.rests
+                .filter { $0.startedDay < $0.resumesDay }
+                .flatMap { [$0.startedDay, $0.resumesDay] }
+                .filter { $0 <= today && days.contains($0) }
+            let points = Set(reviewed.map(\.guide.effectiveDay) + restEdges).sorted()
+                .compactMap { day in
+                    reviewed.last { $0.guide.effectiveDay <= day }.map {
+                        Point(
+                            day: day, expenditureKilocalories: $0.estimate.expenditureKilocalories,
+                            dailyGuideKilocalories: (goal.rest(on: day)?.dailyGuide
+                                ?? $0.guide.amounts)
+                                .energyKilocalories)
+                    }
+                }
             graph = Graph(
                 days: days, points: points,
                 deferredDays: records.weeklyReviews.compactMap { review in
@@ -144,11 +156,14 @@ extension GoalOverview {
                         "あと \(GoalText.kilograms(tenths: tenths))"
                     } else { nil }
                 remainingDays = "あと \(max(today.distance(to: weightChange.deadlineDay) + 1, 0)) 日"
-                pace = Pace(
-                    judgedDay: today, goal: goal, achievedDay: goal.achievement?.achievedDay,
-                    weightTrend: records.weightTrend,
-                    weightRecordDays: records.weightRecords.map(\.day)
-                ).flatMap(Self.paceText)
+                pace =
+                    goal.rest(on: today) == nil
+                    ? Pace(
+                        judgedDay: today, goal: goal, achievedDay: goal.achievement?.achievedDay,
+                        weightTrend: records.weightTrend,
+                        weightRecordDays: records.weightRecords.map(\.day)
+                    ).flatMap(Self.paceText)
+                    : "休み中は、間に合うかどうかを見ません"
             }
 
             private static func paceText(_ pace: Pace) -> String? {

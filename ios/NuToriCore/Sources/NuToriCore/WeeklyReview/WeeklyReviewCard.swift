@@ -96,7 +96,7 @@ public struct WeeklyReviewCard: Hashable, Sendable {
             case .inconclusive(let count):
                 "体重の記録が \(count) 日で、間に合うかはまだわかりません"
             case .pending:
-                "間に合うかは、目標を立てて 14 日たつと出ます"
+                "間に合うかは、目標を立てるか休みが終わって 14 日たつと出ます"
             case .maintenance(let isWithinBand):
                 isWithinBand ? "保てています" : "保てていません"
             case .achieved(let day, let kilograms):

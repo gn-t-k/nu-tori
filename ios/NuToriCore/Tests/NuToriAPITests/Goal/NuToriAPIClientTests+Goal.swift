@@ -9,6 +9,7 @@ extension NuToriAPIClientTests {
     struct GoalSync {
         static let goalId = "00000000-0000-4000-8000-0000000000c1"
         static let nextGoalId = "00000000-0000-4000-8000-0000000000c2"
+        static let restId = "00000000-0000-4000-8000-0000000000b1"
         static let guideId = "00000000-0000-4000-8000-0000000000d1"
         static let estimateId = "00000000-0000-4000-8000-0000000000e1"
         static let noticeId = "00000000-0000-5000-8000-0000000000f1"
@@ -102,7 +103,10 @@ extension NuToriAPIClientTests {
                               {"sequence":4,"kind":"goal","recordId":"\(GoalSync.nextGoalId)",
                                "record":{"id":"\(GoalSync.nextGoalId)","startedOn":"2026-10-20",
                                  "startingWeightTrendKg":70.1,"targetWeightKg":70.1,"decidedAt":1792454400000,
-                                 "timeZone":"America/Los_Angeles","direction":"maintain"}},
+                                 "timeZone":"America/Los_Angeles","direction":"maintain",
+                                 "rests":[{"id":"\(GoalSync.restId)","startedOn":"2026-10-27",
+                                   "resumesOn":"2026-11-03","dailyGuide":{"energyKcal":2200,
+                                   "proteinG":109,"fatG":61,"carbohydrateG":304}}]}},
                               {"sequence":5,"kind":"expenditure_estimate","recordId":"\(GoalSync.estimateId)",
                                "record":{"id":"\(GoalSync.estimateId)","effectiveOn":"2026-10-08",
                                  "expenditureKcal":2250,"estimatedAt":1791417600000}},
@@ -134,7 +138,7 @@ extension NuToriAPIClientTests {
             }
 
             @Test(
-                "3つの種類（目標の達成・期限の日の確定・終わり方を含む）と対象の日付の無い目標を立てる知らせを解き、知らない速さの案・期限の無い増量・対象の日付の無い記録忘れの知らせ・知らない終わり方は読み飛ばせる形で返すこと"
+                "3つの種類（目標の達成・期限の日の確定・終わり方・休みを含む）と対象の日付の無い目標を立てる知らせを解き、知らない速さの案・期限の無い増量・対象の日付の無い記録忘れの知らせ・知らない終わり方は読み飛ばせる形で返すこと"
             )
             func returnsChanges() async throws {
                 let result = try await client.pullSyncChanges(
@@ -197,7 +201,17 @@ extension NuToriAPIClientTests {
                                             decidedAt: Date(timeIntervalSince1970: 1_792_454_400),
                                             timeZone: losAngeles, direction: .maintain,
                                             achievement: nil, deadlineConfirmation: nil,
-                                            closure: nil)),
+                                            closure: nil,
+                                            rests: [
+                                                .init(
+                                                    id: try #require(
+                                                        UUID(uuidString: GoalSync.restId)),
+                                                    startedOn: "2026-10-27",
+                                                    resumesOn: "2026-11-03",
+                                                    dailyGuide: DailyGuidePlan(
+                                                        energyKilocalories: 2200, proteinGrams: 109,
+                                                        fatGrams: 61, carbohydrateGrams: 304))
+                                            ])),
                                     .expenditureEstimate(
                                         SyncedExpenditureEstimate(
                                             id: estimateId, effectiveOn: "2026-10-08",

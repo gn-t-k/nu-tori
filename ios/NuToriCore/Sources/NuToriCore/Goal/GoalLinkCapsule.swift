@@ -26,7 +26,8 @@ public struct GoalLinkCapsule: Hashable, Sendable {
                 self.init(
                     progress: wholeTenths == 0
                         ? 1 : max(1 - Double(remainingTenths) / Double(wholeTenths), 0),
-                    text: "あと \(GoalText.kilograms(tenths: remainingTenths))")
+                    text: Self.restText(status: status, today: today)
+                        ?? "あと \(GoalText.kilograms(tenths: remainingTenths))")
             }
         }
     }
@@ -34,6 +35,13 @@ public struct GoalLinkCapsule: Hashable, Sendable {
     private init(progress: Double, text: String) {
         self.progress = progress
         self.text = text
+    }
+
+    private static func restText(status: GoalStatus, today: CalendarDay) -> String? {
+        guard case .inProgress(let goal) = status else { return nil }
+        return goal.rest(on: today).map {
+            "休み中・\(GoalText.remainingDays(of: $0, on: today))"
+        }
     }
 
     private init(maintaining goal: Goal) {

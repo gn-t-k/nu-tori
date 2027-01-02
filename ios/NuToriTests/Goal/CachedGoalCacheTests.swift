@@ -1,4 +1,5 @@
 import Foundation
+import NuToriAPI
 import NuToriCore
 import SwiftData
 import Testing
@@ -9,7 +10,8 @@ import Testing
 struct CachedGoalCacheTests {
     static func losing(
         id: UUID = UUID(), achievement: Goal.Achievement? = nil,
-        deadlineConfirmation: Goal.DeadlineConfirmation? = nil, closure: Goal.Closure?
+        deadlineConfirmation: Goal.DeadlineConfirmation? = nil, closure: Goal.Closure?,
+        rests: [Goal.Rest] = []
     ) throws -> Goal {
         Goal(
             id: id, startedDay: CalendarDay(year: 2026, month: 10, day: 1),
@@ -20,7 +22,7 @@ struct CachedGoalCacheTests {
                 Goal.WeightChange(
                     deadlineDay: CalendarDay(year: 2026, month: 12, day: 24), pacePlan: .custom)),
             achievement: achievement, deadlineConfirmation: deadlineConfirmation,
-            closure: closure)
+            closure: closure, rests: rests)
     }
 
     static func maintaining(id: UUID = UUID()) throws -> Goal {
@@ -102,6 +104,24 @@ struct CachedGoalCacheTests {
             try cache.upsert(finished)
 
             #expect(Set(try cache.savedRecords()) == [finished, maintaining])
+        }
+
+        @Test("同じ ID の休みのある目標を足すと、休みの日と量を保って読めること")
+        func replacesWithRests() throws {
+            let rested = try CachedGoalCacheTests.losing(
+                id: losing.id, closure: nil,
+                rests: [
+                    Goal.Rest(
+                        id: UUID(), startedDay: CalendarDay(year: 2026, month: 10, day: 20),
+                        resumesDay: CalendarDay(year: 2026, month: 10, day: 27),
+                        dailyGuide: DailyGuidePlan(
+                            energyKilocalories: 2200, proteinGrams: 109, fatGrams: 61,
+                            carbohydrateGrams: 304))
+                ])
+
+            try cache.upsert(rested)
+
+            #expect(Set(try cache.savedRecords()) == [rested, maintaining])
         }
 
         @Test("同じ ID の維持の目標を足すと、期限と速さの案が無くなること")

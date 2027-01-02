@@ -1,3 +1,4 @@
+import NuToriAPI
 import NuToriCore
 import SwiftUI
 
@@ -86,7 +87,7 @@ enum PFC: CaseIterable {
         }
     }
 
-    func grams(in dailyGuide: DailyGuide) -> Int {
+    func grams(in dailyGuide: DailyGuidePlan) -> Int {
         switch self {
         case .protein: dailyGuide.proteinGrams
         case .fat: dailyGuide.fatGrams

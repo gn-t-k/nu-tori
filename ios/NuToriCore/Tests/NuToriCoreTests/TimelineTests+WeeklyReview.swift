@@ -93,23 +93,27 @@ extension TimelineTests {
                         .beforeFirstDay(CalendarDay(year: 2026, month: 9, day: 30)),
                         .ring(
                             CalendarDay(year: 2026, month: 10, day: 1),
-                            DayRing(hasWeightRecord: false, food: .noMeals, dailyGuide: guide)),
+                            DayRing(
+                                hasWeightRecord: false, food: .noMeals, dailyGuide: guide.amounts)),
                         .ring(
                             CalendarDay(year: 2026, month: 10, day: 2),
-                            DayRing(hasWeightRecord: false, food: .noMeals, dailyGuide: guide)),
+                            DayRing(
+                                hasWeightRecord: false, food: .noMeals, dailyGuide: guide.amounts)),
                         .ring(
                             CalendarDay(year: 2026, month: 10, day: 3),
-                            DayRing(hasWeightRecord: true, food: .noMeals, dailyGuide: guide)),
+                            DayRing(
+                                hasWeightRecord: true, food: .noMeals, dailyGuide: guide.amounts)),
                         .ring(
                             CalendarDay(year: 2026, month: 10, day: 4),
-                            DayRing(hasWeightRecord: false, food: .noMeals, dailyGuide: guide)),
+                            DayRing(
+                                hasWeightRecord: false, food: .noMeals, dailyGuide: guide.amounts)),
                     ])
             }
 
             @Test("ペースの1行は、目標を立てて 14 日たっていないことを言うこと")
             func paceLineSaysPending() throws {
                 let card = try #require(WeeklyReviewScene.card(in: timeline))
-                #expect(card.paceText == "間に合うかは、目標を立てて 14 日たつと出ます")
+                #expect(card.paceText == "間に合うかは、目標を立てるか休みが終わって 14 日たつと出ます")
             }
 
             @Test("カードに見送りとまとめた週の文を出さないこと")

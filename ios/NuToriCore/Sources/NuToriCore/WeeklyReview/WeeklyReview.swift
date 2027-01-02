@@ -35,5 +35,6 @@ public struct WeeklyReview: Hashable, Sendable {
         case withinFirstWeek
         case noWeight
         case fewMealRecords
+        case goalRest
     }
 }

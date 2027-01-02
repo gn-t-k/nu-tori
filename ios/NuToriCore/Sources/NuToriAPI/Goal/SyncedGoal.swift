@@ -11,6 +11,7 @@ public struct SyncedGoal: Sendable, Equatable {
     public let achievement: Achievement?
     public let deadlineConfirmation: DeadlineConfirmation?
     public let closure: Closure?
+    public let rests: [Rest]
 
     public init(
         id: UUID,
@@ -22,7 +23,8 @@ public struct SyncedGoal: Sendable, Equatable {
         direction: Direction,
         achievement: Achievement?,
         deadlineConfirmation: DeadlineConfirmation?,
-        closure: Closure?
+        closure: Closure?,
+        rests: [Rest] = []
     ) {
         self.id = id
         self.startedOn = startedOn
@@ -34,6 +36,7 @@ public struct SyncedGoal: Sendable, Equatable {
         self.achievement = achievement
         self.deadlineConfirmation = deadlineConfirmation
         self.closure = closure
+        self.rests = rests
     }
 
     public enum Direction: Sendable, Equatable {
@@ -123,6 +126,20 @@ public struct SyncedGoal: Sendable, Equatable {
             self.endedOn = endedOn
             self.nextGoalId = nextGoalId
             self.endReason = endReason
+        }
+    }
+
+    public struct Rest: Sendable, Equatable {
+        public let id: UUID
+        public let startedOn: String
+        public let resumesOn: String
+        public let dailyGuide: DailyGuidePlan
+
+        public init(id: UUID, startedOn: String, resumesOn: String, dailyGuide: DailyGuidePlan) {
+            self.id = id
+            self.startedOn = startedOn
+            self.resumesOn = resumesOn
+            self.dailyGuide = dailyGuide
         }
     }
 

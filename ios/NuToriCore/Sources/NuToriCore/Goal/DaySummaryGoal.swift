@@ -31,7 +31,8 @@ public struct DaySummaryGoal: Hashable, Sendable {
             startingWeightTrendKilograms: goal.startingWeightTrendKilograms,
             targetWeightKilograms: goal.targetWeightKilograms, decidedAt: goal.decidedAt,
             timeZone: goal.timeZone, direction: goal.direction, achievement: achievement,
-            deadlineConfirmation: deadlineConfirmation, closure: goal.closure)
+            deadlineConfirmation: deadlineConfirmation, closure: goal.closure,
+            rests: goal.rests)
     }
 
     private static func detail(status: GoalStatus, day: CalendarDay, records: GoalRecords)

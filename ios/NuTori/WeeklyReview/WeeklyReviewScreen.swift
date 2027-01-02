@@ -217,7 +217,7 @@ struct WeeklyReviewScreen: View {
                         .frame(maxWidth: .infinity, alignment: .leading)
                         Text(shown.averageFood.map { "\(grams(pfc, in: $0)) g" } ?? "—")
                         if let dailyGuide = shown.dailyGuide {
-                            Text("\(pfc.grams(in: dailyGuide)) g")
+                            Text("\(pfc.grams(in: dailyGuide.amounts)) g")
                         }
                     }
                     .accessibilityElement(children: .combine)

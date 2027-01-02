@@ -1,4 +1,5 @@
 import Foundation
+import NuToriAPI
 import NuToriCore
 import Testing
 
@@ -98,7 +99,9 @@ struct PaceTests {
                 timeZone: .gmt,
                 direction: direction,
                 achievement: nil, deadlineConfirmation: nil,
-                closure: nil
+                closure: nil,
+                rests: try container.decodeIfPresent([InputRest].self, forKey: .rests)?
+                    .map(\.rest) ?? []
             )
         }
 
@@ -115,6 +118,27 @@ struct PaceTests {
             case startedOn
             case deadlineOn
             case targetWeightKg
+            case rests
+        }
+    }
+
+    struct InputRest: Decodable {
+        let rest: Goal.Rest
+
+        init(from decoder: any Decoder) throws {
+            let container = try decoder.container(keyedBy: CodingKeys.self)
+            rest = Goal.Rest(
+                id: UUID(),
+                startedDay: try container.decodeCalendarDay(forKey: .startedOn),
+                resumesDay: try container.decodeCalendarDay(forKey: .resumesOn),
+                dailyGuide: DailyGuidePlan(
+                    energyKilocalories: 2200, proteinGrams: 130, fatGrams: 61,
+                    carbohydrateGrams: 283))
+        }
+
+        private enum CodingKeys: String, CodingKey {
+            case startedOn
+            case resumesOn
         }
     }
 

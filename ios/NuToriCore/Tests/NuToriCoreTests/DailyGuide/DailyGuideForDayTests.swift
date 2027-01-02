@@ -1,4 +1,5 @@
 import Foundation
+import NuToriAPI
 import NuToriCore
 import Testing
 
@@ -16,6 +17,9 @@ struct DailyGuideForDayTests {
 
         #expect(found?.goal.id == testCase.goalId)
         #expect(found?.dailyGuide?.id == testCase.dailyGuideId)
+        #expect(found?.rest?.id == testCase.restId)
+        #expect(
+            found?.amounts == found?.rest?.dailyGuide ?? found?.dailyGuide?.amounts)
     }
 
     struct TestCase: Decodable, Sendable, CustomTestStringConvertible {
@@ -25,6 +29,7 @@ struct DailyGuideForDayTests {
         let dailyGuides: [DailyGuide]
         let goalId: UUID?
         let dailyGuideId: UUID?
+        let restId: UUID?
 
         var testDescription: String { name }
 
@@ -37,6 +42,7 @@ struct DailyGuideForDayTests {
                 \.dailyGuide)
             goalId = try container.decode(UUID?.self, forKey: .goalId)
             dailyGuideId = try container.decode(UUID?.self, forKey: .dailyGuideId)
+            restId = try container.decode(UUID?.self, forKey: .restId)
         }
 
         private enum CodingKeys: String, CodingKey {
@@ -46,6 +52,7 @@ struct DailyGuideForDayTests {
             case dailyGuides
             case goalId
             case dailyGuideId
+            case restId
         }
     }
 
@@ -70,7 +77,9 @@ struct DailyGuideForDayTests {
                 timeZone: .gmt,
                 direction: .maintain,
                 achievement: nil, deadlineConfirmation: nil,
-                closure: closure
+                closure: closure,
+                rests: try container.decodeIfPresent([InputRest].self, forKey: .rests)?
+                    .map(\.rest) ?? []
             )
         }
 
@@ -79,6 +88,28 @@ struct DailyGuideForDayTests {
             case startedOn
             case decidedAt
             case endedOn
+            case rests
+        }
+    }
+
+    struct InputRest: Decodable {
+        let rest: Goal.Rest
+
+        init(from decoder: any Decoder) throws {
+            let container = try decoder.container(keyedBy: CodingKeys.self)
+            rest = Goal.Rest(
+                id: try container.decode(UUID.self, forKey: .id),
+                startedDay: try container.decodeCalendarDay(forKey: .startedOn),
+                resumesDay: try container.decodeCalendarDay(forKey: .resumesOn),
+                dailyGuide: DailyGuidePlan(
+                    energyKilocalories: 2200, proteinGrams: 130, fatGrams: 61,
+                    carbohydrateGrams: 283))
+        }
+
+        private enum CodingKeys: String, CodingKey {
+            case id
+            case startedOn
+            case resumesOn
         }
     }
 

@@ -386,6 +386,20 @@ extension WeekRecapTests {
                 }
             }
 
+            @Suite("休みがあって見送ったなら")
+            struct GoalRest {
+                let guide: WeekRecap.NextWeekGuide
+
+                init() throws {
+                    guide = try Deferred.guide(.goalRest)
+                }
+
+                @Test("休みの記録では見直さないことを理由にすること")
+                func explainsGoalRest() {
+                    #expect(guide.sentence == "休みのあいだの記録では見直さないので、1日の目安は変えていません。")
+                }
+            }
+
             @Suite("使い始めて7日たっていなくて見送ったなら")
             struct WithinFirstWeek {
                 let guide: WeekRecap.NextWeekGuide

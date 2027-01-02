@@ -36,6 +36,7 @@ extension SyncChange {
         let achievement: Achievement?
         let deadlineConfirmation: DeadlineConfirmation?
         let closure: Closure?
+        let rests: [Rest]?
 
         struct WeightChange: Decodable {
             let deadlineOn: String
@@ -58,6 +59,21 @@ extension SyncChange {
             let endedOn: String
             let nextGoalId: String
             let endReason: String
+        }
+
+        struct Rest: Decodable {
+            let id: String
+            let startedOn: String
+            let resumesOn: String
+            let dailyGuide: Components.Schemas.DailyGuidePlan
+
+            var syncedRest: SyncedGoal.Rest? {
+                UUID(uuidString: id).map {
+                    SyncedGoal.Rest(
+                        id: $0, startedOn: startedOn, resumesOn: resumesOn,
+                        dailyGuide: DailyGuidePlan(dailyGuide))
+                }
+            }
         }
 
         var syncedGoal: SyncedGoal? {
@@ -94,7 +110,8 @@ extension SyncChange {
                 syncedClosure = .init(
                     endedOn: closure.endedOn, nextGoalId: nextGoalId, endReason: endReason)
             }
-            guard let id = UUID(uuidString: id),
+            let syncedRests = (rests ?? []).compactMap(\.syncedRest)
+            guard syncedRests.count == rests?.count ?? 0, let id = UUID(uuidString: id),
                 let timeZone = TimeZone(identifier: timeZone),
                 let direction = SyncedGoal.Direction(
                     serverName: direction, weightChange: syncedWeightChange)
@@ -111,7 +128,8 @@ extension SyncChange {
                 direction: direction,
                 achievement: syncedAchievement,
                 deadlineConfirmation: syncedDeadlineConfirmation,
-                closure: syncedClosure
+                closure: syncedClosure,
+                rests: syncedRests
             )
         }
     }
@@ -146,7 +164,14 @@ extension SyncChange {
                     .init(
                         endedOn: $0.endedOn, nextGoalId: $0.nextGoalId.canonicalString,
                         endReason: $0.endReason.rawValue)
-                }
+                },
+                rests: goal.rests.isEmpty
+                    ? nil
+                    : goal.rests.map {
+                        .init(
+                            id: $0.id.canonicalString, startedOn: $0.startedOn,
+                            resumesOn: $0.resumesOn, dailyGuide: .init($0.dailyGuide))
+                    }
             )
         }
     }
@@ -154,4 +179,5 @@ extension SyncChange {
     extension SyncChange.GoalPayload.Achievement: Encodable {}
     extension SyncChange.GoalPayload.DeadlineConfirmation: Encodable {}
     extension SyncChange.GoalPayload.Closure: Encodable {}
+    extension SyncChange.GoalPayload.Rest: Encodable {}
 #endif

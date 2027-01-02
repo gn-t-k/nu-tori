@@ -1,4 +1,5 @@
 import Foundation
+import NuToriAPI
 import NuToriCore
 import SwiftData
 
@@ -22,6 +23,7 @@ nonisolated final class CachedGoal {
     var deadlineWeightTrendKilograms: Double?
     var deadlineConfirmedAt: Date?
     var deadlineConfirmationTimeZoneIdentifier: String?
+    var rests: [StoredRest] = []
 
     init(_ goal: Goal) {
         goalId = goal.id
@@ -52,6 +54,7 @@ nonisolated final class CachedGoal {
         deadlineWeightTrendKilograms = goal.deadlineConfirmation?.deadlineWeightTrendKilograms
         deadlineConfirmedAt = goal.deadlineConfirmation?.confirmedAt
         deadlineConfirmationTimeZoneIdentifier = goal.deadlineConfirmation?.timeZone.identifier
+        rests = goal.rests.map(StoredRest.init)
     }
 
     func goal() -> Goal? {
@@ -96,12 +99,46 @@ nonisolated final class CachedGoal {
                 deadlineWeightTrendKilograms: deadlineWeightTrendKilograms,
                 confirmedAt: deadlineConfirmedAt, timeZone: timeZone)
         }
+        let goalRests = rests.compactMap { $0.rest() }
+        guard goalRests.count == rests.count else { return nil }
         return Goal(
             id: goalId, startedDay: startedDay,
             startingWeightTrendKilograms: startingWeightTrendKilograms,
             targetWeightKilograms: targetWeightKilograms, decidedAt: decidedAt,
             timeZone: timeZone, direction: direction, achievement: achievement,
-            deadlineConfirmation: deadlineConfirmation, closure: closure)
+            deadlineConfirmation: deadlineConfirmation, closure: closure,
+            rests: goalRests)
+    }
+
+    nonisolated struct StoredRest: Codable {
+        let id: UUID
+        let startedDay: String
+        let resumesDay: String
+        let energyKilocalories: Int
+        let proteinGrams: Int
+        let fatGrams: Int
+        let carbohydrateGrams: Int
+
+        init(_ rest: Goal.Rest) {
+            id = rest.id
+            startedDay = rest.startedDay.yearMonthDay
+            resumesDay = rest.resumesDay.yearMonthDay
+            energyKilocalories = rest.dailyGuide.energyKilocalories
+            proteinGrams = rest.dailyGuide.proteinGrams
+            fatGrams = rest.dailyGuide.fatGrams
+            carbohydrateGrams = rest.dailyGuide.carbohydrateGrams
+        }
+
+        func rest() -> Goal.Rest? {
+            guard let startedDay = CalendarDay(yearMonthDay: startedDay),
+                let resumesDay = CalendarDay(yearMonthDay: resumesDay)
+            else { return nil }
+            return Goal.Rest(
+                id: id, startedDay: startedDay, resumesDay: resumesDay,
+                dailyGuide: DailyGuidePlan(
+                    energyKilocalories: energyKilocalories, proteinGrams: proteinGrams,
+                    fatGrams: fatGrams, carbohydrateGrams: carbohydrateGrams))
+        }
     }
 
     private func goalEndReason() -> Goal.EndReason? {

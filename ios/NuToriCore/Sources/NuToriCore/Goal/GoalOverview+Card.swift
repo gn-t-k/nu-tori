@@ -55,11 +55,22 @@ extension GoalOverview {
                     continuingNote: Self.continuingNote(goal))
                 return
             }
+            let destination =
+                "\(GoalText.monthDay(weightChange.deadlineDay))までに \(WeightAmountText.kilograms(goal.targetWeightKilograms))"
+            if let rest = goal.rest(on: today) {
+                let name = GoalText.directionName(goal.direction)
+                self.init(
+                    summary: "\(name)を休み中",
+                    title: "休みは\(GoalText.remainingDays(of: rest, on: today))",
+                    detail:
+                        "\(GoalText.monthDay(rest.resumesDay))から\(name)に戻ります。\(destination)",
+                    lateAchievement: nil, action: .switchGoal,
+                    continuingNote: Self.continuingNote(goal))
+                return
+            }
             self.init(
-                summary: Self.summary(of: goal),
-                title:
-                    "\(GoalText.monthDay(weightChange.deadlineDay))までに \(WeightAmountText.kilograms(goal.targetWeightKilograms))",
-                detail: nil, lateAchievement: nil, action: .switchGoal,
+                summary: Self.summary(of: goal), title: destination, detail: nil,
+                lateAchievement: nil, action: .switchGoal,
                 continuingNote: Self.continuingNote(goal))
         }
 

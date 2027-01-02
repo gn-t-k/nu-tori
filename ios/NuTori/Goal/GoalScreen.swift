@@ -1,3 +1,4 @@
+import NuToriAPI
 import NuToriCore
 import SwiftUI
 
@@ -57,6 +58,7 @@ struct GoalScreen: View {
                 if let dailyGuide = overview.currentDailyGuide {
                     dailyGuideCard(
                         dailyGuide, since: overview.currentDailyGuideSince,
+                        note: overview.currentDailyGuideNote,
                         energyChart: overview.energyChart)
                 }
                 if let recapTitle = recapTitle(overview.recapWeekMonday) {
@@ -159,7 +161,8 @@ struct GoalScreen: View {
     }
 
     private func dailyGuideCard(
-        _ dailyGuide: DailyGuide, since: String?, energyChart: GoalOverview.EnergyChart?
+        _ dailyGuide: DailyGuidePlan, since: String?, note: String?,
+        energyChart: GoalOverview.EnergyChart?
     ) -> some View {
         VStack(alignment: .leading, spacing: 6) {
             ViewThatFits(in: .horizontal) {
@@ -184,6 +187,13 @@ struct GoalScreen: View {
             .font(.footnote)
             .foregroundStyle(.secondary)
             .monospacedDigit()
+            if let note {
+                Text(note)
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("goal-daily-guide-note")
+            }
             if let energyChart {
                 GoalEnergyChartView(chart: energyChart)
                 DailyGuideExplanationLink()
@@ -214,7 +224,7 @@ struct GoalScreen: View {
         }
     }
 
-    private func pfcGuides(_ dailyGuide: DailyGuide) -> some View {
+    private func pfcGuides(_ dailyGuide: DailyGuidePlan) -> some View {
         ForEach(PFC.allCases, id: \.self) { pfc in
             HStack(alignment: .firstTextBaseline, spacing: 6) {
                 pfc.key

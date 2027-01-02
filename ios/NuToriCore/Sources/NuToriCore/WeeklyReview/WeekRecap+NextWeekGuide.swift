@@ -31,6 +31,8 @@ extension WeekRecap {
                     because =
                         count < WeeklyReview.minimumMealDayCount
                         ? "この週は食事の記録が \(count) 日だった" : "この週は食事の記録が少なかった"
+                case .goalRest:
+                    because = "休みのあいだの記録では見直さない"
                 }
                 self.init(
                     energyKilocalories: guideOfWeek.energyKilocalories, changeKilocalories: nil,

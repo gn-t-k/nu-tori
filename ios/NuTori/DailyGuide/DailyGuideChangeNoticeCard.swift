@@ -79,7 +79,7 @@ struct DailyGuideChangeNoticeCard: View {
             HStack(alignment: .firstTextBaseline, spacing: 6) {
                 pfc.key
                 Text(
-                    "\(pfc.letter) \(NutritionText.amount(.exactly(Double(pfc.grams(in: notice.dailyGuide))), of: pfc.nutrient))"
+                    "\(pfc.letter) \(NutritionText.amount(.exactly(Double(pfc.grams(in: notice.dailyGuide.amounts))), of: pfc.nutrient))"
                 )
             }
         }

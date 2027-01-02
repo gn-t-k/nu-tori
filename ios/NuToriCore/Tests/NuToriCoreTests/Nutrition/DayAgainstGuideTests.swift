@@ -1,4 +1,5 @@
 import Foundation
+import NuToriAPI
 import NuToriCore
 import Testing
 
@@ -12,11 +13,9 @@ struct DayAgainstGuideTests {
         let unknown = Ingredient.fixture(dishId: dishId, nutrients: [:])
         return DayAgainstGuide(
             eaten: NutrientTotals(ingredients: unknownMixed ? [known, unknown] : [known]),
-            guide: DailyGuide(
-                id: UUID(), goalId: UUID(), expenditureEstimateId: UUID(),
-                effectiveDay: CalendarDay(year: 2026, month: 10, day: 6),
+            guide: DailyGuidePlan(
                 energyKilocalories: guide.energyKcal, proteinGrams: guide.protein,
-                fatGrams: guide.fat, carbohydrateGrams: guide.carbohydrate, limitHits: []))
+                fatGrams: guide.fat, carbohydrateGrams: guide.carbohydrate))
     }
 
     static let guide = TestCase.Amounts(energyKcal: 1600, protein: 100, fat: 45, carbohydrate: 200)
