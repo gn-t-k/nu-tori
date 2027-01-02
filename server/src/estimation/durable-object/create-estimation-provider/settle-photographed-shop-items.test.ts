@@ -94,15 +94,20 @@ describe("写真の料理の、店の品とセットに含まれる料理を決�
     ]);
   });
 
-  test("モーニングはセットとし、クランチの付く単品はセットとしないこと", () => {
+  test("モーニングと御前はセットとし、クランチの付く単品はセットとしないこと", () => {
     const toast = createDish("トースト", { shopItem: createShopItem("見本モーニング") });
     const egg = createDish("ゆで卵", { shopSetName: "見本モーニング" });
     const burger = createDish("バーガー", { shopItem: createShopItem("クランチバーガー") });
     const potato = createDish("ポテト", { shopSetName: "クランチバーガー" });
 
-    expect(settle([toast, egg, burger, potato])).toEqual([
+    const tempura = createDish("天ぷら", { shopItem: createShopItem("見本御前") });
+    const soup = createDish("味噌汁", { shopSetName: "見本御前" });
+
+    expect(settle([toast, egg, tempura, soup, burger, potato])).toEqual([
       "見本モーニング",
       "見本モーニング",
+      "見本御前",
+      "見本御前",
       "クランチバーガー",
       undefined,
     ]);

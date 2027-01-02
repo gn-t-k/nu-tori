@@ -1,6 +1,7 @@
 import type { ShopPublication } from "../../../ingredient/domain/ingredient";
 import type { IdentifiedShopItem } from "../estimation-provider";
 import type { FoundShopItems, ShopItem, ShopItemSize } from "../search-shop-item";
+import { toItemKey } from "./to-item-key";
 
 export type PublishedSize = {
   publication: ShopPublication;
@@ -43,7 +44,7 @@ const wasAskedForVariantInBrackets = (
   { name }: ShopItem,
 ): boolean =>
   [...name.normalize("NFKC").matchAll(/[([<〈【](.*?)[)\]>〉】]/gu)].every(([, bracketed = ""]) =>
-    toKey(`${writtenItem}${size}`).includes(toKey(bracketed)),
+    toItemKey(`${writtenItem}${size}`).includes(toItemKey(bracketed)),
   );
 
 // 持ち帰りの品は、値の違う店内の品を外食サーバーが読めなかったときにも、それだけで返る。
@@ -70,7 +71,7 @@ const selectSize = (
   const [first, ...others] = item.sizes;
   const isSizeless = others.length === 0 && first?.size === undefined;
   // name は、聞いた言葉に表に無い大きさが混じったときにも返る。そのとき、ふつうの大きさを当てない
-  return matched === "name" && toKey(item.name).includes(toKey(asked.item))
+  return matched === "name" && toItemKey(item.name).includes(toItemKey(asked.item))
     ? asked.size === undefined && isSizeless
       ? first
       : onlyOneOf(
@@ -94,14 +95,6 @@ const toSizeKey = (size: string): string =>
     .toLowerCase()
     .trim()
     .replace(/(?:サイズ|盛り?)$/u, "");
-
-// 外食サーバーの照合と同じく、かなの違いと記号を無視する
-const toKey = (name: string): string =>
-  name
-    .normalize("NFKC")
-    .toLowerCase()
-    .replaceAll(/[^\p{L}\p{N}]/gu, "")
-    .replaceAll(/[ぁ-ゖ]/gu, (kana) => String.fromCodePoint((kana.codePointAt(0) ?? 0) + 0x60));
 
 const hasMainNutrients = ({ nutrients }: ShopItemSize): boolean =>
   nutrients.energy_kcal !== undefined &&

@@ -290,6 +290,15 @@ describe("店の公表値の料理を探す", () => {
       expect(search).toHaveBeenCalledTimes(2);
     });
 
+    test("かなの書き方だけが違う品を選んだら、引き直すこと", async () => {
+      dish = createDish({ shopItem: createShopItem({ item: "ウドン" }) });
+
+      await findWith(R.succeed({ output: { itemName: "見本うどん" }, usage }));
+      expect(search.mock.lastCall?.[0]).toMatchObject({
+        item: expect.stringContaining("見本うどん"),
+      });
+    });
+
     test("書かれた品と重なる言葉の無い品を選んだら、当たらない料理にすること", async () => {
       dish = createDish({ shopItem: createShopItem({ item: "ナポリタン" }) });
 
