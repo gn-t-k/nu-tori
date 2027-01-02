@@ -1,43 +1,94 @@
 #if DEBUG
     import NuToriAPI
 
-    // 値は成分表（`server/src/domain/food-composition/food-composition-table.json`）の食品番号の可食部 100 g あたり
     nonisolated enum ListingSampleMicronutrients {
         static func of(_ source: SyncedIngredient.NutrientSource) -> [String: Double] {
             guard case .foodComposition(let foodNumber) = source else { return [:] }
-            return table[foodNumber] ?? [:]
+            return foodCompositionPer100Grams[foodNumber] ?? [:]
         }
 
-        private static let keys = [
-            "fiber_g", "salt_equivalent_g", "calcium_mg", "iron_mg", "zinc_mg", "potassium_mg",
-            "magnesium_mg", "vitamin_a_ug", "vitamin_b1_mg", "vitamin_b2_mg", "vitamin_c_mg",
-            "vitamin_d_ug",
+        private static let foodCompositionPer100Grams: [String: [String: Double]] = [
+            "01088": micronutrients(
+                fiber: 1.5, salt: 0, calcium: 3, iron: 0.1, zinc: 0.6, potassium: 29, magnesium: 7,
+                vitaminA: 0, vitaminB1: 0.02, vitaminB2: 0.01, vitaminC: 0, vitaminD: 0),
+            "02020": micronutrients(
+                fiber: 3.1, salt: 0, calcium: 4, iron: 0.8, zinc: 0.4, potassium: 660,
+                magnesium: 35, vitaminA: 0, vitaminB1: 0.12, vitaminB2: 0.06, vitaminC: 40,
+                vitaminD: 0),
+            "06153": micronutrients(
+                fiber: 1.5, salt: 0, calcium: 17, iron: 0.3, zinc: 0.2, potassium: 150,
+                magnesium: 9, vitaminA: 0, vitaminB1: 0.04, vitaminB2: 0.01, vitaminC: 7,
+                vitaminD: 0),
+            "06214": micronutrients(
+                fiber: 2.8, salt: 0.1, calcium: 24, iron: 0.2, zinc: 0.2, potassium: 300,
+                magnesium: 9, vitaminA: 630, vitaminB1: 0.04, vitaminB2: 0.03, vitaminC: 4,
+                vitaminD: 0),
+            "09004": micronutrients(
+                fiber: 36, salt: 1.3, calcium: 280, iron: 11, zinc: 3.6, potassium: 2400,
+                magnesium: 300, vitaminA: 2300, vitaminB1: 0.69, vitaminB2: 2.33, vitaminC: 210,
+                vitaminD: 0),
+            "11115": micronutrients(
+                fiber: 0, salt: 0.1, calcium: 4, iron: 0.5, zinc: 2.7, potassium: 320,
+                magnesium: 21, vitaminA: 5, vitaminB1: 0.66, vitaminB2: 0.23, vitaminC: 2,
+                vitaminD: 0.2),
+            "11221": micronutrients(
+                fiber: 0, salt: 0.2, calcium: 5, iron: 0.6, zinc: 1.6, potassium: 290,
+                magnesium: 21, vitaminA: 40, vitaminB1: 0.1, vitaminB2: 0.15, vitaminC: 3,
+                vitaminD: 0.4),
+            "11289": micronutrients(
+                fiber: 0.8, salt: 2.5, calcium: 11, iron: 1, zinc: 2.1, potassium: 430,
+                magnesium: 32, vitaminA: 28, vitaminB1: 0.12, vitaminB2: 0.23, vitaminC: 2,
+                vitaminD: 0.2),
+            "12004": micronutrients(
+                fiber: 0, salt: 0.4, calcium: 46, iron: 1.5, zinc: 1.1, potassium: 130,
+                magnesium: 10, vitaminA: 210, vitaminB1: 0.06, vitaminB2: 0.37, vitaminC: 0,
+                vitaminD: 3.8),
+            "14006": micronutrients(
+                fiber: 0, salt: 0, calcium: 0, iron: 0, zinc: 0, potassium: 0, magnesium: 0,
+                vitaminA: 0, vitaminB1: 0, vitaminB2: 0, vitaminC: 0, vitaminD: 0),
+            "15116": micronutrients(
+                fiber: 3.9, salt: 0.2, calcium: 240, iron: 2.4, zinc: 1.6, potassium: 440,
+                magnesium: 74, vitaminA: 66, vitaminB1: 0.19, vitaminB2: 0.41, vitaminC: 0,
+                vitaminD: 1),
+            "16006": micronutrients(
+                fiber: 0, salt: 0, calcium: 3, iron: 0, zinc: 0, potassium: 34, magnesium: 7,
+                vitaminA: 0, vitaminB1: 0, vitaminB2: 0.02, vitaminC: 0, vitaminD: 0),
+            "16037": micronutrients(
+                fiber: nil, salt: 0, calcium: 3, iron: 0.2, zinc: 0, potassium: 27, magnesium: 2,
+                vitaminA: 0, vitaminB1: 0, vitaminB2: 0.05, vitaminC: 6, vitaminD: 0),
+            "17051": micronutrients(
+                fiber: 6.4, salt: 10.6, calcium: 90, iron: 3.5, zinc: 0.5, potassium: 320,
+                magnesium: 31, vitaminA: 6, vitaminB1: 0.09, vitaminB2: 0.06, vitaminC: 0,
+                vitaminD: 0),
+            "17125": micronutrients(
+                fiber: 3.5, salt: 33.8, calcium: 72, iron: 2.1, zinc: 0.9, potassium: 560,
+                magnesium: 55, vitaminA: 180, vitaminB1: 0.16, vitaminB2: 0.29, vitaminC: 12,
+                vitaminD: 8.3),
+            "18002": micronutrients(
+                fiber: 1.5, salt: 1.2, calcium: 22, iron: 0.6, zinc: 0.6, potassium: 170,
+                magnesium: 16, vitaminA: 10, vitaminB1: 0.14, vitaminB2: 0.07, vitaminC: 4,
+                vitaminD: 0.1),
         ]
 
-        private static let table: [String: [String: Double]] = [
-            "01088": micronutrients(1.5, 0, 3, 0.1, 0.6, 29, 7, 0, 0.02, 0.01, 0, 0),
-            "02020": micronutrients(3.1, 0, 4, 0.8, 0.4, 660, 35, 0, 0.12, 0.06, 40, 0),
-            "06153": micronutrients(1.5, 0, 17, 0.3, 0.2, 150, 9, 0, 0.04, 0.01, 7, 0),
-            "06214": micronutrients(2.8, 0.1, 24, 0.2, 0.2, 300, 9, 630, 0.04, 0.03, 4, 0),
-            "09004": micronutrients(36, 1.3, 280, 11, 3.6, 2400, 300, 2300, 0.69, 2.33, 210, 0),
-            "11115": micronutrients(0, 0.1, 4, 0.5, 2.7, 320, 21, 5, 0.66, 0.23, 2, 0.2),
-            "11221": micronutrients(0, 0.2, 5, 0.6, 1.6, 290, 21, 40, 0.1, 0.15, 3, 0.4),
-            "11289": micronutrients(0.8, 2.5, 11, 1, 2.1, 430, 32, 28, 0.12, 0.23, 2, 0.2),
-            "12004": micronutrients(0, 0.4, 46, 1.5, 1.1, 130, 10, 210, 0.06, 0.37, 0, 3.8),
-            "14006": micronutrients(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0),
-            "15116": micronutrients(3.9, 0.2, 240, 2.4, 1.6, 440, 74, 66, 0.19, 0.41, 0, 1),
-            "16006": micronutrients(0, 0, 3, 0, 0, 34, 7, 0, 0, 0.02, 0, 0),
-            "16037": micronutrients(nil, 0, 3, 0.2, 0, 27, 2, 0, 0, 0.05, 6, 0),
-            "17051": micronutrients(6.4, 10.6, 90, 3.5, 0.5, 320, 31, 6, 0.09, 0.06, 0, 0),
-            "17125": micronutrients(3.5, 33.8, 72, 2.1, 0.9, 560, 55, 180, 0.16, 0.29, 12, 8.3),
-            "18002": micronutrients(1.5, 1.2, 22, 0.6, 0.6, 170, 16, 10, 0.14, 0.07, 4, 0.1),
-        ]
-
-        private static func micronutrients(_ amounts: Double?...) -> [String: Double] {
-            Dictionary(
-                uniqueKeysWithValues: zip(keys, amounts).compactMap { key, amount in
-                    amount.map { (key, $0) }
-                })
+        private static func micronutrients(
+            fiber: Double?, salt: Double, calcium: Double, iron: Double, zinc: Double,
+            potassium: Double, magnesium: Double, vitaminA: Double, vitaminB1: Double,
+            vitaminB2: Double, vitaminC: Double, vitaminD: Double
+        ) -> [String: Double] {
+            [
+                "fiber_g": fiber,
+                "salt_equivalent_g": salt,
+                "calcium_mg": calcium,
+                "iron_mg": iron,
+                "zinc_mg": zinc,
+                "potassium_mg": potassium,
+                "magnesium_mg": magnesium,
+                "vitamin_a_ug": vitaminA,
+                "vitamin_b1_mg": vitaminB1,
+                "vitamin_b2_mg": vitaminB2,
+                "vitamin_c_mg": vitaminC,
+                "vitamin_d_ug": vitaminD,
+            ].compactMapValues(\.self)
         }
     }
 #endif

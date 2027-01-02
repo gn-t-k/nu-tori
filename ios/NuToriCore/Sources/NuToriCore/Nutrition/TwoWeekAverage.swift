@@ -113,8 +113,7 @@ public struct TwoWeekAverage: Hashable, Sendable {
                 (fiberAndSalt + minerals + vitamins).contains(where: \.isUnknown)
                 || foods.contains(where: \.isUnknown)
             let sentences = [
-                hasLowerBound
-                    ? "「以上」は、一部の材料の値が分からず、分かる分だけを足した値です。" : nil,
+                hasLowerBound ? NutrientBreakdown.lowerBoundNote : nil,
                 hasUnknown ? "「不明」は、値の分からない材料が多く、量を出せないものです。" : nil,
             ].compactMap(\.self)
             note = sentences.isEmpty ? nil : sentences.joined()

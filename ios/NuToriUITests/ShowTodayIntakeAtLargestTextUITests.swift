@@ -29,7 +29,6 @@ final class ShowTodayIntakeAtLargestTextUITests: XCTestCase {
         XCTAssertTrue(window.contains(intake))
         XCTAssertGreaterThanOrEqual(intake.minY, goal.maxY)
         XCTAssertLessThanOrEqual(intake.maxY, app.addMealButton.frame.minY)
-
     }
 
     func test_いちばん大きな文字でも食べた量のシートから2週間の栄養まで読めること() {

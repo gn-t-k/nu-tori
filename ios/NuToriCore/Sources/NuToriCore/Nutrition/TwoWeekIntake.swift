@@ -33,18 +33,16 @@ struct TwoWeekIntake {
             .map { name, dishes in
                 (
                     name: name, count: dishes.count,
-                    amount: NutrientTotals(combining: dishes.map(\.totals))[nutrient]
+                    row: NutrientBreakdown.Row(
+                        nutrient: nutrient,
+                        amount: NutrientTotals(combining: dishes.map(\.totals))[nutrient])
                 )
             }
-            .filter {
-                NutrientBreakdown.Row.number($0.amount.value ?? 0, unit: nutrient.unit)
-                    != NutrientBreakdown.Row.number(0, unit: nutrient.unit)
-            }
-            .sorted { ($1.amount.value ?? 0, $0.name) < ($0.amount.value ?? 0, $1.name) }
+            .filter { !$0.row.isUnknown && !$0.row.showsZero }
+            .sorted { ($1.row.amount.value ?? 0, $0.name) < ($0.row.amount.value ?? 0, $1.name) }
             .prefix(3)
-            .map { name, count, amount in
-                let text = NutrientBreakdown.Row(nutrient: nutrient, amount: amount).text
-                return TwoWeekAverage.TopDish(name: name, text: "\(count)回で \(text)")
+            .map { name, count, row in
+                TwoWeekAverage.TopDish(name: name, text: "\(count)回で \(row.text)")
             }
     }
 

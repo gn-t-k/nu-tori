@@ -18,12 +18,13 @@ public struct NutrientBreakdown: Hashable, Sendable {
     public var note: String? {
         let rows = groups.flatMap(\.rows)
         let sentences = [
-            hasLowerBound
-                ? "「以上」は、一部の材料の値が分からず、分かる分だけを足した値です。" : nil,
+            hasLowerBound ? Self.lowerBoundNote : nil,
             rows.contains(where: \.isUnknown) ? "「不明」は、どの材料も値が分からない栄養です。" : nil,
         ].compactMap(\.self)
         return sentences.isEmpty ? nil : sentences.joined()
     }
+
+    static let lowerBoundNote = "「以上」は、一部の材料の値が分からず、分かる分だけを足した値です。"
 
     public struct Group: Hashable, Sendable {
         public let title: String
@@ -44,6 +45,11 @@ public struct NutrientBreakdown: Hashable, Sendable {
 
         public var isUnknown: Bool { amount == .unknown }
 
+        var showsZero: Bool {
+            amount.value.map { Self.number($0, unit: nutrient.unit) }
+                == Self.number(0, unit: nutrient.unit)
+        }
+
         static func number(_ value: Double, unit: String) -> String {
             let posix = Locale(identifier: "en_US_POSIX")
             switch unit {
@@ -63,7 +69,6 @@ public struct NutrientBreakdown: Hashable, Sendable {
         }
     }
 
-    // #188 の「栄養の項目」の表の「内訳の画面」が「出す」15項目に、足した亜鉛。まとまりと並びは `07-components/meal` の「栄養の内訳」
     private static let layout: [(String, [Nutrient])] = [
         (
             "主な栄養",
