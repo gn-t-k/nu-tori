@@ -63,6 +63,7 @@ final class AttachUsualDishesAtLargestTextUITests: XCTestCase {
             app.composerField.tap()
         }
         XCTAssertTrue(suggestion.waitForExistence(timeout: 5))
+        XCTAssertEqual(suggestion.frame.midY, app.addMealButton.frame.midY, accuracy: 1)
         suggestion.tap()
         XCTAssertTrue(app.attachedUsualDish(name).waitForExistence(timeout: 5))
     }

@@ -6,7 +6,7 @@
 
 - `usual-dish-meal-create` いつもの料理を選ぶと、推定せずに写しの食事のカードがタイムラインの一番下に出る
 - `usual-dishes-filter` 名前で絞ると、上から 20 件の外の料理も出る
-- `usual-dishes-composer-record` 書く欄を押して出る候補を押すと入力欄に載り、「×」で外せて、送ると1つの食事のカードが出る。載せているあいだは、入力欄の上の今日の残り（`today-intake`）に、足す kcal と送ったあとの残りが出る。打つと、名前と読みで絞れる
+- `usual-dishes-composer-record` 書く欄を押して出る候補を押すと入力欄に載り、「×」で外せて、送ると1つの食事のカードが出る。載せているあいだは、入力欄の上の今日の残り（`today-intake`）が開き、送ったあとの残りが P・F・C の g と一緒に出る。外すか送ると1行に戻る。打つと、名前と読みで絞れる
 - `usual-dishes-composer-text` 料理を載せたまま文も書ける。送ると、料理の食事のカードと、書いた文の吹き出しが別々に出る
 - `meal-repeat` 食事のカードを長押しして「同じものを記録」を押すと、その食事の料理が全部入力欄に載り、送ると同じ料理の食事のカードが一番下に出る。写せない料理がある食事と、サブスクリプション切れのあいだは出ない
 - `usual-dishes-item-hidden` 候補が無いあいだは、メニューに出ない
@@ -16,7 +16,7 @@
 
 - 入力欄の「食事を追加」（`composer-add-meal`）を押してメニューの「いつもの料理を選ぶ」（`composer-usual-dishes`）を押し、シートで行（`usual-dish-row`）を選んで「記録（n品）」（`usual-dishes-record`）を押す
 - シートの検索欄「名前で絞る」を押して打つ
-- 書く欄（`composer-field`）を押し、上に並ぶ候補（`composer-usual-dish-suggestion`）を押して入力欄に載せ、「送る」（`composer-send`）を押す。載せた料理（`composer-usual-dish`）は、右の「×」（`composer-usual-dish-remove`）で外す
+- 書く欄（`composer-field`）を押し、「食事を追加」の丸の隣に並ぶ候補（`composer-usual-dish-suggestion`）を押して入力欄に載せ、「送る」（`composer-send`）を押す。載せた料理（`composer-usual-dish`）は、右の「×」（`composer-usual-dish-remove`）で外す
 - タイムラインの食事のカード（`meal-card`）を長押しし、「同じものを記録」を押して、「送る」（`composer-send`）を押す
 - 「食事を追加」のメニューの並びを見る
 

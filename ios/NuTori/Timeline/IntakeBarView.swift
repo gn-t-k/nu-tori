@@ -83,14 +83,14 @@ extension IntakeBarView {
             guideFraction: bar.guideFraction, height: 12)
     }
 
-    init(_ macro: DayIntake.Macro, of pfc: PFC) {
+    init(_ macro: DayIntake.Macro, of pfc: PFC, height: CGFloat = 8) {
         self.init(
             segments: [
                 Segment(
                     color: pfc.color, eatenFraction: macro.eatenFraction,
                     addedFraction: macro.addedFraction)
             ],
-            guideFraction: macro.guideFraction, height: 8)
+            guideFraction: macro.guideFraction, height: height)
     }
 }
 

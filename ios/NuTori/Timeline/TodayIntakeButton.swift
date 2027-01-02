@@ -5,44 +5,16 @@ struct TodayIntakeButton: View {
     let intake: DayIntake
     let opensDayList: Bool
     let showsToday: Bool
+    let showsDetails: Bool
     let open: () -> Void
 
     var body: some View {
         Button(action: open) {
-            VStack(alignment: .leading, spacing: 4) {
-                HStack(alignment: .firstTextBaseline, spacing: 12) {
-                    ViewThatFits(in: .horizontal) {
-                        HStack(alignment: .firstTextBaseline, spacing: 12) {
-                            remainder
-                            Spacer(minLength: 0)
-                            addition
-                            unknown
-                        }
-                        VStack(alignment: .leading, spacing: 4) {
-                            HStack(alignment: .firstTextBaseline, spacing: 12) {
-                                remainder
-                                Spacer(minLength: 0)
-                                addition
-                            }
-                            unknown
-                        }
-                        VStack(alignment: .leading, spacing: 4) {
-                            remainder
-                                .fixedSize(horizontal: false, vertical: true)
-                            addition
-                            unknown
-                        }
-                    }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    Image(systemName: opensDayList ? "chevron.up" : "chevron.right")
-                        .font(.footnote.weight(.semibold))
-                        .foregroundStyle(.secondary)
-                        .contentTransition(.symbolEffect(.replace))
-                }
-                switch intake.breakdown {
-                case .againstGuide(_, let macros): PFCRemaindersView(macros: macros)
-                case .amounts(let eaten, let afterAdding):
-                    PFCAmountsView(eaten: eaten, afterAdding: afterAdding)
+            Group {
+                if showsDetails {
+                    details
+                } else {
+                    summary
                 }
             }
             .frame(maxWidth: .infinity, minHeight: 44)
@@ -52,6 +24,75 @@ struct TodayIntakeButton: View {
         .accessibilityLabel(spokenIntake)
         .accessibilityHint(opensDayList ? "過去の日を開きます" : "今日のまとめを開きます")
         .accessibilityIdentifier("today-intake")
+        // DESIGN.md（余白は標準に任せる）に従わず、上下を詰める。1行のときは、押せる高さ 44 が文字より高く、標準の余白を足すと空きが目立つため
+        .padding(.vertical, showsDetails ? 0 : -4)
+    }
+
+    private var summary: some View {
+        HStack(spacing: 12) {
+            ViewThatFits(in: .horizontal) {
+                summaryLine(barWidth: 36)
+                summaryLine(barWidth: 24)
+                remainder
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            chevron
+        }
+    }
+
+    private func summaryLine(barWidth: CGFloat) -> some View {
+        HStack(spacing: 12) {
+            remainder
+            Spacer(minLength: 0)
+            if case .againstGuide(_, let macros) = intake.breakdown {
+                HStack(spacing: 8) {
+                    ForEach(PFC.allCases, id: \.self) { pfc in
+                        HStack(spacing: 4) {
+                            Text(pfc.letter)
+                            IntakeBarView(pfc.macro(in: macros), of: pfc, height: 6)
+                                .frame(width: barWidth)
+                        }
+                    }
+                }
+                .font(.caption)
+                .foregroundStyle(.secondary)
+            }
+        }
+        .lineLimit(1)
+    }
+
+    private var details: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            HStack(alignment: .firstTextBaseline, spacing: 12) {
+                ViewThatFits(in: .horizontal) {
+                    HStack(alignment: .firstTextBaseline, spacing: 12) {
+                        remainder
+                        Spacer(minLength: 0)
+                        unknown
+                    }
+                    VStack(alignment: .leading, spacing: 4) {
+                        remainder
+                            .fixedSize(horizontal: false, vertical: true)
+                        unknown
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                chevron
+            }
+            switch intake.breakdown {
+            case .againstGuide(_, let macros): PFCRemaindersView(macros: macros)
+            case .amounts(let eaten, let afterAdding):
+                PFCAmountsView(eaten: eaten, afterAdding: afterAdding)
+            }
+        }
+    }
+
+    private var chevron: some View {
+        Image(systemName: opensDayList ? "chevron.up" : "chevron.right")
+            .font(.footnote.weight(.semibold))
+            .foregroundStyle(.secondary)
+            .contentTransition(.symbolEffect(.replace))
     }
 
     private var remainder: some View {
@@ -79,17 +120,6 @@ struct TodayIntakeButton: View {
             .foregroundStyle(Color.primary)
         guard let lead else { return number }
         return Text("\(lead) \(number)")
-    }
-
-    @ViewBuilder private var addition: some View {
-        if let addition = intake.addition {
-            Text(addition.text)
-                .font(.footnote)
-                .foregroundStyle(.secondary)
-                .monospacedDigit()
-                .contentTransition(.numericText())
-                .transition(.opacity)
-        }
     }
 
     @ViewBuilder private var unknown: some View {

@@ -21,6 +21,8 @@ final class RecordUsualDishesFromComposerUITests: XCTestCase {
         app.composerField.tap()
         XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5))
         XCTAssertTrue(protein.waitForExistence(timeout: 5))
+        XCTAssertEqual(protein.frame.midY, app.addMealButton.frame.midY, accuracy: 1)
+        XCTAssertGreaterThanOrEqual(protein.frame.minX, app.addMealButton.frame.maxX)
         attachScreenshot(of: app, named: "書く欄を押して出たいつもの料理の候補")
 
         app.composerField.typeText("さけ")
@@ -32,7 +34,7 @@ final class RecordUsualDishesFromComposerUITests: XCTestCase {
         onigiri.tap()
         XCTAssertTrue(app.attachedUsualDish("鮭のおにぎり").waitForExistence(timeout: 5))
         // 空の書く欄は、値として欄の案内の文を返す
-        XCTAssertTrue(waitUntil(app.composerField, matches: "value BEGINSWITH %@", "例："))
+        XCTAssertTrue(waitUntil(app.composerField, matches: "value == %@", "食べたものを書く、AI に聞く"))
         XCTAssertTrue(app.keyboards.firstMatch.exists)
         XCTAssertFalse(onigiri.exists)
 

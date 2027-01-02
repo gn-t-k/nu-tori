@@ -25,6 +25,8 @@ final class ShowUnknownMacrosInTodayIntakeUITests: XCTestCase {
         XCTAssertTrue(waitUntilHittable(intake))
         XCTAssertTrue(waitUntil(intake, matches: "label CONTAINS %@", "あと 681 kcal"))
         XCTAssertTrue(waitUntil(intake, matches: "label CONTAINS %@", "P・F・C が不明 655 kcal"))
+        intake.tap()
+        XCTAssertTrue(app.buttons["day-list-dismiss"].waitForExistence(timeout: 5))
         attachScreenshot(of: app, named: "P・F・C の分からない料理がある今日の残り")
     }
 

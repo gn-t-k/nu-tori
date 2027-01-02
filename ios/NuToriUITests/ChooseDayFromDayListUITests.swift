@@ -16,6 +16,7 @@ final class ChooseDayFromDayListUITests: XCTestCase {
     func test_今日の残りの上に積まれた過去の日からまとめを開いてタイムラインのその日へ移ること() {
         XCTAssertFalse(app.shownDay.exists)
         let intake = app.buttons["today-intake"]
+        attachScreenshot(of: app, named: "1行の今日の残り")
         intake.tap()
         let row = app.buttons["day-row-2026-10-01"]
         XCTAssertTrue(waitUntilHittable(row))

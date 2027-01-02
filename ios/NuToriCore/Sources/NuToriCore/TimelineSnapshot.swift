@@ -15,7 +15,6 @@ public struct TimelineSnapshot: Sendable {
     public let usualDishCandidates: [UsualDishCandidate]
     public let undelivered: UndeliveredRecords
     public let amountQuestionsByMealId: [UUID: AmountQuestionItem]
-    public let composerExample: ComposerExample
 
     public init(
         weightRecords: [WeightRecord], weightTrend: WeightTrend?, initialPull: InitialPull,
@@ -56,9 +55,6 @@ public struct TimelineSnapshot: Sendable {
             amountQuestions, meals: meals, notes: personalNotes)
         usualDishCandidates =
             hasAllRecords ? UsualDishCandidate.candidates(of: usualDishes, among: meals) : []
-        composerExample = ComposerExample(
-            mealTimes: meals.map(\.meal).filter { $0.day == today }.map(\.eatenClockTime),
-            now: ClockTime(containing: now, in: timeZone))
         self.conversation = conversation
         self.goalRecords = goalRecords
         currentGoal = CurrentGoal(today: today, goals: goals, dailyGuides: dailyGuides)

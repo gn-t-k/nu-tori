@@ -5,9 +5,11 @@
     #Preview("状態ごと", arguments: TodayIntakeButton.Sample.allCases) { sample in
         VStack {
             TodayIntakeButton(
-                intake: sample.intake, opensDayList: true, showsToday: false, open: {})
+                intake: sample.intake, opensDayList: true, showsToday: false,
+                showsDetails: false, open: {})
             TodayIntakeButton(
-                intake: sample.intake, opensDayList: false, showsToday: true, open: {})
+                intake: sample.intake, opensDayList: false, showsToday: true,
+                showsDetails: true, open: {})
         }
         .padding()
     }
