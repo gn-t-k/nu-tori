@@ -3,15 +3,13 @@
     import NuToriCore
     import SwiftUI
 
-    #Preview("状態ごと", arguments: GoalEaseCard.Sample.allCases) { sample in
-        ScrollView {
-            GoalEaseCard(ease: .sample(sample.stage))
-                .padding()
+    #Preview("状態ごと", arguments: GoalEaseScreen.Sample.allCases) { sample in
+        NavigationStack {
+            GoalEaseScreen(easing: .offered, ease: .sample(sample.stage), end: {})
         }
-        .background(Color(.systemGroupedBackground))
     }
 
-    extension GoalEaseCard {
+    extension GoalEaseScreen {
         fileprivate enum Sample: CaseIterable {
             case loading
             case unreachable
