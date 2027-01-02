@@ -133,6 +133,10 @@ extension Goal {
         rests.first { $0.startedDay <= day && day < $0.resumesDay }
     }
 
+    func lastRest(startedOnOrBefore day: CalendarDay) -> Rest? {
+        rests.last { $0.startedDay < $0.resumesDay && $0.startedDay <= day }
+    }
+
     func hasUnfinishedRest(on day: CalendarDay) -> Bool {
         rests.contains { $0.startedDay < $0.resumesDay && day < $0.resumesDay }
     }

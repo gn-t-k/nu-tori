@@ -17,7 +17,10 @@ final class EaseGoalOnGoalScreenUITests: XCTestCase {
     }
 
     func test_目標の画面で1週間休むと休み中になり終えると元の目標に戻ること() {
-        app.buttons["goal-ease-open"].tap()
+        let open = app.buttons["goal-ease-open"]
+        XCTAssertTrue(open.waitForExistence(timeout: 5))
+        attachScreenshot(of: app, named: "きついときの行がある目標の画面")
+        open.tap()
         let decide = app.buttons["goal-ease-decide"]
         XCTAssertTrue(decide.waitForExistence(timeout: 5))
         XCTAssertTrue(app.buttons["goal-ease-rest-7"].isSelected)

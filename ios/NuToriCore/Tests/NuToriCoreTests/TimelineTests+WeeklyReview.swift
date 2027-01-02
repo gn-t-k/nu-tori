@@ -113,7 +113,7 @@ extension TimelineTests {
             @Test("ペースの1行は、目標を立てて 14 日たっていないことを言うこと")
             func paceLineSaysPending() throws {
                 let card = try #require(WeeklyReviewScene.card(in: timeline))
-                #expect(card.paceText == "間に合うかは、目標を立てるか休みが終わって 14 日たつと出ます")
+                #expect(card.paceText == "間に合うかは、目標を立てて 14 日たつと出ます")
             }
 
             @Test("カードに見送りとまとめた週の文を出さないこと")

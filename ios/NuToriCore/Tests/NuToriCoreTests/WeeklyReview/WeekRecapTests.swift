@@ -397,7 +397,25 @@ struct WeekRecapTests {
             @Test("いつペースを出すかを書くこと")
             func showsWhenPaceAppears() {
                 #expect(line.headline == "間に合うかはまだわかりません")
-                #expect(line.detail == .sentence("目標を立てるか休みが終わって 14 日たつと出ます。"))
+                #expect(line.detail == .sentence("目標を立てて 14 日たつと出ます。"))
+            }
+        }
+
+        @Suite("休みが終わって 14 日たっていないとき")
+        struct AfterRest {
+            @Test("休みの終わりから数えることを書くこと")
+            func countsFromEndOfRest() throws {
+                let goal = try Goal.losing(
+                    rests: [
+                        .fixture(
+                            from: WeekRecapTests.day(10, 20), until: WeekRecapTests.day(10, 27))
+                    ])
+                let recap = try #require(
+                    try WeekRecapTests.recap(
+                        weekOf: WeekRecapTests.day(10, 26), today: WeekRecapTests.day(11, 3),
+                        goals: [goal],
+                        weightTrend: WeekRecapTests.trend([(WeekRecapTests.day(11, 1), 71.0)])))
+                #expect(recap.topLine?.detail == .sentence("休みが終わって 14 日たつと出ます。"))
             }
         }
 
@@ -415,7 +433,7 @@ struct WeekRecapTests {
 
             @Test("日曜でなく今日で判定すること")
             func judgesToday() {
-                #expect(line.detail == .sentence("目標を立てるか休みが終わって 14 日たつと出ます。"))
+                #expect(line.detail == .sentence("目標を立てて 14 日たつと出ます。"))
             }
         }
 
