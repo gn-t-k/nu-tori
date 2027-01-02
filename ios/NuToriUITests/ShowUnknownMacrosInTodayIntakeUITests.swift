@@ -29,7 +29,7 @@ final class ShowUnknownMacrosInTodayIntakeUITests: XCTestCase {
         XCTAssertTrue(
             waitUntil(
                 app.buttons["eaten-today"], matches: "label CONTAINS %@",
-                "P・F・C の分からない分が 655 kcal"))
+                "たんぱく質・脂質・炭水化物の分からない分が 655 kcal"))
         attachScreenshot(of: app, named: "P・F・C の分からない料理がある今日の残り")
     }
 

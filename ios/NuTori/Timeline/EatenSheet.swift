@@ -109,7 +109,7 @@ private struct TodayFigures: View {
             if case .againstGuide(_, let macros) = intake.breakdown, macros.unknownKilocalories > 0
             {
                 Text(
-                    "ほかに、P・F・C の分からない分が \(NutritionText.amount(.exactly(macros.unknownKilocalories), of: .energyKcal)) あります。"
+                    "ほかに、たんぱく質・脂質・炭水化物の分からない分が \(NutritionText.amount(.exactly(macros.unknownKilocalories), of: .energyKcal)) あります。"
                 )
                 .font(.footnote)
                 .foregroundStyle(.secondary)

@@ -36,7 +36,13 @@ public struct TwoWeekAverage: Hashable, Sendable {
             let isKnown = [Nutrient.energyKcal, .proteinG, .fatG, .carbohydrateG].allSatisfy {
                 if case .exactly = totals[$0] { true } else { false }
             }
-            guard isKnown else { return nil }
+            let isEstimated = meals.allSatisfy { card in
+                card.state.isSettled
+                    && card.contents.dishes.allSatisfy {
+                        $0.progress == .settled && !$0.ingredients.isEmpty
+                    }
+            }
+            guard isKnown, isEstimated else { return nil }
             self.meals = meals
             self.guide = guide
         }

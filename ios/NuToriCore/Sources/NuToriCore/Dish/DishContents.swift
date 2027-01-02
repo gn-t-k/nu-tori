@@ -20,7 +20,7 @@ public struct DishContents: Hashable, Sendable {
         case .addingIngredient:
             self.ingredients = ingredients
             totals = NutrientTotals(ingredients: ingredients).markingIncomplete()
-        case .unestimable:
+        case .noDishes, .failed:
             self.ingredients = ingredients.filter(\.addedByUser)
             totals = NutrientTotals(ingredients: self.ingredients).markingIncomplete()
         }
@@ -75,7 +75,7 @@ public struct DishContents: Hashable, Sendable {
     public var showsIngredientsAndNutrients: Bool {
         switch progress {
         case .settled: true
-        case .addingIngredient, .unestimable: !ingredients.isEmpty
+        case .addingIngredient, .noDishes, .failed: !ingredients.isEmpty
         case .notSent, .estimating, .deferredToNextDay, .awaitingSubscription: false
         }
     }
@@ -84,7 +84,7 @@ public struct DishContents: Hashable, Sendable {
         switch progress {
         case .notSent, .estimating, .deferredToNextDay, .awaitingSubscription: nil
         case .addingIngredient: ingredients.isEmpty ? nil : totals
-        case .unestimable, .settled: ingredients.isEmpty ? .knownZero : totals
+        case .noDishes, .failed, .settled: ingredients.isEmpty ? .knownZero : totals
         }
     }
 }

@@ -36,7 +36,10 @@ struct TwoWeekIntake {
                     amount: NutrientTotals(combining: dishes.map(\.totals))[nutrient]
                 )
             }
-            .filter { ($0.amount.value ?? 0) > 0 }
+            .filter {
+                NutrientBreakdown.Row.number($0.amount.value ?? 0, unit: nutrient.unit)
+                    != NutrientBreakdown.Row.number(0, unit: nutrient.unit)
+            }
             .sorted { ($1.amount.value ?? 0, $0.name) < ($0.amount.value ?? 0, $1.name) }
             .prefix(3)
             .map { name, count, amount in

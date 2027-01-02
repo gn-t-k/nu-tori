@@ -219,6 +219,7 @@ struct TwoWeekSummaryTests {
                         try dish(2, at: "12:00", "納豆", iron: 3),
                         try dish(3, at: "12:00", "納豆", iron: 3),
                         try dish(4, at: "12:00", "水", iron: 0),
+                        try dish(4, at: "19:00", "お茶", iron: 0.001),
                         try dish(1, at: "19:00", "あさり汁", iron: 4),
                         try dish(2, at: "19:00", "ご飯", iron: 0.5),
                     ]))

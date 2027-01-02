@@ -21,8 +21,8 @@ public enum FullyRecordedDays {
     ) -> [CalendarDay] {
         let window = monday.advanced(by: -FullyRecordedDaysRules.comparedDaysBefore)..<monday
         let recorded = intakes.filter { window.contains($0.day) }
-        let skippedSlots = answers.filter { $0.value == .skipped }.map(\.key)
-        let forgottenSlots = answers.filter { $0.value == .forgotten }.map(\.key)
+        let skippedSlots = MealSlot.allCases.filter { answers[$0] == .skipped }
+        let forgottenSlots = MealSlot.allCases.filter { answers[$0] == .forgotten }
         let compared = recorded.map { $0.omitting(skippedSlots) }
         let isMissingUsualMeal = usualMealCheck(compared)
         let isPartial = partialDayCheck(compared)

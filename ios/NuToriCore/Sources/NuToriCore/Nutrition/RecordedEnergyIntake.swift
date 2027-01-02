@@ -34,17 +34,22 @@ public struct RecordedEnergyIntake: Hashable, Sendable {
 
 extension MealCard {
     fileprivate var wholeKilocalories: Double? {
-        switch nutrition {
-        case .pending: nil
-        case .noFood: state == .noDishes ? 0 : nil
-        case .estimated(let totals):
-            if case .exactly(let kilocalories) = totals[.energyKcal],
-                !contents.dishes.contains(where: { $0.progress == .unestimable })
-            {
-                kilocalories
-            } else {
-                nil
-            }
+        guard !state.awaitsPhotoEstimation, state.isSettled || !contents.dishes.isEmpty,
+            contents.dishes.allSatisfy(\.hasWholeKilocalories),
+            case .exactly(let kilocalories) = contents.totals[.energyKcal]
+        else { return nil }
+        return kilocalories
+    }
+}
+
+extension DishContents {
+    fileprivate var hasWholeKilocalories: Bool {
+        switch progress {
+        case .settled: true
+        case .noDishes: ingredients.isEmpty
+        case .failed, .notSent, .estimating, .deferredToNextDay, .awaitingSubscription,
+            .addingIngredient:
+            false
         }
     }
 }

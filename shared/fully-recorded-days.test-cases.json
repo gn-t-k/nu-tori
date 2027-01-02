@@ -2007,5 +2007,87 @@
       "2026-10-21",
       "2026-10-22"
     ]
+  },
+  {
+    "name": "朝と昼は食べないことが多いと答え、夜がちょうどいつもの半分の日がある",
+    "firstDay": "2026-10-19",
+    "lastDay": "2026-11-01",
+    "days": [
+      {
+        "calendarDay": "2026-10-20",
+        "kcal": 1434.9,
+        "kcalOfMainSlots": {
+          "breakfast": 299,
+          "lunch": 413.5,
+          "dinner": 722.4
+        }
+      },
+      {
+        "calendarDay": "2026-10-21",
+        "kcal": 1651.6,
+        "kcalOfMainSlots": {
+          "breakfast": 237.1,
+          "lunch": 692.1,
+          "dinner": 722.4
+        }
+      },
+      {
+        "calendarDay": "2026-10-22",
+        "kcal": 1500.1999999999998,
+        "kcalOfMainSlots": {
+          "breakfast": 206.3,
+          "lunch": 571.5,
+          "dinner": 722.4
+        }
+      },
+      {
+        "calendarDay": "2026-10-23",
+        "kcal": 1409.1,
+        "kcalOfMainSlots": {
+          "breakfast": 285.6,
+          "lunch": 401.1,
+          "dinner": 722.4
+        }
+      },
+      {
+        "calendarDay": "2026-10-24",
+        "kcal": 1594.9,
+        "kcalOfMainSlots": {
+          "breakfast": 253.1,
+          "lunch": 619.4,
+          "dinner": 722.4
+        }
+      },
+      {
+        "calendarDay": "2026-10-25",
+        "kcal": 1550.6,
+        "kcalOfMainSlots": {
+          "breakfast": 361.3,
+          "lunch": 466.9,
+          "dinner": 722.4
+        }
+      },
+      {
+        "calendarDay": "2026-10-26",
+        "kcal": 1302,
+        "kcalOfMainSlots": {
+          "breakfast": 322.1,
+          "lunch": 618.7,
+          "dinner": 361.2
+        }
+      }
+    ],
+    "missingMealAnswers": {
+      "breakfast": "skipped",
+      "lunch": "skipped"
+    },
+    "expected": [
+      "2026-10-20",
+      "2026-10-21",
+      "2026-10-22",
+      "2026-10-23",
+      "2026-10-24",
+      "2026-10-25"
+    ]
   }
 ]
