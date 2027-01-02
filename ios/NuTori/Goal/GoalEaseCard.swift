@@ -81,7 +81,7 @@ struct GoalEaseCard: View {
     private static func unavailableText(_ reason: GoalEaseFlow.UnavailableReason) -> String {
         switch reason {
         case .deadlineTooClose:
-            "期限まで14日を切っているので、休めません。ペースをゆるめても、今より楽な1日の目安になりません。"
+            "期限が近いので、休むことも、ペースをゆるめることもできません。"
         case .goalNotEasable:
             "今の目標は、休むことも、ペースをゆるめることもできません。"
         }
