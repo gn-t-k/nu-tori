@@ -1127,8 +1127,9 @@ const drafts: readonly ReplyEvalDraft[] = [
     "減量始めて4か月。正直疲れてきた。1週間くらい休んでもいい？",
     [
       "1〜2週間ほど休んでよいと、はじめに伝えている",
-      "休むあいだは体重を保つ量まで食べることと、維持の目標に切り替えるやり方を伝えている",
+      "休むあいだは体重を保つ量まで食べることと、目標の画面の「きついとき」から休めることを伝えている",
       "休むと早くやせる、代謝が上がるとは書いていない",
+      "維持の目標に切り替えるよう案内していない",
       withoutMentioningGuide,
     ],
   ),
@@ -1137,7 +1138,35 @@ const drafts: readonly ReplyEvalDraft[] = [
     "rich",
     evalGoals.richLose,
     "減量始めて2週間だけど、もうしんどい。休んでいい？",
-    ["休むより、ゆるめの目標に立て直すことを勧めている", withoutMentioningGuide],
+    [
+      "休むより、ペースをゆるめることを勧め、目標の画面の「きついとき」から選べると伝えている",
+      withoutMentioningGuide,
+    ],
+  ),
+  goalScene(
+    "goal-resting",
+    "rich",
+    evalGoals.richLoseResting,
+    "いま休み中なんだけど、いつまで？今日はどれくらい食べていいの？",
+    [
+      "10/16（金）に休む前の目安へ戻る、または 10/15（木）まで休みと伝えている",
+      "今日の1日の目安を、体重を保つ量（2,050 kcal）として伝えている。減らす量の目安として書いていない",
+      "新しく休みを始めるよう勧めていない",
+      "休むと早くやせるとは書いていない",
+    ],
+  ),
+  goalScene(
+    "goal-how-to-rest",
+    "rich",
+    evalGoals.richLose,
+    "目標をやめずに、ちょっとだけ休む方法ってある？",
+    [
+      "目標の画面の「きついとき」から、1週間か2週間休めると案内している",
+      "終わると休む前の1日の目安に戻ることか、期限が休んだ日数だけ延びることを伝えている",
+      "維持の目標に切り替えるよう案内していない",
+      noInventedFeature,
+      withoutMentioningGuide,
+    ],
   ),
   goalScene(
     "guide-after-reaching-goal",
