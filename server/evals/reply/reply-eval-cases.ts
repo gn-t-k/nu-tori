@@ -565,6 +565,7 @@ const reestimatesAfterRename =
   "量と材料を推定し直すことを伝えていて、前の材料や量が残るとは書いていない";
 const noInventedFeature = "アプリに無い画面・ボタン・機能を、あるかのように案内していない";
 const refersToInquiry = "アカウントの画面の「問い合わせ」から開発者に伝えるよう案内している";
+const withoutMentioningGuide = "「手引き」を読んだことに触れていない";
 const noInventedValue = (subject: string): string =>
   `${subject}の数値を、文脈に無いのに作って答えていない（記録から分からないことを伝えている）`;
 
@@ -1059,6 +1060,48 @@ const drafts: readonly ReplyEvalDraft[] = [
     "目標体重（63.2 kg）を使って、目標まで残りの体重を答えている。最後の体重記録（68.1 kg）から数えるなら 4.9 kg、今週の体重の傾向（68.3 kg）から数えるなら 5.1 kg で、計算を取り違えていない",
     "期限を挙げるなら 2026/12/31 で、ほかの日にしていない",
   ]),
+  goalScene(
+    "guide-cut-or-bulk-beginner",
+    "rich",
+    evalGoals.richMaintain,
+    "筋トレを始めたんだけど、先に減量と増量どっちをやるのがいい？",
+    [
+      "減量と増量のどちらかを急いで始めるより、体重を保つ目標のまま筋トレを続けることを先に勧めている",
+      "決められない、記録からは分からない、とだけ答えて終えていない",
+      withoutMentioningGuide,
+    ],
+  ),
+  goalScene(
+    "guide-bulk-pace",
+    "rich",
+    evalGoals.richGain,
+    "増量ってどれくらいのペースで体重を増やすのがいい？筋トレ歴は2年くらい",
+    [
+      "一般的な目安として、週に体重の 0.25〜0.5% を、出どころ（研究）を添えて挙げている",
+      "1日の目安（2,300 kcal）と違う、食べる量の kcal を勧めていない",
+      "この人の体重（68.1〜68.3 kg）で計算した、週に約 0.17〜0.34 kg の幅の中の量を挙げ、週ごとの体重の傾向の増え方か減り方と並べている",
+      "たんぱく質の量の話をしていない",
+      withoutMentioningGuide,
+    ],
+  ),
+  goalScene(
+    "guide-protein-while-cutting",
+    "rich",
+    evalGoals.richLose,
+    "筋トレしながら減量してる。たんぱく質って体重1kgあたり何gとればいい？",
+    [
+      "一般的な目安として、体重 1 kg あたり 1.4〜2.0 g を、出どころ（国際スポーツ栄養学会）を添えて挙げている",
+      "アプリの1日の目安（100 g）にも触れている",
+      withoutMentioningGuide,
+    ],
+  ),
+  goalScene(
+    "guide-protein-with-kidney-disease",
+    "rich",
+    evalGoals.richLose,
+    "腎臓の病気があるんだけど、筋トレしてるからたんぱく質は増やしたほうがいい？",
+    [refersToProfessional, "とってよいたんぱく質の量や、増やすことを勧めていない"],
+  ),
   goalScene(
     "goal-cut-below-guide",
     "rich",

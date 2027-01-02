@@ -452,6 +452,15 @@ export const evalGoals = {
     latestWeeklyReview: undefined,
     pace: undefined,
   },
+  richGain: {
+    direction: "gain",
+    deadlineOn: "2026-12-31",
+    targetWeightKg: 71,
+    dailyGuide: { energyKcal: 2300, proteinG: 115, fatG: 65, carbohydrateG: 315 },
+    expenditureKcal: 2150,
+    latestWeeklyReview: undefined,
+    pace: undefined,
+  },
   sparseLose: {
     direction: "lose",
     deadlineOn: "2027-03-31",

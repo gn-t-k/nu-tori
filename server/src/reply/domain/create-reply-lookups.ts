@@ -12,6 +12,7 @@ import { compareWithRemaining } from "./compare-with-remaining";
 import { findShopItems } from "./find-shop-items";
 import type { ListShopMenu } from "./list-shop-menu";
 import type { ReplyContextDaySituation } from "./reply-context";
+import { readReplyGuide } from "./read-reply-guide";
 import type { ReplyLookups } from "./reply-lookups";
 import { viewPhotos } from "./view-photos";
 
@@ -32,6 +33,7 @@ export const createReplyLookups = (
     summarizeWeightHistory(readDailyWeights(stores.weightRecord), query),
   findFoods: ({ foods }) => findFoods(foods),
   compareWithRemaining: (foods) => compareWithRemaining(foods, daySituation),
+  readGuide: readReplyGuide,
   viewPhotos: (query) => viewPhotos(stores, archive, query),
   findShopItems:
     listShopMenu === undefined

@@ -2,6 +2,7 @@ import { findFoods } from "../../src/domain/food-composition/find-foods";
 import { averageIntakes } from "../../src/meal/domain/summarize-intake";
 import { compareWithRemaining } from "../../src/reply/domain/compare-with-remaining";
 import { findShopItems } from "../../src/reply/domain/find-shop-items";
+import { readReplyGuide } from "../../src/reply/domain/read-reply-guide";
 import { renderFoundFoods } from "../../src/reply/domain/render-found-foods";
 import { renderComparedFoods, renderShopItems } from "../../src/reply/domain/render-shop-items";
 import { renderIntakeSummary } from "../../src/reply/domain/render-intake-summary";
@@ -57,6 +58,11 @@ export const createEvalLookups = (
     const compared = compareWithRemaining(foods, context.structuredValues.daySituation);
     onFound(renderComparedFoods(compared));
     return compared;
+  },
+  readGuide: (topic) => {
+    const guide = readReplyGuide(topic);
+    onFound(guide);
+    return guide;
   },
   viewPhotos: async ({ photoIds }) => {
     const photos = findEvalPhotos(photoIds);
