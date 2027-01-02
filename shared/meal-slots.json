@@ -1,0 +1,5 @@
+{
+  "breakfast": { "startsAt": "04:00", "endsAt": "10:30" },
+  "lunch": { "startsAt": "10:30", "endsAt": "15:00" },
+  "dinner": { "startsAt": "17:00", "endsAt": "24:00" }
+}

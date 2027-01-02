@@ -62,6 +62,14 @@ enum PFC: CaseIterable {
         }
     }
 
+    func macro(in average: TwoWeekAverage) -> TwoWeekAverage.Macro {
+        switch self {
+        case .protein: average.protein
+        case .fat: average.fat
+        case .carbohydrate: average.carbohydrate
+        }
+    }
+
     func macro(in macros: TodayGlance.Macros) -> TodayGlance.Macro {
         switch self {
         case .protein: macros.protein

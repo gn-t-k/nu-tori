@@ -71,13 +71,20 @@ extension XCUIApplication {
     }
 
     @MainActor func openTodaySummary() -> Bool {
+        guard openEatenSheet() else { return false }
+        buttons["eaten-today"].tap()
+        return daySummary.waitForExistence(timeout: 5)
+    }
+
+    @MainActor func openEatenSheet() -> Bool {
         let intake = buttons["today-intake"]
         guard intake.waitForExistence(timeout: 5) else { return false }
         intake.tap()
-        if buttons["day-list-dismiss"].waitForExistence(timeout: 2) {
-            intake.tap()
-        }
-        return otherElements["day-summary"].waitForExistence(timeout: 5)
+        return buttons["eaten-today"].waitForExistence(timeout: 5)
+    }
+
+    @MainActor var daySummary: XCUIElement {
+        descendants(matching: .any)["day-summary"]
     }
 
     @MainActor func recordWeightTwoTenthsLower() {

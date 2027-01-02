@@ -114,7 +114,7 @@ public struct TimelineViewport: Equatable, Sendable {
         }
         guard Timeline.addsItemByUserAtEnd(from: old, to: new, now: now) else { return [] }
         returnToEnd()
-        return [.closeDaySummary]
+        return [.closeEatenSheet]
     }
 
     public mutating func textResent() {
@@ -151,7 +151,7 @@ public struct TimelineViewport: Equatable, Sendable {
         -> [Instruction]
     {
         landingRequested(timeline.landing(for: reminder), in: timeline.days)
-        return [.closeDaySummary]
+        return [.closeEatenSheet]
     }
 
     public mutating func revealItem(_ itemId: Timeline.Item.ID, in days: [Timeline.Day])
@@ -293,7 +293,7 @@ extension TimelineViewport {
     public enum Instruction: Equatable, Sendable {
         case scroll(to: ScrollTarget, animated: Bool)
         case dismissKeyboard
-        case closeDaySummary
+        case closeEatenSheet
     }
 
     public enum ScrollTarget: Equatable, Sendable {

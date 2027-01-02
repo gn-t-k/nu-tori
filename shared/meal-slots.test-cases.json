@@ -1,0 +1,12 @@
+[
+  { "time": "00:30", "slot": null },
+  { "time": "03:59", "slot": null },
+  { "time": "04:00", "slot": "breakfast" },
+  { "time": "10:29", "slot": "breakfast" },
+  { "time": "10:30", "slot": "lunch" },
+  { "time": "14:59", "slot": "lunch" },
+  { "time": "15:00", "slot": null },
+  { "time": "16:59", "slot": null },
+  { "time": "17:00", "slot": "dinner" },
+  { "time": "23:59", "slot": "dinner" }
+]

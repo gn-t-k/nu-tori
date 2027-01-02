@@ -37,12 +37,7 @@ struct TimelineScreen: View {
                     unansweredNoticeLines(in: loaded)
                 }
             }
-            .accessibilityHidden(isShowingDayList || (isCameraShowing && isCameraExpanded))
-            .overlay {
-                ZStack(alignment: .bottom) {
-                    dayList
-                }
-            }
+            .accessibilityHidden(isCameraShowing && isCameraExpanded)
             // 行き先の中身を body に書き並べると、式の型を決めきれずにビルドが止まるので、関数に分ける
             .navigationDestination(for: TimelineNavigation.Route.self) { route in
                 destination(route)
@@ -125,9 +120,9 @@ struct TimelineScreen: View {
                 mealFeedbackInterestSheet
             }
             .paywallSheet(paywallRequest, actions: paywallActions)
-            .sheet(isPresented: summaryPresented) {
-                if case .daySummary(let summaryDay) = navigation.presentation, let loaded {
-                    daySummarySheet(on: summaryDay, loaded: loaded)
+            .sheet(isPresented: isPresenting(.eaten)) {
+                if let loaded {
+                    eatenSheet(loaded: loaded)
                 }
             }
         }
@@ -285,19 +280,6 @@ struct TimelineScreen: View {
             set: { isPresented in
                 if !isPresented {
                     send(.dismissed(presentation))
-                }
-            }
-        )
-    }
-
-    private var summaryPresented: Binding<Bool> {
-        Binding(
-            get: {
-                if case .daySummary = navigation.presentation { true } else { false }
-            },
-            set: { presented in
-                if !presented, case .daySummary(let day) = navigation.presentation {
-                    send(.dismissed(.daySummary(day)))
                 }
             }
         )
@@ -770,9 +752,8 @@ struct TimelineScreen: View {
             isSending: composerDraft.isSending,
             requiresSubscription: snapshot.requiresSubscription,
             intake: snapshot.todayIntake(adding: dishesAwaitingSend),
-            intakeOpensDayList: navigation.opensDayListFromTodayIntake(on: snapshot),
-            intakeShowsToday: isShowingDayList || shownDay < snapshot.today,
-            intakeShowsDetails: isShowingDayList || !dishesAwaitingSend.isEmpty,
+            intakeShowsToday: shownDay < snapshot.today,
+            intakeShowsDetails: !dishesAwaitingSend.isEmpty,
             preparingWeightEntry: navigation.presentation == .weightEntry(.preparing),
             isWeightEntryOnScreen: navigation.isWeightEntryOnScreen,
             showsCameraNotice: navigation.presentation == .cameraPermissionNotice,
@@ -843,8 +824,6 @@ struct TimelineScreen: View {
         snapshot.timeline.flatMap { viewport.shownDay(newestDay: $0.newestDay) }
             ?? snapshot.today
     }
-
-    private var isShowingDayList: Bool { navigation.presentation == .dayList }
 
     private var isCameraShowing: Bool { navigation.presentation.isShowingCamera }
 
@@ -956,8 +935,8 @@ struct TimelineScreen: View {
                 }
             case .dismissKeyboard:
                 dismissKeyboard()
-            case .closeDaySummary:
-                send(.daySummaryClosed)
+            case .closeEatenSheet:
+                send(.dismissed(.eaten))
             }
         }
     }
@@ -1007,30 +986,18 @@ struct TimelineScreen: View {
         }
     }
 
-    @ViewBuilder private var dayList: some View {
-        if isShowingDayList {
-            Button {
-                send(.dismissed(.dayList))
-            } label: {
-                Color.black.opacity(0.2)
-            }
-            .buttonStyle(.plain)
-            .ignoresSafeArea(edges: .top)
-            .accessibilityLabel("過去の日を閉じる")
-            .accessibilityIdentifier("day-list-dismiss")
-            .transition(.opacity)
-            DayListView(days: snapshot.pastDays, average: snapshot.recentDaysAverage) {
-                send(.daySummaryRequested($0))
-            }
-            .transition(
-                reduceMotion ? .opacity : .move(edge: .bottom).combined(with: .opacity))
-        }
+    private func eatenSheet(loaded: Timeline) -> some View {
+        EatenSheet(
+            timeline: loaded, today: snapshot.today, pastMonths: snapshot.pastMonths,
+            intake: snapshot.todayIntake(adding: composerDraft.dishesAwaitingSend),
+            twoWeekSummary: snapshot.twoWeekSummary,
+            daySummary: { daySummary(on: $0, loaded: loaded) })
     }
 
-    private func daySummarySheet(on day: CalendarDay, loaded: Timeline) -> some View {
+    private func daySummary(on day: CalendarDay, loaded: Timeline) -> DaySummaryScreen {
         let startGoalSetup: (() -> Void)? =
             snapshot.offersGoalSetup ? { send(.goalSetupRequested(.daySummary)) } : nil
-        return DaySummarySheet(
+        return DaySummaryScreen(
             timeline: loaded, day: day, weightRecords: snapshot.weightRecords,
             weightTrend: snapshot.weightTrend, goalRecords: snapshot.goalRecords,
             today: snapshot.today,
@@ -1046,7 +1013,7 @@ struct TimelineScreen: View {
                 }
             },
             onSeeOnTimeline: { chosen in
-                send(.daySummaryClosed)
+                send(.dismissed(.eaten))
                 viewport.dayChosen(chosen, in: loaded.days)
             })
     }
@@ -1180,7 +1147,7 @@ extension TimelineNavigation.Presentation? {
     fileprivate var isShowingCamera: Bool { self == .camera(.showing) }
 
     fileprivate var panelAroundComposer: Self {
-        self == .dayList || isShowingCamera ? self : nil
+        isShowingCamera ? self : nil
     }
 }
 

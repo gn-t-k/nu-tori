@@ -49,6 +49,31 @@ try renderDailyGuideBand(
 )
 .write(to: output.appending(path: "DailyGuideBand.swift"), atomically: true, encoding: .utf8)
 
+try renderMealSlotHours(
+    JSONDecoder().decode(
+        [String: SlotHours].self,
+        from: Data(contentsOf: shared.appending(path: "meal-slots.json"))
+    )
+)
+.write(to: output.appending(path: "MealSlot+Hours.swift"), atomically: true, encoding: .utf8)
+
+try renderFullyRecordedDaysRules(
+    JSONDecoder().decode(
+        FullyRecordedDaysRules.self,
+        from: Data(contentsOf: shared.appending(path: "fully-recorded-days.json"))
+    )
+)
+.write(
+    to: output.appending(path: "FullyRecordedDaysRules.swift"), atomically: true, encoding: .utf8)
+
+try renderAdultReferenceIntakes(
+    JSONDecoder().decode(
+        [String: ReferenceIntake].self,
+        from: Data(contentsOf: shared.appending(path: "adult-dietary-reference-intakes.json"))
+    )
+)
+.write(to: output.appending(path: "AdultReferenceIntake.swift"), atomically: true, encoding: .utf8)
+
 private struct Bounds: Decodable {
     let lowerBound: LowerBound
     let maximum: Double?
@@ -215,6 +240,86 @@ private func renderDailyGuideBand(_ band: DailyGuideBand) -> String {
     }
 
     """
+}
+
+private struct SlotHours: Decodable {
+    let startsAt: String
+    let endsAt: String
+}
+
+private func renderMealSlotHours(_ slots: [String: SlotHours]) -> String {
+    let cases = slots.sorted { $0.value.startsAt < $1.value.startsAt }.map { name, hours in
+        "        case .\(name): \(minuteOfDay(hours.startsAt))..<\(minuteOfDay(hours.endsAt))"
+    }
+    return """
+        // shared/meal-slots.json から書き出した。直すときは JSON を直し、scripts/check ios --fix で書き出し直す
+
+        extension MealSlot {
+            /// その時間帯の、0時からの分（終わりを含まない）
+            var minutesOfDay: Range<Int> {
+                switch self {
+        \(cases.joined(separator: "\n"))
+                }
+            }
+        }
+
+        """
+}
+
+private func minuteOfDay(_ clockTime: String) -> Int {
+    let parts = clockTime.split(separator: ":").map { Int($0)! }
+    return parts[0] * 60 + parts[1]
+}
+
+private struct FullyRecordedDaysRules: Decodable {
+    let comparedDaysBefore: Int
+    let minimumDaysToExclude: Int
+    let minimumDaysToLearn: Int
+}
+
+private func renderFullyRecordedDaysRules(_ rules: FullyRecordedDaysRules) -> String {
+    """
+    // shared/fully-recorded-days.json から書き出した。直すときは JSON を直し、scripts/check ios --fix で書き出し直す
+
+    /// 食事を全部書けた日の見分けの係数
+    enum FullyRecordedDaysRules {
+        /// いつもの食事を知るために比べる、見分ける週の次の月曜からさかのぼる日数
+        static let comparedDaysBefore = \(rules.comparedDaysBefore)
+        /// 記録のある日がこの数に満たなければ、少ない日も外さない
+        static let minimumDaysToExclude = \(rules.minimumDaysToExclude)
+        /// いつもの食事とみなすのに要る、その時間帯に記録のある日の数
+        static let minimumDaysToLearn = \(rules.minimumDaysToLearn)
+    }
+
+    """
+}
+
+private struct ReferenceIntake: Decodable {
+    let male: String
+    let female: String
+}
+
+private func renderAdultReferenceIntakes(_ intakes: [String: ReferenceIntake]) -> String {
+    let entries = intakes.sorted { $0.key < $1.key }.map { name, intake in
+        """
+                .\(caseName(of: name)): AdultReferenceIntake(
+                    male: "\(intake.male)", female: "\(intake.female)"),
+        """
+    }
+    return """
+        // shared/adult-dietary-reference-intakes.json から書き出した。直すときは JSON を直し、scripts/check ios --fix で書き出し直す
+
+        /// 国の基準の、大人の男性と女性の1日の量（厚生労働省「日本人の食事摂取基準（2025年版）」）
+        public struct AdultReferenceIntake: Hashable, Sendable {
+            public let male: String
+            public let female: String
+
+            static let ofNutrients: [Nutrient: AdultReferenceIntake] = [
+        \(entries.joined(separator: "\n"))
+            ]
+        }
+
+        """
 }
 
 private func caseName(of name: String) -> String {

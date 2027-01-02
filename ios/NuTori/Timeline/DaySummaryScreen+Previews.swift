@@ -2,24 +2,26 @@
     import NuToriCore
     import SwiftUI
 
-    #Preview("状態ごと", arguments: DaySummarySheet.Sample.allCases) { sample in
-        // シートに載せると、出てくる途中の動きを描いてしまう
-        DaySummarySheet(
-            timeline: sample.timeline, day: sample.day,
-            weightRecords: DaySummarySheet.Sample.weightRecords,
-            weightTrend: DaySummarySheet.Sample.weightTrend,
-            goalRecords: sample.goalRecords, today: .sampleToday,
-            startGoalSetup: sample.startsGoalSetup ? {} : nil,
-            weekRecapTitle: { day in
-                WeekRecap(weekOf: day, today: .sampleToday, records: sample.goalRecords, meals: [])?
-                    .title
-            },
-            openWeightScreen: { _ in }, openGoalScreen: {}, openWeeklyReview: { _ in },
-            openNextGoal: { _ in },
-            onSeeOnTimeline: { _ in })
+    #Preview("状態ごと", arguments: DaySummaryScreen.Sample.allCases) { sample in
+        NavigationStack {
+            DaySummaryScreen(
+                timeline: sample.timeline, day: sample.day,
+                weightRecords: DaySummaryScreen.Sample.weightRecords,
+                weightTrend: DaySummaryScreen.Sample.weightTrend,
+                goalRecords: sample.goalRecords, today: .sampleToday,
+                startGoalSetup: sample.startsGoalSetup ? {} : nil,
+                weekRecapTitle: { day in
+                    WeekRecap(
+                        weekOf: day, today: .sampleToday, records: sample.goalRecords, meals: [])?
+                        .title
+                },
+                openWeightScreen: { _ in }, openGoalScreen: {}, openWeeklyReview: { _ in },
+                openNextGoal: { _ in },
+                onSeeOnTimeline: { _ in })
+        }
     }
 
-    extension DaySummarySheet {
+    extension DaySummaryScreen {
         fileprivate enum Sample: CaseIterable {
             case weighedOnce
             case weighedSeveralTimes

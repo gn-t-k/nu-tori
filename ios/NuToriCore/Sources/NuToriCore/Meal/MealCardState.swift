@@ -38,6 +38,15 @@ extension MealCardState {
         }
     }
 
+    var isSettled: Bool {
+        switch self {
+        case .estimated, .noDishes: true
+        case .notSent, .awaitingPhotos, .estimating, .retrying, .deferredToNextDay,
+            .awaitingSubscription, .failed, .failedRetryable:
+            false
+        }
+    }
+
     public var isAwaitingEstimateNow: Bool {
         switch self {
         case .notSent, .awaitingPhotos, .estimating, .retrying: true

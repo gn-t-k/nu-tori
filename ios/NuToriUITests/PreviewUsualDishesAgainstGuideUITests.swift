@@ -65,26 +65,17 @@ final class PreviewUsualDishesAgainstGuideUITests: XCTestCase {
         XCTAssertTrue(
             waitUntil(intake, matches: "label CONTAINS %@", "送ると 目安どおり 1,637 kcal"))
         attachScreenshot(of: app, named: "いつもの料理を載せて目安どおりになる残り")
+        XCTAssertTrue(app.openEatenSheet())
+        XCTAssertTrue(
+            waitUntil(
+                app.buttons["eaten-today"], matches: "label CONTAINS %@", "目安どおり 1,637 kcal"))
+        XCTAssertTrue(app.staticTexts["今日（載せた料理を足すと）"].exists)
+        attachScreenshot(of: app, named: "載せた料理を足した今日が出るシート")
+        app.navigationBars["食べた量"].buttons["完了"].tap()
 
         app.buttons["composer-send"].tap()
         XCTAssertTrue(
             waitUntil(intake, matches: "label BEGINSWITH %@", "今日、目安どおり 1,637 kcal"))
         attachScreenshot(of: app, named: "目安どおりになった今日の残り")
-    }
-
-    func test_今日の残りから開いた一覧に直近7日の平均と日ごとの食べた量と体重が並ぶこと() {
-        let intake = app.buttons["today-intake"]
-        let summaryHeight = intake.frame.height
-        intake.tap()
-        let yesterday = app.buttons["day-row-2026-01-20"]
-        XCTAssertTrue(yesterday.waitForExistence(timeout: 5))
-        XCTAssertTrue(waitUntil { intake.frame.height > summaryHeight })
-        XCTAssertTrue(waitUntil(yesterday, matches: "value CONTAINS %@", "体重 77.7 kg"))
-        XCTAssertTrue(waitUntil(yesterday, matches: "value CONTAINS %@", "kcal"))
-        XCTAssertTrue(
-            waitUntil(
-                app.descendants(matching: .any)["day-list-average"], matches: "label == %@",
-                "直近7日の平均、1,659 kcal、目安より 198 kcal 少ない"))
-        attachScreenshot(of: app, named: "直近7日の平均と、食べた量と体重が並ぶ過去の日の一覧")
     }
 }

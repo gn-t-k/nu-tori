@@ -1,14 +1,14 @@
 import Foundation
 
-public struct DishNutrientBreakdown: Hashable, Sendable {
+public struct NutrientBreakdown: Hashable, Sendable {
     public let groups: [Group]
 
-    public init(_ contents: DishContents) {
+    public init(_ totals: NutrientTotals) {
         groups = Self.layout.map { title, nutrients in
             Group(
                 title: title,
                 rows: nutrients.map { nutrient in
-                    Row(nutrient: nutrient, amount: contents.totals[nutrient])
+                    Row(nutrient: nutrient, amount: totals[nutrient])
                 })
         }
     }
@@ -18,12 +18,13 @@ public struct DishNutrientBreakdown: Hashable, Sendable {
     public var note: String? {
         let rows = groups.flatMap(\.rows)
         let sentences = [
-            hasLowerBound
-                ? "「以上」は、一部の材料の値が分からず、分かる分だけを足した値です。" : nil,
+            hasLowerBound ? Self.lowerBoundNote : nil,
             rows.contains(where: \.isUnknown) ? "「不明」は、どの材料も値が分からない栄養です。" : nil,
         ].compactMap(\.self)
         return sentences.isEmpty ? nil : sentences.joined()
     }
+
+    static let lowerBoundNote = "「以上」は、一部の材料の値が分からず、分かる分だけを足した値です。"
 
     public struct Group: Hashable, Sendable {
         public let title: String
@@ -44,6 +45,11 @@ public struct DishNutrientBreakdown: Hashable, Sendable {
 
         public var isUnknown: Bool { amount == .unknown }
 
+        var showsZero: Bool {
+            amount.value.map { Self.number($0, unit: nutrient.unit) }
+                == Self.number(0, unit: nutrient.unit)
+        }
+
         static func number(_ value: Double, unit: String) -> String {
             let posix = Locale(identifier: "en_US_POSIX")
             switch unit {
@@ -63,13 +69,12 @@ public struct DishNutrientBreakdown: Hashable, Sendable {
         }
     }
 
-    // #188 の「栄養の項目」の表の「内訳の画面」が「出す」15項目。まとまりと並びは `07-components/meal` の「栄養の内訳」
     private static let layout: [(String, [Nutrient])] = [
         (
             "主な栄養",
             [.energyKcal, .proteinG, .fatG, .carbohydrateG, .fiberG, .saltEquivalentG]
         ),
-        ("ミネラル", [.calciumMg, .ironMg, .potassiumMg, .magnesiumMg]),
+        ("ミネラル", [.calciumMg, .ironMg, .zincMg, .potassiumMg, .magnesiumMg]),
         ("ビタミン", [.vitaminAUg, .vitaminB1Mg, .vitaminB2Mg, .vitaminCMg, .vitaminDUg]),
     ]
 }
@@ -85,6 +90,7 @@ extension Nutrient {
         case .saltEquivalentG: "食塩相当量"
         case .calciumMg: "カルシウム"
         case .ironMg: "鉄"
+        case .zincMg: "亜鉛"
         case .potassiumMg: "カリウム"
         case .magnesiumMg: "マグネシウム"
         case .vitaminAUg: "ビタミンA"
@@ -94,7 +100,7 @@ extension Nutrient {
         case .vitaminDUg: "ビタミンD"
         case .biotinUg, .cholesterolMg, .chromiumUg, .copperMg, .folateUg, .iodineUg,
             .manganeseMg, .molybdenumUg, .niacinMg, .pantothenicAcidMg, .phosphorusMg,
-            .seleniumUg, .vitaminB12Ug, .vitaminB6Mg, .vitaminEMg, .vitaminKUg, .waterG, .zincMg:
+            .seleniumUg, .vitaminB12Ug, .vitaminB6Mg, .vitaminEMg, .vitaminKUg, .waterG:
             rawValue
         }
     }

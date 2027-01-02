@@ -1,3 +1,4 @@
+import fullyRecordedDays from "../../../../../shared/fully-recorded-days.json";
 import { addDays } from "../../../domain/add-days";
 import { excludePartiallyRecordedDays } from "../../../expenditure-estimate/domain/exclude-partially-recorded-days";
 import type { RecordedEnergyIntake } from "../../../expenditure-estimate/domain/recorded-energy-intake";
@@ -12,7 +13,7 @@ export const findRecordedMealDays = (
   missingMealAnswers: MissingMealAnswerOfSlots,
 ): { recordedDays: RecordedEnergyIntake[]; fullyRecordedDays: RecordedEnergyIntake[] } => {
   const { weekEnd, isInWeek } = computeReviewWeekRange(reviewedMonday);
-  const windowStart = addDays(reviewedMonday, -partialDayWindowDays);
+  const windowStart = addDays(reviewedMonday, -fullyRecordedDays.comparedDaysBefore);
   const daysInWindow = recordedEnergyIntakes.filter(
     ({ calendarDay }) => windowStart <= calendarDay && calendarDay <= weekEnd,
   );
@@ -30,8 +31,6 @@ export const findRecordedMealDays = (
     ),
   };
 };
-
-const partialDayWindowDays = 28;
 
 const omitSkippedMeals = (
   { calendarDay, kcal, kcalOfMainSlots }: RecordedEnergyIntake,

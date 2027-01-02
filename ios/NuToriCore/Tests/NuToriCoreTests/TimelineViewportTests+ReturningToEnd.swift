@@ -39,9 +39,9 @@ extension TimelineViewportTests {
                     now: added.sentAt[0].addingTimeInterval(1))
             }
 
-            @Test("日のまとめを開いていても閉じること")
-            func closesDaySummary() {
-                #expect(instructions == [.closeDaySummary])
+            @Test("「食べた量」のシートを開いていても閉じること")
+            func closesEatenSheet() {
+                #expect(instructions == [.closeEatenSheet])
             }
 
             @Test("足した項目が並んでから、一番下へ動かすこと")
@@ -224,9 +224,9 @@ extension TimelineViewportTests {
                 instructions = viewport.reminderOpened(.notice(id: notice.id), in: timeline)
             }
 
-            @Test("日のまとめを開いていても閉じること")
-            func closesDaySummary() {
-                #expect(instructions == [.closeDaySummary])
+            @Test("「食べた量」のシートを開いていても閉じること")
+            func closesEatenSheet() {
+                #expect(instructions == [.closeEatenSheet])
             }
 
             @Test("並んでから、その知らせのカードへ、動きをつけて動かすこと")
@@ -248,9 +248,9 @@ extension TimelineViewportTests {
                 instructions = viewport.reminderOpened(.timelineEnd, in: timeline)
             }
 
-            @Test("日のまとめを開いていても閉じること")
-            func closesDaySummary() {
-                #expect(instructions == [.closeDaySummary])
+            @Test("「食べた量」のシートを開いていても閉じること")
+            func closesEatenSheet() {
+                #expect(instructions == [.closeEatenSheet])
             }
 
             @Test("次に描いたあとで、一番下へ動かすこと")

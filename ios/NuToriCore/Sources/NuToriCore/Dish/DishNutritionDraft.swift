@@ -24,7 +24,7 @@ public struct DishNutritionDraft: Hashable, Sendable {
         if contents.ingredients.count > 1 {
             notes.append("保存すると、材料は「\(contents.dish.name)」1つにまとまります。")
         }
-        if DishNutrientBreakdown(contents).hasLowerBound {
+        if NutrientBreakdown(contents.totals).hasLowerBound {
             notes.append("「以上」の栄養は「不明」になります。")
         }
         return notes
@@ -85,7 +85,7 @@ public struct DishNutritionDraft: Hashable, Sendable {
 
     private func shownText(of nutrient: Nutrient) -> String {
         exactTotal(of: nutrient).map {
-            DishNutrientBreakdown.Row.number($0, unit: nutrient.unit)
+            NutrientBreakdown.Row.number($0, unit: nutrient.unit)
         } ?? ""
     }
 
@@ -96,6 +96,6 @@ public struct DishNutritionDraft: Hashable, Sendable {
     private func placeholder(of nutrient: Nutrient) -> String {
         let amount = contents.totals[nutrient]
         guard amount.isLowerBound, let value = amount.value else { return "不明" }
-        return "\(DishNutrientBreakdown.Row.number(value, unit: nutrient.unit)) 以上"
+        return "\(NutrientBreakdown.Row.number(value, unit: nutrient.unit)) 以上"
     }
 }

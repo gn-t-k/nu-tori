@@ -1,12 +1,11 @@
+import fullyRecordedDays from "../../../../shared/fully-recorded-days.json";
 import { addDays } from "../../domain/add-days";
 import type { CalendarDayRange } from "../../domain/calendar-day-range";
-import { computeStartOfWeek } from "../../domain/compute-start-of-week";
 import { daysPerWeek } from "../../domain/days-per-week";
 import type { RecordKindStores } from "../../domain/record-kind-stores";
-import { splitCalendarDayRange } from "../../domain/split-calendar-day-range";
 import { toRecordedEnergyIntakes } from "../../expenditure-estimate/domain/to-recorded-energy-intakes";
 import { readMissingMealAnswers } from "../../missing-meal-question/domain/read-missing-meal-answers";
-import { findRecordedMealDays } from "../../weekly-review/domain/find-recorded-meal-days";
+import { findFullyRecordedDays } from "../../weekly-review/domain/find-fully-recorded-days";
 import { computeEatenDay } from "./compute-eaten-day";
 import { findMealsEatenOn } from "./find-meals-eaten-on";
 import type { MealContents } from "./meal-contents";
@@ -20,13 +19,10 @@ export const readDaysToAverage = (
   today: string,
 ): { recordedDays: readonly RecordedDay[]; daysToAverage: readonly RecordedDay[] } => {
   const { firstDay, lastDay } = days;
-  const reviewedMondays = splitCalendarDayRange(days, "week").map((week) =>
-    addDays(computeStartOfWeek(week.firstDay), daysPerWeek),
-  );
   const meals = readMealsContents(
     stores,
     findMealsEatenOn(stores.meal, {
-      firstDay: addDays(firstDay, -comparedDaysBefore),
+      firstDay: addDays(firstDay, -fullyRecordedDays.comparedDaysBefore),
       lastDay: addDays(lastDay, daysPerWeek - 1),
     }).map(({ id }) => id),
   );
@@ -46,16 +42,11 @@ export const readDaysToAverage = (
       calendarDay,
       meals: mealsOfDay,
     })),
-    daysToAverage: reviewedMondays
-      .flatMap(
-        (monday) =>
-          findRecordedMealDays(monday, energyIntakes, missingMealAnswers).fullyRecordedDays,
-      )
-      .flatMap(({ calendarDay }) => {
+    daysToAverage: findFullyRecordedDays(days, energyIntakes, missingMealAnswers).flatMap(
+      (calendarDay) => {
         const mealsOfDay = mealsOfDays.get(calendarDay);
         return mealsOfDay === undefined ? [] : [{ calendarDay, meals: mealsOfDay }];
-      }),
+      },
+    ),
   };
 };
-
-const comparedDaysBefore = 28;

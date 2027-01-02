@@ -4,7 +4,8 @@ public enum DishProgress: Hashable, Sendable {
     case estimating
     case deferredToNextDay
     case awaitingSubscription
-    case unestimable
+    case noDishes
+    case failed
     case addingIngredient(name: String, IngredientWait)
 
     public enum IngredientWait: Hashable, Sendable {
@@ -55,7 +56,8 @@ public enum DishProgress: Hashable, Sendable {
         case .deferredToNextDay: self = waiting(.deferredToNextDay, otherwise: .deferredToNextDay)
         case .awaitingSubscription:
             self = waiting(.awaitingSubscription, otherwise: .awaitingSubscription)
-        case .noDishes, .failed: self = .unestimable
+        case .noDishes: self = .noDishes
+        case .failed: self = .failed
         }
     }
 
@@ -63,14 +65,14 @@ public enum DishProgress: Hashable, Sendable {
         switch self {
         case .notSent, .estimating, .deferredToNextDay, .awaitingSubscription, .addingIngredient:
             true
-        case .settled, .unestimable: false
+        case .settled, .noDishes, .failed: false
         }
     }
 
     var awaitsWholeDish: Bool {
         switch self {
         case .notSent, .estimating, .deferredToNextDay, .awaitingSubscription: true
-        case .settled, .unestimable, .addingIngredient: false
+        case .settled, .noDishes, .failed, .addingIngredient: false
         }
     }
 }

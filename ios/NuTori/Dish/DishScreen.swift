@@ -298,19 +298,12 @@ struct DishScreen: View {
     }
 
     @ViewBuilder private var nutrientBreakdown: some View {
-        let breakdown = DishNutrientBreakdown(contents)
+        let breakdown = NutrientBreakdown(contents.totals)
         let groups = breakdown.groups
         if offer.ingredients != nil {
             ForEach(Array(groups.enumerated()), id: \.element.title) { index, group in
                 Section {
-                    ForEach(group.rows, id: \.nutrient) { row in
-                        LabeledContent(row.name) {
-                            Text(row.text)
-                                .monospacedDigit()
-                                .foregroundStyle(
-                                    row.isUnknown ? Color(.secondaryLabel) : Color(.label))
-                        }
-                    }
+                    NutrientBreakdownRows(group: group)
                     if index == 0 {
                         nutritionEntryButton
                     }

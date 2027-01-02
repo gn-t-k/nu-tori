@@ -29,15 +29,23 @@ final class ShowTodayIntakeAtLargestTextUITests: XCTestCase {
         XCTAssertTrue(window.contains(intake))
         XCTAssertGreaterThanOrEqual(intake.minY, goal.maxY)
         XCTAssertLessThanOrEqual(intake.maxY, app.addMealButton.frame.minY)
+    }
 
-        app.buttons["today-intake"].tap()
-        let yesterday = app.buttons["day-row-2026-01-20"]
-        XCTAssertTrue(waitUntilHittable(yesterday))
-        XCTAssertLessThanOrEqual(yesterday.frame.maxY, app.buttons["today-intake"].frame.minY)
-        let average = app.descendants(matching: .any)["day-list-average"]
-        XCTAssertTrue(average.exists)
-        XCTAssertTrue(window.contains(average.frame))
-        attachScreenshot(of: app, named: "いちばん大きな文字の過去の日の一覧")
+    func test_いちばん大きな文字でも食べた量のシートから2週間の栄養まで読めること() {
+        XCTAssertTrue(app.openEatenSheet())
+        attachScreenshot(of: app, named: "いちばん大きな文字の食べた量のシート")
+        let window = app.windows.firstMatch.frame
+        let energy = app.descendants(matching: .any)["two-week-energy"]
+        XCTAssertTrue(app.scrollUntilExists(energy))
+        XCTAssertGreaterThanOrEqual(energy.frame.minX, window.minX)
+        XCTAssertLessThanOrEqual(energy.frame.maxX, window.maxX)
+        attachScreenshot(of: app, named: "いちばん大きな文字の2週間のまとめ")
+
+        let micronutrients = app.buttons["two-week-micronutrients"]
+        XCTAssertTrue(app.scrollUntilExists(micronutrients, maxSwipes: 8))
+        micronutrients.tap()
+        XCTAssertTrue(app.navigationBars["2週間の栄養"].waitForExistence(timeout: 5))
+        attachScreenshot(of: app, named: "いちばん大きな文字の2週間の栄養")
     }
 
     func test_いちばん大きな文字で過去の日へ遡ると上の日付が両脇のボタンに重ならず出ること() {

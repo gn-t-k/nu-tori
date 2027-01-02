@@ -30,7 +30,7 @@ public struct DishRow: Hashable, Sendable {
         case .awaitingSubscription:
             kilocalories = "—"
             note = .awaitingSubscription
-        case .unestimable:
+        case .noDishes, .failed:
             kilocalories = NutritionText.amount(
                 contents.ingredients.isEmpty ? .exactly(0) : contents.totals[.energyKcal],
                 of: .energyKcal)

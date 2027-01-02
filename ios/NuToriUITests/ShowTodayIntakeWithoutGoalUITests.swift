@@ -14,14 +14,15 @@ final class ShowTodayIntakeWithoutGoalUITests: XCTestCase {
             waitUntil(
                 intake, matches: "label CONTAINS %@", "食べた 0 kcal、たんぱく質 0 g、脂質 0 g、炭水化物 0 g"))
 
-        intake.tap()
+        XCTAssertTrue(app.openEatenSheet())
         let yesterday = app.buttons["day-row-2026-01-20"]
-        XCTAssertTrue(waitUntilHittable(yesterday))
+        XCTAssertTrue(app.scrollUntilExists(yesterday))
         XCTAssertTrue(
             waitUntil(
                 yesterday, matches: "value CONTAINS %@",
                 "4,800 kcal、たんぱく質 240 g、脂質 144 g、炭水化物 624 g"))
-        attachScreenshot(of: app, named: "目標が無い人の過去の日の一覧")
+        attachScreenshot(of: app, named: "目標が無い人の食べた量のシート")
+        app.navigationBars["食べた量"].buttons["完了"].tap()
 
         app.composerField.tap()
         let protein = app.usualDishSuggestion("プロテイン")
@@ -40,18 +41,17 @@ final class ShowTodayIntakeWithoutGoalUITests: XCTestCase {
         attachScreenshot(of: app, named: "目標が無い人の今日の量")
     }
 
-    func test_目標が無い人のいちばん大きな文字でも今日の量と過去の日の一覧が画面に収まること() {
+    func test_目標が無い人のいちばん大きな文字でも今日の量が画面に収まり過去の日の行まで読めること() {
         let app = launchApp(textSize: .accessibility5)
         let intake = app.buttons["today-intake"]
         XCTAssertTrue(app.windows.firstMatch.frame.contains(intake.frame))
         XCTAssertGreaterThanOrEqual(intake.frame.minY, app.buttons["account"].frame.maxY)
         XCTAssertLessThanOrEqual(intake.frame.maxY, app.addMealButton.frame.minY)
 
-        intake.tap()
-        let yesterday = app.buttons["day-row-2026-01-20"]
-        XCTAssertTrue(waitUntilHittable(yesterday))
-        XCTAssertLessThanOrEqual(yesterday.frame.maxY, intake.frame.minY)
-        attachScreenshot(of: app, named: "いちばん大きな文字で目標が無い人の過去の日の一覧")
+        XCTAssertTrue(app.openEatenSheet())
+        XCTAssertTrue(
+            app.scrollUntilExists(app.buttons["day-row-2026-01-20"], maxSwipes: 8))
+        attachScreenshot(of: app, named: "いちばん大きな文字で目標が無い人の過去の日の行")
     }
 
     private func launchApp(textSize: UITestTextSize?) -> XCUIApplication {

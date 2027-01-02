@@ -6,6 +6,7 @@ public struct TimelineSnapshot: Sendable {
     public let firstDay: CalendarDay
     private let completeFrom: CalendarDay?
     private let hasAllRecords: Bool
+    private let missingMealAnswers: [MealSlot: MissingMealQuestion.Answer]
     public let rejectedLines: [RejectedLine]
     public let meals: [MealCard]
     public let conversation: Timeline.Conversation
@@ -56,6 +57,11 @@ public struct TimelineSnapshot: Sendable {
         usualDishCandidates =
             hasAllRecords ? UsualDishCandidate.candidates(of: usualDishes, among: meals) : []
         self.conversation = conversation
+        missingMealAnswers = Dictionary(
+            missingMealQuestions.compactMap { question in
+                question.answer.map { (question.slot, $0) }
+            },
+            uniquingKeysWith: { _, last in last })
         self.goalRecords = goalRecords
         currentGoal = CurrentGoal(today: today, goals: goals, dailyGuides: dailyGuides)
         subscriptionStanding = subscriptionStatus.map {
@@ -125,16 +131,19 @@ public struct TimelineSnapshot: Sendable {
         }
     }
 
-    public var pastDays: ArraySlice<Timeline.Day> {
-        timeline?.days.prefix { $0.day < today } ?? []
+    public var pastMonths: [PastMonth] {
+        PastMonth.newestFirst(timeline?.days.prefix { $0.day < today } ?? [])
     }
 
-    public var recentDaysAverage: RecentDaysAverage? {
-        guard let timeline,
-            !timeline.awaitsEarlierDays
-                || timeline.dayRange.lowerBound <= RecentDaysAverage.days(before: today).lowerBound
+    public var twoWeekSummary: TwoWeekSummary? {
+        guard timeline != nil,
+            completeFrom.map({
+                $0 <= max(TwoWeekSummary.firstComparedDay(before: today), firstDay)
+            }) ?? true
         else { return nil }
-        return RecentDaysAverage(days: timeline.days, today: today)
+        return TwoWeekSummary(
+            meals: meals, goals: goalRecords.goals, dailyGuides: goalRecords.dailyGuides,
+            missingMealAnswers: missingMealAnswers, today: today)
     }
 
     public func todayIntake(adding dishes: [DishContents]) -> DayIntake? {
