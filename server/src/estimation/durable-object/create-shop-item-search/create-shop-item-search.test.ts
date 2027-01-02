@@ -46,6 +46,11 @@ const found: Extract<SearchAnswer, { answer: "found" }> = {
   working: false,
 };
 
+const findNutrients = async (eatingOut: object) => {
+  const result = await createShopItemSearch(eatingOut, { accountId })(query);
+  return result.type === "found" ? result.found.items[0]?.sizes[0]?.nutrients : undefined;
+};
+
 const withOthers = (
   others: (typeof found)["items"][number]["sizes"][number]["others"],
 ): SearchAnswer => ({
@@ -62,6 +67,8 @@ const mockEatingOut = (answer: (query: SearchQuery) => Promise<unknown>) => ({
 
 const accountId = "見本のアカウント";
 
+const unavailable = { type: "unavailable" };
+
 describe("外食サーバーの検索", () => {
   let log: MockInstance<typeof console.log>;
   beforeEach(() => {
@@ -76,32 +83,35 @@ describe("外食サーバーの検索", () => {
 
     test("店と品の言葉だけを渡し、公表値を成分表の栄養の名前と単位にして返すこと", async () => {
       expect(await createShopItemSearch(eatingOut, { accountId })(query)).toEqual({
-        match: "exact",
-        items: [
-          {
-            name: "見本丼",
-            section: "丼もの",
-            sizes: [
-              {
-                size: "並盛",
-                valuesChangedAt: new Date("2026-11-20T00:00:00.000Z"),
-                nutrients: {
-                  energy_kcal: 650,
-                  protein_g: 20.1,
-                  fat_g: 15.2,
-                  carbohydrate_g: 88.3,
-                  fiber_g: 1.5,
-                  vitamin_a_ug: 40,
-                  vitamin_d_ug: 2,
+        type: "found",
+        found: {
+          match: "exact",
+          items: [
+            {
+              name: "見本丼",
+              section: "丼もの",
+              sizes: [
+                {
+                  size: "並盛",
+                  valuesChangedAt: new Date("2026-11-20T00:00:00.000Z"),
+                  nutrients: {
+                    energy_kcal: 650,
+                    protein_g: 20.1,
+                    fat_g: 15.2,
+                    carbohydrate_g: 88.3,
+                    fiber_g: 1.5,
+                    vitamin_a_ug: 40,
+                    vitamin_d_ug: 2,
+                  },
                 },
-              },
-            ],
-          },
-        ],
-        omittedItems: 0,
-        shop: "見本屋",
-        url: "https://mihonya.example/nutrition.pdf",
-        checkedAt: new Date("2026-12-01T00:00:00.000Z"),
+              ],
+            },
+          ],
+          omittedItems: 0,
+          shop: "見本屋",
+          url: "https://mihonya.example/nutrition.pdf",
+          checkedAt: new Date("2026-12-01T00:00:00.000Z"),
+        },
       });
       expect(eatingOut.search).toHaveBeenCalledExactlyOnceWith({
         ...query,
@@ -132,8 +142,7 @@ describe("外食サーバーの検索", () => {
     });
 
     test("その栄養だけを持たせないこと", async () => {
-      const nutrients = (await createShopItemSearch(eatingOut, { accountId })(query))?.items[0]
-        ?.sizes[0]?.nutrients;
+      const nutrients = await findNutrients(eatingOut);
 
       expect(nutrients).toMatchObject({ energy_kcal: 650, calcium_mg: 120 });
       expect(nutrients).not.toHaveProperty("fiber_g");
@@ -152,10 +161,10 @@ describe("外食サーバーの検索", () => {
     });
 
     test("使える単位のほうも持たせないこと", async () => {
-      expect(
-        (await createShopItemSearch(eatingOut, { accountId })(query))?.items[0]?.sizes[0]
-          ?.nutrients,
-      ).not.toHaveProperty("fiber_g");
+      const nutrients = await findNutrients(eatingOut);
+
+      expect(nutrients).toMatchObject({ energy_kcal: 650 });
+      expect(nutrients).not.toHaveProperty("fiber_g");
     });
   });
 
@@ -167,13 +176,15 @@ describe("外食サーバーの検索", () => {
 
     test("確かめた日を添えて返すこと", async () => {
       expect(await createShopItemSearch(eatingOut, { accountId })(query)).toMatchObject({
-        checkedAt: new Date("2026-12-01T00:00:00.000Z"),
-        items: [{ name: "見本丼" }],
+        found: {
+          checkedAt: new Date("2026-12-01T00:00:00.000Z"),
+          items: [{ name: "見本丼" }],
+        },
       });
     });
   });
 
-  describe("店の品が見つからないとき", () => {
+  describe("店の品が見つからず、品の名前が添えられていたとき", () => {
     let eatingOut: ReturnType<typeof mockEatingOut>;
     beforeEach(() => {
       const notFound: SearchAnswer = {
@@ -181,12 +192,32 @@ describe("外食サーバーの検索", () => {
         reason: "not_on_menu",
         shop: "見本屋",
         retryAfterSeconds: null,
+        itemNames: ["見本定食", "見本カレー"],
       };
       eatingOut = mockEatingOut(async () => notFound);
     });
 
-    test("何も返さないこと", async () => {
-      expect(await createShopItemSearch(eatingOut, { accountId })(query)).toBeUndefined();
+    test("店の品の名前を返すこと", async () => {
+      expect(await createShopItemSearch(eatingOut, { accountId })(query)).toEqual({
+        type: "not_on_menu",
+        menuItemNames: ["見本定食", "見本カレー"],
+      });
+    });
+  });
+
+  describe("知らない店のとき", () => {
+    let eatingOut: ReturnType<typeof mockEatingOut>;
+    beforeEach(() => {
+      const unknownShop: SearchAnswer = {
+        answer: "not_found",
+        reason: "unknown_shop",
+        retryAfterSeconds: 60,
+      };
+      eatingOut = mockEatingOut(async () => unknownShop);
+    });
+
+    test("引けなかったと返すこと", async () => {
+      expect(await createShopItemSearch(eatingOut, { accountId })(query)).toEqual(unavailable);
     });
   });
 
@@ -196,8 +227,8 @@ describe("外食サーバーの検索", () => {
       eatingOut = mockEatingOut(async () => ({ ...found, source: { shop: "見本屋" } }));
     });
 
-    test("投げずに、何も返さないこと", async () => {
-      expect(await createShopItemSearch(eatingOut, { accountId })(query)).toBeUndefined();
+    test("投げずに、引けなかったと返すこと", async () => {
+      expect(await createShopItemSearch(eatingOut, { accountId })(query)).toEqual(unavailable);
     });
   });
 
@@ -210,8 +241,8 @@ describe("外食サーバーの検索", () => {
       }));
     });
 
-    test("何も返さないこと", async () => {
-      expect(await createShopItemSearch(eatingOut, { accountId })(query)).toBeUndefined();
+    test("引けなかったと返すこと", async () => {
+      expect(await createShopItemSearch(eatingOut, { accountId })(query)).toEqual(unavailable);
     });
   });
 
@@ -223,8 +254,8 @@ describe("外食サーバーの検索", () => {
       });
     });
 
-    test("投げずに何も返さず、ログには例外の種類だけを出すこと", async () => {
-      expect(await createShopItemSearch(eatingOut, { accountId })(query)).toBeUndefined();
+    test("投げずに引けなかったと返し、ログには例外の種類だけを出すこと", async () => {
+      expect(await createShopItemSearch(eatingOut, { accountId })(query)).toEqual(unavailable);
       expect(log).toHaveBeenCalledExactlyOnceWith(
         expect.objectContaining({ result: "threw", error: "TypeError" }),
       );
@@ -238,17 +269,17 @@ describe("外食サーバーの検索", () => {
       eatingOut = mockEatingOut(() => new Promise(() => undefined));
     });
 
-    test("待つのをやめて、何も返さないこと", async () => {
-      expect(
-        await createShopItemSearch(eatingOut, { accountId, timeLimitMs: 10 })(query),
-      ).toBeUndefined();
+    test("待つのをやめて、引けなかったと返すこと", async () => {
+      expect(await createShopItemSearch(eatingOut, { accountId, timeLimitMs: 10 })(query)).toEqual(
+        unavailable,
+      );
       expect(log).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ result: "timed_out" }));
     });
   });
 
   describe("つないだ相手に検索が無いとき", () => {
-    test("投げずに、何も返さないこと", async () => {
-      expect(await createShopItemSearch({}, { accountId })(query)).toBeUndefined();
+    test("投げずに、引けなかったと返すこと", async () => {
+      expect(await createShopItemSearch({}, { accountId })(query)).toEqual(unavailable);
     });
   });
 });

@@ -8,6 +8,8 @@ export type SearchQuery = {
 
 export type SearchAnswer =
   | (FoundItems & { match: "exact" | "name" | "similar" })
+  // itemNames は、値を確かめられずに落とした品も含む、その店の品の名前
+  | (ItemNotOnMenuAnswer & { itemNames: string[] })
   | AnswerWithoutItems;
 
 export type MenuQuery = {
@@ -18,7 +20,7 @@ export type MenuQuery = {
 };
 
 // omittedItems は、返事の大きさの上限で返さなかった品と、値を確かめられずに落とした見分けのつかない品の数
-export type MenuAnswer = FoundItems | AnswerWithoutItems;
+export type MenuAnswer = FoundItems | ItemNotOnMenuAnswer | AnswerWithoutItems;
 
 export type FoundItems = {
   answer: "found";
@@ -44,13 +46,15 @@ export type NotFoundAnswer =
       shop: string;
       retryAfterSeconds: number;
     }
-  | {
-      answer: "not_found";
-      reason: "value_rejected" | "not_on_menu";
-      shop: string;
-      retryAfterSeconds: null;
-    }
+  | { answer: "not_found"; reason: "value_rejected"; shop: string; retryAfterSeconds: null }
   | { answer: "not_found"; reason: "stopped"; shop?: string; retryAfterSeconds: null };
+
+type ItemNotOnMenuAnswer = {
+  answer: "not_found";
+  reason: "not_on_menu";
+  shop: string;
+  retryAfterSeconds: null;
+};
 
 export type FailedAnswer =
   | { answer: "failed"; reason: "invalid_shop"; retryAfterSeconds: null }

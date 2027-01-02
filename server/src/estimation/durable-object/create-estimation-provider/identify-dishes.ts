@@ -13,7 +13,11 @@ import type {
   MealCaption,
 } from "../../domain/estimation-provider";
 import { foodCompositionQuerySection } from "./food-composition-query-section";
-import { identifiedDishSchema, identifiedShopDishSchema } from "./identified-dish-schema";
+import {
+  identifiedDishSchema,
+  identifiedShopDishSchema,
+  photographedShopDishSchema,
+} from "./identified-dish-schema";
 import { personalNotesSection } from "./personal-notes-section";
 import { requestStructuredOutput } from "./request-structured-output";
 import { shopItemSection } from "./shop-item-section";
@@ -32,9 +36,12 @@ export const identifyDishes = async (
   R.InferFailure<EstimationProvider["identifyDishes"]>
 > => {
   const timeLimitMs = 90_000;
-  const asksShopItem = request.asksShopItem === true && request.target.type === "dish";
+  const shopItemSource =
+    request.asksShopItem === true ? toShopItemSource(request.target) : undefined;
   const call = {
-    system: asksShopItem ? `${system}\n\n${shopItemSection("料理の名前")}` : system,
+    model: "claude-sonnet-5" as const,
+    system:
+      shopItemSource === undefined ? system : `${system}\n\n${shopItemSection(shopItemSource)}`,
     content: [
       ...request.photos.map(toImageBlock),
       {
@@ -58,7 +65,14 @@ export const identifyDishes = async (
     split === undefined
       ? await requestStructuredOutput(
           client,
-          { ...call, schema: asksShopItem ? identifiedShopDishesSchema : identifiedDishesSchema },
+          {
+            ...call,
+            schema: match(shopItemSource)
+              .with(undefined, () => identifiedDishesSchema)
+              .with("料理の名前", () => identifiedShopDishesSchema)
+              .with("写真に添えた文", () => photographedShopDishesSchema)
+              .exhaustive(),
+          },
           signal,
         )
       : R.pipe(
@@ -70,6 +84,17 @@ export const identifyDishes = async (
     R.map(({ output, usage }) => ({ output: toIdentifiedDishes(output), usage })),
   );
 };
+
+// 文がいくつかの食事に1つだけのときは、どの食事の店か取り違えるので聞かない（「朝は家、昼は〇〇」で、朝の写真を〇〇の品と答えた。6回中5回）
+const toShopItemSource = (
+  target: Exclude<IdentificationTarget, { type: "ingredient" }>,
+): "料理の名前" | "写真に添えた文" | undefined =>
+  match(target)
+    .returnType<"料理の名前" | "写真に添えた文" | undefined>()
+    .with({ type: "dish" }, () => "料理の名前")
+    .with({ type: "meal", caption: { split: undefined } }, () => "写真に添えた文")
+    .with({ type: "meal" }, () => undefined)
+    .exhaustive();
 
 type CaptionSplit = NonNullable<MealCaption["split"]>;
 
@@ -151,6 +176,8 @@ const toReestimationInstruction = (
 const identifiedDishesSchema = z.object({ dishes: z.array(identifiedDishSchema) });
 
 const identifiedShopDishesSchema = z.object({ dishes: z.array(identifiedShopDishSchema) });
+
+const photographedShopDishesSchema = z.object({ dishes: z.array(photographedShopDishSchema) });
 
 const splitMealDishesSchema = z.object({
   dishes: z.array(

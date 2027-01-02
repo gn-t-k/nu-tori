@@ -23,6 +23,7 @@ export const identifyIngredient = (
     requestStructuredOutput(
       client,
       {
+        model: "claude-sonnet-5",
         system,
         content: [{ type: "text", text: JSON.stringify({ dishName, name, amount }) }],
         schema: identifiedIngredientSchema,

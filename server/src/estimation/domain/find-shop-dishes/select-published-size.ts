@@ -7,7 +7,11 @@ export type PublishedSize = {
   nutrients: ShopItemSize["nutrients"];
 };
 
-type Asked = Pick<IdentifiedShopItem, "item" | "size"> & { mentionsTakeout: boolean };
+// writtenItem は使う人の言葉での品。item は、店の品の一覧から選び直した名前のことがある
+type Asked = Pick<IdentifiedShopItem, "item" | "size"> & {
+  writtenItem: string;
+  mentionsTakeout: boolean;
+};
 
 export const selectPublishedSize = (
   asked: Asked,
@@ -35,11 +39,11 @@ export const selectPublishedSize = (
 };
 
 const wasAskedForVariantInBrackets = (
-  { item, size = "" }: Pick<IdentifiedShopItem, "item" | "size">,
+  { writtenItem, size = "" }: Pick<Asked, "writtenItem" | "size">,
   { name }: ShopItem,
 ): boolean =>
   [...name.normalize("NFKC").matchAll(/[([<〈【](.*?)[)\]>〉】]/gu)].every(([, bracketed = ""]) =>
-    toKey(`${item}${size}`).includes(toKey(bracketed)),
+    toKey(`${writtenItem}${size}`).includes(toKey(bracketed)),
   );
 
 // 持ち帰りの品は、値の違う店内の品を外食サーバーが読めなかったときにも、それだけで返る。

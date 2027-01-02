@@ -36,3 +36,8 @@ export const identifiedShopDishSchema = identifiedDishSchema.extend({
     })
     .nullable(),
 });
+
+export const photographedShopDishSchema = identifiedShopDishSchema.extend({
+  isPartlyLeft: z.boolean(),
+  isPartOfShopSet: z.boolean(),
+});

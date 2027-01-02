@@ -824,13 +824,62 @@ describe("Anthropic の推定の提供元", () => {
         });
       });
 
-      test("お店の品を聞かないこと", async () => {
+      test("文が無いときと、1つの文をいくつかの食事に添えたときは、お店の品を聞かないこと", async () => {
         await provider.identifyDishes(
           { photos, target: { type: "meal", caption: undefined }, personalNotes: [] },
           neverEnds(),
         );
+        await provider.identifyDishes(
+          { photos, target: { type: "meal", caption: captionOfTwoMeals }, personalNotes: [] },
+          neverEnds(),
+        );
 
-        expect(JSON.stringify(requests[0]?.body)).not.toContain("shopItem");
+        expect(requests).toHaveLength(2);
+        expect(JSON.stringify(requests.map(({ body }) => body))).not.toContain("shopItem");
+      });
+    });
+
+    describe("文を添えた食事の写真を読み取るとき", () => {
+      let provider: EstimationProvider;
+      beforeEach(() => {
+        const stub = stubAnthropicApi(async () =>
+          replyWithText(
+            JSON.stringify({
+              dishes: oyakodonReply.dishes.flatMap((dish) => [
+                { ...dish, shopItem, isPartlyLeft: false, isPartOfShopSet: false },
+                { ...dish, shopItem, isPartlyLeft: true, isPartOfShopSet: false },
+                { ...dish, shopItem: null, isPartlyLeft: false, isPartOfShopSet: true },
+              ]),
+            }),
+          ),
+        );
+        provider = createAnthropicEstimationProvider(stub.client, "account-1", {
+          asksShopItem: true,
+        });
+      });
+
+      test("一部だけを残した料理のほかに店の品を付け、セットに含まれる料理を見分けること", async () => {
+        const result = await provider.identifyDishes(
+          {
+            photos,
+            target: { type: "meal", caption: { body: "見本屋の見本丼", split: undefined } },
+            personalNotes: [],
+          },
+          neverEnds(),
+        );
+
+        expect(result).toBeSuccess((reply) => {
+          expect(
+            reply.output.dishes.map(({ shopItem: found, isPartOfShopSet }) => [
+              found?.item,
+              isPartOfShopSet,
+            ]),
+          ).toEqual([
+            ["見本丼", false],
+            [undefined, false],
+            [undefined, true],
+          ]);
+        });
       });
     });
   });
@@ -1058,6 +1107,49 @@ describe("Anthropic の推定の提供元", () => {
                   text: expect.stringMatching(
                     new RegExp(`${notesAsJson}\\n\\n送った日時: [^]*送った文章:\\n昼はうどん$`),
                   ),
+                },
+              ],
+            },
+          ],
+        },
+      });
+    });
+  });
+
+  describe("店の品の名前から選ぶ", () => {
+    test("当てはまる品が1つで、中身が変わらなければ、その品を返すこと", async () => {
+      const { reply } = await matchWith([sameItem]);
+
+      expect(reply).toBeSuccess(({ output }) => {
+        expect(output).toEqual({ itemName: "特製見本丼" });
+      });
+    });
+
+    test("2つ以上に当てはまるか、具やセットで中身が変わるか、当てはまる品が無ければ、決めないこと", async () => {
+      const replies = await Promise.all(
+        [[sameItem, otherItem], [otherItem], []].map(
+          async (items) => (await matchWith(items)).reply,
+        ),
+      );
+
+      expect(replies.map((reply) => (R.isSuccess(reply) ? reply.value.output : reply))).toEqual([
+        { itemName: undefined },
+        { itemName: undefined },
+        { itemName: undefined },
+      ]);
+    });
+
+    test("Haiku 5.5 に、書かれた文と品と、店の品の名前を渡すこと", async () => {
+      const { requests } = await matchWith([sameItem]);
+
+      expect(requests[0]).toMatchObject({
+        body: {
+          model: "claude-haiku-5-5",
+          messages: [
+            {
+              content: [
+                {
+                  text: expect.stringMatching(/- 特製見本丼\n- 見本チーズ丼\n[^]*見本屋の見本丼/u),
                 },
               ],
             },
@@ -1314,3 +1406,31 @@ const dishFrom = (
   name: string,
   onlyInCaption: { mealClue: string; eatenAtThisMeal: boolean } | null,
 ) => ({ name, quantity: 1, unit: "杯", ingredients: [chicken], onlyInCaption });
+
+const shopItem = { shop: "見本屋", item: "見本丼", size: null, servings: 1 };
+
+const captionOfTwoMeals = {
+  body: "朝は家、昼は見本屋",
+  split: { mealEatenAts: ["2026-10-10T07:30", "2026-10-10T12:30"], thisMealIndex: 1 },
+};
+
+const shopItemMatchRequest = {
+  writtenText: "見本屋の見本丼",
+  item: "見本丼",
+  size: undefined,
+  menuItemNames: ["特製見本丼", "見本チーズ丼"],
+};
+
+const sameItem = { name: "特製見本丼", addedWords: "特製", changesContents: false };
+const otherItem = { name: "見本チーズ丼", addedWords: "チーズ", changesContents: true };
+
+const matchWith = async (items: readonly (typeof sameItem)[]) => {
+  const { client, requests } = stubAnthropicApi(async () =>
+    replyWithText(JSON.stringify({ items })),
+  );
+  const reply = await createAnthropicEstimationProvider(client, "account-1").matchShopItem(
+    shopItemMatchRequest,
+    neverEnds(),
+  );
+  return { reply, requests };
+};

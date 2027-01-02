@@ -34,5 +34,9 @@ export const foundAnswerSchema = z.object({
 
 export const searchAnswerSchema = z.discriminatedUnion("answer", [
   foundAnswerSchema,
-  z.object({ answer: z.enum(["choose_shop", "pending", "not_found", "failed"]) }),
+  z.object({
+    answer: z.literal("not_found"),
+    itemNames: z.array(z.string().min(1)).default([]),
+  }),
+  z.object({ answer: z.enum(["choose_shop", "pending", "failed"]) }),
 ]);

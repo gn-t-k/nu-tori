@@ -25,6 +25,7 @@ import type {
 import { toLlmAttemptFailure } from "../../../domain/to-llm-attempt-failure";
 import type { TokenUsage } from "../../../domain/token-usage";
 import { computeWrittenMealEatenAt } from "../compute-written-meal-eaten-at";
+import { findFailedCallUsage } from "../find-failed-call-usage";
 import { findShopDishes } from "../find-shop-dishes";
 import { isNonNegative } from "../is-non-negative";
 import { isPossibleInFood } from "../is-possible-in-food";
@@ -49,21 +50,27 @@ export const runEstimationAttempt = async (
       ? identifyWrittenMeals(deps.provider, { sentText: target.sentText, personalNotes }, signal)
       : identifyDishes(deps.provider, { photos, target, personalNotes }, signal),
     R.andThen(async ({ identified, writtenMealShapes }) => {
-      const identifiedDishes = identified.output.dishes;
-      const shopDishes = await findShopDishes(
-        deps.searchShopItem,
-        identifiedDishes,
+      const { found, matchShopItemsUsage } = await findShopDishes(
+        {
+          searchShopItem: deps.searchShopItem,
+          matchShopItem: (item) => deps.provider.matchShopItem(item, signal),
+        },
+        identified.output.dishes,
         toWrittenAboutDishes(target),
       );
-      const dishesToMatch = identifiedDishes.filter((_, index) => shopDishes[index] === undefined);
+      const remaining = leaveOutShopSetParts(found);
+      const dishesToMatch = remaining.flatMap(({ dish, shopDish }) =>
+        shopDish === undefined ? dish : [],
+      );
       return R.pipe(
         matchIngredients(
           deps.provider,
-          { ...identified, output: { dishes: dishesToMatch } },
+          { dishes: dishesToMatch },
+          { identifyDishes: identified.usage, matchShopItems: matchShopItemsUsage },
           signal,
         ),
         R.map(({ dishes: matchedDishes, usage }) => {
-          const dishes = fillWithMatchedDishes(shopDishes, matchedDishes);
+          const dishes = fillWithMatchedDishes(remaining, matchedDishes);
           return {
             usage,
             ...(writtenMealShapes === undefined
@@ -95,15 +102,28 @@ const toWrittenAboutDishes = (
         ? { text: name, correctedServings: correctedQuantity?.value }
         : undefined,
     )
-    .with({ type: "meal" }, { type: "ingredient" }, () => undefined)
+    .with({ type: "meal" }, ({ caption }) =>
+      caption === undefined ? undefined : { text: caption.body, correctedServings: undefined },
+    )
+    .with({ type: "ingredient" }, () => undefined)
     .exhaustive();
 
+type FoundShopDish = Awaited<ReturnType<typeof findShopDishes>>["found"][number];
+
+// セット・定食の公表値には、含まれる汁物や小鉢の分も入っている。公表値が引けなければ、分かれたまま推定する
+const leaveOutShopSetParts = (found: readonly FoundShopDish[]): readonly FoundShopDish[] => {
+  const asked = found.filter(({ dish }) => dish.shopItem !== undefined);
+  return asked.length > 0 && asked.every(({ shopDish }) => shopDish !== undefined)
+    ? found.filter(({ dish }) => dish.isPartOfShopSet !== true)
+    : found;
+};
+
 const fillWithMatchedDishes = (
-  shopDishes: readonly (EstimatedDish | undefined)[],
+  found: readonly FoundShopDish[],
   matchedDishes: readonly EstimatedDish[],
 ): EstimatedDish[] => {
-  const remaining = [...matchedDishes];
-  return shopDishes.flatMap((shopDish) => shopDish ?? remaining.shift() ?? []);
+  const unfilled = [...matchedDishes];
+  return found.flatMap(({ shopDish }) => shopDish ?? unfilled.shift() ?? []);
 };
 
 type Identified = {
@@ -122,7 +142,8 @@ const identifyDishes = (
     provider.identifyDishes(request, signal),
     R.mapError((error) =>
       toAttemptFailed(error, "identify_dishes", {
-        identifyDishes: usageOf(error),
+        identifyDishes: findFailedCallUsage(error),
+        matchShopItems: undefined,
         matchIngredients: undefined,
       }),
     ),
@@ -145,7 +166,8 @@ const identifyWrittenMeals = (
     provider.identifyWrittenMeals(toWrittenMealsRequest(sentText, personalNotes), signal),
     R.mapError((error) =>
       toAttemptFailed(error, "identify_dishes", {
-        identifyDishes: usageOf(error),
+        identifyDishes: findFailedCallUsage(error),
+        matchShopItems: undefined,
         matchIngredients: undefined,
       }),
     ),
@@ -172,7 +194,7 @@ const invalidIdentification = (usage: TokenUsage): EstimationAttemptFailedError 
     outcome: {
       result: "invalid_response",
       failedStage: "identify_dishes",
-      usage: { identifyDishes: usage, matchIngredients: undefined },
+      usage: { identifyDishes: usage, matchShopItems: undefined, matchIngredients: undefined },
     },
   });
 
@@ -227,20 +249,21 @@ const readPhotos = async (
 
 const matchIngredients = (
   provider: EstimationProvider,
-  identified: EstimationProviderReply<IdentifiedDishes>,
+  identified: IdentifiedDishes,
+  earlierUsage: Omit<EstimationAttemptUsage, "matchIngredients">,
   signal: AbortSignal,
 ): R.ResultAsync<
   { dishes: EstimatedDish[]; usage: EstimationAttemptUsage },
   EstimationAttemptFailedError
 > => {
-  const unlabeled = identified.output.dishes
+  const unlabeled = identified.dishes
     .flatMap(({ ingredients }) => ingredients)
     .filter(({ nutritionLabel }) => nutritionLabel === undefined);
   if (unlabeled.length === 0) {
     return Promise.resolve(
       R.succeed({
-        dishes: composeDishes(identified.output, []),
-        usage: { identifyDishes: identified.usage, matchIngredients: undefined },
+        dishes: composeDishes(identified, []),
+        usage: { ...earlierUsage, matchIngredients: undefined },
       }),
     );
   }
@@ -249,14 +272,14 @@ const matchIngredients = (
     provider.matchIngredients(request, signal),
     R.mapError((error) =>
       toAttemptFailed(error, "match_ingredients", {
-        identifyDishes: identified.usage,
-        matchIngredients: usageOf(error),
+        ...earlierUsage,
+        matchIngredients: findFailedCallUsage(error),
       }),
     ),
     R.andThen((matched) => {
-      const usage = { identifyDishes: identified.usage, matchIngredients: matched.usage };
+      const usage = { ...earlierUsage, matchIngredients: matched.usage };
       return isValidMatchedIngredients(request, matched.output)
-        ? R.succeed({ dishes: composeDishes(identified.output, matched.output.ingredients), usage })
+        ? R.succeed({ dishes: composeDishes(identified, matched.output.ingredients), usage })
         : R.fail(
             new EstimationAttemptFailedError({
               outcome: { result: "invalid_response", failedStage: "match_ingredients", usage },
@@ -336,15 +359,6 @@ const toAttemptFailed = (
   new EstimationAttemptFailedError({
     outcome: { ...toLlmAttemptFailure(error, error.cause), failedStage, usage },
   });
-
-const usageOf = (error: ProviderFailure): TokenUsage | undefined =>
-  error.name === "LlmCallInvalidResponseError"
-    ? {
-        type: "uncached",
-        inputTokens: error.usage.inputTokens,
-        outputTokens: error.usage.outputTokens,
-      }
-    : undefined;
 
 const isValidMatchedIngredients = (
   request: IngredientMatchRequest,

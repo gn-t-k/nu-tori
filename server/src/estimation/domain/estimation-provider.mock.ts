@@ -7,6 +7,7 @@ import type {
   IdentifiedWrittenMeals,
   IngredientMatchRequest,
   MatchedIngredients,
+  MatchedShopItem,
 } from "./estimation-provider";
 
 type IdentifyDishesRequest = Parameters<EstimationProvider["identifyDishes"]>[0];
@@ -19,6 +20,8 @@ type FakeReplies = {
   identifiedWrittenMeals:
     | IdentifiedWrittenMeals
     | ((request: IdentifyWrittenMealsRequest) => IdentifiedWrittenMeals);
+  matchedShopItem: MatchedShopItem;
+  matchShopItemUsage: TokenUsage;
   matchIngredients: (request: IngredientMatchRequest) => MatchedIngredients;
   matchIngredientsUsage: TokenUsage;
   replyAfter: Promise<void>;
@@ -47,6 +50,9 @@ export const mockEstimationProviderOk = (overrides?: Partial<FakeReplies>) => {
         usage: replies.identifyDishesUsage,
       });
     }),
+    matchShopItem: vi.fn<EstimationProvider["matchShopItem"]>(async () =>
+      R.succeed({ output: replies.matchedShopItem, usage: replies.matchShopItemUsage }),
+    ),
     matchIngredients: vi.fn<EstimationProvider["matchIngredients"]>(async (request) =>
       R.succeed({
         output: replies.matchIngredients(request),
@@ -76,6 +82,7 @@ export const mockEstimationProviderError = (
           output: identifyDefaultWrittenMeals(request),
           usage: defaultReplies.identifyDishesUsage,
         }),
+  matchShopItem: async () => R.fail(error),
   matchIngredients: async () => R.fail(error),
 });
 
@@ -176,6 +183,8 @@ const defaultReplies: FakeReplies = {
   identifiedDishes: identifyDefaultDishes,
   identifyDishesUsage: { type: "uncached", inputTokens: 1500, outputTokens: 400 },
   identifiedWrittenMeals: identifyDefaultWrittenMeals,
+  matchedShopItem: { itemName: undefined },
+  matchShopItemUsage: { type: "uncached", inputTokens: 900, outputTokens: 20 },
   matchIngredients: (request) => ({
     ingredients: request.ingredients.map(({ candidates }) => {
       const [first] = candidates;

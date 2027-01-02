@@ -9,7 +9,7 @@
 - `meal-captioned-split` 一度に送った写真が分かれた食事のどれにも同じ文を添えると、1つの送った文章に全部の食事がつながり、それぞれの推定に効く
 - `meal-picked` 撮っておいた写真の食事も同じく進む
 - `meal-written` 文章の食事（食事と読み分けた送った文章）が推定まで進む
-- `meal-shop-published` 文章に店の名前が書かれた料理が、外食サーバーの公表値で記録される。引けなければ推定になる
+- `meal-shop-published` 文章か、写真に添えた文に店の名前が書かれた料理が、外食サーバーの公表値で記録される。品の名前を略していても、店の品の1つに決まれば公表値になる。引けなければ推定になる
 - `meal-awaiting-subscription` 無料体験の終わったアカウントの食事が、サブスクリプションを待っているになる
 - `meal-estimation-retry` 推定に失敗すると自動でやり直し、それでもできなかった食事を、写真を送り直さずに手動でやり直せる
 - `meal-estimation-daily-limit` 1日の推定の回数の上限を超えた食事と料理は、翌日に推定される
@@ -57,6 +57,8 @@ Preconditions:
 - **推定の失敗の理由を読む。** `$D call "$run" meal GET /v1/e2e/meals/$m/last-estimation-attempt --e2e` を送る。鍵の無い回では `{"lastEndedAttempt":{"result":"provider_error","errorType":"authentication_error"}}`（Anthropic まで届いた）
 - **推定をやり直す。** 鍵の無い回で、`$m` が `failed`（`retry` が `available`）になってから、`$D push "$run" meal "[{\"type\":\"retry_meal_estimation\",\"mealId\":\"$m\"}]"` を送る。`applied` で、取りに行くと `$m` の最後の `meal_estimation_status` が `retry` `retrying` の `estimating`。続けてもう1回送っても `applied` で、状態は変わらない。`failed` に戻るのを待って送ることを合わせて3回くり返すと、3回目の `failed` に `retryableAt`（はじめのやり直しから10分後）が付く。その時刻の前に4回目を送ると、`rejected`（`retried_too_often`）で、同じ `meal_estimation_status` が届き直す。料理を足した（`create_dish`）あとは `retry` の無い `failed` になり、送っても推定は始まらない
 - **お店の公表値。** 開発用の設定（`USES_EATING_OUT` が `true`）で、手元の外食サーバーを `eating-out-server/` の `pnpm exec cf dev -- --port 8890` で一緒に立てると、`wrangler dev` のログのつなぎ `EATING_OUT` が `[connected]` になる。見本の店と品を手元の `CatalogDurableObject` の SQLite（`eating-out-server/.cloudflare/state/`）に入れ、「見本屋の見本丼 並盛」のように店と品を書いた文章を送る。推定できると、`dish` の名前が「見本丼 並盛（見本屋）」、単位が「食」で、`ingredient` が1つになり、`publishedBy` に店・品・表の URL が付く。`wrangler.log` の `route` `eating_out_search` の `result` が `found`
+  - 見本の店に「特製見本丼」だけを入れて「見本屋の見本丼」を送ると、`eating_out_search` の `result` が `not_found` のあと `found` になり、`dish` の名前が「特製見本丼（見本屋）」になる
+  - 写真の食事に「見本屋で」と文を添えて送っても、写った料理が見本の品の1つに決まれば、`publishedBy` が付く
   - 外食サーバーを止めてから同じ文章を送ると、`result` が `threw`（止まって答えないなら `timed_out`）になり、`publishedBy` の無い材料で `estimated` になる
 - **撮っておいた写真。** `entryMethod` を `picked` にして、食事と写真の控えを送る。同じく `estimating` に進む
 - **1つの文を、分かれた食事のどれにも添える。** `t=$($D uuid); now=$(date +%s)000; captioned() { echo "{\"type\":\"create_meal\",\"meal\":{\"id\":\"$1\",\"eatenAt\":$3,\"eatenAtUtcOffsetSeconds\":32400,\"sentAt\":$now,\"sentTimeZone\":\"Asia/Tokyo\",\"entryMethod\":\"picked\",\"photos\":[{\"id\":\"$2\"}]},\"sentText\":{\"id\":\"$t\",\"body\":\"$4\"}}"; }` として、`a=$($D uuid); b=$($D uuid); body=朝はご飯を半分残した。昼はゆで卵を1個のせた; $D push "$run" meal "[$(captioned $a $($D uuid) $((now-14400000)) $body),$(captioned $b $($D uuid) $((now-60000)) $body)]"` を送る。どちらも `applied` で、取りに行くと `$t` の `sent_text` が1つと、`classification` が `meal` の `sent_text_status` が届き、`$a` と `$b` の `meal` の `sentTextId` がどちらも `$t`
