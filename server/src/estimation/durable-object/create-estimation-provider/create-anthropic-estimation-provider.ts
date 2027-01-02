@@ -5,6 +5,7 @@ import { identifyDishes } from "./identify-dishes";
 import { identifyIngredient } from "./identify-ingredient";
 import { identifyWrittenMeals } from "./identify-written-meals";
 import { matchIngredients } from "./match-ingredients";
+import { matchShopItem } from "./match-shop-item";
 
 export const createAnthropicEstimationProvider = (
   client: Anthropic,
@@ -20,6 +21,7 @@ export const createAnthropicEstimationProvider = (
         : identifyDishes(client, await userId, { ...request, target, asksShopItem }, signal),
     identifyWrittenMeals: async (request, signal) =>
       identifyWrittenMeals(client, await userId, { ...request, asksShopItem }, signal),
+    matchShopItem: async (request, signal) => matchShopItem(client, await userId, request, signal),
     matchIngredients: async (request, signal) =>
       matchIngredients(client, await userId, request, signal),
   };

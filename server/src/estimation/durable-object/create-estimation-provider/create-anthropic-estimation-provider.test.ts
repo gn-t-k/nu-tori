@@ -3,12 +3,18 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import type {
   EstimationProvider,
   IngredientMatchRequest,
+  MealCaption,
   WrittenMealsRequest,
 } from "../../domain/estimation-provider";
 import { createAnthropicEstimationProvider } from "./create-anthropic-estimation-provider";
 import { replyWithError } from "./testing/reply-with-error";
 import { replyWithText } from "./testing/reply-with-text";
 import { stubAnthropicApi } from "./testing/stub-anthropic-api";
+
+const splitOfTwoMeals: MealCaption["split"] = {
+  mealEatenAts: ["2026-10-10T07:30", "2026-10-10T12:30"],
+  thisMealIndex: 0,
+};
 
 const hashOfAccount1 = "07e998012c1137decdf3efbbb1c3ee6d79b015638cbc197bdbcce1875de4faad";
 
@@ -824,11 +830,64 @@ describe("Anthropic の推定の提供元", () => {
         });
       });
 
-      test("お店の品を聞かないこと", async () => {
+      test("文が無いときと、1つの文をいくつかの食事に添えたときは、お店の品を聞かないこと", async () => {
         await provider.identifyDishes(
           { photos, target: { type: "meal", caption: undefined }, personalNotes: [] },
           neverEnds(),
         );
+        await provider.identifyDishes(
+          { photos, target: { type: "meal", caption: captionOfTwoMeals }, personalNotes: [] },
+          neverEnds(),
+        );
+
+        expect(requests).toHaveLength(2);
+        expect(JSON.stringify(requests.map(({ body }) => body))).not.toContain("shopItem");
+      });
+    });
+
+    describe("1つの食事の写真に文を添えたとき", () => {
+      let requests: ReturnType<typeof stubAnthropicApi>["requests"];
+      let provider: EstimationProvider;
+      beforeEach(() => {
+        const stub = stubAnthropicApi(async () =>
+          replyWithText(
+            JSON.stringify({
+              dishes: oyakodonReply.dishes.map((dish) => ({
+                ...dish,
+                shopItem,
+                isPartlyLeft: false,
+                shopSetName: null,
+              })),
+            }),
+          ),
+        );
+        requests = stub.requests;
+        provider = createAnthropicEstimationProvider(stub.client, "account-1", {
+          asksShopItem: true,
+        });
+      });
+
+      const identify = (split: MealCaption["split"]) =>
+        provider.identifyDishes(
+          {
+            photos,
+            target: {
+              type: "meal",
+              caption: { body: "見本屋の見本丼", split },
+            },
+            personalNotes: [],
+          },
+          neverEnds(),
+        );
+
+      test("店の品を付けて返すこと", async () => {
+        expect(await identify(undefined)).toBeSuccess((reply) => {
+          expect(reply.output.dishes.map(({ shopItem: found }) => found?.item)).toEqual(["見本丼"]);
+        });
+      });
+
+      test("いくつかの食事に添えた文なら、お店の品を聞かないこと", async () => {
+        await identify(splitOfTwoMeals);
 
         expect(JSON.stringify(requests[0]?.body)).not.toContain("shopItem");
       });
@@ -1058,6 +1117,57 @@ describe("Anthropic の推定の提供元", () => {
                   text: expect.stringMatching(
                     new RegExp(`${notesAsJson}\\n\\n送った日時: [^]*送った文章:\\n昼はうどん$`),
                   ),
+                },
+              ],
+            },
+          ],
+        },
+      });
+    });
+  });
+
+  describe("店の品の名前から選ぶ", () => {
+    test("当てはまる品が1つで、中身が変わらなければ、その品を返すこと", async () => {
+      const { reply } = await matchWith([sameItem]);
+
+      expect(reply).toBeSuccess(({ output }) => {
+        expect(output).toEqual({ itemName: "特製見本丼" });
+      });
+    });
+
+    test("使う人が書いた具の無い品は、当てはまる品に数えないこと", async () => {
+      const { reply } = await matchWith([sameItem, lackingItem]);
+
+      expect(reply).toBeSuccess(({ output }) => {
+        expect(output).toEqual({ itemName: "特製見本丼" });
+      });
+    });
+
+    test("2つ以上に当てはまるか、具やセットで中身が変わるか、当てはまる品が無ければ、決めないこと", async () => {
+      const replies = await Promise.all(
+        [[sameItem, otherItem], [otherItem], []].map(
+          async (items) => (await matchWith(items)).reply,
+        ),
+      );
+
+      expect(replies.map((reply) => (R.isSuccess(reply) ? reply.value.output : reply))).toEqual([
+        { itemName: undefined },
+        { itemName: undefined },
+        { itemName: undefined },
+      ]);
+    });
+
+    test("Haiku 5.5 に、書かれた文と品と、店の品の名前を渡すこと", async () => {
+      const { requests } = await matchWith([sameItem]);
+
+      expect(requests[0]).toMatchObject({
+        body: {
+          model: "claude-haiku-5-5",
+          messages: [
+            {
+              content: [
+                {
+                  text: expect.stringMatching(/- 特製見本丼\n- 見本チーズ丼\n[^]*見本屋の見本丼/u),
                 },
               ],
             },
@@ -1314,3 +1424,48 @@ const dishFrom = (
   name: string,
   onlyInCaption: { mealClue: string; eatenAtThisMeal: boolean } | null,
 ) => ({ name, quantity: 1, unit: "杯", ingredients: [chicken], onlyInCaption });
+
+const shopItem = { shop: "見本屋", item: "見本丼", size: null, servings: 1 };
+
+const captionOfTwoMeals = {
+  body: "朝は家、昼は見本屋",
+  split: { mealEatenAts: ["2026-10-10T07:30", "2026-10-10T12:30"], thisMealIndex: 1 },
+};
+
+const shopItemMatchRequest = {
+  writtenText: "見本屋の見本丼",
+  item: "見本丼",
+  size: undefined,
+  menuItemNames: ["特製見本丼", "見本チーズ丼"],
+};
+
+const sameItem = {
+  name: "特製見本丼",
+  addedWords: "特製",
+  missingWords: "",
+  changesContents: false,
+};
+const otherItem = {
+  name: "見本チーズ丼",
+  addedWords: "チーズ",
+  missingWords: "",
+  changesContents: true,
+};
+
+const lackingItem = {
+  name: "プレーン見本丼",
+  addedWords: "プレーン",
+  missingWords: "見本だれ",
+  changesContents: true,
+};
+
+const matchWith = async (items: readonly (typeof sameItem)[]) => {
+  const { client, requests } = stubAnthropicApi(async () =>
+    replyWithText(JSON.stringify({ items })),
+  );
+  const reply = await createAnthropicEstimationProvider(client, "account-1").matchShopItem(
+    shopItemMatchRequest,
+    neverEnds(),
+  );
+  return { reply, requests };
+};

@@ -13,6 +13,7 @@ import type { TokenUsage } from "../../../domain/token-usage";
 export const requestStructuredOutput = <TSchema extends z.ZodType>(
   client: Anthropic,
   call: {
+    model: "claude-sonnet-5" | "claude-haiku-5-5";
     system: string;
     content: Anthropic.ContentBlockParam[];
     schema: TSchema;
@@ -28,10 +29,9 @@ export const requestStructuredOutput = <TSchema extends z.ZodType>(
     catchAnthropicFailure(
       client.messages.create(
         {
-          // 仕様（#188）の指定
-          model: "claude-sonnet-5",
+          model: call.model,
           max_tokens: 8192,
-          // 思考は明示して切る（Sonnet 5 は省くと適応的な思考が動く）
+          // 思考は明示して切る（省くと適応的な思考が動く）
           thinking: { type: "disabled" },
           metadata: { user_id: call.userId },
           system: call.system,

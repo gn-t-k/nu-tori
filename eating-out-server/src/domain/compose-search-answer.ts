@@ -13,10 +13,17 @@ export const composeSearchAnswer = (
       ...composeFound({ items, omittedItems: rejectedItems }),
       match: matched,
     }))
-    .with({ result: "value_rejected" }, { result: "not_on_menu" }, ({ result }) => ({
+    .with({ result: "value_rejected" }, ({ result }) => ({
       answer: "not_found",
       reason: result,
       shop,
       retryAfterSeconds: null,
+    }))
+    .with({ result: "not_on_menu" }, ({ result }) => ({
+      answer: "not_found",
+      reason: result,
+      shop,
+      retryAfterSeconds: null,
+      itemNames: [...new Set([...menu.items, ...menu.rejectedSizes].map(({ name }) => name))],
     }))
     .exhaustive();

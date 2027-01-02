@@ -26,6 +26,7 @@ export const matchIngredients = (
     requestStructuredOutput(
       client,
       {
+        model: "claude-sonnet-5",
         system,
         content: [{ type: "text", text: describeIngredients(request) }],
         schema: matchedIngredientsSchema,

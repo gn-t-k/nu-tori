@@ -29,6 +29,7 @@ export const identifyWrittenMeals = async (
   const requested = await requestStructuredOutput(
     client,
     {
+      model: "claude-sonnet-5",
       system: asksShopItem ? `${system}\n\n${shopItemSection("文章")}` : system,
       content: [{ type: "text", text: toInstruction(request) }],
       schema: asksShopItem ? identifiedShopMealsSchema : identifiedWrittenMealsSchema,
