@@ -31,8 +31,8 @@ struct CacheStoreUpgradeTests {
             try await store.syncState()
                 == SyncState(
                     afterSequence: 42, hasCompletedInitialPull: true,
-                    readableKinds: [.aiUtterance], startedOn: "2026-09-22", awaitedHistory: nil,
-                    completeFrom: nil))
+                    readableKinds: [.aiUtterance], startedOn: "2026-09-22", readingVersion: 2,
+                    awaitedHistory: nil, completeFrom: nil))
     }
 
     private static func writeCacheStore(in directory: URL) throws {
