@@ -49,4 +49,9 @@ extension XCUIApplication {
                 })
         ).firstMatch
     }
+
+    @MainActor var lowestMealCard: XCUIElement? {
+        buttons.matching(identifier: "meal-card").allElementsBoundByIndex
+            .max { $0.frame.maxY < $1.frame.maxY }
+    }
 }

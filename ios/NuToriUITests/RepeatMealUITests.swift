@@ -32,10 +32,9 @@ final class RepeatMealUITests: XCTestCase {
         app.buttons["composer-send"].tap()
         XCTAssertTrue(waitUntil { self.mealCards.count == 2 })
         XCTAssertTrue(app.attachedUsualDish("トマト").waitForNonExistence(timeout: 5))
-        let lastLabel = try XCTUnwrap(
-            app.buttons.matching(identifier: "meal-card").allElementsBoundByIndex.last?.label)
-        XCTAssertTrue(Self.newestMeal.allSatisfy(lastLabel.contains))
-        XCTAssertNotEqual(lastLabel, originalLabel)
+        let lowestLabel = try XCTUnwrap(app.lowestMealCard?.label)
+        XCTAssertTrue(Self.newestMeal.allSatisfy(lowestLabel.contains))
+        XCTAssertNotEqual(lowestLabel, originalLabel)
         attachScreenshot(of: app, named: "同じものを記録した食事のカード")
     }
 

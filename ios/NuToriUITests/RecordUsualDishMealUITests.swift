@@ -31,8 +31,7 @@ final class RecordUsualDishMealUITests: XCTestCase {
         let recorded = app.mealCard(containingAll: ["プロテイン", "ミックスナッツ", "360 kcal"])
         XCTAssertTrue(recorded.waitForExistence(timeout: 5))
         XCTAssertTrue(waitUntilHittable(recorded))
-        let lastCard = app.buttons.matching(identifier: "meal-card").allElementsBoundByIndex.last
-        XCTAssertEqual(lastCard?.label, recorded.label)
+        XCTAssertEqual(app.lowestMealCard?.label, recorded.label)
         attachScreenshot(of: app, named: "いつもの料理から記録した食事のカード")
     }
 }

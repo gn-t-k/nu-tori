@@ -37,9 +37,9 @@ final class OpenGoalFromDaySummaryAndWeightScreenUITests: XCTestCase {
     }
 
     func test_体重の画面の目標から目標の画面を開き戻ると体重の画面に戻ること() {
-        let rows = app.buttons.matching(identifier: "weight-row")
-        XCTAssertTrue(rows.firstMatch.waitForExistence(timeout: 5))
-        rows.element(boundBy: rows.count - 1).tap()
+        let todayRow = app.element("weight-row", containing: "71.6 kg")
+        XCTAssertTrue(todayRow.waitForExistence(timeout: 5))
+        todayRow.tap()
         XCTAssertTrue(app.navigationBars["体重"].waitForExistence(timeout: 5))
         let goalLink = app.buttons["weight-goal-link"]
         XCTAssertTrue(app.scrollUntilExists(goalLink))
