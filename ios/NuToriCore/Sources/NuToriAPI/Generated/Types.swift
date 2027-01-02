@@ -69,6 +69,27 @@ internal protocol APIProtocol: Sendable {
     /// - Remark: HTTP `POST /v1/goal-setup/decisions`.
     /// - Remark: Generated from `#/paths//v1/goal-setup/decisions/post(decideGoal)`.
     func decideGoal(_ input: Operations.DecideGoal.Input) async throws -> Operations.DecideGoal.Output
+    /// きついときに選べるもの
+    ///
+    /// 今の減量・増量の目標で、今日から休めるか、ペースをゆるめられるかと、それぞれの1日の目安と期限を答える。選べるものが無いこともある。何も書かない
+    ///
+    /// - Remark: HTTP `POST /v1/goal-setup/ease-options`.
+    /// - Remark: Generated from `#/paths//v1/goal-setup/ease-options/post(offerGoalEase)`.
+    func offerGoalEase(_ input: Operations.OfferGoalEase.Input) async throws -> Operations.OfferGoalEase.Output
+    /// 目標を休む
+    ///
+    /// 今日から7日か14日、1日の目安を体重を保つ量にし、期限を同じ日数だけ延ばす。見せていた値が計算し直した値と違うか、もう休めないときは、始めずに選べるものを返す。同じ要求の ID の再送は、書かずに今の目標の記録を返す
+    ///
+    /// - Remark: HTTP `POST /v1/goal-setup/rests`.
+    /// - Remark: Generated from `#/paths//v1/goal-setup/rests/post(startGoalRest)`.
+    func startGoalRest(_ input: Operations.StartGoalRest.Input) async throws -> Operations.StartGoalRest.Output
+    /// 休みを終える
+    ///
+    /// 今日から休む前の1日の目安に戻し、期限を実際に休んだ日数だけの延びにする。もう終わった休みなら、書かずに今の目標の記録を返す
+    ///
+    /// - Remark: HTTP `POST /v1/goal-setup/rest-endings`.
+    /// - Remark: Generated from `#/paths//v1/goal-setup/rest-endings/post(endGoalRest)`.
+    func endGoalRest(_ input: Operations.EndGoalRest.Input) async throws -> Operations.EndGoalRest.Output
     /// 送った文章の見守る要求
     ///
     /// 応答を待つ送った文章があるあいだつなぐ。はじめに返事の ID、続けてできた分を流す。食事と読み分けた・返事を記録に書いた・回数切れ・作れなかったときは、その結果を送って閉じる。つなぐ前にそうなっていれば、結果だけを送って閉じる。端末が切れても、サーバーは返事を最後まで作って記録に書く。届け方の正本は同期で、途中の文は記録に残らない
@@ -251,6 +272,51 @@ extension APIProtocol {
         body: Operations.DecideGoal.Input.Body
     ) async throws -> Operations.DecideGoal.Output {
         try await decideGoal(Operations.DecideGoal.Input(
+            headers: headers,
+            body: body
+        ))
+    }
+    /// きついときに選べるもの
+    ///
+    /// 今の減量・増量の目標で、今日から休めるか、ペースをゆるめられるかと、それぞれの1日の目安と期限を答える。選べるものが無いこともある。何も書かない
+    ///
+    /// - Remark: HTTP `POST /v1/goal-setup/ease-options`.
+    /// - Remark: Generated from `#/paths//v1/goal-setup/ease-options/post(offerGoalEase)`.
+    internal func offerGoalEase(
+        headers: Operations.OfferGoalEase.Input.Headers = .init(),
+        body: Operations.OfferGoalEase.Input.Body
+    ) async throws -> Operations.OfferGoalEase.Output {
+        try await offerGoalEase(Operations.OfferGoalEase.Input(
+            headers: headers,
+            body: body
+        ))
+    }
+    /// 目標を休む
+    ///
+    /// 今日から7日か14日、1日の目安を体重を保つ量にし、期限を同じ日数だけ延ばす。見せていた値が計算し直した値と違うか、もう休めないときは、始めずに選べるものを返す。同じ要求の ID の再送は、書かずに今の目標の記録を返す
+    ///
+    /// - Remark: HTTP `POST /v1/goal-setup/rests`.
+    /// - Remark: Generated from `#/paths//v1/goal-setup/rests/post(startGoalRest)`.
+    internal func startGoalRest(
+        headers: Operations.StartGoalRest.Input.Headers = .init(),
+        body: Operations.StartGoalRest.Input.Body
+    ) async throws -> Operations.StartGoalRest.Output {
+        try await startGoalRest(Operations.StartGoalRest.Input(
+            headers: headers,
+            body: body
+        ))
+    }
+    /// 休みを終える
+    ///
+    /// 今日から休む前の1日の目安に戻し、期限を実際に休んだ日数だけの延びにする。もう終わった休みなら、書かずに今の目標の記録を返す
+    ///
+    /// - Remark: HTTP `POST /v1/goal-setup/rest-endings`.
+    /// - Remark: Generated from `#/paths//v1/goal-setup/rest-endings/post(endGoalRest)`.
+    internal func endGoalRest(
+        headers: Operations.EndGoalRest.Input.Headers = .init(),
+        body: Operations.EndGoalRest.Input.Body
+    ) async throws -> Operations.EndGoalRest.Output {
+        try await endGoalRest(Operations.EndGoalRest.Input(
             headers: headers,
             body: body
         ))
