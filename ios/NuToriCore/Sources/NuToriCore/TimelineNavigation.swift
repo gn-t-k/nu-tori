@@ -31,6 +31,11 @@ public struct TimelineNavigation: Equatable, Sendable {
             hideCameraNotice()
             guard snapshot.goalOverview != nil else { return [] }
             return push(.goalScreen(entry))
+        case .goalEaseRequested:
+            return push(.goalEase)
+        case .goalEaseEnded:
+            guard let index = path.firstIndex(of: .goalEase) else { return [] }
+            path.removeSubrange(index...)
         case .weeklyReviewRequested(let day, let entry):
             return push(.weeklyReview(monday: day.startOfWeek, entry: entry))
         case .weightScreenRequested(let day):
@@ -130,6 +135,7 @@ public struct TimelineNavigation: Equatable, Sendable {
         case meal(UUID)
         case dish(mealId: UUID, dishId: UUID)
         case goalScreen(ClientUsageEvent.GoalScreenEntry)
+        case goalEase
         case weeklyReview(monday: CalendarDay, entry: ClientUsageEvent.WeeklyReviewEntry)
         case dailyGuideCitation
     }
@@ -170,6 +176,8 @@ public struct TimelineNavigation: Equatable, Sendable {
         case paywallRequested(ClientUsageEvent.PaywallEntry)
         case goalSetupRequested(GoalSetupObservation.Entry)
         case goalScreenRequested(ClientUsageEvent.GoalScreenEntry)
+        case goalEaseRequested
+        case goalEaseEnded
         case weeklyReviewRequested(weekOf: CalendarDay, ClientUsageEvent.WeeklyReviewEntry)
         case weightScreenRequested(CalendarDay)
         case mealRequested(UUID)

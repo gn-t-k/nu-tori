@@ -11,6 +11,7 @@ struct GoalScreen: View {
     let recapTitle: (CalendarDay) -> String?
     let capture: (ClientUsageEvent) async -> Void
     let openGoalSetup: (GoalSetupObservation.Entry) -> Void
+    let openEase: () -> Void
     let openWeeklyReview: (CalendarDay) -> Void
     let openWeightScreen: () -> Void
 
@@ -71,11 +72,7 @@ struct GoalScreen: View {
             }
             .padding()
             .animation(reduceMotion ? nil : .default, value: goalSetupFlow.expandedPage)
-            .animation(reduceMotion ? nil : .default, value: ease.stage)
             .animation(reduceMotion ? nil : .default, value: overview.card)
-            .onChange(of: overview.ease) { _, easing in
-                if easing != .offered { ease.close() }
-            }
         }
     }
 
@@ -92,11 +89,10 @@ struct GoalScreen: View {
                     .accessibilityIdentifier("goal-switch-continuing-note")
             }
             .transition(.opacity)
-        } else if overview.ease == .offered, ease.stage != .closed {
-            GoalEaseCard(ease: ease)
-                .transition(.opacity)
         } else {
-            GoalOverviewCardView(card: overview.card, easing: overview.ease, ease: ease) { action in
+            GoalOverviewCardView(
+                card: overview.card, easing: overview.ease, ease: ease, openEase: openEase
+            ) { action in
                 openGoalSetup(Self.setupEntry(of: action))
             }
             .transition(.opacity)

@@ -1054,10 +1054,15 @@ struct TimelineScreen: View {
                 openGoalSetup: { entry in
                     Task { await openGoalSetupFlow(entry, .goalScreen) }
                 },
+                openEase: { send(.goalEaseRequested) },
                 openWeeklyReview: { monday in
                     send(.weeklyReviewRequested(weekOf: monday, .goalScreen))
                 },
                 openWeightScreen: { send(.weightScreenRequested(snapshot.today)) })
+        case .goalEase:
+            GoalEaseScreen(easing: snapshot.goalOverview?.ease, ease: goalEase) {
+                send(.goalEaseEnded)
+            }
         case .weeklyReview(let monday, let entry):
             WeeklyReviewScreen(
                 monday: monday, entry: entry, recap: snapshot.weekRecap(monday:),

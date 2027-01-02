@@ -23,10 +23,12 @@ final class EaseGoalOnGoalScreenUITests: XCTestCase {
         open.tap()
         let decide = app.buttons["goal-ease-decide"]
         XCTAssertTrue(decide.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.navigationBars["きついとき"].exists)
         XCTAssertTrue(app.buttons["goal-ease-rest-7"].isSelected)
-        attachScreenshot(of: app, named: "休むかゆるめるかを選ぶカード")
+        attachScreenshot(of: app, named: "きついときの画面")
 
         decide.tap()
+        XCTAssertTrue(app.navigationBars["目標"].waitForExistence(timeout: 5))
         let end = app.buttons["goal-rest-end"]
         XCTAssertTrue(end.waitForExistence(timeout: 5))
         XCTAssertEqual(app.staticTexts["goal-card-title"].label, "休みはあと 7 日")

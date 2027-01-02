@@ -5,6 +5,7 @@ struct GoalOverviewCardView: View {
     let card: GoalOverview.Card
     let easing: GoalOverview.Ease?
     let ease: GoalEaseInteraction
+    let openEase: () -> Void
     let act: (GoalOverview.Card.Action) -> Void
 
     var body: some View {
@@ -83,7 +84,7 @@ struct GoalOverviewCardView: View {
     }
 
     private var openEaseButton: some View {
-        Button(action: ease.open) {
+        Button(action: openEase) {
             HStack(spacing: 12) {
                 ViewThatFits(in: .horizontal) {
                     HStack(spacing: 12) {

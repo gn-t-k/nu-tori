@@ -7,7 +7,6 @@ struct GoalEaseCard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            header
             switch ease.stage {
             case .closed, .loading:
                 loading
@@ -36,24 +35,6 @@ struct GoalEaseCard: View {
     }
 
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-
-    private var header: some View {
-        HStack(alignment: .firstTextBaseline) {
-            Text("きついとき")
-                .font(.subheadline.weight(.semibold))
-            Spacer()
-            Button("閉じる", action: ease.close)
-                .font(.subheadline)
-                .frame(minHeight: 44)
-                .contentShape(Rectangle())
-                .disabled(isDeciding)
-                .accessibilityIdentifier("goal-ease-close")
-        }
-    }
-
-    private var isDeciding: Bool {
-        if case .deciding = ease.stage { true } else { false }
-    }
 
     private var loading: some View {
         HStack(spacing: 8) {

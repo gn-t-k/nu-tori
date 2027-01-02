@@ -15,7 +15,7 @@
 - `goal-screen` 左上の入口から目標の画面を開き、今のカード・推移のグラフ・週の振り返りへの入口が出る
 - `goal-next` 目標を達成した・期限を迎えた・維持に切り替わったあと、タイムラインに目標の知らせが出る。知らせのボタン（`goal-notice-action`）か、日のまとめの「次の目標を選ぶ」（`day-summary-next-goal`）で、目標の設定のカードをタイムラインに広げる
 - `goal-switch` 目標の画面で目標を切り替えると、目標の設定のカードを目標の画面にだけ広げる
-- `goal-ease` 達成と期限の前の減量・増量で、目標の画面のカードの「きついとき」から、1週間休む・2週間休む・ペースをゆるめるを選んで決める。選ぶと1日の目安と期限の行が替わる
+- `goal-ease` 達成と期限の前の減量・増量で、目標の画面のカードの「きついとき」で開く画面から、1週間休む・2週間休む・ペースをゆるめるを選んで決める。選ぶと1日の目安と期限の行が替わる
 - `goal-rest` 休み中は、目標の画面のカード・1日の目安・左上の入口が休みの表示になる。「休みを終える」で、その日から元の目標に戻る
 - `goal-citation` 目標の画面から1日の目安の出典の画面に潜り、戻ると目標の画面に戻る
 
@@ -28,7 +28,7 @@
 - 週の振り返りのカードの下の評価のお願い（`app-store-rating-guide`）の「App Store を開く」（`app-store-rating-guide-open`）を押す
 - タイムラインの左上の目標（`goal-link`）を押す。日のまとめの目標の行、体重の画面の目標、1日の目安の変更の知らせの「目標」（`daily-guide-change-open-goal`）からも開く
 - 目標の画面の「目標を切り替える」（`goal-switch`）を押す
-- 目標の画面のカードのいちばん下の「きついとき」（`goal-ease-open`）を押し、選ぶもの（`goal-ease-rest-7`・`goal-ease-rest-14`・`goal-ease-slower-pace`）を押して、`goal-ease-decide` で決める
+- 目標の画面のカードのいちばん下の「きついとき」（`goal-ease-open`）を押して開いた画面で、選ぶもの（`goal-ease-rest-7`・`goal-ease-rest-14`・`goal-ease-slower-pace`）を押して、`goal-ease-decide` で決める
 - 休み中の目標の画面のカードの「休みを終える」（`goal-rest-end`）を押し、ダイアログの「休みを終える」を押す
 - 週の振り返りの上の矢印（`weekly-review-previous-week`・`weekly-review-next-week`）を押す
 - 目標の画面の「1日の目安の出典 ›」（`daily-guide-citation-link`）を押す

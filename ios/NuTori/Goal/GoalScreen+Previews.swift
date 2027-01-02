@@ -10,7 +10,8 @@
                 overview: sample.overview, entry: .goalLink, goalSetupFlow: .notStarted,
                 ease: .sample(), timeZone: DeviceClock.live.timeZone,
                 recapTitle: { _ in "9月14日〜20日" },
-                capture: { _ in }, openGoalSetup: { _ in }, openWeeklyReview: { _ in },
+                capture: { _ in }, openGoalSetup: { _ in }, openEase: {},
+                openWeeklyReview: { _ in },
                 openWeightScreen: {})
         }
     }

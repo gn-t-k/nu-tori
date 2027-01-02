@@ -327,6 +327,22 @@ struct GoalEaseFlowTests {
     @MainActor
     @Suite("目標の設定の流れと")
     struct Exclusive {
+        @Test("決められないまま画面を離れて開き直すと、選べるものを取り直すこと")
+        func reloadsWhenReopened() async throws {
+            let harness = await GoalEaseFlowTests.opened(["rests": [.offline]])
+            harness.flow.select(.rest(days: 14))
+            await harness.flow.decide()
+
+            await harness.session.openEase()
+
+            guard case .choosing(let offer) = harness.flow.stage else {
+                Issue.record("選ぶところから始まっていない: \(harness.flow.stage)")
+                return
+            }
+            #expect(offer.selected.id == .rest(days: 7))
+            #expect(try harness.sentBodies("ease-options").count == 2)
+        }
+
         @Test("きついときの流れを開くと目標の設定を閉じ、目標の設定を開くときついときの流れを閉じること")
         func opensOnlyOne() async {
             let harness = GoalEaseFlowHarness(answers: [

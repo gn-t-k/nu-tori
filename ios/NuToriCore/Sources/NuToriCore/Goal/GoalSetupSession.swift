@@ -37,6 +37,7 @@ public final class GoalSetupSession {
     public func openEase() async {
         guard !isOpening, flow?.decision != .deciding else { return }
         flow?.close()
+        ease.close()
         await ease.open()
     }
 
