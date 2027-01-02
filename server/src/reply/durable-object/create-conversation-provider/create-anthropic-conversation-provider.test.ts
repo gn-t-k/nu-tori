@@ -629,6 +629,7 @@ describe("Anthropic の読み分けと返事の提供元", () => {
                 expect.objectContaining({ name: "read_weight_history", strict: true }),
                 expect.objectContaining({ name: "find_foods", strict: false }),
                 expect.objectContaining({ name: "compare_with_remaining", strict: false }),
+                expect.objectContaining({ name: "read_guide", strict: false }),
                 expect.objectContaining({ name: "view_photos", strict: false }),
               ],
               metadata: { user_id: hashOfAccount1 },
@@ -1157,6 +1158,23 @@ describe("Anthropic の読み分けと返事の提供元", () => {
               {},
             ),
           ).toMatchObject({ messages: [{}, {}, { content: [{ is_error: true }] }] });
+        });
+      });
+
+      describe("体づくりの手引きを読むとき", () => {
+        test("AI の選んだ手引きを読み、その中身を返すこと", async () => {
+          const readGuide = vi.fn<ReplyLookups["readGuide"]>(() => "増量の手引き");
+
+          expect(
+            await readResultOf("read_guide", { topic: "bulk_pace" }, { readGuide }),
+          ).toMatchObject({ messages: [{}, {}, { content: [{ content: "増量の手引き" }] }] });
+          expect(readGuide.mock.calls).toEqual([["bulk_pace"]]);
+        });
+
+        test("無い手引きなら、読まずに誤りを返すこと", async () => {
+          expect(await readResultOf("read_guide", { topic: "supplements" }, {})).toMatchObject({
+            messages: [{}, {}, { content: [{ is_error: true }] }],
+          });
         });
       });
 
@@ -1709,6 +1727,7 @@ const noLookups: ReplyLookups = {
   readWeightHistory: failLookingUp,
   findFoods: failLookingUp,
   compareWithRemaining: failLookingUp,
+  readGuide: failLookingUp,
   viewPhotos: failLookingUp,
   findShopItems: undefined,
 };

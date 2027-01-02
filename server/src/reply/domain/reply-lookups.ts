@@ -7,6 +7,7 @@ import type {
 import type { ComparedFood, FoodToCompare } from "./compare-with-remaining";
 import type { FoundShopItems } from "./find-shop-items";
 import type { ShopMenuQuery } from "./list-shop-menu";
+import type { ReplyGuideTopic } from "./reply-guides";
 import type { PhotosQuery } from "./view-photos";
 import type { MealSearchQuery, MealSearchResult } from "../../meal/domain/search-meals";
 import type { IntakeSummary, IntakeSummaryQuery } from "../../meal/domain/summarize-intake";
@@ -25,6 +26,7 @@ export type ReplyLookups = {
     nutrients: readonly SummarizedNutrientName[];
   }) => FoundFoods[];
   compareWithRemaining: (foods: readonly FoodToCompare[]) => ComparedFood[];
+  readGuide: (topic: ReplyGuideTopic) => string;
   viewPhotos: (query: PhotosQuery) => Promise<ArrayBuffer[]>;
   findShopItems: ((query: ShopMenuQuery) => Promise<FoundShopItems>) | undefined;
 };

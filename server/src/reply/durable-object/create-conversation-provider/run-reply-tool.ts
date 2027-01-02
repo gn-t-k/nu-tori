@@ -11,6 +11,7 @@ import { renderMealSearchResult } from "../../domain/render-meal-search-result";
 import { renderWeightHistory } from "../../domain/render-weight-history";
 import { renderNutrientSummary } from "../../domain/render-nutrient-summary";
 import { renderComparedFoods, renderShopItems } from "../../domain/render-shop-items";
+import { replyGuides, replyGuideTopics } from "../../domain/reply-guides";
 import type { ReplyLookups } from "../../domain/reply-lookups";
 import { maximumViewedPhotos } from "../../domain/view-photos";
 import { toPhotoBlocks } from "./to-photo-blocks";
@@ -210,6 +211,13 @@ const alwaysOfferedTools = [
     }),
     lookUp: ({ compareWithRemaining }, { foods }) =>
       renderComparedFoods(compareWithRemaining(foods)),
+  }),
+  defineReplyTool({
+    name: "read_guide",
+    strict: false,
+    description: `体づくりの手引きを読む。下のことを尋ねられたら、答える前に使う。\n${replyGuideTopics.map((topic) => `- ${topic}: ${replyGuides[topic].whenToRead}`).join("\n")}`,
+    input: z.object({ topic: z.enum(replyGuideTopics).describe("読む手引き。尋ねられたことに合う1つだけ") }),
+    lookUp: ({ readGuide }, { topic }) => readGuide(topic),
   }),
   defineReplyTool({
     name: "view_photos",
