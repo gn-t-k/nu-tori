@@ -45,6 +45,7 @@ export type UsageEvent =
       name: "estimation_attempt_ended";
       result: EstimationAttemptOutcome["result"];
       identifyDishesUsage: TokenUsage | undefined;
+      matchShopItemsUsage: TokenUsage | undefined;
       matchIngredientsUsage: TokenUsage | undefined;
     }
   | {

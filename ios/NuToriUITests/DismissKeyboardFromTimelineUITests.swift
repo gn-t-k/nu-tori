@@ -38,10 +38,7 @@ final class DismissKeyboardFromTimelineUITests: XCTestCase {
     }
 
     func test_タイムラインの押せないところを押すとキーボードが下がること() {
-        let daySections = app.otherElements.matching(
-            NSPredicate(format: "identifier BEGINSWITH 'day-section-'"))
-        XCTAssertTrue(daySections.firstMatch.waitForExistence(timeout: 5))
-        let dayHeading = daySections.element(boundBy: daySections.count - 1).staticTexts.firstMatch
+        let dayHeading = app.otherElements["day-section-2026-10-05"].staticTexts.firstMatch
         XCTAssertTrue(dayHeading.waitForExistence(timeout: 5))
         dayHeading.tap()
         XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 5))
@@ -49,9 +46,9 @@ final class DismissKeyboardFromTimelineUITests: XCTestCase {
     }
 
     func test_キーボードが出ているあいだに体重の行を押すと体重の画面へ潜ること() {
-        let rows = app.buttons.matching(identifier: "weight-row")
-        XCTAssertTrue(rows.firstMatch.waitForExistence(timeout: 5))
-        rows.element(boundBy: rows.count - 1).tap()
+        let todayRow = app.element("weight-row", containing: "72.4 kg")
+        XCTAssertTrue(todayRow.waitForExistence(timeout: 5))
+        todayRow.tap()
         XCTAssertTrue(app.descendants(matching: .any)["weight-screen"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 5))
         attachScreenshot(of: app, named: "キーボードが出ているあいだに開いた体重の画面")

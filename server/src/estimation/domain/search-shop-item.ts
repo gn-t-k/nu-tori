@@ -1,7 +1,12 @@
 import type { NutrientName } from "../../domain/food-composition/nutrient-name";
 
-// 引けなかったわけは区別せず undefined で返し、投げない。どのわけでも、推定をそのまま続けるため
-export type SearchShopItem = (query: ShopItemQuery) => Promise<FoundShopItems | undefined>;
+// 引けなかったときも投げない。どのわけでも、推定をそのまま続けるため
+export type SearchShopItem = (query: ShopItemQuery) => Promise<ShopItemSearchResult>;
+
+export type ShopItemSearchResult =
+  | { type: "found"; found: FoundShopItems }
+  | { type: "not_on_menu"; menuItemNames: readonly string[] }
+  | { type: "unavailable" };
 
 export type ShopItemQuery = { shop: string; item: string };
 

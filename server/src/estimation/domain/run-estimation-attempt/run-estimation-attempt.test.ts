@@ -9,6 +9,7 @@ import type { EstimationProvider, IdentifiedDishes } from "../estimation-provide
 import { mockEstimationProviderError, mockEstimationProviderOk } from "../estimation-provider.mock";
 import type { SearchShopItem } from "../search-shop-item";
 import { mockSearchShopItemError, mockSearchShopItemOk } from "../search-shop-item.mock";
+import { createFoundShopItems } from "../testing/create-found-shop-items";
 import { computeNutrientTotal } from "../../../ingredient/domain/compute-nutrient-total";
 import { runEstimationAttempt } from "./index";
 
@@ -46,6 +47,8 @@ const bowlOfShop: IdentifiedDishes["dishes"][number] = {
   ],
   shopItem: { shop: "見本屋", item: "見本丼", size: "並盛", servings: 1 },
 };
+
+const setOfShop = { shop: "見本屋", item: "見本丼セット", size: undefined, servings: 1 };
 
 const bread: IdentifiedDishes["dishes"][number] = {
   name: "トースト",
@@ -1202,6 +1205,91 @@ describe("推定の試み", () => {
           usage: { matchIngredients: undefined },
         });
         expect(provider.matchIngredients).not.toHaveBeenCalled();
+      });
+    });
+  });
+
+  describe("写真に店の名前を書いた文を添えた食事のとき", () => {
+    let captionedMeal: Pick<BegunEstimationAttempt, "photoIds" | "target" | "personalNotes">;
+    let provider: ReturnType<typeof mockEstimationProviderOk>;
+    beforeEach(() => {
+      captionedMeal = {
+        photoIds: [generateRecordId()],
+        personalNotes: [],
+        target: {
+          type: "meal",
+          caption: { body: "見本屋の見本丼セット", split: undefined },
+        },
+      };
+      provider = mockEstimationProviderOk({
+        identifiedDishes: {
+          dishes: [
+            bread,
+            { ...bowlOfShop, name: "見本丼", shopItem: setOfShop },
+            { ...udon, includedInShopItem: setOfShop.item },
+          ],
+        },
+      });
+    });
+
+    describe("公表値が引けたとき", () => {
+      beforeEach(() => {
+        searchShopItem = mockSearchShopItemOk();
+      });
+
+      test("公表値に含まれるセットの料理を除き、ほかの料理は推定すること", async () => {
+        expect(
+          await runEstimationAttempt({ archive, provider, searchShopItem }, captionedMeal),
+        ).toMatchObject({
+          result: "succeeded",
+          dishes: [{ name: "トースト" }, { name: "見本丼 並盛（見本屋）" }],
+        });
+      });
+    });
+
+    describe("セットの公表値だけが引けなかったとき", () => {
+      beforeEach(() => {
+        searchShopItem = async ({ item }) =>
+          item === "見本丼セット"
+            ? { type: "unavailable" }
+            : { type: "found", found: createFoundShopItems() };
+        provider = mockEstimationProviderOk({
+          identifiedDishes: {
+            dishes: [
+              { ...bread, shopItem: setOfShop },
+              { ...udon, includedInShopItem: setOfShop.item },
+              bowlOfShop,
+            ],
+          },
+        });
+      });
+
+      test("ほかの品が引けても、セットの料理を分けて推定すること", async () => {
+        expect(
+          await runEstimationAttempt({ archive, provider, searchShopItem }, captionedMeal),
+        ).toMatchObject({
+          dishes: [{ name: "トースト" }, { name: "かけうどん" }, { name: "見本丼 並盛（見本屋）" }],
+        });
+      });
+    });
+
+    test("公表値が引けなければ、セットの料理も分けて推定すること", async () => {
+      expect(
+        await runEstimationAttempt({ archive, provider, searchShopItem }, captionedMeal),
+      ).toMatchObject({
+        result: "succeeded",
+        dishes: [{ name: "トースト" }, { name: "見本丼" }, { name: "かけうどん" }],
+      });
+    });
+
+    test("店の品の名前を選ばせたら、その使用量を分けて返すこと", async () => {
+      searchShopItem = async () => ({ type: "not_on_menu", menuItemNames: ["特製見本丼"] });
+
+      expect(
+        await runEstimationAttempt({ archive, provider, searchShopItem }, captionedMeal),
+      ).toMatchObject({
+        result: "succeeded",
+        usage: { matchShopItems: { type: "uncached", inputTokens: 900, outputTokens: 20 } },
       });
     });
   });

@@ -27,6 +27,13 @@ export type EstimationProvider = {
     EstimationProviderReply<IdentifiedWrittenMeals>,
     LlmCallError | LlmCallBadRequestError | LlmCallTimedOutError | LlmCallInvalidResponseError
   >;
+  matchShopItem: (
+    request: ShopItemMatchRequest,
+    signal: AbortSignal,
+  ) => R.ResultAsync<
+    EstimationProviderReply<MatchedShopItem>,
+    LlmCallError | LlmCallBadRequestError | LlmCallTimedOutError | LlmCallInvalidResponseError
+  >;
   matchIngredients: (
     request: IngredientMatchRequest,
     signal: AbortSignal,
@@ -82,6 +89,8 @@ export type IdentifiedDish = {
   unit: string;
   ingredients: readonly IdentifiedIngredient[];
   shopItem?: IdentifiedShopItem | undefined;
+  // この料理を含むセット・定食を shopItem に持つ、同じ食事の料理の item
+  includedInShopItem?: string | undefined;
 };
 
 export type IdentifiedShopItem = {
@@ -105,6 +114,16 @@ export type IdentifiedIngredient = {
       }
     | undefined;
 };
+
+export type ShopItemMatchRequest = {
+  writtenText: string;
+  item: string;
+  size: string | undefined;
+  menuItemNames: readonly string[];
+};
+
+// itemName の undefined は、どの品か1つに決まらないこと
+export type MatchedShopItem = { itemName: string | undefined };
 
 export type IngredientMatchRequest = {
   ingredients: readonly {

@@ -124,12 +124,13 @@ describe("外食サーバーの検索", () => {
       expect(answers).toEqual([rejected, rejected]);
     });
 
-    test("表に無い品には not_on_menu を返すこと", async () => {
+    test("表に無い品には、値を落とした品も含む店の品の名前を添えて、not_on_menu を返すこと", async () => {
       expect(await search("テスト食堂", "見本ラーメン")).toEqual({
         answer: "not_found",
         reason: "not_on_menu",
         shop: "テスト食堂",
         retryAfterSeconds: null,
+        itemNames: ["見本丼", "見本カレー", "見本うどん"],
       });
     });
 

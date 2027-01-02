@@ -5,12 +5,13 @@ import { createShopItemSize } from "../testing/create-shop-item-size";
 import { selectPublishedSize } from "./select-published-size";
 
 const selectSizeOf = (
-  asked: { item?: string; size?: string; mentionsTakeout?: boolean },
+  asked: { item?: string; writtenItem?: string; size?: string; mentionsTakeout?: boolean },
   found: Partial<FoundShopItems>,
 ): string | undefined =>
   selectPublishedSize(
     {
       item: asked.item ?? "見本丼",
+      writtenItem: asked.writtenItem ?? asked.item ?? "見本丼",
       size: asked.size,
       mentionsTakeout: asked.mentionsTakeout ?? false,
     },
@@ -29,7 +30,12 @@ const selectSectionOf = (
   found: Partial<FoundShopItems>,
 ): string | undefined => {
   const published = selectPublishedSize(
-    { item: "見本丼", size: asked.size, mentionsTakeout: asked.mentionsTakeout ?? false },
+    {
+      item: "見本丼",
+      writtenItem: "見本丼",
+      size: asked.size,
+      mentionsTakeout: asked.mentionsTakeout ?? false,
+    },
     createFoundShopItems(found),
   );
   return published && (published.publication.section ?? "店内");
@@ -44,7 +50,7 @@ describe("公表値を使う大きさを1つに決める", () => {
     test("大きさの区別が無い品なら、大きさを持たずに使うこと", () => {
       expect(
         selectPublishedSize(
-          { item: "見本丼", size: undefined, mentionsTakeout: false },
+          { item: "見本丼", writtenItem: "見本丼", size: undefined, mentionsTakeout: false },
           createFoundShopItems({
             items: [createItem([], { sizes: [createShopItemSize({ size: undefined })] })],
           }),
@@ -73,6 +79,16 @@ describe("公表値を使う大きさを1つに決める", () => {
           selectSizeOf({ size: "並盛" }, { items: [createItem(["並盛"], { name })] }),
         ),
       ).toEqual([undefined, undefined, undefined]);
+    });
+
+    test("一覧から選び直した品でも、使う人の言葉にその中身が無ければ使わないこと", () => {
+      const name = "見本丼（お子様用）";
+
+      expect(
+        ["見本丼", "お子様用の見本丼"].map((writtenItem) =>
+          selectSizeOf({ item: name, writtenItem }, { items: [createItem(["並盛"], { name })] }),
+        ),
+      ).toEqual([undefined, "並盛"]);
     });
 
     test("大きさが書かれず、ふつうの大きさがあっても使わないこと", () => {

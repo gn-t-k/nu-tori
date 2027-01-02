@@ -57,6 +57,8 @@ const toCapturedEvent = (accountId: string, event: UsageEvent) => {
         result: ended.result,
         identify_dishes_input_tokens: ended.identifyDishesUsage?.inputTokens,
         identify_dishes_output_tokens: ended.identifyDishesUsage?.outputTokens,
+        match_shop_items_input_tokens: ended.matchShopItemsUsage?.inputTokens,
+        match_shop_items_output_tokens: ended.matchShopItemsUsage?.outputTokens,
         match_ingredients_input_tokens: ended.matchIngredientsUsage?.inputTokens,
         match_ingredients_output_tokens: ended.matchIngredientsUsage?.outputTokens,
       },

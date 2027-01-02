@@ -39,6 +39,7 @@ export const recordEstimationAttemptOutcome = (
       name: "estimation_attempt_ended",
       result: outcome.result,
       identifyDishesUsage: outcome.usage.identifyDishes,
+      matchShopItemsUsage: outcome.usage.matchShopItems,
       matchIngredientsUsage: outcome.usage.matchIngredients,
     };
     if (target === undefined) {
