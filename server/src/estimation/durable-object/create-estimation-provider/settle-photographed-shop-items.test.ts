@@ -69,4 +69,42 @@ describe("写真の料理の、店の品とセットに含まれる料理を決�
 
     expect(settle([bowl, soup])).toEqual(["見本丼", undefined]);
   });
+
+  test("主な料理が2つのセットでも、公表値は1回だけ使うこと", () => {
+    const secondMain = createDish("見本焼き", { shopItem: createShopItem("見本揚げ定食") });
+
+    expect(settlePhotographedShopItems([main, secondMain])).toMatchObject([
+      { shopItem: { item: "見本揚げ定食" }, includedInShopItem: undefined },
+      { shopItem: null, includedInShopItem: "見本揚げ定食" },
+    ]);
+  });
+
+  test("同じ単品が2つあれば、どちらも店の品として扱うこと", () => {
+    expect(settlePhotographedShopItems([coffee, coffee])).toMatchObject([
+      { shopItem: { item: "コーヒー" } },
+      { shopItem: { item: "コーヒー" } },
+    ]);
+  });
+
+  test("どの品のものか分からない料理を一部だけ残していれば、どの公表値も使わないこと", () => {
+    expect(settle([main, { ...rice, shopSetName: null, isPartlyLeft: true }, coffee])).toEqual([
+      undefined,
+      undefined,
+      undefined,
+    ]);
+  });
+
+  test("モーニングはセットとし、クランチの付く単品はセットとしないこと", () => {
+    const toast = createDish("トースト", { shopItem: createShopItem("見本モーニング") });
+    const egg = createDish("ゆで卵", { shopSetName: "見本モーニング" });
+    const burger = createDish("バーガー", { shopItem: createShopItem("クランチバーガー") });
+    const potato = createDish("ポテト", { shopSetName: "クランチバーガー" });
+
+    expect(settle([toast, egg, burger, potato])).toEqual([
+      "見本モーニング",
+      "見本モーニング",
+      "クランチバーガー",
+      undefined,
+    ]);
+  });
 });

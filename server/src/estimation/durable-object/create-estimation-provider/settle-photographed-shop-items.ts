@@ -16,7 +16,7 @@ export type SettledShopDish = z.output<typeof identifiedShopDishSchema> & {
 export const settlePhotographedShopItems = (
   dishes: readonly PhotographedShopDish[],
 ): SettledShopDish[] => {
-  const askedItems = dishes.flatMap(({ shopItem }) => shopItem?.item ?? []);
+  const askedItems = dishes.map(({ shopItem }) => shopItem?.item);
   const hasUnknownSet = dishes.some((dish) => {
     const setName = findSetName(dish);
     return setName !== undefined && !askedItems.includes(setName);
@@ -24,13 +24,18 @@ export const settlePhotographedShopItems = (
   const partlyLeftItems = dishes
     .filter(({ isPartlyLeft }) => isPartlyLeft)
     .map((dish) => dish.shopItem?.item ?? findSetName(dish));
-  const isUsable = (item: string | undefined): boolean =>
-    item !== undefined && !hasUnknownSet && !partlyLeftItems.includes(item);
-  return dishes.map((dish) => {
-    const setName = findSetName(dish);
+  const canUseShopItems = !hasUnknownSet && !partlyLeftItems.includes(undefined);
+  const isUsable = (item: string): boolean => canUseShopItems && !partlyLeftItems.includes(item);
+  return dishes.map((dish, index) => {
+    const item = dish.shopItem?.item;
+    const setName =
+      item !== undefined && namesSetMeal(item) && askedItems.indexOf(item) < index
+        ? item
+        : findSetName(dish);
     return {
       ...dish,
-      shopItem: isUsable(dish.shopItem?.item) ? dish.shopItem : null,
+      shopItem:
+        item !== undefined && setName === undefined && isUsable(item) ? dish.shopItem : null,
       includedInShopItem:
         setName !== undefined && isUsable(setName) && namesSetMeal(setName) ? setName : undefined,
     };

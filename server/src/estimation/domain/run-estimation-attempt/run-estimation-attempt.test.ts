@@ -1218,7 +1218,7 @@ describe("推定の試み", () => {
         personalNotes: [],
         target: {
           type: "meal",
-          caption: { body: "見本屋の見本丼セット", isForOneMeal: true, split: undefined },
+          caption: { body: "見本屋の見本丼セット", split: undefined },
         },
       };
       provider = mockEstimationProviderOk({

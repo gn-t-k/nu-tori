@@ -1,2 +1,4 @@
 export const namesSetMeal = (item: string): boolean =>
-  /定食|セット|膳|ランチ|弁|プレート/u.test(item.normalize("NFKC"));
+  /定食|セット|膳|弁当|プレート|モーニング|コンボ|(?<!ク)ランチ|(?<!オート)ミール/u.test(
+    item.normalize("NFKC"),
+  );

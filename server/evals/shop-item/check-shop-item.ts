@@ -1,6 +1,7 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { R } from "@praha/byethrow";
 import type { MealCaption } from "../../src/estimation/domain/estimation-provider";
+import { sharesWords } from "../../src/estimation/domain/find-shop-dishes/shares-words";
 import { identifyDishes } from "../../src/estimation/durable-object/create-estimation-provider/identify-dishes";
 import { matchShopItem } from "../../src/estimation/durable-object/create-estimation-provider/match-shop-item";
 import { describeLlmCallFailure } from "../describe-llm-call-failure";
@@ -79,33 +80,32 @@ const photoCases: readonly {
   hasSetParts?: boolean;
 }[] = [
   {
-    caption: { body: "見本食堂で", isForOneMeal: true, split: undefined },
+    caption: { body: "見本食堂で", split: undefined },
     bowlServings: 1,
     hasSetParts: false,
   },
   {
-    caption: { body: "見本食堂の親子丼定食、半分残した", isForOneMeal: true, split: undefined },
+    caption: { body: "見本食堂の親子丼定食、半分残した", split: undefined },
     bowlServings: 0.5,
     hasSetParts: true,
   },
   {
-    caption: { body: "見本食堂。ご飯だけ半分残した", isForOneMeal: true, split: undefined },
+    caption: { body: "見本食堂。ご飯だけ半分残した", split: undefined },
     bowlServings: undefined,
   },
   {
     caption: {
       body: "見本食堂の親子丼定食。味噌汁だけ残した",
-      isForOneMeal: true,
       split: undefined,
     },
     bowlServings: undefined,
   },
   {
-    caption: { body: "いただきます", isForOneMeal: true, split: undefined },
+    caption: { body: "いただきます", split: undefined },
     bowlServings: undefined,
   },
   {
-    caption: { body: "見本食堂の親子丼、おいしかった", isForOneMeal: true, split: undefined },
+    caption: { body: "見本食堂の親子丼、おいしかった", split: undefined },
     bowlServings: 1,
     hasSetParts: false,
   },
@@ -124,7 +124,9 @@ const matchResults = matchCases.flatMap(({ decided, size, ...asked }) =>
   Array.from({ length: runs }, async () => {
     const reply = await matchShopItem(client, userId, { ...asked, size, menuItemNames }, signal);
     if (R.isFailure(reply)) return describeLlmCallFailure(reply.error);
-    const { itemName } = reply.value.output;
+    const { itemName: answered } = reply.value.output;
+    const itemName =
+      answered !== undefined && sharesWords(asked.item, answered) ? answered : undefined;
     return itemName === decided
       ? undefined
       : `「${asked.writtenText}」で ${decided ?? "決めない"} のはずが ${itemName ?? "決めない"}`;

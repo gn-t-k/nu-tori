@@ -13,6 +13,7 @@ import { findFailedCallUsage } from "../find-failed-call-usage";
 import { namesSetMeal } from "../names-set-meal";
 import type { FoundShopItems, SearchShopItem, ShopItemQuery } from "../search-shop-item";
 import { type PublishedSize, selectPublishedSize } from "./select-published-size";
+import { sharesWords } from "./shares-words";
 
 type ShopItemFinder = {
   searchShopItem: SearchShopItem;
@@ -103,7 +104,8 @@ const searchByMenuName = async (
       if (
         itemName === undefined ||
         !menuItemNames.includes(itemName) ||
-        namesSetMeal(itemName) !== namesSetMeal(item)
+        namesSetMeal(itemName) !== namesSetMeal(item) ||
+        !sharesWords(item, itemName)
       ) {
         return { item, found: undefined, usage };
       }

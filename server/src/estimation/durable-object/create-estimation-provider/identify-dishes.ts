@@ -102,7 +102,7 @@ const toShopItemSource = (
   match(target)
     .returnType<"料理の名前" | "写真に添えた文" | undefined>()
     .with({ type: "dish" }, () => "料理の名前")
-    .with({ type: "meal", caption: { isForOneMeal: true } }, () => "写真に添えた文")
+    .with({ type: "meal", caption: { split: undefined } }, () => "写真に添えた文")
     .with({ type: "meal" }, () => undefined)
     .exhaustive();
 

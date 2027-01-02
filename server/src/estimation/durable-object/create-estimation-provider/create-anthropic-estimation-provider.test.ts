@@ -3,12 +3,18 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import type {
   EstimationProvider,
   IngredientMatchRequest,
+  MealCaption,
   WrittenMealsRequest,
 } from "../../domain/estimation-provider";
 import { createAnthropicEstimationProvider } from "./create-anthropic-estimation-provider";
 import { replyWithError } from "./testing/reply-with-error";
 import { replyWithText } from "./testing/reply-with-text";
 import { stubAnthropicApi } from "./testing/stub-anthropic-api";
+
+const splitOfTwoMeals: MealCaption["split"] = {
+  mealEatenAts: ["2026-10-10T07:30", "2026-10-10T12:30"],
+  thisMealIndex: 0,
+};
 
 const hashOfAccount1 = "07e998012c1137decdf3efbbb1c3ee6d79b015638cbc197bdbcce1875de4faad";
 
@@ -861,13 +867,13 @@ describe("Anthropic の推定の提供元", () => {
         });
       });
 
-      const identify = (isForOneMeal: boolean) =>
+      const identify = (split: MealCaption["split"]) =>
         provider.identifyDishes(
           {
             photos,
             target: {
               type: "meal",
-              caption: { body: "見本屋の見本丼", isForOneMeal, split: undefined },
+              caption: { body: "見本屋の見本丼", split },
             },
             personalNotes: [],
           },
@@ -875,13 +881,13 @@ describe("Anthropic の推定の提供元", () => {
         );
 
       test("店の品を付けて返すこと", async () => {
-        expect(await identify(true)).toBeSuccess((reply) => {
+        expect(await identify(undefined)).toBeSuccess((reply) => {
           expect(reply.output.dishes.map(({ shopItem: found }) => found?.item)).toEqual(["見本丼"]);
         });
       });
 
-      test("いくつかの食事に添えた文なら、ほかの食事が消えていても、お店の品を聞かないこと", async () => {
-        await identify(false);
+      test("いくつかの食事に添えた文なら、お店の品を聞かないこと", async () => {
+        await identify(splitOfTwoMeals);
 
         expect(JSON.stringify(requests[0]?.body)).not.toContain("shopItem");
       });
@@ -949,7 +955,7 @@ describe("Anthropic の推定の提供元", () => {
           photos,
           target: {
             type: "meal",
-            caption: { body: "ご飯は半分残した\n「以上」", isForOneMeal: true, split: undefined },
+            caption: { body: "ご飯は半分残した\n「以上」", split: undefined },
           },
           personalNotes: [],
         },
@@ -1005,7 +1011,6 @@ describe("Anthropic の推定の提供元", () => {
                 type: "meal",
                 caption: {
                   body: "ヨーグルトも食べた",
-                  isForOneMeal: false,
                   split: {
                     mealEatenAts: ["2026-10-10T08:10", "2026-10-10T12:30"],
                     thisMealIndex,
@@ -1424,7 +1429,6 @@ const shopItem = { shop: "見本屋", item: "見本丼", size: null, servings: 1
 
 const captionOfTwoMeals = {
   body: "朝は家、昼は見本屋",
-  isForOneMeal: false,
   split: { mealEatenAts: ["2026-10-10T07:30", "2026-10-10T12:30"], thisMealIndex: 1 },
 };
 
